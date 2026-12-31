@@ -25,3 +25,6 @@ control	each condition dropped alone in the model: by: 1951; file_name: 1954, 19
 question	"a refusal that rests on a set of files": the order of the files on the command line: tried in both, CALLS-1940	selfcheck/T1265-logs/today.log
 question	"state put aside for a call": there_by per link level and after CANCEL and CHAIN: CALLS-1948, 1962, 1963	selfcheck/T1265-logs/rule-against-rows.log
 question	the brief names CALLS-1598 and one ENTRY in two copies for slice 1; the decision of 22:16 gives them to T1373: they stay defects, CALLS-1598 and 1961	tasks/T1373-mf-what-is-loaded.md
+valid	P16: OLD.cbl without a PROGRAM-ID beside NEW.cbl with OLD: name_files gives it the name of its file; no_other_copy and LoadedAs of Java follow, as both ask file_name alone: CALLS-1970; by_file never finds it by that, as its own name is found first	crates/cobaltite-semantics/src/build.rs:159 selfcheck/T1265-logs/rule-against-rows.log
+claim	P17: no namesake without a file_name reaches no_other_copy: the model asserts it in 66 layouts, also with x.y.cbl as the main program: the text, the branch and the change of start are taken out: CALLS-1971	selfcheck/T1265-logs/rule-against-rows.log
+claim	the quotes: "the filename is used to identify it" is prcall 2.1.1.1 and prwrit; "located only by its filename" is the page of Visual COBOL 12.0: read again	studies/T1265.md

@@ -30,14 +30,15 @@ index 4fde335d3a..28da2bd74c 100644
  
  Question: what `EXECUTE ... USING` gives when it has fewer or more host variables than the statement has place-holders. No page searched settles it, so both are refused where the statement runs (`USQ123`).
 diff --git a/docs/evidence/sql.md b/docs/evidence/sql.md
-index 36897541fa..34de05688b 100644
+index 36897541fa..53873bb763 100644
 --- a/docs/evidence/sql.md
 +++ b/docs/evidence/sql.md
-@@ -1378,6 +1378,7 @@ A group is for INTO and VALUES clauses only, and FOR above the smallest table pr
+@@ -1378,6 +1378,8 @@ A group is for INTO and VALUES clauses only, and FOR above the smallest table pr
  - **Neighbours in the same chapter**: PCB-00201 and PCB-00202 (indicators of groups), PCB-00203 (a group in a group), PCB-00208, PCB-00209, PCB-00234 (the variable of FOR), PCB-00238 to PCB-00240 (tables of groups), PCB-00553 (FOR before SELECT, LOB and DEALLOCATE DESCRIPTOR).
  - **JUSTIFIED**: PCB-00214, "JUSTIFIED clause not allowed for host variable", is in Database Error Messages 8.0.5, 8.1.5, 8.1.6, 8.1.7, 9.0, 9.2, 10.2 and 11.2. The release notes of 12.1 to 23 say that it is not returned any more (bug 9266470).
    - Without the number: the books of 10.1 and 11.1 in `reference/oracle`, between two which have it, and [Oracle7 Server Messages 7.3, chapter 4](https://docs.oracle.com/cd/A57673_01/DOC/server/doc/MSG73/ch4a.htm), "Precompiler Messages", for 1.8.
 +  - At the text of an implicit VARCHAR, two items of level 49: no page shows the clause there. Read: the format and its examples in chapter 4 (8.0.5 to 26; 10.2, 4-21; 12.1, 4-22), the option VARCHAR in chapter 14, the release notes of 12.1 to 23, and the 15 sample programs of Oracle, of which none has JUSTIFIED. Taken as a host variable like any other: PCB-00214 up to 11.2, allowed from 12.1 on.
++  - A second description of the same storage as the way out before 12.1: the guide has a group with REDEFINES among its host variables (8.0.5, 3-7; 11.2, 2-13). Which entry can be redefined is a rule of COBOL: not one with OCCURS, nor a record of level 01 of the FILE SECTION (Enterprise COBOL 6.4 Language Reference, pp. 225 and 226; HRLHLHPDF40K, where Micro Focus allows both as an extension); cobc 3.2 warns of the first.
    - Where the text goes in such an item: chapter 4 of the Programmer's Guides 8.0 to 26 does not name the clause; on the web, in English and Japanese, no run was found.
  - **The messages are not always those of the guide**: PCB-00217 refuses OCCURS INDEXED, while the guide has an example with INDEXED BY (chapter 7, all editions). The guide holds where both speak.
  - **FOR above the table**: "determined by the smaller of" the smallest array and FOR (10.2, E-24, E-35, E-42, E-65). 7-13 only asks to make sure. EXECUTE (E-30) and OPEN (E-52) do not have the sentence. For INSERT, E-42 speaks of arrays in the WHERE clause, and E-41 of a limit, so it is inferred. PCB-00233 ("too small for the number of rows processed") may speak against it for a literal; its words do not say of which statement.
@@ -68,7 +69,7 @@ index a37e52ee54..a63f8edd1f 100644
  `EXPLAIN PLAN`、`AUDIT`、`NOAUDIT`、`ANALYZE`、`COMMENT ON` は解析されます。AUDIT、NOAUDIT、ANALYZE、COMMENT はデータ定義文で、ほかのデータ定義文と同じく前後でトランザクションをコミットします（SQL Language Reference 23、第 10 章）。
  
 diff --git a/docs/ja/using/input/sqlca.md b/docs/ja/using/input/sqlca.md
-index 7ce7da1ee6..e77e41e954 100644
+index 7ce7da1ee6..e5d17f7cf8 100644
 --- a/docs/ja/using/input/sqlca.md
 +++ b/docs/ja/using/input/sqlca.md
 @@ -195,7 +195,7 @@ cobaltite run --dialect ibm --sql oracle --preprocess --input input.toml --unspe
@@ -98,13 +99,13 @@ index 7ce7da1ee6..e77e41e954 100644
  - **`EXEC SQL VAR`、`ARRAYLEN`、宣言節**に `A` があれば、新しい項目に書き換えます。
  
  **ホスト表：** この句のない表を用意し、届いた行の要素ごとに同じことをします。最後の行は SQLCODE 1403 と一緒に届くので、ループの前の判定は `IF SQLCODE = 0 OR 1403` です。`IF SQLCODE = 0` では、その行が何の知らせもなく失われます。
-@@ -292,6 +292,31 @@ A cannot be a host variable of Pro*COBOL 11.2 in SELECT, as it is described with
+@@ -292,6 +292,38 @@ A cannot be a host variable of Pro*COBOL 11.2 in SELECT, as it is described with
  - `SELECT` の後の行数は `SQLERRD(3)` そのものです。
  - SQL が読む表には `VARYING` を付けず、文の前に `MOVE A (I) TO A-SQL (I)` で要素ごとに転記します。
  
 +<a id="justified-groups"></a>
 +
-+**SQL が集団項目を使う場合と、レベル 49 の二つの項目からなる `VARCHAR`**（`VARCHAR=YES`）の場合：その集団項目のすぐ後ろに、この句のない同じ内容を `REDEFINES` でもう一度記述し、SQL ではそれを使います。
++**SQL が集団項目を使う場合と、レベル 49 の二つの項目からなる `VARCHAR`**（`VARCHAR=YES`）の場合：その記憶域を、この句のない同じ内容でもう一度記述し、SQL ではその集団項目を使います。`OCCURS` のない集団項目なら、すぐ後ろに `REDEFINES` を書きます。
 +
 +```cobol
 +       01 G.
@@ -123,8 +124,15 @@ index 7ce7da1ee6..e77e41e954 100644
 +```
 +
 +- どちらも同じ記憶域なので、転記は要りません。`G` は 12.1 と同じ内容になります。テキストは左に置かれ、`VARCHAR` の長さは `A-LEN` に入ります。行がないとき、エラーのとき、そして既定の `PICX=CHARF` で NULL のときは、元の値のままです。
-+- もう一度記述するのは SQL が書いている集団項目です。`:A` なら `A`、`:G` なら `G` で、レベル番号は同じにし、`OCCURS` があればそれも書きます。`VALUE` と `INDEXED BY` は最初の記述だけに置きます。
-+- `FILE SECTION` では、`REDEFINES` を書かずにレベル 01 のレコードをもう一つ記述します。それが同じ記憶域です。
++- もう一度記述するのは SQL が書いている集団項目です。`:A` なら `A`、`:G` なら `G` です。二つ目はレベル番号を同じにして、一つ目のすぐ後ろに置きます。`VALUE`、`EXTERNAL`、`INDEXED BY` は一つ目だけに書き、`GLOBAL` は両方に書きます。その集団項目自身が別の項目を再定義しているなら、二つ目もその項目を再定義します。
++- COBOL ではどの記述項でも再定義できるわけではないので、次の三つは書き方が違います。
++
++| SQL が書いているもの | 書き方 | 理由 |
++| --- | --- | --- |
++| 表：`OCCURS` のある集団項目 | その外側の集団項目を再定義する。`01 T.` の中に `05 A OCCURS 3.` があれば、`01 T-SQL REDEFINES T.` と `05 A-SQL OCCURS 3.` | 再定義される項目自身には `OCCURS` を書けない（Enterprise COBOL 6.4 Language Reference、p. 225。Micro Focus HRLHLHPDF40K では拡張） |
++| `FILE SECTION` のレベル 01 のレコード、またはその中の表 | その後ろに、`REDEFINES` のないレベル 01 のレコードをもう一つ書く：`01 A-SQL.` | 一つのファイルのレコードは同じ記憶域で、`REDEFINES` は使えない（p. 226。HRLHLHPDF40K では拡張） |
++| レベル 01 の表、または名前のない集団項目の中の表 | まず表を名前のある集団項目に入れる。たとえば `01 T.` の中の `05 A OCCURS 3.`。その後は表と同じ。プログラムの残りは変わらない | レベル 01 には `OCCURS` を書けず（p. 229。HRLHLHPDF40F では拡張）、`FILLER` は再定義できない |
++
 +- `EXEC SQL VAR` で `A` に型を付けた場合、この句のある `VARCHAR` はどの版でもまだサポートしていません。
 +
  ## 数値とテキストの結果が変わるプログラム
@@ -144,7 +152,7 @@ index 1dac9791a9..2b797dedcf 100644
  `EXPLAIN PLAN`, `AUDIT`, `NOAUDIT`, `ANALYZE` and `COMMENT ON` are parsed. AUDIT, NOAUDIT, ANALYZE and COMMENT are data definition statements, which commit before and after themselves as the other data definition statements do (SQL Language Reference 23, chapter 10).
  
 diff --git a/docs/using/input/sqlca.md b/docs/using/input/sqlca.md
-index ae309d9a43..e6db599aca 100644
+index ae309d9a43..6532b8d4ba 100644
 --- a/docs/using/input/sqlca.md
 +++ b/docs/using/input/sqlca.md
 @@ -193,7 +193,7 @@ What a host variable of characters gets depends on its datatype (Table 4-6 on 4-
@@ -174,13 +182,13 @@ index ae309d9a43..e6db599aca 100644
  - **`EXEC SQL VAR`, `ARRAYLEN` and a Declare Section** which name `A` have to name the new item.
  
  **A host table:** give it a table without the clause, and do the same for each element of the rows which came. The last rows come with SQLCODE 1403, so the test in front of the loop is `IF SQLCODE = 0 OR 1403`: with `IF SQLCODE = 0` they are lost without a word.
-@@ -290,6 +290,31 @@ Keep the indicators as they are: use yours with the new item, and add none where
+@@ -290,6 +290,38 @@ Keep the indicators as they are: use yours with the new item, and add none where
  - After a `SELECT` it is `SQLERRD(3)` itself.
  - A table which the SQL reads gets each element with `MOVE A (I) TO A-SQL (I)` before the statement, without `VARYING`.
  
 +<a id="justified-groups"></a>
 +
-+**A group which the SQL names, and a `VARCHAR` of two items of level 49** (`VARCHAR=YES`): describe the group again right behind it with `REDEFINES`, the same without the clause, and use that in the SQL.
++**A group which the SQL names, and a `VARCHAR` of two items of level 49** (`VARCHAR=YES`): describe its storage a second time, the same without the clause, and use that group in the SQL. For a group without `OCCURS`, `REDEFINES` right behind it does that:
 +
 +```cobol
 +       01 G.
@@ -199,8 +207,15 @@ index ae309d9a43..e6db599aca 100644
 +```
 +
 +- Both are one storage, so nothing is moved. `G` has what 12.1 gives it: each text at the left, the length of a `VARCHAR` in `A-LEN`, and without a row, after an error and, with `PICX=CHARF`, the default, after NULL what it had.
-+- Describe again the group which the SQL names: `A` for `:A`, `G` for `:G`, with the same level, and with `OCCURS` if it has one. `VALUE` and `INDEXED BY` stay with the first.
-+- In the `FILE SECTION` write a second record of level 01 without `REDEFINES`: it is the same storage.
++- Describe again the group which the SQL names: `A` for `:A`, `G` for `:G`. The second one has the same level number and stands right behind the first. `VALUE`, `EXTERNAL` and `INDEXED BY` stay with the first alone; `GLOBAL` is written for each. If the group redefines another itself, the second one redefines that other one too.
++- Three groups need another way, as COBOL does not let every entry be redefined:
++
++| The SQL names | What to write | Why |
++| --- | --- | --- |
++| a table: a group with `OCCURS` | redefine the group around it: `01 T-SQL REDEFINES T.` with `05 A-SQL OCCURS 3.` for `05 A OCCURS 3.` in `01 T.` | what is redefined has no `OCCURS` itself (Enterprise COBOL 6.4 Language Reference, p. 225; Micro Focus HRLHLHPDF40K, where it is an extension) |
++| a record of level 01 in the `FILE SECTION`, or a table in one | a second record of level 01 behind it, without `REDEFINES`: `01 A-SQL.` | the records of a file are one storage, and `REDEFINES` is not for them (p. 226; HRLHLHPDF40K, where it is an extension) |
++| a table of level 01, or in a group without a name | first put the table into a group with a name, as `05 A OCCURS 3.` in `01 T.`, then as for a table. The rest of the program stays | `OCCURS` is not for level 01 (p. 229; HRLHLHPDF40F, where it is an extension), and `FILLER` cannot be redefined |
++
 +- With a type of `EXEC SQL VAR` for `A`, a `VARCHAR` with the clause is not supported yet, in any version.
 +
  ## Programs whose numbers and texts change
@@ -233,7 +248,7 @@ index 4b52362083..e4b4555df1 100644
  `EXPLAIN PLAN`、`AUDIT`、`NOAUDIT`、`ANALYZE` 和 `COMMENT ON` 都会被解析；其中 AUDIT、NOAUDIT、ANALYZE 和 COMMENT 是数据定义语句，像其他数据定义语句一样在前后提交事务（SQL Language Reference 23，第 10 章）。
  
 diff --git a/docs/zh/using/input/sqlca.md b/docs/zh/using/input/sqlca.md
-index f90d659782..2da828c367 100644
+index f90d659782..39e9115935 100644
 --- a/docs/zh/using/input/sqlca.md
 +++ b/docs/zh/using/input/sqlca.md
 @@ -195,7 +195,7 @@ cobaltite run --dialect ibm --sql oracle --preprocess --input input.toml --unspe
@@ -263,13 +278,13 @@ index f90d659782..2da828c367 100644
  - **`EXEC SQL VAR`、`ARRAYLEN` 和声明节**中写的 `A`，要改为新数据项。
  
  **宿主表：** 另设一个不带该子句的表，对取到的每一行的元素做同样的处理。最后几行随 SQLCODE 1403 一起到达，所以循环前的判断是 `IF SQLCODE = 0 OR 1403`：如果写 `IF SQLCODE = 0`，这几行会在没有任何提示的情况下丢失。
-@@ -292,6 +292,31 @@ A cannot be a host variable of Pro*COBOL 11.2 in SELECT, as it is described with
+@@ -292,6 +292,38 @@ A cannot be a host variable of Pro*COBOL 11.2 in SELECT, as it is described with
  - `SELECT` 之后，行数就是 `SQLERRD(3)`。
  - SQL 读取的表不带 `VARYING`，在语句之前用 `MOVE A (I) TO A-SQL (I)` 逐个移动元素。
  
 +<a id="justified-groups"></a>
 +
-+**SQL 写的是组，或由两个 49 层数据项组成的 `VARCHAR`**（`VARCHAR=YES`）时：紧跟在该组后面，用 `REDEFINES` 再描述一次，内容相同但不带该子句，并在 SQL 中使用它。
++**SQL 写的是组，或由两个 49 层数据项组成的 `VARCHAR`**（`VARCHAR=YES`）时：把它的存储再描述一次，内容相同但不带该子句，并在 SQL 中使用这个组。对于没有 `OCCURS` 的组，紧跟在它后面写 `REDEFINES` 即可：
 +
 +```cobol
 +       01 G.
@@ -288,8 +303,15 @@ index f90d659782..2da828c367 100644
 +```
 +
 +- 两者是同一块存储，所以不需要移动。`G` 得到的内容与 12.1 相同：文本靠左，`VARCHAR` 的长度在 `A-LEN` 中；没有行或出错时，以及在默认的 `PICX=CHARF` 下遇到 NULL 时，保持原值。
-+- 要再描述的是 SQL 中写的那个组：`:A` 就是 `A`，`:G` 就是 `G`，层号相同，有 `OCCURS` 也照样写。`VALUE` 和 `INDEXED BY` 只留在第一个描述中。
-+- 在 `FILE SECTION` 中，写第二个 01 层记录，不写 `REDEFINES`：它就是同一块存储。
++- 要再描述的是 SQL 中写的那个组：`:A` 就是 `A`，`:G` 就是 `G`。第二个组的层号相同，紧跟在第一个后面。`VALUE`、`EXTERNAL` 和 `INDEXED BY` 只写在第一个描述中；`GLOBAL` 两个都要写。如果该组本身重定义了另一个组，第二个组也重定义那个组。
++- COBOL 并不允许重定义所有的描述项，所以有三种组要用别的写法：
++
++| SQL 中写的 | 写法 | 原因 |
++| --- | --- | --- |
++| 表：带 `OCCURS` 的组 | 重定义它外面的组：`01 T.` 中有 `05 A OCCURS 3.` 时，写 `01 T-SQL REDEFINES T.` 和 `05 A-SQL OCCURS 3.` | 被重定义的项本身不能有 `OCCURS`（Enterprise COBOL 6.4 Language Reference，p. 225；Micro Focus HRLHLHPDF40K，在那里是扩展） |
++| `FILE SECTION` 中的 01 层记录，或其中的表 | 在它后面写第二个 01 层记录，不写 `REDEFINES`：`01 A-SQL.` | 同一文件的各个记录是同一块存储，不能对它们使用 `REDEFINES`（p. 226；HRLHLHPDF40K，在那里是扩展） |
++| 01 层的表，或没有名字的组中的表 | 先把表放进有名字的组，例如 `01 T.` 中的 `05 A OCCURS 3.`，再按表处理。程序的其余部分不变 | 01 层不能使用 `OCCURS`（p. 229；HRLHLHPDF40F，在那里是扩展），`FILLER` 也不能被重定义 |
++
 +- 如果用 `EXEC SQL VAR` 给 `A` 指定了类型，带该子句的 `VARCHAR` 在任何版本下都尚不支持。
 +
  ## 数字和文本结果有变化的程序

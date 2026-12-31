@@ -1,59 +1,70 @@
-# model of the steps (design/mf-program-prototypes.md) over the programs of the rows, read from their source; then the same model for IS EXTERNAL against what the program does today; /home/demo/.cobaltite/scratch-moved/T1265-2/model78.py
-80p-fit	agrees	runs
-80p-fit-own	agrees	runs
-80p-fit-repo	agrees	runs
-81p-many	agrees	UCA030 program prototype: 2 arguments, but its prototype has 1
-81p-few	agrees	UCA030 program prototype: 0 arguments, but its prototype has 1
-81p-short	agrees	UCA030 program prototype: 3 bytes, fewer than the 10
-81p-noret	agrees	UCA030 program prototype: RETURNING on one side
-81p-value	agrees	UCA030 program prototype: passed otherwise
-82p-own-many	agrees	UCA030 program prototype: 2 arguments, but its prototype has 1
-101p-own-few	agrees	UCA030 program prototype: 0 arguments, but its prototype has 1
-101p-own-short	agrees	UCA030 program prototype: 3 bytes, fewer than the 10
-101p-own-noret	agrees	UCA030 program prototype: RETURNING on one side
-83p-as	agrees	runs
-83p-as-many	agrees	UCA030 program prototype: 2 arguments, but its prototype has 1
-83p-as-own-name	agrees	runs
-84p-item	agrees	runs
-93p-level78	agrees	UCA030 program prototype: 2 arguments, but its prototype has 1
-85p-value-taken	agrees	UCA037 BY VALUE
-85p-second	agrees	UCA037 BY REFERENCE
-85p-literal2	agrees	UCA037 size of literal
-85p-small	agrees	UCA037 size of item
-85p-delimited	agrees	UCA037 DELIMITED
-85p-returning-small	agrees	UCA037 size of RETURNING
-86p-conv-taken	agrees	UCA037 call convention
-85p-value-written	agrees	runs
-85p-second-written	agrees	runs
-85p-literal2-size	agrees	runs
-85p-literal-size	agrees	runs
-85p-literal	agrees	runs
-86p-conv-written	agrees	runs
-87p-required	agrees	runs
-87p-required-other	agrees	UCA030 COBCH1956
-87p-strict	agrees	UCA030 program prototype: passed otherwise
-87p-strict-fit	agrees	runs
-87p-severe	agrees	UCA030 program prototype: 2 arguments, but its prototype has 1
-104p-inside-many	agrees	runs
-89-both-alike	agrees	runs
-89-both-differ	agrees	UCA032
-89-both-differ-p	agrees	UCA032
-89-two-proto-alike	agrees	runs
-89-two-proto-differ	agrees	UCA032
-95-case	agrees	UCA030 program prototype: 2 arguments, but its prototype has 1
-95-case-other	agrees	runs
-96-as-form	agrees	runs
-100p-own-part	agrees	runs
-100p-part	agrees	runs
-90p-no-pd	agrees	runs
-90p-pd-empty	agrees	UCA030 program prototype: 1 arguments, but its prototype has 0
-91p-entry	agrees	runs
-92p-omitted	agrees	runs
-103p-own-number	agrees	UCA035
-102p-own-taken	agrees	UCA037 BY VALUE
-102p-own-small	agrees	UCA037 size of item
-102p-own-literal	agrees	runs
-102p-own-literal2	agrees	UCA037 size of literal
+# model of the steps over the programs of the rows; then for IS EXTERNAL against what the program does today; /home/demo/.cobaltite/scratch-moved/T1265-2/model78.py
+80p-fit	agrees	runs	
+80p-fit-own	agrees	runs	
+80p-fit-repo	agrees	runs	
+81p-many	agrees	UCA030 program prototype: 2 arguments, but its prototype has 1	
+81p-few	agrees	UCA030 program prototype: 0 arguments, but its prototype has 1	
+81p-short	agrees	UCA030 program prototype: 3 bytes, fewer than the 10	
+81p-noret	agrees	UCA030 program prototype: RETURNING on one side	
+81p-value	agrees	UCA030 program prototype: passed otherwise	
+82p-own-many	agrees	UCA030 program prototype: 2 arguments, but its prototype has 1	
+101p-own-few	agrees	UCA030 program prototype: 0 arguments, but its prototype has 1	
+101p-own-short	agrees	UCA030 program prototype: 3 bytes, fewer than the 10	
+101p-own-noret	agrees	UCA030 program prototype: RETURNING on one side	
+83p-as	agrees	runs	
+83p-as-many	agrees	UCA030 program prototype: 2 arguments, but its prototype has 1	
+83p-as-own-name	agrees	runs	
+84p-item	agrees	runs	
+93p-level78	agrees	UCA030 program prototype: 2 arguments, but its prototype has 1	
+85p-value-taken	agrees	UCA037 BY VALUE	
+85p-second	agrees	UCA037 BY REFERENCE	
+85p-literal2	agrees	UCA037 size of literal	
+85p-small	agrees	UCA037 size of item	
+85p-delimited	agrees	UCA037 DELIMITED	
+85p-returning-small	agrees	UCA037 size of RETURNING	
+86p-conv-taken	agrees	UCA037 call convention	
+85p-value-written	agrees	runs	
+85p-second-written	agrees	runs	
+85p-literal2-size	agrees	runs	
+85p-literal-size	agrees	runs	
+85p-literal	agrees	runs	
+86p-conv-written	agrees	runs	
+87p-required	agrees	runs	
+87p-required-other	agrees	UCA030 COBCH1956	
+87p-strict	agrees	UCA030 program prototype: passed otherwise	
+87p-strict-fit	agrees	runs	
+87p-severe	agrees	UCA030 program prototype: 2 arguments, but its prototype has 1	
+104p-inside-many	agrees	runs	
+89-both-alike	agrees	runs	
+89-both-differ	agrees	runs	told: UCA030 program prototype: RETURNING on one side
+89-both-differ-p	agrees	runs	told: UCA030 program prototype: RETURNING on one side
+109-fits-both-sep	agrees	runs	
+109-fits-ext	agrees	runs	told: UCA030 program prototype: 10 bytes, fewer than the 12
+111-two-proto-fit	agrees	runs	
+111-case-contained	agrees	runs	
+106p-alpha	agrees	UCA034	
+107p-group	agrees	UCA030 program prototype: description	
+107p-text	agrees	UCA030 program prototype: description	
+107p-sign	agrees	UCA030 program prototype: description	
+107p-num-for-text	agrees	UCA030 program prototype: class	
+110-own-delimited	agrees	UCA037 DELIMITED	
+113-own-warning	agrees	runs	told: 2 arguments, but its prototype has 1
+89-two-proto-alike	agrees	runs	
+89-two-proto-differ	agrees	UCA032	
+95-case	agrees	UCA030 program prototype: 2 arguments, but its prototype has 1	
+95-case-other	agrees	runs	
+96-as-form	agrees	runs	
+100p-own-part	agrees	runs	told: length known only in the run
+100p-part	agrees	runs	told: length known only in the run
+90p-no-pd	agrees	runs	
+90p-pd-empty	agrees	UCA030 program prototype: 1 arguments, but its prototype has 0	
+91p-entry	agrees	runs	
+92p-omitted	agrees	runs	
+103p-own-number	agrees	runs	told: literal
+102p-own-taken	agrees	UCA037 BY VALUE	
+102p-own-small	agrees	UCA037 size of item	
+102p-own-literal	agrees	runs	
+102p-own-literal2	agrees	UCA037 size of literal	
 today 80e-fit	agrees	runs	runs
 today 80e-fit-own	agrees	runs	runs
 today 80e-fit-repo	agrees	runs	runs
@@ -99,4 +110,4 @@ today 85e-literal2	agrees	runs	runs
 today 85e-literal2-size	agrees	runs	runs
 today 102e-own-literal2	agrees	runs	runs
 0 differ
-# could not be run against the rule: CALLS-1989 (its results are those of IS EXTERNAL, today.log), 1997 and 1999 (need the changed program)
+# not run against the rule: CALLS-1989, 1997, 1999, 2005, 2006, and OPTIONAL of 1994, LENGTH OF of 1996: read

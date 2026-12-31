@@ -1,0 +1,12 @@
+r-dec 0 [1.5]~  | compiled 0 [1.5]~ 
+r-long 0 [0000000012  ]~  | compiled 0 [0000000012  ]~ 
+r-xf 0 [ .123000000000000000E 03]~  | compiled 0 [ .123000000000000000E 03]~ 
+r-edf 0 [ .120000000000000000E 02]~  | compiled 0 [ .120000000000000000E 02]~ 
+r-eight 0 [000000000000000012  ]~  | compiled 0 [000000000000000012  ]~ 
+r-alpha 0 [123]~  | compiled 0 [123]~ 
+r-anum 0 [abc]~  | compiled 0 [abc]~ 
+r-host 0 [000 ]~  | compiled 0 [000 ]~ 
+r-rm 0 [0012]~  | compiled 0 [0012]~ 
+r-de 0 [00023]~  | compiled 0 [00023]~ 
+r-dechars 0 [012]~  | compiled 0 [012]~ 
+r-grpnum 0 [00123]~  | compiled 0 [00123]~ 

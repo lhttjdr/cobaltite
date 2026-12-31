@@ -19,3 +19,5 @@ P16 (design review) Same source, a numeric parameter and an argument described o
 P17 (design review) IS EXTERNAL X(10) and IS PROTOTYPE X(8), argument X(10): fits both, runs today: why UCA032? HRLHLHPDFX02, format 3: the call prototype "will be used ... to determine the validity and nature of CALL literal statements".
 P18 (design review) CASE, `P1 IS PROTOTYPE`, a contained P1, CALL "p1": does `contained` find it (`called` is in capitals, `call_name` is not)?
 P19 (design review) What cannot be compared (X10 (1:N)) runs: who tells it? And why is a numeric literal BY REFERENCE, which takes nothing either, UCA035?
+P20 (design review, round 2) `of_library` (semantics calls.rs:3170) drops `misused` when the called program is among the files: how is CAL002 told then in the rows, where P1 is given?
+P21 (design review, round 2) ANY and REPEATED in a program prototype: the same syntax rule as DELIMITED (format 2 only): refused, or run and told? Rows?

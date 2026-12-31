@@ -1,0 +1,572 @@
+x3	x5	0	[123  ]~ 	0	[123  ]~ 	same
+x3	just5	0	[  123]~ 	0	[  123]~ 	same
+x3	alpha5	0	[123  ]~ 	0	[123  ]~ 	same
+x3	grp	0	[123  ]~ 	0	[123  ]~ 	same
+x3	grpn	0	[+355185]~ 	0	[+355185]~ 	same
+x3	n5	0	[00123]~ 	0	[00123]~ 	same
+x3	s2	0	[23+]~ 	0	[23+]~ 	same
+x3	dec	0	[1230]~ 	0	[1230]~ 	same
+x3	pack	0	[+00123]~ 	0	[+00123]~ 	same
+x3	five	0	[+000123]~ 	0	[+000123]~ 	same
+x3	compx	0	[0000000123]~ 	0	[0000000123]~ 	same
+x3	long	0	[+0000000123]~ 	0	[+0000000123]~ 	same
+x3	f1	0	[ .12300000E 03]~ 	1	 8:11: not supported: this MOVE to P, as only numbers are moved to and from floating point	CLASS
+x3	f2	0	[ .123000000000000000E 03]~ 	1	 8:11: not supported: this MOVE to P, as only numbers are moved to and from floating point	CLASS
+x3	ed	0	[123.0]~ 	0	[123.0]~ 	same
+x3	edx	0	[1 2 3]~ 	0	[1 2 3]~ 	same
+x3	ef	3	 7:1: not yet: this MOVE to P, as moving alphanumeric or alphanumeric-edited data to an external floating-point item is not yet done (HRLHLHPDFA02)	1	 8:11: not yet: this MOVE to P, as moving alphanumeric or alphanumeric-edited data to an external floating-point item is not yet done (HRLHLHPDFA02)	CLASS
+x3	nat	1	 16:1: not supported: P has DBCS characters, as the default of DBCS is DBCS"3" on Windows and NODBCS on UNIX (HRCDRHCDIR2I), and the rules do not tell the platform: set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml	1	 6:1: not supported: P has DBCS characters, as the default of DBCS is DBCS"3" on Windows and NODBCS on UNIX (HRCDRHCDIR2I), and the rules do not tell the platform: set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml	CLASS
+x3	gnat	1	 17:2: not supported: Q, and other items with USAGE NATIONAL or DISPLAY-1, as they are only for IBM: the manuals of Micro Focus do not tell how they are displayed, compared or converted from other classes, and their bytes depend on the code page of the locale and the byte order of the machine	1	 6:1: not supported: P, and other national groups, as they are only for IBM: the manuals of Micro Focus do not tell how they are displayed, compared or converted from other classes, and their bytes depend on the code page of the locale and the byte order of the machine | 7:2: not supported: Q, and other items with USAGE NATIONAL	CLASS
+x3	ptr	3	 7:1: this is not an address for the pointer	1	 8:11: A is alphanumeric, so it cannot be moved to P, which is a pointer | 8:11: P is a pointer, and cannot be used here	CLASS
+x3	obj	3	 7:1: an object reference can only be set to another one, and has nothing to be shown or moved	1	 8:11: P is an object reference, which only SET, INVOKE and conditions can have	CLASS
+x3	bit	3	 7:1: not supported: CHAIN cannot give a value to parameter P of S, whose kind and fixed length are not known (HRLHLHPDF620S007, HRLHLHPDF40F)	3	 8:1: only the characters 0 and 1 can be moved to a bit data item (HRLHLHPDFA02)	CLASS
+just	x5	0	[123  ]~ 	0	[123  ]~ 	same
+just	just5	0	[  123]~ 	0	[  123]~ 	same
+just	alpha5	0	[123  ]~ 	0	[123  ]~ 	same
+just	grp	0	[123  ]~ 	0	[123  ]~ 	same
+just	grpn	0	[+355185]~ 	0	[+355185]~ 	same
+just	n5	0	[00123]~ 	0	[00123]~ 	same
+just	s2	0	[23+]~ 	0	[23+]~ 	same
+just	dec	0	[1230]~ 	0	[1230]~ 	same
+just	pack	0	[+00123]~ 	0	[+00123]~ 	same
+just	five	0	[+000123]~ 	0	[+000123]~ 	same
+just	compx	0	[0000000123]~ 	0	[0000000123]~ 	same
+just	long	0	[+0000000123]~ 	0	[+0000000123]~ 	same
+just	f1	0	[ .12300000E 03]~ 	1	 8:11: not supported: this MOVE to P, as only numbers are moved to and from floating point	CLASS
+just	f2	0	[ .123000000000000000E 03]~ 	1	 8:11: not supported: this MOVE to P, as only numbers are moved to and from floating point	CLASS
+just	ed	0	[123.0]~ 	0	[123.0]~ 	same
+just	edx	0	[1 2 3]~ 	0	[1 2 3]~ 	same
+just	ef	3	 7:1: not yet: this MOVE to P, as moving alphanumeric or alphanumeric-edited data to an external floating-point item is not yet done (HRLHLHPDFA02)	1	 8:11: not yet: this MOVE to P, as moving alphanumeric or alphanumeric-edited data to an external floating-point item is not yet done (HRLHLHPDFA02)	CLASS
+just	nat	1	 16:1: not supported: P has DBCS characters, as the default of DBCS is DBCS"3" on Windows and NODBCS on UNIX (HRCDRHCDIR2I), and the rules do not tell the platform: set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml	1	 6:1: not supported: P has DBCS characters, as the default of DBCS is DBCS"3" on Windows and NODBCS on UNIX (HRCDRHCDIR2I), and the rules do not tell the platform: set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml	CLASS
+just	gnat	1	 17:2: not supported: Q, and other items with USAGE NATIONAL or DISPLAY-1, as they are only for IBM: the manuals of Micro Focus do not tell how they are displayed, compared or converted from other classes, and their bytes depend on the code page of the locale and the byte order of the machine	1	 6:1: not supported: P, and other national groups, as they are only for IBM: the manuals of Micro Focus do not tell how they are displayed, compared or converted from other classes, and their bytes depend on the code page of the locale and the byte order of the machine | 7:2: not supported: Q, and other items with USAGE NATIONAL	CLASS
+just	ptr	3	 7:1: this is not an address for the pointer	1	 8:11: A is alphanumeric, so it cannot be moved to P, which is a pointer | 8:11: P is a pointer, and cannot be used here	CLASS
+just	obj	3	 7:1: an object reference can only be set to another one, and has nothing to be shown or moved	1	 8:11: P is an object reference, which only SET, INVOKE and conditions can have	CLASS
+just	bit	3	 7:1: not supported: CHAIN cannot give a value to parameter P of S, whose kind and fixed length are not known (HRLHLHPDF620S007, HRLHLHPDF40F)	3	 8:1: only the characters 0 and 1 can be moved to a bit data item (HRLHLHPDFA02)	CLASS
+alpha	x5	0	[abc  ]~ 	0	[abc  ]~ 	same
+alpha	just5	0	[  abc]~ 	0	[  abc]~ 	same
+alpha	alpha5	0	[abc  ]~ 	0	[abc  ]~ 	same
+alpha	grp	0	[abc  ]~ 	0	[abc  ]~ 	same
+alpha	grpn	0	[+513249]~ 	0	[+513249]~ 	same
+alpha	n5	3	 7:1: A does not have a valid number in it, but X"616263" (error 163, COBRT163: the characters of a numeric item do not agree with its picture)	1	 8:11: A is alphabetic, so it cannot be moved to P, which is numeric	CLASS
+alpha	s2	3	 7:1: A does not have a valid number in it, but X"616263" (error 163, COBRT163: the characters of a numeric item do not agree with its picture)	1	 8:11: A is alphabetic, so it cannot be moved to P, which is numeric	CLASS
+alpha	dec	3	 7:1: A does not have a valid number in it, but X"616263" (error 163, COBRT163: the characters of a numeric item do not agree with its picture)	1	 8:11: A is alphabetic, so it cannot be moved to P, which is numeric	CLASS
+alpha	pack	3	 7:1: A does not have a valid number in it, but X"616263" (error 163, COBRT163: the characters of a numeric item do not agree with its picture)	1	 8:11: A is alphabetic, so it cannot be moved to P, which is numeric	CLASS
+alpha	five	3	 7:1: A does not have a valid number in it, but X"616263" (error 163, COBRT163: the characters of a numeric item do not agree with its picture)	1	 8:11: A is alphabetic, so it cannot be moved to P, which is numeric	CLASS
+alpha	compx	3	 7:1: A does not have a valid number in it, but X"616263" (error 163, COBRT163: the characters of a numeric item do not agree with its picture)	1	 8:11: A is alphabetic, so it cannot be moved to P, which is numeric	CLASS
+alpha	long	3	 7:1: A does not have a valid number in it, but X"616263" (error 163, COBRT163: the characters of a numeric item do not agree with its picture)	1	 8:11: A is alphabetic, so it cannot be moved to P, which is numeric	CLASS
+alpha	f1	3	 7:1: A does not have a valid number in it, but X"616263" (error 163, COBRT163: the characters of a numeric item do not agree with its picture)	1	 8:11: A is alphabetic, so it cannot be moved to P, which is floating point | 8:11: not supported: this MOVE to P, as only numbers are moved to and from floating point	CLASS
+alpha	f2	3	 7:1: A does not have a valid number in it, but X"616263" (error 163, COBRT163: the characters of a numeric item do not agree with its picture)	1	 8:11: A is alphabetic, so it cannot be moved to P, which is floating point | 8:11: not supported: this MOVE to P, as only numbers are moved to and from floating point	CLASS
+alpha	ed	3	 7:1: A does not have a valid number in it, but X"616263" (error 163, COBRT163: the characters of a numeric item do not agree with its picture)	1	 8:11: A is alphabetic, so it cannot be moved to P, which is numeric-edited	CLASS
+alpha	edx	0	[a b c]~ 	0	[a b c]~ 	same
+alpha	ef	3	 7:1: not yet: this MOVE to P, as moving alphanumeric or alphanumeric-edited data to an external floating-point item is not yet done (HRLHLHPDFA02)	1	 8:11: A is alphabetic, so it cannot be moved to P, which is floating point | 8:11: not yet: this MOVE to P, as moving alphanumeric or alphanumeric-edited data to an external floating-point item is not yet done (HRLHLHPDFA02)	CLASS
+alpha	nat	1	 16:1: not supported: P has DBCS characters, as the default of DBCS is DBCS"3" on Windows and NODBCS on UNIX (HRCDRHCDIR2I), and the rules do not tell the platform: set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml	1	 6:1: not supported: P has DBCS characters, as the default of DBCS is DBCS"3" on Windows and NODBCS on UNIX (HRCDRHCDIR2I), and the rules do not tell the platform: set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml	CLASS
+alpha	gnat	1	 17:2: not supported: Q, and other items with USAGE NATIONAL or DISPLAY-1, as they are only for IBM: the manuals of Micro Focus do not tell how they are displayed, compared or converted from other classes, and their bytes depend on the code page of the locale and the byte order of the machine	1	 6:1: not supported: P, and other national groups, as they are only for IBM: the manuals of Micro Focus do not tell how they are displayed, compared or converted from other classes, and their bytes depend on the code page of the locale and the byte order of the machine | 7:2: not supported: Q, and other items with USAGE NATIONAL	CLASS
+alpha	ptr	3	 7:1: this is not an address for the pointer	1	 8:11: A is alphabetic, so it cannot be moved to P, which is a pointer | 8:11: P is a pointer, and cannot be used here	CLASS
+alpha	obj	3	 7:1: an object reference can only be set to another one, and has nothing to be shown or moved	1	 8:11: P is an object reference, which only SET, INVOKE and conditions can have	CLASS
+alpha	bit	3	 7:1: not supported: CHAIN cannot give a value to parameter P of S, whose kind and fixed length are not known (HRLHLHPDF620S007, HRLHLHPDF40F)	1	 8:11: this cannot be moved to P, a bit data item: only a boolean or alphanumeric item, a literal of the characters 0 and 1, ZERO or ALL with such a literal can (HRLHLHPDFA02)	CLASS
+xpart	x5	0	[123  ]~ 	0	[123  ]~ 	same
+xpart	just5	0	[  123]~ 	0	[  123]~ 	same
+xpart	alpha5	0	[123  ]~ 	0	[123  ]~ 	same
+xpart	grp	0	[123  ]~ 	0	[123  ]~ 	same
+xpart	grpn	0	[+355185]~ 	0	[+355185]~ 	same
+xpart	n5	0	[00123]~ 	0	[00123]~ 	same
+xpart	s2	0	[23+]~ 	0	[23+]~ 	same
+xpart	dec	0	[1230]~ 	0	[1230]~ 	same
+xpart	pack	0	[+00123]~ 	0	[+00123]~ 	same
+xpart	five	0	[+000123]~ 	0	[+000123]~ 	same
+xpart	compx	0	[0000000123]~ 	0	[0000000123]~ 	same
+xpart	long	0	[+0000000123]~ 	0	[+0000000123]~ 	same
+xpart	f1	0	[ .12300000E 03]~ 	1	 8:16: not supported: this MOVE to P, as only numbers are moved to and from floating point	CLASS
+xpart	f2	0	[ .123000000000000000E 03]~ 	1	 8:16: not supported: this MOVE to P, as only numbers are moved to and from floating point	CLASS
+xpart	ed	0	[123.0]~ 	0	[123.0]~ 	same
+xpart	edx	0	[1 2 3]~ 	0	[1 2 3]~ 	same
+xpart	ef	3	 7:1: not yet: this MOVE to P, as moving alphanumeric or alphanumeric-edited data to an external floating-point item is not yet done (HRLHLHPDFA02)	1	 8:16: not yet: this MOVE to P, as moving alphanumeric or alphanumeric-edited data to an external floating-point item is not yet done (HRLHLHPDFA02)	CLASS
+xpart	nat	1	 16:1: not supported: P has DBCS characters, as the default of DBCS is DBCS"3" on Windows and NODBCS on UNIX (HRCDRHCDIR2I), and the rules do not tell the platform: set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml	1	 6:1: not supported: P has DBCS characters, as the default of DBCS is DBCS"3" on Windows and NODBCS on UNIX (HRCDRHCDIR2I), and the rules do not tell the platform: set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml	CLASS
+xpart	gnat	1	 17:2: not supported: Q, and other items with USAGE NATIONAL or DISPLAY-1, as they are only for IBM: the manuals of Micro Focus do not tell how they are displayed, compared or converted from other classes, and their bytes depend on the code page of the locale and the byte order of the machine	1	 6:1: not supported: P, and other national groups, as they are only for IBM: the manuals of Micro Focus do not tell how they are displayed, compared or converted from other classes, and their bytes depend on the code page of the locale and the byte order of the machine | 7:2: not supported: Q, and other items with USAGE NATIONAL	CLASS
+xpart	ptr	3	 7:1: this is not an address for the pointer	1	 8:16: A(2:3) is alphanumeric, so it cannot be moved to P, which is a pointer | 8:16: P is a pointer, and cannot be used here	CLASS
+xpart	obj	3	 7:1: an object reference can only be set to another one, and has nothing to be shown or moved	1	 8:16: P is an object reference, which only SET, INVOKE and conditions can have	CLASS
+xpart	bit	3	 7:1: not supported: CHAIN cannot give a value to parameter P of S, whose kind and fixed length are not known (HRLHLHPDF620S007, HRLHLHPDF40F)	3	 8:1: only the characters 0 and 1 can be moved to a bit data item (HRLHLHPDFA02)	CLASS
+grp	x5	0	[7    ]~ 	0	[7    ]~ 	same
+grp	just5	0	[  7  ]~ 	0	[  7  ]~ 	same
+grp	alpha5	0	[7    ]~ 	0	[7    ]~ 	same
+grp	grp	0	[7    ]~ 	0	[7    ]~ 	same
+grp	grpn	0	[+105399]~ 	0	[+105399]~ 	same
+grp	n5	3	 8:1: A does not have a valid number in it, but X"372020" (error 163, COBRT163: the characters of a numeric item do not agree with its picture)	0	[7    ]~ 	CLASS
+grp	s2	3	 8:1: A does not have a valid number in it, but X"372020" (error 163, COBRT163: the characters of a numeric item do not agree with its picture)	0	[7 ]~ 	CLASS
+grp	dec	3	 8:1: A does not have a valid number in it, but X"372020" (error 163, COBRT163: the characters of a numeric item do not agree with its picture)	0	[7   ]~ 	CLASS
+grp	pack	3	 8:1: A does not have a valid number in it, but X"372020" (error 163, COBRT163: the characters of a numeric item do not agree with its picture)	3	 10:2: P does not have a valid number in it, but X"372020" (error 163, COBRT163: the characters of a numeric item do not agree with its picture)	CLASS
+grp	five	3	 8:1: A does not have a valid number in it, but X"372020" (error 163, COBRT163: the characters of a numeric item do not agree with its picture)	0	[+105399]~ 	CLASS
+grp	compx	3	 8:1: A does not have a valid number in it, but X"372020" (error 163, COBRT163: the characters of a numeric item do not agree with its picture)	0	[0924852256]~ 	CLASS
+grp	long	3	 8:1: A does not have a valid number in it, but X"372020" (error 163, COBRT163: the characters of a numeric item do not agree with its picture)	0	[+0538976311]~ 	CLASS
+grp	f1	3	 8:1: A does not have a valid number in it, but X"372020" (error 163, COBRT163: the characters of a numeric item do not agree with its picture)	0	[ .13563186E-18]~ 	CLASS
+grp	f2	3	 8:1: A does not have a valid number in it, but X"372020" (error 163, COBRT163: the characters of a numeric item do not agree with its picture)	0	[ .601347001699909896E-153]~ 	CLASS
+grp	ed	3	 8:1: A does not have a valid number in it, but X"372020" (error 163, COBRT163: the characters of a numeric item do not agree with its picture)	0	[7    ]~ 	CLASS
+grp	edx	0	[7    ]~ 	0	[7    ]~ 	same
+grp	ef	3	 8:1: not yet: this MOVE to P, as moving alphanumeric or alphanumeric-edited data to an external floating-point item is not yet done (HRLHLHPDFA02)	0	[7        ]~ 	CLASS
+grp	nat	1	 17:1: not supported: P has DBCS characters, as the default of DBCS is DBCS"3" on Windows and NODBCS on UNIX (HRCDRHCDIR2I), and the rules do not tell the platform: set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml	1	 7:1: not supported: P has DBCS characters, as the default of DBCS is DBCS"3" on Windows and NODBCS on UNIX (HRCDRHCDIR2I), and the rules do not tell the platform: set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml	CLASS
+grp	gnat	1	 18:2: not supported: Q, and other items with USAGE NATIONAL or DISPLAY-1, as they are only for IBM: the manuals of Micro Focus do not tell how they are displayed, compared or converted from other classes, and their bytes depend on the code page of the locale and the byte order of the machine	1	 7:1: not supported: P, and other national groups, as they are only for IBM: the manuals of Micro Focus do not tell how they are displayed, compared or converted from other classes, and their bytes depend on the code page of the locale and the byte order of the machine | 8:2: not supported: Q, and other items with USAGE NATIONAL	CLASS
+grp	ptr	3	 8:1: this is not an address for the pointer	1	 9:11: A is a group, so it cannot be moved to P, which is a pointer | 9:11: P is a pointer, and cannot be used here	CLASS
+grp	obj	3	 8:1: an object reference can only be set to another one, and has nothing to be shown or moved	1	 9:11: P is an object reference, which only SET, INVOKE and conditions can have	CLASS
+grp	bit	3	 8:1: not supported: CHAIN cannot give a value to parameter P of S, whose kind and fixed length are not known (HRLHLHPDF620S007, HRLHLHPDF40F)	0	[00110111]~ 	CLASS
+gpart	x5	0	[123  ]~ 	0	[123  ]~ 	same
+gpart	just5	0	[  123]~ 	0	[  123]~ 	same
+gpart	alpha5	0	[123  ]~ 	0	[123  ]~ 	same
+gpart	grp	0	[123  ]~ 	0	[123  ]~ 	same
+gpart	grpn	0	[+355185]~ 	0	[+355185]~ 	same
+gpart	n5	0	[00123]~ 	0	[00123]~ 	same
+gpart	s2	0	[23+]~ 	0	[23+]~ 	same
+gpart	dec	0	[1230]~ 	0	[1230]~ 	same
+gpart	pack	0	[+00123]~ 	0	[+00123]~ 	same
+gpart	five	0	[+000123]~ 	0	[+000123]~ 	same
+gpart	compx	0	[0000000123]~ 	0	[0000000123]~ 	same
+gpart	long	0	[+0000000123]~ 	0	[+0000000123]~ 	same
+gpart	f1	0	[ .12300000E 03]~ 	1	 9:16: not supported: this MOVE to P, as only numbers are moved to and from floating point	CLASS
+gpart	f2	0	[ .123000000000000000E 03]~ 	1	 9:16: not supported: this MOVE to P, as only numbers are moved to and from floating point	CLASS
+gpart	ed	0	[123.0]~ 	0	[123.0]~ 	same
+gpart	edx	0	[1 2 3]~ 	0	[1 2 3]~ 	same
+gpart	ef	3	 8:1: not yet: this MOVE to P, as moving alphanumeric or alphanumeric-edited data to an external floating-point item is not yet done (HRLHLHPDFA02)	1	 9:16: not yet: this MOVE to P, as moving alphanumeric or alphanumeric-edited data to an external floating-point item is not yet done (HRLHLHPDFA02)	CLASS
+gpart	nat	1	 17:1: not supported: P has DBCS characters, as the default of DBCS is DBCS"3" on Windows and NODBCS on UNIX (HRCDRHCDIR2I), and the rules do not tell the platform: set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml	1	 7:1: not supported: P has DBCS characters, as the default of DBCS is DBCS"3" on Windows and NODBCS on UNIX (HRCDRHCDIR2I), and the rules do not tell the platform: set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml	CLASS
+gpart	gnat	1	 18:2: not supported: Q, and other items with USAGE NATIONAL or DISPLAY-1, as they are only for IBM: the manuals of Micro Focus do not tell how they are displayed, compared or converted from other classes, and their bytes depend on the code page of the locale and the byte order of the machine	1	 7:1: not supported: P, and other national groups, as they are only for IBM: the manuals of Micro Focus do not tell how they are displayed, compared or converted from other classes, and their bytes depend on the code page of the locale and the byte order of the machine | 8:2: not supported: Q, and other items with USAGE NATIONAL	CLASS
+gpart	ptr	3	 8:1: this is not an address for the pointer	1	 9:16: A(2:3) is alphanumeric, so it cannot be moved to P, which is a pointer | 9:16: P is a pointer, and cannot be used here	CLASS
+gpart	obj	3	 8:1: an object reference can only be set to another one, and has nothing to be shown or moved	1	 9:16: P is an object reference, which only SET, INVOKE and conditions can have	CLASS
+gpart	bit	3	 8:1: not supported: CHAIN cannot give a value to parameter P of S, whose kind and fixed length are not known (HRLHLHPDF620S007, HRLHLHPDF40F)	3	 9:1: only the characters 0 and 1 can be moved to a bit data item (HRLHLHPDFA02)	CLASS
+g66	x5	0	[123  ]~ 	0	[123  ]~ 	same
+g66	just5	0	[  123]~ 	0	[  123]~ 	same
+g66	alpha5	0	[123  ]~ 	0	[123  ]~ 	same
+g66	grp	0	[123  ]~ 	0	[123  ]~ 	same
+g66	grpn	0	[+355185]~ 	0	[+355185]~ 	same
+g66	n5	0	[00123]~ 	0	[00123]~ 	same
+g66	s2	0	[23+]~ 	0	[23+]~ 	same
+g66	dec	0	[1230]~ 	0	[1230]~ 	same
+g66	pack	0	[+00123]~ 	0	[+00123]~ 	same
+g66	five	0	[+000123]~ 	0	[+000123]~ 	same
+g66	compx	0	[0000000123]~ 	0	[0000000123]~ 	same
+g66	long	0	[+0000000123]~ 	0	[+0000000123]~ 	same
+g66	f1	0	[ .12300000E 03]~ 	1	 11:11: not supported: this MOVE to P, as only numbers are moved to and from floating point	CLASS
+g66	f2	0	[ .123000000000000000E 03]~ 	1	 11:11: not supported: this MOVE to P, as only numbers are moved to and from floating point	CLASS
+g66	ed	0	[123.0]~ 	0	[123.0]~ 	same
+g66	edx	0	[1 2 3]~ 	0	[1 2 3]~ 	same
+g66	ef	3	 10:1: not yet: this MOVE to P, as moving alphanumeric or alphanumeric-edited data to an external floating-point item is not yet done (HRLHLHPDFA02)	1	 11:11: not yet: this MOVE to P, as moving alphanumeric or alphanumeric-edited data to an external floating-point item is not yet done (HRLHLHPDFA02)	CLASS
+g66	nat	1	 19:1: not supported: P has DBCS characters, as the default of DBCS is DBCS"3" on Windows and NODBCS on UNIX (HRCDRHCDIR2I), and the rules do not tell the platform: set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml	1	 9:1: not supported: P has DBCS characters, as the default of DBCS is DBCS"3" on Windows and NODBCS on UNIX (HRCDRHCDIR2I), and the rules do not tell the platform: set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml	CLASS
+g66	gnat	1	 20:2: not supported: Q, and other items with USAGE NATIONAL or DISPLAY-1, as they are only for IBM: the manuals of Micro Focus do not tell how they are displayed, compared or converted from other classes, and their bytes depend on the code page of the locale and the byte order of the machine	1	 9:1: not supported: P, and other national groups, as they are only for IBM: the manuals of Micro Focus do not tell how they are displayed, compared or converted from other classes, and their bytes depend on the code page of the locale and the byte order of the machine | 10:2: not supported: Q, and other items with USAGE NATIONA	CLASS
+g66	ptr	3	 10:1: this is not an address for the pointer	1	 11:11: P is a pointer, and cannot be used here	CLASS
+g66	obj	3	 10:1: an object reference can only be set to another one, and has nothing to be shown or moved	1	 11:11: P is an object reference, which only SET, INVOKE and conditions can have	CLASS
+g66	bit	3	 10:1: not supported: CHAIN cannot give a value to parameter P of S, whose kind and fixed length are not known (HRLHLHPDF620S007, HRLHLHPDF40F)	0	[00110001]~ 	CLASS
+g66one	x5	0	[123  ]~ 	0	[123  ]~ 	same
+g66one	just5	0	[  123]~ 	0	[  123]~ 	same
+g66one	alpha5	0	[123  ]~ 	0	[123  ]~ 	same
+g66one	grp	0	[123  ]~ 	0	[123  ]~ 	same
+g66one	grpn	0	[+355185]~ 	0	[+355185]~ 	same
+g66one	n5	0	[00123]~ 	0	[00123]~ 	same
+g66one	s2	0	[23+]~ 	0	[23+]~ 	same
+g66one	dec	0	[1230]~ 	0	[1230]~ 	same
+g66one	pack	0	[+00123]~ 	0	[+00123]~ 	same
+g66one	five	0	[+000123]~ 	0	[+000123]~ 	same
+g66one	compx	0	[0000000123]~ 	0	[0000000123]~ 	same
+g66one	long	0	[+0000000123]~ 	0	[+0000000123]~ 	same
+g66one	f1	0	[ .12300000E 03]~ 	0	[ .12300000E 03]~ 	same
+g66one	f2	0	[ .123000000000000000E 03]~ 	0	[ .123000000000000000E 03]~ 	same
+g66one	ed	0	[123.0]~ 	0	[123.0]~ 	same
+g66one	edx	0	[1 2 3]~ 	0	[1 2 3]~ 	same
+g66one	ef	0	[+1.23E+02]~ 	0	[+1.23E+02]~ 	same
+g66one	nat	1	 19:1: not supported: P has DBCS characters, as the default of DBCS is DBCS"3" on Windows and NODBCS on UNIX (HRCDRHCDIR2I), and the rules do not tell the platform: set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml	1	 9:1: not supported: P has DBCS characters, as the default of DBCS is DBCS"3" on Windows and NODBCS on UNIX (HRCDRHCDIR2I), and the rules do not tell the platform: set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml	CLASS
+g66one	gnat	1	 20:2: not supported: Q, and other items with USAGE NATIONAL or DISPLAY-1, as they are only for IBM: the manuals of Micro Focus do not tell how they are displayed, compared or converted from other classes, and their bytes depend on the code page of the locale and the byte order of the machine	1	 9:1: not supported: P, and other national groups, as they are only for IBM: the manuals of Micro Focus do not tell how they are displayed, compared or converted from other classes, and their bytes depend on the code page of the locale and the byte order of the machine | 10:2: not supported: Q, and other items with USAGE NATIONA	CLASS
+g66one	ptr	3	 10:1: this is not an address for the pointer	1	 11:11: P is a pointer, and cannot be used here	CLASS
+g66one	obj	3	 10:1: an object reference can only be set to another one, and has nothing to be shown or moved	1	 11:11: P is an object reference, which only SET, INVOKE and conditions can have	CLASS
+g66one	bit	3	 10:1: not supported: CHAIN cannot give a value to parameter P of S, whose kind and fixed length are not known (HRLHLHPDF620S007, HRLHLHPDF40F)	1	 11:11: this cannot be moved to P, a bit data item: only a boolean or alphanumeric item, a literal of the characters 0 and 1, ZERO or ALL with such a literal can (HRLHLHPDFA02)	CLASS
+gtab	x5	0	[123  ]~ 	0	[123  ]~ 	same
+gtab	just5	0	[  123]~ 	0	[  123]~ 	same
+gtab	alpha5	0	[123  ]~ 	0	[123  ]~ 	same
+gtab	grp	0	[123  ]~ 	0	[123  ]~ 	same
+gtab	grpn	0	[+355185]~ 	0	[+355185]~ 	same
+gtab	n5	0	[00123]~ 	0	[123  ]~ 	CLASS
+gtab	s2	0	[23+]~ 	0	[12+]~ 	CLASS
+gtab	dec	0	[1230]~ 	0	[123 ]~ 	CLASS
+gtab	pack	0	[+00123]~ 	3	 12:2: P does not have a valid number in it, but X"313233" (error 163, COBRT163: the characters of a numeric item do not agree with its picture)	CLASS
+gtab	five	0	[+000123]~ 	0	[+355185]~ 	CLASS
+gtab	compx	0	[0000000123]~ 	0	[0825373472]~ 	CLASS
+gtab	long	0	[+0000000123]~ 	0	[+0540226097]~ 	CLASS
+gtab	f1	0	[ .12300000E 03]~ 	0	[ .15178497E-18]~ 	CLASS
+gtab	f2	0	[ .123000000000000000E 03]~ 	0	[ .601347001865489976E-153]~ 	CLASS
+gtab	ed	0	[123.0]~ 	0	[123  ]~ 	CLASS
+gtab	edx	0	[1 2 3]~ 	0	[123  ]~ 	CLASS
+gtab	ef	3	 10:2: not yet: this MOVE to P, as moving alphanumeric or alphanumeric-edited data to an external floating-point item is not yet done (HRLHLHPDFA02)	0	[123      ]~ 	CLASS
+gtab	nat	1	 19:1: not supported: P has DBCS characters, as the default of DBCS is DBCS"3" on Windows and NODBCS on UNIX (HRCDRHCDIR2I), and the rules do not tell the platform: set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml	1	 8:1: not supported: P has DBCS characters, as the default of DBCS is DBCS"3" on Windows and NODBCS on UNIX (HRCDRHCDIR2I), and the rules do not tell the platform: set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml	CLASS
+gtab	gnat	1	 20:2: not supported: Q, and other items with USAGE NATIONAL or DISPLAY-1, as they are only for IBM: the manuals of Micro Focus do not tell how they are displayed, compared or converted from other classes, and their bytes depend on the code page of the locale and the byte order of the machine	1	 8:1: not supported: P, and other national groups, as they are only for IBM: the manuals of Micro Focus do not tell how they are displayed, compared or converted from other classes, and their bytes depend on the code page of the locale and the byte order of the machine | 9:2: not supported: Q, and other items with USAGE NATIONAL	CLASS
+gtab	ptr	3	 10:2: this is not an address for the pointer	1	 11:15: A(2) is a group, so it cannot be moved to P, which is a pointer | 11:15: P is a pointer, and cannot be used here	CLASS
+gtab	obj	3	 10:2: an object reference can only be set to another one, and has nothing to be shown or moved	1	 11:15: P is an object reference, which only SET, INVOKE and conditions can have	CLASS
+gtab	bit	3	 10:2: not supported: CHAIN cannot give a value to parameter P of S, whose kind and fixed length are not known (HRLHLHPDF620S007, HRLHLHPDF40F)	0	[00110001]~ 	CLASS
+godo	x5	0	[777  ]~ 	0	[777  ]~ 	same
+godo	just5	0	[777  ]~ 	0	[  777]~ 	CLASS
+godo	alpha5	0	[777  ]~ 	0	[777  ]~ 	same
+godo	grp	0	[777  ]~ 	0	[777  ]~ 	same
+godo	grpn	0	[+618615]~ 	0	[+618615]~ 	same
+godo	n5	3	 10:2: A does not have a valid number in it, but X"3737372020" (error 163, COBRT163: the characters of a numeric item do not agree with its picture)	0	[777  ]~ 	CLASS
+godo	s2	3	 10:2: A does not have a valid number in it, but X"3737372020" (error 163, COBRT163: the characters of a numeric item do not agree with its picture)	0	[77+]~ 	CLASS
+godo	dec	3	 10:2: A does not have a valid number in it, but X"3737372020" (error 163, COBRT163: the characters of a numeric item do not agree with its picture)	0	[777 ]~ 	CLASS
+godo	pack	3	 10:2: A does not have a valid number in it, but X"3737372020" (error 163, COBRT163: the characters of a numeric item do not agree with its picture)	3	 12:2: P does not have a valid number in it, but X"373737" (error 163, COBRT163: the characters of a numeric item do not agree with its picture)	CLASS
+godo	five	3	 10:2: A does not have a valid number in it, but X"3737372020" (error 163, COBRT163: the characters of a numeric item do not agree with its picture)	0	[+618615]~ 	CLASS
+godo	compx	3	 10:2: A does not have a valid number in it, but X"3737372020" (error 163, COBRT163: the characters of a numeric item do not agree with its picture)	0	[0926365472]~ 	CLASS
+godo	long	3	 10:2: A does not have a valid number in it, but X"3737372020" (error 163, COBRT163: the characters of a numeric item do not agree with its picture)	0	[+0540489527]~ 	CLASS
+godo	f1	3	 10:2: A does not have a valid number in it, but X"3737372020" (error 163, COBRT163: the characters of a numeric item do not agree with its picture)	0	[ .15518972E-18]~ 	CLASS
+godo	f2	3	 10:2: A does not have a valid number in it, but X"3737372020" (error 163, COBRT163: the characters of a numeric item do not agree with its picture)	0	[ .601347001900390959E-153]~ 	CLASS
+godo	ed	3	 10:2: A does not have a valid number in it, but X"3737372020" (error 163, COBRT163: the characters of a numeric item do not agree with its picture)	0	[777  ]~ 	CLASS
+godo	edx	0	[7 7 7]~ 	0	[777  ]~ 	CLASS
+godo	ef	3	 10:2: not yet: this MOVE to P, as moving alphanumeric or alphanumeric-edited data to an external floating-point item is not yet done (HRLHLHPDFA02)	0	[777      ]~ 	CLASS
+godo	nat	1	 19:1: not supported: P has DBCS characters, as the default of DBCS is DBCS"3" on Windows and NODBCS on UNIX (HRCDRHCDIR2I), and the rules do not tell the platform: set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml	1	 8:1: not supported: P has DBCS characters, as the default of DBCS is DBCS"3" on Windows and NODBCS on UNIX (HRCDRHCDIR2I), and the rules do not tell the platform: set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml	CLASS
+godo	gnat	1	 20:2: not supported: Q, and other items with USAGE NATIONAL or DISPLAY-1, as they are only for IBM: the manuals of Micro Focus do not tell how they are displayed, compared or converted from other classes, and their bytes depend on the code page of the locale and the byte order of the machine	1	 8:1: not supported: P, and other national groups, as they are only for IBM: the manuals of Micro Focus do not tell how they are displayed, compared or converted from other classes, and their bytes depend on the code page of the locale and the byte order of the machine | 9:2: not supported: Q, and other items with USAGE NATIONAL	CLASS
+godo	ptr	3	 10:2: this is not an address for the pointer	1	 11:12: A is a group, so it cannot be moved to P, which is a pointer | 11:12: P is a pointer, and cannot be used here	CLASS
+godo	obj	3	 10:2: an object reference can only be set to another one, and has nothing to be shown or moved	1	 11:12: P is an object reference, which only SET, INVOKE and conditions can have	CLASS
+godo	bit	3	 10:2: not supported: CHAIN cannot give a value to parameter P of S, whose kind and fixed length are not known (HRLHLHPDF620S007, HRLHLHPDF40F)	0	[00110111]~ 	CLASS
+gnat	x5	1	 8:6: not supported: the DBCS literal N"12", as the default of DBCS is DBCS"3" on Windows and NODBCS on UNIX (HRCDRHCDIR2I), and the rules do not tell the platform: set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml | 5:1: not supported: A, and other national groups,	1	 10:12: A is national, so it cannot be moved to P, which is alphanumeric | 9:6: not supported: the DBCS literal N"12", as the default of DBCS is DBCS"3" on Windows and NODBCS on UNIX (HRCDRHCDIR2I), and the rules do not tell the platform: set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [.	CLASS
+gnat	just5	1	 8:6: not supported: the DBCS literal N"12", as the default of DBCS is DBCS"3" on Windows and NODBCS on UNIX (HRCDRHCDIR2I), and the rules do not tell the platform: set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml | 5:1: not supported: A, and other national groups,	1	 10:12: A is national, so it cannot be moved to P, which is alphanumeric | 9:6: not supported: the DBCS literal N"12", as the default of DBCS is DBCS"3" on Windows and NODBCS on UNIX (HRCDRHCDIR2I), and the rules do not tell the platform: set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [.	CLASS
+gnat	alpha5	1	 8:6: not supported: the DBCS literal N"12", as the default of DBCS is DBCS"3" on Windows and NODBCS on UNIX (HRCDRHCDIR2I), and the rules do not tell the platform: set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml | 5:1: not supported: A, and other national groups,	1	 10:12: A is national, so it cannot be moved to P, which is alphabetic | 9:6: not supported: the DBCS literal N"12", as the default of DBCS is DBCS"3" on Windows and NODBCS on UNIX (HRCDRHCDIR2I), and the rules do not tell the platform: set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...	CLASS
+gnat	grp	1	 8:6: not supported: the DBCS literal N"12", as the default of DBCS is DBCS"3" on Windows and NODBCS on UNIX (HRCDRHCDIR2I), and the rules do not tell the platform: set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml | 5:1: not supported: A, and other national groups,	1	 10:6: not supported: the DBCS literal N"12", as the default of DBCS is DBCS"3" on Windows and NODBCS on UNIX (HRCDRHCDIR2I), and the rules do not tell the platform: set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml | 5:1: not supported: A, and other national groups	CLASS
+gnat	grpn	1	 8:6: not supported: the DBCS literal N"12", as the default of DBCS is DBCS"3" on Windows and NODBCS on UNIX (HRCDRHCDIR2I), and the rules do not tell the platform: set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml | 5:1: not supported: A, and other national groups,	1	 10:6: not supported: the DBCS literal N"12", as the default of DBCS is DBCS"3" on Windows and NODBCS on UNIX (HRCDRHCDIR2I), and the rules do not tell the platform: set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml | 5:1: not supported: A, and other national groups	CLASS
+gnat	n5	1	 8:6: not supported: the DBCS literal N"12", as the default of DBCS is DBCS"3" on Windows and NODBCS on UNIX (HRCDRHCDIR2I), and the rules do not tell the platform: set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml | 5:1: not supported: A, and other national groups,	1	 9:6: not supported: the DBCS literal N"12", as the default of DBCS is DBCS"3" on Windows and NODBCS on UNIX (HRCDRHCDIR2I), and the rules do not tell the platform: set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml | 5:1: not supported: A, and other national groups,	CLASS
+gnat	s2	1	 8:6: not supported: the DBCS literal N"12", as the default of DBCS is DBCS"3" on Windows and NODBCS on UNIX (HRCDRHCDIR2I), and the rules do not tell the platform: set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml | 5:1: not supported: A, and other national groups,	1	 9:6: not supported: the DBCS literal N"12", as the default of DBCS is DBCS"3" on Windows and NODBCS on UNIX (HRCDRHCDIR2I), and the rules do not tell the platform: set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml | 5:1: not supported: A, and other national groups,	CLASS
+gnat	dec	1	 8:6: not supported: the DBCS literal N"12", as the default of DBCS is DBCS"3" on Windows and NODBCS on UNIX (HRCDRHCDIR2I), and the rules do not tell the platform: set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml | 5:1: not supported: A, and other national groups,	1	 9:6: not supported: the DBCS literal N"12", as the default of DBCS is DBCS"3" on Windows and NODBCS on UNIX (HRCDRHCDIR2I), and the rules do not tell the platform: set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml | 5:1: not supported: A, and other national groups,	CLASS
+gnat	pack	1	 8:6: not supported: the DBCS literal N"12", as the default of DBCS is DBCS"3" on Windows and NODBCS on UNIX (HRCDRHCDIR2I), and the rules do not tell the platform: set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml | 5:1: not supported: A, and other national groups,	1	 9:6: not supported: the DBCS literal N"12", as the default of DBCS is DBCS"3" on Windows and NODBCS on UNIX (HRCDRHCDIR2I), and the rules do not tell the platform: set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml | 5:1: not supported: A, and other national groups,	CLASS
+gnat	five	1	 8:6: not supported: the DBCS literal N"12", as the default of DBCS is DBCS"3" on Windows and NODBCS on UNIX (HRCDRHCDIR2I), and the rules do not tell the platform: set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml | 5:1: not supported: A, and other national groups,	1	 9:6: not supported: the DBCS literal N"12", as the default of DBCS is DBCS"3" on Windows and NODBCS on UNIX (HRCDRHCDIR2I), and the rules do not tell the platform: set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml | 5:1: not supported: A, and other national groups,	CLASS
+gnat	compx	1	 8:6: not supported: the DBCS literal N"12", as the default of DBCS is DBCS"3" on Windows and NODBCS on UNIX (HRCDRHCDIR2I), and the rules do not tell the platform: set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml | 5:1: not supported: A, and other national groups,	1	 9:6: not supported: the DBCS literal N"12", as the default of DBCS is DBCS"3" on Windows and NODBCS on UNIX (HRCDRHCDIR2I), and the rules do not tell the platform: set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml | 5:1: not supported: A, and other national groups,	CLASS
+gnat	long	1	 8:6: not supported: the DBCS literal N"12", as the default of DBCS is DBCS"3" on Windows and NODBCS on UNIX (HRCDRHCDIR2I), and the rules do not tell the platform: set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml | 5:1: not supported: A, and other national groups,	1	 9:6: not supported: the DBCS literal N"12", as the default of DBCS is DBCS"3" on Windows and NODBCS on UNIX (HRCDRHCDIR2I), and the rules do not tell the platform: set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml | 5:1: not supported: A, and other national groups,	CLASS
+gnat	f1	1	 8:6: not supported: the DBCS literal N"12", as the default of DBCS is DBCS"3" on Windows and NODBCS on UNIX (HRCDRHCDIR2I), and the rules do not tell the platform: set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml | 5:1: not supported: A, and other national groups,	1	 9:6: not supported: the DBCS literal N"12", as the default of DBCS is DBCS"3" on Windows and NODBCS on UNIX (HRCDRHCDIR2I), and the rules do not tell the platform: set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml | 5:1: not supported: A, and other national groups,	CLASS
+gnat	f2	1	 8:6: not supported: the DBCS literal N"12", as the default of DBCS is DBCS"3" on Windows and NODBCS on UNIX (HRCDRHCDIR2I), and the rules do not tell the platform: set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml | 5:1: not supported: A, and other national groups,	1	 9:6: not supported: the DBCS literal N"12", as the default of DBCS is DBCS"3" on Windows and NODBCS on UNIX (HRCDRHCDIR2I), and the rules do not tell the platform: set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml | 5:1: not supported: A, and other national groups,	CLASS
+gnat	ed	1	 8:6: not supported: the DBCS literal N"12", as the default of DBCS is DBCS"3" on Windows and NODBCS on UNIX (HRCDRHCDIR2I), and the rules do not tell the platform: set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml | 5:1: not supported: A, and other national groups,	1	 9:6: not supported: the DBCS literal N"12", as the default of DBCS is DBCS"3" on Windows and NODBCS on UNIX (HRCDRHCDIR2I), and the rules do not tell the platform: set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml | 5:1: not supported: A, and other national groups,	CLASS
+gnat	edx	1	 8:6: not supported: the DBCS literal N"12", as the default of DBCS is DBCS"3" on Windows and NODBCS on UNIX (HRCDRHCDIR2I), and the rules do not tell the platform: set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml | 5:1: not supported: A, and other national groups,	1	 10:12: A is national, so it cannot be moved to P, which is alphanumeric-edited | 9:6: not supported: the DBCS literal N"12", as the default of DBCS is DBCS"3" on Windows and NODBCS on UNIX (HRCDRHCDIR2I), and the rules do not tell the platform: set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rul	CLASS
+gnat	ef	1	 8:6: not supported: the DBCS literal N"12", as the default of DBCS is DBCS"3" on Windows and NODBCS on UNIX (HRCDRHCDIR2I), and the rules do not tell the platform: set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml | 5:1: not supported: A, and other national groups,	1	 9:6: not supported: the DBCS literal N"12", as the default of DBCS is DBCS"3" on Windows and NODBCS on UNIX (HRCDRHCDIR2I), and the rules do not tell the platform: set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml | 5:1: not supported: A, and other national groups,	CLASS
+gnat	nat	1	 8:6: not supported: the DBCS literal N"12", as the default of DBCS is DBCS"3" on Windows and NODBCS on UNIX (HRCDRHCDIR2I), and the rules do not tell the platform: set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml | 5:1: not supported: A, and other national groups,	1	 9:6: not supported: the DBCS literal N"12", as the default of DBCS is DBCS"3" on Windows and NODBCS on UNIX (HRCDRHCDIR2I), and the rules do not tell the platform: set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml | 5:1: not supported: A, and other national groups,	CLASS
+gnat	gnat	1	 8:6: not supported: the DBCS literal N"12", as the default of DBCS is DBCS"3" on Windows and NODBCS on UNIX (HRCDRHCDIR2I), and the rules do not tell the platform: set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml | 5:1: not supported: A, and other national groups,	1	 10:6: not supported: the DBCS literal N"12", as the default of DBCS is DBCS"3" on Windows and NODBCS on UNIX (HRCDRHCDIR2I), and the rules do not tell the platform: set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml | 5:1: not supported: A, and other national groups	CLASS
+gnat	ptr	1	 8:6: not supported: the DBCS literal N"12", as the default of DBCS is DBCS"3" on Windows and NODBCS on UNIX (HRCDRHCDIR2I), and the rules do not tell the platform: set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml | 5:1: not supported: A, and other national groups,	1	 10:12: A is national, so it cannot be moved to P, which is a pointer | 9:6: not supported: the DBCS literal N"12", as the default of DBCS is DBCS"3" on Windows and NODBCS on UNIX (HRCDRHCDIR2I), and the rules do not tell the platform: set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]	CLASS
+gnat	obj	1	 8:6: not supported: the DBCS literal N"12", as the default of DBCS is DBCS"3" on Windows and NODBCS on UNIX (HRCDRHCDIR2I), and the rules do not tell the platform: set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml | 5:1: not supported: A, and other national groups,	1	 9:6: not supported: the DBCS literal N"12", as the default of DBCS is DBCS"3" on Windows and NODBCS on UNIX (HRCDRHCDIR2I), and the rules do not tell the platform: set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml | 5:1: not supported: A, and other national groups,	CLASS
+gnat	bit	1	 8:6: not supported: the DBCS literal N"12", as the default of DBCS is DBCS"3" on Windows and NODBCS on UNIX (HRCDRHCDIR2I), and the rules do not tell the platform: set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml | 5:1: not supported: A, and other national groups,	1	 9:6: not supported: the DBCS literal N"12", as the default of DBCS is DBCS"3" on Windows and NODBCS on UNIX (HRCDRHCDIR2I), and the rules do not tell the platform: set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml | 5:1: not supported: A, and other national groups,	CLASS
+n3	x5	0	[123  ]~ 	0	[123  ]~ 	same
+n3	just5	0	[  123]~ 	0	[  123]~ 	same
+n3	alpha5	0	[123  ]~ 	1	 8:11: A is numeric, so it cannot be moved to P, which is alphabetic	CLASS
+n3	grp	0	[123  ]~ 	0	[123  ]~ 	same
+n3	grpn	0	[+355185]~ 	0	[+355185]~ 	same
+n3	n5	0	[00123]~ 	0	[00123]~ 	same
+n3	s2	0	[23+]~ 	0	[23+]~ 	same
+n3	dec	0	[1230]~ 	0	[1230]~ 	same
+n3	pack	0	[+00123]~ 	0	[+00123]~ 	same
+n3	five	0	[+000123]~ 	0	[+000123]~ 	same
+n3	compx	0	[0000000123]~ 	0	[0000000123]~ 	same
+n3	long	0	[+0000000123]~ 	0	[+0000000123]~ 	same
+n3	f1	0	[ .12300000E 03]~ 	0	[ .12300000E 03]~ 	same
+n3	f2	0	[ .123000000000000000E 03]~ 	0	[ .123000000000000000E 03]~ 	same
+n3	ed	0	[123.0]~ 	0	[123.0]~ 	same
+n3	edx	0	[1 2 3]~ 	0	[1 2 3]~ 	same
+n3	ef	0	[+1.23E+02]~ 	0	[+1.23E+02]~ 	same
+n3	nat	1	 16:1: not supported: P has DBCS characters, as the default of DBCS is DBCS"3" on Windows and NODBCS on UNIX (HRCDRHCDIR2I), and the rules do not tell the platform: set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml	1	 6:1: not supported: P has DBCS characters, as the default of DBCS is DBCS"3" on Windows and NODBCS on UNIX (HRCDRHCDIR2I), and the rules do not tell the platform: set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml	CLASS
+n3	gnat	1	 17:2: not supported: Q, and other items with USAGE NATIONAL or DISPLAY-1, as they are only for IBM: the manuals of Micro Focus do not tell how they are displayed, compared or converted from other classes, and their bytes depend on the code page of the locale and the byte order of the machine	1	 6:1: not supported: P, and other national groups, as they are only for IBM: the manuals of Micro Focus do not tell how they are displayed, compared or converted from other classes, and their bytes depend on the code page of the locale and the byte order of the machine | 7:2: not supported: Q, and other items with USAGE NATIONAL	CLASS
+n3	ptr	3	 7:1: this is not an address for the pointer	1	 8:11: P is a pointer, and cannot be used here	CLASS
+n3	obj	3	 7:1: an object reference can only be set to another one, and has nothing to be shown or moved	1	 8:11: P is an object reference, which only SET, INVOKE and conditions can have	CLASS
+n3	bit	3	 7:1: not supported: CHAIN cannot give a value to parameter P of S, whose kind and fixed length are not known (HRLHLHPDF620S007, HRLHLHPDF40F)	1	 8:11: this cannot be moved to P, a bit data item: only a boolean or alphanumeric item, a literal of the characters 0 and 1, ZERO or ALL with such a literal can (HRLHLHPDFA02)	CLASS
+s3	x5	0	[012  ]~ 	0	[012  ]~ 	same
+s3	just5	0	[  012]~ 	0	[  012]~ 	same
+s3	alpha5	0	[012  ]~ 	1	 8:11: A is numeric, so it cannot be moved to P, which is alphabetic	CLASS
+s3	grp	0	[012  ]~ 	0	[01r  ]~ 	CLASS
+s3	grpn	0	[+289392]~ 	0	[+483696]~ 	CLASS
+s3	n5	0	[00012]~ 	0	[00012]~ 	same
+s3	s2	0	[12-]~ 	0	[12-]~ 	same
+s3	dec	0	[0120]~ 	0	[0120]~ 	same
+s3	pack	0	[-00012]~ 	0	[-00012]~ 	same
+s3	five	0	[-000012]~ 	0	[-000012]~ 	same
+s3	compx	0	[4294967284]~ 	0	[4294967284]~ 	same
+s3	long	0	[-0000000012]~ 	0	[-0000000012]~ 	same
+s3	f1	0	[-.12000000E 02]~ 	0	[-.12000000E 02]~ 	same
+s3	f2	0	[-.120000000000000000E 02]~ 	0	[-.120000000000000000E 02]~ 	same
+s3	ed	0	[ 12.0]~ 	0	[ 12.0]~ 	same
+s3	edx	0	[0 1 2]~ 	0	[0 1 2]~ 	same
+s3	ef	0	[-1.20E+01]~ 	0	[-1.20E+01]~ 	same
+s3	nat	1	 16:1: not supported: P has DBCS characters, as the default of DBCS is DBCS"3" on Windows and NODBCS on UNIX (HRCDRHCDIR2I), and the rules do not tell the platform: set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml	1	 6:1: not supported: P has DBCS characters, as the default of DBCS is DBCS"3" on Windows and NODBCS on UNIX (HRCDRHCDIR2I), and the rules do not tell the platform: set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml	CLASS
+s3	gnat	1	 17:2: not supported: Q, and other items with USAGE NATIONAL or DISPLAY-1, as they are only for IBM: the manuals of Micro Focus do not tell how they are displayed, compared or converted from other classes, and their bytes depend on the code page of the locale and the byte order of the machine	1	 6:1: not supported: P, and other national groups, as they are only for IBM: the manuals of Micro Focus do not tell how they are displayed, compared or converted from other classes, and their bytes depend on the code page of the locale and the byte order of the machine | 7:2: not supported: Q, and other items with USAGE NATIONAL	CLASS
+s3	ptr	3	 7:1: this is not an address for the pointer	1	 8:11: P is a pointer, and cannot be used here	CLASS
+s3	obj	3	 7:1: an object reference can only be set to another one, and has nothing to be shown or moved	1	 8:11: P is an object reference, which only SET, INVOKE and conditions can have	CLASS
+s3	bit	3	 7:1: not supported: CHAIN cannot give a value to parameter P of S, whose kind and fixed length are not known (HRLHLHPDF620S007, HRLHLHPDF40F)	1	 8:11: this cannot be moved to P, a bit data item: only a boolean or alphanumeric item, a literal of the characters 0 and 1, ZERO or ALL with such a literal can (HRLHLHPDFA02)	CLASS
+dec	x5	0	[15   ]~ 	1	 8:11: P cannot receive a number with decimals	CLASS
+dec	just5	0	[   15]~ 	1	 8:11: P cannot receive a number with decimals	CLASS
+dec	alpha5	0	[15   ]~ 	1	 8:11: A is a number with decimals, so it cannot be moved to P, which is alphabetic | 8:11: P cannot receive a number with decimals	CLASS
+dec	grp	0	[15   ]~ 	0	[15   ]~ 	same
+dec	grpn	0	[+110769]~ 	0	[+110769]~ 	same
+dec	n5	0	[00001]~ 	0	[00001]~ 	same
+dec	s2	0	[01+]~ 	0	[01+]~ 	same
+dec	dec	0	[0015]~ 	0	[0015]~ 	same
+dec	pack	0	[+00001]~ 	0	[+00001]~ 	same
+dec	five	0	[+000001]~ 	0	[+000001]~ 	same
+dec	compx	0	[0000000001]~ 	0	[0000000001]~ 	same
+dec	long	0	[+0000000001]~ 	0	[+0000000001]~ 	same
+dec	f1	0	[ .15000000E 01]~ 	0	[ .15000000E 01]~ 	same
+dec	f2	0	[ .150000000000000000E 01]~ 	0	[ .150000000000000000E 01]~ 	same
+dec	ed	0	[  1.5]~ 	0	[  1.5]~ 	same
+dec	edx	0	[1 5  ]~ 	1	 8:11: P cannot receive a number with decimals	CLASS
+dec	ef	0	[+1.50E+00]~ 	0	[+1.50E+00]~ 	same
+dec	nat	1	 16:1: not supported: P has DBCS characters, as the default of DBCS is DBCS"3" on Windows and NODBCS on UNIX (HRCDRHCDIR2I), and the rules do not tell the platform: set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml	1	 6:1: not supported: P has DBCS characters, as the default of DBCS is DBCS"3" on Windows and NODBCS on UNIX (HRCDRHCDIR2I), and the rules do not tell the platform: set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml	CLASS
+dec	gnat	1	 17:2: not supported: Q, and other items with USAGE NATIONAL or DISPLAY-1, as they are only for IBM: the manuals of Micro Focus do not tell how they are displayed, compared or converted from other classes, and their bytes depend on the code page of the locale and the byte order of the machine	1	 6:1: not supported: P, and other national groups, as they are only for IBM: the manuals of Micro Focus do not tell how they are displayed, compared or converted from other classes, and their bytes depend on the code page of the locale and the byte order of the machine | 7:2: not supported: Q, and other items with USAGE NATIONAL	CLASS
+dec	ptr	3	 7:1: this is not an address for the pointer	1	 8:11: P is a pointer, and cannot be used here	CLASS
+dec	obj	3	 7:1: an object reference can only be set to another one, and has nothing to be shown or moved	1	 8:11: P is an object reference, which only SET, INVOKE and conditions can have	CLASS
+dec	bit	3	 7:1: not supported: CHAIN cannot give a value to parameter P of S, whose kind and fixed length are not known (HRLHLHPDF620S007, HRLHLHPDF40F)	1	 8:11: this cannot be moved to P, a bit data item: only a boolean or alphanumeric item, a literal of the characters 0 and 1, ZERO or ALL with such a literal can (HRLHLHPDFA02)	CLASS
+pack	x5	0	[00123]~ 	0	[00123]~ 	same
+pack	just5	0	[00123]~ 	0	[00123]~ 	same
+pack	alpha5	0	[00123]~ 	1	 8:11: A is numeric, so it cannot be moved to P, which is alphabetic	CLASS
+pack	grp	0	[00123]~ 	0	[\x00\x12<  ]~ 	CLASS
+pack	grpn	0	[+223600]~ 	0	[+936768]~ 	CLASS
+pack	n5	0	[00123]~ 	0	[00123]~ 	same
+pack	s2	0	[23+]~ 	0	[23+]~ 	same
+pack	dec	0	[1230]~ 	0	[1230]~ 	same
+pack	pack	0	[+00123]~ 	0	[+00123]~ 	same
+pack	five	0	[+000123]~ 	0	[+000123]~ 	same
+pack	compx	0	[0000000123]~ 	0	[0000000123]~ 	same
+pack	long	0	[+0000000123]~ 	0	[+0000000123]~ 	same
+pack	f1	0	[ .12300000E 03]~ 	0	[ .12300000E 03]~ 	same
+pack	f2	0	[ .123000000000000000E 03]~ 	0	[ .123000000000000000E 03]~ 	same
+pack	ed	0	[123.0]~ 	0	[123.0]~ 	same
+pack	edx	0	[0 0 1]~ 	0	[0 0 1]~ 	same
+pack	ef	0	[+1.23E+02]~ 	0	[+1.23E+02]~ 	same
+pack	nat	1	 16:1: not supported: P has DBCS characters, as the default of DBCS is DBCS"3" on Windows and NODBCS on UNIX (HRCDRHCDIR2I), and the rules do not tell the platform: set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml	1	 6:1: not supported: P has DBCS characters, as the default of DBCS is DBCS"3" on Windows and NODBCS on UNIX (HRCDRHCDIR2I), and the rules do not tell the platform: set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml	CLASS
+pack	gnat	1	 17:2: not supported: Q, and other items with USAGE NATIONAL or DISPLAY-1, as they are only for IBM: the manuals of Micro Focus do not tell how they are displayed, compared or converted from other classes, and their bytes depend on the code page of the locale and the byte order of the machine	1	 6:1: not supported: P, and other national groups, as they are only for IBM: the manuals of Micro Focus do not tell how they are displayed, compared or converted from other classes, and their bytes depend on the code page of the locale and the byte order of the machine | 7:2: not supported: Q, and other items with USAGE NATIONAL	CLASS
+pack	ptr	3	 7:1: this is not an address for the pointer	1	 8:11: P is a pointer, and cannot be used here	CLASS
+pack	obj	3	 7:1: an object reference can only be set to another one, and has nothing to be shown or moved	1	 8:11: P is an object reference, which only SET, INVOKE and conditions can have	CLASS
+pack	bit	3	 7:1: not supported: CHAIN cannot give a value to parameter P of S, whose kind and fixed length are not known (HRLHLHPDF620S007, HRLHLHPDF40F)	1	 8:11: this cannot be moved to P, a bit data item: only a boolean or alphanumeric item, a literal of the characters 0 and 1, ZERO or ALL with such a literal can (HRLHLHPDFA02)	CLASS
+five	x5	0	[00123]~ 	0	[00123]~ 	same
+five	just5	0	[00123]~ 	0	[00123]~ 	same
+five	alpha5	0	[00123]~ 	1	 8:11: A is numeric, so it cannot be moved to P, which is alphabetic	CLASS
+five	grp	0	[00123]~ 	0	[{\x00\x00  ]~ 	CLASS
+five	grpn	0	[+223600]~ 	0	[+000123]~ 	CLASS
+five	n5	0	[00123]~ 	0	[00123]~ 	same
+five	s2	0	[23+]~ 	0	[23+]~ 	same
+five	dec	0	[1230]~ 	0	[1230]~ 	same
+five	pack	0	[+00123]~ 	0	[+00123]~ 	same
+five	five	0	[+000123]~ 	0	[+000123]~ 	same
+five	compx	0	[0000000123]~ 	0	[0000000123]~ 	same
+five	long	0	[+0000000123]~ 	0	[+0000000123]~ 	same
+five	f1	0	[ .12300000E 03]~ 	0	[ .12300000E 03]~ 	same
+five	f2	0	[ .123000000000000000E 03]~ 	0	[ .123000000000000000E 03]~ 	same
+five	ed	0	[123.0]~ 	0	[123.0]~ 	same
+five	edx	0	[0 0 1]~ 	0	[0 0 1]~ 	same
+five	ef	0	[+1.23E+02]~ 	0	[+1.23E+02]~ 	same
+five	nat	1	 16:1: not supported: P has DBCS characters, as the default of DBCS is DBCS"3" on Windows and NODBCS on UNIX (HRCDRHCDIR2I), and the rules do not tell the platform: set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml	1	 6:1: not supported: P has DBCS characters, as the default of DBCS is DBCS"3" on Windows and NODBCS on UNIX (HRCDRHCDIR2I), and the rules do not tell the platform: set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml	CLASS
+five	gnat	1	 17:2: not supported: Q, and other items with USAGE NATIONAL or DISPLAY-1, as they are only for IBM: the manuals of Micro Focus do not tell how they are displayed, compared or converted from other classes, and their bytes depend on the code page of the locale and the byte order of the machine	1	 6:1: not supported: P, and other national groups, as they are only for IBM: the manuals of Micro Focus do not tell how they are displayed, compared or converted from other classes, and their bytes depend on the code page of the locale and the byte order of the machine | 7:2: not supported: Q, and other items with USAGE NATIONAL	CLASS
+five	ptr	3	 7:1: this is not an address for the pointer	1	 8:11: P is a pointer, and cannot be used here	CLASS
+five	obj	3	 7:1: an object reference can only be set to another one, and has nothing to be shown or moved	1	 8:11: P is an object reference, which only SET, INVOKE and conditions can have	CLASS
+five	bit	3	 7:1: not supported: CHAIN cannot give a value to parameter P of S, whose kind and fixed length are not known (HRLHLHPDF620S007, HRLHLHPDF40F)	1	 8:11: this cannot be moved to P, a bit data item: only a boolean or alphanumeric item, a literal of the characters 0 and 1, ZERO or ALL with such a literal can (HRLHLHPDFA02)	CLASS
+compx	x5	0	[0123 ]~ 	0	[0123 ]~ 	same
+compx	just5	0	[ 0123]~ 	0	[ 0123]~ 	same
+compx	alpha5	0	[0123 ]~ 	1	 8:11: A is numeric, so it cannot be moved to P, which is alphabetic	CLASS
+compx	grp	0	[0123 ]~ 	0	[\x00{   ]~ 	CLASS
+compx	grpn	0	[+289392]~ 	0	[+128640]~ 	CLASS
+compx	n5	0	[00123]~ 	0	[00123]~ 	same
+compx	s2	0	[23+]~ 	0	[23+]~ 	same
+compx	dec	0	[1230]~ 	0	[1230]~ 	same
+compx	pack	0	[+00123]~ 	0	[+00123]~ 	same
+compx	five	0	[+000123]~ 	0	[+000123]~ 	same
+compx	compx	0	[0000000123]~ 	0	[0000000123]~ 	same
+compx	long	0	[+0000000123]~ 	0	[+0000000123]~ 	same
+compx	f1	0	[ .12300000E 03]~ 	0	[ .12300000E 03]~ 	same
+compx	f2	0	[ .123000000000000000E 03]~ 	0	[ .123000000000000000E 03]~ 	same
+compx	ed	0	[123.0]~ 	0	[123.0]~ 	same
+compx	edx	0	[0 1 2]~ 	0	[0 1 2]~ 	same
+compx	ef	0	[+1.23E+02]~ 	0	[+1.23E+02]~ 	same
+compx	nat	1	 16:1: not supported: P has DBCS characters, as the default of DBCS is DBCS"3" on Windows and NODBCS on UNIX (HRCDRHCDIR2I), and the rules do not tell the platform: set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml	1	 6:1: not supported: P has DBCS characters, as the default of DBCS is DBCS"3" on Windows and NODBCS on UNIX (HRCDRHCDIR2I), and the rules do not tell the platform: set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml	CLASS
+compx	gnat	1	 17:2: not supported: Q, and other items with USAGE NATIONAL or DISPLAY-1, as they are only for IBM: the manuals of Micro Focus do not tell how they are displayed, compared or converted from other classes, and their bytes depend on the code page of the locale and the byte order of the machine	1	 6:1: not supported: P, and other national groups, as they are only for IBM: the manuals of Micro Focus do not tell how they are displayed, compared or converted from other classes, and their bytes depend on the code page of the locale and the byte order of the machine | 7:2: not supported: Q, and other items with USAGE NATIONAL	CLASS
+compx	ptr	3	 7:1: this is not an address for the pointer	1	 8:11: P is a pointer, and cannot be used here	CLASS
+compx	obj	3	 7:1: an object reference can only be set to another one, and has nothing to be shown or moved	1	 8:11: P is an object reference, which only SET, INVOKE and conditions can have	CLASS
+compx	bit	3	 7:1: not supported: CHAIN cannot give a value to parameter P of S, whose kind and fixed length are not known (HRLHLHPDF620S007, HRLHLHPDF40F)	1	 8:11: this cannot be moved to P, a bit data item: only a boolean or alphanumeric item, a literal of the characters 0 and 1, ZERO or ALL with such a literal can (HRLHLHPDFA02)	CLASS
+eight	x5	0	[00000]~ 	1	 8:11: not supported: A, PIC X(8) COMP-X or COMP-5, moved to characters, as it is not told whether it has 18 or 19 digits (HRLHLHPDF40Q) (UAR021 unspecified.arithmetic.digits-of-eight-bytes-mf, unknown: whether characters get 18 or 19 digits of PIC X(8) COMP-X or COMP-5, in a MOVE to them or a comparison with them, from 4.0 on i	CLASS
+eight	just5	0	[00123]~ 	1	 8:11: not supported: A, PIC X(8) COMP-X or COMP-5, moved to characters, as it is not told whether it has 18 or 19 digits (HRLHLHPDF40Q) (UAR021 unspecified.arithmetic.digits-of-eight-bytes-mf, unknown: whether characters get 18 or 19 digits of PIC X(8) COMP-X or COMP-5, in a MOVE to them or a comparison with them, from 4.0 on i	CLASS
+eight	alpha5	0	[00000]~ 	1	 8:11: A is numeric, so it cannot be moved to P, which is alphabetic | 8:11: not supported: A, PIC X(8) COMP-X or COMP-5, moved to characters, as it is not told whether it has 18 or 19 digits (HRLHLHPDF40Q) (UAR021 unspecified.arithmetic.digits-of-eight-bytes-mf, unknown: whether characters get 18 or 19 digits of PIC X(8) COMP-X	CLASS
+eight	grp	0	[00000]~ 	0	[\x00\x00\x00\x00\x00]~ 	CLASS
+eight	grpn	0	[+158064]~ 	0	[+000000]~ 	CLASS
+eight	n5	0	[00123]~ 	0	[00123]~ 	same
+eight	s2	0	[23+]~ 	0	[23+]~ 	same
+eight	dec	0	[1230]~ 	0	[1230]~ 	same
+eight	pack	0	[+00123]~ 	0	[+00123]~ 	same
+eight	five	0	[+000123]~ 	0	[+000123]~ 	same
+eight	compx	0	[0000000123]~ 	0	[0000000123]~ 	same
+eight	long	0	[+0000000123]~ 	0	[+0000000123]~ 	same
+eight	f1	0	[ .12300000E 03]~ 	0	[ .12300000E 03]~ 	same
+eight	f2	0	[ .123000000000000000E 03]~ 	0	[ .123000000000000000E 03]~ 	same
+eight	ed	0	[123.0]~ 	0	[123.0]~ 	same
+eight	edx	0	[0 0 0]~ 	1	 8:11: not supported: A, PIC X(8) COMP-X or COMP-5, moved to characters, as it is not told whether it has 18 or 19 digits (HRLHLHPDF40Q) (UAR021 unspecified.arithmetic.digits-of-eight-bytes-mf, unknown: whether characters get 18 or 19 digits of PIC X(8) COMP-X or COMP-5, in a MOVE to them or a comparison with them, from 4.0 on i	CLASS
+eight	ef	0	[+1.23E+02]~ 	1	 8:11: not supported: A, PIC X(8) COMP-X or COMP-5, moved to characters, as it is not told whether it has 18 or 19 digits (HRLHLHPDF40Q) (UAR021 unspecified.arithmetic.digits-of-eight-bytes-mf, unknown: whether characters get 18 or 19 digits of PIC X(8) COMP-X or COMP-5, in a MOVE to them or a comparison with them, from 4.0 on i	CLASS
+eight	nat	1	 16:1: not supported: P has DBCS characters, as the default of DBCS is DBCS"3" on Windows and NODBCS on UNIX (HRCDRHCDIR2I), and the rules do not tell the platform: set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml	1	 6:1: not supported: P has DBCS characters, as the default of DBCS is DBCS"3" on Windows and NODBCS on UNIX (HRCDRHCDIR2I), and the rules do not tell the platform: set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml	CLASS
+eight	gnat	1	 17:2: not supported: Q, and other items with USAGE NATIONAL or DISPLAY-1, as they are only for IBM: the manuals of Micro Focus do not tell how they are displayed, compared or converted from other classes, and their bytes depend on the code page of the locale and the byte order of the machine	1	 6:1: not supported: P, and other national groups, as they are only for IBM: the manuals of Micro Focus do not tell how they are displayed, compared or converted from other classes, and their bytes depend on the code page of the locale and the byte order of the machine | 7:2: not supported: Q, and other items with USAGE NATIONAL	CLASS
+eight	ptr	3	 7:1: this is not an address for the pointer	1	 8:11: P is a pointer, and cannot be used here	CLASS
+eight	obj	3	 7:1: an object reference can only be set to another one, and has nothing to be shown or moved	1	 8:11: P is an object reference, which only SET, INVOKE and conditions can have	CLASS
+eight	bit	3	 7:1: not supported: CHAIN cannot give a value to parameter P of S, whose kind and fixed length are not known (HRLHLHPDF620S007, HRLHLHPDF40F)	1	 8:11: this cannot be moved to P, a bit data item: only a boolean or alphanumeric item, a literal of the characters 0 and 1, ZERO or ALL with such a literal can (HRLHLHPDFA02)	CLASS
+long	x5	0	[00000]~ 	1	 8:11: A cannot be moved to P: an item of BINARY-CHAR, BINARY-SHORT, BINARY-LONG or BINARY-DOUBLE can only be moved to a numeric or numeric-edited item (HRLHLHPDFA02)	CLASS
+long	just5	0	[00123]~ 	1	 8:11: A cannot be moved to P: an item of BINARY-CHAR, BINARY-SHORT, BINARY-LONG or BINARY-DOUBLE can only be moved to a numeric or numeric-edited item (HRLHLHPDFA02)	CLASS
+long	alpha5	0	[00000]~ 	1	 8:11: A is numeric, so it cannot be moved to P, which is alphabetic | 8:11: A cannot be moved to P: an item of BINARY-CHAR, BINARY-SHORT, BINARY-LONG or BINARY-DOUBLE can only be moved to a numeric or numeric-edited item (HRLHLHPDFA02)	CLASS
+long	grp	0	[00000]~ 	1	 9:11: A cannot be moved to P: an item of BINARY-CHAR, BINARY-SHORT, BINARY-LONG or BINARY-DOUBLE can only be moved to a numeric or numeric-edited item (HRLHLHPDFA02)	CLASS
+long	grpn	0	[+158064]~ 	1	 9:11: A cannot be moved to P: an item of BINARY-CHAR, BINARY-SHORT, BINARY-LONG or BINARY-DOUBLE can only be moved to a numeric or numeric-edited item (HRLHLHPDFA02)	CLASS
+long	n5	0	[00123]~ 	0	[00123]~ 	same
+long	s2	0	[23+]~ 	0	[23+]~ 	same
+long	dec	0	[1230]~ 	0	[1230]~ 	same
+long	pack	0	[+00123]~ 	0	[+00123]~ 	same
+long	five	0	[+000123]~ 	0	[+000123]~ 	same
+long	compx	0	[0000000123]~ 	0	[0000000123]~ 	same
+long	long	0	[+0000000123]~ 	0	[+0000000123]~ 	same
+long	f1	0	[ .12300000E 03]~ 	0	[ .12300000E 03]~ 	same
+long	f2	0	[ .123000000000000000E 03]~ 	0	[ .123000000000000000E 03]~ 	same
+long	ed	0	[123.0]~ 	0	[123.0]~ 	same
+long	edx	0	[0 0 0]~ 	1	 8:11: A cannot be moved to P: an item of BINARY-CHAR, BINARY-SHORT, BINARY-LONG or BINARY-DOUBLE can only be moved to a numeric or numeric-edited item (HRLHLHPDFA02)	CLASS
+long	ef	0	[+1.23E+02]~ 	1	 8:11: A cannot be moved to P: an item of BINARY-CHAR, BINARY-SHORT, BINARY-LONG or BINARY-DOUBLE can only be moved to a numeric or numeric-edited item (HRLHLHPDFA02)	CLASS
+long	nat	1	 16:1: not supported: P has DBCS characters, as the default of DBCS is DBCS"3" on Windows and NODBCS on UNIX (HRCDRHCDIR2I), and the rules do not tell the platform: set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml	1	 6:1: not supported: P has DBCS characters, as the default of DBCS is DBCS"3" on Windows and NODBCS on UNIX (HRCDRHCDIR2I), and the rules do not tell the platform: set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml	CLASS
+long	gnat	1	 17:2: not supported: Q, and other items with USAGE NATIONAL or DISPLAY-1, as they are only for IBM: the manuals of Micro Focus do not tell how they are displayed, compared or converted from other classes, and their bytes depend on the code page of the locale and the byte order of the machine	1	 6:1: not supported: P, and other national groups, as they are only for IBM: the manuals of Micro Focus do not tell how they are displayed, compared or converted from other classes, and their bytes depend on the code page of the locale and the byte order of the machine | 7:2: not supported: Q, and other items with USAGE NATIONAL	CLASS
+long	ptr	3	 7:1: this is not an address for the pointer	1	 8:11: P is a pointer, and cannot be used here	CLASS
+long	obj	3	 7:1: an object reference can only be set to another one, and has nothing to be shown or moved	1	 8:11: P is an object reference, which only SET, INVOKE and conditions can have	CLASS
+long	bit	3	 7:1: not supported: CHAIN cannot give a value to parameter P of S, whose kind and fixed length are not known (HRLHLHPDF620S007, HRLHLHPDF40F)	1	 8:11: this cannot be moved to P, a bit data item: only a boolean or alphanumeric item, a literal of the characters 0 and 1, ZERO or ALL with such a literal can (HRLHLHPDFA02)	CLASS
+f1	x5	101	 internal error: entered unreachable code: is only moved to numbers	1	 8:11: not supported: this MOVE to P, as only numbers are moved to and from floating point	CLASS
+f1	just5	101	 internal error: entered unreachable code: is only moved to numbers	1	 8:11: not supported: this MOVE to P, as only numbers are moved to and from floating point	CLASS
+f1	alpha5	101	 internal error: entered unreachable code: is only moved to numbers	1	 8:11: A is floating point, so it cannot be moved to P, which is alphabetic | 8:11: not supported: this MOVE to P, as only numbers are moved to and from floating point	CLASS
+f1	grp	101	 internal error: entered unreachable code: is only moved to numbers	0	[\x00\x00\xc0? ]~ 	CLASS
+f1	grpn	101	 internal error: entered unreachable code: is only moved to numbers	0	[-194304]~ 	CLASS
+f1	n5	0	[00001]~ 	0	[00001]~ 	same
+f1	s2	0	[01+]~ 	0	[01+]~ 	same
+f1	dec	0	[0015]~ 	0	[0015]~ 	same
+f1	pack	0	[+00001]~ 	0	[+00001]~ 	same
+f1	five	0	[+000001]~ 	0	[+000001]~ 	same
+f1	compx	0	[0000000001]~ 	0	[0000000001]~ 	same
+f1	long	0	[+0000000001]~ 	0	[+0000000001]~ 	same
+f1	f1	0	[ .15000000E 01]~ 	0	[ .15000000E 01]~ 	same
+f1	f2	0	[ .150000000000000000E 01]~ 	0	[ .150000000000000000E 01]~ 	same
+f1	ed	0	[  1.5]~ 	0	[  1.5]~ 	same
+f1	edx	101	 internal error: entered unreachable code: is only moved to numbers	1	 8:11: not supported: this MOVE to P, as only numbers are moved to and from floating point	CLASS
+f1	ef	0	[+1.50E+00]~ 	0	[+1.50E+00]~ 	same
+f1	nat	1	 16:1: not supported: P has DBCS characters, as the default of DBCS is DBCS"3" on Windows and NODBCS on UNIX (HRCDRHCDIR2I), and the rules do not tell the platform: set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml	1	 6:1: not supported: P has DBCS characters, as the default of DBCS is DBCS"3" on Windows and NODBCS on UNIX (HRCDRHCDIR2I), and the rules do not tell the platform: set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml	CLASS
+f1	gnat	1	 17:2: not supported: Q, and other items with USAGE NATIONAL or DISPLAY-1, as they are only for IBM: the manuals of Micro Focus do not tell how they are displayed, compared or converted from other classes, and their bytes depend on the code page of the locale and the byte order of the machine	1	 6:1: not supported: P, and other national groups, as they are only for IBM: the manuals of Micro Focus do not tell how they are displayed, compared or converted from other classes, and their bytes depend on the code page of the locale and the byte order of the machine | 7:2: not supported: Q, and other items with USAGE NATIONAL	CLASS
+f1	ptr	101	 internal error: entered unreachable code: is only moved to numbers	1	 8:11: A is floating point, so it cannot be moved to P, which is a pointer | 8:11: P is a pointer, and cannot be used here	CLASS
+f1	obj	101	 internal error: entered unreachable code: is only moved to numbers	1	 8:11: P is an object reference, which only SET, INVOKE and conditions can have	CLASS
+f1	bit	3	 7:1: not supported: CHAIN cannot give a value to parameter P of S, whose kind and fixed length are not known (HRLHLHPDF620S007, HRLHLHPDF40F)	1	 8:11: this cannot be moved to P, a bit data item: only a boolean or alphanumeric item, a literal of the characters 0 and 1, ZERO or ALL with such a literal can (HRLHLHPDFA02)	CLASS
+f2	x5	101	 internal error: entered unreachable code: is only moved to numbers	1	 8:11: not supported: this MOVE to P, as only numbers are moved to and from floating point	CLASS
+f2	just5	101	 internal error: entered unreachable code: is only moved to numbers	1	 8:11: not supported: this MOVE to P, as only numbers are moved to and from floating point	CLASS
+f2	alpha5	101	 internal error: entered unreachable code: is only moved to numbers	1	 8:11: A is floating point, so it cannot be moved to P, which is alphabetic | 8:11: not supported: this MOVE to P, as only numbers are moved to and from floating point	CLASS
+f2	grp	101	 internal error: entered unreachable code: is only moved to numbers	0	[\x00\x00\x00\x00\x00]~ 	CLASS
+f2	grpn	101	 internal error: entered unreachable code: is only moved to numbers	0	[+000000]~ 	CLASS
+f2	n5	0	[00001]~ 	0	[00001]~ 	same
+f2	s2	0	[01+]~ 	0	[01+]~ 	same
+f2	dec	0	[0015]~ 	0	[0015]~ 	same
+f2	pack	0	[+00001]~ 	0	[+00001]~ 	same
+f2	five	0	[+000001]~ 	0	[+000001]~ 	same
+f2	compx	0	[0000000001]~ 	0	[0000000001]~ 	same
+f2	long	0	[+0000000001]~ 	0	[+0000000001]~ 	same
+f2	f1	0	[ .15000000E 01]~ 	0	[ .15000000E 01]~ 	same
+f2	f2	0	[ .150000000000000000E 01]~ 	0	[ .150000000000000000E 01]~ 	same
+f2	ed	0	[  1.5]~ 	0	[  1.5]~ 	same
+f2	edx	101	 internal error: entered unreachable code: is only moved to numbers	1	 8:11: not supported: this MOVE to P, as only numbers are moved to and from floating point	CLASS
+f2	ef	0	[+1.50E+00]~ 	0	[+1.50E+00]~ 	same
+f2	nat	1	 16:1: not supported: P has DBCS characters, as the default of DBCS is DBCS"3" on Windows and NODBCS on UNIX (HRCDRHCDIR2I), and the rules do not tell the platform: set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml	1	 6:1: not supported: P has DBCS characters, as the default of DBCS is DBCS"3" on Windows and NODBCS on UNIX (HRCDRHCDIR2I), and the rules do not tell the platform: set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml	CLASS
+f2	gnat	1	 17:2: not supported: Q, and other items with USAGE NATIONAL or DISPLAY-1, as they are only for IBM: the manuals of Micro Focus do not tell how they are displayed, compared or converted from other classes, and their bytes depend on the code page of the locale and the byte order of the machine	1	 6:1: not supported: P, and other national groups, as they are only for IBM: the manuals of Micro Focus do not tell how they are displayed, compared or converted from other classes, and their bytes depend on the code page of the locale and the byte order of the machine | 7:2: not supported: Q, and other items with USAGE NATIONAL	CLASS
+f2	ptr	101	 internal error: entered unreachable code: is only moved to numbers	1	 8:11: A is floating point, so it cannot be moved to P, which is a pointer | 8:11: P is a pointer, and cannot be used here	CLASS
+f2	obj	101	 internal error: entered unreachable code: is only moved to numbers	1	 8:11: P is an object reference, which only SET, INVOKE and conditions can have	CLASS
+f2	bit	3	 7:1: not supported: CHAIN cannot give a value to parameter P of S, whose kind and fixed length are not known (HRLHLHPDF620S007, HRLHLHPDF40F)	1	 8:11: this cannot be moved to P, a bit data item: only a boolean or alphanumeric item, a literal of the characters 0 and 1, ZERO or ALL with such a literal can (HRLHLHPDFA02)	CLASS
+ed	x5	0	[ 12  ]~ 	0	[ 12  ]~ 	same
+ed	just5	0	[   12]~ 	0	[   12]~ 	same
+ed	alpha5	0	[ 12  ]~ 	1	 9:12: A is numeric-edited, so it cannot be moved to P, which is alphabetic	CLASS
+ed	grp	0	[ 12  ]~ 	0	[ 12  ]~ 	same
+ed	grpn	0	[+289376]~ 	0	[+289376]~ 	same
+ed	n5	0	[00012]~ 	0	[00012]~ 	same
+ed	s2	0	[12+]~ 	0	[12+]~ 	same
+ed	dec	0	[0120]~ 	0	[0120]~ 	same
+ed	pack	0	[+00012]~ 	0	[+00012]~ 	same
+ed	five	0	[+000012]~ 	0	[+000012]~ 	same
+ed	compx	0	[0000000012]~ 	0	[0000000012]~ 	same
+ed	long	0	[+0000000012]~ 	0	[+0000000012]~ 	same
+ed	f1	0	[ .12000000E 02]~ 	1	 9:12: not supported: this MOVE to P, as only numbers are moved to and from floating point	CLASS
+ed	f2	0	[ .120000000000000000E 02]~ 	1	 9:12: not supported: this MOVE to P, as only numbers are moved to and from floating point	CLASS
+ed	ed	0	[ 12.0]~ 	0	[ 12.0]~ 	same
+ed	edx	0	[  1 2]~ 	0	[  1 2]~ 	same
+ed	ef	0	[+1.20E+01]~ 	0	[+1.20E+01]~ 	same
+ed	nat	1	 17:1: not supported: P has DBCS characters, as the default of DBCS is DBCS"3" on Windows and NODBCS on UNIX (HRCDRHCDIR2I), and the rules do not tell the platform: set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml	1	 6:1: not supported: P has DBCS characters, as the default of DBCS is DBCS"3" on Windows and NODBCS on UNIX (HRCDRHCDIR2I), and the rules do not tell the platform: set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml	CLASS
+ed	gnat	1	 18:2: not supported: Q, and other items with USAGE NATIONAL or DISPLAY-1, as they are only for IBM: the manuals of Micro Focus do not tell how they are displayed, compared or converted from other classes, and their bytes depend on the code page of the locale and the byte order of the machine	1	 6:1: not supported: P, and other national groups, as they are only for IBM: the manuals of Micro Focus do not tell how they are displayed, compared or converted from other classes, and their bytes depend on the code page of the locale and the byte order of the machine | 7:2: not supported: Q, and other items with USAGE NATIONAL	CLASS
+ed	ptr	3	 8:2: this is not an address for the pointer	1	 9:12: A is numeric-edited, so it cannot be moved to P, which is a pointer | 9:12: P is a pointer, and cannot be used here	CLASS
+ed	obj	3	 8:2: an object reference can only be set to another one, and has nothing to be shown or moved	1	 9:12: P is an object reference, which only SET, INVOKE and conditions can have	CLASS
+ed	bit	3	 8:2: not supported: CHAIN cannot give a value to parameter P of S, whose kind and fixed length are not known (HRLHLHPDF620S007, HRLHLHPDF40F)	1	 9:12: this cannot be moved to P, a bit data item: only a boolean or alphanumeric item, a literal of the characters 0 and 1, ZERO or ALL with such a literal can (HRLHLHPDFA02)	CLASS
+edx	x5	0	[1 2  ]~ 	0	[1 2  ]~ 	same
+edx	just5	0	[  1 2]~ 	0	[  1 2]~ 	same
+edx	alpha5	0	[1 2  ]~ 	0	[1 2  ]~ 	same
+edx	grp	0	[1 2  ]~ 	0	[1 2  ]~ 	same
+edx	grpn	0	[+285041]~ 	0	[+285041]~ 	same
+edx	n5	3	 7:1: A does not have a valid number in it, but X"312032" (error 163, COBRT163: the characters of a numeric item do not agree with its picture)	1	 8:11: A is alphanumeric-edited, so it cannot be moved to P, which is numeric | 8:11: not supported: moving the alphanumeric-edited A to a number	CLASS
+edx	s2	3	 7:1: A does not have a valid number in it, but X"312032" (error 163, COBRT163: the characters of a numeric item do not agree with its picture)	1	 8:11: A is alphanumeric-edited, so it cannot be moved to P, which is numeric | 8:11: not supported: moving the alphanumeric-edited A to a number	CLASS
+edx	dec	3	 7:1: A does not have a valid number in it, but X"312032" (error 163, COBRT163: the characters of a numeric item do not agree with its picture)	1	 8:11: A is alphanumeric-edited, so it cannot be moved to P, which is numeric | 8:11: not supported: moving the alphanumeric-edited A to a number	CLASS
+edx	pack	3	 7:1: A does not have a valid number in it, but X"312032" (error 163, COBRT163: the characters of a numeric item do not agree with its picture)	1	 8:11: A is alphanumeric-edited, so it cannot be moved to P, which is numeric | 8:11: not supported: moving the alphanumeric-edited A to a number	CLASS
+edx	five	3	 7:1: A does not have a valid number in it, but X"312032" (error 163, COBRT163: the characters of a numeric item do not agree with its picture)	1	 8:11: A is alphanumeric-edited, so it cannot be moved to P, which is numeric | 8:11: not supported: moving the alphanumeric-edited A to a number	CLASS
+edx	compx	3	 7:1: A does not have a valid number in it, but X"312032" (error 163, COBRT163: the characters of a numeric item do not agree with its picture)	1	 8:11: A is alphanumeric-edited, so it cannot be moved to P, which is numeric | 8:11: not supported: moving the alphanumeric-edited A to a number	CLASS
+edx	long	3	 7:1: A does not have a valid number in it, but X"312032" (error 163, COBRT163: the characters of a numeric item do not agree with its picture)	1	 8:11: A is alphanumeric-edited, so it cannot be moved to P, which is numeric | 8:11: not supported: moving the alphanumeric-edited A to a number	CLASS
+edx	f1	3	 7:1: A does not have a valid number in it, but X"312032" (error 163, COBRT163: the characters of a numeric item do not agree with its picture)	1	 8:11: A is alphanumeric-edited, so it cannot be moved to P, which is floating point | 8:11: not supported: this MOVE to P, as only numbers are moved to and from floating point	CLASS
+edx	f2	3	 7:1: A does not have a valid number in it, but X"312032" (error 163, COBRT163: the characters of a numeric item do not agree with its picture)	1	 8:11: A is alphanumeric-edited, so it cannot be moved to P, which is floating point | 8:11: not supported: this MOVE to P, as only numbers are moved to and from floating point	CLASS
+edx	ed	3	 7:1: A does not have a valid number in it, but X"312032" (error 163, COBRT163: the characters of a numeric item do not agree with its picture)	1	 8:11: A is alphanumeric-edited, so it cannot be moved to P, which is numeric-edited | 8:11: not supported: moving the alphanumeric-edited A to a number	CLASS
+edx	edx	0	[1   2]~ 	0	[1   2]~ 	same
+edx	ef	3	 7:1: not yet: this MOVE to P, as moving alphanumeric or alphanumeric-edited data to an external floating-point item is not yet done (HRLHLHPDFA02)	1	 8:11: A is alphanumeric-edited, so it cannot be moved to P, which is floating point | 8:11: not yet: this MOVE to P, as moving alphanumeric or alphanumeric-edited data to an external floating-point item is not yet done (HRLHLHPDFA02)	CLASS
+edx	nat	1	 16:1: not supported: P has DBCS characters, as the default of DBCS is DBCS"3" on Windows and NODBCS on UNIX (HRCDRHCDIR2I), and the rules do not tell the platform: set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml	1	 6:1: not supported: P has DBCS characters, as the default of DBCS is DBCS"3" on Windows and NODBCS on UNIX (HRCDRHCDIR2I), and the rules do not tell the platform: set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml	CLASS
+edx	gnat	1	 17:2: not supported: Q, and other items with USAGE NATIONAL or DISPLAY-1, as they are only for IBM: the manuals of Micro Focus do not tell how they are displayed, compared or converted from other classes, and their bytes depend on the code page of the locale and the byte order of the machine	1	 6:1: not supported: P, and other national groups, as they are only for IBM: the manuals of Micro Focus do not tell how they are displayed, compared or converted from other classes, and their bytes depend on the code page of the locale and the byte order of the machine | 7:2: not supported: Q, and other items with USAGE NATIONAL	CLASS
+edx	ptr	3	 7:1: this is not an address for the pointer	1	 8:11: A is alphanumeric-edited, so it cannot be moved to P, which is a pointer | 8:11: P is a pointer, and cannot be used here	CLASS
+edx	obj	3	 7:1: an object reference can only be set to another one, and has nothing to be shown or moved	1	 8:11: P is an object reference, which only SET, INVOKE and conditions can have	CLASS
+edx	bit	3	 7:1: not supported: CHAIN cannot give a value to parameter P of S, whose kind and fixed length are not known (HRLHLHPDF620S007, HRLHLHPDF40F)	1	 8:11: this cannot be moved to P, a bit data item: only a boolean or alphanumeric item, a literal of the characters 0 and 1, ZERO or ALL with such a literal can (HRLHLHPDFA02)	CLASS
+ef	x5	3	 8:2: not yet: this MOVE from A, as moving an external floating-point item to alphanumeric or alphanumeric-edited data is not yet done (HRLHLHPDFA02)	1	 9:12: not yet: this MOVE from A, as moving an external floating-point item to alphanumeric or alphanumeric-edited data is not yet done (HRLHLHPDFA02)	CLASS
+ef	just5	3	 8:2: not yet: this MOVE from A, as moving an external floating-point item to alphanumeric or alphanumeric-edited data is not yet done (HRLHLHPDFA02)	1	 9:12: not yet: this MOVE from A, as moving an external floating-point item to alphanumeric or alphanumeric-edited data is not yet done (HRLHLHPDFA02)	CLASS
+ef	alpha5	3	 8:2: not yet: this MOVE from A, as moving an external floating-point item to alphanumeric or alphanumeric-edited data is not yet done (HRLHLHPDFA02)	1	 9:12: A is floating point, so it cannot be moved to P, which is alphabetic | 9:12: not yet: this MOVE from A, as moving an external floating-point item to alphanumeric or alphanumeric-edited data is not yet done (HRLHLHPDFA02)	CLASS
+ef	grp	3	 8:2: not yet: this MOVE from A, as moving an external floating-point item to alphanumeric or alphanumeric-edited data is not yet done (HRLHLHPDFA02)	0	[+1.2E]~ 	CLASS
+ef	grpn	3	 8:2: not yet: this MOVE from A, as moving an external floating-point item to alphanumeric or alphanumeric-edited data is not yet done (HRLHLHPDFA02)	0	[+027243]~ 	CLASS
+ef	n5	0	[00012]~ 	0	[00012]~ 	same
+ef	s2	0	[12+]~ 	0	[12+]~ 	same
+ef	dec	0	[0120]~ 	0	[0120]~ 	same
+ef	pack	0	[+00012]~ 	0	[+00012]~ 	same
+ef	five	0	[+000012]~ 	0	[+000012]~ 	same
+ef	compx	0	[0000000012]~ 	0	[0000000012]~ 	same
+ef	long	0	[+0000000012]~ 	0	[+0000000012]~ 	same
+ef	f1	0	[ .12000000E 02]~ 	0	[ .12000000E 02]~ 	same
+ef	f2	0	[ .120000000000000000E 02]~ 	0	[ .120000000000000000E 02]~ 	same
+ef	ed	0	[ 12.0]~ 	0	[ 12.0]~ 	same
+ef	edx	3	 8:2: not yet: this MOVE from A, as moving an external floating-point item to alphanumeric or alphanumeric-edited data is not yet done (HRLHLHPDFA02)	1	 9:12: not yet: this MOVE from A, as moving an external floating-point item to alphanumeric or alphanumeric-edited data is not yet done (HRLHLHPDFA02)	CLASS
+ef	ef	0	[+1.20E+01]~ 	0	[+1.20E+01]~ 	same
+ef	nat	1	 17:1: not supported: P has DBCS characters, as the default of DBCS is DBCS"3" on Windows and NODBCS on UNIX (HRCDRHCDIR2I), and the rules do not tell the platform: set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml	1	 6:1: not supported: P has DBCS characters, as the default of DBCS is DBCS"3" on Windows and NODBCS on UNIX (HRCDRHCDIR2I), and the rules do not tell the platform: set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml	CLASS
+ef	gnat	1	 18:2: not supported: Q, and other items with USAGE NATIONAL or DISPLAY-1, as they are only for IBM: the manuals of Micro Focus do not tell how they are displayed, compared or converted from other classes, and their bytes depend on the code page of the locale and the byte order of the machine	1	 6:1: not supported: P, and other national groups, as they are only for IBM: the manuals of Micro Focus do not tell how they are displayed, compared or converted from other classes, and their bytes depend on the code page of the locale and the byte order of the machine | 7:2: not supported: Q, and other items with USAGE NATIONAL	CLASS
+ef	ptr	3	 8:2: not yet: this MOVE from A, as moving an external floating-point item to alphanumeric or alphanumeric-edited data is not yet done (HRLHLHPDFA02)	1	 9:12: A is floating point, so it cannot be moved to P, which is a pointer | 9:12: P is a pointer, and cannot be used here	CLASS
+ef	obj	3	 8:2: not yet: this MOVE from A, as moving an external floating-point item to alphanumeric or alphanumeric-edited data is not yet done (HRLHLHPDFA02)	1	 9:12: P is an object reference, which only SET, INVOKE and conditions can have	CLASS
+ef	bit	3	 8:2: not supported: CHAIN cannot give a value to parameter P of S, whose kind and fixed length are not known (HRLHLHPDF620S007, HRLHLHPDF40F)	1	 9:12: this cannot be moved to P, a bit data item: only a boolean or alphanumeric item, a literal of the characters 0 and 1, ZERO or ALL with such a literal can (HRLHLHPDFA02)	CLASS
+nat	x5	1	 5:1: not supported: A has DBCS characters, as the default of DBCS is DBCS"3" on Windows and NODBCS on UNIX (HRCDRHCDIR2I), and the rules do not tell the platform: set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml	1	 5:1: not supported: A has DBCS characters, as the default of DBCS is DBCS"3" on Windows and NODBCS on UNIX (HRCDRHCDIR2I), and the rules do not tell the platform: set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml	same
+nat	just5	1	 5:1: not supported: A has DBCS characters, as the default of DBCS is DBCS"3" on Windows and NODBCS on UNIX (HRCDRHCDIR2I), and the rules do not tell the platform: set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml	1	 5:1: not supported: A has DBCS characters, as the default of DBCS is DBCS"3" on Windows and NODBCS on UNIX (HRCDRHCDIR2I), and the rules do not tell the platform: set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml	same
+nat	alpha5	1	 5:1: not supported: A has DBCS characters, as the default of DBCS is DBCS"3" on Windows and NODBCS on UNIX (HRCDRHCDIR2I), and the rules do not tell the platform: set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml	1	 5:1: not supported: A has DBCS characters, as the default of DBCS is DBCS"3" on Windows and NODBCS on UNIX (HRCDRHCDIR2I), and the rules do not tell the platform: set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml	same
+nat	grp	1	 5:1: not supported: A has DBCS characters, as the default of DBCS is DBCS"3" on Windows and NODBCS on UNIX (HRCDRHCDIR2I), and the rules do not tell the platform: set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml	1	 5:1: not supported: A has DBCS characters, as the default of DBCS is DBCS"3" on Windows and NODBCS on UNIX (HRCDRHCDIR2I), and the rules do not tell the platform: set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml	same
+nat	grpn	1	 5:1: not supported: A has DBCS characters, as the default of DBCS is DBCS"3" on Windows and NODBCS on UNIX (HRCDRHCDIR2I), and the rules do not tell the platform: set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml	1	 5:1: not supported: A has DBCS characters, as the default of DBCS is DBCS"3" on Windows and NODBCS on UNIX (HRCDRHCDIR2I), and the rules do not tell the platform: set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml	same
+nat	n5	1	 5:1: not supported: A has DBCS characters, as the default of DBCS is DBCS"3" on Windows and NODBCS on UNIX (HRCDRHCDIR2I), and the rules do not tell the platform: set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml	1	 5:1: not supported: A has DBCS characters, as the default of DBCS is DBCS"3" on Windows and NODBCS on UNIX (HRCDRHCDIR2I), and the rules do not tell the platform: set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml	same
+nat	s2	1	 5:1: not supported: A has DBCS characters, as the default of DBCS is DBCS"3" on Windows and NODBCS on UNIX (HRCDRHCDIR2I), and the rules do not tell the platform: set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml	1	 5:1: not supported: A has DBCS characters, as the default of DBCS is DBCS"3" on Windows and NODBCS on UNIX (HRCDRHCDIR2I), and the rules do not tell the platform: set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml	same
+nat	dec	1	 5:1: not supported: A has DBCS characters, as the default of DBCS is DBCS"3" on Windows and NODBCS on UNIX (HRCDRHCDIR2I), and the rules do not tell the platform: set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml	1	 5:1: not supported: A has DBCS characters, as the default of DBCS is DBCS"3" on Windows and NODBCS on UNIX (HRCDRHCDIR2I), and the rules do not tell the platform: set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml	same
+nat	pack	1	 5:1: not supported: A has DBCS characters, as the default of DBCS is DBCS"3" on Windows and NODBCS on UNIX (HRCDRHCDIR2I), and the rules do not tell the platform: set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml	1	 5:1: not supported: A has DBCS characters, as the default of DBCS is DBCS"3" on Windows and NODBCS on UNIX (HRCDRHCDIR2I), and the rules do not tell the platform: set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml	same
+nat	five	1	 5:1: not supported: A has DBCS characters, as the default of DBCS is DBCS"3" on Windows and NODBCS on UNIX (HRCDRHCDIR2I), and the rules do not tell the platform: set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml	1	 5:1: not supported: A has DBCS characters, as the default of DBCS is DBCS"3" on Windows and NODBCS on UNIX (HRCDRHCDIR2I), and the rules do not tell the platform: set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml	same
+nat	compx	1	 5:1: not supported: A has DBCS characters, as the default of DBCS is DBCS"3" on Windows and NODBCS on UNIX (HRCDRHCDIR2I), and the rules do not tell the platform: set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml	1	 5:1: not supported: A has DBCS characters, as the default of DBCS is DBCS"3" on Windows and NODBCS on UNIX (HRCDRHCDIR2I), and the rules do not tell the platform: set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml	same
+nat	long	1	 5:1: not supported: A has DBCS characters, as the default of DBCS is DBCS"3" on Windows and NODBCS on UNIX (HRCDRHCDIR2I), and the rules do not tell the platform: set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml	1	 5:1: not supported: A has DBCS characters, as the default of DBCS is DBCS"3" on Windows and NODBCS on UNIX (HRCDRHCDIR2I), and the rules do not tell the platform: set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml	same
+nat	f1	1	 5:1: not supported: A has DBCS characters, as the default of DBCS is DBCS"3" on Windows and NODBCS on UNIX (HRCDRHCDIR2I), and the rules do not tell the platform: set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml	1	 5:1: not supported: A has DBCS characters, as the default of DBCS is DBCS"3" on Windows and NODBCS on UNIX (HRCDRHCDIR2I), and the rules do not tell the platform: set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml	same
+nat	f2	1	 5:1: not supported: A has DBCS characters, as the default of DBCS is DBCS"3" on Windows and NODBCS on UNIX (HRCDRHCDIR2I), and the rules do not tell the platform: set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml	1	 5:1: not supported: A has DBCS characters, as the default of DBCS is DBCS"3" on Windows and NODBCS on UNIX (HRCDRHCDIR2I), and the rules do not tell the platform: set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml	same
+nat	ed	1	 5:1: not supported: A has DBCS characters, as the default of DBCS is DBCS"3" on Windows and NODBCS on UNIX (HRCDRHCDIR2I), and the rules do not tell the platform: set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml	1	 5:1: not supported: A has DBCS characters, as the default of DBCS is DBCS"3" on Windows and NODBCS on UNIX (HRCDRHCDIR2I), and the rules do not tell the platform: set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml	same
+nat	edx	1	 5:1: not supported: A has DBCS characters, as the default of DBCS is DBCS"3" on Windows and NODBCS on UNIX (HRCDRHCDIR2I), and the rules do not tell the platform: set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml	1	 5:1: not supported: A has DBCS characters, as the default of DBCS is DBCS"3" on Windows and NODBCS on UNIX (HRCDRHCDIR2I), and the rules do not tell the platform: set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml	same
+nat	ef	1	 5:1: not supported: A has DBCS characters, as the default of DBCS is DBCS"3" on Windows and NODBCS on UNIX (HRCDRHCDIR2I), and the rules do not tell the platform: set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml	1	 5:1: not supported: A has DBCS characters, as the default of DBCS is DBCS"3" on Windows and NODBCS on UNIX (HRCDRHCDIR2I), and the rules do not tell the platform: set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml	same
+nat	nat	1	 5:1: not supported: A has DBCS characters, as the default of DBCS is DBCS"3" on Windows and NODBCS on UNIX (HRCDRHCDIR2I), and the rules do not tell the platform: set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml | 16:1: not supported: P has DBCS characters, as the	1	 5:1: not supported: A has DBCS characters, as the default of DBCS is DBCS"3" on Windows and NODBCS on UNIX (HRCDRHCDIR2I), and the rules do not tell the platform: set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml | 6:1: not supported: P has DBCS characters, as the 	CLASS
+nat	gnat	1	 5:1: not supported: A has DBCS characters, as the default of DBCS is DBCS"3" on Windows and NODBCS on UNIX (HRCDRHCDIR2I), and the rules do not tell the platform: set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml | 17:2: not supported: Q, and other items with USAGE	1	 5:1: not supported: A has DBCS characters, as the default of DBCS is DBCS"3" on Windows and NODBCS on UNIX (HRCDRHCDIR2I), and the rules do not tell the platform: set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml | 7:2: not supported: Q, and other items with USAGE 	CLASS
+nat	ptr	1	 5:1: not supported: A has DBCS characters, as the default of DBCS is DBCS"3" on Windows and NODBCS on UNIX (HRCDRHCDIR2I), and the rules do not tell the platform: set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml	1	 5:1: not supported: A has DBCS characters, as the default of DBCS is DBCS"3" on Windows and NODBCS on UNIX (HRCDRHCDIR2I), and the rules do not tell the platform: set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml	same
+nat	obj	1	 5:1: not supported: A has DBCS characters, as the default of DBCS is DBCS"3" on Windows and NODBCS on UNIX (HRCDRHCDIR2I), and the rules do not tell the platform: set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml	1	 5:1: not supported: A has DBCS characters, as the default of DBCS is DBCS"3" on Windows and NODBCS on UNIX (HRCDRHCDIR2I), and the rules do not tell the platform: set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml	same
+nat	bit	1	 5:1: not supported: A has DBCS characters, as the default of DBCS is DBCS"3" on Windows and NODBCS on UNIX (HRCDRHCDIR2I), and the rules do not tell the platform: set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml	1	 5:1: not supported: A has DBCS characters, as the default of DBCS is DBCS"3" on Windows and NODBCS on UNIX (HRCDRHCDIR2I), and the rules do not tell the platform: set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml	same
+bit	x5	1	 8:18: not supported: A here, as it has USAGE BIT (HRLHLHPDF40Q), and Cobaltite executes bit data items only in VALUE, MOVE, INITIALIZE, DISPLAY, COMPUTE, EVALUATE, boolean expressions, INTEGER-OF-BOOLEAN, condition-names and conditions with = and NOT = yet	0	[10101]~ 	CLASS
+bit	just5	1	 8:18: not supported: A here, as it has USAGE BIT (HRLHLHPDF40Q), and Cobaltite executes bit data items only in VALUE, MOVE, INITIALIZE, DISPLAY, COMPUTE, EVALUATE, boolean expressions, INTEGER-OF-BOOLEAN, condition-names and conditions with = and NOT = yet	0	[01010]~ 	CLASS
+bit	alpha5	1	 8:18: not supported: A here, as it has USAGE BIT (HRLHLHPDF40Q), and Cobaltite executes bit data items only in VALUE, MOVE, INITIALIZE, DISPLAY, COMPUTE, EVALUATE, boolean expressions, INTEGER-OF-BOOLEAN, condition-names and conditions with = and NOT = yet	1	 9:12: a boolean item cannot be moved to P: only boolean, alphanumeric and alphanumeric-edited items and groups can receive one (HRLHLHPDFA02)	CLASS
+bit	grp	1	 8:18: not supported: A here, as it has USAGE BIT (HRLHLHPDF40Q), and Cobaltite executes bit data items only in VALUE, MOVE, INITIALIZE, DISPLAY, COMPUTE, EVALUATE, boolean expressions, INTEGER-OF-BOOLEAN, condition-names and conditions with = and NOT = yet	0	[\xaa    ]~ 	CLASS
+bit	grpn	1	 8:18: not supported: A here, as it has USAGE BIT (HRLHLHPDF40Q), and Cobaltite executes bit data items only in VALUE, MOVE, INITIALIZE, DISPLAY, COMPUTE, EVALUATE, boolean expressions, INTEGER-OF-BOOLEAN, condition-names and conditions with = and NOT = yet	0	[+105514]~ 	CLASS
+bit	n5	1	 8:18: not supported: A here, as it has USAGE BIT (HRLHLHPDF40Q), and Cobaltite executes bit data items only in VALUE, MOVE, INITIALIZE, DISPLAY, COMPUTE, EVALUATE, boolean expressions, INTEGER-OF-BOOLEAN, condition-names and conditions with = and NOT = yet	1	 9:12: a boolean item cannot be moved to P: only boolean, alphanumeric and alphanumeric-edited items and groups can receive one (HRLHLHPDFA02)	CLASS
+bit	s2	1	 8:18: not supported: A here, as it has USAGE BIT (HRLHLHPDF40Q), and Cobaltite executes bit data items only in VALUE, MOVE, INITIALIZE, DISPLAY, COMPUTE, EVALUATE, boolean expressions, INTEGER-OF-BOOLEAN, condition-names and conditions with = and NOT = yet	1	 9:12: a boolean item cannot be moved to P: only boolean, alphanumeric and alphanumeric-edited items and groups can receive one (HRLHLHPDFA02)	CLASS
+bit	dec	1	 8:18: not supported: A here, as it has USAGE BIT (HRLHLHPDF40Q), and Cobaltite executes bit data items only in VALUE, MOVE, INITIALIZE, DISPLAY, COMPUTE, EVALUATE, boolean expressions, INTEGER-OF-BOOLEAN, condition-names and conditions with = and NOT = yet	1	 9:12: a boolean item cannot be moved to P: only boolean, alphanumeric and alphanumeric-edited items and groups can receive one (HRLHLHPDFA02)	CLASS
+bit	pack	1	 8:18: not supported: A here, as it has USAGE BIT (HRLHLHPDF40Q), and Cobaltite executes bit data items only in VALUE, MOVE, INITIALIZE, DISPLAY, COMPUTE, EVALUATE, boolean expressions, INTEGER-OF-BOOLEAN, condition-names and conditions with = and NOT = yet	1	 9:12: a boolean item cannot be moved to P: only boolean, alphanumeric and alphanumeric-edited items and groups can receive one (HRLHLHPDFA02)	CLASS
+bit	five	1	 8:18: not supported: A here, as it has USAGE BIT (HRLHLHPDF40Q), and Cobaltite executes bit data items only in VALUE, MOVE, INITIALIZE, DISPLAY, COMPUTE, EVALUATE, boolean expressions, INTEGER-OF-BOOLEAN, condition-names and conditions with = and NOT = yet	1	 9:12: a boolean item cannot be moved to P: only boolean, alphanumeric and alphanumeric-edited items and groups can receive one (HRLHLHPDFA02)	CLASS
+bit	compx	1	 8:18: not supported: A here, as it has USAGE BIT (HRLHLHPDF40Q), and Cobaltite executes bit data items only in VALUE, MOVE, INITIALIZE, DISPLAY, COMPUTE, EVALUATE, boolean expressions, INTEGER-OF-BOOLEAN, condition-names and conditions with = and NOT = yet	1	 9:12: a boolean item cannot be moved to P: only boolean, alphanumeric and alphanumeric-edited items and groups can receive one (HRLHLHPDFA02)	CLASS
+bit	long	1	 8:18: not supported: A here, as it has USAGE BIT (HRLHLHPDF40Q), and Cobaltite executes bit data items only in VALUE, MOVE, INITIALIZE, DISPLAY, COMPUTE, EVALUATE, boolean expressions, INTEGER-OF-BOOLEAN, condition-names and conditions with = and NOT = yet	1	 9:12: a boolean item cannot be moved to P: only boolean, alphanumeric and alphanumeric-edited items and groups can receive one (HRLHLHPDFA02)	CLASS
+bit	f1	1	 8:18: not supported: A here, as it has USAGE BIT (HRLHLHPDF40Q), and Cobaltite executes bit data items only in VALUE, MOVE, INITIALIZE, DISPLAY, COMPUTE, EVALUATE, boolean expressions, INTEGER-OF-BOOLEAN, condition-names and conditions with = and NOT = yet	1	 9:12: a boolean item cannot be moved to P: only boolean, alphanumeric and alphanumeric-edited items and groups can receive one (HRLHLHPDFA02)	CLASS
+bit	f2	1	 8:18: not supported: A here, as it has USAGE BIT (HRLHLHPDF40Q), and Cobaltite executes bit data items only in VALUE, MOVE, INITIALIZE, DISPLAY, COMPUTE, EVALUATE, boolean expressions, INTEGER-OF-BOOLEAN, condition-names and conditions with = and NOT = yet	1	 9:12: a boolean item cannot be moved to P: only boolean, alphanumeric and alphanumeric-edited items and groups can receive one (HRLHLHPDFA02)	CLASS
+bit	ed	1	 8:18: not supported: A here, as it has USAGE BIT (HRLHLHPDF40Q), and Cobaltite executes bit data items only in VALUE, MOVE, INITIALIZE, DISPLAY, COMPUTE, EVALUATE, boolean expressions, INTEGER-OF-BOOLEAN, condition-names and conditions with = and NOT = yet	1	 9:12: a boolean item cannot be moved to P: only boolean, alphanumeric and alphanumeric-edited items and groups can receive one (HRLHLHPDFA02)	CLASS
+bit	edx	1	 8:18: not supported: A here, as it has USAGE BIT (HRLHLHPDF40Q), and Cobaltite executes bit data items only in VALUE, MOVE, INITIALIZE, DISPLAY, COMPUTE, EVALUATE, boolean expressions, INTEGER-OF-BOOLEAN, condition-names and conditions with = and NOT = yet	0	[1 0 1]~ 	CLASS
+bit	ef	1	 8:18: not supported: A here, as it has USAGE BIT (HRLHLHPDF40Q), and Cobaltite executes bit data items only in VALUE, MOVE, INITIALIZE, DISPLAY, COMPUTE, EVALUATE, boolean expressions, INTEGER-OF-BOOLEAN, condition-names and conditions with = and NOT = yet	1	 9:12: a boolean item cannot be moved to P: only boolean, alphanumeric and alphanumeric-edited items and groups can receive one (HRLHLHPDFA02)	CLASS
+bit	nat	1	 8:18: not supported: A here, as it has USAGE BIT (HRLHLHPDF40Q), and Cobaltite executes bit data items only in VALUE, MOVE, INITIALIZE, DISPLAY, COMPUTE, EVALUATE, boolean expressions, INTEGER-OF-BOOLEAN, condition-names and conditions with = and NOT = yet | 17:1: not supported: P has DBCS characters, as the default of DBCS is 	1	 6:1: not supported: P has DBCS characters, as the default of DBCS is DBCS"3" on Windows and NODBCS on UNIX (HRCDRHCDIR2I), and the rules do not tell the platform: set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml	CLASS
+bit	gnat	1	 8:18: not supported: A here, as it has USAGE BIT (HRLHLHPDF40Q), and Cobaltite executes bit data items only in VALUE, MOVE, INITIALIZE, DISPLAY, COMPUTE, EVALUATE, boolean expressions, INTEGER-OF-BOOLEAN, condition-names and conditions with = and NOT = yet | 18:2: not supported: Q, and other items with USAGE NATIONAL or DISPLAY	1	 6:1: not supported: P, and other national groups, as they are only for IBM: the manuals of Micro Focus do not tell how they are displayed, compared or converted from other classes, and their bytes depend on the code page of the locale and the byte order of the machine | 7:2: not supported: Q, and other items with USAGE NATIONAL	CLASS
+bit	ptr	1	 8:18: not supported: A here, as it has USAGE BIT (HRLHLHPDF40Q), and Cobaltite executes bit data items only in VALUE, MOVE, INITIALIZE, DISPLAY, COMPUTE, EVALUATE, boolean expressions, INTEGER-OF-BOOLEAN, condition-names and conditions with = and NOT = yet	1	 9:12: P is a pointer, and cannot be used here	CLASS
+bit	obj	1	 8:18: not supported: A here, as it has USAGE BIT (HRLHLHPDF40Q), and Cobaltite executes bit data items only in VALUE, MOVE, INITIALIZE, DISPLAY, COMPUTE, EVALUATE, boolean expressions, INTEGER-OF-BOOLEAN, condition-names and conditions with = and NOT = yet	1	 9:12: P is an object reference, which only SET, INVOKE and conditions can have	CLASS
+bit	bit	1	 8:18: not supported: A here, as it has USAGE BIT (HRLHLHPDF40Q), and Cobaltite executes bit data items only in VALUE, MOVE, INITIALIZE, DISPLAY, COMPUTE, EVALUATE, boolean expressions, INTEGER-OF-BOOLEAN, condition-names and conditions with = and NOT = yet	0	[10101010]~ 	CLASS

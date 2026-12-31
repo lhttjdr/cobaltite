@@ -322,10 +322,18 @@
 | MUF | 636 to 645 | T1363 |
 | MUF | 646 to 655 | T1364 |
 | ANL | 190 to 199 | T1365 |
-| CALLS | 1940 to 1969 | T1265 slice 1 |
-| CALLS | 1980 to 1999 | T1278 |
+| CALLS | 1940 to 1971 | T1265 slice 1 |
+| CALLS | 1980 to 2006 | T1278 |
 | GRF | 157 | T1265 slice 1 |
 | RPL | 059 to 089 | T1323 |
 | CPR | 091 | T1323 |
 | PCS | 020 to 024 | T1323 |
 | MIF | 049 to 075 | T1331 |
+| CALLS | 1940 to 1972 | T1369 |
+| CALLS | 1980 to 1990 | T1305 |
+| MUF | 656 to 657 | T1339 (446 to 455 all taken) |
+| FILES | 1500 to 1509 | T1334 |
+| FILES | 1510 to 1529 | T1336 |
+| HIT | 380 to 389 | T1291 |
+| MDN | 080 to 089 | T1291 |
+| NUM | 778 to 785 | T1291 |

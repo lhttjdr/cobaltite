@@ -34,6 +34,8 @@ PHV-429, t1193-forms 4ff2227fe. Valid from 12.1; before it the refusal of T1190 
 
 - 2026-12-31 22:54 internal-designer: return 1 answered. The missing dimensions: what stands beside the VARCHAR in its group, where a table stands, the kind of the length. One remedy for every group instead of MOVE: the group the SQL names described again with REDEFINES (Programmer's Guide 11.2, 2-13), also for T1190's item of a group (PHV-425, 429, 431, 440; new row 460). MOVE item by item, as the PM wrote, was tried: it stops at a number without a value (MF, IBM).
 
+- 2026-12-31 23:10 internal-designer: return 2 answered. The message writes no entry any more; the guide has four ways by where the group stands, each looked up at IBM (6.4 LR p. 225, 226, 229) and Micro Focus (HRLHLHPDF40K, 40F), rows PHV-456 and 460 to 463 (461 to 463 entered in row-ids.md). ways.log: 21 programs, three dialects, three ways.
+
 ## Notes for others
 
 - PM: row ids for T1277 (PHV 420–442 are T1190's); decisions in studies/T1277.md §8 (scope S1 vs +VAR group, 11.2 message wording, Pro*COBOL-only gate).

@@ -438,7 +438,7 @@
   check: exit 0 no refusal
   check-run: exit 2 no refusal
   lint: exit 1 no refusal
-##### PHV-456 and PHV-460: remedy.log
+##### PHV-456, PHV-460 to PHV-463: ways.log
 ##### the refusals (PHV-447 to 449, 454, 455, 457) cannot be run without code: rule.py is the rule as a model over the entries of the programs
 443-text               oracle:12.1   semantics: -                                                ir: A: VARCHAR
 443-text               oracle:26     semantics: -                                                ir: A: VARCHAR
@@ -476,27 +476,27 @@
 454-g                  oracle:11.2   semantics: -                                                ir: A: the item PIC G JUST itself is refused
 454-g                  oracle:12.1   semantics: -                                                ir: A: the item PIC G JUST itself is refused
 454-a                  oracle:12.1   semantics: -                                                ir: A: VARCHAR
-455-no                 oracle:11.2   semantics: A-T OF A [01 A-SQL REDEFINES A]                  ir: not reached
+455-no                 oracle:11.2   semantics: A-T OF A [by the group: its storage a second time] ir: not reached
 455-no                 oracle:12.1   semantics: -                                                ir: no VARCHAR
 450-item               oracle:11.2   semantics: A-T OF A [an item of its own]                    ir: not reached
 450-item               oracle:12.1   semantics: -                                                ir: no VARCHAR
-447-into               oracle:8.0.5  semantics: A-T OF A [01 A-SQL REDEFINES A]                  ir: not reached
-447-into               oracle:11.2   semantics: A-T OF A [01 A-SQL REDEFINES A]                  ir: not reached
-448-where              oracle:11.2   semantics: A-T OF A [01 A-SQL REDEFINES A]                  ir: not reached
-448-table              oracle:11.2   semantics: A-T OF A [05 A-SQL REDEFINES A]                  ir: not reached
-449-group              oracle:11.2   semantics: A-T OF A [01 G-SQL REDEFINES G]                  ir: not reached
+447-into               oracle:8.0.5  semantics: A-T OF A [by the group: its storage a second time] ir: not reached
+447-into               oracle:11.2   semantics: A-T OF A [by the group: its storage a second time] ir: not reached
+448-where              oracle:11.2   semantics: A-T OF A [by the group: its storage a second time] ir: not reached
+448-table              oracle:11.2   semantics: A-T OF A [by the group: its storage a second time] ir: not reached
+449-group              oracle:11.2   semantics: A-T OF A [by the group: its storage a second time] ir: not reached
 457-copy               oracle:11.2   semantics: - (one reason for each entry: COPY or USR013 is told) ir: not reached
 456-literal            oracle:11.2   semantics: -                                                ir: A-SQL: VARCHAR
-448-block              oracle:11.2   semantics: A-T OF A [01 A-SQL REDEFINES A]                  ir: not reached
+448-block              oracle:11.2   semantics: A-T OF A [by the group: its storage a second time] ir: not reached
 457-replace            oracle:11.2   semantics: - (one reason for each entry: COPY or USR013 is told) ir: not reached
-448-01-occurs          oracle:11.2   semantics: A-T OF A [01 A-SQL REDEFINES A]                  ir: not reached
-448-filler             oracle:11.2   semantics: A-T OF A [05 A-SQL REDEFINES A]                  ir: not reached
-449-mixed              oracle:11.2   semantics: N OF G [01 G-SQL REDEFINES G]; A-T OF A [01 G-SQL REDEFINES G] ir: not reached
+448-01-occurs          oracle:11.2   semantics: A-T OF A [by the group: its storage a second time] ir: not reached
+448-filler             oracle:11.2   semantics: A-T OF A [by the group: its storage a second time] ir: not reached
+449-mixed              oracle:11.2   semantics: N OF G [by the group: its storage a second time]; A-T OF A [by the group: its storage a second time] ir: not reached
 454-len-x2             oracle:11.2   semantics: -                                                ir: A: not supported
 454-len-x2             oracle:12.1   semantics: -                                                ir: A: not supported
 454-len-dec            oracle:11.2   semantics: -                                                ir: A: not supported
 454-len-dec            oracle:12.1   semantics: -                                                ir: A: not supported
-454-len-comp5          oracle:11.2   semantics: A-T OF A [01 A-SQL REDEFINES A]                  ir: not reached
+454-len-comp5          oracle:11.2   semantics: A-T OF A [by the group: its storage a second time] ir: not reached
 456-into               oracle:8.0.5  semantics: -                                                ir: A-SQL: VARCHAR
 456-into               oracle:11.2   semantics: -                                                ir: A-SQL: VARCHAR
 456-into               oracle:26     semantics: -                                                ir: A-SQL: VARCHAR
@@ -507,14 +507,12 @@
 460-mixed              oracle:8.0.5  semantics: -                                                ir: A2: VARCHAR
 460-mixed              oracle:11.2   semantics: -                                                ir: A2: VARCHAR
 460-mixed              oracle:26     semantics: -                                                ir: A2: VARCHAR
-456-table              oracle:8.0.5  semantics: -                                                ir: A-SQL: VARCHAR
-456-table              oracle:11.2   semantics: -                                                ir: A-SQL: VARCHAR
-456-table              oracle:26     semantics: -                                                ir: A-SQL: VARCHAR
-460-table-of-groups    oracle:8.1.7  semantics: -                                                ir: A2: VARCHAR
-460-table-of-groups    oracle:11.2   semantics: -                                                ir: A2: VARCHAR
-460-table-of-groups    oracle:26     semantics: -                                                ir: A2: VARCHAR
-456-01-occurs          oracle:11.2   semantics: -                                                ir: A-SQL: VARCHAR
-456-05-occurs          oracle:11.2   semantics: -                                                ir: A-SQL: VARCHAR
+461-table              oracle:8.0.5  semantics: -                                                ir: A-SQL: VARCHAR
+461-table              oracle:11.2   semantics: -                                                ir: A-SQL: VARCHAR
+461-table              oracle:26     semantics: -                                                ir: A-SQL: VARCHAR
+461-table-of-groups    oracle:8.1.7  semantics: -                                                ir: A2: VARCHAR
+461-table-of-groups    oracle:11.2   semantics: -                                                ir: A2: VARCHAR
+461-table-of-groups    oracle:26     semantics: -                                                ir: A2: VARCHAR
 460-inner-group        oracle:8.0.5  semantics: -                                                ir: no VARCHAR
 460-inner-group        oracle:11.2   semantics: -                                                ir: no VARCHAR
 460-inner-group        oracle:26     semantics: -                                                ir: no VARCHAR
@@ -527,4 +525,13 @@
 456-linkage            oracle:11.2   semantics: -                                                ir: A-SQL: VARCHAR
 456-guide              oracle:11.2   semantics: -                                                ir: A-SQL: VARCHAR
 456-global             oracle:11.2   semantics: -                                                ir: A-SQL: VARCHAR
+456-external           oracle:11.2   semantics: -                                                ir: A-SQL: VARCHAR
+456-redefines          oracle:11.2   semantics: -                                                ir: A-SQL: VARCHAR
+456-values             oracle:11.2   semantics: -                                                ir: A-SQL: VARCHAR
+461-indexed            oracle:11.2   semantics: -                                                ir: A-SQL: VARCHAR
+463-level-01           oracle:11.2   semantics: -                                                ir: A-SQL: VARCHAR
+463-filler             oracle:11.2   semantics: -                                                ir: A-SQL: VARCHAR
+462-record             oracle:11.2   semantics: -                                                ir: A-SQL: VARCHAR
+462-table              oracle:11.2   semantics: -                                                ir: A-SQL: VARCHAR
+462-inner              oracle:11.2   semantics: -                                                ir: A-SQL: VARCHAR
 ##### PHV-459 needs the database: not run, no machine; its statements are those of PHV-443 and 444

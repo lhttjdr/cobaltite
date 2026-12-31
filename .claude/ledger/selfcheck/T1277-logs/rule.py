@@ -38,7 +38,7 @@ def semantics(it,names,typed,rel,varchar):
             if v not in typed and (p:=implicit(it,v,varchar)) and not it[p[1]]['nat'] and it[p[0]]['num']: e.append((p[1],'varchar'))
             for k,how in e:
                 if it[k]['just'] and not it[k]['copy'] and k not in seen:
-                    seen.add(k); g=it[u]; told.append(it[k]['name']+(' OF '+it[it[k]['parent']]['name'] if it[k]['parent'] is not None else '')+(' [an item of its own]' if k==u else f" [{g['lv']:02} {g['name']}-SQL REDEFINES {g['name']}]"))
+                    seen.add(k); g=it[u]; told.append(it[k]['name']+(' OF '+it[it[k]['parent']]['name'] if it[k]['parent'] is not None else '')+(' [an item of its own]' if k==u else " [by the group: its storage a second time]"))
     return told
 def ir(it,names,typed,varchar,oracle):
     r=[]
@@ -52,7 +52,7 @@ def ir(it,names,typed,varchar,oracle):
                 r.append(f'{it[v]["name"]}: '+('the item PIC G JUST itself is refused' if 'PIC G' in t['cl'] else 'not supported: a VARCHAR of PIC N' if t['nat'] else 'not supported' if not it[p[0]]['num'] else 'VARCHAR' if not t['just'] or oracle and v not in typed else 'not supported'))
     return r
 for c in open(H+'/cases.txt').read()[4:].split('\n=== '):
-    L=c.split('\n'); m=re.match(r'--- sql (\S+) dialects (\S+)(?: options (.*))?',L[1]); body='\n'.join(L[2:]).split('\n--- ')[0]
+    L=c.split('\n'); m=re.match(r'--- sql (\S+) dialects (\S+)(?: options (.*))?',L[1]); body='\n'.join(L[2:]).split('\n--- ')[0]; body=body[body.index('FILE SECTION.'):] if 'FILE SECTION.' in body else body
     if '=== ' in L[0]: continue
     if 'COPY' in body: body=re.search(r'--- file \S+\n(.*?)\n---',c,re.S)[1]+'\n'+body
     it=items(body); sql=' '.join(re.findall(r'EXEC SQL(.*?)END-EXEC',body,re.S)); names=[x[1:] for x in re.findall(r':[A-Z][\w.-]*',sql)]

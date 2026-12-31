@@ -6,17 +6,24 @@ p2	ISO:1985	-	-	0012345678|~04ijk45678|~	0012345678|~04ijk45678|~	yes	FILES-1518
 p3	GC	f over the area	00ijkD|~ijkDEFGH~	00ijkD|~ijkDEFGH~	00ijkD|~ijkDEFGH~	yes	FILES-1525
 p3	ISO:1985	f over the area	-	04ijkD|~ijkDEFGH~	04ijkD|~ijkDEFGH~	yes	FILES-1525
 p4	GC	f over r	00ijkD|~	00ijkD|~	00ijkD|~	yes	FILES-1525
-p6	GC	f keeps	00ijkDEFGH|~	00ijkDEFGH|~	00ijkDEFGH|~	yes	FILES-1525
+p4	ISO:1985	f over r	-	04ijkD|~	04ijkD|~	yes	FILES-1525
+p6	GC	f over an elementary item	00ijkDEFGH|~	00ijkDEFGH|~	00ijkDEFGH|~	yes	FILES-1525
+p6	ISO:1985	f over an elementary item	-	04ijkDEFGH|~	04ijkDEFGH|~	yes	FILES-1525
 p7	GC	f keeps	00ijkDEFGH|~	00ijkDEFGH|~	00ijkDEFGH|~	yes	FILES-1516
 p7	ISO:1985	f keeps	-	04ijkDEFGH|~	04ijkDEFGH|~	yes	FILES-1516
 p8	GC	f over r	00j|~	00j|~	00j|~	yes	FILES-1525
+p8	ISO:1985	f over r	-	04j|~	04j|~	yes	FILES-1525
 p9	GC	f over r	00EFGH|~	00EFGH|~	00EFGH|~	yes	FILES-1525
+p9	ISO:1985	f over r	-	04EFGH|~	04EFGH|~	yes	FILES-1525
 pa	GC	f over r	00iFGH|~	00iFGH|~	00iFGH|~	yes	FILES-1513
+pa	ISO:1985	f over r	-	04iFGH|~	04iFGH|~	yes	FILES-1513
 pb	GC	f keeps	00ijkDEFGH|~	00ijkDEFGH|~	00ijkDEFGH|~	yes	FILES-1525
 pb	ISO:1985	f over an elementary item	-	04ijkDEFGH|~	04ijkDEFGH|~	yes	FILES-1525
 pc	GC	f keeps	00ijkDEFGH|~	00ijkDEFGH|~	00ijkDEFGH|~	yes	FILES-1525
+pc	ISO:1985	f over the area	-	04ijkDEFGH|~	04ijkDEFGH|~	yes	FILES-1525
 pe	GC	f over r	00yes~	00yes~	00yes~	yes	FILES-1510
 pf	GC	f over an elementary item; o keeps				yes	FILES-1525
+pf	ISO:1985	f over an elementary item; o keeps	-			yes	FILES-1525
 pg	GC	f keeps	00ABCDEFGH|~00ijkQRSTU|~00VWXQRSTU|~	00ABCDEFGH|~00ijkQRSTU|~00VWXQRSTU|~	00ABCDEFGH|~00ijkQRSTU|~00VWXQRSTU|~	yes	FILES-1516
 pg	ISO:1985	f keeps	-	00ABCDEFGH|~00ijkQRSTU|~04VWXQRSTU|~	00ABCDEFGH|~00ijkQRSTU|~04VWXQRSTU|~	yes	FILES-1516
 ph	GC	f keeps	48~00ijkDEFGH|~	48~00ijkDEFGH|~	48~00ijkDEFGH|~	yes	FILES-1517
@@ -48,13 +55,16 @@ qa	ISO:1985	f keeps; f keeps	-	ABCDEFGH|~abc.....|~abc.....|~	ABCDEFGH|~abc.....
 qb	GC	f keeps	00ijkQRSTU|~00VWXQRSTU|~	00ijkQRSTU|~00VWXQRSTU|~	00ijkQRSTU|~00VWXQRSTU|~	yes	FILES-1516
 qb	ISO:1985	f keeps	-	00ijkQRSTU|~04VWXQRSTU|~	00ijkQRSTU|~04VWXQRSTU|~	yes	FILES-1516
 qc	GC	f over r	00ijDE|GH|~	00ijDE|GH|~	00ijDE|GH|~	yes	FILES-1513
+qc	ISO:1985	f over r	-	04ijDE|GH|~	04ijDE|GH|~	yes	FILES-1513
 qd	GC	f keeps	00~00ijkTUVWX|~44~QRStuvwx~TUVtuvwx~	00~00ijkTUVWX|~44~QRSTUVWX~ijkTUVWX~	00~00ijkTUVWX|~44~QRSTUVWX~ijkTUVWX~	yes	FILES-1517
 qd	ISO:1985	f keeps	-	00~04ijkTUVWX|~44~QRSTUVWX~ijkTUVWX~	00~04ijkTUVWX|~44~QRSTUVWX~ijkTUVWX~	yes	FILES-1517
 qe	GC	f over the area	00imnop|~no num~	00imnop|~no num~	00imnop|~no num~	yes	FILES-1514
 qe	ISO:1985	f over the area	-	04imnop|~no num~	04imnop|~no num~	yes	FILES-1514
 qf	GC	f keeps	END 10~END 10wxyzwxyz~	END 10~END 10wxyzwxyz~	END 10~END 10wxyzwxyz~	yes	none: an empty file gives 10, no record is read
+qf	ISO:1985	f keeps	-	END 10~END 10wxyzwxyz~	END 10~END 10wxyzwxyz~	yes	none: an empty file gives 10, no record is read
 ql	GC	f over r	00ijkDEFGH|~	00ijkDEFGH|~	00ijkDEFGH|~	yes	FILES-1522
 qm	GC	f over the area; g over the area	00ijk4mnop|ijk4~	00ijk4mnop|ijk4~	00ijk4mnop|ijk4~	yes	FILES-1518
+qm	ISO:1985	g over the area; f over the area	-	04ijk4mnop|ijk4~	04ijk4mnop|ijk4~	yes	FILES-1518
 w1	GC	f over r	00AB|CDE|FGH|~00ij|kDE|FGH|~END 10ij|kDE|FGH|~	00AB|CDE|FGH|~00ij|kDE|FGH|~END 10ij|kDE|FGH|~	00AB|CDE|FGH|~00ij|kDE|FGH|~END 10ij|kDE|FGH|~	yes	FILES-1510
 w1	IBM	-	-	00AB|CDE|FGH|~04ij|k  |   |~END 10ij|k  |   |~	00AB|CDE|FGH|~04ij|k  |   |~END 10ij|k  |   |~	yes	FILES-1527
 w1	ISO:1985	f over r	-	00AB|CDE|FGH|~04ij|kDE|FGH|~END 10ij|kDE|FGH|~	00AB|CDE|FGH|~04ij|kDE|FGH|~END 10ij|kDE|FGH|~	yes	FILES-1510
@@ -62,6 +72,7 @@ w1	MF	-	-	00AB|CDE|FGH|~9AB|CDE|FGH|~	00AB|CDE|FGH|~9AB|CDE|FGH|~	yes	FILES-15
 w2	GC	f over r	00ij|kDE| zz|zz|~ijkDE zz|~	00ij|kDE| zz|zz|~ijkDE zz|~	00ij|kDE| zz|zz|~ijkDE zz|~	yes	FILES-1511
 w2	ISO:1985	f over r	-	04ij|kDE| zz|zz|~ijkDE zz|~	04ij|kDE| zz|zz|~ijkDE zz|~	yes	FILES-1511
 w3	GC	f over r	00FGH|~	00FGH|~	00FGH|~	yes	FILES-1512
+w3	ISO:1985	f over r	-	04FGH|~	04FGH|~	yes	FILES-1512
 w4	GC	f keeps	00ABCDEFGH|~00ijkDEFGH|~	00ABCDEFGH|~00ijkDEFGH|~	00ABCDEFGH|~00ijkDEFGH|~	yes	FILES-1516
 w4	IBM	-	-	00ABCDEFGH|~04ijk     |~	00ABCDEFGH|~04ijk     |~	yes	FILES-1527
 w4	ISO:1985	f keeps	-	00ABCDEFGH|~04ijkDEFGH|~	00ABCDEFGH|~04ijkDEFGH|~	yes	FILES-1516
@@ -75,9 +86,11 @@ w7	ISO:1985	f over r	-	04ab|~low~	04ab|~low~	yes	FILES-1515
 w8	GC	f over the area	00A+012 +123 +0007~00B+345 +993 +0007~+994~	00A+012 +123 +0007~00B+345 +993 +0007~+994~	00A+012 +123 +0007~00B+345 +993 +0007~+994~	yes	FILES-1514
 w8	ISO:1985	f over the area	-	00A+012 +123 +0007~04B+345 +993 +0007~+994~	00A+012 +123 +0007~04B+345 +993 +0007~+994~	yes	FILES-1514
 w9	GC	f over r	00ijkTUVWX|~	00ijkTUVWX|~	00ijkTUVWX|~	yes	FILES-1511
+w9	ISO:1985	f over r	-	04ijkTUVWX|~	04ijkTUVWX|~	yes	FILES-1511
 wa	GC	f over r	00ijkDEFGH|~44~00DEFDEFGH|~	00ijkDEFGH|~44~00ijkDEFGH|~	00ijkDEFGH|~44~00ijkDEFGH|~	yes	FILES-1521
 wa	ISO:1985	f over r	-	04ijkDEFGH|~44~04ijkDEFGH|~	04ijkDEFGH|~44~04ijkDEFGH|~	yes	FILES-1521
 wb	GC	f keeps	2~	2~	2~	yes	FILES-1512
+wb	ISO:1985	f keeps	-	2~	2~	yes	FILES-1512
 y1	GC	f keeps	00~00ijkTUVWX|~	00~00ijkTUVWX|~	00~00ijkTUVWX|~	yes	FILES-1517
 y1	ISO:1985	f keeps	-	00~04ijkTUVWX|~	00~04ijkTUVWX|~	yes	FILES-1517
 y2	GC	f over r	00ij|kDE|###|~	00ij|kDE|###|~	00ij|kDE|###|~	yes	FILES-1519

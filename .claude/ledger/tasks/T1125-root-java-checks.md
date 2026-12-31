@@ -2,7 +2,8 @@
 id: T1125
 title: Root 1: one list of checks for each operation in ir, matched without _ by run, compiled and Java
 short: 根源：Java 的检查靠手写重复
-state: doing
+state: merge-queue
+batch: 308
 priority: high
 size: L
 estimate_h: 7
@@ -13,8 +14,8 @@ sprint: 306
 from_sprint: 303
 depends: [T1122, T0941, T0942]
 claims: []
-updated: 2026-12-31 17:17
-progress: 80
+updated: 2026-12-31 23:16
+progress: 100
 kind: code
 phases: [study, design, code, unit]
 ---

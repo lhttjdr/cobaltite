@@ -1,0 +1,202 @@
+# The rule of T1369 as a model: what the written MOVE of the same does ('rule'), beside the CHAIN of today. Main 39e973116c, binary of 2026-12-31 21:52. Generators beside this log and in ~/.cobaltite/scratch-moved/T1369 (mx.py, ex.py, ex2.py, rows.py, rem.py).
+# Row ids renumbered on 2026-12-31 23:1x (labels only; the outputs are as printed).
+# For the order of operands the model is the CHAIN behind MOVEs of all operands to items of their own. run and compiled agree in every rule of the 82 programs but CALLS-1966 (SPZERO is not compiled).
+CALLS-1940	run	w1	today: 0 [012+]~ 	rule: 0 [012-]~ 
+CALLS-1940	run	w2	today: 3  19:1: Q does not have a valid number in it, but X"313233" (error 163, COBRT163: the characters of a numeric item do not agree with its picture)	rule: 0 [+12345]~ 
+CALLS-1940	run	w3	today: 0 [+0808464432]~ 	rule: 0 [+0000000001]~ 
+CALLS-1940	run	w4	today: 101  internal error: entered unreachable code: is only moved to numbers	rule: 0 [ .150000000000000000E 01]~ 
+CALLS-1940	run	w5	today: 101  internal error: entered unreachable code: is only moved to numbers	rule: 0 [ .15000000E 01]~ 
+CALLS-1941	run	w6	today: 3  8:1: A does not have a valid number in it, but X"372020" (error 163, COBRT163: the characters of a numeric item do not agree with its picture)	rule: 0 [7  ]~ 
+CALLS-1941	run	w7	today: 3  8:1: A does not have a valid number in it, but X"12345C" (error 163, COBRT163: the characters of a numeric item do not agree with its picture)	rule: 0 [+12345]~ 
+CALLS-1941	run	w8	today: 3  8:1: A does not have a valid number in it, but X"01000000" (error 163, COBRT163: the characters of a numeric item do not agree with its picture)	rule: 0 [+0000000001]~ 
+CALLS-1941	run	w9	today: 0 [123.00]~ 	rule: 0 [123   ]~ 
+CALLS-1941	run	w10	today: 3  8:1: A does not have a valid number in it, but X"000000000000F83F" (error 163, COBRT163: the characters of a numeric item do not agree with its picture)	rule: 0 [ .150000000000000000E 01]~ 
+CALLS-1942	run	xpart-n5	today: 0 [00123]~ 	rule: 0 [00123]~ 
+CALLS-1942	run	gpart-n5	today: 0 [00123]~ 	rule: 0 [00123]~ 
+CALLS-1942	run	g66one-n5	today: 0 [00123]~ 	rule: 0 [00123]~ 
+CALLS-1942	run	gtab-n5	today: 0 [00123]~ 	rule: 0 [123  ]~ 
+CALLS-1942	run	godo-n5	today: 3  10:2: A does not have a valid number in it, but X"3737372020" (error 163, COBRT163: the characters of a numeric item do not agree with its picture)	rule: 0 [777  ]~ 
+CALLS-1943	run	g-odosn	today: 0 [  2ab   ]~ 	rule: 0 [     2ab]~ 
+CALLS-1943	run	godo-edx	today: 0 [7 7 7]~ 	rule: 0 [777  ]~ 
+CALLS-1944	run	w11	today: 3  8:2: not yet: this MOVE from A, as moving an external floating-point item to alphanumeric or alphanumeric-edited data is not yet done (HRLHLHPDFA02)	rule: 0 [+1.2E+01  ]~ 
+CALLS-1944	run	w12	today: 3  8:1: not yet: this MOVE to P, as moving alphanumeric or alphanumeric-edited data to an external floating-point item is not yet done (HRLHLHPDFA02)	rule: 0 [+1.2E+01]~ 
+CALLS-1947	run	g-odor	today: 0 [4wxyz]~ 	rule: 0 [4wxyz]~ 
+CALLS-1950	run	f2-x5	today: 101  internal error: entered unreachable code: is only moved to numbers	rule: 1  8:11: not supported: this MOVE to P, as only numbers are moved to and from floating point
+CALLS-1950	run	f1-just5	today: 101  internal error: entered unreachable code: is only moved to numbers	rule: 1  8:11: not supported: this MOVE to P, as only numbers are moved to and from floating point
+CALLS-1950	run	f2-edx	today: 101  internal error: entered unreachable code: is only moved to numbers	rule: 1  8:11: not supported: this MOVE to P, as only numbers are moved to and from floating point
+CALLS-1950	run	f1-alpha5	today: 101  internal error: entered unreachable code: is only moved to numbers	rule: 1  8:11: A is floating point, so it cannot be moved to P, which is alphabetic | 8:11: not supported: this MOVE to P, as only numbers are moved to and from floating point
+CALLS-1951	run	dec-x5	today: 0 [15   ]~ 	rule: 1  8:11: P cannot receive a number with decimals
+CALLS-1951	run	dec-just5	today: 0 [   15]~ 	rule: 1  8:11: P cannot receive a number with decimals
+CALLS-1951	run	dec-edx	today: 0 [1 5  ]~ 	rule: 1  8:11: P cannot receive a number with decimals
+CALLS-1952	run	n3-alpha5	today: 0 [123  ]~ 	rule: 1  8:11: A is numeric, so it cannot be moved to P, which is alphabetic
+CALLS-1952	run	s3-alpha5	today: 0 [012  ]~ 	rule: 1  8:11: A is numeric, so it cannot be moved to P, which is alphabetic
+CALLS-1952	run	ed-alpha5	today: 0 [ 12  ]~ 	rule: 1  9:12: A is numeric-edited, so it cannot be moved to P, which is alphabetic
+CALLS-1952	run	alpha-n5	today: 3  7:1: A does not have a valid number in it, but X"616263" (error 163, COBRT163: the characters of a numeric item do not agree with its picture)	rule: 1  8:11: A is alphabetic, so it cannot be moved to P, which is numeric
+CALLS-1952	run	alpha-ed	today: 3  7:1: A does not have a valid number in it, but X"616263" (error 163, COBRT163: the characters of a numeric item do not agree with its picture)	rule: 1  8:11: A is alphabetic, so it cannot be moved to P, which is numeric-edited
+CALLS-1953	run	x3-f2	today: 0 [ .123000000000000000E 03]~ 	rule: 1  8:11: not supported: this MOVE to P, as only numbers are moved to and from floating point
+CALLS-1953	run	xpart-f1	today: 0 [ .12300000E 03]~ 	rule: 1  8:16: not supported: this MOVE to P, as only numbers are moved to and from floating point
+CALLS-1953	run	ed-f2	today: 0 [ .120000000000000000E 02]~ 	rule: 1  9:12: not supported: this MOVE to P, as only numbers are moved to and from floating point
+CALLS-1954	run	long-x5	today: 0 [00000]~ 	rule: 1  8:11: A cannot be moved to P: an item of BINARY-CHAR, BINARY-SHORT, BINARY-LONG or BINARY-DOUBLE can only be moved to a numeric or numeric-edited item (HRLHLHPDFA02)
+CALLS-1954	run	long-grp	today: 0 [00000]~ 	rule: 1  9:11: A cannot be moved to P: an item of BINARY-CHAR, BINARY-SHORT, BINARY-LONG or BINARY-DOUBLE can only be moved to a numeric or numeric-edited item (HRLHLHPDFA02)
+CALLS-1954	run	long-edx	today: 0 [0 0 0]~ 	rule: 1  8:11: A cannot be moved to P: an item of BINARY-CHAR, BINARY-SHORT, BINARY-LONG or BINARY-DOUBLE can only be moved to a numeric or numeric-edited item (HRLHLHPDFA02)
+CALLS-1954	run	long-ef	today: 0 [+1.23E+02]~ 	rule: 1  8:11: A cannot be moved to P: an item of BINARY-CHAR, BINARY-SHORT, BINARY-LONG or BINARY-DOUBLE can only be moved to a numeric or numeric-edited item (HRLHLHPDFA02)
+CALLS-1954	run	long-n5	today: 0 [00123]~ 	rule: 0 [00123]~ 
+CALLS-1955	run	eight-just5	today: 0 [00123]~ 	rule: 1  8:11: not supported: A, PIC X(8) COMP-X or COMP-5, moved to characters, as it is not told whether it has 18 or 19 digits (HRLHLHPDF40Q) (UAR021 unspecified.arithmetic.digits-of-eight-bytes-mf, unknown: whether characters get 18 or 19 digits of PIC X(8) COMP-X or COMP-5, in a MOVE to them or a comparison with them, from 4.0 on
+CALLS-1955	run	eight-edx	today: 0 [0 0 0]~ 	rule: 1  8:11: not supported: A, PIC X(8) COMP-X or COMP-5, moved to characters, as it is not told whether it has 18 or 19 digits (HRLHLHPDF40Q) (UAR021 unspecified.arithmetic.digits-of-eight-bytes-mf, unknown: whether characters get 18 or 19 digits of PIC X(8) COMP-X or COMP-5, in a MOVE to them or a comparison with them, from 4.0 on
+CALLS-1955	run	eight-ef	today: 0 [+1.23E+02]~ 	rule: 1  8:11: not supported: A, PIC X(8) COMP-X or COMP-5, moved to characters, as it is not told whether it has 18 or 19 digits (HRLHLHPDF40Q) (UAR021 unspecified.arithmetic.digits-of-eight-bytes-mf, unknown: whether characters get 18 or 19 digits of PIC X(8) COMP-X or COMP-5, in a MOVE to them or a comparison with them, from 4.0 on
+CALLS-1955	run	eight-grp	today: 0 [00000]~ 	rule: 0 [\x00\x00\x00\x00\x00]~ 
+CALLS-1955	run	eight-n5	today: 0 [00123]~ 	rule: 0 [00123]~ 
+CALLS-1957	run	g-obj	today: 0 got it~ 	rule: 1  8:1: A is an object reference, which is set with SET, not moved
+CALLS-1957	run	g-objx	today: 0 got it~ 	rule: 1  8:1: A is an object reference, which is set with SET, not moved
+CALLS-1957	run	g-xobj	today: 3  7:1: an object reference can only be set to another one, and has nothing to be shown or moved	rule: 1  8:11: P is an object reference, which only SET, INVOKE and conditions can have
+CALLS-1958	run	x3-ptr	today: 3  7:1: this is not an address for the pointer	rule: 1  8:11: A is alphanumeric, so it cannot be moved to P, which is a pointer | 8:11: P is a pointer, and cannot be used here
+CALLS-1958	run	grp-ptr	today: 3  8:1: this is not an address for the pointer	rule: 1  9:11: A is a group, so it cannot be moved to P, which is a pointer | 9:11: P is a pointer, and cannot be used here
+CALLS-1958	run	n3-ptr	today: 3  7:1: this is not an address for the pointer	rule: 1  8:11: P is a pointer, and cannot be used here
+CALLS-1960	run	d-rm	today: 0 [0012]~ 	rule: 0 [  12]~ 
+CALLS-1961	run	d-rmpack	today: 0 [0012]~ 	rule: 1  9:11: not supported: moving characters to P with RM, as it is not of USAGE DISPLAY
+CALLS-1962	run	d-sign	today: 0 [012]~ 	rule: 0 [012]~ 
+CALLS-1963	run	d-de	today: 0 [00123]~ 	rule: 0 [00123]~ 
+CALLS-1963	run	d-de-ed	today: 0 [ 123.0]~ 	rule: 0 [ 123.0]~ 
+CALLS-1964	run	d-debad	today: 0 [00023]~ 	rule: 3  11:2: not supported: moving A with DE-EDIT"1", as its characters are not all digits (UDI033 unspecified.directives.de-edit, unknown: what DE-EDIT"1", which ignores the picture of the sending item, moves when its characters are not all digits is not settled by the manuals (searched: HRCDRHCDIR2K (DE-EDIT) of Visual COBOL, whos
+CALLS-1964	run	d-depoint	today: 0 [00001]~ 	rule: 1  10:12: not supported: moving A with DE-EDIT"1", as its picture always has a character which is no digit (UDI033 unspecified.directives.de-edit, unknown: what DE-EDIT"1", which ignores the picture of the sending item, moves when its characters are not all digits is not settled by the manuals (searched: HRCDRHCDIR2K (DE-EDIT) o
+CALLS-1965	run	d-hostbad	today: 0 [1a2 ]~ 	rule: 3  11:2: not supported: moving A with HOST-NUMMOVE, as its characters are not a valid number
+CALLS-1965	run	d-hostgrp	today: 0 [1a2 ]~ 	rule: 3  12:2: not supported: moving A with HOST-NUMMOVE, as its characters are not a valid number
+CALLS-1965	run	d-hostnum	today: 3  10:2: A does not have a valid number in it, but X"316132" (error 163, COBRT163: the characters of a numeric item do not agree with its picture)	rule: 3  11:2: not supported: moving A with HOST-NUMMOVE, as its characters are not a valid number
+CALLS-1965	run	d-hostok	today: 0 [123 ]~ 	rule: 0 [123 ]~ 
+CALLS-1965	run	d-hostx	today: 0 [1a2 ]~ 	rule: 0 [1a2 ]~ 
+CALLS-1965	run	g-os390	today: 0 [1a2 ]~ 	rule: 3  11:2: not supported: moving A with HOST-NUMMOVE, as its characters are not a valid number
+CALLS-1966	run	d-hostsp	today: 0 [0102]~ 	rule: 3  11:2: not supported: moving A with spaces in it, with HOST-NUMMOVE and SPZERO of Micro Focus, as no page tells which of the two counts then (HRCDRHCDIR8U, HRCDRHCDIR64)
+CALLS-1967	run	d-acu	today: 0 [+234567]~ 	rule: 0 [+034567]~ 
+CALLS-1967	run	d-acuneg	today: 0 [-234567]~ 	rule: 0 [-034567]~ 
+CALLS-1967	run	d-acux	today: 0 [+234567]~ 	rule: 0 [+034567]~ 
+CALLS-1967	run	d-acudia	today: 0 [+234567]~ 	rule: 0 [+034567]~ 
+CALLS-1967	run	d-acugrp	today: 3  9:1: A does not have a valid number in it, but X"87D61200" (error 163, COBRT163: the characters of a numeric item do not agree with its picture)	rule: 0 [+234567]~ 
+CALLS-1967	run	d-acucomp	today: 0 [+34567]~ 	rule: 0 [+34567]~ 
+CALLS-1967	run	d-acuxbad	today: 3  8:1: A does not have a valid number in it, but X"316132" (error 163, COBRT163: the characters of a numeric item do not agree with its picture)	rule: 3  9:1: A does not have a valid number in it, but X"316132" (error 163, COBRT163: the characters of a numeric item do not agree with its picture)
+CALLS-1972	run	x3-just5	today: 0 [  123]~ 	rule: 0 [  123]~ 
+CALLS-1972	run	x3-n5	today: 0 [00123]~ 	rule: 0 [00123]~ 
+CALLS-1972	run	x3-ed	today: 0 [123.0]~ 	rule: 0 [123.0]~ 
+CALLS-1972	run	n3-x5	today: 0 [123  ]~ 	rule: 0 [123  ]~ 
+CALLS-1972	run	f2-dec	today: 0 [0015]~ 	rule: 0 [0015]~ 
+CALLS-1972	run	pack-five	today: 0 [+000123]~ 	rule: 0 [+000123]~ 
+CALLS-1948	run	o-swap	today: 0 T def/def~ 	rule: 0 T def/abc~ 
+CALLS-1948	run	o-rot	today: 0 T ghi/ghi/ghi~ 	rule: 0 T ghi/abc/def~ 
+CALLS-1948	run	o-one	today: 0 T def/def~ 	rule: 0 T def/def~ 
+CALLS-1949	run	o-back	today: 0 S abc/def~S def/def~ 	rule: 0 S abc/def~S def/abc~ 
+CALLS-1940	compile	w1	today: 0 [012+]~ 	rule: 0 [012-]~ 
+CALLS-1940	compile	w2	today: 3  19:1: Q does not have a valid number in it, but X"313233" (error 163, COBRT163: the characters of a numeric item do not agree with its picture)	rule: 0 [+12345]~ 
+CALLS-1940	compile	w3	today: 0 [+0808464432]~ 	rule: 0 [+0000000001]~ 
+CALLS-1940	compile	w4	today: -6  internal error: entered unreachable code: is only moved to numbers | panic in a function that cannot unwind | stack backtrace: |    0:     0x55b89710f801 - <unknown> |    1:     0x55b8971551ba - <unknown> |    2:     0x55b8971	rule: 0 [ .150000000000000000E 01]~ 
+CALLS-1940	compile	w5	today: -6  internal error: entered unreachable code: is only moved to numbers | panic in a function that cannot unwind | stack backtrace: |    0:     0x55bf90d237f1 - <unknown> |    1:     0x55bf90d691aa - <unknown> |    2:     0x55bf90d	rule: 0 [ .15000000E 01]~ 
+CALLS-1941	compile	w6	today: 3  8:1: A does not have a valid number in it, but X"372020" (error 163, COBRT163: the characters of a numeric item do not agree with its picture)	rule: 0 [7  ]~ 
+CALLS-1941	compile	w7	today: 3  8:1: A does not have a valid number in it, but X"12345C" (error 163, COBRT163: the characters of a numeric item do not agree with its picture)	rule: 0 [+12345]~ 
+CALLS-1941	compile	w8	today: 3  8:1: A does not have a valid number in it, but X"01000000" (error 163, COBRT163: the characters of a numeric item do not agree with its picture)	rule: 0 [+0000000001]~ 
+CALLS-1941	compile	w9	today: 0 [123.00]~ 	rule: 0 [123   ]~ 
+CALLS-1941	compile	w10	today: 3  8:1: A does not have a valid number in it, but X"000000000000F83F" (error 163, COBRT163: the characters of a numeric item do not agree with its picture)	rule: 0 [ .150000000000000000E 01]~ 
+CALLS-1942	compile	xpart-n5	today: 0 [00123]~ 	rule: 0 [00123]~ 
+CALLS-1942	compile	gpart-n5	today: 0 [00123]~ 	rule: 0 [00123]~ 
+CALLS-1942	compile	g66one-n5	today: 0 [00123]~ 	rule: 0 [00123]~ 
+CALLS-1942	compile	gtab-n5	today: 0 [00123]~ 	rule: 0 [123  ]~ 
+CALLS-1942	compile	godo-n5	today: 3  10:2: A does not have a valid number in it, but X"3737372020" (error 163, COBRT163: the characters of a numeric item do not agree with its picture)	rule: 0 [777  ]~ 
+CALLS-1943	compile	g-odosn	today: 0 [  2ab   ]~ 	rule: 0 [     2ab]~ 
+CALLS-1943	compile	godo-edx	today: 0 [7 7 7]~ 	rule: 0 [777  ]~ 
+CALLS-1944	compile	w11	today: 3  8:2: not yet: this MOVE from A, as moving an external floating-point item to alphanumeric or alphanumeric-edited data is not yet done (HRLHLHPDFA02)	rule: 0 [+1.2E+01  ]~ 
+CALLS-1944	compile	w12	today: 3  8:1: not yet: this MOVE to P, as moving alphanumeric or alphanumeric-edited data to an external floating-point item is not yet done (HRLHLHPDFA02)	rule: 0 [+1.2E+01]~ 
+CALLS-1947	compile	g-odor	today: 0 [4wxyz]~ 	rule: 0 [4wxyz]~ 
+CALLS-1950	compile	f2-x5	today: -6  internal error: entered unreachable code: is only moved to numbers | panic in a function that cannot unwind | stack backtrace: |    0:     0x555ae61987f1 - <unknown> |    1:     0x555ae61de1aa - <unknown> |    2:     0x555ae61	rule: c1 8:11: not supported: this MOVE to P, as only numbers are moved to and from floating point
+CALLS-1950	compile	f1-just5	today: -6  internal error: entered unreachable code: is only moved to numbers | panic in a function that cannot unwind | stack backtrace: |    0:     0x55ca1bd917e1 - <unknown> |    1:     0x55ca1bdd719a - <unknown> |    2:     0x55ca1bd	rule: c1 8:11: not supported: this MOVE to P, as only numbers are moved to and from floating point
+CALLS-1950	compile	f2-edx	today: -6  internal error: entered unreachable code: is only moved to numbers | panic in a function that cannot unwind | stack backtrace: |    0:     0x560f499977f1 - <unknown> |    1:     0x560f499dd1aa - <unknown> |    2:     0x560f499	rule: c1 8:11: not supported: this MOVE to P, as only numbers are moved to and from floating point
+CALLS-1950	compile	f1-alpha5	today: -6  internal error: entered unreachable code: is only moved to numbers | panic in a function that cannot unwind | stack backtrace: |    0:     0x5577bbd4a7e1 - <unknown> |    1:     0x5577bbd9019a - <unknown> |    2:     0x5577bbd	rule: c1 8:11: A is floating point, so it cannot be moved to P, which is alphabetic
+CALLS-1951	compile	dec-x5	today: 0 [15   ]~ 	rule: c1 8:11: P cannot receive a number with decimals
+CALLS-1951	compile	dec-just5	today: 0 [   15]~ 	rule: c1 8:11: P cannot receive a number with decimals
+CALLS-1951	compile	dec-edx	today: 0 [1 5  ]~ 	rule: c1 8:11: P cannot receive a number with decimals
+CALLS-1952	compile	n3-alpha5	today: 0 [123  ]~ 	rule: c1 8:11: A is numeric, so it cannot be moved to P, which is alphabetic
+CALLS-1952	compile	s3-alpha5	today: 0 [012  ]~ 	rule: c1 8:11: A is numeric, so it cannot be moved to P, which is alphabetic
+CALLS-1952	compile	ed-alpha5	today: 0 [ 12  ]~ 	rule: c1 9:12: A is numeric-edited, so it cannot be moved to P, which is alphabetic
+CALLS-1952	compile	alpha-n5	today: 3  7:1: A does not have a valid number in it, but X"616263" (error 163, COBRT163: the characters of a numeric item do not agree with its picture)	rule: c1 8:11: A is alphabetic, so it cannot be moved to P, which is numeric
+CALLS-1952	compile	alpha-ed	today: 3  7:1: A does not have a valid number in it, but X"616263" (error 163, COBRT163: the characters of a numeric item do not agree with its picture)	rule: c1 8:11: A is alphabetic, so it cannot be moved to P, which is numeric-edited
+CALLS-1953	compile	x3-f2	today: 0 [ .123000000000000000E 03]~ 	rule: c1 8:11: not supported: this MOVE to P, as only numbers are moved to and from floating point
+CALLS-1953	compile	xpart-f1	today: 0 [ .12300000E 03]~ 	rule: c1 8:16: not supported: this MOVE to P, as only numbers are moved to and from floating point
+CALLS-1953	compile	ed-f2	today: 0 [ .120000000000000000E 02]~ 	rule: c1 9:12: not supported: this MOVE to P, as only numbers are moved to and from floating point
+CALLS-1954	compile	long-x5	today: 0 [00000]~ 	rule: c1 8:11: A cannot be moved to P: an item of BINARY-CHAR, BINARY-SHORT, BINARY-LONG or BINARY-DOUBLE can only be moved to a numeric or numeric-edited item (HRLHLHPDFA02)
+CALLS-1954	compile	long-grp	today: 0 [00000]~ 	rule: c1 9:11: A cannot be moved to P: an item of BINARY-CHAR, BINARY-SHORT, BINARY-LONG or BINARY-DOUBLE can only be moved to a numeric or numeric-edited item (HRLHLHPDFA02)
+CALLS-1954	compile	long-edx	today: 0 [0 0 0]~ 	rule: c1 8:11: A cannot be moved to P: an item of BINARY-CHAR, BINARY-SHORT, BINARY-LONG or BINARY-DOUBLE can only be moved to a numeric or numeric-edited item (HRLHLHPDFA02)
+CALLS-1954	compile	long-ef	today: 0 [+1.23E+02]~ 	rule: c1 8:11: A cannot be moved to P: an item of BINARY-CHAR, BINARY-SHORT, BINARY-LONG or BINARY-DOUBLE can only be moved to a numeric or numeric-edited item (HRLHLHPDFA02)
+CALLS-1954	compile	long-n5	today: 0 [00123]~ 	rule: 0 [00123]~ 
+CALLS-1955	compile	eight-just5	today: 0 [00123]~ 	rule: c1 8:11: not supported: A, PIC X(8) COMP-X or COMP-5, moved to characters, as it is not told whether it has 18 or 19 digits (HRLHLHPDF40Q) (UAR021 unspecified.arithmetic.digits-of-eight-bytes-mf, unknown: whethe
+CALLS-1955	compile	eight-edx	today: 0 [0 0 0]~ 	rule: c1 8:11: not supported: A, PIC X(8) COMP-X or COMP-5, moved to characters, as it is not told whether it has 18 or 19 digits (HRLHLHPDF40Q) (UAR021 unspecified.arithmetic.digits-of-eight-bytes-mf, unknown: whether 
+CALLS-1955	compile	eight-ef	today: 0 [+1.23E+02]~ 	rule: c1 8:11: not supported: A, PIC X(8) COMP-X or COMP-5, moved to characters, as it is not told whether it has 18 or 19 digits (HRLHLHPDF40Q) (UAR021 unspecified.arithmetic.digits-of-eight-bytes-mf, unknown: whether c
+CALLS-1955	compile	eight-grp	today: 0 [00000]~ 	rule: 0 [\x00\x00\x00\x00\x00]~ 
+CALLS-1955	compile	eight-n5	today: 0 [00123]~ 	rule: 0 [00123]~ 
+CALLS-1957	compile	g-obj	today: 0 got it~ 	rule: c1 8:1: A is an object reference, which is set with SET, not moved
+CALLS-1957	compile	g-objx	today: 0 got it~ 	rule: c1 8:1: A is an object reference, which is set with SET, not moved
+CALLS-1957	compile	g-xobj	today: 3  7:1: an object reference can only be set to another one, and has nothing to be shown or moved	rule: c1 8:11: P is an object reference, which only SET, INVOKE and conditions can have
+CALLS-1958	compile	x3-ptr	today: 3  7:1: this is not an address for the pointer	rule: c1 8:11: A is alphanumeric, so it cannot be moved to P, which is a pointer
+CALLS-1958	compile	grp-ptr	today: 3  8:1: this is not an address for the pointer	rule: c1 9:11: A is a group, so it cannot be moved to P, which is a pointer
+CALLS-1958	compile	n3-ptr	today: 3  7:1: this is not an address for the pointer	rule: c1 8:11: P is a pointer, and cannot be used here
+CALLS-1960	compile	d-rm	today: 0 [0012]~ 	rule: 0 [  12]~ 
+CALLS-1961	compile	d-rmpack	today: 0 [0012]~ 	rule: c1 9:11: not supported: moving characters to P with RM, as it is not of USAGE DISPLAY
+CALLS-1962	compile	d-sign	today: 0 [012]~ 	rule: 0 [012]~ 
+CALLS-1963	compile	d-de	today: 0 [00123]~ 	rule: 0 [00123]~ 
+CALLS-1963	compile	d-de-ed	today: 0 [ 123.0]~ 	rule: 0 [ 123.0]~ 
+CALLS-1964	compile	d-debad	today: 0 [00023]~ 	rule: 3  11:2: not supported: moving A with DE-EDIT"1", as its characters are not all digits (UDI033 unspecified.directives.de-edit, unknown: what DE-EDIT"1", which ignores the picture of the sending item, moves when its characters are not all digits is not settled by the manuals (searched: HRCDRHCDIR2K (DE-EDIT) of Visual COBOL, whos
+CALLS-1964	compile	d-depoint	today: 0 [00001]~ 	rule: c1 10:12: not supported: moving A with DE-EDIT"1", as its picture always has a character which is no digit (UDI033 unspecified.directives.de-edit, unknown: what DE-EDIT"1", which ignores the picture of the sending
+CALLS-1965	compile	d-hostbad	today: 0 [1a2 ]~ 	rule: 3  11:2: not supported: moving A with HOST-NUMMOVE, as its characters are not a valid number
+CALLS-1965	compile	d-hostgrp	today: 0 [1a2 ]~ 	rule: 3  12:2: not supported: moving A with HOST-NUMMOVE, as its characters are not a valid number
+CALLS-1965	compile	d-hostnum	today: 3  10:2: A does not have a valid number in it, but X"316132" (error 163, COBRT163: the characters of a numeric item do not agree with its picture)	rule: 3  11:2: not supported: moving A with HOST-NUMMOVE, as its characters are not a valid number
+CALLS-1965	compile	d-hostok	today: 0 [123 ]~ 	rule: 0 [123 ]~ 
+CALLS-1965	compile	d-hostx	today: 0 [1a2 ]~ 	rule: 0 [1a2 ]~ 
+CALLS-1965	compile	g-os390	today: 0 [1a2 ]~ 	rule: 3  11:2: not supported: moving A with HOST-NUMMOVE, as its characters are not a valid number
+CALLS-1966	compile	d-hostsp	today: c1 What the program does may depend on rules which are only assumed: run.program-names	rule: c1 10:1: not supported when compiling: SPZERO of Micro Focus, by which statements take spaces in numeric items of USAGE DISPLAY as zeros (HRCDRHCDIR64), which only the interpreter does
+CALLS-1967	compile	d-acu	today: 0 [+234567]~ 	rule: 0 [+034567]~ 
+CALLS-1967	compile	d-acuneg	today: 0 [-234567]~ 	rule: 0 [-034567]~ 
+CALLS-1967	compile	d-acux	today: 0 [+234567]~ 	rule: 0 [+034567]~ 
+CALLS-1967	compile	d-acudia	today: 0 [+234567]~ 	rule: 0 [+034567]~ 
+CALLS-1967	compile	d-acugrp	today: 3  9:1: A does not have a valid number in it, but X"87D61200" (error 163, COBRT163: the characters of a numeric item do not agree with its picture)	rule: 0 [+234567]~ 
+CALLS-1967	compile	d-acucomp	today: 0 [+34567]~ 	rule: 0 [+34567]~ 
+CALLS-1967	compile	d-acuxbad	today: 3  8:1: A does not have a valid number in it, but X"316132" (error 163, COBRT163: the characters of a numeric item do not agree with its picture)	rule: 3  9:1: A does not have a valid number in it, but X"316132" (error 163, COBRT163: the characters of a numeric item do not agree with its picture)
+CALLS-1972	compile	x3-just5	today: 0 [  123]~ 	rule: 0 [  123]~ 
+CALLS-1972	compile	x3-n5	today: 0 [00123]~ 	rule: 0 [00123]~ 
+CALLS-1972	compile	x3-ed	today: 0 [123.0]~ 	rule: 0 [123.0]~ 
+CALLS-1972	compile	n3-x5	today: 0 [123  ]~ 	rule: 0 [123  ]~ 
+CALLS-1972	compile	f2-dec	today: 0 [0015]~ 	rule: 0 [0015]~ 
+CALLS-1972	compile	pack-five	today: 0 [+000123]~ 	rule: 0 [+000123]~ 
+CALLS-1948	compile	o-swap	today: 0 T def/abc~ 	rule: 0 T def/abc~ 
+CALLS-1948	compile	o-rot	today: 0 T ghi/abc/def~ 	rule: 0 T ghi/abc/def~ 
+CALLS-1948	compile	o-one	today: 0 T def/def~ 	rule: 0 T def/def~ 
+CALLS-1949	compile	o-back	today: 0 S abc/def~S def/def~ 	rule: 0 S abc/def~S def/abc~ 
+# DBCS with --encoding Shift_JIS, run, CALLS-1959
+CALLS-1959 run g-dbcs3-ch: got it~
+CALLS-1959 run g-dbcs3-mv: mx/g-dbcs3-mv.cbl:10:12: not supported: moving A to P, which would be padded: with DBSPACE the pages conflict, as MOVE (DBCS) pads with DBCS spaces (HRLHLHDBCS16), Mixed Data Items has single-byte spaces in an alphanumeric item (40QTXoFe5w1Rp8oV1~mJeQ), and th
+CALLS-1959 run g-dbcsgx-ch: got it~
+CALLS-1959 run g-dbcsgx-mv: got it~
+CALLS-1959 run g-dbcsodd-ch: mx/g-dbcsodd-ch.cbl:8:1: not supported: padding DBCS characters with an odd number of bytes, half a DBCS space~
+CALLS-1959 run g-dbcsodd-mv: mx/g-dbcsodd-mv.cbl:9:11: not supported: moving A to P, which would be padded with half a DBCS space~
+CALLS-1959 run g-dbcsn-ch: got it~
+CALLS-1959 run g-dbcsn-mv: mx/g-dbcsn-mv.cbl:9:11: this cannot be moved to P, which is of class DBCS: only an item of class DBCS, an alphanumeric or alphabetic item, a DBCS literal or SPACE can (HRLHLHDBCS16, HRLHLHDBCS01U777)~
+CALLS-1959 run g-dbcsgrp-ch: [　　  ]~
+CALLS-1959 run g-dbcsgrp-mv: [　　  ]~
+# CALLS-1945, 1968, 1969, 1970, 1971: today; the model of 1945 and 1971 is the MOVE w2 and w1 above
+ex-run.tsv:s-wide	0	T abc  /def~ 
+ex-run.tsv:p-nope	0	phrase~ 
+ex-run.tsv:p-kind	0	M~[15 ]~ 
+ex-run.tsv:p-unre	0	end~ 
+ex-run.tsv:p-order	3	M~ 9:2: A does not have a valid number in it, but X"312032" (error 163, COBRT163: the characters of a numeric item do not agree with its picture)
+ex-run.tsv:p-ws	3	 16:1: Q does not have a valid number in it, but X"3031" (error 163, COBRT163: the characters of a numeric item do not agree with its picture)
+ex2-run.tsv:s-ref	0	[012+]~ 
+ex2-run.tsv:s-bigger	0	[xyz                 /abcdefghi]~ 
+ex2-run.tsv:s-hostord	3	 11:2: X does not have a valid number in it, but X"312032" (error 163, COBRT163: the characters of a numeric item do not agree with its picture)
+comp.tsv:s-bigger-ch	0	[xyz                 /abcdefghi]~ 
+comp.tsv:p-order-ch	3	M~ 9:2: A does not have a valid number in it, but X"312032" (error 163, COBRT163: the characters of a numeric item do not agree with its picture)
+comp.tsv:s-hostord-ch	3	 11:2: X does not have a valid number in it, but X"312032" (error 163, COBRT163: the characters of a numeric item do not agree with its picture)
+comp.tsv:p-ws-ch	3	 16:1: Q does not have a valid number in it, but X"3031" (error 163, COBRT163: the characters of a numeric item do not agree with its picture)
+comp.tsv:p-kind-ch	0	M~[15 ]~ 
+comp.tsv:p-unre-ch	0	end~ 
+comp.tsv:p-nope-ch	0	phrase~ 
+comp.tsv:s-ref-ch	0	[012+]~ 
+# CALLS-1955 with MF:VC-2.2, CALLS-1956 with UAR021=unguaranteed
+VC-2.2 ch [00123]
+unguaranteed ch What the program does may depend on rules which are only assumed: run.program-names~[00123]~
+VC-2.2 mv [00123]
+unguaranteed mv mx/eight-just5-mv.cbl: warning: UAR021 unspecified.arithmetic.digits-of-eight-bytes-mf, unknown: whether characters get 18 or 19 digits of PIC X(8) COMP-X or COMP-5, in a MOVE to them or a comparison ~[00123]~
+# Not run: CALLS-1946 and CALLS-1960 with two files, as no model but the rule itself knows a group of another file (the values are those of w1 and of S9(3) to X(3)); CALLS-1970, whose order no single MOVE has; the warning for a number in CALLS-1956.

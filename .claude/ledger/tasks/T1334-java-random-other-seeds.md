@@ -22,9 +22,11 @@ On main too (found with delivery 307): cargo test -p cobaltite-java --test rando
 ## Log
 
 - 2026-12-31 22:14 task-investigator: study in studies/T1334.md: run is right in both by cobc 3.2; two roots: KeyedFile.java:3576 (REWRITE without a record, alternate key taken: 22), and the minus sign of a zero (HIT-176, HIT-177). The one pool run tested nothing (wrong path of the test binary in my script); seeds tried here with a copy of the generators.
+- 2026-12-31 23:16 internal-designer: design in design/files.md, rows FILES-1500 to 1508, probe rewrite-taken-key (branch t1334). One question for WRITE and both REWRITE states: would_double / wouldDouble. Tried in Java: equal to cobc in all lines but the free changed key (cobc 00, here 21: defect FILES-1504). Guide row in selfcheck/T1334-logs/with-the-code.md.
 
 ## Time
 
+- 2026-12-31 22:29 → 2026-12-31 23:16 internal-designer (design; the three tasks T1334, T1336, T1291 together, 47 min)
 ## Result
 
 ## Notes for others
