@@ -328,7 +328,7 @@ cobaltite check --json --dialect mf --for run,compile,java P.cbl
 - ポリシーが受け入れた点は、`run` が示すのと同じ警告で、拒否ではありません。
 - Cobaltite にない[コンパイラのライブラリのルーチン](library-routines.md)の `CALL` は拒否ではありません。実行はそこに達したときだけ終わるからです。`--for` があるとき、注意 `CAL003` の重大度は `[lint]` のそのルールの重大度で、既定は `warning` です。警告かエラーなら終了コードは 1 です。
 - 複数のプログラムまたは入口点が持つ名前の `CALL`、`CANCEL`、`SET ... TO ENTRY`、`ADDRESS OF PROGRAM` も警告で（`run.program.shared-name`）、`refused_by` は付きません。実行はそこに来たときにだけ終わります（[program-names.md](program-names.md#as-with-the-name-of-another-program)）。
-- `NOCASE` と `FOLD-CALL-NAME"LOWER"` で、名前に大文字がある `SET ... TO ENTRY` または `ADDRESS OF PROGRAM` は警告で（`run.program.letters`）、`refused_by` は付きません。実行がそこに来ると `UCA082` で終わることがあります（[program-names.md](program-names.md#small-letters-with-case)）。ポリシーがその点を受け入れるときと、名前が項目にあるときは出ません。`CASE` の `CALL`、`CANCEL`、`SET` にはこの警告は出ません。`CASE` では名前は書いたとおりだからです。入力の記述の `[[calls]]` の名前は、プログラムの規則の文字の区別に従います：UNIX でレベル 16 以降と `MF` だけのときは `CASE` が既定なので、文字の異なる名前にはもう応答しません。`NOCASE` か同じ文字を書くと回復します（[プログラム名](program-names.md#the-default-on-unix)）。
+- `NOCASE` と `FOLD-CALL-NAME"LOWER"` で、名前に大文字がある `SET ... TO ENTRY` または `ADDRESS OF PROGRAM` は警告で（`run.program.letters`）、`refused_by` は付きません。実行がそこに来ると `UCA082` で終わることがあります（[program-names.md](program-names.md#small-letters-with-case)）。ポリシーがその点を受け入れるときと、名前が項目にあるときは出ません。`CASE` の `CALL`、`CANCEL`、`SET` にはこの警告は出ません。`CASE` では名前は書いたとおりだからです。入力の記述の `[[calls]]` の名前は、プログラムの規則の大文字と小文字の区別に従います：UNIX でレベル 16 以降と `MF` だけのときは `CASE` が既定なので、大文字と小文字の違う名前にはもう応答しません。`NOCASE` か同じ大文字と小文字で書くと回復します（[プログラム名](program-names.md#the-default-on-unix)）。
 
 オブジェクト `for` には、書いたコマンドごとに項目があります。
 

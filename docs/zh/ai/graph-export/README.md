@@ -754,6 +754,7 @@ NonStop COBOL 和 1985 年的标准没有 GOBACK：对它们，关于 GOBACK 的
 | `CALL` 的数据项重定义带 `VALUE` 的数据项 | 没有指向该 `VALUE` 的程序的 `CALLS` | 也有指向它的 `CALLS` |
 | `CALL` 重定义其值的表中的小写名称，`NOCASE`（Micro Focus）、IBM、GnuCOBOL | `unknown` 含有 `not-found` | `CALLS` 指向任何大小写的同名程序 |
 | 由 `EXEC SQL INCLUDE`、`-INC` 或 `++INCLUDE` 复制进来的文本 | 没有 `copy`，或是前面同一文件的 `COPY` 的，或缺少外层的语句 | `copy` 含有把它复制进来的每条语句 |
+| `CALL` 大小写不同的程序或 `ENTRY`（Micro Focus），规则中有 `platform = "unix"`，从级别 16 起或只写 `MF`，且没有写 `CASE` 或 `NOCASE` | 到它的 `CALLS` 和 `PASSES` | 没有，而是 `not-found`，因为 `CASE` 是[那里的默认值](../../using/program-names.md#the-default-on-unix) |
 
 
 格式 24 把 Oracle 语句中的密码写作 `***`（[密码](#密码)），另有下面第二个表中的差别。

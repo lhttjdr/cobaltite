@@ -2283,6 +2283,7 @@ Each format has its own rule, or none. Read: every sentence with "evaluated", "o
   - Enterprise COBOL 6.4: the formats 5 and 6 (PDF pp. 471 to 474) have no rule, so that of p. 95 holds: "Unless otherwise specified by the rules for a statement, any subscripts and reference modification are evaluated only once as the first step in executing that statement". It does not name the address of a record of the `LINKAGE SECTION`, and no other page of IBM read here tells when that counts for a receiver behind `ADDRESS OF` the record. The drafts of ISO are no evidence for IBM.
 - Object references: no sentence in HRLHLHPDFC03 (format 9), Enterprise COBOL 6.4 (format 7, PDF p. 474) or FCD 2001 (format 5, PDF p. 550). The general rule holds: IBM as above; ANSI X3.23-1985, IV-18; FCD 2001, PDF p. 417.
 - What is sent: HRLHLHPDFC03 names as the sending area NULL and the pointers. "ENTRY identifier-8" is the "sending value", identifier-3 after UP BY the "increment value". Enterprise COBOL 6.4 labels the pointers as sending fields and not identifier-8 after ENTRY (PDF p. 473), and labels identifier-3 of UP BY so for indexes (PDF p. 470). ADDRESS OF PROGRAM "creates a unique data item" (HRLHLHCLANU045F012). No page tells whether the storage of the item after ENTRY or after UP BY of a pointer counts for the rule on overlapping operands.
+- Hitachi COBOL2002: 3021-3-602-50, p. 117, refers SET to its book on the standard, which describes the standards of 1985 and 2002 (3021-3-605-60, p. 455; the reference for SET is on p. 413). Both have the beginning for the sender (ANSI X3.23-1985, VI-128; FCD 2001, PDF p. 549, rules 2 and 3).
 - GnuCOBOL, cobc 3.2.0, measured: sender and receivers are found again each time ([cobc-3.2.txt](../../design/probes/shared-storage/cobc-3.2.txt)).
 - Examples: that of Enterprise COBOL 6.4 on PDF p. 474 has one receiver; HRLHLHPDFC03 has none with several receivers and a subscript.
 
@@ -2983,6 +2984,47 @@ Searched 2026-12-31 for: the digits and exponent of zero (and negative zero); wh
 - **Web, Yahoo! JAPAN** (English, Japanese and Chinese): "external floating-point" Micro Focus COBOL rounding; "external floating-point" COBOL overflow exponent; "external floating-point" COBOL initial value zero; "external floating-point" COBOL compare arithmetic; "external floating-point" COBOL MOVE alphanumeric; Micro Focus COBOL "external floating-point" VALUE; site:docs.rocketsoftware.com "external floating-point"; site:community.rocketsoftware.com "external floating-point"; Micro Focus COBOL 外部浮動小数点 丸め; Micro Focus COBOL 外部浮動小数点 オーバーフロー 指数; COBOL 外部浮動小数点 初期値 ゼロ; COBOL 外部浮動小数点 VALUE 指定; Micro Focus COBOL 外部浮点数 舍入 溢出; COBOL 外部浮点数 初始值 零. Hits were the known Micro Focus page `lhclan.htm` of REUZE 6.0d, the pages of IBM, Fujitsu, Hitachi and TIBCO, the COBOL Consortium pages, and the two messages COBCH0635 and COBCH1958; none tells a case above.
 - **Engines and sites without result**: Google answered an HTTP 429/JavaScript page; DuckDuckGo a captcha or empty page (not bypassed); Bing returned unrelated dictionary pages; docs.rocketsoftware.com reader pages returned only the viewer shell (JavaScript); its search API answered one GET for "external floating-point" (NATIVE-FLOATING-POINT page) and empty afterwards; POST with `q` returned unrelated documents; community.rocketsoftware.com no hit.
 - **Result**: the list above (zero; last digit/internal type; exponent beyond ±99, overflow, underflow; invalid bytes; how arithmetic, comparison, 88 test, SEARCH and ACCEPT take an external float; elementary MOVE to/from alphanumeric or edited; INITIALIZE; comma point; VALUE literal form) is settled by no page. Arithmetic pages allow floating-point items as numeric operands, but tell no precision or conversion. Under the policy these cases are refused (default `refuse`). No Micro Focus compiler was run or compared.
+
+<a id="mf-copy-of-object-with-open-file"></a>
+
+## Micro Focus: the copy of an object whose file is open
+
+Question: `copy` or `basicCopy` of an object with an open file in its OBJECT paragraph: does the copy share the file connector, or has it a closed file of its own?
+
+Result: not settled. That each object has a file connector of its own speaks against a shared one; no page tells whether the file of the copy is open or closed.
+
+- **The methods**: `clbase03` (basicCopy) and `clbase0d` (copy) of Server Express 2.0 and 4.0 SP2: "Return a shallow copy of the receiver". What a shallow copy takes of a file is not said, and "shallow" is explained nowhere in the books read.
+- **For a connector of its own**: "Files in OO Programs", `opclap` (Server Express 4.0 SP2): each instance object "has its own file connector unless the EXTERNAL clause is specified". The page does not speak of copies.
+- **For a closed file, but only for new objects**: HRLHLHCPRO01U962 (ED 2.1 en): the initial state is "the state of the object immediately after it is created. Internal data, internal file connectors, [...] are initialized". A copy keeps the data of the first object, so the sentence does not hold for it as it stands; an object is created by NEW (HRLHLHCPRO01U939).
+- **For independence of the two**: "Object Destruction Methods", `opusob` (Server Express 4.0 SP2): "you can destroy the original object without affecting the copy". No file is named.
+- **The source of 1996**: `base.cbl` of Personal COBOL 1.1: both methods are `call "oopsshallowcopy" using self returning result`, a routine of the run-time system whose source is not there.
+- **The standard**: ISO/IEC FCD 1989:2010 has no method or statement which copies an object.
+- **Examples read**: the classes of Personal COBOL 1.1 which copy (`array`, `associtn`, `bag`, `chararry`, `collectn`, `dictinry`). None has a file.
+
+<a id="mf-call-name-two-files"></a>
+
+## Micro Focus: a CALL whose name is the PROGRAM-ID in one file and the file name of another
+
+Question: `FOO.cbl` has another PROGRAM-ID, `z.cbl` has `PROGRAM-ID. FOO`: which one does `CALL "FOO"` reach?
+
+Result: the pages settle it for programs loaded at run time. What is in memory comes first, then the disk: the file `FOO`, unless `z` is loaded already; then `z`. For programs linked together the PROGRAM-ID can be used, but no page tells what the file name of the other one does there. No page tells which of the two a run of several source files is.
+
+- **Memory, then disk**: "Dynamic Loading", `cypack` 3.3.3 (Server Express 2.0, English, web.archive.org/web/2010/http://supportline.microfocus.com/documentation/books/sx20books/cypack.htm; Server Express 4.0 SP2, Japanese): the dynamic loader searches first "the list of linked programs, subprograms and routines in memory", then the file system. 3.3.3.1: "If the program is already loaded, by virtue of being linked or previously dynamically loaded without any intervening CANCEL, then the dynamic loader simply passes control to it."
+- **The same rule elsewhere**: `rgr1742952400145` (VC 12.0 en): "a program or entry point called abc in all of the programs that have already been loaded", then a file `abc.ext`; `prcall` 2.3 (Server Express 2.0); `cycsoi` (Server Express 4.0 SP2) for callable shared objects.
+- **On disk only the file name counts**: `cypack` 3.3.3.3: the basename of the files "is taken to be the program name [...] the dynamic loader also uses it to locate a program". `mqw1742952399667` (VC 12.0 en): a loadable program "can be located only by its filename [...] because the program name is not yet known".
+- **In memory the PROGRAM-ID counts**: `cypack` 3.3.3.3: "If specified, the program-name represents the name of the main entry point"; "once a program is loaded, by linking or dynamic loading, the names of the entry points become available for use by the CALL statement".
+- **cobrun, `.int`, `.gnt`, shared objects**: cobrun is the trigger for programs which are loaded (`cypack` 3.3.3). For one basename a shared object comes before `.gnt`, and `.gnt` before `.int` (3.3.3.2). COBPATH and `program_search_order` order the folders on disk only; each order begins with the check for a linked program (`config` of COBOL Application Server 4.1, typewritten.org).
+- **Linked**: all programs of the executable or of a loaded shared object are in the list before their first call (`cypack` 3.3.3, state Initialized). `prcall` 2.1.1.1 (Server Express 2.0): "If the program is statically linked then the Program-Id paragraph can be used."
+- **Two entry points of one name**: `ixs1742951687531` (VC 12.0 en), `error_on_duplicate_entry_point`: by default "Silently ignore duplicate entry-points"; its example ignores the one in the program loaded second. So the first loaded stays; that is our reading of the example.
+- **The advice of all pages**: give the program the name of its file.
+
+### Searched for these two points (2026-12-31)
+
+- WebSearch in English, Japanese and Chinese for both points, `site:community.rocketsoftware.com` for the second. No thread shows two files which share a name in this way with a result.
+- Chrome, headless: Google answered with its check for robots, DuckDuckGo and Bing gave no readable results; Yahoo! JAPAN had only manuals and pages without an answer. Its hits were read as a list, not each opened.
+- microfocus.com: the pages BKCYCYPACKS015 ("Program Names and Entry Points", VC 4.0 and 6.0), HHCLCHCALL0Z, HHCLCHCALL0T, GUID-3A635908 and BKCYCYCSOIS003 refuse curl or WebFetch where tried, and Chrome gets a page without the text. `prcall`, `cypack` and `cycsoi` of Server Express 1.1, and `prcall` of 2.0 and 4.0: 404.
+- Web Archive: `cypack` of Server Express 2.0 answered; `cycsoi`, `opglos`, `opusob`, `opclap` and `clbase0d` of it 429, not read.
+- Not reached: amc.rocketsoftware.co.jp (certificate not verified), supportline.microfocus.com and 10252761.microfocus.com. docs.rocketsoftware.com, search: only the shell of the page.
 
 <a id="place-of-debugging-lines"></a>
 

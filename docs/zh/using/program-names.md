@@ -22,7 +22,7 @@
 | 有 `CASE`，`PROGRAM-ID. sub.` 不带引号，并且有 `CALL "sub"`、`CANCEL "sub"`、`SET … TO ENTRY "sub"` 或 `ADDRESS OF PROGRAM "sub"` | Micro Focus | 在该语句处停止运行，编号 `UCA082` | 找到该程序 | 无需修改 |
 | 有 `CASE`，`PROGRAM-ID. sub.` 不带引号，并且有带 `ON EXCEPTION` 的 `CALL "SUB"`、`CANCEL "SUB"`、`SET … TO ENTRY "SUB"` 或 `ADDRESS OF PROGRAM "SUB"` | Micro Focus | 在该语句处停止运行，编号 `UCA082` | 找不到：执行 `ON EXCEPTION`，`CANCEL` 不起作用，`SET` 给出错误过程的地址，`CALL` 该地址时说明 `there was no program "SUB" when SET gave it the address`，`ADDRESS OF PROGRAM` 给出 `NULL` 并带警告 | [写同样的大小写或使用 `NOCASE`](#small-letters-with-case) |
 | 有 `CASE`，`PROGRAM-ID. sub.` 不带引号，并且有不带 `ON EXCEPTION` 的 `CALL "sub"` 或 `CALL "SUB"` | Micro Focus | `CALL "sub"` 停止运行，`CALL "SUB"` 调用该程序 | `CALL "sub"` 调用它；`CALL "SUB"` 使运行结束：`there is no program "SUB"` | [写同样的大小写或使用 `NOCASE`](#small-letters-with-case) |
-| 有 `CASE` 或在 UNIX 上的默认值，`PROGRAM-ID. sub.` 不带引号，并且用字面量或数据项执行 `CHAIN "SUB"` | Micro Focus | 链接到了该程序 | 找不到：执行 `ON EXCEPTION`；没有它时运行结束：`there is no program SUB` | [写相同的字母或 `NOCASE`](#the-default-on-unix) |
+| 有 `CASE` 或在 UNIX 上的默认值，`PROGRAM-ID. sub.` 不带引号，并且用字面量或数据项执行 `CHAIN "SUB"` | Micro Focus | 链接到了该程序 | 找不到：执行 `ON EXCEPTION`；没有它时运行结束：`there is no program SUB` | [写相同的大小写或 `NOCASE`](#the-default-on-unix) |
 | 有 `CASE`，`PROGRAM-ID. sub.` 同时有 `PROGRAM-ID "SUB"` 或不带引号的 `PROGRAM-ID SUB`，并且有 `CALL "SUB"` | Micro Focus | `UCA082`，或者调用了另一个程序 | 名字按大小写区分：调用 `SUB`，或者都找不到 | 无需修改，或换一个名字 |
 | 有 `CASE`，调用原型 `f` 不带引号，并且有 `CALL "f"` 或 `CALL "F"` | Micro Focus | 程序 `"f"` 旁的 `"f"` 调用，或 `CALL "F"`，得到 `UCA082` | 原型只有一个名字 `f`：只对 `CALL "f"` 有效 | [写同样的大小写，或在原型中加引号](#small-letters-with-case) |
 | 使用 `FOLD-CALL-NAME"LOWER"`、`"UPPER"`、`NOCASE` 或与它们一起使用 `CASE`，并且有独立的调用原型或程序原型 | Micro Focus | 原型名字与程序名字不同 | 两个名字都按各自文件的规则，因而相符 | 无需修改 |
@@ -384,8 +384,8 @@ cobaltite check --json --for run,compile --dialect MF SMALL.cbl
 ```
 
 - **解决办法：** 写同样的大小写，或者在没有两个名字只差大小写时对所有文件设置 `NOCASE`。`SMALL.cbl` 用 `CALL "sub"` 时显示 `sub` 和 `none`，把 `$SET CASE` 改成 `$SET NOCASE` 时显示 `sub` 和 `sub`。
-- `PROGRAM-ID. "sub".` 和 `END PROGRAM "sub".` 按原样保持名字 `sub`；加引号后，名字在任何方言中都是确定的。
-- 使用 `FOLD-CALL-NAME"UPPER"` 或 `"LOWER"` 并同时使用 `CASE` 时，`CALL`、`CANCEL`、`ENTRY` 和 `PROGRAM-ID` 中的名字会转换大小写，`SET … TO ENTRY` 中的名字保持原样。只有不使用 `CASE` 时，该 `SET` 中带大写字母的名字才是 `UCA082` 点（见[后面的行](#arguments-with-case)）。
+- `PROGRAM-ID. "sub".` 和 `END PROGRAM "sub".` 按原样保持名字 `sub`；使用 `CASE` 时，不加引号也是如此。
+- 使用 `FOLD-CALL-NAME"UPPER"` 或 `"LOWER"` 并同时使用 `CASE` 时，`CALL`、`CANCEL`、`ENTRY` 和 `PROGRAM-ID` 中的名字会转换大小写，`SET … TO ENTRY` 中的名字保持原样。只有不使用 `CASE` 时，该 `SET` 中带大写字母的名字才是 `UCA082` 点。
 - 内含程序用任何大小写都能找到（`HRLHLHPDFX02`）。
 - `cobaltite check --json --for run,compile` 对使用 `CASE` 的 `CALL`、`CANCEL` 或 `SET` 不给 `run.program.letters` 警告；只有当同时使用 `NOCASE` 和 `FOLD-CALL-NAME"LOWER"` 时，对 `SET … TO ENTRY` 或 `ADDRESS OF PROGRAM` 中带大写字母的名字才给警告。
 - `UCA082` 的级别不会改变使用 `CASE` 的语句：名字总是按原样使用。
@@ -473,7 +473,7 @@ SUB uses 5 bytes of L, but A has only 2 bytes
 cobaltite check --rules unix.toml SHORT.cbl
 ```
 
-`find`、`export`、语言服务器的搜索以及 `lint` 的规则 `SCP003` 和 `SCP004` 在默认值下仍不区分字母（GRF-145）。
+`find`、`export`、语言服务器的搜索以及 `lint` 的规则 `SCP003` 和 `SCP004` 在默认值下仍不区分大小写。
 
 <a id="a-program-called-by-the-name-of-its-file"></a>
 ## 按文件名调用的程序
@@ -685,25 +685,25 @@ cobaltite run --rules unix.toml INSIDE.cbl
 
 | 源程序 | 以前 | 现在 | 怎么办 |
 | --- | --- | --- | --- |
-| 名字字母不同的独立程序或 `ENTRY`，带 `ON EXCEPTION` | 找到 | 执行短语：`there is no program "…"` | 写相同的字母，或在所有文件中设置 `NOCASE` |
-| 同上，不带短语 | 找到 | 运行结束：`there is no program "…"` | 相同的字母，或 `NOCASE` |
-| 字母不同的 `CANCEL` | 取消 | 不起作用 | 相同的字母，或 `NOCASE` |
-| 字母不同的 `SET ... TO ENTRY` | 找到 | 给出错误过程的地址；其 `CALL` 以 `P is called, but there was no program "…" when SET gave it the address (HRLHLHPDFC03)` 停止 | 相同的字母，或 `NOCASE` |
-| 字母不同的 `WHENEVER ... DO CALL`（Pro\*COBOL） | 找到 | `DO CALL` 是不带短语的 `CALL`：运行以 `there is no program "…"` 结束 | 相同的字母，或 `NOCASE` |
-| 字母不同的调用原型或程序的 `AS` 名 | 找到 | 只按写出的名字计入：`CALL "F"` 不计入原型 `f`，`pp AS "sub"` 调用 `sub` | 相同的字母、在原型中加引号，或 `NOCASE` |
+| 名字大小写不同的独立程序或 `ENTRY`，带 `ON EXCEPTION` | 找到 | 执行短语：`there is no program "…"` | 写相同的大小写，或在所有文件中设置 `NOCASE` |
+| 同上，不带短语 | 找到 | 运行结束：`there is no program "…"` | 相同的大小写，或 `NOCASE` |
+| 大小写不同的 `CANCEL` | 取消 | 不起作用 | 相同的大小写，或 `NOCASE` |
+| 大小写不同的 `SET ... TO ENTRY` | 找到 | 给出错误过程的地址；其 `CALL` 以 `P is called, but there was no program "…" when SET gave it the address (HRLHLHPDFC03)` 停止 | 相同的大小写，或 `NOCASE` |
+| 大小写不同的 `WHENEVER ... DO CALL`（Pro\*COBOL） | 找到 | `DO CALL` 是不带短语的 `CALL`：运行以 `there is no program "…"` 结束 | 相同的大小写，或 `NOCASE` |
+| 大小写不同的调用原型或程序的 `AS` 名 | 找到 | 只按写出的名字计入：`CALL "F"` 不计入原型 `f`，`pp AS "sub"` 调用 `sub` | 相同的大小写、在原型中加引号，或 `NOCASE` |
 | `MAPNAME` 配合 `sub-1` 与 `CALL "sub-1"` 或 `CALL "SUB-1"` | 两个调用都找到 `sub-1` | `CALL "sub-1"` 映射为 `sub01` 并找到；`CALL "SUB-1"` 名为 `SUB01`，不是 `sub01`：运行以 `there is no program "SUB01"` 结束 | `CALL "sub-1"`，或 `NOCASE` |
 | `TRUNCCALLNAME"8"` 配合 `abcdefghij` | 与写了 `CASE` 时相同 | 与写了 `CASE` 时相同：`CALL "abcdefghij"` 调 `abcdefghij` 在运行前被拒绝；只有 `abcdefgh` 时找到 `abcdefgh` | 改名字，或 `NOCASE` |
-| 字母不同的 `entryCallback` 的 `active` 和 `finalize` | 任何字母都为真 | 按写出的名字的字母：`sub` 的 `active` 对 `"sub"` 为真，对 `"SUB"` 为假 | 相同的字母，或 `NOCASE` |
-| 字母不同的 `CHAIN`（字面量或数据项） | 找到 | 找不到：执行 `ON EXCEPTION`；没有它时运行结束：`there is no program …` | 相同的字母，或 `NOCASE` |
-| 字母不同的 `ADDRESS OF PROGRAM` | 找到 | 为 NULL，并给出警告 `ADDRESS OF PROGRAM "SUB": no separate program of that name was given, so its value is NULL (HRLHLHCLANU045F012)` | 相同的字母，或 `NOCASE` |
-| 调用值中为其他字母的数据项的 `CALL` | 找到 | 找不到 | 值写成相同的字母，或 `NOCASE` |
-| 文件名中为其他字母、没有 `PROGRAM-ID` 的文件 | 找到 | 找不到（文件名按原样） | 按写出的文件名，或 `NOCASE` |
-| 只有字母不同的两个程序 | 停止：有多个程序 | 各按自己的字母 | 什么都不用做，或让名字有更多不同 |
+| 大小写不同的 `entryCallback` 的 `active` 和 `finalize` | 不论大小写都为真 | 按写出的名字的大小写：`sub` 的 `active` 对 `"sub"` 为真，对 `"SUB"` 为假 | 相同的大小写，或 `NOCASE` |
+| 大小写不同的 `CHAIN`（字面量或数据项） | 找到 | 找不到：执行 `ON EXCEPTION`；没有它时运行结束：`there is no program …` | 相同的大小写，或 `NOCASE` |
+| 大小写不同的 `ADDRESS OF PROGRAM` | 找到 | 为 NULL，并给出警告 `ADDRESS OF PROGRAM "SUB": no separate program of that name was given, so its value is NULL (HRLHLHCLANU045F012)` | 相同的大小写，或 `NOCASE` |
+| 调用值中为不同大小写的数据项的 `CALL` | 找到 | 找不到 | 值写成相同的大小写，或 `NOCASE` |
+| 文件名中为不同大小写、没有 `PROGRAM-ID` 的文件 | 找到 | 找不到（文件名按原样） | 按写出的文件名，或 `NOCASE` |
+| 只有大小写不同的两个程序 | 停止：有多个程序 | 各按自己的大小写 | 什么都不用做，或让名字有更多不同 |
 | `PROGRAM-ID. sub.` 不带引号与 `CALL "SUB"` | 找到 | 找不到：`there is no program "SUB"`；`CALL "sub"` 仍找到 | `CALL "sub"`，或 `NOCASE` |
-| `FOLD-CALL-NAME"UPPER"` 配合对 `sub` 的 `SET ... TO ENTRY "sub"` | 找到 | 在 `CALL P` 处停止，消息为 `P is called, but there was no program "sub" when SET gave it the address (HRLHLHPDFC03)` | 在 `SET` 中写相同的字母，或写 `NOFOLDCALLNAME` |
-| `FOLD-CALL-NAME"LOWER"` 配合 `SET ... TO ENTRY "SUB"` 或 `"ENT"` | 以 `UCA082` 停止 | 在 `CALL P` 处停止，消息为 `P is called, but there was no program "SUB" when SET gave it the address (HRLHLHPDFC03)` | 在 `SET` 中写相同的字母，或写 `NOFOLDCALLNAME` |
-| `DIALECT"ENTCOBOL"` 或 `DIALECT"ANS85"` 配合对 `S` 的 `SET ... TO ENTRY "s"` | 找到 | 在 `CALL P` 处停止，消息为 `P is called, but there was no program "s" when SET gave it the address (HRLHLHPDFC03)` | 在 `SET` 中写相同的字母，或在方言之后写 `NOCASE` |
-| 输入描述以其他字母应答该名字 | 应答 | `CALL` 找不到程序，运行结束，带 `ON EXCEPTION` 时也一样，因为描述中没有提到这个名字 | 在描述中写相同字母的名字，或 `NOCASE` |
+| `FOLD-CALL-NAME"UPPER"` 配合对 `sub` 的 `SET ... TO ENTRY "sub"` | 找到 | 在 `CALL P` 处停止，消息为 `P is called, but there was no program "sub" when SET gave it the address (HRLHLHPDFC03)` | 在 `SET` 中写相同的大小写，或写 `NOFOLDCALLNAME` |
+| `FOLD-CALL-NAME"LOWER"` 配合 `SET ... TO ENTRY "SUB"` 或 `"ENT"` | 以 `UCA082` 停止 | 在 `CALL P` 处停止，消息为 `P is called, but there was no program "SUB" when SET gave it the address (HRLHLHPDFC03)` | 在 `SET` 中写相同的大小写，或写 `NOFOLDCALLNAME` |
+| `DIALECT"ENTCOBOL"` 或 `DIALECT"ANS85"` 配合对 `S` 的 `SET ... TO ENTRY "s"` | 找到 | 在 `CALL P` 处停止，消息为 `P is called, but there was no program "s" when SET gave it the address (HRLHLHPDFC03)` | 在 `SET` 中写相同的大小写，或在方言之后写 `NOCASE` |
+| 输入描述以不同的大小写应答该名字 | 应答 | `CALL` 找不到程序，运行结束，带 `ON EXCEPTION` 时也一样，因为描述中没有提到这个名字 | 在描述中写相同大小写的名字，或 `NOCASE` |
 | 程序开始之后的 `$SET CASE` | 拒绝：不在程序之前 | 接受（不改变设置） | 无 |
 | 程序开始之后的 `$SET NOCASE` | 接受 | 拒绝：`not supported: the option NOCASE, which is not before a program: its page lets it be in any $SET (HRCDRHCDIR1R), but only one before a program is done here` | 把 `NOCASE` 移到程序之前或程序之外 |
 
@@ -738,7 +738,7 @@ cobaltite run --rules unix.toml TWO-M.cbl TWO-S.cbl
 
 同样的两个文件去掉 `$SET NOCASE` 后，使用 `unix.toml` 显示 `NONE`，没有它时显示 `IN S`。
 
-- 在 `PROGRAM-ID` 中加引号，并在 `CALL` 中写相同的字母。`QSUB.cbl`：
+- 在 `PROGRAM-ID` 中加引号，并在 `CALL` 中写相同的大小写。`QSUB.cbl`：
 
 ```cobol
        IDENTIFICATION DIVISION.
@@ -761,7 +761,7 @@ cobaltite run --rules unix.toml TWO-M.cbl TWO-S.cbl
 cobaltite run --rules unix.toml QSUB.cbl
 ```
 
-- 在 `CALL` 中写相同的字母。`SAME.cbl`：
+- 在 `CALL` 中写相同的大小写。`SAME.cbl`：
 
 ```cobol
        IDENTIFICATION DIVISION.
@@ -847,7 +847,7 @@ cobaltite run --rules unix.toml CHAIN.cbl
 there is no program SUB
 ```
 
-`cobaltite run` 使用生成代码的名字：名字来自生成的 `.int` 的程序按其字母找到。没有页面说明 `CASE` 在 Generate 阶段或对 `.int` 的作用；一条社区回答 KB 3791 说 Generate 阶段的指令对 `.int` 无效，这里引用它而没有页面依据。
+**中间代码（`.int`）：** 没有页面说明 `CASE` 在那里的作用。该指令属于 Generate 阶段（HRCDRHCDIR1R），而厂商社区的一条回答（KB 3791）说，该阶段的指令对 `.int` 无效。Cobaltite 采用生成代码中的名字。
 
 <a id="a-rule-file-without-the-rule"></a>
 ## 规则文件中没有这条规则

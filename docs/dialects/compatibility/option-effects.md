@@ -1172,6 +1172,7 @@ Part of [Versions and what is supported](README.md). Related: [all docs](../../R
   do not find each other by name, as on a system whose file names have case.
 - `CASE` of Micro Focus (HRCDRHCDIR1R): the letters count in the names of programs that are not in others, and of
   `ENTRY` (`run.program-names = "same-case-outside"`). They never count in the names of contained programs (HRLHLHPDFX02 of Enterprise Developer 2.1).
+  - It is the default with `platform = "unix"` from level 16 and with `MF` alone; else `NOCASE` is ([what changes](../../using/program-names.md#the-default-on-unix)).
   - With `FOLD-CALL-NAME` the names of `CALL`, `CANCEL`, `ENTRY` and `PROGRAM-ID` are folded as without `CASE`. The name in
     `SET … TO ENTRY` stays as it is written (HRCDRHCDIR3F), and is compared with the folded names (`"upper-case-but-set"`, `"lower-case-but-set"`).
   - The names go by the directives of the file with the statement, those of `ENTRY` too.

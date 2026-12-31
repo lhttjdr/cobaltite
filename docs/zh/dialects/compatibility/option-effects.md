@@ -435,6 +435,7 @@
   - 测试：`micro_focus_levels_hrcdrhcdir4e_hrcdrhcdir2j`、`micro_focus_without_a_level_cyadir_hrcdrhcdir4e` 和 `micro_focus_pointers_by_level_hrlhlhpdf90b_guid_71314ec2`（cobaltite-rules）、`levels_of_micro_focus_hrcdrhcdir4e`（cobaltite-interp、cobaltite-java）。如何设置：[input](../../using/input/README.md#级别langlevelmflevel-和-mf)。
 - Micro Focus 的 `FOLD-CALL-NAME"UPPER"`（HRCDRHCDIR3F）：`CALL` 和 `CANCEL` 使用的名字都是大写，反正没有 `CASE` 时就是这样。`FOLD-CALL-NAME"LOWER"` 把 `CALL`、`CANCEL`、`ENTRY` 和 `PROGRAM-ID` 的名字变为小写（规则 `run.program-names = "lower-case"`），因此带它的程序和不带它的程序按名字互相找不到，就像在文件名区分大小写的系统上一样。
 - Micro Focus 的 `CASE`（HRCDRHCDIR1R）：不在其他程序中的程序的名字，以及 `ENTRY` 的名字，区分大小写（`run.program-names = "same-case-outside"`）。内含程序的名字从不区分大小写（Enterprise Developer 2.1 的 HRLHLHPDFX02）。
+  - `platform = "unix"` 时，从级别 16 起和只写 `MF` 时它是默认值；其他情况下默认值是 `NOCASE`（[有什么变化](../../using/program-names.md#the-default-on-unix)）。
   - 与 `FOLD-CALL-NAME` 同时使用时，`CALL`、`CANCEL`、`ENTRY` 和 `PROGRAM-ID` 的名字与没有 `CASE` 时一样转换大小写。`SET … TO ENTRY` 中的名字保持原样（HRCDRHCDIR3F），并与转换后的名字比较（`"upper-case-but-set"`、`"lower-case-but-set"`）。
   - 名字按语句所在文件的指令处理，`ENTRY` 的名字也是如此。
 - Micro Focus 的 `MFCOMMENT` 和 `NOMFCOMMENT`（HRCDRHCDIR4F）可以出现在任何位置：从那里起，第一列是 `*` 的行是注释行，或者不是。`SOURCEFORMAT"FREE"` 会设定 `NOMFCOMMENT`。第一列是小于空格的控制字符的行也是注释行（Visual COBOL 8.0 的 HRLHLHINTR01U905 和 HRLHLHCPRO01U979 中的序号，以及 Net Express 3.0 至 4.0 和 Server Express 2.0 的 `lrintr` 和 `lrcpro`）。其他方言不受影响（测试 `control_characters_by_sequence_numbers`）。

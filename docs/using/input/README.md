@@ -1407,7 +1407,7 @@ be in what it passes `BY REFERENCE`. What is not in `sets` keeps its value.
 not set it. If the `CALL` has `RETURNING` with an item, `returning` has the value for that, and there is no
 `return-code`, as `RETURN-CODE` is not set then. With `missing = true` the program cannot be called, as for `ON EXCEPTION`.
 
-A name in `[[calls]]` follows the letters of the program's rules ([which program a CALL finds](program-names.md)): with the default `CASE` on UNIX from level 16 and with `MF` alone, a name in other letters no longer answers, and `NOCASE` or the same letters restores it.
+A name in `[[calls]]` follows the letters of the program's rules ([which program a CALL finds](../program-names.md)): with the default `CASE` on UNIX from level 16 and with `MF` alone, a name in other letters no longer answers, and `NOCASE` or the same letters restores it.
 
 A routine of the compiler's library which is called by number has its number as in the source, with capital digits:
 `program = 'X"91"'`. [Routines of the compiler's library](../library-routines.md) tells when an answer is needed.
@@ -1590,7 +1590,7 @@ In older versions the manuals disagree on `KEYBOARD` and `DISPLAY`: one makes th
   not supported: ASSIGN TO KEYBOARD or DISPLAY with the name of a file for CUST, which the language reference of this version ignores … and its chapter on devices makes line sequential … (UFI029 unspecified.files.assign-console-with-name, unknown: …)
   ```
 
-- What `run` needs besides: a rule file, here `unix.toml`. The storage rules are not known for these versions, so it takes those of the dialect. It also names the platform, as the lines which a program writes end with x"0A" on UNIX and with x"0D0A" on Windows (BKFHFHORGSS005); for Windows write `platform = "windows"`. The platform also makes `CASE` the default for program names from level 16 and with `MF` alone ([program names](program-names.md#the-default-on-unix)).
+- What `run` needs besides: a rule file, here `unix.toml`. The storage rules are not known for these versions, so it takes those of the dialect. It also names the platform, as the lines which a program writes end with x"0A" on UNIX and with x"0D0A" on Windows (BKFHFHORGSS005); for Windows write `platform = "windows"`. The platform also makes `CASE` the default for program names from level 16 and with `MF` alone ([program names](../program-names.md#the-default-on-unix)).
 
   ```toml
   format = 1

@@ -22,7 +22,7 @@
 | `CASE` があり、`PROGRAM-ID. sub.` に引用符がなく、`CALL "sub"`、`CANCEL "sub"`、`SET … TO ENTRY "sub"` または `ADDRESS OF PROGRAM "sub"` がある | Micro Focus | その文で実行が止まり、`UCA082` | そのプログラムを見つける | 変更は不要 |
 | `CASE` があり、`PROGRAM-ID. sub.` に引用符がなく、`ON EXCEPTION` 付きの `CALL "SUB"`、`CANCEL "SUB"`、`SET … TO ENTRY "SUB"` または `ADDRESS OF PROGRAM "SUB"` がある | Micro Focus | その文で実行が止まり、`UCA082` | 見つからない：`ON EXCEPTION` を実行し、`CANCEL` は何もせず、`SET` は誤り処理のアドレスを与え、その `CALL` は `there was no program "SUB" when SET gave it the address` と告げ、`ADDRESS OF PROGRAM` は警告付きで `NULL` を与える | [同じ大文字と小文字で書くか、`NOCASE` を使う](#small-letters-with-case) |
 | `CASE` があり、`PROGRAM-ID. sub.` に引用符がなく、`ON EXCEPTION` のない `CALL "sub"` または `CALL "SUB"` がある | Micro Focus | `CALL "sub"` は止まり、`CALL "SUB"` はプログラムを呼んだ | `CALL "sub"` は呼び、`CALL "SUB"` は実行を終わらせる：`there is no program "SUB"` | [同じ大文字と小文字で書くか、`NOCASE` を使う](#small-letters-with-case) |
-| `CASE` または UNIX の既定で、引用符のない `PROGRAM-ID. sub.` と、定数か項目による `CHAIN "SUB"` | Micro Focus | プログラムに移った | 見つからない：`ON EXCEPTION` を実行。なければ実行が終わる：`there is no program SUB` | [同じ文字を書くか `NOCASE`](#the-default-on-unix) |
+| `CASE` または UNIX の既定で、引用符のない `PROGRAM-ID. sub.` と、定数か項目による `CHAIN "SUB"` | Micro Focus | プログラムに移った | 見つからない：`ON EXCEPTION` を実行。なければ実行が終わる：`there is no program SUB` | [同じ大文字と小文字を書くか `NOCASE`](#the-default-on-unix) |
 | `CASE` があり、`PROGRAM-ID. sub.` のほかに `PROGRAM-ID "SUB"` または引用符のない `PROGRAM-ID SUB` があり、`CALL "SUB"` がある | Micro Focus | `UCA082`、または別のプログラムを呼んだ | 名前は大文字と小文字で別：`SUB` を呼ぶか、どちらも見つからない | 変更なし、または別の名前にする |
 | `CASE` があり、引用符のない呼び出しプロトタイプ `f` で、`CALL "f"` または `CALL "F"` がある | Micro Focus | プログラム `"f"` のとなりで `"f"` を呼んでも、`CALL "F"` でも `UCA082` | プロトタイプの名前は一つ `f`：`CALL "f"` のときだけ効く | [同じ大文字と小文字で書くか、プロトタイプを引用符で囲む](#small-letters-with-case) |
 | `FOLD-CALL-NAME"LOWER"`、`"UPPER"`、`NOCASE` または `CASE` と一緒に使い、別の呼び出しプロトタイプまたはプログラムプロトタイプがある | Micro Focus | プロトタイプの名前がプログラムの名前と違った | どちらの名前もそれぞれのファイルの規則に従い、一致する | 変更は不要 |
@@ -384,8 +384,8 @@ cobaltite check --json --for run,compile --dialect MF SMALL.cbl
 ```
 
 - **対処：** 同じ大文字と小文字で書くか、大文字と小文字だけが違う名前がなければ、すべてのファイルに `NOCASE` を指定します。`SMALL.cbl` は `CALL "sub"` で `sub` と `none` を表示し、`$SET CASE` を `$SET NOCASE` にすると `sub` と `sub` を表示します。
-- `PROGRAM-ID. "sub".` と `END PROGRAM "sub".` は名前を書いたとおりの `sub` にします。引用符があれば、どの方言でも名前は明らかです。
-- `FOLD-CALL-NAME"UPPER"` または `"LOWER"` を `CASE` と一緒に使うと、`CALL`、`CANCEL`、`ENTRY`、`PROGRAM-ID` の名前は折り返され、`SET … TO ENTRY` の名前は書いたとおりです。`CASE` なしのときだけ、その `SET` の大文字を含む名前が `UCA082` の点になります（[後の行](#arguments-with-case)）。
+- `PROGRAM-ID. "sub".` と `END PROGRAM "sub".` は名前を書いたとおりの `sub` にします。`CASE` では、引用符がなくても同じです。
+- `FOLD-CALL-NAME"UPPER"` または `"LOWER"` を `CASE` と一緒に使うと、`CALL`、`CANCEL`、`ENTRY`、`PROGRAM-ID` の名前は折り返され、`SET … TO ENTRY` の名前は書いたとおりです。`CASE` なしのときだけ、その `SET` の大文字を含む名前が `UCA082` の点になります。
 - 内部プログラムはどの大文字と小文字でも見つかります（HRLHLHPDFX02）。
 - `cobaltite check --json --for run,compile` は、`CASE` の `CALL`、`CANCEL`、`SET` には `run.program.letters` の警告を出しません。警告するのは、`NOCASE` と `FOLD-CALL-NAME"LOWER"` で `SET … TO ENTRY` または `ADDRESS OF PROGRAM` の名前に大文字があるときだけです。
 - `UCA082` のどのレベルも `CASE` の文を変えません。名前は常に書いたとおりです。
@@ -473,7 +473,7 @@ SUB uses 5 bytes of L, but A has only 2 bytes
 cobaltite check --rules unix.toml SHORT.cbl
 ```
 
-`find`、`export`、言語サーバーの検索、`lint` の規則 `SCP003` と `SCP004` は、既定でも名前の文字の区別をしません（GRF-145）。
+`find`、`export`、言語サーバーの検索、`lint` の規則 `SCP003` と `SCP004` は、既定でも名前の文字の区別をしません。
 
 <a id="a-program-called-by-the-name-of-its-file"></a>
 ## ファイルの名前で呼び出すプログラム
@@ -685,25 +685,25 @@ cobaltite run --rules unix.toml INSIDE.cbl
 
 | ソース | 以前 | 今 | どうするか |
 | --- | --- | --- | --- |
-| 文字の異なる独立したプログラムや `ENTRY`、`ON EXCEPTION` 付き | 見つかる | フレーズを実行：`there is no program "…"` | 同じ文字を書くか、全ファイルで `NOCASE` |
-| 同じもの、フレーズなし | 見つかる | 実行が終わる：`there is no program "…"` | 同じ文字、または `NOCASE` |
-| 文字の異なる `CANCEL` | 取り消す | 何もしない | 同じ文字、または `NOCASE` |
-| 文字の異なる `SET ... TO ENTRY` | 見つかる | エラー手続きのアドレスを返す。その `CALL` は `P is called, but there was no program "…" when SET gave it the address (HRLHLHPDFC03)` で止まる | 同じ文字、または `NOCASE` |
-| 文字の異なる `WHENEVER ... DO CALL`（Pro\*COBOL） | 見つかる | `DO CALL` はフレーズなしの `CALL`：実行は `there is no program "…"` で終わる | 同じ文字、または `NOCASE` |
-| 文字の異なる呼び出しプロトタイプやプログラムの `AS` 名 | 見つかる | 書いた名前だけに数える：`CALL "F"` はプロトタイプ `f` に数えず、`pp AS "sub"` は `sub` を呼ぶ | 同じ文字、プロトタイプに引用符、または `NOCASE` |
+| 大文字と小文字の違う独立したプログラムや `ENTRY`、`ON EXCEPTION` 付き | 見つかる | フレーズを実行：`there is no program "…"` | 同じ大文字と小文字を書くか、全ファイルで `NOCASE` |
+| 同じもの、フレーズなし | 見つかる | 実行が終わる：`there is no program "…"` | 同じ大文字と小文字、または `NOCASE` |
+| 大文字と小文字の違う `CANCEL` | 取り消す | 何もしない | 同じ大文字と小文字、または `NOCASE` |
+| 大文字と小文字の違う `SET ... TO ENTRY` | 見つかる | エラー手続きのアドレスを返す。その `CALL` は `P is called, but there was no program "…" when SET gave it the address (HRLHLHPDFC03)` で止まる | 同じ大文字と小文字、または `NOCASE` |
+| 大文字と小文字の違う `WHENEVER ... DO CALL`（Pro\*COBOL） | 見つかる | `DO CALL` はフレーズなしの `CALL`：実行は `there is no program "…"` で終わる | 同じ大文字と小文字、または `NOCASE` |
+| 大文字と小文字の違う呼び出しプロトタイプやプログラムの `AS` 名 | 見つかる | 書いた名前だけに数える：`CALL "F"` はプロトタイプ `f` に数えず、`pp AS "sub"` は `sub` を呼ぶ | 同じ大文字と小文字、プロトタイプに引用符、または `NOCASE` |
 | `MAPNAME` と `sub-1`、`CALL "sub-1"` か `CALL "SUB-1"` | どちらも `sub-1` を見つける | `CALL "sub-1"` は `sub01` に写像されて見つかる。`CALL "SUB-1"` は `SUB01` で、`sub01` ではない：実行は `there is no program "SUB01"` で終わる | `CALL "sub-1"`、または `NOCASE` |
 | `TRUNCCALLNAME"8"` と `abcdefghij` | `CASE` を書いたときと同じ | `CASE` を書いたときと同じ：`abcdefghij` の `CALL "abcdefghij"` は実行前に拒否され、`abcdefgh` だけなら `abcdefgh` を見つける | 別の名前、または `NOCASE` |
-| 文字の異なる `entryCallback` の `active` と `finalize` | どの文字でも真 | 書いた名前の文字で：`sub` の `active` は `"sub"` で真、`"SUB"` で偽 | 同じ文字、または `NOCASE` |
-| 文字の異なる `CHAIN`（定数か項目） | 見つかる | 見つからない：`ON EXCEPTION` を実行。なければ実行が終わる：`there is no program …` | 同じ文字、または `NOCASE` |
-| 文字の異なる `ADDRESS OF PROGRAM` | 見つかる | NULL で、警告 `ADDRESS OF PROGRAM "SUB": no separate program of that name was given, so its value is NULL (HRLHLHCLANU045F012)` | 同じ文字、または `NOCASE` |
-| 値の文字が異なる項目の `CALL` | 見つかる | 見つからない | 値を同じ文字にするか、`NOCASE` |
-| 文字の異なる、`PROGRAM-ID` のないファイル | 見つかる | 見つからない（ファイル名は書いたとおり） | 書いたとおりのファイル名、または `NOCASE` |
-| 文字だけが違う二つのプログラム | 停止：複数のプログラム | それぞれの文字で | 何もしない、またはもっと名前を変える |
+| 大文字と小文字の違う `entryCallback` の `active` と `finalize` | 大文字と小文字に関係なく真 | 書いた名前の大文字と小文字で：`sub` の `active` は `"sub"` で真、`"SUB"` で偽 | 同じ大文字と小文字、または `NOCASE` |
+| 大文字と小文字の違う `CHAIN`（定数か項目） | 見つかる | 見つからない：`ON EXCEPTION` を実行。なければ実行が終わる：`there is no program …` | 同じ大文字と小文字、または `NOCASE` |
+| 大文字と小文字の違う `ADDRESS OF PROGRAM` | 見つかる | NULL で、警告 `ADDRESS OF PROGRAM "SUB": no separate program of that name was given, so its value is NULL (HRLHLHCLANU045F012)` | 同じ大文字と小文字、または `NOCASE` |
+| 値の大文字と小文字が違う項目の `CALL` | 見つかる | 見つからない | 値を同じ大文字と小文字にするか、`NOCASE` |
+| 大文字と小文字の違う、`PROGRAM-ID` のないファイル | 見つかる | 見つからない（ファイル名は書いたとおり） | 書いたとおりのファイル名、または `NOCASE` |
+| 大文字と小文字だけが違う二つのプログラム | 停止：複数のプログラム | それぞれの大文字と小文字で | 何もしない、またはもっと名前を変える |
 | 引用符なしの `PROGRAM-ID. sub.` と `CALL "SUB"` | 見つかる | 見つからない：`there is no program "SUB"`。`CALL "sub"` は見つかる | `CALL "sub"`、または `NOCASE` |
-| `FOLD-CALL-NAME"UPPER"` と `sub` の `SET ... TO ENTRY "sub"` | 見つかる | `CALL P` で止まる：`P is called, but there was no program "sub" when SET gave it the address (HRLHLHPDFC03)` | `SET` に同じ文字、または `NOFOLDCALLNAME` |
-| `FOLD-CALL-NAME"LOWER"` と `SET ... TO ENTRY "SUB"` か `"ENT"` | `UCA082` で停止 | `CALL P` で止まる：`P is called, but there was no program "SUB" when SET gave it the address (HRLHLHPDFC03)` | `SET` に同じ文字、または `NOFOLDCALLNAME` |
-| `DIALECT"ENTCOBOL"` か `DIALECT"ANS85"` と `S` の `SET ... TO ENTRY "s"` | 見つかる | `CALL P` で止まる：`P is called, but there was no program "s" when SET gave it the address (HRLHLHPDFC03)` | `SET` に同じ文字、または方言の後で `NOCASE` |
-| 他の文字で名前を答える入力の記述 | 答える | `CALL` はプログラムを見つけず、実行が終わる。記述がその名前を示さないので、`ON EXCEPTION` があっても同じ | 記述に同じ文字の名前を書くか、`NOCASE` |
+| `FOLD-CALL-NAME"UPPER"` と `sub` の `SET ... TO ENTRY "sub"` | 見つかる | `CALL P` で止まる：`P is called, but there was no program "sub" when SET gave it the address (HRLHLHPDFC03)` | `SET` に同じ大文字と小文字、または `NOFOLDCALLNAME` |
+| `FOLD-CALL-NAME"LOWER"` と `SET ... TO ENTRY "SUB"` か `"ENT"` | `UCA082` で停止 | `CALL P` で止まる：`P is called, but there was no program "SUB" when SET gave it the address (HRLHLHPDFC03)` | `SET` に同じ大文字と小文字、または `NOFOLDCALLNAME` |
+| `DIALECT"ENTCOBOL"` か `DIALECT"ANS85"` と `S` の `SET ... TO ENTRY "s"` | 見つかる | `CALL P` で止まる：`P is called, but there was no program "s" when SET gave it the address (HRLHLHPDFC03)` | `SET` に同じ大文字と小文字、または方言の後で `NOCASE` |
+| 大文字と小文字の違う名前を答える入力の記述 | 答える | `CALL` はプログラムを見つけず、実行が終わる。記述がその名前を示さないので、`ON EXCEPTION` があっても同じ | 記述に大文字と小文字が同じ名前を書くか、`NOCASE` |
 | プログラムの開始後の `$SET CASE` | 拒否：プログラムの前ではない | 受け入れ（何も変えない） | なし |
 | プログラムの開始後の `$SET NOCASE` | 受け入れ | 拒否：`not supported: the option NOCASE, which is not before a program: its page lets it be in any $SET (HRCDRHCDIR1R), but only one before a program is done here` | `NOCASE` をプログラムの前か外に移す |
 
@@ -738,7 +738,7 @@ cobaltite run --rules unix.toml TWO-M.cbl TWO-S.cbl
 
 同じ二つのファイルで `$SET NOCASE` を外すと、`unix.toml` では `NONE`、なしでは `IN S` を示します。
 
-- `PROGRAM-ID` に引用符を付け、`CALL` に同じ文字を書く。`QSUB.cbl`：
+- `PROGRAM-ID` に引用符を付け、`CALL` に同じ大文字と小文字を書く。`QSUB.cbl`：
 
 ```cobol
        IDENTIFICATION DIVISION.
@@ -761,7 +761,7 @@ cobaltite run --rules unix.toml TWO-M.cbl TWO-S.cbl
 cobaltite run --rules unix.toml QSUB.cbl
 ```
 
-- `CALL` に同じ文字を書く。`SAME.cbl`：
+- `CALL` に同じ大文字と小文字を書く。`SAME.cbl`：
 
 ```cobol
        IDENTIFICATION DIVISION.
@@ -847,7 +847,7 @@ cobaltite run --rules unix.toml CHAIN.cbl
 there is no program SUB
 ```
 
-`cobaltite run` は生成されたコードの名前を使います：生成された `.int` から来た名前のプログラムは、そこの文字で見つかります。`CASE` が Generate 段階や `.int` で何をするかを述べたページはありません。コミュニティの回答 KB 3791 は Generate 段階の指令が `.int` では効かないと述べており、ここではページではなくそれを引きます。
+**中間コード（`.int`）：** そこで `CASE` が何をするかを述べたページはありません。この指令は Generate 段階のもので（HRCDRHCDIR1R）、ベンダーのコミュニティの回答（KB 3791）は、その段階の指令は `.int` では効かないと述べています。Cobaltite は、生成されたコードと同じ名前を使います。
 
 <a id="a-rule-file-without-the-rule"></a>
 ## 規則のない規則ファイル
