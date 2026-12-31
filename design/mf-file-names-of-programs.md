@@ -125,7 +125,6 @@ They do not know `cobaltite-runtime` and have the rule themselves, as they have 
 | --- | --- | --- |
 | `CALL`, `CANCEL`, `CHAIN` or "invoke" by a PROGRAM-ID which several files have, one of them with that name | the run ended: `there are several programs OLD` | the one of that file, or the stop of `no_other_copy` |
 | `CALL X` with the name of a file whose PROGRAM-ID another file has too, in Java | `A cannot be called here` | runs, as the other two ways |
-
 | `CALL "OLD"` by a literal which the run never reaches, beside `OLD.cbl` and `NEW.cbl` with that PROGRAM-ID | the run went on to its end | everything which is refused before the run, or by the translation to Java, for a program which is found counts for this CALL too. For example: another call convention (UCA019, CALLS-1976) and RETURNING on one side alone with the convention 1024 (UCA018, CALLS-1979) in run and compiled programs; in Java an `OLD.cbl` which calls the program with the CALL (CALLS-1977) and an argument shorter than its parameter (CALLS-1978) |
 
 **A statement which was reached never gives another result:** the rank is asked only where several programs were found, which ended the run there, and `no_other_copy` only behind the rank. **A CALL which is not reached can stop a program which ran:** a program found by its file is treated as every program which is found, and with `OLD.cbl` alone the same source is refused too. A project whose checks go on "several programs" sees the check of the arguments in their place (`check.calls.size`), which can be an error.
