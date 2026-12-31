@@ -7,11 +7,13 @@ use actix_web::http::StatusCode;
 use actix_web::middleware::{Next, from_fn};
 use actix_web::web::{self, Bytes, Data, Path};
 use actix_web::{HttpRequest, HttpResponse, ResponseError};
-use pm_api::{Actor, Code, DependKind, Refusal, Request, TakenOut, TaskState};
-use pm_core::{Agents, Config, ItemFilter, Places, Reader, Spool, Store, send};
+use pm_api::{Actor, Code, DependKind, Mode, Refusal, Request, TakenOut, TaskState};
+use pm_core::backup;
+use pm_core::{Agents, Config, Export, ItemFilter, Pass, Places, Reader, Spool, Store, send};
 use serde::Deserialize;
 use serde::de::DeserializeOwned;
 use serde_json::{Value, json};
+use std::collections::BTreeMap;
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
@@ -25,6 +27,11 @@ pub struct Service {
     path: Arc<PathBuf>,
     config: Arc<Config>,
     spool: Arc<Spool>,
+    revision: Arc<str>,
+    /// What the service has to say of itself in `wake`: files changed by hand, a backup which failed.
+    own: Arc<Mutex<BTreeMap<&'static str, String>>>,
+    /// Held as long as this service lives: no other one works with the same database.
+    _lock: Arc<std::fs::File>,
 }
 
 /// Where the service finds its files.
@@ -37,10 +44,13 @@ pub struct Paths {
     pub transcripts: PathBuf,
     /// The report files of `pool-run.sh`, `~/.cobaltite/pm/spool`.
     pub spool: PathBuf,
+    /// Whose roles, words and templates are taken: `main`. Another one only for a trial.
+    pub revision: String,
 }
 
 impl Service {
     pub fn open(paths: Paths) -> pm_core::Result<Service> {
+        let lock = Arc::new(backup::lock(&paths.database)?);
         let programs = paths.database.with_file_name("checks");
         let places = Places {
             ledger: paths.repository.join(".claude/ledger"),
@@ -57,6 +67,9 @@ impl Service {
             path: Arc::new(paths.database),
             config: Arc::new(config),
             spool: Arc::new(Spool(paths.spool)),
+            revision: paths.revision.into(),
+            own: Arc::default(),
+            _lock: lock,
         })
     }
 
@@ -66,7 +79,7 @@ impl Service {
 
     /// Takes up roles, words and templates from `main`; what is as before changes nothing. Gives what it could not take.
     pub fn load(&self, who: &Actor) -> pm_core::Result<Vec<String>> {
-        load::from_main(&self.config.places.repository)?
+        load::from(&self.config.places.repository, &self.revision)?
             .iter()
             .map(|r| send(&self.store, who, None, r).map(|a| a.id))
             .collect()
@@ -89,7 +102,104 @@ impl Service {
 
     /// Ends and begins sprints when it is time.
     pub fn look_at_the_clock(&self) -> pm_core::Result<()> {
+        if self.lock().mirrors()? {
+            return Ok(()); // the files say which tasks a sprint has
+        }
         send(&self.store, &server(), None, &Request::Clock {}).map(drop)
+    }
+
+    /// One pass over the files of the ledger, while they rule. `begin`: takes an empty database for it.
+    pub fn follow_the_files(&self, begin: bool) -> pm_core::Result<Option<Pass>> {
+        let mut store = self.lock();
+        if begin || store.mirrors()? {
+            store.mirror()
+        } else {
+            Ok(None)
+        }
+    }
+
+    fn own_lines(&self) -> Vec<(&'static str, String)> {
+        self.own
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .iter()
+            .map(|(kind, words)| (*kind, words.clone()))
+            .collect()
+    }
+
+    /// Says something in `wake` until it is not so any more.
+    fn say(&self, kind: &'static str, words: Option<String>) {
+        let mut own = self.own.lock().unwrap_or_else(PoisonError::into_inner);
+        match words {
+            Some(words) => drop(own.insert(kind, words)),
+            None => drop(own.remove(kind)),
+        }
+    }
+
+    /// Writes the files of the ledger which differ, when this service has taken over from them; and looks whether somebody
+    /// else changed one.
+    pub fn write_the_files(&self) -> pm_core::Result<Export> {
+        let mut store = self.lock();
+        if store.mirrors()? {
+            return Ok(Export::default());
+        }
+        let done = store.export()?;
+        let foreign = store.foreign()?;
+        drop(store);
+        let words = format!(
+            "changed by hand, and not written over: {}",
+            foreign.join(", ")
+        );
+        self.say("FOREIGN", (!foreign.is_empty()).then_some(words));
+        Ok(done)
+    }
+
+    /// Commits them; or says why not now.
+    pub fn commit_the_files(&self) -> pm_core::Result<Result<String, String>> {
+        self.lock().commit_export()
+    }
+
+    /// Writes the whole ledger into another folder.
+    pub fn export_to(&self, folder: &std::path::Path) -> pm_core::Result<usize> {
+        self.lock().export_to(folder)
+    }
+
+    /// A copy of the database, looked at; with a command it goes to another place too, with the folders of the recorders.
+    pub fn back_up(&self, away: Option<&[String]>) -> pm_core::Result<Option<PathBuf>> {
+        let folder = self.path.with_file_name("backup");
+        let made = self.lock().backup(&folder);
+        let copied = match (&made, away) {
+            (Ok(_), Some(command)) => {
+                let newest = backup::list(&folder)?.pop();
+                let beside = [self.spool.0.clone(), self.path.with_file_name("usage")];
+                backup::copy_away(
+                    command,
+                    &newest
+                        .into_iter()
+                        .chain(beside.into_iter().filter(|p| p.exists()))
+                        .collect::<Vec<_>>(),
+                )
+            }
+            _ => Ok(()),
+        };
+        let failed = made
+            .as_ref()
+            .err()
+            .map(|r| r.message.clone())
+            .or(copied.err());
+        if away.is_some() || failed.is_some() || made.as_ref().is_ok_and(Option::is_some) {
+            self.say("BACKUP", failed);
+        }
+        made
+    }
+
+    /// Points, `wake` and `next` as they are now, for a comparison with the scripts of the ledger.
+    pub fn figures(&self) -> pm_core::Result<Value> {
+        let (seen, now) = outside(self);
+        let reader = Reader::open(&self.path)?;
+        Ok(
+            json!({ "points": reader.points()?, "wake": reader.wake(&seen, &self.config.agents, &self.spool, &self.own_lines(), now)?, "next": reader.next(None)? }),
+        )
     }
 
     /// The user behind a request: by its token, or the human, when it comes from the page of this service.
@@ -331,7 +441,8 @@ bodies! {
     Pattern { pattern: String }
     Waiver { rule: Code, why: String }
     Agent { agent: String }
-    Hello { #[serde(default)] take_over: bool }
+        Hello { #[serde(default)] take_over: bool }
+    Rules { mode: Mode }
     Resume { #[serde(default)] new: bool }
 }
 
@@ -344,6 +455,18 @@ async fn hello(service: Data<Service>, http: HttpRequest, bytes: Bytes) -> Answe
     };
     service
         .change_as(pm, &http, StatusCode::CREATED, Request::Hello { take_over })
+        .await
+}
+
+async fn set_mode(service: Data<Service>, http: HttpRequest, bytes: Bytes) -> Answered {
+    service
+        .change(
+            &http,
+            StatusCode::OK,
+            Request::SetMode {
+                mode: body::<Rules>(&bytes)?.mode,
+            },
+        )
         .await
 }
 
@@ -663,8 +786,9 @@ fn outside(service: &Service) -> (std::collections::HashMap<String, i64>, i64) {
 async fn wake(service: Data<Service>) -> Answered {
     let (seen, now) = outside(&service);
     let (config, spool) = (service.config.clone(), service.spool.clone());
+    let own = service.own_lines();
     service
-        .read(move |r| r.wake(&seen, &config.agents, &spool, now))
+        .read(move |r| r.wake(&seen, &config.agents, &spool, &own, now))
         .await
 }
 
@@ -852,6 +976,7 @@ pub fn routes(service: Service) -> impl FnOnce(&mut web::ServiceConfig) {
             .wrap(from_fn(only_this_machine))
             .route("/health", web::get().to(health))
             .route("/hello", web::post().to(hello))
+            .route("/mode", web::post().to(set_mode))
             .route("/items", web::get().to(items))
             .route("/items", web::post().to(new_task))
             .route("/items/{id}", web::get().to(item))

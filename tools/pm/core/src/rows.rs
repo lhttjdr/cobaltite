@@ -267,6 +267,21 @@ impl<'a> Tx<'a> {
         })
     }
 
+    /// As `look`, and knows the number which the next change would have.
+    pub fn look_ahead(
+        connection: &'a Connection,
+        outside: &'a Outside,
+        now: i64,
+    ) -> Result<Tx<'a>> {
+        let mut tx = Tx::look(connection, outside, now)?;
+        tx.seq = connection
+            .query_row("SELECT coalesce(max(seq), 0) + 1 FROM change", [], |r| {
+                r.get(0)
+            })
+            .map_err(internal)?;
+        Ok(tx)
+    }
+
     pub fn query(&self, sql: &str, parameters: &[&dyn ToSql]) -> Result<Vec<Fields>> {
         query(&self.transaction, sql, parameters)
     }
@@ -317,9 +332,16 @@ impl<'a> Tx<'a> {
         table: &Table,
         row: &Fields,
         key: Fields,
-        before: Option<Fields>,
-        after: Option<Fields>,
+        mut before: Option<Fields>,
+        mut after: Option<Fields>,
     ) {
+        // The files are in git; the history has only their sums.
+        if table.name == "import_file" {
+            before
+                .iter_mut()
+                .chain(after.iter_mut())
+                .for_each(|r| drop(r.remove("content")));
+        }
         if let Some(item) = table.item.and_then(|column| row[column].as_str()) {
             self.items.insert(item.to_owned());
         }
@@ -446,7 +468,13 @@ impl<'a> Tx<'a> {
     }
 
     /// Writes the row of history and commits both. When more or fewer rows were written than are noted, nothing is kept.
-    pub fn commit(self, mut change: Fields) -> Result<()> {
+    pub fn commit(mut self, change: Fields) -> Result<()> {
+        self.end_change(change)?;
+        self.keep()
+    }
+
+    /// Ends this change with its row of history; another one can follow in the same transaction, at another time.
+    pub fn end_change(&mut self, mut change: Fields) -> Result<()> {
         let written = self.transaction.total_changes() - self.rows_before;
         if written != self.noted.len() as u64 {
             return Err(internal(format!(
@@ -458,11 +486,17 @@ impl<'a> Tx<'a> {
         if self.noted.is_empty() && change.get("request").is_none_or(Value::is_null) {
             return Ok(());
         }
-        let items: String = self.items.iter().map(|i| format!("{i} ")).collect();
+        let items: String = std::mem::take(&mut self.items)
+            .iter()
+            .map(|i| format!("{i} "))
+            .collect();
         change.insert("seq".into(), json!(self.seq));
         change.insert("at".into(), json!(self.now));
         change.insert("items".into(), json!(format!(" {items}")));
-        change.insert("fields".into(), json!(Value::Array(self.noted).to_string()));
+        change.insert(
+            "fields".into(),
+            json!(Value::Array(std::mem::take(&mut self.noted)).to_string()),
+        );
         const HISTORY: Table = Table {
             name: "change",
             key: &["seq"],
@@ -475,6 +509,17 @@ impl<'a> Tx<'a> {
             Some(&change),
             true,
         )?;
+        self.seq += 1;
+        self.raised.clear();
+        self.rows_before = self.transaction.total_changes();
+        Ok(())
+    }
+
+    /// Keeps all changes which were ended.
+    pub fn keep(self) -> Result<()> {
+        if !self.noted.is_empty() || self.transaction.total_changes() != self.rows_before {
+            return Err(internal("a change was not ended"));
+        }
         match self.transaction {
             Base::Change(transaction) => transaction.commit().map_err(internal),
             Base::Look(_) => Err(internal("a change on a connection which only looks")),
@@ -638,6 +683,11 @@ mod tests {
         assert_eq!(
             crate::dump(&copy).unwrap(),
             crate::dump(store.connection()).unwrap()
+        );
+        let history = query(store.connection(), "SELECT fields FROM change", &[]).unwrap();
+        assert!(
+            !json!(history).to_string().contains("00ff0a"),
+            "the content of a file is not in the history"
         );
     }
 }

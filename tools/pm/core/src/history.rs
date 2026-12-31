@@ -13,14 +13,22 @@ pub fn dump(connection: &Connection) -> Result<Tables> {
     let mut all = Tables::new();
     for table in &TABLES {
         let order: Vec<_> = table.key.iter().map(|k| format!("\"{k}\"")).collect();
-        all.insert(
-            table.name,
-            query(
-                connection,
-                &format!("SELECT * FROM {} ORDER BY {}", table.name, order.join(", ")),
-                &[],
-            )?,
-        );
+        // The content of the old files is kept once, beside the history.
+        let columns = if table.name == "import_file" {
+            "path, sha256"
+        } else {
+            "*"
+        };
+        let rows = query(
+            connection,
+            &format!(
+                "SELECT {columns} FROM {} ORDER BY {}",
+                table.name,
+                order.join(", ")
+            ),
+            &[],
+        )?;
+        all.insert(table.name, rows);
     }
     Ok(all)
 }

@@ -38,6 +38,7 @@ step = [
   { key = "verify", label = "Verify", progress = 95, reviewer = ["test-reviewer"], fault = ["do"], fault_required = true },
 ]
 "#;
+pub const DOCS: &str = include_str!("../../../templates/docs.toml");
 pub const DELIVERY: &str = include_str!("../../../templates/delivery.toml");
 pub const SPRINT: &str = include_str!("../../../templates/sprint.toml");
 pub const ROLES: &str = include_str!("../../../roles.toml");
@@ -182,7 +183,7 @@ impl Test {
     pub fn new() -> Test {
         let mut test = Test::empty();
         test.done("server", Request::LoadRoles { text: ROLES.into() });
-        for text in [TEMPLATE, PLAIN, DELIVERY, SPRINT] {
+        for text in [TEMPLATE, PLAIN, DOCS, DELIVERY, SPRINT] {
             test.done("server", Request::LoadTemplate { text: text.into() });
         }
         test.done("pm", Request::Hello { take_over: false });

@@ -35,6 +35,7 @@ pub(crate) fn apply(
         }
         Request::LoadTemplate { text } => load_template(tx, who, text),
         Request::LoadWords { text } => keep_version(tx, who, "setting", "private-words", text),
+        Request::SetMode { mode } => keep_version(tx, who, "setting", "mode", mode.name()),
         Request::Hello { take_over } => work::hello(tx, who, *take_over),
         Request::NewUser { role } => work::new_user(tx, role),
         Request::RetireUser { user, why } => work::retire(tx, user, why),
@@ -147,7 +148,13 @@ pub(crate) fn apply(
 }
 
 /// A new version of a text which is loaded whole, when it is another.
-fn keep_version(tx: &mut Tx<'_>, who: &Actor, table: &str, name: &str, text: &str) -> Result<Done> {
+pub(crate) fn keep_version(
+    tx: &mut Tx<'_>,
+    who: &Actor,
+    table: &str,
+    name: &str,
+    text: &str,
+) -> Result<Done> {
     let sql =
         format!("SELECT version, text FROM {table} WHERE name = ?1 ORDER BY version DESC LIMIT 1");
     let last = tx.query(&sql, &[&name])?.pop();
@@ -237,7 +244,11 @@ fn new_task(tx: &mut Tx<'_>, task: &NewTask) -> Result<Done> {
     }
     let (template, template_version) = Template::newest(tx, &task.template)?;
     let first = |rows: Vec<Fields>| rows.first().and_then(|r| r["n"].as_i64()).unwrap_or(1);
-    let number = first(tx.query("SELECT coalesce(max(CAST(substr(id, 2) AS INTEGER)), 0) + 1 AS n FROM item WHERE kind = 'task'", &[])?);
+    let number = crate::backup::next_id(
+        tx,
+        'T',
+        "SELECT max(CAST(substr(id, 2) AS INTEGER)) AS n FROM item WHERE kind = 'task'",
+    )?;
     let position = first(tx.query(
         "SELECT coalesce(max(position), 0) + 1 AS n FROM item WHERE parent IS ?1",
         &[&task.parent],

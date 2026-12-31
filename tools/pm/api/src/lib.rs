@@ -37,6 +37,9 @@ requests! {
     /// `private-words.txt`, whole.
     LoadWords "load_words" { text: String }
 
+        /// `mirror`: the files of the ledger rule, and only they change tasks. `service`: this service does.
+    SetMode "set_mode" { mode: Mode }
+
     /// The first request of a session of the PM: gives its token.
     Hello "hello" { take_over: bool }
     NewUser "new_user" { role: String }
@@ -203,6 +206,7 @@ macro_rules! words {
     };
 }
 
+words!(Mode { Mirror "mirror", Service "service" });
 words!(Duty { Author "author", Reviewer "reviewer" });
 words!(
     /// `finish`: must be done before. `order`: the same files, one after the other.
@@ -278,7 +282,7 @@ words!(
         CheckFailed "check_failed", OpenParts "open_parts", SprintScope "sprint_scope", GoalFixed "goal_fixed",
         DeliveryOpen "delivery_open", NotThrough "not_through", DeliveryUnfinished "delivery_unfinished",
         ConfirmMissing "confirm_missing", RedMissing "red_missing", VersionMissing "version_missing",
-        VersionConflict "version_conflict", PrivateText "private_text",
+        VersionConflict "version_conflict", PrivateText "private_text", Mirror "mirror",
     }
 );
 
@@ -299,6 +303,7 @@ impl Code {
             | Code::SprintScope
             | Code::CheckFailed
             | Code::PrivateText => 422,
+            Code::Mirror => 423,
             Code::Internal => 500,
             _ => 409,
         }

@@ -70,6 +70,16 @@ pub(crate) fn check(tx: &Tx<'_>, request: &Request) -> Result<()> {
             token.split('.').next().unwrap_or_default()
         ));
     }
+    let list = listed(tx)?;
+    let texts: Vec<_> = found.iter().map(|t| same_form(t)).collect();
+    match list.iter().find(|word| texts.iter().any(|t| has(t, word))) {
+        Some(word) => refuse(word),
+        None => Ok(()),
+    }
+}
+
+/// The words of `private-words.txt`, in the form in which they are compared.
+fn listed(tx: &Tx<'_>) -> Result<Vec<String>> {
     let list = tx
         .query(
             "SELECT text FROM setting WHERE name = 'private-words' ORDER BY version DESC LIMIT 1",
@@ -80,15 +90,22 @@ pub(crate) fn check(tx: &Tx<'_>, request: &Request) -> Result<()> {
         .as_ref()
         .and_then(|r| r["text"].as_str())
         .unwrap_or_default();
-    let texts: Vec<_> = found.iter().map(|t| same_form(t)).collect();
-    for word in list
+    Ok(list
         .lines()
         .map(str::trim)
         .filter(|w| !w.is_empty() && !w.starts_with('#'))
-    {
-        if texts.iter().any(|t| has(t, &same_form(word))) {
-            return refuse(word);
-        }
-    }
-    Ok(())
+        .map(same_form)
+        .collect())
+}
+
+/// The first private word of each old text: they are told, not refused, since the texts are public already.
+pub(crate) fn in_texts<'t>(
+    tx: &Tx<'_>,
+    texts: impl Iterator<Item = (&'t String, String)>,
+) -> Result<Vec<(String, String)>> {
+    let list = listed(tx)?;
+    let first = |text: &str| list.iter().find(|w| has(text, w)).cloned();
+    Ok(texts
+        .filter_map(|(name, text)| Some((name.clone(), first(&same_form(&text))?)))
+        .collect())
 }

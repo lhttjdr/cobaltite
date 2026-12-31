@@ -67,6 +67,12 @@ fn every_request() -> Vec<(&'static str, Request)> {
                 text: "secret plan".into(),
             },
         ),
+        (
+            "human",
+            Request::SetMode {
+                mode: Mode::Service,
+            },
+        ),
         ("pm", Request::Hello { take_over: false }),
         ("pm", Request::NewRun { user: "wbs".into() }),
         (
@@ -549,7 +555,7 @@ fn what_is_not_well_formed_changes_nothing() {
         (
             task(json!({ "template": "cooking" })),
             Code::NotFound,
-            "There is no template cooking. There are: delivery, plain, software, sprint.",
+            "There is no template cooking. There are: delivery, docs, plain, software, sprint.",
         ),
         (
             Request::NewUser {

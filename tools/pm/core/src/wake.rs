@@ -200,9 +200,9 @@ fn owners(connection: &Connection) -> Result<Vec<Owner>> {
 }
 
 /// The kinds of lines, the most urgent first. What waits on purpose comes last.
-const KINDS: [&str; 16] = [
-    "BLOCKED", "RESUME", "DEAD-RUN", "LOST", "STALE", "BOX", "RED", "CAUSE", "RETURNED", "REVIEW",
-    "NOBODY", "CLOSE", "JOIN", "GOAL", "REPORT", "PAUSED",
+const KINDS: [&str; 18] = [
+    "FOREIGN", "BACKUP", "BLOCKED", "RESUME", "DEAD-RUN", "LOST", "STALE", "BOX", "RED", "CAUSE",
+    "RETURNED", "REVIEW", "NOBODY", "CLOSE", "JOIN", "GOAL", "REPORT", "PAUSED",
 ];
 
 struct Lines(Vec<Value>);
@@ -231,12 +231,13 @@ impl Reader {
 
     /// Why the task or step was blocked: the reason of that change.
     fn why_blocked(&self, item: &str) -> Result<String> {
-        let sql = "SELECT reason FROM change WHERE item = ?1 AND verb IN ('set_state', 'block') AND reason IS NOT NULL ORDER BY seq DESC LIMIT 1";
+        let sql = "SELECT reason FROM change WHERE item = ?1 AND verb IN ('set_state', 'block', 'import') AND reason IS NOT NULL ORDER BY seq DESC LIMIT 1";
         Ok(self
             .rows(sql, &[&item])?
             .first()
             .map(|r| text(r, "reason").to_owned())
-            .unwrap_or_default())
+            .filter(|r| !r.starts_with("git "))
+            .unwrap_or_else(|| "no reason is told".into()))
     }
 
     /// What a task waits for: open dependencies, and open tasks which were cut from it. And whether something it waited
@@ -260,12 +261,14 @@ impl Reader {
         Ok((open, ended))
     }
 
-    /// `{at, lines, load, warnings}`: one line for each thing which waits for the PM, the most urgent first.
+    /// `{at, lines, load, warnings}`: one line for each thing which waits for the PM, the most urgent first. `own`: what the
+    /// service has to say of itself, kind and words.
     pub fn wake(
         &self,
         seen: &HashMap<String, i64>,
         agents: &Agents,
         spool: &Spool,
+        own: &[(&str, String)],
         now: i64,
     ) -> Result<Value> {
         let _moment = self
@@ -273,6 +276,9 @@ impl Reader {
             .unchecked_transaction()
             .map_err(crate::internal)?;
         let mut lines = Lines(Vec::new());
+        for (kind, words) in own {
+            lines.add(kind, "", "", 0, words.clone());
+        }
         let runs = spool.last_runs(now);
         self.users_at_work(&mut lines, &runs, seen, agents, now)?;
         for owner in owners(self.connection())? {
@@ -622,7 +628,7 @@ impl Reader {
                         format!("There is no delivery {id}."),
                     ));
                 }
-                let rows = self.rows("SELECT task FROM delivery_task WHERE delivery = ?1 AND coalesce(outcome, '') <> 'taken_out'", &[&id])?;
+                let rows = self.rows("SELECT task FROM delivery_task WHERE delivery = ?1 AND coalesce(outcome, '') NOT IN ('taken_out', 'planned')", &[&id])?;
                 Some(rows.iter().map(|r| text(r, "task").to_owned()).collect())
             }
         };
@@ -675,6 +681,16 @@ impl Reader {
         Ok(
             json!({ "in_work": in_work, "ready": ready, "refused": refused, "not_through": not_through }),
         )
+    }
+
+    /// Every open task with its points, in the order of work.
+    pub fn points(&self) -> Result<Value> {
+        Ok(json!(
+            points::of(self.connection())?
+                .iter()
+                .map(Points::to_json)
+                .collect::<Vec<_>>()
+        ))
     }
 
     /// A sprint with its figures. For one which is planned: what could be chosen, in the order of the points.

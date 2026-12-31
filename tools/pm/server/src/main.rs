@@ -1,12 +1,28 @@
-//! `pm-server [--db <file>] [--port <number>] [--repository <folder>]`
+//! `pm-server [<command>] [--db <file>] [--port <number>] [--repository <folder>] [--revision <name>]`
+//!
+//! Without a command it serves. The others work on the database while no server does:
+//!   mirror    takes the ledger over into an empty database, or follows it once; with `--notices all` each thing it met
+//!   figures   points, wake and next as JSON
+//!   export    writes the whole ledger, as the database has it, into the folder `--to`
+//!   backup    writes a copy of the database beside it
+//!   restore   puts the backup `--from` in the place of the database
+//!
+//! `--write-ledger yes`: a server which has taken over from the files also writes them, and commits them each hour.
+//! `--copy-command "<words>"`: gets each day the newest backup and the folders of the recorders as its last words.
 
 use actix_web::{App, HttpServer};
+use pm_core::Pass;
 use pm_server::{Paths, Service, routes, server};
 use std::io::{Error, Result};
 use std::path::PathBuf;
 use std::time::Duration;
 
 const LOOK_EVERY: Duration = Duration::from_secs(15);
+const PER_HOUR: u64 = 240;
+
+fn refused(refusal: pm_api::Refusal) -> Error {
+    Error::other(refusal.message)
+}
 
 #[actix_web::main]
 async fn main() -> Result<()> {
@@ -16,9 +32,15 @@ async fn main() -> Result<()> {
         repository: home.join("Workspaces/koopa-rs"),
         transcripts: home.join(".claude/projects"),
         spool: home.join(".cobaltite/pm/spool"),
+        revision: "main".into(),
     };
     let mut port = 8766;
-    let mut words = std::env::args().skip(1);
+    let mut every_notice = false;
+    let (mut to, mut from, mut writes, mut away) = (None, None, false, Vec::new());
+    let mut words = std::env::args().skip(1).peekable();
+    let command = words
+        .next_if(|w| !w.starts_with("--"))
+        .unwrap_or_else(|| "serve".into());
     while let Some(word) = words.next() {
         let value = words
             .next()
@@ -26,6 +48,17 @@ async fn main() -> Result<()> {
         match word.as_str() {
             "--db" => paths.database = PathBuf::from(value),
             "--repository" => paths.repository = PathBuf::from(value),
+            "--revision" => paths.revision = value,
+            "--notices" => every_notice = value == "all",
+            "--to" => to = Some(PathBuf::from(value)),
+            "--from" => from = Some(PathBuf::from(value)),
+            "--write-ledger" => writes = value == "yes",
+            "--copy-command" => {
+                away = value
+                    .split_whitespace()
+                    .map(str::to_owned)
+                    .collect::<Vec<_>>()
+            }
             "--port" => {
                 port = value
                     .parse()
@@ -33,7 +66,7 @@ async fn main() -> Result<()> {
             }
             _ => {
                 return Err(Error::other(format!(
-                    "{word} is not known: --db, --port, --repository"
+                    "{word} is not known: the head of server/src/main.rs has the list"
                 )));
             }
         }
@@ -42,23 +75,115 @@ async fn main() -> Result<()> {
         std::fs::create_dir_all(folder)?;
     }
     let shown = paths.database.display().to_string();
-    let service = Service::open(paths).map_err(Error::other)?;
+    if command == "restore" {
+        let from = from.ok_or_else(|| Error::other("which backup? --from <file>"))?;
+        let at = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map_or(0, |d| d.as_secs())
+            .to_string();
+        let done = pm_core::backup::restore(&from, &paths.database, &paths.repository, &at)
+            .map_err(refused)?;
+        println!(
+            "restored up to change {}; what was there: {}",
+            done.last_change,
+            done.aside
+                .map_or("nothing".into(), |p| p.display().to_string())
+        );
+        println!(
+            "tasks whose file is newer: {}",
+            if done.newer.is_empty() {
+                "none".into()
+            } else {
+                done.newer.join(" ")
+            }
+        );
+        return Ok(());
+    }
+    let service = Service::open(paths).map_err(refused)?;
     // With a fault in a file on main the service goes on with what it has.
     match service.load(&server()) {
-        Ok(loaded) => println!("pm-server: from main: {}", loaded.join(", ")),
-        Err(refused) => eprintln!("pm-server: not loaded from main: {}", refused.message),
+        Ok(loaded) => eprintln!("pm-server: loaded: {}", loaded.join(", ")),
+        Err(refusal) => eprintln!("pm-server: not loaded from main: {}", refusal.message),
+    }
+    match command.as_str() {
+        "serve" => {}
+        "mirror" => {
+            match service.follow_the_files(true).map_err(refused)? {
+                Some(pass) => {
+                    tell(&pass, true);
+                    for (kind, of, words) in pass.notices.iter().filter(|_| every_notice) {
+                        println!("{kind}\t{of}\t{words}");
+                    }
+                }
+                None => println!("nothing was changed"),
+            }
+            return Ok(());
+        }
+        "export" => {
+            let to = to.ok_or_else(|| Error::other("where to? --to <folder>"))?;
+            println!(
+                "{} files in {}",
+                service.export_to(&to).map_err(refused)?,
+                to.display()
+            );
+            return Ok(());
+        }
+        "backup" => {
+            let file = service.back_up(None).map_err(refused)?;
+            println!(
+                "{}",
+                file.map_or("nothing was changed since the last one".into(), |f| f
+                    .display()
+                    .to_string())
+            );
+            return Ok(());
+        }
+        "figures" => {
+            println!("{}", service.figures().map_err(refused)?);
+            return Ok(());
+        }
+        _ => {
+            return Err(Error::other(format!(
+                "{command} is not known: mirror, figures, export, backup, restore"
+            )));
+        }
     }
     let looking = service.clone();
     std::thread::spawn(move || {
+        let say = |what: &str, done: pm_core::Result<()>| {
+            if let Err(refusal) = done {
+                eprintln!("pm-server: {what}: {}", refusal.message);
+            }
+        };
+        let mut round = 0_u64;
         loop {
+            // Of each hour and day the first round; a backup waits a little, so that the start is not held up.
+            let (hourly, daily) = (round % PER_HOUR == 1, round % (24 * PER_HOUR) == 1);
+            if writes && round.is_multiple_of(4) {
+                say("export", looking.write_the_files().map(drop));
+            }
+            if writes && hourly {
+                say("commit", looking.commit_the_files().map(drop));
+            }
+            if hourly {
+                say(
+                    "backup",
+                    looking
+                        .back_up((daily && !away.is_empty()).then_some(&away))
+                        .map(drop),
+                );
+            }
+            let followed = looking
+                .follow_the_files(false)
+                .map(|p| p.iter().for_each(|p| tell(p, false)));
             for (what, done) in [
+                ("ledger", followed),
                 ("agents", looking.link_agents().map(drop)),
                 ("clock", looking.look_at_the_clock()),
             ] {
-                if let Err(refused) = done {
-                    eprintln!("pm-server: {what}: {}", refused.message);
-                }
+                say(what, done);
             }
+            round += 1;
             std::thread::sleep(LOOK_EVERY);
         }
     });
@@ -67,4 +192,27 @@ async fn main() -> Result<()> {
         .bind(("127.0.0.1", port))?;
     println!("pm-server: {shown} at http://127.0.0.1:{port}");
     server.run().await
+}
+
+fn tell(pass: &Pass, all: bool) {
+    let what = if pass.first { "taken over" } else { "changed" };
+    println!(
+        "ledger: {} {what}, {} changes: {}",
+        pass.changed.len(),
+        pass.changes,
+        pass.changed
+            .iter()
+            .take(12)
+            .cloned()
+            .collect::<Vec<_>>()
+            .join(" ")
+    );
+    if all {
+        for (kind, (count, example)) in pass.summary() {
+            println!(
+                "  {count:5}  {kind}; {}",
+                example.chars().take(90).collect::<String>()
+            );
+        }
+    }
 }

@@ -62,3 +62,5 @@ manual-researcher = { label = "手册研究员", short = "manual", set = "author
 docs-writer = { label = "文档工程师", short = "docs", set = "author" }
 ec2-runner = { label = "测试机操作员", short = "ec2", set = "author" }
 helper = { label = "助手", short = "helper", set = "helper" }
+# Who stands in the old ledger: a name within one task, retired from the start.
+former = { label = "旧成员", short = "former", set = "helper" }

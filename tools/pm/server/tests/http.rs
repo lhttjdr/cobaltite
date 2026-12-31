@@ -78,6 +78,7 @@ impl Client {
             repository,
             transcripts: folder.path().join("projects"),
             spool: folder.path().join("spool"),
+            revision: "main".into(),
         };
         let service = Service::open(paths).unwrap();
         service.load(&server()).unwrap();
@@ -1250,6 +1251,109 @@ async fn agents_are_linked_to_their_runs() {
             &json!(false)
         )
     );
+}
+
+/// The service follows a ledger, takes over from it, writes it, and says in `wake` what is wrong with files and backups.
+#[actix_web::test]
+async fn the_ledger_is_followed_and_then_written() {
+    let client = Client::new();
+    let ledger = client.folder.path().join("repository/.claude/ledger");
+    std::fs::create_dir_all(ledger.join("tasks/done")).unwrap();
+    let file = ledger.join("tasks/T0101-a.md");
+    std::fs::write(&file, "---\nid: T0101\ntitle: A\nstate: todo\npriority: low\nsize: S\nestimate_h: 1\ndepends: []\n---\n\n## Brief\n\nx\n").unwrap();
+    assert!(
+        client.service.follow_the_files(false).unwrap().is_none(),
+        "not without being told to"
+    );
+    assert!(
+        client
+            .service
+            .follow_the_files(true)
+            .unwrap()
+            .unwrap()
+            .first
+    );
+    let title = json!({ "version": 1, "title": "B" });
+    let (status, refused) = client
+        .send(Method::PATCH, "/api/items/T0101", title.clone())
+        .await;
+    assert_eq!((status, &refused["error"]), (423, &json!("mirror")));
+    assert_eq!(
+        client.service.write_the_files().unwrap().written.len(),
+        0,
+        "the files rule"
+    );
+    client.service.look_at_the_clock().unwrap();
+    std::fs::write(
+        &file,
+        std::fs::read_to_string(&file)
+            .unwrap()
+            .replace("priority: low", "priority: high"),
+    )
+    .unwrap();
+    assert_eq!(
+        client
+            .service
+            .follow_the_files(false)
+            .unwrap()
+            .unwrap()
+            .changed,
+        ["T0101"]
+    );
+
+    assert_eq!(
+        client
+            .send(Method::POST, "/api/mode", json!({ "mode": "service" }))
+            .await
+            .0,
+        200
+    );
+    let version = client.get("/api/items/T0101").await.1["version"].clone();
+    assert_eq!(
+        client
+            .send(
+                Method::PATCH,
+                "/api/items/T0101",
+                json!({ "version": version, "title": "B" })
+            )
+            .await
+            .0,
+        200
+    );
+    assert!(
+        client
+            .service
+            .write_the_files()
+            .unwrap()
+            .written
+            .contains(&"tasks/T0101-a.md".to_owned())
+    );
+    assert!(
+        std::fs::read_to_string(&file)
+            .unwrap()
+            .contains("title: \"B\"\n")
+    );
+    let kinds = |wake: Value| {
+        wake["lines"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|l| l["kind"].as_str().unwrap().to_owned())
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(kinds(client.get("/api/wake").await.1), Vec::<String>::new());
+    std::fs::write(&file, "by hand").unwrap();
+    client.service.write_the_files().unwrap();
+    assert!(client.service.back_up(None).unwrap().is_some());
+    client.service.back_up(Some(&["false".into()])).unwrap();
+    let wake = client.get("/api/wake").await.1;
+    assert_eq!(kinds(wake.clone()), ["FOREIGN", "BACKUP"]);
+    assert_eq!(
+        wake["lines"][0]["text"],
+        "changed by hand, and not written over: tasks/T0101-a.md"
+    );
+    client.service.back_up(Some(&["true".into()])).unwrap();
+    assert_eq!(kinds(client.get("/api/wake").await.1), ["FOREIGN"]);
 }
 
 #[actix_web::test]

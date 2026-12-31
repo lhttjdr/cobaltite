@@ -15,7 +15,7 @@ const MOST_TASKS: usize = 15;
 
 /// The tasks which are in a delivery now, in the order of their numbers.
 pub(crate) fn tasks(tx: &Tx<'_>, delivery: &str) -> Result<Vec<String>> {
-    let sql = "SELECT task FROM delivery_task WHERE delivery = ?1 AND coalesce(outcome, '') <> 'taken_out' ORDER BY length(task), task";
+    let sql = "SELECT task FROM delivery_task WHERE delivery = ?1 AND coalesce(outcome, '') NOT IN ('taken_out', 'planned') ORDER BY length(task), task";
     Ok(tx
         .query(sql, &[&delivery])?
         .iter()
@@ -212,8 +212,11 @@ pub(crate) fn open(tx: &mut Tx<'_>, wanted: &OpenDelivery) -> Result<Done> {
         );
     }
     let (template, version) = Template::newest(tx, "delivery")?;
-    let sql = "SELECT coalesce(max(CAST(substr(id, 2) AS INTEGER)), 0) + 1 AS n FROM item WHERE kind = 'delivery'";
-    let number = tx.query(sql, &[])?[0]["n"].as_i64().unwrap_or(1);
+    let number = crate::backup::next_id(
+        tx,
+        'B',
+        "SELECT max(CAST(substr(id, 2) AS INTEGER)) AS n FROM item WHERE kind = 'delivery'",
+    )?;
     let id = format!("B{number:03}");
     tx.insert("item", json!({ "id": id, "kind": "delivery", "position": number, "title": format!("Delivery {number}"), "state": "open" }))?;
     tx.insert("delivery", json!({ "item": id, "opened": tx.now, "stop_at": tx.now + hours * 3600, "template_version": version }))?;

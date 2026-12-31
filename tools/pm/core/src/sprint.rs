@@ -13,7 +13,7 @@ use serde_json::{Value, json};
 const BEGINS: &str = "09:00";
 
 /// The day of the sprint in which a moment lies.
-fn day_of(tx: &Tx<'_>, at: i64) -> Result<String> {
+pub(crate) fn day_of(tx: &Tx<'_>, at: i64) -> Result<String> {
     let row = tx
         .query(
             "SELECT date(?1, 'unixepoch', 'localtime', '-9 hours') AS day",
@@ -471,4 +471,42 @@ pub(crate) fn release_steps(tx: &mut Tx<'_>, roles: &Roles, of: &str, why: &str)
         release_all(tx, roles, text(&step, "id"), why)?;
     }
     Ok(())
+}
+
+/// Mirror mode: a sprint for each day which the files name, in the state which the clock gives. Goals are not touched, and
+/// no steps are made. Gives the days which were changed one after the other; the caller ends each change.
+pub(crate) fn mirror(
+    tx: &mut Tx<'_>,
+    days: &std::collections::BTreeSet<String>,
+) -> Result<Vec<String>> {
+    let today = day_of(tx, tx.now)?;
+    let mut all: std::collections::BTreeSet<String> = days
+        .iter()
+        .filter(|d| times(tx, d).is_ok_and(|t| t.is_some()))
+        .cloned()
+        .collect();
+    all.extend(
+        tx.query("SELECT id FROM item WHERE kind = 'sprint'", &[])?
+            .iter()
+            .map(|r| text(r, "id").to_owned()),
+    );
+    let mut changed = Vec::new();
+    for day in all {
+        let state = if *day < *today {
+            "closed"
+        } else if day == today {
+            "active"
+        } else {
+            "planned"
+        };
+        let have = tx.row("item", json!({ "id": day }))?;
+        if have.is_none() {
+            add(tx, &day, None)?;
+        }
+        if have.is_none_or(|h| h["state"] != json!(state) && h["state"] != json!("cancelled")) {
+            tx.set_item(&day, json!({ "state": state }))?;
+            changed.push(day);
+        }
+    }
+    Ok(changed)
 }

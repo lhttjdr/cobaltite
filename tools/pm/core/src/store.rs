@@ -1,11 +1,12 @@
 //! The writing side: one connection, one change after another.
 
 use crate::checks::{self, Checks, Places, Proof};
-use crate::permissions::{self, roles_of};
+use crate::permissions::{self, Roles, roles_of};
 use crate::requests::{self, Done};
 use crate::rows::{Fields, Outside, Tx, fields, query};
 use crate::work::hash;
 use crate::{Agents, Reader, Result, bad, internal, schema, words};
+use crate::{Export, Pass, Snapshot};
 use pm_api::{Actor, Answer, Code, Refusal, Request};
 use rusqlite::Connection;
 use serde_json::{Map, Value, json};
@@ -169,6 +170,7 @@ impl Store {
         let roles = roles_of(&tx, request)?;
         permissions::check(&tx, &roles, &user, request)?;
         words::check(&tx, request)?;
+        crate::ledger::may_change(&tx, request)?;
         let needed = checks::of(&tx, request, &self.places)?;
         let done: Done = requests::apply(&mut tx, &roles, &user, who, request)?;
         checks::hold(needed.as_ref(), proof)?;
@@ -189,6 +191,100 @@ impl Store {
             answer.more.remove("token_state");
         }
         Ok(answer)
+    }
+
+    /// One pass over the files of the ledger: takes over what differs from the database. None: they were being written all the
+    /// time, or nothing was changed since the last pass.
+    ///
+    /// The first pass takes everything over, and from then on the files rule (`mirror`), until `set_mode` says otherwise.
+    pub fn mirror(&mut self) -> Result<Option<Pass>> {
+        let first = query(
+            &self.connection,
+            "SELECT 1 AS x FROM import_file LIMIT 1",
+            &[],
+        )?
+        .is_empty();
+        let Some(snapshot) =
+            crate::ledger::read(&self.places.ledger, &self.places.repository, first)?
+        else {
+            return Ok(None);
+        };
+        self.mirror_of(snapshot)
+    }
+
+    /// Do the files of the ledger rule?
+    pub fn mirrors(&mut self) -> Result<bool> {
+        let now = (self.clock)();
+        crate::ledger::mirrors(&Tx::look(&self.connection, &self.outside, now)?)
+    }
+
+    /// A pass over files which were read already.
+    pub fn mirror_of(&mut self, mut snapshot: Snapshot) -> Result<Option<Pass>> {
+        let now = (self.clock)();
+        let tx = Tx::begin(&mut self.connection, &self.outside, now)?;
+        let first = tx
+            .query("SELECT 1 AS x FROM import_file LIMIT 1", &[])?
+            .is_empty();
+        if !first && !crate::ledger::mirrors(&tx)? {
+            return Err(bad(
+                "This service rules, not the files: a pass over them would undo what was done here.",
+            ));
+        }
+        if first && !tx.query("SELECT 1 AS x FROM item LIMIT 1", &[])?.is_empty() {
+            return Err(bad(
+                "This database has tasks of its own: the ledger is taken over into an empty one.",
+            ));
+        }
+        snapshot.beside(&crate::sprint::day_of(&tx, now)?);
+        if snapshot.is_kept(&tx)? {
+            return Ok(None);
+        }
+        let roles = Roles::of(tx.connection())?;
+        crate::ledger::pass(tx, &roles, &snapshot).map(Some)
+    }
+
+    /// Writes the whole ledger, as this database has it, into another folder.
+    pub fn export_to(&mut self, folder: &Path) -> Result<usize> {
+        let now = (self.clock)();
+        let tx = Tx::look_ahead(&self.connection, &self.outside, now)?;
+        crate::ledger::write_all(&tx, &Roles::of(tx.connection())?, folder)
+    }
+
+    /// Brings the files of the ledger up to date. Only after this service has taken over from them.
+    pub fn export(&mut self) -> Result<Export> {
+        let now = (self.clock)();
+        let tx = Tx::begin(&mut self.connection, &self.outside, now)?;
+        let roles = Roles::of(tx.connection())?;
+        crate::ledger::write_changed(tx, &roles, &self.places.ledger)
+    }
+
+    /// Files of the export which somebody else changed.
+    pub fn foreign(&mut self) -> Result<Vec<String>> {
+        let now = (self.clock)();
+        crate::ledger::foreign(
+            &Tx::look(&self.connection, &self.outside, now)?,
+            &self.places.ledger,
+        )
+    }
+
+    /// Commits the export on `main`; or says why not now.
+    pub fn commit_export(&mut self) -> Result<std::result::Result<String, String>> {
+        let now = (self.clock)();
+        crate::ledger::commit(
+            &Tx::look(&self.connection, &self.outside, now)?,
+            &self.places.repository,
+        )
+    }
+
+    /// A copy of the database into a folder, when something was changed since the last one.
+    pub fn backup(&mut self, folder: &Path) -> Result<Option<PathBuf>> {
+        let sql = "SELECT strftime('%Y-%m-%d-%H%M', ?1, 'unixepoch', 'localtime') AS t";
+        let at = query(&self.connection, sql, &[&(self.clock)()])?;
+        crate::backup::write(
+            &self.connection,
+            folder,
+            at[0]["t"].as_str().unwrap_or_default(),
+        )
     }
 
     /// Would this request be refused now? Does all of it and keeps nothing, so that the answer is the same.

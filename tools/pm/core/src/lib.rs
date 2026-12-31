@@ -4,10 +4,12 @@
 //! transaction, and refuses to commit when a row was written which the history does not have.
 
 mod agents;
+pub mod backup;
 mod checks;
 mod claims;
 mod delivery;
 mod history;
+mod ledger;
 mod names;
 mod permissions;
 mod points;
@@ -26,6 +28,7 @@ mod work;
 pub use agents::{Agent, Agents, Sign, sign};
 pub use checks::{Checks, Places, Proof};
 pub use history::{Tables, dump, replay};
+pub use ledger::{Export, Pass, Snapshot};
 pub use permissions::{Permission, Roles, Scope};
 pub use read::{ItemFilter, Reader};
 pub use schema::{TABLES, Table};

@@ -1038,7 +1038,7 @@ fn roles_which_do_not_fit_are_refused() {
     let cases = [
         (
             ROLES.replace("set = \"helper\" }", "set = \"cook\" }"),
-            "roles.toml: the set cook of helper is not there.",
+            "roles.toml: the set cook of former is not there.",
         ),
         (
             ROLES.replace("short = \"java\"", "short = \"J-1\""),

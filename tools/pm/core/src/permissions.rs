@@ -140,9 +140,10 @@ pub(crate) fn set_of<'r>(roles: &'r Roles, user: &'r Fields) -> &'r str {
 /// What a request needs. `None`: anybody (`Hello`), or the assignment itself is what it needs.
 pub(crate) fn needed(request: &Request) -> Option<Permission> {
     Some(match request {
-        Request::LoadRoles { .. } | Request::LoadTemplate { .. } | Request::LoadWords { .. } => {
-            Permission::Load
-        }
+        Request::LoadRoles { .. }
+        | Request::LoadTemplate { .. }
+        | Request::LoadWords { .. }
+        | Request::SetMode { .. } => Permission::Load,
         Request::Hello { .. }
         | Request::Start { .. }
         | Request::Stop { .. }

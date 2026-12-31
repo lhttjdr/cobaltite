@@ -28,8 +28,8 @@ fn git(repository: &Path, words: &[&str]) -> Result<String, Refusal> {
 }
 
 /// The roles first: templates name them.
-pub fn from_main(repository: &Path) -> Result<Vec<Request>, Refusal> {
-    let show = |path: &str| git(repository, &["show", &format!("main:{path}")]);
+pub fn from(repository: &Path, revision: &str) -> Result<Vec<Request>, Refusal> {
+    let show = |path: &str| git(repository, &["show", &format!("{revision}:{path}")]);
     let mut requests = vec![
         Request::LoadRoles {
             text: show(&format!("{FOLDER}/roles.toml"))?,
@@ -43,7 +43,7 @@ pub fn from_main(repository: &Path) -> Result<Vec<Request>, Refusal> {
         &[
             "ls-tree",
             "--name-only",
-            "main",
+            revision,
             &format!("{FOLDER}/templates/"),
         ],
     )?

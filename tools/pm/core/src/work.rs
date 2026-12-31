@@ -147,7 +147,7 @@ impl Place {
         self.task.get("small") == Some(&json!(1))
     }
 
-    fn progress(&self) -> i64 {
+    pub fn progress(&self) -> i64 {
         let steps = self
             .steps
             .iter()
@@ -300,12 +300,11 @@ pub(crate) fn hash(token: &str) -> String {
 /// Opens a run; the one before it ends, and its token is void. The token is told once and kept nowhere.
 fn new_run(tx: &mut Tx<'_>, user: &str) -> Result<(String, String)> {
     end_run(tx, user, "a new run")?;
-    let number = tx.query(
-        "SELECT coalesce(max(CAST(substr(id, 2) AS INTEGER)), 0) + 1 AS n FROM run",
-        &[],
-    )?[0]["n"]
-        .as_i64()
-        .unwrap_or(1);
+    let number = crate::backup::next_id(
+        tx,
+        'R',
+        "SELECT max(CAST(substr(id, 2) AS INTEGER)) AS n FROM run",
+    )?;
     let id = format!("R{number:04}");
     let mut random = [0u8; TOKEN_LETTERS];
     getrandom::fill(&mut random).map_err(internal)?;

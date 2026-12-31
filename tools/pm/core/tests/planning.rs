@@ -151,7 +151,7 @@ impl Test {
         self.store
             .reader()
             .unwrap()
-            .wake(&self.store.seen(), &agents, &spool, now)
+            .wake(&self.store.seen(), &agents, &spool, &[], now)
             .unwrap()
     }
 

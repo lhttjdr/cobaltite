@@ -142,7 +142,7 @@ CREATE INDEX assignment_user ON assignment (user);
 
 CREATE TABLE session (
   number INTEGER PRIMARY KEY,
-  user TEXT NOT NULL REFERENCES user (id),
+  user TEXT REFERENCES user (id), -- null: the old line names nobody
   run TEXT REFERENCES run (id),
   step TEXT NOT NULL REFERENCES item (id),
   "from" INTEGER NOT NULL,
@@ -179,8 +179,8 @@ CREATE TABLE section (
 CREATE TABLE entry (
   number INTEGER PRIMARY KEY,
   item TEXT NOT NULL REFERENCES item (id),
-  at INTEGER NOT NULL,
-  user TEXT NOT NULL REFERENCES user (id),
+  at INTEGER, -- null: an old line without a date
+  user TEXT REFERENCES user (id), -- null: an old line; the name it had stands in the text
   run TEXT REFERENCES run (id),
   kind TEXT NOT NULL CHECK (kind IN ('log', 'comment')),
   text TEXT NOT NULL,
@@ -232,7 +232,7 @@ CREATE TABLE sprint_task (
 CREATE TABLE delivery_task (
   delivery TEXT NOT NULL REFERENCES delivery (item),
   task TEXT NOT NULL REFERENCES task (item),
-  outcome TEXT CHECK (outcome IN ('delivered', 'taken_out')),
+  outcome TEXT CHECK (outcome IN ('planned', 'delivered', 'taken_out')), -- planned: meant for it, and not through yet
   red TEXT,
   cause TEXT,
   repeat TEXT,
@@ -262,7 +262,7 @@ CREATE TABLE waiver (
 CREATE TABLE import_file (
   path TEXT PRIMARY KEY,
   sha256 TEXT NOT NULL,
-  content BLOB NOT NULL
+  content BLOB -- as the file was; not in the history, which has its sum
 ) STRICT;
 
 CREATE TABLE import_key (

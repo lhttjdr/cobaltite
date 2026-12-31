@@ -261,7 +261,7 @@ Times are UTC seconds, shown in the zone of the machine. `version` counts the ch
 | `sprint` | item (date), goal, from, to, reached, reason, template_version | One day. Its state (planned, active, closed, cancelled) stands in `item`, its report and retrospective are sections |
 | `sprint_task` | sprint, task, chosen (at the start, later, not), by, reason, outcome (done, back, dropped), delivery, red, cause | A task has one row in each sprint it was in. This shows what went back |
 | `delivery` | item, opened (empty if imported), stop_at, pushed, commit, confirmed points, reason, template_version | Its state (open, pushed, given up) stands in `item` |
-| `delivery_task` | delivery, task, outcome (delivered, taken out), red, cause, repeat | |
+| `delivery_task` | delivery, task, outcome (planned, delivered, taken out), red, cause, repeat | |
 | `proposal` | id, sprint, seen, cause, change, figure, value_before, wanted, check_in (sprint), state (open, taken, refused, checked), decided_by, reason, carried_out_by, value_after, helped | Of the coach (4.6) |
 | `mark` | number, item or finding, C, M, R, G, U, ground, user, at (empty if imported) | For the points; one row for each item or finding |
 | `finding` | id, class, place, what, page, wrong_result, from_task, for_coach, found_by, met, decision, why_wait, task, state | From `found.md` |
@@ -276,8 +276,8 @@ Times are UTC seconds, shown in the zone of the machine. `version` counts the ch
 | `template`, `setting` | name, version, text, accepted_by, at | Each version stays |
 | `change` | seq, at, user, run, for_user, request, fingerprint, item, items, verb, reason, answer, fields before and after | The history; `seq` is also the number of the live event |
 | `snapshot` | at, total, closed, in_work, waiting for a review, for tests, for the push, machines, usd of the day by `pool.sh spend` | One row an hour, for the charts |
-| `import_file` | path, sha256, content | Each old file as it was, byte for byte |
-| `import_key` | source, key, id | Keeps ids the same between passes (11.4) |
+| `import_file` | path, sha256, content | Each file of the ledger as it was seen or written last, byte for byte. The history has only its sum |
+| `import_key` | source, key, id | Not used by tasks, steps, deliveries and sprints, whose ids follow from the files; for the groups and findings of slices 3 and 4 |
 
 - `change.items` names every item which the change touched, so the history of a task has that of its steps.
 - `request` is the `Idempotency-Key`; `fingerprint` and `answer` serve a request sent again (7.4). A request with a key which changed nothing is kept with empty `fields`; it is shown nowhere.
@@ -905,7 +905,7 @@ The body is always `{error, message, details, change}`. `error` is a code of sec
 | 404 | No such item |
 | 409 | A conflict with the present state: transitions, order, versions, claims, busy users, taken steps |
 | 422 | Something is missing in the content: reasons, checks, estimates |
-| 423 | The server is in mirror mode (11.4) |
+| 423 | `mirror`: the files still rule (11.4) |
 | 500 | A defect; the text is in the server log, nothing was changed |
 
 ### 7.4 Many agents at once
@@ -1312,11 +1312,13 @@ Counted on 2026-12-31 about 15:00. The import counts both sides again each time 
 | --- | --- | --- |
 | `tasks/`, `tasks/done/` | 1,268 tasks: 240 open (184 todo, 28 in work, 12 blocked, 16 waiting for the push), 1,028 closed (973 merged, 55 dropped) | `item`, `task`, `section`, `entry`, `session`, `review` |
 | Other files in these folders | 11 | `link`, `import_file` |
-| `gates.tsv` | 1,841 | `step`, `review`, `change` |
-| `returns.tsv` | 1,055 | `review` of a kind of its own: it has no time and is not matched to a gate line |
+| `gates.tsv` | 1,841 | `step`, `review`, `assignment` (who had which duty), `change` at the time of the line |
+| `returns.tsv` | 1,055 | `review` of the kind `first`: it has no time and is not matched to a gate line. Lines about a batch, `join` or an `IT case` go to the delivery |
+| `cause` lines of `selfcheck/T####-<step>.tsv` | – | `review.cause`, one for each return from the second on |
 | `scores.tsv` | 340 | `mark` |
 | `batches.tsv`; field `batch` | 925; 270 | `delivery`, `delivery_task`: the batches up to 306 are **deliveries, not sprints** |
-| Fields `sprint: 306`, `from_sprint: 303`, `304` | 42; 14 | The same: meant for delivery 306, taken out of 303 or 304 |
+| Fields `sprint: 306`, `from_sprint: 303`, `304` | 42; 14 | `sprint: 306` was a mistake: the task is `planned` for delivery 306, which is not in it yet. `from_sprint` with a number is dropped |
+| State of a delivery | – | `pushed` when one of its tasks is `merged`, since they become so together; the lowest one after it is open; `given_up` when all its tasks were taken out. A later one waits until then |
 | Fields `sprint`, `from_sprint` with a date | From 2027-01-01 on | `sprint`, `sprint_task`. There is no sprint before that day |
 | `burn.tsv` | 144 | `snapshot`, with slice 5 |
 | `row-ids.md` | 267 | `number_range`, with slice 4. Until then the PM keeps the file as today |
@@ -1353,7 +1355,7 @@ Fields of the task files without a field of the same name here:
 
 A name in `gates.tsv` is no person: `runtime-engineer` stands at several open tasks at once, for different agents. The mapping is therefore by **task, step and duty**, never by name.
 
-1. The import makes a former user for each name **within one task**, such as `runtime-engineer@T1213`. This is what `gate.py` compares today, so "not the own work" gives the same answers. Former users are retired from the start.
+1. The import makes a former user for each name **within one task**, such as `runtime-engineer@T1213`. This is what `gate.py` compares today, so "not the own work" gives the same answers. Former users are retired from the start. Their role is the one with which the name begins, else `former`. The names in log and times become users in the same way when they begin with a role; others stay in the text.
 2. `pm switch --map` writes a table with one line for each step of each open task that was begun: task, step, duty, old name, agent id if the name is one, state, new user (empty). It has also the tasks in work whose **next step has no gate line** (15 of 25 on this day); there the old name is empty.
 3. For each task in `merge-queue` the table asks for `joined_commit`, the commit by which it was joined into `next`: no file of the ledger has it, and without it no delivery takes the task (`not_through`). Empty means: not joined yet.
 4. The PM fills the column of the user: a user of the new team, `nobody` (the step waits for a dispatch), or `former` (the agent is gone and only its past duty counts).
@@ -1397,6 +1399,9 @@ The database is filled again and again while the files still rule, so that the l
 | Reports of test runs, tokens for each agent | Two folders outside of the database (6.3, 6.4) | Written from slice 1 on, not touched by a pass: they cannot be made up later |
 | `import_key`: source, key of the row, id | The service | Kept, so that an id stays the same from pass to pass |
 
+- **A quiet moment.** The files change every few minutes. A pass reads all of them and looks whether size or time of one changed meanwhile; then it reads again, at most 8 times, and else leaves it to the next pass 15 seconds later.
+- **What is half written or on its way stays as it was**: a file without its head, the last line of a table without its end, a task which is in neither folder between the two steps of a move. It is told in the notices, and nothing is ever deleted for it.
+- Who works at a step now stands in no file: while the files rule nobody is assigned, and `pm wake` shows the next step of a task in work as `NOBODY`.
 - Keys: a step by task and name; a task and a delivery by their number, a sprint by its date.
 - Goals name their sprint by its date, so a changed list of tasks finds it again.
 - Findings, groups and ranges have no mirror. Each is imported once, in its slice, and from then on the file is an export: a finding gets its `F####` in the order of the file, a group its number in `wbs.md` (`B.1` is `G-B.1`).
@@ -1439,6 +1444,7 @@ The present board reads the ledger through scripts, so these stay until the scre
 
 ### 11.7 Export
 
+- **Each file is the one that was there last, with what was changed here since**: fields, texts, lines of log and times, lines of the tables. What the service does not know stays as it is, and a file of which nothing changed is the same byte for byte.
 - The server writes the ledger's own format back to `.claude/ledger`: task files, `gates.tsv`, `returns.tsv`, `scores.tsv`; `found.md` from slice 3 on, `row-ids.md` and the tree of `wbs.md` from slice 4 on; and new files in `pm/` for what the old format cannot hold: users and their runs, sprints with goals, deliveries, comments, and with their slices questions, proposals, test runs, cost for each day. No token and no hash of one is among them.
 - The fields `batch`, `sprint` and `from_sprint` are written as the ledger README says today: the delivery, the date of the sprint, the date of the one before.
 - A task that is done is written as `merged`: `network.js`, `flow.py` and `gate.py list` do not know the word `done`.
@@ -1446,6 +1452,9 @@ The present board reads the ledger through scripts, so these stay until the scre
 - It is committed every hour with changes while the present board stands, because that board takes the times of the tasks from the commits; then once a day and at each push of a delivery.
 - **The commits pause from the last join of a delivery, at the latest from its opening, until its push or until it is given up.** Otherwise `main` would move away from the tree that is tested, and could not be fast-forwarded. The files are written meanwhile; the first commit after the push has them.
 - Each commit has only these paths, only on `main`, and not while a merge is going on there. It is pushed with the next delivery, as today.
+- `gate.py` knows no reopening without a verdict, and no step that was left out: they are written as a `return` and a `pass` with the words "opened again" and "left out". They do not stand in `returns.tsv`.
+- A heading `## ` within a text is written as `###`, since it would begin a section.
+- A server writes and commits only with `--write-ledger yes`, so that a trial never touches the ledger.
 - A file changed by hand is not overwritten until the PM has taken the change over or thrown it away.
 
 ### 11.8 Way back
@@ -1460,7 +1469,7 @@ The present board reads the ledger through scripts, so these stay until the scre
 | Copy in the private S3 bucket which holds the backup of `reference/`, under `pm/` | Daily, with the folders `spool` and `usage` | 30 days |
 | Export in git | See 11.7 | For ever |
 
-`pm restore <file>` works with the server stopped, and moves the present database aside.
+`pm restore <file>` works with the server stopped, which a lock beside the database proves, and moves the present database aside.
 
 - **Numbers go on above the highest one in use**: of the database restored, of the export in the working folder and of its last commit. A `T####`, `B###` or `R####` given after the backup, which may stand in a branch or a commit already, is not given twice.
 - It lists the tasks whose export is newer than the backup, for the PM to take over.
@@ -1494,8 +1503,8 @@ All run on the development machine. The slice in which each begins is behind it.
 | Templates | Each template file is read; one task of each goes from start to end; one with a fault is refused with its line | 1b |
 | Recorder of tokens | A made transcript with an answer in several lines, two models and a broken line: the kept file has each answer once, and says that a line could not be read. Run twice: the same file. No text of the transcript in it | 1d |
 | Tokens of AI | The same transcript with two assignments: the counts by hand for each step, "unknown" for the broken line; the files kept since slice 1 give the same counts as the transcripts still there | 2b |
-| Same as the old scripts | All 1,841 lines of `gates.tsv` go through the new rules. The state of each step equals `gate.py json`; each line which a rule would refuse today is listed with its reason | 1c |
-| Points | Against `score.py` for all open tasks. The only differences allowed are those of 6.1, named one by one | 1c |
+| Same as the old scripts | `tools/pm/compare.py` on the real ledger, at a moment at which it does not change: tasks by state and priority, the state and returns of each step against `gate.py json`, points and order against `score.py`, the lines of `wake.py`. Each difference has a cause named here, or is "UNEXPLAINED" and the script ends with 1 | 1c, at each switch trial |
+| Points | Against `score.py` for all open tasks (`compare.py`). The only differences allowed: written code is a state here (6.1); the hours left follow from the steps, not from the figure of the file | 1c |
 | Import | The counts of 11.1 for what slice 1 imports; no sprint before 2027-01-01; the parent of each task; a small folder with one file for each line of 11.3 and its expected result. Findings, groups and ranges the same in their slices | 1c, 3, 4 |
 | Mirror | Two passes over the same files give the same tables and ids; team and mapping survive a pass; a goal written between two passes is still there after them, also when a task of that sprint was added or taken away in the files; every other change is refused | 1c |
 | There and back | Import, export, import again: same tables. The old `gate.py json`, `score.py`, `wake.py`, `network.js` give the same output on the export as on the original; the present board runs on it | 1c |
