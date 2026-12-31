@@ -245,8 +245,9 @@ fn faults(case: &Case, dialect: &str, work: &Path) -> Vec<String> {
                 return;
             }
             let fits = match runs {
-                // No program of RM/COBOL is translated: Java does not have its signs.
-                _ if way == "java" && dialect == "RM" && told.contains("not supported in Java: signs in digits") => code == Some(1) && out.is_empty(),
+                // No program of RM/COBOL is translated: Java does not have its signs. What refuses a program comes before that, so a
+                // case which is refused has to be refused in Java with its own words.
+                true if way == "java" && dialect == "RM" => code == Some(1) && out.is_empty() && told.contains("not supported in Java: signs in digits"),
                 true => code == Some(0) && out.trim_end() == case.out,
                 false => code.is_some_and(|c| c != 0) && out.is_empty() && case.told.iter().all(|t| told.contains(t)),
             };
