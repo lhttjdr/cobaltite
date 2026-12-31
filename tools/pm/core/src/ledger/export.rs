@@ -1163,6 +1163,10 @@ pub(crate) fn commit(
         .into_iter()
         .filter(|p| repository.join(p).exists())
         .collect();
+    let people = "tools/pm/people.toml";
+    if crate::people::is_written_here(tx.connection(), &repository.join(people))? {
+        paths.push(people.into());
+    }
     // Never the mark: brought back by a stash or a reset it would close the scripts of a ledger which the files rule. Where
     // .gitignore has it, git refuses to be told the same again.
     let mark = format!(".claude/ledger/pm/{MARK}");

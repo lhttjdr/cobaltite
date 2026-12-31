@@ -2227,7 +2227,15 @@ fn the_export_is_committed_on_main_and_not_during_a_delivery() {
     // Somebody else's work stays out of it.
     std::fs::write(repository.join("other.txt"), "x").unwrap();
     git(&repository, &["add", "other.txt"]);
+    // A member who was changed on the page goes with it.
+    let people = repository.join("tools/pm/people.toml");
+    std::fs::create_dir_all(people.parent().unwrap()).unwrap();
+    std::fs::write(&people, PEOPLE).unwrap();
+    test.member("helper");
+    assert!(test.store.write_people().unwrap());
     assert!(test.store.commit_export().unwrap().is_ok());
+    let on_main = git(&repository, &["show", "main:tools/pm/people.toml"]);
+    assert!(on_main.contains("id = \"helper-d\""), "{on_main}");
     let changed = git(&repository, &["show", "--name-only", "--format=", "HEAD"]);
     assert!(
         changed.contains("T0101-in-work.md") && !changed.contains("other.txt"),

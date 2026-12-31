@@ -26,8 +26,14 @@ struct RawPerson {
     name: Word,
     role: Word,
     #[serde(default)]
-    good_at: Vec<Word>,
-    active: Option<bool>,
+    good_at: Option<Spanned<Vec<Word>>>,
+    active: Option<Spanned<bool>>,
+}
+
+impl RawPerson {
+    fn good(&self) -> &[Word] {
+        self.good_at.as_ref().map_or(&[], |g| g.get_ref())
+    }
 }
 
 #[derive(Debug, Deserialize)]
@@ -48,12 +54,12 @@ struct Entry {
 
 impl Entry {
     fn of(raw: &RawPerson) -> Entry {
-        let good: Vec<_> = raw.good_at.iter().map(|g| g.get_ref().as_str()).collect();
+        let good: Vec<_> = raw.good().iter().map(|g| g.get_ref().as_str()).collect();
         Entry {
             name: raw.name.get_ref().trim().to_owned(),
             role: raw.role.get_ref().clone(),
             good_at: json!(good).to_string(),
-            active: raw.active.unwrap_or(true),
+            active: raw.active.as_ref().is_none_or(|a| *a.get_ref()),
         }
     }
 
@@ -147,7 +153,7 @@ fn look_through(
             }
             Some(_) => {}
         }
-        for good in &person.good_at {
+        for good in person.good() {
             if !epics.is_one(good.get_ref()) {
                 faults.word(good, format!("there is no 大目标 {}", good.get_ref()));
             }
@@ -165,7 +171,13 @@ fn look_through(
             faults.word(&person.id, format!("{id} has {task}: withdraw it first"));
         }
         let same_name = "SELECT id FROM user WHERE name = ?1 AND id <> ?2 AND kind = 'agent'";
-        for other in tx.query(same_name, &[&entry.name, id])? {
+        // Before the first file all others stop being members, and keep no name.
+        let others = if before.is_empty() {
+            Vec::new()
+        } else {
+            tx.query(same_name, &[&entry.name, id])?
+        };
+        for other in others {
             // One which the same file gives another name.
             let other = text(&other, "id");
             if !raw.person.iter().any(|p| p.id.get_ref() == other) {
@@ -196,23 +208,26 @@ pub(crate) fn load(
     words: &str,
     why: &str,
 ) -> Result<Done> {
+    let is_first = setting(tx.connection(), SETTING)?.is_none();
     let before = before(tx.connection())?;
     let now = look_through(tx, roles, words, &before)?;
+    if is_first {
+        only_members(tx, &now)?;
+    }
     let mut done = crate::requests::keep_version(tx, who, "setting", SETTING, words)?;
     let (mut added, mut changed, mut left) = (Vec::new(), Vec::new(), Vec::new());
-    // Two may change their names with each other.
-    let mut later = Vec::new();
+    let mut changes = Vec::new();
+    let mut new_ones = Vec::new();
     for (id, entry) in &now {
         let Some(row) = tx.row("user", json!({ "id": id }))? else {
-            add(tx, id, entry, why)?;
-            added.push(id.clone());
+            new_ones.push((id, entry));
             continue;
         };
         if row["kind"] == json!("old") {
             // One whom the program of before made by itself, and who is a member now.
             let mut new = entry.columns();
             new.insert("kind".into(), json!("agent"));
-            write(tx, &row, new, why)?;
+            changes.push((id.clone(), row, new));
             added.push(id.clone());
             continue;
         }
@@ -232,13 +247,26 @@ pub(crate) fn load(
             new.insert(name, value);
         }
         if !new.is_empty() {
-            later.push((id.clone(), row, new));
+            changes.push((id.clone(), row, new));
+            changed.push(id.clone());
         }
     }
-    for (id, row, new) in later {
-        write(tx, &row, new, why)?;
-        changed.push(id);
+    // Names can be exchanged and passed on: first everybody lets go of the own one.
+    for (id, _, _) in changes.iter().filter(|c| c.2.contains_key("name")) {
+        let nobody = json!({ "name": format!("({id})") });
+        tx.update("user", json!({ "id": id }), nobody)?;
     }
+    for (id, row, new) in changes {
+        let name = new.get("name").and_then(Value::as_str).unwrap_or_default();
+        name_is_free(tx, words, &id, name)?;
+        write(tx, &row, new, why)?;
+    }
+    for (id, entry) in new_ones {
+        name_is_free(tx, words, id, &entry.name)?;
+        add(tx, id, entry, why)?;
+        added.push(id.clone());
+    }
+    added.sort_by_key(|id| now.iter().position(|n| n.0 == *id));
     made_users(tx, roles)?;
     for (name, ids) in [("added", added), ("changed", changed), ("left", left)] {
         if !ids.is_empty() {
@@ -247,6 +275,45 @@ pub(crate) fn load(
     }
     done.reason = Some(why.to_owned());
     Ok(done)
+}
+
+/// Whoever else is called so keeps the name: one whom the page named, or a row which is no member.
+fn name_is_free(tx: &Tx<'_>, words: &str, id: &str, name: &str) -> Result<()> {
+    let sql = "SELECT id FROM user WHERE name = ?1 AND id <> ?2";
+    let Some(other) = tx.query(sql, &[&name, &id])?.pop() else {
+        return Ok(());
+    };
+    let mut faults = Faults::of(words);
+    let raw = raw(words)?;
+    let own = raw.person.iter().find(|p| p.id.get_ref() == id);
+    let at = own.map_or(0..0, |p| p.name.span());
+    faults.add(at, format!("{} is called {name} here", text(&other, "id")));
+    faults.end("people.toml")
+}
+
+/// Before the first file the program made users by itself. Who is not in the file is no member.
+fn only_members(tx: &mut Tx<'_>, now: &[(String, Entry)]) -> Result<()> {
+    for row in tx.query(
+        "SELECT * FROM user WHERE kind = 'agent' ORDER BY rowid",
+        &[],
+    )? {
+        let id = text(&row, "id");
+        if now.iter().any(|n| n.0 == id) {
+            continue;
+        }
+        end_run(tx, id, "no member")?;
+        for work in open_of_user(tx, id)? {
+            let until = json!({ "until": tx.now, "end_reason": "no member" });
+            tx.update("assignment", json!({ "number": work["number"] }), until)?;
+        }
+        let mut new = fields(json!({ "kind": "old", "name": id, "active": 0 }));
+        if row["active"] == json!(1) {
+            new.insert("retired".into(), json!(tx.now));
+            new.insert("retire_reason".into(), json!("not in people.toml"));
+        }
+        tx.update("user", json!({ "id": id }), new.into())?;
+    }
+    Ok(())
 }
 
 fn add(tx: &mut Tx<'_>, id: &str, entry: &Entry, why: &str) -> Result<()> {
@@ -330,6 +397,183 @@ pub(crate) fn member(connection: &Connection, word: &str) -> Result<String> {
     Ok(row.map_or(word.to_owned(), |r| text(&r, "id").to_owned()))
 }
 
+/// The setting with the text which this service wrote last into the file.
+const WRITTEN: &str = "people-written";
+
+fn setting(connection: &Connection, name: &str) -> Result<Option<String>> {
+    let sql = "SELECT text FROM setting WHERE name = ?1 ORDER BY version DESC LIMIT 1";
+    let row = query(connection, sql, &[&name])?.pop();
+    Ok(row.map(|r| text(&r, "text").to_owned()))
+}
+
+/// The file with what the page changed since it was loaded: only these values are written anew, the order and the comments stay.
+fn as_it_should_be(connection: &Connection, loaded: &str) -> Result<String> {
+    let mut edits: Vec<(std::ops::Range<usize>, String)> = Vec::new();
+    let mut new = String::new();
+    let raw = raw(loaded)?;
+    let sql = "SELECT * FROM user WHERE kind = 'agent' ORDER BY rowid";
+    for row in query(connection, sql, &[])? {
+        let id = text(&row, "id");
+        let word = |w: &str| json!(w).to_string();
+        let good: Vec<String> = serde_json::from_str(text(&row, "good_at")).unwrap_or_default();
+        let good: Vec<_> = good.iter().map(|g| word(g)).collect();
+        let good = format!("[{}]", good.join(", "));
+        let is_active = row["active"] == json!(1);
+        let Some(person) = raw.person.iter().find(|p| p.id.get_ref() == id) else {
+            new += &format!(
+                "[[person]]\nid = {}\nname = {}\nrole = {}\n",
+                word(id),
+                word(text(&row, "name")),
+                word(text(&row, "role"))
+            );
+            if good != "[]" {
+                new += &format!("good_at = {good}\n");
+            }
+            if !is_active {
+                new += "active = false\n";
+            }
+            continue;
+        };
+        let was = Entry::of(person);
+        for (field, now, before) in [
+            (&person.name, text(&row, "name"), &was.name),
+            (&person.role, text(&row, "role"), &was.role),
+        ] {
+            if now != before {
+                edits.push((field.span(), word(now)));
+            }
+        }
+        // One which has no line yet gets it below the role.
+        let below = loaded[person.role.span().end..]
+            .find('\n')
+            .map_or(loaded.len(), |n| person.role.span().end + n);
+        let changed = [
+            (
+                was.good_at != text(&row, "good_at"),
+                person.good_at.as_ref().map(Spanned::span),
+                "good_at",
+                good,
+            ),
+            (
+                was.active != is_active,
+                person.active.as_ref().map(Spanned::span),
+                "active",
+                is_active.to_string(),
+            ),
+        ];
+        for (_, at, name, value) in changed.into_iter().filter(|c| c.0) {
+            edits.push(match at {
+                Some(at) => (at, value),
+                None => (below..below, format!("\n{name} = {value}")),
+            });
+        }
+    }
+    let mut file = loaded.to_owned();
+    // From the end, so that the places before stay where they are; of two at one place the first one stands first.
+    edits.sort_by_key(|e| e.0.start);
+    for (at, value) in edits.into_iter().rev() {
+        file.replace_range(at, &value);
+    }
+    if !new.is_empty() && !file.ends_with('\n') {
+        file.push('\n');
+    }
+    Ok(file + &new)
+}
+
+/// The text which the file should have, read again as a load would read it: a file can have a form in which it cannot be changed value
+/// by value (`person = [ { … } ]`), and one that is wrong would stop every later load. None: no file was loaded yet.
+fn new_text(connection: &Connection) -> Result<Option<(String, String)>> {
+    let Some(loaded) = setting(connection, SETTING)? else {
+        return Ok(None);
+    };
+    let wanted = as_it_should_be(connection, &loaded)?;
+    let cannot = |why: String| {
+        Refusal::new(
+            Code::PersonInvalid,
+            format!(
+                "people.toml cannot take this change: {why} Write it into the file by hand, or give it the form with [[person]]."
+            ),
+        )
+    };
+    let read = raw(&wanted).map_err(|r| cannot(format!("{}.", r.message.trim_end_matches('.'))))?;
+    let read: BTreeMap<_, _> = read
+        .person
+        .iter()
+        .map(|p| (p.id.get_ref().clone(), Entry::of(p).columns()))
+        .collect();
+    let mut have = BTreeMap::new();
+    for row in query(connection, "SELECT * FROM user WHERE kind = 'agent'", &[])? {
+        let columns = ["name", "role", "good_at", "active"];
+        let own = columns.map(|c| (c.to_owned(), row[c].clone()));
+        have.insert(text(&row, "id").to_owned(), Fields::from_iter(own));
+    }
+    if let Some(other) = have
+        .keys()
+        .chain(read.keys())
+        .find(|id| have.get(*id) != read.get(*id))
+    {
+        return Err(cannot(format!(
+            "the entry of {other} would be another one."
+        )));
+    }
+    Ok(Some((loaded, wanted)))
+}
+
+/// What is to be done with `people.toml` of the main checkout.
+pub(crate) enum File {
+    Good,
+    /// To be written, when what is kept of it is committed.
+    Write(String),
+    /// Somebody else has changed it, and it is left alone.
+    Foreign,
+}
+
+/// Compares the file with the members. Each text is kept here before it is written, so that one which stands there after a crash is
+/// known as our own.
+pub(crate) fn look_at_file(tx: &mut Tx<'_>, path: &std::path::Path) -> Result<File> {
+    let Some((loaded, wanted)) = new_text(tx.connection())? else {
+        return Ok(File::Good);
+    };
+    let there = std::fs::read_to_string(path).unwrap_or_default();
+    let sql = "SELECT 1 AS x FROM setting WHERE name = ?1 AND text = ?2 LIMIT 1";
+    let ours =
+        there == wanted || there == loaded || !tx.query(sql, &[&WRITTEN, &there])?.is_empty();
+    if !ours {
+        // Nothing to write: then it is only not on `main` yet.
+        return Ok(if wanted == loaded {
+            File::Good
+        } else {
+            File::Foreign
+        });
+    }
+    if wanted != loaded || there != wanted {
+        let server = pm_api::Actor {
+            user: "server".into(),
+            run: None,
+        };
+        crate::requests::keep_version(tx, &server, "setting", WRITTEN, &wanted)?;
+    }
+    Ok(if there == wanted {
+        File::Good
+    } else {
+        File::Write(wanted)
+    })
+}
+
+/// In one step: nobody reads half of it.
+pub(crate) fn write_file(path: &std::path::Path, words: &str) -> Result<()> {
+    let failed = |e: std::io::Error| crate::internal(format!("{}: {e}", path.display()));
+    let beside = path.with_extension("toml.new");
+    std::fs::write(&beside, words).map_err(failed)?;
+    std::fs::rename(&beside, path).map_err(failed)
+}
+
+/// Is the file in the checkout the one which this service wrote? Then it goes with the next commit.
+pub(crate) fn is_written_here(connection: &Connection, path: &std::path::Path) -> Result<bool> {
+    let there = std::fs::read_to_string(path).unwrap_or_default();
+    Ok(setting(connection, WRITTEN)?.as_ref() == Some(&there))
+}
+
 // On the page
 
 fn invalid<T>(words: String) -> Result<T> {
@@ -394,6 +638,7 @@ pub(crate) fn add_person(
     };
     fits(tx, roles, id, &entry, &person.good_at)?;
     add(tx, id, &entry, why)?;
+    new_text(tx.connection())?;
     Ok(told(id, why, Some(1)))
 }
 
@@ -476,6 +721,7 @@ pub(crate) fn set_person(
         .collect();
     if !new.is_empty() {
         write(tx, &row, new, why)?;
+        new_text(tx.connection())?;
     }
     let now = tx.row("user", json!({ "id": id }))?.unwrap_or_default();
     Ok(told(&id, why, now["version"].as_i64()))
@@ -514,6 +760,7 @@ pub(crate) fn set_active(
         fields(json!({ "active": i64::from(active) })),
         why,
     )?;
+    new_text(tx.connection())?;
     let now = row["version"].as_i64().map(|v| v + 1);
     Ok(told(&id, why, now))
 }

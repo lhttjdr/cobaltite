@@ -117,7 +117,7 @@ pub(crate) fn pass(
         highest: highest_entry(&side),
         usage: usage.to_owned(),
     };
-    run.team(&side)?;
+    run.team(&side, first)?;
     run.templates(&side, first)?;
     let model = {
         let tx = &run.tx;
@@ -204,12 +204,12 @@ impl Run<'_> {
     }
 
     /// The users and runs which this service had, when it wrote the files. Tokens are not among them: they are void.
-    fn team(&mut self, side: &Side) -> Result<()> {
+    fn team(&mut self, side: &Side, first: bool) -> Result<()> {
         for row in &side.users {
             if let Some(there) = self.tx.row("user", json!({ "id": row["id"] }))? {
-                // What the page changed since the file was loaded.
+                // What the page changed since the file was loaded, for an empty database only: later nobody changes a member by this file.
                 let version = |r: &Fields| r["version"].as_i64().unwrap_or(1);
-                if there["kind"] == json!("agent") && version(row) > version(&there) {
+                if first && there["kind"] == json!("agent") && version(row) > version(&there) {
                     self.tx
                         .update("user", json!({ "id": row["id"] }), row.clone().into())?;
                 }

@@ -275,6 +275,23 @@ impl Store {
         crate::ledger::write_changed(tx, &roles, &self.places.ledger)
     }
 
+    /// Writes the members whom the page changed into `people.toml`. False: somebody else has changed the file.
+    pub fn write_people(&mut self) -> Result<bool> {
+        let path = self.places.repository.join("tools/pm/people.toml");
+        let mut tx = self.begin()?;
+        let file = crate::people::look_at_file(&mut tx, &path)?;
+        if tx.changed() {
+            tx.commit(fields(json!({
+                "user": "server", "verb": "write_people", "fingerprint": "", "answer": "{}",
+            })))?;
+        }
+        // Killed here, the next look finds the old text, knows it, and writes.
+        if let crate::people::File::Write(words) = &file {
+            crate::people::write_file(&path, words)?;
+        }
+        Ok(!matches!(file, crate::people::File::Foreign))
+    }
+
     /// The table which says who goes on with what, for the PM to fill (DESIGN.md, 11.2).
     pub fn switch_table(&mut self) -> Result<String> {
         let now = (self.clock)();

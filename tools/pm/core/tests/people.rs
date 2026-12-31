@@ -457,3 +457,229 @@ fn no_load_of_the_roles_makes_a_member() {
     let refused = test.change("pm", &Request::Hello { take_over: false });
     assert_eq!(refused.unwrap_err().error, Code::NoUser);
 }
+
+/// Only what the page changed is written into the file; order and comments stay, and what somebody else wrote is left alone.
+#[test]
+fn what_the_page_changed_comes_into_the_file() {
+    let mut test = Test::nobody();
+    let first = "# The team.\n[[person]]\nid = \"chief\"  # the PM\nname = \"沈砚\"\nrole = \"pm\"\n\n[[person]]\nid = \"lin\"\nname = \"林舟\"\nrole = \"helper\" # for now\ngood_at = [\n  \"mf\", # since long\n]\n\n[[person]]\nid = \"zhou\"\nname = \"周牧\"\nrole = \"helper\"\nactive = true";
+    let path = test.folder.path().join("repository/tools/pm/people.toml");
+    std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+    std::fs::write(&path, first).unwrap();
+    let read = || std::fs::read_to_string(&path).unwrap();
+    test.done("server", load(first));
+    assert!(test.store.write_people().unwrap());
+    assert_eq!(read(), first, "nothing was changed");
+
+    test.done("human", change("chief", json!({ "good_at": ["mf"] })));
+    test.done(
+        "human",
+        change(
+            "lin",
+            json!({ "name": "林\"舟", "role": "java-engineer", "good_at": [] }),
+        ),
+    );
+    test.done("human", retire("zhou"));
+    test.done("human", add_person("wei-lan", "helper"));
+    assert!(test.store.write_people().unwrap());
+    let second = "# The team.\n[[person]]\nid = \"chief\"  # the PM\nname = \"沈砚\"\nrole = \"pm\"\ngood_at = [\"mf\"]\n\n[[person]]\nid = \"lin\"\nname = \"林\\\"舟\"\nrole = \"java-engineer\" # for now\ngood_at = []\n\n[[person]]\nid = \"zhou\"\nname = \"周牧\"\nrole = \"helper\"\nactive = false\n[[person]]\nid = \"wei-lan\"\nname = \"name of wei-lan\"\nrole = \"helper\"\n";
+    assert_eq!(read(), second);
+    // Until it is committed the page says that it is not in the file; changed again meanwhile, it is written again.
+    assert!(!test.page_of("wei-lan").member.in_file);
+    test.done("human", retire("wei-lan"));
+    assert!(test.store.write_people().unwrap());
+    let third = format!("{second}active = false\n");
+    assert_eq!(read(), third);
+
+    // Loaded from `main` it changes nobody.
+    let before = test.members();
+    let done = test.done("server", load(third.clone()));
+    assert_eq!(done.more, serde_json::Map::new());
+    assert_eq!(test.members(), before);
+    assert!(test.page_of("wei-lan").member.in_file);
+    assert!(test.store.write_people().unwrap());
+    assert_eq!(read(), third);
+
+    // Changed by hand, and not on `main` yet.
+    std::fs::write(&path, format!("{third}# mine\n")).unwrap();
+    assert!(
+        test.store.write_people().unwrap(),
+        "nothing is to be written"
+    );
+    test.done("human", activate("zhou"));
+    assert!(!test.store.write_people().unwrap());
+    assert!(read().ends_with("# mine\n"));
+    test.tables();
+}
+
+/// A form which a load takes, and in which nothing can be added or written below: the change is refused at once, with the reason, and
+/// the file never becomes one which no load takes.
+#[test]
+fn a_file_which_cannot_be_written_takes_no_change() {
+    let mut test = Test::nobody();
+    let one = "person = [ { id = \"chief\", name = \"沈砚\", role = \"pm\" }, { id = \"lin\", name = \"林舟\", role = \"helper\" } ]\n";
+    test.done("server", load(one));
+    for request in [add_person("wei-lan", "helper"), retire("lin")] {
+        let refused = test.refused("human", request);
+        assert_eq!(refused.error, Code::PersonInvalid);
+        let words = &refused.message;
+        assert!(
+            words.starts_with("people.toml cannot take this change: "),
+            "{words}"
+        );
+        assert!(
+            words.ends_with("Write it into the file by hand, or give it the form with [[person]]."),
+            "{words}"
+        );
+    }
+    // A value which stands there can be changed in this form too.
+    test.done("human", change("lin", json!({ "name": "林周" })));
+}
+
+/// Killed at any place, the next look puts it right, and a change which is taken back takes the text back.
+#[test]
+fn killed_while_the_file_is_written() {
+    let mut test = Test::nobody();
+    let path = test.folder.path().join("repository/tools/pm/people.toml");
+    std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+    let first = entry("chief", "沈砚", "pm", "");
+    let read = || std::fs::read_to_string(&path).unwrap();
+    let put = |words: &str| std::fs::write(&path, words).unwrap();
+    put(&first);
+    test.done("server", load(first.clone()));
+    let name = |n: &str| change("chief", json!({ "name": n }));
+    let second = entry("chief", "沈岩", "pm", "");
+    test.done("human", name("沈岩"));
+    assert!(test.store.write_people().unwrap());
+    // It was kept, and the file is still the old one.
+    put(&first);
+    assert!(test.store.write_people().unwrap());
+    assert_eq!(read(), second);
+    // The text of two changes ago is ours as well.
+    test.done("human", name("沈言"));
+    assert!(test.store.write_people().unwrap());
+    put(&second);
+    assert!(test.store.write_people().unwrap());
+    assert_eq!(read(), entry("chief", "沈言", "pm", ""));
+    // Taken back: the file is the one of `main` again.
+    test.done("human", name("沈砚"));
+    assert!(test.store.write_people().unwrap());
+    assert_eq!(read(), first);
+    assert!(test.page_of("chief").member.in_file);
+    test.tables();
+}
+
+/// Exchanged and passed on, in one file.
+#[test]
+fn names_change_hands() {
+    let chief = entry("chief", "沈砚", "pm", "");
+    let of = |names: [&str; 2], more: &str| {
+        let [a, b] = names.map(str::to_owned);
+        let (a, b) = (entry("a", &a, "helper", ""), entry("b", &b, "helper", ""));
+        format!("{chief}{a}{b}{more}")
+    };
+    let mut test = Test::nobody();
+    test.done("server", load(of(["甲", "乙"], "")));
+    let names = |test: &Test| -> Vec<String> {
+        let all = test.members();
+        all.iter()
+            .map(|m| m.split(' ').take(2).collect::<Vec<_>>().join(" "))
+            .collect()
+    };
+    let done = test.done("server", load(of(["乙", "甲"], "")));
+    assert_eq!(done.more["changed"], json!(["a", "b"]));
+    assert_eq!(names(&test), ["a 乙", "b 甲", "chief 沈砚"]);
+    // Passed on to the next one, and to a new member.
+    test.done(
+        "server",
+        load(of(["甲", "丙"], &entry("c", "乙", "helper", ""))),
+    );
+    assert_eq!(names(&test), ["a 甲", "b 丙", "c 乙", "chief 沈砚"]);
+    // The page gave the name to somebody else: told with its line, and nothing is changed.
+    test.done("human", change("b", json!({ "name": "丁" })));
+    let more = entry("c", "丁", "helper", "");
+    let refused = test.refused("server", load(of(["甲", "戊"], &more)));
+    assert_eq!(refused.details, ["line 15: b is called 丁 here"]);
+    test.tables();
+}
+
+/// A database of the form before members, with the users whom that program made by itself: it is taken along, and the confirmed file
+/// makes the team.
+#[test]
+fn a_database_of_form_4() {
+    let folder = tempfile::tempdir().unwrap();
+    let path = folder.path().join("pm.db");
+    let old = rusqlite::Connection::open(&path).unwrap();
+    for form in [
+        include_str!("../migrations/0003.sql"),
+        include_str!("../migrations/0004.sql"),
+    ] {
+        old.execute_batch(form).unwrap();
+    }
+    old.pragma_update(None, "user_version", 4).unwrap();
+    old.execute_batch(
+        "INSERT INTO role VALUES ('pm', '项目经理', 'pm', 1, 'pm'), ('java-engineer', 'Java 工程师', 'java', 0, 'author'), ('former', '旧成员', 'former', 0, 'helper');
+        INSERT INTO user (id, kind, name, role, active, created, retired, retire_reason) VALUES
+            ('human', 'human', '用户', NULL, 1, 5, NULL, NULL), ('server', 'system', '服务', NULL, 1, 5, NULL, NULL), ('pool', 'system', '测试机池', NULL, 1, 5, NULL, NULL),
+            ('pm', 'agent', '项目经理', 'pm', 1, 5, NULL, NULL), ('java-b', 'agent', 'Java 工程师乙', 'java-engineer', 1, 7, NULL, NULL),
+            ('x@T0001', 'agent', 'x@T0001', 'former', 0, 6, 6, 'from the old ledger');
+        INSERT INTO run (id, user, started) VALUES ('R0001', 'pm', 8), ('R0002', 'java-b', 8);
+        INSERT INTO item (id, kind, position, title, state) VALUES ('T0001', 'issue', 1, 'A', 'todo');
+        INSERT INTO entry (number, item, at, user, kind, text) VALUES (1, 'T0001', 9, 'pm', 'log', 'a'), (2, 'T0001', 9, 'x@T0001', 'log', 'b');",
+    )
+    .unwrap();
+    drop(old);
+    let mut store = pm_core::Store::open(&path).unwrap();
+    let server = Actor {
+        user: "server".into(),
+        run: None,
+    };
+    let own = |name: &str| {
+        let own = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("..");
+        std::fs::read_to_string(own.join(name)).unwrap()
+    };
+    for request in [
+        Request::LoadRoles { text: ROLES.into() },
+        Request::LoadEpics {
+            text: own("epics.toml"),
+        },
+        load(own("people.toml")),
+    ] {
+        store.change(&server, None, &request, None).unwrap();
+    }
+    let reader = store.reader().unwrap();
+    let all = |sql: &str| -> Vec<String> {
+        let mut found = reader.connection().prepare(sql).unwrap();
+        let rows = found.query_map([], |r| r.get(0)).unwrap();
+        rows.map(Result::unwrap).collect()
+    };
+    let members = all("SELECT id FROM user WHERE kind = 'agent'");
+    assert_eq!((members.len(), members[0].as_str()), (35, "shen-yan"));
+    let old = "SELECT id || ' ' || name || ' ' || coalesce(role, '-') || ' ' || active FROM user WHERE kind = 'old' ORDER BY id";
+    assert_eq!(
+        all(old),
+        [
+            "java-b java-b java-engineer 0",
+            "pm pm pm 0",
+            "x@T0001 x@T0001 - 0"
+        ]
+    );
+    assert_eq!(
+        all("SELECT user FROM entry ORDER BY number"),
+        ["shen-yan", "x@T0001"]
+    );
+    assert_eq!(
+        all("SELECT id FROM run WHERE ended IS NULL"),
+        Vec::<String>::new()
+    );
+    assert_eq!(
+        all("SELECT name FROM role WHERE name = 'former'"),
+        Vec::<String>::new()
+    );
+    let copy = folder.path().join("pm.db.before-5");
+    assert!(copy.exists(), "it was copied before");
+    // Opened again it is as it is.
+    drop(reader);
+    drop(store);
+    pm_core::Store::open(&path).unwrap();
+}

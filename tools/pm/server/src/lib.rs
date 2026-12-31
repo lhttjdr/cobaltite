@@ -323,13 +323,18 @@ impl Service {
             return Ok(Export::default());
         }
         let done = store.export()?;
-        let foreign = store.foreign()?;
+        let mut foreign = store.foreign()?;
+        let people = store.write_people();
+        if matches!(people, Ok(false)) {
+            foreign.push("tools/pm/people.toml".into());
+        }
         drop(store);
         let words = format!(
             "changed by hand, and not written over: {}",
             foreign.join(", ")
         );
         self.say("FOREIGN", (!foreign.is_empty()).then_some(words));
+        people?;
         Ok(done)
     }
 
