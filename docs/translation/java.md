@@ -1308,7 +1308,7 @@ Where the interpreter gives an address (`crates/cobaltite-interp/src`), and wher
   interpreter, whose states `KeyedFile.Reading` copies. For Micro Focus, `locksRecords(...)` says how the file
   locks its records, by its `LOCK MODE` and the directives, and `reading(...)` gives a `READ` its phrase for locks.
   `UNLOCK` (`unlock(...)`) frees those locks, and `COMMIT` and `ROLLBACK` those of all files
-  (`CobolFile.freeAllRecords()`). For GnuCOBOL there are no locks, and `UNLOCK` only sets the `FILE STATUS`.
+  (`CobolFile.freeAllRecords()`). For GnuCOBOL there are no locks for records, and `UNLOCK` only sets the `FILE STATUS`.
 - **The rules for files** are each followed alone, as in the interpreter: `asGnuCobol()` for the
   statuses of GnuCOBOL (`files.status`), `counted()`, `varying()` or `headed(...)` for the length before a record
   (`files.length-of-record`), for a file with keys too: an indexed file with `headed()` has the same bytes as one of `run`, `ofMicroFocus()` for lines (`files.line-sequential`), and `over(...)` and, for a relative file, `keepsRest()` for the rest of the

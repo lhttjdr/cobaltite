@@ -2692,6 +2692,10 @@ impl<'a> Translator<'a> {
             };
             self.method.line(code + ";");
         }
+        // The item of RETURNING has its value now (`undefined::call_forgotten_before`); that of INVOKE is told where `invoke` ends.
+        if let (Some(Returning::Item(a)), None, true) = (returning, &self.invoked, self.tracks_undefined()) {
+            self.defines(a, crate::looks::Form::There)?;
+        }
         if to.ir.is_initial {
             self.memory_outlives(id);
             self.start_anew(id);

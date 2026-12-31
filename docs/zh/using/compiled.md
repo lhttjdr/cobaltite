@@ -7,7 +7,7 @@
 | 程序 | 以前 | 现在 | 怎么办 |
 | --- | --- | --- | --- |
 | 有 `EXEC CICS` 或 `EXEC DLI`，或者第一个程序有 `DFHCOMMAREA`，启动时没有输入描述 | 运行到第一个 `EXEC`；如果始终执行不到 `EXEC`，则正常运行到结束，退出码是程序自己的 | 执行任何语句之前就结束，退出码为 3，即使运行永远执行不到 `EXEC` | [给出输入描述](#没有输入描述的-cics-或-dli) |
-| IBM 和 Micro Focus：一个程序用 `ADVANCING` 写记录顺序的 `EXTERNAL` 文件，另一个不用 | 写入文件 | 在没有 `ADVANCING` 的 `WRITE` 处结束，退出码为 3 | [在所有程序中写 `ADVANCING`](#external-文件有的用-advancing有的不用) |
+| IBM，以及 Micro Focus 的可变格式文件、设备或进程：一个程序用 `ADVANCING` 写记录顺序的 `EXTERNAL` 文件，另一个不用 | 写入文件 | 在没有 `ADVANCING` 的 `WRITE` 处结束，退出码为 3 | [在所有程序中写 `ADVANCING`](#external-文件有的用-advancing有的不用) |
 | 递归程序，其参数在前一次调用的 `LOCAL-STORAGE SECTION` 中 | 内层调用返回后，参数的值为 `X'00'` | 参数保持原值 | 无需处理 |
 | GnuCOBOL：以没有地址的记录作为参数 | 结束：`L is used, but it has no address` | 程序得到地址 `NULL`，与 cobc 3.2 相同 | 无需处理 |
 
@@ -34,10 +34,13 @@ sub/orders.cbl:0:0: the program needs CICS, but there is no `cics` in the descri
 
 ## EXTERNAL 文件：有的用 ADVANCING，有的不用
 
-**如果运行中有一个程序用 `ADVANCING` 写该文件，另一个程序中没有该短语的 `WRITE` 会结束运行。**
+**如果运行中有一个程序用 `ADVANCING` 写该文件，对 IBM，另一个程序中没有该短语的 `WRITE` 会结束运行。对 Micro Focus，只有当文件不在磁盘上，或并非在每个程序中都是固定格式时才会如此。**
 
 - IBM：手册有此要求（Enterprise COBOL 6.4 Language Reference 第 474 页）。
-- Micro Focus：没有页面禁止这样做，但也没有页面说明会写入什么，所以默认拒绝（`UFI052`）。
+- Micro Focus：如果每个程序都把磁盘上的文件描述为[固定格式的记录](files.md#同时有带和不带-advancing-的-write-的报表)，就会写入。不带该短语的 `WRITE` 只写记录区（HRLHLHPDFC0E）。对这种文件不再询问 `UFI052`，`cobaltite run` 也同样改变：
+  - 没有设置时，以前生成的程序在该处停止；现在会写入文件；
+  - 设置了 `UFI052=unguaranteed` 时，以前每条不带该短语的记录另起一行，相当于 `AFTER ADVANCING 1 LINE`，并给出警告；现在它紧接在已有内容之后，没有警告。要保留各行，请在这些 `WRITE` 中都写上 `AFTER ADVANCING 1 LINE`。如果这些程序在同一个源文件中，`check` 和 `lint` 会用 [`FIL003`](files.md#是哪个-write) 指出它们。
+- Micro Focus，某个程序中为可变格式的文件，以及设备或进程：没有页面说明会写入什么，所以默认拒绝（`UFI052`）。
   - 使用 `ASSIGN TO PRINTER` 的文件不受影响：在那里，没有该短语的 `WRITE` 相当于 `AFTER ADVANCING 1 LINE`（HRLHLHPDFC0E）。
 
 ```cobol
@@ -78,14 +81,23 @@ sub/orders.cbl:0:0: the program needs CICS, but there is no `cics` in the descri
        END PROGRAM S.
 ```
 
+使用 `--dialect IBM` 时：
+
 | 结果 | 显示 |
 | --- | --- |
 | 现在 | `OPEN`，然后是 `writing without ADVANCING to the EXTERNAL file F, which another program writes with ADVANCING` |
 | 以前 | `OPEN`、`END` |
 
-**怎么办：** 在所有程序中，给每个缺少该短语的 `WRITE` 写上 `AFTER ADVANCING 1 LINE`，没有该短语的 `WRITE` 在那里就是这个意思。
+使用 `--dialect MF`，并在两个程序中把 `OUTF` 写成 `"OUTF"` 时，显示 `OPEN` 和 `END`。文件 `OUTF` 的内容如下，`<LF>` 表示 x"0A"：
 
-对于 Micro Focus，程序也可以保持不变。此时文件与以前一样写入，相当于 `AFTER ADVANCING 1 LINE`，并给出警告：
+| 结果 | 字节 |
+| --- | --- |
+| 现在 | `aaaa<LF>bbbbeeeecccc<LF>` |
+| 以前设置 `UFI052=unguaranteed` 时，以及现在给每个不带该短语的 `WRITE` 写上 `AFTER ADVANCING 1 LINE` 时 | `<LF>aaaa<LF>bbbb<LF>eeee<LF>cccc<LF>` |
+
+**怎么办：** 在所有程序中，给每个缺少该短语的 `WRITE` 写上 `AFTER ADVANCING 1 LINE`。对 IBM，没有该短语的 `WRITE` 就是这个意思。
+
+对于 Micro Focus，被拒绝的程序也可以保持不变。此时文件与以前一样写入，相当于 `AFTER ADVANCING 1 LINE`，并给出警告：
 
 ```
 cobaltite compile --dialect MF --unspecified UFI052=unguaranteed program.cbl -o program

@@ -289,13 +289,21 @@ impl Machines {
             if held || freed || !look.tests.is_empty() || outside.over.contains(&name) {
                 continue;
             }
-            let free =
-                look.report.machines.iter().filter(|m| {
-                    m.answers && !look.drained(&m.id) && look.held_for(&m.id).is_none()
-                });
-            let full = |m: &&Sample| self.full(m, look.on.get(&m.id).copied().unwrap_or(0));
-            let emptiest = free.min_by(|a, b| full(a).total_cmp(&full(b)));
-            let action = emptiest.map_or(PROPOSE.into(), |m| {
+            // It is held for hours: the one with the most time left. Not one which ends soon, and not a full one: the delivery
+            // would wait there.
+            let full = |m: &Sample| self.full(m, look.on.get(&m.id).copied().unwrap_or(0));
+            let free = look.report.machines.iter().filter(|m| {
+                m.answers
+                    && !look.drained(&m.id)
+                    && look.held_for(&m.id).is_none()
+                    && self.left(m, now) > l.near_end * MINUTE
+                    && full(m) < 1.0
+            });
+            let best = free.min_by(|a, b| {
+                let time = self.left(b, now).cmp(&self.left(a, now));
+                time.then(full(a).total_cmp(&full(b)))
+            });
+            let action = best.map_or(PROPOSE.into(), |m| {
                 format!("pm machine hold {} {name}", m.id)
             });
             found.push(problem(

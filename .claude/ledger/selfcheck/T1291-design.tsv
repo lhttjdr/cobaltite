@@ -1,0 +1,16 @@
+# kind	what	evidence
+reader	who shows a number in Java: displayed asks shown_as_stored for each style but readable; EXHIBIT, READY TRACE and UPON go through it; functions.rs:235 asks readable or not alone	../../crates/cobaltite-java/src/texts.rs:1245 ../../crates/cobaltite-java/src/texts.rs:1331 ../../crates/cobaltite-java/src/functions.rs:235
+reader	P9: displayDigits, displayDigitsField, displayBinary, displayField and display are not changed: new methods stand beside them, so COMPAT, ROCKET and as-stored have the same output	../../crates/cobaltite-java/src/Cobol.java:2892
+valid	P1 P2: digits by the family, place by the style; TRAILING SEPARATE behind for IBM and Hitachi: NUM-778, 781, MDN-080, 084, HIT-181, 380	selfcheck/T1291-logs/rule-against-rows.log
+valid	P4: a zero with a minus from MOVE and from bytes: NUM-780, MDN-083, HIT-057, HIT-382	selfcheck/T1291-logs/rule-against-rows.log
+valid	P5: AB1 through a REDEFINES of the item is shown (the field path has a method of its own): NUM-781, MDN-084, HIT-383; 00} through the group ends Java with every style: MDN-086	selfcheck/T1291-logs/rule-against-rows.log
+valid	P6 P7: V, P, S9(4)V9 COMP-5, unsigned, RETURN-CODE: NUM-779, 780, MDN-081, 082, HIT-381	selfcheck/T1291-logs/rule-against-rows.log
+refusal	P3: UDI077 stays for SIGN TRAILING SEPARATE of Micro Focus, before the translation: MFD-22, the test at micro_focus.rs:4155	../../crates/cobaltite-ir/src/statements.rs:1974
+refusal	P8: national numbers stay refused in Java: "DISPLAY of N by the rule ... micro-focus", and for IBM "N, a number with USAGE NATIONAL": MDN-085, NUM-781	selfcheck/T1291-logs/rule-against-rows.log
+claim	P10: Hitachi has no row for COMP and COMP-5: run refuses them too	studies/T1291.md selfcheck/T1291-matrix.tsv
+claim	IBM: the values of the table of the Programming Guide (p. 362, 363) have the sign in front; Micro Focus "always formatted with a leading separate sign"	studies/T1291.md
+when	Style::SignInFront (IBM DISPSIGN(SEP), Hitachi URR070) and Style::MicroFocusSep with a sign; unsigned and every other style as today	../../crates/cobaltite-java/src/texts.rs:1250 ../../crates/cobaltite-java/src/texts.rs:1262
+told	P12: design: mf-display-numbers.md (the list of what Java refuses), mf-mainframe-dialects.md (table of refusals), hitachi-execution.md at three places: changed. With the code: hitachi.md:64, directives.md:593 and option-effects.md:1210 in en, zh, ja, texts written; rows HIT-057, 181, MDN-062, 073, MFD-20; not_yet.tsv:146. MDN-079 is ROCKET and stays. docs/evidence is not touched	selfcheck/T1291-logs/with-the-code.md
+told	P11: the tests which expect the refusal, each named with what it becomes	selfcheck/T1291-logs/with-the-code.md
+control	n.signed: MDN-081; the picture ends with +: HIT-181, NUM-778; displayBinary for IBM: NUM-781 (-32767); one digit more for Micro Focus: MDN-080; the field method: MDN-084; hasMinus of the value: MDN-083	by reading; the column of each dialect in the matrix
+question	cases.md: neighbours of the same rule (EXHIBIT, UPON, trace), special registers, values with P and V, bytes which are no number, a remedy which was tried (DISPSIGN"SEP" in the guide: dm and em ran in Java)	selfcheck/T1291-matrix.tsv
