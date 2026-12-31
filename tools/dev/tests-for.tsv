@@ -261,6 +261,8 @@ crates/cobaltite-project/	project cli:project cli:settings
 crates/cobaltite-rules/	@rules
 crates/cobaltite-rules/directive	@rules @directives
 crates/cobaltite-rules/libraries.tsv	@rules @library
+crates/cobaltite-rules/rules/	@rules cli:help
+crates/cobaltite-rules/dialects/	@rules cli:help
 crates/cobaltite-rules/src/libraries.rs	@rules @library
 crates/cobaltite-rules/src/oracle	@rules cli:procobol_statements
 crates/cobaltite-rules/src/unspecified.rs	@rules @policy
