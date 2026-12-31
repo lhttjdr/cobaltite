@@ -13,8 +13,12 @@ use crate::{fits, words, Forced};
 /// of EIBFN, which byte of it has which value.
 const RETURN_CODES: &[(u8, &str, usize, u8)] = &[
     (0x02, "INVREQ", 0, 0xe0),
-    (0x04, "EOF", 0, 0x04), (0x04, "EODS", 0, 0x10), (0x04, "EOC", 0, 0xc2), (0x04, "SIGNAL", 0, 0xe5), (0x04, "INVREQ", 0, 0xe0),
+    (0x04, "EOF", 0, 0x04), (0x04, "EODS", 0, 0x10), (0x04, "EOC", 1, 0x20), (0x04, "SIGNAL", 0, 0xe5), (0x04, "INVREQ", 0, 0xe0),
     (0x04, "LENGERR", 0, 0xe1), (0x04, "TERMERR", 0, 0xf1), (0x04, "TERMIDERR", 0, 0xe6), (0x04, "SYSIDERR", 0, 0xd0),
+    (0x04, "ENDINPT", 0, 0xc2), (0x04, "SESSIONERR", 0, 0xd2), (0x04, "SYSBUSY", 0, 0xd3), (0x04, "SESSBUSY", 0, 0xd4),
+    (0x04, "NOTALLOC", 0, 0xd5), (0x04, "WRBRK", 0, 0xe3), (0x04, "RDATT", 0, 0xe4), (0x04, "NOPASSBKRD", 0, 0xe7),
+    (0x04, "NOPASSBKWR", 0, 0xe8), (0x04, "IGREQCD", 0, 0xea), (0x04, "CBIDERR", 0, 0xeb), (0x04, "PARTNERIDERR", 0, 0xec),
+    (0x04, "NETNAMEIDERR", 0, 0xed), (0x04, "INBFMH", 1, 0x40), (0x04, "NOSTART", 3, 0xf6), (0x04, "NONVAL", 3, 0xf7),
     (0x06, "FILENOTFOUND", 0, 0x01), (0x06, "ILLOGIC", 0, 0x02), (0x06, "LOCKED", 0, 0x03), (0x06, "RECORDBUSY", 0, 0x05),
     (0x06, "INVREQ", 0, 0x08), (0x06, "NOTOPEN", 0, 0x0c), (0x06, "DISABLED", 0, 0x0d), (0x06, "ENDFILE", 0, 0x0f),
     (0x06, "IOERR", 0, 0x80), (0x06, "NOTFND", 0, 0x81), (0x06, "DUPREC", 0, 0x82), (0x06, "NOSPACE", 0, 0x83),
@@ -38,6 +42,8 @@ const RETURN_CODES: &[(u8, &str, usize, u8)] = &[
     (0x18, "INVREQ", 0, 0x01), (0x18, "RETPAGE", 0, 0x02), (0x18, "MAPFAIL", 0, 0x04), (0x18, "INVMPSZ", 0, 0x08),
     (0x18, "INVERRTERM", 0, 0x20), (0x18, "RTESOME", 0, 0x40), (0x18, "RTEFAIL", 0, 0x80), (0x18, "LENGERR", 0, 0xe1),
     (0x18, "WRBRK", 0, 0xe3), (0x18, "RDATT", 0, 0xe4), (0x18, "INVLDC", 1, 0x10), (0x18, "TSIOERR", 1, 0x80),
+    (0x18, "PARTNFAIL", 1, 0x02), (0x18, "INVPARTN", 1, 0x04), (0x18, "INVPARTNSET", 1, 0x08), (0x18, "UNEXPIN", 1, 0x20),
+    (0x18, "IGREQCD", 1, 0x40),
     (0x18, "OVERFLOW", 2, 0x01), (0x18, "EODS", 2, 0x04), (0x18, "EOC", 2, 0x08), (0x18, "IGREQID", 2, 0x10),
     (0x4a, "INVREQ", 3, 0x01),
 ];
@@ -94,10 +100,16 @@ pub trait Commands: Executes {
             function = [0x4a, 0x02];
         }
         self.eib_field("EIBFN").copy_from_slice(&function);
-        let resource = ["FILE", "QUEUE", "MAP", "PROGRAM", "TRANSID"].iter().find_map(|n| option(c, n));
-        if let Some(Value::Name(..)) = resource.filter(|_| !matches!(c.command, CicsCommand::Retrieve)) {
-            let name = ["FILE", "QUEUE", "MAP", "PROGRAM", "TRANSID"].iter().find(|n| has(c, n)).expect("it has one");
-            let (_, name) = self.name_with_bytes_in(c, name)?.unwrap_or_default();
+        // "Interval control: Transaction name", also with QUEUE (EIBRSRCE, SC34-7402-00, p. 904).
+        let names = if c.command == CicsCommand::Start { &["TRANSID"][..] } else { &["FILE", "QUEUE", "MAP", "PROGRAM", "TRANSID"] };
+        let resource = names.iter().find_map(|n| option(c, n).map(|value| (*n, value)));
+        if let Some((name, Value::Name(..))) = resource.filter(|_| !matches!(c.command, CicsCommand::Retrieve)) {
+            let (_, mut name) = self.name_with_bytes_in(c, name)?.unwrap_or_default();
+            // "Identifiers greater than eight characters in length are truncated" (note 3 there): only a queue of
+            // temporary storage can have such a name, and it keeps it.
+            if matches!(c.command, CicsCommand::ReadTs | CicsCommand::WriteTs | CicsCommand::DeleteTs) {
+                name.truncate(8);
+            }
             self.eib_text("EIBRSRCE", &name)?;
             if has(c, "FILE") {
                 self.eib_text("EIBDS", &name)?;
@@ -132,6 +144,20 @@ pub trait Commands: Executes {
                     c.text
                 ));
             }
+        }
+        // Note 2, "further information is provided in bytes 1 and 2", of which figure 6 (p. 899) has no X'0000', and note 6, the codes of
+        // VSAM in bytes 1 to 4 (figure 10, p. 901), of which no page of CICS has the values for an address without a record.
+        let cause = match condition {
+            "SESSIONERR" if found_row(c.function[0], condition) => {
+                "SESSIONERR of the description of the input in a program which uses EIBRCODE, as its bytes 1 and 2 tell the cause (figure 6 of EIBRCODE in the API reference), which the description does not give"
+            }
+            "ILLOGIC" if found_row(c.function[0], condition) => {
+                "ILLOGIC in a program which uses EIBRCODE, as its bytes 1 to 4 have the codes of VSAM (figure 10 of EIBRCODE in the API reference), which are not known here"
+            }
+            _ => "",
+        };
+        if !cause.is_empty() && self.program_uses("EIBRCODE") {
+            return wrong(format!("not supported: {cause}: {}", c.text));
         }
         self.eib_field("EIBRCODE").copy_from_slice(&code);
         for (field, place, n) in [("EIBRESP", &c.resp, number), ("EIBRESP2", &c.resp2, resp2)] {

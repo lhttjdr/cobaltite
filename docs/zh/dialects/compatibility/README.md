@@ -854,8 +854,8 @@ Micro Focus 中没有语句的 `ELSE` 或 `WHEN OTHER` 当作 `CONTINUE`，位�
 
 | 产品 | 版本 | 从中获得的内容 |
 | --- | --- | --- |
-| CICS Transaction Server | 5.2；`DOCUMENT`、`WEB`、EIBFN 的值和 `SYSIDERR` 的 EIBRCODE（图 5）取自 5.3，媒体类型和 CVDA 取自 5.4 和 5.5 的页面；功能传送取自 Intercommunication Guide 5.3（SC34-7415-00）；翻译器选项取自 Application Programming Guide 5.3（SC34-7401-00） | 命令，以及传送到远程系统的命令 |
-| CICS/MVS | 2.1.2（1991 年），用于 CICS TS 页面没有说明之处：CICS-Supplied Transactions（SC33-0511-1）和 Messages and Codes（SC33-0514-2） | CSPG 的链接及其级别 |
+| CICS Transaction Server | 5.2；`DOCUMENT`、`WEB`、浏览以及 EIBFN、EIBRCODE 和 EIBRSRCE 的值取自 5.3，媒体类型和 CVDA 取自 5.4 和 5.5 的页面；功能传送取自 Intercommunication Guide 5.3（SC34-7415-00）；翻译器选项取自 Application Programming Guide 5.3（SC34-7401-00） | 命令，以及传送到远程系统的命令 |
+| CICS/MVS | 2.1.2（1991 年），用于 CICS TS 页面没有说明之处：CICS-Supplied Transactions（SC33-0511-1）、Messages and Codes（SC33-0514-2）和 Application Programmer's Reference（SC33-0512-1） | CSPG 的链接及其级别；按输入顺序的文件中没有记录的地址 |
 | Language Environment | z/OS 1.13 | 符号反馈码 |
 | Micro Focus Unit Testing Framework | Visual COBOL 11.0，5.0 至 10.0 以及 Enterprise Developer 5.0 至 11.0 的页面与之相同；教程 CBVCEL00_1100_NAUT 和 CBVCEL00_1100_01_JVUT | 运行器 `cobaltite test`（解释执行、编译后执行 `--compiled` 和 Java 中执行 `--java`）、`mfunit.cpy`、单元测试例程、报告、每个测试用例的覆盖率（`--coverage`，[coverage.md](../../execution/coverage.md#单元测试)）；参见 [mfunit.md](../../execution/mfunit.md) |
 | Hitachi HiRDB | 10 | SQLCA、SQLDA、SQLCSNA |
@@ -1046,7 +1046,7 @@ Micro Focus 中没有语句的 `ELSE` 或 `WHEN OTHER` 当作 `CONTINUE`，位�
 | 指针、`ADDRESS OF`、`ALLOCATE`、`FREE`、`BASED`、`PROCEDURE-POINTER`、`FUNCTION-POINTER`、`PROGRAM-POINTER`、`SET … TO ENTRY` | ✔ 与解释器中相同，使用其地址 |
 | `EXEC SQL`，包括 `PREPARE`、`EXECUTE`、游标、`DESCRIBE`、`SQLDA` 和 `WHENEVER` | ✔ 使用输入描述，其中写明了[它给出的结果](../../using/input/sql.md#sql)，与 `run --input` 相同 |
 | `EXEC CICS` | ◐ 使用输入描述，与 `run --input` 相同；如果新链接级别上的某个程序的存储仍带有 `COMMAREA`，或其地址已被给出，`LINK` 会以不支持为由结束运行（参见 [native.md](../../translation/native.md)）；`START` 启动的任务在第一个任务之后执行，与 `run` 相同；功能传送和容器的代码页与 `run` 相同。在 `CHARSET"EBCDIC"` 下只运行字符仅为名字和 CICS 设定的文本的命令，EIB 为 EBCDIC，以及到只有描述说明的程序的 `LINK` 和 `XCTL`，其值转换为 EBCDIC 后放入；其余拒绝（[CHARSET"EBCDIC"](../../execution/cics.md#charsetebcdic)） |
-| DL/I | ◐ `EXEC DLI` 使用输入描述，与 `run --input` 相同，PCB 作为第一个程序的参数，以及 `CALL 'CBLTDLI'` 和 `CALL 'AIBTDLI'`，其实参中[只有调用用到的字节](../../using/input/README.md#只填了一部分的-io-区)需要有值 |
+| DL/I | ◐ `EXEC DLI` 使用输入描述，与 `run --input` 相同，PCB 作为第一个程序的参数，以及 `CALL 'CBLTDLI'` 和 `CALL 'AIBTDLI'`，其实参中[只有调用用到的字节](../../using/input/README.md#只填了一部分的-io-区)需要有值；`ISRT` 中 `F` 与 `L` 并用而没有页面说明哪个算数时被拒绝（`UDL005`） |
 | `JSON GENERATE`、`JSON PARSE`、`XML GENERATE`、`XML PARSE` | ✔ 与 `run` 中相同 |
 | 面向对象 COBOL | ◐ Micro Focus 的用 COBOL 编写的类，带类库的 Base 和 Behavior，以及 `NIL` 和空对象引用所指的 NilObject，CharacterArray、ByteArray、各集合类和内在数据的类，还有类扩展、类的 `PROCEDURE DIVISION`（设置其类对象的数据）和 `WITH DATA`，以及 SortedCollection、Callback、entryCallback、Filename 和带 Base 的 "raiseException" 的 ExceptionManager（运行库调用它们的排序方法、方法、程序和异常处理程序），与 `run` 相同；与 `run` 一样拒绝：`METHOD-ID` 中 `OBJECT` 段的 `STATIC`、`EXTENSION`、`REDEFINE` 和 `ASYNC`，并默认拒绝与超类的 `PRIVATE` 方法同名的方法（[列表](oo-micro-focus.md#方法和-invoke)，HRLHLHPDFX06）；执行时拒绝：Callback 或 entryCallback 的 "invoke" 的 `RETURNING` 后不是对象引用的数据项；编译时拒绝：`run` 执行的条件 `IS INSTANCE OF`（HRLHLHPDF60M）。IBM ✘ |
 

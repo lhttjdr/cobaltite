@@ -304,6 +304,9 @@ The points in the registry now, with the levels that can accept them. A test kee
 | `UCI050` | `unspecified.cics.header-after-eventual` | unknown | CICS | refuse |
 | `UCI051` | `unspecified.cics.commarea-and-channel` | unknown | CICS | refuse |
 | `UCI052` | `unspecified.cics.item-in-record-of-eib-address` | unknown | CICS | refuse |
+| `UCI053` | `unspecified.cics.key-length-after-zero` | unknown | CICS | refuse |
+| `UCI054` | `unspecified.cics.key-length-zero-with-equal` | undefined | CICS | refuse |
+| `UCI056` | `unspecified.cics.browse-position-after-notfnd` | unknown | CICS | refuse |
 | `UDI001` | `unspecified.directives.command-line-ebcdic` | unknown | MF | refuse |
 | `UDI003` | `unspecified.directives.flag-lacks` | unknown | MF | refuse |
 | `UDI004` | `unspecified.directives.noacu-after-acu` | unknown | MF | refuse |
@@ -367,6 +370,7 @@ The points in the registry now, with the levels that can accept them. A test kee
 | `UDI083` | `unspecified.directives.binlit-numeric-size` | unknown | MF | refuse |
 | `UDI084` | `unspecified.directives.native-ebcdic-place` | unknown | MF | refuse, unguaranteed |
 | `UDL004` | `unspecified.dli.short-concatenated-key` | unknown | DLI | refuse |
+| `UDL005` | `unspecified.dli.first-and-last-of-insert` | unknown | DLI | refuse |
 | `UDT042` | `unspecified.data.parenthesized-nonnumeric-operand-mf` | undefined | MF | refuse, unguaranteed |
 | `UDT043` | `unspecified.data.string-into-number-mf` | undefined | MF | refuse, unguaranteed |
 | `UDT044` | `unspecified.data.operator-before-condition-name-gc` | unknown | GC | refuse, measured |
@@ -888,11 +892,13 @@ The points in the registry now, with the levels that can accept them. A test kee
   - Asked at a `CALL`, `CANCEL`, `SET ... TO ENTRY` or `ADDRESS OF PROGRAM` whose result depends on whether `PROGRAM-ID. sub.` without quotation marks is `sub` (HRCDRHCDIR1R) or `SUB` (HRLHLHCLANU005). A `CALL` without `ON EXCEPTION` which one reading alone lets go on settles the reading for the run, and nothing after it is asked.
   - Asked too at a `SET ... TO ENTRY` or `ADDRESS OF PROGRAM` whose name has a capital letter, with `NOCASE` and `FOLD-CALL-NAME"LOWER"`: the directive does not affect that name (HRCDRHCDIR3F).
   - `unguaranteed`: names are as they are written. Java stops at the point and refuses that level.
-- `UCI001` to `UCI052` (CICS): no level accepts them, as no source may be measured for CICS and none has a recorded choice. The search of each is in [evidence.md](evidence/cics-mq.md#cics-and-dli-points-no-manual-settles).
+- `UCI001` to `UCI056` (CICS): no level accepts them, as no source may be measured for CICS and none has a recorded choice. The search of `UCI053` and `UCI054` is in [evidence.md](evidence/cics-mq.md#cics-key-length-after-zero), that of `UCI056` in [its own section](evidence/cics-mq.md#cics-browse-after-notfnd), that of each other one in [the common one](evidence/cics-mq.md#cics-and-dli-points-no-manual-settles).
+  - `UCI053`, `UCI054` and `UCI056` are about browses: [who is affected and what to write instead](execution/cics.md#browses-which-changed).
   - The places found while running decide without the policy of the program, which gives the same refusal at every level; those found when lowering (`UCI051`, `UCI052`) use it.
   - With `--unspecified unguaranteed` (or `measured`) a CICS point still refuses: a place found while running gives the text of level `refuse`, one found when lowering says that the level was asked but no choice is recorded (or no source may be measured), and both end with "no level accepts it" (`cics_points_are_refused_at_every_level`).
   - Codes of the inventory which are no points are retired in `cics.toml` and `dli.toml`, with the reason.
 - `UDL004` (DL/I): `KEYS` of `EXEC DLI` with fewer bytes than the concatenated key of the segment has, by `KEYLENGTH`, by the number of occurrences of a group, or as a part. The pages tell what `KEYLENGTH` is, not what a shorter one does (EXEC DLI Commands for CICS and IMS, SC18-7811-02, p. 40). No level accepts it, as no source may be measured for DL/I and none has a recorded choice. The search is in [evidence.md](evidence/cics-mq.md#cics-and-dli-short-concatenated-key).
+- `UDL005` (DL/I): `ISRT` with the command codes `F` and `L` in one search argument, of a segment with `insert = "here"` where others of its type without a key or with an equal key are. The pages tell what each code does (SC19-3647-01, pp. 28, 218-220; SH20-9026-4, p. 3.5), not both together. No level accepts it, for the same reason. What to write instead: [DL/I](execution/dli.md#calls-which-changed). The search is in [evidence.md](evidence/cics-mq.md#cics-and-dli-first-and-last).
 - `UDI006`: HRCDRHCDIR2J of Visual COBOL calls the behaviour undefined. No level accepts it.
 - `UDI007`: the page of `DBCS` gives `NODBCS` as the default, with 2.1 to 4.0 on every platform and with the other versions from level 12 on UNIX, while `DIALECT"MF"`, the default dialect, sets `DBCS"3"` (HRCDRHCDIR2I, HRCDRHCDIR2P, HRCDRHCDIRB7; rhcdir2i, rhcdirb7). At levels 8 to 10 on every platform, and at level 11 on Windows, the default of `MF` does so (cyadir of Object COBOL 4.1; System Reference Volume 2, B2433-90046; mcdire of Net Express 3.0 and 3.1). A program which gives neither `DBCS` nor `NODBCS` and uses a DBCS item is refused by default. `unguaranteed` takes `DBCS"3"` with a warning; `measured` refuses, as no source may be measured for MF.
 - `UDI008`: with 2.2 to 2.3 the page of `CHECKREFMOD` (GUID-874F9C72 of Enterprise Developer 2.3) turns on the check of the bounds of reference modification, with no restriction, but does not tell what a failed check does, and HRCDRHCDIR0D of the same book says managed COBOL. `$SET CHECKREFMOD` at those levels is refused at every level of the policy, as there is no value to take; from 2.3 Update 1 on the pages restrict it to managed or JVM COBOL, which is not made here.
