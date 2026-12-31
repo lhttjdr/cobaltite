@@ -2136,7 +2136,10 @@ impl<'a> Lowerer<'a> {
             );
         }
         let size = self.size_of_external(id)?;
-        let nulls = self.nulls_of(&[id])?;
+        // Those of the records which redefine it too, whose storage it is.
+        let items = &self.program.items;
+        let is_of_it = |&i: &ItemId| items[i].parent.is_none() && std::iter::successors(Some(i), |&i| items[i].redefines).last() == Some(id);
+        let nulls = self.nulls_of(&(0..items.len()).filter(is_of_it).collect::<Vec<_>>())?;
         self.externals.push(External { name, external_name, size, of_file: false, first: self.first_of_external(), nulls });
         Ok(self.externals.len() - 1)
     }
@@ -2170,19 +2173,31 @@ impl<'a> Lowerer<'a> {
                 nulls.extend(self.offsets(i)?.into_iter().map(|at| (at, size)));
             }
         }
-        nulls.extend(self.null_bytes_of(records)?.into_iter().map(|at| (at, 1)));
+        nulls.extend(self.null_bytes_of(records)?.into_iter().map(|(_, at)| (at, 1)));
         Ok(nulls)
     }
 
-    /// [MF] Where the null bytes of COMP-6"1" are in the storage of these records: "a byte containing a zero" (compatibility-guide-32).
-    pub(crate) fn null_bytes_of(&self, records: &[ItemId]) -> Result<Vec<usize>> {
+    /// [MF] The null bytes of COMP-6"1" in these records, each with its record and where it is in it: "a byte containing a zero"
+    /// (compatibility-guide-32 of COBOL for UNIX, HP MPE/iX 5.0). That it is there in a redefinition too, where it lies behind what is
+    /// redefined, is ours, as is that the bytes of what is redefined stay (SHS-185). Each occurrence is looked at by itself.
+    pub(crate) fn null_bytes_of(&self, records: &[ItemId]) -> Result<Vec<(ItemId, usize)>> {
+        let items = &self.program.items;
         let mut out = Vec::new();
-        for (i, item) in self.program.items.iter().enumerate() {
-            let is_redefined = std::iter::successors(Some(i), |&i| self.program.items[i].parent).any(|i| self.program.items[i].redefines.is_some());
-            let has_null_byte = item.parent.is_some() && !is_redefined && sem::storage::null_byte_before(item, &self.program.settings.rules);
-            if has_null_byte && records.contains(&self.program.record_of(i)) {
-                out.extend(self.offsets(i)?.into_iter().map(|at| at - 1));
+        for (i, item) in items.iter().enumerate() {
+            let record = self.program.record_of(i);
+            if item.parent.is_none() || !sem::storage::null_byte_before(item, &self.program.settings.rules) || !records.contains(&record) {
+                continue;
             }
+            // Where the occurrences of what the groups around it redefine start, in order, and how long one is.
+            let mut redefined = Vec::new();
+            for group in std::iter::successors(item.parent, |&i| items[i].parent) {
+                let Some(first) = std::iter::successors(items[group].redefines, |&i| items[i].redefines).last() else { continue };
+                let mut starts = self.offsets(first)?;
+                starts.sort_unstable();
+                redefined.push((starts, self.layout(first, &items[first].node)?.size as usize));
+            }
+            let is_redefined = |at: usize| redefined.iter().any(|(starts, size)| starts[..starts.partition_point(|&s| s <= at)].last().is_some_and(|s| at < s + size));
+            out.extend(self.offsets(i)?.into_iter().map(|at| at - 1).filter(|&at| !is_redefined(at)).map(|at| (record, at)));
         }
         Ok(out)
     }
@@ -2262,22 +2277,11 @@ impl<'a> Lowerer<'a> {
                         out.push((r.1, vec![byte; size.min(self.size - r.1)]));
                     }
                 }
-                // [MF] The null bytes of COMP-6"1", also in the record area of a file. "The padding byte [...] is therefore included in any
-                // redefinition of group fields" (compatibility-guide-32 of COBOL for UNIX, HP MPE/iX 5.0): in one it is this one's where
-                // it lies behind what is redefined, whose own bytes stay.
-                for (i, item) in p.items.iter().enumerate() {
-                    let is_own = self.records.get(&p.record_of(i)).is_some_and(|r| r.0 == Area::Own);
-                    let at = item.layout.map_or(0, |l| l.offset);
-                    let first = |i: ItemId| std::iter::successors(p.items[i].redefines, |&i| p.items[i].redefines).last();
-                    let is_of_first = |i: ItemId| first(i).is_some_and(|f| p.items[f].layout.is_none_or(|l| at <= l.offset + l.total()));
-                    let is_redefined = std::iter::successors(Some(i), |&i| p.items[i].parent).any(is_of_first);
-                    if !is_own || is_redefined || item.parent.is_none() || !sem::storage::null_byte_before(item, &p.settings.rules) {
-                        continue;
-                    }
-                    match self.everywhere(i, vec![0]) {
-                        Ok(values) => out.extend(values.into_iter().map(|(address, byte)| (address - 1, byte))),
-                        Err(e) => self.fail(e),
-                    }
+                // [MF] The null bytes of COMP-6"1", also in the record area of a file.
+                let own: Vec<ItemId> = self.records.iter().filter(|(_, r)| r.0 == Area::Own).map(|(&i, _)| i).collect();
+                match self.null_bytes_of(&own) {
+                    Ok(places) => out.extend(places.into_iter().map(|(record, at)| (self.records[&record].1 + at, vec![0]))),
+                    Err(e) => self.fail(e),
                 }
                 out.extend(self.indexes.iter().filter(|i| i.0 == Area::Own).map(|&(_, address)| (address, vec![byte; self.index_size()])));
                 let has_object = p.items.iter().enumerate().any(|(i, item)| item.usage == Usage::ObjectReference && self.returning == Some(p.record_of(i)));

@@ -2368,7 +2368,7 @@ impl Lowerer<'_> {
         let mut bytes = vec![byte; to.size];
         // The null bytes of COMP-6"1" are as at the start, where the area has the value of DEFAULTBYTE too.
         let records = described.records.clone();
-        for at in self.around(program).map_or(&*self, |(_, l)| l).null_bytes_of(&records)? {
+        for (_, at) in self.around(program).map_or(&*self, |(_, l)| l).null_bytes_of(&records)? {
             if let Some(b) = bytes.get_mut(at) {
                 *b = 0;
             }

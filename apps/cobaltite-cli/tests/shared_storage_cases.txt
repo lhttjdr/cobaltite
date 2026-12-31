@@ -6476,7 +6476,7 @@ goback.
 --- out
 not null
 not null
-=== shs-185-comp6 COMP-6"1": the null byte before an item behind the first description (HRCDRHCDIR2L (VC 11.0 ja); HRCDRHCDIR21 (VC 11.0 ja); compatibility-guide-32 (HP MPE/iX 5.0))
+=== shs-185-comp6 COMP-6"1": the null byte before an item behind the first description (ours; HRCDRHCDIR2L and HRCDRHCDIR21 (VC 11.0 ja); compatibility-guide-32 (HP MPE/iX 5.0))
 --- status 0 dialect MF compiled yes java yes
 $SET COMP-6"1"
 identification division.
@@ -6500,7 +6500,7 @@ space
 null
 spaces
 00000000000007
-=== shs-185-comp6in COMP-6"1": the same in a group, and none in the bytes of the first description (HRCDRHCDIR2L (VC 11.0 ja); HRCDRHCDIR21 (VC 11.0 ja); compatibility-guide-32 (HP MPE/iX 5.0))
+=== shs-185-comp6in COMP-6"1": the same in a group, and none in the bytes of the first description (ours; HRCDRHCDIR2L and HRCDRHCDIR21 (VC 11.0 ja); compatibility-guide-32 (HP MPE/iX 5.0))
 --- status 0 dialect MF compiled yes java yes
 $SET COMP-6"1"
 identification division.
@@ -6521,6 +6521,146 @@ if a = spaces display 'spaces' else display 'other' end-if
 if s(5:1) = low-value display 'null' else display 'other' end-if
 if s(6:6) = spaces display 'spaces' else display 'other' end-if
 goback.
+--- out
+spaces
+null
+spaces
+=== shs-185-comp6tab COMP-6"1": of two occurrences the null byte of the second one lies behind the first description (ours; HRCDRHCDIR2L and HRCDRHCDIR21 (VC 11.0 ja); compatibility-guide-32 (HP MPE/iX 5.0))
+--- status 0 dialect MF compiled yes java yes
+$SET COMP-6"1"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic x(4).
+01 r redefines a.
+   05 t occurs 2.
+      10 c pic 9(14) comp-6.
+01 s redefines a pic x(14).
+procedure division.
+if s(1:7) = spaces display 'spaces' else display 'other' end-if
+if s(8:1) = low-value display 'null' else display 'other' end-if
+if s(9:6) = spaces display 'spaces' else display 'other' end-if
+goback.
+--- out
+spaces
+null
+spaces
+=== shs-185-comp6tabin COMP-6"1": the same in a table of groups (ours; HRCDRHCDIR2L and HRCDRHCDIR21 (VC 11.0 ja); compatibility-guide-32 (HP MPE/iX 5.0))
+--- status 0 dialect MF compiled yes java yes
+$SET COMP-6"1"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 g.
+   05 u occurs 2.
+      10 a pic x(4).
+      10 r redefines a.
+         15 t occurs 2.
+            20 c pic 9(14) comp-6.
+      10 s redefines a pic x(14).
+procedure division.
+if s(1)(1:7) = spaces display 'spaces' else display 'other' end-if
+if s(1)(8:1) = low-value display 'null' else display 'other' end-if
+if s(1)(9:6) = spaces display 'spaces' else display 'other' end-if
+if s(2)(1:7) = spaces display 'spaces' else display 'other' end-if
+if s(2)(8:1) = low-value display 'null' else display 'other' end-if
+if s(2)(9:6) = spaces display 'spaces' else display 'other' end-if
+goback.
+--- out
+spaces
+null
+spaces
+spaces
+null
+spaces
+=== shs-185-comp6ext COMP-6"1": an EXTERNAL record (ours; HRCDRHCDIR2L and HRCDRHCDIR21 (VC 11.0 ja); compatibility-guide-32 (HP MPE/iX 5.0))
+--- status 0 dialect MF compiled yes java yes
+$SET COMP-6"1"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a external pic x(4).
+01 r redefines a.
+   05 r1 pic x(4).
+   05 c pic 9(14) comp-6.
+01 s redefines a pic x(11).
+procedure division.
+if s(1:4) = spaces display 'spaces' else display 'other' end-if
+if s(5:1) = low-value display 'null' else display 'other' end-if
+if s(6:6) = spaces display 'spaces' else display 'other' end-if
+goback.
+--- out
+spaces
+null
+spaces
+=== shs-185-comp6extf COMP-6"1": the record of an EXTERNAL file and of another one (ours; HRCDRHCDIR2L and HRCDRHCDIR21 (VC 11.0 ja); compatibility-guide-32 (HP MPE/iX 5.0))
+--- status 0 dialect MF compiled yes java no
+$SET COMP-6"1"
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+    select f assign to 'f.dat' organization sequential.
+    select e assign to 'e.dat' organization sequential.
+data division.
+file section.
+fd f.
+01 r.
+   05 a pic x(4).
+   05 b redefines a.
+      10 b1 pic x(4).
+      10 c pic 9(14) comp-6.
+fd e external.
+01 q.
+   05 a pic x(4).
+   05 b redefines a.
+      10 b1 pic x(4).
+      10 c pic 9(14) comp-6.
+procedure division.
+if r(1:4) = spaces display 'spaces' else display 'other' end-if
+if r(5:1) = low-value display 'null' else display 'other' end-if
+if r(6:6) = spaces display 'spaces' else display 'other' end-if
+if q(1:4) = spaces display 'spaces' else display 'other' end-if
+if q(5:1) = low-value display 'null' else display 'other' end-if
+if q(6:6) = spaces display 'spaces' else display 'other' end-if
+goback.
+--- not yet (java) not supported in Java: R is used as a whole, and a part of it only by the item which REDEFINES it, or not at all
+--- out
+spaces
+null
+spaces
+spaces
+null
+spaces
+=== shs-185-comp6fdc COMP-6"1": FDCLEAR gives the record area what it has at the start (ours; HRCDRHCDIR2L and HRCDRHCDIR21 (VC 11.0 ja); compatibility-guide-32 (HP MPE/iX 5.0))
+--- status 0 dialect MF compiled yes java no
+$SET COMP-6"1" FDCLEAR
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+    select f assign to 'f.dat' organization sequential.
+data division.
+file section.
+fd f.
+01 r.
+   05 a pic x(4).
+   05 b redefines a.
+      10 b1 pic x(4).
+      10 c pic 9(14) comp-6.
+procedure division.
+open output f
+move all 'x' to r write r
+if r(1:4) = spaces display 'spaces' else display 'other' end-if
+if r(5:1) = low-value display 'null' else display 'other' end-if
+if r(6:6) = spaces display 'spaces' else display 'other' end-if
+close f goback.
+--- not yet (java) not supported in Java: write r
 --- out
 spaces
 null
@@ -6886,6 +7026,24 @@ else if r(5:2) = spaces display 'spaces'
 else display 'other' end-if end-if
 goback.
 --- out
+spaces
+=== shs-188-extobject an object reference in the longer redefinition of an EXTERNAL record is null (HRLHLHPDF40R (ED 2.1 en))
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a external pic x(4).
+01 r redefines a.
+   05 r1 pic x(4).
+   05 o object reference.
+   05 r2 pic x(2).
+procedure division.
+if o = null display 'null' else display 'other' end-if
+if r2 = spaces display 'spaces' else display 'other' end-if
+goback.
+--- out
+null
 spaces
 === shs-189-mf the subscript is in the program inside (HRCDRHCDIR2L (VC 11.0 ja); HRCDRHCDIR1H and HRCDRHCDIR1I (VC 11.0 ja))
 --- status 0 dialect MF compiled yes java yes
