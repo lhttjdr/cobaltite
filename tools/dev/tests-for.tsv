@@ -51,6 +51,7 @@ apps/cobaltite-cli/src/flow_trace.rs	cli:flow_trace
 apps/cobaltite-cli/src/format.rs	cli:format cli:format_encoding cli:format_corpus
 apps/cobaltite-cli/src/index_cache.rs	cli:graph cli:copybooks
 apps/cobaltite-cli/src/java.rs	cli:library_routines_java cli:compile
+apps/cobaltite-cli/src/ids.rs	cli:json cli:lint
 apps/cobaltite-cli/src/json.rs	cli:json
 apps/cobaltite-cli/src/lib.rs	cli:help cli:input cli:settings
 apps/cobaltite-cli/src/lint.rs	cli:lint cli:lint_names cli:lint_scope cli:lint_file cli:lint_cics
@@ -173,6 +174,7 @@ crates/cobaltite-ir/src/strings.rs	@strings
 crates/cobaltite-ir/src/syntax.rs	@language
 crates/cobaltite-ir/src/checks.rs	@unknown cli:file_cases cli:flow_trace
 crates/cobaltite-ir/src/looked_at.rs	cli:hitachi_cases
+crates/cobaltite-ir/src/reach.rs	@calls
 crates/cobaltite-ir/src/undefined.rs	@unknown
 crates/cobaltite-ir/src/unknown.rs	@unknown
 crates/cobaltite-ir/src/unused_half.rs	@arithmetic

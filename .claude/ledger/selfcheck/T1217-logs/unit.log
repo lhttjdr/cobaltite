@@ -515,3 +515,14 @@ test rows_have_the_marks_of_the_graph ... ok
 test graph_has_items ... ok
     Finished `dev` profile [optimized] target(s) in 0.22s
 test table_cases has been running for over 60 seconds
+test table_cases ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 232.56s
+
+     Running tests/two_runs.rs (/home/ubuntu/t/debug/build/cobaltite-cli/676dd59c8b95e1fd/out/two_runs-676dd59c8b95e1fd)
+
+running 110 tests
+    Finished `dev` profile [optimized] target(s) in 0.72s
+warning: UFI024 unspecified.files.one-path-in-run-unit, unknown: what two files of one run unit do which are open at once on the same path, one of them not for INPUT, in COBOL 3.2, Object COBOL 4.1 and the levels up to 10: whether each sees what the other writes, and what is in the file in the end: opened is used, which no manual guarantees (the OPEN succeeds, as those versions do not check it, and each file reads and writes on its own) (reached 1 times)
+warning: UFI028 unspecified.files.sequential-change-of-deleted-record, unknown: the status of a REWRITE or DELETE with sequential access when another file of the run unit deleted the record after the READ, in other dialects than GnuCOBOL: no-record is used, which no manual guarantees (the status is 23, as for a record which is not there with another access, and nothing is changed) (reached 1 times)
+warning: UFI028 unspecified.files.sequential-change-of-deleted-record, unknown: the status of a REWRITE or DELETE with sequential access when another file of the run unit deleted the record after the READ, in other dialects than GnuCOBOL: no-record is used, which no manual guarantees (the status is 23, as for a record which is not there with another access, and nothing is changed) (reached 1 times)
