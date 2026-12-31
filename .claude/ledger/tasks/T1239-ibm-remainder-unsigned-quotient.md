@@ -2,7 +2,7 @@
 id: T1239
 title: "IBM: the remainder for a negative quotient with an unsigned identifier-3 is a point"
 short: "IBM：商为负而接收项无符号时的余数，手册未写"
-state: open
+state: todo
 priority: medium
 size: S
 estimate_h: 1

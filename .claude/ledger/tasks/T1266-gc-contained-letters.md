@@ -2,7 +2,7 @@
 id: T1266
 title: "GnuCOBOL: run does not find a contained program in other letters, the index does (IDX-032); check by Linker::find too"
 short: "GnuCOBOL：内含程序名大小写在索引中与运行不一致"
-state: open
+state: todo
 priority: medium
 size: S
 estimate_h: 1.5

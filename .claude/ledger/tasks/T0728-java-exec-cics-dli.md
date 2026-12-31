@@ -1,7 +1,7 @@
 ---
 id: T0728
 title: Java - EXEC CICS and DL/I with a description of the input: size and split
-state: planned
+state: todo
 priority: medium
 owner: java-engineer
 size: S

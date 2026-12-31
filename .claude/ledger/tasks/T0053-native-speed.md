@@ -2,7 +2,7 @@
 id: T0053
 title: "Native speed: division and PERFORM in the code"
 owner: runtime-engineer
-state: planned
+state: todo
 priority: low
 size:
 estimate_h:

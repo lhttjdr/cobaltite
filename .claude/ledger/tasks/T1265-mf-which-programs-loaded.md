@@ -2,7 +2,7 @@
 id: T1265
 title: "Micro Focus: which programs are loaded: AA.cbl holding BB beside BB.cbl holding AA calls the wrong program; a copy of a file with the same PROGRAM-ID ends the run"
 short: "Micro Focus：多文件时调用到错误的程序"
-state: open
+state: todo
 priority: high
 size: M
 estimate_h: 3

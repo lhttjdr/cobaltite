@@ -2,7 +2,7 @@
 id: T1294
 title: MF user functions in Java: recursion and function calls
 short: Java：MF 自定义函数（递归与调用）
-state: planned
+state: todo
 priority: high
 size: M
 estimate_h: 9

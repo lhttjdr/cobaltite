@@ -2,7 +2,7 @@
 id: T1216
 title: "Object COBOL: the 23 points settled by the search run or raise their exception"
 short: "面向对象类库：23 个已查清的点改为可执行"
-state: open
+state: todo
 priority: medium
 size: M
 estimate_h: 5

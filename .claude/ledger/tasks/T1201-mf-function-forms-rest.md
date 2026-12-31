@@ -2,7 +2,7 @@
 id: T1201
 title: "Micro Focus user functions, forms: slices 5 to 14"
 short: "Micro Focus 用户函数写法：其余 10 片"
-state: open
+state: todo
 priority: high
 size: L
 estimate_h: 14

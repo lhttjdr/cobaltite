@@ -1,7 +1,7 @@
 ---
 id: T0741
 title: Small refusals of valid settings: acu_library, ansi_input_mode, SRCFORMAT(EXTEND), currency symbols F and f, RM redefinition with SYNC RIGHT
-state: planned
+state: todo
 priority: low
 owner: runtime-engineer
 size: M

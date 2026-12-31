@@ -2,7 +2,7 @@
 id: T1134
 title: Micro Focus - CHAIN is refused
 short: MF：CHAIN 语句
-state: ready-to-merge
+state: merge-queue
 priority: high
 size: L
 estimate_h: 6

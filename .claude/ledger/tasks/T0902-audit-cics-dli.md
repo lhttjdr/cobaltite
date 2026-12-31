@@ -1,7 +1,7 @@
 ---
 id: T0902
 title: Audit of finished work - CICS and DL/I
-state: open
+state: todo
 priority: medium
 owner: runtime-engineer
 worktree: 

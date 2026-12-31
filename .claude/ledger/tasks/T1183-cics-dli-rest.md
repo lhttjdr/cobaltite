@@ -2,7 +2,7 @@
 id: T1183
 title: "CICS and DL/I: the rest of the audit (slices 3, 5 to 9)"
 short: "CICS、DL/I 审计的其余问题"
-state: open
+state: todo
 priority: medium
 size: L
 estimate_h: 11

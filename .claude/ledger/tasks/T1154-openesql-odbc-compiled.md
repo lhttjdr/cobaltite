@@ -2,7 +2,7 @@
 id: T1154
 title: OpenESQL through ODBC in compiled programs
 short: 编译程序走 ODBC
-state: planned
+state: todo
 priority: medium
 size: S
 estimate_h: 5

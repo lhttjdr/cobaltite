@@ -2,7 +2,7 @@
 id: T1276
 title: "Micro Focus, level 01 with a longer redefinition: run has X'00' behind the first description where DEFAULTBYTE asks for spaces"
 short: "Micro Focus：较长的重定义尾部填成 X"00" 而不是空格"
-state: open
+state: todo
 priority: high
 size: S
 estimate_h: 1.5

@@ -2,7 +2,7 @@
 id: T1047
 title: Micro Focus user functions, part b: recursion, LOCAL-STORAGE, Java
 short: MF 自定义函数：递归与 Java
-state: running
+state: doing
 priority: high
 size: M
 estimate_h: 9.5
@@ -41,8 +41,8 @@ claims:
   - docs/evidence/micro-focus.md
   - docs/evidence/README.md
 progress: 20
-actual_min: 23
-updated: 2026-12-31 13:12
+actual_min: 25
+updated: 2026-12-31 13:14
 ---
 
 ## Brief
@@ -58,11 +58,13 @@ Outline in tasks/T0966-*.md and design/mf-user-functions.md (branch t0997-mf-res
 - 2026-12-31 13:08 feasibility-checker: RETURN study. Proved A1, A2, A5 (with A3 fix), A6 (T1120 merged, call_cases lines 11893-11945; compiled/Java function depth unrun), A8 (data_of EXTERNAL/GLOBAL, calls.rs:556 USING LS, linkage_item RETURNING). Refuted: A3 (activations.rs:92 argument copy and :102 result temp never call for_the_call; recursion via expression arg F(N-1) and returning item after self-reference are wrong with shared hidden storage); A7 5-6 h for Java (End::Activate has no Java codegen; sharing graph only End::Call; model/lowered order mismatch through lowered_order vs lib.rs:366,380/nest.rs:166; has_program_object/starts/nesting filter assume Program; hidden temps and altered fields not in Java frame). A4 extends to LLVM/native (@alt globals emit.rs:2456,3506, reset at 4391 before every call, never restored; ~2-3 h). Missing: MUF-167 index locality (lower.rs:1999 never adds index counter to local; Java fields not per-call); S1 run-only breaks user_function_cases differs (run and compiled share one expectation; 084/085/103/104 compiled change with semantics/IR); stale 12-30 binary trial "has CALL" (CALL in function built by T1142 slice 1b on main; code TAKEN_IN_FUNCTION includes callStatement); evidence/rows only in b0567461e. Open: MUF-170 no browser/Playwright/WebSearch here; claims not paths. Estimate 15 h -> 20-27 h; recommend S1+S2 one slice, S3 own task, MUF-170 deferred, claims fixed.
 
 - 2026-12-31 13:12 task-investigator: feasibility return read (A3 activations.rs:92,102 without for_the_call; A4 ALTER also in LLVM @alt globals; A7 Java cost; MUF-167 index locality lower.rs:1999; S1+S2 one slice; stale 12-30 binary for 1b-1d; claims paths). studies/T1047.md revised (110 lines): T1047=S1+S2 9.5 h, T1294 Java, MUF-170 deferred, graph 173 deferred, rows MUF-150-180 and 220-222 and recursion evidence copied from b0567461e into §2, assumptions A1-A10 with fixes, claims path list, base 118f80ca7.
+- 2026-12-31 13:14 feasibility-checker: re-checked revised study; all return points addressed (A3 fix at activations.rs:92,102; A4 interp+LLVM @alt; A7=T1294; A10 MUF-167; S1+S2 one slice; MUF-170/173 deferred; claims path list). Study PASSED; points written selfcheck/T1047-points.md (P1..P13). Two claims path items for PM before design: guide paths are docs/zh/using/functions.md and docs/ja/using/functions.md (listed docs/using/zh|ja/... do not exist); claims omit crates/cobaltite-ir/src/undefined.rs (and possibly runtime/native undefined.rs) needed by MUF-157 marks. Task title/Brief still mention Java and graph (now T1294/deferred).
 
 ## Time
 - 2026-12-31 12:49 → 13:01 task-investigator (12 min)
 - 2026-12-31 13:09 → 13:12 task-investigator (3 min)
 - 2026-12-31 13:01 → 13:09 feasibility-checker (8 min)
+- 2026-12-31 13:12 → 13:14 feasibility-checker (2 min)
 
 ## Result
 

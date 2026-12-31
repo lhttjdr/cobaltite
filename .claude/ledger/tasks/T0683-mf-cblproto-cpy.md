@@ -2,7 +2,7 @@
 id: T0683
 title: Micro Focus - cblproto.cpy (piece H)
 short: cblproto.cpy
-state: ready-to-merge
+state: merge-queue
 priority: high
 owner: grammar-engineer
 size: S

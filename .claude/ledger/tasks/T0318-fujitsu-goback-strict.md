@@ -7,7 +7,7 @@ size: S
 estimate_h: 0.8
 actual_min: 0
 progress: 0
-state: planned
+state: todo
 worktree: ../koopa-rs-t0318-fujitsu-goback
 branch: t0318-fujitsu-goback
 depends: T0310, T0316 (both edit Cobol.kg)

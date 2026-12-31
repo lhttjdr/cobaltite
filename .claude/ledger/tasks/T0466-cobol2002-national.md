@@ -6,7 +6,7 @@ priority: high
 size: M
 actual_min: 0
 progress: 0
-state: planned
+state: todo
 worktree:
 branch:
 depends: 

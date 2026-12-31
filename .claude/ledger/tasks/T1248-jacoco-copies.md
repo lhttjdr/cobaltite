@@ -2,7 +2,7 @@
 id: T1248
 title: "coverage jacoco: copies, contained programs and hash in the line map"
 short: "JaCoCo 覆盖率：复制本和多程序的行对应"
-state: open
+state: todo
 priority: medium
 size: M
 estimate_h: 3

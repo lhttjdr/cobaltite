@@ -2,7 +2,7 @@
 id: T0021
 title: "GnuCOBOL -std=cobol85/acu/rm/gcos: check unknown rules only where needed"
 owner: runtime-engineer
-state: planned
+state: todo
 priority: low
 size:
 estimate_h:

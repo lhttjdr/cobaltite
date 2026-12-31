@@ -2,7 +2,7 @@
 id: T1290
 title: T0918 slice 1: threads (THREAD-LOCAL-STORAGE, pointers, START/WAIT)
 short: 线程审计第 1 片：线程本地存储与指针
-state: ready-to-merge
+state: merge-queue
 priority: high
 size: S
 estimate_h: 3

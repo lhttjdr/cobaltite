@@ -1,7 +1,7 @@
 ---
 id: T0733
 title: Releases of the command: version numbers, change list, packages for Windows and Linux
-state: planned
+state: todo
 priority: medium
 owner: pm
 size: M

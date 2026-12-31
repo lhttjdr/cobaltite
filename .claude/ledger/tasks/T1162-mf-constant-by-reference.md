@@ -2,7 +2,7 @@
 id: T1162
 title: Micro Focus: a CONSTANT passed BY REFERENCE
 short: 常量按引用传给子程序
-state: planned
+state: todo
 priority: medium
 size: S
 estimate_h: 4

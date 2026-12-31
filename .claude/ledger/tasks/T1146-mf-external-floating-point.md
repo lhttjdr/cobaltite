@@ -2,7 +2,7 @@
 id: T1146
 title: Micro Focus: external floating-point items (valid, refused today)
 short: MF：外部浮点数据
-state: running
+state: doing
 priority: high
 size: S
 estimate_h: 6

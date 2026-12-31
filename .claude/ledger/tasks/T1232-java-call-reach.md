@@ -2,7 +2,7 @@
 id: T1232
 title: "Java: a CALL uses the bytes of its arguments, and the rest of the record only as far as the program called reaches"
 short: "Java：CALL 只用到的字节（IBM 短记录）"
-state: open
+state: todo
 priority: high
 size: S
 estimate_h: 2

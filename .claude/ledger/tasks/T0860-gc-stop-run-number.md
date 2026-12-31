@@ -1,7 +1,7 @@
 ---
 id: T0860
 title: GnuCOBOL - STOP RUN with a number is accepted by cobc and not executed here
-state: planned
+state: todo
 priority: medium
 owner: runtime-engineer
 size: S

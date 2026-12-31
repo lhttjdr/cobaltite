@@ -2,7 +2,7 @@
 id: T0026
 title: "VS Code extension and LSP on Linux and macOS; memory of kept parse"
 owner: ec2-runner
-state: planned
+state: todo
 priority: low
 size:
 estimate_h:

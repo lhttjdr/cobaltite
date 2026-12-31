@@ -2,7 +2,7 @@
 id: T1229
 title: "DL/I: HDAM roots are sorted by key on reading, the guide and IMS13 p. 15 say the order of the records"
 short: "DL/I：HDAM 根段按键排序，应保持记录顺序"
-state: open
+state: todo
 priority: medium
 size: S
 estimate_h: 1

@@ -7,7 +7,7 @@ size: S
 estimate_h: 1
 actual_min: 0
 progress: 0
-state: planned
+state: todo
 worktree:
 branch:
 depends: 

@@ -2,7 +2,7 @@
 id: T1272
 title: "TRUNC"ACU" and HOST-NUMMOVE do not reach the implicit moves of INITIALIZE REPLACING, UNSTRING INTO, PERFORM VARYING FROM, ACCEPT FROM DATE"
 short: "Micro Focus：TRUNC"ACU"、HOST-NUMMOVE 对隐式传送不生效"
-state: open
+state: todo
 priority: high
 size: M
 estimate_h: 4

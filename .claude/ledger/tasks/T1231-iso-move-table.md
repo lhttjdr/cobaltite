@@ -2,7 +2,7 @@
 id: T1231
 title: "ISO:1985: MOVE and INTO between alphabetic and numeric are not refused"
 short: "ISO:1985：字母与数字之间的 MOVE 未被拒绝"
-state: open
+state: todo
 priority: medium
 size: S
 estimate_h: 1

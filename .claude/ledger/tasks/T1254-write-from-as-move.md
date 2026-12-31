@@ -2,7 +2,7 @@
 id: T1254
 title: "WRITE, REWRITE and RELEASE FROM go through the functions of a written MOVE (HOST-NUMMOVE, TRUNC"ACU", check_moved, cut_comp_5)"
 short: "Micro Focus：WRITE FROM 与普通 MOVE 不一致"
-state: running
+state: doing
 priority: high
 size: S
 estimate_h: 5

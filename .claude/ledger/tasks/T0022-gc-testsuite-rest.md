@@ -2,7 +2,7 @@
 id: T0022
 title: "GnuCOBOL test suite: what is still reported"
 owner: grammar-engineer
-state: planned
+state: todo
 priority: low
 size:
 estimate_h:

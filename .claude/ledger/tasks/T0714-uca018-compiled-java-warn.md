@@ -1,7 +1,7 @@
 ---
 id: T0714
 title: Micro Focus - UCA018 at unguaranteed in compiled programs and Java, where the warning can be printed
-state: planned
+state: todo
 priority: medium
 owner: runtime-engineer
 size: S

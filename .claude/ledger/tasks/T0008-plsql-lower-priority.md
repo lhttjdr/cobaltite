@@ -2,7 +2,7 @@
 id: T0008
 title: "PL/SQL interpreter: remaining lower-priority gaps (item 40)"
 owner: procobol-engineer
-state: planned
+state: todo
 priority: low
 size:
 estimate_h:

@@ -7,7 +7,7 @@ size: L
 estimate_h: 6.0
 actual_min: 0
 progress: 0
-state: planned
+state: todo
 worktree: ../koopa-rs-t0371-java-debugging
 branch: t0371-java-debugging
 depends: T0029

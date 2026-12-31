@@ -1,7 +1,7 @@
 ---
 id: T0748
 title: Java - items of class NCHAR (PIC N, USAGE NCHAR, JAPANESE) under the directive NCHAR of Micro Focus
-state: planned
+state: todo
 priority: medium
 owner: java-engineer
 size: L

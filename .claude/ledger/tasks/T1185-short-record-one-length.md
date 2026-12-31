@@ -2,7 +2,7 @@
 id: T1185
 title: "IBM: the rest after a shorter record of a file with one length is undefined too"
 short: "IBM：定长记录读短时，剩余字节未定义"
-state: open
+state: todo
 priority: high
 size: S
 estimate_h: 1.5

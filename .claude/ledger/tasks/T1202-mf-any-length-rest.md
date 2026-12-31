@@ -2,7 +2,7 @@
 id: T1202
 title: "Micro Focus ANY LENGTH: slices 2 to 8"
 short: "Micro Focus ANY LENGTH：其余 7 片"
-state: open
+state: todo
 priority: high
 size: M
 estimate_h: 9.5

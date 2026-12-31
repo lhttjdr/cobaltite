@@ -2,7 +2,7 @@
 id: T1273
 title: "WRITE and REWRITE of a record shorter than the area: undefined bytes behind it go into the file without a word"
 short: "短记录后面写出未赋值的字节，没有提示"
-state: open
+state: todo
 priority: high
 size: M
 estimate_h: 4

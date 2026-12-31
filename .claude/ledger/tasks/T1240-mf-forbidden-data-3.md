@@ -2,7 +2,7 @@
 id: T1240
 title: "Micro Focus: forbidden data forms, slices 5 to 17"
 short: "MF 手册禁止的数据写法：其余 13 步"
-state: open
+state: todo
 priority: medium
 size: L
 estimate_h: 15.5

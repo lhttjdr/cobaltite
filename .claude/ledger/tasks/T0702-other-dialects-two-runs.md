@@ -1,7 +1,7 @@
 ---
 id: T0702
 title: Other dialects - two cobaltite runs that update one relative or indexed file lose updates silently
-state: running
+state: doing
 priority: medium
 owner: runtime-engineer
 size: S

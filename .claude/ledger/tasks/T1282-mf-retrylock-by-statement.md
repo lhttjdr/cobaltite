@@ -2,7 +2,7 @@
 id: T1282
 title: "RETRYLOCK by statement (cut out of T1195)"
 short: "Micro Focus：RETRYLOCK 按语句生效"
-state: open
+state: todo
 priority: high
 size: S
 estimate_h: 2

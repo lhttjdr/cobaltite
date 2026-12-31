@@ -1,7 +1,7 @@
 ---
 id: T0904
 title: Audit of finished work - Other dialects, objects and reports
-state: planned
+state: todo
 priority: medium
 owner: runtime-engineer
 worktree: 

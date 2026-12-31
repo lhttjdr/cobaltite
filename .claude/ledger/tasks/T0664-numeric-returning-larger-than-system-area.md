@@ -1,7 +1,7 @@
 ---
 id: T0664
 title: Micro Focus - numeric RETURNING items larger than the system area are accepted despite HRLHLHDPF602
-state: planned
+state: todo
 priority: medium
 owner: runtime-engineer
 size: S

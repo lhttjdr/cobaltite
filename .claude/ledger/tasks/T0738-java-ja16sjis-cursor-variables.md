@@ -1,7 +1,7 @@
 ---
 id: T0738
 title: Java at a JA16SJIS database - cursor variables with CHAR beside other types, LONG columns, CALL with a text bind
-state: planned
+state: todo
 priority: medium
 owner: java-engineer
 size: M

@@ -2,7 +2,7 @@
 id: T1255
 title: "Java: items of USAGE DISPLAY-1 and numbers of USAGE NATIONAL are refused"
 short: "Java：DISPLAY-1 与国家字符数字项"
-state: open
+state: todo
 priority: medium
 size: L
 estimate_h: 7

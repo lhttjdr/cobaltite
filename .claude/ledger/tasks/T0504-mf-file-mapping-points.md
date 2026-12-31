@@ -8,7 +8,7 @@ size: M
 estimate_h: 7
 actual_min: 257
 progress: 100
-state: ready-to-merge
+state: merge-queue
 worktree: /home/demo/Workspaces/koopa-rs-t0504
 branch: t0504 (from pushed main d1f24ca23)
 depends: T0243, T0499

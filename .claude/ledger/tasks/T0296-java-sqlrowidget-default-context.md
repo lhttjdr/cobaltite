@@ -7,7 +7,7 @@ size: S
 estimate_h: 1.0
 actual_min: 0
 progress: 0
-state: planned
+state: todo
 worktree: ../koopa-rs-t0296-java-rowidget
 branch: t0296-java-rowidget
 depends: T0023

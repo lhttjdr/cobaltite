@@ -2,7 +2,7 @@
 id: T0019
 title: "ACUCOBOL-GT: what the grammar lacks by the diagrams"
 owner: grammar-engineer
-state: planned
+state: todo
 priority: low
 size:
 estimate_h:

@@ -2,7 +2,7 @@
 id: T1286
 title: T1223 slice 3: CASE-aware program names
 short: MF CASE：程序名大小写余下部分
-state: running
+state: doing
 priority: high
 size: S
 estimate_h: 2

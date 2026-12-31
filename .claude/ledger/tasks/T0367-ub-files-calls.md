@@ -7,7 +7,7 @@ size: S
 estimate_h: 2.0
 actual_min: 0
 progress: 0
-state: planned
+state: todo
 worktree: ../koopa-rs-t0367-ub-files-calls
 branch: t0367-ub-files-calls
 depends: T0359

@@ -2,7 +2,7 @@
 id: T1199
 title: "Screens: the rest of the audit (slices 5 to 8)"
 short: "屏幕审计的其余问题"
-state: open
+state: todo
 priority: medium
 size: L
 estimate_h: 13

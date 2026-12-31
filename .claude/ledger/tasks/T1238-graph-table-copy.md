@@ -2,7 +2,7 @@
 id: T1238
 title: "Graph: with OpenESQL and a missing copybook the graph has a table COPY"
 short: "流程图：OpenESQL 缺 COPY 文件时多出名为 COPY 的表"
-state: open
+state: todo
 priority: medium
 size: S
 estimate_h: 1

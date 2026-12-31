@@ -2,7 +2,7 @@
 id: T1204
 title: "RM/COBOL: INSPECT with TRAILING"
 short: "RM/COBOL：INSPECT TRAILING 尚未支持"
-state: open
+state: todo
 priority: low
 size: S
 estimate_h: 1.5

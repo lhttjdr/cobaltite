@@ -2,7 +2,7 @@
 id: T1244
 title: "XML/JSON GENERATE: COUNT IN with a subscript which the text itself moves is used unchecked; Java finds the item earlier"
 short: "XML/JSON GENERATE：COUNT IN 的下标被输出本身改动"
-state: open
+state: todo
 priority: medium
 size: S
 estimate_h: 1

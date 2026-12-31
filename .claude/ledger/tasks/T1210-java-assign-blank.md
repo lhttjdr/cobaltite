@@ -2,7 +2,7 @@
 id: T1210
 title: "Java: ASSIGN TO " " makes a file named with a space, run refuses it (IBM, MF; GC: status 31)"
 short: "Java：ASSIGN TO " " 建出空格名文件"
-state: open
+state: todo
 priority: medium
 size: S
 estimate_h: 0.5

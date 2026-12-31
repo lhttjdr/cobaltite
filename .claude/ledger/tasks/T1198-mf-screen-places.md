@@ -2,7 +2,7 @@
 id: T1198
 title: "Micro Focus screens: a field behind the last line, CURSOR in no field, $SET RM and XOPEN"
 short: "Micro Focus 屏幕：越界字段停止、光标、$SET RM/XOPEN"
-state: open
+state: todo
 priority: high
 size: M
 estimate_h: 5

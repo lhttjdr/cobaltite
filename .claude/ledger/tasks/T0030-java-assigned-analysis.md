@@ -2,7 +2,7 @@
 id: T0030
 title: "Java: fewer numbers in Cobol.Area (set-before-use analysis)"
 owner: java-engineer
-state: planned
+state: todo
 priority: low
 size:
 estimate_h:

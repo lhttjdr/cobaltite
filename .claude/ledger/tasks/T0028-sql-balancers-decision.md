@@ -2,7 +2,7 @@
 id: T0028
 title: "Nested SQL parse speed: balancers past limiters / one %balancing"
 owner: grammar-engineer
-state: planned
+state: todo
 priority: low
 size:
 estimate_h:

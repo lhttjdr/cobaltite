@@ -2,7 +2,7 @@
 id: T1093
 title: JSON: WRITE ... ADVANCING JSON-STATUS after a null that is not ignored; Java offset of an indicator in a REDEFINES with another stride
 short: JSON NULL：两处未核实的疑点
-state: planned
+state: todo
 priority: medium
 size: S
 estimate_h: 1

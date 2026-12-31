@@ -2,7 +2,7 @@
 id: T1253
 title: "GnuCOBOL: PIC X(n) COMP-5 is a number (cobc adds the pair of CORRESPONDING); we skip it"
 short: "GnuCOBOL：PIC X(n) COMP-5 按数字处理"
-state: review
+state: doing
 priority: medium
 size: S
 estimate_h: 2

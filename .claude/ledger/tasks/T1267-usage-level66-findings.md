@@ -2,7 +2,7 @@
 id: T1267
 title: "Findings and graph: level 66, BINARY-LONG, COMP-6 not known by their usage"
 short: "check/图：level 66、BINARY-LONG、COMP-6 的判断遗漏"
-state: open
+state: todo
 priority: medium
 size: M
 estimate_h: 2.5

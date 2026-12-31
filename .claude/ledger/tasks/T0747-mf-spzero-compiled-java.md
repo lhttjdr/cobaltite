@@ -1,7 +1,7 @@
 ---
 id: T0747
 title: Micro Focus - SPZERO in compiled programs and in Java
-state: planned
+state: todo
 priority: medium
 owner: runtime-engineer
 size: M

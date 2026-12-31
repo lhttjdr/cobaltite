@@ -2,7 +2,7 @@
 id: T1284
 title: "HiRDB: an SQLDA has data codes of its own (INTEGER 240, SMALLINT 244, VARCHAR 192), not 500, 496, 448"
 short: "HiRDB：SQLDA 用它自己的类型码"
-state: open
+state: todo
 priority: medium
 size: S
 estimate_h: 3

@@ -2,7 +2,7 @@
 id: T1131
 title: Micro Focus directive ODOOSVS - the count of a table changed by a statement
 short: 指令 ODOOSVS
-state: planned
+state: todo
 priority: medium
 size: S
 estimate_h: 5

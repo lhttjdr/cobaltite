@@ -1,7 +1,7 @@
 ---
 id: T0726
 title: Java - mathematical functions for Micro Focus and the other intrinsic functions that run has
-state: planned
+state: todo
 priority: medium
 owner: java-engineer
 size: M

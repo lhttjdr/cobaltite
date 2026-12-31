@@ -2,7 +2,7 @@
 id: T0874
 title: Docs reorganised - user docs apart from design and evidence, long pages split, the long paragraphs broken up
 short: 文档整理
-state: planned
+state: todo
 priority: high
 owner: docs-writer
 size: L

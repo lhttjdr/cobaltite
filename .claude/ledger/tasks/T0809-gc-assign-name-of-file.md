@@ -1,7 +1,7 @@
 ---
 id: T0809
 title: GnuCOBOL - ASSIGN TO the name of another file of the program is accepted as a file name; cobc 3.2 refuses it (redefinition)
-state: planned
+state: todo
 priority: medium
 owner: runtime-engineer
 size: S

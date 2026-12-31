@@ -2,7 +2,7 @@
 id: T1207
 title: "MQI: only the bytes a CALL names must be known"
 short: "MQ：只检查实际用到的字节"
-state: open
+state: todo
 priority: high
 size: S
 estimate_h: 3.5

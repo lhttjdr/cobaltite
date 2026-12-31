@@ -2,7 +2,7 @@
 id: T1274
 title: "IBM CICS program with a GLOBAL DFHCOMMAREA panics"
 short: "IBM CICS：DFHCOMMAREA 带 GLOBAL 时崩溃"
-state: open
+state: todo
 priority: medium
 size: S
 estimate_h: 1.5

@@ -8,7 +8,7 @@ def count(ref):
     n=collections.Counter()
     a=['grep','-h','-E','^state:']+([ref] if ref else [])+['--','tasks']
     for l in git(*a).splitlines(): n[l.split(':',1)[1].split()[0] if l.split(':',1)[1].split() else '?']+=1
-    t=sum(n.values()); return t,n['merged']+n['dropped'],n['running']+n['review']+n['blocked']
+    t=sum(n.values()); return t,n['merged']+n['dropped']+n['done'],n['running']+n['review']+n['doing']+n['blocked']
 old={}
 if os.path.exists('burn.tsv'):
     for l in open('burn.tsv').read().splitlines()[1:]:

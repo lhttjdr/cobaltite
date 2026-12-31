@@ -1,7 +1,7 @@
 ---
 id: T0750
 title: Java - XML PARSE
-state: planned
+state: todo
 priority: medium
 owner: java-engineer
 size: M

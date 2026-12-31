@@ -2,7 +2,7 @@
 id: T1293
 title: MF user functions: EVALUATE subject frequency and matching WHEN objects (row 287 point)
 short: MF 自定义函数：EVALUATE 定点（287）
-state: planned
+state: todo
 priority: high
 size: S
 estimate_h: 2.5

@@ -1,7 +1,7 @@
 ---
 id: T0700
 title: Rules as data - options of IBM and GnuCOBOL, Pro*COBOL releases in the same format (step 15)
-state: planned
+state: todo
 priority: medium
 owner: runtime-engineer
 size: S

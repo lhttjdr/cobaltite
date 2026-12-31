@@ -109,7 +109,7 @@ fn is_id(text: &str) -> bool {
 }
 
 fn is_closed(task: &Map<String, Value>) -> bool {
-    matches!(task["state"].as_str(), Some("merged" | "dropped"))
+    matches!(task["state"].as_str(), Some("merged" | "dropped" | "done"))
 }
 
 /// Of each task the time of the commit which first showed it in work, and of the one which closed it.
@@ -124,11 +124,11 @@ fn times(log: &str) -> HashMap<String, (Option<i64>, Option<i64>)> {
         } else if let Some(state) = line.strip_prefix("+state:").filter(|_| !current.is_empty()) {
             let entry = out.entry(current.clone()).or_default();
             match state.split_whitespace().next() {
-                Some("running" | "review") => {
+                Some("running" | "review" | "doing") => {
                     entry.0.get_or_insert(at);
                     entry.1 = None;
                 }
-                Some("merged" | "dropped") => {
+                Some("merged" | "dropped" | "done") => {
                     entry.1.get_or_insert(at);
                 }
                 _ => {}
@@ -198,7 +198,7 @@ impl Board {
             let (start, end) = sources.times.get(id).copied().unwrap_or_default();
             let is_closed = is_closed(task);
             closed += i64::from(is_closed);
-            work += i64::from(matches!(task["state"].as_str(), Some("running" | "review" | "blocked")));
+            work += i64::from(matches!(task["state"].as_str(), Some("running" | "review" | "doing" | "blocked")));
             let is_old = is_closed && end.is_none_or(|e| now - e > 3 * DAY);
             let mut task = task.clone();
             if let Some(batch) = known.get(id).filter(|_| is_closed && task["batch"] == "") {

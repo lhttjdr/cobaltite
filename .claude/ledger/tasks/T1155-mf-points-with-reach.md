@@ -2,7 +2,7 @@
 id: T1155
 title: Registered points that reach most programs: UAR012 (SQRT, MEAN), UXJ001, USQ081
 short: 影响面大的未定点
-state: ready-to-merge
+state: merge-queue
 priority: high
 size: S
 estimate_h: 4

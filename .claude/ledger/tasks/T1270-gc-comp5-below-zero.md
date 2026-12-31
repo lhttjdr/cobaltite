@@ -2,7 +2,7 @@
 id: T1270
 title: "GnuCOBOL: SUBTRACT, ADD, SET DOWN BY and SUBTRACT CORRESPONDING on an unsigned COMP-5 item which goes below zero"
 short: "GnuCOBOL：无符号 COMP-5 减到负数时结果错"
-state: review
+state: doing
 priority: medium
 branch: t1256-usage
 batch: 304

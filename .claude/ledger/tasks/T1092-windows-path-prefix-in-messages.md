@@ -2,7 +2,7 @@
 id: T1092
 title: Windows: warnings on locks show paths with the prefix \\?\
 short: Windows：锁警告里的路径前缀
-state: planned
+state: todo
 priority: low
 size: S
 estimate_h: 0.5

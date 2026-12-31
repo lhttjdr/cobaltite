@@ -2,7 +2,7 @@
 id: T1100
 title: IBM - a program that reads an EXTERNAL record without a start value gets bytes 0 without a word
 short: IBM EXTERNAL 初始值未定义
-state: planned
+state: todo
 priority: medium
 size: S
 estimate_h: 3

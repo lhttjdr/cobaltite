@@ -1,7 +1,7 @@
 ---
 id: T0699
 title: Rules as data - lists in the docs generated from the data (step 14)
-state: planned
+state: todo
 priority: medium
 owner: runtime-engineer
 size: S

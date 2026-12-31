@@ -7,7 +7,7 @@ size: L
 estimate_h: 8.0
 actual_min: 0
 progress: 0
-state: planned
+state: todo
 worktree: ../koopa-rs-t0375-ub-run-accessors
 branch: t0375-ub-run-accessors
 depends: T0360

@@ -2,7 +2,7 @@
 id: T1150
 title: Micro Focus CASE: the default by level and platform, with the guide
 short: MF CASE：按级别与平台的默认值
-state: running
+state: doing
 priority: high
 size: S
 estimate_h: 3

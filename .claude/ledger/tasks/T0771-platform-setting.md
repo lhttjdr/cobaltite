@@ -1,7 +1,7 @@
 ---
 id: T0771
 title: The platform and the folder of the build settable in cobaltite.toml and on the command line
-state: planned
+state: todo
 priority: medium
 owner: runtime-engineer
 size: S

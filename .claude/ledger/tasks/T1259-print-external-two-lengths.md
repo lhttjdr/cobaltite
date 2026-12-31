@@ -2,7 +2,7 @@
 id: T1259
 title: "Micro Focus: EXTERNAL file on a device, records of 4 and 8 bytes: a compiled program writes 4 bytes where run writes 8 (UFI052=unguaranteed)"
 short: "Micro Focus：EXTERNAL 打印文件两种记录长度时编译版字节不同"
-state: open
+state: todo
 priority: medium
 size: S
 estimate_h: 1.5

@@ -1,7 +1,7 @@
 ---
 id: T0898
 title: Audit of finished work - PL/SQL interpreter
-state: planned
+state: todo
 priority: medium
 owner: procobol-engineer
 worktree: 

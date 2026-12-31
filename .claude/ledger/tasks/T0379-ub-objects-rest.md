@@ -7,7 +7,7 @@ size: M
 estimate_h: 3.0
 actual_min: 0
 progress: 0
-state: planned
+state: todo
 worktree:
 branch:
 depends: T0363

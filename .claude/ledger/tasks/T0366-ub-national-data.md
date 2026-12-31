@@ -7,7 +7,7 @@ size: M
 estimate_h: 3.0
 actual_min: 0
 progress: 0
-state: planned
+state: todo
 worktree: ../koopa-rs-t0366-ub-national-data
 branch: t0366-ub-national-data
 depends: T0359

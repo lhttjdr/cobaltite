@@ -2,7 +2,7 @@
 id: T0046
 title: "IBM XML/JSON: DBCS characters and z/OS XML System Services codes"
 owner: runtime-engineer
-state: planned
+state: todo
 priority: low
 size:
 estimate_h:

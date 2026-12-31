@@ -2,7 +2,7 @@
 id: T1193
 title: "Micro Focus: five valid forms refused"
 short: "Micro Focus：5 种合法写法被拒绝"
-state: ready-to-merge
+state: merge-queue
 priority: high
 size: M
 estimate_h: 6.5

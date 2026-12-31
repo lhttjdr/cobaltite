@@ -1,7 +1,7 @@
 ---
 id: T0735
 title: Time and memory on large sources: a repeatable measurement with limits
-state: planned
+state: todo
 priority: low
 owner: runtime-engineer
 size: S

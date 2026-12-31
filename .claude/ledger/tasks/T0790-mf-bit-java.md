@@ -1,7 +1,7 @@
 ---
 id: T0790
 title: Micro Focus - USAGE BIT at level 14, part 4: Java
-state: planned
+state: todo
 priority: medium
 owner: java-engineer
 size: M

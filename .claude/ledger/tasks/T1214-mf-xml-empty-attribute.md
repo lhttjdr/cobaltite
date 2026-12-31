@@ -2,7 +2,7 @@
 id: T1214
 title: "Micro Focus, XML PARSE with XMLSS: an empty attribute gives no ATTRIBUTE-CHARACTERS event"
 short: "Micro Focus XML PARSE：空属性多报一个事件"
-state: open
+state: todo
 priority: medium
 size: S
 estimate_h: 1

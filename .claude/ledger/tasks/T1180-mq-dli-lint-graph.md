@@ -2,7 +2,7 @@
 id: T1180
 title: Lint and graph take the lengths of MQI and DL/I calls from the table of T1141
 short: MQ、DL/I：lint 和流程图按同一张表
-state: open
+state: todo
 priority: medium
 size: S
 estimate_h: 1.5

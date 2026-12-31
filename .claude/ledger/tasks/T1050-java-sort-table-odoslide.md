@@ -2,7 +2,7 @@
 id: T1050
 title: Java: SORT of a table, SORT-RETURN and some forms of ODOSLIDE and DEPENDING ON are refused
 short: Java：表排序等写法未支持
-state: planned
+state: todo
 priority: medium
 size: S
 estimate_h: 5

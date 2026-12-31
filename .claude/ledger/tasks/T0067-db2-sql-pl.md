@@ -2,7 +2,7 @@
 id: T0067
 title: "Db2 SQL PL: an interpreter of its own"
 owner: manual-researcher
-state: planned
+state: todo
 priority: medium
 size: M
 estimate_h: 2

@@ -2,7 +2,7 @@
 id: T1281
 title: "Undefined data with published results: size error without the phrase, a digit which is none, spaces in PIC 9"
 short: "Micro Focus：无效数字、溢出的已公布结果"
-state: open
+state: todo
 priority: medium
 size: M
 estimate_h: 4

@@ -2,7 +2,7 @@
 id: T1220
 title: "Micro Focus: SET between indexes that overlap by a byte runs without URR061 and gives the opposite of three published runs"
 short: "Micro Focus：SET 重叠索引结果与公开运行相反"
-state: open
+state: todo
 priority: medium
 size: S
 estimate_h: 1.5

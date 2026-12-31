@@ -2,7 +2,7 @@
 id: T0064
 title: "IMS TM: message queues and MFS for programs that use DL/I"
 owner: manual-researcher
-state: planned
+state: todo
 priority: medium
 size: M
 estimate_h: 2

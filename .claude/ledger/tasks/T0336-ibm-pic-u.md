@@ -7,7 +7,7 @@ size: XL
 estimate_h: 19.0
 actual_min: 14
 progress: 10
-state: planned
+state: todo
 worktree:
 branch:
 depends: [T0333]

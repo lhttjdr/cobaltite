@@ -2,7 +2,7 @@
 id: T1287
 title: T1156 slice 2a: shared-storage rest, first slice
 short: 共享存储重叠判定：第 2a 片
-state: ready-to-merge
+state: merge-queue
 priority: high
 size: S
 estimate_h: 4.5

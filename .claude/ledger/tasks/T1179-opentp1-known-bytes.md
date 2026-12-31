@@ -2,7 +2,7 @@
 id: T1179
 title: OpenTP1: a call needs known bytes only where it reads them
 short: OpenTP1：只检查实际用到的字节
-state: open
+state: todo
 priority: medium
 size: M
 estimate_h: 4

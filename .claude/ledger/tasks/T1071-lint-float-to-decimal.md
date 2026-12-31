@@ -2,7 +2,7 @@
 id: T1071
 title: Lint: MOVE or COMPUTE without ROUNDED from floating point to an item with decimals
 short: lint：浮点转小数会截断
-state: planned
+state: todo
 priority: medium
 size: S
 estimate_h: 1.5

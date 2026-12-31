@@ -2,7 +2,7 @@
 id: T1292
 title: MF user functions: EVALUATE and MOVE/arithmetic receivers (T1144 slices 5+6)
 short: MF 自定义函数：EVALUATE 与 MOVE/算术接收方
-state: planned
+state: todo
 priority: high
 size: S
 estimate_h: 4

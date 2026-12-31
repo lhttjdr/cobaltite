@@ -1,7 +1,7 @@
 ---
 id: T0734
 title: GitHub - full suite on Linux beside Windows; dependency alerts
-state: planned
+state: todo
 priority: medium
 owner: runtime-engineer
 size: S

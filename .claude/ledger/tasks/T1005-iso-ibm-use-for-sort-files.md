@@ -2,7 +2,7 @@
 id: T1005
 title: ISO and IBM - USE procedures for the files of USING and GIVING
 short: ISO/IBM：SORT 文件的 USE 过程
-state: planned
+state: todo
 priority: medium
 size: S
 estimate_h: 2

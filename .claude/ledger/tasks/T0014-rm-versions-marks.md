@@ -2,7 +2,7 @@
 id: T0014
 title: "RM/COBOL: mark the diagrams by version (7.5 to 11)"
 owner: grammar-engineer
-state: planned
+state: todo
 priority: low
 size:
 estimate_h:

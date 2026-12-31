@@ -1,7 +1,7 @@
 ---
 id: T0804
 title: Micro Focus - USAGE BIT at level 14 in compiled programs
-state: planned
+state: todo
 priority: medium
 owner: runtime-engineer
 size: M

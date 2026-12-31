@@ -2,7 +2,7 @@
 id: T1145
 title: Micro Focus: ANY LENGTH (valid, refused today)
 short: MF：ANY LENGTH
-state: ready-to-merge
+state: merge-queue
 priority: high
 size: M
 estimate_h: 2

@@ -1,7 +1,7 @@
 ---
 id: T0727
 title: Java - items after an OCCURS DEPENDING ON table, tables with one in them, signed counters
-state: planned
+state: todo
 priority: medium
 owner: java-engineer
 size: M

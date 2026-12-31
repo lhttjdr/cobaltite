@@ -2,7 +2,7 @@
 id: T1184
 title: "IBM: a kept address stops at the READ which leaves bytes undefined; a recursive caller shows them in silence"
 short: "IBM：READ 后保留地址里的未定义字节"
-state: open
+state: todo
 priority: high
 size: S
 estimate_h: 2
