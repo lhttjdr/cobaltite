@@ -7,8 +7,8 @@ use actix_web::http::StatusCode;
 use actix_web::middleware::{Next, from_fn};
 use actix_web::web::{self, Bytes, Data, Path};
 use actix_web::{HttpRequest, HttpResponse, ResponseError};
-use pm_api::{Actor, Code, DependKind, Refusal, Request, TaskState};
-use pm_core::{Agents, Config, ItemFilter, Places, Reader, Store, send};
+use pm_api::{Actor, Code, DependKind, Refusal, Request, TakenOut, TaskState};
+use pm_core::{Agents, Config, ItemFilter, Places, Reader, Spool, Store, send};
 use serde::Deserialize;
 use serde::de::DeserializeOwned;
 use serde_json::{Value, json};
@@ -24,6 +24,7 @@ pub struct Service {
     store: Arc<Mutex<Store>>,
     path: Arc<PathBuf>,
     config: Arc<Config>,
+    spool: Arc<Spool>,
 }
 
 /// Where the service finds its files.
@@ -34,13 +35,17 @@ pub struct Paths {
     pub repository: PathBuf,
     /// `~/.claude/projects`
     pub transcripts: PathBuf,
+    /// The report files of `pool-run.sh`, `~/.cobaltite/pm/spool`.
+    pub spool: PathBuf,
 }
 
 impl Service {
     pub fn open(paths: Paths) -> pm_core::Result<Service> {
+        let programs = paths.database.with_file_name("checks");
         let places = Places {
             ledger: paths.repository.join(".claude/ledger"),
             repository: paths.repository,
+            programs,
         };
         let config = Config {
             places,
@@ -51,6 +56,7 @@ impl Service {
             store: Arc::new(Mutex::new(store)),
             path: Arc::new(paths.database),
             config: Arc::new(config),
+            spool: Arc::new(Spool(paths.spool)),
         })
     }
 
@@ -79,6 +85,11 @@ impl Service {
             send(&self.store, &server(), None, &request)?;
         }
         Ok(found.len())
+    }
+
+    /// Ends and begins sprints when it is time.
+    pub fn look_at_the_clock(&self) -> pm_core::Result<()> {
+        send(&self.store, &server(), None, &Request::Clock {}).map(drop)
     }
 
     /// The user behind a request: by its token, or the human, when it comes from the page of this service.
@@ -282,10 +293,7 @@ async fn changes(service: Data<Service>, http: HttpRequest) -> Answered {
 
 async fn users(service: Data<Service>, http: HttpRequest) -> Answered {
     let role = question::<UsersQuestion>(&http)?.role;
-    let (seen, now) = {
-        let store = service.lock();
-        (store.seen(), store.now())
-    };
+    let (seen, now) = outside(&service);
     let config = service.config.clone();
     service
         .read(move |r| r.team(role.as_deref(), &seen, &config.agents, now))
@@ -307,7 +315,17 @@ bodies! {
     Role { role: String }
     Points { points: String, fault: Option<String> }
     Withdrawn { user: Option<String>, why: Option<String> }
-    State { to: TaskState, why: Option<String> }
+    State { to: TaskState, why: Option<String>, until: Option<String> }
+    First { words: Option<String>, told: Option<String> }
+    Joined { commit: String }
+    OfDelivery { delivery: Option<String> }
+    Goal { goal: Option<String>, reached: Option<bool>, why: Option<String>, told: Option<String> }
+    Chosen { task: String, why: Option<String> }
+    Cancelled { why: String, told: Option<String> }
+    Task { task: String }
+    Out { task: String, #[serde(default)] red: String, #[serde(default)] cause: String, #[serde(default)] repeat: String }
+    Pushed { commit: String, #[serde(default)] confirm: Vec<String> }
+    Checked { #[serde(default)] confirm: Vec<String> }
     Depend { on: String, kind: DependKind }
     On { on: String }
     Pattern { pattern: String }
@@ -483,9 +501,35 @@ async fn to_item(
             let Waiver { rule, why } = body(&bytes)?;
             (StatusCode::CREATED, Request::Waive { item, rule, why })
         }
+        "marks" => (
+            StatusCode::OK,
+            Request::SetMark {
+                item,
+                mark: body(&bytes)?,
+            },
+        ),
+        "first" => {
+            let First { words, told } = body(&bytes)?;
+            (StatusCode::OK, Request::SetFirst { item, words, told })
+        }
+        "join" => (
+            StatusCode::OK,
+            Request::Join {
+                task: item,
+                commit: body::<Joined>(&bytes)?.commit,
+            },
+        ),
         "state" => {
-            let State { to, why } = body(&bytes)?;
-            (StatusCode::OK, Request::SetState { item, to, why })
+            let State { to, why, until } = body(&bytes)?;
+            (
+                StatusCode::OK,
+                Request::SetState {
+                    item,
+                    to,
+                    why,
+                    until,
+                },
+            )
         }
         _ => return no_such_address(http).await,
     };
@@ -569,6 +613,10 @@ async fn step_verb(
             step,
             why: body::<Why>(&bytes)?.why,
         },
+        "reopen" => Request::Reopen {
+            step,
+            why: body::<Why>(&bytes)?.why,
+        },
         "cause" => Request::Cause {
             step,
             text: body::<Words>(&bytes)?.text,
@@ -604,6 +652,172 @@ async fn try_submit(
     });
     let missing = missing.await.map_err(stopped)??;
     Ok(HttpResponse::Ok().json(json!({ "missing": missing })))
+}
+
+/// What everybody may see of the runs: their last calls.
+fn outside(service: &Service) -> (std::collections::HashMap<String, i64>, i64) {
+    let store = service.lock();
+    (store.seen(), store.now())
+}
+
+async fn wake(service: Data<Service>) -> Answered {
+    let (seen, now) = outside(&service);
+    let (config, spool) = (service.config.clone(), service.spool.clone());
+    service
+        .read(move |r| r.wake(&seen, &config.agents, &spool, now))
+        .await
+}
+
+async fn next(service: Data<Service>, http: HttpRequest) -> Answered {
+    let OfDelivery { delivery } = question(&http)?;
+    service.read(move |r| r.next(delivery.as_deref())).await
+}
+
+async fn sprint(service: Data<Service>, day: Path<String>) -> Answered {
+    service.read(move |r| r.sprint(&day)).await
+}
+
+/// The goal, or after its end whether it was reached.
+async fn set_sprint(
+    service: Data<Service>,
+    http: HttpRequest,
+    day: Path<String>,
+    bytes: Bytes,
+) -> Answered {
+    let sprint = day.into_inner();
+    let request = match body(&bytes)? {
+        Goal {
+            goal: Some(goal),
+            reached: None,
+            why: None,
+            told,
+        } => Request::SetGoal { sprint, goal, told },
+        Goal {
+            goal: None,
+            reached: Some(reached),
+            why,
+            told: None,
+        } => Request::SetReached {
+            sprint,
+            reached,
+            why,
+        },
+        _ => return Err(bad("Give the goal (with told), or reached (with why).").into()),
+    };
+    service.change(&http, StatusCode::OK, request).await
+}
+
+async fn sprint_verb(
+    service: Data<Service>,
+    http: HttpRequest,
+    at: Path<(String, String)>,
+    bytes: Bytes,
+) -> Answered {
+    let (sprint, verb) = at.into_inner();
+    let request = match verb.as_str() {
+        "choose" | "remove" => {
+            let Chosen { task, why } = body(&bytes)?;
+            if verb == "choose" {
+                Request::ChooseTask { sprint, task, why }
+            } else {
+                Request::UnchooseTask { sprint, task, why }
+            }
+        }
+        "cancel" => {
+            let Cancelled { why, told } = body(&bytes)?;
+            Request::CancelSprint { sprint, why, told }
+        }
+        _ => return no_such_address(http).await,
+    };
+    service.change(&http, StatusCode::OK, request).await
+}
+
+async fn open_delivery(service: Data<Service>, http: HttpRequest, bytes: Bytes) -> Answered {
+    service
+        .change(
+            &http,
+            StatusCode::CREATED,
+            Request::OpenDelivery {
+                open: body(&bytes)?,
+            },
+        )
+        .await
+}
+
+async fn delivery(service: Data<Service>, id: Path<String>) -> Answered {
+    service.read(move |r| r.delivery(&id)).await
+}
+
+async fn delivery_verb(
+    service: Data<Service>,
+    http: HttpRequest,
+    at: Path<(String, String)>,
+    bytes: Bytes,
+) -> Answered {
+    let (delivery, verb) = at.into_inner();
+    let request = match verb.as_str() {
+        "add" => Request::AddToDelivery {
+            delivery,
+            task: body::<Task>(&bytes)?.task,
+        },
+        "remove" => {
+            let Out {
+                task,
+                red,
+                cause,
+                repeat,
+            } = body(&bytes)?;
+            Request::TakeOutOfDelivery {
+                delivery,
+                task,
+                taken: TakenOut { red, cause, repeat },
+            }
+        }
+        "push" => {
+            let Pushed { commit, confirm } = body(&bytes)?;
+            Request::PushDelivery {
+                delivery,
+                commit,
+                confirm,
+            }
+        }
+        "give-up" => Request::GiveUpDelivery {
+            delivery,
+            why: body::<Why>(&bytes)?.why,
+        },
+        "check" => {
+            let Checked { confirm } = body(&bytes)?;
+            return would_push(service, delivery, confirm).await;
+        }
+        _ => return no_such_address(http).await,
+    };
+    service.change(&http, StatusCode::OK, request).await
+}
+
+/// Would the push be refused now? The push itself is done and given up again, so the answer is the same. It only reads,
+/// and needs no user.
+async fn would_push(service: Data<Service>, delivery: String, confirm: Vec<String>) -> Answered {
+    let request = Request::PushDelivery {
+        delivery,
+        commit: "checked before the push".into(),
+        confirm,
+    };
+    let human = Actor {
+        user: "human".into(),
+        run: None,
+    };
+    let refused = web::block(move || service.lock().would(&human, &request).err())
+        .await
+        .map_err(stopped)?;
+    match refused {
+        Some(refusal) if matches!(refusal.error, Code::Internal | Code::NotFound) => {
+            Err(refusal.into())
+        }
+        refused => {
+            Ok(HttpResponse::Ok()
+                .json(json!({ "pushable": refused.is_none(), "refused": refused })))
+        }
+    }
 }
 
 async fn no_such_address(http: HttpRequest) -> Answered {
@@ -652,6 +866,14 @@ pub fn routes(service: Service) -> impl FnOnce(&mut web::ServiceConfig) {
             .route("/dispatch", web::post().to(dispatch))
             .route("/steps/{id}/submit/try", web::post().to(try_submit))
             .route("/steps/{id}/{verb}", web::post().to(step_verb))
+            .route("/wake", web::get().to(wake))
+            .route("/next", web::get().to(next))
+            .route("/sprints/{day}", web::get().to(sprint))
+            .route("/sprints/{day}", web::patch().to(set_sprint))
+            .route("/sprints/{day}/{verb}", web::post().to(sprint_verb))
+            .route("/deliveries", web::post().to(open_delivery))
+            .route("/deliveries/{id}", web::get().to(delivery))
+            .route("/deliveries/{id}/{verb}", web::post().to(delivery_verb))
             .route("/changes", web::get().to(changes))
             .route("/users", web::get().to(users))
             .route("/users", web::post().to(new_user))

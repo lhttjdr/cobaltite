@@ -124,7 +124,7 @@ impl Store {
         let now = (self.clock)();
         let tx = Tx::begin(&mut self.connection, &self.outside, now)?;
         let user = known(&tx, who, request)?;
-        permissions::check(&tx, &roles_of(&tx)?, &user, request)?;
+        permissions::check(&tx, &roles_of(&tx, request)?, &user, request)?;
         checks::of(&tx, request, &self.places)
     }
 
@@ -166,7 +166,7 @@ impl Store {
                 .map_err(internal);
         }
         let user = known(&tx, who, request)?;
-        let roles = roles_of(&tx)?;
+        let roles = roles_of(&tx, request)?;
         permissions::check(&tx, &roles, &user, request)?;
         words::check(&tx, request)?;
         let needed = checks::of(&tx, request, &self.places)?;
@@ -189,6 +189,18 @@ impl Store {
             answer.more.remove("token_state");
         }
         Ok(answer)
+    }
+
+    /// Would this request be refused now? Does all of it and keeps nothing, so that the answer is the same.
+    pub fn would(&mut self, who: &Actor, request: &Request) -> Result<()> {
+        let now = (self.clock)();
+        let mut tx = Tx::begin(&mut self.connection, &self.outside, now)?;
+        let user = known(&tx, who, request)?;
+        let roles = roles_of(&tx, request)?;
+        permissions::check(&tx, &roles, &user, request)?;
+        words::check(&tx, request)?;
+        requests::apply(&mut tx, &roles, &user, who, request)?;
+        Ok(()) // the transaction is given up here
     }
 
     /// The users which are there before anybody can ask: the human, and two for what no person does.

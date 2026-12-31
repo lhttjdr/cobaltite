@@ -3,7 +3,7 @@
 use crate::permissions::{self, Permission, Roles, set_of};
 use crate::rows::{Fields, Tx, field_versions};
 use crate::templates::Template;
-use crate::{Result, bad, work};
+use crate::{Result, bad, delivery, points, sprint, work};
 use pm_api::{Actor, Code, NewTask, Refusal, Request, SetFields};
 use serde_json::{Map, Value, json};
 
@@ -43,9 +43,52 @@ pub(crate) fn apply(
         Request::LinkRun { run, agent } => work::link_run(tx, run, agent),
         Request::NewTask { task } => new_task(tx, task),
         Request::SetFields { item, set } => set_fields(tx, item, set),
-        Request::SetState { item, to, why } => {
-            work::set_state(tx, roles, item, *to, why.as_deref())
+        Request::SetState {
+            item,
+            to,
+            why,
+            until,
+        } => work::set_state(tx, roles, item, *to, why.as_deref(), until.as_deref()),
+        Request::SetMark { item, mark } => points::set_mark(tx, who, item, mark),
+        Request::SetFirst { item, words, told } => {
+            points::set_first(tx, item, words.as_deref(), told.as_deref())
         }
+        Request::Clock {} if user["kind"] == json!("system") => sprint::clock(tx, roles),
+        Request::Clock {} => Err(Refusal::new(
+            Code::NotAllowed,
+            "Only the service itself has a clock.",
+        )),
+        Request::SetGoal { sprint, goal, told } => {
+            sprint::set_goal(tx, user, sprint, goal, told.as_deref())
+        }
+        Request::ChooseTask { sprint, task, why } => {
+            sprint::choose(tx, who, sprint, task, why.as_deref())
+        }
+        Request::UnchooseTask { sprint, task, why } => {
+            sprint::unchoose(tx, sprint, task, why.as_deref())
+        }
+        Request::CancelSprint { sprint, why, told } => {
+            sprint::cancel(tx, roles, sprint, why, told.as_deref())
+        }
+        Request::SetReached {
+            sprint,
+            reached,
+            why,
+        } => sprint::set_reached(tx, sprint, *reached, why.as_deref()),
+        Request::Join { task, commit } => delivery::join(tx, task, commit),
+        Request::OpenDelivery { open } => delivery::open(tx, open),
+        Request::AddToDelivery { delivery, task } => delivery::add(tx, roles, delivery, task),
+        Request::TakeOutOfDelivery {
+            delivery,
+            task,
+            taken,
+        } => delivery::take_out(tx, roles, delivery, task, taken),
+        Request::PushDelivery {
+            delivery,
+            commit,
+            confirm,
+        } => delivery::push(tx, delivery, commit, confirm),
+        Request::GiveUpDelivery { delivery, why } => delivery::give_up(tx, roles, delivery, why),
         Request::AddDepend { item, on, kind } => work::add_depend(tx, item, on, *kind),
         Request::RemoveDepend { item, on } => work::remove_depend(tx, item, on),
         Request::AddClaim { item, pattern } => work::add_claim(tx, item, pattern),
@@ -68,12 +111,13 @@ pub(crate) fn apply(
             points,
             fault,
         } => work::give_back(tx, roles, user, who, step, points, fault.as_deref()),
-        Request::Skip { step, why } => work::skip(tx, roles, step, why),
+        Request::Skip { step, why } => work::skip(tx, roles, user, step, why),
+        Request::Reopen { step, why } => work::reopen(tx, roles, who, step, why),
         Request::Cause { step, text } => work::cause(tx, step, text),
         Request::WriteSection { item, name, write } => {
-            write_section(tx, item, name, write.version, &write.text)
+            write_section(tx, item, name.trim(), write.version, &write.text)
         }
-        Request::AppendSection { item, name, text } => append_section(tx, item, name, text),
+        Request::AppendSection { item, name, text } => append_section(tx, item, name.trim(), text),
         Request::Log { item, text } => entry(tx, who, item, "log", text),
         Request::Comment { item, text } => entry(tx, who, item, "comment", text),
         Request::AddLink { item, link } => {
@@ -173,6 +217,19 @@ pub(crate) fn the_item(tx: &Tx<'_>, id: &str) -> Result<Fields> {
         .ok_or_else(|| Refusal::new(Code::NotFound, format!("There is no {id}.")))
 }
 
+/// The steps of a task, delivery or sprint, as its template has them.
+pub(crate) fn add_steps(tx: &mut Tx<'_>, of: &str, template: &Template, small: bool) -> Result<()> {
+    for (n, step) in (1..).zip(&template.step) {
+        let id = format!("{of}.{n}");
+        let left_out = small && step.skip_if_small;
+        tx.insert("item", json!({
+            "id": id, "kind": "step", "parent": of, "position": n, "title": step.label, "state": if left_out { "skipped" } else { "todo" },
+        }))?;
+        tx.insert("step", json!({ "item": id, "key": step.key, "skipped_reason": left_out.then_some("a small task") }))?;
+    }
+    Ok(())
+}
+
 fn new_task(tx: &mut Tx<'_>, task: &NewTask) -> Result<Done> {
     not_empty("title", &task.title)?;
     if let Some(parent) = &task.parent {
@@ -188,14 +245,7 @@ fn new_task(tx: &mut Tx<'_>, task: &NewTask) -> Result<Done> {
     let id = format!("T{number:04}");
     tx.insert("item", json!({ "id": id, "kind": "task", "parent": task.parent, "position": position, "title": task.title, "short": task.short, "state": "todo" }))?;
     tx.insert("task", json!({ "item": id, "template": template.name, "template_version": template_version, "small": task.small }))?;
-    for (n, step) in (1..).zip(&template.step) {
-        let step_id = format!("{id}.{n}");
-        let left_out = task.small && step.skip_if_small;
-        tx.insert("item", json!({
-            "id": step_id, "kind": "step", "parent": id, "position": n, "title": step.label, "state": if left_out { "skipped" } else { "todo" },
-        }))?;
-        tx.insert("step", json!({ "item": step_id, "key": step.key, "skipped_reason": left_out.then_some("a small task") }))?;
-    }
+    add_steps(tx, &id, &template, task.small)?;
     if let Some(brief) = task.brief.as_deref().filter(|b| !b.is_empty()) {
         write_section(tx, &id, "Brief", None, brief)?;
     }
@@ -231,6 +281,11 @@ const OF_TASKS: [(&str, Form); 11] = [
 
 fn set_fields(tx: &mut Tx<'_>, id: &str, set: &SetFields) -> Result<Done> {
     let item = the_item(tx, id)?;
+    if !matches!(item["kind"].as_str(), Some("task" | "step" | "group")) {
+        return Err(bad(format!(
+            "{id} is no task and no step: it has requests of its own."
+        )));
+    }
     let own: &[(&str, Form)] = if item["kind"] == json!("task") {
         &OF_TASKS
     } else {

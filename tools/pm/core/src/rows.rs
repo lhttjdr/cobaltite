@@ -306,7 +306,7 @@ impl<'a> Tx<'a> {
 
     /// False when everything was so already. Items, tasks and steps go through `set_item`, which counts their version.
     pub fn update(&mut self, table: &str, key: Value, new: Value) -> Result<bool> {
-        if matches!(table, "item" | "task" | "step") {
+        if matches!(table, "item" | "task" | "step" | "sprint" | "delivery") {
             return Err(internal(format!("{table} is changed without its version")));
         }
         self.write_changed(schema::find(table)?, fields(key), fields(new))
@@ -345,11 +345,11 @@ impl<'a> Tx<'a> {
         let item = self
             .row("item", json!({ "id": id }))?
             .ok_or_else(|| internal(format!("no item {id}")))?;
-        let own = match item["kind"].as_str() {
-            Some("task") => Some("task"),
-            Some("step") => Some("step"),
-            _ => None,
-        };
+        let own = item["kind"]
+            .as_str()
+            .filter(|k| *k != "group")
+            .map(str::to_owned);
+        let own = own.as_deref();
         let (mut in_item, mut in_own, mut names) = (Map::new(), Map::new(), Vec::new());
         for (name, value) in fields(new) {
             names.push(name.clone());
@@ -528,7 +528,11 @@ mod tests {
         let mut tx = Tx::begin(store.connection(), &outside, 1).unwrap();
         let rows = [
             // batches.tsv: no time.
-            ("delivery", json!({ "id": "B0291", "state": "pushed" })),
+            (
+                "item",
+                json!({ "id": "B291", "kind": "delivery", "position": 1, "title": "x", "state": "pushed" }),
+            ),
+            ("delivery", json!({ "item": "B291" })),
             (
                 "item",
                 json!({ "id": "T0862", "kind": "task", "position": 1, "title": "x", "state": "done" }),
@@ -536,16 +540,16 @@ mod tests {
             ("task", json!({ "item": "T0862" })),
             (
                 "delivery_task",
-                json!({ "delivery": "B0291", "task": "T0862", "outcome": "delivered" }),
+                json!({ "delivery": "B291", "task": "T0862", "outcome": "delivered" }),
             ),
             // returns.tsv: no time, no round, and the task has no steps.
             (
                 "review",
-                json!({ "number": 1, "kind": "first", "item": "T0862", "delivery": "B0291", "verdict": "return", "text": "case missed" }),
+                json!({ "number": 1, "kind": "first", "item": "T0862", "delivery": "B291", "verdict": "return", "text": "case missed" }),
             ),
             (
                 "review",
-                json!({ "number": 2, "kind": "first", "item": "T0862", "delivery": "B0291", "verdict": "pass", "text": "" }),
+                json!({ "number": 2, "kind": "first", "item": "T0862", "delivery": "B291", "verdict": "pass", "text": "" }),
             ),
             // A closed task with gate lines, one of whose steps has no pass.
             (

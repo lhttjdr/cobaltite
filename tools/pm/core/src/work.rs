@@ -17,15 +17,27 @@ const PM_QUIET: i64 = 600;
 /// Above this a task is cut first.
 const LARGEST_H: f64 = 12.0;
 
-fn text<'f>(row: &'f Fields, name: &str) -> &'f str {
+pub(crate) fn text<'f>(row: &'f Fields, name: &str) -> &'f str {
     row.get(name).and_then(Value::as_str).unwrap_or_default()
 }
 
-fn refuse<T>(code: Code, message: String) -> Result<T> {
+pub(crate) fn refuse<T>(code: Code, message: String) -> Result<T> {
     Err(Refusal::new(code, message))
 }
 
-/// A step with its task, the other steps and the template.
+/// States in which nothing more is to be done.
+pub(crate) const OVER: [&str; 8] = [
+    "done",
+    "dropped",
+    "skipped",
+    "unrecorded",
+    "pushed",
+    "given_up",
+    "closed",
+    "cancelled",
+];
+
+/// A step with the task, delivery or sprint it belongs to, the other steps and the template.
 pub(crate) struct Place {
     pub task: Fields,
     pub steps: Vec<Fields>,
@@ -41,7 +53,7 @@ impl Place {
                 "{step} is no step. A step is called {step}.1."
             )));
         }
-        let mut place = Place::of_task(tx, text(&item, "parent"))?;
+        let mut place = Place::of_owner(tx, text(&item, "parent"))?;
         place.at = place
             .steps
             .iter()
@@ -51,18 +63,35 @@ impl Place {
     }
 
     pub fn of_task(tx: &Tx<'_>, id: &str) -> Result<Place> {
-        let mut task = the_item(tx, id)?;
-        if task["kind"] != json!("task") {
-            return Err(bad(format!("{id} is no task.")));
+        let place = Place::of_owner(tx, id)?;
+        if place.is("task") {
+            Ok(place)
+        } else {
+            Err(bad(format!("{id} is no task.")))
         }
-        task.extend(tx.row("task", json!({ "item": id }))?.unwrap_or_default());
+    }
+
+    pub fn of_owner(tx: &Tx<'_>, id: &str) -> Result<Place> {
+        let mut task = the_item(tx, id)?;
+        let kind = text(&task, "kind").to_owned();
+        if !matches!(kind.as_str(), "task" | "delivery" | "sprint") {
+            return Err(bad(format!("{id} is a {kind} and has no steps.")));
+        }
+        task.extend(tx.row(&kind, json!({ "item": id }))?.unwrap_or_default());
         let sql = "SELECT i.*, s.* FROM item i JOIN step s ON s.item = i.id WHERE i.parent = ?1 ORDER BY i.position";
         let steps = tx.query(sql, &[&id])?;
-        let template = Template::load(
-            tx,
-            text(&task, "template"),
-            task["template_version"].as_i64().unwrap_or(0),
-        )?;
+        // The template of a delivery or sprint is called like it.
+        let name = if kind == "task" {
+            text(&task, "template")
+        } else {
+            &kind
+        };
+        let Some(version) = task["template_version"].as_i64() else {
+            return Err(bad(format!(
+                "{id} has no template and so no steps: it comes from the old ledger, or has not come to its end."
+            )));
+        };
+        let template = Template::load(tx, name, version)?;
         Ok(Place {
             task,
             steps,
@@ -71,7 +100,19 @@ impl Place {
         })
     }
 
-    fn task_id(&self) -> &str {
+    pub fn is(&self, kind: &str) -> bool {
+        text(&self.task, "kind") == kind
+    }
+
+    /// May its steps be worked at?
+    fn in_work(&self) -> bool {
+        matches!(
+            (text(&self.task, "kind"), text(&self.task, "state")),
+            ("task", "doing") | ("delivery", "open") | ("sprint", "closed" | "cancelled")
+        )
+    }
+
+    pub fn task_id(&self) -> &str {
         text(&self.task, "id")
     }
 
@@ -83,7 +124,7 @@ impl Place {
         text(&self.steps[self.at], "key")
     }
 
-    fn state(&self) -> &str {
+    pub fn state(&self) -> &str {
         text(&self.steps[self.at], "state")
     }
 
@@ -92,7 +133,7 @@ impl Place {
         format!("{} {}", self.id(), self.key())
     }
 
-    fn definition(&self, at: usize) -> Result<&Step> {
+    pub fn definition(&self, at: usize) -> Result<&Step> {
         let key = text(&self.steps[at], "key");
         self.template.step(key).ok_or_else(|| {
             internal(format!(
@@ -103,7 +144,7 @@ impl Place {
     }
 
     fn small(&self) -> bool {
-        self.task["small"] == json!(1)
+        self.task.get("small") == Some(&json!(1))
     }
 
     fn progress(&self) -> i64 {
@@ -115,7 +156,7 @@ impl Place {
     }
 
     /// The first step before this one which is neither done nor left out.
-    fn open_before(&self) -> Option<&Fields> {
+    pub fn open_before(&self) -> Option<&Fields> {
         self.steps[..self.at]
             .iter()
             .find(|s| !matches!(text(s, "state"), "done" | "skipped" | "unrecorded"))
@@ -228,7 +269,7 @@ fn release(
     Ok(())
 }
 
-fn release_all(tx: &mut Tx<'_>, roles: &Roles, step: &str, why: &str) -> Result<()> {
+pub(crate) fn release_all(tx: &mut Tx<'_>, roles: &Roles, step: &str, why: &str) -> Result<()> {
     for assignment in tx.query(
         "SELECT * FROM assignment WHERE step = ?1 AND until IS NULL",
         &[&step],
@@ -438,7 +479,7 @@ pub(crate) fn link_run(tx: &mut Tx<'_>, run: &str, agent: &str) -> Result<Done> 
 pub(crate) fn dispatch(tx: &mut Tx<'_>, roles: &Roles, wanted: &Dispatch) -> Result<Done> {
     let place = Place::of(tx, &wanted.step)?;
     let step = place.definition(place.at)?;
-    if !matches!(text(&place.task, "state"), "todo" | "doing") {
+    if !place.in_work() && !(place.is("task") && place.task["state"] == json!("todo")) {
         return refuse(
             Code::BadTransition,
             format!(
@@ -528,7 +569,8 @@ pub(crate) fn dispatch(tx: &mut Tx<'_>, roles: &Roles, wanted: &Dispatch) -> Res
     let number = tx.next_number("assignment")?;
     tx.insert("assignment", json!({ "number": number, "user": user["id"], "step": place.id(), "duty": duty.name(), "since": tx.now }))?;
     let (run, token) = new_run(tx, text(&user, "id"))?;
-    if place.task["state"] == json!("todo") {
+    let warnings = warnings_in_tasks(tx, &place, duty, text(&user, "id"))?;
+    if place.is("task") && place.task["state"] == json!("todo") {
         let started = place.task["started"].as_i64().unwrap_or(tx.now);
         tx.set_item(
             place.task_id(),
@@ -537,9 +579,20 @@ pub(crate) fn dispatch(tx: &mut Tx<'_>, roles: &Roles, wanted: &Dispatch) -> Res
     }
     let mut done = of_item(place.id(), None);
     done.more = fields(json!({
-        "user": user["id"], "name": user["name"], "run": run, "step": place.id(), "duty": duty.name(), "task_state": "doing",
-        "why_this_user": why, "user_is_new": new,
+        "user": user["id"], "name": user["name"], "run": run, "step": place.id(), "duty": duty.name(),
+        "task_state": the_item(tx, place.task_id())?["state"], "why_this_user": why, "user_is_new": new,
     }));
+    let load = crate::wake::load(tx.connection(), tx.now)?;
+    done.more.insert(
+        "warnings".into(),
+        json!(
+            warnings
+                .into_iter()
+                .chain(load.warnings())
+                .collect::<Vec<_>>()
+        ),
+    );
+    done.more.insert("load".into(), load.to_json());
     token_told(&mut done, token);
     Ok(done)
 }
@@ -565,10 +618,13 @@ fn fits(place: &Place, duty: Duty, role: &str) -> Result<()> {
 fn may_begin(tx: &Tx<'_>, place: &Place) -> Result<()> {
     in_order(place, "begun")?;
     cause_is_known(tx, place)?;
+    if !place.is("task") {
+        return Ok(());
+    }
     let id = place.task_id();
     if !waived(tx, id, Code::DependsOpen)? {
         for on in tx.query("SELECT i.* FROM depends d JOIN item i ON i.id = d.on_item WHERE d.item IN (?1, ?2) AND d.kind = 'finish' ORDER BY i.id", &[&id, &place.id()])? {
-            if !matches!(text(&on, "state"), "done" | "dropped" | "skipped") {
+            if !OVER.contains(&text(&on, "state")) {
                 let how_far = if on["kind"] == json!("task") { format!(", {} %", Place::of_task(tx, text(&on, "id"))?.progress()) } else { String::new() };
                 return refuse(Code::DependsOpen, format!("{id} waits for {} ({}{how_far}).", text(&on, "id"), text(&on, "state")));
             }
@@ -671,7 +727,7 @@ fn claims_are_free(tx: &Tx<'_>, place: &Place) -> Result<()> {
             return refuse(
                 Code::ClaimOverlap,
                 format!(
-                    "{} is claimed by {task}{by}. Wait for it, or: pm after {id} {task}.",
+                    "{} is claimed by {task}{by}. Wait for it, or exempt it: pm waive {id} claim_overlap --why \"…\".",
                     text(&other, "pattern")
                 ),
             );
@@ -770,7 +826,69 @@ fn excluded(tx: &Tx<'_>, place: &Place, duty: Duty, user: &str) -> Result<Option
             )));
         }
     }
+    let in_tasks = place.definition(place.at)?.apart_in_tasks.of(duty);
+    Ok(duty_in_tasks(tx, place, in_tasks, user)?.map(|found| {
+        Refusal::new(
+            Code::RoleConflict,
+            format!(
+                "{user} {found}; the {} needs another {}.",
+                place.key(),
+                duty.name()
+            ),
+        )
+    }))
+}
+
+/// `wrote the code of T0001`, when the user had one of the duties in a task of the delivery.
+fn duty_in_tasks(
+    tx: &Tx<'_>,
+    place: &Place,
+    duties: &[String],
+    user: &str,
+) -> Result<Option<String>> {
+    if duties.is_empty() {
+        return Ok(None);
+    }
+    for task in crate::delivery::tasks(tx, place.task_id())? {
+        for (key, had) in duties.iter().filter_map(|d| d.split_once(':')) {
+            let had = if had == "author" {
+                Duty::Author
+            } else {
+                Duty::Reviewer
+            };
+            let step = tx.query("SELECT s.item FROM step s JOIN item i ON i.id = s.item WHERE i.parent = ?1 AND s.key = ?2", &[&task, &key])?;
+            if let Some(step) = step.first()
+                && had_duty(tx, text(step, "item"), had, user)?
+            {
+                let did = if had == Duty::Author {
+                    "wrote"
+                } else {
+                    "reviewed"
+                };
+                return Ok(Some(format!("{did} the {key} of {task}")));
+            }
+        }
+    }
     Ok(None)
+}
+
+fn warnings_in_tasks(tx: &Tx<'_>, place: &Place, duty: Duty, user: &str) -> Result<Vec<String>> {
+    let found = duty_in_tasks(
+        tx,
+        place,
+        place.definition(place.at)?.warn_in_tasks.of(duty),
+        user,
+    )?;
+    Ok(found
+        .map(|f| {
+            format!(
+                "{user} {f}: better another {} for {}",
+                duty.name(),
+                place.name()
+            )
+        })
+        .into_iter()
+        .collect())
 }
 
 /// Did the user ever have this duty at the step? An assignment, a hand-over or a verdict.
@@ -835,6 +953,15 @@ pub(crate) fn withdraw(
         "SELECT * FROM assignment WHERE step = ?1 AND until IS NULL ORDER BY duty",
         &[&step],
     )?;
+    if let (None, [a, b, ..]) = (user, open.as_slice()) {
+        let who = |a: &Fields| format!("{} ({})", text(a, "user"), text(a, "duty"));
+        return Err(bad(format!(
+            "{} has {} and {}: name the one to withdraw.",
+            place.name(),
+            who(a),
+            who(b)
+        )));
+    }
     let found = match user {
         Some(user) => open.iter().find(|a| text(a, "user") == user),
         None => open.first(),
@@ -865,15 +992,17 @@ fn bad_step(place: &Place, wanted: &str) -> Refusal {
 
 /// A step is worked at only while its task is in work.
 fn task_is_doing(place: &Place) -> Result<()> {
-    let state = text(&place.task, "state");
-    if state == "doing" {
-        Ok(())
-    } else {
-        refuse(
-            Code::BadTransition,
-            format!("{} is {state}: ask the PM.", place.task_id()),
-        )
+    if place.in_work() {
+        return Ok(());
     }
+    refuse(
+        Code::BadTransition,
+        format!(
+            "{} is {}: ask the PM.",
+            place.task_id(),
+            text(&place.task, "state")
+        ),
+    )
 }
 
 pub(crate) fn start(tx: &mut Tx<'_>, who: &Actor, step: &str) -> Result<Done> {
@@ -972,6 +1101,8 @@ pub(crate) fn submit(
             }
             author
         }
+        // The PM has steps of its own: the report of a sprint.
+        (None, Some(Scope::Ended)) if mine(tx, who, step).is_ok() => who.clone(),
         (None, Some(Scope::Ended)) => {
             return Err(bad("Name the user whose agent has ended: --for <user>."));
         }
@@ -992,6 +1123,13 @@ pub(crate) fn submit(
     if place.state() != "doing" {
         return Err(bad_step(&place, "it is submitted from doing (pm start)"));
     }
+    let definition = place.definition(place.at)?;
+    if definition.needs_tasks_passed {
+        crate::delivery::all_through(tx, place.task_id())?;
+    }
+    if place.is("delivery") {
+        crate::delivery::confirm(tx, place.task_id(), &definition.confirm, &submit.confirm)?;
+    }
     end_session(tx, &author.user, submit.for_user.is_some())?;
     let reviewed = !place.definition(place.at)?.reviewer.is_empty();
     tx.set_item(
@@ -999,6 +1137,7 @@ pub(crate) fn submit(
         json!({ "state": if reviewed { "review" } else { "done" }, "submitted_by": author.user }),
     )?;
     open_after(tx, roles, &place, place.at)?;
+    crate::delivery::task_changed(tx, roles, &place)?;
     for commit in &submit.commits {
         not_empty("commit", commit)?;
         let key = json!({ "item": step, "kind": "commit", "target": commit });
@@ -1104,6 +1243,10 @@ pub(crate) fn give_back(
     fault: Option<&str>,
 ) -> Result<Done> {
     let place = Place::of(tx, step)?;
+    if !place.definition(place.at)?.fault_in_tasks.is_empty() && place.state() == "review" {
+        may_judge(tx, roles, user, &place)?;
+        return give_back_tasks(tx, roles, who, &place, points, fault.unwrap_or_default());
+    }
     let fault_at = match fault {
         None => None,
         Some(name) => Some(
@@ -1255,6 +1398,67 @@ pub(crate) fn give_back(
     finish_return(tx, roles, who, &place, place.at, at, points)
 }
 
+/// The return of an integration test: `T0001:code T0002:design join` names where each fault is.
+fn give_back_tasks(
+    tx: &mut Tx<'_>,
+    roles: &Roles,
+    who: &Actor,
+    place: &Place,
+    points: &str,
+    faults: &str,
+) -> Result<Done> {
+    let keys = &place.definition(place.at)?.fault_in_tasks;
+    let tasks = crate::delivery::tasks(tx, place.task_id())?;
+    let mut places = Vec::new();
+    for fault in faults.split_whitespace().filter(|f| *f != "join") {
+        let known = fault
+            .split_once(':')
+            .filter(|(task, key)| tasks.iter().any(|t| t == task) && keys.iter().any(|k| k == key));
+        let Some((task, key)) = known else {
+            return Err(bad(format!(
+                "{fault} is no fault: name tasks of {} with {}, or join.",
+                place.task_id(),
+                keys.join(" or ")
+            )));
+        };
+        let of = Place::of_owner(tx, task)?;
+        let at = of
+            .steps
+            .iter()
+            .position(|s| text(s, "key") == key)
+            .ok_or_else(|| bad(format!("{task} has no step {key}.")))?;
+        places.push((of, at));
+    }
+    if faults.trim().is_empty() {
+        return refuse(
+            Code::FaultMissing,
+            format!(
+                "Name where each fault is: --fault \"T0001:{} … join\".",
+                keys.join(" T0002:")
+            ),
+        );
+    }
+    // First the test itself, so that the returns of the tasks find it returned and leave its author at it.
+    let mut done = finish_return(tx, roles, who, place, place.at, place.at, points)?;
+    let mut reopened = done.more["reopened"]
+        .as_array()
+        .cloned()
+        .unwrap_or_default();
+    for (of, at) in &places {
+        let words = format!("integration test of {}: {points}", place.task_id());
+        let one = finish_return(tx, roles, who, of, *at, *at, &words)?;
+        reopened.extend(
+            one.more["reopened"]
+                .as_array()
+                .into_iter()
+                .flatten()
+                .cloned(),
+        );
+    }
+    done.more.insert("reopened".into(), json!(reopened));
+    Ok(done)
+}
+
 /// `from`: the step at which the fault was found; `at`: the one which is at fault.
 fn finish_return(
     tx: &mut Tx<'_>,
@@ -1324,12 +1528,7 @@ fn finish_return(
     if from != at && judged {
         tx.set_item(text(from_step, "id"), json!({ "round": next(from_step) }))?;
     }
-    if place.task["state"] == json!("merge-queue") || place.task["state"] == json!("done") {
-        tx.set_item(
-            place.task_id(),
-            json!({ "state": "doing", "finished": null }),
-        )?;
-    }
+    back_to_work(tx, roles, place)?;
     let mut done = Done {
         reason: Some(points.into()),
         ..of_item(text(from_step, "id"), None)
@@ -1349,11 +1548,22 @@ fn finish_return(
     Ok(done)
 }
 
-pub(crate) fn skip(tx: &mut Tx<'_>, roles: &Roles, step: &str, why: &str) -> Result<Done> {
+pub(crate) fn skip(
+    tx: &mut Tx<'_>,
+    roles: &Roles,
+    user: &Fields,
+    step: &str,
+    why: &str,
+) -> Result<Done> {
     let place = Place::of(tx, step)?;
     reason(why)?;
-    if place.state() != "todo" {
-        return Err(bad_step(&place, "only a step in todo is left out"));
+    // What was begun is somebody's work: only the human leaves it out.
+    let human = user["kind"] == json!("human");
+    if place.state() != "todo" && !(human && !OVER.contains(&place.state())) {
+        return Err(bad_step(
+            &place,
+            "only a step in todo is left out; the human may leave out one which was begun",
+        ));
     }
     release_all(tx, roles, step, "the step is left out")?;
     tx.set_item(step, json!({ "state": "skipped", "skipped_reason": why }))?;
@@ -1361,6 +1571,66 @@ pub(crate) fn skip(tx: &mut Tx<'_>, roles: &Roles, step: &str, why: &str) -> Res
         reason: Some(why.into()),
         ..of_item(step, None)
     })
+}
+
+/// The way back of the PM, from work, `merge-queue` or `done`: a passed step is open again. It is no verdict and no return;
+/// what was passed stays in the reviews.
+pub(crate) fn reopen(
+    tx: &mut Tx<'_>,
+    roles: &Roles,
+    who: &Actor,
+    step: &str,
+    why: &str,
+) -> Result<Done> {
+    let place = Place::of(tx, step)?;
+    reason(why)?;
+    if place.state() != "done" {
+        return Err(bad_step(
+            &place,
+            "only a step which has passed is opened again",
+        ));
+    }
+    let state = text(&place.task, "state").to_owned();
+    if !(place.in_work() || place.is("task") && matches!(state.as_str(), "merge-queue" | "done")) {
+        return refuse(
+            Code::BadTransition,
+            format!("{} is {state}: put it into work first.", place.task_id()),
+        );
+    }
+    let mut reopened = vec![json!(step)];
+    reopened.extend(open_after(tx, roles, &place, place.at)?);
+    let round = place.steps[place.at]["round"].as_i64().unwrap_or(1) + 1;
+    tx.set_item(step, json!({ "state": "returned", "round": round }))?;
+    entry(tx, who, step, "log", &format!("Opened again: {why}"))?;
+    let delivery = back_to_work(tx, roles, &place)?;
+    let mut done = Done {
+        reason: Some(why.into()),
+        ..of_item(step, None)
+    };
+    done.more = fields(json!({ "round": round, "reopened": reopened, "delivery": delivery }));
+    Ok(done)
+}
+
+/// A step of a task was opened again: the task is in work, what was joined is not what comes now, and the delivery which
+/// holds the task has to be tested again. Gives that delivery.
+fn back_to_work(tx: &mut Tx<'_>, roles: &Roles, place: &Place) -> Result<Option<String>> {
+    if !place.is("task") {
+        return Ok(None);
+    }
+    let mut new = fields(json!({ "joined_commit": null }));
+    let state = text(&place.task, "state");
+    if matches!(state, "merge-queue" | "done") {
+        new.insert("state".into(), json!("doing"));
+        new.insert("finished".into(), Value::Null);
+    }
+    if state == "done" {
+        new.insert("delivery".into(), Value::Null); // it was delivered; the next time it is another one
+    }
+    tx.set_item(place.task_id(), new.into())?;
+    if state == "done" {
+        crate::sprint::opened_again(tx, place.task_id())?;
+    }
+    crate::delivery::task_changed(tx, roles, place)
 }
 
 pub(crate) fn cause(tx: &mut Tx<'_>, step: &str, words: &str) -> Result<Done> {
@@ -1415,7 +1685,7 @@ pub(crate) fn waive(
 // Tasks
 
 /// Steps and children which are not finished: `T1251 (doing)`.
-fn open_parts(tx: &Tx<'_>, id: &str) -> Result<Vec<String>> {
+pub(crate) fn open_parts(tx: &Tx<'_>, id: &str) -> Result<Vec<String>> {
     let sql = "SELECT id, state FROM item WHERE state NOT IN ('done', 'skipped', 'dropped', 'unrecorded')
         AND (parent = ?1 OR (kind = 'task' AND parent IN (SELECT id FROM item WHERE parent = ?1 AND kind = 'step'))) ORDER BY length(id), id";
     Ok(tx
@@ -1431,7 +1701,14 @@ pub(crate) fn set_state(
     id: &str,
     to: TaskState,
     why: Option<&str>,
+    until: Option<&str>,
 ) -> Result<Done> {
+    if let Some(on) = until {
+        if to != TaskState::Blocked {
+            return Err(bad("--until says what a blocked task waits for."));
+        }
+        add_depend(tx, id, on, DependKind::Finish)?;
+    }
     let place = Place::of_task(tx, id)?;
     let from = TaskState::ALL
         .iter()
@@ -1445,7 +1722,7 @@ pub(crate) fn set_state(
         S::Doing if direct => &[S::Blocked, S::Done, S::Dropped],
         S::Doing => &[S::Blocked, S::MergeQueue, S::Dropped],
         S::Blocked => &[S::Doing, S::Todo, S::Dropped],
-        S::MergeQueue => &[S::Dropped],
+        S::MergeQueue => &[S::Blocked, S::Dropped],
         S::Done => &[S::Todo],
         S::Dropped => &[],
     };
@@ -1509,11 +1786,30 @@ pub(crate) fn set_state(
         new.insert("finished".into(), Value::Null);
     }
     tx.set_item(id, new.into())?;
+    if matches!(to, S::Done | S::Dropped) {
+        crate::sprint::finished(tx, id, if to == S::Done { "done" } else { "dropped" }, None)?;
+    } else if from == S::Done {
+        crate::sprint::opened_again(tx, id)?;
+    }
+    let mut delivery = None;
+    if from == S::MergeQueue && to == S::Blocked {
+        delivery = crate::delivery::task_changed(tx, roles, &place)?;
+    }
+    if from == S::Done {
+        tx.set_item(id, json!({ "delivery": null, "joined_commit": null }))?;
+    }
+    if to == S::Dropped {
+        crate::delivery::dropped(tx, roles, id, why.unwrap_or_default())?;
+    }
     let version = the_item(tx, id)?["version"].as_i64();
-    Ok(Done {
+    let mut done = Done {
         reason: why.map(Into::into),
         ..of_item(id, version)
-    })
+    };
+    if let Some(delivery) = delivery {
+        done.more.insert("delivery".into(), json!(delivery));
+    }
+    Ok(done)
 }
 
 /// What an item waits for: its dependencies, and its parts, without which it cannot be closed.

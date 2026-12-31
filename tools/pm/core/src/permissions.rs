@@ -14,12 +14,16 @@ pub enum Permission {
     Create,
     State,
     Assign,
+    /// Goal and tasks of a sprint; deliveries.
+    Plan,
+    CancelSprint,
     Submit,
     Verdict,
     ReturnEarlier,
     Write,
     Comment,
     Mark,
+    First,
     Waive,
     Load,
 }
@@ -31,6 +35,8 @@ pub enum Scope {
     Own,
     /// For a user whose agent has ended.
     Ended,
+    /// With the words of the user.
+    Told,
 }
 
 #[derive(Debug, Default, Deserialize)]
@@ -39,6 +45,7 @@ struct Set {
     all: Vec<Permission>,
     own: Vec<Permission>,
     ended: Vec<Permission>,
+    told: Vec<Permission>,
     not_waive: Vec<Code>,
 }
 
@@ -105,6 +112,7 @@ impl Roles {
             (&set.all, Scope::All),
             (&set.own, Scope::Own),
             (&set.ended, Scope::Ended),
+            (&set.told, Scope::Told),
         ]
         .into_iter()
         .find(|(list, _)| list.contains(&permission))
@@ -152,9 +160,10 @@ pub(crate) fn needed(request: &Request) -> Option<Permission> {
         | Request::RemoveDepend { .. }
         | Request::AddClaim { .. }
         | Request::RemoveClaim { .. } => Permission::Create,
-        Request::SetState { .. } | Request::Skip { .. } | Request::Cause { .. } => {
-            Permission::State
-        }
+        Request::SetState { .. }
+        | Request::Skip { .. }
+        | Request::Cause { .. }
+        | Request::Reopen { .. } => Permission::State,
         Request::Waive { .. } => Permission::Waive,
         Request::Submit { .. } => Permission::Submit,
         Request::Pass { .. } => Permission::Verdict,
@@ -162,7 +171,7 @@ pub(crate) fn needed(request: &Request) -> Option<Permission> {
         Request::Return { .. } => return None,
         // The brief is the PM's; the author writes the other texts.
         Request::WriteSection { name, .. } | Request::AppendSection { name, .. }
-            if name == "Brief" =>
+            if name.trim() == "Brief" =>
         {
             Permission::Create
         }
@@ -172,6 +181,21 @@ pub(crate) fn needed(request: &Request) -> Option<Permission> {
         | Request::AddLink { .. }
         | Request::RemoveLink { .. } => Permission::Write,
         Request::Comment { .. } => Permission::Comment,
+        Request::SetMark { .. } => Permission::Mark,
+        Request::SetFirst { .. } => Permission::First,
+        Request::CancelSprint { .. } => Permission::CancelSprint,
+        // The clock is the service's own: looked at where it is done.
+        Request::Clock {} => return None,
+        Request::SetGoal { .. }
+        | Request::SetReached { .. }
+        | Request::ChooseTask { .. }
+        | Request::UnchooseTask { .. }
+        | Request::Join { .. }
+        | Request::OpenDelivery { .. }
+        | Request::AddToDelivery { .. }
+        | Request::TakeOutOfDelivery { .. }
+        | Request::PushDelivery { .. }
+        | Request::GiveUpDelivery { .. } => Permission::Plan,
     })
 }
 
@@ -187,6 +211,9 @@ fn words(permission: Permission) -> (&'static str, &'static str) {
             "the PM does. Use: pm block \"<reason>\"",
         ),
         Permission::Assign => ("assign, withdraw, add or retire users", "the PM does"),
+        Permission::Plan => ("plan a sprint or a delivery", "the PM does"),
+        Permission::CancelSprint => ("cancel a sprint", "the user does"),
+        Permission::First => ("put a task before all others", "the user does"),
         Permission::Submit => ("submit a step", "its author does"),
         Permission::Verdict => ("pass or return a step", "its reviewer does"),
         Permission::ReturnEarlier => (
@@ -221,9 +248,9 @@ pub(crate) fn not_allowed(user: &Fields, permission: Permission) -> Refusal {
 /// Refuses what the role may not do. Where it may only do it with the assignment, that is looked up for the item.
 pub(crate) fn check(tx: &Tx<'_>, roles: &Roles, user: &Fields, request: &Request) -> Result<()> {
     let set = set_of(roles, user);
-    // Before the roles are loaded for the first time, the service itself has to load them.
+    // Before there are roles which can be read, the service itself or the human has to load them.
     if roles.role.is_empty()
-        && user["kind"] == json!("system")
+        && matches!(user["kind"].as_str(), Some("system" | "human"))
         && needed(request) == Some(Permission::Load)
     {
         return Ok(());
@@ -234,7 +261,14 @@ pub(crate) fn check(tx: &Tx<'_>, roles: &Roles, user: &Fields, request: &Request
     match roles.scope(set, permission) {
         None => Err(not_allowed(user, permission)),
         Some(Scope::Own) => assigned(tx, user, item_of(request).unwrap_or_default()),
-        Some(Scope::All | Scope::Ended) => match request {
+        Some(Scope::Told) if !told(request) => Err(Refusal::new(
+            Code::NotAllowed,
+            format!(
+                "{} does this only as the user told: --told \"<words of the user>\".",
+                called(user)
+            ),
+        )),
+        Some(Scope::All | Scope::Ended | Scope::Told) => match request {
             Request::Waive { rule, .. } if roles.not_waived(set, *rule) => Err(Refusal::new(
                 Code::NotAllowed,
                 format!(
@@ -245,6 +279,16 @@ pub(crate) fn check(tx: &Tx<'_>, roles: &Roles, user: &Fields, request: &Request
             )),
             _ => Ok(()),
         },
+    }
+}
+
+/// Does the request have the words of the user?
+fn told(request: &Request) -> bool {
+    match request {
+        Request::SetFirst { told, .. } | Request::CancelSprint { told, .. } => {
+            told.as_deref().is_some_and(|t| !t.trim().is_empty())
+        }
+        _ => false,
     }
 }
 
@@ -305,8 +349,17 @@ pub(crate) fn waived(tx: &Tx<'_>, item: &str, rule: Code) -> Result<bool> {
     Ok(!tx.query(sql, &[&item, &rule.name()])?.is_empty())
 }
 
-pub(crate) fn roles_of(tx: &Tx<'_>) -> Result<Roles> {
-    Roles::of(tx.connection())
+/// The roles which hold for a request. When those in the database cannot be read (a newer program may be stricter), good
+/// ones can still be loaded, and nothing else is done.
+pub(crate) fn roles_of(tx: &Tx<'_>, request: &Request) -> Result<Roles> {
+    match Roles::of(tx.connection()) {
+        Err(_) if matches!(request, Request::LoadRoles { .. }) => Ok(Roles::default()),
+        Err(refusal) => Err(bad(format!(
+            "The roles in the database cannot be read, load good ones first (pm template load): {}",
+            refusal.message
+        ))),
+        good => good,
+    }
 }
 
 /// Loads `roles.toml`: the rows of the roles, and the one worker of each role which has only one.

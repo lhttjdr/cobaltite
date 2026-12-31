@@ -50,7 +50,11 @@ requests! {
     NewTask "new_task" { task: NewTask }
     /// Fields of a task or a step.
     SetFields "set_fields" { item: String, set: SetFields }
-    SetState "set_state" { item: String, to: TaskState, why: Option<String> }
+    /// `until`: what a blocked task waits for; then it is paused, and named again when that is over.
+    SetState "set_state" { item: String, to: TaskState, why: Option<String>, until: Option<String> }
+    SetMark "set_mark" { item: String, mark: Mark }
+    /// Before all others, with the words of the user; without words no longer.
+    SetFirst "set_first" { item: String, words: Option<String>, told: Option<String> }
     AddDepend "add_depend" { item: String, on: String, kind: DependKind }
     RemoveDepend "remove_depend" { item: String, on: String }
     AddClaim "add_claim" { item: String, pattern: String }
@@ -67,8 +71,26 @@ requests! {
     Pass "pass" { step: String, what: String }
     Return "return" { step: String, points: String, fault: Option<String> }
     Skip "skip" { step: String, why: String }
+    /// Opens a passed step again: no verdict, only a reason. The later steps are open too.
+    Reopen "reopen" { step: String, why: String }
     /// The common cause of the returns of a step, from the second one on.
     Cause "cause" { step: String, text: String }
+
+    /// What the time brings: the end of a sprint and the start of the next. Sent by the service itself.
+    Clock "clock" {}
+    SetGoal "set_goal" { sprint: String, goal: String, told: Option<String> }
+    ChooseTask "choose_task" { sprint: String, task: String, why: Option<String> }
+    UnchooseTask "unchoose_task" { sprint: String, task: String, why: Option<String> }
+    CancelSprint "cancel_sprint" { sprint: String, why: String, told: Option<String> }
+    SetReached "set_reached" { sprint: String, reached: bool, why: Option<String> }
+
+    /// A task which is through was joined into `next`.
+    Join "join" { task: String, commit: String }
+    OpenDelivery "open_delivery" { open: OpenDelivery }
+    AddToDelivery "add_to_delivery" { delivery: String, task: String }
+    TakeOutOfDelivery "take_out_of_delivery" { delivery: String, task: String, taken: TakenOut }
+    PushDelivery "push_delivery" { delivery: String, commit: String, confirm: Vec<String> }
+    GiveUpDelivery "give_up_delivery" { delivery: String, why: String }
 
     /// One long text, whole.
     WriteSection "write_section" { item: String, name: String, write: WriteSection }
@@ -122,6 +144,47 @@ pub struct Submit {
     /// By the PM, for a user whose agent has ended.
     #[serde(default)]
     pub for_user: Option<String>,
+    /// The points which the template asks to be confirmed.
+    #[serde(default)]
+    pub confirm: Vec<String>,
+}
+
+/// From 0 to 10 each, with the reason in one line.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Mark {
+    /// Consequence.
+    pub c: i64,
+    /// Met again.
+    pub m: i64,
+    /// Reach.
+    pub r: i64,
+    /// Grows if left.
+    pub g: i64,
+    /// Goal.
+    pub u: i64,
+    pub ground: String,
+}
+
+/// Without `tasks`: those which are through and joined, in the order of the points, at most 15.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct OpenDelivery {
+    #[serde(default)]
+    pub tasks: Vec<String>,
+    /// Hours until the hard stop, 4 to 6; 5 when it is left out.
+    #[serde(default)]
+    pub hours: Option<i64>,
+}
+
+/// What the next delivery starts from.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields, default)]
+pub struct TakenOut {
+    pub red: String,
+    pub cause: String,
+    /// The command which shows it again.
+    pub repeat: String,
 }
 
 macro_rules! words {
@@ -209,7 +272,9 @@ words!(
         DependsOpen "depends_open", DependsCircle "depends_circle", ClaimOverlap "claim_overlap", ClaimMissing "claim_missing",
         EstimateMissing "estimate_missing", StepOrder "step_order", StepTaken "step_taken", SubmitFirst "submit_first",
         OwnWork "own_work", RoleConflict "role_conflict", CauseMissing "cause_missing", FaultMissing "fault_missing",
-        CheckFailed "check_failed", OpenParts "open_parts", VersionMissing "version_missing",
+        CheckFailed "check_failed", OpenParts "open_parts", SprintScope "sprint_scope", GoalFixed "goal_fixed",
+        DeliveryOpen "delivery_open", NotThrough "not_through", DeliveryUnfinished "delivery_unfinished",
+        ConfirmMissing "confirm_missing", RedMissing "red_missing", VersionMissing "version_missing",
         VersionConflict "version_conflict", PrivateText "private_text",
     }
 );
@@ -226,6 +291,9 @@ impl Code {
             | Code::EstimateMissing
             | Code::CauseMissing
             | Code::FaultMissing
+            | Code::ConfirmMissing
+            | Code::RedMissing
+            | Code::SprintScope
             | Code::CheckFailed
             | Code::PrivateText => 422,
             Code::Internal => 500,

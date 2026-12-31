@@ -52,32 +52,9 @@ CREATE TABLE setting (
   PRIMARY KEY (name, version)
 ) STRICT;
 
-CREATE TABLE sprint (
-  id TEXT PRIMARY KEY,
-  goal TEXT,
-  state TEXT NOT NULL CHECK (state IN ('planned', 'active', 'closed', 'cancelled')),
-  "from" INTEGER NOT NULL,
-  "to" INTEGER NOT NULL,
-  reached INTEGER CHECK (reached IN (0, 1)),
-  reason TEXT
-) STRICT;
-CREATE UNIQUE INDEX sprint_active ON sprint (state) WHERE state = 'active';
-
-CREATE TABLE delivery (
-  id TEXT PRIMARY KEY,
-  state TEXT NOT NULL CHECK (state IN ('open', 'pushed', 'given_up')),
-  opened INTEGER, -- null: imported, batches.tsv has no time
-  stop_at INTEGER,
-  pushed INTEGER,
-  "commit" TEXT,
-  confirmed TEXT, -- JSON: the points
-  reason TEXT
-) STRICT;
-CREATE UNIQUE INDEX delivery_open ON delivery (state) WHERE state = 'open';
-
 CREATE TABLE item (
   id TEXT PRIMARY KEY,
-  kind TEXT NOT NULL CHECK (kind IN ('group', 'task', 'step')),
+  kind TEXT NOT NULL CHECK (kind IN ('group', 'task', 'step', 'sprint', 'delivery')),
   parent TEXT REFERENCES item (id),
   position INTEGER NOT NULL,
   title TEXT NOT NULL,
@@ -88,10 +65,35 @@ CREATE TABLE item (
   CHECK (CASE kind
     WHEN 'task' THEN state IN ('todo', 'doing', 'blocked', 'merge-queue', 'done', 'dropped')
     WHEN 'step' THEN state IN ('todo', 'doing', 'review', 'returned', 'blocked', 'done', 'skipped', 'unrecorded')
+    WHEN 'sprint' THEN state IN ('planned', 'active', 'closed', 'cancelled')
+    WHEN 'delivery' THEN state IN ('open', 'pushed', 'given_up')
     ELSE 1 END)
 ) STRICT;
 CREATE INDEX item_parent ON item (parent, position);
 CREATE INDEX item_state ON item (kind, state);
+CREATE UNIQUE INDEX one_running ON item (kind) WHERE state IN ('active', 'open'); -- one sprint, one delivery
+
+-- State, title and texts of a sprint and of a delivery stand in item, as those of a task do; their steps lie below it.
+CREATE TABLE sprint (
+  item TEXT PRIMARY KEY REFERENCES item (id), -- the day it starts: 2027-01-01
+  goal TEXT,
+  "from" INTEGER NOT NULL,
+  "to" INTEGER NOT NULL,
+  reached INTEGER CHECK (reached IN (0, 1)),
+  reason TEXT,
+  template_version INTEGER
+) STRICT;
+
+CREATE TABLE delivery (
+  item TEXT PRIMARY KEY REFERENCES item (id), -- B307
+  opened INTEGER, -- null: imported, batches.tsv has no time
+  stop_at INTEGER,
+  pushed INTEGER,
+  "commit" TEXT,
+  confirmed TEXT, -- JSON: the points
+  reason TEXT,
+  template_version INTEGER
+) STRICT;
 
 CREATE TABLE task (
   item TEXT PRIMARY KEY REFERENCES item (id),
@@ -107,8 +109,8 @@ CREATE TABLE task (
   estimate_low_h REAL CHECK (estimate_low_h >= 0),
   estimate_high_h REAL CHECK (estimate_high_h >= 0),
   imported_min INTEGER,
-  sprint TEXT REFERENCES sprint (id),
-  delivery TEXT REFERENCES delivery (id),
+  sprint TEXT REFERENCES sprint (item),
+  delivery TEXT REFERENCES delivery (item),
   joined_commit TEXT,
   worktree TEXT,
   branch TEXT,
@@ -120,8 +122,6 @@ CREATE TABLE task (
 CREATE TABLE step (
   item TEXT PRIMARY KEY REFERENCES item (id),
   key TEXT NOT NULL,
-  sprint TEXT REFERENCES sprint (id),
-  delivery TEXT REFERENCES delivery (id),
   round INTEGER NOT NULL DEFAULT 1,
   submitted_by TEXT REFERENCES user (id),
   skipped_reason TEXT
@@ -194,7 +194,7 @@ CREATE TABLE review (
   number INTEGER PRIMARY KEY,
   kind TEXT NOT NULL DEFAULT 'step' CHECK (kind IN ('step', 'first')), -- first: a line of returns.tsv (11.1)
   item TEXT NOT NULL REFERENCES item (id), -- the step; of a line of returns.tsv the task
-  delivery TEXT REFERENCES delivery (id), -- only of a line of returns.tsv
+  delivery TEXT REFERENCES delivery (item), -- only of a line of returns.tsv
   round INTEGER,
   user TEXT REFERENCES user (id),
   verdict TEXT NOT NULL CHECK (verdict IN ('pass', 'return')),
@@ -215,20 +215,20 @@ CREATE TABLE link (
 ) STRICT;
 
 CREATE TABLE sprint_task (
-  sprint TEXT NOT NULL REFERENCES sprint (id),
+  sprint TEXT NOT NULL REFERENCES sprint (item),
   task TEXT NOT NULL REFERENCES task (item),
   chosen TEXT NOT NULL CHECK (chosen IN ('start', 'later', 'not')),
   by TEXT REFERENCES user (id),
   reason TEXT,
   outcome TEXT CHECK (outcome IN ('done', 'back', 'dropped')),
-  delivery TEXT REFERENCES delivery (id),
+  delivery TEXT REFERENCES delivery (item),
   red TEXT,
   cause TEXT,
   PRIMARY KEY (sprint, task)
 ) STRICT;
 
 CREATE TABLE delivery_task (
-  delivery TEXT NOT NULL REFERENCES delivery (id),
+  delivery TEXT NOT NULL REFERENCES delivery (item),
   task TEXT NOT NULL REFERENCES task (item),
   outcome TEXT CHECK (outcome IN ('delivered', 'taken_out')),
   red TEXT,

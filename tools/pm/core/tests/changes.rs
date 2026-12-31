@@ -211,6 +211,13 @@ fn every_request() -> Vec<(&'static str, Request)> {
         ),
         (
             "pm",
+            Request::Reopen {
+                step: "T0001.1".into(),
+                why: "a".into(),
+            },
+        ),
+        (
+            "pm",
             Request::Waive {
                 item: "T0001".into(),
                 rule: Code::ClaimMissing,
@@ -224,6 +231,181 @@ fn every_request() -> Vec<(&'static str, Request)> {
         (
             "human",
             state("T0001", TaskState::Dropped, Some("not wanted")),
+        ),
+        // Planning: another task goes through, so that a delivery has something.
+        (
+            "server",
+            Request::LoadTemplate {
+                text: DELIVERY.into(),
+            },
+        ),
+        (
+            "server",
+            Request::LoadTemplate {
+                text: SPRINT.into(),
+            },
+        ),
+        ("human", task(json!({ "title": "Small" }))),
+        (
+            "pm",
+            Request::SetMark {
+                item: "T0003".into(),
+                mark: from(json!({ "c": 6, "m": 2, "r": 6, "g": 0, "u": 6, "ground": "p. 31" })),
+            },
+        ),
+        (
+            "pm",
+            Request::SetFirst {
+                item: "T0003".into(),
+                words: Some("this first".into()),
+                told: Some("this first".into()),
+            },
+        ),
+        (
+            "pm",
+            Request::SetGoal {
+                sprint: "2026-12-31".into(),
+                goal: "All ways the same".into(),
+                told: None,
+            },
+        ),
+        (
+            "pm",
+            Request::ChooseTask {
+                sprint: "2026-12-31".into(),
+                task: "T0002".into(),
+                why: None,
+            },
+        ),
+        (
+            "pm",
+            Request::ChooseTask {
+                sprint: "2026-12-31".into(),
+                task: "T0003".into(),
+                why: None,
+            },
+        ),
+        (
+            "pm",
+            Request::UnchooseTask {
+                sprint: "2026-12-31".into(),
+                task: "T0002".into(),
+                why: None,
+            },
+        ),
+        ("server", Request::Clock {}),
+        ("pm", state("T0003", TaskState::Doing, None)),
+        (
+            "pm",
+            Request::Skip {
+                step: "T0003.1".into(),
+                why: "a".into(),
+            },
+        ),
+        (
+            "pm",
+            Request::Skip {
+                step: "T0003.2".into(),
+                why: "a".into(),
+            },
+        ),
+        (
+            "pm",
+            Request::Skip {
+                step: "T0003.3".into(),
+                why: "a".into(),
+            },
+        ),
+        (
+            "pm",
+            Request::Skip {
+                step: "T0003.4".into(),
+                why: "a".into(),
+            },
+        ),
+        ("pm", state("T0003", TaskState::MergeQueue, None)),
+        (
+            "pm",
+            Request::Join {
+                task: "T0003".into(),
+                commit: "abc".into(),
+            },
+        ),
+        (
+            "pm",
+            Request::OpenDelivery {
+                open: OpenDelivery::default(),
+            },
+        ),
+        (
+            "pm",
+            Request::TakeOutOfDelivery {
+                delivery: "B001".into(),
+                task: "T0003".into(),
+                taken: TakenOut {
+                    red: "r".into(),
+                    cause: "c".into(),
+                    repeat: "x".into(),
+                },
+            },
+        ),
+        (
+            "pm",
+            Request::AddToDelivery {
+                delivery: "B001".into(),
+                task: "T0003".into(),
+            },
+        ),
+        (
+            "pm",
+            Request::GiveUpDelivery {
+                delivery: "B001".into(),
+                why: "the machine is gone".into(),
+            },
+        ),
+        (
+            "pm",
+            Request::OpenDelivery {
+                open: OpenDelivery::default(),
+            },
+        ),
+        (
+            "pm",
+            Request::Skip {
+                step: "B002.1".into(),
+                why: "a".into(),
+            },
+        ),
+        (
+            "pm",
+            Request::Skip {
+                step: "B002.2".into(),
+                why: "a".into(),
+            },
+        ),
+        (
+            "pm",
+            Request::PushDelivery {
+                delivery: "B002".into(),
+                commit: "def".into(),
+                confirm: vec!["docs-read".into(), "precheck-clean".into()],
+            },
+        ),
+        (
+            "pm",
+            Request::CancelSprint {
+                sprint: "2026-12-31".into(),
+                why: "a holiday".into(),
+                told: Some("no work today".into()),
+            },
+        ),
+        (
+            "human",
+            Request::SetReached {
+                sprint: "2026-12-31".into(),
+                reached: true,
+                why: None,
+            },
         ),
     ];
     // A new kind of request fails here until it stands above.
@@ -360,7 +542,7 @@ fn what_is_not_well_formed_changes_nothing() {
         (
             task(json!({ "template": "cooking" })),
             Code::NotFound,
-            "There is no template cooking. There are: plain, software.",
+            "There is no template cooking. There are: delivery, plain, software, sprint.",
         ),
         (
             Request::NewUser {

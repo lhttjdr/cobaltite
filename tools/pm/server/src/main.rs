@@ -6,7 +6,7 @@ use std::io::{Error, Result};
 use std::path::PathBuf;
 use std::time::Duration;
 
-const LINK_EVERY: Duration = Duration::from_secs(15);
+const LOOK_EVERY: Duration = Duration::from_secs(15);
 
 #[actix_web::main]
 async fn main() -> Result<()> {
@@ -15,6 +15,7 @@ async fn main() -> Result<()> {
         database: home.join(".cobaltite/pm/pm.db"),
         repository: home.join("Workspaces/koopa-rs"),
         transcripts: home.join(".claude/projects"),
+        spool: home.join(".cobaltite/pm/spool"),
     };
     let mut port = 8766;
     let mut words = std::env::args().skip(1);
@@ -47,13 +48,18 @@ async fn main() -> Result<()> {
         Ok(loaded) => println!("pm-server: from main: {}", loaded.join(", ")),
         Err(refused) => eprintln!("pm-server: not loaded from main: {}", refused.message),
     }
-    let linking = service.clone();
+    let looking = service.clone();
     std::thread::spawn(move || {
         loop {
-            if let Err(refused) = linking.link_agents() {
-                eprintln!("pm-server: agents: {}", refused.message);
+            for (what, done) in [
+                ("agents", looking.link_agents().map(drop)),
+                ("clock", looking.look_at_the_clock()),
+            ] {
+                if let Err(refused) = done {
+                    eprintln!("pm-server: {what}: {}", refused.message);
+                }
             }
-            std::thread::sleep(LINK_EVERY);
+            std::thread::sleep(LOOK_EVERY);
         }
     });
     let server = HttpServer::new(move || App::new().configure(routes(service.clone())))

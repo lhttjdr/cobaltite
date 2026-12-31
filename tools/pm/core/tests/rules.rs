@@ -198,6 +198,7 @@ fn cases() -> Vec<Case> {
                     what: "a".into(),
                     commits: vec![],
                     for_user: Some("study-a".into()),
+                    confirm: vec![],
                 },
             },
             "study-a has not ended, as far as is known: it submits T0001.1 study itself.",
@@ -313,7 +314,7 @@ fn cases() -> Vec<Case> {
             BadTransition,
             "pm",
             state("T0001", TaskState::Done, None),
-            "T0001 is merge-queue: from there only dropped. It is done by the push of its delivery.",
+            "T0001 is merge-queue: from there only blocked or dropped. It is done by the push of its delivery.",
             |t| {
                 t.through("T0001", 4);
                 t.done("pm", state("T0001", TaskState::MergeQueue, None));
@@ -437,7 +438,7 @@ fn cases() -> Vec<Case> {
             ClaimOverlap,
             "pm",
             dispatch_as("T0001.3", "java-engineer"),
-            "crates/T0001/src/** is claimed by T0002 (runtime-a). Wait for it, or: pm after T0001 T0002.",
+            "crates/T0001/src/** is claimed by T0002 (runtime-a). Wait for it, or exempt it: pm waive T0001 claim_overlap --why \"…\".",
             |t| {
                 before_code(t);
                 t.add_task(json!({}));
@@ -461,7 +462,7 @@ fn cases() -> Vec<Case> {
             ClaimOverlap,
             "pm",
             dispatch_as("T0001.3", "java-engineer"),
-            "crates/T0001/** is claimed by T0002. Wait for it, or: pm after T0001 T0002.",
+            "crates/T0001/** is claimed by T0002. Wait for it, or exempt it: pm waive T0001 claim_overlap --why \"…\".",
             |t| {
                 t.add_task(json!({}));
                 t.through("T0002", 1);
@@ -765,6 +766,14 @@ fn each_rule_refuses_and_does_not_beside_it() {
         Code::Internal,
         Code::OwnWork,
         Code::RoleConflict,
+        // planning.rs
+        Code::SprintScope,
+        Code::GoalFixed,
+        Code::DeliveryOpen,
+        Code::NotThrough,
+        Code::DeliveryUnfinished,
+        Code::ConfirmMissing,
+        Code::RedMissing,
     ];
     let missing: Vec<_> = Code::ALL
         .iter()

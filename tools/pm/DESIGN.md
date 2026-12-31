@@ -182,6 +182,8 @@ A role is a set of permissions, in `tools/pm/roles.toml`. The server checks each
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | Create tasks, groups, estimates, dependencies | yes | yes | yes | no | no | no | no |
 | Change the state of a task | yes | yes | no | no | no | no | no |
+| Open a passed step again, without a verdict (4.2) | yes | yes, with a reason | no | no | no | no | no |
+| Leave out a step which was begun | yes | no: only one in `todo` | no | no | no | no | no |
 | Assign, withdraw, resume; add and retire users | yes | yes | no | no | no | no | no |
 | Goal and tasks of a sprint; open, change and push a delivery | yes | yes | no | no | no | no | no |
 | Cancel a sprint; change its goal while it runs | yes | only as told by the user | no | no | no | no | no |
@@ -223,7 +225,7 @@ A role is a set of permissions, in `tools/pm/roles.toml`. The server checks each
 
 ### 3.2 One tree for all work
 
-Groups, tasks and steps are rows of one table `item` with a parent. This gives a WBS of any depth without special cases: a task may hang under a group, under a task, or under the step in which it was cut.
+Groups, tasks and steps are rows of one table `item` with a parent, and so are sprints and deliveries with their steps. This gives a WBS of any depth without special cases: a task may hang under a group, under a task, or under the step in which it was cut.
 
 ```
 G-B.4 library routines                    group
@@ -244,9 +246,9 @@ Times are UTC seconds, shown in the zone of the machine. `version` counts the ch
 | `role` | name, label, short, single, permission set | `short` begins the ids of its users, `single`: one worker without a letter. From `roles.toml` |
 | `user` | id, kind (human, agent, system), name, role, active, created, retired, retire_reason | |
 | `run` | id, user, agent_id, token_hash, started, last_activity, ended, end_reason | At most one open run for a user |
-| `item` | id, kind (group, task, step), parent, position, title, short (Chinese), state, version, field_versions | All kinds of work. `field_versions`: for each field the version and the change in which it was set last (7.4) |
+| `item` | id, kind (group, task, step, sprint, delivery), parent, position, title, short (Chinese), state, version, field_versions | All kinds of work. `field_versions`: for each field the version and the change in which it was set last (7.4) |
 | `task` | item, template, template_version, role_wanted, priority, first (words of the user), small, size, estimate_raw_h, estimate_h, estimate_low_h, estimate_high_h, imported_min, sprint, delivery, joined_commit, worktree, branch, started, finished | One for each item of kind task |
-| `step` | item, key, sprint or delivery (for the steps of one), round, submitted_by, skipped_reason | One for each item of kind step |
+| `step` | item, key, round, submitted_by, skipped_reason | One for each item of kind step |
 | `assignment` | user, step, duty, since, until, end_reason | At most one open author for a step; at most one open assignment for a specialist |
 | `session` | user, run, step, from, to, minutes, source | Working time |
 | `depends` | item, on_item, kind (`finish`, `order`) | `finish`: must be done before. `order`: same files, one after the other; it tells the order and lifts no refusal |
@@ -256,9 +258,9 @@ Times are UTC seconds, shown in the zone of the machine. `version` counts the ch
 | `mention` | entry, user or item, read_at | One row for each name in a comment; empty again when the comment is edited |
 | `review` | number, kind (`step`, `first`), item, delivery, round, user, verdict, text, fault_step, cause, at | Each pass and each return of a step. `first`: a line of `returns.tsv` (11.1), at the task and its delivery, without round and time |
 | `link` | item, kind (file, commit, branch, page, url), target, label | |
-| `sprint` | id (date), goal, state (planned, active, closed, cancelled), from, to, reached, reason | One day |
+| `sprint` | item (date), goal, from, to, reached, reason, template_version | One day. Its state (planned, active, closed, cancelled) stands in `item`, its report and retrospective are sections |
 | `sprint_task` | sprint, task, chosen (at the start, later, not), by, reason, outcome (done, back, dropped), delivery, red, cause | A task has one row in each sprint it was in. This shows what went back |
-| `delivery` | id, state (open, pushed, given up), opened (empty if imported), stop_at, pushed, commit, confirmed points, reason | |
+| `delivery` | item, opened (empty if imported), stop_at, pushed, commit, confirmed points, reason, template_version | Its state (open, pushed, given up) stands in `item` |
 | `delivery_task` | delivery, task, outcome (delivered, taken out), red, cause, repeat | |
 | `proposal` | id, sprint, seen, cause, change, figure, value_before, wanted, check_in (sprint), state (open, taken, refused, checked), decided_by, reason, carried_out_by, value_after, helped | Of the coach (4.6) |
 | `mark` | number, item or finding, C, M, R, G, U, ground, user, at (empty if imported) | For the points; one row for each item or finding |
@@ -320,6 +322,10 @@ The server shows linked files read-only, and only below the ledger folder and th
   any open state --- reason ---> dropped
 ```
 
+The way back of the PM: it opens a passed step again (4.2), and the task is `doing`, from `merge-queue` and from `done`. From `merge-queue` a task may also be blocked. In both cases the open delivery which holds the task has its integration test to do again, and the answer names it.
+
+A task that is **paused** is `blocked` with the item it waits for (`pm state T1135 blocked --why "…" --until B306`), which is kept as a dependency. `pm wake` shows it apart from what needs a decision, and names it when that item is over.
+
 A template with `finish = "direct"` has no `merge-queue`: the PM sets `done` when all steps have passed.
 
 The state does not depend on the sprint. A task in work which goes back to the backlog stays `doing`, keeps its steps and its user, and the agent works on.
@@ -330,13 +336,14 @@ States of a step:
 | --- | --- | --- |
 | `todo` | `pm start` | `doing` |
 | `todo` | the PM leaves it out, with a reason | `skipped` |
+| any but `done` | the human leaves it out, with a reason | `skipped` |
 | `doing` | `pm submit` | `review`; `done` if the template names no reviewer |
 | `doing`, `returned` | `pm block "<reason>"` | `blocked` |
 | `blocked` | `pm start` | `doing` |
 | `review` | `pm pass` | `done` |
 | `review` | `pm return` | `returned`, and the round goes up by one |
 | `returned` | `pm start` | `doing` |
-| `done` | opened again as the step at fault (4.2) | `returned` |
+| `done` | opened again as the step at fault, or by the PM (4.2) | `returned` |
 | any but `skipped` | an earlier step is submitted or opened again | `todo` |
 | – | the import, for a step of a closed task without a pass (11.1) | `unrecorded`; nothing follows |
 
@@ -352,6 +359,7 @@ States of a step:
 | The author or reviewer of a later step | A passed step with `reopen = true`; in `software` the design | While it has its assignment |
 | The reviewer of the integration test | The design or the code of each task it names | The integration test is in review |
 | The human | Any step | Always |
+| The PM | Any passed step, with a reason. It is no verdict and no return: what was passed stays in the reviews, no cause is asked for, and the round goes up | The task is `doing`, `merge-queue` or `done` |
 
 - The step at fault becomes `returned`, every later step `todo`. Assignments end as in 2.2.
 - If the author of the step at fault is still bound to it, or is the author of the later step from which the fault was found, it goes on with the step at once. If it was released, the step has nobody: `pm wake` shows `RETURNED`, and the dispatch takes the same user if it is free, else another one, who reads `pm brief`.
@@ -373,7 +381,7 @@ Each refusal has a code, a message which says what to do, and a test. Codes are 
 | `reason_missing` | Blocked, dropped, returned, reopened or skipped without a reason | `Say why: --why "…".` |
 | `depends_open` | Dispatch of an author while a `finish` dependency is open. A reviewer may always be dispatched | `T1213 waits for T1196 (doing, 75 %).` |
 | `depends_circle` | A dependency or a parent closes a circle | `T0007 -> T0008 -> T0007 is a circle.` |
-| `claim_overlap` | Dispatch of an author to a step in `change_files` of the template, while a task in work claims the same path. A study or a design is never refused for it | `crates/cobaltite-java/** is claimed by T1207 (java-a). Wait for it, or: pm after T1213 T1207.` |
+| `claim_overlap` | Dispatch of an author to a step in `change_files` of the template, while a task in work claims the same path. A study or a design is never refused for it | `crates/cobaltite-java/** is claimed by T1207 (java-a). Wait for it, or exempt it: pm waive T1213 claim_overlap --why "…".` |
 | `claim_missing` | Dispatch of a step that changes files, and the task claims none | `T1213 claims no path: pm set T1213 claims=…` |
 | `estimate_missing` | Dispatch without an estimate, or above 12 hours without a cut | `T1156 has 25 h: cut it (pm new --parent T1156).` |
 | `step_order` | A step is begun or handed over before the one before it is done | `T1213.3 code cannot be submitted: design is in review.` |
@@ -410,9 +418,10 @@ After the Scrum Guide 2020 (`.claude/skills/pm-methods/references/scrum-guide-20
 
 - **Length**: one day, 09:00 to 09:00. The id is the date it starts, `2027-01-01`. The next one begins at once; the server changes over by itself.
 - **Plan**: before the start the PM writes one Sprint Goal and chooses the tasks. The server proposes them in the order of the points, as many as the last three sprints finished in the middle. Begun work usually stands high and is proposed again.
+- **The first sprint** begins on the day for which the first goal was written; from then on one follows the other. A day on which the service was not there at any time gets no sprint, unless it was planned: then it is closed, and its tasks go back.
 - **While it runs**: the goal stands. Tasks may be added or taken out with a reason; the sprint shows what was chosen at the start and what came later.
 - **End**: each task that is not `done` goes back to the backlog, with the sprint it comes from, its last red and the cause. The server does this at 09:00; it is a change of place, not of state (4.1).
-- **After the end**: two steps from the template `sprint`: the report to the user by the PM, and the retrospective by `coach`.
+- **After the end**: two steps from the template `sprint`: the report to the user by the PM, which has it without a dispatch, and then the retrospective by `coach`. A cancelled sprint has them too.
 - **Afterwards**: the closed sprint shows its goal and whether it was reached (the PM says so, the user can correct it), what was done and in which delivery, and what went back.
 - Only the user cancels a sprint. Its tasks go back in the same way.
 
@@ -434,6 +443,8 @@ A delivery is one joining of what is through, one full test and one push. It nev
 - **Steps**: integration cases and integration test, from the template `delivery` (section 5).
 - **Take a task out** (`pm delivery remove`): keeps red, cause and command in the task; its steps stay as they are, and the delivery goes on.
 - **Push** (`pm delivery push B307 --commit <sha>`): records the push which `merge-tester` made, after `pm check B307 --push` ended with 0. Its tasks become `done`, in the sprint that runs at that moment.
+- **Add a task** (`pm delivery add`): cases and test are to be done again. After a task was taken out only the test is.
+- **Joined** is what was joined: when a step of a task is opened again, `joined_commit` is empty until it is joined once more.
 - **Give up**: with a reason; all tasks lose the mark and stay in `merge-queue`.
 
 | Rule | Here |
@@ -443,7 +454,7 @@ A delivery is one joining of what is through, one full test and one push. It nev
 | Hard stop after 4 to 6 hours: what is not green is taken out | Warning `BOX`; the PM takes out |
 | The five questions for taking out a red task | Stay in the README: they are judgement |
 | Compile check of Rust and of the generated Java before the full test; docs of the whole read; precheck clean; output of the full test read | Points to confirm in the template (`confirm_missing`) |
-| What a task changes after the integration test opens it again | Rule: a submit or a return in a task of the delivery sets a passed integration test to `todo` |
+| What a task changes after the integration test opens it again | Rule: a submit, a return, or what the PM opens or blocks in a task of the delivery sets an integration test which has passed, or waits for its review, to `todo` |
 | Changed cases open the test again | Rule: a submit or a return of the integration cases does the same |
 | Rolling integration: a task that is through is joined into `next` at once | Done by `merge-tester`. The task shows the commit of the join (`pm link <commit> --joined`); through without a join is in `pm wake` as `JOIN` |
 | More than 5 tasks wait for their push: no new study or design | Warning in 6.2 |
@@ -613,7 +624,7 @@ apart_in_tasks = { reviewer = ["design:author", "code:author"] }
 | `delivery` | 集成用例 itdesign, 集成测试 it: as above | push |
 | `sprint` | 报告 report: `pm`; 回顾 retro: `process-coach`; both after its end, without a reviewer | – |
 
-- **A check** is a file that must exist, or a program. The program gets the task as JSON on its input, has 30 seconds, and refuses by ending with 1; its lines go to the author. Programs come only from template files, never from a request.
+- **A check** is a file that must exist, or a program. The program gets the task as JSON on its input, has 30 seconds, and refuses by ending with 1; its lines go to the author. Programs come only from template files, never from a request, and run as they are committed on `main`: the server writes them into a folder beside the database, named by their state in git.
 - `checks/proof.py` is the self-check of today's `gate.py proof`: points answered, kinds present, evidence that exists, logs green and newer than the code, the table of combinations. It stays a script beside the template, because it is about COBOL and not about managing work.
 - `review` in `docs` and `verify` in `ops` have a reviewer and no author; the pass closes them. `research`, `write`, `plan` and `do` are done when they are submitted.
 - Submitting a step again opens every later step, because these rest on it.
@@ -643,7 +654,7 @@ The service records, computes and warns. It starts no agent and no machine, move
 
 **The raw estimate is kept.** Today only the corrected figure is stored and compared with the actual time. A factor computed from corrected figures moves towards 1 and undoes itself. Imported tasks have no raw figure; their stored one is used until 10 new tasks of that kind have ended, and the screen says so.
 
-**Wake list**, one line each, the most urgent first. Slice 1 has `BLOCKED`, `LOST`, `STALE`, `NOBODY`, `REVIEW`, `RETURNED`, `CAUSE`, `CLOSE`, `JOIN`, `BOX`, the two about the service (`FOREIGN`, `BACKUP`), and three counts: tasks in work, tasks through and not pushed, steps waiting for a review. The others come with the slice of their subject (section 13):
+**Wake list**, one line each, the most urgent first. Slice 1 has `BLOCKED`, `RESUME`, `DEAD-RUN`, `LOST`, `STALE`, `BOX`, `CAUSE`, `RETURNED`, `REVIEW`, `NOBODY`, `CLOSE`, `JOIN`, `GOAL`, `PAUSED`, the two about the service (`FOREIGN`, `BACKUP`), and three counts: tasks in work, tasks through and not pushed, steps waiting for a review. The others come with the slice of their subject (section 13):
 
 | Kind | When |
 | --- | --- |
@@ -651,7 +662,10 @@ The service records, computes and warns. It starts no agent and no machine, move
 | `BLOCKED` | A task or a step is blocked |
 | `LOST` | An agent ended before its hand-over, or was never started: `pm resume` |
 | `STALE` | A step is `doing`, for 120 minutes its user showed no activity, and no test run of its task waits or runs |
-| `NOBODY` | A task in work whose next step has no author. On the day of the count 15 of 25 tasks in work had a next step without a record |
+| `DEAD-RUN` | An agent waits for a test run which was killed, for example by a restart of the session: its last report file has no end, the process is gone, and the agent did nothing for 10 minutes after it asked. While such a run lives, its agent is not `STALE` |
+| `RESUME` | What a paused task waited for is over |
+| `PAUSED` | A task which waits on purpose, or for its dependencies and parts, with the reason. Stands last |
+| `NOBODY` | A task, delivery or ended sprint in work whose next step has no author; with the time at which the step before was passed. On the day of the count 15 of 25 tasks in work had a next step without a record |
 | `REVIEW` | Submitted, no reviewer assigned |
 | `RETURNED` | Returned, nobody at it; with the number of returns |
 | `CAUSE` | Second return without a common cause |
@@ -666,7 +680,7 @@ The service records, computes and warns. It starts no agent and no machine, move
 
 ### 6.2 Work in progress
 
-These figures stand in `pm wake`, in `pm next`, in the answer of each dispatch and on the board. At the threshold they carry a warning. Nothing is refused because of them. Slice 1 has the first three as plain counts, the warnings come with slice 2a, those about tests with 2b.
+These figures stand in `pm wake`, in `pm next`, in the answer of each dispatch and on the board. At the threshold they carry a warning. Nothing is refused because of them. Slice 1 has the first three with their warnings, the others come with slice 2a, those about tests with 2b.
 
 | Figure | Warning at | It says |
 | --- | --- | --- |
@@ -804,15 +818,16 @@ JSON over HTTP under `/api`. Fields have the names of section 3.
 | `PUT /api/items/T1213/sections/result`; `POST …/sections/result/append` | Write one long text with its version; add to its end without |
 | `POST /api/items/T1213/{log,comments}`; `PATCH /api/comments/5120` | Log; comment; edit or withdraw the own comment |
 | `GET /api/mentions?user=java-b&unread=1`, `POST /api/mentions/read` | Comments that name somebody |
-| `POST /api/items/T1213/state` | Change the state |
-| `POST /api/items/T1213/{depends,claims,links,marks,waivers}` | Add; `DELETE` takes away |
+| `POST /api/items/T1213/state` | Change the state; `until` pauses it |
+| `POST /api/items/T1213/{depends,claims,links,marks,waivers,first,join}` | Add or set; `DELETE` takes away the first three |
 | `POST /api/dispatch` | Assign a user and open its run; answers with the token |
-| `POST /api/steps/T1213.3/{start,stop,submit,pass,return,block,skip,cause,withdraw}` | Work at a step |
+| `POST /api/steps/T1213.3/{start,stop,submit,pass,return,block,skip,reopen,cause,withdraw}` | Work at a step |
 | `POST /api/steps/T1213.3/submit/try` | What the checks of the template would find now; changes nothing |
 | `POST /api/runs/R0412/link` | Which agent a run is, by hand |
 | `POST /api/templates/load` | Takes up roles, words and templates from `main` |
 | `GET`, `PATCH /api/sprints/2027-01-01`; `POST …/{choose,remove,cancel}` | Sprints: goal, tasks. Start and end come by the clock |
 | `GET`, `POST /api/deliveries`; `POST /api/deliveries/B307/{add,remove,push,give-up}` | Deliveries |
+| `POST /api/deliveries/B307/check` | Would the push be refused now, and why. Needs no user: the push is done and given up again |
 | `GET`, `POST /api/proposals`; `POST /api/proposals/P0004/{take,refuse,check}` | Proposals of the coach |
 | `GET /api/wake`, `/api/next`, `/api/load`, `/api/path`, `/api/forecast`, `/api/stats/{burn,flow,estimates,returns}` | Computed |
 | `GET`, `POST /api/{findings,questions,ranges}` | The other records |
@@ -1345,6 +1360,8 @@ Figures of the past are by role; the record of single users begins with the swit
 
 ### 11.3 Malformed old records
 
+A private word (3.4) in an old text does not stop the import, since the text is public already: `production` stands in 10 task files. They are counted and listed. From then on the rule holds for what is entered.
+
 Nothing is dropped and nothing is guessed: the old text stays in `import_file`, and each line below is in the report of the import.
 
 | Found | Number | What the import does |
@@ -1502,7 +1519,7 @@ Hours are active working hours of agents, reviews and corrections included. Basi
 | 1c | Import, mirror, comparison, export with its commits, backup, way back | Comparison with the files | 2 to 3.5 | 1a; its tests also 1b |
 | 1d | Command line; `wake`, `next` in the order of the points, `check`, history; the **two recorders**: report files of `pool-run.sh` and `pool-merge.sh`, token counts of the agents | All commands on a copy. What cannot be made up later is kept from here on | 1 to 2 | 1b; the recorders need nothing and can begin at once |
 | 1e | Texts of skills and agents, role `web-engineer`, trial of the switch and of the way back, the switch | **Import, API and command line in use.** The present board and the other scripts go on, on the export | 1.5 to 2.5, and a day in mirror mode beside other work | 1c, 1d; a pushed delivery |
-| 2a | Screens to look at: frame, board, reviews, task, delivery, team with load; live events; comments on the screen, with mentions, unread marks and editing; the warnings of 6.2 | Daily looking; the user can comment | 5 to 8 | 1e |
+| 2a | Screens to look at: frame, board, reviews, task, delivery, team with load; live events; comments on the screen, with mentions, unread marks and editing; the other warnings of 6.2 | Daily looking; the user can comment | 5 to 8 | 1e |
 | 2b | Test machines and cost: report files and token counts into the database, queue with place and expected start, turn for `pool-run.sh`, reservation, sharing out, prices, limit of the day, warnings, their screens | Replaces `ec2.md`, `pool-queue.md`, and the warnings of `pool-watch.sh`, whose measurement stays | 4.5 to 7 | 1e; screens after the frame of 2a |
 | 3 | Findings with their rules, questions, proposals of the coach; changing on the screens: dragging, planning a sprint, passing, dispatch | Replaces `found.md`. The user works without the PM as a go-between | 3.5 to 6 | 2a |
 | 4 | WBS tree with groups, number ranges, critical path, forecast, Gantt | Replaces `wbs.py`, `row-ids.md`, `network.js`, `rebuild-board.js`, and the pictures AOE and AOV | 3 to 5.5 | 2a |

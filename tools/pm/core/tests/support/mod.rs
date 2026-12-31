@@ -38,6 +38,8 @@ step = [
   { key = "verify", label = "Verify", progress = 95, reviewer = ["test-reviewer"], fault = ["do"], fault_required = true },
 ]
 "#;
+pub const DELIVERY: &str = include_str!("../../../templates/delivery.toml");
+pub const SPRINT: &str = include_str!("../../../templates/sprint.toml");
 pub const ROLES: &str = include_str!("../../../roles.toml");
 
 pub struct Test {
@@ -91,6 +93,7 @@ pub fn submit(step: &str) -> Request {
             what: "9e041c978, 4 rows".into(),
             commits: vec!["9e041c978".into()],
             for_user: None,
+            confirm: vec![],
         },
     }
 }
@@ -115,6 +118,7 @@ pub fn state(item: &str, to: TaskState, why: Option<&str>) -> Request {
         item: item.into(),
         to,
         why: why.map(Into::into),
+        until: None,
     }
 }
 
@@ -158,10 +162,12 @@ impl Test {
             places: Places {
                 ledger: folder.path().join("ledger"),
                 repository: folder.path().join("repository"),
+                programs: folder.path().join("checks"),
             },
             agents: Agents(folder.path().join("projects")),
         };
         std::fs::create_dir_all(folder.path().join("ledger/selfcheck")).unwrap();
+        std::fs::create_dir_all(folder.path().join("ledger/it")).unwrap();
         let store = Store::open_with_clock(&path, Box::new(move || clock.load(Ordering::SeqCst)))
             .unwrap()
             .with(config);
@@ -176,7 +182,7 @@ impl Test {
     pub fn new() -> Test {
         let mut test = Test::empty();
         test.done("server", Request::LoadRoles { text: ROLES.into() });
-        for text in [TEMPLATE, PLAIN] {
+        for text in [TEMPLATE, PLAIN, DELIVERY, SPRINT] {
             test.done("server", Request::LoadTemplate { text: text.into() });
         }
         test.done("pm", Request::Hello { take_over: false });
@@ -293,6 +299,19 @@ impl Test {
                 )
             })
             .collect()
+    }
+
+    /// Brings a task through all steps, to where a delivery takes it.
+    pub fn ready(&mut self, task: &str) {
+        self.through(task, 4);
+        self.done("pm", state(task, TaskState::MergeQueue, None));
+        self.done(
+            "pm",
+            Request::Join {
+                task: task.into(),
+                commit: "abc".into(),
+            },
+        );
     }
 
     /// The tables as they are, after a check that the history gives the same.

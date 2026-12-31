@@ -1,16 +1,18 @@
 # Who may do what (DESIGN.md, 2.6; a test compares this file with that table). Read only as it is committed on main.
 #
 # all: at any item. own: only where the user has the assignment. ended: only for a user whose agent has ended.
+# told: only with the words of the user.
 # not_waive: rules from which this set exempts nobody.
 
 [set.human]
-all = ["create", "state", "assign", "verdict", "return_earlier", "write", "comment", "mark", "waive", "load"]
+all = ["create", "state", "assign", "plan", "cancel_sprint", "verdict", "return_earlier", "write", "comment", "mark", "first", "waive", "load"]
 
 [set.system]
 all = ["assign", "load"]
 
 [set.pm]
-all = ["create", "state", "assign", "write", "comment", "mark", "waive", "load"]
+all = ["create", "state", "assign", "plan", "write", "comment", "mark", "waive", "load"]
+told = ["cancel_sprint", "first"]
 ended = ["submit"]
 not_waive = ["own_work", "role_conflict"]
 

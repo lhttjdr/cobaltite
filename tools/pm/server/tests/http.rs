@@ -77,6 +77,7 @@ impl Client {
             database: folder.path().join("pm.db"),
             repository,
             transcripts: folder.path().join("projects"),
+            spool: folder.path().join("spool"),
         };
         let service = Service::open(paths).unwrap();
         service.load(&server()).unwrap();
@@ -877,6 +878,284 @@ async fn a_design_is_handed_over_only_with_its_proof() {
     assert_eq!(submit("/api/steps/T0001.2/submit").await.0, 200);
 }
 
+/// A program which was changed in the checkout is not run: only what is committed on `main`.
+#[actix_web::test]
+async fn checks_run_as_they_are_on_main() {
+    let client = Client::new();
+    client
+        .send(
+            Method::POST,
+            "/api/items",
+            json!({ "title": "Threads", "template": "software", "small": true }),
+        )
+        .await;
+    client
+        .send(
+            Method::PATCH,
+            "/api/items/T0001",
+            json!({ "version": 1, "estimate_h": 4 }),
+        )
+        .await;
+    let author = token(
+        &client
+            .send(
+                Method::POST,
+                "/api/dispatch",
+                json!({ "step": "T0001.2", "role": "internal-designer" }),
+            )
+            .await,
+    );
+    client
+        .with(&author, Method::POST, "/api/steps/T0001.2/start", json!({}))
+        .await;
+    let repository = client.folder.path().join("repository");
+    std::fs::write(repository.join("tools/pm/checks/proof.py"), "").unwrap();
+    let submit = || {
+        client.with(
+            &author,
+            Method::POST,
+            "/api/steps/T0001.2/submit",
+            json!({ "what": "a" }),
+        )
+    };
+    assert_eq!(submit().await.1["error"], "check_failed");
+    assert_eq!(submit().await.1["error"], "check_failed");
+    git(&repository, &["commit", "-qam", "nothing is checked"]);
+    assert_eq!(submit().await.0, 200);
+}
+
+#[actix_web::test]
+async fn a_sprint_and_a_delivery_by_their_addresses() {
+    let client = Client::new().with_task().await;
+    let send = |method: Method, path: &'static str, body: Value| client.send(method, path, body);
+    for n in 1..=3 {
+        client
+            .send(
+                Method::POST,
+                &format!("/api/steps/T0001.{n}/skip"),
+                json!({ "why": "a" }),
+            )
+            .await;
+    }
+    let day = "/api/sprints/2100-01-01";
+    assert_eq!(
+        send(
+            Method::PATCH,
+            "/api/sprints/2100-01-01",
+            json!({ "goal": "a" })
+        )
+        .await
+        .0,
+        200
+    );
+    assert_eq!(
+        send(
+            Method::PATCH,
+            "/api/sprints/2100-01-01",
+            json!({ "goal": "a", "reached": true })
+        )
+        .await
+        .0,
+        400
+    );
+    assert_eq!(
+        send(
+            Method::POST,
+            "/api/sprints/2100-01-01/choose",
+            json!({ "task": "T0001" })
+        )
+        .await
+        .0,
+        200
+    );
+    assert_eq!(client.get(day).await.1["figures"]["chosen"], 1);
+    assert_eq!(
+        send(
+            Method::POST,
+            "/api/sprints/2100-01-01/remove",
+            json!({ "task": "T0001" })
+        )
+        .await
+        .0,
+        200
+    );
+    assert_eq!(client.get(day).await.1["proposed"][0]["id"], "T0001");
+    assert_eq!(
+        send(
+            Method::POST,
+            "/api/sprints/2100-01-01/cancel",
+            json!({ "why": "a" })
+        )
+        .await
+        .0,
+        200
+    );
+    assert_eq!(client.get(day).await.1["state"], "cancelled");
+
+    assert_eq!(
+        send(
+            Method::POST,
+            "/api/items/T0001/marks",
+            json!({ "c": 4, "m": 4, "r": 4, "g": 4, "u": 4, "ground": "p. 31" })
+        )
+        .await
+        .1["points"],
+        40.0
+    );
+    assert_eq!(
+        send(
+            Method::POST,
+            "/api/items/T0001/first",
+            json!({ "words": "this first" })
+        )
+        .await
+        .0,
+        200
+    );
+    let next = client.get("/api/next").await.1;
+    assert_eq!(
+        (&next["ready"][0]["id"], &next["ready"][0]["first"]),
+        (&json!("T0001"), &json!("this first"))
+    );
+    send(
+        Method::POST,
+        "/api/items/T0001/state",
+        json!({ "to": "doing" }),
+    )
+    .await;
+    assert_eq!(client.get("/api/wake").await.1["lines"][0]["kind"], "CLOSE");
+    send(
+        Method::POST,
+        "/api/items/T0001/state",
+        json!({ "to": "merge-queue" }),
+    )
+    .await;
+    assert_eq!(
+        send(
+            Method::POST,
+            "/api/items/T0001/join",
+            json!({ "commit": "abc" })
+        )
+        .await
+        .0,
+        200
+    );
+    let (status, opened) = send(Method::POST, "/api/deliveries", json!({})).await;
+    assert_eq!(
+        (status, &opened["id"], &opened["tasks"]),
+        (201, &json!("B001"), &json!(["T0001"]))
+    );
+    // Asked without a user: it only reads.
+    let check = |confirm: Value| {
+        let (client, body) = (&client, json!({ "confirm": confirm }).to_string());
+        async move {
+            client
+                .ask(&NOBODY, Method::POST, "/api/deliveries/B001/check", body)
+                .await
+                .1
+        }
+    };
+    let refused = check(json!([])).await;
+    assert_eq!(
+        (&refused["pushable"], &refused["refused"]["error"]),
+        (&json!(false), &json!("delivery_unfinished"))
+    );
+    for step in ["/api/steps/B001.1/skip", "/api/steps/B001.2/skip"] {
+        assert_eq!(send(Method::POST, step, json!({ "why": "a" })).await.0, 200);
+    }
+    assert_eq!(
+        check(json!([])).await["refused"]["error"],
+        "confirm_missing"
+    );
+    let points = json!(["docs-read", "precheck-clean"]);
+    assert_eq!(
+        check(points.clone()).await,
+        json!({ "pushable": true, "refused": null })
+    );
+    let (status, _) = send(
+        Method::POST,
+        "/api/deliveries/B001/remove",
+        json!({ "task": "T0001" }),
+    )
+    .await;
+    assert_eq!(status, 422);
+    assert_eq!(
+        client.get("/api/next?delivery=B001").await.1["not_through"],
+        0
+    );
+    assert_eq!(
+        send(
+            Method::POST,
+            "/api/deliveries/B001/push",
+            json!({ "commit": "def", "confirm": points })
+        )
+        .await
+        .0,
+        200
+    );
+    let delivery = client.get("/api/deliveries/B001").await.1;
+    assert_eq!(
+        (&delivery["state"], &delivery["tasks"][0]["outcome"]),
+        (&json!("pushed"), &json!("delivered"))
+    );
+    assert_eq!(
+        send(
+            Method::POST,
+            "/api/steps/T0001.3/reopen",
+            json!({ "why": "a" })
+        )
+        .await
+        .0,
+        409,
+        "it was left out, not passed"
+    );
+    // Two more verbs, on another one.
+    send(
+        Method::POST,
+        "/api/items/T0001/state",
+        json!({ "to": "todo", "why": "a" }),
+    )
+    .await;
+    for to in ["doing", "merge-queue"] {
+        send(Method::POST, "/api/items/T0001/state", json!({ "to": to })).await;
+    }
+    send(
+        Method::POST,
+        "/api/items/T0001/join",
+        json!({ "commit": "abc" }),
+    )
+    .await;
+    send(Method::POST, "/api/deliveries", json!({ "hours": 4 })).await;
+    let out = json!({ "task": "T0001", "red": "a", "cause": "b", "repeat": "c" });
+    assert_eq!(
+        send(Method::POST, "/api/deliveries/B002/remove", out)
+            .await
+            .0,
+        200
+    );
+    assert_eq!(
+        send(
+            Method::POST,
+            "/api/deliveries/B002/add",
+            json!({ "task": "T0001" })
+        )
+        .await
+        .0,
+        200
+    );
+    assert_eq!(
+        send(
+            Method::POST,
+            "/api/deliveries/B002/give-up",
+            json!({ "why": "a" })
+        )
+        .await
+        .0,
+        200
+    );
+    client.service.look_at_the_clock().unwrap();
+}
+
 #[actix_web::test]
 async fn files_count_only_as_they_are_committed_on_main() {
     let client = Client::new();
@@ -893,9 +1172,11 @@ async fn files_count_only_as_they_are_committed_on_main() {
                 "roles",
                 "private-words",
                 "audit",
+                "delivery",
                 "docs",
                 "ops",
                 "software",
+                "sprint",
                 "tool"
             ])
         )

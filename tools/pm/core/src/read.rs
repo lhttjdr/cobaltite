@@ -119,11 +119,12 @@ impl Reader {
     fn complete(&self, item: &mut Fields) -> Result<()> {
         item.remove("field_versions");
         let sql = match item["kind"].as_str() {
-            Some("task") => "SELECT * FROM task WHERE item = ?1",
-            Some("step") => "SELECT * FROM step WHERE item = ?1",
+            Some(kind @ ("task" | "step" | "sprint" | "delivery")) => {
+                format!("SELECT * FROM {kind} WHERE item = ?1")
+            }
             _ => return Ok(()),
         };
-        let mut own = query(&self.0, sql, &[&item["id"].as_str().unwrap_or_default()])?
+        let mut own = query(&self.0, &sql, &[&item["id"].as_str().unwrap_or_default()])?
             .pop()
             .unwrap_or_default();
         own.remove("item");

@@ -6,15 +6,20 @@
 mod agents;
 mod checks;
 mod claims;
+mod delivery;
 mod history;
 mod names;
 mod permissions;
+mod points;
 mod read;
 mod requests;
 mod rows;
 mod schema;
+mod spool;
+mod sprint;
 mod store;
 mod templates;
+mod wake;
 mod words;
 mod work;
 
@@ -24,6 +29,7 @@ pub use history::{Tables, dump, replay};
 pub use permissions::{Permission, Roles, Scope};
 pub use read::{ItemFilter, Reader};
 pub use schema::{TABLES, Table};
+pub use spool::Spool;
 pub use store::{Config, Store, send};
 pub use templates::{Finish, Template};
 

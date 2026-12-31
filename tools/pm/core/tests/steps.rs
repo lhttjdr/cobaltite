@@ -163,7 +163,7 @@ fn each_state_of_a_task_and_what_follows() {
         (Todo, vec![Doing, Dropped]),
         (Doing, vec![Blocked, MergeQueue, Dropped]),
         (Blocked, vec![Doing, Todo, Dropped]),
-        (MergeQueue, vec![Dropped]),
+        (MergeQueue, vec![Blocked, Dropped]),
         (Dropped, vec![]),
     ];
     for (from, next) in follows {
@@ -471,6 +471,179 @@ fn a_return_brings_a_waiting_task_back_to_work() {
     );
 }
 
+/// The PM's way back, from work, from `merge-queue` and from `done`.
+#[test]
+fn the_pm_opens_a_passed_step_again() {
+    let reopen = |step: &str, why: &str| Request::Reopen {
+        step: step.into(),
+        why: why.into(),
+    };
+    let mut test = Test::with_task();
+    test.through("T0001", 4);
+    assert_eq!(
+        test.refused("pm", reopen("T0001.3", " ")).error,
+        Code::ReasonMissing
+    );
+    assert_eq!(
+        test.refused("test-a", reopen("T0001.3", "a")).error,
+        Code::NoUser
+    );
+    test.done("pm", state("T0001", TaskState::MergeQueue, None));
+    test.done(
+        "pm",
+        Request::Join {
+            task: "T0001".into(),
+            commit: "abc".into(),
+        },
+    );
+    let answer = test.done("pm", reopen("T0001.3", "next has another form of it"));
+    assert_eq!(
+        (
+            &answer.more["round"],
+            &answer.more["reopened"],
+            &answer.more["delivery"]
+        ),
+        (&json!(2), &json!(["T0001.3", "T0001.4"]), &Value::Null)
+    );
+    let task = test.item("T0001", &["reviews"]);
+    assert_eq!(
+        (test.states("T0001"), &task["state"], &task["joined_commit"]),
+        (
+            "done done returned todo".into(),
+            &json!("doing"),
+            &Value::Null
+        )
+    );
+    assert_eq!(
+        task["reviews"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter(|r| r["verdict"] == "pass")
+            .count(),
+        4,
+        "what was passed stays, and there is no return"
+    );
+    assert_eq!(
+        test.refused("pm", reopen("T0001.3", "a")).message,
+        "T0001.3 code is returned: only a step which has passed is opened again."
+    );
+    // The one who wrote it is taken again. Two of these are no second return: no cause is asked for.
+    let again = |test: &mut Test| {
+        assert_eq!(test.write("T0001.3", "runtime-engineer"), "runtime-a");
+        test.review("T0001.3");
+        test.write("T0001.4", "runtime-engineer");
+        test.review("T0001.4");
+    };
+    again(&mut test);
+    test.done("pm", reopen("T0001.3", "once more"));
+    again(&mut test);
+
+    // The study, which a designer found wrong.
+    test.done("pm", reopen("T0001.1", "the pages say otherwise"));
+    assert_eq!(test.states("T0001"), "returned todo todo todo");
+
+    // From done.
+    let id = test.add_task(json!({ "template": "plain" }));
+    test.write("T0002.1", "helper");
+    test.review("T0002.2");
+    test.done("pm", state(&id, TaskState::Done, None));
+    test.done("pm", reopen("T0002.1", "it came back"));
+    let task = test.item(&id, &[]);
+    assert_eq!(
+        (test.states(&id), &task["state"], &task["finished"]),
+        ("returned todo".into(), &json!("doing"), &Value::Null)
+    );
+    test.done("pm", state(&id, TaskState::Dropped, Some("a")));
+    assert_eq!(
+        test.refused("pm", reopen("T0002.1", "a")).error,
+        Code::BadTransition
+    );
+    test.tables();
+}
+
+#[test]
+fn only_the_human_leaves_out_what_was_begun() {
+    let mut test = Test::with_task();
+    test.done("pm", dispatch("T0001.1"));
+    test.done("study-a", start("T0001.1"));
+    let skip = Request::Skip {
+        step: "T0001.1".into(),
+        why: "known".into(),
+    };
+    assert_eq!(test.refused("pm", skip.clone()).error, Code::BadTransition);
+    test.done("human", skip.clone());
+    assert_eq!(
+        (test.states("T0001"), &test.team("study-a")["state"]),
+        ("skipped todo todo todo".into(), &json!("free"))
+    );
+    test.write("T0001.2", "internal-designer");
+    test.review("T0001.2");
+    assert_eq!(
+        test.refused(
+            "human",
+            Request::Skip {
+                step: "T0001.2".into(),
+                why: "a".into()
+            }
+        )
+        .error,
+        Code::BadTransition,
+        "it has passed"
+    );
+}
+
+#[test]
+fn withdrawing_asks_whom_when_there_are_two() {
+    let mut test = Test::with_task();
+    test.write("T0001.1", "task-investigator");
+    test.done("pm", dispatch("T0001.1"));
+    let withdraw = |user: Option<&str>| Request::Withdraw {
+        step: "T0001.1".into(),
+        user: user.map(Into::into),
+        why: None,
+    };
+    assert_eq!(
+        test.refused("pm", withdraw(None)).message,
+        "T0001.1 study has study-a (author) and check-a (reviewer): name the one to withdraw."
+    );
+    test.done("pm", withdraw(Some("check-a")));
+    assert_eq!(
+        (
+            &test.team("study-a")["state"],
+            &test.team("check-a")["state"]
+        ),
+        (&json!("waiting"), &json!("free"))
+    );
+    test.done("pm", withdraw(None));
+}
+
+#[test]
+fn the_brief_is_the_brief_with_a_space_too() {
+    let mut test = Test::with_task();
+    test.done("pm", dispatch("T0001.1"));
+    let append = |name: &str| Request::AppendSection {
+        item: "T0001".into(),
+        name: name.into(),
+        text: "a".into(),
+    };
+    assert_eq!(
+        test.refused("study-a", append(" Brief ")).error,
+        Code::NotAllowed
+    );
+    test.done("study-a", append("Result "));
+    test.done("study-a", append("Result"));
+    let sections = test.item("T0001", &["sections"])["sections"].clone();
+    assert_eq!(
+        (
+            sections.as_array().unwrap().len(),
+            &sections[0]["name"],
+            &sections[0]["text"]
+        ),
+        (1, &json!("Result"), &json!("a\na"))
+    );
+}
+
 #[test]
 fn a_step_which_is_submitted_again_opens_the_later_ones() {
     let mut test = Test::with_task();
@@ -667,6 +840,7 @@ fn the_pm_hands_over_for_an_agent_which_has_ended() {
             what: "found its commit".into(),
             commits: vec![],
             for_user: for_user.map(Into::into),
+            confirm: vec![],
         },
     };
     assert_eq!(
@@ -694,6 +868,7 @@ fn the_pm_hands_over_for_an_agent_which_has_ended() {
             what: "a".into(),
             commits: vec![],
             for_user: Some("study-a".into()),
+            confirm: vec![],
         },
     };
     assert_eq!(test.refused("study-b", other).error, Code::NotAllowed);
@@ -703,9 +878,9 @@ fn the_pm_hands_over_for_an_agent_which_has_ended() {
 fn the_history_of_a_step_has_all_that_was_done_with_it() {
     let mut test = Test::with_task();
     let step = "T0001.1";
-    let withdraw = || Request::Withdraw {
+    let withdraw = |user: &str| Request::Withdraw {
         step: step.into(),
-        user: None,
+        user: Some(user.into()),
         why: None,
     };
     let since = test.last_change();
@@ -715,8 +890,8 @@ fn the_history_of_a_step_has_all_that_was_done_with_it() {
     test.done("study-a", start(step));
     test.done("study-a", submit(step));
     test.done("pm", dispatch(step));
-    test.done("pm", withdraw());
-    test.done("pm", withdraw());
+    test.done("pm", withdraw("check-a"));
+    test.done("pm", withdraw("study-a"));
     for item in [step, "T0001"] {
         let found = test
             .store
@@ -752,6 +927,7 @@ fn the_permissions_are_those_of_the_design() {
     let rows = [
         ("Create tasks", Permission::Create),
         ("Change the state of a task", Permission::State),
+        ("Open a passed step again", Permission::State),
         ("Assign, withdraw", Permission::Assign),
         ("Submit a step", Permission::Submit),
         ("Pass or return a step", Permission::Verdict),
@@ -759,6 +935,9 @@ fn the_permissions_are_those_of_the_design() {
         ("Log, result", Permission::Write),
         ("Comment, finding", Permission::Comment),
         ("Marks for the priority", Permission::Mark),
+        ("Goal and tasks of a sprint", Permission::Plan),
+        ("Cancel a sprint", Permission::CancelSprint),
+        ("\"First\"", Permission::First),
         ("Exempt a task", Permission::Waive),
         ("Load templates", Permission::Load),
     ];
@@ -780,6 +959,7 @@ fn the_permissions_are_those_of_the_design() {
                 "own" | "own retrospective" | "from the own later step" => Some(Scope::Own),
                 "for a user whose agent ended" => Some(Scope::Ended),
                 "comment" => Some(Scope::All),
+                "only as told by the user" => Some(Scope::Told),
                 cell if cell.starts_with("yes")
                     || cell.starts_with("with a reason")
                     || cell.starts_with("what is committed") =>
@@ -858,6 +1038,60 @@ fn roles_which_do_not_fit_are_refused() {
     );
 }
 
+/// A task of the old ledger has no template (DESIGN.md, 11.1).
+#[test]
+fn what_has_no_template_says_so() {
+    let mut test = Test::with_task();
+    rusqlite_raw(
+        &test.path,
+        "UPDATE task SET template = NULL, template_version = NULL",
+    );
+    let refused = test
+        .change("pm", &state("T0001", TaskState::Doing, None))
+        .unwrap_err();
+    assert_eq!(
+        (refused.error, refused.message.as_str()),
+        (
+            Code::BadRequest,
+            "T0001 has no template and so no steps: it comes from the old ledger, or has not come to its end."
+        )
+    );
+}
+
+/// Roles which an older program took and this one cannot read: good ones can be loaded, and only that.
+#[test]
+fn roles_which_cannot_be_read_lock_nobody_out() {
+    let mut test = Test::with_task();
+    let path = test.path.clone();
+    rusqlite_raw(
+        &path,
+        "UPDATE setting SET text = 'set = 3' WHERE name = 'roles'",
+    );
+    let refused = test.change("human", &log("T0001", "a")).unwrap_err();
+    assert!(
+        refused
+            .message
+            .starts_with("The roles in the database cannot be read, load good ones first"),
+        "{refused}"
+    );
+    let who = Actor {
+        user: "server".into(),
+        run: None,
+    };
+    test.store
+        .change(&who, None, &Request::LoadRoles { text: ROLES.into() }, None)
+        .unwrap();
+    test.change("human", &log("T0001", "a")).unwrap();
+}
+
+/// Writes past the store, as another program could have.
+fn rusqlite_raw(path: &std::path::Path, sql: &str) {
+    rusqlite::Connection::open(path)
+        .unwrap()
+        .execute(sql, [])
+        .unwrap();
+}
+
 /// Every template of this folder, with one task from its start to its end.
 #[test]
 fn each_template_goes_from_start_to_end() {
@@ -870,6 +1104,10 @@ fn each_template_goes_from_start_to_end() {
             .done("server", Request::LoadTemplate { text: text.clone() })
             .id;
         assert_eq!(file.file_name().to_string_lossy(), format!("{name}.toml"));
+        if matches!(name.as_str(), "delivery" | "sprint") {
+            names.push(name); // no tasks: planning.rs
+            continue;
+        }
         let id = test.add_task(json!({ "template": name }));
         // The programs of the checks have tests of their own.
         test.done(
@@ -910,7 +1148,12 @@ fn each_template_goes_from_start_to_end() {
         names.push(name);
     }
     names.sort();
-    assert_eq!(names, ["audit", "docs", "ops", "software", "tool"]);
+    assert_eq!(
+        names,
+        [
+            "audit", "delivery", "docs", "ops", "software", "sprint", "tool"
+        ]
+    );
 }
 
 #[test]
@@ -1003,140 +1246,169 @@ fn a_task_keeps_the_template_with_which_it_began() {
     );
 }
 
-/// Many at once with requests which often do not fit: no rule is broken in the end, and nothing is lost.
-#[test]
-fn many_with_random_requests_break_no_rule() {
-    let requests: usize = std::env::var("PM_RANDOM_REQUESTS")
+/// Somebody who sends requests which often do not fit. The same number gives the same requests.
+struct Client {
+    number: u64,
+    seed: u64,
+    pm: Actor,
+    logged: Vec<String>,
+}
+
+type Shared<T> = Arc<Mutex<T>>;
+
+impl Client {
+    fn new(number: u64, pm: &Actor) -> Client {
+        Client {
+            number,
+            seed: number * 7919 + 1,
+            pm: pm.clone(),
+            logged: Vec::new(),
+        }
+    }
+
+    fn any(&mut self, below: usize) -> usize {
+        self.seed = self
+            .seed
+            .wrapping_mul(6_364_136_223_846_793_005)
+            .wrapping_add(1_442_695_040_888_963_407);
+        (self.seed >> 33) as usize % below
+    }
+
+    /// One request, with a token of `tokens` (token, step) or as the PM.
+    fn send(&mut self, store: &Mutex<pm_core::Store>, tokens: &Mutex<Vec<(String, String)>>) {
+        // Mostly the step at which something can happen now.
+        let task = format!("T{:04}", self.any(6) + 1);
+        let steps = store
+            .lock()
+            .unwrap()
+            .reader()
+            .unwrap()
+            .item(&task, &["steps"])
+            .unwrap()["steps"]
+            .clone();
+        let open = steps
+            .as_array()
+            .unwrap()
+            .iter()
+            .position(|s| !matches!(s["state"].as_str(), Some("done" | "skipped")));
+        let at = if self.any(5) == 0 {
+            self.any(4)
+        } else {
+            open.unwrap_or(1)
+        };
+        let step = format!("{task}.{}", at + 1);
+        let fault = [None, Some("study"), Some("design"), Some("code")][self.any(4)];
+        let back = self.any(8);
+        let has = {
+            let tokens = tokens.lock().unwrap();
+            (!tokens.is_empty())
+                .then(|| tokens[tokens.len() - 1 - back.min(tokens.len() - 1)].clone())
+        };
+        let pm = self.pm.clone();
+        let (who, request) = match (self.any(10), has) {
+            (0..=2, _) | (_, None) => {
+                let role = [
+                    None,
+                    Some("internal-designer"),
+                    Some("runtime-engineer"),
+                    Some("java-engineer"),
+                ][self.any(4)];
+                (pm, role.map_or(dispatch(&step), |r| dispatch_as(&step, r)))
+            }
+            (3, _) if open.is_none() => (
+                pm,
+                Request::Reopen {
+                    step,
+                    why: "a".into(),
+                },
+            ),
+            (3, _) => {
+                let request = match self.any(12) {
+                    0 => Request::Withdraw {
+                        step,
+                        user: None,
+                        why: None,
+                    },
+                    1..=5 => Request::Cause {
+                        step,
+                        text: "a".into(),
+                    },
+                    6..=8 => state(
+                        &task,
+                        if self.any(4) == 0 {
+                            TaskState::Blocked
+                        } else {
+                            TaskState::Doing
+                        },
+                        Some("a"),
+                    ),
+                    _ => log(&step, &format!("{}/{}", self.number, self.logged.len())),
+                };
+                (pm, request)
+            }
+            (n, Some((token, own))) => {
+                let Some(who) = store.lock().unwrap().identify(&token).unwrap() else {
+                    return;
+                };
+                let request = match n {
+                    4 | 5 => start(&own),
+                    6 | 7 => submit(&own),
+                    8 => pass(&own),
+                    _ => give_back(&own, fault),
+                };
+                (who, request)
+            }
+        };
+        match pm_core::send(store, &who, None, &request) {
+            Ok(answer) => {
+                if let Some(token) = answer.more.get("token").and_then(Value::as_str) {
+                    tokens
+                        .lock()
+                        .unwrap()
+                        .push((token.into(), answer.more["step"].as_str().unwrap().into()));
+                }
+                if let Request::Log { text, .. } = request {
+                    self.logged.push(text);
+                }
+            }
+            Err(refused) => assert_ne!(refused.error, Code::Internal, "{request:?}: {refused}"),
+        }
+    }
+}
+
+const CLIENTS: u64 = 20;
+
+fn requests_of_each() -> usize {
+    std::env::var("PM_RANDOM_REQUESTS")
         .ok()
-        .and_then(|s| s.parse().ok())
-        .unwrap_or(40);
+        .and_then(|n| n.parse().ok())
+        .unwrap_or(40)
+}
+
+fn six_tasks() -> (Test, Actor) {
     let mut test = Test::new();
     (0..6).for_each(|n| drop(test.add_task(json!({ "small": n % 2 == 0 }))));
     let pm = test.actor("pm");
-    let store = Arc::new(Mutex::new(test.store));
-    let tokens = Arc::new(Mutex::new(Vec::<(String, String)>::new()));
-    let clients: Vec<_> = (0..20u64)
-        .map(|client| {
-            let (store, tokens, pm) = (store.clone(), tokens.clone(), pm.clone());
+    (test, pm)
+}
+
+/// At the same time, in an order which nobody knows: no rule is broken in the end, and nothing is lost.
+#[test]
+fn many_at_once_with_random_requests_break_no_rule() {
+    let (mut test, pm) = six_tasks();
+    let store: Shared<_> = Arc::new(Mutex::new(test.store));
+    let tokens = Arc::new(Mutex::new(Vec::new()));
+    let clients: Vec<_> = (0..CLIENTS)
+        .map(|number| {
+            let (store, tokens, mut client) =
+                (store.clone(), tokens.clone(), Client::new(number, &pm));
             std::thread::spawn(move || {
-                let mut seed = client * 7919 + 1;
-                let mut any = |below: usize| {
-                    seed = seed
-                        .wrapping_mul(6_364_136_223_846_793_005)
-                        .wrapping_add(1_442_695_040_888_963_407);
-                    (seed >> 33) as usize % below
-                };
-                let mut logged = Vec::new();
-                for _ in 0..requests {
-                    // Mostly the step at which something can happen now.
-                    let task = format!("T{:04}", any(6) + 1);
-                    let steps = store
-                        .lock()
-                        .unwrap()
-                        .reader()
-                        .unwrap()
-                        .item(&task, &["steps"])
-                        .unwrap()["steps"]
-                        .clone();
-                    let open = steps
-                        .as_array()
-                        .unwrap()
-                        .iter()
-                        .position(|s| !matches!(s["state"].as_str(), Some("done" | "skipped")));
-                    let step = format!(
-                        "{task}.{}",
-                        if any(5) == 0 {
-                            any(4)
-                        } else {
-                            open.unwrap_or(1)
-                        } + 1
-                    );
-                    let fault = [None, Some("study"), Some("design"), Some("code")][any(4)];
-                    let has = {
-                        let tokens = tokens.lock().unwrap();
-                        (!tokens.is_empty())
-                            .then(|| tokens[tokens.len() - 1 - any(tokens.len().min(8))].clone())
-                    };
-                    let (who, request) = match (any(10), has) {
-                        (0..=2, _) | (_, None) => {
-                            let role = [
-                                None,
-                                Some("internal-designer"),
-                                Some("runtime-engineer"),
-                                Some("java-engineer"),
-                            ][any(4)];
-                            (
-                                pm.clone(),
-                                role.map_or(dispatch(&step), |r| dispatch_as(&step, r)),
-                            )
-                        }
-                        (3, _) if open.is_none() => (
-                            Actor {
-                                user: "human".into(),
-                                run: None,
-                            },
-                            give_back(&step, None),
-                        ),
-                        (3, _) => (
-                            pm.clone(),
-                            match any(12) {
-                                0 => Request::Withdraw {
-                                    step,
-                                    user: None,
-                                    why: None,
-                                },
-                                1..=5 => Request::Cause {
-                                    step,
-                                    text: "a".into(),
-                                },
-                                6..=8 => state(
-                                    &step[..5],
-                                    [
-                                        TaskState::Doing,
-                                        TaskState::Doing,
-                                        TaskState::Doing,
-                                        TaskState::Blocked,
-                                    ][any(4)],
-                                    Some("a"),
-                                ),
-                                _ => log(&step, &format!("{client}/{}", logged.len())),
-                            },
-                        ),
-                        (n, Some((token, own))) => {
-                            let Some(who) = store.lock().unwrap().identify(&token).unwrap() else {
-                                continue;
-                            };
-                            (
-                                who,
-                                match n {
-                                    4 | 5 => start(&own),
-                                    6 | 7 => submit(&own),
-                                    8 => pass(&own),
-                                    _ => give_back(&own, fault),
-                                },
-                            )
-                        }
-                    };
-                    let mut store = store.lock().unwrap();
-                    let proof = store.checks(&who, &request).ok().flatten().map(|c| c.run());
-                    match store.change(&who, None, &request, proof.as_ref()) {
-                        Ok(answer) => {
-                            if let Some(token) = answer.more.get("token").and_then(Value::as_str) {
-                                tokens.lock().unwrap().push((
-                                    token.into(),
-                                    answer.more["step"].as_str().unwrap().into(),
-                                ));
-                            }
-                            if let Request::Log { text, .. } = request {
-                                logged.push(text);
-                            }
-                        }
-                        Err(refused) => {
-                            assert_ne!(refused.error, Code::Internal, "{request:?}: {refused}")
-                        }
-                    }
-                }
-                logged
+                (0..requests_of_each()).for_each(|_| client.send(&store, &tokens));
+                // One which always fits, so that each of them has something that must not be lost.
+                let last = format!("{number}/last");
+                pm_core::send(&store, &client.pm, None, &log("T0001", &last)).unwrap();
+                client.logged.push(last);
+                client.logged
             })
         })
         .collect();
@@ -1145,6 +1417,39 @@ fn many_with_random_requests_break_no_rule() {
         .flat_map(|c| c.join().unwrap())
         .collect();
     test.store = Arc::into_inner(store).unwrap().into_inner().unwrap();
+    assert!(logged.len() >= CLIENTS as usize);
+    no_rule_is_broken(&test, &logged);
+}
+
+/// The same clients one after the other: always the same requests in the same order, so how far they come is certain.
+#[test]
+fn random_requests_get_far_and_break_no_rule() {
+    let (mut test, pm) = six_tasks();
+    let (store, tokens) = (Mutex::new(test.store), Mutex::new(Vec::new()));
+    let mut clients: Vec<_> = (0..CLIENTS)
+        .map(|number| Client::new(number, &pm))
+        .collect();
+    for _ in 0..requests_of_each() {
+        clients.iter_mut().for_each(|c| c.send(&store, &tokens));
+    }
+    test.store = store.into_inner().unwrap();
+    let logged: Vec<_> = clients.into_iter().flat_map(|c| c.logged).collect();
+    no_rule_is_broken(&test, &logged);
+    let tables = test.tables();
+    let count = |verdict: &str| {
+        tables["review"]
+            .iter()
+            .filter(|r| r["verdict"] == verdict)
+            .count()
+    };
+    let (passes, returns) = (count("pass"), count("return"));
+    assert!(
+        passes > 5 && returns > 2 && !logged.is_empty(),
+        "{passes} passes, {returns} returns: the requests do not get far"
+    );
+}
+
+fn no_rule_is_broken(test: &Test, logged: &[String]) {
     let tables = test.tables();
     let open = |table: &str, end: &str| {
         tables[table]
@@ -1237,13 +1542,5 @@ fn many_with_random_requests_break_no_rule() {
     assert!(
         logged.iter().all(|l| kept.contains(&l.as_str())),
         "a line was lost"
-    );
-    let done = tables["review"]
-        .iter()
-        .filter(|r| r["verdict"] == "pass")
-        .count();
-    assert!(
-        done > 5 && !logged.is_empty(),
-        "the requests did not get far: {done} passes"
     );
 }

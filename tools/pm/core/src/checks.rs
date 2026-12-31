@@ -18,8 +18,10 @@ const LONGEST: Duration = Duration::from_secs(30);
 pub struct Places {
     /// `.claude/ledger`: `selfcheck/` and `it/`.
     pub ledger: PathBuf,
-    /// The main checkout; programs run in its `tools/pm`.
+    /// The main checkout. Programs run as they are committed on its `main`.
     pub repository: PathBuf,
+    /// Where the programs are written to run, beside the database.
+    pub programs: PathBuf,
 }
 
 /// What is to be checked before a request.
@@ -73,12 +75,12 @@ pub(crate) fn of(tx: &Tx<'_>, request: &Request, places: &Places) -> Result<Opti
     let task = row["parent"].as_str().unwrap_or_default().to_owned();
     let shared = tx.query(
         "SELECT 1 AS x FROM task t JOIN item i ON i.id = t.item WHERE t.branch = ?1 AND i.id <> ?2 AND i.state NOT IN ('done', 'dropped')",
-        &[&place.task["branch"].as_str(), &task],
+        &[&place.task.get("branch").and_then(Value::as_str), &task],
     )?;
     let input = json!({
         "task": task, "step": step, "key": row["key"], "round": row["round"], "returns": returns_of(tx, step)?.len(),
-        "small": place.task["small"] == json!(1), "branch": place.task["branch"], "branch_shared": !shared.is_empty(),
-        "worktree": place.task["worktree"], "ledger": places.ledger, "repository": places.repository,
+        "small": place.task.get("small") == Some(&json!(1)), "branch": place.task.get("branch"), "branch_shared": !shared.is_empty(),
+        "worktree": place.task.get("worktree"), "ledger": places.ledger, "repository": places.repository,
     });
     let at = Stamp {
         step: step.into(),
@@ -106,7 +108,9 @@ impl Checks {
 
     fn one(&self, check: &Check) -> Vec<String> {
         if let Some(file) = &check.file {
-            let file = file.replace("{task}", &self.task);
+            let file = file
+                .replace("{task}", &self.task)
+                .replace("{delivery}", &self.task);
             if self.places.ledger.join(&file).is_file() {
                 return Vec::new();
             }
@@ -127,13 +131,62 @@ impl Checks {
         })
     }
 
+    /// The folder with `checks/` of `main`. It is written once for each state of these files.
+    fn programs(&self) -> std::io::Result<PathBuf> {
+        let git = |words: &[&str]| {
+            let out = Command::new("git")
+                .arg("-C")
+                .arg(&self.places.repository)
+                .args(words)
+                .output()?;
+            if out.status.success() {
+                return Ok(out.stdout);
+            }
+            Err(std::io::Error::other(
+                String::from_utf8_lossy(&out.stderr).trim().to_owned(),
+            ))
+        };
+        let text = |bytes: Vec<u8>| String::from_utf8_lossy(&bytes).into_owned();
+        let state = text(git(&["rev-parse", "main:tools/pm/checks"])?)
+            .trim()
+            .to_owned();
+        let folder = self.places.programs.join(&state);
+        if !folder.is_dir() {
+            std::fs::create_dir_all(&self.places.programs)?;
+            // Complete at once: another check may look at the same time.
+            let new = tempfile::Builder::new()
+                .prefix(".new-")
+                .tempdir_in(&self.places.programs)?;
+            std::fs::create_dir(new.path().join("checks"))?;
+            for path in text(git(&[
+                "ls-tree",
+                "--name-only",
+                "main",
+                "tools/pm/checks/",
+            ])?)
+            .lines()
+            {
+                let name = path.rsplit('/').next().unwrap_or(path);
+                std::fs::write(
+                    new.path().join("checks").join(name),
+                    git(&["show", &format!("main:{path}")])?,
+                )?;
+            }
+            let new = new.keep();
+            if std::fs::rename(&new, &folder).is_err() {
+                std::fs::remove_dir_all(&new)?; // the other one was first
+            }
+        }
+        Ok(folder)
+    }
+
     fn program(&self, words: &[String]) -> std::io::Result<Vec<String>> {
         let (program, rest) = words
             .split_first()
             .ok_or_else(|| std::io::Error::other("no program"))?;
         let mut child = Command::new(program)
             .args(rest)
-            .current_dir(self.places.repository.join("tools/pm"))
+            .current_dir(self.programs()?)
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
             .stderr(Stdio::piped())

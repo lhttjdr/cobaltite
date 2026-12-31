@@ -62,6 +62,37 @@ pub struct Step {
     pub written: bool,
     #[serde(default)]
     pub check: Vec<Check>,
+    /// Points which the hand-over has to confirm.
+    #[serde(default)]
+    pub confirm: Vec<String>,
+    // Of a delivery only: they look into its tasks.
+    /// Handed over only when every task has passed its steps.
+    #[serde(default)]
+    pub needs_tasks_passed: bool,
+    /// A return names tasks and these steps of them, or `join`.
+    #[serde(default)]
+    pub fault_in_tasks: Vec<String>,
+    /// Who had one of these duties in a task of the delivery is refused, or only told.
+    #[serde(default)]
+    pub apart_in_tasks: InTasks,
+    #[serde(default)]
+    pub warn_in_tasks: InTasks,
+}
+
+#[derive(Clone, Debug, Default, Deserialize)]
+#[serde(deny_unknown_fields, default)]
+pub struct InTasks {
+    pub author: Vec<String>,
+    pub reviewer: Vec<String>,
+}
+
+impl InTasks {
+    pub fn of(&self, duty: Duty) -> &[String] {
+        match duty {
+            Duty::Author => &self.author,
+            Duty::Reviewer => &self.reviewer,
+        }
+    }
 }
 
 impl Step {
@@ -89,6 +120,9 @@ pub struct Template {
     pub finish: Finish,
     #[serde(default)]
     pub change_files: Vec<String>,
+    /// Points which the push has to confirm.
+    #[serde(default)]
+    pub confirm: Vec<String>,
     pub step: Vec<Step>,
     #[serde(default)]
     pub apart: Vec<Apart>,
