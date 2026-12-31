@@ -322,7 +322,8 @@ impl Service {
         }
         let done = store.export()?;
         let mut foreign = store.foreign()?;
-        if !store.write_people()? {
+        let people = store.write_people();
+        if matches!(people, Ok(false)) {
             foreign.push("tools/pm/people.toml".into());
         }
         drop(store);
@@ -331,6 +332,7 @@ impl Service {
             foreign.join(", ")
         );
         self.say("FOREIGN", (!foreign.is_empty()).then_some(words));
+        people?;
         Ok(done)
     }
 

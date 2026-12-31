@@ -279,13 +279,17 @@ impl Store {
     pub fn write_people(&mut self) -> Result<bool> {
         let path = self.places.repository.join("tools/pm/people.toml");
         let mut tx = self.begin()?;
-        let done = crate::people::write_file(&mut tx, &path)?;
+        let file = crate::people::look_at_file(&mut tx, &path)?;
         if tx.changed() {
             tx.commit(fields(json!({
                 "user": "server", "verb": "write_people", "fingerprint": "", "answer": "{}",
             })))?;
         }
-        Ok(done)
+        // Killed here, the next look finds the old text, knows it, and writes.
+        if let crate::people::File::Write(words) = &file {
+            crate::people::write_file(&path, words)?;
+        }
+        Ok(!matches!(file, crate::people::File::Foreign))
     }
 
     /// The table which says who goes on with what, for the PM to fill (DESIGN.md, 11.2).

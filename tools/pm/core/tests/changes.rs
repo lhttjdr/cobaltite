@@ -1198,6 +1198,10 @@ fn many_at_once_lose_nothing() {
                         .unwrap()
                         .change(&human(), None, &log("T0001", &line), None)
                         .unwrap();
+                    // The service has one connection which writes. Of two which write without a pause one starves: SQLite asks
+                    // again only every 100 ms, and the other one has the lock at once. Held it was for 0.8 s at most at a load of
+                    // 30, waited for 8.6 s.
+                    std::thread::sleep(std::time::Duration::from_millis(5));
                 }
             })
         })

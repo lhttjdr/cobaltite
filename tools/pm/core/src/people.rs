@@ -480,32 +480,92 @@ fn as_it_should_be(connection: &Connection, loaded: &str) -> Result<String> {
     Ok(file + &new)
 }
 
-/// Writes what the page changed into `people.toml` of the main checkout; it counts there once it is committed. False: somebody
-/// else has changed the file, and it is left alone.
-pub(crate) fn write_file(tx: &mut Tx<'_>, path: &std::path::Path) -> Result<bool> {
-    let Some(loaded) = setting(tx.connection(), SETTING)? else {
-        return Ok(true);
+/// The text which the file should have, read again as a load would read it: a file can have a form in which it cannot be changed value
+/// by value (`person = [ { … } ]`), and one that is wrong would stop every later load. None: no file was loaded yet.
+fn new_text(connection: &Connection) -> Result<Option<(String, String)>> {
+    let Some(loaded) = setting(connection, SETTING)? else {
+        return Ok(None);
     };
-    let wanted = as_it_should_be(tx.connection(), &loaded)?;
-    let there = std::fs::read_to_string(path).unwrap_or_default();
-    if there == wanted {
-        return Ok(true);
+    let wanted = as_it_should_be(connection, &loaded)?;
+    let cannot = |why: String| {
+        Refusal::new(
+            Code::PersonInvalid,
+            format!(
+                "people.toml cannot take this change: {why} Write it into the file by hand, or give it the form with [[person]]."
+            ),
+        )
+    };
+    let read = raw(&wanted).map_err(|r| cannot(format!("{}.", r.message.trim_end_matches('.'))))?;
+    let read: BTreeMap<_, _> = read
+        .person
+        .iter()
+        .map(|p| (p.id.get_ref().clone(), Entry::of(p).columns()))
+        .collect();
+    let mut have = BTreeMap::new();
+    for row in query(connection, "SELECT * FROM user WHERE kind = 'agent'", &[])? {
+        let columns = ["name", "role", "good_at", "active"];
+        let own = columns.map(|c| (c.to_owned(), row[c].clone()));
+        have.insert(text(&row, "id").to_owned(), Fields::from_iter(own));
     }
-    let ours = there == loaded || setting(tx.connection(), WRITTEN)?.as_ref() == Some(&there);
+    if let Some(other) = have
+        .keys()
+        .chain(read.keys())
+        .find(|id| have.get(*id) != read.get(*id))
+    {
+        return Err(cannot(format!(
+            "the entry of {other} would be another one."
+        )));
+    }
+    Ok(Some((loaded, wanted)))
+}
+
+/// What is to be done with `people.toml` of the main checkout.
+pub(crate) enum File {
+    Good,
+    /// To be written, when what is kept of it is committed.
+    Write(String),
+    /// Somebody else has changed it, and it is left alone.
+    Foreign,
+}
+
+/// Compares the file with the members. Each text is kept here before it is written, so that one which stands there after a crash is
+/// known as our own.
+pub(crate) fn look_at_file(tx: &mut Tx<'_>, path: &std::path::Path) -> Result<File> {
+    let Some((loaded, wanted)) = new_text(tx.connection())? else {
+        return Ok(File::Good);
+    };
+    let there = std::fs::read_to_string(path).unwrap_or_default();
+    let sql = "SELECT 1 AS x FROM setting WHERE name = ?1 AND text = ?2 LIMIT 1";
+    let ours =
+        there == wanted || there == loaded || !tx.query(sql, &[&WRITTEN, &there])?.is_empty();
     if !ours {
         // Nothing to write: then it is only not on `main` yet.
-        return Ok(wanted == loaded);
+        return Ok(if wanted == loaded {
+            File::Good
+        } else {
+            File::Foreign
+        });
     }
+    if wanted != loaded || there != wanted {
+        let server = pm_api::Actor {
+            user: "server".into(),
+            run: None,
+        };
+        crate::requests::keep_version(tx, &server, "setting", WRITTEN, &wanted)?;
+    }
+    Ok(if there == wanted {
+        File::Good
+    } else {
+        File::Write(wanted)
+    })
+}
+
+/// In one step: nobody reads half of it.
+pub(crate) fn write_file(path: &std::path::Path, words: &str) -> Result<()> {
     let failed = |e: std::io::Error| crate::internal(format!("{}: {e}", path.display()));
     let beside = path.with_extension("toml.new");
-    std::fs::write(&beside, &wanted).map_err(failed)?;
-    std::fs::rename(&beside, path).map_err(failed)?;
-    let server = pm_api::Actor {
-        user: "server".into(),
-        run: None,
-    };
-    crate::requests::keep_version(tx, &server, "setting", WRITTEN, &wanted)?;
-    Ok(true)
+    std::fs::write(&beside, words).map_err(failed)?;
+    std::fs::rename(&beside, path).map_err(failed)
 }
 
 /// Is the file in the checkout the one which this service wrote? Then it goes with the next commit.
@@ -578,6 +638,7 @@ pub(crate) fn add_person(
     };
     fits(tx, roles, id, &entry, &person.good_at)?;
     add(tx, id, &entry, why)?;
+    new_text(tx.connection())?;
     Ok(told(id, why, Some(1)))
 }
 
@@ -660,6 +721,7 @@ pub(crate) fn set_person(
         .collect();
     if !new.is_empty() {
         write(tx, &row, new, why)?;
+        new_text(tx.connection())?;
     }
     let now = tx.row("user", json!({ "id": id }))?.unwrap_or_default();
     Ok(told(&id, why, now["version"].as_i64()))
@@ -698,6 +760,7 @@ pub(crate) fn set_active(
         fields(json!({ "active": i64::from(active) })),
         why,
     )?;
+    new_text(tx.connection())?;
     let now = row["version"].as_i64().map(|v| v + 1);
     Ok(told(&id, why, now))
 }

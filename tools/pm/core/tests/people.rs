@@ -512,6 +512,63 @@ fn what_the_page_changed_comes_into_the_file() {
     test.tables();
 }
 
+/// A form which a load takes, and in which nothing can be added or written below: the change is refused at once, with the reason, and
+/// the file never becomes one which no load takes.
+#[test]
+fn a_file_which_cannot_be_written_takes_no_change() {
+    let mut test = Test::nobody();
+    let one = "person = [ { id = \"chief\", name = \"沈砚\", role = \"pm\" }, { id = \"lin\", name = \"林舟\", role = \"helper\" } ]\n";
+    test.done("server", load(one));
+    for request in [add_person("wei-lan", "helper"), retire("lin")] {
+        let refused = test.refused("human", request);
+        assert_eq!(refused.error, Code::PersonInvalid);
+        let words = &refused.message;
+        assert!(
+            words.starts_with("people.toml cannot take this change: "),
+            "{words}"
+        );
+        assert!(
+            words.ends_with("Write it into the file by hand, or give it the form with [[person]]."),
+            "{words}"
+        );
+    }
+    // A value which stands there can be changed in this form too.
+    test.done("human", change("lin", json!({ "name": "林周" })));
+}
+
+/// Killed at any place, the next look puts it right, and a change which is taken back takes the text back.
+#[test]
+fn killed_while_the_file_is_written() {
+    let mut test = Test::nobody();
+    let path = test.folder.path().join("repository/tools/pm/people.toml");
+    std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+    let first = entry("chief", "沈砚", "pm", "");
+    let read = || std::fs::read_to_string(&path).unwrap();
+    let put = |words: &str| std::fs::write(&path, words).unwrap();
+    put(&first);
+    test.done("server", load(first.clone()));
+    let name = |n: &str| change("chief", json!({ "name": n }));
+    let second = entry("chief", "沈岩", "pm", "");
+    test.done("human", name("沈岩"));
+    assert!(test.store.write_people().unwrap());
+    // It was kept, and the file is still the old one.
+    put(&first);
+    assert!(test.store.write_people().unwrap());
+    assert_eq!(read(), second);
+    // The text of two changes ago is ours as well.
+    test.done("human", name("沈言"));
+    assert!(test.store.write_people().unwrap());
+    put(&second);
+    assert!(test.store.write_people().unwrap());
+    assert_eq!(read(), entry("chief", "沈言", "pm", ""));
+    // Taken back: the file is the one of `main` again.
+    test.done("human", name("沈砚"));
+    assert!(test.store.write_people().unwrap());
+    assert_eq!(read(), first);
+    assert!(test.page_of("chief").member.in_file);
+    test.tables();
+}
+
 /// Exchanged and passed on, in one file.
 #[test]
 fn names_change_hands() {
