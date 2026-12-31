@@ -127,15 +127,15 @@ def cost(day, issues, roles):
     days = sorted(set(out) | set(money) | {today})
     if day not in days: day = today
     hours = run_hours(day); all_ = sum(hours.values()); usd = money.get(day)
-    items, by_role, total, agents, unknown = {}, {}, [0] * 5, 0, 0
+    items, by_role, total, agents, unknown, pm = {}, {}, [0] * 5, 0, 0, False
     for h, by in use:
         n = by.get(day)
         if not n or not any(n): continue
-        agents += 1; unknown += n[5]; role = h.get("role") or "unknown"
+        role = h.get("role") or "unknown"; unknown += n[5]; agents += role not in ("pm", "session"); pm |= role == "pm"
         r = by_role.setdefault(role, dict(id=role, label=roles.get(role), agents=0, output=0, cache_read=0, tool_uses=0))
         for k, v in dict(agents=1, output=n[1], cache_read=n[2], tool_uses=n[4]).items(): r[k] += v
         for i in range(5): total[i] += n[i]
-        names = h.get("tasks") or [""]
+        names = [role] if role in ("pm", "session") else h.get("tasks") or [""]
         for t in names:
             x = items.setdefault(t, [0, 0, 0])
             for i, k in enumerate((1, 2, 4)): x[i] += n[k] / len(names)
@@ -143,7 +143,7 @@ def cost(day, issues, roles):
                   **{k: round(items[i][n]) if i in items else None for n, k in enumerate(("output", "cache_read", "tool_uses"))}) for i in set(items) | set(hours)]
     rows_.sort(key=lambda r: -((r["hours"] or 0) / (all_ or 1) + (r["output"] or 0) / (total[1] or 1)))
     return dict(day=day, today=day == today, days=[dict(day=d, usd=money.get(d), output=out.get(d)) for d in days], limit=LIMITS["day"], usd=usd, hours=round(all_, 1) if hours else None, agents=agents,
-                **dict(zip((*COUNTS, "tool_uses"), total)), unknown=unknown, items=rows_, roles=sorted(by_role.values(), key=lambda r: -r["output"]))
+                **dict(zip((*COUNTS, "tool_uses"), total)), unknown=unknown, pm=pm, items=rows_, roles=sorted(by_role.values(), key=lambda r: -r["output"]))
 
 
 def cells(line): return [c.strip().strip("*") for c in line.strip().strip("|").split("|")]

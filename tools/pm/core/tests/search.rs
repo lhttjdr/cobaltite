@@ -986,3 +986,105 @@ fn an_answer_has_groups() {
         (1, vec!["T0003-1", "T0003-2", "T0003-3", "T0003-4"])
     );
 }
+
+#[test]
+fn an_index_which_is_deleted_is_built_anew() {
+    let mut world = World::new(&[("docs/a.md", "# A\nalpha\n")]);
+    world.test.done("pm", log("T0001", "zebra"));
+    world.renew();
+    let file = world.test.folder.path().join("search.db");
+    let gone = |all: bool| {
+        std::fs::remove_file(&file).unwrap();
+        for end in ["-wal", "-shm"].iter().filter(|_| all) {
+            let mut name = file.clone().into_os_string();
+            name.push(end);
+            let _ = std::fs::remove_file(name);
+        }
+    };
+    // With what lies beside it, and without; asked before the next pass, and not asked.
+    for (all, asked) in [(false, true), (true, true), (false, false), (true, false)] {
+        gone(all);
+        if asked {
+            let found = world.ask(Question {
+                q: "alpha".into(),
+                ..Question::default()
+            });
+            assert_eq!(
+                (&found["whole"], found["hits"].as_array().unwrap().len()),
+                (&json!(false), 0)
+            );
+            assert_eq!(world.search.spaces().unwrap()["whole"], false);
+            assert_eq!(
+                world.search.whole_page("docs/a.md").unwrap()["text"],
+                "# A\nalpha\n"
+            );
+        }
+        // The next look at the database alone reads everything.
+        world.search.renew(false).unwrap();
+        let found = world.ask(Question {
+            q: "alpha".into(),
+            ..Question::default()
+        });
+        assert_eq!(
+            (&found["whole"], &found["behind"]),
+            (&json!(true), &json!(null))
+        );
+        assert_eq!(
+            (world.find("alpha"), world.find("zebra").len()),
+            (vec!["docs/a.md:2".to_owned()], 1),
+            "{all} {asked}"
+        );
+        assert_eq!(world.renew(), Renewed::default());
+    }
+}
+
+#[test]
+fn an_index_which_does_not_follow_says_so() {
+    let mut world = World::new(&[("docs/a.md", "# A\nalpha\n")]);
+    assert_eq!(
+        (world.search.behind(), world.search.line_for_wake()),
+        (None, None)
+    );
+    let git = world.test.folder.path().join("repository/.git");
+    let away = git.with_file_name("away");
+    std::fs::rename(&git, &away).unwrap();
+    // The other sources are followed, and nothing is forgotten.
+    world.file(".claude/ledger/studies/T0001.md", "# S\nzebra\n");
+    world.test.done("pm", log("T0001", "giraffe"));
+    assert!(world.search.renew(true).is_err());
+    let first = world.search.behind().unwrap();
+    assert!(first.0 > START && first.1.contains("git"), "{first:?}");
+    world.search.renew(false).unwrap();
+    assert!(world.search.renew(true).is_err());
+    assert_eq!(
+        world.search.behind().unwrap().0,
+        first.0,
+        "since the last pass which went well"
+    );
+    for question in ["alpha", "zebra", "giraffe"] {
+        assert_eq!(world.find(question).len(), 1, "{question}");
+    }
+    let found = world.ask(Question {
+        q: "alpha".into(),
+        ..Question::default()
+    });
+    assert_eq!(
+        (&found["whole"], &found["behind"]["since"]),
+        (&json!(true), &json!(first.0))
+    );
+    let line = world.search.line_for_wake().unwrap();
+    assert!(
+        line.starts_with("pm find and the pages know nothing newer than ") && line.contains("git"),
+        "{line}"
+    );
+    // Also after a start with git away.
+    let World { test, search } = world;
+    drop(search);
+    let search = open(&test);
+    let world = World { test, search };
+    assert!(world.search.renew(true).is_err());
+    assert_eq!(world.find("alpha").len(), 1);
+    std::fs::rename(&away, &git).unwrap();
+    assert_eq!(world.renew(), Renewed::default());
+    assert_eq!(world.search.behind(), None);
+}

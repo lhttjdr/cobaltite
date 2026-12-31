@@ -16,9 +16,17 @@ export interface Hit {
   /** The best line; empty when only the title has the words. */
   text: string;
 }
+/** Since when the index does not follow its sources, and why. */
+export interface Behind {
+  since: number;
+  why: string;
+}
 export interface Found {
   q: string;
   words: string[];
+  /** False: the index is being built, not everything is in it. The stand-in of the screens has neither of these two. */
+  whole?: boolean;
+  behind?: Behind | null;
   groups: { kind: Kind; count: number; hits: Hit[] }[];
 }
 

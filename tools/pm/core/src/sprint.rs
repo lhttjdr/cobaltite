@@ -322,13 +322,14 @@ pub(crate) fn clock(tx: &mut Tx<'_>, roles: &Roles) -> Result<Done> {
         end(tx, roles, &sprint, "closed")?;
         last = Some(text(&row, "id").to_owned());
     }
+    // By its day: one which was begun by hand, before that, begins none for the day before it.
+    let today = day_of(tx, tx.now)?;
     let begun = tx.query(
-        "SELECT 1 AS x FROM sprint WHERE \"from\" <= ?1 LIMIT 1",
-        &[&tx.now],
+        "SELECT 1 AS x FROM sprint WHERE item <= ?1 LIMIT 1",
+        &[&today],
     )?;
     // One which was begun by hand goes on.
     if !begun.is_empty() && running(tx)?.is_none() {
-        let today = day_of(tx, tx.now)?;
         if tx.row("item", json!({ "id": today }))?.is_none() {
             add(tx, &today, None)?;
         }
@@ -377,8 +378,8 @@ pub(crate) fn is_through(tx: &Tx<'_>, issue: &str) -> Result<bool> {
 
 /// Taken out of a delivery with its red, and not joined again: it waits for its repair, whatever its tasks say.
 fn is_red(tx: &Tx<'_>, issue: &str) -> Result<bool> {
-    let sql = "SELECT 1 AS x FROM delivery_issue d JOIN issue i ON i.item = d.issue
-        WHERE d.issue = ?1 AND d.outcome = 'taken_out' AND d.red <> '' AND d.repeat <> '' AND i.joined_commit IS NULL";
+    let sql = "SELECT 1 AS x FROM issue_link d JOIN issue i ON i.item = d.\"to\"
+        WHERE d.\"to\" = ?1 AND d.kind = 'contains' AND d.until IS NOT NULL AND d.red <> '' AND d.repeat <> '' AND i.joined_commit IS NULL";
     Ok(!tx.query(sql, &[&issue])?.is_empty())
 }
 
@@ -433,7 +434,7 @@ fn end(tx: &mut Tx<'_>, roles: &Roles, sprint: &Fields, state: &str) -> Result<(
 /// The last thing that was wrong with an issue: from the delivery it was taken out of, or its last return, whichever is later.
 fn last_red(tx: &Tx<'_>, issue: &str) -> Result<(Value, Value)> {
     let taken = tx.query(
-        "SELECT t.red, t.cause, d.opened AS at FROM delivery_issue t JOIN delivery d ON d.item = t.delivery WHERE t.issue = ?1 AND t.outcome = 'taken_out' ORDER BY d.opened DESC LIMIT 1",
+        "SELECT t.red, t.cause, d.opened AS at FROM issue_link t JOIN delivery d ON d.item = t.\"from\" WHERE t.\"to\" = ?1 AND t.kind = 'contains' AND t.until IS NOT NULL ORDER BY d.opened DESC LIMIT 1",
         &[&issue],
     )?;
     let returned = tx.query(

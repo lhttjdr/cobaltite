@@ -366,6 +366,10 @@ roles: Array<string>, needs: Array<Need>,
  */
 counts: boolean, 
 /**
+ * What has to be confirmed with it: `confirm` of the move has these ids. Empty for most.
+ */
+confirm: Array<Named>, 
+/**
  * `mirror`: nothing is changed here yet. Null: it can be done.
  */
 refused: Need | null, };

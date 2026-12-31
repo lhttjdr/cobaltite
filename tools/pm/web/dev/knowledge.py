@@ -232,7 +232,7 @@ class Knowledge:
     def rows(self):
         """Id of a row in a table of cases -> the table."""
         if getattr(self, "rows_of", (None,))[0] != self.version:
-            self.rows_of = (self.version, {l.split("\t", 1)[0]: d.path for d in self.docs.values() if d.path.startswith("design/cases/") for l in d.body.split("\n")[1:] if ROW.fullmatch(l.split("\t", 1)[0])})
+            self.rows_of = (self.version, {l.split("\t", 1)[0]: d.path for d in self.docs.values() if d.path.startswith("design/cases/") for l in d.body.split("\n")[1:] if re.fullmatch(r"[A-Z]{2,12}-\d{2,5}[a-z]?", l.split("\t", 1)[0])})
         return self.rows_of[1]
 
     def page(self, path):

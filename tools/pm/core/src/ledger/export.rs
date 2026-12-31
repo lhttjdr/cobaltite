@@ -257,6 +257,27 @@ fn added(change: &Fields, table: &str) -> Vec<Fields> {
         .collect()
 }
 
+/// What a move on the board did, in the word of the agents; empty: nothing which `gates.tsv` has a line for.
+fn moved(change: &Fields) -> &'static str {
+    let said = |begin: &str| {
+        let entries = added(change, "entry");
+        entries.iter().any(|e| text(e, "text").starts_with(begin))
+    };
+    let rows: Vec<Value> = serde_json::from_str(text(change, "fields")).unwrap_or_default();
+    let left_out = |r: &Value| r["table"] == "item" && r["after"]["state"] == "skipped";
+    if said("Submitted: ") {
+        "submit"
+    } else if said("Opened again: ") {
+        "reopen"
+    } else if !added(change, "review").is_empty() {
+        "pass" // or a return: the line has its verdict
+    } else if rows.iter().any(left_out) {
+        "skip"
+    } else {
+        ""
+    }
+}
+
 impl Writer<'_> {
     fn local(&self, at: &Value) -> Result<String> {
         let row = self.tx.query(
@@ -422,20 +443,22 @@ impl Writer<'_> {
         }
         let list = |items: Vec<String>| format!("[{}]", items.join(", "));
         let depends = self.tx.query(
-            "SELECT on_item, kind FROM depends WHERE item = ?1 ORDER BY on_item",
+            "SELECT \"to\", kind FROM issue_link WHERE \"from\" = ?1 AND kind IN ('waits_for', 'after') AND until IS NULL ORDER BY \"to\"",
             &[&id],
         )?;
-        for (name, kind) in [("depends", "finish"), ("after", "order")] {
+        for (name, kind) in [("depends", "waits_for"), ("after", "after")] {
             let now: Vec<_> = depends
                 .iter()
                 .filter(|d| d["kind"] == json!(kind))
-                .map(|d| text(d, "on_item").to_owned())
+                .map(|d| text(d, "to").to_owned())
                 .collect();
             let before: Vec<_> = base
                 .depends
                 .iter()
-                .filter(|d| d["kind"] == json!(kind) && d["item"] == json!(id))
-                .map(|d| text(d, "on_item").to_owned())
+                .filter(|d| {
+                    d["kind"] == json!(kind) && d["from"] == json!(id) && d["until"].is_null()
+                })
+                .map(|d| text(d, "to").to_owned())
                 .collect();
             if now != before {
                 set.push((name, list(now)));
@@ -586,6 +609,8 @@ impl Writer<'_> {
         let (mut lines, _) = gates::read(&file);
         for change in touched {
             let verb = text(change, "verb");
+            // A move on the board is told as what was done by it.
+            let verb = if verb == "move" { moved(change) } else { verb };
             if !matches!(verb, "submit" | "pass" | "return" | "reopen" | "skip") {
                 continue;
             }
@@ -799,7 +824,7 @@ impl Writer<'_> {
         // Those of before are written again: a line of a table can have been added for them.
         all.extend(self.model.side.dumps.keys().cloned());
         // The deliveries and sprints in which these issues were: the old files name only the last one.
-        let of = "SELECT issue, delivery AS id FROM delivery_issue UNION SELECT issue, sprint FROM sprint_issue";
+        let of = "SELECT \"to\" AS issue, \"from\" AS id FROM issue_link WHERE kind = 'contains' UNION SELECT issue, sprint FROM sprint_issue";
         for row in self.tx.query(of, &[])? {
             if all.contains(text(&row, "issue")) {
                 all.insert(text(&row, "id").to_owned());

@@ -161,6 +161,9 @@ pub(crate) fn pass(mut tx: Tx<'_>, roles: &Roles, snapshot: &Snapshot) -> Result
 }
 
 /// Which rows belong to an item or to one of its tasks.
+const LINK: [&str; 3] = ["from", "to", "kind"];
+/// The links by which an issue or its tasks wait or come after; what a delivery contains stands with the delivery.
+const WAITS: &str = "(\"from\" = ?1 OR \"from\" IN (SELECT id FROM item WHERE parent = ?1 AND kind = 'task')) AND kind <> 'contains'";
 const ITEM_OR_TASKS: &str =
     "item = ?1 OR item IN (SELECT id FROM item WHERE parent = ?1 AND kind = 'task')";
 const OF_TASKS_TOO: &str =
@@ -350,13 +353,7 @@ impl Run<'_> {
                 id,
                 &dump.list("links"),
             )?;
-            self.rows(
-                "depends",
-                &["item", "on_item"],
-                ITEM_OR_TASKS,
-                id,
-                &dump.list("depends"),
-            )?;
+            self.rows("issue_link", &LINK, WAITS, id, &dump.list("depends"))?;
             self.end("mirror", id, None)?;
         }
         Ok(())
@@ -756,13 +753,7 @@ impl Run<'_> {
         self.list("waiver", ITEM_OR_TASKS, id, &issue.waivers)?;
         self.list("flag", ITEM_OR_TASKS, id, &issue.flags)?;
         self.sections(id, &issue.sections)?;
-        self.rows(
-            "depends",
-            &["item", "on_item"],
-            ITEM_OR_TASKS,
-            id,
-            &issue.depends,
-        )?;
+        self.rows("issue_link", &LINK, WAITS, id, &issue.depends)?;
         self.set(
             "claim",
             "issue",
@@ -940,7 +931,7 @@ impl Run<'_> {
             let delivered = delivery
                 .issues
                 .iter()
-                .filter(|(_, r)| r["outcome"] == json!("delivered"))
+                .filter(|(_, r)| r["until"].is_null() && r["planned"] == json!(0))
                 .map(|(t, _)| t);
             let pushed = delivered.filter_map(|t| merged(&t)).max();
             let known = pushed.or((old["state"] == json!("open")).then_some(self.now));
@@ -971,9 +962,9 @@ impl Run<'_> {
         )?;
         let issues: Rows = delivery.issues.values().cloned().collect();
         self.rows(
-            "delivery_issue",
-            &["delivery", "issue"],
-            "delivery = ?1",
+            "issue_link",
+            &LINK,
+            "\"from\" = ?1 AND kind = 'contains'",
             id,
             &issues,
         )?;

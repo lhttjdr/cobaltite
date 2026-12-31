@@ -58,6 +58,12 @@ fn every_request() -> Vec<(&'static str, Request)> {
         ("server", Request::LoadTemplate { text: OPS.into() }),
         (
             "server",
+            Request::LoadTemplate {
+                text: DELIVERY.into(),
+            },
+        ),
+        (
+            "server",
             Request::LoadWorkflow {
                 text: WORKFLOW.into(),
             },
@@ -247,12 +253,6 @@ fn every_request() -> Vec<(&'static str, Request)> {
             state("T0001", IssueState::Dropped, Some("not wanted")),
         ),
         // Planning: another issue goes through, so that a delivery has something.
-        (
-            "server",
-            Request::LoadTemplate {
-                text: DELIVERY.into(),
-            },
-        ),
         (
             "server",
             Request::LoadTemplate {

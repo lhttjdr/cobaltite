@@ -382,6 +382,14 @@ pub fn history(found: &Value, clock: Clock, cut: &Cut) -> Vec<String> {
             .filter(|k| *k != of)
             .map(|k| format!("{k} "))
             .unwrap_or_default();
+        if row["table"] == "issue_link" {
+            // It never goes away, it ends; and it is told from the end which is looked at.
+            let of_key = |name: &str| word(&row["key"], name).to_owned();
+            let other = if of_key("to") == of { "from" } else { "to" };
+            let open = !row["after"].is_null() && row["after"]["until"].is_null();
+            let sign = if open { "+" } else { "-" };
+            return vec![format!("{sign} {} {}", of_key("kind"), of_key(other))];
+        }
         match (row["before"].as_object(), row["after"].as_object()) {
             (Some(before), Some(after)) => {
                 let fields = after
@@ -1131,7 +1139,14 @@ pub fn found(f: &Value, clock: Clock, all: bool) -> Vec<String> {
         })
     };
     if f["whole"] == false {
-        lines.push("The index is still being built: not everything is in it yet.".into());
+        lines.push("The index is being built: not everything is in it yet.".into());
+    }
+    if f["behind"].is_object() {
+        let (since, why) = (
+            clock.day(&f["behind"]["since"]),
+            cut(word(&f["behind"], "why"), 200),
+        );
+        lines.push(format!("The index knows nothing newer than {since}: {why}"));
     }
     lines
 }

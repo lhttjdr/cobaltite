@@ -360,8 +360,10 @@ impl<'a> Tx<'a> {
                 .chain(after.iter_mut())
                 .for_each(|r| drop(r.remove("content")));
         }
-        if let Some(item) = table.item.and_then(|column| row[column].as_str()) {
-            self.items.insert(item.to_owned());
+        // A link is a matter of both its ends.
+        let other = (table.name == "issue_link").then_some("to");
+        for item in table.item.into_iter().chain(other) {
+            self.items.extend(row[item].as_str().map(str::to_owned));
         }
         self.noted
             .push(json!({ "table": table.name, "key": key, "before": before, "after": after }));
@@ -432,6 +434,13 @@ impl<'a> Tx<'a> {
             } else {
                 in_own.insert(name, value)
             };
+        }
+        // Whatever else moves a task, moves it out of the state which only the workflow knows.
+        if own == Some("task") && names.iter().any(|n| n == "state") {
+            in_own.entry("workflow_state").or_insert_with(|| {
+                names.push("workflow_state".into());
+                Value::Null
+            });
         }
         let current = |tx: &Self| -> Result<Fields> {
             let mut all = tx.row("item", json!({ "id": id }))?.unwrap_or_default();
@@ -653,8 +662,8 @@ mod tests {
             ),
             ("issue", json!({ "item": "T0862" })),
             (
-                "delivery_issue",
-                json!({ "delivery": "B291", "issue": "T0862", "outcome": "delivered" }),
+                "issue_link",
+                json!({ "from": "B291", "to": "T0862", "kind": "contains" }),
             ),
             // returns.tsv: no time, no round, and the issue has no tasks.
             (

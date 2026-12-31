@@ -16,6 +16,9 @@ pub struct Move {
     pub what: Option<String>,
     /// Of a push: the commit which was pushed. Left out it is the tip of `main`.
     pub commit: Option<String>,
+    /// What the type asks to be confirmed, by the ids of `Transition.confirm`: said by whoever moves it, never made up.
+    #[serde(default)]
+    pub confirm: Vec<String>,
     /// That of the task when it was read. Its state was changed since: refused.
     pub version: Option<i64>,
 }

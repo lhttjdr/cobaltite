@@ -2,10 +2,15 @@ import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import type { Cost, Pool, Times } from "./more";
 import type { Backlog, Board, Issue, WorkflowAnswer } from "./types";
 
+/** The version of an item, and the field which somebody changed meanwhile. */
+export type Current = { version: number; state?: string; goal?: string | null };
+
 export class ApiError extends Error {
   constructor(
     public status: number,
     message: string,
+    /** Of a refusal because of an old version: what is there now. */
+    public current: Current | null = null,
   ) {
     super(message);
   }
@@ -33,7 +38,7 @@ async function wholeBacklog(): Promise<Backlog> {
     issues.push(...next.backlog.issues);
     after = next.backlog.after === after ? null : next.backlog.after;
   }
-  return { ...first, backlog: { count: first.backlog.count, after: null, issues } };
+  return { ...first, backlog: { ...first.backlog, after: null, issues } };
 }
 
 /** Asked again every 5 seconds until the events of DESIGN.md 7.5 are there; an equal answer draws nothing anew. */
@@ -44,7 +49,7 @@ const live = <T,>(key: string, queryFn: () => Promise<T>) => ({
   retry: (n: number, e: Error) => n < 2 && !(e instanceof ApiError && e.status === 404),
 });
 
-const BOARD = "/api/board?sprint=running&show=issues";
+export const BOARD = "/api/board?sprint=running&show=issues";
 export const useBoard = () => useQuery(live(BOARD, () => get<Board>(BOARD)));
 export const useBacklog = () => useQuery(live("/api/backlog", wholeBacklog));
 export const useWorkflow = () => useQuery(live("/api/workflow", () => get<WorkflowAnswer>("/api/workflow")));
@@ -54,7 +59,7 @@ export const useIssue = (id: string) => {
 };
 
 /** GET /api/users. The types of the server do not have it yet. */
-export type User = { id: string; name: string; role: string; free: boolean };
+export type User = { id: string; name: string; role: string | null; free: boolean; active?: number };
 export const useUsers = () => useQuery({ ...live("/api/users", () => get<{ users: User[] }>("/api/users")), refetchInterval: false });
 
 export const usePool = () => useQuery(live("/api/pool", () => get<Pool>("/api/pool")));

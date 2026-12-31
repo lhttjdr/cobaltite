@@ -50,7 +50,7 @@ pub(crate) struct Issue {
 #[derive(Debug, Default)]
 pub(crate) struct Delivery {
     pub state: &'static str,
-    /// Issue -> row of `delivery_issue`.
+    /// Issue -> its link with the delivery.
     pub issues: BTreeMap<String, Fields>,
     /// Kept by this service: its own row, when the old files have none.
     pub own: Fields,
@@ -445,9 +445,9 @@ impl Maker<'_> {
             .filter(|s| s.0 == BEFORE)
             .for_each(|s| s.0 = "Before".into());
         for (name, kind) in [
-            ("after", "order"),
-            ("depends", "finish"),
-            ("blocked_by", "finish"),
+            ("after", "after"),
+            ("depends", "waits_for"),
+            ("blocked_by", "waits_for"),
         ] {
             // Each number counts, as for score.py; words beside them are kept as well.
             let value = file.get(name).unwrap_or_default();
@@ -455,10 +455,10 @@ impl Maker<'_> {
                 .split(|c: char| !c.is_ascii_alphanumeric())
                 .filter(|w| super::is_issue(w) && *w != id);
             for word in words {
-                issue.depends.retain(|d| d["on_item"] != word);
-                issue
-                    .depends
-                    .push(fields(json!({ "item": id, "on_item": word, "kind": kind })));
+                issue.depends.retain(|d| d["to"] != word);
+                issue.depends.push(fields(
+                    json!({ "from": id, "to": word, "kind": kind, "until": null }),
+                ));
             }
             if value.contains(|c: char| c.is_ascii_lowercase()) {
                 self.notices.push((
@@ -630,7 +630,7 @@ impl Model {
             let lost: Vec<_> = of
                 .depends
                 .iter()
-                .map(|d| crate::work::text(d, "on_item").to_owned())
+                .map(|d| crate::work::text(d, "to").to_owned())
                 .chain(of.parent.clone())
                 .filter(|id| !known(id))
                 .collect();
@@ -641,8 +641,7 @@ impl Model {
                     lost.join(", "),
                 ));
                 let of = model.issues.get_mut(&issue).expect("it was there");
-                of.depends
-                    .retain(|d| !lost.iter().any(|l| d["on_item"] == *l));
+                of.depends.retain(|d| !lost.iter().any(|l| d["to"] == *l));
                 of.parent = of.parent.take().filter(|p| !lost.contains(p));
             }
         }
@@ -709,27 +708,25 @@ impl Model {
                 ..Delivery::default()
             };
             for issue in issues {
-                let outcome = match (over, state(issue).as_str()) {
-                    (true, "done") => Some("delivered"),
-                    (true, _) | (_, "dropped") => Some("taken_out"),
+                let (planned, until) = match (over, state(issue).as_str()) {
+                    (true, "done") => (0, None),
+                    (true, _) | (_, "dropped") => (0, Some(0)),
                     // Named in the file before it is through.
-                    (false, "merge-queue") => None,
-                    (false, _) => Some("planned"),
+                    (false, "merge-queue") => (0, None),
+                    (false, _) => (1, None),
                 };
-                delivery.issues.insert(
-                    (*issue).clone(),
-                    fields(json!({ "delivery": id, "issue": issue, "outcome": outcome })),
-                );
+                delivery
+                    .issues
+                    .insert((*issue).clone(), contains(&id, issue, planned, until));
             }
             for (issue, _) in planned
                 .iter()
                 .filter(|(t, n)| *n == number && !batches.contains_key(*t))
             {
                 if !over && !matches!(state(issue).as_str(), "done" | "dropped") {
-                    delivery.issues.insert(
-                        issue.clone(),
-                        fields(json!({ "delivery": id, "issue": issue, "outcome": "planned" })),
-                    );
+                    delivery
+                        .issues
+                        .insert(issue.clone(), contains(&id, issue, 1, None));
                 }
             }
             if let Some((template, _)) = maker.templates.get("delivery") {
@@ -762,9 +759,9 @@ impl Model {
         }
         for (id, issue) in &mut self.issues {
             let of = self.deliveries.iter().find(|(_, d)| {
-                d.issues.get(id).is_some_and(|r| {
-                    !matches!(r["outcome"].as_str(), Some("planned" | "taken_out"))
-                })
+                d.issues
+                    .get(id)
+                    .is_some_and(|r| r["planned"] == json!(0) && r["until"].is_null())
             });
             issue
                 .issue
@@ -802,13 +799,11 @@ impl Model {
         for (id, dump) in side.dumps.iter().filter(|d| d.1.kind == "issue") {
             let exact = self.issues.get(id).is_some_and(|t| t.exact);
             for row in dump.list("deliveries") {
-                let Some(delivery) = self.deliveries.get_mut(crate::work::text(&row, "delivery"))
+                let Some(delivery) = self.deliveries.get_mut(crate::work::text(&row, "from"))
                 else {
                     continue;
                 };
-                if exact
-                    || !delivery.issues.contains_key(id) && row["outcome"] == json!("taken_out")
-                {
+                if exact || !delivery.issues.contains_key(id) && !row["until"].is_null() {
                     delivery.issues.insert(id.clone(), row);
                 }
             }
@@ -896,4 +891,11 @@ impl Model {
             ));
         }
     }
+}
+
+/// `until` 0: it was taken out, and the files do not say when.
+fn contains(delivery: &str, issue: &str, planned: i64, until: Option<i64>) -> Fields {
+    fields(
+        json!({ "from": delivery, "to": issue, "kind": "contains", "planned": planned, "until": until }),
+    )
 }

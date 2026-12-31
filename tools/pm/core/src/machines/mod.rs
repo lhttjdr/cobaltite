@@ -6,6 +6,7 @@
 //! Nothing here starts, ends or holds a machine, or stops a run.
 
 mod choice;
+mod pool;
 mod problems;
 mod records;
 
@@ -87,6 +88,9 @@ pub struct Report {
     /// USD of the day, by `pool.sh spend`.
     #[serde(default)]
     pub spent: Option<f64>,
+    /// The day which that names, `2027-01-01`. None: a reporter of before, which meant the day of `at`.
+    #[serde(default)]
+    pub spent_day: Option<String>,
     pub machines: Vec<Sample>,
 }
 

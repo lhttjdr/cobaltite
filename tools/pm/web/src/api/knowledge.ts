@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { ApiError, get } from "./client";
+import type { Behind } from "./find";
 import type { Category } from "./types";
 
 /** A page has a path; what has none holds others. */
@@ -12,6 +13,8 @@ export interface Spaces {
   spaces: (Node & { id: string; children: Node[] })[];
   recent: { path: string; label: string; at: number; place: string[] }[];
   main: string;
+  whole?: boolean;
+  behind?: Behind | null;
 }
 
 export interface Page {

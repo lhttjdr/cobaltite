@@ -120,7 +120,9 @@ impl Search {
             .take(RECENT)
             .map(|(k, place)| json!({ "path": k.path, "label": settings.tree.label(&k.path, &k.together, &k.title, &issues), "at": k.at, "place": place }))
             .collect();
-        Ok(json!({ "spaces": spaces, "recent": recent, "main": short(&settings.commit) }))
+        Ok(
+            json!({ "spaces": spaces, "recent": recent, "main": short(&settings.commit), "whole": self.whole.load(std::sync::atomic::Ordering::Relaxed), "behind": self.told_behind() }),
+        )
     }
 
     /// A page as the screens show it: the whole text, where it comes from, what it names and what names it.

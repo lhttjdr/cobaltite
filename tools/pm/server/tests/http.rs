@@ -2047,3 +2047,57 @@ async fn an_old_private_word_leaves_the_service_nowhere() {
         conflict.1
     );
 }
+
+#[actix_web::test]
+async fn what_the_search_lacks_and_what_the_machines_run_is_told() {
+    let client = Client::new();
+    client.service.renew_index(true).unwrap();
+    let lines = |wake: &Value| {
+        wake["lines"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter(|l| l["kind"] == "SEARCH")
+            .count()
+    };
+    assert_eq!(lines(&client.get("/api/wake").await.1), 0);
+    let git = client.folder.path().join("repository/.git");
+    std::fs::rename(&git, git.with_file_name("away")).unwrap();
+    assert!(client.service.renew_index(true).is_err());
+    assert_eq!(lines(&client.get("/api/wake").await.1), 1);
+    assert!(client.get("/api/find?q=a").await.1["behind"]["since"].is_i64());
+    // The file of the index is gone: no answer fails.
+    std::fs::remove_file(client.folder.path().join("search.db")).unwrap();
+    for path in ["/api/find?q=a", "/api/spaces"] {
+        let (status, answer) = client.get(path).await;
+        assert_eq!(
+            (status, &answer["whole"]),
+            (200, &json!(false)),
+            "{path}: {answer}"
+        );
+    }
+
+    // A command of a run with a private word.
+    let words = pm_api::Request::LoadWords {
+        text: "bunny hill\n".into(),
+    };
+    client.service.request(&server(), &words).unwrap();
+    let folder = client.folder.path().join("spool");
+    std::fs::create_dir_all(&folder).unwrap();
+    let now = std::time::UNIX_EPOCH.elapsed().unwrap().as_secs();
+    let run = json!({ "event": "ended", "request": "1-a", "worktree": "/w/koopa-rs-a", "command": "cargo test bunny hill", "machine": "i-1", "asked": now, "ended": now, "exit_code": 0 });
+    std::fs::write(folder.join("1-a-ended.json"), run.to_string()).unwrap();
+    for path in [
+        "/api/tests",
+        "/api/machines/state",
+        "/api/machines/problems",
+    ] {
+        let (status, answer) = client.get(path).await;
+        assert!(
+            status == 200 && !answer.to_string().contains("bunny"),
+            "{path}: {answer}"
+        );
+    }
+    let tests = client.get("/api/tests").await.1.to_string();
+    assert!(tests.contains("cargo test ▇▇▇"), "{tests}");
+}

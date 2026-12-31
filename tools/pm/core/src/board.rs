@@ -4,7 +4,7 @@
 //! issues and tasks, with the states of `workflow.toml`, is worked out here. What the files do not say is a notice, never a guess.
 
 use crate::agents::{Agents, AtWork};
-use crate::change::shown;
+use crate::change::{shown, state_of};
 use crate::facts::{Facts, is_being_joined, of_the_pm, told};
 use crate::names::{owner_of, parts_of};
 use crate::points;
@@ -294,7 +294,7 @@ impl<'r> Desk<'r> {
         let lines = self.lines()?;
         let mut steps: HashMap<String, Vec<Fields>> = HashMap::new();
         for row in self.rows(
-            "SELECT i.id, i.version, i.state, i.parent, s.key, s.skipped_reason FROM item i JOIN task s ON s.item = i.id ORDER BY i.position",
+            "SELECT i.id, i.version, i.state, i.field_versions, i.parent, s.key, s.skipped_reason, s.workflow_state FROM item i JOIN task s ON s.item = i.id ORDER BY i.position",
             &[],
         )? {
             let owner = text(&row, "parent").to_owned();
@@ -320,8 +320,8 @@ impl<'r> Desk<'r> {
         };
         // The later one counts.
         let carried = pairs(
-            "SELECT d.issue, d.delivery AS of FROM delivery_issue d JOIN item i ON i.id = d.delivery
-            WHERE d.outcome IS NOT 'taken_out' AND i.state <> 'given_up' ORDER BY length(d.delivery), d.delivery",
+            "SELECT d.\"to\" AS issue, d.\"from\" AS of FROM issue_link d JOIN item i ON i.id = d.\"from\"
+            WHERE d.kind = 'contains' AND d.until IS NULL AND i.state <> 'given_up' ORDER BY length(d.\"from\"), d.\"from\"",
         )?;
         let back = pairs(
             "SELECT issue, sprint AS of FROM sprint_issue WHERE outcome = 'back' ORDER BY sprint",
@@ -437,7 +437,7 @@ impl<'r> Desk<'r> {
             None => Some(self.reader.why_blocked(id)?).filter(|r| r != crate::wake::NO_REASON),
         };
         let since = set_at(self.reader.connection(), row, "state")?;
-        let sql = "SELECT i.id FROM depends d JOIN item i ON i.id = d.on_item WHERE d.item = ?1 AND d.kind = 'finish'
+        let sql = "SELECT i.id FROM issue_link d JOIN item i ON i.id = d.\"to\" WHERE d.\"from\" = ?1 AND d.kind = 'waits_for' AND d.until IS NULL
             AND i.state NOT IN ('done', 'dropped', 'pushed', 'given_up') ORDER BY i.id";
         let waits = self.rows(sql, &[&id])?;
         let one = |r: &Fields| WaitsFor {
@@ -486,6 +486,13 @@ impl<'r> Desk<'r> {
             }
             _ => (&flow.start, None, Source::None),
         };
+        let exact = state_of(flow, step);
+        let (state, since) = if word(step, "workflow_state").as_deref() == Some(exact) {
+            let since = set_at(self.reader.connection(), step, "workflow_state");
+            (exact, since.ok())
+        } else {
+            (state.as_str(), since)
+        };
         if let Some(why) = word(step, "skipped_reason") {
             whole.left_out.insert(id.to_owned(), why);
         }
@@ -494,7 +501,7 @@ impl<'r> Desk<'r> {
             id: id.to_owned(),
             version: number(step, "version"),
             kind: named(key, label),
-            state: state.clone(),
+            state: state.to_owned(),
             category: self.category(state),
             since: since.filter(|at| *at > 0),
             returned: mine.iter().filter(|l| l.verb == "return").count() as i64,
@@ -765,7 +772,7 @@ impl<'r> Desk<'r> {
             if !wanted(id, state == "open" || pushed.is_some_and(|at| at > since)) {
                 continue;
             }
-            let steps = self.rows("SELECT i.id, i.version, i.state, s.key, s.skipped_reason FROM item i JOIN task s ON s.item = i.id WHERE i.parent = ?1 ORDER BY i.position", &[&id])?;
+            let steps = self.rows("SELECT i.id, i.version, i.state, i.field_versions, s.key, s.skipped_reason, s.workflow_state FROM item i JOIN task s ON s.item = i.id WHERE i.parent = ?1 ORDER BY i.position", &[&id])?;
             let own = lines.get(id).map(Vec::as_slice).unwrap_or_default();
             let mut whole = self.delivery(id, state, pushed, &steps, own, &flags);
             whole.version = number(&row, "version");

@@ -105,13 +105,14 @@ test("an old report is told, not shown as the state of now", async () => {
 
 const cost: Cost = {
   head, day: "2027-01-01", today: true, days: [{ day: "2026-12-30", usd: null, output: 2_000_000 }, { day: "2026-12-31", usd: 44.78, output: 4_000_000 }, { day: "2027-01-01", usd: 9.2, output: 3_100_000 }], limit: 45,
-  usd: 9.2, hours: 29.8, agents: 64, input: 4460, output: 3_100_000, cache_read: 822_194_633, cache_write: 87_279_479, tool_uses: 3177, unknown: 2,
+  usd: 9.2, hours: 29.8, agents: 64, input: 4460, output: 3_100_000, cache_read: 822_194_633, cache_write: 87_279_479, tool_uses: 3177, unknown: 2, pm: true,
   items: [
     { id: "T0001", issue: "T0001", title: "文件名", hours: 1.9, usd: 0.585, output: 126_247, cache_read: 42_551_908, tool_uses: 93 },
     { id: "B308", issue: "B308", title: null, hours: 3.46, usd: 1.067, output: null, cache_read: null, tool_uses: null },
+    { id: "pm", issue: null, title: null, hours: null, usd: null, output: 500_000, cache_read: 10, tool_uses: 1 },
     { id: "", issue: null, title: null, hours: null, usd: null, output: 5000, cache_read: 10, tool_uses: 1 },
   ],
-  roles: [{ id: "java-engineer", label: "Java 工程师", agents: 3, output: 131_198, cache_read: 1, tool_uses: 1 }],
+  roles: [{ id: "session", label: null, agents: 1, output: 9, cache_read: 1, tool_uses: 1 }, { id: "java-engineer", label: "Java 工程师", agents: 3, output: 131_198, cache_read: 1, tool_uses: 1 }],
 };
 
 test("the cost of a day stands by issue; what is not recorded is no zero", async () => {
@@ -125,6 +126,10 @@ test("the cost of a day stands by issue; what is not recorded is no zero", async
   expect(money.getAllByRole("button").map((b) => b.getAttribute("aria-label"))).toEqual(["12-31 44.78", "01-01 9.20"]);
   expect(screen.getByText(/测试机的美元从 12-31 开始有记录/)).toBeTruthy();
   expect(screen.getByText(/有 2 个数量没有记录/)).toBeTruthy();
+  expect(rows).toContainEqual(["项目经理", "", "", "0.5M", "10", "1"]);
+  expect(screen.queryByText(/不含项目经理/)).toBeNull();
+  expect(within(screen.getByRole("region", { name: "按角色" })).getByText("其他会话")).toBeTruthy();
+  expect(screen.getByText(/「其他会话」没有标明是谁的/)).toBeTruthy();
 });
 
 const times: Times = {

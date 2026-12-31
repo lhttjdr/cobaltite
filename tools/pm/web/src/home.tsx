@@ -4,7 +4,7 @@ import { useBacklog, useBoard, useCost, usePool } from "./api/client";
 import type { Card, IssueRow, TaskRow } from "./api/types";
 import { tokens } from "./cost";
 import { Meter, usd } from "./pool";
-import { age, IdLink, Loaded, Person, State } from "./ui";
+import { age, IdLink, Loaded, Person, State, when } from "./ui";
 
 const Box = ({ title, count, more, children }: { title: string; count?: number; more?: ReactNode; children: ReactNode }) => (
   <section className="panel list-panel" aria-label={title}>
@@ -88,6 +88,13 @@ function Today() {
   );
 }
 
+/** Those under way, and of the pushed ones the last. */
+export function deliveriesOf(cards: Card[]) {
+  const all = cards.filter((c) => c.type === "delivery");
+  const pushed = all.filter((c) => c.category === "done" && !c.not_pushed).map((card) => ({ card, at: Math.max(0, ...card.tasks.map((t) => t.since ?? 0)) }));
+  return { open: all.filter((c) => c.category !== "out" && (c.category !== "done" || c.not_pushed)), last: pushed.sort((a, b) => b.at - a.at)[0] };
+}
+
 function Delivery({ card }: { card: Card }) {
   const now = card.tasks.find((t) => t.category !== "done" && t.category !== "out");
   const done = card.tasks.filter((t) => t.category === "done").length;
@@ -114,7 +121,7 @@ export function HomePage() {
         const work = newest(all.filter(({ t }) => t.category === "doing" && t.holder));
         const idle = all.filter(({ t, i }) => i.type !== "delivery" && t.category === "doing" && !t.holder).length;
         const review = newest(all.filter(({ t }) => t.category === "review"));
-        const deliveries = b.cards.filter((c) => c.type === "delivery");
+        const { open: deliveries, last } = deliveriesOf(b.cards);
         const board = <Link to="/board">打开看板</Link>;
         return (
           <main className="page">
@@ -142,6 +149,12 @@ export function HomePage() {
                     </ul>
                   ) : (
                     <p className="none">没有正在准备的交付。</p>
+                  )}
+                  {last && (
+                    <p className="muted inside">
+                      最近推送的：<IdLink id={last.card.issue}>{last.card.title}</IdLink>
+                      {last.at > 0 && `，${when(last.at)}`}
+                    </p>
                   )}
                 </Box>
                 <Today />
