@@ -178,7 +178,7 @@ pub(crate) fn write(
     let changed = connection
         .prepare_cached(&sql)
         .and_then(|mut s| s.execute(params_from_iter(values)))
-        .map_err(internal)?;
+        .map_err(|e| internal(format!("{}: {e}", table.name)))?;
     if changed == 1 {
         Ok(())
     } else {

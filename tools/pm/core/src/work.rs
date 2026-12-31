@@ -2,7 +2,7 @@
 
 use crate::claims::overlap;
 use crate::permissions::{Permission, Roles, Scope, not_allowed, not_assigned, set_of, waived};
-use crate::requests::{Done, entry, not_empty, of_item, reason, the_item};
+use crate::requests::{Done, entry, not_empty, of_item, one_line, reason, the_item};
 use crate::rows::{Fields, Tx, fields};
 use crate::templates::{Finish, Step, Template, progress};
 use crate::words::TOKEN_LETTERS;
@@ -1729,6 +1729,7 @@ pub(crate) fn open_parts(tx: &Tx<'_>, id: &str) -> Result<Vec<String>> {
 pub(crate) fn set_state(
     tx: &mut Tx<'_>,
     roles: &Roles,
+    who: &Actor,
     id: &str,
     to: TaskState,
     why: Option<&str>,
@@ -1817,6 +1818,10 @@ pub(crate) fn set_state(
         new.insert("finished".into(), Value::Null);
     }
     tx.set_item(id, new.into())?;
+    // The reason stands in the log too, as it does in the ledger.
+    if let Some(why) = why.filter(|w| !w.trim().is_empty()) {
+        entry(tx, who, id, "log", &format!("{}: {why}", to.name()))?;
+    }
     if matches!(to, S::Done | S::Dropped) {
         crate::sprint::finished(tx, id, if to == S::Done { "done" } else { "dropped" }, None)?;
     } else if from == S::Done {
@@ -1917,9 +1922,22 @@ pub(crate) fn add_claim(tx: &mut Tx<'_>, item: &str, pattern: &str) -> Result<Do
             "A claim is a path within the repository, such as crates/x/**.",
         ));
     }
-    let row = json!({ "task": item, "pattern": pattern.trim() });
-    if tx.row("claim", row.clone())?.is_none() {
-        tx.insert("claim", row)?;
+    one_line("pattern", pattern)?;
+    let patterns = crate::ledger::claims(pattern);
+    if patterns
+        .iter()
+        .any(|p| p.contains([',', '[', ']', '{', '}', '(']))
+    {
+        return Err(bad(
+            "One claim is one path: without commas, brackets or words behind it.",
+        ));
+    }
+    // `docs/{,zh/}a.md` are two.
+    for pattern in patterns {
+        let row = json!({ "task": item, "pattern": pattern });
+        if tx.row("claim", row.clone())?.is_none() {
+            tx.insert("claim", row)?;
+        }
     }
     Ok(of_item(item, None))
 }

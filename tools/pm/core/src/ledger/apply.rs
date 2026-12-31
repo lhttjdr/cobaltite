@@ -131,6 +131,7 @@ pub(crate) fn pass(mut tx: Tx<'_>, roles: &Roles, snapshot: &Snapshot) -> Result
         changed: Vec::new(),
         notices,
     };
+    run.team(&model)?;
     run.new_items(&model, snapshot)?;
     run.sprints(&model)?;
     for (id, delivery) in &model.deliveries {
@@ -139,6 +140,7 @@ pub(crate) fn pass(mut tx: Tx<'_>, roles: &Roles, snapshot: &Snapshot) -> Result
     for (id, task) in &model.tasks {
         run.task(id, task)?;
     }
+    run.of_sprints_and_deliveries(&model)?;
     run.gone(&model)?;
     run.files(snapshot, &sums, &kept)?;
     let changes = run.tx.seq - first_seq;
@@ -151,6 +153,12 @@ pub(crate) fn pass(mut tx: Tx<'_>, roles: &Roles, snapshot: &Snapshot) -> Result
         notices,
     })
 }
+
+/// Which rows belong to an item or to one of its steps.
+const ITEM_OR_STEPS: &str =
+    "item = ?1 OR item IN (SELECT id FROM item WHERE parent = ?1 AND kind = 'step')";
+const OF_STEPS_TOO: &str =
+    "step = ?1 OR step IN (SELECT id FROM item WHERE parent = ?1 AND kind = 'step')";
 
 struct Run<'t> {
     tx: Tx<'t>,
@@ -168,12 +176,131 @@ impl Run<'_> {
             .end_change(change(verb, Some(item), reason, "server"))
     }
 
+    /// The users and runs which this service had, when it wrote the files. Tokens are not among them: they are void.
+    fn team(&mut self, model: &Model) -> Result<()> {
+        for (table, rows) in [("user", &model.side.users), ("run", &model.side.runs)] {
+            for row in rows {
+                if self.tx.row(table, json!({ "id": row["id"] }))?.is_none() {
+                    self.tx.insert(table, row.clone().into())?;
+                }
+            }
+        }
+        self.tx.end_change(change("import", None, None, "server"))
+    }
+
+    /// Rows whose key is not a number: those which are wanted, of all which belong to an item.
+    fn rows(
+        &mut self,
+        table: &str,
+        key: &[&str],
+        which: &str,
+        of: &str,
+        wanted: &Rows,
+    ) -> Result<()> {
+        let have = self
+            .tx
+            .query(&format!("SELECT * FROM {table} WHERE {which}"), &[&of])?;
+        let same = |a: &Fields, b: &Fields| key.iter().all(|k| a[*k] == b[*k]);
+        let key_of = |row: &Fields| -> Value {
+            key.iter()
+                .map(|k| ((*k).to_owned(), row[*k].clone()))
+                .collect::<serde_json::Map<_, _>>()
+                .into()
+        };
+        for old in have.iter().filter(|h| !wanted.iter().any(|w| same(w, h))) {
+            self.tx.delete(table, key_of(old))?;
+        }
+        for new in wanted {
+            if have.iter().any(|h| same(h, new)) {
+                self.tx.update(table, key_of(new), new.clone().into())?;
+            } else {
+                self.tx.insert(table, new.clone().into())?;
+            }
+        }
+        Ok(())
+    }
+
+    /// Texts, log, comments and links of sprints and deliveries, which only this service has.
+    fn of_sprints_and_deliveries(&mut self, model: &Model) -> Result<()> {
+        for (id, dump) in model.side.dumps.iter().filter(|d| d.1.kind != "task") {
+            let Some(item) = self.tx.row("item", json!({ "id": id }))? else {
+                continue;
+            };
+            if dump.kind == "sprint" {
+                let mut own = dump.own.clone();
+                own.remove("item");
+                // The clock gives the others.
+                if dump.item["state"] == json!("cancelled") {
+                    own.insert("state".into(), json!("cancelled"));
+                }
+                self.tx.set_item(id, own.into())?;
+                self.steps(id, &super::side::steps_of(dump))?;
+                self.list(
+                    "assignment",
+                    "step IN (SELECT id FROM item WHERE parent = ?1 AND kind = 'step')",
+                    id,
+                    &dump.list("assignments"),
+                )?;
+                self.list(
+                    "entry",
+                    "item IN (SELECT id FROM item WHERE parent = ?1 AND kind = 'step')",
+                    id,
+                    &dump
+                        .list("entries")
+                        .into_iter()
+                        .filter(|e| text(e, "item") != id)
+                        .collect(),
+                )?;
+            }
+            self.tx.set_item(id, json!({ "title": dump.item["title"], "short": dump.item["short"], "position": dump.item.get("position").unwrap_or(&item["position"]) }))?;
+            let texts: Vec<_> = dump
+                .sections
+                .iter()
+                .map(|s| (text(s, "name").to_owned(), text(s, "text").to_owned()))
+                .collect();
+            self.sections(id, &texts)?;
+            self.list(
+                "entry",
+                "item = ?1",
+                id,
+                &dump
+                    .list("entries")
+                    .into_iter()
+                    .filter(|e| text(e, "item") == id)
+                    .collect(),
+            )?;
+            self.list("session", OF_STEPS_TOO, id, &dump.list("sessions"))?;
+            self.list(
+                "waiver",
+                "item = ?1 OR item IN (SELECT id FROM item WHERE parent = ?1 AND kind = 'step')",
+                id,
+                &dump.list("waivers"),
+            )?;
+            self.rows(
+                "link",
+                &["item", "kind", "target"],
+                ITEM_OR_STEPS,
+                id,
+                &dump.list("links"),
+            )?;
+            self.rows(
+                "depends",
+                &["item", "on_item"],
+                ITEM_OR_STEPS,
+                id,
+                &dump.list("depends"),
+            )?;
+            self.end("mirror", id, None)?;
+        }
+        Ok(())
+    }
+
     fn users(&mut self, users: &BTreeMap<String, (String, i64)>) -> Result<()> {
         for (id, (role, since)) in users {
             if self.tx.row("user", json!({ "id": id }))?.is_none() {
                 let since = if *since == i64::MAX { self.now } else { *since };
                 let row = json!({
-                    "id": id, "kind": "agent", "name": id, "role": role, "active": false, "created": since, "retired": self.now, "retire_reason": "from the old ledger",
+                    "id": id, "kind": "agent", "name": id, "role": role, "active": false, "created": since, "retired": since, "retire_reason": "from the old ledger",
                 });
                 self.tx.insert("user", row)?;
             }
@@ -303,6 +430,20 @@ impl Run<'_> {
         )
     }
 
+    /// The user of a name in a line: one of the team of this service, or a former one within its task.
+    fn name_of(&self, who: &str, of: &str) -> Result<String> {
+        let who = who.trim();
+        if who.eq_ignore_ascii_case("pm") {
+            return Ok("pm".to_owned());
+        }
+        let known = self.tx.row("user", json!({ "id": who }))?.is_some();
+        Ok(if known {
+            who.to_owned()
+        } else {
+            format!("{who}@{of}")
+        })
+    }
+
     /// The lines of gates.tsv with their times, each verdict with its review.
     fn gate_events<'e>(
         &self,
@@ -353,13 +494,10 @@ impl Run<'_> {
             Event::Gate(n, row) => {
                 let line = &lines[n];
                 for (at, step) in (1..).zip(gates::states(id, lines, n + 1, keys)) {
-                    let by = step.submitted_by.map(|who| {
-                        if who.eq_ignore_ascii_case("pm") {
-                            "pm".to_owned()
-                        } else {
-                            format!("{}@{id}", who.trim())
-                        }
-                    });
+                    let by = step
+                        .submitted_by
+                        .map(|who| self.name_of(&who, id))
+                        .transpose()?;
                     self.tx.set_item(&format!("{id}.{at}"), json!({ "state": step.state, "round": step.round, "submitted_by": by, "skipped_reason": step.skipped }))?;
                 }
                 if let Some(row) = row {
@@ -377,11 +515,7 @@ impl Run<'_> {
                     .position(|k| *k == line.gate)
                     .map(|n| format!("{id}.{}", n + 1))
                     .unwrap_or_default();
-                let who = if line.who.eq_ignore_ascii_case("pm") {
-                    "pm".to_owned()
-                } else {
-                    format!("{}@{id}", line.who.trim())
-                };
+                let who = self.name_of(&line.who, id)?;
                 self.tx
                     .end_change(change(&line.verb, Some(&step), Some(&line.what), &who))
             }
@@ -480,7 +614,7 @@ impl Run<'_> {
             ("finished", reached(text(&task.item, "state"))?.1),
         ] {
             let over = matches!(text(&task.item, "state"), "done" | "dropped");
-            if new[name].is_null() && (name == "started" || over) {
+            if !task.exact && new[name].is_null() && (name == "started" || over) {
                 let now = over && old["state"] != task.item["state"]; // it ended between the last pass and this one
                 let known = own.get(name).filter(|v| !v.is_null()).cloned();
                 new.insert(
@@ -497,15 +631,17 @@ impl Run<'_> {
         let running = task
             .sprints
             .iter()
-            .find(|(day, outcome)| outcome.is_none() && self.is_sprint(day))
+            .find(|(day, row)| row["outcome"].is_null() && self.is_sprint(day))
             .map(|(day, _)| day.clone());
-        new.insert("sprint".into(), json!(running));
+        if !task.exact {
+            new.insert("sprint".into(), json!(running));
+        }
         self.tx.set_item(id, new.into())?;
 
         self.list("review", "(item = ?1 AND kind = 'first' OR item IN (SELECT id FROM item WHERE parent = ?1 AND kind = 'step'))", id, &task.reviews)?;
         self.list(
             "entry",
-            "kind = 'log' AND item IN (SELECT id FROM item WHERE parent = ?1 AND kind = 'step')",
+            "item IN (SELECT id FROM item WHERE parent = ?1 AND kind = 'step')",
             id,
             &task.handed,
         )?;
@@ -522,17 +658,15 @@ impl Run<'_> {
             id,
             &task.comments,
         )?;
-        self.list("session", "step = ?1", id, &task.sessions)?;
+        self.list("session", OF_STEPS_TOO, id, &task.sessions)?;
+        self.list("waiver", ITEM_OR_STEPS, id, &task.waivers)?;
         self.sections(id, &task.sections)?;
-        self.set(
+        self.rows(
             "depends",
-            "item",
+            &["item", "on_item"],
+            ITEM_OR_STEPS,
             id,
-            "on_item",
-            task.depends
-                .iter()
-                .map(|(on, kind)| (on.clone(), json!({ "kind": kind })))
-                .collect(),
+            &task.depends,
         )?;
         self.set(
             "claim",
@@ -541,22 +675,26 @@ impl Run<'_> {
             "pattern",
             task.claims.iter().map(|p| (p.clone(), json!({}))).collect(),
         )?;
-        self.links(id, task)?;
+        self.rows(
+            "link",
+            &["item", "kind", "target"],
+            ITEM_OR_STEPS,
+            id,
+            &task.links,
+        )?;
         self.mark(id, task.mark.as_ref())?;
-        self.set("sprint_task", "task", id, "sprint", {
-            let days = task.sprints.iter().filter(|(day, _)| {
-                self.tx
-                    .row("sprint", json!({ "item": day }))
-                    .is_ok_and(|r| r.is_some())
-            });
-            days.map(|(day, outcome)| {
-                (
-                    day.clone(),
-                    json!({ "chosen": "start", "outcome": outcome }),
-                )
-            })
-            .collect()
-        })?;
+        let known = |day: &&String| {
+            self.tx
+                .row("sprint", json!({ "item": day }))
+                .is_ok_and(|r| r.is_some())
+        };
+        let days: Rows = task
+            .sprints
+            .iter()
+            .filter(|(day, _)| known(day))
+            .map(|(_, row)| row.clone())
+            .collect();
+        self.rows("sprint_task", &["sprint", "task"], "task = ?1", id, &days)?;
         let state = text(&task.item, "state");
         let why = (old["state"] != json!(state) && state == "blocked")
             .then_some(task.blocked_because.as_deref())
@@ -647,27 +785,6 @@ impl Run<'_> {
         Ok(())
     }
 
-    fn links(&mut self, id: &str, task: &Task) -> Result<()> {
-        let have = self
-            .tx
-            .query("SELECT kind, target FROM link WHERE item = ?1", &[&id])?;
-        let is =
-            |r: &Fields, l: &(&str, String)| text(r, "kind") == l.0 && text(r, "target") == l.1;
-        for row in have.iter().filter(|r| !task.links.iter().any(|l| is(r, l))) {
-            self.tx.delete(
-                "link",
-                json!({ "item": id, "kind": row["kind"], "target": row["target"] }),
-            )?;
-        }
-        for link in task.links.iter().filter(|l| !have.iter().any(|r| is(r, l))) {
-            self.tx.insert(
-                "link",
-                json!({ "item": id, "kind": link.0, "target": link.1 }),
-            )?;
-        }
-        Ok(())
-    }
-
     fn mark(&mut self, id: &str, wanted: Option<&Fields>) -> Result<()> {
         let have = self
             .tx
@@ -718,18 +835,26 @@ impl Run<'_> {
             let delivered = delivery
                 .tasks
                 .iter()
-                .filter(|(_, o)| **o == Some("delivered"))
+                .filter(|(_, r)| r["outcome"] == json!("delivered"))
                 .map(|(t, _)| t);
             let pushed = delivered.filter_map(|t| merged(&t)).max();
             let known = pushed.or((old["state"] == json!("open")).then_some(self.now));
             new.insert("pushed".into(), json!(known));
+        }
+        // What this service kept of it, and the old files cannot say.
+        for (name, value) in delivery
+            .own
+            .iter()
+            .filter(|(n, v)| *n != "item" && !v.is_null())
+        {
+            new.insert(name.clone(), value.clone());
         }
         self.tx.set_item(id, new.into())?;
         self.steps(id, &delivery.steps)?;
         self.list("review", "(item = ?1 AND kind = 'first' OR item IN (SELECT id FROM item WHERE parent = ?1 AND kind = 'step'))", id, &delivery.reviews)?;
         self.list(
             "entry",
-            "kind = 'log' AND item IN (SELECT id FROM item WHERE parent = ?1 AND kind = 'step')",
+            "item IN (SELECT id FROM item WHERE parent = ?1 AND kind = 'step')",
             id,
             &delivery.handed,
         )?;
@@ -739,16 +864,13 @@ impl Run<'_> {
             id,
             &delivery.assignments,
         )?;
-        self.set(
+        let tasks: Rows = delivery.tasks.values().cloned().collect();
+        self.rows(
             "delivery_task",
-            "delivery",
+            &["delivery", "task"],
+            "delivery = ?1",
             id,
-            "task",
-            delivery
-                .tasks
-                .iter()
-                .map(|(t, o)| (t.clone(), json!({ "outcome": o })))
-                .collect(),
+            &tasks,
         )?;
         self.end("mirror", id, None)
     }
@@ -759,6 +881,14 @@ impl Run<'_> {
             .tasks
             .values()
             .flat_map(|t| t.sprints.keys().cloned())
+            .chain(
+                model
+                    .side
+                    .dumps
+                    .iter()
+                    .filter(|d| d.1.kind == "sprint")
+                    .map(|d| d.0.clone()),
+            )
             .collect();
         for day in crate::sprint::mirror(&mut self.tx, &days)? {
             self.end("mirror", &day, None)?;

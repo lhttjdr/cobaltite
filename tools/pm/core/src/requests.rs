@@ -49,7 +49,7 @@ pub(crate) fn apply(
             to,
             why,
             until,
-        } => work::set_state(tx, roles, item, *to, why.as_deref(), until.as_deref()),
+        } => work::set_state(tx, roles, who, item, *to, why.as_deref(), until.as_deref()),
         Request::SetMark { item, mark } => points::set_mark(tx, who, item, mark),
         Request::SetFirst { item, words, told } => {
             points::set_first(tx, item, words.as_deref(), told.as_deref())
@@ -239,6 +239,8 @@ pub(crate) fn add_steps(tx: &mut Tx<'_>, of: &str, template: &Template, small: b
 
 fn new_task(tx: &mut Tx<'_>, task: &NewTask) -> Result<Done> {
     not_empty("title", &task.title)?;
+    one_line("title", &task.title)?;
+    one_line("short", task.short.as_deref().unwrap_or_default())?;
     if let Some(parent) = &task.parent {
         the_item(tx, parent)?;
     }
@@ -325,6 +327,9 @@ fn set_fields(tx: &mut Tx<'_>, who: &Actor, id: &str, set: &SetFields) -> Result
             (Form::OneOf(words), v) => (!words.iter().any(|w| v == w))
                 .then(|| format!("one of {}, or null", words.join(", "))),
         };
+        if let Some(words) = value.as_str() {
+            one_line(name, words)?;
+        }
         if let Some(wanted) = wanted {
             return Err(bad(format!("{name} is {wanted}, not {value}.")));
         }
@@ -420,6 +425,14 @@ fn the_section(tx: &Tx<'_>, item: &str, name: &str) -> Result<Option<Fields>> {
         .pop())
 }
 
+/// A text of one line, for the head of a file: a break in it would begin another field there.
+pub(crate) fn one_line(field: &str, value: &str) -> Result<()> {
+    if value.contains(char::is_control) {
+        return Err(bad(format!("{field} is one line.")));
+    }
+    Ok(())
+}
+
 fn write_section(
     tx: &mut Tx<'_>,
     item: &str,
@@ -429,6 +442,7 @@ fn write_section(
 ) -> Result<Done> {
     the_item(tx, item)?;
     not_empty("The name of the text", name)?;
+    crate::ledger::name_of_text(name)?;
     let Some(section) = the_section(tx, item, name)? else {
         if let Some(read) = read.filter(|v| *v != 0) {
             return Err(bad(format!(
@@ -464,6 +478,7 @@ fn write_section(
 fn append_section(tx: &mut Tx<'_>, item: &str, name: &str, text: &str) -> Result<Done> {
     the_item(tx, item)?;
     not_empty("The name of the text", name)?;
+    crate::ledger::name_of_text(name)?;
     not_empty("text", text)?;
     let section = the_section(tx, item, name)?;
     let before = section

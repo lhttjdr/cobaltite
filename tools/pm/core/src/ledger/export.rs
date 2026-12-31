@@ -5,6 +5,7 @@ use super::gates;
 use super::io;
 use super::model::{Model, Task};
 use super::parse::{field, heading, lines_with_code, parts};
+use super::side::{self, Dump};
 use super::snapshot::{BESIDE, Snapshot};
 use crate::permissions::Roles;
 use crate::rows::{Fields, Tx, fields};
@@ -18,6 +19,10 @@ use std::process::Command;
 
 /// The number of the last change which stands in the files, kept like a file of this name.
 const EXPORTED: &str = "(exported)";
+/// Before the path of a file which could not be written, because somebody else has changed it: tried again each time.
+const PENDING: &str = "(pending) ";
+/// The sum of one which should be gone.
+const GONE: &str = "gone";
 
 /// What an export did.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
@@ -46,12 +51,18 @@ fn bytes(hex: &Value) -> Vec<u8> {
 /// The files as they were seen or written last.
 fn kept(tx: &Tx<'_>) -> Result<Snapshot> {
     let mut snapshot = Snapshot::default();
-    for row in tx.query("SELECT * FROM import_file", &[])? {
-        let path = text(&row, "path");
+    let rows = tx.query("SELECT * FROM import_file", &[])?;
+    let gone: Vec<_> = rows
+        .iter()
+        .filter(|r| text(r, "sha256") == GONE)
+        .filter_map(|r| text(r, "path").strip_prefix(PENDING))
+        .collect();
+    for row in &rows {
+        let path = text(row, "path");
         if path == BESIDE {
             let beside: Value = serde_json::from_slice(&bytes(&row["content"])).unwrap_or_default();
             snapshot.causes = serde_json::from_value(beside["causes"].clone()).unwrap_or_default();
-        } else if path != EXPORTED {
+        } else if !path.starts_with('(') && !gone.contains(&path) {
             snapshot
                 .files
                 .insert(path.to_owned(), bytes(&row["content"]));
@@ -101,6 +112,8 @@ fn set_field(file: &mut String, name: &str, value: &str) {
         at += line.len();
     }
     let (from, to) = found.unwrap_or((end, end));
+    // A break in it would begin another field.
+    let value = one_line(value);
     let space = if value.is_empty() { "" } else { " " };
     file.replace_range(from..to, &format!("{name}:{space}{value}\n"));
 }
@@ -230,7 +243,7 @@ fn render(tx: &Tx<'_>, roles: &Roles, since: i64) -> Result<BTreeMap<String, Vec
     }
     writer.gates(&touched)?;
     writer.scores(&tasks)?;
-    writer.beside()?;
+    writer.beside(&touched)?;
     Ok(writer.snapshot.files)
 }
 
@@ -258,7 +271,7 @@ impl Writer<'_> {
             .insert(path.to_owned(), words.into_bytes());
     }
 
-    fn new_file(id: &str, title: &str) -> (String, String) {
+    fn new_file(id: &str, title: &str, kind: &str, phases: &[String]) -> (String, String) {
         let slug: String = title
             .to_lowercase()
             .chars()
@@ -271,8 +284,9 @@ impl Writer<'_> {
             .collect::<Vec<_>>()
             .join("-");
         let file = format!(
-            "---\nid: {id}\ntitle: {}\nstate: todo\npriority:\nsize:\nestimate_h:\nactual_min: 0\ndepends: []\nclaims: []\nprogress: 0\n---\n\n",
-            quoted(title)
+            "---\nid: {id}\ntitle: {}\nstate: todo\npriority:\nsize:\nestimate_h:\nactual_min: 0\ndepends: []\nclaims: []\nprogress: 0\nkind: {kind}\nphases: [{}]\n---\n\n",
+            quoted(title),
+            phases.join(", ")
         );
         (
             format!(
@@ -291,7 +305,17 @@ impl Writer<'_> {
         let old = self.paths.get(id).cloned();
         let (path, mut file) = match &old {
             Some(path) => (path.clone(), self.snapshot.text(path)),
-            None => Self::new_file(id, text(&item, "title")),
+            None => {
+                let keys = self.tx.query("SELECT s.key FROM step s JOIN item i ON i.id = s.item WHERE i.parent = ?1 ORDER BY i.position", &[&id])?;
+                let keys: Vec<_> = keys.iter().map(|r| text(r, "key").to_owned()).collect();
+                let kind = text(&task, "template");
+                Self::new_file(
+                    id,
+                    text(&item, "title"),
+                    if kind == "software" { "code" } else { kind },
+                    &keys,
+                )
+            }
         };
         let nothing = Task::default();
         let base = self.model.tasks.get(id).unwrap_or(&nothing);
@@ -322,20 +346,11 @@ impl Writer<'_> {
             ("size", "size"),
             ("worktree", "worktree"),
             ("branch", "branch"),
-            ("kind", "template"),
+            ("owner", "role_wanted"),
         ] {
             let (now, before) = (&task[column], was(column));
             if *now != before {
-                let word = now.as_str().unwrap_or_default();
-                set.push((
-                    name,
-                    if name == "kind" && word == "software" {
-                        "code"
-                    } else {
-                        word
-                    }
-                    .to_owned(),
-                ));
+                set.push((name, now.as_str().unwrap_or_default().to_owned()));
             }
         }
         if was("estimate_h").as_f64() != task["estimate_h"].as_f64() {
@@ -382,7 +397,7 @@ impl Writer<'_> {
         let before: Vec<_> = base
             .sprints
             .iter()
-            .map(|(d, o)| (d.clone(), json!(o)))
+            .map(|(d, r)| (d.clone(), r["outcome"].clone()))
             .collect();
         if before
             != days
@@ -425,8 +440,8 @@ impl Writer<'_> {
             let before: Vec<_> = base
                 .depends
                 .iter()
-                .filter(|d| *d.1 == kind)
-                .map(|d| d.0.clone())
+                .filter(|d| d["kind"] == json!(kind) && d["item"] == json!(id))
+                .map(|d| text(d, "on_item").to_owned())
                 .collect();
             if now != before {
                 set.push((name, list(now)));
@@ -454,8 +469,10 @@ impl Writer<'_> {
         let before: Vec<_> = base
             .links
             .iter()
-            .filter(|l| l.0 == "commit")
-            .map(|l| l.1.clone())
+            .filter(|l| l["kind"] == json!("commit"))
+            .map(|l| text(l, "target").to_owned())
+            .collect::<BTreeSet<_>>()
+            .into_iter()
             .collect();
         if commits != before {
             set.push(("commits", list(commits)));
@@ -758,9 +775,10 @@ impl Writer<'_> {
         Ok(())
     }
 
-    /// What the old format has no place for: one JSON object a line. No token, and no hash of one.
-    fn beside(&mut self) -> Result<()> {
-        let tables = [
+    /// What the old format has no place for: the rows of each task, sprint and delivery which was touched here since the
+    /// files were taken over, and the team. No token, and no hash of one.
+    fn beside(&mut self, touched: &[Fields]) -> Result<()> {
+        for (name, sql) in [
             (
                 "users",
                 "SELECT * FROM user WHERE id NOT LIKE '%@%' ORDER BY rowid",
@@ -769,47 +787,36 @@ impl Writer<'_> {
                 "runs",
                 "SELECT id, user, agent_id, started, last_activity, ended, end_reason FROM run ORDER BY id",
             ),
-            (
-                "assignments",
-                "SELECT * FROM assignment WHERE end_reason IS NOT 'from gates.tsv' ORDER BY number",
-            ),
-            (
-                "sprints",
-                "SELECT i.state, s.* FROM sprint s JOIN item i ON i.id = s.item ORDER BY s.item",
-            ),
-            (
-                "sprint-tasks",
-                "SELECT * FROM sprint_task ORDER BY sprint, task",
-            ),
-            (
-                "deliveries",
-                "SELECT i.state, d.* FROM delivery d JOIN item i ON i.id = d.item ORDER BY i.position",
-            ),
-            (
-                "delivery-tasks",
-                "SELECT * FROM delivery_task ORDER BY delivery, task",
-            ),
-            (
-                "comments",
-                "SELECT * FROM entry WHERE kind = 'comment' AND user IS NOT NULL ORDER BY number",
-            ),
-            ("waivers", "SELECT * FROM waiver ORDER BY number"),
-            (
-                "steps",
-                "SELECT i.id, i.state, s.key, s.round, s.submitted_by, s.skipped_reason FROM step s JOIN item i ON i.id = s.item WHERE s.key NOT IN ('study', 'design', 'code', 'unit') ORDER BY i.id",
-            ),
-            (
-                "texts",
-                "SELECT x.item, x.name, x.version, x.text FROM section x JOIN item i ON i.id = x.item WHERE i.kind <> 'task' ORDER BY x.item, x.position",
-            ),
-        ];
-        for (name, sql) in tables {
-            let rows = self.tx.query(sql, &[])?;
-            let words: String = rows
+        ] {
+            let words: String = self
+                .tx
+                .query(sql, &[])?
                 .into_iter()
                 .map(|r| format!("{}\n", Value::Object(r)))
                 .collect();
             self.put(&format!("pm/{name}.jsonl"), words);
+        }
+        let owners = touched
+            .iter()
+            .flat_map(|c| text(c, "items").split_whitespace())
+            .map(|i| i.split('.').next().unwrap_or(i).to_owned());
+        let mut all: BTreeSet<String> = owners.collect();
+        // Those of before are written again: a line of a table can have been added for them.
+        all.extend(self.model.side.dumps.keys().cloned());
+        // The deliveries and sprints in which these tasks were: the old files name only the last one.
+        let of = "SELECT task, delivery AS id FROM delivery_task UNION SELECT task, sprint FROM sprint_task";
+        for row in self.tx.query(of, &[])? {
+            if all.contains(text(&row, "task")) {
+                all.insert(text(&row, "id").to_owned());
+            }
+        }
+        let paths = self.snapshot.tasks();
+        for id in all {
+            if let Some(dump) =
+                Dump::of(self.tx, &id, side::sum(&self.snapshot, &id, paths.get(&id)))?
+            {
+                self.put(&format!("pm/{id}.json"), dump.words());
+            }
         }
         Ok(())
     }
@@ -846,8 +853,18 @@ fn since(tx: &Tx<'_>) -> Result<i64> {
     Ok(row[0]["seq"].as_i64().unwrap_or(0))
 }
 
-/// Writes all files into another folder: a whole ledger, on which the old scripts run.
-pub(crate) fn write_all(tx: &Tx<'_>, roles: &Roles, folder: &Path) -> Result<usize> {
+/// Writes all files into another folder: a whole ledger, on which the old scripts run. Never into the ledger itself, by
+/// whatever name it is called: that is written only by `write_changed`.
+pub(crate) fn write_all(tx: &Tx<'_>, roles: &Roles, folder: &Path, ledger: &Path) -> Result<usize> {
+    std::fs::create_dir_all(folder).map_err(io)?;
+    if let (Ok(to), Ok(ledger)) = (folder.canonicalize(), ledger.canonicalize())
+        && (to.starts_with(&ledger) || ledger.starts_with(&to))
+    {
+        return Err(bad(format!(
+            "{} is the ledger, or holds it: name another folder.",
+            folder.display()
+        )));
+    }
     let files = render(tx, roles, since(tx)?)?;
     for (path, content) in &files {
         let path = folder.join(path);
@@ -867,43 +884,47 @@ pub(crate) fn write_changed(mut tx: Tx<'_>, roles: &Roles, ledger: &Path) -> Res
         ));
     }
     let last = tx.query(
-        "SELECT max(seq) AS seq FROM change WHERE verb <> 'export'",
+        "SELECT max(seq) AS seq FROM change WHERE verb <> 'export' AND fields <> '[]'",
         &[],
     )?[0]["seq"]
         .as_i64()
         .unwrap_or(0);
     let since = since(&tx)?;
-    if since >= last {
-        return Ok(Export::default());
-    }
-    let files = render(&tx, roles, since)?;
     let kept: BTreeMap<String, String> = tx
         .query("SELECT path, sha256 FROM import_file", &[])?
         .iter()
         .map(|r| (text(r, "path").to_owned(), text(r, "sha256").to_owned()))
         .collect();
+    if since >= last && !kept.keys().any(|p| p.starts_with(PENDING)) {
+        return Ok(Export::default());
+    }
+    let files = render(&tx, roles, since)?;
     let mut done = Export::default();
     for (path, content) in &files {
-        let new = sum(content);
-        let old = kept.get(path);
-        if old == Some(&new) {
+        let (new, old) = (sum(content), kept.get(path));
+        let pending = format!("{PENDING}{path}");
+        if old == Some(&new) && !kept.contains_key(&pending) {
             continue;
         }
+        // The sum in the database is that of the file which was written last, the content what should stand there.
         let on_disk = std::fs::read(ledger.join(path)).ok().map(|c| sum(&c));
-        let ours = on_disk.is_none() || on_disk.as_ref() == old || on_disk.as_ref() == Some(&new);
+        let ours = on_disk.as_ref() == old || on_disk.as_ref() == Some(&new);
+        let row = |sum: &str| json!({ "path": path, "sha256": sum, "content": { "hex": content.iter().map(|b| format!("{b:02x}")).collect::<String>() } });
         if ours {
             write(&ledger.join(path), content).map_err(io)?;
             done.written.push(path.clone());
+            keep_file(&mut tx, old.is_some(), row(&new))?;
+            if kept.contains_key(&pending) {
+                tx.delete("import_file", json!({ "path": pending }))?;
+            }
         } else {
             done.foreign.push(path.clone());
-        }
-        let row = json!({ "sha256": new, "content": { "hex": content.iter().map(|b| format!("{b:02x}")).collect::<String>() } });
-        if old.is_some() {
-            tx.update("import_file", json!({ "path": path }), row)?;
-        } else {
-            let mut row = fields(row);
-            row.insert("path".into(), json!(path));
-            tx.insert("import_file", row.into())?;
+            keep_file(&mut tx, old.is_some(), row(old.map_or("", String::as_str)))?;
+            keep_file(
+                &mut tx,
+                kept.contains_key(&pending),
+                json!({ "path": pending, "sha256": new }),
+            )?;
         }
     }
     // A task which was finished lies in the other folder now.
@@ -911,55 +932,85 @@ pub(crate) fn write_changed(mut tx: Tx<'_>, roles: &Roles, ledger: &Path) -> Res
         .iter()
         .filter(|(p, _)| !files.contains_key(*p) && !p.starts_with('('))
     {
+        let pending = format!("{PENDING}{path}");
         match std::fs::read(ledger.join(path)).ok().map(|c| sum(&c)) {
-            Some(now) if now != *old => done.foreign.push(path.clone()),
+            Some(now) if now != *old => {
+                done.foreign.push(path.clone());
+                keep_file(
+                    &mut tx,
+                    kept.contains_key(&pending),
+                    json!({ "path": pending, "sha256": GONE }),
+                )?;
+                continue;
+            }
             Some(_) => {
-                std::fs::remove_file(ledger.join(path)).map_err(io)?;
+                remove(&ledger.join(path)).map_err(io)?;
                 done.written.push(path.clone());
             }
             None => {}
         }
         tx.delete("import_file", json!({ "path": path }))?;
+        if kept.contains_key(&pending) {
+            tx.delete("import_file", json!({ "path": pending }))?;
+        }
     }
-    let mark = json!({ "sha256": last.to_string() });
-    if kept.contains_key(EXPORTED) {
-        tx.update("import_file", json!({ "path": EXPORTED }), mark)?;
-    } else {
-        tx.insert(
-            "import_file",
-            json!({ "path": EXPORTED, "sha256": last.to_string() }),
-        )?;
-    }
+    keep_file(
+        &mut tx,
+        kept.contains_key(EXPORTED),
+        json!({ "path": EXPORTED, "sha256": last.to_string() }),
+    )?;
     tx.commit(fields(
         json!({ "user": "server", "verb": "export", "fingerprint": "", "answer": "{}" }),
     ))?;
     Ok(done)
 }
 
-/// Whole at once, so that a script which reads it never sees half of it; a file which nobody may write gets the
-/// permission for that moment, and its folder too.
-fn write(path: &Path, content: &[u8]) -> std::io::Result<()> {
+fn keep_file(tx: &mut Tx<'_>, there: bool, row: Value) -> Result<()> {
+    if there {
+        tx.update("import_file", json!({ "path": row["path"] }), row)
+            .map(drop)
+    } else {
+        tx.insert("import_file", row)
+    }
+}
+
+/// Does something in a folder which nobody may write, with the permission for that moment.
+fn opened<T>(folder: &Path, what: impl FnOnce() -> std::io::Result<T>) -> std::io::Result<T> {
     use std::os::unix::fs::PermissionsExt;
+    let mode = std::fs::metadata(folder)?.permissions();
+    if mode.mode() & 0o200 != 0 {
+        return what();
+    }
+    let mut open = mode.clone();
+    open.set_mode(open.mode() | 0o200);
+    std::fs::set_permissions(folder, open)?;
+    let done = what();
+    std::fs::set_permissions(folder, mode)?;
+    done
+}
+
+fn remove(path: &Path) -> std::io::Result<()> {
+    opened(path.parent().unwrap_or(Path::new(".")), || {
+        std::fs::remove_file(path)
+    })
+}
+
+/// Whole at once, so that a script which reads it never sees half of it. The file keeps its permissions.
+fn write(path: &Path, content: &[u8]) -> std::io::Result<()> {
     let folder = path.parent().unwrap_or(Path::new("."));
     std::fs::create_dir_all(folder)?;
-    let mode = |p: &Path| std::fs::metadata(p).ok().map(|m| m.permissions());
-    let (of_folder, of_file) = (mode(folder), mode(path));
-    if let Some(mode) = of_folder.clone().filter(|m| m.mode() & 0o200 == 0) {
-        let mut open = mode;
-        open.set_mode(open.mode() | 0o200);
-        std::fs::set_permissions(folder, open)?;
-    }
+    let mode = std::fs::metadata(path).ok().map(|m| m.permissions());
     let new = folder.join(format!(
         ".{}.pm-new",
         path.file_name().unwrap_or_default().to_string_lossy()
     ));
-    let done = std::fs::write(&new, content)
-        .and_then(|()| of_file.map_or(Ok(()), |m| std::fs::set_permissions(&new, m)))
-        .and_then(|()| std::fs::rename(&new, path));
-    if let Some(mode) = of_folder {
-        std::fs::set_permissions(folder, mode)?;
-    }
-    done
+    opened(folder, || {
+        std::fs::write(&new, content)?;
+        if let Some(mode) = mode {
+            std::fs::set_permissions(&new, mode)?;
+        }
+        std::fs::rename(&new, path)
+    })
 }
 
 /// Files of the export which somebody else changed since they were written.

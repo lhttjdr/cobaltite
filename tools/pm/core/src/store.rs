@@ -247,7 +247,12 @@ impl Store {
     pub fn export_to(&mut self, folder: &Path) -> Result<usize> {
         let now = (self.clock)();
         let tx = Tx::look_ahead(&self.connection, &self.outside, now)?;
-        crate::ledger::write_all(&tx, &Roles::of(tx.connection())?, folder)
+        crate::ledger::write_all(
+            &tx,
+            &Roles::of(tx.connection())?,
+            folder,
+            &self.places.ledger,
+        )
     }
 
     /// Brings the files of the ledger up to date. Only after this service has taken over from them.

@@ -6,12 +6,14 @@ mod export;
 mod gates;
 mod model;
 mod parse;
+mod side;
 mod snapshot;
 
 pub use apply::Pass;
 pub(crate) use apply::{pass, read};
 pub use export::Export;
 pub(crate) use export::{commit, foreign, write_all, write_changed};
+pub(crate) use parse::claims;
 pub use snapshot::Snapshot;
 
 use crate::rows::Tx;
@@ -50,6 +52,27 @@ pub(crate) fn may_change(tx: &Tx<'_>, request: &Request) -> Result<()> {
         Code::Mirror,
         "The files of .claude/ledger still rule, and this service only follows them: change the file, as before.",
     ))
+}
+
+/// Sections of a task file which are tables of their own here: a text of that name would take their place in the file.
+const TAKEN: [&str; 2] = ["Log", "Time"];
+
+/// Refuses a name of a text which the file of a task could not hold as it is.
+pub(crate) fn name_of_text(name: &str) -> Result<()> {
+    if TAKEN.contains(&name) {
+        return Err(bad(format!(
+            "{name} is no text: use pm {}.",
+            if name == "Log" {
+                "log"
+            } else {
+                "start and pm stop"
+            }
+        )));
+    }
+    if name.contains(char::is_control) || name.starts_with('#') || name == parse::BEFORE {
+        return Err(bad("The name of a text is one line, without # before it."));
+    }
+    Ok(())
 }
 
 /// `T0001` to `T9999…`

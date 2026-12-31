@@ -26,15 +26,15 @@ def differ(what, of, script, service, cause=None):
     found.append((what, of, script, service, cause))
 
 
-def script(ledger, name, *words):
-    """Runs a script of the ledger here, without what it starts besides."""
+def script(ledger, name, *words, change=lambda source: source, given=()):
+    """Runs a script of the ledger here, without what it starts besides. `change`: its source is run with this change."""
     path = os.path.join(ledger, name)
-    source = open(path, encoding="utf8").read().replace("../../tools/pm/recorders/usage.py", "none")
+    source = change(open(path, encoding="utf8").read().replace("../../tools/pm/recorders/usage.py", "none"))
     out, argv, at = io.StringIO(), sys.argv, os.getcwd()
     try:
         sys.argv = [path, *words]
         with contextlib.redirect_stdout(out), contextlib.suppress(SystemExit):
-            exec(compile(source, path, "exec"), {"__file__": path, "__name__": "__main__"})
+            exec(compile(source, path, "exec"), {"__file__": path, "__name__": "__main__", **dict(given)})
     finally:
         sys.argv = argv
         os.chdir(at)
@@ -88,30 +88,47 @@ def compare(ledger, db, figures):
             if mine != state:
                 differ("gate", f"B{batch} {key}", state, mine)
 
-    # Points and order.
+    # Points and order. A cause is not assumed: score.py is run again with what the service knows in place of the figure
+    # `progress` of the file, and has to come to the same points and order as the service.
     points = {p["id"]: p for p in figures["points"]}
-    scored = {}
-    for line in script(ledger, "score.py", "100000").splitlines():
-        if m := re.match(r"\s*(\d+)\s+(\d+)(\^?)\s+(\w+)\s+(T\d+)", line):
-            scored[m[5]] = (int(m[1]), int(m[2]))
+
+    def scores(written=False, hours=False):
+        def change(source):
+            if written:
+                source, inherits = re.subn(r"if T\[i\]\['p'\] >= 60: continue", "if MINE.get(i, {}).get('written'): continue", source)
+                source, factor = re.subn(r"\(1\.2 if t\['state'\] in \([^)]*\) and t\['p'\] >= 60 else 1\)", "(1.2 if MINE.get(i, {}).get('written') else 1)", source)
+                if (inherits, factor) != (1, 1):
+                    sys.exit("score.py has another form: compare.py cannot put the state of the code into it")
+            if hours:
+                source, count = re.subn(r"^own = dict\(P\)$", "own = dict(P)\nREST = {i: MINE[i]['progress'] if i in MINE else t['p'] for i, t in T.items()}", source, flags=re.M)
+                source, rest = re.subn(r"min\(t\['p'\], 95\)", "min(REST[i], 95)", source)
+                if (count, rest) != (1, 1):
+                    sys.exit("score.py has another form: compare.py cannot put the hours left into it")
+            return source
+
+        found = {}
+        for line in script(ledger, "score.py", "100000", change=change, given={"MINE": points}).splitlines():
+            if m := re.match(r"\s*(\d+)\s+(\d+)(\^?)\s+(\w+)\s+(T\d+)", line):
+                found[m[5]] = (int(m[1]), int(m[2]))
+        return found
+
     near = lambda a, b: abs((a or 0) - b) <= 0.5 + 1e-9
+    fits = lambda task, said: task in said and near(points[task]["order"], said[task][0]) and near(points[task]["points"], said[task][1])
+    scored = scores()
+    causes = [
+        ("proved: written code is a state here, a figure of the file there (6.1)", scores(written=True)),
+        ("proved: hours left follow from the steps here, from the figure of the file there", scores(hours=True)),
+        ("proved: both, written code and hours left", scores(written=True, hours=True)),
+    ]
     same = 0
     for task, (order, own) in scored.items():
         mine = points.get(task)
-        if mine and near(mine["points"], own) and near(mine["order"], order):
+        if mine and fits(task, scored):
             same += 1
             continue
-        file = files[task]["get"]
-        said_progress = float((re.search(r"[\d.]+", file("progress")) or ["0"])[0])
-        cause = None
-        if mine:
-            if near(mine["points"], own) and (mine["written"] != (said_progress >= 60) or mine["written"]):
-                cause = "written code is a state here, a figure of the file there (6.1)"
-            if near(mine["points"], own) and abs(mine["progress"] - said_progress) > 0.5:
-                cause = cause or "hours left: progress comes from the steps here, from the file there"
-            if not near(mine["points"], own):
-                cause = "inherited: ends with written code, which is a state here (6.1)"
-        differ("points", task, (own, order), (round(mine["points"] or 0, 1), round(mine["order"], 1), f"progress {mine['progress']}/{said_progress:g}") if mine else None, cause)
+        cause = next((words for words, said in causes if mine and fits(task, said)), None)
+        what = (round(mine["points"] or 0, 1), round(mine["order"], 1), f"progress {mine['progress']}, {'written' if mine['written'] else 'not written'}") if mine else None
+        differ("points", task, (own, order, f"progress {files[task]['get']('progress')}"), what, cause)
     for task, mine in points.items():
         if mine["points"] is not None and task not in scored:
             differ("points", task, None, mine["points"])

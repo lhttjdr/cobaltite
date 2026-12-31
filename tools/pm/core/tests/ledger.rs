@@ -183,6 +183,7 @@ impl Ledger {
             Box::new(move || clock.load(std::sync::atomic::Ordering::SeqCst)),
         )
         .unwrap();
+        test.ledger = Some(self.path());
         test.store = store.with(Config {
             places,
             agents: Agents(test.folder.path().join("projects")),
@@ -1147,12 +1148,729 @@ fn headings_and_lists_within_a_text_stay_within_it() {
             sections["log"].as_array().unwrap().len(),
             &sections["log"][0]["text"]
         ),
-        (1, &json!("first\n  - second\n  ## third"))
+        (1, &json!("first\n- second\n## third"))
     );
     assert!(
         !ledger.read("returns.tsv").contains("opened again"),
         "it was no return"
     );
+}
+
+/// Columns whose value does not come back, each with its reason. A new column is compared until it stands here.
+const NOT_BACK: [(&str, &str); 12] = [
+    ("item.version", "counts the changes of this database"),
+    ("item.field_versions", "names changes of this database"),
+    ("section.version", "counts the changes of this database"),
+    ("section.changed", "names a change of this database"),
+    (
+        "run.token_hash",
+        "a token is void after it, and its hash is written nowhere",
+    ),
+    ("entry.number", "given anew"),
+    ("session.number", "given anew"),
+    ("review.number", "given anew"),
+    ("assignment.number", "given anew"),
+    ("waiver.number", "given anew"),
+    ("mark.number", "given anew"),
+    ("mark.finding", "comes with slice 3"),
+];
+/// Tables which are no work: loaded from `main`, or about the files themselves.
+const NO_WORK: [&str; 5] = ["role", "template", "setting", "import_file", "import_key"];
+
+/// Work which leaves a value in every column.
+fn work_of_every_kind(test: &mut Test) {
+    let words = |t: &str| t.to_owned();
+    test.at("2027-01-01 08:00");
+    let first = test.done("pm", task(json!({ "title": "Of every kind", "short": "全", "brief": "Do.", "parent": "T0101.2" }))).id;
+    test.done("pm", set(&first, json!({
+        "version": 1, "size": "L", "estimate_h": 6.5, "estimate_raw_h": 4, "estimate_low_h": 3, "estimate_high_h": 9, "worktree": "../koopa-rs-x", "branch": "x", "role_wanted": "java-engineer",
+        "priority": "high", "told": "this is high",
+    })));
+    test.done(
+        "human",
+        Request::SetFirst {
+            item: first.clone(),
+            words: Some(words("before all others")),
+            told: None,
+        },
+    );
+    test.done("pm", claim(&first, "crates/y/{a,b}.rs"));
+    test.done(
+        "pm",
+        Request::SetMark {
+            item: first.clone(),
+            mark: Mark {
+                c: 6,
+                m: 1,
+                r: 2,
+                g: 3,
+                u: 4,
+                ground: words("p. 9"),
+            },
+        },
+    );
+    let small = test
+        .done("pm", task(json!({ "title": "Small", "small": true })))
+        .id;
+    let docs = test
+        .done(
+            "pm",
+            task(json!({ "title": "Of docs", "template": "docs" })),
+        )
+        .id;
+    for id in [&small, &docs] {
+        test.done("pm", set(id, json!({ "version": 1, "estimate_h": 1 })));
+    }
+    test.done(
+        "pm",
+        Request::AddDepend {
+            item: first.clone(),
+            on: docs.clone(),
+            kind: DependKind::Order,
+        },
+    );
+    test.done(
+        "pm",
+        Request::AddDepend {
+            item: format!("{first}.4"),
+            on: docs.clone(),
+            kind: DependKind::Finish,
+        },
+    );
+    test.done(
+        "pm",
+        Request::Waive {
+            item: words("T0103"),
+            rule: Code::ClaimMissing,
+            why: words("a trial"),
+        },
+    );
+    // A sprint in which one is chosen later, one goes back.
+    test.done(
+        "pm",
+        Request::SetGoal {
+            sprint: words("2027-01-01"),
+            goal: words("All ways the same"),
+            told: None,
+        },
+    );
+    test.done(
+        "pm",
+        Request::ChooseTask {
+            sprint: words("2027-01-01"),
+            task: first.clone(),
+            why: None,
+        },
+    );
+    test.at("2027-01-01 09:00");
+    test.done(
+        "pm",
+        Request::ChooseTask {
+            sprint: words("2027-01-01"),
+            task: words("T0103"),
+            why: Some(words("it is through")),
+        },
+    );
+    // The study of docs is written and done without a review; the first one is written, returned twice with a cause, passed.
+    let writer = test.write(&format!("{docs}.1"), "helper");
+    let step = format!("{first}.1");
+    let author = test.done("pm", dispatch(&step)).more["user"]
+        .as_str()
+        .unwrap()
+        .to_owned();
+    let run = test.team(&author)["run"].as_str().unwrap().to_owned();
+    test.done(
+        "server",
+        Request::LinkRun {
+            run,
+            agent: words("a5cee3df765e500a6"),
+        },
+    );
+    for round in 1..=3 {
+        test.done(&author, start(&step));
+        test.later(125);
+        test.done(&author, submit(&step));
+        let reviewer = test.done("pm", dispatch(&step)).more["user"]
+            .as_str()
+            .unwrap()
+            .to_owned();
+        test.later(65);
+        if round == 3 {
+            test.done(&reviewer, pass(&step));
+        } else {
+            test.done(&reviewer, give_back(&step, None));
+        }
+        if round == 2 {
+            test.done(
+                "pm",
+                Request::Cause {
+                    step: step.clone(),
+                    text: words("not read to the end"),
+                },
+            );
+        }
+    }
+    // The design finds the study wrong.
+    let designer = test.write(&format!("{first}.2"), "internal-designer");
+    let reviewer = test.done("pm", dispatch(&format!("{first}.2"))).more["user"]
+        .as_str()
+        .unwrap()
+        .to_owned();
+    test.done(&reviewer, give_back(&format!("{first}.2"), Some("study")));
+    test.done(
+        "human",
+        Request::Skip {
+            step: format!("{first}.4"),
+            why: words("no test"),
+        },
+    );
+    test.done(
+        "human",
+        Request::Waive {
+            item: first.clone(),
+            rule: Code::ClaimOverlap,
+            why: words("a small place"),
+        },
+    );
+    test.done(
+        "human",
+        Request::Comment {
+            item: first.clone(),
+            text: words("First the ISAM part.\nThen the rest."),
+        },
+    );
+    test.done(
+        "pm",
+        Request::Comment {
+            item: step.clone(),
+            text: words("seen"),
+        },
+    );
+    for (kind, target) in [
+        ("file", "studies/a.md"),
+        ("branch", "x"),
+        ("url", "https://example.com"),
+        ("commit", "abcdef012"),
+    ] {
+        test.done(
+            "pm",
+            Request::AddLink {
+                item: first.clone(),
+                link: from(json!({ "kind": kind, "target": target, "label": "a label" })),
+            },
+        );
+    }
+    test.done("pm", log(&first, "one\n  more"));
+    test.done("pm", state(&small, TaskState::Doing, None));
+    test.done(
+        "pm",
+        state(&small, TaskState::Blocked, Some("waits: for the user")),
+    );
+    test.done("pm", state(&docs, TaskState::Dropped, Some("not wanted")));
+    // A delivery which was given up, and one which is pushed; a task taken out of it red.
+    test.done(
+        "pm",
+        Request::Join {
+            task: words("T0103"),
+            commit: words("abc"),
+        },
+    );
+    test.done(
+        "human",
+        Request::GiveUpDelivery {
+            delivery: words("B306"),
+            why: words("the machine is gone"),
+        },
+    );
+    test.done(
+        "pm",
+        Request::OpenDelivery {
+            open: OpenDelivery::default(),
+        },
+    );
+    std::fs::write(test.ledger_of().join("it/B307.md"), "").unwrap();
+    test.write("B307.1", "integration-designer");
+    let reviewer = test.done("pm", dispatch("B307.1")).more["user"]
+        .as_str()
+        .unwrap()
+        .to_owned();
+    test.done(&reviewer, pass("B307.1"));
+    let tester = test.done("pm", dispatch("B307.2")).more["user"]
+        .as_str()
+        .unwrap()
+        .to_owned();
+    let handed = || Request::Submit {
+        step: words("B307.2"),
+        submit: Submit {
+            what: words("green"),
+            commits: vec![],
+            for_user: None,
+            confirm: [
+                "compile-check-rust",
+                "compile-check-java",
+                "full-test-green",
+                "output-read",
+            ]
+            .map(words)
+            .to_vec(),
+        },
+    };
+    test.done(&tester, start("B307.2"));
+    test.done(&tester, handed());
+    let reviewer = test.done("pm", dispatch("B307.2")).more["user"]
+        .as_str()
+        .unwrap()
+        .to_owned();
+    test.done(&reviewer, give_back("B307.2", Some("join")));
+    test.done(&tester, start("B307.2"));
+    test.done(&tester, handed());
+    test.review("B307.2");
+    let (one, other) = (words("T0002"), words("T0103"));
+    test.done(
+        "pm",
+        Request::Reopen {
+            step: format!("{one}.2"),
+            why: words("again"),
+        },
+    );
+    test.done(
+        "pm",
+        Request::PushDelivery {
+            delivery: words("B307"),
+            commit: words("def"),
+            confirm: ["docs-read", "precheck-clean"].map(words).to_vec(),
+        },
+    );
+    test.done(
+        "pm",
+        Request::Reopen {
+            step: format!("{other}.3"),
+            why: words("it came back"),
+        },
+    );
+    std::fs::write(test.ledger_of().join("selfcheck/T0103-code.tsv"), "").unwrap();
+    for n in [3, 4] {
+        test.write(&format!("{other}.{n}"), "runtime-engineer");
+        test.review(&format!("{other}.{n}"));
+    }
+    test.done("pm", state(&other, TaskState::MergeQueue, None));
+    test.done(
+        "pm",
+        Request::Join {
+            task: other.clone(),
+            commit: words("fed"),
+        },
+    );
+    test.done(
+        "pm",
+        Request::OpenDelivery {
+            open: OpenDelivery {
+                tasks: vec![other.clone()],
+                hours: Some(4),
+            },
+        },
+    );
+    test.done(
+        "pm",
+        Request::TakeOutOfDelivery {
+            delivery: words("B308"),
+            task: other.clone(),
+            taken: TakenOut {
+                red: words("x_test"),
+                cause: words("a fraction"),
+                repeat: words("cargo test x"),
+            },
+        },
+    );
+    test.done(
+        "pm",
+        Request::Join {
+            task: other,
+            commit: words("fee"),
+        },
+    );
+    test.at("2027-01-02 09:00");
+    test.done(
+        "pm",
+        Request::SetReached {
+            sprint: words("2027-01-01"),
+            reached: false,
+            why: None,
+        },
+    );
+    test.done("pm", start("2027-01-01.1"));
+    test.done(
+        "pm",
+        Request::AppendSection {
+            item: words("2027-01-01"),
+            name: words("Report"),
+            text: words("Not reached."),
+        },
+    );
+    test.done(
+        "pm",
+        Request::CancelSprint {
+            sprint: words("2027-01-02"),
+            why: words("a holiday"),
+            told: Some(words("no work")),
+        },
+    );
+    test.done(
+        "pm",
+        Request::RetireUser {
+            user: writer,
+            why: words("enough"),
+        },
+    );
+    // The day after: a delivery is pushed while a sprint runs, in which the first task is.
+    test.at("2027-01-03 09:00");
+    test.done(
+        "pm",
+        Request::ChooseTask {
+            sprint: words("2027-01-03"),
+            task: first.clone(),
+            why: None,
+        },
+    );
+    test.done(
+        "pm",
+        Request::AddToDelivery {
+            delivery: words("B308"),
+            task: words("T0103"),
+        },
+    );
+    for n in [1, 2] {
+        test.done(
+            "human",
+            Request::Skip {
+                step: format!("B308.{n}"),
+                why: words("a trial"),
+            },
+        );
+    }
+    test.done(
+        "pm",
+        Request::PushDelivery {
+            delivery: words("B308"),
+            commit: words("fff"),
+            confirm: ["docs-read", "precheck-clean"].map(words).to_vec(),
+        },
+    );
+    // Still at work, with a session which is open.
+    test.done(
+        "pm",
+        Request::Cause {
+            step: step.clone(),
+            text: words("another page"),
+        },
+    );
+    let coder = test.done("pm", dispatch(&step)).more["user"]
+        .as_str()
+        .unwrap()
+        .to_owned();
+    test.done(&coder, start(&step));
+    assert!([designer, author].iter().all(|u| !u.is_empty()));
+}
+
+/// A new column cannot be forgotten: each is written into the files and comes back from them, or stands in `NOT_BACK`.
+#[test]
+fn every_column_comes_back_from_the_files() {
+    let ledger = Ledger::new();
+    let mut test = ledger.switched();
+    test.done("pm", state("T0002", TaskState::Todo, Some("it came back")));
+    test.done("pm", state("T0002", TaskState::Doing, None));
+    work_of_every_kind(&mut test);
+    test.store.export().unwrap();
+    let mut back = Test::empty();
+    back.done("server", Request::LoadRoles { text: ROLES.into() });
+    for text in [TEMPLATE, PLAIN, DOCS, DELIVERY, SPRINT] {
+        back.done("server", Request::LoadTemplate { text: text.into() });
+    }
+    ledger.attach(&mut back);
+    back.now.store(
+        test.now.load(std::sync::atomic::Ordering::SeqCst),
+        std::sync::atomic::Ordering::SeqCst,
+    );
+
+    let pass = back.store.mirror().unwrap().unwrap();
+    assert!(pass.first);
+    let columns = rows(
+        &test,
+        "SELECT t.name, c.name FROM sqlite_schema t JOIN pragma_table_info(t.name) c WHERE t.type = 'table' ORDER BY t.name, c.cid",
+    );
+    let (mut wrong, mut empty) = (Vec::new(), Vec::new());
+    for table_name in columns
+        .iter()
+        .map(|c| c[0].clone())
+        .collect::<std::collections::BTreeSet<_>>()
+    {
+        if NO_WORK.contains(&table_name.as_str()) || table_name == "change" {
+            continue;
+        }
+        let kept: Vec<_> = columns
+            .iter()
+            .filter(|c| c[0] == table_name)
+            .map(|c| c[1].clone())
+            .filter(|c| !NOT_BACK.iter().any(|n| n.0 == format!("{table_name}.{c}")))
+            .collect();
+        let all = kept
+            .iter()
+            .map(|c| format!("\"{c}\""))
+            .collect::<Vec<_>>()
+            .join(", ");
+        let of = |t: &Test| {
+            let mut found = rows(t, &format!("SELECT {all} FROM {table_name}"));
+
+            found.sort();
+            found
+        };
+        let (here, there) = (of(&test), of(&back));
+        for (n, column) in kept.iter().enumerate() {
+            if here.iter().all(|r| r[n] == "-") {
+                empty.push(format!("{table_name}.{column}"));
+            }
+        }
+        for row in here.iter().filter(|r| !there.contains(r)) {
+            wrong.push(format!("{table_name} lost  {}", row.join(" | ")));
+        }
+        for row in there.iter().filter(|r| !here.contains(r)) {
+            wrong.push(format!("{table_name} other {}", row.join(" | ")));
+        }
+        if here.len() != there.len() {
+            wrong.push(format!(
+                "{table_name} has {} rows, and {} came back",
+                here.len(),
+                there.len()
+            ));
+        }
+    }
+    assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+    // No request sets these yet: slice 2a does.
+    empty.retain(|c| !["entry.edited", "entry.withdrawn", "entry.answers"].contains(&c.as_str()));
+    assert_eq!(
+        empty,
+        Vec::<String>::new(),
+        "a column without a value is not tried here: work_of_every_kind has to set it"
+    );
+    // And the same again from there: nothing is lost on the second way either.
+    let files = |ledger: &Ledger| {
+        std::fs::read_dir(ledger.path().join("pm"))
+            .unwrap()
+            .flatten()
+            .map(|e| (e.file_name(), std::fs::read(e.path()).unwrap()))
+            .collect::<std::collections::BTreeMap<_, _>>()
+    };
+    let before = files(&ledger);
+    back.done(
+        "human",
+        Request::SetMode {
+            mode: Mode::Service,
+        },
+    );
+    back.done("human", log("T0104", "a"));
+    back.store.export().unwrap();
+    let after = files(&ledger);
+    for (name, words) in before.iter().filter(|(n, _)| {
+        !["runs.jsonl", "users.jsonl", "T0104.json"].contains(&n.to_str().unwrap())
+    }) {
+        let (words, again) = (
+            String::from_utf8_lossy(words),
+            String::from_utf8_lossy(&after[name]),
+        );
+        let other: Vec<_> = words
+            .lines()
+            .zip(again.lines())
+            .filter(|(a, b)| a != b)
+            .collect();
+        assert!(words == again, "{name:?}: {other:#?}");
+    }
+}
+
+/// After the way back somebody goes on in the files: they rule, and what they cannot say is kept.
+#[test]
+fn files_which_were_changed_after_the_way_back_rule() {
+    let ledger = Ledger::new();
+    let mut test = ledger.switched();
+    test.done(
+        "human",
+        Request::SetFirst {
+            item: "T0101".into(),
+            words: Some("before all others".into()),
+            told: None,
+        },
+    );
+    test.done("pm", set("T0101", json!({ "version": test.item("T0101", &[])["version"], "estimate_low_h": 3, "priority": "high", "told": "high" })));
+    test.done(
+        "human",
+        Request::Comment {
+            item: "T0101".into(),
+            text: "First the ISAM part.".into(),
+        },
+    );
+    test.done(
+        "human",
+        Request::Waive {
+            item: "T0101".into(),
+            rule: Code::ClaimOverlap,
+            why: "a small place".into(),
+        },
+    );
+    let docs = test
+        .done(
+            "pm",
+            task(json!({ "title": "Of docs", "template": "docs" })),
+        )
+        .id;
+    test.done("pm", set(&docs, json!({ "version": 1, "estimate_h": 1 })));
+    test.write(&format!("{docs}.1"), "helper");
+    test.store.export().unwrap();
+    ledger.change("tasks/T0101-in-work.md", "estimate_h: 4", "estimate_h: 5");
+    ledger.change(
+        "tasks/T0101-in-work.md",
+        "- entered without a date\n",
+        "- entered without a date\n- 2027-01-01 10:00 pm: by hand\n",
+    );
+    ledger.write(
+        "gates.tsv",
+        &(ledger.read("gates.tsv")
+            + "2027-01-01 10:10\tT0101\tsubmit\tcode\truntime-engineer\tx\t\n"),
+    );
+    let path = format!("tasks/{docs}-of-docs.md");
+    ledger.change(&path, "estimate_h: 1", "estimate_h: 2");
+    let back = ledger.taken_over();
+    assert_eq!(
+        table(
+            &back,
+            "SELECT estimate_h, estimate_low_h, first, priority_told FROM task WHERE item = 'T0101'"
+        ),
+        ["5 | 3 | before all others | high"]
+    );
+    assert_eq!(back.states("T0101"), "done done review todo");
+    let item = back.item("T0101", &["log", "comments", "waivers"]);
+    assert_eq!(
+        item["log"].as_array().unwrap().last().unwrap()["text"],
+        "by hand"
+    );
+    assert_eq!(
+        (
+            &item["comments"].as_array().unwrap().last().unwrap()["text"],
+            &item["waivers"][0]["rule"]
+        ),
+        (&json!("First the ISAM part."), &json!("claim_overlap"))
+    );
+    assert_eq!(
+        (
+            back.states(&docs),
+            table(
+                &back,
+                &format!("SELECT template, estimate_h FROM task WHERE item = '{docs}'")
+            )
+        ),
+        ("done todo todo".into(), vec!["docs | 2".to_owned()])
+    );
+}
+
+/// The names of the tables in a file are no names of texts, and nothing breaks the form of its head.
+#[test]
+fn what_would_break_the_form_of_a_file_is_refused() {
+    let ledger = Ledger::new();
+    let mut test = ledger.switched();
+    for name in [
+        "Log",
+        "Time",
+        " Log ",
+        "a\nb",
+        "# a",
+        "(before the first heading)",
+    ] {
+        let write = Request::WriteSection {
+            item: "T0101".into(),
+            name: name.into(),
+            write: WriteSection {
+                version: None,
+                text: "x".into(),
+            },
+        };
+        assert_eq!(
+            test.refused("human", write).error,
+            Code::BadRequest,
+            "{name:?}"
+        );
+        assert_eq!(
+            test.refused(
+                "human",
+                Request::AppendSection {
+                    item: "T0101".into(),
+                    name: name.into(),
+                    text: "x".into()
+                }
+            )
+            .error,
+            Code::BadRequest,
+            "{name:?}"
+        );
+    }
+    let version = test.item("T0101", &[])["version"].clone();
+    for name in ["title", "short", "branch", "worktree", "role_wanted"] {
+        assert_eq!(
+            test.refused(
+                "pm",
+                set(
+                    "T0101",
+                    json!({ "version": version, name: "a\nstate: dropped" })
+                )
+            )
+            .message,
+            format!("{name} is one line.")
+        );
+    }
+    assert_eq!(
+        test.refused("pm", task(json!({ "title": "a\nstate: dropped" })))
+            .message,
+        "title is one line."
+    );
+    for pattern in ["a, b", "crates/[a]", "a\nb"] {
+        assert_eq!(
+            test.refused("pm", claim("T0101", pattern)).error,
+            Code::BadRequest,
+            "{pattern:?}"
+        );
+    }
+    let before = ledger.read("tasks/T0101-in-work.md");
+    test.done("pm", log("T0101", "a"));
+    test.store.export().unwrap();
+    assert!(
+        before
+            .lines()
+            .filter(|l| l.starts_with("- 2026"))
+            .all(|l| ledger.read("tasks/T0101-in-work.md").contains(l))
+    );
+}
+
+#[test]
+fn an_export_into_the_ledger_itself_is_refused() {
+    let ledger = Ledger::new();
+    let mut test = ledger.switched();
+    let before = files(&ledger.path());
+    let link = ledger.folder.path().join("a-link");
+    std::os::unix::fs::symlink(ledger.path(), &link).unwrap();
+    let round = ledger.path().join("../ledger/tasks/..");
+    for to in [
+        ledger.path(),
+        link,
+        round,
+        ledger.path().join("pm"),
+        ledger.folder.path().to_owned(),
+    ] {
+        let refused = test.store.export_to(&to).unwrap_err();
+        assert!(
+            refused.message.contains("is the ledger, or holds it"),
+            "{}: {refused}",
+            to.display()
+        );
+    }
+    std::fs::remove_dir(ledger.path().join("pm")).unwrap(); // it was made for the look, and nothing written
+    assert_eq!(files(&ledger.path()), before);
 }
 
 #[test]
@@ -1173,6 +1891,47 @@ fn a_file_which_somebody_else_changed_is_not_written_over() {
         "it stays until the PM decides"
     );
     assert!(ledger.read("tasks/T0101-in-work.md").contains("pm: here"));
+    // Nothing is changed here meanwhile, and it is still waiting. When it is put back, it is written with all of it.
+    assert_eq!(
+        test.store.export().unwrap().foreign,
+        ["tasks/T0102-blocked.md"]
+    );
+    let by_hand = ledger.read("tasks/T0102-blocked.md");
+    ledger.write(
+        "tasks/T0102-blocked.md",
+        &by_hand.replace("title: By hand", "title: Blocked"),
+    );
+    let done = test.store.export().unwrap();
+    assert_eq!(
+        (done.foreign, done.written.len()),
+        (Vec::<String>::new(), 1),
+        "the old place is left"
+    );
+    assert!(
+        ledger
+            .read("tasks/done/T0102-blocked.md")
+            .contains("state: dropped")
+            && !ledger.path().join("tasks/T0102-blocked.md").exists()
+    );
+    assert_eq!(test.store.foreign().unwrap(), Vec::<String>::new());
+    assert_eq!(test.store.export().unwrap(), pm_core::Export::default());
+    // The same with a table, which stays in its place.
+    let gates = ledger.read("gates.tsv");
+    ledger.write("gates.tsv", &format!("{gates}x\n"));
+    test.done(
+        "pm",
+        Request::Reopen {
+            step: "T0101.2".into(),
+            why: "a".into(),
+        },
+    );
+    assert_eq!(test.store.export().unwrap().foreign, ["gates.tsv"]);
+    ledger.write("gates.tsv", &gates);
+    assert_eq!(test.store.export().unwrap().written, ["gates.tsv"]);
+    assert!(
+        ledger.read("gates.tsv").contains("opened again: a")
+            && test.store.foreign().unwrap().is_empty()
+    );
     // Folders and files which nobody may write are written by the service, and stay closed.
     use std::os::unix::fs::PermissionsExt;
     let mode = |path: &Path, mode: u32| {
@@ -1374,6 +2133,19 @@ fn a_damaged_copy_is_no_backup() {
 }
 
 impl Test {
+    fn ledger_of(&self) -> PathBuf {
+        self.ledger.clone().unwrap()
+    }
+
+    /// The clock at a time of a day, and what it brings.
+    fn at(&mut self, time: &str) {
+        let at: i64 = rows(self, &format!("SELECT unixepoch('{time}', 'utc')"))[0][0]
+            .parse()
+            .unwrap();
+        self.now.store(at, std::sync::atomic::Ordering::SeqCst);
+        self.done("server", Request::Clock {});
+    }
+
     /// Through without its steps, for a test which is about something else.
     fn ready_for_delivery(&mut self, task: &str) {
         for n in 1..=4 {

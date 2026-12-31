@@ -40,8 +40,15 @@ type Stamps = BTreeMap<String, (u64, Option<SystemTime>)>;
 /// The files which are followed: the tasks, and the tables and texts beside them.
 fn stamps(ledger: &Path) -> Result<Stamps> {
     let mut found = Stamps::new();
-    for folder in ["", "tasks", "tasks/done"] {
-        for entry in std::fs::read_dir(ledger.join(folder))? {
+    for folder in ["", "tasks", "tasks/done", "pm"] {
+        let entries = match std::fs::read_dir(ledger.join(folder)) {
+            // Only after this service has written it.
+            Err(error) if folder == "pm" && error.kind() == std::io::ErrorKind::NotFound => {
+                continue;
+            }
+            entries => entries?,
+        };
+        for entry in entries {
             let entry = entry?;
             let name = entry.file_name().to_string_lossy().into_owned();
             let wanted = !folder.is_empty() || name.ends_with(".tsv") || name.ends_with(".md");

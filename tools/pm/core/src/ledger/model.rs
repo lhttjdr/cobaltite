@@ -2,6 +2,7 @@
 
 use super::gates::{self, Line, OF_BATCH};
 use super::parse::{BEFORE, Notice, TaskFile, TimeLine, claims, unquoted};
+use super::side::Side;
 use super::snapshot::Snapshot;
 use crate::permissions::Roles;
 use crate::rows::{Fields, fields};
@@ -28,12 +29,15 @@ pub(crate) struct Task {
     pub handed: Rows,
     pub reviews: Rows,
     pub assignments: Rows,
-    pub depends: BTreeMap<String, &'static str>,
+    pub depends: Rows,
     pub claims: BTreeSet<String>,
-    pub links: BTreeSet<(&'static str, String)>,
+    pub links: Rows,
+    pub waivers: Rows,
     pub mark: Option<Fields>,
-    /// Day -> outcome.
-    pub sprints: BTreeMap<String, Option<&'static str>>,
+    /// Day -> row of `sprint_task`.
+    pub sprints: BTreeMap<String, Fields>,
+    /// From the rows which this service wrote: nothing is to be found out.
+    pub exact: bool,
     /// Id -> role and first time.
     pub users: BTreeMap<String, (String, i64)>,
     pub lines: Vec<Line>,
@@ -45,8 +49,10 @@ pub(crate) struct Task {
 #[derive(Debug, Default)]
 pub(crate) struct Delivery {
     pub state: &'static str,
-    /// Task -> outcome.
-    pub tasks: BTreeMap<String, Option<&'static str>>,
+    /// Task -> row of `delivery_task`.
+    pub tasks: BTreeMap<String, Fields>,
+    /// Kept by this service: its own row, when the old files have none.
+    pub own: Fields,
     pub steps: Vec<(String, String, Fields)>,
     /// What was handed over, as log lines of the steps.
     pub handed: Rows,
@@ -64,6 +70,7 @@ pub(crate) struct Model {
     pub notices: Vec<Notice>,
     /// Task files which could not be read now: they stay as they are.
     pub unreadable: Vec<String>,
+    pub side: Side,
 }
 
 /// Local times of the files as UTC seconds.
@@ -102,6 +109,7 @@ struct Maker<'m> {
     templates: &'m BTreeMap<String, (Template, i64)>,
     clock: Clock<'m>,
     notices: Vec<Notice>,
+    side: &'m Side,
 }
 
 /// `runtime-engineer@T1213`: a name counts only within one task, as `gate.py` compares it.
@@ -133,6 +141,10 @@ impl Maker<'_> {
         if name.eq_ignore_ascii_case("pm") {
             return "pm".to_owned();
         }
+        // One of the team of this service, which wrote the line.
+        if self.side.knows(name) {
+            return name.to_owned();
+        }
         let id = former(name, of);
         let entry = users
             .entry(id.clone())
@@ -149,6 +161,11 @@ impl Maker<'_> {
             .find(|(t, _)| !phases.is_empty() && t.step.iter().map(|s| &s.key).eq(phases.iter()));
         by_phases
             .filter(|(t, _)| lines.iter().all(|l| t.step(&l.gate).is_some()))
+            .or_else(|| {
+                file.get("kind")
+                    .filter(|k| phases.is_empty() && *k != "code")
+                    .and_then(|k| self.templates.get(k))
+            })
             .or_else(|| self.templates.get("software"))
     }
 
@@ -341,6 +358,7 @@ impl Maker<'_> {
             let known = line.who.as_deref().filter(|w| {
                 w.eq_ignore_ascii_case("pm")
                     || self.role_of(w) != "former"
+                    || self.side.knows(w)
                     || task.users.contains_key(&former(w, id))
             });
             let (user, text) = match (known, &line.who) {
@@ -433,7 +451,11 @@ impl Maker<'_> {
             let words = value
                 .split(|c: char| !c.is_ascii_alphanumeric())
                 .filter(|w| super::is_task(w) && *w != id);
-            task.depends.extend(words.map(|w| (w.to_owned(), kind)));
+            for word in words {
+                task.depends.retain(|d| d["on_item"] != word);
+                task.depends
+                    .push(fields(json!({ "item": id, "on_item": word, "kind": kind })));
+            }
             if value.contains(|c: char| c.is_ascii_lowercase()) {
                 self.notices.push((
                     "dependency with words",
@@ -445,24 +467,24 @@ impl Maker<'_> {
             }
         }
         task.claims = file.list("claims").iter().flat_map(|c| claims(c)).collect();
-        task.links.extend(
-            file.get("evidence")
-                .map(|e| {
-                    e.trim_matches(['[', ']'])
-                        .split(';')
-                        .map(|p| ("page", unquoted(p.trim())))
-                        .collect::<Vec<_>>()
-                })
-                .unwrap_or_default(),
-        );
-        let hex = |c: &String| c.len() >= 7 && c.bytes().all(|b| b.is_ascii_hexdigit());
-        task.links.extend(
-            file.list("commits")
-                .iter()
-                .flat_map(|c| c.split([' ', '/']).map(str::to_owned).collect::<Vec<_>>())
-                .filter(hex)
-                .map(|c| ("commit", c)),
-        );
+        let mut links: BTreeSet<(&str, String)> = BTreeSet::new();
+        if let Some(evidence) = file.get("evidence") {
+            links.extend(
+                evidence
+                    .trim_matches(['[', ']'])
+                    .split(';')
+                    .map(|p| ("page", unquoted(p.trim()))),
+            );
+        }
+        let hex = |c: &&str| c.len() >= 7 && c.bytes().all(|b| b.is_ascii_hexdigit());
+        for commits in file.list("commits") {
+            links.extend(
+                commits
+                    .split([' ', '/'])
+                    .filter(hex)
+                    .map(|c| ("commit", c.to_owned())),
+            );
+        }
         for path in snapshot
             .files
             .keys()
@@ -473,15 +495,24 @@ impl Maker<'_> {
                 .next()
                 .is_some_and(|n| n.starts_with(&format!("{id}-")))
             {
-                task.links.insert(("file", path.clone()));
+                links.insert(("file", path.clone()));
             }
         }
+        task.links = links
+            .into_iter()
+            .map(|(kind, target)| fields(json!({ "item": id, "kind": kind, "target": target })))
+            .collect();
         for (name, outcome) in [("sprint", None), ("from_sprint", Some("back"))] {
             if let Some(day) = file
                 .get(name)
                 .filter(|d| d.len() == 10 && d.starts_with("20"))
             {
-                task.sprints.insert(day.to_owned(), outcome);
+                task.sprints.insert(
+                    day.to_owned(),
+                    fields(
+                        json!({ "sprint": day, "task": id, "chosen": "start", "outcome": outcome }),
+                    ),
+                );
             }
         }
         task.parent = file.get("parent").map(str::to_owned);
@@ -516,11 +547,13 @@ impl Model {
         clock: Clock<'_>,
     ) -> Model {
         let (mut lines, notices) = gates::read(&snapshot.text("gates.tsv"));
+        let side = Side::of(snapshot);
         let mut maker = Maker {
             roles,
             templates,
             clock,
             notices,
+            side: &side,
         };
         let mut model = Model::default();
         let mut planned: BTreeMap<String, i64> = BTreeMap::new();
@@ -564,6 +597,20 @@ impl Model {
             }
         }
         model.deliveries(&mut maker, &batches, &planned, &mut lines);
+        // Those which this service had, and the old files do not name any more.
+        for (id, dump) in side.dumps.iter().filter(|d| d.1.kind == "delivery") {
+            let state = ["open", "pushed", "given_up"]
+                .into_iter()
+                .find(|s| dump.item["state"] == json!(s))
+                .unwrap_or("pushed");
+            model
+                .deliveries
+                .entry(id.clone())
+                .or_insert_with(|| Delivery {
+                    state,
+                    ..Delivery::default()
+                });
+        }
         for id in lines.keys() {
             maker.notices.push((
                 "gate lines of nothing that is there",
@@ -578,10 +625,10 @@ impl Model {
             let of = &model.tasks[&task];
             let lost: Vec<_> = of
                 .depends
-                .keys()
-                .chain(&of.parent)
+                .iter()
+                .map(|d| crate::work::text(d, "on_item").to_owned())
+                .chain(of.parent.clone())
                 .filter(|id| !known(id))
-                .cloned()
                 .collect();
             if !lost.is_empty() {
                 maker.notices.push((
@@ -590,11 +637,15 @@ impl Model {
                     lost.join(", "),
                 ));
                 let of = model.tasks.get_mut(&task).expect("it was there");
-                of.depends.retain(|id, _| !lost.contains(id));
+                of.depends
+                    .retain(|d| !lost.iter().any(|l| d["on_item"] == *l));
                 of.parent = of.parent.take().filter(|p| !lost.contains(p));
             }
         }
         model.notices = maker.notices;
+        side.complete(&mut model, snapshot);
+        model.of_side(&side, snapshot);
+        model.side = side;
         model
     }
 
@@ -671,14 +722,20 @@ impl Model {
                     (true, _) | (_, "dropped") => Some("taken_out"),
                     (false, _) => None,
                 };
-                delivery.tasks.insert((*task).clone(), outcome);
+                delivery.tasks.insert(
+                    (*task).clone(),
+                    fields(json!({ "delivery": id, "task": task, "outcome": outcome })),
+                );
             }
             for (task, _) in planned
                 .iter()
                 .filter(|(t, n)| *n == number && !batches.contains_key(*t))
             {
                 if !over && !matches!(state(task).as_str(), "done" | "dropped") {
-                    delivery.tasks.insert(task.clone(), Some("planned"));
+                    delivery.tasks.insert(
+                        task.clone(),
+                        fields(json!({ "delivery": id, "task": task, "outcome": "planned" })),
+                    );
                 }
             }
             if let (Some(lines), Some((template, _))) = (
@@ -705,11 +762,53 @@ impl Model {
         }
         for (id, task) in &mut self.tasks {
             let of = self.deliveries.iter().find(|(_, d)| {
-                d.tasks
-                    .get(id)
-                    .is_some_and(|o| !matches!(o, Some("planned" | "taken_out")))
+                d.tasks.get(id).is_some_and(|r| {
+                    !matches!(r["outcome"].as_str(), Some("planned" | "taken_out"))
+                })
             });
             task.task.insert("delivery".into(), json!(of.map(|d| d.0)));
+        }
+    }
+
+    /// Deliveries as this service kept them: what the old files cannot say of them, and those which they do not know.
+    fn of_side(&mut self, side: &Side, snapshot: &Snapshot) {
+        for (id, dump) in side.dumps.iter().filter(|d| d.1.kind == "delivery") {
+            let Some(delivery) = self.deliveries.get_mut(id) else {
+                continue;
+            };
+            delivery.own.clone_from(&dump.own);
+            // The old files know when it was pushed since; else its state is the one that was kept.
+            if delivery.state != "pushed"
+                && let Some(state) = ["open", "pushed", "given_up"]
+                    .into_iter()
+                    .find(|s| dump.item["state"] == json!(s))
+            {
+                delivery.state = state;
+            }
+            if dump.sum == super::side::sum(snapshot, id, None) {
+                delivery.steps = super::side::steps_of(dump);
+                delivery.reviews = dump.list("reviews");
+                delivery.assignments = dump.list("assignments");
+                delivery.handed = dump
+                    .list("entries")
+                    .into_iter()
+                    .filter(|e| crate::work::text(e, "item") != id)
+                    .collect();
+            }
+        }
+        // The rows of its tasks stand with the tasks.
+        for (id, dump) in side.dumps.iter().filter(|d| d.1.kind == "task") {
+            let exact = self.tasks.get(id).is_some_and(|t| t.exact);
+            for row in dump.list("deliveries") {
+                let Some(delivery) = self.deliveries.get_mut(crate::work::text(&row, "delivery"))
+                else {
+                    continue;
+                };
+                if exact || !delivery.tasks.contains_key(id) && row["outcome"] == json!("taken_out")
+                {
+                    delivery.tasks.insert(id.clone(), row);
+                }
+            }
         }
     }
 

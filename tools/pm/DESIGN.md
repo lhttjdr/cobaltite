@@ -1445,7 +1445,11 @@ The present board reads the ledger through scripts, so these stay until the scre
 ### 11.7 Export
 
 - **Each file is the one that was there last, with what was changed here since**: fields, texts, lines of log and times, lines of the tables. What the service does not know stays as it is, and a file of which nothing changed is the same byte for byte.
-- The server writes the ledger's own format back to `.claude/ledger`: task files, `gates.tsv`, `returns.tsv`, `scores.tsv`; `found.md` from slice 3 on, `row-ids.md` and the tree of `wbs.md` from slice 4 on; and new files in `pm/` for what the old format cannot hold: users and their runs, sprints with goals, deliveries, comments, and with their slices questions, proposals, test runs, cost for each day. No token and no hash of one is among them.
+- The server writes the ledger's own format back to `.claude/ledger`: task files, `gates.tsv`, `returns.tsv`, `scores.tsv`; `found.md` from slice 3 on, `row-ids.md` and the tree of `wbs.md` from slice 4 on; and new files in `pm/` for what the old format cannot hold:
+  - `pm/<id>.json` for each task, sprint and delivery which was touched here: its rows as they are, one a line, without the counters of this database; and the sum of its old files as they were written with it;
+  - `pm/users.jsonl` and `pm/runs.jsonl`. No token and no hash of one is among them.
+- **Nothing is lost on the way back and forth.** An import reads `pm/` too. When the old files of a task are as they were written, its rows count, so every column comes back. When somebody changed them since, the old files rule, and the rows give only what those cannot say: `first`, the words of the user, estimates beside the main one, other links than commits, waivers, comments, the steps of templates which `gate.py` does not know. A test compares every column of every table; one that is not to come back stands there with its reason.
+- The names `Log` and `Time` are refused for a text, since these sections of a file are tables here; so is a line break in a field of the head.
 - The fields `batch`, `sprint` and `from_sprint` are written as the ledger README says today: the delivery, the date of the sprint, the date of the one before.
 - A task that is done is written as `merged`: `network.js`, `flow.py` and `gate.py list` do not know the word `done`.
 - It is written one minute after a change, only the files that differ. The server gives itself the write permission in `tasks/` for that moment.
@@ -1455,11 +1459,15 @@ The present board reads the ledger through scripts, so these stay until the scre
 - `gate.py` knows no reopening without a verdict, and no step that was left out: they are written as a `return` and a `pass` with the words "opened again" and "left out". They do not stand in `returns.tsv`.
 - A heading `## ` within a text is written as `###`, since it would begin a section.
 - A server writes and commits only with `--write-ledger yes`, so that a trial never touches the ledger.
-- A file changed by hand is not overwritten until the PM has taken the change over or thrown it away.
+- A file changed by hand is not overwritten until the PM has taken the change over or thrown it away. What should stand there is kept, and written as soon as the file is again as it was written last.
+- `export --to` writes a whole ledger into another folder and refuses the ledger itself, by whatever name it is called.
 
 ### 11.8 Way back
 
 `pm switch --back` writes the full export, gives files and folders their write permission and puts the old scripts back from git. The work goes on with the files at once. What the old scripts do not know stays in the database and in `pm/`: runs, versions of texts, and what later slices add. The way back is tried before the switch (section 12) and stays open until slice 4 is in use.
+
+- **Back to the mirror** (`set_mode mirror`) with changes which are not exported yet would lose them with the next pass: slice 1e refuses it, or exports first.
+- The pause of the commits of 11.7 begins with the last join of a delivery, not only with its opening: slice 1e reads this from `joined_commit`.
 
 ### 11.9 Backup
 
@@ -1503,11 +1511,11 @@ All run on the development machine. The slice in which each begins is behind it.
 | Templates | Each template file is read; one task of each goes from start to end; one with a fault is refused with its line | 1b |
 | Recorder of tokens | A made transcript with an answer in several lines, two models and a broken line: the kept file has each answer once, and says that a line could not be read. Run twice: the same file. No text of the transcript in it | 1d |
 | Tokens of AI | The same transcript with two assignments: the counts by hand for each step, "unknown" for the broken line; the files kept since slice 1 give the same counts as the transcripts still there | 2b |
-| Same as the old scripts | `tools/pm/compare.py` on the real ledger, at a moment at which it does not change: tasks by state and priority, the state and returns of each step against `gate.py json`, points and order against `score.py`, the lines of `wake.py`. Each difference has a cause named here, or is "UNEXPLAINED" and the script ends with 1 | 1c, at each switch trial |
+| Same as the old scripts | `tools/pm/compare.py` on the real ledger, at a moment at which it does not change: tasks by state and priority, the state and returns of each step against `gate.py json`, points and order against `score.py`, the lines of `wake.py`. Each difference has a cause named here, or is "UNEXPLAINED" and the script ends with 1. A cause of different points is proved: `score.py` is run again with the state of the code, or the hours left, as the service has them, and has to come to its figures | 1c, at each switch trial |
 | Points | Against `score.py` for all open tasks (`compare.py`). The only differences allowed: written code is a state here (6.1); the hours left follow from the steps, not from the figure of the file | 1c |
 | Import | The counts of 11.1 for what slice 1 imports; no sprint before 2027-01-01; the parent of each task; a small folder with one file for each line of 11.3 and its expected result. Findings, groups and ranges the same in their slices | 1c, 3, 4 |
 | Mirror | Two passes over the same files give the same tables and ids; team and mapping survive a pass; a goal written between two passes is still there after them, also when a task of that sprint was added or taken away in the files; every other change is refused | 1c |
-| There and back | Import, export, import again: same tables. The old `gate.py json`, `score.py`, `wake.py`, `network.js` give the same output on the export as on the original; the present board runs on it | 1c |
+| There and back | Import, work of every kind, export, import again: every column of every table is the same, or stands with its reason in a list; a column which the work leaves empty fails the test. The old `gate.py json`, `score.py`, `wake.py`, `network.js` give the same output on the export as on the original; the present board runs on it | 1c |
 | Backup | Restore of an hourly file; the server starts and has the last change. A restore of a file that is older than the export: the next task, delivery and run get a number above the highest of the export | 1c |
 | Warnings | The three counts of `pm wake` against `gate.py list`; each figure of 6.2 just below and at its threshold; nothing is refused | 1d, 2a |
 | Commands | The output of each command, with the refusal, the version of a text, and the server away. `pm check --push` refuses in each case in which `pm delivery push` would, and only then | 1d |

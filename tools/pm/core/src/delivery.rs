@@ -370,6 +370,20 @@ pub(crate) fn dropped(tx: &mut Tx<'_>, roles: &Roles, task: &str, why: &str) -> 
     Ok(())
 }
 
+/// What was only meant for a delivery (from the old ledger) is not meant for it any more when it has ended.
+fn plan_is_over(tx: &mut Tx<'_>, id: &str) -> Result<()> {
+    for row in tx.query(
+        "SELECT task FROM delivery_task WHERE delivery = ?1 AND outcome = 'planned'",
+        &[&id],
+    )? {
+        tx.delete(
+            "delivery_task",
+            json!({ "delivery": id, "task": row["task"] }),
+        )?;
+    }
+    Ok(())
+}
+
 pub(crate) fn push(tx: &mut Tx<'_>, id: &str, commit: &str, confirmed: &[String]) -> Result<Done> {
     let place = the_open(tx, id)?;
     let mut problems = Vec::new();
@@ -425,6 +439,7 @@ pub(crate) fn push(tx: &mut Tx<'_>, id: &str, commit: &str, confirmed: &[String]
         )?;
         sprint::finished(tx, task, "done", Some(id))?;
     }
+    plan_is_over(tx, id)?;
     points::set_priorities(tx)?;
     let mut done = of_item(id, None);
     done.more.insert("tasks".into(), json!(inside));
@@ -446,6 +461,7 @@ pub(crate) fn give_up(tx: &mut Tx<'_>, roles: &Roles, id: &str, why: &str) -> Re
             },
         )?;
     }
+    plan_is_over(tx, id)?;
     release_steps(tx, roles, id, "the delivery was given up")?;
     tx.set_item(id, json!({ "state": "given_up", "reason": why }))?;
     Ok(Done {

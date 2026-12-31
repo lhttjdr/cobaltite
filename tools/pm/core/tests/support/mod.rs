@@ -48,6 +48,8 @@ pub struct Test {
     pub path: PathBuf,
     pub now: Arc<AtomicI64>,
     pub folder: tempfile::TempDir,
+    /// The ledger of files which it follows, when it does.
+    pub ledger: Option<PathBuf>,
 }
 
 pub fn from<T: serde::de::DeserializeOwned>(value: Value) -> T {
@@ -177,6 +179,7 @@ impl Test {
             path,
             now,
             folder,
+            ledger: None,
         }
     }
 
