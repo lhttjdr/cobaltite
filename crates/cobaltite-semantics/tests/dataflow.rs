@@ -610,6 +610,28 @@ fn way_of_an_argument_into_a_program_hrlhlhdpf602() {
     ] {
         assert_eq!(way(dialect, "USING", number, statements), expected, "{dialect:?} {statements}");
     }
+    // MLB-042 and MLB-082: after flags X"80" CBL_READ_FILE leaves its buffer, so that a program which forwards its parameter to
+    // it neither reads nor writes it (HRCLRHCALL3K). Of a CALL of the routine itself the handle is read and the offset written.
+    let transfer = |main: &str, sub: &str| {
+        let program = |name: &str, header: &str, statements: &str| {
+            format!(
+                "IDENTIFICATION DIVISION.\nPROGRAM-ID. {name}.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n\
+                 01 H PIC X(4) COMP-5 VALUE 0.\n01 OFF PIC X(8) COMP-X VALUE 0.\n01 CNT PIC X(4) COMP-X VALUE 5.\n\
+                 01 A PIC X(5).\nLINKAGE SECTION.\n01 P PIC X(5).\nPROCEDURE DIVISION{header}.\nS.\n    {statements}\nEND PROGRAM {name}.\n"
+            )
+        };
+        let source = format!("{}{}", program("T", "", main), program("SUB", " USING P", sub));
+        let m = analyze(&parse(&source), Options::of(Dialect::MicroFocus));
+        let passed = calls::passed(&m, others());
+        let d = dataflow::analyze(&m.programs, 0, &Context { passed: &passed[0], parse_sql: &parse_sql, executed: &[], oracle: false, varchar: m.oracle.varchar });
+        let [t] = &d.transfers[..] else { panic!("{:?}", d.transfers) };
+        let argument = passed[0][0].arguments[if main.contains("CBL_READ_FILE") { 4 } else { 0 }].as_ref().map(|d| (d.reads, d.writes));
+        (t.reads, t.writes, t.unsure, argument)
+    };
+    let read_file = |flags: &str, buffer: &str| format!("CALL 'CBL_READ_FILE' USING H OFF CNT {flags} {buffer}.");
+    assert_eq!(transfer(&read_file("X'80'", "A"), "GOBACK."), (true, true, false, Some((false, false))));
+    assert_eq!(transfer("CALL 'SUB' USING A.", &read_file("X'80'", "P")), (false, false, false, Some((false, false))));
+    assert_eq!(transfer("CALL 'SUB' USING A.", &read_file("X'00'", "P")), (true, false, false, Some((false, true))));
     // The use is in a contained program, whose order is not looked at.
     let contained = "MOVE 2 TO L. CALL 'IN-IT'.|IDENTIFICATION DIVISION.\nPROGRAM-ID. IN-IT.\nPROCEDURE DIVISION.\nA.\n    ADD 1 TO L.\nEND PROGRAM IN-IT.\n";
     // The text of a COPY is missing, so that nothing is known of the program.

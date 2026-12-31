@@ -2070,6 +2070,11 @@ fn rds_032_the_walk_has_every_statement_and_name_of_the_test_programs() {
                             names.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
                             let Some(statement) = p.rules.first() else { continue };
                             let key = (statement.clone(), path_of_tree(&p), p.phrase.join(" "), p.number);
+                            // What the analysis asks of the tree, bit by bit, is what the written place has.
+                            let (asked, written) = (cobaltite_semantics::answer_of(&node), by_place(&p));
+                            if asked != written {
+                                lost.push(format!("{}\t{}\tthe tree gives {asked:?}, the written place {written:?}", key.0, key.1));
+                            }
                             // A name inside a literal or behind LENGTH OF inside a kind of name is no place of the
                             // walk: it is measured, always.
                             if is_measured_inside(&p) {

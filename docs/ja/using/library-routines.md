@@ -266,6 +266,32 @@ HELLO.....
 - **`STOP RUN` もこれを見ます。** `RETURN-CODE` は実行の状態だからです。`MOVE 0 TO RETURN-CODE` か、このようなルーチンの次の `CALL` で新しい値になります。
 - **状態**は 0 か、2 バイトのファイル状態です。ファイルの終わりでは 12592（1/0）、ファイルがなければ 14605（9/013）、ほかがファイルを使っていれば 14657（9/065）です。ほかの失敗の番号はどのページにもありません。`IF RETURN-CODE NOT = 0` は動き、番号を見るのは `UCA053` です。
 - **フラグ 128 の後**のバッファは、呼び出しの前の内容のままです。`UCA052` の設定は削除してください。もう未規定の点ではないので、残っているとコマンドは止まり、そのことを示します。
+- **`check`、`lint`、`analyze` は、flags が 128 の後はバッファーが変わらないことを知っています。** `CALL "CBL_READ_FILE" ... X"80"` の後でバッファーを読み、それより前に値を与えていないプログラムには、`check` が `DAT003` を報告します（使用箇所で `BUFFER is used, but never given a value`、info、終了ステータス 0）。`CALL` より前にバッファーを読む場合も同じです（使用箇所で `DAT002` ではなく `DAT003`）。`lint` は警告 `DAT003` として報告し、1 で終了します。引数をそのままバッファーに渡すプログラムに項目を渡すと、呼び出し側のその項目の使用箇所で `DAT003` になり、グラフには `CALL` からバッファーやそのパラメーターへの `USES` 辺がありません。バッファーに `VALUE SPACES` などの値を与えれば消えます。flags がデータ項目や level-78 定数にある場合、`CALL` は引き続きバッファーへの書き込みと数えます。flags が `X"80"` の場合、`BY CONTENT` で渡したバッファーに `CAL002` はありません。`BY CONTENT` で渡した `file-offset` には、受け取るサイズが失われるので `CAL002` があります。
+
+  ```cobol
+  identification division.
+  program-id. SIZE.
+  data division.
+  working-storage section.
+  01 file-handle pic x(4) comp-5 value 0.
+  01 file-offset pic x(8) comp-x value 0.
+  01 byte-count pic x(4) comp-x value 0.
+  01 buffer pic x(5).
+  procedure division.
+      call "CBL_READ_FILE" using file-handle file-offset byte-count x"80" buffer
+      display buffer
+      stop run.
+  ```
+
+  ```
+  cobaltite check --format FREE --dialect MF SIZE.cbl
+  ```
+
+  ```
+  SIZE.cbl:11:13: remark: BUFFER is used, but never given a value [DAT003]
+  ```
+
+  `01 buffer pic x(5) value spaces.` にすると、コマンドは何も出力せず、0 で終了します。
 - **`--input` があるとき**、記述にないファイルで実行は終わります。`other-files = "environment"` があれば別です。
 - **まだ対応していないもの：**ライブラリ（`.lbr`）の中のファイルと、バイトのロック（`CBL_GET_RECORD_LOCK` とほかの 2 つ）。
 - **2 つの実行**が同時に 1 つのファイルを使えるのは、どちらも deny-mode 1 か 3 で読むときだけです。deny-mode がそれ以上を許すときは、2 つ目の実行を拒否し、理由を示します。
