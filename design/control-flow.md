@@ -34,7 +34,7 @@ Relation, class, sign, switch and condition-name conditions, combined and abbrev
 - With `any-end-comes-back` the end of a procedure takes the last entry which ends there, and all after it (`Ends`, which finds it without looking at each entry). The PERFORM of a SORT procedure, of XML PARSE and of a declarative is an entry like others. A GLOBAL declarative for a contained program has a stack of its own, and an entry which was active when that program was called does not come back in it (CTL-242 to CTL-245): the frame of the declarative in run and compiled programs, in Java `CobolFile.Declarative.apart`, which puts the entries of `Cobol.Performs` aside. EXIT SECTION before an empty last paragraph goes to that paragraph in Java, with the mark that its end is passed (`leaves_through`, CTL-246).
 - In Java a PERFORM is a call of a method. With `any-end-comes-back`, in a program where the end of another range than the innermost can be reached (`meets_other_ends`: a GO TO, EXIT SECTION, or a range over the end of another), every range goes through `perform`, `Cobol.AnyEnd` has the entries, and `Cobol.CameBack` leaves the calls down to the one which comes back.
 - A program which has one that can be active within itself, or calls others, runs in a thread with a stack of 512 MB (`Cobol.nesting`); a full stack ends the run with a text for the error 154.
-- `End::Altered` reads the last ALTER of its paragraph, which stays until the program is cancelled.
+- `End::Altered` reads the last ALTER of its paragraph in this call. Of a program which has come back it stays until the program is cancelled.
 
 ## What each call of a program or method has of its own
 
@@ -121,7 +121,41 @@ EXIT PROGRAM, GOBACK, EXIT METHOD, the end of the program, STOP RUN, a USE proce
 
 - REENTRANT `"1"` and `"2"` of Micro Focus also put the index of LINKAGE of a program which is **not** recursive into local storage (HRLHLHPDF40F, table 1). Cobaltite keeps it from one CALL to the next (CTL-400).
 - The special registers of an IBM program with RECURSIVE are as at first on each entry (p. 17): RETURN-CODE and others keep their value.
-- ALTER: the change of one call is seen by the others.
+
+## ALTER, for each call
+
+**Each call begins with the GO TOs as they are written, and when it ends the call around it has its own changes again.** Micro Focus: "Whenever an instance of a function, method or program is activated […] the GO TO statements referred to by ALTER statements are set to their initial states" (`lyz1742953030681`, VC 12.0 en; HRLHLHCPRO01U958, ED 2.1 en); after EXIT PROGRAM the state of the caller "is identical to that which existed at the time it executed the CALL" (HRLHLHPDF907, ED 7.0 en).
+
+| A call begins | GO TO which ALTER can change | When it ends |
+| --- | --- | --- |
+| of a program which has not come back | as written | the call around it has what it had |
+| of a method, by each INVOKE | as written | the same; what this one changed is gone |
+| of a function of the user | as written (MUF-076) | gone |
+| of a program after it came back | as the last call left it: "the state of the program […] remains unchanged from its state when last exited" (HRLHLHPDF804, ED 7.0 en) | stays for the next CALL |
+| after CANCEL, and of an INITIAL program | as written | |
+
+The page on the active state says of a program too that each activation begins anew. That and HRLHLHPDF804 contradict each other for the fourth line; Cobaltite keeps the change there (CTL-405). Inside of a recursion they agree.
+
+**A paragraph in an independent segment** (50 and above, where `run.independent-segments` renews them) is renewed by control which comes into the segment from elsewhere. Neither the CALL nor the way back from it is that: the call begins with all as written, and the one around it goes on in its segment with its changes (CTL-406).
+
+**A USE procedure** is of the call in which it is executed. A GLOBAL one for a contained program is of the last call of its program (CTL-408).
+
+### Where the change is
+
+The change is no place in the memory of the program, so `Program::local` does not have it. Each way has its own store:
+
+- **Run.** `Loaded::altered` has those of the call which is active. `Frame::altered: Option<HashMap>` has those of the call around: at the entry of a call the map is taken out of `Loaded` and an empty one is left, where the program has not come back (`enter_program_at`) or is a method (`enter`, `enter_method` of `objects.rs`). `None` in all other frames, also in that of a GLOBAL declarative. `leave` puts it back, and so does `unwind` of `cics.rs`, which ends calls without `leave`, from the innermost frame outwards. `activate` clears the map as before.
+- **Run, segments.** `renew_segment` is asked after a step only if the number of active calls (`callers.len()`) is what it was before it. The number of the program does not tell it, as it is the same on both sides of such a call.
+- **Compiled.** `@alt<program>.<paragraph>` has those of the active call. `cbl_enter` of a program with `alters` whose `active` is above 1 puts their values on `Ctx::altered[id]`, a stack for each program beside `activations`, and sets them to -1; `cbl_came_back` takes them off. The table of `cbl_alters` tells where they are; it is emitted where a program has ALTER and is recursive, not only with links of CICS. `Below` of `levels.rs` has the stacks, as it has `activations`, and `restart_level` empties them. The entry of a method stores -1 behind `cbl_enter`, as `activate` does. Segments need nothing: a jump into one has its own label, a CALL has none.
+- **Java.** `saveFrame` has the fields of ALTER and the field of the segment, and sets them to null and 0 for the new call; `restoreFrame` gives them back. A method has an object for each INVOKE.
+
+### IBM: refused in a recursive program
+
+**ALTER in a program with RECURSIVE, or in a method, is refused before anything runs** (`Lowerer::alter`, so in `run`, `compile`, `java` and `check --json --for`): "Do not use the ALTER statement in programs that have the RECURSIVE attribute, in methods, or in programs compiled with the THREAD option" (Enterprise COBOL 6.4 Language Reference, p. 317; the same in each edition which has RECURSIVE: 3.1 to 6.5, OS/390 and VM 2.2, Linux on x86 1.2, ILE COBOL 6.1 and 7.3). The condition is `is_recursive` and `Recursion::Recursive`, the value which only the rules of IBM have. The statement is refused where it stands, also if it is never reached.
+
+`not supported: ALTER in R, which is RECURSIVE, as Enterprise COBOL does not allow it (Enterprise COBOL 6.4 Language Reference, p. 317). Use GO TO ... DEPENDING ON with an item of LOCAL-STORAGE, or an IF`; in a method `ALTER in a method, as …`.
+
+A program with LOCAL-STORAGE and without RECURSIVE runs (CTL-412). Programs with THREAD need RECURSIVE too (p. 103). Not yet: the other elements which the page names for a recursive program (p. 102), such as GO TO without a procedure-name.
 
 ## Steps
 
