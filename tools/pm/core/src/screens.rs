@@ -1,6 +1,6 @@
 //! The answers for the screens (DESIGN.md, 7.6), from the issues and tasks which `board.rs` works out.
 
-use crate::board::{Around, DAY, Desk, Line, OF_DELIVERY, Whole, named, number, word};
+use crate::board::{Around, DAY, Desk, Line, Whole, named, number, word};
 use crate::facts::worked;
 use crate::names::owner_of;
 use crate::rows::query;
@@ -487,10 +487,7 @@ impl Reader {
         };
         let whole = found
             .ok_or_else(|| Refusal::new(Code::NotFound, format!("There is no issue {id}.")))?;
-        let lines = match desk.facts.unknown.get(id) {
-            Some(known) => known.lines.clone(),
-            None => desk.lines()?.remove(id).unwrap_or_default(),
-        };
+        let lines = desk.lines()?.remove(id).unwrap_or_default();
         let hours = |sql: &str, of: &str| -> Result<Option<f64>> {
             let row = desk.rows(sql, &[&of])?.pop().unwrap_or_default();
             Ok(row["m"].as_f64().map(|m| m / 60.0))
@@ -505,7 +502,7 @@ impl Reader {
         let mut tasks = Vec::new();
         for task in &whole.tasks {
             let step = task.id.clone();
-            let own = |l: &&Line| place_of(&whole, l) == task.id || l.to.as_ref() == Some(&step);
+            let own = |l: &&Line| l.step == step || l.to.as_ref() == Some(&step);
             let event = |l: &Line| Event {
                 at: (l.at > 0).then_some(l.at),
                 verb: l.verb.into(),
@@ -521,16 +518,12 @@ impl Reader {
                 fault: l.to.clone(),
             };
             let mut events: Vec<_> = lines.iter().filter(own).map(event).collect();
-            let mut stops = Some(HashMap::new());
+            let mut stops = HashMap::new();
             if !desk.mirror {
                 let flow = desk.flows.for_kind(&task.kind.id);
                 events.extend(crate::change::events(self.connection(), flow, &step)?);
                 events.sort_by_key(|e| e.at);
-                stops = match crate::change::stops(self.connection(), &step, around.now) {
-                    // Not in the database: nothing can be done with it.
-                    Err(r) if r.error == Code::NotFound => None,
-                    other => Some(other?),
-                };
+                stops = crate::change::stops(self.connection(), &step, around.now)?;
             }
             tasks.push(Task {
                 worked_h: match worked.get(&task.kind.id) {
@@ -617,12 +610,10 @@ impl Reader {
 
     /// Both ends of each link, with the state of the other issue as the board has it.
     fn links_of(&self, desk: &Desk<'_>, id: &str) -> Result<Vec<IssueLink>> {
-        let sql = "SELECT 'contains' AS kind, 1 AS out, issue AS other, outcome FROM delivery_issue WHERE delivery = ?1 AND outcome IS NOT 'taken_out'
-            UNION ALL SELECT 'contains', 0, delivery, outcome FROM delivery_issue WHERE issue = ?1 AND outcome IS NOT 'taken_out'
-            UNION ALL SELECT kind, 1, on_item, NULL FROM depends WHERE item = ?1
-            UNION ALL SELECT kind, 0, item, NULL FROM depends WHERE on_item = ?1
-            UNION ALL SELECT 'part', 1, parent, NULL FROM item WHERE id = ?1 AND parent IS NOT NULL
-            UNION ALL SELECT 'part', 0, id, NULL FROM item WHERE kind = 'issue' AND (parent = ?1 OR parent LIKE ?1 || '-%')
+        let sql = "SELECT kind, 1 AS out, \"to\" AS other, planned FROM issue_link WHERE \"from\" = ?1 AND until IS NULL
+            UNION ALL SELECT kind, 0, \"from\", planned FROM issue_link WHERE \"to\" = ?1 AND until IS NULL
+            UNION ALL SELECT 'part_of', 1, parent, 0 FROM item WHERE id = ?1 AND parent IS NOT NULL
+            UNION ALL SELECT 'part_of', 0, id, 0 FROM item WHERE kind = 'issue' AND (parent = ?1 OR parent LIKE ?1 || '-%')
             ORDER BY 1, 2 DESC, 3";
         let mut rows = desk.rows(sql, &[&id])?;
         // What only the head of a file says: planned until it waits for the merge.
@@ -638,10 +629,9 @@ impl Reader {
                 continue;
             };
             let planned = !matches!(head.state.as_str(), "merge-queue" | "ready-to-merge");
-            let outcome = planned.then_some("planned");
             rows.retain(|r| text(r, "kind") != "contains" || text(r, "other") != other);
             rows.push(crate::rows::fields(
-                json!({ "kind": "contains", "out": out, "other": other, "outcome": outcome }),
+                json!({ "kind": "contains", "out": out, "other": other, "planned": i64::from(planned) }),
             ));
         }
         let mut ids: Vec<&str> = rows.iter().map(|r| owner_of(text(r, "other"))).collect();
@@ -659,15 +649,17 @@ impl Reader {
             let out = row["out"] == json!(1);
             let (kind, there, back) = match text(row, "kind") {
                 "contains" => (LinkKind::Contains, "包含", "包含于"),
-                "finish" => (LinkKind::WaitsFor, "等待", "被等待"),
-                "order" => (LinkKind::After, "排在其后", "排在其前"),
+                "waits_for" => (LinkKind::WaitsFor, "等待", "被等待"),
+                "found_in" => (LinkKind::FoundIn, "发现于", "发现了"),
+                "relates" => (LinkKind::Relates, "相关", "相关"),
+                "after" => (LinkKind::After, "排在其后", "排在其前"),
                 _ => (LinkKind::PartOf, "拆分自", "拆分出"),
             };
             found.push(IssueLink {
                 kind,
                 direction: if out { Direction::Out } else { Direction::In },
                 label: if out { there } else { back }.into(),
-                planned: row["outcome"] == json!("planned"),
+                planned: row["planned"] == json!(1),
                 issue: text(row, "other").to_owned(),
                 title: other.title.clone(),
                 state: other.state.clone(),
@@ -692,7 +684,7 @@ impl Reader {
             .values()
             .flat_map(|t| &t.task)
             .map(|s| (s.key.as_str(), s.label.as_str()));
-        for (id, label) in of_types.chain(OF_DELIVERY) {
+        for (id, label) in of_types {
             if !kinds.iter().any(|k| k.id == id) {
                 kinds.push(named(id, label));
             }
@@ -765,25 +757,13 @@ impl Reader {
     }
 }
 
-/// The task at which a line stands. In a delivery the numbers are others than those of its steps.
-fn place_of(whole: &Whole, line: &Line) -> String {
-    if whole.kind != "delivery" {
-        return line.step.clone();
-    }
-    let number = if line.step.ends_with("-1") { 1 } else { 3 };
-    format!("{}-{number}", whole.id)
-}
-
-/// `stops`: what hinders the user at each; none at all: no transition.
+/// `stops`: what hinders the user at each.
 fn transitions(
     desk: &Desk<'_>,
     kind: &str,
     state: &str,
-    stops: Option<HashMap<String, Need>>,
+    stops: HashMap<String, Need>,
 ) -> Vec<Transition> {
-    let Some(stops) = stops else {
-        return Vec::new();
-    };
     let flow = desk.flows.for_kind(kind);
     let from_here = flow
         .transitions

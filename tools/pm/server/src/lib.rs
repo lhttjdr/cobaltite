@@ -4,6 +4,7 @@ mod board;
 mod change;
 mod load;
 mod machines;
+mod reports;
 mod search;
 mod switch;
 
@@ -49,6 +50,7 @@ pub struct Service {
     copied: Arc<Mutex<Option<i64>>>,
     goes_away: Arc<AtomicBool>,
     epics: Arc<Mutex<Arc<pm_core::board::Epics>>>,
+    usage: Arc<pm_core::reports::Usage>,
     /// The folder `tools/pm` of `main` as it was taken up last.
     loaded: Arc<Mutex<Option<String>>>,
     /// Held as long as this service lives: no other one works with the same database.
@@ -74,7 +76,9 @@ pub struct Paths {
 impl Service {
     pub fn start(paths: Paths) -> pm_core::Result<Service> {
         let lock = Arc::new(backup::lock(&paths.database)?);
-        if let Some(renewed) = pm_core::renew(&paths.database)? {
+        if let Some(renewed) = pm_core::renew(&paths.database, &|| {
+            load::types_are_there(&paths.repository, &paths.revision)
+        })? {
             eprintln!(
                 "pm-server: a database with issues and tasks; {} users and {} sprints were carried over, the old one is {}",
                 renewed.users,
@@ -109,7 +113,9 @@ impl Service {
             &paths.revision,
         )?;
         let pool_token: Arc<str> = pool_token(&paths.database.with_file_name("pool.token"))?.into();
+        let usage = pm_core::reports::Usage::new(paths.database.with_file_name("usage"));
         Ok(Service {
+            usage: Arc::new(usage),
             store: Arc::new(Mutex::new(store)),
             path: Arc::new(paths.database),
             config: Arc::new(config),
@@ -1318,6 +1324,7 @@ pub fn routes(service: Service) -> impl FnOnce(&mut web::ServiceConfig) {
             .configure(machines::routes)
             .configure(board::routes)
             .configure(search::routes)
+            .configure(reports::routes)
             .route("/brief", web::get().to(brief))
             .route("/wake", web::get().to(wake))
             .route("/next", web::get().to(next))

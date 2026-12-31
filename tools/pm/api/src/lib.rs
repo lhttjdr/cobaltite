@@ -2,6 +2,7 @@
 
 pub mod board;
 pub mod change;
+pub mod reports;
 
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
@@ -303,7 +304,7 @@ words!(
         EstimateMissing "estimate_missing", TaskOrder "task_order", Flagged "flagged", SummaryMissing "summary_missing", TaskTaken "task_taken", SubmitFirst "submit_first",
         OwnWork "own_work", RoleConflict "role_conflict", CauseMissing "cause_missing", FaultMissing "fault_missing",
         CheckFailed "check_failed", OpenParts "open_parts", SprintScope "sprint_scope", GoalFixed "goal_fixed",
-        DeliveryOpen "delivery_open", NotThrough "not_through", DeliveryUnfinished "delivery_unfinished",
+        DeliveryOpen "delivery_open", CarriedAlready "carried_already", NotThrough "not_through", DeliveryUnfinished "delivery_unfinished",
         ConfirmMissing "confirm_missing", RedMissing "red_missing", VersionMissing "version_missing",
         VersionConflict "version_conflict", PrivateText "private_text", Mirror "mirror",
     }

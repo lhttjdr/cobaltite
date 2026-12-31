@@ -14,7 +14,11 @@ HERE = Path(__file__).resolve().parent
 SYSTEMCTL = r"""#!/bin/sh
 [ ! -e "$FAKE/no-bus" ] || { echo "Failed to connect to user scope bus via local transport" >&2; exit 1; }
 shift
+echo "$*" >> "$FAKE/asked"
 case $1 in
+  start|restart) echo on > "$FAKE/run.$2"
+    if [ "$2" = pm-server ] && grep -q new "$HOME/.cobaltite/pm/bin/pm-server"; then mv "$HOME/.cobaltite/pm/pm.db" "$HOME/.cobaltite/pm/pm-steps.db"; echo new > "$HOME/.cobaltite/pm/pm.db"; fi ;;
+  stop) echo off > "$FAKE/run.$2" ;;
   enable) shift 2; for u; do echo on > "$FAKE/run.$u"; done ;;
   disable) [ -e "$FAKE/stays" ] || echo off > "$FAKE/run.$3" ;;
   show) if grep -qs on "$FAKE/run.$5"; then echo active; else echo inactive; fi ;;
@@ -22,7 +26,7 @@ esac
 """
 MISE = r"""#!/bin/sh
 mkdir -p "$CARGO_TARGET_DIR/release"
-for p in pm pm-server; do printf '#!/bin/sh\necho %s 1\n' $p > "$CARGO_TARGET_DIR/release/$p"; chmod +x "$CARGO_TARGET_DIR/release/$p"; done
+for p in pm pm-server; do printf '#!/bin/sh\necho %s 1\n%s' $p "$(cat "$FAKE/more" 2>/dev/null)" > "$CARGO_TARGET_DIR/release/$p"; chmod +x "$CARGO_TARGET_DIR/release/$p"; done
 """
 MEASURES = 'echo "$$ measures $1" >> "$(dirname "$0")/ran"; sleep 60\n'
 TELLS = '# It only tells\necho "$$ tells" >> "$(dirname "$0")/ran"; sleep 60\n'
@@ -103,6 +107,39 @@ class Ways(unittest.TestCase):
         self.assertEqual((self.running(), self.watch.read_text()), ([], MEASURES))
         measures, words = self.ran(2)[1]
         self.assertEqual((words, self.alive(measures), self.alive(tells), kept.exists()), ("measures 45", True, False, True))
+
+    def goes_over(self, more):
+        """A new version where the old one runs; gives what was asked of systemd in between."""
+        self.in_use()
+        self.database = self.pool / "pm/pm.db"
+        self.database.write_text("old")
+        (self.top / "more").write_text(more)
+        (self.top / "asked").unlink()
+        self.env["PM_INSTALL_WAIT"] = "1"
+        code, said = self.script("install.sh")
+        asked = [line for line in (self.top / "asked").read_text().splitlines() if not line.startswith("show")]
+        return code, said, asked
+
+    def test_a_new_version_the_server_first(self):
+        code, said, asked = self.goes_over("# new\n")
+        self.assertEqual(code, 0, said)
+        self.assertEqual(asked, ["daemon-reload", "stop pm-server", "start pm-server", "restart pm-pool-report"])
+        self.assertEqual((self.database.read_text(), (self.pool / "pm/pm-steps.db").read_text()), ("new\n", "old"))
+        self.assertIn("pm hello pm", said)
+        self.assertEqual((self.pool / "pm/before-install/databases/pm.db").read_text(), "old")
+        self.assertTrue((self.pool / "pm/usage").is_dir(), "usage.py ran")
+
+    def test_a_new_version_which_does_not_answer_is_taken_back(self):
+        code, said, asked = self.goes_over("# new\nexit 3\n")
+        self.assertEqual(code, 1, said)
+        self.assertEqual(asked, ["daemon-reload", "stop pm-server", "start pm-server", "stop pm-server", "daemon-reload", "start pm-server"], "the reporter is not touched")
+        self.assertEqual(self.database.read_text(), "old")
+        self.assertFalse((self.pool / "pm/pm-steps.db").exists())
+        self.assertEqual((self.pool / "pm/failed-install/pm-steps.db").read_text(), "old")
+        for program in ("pm", "pm-server"):
+            self.assertNotIn("new", (self.pool / "pm/bin" / program).read_text())
+        self.assertIn("the one of before answers again", said)
+        self.assertEqual(self.running(), ["pm-compare.timer", "pm-pool-report", "pm-server"])
 
     def test_only_the_service(self):
         tells = self.in_use()

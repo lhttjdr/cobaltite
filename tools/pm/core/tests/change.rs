@@ -749,7 +749,7 @@ fn the_push_takes_the_commit_or_the_tip_of_main() {
             test.no(push.clone()),
             (
                 Code::DeliveryUnfinished,
-                "B001 还不能推送：集成用例、集成测试还没有完成。".into()
+                "B001 还不能推送：集成用例、合并、集成测试、文档检查还没有完成。".into()
             )
         );
         let page = test.page("B001");
@@ -757,12 +757,12 @@ fn the_push_takes_the_commit_or_the_tip_of_main() {
             refused(&page.tasks[4]),
             [("push", Some(Need::BeforeDone)), ("leave_out", None)]
         );
-        // 合并 has no row of its own: nothing is done to the task whose row has that number.
-        assert!(page.tasks[1].transitions.is_empty());
-        assert_eq!(test.no(step("B001-2", "start")).0, Code::NotFound);
-        test.done("human", why("B001-1", "leave_out"));
-        test.done("human", why("B001-3", "leave_out"));
-        assert_eq!(test.states("B001"), "skipped skipped");
+        assert_eq!(test.no(step("B001-2", "start")).0, Code::TaskOrder);
+        assert_eq!(test.no(step("B001-6", "start")).0, Code::NotFound);
+        for n in 1..5 {
+            test.done("human", why(&format!("B001-{n}"), "leave_out"));
+        }
+        assert_eq!(test.states("B001"), "skipped skipped skipped skipped todo");
         let commit = match given {
             Some(commit) => commit.to_owned(),
             None => {
@@ -837,4 +837,142 @@ fn a_sprint_which_was_ended_meanwhile_takes_nothing() {
         version,
     };
     assert_eq!(test.no(late).0, Code::VersionConflict);
+}
+
+/// Each task of a delivery has one number: that of the board, of the verbs of the agents and of its row.
+#[test]
+fn a_whole_delivery_by_the_numbers_of_the_board() {
+    let mut test = Test::with_issue();
+    test.ready("T0001");
+    let open = OpenDelivery::default();
+    test.done("pm", Request::OpenDelivery { open });
+    std::fs::write(test.folder.path().join("ledger/it/B001.md"), "").unwrap();
+    let kinds = [
+        ("itdesign", "integration-designer"),
+        ("merge", "merge-tester"),
+        ("it", "merge-tester"),
+        ("docscheck", "docs-writer"),
+        ("push", ""),
+    ];
+    for (n, (kind, role)) in (1..).zip(kinds) {
+        let task = format!("B001-{n}");
+        let row = test.item(&task, &[]);
+        assert_eq!((&row["id"], &row["key"]), (&json!(task), &json!(kind)));
+        // 受阻 is at this one and at no other.
+        test.done("human", flag(&task, "等机器", None));
+        let page = test.page("B001");
+        let flagged: Vec<_> = page
+            .tasks
+            .iter()
+            .filter(|t| t.row.flag.is_some())
+            .map(|t| t.row.id.as_str())
+            .collect();
+        assert_eq!(flagged, [task.as_str()]);
+        assert_eq!(page.tasks[n - 1].row.kind.id, kind);
+        if kind == "push" {
+            let push = step(&task, "push");
+            assert_eq!(test.no(push).0, Code::Flagged);
+            test.done("human", unflag(&task));
+            repository(&test);
+            test.done("human", step(&task, "push"));
+            continue;
+        }
+        let user = test.agent(role);
+        assert_eq!(test.no(begin(&task, &user)).0, Code::Flagged);
+        test.done("human", unflag(&task));
+        test.done("human", begin(&task, &user));
+        let what = "compile-check-rust compile-check-java full-test-green output-read";
+        let submit = json!({ "transition": "submit", "what": what });
+        test.done("human", shift(&task, submit));
+        if matches!(kind, "itdesign" | "it") {
+            assert_eq!(test.item(&task, &[])["state"], "review");
+            test.done("human", step(&task, "pass"));
+        }
+        assert_eq!(test.item(&task, &[])["state"], "done");
+        let events = &test.page("B001").tasks[n - 1].events;
+        assert!(!events.is_empty(), "{task}");
+    }
+    assert_eq!(test.item("B001", &[])["state"], "pushed");
+    assert!(test.page("T0001").pushed.is_some());
+    test.tables();
+}
+
+/// The types which the workflow names kinds of.
+fn with_all_types() -> Test {
+    let mut test = Test::with_issue();
+    test.all_types();
+    test
+}
+
+/// A task stays in a state which only `workflow.toml` has, until it is moved on.
+#[test]
+fn a_task_keeps_its_exact_state() {
+    let mut test = with_all_types();
+    let load = |text: String| Request::LoadWorkflow { text };
+    test.done("server", load(with_to_test()));
+    let user = test.agent("task-investigator");
+    let state = |test: &Test| {
+        let row = test.page("T0001").tasks[0].row.clone();
+        (row.state, row.since)
+    };
+    test.then(begin("T0001-1", &user));
+    test.then(step("T0001-1", "built"));
+    let now = test.now.load(Ordering::SeqCst);
+    assert_eq!(state(&test), ("totest".into(), Some(now)));
+    assert_eq!(test.item("T0001-1", &[])["state"], "doing");
+    let page = test.page("T0001");
+    let ways: Vec<_> = refused(&page.tasks[0]).iter().map(|t| t.0).collect();
+    assert_eq!(ways, ["tested", "back"]);
+    // From the page and by the verb of the agent the same way.
+    assert_eq!(
+        test.no(hand_over("T0001-1")),
+        (
+            Code::BadTransition,
+            "T0001-1 现在是“待测”，不能“提交评审”。可以做的：测完送审、接着做。".into()
+        )
+    );
+    // A new file: the state is another, of the same category; else it is refused.
+    let renamed = with_to_test().replace("\"totest\"", "\"for-test\"");
+    let told = |to: &str| format!("{renamed}\n[replaced]\ntotest = \"{to}\"\n");
+    let refused = test.refused("server", load(told("review")));
+    assert_eq!(
+        refused.message,
+        "workflow.toml: T0001-1 is in totest, and review is no state of the same category in the workflow default."
+    );
+    assert_eq!(state(&test).0, "totest");
+    test.done("server", load(told("for-test")));
+    assert_eq!(state(&test).0, "for-test");
+    test.then(step("T0001-1", "back"));
+    assert_eq!(state(&test).0, "doing");
+    test.then(step("T0001-1", "built"));
+    // Whatever else moves it, takes it out of there.
+    let what = json!({ "transition": "tested", "what": "写完了" });
+    test.then(shift("T0001-1", what));
+    assert_eq!(state(&test).0, "review");
+    assert_eq!(test.item("T0001-1", &[])["workflow_state"], Value::Null);
+    test.tables();
+}
+
+/// The verbs of the agents go the ways of the workflow too.
+#[test]
+fn a_verb_does_not_jump_over_a_state() {
+    let mut test = with_all_types();
+    // Only what was tested is handed over.
+    let submitted = "label = \"提交评审\"\nfrom = [\"doing\"]";
+    let text = with_to_test().replacen(submitted, &submitted.replace("doing", "totest"), 1);
+    test.done("server", Request::LoadWorkflow { text });
+    let user = test.done("pm", dispatch("T0001-1")).more["user"].clone();
+    let user = user.as_str().unwrap();
+    test.done(user, start("T0001-1"));
+    let refused = test.refused(user, submit("T0001-1"));
+    assert_eq!(
+        (refused.error, refused.message.as_str()),
+        (
+            Code::BadTransition,
+            "T0001-1 study is 进行中, and no transition leads from there to 评审中. It is moved first, by one of built (可以测了), put_back (退回待办), leave_out (不做)."
+        )
+    );
+    test.done(user, step("T0001-1", "built"));
+    test.done(user, submit("T0001-1"));
+    assert_eq!(test.states("T0001"), "review todo todo todo");
 }

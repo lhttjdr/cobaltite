@@ -321,13 +321,13 @@ fn everything_is_taken_over() {
     assert_eq!(
         table(
             &test,
-            "SELECT i.id, i.state, t.issue, t.outcome FROM item i LEFT JOIN delivery_issue t ON t.delivery = i.id WHERE i.kind = 'delivery' ORDER BY i.id, t.issue"
+            "SELECT i.id, i.state, t.\"to\", t.planned, t.until FROM item i LEFT JOIN issue_link t ON t.\"from\" = i.id WHERE i.kind = 'delivery' ORDER BY i.id, t.\"to\""
         ),
         [
-            "B187 | pushed | T0001 | delivered",
-            "B300 | pushed | T0002 | delivered",
-            "B306 | open | T0101 | planned",
-            "B306 | open | T0103 | -",
+            "B187 | pushed | T0001 | 0 | -",
+            "B300 | pushed | T0002 | 0 | -",
+            "B306 | open | T0101 | 1 | -",
+            "B306 | open | T0103 | 0 | -",
         ]
     );
     assert_eq!(
@@ -335,7 +335,7 @@ fn everything_is_taken_over() {
             test.states("B306"),
             table(&test, "SELECT count(*) FROM sprint")
         ),
-        ("done todo".into(), vec!["0".to_owned()])
+        ("done todo todo todo todo".into(), vec!["0".to_owned()])
     );
 
     // Texts, log and times.
@@ -613,7 +613,7 @@ fn a_pass_writes_only_what_differs() {
     let (now, new) = (test.tables(), fresh.tables());
     let of_issues = "SELECT item, template, priority, priority_told, size, estimate_h, small, delivery, branch, finished IS NULL FROM issue ORDER BY item";
     assert_eq!(table(&test, of_issues), table(&fresh, of_issues));
-    for name in ["depends", "claim", "link", "delivery_issue", "task"] {
+    for name in ["claim", "link", "issue_link", "task"] {
         assert_eq!(now[name], new[name], "{name}: a new import gives the same");
     }
     assert_eq!(tables["item"].len() + 5, now["item"].len());
@@ -816,7 +816,7 @@ fn while_the_files_rule_only_the_team_and_the_goals_are_changed_here() {
     assert_eq!(
         table(
             &test,
-            "SELECT count(*) FROM delivery_issue WHERE issue = 'T0101'"
+            "SELECT count(*) FROM issue_link WHERE kind = 'contains' AND \"to\" = 'T0101'"
         ),
         ["0"]
     );
@@ -1118,7 +1118,7 @@ fn what_was_done_here_stands_in_the_files() {
         "SELECT i.id, i.state, i.title, i.short, i.parent, t.priority, t.size, t.estimate_h, t.small, t.delivery FROM item i JOIN issue t ON t.item = i.id ORDER BY i.id",
         "SELECT i.id, CASE i.state WHEN 'skipped' THEN 'done' ELSE i.state END, s.key FROM item i JOIN task s ON s.item = i.id WHERE i.parent <> 'T0104' ORDER BY i.id",
         "SELECT item, name, text FROM section ORDER BY item, position",
-        "SELECT * FROM depends ORDER BY item, on_item",
+        "SELECT * FROM issue_link ORDER BY kind, \"from\", \"to\"",
         "SELECT * FROM claim ORDER BY issue, pattern",
         "SELECT item, c, m, r, g, u, ground FROM mark ORDER BY item",
         "SELECT CASE WHEN instr(task, '.') THEN substr(task, 1, instr(task, '.') - 1) ELSE task END, sum(minutes) FROM session GROUP BY 1 ORDER BY 1",
@@ -1487,12 +1487,13 @@ fn work_of_every_kind(test: &mut Test) {
         .unwrap()
         .to_owned();
     test.done(&reviewer, pass("B307-1"));
-    let tester = test.done("pm", dispatch("B307-2")).more["user"]
+    test.write("B307-2", "merge-tester");
+    let tester = test.done("pm", dispatch("B307-3")).more["user"]
         .as_str()
         .unwrap()
         .to_owned();
     let handed = || Request::Submit {
-        task: words("B307-2"),
+        task: words("B307-3"),
         submit: Submit {
             what: words("green"),
             commits: vec![],
@@ -1507,16 +1508,17 @@ fn work_of_every_kind(test: &mut Test) {
             .to_vec(),
         },
     };
-    test.done(&tester, start("B307-2"));
+    test.done(&tester, start("B307-3"));
     test.done(&tester, handed());
-    let reviewer = test.done("pm", dispatch("B307-2")).more["user"]
+    let reviewer = test.done("pm", dispatch("B307-3")).more["user"]
         .as_str()
         .unwrap()
         .to_owned();
-    test.done(&reviewer, give_back("B307-2", Some("join")));
-    test.done(&tester, start("B307-2"));
+    test.done(&reviewer, give_back("B307-3", Some("join")));
+    test.done(&tester, start("B307-3"));
     test.done(&tester, handed());
-    test.review("B307-2");
+    test.review("B307-3");
+    test.write("B307-4", "docs-writer");
     let (one, other) = (words("T0002"), words("T0103"));
     test.done(
         "pm",
@@ -1632,7 +1634,7 @@ fn work_of_every_kind(test: &mut Test) {
             issue: words("T0103"),
         },
     );
-    for n in [1, 2] {
+    for n in 1..5 {
         test.done(
             "human",
             Request::Skip {
@@ -1662,6 +1664,12 @@ fn work_of_every_kind(test: &mut Test) {
         .unwrap()
         .to_owned();
     test.done(&coder, start(&task));
+    // In a state which only the workflow knows.
+    test.all_types();
+    let text = with_to_test();
+    test.done("server", Request::LoadWorkflow { text });
+    let by = from(json!({ "transition": "built" }));
+    test.done(&coder, Request::Move { task, by });
     assert!([designer, author].iter().all(|u| !u.is_empty()));
 }
 
@@ -2450,4 +2458,54 @@ impl Test {
             },
         );
     }
+}
+
+/// What the user does on the board stands in `gates.tsv` as what an agent does with its verbs.
+#[test]
+fn a_move_on_the_board_stands_in_the_files() {
+    let ledger = Ledger::new();
+    let mut test = ledger.switched();
+    std::fs::write(ledger.path().join("selfcheck/T0101-code.tsv"), "").unwrap();
+    // It waited for this one.
+    test.done(
+        "human",
+        state("T0102", IssueState::Dropped, Some("not needed")),
+    );
+    let role = "runtime-engineer".to_owned();
+    let user = test.done("human", Request::NewUser { role }).id;
+    let step = |task: &str, by: serde_json::Value| Request::Move {
+        task: task.into(),
+        by: from(by),
+    };
+    for by in [
+        json!({ "transition": "start", "user": user }),
+        json!({ "transition": "submit", "what": "all rows" }),
+        json!({ "transition": "return", "why": "row 3" }),
+        json!({ "transition": "submit", "what": "row 3 too" }),
+        json!({ "transition": "pass" }),
+        json!({ "transition": "reopen", "why": "a page" }),
+    ] {
+        test.done("human", step("T0101-3", by));
+    }
+    let left_out = json!({ "transition": "leave_out", "why": "by hand" });
+    test.done("human", step("T0101-4", left_out));
+    test.store.export().unwrap();
+    let file = ledger.read("gates.tsv");
+    let new: Vec<_> = file.strip_prefix(GATES).unwrap().lines().collect();
+    let words: Vec<_> = new
+        .iter()
+        .map(|l| l.split_once("\tT0101\t").unwrap().1.replace(&user, "x"))
+        .collect();
+    assert_eq!(
+        words,
+        [
+            "submit\tcode\tx\tall rows\t",
+            "return\tcode\thuman\trow 3\t",
+            "submit\tcode\tx\trow 3 too\t",
+            "pass\tcode\thuman\t\t",
+            // Only a return of the last gate opens a passed one, by gate.py.
+            "return\tunit\thuman\topened again: a page\tcode",
+            "pass\tunit\thuman\tleft out: by hand\t",
+        ]
+    );
 }

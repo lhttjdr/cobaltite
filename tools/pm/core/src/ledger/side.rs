@@ -43,8 +43,8 @@ pub(crate) const TABLES: [(&str, &str, &str); 12] = [
     ),
     (
         "depends",
-        "depends",
-        "SELECT * FROM depends WHERE item = ?1 OR item IN (SELECT id FROM item WHERE parent = ?1 AND kind = 'task') ORDER BY item, on_item",
+        "issue_link",
+        "SELECT * FROM issue_link WHERE (\"from\" = ?1 OR \"from\" IN (SELECT id FROM item WHERE parent = ?1 AND kind = 'task')) AND kind <> 'contains' ORDER BY \"from\", \"to\", kind",
     ),
     (
         "links",
@@ -69,8 +69,8 @@ pub(crate) const TABLES: [(&str, &str, &str); 12] = [
     ),
     (
         "deliveries",
-        "delivery_issue",
-        "SELECT * FROM delivery_issue WHERE issue = ?1 ORDER BY delivery",
+        "issue_link",
+        "SELECT * FROM issue_link WHERE \"to\" = ?1 AND kind = 'contains' ORDER BY \"from\"",
     ),
 ];
 
@@ -390,10 +390,10 @@ fn beside(issue: &mut Issue, dump: &Dump, id: &str) {
         .partition(|e| text(e, "item") == id);
     issue.comments.extend(on_issue);
     issue.handed.extend(on_tasks);
-    let known: Vec<_> = issue.depends.iter().map(|d| d["on_item"].clone()).collect();
+    let known: Vec<_> = issue.depends.iter().map(|d| d["to"].clone()).collect();
     let more = dump.list("depends").into_iter().filter(|d| {
-        (text(d, "item") != id || !super::is_issue(text(d, "on_item")))
-            && !known.contains(&d["on_item"])
+        (text(d, "from") != id || !super::is_issue(text(d, "to")) || !d["until"].is_null())
+            && !known.contains(&d["to"])
     });
     issue.depends.extend(more.collect::<Vec<_>>());
     if let (Some(now), Some(old)) = (&mut issue.mark, dump.list("marks").pop())

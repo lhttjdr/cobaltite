@@ -57,7 +57,7 @@ impl Service {
         self.machines.lock().unwrap_or_else(PoisonError::into_inner)
     }
 
-    fn now(&self) -> i64 {
+    pub(crate) fn now(&self) -> i64 {
         // Not the clock of the store: that can be busy for seconds, and a script waits only two.
         std::time::SystemTime::now()
             .duration_since(std::time::UNIX_EPOCH)
@@ -80,7 +80,7 @@ impl Service {
         ))
     }
 
-    async fn at_machines<T: Send + 'static>(
+    pub(crate) async fn at_machines<T: Send + 'static>(
         &self,
         what: impl FnOnce(&mut Machines, i64) -> Result<T> + Send + 'static,
     ) -> std::result::Result<T, Refused> {

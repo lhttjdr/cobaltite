@@ -157,9 +157,16 @@ impl Place {
 
     /// The first task before this one which is neither done nor left out.
     pub fn open_before(&self) -> Option<&Fields> {
+        let key = self.tasks.get(self.at).map(|t| text(t, "key"));
         self.tasks[..self.at]
             .iter()
+            .filter(|s| key.is_none_or(|key| self.template.builds_on(key, text(s, "key"))))
             .find(|s| !matches!(text(s, "state"), "done" | "skipped" | "unrecorded"))
+    }
+
+    /// 推送 of a delivery: nobody works at it, it is done by the push.
+    pub fn is_push(&self) -> bool {
+        self.is("delivery") && self.key() == crate::delivery::PUSH
     }
 }
 
@@ -575,19 +582,25 @@ pub(crate) fn dispatch(tx: &mut Tx<'_>, roles: &Roles, wanted: &Dispatch) -> Res
     }
 
     // The user
-    if let Some(role) = fitting.iter().find(|r| roles.many(r)) {
-        return Err(bad(format!(
-            "{role} works in its own session and is not dispatched."
-        )));
+    let alone = |role: &str| {
+        let words = format!("{role} works in its own session and is not dispatched.");
+        Err(bad(words))
+    };
+    let (own, sent): (Vec<_>, Vec<_>) = fitting.iter().cloned().partition(|r| roles.many(r));
+    let asked = wanted.role.as_ref().filter(|r| roles.many(r));
+    if let Some(role) = asked.or(own.first().filter(|_| sent.is_empty())) {
+        return alone(role);
     }
     let (user, why, new) = match &wanted.user {
-        Some(user) => (
-            named(tx, &place, duty, user, wanted.role.as_deref())?,
-            "named",
-            false,
-        ),
+        Some(user) => {
+            let user = named(tx, &place, duty, user, wanted.role.as_deref())?;
+            if roles.many(text(&user, "role")) {
+                return alone(text(&user, "id"));
+            }
+            (user, "named", false)
+        }
         None => {
-            let role = match (&wanted.role, fitting) {
+            let role = match (&wanted.role, sent.as_slice()) {
                 (Some(role), _) => role,
                 (None, [only]) => only,
                 (None, several) => {
@@ -687,14 +700,18 @@ fn fits(place: &Place, duty: Duty, role: &str) -> Result<()> {
 
 /// What must hold before anybody writes at a task.
 pub(crate) fn may_begin(tx: &Tx<'_>, place: &Place) -> Result<()> {
+    if place.is_push() {
+        return Err(crate::delivery::by_the_push(place));
+    }
     in_order(place, "begun")?;
+    crate::delivery::may_test(tx, place)?;
     cause_is_known(tx, place)?;
     if !place.is("issue") {
         return Ok(());
     }
     let id = place.issue_id();
     if !waived(tx, id, Code::DependsOpen)? {
-        for on in tx.query("SELECT i.* FROM depends d JOIN item i ON i.id = d.on_item WHERE d.item IN (?1, ?2) AND d.kind = 'finish' ORDER BY i.id", &[&id, &place.id()])? {
+        for on in tx.query("SELECT i.* FROM issue_link d JOIN item i ON i.id = d.\"to\" WHERE d.\"from\" IN (?1, ?2) AND d.kind = 'waits_for' AND d.until IS NULL ORDER BY i.id", &[&id, &place.id()])? {
             if !OVER.contains(&text(&on, "state")) {
                 let how_far = if on["kind"] == json!("issue") { format!(", {} %", Place::of_issue(tx, text(&on, "id"))?.progress()) } else { String::new() };
                 return refuse(Code::DependsOpen, format!("{id} waits for {} ({}{how_far}).", text(&on, "id"), text(&on, "state")));
@@ -714,6 +731,38 @@ pub(crate) fn may_begin(tx: &Tx<'_>, place: &Place) -> Result<()> {
         claims_are_free(tx, place)?;
     }
     Ok(())
+}
+
+/// Does the workflow lead there from the state in which the task is? The states of the rows say less than it.
+fn way_there(
+    tx: &Tx<'_>,
+    place: &Place,
+    to: impl Fn(&crate::workflow::Gates) -> &String,
+) -> Result<()> {
+    let flows = crate::workflow::Workflows::of(tx.connection())?;
+    let flow = flows.for_kind(place.key());
+    let at = crate::change::state_of(flow, &place.tasks[place.at]);
+    let to = to(&flow.gates);
+    let from_here = |t: &&crate::workflow::Transition| t.from.iter().any(|f| f == at);
+    let ways: Vec<_> = flow.transitions.iter().filter(from_here).collect();
+    if at == to || ways.iter().any(|t| t.to == *to) {
+        return Ok(());
+    }
+    let label = |id: &str| flows.state(id).map_or(id.to_owned(), |s| s.label.clone());
+    let ways: Vec<_> = ways
+        .iter()
+        .map(|t| format!("{} ({})", t.id, t.label))
+        .collect();
+    refuse(
+        Code::BadTransition,
+        format!(
+            "{} is {}, and no transition leads from there to {}. It is moved first, by one of {}.",
+            place.name(),
+            label(at),
+            label(to),
+            ways.join(", ")
+        ),
+    )
 }
 
 fn in_order(place: &Place, verb: &str) -> Result<()> {
@@ -1090,6 +1139,7 @@ pub(crate) fn start(tx: &mut Tx<'_>, who: &Actor, task: &str) -> Result<Done> {
         match place.state() {
             "todo" | "returned" | "blocked" => {
                 in_order(&place, "begun")?;
+                crate::delivery::may_test(tx, &place)?;
                 cause_is_known(tx, &place)?;
                 tx.set_item(task, json!({ "state": "doing" }))?;
             }
@@ -1144,7 +1194,11 @@ pub(crate) fn open_after(
     at: usize,
 ) -> Result<Vec<Value>> {
     let mut opened = Vec::new();
-    for task in &place.tasks[at + 1..] {
+    let key = text(&place.tasks[at], "key");
+    let later = place.tasks[at + 1..]
+        .iter()
+        .filter(|t| place.template.builds_on(text(t, "key"), key));
+    for task in later {
         let id = text(task, "id");
         release_all(tx, roles, id, "an earlier task was opened again")?;
         if !matches!(text(task, "state"), "todo" | "skipped") {
@@ -1212,6 +1266,7 @@ pub(crate) fn submit(
     if place.state() != "doing" {
         return Err(bad_task(&place, "it is submitted from doing (pm start)"));
     }
+    way_there(tx, &place, |g| &g.submit)?;
     let definition = place.definition(place.at)?;
     if definition.needs_issues_passed {
         crate::delivery::all_through(tx, place.issue_id())?;
@@ -1652,6 +1707,9 @@ pub(crate) fn skip(
 ) -> Result<Done> {
     let place = Place::of(tx, task)?;
     reason(why)?;
+    if place.is_push() {
+        return Err(crate::delivery::by_the_push(&place));
+    }
     // A review or a test is not left out by the one who waits for it: the PM leaves out what the template names for a small
     // issue, and nothing of a delivery.
     if user["kind"] != json!("human") {
@@ -1823,7 +1881,7 @@ pub(crate) fn set_state(
         if to != IssueState::Blocked {
             return Err(bad("--until says what a blocked issue waits for."));
         }
-        add_depend(tx, id, on, DependKind::Finish)?;
+        add_depend(tx, &who.user, id, on, DependKind::Finish)?;
     }
     let place = Place::of_issue(tx, id)?;
     let from = IssueState::ALL
@@ -1934,7 +1992,7 @@ pub(crate) fn set_state(
 
 /// What an item waits for: its dependencies, and its parts, without which it cannot be closed.
 fn waits_for(tx: &Tx<'_>, item: &str) -> Result<Vec<String>> {
-    let sql = "SELECT on_item AS id FROM depends WHERE item = ?1 UNION SELECT id FROM item WHERE parent = ?1";
+    let sql = "SELECT \"to\" AS id FROM issue_link WHERE \"from\" = ?1 AND kind IN ('waits_for', 'after') AND until IS NULL UNION SELECT id FROM item WHERE parent = ?1";
     Ok(tx
         .query(sql, &[&item])?
         .iter()
@@ -1971,28 +2029,74 @@ pub(crate) fn no_circle(tx: &Tx<'_>, item: &str, on: &str) -> Result<()> {
     Ok(())
 }
 
-pub(crate) fn add_depend(tx: &mut Tx<'_>, item: &str, on: &str, kind: DependKind) -> Result<Done> {
+fn link_of(kind: DependKind) -> &'static str {
+    match kind {
+        DependKind::Finish => "waits_for",
+        DependKind::Order => "after",
+    }
+}
+
+/// The open links by which one waits for the other or comes after it.
+fn waits_on(tx: &Tx<'_>, item: &str, on: &str) -> Result<Vec<String>> {
+    let sql = "SELECT kind FROM issue_link WHERE \"from\" = ?1 AND \"to\" = ?2 AND kind IN ('waits_for', 'after') AND until IS NULL";
+    let rows = tx.query(sql, &[&item, &on])?;
+    Ok(rows.iter().map(|r| text(r, "kind").to_owned()).collect())
+}
+
+/// Makes a link, or opens the one again which was there.
+pub(crate) fn link(tx: &mut Tx<'_>, by: &str, from: &str, to: &str, kind: &str) -> Result<()> {
+    let key = json!({ "from": from, "to": to, "kind": kind });
+    let mut row = fields(
+        json!({ "planned": 0, "since": tx.now, "until": null, "reason": null, "by": by, "red": null, "cause": null, "repeat": null }),
+    );
+    if tx.row("issue_link", key.clone())?.is_some() {
+        tx.update("issue_link", key, row.into())?;
+    } else {
+        row.extend(fields(key));
+        tx.insert("issue_link", row.into())?;
+    }
+    Ok(())
+}
+
+/// Ends a link; it stays, and `why` says why.
+pub(crate) fn unlink(tx: &mut Tx<'_>, from: &str, to: &str, kind: &str, why: Value) -> Result<()> {
+    let mut row = fields(json!({ "until": tx.now }));
+    row.extend(fields(why));
+    let key = json!({ "from": from, "to": to, "kind": kind });
+    tx.update("issue_link", key, row.into())?;
+    Ok(())
+}
+
+pub(crate) fn add_depend(
+    tx: &mut Tx<'_>,
+    by: &str,
+    item: &str,
+    on: &str,
+    kind: DependKind,
+) -> Result<Done> {
     the_item(tx, item)?;
     the_item(tx, on)?;
-    let key = json!({ "item": item, "on_item": on });
-    if tx.row("depends", key.clone())?.is_some() {
-        tx.update("depends", key, json!({ "kind": kind.name() }))?;
-    } else {
+    let (kind, have) = (link_of(kind), waits_on(tx, item, on)?);
+    if have.is_empty() {
         no_circle(tx, item, on)?;
-        tx.insert(
-            "depends",
-            json!({ "item": item, "on_item": on, "kind": kind.name() }),
-        )?;
+    }
+    for other in have.iter().filter(|k| *k != kind) {
+        unlink(tx, item, on, other, json!({ "reason": kind }))?;
+    }
+    if !have.iter().any(|k| k == kind) {
+        link(tx, by, item, on, kind)?;
     }
     Ok(of_item(item, None))
 }
 
 pub(crate) fn remove_depend(tx: &mut Tx<'_>, item: &str, on: &str) -> Result<Done> {
-    let key = json!({ "item": item, "on_item": on });
-    if tx.row("depends", key.clone())?.is_none() {
+    let have = waits_on(tx, item, on)?;
+    if have.is_empty() {
         return refuse(Code::NotFound, format!("{item} does not wait for {on}."));
     }
-    tx.delete("depends", key)?;
+    for kind in have {
+        unlink(tx, item, on, &kind, json!({ "reason": "taken away" }))?;
+    }
     Ok(of_item(item, None))
 }
 

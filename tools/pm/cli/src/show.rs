@@ -382,6 +382,14 @@ pub fn history(found: &Value, clock: Clock, cut: &Cut) -> Vec<String> {
             .filter(|k| *k != of)
             .map(|k| format!("{k} "))
             .unwrap_or_default();
+        if row["table"] == "issue_link" {
+            // It never goes away, it ends; and it is told from the end which is looked at.
+            let of_key = |name: &str| word(&row["key"], name).to_owned();
+            let other = if of_key("to") == of { "from" } else { "to" };
+            let open = !row["after"].is_null() && row["after"]["until"].is_null();
+            let sign = if open { "+" } else { "-" };
+            return vec![format!("{sign} {} {}", of_key("kind"), of_key(other))];
+        }
         match (row["before"].as_object(), row["after"].as_object()) {
             (Some(before), Some(after)) => {
                 let fields = after

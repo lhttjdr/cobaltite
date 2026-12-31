@@ -4,7 +4,7 @@
 //! `workflow.toml` says which transitions there are and what each needs. What follows from one (who is free again, which later
 //! tasks begin anew, what becomes of a delivery) is the matter of `work.rs`, as when an agent does it.
 
-use crate::board::OF_DELIVERY;
+use crate::delivery::PUSH;
 use crate::permissions::Roles;
 use crate::requests::{Done, entry, of_item, the_item};
 use crate::rows::{Fields, Outside, Tx, field_versions, fields, query};
@@ -87,8 +87,6 @@ pub(crate) fn is_as_read(tx: &Tx<'_>, id: &str, field: &str, read: Option<i64>) 
     })
 }
 
-const PUSH: &str = "push";
-
 // A task and its workflow
 
 /// A task with all that its transitions ask for.
@@ -109,8 +107,17 @@ struct Desk {
     carried_open: bool,
 }
 
+/// The state in which a task is: the one which was kept for it, else that of `workflow.toml` for the state of its row.
+pub(crate) fn state_of<'w>(flow: &'w Workflow, task: &Fields) -> &'w str {
+    let kept = flow
+        .states
+        .iter()
+        .find(|s| s.as_str() == text(task, "workflow_state"));
+    kept.map_or_else(|| shown(flow, text(task, "state")), String::as_str)
+}
+
 /// The state of `workflow.toml` for that of a row.
-fn shown<'w>(flow: &'w Workflow, row: &str) -> &'w str {
+pub(crate) fn shown<'w>(flow: &'w Workflow, row: &str) -> &'w str {
     let gates = &flow.gates;
     match row {
         "review" => &gates.submit,
@@ -122,58 +129,36 @@ fn shown<'w>(flow: &'w Workflow, row: &str) -> &'w str {
     }
 }
 
-/// The row of a task. The board gives the tasks of a delivery the numbers of their kinds; there are rows for some of them only.
-fn row_of(tx: &Tx<'_>, task: &str) -> Result<Option<String>> {
-    let found = |sql: &str, key: &str, of: &str| -> Result<Option<String>> {
-        let row = tx.query(sql, &[&of, &key])?.pop();
-        Ok(row.map(|r| text(&r, "id").to_owned()))
-    };
-    match crate::names::parts_of(task).filter(|_| task.starts_with('B')) {
-        None => found(
-            "SELECT id FROM item WHERE id = ?1 AND kind = ?2",
-            "task",
-            task,
-        ),
-        Some((of, n)) => {
-            let key = n
-                .checked_sub(1)
-                .and_then(|n| OF_DELIVERY.get(n))
-                .map_or("", |k| k.0);
-            let sql = "SELECT i.id FROM item i JOIN task t ON t.item = i.id WHERE i.parent = ?1 AND t.key = ?2";
-            found(sql, key, of)
-        }
-    }
-}
-
 fn place_of(tx: &Tx<'_>, task: &str) -> Result<Place> {
-    match row_of(tx, task)? {
-        Some(row) => Place::of(tx, &row),
-        None => refuse(Code::NotFound, format!("没有任务 {task}。")),
+    match tx.row("item", json!({ "id": task }))? {
+        Some(row) if row["kind"] == json!("task") => Place::of(tx, task),
+        _ => refuse(Code::NotFound, format!("没有任务 {task}。")),
     }
 }
 
-/// The delivery whose 推送 this is, while that task has no row of its own.
-fn push_of<'t>(tx: &Tx<'_>, task: &'t str) -> Result<Option<&'t str>> {
-    let is_push = |p: &(&str, usize)| {
-        let kind = p.1.checked_sub(1).and_then(|n| OF_DELIVERY.get(n));
-        task.starts_with('B') && kind.is_some_and(|k| k.0 == PUSH)
-    };
-    let Some((of, _)) = crate::names::parts_of(task).filter(is_push) else {
+/// The delivery whose 推送 this is.
+fn push_of(tx: &Tx<'_>, task: &str) -> Result<Option<String>> {
+    if !task.starts_with('B') {
         return Ok(None);
-    };
-    let there = tx.row("item", json!({ "id": of }))?.is_some();
-    Ok((there && row_of(tx, task)?.is_none()).then_some(of))
+    }
+    let place = place_of(tx, task)?;
+    Ok(place.is_push().then(|| place.issue_id().to_owned()))
 }
 
 /// What keeps a delivery from its push.
 fn stops_push(tx: &Tx<'_>, of: &str) -> Result<Option<(Need, Refusal)>> {
     let place = Place::of_owner(tx, of)?;
-    if let Some(flag) = open_flags(tx.connection())?.get(of) {
+    let flags = open_flags(tx.connection())?;
+    let push = place.tasks.iter().find(|t| text(t, "key") == PUSH);
+    let at = push.and_then(|t| flags.get(text(t, "id")));
+    if let Some(flag) = flags.get(of).or(at) {
         let why = flag.reason.as_deref().unwrap_or_default();
         let words = format!("{of} 受阻（{why}），不能推送。");
         return Ok(Some((Need::Free, Refusal::new(Code::Flagged, words))));
     }
-    let is_open = |t: &&Fields| !matches!(text(t, "state"), "done" | "skipped" | "unrecorded");
+    let is_open = |t: &&Fields| {
+        text(t, "key") != PUSH && !matches!(text(t, "state"), "done" | "skipped" | "unrecorded")
+    };
     let open: Vec<_> = place.tasks.iter().filter(is_open).collect();
     if !open.is_empty() {
         let open: Vec<_> = open.iter().map(|t| text(t, "title")).collect();
@@ -241,7 +226,7 @@ fn push(tx: &mut Tx<'_>, roles: &Roles, user: &Fields, of: &str, by: &Move) -> R
             );
         }
     };
-    let mut done = delivery::push(tx, of, &commit, &place.template.confirm)?;
+    let mut done = delivery::push(tx, of, &commit, &place.template.confirm, text(user, "id"))?;
     done.reason = Some(commit.clone());
     done.more.insert("commit".into(), json!(commit));
     done.more.insert("transition".into(), json!(way.id));
@@ -255,7 +240,7 @@ impl Desk {
         let (number, place) = (task.to_owned(), place_of(tx, task)?);
         let task = text(&place.tasks[place.at], "id");
         let flows = Workflows::of(tx.connection())?;
-        let state = shown(flows.for_kind(place.key()), place.state()).to_owned();
+        let state = state_of(flows.for_kind(place.key()), &place.tasks[place.at]).to_owned();
         let me = text(user, "id");
         let human = user["kind"] == json!("human");
         let duty = |at: &Fields| -> Result<bool> {
@@ -405,7 +390,7 @@ impl Desk {
                 let open = self.place.open_before();
                 let words = open.map(|s| {
                     let flow = self.flows.for_kind(text(s, "key"));
-                    let state = self.label(shown(flow, text(s, "state")));
+                    let state = self.label(state_of(flow, s));
                     format!("前面的 {} {} 是“{state}”", text(s, "id"), text(s, "title"))
                 });
                 (Code::TaskOrder, words.unwrap_or_default())
@@ -429,7 +414,7 @@ pub(crate) fn stops(
         return Ok(HashMap::new());
     };
     if let Some(of) = push_of(&tx, task)? {
-        let need = stops_push(&tx, of)?.map(|n| n.0);
+        let need = stops_push(&tx, &of)?.map(|n| n.0);
         let way = need.map(|n| (PUSH.to_owned(), n));
         return Ok(way.into_iter().collect());
     }
@@ -459,8 +444,8 @@ pub(crate) fn shift(
     by: &Move,
 ) -> Result<Done> {
     if let Some(of) = push_of(tx, task)? {
-        is_as_read(tx, of, "state", by.version)?;
-        return push(tx, roles, user, of, by);
+        is_as_read(tx, task, "state", by.version)?;
+        return push(tx, roles, user, &of, by);
     }
     let desk = Desk::of(tx, user, task)?;
     let number = task;
@@ -512,6 +497,13 @@ pub(crate) fn shift(
             tx.set_item(task, json!({ "state": "todo", "skipped_reason": null }))?;
             of_item(task, None)
         }
+        // From one state to another of the same kind: `workflow.toml` knows more of them than the rows.
+        (from, to) if from == to => {
+            if !what.is_empty() {
+                entry(tx, who, task, "log", what)?;
+            }
+            of_item(task, None)
+        }
         _ => {
             return Err(bad(format!(
                 "“{}”从“{}”到“{}”，服务还不会做这种流转。",
@@ -521,6 +513,10 @@ pub(crate) fn shift(
             )));
         }
     };
+    let now = the_item(tx, task)?;
+    let plain = shown(desk.flow(), text(&now, "state"));
+    let kept = (plain != way.to).then_some(&way.to);
+    tx.set_item(task, json!({ "workflow_state": kept }))?;
     done.id = number.into();
     done.item = Some(task.into());
     done.reason = [why, what]
@@ -553,6 +549,7 @@ fn begin(
     let human = desk.role == HUMAN;
     if human {
         waits_for_nothing(tx, place)?;
+        delivery::may_test(tx, place)?;
     } else if duty == Duty::Author {
         work::may_begin(tx, place)?;
     }
@@ -603,7 +600,7 @@ fn waits_for_nothing(tx: &Tx<'_>, place: &Place) -> Result<()> {
     if crate::permissions::waived(tx, id, Code::DependsOpen)? {
         return Ok(());
     }
-    let sql = "SELECT i.id, i.state FROM depends d JOIN item i ON i.id = d.on_item WHERE d.item = ?1 AND d.kind = 'finish' ORDER BY i.id";
+    let sql = "SELECT i.id, i.state FROM issue_link d JOIN item i ON i.id = d.\"to\" WHERE d.\"from\" = ?1 AND d.kind = 'waits_for' AND d.until IS NULL ORDER BY i.id";
     let open: Vec<_> = tx
         .query(sql, &[&id])?
         .iter()
@@ -996,18 +993,13 @@ pub(crate) fn unchoose(
 
 /// Who has a task now, by task and duty: user, role and agent.
 pub(crate) fn assigned(connection: &Connection) -> Result<HashMap<(String, String), Fields>> {
-    // By the number on the board.
-    let shown = |r: &Fields| {
-        let n = OF_DELIVERY.iter().position(|k| k.0 == text(r, "key"));
-        match n.filter(|_| text(r, "of").starts_with('B')) {
-            Some(n) => crate::names::task_id(text(r, "parent"), n + 1),
-            None => text(r, "of").to_owned(),
-        }
-    };
-    let sql = "SELECT a.task AS of, t.key, i.parent, a.duty, u.name, u.role, r.agent_id FROM assignment a JOIN user u ON u.id = a.user
-        JOIN task t ON t.item = a.task JOIN item i ON i.id = a.task LEFT JOIN run r ON r.user = u.id AND r.ended IS NULL WHERE a.until IS NULL";
-    let one = |r: Fields| ((shown(&r), text(&r, "duty").to_owned()), r);
-    Ok(query(connection, sql, &[])?.into_iter().map(one).collect())
+    let sql = "SELECT a.task AS of, a.duty, u.name, u.role, r.agent_id FROM assignment a JOIN user u ON u.id = a.user
+        LEFT JOIN run r ON r.user = u.id AND r.ended IS NULL WHERE a.until IS NULL";
+    let key = |r: &Fields| (text(r, "of").to_owned(), text(r, "duty").to_owned());
+    Ok(query(connection, sql, &[])?
+        .into_iter()
+        .map(|r| (key(&r), r))
+        .collect())
 }
 
 /// What was done with a task besides hand-overs and verdicts, which are records of their own.
@@ -1024,10 +1016,8 @@ pub(crate) fn events(
         let needs = [Need::Summary, Need::OtherUser, Need::Later];
         way.is_some_and(|t| t.needs.iter().any(|n| needs.contains(n)))
     };
-    let outside = Outside::default();
-    let row = row_of(&Tx::look(connection, &outside, 0)?, task)?;
     let mut found = Vec::new();
-    for row in query(connection, sql, &[&row])? {
+    for row in query(connection, sql, &[&task])? {
         let answer: Value = serde_json::from_str(text(&row, "answer")).unwrap_or_default();
         if recorded(answer["transition"].as_str().unwrap_or_default()) {
             continue;

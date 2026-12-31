@@ -4,7 +4,8 @@
 //! issues and tasks, with the states of `workflow.toml`, is worked out here. What the files do not say is a notice, never a guess.
 
 use crate::agents::{Agents, AtWork};
-use crate::facts::{Facts, Unknown, is_being_joined, told};
+use crate::change::{shown, state_of};
+use crate::facts::{Facts, is_being_joined, of_the_pm, told};
 use crate::names::{owner_of, parts_of};
 use crate::points;
 use crate::rows::{Fields, query};
@@ -25,15 +26,6 @@ const QUIET: i64 = 30 * 60;
 const GONE: i64 = 120 * 60;
 /// An agent which ended longer ago says nothing about the work of now.
 const LONG_AGO: i64 = 14 * DAY;
-/// The kinds of a delivery, by their numbers. `gates.tsv` has lines only for two of them.
-pub(crate) const OF_DELIVERY: [(&str, &str); 5] = [
-    ("itdesign", "集成用例"),
-    ("merge", "合并"),
-    ("it", "集成测试"),
-    ("docscheck", "文档检查"),
-    ("push", "推送"),
-];
-
 /// 大目标: `epics.toml`.
 #[derive(Clone, Debug, Default, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -238,7 +230,7 @@ impl<'r> Desk<'r> {
                 .collect(),
         };
         if mirror {
-            desk.facts = reader.facts(desk.newest("delivery"))?;
+            desk.facts = reader.facts()?;
         }
         Ok(desk)
     }
@@ -302,7 +294,7 @@ impl<'r> Desk<'r> {
         let lines = self.lines()?;
         let mut steps: HashMap<String, Vec<Fields>> = HashMap::new();
         for row in self.rows(
-            "SELECT i.id, i.version, i.state, i.parent, s.key, s.skipped_reason FROM item i JOIN task s ON s.item = i.id ORDER BY i.position",
+            "SELECT i.id, i.version, i.state, i.field_versions, i.parent, s.key, s.skipped_reason, s.workflow_state FROM item i JOIN task s ON s.item = i.id ORDER BY i.position",
             &[],
         )? {
             let owner = text(&row, "parent").to_owned();
@@ -328,8 +320,8 @@ impl<'r> Desk<'r> {
         };
         // The later one counts.
         let carried = pairs(
-            "SELECT d.issue, d.delivery AS of FROM delivery_issue d JOIN item i ON i.id = d.delivery
-            WHERE d.outcome IS NOT 'taken_out' AND i.state <> 'given_up' ORDER BY length(d.delivery), d.delivery",
+            "SELECT d.\"to\" AS issue, d.\"from\" AS of FROM issue_link d JOIN item i ON i.id = d.\"from\"
+            WHERE d.kind = 'contains' AND d.until IS NULL AND i.state <> 'given_up' ORDER BY length(d.\"from\"), d.\"from\"",
         )?;
         let back = pairs(
             "SELECT issue, sprint AS of FROM sprint_issue WHERE outcome = 'back' ORDER BY sprint",
@@ -445,7 +437,7 @@ impl<'r> Desk<'r> {
             None => Some(self.reader.why_blocked(id)?).filter(|r| r != crate::wake::NO_REASON),
         };
         let since = set_at(self.reader.connection(), row, "state")?;
-        let sql = "SELECT i.id FROM depends d JOIN item i ON i.id = d.on_item WHERE d.item = ?1 AND d.kind = 'finish'
+        let sql = "SELECT i.id FROM issue_link d JOIN item i ON i.id = d.\"to\" WHERE d.\"from\" = ?1 AND d.kind = 'waits_for' AND d.until IS NULL
             AND i.state NOT IN ('done', 'dropped', 'pushed', 'given_up') ORDER BY i.id";
         let waits = self.rows(sql, &[&id])?;
         let one = |r: &Fields| WaitsFor {
@@ -494,16 +486,22 @@ impl<'r> Desk<'r> {
             }
             _ => (&flow.start, None, Source::None),
         };
+        let exact = state_of(flow, step);
+        let (state, since) = if word(step, "workflow_state").as_deref() == Some(exact) {
+            let since = set_at(self.reader.connection(), step, "workflow_state");
+            (exact, since.ok())
+        } else {
+            (state.as_str(), since)
+        };
         if let Some(why) = word(step, "skipped_reason") {
             whole.left_out.insert(id.to_owned(), why);
         }
         let handed = mine.iter().rev().find(|l| l.verb == "submit");
         TaskRow {
             id: id.to_owned(),
-            // A delivery of the files alone has none.
-            version: step.get("version").and_then(|v| v.as_i64()),
+            version: number(step, "version"),
             kind: named(key, label),
-            state: state.clone(),
+            state: state.to_owned(),
             category: self.category(state),
             since: since.filter(|at| *at > 0),
             returned: mine.iter().filter(|l| l.verb == "return").count() as i64,
@@ -765,6 +763,7 @@ impl<'r> Desk<'r> {
     pub fn deliveries(&self, among: Option<&[&str]>, since: i64) -> Result<Vec<Whole>> {
         let wanted = |id: &str, open: bool| among.map_or(open, |a| a.contains(&id));
         let lines = self.lines()?;
+        let flags = crate::change::open_flags(self.reader.connection())?;
         let mut found = Vec::new();
         let sql = "SELECT i.id, i.version, i.state, d.pushed FROM item i JOIN delivery d ON d.item = i.id";
         for row in self.rows(sql, &[])? {
@@ -773,26 +772,26 @@ impl<'r> Desk<'r> {
             if !wanted(id, state == "open" || pushed.is_some_and(|at| at > since)) {
                 continue;
             }
-            let known = Unknown {
-                steps: self.rows("SELECT i.id, i.version, i.state, s.key, s.skipped_reason FROM item i JOIN task s ON s.item = i.id WHERE i.parent = ?1", &[&id])?,
-                lines: lines.get(id).cloned().unwrap_or_default(),
-            };
-            let mut whole = self.delivery(id, state, pushed, &known);
+            let steps = self.rows("SELECT i.id, i.version, i.state, i.field_versions, s.key, s.skipped_reason, s.workflow_state FROM item i JOIN task s ON s.item = i.id WHERE i.parent = ?1 ORDER BY i.position", &[&id])?;
+            let own = lines.get(id).map(Vec::as_slice).unwrap_or_default();
+            let mut whole = self.delivery(id, state, pushed, &steps, own, &flags);
             whole.version = number(&row, "version");
             found.push(whole);
-        }
-        for (id, known) in &self.facts.unknown {
-            if wanted(id, true) {
-                found.push(self.delivery(id, "open", None, known));
-            }
         }
         found.sort_by_key(|w| (w.id.len(), w.id.clone()));
         Ok(found)
     }
 
-    /// Five tasks, of which `gates.tsv` has lines for two; of the others the PM writes some.
-    fn delivery(&self, id: &str, state: &str, pushed: Option<i64>, known: &Unknown) -> Whole {
-        let own = known.lines.as_slice();
+    /// As long as the files rule, `gates.tsv` has lines for two of its tasks; of the others the PM writes some.
+    fn delivery(
+        &self,
+        id: &str,
+        state: &str,
+        pushed: Option<i64>,
+        steps: &[Fields],
+        own: &[Line],
+        flags: &HashMap<String, Flag>,
+    ) -> Whole {
         let mut whole = Whole {
             kind: "delivery".into(),
             by_push: true,
@@ -809,14 +808,15 @@ impl<'r> Desk<'r> {
             id: id.into(),
             ..Whole::default()
         };
-        let step_of = |key: &str| known.steps.iter().find(|s| text(s, "key") == key);
-        let tested = step_of("it").is_some_and(|it| {
+        let template = self.newest("delivery");
+        let of_test = steps.iter().find(|s| text(s, "key") == "it");
+        let tested = of_test.is_some_and(|it| {
             own.iter()
                 .any(|l| l.verb == "submit" && l.step == text(it, "id"))
         });
         let path = self.around.ledger.join(format!("it/{id}.md"));
         let file = if self.mirror && state == "open" {
-            std::fs::read_to_string(path).unwrap_or_default()
+            std::fs::read_to_string(&path).unwrap_or_default()
         } else {
             String::new()
         };
@@ -828,46 +828,27 @@ impl<'r> Desk<'r> {
                 text: format!("it/{id}.md 的 ## Tasks 里有一行看不懂：{line}"),
             });
         }
-        for (n, (key, label)) in (1..).zip(OF_DELIVERY) {
+        for step in steps {
+            let key = text(step, "key");
+            let definition = template.and_then(|t| t.task(key));
             let gates = &self.flows.for_kind(key).gates;
-            let mut task = match step_of(key) {
-                Some(step) => self.task(step, None, own, &mut whole),
-                None => TaskRow {
-                    state: self.flows.for_kind(key).start.clone(),
-                    ..TaskRow::default()
-                },
-            };
-            task.id = format!("{id}-{n}");
-            task.kind = named(key, label);
-            let said = told
-                .iter()
-                .rev()
-                .find(|t| t.kind == key && task.since.is_none_or(|at| t.at >= at));
+            let mut task = self.task(step, definition, own, &mut whole);
+            let label = task.kind.label.clone();
+            let joined = || self.mirror && is_being_joined(self.around.repository, id);
+            let said = of_the_pm(&told, key, task.since, tested, joined);
             if state == "pushed" {
                 task.state.clone_from(&gates.pass);
                 task.source = Source::Pushed;
                 task.since = task.since.or(pushed);
-            } else if let Some(said) = said {
-                task.state.clone_from(match said.word.as_str() {
-                    "done" => &gates.pass,
-                    "back" => &gates.r#return,
-                    _ => &gates.begun,
-                });
+            } else if let Some((row, line)) = said {
+                task.state = shown(self.flows.for_kind(key), row).to_owned();
                 task.source = Source::Gates;
-                task.since = Some(said.at);
-                task.handed_over_by = said
-                    .role
-                    .as_ref()
-                    .filter(|_| said.word == "done")
-                    .map(|r| self.role(r))
-                    .or(task.handed_over_by);
-            } else if key == "merge" && tested {
-                task.state.clone_from(&gates.pass);
-                task.source = Source::Gates;
-            } else if key == "merge" && self.mirror && is_being_joined(self.around.repository, id) {
-                task.state.clone_from(&gates.begun);
-                task.source = Source::Gates;
-            } else if matches!(key, "merge" | "docscheck") {
+                if let Some(line) = line {
+                    task.since = Some(line.at);
+                    let by = line.role.as_ref().filter(|_| row == "done");
+                    task.handed_over_by = by.map(|r| self.role(r)).or(task.handed_over_by);
+                }
+            } else if self.mirror && matches!(key, "merge" | "docscheck") {
                 whole.notices.push(Notice {
                     item: task.id.clone(),
                     code: NoticeCode::NotRecorded,
@@ -875,9 +856,20 @@ impl<'r> Desk<'r> {
                 });
             }
             task.category = self.category(&task.state);
+            task.flag = flags.get(&task.id).cloned();
             whole.tasks.push(task);
         }
-        if let Some(template) = self.newest("delivery") {
+        if state == "pushed" {
+            // The push is the pass of all of them.
+            whole.notices.retain(|n| n.code != NoticeCode::NoPass);
+        }
+        if let Some(flag) = flags.get(id) {
+            whole.flag = Some(Flag {
+                of_issue: true,
+                ..flag.clone()
+            });
+        }
+        if let Some(template) = template {
             self.holders(&mut whole, template);
         }
         self.worked_out(&mut whole, pushed);

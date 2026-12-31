@@ -58,6 +58,12 @@ fn every_request() -> Vec<(&'static str, Request)> {
         ("server", Request::LoadTemplate { text: OPS.into() }),
         (
             "server",
+            Request::LoadTemplate {
+                text: DELIVERY.into(),
+            },
+        ),
+        (
+            "server",
             Request::LoadWorkflow {
                 text: WORKFLOW.into(),
             },
@@ -250,12 +256,6 @@ fn every_request() -> Vec<(&'static str, Request)> {
         (
             "server",
             Request::LoadTemplate {
-                text: DELIVERY.into(),
-            },
-        ),
-        (
-            "server",
-            Request::LoadTemplate {
                 text: SPRINT.into(),
             },
         ),
@@ -405,6 +405,20 @@ fn every_request() -> Vec<(&'static str, Request)> {
             "human",
             Request::Skip {
                 task: "B002-2".into(),
+                why: "a".into(),
+            },
+        ),
+        (
+            "human",
+            Request::Skip {
+                task: "B002-3".into(),
+                why: "a".into(),
+            },
+        ),
+        (
+            "human",
+            Request::Skip {
+                task: "B002-4".into(),
                 why: "a".into(),
             },
         ),

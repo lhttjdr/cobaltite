@@ -3,6 +3,7 @@
 use crate::permissions::{self, Permission, Roles, set_of};
 use crate::rows::{Fields, Tx, field_versions};
 use crate::templates::Template;
+use crate::workflow::Workflows;
 use crate::{Result, bad, change, delivery, points, sprint, work};
 use pm_api::{Actor, Code, MachineAct, Mode, NewIssue, Refusal, Request, SetFields};
 use serde_json::{Map, Value, json};
@@ -37,7 +38,10 @@ pub(crate) fn apply(
         Request::LoadWords { text } => keep_version(tx, who, "setting", "private-words", text),
         Request::LoadWorkflow { text } => {
             crate::workflow::load(tx, text)?;
-            keep_version(tx, who, "setting", crate::workflow::SETTING, text)
+            let before = Workflows::of(tx.connection()).ok();
+            let done = keep_version(tx, who, "setting", crate::workflow::SETTING, text)?;
+            crate::workflow::move_along(tx, before.as_ref())?;
+            Ok(done)
         }
         Request::SetMode { mode } => {
             // The next pass over the files would undo what they do not have.
@@ -170,8 +174,10 @@ pub(crate) fn apply(
             sprint::end_by_hand(tx, roles, sprint, *reached, why.as_deref())
         }
         Request::Join { issue, commit } => delivery::join(tx, issue, commit),
-        Request::OpenDelivery { open } => delivery::open(tx, open),
-        Request::AddToDelivery { delivery, issue } => delivery::add(tx, roles, delivery, issue),
+        Request::OpenDelivery { open } => delivery::open(tx, &who.user, open),
+        Request::AddToDelivery { delivery, issue } => {
+            delivery::add(tx, roles, &who.user, delivery, issue)
+        }
         Request::TakeOutOfDelivery {
             delivery,
             issue,
@@ -181,9 +187,9 @@ pub(crate) fn apply(
             delivery,
             commit,
             confirm,
-        } => delivery::push(tx, delivery, commit, confirm),
+        } => delivery::push(tx, delivery, commit, confirm, &who.user),
         Request::GiveUpDelivery { delivery, why } => delivery::give_up(tx, roles, delivery, why),
-        Request::AddDepend { item, on, kind } => work::add_depend(tx, item, on, *kind),
+        Request::AddDepend { item, on, kind } => work::add_depend(tx, &who.user, item, on, *kind),
         Request::RemoveDepend { item, on } => work::remove_depend(tx, item, on),
         Request::AddClaim { item, pattern } => work::add_claim(tx, item, pattern),
         Request::RemoveClaim { item, pattern } => work::remove_claim(tx, item, pattern),
