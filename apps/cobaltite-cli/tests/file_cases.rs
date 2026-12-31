@@ -1684,7 +1684,10 @@ fn files_as_the_guide_tells() {
         &names,
         &["--rules", rules.to_str().unwrap(), "--dialect", "MF:OC-4.1"],
         &[("f1.txt", b"ONE\n"), ("b/f.txt", b"TWO\n"), ("dol.txt", b"DOL\n"), ("lit.txt", b"LIT\n"), ("a/keep", b"")],
-        |c| c.env("dd_FILE1", "f1.txt").env("dd_DIR", "a;b;").env("Z", "lit.txt").env("$Z", "dol.txt"),
+        |mut c: Command| {
+            c.env("dd_FILE1", "f1.txt").env("dd_DIR", "a;b;").env("Z", "lit.txt").env("$Z", "dol.txt");
+            c
+        },
     ) {
         assert!(o.status.success(), "{}", shown(&o));
         assert_eq!(String::from_utf8_lossy(&o.stdout).replace("\r\n", "\n"), "dd: 00\nONE\nlist: 00\nTWO\nmade\nnone: 35\next: 00\nDOL\n", "{}", shown(&o));
@@ -1718,7 +1721,7 @@ fn files_as_the_guide_tells() {
         ("\"$\"", &[][..], &[][..], "with $ before what is no one file name"),
         ("\"$F\"", &[("dd_F", "a;b")][..], &[][..], "forcing the mapping with $"),
         ("\"F\"", &[("dd_F", "a;b"), ("COBDATA", "/c")][..], &[][..], "of which a has no separator"),
-        ("\"DIR/f.txt\"", &[("dd_DIR", "a;b;")][..], &[("f.txt", b"abc\n")][..], "the list ends with an empty entry"),
+        ("\"DIR/f.txt\"", &[("dd_DIR", "a;b;")][..], &[("f.txt", &b"abc\n"[..])][..], "the list ends with an empty entry"),
     ] {
         let expected = message(part);
         let source = refusing(to, pairs);

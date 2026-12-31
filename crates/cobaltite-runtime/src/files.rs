@@ -3217,6 +3217,7 @@ mod tests {
         assert_eq!(on("dir/f", false, V::ObjectCobol, &[("dd_dir", "/a;/b"), ("COBDATA", "/c")], &["/b/f"], &c), ok("/b/f"));
         refused(on("F", false, V::ObjectCobol, &[("dd_F", "a;b"), ("COBDATA", "/c")], &[], &c), "2.3.1, 2.3.7 of fhname (Object COBOL 4.1); BKFHFHNAMES009, HRENRHENVV01");
         refused(on("dir/f", false, V::ObjectCobol, &[("dd_dir", "/a;;/b")], &[], &c), "Object COBOL 4.1 gives the current folder there");
+        assert_eq!(on("$file1", false, V::ObjectCobol, &[("dd_file1", "")], &[], &c), Err(Unlocated::Status(*b"35")));
     }
 
     /// Device names of Micro Focus (device_name_detection, HRRTRHRTCF1S; デバイス名の割り当て, BKFHFHNAMES011; Table
