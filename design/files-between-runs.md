@@ -212,7 +212,7 @@ The pages do not ask what the program does with the file: a relative file which 
 
 **GnuCOBOL.** cobc 3.2 has 00 for both OPENs.
 
-- Relative: each SELECT of cobc reads and writes at the places of its own length. The second record of a longer G begins in the middle of record 2 of F; Only record 1 lies at the same place for both: READ of it gives the part which fits, with 00. READ of another one gives parts of two records, or 30, and REWRITE writes over parts of two. That is not done here: a file is kept as records, not as bytes.
+- Relative: each SELECT of cobc reads and writes at the places of its own length. The second record of a longer G begins in the middle of record 2 of F. Only record 1 lies at the same place for both: READ of it gives the part which fits, with 00. READ of another one gives parts of two records, or 30, and REWRITE writes over parts of two. That is not done here: a file is kept as records, not as bytes.
 - Indexed, one of the two with records of one length: cobc reads right, as Berkeley DB has the length of each record. The file here has none for records of one length. So this is not done yet.
 - Indexed, both with records of several lengths (`RECORD VARYING`, or record descriptions of several lengths): the file here has the length of each record too, and the result is that of cobc. Each has the file as it was at OPEN, and the CLOSE which comes last wins. It goes on as before.
 
