@@ -2260,3 +2260,25 @@ test set_address_of_omitted_parameter_passed_on_as_run_does_hrlhlhpdf60l ... ok
 test storage_which_a_link_level_still_uses_is_not_supported ... ok
 test switches_of_each_program_are_not_supported ... ok
 test characters_not_known_move_on_in_a_compiled_program_8_9_usq118 ... ok
+test static_items_are_refused_when_compiling_as_run_does_guid_cf8f85bd ... ok
+test status_of_the_run_refused_before_it_starts_uca041_hrlhlhpdfc06_hrlhlhpdf908 ... ok
+test numbers_in_the_code_are_what_run_has ... ok
+test relative_key_in_doubt_in_compiled_programs_ufi037_hrlhlhpdfb03 ... ok
+test null_with_unsafe_null_in_a_compiled_program_5_4_14_30 ... ok
+test what_is_not_supported_is_reported ... ok
+test warning_uca040_before_a_run_time_error_hrlhlhpdf804_a_2 ... ok
+test ref_of_a_descriptor_keeps_an_address_in_compiled_programs_10_6 ... ok
+test return_code_after_giving_in_each_size_guid_82574520_hrlhlhpdfc06_hrcdrhcdir5s ... ok
+test storage_given_by_do_call_in_a_compiled_program_hrlhlhdpf60ru031 ... ok
+test traces_and_signs_of_a_rule_file_compiled_as_run_hrcdrhcdir4z_hrcdrhcdir71_guid_d16c5a95 ... ok
+test record_areas_while_open_in_compiled_programs_hrcdrhcdir8s ... ok
+test for_of_zero_stops_a_compiled_program_at_the_look_10_12_usq138 ... ok
+test arithmetic_with_a_number_not_known_in_a_compiled_program_8_3_3_4_usq076 ... ok
+test the_sqlca_as_a_whole_goes_on_in_a_compiled_program_8_9_hqm1742952528237 ... ok
+test parse_error_offset_not_known_stops_a_compiled_program_8_3_3_4_usq076 ... ok
+test compiled_programs_do_what_run_does has been running for over 60 seconds
+test rows_processed_not_known_stop_a_compiled_program_8_9_usq118_usq119 has been running for over 60 seconds
+test trace_behind_other_headers_hrlhlhdebu08_hrlhlhdebu09_hrcdrhcdir71 ... ok
+test trace_and_enter_on_a_line_of_their_own_hrlhlhdebu08_hrlhlhdebu09_hrlhlhpdf901_hrcdrhcdir71 ... ok
+test compiled_programs_do_what_run_does ... ok
+test the_libraries_are_those_which_the_runtime_needs has been running for over 60 seconds

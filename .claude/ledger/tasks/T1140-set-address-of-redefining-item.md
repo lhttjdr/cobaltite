@@ -52,6 +52,8 @@ Study revised after the feasibility return (13:33) and resubmitted:
 - A2-A4, A6-A13 updated with the proved results (§9): `b_param`, `both`, two redefining, ALLOCATE, BY REFERENCE, WS message, A12; A8/A9/A10 reading only; MF Java `neither` refused pre-existing (`java/src/lib.rs:626`, T1135); MF UCA078 alone still UCA067 at CALL; Java RETURNING/CICS refusals expected in rows; T1135 design to be read before code.
 - Size: slice 1 IBM/MF 2 h + slice 2 GC 1-1.5 h = 3-3.5 h (estimate_h 3.5); worktree at origin/main 36deb7891.
 
+Feasibility (loop 0, second pass) PASS: revised study answers every return point; POINTS P1-P14 in selfcheck/T1140-points.md.
+
 ## Notes for others
 - 2026-12-30 04:28 pm: takes over a line of found.md: B | 2026-12-29 | IBM and MF, `LENGTH OF ADDRESS OF x` | refused for any item ("not supported: ADDRESS OF A"); whether a page allows it is not looked at | page to be found | T0886 | 1 | page first; with T1140
 - 2026-12-31 13:12 pm: study PM decisions: D1 GC `neither` A-sharing matched to cobc (cobc is the GC oracle: A and B share when A is used; measure and pin); D2 reuse UCA078 unchanged; D3 graph row: custom test in the task rows (no new DFL id); D4 rows for MF RETURNING/CICS/WS-refusal included; D5 LENGTH OF ADDRESS OF separate later task after evidence-search; size 2 h + 1 h GC.
