@@ -5040,7 +5040,7 @@ linkage section.
 01 k pic 9.
 procedure division using p k.
 display "[" q(1:5) "]"
-if k = 0 display "[" q "]" end-if
+if k = 0 display "[" q(1:6) "]" end-if
 chain "R" using k.
 end program S.
 identification division.
@@ -5058,7 +5058,7 @@ end program R.
 [abcde]
 [ABCDE]
 --- told
-Q goes up to byte 10, but the program was called with something of 5 bytes
+Q goes up to byte 6, but the program was called with something of 5 bytes
 === calls-2061-again-longer a second CHAIN to the same program, with 8 characters after 5 (HRLHLHDPF602, HRLHLHPDF806)
 --- status stops dialect MF compiled yes java no
 --- not yet (java) not supported in Java: CHAIN is not executed yet
@@ -5083,7 +5083,7 @@ linkage section.
 01 k pic 9.
 procedure division using p k.
 display "[" q(1:5) "]"
-if k = 0 display "[" q "]" end-if
+if k = 0 display "[" q(1:8) "]" display "[" q "]" end-if
 chain "R" using k.
 end program S.
 identification division.
@@ -5100,6 +5100,7 @@ end program R.
 --- out
 [abcde]
 [ABCDE]
+[ABCDEFGH]
 --- told
 Q goes up to byte 10, but the program was called with something of 8 bytes
 === calls-2062-9 another value with a longer operand: a number (HRLHLHPDFA02, HRLHLHPDF806)
