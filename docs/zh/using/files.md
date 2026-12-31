@@ -310,7 +310,7 @@ Micro Focus 在打开文件之前映射 `ASSIGN` 中的名字。开头的 `$` �
 
 对 `ASSIGN TO EXTERNAL UT-Z`，最后一个连字符之后的部分给出变量名：先找 `dd_`、`DD_`，再找 `$` 变量，再找变量本身（2.3.2）。同时把 `$Z` 和 `Z` 设为不同文件的程序，现在读 `$Z` 的文件，以前读 `Z` 的文件；只设置 `Z` 时不变。
 
-在 `OPEN` 时、创建文件之前，以下情况被拒绝，消息如下；只设置了 `file1` 的 `$file1`，单独的 `$` 或 `$dir/file1`，值带 `;`、管道或 `&` 的 `$`，设置了 COBDATA 时列表中的裸路径，以及以 `;` 结尾而文件只在去掉该元素的名字处的列表：
+在 `OPEN` 时、创建文件之前，以下情况被拒绝，消息如下；只设置了 `file1` 的 `$file1`，单独的 `$` 或 `$dir/file1`，值带管道或 `&` 的 `$`（Object COBOL 4.1 里还包括 `;`），设置了 COBDATA 时列表中的裸路径，以及以 `;` 结尾而文件只在去掉该元素的名字处的列表：
 
 ```text
 not supported: the file $F, with $, as F is set: 2.3.5 of fhname (Object COBOL 4.1) searches for the environment variable dd_F then "$F" and does not search for F, while later pages look for F (HHFLCHNAME06, mgfile)
@@ -322,7 +322,7 @@ not supported: the file DIR/f.txt, which is in none of the paths a/f.txt;b/f.txt
 
 Java 不翻译 COBOL 3.2：`MF:COBOL-3.2` 的文件在翻译程序时被拒绝。
 
-例子中有一个 `$` 文件、一个在第二条路径的列表文件、一个在第一条路径创建的列表文件、一个没有变量的 `$` 文件和一个 EXTERNAL `$Z`。它显示 `dd: 00`、`ONE`、`list: 00`、`TWO`、`made`、`none: 35`、`ext: 00` 和 `DOL`，并创建内容为 `NEW` 的 `a/g.txt`：
+规则文件给出 UNIX 平台，`DIR/f.txt` 的分隔符需要它。例子中有一个 `$` 文件、一个在第二条路径的列表文件、一个在第一条路径创建的列表文件、一个没有变量的 `$` 文件和一个 EXTERNAL `$Z`。它显示 `dd: 00`、`ONE`、`list: 00`、`TWO`、`made`、`none: 35`、`ext: 00` 和 `DOL`，并创建内容为 `NEW` 的 `a/g.txt`：
 
 ```cobol
        identification division.
@@ -388,6 +388,13 @@ Java 不翻译 COBOL 3.2：`MF:COBOL-3.2` 的文件在翻译程序时被拒绝�
            stop run.
 ```
 
+```toml
+format = 1
+name = 'unix-mf'
+extends = ['MF']
+platform = 'unix'
+```
+
 ```sh
 mkdir -p a b
 printf 'ONE\n' > f1.txt
@@ -395,5 +402,5 @@ printf 'TWO\n' > b/f.txt
 printf 'DOL\n' > dol.txt
 printf 'LIT\n' > lit.txt
 env dd_FILE1=f1.txt dd_DIR='a;b;' Z=lit.txt '$Z=dol.txt' \
-    cobaltite run --dialect MF:OC-4.1 mfnames.cbl
+    cobaltite run --rules unix-mf.toml --dialect MF:OC-4.1 mfnames.cbl
 ```

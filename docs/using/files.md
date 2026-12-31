@@ -310,7 +310,7 @@ A `dd_` variable whose value has `;` is a list of paths (2.3.1 of the fhname of 
 
 For `ASSIGN TO EXTERNAL UT-Z`, what follows the final hyphen names the variable: `dd_`, `DD_`, then the `$` variable, then the variable itself (2.3.2). A program which sets both `$Z` and `Z` to different files now reads the file of `$Z`, where it read the file of `Z` before; with only `Z` set it is unchanged.
 
-Refused at the `OPEN`, before a file is made, with these messages; `$file1` with only `file1` set, `$` alone or `$dir/file1`, a `$` value with `;`, a pipe or `&`, a bare path in a list while COBDATA is set, and a list ending with `;` where the file is only at the name without the element:
+Refused at the `OPEN`, before a file is made, with these messages; `$file1` with only `file1` set, `$` alone or `$dir/file1`, a `$` value with a pipe or `&`, or with `;` in Object COBOL 4.1, a bare path in a list while COBDATA is set, and a list ending with `;` where the file is only at the name without the element:
 
 ```text
 not supported: the file $F, with $, as F is set: 2.3.5 of fhname (Object COBOL 4.1) searches for the environment variable dd_F then "$F" and does not search for F, while later pages look for F (HHFLCHNAME06, mgfile)
@@ -322,7 +322,7 @@ not supported: the file DIR/f.txt, which is in none of the paths a/f.txt;b/f.txt
 
 Java does not translate COBOL 3.2: a file of `MF:COBOL-3.2` is refused when the program is translated.
 
-The example has a `$` file, a list file in the second path, a list file made in the first, a `$` file without a variable, and an EXTERNAL `$Z`. It shows `dd: 00`, `ONE`, `list: 00`, `TWO`, `made`, `none: 35`, `ext: 00` and `DOL`, and makes `a/g.txt` with `NEW`:
+The rules file gives the platform of UNIX, which the separator of `DIR/f.txt` needs. The example has a `$` file, a list file in the second path, a list file made in the first, a `$` file without a variable, and an EXTERNAL `$Z`. It shows `dd: 00`, `ONE`, `list: 00`, `TWO`, `made`, `none: 35`, `ext: 00` and `DOL`, and makes `a/g.txt` with `NEW`:
 
 ```cobol
        identification division.
@@ -388,6 +388,13 @@ The example has a `$` file, a list file in the second path, a list file made in 
            stop run.
 ```
 
+```toml
+format = 1
+name = 'unix-mf'
+extends = ['MF']
+platform = 'unix'
+```
+
 ```sh
 mkdir -p a b
 printf 'ONE\n' > f1.txt
@@ -395,5 +402,5 @@ printf 'TWO\n' > b/f.txt
 printf 'DOL\n' > dol.txt
 printf 'LIT\n' > lit.txt
 env dd_FILE1=f1.txt dd_DIR='a;b;' Z=lit.txt '$Z=dol.txt' \
-    cobaltite run --dialect MF:OC-4.1 mfnames.cbl
+    cobaltite run --rules unix-mf.toml --dialect MF:OC-4.1 mfnames.cbl
 ```

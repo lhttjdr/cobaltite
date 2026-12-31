@@ -2983,6 +2983,10 @@ mod tests {
         let list = env(&[("dd_dir", "/a;/b;")]);
         assert_eq!(at("dir/f", false, false, V::ObjectCobol, &list), Ok("/a/f;/b/f".into())); // MFN-012
         assert_eq!(at("dir/f", false, false, V::ObjectCobol, &env(&[("dd_dir", "/a;/b")])), Ok("/a/f;/b/f".into()));
+        // On Windows the separator is `\` and the list is apart by `;` (2.3.1 of fhname, Object COBOL 4.1).
+        assert_eq!(at("D\\f", true, false, V::ObjectCobol, &env(&[("dd_D", "c:\\a;c:\\b;")])), Ok("c:\\a\\f;c:\\b\\f".into()));
+        assert_eq!(at("D\\f", true, false, V::ObjectCobol, &env(&[("dd_D", "c:\\a;c:\\b")])), Ok("c:\\a\\f;c:\\b\\f".into()));
+        assert_eq!(at("D", true, false, V::ObjectCobol, &env(&[("dd_D", "c:\\a")])), Ok("c:\\a".into()));
         assert!(matches!(at("dir/f", false, false, V::ObjectCobol, &env(&[("dd_dir", "/a;;/b")])), Err(Unlocated::Refused(r)) if r.contains("Object COBOL 4.1 gives the current folder there")));
         assert!(matches!(at("dir/f", false, false, V::ObjectCobol, &env(&[("dd_dir", "<ls")])), Err(Unlocated::Refused(r)) if r.contains("sets up a pipe")));
         let clash = env(&[("dd_K", "a"), ("DD_K", "b")]);
@@ -3218,6 +3222,24 @@ mod tests {
         refused(on("F", false, V::ObjectCobol, &[("dd_F", "a;b"), ("COBDATA", "/c")], &[], &c), "2.3.1, 2.3.7 of fhname (Object COBOL 4.1); BKFHFHNAMES009, HRENRHENVV01");
         refused(on("dir/f", false, V::ObjectCobol, &[("dd_dir", "/a;;/b")], &[], &c), "Object COBOL 4.1 gives the current folder there");
         assert_eq!(on("$file1", false, V::ObjectCobol, &[("dd_file1", "")], &[], &c), Err(Unlocated::Status(*b"35")));
+        // The same on Windows: backslash separator, list apart by `;`, COBDATA as for other versions (MFN-012).
+        let on_win = |name: &str, env: Env, files: &'static [&'static str], subpaths: bool| {
+            let mapping = Mapping::MicroFocus { external: false, windows: Some(true), item: false, version: V::ObjectCobol, subpaths };
+            assigned_path_in(name, mapping, &in_env(env), &c, &|ch: char| ch.to_string(), &|_: &Path| None, &readable_of(files), &Search { searched: true, present: &readable_of(files) })
+        };
+        let win_list: Env = &[("dd_D", "c:\\a;c:\\b;")];
+        assert_eq!(on_win("D\\f", win_list, &["c:\\b\\f"], false), ok("c:\\b\\f"));
+        assert_eq!(on_win("D\\g", win_list, &[], false), ok("c:\\a\\g"));
+        assert_eq!(on_win("D\\f", &[("dd_D", "c:\\a;c:\\b"), ("COBDATA", "c:\\c")], &["c:\\b\\f"], false), ok("c:\\b\\f"));
+        refused(on_win("F", &[("dd_F", "a;b"), ("COBDATA", "c:\\c")], &[], false), "2.3.1, 2.3.7 of fhname (Object COBOL 4.1); BKFHFHNAMES009, HRENRHENVV01");
+        assert_eq!(on_win("F", &[("COBDATA", "c:\\d1;c:\\d2")], &["c:\\d2\\F"], false), ok("c:\\d2\\F"));
+        // DIALECT"ACU" with COBDATA at Object COBOL 4.1: pages 2.3.1 and 2.3.7 are named too (MFN-030).
+        let acu_mapping = Mapping::MicroFocus { external: false, windows: Some(false), item: false, version: V::ObjectCobol, subpaths: true };
+        let acu = assigned_path_in(
+            "dir/f", acu_mapping, &in_env(&[("dd_dir", "/a;/b"), ("COBDATA", "/c")]), &c, &|ch: char| ch.to_string(), &|_: &Path| None,
+            &readable_of(&[]), &Search { searched: true, present: &readable_of(&[]) },
+        );
+        assert!(matches!(&acu, Err(Unlocated::Refused(w)) if w.contains("DIALECT\"ACU\"") && w.contains("(2.3.1, 2.3.7 of fhname (Object COBOL 4.1); BKFHFHNAMES009, HRENRHENVV01)")), "{acu:?}");
     }
 
     /// Device names of Micro Focus (device_name_detection, HRRTRHRTCF1S; デバイス名の割り当て, BKFHFHNAMES011; Table

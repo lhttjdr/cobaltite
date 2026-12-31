@@ -140,8 +140,8 @@ fn mapped_by_cobol_3_2_bb243390044_15145_51() {
     let b = format!("{d}/b");
     std::fs::create_dir_all(&a).unwrap();
     std::fs::create_dir_all(&b).unwrap();
-    let modes = line_program("\"$NOFILE\"", "    OPEN INPUT F DISPLAY S\n    OPEN OUTPUT F DISPLAY S\n    DELETE FILE F DISPLAY S\n    STOP RUN.");
-    assert_eq!(run_with(&modes, &[], "MF:OC-4.1", Some(Platform::Unix)), "35\n35\n35\n");
+    let modes = line_program("\"$NOFILE\"", "    OPEN INPUT F DISPLAY S\n    OPEN I-O F DISPLAY S\n    OPEN OUTPUT F DISPLAY S\n    DELETE FILE F DISPLAY S\n    STOP RUN.");
+    assert_eq!(run_with(&modes, &[], "MF:OC-4.1", Some(Platform::Unix)), "35\n35\n35\n35\n");
     let delete_missing = line_program("\"$NOFILE\"", "    DELETE FILE F DISPLAY S\n    STOP RUN.");
     assert_eq!(run_with(&delete_missing, &[], "MF:OC-4.1", Some(Platform::Unix)), "35\n");
     let io_prog = line_program("\"DIR/f.txt\"", "    OPEN INPUT F DISPLAY S\n    OPEN OUTPUT F DISPLAY S\n    OPEN EXTEND F DISPLAY S\n    STOP RUN.");

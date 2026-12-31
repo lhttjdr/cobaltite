@@ -310,7 +310,7 @@ Micro Focus はファイルを開く前に `ASSIGN` の名前をマップしま�
 
 `ASSIGN TO EXTERNAL UT-Z` では、最後のハイフンより後の部分が変数名です。`dd_`、`DD_`、次に `$` の変数、次に変数そのものを探します（2.3.2）。`$Z` と `Z` を別のファイルに設定したプログラムは、以前は `Z` のファイルを読みましたが、今は `$Z` のファイルを読みます。`Z` だけのときは変わりません。
 
-`OPEN` のときに、ファイルを作る前に次の場合は拒否されます。メッセージは次のとおりです。`file1` だけが設定された `$file1`、`$` だけまたは `$dir/file1`、`;`、パイプ、`&` を含む `$` の値、COBDATA があるときのリスト中の区切りのないパス、`;` で終わりファイルがその要素を除いた名前にあるリストです：
+`OPEN` のときに、ファイルを作る前に次の場合は拒否されます。メッセージは次のとおりです。`file1` だけが設定された `$file1`、`$` だけまたは `$dir/file1`、パイプか `&` を含む `$` の値（Object COBOL 4.1 では `;` も）、COBDATA があるときのリスト中の区切りのないパス、`;` で終わりファイルがその要素を除いた名前にあるリストです：
 
 ```text
 not supported: the file $F, with $, as F is set: 2.3.5 of fhname (Object COBOL 4.1) searches for the environment variable dd_F then "$F" and does not search for F, while later pages look for F (HHFLCHNAME06, mgfile)
@@ -322,7 +322,7 @@ not supported: the file DIR/f.txt, which is in none of the paths a/f.txt;b/f.txt
 
 Java は COBOL 3.2 を翻訳しません。`MF:COBOL-3.2` のファイルはプログラムの翻訳時に拒否されます。
 
-例には `$` のファイル、2 番目のパスにあるリストのファイル、最初のパスに作られるリストのファイル、変数のない `$` のファイル、EXTERNAL の `$Z` があります。`dd: 00`、`ONE`、`list: 00`、`TWO`、`made`、`none: 35`、`ext: 00`、`DOL` を表示し、`NEW` を書いた `a/g.txt` を作ります：
+規則ファイルは UNIX のプラットフォームを与えます。`DIR/f.txt` の区切り文字に必要です。例には `$` のファイル、2 番目のパスにあるリストのファイル、最初のパスに作られるリストのファイル、変数のない `$` のファイル、EXTERNAL の `$Z` があります。`dd: 00`、`ONE`、`list: 00`、`TWO`、`made`、`none: 35`、`ext: 00`、`DOL` を表示し、`NEW` を書いた `a/g.txt` を作ります：
 
 ```cobol
        identification division.
@@ -388,6 +388,13 @@ Java は COBOL 3.2 を翻訳しません。`MF:COBOL-3.2` のファイルはプ�
            stop run.
 ```
 
+```toml
+format = 1
+name = 'unix-mf'
+extends = ['MF']
+platform = 'unix'
+```
+
 ```sh
 mkdir -p a b
 printf 'ONE\n' > f1.txt
@@ -395,5 +402,5 @@ printf 'TWO\n' > b/f.txt
 printf 'DOL\n' > dol.txt
 printf 'LIT\n' > lit.txt
 env dd_FILE1=f1.txt dd_DIR='a;b;' Z=lit.txt '$Z=dol.txt' \
-    cobaltite run --dialect MF:OC-4.1 mfnames.cbl
+    cobaltite run --rules unix-mf.toml --dialect MF:OC-4.1 mfnames.cbl
 ```
