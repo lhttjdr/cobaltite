@@ -1132,6 +1132,7 @@ impl<'a> Translator<'a> {
         if let [s] = stores {
             if s.with.is_none() {
                 return self.unless_zero(&[value], |t| {
+                    t.shares_late(0)?;
                     t.asks_sign_of_zero = s.asks_sign_of_zero;
                     let before = t.unchecked;
                     t.unchecked = s.unchecked(before);

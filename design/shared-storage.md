@@ -2,7 +2,7 @@
 
 One question, asked by `run`, compiled programs, Java, `check`, `lint` and the graph, and the one place which answers it. Cases: [cases/shared-storage.tsv](cases/shared-storage.tsv). For users: [when two operands of a statement share storage](../docs/using/overlapping-operands.md).
 
-State: slices 1a, 1b and 2a of section 12 are in the code, the others are not. Section 2 tells what the parts did before them, with the lines of that tree. What is wrong today is `defect` in the table.
+State: slices 1a, 1b, 2a and 2b1 of section 12 are in the code, the others are not. Section 2 tells what the parts did before them, with the lines of that tree. What is wrong today is `defect` in the table.
 
 ## 1. Purpose and limits
 

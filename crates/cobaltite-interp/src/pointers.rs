@@ -224,12 +224,18 @@ impl<'a> Machine<'a> {
     // -- operations ----------------------------------------------------------
 
     pub(crate) fn point(&mut self, to: &[Place], at: &Address) -> Result1<()> {
+        let mut late = std::mem::take(&mut self.late_shares);
         let address = self.address(at)?;
-        to.iter().try_for_each(|p| self.put_address(p, address))?;
+        for (n, p) in to.iter().enumerate() {
+            self.shares_late(&mut late, n, None)?;
+            self.put_address(p, address)?;
+        }
         self.note_numbers(None)
     }
 
     pub(crate) fn point_by(&mut self, pointer: &Place, by: &Expression) -> Result1<()> {
+        let mut late = std::mem::take(&mut self.late_shares);
+        self.shares_late(&mut late, 0, None)?;
         let by = self.evaluate(by)?;
         let address = address_in(pointer, &self.memory[self.range(pointer)?]);
         let moved = match self.rules().pointers {

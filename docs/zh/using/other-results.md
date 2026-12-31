@@ -27,6 +27,7 @@
 | IBM、ISO 1985、RM/COBOL 和 Micro Focus：改变自己操作数下标的 [`INITIALIZE`](move-subscripts.md#initialize) | 后面的项使用改变后的下标 | 全部使用语句执行前的下标；如果会用到它而它无效，运行停止 | 需要改变后的下标时，为每个项各写一条 `INITIALIZE` |
 | IBM（Enterprise COBOL 6.4 第 470 页）、ISO 1985（ANSI X3.23-1985 VI-128）、Micro Focus（HRLHLHPDFC03）、RM/COBOL（RM/COBOL 12 第 195、423 页）和 Hitachi（ISO/IEC FCD 1989:2001 第 549 页）：[对多个索引名或索引数据项的 `SET`](move-subscripts.md#set)，或 `UP BY`、`DOWN BY`，其中前面的接收项改变了发送项或其下标，例如 `SET JX IX TO TI(JX)` | 后面的接收项得到改变后的下标所指的值 | 全部得到语句执行前的值 | 需要改变后的值时，为每个接收项各写一条 `SET` |
 | IBM：[对多个指针的 `SET`](move-subscripts.md#set)；IBM 和 Micro Focus：对多个对象引用的 `SET`，其中前面的一个位于后面接收项的下标的存储中 | 后面的接收项用改变后的下标确定 | 用语句执行前的下标确定 | 同上 |
+| IBM 和 Micro Focus：[共用存储的两个数据项之间的 `SET`](overlapping-operands.md#set-共用存储时)，例如把指针设到重定义它的指针 | 继续运行 | 运行停止，规则点为 `URR061` | 给其中一个单独的存储，或接受该规则点 |
 | GnuCOBOL：`MOVE P(I) TO N G`，把带下标、符号无效（如 `12A`）的 `USAGE DISPLAY` 数字送入多个数据项 | `P(I)` 中的符号也被改为有效 | `P(I)` 保持不变，与 cobc 3.2 相同；`G` 仍得到有效的数字 | 如果要改正 `P(I)`，先写 `MOVE P(I) TO N`，再写 `MOVE P(I) TO G` |
 | 使用 `URR061=unguaranteed` 的 IBM：向多个数据项的 [`MOVE`](overlapping-operands.md#按步骤的顺序继续运行)，其中一个已经改变了发送项，后面的一个从发送项内部开始 | 后面的接收项得到语句已经放在那里的内容 | 得到语句执行前的发送项 | 无需处理，或先把发送项送入单独的数据项 |
 | GnuCOBOL：[由带小数的数或除法算出的位置](strings-functions.md)，如 `A(W + W:1)` | 对总和截去小数 | 每个操作数和每个商都截去小数，与 cobc 3.2 相同 | 先把位置算到整数项中 |

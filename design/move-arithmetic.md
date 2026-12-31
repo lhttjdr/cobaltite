@@ -249,7 +249,7 @@ Java refuses, before it translates: NOTRUNC binary items, the signs of SIGN"EBCD
 - `ADD` or `SUBTRACT` of two operands to an item with decimals or in floating point changes nothing with `-std=ibm` and `mvs` in cobc 3.2; here the sum is added.
 
 - The same of INTO, where the READ or RETURN sets what numbers the element (HRLHLHPDFB02, HRLHLHPDFB04; IBM p. 453 and 459): checked where every element is within the record (FILES-548 to 551), else not.
-- SET, ACCEPT, JSON and XML statements of IBM (p. 327) are not checked for operands which share storage.
+- ACCEPT, JSON and XML statements of IBM (p. 327) are not checked for operands which share storage.
 - Java refuses a MOVE of IBM between a group with OCCURS DEPENDING ON and an item later in it.
 - `check` tells an overlap (`check.storage.shared`) only for whole items, by their descriptions; not for parts, tables, addresses, the fill of IBM or two items which one statement changes. Of a statement for a file it compares only the record with `FROM` or `INTO`, not `FILE STATUS`, `ADVANCING`, keys or the length of the record.
 - Java does not translate INITIALIZE with FILLER, VALUE or DEFAULT yet (NUM-413): the methods which it writes for INITIALIZE set zero and spaces, and none puts the VALUE of an item back. It is refused before anything is written.

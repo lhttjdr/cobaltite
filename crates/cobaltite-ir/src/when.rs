@@ -442,9 +442,10 @@ impl Turn {
         Turn { statement: Statement::of(s), operations: Vec::new(), groups: Vec::new(), found: Found::default(), added: size }
     }
 
-    /// The receivers of the operations of a MOVE so far, for the check of shared storage. Each pair of CORRESPONDING is a MOVE of its own.
-    pub(crate) fn changed_by_move(&self) -> Vec<Place> {
-        match self.statement == Some(Statement::Move) {
+    /// The receivers of the operations of a MOVE or SET so far, for the check of shared storage. Each pair of CORRESPONDING is a MOVE of its
+    /// own.
+    pub(crate) fn changed_before(&self) -> Vec<Place> {
+        match matches!(self.statement, Some(Statement::Move | Statement::Set)) {
             true => self.operations.iter().flat_map(|o| &o.changed).cloned().collect(),
             false => Vec::new(),
         }
@@ -567,10 +568,10 @@ impl Lowerer<'_> {
         self.turn.as_ref().and_then(|t| t.statement).is_some_and(|s| wanted(s, role, &self.rules).0 == When::Once)
     }
 
-    /// Notes an operation which is added to the program, for [`Self::check_turns`].
+    /// Notes an operation which is added to the program, for [`Self::check_turns`], and those of SET for [`Turn::changed_before`].
     pub(crate) fn note_turn(&mut self, operation: &Operation) {
         let finds_items_once = self.finds_items_once();
-        let Some(turn) = self.turn.as_mut().filter(|t| t.statement.is_some_and(Statement::is_asked)) else { return };
+        let Some(turn) = self.turn.as_mut().filter(|t| t.statement.is_some_and(|s| s.is_asked() || s == Statement::Set)) else { return };
         match (turn.statement == Some(Statement::Initialize), finds_items_once) {
             (true, true) => note_found(&mut turn.found, operation, turn.added),
             (true, false) => {}

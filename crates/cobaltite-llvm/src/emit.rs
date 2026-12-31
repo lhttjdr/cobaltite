@@ -2851,13 +2851,17 @@ impl<'a> Gen<'a> {
             Operation::Markup(m) => self.markup(m),
             Operation::Outside(what) => self.outside(what),
             Operation::Point { to, at } => {
+                let mut late = std::mem::take(&mut self.late_shares);
                 let address = self.address(at);
-                for p in to {
+                for (n, p) in to.iter().enumerate() {
+                    self.shares_late(&mut late, n);
                     self.put_address(p, &address);
                 }
                 self.note_numbers(None);
             }
             Operation::PointBy { pointer, by } => {
+                let mut late = std::mem::take(&mut self.late_shares);
+                self.shares_late(&mut late, 0);
                 let h = self.evaluate(by);
                 let a = self.place(pointer);
                 let address = self.call("i64", "cbl_get_address", &format!("ptr {}, i64 {}, i1 {}", a.ptr, a.len, is_little(pointer)));
