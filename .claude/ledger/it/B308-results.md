@@ -1,6 +1,6 @@
 # B308: results of the integration test
 
-**Not final, and `it` is not submitted.** Tip 9ccbcf715c (`batch308`): behind e7adb9f6de two commits for the speed, 11a1bf9f16 (`run`, in `cobaltite-interp`) and 9ccbcf715c (compiled programs, T1396, in `cobaltite-llvm` and `cobaltite-native`). Machines: pool, 32 cores unless told. Logs: `~/.cobaltite/logs/`. Product code is the same from 6433c349e0 up to e7adb9f6de: between them stand the docs commit e5f8b35476, two lines of `three_ways/differences.tsv` (5fd30de2cf) and the list `three_ways/results.tsv` (e7adb9f6de).
+**Not final, and `it` is not submitted.** Tip b6f2691c66 (`batch308`): behind e7adb9f6de two commits for the speed and the row CHK-169; 11a1bf9f16 (`run`, in `cobaltite-interp`) and 9ccbcf715c (compiled programs, T1396, in `cobaltite-llvm` and `cobaltite-native`). Machines: pool, 32 cores unless told. Logs: `~/.cobaltite/logs/`. Product code is the same from 6433c349e0 up to e7adb9f6de: between them stand the docs commit e5f8b35476, two lines of `three_ways/differences.tsv` (5fd30de2cf) and the list `three_ways/results.tsv` (e7adb9f6de).
 
 **The full test pm-20270101-000121 is not green** (`pm_green=no`; 6433c349e0, tree 5865333c50). No test of the product failed in it. What was red, and where it is green now:
 
@@ -55,9 +55,11 @@ Debug tests in all: 7003 in the full test and these 978 = **7981 passed**, 0 fai
 | Part | Result | Log |
 | --- | --- | --- |
 | `three_ways` whole, `COBALTITE_GOLDEN=full`, alone on its machine | 35 passed, 0 failed; 62,581 programs, each of the 2,646 differences has its line; `results_of_run`: 59,659 programs, 0 changed | `b308-final-ways-a.log` |
-| `two_runs`, `two_runs_sequences`, `compile`, tables, crates native and llvm, interp, Java | **1 red:** `file_cases::rows_of_checks_have_their_programs`. T1396 marked CHK-169 `java read` and `ok`; Java stops there with other words, which is `wrong` in the program and `yes`, `defect` in the table (as CHK-076). Not corrected yet; the program itself is right in `file_cases`. All else green | `b308-final-suites-a.log` |
+| `two_runs`, `two_runs_sequences`, `compile`, tables, crates native and llvm, interp, Java | **1 red:** `file_cases::rows_of_checks_have_their_programs`. T1396 marked CHK-169 `java read` and `ok`; Java stops there with other words, which is `wrong` in the program and `yes`, `defect` in the table. Corrected in b6f2691c66, and green there: `file_cases` 42, `design_cases` 5 (`b308-row-a.log`). All else green, 1,866 passed | `b308-final-suites-a.log` |
 | NIST compiled, full | IBM 392, GC 403, ISO 1985 403: as 307 | `b308-final-nist-a.log` |
-| `precheck.sh --no-tests --batch main` | ok, six steps | `b308-final-nist-a.log` |
+| `precheck.sh --no-tests --batch main` | ok, six steps; on b6f2691c66 its text step | `b308-final-nist-a.log` |
+| NIST in Java, full (b6f2691c66) | IBM 384, GC 387, ISO 1985 386 the same, 0 different: as 307 | `b308-nist-java-mq-a.log` |
+| MQ with a queue manager (b6f2691c66) | 20 + 8 | `b308-nist-java-mq-a.log` |
 
 `three_ways/results.tsv` does not have the three programs of CHK-169 to 171 yet: no fault for precheck.
 

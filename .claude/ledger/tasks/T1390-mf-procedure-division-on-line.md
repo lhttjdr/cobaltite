@@ -20,6 +20,8 @@ claims: [crates/cobaltite-cobol/, crates/cobaltite-semantics/]
 
 ## Log
 
+- 2027-01-01 04:49 internal-designer: design d0e0818ee3 in t1390, STR-371 to 402, proof whole. Point 6 of the feasibility check is refuted by the code: %only and %except are looked at when the parse is over; the parse is told of PROGID-COMMENT instead. Added: AUTHOR behind the name in Places, the paragraphs of the Environment Division, lost DATA headers in comments are told too, ID check.program.lost-header.
+
 - 2027-01-01 04:31 pm: study passed with six binding points; A and B in one delivery; design given out
 
 - 2027-01-01 04:30 feasibility-checker: study PASS, A then B, points 1 to 6 of studies/T1390.md "Feasibility" binding. No suite was run
@@ -29,6 +31,8 @@ claims: [crates/cobaltite-cobol/, crates/cobaltite-semantics/]
 - 2027-01-01 03:44 task-investigator: studies/T1390.md. The header is taken as a comment behind the program name (`programIdComment`, base.rs:580) in fixed and variable format, in every dialect; MF lets a missing division pass without a word. Behind AUTHOR the text is a comment by the pages and for cobc, so the brief is not right there: only the silence is the defect. Also found: LOCAL-STORAGE behind PROGRAM-ID gives 2 3 for 2 2; AUTHOR and a header in column 11. Two slices, about 3.5 h. No web search (the browser server does not start).
 
 ## Time
+
+- 2027-01-01 04:31 → 2027-01-01 04:49 internal-designer (design)
 
 - 2027-01-01 03:44 → 2027-01-01 04:30 feasibility-checker (about 40 min of it waiting for the pool)
 

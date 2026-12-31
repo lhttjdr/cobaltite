@@ -15,3 +15,5 @@ P10 A program without PROCEDURE DIVISION whose comment has such a header is told
 P11 `PROGRAM-ID. E.` alone still gives no word (`a_program_which_does_nothing_is_told`), nor a comment without a header in a program which has its PROCEDURE DIVISION.
 P12 A called program is told too (`e6` with AUTHOR before the header), once and not at each CALL.
 P13 The guide (en, zh, ja) has who runs now, who stops now (`v2`, `h2`, `v16`) and the message; `docs/evidence/README.md` has what was searched, and that the web was not.
+P14 (design review) A header in area A behind `PROGRAM-ID. A. AUTHOR. ME.` which is not in the list of `commentEntry` (WORKING-STORAGE, LINKAGE, LOCAL-STORAGE, FILE SECTION, SPECIAL-NAMES, without its division): it runs today, as `programIdComment` ends at every word in area A; does it run still? HRLHLHPDFX01: "the next line commencing in area A begins the next non-comment entry"; the list is the rule of OSVS alone.
+P15 (design review) A paragraph header behind the name whose text is no such paragraph (`PROGRAM-ID. A. SPECIAL-NAMES. NONE.`), in every dialect: ran, stops: row, page and way out.
