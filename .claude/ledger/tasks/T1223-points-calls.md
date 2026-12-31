@@ -11,10 +11,10 @@ worktree: /home/demo/Workspaces/koopa-rs-t1223-files
 branch: t1223-files
 claims: []
 batch: 304
-progress: 92
-updated: 2026-12-31 13:33
+progress: 95
+updated: 2026-12-31 14:16
 commits: [4ce3bb42b, d87ab6716, ae545fcc0]
-actual_min: 110
+actual_min: 155
 kind: code
 phases: [study, design, code, unit]
 ---
@@ -29,7 +29,7 @@ studies/points-web/calls-source.md. UCA082 before T1150: with CASE the default o
 - 2026-12-30 20:44 → 2026-12-30 20:49 semantics-engineer (code of 2a, begun)
 - 2026-12-30 21:03 → 2026-12-30 21:20 semantics-engineer (code of 2a and 2b)
 - 2026-12-30 23:24 → 2026-12-31 00:05 semantics-engineer (41 min)
-- 2026-12-31 13:05 → (open) semantics-engineer
+- 2026-12-31 13:05 → 2026-12-31 14:16 semantics-engineer (72 min)
 
 ## Log
 
@@ -58,6 +58,7 @@ studies/points-web/calls-source.md. UCA082 before T1150: with CASE the default o
 - 2026-12-31 02:45 semantics-engineer: code review return fixed in koopa-rs-t1223-files, commit a6de18f89 (on ed2888b66): (1) Java item CALL/CANCEL/entryCallback invoke test files as by_file does: routine names are no file (`CobolLibrary.routine`/`isRoutine`), names decoded and trimmed (`Cobol.trimmedName`, ASCII fold), Objects message decoded with `Cobol.Objects.textOfUtf8`, shared files on Windows NOCASE use the caller (`is_file_shared`); `refuses_routine` after; WHENEVER ... DO CALL checks routines before the file; (2) semantics `link_all` puts a program whose file name is its PROGRAM-ID once in `Settled`; (3) IR `refused_calls` and `keep_links_to_copies` ignore files (a description can answer before); (4) guide en/zh/ja Affected row for Java unlinked LINKAGE records; design lines 37/88 and table; calls.tsv rows 1560/1567/1568/1574/1586/1590/1657 and deleted CALLS-1767 (under 1560 to avoid T1193's 1767); tests added: calls-1560-ebcdic, calls-1567-level, calls-1568-unicode/nul, calls-1586-active/active-in-bar/unicode, calls-1657-item/cancel/invoke/cbl-or, file_names windows_and_two_files_in_other_letters_prcall and CALLS-1590 sticky/1024/described. Pool: file_name_cases 70/70, file_names 13/13, guide_program_names 11/11, semantics data_flow; logs selfcheck/T1223-logs/review-fixes.log (pool/20-tests3.log). Precheck `precheck.sh 43329fd9d` under way (pool/22-precheck.log).
 
 - 2026-12-31 13:05 semantics-engineer: resumed code loop on t1223-files. Rebased the three T1223 commits onto origin/main 118f80ca7 (T1236 merged in batch 305; old 43329fd9d dropped). Conflicts resolved: build.rs keeps main's units call and name_files; interp lib.rs Machine keeps main plus there_by; call_cases.rs keeps main's called/others and the file_name_cases test, creates parent folders for other files (a/FOO.cbl); graph calls.rs keeps results and files_named; calls.tsv has T1223 rows 1560-1662 and main's 1720-1756; graph-and-dataflow keeps GRF-142; design/mf-file-names-of-programs.md restored (main dropped it with the batch join). Amended review fixes: guide en/zh/ja affected list now includes a CALL or CANCEL by the name of a source file. Commits 4ce3bb42b, d87ab6716, ae545fcc0. Pool 25-rebased-tests.log: file_name_cases 70/70, file_names 13/13, guide_program_names 11/11, semantics data_flow 3/3, rules design_cases 5/5 docs_contents 3/3 manual_pages 3/3; selfcheck/T1223-logs/{unit,tests}.log; text precheck ok. Precheck origin/main under way.
+- 2026-12-31 14:16 semantics-engineer: precheck of ae545fcc0 against origin/main 118f80ca7: ok (824 s), all steps ok; selfcheck/T1223-logs/precheck.log. Selfcheck logs unit/tests fresh at ae545fcc0; T1223-code.tsv header and T1269 path fixed; gate proof whole. Resubmitted at gate.
 
 ## Result
 

@@ -63,7 +63,7 @@ function kanban(T, S, ui) {
   const batches = [...new Set(T.map(t => t.sprint || t.batch || ''))].sort((a, b) => (a === '') - (b === '') || Number(b) - Number(a));
   const newest = batches.find(b => b !== '') || '';
   const group = b => {
-    const L = T.filter(t => (t.sprint || t.batch || '') === b), key = b ? 'batch:' + b : 'backlog';
+    const L = T2.filter(t => (t.sprint || t.batch || '') === b), key = b ? 'batch:' + b : 'backlog';
     const shut = cols.has(key) ? true : (opened.has(key) ? false : b !== newest);
     const name = b ? `Sprint ${b}（第 ${b} 批）` : 'Backlog（未分配）';
     const counts = ['doing', 'blocked', 'merge'].map(k => [k, L.filter(t => columnOf(t) === k).length]).filter(([, n]) => n > 0)
@@ -71,11 +71,14 @@ function kanban(T, S, ui) {
     return `<section class="batch-group"><h4><button class="tw" data-toggle="${esc(key)}" title="${shut ? '展开' : '折叠'}">${shut ? '▸' : '▾'}</button>${esc(name)} <small>${L.length} 个${counts ? ' · ' + counts : ''}</small></h4>` +
       (shut ? '' : kanbanCols(L, S, ui, key)) + '</section>';
   };
-  const sprints = batches.filter(b => b !== ''), back = batches.includes('') ? T.filter(t => !(t.sprint || t.batch)) : [];
+  const sprints = batches.filter(b => b !== ''), back = batches.includes('') ? T2.filter(t => !(t.sprint || t.batch)) : [];
   const shutS = cols.has('sprints') ? true : !opened.has('sprints') && false;
   const shutB = cols.has('backlog') ? true : !opened.has('backlog');
-  return `<section class="layer"><h2><button class="tw" data-toggle="sprints">${shutS ? '▸' : '▾'}</button>Sprints（冲刺）<small>${sprints.length} 个批次，${sprints.reduce((a, b) => a + T.filter(t => (t.sprint || t.batch) === b).length, 0)} 个任务</small></h2>` +
-    (shutS ? '' : (sprints.length ? sprints.map(group).join('') : '<p class="note">没有批次</p>')) + '</section>' +
+  const recent = (S.archive || []).filter(t => t.state !== 'dropped' && t.end && S.now - t.end < 86400).sort((a, b) => b.end - a.end);
+  const T2 = T.filter(t => !closed(t));
+  const need = () => T2;
+  return `<section class="layer"><h2><button class="tw" data-toggle="sprints">${shutS ? '▸' : '▾'}</button>Sprints（冲刺）<small>${sprints.length} 个批次，${sprints.reduce((a, b) => a + T2.filter(t => (t.sprint || t.batch) === b).length, 0)} 个任务</small></h2>` +
+    (shutS ? '' : (sprints.length ? sprints.map(group).join('') : '<p class="note">没有批次</p>') + (recent.length ? `<section class="batch-group"><h4>近 24 小时完成 <small>${recent.length} 个</small></h4><div class="columns"><section class="column">${recent.map(card).join('')}</section></div></section>` : '')) + '</section>' +
     `<section class="layer layer-backlog"><h2><button class="tw" data-toggle="backlog">${shutB ? '▸' : '▾'}</button>Backlog（待办池）<small>${back.length} 个</small></h2>` +
     (shutB ? '' : (back.length ? kanbanCols(back, S, ui, 'backlog') : '<p class="note">没有待办任务</p>')) + '</section>';
 }
