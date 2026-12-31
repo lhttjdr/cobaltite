@@ -50,6 +50,7 @@ mod length;
 pub(crate) mod looked_at;
 mod lower;
 mod markup;
+pub mod moved;
 mod national;
 mod nested;
 mod objects;
@@ -237,7 +238,7 @@ pub struct Program {
     /// [MF] The parameters `ANY LENGTH` of its header, one for each which can be.
     pub any_lengths: Vec<AnyLengthParameter>,
     /// For each of these, the place which describes it, if it has a layout: what a CHAIN USING moves into.
-    pub parameter_places: Vec<Option<Place>>,
+    pub parameter_places: Vec<Option<moved::Described>>,
     /// For each name after USING of the header, which can be there twice: its parameter.
     pub takes: Takes,
     /// [MF] The parameters which only ENTRY statements name (HRLHLHPDF902). The first has the number after that of
@@ -547,7 +548,7 @@ impl Program {
             self.copied_parameters
                 .iter()
                 .any(|c| c.number == n)
-                .then(|| self.parameter_places.get(n).and_then(|p| p.as_ref()).map(|p| p.size))
+                .then(|| self.parameter_places.get(n).and_then(|p| p.as_ref()).map(|p| p.place.size))
                 .flatten()
         })
     }
@@ -1038,7 +1039,8 @@ pub enum End {
     /// [MF] CHAIN: passes control to another program as the main program of a new run unit, without return. The values of
     /// `arguments` are moved into the storage of the new run unit, and every program of the run is cancelled first. A target
     /// which is not found goes to `otherwise` if it is there, and ends the run otherwise (HRLHLHPDF806).
-    Chain { program: Operand, arguments: Vec<Argument>, otherwise: Option<BlockId> },
+    /// `moves`: how MOVE takes them.
+    Chain { program: Operand, arguments: Vec<Argument>, moves: Box<ChainMoves>, otherwise: Option<BlockId> },
     /// [MF] A reference to a function of the user ([`Unit::Function`], by its name): goes to `then` when the function comes back, whose
     /// returning item is `result`. An end of its own, as nothing of what a CALL can reach, as a library or a name in an item, is for it
     /// (HRLHLHCLANU045F004).
@@ -1090,6 +1092,15 @@ pub enum Returning {
     Item(Place),
     /// RETURNING OMITTED or NOTHING.
     Nothing,
+}
+
+/// [MF] What the MOVE of each operand of CHAIN USING to its parameter asks, but the parameter ([`chains::values`]).
+#[derive(Clone, Debug)]
+pub struct ChainMoves {
+    /// Of each operand.
+    pub senders: Vec<moved::Traits>,
+    /// Those at the statement.
+    pub rules: moved::MoveRules,
 }
 
 /// What a program is called with. BY CONTENT is a copy, made before.

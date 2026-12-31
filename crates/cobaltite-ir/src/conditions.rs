@@ -1641,15 +1641,15 @@ fn compared_with_literals(lowerer: &Lowerer, (a, a_dbcs): (Value, DbcsLiteral), 
         // [MF] With SPZERO too: no page tells which of the two counts for spaces (HRCDRHCDIR8T, HRCDRHCDIR64).
         if lowerer.spaces_zero == Some(true) {
             let text = format!("not supported: comparing {} with spaces in it, with HOST-NUMCOMPARE and SPZERO of Micro Focus, as no page tells which of the two counts then (HRCDRHCDIR8T, HRCDRHCDIR64)", p.name);
-            c = and(or(Condition::Not(Box::new(has_space(lowerer, &p))), Condition::Fail(text)), c);
+            c = and(or(Condition::Not(Box::new(has_space(lowerer.is_ebcdic(), &p))), Condition::Fail(text)), c);
         }
     }
     Ok(c)
 }
 
 /// [MF] SPZERO: whether a numeric item of USAGE DISPLAY has a space in it, in the characters of the program.
-pub(crate) fn has_space(lowerer: &Lowerer, p: &Place) -> Condition {
-    let space = if lowerer.is_ebcdic() { 0x40 } else { b' ' };
+pub(crate) fn has_space(is_ebcdic: bool, p: &Place) -> Condition {
+    let space = if is_ebcdic { 0x40 } else { b' ' };
     let others: Vec<u8> = (0..=255u8).filter(|b| *b != space).collect();
     Condition::Not(Box::new(Condition::Characters(p.clone(), others.into())))
 }

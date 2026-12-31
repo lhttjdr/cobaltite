@@ -790,7 +790,7 @@ the size of the system area of STOCK is not known, as that of addresses is not
 **Micro Focus 的 `CHAIN` 在 `cobaltite run` 和编译后的程序中执行。**它把控制权交给同一个运行中的另一个程序，使其成为新运行单元的主程序，并且不返回。Java 拒绝含 `CHAIN` 的程序（`not supported in Java: CHAIN is not executed yet`）；其他方言保持 `not supported: chain …`。该语句只属于 Micro Focus。
 
 - **目标**是字面量或字母数字数据项，其值为一个独立 `PROGRAM-ID` 的名字。转向发出 `CHAIN` 的程序自身、在另一个程序内部的程序，或 `ENTRY` 点名字，都会被拒绝（`HRLHLHPDF806`）。数据项中的名字在语句执行时查找，规则与 `CALL` 的 `CASE`、`FOLD-CALL-NAME`、`MAPNAME` 和 `TRUNCCALLNAME` 相同。
-- **`USING` 传递值。**`CHAIN "S" USING X` 用发出 `CHAIN` 的程序的 COBOL `MOVE` 规则，把每个标识符的值移入 `S` 头部的对应参数：按 PICTURE 和 USAGE 转换、截断与填充。手册页之间存在矛盾：`HRLHLHPDF806` 说该操作移动值，而 `HRLHLHPDF804` 按 `BY REFERENCE` 共享存储；以语句所在的页 `HRLHLHPDF806` 为准。值进入新运行单元的存储，而不是发出 `CHAIN` 的程序或其调用者的存储，所以以后再次调用这些程序不会改变它。
+- **`USING` 传递值。**`CHAIN "S" USING X` 用发出 `CHAIN` 的程序的 COBOL `MOVE` 规则，把每个标识符的值移入 `S` 头部的对应参数：按 PICTURE 和 USAGE 转换、截断与填充；其中一方是组时移动字节。[`MOVE` 不能做的会使运行停止](#chain-using-停止或得到另一个值的程序)。手册页之间存在矛盾：`HRLHLHPDF806` 说该操作移动值，而 `HRLHLHPDF804` 按 `BY REFERENCE` 共享存储；以语句所在的页 `HRLHLHPDF806` 为准。值进入新运行单元的存储，而不是发出 `CHAIN` 的程序或其调用者的存储，所以以后再次调用这些程序不会改变它。
 - **所有程序都被取消。**发出 `CHAIN` 的程序以及它调用过的每个程序都被取消（`HRLHLHPDF805`、`HRLHLHPDF806`）：文件被关闭，`CBL_ALLOC_MEM` 得到的存储被释放，程序再次运行时数据回到初始值。与 `CANCEL` 不同，正在活动的程序也会被取消。
 - **`EXIT PROGRAM` 在作为新主程序的程序中没有效果**：程序在它之后继续执行，`GOBACK` 或程序结束以它的 `RETURN-CODE` 或 `GOBACK GIVING` 的数据项结束运行。
 - **`ON EXCEPTION` 与 `ON OVERFLOW`** 在没有该名字的程序时执行短语，随后在 `END-CHAIN` 之后继续，此时不取消任何程序。没有短语时，运行以 `CHAIN: there is no program NAME` 停止。`HRLHLHPDF806` 允许 `CHAIN` 写程序的[文件名](program-names.md#a-program-called-by-the-name-of-its-file)，但尚不执行，有短语时也拒绝：`CHAIN of FOO, the file name of the program BAR, is not yet executed`。请写它的 `PROGRAM-ID` 的名字。即使写了短语，其他任何拒绝都会结束运行。
@@ -833,3 +833,84 @@ END PROGRAM S.
 - 运行的输入描述中有 `[opentp1]`（[OpenTP1](input/README.md#opentp1)）：`not supported: CHAIN in a run with [opentp1] is not yet executed: no page tells what CHAIN does with the open RPC, transaction and files of the OpenTP1 process`。
 - `CHAIN "S"`，而 `S` 的头带 `RETURNING`：`S gives back R with RETURNING, so it has to be called by another program`。
 - Java：`not supported in Java: CHAIN is not executed yet`。
+
+### CHAIN USING 停止或得到另一个值的程序
+
+**`CHAIN USING` 所做的与从该项到参数的 `MOVE` 相同。**`MOVE` 的页面（`HRLHLHPDFA02`）禁止的，运行在 `CHAIN` 处以 `MOVE` 的消息停止，此时还没有移动任何值；程序之前显示的内容保留。任何一侧是组时，参数得到字节。起作用的是发出 `CHAIN` 的程序的指令，不是目标程序的：`HOST-NUMMOVE`、`RM`、`TRUNC"ACU"`、`DE-EDIT"1"` 和 `SIGNDISCARD`。只涉及 Micro Focus，`run` 和编译后的程序。
+
+以下情况会停止：
+
+| 操作数与参数 | 旧版 Cobaltite | 消息 | 怎么做 |
+| --- | --- | --- | --- |
+| 带小数的数到 `PIC X`、`JUSTIFIED` 或字母数字编辑项 | 没有小数点的数字 | `P cannot receive a number with decimals` | 先 `MOVE` 到 `-(4)9.99` 这样的项，再传该项；只要数字时，传一个重定义它的 `PIC X` 项 |
+| 数或数字编辑项到 `PIC A` | 它的字符 | `A is numeric, so it cannot be moved to P, which is alphabetic` | 先 `MOVE` 到 `PIC X` 项，再传该项 |
+| `PIC A` 或字母数字编辑项到数、数字编辑项、`COMP-1` 或 `COMP-2` | 内容是数字时得到该数 | `A is alphabetic, so it cannot be moved to P, which is numeric` | 先 `MOVE` 到 `PIC X` 项，再传该项 |
+| `BINARY-CHAR`、`BINARY-SHORT`、`BINARY-LONG` 或 `BINARY-DOUBLE` 到 `PIC X`、字母数字编辑项或组 | 它的数字 | `A cannot be moved to P: an item of BINARY-CHAR, BINARY-SHORT, BINARY-LONG or BINARY-DOUBLE can only be moved to a numeric or numeric-edited item (HRLHLHPDFA02)` | 到字符项：先 `MOVE` 到位数足够容纳该类型的项（见下）。到组：把操作数放进一个组 |
+| 从 Visual COBOL 4.0 起，`PIC X(8)` 的 `COMP-X` 或 `COMP-5` 到字符项 | 18 位数字 | `not supported: A, PIC X(8) COMP-X or COMP-5, moved to characters, …`，带 `UAR021` | 先 `MOVE` 到 `PIC 9(20)`，再传该项；`PIC 9(18)` 与以前一样显示 18 位，更大的数会丢失前两位。也可以接受该点：`--unspecified UAR021=unguaranteed` |
+| `COMP-1` 或 `COMP-2` 到 `PIC X` | 内部错误 | `not supported: this MOVE to P, as only numbers are moved to and from floating point` | 先 `MOVE` 到数或数字编辑项，再传该项 |
+| 对象引用到 `PIC X` | 可以运行 | `A is an object reference, which is set with SET, not moved` | 没有办法：不存在这样的值 |
+| DBCS 项到更长的 `PIC X` | 可以运行 | `not supported: moving A to P, which would be padded: …` | 使用同样长度的参数 |
+| 数到 DBCS 项 | 可以运行 | `this cannot be moved to P, which is of class DBCS: …` | 使用 `PIC X` 参数 |
+| `RM`：字符到 `COMP`、`COMP-3` 或 `COMP-5` | 该数 | `not supported: moving characters to P with RM, as it is not of USAGE DISPLAY` | 用 `MOVE FUNCTION NUMVAL(A)` 移到一个数，再传它 |
+| `DE-EDIT"1"`：含空格、小数点或符号的数字编辑项到数 | 该数 | `not supported: moving A with DE-EDIT"1", …`，带 `UDI033` | 用 `MOVE FUNCTION NUMVAL(A)` 移到一个数，再传它 |
+| `HOST-NUMMOVE`（也包括由 `DIALECT"OS390"` 设定的）：含其他字符的 `USAGE DISPLAY` 数 | 它的字符，或错误 163 | `not supported: moving A with HOST-NUMMOVE, as its characters are not a valid number` | 先用 `IF A IS NOT NUMERIC` 检查，或给该项一个值 |
+
+以下情况继续运行，但得到另一个值：
+
+| 操作数与参数 | 旧版 Cobaltite | 现在 | 怎么做 |
+| --- | --- | --- | --- |
+| 数到组 | 它的数字，符号丢失 | 它的字节 | 需要数时，把组中的项作为参数 |
+| 组、或者含多个项或一个组的级别 66，到数或编辑项 | 该数，或错误 163 | 它的字节 | 传组中的项 |
+| `COMP-1`、`COMP-2` 或外部浮点项到组 | 内部错误，或被拒绝 | 它的字节 | 无需处理 |
+| 带 `OCCURS DEPENDING ON` 的组到 `JUSTIFIED` 或编辑参数 | 为所有出现次数补了空格 | 实际有的出现次数 | 无需处理 |
+| `RM`：字符到 `USAGE DISPLAY` 的 `PIC 9` | `0012` | `  12`，与 `MOVE` 相同 | `FUNCTION NUMVAL` |
+| `TRUNC"ACU"`：位数过多的数到 `COMP-5` | 全部数字 | 按 PICTURE 截断 | 使用位数更多的参数 |
+| 被转入的程序以另一种顺序用自己的参数继续 `CHAIN`，或它调用的程序又 `CHAIN` 回它 | 同一个值出现两次 | 每个参数得到自己的值 | 无需处理 |
+
+各二进制类型需要的位数：`BINARY-CHAR` 用 `PIC S9(3)`，`BINARY-SHORT` 用 `S9(5)`，`BINARY-LONG` 用 `S9(10)`，`BINARY-DOUBLE` 用 `S9(19)`；带 `UNSIGNED` 时为 `9(3)`、`9(5)`、`9(10)` 和 `9(20)`。参数至少要有同样的长度。
+
+下面的程序以 `A cannot be moved to P: an item of BINARY-CHAR, BINARY-SHORT, BINARY-LONG or BINARY-DOUBLE can only be moved to a numeric or numeric-edited item (HRLHLHPDFA02)` 停止：
+
+```cobol
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 A BINARY-LONG VALUE -12.
+PROCEDURE DIVISION.
+CHAIN "S" USING A.
+END PROGRAM M.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. S.
+DATA DIVISION.
+LINKAGE SECTION.
+01 P PIC X(12).
+PROCEDURE DIVISION USING P.
+DISPLAY "[" P "]"
+GOBACK.
+END PROGRAM S.
+```
+
+中间加一个项后显示 `[0000000012  ]`：
+
+```cobol
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 A BINARY-LONG VALUE -12.
+01 E PIC S9(10).
+PROCEDURE DIVISION.
+MOVE A TO E
+CHAIN "S" USING E.
+END PROGRAM M.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. S.
+DATA DIVISION.
+LINKAGE SECTION.
+01 P PIC X(12).
+PROCEDURE DIVISION USING P.
+DISPLAY "[" P "]"
+GOBACK.
+END PROGRAM S.
+```

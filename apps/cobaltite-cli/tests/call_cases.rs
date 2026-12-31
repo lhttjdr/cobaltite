@@ -10,7 +10,8 @@
 //! `string_turn_cases.txt` has those on operands of STRING and UNSTRING which are not there: `calls-1720-mf` is CALLS-1720 for Micro Focus.
 //! `mixed_dialects_cases.txt` has those with programs of two dialects: `called IBM` behind the dialect is that of the files in `sub`, which a
 //! program of Micro Focus can name only by a call prototype or a prototype with AS (HRLHLHPDF804). `contained_cases.txt` has those of
-//! `design/cases/calls.tsv` on programs within another one.
+//! `design/cases/calls.tsv` on programs within another one. `chain_values_cases.txt` has those on the values of CHAIN USING, and `level_66_cases.txt`
+//! those of `design/cases/move-arithmetic.tsv` on MOVE of a level 66 in several dialects.
 //!
 //! A case starts with `=== <id> <what it is> (<page>)`; `calls-012` is the row CALLS-012 of the table. The line after it has the status (`stops`: any but that of a program which ended
 //! well; with `windows` behind it that of Windows, which takes all of the number, where the others keep its low 8 bits), the dialect, and for compiled programs and Java `yes`, `no` (refused there, not yet, with the words of `--- not yet`: `not_yet/mod.rs`) or `wrong` (a known defect,
@@ -39,7 +40,10 @@ struct Case {
     status: Option<i32>,
     /// Both statuses as the row tells them, where that of Windows is another one: `status 7 (Windows: 263)`.
     on_both: Option<String>,
+    /// `GC+IBM` is GC with `--rules GC,GC+IBM`, and with a name which ends in `.toml` it has that rule file of this folder.
     dialect: String,
+    /// The encoding of the source, where it is not UTF-8.
+    encoding: Option<String>,
     /// The dialect of the files in `sub`, where that is another one, and their rule file.
     called: Option<String>,
     rules: Option<String>,
@@ -76,6 +80,7 @@ fn cases(file: &str) -> Vec<Case> {
             },
             on_both: facts.contains(&"windows").then(|| format!("status {} (Windows: {})", fact("status"), fact("windows"))),
             dialect: fact("dialect"),
+            encoding: facts.contains(&"encoding").then(|| fact("encoding")),
             called: facts.contains(&"called").then(|| fact("called")),
             rules: facts.contains(&"rules").then(|| fact("rules")),
             run: if facts.contains(&"run") { fact("run") } else { "yes".to_string() },
@@ -298,6 +303,37 @@ fn contained_cases() {
     all_ways("contained_cases.txt", 90);
 }
 
+/// [MF] CHAIN USING does what MOVE from the item to the parameter does, by the directives of the chaining program (HRLHLHPDF806, HRLHLHPDFA02):
+/// `calls-2010-packed` is one of CALLS-2010. Each belongs to a row which names this test.
+#[test]
+fn chain_values_cases() {
+    each_has_its_row("chain_values_cases.txt", "call_cases.rs::chain_values_cases");
+    // The guide has the messages with which it stops, up to what a point adds and to the reasons.
+    let all: String = cases("chain_values_cases.txt").iter().filter_map(|c| c.told.clone()).collect::<Vec<_>>().join("\n");
+    for page in [include_str!("../../../docs/using/calls.md"), include_str!("../../../docs/zh/using/calls.md"), include_str!("../../../docs/ja/using/calls.md")] {
+        let table = page.split_once("(`HRLHLHPDFA02`)").or(page.split_once("（`HRLHLHPDFA02`）")).unwrap().1.split("\n\n").find(|p| p.starts_with("| ")).unwrap();
+        let rows: Vec<&str> = table.lines().skip(2).map(|l| l.split(" | ").nth(2).unwrap().split('`').nth(1).unwrap().trim_end_matches(['…', ' '])).collect();
+        assert_eq!(rows.len(), 12);
+        for message in rows {
+            assert!(all.contains(message), "{message}");
+        }
+    }
+    all_ways("chain_values_cases.txt", 120);
+}
+
+/// A level 66 of several items, or of a group, is a group for MOVE (HRLHLHPDF40L; Enterprise COBOL 6.4 Language Reference, PDF p. 257; X3.23-1985,
+/// FIPS 21-2 PDF p. 271), but not for GnuCOBOL (cobc 3.2, measured): `num-786-ibm` is one of NUM-786. Each belongs to a row which names this test.
+#[test]
+fn level_66_cases() {
+    rows_are_those_of("level_66_cases.txt", "move-arithmetic.tsv", "call_cases.rs::level_66_cases");
+    // The guide has the program of one of them.
+    let example = cases("level_66_cases.txt").into_iter().find(|c| c.title.starts_with("num-786-guide-mf ")).unwrap().source;
+    for page in [include_str!("../../../docs/using/move.md"), include_str!("../../../docs/zh/using/move.md"), include_str!("../../../docs/ja/using/move.md")] {
+        assert!(page.replace('\r', "").contains(&format!("```cobol\n{example}```")));
+    }
+    all_ways("level_66_cases.txt", 15);
+}
+
 /// Each case of a file, of which there are more than `least`, in each way.
 fn all_ways(file: &str, least: usize) {
     let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("{}-{}", file.trim_end_matches(".txt"), std::process::id()));
@@ -329,8 +365,16 @@ fn all_ways(file: &str, least: usize) {
         c.arg(command);
         match case.called {
             Some(_) => c.args(["--project", ".."]),
-            None => c.args(["--format", "FREE", "--dialect"]).arg(&case.dialect),
+            None => c.args(["--format", "FREE", "--dialect"]).arg(case.dialect.split('+').next().unwrap()),
         };
+        match case.dialect.split_once('+') {
+            Some((_, file)) if file.ends_with(".toml") => drop(c.arg("--rules").arg(Path::new(env!("CARGO_MANIFEST_DIR")).join("tests").join(file))),
+            Some((dialect, _)) => drop(c.args(["--rules", &format!("{dialect},{}", case.dialect)])),
+            None => {}
+        }
+        if let Some(encoding) = &case.encoding {
+            c.args(["--encoding", encoding]);
+        }
         // A release, as MF:SX-2.2, whose storage pages were not read runs only with storage rules given.
         if case.called.is_none() && (case.dialect == "MF" || case.dialect.starts_with("MF:")) {
             c.arg("--rules").arg(&rules);

@@ -70,3 +70,32 @@ working-storage section.
 procedure division.
 move x to keep. move keep to b y. display y '/' x. stop run.
 ```
+
+## A level 66 of several items or of a group
+
+**In every dialect but GnuCOBOL a level 66 which renames several items, or a group, is a group for `MOVE`: its bytes are moved, without conversion.** (Micro Focus: HRLHLHPDF40L; Enterprise COBOL 6.4 Language Reference, p. 257 of the PDF; X3.23-1985, p. 271 of the PDF of FIPS 21-2.) This holds for `run`, compiled programs and Java.
+
+- Moved to a number or an edited item, it gave the number of its characters in an older version, or stopped with error 163.
+- A number moved to it gave its digits; now it gives its bytes, such as those of `COMP-3`, or its digits with the sign in the last one.
+- A level 66 which renames one elementary item is as that item, as before. With GnuCOBOL nothing changes: cobc 3.2 takes a level 66 as an alphanumeric item (measured).
+
+To have the number, move an item `PIC X` which redefines the same storage. This shows `[123  ]` and `[00123]`:
+
+```cobol
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 r.
+   05 b pic x(2) value "12".
+   05 c pic x value "3".
+66 a renames b thru c.
+01 x redefines r pic x(3).
+01 n pic 9(5).
+procedure division.
+move a to n
+display "[" n "]"
+move x to n
+display "[" n "]"
+goback.
+```

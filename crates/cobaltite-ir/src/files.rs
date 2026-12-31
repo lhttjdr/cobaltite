@@ -2054,7 +2054,7 @@ impl Lowerer<'_> {
         let is_dbcs = |p: &Place| matches!(&*p.kind, Kind::Dbcs(..));
         let is_value = matches!(&*item.kind, Kind::Number(_) | Kind::Floating(_) | Kind::Pointer(_) | Kind::Object | Kind::Bits(_)) || item.kind.numeric_editing().is_some();
         if !is_value && !is_dbcs(item) {
-            // MOVE to a DBCS item asks how long the sender is (`check_micro_focus_dbcs_move`): that of a whole record is known.
+            // MOVE to a DBCS item asks how long the sender is (`dbcs_move` of `moved.rs`): that of a whole record is known.
             return match f.length_read.as_ref().filter(|_| is_dbcs(to)) {
                 Some(length) => Sent::Item { item: whole(item.kind.clone(), size), bytes: Some(as_read(item.kind.clone(), size, length)) },
                 // Characters or a group whose description has an OCCURS DEPENDING ON: the shorter of the length read and the description.

@@ -978,7 +978,7 @@ unspecified = { rules = { UOO = "unguaranteed" } }
   - テスト：`positions_ending_in_half_uar023_sc27_8714_p110` と `positions_with_decimals_uar024_rm_p199`（`apps/cobaltite-cli/tests/strings_dialects.rs`）
 - `UAR020` ～ `UAR022`（MF）：桁数や符号をどのページも述べていない数。MF では実測してよい情報源がないため、`measured` は拒否します。対処：[使い方](using/numbers.md#負の符号を持つゼロ)。調査の記録は[証拠](../evidence/micro-focus.md#mf-numbers-left-over)にあります。
   - `UAR020`：桁数が偶数の `COMP-3` か桁数が奇数の `COMP-6` で、最初の半バイトがゼロでないもの。たとえば `PIC 9(4) COMP-3` の `X"12345F"`（[対処](using/numbers.md#ゼロでない使わない半バイト)）。使わない半バイトはゼロなので（HRLHLHCLANU942）、内容は無効で、結果は未定義です（HRLHLHDPF60RU033）。その数を読む文、または `NUMERIC` を検査する文で拒否します。`unguaranteed` はその半バイトを除き、警告を出します。
-  - `UAR021`：4.0 以降で、`PIC X(8)` の `COMP-X` や `COMP-5` を文字へ `MOVE` するとき、または文字と比較するときに 18 桁か 19 桁か。HRLHLHPDF40Q は 8 バイトに両方を挙げています。実行の前に拒否します。`unguaranteed` は 18 桁とし、警告を出します。3.0 までのページは 18 桁と述べているので、この点には当たりません。
+  - `UAR021`：4.0 以降で、`PIC X(8)` の `COMP-X` や `COMP-5` を文字へ `MOVE` や `CHAIN USING` で移すとき、または文字と比較するときに 18 桁か 19 桁か。HRLHLHPDF40Q は 8 バイトに両方を挙げています。実行の前に拒否しますが、`CHAIN USING` は文のところで拒否します。`unguaranteed` は 18 桁とし、警告を出します。3.0 までのページは 18 桁と述べているので、この点には当たりません。
   - `UAR022`：負の符号を持つゼロを、符号を表示する数字編集項目へ `MOVE` するとき、またはそのような項目から `MOVE` するときに、負として扱うか（HRLHLHPDF40G、HRLHLHDPF60RS005）。その文で拒否します。`unguaranteed` は符号のないゼロとし、警告を出します。
   - テスト：`arithmetic_cases`（`apps/cobaltite-cli/tests/arithmetic_cases.rs`、NUM-372、NUM-373、NUM-375、NUM-379 ～ NUM-381）と `eight_bytes_by_version_hrlhlhpdf40q`。
 - `UAR027`（IBM、RM/COBOL、ISO 1985）：どの桁も使わない最初の半バイトがゼロ以外の数字であるパック項目。たとえば `PIC 9(4) COMP-3` の `X"12345F"` や `PIC 9(3) COMP-6` の `X"1234"`。その値はどのページも述べていません。調査の記録は[証拠](../evidence/README.md#unused-half-byte-of-packed-items)にあります。その数を読む文で拒否します。`unguaranteed` はその半バイトを除き、警告を出します。[対処](using/numbers.md#ゼロでない使わない半バイト)。

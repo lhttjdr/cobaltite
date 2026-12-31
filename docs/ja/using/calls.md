@@ -790,7 +790,7 @@ the size of the system area of STOCK is not known, as that of addresses is not
 **Micro Focus の `CHAIN` は `cobaltite run` とコンパイル済みプログラムで実行されます。**ある実行のうちの別のプログラムに制御を渡し、新しい実行単位のメインプログラムとして走らせ、戻りません。Java は `CHAIN` を含むプログラムを拒否します（`not supported in Java: CHAIN is not executed yet`）。他の方言では `not supported: chain …` のままです。この文は Micro Focus だけのものです。
 
 - **対象**は、独立した `PROGRAM-ID` の名前を値とする字面または英数字項目です。`CHAIN` を実行するプログラム自身、別のプログラムの中にあるプログラム、`ENTRY` 点の名前への `CHAIN` は拒否されます（`HRLHLHPDF806`）。項目の中の名前は文の実行時に、`CALL` と同じく `CASE`、`FOLD-CALL-NAME`、`MAPNAME`、`TRUNCCALLNAME` の規則で探します。
-- **`USING` は値を移します。**`CHAIN "S" USING X` は、`CHAIN` を実行するプログラムの COBOL の `MOVE` の規則で、各識別子の値を `S` のヘッダの対応する仮引数へ移します。PICTURE と USAGE による変換、切り捨て、埋め字を行います。マニュアルのページは矛盾しています。`HRLHLHPDF806` は操作が値を移すと述べ、`HRLHLHPDF804` は `BY REFERENCE` で記憶域を共有すると述べます。文のページである `HRLHLHPDF806` が優先します。値は新しい実行単位の記憶域に入り、`CHAIN` を実行したプログラムやその呼び出し元の記憶域には入らないので、それらを後で呼び直しても変わりません。
+- **`USING` は値を移します。**`CHAIN "S" USING X` は、`CHAIN` を実行するプログラムの COBOL の `MOVE` の規則で、各識別子の値を `S` のヘッダの対応する仮引数へ移します。PICTURE と USAGE による変換、切り捨て、埋め字を行い、どちらかが集団項目ならバイトを移します。[`MOVE` にできないことは実行を止めます](#chain-using-が止まるまたは別の値になるプログラム)。マニュアルのページは矛盾しています。`HRLHLHPDF806` は操作が値を移すと述べ、`HRLHLHPDF804` は `BY REFERENCE` で記憶域を共有すると述べます。文のページである `HRLHLHPDF806` が優先します。値は新しい実行単位の記憶域に入り、`CHAIN` を実行したプログラムやその呼び出し元の記憶域には入らないので、それらを後で呼び直しても変わりません。
 - **すべてのプログラムが取り消されます。**`CHAIN` を実行するプログラムと、それが呼んだすべてのプログラムが取り消されます（`HRLHLHPDF805`、`HRLHLHPDF806`）。ファイルは閉じられ、`CBL_ALLOC_MEM` の記憶域は解放され、プログラムが再び走るときデータは初期値です。`CANCEL` と違い、活動中のプログラムも取り消されます。
 - **`EXIT PROGRAM` は新しいメインプログラムで効力を持ちません。**その後の文から続き、`GOBACK` またはプログラムの終わりが、その `RETURN-CODE` または `GOBACK GIVING` の項目で実行を終えます。
 - **`ON EXCEPTION` と `ON OVERFLOW`** は、その名前のプログラムがないときに句を実行し、`END-CHAIN` の後から続けます。このとき何も取り消されません。句がなければ実行は `CHAIN: there is no program NAME` で止まります。`HRLHLHPDF806` は `CHAIN` にプログラムの[ファイルの名前](program-names.md#a-program-called-by-the-name-of-its-file)を書くことを許していますが、まだ実行せず、句があっても拒否します：`CHAIN of FOO, the file name of the program BAR, is not yet executed`。`PROGRAM-ID` の名前を書いてください。句があっても、他の拒否は実行を終えます。
@@ -833,3 +833,84 @@ END PROGRAM S.
 - 入力の記述に `[opentp1]` がある実行（[OpenTP1](input/README.md#opentp1)）：`not supported: CHAIN in a run with [opentp1] is not yet executed: no page tells what CHAIN does with the open RPC, transaction and files of the OpenTP1 process`。
 - `CHAIN "S"` で `S` のヘッダに `RETURNING` がある：`S gives back R with RETURNING, so it has to be called by another program`。
 - Java：`not supported in Java: CHAIN is not executed yet`。
+
+### CHAIN USING が止まる、または別の値になるプログラム
+
+**`CHAIN USING` は、項目から仮引数への `MOVE` と同じことをします。**`MOVE` のページ（`HRLHLHPDFA02`）が禁じるものは、値を移す前に、`CHAIN` のところで `MOVE` のメッセージを出して実行が止まります。それまでの表示は残ります。どちらかが集団項目なら、仮引数にはバイトが入ります。効くのは `CHAIN` を実行するプログラムの指令で、対象のプログラムのものではありません：`HOST-NUMMOVE`、`RM`、`TRUNC"ACU"`、`DE-EDIT"1"`、`SIGNDISCARD`。Micro Focus の `run` とコンパイルしたプログラムだけです。
+
+止まるもの：
+
+| 作用対象と仮引数 | 以前の Cobaltite | メッセージ | すること |
+| --- | --- | --- | --- |
+| 小数のある数を `PIC X`、`JUSTIFIED`、英数字編集項目へ | 小数点のない数字 | `P cannot receive a number with decimals` | `-(4)9.99` のような項目へ `MOVE` し、それを渡す。数字だけなら、それを再定義する `PIC X` の項目を渡す |
+| 数または数字編集項目を `PIC A` へ | その文字 | `A is numeric, so it cannot be moved to P, which is alphabetic` | `PIC X` の項目へ `MOVE` し、それを渡す |
+| `PIC A` または英数字編集項目を数、数字編集項目、`COMP-1`、`COMP-2` へ | 数字が入っていればその数 | `A is alphabetic, so it cannot be moved to P, which is numeric` | `PIC X` の項目へ `MOVE` し、それを渡す |
+| `BINARY-CHAR`、`BINARY-SHORT`、`BINARY-LONG`、`BINARY-DOUBLE` を `PIC X`、英数字編集項目、集団項目へ | その数字 | `A cannot be moved to P: an item of BINARY-CHAR, BINARY-SHORT, BINARY-LONG or BINARY-DOUBLE can only be moved to a numeric or numeric-edited item (HRLHLHPDFA02)` | 文字へは、その型のすべての桁を持つ項目（下を参照）へ `MOVE` する。集団項目へは、作用対象を集団の中の項目にする |
+| Visual COBOL 4.0 以降で、`PIC X(8)` の `COMP-X` や `COMP-5` を文字へ | 18 桁 | `not supported: A, PIC X(8) COMP-X or COMP-5, moved to characters, …`（`UAR021`） | `PIC 9(20)` へ `MOVE` し、それを渡す。`PIC 9(18)` は以前と同じ 18 桁を示し、より大きな数の先頭 2 桁を失う。または、この点を受け入れる：`--unspecified UAR021=unguaranteed` |
+| `COMP-1` または `COMP-2` を `PIC X` へ | 内部エラー | `not supported: this MOVE to P, as only numbers are moved to and from floating point` | 数または数字編集項目へ `MOVE` し、それを渡す |
+| オブジェクト参照を `PIC X` へ | 動いた | `A is an object reference, which is set with SET, not moved` | なし：そのような値はない |
+| DBCS の項目をより長い `PIC X` へ | 動いた | `not supported: moving A to P, which would be padded: …` | 同じ長さの仮引数にする |
+| 数を DBCS の項目へ | 動いた | `this cannot be moved to P, which is of class DBCS: …` | `PIC X` の仮引数にする |
+| `RM`：文字を `COMP`、`COMP-3`、`COMP-5` へ | その数 | `not supported: moving characters to P with RM, as it is not of USAGE DISPLAY` | `MOVE FUNCTION NUMVAL(A)` で数の項目へ移し、それを渡す |
+| `DE-EDIT"1"`：空白、小数点、符号のある数字編集項目を数へ | その数 | `not supported: moving A with DE-EDIT"1", …`（`UDI033`） | `MOVE FUNCTION NUMVAL(A)` で数の項目へ移し、それを渡す |
+| `HOST-NUMMOVE`（`DIALECT"OS390"` によるものも）：他の文字が入った `USAGE DISPLAY` の数 | その文字、またはエラー 163 | `not supported: moving A with HOST-NUMMOVE, as its characters are not a valid number` | 先に `IF A IS NOT NUMERIC` で調べるか、項目に値を入れる |
+
+別の値で続くもの：
+
+| 作用対象と仮引数 | 以前の Cobaltite | 現在 | すること |
+| --- | --- | --- | --- |
+| 数を集団項目へ | その数字。符号は失われた | そのバイト | 数が必要なら、集団の中の項目を仮引数にする |
+| 集団項目、または複数の項目か集団のレベル 66 を、数または編集項目へ | その数、またはエラー 163 | そのバイト | 集団の中の項目を渡す |
+| `COMP-1`、`COMP-2`、外部浮動小数点項目を集団項目へ | 内部エラー、または拒否 | そのバイト | 何もしない |
+| `OCCURS DEPENDING ON` のある集団項目を `JUSTIFIED` または編集の仮引数へ | すべての反復の分の空白が付いた | 実際にある反復だけ | 何もしない |
+| `RM`：文字を `USAGE DISPLAY` の `PIC 9` へ | `0012` | `MOVE` と同じ `  12` | `FUNCTION NUMVAL` |
+| `TRUNC"ACU"`：桁の多すぎる数を `COMP-5` へ | すべての桁 | PICTURE に合わせて切り捨て | 桁の多い仮引数にする |
+| 自分の仮引数を別の順で渡してさらに `CHAIN` するプログラム、または呼んだプログラムがそこへ `CHAIN` で戻るもの | 同じ値が 2 度 | 仮引数ごとにその値 | 何もしない |
+
+2 進の型のすべての桁を持つ項目は、`BINARY-CHAR` に `PIC S9(3)`、`BINARY-SHORT` に `S9(5)`、`BINARY-LONG` に `S9(10)`、`BINARY-DOUBLE` に `S9(19)`、`UNSIGNED` ならそれぞれ `9(3)`、`9(5)`、`9(10)`、`9(20)` です。仮引数は少なくとも同じ長さにします。
+
+次のプログラムは `A cannot be moved to P: an item of BINARY-CHAR, BINARY-SHORT, BINARY-LONG or BINARY-DOUBLE can only be moved to a numeric or numeric-edited item (HRLHLHPDFA02)` で止まります：
+
+```cobol
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 A BINARY-LONG VALUE -12.
+PROCEDURE DIVISION.
+CHAIN "S" USING A.
+END PROGRAM M.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. S.
+DATA DIVISION.
+LINKAGE SECTION.
+01 P PIC X(12).
+PROCEDURE DIVISION USING P.
+DISPLAY "[" P "]"
+GOBACK.
+END PROGRAM S.
+```
+
+間に項目を置くと `[0000000012  ]` を表示します：
+
+```cobol
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 A BINARY-LONG VALUE -12.
+01 E PIC S9(10).
+PROCEDURE DIVISION.
+MOVE A TO E
+CHAIN "S" USING E.
+END PROGRAM M.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. S.
+DATA DIVISION.
+LINKAGE SECTION.
+01 P PIC X(12).
+PROCEDURE DIVISION USING P.
+DISPLAY "[" P "]"
+GOBACK.
+END PROGRAM S.
+```

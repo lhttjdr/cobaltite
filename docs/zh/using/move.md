@@ -72,3 +72,32 @@ working-storage section.
 procedure division.
 move x to keep. move keep to b y. display y '/' x. stop run.
 ```
+
+## 多个项或一个组的级别 66
+
+**除 GnuCOBOL 外，在所有方言中，重命名多个项或一个组的级别 66 对 `MOVE` 来说是组：移动它的字节，不做转换。**（Micro Focus：HRLHLHPDF40L；Enterprise COBOL 6.4 Language Reference，PDF 第 257 页；X3.23-1985，FIPS 21-2 的 PDF 第 271 页。）`run`、编译后的程序和 Java 都是如此。
+
+- 移到数或编辑项时，旧版把它的字符当作数，或以错误 163 停止。
+- 数移到它时，旧版给出数字；现在给出字节，例如 `COMP-3` 的字节或带符号的字节。
+- 只重命名一个基本项的级别 66 与该项相同，和以前一样。GnuCOBOL 没有变化：cobc 3.2 把级别 66 当作字母数字项（实测）。
+
+需要数时，移动一个重定义同一存储的 `PIC X` 项。下面的程序显示 `[123  ]` 和 `[00123]`：
+
+```cobol
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 r.
+   05 b pic x(2) value "12".
+   05 c pic x value "3".
+66 a renames b thru c.
+01 x redefines r pic x(3).
+01 n pic 9(5).
+procedure division.
+move a to n
+display "[" n "]"
+move x to n
+display "[" n "]"
+goback.
+```

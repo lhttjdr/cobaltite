@@ -72,3 +72,32 @@ working-storage section.
 procedure division.
 move x to keep. move keep to b y. display y '/' x. stop run.
 ```
+
+## 複数の項目または集団のレベル 66
+
+**GnuCOBOL 以外のすべての方言で、複数の項目または集団を改名するレベル 66 は、`MOVE` では集団項目です。変換せずにバイトを移します。**（Micro Focus：HRLHLHPDF40L。Enterprise COBOL 6.4 Language Reference、PDF の 257 ページ。X3.23-1985、FIPS 21-2 の PDF の 271 ページ。）`run`、コンパイルしたプログラム、Java のどれでも同じです。
+
+- 数や編集項目へ移すと、古い版ではその文字を数としたか、エラー 163 で止まりました。
+- 数をそこへ移すと、古い版では数字が入りました。今はバイトが入ります。`COMP-3` のバイトや、符号の付いたバイトです。
+- 基本項目 1 つを改名するレベル 66 は、以前と同じくその項目と同じです。GnuCOBOL では何も変わりません。cobc 3.2 はレベル 66 を英数字項目とします（実測）。
+
+数が必要なら、同じ記憶域を再定義する `PIC X` の項目を移します。次のプログラムは `[123  ]` と `[00123]` を表示します：
+
+```cobol
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 r.
+   05 b pic x(2) value "12".
+   05 c pic x value "3".
+66 a renames b thru c.
+01 x redefines r pic x(3).
+01 n pic 9(5).
+procedure division.
+move a to n
+display "[" n "]"
+move x to n
+display "[" n "]"
+goback.
+```

@@ -978,7 +978,7 @@ unspecified = { rules = { UOO = "unguaranteed" } }
   - 测试：`positions_ending_in_half_uar023_sc27_8714_p110` 和 `positions_with_decimals_uar024_rm_p199`（`apps/cobaltite-cli/tests/strings_dialects.rs`）
 - `UAR020` 到 `UAR022`（MF）：没有页面说明位数或符号的数字。`measured` 拒绝，因为 MF 没有允许实测的来源。应该怎么做：[使用说明](using/numbers.md#带负号的零)。查找记录见[证据](../evidence/micro-focus.md#mf-numbers-left-over)。
   - `UAR020`：位数为偶数的 `COMP-3` 或位数为奇数的 `COMP-6`，第一个半字节不为零，例如 `PIC 9(4) COMP-3` 中的 `X"12345F"`（[应该怎么做](using/numbers.md#不为零的未使用半字节)）。未使用的半字节应为零（HRLHLHCLANU942），所以内容无效，结果未定义（HRLHLHDPF60RU033）。在读取该数字或对其做 `NUMERIC` 测试的语句处拒绝；`unguaranteed` 忽略该半字节，并给出警告。
-  - `UAR021`：从 4.0 起，`PIC X(8)` 的 `COMP-X` 或 `COMP-5` 在 `MOVE` 到字符项或与字符比较时有 18 位还是 19 位。HRLHLHPDF40Q 对 8 字节同时列出两者。在运行之前拒绝；`unguaranteed` 取 18 位，并给出警告。3.0 及以前的页面写明 18 位，不是未定点。
+  - `UAR021`：从 4.0 起，`PIC X(8)` 的 `COMP-X` 或 `COMP-5` 在 `MOVE` 或 `CHAIN USING` 到字符项，或与字符比较时有 18 位还是 19 位。HRLHLHPDF40Q 对 8 字节同时列出两者。在运行之前拒绝，`CHAIN USING` 则在语句处拒绝；`unguaranteed` 取 18 位，并给出警告。3.0 及以前的页面写明 18 位，不是未定点。
   - `UAR022`：带负号的零 `MOVE` 到显示符号的数字编辑项，或从这种项 `MOVE` 出来时，是否算作负数（HRLHLHPDF40G、HRLHLHDPF60RS005）。在该语句处拒绝；`unguaranteed` 取不带符号的零，并给出警告。
   - 测试：`arithmetic_cases`（`apps/cobaltite-cli/tests/arithmetic_cases.rs`，NUM-372、NUM-373、NUM-375、NUM-379 到 NUM-381）和 `eight_bytes_by_version_hrlhlhpdf40q`。
 - `UAR027`（IBM、RM/COBOL、ISO 1985）：压缩项的第一个半字节不属于任何一位数字，却是零以外的数字，例如 `PIC 9(4) COMP-3` 中的 `X"12345F"`，或 `PIC 9(3) COMP-6` 中的 `X"1234"`。没有页面说明它的值；查找记录见[证据](../evidence/README.md#unused-half-byte-of-packed-items)。在读取该数字的语句处拒绝；`unguaranteed` 忽略该半字节，并给出警告。[应该怎么做](using/numbers.md#不为零的未使用半字节)。

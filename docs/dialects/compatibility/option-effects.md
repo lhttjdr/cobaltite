@@ -258,7 +258,7 @@ Part of [Versions and what is supported](README.md). Related: [all docs](../../R
   the notes of 12.0, which tell that from then on a `MOVE` to a `COMP-5` item cuts the number in decimal (page 23 of
   the Cumulative Changes).
   - It sets `run.comp-5-moves = "picture"`: a `MOVE`, also `MOVE CORRESPONDING` and the `MOVE`
-    of a function, `INTO` of `READ` and `RETURN` and `FROM` of `WRITE`, `REWRITE` and `RELEASE`, cuts the number to the
+    of a function, `INTO` of `READ` and `RETURN`, `FROM` of `WRITE`, `REWRITE` and `RELEASE`, and `CHAIN USING`, cuts the number to the
     digits of the picture of a `COMP-5` item, also in Java; arithmetic does not. A group is moved with its bytes.
   - For `COMP`,
     `BINARY` and `COMP-4` no page of Micro Focus tells what it does. ACUCOBOL-GT without truncation options has "full
@@ -769,7 +769,7 @@ Part of [Versions and what is supported](README.md). Related: [all docs](../../R
   and so is such a name after a sentence without its period, for which the page only tells that the message is less
   severe. Without it sentences can start in area A as well.
 - `HOST-NUMMOVE` and `HOST-NUMCOMPARE` of Micro Focus (HRCDRHCDIR8U, 8T): a `MOVE` from a numeric item of
-  `USAGE DISPLAY`, also by `INTO` of `READ` and `RETURN` and by `FROM` of `WRITE`, `REWRITE` and `RELEASE`, and a
+  `USAGE DISPLAY`, also by `INTO` of `READ` and `RETURN`, by `FROM` of `WRITE`, `REWRITE` and `RELEASE` and by `CHAIN USING`, and a
   comparison with one, stop the program when its characters are not a valid number. The pages
   only tell that they are like the mainframe for "a subset" of such moves and comparisons, not "100%", and in the same
   words both that they avoid run-time error 163 and that they give it where the mainframe has S0C7. Valid numbers are

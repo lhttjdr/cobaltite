@@ -197,7 +197,7 @@ impl Lowerer<'_> {
         let place = self.any_place(node, length)?;
         match &*place.kind {
             Kind::Pointer(_) => error(node, format!("{} is a pointer, and cannot be used here", place.name)),
-            Kind::Object => error(node, format!("{} is an object reference, which only SET, INVOKE and conditions can have", place.name)),
+            Kind::Object => error(node, crate::moved::object_received(&place.name)),
             _ => Ok(place),
         }
     }

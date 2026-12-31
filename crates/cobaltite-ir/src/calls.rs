@@ -649,12 +649,13 @@ impl Lowerer<'_> {
     }
 
     /// For each name of `parameters`, the place which describes it, if it has a layout: what a CHAIN USING moves into.
-    pub fn parameter_places(&self) -> Vec<Option<Place>> {
+    pub fn parameter_places(&self) -> Vec<Option<crate::moved::Described>> {
         self.parameters
             .iter()
             .map(|&i| {
                 let node = &self.program.items[i].node;
-                self.record(i, node, Length::Returned).ok()
+                let place = self.record(i, node, Length::Returned).ok()?;
+                Some(crate::moved::Described { traits: self.traits(&place), place })
             })
             .collect()
     }
@@ -920,7 +921,7 @@ impl Lowerer<'_> {
             return error(s, cobaltite_runtime::statements::chain_nested());
         }
         self.needs("run.program-names", s)?;
-        let (mut program, mut arguments, mut failed) = (None, Vec::new(), None);
+        let (mut program, mut arguments, mut senders, mut failed) = (None, Vec::new(), Vec::new(), None);
         let (mut is_item, mut has_using) = (false, false);
         for n in nodes(s) {
             match n.name().unwrap_or_default() {
@@ -943,7 +944,7 @@ impl Lowerer<'_> {
                     if is_item {
                         return error(&n, cobaltite_runtime::statements::chain_item_using());
                     }
-                    arguments = self.chain_using(&n, s)?;
+                    (arguments, senders) = self.chain_using(&n, s)?;
                 }
                 "onException" | "onOverflow" if nodes(&n).len() == 1 => failed = Some(part(&n, "nestedStatements")?),
                 "end" => {}
@@ -957,14 +958,15 @@ impl Lowerer<'_> {
         let after = self.block();
         let otherwise = failed.is_some().then(|| self.block());
         self.cases = Some(crate::statements::Cases::yes("exception"));
-        self.end(End::Chain { program, arguments, otherwise }, s, after);
+        let moves = Box::new(crate::ChainMoves { senders, rules: self.move_rules(s) });
+        self.end(End::Chain { program, arguments, moves, otherwise }, s, after);
         self.body(otherwise.unwrap_or(after), failed, after, s, context);
         Ok(())
     }
 
     /// The operands of `USING` of CHAIN: identifiers BY REFERENCE only in this slice; every other form is refused
-    /// naming it (design/calls.md).
-    fn chain_using(&mut self, using: &Rc<Tree>, s: &Rc<Tree>) -> Result<Vec<Argument>> {
+    /// naming it (design/calls.md). Each with what the MOVE to its parameter asks of it.
+    fn chain_using(&mut self, using: &Rc<Tree>, s: &Rc<Tree>) -> Result<(Vec<Argument>, Vec<crate::moved::Traits>)> {
         #[derive(Clone, Copy, PartialEq)]
         enum Mode {
             Reference,
@@ -972,7 +974,7 @@ impl Lowerer<'_> {
             Value,
         }
         let mut mode = Mode::Reference;
-        let mut out = Vec::new();
+        let (mut out, mut senders) = (Vec::new(), Vec::new());
         for part in parts(using) {
             let n = match part {
                 crate::syntax::Part::Word(word) => {
@@ -994,7 +996,15 @@ impl Lowerer<'_> {
                     if matches!(&*argument.place.kind, Kind::Pointer(_)) {
                         return error(&n, cobaltite_runtime::statements::chain_using_pointer(&argument.place.name));
                     }
-                    out.push(argument);
+                    // It is moved, not passed: a group with OCCURS DEPENDING ON has the occurrences which there are.
+                    let place = match self.sent_value(&n, s)?.0 {
+                        Value::Operand(Operand::Item(place)) => place,
+                        _ => return unsupported(&n),
+                    };
+                    // [MF] The parameter is not known yet, so an accepted level of UAR021 is told for each such operand.
+                    let _ = self.digits_of_eight_bytes(&place, "moved to characters", &n);
+                    senders.push(self.traits(&place));
+                    out.push(Argument { place, ..argument });
                     continue;
                 }
                 "identifier" if mode == Mode::Content => "BY CONTENT",
@@ -1007,7 +1017,7 @@ impl Lowerer<'_> {
             };
             return error(&n, cobaltite_runtime::statements::chain_using(form));
         }
-        Ok(out)
+        Ok((out, senders))
     }
 
     pub fn call(&mut self, s: &Rc<Tree>, context: Context) -> Result<()> {

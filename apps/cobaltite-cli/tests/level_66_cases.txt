@@ -1,0 +1,517 @@
+=== num-786-mf a level 66 of several items, and of a group, to a number and to an edited number: its bytes (HRLHLHPDF40L, HRLHLHPDFA02)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 r.
+ 05 g.
+  10 b pic x(2) value "7 ".
+  10 c pic x value " ".
+ 05 h pic 9(3) value 123.
+66 a renames b thru c.
+66 k renames g.
+66 e renames h.
+01 n pic 9(5).
+01 nx redefines n pic x(5).
+01 z pic zz9.9.
+01 s pic s9(3) value -12.
+01 v pic 9(3) value 7.
+procedure division.
+move a to n display "[" nx "]"
+move a to z display "[" z "]"
+move k to n display "[" nx "]"
+move k to z display "[" z "]"
+stop run.
+--- out
+[7    ]
+[7    ]
+[7    ]
+[7    ]
+=== num-786-ibm a level 66 of several items, and of a group, to a number and to an edited number: its bytes (Enterprise COBOL 6.4 Language Reference, PDF p. 257)
+--- status 0 dialect IBM compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 r.
+ 05 g.
+  10 b pic x(2) value "7 ".
+  10 c pic x value " ".
+ 05 h pic 9(3) value 123.
+66 a renames b thru c.
+66 k renames g.
+66 e renames h.
+01 n pic 9(5).
+01 nx redefines n pic x(5).
+01 z pic zz9.9.
+01 s pic s9(3) value -12.
+01 v pic 9(3) value 7.
+procedure division.
+move a to n display "[" nx "]"
+move a to z display "[" z "]"
+move k to n display "[" nx "]"
+move k to z display "[" z "]"
+stop run.
+--- out
+[7    ]
+[7    ]
+[7    ]
+[7    ]
+=== num-786-iso a level 66 of several items, and of a group, to a number and to an edited number: its bytes (X3.23-1985, FIPS 21-2 PDF p. 271)
+--- status 0 dialect ISO:1985 compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 r.
+ 05 g.
+  10 b pic x(2) value "7 ".
+  10 c pic x value " ".
+ 05 h pic 9(3) value 123.
+66 a renames b thru c.
+66 k renames g.
+66 e renames h.
+01 n pic 9(5).
+01 nx redefines n pic x(5).
+01 z pic zz9.9.
+01 s pic s9(3) value -12.
+01 v pic 9(3) value 7.
+procedure division.
+move a to n display "[" nx "]"
+move a to z display "[" z "]"
+move k to n display "[" nx "]"
+move k to z display "[" z "]"
+stop run.
+--- out
+[7    ]
+[7    ]
+[7    ]
+[7    ]
+=== num-786-rm a level 66 of several items, and of a group, to a number and to an edited number: its bytes (RM/COBOL 12 Language Reference, PDF p. 151)
+--- status 0 dialect RM+rm_ascii_signs.toml compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 r.
+ 05 g.
+  10 b pic x(2) value "7 ".
+  10 c pic x value " ".
+ 05 h pic 9(3) value 123.
+66 a renames b thru c.
+66 k renames g.
+66 e renames h.
+01 n pic 9(5).
+01 nx redefines n pic x(5).
+01 z pic zz9.9.
+01 s pic s9(3) value -12.
+01 v pic 9(3) value 7.
+procedure division.
+move a to n display "[" nx "]"
+move a to z display "[" z "]"
+move k to n display "[" nx "]"
+move k to z display "[" z "]"
+stop run.
+--- out
+[7    ]
+[7    ]
+[7    ]
+[7    ]
+=== num-786-hitachi a level 66 of several items, and of a group, to a number and to an edited number: its bytes (COBOL2002 言語 標準仕様編 3021-3-605-60, PDF p. 90)
+--- status 0 dialect HITACHI64 compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 r.
+ 05 g.
+  10 b pic x(2) value "7 ".
+  10 c pic x value " ".
+ 05 h pic 9(3) value 123.
+66 a renames b thru c.
+66 k renames g.
+66 e renames h.
+01 n pic 9(5).
+01 nx redefines n pic x(5).
+01 z pic zz9.9.
+01 s pic s9(3) value -12.
+01 v pic 9(3) value 7.
+procedure division.
+move a to n display "[" nx "]"
+move a to z display "[" z "]"
+move k to n display "[" nx "]"
+move k to z display "[" z "]"
+stop run.
+--- out
+[7    ]
+[7    ]
+[7    ]
+[7    ]
+=== num-787-mf a number with a sign, and one in COMP, to such a level 66: its bytes (HRLHLHPDF40L, HRLHLHPDFA02)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 r.
+ 05 g.
+  10 b pic x(2) value "7 ".
+  10 c pic x value " ".
+ 05 h pic 9(3) value 123.
+66 a renames b thru c.
+66 k renames g.
+66 e renames h.
+01 n pic 9(5).
+01 nx redefines n pic x(5).
+01 z pic zz9.9.
+01 s pic s9(3) value -12.
+01 q pic s9(4) comp value 12.
+01 v pic 9(3) value 7.
+procedure division.
+move s to a if c not = "2" display "bytes" else display "digits" end-if
+move "xyz" to g
+move s to k if c not = "2" display "bytes" else display "digits" end-if
+move q to a if g = x"000C20" display "bytes" else display "digits" end-if
+stop run.
+--- out
+bytes
+bytes
+bytes
+=== num-787-ibm a number with a sign, and one in COMP, to such a level 66: its bytes (Enterprise COBOL 6.4 Language Reference, PDF p. 257)
+--- status 0 dialect IBM compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 r.
+ 05 g.
+  10 b pic x(2) value "7 ".
+  10 c pic x value " ".
+ 05 h pic 9(3) value 123.
+66 a renames b thru c.
+66 k renames g.
+66 e renames h.
+01 n pic 9(5).
+01 nx redefines n pic x(5).
+01 z pic zz9.9.
+01 s pic s9(3) value -12.
+01 q pic s9(4) comp value 12.
+01 v pic 9(3) value 7.
+procedure division.
+move s to a if c not = "2" display "bytes" else display "digits" end-if
+move "xyz" to g
+move s to k if c not = "2" display "bytes" else display "digits" end-if
+move q to a if g = x"000C20" display "bytes" else display "digits" end-if
+stop run.
+--- out
+bytes
+bytes
+bytes
+=== num-787-iso a number with a sign, and one in COMP, to such a level 66: its bytes (X3.23-1985, FIPS 21-2 PDF p. 271)
+--- status 0 dialect ISO:1985 compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 r.
+ 05 g.
+  10 b pic x(2) value "7 ".
+  10 c pic x value " ".
+ 05 h pic 9(3) value 123.
+66 a renames b thru c.
+66 k renames g.
+66 e renames h.
+01 n pic 9(5).
+01 nx redefines n pic x(5).
+01 z pic zz9.9.
+01 s pic s9(3) value -12.
+01 v pic 9(3) value 7.
+procedure division.
+move s to a if c not = "2" display "bytes" else display "digits" end-if
+move "xyz" to g
+move s to k if c not = "2" display "bytes" else display "digits" end-if
+stop run.
+--- out
+bytes
+bytes
+=== num-787-rm a number with a sign, and one in COMP, to such a level 66: its bytes (RM/COBOL 12 Language Reference, PDF p. 151)
+--- status 0 dialect RM+rm_ascii_signs.toml compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 r.
+ 05 g.
+  10 b pic x(2) value "7 ".
+  10 c pic x value " ".
+ 05 h pic 9(3) value 123.
+66 a renames b thru c.
+66 k renames g.
+66 e renames h.
+01 n pic 9(5).
+01 nx redefines n pic x(5).
+01 z pic zz9.9.
+01 s pic s9(3) value -12.
+01 v pic 9(3) value 7.
+procedure division.
+move s to a if c not = "2" display "bytes" else display "digits" end-if
+move "xyz" to g
+move s to k if c not = "2" display "bytes" else display "digits" end-if
+stop run.
+--- out
+bytes
+bytes
+=== num-787-hitachi a number with a sign, and one in COMP, to such a level 66: its bytes (COBOL2002 言語 標準仕様編 3021-3-605-60, PDF p. 90)
+--- status 0 dialect HITACHI64 compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 r.
+ 05 g.
+  10 b pic x(2) value "7 ".
+  10 c pic x value " ".
+ 05 h pic 9(3) value 123.
+66 a renames b thru c.
+66 k renames g.
+66 e renames h.
+01 n pic 9(5).
+01 nx redefines n pic x(5).
+01 z pic zz9.9.
+01 s pic s9(3) value -12.
+01 v pic 9(3) value 7.
+procedure division.
+move s to a if c not = "2" display "bytes" else display "digits" end-if
+move "xyz" to g
+move s to k if c not = "2" display "bytes" else display "digits" end-if
+stop run.
+--- out
+bytes
+bytes
+=== num-788-gc GnuCOBOL takes such a level 66 as an alphanumeric item (measured: design/probes/renames-moves/cobc-3.2.txt)
+--- status 0 dialect GC compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 r.
+ 05 g.
+  10 b pic x(2) value "7 ".
+  10 c pic x value " ".
+ 05 h pic 9(3) value 123.
+66 a renames b thru c.
+66 k renames g.
+66 e renames h.
+01 n pic 9(5).
+01 nx redefines n pic x(5).
+01 z pic zz9.9.
+01 s pic s9(3) value -12.
+01 v pic 9(3) value 7.
+procedure division.
+move a to n display "[" nx "]"
+move k to n display "[" nx "]"
+move k to z display "[" z "]"
+move s to a display "[" g "]"
+move s to k display "[" g "]"
+stop run.
+--- out
+[00007]
+[00007]
+[  7.0]
+[012]
+[012]
+=== num-788-ibm GnuCOBOL takes such a level 66 as an alphanumeric item (measured: design/probes/renames-moves/cobc-3.2.txt)
+--- status 0 dialect GC+IBM compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 r.
+ 05 g.
+  10 b pic x(2) value "7 ".
+  10 c pic x value " ".
+ 05 h pic 9(3) value 123.
+66 a renames b thru c.
+66 k renames g.
+66 e renames h.
+01 n pic 9(5).
+01 nx redefines n pic x(5).
+01 z pic zz9.9.
+01 s pic s9(3) value -12.
+01 v pic 9(3) value 7.
+procedure division.
+move a to n display "[" nx "]"
+move k to n display "[" nx "]"
+move k to z display "[" z "]"
+move s to a display "[" g "]"
+move s to k display "[" g "]"
+stop run.
+--- out
+[00007]
+[00007]
+[  7.0]
+[012]
+[012]
+=== num-788-mf GnuCOBOL takes such a level 66 as an alphanumeric item (measured: design/probes/renames-moves/cobc-3.2.txt)
+--- status 0 dialect GC+MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 r.
+ 05 g.
+  10 b pic x(2) value "7 ".
+  10 c pic x value " ".
+ 05 h pic 9(3) value 123.
+66 a renames b thru c.
+66 k renames g.
+66 e renames h.
+01 n pic 9(5).
+01 nx redefines n pic x(5).
+01 z pic zz9.9.
+01 s pic s9(3) value -12.
+01 v pic 9(3) value 7.
+procedure division.
+move a to n display "[" nx "]"
+move k to n display "[" nx "]"
+move k to z display "[" z "]"
+move s to a display "[" g "]"
+move s to k display "[" g "]"
+stop run.
+--- out
+[00007]
+[00007]
+[  7.0]
+[012]
+[012]
+=== num-788-rm GnuCOBOL takes such a level 66 as an alphanumeric item (measured: design/probes/renames-moves/cobc-3.2.txt)
+--- status 0 dialect GC+RM compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 r.
+ 05 g.
+  10 b pic x(2) value "7 ".
+  10 c pic x value " ".
+ 05 h pic 9(3) value 123.
+66 a renames b thru c.
+66 k renames g.
+66 e renames h.
+01 n pic 9(5).
+01 nx redefines n pic x(5).
+01 z pic zz9.9.
+01 s pic s9(3) value -12.
+01 v pic 9(3) value 7.
+procedure division.
+move a to n display "[" nx "]"
+move k to n display "[" nx "]"
+move k to z display "[" z "]"
+move s to a display "[" g "]"
+move s to k display "[" g "]"
+stop run.
+--- out
+[00007]
+[00007]
+[  7.0]
+[012]
+[012]
+=== num-789-mf a level 66 of one elementary item has its attributes, and comparisons are those of a group (HRLHLHPDF40L, HRLHLHPDFA02)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 r.
+ 05 g.
+  10 b pic x(2) value "7 ".
+  10 c pic x value " ".
+ 05 h pic 9(3) value 123.
+66 a renames b thru c.
+66 k renames g.
+66 e renames h.
+01 n pic 9(5).
+01 nx redefines n pic x(5).
+01 z pic zz9.9.
+01 s pic s9(3) value -12.
+01 v pic 9(3) value 7.
+procedure division.
+move e to n display "[" nx "]"
+if a = v display "eq" else display "ne" end-if
+if k > v display "gt" else display "le" end-if
+stop run.
+--- out
+[00123]
+ne
+gt
+=== num-789-ibm a level 66 of one elementary item has its attributes, and comparisons are those of a group (Enterprise COBOL 6.4 Language Reference, PDF p. 257)
+--- status 0 dialect IBM compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 r.
+ 05 g.
+  10 b pic x(2) value "7 ".
+  10 c pic x value " ".
+ 05 h pic 9(3) value 123.
+66 a renames b thru c.
+66 k renames g.
+66 e renames h.
+01 n pic 9(5).
+01 nx redefines n pic x(5).
+01 z pic zz9.9.
+01 s pic s9(3) value -12.
+01 v pic 9(3) value 7.
+procedure division.
+move e to n display "[" nx "]"
+if a = v display "eq" else display "ne" end-if
+if k > v display "gt" else display "le" end-if
+stop run.
+--- out
+[00123]
+ne
+gt
+=== num-786-guide-mf the example of the guide, with its remedy (HRLHLHPDF40L, HRLHLHPDFA02)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 r.
+   05 b pic x(2) value "12".
+   05 c pic x value "3".
+66 a renames b thru c.
+01 x redefines r pic x(3).
+01 n pic 9(5).
+procedure division.
+move a to n
+display "[" n "]"
+move x to n
+display "[" n "]"
+goback.
+--- out
+[123  ]
+[00123]
+=== num-786-guide-ibm the example of the guide, with its remedy (Enterprise COBOL 6.4 Language Reference, PDF p. 257)
+--- status 0 dialect IBM compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 r.
+   05 b pic x(2) value "12".
+   05 c pic x value "3".
+66 a renames b thru c.
+01 x redefines r pic x(3).
+01 n pic 9(5).
+procedure division.
+move a to n
+display "[" n "]"
+move x to n
+display "[" n "]"
+goback.
+--- out
+[123  ]
+[00123]
