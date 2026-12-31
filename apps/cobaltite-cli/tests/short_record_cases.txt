@@ -2271,3 +2271,52 @@ goback.
 end program SUB.
 --- out
 SUB GHIJKL|
+=== ukc-157-loop T(I)(1:N) of a table in the record, where I is the variable of a loop: the third CALL is the first which reaches undefined bytes (Enterprise COBOL 6.4 Language Reference, pp. 320 and 429)
+--- status 3 dialect IBM compiled yes java yes
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select F assign to "f.dat" file status S.
+data division.
+file section.
+fd F record varying from 1 to 6.
+01 R.
+   05 T pic xx occurs 3.
+01 R3 pic x(3).
+01 R4 pic x(4).
+01 R5 pic x(5).
+01 RS pic xx.
+working-storage section.
+01 S pic xx.
+01 N pic 9 value 0.
+01 NM pic x(8) value "SUB".
+01 I pic 9 value 0.
+procedure division.
+open output F
+move "GHIJK" to R5 write R5
+close F
+open input F
+move all "-" to R
+read F
+move 1 to N
+perform varying I from 1 by 1 until I > 3
+call "SUB" using T(I)(1:N)
+end-perform
+goback.
+end program M.
+identification division.
+program-id. SUB.
+data division.
+linkage section.
+01 A pic xx.
+procedure division using A.
+display "SUB " A "|"
+goback.
+end program SUB.
+--- out
+SUB GH|
+SUB IJ|
+--- told
+what is after T in its record is used by SUB, whose parameter A is longer, but READ left it undefined, as the record of F was shorter
