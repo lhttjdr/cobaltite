@@ -2,7 +2,7 @@ import { createRootRoute, createRoute, createRouter, Link, redirect } from "@tan
 import { type BacklogFilter, BacklogPage } from "./backlog";
 import { type BoardFilter, BoardPage } from "./board";
 import { CostPage } from "./cost";
-import { BurnPage } from "./burn";
+import { BurnPage, DailyPage, FlowPage } from "./burn";
 import { CommitPage, FilePage, type FileSearch } from "./file";
 import { Frame } from "./frame";
 import { HomePage } from "./home";
@@ -70,8 +70,10 @@ const file = createRoute({
 });
 const commit = createRoute({ getParentRoute: () => root, path: "/commit/$sha", component: CommitPage });
 const burn = createRoute({ getParentRoute: () => root, path: "/burn", component: BurnPage });
+const daily = createRoute({ getParentRoute: () => root, path: "/daily", component: DailyPage });
+const flow = createRoute({ getParentRoute: () => root, path: "/flow", component: FlowPage });
 
-export const routeTree = root.addChildren([home, board, backlog, issue, task, file, commit, start, time, burn, cost, pool, people, member, pages, page, search, workflow]);
+export const routeTree = root.addChildren([home, board, backlog, issue, task, file, commit, start, time, burn, daily, flow, cost, pool, people, member, pages, page, search, workflow]);
 export const router = createRouter({ routeTree, scrollRestoration: true });
 
 declare module "@tanstack/react-router" {

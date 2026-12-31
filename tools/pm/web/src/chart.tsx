@@ -147,6 +147,61 @@ export function TimeChart({ label, times, series, guides = [], show, to, stacked
   );
 }
 
+/** Bars side by side for each group: a day, a kind of work. The pointer and the keyboard read a group. */
+export function GroupBars({ label, groups, series, show, notes, height = 260 }: { label: string; groups: string[]; series: { name: string; color: Series["color"]; values: number[] }[]; show: (n: number) => string; notes?: string[]; height?: number }) {
+  const { box, width } = useWidth();
+  const [seen, setSeen] = useState<number | null>(null);
+  const ticks = ticksOf(Math.max(...series.flatMap((s) => s.values), 1));
+  const slot = (width - LEFT - 12) / Math.max(groups.length, 1);
+  const thick = Math.min(24, (slot * 0.76) / series.length - 2);
+  const y = (v: number) => height - BOTTOM - (Math.max(0, v) / ticks.at(-1)!) * (height - TOP - BOTTOM);
+  const middle = (n: number) => LEFT + slot * (n + 0.5);
+  const every = Math.ceil(52 / slot);
+  return (
+    <div ref={box} className="chart" onPointerLeave={() => setSeen(null)}>
+      <svg width={width} height={height} role="img" aria-label={label}>
+        {ticks.map((t) => (
+          <g key={t}>
+            <path className="grid" d={`M${LEFT} ${y(t)}H${width - 12}`} />
+            <text className="axis-text" x={LEFT - 8} y={y(t) + 4} textAnchor="end">
+              {t.toLocaleString("en")}
+            </text>
+          </g>
+        ))}
+        {groups.map((g, n) => (
+          // biome-ignore lint/a11y/noNoninteractiveTabindex: it reads the group
+          <g key={g} tabIndex={0} aria-label={`${g}：${series.map((s) => `${s.name} ${show(s.values[n]!)}`).join("，")}`} onPointerEnter={() => setSeen(n)} onFocus={() => setSeen(n)} onBlur={() => setSeen(null)}>
+            <rect className={seen === n ? "hit seen" : "hit"} x={LEFT + slot * n} y={TOP} width={slot} height={height - TOP - BOTTOM} />
+            {series.map((s, k) => {
+              const [x, top] = [middle(n) + (k - series.length / 2) * (thick + 2) + 1, y(s.values[n]!)];
+              const tall = height - BOTTOM - top;
+              const r = Math.min(4, tall, thick / 2);
+              return tall > 0 && <path key={s.name} className={`area c${s.color}`} d={`M${x} ${height - BOTTOM}V${top + r}q0 ${-r} ${r} ${-r}h${thick - 2 * r}q${r} 0 ${r} ${r}V${height - BOTTOM}Z`} />;
+            })}
+            {(groups.length - 1 - n) % every === 0 && (
+              <text className="axis-text" x={middle(n)} y={height - 6} textAnchor="middle">
+                {g}
+              </text>
+            )}
+          </g>
+        ))}
+      </svg>
+      {seen != null && (
+        <div className="reading" role="status" style={middle(seen) > width / 2 ? { right: width - middle(seen) + slot / 2 + 4 } : { left: middle(seen) + slot / 2 + 4 }}>
+          <span className="muted">{groups[seen]}</span>
+          {series.map((s) => (
+            <span key={s.name}>
+              <i className={`stroke c${s.color}`} />
+              <b>{show(s.values[seen]!)}</b> {s.name}
+            </span>
+          ))}
+          {notes?.[seen] && <span>{notes[seen]}</span>}
+        </div>
+      )}
+    </div>
+  );
+}
+
 /** The same numbers as a table. */
 export const Numbers = ({ heads, rows }: { heads: string[]; rows: ReactNode[][] }) => (
   <details className="numbers">

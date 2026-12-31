@@ -380,3 +380,6 @@ i.stroke { display: inline-block; width: 14px; height: 2px; background: var(--c)
 .numbers { margin-top: 6px; }
 .numbers summary { cursor: pointer; color: var(--acc); font-size: 13px; }
 .numbers table { max-width: 720px; }
+.chart .hit { fill: transparent; }
+.chart .hit.seen { fill: var(--hover); opacity: 0.6; }
+.chart g:focus-visible { outline: 2px solid var(--acc); outline-offset: -2px; }

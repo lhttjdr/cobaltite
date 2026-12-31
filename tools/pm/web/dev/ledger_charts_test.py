@@ -1,5 +1,6 @@
 """python3 ledger_charts_test.py: what the charts say of a small ledger with a history."""
 import os, subprocess, sys, tempfile, unittest
+from unittest import mock
 sys.dont_write_bytecode = True
 import ledger_charts as c
 
@@ -35,7 +36,25 @@ class Charts(unittest.TestCase):
         self.assertEqual([p["high"]["count"]["left"] for p in b["points"]], [2, 2, 1])
         self.assertEqual(b["points"][-1]["all"]["states"], dict(todo=2, doing=0, review=0, ready=1, done=1, dropped=1))
         self.assertEqual(b["without_estimate"], dict(all=0, high=0))
-        self.assertIsNone(b["sprint"]["issues"])
+        self.assertEqual(b["sprint"]["issues"], 0)
+
+    def test_the_sprint_begins_at_nine_with_what_was_chosen_for_it(self):
+        t = lambda state, hours, left, sprint="2027-01-04": (state, hours, left, True, sprint)
+        at = lambda day, hour: int(c.time.mktime((2027, 1, day, hour, 0, 0, 0, 0, -1)))
+        now = [at(4, 12)]
+        real = c.time.localtime, c.time.strftime
+        with mock.patch.object(c.time, "localtime", lambda s=None: real[0](now[0] if s is None else s)), mock.patch.object(c.time, "strftime", lambda f, s=None: real[1](f, s or real[0](now[0]))):
+            before = {"a": t("todo", 4, 1, ""), "b": t("todo", 2, 1, "306"), "c": t("todo", 9, 1, "")}
+            points = [(at(4, 7), {}), (at(4, 8), before), (at(4, 10), {**before, "a": t("todo", 4, 1), "b": t("todo", 2, 1)}), (at(4, 12), {**before, "a": t("done", 4, 0), "b": t("doing", 2, .5), "c": t("todo", None, 1)})]
+            s = c.sprint(self.top, points)
+            self.assertEqual((s["id"], s["begin"], s["end"], s["issues"], s["without_estimate"], s["goal"]), ("2027-01-04", at(4, 9), at(5, 9), 3, 1, None))
+            self.assertEqual([(p["at"], p["count"], p["hours"]) for p in s["points"]], [(at(4, 9), 2, 6), (at(4, 10), 2, 6), (at(4, 12), 2, 1)])
+            os.mkdir(self.top + "/sprints")
+            for text in ("---\ngoal: \"推送 309\"\n---\n", "# Sprint\n\n## 目标\n\n推送 309\n"):
+                with open(self.top + "/sprints/2027-01-04.md", "w") as f: f.write(text)
+                self.assertEqual(c.goal(self.top, "2027-01-04"), "推送 309")
+            now[0] = at(5, 8)
+            self.assertEqual(c.sprint(self.top, points)["id"], "2027-01-04", "it goes on until nine")
 
     def test_another_priority_is_added_or_goes_and_what_is_opened_again_is_new(self):
         self.file("T0001", "todo", 4, 0, "low"); self.file("T0002", "merged", 2, 100); self.commit("2026-12-23T10:05:00+09:00")

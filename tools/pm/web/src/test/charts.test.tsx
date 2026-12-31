@@ -39,7 +39,7 @@ const burn: Burn = {
   head: { ...head, read_at: now },
   points: [point(4, [10, 0, 0, 0], [20, 0, 0, 0]), point(3, [10, 0, 0, 0], [20, 0, 0, 0]), point(1, [12, 20, 18, 0], [30, 40, 30, 0]), point(0, [15, 35, 29, 1], [33.5, 50, 36.5, 0])],
   without_estimate: { all: 2, high: 0 },
-  sprint: { id: "2027-01-01", begin: now - 3 * 3600, end: now + 21 * 3600, issues: 2, points: [{ at: now - 3 * 3600, count: 2, hours: 8 }, { at: now, count: 1, hours: 5 }] },
+  sprint: { id: "2027-01-01", begin: now - 3 * 3600, end: now + 21 * 3600, goal: "推送 309", issues: 2, without_estimate: 1, points: [{ at: now - 3 * 3600, count: 2, hours: 8 }, { at: now, count: 1, hours: 5 }] },
 };
 
 test("clean steps on the axis", () => {
@@ -71,14 +71,39 @@ test("a sprint shows its ideal and its real line, or why there is none", async (
   const sprint = await screen.findByRole("region", { name: "Sprint 01-01" });
   expect(sprint.querySelectorAll(".chart path.guide")).toHaveLength(1);
   expect(rows(sprint)).toContainEqual(["01-01 12:00", "1", "5h"]);
+  // 8 hours at the begin, 3 of 24 hours are over: 7 should be left.
+  expect(sprint.textContent).toMatch(/目标：推送 309还剩 5h，按理想应该剩 7h：快了 2h。/);
+  expect(sprint.textContent).toMatch(/有 1 个事项没有估算/);
 });
 
 test.each([
-  [{ begin: now + 60, issues: null }, /开始，那时起才有数据/],
-  [{ begin: now - 60, issues: null }, /台账没有写这个 Sprint 有哪些事项/],
-  [{ begin: now - 60, issues: 0, points: [] }, /还没有事项/],
+  [{ begin: now + 60, points: [] }, /开始，那时起才有数据/],
+  [{ begin: now - 60, issues: 0, points: [] }, /还没有给这个 Sprint 选事项/],
 ])("no line for a sprint %#", async (more, words) => {
   answers["/api/burn"] = { ...burn, sprint: { ...burn.sprint, ...more } };
   open("/burn");
   expect((await screen.findByRole("region", { name: "Sprint 01-01" })).textContent).toMatch(words);
+});
+
+test("each day has what came and what was finished; the table has it all", async () => {
+  answers["/api/burn"] = burn;
+  open("/daily");
+  expect(await screen.findByText("昨天新增 20，完成 18：待办多了 2。")).toBeTruthy();
+  expect(document.body.textContent).toMatch(/今天到 12:00 新增 15，完成 11/);
+  const box = screen.getByRole("region", { name: "每天" });
+  expect(rows(box)).toContainEqual(["01-01", "15", "11", "1", "+3", "15"]);
+  fireEvent.focus(within(box).getByLabelText("01-01：新增 15，完成 11"));
+  expect(within(box).getByRole("status").textContent).toMatch(/15 新增11 完成不做 1，待办多了 3/);
+});
+
+test("the flow names the state in which the work piles up", async () => {
+  const last = burn.points.at(-1)!;
+  const grown = { ...last, all: { ...last.all, states: { ...states, todo: 9, review: 2, done: 8 } } };
+  answers["/api/burn"] = { ...burn, points: [...burn.points.slice(0, -1), grown] };
+  open("/flow");
+  expect(await screen.findByText("「待办」堆得最多：12-28 以来多了 8 个，现在 9 个。")).toBeTruthy();
+  const box = screen.getByRole("region", { name: "累积流量" });
+  expect(box.querySelectorAll(".chart path.area")).toHaveLength(5);
+  // 完成 counts from the begin of the picture.
+  expect(rows(box)).toContainEqual(["01-01", "9", "1", "2", "0", "3"]);
 });

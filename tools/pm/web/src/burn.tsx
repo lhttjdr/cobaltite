@@ -1,8 +1,8 @@
 import { SegmentedControl } from "@mantine/core";
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import type { Burn, BurnPoint, Sums } from "./api/charts";
 import { useBurn } from "./api/client";
-import { type Guide, Legend, Numbers, TimeChart } from "./chart";
+import { GroupBars, type Guide, Legend, Numbers, TimeChart } from "./chart";
 import { Loaded, when } from "./ui";
 
 export type Unit = "count" | "hours";
@@ -115,41 +115,157 @@ function OfSprint({ s, now }: { s: Burn["sprint"]; now: number }) {
   const name = `Sprint ${s.id.slice(5)}`;
   const points = s.points;
   const start = points[0]?.[unit];
+  const show = amount(unit);
+  const left = points.at(-1)?.[unit] ?? 0;
+  const ideal = (start ?? 0) * Math.max(0, 1 - (now - s.begin) / (s.end - s.begin));
+  const late = left - ideal;
+  const even = Math.abs(late) < Math.max(0.5, (start ?? 0) / 50);
   return (
     <section className="panel padded" aria-label={name}>
       <h2>{name}</h2>
+      {s.goal && <p>目标：{s.goal}</p>}
       {now < s.begin ? (
         <p className="none">{when(s.begin)} 开始，那时起才有数据。</p>
-      ) : s.issues == null ? (
-        <p className="none">台账没有写这个 Sprint 有哪些事项，画不出来。切换到新系统后才有。</p>
       ) : !points.length || !s.issues ? (
-        <p className="none">这个 Sprint 还没有事项。</p>
+        <p className="none">还没有给这个 Sprint 选事项。</p>
       ) : (
         <>
+          <p className="says">
+            还剩 {show(left)}，按理想应该剩 {show(ideal)}：{even ? "正好" : late > 0 ? `慢了 ${show(late)}` : `快了 ${show(-late)}`}。
+          </p>
           <div className="tools">
             <SegmentedControl size="xs" value={unit} onChange={(v) => setUnit(v as Unit)} aria-label="Sprint 的单位" data={[{ value: "hours", label: "工时" }, { value: "count", label: "事项" }]} />
             <Legend of={[{ name: "实际剩余", color: 1 }]} guides={["理想"]} />
           </div>
-          <TimeChart label={`${name} 的燃尽图`} times={points.map((p) => p.at)} to={s.end} series={[{ name: "剩余", color: 1, values: points.map((p) => p[unit]) }]} guides={[{ name: "理想", from: [s.begin, start!], to: [s.end, 0] }]} show={amount(unit)} height={260} />
+          <TimeChart label={`${name} 的燃尽图`} times={points.map((p) => p.at)} to={s.end} series={[{ name: "剩余", color: 1, values: points.map((p) => p[unit]) }]} guides={[{ name: "理想", from: [s.begin, start!], to: [s.end, 0] }]} show={show} height={260} />
           <Numbers heads={["时间", "剩余事项", "剩余工时"]} rows={[...points].reverse().map((p) => [when(p.at), p.count, amount("hours")(p.hours)])} />
+          {s.without_estimate > 0 && <p className="muted">有 {s.without_estimate} 个事项没有估算，不在工时里。</p>}
         </>
       )}
     </section>
   );
 }
 
-export const BurnPage = () => (
+const units = [{ value: "count", label: "事项" }, { value: "hours", label: "工时" }];
+const whos = [{ value: "all", label: "全部" }, { value: "high", label: "高优先级" }];
+
+/** What each day added and finished. */
+function Daily({ b }: { b: Burn }) {
+  const [unit, setUnit] = useState<Unit>("count");
+  const [who, setWho] = useState<Who>("all");
+  const show = amount(unit);
+  const days = byDay(b.points, who, unit);
+  const [today, yesterday] = [days.at(-1)!, days.at(-2)];
+  const net = (d: (typeof days)[number]) => d.added - d.done - d.dropped;
+  const more = (n: number) => (Math.abs(n) < 0.05 ? "没有变" : n > 0 ? `多了 ${show(n)}` : `少了 ${show(-n)}`);
+  const week = days.slice(0, -1).slice(-7);
+  const mean = (of: (d: (typeof days)[number]) => number) => week.reduce((n, d) => n + of(d), 0) / week.length;
+  return (
+    <>
+      <p className="says">
+        {yesterday
+          ? `昨天新增 ${show(yesterday.added)}，完成 ${show(yesterday.done)}${yesterday.dropped > 0 ? `，不做 ${show(yesterday.dropped)}` : ""}：${who === "high" ? "高优先级的" : ""}待办${more(net(yesterday))}。`
+          : "还没有满一天的数据。"}
+      </p>
+      <p>
+        今天到 {when(today.at).slice(6)} 新增 {show(today.added)}，完成 {show(today.done)}。{week.length > 1 && `前 ${week.length} 天平均每天新增 ${show(mean((d) => d.added))}，完成 ${show(mean((d) => d.done))}。`}
+      </p>
+      <div className="tools">
+        <SegmentedControl size="xs" value={unit} onChange={(v) => setUnit(v as Unit)} aria-label="单位" data={units} />
+        <SegmentedControl size="xs" value={who} onChange={(v) => setWho(v as Who)} aria-label="范围" data={whos} />
+      </div>
+      <section className="panel padded" aria-label="每天">
+        <Legend filled of={[{ name: "新增", color: 2 }, { name: "完成", color: 3 }]} />
+        <GroupBars
+          label="每天新增和完成"
+          groups={days.map((d) => d.day)}
+          series={[
+            { name: "新增", color: 2, values: days.map((d) => d.added) },
+            { name: "完成", color: 3, values: days.map((d) => d.done) },
+          ]}
+          notes={days.map((d) => `${d.dropped > 0 ? `不做 ${show(d.dropped)}，` : ""}待办${more(net(d))}`)}
+          show={show}
+        />
+        <Numbers heads={["日期", "新增", "完成", "不做", "待办变化", "剩余"]} rows={[...days].reverse().map((d) => [d.day, show(d.added), show(d.done), show(d.dropped), `${net(d) > 0 ? "+" : ""}${show(net(d))}`, show(d.left)])} />
+      </section>
+      <div className="muted notes">
+        <p>
+          数据从 {when(b.points[0]!.at)} 开始，来自台账的提交历史。{days.length > 0 && `${days[0]!.day} 不满一天。`}
+        </p>
+        <p>重新打开的、改成高优先级的也算新增；改低或删掉的从新增里减去，所以可能小于 0，图上不画。{unit === "hours" && "改估算算新增，已经做的部分算完成。"}</p>
+      </div>
+    </>
+  );
+}
+
+const STATES = [
+  { id: "done", name: "完成", color: 3 },
+  { id: "ready", name: "等推送", color: 4 },
+  { id: "review", name: "评审中", color: 5 },
+  { id: "doing", name: "进行中", color: 1 },
+  { id: "todo", name: "待办", color: 2 },
+] as const;
+
+/** How many issues stood in each state: a band which grows wider is where the work piles up. */
+function Flow({ b }: { b: Burn }) {
+  const [who, setWho] = useState<Who>("all");
+  const [range, setRange] = useState("7");
+  const last = b.points.at(-1)!;
+  const first = range === "all" ? b.points[0]! : before(b.points, Number(range));
+  const points = b.points.filter((p) => p.at >= first.at);
+  const of = (p: BurnPoint, id: (typeof STATES)[number]["id"]) => p[who].states[id] - (id === "done" ? first[who].states.done : 0);
+  const open = STATES.filter((s) => s.id !== "done").map((s) => ({ ...s, now: last[who].states[s.id], grew: last[who].states[s.id] - first[who].states[s.id] }));
+  const most = [...open].sort((x, y) => y.grew - x.grew)[0]!;
+  const show = amount("count");
+  return (
+    <>
+      <p className="says">
+        {most.grew > 0 ? `「${most.name}」堆得最多：${dayOf(first.at)} 以来多了 ${most.grew} 个，现在 ${most.now} 个。` : `${dayOf(first.at)} 以来没有哪一段变多。`}
+      </p>
+      <p>现在{open.map((s) => `${s.name} ${s.now}`).reverse().join("，")}。</p>
+      <div className="tools">
+        <SegmentedControl size="xs" value={range} onChange={setRange} aria-label="时间" data={[{ value: "3", label: "3 天" }, { value: "7", label: "7 天" }, { value: "all", label: "全部" }]} />
+        <SegmentedControl size="xs" value={who} onChange={(v) => setWho(v as Who)} aria-label="范围" data={whos} />
+      </div>
+      <section className="panel padded" aria-label="累积流量">
+        <Legend filled of={[...STATES].reverse()} />
+        <TimeChart label="各状态的事项数" stacked height={340} times={points.map((p) => p.at)} series={STATES.map((s) => ({ name: s.name, color: s.color, values: points.map((p) => of(p, s.id)) }))} show={show} />
+        <Numbers heads={["日期", ...STATES.map((s) => s.name).reverse()]} rows={[...new Map(points.map((p) => [dayOf(p.at), p]))].reverse().map(([day, p]) => [day, ...STATES.map((s) => of(p, s.id)).reverse()])} />
+      </section>
+      <div className="muted notes">
+        <p>一段变宽，就是那里在堆积。「完成」从 {dayOf(first.at)} 开始数。</p>
+        <p>
+          数据从 {when(b.points[0]!.at)} 开始。状态是事项的，不是任务的：台账里很少把事项写成「评审中」，任务在评审时事项多半写着「进行中」。受阻的算在「待办」里。
+        </p>
+      </div>
+    </>
+  );
+}
+
+const Page = ({ title, children }: { title: string; children: (b: Burn) => ReactNode }) => (
   <Loaded query={useBurn()}>
     {(b) => (
       <main className="page">
         <div className="crumb">报表</div>
         <div className="title">
-          <h1>燃尽图</h1>
+          <h1>{title}</h1>
           <span className="muted">截至 {when(b.head.read_at)}</span>
         </div>
-        {b.points.length > 1 ? <Whole b={b} /> : <p>还没有数据。</p>}
-        <OfSprint s={b.sprint} now={b.head.read_at} />
+        {children(b)}
       </main>
     )}
   </Loaded>
 );
+
+export const BurnPage = () => (
+  <Page title="燃尽图">
+    {(b) => (
+      <>
+        {b.points.length > 1 ? <Whole b={b} /> : <p>还没有数据。</p>}
+        <OfSprint s={b.sprint} now={b.head.read_at} />
+      </>
+    )}
+  </Page>
+);
+export const DailyPage = () => <Page title="新增与完成">{(b) => (b.points.length > 1 ? <Daily b={b} /> : <p>还没有数据。</p>)}</Page>;
+export const FlowPage = () => <Page title="累积流量图">{(b) => (b.points.length > 1 ? <Flow b={b} /> : <p>还没有数据。</p>)}</Page>;
