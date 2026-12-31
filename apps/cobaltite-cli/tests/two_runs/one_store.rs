@@ -488,6 +488,18 @@ fn of_lengths(org: Org, of: [usize; 3], vary: [bool; 3]) -> String {
     text
 }
 
+/// The same where `two` tells which of them have a second record description, of 6 characters: records of several lengths without RECORD VARYING.
+fn with_two_descriptions(org: Org, of: [usize; 3], two: [bool; 3]) -> String {
+    let mut text = of_lengths(org, of, [false; 3]);
+    for (i, file) in ['F', 'G', 'H'].into_iter().enumerate() {
+        if two[i] {
+            let value = format!(" 02 V{file} PIC X({}).\n", of[i] - 3);
+            text = text.replace(&value, &format!("{value}01 SHORT-{file} PIC X(6).\n"));
+        }
+    }
+    text
+}
+
 /// The message of GnuCOBOL: the OPEN of `file` in `mode`, described by `new`, while the run has it by the description `theirs` of the file `by`, which made it anew where `is_made`.
 /// A description is the longest record and whether the records have several lengths.
 #[allow(clippy::too_many_arguments)]
@@ -570,9 +582,11 @@ fn another_record_length_beside_an_open_file_pg_p207_xvii_75() {
             let (of_f, of_g, count, name_of_g) = variants[i];
             let text = of_lengths(org, [of_f, of_g, of_f], [false; 3]).replace("SELECT G ASSIGN TO \"data\"", &format!("SELECT G ASSIGN TO \"{name_of_g}\""));
             let program = Program::new("lengths", &text, dialect, way);
+            // F by the other name.
+            let by_hard = (name_of_g == "hard").then(|| Program::new("lengths-hard", &text.replace("SELECT F ASSIGN TO \"data\"", "SELECT F ASSIGN TO \"hard\""), dialect, way));
             let pairs: &[(&str, &str)] = match i {
-                0 | 1 => &[("I", "I"), ("I", "U"), ("U", "I"), ("U", "U"), ("U", "O"), ("O", "I"), ("O", "U"), ("O", "O")],
-                _ => &[("I", "I"), ("U", "U")],
+                2 => &[("I", "I"), ("U", "U")],
+                _ => &[("I", "I"), ("I", "U"), ("U", "I"), ("U", "U"), ("U", "O"), ("O", "I"), ("O", "U"), ("O", "O")],
             };
             for &(f, g) in pairs {
                 let what = format!("{dialect}, {org:?}, {way:?}, {of_f}/{of_g}, {count} records, {name_of_g}, {f} and {g}");
@@ -596,7 +610,9 @@ fn another_record_length_beside_an_open_file_pg_p207_xvii_75() {
                 let first = if f == "I" { "00 001one" } else { "00 001new" };
                 let second = if f == "O" { "23" } else { "00 002two" };
                 let third = if count == 3 && f != "O" { "00 003thr" } else { "23" };
-                assert_eq!(done(&program, &folder, "FI FR1 FR2 FR3 FC"), format!("00, {first}, {second}, {third}, 00"), "{what}");
+                for reads in [Some(&program), by_hard.as_ref()].into_iter().flatten() {
+                    assert_eq!(done(reads, &folder, "FI FR1 FR2 FR3 FC"), format!("00, {first}, {second}, {third}, 00"), "{what}");
+                }
                 assert_eq!(names(&folder), ["data", "hard"], "{what}");
             }
         },
@@ -604,15 +620,18 @@ fn another_record_length_beside_an_open_file_pg_p207_xvii_75() {
 }
 
 /// FBR-219 and FBR-220. Records of one length and of several lengths, and two which both have several lengths, up to another one: 39, or the message of GnuCOBOL; F reads its
-/// records afterwards (Enterprise COBOL 6.5 Programming Guide, p. 207, "Record type"; X3.23-1985, VIII-4, IX-5, XVII-75).
+/// records afterwards. Where both have records of several lengths, the record with which the file was made, that of F, in both is opened (Enterprise COBOL 6.5 Programming Guide, p. 207, "Record type"; X3.23-1985, VIII-4, IX-5, XVII-75).
 #[test]
 fn another_record_type_beside_an_open_file_pg_p207() {
     let place = Place::new("together-types");
-    let types: [(Org, &[&str], (usize, bool), (usize, bool)); 4] = [
-        (Org::Indexed, &ALL, (12, false), (12, true)),
-        (Org::Indexed, &ALL, (12, true), (12, false)),
-        (Org::Relative, &ALL, (8, true), (12, true)),
-        (Org::Indexed, &TOGETHER, (8, true), (12, true)),
+    // The organization, the dialects, F and G (the longest record, and whether the records have several lengths), and whether that is by two record descriptions.
+    let types: [(Org, &[&str], (usize, bool), (usize, bool), bool); 6] = [
+        (Org::Indexed, &ALL, (12, false), (12, true), false),
+        (Org::Indexed, &ALL, (12, true), (12, false), false),
+        (Org::Relative, &ALL, (8, true), (12, true), false),
+        (Org::Indexed, &TOGETHER, (8, true), (12, true), false),
+        (Org::Relative, &ALL, (8, true), (12, true), true),
+        (Org::Indexed, &TOGETHER, (8, true), (12, true), true),
     ];
     let ways = ways();
     let mut cases = Vec::new();
@@ -625,11 +644,16 @@ fn another_record_type_beside_an_open_file_pg_p207() {
         &cases,
         || (),
         |_, &(i, dialect, way)| {
-            let (org, _, f, g) = types[i];
-            let text = of_lengths(org, [f.0, g.0, f.0], [f.1, g.1, f.1]);
-            let program = Program::new("types", &text, dialect, way);
+            let (org, _, f, g, is_by_descriptions) = types[i];
+            let text = |f: (usize, bool), g: (usize, bool)| match is_by_descriptions {
+                true => with_two_descriptions(org, [f.0, g.0, f.0], [f.1, g.1, f.1]),
+                false => of_lengths(org, [f.0, g.0, f.0], [f.1, g.1, f.1]),
+            };
+            let program = Program::new("types", &text(f, g), dialect, way);
+            // The record with which the file was made in both.
+            let same = (f.1 && g.1).then(|| Program::new("types-same", &text(f, f), dialect, way));
             for mode in ["I", "U"] {
-                let what = format!("{dialect}, {org:?}, {way:?}, {f:?}/{g:?}, {mode}");
+                let what = format!("{dialect}, {org:?}, {way:?}, {f:?}/{g:?}, {is_by_descriptions}, {mode}");
                 let folder = place.data(&what.replace([',', ' ', ':', '/', '(', ')'], "-"), None);
                 let mut session = Session::new(&program, &folder);
                 assert_eq!(session.all("FO FW1one FW2two FC"), "00, 00, 00, 00", "{what}");
@@ -640,6 +664,9 @@ fn another_record_type_beside_an_open_file_pg_p207() {
                     session.ends_well();
                 }
                 assert_eq!(done(&program, &folder, "FI FR1 FR2 FC"), "00, 00 001one, 00 002two, 00", "{what}");
+                if let Some(same) = &same {
+                    assert_eq!(done(same, &folder, "FI GI FR1 GR2 FC GC"), "00, 00, 00 001one, 00 002two, 00, 00", "{what}");
+                }
             }
         },
     );
@@ -650,11 +677,11 @@ fn another_record_type_beside_an_open_file_pg_p207() {
 #[test]
 fn several_lengths_of_gnucobol_go_on() {
     let place = Place::new("together-several");
-    let text = of_lengths(Org::Indexed, [8, 12, 8], [true, true, true]);
-    for way in ways() {
-        let program = Program::new("several", &text, "GC", way);
+    let texts = [("varying", of_lengths(Org::Indexed, [8, 12, 8], [true; 3])), ("two", with_two_descriptions(Org::Indexed, [8, 12, 8], [true; 3]))];
+    for (name, text, way) in texts.iter().flat_map(|(name, text)| ways().into_iter().map(move |way| (*name, text, way))) {
+        let program = Program::new(name, text, "GC", way);
         for (close, shown) in [("FC GC", ("00 001one", "00 002def")), ("GC FC", ("00 001abc", "00 002two"))] {
-            let what = format!("{way:?}, {close}");
+            let what = format!("{name}, {way:?}, {close}");
             let folder = place.data(&what.replace([',', ' '], "-"), None);
             assert_eq!(done(&program, &folder, "FO FW1one FW2two FC"), "00, 00, 00, 00", "{what}");
             assert_eq!(done(&program, &folder, "FI GI FR1 GR1 FC GC"), "00, 00, 00 001one, 00 001one, 00, 00", "{what}");
@@ -788,6 +815,20 @@ fn another_run_beside_another_record_length_sc23_6855_02() {
             assert_eq!(first.all("FR1 FC"), "00 001one, 00", "{what}");
             first.ends_well();
             assert_eq!(fs::read(folder.join("data")).unwrap(), before, "{what}");
+            // With a size of the file which fits the record of G, G gets 00 as it would alone (Known limits of the design).
+            let folder = place.data(&format!("{}-fits", what.replace([',', ' ', ':'], "-")), None);
+            let made = if org == Org::Indexed { "FO FW1one FW2two FW3thr FC" } else { "FO FW1one FC" };
+            assert!(done(&program, &folder, made).split(", ").all(|line| line == "00"), "{what}");
+            let before = fs::read(folder.join("data")).unwrap();
+            let mut first = Session::new(&program, &folder);
+            assert_eq!(first.does("FI"), "00", "{what}");
+            assert_eq!(done(&program, &folder, "GI GC"), "00, 00", "{what}");
+            if let Some(second) = Session::new(&program, &folder).is_kept_out("GU", status) {
+                second.ends_well();
+            }
+            assert_eq!(first.all("FR1 FC"), "00 001one, 00", "{what}");
+            first.ends_well();
+            assert_eq!(fs::read(folder.join("data")).unwrap(), before, "{what}");
         },
     );
 }
@@ -854,7 +895,7 @@ fn sort_and_merge_with_another_record_length_pg_p207() {
                     let words = other_length(org, "INPUT", "G", "data", (10, false), "F", (6, false), false);
                     assert!(errors.contains(&words), "{what}: {errors}");
                 } else {
-                    assert!(errors.contains("status 39"), "{what}: {errors}");
+                    assert!(errors.contains("opening G (data) failed with the status 39"), "{name}, {what}: {errors}");
                 }
                 assert!(!folder.join("other").exists() || fs::read(folder.join("other")).unwrap().is_empty(), "{what}");
                 assert_eq!(done(&program, &folder, "FI FR1 FR2 FC"), "00, 00 001one, 00 002two, 00", "{what}");
@@ -869,7 +910,8 @@ fn sort_and_merge_with_another_record_length_pg_p207() {
             session.ends_well();
             // G of this one has a FILE STATUS in each dialect.
             let reads = Program::new("reads", &of_lengths(org, [6, 10, 6], [false; 3]), dialect, way);
-            assert_eq!(done(&reads, &folder, "GI GR1 GC"), "00, 00 001one, 00", "{what}");
+            let second = if org == Org::Indexed { "GR5" } else { "GR2" };
+            assert_eq!(done(&reads, &folder, &format!("GI GR1 {second} GC")), "00, 00 001one, 00 005fiv, 00", "{what}");
         },
     );
 }
@@ -903,6 +945,9 @@ fn the_program_of_the_guide_for_other_record_lengths() {
             };
             let old = Program::new("old", &of(8, 8), dialect, way);
             assert_eq!(done(&old, &folder, "FO FW1one FW3thr FC FU GU FX1new GX3new FC GC"), "00, 00, 00, 00, 00, 00, 00, 00, 00, 00", "{what}");
+            // GnuCOBOL has an indexed file for each SELECT, and the CLOSE which comes last wins.
+            let first = if dialect == "GC" && org == Org::Indexed { "0001on" } else { "0001ne" };
+            assert_eq!(done(&old, &folder, "FI FR1 FR3 FC"), format!("00, 00 {first}, 00 0003ne, 00"), "{what}");
             if dialect == "GC" && org == Org::Relative {
                 let both = Program::new("both", &of(8, 12), dialect, way);
                 let mut session = Session::new(&both, &folder);
@@ -919,8 +964,8 @@ fn the_program_of_the_guide_for_other_record_lengths() {
             let new = Program::new("new", &of(12, 12), dialect, way);
             // GnuCOBOL has an indexed file for each SELECT, and the CLOSE which comes last wins.
             let first = if dialect == "GC" && org == Org::Indexed { "0001on" } else { "0001tw" };
-            let shown = format!("00, 00, 00, 00, 00, 00, 00, 00 {first}, 00 0003tw, 00");
-            assert_eq!(done(&new, &folder, "FU GU FX1two GX3two FC GC FI FR1 FR3 FC"), shown, "{what}");
+            let shown = format!("00, 00, 00, 00, 00, 00, 00, 00 {first}, 23, 00 0003tw, 00");
+            assert_eq!(done(&new, &folder, "FU GU FX1two GX3two FC GC FI FR1 FR2 FR3 FC"), shown, "{what}");
         },
     );
 }
