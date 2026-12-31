@@ -189,3 +189,46 @@ exit=0
 expected: CALL "sub" joins sub and "SUB" is not-found; item by letters (names in items)
 ## GRF-145 readers still any letters: read, no test: find/export and index; lint scope.rs:155 eq_ignore_ascii_case; language server search
 ## GRF-146 data flow under default CASE: read, semantics calls.rs data_flow_of_a_call_by_its_letters_... uses Options::of(MicroFocus) with directives; rules.platform = Unix without outside CASE gives the same value (data flow reads program-names)
+## appended: ISO 1985 with platform unix (family guard) today and after (no rule applies)
+IN S
+DONE
+exit=0
+## appended: level 13 / 14 unix today (rule does not apply; rhcdir1r Default NOCASE)
+-- level 13
+IN S
+DONE
+-- level 14
+IN S
+DONE
+## appended: Windows levels 12,15,17,18,24 and MF alone model (NOCASE as today)
+-- windows 12
+IN S
+DONE
+-- windows 15
+IN S
+DONE
+-- windows 17
+IN S
+DONE
+-- windows 18
+IN S
+DONE
+-- windows 24
+IN S
+DONE
+## appended: no platform levels 12,15,17,18,24 and MF alone model (NOCASE as today)
+-- none 12
+IN S
+DONE
+-- none 15
+IN S
+DONE
+-- none 17
+IN S
+DONE
+-- none 18
+IN S
+DONE
+-- none 24
+IN S
+DONE
