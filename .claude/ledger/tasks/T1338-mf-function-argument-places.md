@@ -28,6 +28,7 @@ progress: 30 (study and design of four loops)
 batch: -
 kind: code
 phases: [study, design, code, unit]
+sprint: 2027-01-01
 ---
 
 ## Brief

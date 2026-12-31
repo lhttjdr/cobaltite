@@ -14,6 +14,7 @@ depends: []
 claims: []
 progress: 65   # code, tests and docs written; not compiled yet
 batch: -
+sprint: 2027-01-01
 ---
 
 ## Brief

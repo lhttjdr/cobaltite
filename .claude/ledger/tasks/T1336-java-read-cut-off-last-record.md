@@ -14,6 +14,7 @@ depends: []
 claims: []
 progress: 100
 batch: 310
+sprint: 2027-01-01
 ---
 
 ## Brief

@@ -12,6 +12,7 @@ estimate_h: 5
 batch: 311
 depends: [T1323, T1306]
 claims: [crates/cobaltite-cobol/, crates/cobaltite-semantics/]
+sprint: 2027-01-01
 ---
 
 ## Brief

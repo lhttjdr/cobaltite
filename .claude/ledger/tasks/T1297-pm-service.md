@@ -13,6 +13,7 @@ branch: t1297-pm-service
 depends: []
 claims: []
 progress: 0
+sprint: 2027-01-01
 ---
 
 ## Brief

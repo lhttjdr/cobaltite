@@ -2,3 +2,1438 @@ pool-run: waiting, place 1: 2 machines full, 1 machine held for b310, 1 machine 
 pool-run: took i-02bb2d3df670dd040: emptiest of 1: load 73 of 96, 4 runs
 pool-run: b309des2 starts from the build of none
     Finished `dev` profile [optimized] target(s) in 11.84s
+EQUAL 387-MF r exit=0 out='END\n'
+EQUAL 387-MF c exit=0 out='END\n'
+EQUAL 387-MF J exit=0 out='END\n'
+EQUAL 387-IBM r exit=0 out='END\n'
+EQUAL 387-IBM c exit=0 out='END\n'
+EQUAL 387-IBM J exit=0 out='END\n'
+EQUAL 387-GC r exit=0 out='END\n'
+EQUAL 387-GC c exit=0 out='END\n'
+EQUAL 387-GC J exit=0 out='END\n'
+EQUAL 387-GC B exit=0 out='END\n'
+EQUAL 387-lines r exit=0 out='END\n'
+EQUAL 387-lines c exit=0 out='END\n'
+EQUAL 387-lines J exit=0 out='END\n'
+EQUAL 387-byte r exit=0 out='END\n'
+EQUAL 387-byte c exit=0 out='END\n'
+EQUAL 387-byte J exit=0 out='END\n'
+EQUAL 388-MF r exit=0 out='BUSY 9065\n'
+EQUAL 388-MF c exit=0 out='BUSY 9065\n'
+EQUAL 388-MF J exit=0 out='BUSY 9065\n'
+EQUAL 388-IBM r exit=0 out='00\n00 new\nnew\nNEW\n'
+EQUAL 388-IBM c exit=0 out='00\n00 new\nnew\nNEW\n'
+EQUAL 388-IBM J exit=0 out='00\n00 new\nnew\nNEW\n'
+EQUAL 388-GC r exit=0 out='00\n00 new\nnew\nNEW\n'
+EQUAL 388-GC c exit=0 out='00\n00 new\nnew\nNEW\n'
+EQUAL 388-GC J exit=0 out='00\n00 new\nnew\nNEW\n'
+EQUAL 388-GC B exit=0 out='00\n00 new\nnew\nNEW\n'
+EQUAL 389-MF r exit=3 out='ABCD\n'
+EQUAL 389-MF c exit=3 out='ABCD\n'
+EQUAL 389-MF J exit=3 out='ABCD\n'
+EQUAL 389-MF k exit=0
+EQUAL 389-IBM r exit=3 out='ABCD\n'
+EQUAL 389-IBM c exit=3 out='ABCD\n'
+EQUAL 389-IBM J exit=3 out='ABCD\n'
+EQUAL 389-IBM k exit=0
+EQUAL 389-accepted r exit=0 out='ABCD\nafter\n'
+EQUAL 389-accepted c exit=0 out='ABCD\nafter\n'
+EQUAL 389-accepted J exit=0 out='ABCD\nafter\n'
+EQUAL 389-objects r exit=0 out='null\n'
+EQUAL 389-objects c exit=0 out='null\n'
+EQUAL 389-objects J exit=0 out='null\n'
+EQUAL 390-mistake-MF r exit=1 out=''
+EQUAL 390-mistake-MF c exit=1 out=''
+EQUAL 390-mistake-MF J exit=1 out=''
+EQUAL 390-mistake-MF k exit=1
+EQUAL 390-mistake-MF L exit=1
+EQUAL 390-mistake-MF K exit=1
+EQUAL 390-right-MF r exit=0 out='END\n'
+EQUAL 390-right-MF c exit=0 out='END\n'
+EQUAL 390-right-MF J exit=0 out='END\n'
+EQUAL 390-right-MF k exit=0
+EQUAL 390-mistake-IBM r exit=1 out=''
+EQUAL 390-mistake-IBM c exit=1 out=''
+EQUAL 390-mistake-IBM J exit=1 out=''
+EQUAL 390-mistake-IBM k exit=1
+EQUAL 390-mistake-IBM L exit=1
+EQUAL 390-mistake-IBM K exit=1
+EQUAL 390-right-IBM r exit=0 out='END\n'
+EQUAL 390-right-IBM c exit=0 out='END\n'
+EQUAL 390-right-IBM J exit=0 out='END\n'
+EQUAL 390-right-IBM k exit=0
+EQUAL 391-MF I exit=0
+EQUAL 391-IBM I exit=0
+EQUAL 392 r exit=3 out='2\n'
+EQUAL 392 c exit=3 out='2\n'
+EQUAL 392 J exit=3 out='2\n'
+EQUAL 437-before r exit=0 out='in\n1 null\n'
+EQUAL 437-before c exit=0 out='in\n1 null\n'
+EQUAL 437-before J exit=0 out='in\n1 null\n'
+EQUAL 437-turn r exit=3 out='in\n'
+EQUAL 437-turn c exit=3 out='in\n'
+EQUAL 437-turn J exit=3 out='in\n'
+EQUAL 393-MF r exit=0 out='second\n2\n'
+EQUAL 393-MF c exit=0 out='second\n2\n'
+EQUAL 393-MF J exit=0 out='second\n2\n'
+EQUAL 393-remedy-MF r exit=0 out='first\n2\n'
+EQUAL 393-remedy-MF c exit=0 out='first\n2\n'
+EQUAL 393-remedy-MF J exit=0 out='first\n2\n'
+EQUAL 393-remedy-IBM r exit=0 out='first\n2\n'
+EQUAL 393-remedy-IBM c exit=0 out='first\n2\n'
+EQUAL 393-remedy-IBM J exit=0 out='first\n2\n'
+EQUAL 394 r exit=0 out='SPACES\n'
+EQUAL 394 c exit=0 out='SPACES\n'
+EQUAL 394 J exit=1 out=''
+EQUAL 396 r exit=0 out='3\n'
+EQUAL 396 c exit=0 out='3\n'
+EQUAL 396 J exit=0 out='3\n'
+EQUAL 396 k exit=0
+EQUAL 397-MF r exit=0 out='3\n'
+EQUAL 397-MF c exit=0 out='3\n'
+EQUAL 397-MF J exit=0 out='3\n'
+EQUAL 397-remedy-MF r exit=0 out='2\n'
+EQUAL 397-remedy-MF c exit=0 out='2\n'
+EQUAL 397-remedy-MF J exit=0 out='2\n'
+EQUAL 397-IBM r exit=0 out='3\n'
+EQUAL 397-IBM c exit=0 out='3\n'
+EQUAL 397-IBM J exit=0 out='3\n'
+EQUAL 397-remedy-IBM r exit=0 out='2\n'
+EQUAL 397-remedy-IBM c exit=0 out='2\n'
+EQUAL 397-remedy-IBM J exit=0 out='2\n'
+EQUAL 397-ISO r exit=0 out='3\n'
+EQUAL 397-ISO c exit=0 out='3\n'
+EQUAL 397-ISO J exit=0 out='3\n'
+EQUAL 397-remedy-ISO r exit=0 out='2\n'
+EQUAL 397-remedy-ISO c exit=0 out='2\n'
+EQUAL 397-remedy-ISO J exit=0 out='2\n'
+EQUAL 397-RM r exit=0 out='3\n'
+EQUAL 397-RM c exit=0 out='3\n'
+EQUAL 397-remedy-RM r exit=0 out='2\n'
+EQUAL 397-remedy-RM c exit=0 out='2\n'
+EQUAL 397-HIT r exit=0 out='3\n'
+EQUAL 397-HIT c exit=0 out='3\n'
+EQUAL 397-HIT J exit=0 out='3\n'
+EQUAL 397-remedy-HIT r exit=0 out='2\n'
+EQUAL 397-remedy-HIT c exit=0 out='2\n'
+EQUAL 397-remedy-HIT J exit=0 out='2\n'
+EQUAL 397-GC r exit=0 out='2\n'
+EQUAL 397-GC c exit=0 out='2\n'
+EQUAL 397-GC J exit=0 out='2\n'
+EQUAL 397-GC B exit=0 out='2\n'
+EQUAL 397-remedy-GC r exit=0 out='2\n'
+EQUAL 397-remedy-GC c exit=0 out='2\n'
+EQUAL 397-remedy-GC J exit=0 out='2\n'
+EQUAL 397-remedy-GC B exit=0 out='2\n'
+EQUAL 398-MF r exit=3 out=''
+EQUAL 398-MF c exit=3 out=''
+EQUAL 398-MF J exit=3 out=''
+EQUAL 398-remedy-MF r exit=0 out='ABCDEFGH\n'
+EQUAL 398-remedy-MF c exit=0 out='ABCDEFGH\n'
+EQUAL 398-remedy-MF J exit=0 out='ABCDEFGH\n'
+EQUAL 398-accepted-MF r exit=0 out='ABCDEFGH\n'
+EQUAL 398-accepted-MF c exit=0 out='ABCDEFGH\n'
+EQUAL 398-accepted-MF J exit=0 out='ABCDEFGH\n'
+EQUAL 398-IBM r exit=3 out=''
+EQUAL 398-IBM c exit=3 out=''
+EQUAL 398-IBM J exit=3 out=''
+EQUAL 398-remedy-IBM r exit=0 out='ABCDEFGH\n'
+EQUAL 398-remedy-IBM c exit=0 out='ABCDEFGH\n'
+EQUAL 398-remedy-IBM J exit=0 out='ABCDEFGH\n'
+EQUAL 398-accepted-IBM r exit=0 out='ABCDEFGH\n'
+EQUAL 398-accepted-IBM c exit=0 out='ABCDEFGH\n'
+EQUAL 398-accepted-IBM J exit=0 out='ABCDEFGH\n'
+EQUAL 399-MF r exit=0 out='SPACES\n'
+EQUAL 399-MF c exit=0 out='SPACES\n'
+EQUAL 399-MF J exit=0 out='SPACES\n'
+EQUAL 399-IBM r exit=0 out='LOW-VALUES\n'
+EQUAL 399-IBM c exit=0 out='LOW-VALUES\n'
+EQUAL 399-IBM J exit=0 out='LOW-VALUES\n'
+EQUAL 399-GC r exit=0 out='LOW-VALUES\n'
+EQUAL 399-GC c exit=0 out='LOW-VALUES\n'
+EQUAL 399-GC J exit=0 out='LOW-VALUES\n'
+EQUAL 399-GC B exit=0 out='LOW-VALUES\n'
+EQUAL 399-byte r exit=0 out='LOW-VALUES\n'
+EQUAL 399-byte c exit=0 out='LOW-VALUES\n'
+EQUAL 399-byte J exit=0 out='LOW-VALUES\n'
+EQUAL 399-remedy r exit=0 out='LOW-VALUES\n'
+EQUAL 399-remedy c exit=0 out='LOW-VALUES\n'
+EQUAL 399-remedy J exit=0 out='LOW-VALUES\n'
+EQUAL 400-before-MF r exit=0 out='35\n'
+EQUAL 400-before-MF J exit=0 out='35\n'
+EQUAL 400-after-MF r exit=0 out='00\nABCD\n'
+EQUAL 400-after-MF c exit=0 out='00\nABCD\n'
+EQUAL 400-after-MF J exit=0 out='00\nABCD\n'
+EQUAL 400-both-MF r exit=0 out='00\nWXYZ\n'
+EQUAL 400-both-MF J exit=0 out='00\nWXYZ\n'
+EQUAL 400-before-IBM r exit=0 out='35\n'
+EQUAL 400-before-IBM J exit=0 out='35\n'
+EQUAL 400-after-IBM r exit=0 out='00\nABCD\n'
+EQUAL 400-after-IBM c exit=0 out='00\nABCD\n'
+EQUAL 400-after-IBM J exit=0 out='00\nABCD\n'
+EQUAL 400-both-IBM r exit=0 out='00\nWXYZ\n'
+EQUAL 400-both-IBM J exit=0 out='00\nWXYZ\n'
+EQUAL 400-before-GC r exit=0 out='35\n'
+EQUAL 400-before-GC J exit=0 out='35\n'
+EQUAL 400-after-GC r exit=0 out='00\nABCD\n'
+EQUAL 400-after-GC c exit=0 out='00\nABCD\n'
+EQUAL 400-after-GC J exit=0 out='00\nABCD\n'
+EQUAL 400-both-GC r exit=0 out='00\nWXYZ\n'
+EQUAL 400-both-GC J exit=0 out='00\nWXYZ\n'
+EQUAL 401-mistake r exit=1 out=''
+EQUAL 401-mistake c exit=1 out=''
+EQUAL 401-mistake J exit=1 out=''
+EQUAL 401-mistake k exit=1
+EQUAL 401-right r exit=0 out='ACTIVATED 0005\n0005\n'
+EQUAL 401-right c exit=0 out='ACTIVATED 0005\n0005\n'
+EQUAL 401-right J exit=1 out=''
+EQUAL 402 G exit=0
+EQUAL 403 I exit=3
+EQUAL 404 k exit=0
+EQUAL 404 G exit=0
+EQUAL 405 r exit=0 out='sub 1\nsub 2\nnone\nsub 1\nrates\nnone\n'
+EQUAL 405 c exit=0 out='sub 1\nsub 2\nnone\nsub 1\nrates\nnone\n'
+EQUAL 405 J exit=0 out='sub 1\nsub 2\nnone\nsub 1\nrates\nnone\n'
+EQUAL 405-level r exit=0 out='sub 1\nsub 2\nnone\nsub 1\nrates\nnone\n'
+EQUAL 405-level c exit=0 out='sub 1\nsub 2\nnone\nsub 1\nrates\nnone\n'
+EQUAL 405-level J exit=0 out='sub 1\nsub 2\nnone\nsub 1\nrates\nnone\n'
+EQUAL 405-nocase r exit=0 out='sub 1\nsub 1\nsub 2\nsub 1\nnone\nnone\n'
+EQUAL 405-nocase c exit=0 out='sub 1\nsub 1\nsub 2\nsub 1\nnone\nnone\n'
+EQUAL 405-nocase J exit=0 out='sub 1\nsub 1\nsub 2\nsub 1\nnone\nnone\n'
+EQUAL 405-graph G exit=0
+EQUAL 406-small r exit=0 out='sub\nnone\n'
+EQUAL 406-small c exit=0 out='sub\nnone\n'
+EQUAL 406-small J exit=0 out='sub\nnone\n'
+EQUAL 406-default-unix r exit=0 out='NONE\nDONE\n'
+EQUAL 406-default-unix c exit=0 out='NONE\nDONE\n'
+EQUAL 406-default-unix J exit=0 out='NONE\nDONE\n'
+EQUAL 406-default-windows r exit=0 out='IN S\nDONE\n'
+EQUAL 406-default-windows c exit=0 out='IN S\nDONE\n'
+EQUAL 406-default-windows J exit=0 out='IN S\nDONE\n'
+EQUAL 407-11.2-MF r exit=1 out=''
+EQUAL 407-11.2-MF c exit=1 out=''
+EQUAL 407-11.2-MF J exit=1 out=''
+EQUAL 407-11.2-MF K exit=1
+EQUAL 407-remedy-MF r exit=0 out='[AB   ]0002\n'
+EQUAL 407-remedy-MF c exit=0 out='[AB   ]0002\n'
+EQUAL 407-remedy-MF J exit=0 out='[AB   ]0002\n'
+EQUAL 407-remedy-MF K exit=0
+EQUAL 407-12.1-MF r exit=0 out='[AB   ]0002\n'
+EQUAL 407-12.1-MF c exit=0 out='[AB   ]0002\n'
+EQUAL 407-12.1-MF J exit=0 out='[AB   ]0002\n'
+EQUAL 407-12.1-MF K exit=0
+EQUAL 407-11.2-IBM r exit=1 out=''
+EQUAL 407-11.2-IBM c exit=1 out=''
+EQUAL 407-11.2-IBM J exit=1 out=''
+EQUAL 407-11.2-IBM K exit=1
+EQUAL 407-remedy-IBM r exit=0 out='[AB   ]0002\n'
+EQUAL 407-remedy-IBM c exit=0 out='[AB   ]0002\n'
+EQUAL 407-remedy-IBM J exit=0 out='[AB   ]0002\n'
+EQUAL 407-remedy-IBM K exit=0
+EQUAL 407-12.1-IBM r exit=0 out='[AB   ]0002\n'
+EQUAL 407-12.1-IBM c exit=0 out='[AB   ]0002\n'
+EQUAL 407-12.1-IBM J exit=0 out='[AB   ]0002\n'
+EQUAL 407-12.1-IBM K exit=0
+EQUAL 409-new r exit=0 out='rates\n'
+EQUAL 409-new c exit=0 out='rates\n'
+EQUAL 409-new J exit=0 out='rates\n'
+EQUAL 409-new G exit=0
+EQUAL 409-order r exit=0 out='rates\n'
+EQUAL 409-order c exit=0 out='rates\n'
+EQUAL 409-order J exit=0 out='rates\n'
+EQUAL 409-copy r exit=3 out='old rates\n'
+EQUAL 409-copy c exit=3 out='old rates\n'
+EQUAL 409-copy J exit=3 out='old rates\n'
+EQUAL 409-cancel r exit=0 out='old rates\nrates\n'
+EQUAL 409-cancel c exit=0 out='old rates\nrates\n'
+EQUAL 409-cancel J exit=0 out='old rates\nrates\n'
+EQUAL 410-fits r exit=0 out='M\nabcd\n'
+EQUAL 410-fits c exit=0 out='M\nabcd\n'
+EQUAL 410-fits J exit=0 out='M\nabcd\n'
+EQUAL 410-fits K exit=0
+EQUAL 410-more r exit=1 out=''
+EQUAL 410-more c exit=1 out=''
+EQUAL 410-more J exit=1 out=''
+EQUAL 411-GC r exit=0 out='00 ABCDEF\n00 ghCDEF\nend\n10 ghCDEF\n'
+EQUAL 411-GC c exit=0 out='00 ABCDEF\n00 ghCDEF\nend\n10 ghCDEF\n'
+EQUAL 411-GC J exit=0 out='00 ABCDEF\n00 ghCDEF\nend\n10 ghCDEF\n'
+EQUAL 411-GC B exit=0 out='00 ABCDEF\n00 ghCDEF\nend\n10 ghCDEF\n'
+EQUAL 411-ISO r exit=0 out='00 ABCDEF\n04 ghCDEF\nend\n10 ghCDEF\n'
+EQUAL 411-ISO c exit=0 out='00 ABCDEF\n04 ghCDEF\nend\n10 ghCDEF\n'
+EQUAL 411-ISO J exit=0 out='00 ABCDEF\n04 ghCDEF\nend\n10 ghCDEF\n'
+EQUAL 412-GC r exit=0 out='invalid\n22\n00 1one\n00 3two\n'
+EQUAL 412-GC c exit=0 out='invalid\n22\n00 1one\n00 3two\n'
+EQUAL 412-GC J exit=0 out='invalid\n22\n00 1one\n00 3two\n'
+EQUAL 412-GC B exit=0 out='invalid\n22\n00 3two\n10 3two\n'
+EQUAL 412-MF r exit=0 out='invalid\n21\n00 1one\n00 3two\n'
+EQUAL 412-MF c exit=0 out='invalid\n21\n00 1one\n00 3two\n'
+EQUAL 412-MF J exit=0 out='invalid\n21\n00 1one\n00 3two\n'
+EQUAL 412-IBM r exit=0 out='invalid\n21\n00 1one\n00 3two\n'
+EQUAL 412-IBM c exit=0 out='invalid\n21\n00 1one\n00 3two\n'
+EQUAL 412-IBM J exit=0 out='invalid\n21\n00 1one\n00 3two\n'
+EQUAL 412-two-GC r exit=0 out='00\ninvalid\n22\n00 1one\n00\n00 1new\n00 3two\n'
+EQUAL 412-two-GC c exit=0 out='00\ninvalid\n22\n00 1one\n00\n00 1new\n00 3two\n'
+EQUAL 412-two-GC J exit=0 out='00\ninvalid\n22\n00 1one\n00\n00 1new\n00 3two\n'
+EQUAL 412-two-IBM r exit=0 out='00\ninvalid\n21\n00 1one\n00\n00 1new\n00 3two\n'
+EQUAL 412-two-IBM c exit=0 out='00\ninvalid\n21\n00 1one\n00\n00 1new\n00 3two\n'
+EQUAL 412-two-IBM J exit=0 out='00\ninvalid\n21\n00 1one\n00\n00 1new\n00 3two\n'
+EQUAL 413-spaces r exit=255 out='M\n'
+EQUAL 413-spaces c exit=255 out='M\n'
+EQUAL 413-spaces J exit=255 out='M\n'
+EQUAL 413-given r exit=0 out='-012\n'
+EQUAL 413-given c exit=0 out='-012\n'
+EQUAL 413-given J exit=0 out='-012\n'
+EQUAL 413-sep r exit=0 out='-012\n'
+EQUAL 413-sep c exit=0 out='-012\n'
+EQUAL 413-sep J exit=0 out='-012\n'
+EQUAL 414-IBM r exit=0 out='net\nEUR\ntax\n'
+EQUAL 414-IBM c exit=0 out='net\nEUR\ntax\n'
+EQUAL 414-IBM J exit=0 out='net\nEUR\ntax\n'
+EQUAL 414-remedy-IBM r exit=0 out='gross\nEUR\nduty\n'
+EQUAL 414-remedy-IBM c exit=0 out='gross\nEUR\nduty\n'
+EQUAL 414-remedy-IBM J exit=0 out='gross\nEUR\nduty\n'
+EQUAL 414-MF r exit=0 out='net\nEUR\ntax\n'
+EQUAL 414-MF c exit=0 out='net\nEUR\ntax\n'
+EQUAL 414-MF J exit=0 out='net\nEUR\ntax\n'
+EQUAL 414-remedy-MF r exit=0 out='gross\nEUR\nduty\n'
+EQUAL 414-remedy-MF c exit=0 out='gross\nEUR\nduty\n'
+EQUAL 414-remedy-MF J exit=0 out='gross\nEUR\nduty\n'
+EQUAL 414-GC r exit=0 out='net\nEUR\nduty\n'
+EQUAL 414-GC c exit=0 out='net\nEUR\nduty\n'
+EQUAL 414-GC J exit=0 out='net\nEUR\nduty\n'
+EQUAL 414-GC B exit=0 out='net\nEUR\nduty\n'
+EQUAL 414-remedy-GC r exit=0 out='gross\nEUR\nduty\n'
+EQUAL 414-remedy-GC c exit=0 out='gross\nEUR\nduty\n'
+EQUAL 414-remedy-GC J exit=0 out='gross\nEUR\nduty\n'
+EQUAL 414-remedy-GC B exit=0 out='gross\nEUR\nduty\n'
+EQUAL 415-MF r exit=1 out=''
+EQUAL 415-MF c exit=1 out=''
+EQUAL 415-MF J exit=1 out=''
+EQUAL 415-MF k exit=1
+EQUAL 415-IBM r exit=1 out=''
+EQUAL 415-IBM c exit=1 out=''
+EQUAL 415-IBM J exit=1 out=''
+EQUAL 415-IBM k exit=1
+EQUAL 415-GC r exit=0 out='A   \nB   \n'
+EQUAL 415-GC c exit=0 out='A   \nB   \n'
+EQUAL 415-GC J exit=0 out='A   \nB   \n'
+EQUAL 415-GC k exit=0
+EQUAL 415-GC B exit=0 out='A   \nB   \n'
+EQUAL 416-unix r exit=0 out='unix\n'
+EQUAL 416-unix c exit=0 out='unix\n'
+EQUAL 416-unix J exit=0 out='unix\n'
+EQUAL 416-unix k exit=0
+EQUAL 416-define r exit=0 out='unix\n'
+EQUAL 416-define c exit=0 out='unix\n'
+EQUAL 416-define J exit=0 out='unix\n'
+EQUAL 416-windows r exit=1 out=''
+EQUAL 416-windows c exit=1 out=''
+EQUAL 416-windows J exit=1 out=''
+EQUAL 416-windows k exit=1
+EQUAL 416-none r exit=1 out=''
+EQUAL 416-none c exit=1 out=''
+EQUAL 416-none J exit=1 out=''
+EQUAL 416-none k exit=0
+EQUAL 417 r exit=0 out='sub 1\nnone\n'
+EQUAL 417 c exit=0 out='sub 1\nnone\n'
+EQUAL 417 J exit=0 out='sub 1\nnone\n'
+EQUAL 417-windows r exit=0 out='sub 1\nsub 2\n'
+EQUAL 417-windows c exit=0 out='sub 1\nsub 2\n'
+EQUAL 417-windows J exit=0 out='sub 1\nsub 2\n'
+EQUAL 418-IBM r exit=3 out='READ AB|\n'
+EQUAL 418-IBM c exit=3 out='READ AB|\n'
+EQUAL 418-IBM J exit=3 out='READ AB|\n'
+EQUAL 418-IBM-remedy r exit=0 out='READ AB|\nALL  AB          |\n'
+EQUAL 418-IBM-remedy c exit=0 out='READ AB|\nALL  AB          |\n'
+EQUAL 418-IBM-remedy J exit=0 out='READ AB|\nALL  AB          |\n'
+EQUAL 418-IBM-initialize r exit=0 out='READ AB|\nALL              |\n'
+EQUAL 418-IBM-initialize c exit=0 out='READ AB|\nALL              |\n'
+EQUAL 418-IBM-initialize J exit=0 out='READ AB|\nALL              |\n'
+EQUAL 418-IBM-spaces r exit=0 out='READ AB|\nALL              |\n'
+EQUAL 418-IBM-spaces c exit=0 out='READ AB|\nALL              |\n'
+EQUAL 418-IBM-spaces J exit=0 out='READ AB|\nALL              |\n'
+EQUAL 418-MF r exit=3 out=''
+EQUAL 418-MF c exit=3 out=''
+EQUAL 418-MF J exit=1 out=''
+EQUAL 418-MF-remedy r exit=0 out='none\n'
+EQUAL 418-MF-remedy c exit=0 out='none\n'
+EQUAL 418-MF-remedy J exit=1 out=''
+EQUAL 419 r exit=3 out='SPACES\n'
+EQUAL 419 c exit=3 out='SPACES\n'
+EQUAL 419 J exit=1 out=''
+EQUAL 419-given r exit=0 out='SPACES\nnone  |\n'
+EQUAL 419-given c exit=0 out='SPACES\nnone  |\n'
+EQUAL 419-given J exit=1 out=''
+EQUAL 421 r exit=0 out='OPEN one.dat 00\nOPEN two.dat 00\nWRITE one.dat 00\nWRITE two.dat 00\nCLOSE one.dat 00\nCLOSE two.dat 00\n'
+EQUAL 421 c exit=0 out='OPEN one.dat 00\nOPEN two.dat 00\nWRITE one.dat 00\nWRITE two.dat 00\nCLOSE one.dat 00\nCLOSE two.dat 00\n'
+EQUAL 421 J exit=0 out='OPEN one.dat 00\nOPEN two.dat 00\nWRITE one.dat 00\nWRITE two.dat 00\nCLOSE one.dat 00\nCLOSE two.dat 00\n'
+EQUAL 421-external r exit=0 out='OPEN one.dat 00\nOPEN two.dat 41\nWRITE one.dat 00\nWRITE two.dat 00\nCLOSE one.dat 00\nCLOSE two.dat 42\n'
+EQUAL 421-external c exit=0 out='OPEN one.dat 00\nOPEN two.dat 41\nWRITE one.dat 00\nWRITE two.dat 00\nCLOSE one.dat 00\nCLOSE two.dat 42\n'
+EQUAL 421-external J exit=0 out='OPEN one.dat 00\nOPEN two.dat 41\nWRITE one.dat 00\nWRITE two.dat 00\nCLOSE one.dat 00\nCLOSE two.dat 42\n'
+EQUAL 422-own r exit=0 out='ABCD\n'
+EQUAL 422-own c exit=0 out='ABCD\n'
+EQUAL 422-own J exit=0 out='ABCD\n'
+EQUAL 422-shared r exit=3 out=''
+EQUAL 422-shared c exit=3 out=''
+EQUAL 422-shared J exit=3 out=''
+EQUAL 422-shared k exit=0
+EQUAL 423 r exit=0 out='[AB12   ]\n'
+EQUAL 423 c exit=0 out='[AB12   ]\n'
+EQUAL 423 J exit=1 out=''
+EQUAL 423-binary r exit=3 out=''
+EQUAL 423-binary c exit=3 out=''
+EQUAL 423-binary J exit=1 out=''
+EQUAL 423-remedy r exit=0 out='[0000000012  ]\n'
+EQUAL 423-remedy c exit=0 out='[0000000012  ]\n'
+EQUAL 423-remedy J exit=1 out=''
+EQUAL 424-MF r exit=0 out='[123  ]\n[00123]\n'
+EQUAL 424-MF c exit=0 out='[123  ]\n[00123]\n'
+EQUAL 424-MF J exit=0 out='[123  ]\n[00123]\n'
+EQUAL 424-IBM r exit=0 out='[123  ]\n[00123]\n'
+EQUAL 424-IBM c exit=0 out='[123  ]\n[00123]\n'
+EQUAL 424-IBM J exit=0 out='[123  ]\n[00123]\n'
+EQUAL 424-ISO r exit=0 out='[123  ]\n[00123]\n'
+EQUAL 424-ISO c exit=0 out='[123  ]\n[00123]\n'
+EQUAL 424-ISO J exit=0 out='[123  ]\n[00123]\n'
+EQUAL 424-GC r exit=0 out='[00123]\n[00123]\n'
+EQUAL 424-GC c exit=0 out='[00123]\n[00123]\n'
+EQUAL 424-GC J exit=0 out='[00123]\n[00123]\n'
+EQUAL 424-GC B exit=0 out='[00123]\n[00123]\n'
+EQUAL 425 r exit=0 out='[abc  ]\n'
+EQUAL 425 c exit=0 out='[abc  ]\n'
+EQUAL 425 J exit=1 out=''
+EQUAL 430-include r exit=1 out=''
+EQUAL 430-include c exit=1 out=''
+EQUAL 430-include J exit=1 out=''
+EQUAL 430-include k exit=1
+EQUAL 430-include K exit=1
+EQUAL 430-copy r exit=1 out=''
+EQUAL 430-copy c exit=1 out=''
+EQUAL 430-copy J exit=1 out=''
+EQUAL 430-copy k exit=1
+EQUAL 430-copy K exit=1
+EQUAL 431 G exit=0
+EQUAL 431 I exit=0
+EQUAL 432-12.1 r exit=0 out='M\n[AB   ]\n[AB   ]\n'
+EQUAL 432-12.1 c exit=0 out='M\n[AB   ]\n[AB   ]\n'
+EQUAL 432-12.1 J exit=0 out='M\n[AB   ]\n[AB   ]\n'
+EQUAL 432-12.1 K exit=0
+EQUAL 432-11.2 r exit=1 out=''
+EQUAL 432-11.2 c exit=1 out=''
+EQUAL 432-11.2 J exit=1 out=''
+EQUAL 432-11.2 K exit=1
+EQUAL 433 r exit=0 out='sub 1\nnone\nsub 2\nnone\nsub 3\nnone\n'
+EQUAL 433 c exit=0 out='sub 1\nnone\nsub 2\nnone\nsub 3\nnone\n'
+EQUAL 433 J exit=0 out='sub 1\nnone\nsub 2\nnone\nsub 3\nnone\n'
+EQUAL 433-graph G exit=0
+EQUAL 434-MF r exit=0 out='2\n3\n'
+EQUAL 434-MF c exit=0 out='2\n3\n'
+EQUAL 434-MF J exit=0 out='2\n3\n'
+EQUAL 434-IBM r exit=0 out='2\n3\n'
+EQUAL 434-IBM c exit=0 out='2\n3\n'
+EQUAL 434-IBM J exit=0 out='2\n3\n'
+EQUAL 435-MF r exit=0 out='END\n'
+EQUAL 435-MF c exit=0 out='END\n'
+EQUAL 435-MF J exit=0 out='END\n'
+EQUAL 435-IBM r exit=0 out='END\n'
+EQUAL 435-IBM c exit=0 out='END\n'
+EQUAL 435-IBM J exit=0 out='END\n'
+EQUAL 436 r exit=255 out='-----\n-----\nW IS A\n'
+EQUAL 436 c exit=255 out='-----\n-----\nW IS A\n'
+EQUAL 436 J exit=255 out='-----\n-----\nW IS A\n'
+EQUAL 438 r exit=255 out='ABCD\n'
+EQUAL 438 c exit=255 out='ABCD\n'
+EQUAL 438 J exit=255 out='ABCD\n'
+EQUAL 438-sticky r exit=0 out='ABCD\nABCD\n'
+EQUAL 438-sticky c exit=0 out='ABCD\nABCD\n'
+EQUAL 438-sticky J exit=0 out='ABCD\nABCD\n'
+EQUAL 440 r exit=0 out='new rates\nnew rates\n'
+EQUAL 440 c exit=0 out='new rates\nnew rates\n'
+EQUAL 440 J exit=0 out='new rates\nnew rates\n'
+EQUAL 442-MF r exit=0 out='223\n226\n423\n426\n'
+EQUAL 442-MF c exit=0 out='223\n226\n423\n426\n'
+EQUAL 442-MF J exit=0 out='223\n226\n423\n426\n'
+EQUAL 442-IBM r exit=0 out='223\n226\n423\n426\n'
+EQUAL 442-IBM c exit=0 out='223\n226\n423\n426\n'
+EQUAL 442-IBM J exit=0 out='223\n226\n423\n426\n'
+EQUAL 444 r exit=0 out='rates\n'
+EQUAL 444 c exit=0 out='rates\n'
+EQUAL 444 J exit=1 out=''
+EQUAL 445-MF r exit=0 out='duty\ntax\n'
+EQUAL 445-MF c exit=0 out='duty\ntax\n'
+EQUAL 445-MF J exit=0 out='duty\ntax\n'
+EQUAL 445-IBM r exit=0 out='duty\ntax\n'
+EQUAL 445-IBM c exit=0 out='duty\ntax\n'
+EQUAL 445-IBM J exit=0 out='duty\ntax\n'
+EQUAL 445-GC r exit=0 out='duty\nduty\n'
+EQUAL 445-GC c exit=0 out='duty\nduty\n'
+EQUAL 445-GC J exit=0 out='duty\nduty\n'
+EQUAL 445-GC B exit=0 out='duty\nduty\n'
+EQUAL 445-include-MF r exit=0 out='duty\ntax\n'
+EQUAL 445-include-MF c exit=0 out='duty\ntax\n'
+EQUAL 445-include-MF J exit=0 out='duty\ntax\n'
+EQUAL 445-include-IBM r exit=0 out='duty\ntax\n'
+EQUAL 445-include-IBM c exit=0 out='duty\ntax\n'
+EQUAL 445-include-IBM J exit=0 out='duty\ntax\n'
+EQUAL 445-graph G exit=0
+EQUAL 459 r exit=0 out='second\n2\nsecond\n2\n'
+EQUAL 459 c exit=0 out='second\n2\nsecond\n2\n'
+EQUAL 459 J exit=0 out='second\n2\nsecond\n2\n'
+EQUAL 459-shared r exit=3 out='before\n'
+EQUAL 459-shared c exit=3 out='before\n'
+EQUAL 459-shared J exit=3 out='before\n'
+EQUAL 459-none r exit=255 out='before\n'
+EQUAL 459-none c exit=255 out='before\n'
+EQUAL 459-none J exit=255 out='before\n'
+EQUAL 446-unix r exit=255 out=''
+EQUAL 446-unix c exit=255 out=''
+EQUAL 446-unix J exit=255 out=''
+EQUAL 446-windows r exit=0 out='sub 1\n'
+EQUAL 446-windows c exit=0 out='sub 1\n'
+EQUAL 446-windows J exit=0 out='sub 1\n'
+EQUAL 447-unix r exit=255 out='unix\n'
+EQUAL 447-unix c exit=255 out='unix\n'
+EQUAL 447-unix J exit=255 out='unix\n'
+EQUAL 447-windows r exit=32 out='windows\n'
+EQUAL 447-windows c exit=32 out='windows\n'
+EQUAL 447-windows J exit=32 out='windows\n'
+EQUAL 449 G exit=0
+EQUAL 449 I exit=0
+EQUAL 450-none G exit=0
+EQUAL 450-unix r exit=0 out='unix\n'
+EQUAL 450-unix G exit=0
+EQUAL 451 k exit=1
+EQUAL 451 G exit=0
+EQUAL 452 r exit=0 out='new abcd\n'
+EQUAL 452 c exit=0 out='new abcd\n'
+EQUAL 452 J exit=0 out='new abcd\n'
+EQUAL 453-pointer r exit=0 out='same\n'
+EQUAL 453-pointer c exit=0 out='same\n'
+EQUAL 453-pointer J exit=0 out='same\n'
+EQUAL 453-pointer k exit=0
+EQUAL 453-pointer K exit=0
+EQUAL 453-number k exit=1
+EQUAL 454 r exit=0 out='new 00012\n'
+EQUAL 454 c exit=0 out='new 00012\n'
+EQUAL 454 J exit=1 out=''
+EQUAL 461-2.3 r exit=0 out='[  AAA]\n'
+EQUAL 461-2.3 c exit=0 out='[  AAA]\n'
+EQUAL 461-2.3 J exit=0 out='[  AAA]\n'
+EQUAL 461-9.0 r exit=0 out='[     ]\n'
+EQUAL 461-9.0 c exit=0 out='[     ]\n'
+EQUAL 461-9.0 J exit=0 out='[     ]\n'
+EQUAL 462-2.3 r exit=3 out='[ ]\n'
+EQUAL 462-2.3 c exit=3 out='[ ]\n'
+EQUAL 462-2.3 J exit=1 out=''
+EQUAL 462-9.0 r exit=0 out='[ ]\n[ ]\n'
+EQUAL 462-9.0 c exit=0 out='[ ]\n[ ]\n'
+EQUAL 462-9.0 J exit=1 out=''
+EQUAL 463 I exit=0
+EQUAL 465-guide r exit=3 out='KEY ABC\nNOT THERE\n'
+EQUAL 465-guide c exit=3 out='KEY ABC\nNOT THERE\n'
+EQUAL 465-guide J exit=1 out=''
+EQUAL 465-cancel r exit=3 out='KEY ABC\nNOT THERE\n'
+EQUAL 465-cancel c exit=3 out='KEY ABC\nNOT THERE\n'
+EQUAL 465-cancel J exit=1 out=''
+EQUAL 465-given r exit=0 out='KEY ABC\nNOT THERE\nALL ABC   |\n'
+EQUAL 465-given c exit=0 out='KEY ABC\nNOT THERE\nALL ABC   |\n'
+EQUAL 465-given J exit=1 out=''
+EQUAL 465-unused r exit=3 out='KEY ABC\nNOT THERE\n'
+EQUAL 465-unused c exit=3 out='KEY ABC\nNOT THERE\n'
+EQUAL 465-unused J exit=3 out='KEY ABC\nNOT THERE\n'
+EQUAL 465-unused-cancel r exit=3 out='KEY ABC\nNOT THERE\n'
+EQUAL 465-unused-cancel c exit=3 out='KEY ABC\nNOT THERE\n'
+EQUAL 465-unused-cancel J exit=3 out='KEY ABC\nNOT THERE\n'
+EQUAL 465-unused-given r exit=0 out='KEY ABC\nNOT THERE\nALL\n'
+EQUAL 465-unused-given c exit=0 out='KEY ABC\nNOT THERE\nALL\n'
+EQUAL 465-unused-given J exit=0 out='KEY ABC\nNOT THERE\nALL\n'
+EQUAL 466 r exit=3 out=''
+EQUAL 466 c exit=3 out=''
+EQUAL 466 J exit=1 out=''
+EQUAL 466-given r exit=0 out='[new ]\n'
+EQUAL 466-given c exit=0 out='[new ]\n'
+EQUAL 466-given J exit=1 out=''
+EQUAL 467-reach r exit=0 out='[AB1]\n[AB12  ]\n'
+EQUAL 467-reach c exit=0 out='[AB1]\n[AB12  ]\n'
+EQUAL 467-reach J exit=1 out=''
+EQUAL 467-beyond r exit=255 out='[AB1]\n'
+EQUAL 467-beyond c exit=255 out='[AB1]\n'
+EQUAL 467-beyond J exit=1 out=''
+EQUAL 468-number r exit=255 out='[123]\n'
+EQUAL 468-number c exit=255 out='[123]\n'
+EQUAL 468-number J exit=1 out=''
+EQUAL 468-larger r exit=0 out='[0000000123]\n'
+EQUAL 468-larger c exit=0 out='[0000000123]\n'
+EQUAL 468-larger J exit=1 out=''
+EQUAL 468-named r exit=0 out='[abc][abcde     ]\n'
+EQUAL 468-named c exit=0 out='[abc][abcde     ]\n'
+EQUAL 468-named J exit=1 out=''
+EQUAL 469-there-IBM r exit=0 out='RAN\n'
+EQUAL 469-there-IBM c exit=0 out='RAN\n'
+EQUAL 469-there-IBM J exit=0 out='RAN\n'
+EQUAL 469-there-IBM k exit=0
+EQUAL 469-there-IBM G exit=0
+EQUAL 469-missing-IBM r exit=0 out='RAN\n'
+EQUAL 469-missing-IBM k exit=0
+EQUAL 469-missing-IBM G exit=0
+EQUAL 469-there-MF r exit=0 out='RAN\n'
+EQUAL 469-there-MF c exit=0 out='RAN\n'
+EQUAL 469-there-MF J exit=0 out='RAN\n'
+EQUAL 469-there-MF k exit=0
+EQUAL 469-there-MF G exit=0
+EQUAL 469-missing-MF r exit=0 out='RAN\n'
+EQUAL 469-missing-MF k exit=0
+EQUAL 469-missing-MF G exit=0
+EQUAL 469-there-GC r exit=0 out='RAN\n'
+EQUAL 469-there-GC c exit=0 out='RAN\n'
+EQUAL 469-there-GC J exit=0 out='RAN\n'
+EQUAL 469-there-GC k exit=0
+EQUAL 469-there-GC G exit=0
+EQUAL 469-there-GC B exit=0 out='RAN\n'
+EQUAL 469-missing-GC r exit=0 out='RAN\n'
+EQUAL 469-missing-GC k exit=0
+EQUAL 469-missing-GC G exit=0
+EQUAL 469-dosvs G exit=0
+EQUAL 470-copy-MF r exit=0 out='ws  \n'
+EQUAL 470-copy-MF c exit=0 out='ws  \n'
+EQUAL 470-copy-MF J exit=0 out='ws  \n'
+EQUAL 470-copy-MF k exit=0
+EQUAL 470-copy-MF G exit=0
+DIFF  470-replace-MF r exit=0 out=''
+      ! output '', expected 'n\n'
+      err: 
+DIFF  470-replace-MF c exit=0 out=''
+      ! output '', expected 'n\n'
+      err: 
+DIFF  470-replace-MF J exit=0 out=''
+      ! output '', expected 'n\n'
+      err: 
+EQUAL 470-copy-IBM r exit=0 out='ws  \n'
+EQUAL 470-copy-IBM c exit=0 out='ws  \n'
+EQUAL 470-copy-IBM J exit=0 out='ws  \n'
+EQUAL 470-copy-IBM k exit=0
+EQUAL 470-copy-IBM G exit=0
+DIFF  470-replace-IBM r exit=1 out=''
+      ! told besides on the standard error: M.cbl:1:8: M has no PROCEDURE DIVISION
+      ! exit 1, expected 0
+      ! output '', expected 'n\n'
+      err: M.cbl:1:8: M has no PROCEDURE DIVISION
+           
+DIFF  470-replace-IBM c exit=1 out=''
+      ! told besides on the standard error: M.cbl:1:8: M has no PROCEDURE DIVISION
+      ! exit 1, expected 0
+      ! output '', expected 'n\n'
+      err: [compile] M.cbl:1:8: M has no PROCEDURE DIVISION
+           
+DIFF  470-replace-IBM J exit=1 out=''
+      ! told besides on the standard error: M.cbl:1:8: M has no PROCEDURE DIVISION
+      ! exit 1, expected 0
+      ! output '', expected 'n\n'
+      err: [java] M.cbl:1:8: M has no PROCEDURE DIVISION
+           
+EQUAL 470-copy-GC r exit=0 out='ws  \n'
+EQUAL 470-copy-GC c exit=0 out='ws  \n'
+EQUAL 470-copy-GC J exit=0 out='ws  \n'
+EQUAL 470-copy-GC k exit=0
+EQUAL 470-copy-GC G exit=0
+EQUAL 470-copy-GC B exit=0 out='ws  \n'
+DIFF  470-replace-GC r exit=1 out=''
+      ! told besides on the standard error: M.cbl:1:8: M has no PROCEDURE DIVISION
+      ! exit 1, expected 0
+      ! output '', expected 'n\n'
+      err: M.cbl:1:8: M has no PROCEDURE DIVISION
+           
+DIFF  470-replace-GC c exit=1 out=''
+      ! told besides on the standard error: M.cbl:1:8: M has no PROCEDURE DIVISION
+      ! exit 1, expected 0
+      ! output '', expected 'n\n'
+      err: [compile] M.cbl:1:8: M has no PROCEDURE DIVISION
+           
+DIFF  470-replace-GC J exit=1 out=''
+      ! told besides on the standard error: M.cbl:1:8: M has no PROCEDURE DIVISION
+      ! exit 1, expected 0
+      ! output '', expected 'n\n'
+      err: [java] M.cbl:1:8: M has no PROCEDURE DIVISION
+           
+EQUAL 470-replace-GC B exit=0 out='n\n'
+DIFF  471 r exit=0 out='2\n3\n'
+      ! output '2\n3\n', expected '2\n2\n'
+      err: What the program does may depend on rules which are only assumed: run.program-names
+           
+DIFF  471 c exit=0 out='2\n3\n'
+      ! output '2\n3\n', expected '2\n2\n'
+      err: What the program does may depend on rules which are only assumed: run.program-names
+           
+DIFF  471 J exit=0 out='2\n3\n'
+      ! notes ['note: K can lose the first digits of a large number here'], expected []
+      ! output '2\n3\n', expected '2\n2\n'
+      err: What the program does may depend on rules which are only assumed: run.program-names
+           COUNTS.cbl:5:12: note: K can lose the first digits of a large number here
+           
+DIFF  472 r exit=0 out=''
+      ! not told: PROCEDURE DIVISION
+      err: 
+DIFF  472 k exit=0
+      ! not told: PROCEDURE DIVISION
+      err: 
+EQUAL 473-size G exit=0
+EQUAL 473-read G exit=0
+EQUAL 473-base I exit=0
+EQUAL 476-waits r exit=3 out=''
+EQUAL 476-waits c exit=3 out=''
+EQUAL 476-waits J exit=3 out=''
+EQUAL 476-status r exit=0 out='in use\n'
+EQUAL 476-status c exit=0 out='in use\n'
+EQUAL 476-status J exit=0 out='in use\n'
+EQUAL 477-reached r exit=3 out='M\n'
+EQUAL 477-reached c exit=3 out='M\n'
+EQUAL 477-reached J exit=1 out=''
+EQUAL 477-left-out r exit=0 out='M\nNO\n'
+EQUAL 477-left-out c exit=0 out='M\nNO\n'
+EQUAL 477-left-out J exit=1 out=''
+EQUAL 477-argument r exit=3 out='M\n'
+EQUAL 477-argument c exit=3 out='M\n'
+EQUAL 477-argument J exit=1 out=''
+EQUAL 478 r exit=0 out='00054\n00010\n0054\n'
+EQUAL 478 c exit=0 out='00054\n00010\n0054\n'
+EQUAL 478 J exit=1 out=''
+EQUAL 478-refused r exit=1 out=''
+EQUAL 478-refused c exit=1 out=''
+EQUAL 478-refused J exit=1 out=''
+EQUAL 478-remedy r exit=0 out='00025\n'
+EQUAL 478-remedy c exit=0 out='00025\n'
+EQUAL 478-remedy J exit=1 out=''
+TOTAL 650 runs, judged 650, equal 636, different 14
+== 460: as MF:VC-9.0
+EQUAL 387-MF r exit=0 out='END\n'
+EQUAL 387-MF c exit=0 out='END\n'
+EQUAL 387-MF J exit=0 out='END\n'
+EQUAL 387-lines r exit=0 out='END\n'
+EQUAL 387-lines c exit=0 out='END\n'
+EQUAL 387-lines J exit=0 out='END\n'
+EQUAL 387-byte r exit=0 out='END\n'
+EQUAL 387-byte c exit=0 out='END\n'
+EQUAL 387-byte J exit=0 out='END\n'
+EQUAL 388-MF r exit=0 out='BUSY 9065\n'
+EQUAL 388-MF c exit=0 out='BUSY 9065\n'
+EQUAL 388-MF J exit=0 out='BUSY 9065\n'
+EQUAL 389-MF r exit=3 out='ABCD\n'
+EQUAL 389-MF c exit=3 out='ABCD\n'
+EQUAL 389-MF J exit=3 out='ABCD\n'
+EQUAL 389-MF k exit=0
+EQUAL 389-accepted r exit=0 out='ABCD\nafter\n'
+EQUAL 389-accepted c exit=0 out='ABCD\nafter\n'
+EQUAL 389-accepted J exit=0 out='ABCD\nafter\n'
+EQUAL 389-objects r exit=0 out='null\n'
+EQUAL 389-objects c exit=0 out='null\n'
+EQUAL 389-objects J exit=0 out='null\n'
+EQUAL 390-mistake-MF r exit=1 out=''
+EQUAL 390-mistake-MF c exit=1 out=''
+EQUAL 390-mistake-MF J exit=1 out=''
+EQUAL 390-mistake-MF k exit=1
+EQUAL 390-mistake-MF L exit=1
+EQUAL 390-mistake-MF K exit=1
+EQUAL 390-right-MF r exit=0 out='END\n'
+EQUAL 390-right-MF c exit=0 out='END\n'
+EQUAL 390-right-MF J exit=0 out='END\n'
+EQUAL 390-right-MF k exit=0
+EQUAL 391-MF I exit=0
+EQUAL 392 r exit=3 out='2\n'
+EQUAL 392 c exit=3 out='2\n'
+EQUAL 392 J exit=3 out='2\n'
+EQUAL 393-MF r exit=0 out='second\n2\n'
+EQUAL 393-MF c exit=0 out='second\n2\n'
+EQUAL 393-MF J exit=0 out='second\n2\n'
+EQUAL 393-remedy-MF r exit=0 out='first\n2\n'
+EQUAL 393-remedy-MF c exit=0 out='first\n2\n'
+EQUAL 393-remedy-MF J exit=0 out='first\n2\n'
+EQUAL 394 r exit=0 out='SPACES\n'
+EQUAL 394 c exit=0 out='SPACES\n'
+EQUAL 394 J exit=1 out=''
+EQUAL 397-MF r exit=0 out='3\n'
+EQUAL 397-MF c exit=0 out='3\n'
+EQUAL 397-MF J exit=0 out='3\n'
+EQUAL 397-remedy-MF r exit=0 out='2\n'
+EQUAL 397-remedy-MF c exit=0 out='2\n'
+EQUAL 397-remedy-MF J exit=0 out='2\n'
+EQUAL 398-MF r exit=3 out=''
+EQUAL 398-MF c exit=3 out=''
+EQUAL 398-MF J exit=3 out=''
+EQUAL 398-remedy-MF r exit=0 out='ABCDEFGH\n'
+EQUAL 398-remedy-MF c exit=0 out='ABCDEFGH\n'
+EQUAL 398-remedy-MF J exit=0 out='ABCDEFGH\n'
+EQUAL 398-accepted-MF r exit=0 out='ABCDEFGH\n'
+EQUAL 398-accepted-MF c exit=0 out='ABCDEFGH\n'
+EQUAL 398-accepted-MF J exit=0 out='ABCDEFGH\n'
+EQUAL 399-MF r exit=0 out='SPACES\n'
+EQUAL 399-MF c exit=0 out='SPACES\n'
+EQUAL 399-MF J exit=0 out='SPACES\n'
+EQUAL 399-byte r exit=0 out='LOW-VALUES\n'
+EQUAL 399-byte c exit=0 out='LOW-VALUES\n'
+EQUAL 399-byte J exit=0 out='LOW-VALUES\n'
+EQUAL 399-remedy r exit=0 out='LOW-VALUES\n'
+EQUAL 399-remedy c exit=0 out='LOW-VALUES\n'
+EQUAL 399-remedy J exit=0 out='LOW-VALUES\n'
+EQUAL 400-before-MF r exit=0 out='35\n'
+EQUAL 400-before-MF J exit=0 out='35\n'
+EQUAL 400-after-MF r exit=0 out='00\nABCD\n'
+EQUAL 400-after-MF c exit=0 out='00\nABCD\n'
+EQUAL 400-after-MF J exit=0 out='00\nABCD\n'
+EQUAL 400-both-MF r exit=0 out='00\nWXYZ\n'
+EQUAL 400-both-MF J exit=0 out='00\nWXYZ\n'
+EQUAL 401-mistake r exit=1 out=''
+EQUAL 401-mistake c exit=1 out=''
+EQUAL 401-mistake J exit=1 out=''
+EQUAL 401-mistake k exit=1
+EQUAL 401-right r exit=0 out='ACTIVATED 0005\n0005\n'
+EQUAL 401-right c exit=0 out='ACTIVATED 0005\n0005\n'
+EQUAL 401-right J exit=1 out=''
+EQUAL 402 G exit=0
+EQUAL 404 k exit=0
+EQUAL 404 G exit=0
+EQUAL 405 r exit=0 out='sub 1\nsub 2\nnone\nsub 1\nrates\nnone\n'
+EQUAL 405 c exit=0 out='sub 1\nsub 2\nnone\nsub 1\nrates\nnone\n'
+EQUAL 405 J exit=0 out='sub 1\nsub 2\nnone\nsub 1\nrates\nnone\n'
+EQUAL 405-nocase r exit=0 out='sub 1\nsub 1\nsub 2\nsub 1\nnone\nnone\n'
+EQUAL 405-nocase c exit=0 out='sub 1\nsub 1\nsub 2\nsub 1\nnone\nnone\n'
+EQUAL 405-nocase J exit=0 out='sub 1\nsub 1\nsub 2\nsub 1\nnone\nnone\n'
+EQUAL 405-graph G exit=0
+EQUAL 406-small r exit=0 out='sub\nnone\n'
+EQUAL 406-small c exit=0 out='sub\nnone\n'
+EQUAL 406-small J exit=0 out='sub\nnone\n'
+EQUAL 406-default-unix r exit=0 out='NONE\nDONE\n'
+EQUAL 406-default-unix c exit=0 out='NONE\nDONE\n'
+EQUAL 406-default-unix J exit=0 out='NONE\nDONE\n'
+EQUAL 406-default-windows r exit=0 out='IN S\nDONE\n'
+EQUAL 406-default-windows c exit=0 out='IN S\nDONE\n'
+EQUAL 406-default-windows J exit=0 out='IN S\nDONE\n'
+EQUAL 407-11.2-MF r exit=1 out=''
+EQUAL 407-11.2-MF c exit=1 out=''
+EQUAL 407-11.2-MF J exit=1 out=''
+EQUAL 407-11.2-MF K exit=1
+EQUAL 407-remedy-MF r exit=0 out='[AB   ]0002\n'
+EQUAL 407-remedy-MF c exit=0 out='[AB   ]0002\n'
+EQUAL 407-remedy-MF J exit=0 out='[AB   ]0002\n'
+EQUAL 407-remedy-MF K exit=0
+EQUAL 407-12.1-MF r exit=0 out='[AB   ]0002\n'
+EQUAL 407-12.1-MF c exit=0 out='[AB   ]0002\n'
+EQUAL 407-12.1-MF J exit=0 out='[AB   ]0002\n'
+EQUAL 407-12.1-MF K exit=0
+EQUAL 409-new r exit=0 out='rates\n'
+EQUAL 409-new c exit=0 out='rates\n'
+EQUAL 409-new J exit=0 out='rates\n'
+EQUAL 409-new G exit=0
+EQUAL 409-order r exit=0 out='rates\n'
+EQUAL 409-order c exit=0 out='rates\n'
+EQUAL 409-order J exit=0 out='rates\n'
+EQUAL 409-copy r exit=3 out='old rates\n'
+EQUAL 409-copy c exit=3 out='old rates\n'
+EQUAL 409-copy J exit=3 out='old rates\n'
+EQUAL 409-cancel r exit=0 out='old rates\nrates\n'
+EQUAL 409-cancel c exit=0 out='old rates\nrates\n'
+EQUAL 409-cancel J exit=0 out='old rates\nrates\n'
+EQUAL 410-fits r exit=0 out='M\nabcd\n'
+EQUAL 410-fits c exit=0 out='M\nabcd\n'
+EQUAL 410-fits J exit=0 out='M\nabcd\n'
+EQUAL 410-fits K exit=0
+EQUAL 410-more r exit=1 out=''
+EQUAL 410-more c exit=1 out=''
+EQUAL 410-more J exit=1 out=''
+EQUAL 412-MF r exit=0 out='invalid\n21\n00 1one\n00 3two\n'
+EQUAL 412-MF c exit=0 out='invalid\n21\n00 1one\n00 3two\n'
+EQUAL 412-MF J exit=0 out='invalid\n21\n00 1one\n00 3two\n'
+EQUAL 413-spaces r exit=255 out='M\n'
+EQUAL 413-spaces c exit=255 out='M\n'
+EQUAL 413-spaces J exit=255 out='M\n'
+EQUAL 413-given r exit=0 out='-012\n'
+EQUAL 413-given c exit=0 out='-012\n'
+EQUAL 413-given J exit=0 out='-012\n'
+EQUAL 413-sep r exit=0 out='-012\n'
+EQUAL 413-sep c exit=0 out='-012\n'
+EQUAL 413-sep J exit=0 out='-012\n'
+EQUAL 414-MF r exit=0 out='net\nEUR\ntax\n'
+EQUAL 414-MF c exit=0 out='net\nEUR\ntax\n'
+EQUAL 414-MF J exit=0 out='net\nEUR\ntax\n'
+EQUAL 414-remedy-MF r exit=0 out='gross\nEUR\nduty\n'
+EQUAL 414-remedy-MF c exit=0 out='gross\nEUR\nduty\n'
+EQUAL 414-remedy-MF J exit=0 out='gross\nEUR\nduty\n'
+EQUAL 415-MF r exit=1 out=''
+EQUAL 415-MF c exit=1 out=''
+EQUAL 415-MF J exit=1 out=''
+EQUAL 415-MF k exit=1
+EQUAL 416-unix r exit=0 out='unix\n'
+EQUAL 416-unix c exit=0 out='unix\n'
+EQUAL 416-unix J exit=0 out='unix\n'
+EQUAL 416-unix k exit=0
+EQUAL 416-define r exit=0 out='unix\n'
+EQUAL 416-define c exit=0 out='unix\n'
+EQUAL 416-define J exit=0 out='unix\n'
+EQUAL 416-windows r exit=1 out=''
+EQUAL 416-windows c exit=1 out=''
+EQUAL 416-windows J exit=1 out=''
+EQUAL 416-windows k exit=1
+EQUAL 416-none r exit=1 out=''
+EQUAL 416-none c exit=1 out=''
+EQUAL 416-none J exit=1 out=''
+EQUAL 416-none k exit=0
+EQUAL 417 r exit=0 out='sub 1\nnone\n'
+EQUAL 417 c exit=0 out='sub 1\nnone\n'
+EQUAL 417 J exit=0 out='sub 1\nnone\n'
+EQUAL 417-windows r exit=0 out='sub 1\nsub 2\n'
+EQUAL 417-windows c exit=0 out='sub 1\nsub 2\n'
+EQUAL 417-windows J exit=0 out='sub 1\nsub 2\n'
+EQUAL 418-MF r exit=3 out=''
+EQUAL 418-MF c exit=3 out=''
+EQUAL 418-MF J exit=1 out=''
+EQUAL 418-MF-remedy r exit=0 out='none\n'
+EQUAL 418-MF-remedy c exit=0 out='none\n'
+EQUAL 418-MF-remedy J exit=1 out=''
+EQUAL 419 r exit=3 out='SPACES\n'
+EQUAL 419 c exit=3 out='SPACES\n'
+EQUAL 419 J exit=1 out=''
+EQUAL 419-given r exit=0 out='SPACES\nnone  |\n'
+EQUAL 419-given c exit=0 out='SPACES\nnone  |\n'
+EQUAL 419-given J exit=1 out=''
+EQUAL 421 r exit=0 out='OPEN one.dat 00\nOPEN two.dat 00\nWRITE one.dat 00\nWRITE two.dat 00\nCLOSE one.dat 00\nCLOSE two.dat 00\n'
+EQUAL 421 c exit=0 out='OPEN one.dat 00\nOPEN two.dat 00\nWRITE one.dat 00\nWRITE two.dat 00\nCLOSE one.dat 00\nCLOSE two.dat 00\n'
+EQUAL 421 J exit=0 out='OPEN one.dat 00\nOPEN two.dat 00\nWRITE one.dat 00\nWRITE two.dat 00\nCLOSE one.dat 00\nCLOSE two.dat 00\n'
+EQUAL 421-external r exit=0 out='OPEN one.dat 00\nOPEN two.dat 41\nWRITE one.dat 00\nWRITE two.dat 00\nCLOSE one.dat 00\nCLOSE two.dat 42\n'
+EQUAL 421-external c exit=0 out='OPEN one.dat 00\nOPEN two.dat 41\nWRITE one.dat 00\nWRITE two.dat 00\nCLOSE one.dat 00\nCLOSE two.dat 42\n'
+EQUAL 421-external J exit=0 out='OPEN one.dat 00\nOPEN two.dat 41\nWRITE one.dat 00\nWRITE two.dat 00\nCLOSE one.dat 00\nCLOSE two.dat 42\n'
+EQUAL 422-own r exit=0 out='ABCD\n'
+EQUAL 422-own c exit=0 out='ABCD\n'
+EQUAL 422-own J exit=0 out='ABCD\n'
+EQUAL 422-shared r exit=3 out=''
+EQUAL 422-shared c exit=3 out=''
+EQUAL 422-shared J exit=3 out=''
+EQUAL 422-shared k exit=0
+EQUAL 423 r exit=0 out='[AB12   ]\n'
+EQUAL 423 c exit=0 out='[AB12   ]\n'
+EQUAL 423 J exit=1 out=''
+EQUAL 423-binary r exit=3 out=''
+EQUAL 423-binary c exit=3 out=''
+EQUAL 423-binary J exit=1 out=''
+EQUAL 423-remedy r exit=0 out='[0000000012  ]\n'
+EQUAL 423-remedy c exit=0 out='[0000000012  ]\n'
+EQUAL 423-remedy J exit=1 out=''
+EQUAL 424-MF r exit=0 out='[123  ]\n[00123]\n'
+EQUAL 424-MF c exit=0 out='[123  ]\n[00123]\n'
+EQUAL 424-MF J exit=0 out='[123  ]\n[00123]\n'
+EQUAL 425 r exit=0 out='[abc  ]\n'
+EQUAL 425 c exit=0 out='[abc  ]\n'
+EQUAL 425 J exit=1 out=''
+EQUAL 430-include r exit=1 out=''
+EQUAL 430-include c exit=1 out=''
+EQUAL 430-include J exit=1 out=''
+EQUAL 430-include k exit=1
+EQUAL 430-include K exit=1
+EQUAL 430-copy r exit=1 out=''
+EQUAL 430-copy c exit=1 out=''
+EQUAL 430-copy J exit=1 out=''
+EQUAL 430-copy k exit=1
+EQUAL 430-copy K exit=1
+EQUAL 431 G exit=0
+EQUAL 431 I exit=0
+EQUAL 432-12.1 r exit=0 out='M\n[AB   ]\n[AB   ]\n'
+EQUAL 432-12.1 c exit=0 out='M\n[AB   ]\n[AB   ]\n'
+EQUAL 432-12.1 J exit=0 out='M\n[AB   ]\n[AB   ]\n'
+EQUAL 432-12.1 K exit=0
+EQUAL 432-11.2 r exit=1 out=''
+EQUAL 432-11.2 c exit=1 out=''
+EQUAL 432-11.2 J exit=1 out=''
+EQUAL 432-11.2 K exit=1
+EQUAL 433 r exit=0 out='sub 1\nnone\nsub 2\nnone\nsub 3\nnone\n'
+EQUAL 433 c exit=0 out='sub 1\nnone\nsub 2\nnone\nsub 3\nnone\n'
+EQUAL 433 J exit=0 out='sub 1\nnone\nsub 2\nnone\nsub 3\nnone\n'
+EQUAL 433-graph G exit=0
+EQUAL 434-MF r exit=0 out='2\n3\n'
+EQUAL 434-MF c exit=0 out='2\n3\n'
+EQUAL 434-MF J exit=0 out='2\n3\n'
+EQUAL 435-MF r exit=0 out='END\n'
+EQUAL 435-MF c exit=0 out='END\n'
+EQUAL 435-MF J exit=0 out='END\n'
+EQUAL 436 r exit=255 out='-----\n-----\nW IS A\n'
+EQUAL 436 c exit=255 out='-----\n-----\nW IS A\n'
+EQUAL 436 J exit=255 out='-----\n-----\nW IS A\n'
+EQUAL 438 r exit=255 out='ABCD\n'
+EQUAL 438 c exit=255 out='ABCD\n'
+EQUAL 438 J exit=255 out='ABCD\n'
+EQUAL 438-sticky r exit=0 out='ABCD\nABCD\n'
+EQUAL 438-sticky c exit=0 out='ABCD\nABCD\n'
+EQUAL 438-sticky J exit=0 out='ABCD\nABCD\n'
+EQUAL 440 r exit=0 out='new rates\nnew rates\n'
+EQUAL 440 c exit=0 out='new rates\nnew rates\n'
+EQUAL 440 J exit=0 out='new rates\nnew rates\n'
+EQUAL 442-MF r exit=0 out='223\n226\n423\n426\n'
+EQUAL 442-MF c exit=0 out='223\n226\n423\n426\n'
+EQUAL 442-MF J exit=0 out='223\n226\n423\n426\n'
+EQUAL 444 r exit=0 out='rates\n'
+EQUAL 444 c exit=0 out='rates\n'
+EQUAL 444 J exit=1 out=''
+EQUAL 445-MF r exit=0 out='duty\ntax\n'
+EQUAL 445-MF c exit=0 out='duty\ntax\n'
+EQUAL 445-MF J exit=0 out='duty\ntax\n'
+EQUAL 445-include-MF r exit=0 out='duty\ntax\n'
+EQUAL 445-include-MF c exit=0 out='duty\ntax\n'
+EQUAL 445-include-MF J exit=0 out='duty\ntax\n'
+EQUAL 445-graph G exit=0
+EQUAL 459 r exit=0 out='second\n2\nsecond\n2\n'
+EQUAL 459 c exit=0 out='second\n2\nsecond\n2\n'
+EQUAL 459 J exit=0 out='second\n2\nsecond\n2\n'
+EQUAL 459-shared r exit=3 out='before\n'
+EQUAL 459-shared c exit=3 out='before\n'
+EQUAL 459-shared J exit=3 out='before\n'
+EQUAL 459-none r exit=255 out='before\n'
+EQUAL 459-none c exit=255 out='before\n'
+EQUAL 459-none J exit=255 out='before\n'
+EQUAL 446-unix r exit=255 out=''
+EQUAL 446-unix c exit=255 out=''
+EQUAL 446-unix J exit=255 out=''
+EQUAL 446-windows r exit=0 out='sub 1\n'
+EQUAL 446-windows c exit=0 out='sub 1\n'
+EQUAL 446-windows J exit=0 out='sub 1\n'
+EQUAL 447-unix r exit=255 out='unix\n'
+EQUAL 447-unix c exit=255 out='unix\n'
+EQUAL 447-unix J exit=255 out='unix\n'
+EQUAL 447-windows r exit=32 out='windows\n'
+EQUAL 447-windows c exit=32 out='windows\n'
+EQUAL 447-windows J exit=32 out='windows\n'
+EQUAL 449 G exit=0
+EQUAL 449 I exit=0
+EQUAL 450-none G exit=0
+EQUAL 450-unix r exit=0 out='unix\n'
+EQUAL 450-unix G exit=0
+EQUAL 451 k exit=1
+EQUAL 451 G exit=0
+EQUAL 452 r exit=0 out='new abcd\n'
+EQUAL 452 c exit=0 out='new abcd\n'
+EQUAL 452 J exit=0 out='new abcd\n'
+EQUAL 453-pointer r exit=0 out='same\n'
+EQUAL 453-pointer c exit=0 out='same\n'
+EQUAL 453-pointer J exit=0 out='same\n'
+EQUAL 453-pointer k exit=0
+EQUAL 453-pointer K exit=0
+EQUAL 453-number k exit=1
+EQUAL 454 r exit=0 out='new 00012\n'
+EQUAL 454 c exit=0 out='new 00012\n'
+EQUAL 454 J exit=1 out=''
+EQUAL 467-reach r exit=0 out='[AB1]\n[AB12  ]\n'
+EQUAL 467-reach c exit=0 out='[AB1]\n[AB12  ]\n'
+EQUAL 467-reach J exit=1 out=''
+EQUAL 467-beyond r exit=255 out='[AB1]\n'
+EQUAL 467-beyond c exit=255 out='[AB1]\n'
+EQUAL 467-beyond J exit=1 out=''
+EQUAL 468-number r exit=255 out='[123]\n'
+EQUAL 468-number c exit=255 out='[123]\n'
+EQUAL 468-number J exit=1 out=''
+EQUAL 468-larger r exit=0 out='[0000000123]\n'
+EQUAL 468-larger c exit=0 out='[0000000123]\n'
+EQUAL 468-larger J exit=1 out=''
+EQUAL 468-named r exit=0 out='[abc][abcde     ]\n'
+EQUAL 468-named c exit=0 out='[abc][abcde     ]\n'
+EQUAL 468-named J exit=1 out=''
+EQUAL 469-there-MF r exit=0 out='RAN\n'
+EQUAL 469-there-MF c exit=0 out='RAN\n'
+EQUAL 469-there-MF J exit=0 out='RAN\n'
+EQUAL 469-there-MF k exit=0
+EQUAL 469-there-MF G exit=0
+EQUAL 469-missing-MF r exit=0 out='RAN\n'
+EQUAL 469-missing-MF k exit=0
+EQUAL 469-missing-MF G exit=0
+EQUAL 469-dosvs G exit=0
+EQUAL 470-copy-MF r exit=0 out='ws  \n'
+EQUAL 470-copy-MF c exit=0 out='ws  \n'
+EQUAL 470-copy-MF J exit=0 out='ws  \n'
+EQUAL 470-copy-MF k exit=0
+EQUAL 470-copy-MF G exit=0
+DIFF  470-replace-MF r exit=0 out=''
+      ! output '', expected 'n\n'
+      err: 
+DIFF  470-replace-MF c exit=0 out=''
+      ! output '', expected 'n\n'
+      err: 
+DIFF  470-replace-MF J exit=0 out=''
+      ! output '', expected 'n\n'
+      err: 
+DIFF  471 r exit=0 out='2\n3\n'
+      ! output '2\n3\n', expected '2\n2\n'
+      err: What the program does may depend on rules which are only assumed: run.program-names
+           
+DIFF  471 c exit=0 out='2\n3\n'
+      ! output '2\n3\n', expected '2\n2\n'
+      err: What the program does may depend on rules which are only assumed: run.program-names
+           
+DIFF  471 J exit=0 out='2\n3\n'
+      ! notes ['note: K can lose the first digits of a large number here'], expected []
+      ! output '2\n3\n', expected '2\n2\n'
+      err: What the program does may depend on rules which are only assumed: run.program-names
+           COUNTS.cbl:5:12: note: K can lose the first digits of a large number here
+           
+DIFF  472 r exit=0 out=''
+      ! not told: PROCEDURE DIVISION
+      err: 
+DIFF  472 k exit=0
+      ! not told: PROCEDURE DIVISION
+      err: 
+EQUAL 473-size G exit=0
+EQUAL 473-read G exit=0
+EQUAL 473-base I exit=0
+EQUAL 476-waits r exit=3 out=''
+EQUAL 476-waits c exit=3 out=''
+EQUAL 476-waits J exit=3 out=''
+EQUAL 476-status r exit=0 out='in use\n'
+EQUAL 476-status c exit=0 out='in use\n'
+EQUAL 476-status J exit=0 out='in use\n'
+EQUAL 477-reached r exit=3 out='M\n'
+EQUAL 477-reached c exit=3 out='M\n'
+EQUAL 477-reached J exit=1 out=''
+EQUAL 477-left-out r exit=0 out='M\nNO\n'
+EQUAL 477-left-out c exit=0 out='M\nNO\n'
+EQUAL 477-left-out J exit=1 out=''
+EQUAL 477-argument r exit=3 out='M\n'
+EQUAL 477-argument c exit=3 out='M\n'
+EQUAL 477-argument J exit=1 out=''
+EQUAL 478 r exit=0 out='00054\n00010\n0054\n'
+EQUAL 478 c exit=0 out='00054\n00010\n0054\n'
+EQUAL 478 J exit=1 out=''
+EQUAL 478-refused r exit=1 out=''
+EQUAL 478-refused c exit=1 out=''
+EQUAL 478-refused J exit=1 out=''
+EQUAL 478-remedy r exit=0 out='00025\n'
+EQUAL 478-remedy c exit=0 out='00025\n'
+EQUAL 478-remedy J exit=1 out=''
+TOTAL 376 runs, judged 376, equal 368, different 8
+GO: FAILED
+What the program does may depend on rules which are only assumed: run.program-names
+/tmp/x466.cbl:9:1: G is used, but ACCEPT ... FROM ENVIRONMENT left it undefined, as the environment variable was not there (HRLHLHPDF801)
+exit 3
+MISSED without a fault: go.sh 465 466 467 468 469 473 476 477 478 461 463 470 471 472 418 419 462 ends with 1
+            Finished `dev` profile [optimized] target(s) in 0.11s
+        EQUAL 418-IBM r exit=3 out='READ AB|\n'
+        EQUAL 418-IBM c exit=3 out='READ AB|\n'
+        EQUAL 418-IBM J exit=3 out='READ AB|\n'
+        EQUAL 418-IBM-remedy r exit=0 out='READ AB|\nALL  AB          |\n'
+        EQUAL 418-IBM-remedy c exit=0 out='READ AB|\nALL  AB          |\n'
+        EQUAL 418-IBM-remedy J exit=0 out='READ AB|\nALL  AB          |\n'
+        EQUAL 418-IBM-initialize r exit=0 out='READ AB|\nALL              |\n'
+        EQUAL 418-IBM-initialize c exit=0 out='READ AB|\nALL              |\n'
+        EQUAL 418-IBM-initialize J exit=0 out='READ AB|\nALL              |\n'
+        EQUAL 418-IBM-spaces r exit=0 out='READ AB|\nALL              |\n'
+        EQUAL 418-IBM-spaces c exit=0 out='READ AB|\nALL              |\n'
+        EQUAL 418-IBM-spaces J exit=0 out='READ AB|\nALL              |\n'
+        EQUAL 418-MF r exit=3 out=''
+        EQUAL 418-MF c exit=3 out=''
+        EQUAL 418-MF J exit=1 out=''
+        EQUAL 418-MF-remedy r exit=0 out='none\n'
+        EQUAL 418-MF-remedy c exit=0 out='none\n'
+        EQUAL 418-MF-remedy J exit=1 out=''
+        EQUAL 419 r exit=3 out='SPACES\n'
+        EQUAL 419 c exit=3 out='SPACES\n'
+        EQUAL 419 J exit=1 out=''
+        EQUAL 419-given r exit=0 out='SPACES\nnone  |\n'
+        EQUAL 419-given c exit=0 out='SPACES\nnone  |\n'
+        EQUAL 419-given J exit=1 out=''
+        EQUAL 461-2.3 r exit=0 out='[  AAA]\n'
+        EQUAL 461-2.3 c exit=0 out='[  AAA]\n'
+        EQUAL 461-2.3 J exit=0 out='[  AAA]\n'
+        EQUAL 461-9.0 r exit=0 out='[     ]\n'
+        EQUAL 461-9.0 c exit=0 out='[     ]\n'
+        EQUAL 461-9.0 J exit=0 out='[     ]\n'
+        EQUAL 462-2.3 r exit=3 out='[ ]\n'
+        EQUAL 462-2.3 c exit=3 out='[ ]\n'
+        EQUAL 462-2.3 J exit=1 out=''
+        EQUAL 462-9.0 r exit=0 out='[ ]\n[ ]\n'
+        EQUAL 462-9.0 c exit=0 out='[ ]\n[ ]\n'
+        EQUAL 462-9.0 J exit=1 out=''
+        EQUAL 463 I exit=0
+        EQUAL 465-guide r exit=3 out='KEY ABC\nNOT THERE\n'
+        EQUAL 465-guide c exit=3 out='KEY ABC\nNOT THERE\n'
+        EQUAL 465-guide J exit=1 out=''
+        EQUAL 465-cancel r exit=3 out='KEY ABC\nNOT THERE\n'
+        EQUAL 465-cancel c exit=3 out='KEY ABC\nNOT THERE\n'
+        EQUAL 465-cancel J exit=1 out=''
+        EQUAL 465-given r exit=0 out='KEY ABC\nNOT THERE\nALL ABC   |\n'
+        EQUAL 465-given c exit=0 out='KEY ABC\nNOT THERE\nALL ABC   |\n'
+        EQUAL 465-given J exit=1 out=''
+        EQUAL 465-unused r exit=3 out='KEY ABC\nNOT THERE\n'
+        EQUAL 465-unused c exit=3 out='KEY ABC\nNOT THERE\n'
+        EQUAL 465-unused J exit=3 out='KEY ABC\nNOT THERE\n'
+        EQUAL 465-unused-cancel r exit=3 out='KEY ABC\nNOT THERE\n'
+        EQUAL 465-unused-cancel c exit=3 out='KEY ABC\nNOT THERE\n'
+        EQUAL 465-unused-cancel J exit=3 out='KEY ABC\nNOT THERE\n'
+        EQUAL 465-unused-given r exit=0 out='KEY ABC\nNOT THERE\nALL\n'
+        EQUAL 465-unused-given c exit=0 out='KEY ABC\nNOT THERE\nALL\n'
+        EQUAL 465-unused-given J exit=0 out='KEY ABC\nNOT THERE\nALL\n'
+        EQUAL 466 r exit=3 out=''
+        EQUAL 466 c exit=3 out=''
+        EQUAL 466 J exit=1 out=''
+        EQUAL 466-given r exit=0 out='[new ]\n'
+        EQUAL 466-given c exit=0 out='[new ]\n'
+        EQUAL 466-given J exit=1 out=''
+        EQUAL 467-reach r exit=0 out='[AB1]\n[AB12  ]\n'
+        EQUAL 467-reach c exit=0 out='[AB1]\n[AB12  ]\n'
+        EQUAL 467-reach J exit=1 out=''
+        EQUAL 467-beyond r exit=255 out='[AB1]\n'
+        EQUAL 467-beyond c exit=255 out='[AB1]\n'
+        EQUAL 467-beyond J exit=1 out=''
+        EQUAL 468-number r exit=255 out='[123]\n'
+        EQUAL 468-number c exit=255 out='[123]\n'
+        EQUAL 468-number J exit=1 out=''
+        EQUAL 468-larger r exit=0 out='[0000000123]\n'
+        EQUAL 468-larger c exit=0 out='[0000000123]\n'
+        EQUAL 468-larger J exit=1 out=''
+        EQUAL 468-named r exit=0 out='[abc][abcde     ]\n'
+        EQUAL 468-named c exit=0 out='[abc][abcde     ]\n'
+        EQUAL 468-named J exit=1 out=''
+        EQUAL 469-there-IBM r exit=0 out='RAN\n'
+        EQUAL 469-there-IBM c exit=0 out='RAN\n'
+        EQUAL 469-there-IBM J exit=0 out='RAN\n'
+        EQUAL 469-there-IBM k exit=0
+        EQUAL 469-there-IBM G exit=0
+        EQUAL 469-missing-IBM r exit=0 out='RAN\n'
+        EQUAL 469-missing-IBM k exit=0
+        EQUAL 469-missing-IBM G exit=0
+        EQUAL 469-there-MF r exit=0 out='RAN\n'
+        EQUAL 469-there-MF c exit=0 out='RAN\n'
+        EQUAL 469-there-MF J exit=0 out='RAN\n'
+        EQUAL 469-there-MF k exit=0
+        EQUAL 469-there-MF G exit=0
+        EQUAL 469-missing-MF r exit=0 out='RAN\n'
+        EQUAL 469-missing-MF k exit=0
+        EQUAL 469-missing-MF G exit=0
+        EQUAL 469-there-GC r exit=0 out='RAN\n'
+        EQUAL 469-there-GC c exit=0 out='RAN\n'
+        EQUAL 469-there-GC J exit=0 out='RAN\n'
+        EQUAL 469-there-GC k exit=0
+        EQUAL 469-there-GC G exit=0
+        EQUAL 469-there-GC B exit=0 out='RAN\n'
+        EQUAL 469-missing-GC r exit=0 out='RAN\n'
+        EQUAL 469-missing-GC k exit=0
+        EQUAL 469-missing-GC G exit=0
+        EQUAL 469-dosvs G exit=0
+        EQUAL 470-copy-MF r exit=0 out='ws  \n'
+        EQUAL 470-copy-MF c exit=0 out='ws  \n'
+        EQUAL 470-copy-MF J exit=0 out='ws  \n'
+        EQUAL 470-copy-MF k exit=0
+        EQUAL 470-copy-MF G exit=0
+        DIFF  470-replace-MF r exit=0 out=''
+              ! output '', expected 'n\n'
+              err: 
+        DIFF  470-replace-MF c exit=0 out=''
+              ! output '', expected 'n\n'
+              err: 
+        DIFF  470-replace-MF J exit=0 out=''
+              ! output '', expected 'n\n'
+              err: 
+        EQUAL 470-copy-IBM r exit=0 out='ws  \n'
+        EQUAL 470-copy-IBM c exit=0 out='ws  \n'
+        EQUAL 470-copy-IBM J exit=0 out='ws  \n'
+        EQUAL 470-copy-IBM k exit=0
+        EQUAL 470-copy-IBM G exit=0
+        DIFF  470-replace-IBM r exit=1 out=''
+              ! told besides on the standard error: M.cbl:1:8: M has no PROCEDURE DIVISION
+              ! exit 1, expected 0
+              ! output '', expected 'n\n'
+              err: M.cbl:1:8: M has no PROCEDURE DIVISION
+                   
+        DIFF  470-replace-IBM c exit=1 out=''
+              ! told besides on the standard error: M.cbl:1:8: M has no PROCEDURE DIVISION
+              ! exit 1, expected 0
+              ! output '', expected 'n\n'
+              err: [compile] M.cbl:1:8: M has no PROCEDURE DIVISION
+                   
+        DIFF  470-replace-IBM J exit=1 out=''
+              ! told besides on the standard error: M.cbl:1:8: M has no PROCEDURE DIVISION
+              ! exit 1, expected 0
+              ! output '', expected 'n\n'
+              err: [java] M.cbl:1:8: M has no PROCEDURE DIVISION
+                   
+        EQUAL 470-copy-GC r exit=0 out='ws  \n'
+        EQUAL 470-copy-GC c exit=0 out='ws  \n'
+        EQUAL 470-copy-GC J exit=0 out='ws  \n'
+        EQUAL 470-copy-GC k exit=0
+        EQUAL 470-copy-GC G exit=0
+        EQUAL 470-copy-GC B exit=0 out='ws  \n'
+        DIFF  470-replace-GC r exit=1 out=''
+              ! told besides on the standard error: M.cbl:1:8: M has no PROCEDURE DIVISION
+              ! exit 1, expected 0
+              ! output '', expected 'n\n'
+              err: M.cbl:1:8: M has no PROCEDURE DIVISION
+                   
+        DIFF  470-replace-GC c exit=1 out=''
+              ! told besides on the standard error: M.cbl:1:8: M has no PROCEDURE DIVISION
+              ! exit 1, expected 0
+              ! output '', expected 'n\n'
+              err: [compile] M.cbl:1:8: M has no PROCEDURE DIVISION
+                   
+        DIFF  470-replace-GC J exit=1 out=''
+              ! told besides on the standard error: M.cbl:1:8: M has no PROCEDURE DIVISION
+              ! exit 1, expected 0
+              ! output '', expected 'n\n'
+              err: [java] M.cbl:1:8: M has no PROCEDURE DIVISION
+                   
+        EQUAL 470-replace-GC B exit=0 out='n\n'
+        DIFF  471 r exit=0 out='2\n3\n'
+              ! output '2\n3\n', expected '2\n2\n'
+              err: What the program does may depend on rules which are only assumed: run.program-names
+                   
+        DIFF  471 c exit=0 out='2\n3\n'
+              ! output '2\n3\n', expected '2\n2\n'
+              err: What the program does may depend on rules which are only assumed: run.program-names
+                   
+        DIFF  471 J exit=0 out='2\n3\n'
+              ! notes ['note: K can lose the first digits of a large number here'], expected []
+              ! output '2\n3\n', expected '2\n2\n'
+              err: What the program does may depend on rules which are only assumed: run.program-names
+                   COUNTS.cbl:5:12: note: K can lose the first digits of a large number here
+                   
+        DIFF  472 r exit=0 out=''
+              ! not told: PROCEDURE DIVISION
+              err: 
+        DIFF  472 k exit=0
+              ! not told: PROCEDURE DIVISION
+              err: 
+        EQUAL 473-size G exit=0
+        EQUAL 473-read G exit=0
+        EQUAL 473-base I exit=0
+        EQUAL 476-waits r exit=3 out=''
+        EQUAL 476-waits c exit=3 out=''
+        EQUAL 476-waits J exit=3 out=''
+        EQUAL 476-status r exit=0 out='in use\n'
+        EQUAL 476-status c exit=0 out='in use\n'
+        EQUAL 476-status J exit=0 out='in use\n'
+        EQUAL 477-reached r exit=3 out='M\n'
+        EQUAL 477-reached c exit=3 out='M\n'
+        EQUAL 477-reached J exit=1 out=''
+        EQUAL 477-left-out r exit=0 out='M\nNO\n'
+        EQUAL 477-left-out c exit=0 out='M\nNO\n'
+        EQUAL 477-left-out J exit=1 out=''
+        EQUAL 477-argument r exit=3 out='M\n'
+        EQUAL 477-argument c exit=3 out='M\n'
+        EQUAL 477-argument J exit=1 out=''
+        EQUAL 478 r exit=0 out='00054\n00010\n0054\n'
+        EQUAL 478 c exit=0 out='00054\n00010\n0054\n'
+        EQUAL 478 J exit=1 out=''
+        EQUAL 478-refused r exit=1 out=''
+        EQUAL 478-refused c exit=1 out=''
+        EQUAL 478-refused J exit=1 out=''
+        EQUAL 478-remedy r exit=0 out='00025\n'
+        EQUAL 478-remedy c exit=0 out='00025\n'
+        EQUAL 478-remedy J exit=1 out=''
+        TOTAL 160 runs, judged 160, equal 146, different 14
+        GO: FAILED
+        
+RED    (ways) a new case is lost: go.sh 476 ends with 1
+        TOTAL 3 runs, judged 3, equal 3, different 0
+        FAULT 476: 3 ways, expected 6
+        GO: FAILED
+RED    (T1391) the value goes over the whole longer record: go.sh 467 ends with 1
+        DIFF  467-reach r exit=0 out='[000]\n[AB12  ]\n'
+              ! output '[000]\n[AB12  ]\n', expected '[AB1]\n[AB12  ]\n'
+        DIFF  467-beyond r exit=255 out='[000]\n'
+              ! output '[000]\n', expected '[AB1]\n'
+        TOTAL 6 runs, judged 6, equal 4, different 2
+        GO: FAILED
+RED    (T1391) the record is used beyond what was passed: go.sh 467 ends with 1
+        DIFF  467-beyond r exit=0 out='[AB1]\n[AB12   ]\n'
+              ! exit 0, expected 255
+        TOTAL 6 runs, judged 6, equal 5, different 1
+        GO: FAILED
+RED    (T1232) Java goes on where the parameter reaches undefined bytes: go.sh 465 ends with 1
+        DIFF  465-guide r exit=0 out='KEY ABC\nNOT THERE\n'
+              ! not told: what is after K in its record is used by SHOWALL, whose parameter B is longer, but READ left it undefined
+        DIFF  465-cancel r exit=0 out='KEY ABC\nNOT THERE\n'
+              ! not told: what is after K in its record is used by SHOWALL, whose parameter B is longer, but READ left it undefined
+        DIFF  465-unused r exit=0 out='KEY ABC\nNOT THERE\n'
+              ! not told: what is after K in its record is used by SHOWALL, whose parameter B is longer, but READ left it undefined
+        DIFF  465-unused-cancel r exit=0 out='KEY ABC\nNOT THERE\n'
+RED    (T1369) CHAIN shows what ACCEPT left undefined, without a word: go.sh 466 ends with 1
+        DIFF  466 r exit=0 out='[OLD ]\n'
+              ! not told: FROM ENVIRONMENT left it undefined
+        TOTAL 6 runs, judged 6, equal 5, different 1
+        GO: FAILED
+RED    (T1306) a COPY in a comment-entry has an edge: go.sh 469 ends with 1
+        DIFF  469-there-IBM G exit=0
+              ! COPIES [['COPY', 3, '?WHO']], expected []
+        DIFF  469-missing-IBM G exit=0
+              ! COPIES [['COPY', 3, '?WHO']], expected []
+        DIFF  469-there-MF G exit=0
+              ! COPIES [['COPY', 3, '?WHO']], expected []
+        DIFF  469-missing-MF G exit=0
+RED    (T1306) a COPY in a comment-entry is told as missing: go.sh 469 ends with 1
+        DIFF  469-there-IBM k exit=0
+              ! told, but should not be: WHO
+        DIFF  469-missing-IBM k exit=0
+              ! told, but should not be: WHO
+        DIFF  469-there-MF k exit=0
+              ! told, but should not be: WHO
+        DIFF  469-missing-MF k exit=0
+RED    (T1285) the CALL with flags 128 writes the buffer: go.sh 473 ends with 1
+        DIFF  473-size G exit=0
+              ! uses of CBL_READ_FILE: has ['BUF'], 1 statements
+        TOTAL 3 runs, judged 3, equal 2, different 1
+        GO: FAILED
+RED    (T1282) the contained program waits as the outer one: go.sh 476 ends with 1
+        DIFF  476-status r exit=3 out=''
+              ! exit 3, expected 0
+        TOTAL 6 runs, judged 6, equal 5, different 1
+        GO: FAILED
+RED    (T1339) the second function gets the result of the first: go.sh 478 ends with 1
+        DIFF  478 r exit=0 out='00054\n00006\n0054\n'
+              ! output '00054\n00006\n0054\n', expected '00054\n00010\n0054\n'
+        TOTAL 9 runs, judged 9, equal 8, different 1
+        GO: FAILED
+RED    (T1339) the operand without a value is taken as it is: go.sh 477 ends with 1
+        DIFF  477-reached r exit=0 out='M\n00007\n'
+              ! exit 0, expected 3
+        DIFF  477-argument r exit=0 out='M\n00007\n'
+              ! exit 0, expected 3
+        TOTAL 9 runs, judged 9, equal 7, different 2
+        GO: FAILED
+RED    (T1402) 9.0 is refused as it was: go.sh 461 ends with 1
+        DIFF  461-9.0 r exit=1 out=''
+              ! exit 1, expected 0
+        TOTAL 6 runs, judged 6, equal 5, different 1
+        GO: FAILED
+RED    (T1402) 9.0 does as 2.3 Update 2: go.sh 461 ends with 1
+        DIFF  461-9.0 r exit=0 out='[  AAA]\n'
+              ! output '[  AAA]\n', expected '[     ]\n'
+        TOTAL 6 runs, judged 6, equal 5, different 1
+        GO: FAILED
+RED    (T1402) one case of the old ones is another at 9.0: go.sh 460 ends with 1
+        DIFF  410-fits r exit=0 out='M\nabcx\n'
+        DIFF  452 r exit=0 out='new abcx\n'
+        DIFF  468-named r exit=0 out='[abc][abcxe     ]\n'
+        DIFF  470-replace-MF r exit=0 out=''
+        DIFF  470-replace-MF c exit=0 out=''
+        DIFF  470-replace-MF J exit=0 out=''
+        DIFF  471 r exit=0 out='2\n3\n'
+RED    (T1390) the program does nothing, without a word: go.sh 471 ends with 1
+        DIFF  471 r exit=0 out=''
+              ! output '', expected '2\n2\n'
+        DIFF  471 c exit=0 out='2\n3\n'
+        DIFF  471 J exit=0 out='2\n3\n'
+        TOTAL 3 runs, judged 3, equal 0, different 3
+        GO: FAILED
+RED    (T1390) the header in a comment is not told: go.sh 472 ends with 1
+        DIFF  472 r exit=0 out=''
+              ! not told: PROCEDURE DIVISION
+        DIFF  472 k exit=0
+              ! not told: PROCEDURE DIVISION
+        TOTAL 2 runs, judged 2, equal 0, different 2
+        GO: FAILED
+RED    (T1228) CANCEL forgets the marks: go.sh 418 ends with 1
+        DIFF  418-IBM r exit=0 out='READ AB|\nALL  AB          |\n'
+              ! exit 0, expected 3
+        DIFF  418-MF r exit=0 out='ALL  AB          |\n'
+              ! exit 0, expected 3
+        TOTAL 18 runs, judged 18, equal 16, different 2
+        GO: FAILED
+RED    (T1228) the use of what INITIALIZE left is not told: go.sh 418 ends with 1
+        DIFF  418-IBM-initialize r exit=0 out='READ AB|\nALL              |\n'
+              ! not told: R is used, with bytes which INITIALIZE of R left as they were, without a value, as those of FILLER, of an index data item or a pointer, or of an item which REPLACING does not name: READ of a shorter record or ACCEPT ... FROM ENVIRONMENT witho
+        DIFF  418-MF-remedy r exit=0 out='none\n'
+        TOTAL 18 runs, judged 18, equal 16, different 2
+        GO: FAILED
+FAULTS: 1 MISSED
+pool-run: sccache: Compile requests 150 Cache hits 112 Cache misses 0 Non-cacheable calls 33 

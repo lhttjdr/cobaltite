@@ -5,9 +5,9 @@
 set -euo pipefail
 [ $# = 1 ] && [ "$1" != any ] || { echo "usage: speed310.sh <machine>, one with nothing else on it"; exit 2; }
 R=/home/demo/Workspaces/koopa-rs; P=$R/.claude/ledger/it/logs/B310-it/programs/time310; W=$R-b310speed; LOG=$HOME/.cobaltite/logs/b310-speed.log
-# 308 is what main has: it is pushed. What main has beyond the commit from which batch310 goes on may only be the ledger.
-base=$(git -C "$R" merge-base main batch310)
-git -C "$R" diff --quiet "$base" main -- . ':!.claude' || { echo "batch310 does not have all of main: join it first"; exit 1; }
+# 308 as it was pushed; the commit is of main before it had 309.
+base=f23bb0941eb05ce2d3a7ec1e4c44bfd4302c3250
+git -C "$R" merge-base --is-ancestor "$base" batch310 || { echo "batch310 does not have 308"; exit 1; }
 if [ -d "$W" ]; then git -C "$W" checkout -q --detach batch310; else git -C "$R" worktree add -q --detach "$W" batch310; fi
 mkdir -p "$W/it310"; cp "$P/time310.py" "$W/it310/"
 two='cargo test --locked --no-fail-fast -p cobaltite-cli --test two_runs --test two_runs_sequences -- --nocapture; echo "== two_runs $?"'

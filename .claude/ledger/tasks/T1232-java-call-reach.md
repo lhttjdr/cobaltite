@@ -8,7 +8,6 @@ size: S
 estimate_h: 3
 owner: java-engineer
 worktree: koopa-rs-t1232
-sprint: 306
 batch: 311
 depends: [T0048]
 claims: []
@@ -17,6 +16,7 @@ actual_min: 186
 updated: 2027-01-01 08:01
 kind: code
 phases: [study, design, code, unit]
+sprint: 2027-01-01
 ---
 
 ## Brief

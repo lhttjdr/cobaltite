@@ -7,7 +7,6 @@ priority: high
 size: M
 estimate_h: 4.5
 parent: T1187
-sprint: 306
 depends: [T1187]
 claims: []
 progress: 58
@@ -15,6 +14,7 @@ updated: 2027-01-01 07:12
 actual_min: 52
 kind: code
 phases: [study, design, code, unit]
+sprint: 2027-01-01
 ---
 
 ## Brief

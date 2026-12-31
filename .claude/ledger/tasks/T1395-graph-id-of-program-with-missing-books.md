@@ -9,6 +9,7 @@ size: M
 estimate_h: 6
 depends: [T1306, T1390]
 claims: [crates/cobaltite-parser/, crates/cobaltite-graph/]
+sprint: 2027-01-01
 ---
 
 ## Brief

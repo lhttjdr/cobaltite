@@ -14,6 +14,7 @@ batch: 311
 depends: [T1213, T1178, T1316]
 claims: []
 progress: 100
+sprint: 2027-01-01
 ---
 
 ## Brief
