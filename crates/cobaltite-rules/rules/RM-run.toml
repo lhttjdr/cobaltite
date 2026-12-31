@@ -101,6 +101,8 @@ size-error-bytes = "undefined"
 not-on-size-error-alone = "no-phrase"
 # Several literals in one operand are added together (the general rule; used only by GnuCOBOL).
 literals-of-add = "together"
+# A level 66 with THRU, or of a group, is a group item (RM/COBOL 12 Language Reference, p. 151 of the PDF): MOVE takes its bytes.
+renames-moves = "group"
 # DISPLAY shows COMP-5 as other numbers (LRM p. 306).
 display-comp-5 = "as-described"
 # On Intel machines the bytes of COMP-5 have the lowest first (LRM p. 144).
@@ -227,6 +229,7 @@ return-after-end = "error"
 "run.size-error-bytes" = "manual"
 "run.not-on-size-error-alone" = "manual"
 "run.literals-of-add" = "manual"
+"run.renames-moves" = "manual"
 "run.display-comp-5" = "manual"
 # On Intel machines; other machines are not told of.
 "run.byte-order" = "assumed"

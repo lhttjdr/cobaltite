@@ -588,7 +588,7 @@ AMOUNT -00120
 - **`DISPSIGN` itself is refused** in three cases. Before 4.0 the directive does not exist: remove it. `DISPLAY` then shows the sign separately; only at 3.0 a number of `USAGE DISPLAY` is shown [as it is stored](numbers.md#release-30-with-a-dialect-of-the-mainframe); `COMP-3` with a sign is refused in all of these ([`UDT078`](numbers.md#comp-3-with-directives-of-the-mainframe)). From 4.0 on it needs a value: write `"COMPAT"` or `"SEP"`. `"ROCKET"` is refused before 11.0.
 - **The data is EBCDIC,** also in the files which the program writes. For ASCII data write `CHARSET"ASCII"` after `DIALECT`. `DISPLAY` of a signed number, also of `COMP`, `COMP-3` and `COMP-5`, then needs `SIGN"EBCDIC"`, `DISPSIGN"SEP"` or, from 11.0 on, `DISPSIGN"ROCKET"` too, or it is refused (`UDI076`). Before 4.0 it needs none of them; `COMP-3` with a sign is [refused there](numbers.md#comp-3-with-directives-of-the-mainframe).
 - **With 2.1 to 2.2 Update 1** `COBOL370` to `COBOL372`, `VSC23` and `VSC24` set `STICKY-LINKAGE` without the value which it needs. A program with parameters is refused until `STICKY-LINKAGE"1"` or `"2"` comes after `DIALECT`. The two differ in a parameter which the caller leaves out.
-- **`cobaltite java`** has not all that these dialects set. It translates such a program with `CHARSET"ASCII" NOMAPNAME TRUNC` after `DIALECT`, which changes what the program does: ASCII data, and `COMP` cut to its picture. A program with `DECLARATIVES`, `ENTRY` or parameterized sections needs `PERFORM-TYPE"MF"` too: the end of `PERFORM` is then as with `DIALECT"MF"`. With `"ENTCOBOL"` and `"OS390"` write `ARITHMETIC"VSC2"` too: numbers and intermediate results then have the limits of 18 digits, not 31. From 4.0 on it refuses `DISPLAY` of a number with a sign, unless the sign is `SEPARATE`, as neither `SIGN"EBCDIC"` nor `DISPSIGN"SEP"` is translated: from 11.0 on write `DISPSIGN"ROCKET"`, or move it to an item such as `PIC -(5)9` and display that. A line of `$SET` ends at column 72 in fixed format, so use two:
+- **`cobaltite java`** has not all that these dialects set. It translates such a program with `CHARSET"ASCII" NOMAPNAME TRUNC` after `DIALECT`, which changes what the program does: ASCII data, and `COMP` cut to its picture. A program with `DECLARATIVES`, `ENTRY` or parameterized sections needs `PERFORM-TYPE"MF"` too: the end of `PERFORM` is then as with `DIALECT"MF"`. With `"ENTCOBOL"` and `"OS390"` write `ARITHMETIC"VSC2"` too: numbers and intermediate results then have the limits of 18 digits, not 31. From 4.0 on `DISPLAY` of a number with a sign needs `DISPSIGN"SEP"` too or, from 11.0 on, `DISPSIGN"ROCKET"`, unless the sign is `SEPARATE`, as `SIGN"EBCDIC"` is not translated; or move it to an item such as `PIC -(5)9` and display that. A line of `$SET` ends at column 72 in fixed format, so use two:
 
 ```
       $SET DIALECT"ENTCOBOL" CHARSET"ASCII" NOMAPNAME
@@ -1204,6 +1204,54 @@ What counts now, and what is refused:
 | A boolean value alone, as `>>IF V` after `>>DEFINE V AS B'1'`, or `>>WHEN V` after `>>EVALUATE TRUE`; also a `V` of `>>DEFINE V AS PARAMETER` to which `DEFINE V(TRUE)` gives the value | Refused without `BINLIT"BOOLEAN"`, at releases 11.0 and 12.0 and without a release. Write `$SET BINLIT"BOOLEAN"` before it | YG_KLQcp4_rj44fxtt1Gug, kof1742953057980, GUID-9B910ADC |
 | A symbol of `EXEC ORACLE DEFINE`, or of the option `DEFINE`, which begins with a digit or has a hyphen | Refused. Give it another name | GUID-1252DB09 |
 | `$DISPLAY` with a text | The text is told among the messages, not in the output of the program | HRLHLHCOMP0K |
+| `__unix` or `__windows`, where nothing tells the platform and the result differs by it | Refused. Give `platform` in a rule file, or `--define` | HRLHLHCOMP0N, F_OHIvRdNqw_07PRG8U6Yw |
+| The same, where the result is the same on both, as `__unix DEFINED OR __windows DEFINED` | It is taken | HRLHLHCOMP0N, GUID-55BBB7F9 |
+| `__unix` or `__windows` which the source defines itself, by `>>DEFINE` for `>>IF`, by `CONSTANT` or level 78 for `$IF` | Defined | GUID-1A4F8633, HRLHLHCOMP0N |
+
+**A program of Micro Focus is affected, too, if `$IF`, `$ELIF`, `>>IF`, `>>WHEN` or `>>DEFINE` asks for `__unix` or `__windows`, and nothing tells the platform.** From release 9.0 on, and without a release, the compiler defines one of the two by the platform which compiles. Cobaltite works the condition out for both. Where the results are the same, that branch is taken; where they differ, the program is refused before it runs:
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. PLACE.
+       PROCEDURE DIVISION.
+       >>IF __unix DEFINED
+           DISPLAY "unix"
+       >>ELSE
+           DISPLAY "windows"
+       >>END-IF
+           STOP RUN.
+```
+
+```
+cobaltite run --dialect MF PLACE.cbl
+```
+
+```
+not supported: >>IF __unix DEFINED, as Micro Focus defines __windows or __unix by the platform which compiles
+```
+
+- **Remedy:** give the platform once for the project, in a rule file:
+
+```toml
+# on-unix.toml
+format = 1
+name = "on-unix"
+extends = ["MF"]
+platform = "unix"
+```
+
+```
+cobaltite run --dialect MF --rules on-unix.toml PLACE.cbl
+```
+
+- Or give it for one command, `--define __unix` or `--define __windows`:
+
+```
+cobaltite run --dialect MF --define __unix PLACE.cbl
+```
+
+- `check` and `lint` tell the refusal as `uncertain` and read the source as on UNIX. The end of the message says so, and that the branch for Windows was not checked. If only the text for Windows can be parsed, it is the other way round. A class whose data the source gets by `WITH DATA` is read the same way; if it is not among the sources given, the message is at the class which gets the data.
+- The [graph](../ai/graph-export/units.md) has both branches and the refusal as a warning.
 
 
 ## The size of pointers and RETURN-CODE

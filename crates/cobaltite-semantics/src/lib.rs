@@ -23,7 +23,7 @@ mod boolean_tables;
 mod build;
 pub mod class_body;
 pub use counts::{counted_from_outside, lowest_place, moved, Moved, ANYWHERE};
-pub use build::{oracle_option, whole_program_name};
+pub use build::{differs_by_platform, is_unclear_condition, oracle_option, whole_program_name};
 pub use embedded::sets_sqlcode;
 mod constant_expressions;
 mod count_items;
@@ -50,6 +50,7 @@ pub mod hirdb;
 pub mod ids;
 mod layout;
 pub mod letters;
+pub mod moves;
 mod never;
 mod no_rewind;
 mod number_clauses;
@@ -60,7 +61,7 @@ mod options;
 mod overlaps;
 mod parts;
 pub mod picture;
-mod pointer_coercion;
+pub mod pointer_coercion;
 mod plain_write;
 pub mod pro_cobol;
 pub mod prototypes;
@@ -326,6 +327,8 @@ pub struct Program {
     pub is_text: bool,
     /// [MF] The name of its file, by which a CALL finds it where nothing else has that name: see [`build::name_files`].
     pub file_name: Option<String>,
+    /// [MF] The same of a program without PROGRAM-ID, which tells only which of several programs of one name a CALL finds.
+    pub file_without_id: Option<String>,
     /// Its data is as new in every call (INITIAL).
     pub is_initial: bool,
     /// Whether the names of intrinsic functions do not need the word FUNCTION.

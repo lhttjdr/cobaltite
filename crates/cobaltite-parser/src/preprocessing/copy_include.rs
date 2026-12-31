@@ -225,7 +225,7 @@ impl CopyInclude {
                         return self.pending.pop_front();
                     }
                 },
-                false => statement::get_dotted_statement(self.source.as_mut(), &mut line),
+                false => statement::get_dotted_statement(self.source.as_mut(), &mut line, false),
             };
             let Some(copy_statement) = found else {
                 // The COPY statement could not be detected in full.
@@ -242,7 +242,7 @@ impl CopyInclude {
                 self.problems.push(Problem::of_data(format!("Could not parse {}", cobaltite_core::password::in_statement(&text)), &copy_statement));
                 self.see_all(&copy_statement);
                 self.pending.extend(copy_statement);
-                self.unshift_all(line);
+                statement::unshift_all(self.source.as_mut(), line);
                 return self.pending.pop_front();
             };
 
@@ -254,7 +254,7 @@ impl CopyInclude {
                 self.dialect_uses.truncate(uses_before);
                 self.see_all(&copy_statement);
                 self.pending.extend(copy_statement);
-                self.unshift_all(line);
+                statement::unshift_all(self.source.as_mut(), line);
                 return self.pending.pop_front();
             }
         }
@@ -275,14 +275,7 @@ impl CopyInclude {
         let word: Vec<Data> = line.pop_front().into_iter().collect();
         self.see_all(&word);
         self.pending.extend(word);
-        self.unshift_all(std::mem::take(line));
-    }
-
-    /// The rest of a line may hold another COPY statement.
-    fn unshift_all(&mut self, line: Line) {
-        for d in line.into_iter().rev() {
-            self.source.unshift(d);
-        }
+        statement::unshift_all(self.source.as_mut(), std::mem::take(line));
     }
 
     fn anything_up_to_copy_becomes_pending(&mut self, line: &mut Line) {

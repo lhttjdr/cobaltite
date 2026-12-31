@@ -300,6 +300,18 @@ fn recorded(s: &cobaltite_interp::Statement) -> serde_json::Value {
     serde_json::json!([s.text, s.dynamic, s.executes, values, s.code, s.partial])
 }
 
+thread_local! {
+    /// The exit status of the last run in Java which ended with an error.
+    static IN_JAVA: std::cell::Cell<Option<i32>> = const { std::cell::Cell::new(None) };
+}
+
+/// Whether Java ended with an error: 3, or 255 and on Windows 32 for a run-time error of Micro Focus (design/exit-status.md). No other status is one.
+fn is_error(code: Option<i32>) -> bool {
+    let is_error = matches!(code, Some(3 | 255 | 32));
+    IN_JAVA.set(code.filter(|_| is_error));
+    is_error
+}
+
 /// Runs the programs in Java, in a folder of their own for the test `name`: the folder, the file
 /// where the statements are recorded, what they display, why the run ended, and the standard error.
 fn in_java(models: &[cobaltite_semantics::Model], utf8: bool, description: Option<&str>, name: &str) -> (PathBuf, PathBuf, String, Result<i32, String>, String) {
@@ -337,7 +349,7 @@ fn in_java(models: &[cobaltite_semantics::Model], utf8: bool, description: Optio
     let theirs_out = String::from_utf8_lossy(&out.stdout).replace("\r\n", "\n");
     let errors = String::from_utf8_lossy(&out.stderr).replace("\r\n", "\n");
     let theirs: Result<i32, String> = match out.status.code() {
-        Some(3) => {
+        code if is_error(code) => {
             // As `Cobol.failed` tells it: where, then the text; the notices of the points no manual settles
             // which the run accepted come after it (`Cobol.tellReached`).
             let line = errors.lines().filter(|l| !l.starts_with("warning: ")).last().unwrap_or_default();
@@ -367,6 +379,9 @@ fn ran(models: &[cobaltite_semantics::Model], utf8: bool, description: Option<&s
     let expected = ours.1.clone().map_err(|e| OTHER_WORDS.iter().filter(|(n, _, _)| *n == name).fold(e, |e, (_, rust, java)| e.replace(rust, java)));
     if theirs != expected {
         different.push(format!("it ends with {:?}, but in Java {theirs:?} ({errors})", ours.1));
+    }
+    if theirs.is_err() && IN_JAVA.get() != STATUS.get() {
+        different.push(format!("it ends with the status {:?}, but in Java {:?} ({errors})", STATUS.get(), IN_JAVA.get()));
     }
     if let Some(d) = &ours.2 {
         let expected: Vec<serde_json::Value> = d.statements().iter().map(recorded).collect();

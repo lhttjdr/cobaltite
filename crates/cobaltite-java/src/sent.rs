@@ -764,6 +764,10 @@ impl<'a> Translator<'a> {
     /// how far that is, if the characters are then moved one after the other.
     fn check_within(&mut self, sender: Option<&Sender>, within: Within, t: &Place) -> Result<Option<String>> {
         let Some(sender) = sender.filter(|_| within != Within::No) else { return Ok(None) };
+        // [MF] In one record the distance is told by the subscripts alone: a record without an address is named first, as `run` does.
+        if within == Within::Record && self.ir.rules.pointers == cobaltite_ir::Pointers::MicroFocus && !self.is_method() {
+            self.check_storage_of(t)?;
+        }
         let distance = match (&sender.start, &sender.area, within) {
             (Some(start), _, Within::Record) => distance(start, &self.start_of(t)?),
             (_, Some(area), _) => format!("Cobol.distance({area}, {})", self.area_at(t)?),
@@ -828,7 +832,7 @@ impl<'a> Translator<'a> {
             match literal(&part.start) {
                 Some(n) => start.bytes += n,
                 None => {
-                    let code = self.integer(&part.start)?.code;
+                    let code = self.integer_of_part(&part.start)?.code;
                     start.more.push(if code.contains(' ') { format!("({code})") } else { code });
                 }
             }

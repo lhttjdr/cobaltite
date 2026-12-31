@@ -41,6 +41,7 @@ impl<'a> Classes<'a> {
         let classes = classes.get_or_insert_with(|| with_data::Classes::new(sources.clone()));
         let mut read = |path: &Path| {
             if reading.is_none() {
+                // As the command reads its own sources.
                 *reading = Reading::shared(o, shared, config.clone(), false).ok();
             }
             let results = reading.as_mut()?.read(o, path).ok()?.results;

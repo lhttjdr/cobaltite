@@ -381,7 +381,7 @@ fn rules_for_executing() {
     let sets = sets.map(|s| format!("{:#?}", f.load(s).unwrap().run.complete().unwrap()));
     let [first, others @ ..] = &sets;
     // These are for Micro Focus, the standard, Hitachi, or for options of IBM.
-    let others_have = ["has_big_endian_binaries", "shows_stop_text", "sign_of_zero", "remainder:", "all_suppressed_is_null", "external_records_have_case", "wraps_binaries", "cuts_comp_5_moves", "screens:", "surroundings", "quote_is_apostrophe", "has_lilian_dates", "lines_of_micro_focus", "missing_for_update", "size_errors", "fractional_position", "unstring_items", "numval_comma", "literal_sums_apart"];
+    let others_have = ["has_big_endian_binaries", "shows_stop_text", "sign_of_zero", "remainder:", "all_suppressed_is_null", "external_records_have_case", "wraps_binaries", "cuts_comp_5_moves", "screens:", "surroundings", "quote_is_apostrophe", "has_lilian_dates", "lines_of_micro_focus", "missing_for_update", "size_errors", "fractional_position", "unstring_items", "numval_comma", "literal_sums_apart", "renames_move_as_groups"];
     let is_other = |a: &str| others_have.iter().any(|k| a.contains(k));
     let same = |(n, a): &(usize, &str)| a.contains(':') && !is_other(a) && others.iter().all(|o| o.lines().nth(*n) == Some(*a));
     let same: Vec<_> = first.lines().enumerate().filter(same).collect();
@@ -731,7 +731,8 @@ fn moves_and_comparisons() {
         (Alphanumeric, ComputationalInteger, [Some(true); 4]),
         (Alphabetic, Integer, [Some(false); 4]),
         (Decimal, Alphanumeric, [Some(false), Some(false), None, Some(true)]),
-        (Pointer, Pointer, [Some(false), Some(true), None, Some(true)]),
+        // HRLHLHPDFA02 of Enterprise Developer 2.1.
+        (Pointer, Pointer, [Some(false), Some(true), Some(true), Some(true)]),
     ] {
         assert_eq!([&*ibm, &*gc, &*mf, &both].map(|r| r.moves.get(from, to)), expected, "{from:?} {to:?}");
     }
@@ -836,7 +837,7 @@ fn hitachi_and_fujitsu_have_no_communication_module() {
         let missing = rules.run.complete().unwrap_err();
         assert!(!missing.contains(&"run.communication") && missing.contains(&"run.arithmetic"), "{}: {missing:?}", d.name());
     }
-    // HIT-001 (3021-3-602-50, p. 317; 3021-3-605-60, p. 455): the 49 keys of the first slice, with the kind of evidence of
+    // HIT-001 (3021-3-602-50, p. 317; 3021-3-605-60, p. 455): the 50 keys of the first slice, with the kind of evidence of
     // section 3, the seven keys for files not shipped, and the only assumed rule named by `run`.
     let rules = Rules::of(Dialect::Hitachi64);
     let kind = |key: &str| rules.known.get(key).and_then(|k| k.evidence);
@@ -844,14 +845,14 @@ fn hitachi_and_fujitsu_have_no_communication_module() {
     for key in ["storage.embedded-sign", "storage.after-variable-table", "run.division-by-zero", "run.remainder", "run.max-digits", "run.return-code", "run.binary", "run.comp-5-moves", "run.size-error-decimal", "run.size-error-binary", "run.size-error-bytes", "run.not-on-size-error-alone", "run.independent-segments", "run.inspect", "run.occurs-count", "run.external-records", "run.byte-order", "run.quote", "run.screens", "run.sign-of-zero", "run.files.variable-contents", "run.files.missing-for-update", "run.files.too-large-length", "run.sort.missing-files", "run.sort.file-status", "run.sort.return-after-end", "run.abbreviated-not"] {
         expected.push((key, Evidence::Manual));
     }
-    for key in ["run.invalid-zoned", "run.whole-groups", "run.search-varying", "run.set-condition", "run.collating-sequence", "run.fractional-position", "run.unstring", "run.numval-comma", "run.string-operands", "run.string-subscripts", "run.ord-and-char", "run.initialize-depending", "run.integer-dates", "run.files.external-after-cancel", "run.sort.records", "run.sort.tables"] {
+    for key in ["run.invalid-zoned", "run.whole-groups", "run.search-varying", "run.set-condition", "run.collating-sequence", "run.fractional-position", "run.unstring", "run.numval-comma", "run.string-operands", "run.string-subscripts", "run.ord-and-char", "run.initialize-depending", "run.renames-moves", "run.integer-dates", "run.files.external-after-cancel", "run.sort.records", "run.sort.tables"] {
         expected.push((key, Evidence::Standard));
     }
     for key in ["run.separate-signs-without-value", "run.zoned-moves", "run.length-digits", "run.performs-left", "run.configuration"] {
         expected.push((key, Evidence::Open));
     }
     expected.push(("run.data-without-value", Evidence::Assumed));
-    assert_eq!(expected.len(), 49);
+    assert_eq!(expected.len(), 50);
     for (key, evidence) in expected {
         assert!(rules.known.contains_key(key), "{key}");
         assert_eq!(kind(key), Some(evidence), "{key}");

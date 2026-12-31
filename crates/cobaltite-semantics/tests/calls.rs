@@ -1496,6 +1496,12 @@ fn data_flow_of_a_call_by_its_file_prcall() {
     // Two files with the name, and letters which are not those of the file.
     assert_eq!(of("FOO", &[("FOO", "BAR", sets), ("FOO", "ZED", sets)]), None);
     assert_eq!(of("FOO", &[("foo", "BAR", sets)]), None);
+    // GRF-157: of two programs with one PROGRAM-ID the one in the file of that name, also where the program calls both; without such a file it is not known.
+    assert_eq!(of("FOO", &[("FOO", "FOO", sets), ("NEW", "FOO", reads)]), Some((false, true)));
+    assert_eq!(of("FOO", &[("NEW", "FOO", reads), ("FOO", "FOO", sets)]), Some((false, true)));
+    assert_eq!(of("NEW", &[("NEW", "FOO", reads), ("FOO", "FOO", sets)]), Some((true, false)));
+    assert_eq!(of("FOO' USING A CALL 'NEW", &[("NEW", "FOO", reads), ("FOO", "FOO", sets)]), Some((false, true)));
+    assert_eq!(of("FOO", &[("Y", "FOO", sets), ("NEW", "FOO", sets)]), None);
     // The settled units of a file named as its program hold it once, so Linker::find finds it (CALLS-1661).
     let units = |m: &Model| summarize(m).iter().map(|u| u.at(&|_| ())).collect::<Vec<_>>();
     let main = model(&program("MAIN", "01 L PIC X.", "", "CALL 'FOO' USING A."), Dialect::MicroFocus);

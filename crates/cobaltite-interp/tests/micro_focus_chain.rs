@@ -44,7 +44,7 @@ fn sizes_of_working_storage_and_unbounded_parameters() {
     let programs = lowered_in(ws, Dialect::MicroFocus).unwrap();
     let s = &programs[1];
     assert_eq!(s.chain_parameter_size(0), Some(3));
-    assert_eq!(s.parameter_places[0].as_ref().map(|p| p.size), Some(3));
+    assert_eq!(s.parameter_places[0].as_ref().map(|p| p.place.size), Some(3));
     assert_eq!(run_of(ws).unwrap(), "abc\n");
     let unbounded = "IDENTIFICATION DIVISION.\nPROGRAM-ID. M.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 X PIC X VALUE \"x\".\nPROCEDURE DIVISION.\n    CHAIN \"S\" USING X.\nEND PROGRAM M.\n\
                      IDENTIFICATION DIVISION.\nPROGRAM-ID. S.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 I PIC 9 VALUE 1.\nLINKAGE SECTION.\n01 A.\n 05 T PIC X OCCURS 1 TO UNBOUNDED DEPENDING ON I.\n\

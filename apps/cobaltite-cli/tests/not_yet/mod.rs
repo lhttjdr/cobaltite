@@ -2,7 +2,8 @@
 //! done, what the row has. The case has the words of its refusal in a line of its own, `--- not yet <words>`, or
 //! `--- not yet (java) <words>` where the ways refuse it with different ones. Refused is a program with these words in the message,
 //! the status 1 and nothing shown: a crash, or a refusal for another reason, fails the test. `stops` is a program whose run stops that way,
-//! with the status 3 and these words, and what it shows before that is the beginning of `--- out`.
+//! with the status 3 and these words, and what it shows before that is the beginning of `--- out`. `--- not yet (java 255) <words>` is one
+//! which ends as a run-time error of Micro Focus does (32 on Windows; design/exit-status.md).
 
 use std::collections::BTreeMap;
 use std::fs;
@@ -24,6 +25,8 @@ struct Words {
     id: String,
     way: Option<String>,
     words: String,
+    /// With which status its run stops.
+    status: i32,
 }
 
 pub struct NotYet {
@@ -48,11 +51,15 @@ impl NotYet {
                         Some((way, words)) => (Some(way.to_string()), words),
                         None => (None, line),
                     };
+                    let (way, status) = match way.as_deref().and_then(|w| w.strip_suffix(" 255")) {
+                        Some(way) => (Some(way.to_string()), if cfg!(windows) { 32 } else { 255 }),
+                        None => (way, 3),
+                    };
                     let is_used = way.as_ref().map_or_else(|| ["run", "compiled", "java"].iter().any(|w| refuses(w)), |w| refuses(w));
                     assert!(is_used, "{id}: no way refuses it with \"{words}\"");
                     assert!(words.split_whitespace().count() > 1, "{id}: words which only this refusal has");
                     out.entry(id.to_string()).or_insert_with(|| out_of(case));
-                    all.push(Words { id: id.to_string(), way, words: words.to_string() });
+                    all.push(Words { id: id.to_string(), way, words: words.to_string(), status });
                 }
             }
         }
@@ -67,15 +74,21 @@ impl NotYet {
     /// The same for a program which is translated or compiled, and whose run stops, not yet: what it shows before that has to be right.
     #[allow(dead_code, reason = "Not every table has such cases.")]
     pub fn stops_otherwise(&self, id: &str, way: &str, o: &Output) -> Option<String> {
-        self.ends_otherwise(id, way, o, o.status.code() == Some(3)).or_else(|| {
+        let status = self.words_of(id, way).map_or(3, |w| w.status);
+        self.ends_otherwise(id, way, o, o.status.code() == Some(status)).or_else(|| {
             let shown = String::from_utf8_lossy(&o.stdout);
             (!is_beginning(&shown, &self.out[id])).then(|| format!("{way} stops as in the case, and shows something else before that:\n{shown}"))
         })
     }
 
-    fn ends_otherwise(&self, id: &str, way: &str, o: &Output, is_its_end: bool) -> Option<String> {
+    /// The words of the case for this way.
+    fn words_of(&self, id: &str, way: &str) -> Option<&Words> {
         let of_case = || self.words.iter().filter(|w| w.id == id);
-        let words = of_case().find(|w| w.way.as_deref() == Some(way)).or_else(|| of_case().find(|w| w.way.is_none()));
+        of_case().find(|w| w.way.as_deref() == Some(way)).or_else(|| of_case().find(|w| w.way.is_none()))
+    }
+
+    fn ends_otherwise(&self, id: &str, way: &str, o: &Output, is_its_end: bool) -> Option<String> {
+        let words = self.words_of(id, way);
         let told = String::from_utf8_lossy(&o.stderr);
         let why = match words {
             None => "the case has no line `--- not yet` for it".to_string(),

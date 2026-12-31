@@ -316,7 +316,7 @@ impl Lowerer<'_> {
             return None;
         }
         // The first one, where the record itself is a table.
-        let first = |stride| Subscript { value: Expression::Number(Decimal::new(1, 0)), max: layout.occurrences, stride, within: None };
+        let first = |stride| Subscript { value: Expression::Number(Decimal::new(1, 0)), max: layout.occurrences, stride, within: None, is_asked: true };
         let subscripts = items[record].occurs.iter().map(|_| first(layout.size as usize)).collect();
         let name = items[record].name.clone().unwrap_or_else(|| "FILLER".into());
         let record = Place { name, area, address, size: layout.size as usize, kind, subscripts, cut: None, slides: None, part: None, item: Some(record) };
@@ -514,18 +514,51 @@ impl Lowerer<'_> {
         Ok(true)
     }
 
-    /// MOVE with pointers, which only GnuCOBOL has. `None` if there is none.
-    pub fn move_address(&mut self, from: &Value, to: &[Rc<Tree>], s: &Rc<Tree>) -> Result<Option<()>> {
-        let Some(at) = self.as_address(from) else { return Ok(None) };
-        if !self.rules.has_gnucobol_pointers() {
+    /// MOVE with addresses, which does what SET does: GnuCOBOL and [MF] have it (HRLHLHPDFA02 of Enterprise Developer 2.1; `s` is the
+    /// statement, `sent` tells its sender). `None` if there is none.
+    pub fn move_address(&mut self, sent: impl Fn() -> String, from: &Value, to: &[Rc<Tree>], s: &Rc<Tree>) -> Result<Option<()>> {
+        let as_set = sem::pointer_coercion::moves_as_set(&self.program.settings);
+        let Some(at) = self.as_address(from) else {
+            // A receiver which is a pointer item is refused by its kind.
+            return match to.iter().find(|t| as_set && t.is_node_named("addressOf")) {
+                Some(t) => error(t, format!("{} is not an address, so it cannot be moved to {} (HRLHLHPDFA02)", sent(), upper(t))),
+                None => Ok(None),
+            };
+        };
+        if let Some(why) = self.program.settings.rules.pointer_in_move_refused() {
+            // `check` tells the same.
+            return if self.program.issues.iter().any(|i| i.text == why && Rc::ptr_eq(&i.node, s)) { Ok(Some(())) } else { error(s, why) };
+        }
+        if !as_set && !self.rules.has_gnucobol_pointers() {
             return error(s, "a pointer cannot be in a MOVE, only in SET");
         }
         let mut targets = Vec::new();
         for t in to {
+            if as_set && t.is_node_named("addressOf") {
+                self.is_no_program_address(t)?;
+                // All records which move along, as with SET.
+                targets.extend(self.registers_of(&only(t)?)?.0);
+                continue;
+            }
             let Some(p) = self.pointer_target(t)? else { return error(t, format!("{} is not a pointer, so no address can be moved to it", upper(t))) };
             targets.push(p);
         }
+        if as_set {
+            self.same_program_pointers(&sent, &at, &targets, s)?;
+        }
         self.point(targets, at, s, s).map(Some)
+    }
+
+    /// [MF] "If the sending or receiving item is a program-pointer ... all other operands of the MOVE statement must be of the same type or,
+    /// in the case of the sending item, NULL" (HRLHLHPDFA02). What is a pointer to data is left to [`Self::point`].
+    fn same_program_pointers(&self, sent: &dyn Fn() -> String, at: &Address, to: &[Place], s: &Rc<Tree>) -> Result<()> {
+        let Address::In(from) = at else { return Ok(()) };
+        let usage = |p: &Place| p.item.filter(|_| pointer_in(p).is_some_and(|p| p.of_program)).map(|i| self.owner(p).written_usage(i));
+        let Some(of_sender) = usage(from) else { return Ok(()) };
+        match to.iter().find_map(|p| Some((p, usage(p).filter(|u| *u != of_sender)?))) {
+            Some((p, u)) => error(s, format!("{} is {u}, and {} {of_sender}: both need the same type in a MOVE (HRLHLHPDFA02)", p.name, sent())),
+            None => Ok(()),
+        }
     }
 
     // -- ALLOCATE and FREE ---------------------------------------------------

@@ -135,7 +135,7 @@ pub(crate) fn item<'a>(ctx: &'a Ctx, d: &'a DataMeta) -> Item<'a> {
 pub(crate) fn text_of(w: Wrong) -> String {
     match w {
         Wrong::Text(t) => t,
-        Wrong::Fault(f) => f.to_string(),
+        Wrong::Fault(f) => cobaltite_runtime::end_of_run::fault_text(&f),
     }
 }
 
@@ -389,8 +389,16 @@ impl Ctx {
 
 /// How many parameters the first program is called with, as the description tells, which it
 /// makes. [`cbl_parameter_addresses`] and [`cbl_parameter_lengths`] tell then where they are.
+/// This is the last which can fail before the first program is entered: from here on an error is one of the run (design/exit-status.md).
 #[no_mangle]
 pub extern "C" fn cbl_parameters(ctx: &mut Ctx) -> u64 {
+    let count = first_parameters(ctx);
+    let first = &ctx.meta.programs[0];
+    cobaltite_runtime::end_of_run::enters(&first.rules, first.windows);
+    count
+}
+
+fn first_parameters(ctx: &mut Ctx) -> u64 {
     if let Err(text) = ctx.prepare_cics() {
         ctx.not_given(&text);
     }

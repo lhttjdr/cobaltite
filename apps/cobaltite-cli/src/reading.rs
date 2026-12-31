@@ -22,7 +22,7 @@ use crate::Options;
 
 pub enum Reading {
     Options(CobolParser, Option<Box<dyn cobaltite_lint::Schema>>),
-    Project(Project, Session, Option<Box<dyn cobaltite_lint::Schema>>),
+    Project(Project, Session, Option<Box<dyn cobaltite_lint::Schema>>, cobaltite_parser::Platforms),
 }
 
 /// A file as it was read.
@@ -79,12 +79,13 @@ impl Reading {
     /// With the grammars and a configuration which several threads share, and `need_schema` for
     /// lint when it needs the database.
     pub fn shared(o: &Options, shared: &Shared, config: ParserConfig, need_schema: bool) -> Result<Reading, Failed> {
+        let platforms = config.platforms;
         let schema = if need_schema { crate::schema::open(o)? } else { None };
         match shared {
             Shared::Options(grammars) => CobolParser::with_grammars(config, grammars.clone()).map(|p| Reading::Options(p, schema)).map_err(|e| Failed(e.to_string(), 2)),
             Shared::Project { project, grammars, settings } => {
                 let session = Session::with_grammars(grammars.clone(), settings).map_err(|e| Failed(e.message, 2))?;
-                Ok(Reading::Project(project.clone(), session, schema))
+                Ok(Reading::Project(project.clone(), session, schema, platforms))
             }
         }
     }
@@ -172,7 +173,7 @@ impl Reading {
     /// The database for the rules which need one, if lint was given one.
     pub fn schema(&mut self) -> Option<&mut dyn cobaltite_lint::Schema> {
         match self {
-            Reading::Options(_, Some(schema)) | Reading::Project(_, _, Some(schema)) => Some(&mut **schema),
+            Reading::Options(_, Some(schema)) | Reading::Project(_, _, Some(schema), _) => Some(&mut **schema),
             _ => None,
         }
     }
@@ -201,7 +202,7 @@ impl Reading {
                 let is_copybook = is_copybook(o, file);
                 Ok(Read { results, syntax: o.syntax, strict: o.strict, semantics, lint, storage: crate::unchecked_storage(o), is_copybook })
             }
-            Reading::Project(project, session, _) => {
+            Reading::Project(project, session, _, platforms) => {
                 let full = crate::run::full_name(file);
                 // Those of the command line come after those of the project; PREPROCESS(cobsql) may choose Pro*COBOL.
                 let mut settings = project.settings_with(Path::new(&*full), &o.precompiler_options);
@@ -215,7 +216,7 @@ impl Reading {
                 // FORMAT=VARIABLE of them may give the format (Project::imply_format).
                 project.imply_format(Path::new(&*full), &mut settings);
                 let wrong = |e: cobaltite_api::ApiError| io(e.message);
-                let checking = session.checking(&full, &settings).map_err(wrong)?;
+                let checking = session.checking(&full, &settings, *platforms).map_err(wrong)?;
                 let results = checking.parser.parse_read(Some(file), &checking.text, &checking.read);
                 // Those of the project, then those of --transaction which it does not have, as for run.
                 let mut transactions: std::collections::HashMap<String, String> = project.config().cics.transactions.iter().map(|(id, program)| (id.to_uppercase(), program.to_uppercase())).collect();
@@ -270,10 +271,10 @@ mod tests {
         assert!(reading.read(o, Path::new(file)).is_ok_and(|r| r.results.valid), "{file} is read");
         match reading {
             Reading::Options(parser, _) => parser.grammars().clone(),
-            Reading::Project(project, session, _) => {
+            Reading::Project(project, session, _, _) => {
                 let full = crate::run::full_name(Path::new(file));
                 let settings = project.settings_for(Path::new(&*full));
-                session.checking(&full, &settings).ok().expect("checking").parser.grammars().clone()
+                session.checking(&full, &settings, cobaltite_parser::Platforms::All).ok().expect("checking").parser.grammars().clone()
             }
         }
     }

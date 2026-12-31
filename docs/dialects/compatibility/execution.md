@@ -164,7 +164,7 @@ What the `CALL` takes from the prototype (HRLHLHDPF602):
 - A formal parameter which is omitted is passed on to a `DELIMITED` parameter as omitted (HRLHLHPDF60L, general rule 1c); no copy is made.
 - The data flow and the checks of `CALL` use the phrases of the prototype too.
 
-What is checked before anything runs: the convention, the phrase, the number of the arguments, their description, `DELIMITED`, and `RETURNING` on both sides or on neither.
+What is checked before anything runs, with a call prototype and with a program prototype: the convention, the phrase, the number of the arguments, their description, `DELIMITED`, and `RETURNING` on both sides or on neither.
 
 - A `CALL` which does not fit is the point `UCA030`, refused by default, with the number of the message of the compiler where it has one (`COBCH1056` to `COBCH1061`, `COBCH1964`). The compiler gives an error of level E and makes code all the same (HHCLCHCALL12), which no page describes.
 - `RETURNING` of a group fits a group with the same items in the same order, whatever their names.
@@ -181,13 +181,23 @@ The directive `PROTOTYPE` (HRCDRHCDIR7K) sets how strict the check is:
 | --- | --- |
 | `RELAXED`, the default | as above |
 | `NORMAL` | a binary item `BY VALUE` or after `RETURNING` of another size or usage than in the prototype does not fit |
-| `STRICT` | as `NORMAL`, and the `CALL` takes nothing from the prototype: the phrases and the size of a literal follow the rules without one, and a `CALL` which names no call convention does not fit. An argument for a `DELIMITED` parameter is refused, as the page does not tell whether the copy is made |
-| `REQUIRED` | a `CALL` with a literal without a call prototype in the source is an error too (COBCH1956), the point `UCA030`; with `INFO` or `WARNING` it is none. `OPTIONAL` is the default |
-| `SEVERE` | what does not fit is refused at every level of `--unspecified`, as no program is made. With `INFO`, `WARNING` and `ERROR`, the default, it is `UCA030`. `UCA034` and `UCA035` follow their level with every severity, as no page tells whether they are errors |
+| `STRICT` | as `NORMAL`, and the `CALL` takes nothing from the prototype: the phrases and the size of a literal follow the rules without one, and a `CALL` which names no call convention does not fit a call prototype. An argument for a `DELIMITED` parameter is refused, as the page does not tell whether the copy is made |
+| `REQUIRED` | a `CALL` with a literal without a call prototype or a program prototype in the source is an error too (COBCH1956), the point `UCA030`; with `INFO` or `WARNING` it is none. `OPTIONAL` is the default |
+| `SEVERE` | what does not fit is refused at every level of `--unspecified`, as no program is made. With `INFO`, `WARNING` and `ERROR`, the default, it is `UCA030`; with `INFO` and `WARNING` what does not fit a program prototype runs, and `check` tells it (CAL002). `UCA034` and `UCA035` follow their level with every severity, as no page tells whether they are errors |
 
 `REQUIRED`, `OPTIONAL` and the severity are taken from Visual COBOL and Enterprise Developer 6.0 (level 21) on, as the pages before have the level alone.
 
-Program prototypes (`PROGRAM-ID. X IS PROTOTYPE.`, HRLHLHPDFX02) are used by `CALL name AS X`, `CALL X` and, for a contained or common program, `CALL "name" AS NESTED` (HRLHLHPDF804), from level 12 on:
+**A `CALL` with a literal is checked against the program prototype (`PROGRAM-ID. X IS PROTOTYPE.`, HRLHLHPDFX02) of that name too.** The compiler does so (article 27962 of the Rocket community, Visual COBOL, with its sources and messages). What to do about each message is in [the guide on calls](../../using/calls.md#a-call-beside-a-program-prototype).
+
+- The name is the literal after `AS` in the `PROGRAM-ID`, else its own name (HRLHLHPDFX02). A `CALL` of an item is not checked (HRLHLHPDF804), nor one which reaches a contained program.
+- A `CALL` which is never reached is checked too, before anything runs.
+- What counts is the `LINKAGE SECTION` and the header, not an `ENTRY` (HRLHLHPDF101). Without a `PROCEDURE DIVISION` nothing is compared.
+- A call prototype of the same name decides (HRLHLHPDFX02, format 3); what does not fit the program prototype is then told by `check` and `lint`.
+- The `CALL` takes nothing from a program prototype: a page tells that only of a call prototype (HRLHLHDPF602). One which would be another `CALL` with it is `UCA037`, and so is a header with `DELIMITED`, `ANY` or `REPEATED`.
+- What cannot be compared before the run, such as `X10(1:N)`, a numeric literal `BY REFERENCE` or `OPTIONAL` in the header, runs, and `check` and `lint` tell it (CAL002).
+- At a level below 12, whose books do not have `IS PROTOTYPE`, it is read and checked in the same way; only `--strict` refuses it.
+
+Program prototypes are also used by `CALL name AS X`, `CALL X` and, for a contained or common program, `CALL "name" AS NESTED` (HRLHLHPDF804), from level 12 on:
 
 - `X` is in a program-specifier (`PROGRAM X`) of the `REPOSITORY` paragraph. It stands for the program itself or one around it, a program prototype of the source, or a program before this one in the source (HRLHLHPDF206). `CALL X` calls the program of the literal after `AS` in the `PROGRAM-ID` of the prototype, or else `X`.
 - The call convention is that of the header.
@@ -216,6 +226,8 @@ With `RETURNING`, `RETURN-CODE` is not changed by the `CALL`. For IBM what the o
 that sets it, as the manual leaves it undefined; for Micro Focus it is what the item of the `CALL` has ([above](#by-value-and-returning)). Using a parameter which is `OMITTED` is an error, and
 `SIZE` and `UNSIGNED` in a `CALL` are not supported. The condition `IF X IS OMITTED` is refused by the rules of IBM
 ([below](#the-omitted-argument-condition)).
+
+A run-time error ends a Micro Focus program with the status 255 on UNIX and 32 on Windows, whatever `RETURN-CODE` has (emrunt, 4.2.6 "Return-code Values", Server Express 2.0 and 4.0 SP2; old KB 14751 of the Rocket community names only 255). What Cobaltite does not do, and errors of the other dialects, of which no page gives a number, end with 3 ([what changed](../../using/status.md#a-run-time-error-ends-with-255)).
 
 For Micro Focus each contained program has a `RETURN-CODE` of its own (HRLHLHCLANU020), for IBM and GnuCOBOL the program around it and those in it share one ([who is affected](../../using/directive-results.md#return-code-of-a-contained-program)).
 
@@ -563,7 +575,7 @@ their bytes is that of `COMP-5` (see above).
 | `SET ADDRESS OF` | records of level 01 or 77 in `LINKAGE`, also [with `REDEFINES`](../../using/calls.md#setting-the-address-of-a-redefining-item) | and `BASED` items; not of an outer program's `GLOBAL` item, which cobc does not compile | as IBM |
 | `SET ... UP BY`, `DOWN BY` | ✘ not in the manual | ✔ | ✔ within the record; outside it is an error |
 | Comparisons | `=` and `NOT =`, not `NULL = NULL` | also `<`, `>` and so on | as IBM |
-| `MOVE`, `MOVE CORRESPONDING`, `INITIALIZE` | not permitted; left out | moved; set to `NULL` | not permitted; set to `NULL` without `REPLACING` |
+| `MOVE`, `MOVE CORRESPONDING`, `INITIALIZE` | not permitted; left out | moved; set to `NULL` | `MOVE` from level 16 on, [as `SET`](../../using/other-results.md#as-with-a-typedef-in-set-and-move), not permitted before; set to `NULL` without `REPLACING` |
 | `DISPLAY` | 10 digits; not of procedure and function pointers | `0x` and 16 hexadecimal digits | not permitted |
 | `BY REFERENCE`, `BY CONTENT`, `BY VALUE` | ✔ also `ADDRESS OF` | ✔ but not `BY VALUE ADDRESS OF`, which cobc 3.2 gets wrong | as IBM |
 | `ALLOCATE`, `FREE` | ✔ `CHARACTERS` or a record of level 01 or 77 in `LINKAGE`, `INITIALIZED`, `LOC 24` and `31`, `RETURNING` | ✔ of `BASED` items, not a length with decimals | as IBM |
@@ -1619,7 +1631,7 @@ How it is done:
 - Windows does not let a file be replaced which something else has open, such as a virus scanner or, for a program in Java, another run which looks at the file at `OPEN`. `CLOSE` tries again for up to 5 seconds. If the file is still open then, `CLOSE` has the status 30 and the file stays as it was.
 - <a id="the-status-of-a-full-disk"></a>The status of a full disk is 9/007 in Micro Focus, the character `9` and a byte with the number 7, for every organization and at each statement which writes (BKFHFHFSTAS008 of Visual COBOL 2.3 Update 2 to 11.0, hfq1742952287070 of 12.0; [the evidence](../../evidence/micro-focus.md#mf-full-disk)). The pages give `WRITE` as their example; that `REWRITE`, `DELETE`, `OPEN` and `CLOSE` have it too is our reading of their general rule. They say the same for the statuses of ANSI'74, but `NOANS85`, which asks for these, is refused here. `INVALID KEY` does not take it, a `USE` procedure does. Without `FILE STATUS` the run ends, and the message has `failed with the status 9/007` (error 007, HRERRHRERR09). In the other dialects it is 34.
 - When `CLOSE` has the status 30, or that of a full disk, everything which the run wrote, changed or deleted in the file since `OPEN` is lost, although each `WRITE`, `REWRITE` and `DELETE` had the status 00. So a program has to check the `FILE STATUS` after `CLOSE` too, not only after `WRITE`. With a shared relative or indexed file the changes stay in the entries beside the data file and the next run writes them.
-- A relative or indexed file which could not be saved is also told on standard error, once in the run for each file, in every dialect and also for a file which the program left open: `warning: the file F (data) could not be saved, so the changes made to it since OPEN are lost: ...`, with the reason of the system at the end. If another file of the run has the same records open and can write them, it says `lost unless another file of the run which has it open saves them at its CLOSE`. If the program closes the file, the status tells it too. If it left the file open, at the end of the run or at `CANCEL`, no status can tell it: the run ends with the exit code 3 and `F could not be written`. `run`, compiled programs and Java do the same.
+- A relative or indexed file which could not be saved is also told on standard error, once in the run for each file, in every dialect and also for a file which the program left open: `warning: the file F (data) could not be saved, so the changes made to it since OPEN are lost: ...`, with the reason of the system at the end. If another file of the run has the same records open and can write them, it says `lost unless another file of the run which has it open saves them at its CLOSE`. If the program closes the file, the status tells it too. If it left the file open, at the end of the run or at `CANCEL`, no status can tell it: the run ends with `F could not be written` and the exit code 3, for Micro Focus [255](../../using/status.md#a-run-time-error-ends-with-255) (32 on Windows). `run`, compiled programs and Java do the same.
 - <a id="open-output-and-folders"></a>`OPEN OUTPUT` of Micro Focus has the status 9/021 if the name is that of a folder, and 9/009 if the folder of the file is not there: the character `9` and a byte with the number 21 or 9 (run-time errors 021 and 009, emrunt of Server Express 2.0). It is so for every organization and in every version. The books do not agree on 021: Server Express and the English contents of Enterprise Developer 7.0, 8.0 and 12.0 call it fatal, the Japanese contents of 6.0 to 11.0 recoverable. With a `FILE STATUS` an I/O error of either kind gives `9` and its number (4.2.2 of emrunt), and that is done. The other dialects give 37 and 30. `OPEN I-O` and `OPEN EXTEND` which would make a file in a folder which is not there have 9/009 too (HRERRHRERR0B; [file statuses](../../using/file-statuses.md)). What a program has to ask for is in [files of Micro Focus](../../using/files.md).
 - <a id="writing-through"></a>In Micro Focus, the directive `WRITETHROUGH` (HRCDRHCDIR7D) and `WRITETHRU=ON` of the file handler configuration file (HRFLRHEXFH26) put each change on the disk before its `OPEN`, `WRITE`, `REWRITE` or `DELETE` has ended: "Ensure that all modifications are flushed to disk before the completion of each operation that updates the file" (fhcnfg of Server Express 2.0). On a full disk that statement has 9/007, not `CLOSE`, and its change is not in the file. A `WRITE` which failed so does not move `LINAGE-COUNTER` either. After a `REWRITE` of a sequential file which failed so, it is not known whether the old or the new record is there.
   - For a relative or indexed file each change writes the whole file, as `CLOSE` does; in a shared one the entry in the side file is on the disk before the statement ends, and `CLOSE` writes the data file.

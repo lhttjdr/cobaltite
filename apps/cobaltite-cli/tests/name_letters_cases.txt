@@ -509,7 +509,7 @@ end program sub.
 --- out
 sub1
 === calls-1281-not-exception NOT ON EXCEPTION alone: the run would end without a program, so the CALL settles the name (HRCDRHCDIR1R, HRLHLHCLANU005)
---- status 3 dialect MF compiled yes java yes
+--- status 255 dialect MF compiled yes java yes
 $set case
 program-id. M.
 data division.
@@ -643,7 +643,7 @@ sub1
 none
 sub2
 === calls-1284-capitals settled in capitals: CALL "sub" finds nothing after it (HRCDRHCDIR1R, HRLHLHCLANU005)
---- status 3 dialect MF compiled yes java yes
+--- status 255 dialect MF compiled yes java yes
 $set case
 program-id. M.
 data division.
@@ -711,7 +711,7 @@ sub3
 sub1
 sub2
 === calls-1284-other-open one CALL settles the names of all programs without quotation marks (HRCDRHCDIR1R, HRLHLHCLANU005)
---- status 3 dialect MF compiled yes java yes
+--- status 255 dialect MF compiled yes java yes
 $set case
 program-id. M.
 data division.
@@ -858,7 +858,7 @@ sub1
 quoted1
 sub2
 === calls-1294-settled settled in capitals: two programs have the name (HRCDRHCDIR1R, HRLHLHCLANU005, HRLHLHCLANU008)
---- status 3 dialect MF compiled yes java yes
+--- status 255 dialect MF compiled yes java yes
 $set case
 program-id. M.
 data division.
@@ -1301,7 +1301,7 @@ end program "f".
 f 00007
 M 00007
 === calls-1345-by-value the same, where the run has settled that names are in capitals (HRLHLHDPF602, HRLHLHPDFX02, HRCDRHCDIR1R)
---- status 3 dialect MF compiled yes java yes
+--- status 255 dialect MF compiled yes java yes
 $set case
 program-id. f is external.
 data division.
@@ -2580,7 +2580,7 @@ end program cbl_or.
 --- out
 inner1
 === calls-1282-repeated a program found in capitals alone which has a name twice after USING (HRCDRHCDIR1R, HRLHLHPDF601)
---- status 3 dialect MF compiled yes java yes
+--- status 255 dialect MF compiled yes java yes
 $set case
 program-id. M.
 data division.
@@ -2603,7 +2603,7 @@ end program sub.
 --- told
 there is no program "SUB"
 === calls-1304-repeated the same from a file with NOCASE (HRCDRHCDIR1R, HRLHLHPDF601)
---- status 3 dialect MF compiled yes java yes
+--- status 255 dialect MF compiled yes java yes
 $set nocase
 program-id. M.
 data division.
@@ -2954,7 +2954,7 @@ end program sub.
 --- out
 000
 === calls-1778-end default CASE on UNIX: PROGRAM-ID sub unquoted; CALL "sub", then CALL "SUB" ends the run
---- status 3 dialect MF compiled yes java yes
+--- status 255 dialect MF compiled yes java yes
 program-id. M.
 procedure division.
 call "sub"

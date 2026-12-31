@@ -72,3 +72,63 @@ working-storage section.
 procedure division.
 move x to keep. move keep to b y. display y '/' x. stop run.
 ```
+
+## 複数の項目または集団のレベル 66
+
+**GnuCOBOL 以外のすべての方言で、複数の項目または集団を改名するレベル 66 は、`MOVE` では集団項目です（`READ` と `RETURN` の `INTO`、`WRITE`、`REWRITE`、`RELEASE` の `FROM` も）。変換せずにバイトを移します。**（Micro Focus：HRLHLHPDF40L。Enterprise COBOL 6.4 Language Reference、PDF の 257 ページ。X3.23-1985、FIPS 21-2 の PDF の 271 ページ。）`run`、コンパイルしたプログラム、Java のどれでも同じです。
+
+- 数や編集項目へ移すと、古い版ではその文字を数としたか、エラー 163 で止まりました。
+- 数をそこへ移すと、古い版では数字が入りました。今はバイトが入ります。`COMP-3` のバイトや、最後の桁に符号の付いた数字です。-12345 の入った `PIC S9(5)` のレコードからの `READ F INTO K` は、古い版では `12345`、今は IBM で `1234u` になります。
+- 数字のレコードへの `WRITE R FROM K` は、`K` が `"12  "` のとき古い版では止まりました。今はこの 4 文字を書きます。
+- 集団を改名するレベル 66 は、`MOVE` に限らず、その集団のすべての属性を持ちます。[ほかに変わること](#集団を改名するレベル-66-がほかに集団として扱われる場所)は下にあります。
+- 基本項目 1 つを改名するレベル 66 は、以前と同じくその項目と同じです。GnuCOBOL では何も変わりません。cobc 3.2 はレベル 66 を英数字項目とします（実測）。
+
+数が必要なら、同じ記憶域を再定義する `PIC X` の項目を移します。次のプログラムは `[123  ]` と `[00123]` を表示します：
+
+```cobol
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 r.
+   05 b pic x(2) value "12".
+   05 c pic x value "3".
+66 a renames b thru c.
+01 x redefines r pic x(3).
+01 n pic 9(5).
+procedure division.
+move a to n
+display "[" n "]"
+move x to n
+display "[" n "]"
+goback.
+```
+
+### 集団を改名するレベル 66 がほかに集団として扱われる場所
+
+**集団 `G` だけを改名するレベル 66 の `K` は、次の文で `G` と同じになります。古い版は基本項目として扱いました。** 複数の項目を改名するものは以前からそうでした。
+
+| 文 | 古い版 | 現在 | すること |
+| --- | --- | --- | --- |
+| IBM：各国語項目 `N` との `IF K = N` | `K` の文字を変換した。`"ab  "` は `N"ab"` と等しかった | バイトを比較する。等しくない | `G` を再定義する `PIC X` の項目と比較する |
+| Micro Focus：DBCS 類の項目 `D` との `IF K = D` | 拒否 | バイトを比較する | 何もしない |
+| Micro Focus の `DBSPACE"MIXED"`：`IF K = SPACES`、または長さの違う項目と `K` の比較 | DBCS の空白で結果が決まるところで止まった | データ項目についてページが述べるとおりに比較する | 何もしない |
+| Micro Focus：`K` とビットデータ項目との間の `MOVE` | 文字 `0` と `1` | バイト | `G` を再定義する `PIC X` の項目を移す |
+| Micro Focus：`INITIALIZE … REPLACING BOOLEAN BY K` | 文字 `0` と `1` | 拒否（`UDT056`） | `G` を再定義する `PIC X` の項目を書く |
+| Micro Focus：4 バイトより短い `K` での `EXIT PROGRAM GIVING K`、または呼ばれたプログラムの `GOBACK GIVING K` | `CALL` まで動き、その後の `RETURN-CODE` は不明だった | 実行前に拒否：`K after GIVING has to have the 4 bytes of the system area` | `PIC S9(9) COMP-5` の項目を使う |
+| Micro Focus：`UCA041=unguaranteed` での `STOP RUN GIVING K` | 文字の表す数。`"0012"` は 12 | `COMP-5` としてのバイト。48 | `PIC S9(9) COMP-5` の項目を使う |
+
+### renames-moves のない規則ファイル
+
+**方言を継承しない規則ファイルで、このようなレベル 66 と文字とビットデータ項目以外の項目との間で `MOVE` するプログラム、`CHAIN USING` に渡すプログラム、または集団を改名するレベル 66 を[上の文](#集団を改名するレベル-66-がほかに集団として扱われる場所)で使うプログラムを扱うには、`renames-moves` が必要です。** 以前は動いたものも、実行前に拒否します。ほかのプログラムはこの規則がなくても動きます。メッセージに次の文があります。
+
+```
+there is no rule for run.renames-moves
+```
+
+- **対処：** 規則を加えるか、方言を継承します。`"alphanumeric"` は GnuCOBOL 用、`"group"` はほかのすべての方言用です：
+
+```toml
+[run]
+renames-moves = "group"
+```

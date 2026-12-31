@@ -1188,7 +1188,7 @@ Micro Focus 的程序打开另一个运行正打开着的文件时，`OPEN` 得�
 
 ## 磁盘已满（Micro Focus）
 
-磁盘已满时，Micro Focus 的程序得到文件状态 9/007：字符 `9` 加上一个值为 7 的字节，即 `X"3907"`。它不是 34，所以检查 `"34"` 的程序发现不了它。`AT END` 和 `INVALID KEY` 也不处理它。没有 `FILE STATUS` 的程序以退出码 3 结束，消息中有 `failed with the status 9/007`。规则见[磁盘已满的状态](../../dialects/compatibility/execution.md#the-status-of-a-full-disk)。
+磁盘已满时，Micro Focus 的程序得到文件状态 9/007：字符 `9` 加上一个值为 7 的字节，即 `X"3907"`。它不是 34，所以检查 `"34"` 的程序发现不了它。`AT END` 和 `INVALID KEY` 也不处理它。没有 `FILE STATUS` 的程序以[退出码 255](../status.md#a-run-time-error-ends-with-255)（Windows 上为 32）结束，消息中有 `failed with the status 9/007`。规则见[磁盘已满的状态](../../dialects/compatibility/execution.md#the-status-of-a-full-disk)。
 
 文件稍后才写入磁盘，因此 `WRITE` 的状态可能是 00，而 `CLOSE` 才是 9/007。所以对程序写入的每个文件，在 `CLOSE` 之后也要检查状态。
 

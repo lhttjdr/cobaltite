@@ -12,8 +12,8 @@ mod native;
 fn folder(name: &str, files: &[(&str, String)]) -> PathBuf {
     let dir = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("with-data-{name}-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
-    std::fs::create_dir_all(&dir).unwrap();
     for (file, text) in files {
+        std::fs::create_dir_all(dir.join(file).parent().unwrap()).unwrap();
         std::fs::write(dir.join(file), text).unwrap();
     }
     dir
@@ -736,6 +736,12 @@ fn references_without_an_item_as_parameters_by_platform_hrlhlhpdf40q() {
 
 /// What `run`, the compiled program and the Java program display, whose first class is `class`.
 fn shown_three_ways(dir: &Path, files: &[&str], class: &str, expected: &str) {
+    shown_native(dir, files, expected);
+    assert_eq!(in_java(dir, files, class), (Some(0), expected.to_string()));
+}
+
+/// What `run` and the compiled program display.
+fn shown_native(dir: &Path, files: &[&str], expected: &str) {
     let (code, out, errors) = cobaltite(dir, &[&["run"], &MF[..], files].concat());
     assert_eq!((code, out.trim_end()), (Some(0), expected), "{errors}");
     match native::options() {
@@ -748,7 +754,6 @@ fn shown_three_ways(dir: &Path, files: &[&str], class: &str, expected: &str) {
             assert_eq!((ran.status.code(), String::from_utf8_lossy(&ran.stdout).trim_end()), (Some(0), expected), "{}", String::from_utf8_lossy(&ran.stderr));
         }
     }
-    assert_eq!(in_java(dir, files, class), (Some(0), expected.to_string()));
 }
 
 /// The exit code and the output of the Java program made from the files, whose first class is `class`.
@@ -970,5 +975,246 @@ fn operators_refused_hrlhlhpdfx11() {
     let texts: Vec<String> = symbols.iter().enumerate().map(|(i, s)| format!("all.cbl:{}:1: {}", 6 + 3 * i, text(s))).chain([format!("all.cbl:{}:1: {}", 6 + 3 * symbols.len(), text("="))]).collect();
     refused_in_three_ways(&dir, &["main.cbl", "all.cbl"], &texts.iter().map(String::as_str).collect::<Vec<_>>());
     refused_in_three_ways(&dir, &["main.cbl", "native.cbl"], &[&format!("native.cbl:6:1: {}", text("+"))]);
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// Where a class describes its file.
+#[derive(Clone, Copy, PartialEq)]
+enum Filed {
+    Nowhere,
+    Paragraph,
+    /// In the paragraph, with EXTERNAL.
+    External,
+    /// In the class body, whose WORKING-STORAGE and files all its objects share.
+    Body,
+}
+
+/// A class with two numbers in the `paragraph` (OBJECT or CLASS-OBJECT), a method which writes the file `file`, if it has one, and
+/// more methods.
+fn numbered(head: &str, name: &str, file: &str, filed: Filed, paragraph: &str, items: &str, methods: &str) -> String {
+    let external = if filed == Filed::External { " EXTERNAL" } else { "" };
+    let described = format!(
+        "INPUT-OUTPUT SECTION.\nFILE-CONTROL.\n    SELECT {file} ASSIGN TO \"{file}.dat\" ORGANIZATION LINE SEQUENTIAL.\nDATA DIVISION.\n\
+         FILE SECTION.\nFD {file}{external}.\n01 {file}R PIC X(4).\n"
+    );
+    let (body, of_paragraph) = match filed {
+        Filed::Nowhere => (String::new(), String::new()),
+        Filed::Body => (described, String::new()),
+        _ => (String::new(), format!("ENVIRONMENT DIVISION.\n{described}")),
+    };
+    let writes = format!("METHOD-ID. \"write{file}\".\nPROCEDURE DIVISION.\n    OPEN OUTPUT {file} MOVE \"{file}{file}\" TO {file}R WRITE {file}R CLOSE {file}\n    EXIT METHOD.\nEND METHOD \"write{file}\".\n");
+    let writes = if filed == Filed::Nowhere { "" } else { &writes };
+    format!(
+        "CLASS-ID. {head}.\nENVIRONMENT DIVISION.\nCLASS-CONTROL.\n    Base IS CLASS \"base\"\n    C IS CLASS \"c\"\n    {name} IS CLASS \"{}\".\n\
+         {body}{paragraph}.\n{of_paragraph}{items}{writes}{methods}END {paragraph}.\nEND CLASS {name}.\n",
+        name.to_lowercase()
+    )
+}
+
+/// The class C with N1 and N2, and K, which inherits its data and has K1 and K2, with their files; and the program which has both
+/// classes change the data of the other one.
+fn of_numbers(c: Filed, k: Filed, paragraph: &str) -> [(&'static str, String); 4] {
+    let items = |[a, b]: [&str; 2], [x, y]: [u8; 2]| format!("OBJECT-STORAGE SECTION.\n01 {a} PIC 9(4) COMP-5 VALUE {x}.\n01 {b} PIC 9(4) COMP-5 VALUE {y}.\n");
+    let method = |name: &str, does: &str| format!("METHOD-ID. \"{name}\".\nPROCEDURE DIVISION.\n    {does}\n    EXIT METHOD.\nEND METHOD \"{name}\".\n");
+    let of_c = method("sets", "MOVE 5 TO N1") + &method("shows", "DISPLAY N1 \" \" N2");
+    let of_k = method("mixes", "DISPLAY N1 \" \" N2 \" \" K1 K2 MOVE 9 TO N2");
+    let sends = |method: &str| format!("    INVOKE O \"{method}\"\n");
+    let made = if paragraph == "OBJECT" { "INVOKE K \"new\" RETURNING O" } else { "SET O TO K" };
+    let mut program = format!("PROGRAM-ID. Mixed.\nENVIRONMENT DIVISION.\nCLASS-CONTROL.\n    K IS CLASS \"k\".\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 O OBJECT REFERENCE.\nPROCEDURE DIVISION.\n    {made}\n");
+    program += &sends("sets");
+    if c != Filed::Nowhere {
+        program += &sends("writeG");
+    }
+    if k != Filed::Nowhere {
+        program += &sends("writeH");
+    }
+    program += &(sends("mixes") + &sends("shows") + "    STOP RUN.\n");
+    [
+        ("mixed.cbl", program),
+        ("c.cbl", numbered("C DATA IS PROTECTED INHERITS FROM Base", "C", "G", c, paragraph, &items(["N1", "N2"], [7, 8]), &of_c)),
+        ("k.cbl", numbered("K INHERITS FROM C WITH DATA", "K", "H", k, paragraph, &items(["K1", "K2"], [1, 2]), &of_k)),
+        ("unix.toml", UNIX.into()),
+    ]
+}
+
+const MIXED: [&str; 7] = ["--format", "FREE", "--rules", "unix.toml", "mixed.cbl", "c.cbl", "k.cbl"];
+/// Line sequential files need the platform.
+const UNIX: &str = "format = 1\nname = 'unix-mf'\nextends = ['MF']\nplatform = 'unix'\n";
+/// What it shows: C and K have the same N1 and N2 (11.3.2.2), and K1 and K2 are beside them.
+const NUMBERS: &str = "00005 00008 0000100002\n00005 00009";
+
+/// `run`, `compile` and `check --for run` say this of `place` before anything is executed, and `java` refuses the files with its own words.
+fn not_with_data(dir: &Path, files: &[&str], place: &str, text: &str) {
+    let mut commands = vec![vec!["run"], vec!["check", "--json", "--for", "run"]];
+    match native::options() {
+        Err(why) => eprintln!("Skipped: compiled programs: {why}."),
+        Ok(options) => commands.push(["compile", "-o", "program"].into_iter().chain(options.iter().map(String::as_str)).collect()),
+    }
+    for command in commands {
+        let (code, out, errors) = cobaltite(dir, &[&command[..], &MF, files].concat());
+        let told = format!("{out}{errors}");
+        assert!(code == Some(1) && told.lines().any(|l| (command[0] == "check" || l.contains(place)) && l.contains(text)), "{command:?} {text}: {code:?} {told}");
+        assert!(!dir.join("G.dat").exists() && !dir.join("H.dat").exists(), "{command:?}");
+    }
+    let (code, out, errors) = cobaltite(dir, &[&["java"], &MF[..], files, &["-o", "java"]].concat());
+    assert!(code == Some(1) && errors.contains("not supported in Java: ") && errors.contains("which a class inherits WITH DATA") && !errors.contains("record area"), "{out}{errors}");
+}
+
+/// MFC-048, MFC-053 and MFC-054: a file in the paragraph of the class whose data are inherited, of the class which inherits, and of both, in
+/// OBJECT and in CLASS-OBJECT: "the data item that gets updated is instanceItemA held in instance object B1's storage" (11.3.2.2 of "OO
+/// Programming with Object COBOL", HRLHLHOOXT02), which it would not be, as the record area is before the data. Not yet.
+#[test]
+fn with_data_and_a_file_in_the_paragraph_hrlhlhooxt02() {
+    for paragraph in ["OBJECT", "CLASS-OBJECT"] {
+        let of_c = format!("not supported: WITH DATA of K with C, whose {paragraph} paragraph describes the file G: the record area of G is before the data which K gets, so the two classes would not find them at the same place; describe G as EXTERNAL, or in the body of the class C");
+        let of_k = format!("not supported: WITH DATA of K with C, as the {paragraph} paragraph of K describes the file H: the record area of H is before the data which K gets, so the two classes would not find them at the same place; describe H as EXTERNAL, or in the body of the class K");
+        for (n, (c, k, text)) in [(Filed::Paragraph, Filed::Nowhere, &of_c), (Filed::Nowhere, Filed::Paragraph, &of_k), (Filed::Paragraph, Filed::Paragraph, &of_c)].into_iter().enumerate() {
+            let dir = folder(&format!("file-{paragraph}-{n}"), &of_numbers(c, k, paragraph));
+            not_with_data(&dir, &MIXED, "k.cbl:1:", text);
+            let _ = std::fs::remove_dir_all(&dir);
+        }
+    }
+}
+
+/// MFC-049: a class extension which has the data of such a class (HRLHLHOOXT03).
+#[test]
+fn extension_with_data_and_a_file_in_the_paragraph_hrlhlhooxt03() {
+    let [_, (_, class), ..] = of_numbers(Filed::Paragraph, Filed::Nowhere, "OBJECT");
+    let extension = numbered("X2 EXTEND C WITH DATA", "X2", "H", Filed::Nowhere, "OBJECT", "", "METHOD-ID. \"more\".\nPROCEDURE DIVISION.\n    DISPLAY N1\n    EXIT METHOD.\nEND METHOD \"more\".\n");
+    let program = "PROGRAM-ID. Mixed.\nENVIRONMENT DIVISION.\nCLASS-CONTROL.\n    C IS CLASS \"c\".\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 O OBJECT REFERENCE.\n\
+                   PROCEDURE DIVISION.\n    CALL \"x2\"\n    INVOKE C \"new\" RETURNING O\n    INVOKE O \"writeG\"\n    INVOKE O \"more\"\n    STOP RUN.\n";
+    let dir = folder("file-extension", &[("mixed.cbl", program.into()), ("c.cbl", class), ("x2.cbl", extension)]);
+    let text = "not supported: WITH DATA of X2 with C, whose OBJECT paragraph describes the file G: the record area of G is before the data which X2 gets";
+    not_with_data(&dir, &["--format", "FREE", "mixed.cbl", "c.cbl", "x2.cbl"], "x2.cbl:1:", text);
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// MFC-050, MFC-051 and MFC-056: what the message says to do, for the file of either class: EXTERNAL, which Java refuses for its data as
+/// before, and the body of the class, which Java runs too (11.3.2.2 of "OO Programming with Object COBOL").
+#[test]
+fn with_data_and_a_file_elsewhere_11_3_2_2() {
+    for (n, (c, k)) in [(Filed::External, Filed::Nowhere), (Filed::Body, Filed::Nowhere), (Filed::Nowhere, Filed::External), (Filed::Nowhere, Filed::Body)].into_iter().enumerate() {
+        let dir = folder(&format!("file-elsewhere-{n}"), &of_numbers(c, k, "OBJECT"));
+        let file = if c == Filed::Nowhere { "H" } else { "G" };
+        if c == Filed::External || k == Filed::External {
+            shown_native(&dir, &MIXED, NUMBERS);
+            let (code, _, errors) = cobaltite(&dir, &[&["java"], &MF[..], &MIXED, &["-o", "java"]].concat());
+            assert!(code == Some(1) && errors.contains("which a class inherits WITH DATA"), "{errors}");
+        } else {
+            shown_three_ways(&dir, &MIXED, "Mixed", NUMBERS);
+        }
+        assert_eq!(std::fs::read_to_string(dir.join(format!("{file}.dat"))).unwrap(), format!("{file}{file}\n"));
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+}
+
+/// MFC-055: the other class has methods alone, so there are no data which the record area could shift (HRLHLHOOXT02).
+#[test]
+fn with_data_of_a_class_without_data_and_a_file_hrlhlhooxt02() {
+    let [(_, program), _, (_, k), rules] = of_numbers(Filed::Nowhere, Filed::Paragraph, "OBJECT");
+    let c = numbered("C DATA IS PROTECTED INHERITS FROM Base", "C", "G", Filed::Nowhere, "OBJECT", "", "METHOD-ID. \"sets\".\nPROCEDURE DIVISION.\n    DISPLAY \"C\"\n    EXIT METHOD.\nEND METHOD \"sets\".\n");
+    let program = program.replace("    INVOKE O \"shows\"\n", "");
+    let k = k.replace("DISPLAY N1 \" \" N2 \" \" K1 K2 MOVE 9 TO N2", "DISPLAY K1 K2");
+    let dir = folder("file-no-data", &[("mixed.cbl", program), ("c.cbl", c), ("k.cbl", k), rules]);
+    shown_three_ways(&dir, &MIXED, "Mixed", "C\n0000100002");
+    assert_eq!(std::fs::read_to_string(dir.join("H.dat")).unwrap(), "HH\n");
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// MFC-052: subclasses "inherit the file specification" ("Files in OO Programs", opclap of Server Express 4.0 SP2), whose name a method of
+/// theirs does not know, not yet.
+#[test]
+fn file_of_the_superclass_by_name_opclap() {
+    let [(_, program), (_, c), (_, k), rules] = of_numbers(Filed::Paragraph, Filed::Nowhere, "OBJECT");
+    let k = k.replace(" WITH DATA", "").replace("DISPLAY N1 \" \" N2 \" \" K1 K2 MOVE 9 TO N2", "OPEN INPUT G");
+    let dir = folder("file-inherited", &[("mixed.cbl", program), ("c.cbl", c), ("k.cbl", k), rules]);
+    let mut commands = vec![vec!["run"], vec!["check"], vec!["java", "-o", "java"]];
+    if let Ok(options) = native::options() {
+        commands.push(["compile", "-o", "program"].into_iter().chain(options.iter().map(String::as_str)).collect());
+    }
+    for command in commands {
+        let (code, out, errors) = cobaltite(&dir, &[&command[..], &MF, &MIXED].concat());
+        let told = format!("{out}{errors}");
+        assert!(code == Some(1) && told.lines().any(|l| l.contains("k.cbl:") && l.contains("G is not defined")), "{command:?}: {told}");
+    }
+    assert!(!dir.join("G.dat").exists());
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// A class whose item has another description on each platform (HRLHLHCOMP0N), and what a message ends with where it was read as on one.
+fn account_by_platform() -> String {
+    let branches = ">>IF __unix DEFINED\n       01 Item PIC X.\n       >>ELSE\n       01 Item PIC X(5).\n       >>END-IF";
+    account().replace("Item\n", "\"a\"\n").replace("01 Item PIC X(5) VALUE \"start\".", branches)
+}
+
+const READ: &str = "; read as on UNIX: the branch for Windows was not checked";
+const PROJECT: &str = "[project]\nname = \"p\"\nsources = [\".\"]\n\n[source]\nformat = \"fixed\"\ndialect = \"mf\"\n";
+
+/// MIF-091: `check` and `lint` read the class as they read the source which gets its data, as on one platform (HRLHLHCOMP0N), so no item has two descriptions. The
+/// condition is told where it is, if the class is among the sources given, else at the class which gets the data, with what was not read.
+#[test]
+fn the_class_is_read_as_on_one_platform_hrlhlhcomp0n() {
+    let root = class("Root", "DATA IS PROTECTED INHERITS FROM Base", "Deep PIC X", "Deep");
+    let dir = folder("platform", &[("Account.cbl", account_by_platform()), ("Savings.cbl", savings("Item")), ("Wrong.cbl", savings("Itme")), ("cobaltite.toml", PROJECT.into())]);
+    let in_account = "not supported: >>IF __unix DEFINED, as Micro Focus defines";
+    for files in [["Account.cbl", "Savings.cbl"], ["Savings.cbl", "Account.cbl"]] {
+        let (told, code) = check(&dir, &[&MF[..], &files].concat());
+        assert!(code == Some(0) && told.len() == 1 && told[0]["position"]["file"] == "Account.cbl" && told[0]["id"] == "check.unsupported.feature" && told[0]["text"].as_str().unwrap().ends_with(READ), "{files:?}: {told:?}");
+        let (code, out, errors) = cobaltite(&dir, &[&["lint"], &MF[..], &files].concat());
+        assert!(code == Some(0) && out.matches(in_account).count() == 1 && !out.contains("ambiguous") && !out.contains("WITH DATA"), "{files:?}: {out}{errors}");
+    }
+    // Not among them, but in the project.
+    let (told, code) = check(&dir, &["--project", ".", "Savings.cbl"]);
+    let text = told[0]["text"].as_str().unwrap();
+    assert!(code == Some(0) && told.len() == 1 && told[0]["id"] == "check.objects.inherited-data" && told[0]["severity"] == "warning" && told[0]["position"]["line"] == 1, "{told:?}");
+    assert!(text.starts_with("SAVINGS inherits from ACCOUNT WITH DATA, for which ") && text.contains("Account.cbl was read, line 10 of ") && text.contains(in_account) && text.ends_with(READ), "{text}");
+    let (code, out, errors) = cobaltite(&dir, &["lint", "--project", ".", "Savings.cbl"]);
+    assert!(code == Some(0) && out.matches(READ).count() == 1 && out.contains("SAVINGS inherits from ACCOUNT WITH DATA, for which "), "{out}{errors}");
+    // The names of its data are checked all the same.
+    let (told, code) = check(&dir, &["--project", ".", "Wrong.cbl"]);
+    assert!(code == Some(1) && told.iter().any(|d| d["text"] == "ITME is not defined") && told.len() == 2, "{told:?}");
+    // With the platform nothing is told.
+    assert_eq!(check(&dir, &["--dialect", "mf", "--define", "__windows", "Savings.cbl", "Account.cbl"]), (vec![], Some(0)));
+    let _ = std::fs::remove_dir_all(&dir);
+    // Through a class between them, whose own source has no such condition.
+    let plain = class("Savings", "INHERITS FROM Account WITH DATA", "Own PIC X(5)", "Own");
+    let between = class("Account", "DATA IS PROTECTED INHERITS FROM Root WITH DATA", "Item PIC X", "Item");
+    let root_by_platform = root.replace("01 Deep PIC X.", ">>IF __unix DEFINED\n       01 Deep PIC X.\n       >>ELSE\n       01 Deep PIC X(5).\n       >>END-IF").replace("DISPLAY Deep", "DISPLAY \"d\"");
+    let dir = folder("platform-between", &[("Root.cbl", root_by_platform), ("Account.cbl", between), ("Savings.cbl", plain), ("cobaltite.toml", PROJECT.into())]);
+    let (told, code) = check(&dir, &["--project", ".", "Savings.cbl"]);
+    assert!(code == Some(0) && told.len() == 1 && told[0]["text"].as_str().unwrap().contains("Root.cbl was read, line 10 of "), "{told:?}");
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// MIF-092: what tells no refusal has both descriptions of the item, and calls it no error: `layout`, `uses` and the graph, whose statement uses both.
+#[test]
+fn the_class_has_both_branches_in_layout_uses_and_the_graph_hrlhlhcomp0n() {
+    let dir = folder("platform-both", &[("src/Account.cbl", account_by_platform()), ("src/Savings.cbl", savings("Item")), ("src/cobaltite.toml", PROJECT.into())]);
+    let src = dir.join("src");
+    let (code, out, errors) = cobaltite(&src, &[&["layout"], &MF[..], &["Savings.cbl"], &["Account.cbl"]].concat());
+    assert!(code == Some(0) && out.split("OWN").next().unwrap().matches("01 ITEM").count() == 2 && errors.is_empty(), "{out}{errors}");
+    let (code, out, errors) = cobaltite(&src, &[&["uses"], &MF[..], &["Savings.cbl"], &["Account.cbl"]].concat());
+    assert!(code == Some(0) && out.lines().filter(|l| l.contains("01 ITEM") && l.contains("set or used: 13")).count() == 2 && errors.is_empty(), "{out}{errors}");
+    let (code, _, errors) = cobaltite(&src, &["analyze", "--project", ".", "--compress", "none", "-o", "../graph"]);
+    assert_eq!(code, Some(0), "{errors}");
+    let manifest: Value = serde_json::from_str(&std::fs::read_to_string(dir.join("graph/manifest.json")).unwrap()).unwrap();
+    assert_eq!(manifest["units"]["Savings.cbl"]["warnings"], json!([]));
+    assert_eq!(manifest["units"]["Account.cbl"]["warnings"].as_array().unwrap().len(), 1);
+    let graph: Vec<Value> = std::fs::read_to_string(dir.join("graph/graph.ndjson")).unwrap().lines().map(|l| serde_json::from_str(l).unwrap()).collect();
+    let used: Vec<&str> = graph.iter().filter(|e| e["label"] == "USES" && e["properties"]["unit"] == "Savings.cbl").filter_map(|e| e["end"]["id"].as_str()).collect();
+    assert_eq!(used, ["data:SAVINGS/OBJECT/ITEM", "data:SAVINGS/OBJECT/ITEM~2"]);
+    let _ = std::fs::remove_dir_all(&dir);
+    // The branches of the class parse on UNIX alone, so the graph has the text of one platform, and both units tell it: that of the class at the condition, and that
+    // which gets its data at the class.
+    let shown = "    IF 1 = 1\n       >>IF __unix DEFINED\n           DISPLAY \"u\"\n       >>ELSE\n           DISPLAY \"w\"\n           ELSE\n           DISPLAY \"n\"\n       >>END-IF\n           ELSE\n           DISPLAY \"z\"\n           END-IF";
+    let one = account().replace("    DISPLAY Item", shown);
+    let dir = folder("platform-one", &[("src/Account.cbl", one), ("src/Savings.cbl", savings("Item")), ("src/cobaltite.toml", PROJECT.into())]);
+    let (code, _, errors) = cobaltite(&dir.join("src"), &["analyze", "--project", ".", "--compress", "none", "-o", "../graph"]);
+    assert_eq!(code, Some(0), "{errors}");
+    let manifest: Value = serde_json::from_str(&std::fs::read_to_string(dir.join("graph/manifest.json")).unwrap()).unwrap();
+    for (unit, id, line) in [("Account.cbl", "check.unsupported.feature", 14), ("Savings.cbl", "check.objects.inherited-data", 1)] {
+        let warnings = manifest["units"][unit]["warnings"].as_array().unwrap();
+        assert!(warnings.len() == 1 && warnings[0]["id"] == id && warnings[0]["position"]["line"] == line && warnings[0]["text"].as_str().unwrap().ends_with(READ), "{unit}: {warnings:?}");
+    }
     let _ = std::fs::remove_dir_all(&dir);
 }

@@ -346,6 +346,7 @@ Micro Focus にはこの規則がありません。そちらではメッセー�
 送るものが受取り側とバイトを共有すると、`SET` はプログラムを止めます（Enterprise COBOL 6.4 Language Reference の 468 ページ、HRLHLHDPF60RU031）。該当するのは、一方が他方を再定義する 2 つのポインタ、指標データ項目、オブジェクト参照、`CALL` に 2 度渡した同じ項目、アドレスでたどり着く項目です。
 
 - 2 つの受取り側どうしは調べません。Q3 が Q2 を再定義する `SET Q2 Q3 TO Q1` は続きます。
+- Micro Focus のポインターからポインターへの `MOVE` は `SET` と同じ動作で、同じ場合に止まります：`MOVE with P1 and P2, which share storage`。
 - NM が P を再定義する `SET P TO ENTRY NM` も止まります。N が P を再定義する、ポインタの `SET P UP BY N` と `DOWN BY N` も同じです。マニュアルのページは NM や N を送出し側と呼んでいないので、結果は明らかではありません。
 - 受取り側が複数のときは、それぞれをその形のページのとおりに求め（[詳細](move-subscripts.md#set)）、その場所で調べます。
 

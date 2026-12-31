@@ -4999,7 +4999,7 @@ in
 +0000000000000000007
 after
 === CHK-169 look-no-address: MOVE UN(K) TO B(1), K = 2, the record of UN was set to NULL; TN of new memory has no value (HRLHLHDPF60RU032, HRCDRHCDIR6Q)
---- status stops dialect MF run yes compiled yes java wrong
+--- status stops dialect MF run yes compiled yes java yes
 --- source
 identification division.
 program-id. M.

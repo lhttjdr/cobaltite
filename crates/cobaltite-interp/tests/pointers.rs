@@ -67,6 +67,12 @@ fn refused(dialects: &[Dialect], data: &str, statements: &str, expected: &str) {
     }
 }
 
+/// DAT-966: MOVE of IBM takes no pointer (Enterprise COBOL 6.4 Language Reference, MOVE).
+#[test]
+fn ibm_has_no_pointer_in_move() {
+    refused(&I, DATA, "MOVE P TO Q", "a pointer cannot be in a MOVE, only in SET");
+}
+
 const DATA: &str = "WORKING-STORAGE SECTION.
 01 P USAGE POINTER.
 01 Q USAGE POINTER VALUE NULL.

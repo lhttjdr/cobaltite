@@ -354,7 +354,47 @@ Hello!
 - **`CANCEL` は、そのプログラムが割り当てたメモリを解放します。** flags が 4（ビット 2）か 1（共有メモリ）なら、実行の終わりまで残ります。終わった `INITIAL` のプログラムについてはどのページも述べていないので、次に使う所で実行が終わります（`UCA077`）。flags 4 を使えば避けられます。
 - **どのページも述べていないので、`CALL` で実行が終わるもの**：大きさ 0（`UCA069`）、flags の予約ビット（`UCA070`）、64000 バイトを超える共有メモリ（`UCA071`）、`NULL`（`UCA075`）やこのメモリのものでないアドレス（`UCA076`）への `CBL_FREE_MEM`。状態が 0 でないとき、前に `NULL` でなかったポインターの値は決まっていません（`UCA073`）。`CALL` の前に `NULL` にしてください。
 - **`FREE` はこのメモリを受け付けず**、`CBL_FREE_MEM` は `ALLOCATE` のメモリを受け付けません。クラスライブラリの `malloc` と `dealloc` は、この 2 つのルーチンと組み合わせて使えます。
-- **Java では**、呼ばれたプログラムが `LINKAGE` のレコードをこのメモリに置くことはまだできず、実行の前に拒否します。最初のプログラムならできます。
+
+**呼ばれたプログラムがメモリを割り当て、呼び出し側が `RETURNING ADDRESS OF` でそのアドレスを受け取ることもできます：**
+
+```cobol
+identification division.
+program-id. MEMCALL.
+data division.
+working-storage section.
+01 mem-size pic x(4) comp-5 value 64.
+linkage section.
+01 work-area pic x(64).
+procedure division.
+call "MEMSUB" using mem-size returning address of work-area
+display work-area(1:6)
+stop run.
+end program MEMCALL.
+identification division.
+program-id. MEMSUB.
+data division.
+working-storage section.
+01 mem-pointer pointer.
+01 flags pic x(4) comp-5 value 0.
+01 status-code pic x(4) comp-5.
+linkage section.
+01 mem-size pic x(4) comp-5.
+01 mem-area pic x(64).
+procedure division using mem-size.
+call "CBL_ALLOC_MEM" using mem-pointer by value mem-size flags returning status-code
+if status-code = 0
+    set address of mem-area to mem-pointer
+    move "Hello!" to mem-area
+end-if
+goback returning mem-pointer.
+end program MEMSUB.
+```
+
+```
+Hello!
+```
+
+- **`mem-area` はパラメーターではない `LINKAGE` のレコードなので、`MEMSUB` の `CALL` のたびにアドレスのない状態で始まります**（HRCDRHCDIR6S）。呼び出しのたびに、使う前に設定してください。
 
 **ポインターはレベル 01 か 77 でなければなりません**（"Must be level 01"、HRCLRHCALL1B）。それより下のものは、達することのない分岐にあっても実行の前に拒否し、`check` も示します：
 

@@ -91,6 +91,8 @@ abbreviated-not = "before-any-but-unequal"
 
 # Several literals in one operand are added together (the general rule; used only by GnuCOBOL).
 literals-of-add = "together"
+# A level 66 with THRU, or of a group, is a group (3021-3-605-60, p. 90; ISO/IEC FCD 1989:2001, p. 367 of the PDF): MOVE takes its bytes.
+renames-moves = "group"
 
 [run.files]
 # 3021-3-602-50, pp. 124 and 129.
@@ -117,6 +119,7 @@ tables = "by-sequence"
 [evidence]
 "run.communication" = "manual"
 "run.literals-of-add" = "manual"
+"run.renames-moves" = "standard"
 "run.division-by-zero" = "manual"
 "run.remainder" = "manual"
 "run.data-without-value" = "assumed"

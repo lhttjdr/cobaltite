@@ -101,7 +101,7 @@ fn main() {
     let backend: Arc<dyn Backend> = if std::env::var_os("COBALTITE_MOCK").is_some_and(|v| !v.is_empty() && v != "0") {
         Arc::new(MockBackend::new())
     } else {
-        Arc::new(CobaltiteBackend::new())
+        Arc::new(CobaltiteBackend::new().with_index_of(cobaltite_backend::Platforms::One))
     };
 
     tauri::Builder::default()

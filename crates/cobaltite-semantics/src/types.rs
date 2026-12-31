@@ -16,6 +16,7 @@ use cobaltite_core::trees::Tree;
 use cobaltite_rules::{ItemKind, StringOperands, UsageSize};
 
 use crate::calls::{varies, Form, Passing};
+use crate::moves::InTable;
 use crate::picture::Category;
 use crate::syntax::*;
 use crate::texts_as_numbers::{characters_of, not_an_integer, refusal, text_as_number, Receiver, TextAsNumber, SIGNED_EDITED_VALUE};
@@ -204,6 +205,11 @@ impl Kind {
             Kind::Pointer => "a pointer",
             Kind::Index => "an index",
         }
+    }
+
+    /// For the table of MOVE.
+    fn in_table(&self) -> InTable {
+        InTable { kind: self.in_rules(), name: self.name(), sent: described(self) }
     }
 
     fn is_number(&self) -> bool {
@@ -802,12 +808,21 @@ impl Checker<'_> {
         self.moved(&sent, vec![(record, to)], Some(s));
     }
 
+    /// [MF] Whether only one of the two is a pointer, which MOVE does not take: "the other operands of the MOVE statement must also be
+    /// pointer data items or ADDRESS OF operands or, in the case of the sending item, NULL" (HRLHLHPDFA02 of Enterprise Developer 2.1). Of an
+    /// index something else is told.
+    fn is_no_address_beside_one(&self, from: &Kind, to: &Kind) -> bool {
+        let is_pointer = |k: &Kind| *k == Kind::Pointer;
+        crate::pointer_coercion::moves_as_set(self.settings()) && is_pointer(from) != is_pointer(to) && *from != Kind::Index && *to != Kind::Index
+    }
+
     /// The MOVE of `sent`, an identifier or a literal, to the receivers. `from`: the statement of which it is FROM.
     fn moved(&mut self, sent: &Rc<Tree>, receivers: Vec<(Rc<Tree>, Operand)>, from: Option<&Rc<Tree>>) {
         if let Some(item) = Some(sent).filter(|n| n.is_node_named("identifier")).and_then(|n| self.operand(n)) {
             for (node, to) in receivers {
                 let how = from.map(|s| crate::into::as_from(s, remedy_of_from(&item.kind, &to.kind)));
-                self.move_item(&node, &item, &to, how.as_deref());
+                let is_possible = if self.is_no_address_beside_one(&item.kind, &to.kind) { Some(false) } else { self.can_move(&item.kind, &to.kind) };
+                self.tell_move(is_possible, &node, &item, &to, how.as_deref());
             }
             return;
         }
@@ -829,6 +844,10 @@ impl Checker<'_> {
                 let has_decimals = matches!(l, Literal::Number(c) if !c.fraction.is_empty());
                 let remedy = if to.kind == Kind::Alphabetic && !has_decimals { crate::into::Remedy::RecordOfCharacters } else { crate::into::Remedy::None };
                 let how = from.map(|s| crate::into::as_from(s, remedy));
+                if matches!(l, Literal::Number(_) | Literal::Zero) && to.kind == Kind::Pointer && crate::pointer_coercion::moves_as_set(self.settings()) {
+                    self.report(Certainty::Sure, ids::MOVES_LITERAL, &at, not_to_pointer(&text_of(sent), &to.text, how.as_deref().unwrap_or_default()));
+                    continue;
+                }
                 self.move_literal(&at, &text_of(sent), l, &to, how.as_deref());
             }
         }
@@ -1005,8 +1024,14 @@ impl Checker<'_> {
 
     /// `how`: what is told behind the reason, where the move is that of another statement.
     fn move_item(&mut self, node: &Rc<Tree>, from: &Operand, to: &Operand, how: Option<&str>) {
+        let is_possible = self.can_move(&from.kind, &to.kind);
+        self.tell_move(is_possible, node, from, to, how);
+    }
+
+    /// The same where it is known whether the MOVE is possible.
+    fn tell_move(&mut self, is_possible: Option<bool>, node: &Rc<Tree>, from: &Operand, to: &Operand, how: Option<&str>) {
         let (a, b) = (&from.text, &to.text);
-        match self.can_move(&from.kind, &to.kind) {
+        match is_possible {
             Some(true) => {}
             Some(false) => {
                 let is_pointer = to.kind == Kind::Pointer;
@@ -1032,11 +1057,11 @@ impl Checker<'_> {
                 self.report(Certainty::Sure, ids::MOVES_LITERAL, node, text);
             }
             (Literal::Text(_) | Literal::Repeated(_) | Literal::Figurative, Kind::Pointer) => {
-                self.report(Certainty::Sure, ids::MOVES_LITERAL, node, format!("{what} cannot be moved to {}, which is a pointer{behind}", to.text));
+                self.report(Certainty::Sure, ids::MOVES_LITERAL, node, not_to_pointer(what, &to.text, behind));
             }
             (Literal::Number(_) | Literal::Zero, Kind::Pointer) => match self.rules.moves.get(ItemKind::Integer, ItemKind::Pointer) {
                 Some(true) => {}
-                Some(false) => self.report(Certainty::Sure, ids::MOVES_LITERAL, node, format!("{what} cannot be moved to {}, which is a pointer{behind}", to.text)),
+                Some(false) => self.report(Certainty::Sure, ids::MOVES_LITERAL, node, not_to_pointer(what, &to.text, behind)),
                 None => {
                     let text = format!("Not all compilers can move {what} to {}, which is a pointer", to.text);
                     self.report(Certainty::Remark, crate::remarks::NOT_ALL_COMPILERS, node, text);
@@ -1861,6 +1886,10 @@ impl Checker<'_> {
     }
 }
 
+fn not_to_pointer(what: &str, to: &str, behind: &str) -> String {
+    format!("{what} cannot be moved to {to}, which is a pointer{behind}")
+}
+
 /// The ID of a diagnostic: for a remark the rule of the linter, else the ID of `check`.
 fn id_of(certainty: Certainty, id: &'static str, remark: &'static str) -> &'static str {
     if certainty == Certainty::Remark { remark } else { id }
@@ -2053,6 +2082,12 @@ fn length(p: &Program, i: ItemId, kind: &Kind) -> Option<u64> {
         return item.picture.as_ref().map(|p| p.positions as u64);
     }
     item.layout.map(|l| l.size).filter(|_| !item.children.iter().any(|&c| varies(p, c)))
+}
+
+/// See [`crate::moves::in_table`]. A part is alphanumeric, as in [`Checker::operand`].
+pub(crate) fn in_table(p: &Program, item: ItemId, has_part: bool) -> Option<InTable> {
+    let kind = kind(&p.items[item], p.stays_characters(item))?;
+    Some(if has_part && kind != Kind::National { Kind::Alphanumeric } else { kind }.in_table())
 }
 
 /// How many characters an item has of which reference modification takes a part, if that is always the same.

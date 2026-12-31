@@ -1256,6 +1256,27 @@ fn a_condition_which_gets_its_value_in_the_editor_hrlhlhcomp0n() {
     editor.stop();
 }
 
+/// MIF-086 (HRLHLHCOMP0N): the editor tells a condition on the platform as `check` does: alone, though the other branch has a mistake, and with what was read; also
+/// when the source is changed and parsed again with what was kept, where the text as on UNIX does not parse.
+#[test]
+fn a_condition_on_the_platform_in_the_editor_hrlhlhcomp0n() {
+    let toml = "[project]\nsources = [\"src\"]\n\n[source]\nformat = \"free\"\ndialect = \"mf\"\n";
+    let program = |on_unix: &str, on_windows: &str| format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nPROCEDURE DIVISION.\n>>IF __unix DEFINED\n{on_unix}\n>>ELSE\n{on_windows}\n>>END-IF\nGOBACK.\n");
+    let (unix, windows) = (program("DISPLAY \"U\".", "DISPLAY NOPE."), program("THIS IS NOT COBOL.", "DISPLAY \"W\"."));
+    let folder = Folder::new("condition-platform", &[("cobaltite.toml", toml), ("src/P.cbl", &unix)]);
+    let editor = Editor::new(Some(&folder), json!({}));
+    let uri = folder.uri("src/P.cbl");
+    editor.open(&uri, &unix);
+    for (version, text, note) in [(1, &unix, "; read as on UNIX: the branch for Windows was not checked"), (2, &windows, "; read as on Windows: the branch for UNIX was not checked"), (3, &unix, "; read as on UNIX: the branch for Windows was not checked")] {
+        if version > 1 {
+            editor.change(&uri, version, text);
+        }
+        let (_, found) = editor.diagnostics(&uri);
+        assert!(found.len() == 1 && found[0]["message"].as_str().unwrap().ends_with(note) && found[0]["range"]["start"]["line"] == 3, "{version}: {found:?}");
+    }
+    editor.stop();
+}
+
 /// STR-244 (HRLHLHPDF101): text before a program is an error at its place, a source without a program has a warning, and a copybook
 /// nothing.
 #[test]

@@ -590,7 +590,7 @@ AMOUNT -00120
 - **`DISPSIGN` 本身在三种情况下被拒绝。** 4.0 之前没有这个指令：请删掉它。这时 `DISPLAY` 单独显示符号；只有在 3.0，`USAGE DISPLAY` 的数[按存储的字符显示](numbers.md#30-版与大型机方言)；带符号的 `COMP-3` 在这些版本中都被拒绝（[`UDT078`](numbers.md#使用大型机指令时的-comp-3)）。从 4.0 起它必须带值：请写 `"COMPAT"` 或 `"SEP"`。`"ROCKET"` 在 11.0 之前被拒绝。
 - **数据是 EBCDIC，** 程序写出的文件也是。要用 ASCII 数据，请在 `DIALECT` 后面写 `CHARSET"ASCII"`。这时 `DISPLAY` 带符号的数（包括 `COMP`、`COMP-3` 和 `COMP-5`）还需要 `SIGN"EBCDIC"`、`DISPSIGN"SEP"`，或从 11.0 起的 `DISPSIGN"ROCKET"`，否则会被拒绝（`UDI076`）。4.0 之前都不需要；带符号的 `COMP-3` [在那里被拒绝](numbers.md#使用大型机指令时的-comp-3)。
 - **2.1 到 2.2 Update 1：** `COBOL370` 到 `COBOL372`、`VSC23` 和 `VSC24` 设置的 `STICKY-LINKAGE` 缺少必需的值。带参数的程序会被拒绝，直到在 `DIALECT` 后面写上 `STICKY-LINKAGE"1"` 或 `"2"`。两者的区别在于调用方省略的参数。
-- **`cobaltite java`** 不支持这些方言设定的全部内容。在 `DIALECT` 后面写 `CHARSET"ASCII" NOMAPNAME TRUNC` 时可以翻译，但程序的行为会改变：数据是 ASCII，`COMP` 按 PICTURE 截断。有 `DECLARATIVES`、`ENTRY` 或带参数的节的程序还需要 `PERFORM-TYPE"MF"`：`PERFORM` 的结束方式随之与 `DIALECT"MF"` 相同。用 `"ENTCOBOL"` 和 `"OS390"` 时还要写 `ARITHMETIC"VSC2"`：数字和中间结果的限制随之为 18 位，而不是 31 位。从 4.0 起它拒绝 `DISPLAY` 带符号的数（符号为 `SEPARATE` 时除外），因为 `SIGN"EBCDIC"` 和 `DISPSIGN"SEP"` 都不翻译：从 11.0 起可以写 `DISPSIGN"ROCKET"`，否则请先把它 `MOVE` 到 `PIC -(5)9` 这样的项，再显示该项。固定格式的 `$SET` 行到第 72 列为止，所以请分成两行：
+- **`cobaltite java`** 不支持这些方言设定的全部内容。在 `DIALECT` 后面写 `CHARSET"ASCII" NOMAPNAME TRUNC` 时可以翻译，但程序的行为会改变：数据是 ASCII，`COMP` 按 PICTURE 截断。有 `DECLARATIVES`、`ENTRY` 或带参数的节的程序还需要 `PERFORM-TYPE"MF"`：`PERFORM` 的结束方式随之与 `DIALECT"MF"` 相同。用 `"ENTCOBOL"` 和 `"OS390"` 时还要写 `ARITHMETIC"VSC2"`：数字和中间结果的限制随之为 18 位，而不是 31 位。从 4.0 起，`DISPLAY` 带符号的数还需要 `DISPSIGN"SEP"`，或从 11.0 起的 `DISPSIGN"ROCKET"`（符号为 `SEPARATE` 时除外），因为 `SIGN"EBCDIC"` 不翻译；也可以先把它 `MOVE` 到 `PIC -(5)9` 这样的项，再显示该项。固定格式的 `$SET` 行到第 72 列为止，所以请分成两行：
 
 ```
       $SET DIALECT"ENTCOBOL" CHARSET"ASCII" NOMAPNAME
@@ -1206,6 +1206,54 @@ ibmcomp
 | 单独的布尔值，如 `>>DEFINE V AS B'1'` 之后的 `>>IF V`，或 `>>EVALUATE TRUE` 之后的 `>>WHEN V`；由 `DEFINE V(TRUE)` 给出值的 `>>DEFINE V AS PARAMETER` 的 `V` 也一样 | 在 11.0、12.0 以及不指定版本时，没有 `BINLIT"BOOLEAN"` 就拒绝。请在它之前写 `$SET BINLIT"BOOLEAN"` | YG_KLQcp4_rj44fxtt1Gug、kof1742953057980、GUID-9B910ADC |
 | `EXEC ORACLE DEFINE` 或选项 `DEFINE` 的符号以数字开头或含连字符 | 拒绝。请换一个名字 | GUID-1252DB09 |
 | 带文本的 `$DISPLAY` | 文本出现在消息中，不在程序的输出中 | HRLHLHCOMP0K |
+| `__unix` 或 `__windows`，没有给出平台，而结果因平台不同 | 拒绝。在规则文件中给出 `platform`，或使用 `--define` | HRLHLHCOMP0N, F_OHIvRdNqw_07PRG8U6Yw |
+| 同上，但两种平台结果相同，如 `__unix DEFINED OR __windows DEFINED` | 取这一结果 | HRLHLHCOMP0N, GUID-55BBB7F9 |
+| 源程序自己定义的 `__unix` 或 `__windows`：`>>IF` 看 `>>DEFINE`，`$IF` 看 `CONSTANT` 或 78 级 | 已定义 | GUID-1A4F8633, HRLHLHCOMP0N |
+
+**如果 Micro Focus 程序的 `$IF`、`$ELIF`、`>>IF`、`>>WHEN` 或 `>>DEFINE` 用到 `__unix` 或 `__windows`，而没有给出平台，程序也会受影响。** 从 9.0 版起，以及未指定版本时，编译器按编译所在的平台定义其中一个。Cobaltite 按两种平台分别求出条件：结果相同就取那个分支，结果不同就在运行之前拒绝程序：
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. PLACE.
+       PROCEDURE DIVISION.
+       >>IF __unix DEFINED
+           DISPLAY "unix"
+       >>ELSE
+           DISPLAY "windows"
+       >>END-IF
+           STOP RUN.
+```
+
+```
+cobaltite run --dialect MF PLACE.cbl
+```
+
+```
+not supported: >>IF __unix DEFINED, as Micro Focus defines __windows or __unix by the platform which compiles
+```
+
+- **解决办法：** 在规则文件中为整个项目给出一次平台：
+
+```toml
+# on-unix.toml
+format = 1
+name = "on-unix"
+extends = ["MF"]
+platform = "unix"
+```
+
+```
+cobaltite run --dialect MF --rules on-unix.toml PLACE.cbl
+```
+
+- 或者只为一条命令给出，用 `--define __unix` 或 `--define __windows`：
+
+```
+cobaltite run --dialect MF --define __unix PLACE.cbl
+```
+
+- `check` 和 `lint` 把这一拒绝报告为 `uncertain`，并按 UNIX 读取源程序。消息末尾会说明这一点，并说明没有检查 Windows 的分支。如果只有 Windows 的文本能够解析，则正好相反。源程序以 `WITH DATA` 取得其数据的类也以同样方式读取；如果它不在给出的源程序之中，消息位于取得数据的类处。
+- [图](../ai/graph-export/units.md)包含两个分支，并以警告给出这一拒绝。
 
 
 ## 指针和 RETURN-CODE 的大小

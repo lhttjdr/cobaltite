@@ -756,6 +756,7 @@ impl Translator<'_> {
             out.push(format!("        {name}();"));
             self.fields.start_local_storage = Some(name);
         }
+        out.extend(self.unlinks());
         // A program which is not in another one can be started without the main of a translated program, as by Java
         // code: it reads the description of the input before its first statement, as main does (T0461).
         if self.world.parents[self.id].is_none() {
@@ -901,6 +902,20 @@ impl Translator<'_> {
         out
     }
 
+    /// [MF] Each start of the program unlinks the records of the LINKAGE SECTION which are not parameters, unless
+    /// STICKY-LINKAGE keeps them (HRCDRHCDIR6S), as `tell_addresses` of the interpreter.
+    fn unlinks(&self) -> Vec<String> {
+        let mut areas: Vec<&str> = Vec::new();
+        for b in self.ir.based.iter().filter(|b| b.unlinked) {
+            for area in b.records.iter().filter_map(|&r| self.fields.areas.with(r)) {
+                if !areas.contains(&area.name.as_str()) {
+                    areas.push(&area.name);
+                }
+            }
+        }
+        areas.iter().map(|area| format!("        {area}.pointTo(0L);")).collect()
+    }
+
     /// [MF] The entry points of the ENTRY statements: a CALL of one goes on at the next executable
     /// statement after the ENTRY statement (HRLHLHPDF902 of Visual COBOL 11.0), and from there as
     /// control goes in the program. One can only be called after the program itself was, and not
@@ -924,6 +939,7 @@ impl Translator<'_> {
         if let Some(name) = &self.fields.start_local_storage {
             out.push(format!("        {name}();"));
         }
+        out.extend(self.unlinks());
         out.push("        try {".into());
         out.push("            switch (entry) {".into());
         for (k, goes_on) in entered {
@@ -1379,7 +1395,10 @@ impl Translator<'_> {
         if self.world.calls_back {
             out.push(format!("        Cobol.Objects.running({instance}, 0);"));
         }
-        if !stops && !self.uses_return_code && !has_files && !gives && parameters.is_none() && self.arguments_given.is_none() {
+        // [MF] From where the first program is entered a run-time error has another number than what was refused before (design/exit-status.md).
+        let is_micro_focus = self.ir.rules.surroundings == cobaltite_rules::Surroundings::MicroFocus;
+        let enters = is_micro_focus.then(|| format!("        Cobol.entersFirst({});", on_windows(self.ir.windows)));
+        if !stops && !self.uses_return_code && !has_files && !gives && parameters.is_none() && self.arguments_given.is_none() && enters.is_none() {
             out.push(format!("        {instance}.run();"));
             return catch_failure(out, start, nests);
         }
@@ -1390,6 +1409,9 @@ impl Translator<'_> {
                 Some(field) => out.push(format!("        program.{field} = {call};")),
                 None => out.push(format!("        {call};")),
             }
+        }
+        out.extend(enters);
+        if parameters.is_some() {
             // [MF] The program starts with a MOVE of each parameter which is not in its LINKAGE SECTION, see `ir::CopiedParameter`.
             for c in self.ir.copied_parameters.iter().filter(|c| !c.is_overwritten) {
                 if let Some(field) = self.fields.areas.field_name(c.item) {

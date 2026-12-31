@@ -233,7 +233,7 @@ fn a_comma_alone_is_refused_hrlhlhcomp03() {
 #[test]
 fn a_long_line_of_free_format_is_refused_hrlhlhintr01u008() {
     let all = examples();
-    let [program, command, message, remedy, shown] = &all[12..] else { panic!("{} examples", all.len()) };
+    let [program, command, message, remedy, shown] = &all[12..17] else { panic!("{} examples", all.len()) };
     let folder = Folder::new("long-line");
     folder.write("TOTALS.cbl", program);
     let (code, out, errors) = folder.command(command.trim());
@@ -354,5 +354,27 @@ fn lengths_hrlhlhcomp03_hrlhlhintr01u008() {
         let (code, out, errors) = folder.command(&format!("cobaltite run {options} --preprocess P.cbl"));
         assert!(code == Some(0) && out.trim_end() == "a".repeat(longest - 11), "{release} {code:?} {out} {errors}");
         refused(&options, &free(longest + 1), "HRLHLHINTR01U008");
+    }
+}
+
+/// Where REPLACE ends by dialect, and what stands behind it on its line: the program of the guide and its remedy, with IBM (Enterprise COBOL 6.4
+/// Language Reference, p. 700), with Micro Focus (HRLHLHCOMP03), and with GnuCOBOL, where it holds to the end of the source (cobc 3.2, measured).
+#[test]
+fn where_replace_ends_by_dialect_hrlhlhcomp03() {
+    let all = examples();
+    let [program, command, shown, remedy, as_before] = &all[17..] else { panic!("{} examples", all.len()) };
+    let folder = Folder::new("ends");
+    let run = |source: &str, dialect: &str| {
+        folder.write("BILLS.cbl", source);
+        let (code, out, errors) = folder.command(&command.trim().replace("IBM", dialect));
+        assert!(code == Some(0) && !errors.contains("REPLACE"), "{dialect}: {out}{errors}");
+        out
+    };
+    for dialect in ["IBM", "MF"] {
+        assert_eq!(run(program, dialect), *shown, "{dialect}");
+    }
+    assert_eq!(run(program, "GC"), shown.replace("tax", "duty"));
+    for dialect in ["IBM", "MF", "GC"] {
+        assert_eq!(run(remedy, dialect), *as_before, "{dialect}");
     }
 }

@@ -33,9 +33,9 @@ pub(crate) const IMPORTED: [&str; 5] = ["BigDecimal", "RoundingMode", "LocalDate
 const PREFIXES: [&str; 4] = ["WS-", "LS-", "WK-", "W-"];
 
 /// The methods which a `Cobol.Area` has without a parameter, as the one of an item has none, and those with the names of its own.
-pub(crate) const AREA: [&str; 24] = [
+pub(crate) const AREA: [&str; 25] = [
     "text", "set", "get", "put", "part", "initialize", "getClass", "hashCode", "equals", "toString", "clone", "finalize",
-    "notify", "notifyAll", "wait", "size", "address", "fromCopy", "room", "rawText", "saved", "forget", "now", "isThere",
+    "notify", "notifyAll", "wait", "size", "address", "fromCopy", "room", "rawText", "saved", "forget", "now", "isThere", "checkAddress",
 ];
 
 /// The words of a name. Numbers in front, as in `1000-INIT`, go to the end.

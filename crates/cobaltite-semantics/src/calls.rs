@@ -331,6 +331,12 @@ pub struct Unit<P = Rc<Tree>> {
     pub can_leave: bool,
     /// [MF] See [`Program::file_name`].
     pub file_name: Option<String>,
+    /// [MF] See [`Program::file_without_id`].
+    pub file_without_id: Option<String>,
+    /// See [`name_without_as`].
+    pub name_without_as: Option<String>,
+    /// [MF] A CALL by `file_name` finds it. Not in [`passed`] where it is there by its own name already.
+    pub is_in_files: bool,
     /// [MF] A CALL in it finds a file in any letters: for Windows, where letters do not count.
     pub finds_any_file: bool,
     /// Empty for what cannot be called.
@@ -403,6 +409,9 @@ impl Unit {
             gives_storage_around_items: self.gives_storage_around_items,
             can_leave: self.can_leave,
             file_name: self.file_name.clone(),
+            file_without_id: self.file_without_id.clone(),
+            name_without_as: self.name_without_as.clone(),
+            is_in_files: self.is_in_files,
             finds_any_file: self.finds_any_file,
             entries: self.entries.clone(),
             calls: self.calls.iter().map(call).collect(),
@@ -2468,6 +2477,9 @@ pub fn summarize(model: &Model) -> Vec<Unit> {
             gives_storage_around_items: p.gives_storage_around_items(),
             can_leave: p.can_leave,
             file_name: p.file_name.clone(),
+            file_without_id: p.file_without_id.clone(),
+            name_without_as: name_without_as(p),
+            is_in_files: true,
             finds_any_file: finds_any_file(p),
             entries: p.entries.clone(),
             calls: p.calls.clone(),
@@ -2662,6 +2674,13 @@ pub fn outside_name(p: &Program) -> Option<String> {
     as_written(&text).or_else(|| name_with_prefix(&p.settings, &text)).or_else(|| name_in(p, &text))
 }
 
+/// The name which a program would have for the system without the literal after AS, by the rules of its file, if it has one.
+pub fn name_without_as(p: &Program) -> Option<String> {
+    outside_name(p)?;
+    let letters = letters_of_name(p);
+    Some(p.settings.rules.run.program_names.map_or_else(|| letters.clone(), |names| names.defined(&letters, p.parent.is_none())))
+}
+
 /// The name by which a CALL finds a program, in capitals: that of its entry. Without the spaces at the ends of a literal, as `"Inner "`:
 /// the run finds such a program too.
 pub fn entry_name(p: &Program) -> String {
@@ -2774,7 +2793,7 @@ pub fn passed(model: &Model, others: &Settled) -> Vec<Vec<Passed>> {
         let own = |u: &&Unit<()>| is_named(n, u);
         let all: Vec<Unit<()>> = others.get(n).into_iter().flatten().cloned().collect();
         let has_own = all.iter().any(|u| own(&u));
-        all.into_iter().filter(move |u| !has_own || is_named(n, u)).map(move |u| if is_named(n, &u) { Unit { file_name: None, ..u } } else { u }).collect::<Vec<_>>()
+        all.into_iter().filter(move |u| !has_own || is_named(n, u)).map(move |u| if is_named(n, &u) { Unit { is_in_files: false, ..u } } else { u }).collect::<Vec<_>>()
     };
     let others: Vec<Vec<Unit<()>>> = names.iter().flat_map(found).map(|u| vec![u]).collect();
     let files: Vec<Vec<Unit<()>>> = [own].into_iter().chain(others).collect();
@@ -2829,7 +2848,7 @@ impl<'a, P: Clone> Linker<'a, P> {
                 for (e, entry) in unit.entries.iter().enumerate() {
                     l.public.entry((entry.by_cics, &entry.name)).or_default().push((f, u, e));
                 }
-                if let Some(file) = unit.file_name.as_ref().filter(|_| !unit.entries.is_empty()) {
+                if let Some(file) = unit.file_name.as_ref().filter(|_| unit.is_in_files && !unit.entries.is_empty()) {
                     let own = l.main_entry(f, u);
                     l.files_named.entry(file.to_uppercase()).or_default().push((f, u, own));
                 }
@@ -2873,6 +2892,7 @@ impl<'a, P: Clone> Linker<'a, P> {
             };
         }
         let unit = self.unit(id);
+        let is_main = id.2 == self.main_entry(id.0, id.1);
         Unit {
             parent: None,
             library: unit.library,
@@ -2881,7 +2901,10 @@ impl<'a, P: Clone> Linker<'a, P> {
             is_complete: unit.is_complete,
             gives_storage_around_items: unit.gives_storage_around_items,
             can_leave: unit.can_leave,
-            file_name: unit.file_name.clone().filter(|_| id.2 == self.main_entry(id.0, id.1)),
+            file_name: unit.file_name.clone().filter(|_| is_main),
+            file_without_id: unit.file_without_id.clone().filter(|_| is_main),
+            name_without_as: unit.name_without_as.clone(),
+            is_in_files: true,
             finds_any_file: unit.finds_any_file,
             entries: vec![entry],
             calls: Vec::new(),
@@ -2908,6 +2931,24 @@ impl<'a, P: Clone> Linker<'a, P> {
     /// Whether a separate program or entry point has the name by any reading.
     fn is_public(&self, asked: Asked, name: &str) -> bool {
         self.named(asked, name).iter().any(|found| !found.is_empty())
+    }
+
+    /// [MF] Of several separate programs which a CALL finds by one PROGRAM-ID, that in the file of the name: as `ranked` of
+    /// cobaltite_runtime::programs. Else all of them.
+    fn ranked(&self, f: usize, from: usize, asked: Asked, name: &str, found: Vec<EntryId>) -> Vec<EntryId> {
+        let Some(wanted) = asked.wanted.filter(|w| asked.is_call && w.is_micro_focus && found.len() > 1) else { return found };
+        let file = |id: &EntryId| self.unit(*id).file_name.as_ref().or(self.unit(*id).file_without_id.as_ref());
+        let own = |id: &EntryId| {
+            let (unit, entry) = (self.unit(*id), self.entry(*id));
+            unit.name_without_as.as_ref().or(entry.stored.letters.as_ref().map(|l| &l.as_written)).unwrap_or(&entry.name)
+        };
+        if !found.iter().all(|id| !self.entry(*id).stored.is_entry && file(id).is_some() && own(id) == own(&found[0])) {
+            return found;
+        }
+        let is_any = self.files[f][from].finds_any_file;
+        let has_it = |id: &EntryId| file(id).is_some_and(|file| is_any && file.to_uppercase() == name || wanted.letters.iter().any(|l| l.as_written == *file));
+        let one: Vec<EntryId> = found.iter().copied().filter(has_it).collect();
+        if one.len() == 1 { one } else { found }
     }
 
     /// The program with a name, as seen from another one. `None` if there is
@@ -2937,7 +2978,7 @@ impl<'a, P: Clone> Linker<'a, P> {
             }
         };
         // As `Look::one` of `cobaltite_runtime::letters`: what both readings find, or the only one which finds something.
-        let [written, capitals] = self.named(asked, name);
+        let [written, capitals] = self.named(asked, name).map(|found| self.ranked(f, from, asked, name, found));
         match (written.is_empty(), capitals.is_empty()) {
             (true, true) => one(self.by_file(f, from, asked, name)),
             (_, true) => one(&written),

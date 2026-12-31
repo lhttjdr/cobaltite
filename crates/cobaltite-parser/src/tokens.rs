@@ -5,6 +5,7 @@ use std::path::Path;
 use std::rc::Rc;
 use std::sync::Arc;
 
+use cobaltite_cobol::sources::conditional_compilation::Branches;
 use cobaltite_cobol::sources::{
     CompilerDirectives, ContinuationOfLines, DebuggingIndicators, DebuggingLines, DebuggingMode, DebuggingReach, InlineComments, ProgramArea, Replacing, SourceCharacters, SqlComments, Tabs,
 };
@@ -59,6 +60,8 @@ pub struct Reading {
     pub debugging_mode: bool,
     /// See [`crate::CobolParser::parse_as_written`].
     pub as_written: bool,
+    /// Which lines count where the platform is not known: see [`crate::ParserConfig::platforms`].
+    pub branches: Branches,
 }
 
 /// [`cobol_tokens`], where `codes` has those of the file as it was read, if it was, and gets those
@@ -96,7 +99,8 @@ pub fn cobol_tokens_with_codes(
         CompilerDirectives::new(Box::new(read), format, directive_parser(grammars.clone()))
             .with_defines(project.defines())
             .with_symbols(project.symbols())
-            .with_not_known(&dialect.map(|d| d.not_known()).unwrap_or_default());
+            .with_not_known(&dialect.map(|d| d.not_known()).unwrap_or_default())
+            .with_branches(reading.branches);
     // The members of EXEC SQL INCLUDE, whose lines a precompiler reads as those of the source.
     let members = cobaltite_cobol::sources::PrecompilerMembers::default();
     let directives = directives.with_precompiler_members(members.clone());
@@ -169,7 +173,8 @@ pub fn cobol_tokens_with_codes(
         None => replaced,
     };
     let replace = Replace::new(replaced, grammars.clone(), grammar, debugging_lines).with_codes(codes).of_micro_focus(words_of_micro_focus).with_operand_rules(dialect.and_then(|d| d.operand_rules()))
-        .with_column_8(crate::preprocessing::debugging::column_8_counts(dialect));
+        .with_column_8(crate::preprocessing::debugging::column_8_counts(dialect))
+        .ending_with_unit(dialect.is_some_and(|d| d.replace_ends_with_unit()));
     words(Box::new(replacing(Box::new(replace))))
 }
 

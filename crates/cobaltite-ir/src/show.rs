@@ -454,7 +454,7 @@ impl Display for End {
                 write!(f, ", then {then}")?;
                 optional(f, "or", otherwise)
             }
-            End::Chain { program, arguments, otherwise } => {
+            End::Chain { program, arguments, otherwise, .. } => {
                 write!(f, "chain {program}")?;
                 if !arguments.is_empty() {
                     write!(f, " using ")?;

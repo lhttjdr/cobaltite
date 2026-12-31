@@ -1235,7 +1235,7 @@ Ask for the status before you use the number. This loop writes the first order, 
 
 ## A full disk (Micro Focus)
 
-When the disk is full, a program of Micro Focus gets the file status 9/007: the character `9` and a byte with the value 7, `X"3907"`. It is not 34, so a program which asks for `"34"` does not find it. `AT END` and `INVALID KEY` do not take it. A program without `FILE STATUS` ends with exit code 3 and `failed with the status 9/007`. The rules are in [the status of a full disk](../../dialects/compatibility/execution.md#the-status-of-a-full-disk).
+When the disk is full, a program of Micro Focus gets the file status 9/007: the character `9` and a byte with the value 7, `X"3907"`. It is not 34, so a program which asks for `"34"` does not find it. `AT END` and `INVALID KEY` do not take it. A program without `FILE STATUS` ends with [exit code 255](../status.md#a-run-time-error-ends-with-255) (32 on Windows) and `failed with the status 9/007`. The rules are in [the status of a full disk](../../dialects/compatibility/execution.md#the-status-of-a-full-disk).
 
 `WRITE` can have the status 00 and `CLOSE` then 9/007, as a file is written to the disk later. So ask for the status after `CLOSE` too, for each file which the program writes.
 

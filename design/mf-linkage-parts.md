@@ -197,4 +197,4 @@ They come behind the text of the remark, which stays as it is:
 - Java refuses a CALL with `OMITTED` before the run (LKP-087).
 - `EXEC CICS` is not in Java, so `DFHCOMMAREA(1:EIBCALEN)` runs with `run` (LKP-088). A part is no host variable of Pro\*COBOL (LKP-079).
 - Arguments of national characters (LKP-024) are refused before this counts.
-- Java refuses `ENTRY` with `USING` (LKP-083), and a called program with a record of LINKAGE that gets an address, as in HRLHLHEXAM04 (LKP-001).
+- Java refuses `ENTRY` with `USING` (LKP-083). A called program with a record of LINKAGE that gets an address runs in Java as in `run`, and names the record when it has no address (LKP-001, LKP-205; [calls.md](calls.md#a-record-of-linkage-which-gets-an-address-in-java)).

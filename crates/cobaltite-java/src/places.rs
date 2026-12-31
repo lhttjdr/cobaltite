@@ -338,6 +338,15 @@ impl Translator<'_> {
         Ok(self.as_int(n, e))
     }
 
+    /// The same for a position or a length of reference modification: one which is no `int` is a run-time error, as any which is not within its item.
+    pub fn integer_of_part(&mut self, e: &Expression) -> Result<Num> {
+        let mut n = self.integer(e)?;
+        if let Some(rest) = n.code.strip_prefix("Cobol.position(") {
+            n.code = format!("Cobol.positionOfPart({rest}");
+        }
+        Ok(n)
+    }
+
     /// Whether the number of `e` is always one which an `int` holds.
     fn is_int(&self, n: &Num, e: &Expression) -> bool {
         n.kind == Type::Int || n.kind == Type::Long && n.max <= i32::MAX as u128 && !self.has_filled(e)

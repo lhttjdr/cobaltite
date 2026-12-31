@@ -502,7 +502,7 @@ final class CobolMarkup {
 
     /** `why_not_read` */
     private static IllegalStateException whyNotRead(CobolDescription.Fault fault, String name, byte[] bytes) {
-        return wrong(fault.getMessage().equals(CobolDescription.NOT_NUMERIC) ? CobolSql.notANumber(name, bytes) : fault.getMessage());
+        return fault.getMessage().equals(CobolDescription.NOT_NUMERIC) ? Cobol.error(wrong(CobolSql.notANumber(name, bytes))) : wrong(fault.getMessage());
     }
 
     /** `occurrences_of_table`: the number of occurrences of a table, which has to be one it can have. */
@@ -545,7 +545,7 @@ final class CobolMarkup {
             default -> {
                 double number = floating.equals("Short") ? Cobol.fromComp1(text) : Cobol.fromComp2(text);
                 if (!Double.isFinite(number)) {
-                    throw new CobolDescription.Fault(CobolDescription.NOT_NUMERIC);
+                    throw Cobol.error(new CobolDescription.Fault(CobolDescription.NOT_NUMERIC));
                 }
                 value = new BigDecimal(number).round(new MathContext(digits, RoundingMode.HALF_UP));
             }
@@ -783,7 +783,7 @@ final class CobolMarkup {
             CobolDescription.Kind kind = e.place.kind;
             if (kind.is == CobolDescription.Kind.Is.NUMBER) {
                 if (g.isGnucobol && !kind.number.isValid(bytes)) {
-                    throw wrong(CobolSql.notANumber(e.name, bytes));
+                    throw Cobol.error(wrong(CobolSql.notANumber(e.name, bytes)));
                 }
                 if (g.isGnucobol && e.role == Role.ATTRIBUTE && kind.number.repr.equals("Zoned")) {
                     return new TextNode(bytes, bytes);
@@ -1145,7 +1145,7 @@ final class CobolMarkup {
             return generated(g, order, into, from, count, counts, names);
         } catch (CobolDescription.Fault fault) {
             // It does not know where it happened.
-            throw wrong(fault.getMessage());
+            throw Cobol.as(fault, fault.getMessage());
         }
     }
 
@@ -1597,7 +1597,7 @@ final class CobolMarkup {
             return parsed(p, text, into, counts, outside);
         } catch (CobolDescription.Fault fault) {
             // It does not know where it happened.
-            throw wrong(fault.getMessage());
+            throw Cobol.as(fault, fault.getMessage());
         }
     }
 
@@ -2071,7 +2071,7 @@ final class CobolMarkup {
             return;
         }
         if (!f.isZero()) {
-            throw new CobolDescription.Fault(CobolDescription.NOT_NUMERIC);
+            throw Cobol.error(new CobolDescription.Fault(CobolDescription.NOT_NUMERIC));
         }
         putNumber(item, area, BigDecimal.ZERO);
     }
