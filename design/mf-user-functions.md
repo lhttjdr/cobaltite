@@ -88,7 +88,7 @@ A program which is called can change more of the unit with the reference than th
 - The set of 3 is made once for a family, when a unit of it has a reference to a function which can call.
 - It is asked of the source with the reference alone. So it is known while that is lowered, and holds for programs of other sources too: these can keep only an address which this source gave them.
 - A function which only computes reaches nothing ([slice 2a](#functions-beside-operands-and-each-other-slice-2a)). Beside every other one an operand in `LINKAGE` counts as reached, as in slice 1. A function which cannot call has the reach of slice 1, for registers and indexes too (MUF-344, 359), but for the next point.
-- **`STICKY-LINKAGE"2"` in the function, and fewer arguments than parameters:** a parameter which is left out is still the argument of a reference before (HRCDRHCDIR6S), whether the function can call or not. Which item that is, and who gave it, is not asked: such a reference stands alone ([rule 3 of slice 2a](#functions-beside-operands-and-each-other-slice-2a), MUF-344, 358, 431, 432, 453, 454).
+- **`STICKY-LINKAGE"2"` in the function, and fewer arguments than parameters:** a parameter which is left out is still the argument of a reference before (HRCDRHCDIR6S), whether the function can call or not. Which item that is, and who gave it, is not asked: such a reference is the only one in its unit, and stands beside no item if its function does more than compute ([rule 3 of slice 2a](#functions-beside-operands-and-each-other-slice-2a), MUF-344, 358, 431, 432, 453, 454).
 - It refuses more than what changes in the end, always before the run and with the words of MUF-278 and 279: `can change the operand E beside it`, `can change the receiver E, which is an operand too`, `can change E, which tells where the receiver T (E) is`, each with the remedy `MOVE its result to an item in a statement before, and use the item`. The comparison of slice 2 opens it. A receiver which is only stored into runs (MUF-345).
 
 An argument by reference of a function is given away from now on: the program which has it can be called again and get it as a parameter. A statement there which overlaps the two is the point URR061, as with a `CALL` in the place of the function (MUF-357). Whatever leaves out the arguments of functions because "a function cannot call" loses that reason.
@@ -490,7 +490,7 @@ No page tells the order in which the operands and the functions of one expressio
 | --- | --- | --- | --- |
 | **1. Operands and receivers** beside a function | runs | the function does more than compute, and can change it (`is_reached`): refused as before | 446 to 448, 278, 279 |
 | **2. Several functions** in one unit | refused | at most one of all references of the unit does more than compute: runs | 449 to 452, 277 |
-| **3. Links:** with `STICKY-LINKAGE"2"` a parameter which is left out is still the argument of a reference before | a reference which **reads a link** stands alone in its unit, beside literals only | none. Every other reference is free, but two which **write** the same link are refused if a reference of the source reads it | 344, 358, 431, 432, 453, 454 |
+| **3. Links:** with `STICKY-LINKAGE"2"` a parameter which is left out is still the argument of a reference before | a reference which **reads a link** is the only one in its unit, and beside literals only | **items and receivers may stand beside it if its function only computes.** Every other reference is free, but two which **write** the same link are refused if a reference of the source reads it | 344, 358, 431, 432, 453, 454 |
 
 An unchecked subscript is asked before all three: with `NOBOUND` and `NOBOUNDOPT` it can show any storage, the hidden result included, so an item with a computed subscript stays refused beside every function (MUF-299, 656). One place is not asked, as before: the left out subject beside a function which only computes, as `T (J) = 1 OR ADDUP (X Y)`, which runs.
 
@@ -498,7 +498,7 @@ An unchecked subscript is asked before all three: with `NOBOUND` and `NOBOUNDOPT
 
 - **Rule 1.** A function which only computes stores into its returning item alone. That is a hidden item of the unit with the reference, one for each reference, which has no name and whose address nobody gets. So it is no operand, no receiver and nothing which tells where a receiver is, whatever section these are in. An item of `LINKAGE`, or one whose address was set, can be the storage of an argument, but the argument is only read (MUF-448). There is no list of places, statements or kinds of items.
 - **Rule 2.** The one function which does more is compared with everything else in the unit, and the arguments of the other functions are operands there: `ONE (Y) + SHOW (X)` runs, `ONE (X) + SHOW (X)` is refused with "can change the operand X". Two which only compute cannot see each other but for rule 3.
-- **Rule 3.** A link is storage which no operand names. The item behind it can be of any unit of the source, so no list of owners is asked. Beside nothing but its own arguments and literals there is no order to see; the arguments are taken from left to right before the function begins. A reference which gives its arguments cannot see a link. But it leaves one: after `PUREF (X K) + PUREF (Y K2)` a later `PUREF (X)`, alone in its statement, gives 16 or 62 by the order, so the two are refused where such a reference exists.
+- **Rule 3.** A link is storage which no operand names. The item behind it can be of any unit of the source, so no list of owners is asked. Beside nothing but its own arguments and literals there is no order to see, and beside an item there is none if the function changes nothing (rule 1); the arguments are taken from left to right before the function begins. A reference which gives its arguments cannot see a link. But it leaves one: after `PUREF (X K) + PUREF (Y K2)` a later `PUREF (X)`, alone in its statement, gives 16 or 62 by the order, so the two are refused where such a reference exists.
 - **A result is not lost while the other functions run.** Each reference has its own hidden item. Only the same statement could overwrite it, in a unit which was called again meanwhile, and there it activates the function which is under way a second time, which ends the run (MUF-103).
 
 A model of the three rules executes each statement in every order, with programs which give items of their own and are called by the unit or by a function. It finds no accepted statement whose orders differ, and finds some as soon as one condition is left out.
@@ -514,21 +514,29 @@ A model of the three rules executes each statement in every order, with programs
 ```rust
 /// A parameter of a function with STICKY-LINKAGE"2": the function, and the record of the parameter.
 pub type Link = (ProgramId, ItemId);
+/// Why a reference can read a link.
+pub enum Reads {
+    /// This parameter is left out, by the reference or by one in its function.
+    LeftOut(Link),
+    /// Its function calls a program, itself or inside.
+    Calls,
+}
 pub struct Links {
-    /// It reads a link: the first one, for the message.
-    pub reads: Option<Link>,
-    /// It gives these parameters.
+    /// `None` only where it is proven that no link is read.
+    pub reads: Option<Reads>,
+    /// The parameters which it gives, itself and in its function.
     pub writes: BTreeSet<Link>,
 }
-pub fn links(model: &Model, unit: ProgramId, a: &Activation, is_entered_again: bool) -> Links
-/// Each link which some reference of the source reads.
+pub fn links(model: &Model, a: &Activation) -> Links
+/// Each parameter which some reference of the source leaves out, in every unit, methods too.
 pub fn links_read(model: &Model) -> BTreeSet<Link>
 ```
 
-   - **Only a function with `keeps_all_links` has links,** and only of a parameter which it **uses**: a name behind its procedure division header resolves to the parameter, to an item below it, or to a record which redefines it. To pass it on is a use.
-   - The reference itself writes the parameters which it gives and reads the used ones which it leaves out.
-   - **What the function contains counts as well,** down to the last: each reference in it, and each `CALL`. A literal which names one program of the source, by `PROGRAM-ID` and no `ENTRY`, stands for that program and those contained in it. Any other `CALL` stands for every program of the source which can be entered then: all outside the family of `unit`, and those of the family if `is_entered_again`. A source without a reference which reads a link has none to read, whatever is called: a program of another source cannot refer to a function of this one. A set of the units seen ends a ring of `CALL`s.
-   - No item is looked at, and no owner.
+   - **The default is that a reference reads a link.** In a source where a function has `keeps_all_links`, it does not only if all of this holds: it gives an argument for each parameter; its function has no `CALL`, which is `can_call`, set for what stands inside as well; and the same is true of each reference in its function. `LeftOut` is told before `Calls`.
+   - A parameter which is left out counts always, whether the function names it or not: no list of names which can stand for it, as a condition-name below it or a record which redefines it, has to be whole. Only a function without `keeps_all_links` leaves none behind.
+   - A `CALL` counts always, whatever is called: a program can enter a method by `INVOKE`, or call the next one by an item. The other ways out of a function, `INVOKE`, `CHAIN` and the like, are refused in a function by the gate (`TAKEN_IN_FUNCTION`); one which is taken there later has to set `can_call`.
+   - The writes are the parameters given by the reference and by those in its function. Those of a called program need no list, as such a reference is the only one in its unit.
+   - A source in which no function has the directive has no links. No item is looked at, and no owner.
 
 **`reach.rs`**
 
@@ -538,10 +546,10 @@ pub fn links_read(model: &Model) -> BTreeSet<Link>
 **`activations.rs`**
 
 6. `emit_activation` still walks `own` for every function, as `check_subscripts_beside` hangs in this walk, and `outside` for those which do more. Behind the two walks comes **`check_links_beside`**, for every function, with `own` and `outside` together. `a` is the reference which is emitted, `o` each other one prepared below these nodes (`prepared_under`):
-   1. `a` reads a link and something stands beside it: refused at that node.
+   1. `a` reads a link and another reference stands beside it, or, if its function does more than compute, an item: refused at that node.
    2. An `o` reads a link: refused at `o`, with `a` as what stands beside it. Both are asked, as a subject of `EVALUATE` meets a function of a later `WHEN` only when that one is emitted.
    3. `a` and `o` write one link which is in `links_read`: refused as two functions.
-   - **What stands beside `a`** is found by one walk over the same nodes as in `check_beside_in` (a nested statement is left out): another reference; or an identifier which is no constant, so an item, a condition-name, an index, a register or a switch. A receiver which is only stored into is none, but its subscripts and its modifier are: `COMPUTE K = PUREF (X)` and `MOVE PUREF (X) TO T (2)` run, `TO T (J)` is refused. The arguments of `a` are not walked, a function in them included; the modifier behind `a` is.
+   - **The item which stands beside `a`** is found by one walk over the same nodes as in `check_beside_in` (a nested statement is left out), only for a function which does more: an identifier which is no constant, so an item, a condition-name, an index, a register or a switch. A receiver which is only stored into is none, but its subscripts and its modifier are: `COMPUTE K = BUMP (X)` and `MOVE BUMP (X) TO T (2)` run, `TO T (J)` is refused. The arguments of `a` are not walked, a function in them included; the modifier behind `a` is.
 7. **Order of the refusals of one reference:** subscript, operand or receiver, links. Two functions which do more are refused in semantics, before all of them.
 
 **`conditions.rs`, `emit_leaf`**
@@ -567,7 +575,7 @@ An error inside a function ends the run at that activation. In every order the r
 | What | Words, all before the run and with "not supported yet: " in front | Rows |
 | --- | --- | --- |
 | Two references of one unit which do more than compute, or which write one link that a reference of the source reads | `the functions F and G in one statement; MOVE the result of the first to an item in a statement before, and use the item` | 277, 450 to 453 |
-| A reference which reads a link and does not stand alone | `the function VIA beside CHANGE (K), as the argument for Q of PUREF is left out there and is that of a reference before with STICKY-LINKAGE"2"; give the argument, or MOVE its result to an item in a statement before, and use the item`: the function of the reference; what stands beside it, as written; the parameter and the function which has it | 344, 358, 431, 432, 453, 454 |
+| A reference which reads a link and has another one beside it, or an item which its function could change | `the function VIA beside CHANGE (K), as the argument for Q of PUREF is left out there and is that of a reference before with STICKY-LINKAGE"2"; give the argument, or MOVE its result to an item in a statement before, and use the item`: the function of the reference; what stands beside it, as written; the parameter and the function which has it. For a function which only calls: `the function CALLER beside K, as it calls a program, which can use the argument of a reference before with STICKY-LINKAGE"2"; MOVE its result to an item in a statement before, and use the item` | 344, 358, 431, 432, 453, 454 |
 | An operand or a receiver | as [Refusals](#refusals) has them | 278, 279, 448, 450, 451 |
 | An unchecked subscript | `the function F beside T (I), whose subscript is not checked with NOBOUNDOPT; give BOUND` | 299, 656 |
 
@@ -577,25 +585,24 @@ At the run, as before: `the function PUREF in EVALUATE; MOVE its result to an it
 
 ### Programs which run today and stop
 
-All have `STICKY-LINKAGE"2"` in the function and a reference which leaves out an argument that the function uses, itself or inside. All were tried with run and compiled, behind `PUREF (X K)` or `BUMP (X K)`, with X 12, Y 30, K 4, K2 50. No form without such a reference stops or gives another result, but for the last two lines, where a later statement has it.
+All have `STICKY-LINKAGE"2"` in the function and a reference which leaves out an argument, itself or inside, or whose function calls a program. All were tried with run and compiled, behind `PUREF (X K)` or `BUMP (X K)`, with X 12, Y 30, K 4, K2 50. No form without such a reference stops or gives another result, but for the last two lines, where a later statement has it.
 
 | Form | Gave | Now | Way out, tried |
 | --- | --- | --- | --- |
-| `K + VIAB (X)`; `K + CALLER (X)` with `BUMP (W)` in the program called | 106; 7, by the other order 105; 6 | refused before the run | `MOVE VIAB (X) TO J`, K + J: 106; 7 |
-| `Y + PUREF (X)`; `Y + BUMP (X)`; `Y + VIAB (X)`; `Y + CALLER (X)`, the program called by a literal or by an item | 46; 42; 130; 31 | refused | `Y + PUREF (X K)`: 46; or the `MOVE`: 46 |
-| `MOVE PUREF (X) TO T (J)` | 16 in T (2) | refused | `PUREF (X K)`: 16 |
-| `IF PUREF (X) = Y`, `= 1 OR Y`, `= 1 OR PUREF (Y)`, `= 1 OR PUREF (Y K)`, `= 1 OR PUREF (Y K2)`, `= 1 OR CHANGE (Y)` | NO | refused | `PUREF (X K)` in each, or `MOVE PUREF (X) TO J`: NO |
+| `K + VIAB (X)`; `K + CALLER (X)` with `BUMP (W)` in the program called, or in a method which that enters by `INVOKE` | 106; 7, by the other order 105; 6 | refused before the run | `MOVE VIAB (X) TO J`, K + J: 106; 7 |
+| `Y + BUMP (X)`; `Y + VIAB (X)`; `Y + CALLER (X)`, whatever is called, by a literal or by an item; `IF CALLER (X) = Y` | 42; 130; 31; NO | refused | `MOVE CALLER (X) TO J`, Y + J: 31 |
+| `IF PUREF (X) = 1 OR PUREF (Y)`, `= 1 OR PUREF (Y K)`, `= 1 OR PUREF (Y K2)`, `= 1 OR CHANGE (Y)` | NO | refused | `PUREF (X K)` in each, or `MOVE PUREF (X) TO J`: NO |
 | `IF VIA (X) = 1 OR CHANGE (K)`; `IF GIVER (X) = 1 OR PUREF (Y)`; `IF PUREF (X) = 1 OR CALLER (Y)` with `PUREF (W W)` in the program called | NO | refused | `MOVE` of the first to J, `IF J = 1 OR` the rest: NO |
-| `EVALUATE Y WHEN PUREF (X)`; `EVALUATE PUREF (X) WHEN Y`, `WHEN CHANGE (Y)`, `WHEN PUREF (Y K2)`, each with a second `WHEN` | the second `WHEN` | refused | `PUREF (X K)`, or the `MOVE` |
+| `EVALUATE PUREF (X) WHEN CHANGE (Y)`, `WHEN PUREF (Y K2)`, each with a second `WHEN` | the second `WHEN` | refused | `PUREF (X K)`, or the `MOVE` |
 | `IF PUREF (X K) = 1 OR PUREF (Y K)`, and `EVALUATE PUREF (X K) WHEN 1 ... WHEN PUREF (Y K2)`, with a later `PUREF (X)` in the source | a link by the order for the later one | refused as two functions | `MOVE` of the first to J |
 | `EVALUATE 16 WHEN 16 ... WHEN PUREF (Y K2)`, `EVALUATE X ALSO 80 WHEN 1 ALSO PUREF (Y K2)`, with a later `PUREF (X)` | a link which one page writes and the other does not | stops at the run, as each function which does more there | `MOVE PUREF (Y K2) TO J` before |
 
-**These go on running,** tried too: `PUREF (X)` alone, `PUREF (X) * 2 + 1`, `COMPUTE K = PUREF (X)`, `MOVE PUREF (X) TO T (2)` and to several receivers, `IF PUREF (X) = 1 OR 16`, `= 1 OR PUREF (Y K2) = 80`, `= 1 OR CHANGE (K) = 7`, `= 16 AND Y = 30`, `EVALUATE PUREF (X) WHEN 1 ... WHEN 16`, `Y + IDLE (X)`, where `IDLE` does not use the parameter, and `Y + CALLER (X)` in a source where nothing leaves an argument out.
+**These go on running,** tried too: `Y + PUREF (X)`, `MOVE PUREF (X) TO T (J)`, `IF PUREF (X) = Y`, `= 1 OR Y`, `EVALUATE Y WHEN PUREF (X)`, `EVALUATE PUREF (X) WHEN Y`, `PUREF (X)` alone, `PUREF (X) * 2 + 1`, `COMPUTE K = PUREF (X)`, `MOVE PUREF (X) TO T (2)` and to several receivers, `IF PUREF (X) = 1 OR 16`, `= 1 OR PUREF (Y K2) = 80`, `= 1 OR CHANGE (K) = 7`, `= 16 AND Y = 30`, `EVALUATE PUREF (X) WHEN 1 ... WHEN 16`, `Y + IDLE (X)`, `CALLER (X) + 1`, `COMPUTE K = CALLER (X)`, `IF CALLER (X) = 1 OR 2`, `K + COND (X)`, and `Y + CALLER (X)` in a source without the directive.
 
 ### What is refused though no order differs
 
 - **A function which does more, by the narrow proof:** one with a counter or a temporary in `WORKING-STORAGE`, `PERFORM VARYING`, or `STRING` into its result (MUF-230, 278).
-- **A reference which reads a link, beside anything:** also where the function only computes, as `Y + PUREF (X)`, where the item beside it is of no reference at all, and where a program which a function calls by an item could read one. No look at owners could be whole. The way out is one more argument.
+- **A reference which reads a link, beside another reference, or beside an item if its function does more than compute:** also where the item beside it is of no reference at all, as in `Y + BUMP (X)`, where both references only read, as in `IF PUREF (X) = 1 OR PUREF (Y)`, where the function does not use the parameter, as in `IDLE (X) + ONE (Y)`, and where a called program refers to no function, as in `Y + CALLER (X)`. No list of what reads a link could be whole. The way out is one more argument, or the `MOVE`.
 - **An item beside a function which changes another part of its storage,** as before.
 
 The way out is always the `MOVE`.
@@ -604,7 +611,7 @@ The way out is always the `MOVE`.
 
 - **Arguments from other sections, and groups as arguments:** an argument in `LINKAGE` makes every operand of the unit "reached". With rule 1 that is left for functions which do more. For links there is nothing to add: no rule asks where a kept item lies.
 - **A part, a longer redefinition or an unchecked table on a parameter or on the returning item:** rule 1 rests on "stores into its returning item alone", and rule 2 on "reads only its arguments" as well. A function which can go beyond its returning item, as by `R (1:N)`, has to lose `computes_only`. One which can **read** beyond a parameter may stay beside operands, but not beside a function which does more: in `RDR (A) + CHANGE (B)`, B behind A in one record, RDR reads what CHANGE changes, though only A is named. It has to lose `computes_only` too, or its whole record has to count as its argument.
-- **Recursion:** three sentences above end there. `computes_only` of a function which refers to itself is `false` now, as its own answer is not there yet: it has to be taken as true while it is found, else `N * F (N - 1)` stays refused. The set of units seen in `links` then meets functions too. And the hidden results and copies have to be of one activation, as a second activation no longer ends the run.
+- **Recursion:** three sentences above end there. `computes_only` of a function which refers to itself is `false` now, as its own answer is not there yet: it has to be taken as true while it is found, else `N * F (N - 1)` stays refused. `links` then needs a set of the functions it has seen. And the hidden results and copies have to be of one activation, as a second activation no longer ends the run.
 - **A function in the argument of another** takes the loop of `emit_leaf`. Rules 2 and 3 are not asked of a reference and one in its own argument: the page evaluates the inner one first, as in `PUREF (PUREF (X K))`.
 
 ## Conditions (slice 4)
@@ -792,7 +799,7 @@ Coverage of conditions keeps one decision for the whole condition. What a branch
 | A reference in the `WHEN` condition of `SEARCH ALL`, as the number of its tests is not told | MUF-119 | before the run, at the reference: `not supported yet: the function NAME in SEARCH ALL, as the number of its tests is not told; MOVE its result to an item in a statement before, and use the item` | the same |
 | `EVALUATE`: how often a function in its subject or object is activated | MUF-083, 287, 293, 420, 421 | at the run, as not yet (no policy setting yet): `Operation::Fail` at the second `WHEN`, at the matched block of an earlier `WHEN`, or where an object does not match and something behind it is left out; before the run where a subject is compared with a partial expression first and with a value too. `not supported yet: the function NAME in EVALUATE; MOVE its result to an item in a statement before, and use the item`; only when `computes_only` is false | the same (refused at every level) |
 | A subject of `EVALUATE`, or a left out subject, and a function beside it which can change it | MUF-278, 414, 417, 418 | before the run: `not supported yet: the function NAME can change the operand X beside it; MOVE its result to an item in a statement before, and use the item` | the same |
-| A reference which leaves out an argument with `STICKY-LINKAGE"2"`, itself or inside, and does not stand alone | MUF-344, 358, 431, 432, 453, 454 | before the run: `not supported yet: ``the function VIA beside CHANGE (K), as the argument for Q of PUREF is left out there and is that of a reference before with STICKY-LINKAGE"2"; give the argument, or MOVE its result to an item in a statement before, and use the item` | the same |
+| A reference which leaves out an argument with `STICKY-LINKAGE"2"`, itself or inside, beside another one, or beside an item if its function does more than compute | MUF-344, 358, 431, 432, 453, 454 | before the run: `not supported yet: ``the function VIA beside CHANGE (K), as the argument for Q of PUREF is left out there and is that of a reference before with STICKY-LINKAGE"2"; give the argument, or MOVE its result to an item in a statement before, and use the item` | the same |
 | Two functions, both doing more than compute, in one unit, in the subject and an object, or in a left out subject and its object | MUF-277, 414, 419, 450 to 452 | before the run: `not supported yet: the functions F and G in one statement; MOVE the result of the first to an item in a statement before, and use the item` | the same |
 
 - The rows "refused before the run" with a page are errors in the source by that page. All others say "as not yet", `SEARCH ALL` before the run and the `EVALUATE` rows (083, 287, 293, 420) at the run by `Operation::Fail` where the reading of the pages matters, until a policy point of the registry covers them; no policy point or setting is added here.
@@ -836,7 +843,7 @@ Coverage of conditions keeps one decision for the whole condition. What a branch
   - The functions: `ADDUP` adds its two arguments; `ONE` adds 1; `OVER` divides 100 by its argument; `TXT` and `NTXT` give characters; `TWICE` adds `ONE (P + 0)` twice, in two statements, and `TWICE1` in one; `SHOW` shows `ACTIVATED` and its argument and gives it back; `CHANGE` sets its argument to 3 and gives 7; `FC` and `CTXT` add 1 to their argument; `TEMP` has a temporary in `WORKING-STORAGE`, `LOOP` a `PERFORM VARYING`. With `STICKY-LINKAGE"2"`: `PUREF (P Q)` adds the two, `BUMP (P Q)` adds 1 to Q; `VIA` and `VIAB` refer to them with one argument, `GIVER` to `PUREF` with two; `CALLER` calls `S`, which refers to one of them.
   - **Each refusal has its way out as a program beside it,** followed to the letter, and each has a look-alike which runs.
   - **MUF-277 to 279 keep every refusal.** Their programs in `places_not_yet` used `F`, which only computes. Each of them but those with a reference in an argument, a subscript or an intrinsic function (`F (F (1))`, `FUNCTION MAX (F (1) 3)`, `F (X + G (1))`, `F (T (G (1)))`, which stay) gets a function which adds 1 to its parameter: 1 of 277, 7 of 278 (3 with numbers, 3 with `DISPLAY`, 1 with `LINKAGE`) and 6 of 279 (5 and the one with `REDEFINES`). In `conditions_and_order` `IF ADDUP (1 2) + ADDUP (3 4) = 10` moves to MUF-451 and shows YES, and `IF SHOW (X) + SHOW (Y) = 42` takes its place. MUF-299 stays: its `F (X) + T (I)` is refused for the subscript.
-  - **MUF-344, 358, 431 and 432** change as the rows say: the words of the kept item go, the two programs of 344 with the directive go to 358, and with the look-alikes of 431 and 432 which put something beside `PUREF (X)` they are refused; `kept_refused` of the test takes the new words, and the word list of `guide_on_functions` too. Their way out was `MOVE CHANGE (K) TO Z`, which leaves `PUREF (X)` beside Z: it becomes the `MOVE` of `PUREF (X)`.
+  - **MUF-344, 358, 431 and 432** change as the rows say: the words of the kept item go, the two programs of 344 with the directive go to 358, and with the look-alikes of 431 and 432 which put another function beside `PUREF (X)` they are refused; `kept_refused` of the test takes the new words, and the word list of `guide_on_functions` too. Their `MOVE CHANGE (K) TO Z`, with Z beside `PUREF (X)`, still runs.
   - `three_ways/results.tsv`: the programs which were refused and run now are new results, told in the commit by `Changed-results`.
 - **The guide with slice 2a** (en, zh, ja, the same code and text blocks, which `guide_on_functions` runs and counts; its list of words gets the new refusal):
   - A section "Operands and other functions beside a reference" in front of "What is not there yet" says: a function which only computes its result can stand beside any item and any number of others; one which does more can stand among them, but only one, and not beside what it can change. **It says which functions only compute, and names a counter, a temporary in `WORKING-STORAGE`, `PERFORM VARYING` and `STRING` as what makes one do more.**
@@ -844,7 +851,7 @@ Coverage of conditions keeps one decision for the whole condition. What a branch
   - Second example, a function with a temporary: `NARROW`, `MOVE P TO W. COMPUTE R = W + 1.`, in `COMPUTE Z = X + NARROW (X)`: refused with `the function NARROW can change the operand X beside it`. Third, the same with `MOVE NARROW (X) TO N. COMPUTE Z = X + N`: `00025`.
   - A sentence on errors: which message comes, and whether the line of another function is there before it, no page tells.
   - Corrected: under conditions, "Two references in one simple condition or selection object" becomes two which both do more than compute, and "one in each simple condition or selection object" goes from "Where the reference stands"; "What stands beside it" has `X + ADDUP (X 1)`, which runs now, and gets `X + CHANGE (X)`.
-  - The section on `STICKY-LINKAGE"2"` is written anew: a reference which leaves an argument out, itself or in a function or program which it uses, stands alone in its statement, simple condition, or subject and object of `EVALUATE`; literals may stand beside it. Its example `K + NEXT-ONE (X)` gets the new message, and both ways out: `NEXT-ONE (X K)` with every argument beside `Y`, and the `MOVE`.
+  - The section on `STICKY-LINKAGE"2"` is written anew: a reference which leaves an argument out, itself or in a function which it uses, or whose function calls a program, is the only reference in its statement, simple condition, or subject and object of `EVALUATE`; literals may stand beside it, and items if its function only computes. Its example `K + NEXT-ONE (X)` gets the new message, and both ways out: `NEXT-ONE (X K)` with every argument beside another item, and the `MOVE`.
   - `other-results.md` (en, zh, ja): the row of `STICKY-LINKAGE"2"` gets the forms of [the table](#programs-which-run-today-and-stop), with what each gave, what it does now, and the two ways out.
   - The compatibility tables stay: they say "some of their forms" by a link.
 - **The guide with slice 4** (en, zh, ja, `docs/using/functions.md`, `docs/zh/using/functions.md`, `docs/ja/using/functions.md`), with identical code and text blocks, which `guide_on_functions` runs (its program count becomes 17):
