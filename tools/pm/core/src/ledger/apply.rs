@@ -341,6 +341,7 @@ impl Run<'_> {
                 id,
                 &dump.list("waivers"),
             )?;
+            self.list("flag", ITEM_OR_STEPS, id, &dump.list("flags"))?;
             self.rows(
                 "link",
                 &["item", "kind", "target"],
@@ -752,6 +753,7 @@ impl Run<'_> {
         )?;
         self.list("session", OF_STEPS_TOO, id, &task.sessions)?;
         self.list("waiver", ITEM_OR_STEPS, id, &task.waivers)?;
+        self.list("flag", ITEM_OR_STEPS, id, &task.flags)?;
         self.sections(id, &task.sections)?;
         self.rows(
             "depends",

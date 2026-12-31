@@ -6,6 +6,7 @@
 mod agents;
 pub mod backup;
 pub mod board;
+mod change;
 mod checks;
 mod claims;
 mod delivery;

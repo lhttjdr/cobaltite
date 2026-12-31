@@ -209,6 +209,12 @@ fn last_activity(tx: &Tx<'_>, run: &Fields) -> Result<i64> {
         .max(tx.seen(id)))
 }
 
+/// Is the agent of the user known to have ended?
+pub(crate) fn agent_has_ended(tx: &Tx<'_>, user: &str) -> Result<bool> {
+    let agent = open_run(tx, user)?.and_then(|r| r["agent_id"].as_str().map(str::to_owned));
+    Ok(agent.is_some_and(|a| tx.agent_ended(&a)))
+}
+
 fn end_run(tx: &mut Tx<'_>, user: &str, why: &str) -> Result<()> {
     if let Some(run) = open_run(tx, user)? {
         let last = last_activity(tx, &run)?;
@@ -222,7 +228,7 @@ fn end_run(tx: &mut Tx<'_>, user: &str, why: &str) -> Result<()> {
 }
 
 /// Ends the working time of a user. One which nobody ended is over with the last sign of life, not when it was noticed.
-fn end_session(tx: &mut Tx<'_>, user: &str, noticed: bool) -> Result<bool> {
+pub(crate) fn end_session(tx: &mut Tx<'_>, user: &str, noticed: bool) -> Result<bool> {
     let open = tx.query(
         "SELECT * FROM session WHERE user = ?1 AND \"to\" IS NULL",
         &[&user],
@@ -253,7 +259,7 @@ pub(crate) fn end_sessions_at(tx: &mut Tx<'_>, step: &str) -> Result<()> {
     Ok(())
 }
 
-fn begin_session(tx: &mut Tx<'_>, who: &Actor, step: &str) -> Result<()> {
+pub(crate) fn begin_session(tx: &mut Tx<'_>, who: &Actor, step: &str) -> Result<()> {
     let number = tx.next_number("session")?;
     tx.insert("session", json!({ "number": number, "user": who.user, "run": who.run, "step": step, "from": tx.now, "source": "pm" }))
 }
@@ -802,7 +808,13 @@ fn claims_are_free(tx: &Tx<'_>, place: &Place) -> Result<()> {
 }
 
 /// A user whom the PM named.
-fn named(tx: &Tx<'_>, place: &Place, duty: Duty, id: &str, role: Option<&str>) -> Result<Fields> {
+pub(crate) fn named(
+    tx: &Tx<'_>,
+    place: &Place,
+    duty: Duty,
+    id: &str,
+    role: Option<&str>,
+) -> Result<Fields> {
     let user = the_agent(tx, id)?;
     if user["active"] != json!(1) {
         return refuse(Code::UserRetired, format!("{id} is retired."));
@@ -957,7 +969,7 @@ fn warnings_in_tasks(tx: &Tx<'_>, place: &Place, duty: Duty, user: &str) -> Resu
 }
 
 /// Did the user ever have this duty at the step? An assignment, a hand-over or a verdict.
-fn had_duty(tx: &Tx<'_>, step: &str, duty: Duty, user: &str) -> Result<bool> {
+pub(crate) fn had_duty(tx: &Tx<'_>, step: &str, duty: Duty, user: &str) -> Result<bool> {
     let sql = match duty {
         Duty::Author => {
             "SELECT 1 AS x FROM assignment WHERE step = ?1 AND user = ?2 AND duty = 'author' UNION ALL SELECT 1 FROM step WHERE item = ?1 AND submitted_by = ?2"
@@ -1125,7 +1137,12 @@ pub(crate) fn block(tx: &mut Tx<'_>, who: &Actor, step: &str, why: &str) -> Resu
 }
 
 /// Sets every step after `at` to `todo`; whoever has one is free. What was left out stays so.
-fn open_after(tx: &mut Tx<'_>, roles: &Roles, place: &Place, at: usize) -> Result<Vec<Value>> {
+pub(crate) fn open_after(
+    tx: &mut Tx<'_>,
+    roles: &Roles,
+    place: &Place,
+    at: usize,
+) -> Result<Vec<Value>> {
     let mut opened = Vec::new();
     for step in &place.steps[at + 1..] {
         let id = text(step, "id");
@@ -1154,8 +1171,7 @@ pub(crate) fn submit(
                 run: None,
             };
             mine(tx, &author, step)?;
-            let agent = open_run(tx, user)?.and_then(|r| r["agent_id"].as_str().map(str::to_owned));
-            if !agent.is_some_and(|a| tx.agent_ended(&a)) {
+            if !agent_has_ended(tx, user)? {
                 return refuse(
                     Code::NotAllowed,
                     format!(
@@ -1265,7 +1281,7 @@ fn may_judge(tx: &Tx<'_>, roles: &Roles, user: &Fields, place: &Place) -> Result
     Ok(())
 }
 
-fn add_review(
+pub(crate) fn add_review(
     tx: &mut Tx<'_>,
     step: &Fields,
     who: &Actor,
@@ -1531,7 +1547,7 @@ fn give_back_tasks(
 }
 
 /// `from`: the step at which the fault was found; `at`: the one which is at fault.
-fn finish_return(
+pub(crate) fn finish_return(
     tx: &mut Tx<'_>,
     roles: &Roles,
     who: &Actor,

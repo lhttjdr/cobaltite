@@ -326,7 +326,8 @@ pub(crate) fn clock(tx: &mut Tx<'_>, roles: &Roles) -> Result<Done> {
         "SELECT 1 AS x FROM sprint WHERE \"from\" <= ?1 LIMIT 1",
         &[&tx.now],
     )?;
-    if !begun.is_empty() {
+    // One which was begun by hand goes on.
+    if !begun.is_empty() && running(tx)?.is_none() {
         let today = day_of(tx, tx.now)?;
         if tx.row("item", json!({ "id": today }))?.is_none() {
             add(tx, &today, None)?;
@@ -509,4 +510,72 @@ pub(crate) fn mirror(
         }
     }
     Ok(changed)
+}
+
+fn told(code: Code, message: String) -> Refusal {
+    Refusal::new(code, message)
+}
+
+/// 开始 Sprint: what the clock does at 09:00, at most a day before it.
+pub(crate) fn start_by_hand(tx: &mut Tx<'_>, day: &str) -> Result<Done> {
+    let no = |words: String| told(Code::BadTransition, words);
+    if tx.row("item", json!({ "id": day }))?.is_none() {
+        return Err(told(
+            Code::SprintScope,
+            format!("Sprint {day} 还没有事项，不能开始。"),
+        ));
+    }
+    let sprint = the_sprint(tx, day)?;
+    match text(&sprint, "state") {
+        "planned" => {}
+        "active" => return Ok(of_item(day, None)),
+        _ => return Err(no(format!("Sprint {day} 已经结束，不能再开始。"))),
+    }
+    if let Some(other) = running(tx)? {
+        return Err(no(format!("Sprint {other} 还在进行，先结束它。")));
+    }
+    let from = sprint["from"].as_i64().unwrap_or(0);
+    // A later one would keep those of the days before it from beginning.
+    if from - tx.now > 24 * 3600 {
+        return Err(no(format!("Sprint {day} 最早可以提前一天开始。")));
+    }
+    let open = "SELECT 1 AS x FROM sprint_task t JOIN item i ON i.id = t.task WHERE t.sprint = ?1 AND t.outcome IS NULL AND i.state NOT IN ('done', 'dropped')";
+    if tx.query(open, &[&day])?.is_empty() {
+        return Err(told(
+            Code::SprintScope,
+            format!("Sprint {day} 还没有事项，不能开始。"),
+        ));
+    }
+    begin(tx, day)?;
+    if from > tx.now {
+        tx.set_item(day, json!({ "from": tx.now }))?;
+    }
+    Ok(of_item(day, None))
+}
+
+/// 结束 Sprint: what the clock does at 09:00, earlier; and whether the goal was reached.
+pub(crate) fn end_by_hand(
+    tx: &mut Tx<'_>,
+    roles: &Roles,
+    day: &str,
+    reached: bool,
+    why: Option<&str>,
+) -> Result<Done> {
+    let why = why.filter(|w| !w.trim().is_empty());
+    if running(tx)?.as_deref() != Some(day) {
+        return Err(told(
+            Code::BadTransition,
+            format!("Sprint {day} 没有在进行，不能结束。"),
+        ));
+    }
+    let sprint = the_sprint(tx, day)?;
+    end(tx, roles, &sprint, "closed")?;
+    tx.set_item(
+        day,
+        json!({ "reached": reached, "reason": why, "to": tx.now }),
+    )?;
+    Ok(Done {
+        reason: why.map(Into::into),
+        ..of_item(day, None)
+    })
 }

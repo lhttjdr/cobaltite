@@ -7,7 +7,7 @@ use crate::facts::worked;
 use crate::rows::query;
 use crate::templates::Template;
 use crate::work::text;
-use crate::workflow::{BUILT_IN, SETTING};
+use crate::workflow::{BUILT_IN, HUMAN, SETTING};
 use crate::{Reader, Result, bad, internal};
 use pm_api::board::*;
 use pm_api::{Code, Refusal};
@@ -457,12 +457,28 @@ impl Reader {
                 at: (l.at > 0).then_some(l.at),
                 verb: l.verb.into(),
                 by: l.by.clone(),
-                role: (!l.role.is_empty()).then(|| desk.role(&l.role)),
+                role: match (l.role.as_str(), l.by.as_deref()) {
+                    ("", Some(HUMAN)) => Some(named(HUMAN, "用户")),
+                    ("", _) => None,
+                    (role, _) => Some(desk.role(role)),
+                },
                 round: l.round,
                 text: l.text.clone(),
                 cause: l.cause.clone(),
                 fault: l.to.as_deref().map(task_id),
             };
+            let mut events: Vec<_> = lines.iter().filter(own).map(event).collect();
+            let mut stops = Some(HashMap::new());
+            if !desk.mirror {
+                let flow = desk.flows.for_kind(&task.kind.id);
+                events.extend(crate::change::events(self.connection(), flow, &step)?);
+                events.sort_by_key(|e| e.at);
+                stops = match crate::change::stops(self.connection(), &step, around.now) {
+                    // Not in the database: nothing can be done with it.
+                    Err(r) if r.error == Code::NotFound => None,
+                    other => Some(other?),
+                };
+            }
             tasks.push(Task {
                 worked_h: match worked.get(&task.kind.id) {
                     Some(minutes) => Some(*minutes as f64 / 60.0),
@@ -472,8 +488,8 @@ impl Reader {
                     )?,
                 },
                 left_out: whole.left_out.get(&task.id).cloned(),
-                events: lines.iter().filter(own).map(event).collect(),
-                transitions: transitions(&desk, &task.kind.id, &task.state),
+                events,
+                transitions: transitions(&desk, &task.kind.id, &task.state, stops),
                 row: task.clone(),
             });
         }
@@ -704,7 +720,16 @@ fn place_of(whole: &Whole, line: &Line) -> String {
     format!("{}-{number}", whole.id)
 }
 
-fn transitions(desk: &Desk<'_>, kind: &str, state: &str) -> Vec<Transition> {
+/// `stops`: what hinders the user at each; none at all: no transition.
+fn transitions(
+    desk: &Desk<'_>,
+    kind: &str,
+    state: &str,
+    stops: Option<HashMap<String, Need>>,
+) -> Vec<Transition> {
+    let Some(stops) = stops else {
+        return Vec::new();
+    };
     let flow = desk.flows.for_kind(kind);
     let from_here = flow
         .transitions
@@ -718,7 +743,11 @@ fn transitions(desk: &Desk<'_>, kind: &str, state: &str) -> Vec<Transition> {
             roles: t.roles.iter().cloned().collect(),
             needs: t.needs.clone(),
             counts: t.counts,
-            refused: desk.mirror.then_some(Need::Mirror),
+            refused: if desk.mirror {
+                Some(Need::Mirror)
+            } else {
+                stops.get(&t.id).copied()
+            },
         })
         .collect()
 }

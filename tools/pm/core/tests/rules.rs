@@ -768,6 +768,9 @@ fn each_rule_refuses_and_does_not_beside_it() {
         Code::RoleConflict,
         // ledger.rs
         Code::Mirror,
+        // change.rs
+        Code::Flagged,
+        Code::SummaryMissing,
         // planning.rs
         Code::SprintScope,
         Code::GoalFixed,

@@ -2054,7 +2054,7 @@ The database is filled again and again while the files still rule, so that the l
 | | Belongs to | In mirror mode |
 | --- | --- | --- |
 | Issues, tasks, reviews, the issues of sprints, links, marks, their history | The files | Within a minute after a file changed a pass writes **what differs from the last pass, and nothing else**: no table is built again, and no text is stored a second time. A request to change them is refused (`423`) |
-| Roles, users of the new team, mapping (11.2), settings, templates; **goal and result of a sprint** | The service | May be changed; no pass touches them. A pass adds a sprint whose date it finds in the files, and never writes over or deletes one that has a goal |
+| Roles, users of the new team, mapping (11.2), settings, templates; **goal and result of a sprint** | The service | May be changed, a goal and a result by the PM only: the board writes nothing before the switch. No pass touches them. A pass adds a sprint whose date it finds in the files, and never writes over or deletes one that has a goal |
 | Test machines (slice 1f): samples, requests and turns, problems and their taking up, hold, free, drain, undrain, tidy, proposals | The service | Allowed: `POST /api/machines/…`, `/api/tests…`, `/api/problems/…`. They touch no issue. The PM may register (`hello`); a run for an agent (`new_run`) stays refused |
 | Reports of test runs, tokens for each agent | Two folders outside of the database (6.3, 6.4) | Written from slice 1 on, not touched by a pass: they cannot be made up later |
 | `import_key`: source, key of the row, id | The service | Kept, so that an id stays the same from pass to pass |

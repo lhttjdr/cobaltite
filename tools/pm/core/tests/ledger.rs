@@ -781,11 +781,12 @@ fn while_the_files_rule_only_the_team_and_the_goals_are_changed_here() {
         )
         .id;
     test.done(
-        "human",
+        "pm",
         Request::SetGoal {
             sprint: "2027-01-02".into(),
             goal: "All ways the same".into(),
             told: None,
+            version: None,
         },
     );
 
@@ -1183,7 +1184,7 @@ fn headings_and_lists_within_a_text_stay_within_it() {
 }
 
 /// Columns whose value does not come back, each with its reason. A new column is compared until it stands here.
-const NOT_BACK: [(&str, &str); 11] = [
+const NOT_BACK: [(&str, &str); 12] = [
     ("item.version", "counts the changes of this database"),
     ("item.field_versions", "names changes of this database"),
     ("section.version", "counts the changes of this database"),
@@ -1196,6 +1197,7 @@ const NOT_BACK: [(&str, &str); 11] = [
     ("review.number", "given anew"),
     ("assignment.number", "given anew"),
     ("waiver.number", "given anew"),
+    ("flag.number", "given anew"),
     ("mark.number", "given anew"),
     ("mark.finding", "comes with slice 3"),
 ];
@@ -1308,6 +1310,7 @@ fn work_of_every_kind(test: &mut Test) {
             sprint: words("2027-01-01"),
             goal: words("All ways the same"),
             told: None,
+            version: None,
         },
     );
     test.done(
@@ -1402,6 +1405,27 @@ fn work_of_every_kind(test: &mut Test) {
             text: words("seen"),
         },
     );
+    // 受阻 of each kind; only the last one stands.
+    let asked = test
+        .done(
+            "human",
+            Request::Comment {
+                item: small.clone(),
+                text: words("Which one?"),
+            },
+        )
+        .number;
+    let comment = format!("#{}", asked.unwrap());
+    for on in ["T0103", comment.as_str(), "pm", "a right"] {
+        test.later(60);
+        test.done(
+            "human",
+            Request::SetFlag {
+                item: small.clone(),
+                set: from(json!({ "why": "it waits", "for": on })),
+            },
+        );
+    }
     for (kind, target) in [
         ("file", "studies/a.md"),
         ("branch", "x"),

@@ -1,0 +1,598 @@
+//! What the user writes on the board: transitions, 受阻, sprints by hand (DESIGN.md, 4.1, 4.4, 7.4 and slice B-3).
+
+mod support;
+
+use pm_api::board::{Issue, Need, Task};
+use pm_api::change::{Move, SetFlag};
+use pm_api::*;
+use pm_core::Agents;
+use pm_core::board::{Around, Epics};
+use serde_json::{Value, json};
+use std::sync::atomic::Ordering;
+use support::*;
+
+const DAY: i64 = 24 * 3600;
+
+fn shift(task: &str, fields: Value) -> Request {
+    Request::Move {
+        task: task.into(),
+        by: from::<Move>(fields),
+    }
+}
+
+fn step(task: &str, transition: &str) -> Request {
+    shift(task, json!({ "transition": transition }))
+}
+
+fn why(task: &str, transition: &str) -> Request {
+    shift(task, json!({ "transition": transition, "why": "少一行" }))
+}
+
+fn begin(task: &str, user: &str) -> Request {
+    shift(task, json!({ "transition": "start", "user": user }))
+}
+
+fn hand_over(task: &str) -> Request {
+    shift(task, json!({ "transition": "submit", "what": "写完了" }))
+}
+
+fn flag(item: &str, why: &str, on: Option<&str>) -> Request {
+    Request::SetFlag {
+        item: item.into(),
+        set: SetFlag {
+            why: Some(why.into()),
+            r#for: on.map(Into::into),
+        },
+    }
+}
+
+fn unflag(item: &str) -> Request {
+    Request::TakeFlag {
+        item: item.into(),
+        why: None,
+    }
+}
+
+fn choose(day: &str, issue: &str, why: Option<&str>) -> Request {
+    Request::ChooseTask {
+        sprint: day.into(),
+        task: issue.into(),
+        why: why.map(Into::into),
+    }
+}
+
+fn goal(day: &str, goal: &str, version: Option<i64>) -> Request {
+    Request::SetGoal {
+        sprint: day.into(),
+        goal: goal.into(),
+        told: None,
+        version,
+    }
+}
+
+fn end(day: &str) -> Request {
+    Request::EndSprint {
+        sprint: day.into(),
+        reached: true,
+        why: Some("都做完了".into()),
+    }
+}
+
+impl Test {
+    /// A minute after the one before.
+    fn then(&mut self, request: Request) {
+        self.later(60);
+        self.done("human", request);
+    }
+
+    fn no(&mut self, request: Request) -> (Code, String) {
+        let refused = self.refused("human", request);
+        (refused.error, refused.message)
+    }
+
+    fn page(&self, issue: &str) -> Issue {
+        let around = Around {
+            agents: &Agents(self.folder.path().join("projects")),
+            epics: &Epics::default(),
+            workflow_fault: None,
+            ledger: self.folder.path(),
+            repository: self.folder.path(),
+            now: self.now.load(Ordering::SeqCst),
+        };
+        self.store.reader().unwrap().issue(issue, &around).unwrap()
+    }
+
+    fn agent(&mut self, role: &str) -> String {
+        self.done("human", Request::NewUser { role: role.into() })
+            .id
+    }
+}
+
+fn refused(task: &Task) -> Vec<(&str, Option<Need>)> {
+    let all = task.transitions.iter();
+    all.map(|t| (t.id.as_str(), t.refused)).collect()
+}
+
+#[test]
+fn the_user_brings_a_task_from_one_column_to_the_next() {
+    let mut test = Test::with_task();
+    let study = test.agent("task-investigator");
+    assert_eq!(
+        test.no(step("T0001.1", "start")),
+        (
+            Code::BadRequest,
+            "T0001.1 还没有人：选一个成员来做。".into()
+        )
+    );
+    assert_eq!(
+        test.no(begin("T0001.2", "designer-a")),
+        (
+            Code::StepOrder,
+            "T0001.2 现在不能“开始”：前面的 T0001.1 Study 是“待办”。".into()
+        )
+    );
+    let begun = test.done("human", begin("T0001.1", &study));
+    assert_eq!(begun.more["state"], "doing");
+    assert_eq!(test.states("T0001"), "doing todo todo todo");
+    assert_eq!(test.item("T0001", &[])["state"], "doing");
+    assert_eq!(test.team(&study)["step"], "T0001.1");
+
+    assert_eq!(
+        test.no(step("T0001.1", "submit")),
+        (
+            Code::SummaryMissing,
+            "“提交评审”要写要点：做了什么，几句话。".into()
+        )
+    );
+    test.then(hand_over("T0001.1"));
+    assert_eq!(test.states("T0001"), "review todo todo todo");
+    // The work is that of the one who has the task: the user can judge it.
+    test.then(step("T0001.1", "pass"));
+    assert_eq!(test.states("T0001"), "done todo todo todo");
+    assert_eq!(test.team(&study)["free"], true);
+
+    let page = test.page("T0001");
+    let said: Vec<_> = page.tasks[0]
+        .events
+        .iter()
+        .map(|e| (e.verb.as_str(), e.by.as_deref().unwrap(), e.text.as_str()))
+        .collect();
+    assert_eq!(
+        said,
+        [
+            ("开始", "human", "交给调查员甲"),
+            ("submit", "human", "写完了"),
+            ("pass", "human", "")
+        ]
+    );
+}
+
+#[test]
+fn a_task_is_given_only_to_who_is_free_and_does_such_work() {
+    let mut test = Test::with_task();
+    let other = test.add_task(json!({ "title": "B" }));
+    let (study, java) = (test.agent("task-investigator"), test.agent("java-engineer"));
+    test.done("human", begin("T0001.1", &study));
+    let first = format!("{other}.1");
+    assert_eq!(
+        test.no(begin(&first, &study)),
+        (Code::UserBusy, "调查员甲 正在做别的任务。".into())
+    );
+    assert_eq!(
+        test.no(begin(&first, &java)),
+        (
+            Code::NotAllowed,
+            "Java 工程师甲 不做Study：可以选调查员。".into()
+        )
+    );
+    assert_eq!(
+        test.no(begin(&first, "nobody")),
+        (Code::NotFound, "没有成员 nobody。".into())
+    );
+    test.done(
+        "human",
+        Request::RetireUser {
+            user: java.clone(),
+            why: "x".into(),
+        },
+    );
+    assert_eq!(
+        test.no(begin(&first, &java)),
+        (Code::UserRetired, "Java 工程师甲 已经离队。".into())
+    );
+    let free = |id: &str| test.team(id)["free"].clone();
+    assert_eq!(
+        [
+            free(&study),
+            free(&java),
+            free("pm"),
+            free("human"),
+            free("server")
+        ],
+        [
+            json!(false),
+            json!(false),
+            json!(true),
+            json!(false),
+            json!(false)
+        ]
+    );
+    test.done(
+        "human",
+        Request::AddDepend {
+            item: other.clone(),
+            on: "T0001".into(),
+            kind: DependKind::Finish,
+        },
+    );
+    let new = test.agent("task-investigator");
+    assert_eq!(
+        test.no(begin(&first, &new)),
+        (
+            Code::DependsOpen,
+            format!("{other} 要等 T0001 完成，现在不能开始。")
+        )
+    );
+}
+
+#[test]
+fn a_return_has_its_reason_and_the_author_goes_on() {
+    let mut test = Test::with_task();
+    let study = test.agent("task-investigator");
+    test.done("human", begin("T0001.1", &study));
+    test.then(hand_over("T0001.1"));
+    for nothing in [json!(null), json!("  ")] {
+        let asked = shift("T0001.1", json!({ "transition": "return", "why": nothing }));
+        assert_eq!(
+            test.no(asked),
+            (Code::ReasonMissing, "“退回修改”要写原因。".into())
+        );
+    }
+    test.then(why("T0001.1", "return"));
+    let page = test.page("T0001");
+    assert_eq!(
+        (page.tasks[0].row.state.as_str(), page.tasks[0].row.returned),
+        ("doing", 1)
+    );
+    let holder = page.tasks[0].row.holder.as_ref().unwrap();
+    assert_eq!(holder.user.as_deref(), Some("调查员甲"));
+    let last = page.tasks[0].events.last().unwrap();
+    assert_eq!(
+        (last.verb.as_str(), last.text.as_str()),
+        ("return", "少一行")
+    );
+    assert_eq!(last.role.as_ref().unwrap().label, "用户");
+    // The second hand-over goes the same way.
+    test.then(hand_over("T0001.1"));
+    test.then(step("T0001.1", "pass"));
+    assert_eq!(test.states("T0001"), "done todo todo todo");
+}
+
+#[test]
+fn only_the_transitions_of_the_file_and_only_from_their_state() {
+    let mut test = Test::with_task();
+    assert_eq!(
+        test.no(step("T0001.1", "pass")),
+        (
+            Code::BadTransition,
+            "T0001.1 现在是“待办”，不能“通过”。可以做的：开始、不做。".into()
+        )
+    );
+    assert_eq!(test.no(step("T0001.1", "fly")).0, Code::BadTransition);
+    assert_eq!(
+        test.no(step("T0009.1", "start")),
+        (Code::NotFound, "没有任务 T0009.1。".into())
+    );
+}
+
+#[test]
+fn back_to_the_beginning_left_out_and_opened_again() {
+    let mut test = Test::with_task();
+    let study = test.agent("task-investigator");
+    test.done("human", begin("T0001.1", &study));
+    assert_eq!(test.no(step("T0001.1", "put_back")).0, Code::ReasonMissing);
+    test.done("human", why("T0001.1", "put_back"));
+    assert_eq!(test.states("T0001"), "todo todo todo todo");
+    assert_eq!(test.team(&study)["free"], true);
+    let events = test.page("T0001").tasks[0].events.clone();
+    assert_eq!(
+        (events[1].verb.as_str(), events[1].text.as_str()),
+        ("退回待办", "少一行")
+    );
+
+    test.done("human", why("T0001.1", "leave_out"));
+    assert_eq!(test.states("T0001"), "skipped todo todo todo");
+    test.done("human", why("T0001.1", "take_back"));
+    assert_eq!(test.states("T0001"), "todo todo todo todo");
+    assert_eq!(test.page("T0001").tasks[0].left_out, None);
+
+    test.done("human", why("T0001.1", "leave_out"));
+    test.done("pm", dispatch_as("T0001.2", "internal-designer"));
+    // The one who was dispatched has it already: nobody is named.
+    test.done("human", step("T0001.2", "start"));
+    test.done("human", hand_over("T0001.2"));
+    test.done("human", step("T0001.2", "pass"));
+    test.done("pm", dispatch_as("T0001.3", "java-engineer"));
+    // The later task begins anew, and whoever had it is free.
+    test.done("human", why("T0001.2", "reopen"));
+    assert_eq!(test.states("T0001"), "skipped returned todo todo");
+    assert_eq!(test.team("java-a")["free"], true);
+    let page = test.page("T0001");
+    let gone_back = page.tasks[1].events.last().unwrap();
+    assert_eq!(gone_back.verb, "重新打开");
+}
+
+#[test]
+fn an_agent_does_what_its_role_may_with_its_own_task() {
+    let mut test = Test::with_task();
+    test.done("pm", dispatch_as("T0001.1", "task-investigator"));
+    test.agent("task-investigator");
+    test.done("study-a", step("T0001.1", "start"));
+    let refused = test.refused("study-a", step("T0001.1", "put_back"));
+    assert_eq!(
+        (refused.error, refused.message.as_str()),
+        (
+            Code::NotAllowed,
+            "task-investigator 不能对 T0001.1 做“退回待办”：可以做的是 human、pm。"
+        )
+    );
+    test.done("study-a", hand_over("T0001.1"));
+    // As a checker it may judge, and not this.
+    test.done("pm", dispatch("T0001.1"));
+    test.done("check-a", step("T0001.1", "pass"));
+    test.done("pm", dispatch_as("T0001.2", "feasibility-checker"));
+    test.done("check-a", step("T0001.2", "start"));
+    test.done("check-a", hand_over("T0001.2"));
+    let refused = test.refused("check-a", step("T0001.2", "pass"));
+    assert_eq!(refused.error, Code::OwnWork);
+}
+
+#[test]
+fn a_blocked_task_and_a_blocked_issue_stop_the_work() {
+    let mut test = Test::with_task();
+    let other = test.add_task(json!({ "title": "B" }));
+    let study = test.agent("task-investigator");
+    test.done("human", begin("T0001.1", &study));
+    assert_eq!(
+        test.no(flag("T0001.1", " ", None)),
+        (Code::ReasonMissing, "标记“受阻”要写原因。".into())
+    );
+    assert_eq!(
+        test.no(flag("T0001.1", "x", Some("T0999"))).0,
+        Code::NotFound
+    );
+    assert_eq!(test.no(flag("T0001.1", "x", Some("#77"))).0, Code::NotFound);
+    assert_eq!(
+        test.no(flag("T0001.1", "x", Some("T0001.1"))).0,
+        Code::BadRequest
+    );
+    assert_eq!(test.no(flag("T0999", "x", None)).0, Code::NotFound);
+    test.done("human", flag("T0001.1", "没有权限", Some("S3 的写权限")));
+    assert_eq!(
+        test.no(hand_over("T0001.1")),
+        (
+            Code::Flagged,
+            "T0001.1 现在不能“提交评审”：T0001.1 受阻（没有权限）。".into()
+        )
+    );
+    let page = test.page("T0001");
+    let own = page.tasks[0].row.flag.clone().unwrap();
+    assert_eq!(page.tasks[0].row.state, "doing", "it stays in its column");
+    assert_eq!(own.r#for[0].words.as_deref(), Some("S3 的写权限"));
+    assert!(page.flag.is_none() && page.tasks[1].row.flag.is_none());
+    assert_eq!(refused(&page.tasks[0])[1], ("submit", Some(Need::Free)));
+    test.done("human", unflag("T0001.1"));
+    assert_eq!(
+        test.no(unflag("T0001.1")),
+        (Code::NotFound, "T0001.1 没有标记“受阻”。".into())
+    );
+
+    test.done("human", flag("T0001", "等它", Some(&other)));
+    // Written anew: one flag, the newer reason.
+    test.done("human", flag("T0001", "还在等它", Some(&other)));
+    let page = test.page("T0001");
+    let shown = page.tasks[3].row.flag.clone().unwrap();
+    assert!(shown.of_issue);
+    assert_eq!(shown.reason.as_deref(), Some("还在等它"));
+    assert_eq!(shown.r#for[0].item.as_deref(), Some(other.as_str()));
+    assert_eq!(test.no(hand_over("T0001.1")).0, Code::Flagged);
+    // Back to its beginning needs no such thing.
+    test.done("human", why("T0001.1", "put_back"));
+    test.done("human", unflag("T0001"));
+    assert!(test.page("T0001").flag.is_none());
+
+    // Others flag only where they have a task.
+    test.done("pm", dispatch_as("T0001.1", "task-investigator"));
+    test.done(&study, flag("T0001.1", "x", Some("pm")));
+    test.done("human", unflag("T0001.1"));
+    test.done(&study, start("T0001.1"));
+    test.done("human", flag("T0001", "x", None));
+    assert_eq!(test.refused(&study, submit("T0001.1")).error, Code::Flagged);
+    assert_eq!(
+        test.refused(&study, flag(&other, "x", None)).error,
+        Code::NotAssigned
+    );
+}
+
+#[test]
+fn what_the_ledger_called_blocked_can_be_taken_away() {
+    let mut test = Test::with_task();
+    test.done("pm", state("T0001", TaskState::Doing, None));
+    test.done("pm", state("T0001", TaskState::Blocked, Some("x")));
+    assert_eq!(test.no(begin("T0001.1", "study-a")).0, Code::Flagged);
+    test.done("human", unflag("T0001"));
+    assert_eq!(test.item("T0001", &[])["state"], "doing");
+}
+
+#[test]
+fn the_page_says_what_stops_each_button() {
+    let mut test = Test::with_task();
+    let page = test.page("T0001");
+    assert_eq!(
+        refused(&page.tasks[0]),
+        [("start", None), ("leave_out", None)]
+    );
+    assert_eq!(
+        refused(&page.tasks[1]),
+        [("start", Some(Need::BeforeDone)), ("leave_out", None)]
+    );
+    let study = test.agent("task-investigator");
+    test.done("human", begin("T0001.1", &study));
+    test.done("human", hand_over("T0001.1"));
+    let page = test.page("T0001");
+    assert_eq!(refused(&page.tasks[0]), [("pass", None), ("return", None)]);
+}
+
+#[test]
+fn the_later_of_two_changes_is_refused() {
+    let mut test = Test::with_task();
+    let study = test.agent("task-investigator");
+    test.done("human", begin("T0001.1", &study));
+    test.done("human", hand_over("T0001.1"));
+    let read = test.item("T0001.1", &[])["version"].clone();
+    let pass = shift("T0001.1", json!({ "transition": "pass", "version": read }));
+    // Returned and handed over anew: what is to be passed was never seen.
+    test.done("human", why("T0001.1", "return"));
+    test.done("human", hand_over("T0001.1"));
+    let refused = test.refused("human", pass);
+    assert_eq!(refused.error, Code::VersionConflict);
+    assert!(refused.message.contains("被用户改过"), "{refused}");
+    assert_eq!(refused.current.unwrap()["state"], "review");
+    // Of two who do the same the second finds another state.
+    test.done("human", step("T0001.1", "pass"));
+    assert_eq!(test.no(step("T0001.1", "pass")).0, Code::BadTransition);
+
+    let day = "2027-01-02";
+    test.done("human", goal(day, "一", None));
+    let read = test.item(day, &[])["version"].as_i64();
+    test.done("human", goal(day, "二", read));
+    let refused = test.refused("human", goal(day, "三", read));
+    assert_eq!(refused.error, Code::VersionConflict);
+    assert_eq!(refused.current.unwrap()["goal"], "二");
+    // Another field was changed since: no matter.
+    test.done("human", choose(day, "T0001", None));
+    assert_eq!(test.item(day, &[])["goal"], "二");
+}
+
+#[test]
+fn an_issue_stands_in_one_sprint_and_a_running_one_asks_why() {
+    let mut test = Test::with_task();
+    let (one, two) = ("2026-12-31", "2027-01-01");
+    let open = |test: &Test, day: &str| {
+        let tasks = test.store.reader().unwrap().sprint(day).unwrap()["tasks"].clone();
+        let open = tasks.as_array().unwrap().iter();
+        open.filter(|t| t["outcome"].is_null()).count()
+    };
+    test.done("human", choose(one, "T0001", None));
+    test.done("human", choose(two, "T0001", None));
+    assert_eq!((open(&test, one), open(&test, two)), (0, 1));
+    test.done("human", choose(one, "T0001", None));
+    test.done("human", goal(one, "推送", None));
+    test.done("human", Request::StartSprint { sprint: one.into() });
+    assert_eq!(test.item("T0001", &[])["sprint"], one);
+
+    // Out of the running one, whose goal stands.
+    let words = "Sprint 2026-12-31 已经开始，目标已定：加入或移出事项要写原因。";
+    assert_eq!(
+        test.no(choose(two, "T0001", None)),
+        (Code::SprintScope, words.into())
+    );
+    assert_eq!(
+        (open(&test, one), open(&test, two)),
+        (1, 0),
+        "all or nothing"
+    );
+    test.done("human", choose(two, "T0001", Some("明天做")));
+    assert_eq!((open(&test, one), open(&test, two)), (0, 1));
+    assert_eq!(test.item("T0001", &[])["sprint"], Value::Null);
+    assert_eq!(test.no(choose(one, "T0001", None)).0, Code::SprintScope);
+    test.done("human", choose(one, "T0001", Some("还是今天")));
+    let out = |why: Option<&str>| Request::UnchooseTask {
+        sprint: one.into(),
+        task: "T0001".into(),
+        why: why.map(Into::into),
+    };
+    assert_eq!(test.no(out(None)).0, Code::SprintScope);
+    test.done("human", out(Some("不急")));
+    assert_eq!(open(&test, one), 0);
+}
+
+#[test]
+fn a_sprint_is_started_and_ended_by_hand() {
+    let mut test = Test::with_task();
+    // START is 2026-12-31 after 09:00.
+    let (today, next, later) = ("2026-12-31", "2027-01-01", "2027-01-03");
+    let start = |day: &str| Request::StartSprint { sprint: day.into() };
+    assert_eq!(
+        test.no(start(today)),
+        (
+            Code::SprintScope,
+            "Sprint 2026-12-31 还没有事项，不能开始。".into()
+        )
+    );
+    test.done("human", goal(today, "推送", None));
+    assert_eq!(test.no(start(today)).0, Code::SprintScope);
+    test.done("human", choose(today, "T0001", None));
+    test.done("human", start(today));
+    let other = test.add_task(json!({ "title": "B" }));
+    test.done("human", choose(next, &other, None));
+    test.done("human", choose(later, &other, None));
+    assert_eq!(
+        test.no(start(later)),
+        (
+            Code::BadTransition,
+            "Sprint 2026-12-31 还在进行，先结束它。".into()
+        )
+    );
+    assert_eq!(test.no(end(next)).0, Code::BadTransition);
+
+    test.done("human", end(today));
+    let over = test.item(today, &[]);
+    let now = test.now.load(Ordering::SeqCst);
+    assert_eq!(
+        (
+            &over["state"],
+            &over["reached"],
+            &over["reason"],
+            &over["to"]
+        ),
+        (&json!("closed"), &json!(1), &json!("都做完了"), &json!(now))
+    );
+    // What is not done is in the backlog, its state as it was.
+    let issue = test.item("T0001", &[]);
+    assert_eq!(
+        (&issue["sprint"], &issue["state"]),
+        (&Value::Null, &json!("todo"))
+    );
+    assert_eq!(test.no(end(today)).0, Code::BadTransition);
+    assert_eq!(test.no(start(today)).0, Code::BadTransition);
+
+    // The clock begins none before its time, and leaves alone what was begun by hand.
+    test.done("server", Request::Clock {});
+    let state = |test: &Test, day: &str| test.item(day, &[])["state"].clone();
+    assert_eq!(
+        test.no(start(later)),
+        (
+            Code::BadTransition,
+            "Sprint 2027-01-03 最早可以提前一天开始。".into()
+        )
+    );
+    test.done("human", choose(next, &other, None));
+    test.done("human", start(next));
+    test.done("server", Request::Clock {});
+    assert_eq!(
+        (state(&test, today), state(&test, next)),
+        (json!("closed"), json!("active"))
+    );
+    test.later(DAY);
+    test.done("server", Request::Clock {});
+    assert_eq!(state(&test, next), "active");
+    test.later(DAY);
+    test.done("server", Request::Clock {});
+    assert_eq!(state(&test, next), "closed");
+
+    // An agent of the team plans no sprint.
+    test.agent("java-engineer");
+    test.done("pm", dispatch_as("T0001.1", "task-investigator"));
+    assert_eq!(test.refused("study-a", end(later)).error, Code::NotAllowed);
+}

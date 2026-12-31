@@ -191,8 +191,12 @@ pub(crate) fn needed(request: &Request) -> Option<Permission> {
         Request::CancelSprint { .. } => Permission::CancelSprint,
         // The clock is the service's own: looked at where it is done.
         Request::Clock {} => return None,
+        // `workflow.toml` says who may: looked at where the task is known.
+        Request::Move { .. } | Request::SetFlag { .. } | Request::TakeFlag { .. } => return None,
         Request::SetGoal { .. }
         | Request::SetReached { .. }
+        | Request::StartSprint { .. }
+        | Request::EndSprint { .. }
         | Request::ChooseTask { .. }
         | Request::UnchooseTask { .. }
         | Request::Join { .. }

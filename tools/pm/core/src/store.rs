@@ -170,6 +170,7 @@ impl Store {
         let roles = roles_of(&tx, request)?;
         permissions::check(&tx, &roles, &user, request)?;
         words::check(&tx, request)?;
+        crate::change::is_of_the_files(&tx, who, request)?;
         crate::ledger::may_change(&tx, request)?;
         let needed = checks::of(&tx, request, &self.places)?;
         let done: Done = requests::apply(&mut tx, &roles, &user, who, request)?;
@@ -323,6 +324,7 @@ impl Store {
         let roles = roles_of(&tx, request)?;
         permissions::check(&tx, &roles, &user, request)?;
         words::check(&tx, request)?;
+        crate::change::is_of_the_files(&tx, who, request)?;
         crate::ledger::may_change(&tx, request)?;
         requests::apply(&mut tx, &roles, &user, who, request)?;
         Ok(()) // the transaction is given up here

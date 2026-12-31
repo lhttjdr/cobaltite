@@ -49,17 +49,20 @@ pub struct Proof {
     missing: Vec<String>,
 }
 
-fn asked(request: &Request) -> Option<(&str, At)> {
-    match request {
+fn asked<'r>(tx: &Tx<'_>, request: &'r Request) -> Result<Option<(&'r str, At)>> {
+    Ok(match request {
         Request::Submit { step, .. } => Some((step, At::Submit)),
         Request::Pass { step, .. } => Some((step, At::Pass)),
+        Request::Move { task, by } if crate::change::needs_checks(tx, task, by)? => {
+            Some((task, At::Submit))
+        }
         _ => None,
-    }
+    })
 }
 
 /// The checks which a request needs; none for most.
 pub(crate) fn of(tx: &Tx<'_>, request: &Request, places: &Places) -> Result<Option<Checks>> {
-    let Some((step, at)) = asked(request) else {
+    let Some((step, at)) = asked(tx, request)? else {
         return Ok(None);
     };
     let place = Place::of(tx, step)?;

@@ -18,7 +18,7 @@ pub(crate) const SETTING: &str = "workflow";
 /// In force until `main` gave one.
 pub(crate) const BUILT_IN: &str = include_str!("../../workflow.toml");
 /// Beside the roles of `roles.toml`: the user itself, who has none.
-const HUMAN: &str = "human";
+pub(crate) const HUMAN: &str = "human";
 
 type Word = Spanned<String>;
 
@@ -538,7 +538,7 @@ impl Workflows {
             .collect()
     }
 
-    fn missing(&self, needs: &[Need], asked: &Asked<'_>) -> Vec<Need> {
+    pub(crate) fn missing(&self, needs: &[Need], asked: &Asked<'_>) -> Vec<Need> {
         let stops = |id: &String| self.flags.iter().any(|f| f.id == *id && f.stops);
         let is_so = |need: &Need| match need {
             // Asked for when it is done.

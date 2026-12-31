@@ -170,6 +170,8 @@ pub(crate) struct Desk<'r> {
     pub templates: HashMap<(String, i64), Template>,
     pub roles: HashMap<String, String>,
     working: Vec<AtWork>,
+    /// Who has which task, when this service rules.
+    assigned: HashMap<(String, String), Fields>,
     pub facts: Facts,
 }
 
@@ -227,6 +229,11 @@ impl<'r> Desk<'r> {
             mirror,
             templates,
             roles,
+            assigned: if mirror {
+                HashMap::new()
+            } else {
+                crate::change::assigned(reader.connection())?
+            },
             working: around.agents.since(around.now - LONG_AGO),
             reader,
             around,
@@ -329,6 +336,7 @@ impl<'r> Desk<'r> {
             .enumerate()
             .map(|(n, p)| (p.id, (n, p.points)))
             .collect();
+        let flags = crate::change::open_flags(self.reader.connection())?;
         let mut found = Vec::new();
         for row in rows {
             let id = text(&row, "id").to_owned();
@@ -365,9 +373,16 @@ impl<'r> Desk<'r> {
             if whole.file == "blocked" {
                 whole.flag = Some(self.flag(&id, &row)?);
             }
+            if let Some(flag) = flags.get(&id) {
+                whole.flag = Some(Flag {
+                    of_issue: true,
+                    ..flag.clone()
+                });
+            }
             for step in steps.remove(&id).unwrap_or_default() {
                 let definition = template.and_then(|t| t.step(text(&step, "key")));
-                let task = self.task(&step, definition, own, &mut whole);
+                let mut task = self.task(&step, definition, own, &mut whole);
+                task.flag = flags.get(text(&step, "id")).cloned();
                 whole.tasks.push(task);
             }
             if let Some(template) = template {
@@ -583,6 +598,29 @@ impl<'r> Desk<'r> {
         }
     }
 
+    /// Whoever has the assignment, with its agent when one is known.
+    fn has_it(&self, task: &TaskRow) -> Option<Holder> {
+        let duty = if task.category == Category::Review {
+            "reviewer"
+        } else {
+            "author"
+        };
+        let row = self.assigned.get(&(step_id(&task.id), duty.to_owned()))?;
+        let agent = word(row, "agent_id");
+        let at_work = self
+            .working
+            .iter()
+            .find(|a| Some(&a.agent) == agent.as_ref());
+        Some(Holder {
+            user: word(row, "name"),
+            role: text(row, "role").into(),
+            role_label: self.role(text(row, "role")).label,
+            alive: at_work.is_some_and(|a| self.around.now - a.seen < QUIET),
+            seen: at_work.map(|a| a.seen),
+            agent,
+        })
+    }
+
     /// Who is at the tasks in work now.
     fn holders(&self, whole: &mut Whole, template: &Template) {
         for task in &mut whole.tasks {
@@ -594,6 +632,10 @@ impl<'r> Desk<'r> {
                 Category::Doing => &step.author,
                 _ => continue,
             };
+            if !self.mirror {
+                task.holder = self.has_it(task);
+                continue;
+            }
             let is_it = |a: &&AtWork| {
                 self.at_work(a) && roles.contains(&a.role) && a.issues.contains(&whole.id)
             };
@@ -637,7 +679,7 @@ impl<'r> Desk<'r> {
         }
         // The flag of an issue shows on each of its tasks which is not done.
         for task in whole.tasks.iter_mut().filter(|t| is_open(t)) {
-            task.flag.clone_from(&whole.flag);
+            task.flag = task.flag.take().or_else(|| whole.flag.clone());
         }
     }
 

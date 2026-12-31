@@ -15,6 +15,7 @@ fn goal(day: &str, goal: &str, told: Option<&str>) -> Request {
         sprint: day.into(),
         goal: goal.into(),
         told: told.map(Into::into),
+        version: None,
     }
 }
 
