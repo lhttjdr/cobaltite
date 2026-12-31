@@ -2164,3 +2164,26 @@ error: 1 target failed:
 pool-run: 1 build(s) running (t1242-own-part ); waiting
 pool-run: building now
    Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `test` profile [optimized] target(s) in 17.47s
+  Executable tests/call_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/a39a9dc1ddfd1ea7/out/call_cases-a39a9dc1ddfd1ea7)
+  Executable tests/compile.rs (/home/ubuntu/t/debug/build/cobaltite-cli/c46549513f6d1887/out/compile-c46549513f6d1887)
+  Executable tests/directive_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/e9ff3c4296cb908d/out/directive_cases-e9ff3c4296cb908d)
+  Executable tests/flow_trace.rs (/home/ubuntu/t/debug/build/cobaltite-cli/4eef935733bad5a8/out/flow_trace-4eef935733bad5a8)
+  Executable tests/java_names.rs (/home/ubuntu/t/debug/build/cobaltite-cli/15297a3b15e27fcd/out/java_names-15297a3b15e27fcd)
+  Executable tests/policy_of_file.rs (/home/ubuntu/t/debug/build/cobaltite-cli/f7b33e827c024e34/out/policy_of_file-f7b33e827c024e34)
+  Executable tests/rules.rs (/home/ubuntu/t/debug/build/cobaltite-cli/0a95272fa7262aee/out/rules-0a95272fa7262aee)
+  Executable tests/table_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/40033ab7fdb60ffe/out/table_cases-40033ab7fdb60ffe)
+  Executable tests/two_runs.rs (/home/ubuntu/t/debug/build/cobaltite-cli/676dd59c8b95e1fd/out/two_runs-676dd59c8b95e1fd)
+  Executable tests/unspecified.rs (/home/ubuntu/t/debug/build/cobaltite-cli/6c85b4b903bfec66/out/unspecified-6c85b4b903bfec66)
+  Executable tests/user_rules.rs (/home/ubuntu/t/debug/build/cobaltite-cli/e48252b41bb549e1/out/user_rules-e48252b41bb549e1)
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+    Finished `test` profile [optimized] target(s) in 0.32s
+     Running tests/call_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/a39a9dc1ddfd1ea7/out/call_cases-a39a9dc1ddfd1ea7)
+
+running 13 tests
+test not_yet::what_is_shown_before_a_stop_is_the_beginning_of_the_output ... ok
+test selection::selection_of_cases ... ok
+test the_guide_on_move_measured ... ok
+test table_and_cases ... ok
+    Finished `dev` profile [optimized] target(s) in 0.25s
