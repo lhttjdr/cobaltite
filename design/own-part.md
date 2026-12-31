@@ -81,7 +81,7 @@ No place of `cobaltite-semantics` asks `first_below (…, "referenceModifier")`.
 - **The lowering needs no change.** It asks the direct child, and executes the operand as it does with `T (2)`: the same operand written `G::T (…)`, which `types.rs` does not look at, runs right in all three ways (OWP-010). An argument with a prototype is passed by the code of a CALL without one (`prototyped_argument`).
 - **IBM keeps its refusal of an expression with a function as a subscript** (OWP-008); only the wrong message beside it goes.
 - **A part of the operand itself is still a part** when a subscript has one too, and its own length counts, not that of the inner one (OWP-009, 012, 014, 027, 049, 051).
-- **A function or a length in the operand's own part does not make the operand a function** (OWP-036 to 039). `own_below` passes over `referenceModifier` when it is asked for `COMPUTED`, and `length_of_part` finds the bytes: with an integer as the length they are known, whatever the start is; with a function or `LENGTH OF` as the length they are not known before the run. The result is that of the same part with an item N.
+- **A function or a length in the operand's own part does not make the operand a function** (OWP-036 to 039). `own_below` passes over `referenceModifier` when it is asked for `COMPUTED`, and `length_of_part` finds the bytes: with an integer as the length they are known, whatever the start is; with a function as the length its value is not known before the run, and with `LENGTH OF` or `FUNCTION LENGTH` as the length Cobaltite does not work it out yet (OWP-039). The result is that of the same part with an item N.
 - Ruled out: a second function for functions without FUNCTION, and a stop at `function`, which needs one.
 
 ## What changes for users
@@ -133,6 +133,6 @@ Affected are only programs with a reference modification within a subscript, and
 
 ## Known limits
 
-- A part whose length is `LENGTH OF` or `FUNCTION LENGTH` of an item has a length which is known by the page, and is refused as not known before the run (OWP-039), as `known_number` has integers and constants of level 78 only.
+- A part whose length is `LENGTH OF` or `FUNCTION LENGTH` of an item has a length which is known by the page, and Cobaltite does not work it out yet: it is refused as not known before the run (OWP-039), as `known_number` has integers and constants of level 78 only.
 - `local_of` of `types.rs` takes the local item in `FUNCTION ABS (D)` for the operand. No wrong finding by it is known.
 - The size of an argument which is a part is not compared with the parameter (OWP-044).

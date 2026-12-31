@@ -1215,7 +1215,7 @@ today
 
 **These run, which an earlier Cobaltite refused:** arithmetic, `PERFORM … TIMES` and `VARYING`, `GO TO … DEPENDING ON`, `SET … UP BY`, `POINTER` and `COUNT IN` of `STRING` and `UNSTRING`, `INSPECT` and `SET` of pointers. With Micro Focus also:
 
-- a `CALL` with a call prototype or by the header of the program, whose argument has a function or a length in its subscript, or a function as the start of its own reference modification, such as `W(FUNCTION NUMVAL(Q):3)`. As the length of that part, `W(1:FUNCTION NUMVAL(Q))` or `W(1:LENGTH OF P)`, it stays refused, as the length is not known before the run: write a number, `W(1:3)`. Only a call prototype whose parameter has one byte takes it;
+- a `CALL` with a call prototype or by the header of the program, whose argument has a function or a length in its subscript, or a function as the start of its own reference modification, such as `W(FUNCTION NUMVAL(Q):3)`. As the length of that part it stays refused: `W(1:FUNCTION NUMVAL(Q))`, whose length is not known before the run, and `W(1:LENGTH OF P)`, whose length Cobaltite does not work out yet: write a number, `W(1:3)`. Only a call prototype whose parameter has one byte takes it;
 - `UPPER-CASE`, `LOWER-CASE`, `REVERSE` and `TRIM` of characters written `G::Y(…)` or `G(…)::Y` with a function in the subscript.
 
 **These are refused before the run, which ran by accident:**

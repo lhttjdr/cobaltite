@@ -1217,7 +1217,7 @@ today
 
 **以下语句现在能运行，早期 Cobaltite 拒绝它们：** 算术语句、`PERFORM … TIMES` 和 `VARYING`、`GO TO … DEPENDING ON`、`SET … UP BY`、`STRING` 和 `UNSTRING` 的 `POINTER` 与 `COUNT IN`、`INSPECT`，以及指针的 `SET`。使用 Micro Focus 时还有：
 
-- 带调用原型或按程序头进行的 `CALL`，其参数的下标中有函数或长度，或以函数作为自身部分引用的起点，如 `W(FUNCTION NUMVAL(Q):3)`。如果函数或长度是该部分的长度，如 `W(1:FUNCTION NUMVAL(Q))` 或 `W(1:LENGTH OF P)`，仍被拒绝，因为运行前不知道长度：请写数字 `W(1:3)`。只有形参为一个字节的调用原型接受它；
+- 带调用原型或按程序头进行的 `CALL`，其参数的下标中有函数或长度，或以函数作为自身部分引用的起点，如 `W(FUNCTION NUMVAL(Q):3)`。如果函数或长度是该部分的长度，仍被拒绝：`W(1:FUNCTION NUMVAL(Q))` 的长度在运行前未知，而 `W(1:LENGTH OF P)` 的长度 Cobaltite 尚未计算出来：请写数字 `W(1:3)`。只有形参为一个字节的调用原型接受它；
 - 对写成 `G::Y(…)` 或 `G(…)::Y`、下标中有函数的字符项使用 `UPPER-CASE`、`LOWER-CASE`、`REVERSE` 和 `TRIM`。
 
 **以下语句在运行前被拒绝，以前只是碰巧能运行：**
