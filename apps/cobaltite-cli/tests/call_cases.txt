@@ -23991,26 +23991,26 @@ end program ABCDEFGHIJ.
 --- told
 not supported: CHAIN of a name in N with TRUNCCALLNAME"8", as it is not known whether the names of programs in the same source are cut as well, and ABCDEFGHIJ is in the same source
 
-=== calls-1867 ch-identifierlen-item: MF IDENTIFIERLEN"8": CHAIN of an item which can have the word of a PROGRAM-ID cut by IDENTIFIERLEN: refused before the run as CALL of an item does (GUID-E0DE015B HRCDRHCDIR99 HRLHLHPDF902)
+=== calls-1867 ch-identifierlen-item: MF IDENTIFIERLEN"30": CHAIN of an item which can have the word of a PROGRAM-ID cut by IDENTIFIERLEN: refused before the run as CALL of an item does (GUID-E0DE015B HRCDRHCDIR99 HRLHLHPDF902)
 --- status stops dialect MF run yes compiled yes java yes
-$set identifierlen"8"
+$set identifierlen"30"
 identification division.
 program-id. M.
 data division.
 working-storage section.
-01 n pic x(12) value "ABCDEFGHIJ".
+01 n pic x(35) value "ABCDEFGHIJKLMNOPQRSTUVWXYZABCDE".
 procedure division.
 chain n.
 end program M.
 identification division.
-program-id. ABCDEFGHIJ.
+program-id. ABCDEFGHIJKLMNOPQRSTUVWXYZABCDE.
 data division.
 procedure division.
 goback.
-end program ABCDEFGHIJ.
+end program ABCDEFGHIJKLMNOPQRSTUVWXYZABCDE.
 --- out
 --- told
-not supported: CHAIN of a name in N, which can have ABCDEFGHIJ, the word of PROGRAM-ID which IDENTIFIERLEN"8" cuts to ABCDEFGH (GUID-E0DE015B), while this name is not cut (HRCDRHCDIR99): the system then looks for a file with that name (HRLHLHPDF902), which is not known here
+not supported: CHAIN of a name in N, which can have ABCDEFGHIJKLMNOPQRSTUVWXYZABCDE, the word of PROGRAM-ID which IDENTIFIERLEN"30" cuts to ABCDEFGHIJKLMNOPQRSTUVWXYZABCD (GUID-E0DE015B), while this name is not cut (HRCDRHCDIR99): the system then looks for a file with that name (HRLHLHPDF902), which is not known here
 
 === calls-1868 ch-several-entries: CHAIN of a name which is two ENTRY points of programs: refused before the run with the several entry points message (HRLHLHPDF806)
 --- status stops dialect MF run yes compiled yes java yes
