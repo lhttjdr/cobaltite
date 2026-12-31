@@ -561,7 +561,7 @@ A lambda reads only variables which are never set again. Hence:
 
 ## CHAIN and the CHAINING header (Micro Focus)
 
-Cases: CALLS-145 to CALLS-147, CALLS-1793 to CALLS-1810, CALLS-1825 to CALLS-1869, CALLS-1901 to CALLS-1905, CALLS-2010 to CALLS-2091 and STR-189 of [cases/calls.tsv](cases/calls.tsv) and [cases/program-structure.tsv](cases/program-structure.tsv). What a user sees: `docs/using/calls.md`, "CHAIN".
+Cases: CALLS-145 to CALLS-147, CALLS-1793 to CALLS-1810, CALLS-1825 to CALLS-1869, CALLS-1901 to CALLS-1905, CALLS-2010 to CALLS-2091 (the parameter which a longer record redefines: CALLS-2049 to CALLS-2058) and STR-189 of [cases/calls.tsv](cases/calls.tsv) and [cases/program-structure.tsv](cases/program-structure.tsv). What a user sees: `docs/using/calls.md`, "CHAIN".
 
 ### Purpose and limits of the slice
 
@@ -594,7 +594,7 @@ The semantics passes, lint (TERMINATORS; D6) and the graph do not read CHAIN in 
 ### Data and states
 
 - `End::Chain`: `otherwise: Option<BlockId>` = the `ON EXCEPTION`/`ON OVERFLOW` phrase block, followed by a `Jump` to the block after the statement; `None` = a missing target ends the run (HRLHLHPDF806). No `then` and no `returning`: CHAIN never returns. No `letters`: a CHAIN literal has no call prototype; open names use the reading of the run.
-- `Program::parameter_places: Vec<Option<Described>>` (the place with its `Traits`, in the ir Program, filled by `Lowerer::parameter_places()` in `lower.rs` for each name of `parameters` by `self.record(item, node, Length::Returned).ok()`); `Program::parameter_sizes[n]` gives the maximum size of a LINKAGE parameter, and for a parameter copied into WORKING-STORAGE or the FILE SECTION (`Program::copied_parameters`) it is `None`, so `Program::chain_parameter_size(n)` gives `parameter_sizes[n]` or, for such a copied parameter, `parameter_places[n].size`. Together with `parameter_places[n]` it describes parameter `n` for the D1 MOVE: kind and traits of `parameter_places[n]`, size = `Program::chain_parameter_size(n)`. `parameter_sizes[n]` is `None` for a parameter with OCCURS UNBOUNDED (or without a layout); `parameter_places[n]` is `None` when the parameter item has no layout. Both make the refusal "whose kind and fixed length are not known" below (CALLS-1859).
+- `Program::parameter_places: Vec<Option<Described>>` (the place with its `Traits`, in the ir Program, filled by `Lowerer::parameter_places()` in `lower.rs` for each name of `parameters` by `self.record(item, node, Length::Returned).ok()`); `Program::parameter_sizes[n]` gives the maximum size of a LINKAGE parameter, and for a parameter copied into WORKING-STORAGE or the FILE SECTION (`Program::copied_parameters`) it is `None`, so `Program::chain_parameter_size(n)` gives `parameter_sizes[n]` or, for such a copied parameter, `parameter_places[n].size`. Together with `parameter_places[n]` it describes parameter `n` for the D1 MOVE: kind and traits of `parameter_places[n]`, size = `Program::chain_parameter_size(n)`, which is that of the item where [a longer record redefines it](#a-parameter-which-a-longer-record-redefines). `parameter_sizes[n]` is `None` for a parameter with OCCURS UNBOUNDED (or without a layout); `parameter_places[n]` is `None` when the parameter item has no layout. Both make the refusal "whose kind and fixed length are not known" below (CALLS-1859).
 - New-run-unit buffer (D1): in run, `Machine.chain_buffer: Range<usize>`, bytes at the end of `Machine.memory`, outside every program's range, grown when needed and reused at the next CHAIN. In compiled programs, module globals `@chainarg{id}.{n} = internal global [size x i8] zeroinitializer` for parameter `n` of each program `id` that has parameters, plus constant arrays `@chainptrs{id}` (pointers) and `@chainlens{id}` (sizes). Slot sizes and kinds are known to the emitter from `self.programs[id].parameter_places`/`parameter_sizes`, and the kinds enter `Meta::kinds` with `Tables::kind`. `cobaltite_native::VERSION` is 56 because `ProgramMeta` gains `returning` and `parameter_sizes` and `LettersMeta` gains `by`.
 - Run: `Machine.unit_test` (already there) is the D3 flag. `Machine::chain` uses it; no other persistent state is added.
 - Native `Ctx`: `chain_next: Option<ChainNext>` with `ChainNext { program: usize, args: Vec<*const u8>, lens: Vec<u64> }`, `current_args: Vec<*const u8>`, `current_lens: Vec<u64>`, `main_program: usize` (0 at start), `last_program: usize` (0 at start). `Ctx.unit` (already there) is the D3 flag. `active` is 0-based counts as today: `Ctx` starts with `active[0] = 1` and `called[0] = false` (`lib.rs:349`); `cbl_enter` increments and `cbl_came_back` decrements. `cbl_letters` uses `of.by` (`LettersMeta::by`) in `Wanted { by: of.by, .. }` instead of `By::Call`; `cbl_counts_prototype` stays CALL (prototypes are CALL's). In interp `letters.rs`, `wanted` and `settles_call` take `by: By` (and `names_open` takes `by`, no pointer for Call/Chain; CALL passes `By::Call`, CHAIN `By::Chain`).
@@ -686,6 +686,43 @@ The new module `moved.rs` of `cobaltite-ir` has it. It takes no `Lowerer`: the f
 **The sender is described as one of MOVE.** `chain_using` still asks `argument_of`, whose refusals stay, and then takes the place of `sent_value` in place of its own: `argument_of` gives a group with OCCURS DEPENDING ON its longest length (`Length::Passed`), MOVE that of its occurrences (`Length::Sent`), which JUSTIFIED and an edited parameter show (CALLS-2013).
 
 **A parameter with OCCURS DEPENDING ON** gets its longest length, wherever the number is. Is it in the group, the page says so; is it outside, "only that part of the table area that is specified by the value" is used (`HRLHLHPDF40F`), and the value comes with this CHAIN, as another parameter before or behind, or with the first values of the chained program. The group is filled from the left, so the occurrences which the number tells have the same bytes either way, and those behind it are unpredictable by the page: nothing has to wait for the number (CALLS-2044, CALLS-2045).
+
+#### A parameter which a longer record redefines
+
+**The storage of a parameter in the new run unit is as long as the parameter itself, and the MOVE fills all of it.** `01 P PIC 9(3)`, `01 Q REDEFINES P PIC X(10)`, `USING P`: CHAIN USING 123 gives P 3 bytes, `123` (CALLS-2049). A use of Q beyond them stops the run as it does after a `CALL` with an argument of 3 bytes: `Q goes up to byte 10, but the program was called with something of 3 bytes`.
+
+What the storage of the longest record does:
+
+- The storage has the size of the longest record at the place of the parameter (`Program::parameter_sizes`), and the MOVE gets all of it as its receiver. The runtime writes a number, an edited or a floating-point value over the whole receiver it is given.
+- So with Q over it, of 19 kinds of parameter 7 show a wrong value or stop with error 163 (`PIC 9`, `S9`, `SIGN SEPARATE`, COMP-3, COMP, COMP-X: `000`, `000+`, X"0000"; and JUSTIFIED: blanks), 5 end in an internal error (COMP-1, COMP-2, external floating point, numeric-edited, alphanumeric-edited), 2 are right by chance (COMP-5, BINARY-LONG, whose lowest byte comes first), and characters are right in P, while Q shows what the MOVE has to cut: X(5) `abcde` to P PIC X(3) gives Q `abcde     `.
+- A parameter in WORKING-STORAGE (`CHAINING`) is right, as its size is that of its own place.
+
+**The page.** "The chain operation moves the value from each data item referenced in the USING phrase ... to the data item referenced by the corresponding data-name in the USING phrase of the PROCEDURE DIVISION header" (`HRLHLHPDF806`, ED 2.1 en): the receiver is P, not what redefines it. For more than that: "If this description defines a greater number of character positions than the corresponding data item in the activating element, unpredictable results can occur" (`HRLHLHDPF602`, the same words in `HRLHLHPDF902`), and CHAIN has the general rules of CALL (`HRLHLHPDF806`). What is behind the item is thus not blanks and not X"00", and there is one rule for it already, that of the storage which is there: no new registered point, and no new words.
+
+**Change.** `Program::chain_parameter_size(n)` alone: `parameter_places[n].place.size` where the size is known today (`parameter_sizes[n]`, or a copied parameter), and `None` as today. Everything else takes its size from there: `chain_slots` and `chained` of the interpreter; `@chainarg`, `@chainnew`, `@chainlens`, `chain_to` and the meta of compiled programs. `parameter_sizes` stays as it is, as `reach_behind` needs the longest record for a `CALL`. A group with OCCURS DEPENDING ON has its longest length in `parameter_places` too (`Length::Returned`), so CALLS-2044 and CALLS-2045 stay. The bytes behind P are then outside the range of the parameter, in `run` by `range`, in compiled programs by the length which `@main` passes.
+
+**Every other place which gives a parameter its value** writes by the item, or writes nothing (tried, or read where it says so):
+
+| Place | What it writes | By which size |
+| --- | --- | --- |
+| first program of a run, `[[parameters]]`: `make_parameters` of the interpreter and `fill_parameters` of compiled programs, Java | the value | the record of the parameter without what redefines it (`given::parameter_record`): `123`, and Q stops with the same words, in the three ways, Micro Focus and IBM (CALLS-2057) |
+| the same, `parm` and `COMMAND-LINE-LINKAGE` | a length and the text | as long as the text; no item is asked (read) |
+| the same, PCBs of IMS, `cics.commarea` | their own storage | the mask; the length of the COMMAREA (read) |
+| `CALL` BY REFERENCE and BY CONTENT, `ENTRY` | nothing: the storage, or a copy, is that of the argument | the argument (CALLS-2058; `ENTRY` tried) |
+| `CALL` BY VALUE | the argument, in the system area | the argument (tried) |
+| `CALL` with an argument converted by the header (`converted_argument`) | the value | the formal parameter (read) |
+| a user function | a copy with the size of the parameter | the parameter; a longer record over it is refused: `the function F has Q, which is longer than the parameter P` (tried) |
+| a parameter in WORKING-STORAGE or the FILE SECTION, by CALL or CHAIN | the bytes of the parameter | the item (CALLS-2055) |
+| `CHAIN` in Java, to an entry point, to a program compiled apart | | refused; one run is one compilation |
+
+**What stops or changes** (Micro Focus, `run` and compiled programs):
+
+| Programs | Before | Now | Remedy, tried in run and compiled |
+| --- | --- | --- | --- |
+| P is a number, a numeric-edited or floating-point item, or JUSTIFIED, with a longer Q over it | wrong value, error 163 or an internal error | the value of the MOVE | |
+| P holds characters, or is a group, and the program uses Q beyond P | blanks, and what did not fit into P | the run stops where Q is used beyond P, also as the operand of a `CHAIN` or as the argument of a `CALL` used there beyond P | name the longer record in the header and let the shorter redefine it: `01 Q PIC X(10). 01 P REDEFINES Q PIC 9(3).`, `USING Q`: `123` and `123       ` (CALLS-2054) |
+
+Told in `docs/using/calls.md`, "Programs whose CHAIN USING stops or gives another value", in the two tables there, and `docs/using/other-results.md` in the row of CHAIN (en, zh, ja).
 
 #### At the statement
 
