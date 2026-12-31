@@ -1,3 +1,104 @@
 pool-run: waiting, place 1: 2 machines ending too soon for a run of 20 minutes, 1 machine full, 2 machines held for b310, 1 machine held for b311
 pool-run: waiting, place 1: 2 machines ending too soon for a run of 20 minutes, 2 machines held for b310, 1 machine held for b311, 1 machine without a free place
 pool-run: took i-020bc103dc1d38239 (0 other runs there)
+SOUND  without a fault: go.sh 465 466 467 468 469 473 476 477 478 461 463 418 419 462 ends with 0
+        TOTAL 129 runs, judged 129, equal 129, different 0
+        GO: all equal
+RED    (ways) a new case is lost: go.sh 476 ends with 1
+        TOTAL 3 runs, judged 3, equal 3, different 0
+        FAULT 476: 3 ways, expected 6
+        GO: FAILED
+RED    (T1391) the value goes over the whole longer record: go.sh 467 ends with 1
+        DIFF  467-reach r exit=0 out='[000]\n[AB12  ]\n'
+              ! output '[000]\n[AB12  ]\n', expected '[AB1]\n[AB12  ]\n'
+        DIFF  467-beyond r exit=255 out='[000]\n'
+              ! output '[000]\n', expected '[AB1]\n'
+        TOTAL 6 runs, judged 6, equal 4, different 2
+        GO: FAILED
+RED    (T1391) the record is used beyond what was passed: go.sh 467 ends with 1
+        DIFF  467-beyond r exit=0 out='[AB1]\n[AB12   ]\n'
+              ! exit 0, expected 255
+        TOTAL 6 runs, judged 6, equal 5, different 1
+        GO: FAILED
+RED    (T1232) Java goes on where the parameter reaches undefined bytes: go.sh 465 ends with 1
+        DIFF  465-guide r exit=0 out='KEY ABC\nNOT THERE\n'
+              ! not told: what is after K in its record is used by SHOWALL, whose parameter B is longer, but READ left it undefined
+        DIFF  465-cancel r exit=0 out='KEY ABC\nNOT THERE\n'
+              ! not told: what is after K in its record is used by SHOWALL, whose parameter B is longer, but READ left it undefined
+        DIFF  465-unused r exit=0 out='KEY ABC\nNOT THERE\n'
+              ! not told: what is after K in its record is used by SHOWALL, whose parameter B is longer, but READ left it undefined
+        DIFF  465-unused-cancel r exit=0 out='KEY ABC\nNOT THERE\n'
+RED    (T1369) CHAIN shows what ACCEPT left undefined, without a word: go.sh 466 ends with 1
+        DIFF  466 r exit=0 out='[OLD ]\n'
+              ! not told: FROM ENVIRONMENT left it undefined
+        TOTAL 6 runs, judged 6, equal 5, different 1
+        GO: FAILED
+RED    (T1306) a COPY in a comment-entry has an edge: go.sh 469 ends with 1
+        DIFF  469-there-IBM G exit=0
+              ! COPIES [['COPY', 3, '?WHO']], expected []
+        DIFF  469-missing-IBM G exit=0
+              ! COPIES [['COPY', 3, '?WHO']], expected []
+        DIFF  469-there-MF G exit=0
+              ! COPIES [['COPY', 3, '?WHO']], expected []
+        DIFF  469-missing-MF G exit=0
+RED    (T1306) a COPY in a comment-entry is told as missing: go.sh 469 ends with 1
+        DIFF  469-there-IBM k exit=0
+              ! told, but should not be: WHO
+        DIFF  469-missing-IBM k exit=0
+              ! told, but should not be: WHO
+        DIFF  469-there-MF k exit=0
+              ! told, but should not be: WHO
+        DIFF  469-missing-MF k exit=0
+RED    (T1285) the CALL with flags 128 writes the buffer: go.sh 473 ends with 1
+        DIFF  473-size G exit=0
+              ! uses of CBL_READ_FILE: has ['BUF'], 1 statements
+        TOTAL 3 runs, judged 3, equal 2, different 1
+        GO: FAILED
+RED    (T1282) the contained program waits as the outer one: go.sh 476 ends with 1
+        DIFF  476-status r exit=3 out=''
+              ! exit 3, expected 0
+        TOTAL 6 runs, judged 6, equal 5, different 1
+        GO: FAILED
+RED    (T1339) the second function gets the result of the first: go.sh 478 ends with 1
+        DIFF  478 r exit=0 out='00054\n00006\n0054\n'
+              ! output '00054\n00006\n0054\n', expected '00054\n00010\n0054\n'
+        TOTAL 9 runs, judged 9, equal 8, different 1
+        GO: FAILED
+RED    (T1339) the operand without a value is taken as it is: go.sh 477 ends with 1
+        DIFF  477-reached r exit=0 out='M\n00007\n'
+              ! exit 0, expected 3
+        DIFF  477-argument r exit=0 out='M\n00007\n'
+              ! exit 0, expected 3
+        TOTAL 9 runs, judged 9, equal 7, different 2
+        GO: FAILED
+RED    (T1402) 9.0 is refused as it was: go.sh 461 ends with 1
+        DIFF  461-9.0 r exit=1 out=''
+              ! exit 1, expected 0
+        TOTAL 6 runs, judged 6, equal 5, different 1
+        GO: FAILED
+RED    (T1402) 9.0 does as 2.3 Update 2: go.sh 461 ends with 1
+        DIFF  461-9.0 r exit=0 out='[  AAA]\n'
+              ! output '[  AAA]\n', expected '[     ]\n'
+        TOTAL 6 runs, judged 6, equal 5, different 1
+        GO: FAILED
+RED    (T1402) one case of the old ones is another at 9.0: go.sh 460 ends with 1
+        DIFF  410-fits r exit=0 out='M\nabcx\n'
+        DIFF  452 r exit=0 out='new abcx\n'
+        DIFF  468-named r exit=0 out='[abc][abcxe     ]\n'
+        TOTAL 363 runs, judged 363, equal 360, different 3
+        GO: FAILED
+RED    (T1228) CANCEL forgets the marks: go.sh 418 ends with 1
+        DIFF  418-IBM r exit=0 out='READ AB|\nALL  AB          |\n'
+              ! exit 0, expected 3
+        DIFF  418-MF r exit=0 out='ALL  AB          |\n'
+              ! exit 0, expected 3
+        TOTAL 18 runs, judged 18, equal 16, different 2
+        GO: FAILED
+RED    (T1228) the use of what INITIALIZE left is not told: go.sh 418 ends with 1
+        DIFF  418-IBM-initialize r exit=0 out='READ AB|\nALL              |\n'
+              ! not told: R is used, with bytes which INITIALIZE of R left as they were, without a value, as those of FILLER, of an index data item or a pointer, or of an item which REPLACING does not name: READ of a shorter record or ACCEPT ... FROM ENVIRONMENT witho
+        DIFF  418-MF-remedy r exit=0 out='none\n'
+        TOTAL 18 runs, judged 18, equal 16, different 2
+        GO: FAILED
+FAULTS: all red
+pool-run: sccache: Compile requests 0 Cache hits 0 Cache misses 0 Non-cacheable calls 0 

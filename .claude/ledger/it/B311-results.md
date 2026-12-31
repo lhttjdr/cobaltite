@@ -1,6 +1,6 @@
 # B311: joins and results
 
-State at 08:35, 2027-01-01. Tip 218296dd69, all members but T1402 and T1390 joined; the workspace with its tests compiles with 0 warnings, the text step is clean. Branch batch311, worktree `/home/demo/Workspaces/koopa-rs-b311`, from batch310 at 6445da55d4. The first join check never ran: the source could not be unpacked on the machine. It runs on 218296dd69 since 08:35, on i-080b1e9fad9866f98 (reserved b311), base 6445da55d4. No full test before the PM says so.
+State at 08:43, 2027-01-01. Tip 218296dd69, all members but T1402 and T1390 joined; the workspace with its tests compiles with 0 warnings, the text step is clean. Branch batch311, worktree `/home/demo/Workspaces/koopa-rs-b311`, from batch310 at 6445da55d4. The first join check never ran: the source could not be unpacked on the machine. It runs on 218296dd69 since 08:43, on i-080b1e9fad9866f98 (reserved b311), base 6445da55d4. No full test before the PM says so.
 
 | Member | Commit | Conflicts, and how they were resolved |
 | --- | --- | --- |
