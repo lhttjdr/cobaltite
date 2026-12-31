@@ -2,7 +2,7 @@
 id: T1396
 title: "Speed of compiled programs with memory that has no value yet: 14.5 % slower since T1125 (delivery 308)"
 short: "编译后的程序：内存没赋过值时慢 14.5%，要降下来"
-state: doing
+state: review
 priority: high
 size: S
 estimate_h: 2
@@ -21,6 +21,8 @@ claims: [crates/cobaltite-llvm/, crates/cobaltite-native/]
 - Done: at most 5 % over 307, better 2 %, both loops; object tests, checks tables, three_ways; review.
 
 ## Log
+
+- 2027-01-01 04:01 pm: 9ccbcf715c reviewed, PASS; in batch308
 
 - 2027-01-01 03:40 pm: the user: "修好": delivery 308 is pushed only with this
 

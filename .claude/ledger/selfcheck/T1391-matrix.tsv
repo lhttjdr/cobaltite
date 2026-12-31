@@ -1,0 +1,90 @@
+where the value comes from	parameter	over it	use	way	today	answered by
+CHAIN USING	9	X(10)	P and Q shown	run, compiled (same)	0 [000]~[0000000123]~	CALLS-2049
+CHAIN USING	9 in WORKING-STORAGE	X(10)	P and Q shown	run, compiled (same)	0 [123]~[123\x00\x00\x00\x00\x00\x00\x00]~	CALLS-2055
+CHAIN USING	9	nothing	P and Q shown	run, compiled (same)	0 [123]~	CALLS-2010 to 2042
+CHAIN USING	9 in WORKING-STORAGE	nothing	P and Q shown	run, compiled (same)	0 [123]~	CALLS-2015
+CHAIN USING	s9	X(10)	P and Q shown	run, compiled (same)	0 [000+]~[000000001r]~	CALLS-2049
+CHAIN USING	s9 in WORKING-STORAGE	X(10)	P and Q shown	run, compiled (same)	0 [012-]~[01r\x00\x00\x00\x00\x00\x00\x00]~	CALLS-2055
+CHAIN USING	s9	nothing	P and Q shown	run, compiled (same)	0 [012-]~	CALLS-2010 to 2042
+CHAIN USING	s9 in WORKING-STORAGE	nothing	P and Q shown	run, compiled (same)	0 [012-]~	CALLS-2015
+CHAIN USING	sep	X(10)	P and Q shown	run, compiled (same)	3  chain-sep-long.cbl:18:1: P does not have a valid number in it, but X"30303030" (error 1	CALLS-2049
+CHAIN USING	sep in WORKING-STORAGE	X(10)	P and Q shown	run, compiled (same)	0 [012-]~[012-\x00\x00\x00\x00\x00\x00]~	CALLS-2055
+CHAIN USING	sep	nothing	P and Q shown	run, compiled (same)	0 [012-]~	CALLS-2010 to 2042
+CHAIN USING	sep in WORKING-STORAGE	nothing	P and Q shown	run, compiled (same)	0 [012-]~	CALLS-2015
+CHAIN USING	pack	X(10)	P and Q shown	run, compiled (same)	3  chain-pack-long.cbl:18:1: P does not have a valid number in it, but X"0000" (error 163,	CALLS-2049
+CHAIN USING	pack in WORKING-STORAGE	X(10)	P and Q shown	run, compiled (same)	0 [-012]~[\x01-\x00\x00\x00\x00\x00\x00\x00\x00]~	CALLS-2055
+CHAIN USING	pack	nothing	P and Q shown	run, compiled (same)	0 [-012]~	CALLS-2010 to 2042
+CHAIN USING	pack in WORKING-STORAGE	nothing	P and Q shown	run, compiled (same)	0 [-012]~	CALLS-2015
+CHAIN USING	comp	X(10)	P and Q shown	run, compiled (same)	0 [-0001]~[ÿÿÿÿÿÿÿÿÿô]~	CALLS-2049
+CHAIN USING	comp in WORKING-STORAGE	X(10)	P and Q shown	run, compiled (same)	0 [-0012]~[ÿô\x00\x00\x00\x00\x00\x00\x00\x00]~	CALLS-2055
+CHAIN USING	comp	nothing	P and Q shown	run, compiled (same)	0 [-0012]~	CALLS-2010 to 2042
+CHAIN USING	comp in WORKING-STORAGE	nothing	P and Q shown	run, compiled (same)	0 [-0012]~	CALLS-2015
+CHAIN USING	comp5	X(10)	P and Q shown	run, compiled (same)	0 [-00012]~[ôÿÿÿÿÿÿÿÿÿ]~	CALLS-2049
+CHAIN USING	comp5 in WORKING-STORAGE	X(10)	P and Q shown	run, compiled (same)	0 [-00012]~[ôÿ\x00\x00\x00\x00\x00\x00\x00\x00]~	CALLS-2055
+CHAIN USING	comp5	nothing	P and Q shown	run, compiled (same)	0 [-00012]~	CALLS-2010 to 2042
+CHAIN USING	comp5 in WORKING-STORAGE	nothing	P and Q shown	run, compiled (same)	0 [-00012]~	CALLS-2015
+CHAIN USING	compx	X(10)	P and Q shown	run, compiled (same)	0 [00000]~[\x00\x00\x00\x00\x00\x00\x00\x00\x00\x0c]~	CALLS-2049
+CHAIN USING	compx in WORKING-STORAGE	X(10)	P and Q shown	run, compiled (same)	0 [00012]~[\x00\x0c\x00\x00\x00\x00\x00\x00\x00\x00]~	CALLS-2055
+CHAIN USING	compx	nothing	P and Q shown	run, compiled (same)	0 [00012]~	CALLS-2010 to 2042
+CHAIN USING	compx in WORKING-STORAGE	nothing	P and Q shown	run, compiled (same)	0 [00012]~	CALLS-2015
+CHAIN USING	long	X(10)	P and Q shown	run, compiled (same)	0 [-0000000012]~[ôÿÿÿÿÿÿÿÿÿ]~	CALLS-2049
+CHAIN USING	long in WORKING-STORAGE	X(10)	P and Q shown	run, compiled (same)	0 [-0000000012]~[ôÿÿÿ\x00\x00\x00\x00\x00\x00]~	CALLS-2055
+CHAIN USING	long	nothing	P and Q shown	run, compiled (same)	0 [-0000000012]~	CALLS-2010 to 2042
+CHAIN USING	long in WORKING-STORAGE	nothing	P and Q shown	run, compiled (same)	0 [-0000000012]~	CALLS-2015
+CHAIN USING	c1	X(10)	P and Q shown	run, compiled (-6  copy_from_slice:)	101  copy_from_slice: source slice length (4) does not match destination slice length (10)	CALLS-2049
+CHAIN USING	c1 in WORKING-STORAGE	X(10)	P and Q shown	run, compiled (same)	0 [-.12000000E 02]~[\x00\x00@Á\x00\x00\x00\x00\x00\x00]~	CALLS-2055
+CHAIN USING	c1	nothing	P and Q shown	run, compiled (same)	0 [-.12000000E 02]~	CALLS-2010 to 2042
+CHAIN USING	c1 in WORKING-STORAGE	nothing	P and Q shown	run, compiled (same)	0 [-.12000000E 02]~	CALLS-2015
+CHAIN USING	c2	X(10)	P and Q shown	run, compiled (-6  copy_from_slice:)	101  copy_from_slice: source slice length (8) does not match destination slice length (10)	CALLS-2049
+CHAIN USING	c2 in WORKING-STORAGE	X(10)	P and Q shown	run, compiled (same)	0 [-.120000000000000000E 02]~[\x00\x00\x00\x00\x00\x00(À\x00\x00]~	CALLS-2055
+CHAIN USING	c2	nothing	P and Q shown	run, compiled (same)	0 [-.120000000000000000E 02]~	CALLS-2010 to 2042
+CHAIN USING	c2 in WORKING-STORAGE	nothing	P and Q shown	run, compiled (same)	0 [-.120000000000000000E 02]~	CALLS-2015
+CHAIN USING	ef	X(10)	P and Q shown	run, compiled (-6  copy_from_slice:)	101  copy_from_slice: source slice length (8) does not match destination slice length (10)	CALLS-2049
+CHAIN USING	ef in WORKING-STORAGE	X(10)	P and Q shown	run, compiled (same)	0 [-1.2E+01]~[-1.2E+01\x00\x00]~	CALLS-2055
+CHAIN USING	ef	nothing	P and Q shown	run, compiled (same)	0 [-1.2E+01]~	CALLS-2010 to 2042
+CHAIN USING	ef in WORKING-STORAGE	nothing	P and Q shown	run, compiled (same)	0 [-1.2E+01]~	CALLS-2015
+CHAIN USING	ed	X(10)	P and Q shown	run, compiled (-6  copy_from_slice:)	101  copy_from_slice: source slice length (3) does not match destination slice length (10)	CALLS-2049
+CHAIN USING	ed in WORKING-STORAGE	X(10)	P and Q shown	run, compiled (same)	0 [ 12]~[ 12\x00\x00\x00\x00\x00\x00\x00]~	CALLS-2055
+CHAIN USING	ed	nothing	P and Q shown	run, compiled (same)	0 [ 12]~	CALLS-2010 to 2042
+CHAIN USING	ed in WORKING-STORAGE	nothing	P and Q shown	run, compiled (same)	0 [ 12]~	CALLS-2015
+CHAIN USING	xbx	X(10)	P and Q shown	run, compiled (-6  copy_from_slice:)	101  copy_from_slice: source slice length (3) does not match destination slice length (10)	CALLS-2049
+CHAIN USING	xbx in WORKING-STORAGE	X(10)	P and Q shown	run, compiled (same)	0 [a b]~[a b\x00\x00\x00\x00\x00\x00\x00]~	CALLS-2055
+CHAIN USING	xbx	nothing	P and Q shown	run, compiled (same)	0 [a b]~	CALLS-2010 to 2042
+CHAIN USING	xbx in WORKING-STORAGE	nothing	P and Q shown	run, compiled (same)	0 [a b]~	CALLS-2015
+CHAIN USING	x	X(10)	P and Q shown	run, compiled (same)	0 [abc]~[abcde     ]~	CALLS-2049
+CHAIN USING	x in WORKING-STORAGE	X(10)	P and Q shown	run, compiled (same)	0 [abc]~[abc\x00\x00\x00\x00\x00\x00\x00]~	CALLS-2055
+CHAIN USING	x	nothing	P and Q shown	run, compiled (same)	0 [abc]~	CALLS-2010 to 2042
+CHAIN USING	x in WORKING-STORAGE	nothing	P and Q shown	run, compiled (same)	0 [abc]~	CALLS-2015
+CHAIN USING	xs	X(10)	P and Q shown	run, compiled (same)	0 [a  ]~[a         ]~	CALLS-2049
+CHAIN USING	xs in WORKING-STORAGE	X(10)	P and Q shown	run, compiled (same)	0 [a  ]~[a  \x00\x00\x00\x00\x00\x00\x00]~	CALLS-2055
+CHAIN USING	xs	nothing	P and Q shown	run, compiled (same)	0 [a  ]~	CALLS-2010 to 2042
+CHAIN USING	xs in WORKING-STORAGE	nothing	P and Q shown	run, compiled (same)	0 [a  ]~	CALLS-2015
+CHAIN USING	just	X(10)	P and Q shown	run, compiled (same)	0 [   ]~[        ab]~	CALLS-2049
+CHAIN USING	just in WORKING-STORAGE	X(10)	P and Q shown	run, compiled (same)	0 [ ab]~[ ab\x00\x00\x00\x00\x00\x00\x00]~	CALLS-2055
+CHAIN USING	just	nothing	P and Q shown	run, compiled (same)	0 [ ab]~	CALLS-2010 to 2042
+CHAIN USING	just in WORKING-STORAGE	nothing	P and Q shown	run, compiled (same)	0 [ ab]~	CALLS-2015
+CHAIN USING	a	X(10)	P and Q shown	run, compiled (same)	0 [ab ]~[ab        ]~	CALLS-2049
+CHAIN USING	a in WORKING-STORAGE	X(10)	P and Q shown	run, compiled (same)	0 [ab ]~[ab \x00\x00\x00\x00\x00\x00\x00]~	CALLS-2055
+CHAIN USING	a	nothing	P and Q shown	run, compiled (same)	0 [ab ]~	CALLS-2010 to 2042
+CHAIN USING	a in WORKING-STORAGE	nothing	P and Q shown	run, compiled (same)	0 [ab ]~	CALLS-2015
+CHAIN USING	grp	X(10)	P and Q shown	run, compiled (same)	0 [abc]~[abcde     ]~	CALLS-2049
+CHAIN USING	grp in WORKING-STORAGE	X(10)	P and Q shown	run, compiled (same)	0 [abc]~[abc\x00\x00\x00\x00\x00\x00\x00]~	CALLS-2055
+CHAIN USING	grp	nothing	P and Q shown	run, compiled (same)	0 [abc]~	CALLS-2010 to 2042
+CHAIN USING	grp in WORKING-STORAGE	nothing	P and Q shown	run, compiled (same)	0 [abc]~	CALLS-2015
+CHAIN USING	grpn	X(10)	P and Q shown	run, compiled (same)	0 [012+]~[012       ]~	CALLS-2049
+CHAIN USING	grpn in WORKING-STORAGE	X(10)	P and Q shown	run, compiled (same)	0 [012+]~[012\x00\x00\x00\x00\x00\x00\x00]~	CALLS-2055
+CHAIN USING	grpn	nothing	P and Q shown	run, compiled (same)	0 [012+]~	CALLS-2010 to 2042
+CHAIN USING	grpn in WORKING-STORAGE	nothing	P and Q shown	run, compiled (same)	0 [012+]~	CALLS-2015
+CHAIN USING	9(3)	X(10)	MOVE to Q	run, compiled	P changed	CALLS-2050
+CHAIN USING	9(3)	X(10)	Q passed on by CHAIN and P by CALL	run, compiled	runs with blanks	CALLS-2053
+CHAIN USING	two parameters	X(10) over the first	P, R, Q	run, compiled	000 wxyz	CALLS-2051
+CHAIN USING	S9(5) COMP-5, TRUNC"ACU"	X(10)	P	run, compiled	through the packed number	CALLS-2052
+CHAIN USING	X(5)	shorter, X(2)	P and Q	run, compiled	right	CALLS-2056
+CHAIN USING	group with DEPENDING ON	X(10)	P	run, compiled	right	CALLS-2056
+[[parameters]]	9(3)	X(10)	P, Q, MOVE to Q	run, compiled, Java; MF, IBM	P right, Q stops	CALLS-2057
+CALL BY REFERENCE	9(3)	X(10)	P, Q	run, compiled, Java; MF, IBM	P right, Q stops, Java refuses	CALLS-2058
+CALL BY VALUE	S9(4) COMP-5	X(4)	P	run, compiled, Java	right	none: the argument lies in the system area as it is, nothing is written by the size of the parameter (HRLHLHPDF804)
+ENTRY	9(3)	X(10)	P	run, compiled	right	none: it is the storage of the argument, as CALLS-2058
+user function	9(3)	X(10)		run, compiled, Java	refused	none: refused before anything runs, "Q, which is longer than the parameter P"
+CHAIN USING	any	any		Java	refused	none: Java refuses CHAIN (CALLS-145)
+CHAIN USING	any	any		check, lint, graph	nothing told	none: a use of Q is told only at run time, as after a CALL; check.calls.chain is for the CHAIN alone

@@ -217,3 +217,7 @@ User 2026-12-31: a service like Jira for the PM to manage tasks, with screens an
 - A delivery is no concept of its own: it is an ordinary issue ("交付 309") with tasks 合并, 集成测试, 文档检查, 推送; the issues it carries are linked to it (包含). No page and no menu entry 交付.
 - Taken as decided with it, as proposed: 评审中 is a state; all tasks done = 完成 also before the push, marked 未推送; a sixth epic 其他方言.
 - Screens are coded now: board, backlog, issue and task page first, on the live data (koopa-rs-t1297-ui, branch t1297-ui).
+
+### User, 2027-01-01 04:03: file names must open
+
+- "task的详细，comment等等提到的文件，竟然不是连接？无法打开？" Every file, commit, issue, task, delivery and case row named in a text is a link; files open in a viewer with line numbers, commits with their diff. Server: /api/resolve, /api/file, /api/commit (author of 7a); screens: agent of t1297-ui. Before 1g-1 and before the switch.

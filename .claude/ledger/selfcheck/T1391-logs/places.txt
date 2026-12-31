@@ -1,0 +1,30 @@
+par-p-MF | run | 0 '[123]\n' 
+par-p-MF | compiled | 0 '[123]\n' 
+par-p-MF | java | 0 '[123]\n' 
+par-q-MF | run | 3 '[123]\n' par-q-MF.cbl:9:1: Q goes up to byte 10, but the program was called with something of 3 bytes
+par-q-MF | compiled | 3 '[123]\n' par-q-MF.cbl:9:1: Q goes up to byte 10, but the program was called with something of 3 bytes
+par-q-MF | java | 3 '[123]\n' par-q-MF.cbl:9:1: Q goes up to byte 10, but the program was called with something of 3 bytes
+par-w-MF | run | 3 '' par-w-MF.cbl:8:1: Q goes up to byte 10, but the program was called with something of 3 bytes
+par-w-MF | compiled | 3 '' par-w-MF.cbl:8:1: Q goes up to byte 10, but the program was called with something of 3 bytes
+par-w-MF | java | 3 '' par-w-MF.cbl:8:1: Q goes up to byte 10, but the program was called with something of 3 bytes
+par-p-IBM | run | 0 '[123]\n' 
+par-p-IBM | compiled | 0 '[123]\n' 
+par-p-IBM | java | 0 '[123]\n' 
+par-q-IBM | run | 3 '[123]\n' par-q-IBM.cbl:9:1: Q goes up to byte 10, but the program was called with something of 3 bytes
+par-q-IBM | compiled | 3 '[123]\n' par-q-IBM.cbl:9:1: Q goes up to byte 10, but the program was called with something of 3 bytes
+par-q-IBM | java | 3 '[123]\n' par-q-IBM.cbl:9:1: Q goes up to byte 10, but the program was called with something of 3 bytes
+par-w-IBM | run | 3 '' par-w-IBM.cbl:8:1: Q goes up to byte 10, but the program was called with something of 3 bytes
+par-w-IBM | compiled | 3 '' par-w-IBM.cbl:8:1: Q goes up to byte 10, but the program was called with something of 3 bytes
+par-w-IBM | java | 3 '' par-w-IBM.cbl:8:1: Q goes up to byte 10, but the program was called with something of 3 bytes
+call-p-MF | run | 0 '[123]\n' 
+call-p-MF | compiled | 0 '[123]\n' 
+call-p-MF | java | 0 '[123]\n' 
+call-q-MF | run | 3 '[123]\n[123wxyz]\n' call-q-MF.cbl:21:1: Q goes up to byte 10, but the program was called with something of 7 bytes
+call-q-MF | compiled | 3 '[123]\n[123wxyz]\n' call-q-MF.cbl:21:1: Q goes up to byte 10, but the program was called with something of 7 bytes
+call-q-MF | java | 1 '' call-q-MF.cbl:9:1: not supported in Java: CALL with A, which is shorter than P
+call-p-IBM | run | 0 '[123]\n' 
+call-p-IBM | compiled | 0 '[123]\n' 
+call-p-IBM | java | 0 '[123]\n' 
+call-q-IBM | run | 3 '[123]\n[123wxyz]\n' call-q-IBM.cbl:21:1: Q goes up to byte 10, but the program was called with something of 7 bytes
+call-q-IBM | compiled | 3 '[123]\n[123wxyz]\n' call-q-IBM.cbl:21:1: Q goes up to byte 10, but the program was called with something of 7 bytes
+call-q-IBM | java | 1 '' call-q-IBM.cbl:9:1: not supported in Java: CALL with A, which is shorter than P

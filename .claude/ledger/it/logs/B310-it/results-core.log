@@ -1,2 +1,5 @@
 pool-run: waiting, place 2: 1 machine full, 2 machines held for b308, 3 machines under a full test; before it: b309des2
 pool-run: waiting, place 2: 1 machine full, 2 machines held for b308, 1 machine starting, 3 machines under a full test; before it: b309des2
+pool-run: waiting, place 1: 1 machine full, 2 machines held for b308, 3 machines under a full test, 1 machine without a free place
+pool-run: waiting, place 2: 1 machine full, 2 machines held for b308, 2 machines under a full test, 1 machine without a free place; before it: b309des2
+pool-run: took i-07a12d8d94e43545a (4 other runs there)
