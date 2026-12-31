@@ -15,6 +15,7 @@ mod facts;
 mod hidden;
 mod history;
 mod keep;
+pub mod leads;
 mod ledger;
 pub mod machines;
 mod members;

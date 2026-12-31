@@ -11,7 +11,8 @@ mod tree;
 mod words;
 
 pub use find::Question;
-pub use page::Wanted;
+pub use page::{Page, Wanted};
+pub(crate) use sources::{id_of_today, title_of_issue};
 pub use states::as_on_the_board;
 
 use crate::names::owner_of;
@@ -460,6 +461,9 @@ impl Search {
     }
 }
 
+/// Counts the changes of how `secrets` looks for private words and keys.
+const MASKED: &str = "2";
+
 /// By what the texts were taken in: the private words, and the tree.
 fn basis(settings: &Settings) -> [String; 2] {
     use sha2::{Digest, Sha256};
@@ -471,7 +475,9 @@ fn basis(settings: &Settings) -> [String; 2] {
         }
         sum.finalize().iter().map(|b| format!("{b:02x}")).collect()
     };
-    [sum(&settings.hidden.0), sum(&settings.files)]
+    // The way in which words are looked for, too: an index of before can have one which is found now.
+    let hidden = [&[MASKED.to_owned()], settings.hidden.0.as_slice()].concat();
+    [sum(&hidden), sum(&settings.files)]
 }
 
 /// Which file lies there now.

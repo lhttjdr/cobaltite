@@ -8,19 +8,20 @@ use std::collections::{BTreeSet, HashMap};
 
 /// Wherever an answer names an issue or a task with its state, that of now is put in.
 pub fn as_on_the_board(reader: &Reader, around: &Around<'_>, answer: &mut Value) -> Result<()> {
-    let is_page = answer.get("groups").is_none();
     let mut named: Vec<&mut Value> = Vec::new();
-    let list = answer.get_mut(if is_page { "issues" } else { "groups" });
-    for one in list.and_then(Value::as_array_mut).into_iter().flatten() {
-        if is_page {
-            named.push(one);
-        } else {
-            let hits = one.get_mut("hits").and_then(Value::as_array_mut);
-            named.extend(
-                hits.into_iter()
-                    .flatten()
-                    .filter(|h| h["state"].is_string()),
-            );
+    for (name, list) in answer.as_object_mut().into_iter().flatten() {
+        match (name.as_str(), list) {
+            // Of a page, of a search, and of the words of a text.
+            ("issues", Value::Array(issues)) => named.extend(issues),
+            ("groups", Value::Array(groups)) => {
+                let hits = groups.iter_mut().filter_map(|g| g["hits"].as_array_mut());
+                named.extend(hits.flatten().filter(|h| h["state"].is_string()));
+            }
+            ("words", Value::Object(words)) => {
+                let leads = words.values_mut().filter_map(Value::as_array_mut);
+                named.extend(leads.flatten().filter(|l| l["state"].is_string()));
+            }
+            _ => {}
         }
     }
     let id = |v: &Value| v["id"].as_str().unwrap_or_default().to_owned();

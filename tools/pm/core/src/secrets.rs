@@ -3,6 +3,8 @@
 use crate::words::token_in;
 use std::ops::Range;
 
+pub(crate) const WORD: &str = "a private word";
+
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(crate) struct Found {
     pub kind: &'static str,
@@ -115,40 +117,83 @@ fn private_keys(text: &str, found: &mut Vec<Found>) {
     }
 }
 
-/// The text in the form in which words are compared, and for each of its bytes where the letter stands in the text.
-struct Same {
-    text: String,
-    from: Vec<usize>,
-    end: usize,
+/// What can stand at the end of a line and at the begin of the next one between two words which belong together: the signs of a
+/// difference, of comments, quotations, lists and tables, and those with which a text in a program goes on.
+fn is_mark(letter: char) -> bool {
+    "+->#/*!;|\"'\\&%:=~".contains(letter)
 }
 
-impl Same {
-    fn of(text: &str) -> Same {
-        let mut same = Same {
-            text: String::with_capacity(text.len()),
-            from: Vec::with_capacity(text.len()),
-            end: text.len(),
-        };
-        for (at, letter) in text.char_indices() {
-            let new: String = match letter {
-                '\u{2019}' => "'".into(),
-                l if l.is_whitespace() => {
-                    if same.text.ends_with(' ') {
-                        continue;
-                    }
-                    " ".into()
-                }
-                l => l.to_lowercase().collect(),
-            };
-            same.from.extend(std::iter::repeat_n(at, new.len()));
-            same.text.push_str(&new);
-        }
-        same
-    }
+pub(crate) fn is_between(letter: char) -> bool {
+    letter.is_whitespace() || is_mark(letter)
+}
 
-    fn place(&self, at: usize) -> usize {
-        self.from.get(at).copied().unwrap_or(self.end)
+/// Letters and marks up to where the next word of a phrase can begin. `line`: only over the end of a line.
+fn gap(text: &str, from: usize, line: bool) -> usize {
+    let run = |from: usize, is: &dyn Fn(char) -> bool| {
+        let rest = &text[from..];
+        from + rest.find(|c| !is(c)).unwrap_or(rest.len())
+    };
+    let spaces = run(from, &char::is_whitespace);
+    let marks = run(from, &|c| c != '\n' && is_between(c));
+    if text[marks..].starts_with('\n') {
+        return run(marks, &is_between);
     }
+    if text[from..spaces].contains('\n') {
+        return run(spaces, &is_between);
+    }
+    if line { from } else { spaces }
+}
+
+/// Where a private phrase which begins here ends. It is the same in other letters, with other spaces, and over the end of a line.
+fn phrase_at(text: &str, from: usize, phrase: &str) -> Option<usize> {
+    let mut at = from;
+    for wanted in phrase.chars() {
+        if wanted == ' ' {
+            let next = gap(text, at, false);
+            if next == at {
+                return None;
+            }
+            at = next;
+            continue;
+        }
+        let is_it = |at: usize| {
+            let letter = text[at..].chars().next()?;
+            let same = letter == wanted
+                || letter == '\u{2019}' && wanted == '\''
+                || letter.to_lowercase().eq([wanted]);
+            same.then_some(at + letter.len_utf8())
+        };
+        // `foo-bar` can be parted behind its sign.
+        let parted = |at: usize| (at > from).then(|| gap(text, at, true)).filter(|n| *n > at);
+        at = match is_it(at) {
+            Some(next) => next,
+            None if !text[from..at].ends_with(char::is_alphanumeric) => {
+                parted(at).and_then(is_it)?
+            }
+            None => return None,
+        };
+    }
+    Some(at)
+}
+
+/// Each place of a private phrase, as whole words. `phrase`: in the form of `words::same_form`.
+fn phrases<'t>(text: &'t str, phrase: &'t str) -> impl Iterator<Item = Range<usize>> + 't {
+    let first = phrase.chars().next();
+    let inside = |c: Option<char>| c.is_some_and(char::is_alphanumeric);
+    let begins = move |letter: char| {
+        first.is_some_and(|f| {
+            letter == f || letter == '\u{2019}' && f == '\'' || letter.to_lowercase().eq([f])
+        })
+    };
+    text.char_indices()
+        .filter(move |(_, letter)| begins(*letter))
+        .filter(move |(at, _)| !inside(text[..*at].chars().next_back()))
+        .filter_map(move |(at, _)| Some(at..phrase_at(text, at, phrase)?))
+        .filter(move |place| !inside(text[place.end..].chars().next()))
+}
+
+pub(crate) fn has_phrase(text: &str, phrase: &str) -> bool {
+    phrases(text, phrase).next().is_some()
 }
 
 /// All of them, in the order of the text; none lies in another. `words`: the private ones, in the form of `words::same_form`.
@@ -220,22 +265,8 @@ pub(crate) fn find(text: &str, words: &[String]) -> Vec<Found> {
         credentials,
         &mut found,
     );
-    if !words.is_empty() {
-        let same = Same::of(text);
-        let inside = |c: Option<char>| c.is_some_and(char::is_alphanumeric);
-        for word in words {
-            for (at, _) in same.text.match_indices(word.as_str()) {
-                let end = at + word.len();
-                if !inside(same.text[..at].chars().next_back())
-                    && !inside(same.text[end..].chars().next())
-                {
-                    found.push(Found {
-                        kind: "a private word",
-                        at: same.place(at)..same.place(end),
-                    });
-                }
-            }
-        }
+    for word in words {
+        found.extend(phrases(text, word).map(|at| Found { kind: WORD, at }));
     }
     found.sort_by_key(|f| (f.at.start, std::cmp::Reverse(f.at.end)));
     let mut over = 0;
@@ -331,6 +362,44 @@ mod tests {
                 1
             )
         );
+    }
+
+    #[test]
+    fn a_phrase_on_two_lines_is_one() {
+        for text in [
+            "the Bunny Hill.",
+            "the bunny \t hill",
+            "the bunny\nhill",
+            "the bunny\r\n  hill",
+            "+the bunny\n+hill",
+            "// the bunny\n    // hill",
+            "/// the bunny\n/// hill",
+            "# the bunny\n#   hill",
+            "> the bunny\n> > hill",
+            " * the bunny\n * hill",
+            "- the bunny\n  hill",
+            "\"the bunny \\\n    hill\"",
+            "\"the bunny \" +\n  \"hill\"",
+            "| the bunny |\n| hill |",
+            "the bunny\n\n+\n+hill",
+        ] {
+            assert!(has_phrase(text, "bunny hill"), "{text}");
+        }
+        for text in [
+            "bunnyhill",
+            "bunny-hill",
+            "a bunny. A hill",
+            "bunny +hill",
+            "the bunny\nof the hill",
+            "the bunny\nhills",
+            "funbunny hill",
+            "bunny",
+        ] {
+            assert!(!has_phrase(text, "bunny hill"), "{text}");
+        }
+        assert!(has_phrase("a Foo-\n+Bar\u{2019}s x", "foo-bar's x"));
+        assert!(!has_phrase("a foo - bar's x", "foo-bar's x"));
+        assert!(has_phrase("Straße ÄB", "äb") && !has_phrase("", "äb"));
     }
 
     #[test]

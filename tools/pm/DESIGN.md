@@ -1549,6 +1549,23 @@ Forms: `api/src/reports.rs`, for the screens `web/src/api/more.ts`. They only re
 | `TransitionRow`, `Transition` | `counts` |
 | `Entry` | `asks`, `options`, `recommendation`, `answers`, with the questions (2a) |
 
+### 7.8 What the words of a text lead to
+
+Texts of issues, tasks, comments and histories name files, commits, rows and issues as we write them. The screen finds the words which may lead somewhere (`web/src/names.ts`), asks once for all of them, and makes links of those with an answer.
+
+| Request | Answer |
+| --- | --- |
+| `GET /api/resolve?of=T1310&w=…&w=…` | Each word (at most 200) with what it leads to: issue, task, page of 知识 with its heading, row, commit, file. `to` is the address in the screens. None: plain text. Several: the user chooses |
+| `GET /api/file?path=…&from=…` | Text of a file: at most 2,000 lines or 512 KB, `more`, its last commit. `rev`: as a commit has it; `of`: named in the text of this issue; `tree`: not committed yet, in this worktree |
+| `GET /api/commit/<sha>?path=…` | Message, files, difference (at most 512 KB), whether it is on `main` |
+
+- **Forms of a path**: the whole one, its end (`emit.rs`), its parts in this order (`ir/undefined.rs`, `crates/…/lib.rs`), `…` in a name (`tasks/T1297-…md`), the path in a worktree, each with lines (`:120`, `:120-135`, `:24,25`).
+- **Where it is looked for**, the first place which has it counts: the worktree which the path names; the ledger on the disk and `main`; the branch of the issue in whose text it stands, then what is not committed in its worktree; what the ledger had on `main`; `reference/`; the logs of the pool.
+- **What `main` has is not always what is meant.** When the branch of the issue has another file of that name, or another content of a file which is named with a line, both are given, the branch first, each with its place; nobody but the reader knows which one the text means. The ledger in a branch is an old one and never offered.
+- The file of an issue leads to the issue, and a text of 知识 to its page.
+- **No path is opened as it was asked for.** It is looked up in the lists of git (tracked, or there and not ignored). Never shown: links on the disk, `.env`, keys, `private-words.txt`, everything else outside of the repository. A log of the pool is shown only when one of our texts names it. Of a manual below `reference/` only the name and size are told.
+- Private words and keys are hidden as everywhere (3.4). **A phrase is one also when it stands on two lines**, whatever stands between: the end of the line, signs of comments, quotations, lists and tables. A difference is read for it twice, as the file was and as it is, without the signs at the begin of its lines. The same search refuses such a phrase in a new text.
+
 ## 8. Command line
 
 This is the whole; which commands slice 1 has stands in section 13.
