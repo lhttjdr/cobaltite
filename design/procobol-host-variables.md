@@ -129,7 +129,7 @@ The rules for PHV-268 to PHV-404 and PHV-406 to PHV-411. "PCB-" is a message of 
 - **The message**: `A cannot be a host variable of Pro*COBOL 11.2 in SELECT, as it is described with JUSTIFIED (PCB-00214, Database Error Messages 11.2; allowed from 12.1 on): use an item of its own without the clause in the SQL statement; MOVE A to it before a statement which reads it, and after one which fills it MOVE its text to A, if there is a row and no NULL (docs/using/input/sqlca.md#justified-host-variables)`.
   - The item is named as its entry has it, with the group which holds it behind OF: `A OF G` for `:G` and for `:G.A`. An item without a name is `FILLER OF G`.
   - Behind `in` stands the first word of the statement in capitals: `SELECT`, `INSERT`, `DECLARE` for the query of a cursor, `EXECUTE` for a block.
-  - Where the SQL names the group, what to do is another, one for all groups: to [describe the group again](#justified-at-the-text-of-a-varchar-of-level-49) with REDEFINES (PHV-425, PHV-460).
+  - Where the SQL names the group, what to do is another, one for all groups: to [describe its storage a second time](#justified-at-the-text-of-a-varchar-of-level-49) (PHV-425, PHV-460).
 - **The book in the message** is that of the release where the number stands in it (`book_of_pcb_00214`, one table):
 
 | Release | Named |
@@ -152,7 +152,7 @@ The rules for PHV-268 to PHV-404 and PHV-406 to PHV-411. "PCB-" is a message of 
 | a block or CALL which fills A, or an IN OUT parameter (PHV-435) | the same | `MOVE A TO A-SQL-ARR`, `MOVE 5 TO A-SQL-LEN`: the length is to be set before a block (11.2, 6-1) | the same |
 | reads A in one place and fills it in another | one item for each | as each | as each |
 | a host table (PHV-436) | a table of it | for each element | for each element of the rows which came: up to SQLERRD(3) after a SELECT, with SQLCODE 0 or 1403, which comes with the last rows; after a FETCH SQLERRD(3) less its value after the last FETCH of the same cursor, 0 after the OPEN, as it counts all rows of that cursor (7-6) |
-| a group which the SQL names, also a VARCHAR of level 49 (PHV-456, 460) | the group described again with REDEFINES, without the clause: the text is at the left, as at 12.1 | | |
+| a group which the SQL names, also a VARCHAR of level 49 (PHV-456, 460 to 463) | its storage described a second time without the clause: the text is at the left, as at 12.1 | | |
 | the same, with the text at the right (PHV-437) | a second group with storage of its own, whose item in the place of A has no clause | MOVE of each item, also before INTO, so that one which gets a NULL keeps its value; a number needs a value before it, and a VARCHAR is moved as one group | MOVE of each item |
 
 - **What A has then**: a text at the right; one of full length whole; for an empty text spaces; without a row, after an error, and where a block or CALL leaves it, what it had. A NULL without an indicator is SQLCODE -1405, as before.
@@ -178,15 +178,23 @@ The rules for PHV-268 to PHV-404 and PHV-406 to PHV-411. "PCB-" is a message of 
    - the length is an integer: `Program::is_number(length)`, which the analysis and the lowering share and which has PIC X(2) COMP-5 and BINARY-SHORT too, no COMP-1, COMP-2 or `Category::ExternalFloat`, and a picture, if it has one, of scale 0 and without BLANK WHEN ZERO. Not PIC X(2) or S9(3)V9 COMP.
 5. All other conditions hold as for any item: its own entry has the clause and `copy_of` is empty (PHV-451), one reason for each entry (PHV-457), told once in a source (PHV-448).
 
-**The message** is made by `said_of_justified`, whose `by_group: bool` becomes the group which the SQL names, if the entry is in it: `None` for the item itself, which keeps its words, and `Some(group)` for an item of a group and for the text of a VARCHAR alike:
+**The message** is made by `said_of_justified` as before, with `by_group` set where the entry told is not the item which the SQL names. Its words after `on):` are new there, the same for an item of a group and for the text of a VARCHAR:
 
-`A-T OF A cannot be a host variable of Pro*COBOL 11.2 in SELECT, as it is described with JUSTIFIED (PCB-00214, Database Error Messages 11.2; allowed from 12.1 on): describe G again right behind it, 01 G-SQL REDEFINES G, the same without the clause, and use that in the SQL statement; both are one storage, so nothing is moved (docs/using/input/sqlca.md#justified-groups)`
+`A-T OF A cannot be a host variable of Pro*COBOL 11.2 in SELECT, as it is described with JUSTIFIED (PCB-00214, Database Error Messages 11.2; allowed from 12.1 on): describe the storage of the group a second time without JUSTIFIED, and use that group in the SQL statement; docs/using/input/sqlca.md#justified-groups tells how, also for a table and a record of a file`
 
-Here the SQL names `:G`, G is of level 01, and A in it is the VARCHAR. The level is that of the group, in two digits. For `:A` it is `describe A again right behind it, 01 A-SQL REDEFINES A`.
+**The message writes no entry**, as how an entry is redefined depends on where the group stands. The guide has the ways, each valid by the pages of IBM and of Micro Focus, whose own extensions it does not use:
 
-- **Why REDEFINES**: "You can use the COBOL REDEFINES clause to redefine group or elementary items", with a group as a host variable among the examples (8.0.5, 3-7; 11.2, 2-13). The clause is that of the variable declared with it, so the other description has none.
-- **It holds for every shape**, in one way for the item of a group and the text of a VARCHAR beside it (PHV-449, PHV-460): the group which the SQL names always has a name. It holds for a table, also one of level 01 or in a group without a name, for a table of groups, and for an item without a name.
-- **What it gives** is what 12.1 gives, in every case: a text, an empty text, NULL with and without an indicator, no row, an error, a cursor, a block (PHV-456 beside PHV-443).
+| The group which the SQL names | Way | Enterprise COBOL 6.4 Language Reference | Micro Focus (ED 7.0 en) | Row |
+| --- | --- | --- | --- | --- |
+| has no OCCURS | the second one right behind it with REDEFINES and the same level number, without VALUE | p. 225, 226 | HRLHLHPDF40K | PHV-456, PHV-460 |
+| has OCCURS | REDEFINES of the group around it | "data-name-2 cannot contain an OCCURS clause", p. 225 | HRLHLHPDF40K: the same; allowed as an extension | PHV-461 |
+| is a record of level 01 of the FILE SECTION, or a table in one | a second record without REDEFINES | "the REDEFINES clause must not be specified", p. 226 | HRLHLHPDF40K: the same; allowed as an extension | PHV-462 |
+| is a table of level 01, or in a group without a name | the table goes into a group with a name, then as a table | OCCURS not at level 01, p. 229; data-name-2 is a name, p. 225 | HRLHLHPDF40F: the same; allowed as an extension | PHV-463 |
+
+- **Why it is a host variable**: "You can use the COBOL REDEFINES clause to redefine group or elementary items", with a group among the examples (Pro\*COBOL Programmer's Guide 8.0.5, 3-7; 11.2, 2-13). PCB-00214 is about the variable declared with the clause, so the other description has none.
+- **One way for all items of the group**: an item with JUSTIFIED beside the VARCHAR has the same words (PHV-449, PHV-460), and an item needs no name.
+- **EXTERNAL** stays with the first (p. 226), **GLOBAL** is written for each, and a group which redefines another gets a second one which redefines that other one, as Micro Focus asks for the name of the first entry of the storage (HRLHLHPDF40K).
+- **What it gives** is what 12.1 gives, in every case: a text, an empty text, NULL with and without an indicator, no row, an error, a cursor, a block (PHV-456 beside PHV-443), as both are one storage and nothing is moved.
 - **Ruled out**, each tried:
   - MOVE of the text alone leaves the length as it was;
   - MOVE of a second group as a whole is no form for a table, and gives wrong data where another item of it was made VARYING;
@@ -205,7 +213,7 @@ Here the SQL names `:G`, G is of level 01, and A in it is the VARCHAR. The level
 
 **Affected**: no program which ran. Each of these was refused in every release, with `not supported: A`, or `not supported: G` where the SQL names the group around it. The message of PCB-00214 for an item of a group has other words after `on):`.
 
-**Tests**: PHV-443 to PHV-457 are cases `phv-443-…` of `host_variable_cases.txt`, each in Micro Focus, IBM and GnuCOBOL unless the row names others, by run, compiled, Java, check and lint; the case `phv-429-level-49` goes. PHV-460 is there too. The cases of PHV-425 (into, values, filler), PHV-429 (two items), PHV-431 (both) and PHV-440 (inner, type of an item, CONVBUFSZ) get the new words.
+**Tests**: PHV-443 to PHV-457 are cases `phv-443-…` of `host_variable_cases.txt`, each in Micro Focus, IBM and GnuCOBOL unless the row names others, by run, compiled, Java, check and lint; the case `phv-429-level-49` goes. PHV-460 to PHV-463 are there too; the FILE SECTION of PHV-462 is in a called program, as the first lines of a case have the WORKING-STORAGE SECTION. The cases of PHV-425 (into, values, filler), PHV-429 (two items), PHV-431 (both) and PHV-440 (inner, type of an item, CONVBUFSZ) get the new words.
 
 - The guide has a seventh block in its part, the last one. `guide()` gives it as `varchar.data` and `varchar.code`, and a case of PHV-456 is written with them. `the_guide_in_three_languages_pcb_00214` compares it as the others.
 - PHV-458 is in `the_graph_is_that_of_12_1_pcb_00214`, with the case of PHV-447: the test writes the `--precompiler-option` of a case as `precompiler-options` into its `cobaltite.toml`, and for this case looks for the edges the row names.
@@ -225,7 +233,7 @@ They go on running; each has a row "must go on".
 | FOR before a statement which has none | FOR with descriptors, with a prepared block, with a prepared MERGE | PHV-324, PHV-331, PHV-337 |
 | PIC A, an edited item | PIC A in a group that is not used in SQL, a PIC X which redefines it, a signed DISPLAY, an edited item used by COBOL only | PHV-383, PHV-387 |
 | a scaled binary item | COMP-3 or DISPLAY with V, `S9(4)V COMP`, a buffer of an SQLDA | PHV-390 |
-| `:A`, a VARCHAR whose text has JUSTIFIED | the same from 12.1 on; the group described again without the clause at 11.2; a text of a type | PHV-443 to PHV-446, PHV-451, PHV-456, PHV-460 |
+| `:A`, a VARCHAR whose text has JUSTIFIED | the same from 12.1 on; the storage described a second time without the clause at 11.2; a text of a type | PHV-443 to PHV-446, PHV-451, PHV-456, PHV-460 to PHV-463 |
 | all of these | the same forms for OpenESQL, Db2 and HiRDB, which share the code | PHV-321, PHV-351, PHV-391 |
 
 ### What only a measurement tells
