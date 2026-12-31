@@ -152,3 +152,34 @@ test("what takes longer than 85 % of the others did is named, and what is blocke
   expect(cells()).toEqual(["10 天以上T0003 标题 T0003等手册"]);
   expect(screen.getByRole("region", { name: "停留多久" }).textContent).toMatch(/7 天以上1/);
 });
+
+test("estimates: the middle of real and estimated hours, by role and size; what is missing is counted", async () => {
+  const one = (n: number, estimate: number, worked: number, more = {}) => ({ id: `T00${n}`, title: `标题 ${n}`, role: { id: "java-engineer", label: "Java 工程师" }, size: "S", estimate, worked, over: now - 3600, ...more });
+  const items = [one(11, 2, 1), one(12, 2, 1), one(13, 2, 1), one(14, 2, 2), one(15, 2, 5), one(16, 1, 9, { role: null, size: "L", over: now - 20 * 86400 })];
+  answers["/api/estimates"] = { head: burn.head, items, finished: 10, without_estimate: 1, without_hours: 3, begin: now - 30 * 86400 };
+  open("/estimates");
+  expect(await screen.findByText("估得偏多：实际用时一般是估算的 50%。")).toBeTruthy();
+  expect(document.body.textContent).toMatch(/5 个做完的事项里，1 个（20%）和估算相差不到四分之一。一共估 10h，实际 10h/);
+  expect(screen.getByRole("region", { name: "按角色" }).textContent).toMatch(/Java 工程师50%5 个/);
+  expect(within(screen.getByRole("region", { name: "超出最多的" })).getAllByRole("row")).toHaveLength(2);
+  expect(screen.getByText(/做完的 10 个事项里，3 个没有写实际用时，1 个没有估算/)).toBeTruthy();
+  fireEvent.click(screen.getByRole("radio", { name: "全部" }));
+  expect(screen.getByRole("region", { name: "超出最多的" }).textContent).toMatch(/T0016 标题 16/);
+  // One of size L alone says nothing.
+  expect(screen.getByRole("region", { name: "按大小" }).textContent).not.toContain("L");
+});
+
+test("load: where the issues waited longest, who is at work, and the queue before the reviewers", async () => {
+  const ref = (id: string, hours: number) => ({ id, title: `标题 ${id}`, kind: "设计", since: now - hours * 3600 });
+  answers["/api/load"] = {
+    head: burn.head, since: now - 86400,
+    roles: [{ id: "internal-designer", label: "设计师", at_work: [ref("T0001-2", 1)], write: 4, write_high: 2, review: [] }, { id: "design-reviewer", label: "设计审查员", at_work: [], write: 0, write_high: 0, review: [ref("T0002-2", 3), ref("T0003-2", 0.5)] }],
+    stations: [{ id: "review:design-reviewer", label: "设计审查员", hours: 40.4, now: 2 }, { id: "push", label: "推送", hours: 3, now: 0 }],
+  };
+  open("/load");
+  expect(await screen.findByText("瓶颈是设计审查员的评审：最近 24 小时里，事项在那里一共等了 40 小时，现在还有 2 个在等。")).toBeTruthy();
+  expect(document.body.textContent).toMatch(/现在 1 个任务有成员在做；2 个等评审人，其中 1 个等了 1 小时以上/);
+  expect(rows(screen.getByRole("region", { name: "按角色" }))).toContainEqual(["设计师", "T0001-2 设计", "4", "2", "", ""]);
+  expect(rows(screen.getByRole("region", { name: "按角色" }))).toContainEqual(["设计审查员", "", "", "", "2", "3 小时"]);
+  expect(rows(screen.getByRole("region", { name: "等评审人" }))[0]).toEqual(["3 小时", "T0002-2 设计 标题 T0002-2", "设计审查员"]);
+});

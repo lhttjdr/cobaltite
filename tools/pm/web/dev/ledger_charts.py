@@ -184,3 +184,71 @@ def returns(ledger, data, templates):
     order = {k: n for n, k in enumerate(labels)}
     return dict(begin=begin, kinds=sorted(kinds.values(), key=lambda k: order.get(k["id"], 99)), days=list(days.values()), causes=[dict(id=i, label=l, count=causes[i]) for i, l, _ in CAUSES],
                 unnamed=sum(not i["causes"] for i in items), items=items[::-1])
+
+
+def estimates(ledger, data, roles):
+    """Estimate and hours worked of the finished issues, for which both stand in their files."""
+    heads = {}
+    for line in git(ledger, "grep", "--untracked", "-E", "-e", "^(id|owner|size|actual_min):", "--", "tasks").splitlines():
+        file, key, value = (line.split(":", 2) + ["", ""])[:3]; heads.setdefault(file, {}).setdefault(key, value.split("#")[0].strip())
+    points = history(ledger); over = {}
+    for at, now in points:
+        for id, t in now.items():
+            if t[0] == "done": over.setdefault(id, at)
+            else: over.pop(id, None)
+    now, items, without = points[-1][1], [], dict(estimate=0, worked=0)
+    for h in heads.values():
+        t = now.get(h.get("id"))
+        if not t or t[0] != "done": continue
+        worked = (number(h.get("actual_min", "")) or 0) / 60
+        if not worked: without["worked"] += 1; continue
+        if not t[1]: without["estimate"] += 1; continue
+        role = re.match(r"[\w-]*", h.get("owner", ""))[0]; i = data["issues"].get(h["id"])
+        items.append(dict(id=h["id"], title=i["title"] if i else None, role=dict(id=role, label=roles[role]) if role in roles else None, size=h.get("size") or None, estimate=t[1], worked=round(worked, 2), over=over[h["id"]]))
+    return dict(items=sorted(items, key=lambda i: (-i["over"], i["id"])), finished=sum(t[0] == "done" for t in now.values()), without_estimate=without["estimate"], without_hours=without["worked"], begin=points[0][0])
+
+
+def load(ledger, data, templates, roles, waits):
+    """Who is at what, what waits for whom, and where the issues waited longest within a day. `waits`: (asked, began or None) of the test runs."""
+    now = int(time.time()); since = now - 86400
+    owners = {}
+    for line in git(ledger, "grep", "--untracked", "-h", "-E", "-e", "^(id|owner):", "--", "tasks/T*.md").splitlines():
+        key, value = line.split(":", 1)
+        if key == "id": id = value.strip()
+        elif id not in owners: owners[id] = re.match(r"[\w-]*", value.strip())[0]
+    by = {}; role = lambda r: by.setdefault(r, dict(id=r, label=roles.get(r, r), at_work=[], write=0, write_high=0, review=[]))
+    hours = collections.Counter(); there = collections.Counter()
+    inside = lambda a, b: max(0, min(b, now) - max(a, since)) / 3600
+    for id, i in data["issues"].items():
+        x = data["extra"].get(id); steps = {s["key"]: s for s in templates[i["type"]]["step"]} if x else {}
+        for t in i["tasks"] if x else []:
+            s = steps.get(t["kind"]["id"]); reviewer = (s or {}).get("reviewer") or []; handed = None
+            for e in x["T"][t["kind"]["id"]]["events"]:
+                if e["verb"] == "submit": handed = handed or e["at"]
+                elif handed and reviewer: hours[f"review:{reviewer[0]}"] += inside(handed, e["at"]); handed = None
+            if t["state"] == "review" and handed and reviewer: hours[f"review:{reviewer[0]}"] += inside(handed, now); there[f"review:{reviewer[0]}"] += 1
+        if id not in data["open"]: continue
+        for t in i["tasks"]:
+            s = steps.get(t["kind"]["id"], {}); ref = dict(id=t["id"], title=i["title"], kind=t["kind"]["label"], since=t["since"] and int(t["since"]))
+            if t["holder"]: role(t["holder"]["role"])["at_work"].append(ref)
+            elif t["state"] == "review" and s.get("reviewer"): role(s["reviewer"][0])["review"].append(ref)
+        turn = next((t for t in i["tasks"] if t["state"] in ("todo", "doing", "review")), None)
+        if not turn or turn["holder"] or turn["state"] == "review" or i["flag"] or i["type"] == "delivery": continue
+        authors = steps.get(turn["kind"]["id"], {}).get("author") or []
+        mine = role(authors[0] if len(authors) == 1 or turn["kind"]["id"] in ("study", "design") else owners.get(id) if owners.get(id) in authors else ""); mine["write"] += 1; mine["write_high"] += i["priority"] == "high"
+    ready = {}
+    for at, issues in history(ledger):
+        for id, t in issues.items():
+            if t[0] == "ready": ready.setdefault(id, at)
+            elif id in ready: hours["push"] += inside(ready.pop(id), at)
+    for at in ready.values(): hours["push"] += inside(at, now); there["push"] += 1
+    for asked, began in waits: hours["machine"] += inside(asked, began or now); there["machine"] += began is None
+    for id in data["open"]:
+        flag = data["issues"][id]["flag"]
+        if flag and (flag["reason"] or "").startswith("等您") and flag["since"]: hours["user"] += inside(flag["since"], now); there["user"] += 1
+    label = lambda k: dict(push="推送", machine="测试机", user="您的回答").get(k) or roles.get(k[7:], k[7:])
+    stations = [dict(id=k, label=label(k), hours=round(hours[k], 1), now=there[k]) for k in {*hours, *there, "push", "machine", "user"}]
+    if "" in by: by[""]["label"] = "没有定角色"
+    for r in by.values(): r["review"].sort(key=lambda t: t["since"] or 0); r["at_work"].sort(key=lambda t: t["since"] or 0)
+    order = {r: n for n, r in enumerate(roles)}
+    return dict(roles=sorted(by.values(), key=lambda r: order.get(r["id"], 99)), stations=sorted(stations, key=lambda s: (-s["hours"], s["id"])), since=since)
