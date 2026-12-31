@@ -123,6 +123,7 @@ impl Store {
 
     /// The checks which a request needs, to be run before it without holding this store: [`Checks::run`].
     pub fn checks(&mut self, who: &Actor, request: &Request) -> Result<Option<Checks>> {
+        let who = &the_member(&self.connection, who)?;
         let now = (self.clock)();
         let tx = Tx::begin(&mut self.connection, &self.outside, now)?;
         let user = known(&tx, who, request)?;
@@ -146,6 +147,7 @@ impl Store {
         request: &Request,
         proof: Option<&Proof>,
     ) -> Result<Answer> {
+        let who = &the_member(&self.connection, who)?;
         let fingerprint = fingerprint(who, request)?;
         let now = (self.clock)();
         let mut tx = Tx::begin(&mut self.connection, &self.outside, now)?;
@@ -249,7 +251,8 @@ impl Store {
             return Ok(None);
         }
         let roles = Roles::of(tx.connection())?;
-        crate::ledger::pass(tx, &roles, &snapshot).map(Some)
+        let usage = self.places.programs.with_file_name("usage");
+        crate::ledger::pass(tx, &roles, &snapshot, &usage).map(Some)
     }
 
     /// Writes the whole ledger, as this database has it, into another folder.
@@ -326,6 +329,7 @@ impl Store {
 
     /// Would this request be refused now? Does all of it and keeps nothing, so that the answer is the same.
     pub fn would(&mut self, who: &Actor, request: &Request) -> Result<()> {
+        let who = &the_member(&self.connection, who)?;
         let now = (self.clock)();
         let mut tx = Tx::begin(&mut self.connection, &self.outside, now)?;
         let user = known(&tx, who, request)?;
@@ -392,6 +396,14 @@ fn fingerprint(who: &Actor, request: &Request) -> Result<String> {
 }
 
 /// The user of a request. An agent acts only in a run; a new session of the PM begins one.
+/// `pm` in the place of a user is the member who is it.
+fn the_member(connection: &Connection, who: &Actor) -> Result<Actor> {
+    Ok(Actor {
+        user: crate::people::member(connection, &who.user)?,
+        run: who.run.clone(),
+    })
+}
+
 fn known(tx: &Tx<'_>, who: &Actor, request: &Request) -> Result<Fields> {
     let refuse = |why: String| Err(Refusal::new(Code::NoUser, why));
     let Some(user) = tx.row("user", json!({ "id": who.user }))? else {

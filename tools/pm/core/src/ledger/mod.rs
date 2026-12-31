@@ -43,9 +43,12 @@ pub(crate) fn may_change(tx: &Tx<'_>, request: &Request) -> Result<()> {
             | Request::LoadWorkflow { .. }
             | Request::SetMode { .. }
             | Request::Hello { .. }
-            | Request::NewUser { .. }
-            | Request::RetireUser { .. }
-            | Request::ActivateUser { .. }
+            | Request::LoadPeople { .. }
+            | Request::LoadEpics { .. }
+            | Request::AddPerson { .. }
+            | Request::SetPerson { .. }
+            | Request::RetirePerson { .. }
+            | Request::ActivatePerson { .. }
             | Request::SetGoal { .. }
             | Request::SetReached { .. }
             | Request::Machine { .. }

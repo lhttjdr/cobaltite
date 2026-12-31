@@ -121,12 +121,17 @@ pub fn lock(database: &Path) -> Result<File> {
         .append(true)
         .open(&path)
         .map_err(failed)?;
-    file.try_lock().map_err(|_| {
-        bad(format!(
-            "A server works with {}: stop it first.",
-            database.display()
-        ))
-    })?;
+    // A program which the holder has just started has the lock too, until it runs; and one which ends needs a moment.
+    let until = std::time::Instant::now() + std::time::Duration::from_secs(2);
+    while file.try_lock().is_err() {
+        if std::time::Instant::now() > until {
+            return Err(bad(format!(
+                "A server works with {}: stop it first.",
+                database.display()
+            )));
+        }
+        std::thread::sleep(std::time::Duration::from_millis(50));
+    }
     Ok(file)
 }
 

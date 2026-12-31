@@ -206,6 +206,8 @@ struct Writer<'w> {
     snapshot: Snapshot,
     model: Model,
     paths: BTreeMap<String, String>,
+    /// The member who is the PM.
+    pm: Option<String>,
 }
 
 pub(crate) fn templates_of(tx: &Tx<'_>) -> Result<BTreeMap<String, (crate::Template, i64)>> {
@@ -228,6 +230,7 @@ fn render(tx: &Tx<'_>, roles: &Roles, since: i64) -> Result<BTreeMap<String, Vec
         snapshot,
         model,
         paths,
+        pm: roles.pm.clone(),
     };
     let touched: Vec<_> = tx.query("SELECT items, fields, verb, item, at, user, for_user, reason FROM change WHERE seq > ?1 AND fields <> '[]' ORDER BY seq", &[&since])?;
     let mut issues = BTreeSet::new();
@@ -279,6 +282,15 @@ fn moved(change: &Fields) -> &'static str {
 }
 
 impl Writer<'_> {
+    /// The old files and their scripts know the PM by this word.
+    fn called<'u>(&self, user: &'u str) -> &'u str {
+        if self.pm.as_deref() == Some(user) {
+            "pm"
+        } else {
+            user
+        }
+    }
+
     fn local(&self, at: &Value) -> Result<String> {
         let row = self.tx.query(
             "SELECT strftime('%Y-%m-%d %H:%M', ?1, 'unixepoch', 'localtime') AS t",
@@ -514,7 +526,7 @@ impl Writer<'_> {
             log.push(format!(
                 "- {} {}: {}",
                 self.local(&entry["at"])?,
-                entry["user"].as_str().unwrap_or("server"),
+                self.called(entry["user"].as_str().unwrap_or("server")),
                 text(&entry, "text").replace('\n', "\n  ")
             ));
         }
@@ -537,7 +549,7 @@ impl Writer<'_> {
                         "- {} → {} {} ({} min)",
                         self.local(&session["from"])?,
                         self.local(&session["to"])?,
-                        text(&session, "user"),
+                        self.called(text(&session, "user")),
                         session["minutes"]
                     ));
                 }
@@ -614,10 +626,8 @@ impl Writer<'_> {
             if !matches!(verb, "submit" | "pass" | "return" | "reopen" | "skip") {
                 continue;
             }
-            let who = change["for_user"]
-                .as_str()
-                .unwrap_or(text(change, "user"))
-                .to_owned();
+            let who = change["for_user"].as_str();
+            let who = self.called(who.unwrap_or(text(change, "user"))).to_owned();
             let mut new: Vec<(String, &str, String, String, String)> = Vec::new(); // task, verb, who, what, to
             let task = text(change, "item").to_owned();
             let small = |of: &str| {

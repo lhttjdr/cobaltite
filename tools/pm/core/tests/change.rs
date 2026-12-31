@@ -81,6 +81,17 @@ fn end(day: &str) -> Request {
 }
 
 impl Test {
+    /// 2026-12-31 at 15:53 by the clock of the machine, wherever it stands: a sprint begins at 09:00 there.
+    fn in_the_afternoon(&mut self) {
+        let reader = self.store.reader().unwrap();
+        let sql = "SELECT unixepoch('2026-12-31 15:53', 'utc')";
+        let at: i64 = reader
+            .connection()
+            .query_row(sql, [], |r| r.get(0))
+            .unwrap();
+        self.now.store(at, Ordering::SeqCst);
+    }
+
     /// A minute after the one before.
     fn then(&mut self, request: Request) {
         self.later(60);
@@ -117,8 +128,7 @@ impl Test {
     }
 
     fn agent(&mut self, role: &str) -> String {
-        self.done("human", Request::NewUser { role: role.into() })
-            .id
+        self.member(role)
     }
 }
 
@@ -174,7 +184,7 @@ fn the_user_brings_a_task_from_one_column_to_the_next() {
     assert_eq!(
         said,
         [
-            ("开始", "human", "交给调查员甲"),
+            ("开始", "human", "交给调查员 d"),
             ("submit", "human", "写完了"),
             ("pass", "human", "")
         ]
@@ -190,13 +200,13 @@ fn a_task_is_given_only_to_who_is_free_and_does_such_work() {
     let first = format!("{other}-1");
     assert_eq!(
         test.no(begin(&first, &study)),
-        (Code::UserBusy, "调查员甲 正在做别的任务。".into())
+        (Code::UserBusy, "调查员 d 正在做别的任务。".into())
     );
     assert_eq!(
         test.no(begin(&first, &java)),
         (
             Code::NotAllowed,
-            "Java 工程师甲 不做Study：可以选调查员。".into()
+            "Java 工程师 d 不做Study：可以选调查员。".into()
         )
     );
     assert_eq!(
@@ -205,14 +215,15 @@ fn a_task_is_given_only_to_who_is_free_and_does_such_work() {
     );
     test.done(
         "human",
-        Request::RetireUser {
-            user: java.clone(),
+        Request::RetirePerson {
+            person: java.clone(),
+            version: None,
             why: "x".into(),
         },
     );
     assert_eq!(
         test.no(begin(&first, &java)),
-        (Code::UserRetired, "Java 工程师甲 已经离队。".into())
+        (Code::UserRetired, "Java 工程师 d 已经离队。".into())
     );
     let free = |id: &str| test.team(id)["free"].clone();
     assert_eq!(
@@ -269,7 +280,7 @@ fn a_return_has_its_reason_and_the_author_goes_on() {
         ("doing", 1)
     );
     let holder = page.tasks[0].row.holder.as_ref().unwrap();
-    assert_eq!(holder.user.as_deref(), Some("调查员甲"));
+    assert_eq!(holder.user.as_deref(), Some("调查员 d"));
     let last = page.tasks[0].events.last().unwrap();
     assert_eq!(
         (last.verb.as_str(), last.text.as_str()),
@@ -552,6 +563,7 @@ fn an_issue_stands_in_one_sprint_and_a_running_one_asks_why() {
 #[test]
 fn a_sprint_is_started_and_ended_by_hand() {
     let mut test = Test::with_issue();
+    test.in_the_afternoon();
     // START is 2026-12-31 after 09:00.
     let (today, next, later) = ("2026-12-31", "2027-01-01", "2027-01-03");
     let start = |day: &str| Request::StartSprint {
@@ -879,6 +891,7 @@ fn a_sprint_which_was_ended_meanwhile_takes_nothing() {
 #[test]
 fn the_first_sprint_begun_and_ended_before_its_day_brings_no_other() {
     let mut test = Test::with_issue();
+    test.in_the_afternoon();
     let day = "2027-01-01";
     test.done("human", choose(day, "T0001", None));
     test.done(

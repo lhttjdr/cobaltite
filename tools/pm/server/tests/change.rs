@@ -39,6 +39,8 @@ impl Page {
         for file in ["roles.toml", "private-words.txt", "workflow.toml"] {
             std::fs::copy(own.join(file), tools.join(file)).unwrap();
         }
+        let people = include_str!("../../core/tests/support/people.toml");
+        std::fs::write(tools.join("people.toml"), people).unwrap();
         git(folder.path(), &["init", "-q", "-b", "main", "repository"]);
         git(&repository, &["add", "."]);
         git(&repository, &["commit", "-qm", "a"]);

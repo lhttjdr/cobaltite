@@ -203,13 +203,20 @@ pub struct Move {
     pub missing: Vec<Need>,
 }
 
-struct Faults<'t> {
+pub(crate) struct Faults<'t> {
     text: &'t str,
     found: Vec<(usize, String)>,
 }
 
-impl Faults<'_> {
-    fn add(&mut self, at: Range<usize>, what: String) {
+impl<'t> Faults<'t> {
+    pub(crate) fn of(text: &'t str) -> Faults<'t> {
+        Faults {
+            text,
+            found: Vec::new(),
+        }
+    }
+
+    pub(crate) fn add(&mut self, at: Range<usize>, what: String) {
         let line = self.text[..at.start.min(self.text.len())]
             .matches('\n')
             .count()
@@ -217,8 +224,27 @@ impl Faults<'_> {
         self.found.push((line, what));
     }
 
-    fn word(&mut self, word: &Word, what: String) {
+    pub(crate) fn word(&mut self, word: &Word, what: String) {
         self.add(word.span(), what);
+    }
+
+    /// One refusal with all of them, by their lines.
+    pub(crate) fn end(mut self, file: &str) -> Result<()> {
+        if self.found.is_empty() {
+            return Ok(());
+        }
+        self.found.sort();
+        self.found.dedup();
+        let lines: Vec<_> = self
+            .found
+            .iter()
+            .map(|(line, what)| format!("line {line}: {what}"))
+            .collect();
+        Err(Refusal {
+            message: format!("{file}, {}.", lines.join("; ")),
+            details: lines,
+            ..bad("")
+        })
     }
 
     /// Each only once, and none empty.
@@ -260,10 +286,7 @@ impl Workflows {
     pub fn parse(text: &str, roles: &Roles, kinds: Option<&BTreeSet<String>>) -> Result<Workflows> {
         let raw: Raw = toml::from_str(text)
             .map_err(|e| bad(format!("workflow.toml: {}", e.to_string().trim_end())))?;
-        let mut faults = Faults {
-            text,
-            found: Vec::new(),
-        };
+        let mut faults = Faults::of(text);
         let named: Vec<_> = raw
             .workflow
             .iter()
@@ -276,21 +299,8 @@ impl Workflows {
                 faults.add(at, format!("no type has work of the kind {kind}"));
             }
         }
-        if faults.found.is_empty() {
-            return Ok(made);
-        }
-        faults.found.sort();
-        faults.found.dedup();
-        let lines: Vec<_> = faults
-            .found
-            .iter()
-            .map(|(line, what)| format!("line {line}: {what}"))
-            .collect();
-        Err(Refusal {
-            message: format!("workflow.toml, {}.", lines.join("; ")),
-            details: lines,
-            ..bad("")
-        })
+        faults.end("workflow.toml")?;
+        Ok(made)
     }
 
     fn look_through(raw: Raw, roles: &Roles, faults: &mut Faults<'_>) -> Workflows {

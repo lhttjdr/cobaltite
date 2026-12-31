@@ -47,6 +47,12 @@ fn git(at: &Path, words: &[&str]) {
     );
 }
 
+/// The lines of `wake` but that of the members, who came a moment ago.
+fn without_people(wake: &Value) -> Vec<Value> {
+    let all = wake["lines"].as_array().unwrap().iter();
+    all.filter(|l| l["kind"] != "PEOPLE").cloned().collect()
+}
+
 impl Client {
     /// With a repository whose `main` has the files of this folder.
     fn new() -> Client {
@@ -69,6 +75,8 @@ impl Client {
         for file in ["roles.toml", "private-words.txt"] {
             std::fs::copy(own.join(file), tools.join(file)).unwrap();
         }
+        let people = include_str!("../../core/tests/support/people.toml");
+        std::fs::write(tools.join("people.toml"), people).unwrap();
         std::fs::create_dir_all(repository.join(".claude/ledger/selfcheck")).unwrap();
         git(folder.path(), &["init", "-q", "-b", "main", "repository"]);
         git(&repository, &["add", "."]);
@@ -187,11 +195,11 @@ async fn a_faulty_workflow_on_main() {
     };
     let told = async || {
         let wake = client.get("/api/wake").await.1;
-        let lines = wake["lines"].as_array().unwrap().clone();
+        let lines = without_people(&wake);
         let words = |l: &Value| format!("{} {}", l["kind"], l["text"]);
         lines.iter().map(words).collect::<Vec<_>>()
     };
-    assert_eq!(commit(good).unwrap().last().unwrap(), "workflow");
+    assert_eq!(commit(good).unwrap()[9], "workflow");
     assert_eq!(told().await, Vec::<String>::new());
     let line = good.lines().position(|l| l.contains("待办")).unwrap() + 1;
     assert!(commit(&good.replacen("label = \"待办\"", "label = \"\"", 1)).is_err());
@@ -203,6 +211,41 @@ async fn a_faulty_workflow_on_main() {
     );
     commit(good).unwrap();
     assert_eq!(told().await, Vec::<String>::new());
+}
+
+/// The page 成员, before the switch and by its questions.
+#[actix_web::test]
+async fn the_members_by_their_addresses() {
+    let client = Client::new();
+    let count = async |ask: &str| {
+        let (status, found) = client.get(&format!("/api/people{ask}")).await;
+        assert_eq!(status, 200, "{found}");
+        found["people"].as_array().unwrap().len()
+    };
+    let (_, all) = client.get("/api/people").await;
+    let one = &all["people"][0];
+    assert_eq!(
+        (&one["id"], &one["role"]["label"], &one["in_file"]),
+        (&json!("chief"), &json!("项目经理"), &json!(true))
+    );
+    assert_eq!(
+        (&one["state"], &one["version"]),
+        (&json!("free"), &json!(1))
+    );
+    let roles = all["roles"].as_array().unwrap();
+    assert_eq!(roles.len(), 21);
+    assert_eq!(roles[0]["at_work"], json!([]));
+    assert_eq!(count("?role=java-engineer").await, 3);
+    let body = json!({ "why": "enough" });
+    client
+        .send(Method::POST, "/api/people/java-a/retire", body)
+        .await;
+    assert_eq!(count("?role=java-engineer&active=1").await, 2);
+    assert_eq!(count("?role=java-engineer&free=0").await, 1);
+    let (status, page) = client.get("/api/people/pm").await;
+    assert_eq!((status, &page["member"]["id"]), (200, &json!("chief")));
+    assert_eq!(page["changes"][0]["text"], "成为成员");
+    assert_eq!(client.get("/api/people/nobody").await.0, 404);
 }
 
 /// What moves on `main` is taken up without a word; a fault in one file keeps no other back.
@@ -226,7 +269,7 @@ async fn main_moves() {
     );
     assert_eq!(version().await, 1, "and the workflow is there");
     let wake = client.get("/api/wake").await.1;
-    assert_eq!(wake["lines"][0]["kind"], "EPICS");
+    assert_eq!(without_people(&wake)[0]["kind"], "EPICS");
     client.service.look_at_main().unwrap(); // told once
     // The roles are wrong, and the epics good again.
     commit(
@@ -236,12 +279,8 @@ async fn main_moves() {
     commit("roles.toml", "[set.x]\n");
     assert!(client.service.look_at_main().is_err());
     let wake = client.get("/api/wake").await.1;
-    let kinds: Vec<_> = wake["lines"]
-        .as_array()
-        .unwrap()
-        .iter()
-        .map(|l| &l["kind"])
-        .collect();
+    let lines = without_people(&wake);
+    let kinds: Vec<_> = lines.iter().map(|l| &l["kind"]).collect();
     assert_eq!(kinds, ["TYPES"]);
 }
 
@@ -374,31 +413,38 @@ async fn each_address_changes_and_reads() {
         ),
         (
             Method::POST,
-            "/api/users",
-            json!({ "role": "java-engineer" }),
+            "/api/people",
+            json!({ "id": "ye-qing", "name": "叶青", "role": "java-engineer", "why": "more work" }),
             201,
-            "java-a",
+            "ye-qing",
         ),
         (
             Method::POST,
-            "/api/users/java-a/retire",
+            "/api/people/ye-qing/retire",
             json!({ "why": "a" }),
             200,
-            "java-a",
+            "ye-qing",
         ),
         (
             Method::POST,
-            "/api/users/java-a/activate",
-            json!({}),
+            "/api/people/ye-qing/activate",
+            json!({ "version": 2, "why": "b" }),
             200,
-            "java-a",
+            "ye-qing",
+        ),
+        (
+            Method::PATCH,
+            "/api/people/ye-qing",
+            json!({ "version": 3, "name": "叶清", "why": "a slip" }),
+            200,
+            "ye-qing",
         ),
         (
             Method::POST,
             "/api/users/wbs/resume",
             json!({ "new": true }),
             200,
-            "wbs",
+            "planner",
         ),
         (
             Method::POST,
@@ -659,8 +705,18 @@ async fn without_a_user_everything_is_only_read() {
         ),
         (
             Method::POST,
-            "/api/users",
-            json!({ "role": "java-engineer" }),
+            "/api/people",
+            json!({ "id": "a", "name": "a", "role": "java-engineer", "why": "a" }),
+        ),
+        (
+            Method::PATCH,
+            "/api/people/java-a",
+            json!({ "name": "a", "why": "a" }),
+        ),
+        (
+            Method::POST,
+            "/api/people/java-a/retire",
+            json!({ "why": "a" }),
         ),
         (
             Method::POST,
@@ -799,10 +855,10 @@ async fn refusals_have_their_status_and_say_what_is_wrong() {
         ),
         (
             Method::POST,
-            "/api/users",
-            json!({ "role": "cook" }),
-            404,
-            "not_found",
+            "/api/people",
+            json!({ "id": "a", "name": "a", "role": "cook", "why": "a" }),
+            409,
+            "person_invalid",
             "There is no role cook.",
         ),
         (
@@ -1135,7 +1191,8 @@ async fn a_sprint_and_a_delivery_by_their_addresses() {
         json!({ "to": "doing" }),
     )
     .await;
-    assert_eq!(client.get("/api/wake").await.1["lines"][0]["kind"], "CLOSE");
+    let wake = client.get("/api/wake").await.1;
+    assert_eq!(without_people(&wake)[0]["kind"], "CLOSE");
     send(
         Method::POST,
         "/api/items/T0001/state",
@@ -1300,7 +1357,8 @@ async fn files_count_only_as_they_are_committed_on_main() {
                 "ops",
                 "software",
                 "sprint",
-                "tool"
+                "tool",
+                "people"
             ])
         )
     );
@@ -1469,9 +1527,7 @@ async fn the_ledger_is_followed_and_then_written() {
             .contains("title: \"B\"\n")
     );
     let kinds = |wake: Value| {
-        wake["lines"]
-            .as_array()
-            .unwrap()
+        without_people(&wake)
             .iter()
             .map(|l| l["kind"].as_str().unwrap().to_owned())
             .collect::<Vec<_>>()
@@ -1745,7 +1801,7 @@ async fn test_machines_by_their_addresses() {
             &state["actions"][0]["action"],
             &state["actions"][0]["user"]
         ),
-        (&json!("b307"), &json!("hold"), &json!("dispatcher"))
+        (&json!("b307"), &json!("hold"), &json!("router"))
     );
     assert_eq!(
         client
@@ -1794,7 +1850,7 @@ async fn test_machines_by_their_addresses() {
         line["text"]
             .as_str()
             .unwrap()
-            .contains("dispatcher proposes ~/.cobaltite/ec2/pool.sh up 32"),
+            .contains("router proposes ~/.cobaltite/ec2/pool.sh up 32"),
         "{line}"
     );
     assert_eq!(

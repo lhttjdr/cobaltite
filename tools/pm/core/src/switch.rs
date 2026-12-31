@@ -15,7 +15,7 @@ const HEAD: &str = "issue\ttask\tduty\told name\tstate\tuser\tcommit\tif nobody,
 /// The task waits for a dispatch.
 const NOBODY: &str = "nobody";
 /// The agent is gone, and only its past duty counts.
-const FORMER: &str = "former";
+const OLD: &str = "old";
 
 /// A line of the table which the PM fills: a duty at a task, or an issue which is through.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -91,7 +91,7 @@ fn lines(tx: &Tx<'_>) -> Result<Vec<Line>> {
             let (of, key) = (text(task, "id"), text(task, "key"));
             let old = tx.query("SELECT DISTINCT duty, user FROM assignment WHERE task = ?1 ORDER BY duty, user", &[&of])?;
             let old: Vec<_> = old.iter().map(|a| (text(a, "duty"), text(a, "user"))).collect();
-            found.extend(old.iter().map(|(duty, user)| line(of, key, duty, user, "over", FORMER)));
+            found.extend(old.iter().map(|(duty, user)| line(of, key, duty, user, "over", OLD)));
             if Some(n) != next {
                 continue;
             }
@@ -158,7 +158,7 @@ fn filled(tx: &Tx<'_>, table: &str) -> Result<Vec<Line>> {
             Some((user, commit)) => {
                 if line.now() && user.is_empty() {
                     problems.push(format!(
-                        "{name} ({e}): who goes on? A user, {NOBODY} or {FORMER}"
+                        "{name} ({e}): who goes on? A member, {NOBODY} or {OLD}"
                     ));
                 }
                 (line.user, line.commit) = (user, commit);
@@ -169,6 +169,21 @@ fn filled(tx: &Tx<'_>, table: &str) -> Result<Vec<Line>> {
         said.keys()
             .map(|l| format!("{} is not so any more", l.replace('\t', " ").trim())),
     );
+    // One agent is one member.
+    let mut agents: BTreeMap<&str, (&str, &Line)> = BTreeMap::new();
+    for line in &all {
+        let agent = line.old.split('@').next().unwrap_or_default();
+        if !crate::agents::is_id(agent) || matches!(line.user.as_str(), "" | NOBODY | OLD) {
+            continue;
+        }
+        let (user, first) = *agents.entry(agent).or_insert((&line.user, line));
+        if user != line.user {
+            problems.push(format!(
+                "{} {} and {} {}: the agent {agent} is one member, not {user} and {}",
+                first.of, first.duty, line.of, line.duty, line.user
+            ));
+        }
+    }
     if problems.is_empty() {
         return Ok(all);
     }
@@ -188,6 +203,11 @@ pub(crate) fn switch(
 ) -> Result<Vec<Given>> {
     if !crate::ledger::mirrors(tx)? {
         return Err(bad("The files do not rule: there is nothing to switch."));
+    }
+    if crate::people::of_single(tx, "pm")?.is_none() {
+        return Err(bad(
+            "There are no members yet: people.toml is not in force (pm wake: PEOPLE).",
+        ));
     }
     let lines = filled(tx, table)?;
     let server = Actor {
@@ -220,7 +240,7 @@ pub(crate) fn switch(
                 Err(bad(format!("{} is not in next", line.commit)))
             }
             ("through", _) => delivery::join(tx, &line.issue, &line.commit).map(drop),
-            (_, NOBODY | FORMER | "") => Ok(()),
+            (_, NOBODY | OLD | "") => Ok(()),
             ("over", user) => past(tx, line, user),
             (_, user) => work::adopt(tx, roles, &line.of, &line.duty, user).map(|(run, token)| {
                 given.push(Given {

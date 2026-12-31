@@ -522,8 +522,7 @@ impl Reader {
                 by: l.by.clone(),
                 role: match (l.role.as_str(), l.by.as_deref()) {
                     ("", Some(HUMAN)) => Some(named(HUMAN, "用户")),
-                    ("", _) => None,
-                    (role, _) => Some(desk.role(role)),
+                    _ => Some(desk.role_in(l)),
                 },
                 round: l.round,
                 text: l.text.clone(),

@@ -135,6 +135,23 @@ pub(crate) fn migrate_with(
     Ok(())
 }
 
+impl Table {
+    pub(crate) fn key_of(&self, row: &crate::rows::Fields) -> serde_json::Value {
+        let one = |k: &&str| ((*k).to_owned(), row[*k].clone());
+        serde_json::Value::Object(self.key.iter().map(one).collect())
+    }
+}
+
+/// The columns of a table which name a user.
+pub(crate) fn naming_users(connection: &Connection, table: &str) -> Result<Vec<String>> {
+    let sql = "SELECT \"from\" AS name FROM pragma_foreign_key_list(?1) WHERE \"table\" = 'user'";
+    let rows = crate::rows::query(connection, sql, &[&table])?;
+    Ok(rows
+        .iter()
+        .filter_map(|r| r["name"].as_str().map(str::to_owned))
+        .collect())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

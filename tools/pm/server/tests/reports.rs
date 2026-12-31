@@ -41,6 +41,8 @@ async fn the_answers_of_the_reports() {
     for file in ["roles.toml", "private-words.txt", "templates/software.toml"] {
         std::fs::copy(own.join(file), repository.join("tools/pm").join(file)).unwrap();
     }
+    let people = include_str!("../../core/tests/support/people.toml");
+    std::fs::write(repository.join("tools/pm/people.toml"), people).unwrap();
     git(folder.path(), &["init", "-q", "-b", "main", "repository"]);
     git(&repository, &["add", "."]);
     git(&repository, &["commit", "-qm", "a"]);

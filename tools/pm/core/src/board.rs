@@ -44,6 +44,33 @@ struct Epic {
 }
 
 impl Epics {
+    /// Those which were loaded last; none before.
+    pub(crate) fn loaded(connection: &rusqlite::Connection) -> Result<Epics> {
+        let sql = "SELECT text FROM setting WHERE name = 'epics' ORDER BY version DESC LIMIT 1";
+        match query(connection, sql, &[])?.pop() {
+            Some(row) => Epics::parse(text(&row, "text")),
+            None => Ok(Epics::default()),
+        }
+    }
+
+    pub(crate) fn is_one(&self, id: &str) -> bool {
+        self.epic.iter().any(|e| e.id == id)
+    }
+
+    pub(crate) fn named(&self, id: &str) -> Option<Named> {
+        let epic = self.epic.iter().find(|e| e.id == id)?;
+        Some(named(&epic.id, &epic.label))
+    }
+
+    pub(crate) fn all(&self) -> Vec<Named> {
+        self.epic.iter().map(|e| named(&e.id, &e.label)).collect()
+    }
+
+    /// The id of the 大目标 of an issue.
+    pub(crate) fn id_of(&self, issue: &str) -> Option<&str> {
+        self.issues.get(issue).map(String::as_str)
+    }
+
     pub fn parse(text: &str) -> Result<Epics> {
         let epics: Epics = toml::from_str(text)
             .map_err(|e| bad(format!("epics.toml: {}", e.to_string().trim_end())))?;
@@ -257,6 +284,15 @@ impl<'r> Desk<'r> {
 
     pub fn role(&self, id: &str) -> Named {
         named(id, self.roles.get(id).map_or(id, String::as_str))
+    }
+
+    /// Who stands in a line: the role, or the duty of a name of the old ledger whose role nobody knows.
+    pub fn role_in(&self, line: &Line) -> Named {
+        match (line.role.as_str(), line.verb) {
+            ("", "submit") => named("", "作者"),
+            ("", _) => named("", "评审人"),
+            (role, _) => self.role(role),
+        }
     }
 
     pub fn category(&self, state: &str) -> Category {
@@ -505,7 +541,7 @@ impl<'r> Desk<'r> {
             category: self.category(state),
             since: since.filter(|at| *at > 0),
             returned: mine.iter().filter(|l| l.verb == "return").count() as i64,
-            handed_over_by: handed.map(|l| self.role(&l.role)),
+            handed_over_by: handed.map(|l| self.role_in(l)),
             source,
             ..TaskRow::default()
         }

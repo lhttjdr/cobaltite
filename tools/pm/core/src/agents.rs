@@ -254,6 +254,15 @@ impl Sign {
 }
 
 /// `since`: when the user got its work or the task last changed; `heard`: its last call, 0 when there was none.
+/// An agent id of Claude Code: `a5cee3df765e500a6`.
+pub(crate) fn is_id(word: &str) -> bool {
+    word.len() >= 13
+        && word.starts_with('a')
+        && word
+            .bytes()
+            .all(|b| b.is_ascii_digit() || matches!(b, b'a'..=b'f'))
+}
+
 pub fn sign(
     task_state: &str,
     duty: &str,

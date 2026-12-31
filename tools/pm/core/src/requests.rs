@@ -4,7 +4,7 @@ use crate::permissions::{self, Permission, Roles, set_of};
 use crate::rows::{Fields, Tx, field_versions};
 use crate::templates::Template;
 use crate::workflow::Workflows;
-use crate::{Result, bad, change, delivery, points, sprint, work};
+use crate::{Result, bad, change, delivery, people, points, sprint, work};
 use pm_api::{Actor, Code, MachineAct, Mode, NewIssue, Refusal, Request, SetFields};
 use serde_json::{Map, Value, json};
 
@@ -103,9 +103,23 @@ pub(crate) fn apply(
             })
         }
         Request::Hello { take_over } => work::hello(tx, who, *take_over),
-        Request::NewUser { role } => work::new_user(tx, role),
-        Request::RetireUser { user, why } => work::retire(tx, user, why),
-        Request::ActivateUser { user } => work::activate(tx, user),
+        Request::LoadPeople { text, why } => people::load(tx, who, roles, text, why),
+        Request::LoadEpics { text } => {
+            crate::board::Epics::parse(text)?;
+            keep_version(tx, who, "setting", "epics", text)
+        }
+        Request::AddPerson { person, why } => people::add_person(tx, roles, person, why),
+        Request::SetPerson { person, set, why } => people::set_person(tx, roles, person, set, why),
+        Request::RetirePerson {
+            person,
+            version,
+            why,
+        } => people::set_active(tx, roles, person, false, *version, why),
+        Request::ActivatePerson {
+            person,
+            version,
+            why,
+        } => people::set_active(tx, roles, person, true, *version, why),
         Request::NewRun { user } => work::resume(tx, roles, user),
         Request::LinkRun { run, agent } => work::link_run(tx, run, agent),
         Request::NewIssue { issue } => new_issue(tx, issue),

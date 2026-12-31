@@ -19,6 +19,7 @@ use serde_json::{Value, json};
 
 use std::cell::RefCell;
 use std::collections::{BTreeMap, HashMap};
+use std::path::{Path, PathBuf};
 
 /// What a pass over the files did.
 #[derive(Clone, Debug, Default)]
@@ -84,7 +85,12 @@ pub(crate) fn utc(tx: &Tx<'_>, local: &str) -> i64 {
         .unwrap_or(0)
 }
 
-pub(crate) fn pass(mut tx: Tx<'_>, roles: &Roles, snapshot: &Snapshot) -> Result<Pass> {
+pub(crate) fn pass(
+    mut tx: Tx<'_>,
+    roles: &Roles,
+    snapshot: &Snapshot,
+    usage: &Path,
+) -> Result<Pass> {
     let now = tx.now;
     let first_seq = tx.seq;
     let sums = snapshot.sums();
@@ -109,6 +115,7 @@ pub(crate) fn pass(mut tx: Tx<'_>, roles: &Roles, snapshot: &Snapshot) -> Result
         changed: Vec::new(),
         notices: Vec::new(),
         highest: highest_entry(&side),
+        usage: usage.to_owned(),
     };
     run.team(&side)?;
     run.templates(&side, first)?;
@@ -176,6 +183,8 @@ struct Run<'t> {
     notices: Vec<Notice>,
     /// The highest number of an entry in `pm/`: those without a number get one above it.
     highest: i64,
+    /// `~/.cobaltite/pm/usage`: the role of an agent.
+    usage: PathBuf,
 }
 
 fn highest_entry(side: &Side) -> i64 {
@@ -196,12 +205,36 @@ impl Run<'_> {
 
     /// The users and runs which this service had, when it wrote the files. Tokens are not among them: they are void.
     fn team(&mut self, side: &Side) -> Result<()> {
-        for (table, rows) in [("user", &side.users), ("run", &side.runs)] {
-            for row in rows {
-                if self.tx.row(table, json!({ "id": row["id"] }))?.is_none() {
-                    self.tx.insert(table, row.clone().into())?;
+        for row in &side.users {
+            if let Some(there) = self.tx.row("user", json!({ "id": row["id"] }))? {
+                // What the page changed since the file was loaded.
+                let version = |r: &Fields| r["version"].as_i64().unwrap_or(1);
+                if there["kind"] == json!("agent") && version(row) > version(&there) {
+                    self.tx
+                        .update("user", json!({ "id": row["id"] }), row.clone().into())?;
                 }
+                continue;
             }
+            let mut row = row.clone();
+            if row["kind"] == json!("agent") {
+                // A member comes from `people.toml` or from the page, never from here.
+                row.insert("kind".into(), json!("old"));
+                row.insert("active".into(), json!(0));
+                row.insert("retire_reason".into(), json!("not in people.toml"));
+            }
+            self.tx.insert("user", row.into())?;
+        }
+        for row in &side.runs {
+            if self.tx.row("run", json!({ "id": row["id"] }))?.is_none() {
+                self.tx.insert("run", row.clone().into())?;
+            }
+        }
+        // What the PM did before there is a member for it.
+        if crate::people::member(self.tx.connection(), "pm")? == "pm"
+            && self.tx.row("user", json!({ "id": "pm" }))?.is_none()
+        {
+            let row = json!({ "id": "pm", "kind": "old", "name": "pm", "role": "pm", "active": 0, "created": self.now });
+            self.tx.insert("user", row)?;
         }
         self.tx.end_change(change("import", None, None, "server"))
     }
@@ -359,17 +392,44 @@ impl Run<'_> {
         Ok(())
     }
 
-    fn users(&mut self, users: &BTreeMap<String, (String, i64)>) -> Result<()> {
+    /// The names of the old ledger within their issue. They are no members (DESIGN.md, 11.2).
+    fn users(&mut self, users: &super::model::Old) -> Result<()> {
         for (id, (role, since)) in users {
-            if self.tx.row("user", json!({ "id": id }))?.is_none() {
-                let since = if *since == i64::MAX { self.now } else { *since };
-                let row = json!({
-                    "id": id, "kind": "agent", "name": id, "role": role, "active": false, "created": since, "retired": since, "retire_reason": "from the old ledger",
-                });
-                self.tx.insert("user", row)?;
+            let name = id.split('@').next().unwrap_or_default();
+            let there = self.tx.row("user", json!({ "id": id }))?;
+            if there.as_ref().is_some_and(|u| !u["role"].is_null()) {
+                continue;
             }
+            let role = role.clone().or_else(|| self.role_of_agent(name));
+            if there.is_some() {
+                if role.is_some() {
+                    self.tx
+                        .update("user", json!({ "id": id }), json!({ "role": role }))?;
+                }
+                continue;
+            }
+            let since = if *since == i64::MAX { self.now } else { *since };
+            let row = json!({
+                "id": id, "kind": "old", "name": id, "role": role, "active": 0, "created": since, "retired": since, "retire_reason": "from the old ledger",
+            });
+            self.tx.insert("user", row)?;
         }
         Ok(())
+    }
+
+    /// From the file which `usage.py` keeps of each agent.
+    fn role_of_agent(&self, name: &str) -> Option<String> {
+        if !crate::agents::is_id(name) {
+            return None;
+        }
+        let words = std::fs::read_to_string(self.usage.join(format!("{name}.jsonl"))).ok()?;
+        let head: Value = serde_json::from_str(words.lines().next()?).ok()?;
+        let role = match head["role"].as_str()? {
+            "general-purpose" => "helper",
+            role => role,
+        };
+        let known = self.tx.row("role", json!({ "name": role })).ok()??;
+        Some(text(&known, "name").to_owned())
     }
 
     /// Items which are not there yet. The first time each comes with its history.
@@ -498,7 +558,7 @@ impl Run<'_> {
     fn name_of(&self, who: &str, of: &str) -> Result<String> {
         let who = who.trim();
         if who.eq_ignore_ascii_case("pm") {
-            return Ok("pm".to_owned());
+            return crate::people::member(self.tx.connection(), "pm");
         }
         let known = self.tx.row("user", json!({ "id": who }))?.is_some();
         Ok(if known {
