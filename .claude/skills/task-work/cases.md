@@ -636,3 +636,4 @@ Every line comes from a review return. Go through the common part and the part o
 - 2026-12-31 T1268, reader: an arm which asks whether a word stands before the name: which phrases can stand between, or in another order (`![...]`)?
 - 2026-12-31 T1213, reader: a new kind of node in the tree: search every list which names its sister (`copyStatement`), and every test on the end or start of a node's name.
 - 2026-12-31 T1232, refusal: a length made larger with max(): the check of the old length (0, negative, start 0) went with it. Run the values which are refused today.
+- 2026-12-31 T1268, claim: a row or a line promises the uses of a statement: is it parsed? A comparison which leaves out what is not parsed says "no difference". Try the operand qualified and subscripted: an alternative before it (`numeric | identifier`) can take the first word.
