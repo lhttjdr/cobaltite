@@ -1,30 +1,28 @@
-   Compiling cobaltite-cli v0.1.0 (/home/demo/Workspaces/koopa-rs-t1256-usage/apps/cobaltite-cli)
-    Finished `test` profile [optimized + debuginfo] target(s) in 2.57s
+    Finished `test` profile [optimized + debuginfo] target(s) in 0.12s
      Running tests/gc_comp5_characters.rs (/home/demo/.cobaltite/local-targets/koopa-rs-t1256-usage/debug/build/cobaltite-cli/cd1b5939579cf453/out/gc_comp5_characters-cd1b5939579cf453)
 
 running 6 tests
 test selection::selection_of_cases ... ok
-    Finished `dev` profile [optimized + debuginfo] target(s) in 0.16s
+    Finished `dev` profile [optimized + debuginfo] target(s) in 0.11s
 test graph_of_gc_xn_comp5 ... ok
 test the_guide_on_gc_xn_comp5_refusals ... ok
 test check_and_lint_of_gc_xn_comp5 ... ok
 test the_guide_on_gc_xn_comp5 ... ok
 test cases ... ok
 
-test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 19.25s
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 18.28s
 
 ===ADD
    Compiling cobaltite-cli v0.1.0 (/home/demo/Workspaces/koopa-rs-t1256-usage/apps/cobaltite-cli)
-    Finished `test` profile [optimized + debuginfo] target(s) in 1.63s
+    Finished `test` profile [optimized + debuginfo] target(s) in 1.85s
      Running tests/gc_add_below_zero.rs (/home/demo/.cobaltite/local-targets/koopa-rs-t1256-usage/debug/build/cobaltite-cli/9fd84bbaf4bad9a1/out/gc_add_below_zero-9fd84bbaf4bad9a1)
 
 running 3 tests
 test selection::selection_of_cases ... ok
-test rows_match_cases ... ok
 20 of 107 cases (COBALTITE_CASES)
-    Finished `dev` profile [optimized + debuginfo] target(s) in 0.11s
+test rows_match_cases ... ok
+    Finished `dev` profile [optimized + debuginfo] target(s) in 0.13s
 test cases ... ok
 
-test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 12.22s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 10.57s
 
-done

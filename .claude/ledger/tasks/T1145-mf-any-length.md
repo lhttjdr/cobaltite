@@ -2,12 +2,12 @@
 id: T1145
 title: Micro Focus: ANY LENGTH (valid, refused today)
 short: MF：ANY LENGTH
-state: running
+state: review
 priority: high
 size: M
 estimate_h: 2
 owner: runtime-engineer
-actual_min: 256
+actual_min: 304
 worktree: ../koopa-rs-t1145-any-length
 branch: t1145-any-length
 depends: [T0048]
@@ -31,7 +31,7 @@ Cause D of studies/T1108.md (DAT-260, 353): forbidden in an outermost program up
 - 2026-12-30 14:11 internal-designer: review 1 answered, 4b32f2448: any part BY CONTENT has the length of its sender (ANL-021, 026 to 029, 052 to 054), ANL-055 to 059, 066, 067, 128 new, words of ANL-126, order with T0048 on the page. 116 rows; tests of the docs 11/11; submitted again.
 
 ## Time
-- 2026-12-31 11:44 → (open) runtime-engineer
+- 2026-12-31 11:44 → 2026-12-31 12:26 runtime-engineer (48 min)
 - 2026-12-31 11:25 → 2026-12-31 11:43 runtime-engineer (18 min)
 - 2026-12-31 09:31 → 2026-12-31 11:23 runtime-engineer (113 min)
 - 2026-12-31 07:32 → 2026-12-31 09:22 runtime-engineer (110 min)
@@ -51,6 +51,7 @@ Cause D of studies/T1108.md (DAT-260, 353): forbidden in an outermost program up
 - 2026-12-31 11:31 runtime-engineer: review 2 return: passed_pointer applied argument_length to Address::Of (target) too; fixed in cab83eaf0 to only Address::In, Address::Of uses OfPlace pointer length (4). Added ANL-141..146 (ADDRESS OF part, ODO group, DBCS item, BY REFERENCE and BY CONTENT) in any_length_cases.txt and table; rows_and_programs and any_length_cases 119/119 green. Precheck of cab83eaf0 against 3a1c1d010 running.
 - 2026-12-31 11:43 runtime-engineer: review 2 resubmitted. Commit cab83eaf0 (passed_pointer Address::Of uses OfPlace; ANL-141..146 added; design Tests updated); rows_and_programs and any_length_cases 119/119 green; precheck of cab83eaf0 against 3a1c1d010 ok (556 s: commit, text, check, clippy, rules, results, tests; results 49538 listed); precheck-full-3a1c1d010.log kept; logs refreshed; proof whole with cause lines for returns 1 and 2.
 - 2026-12-31 11:44 runtime-engineer: code passed (cab83eaf0). Unit loop started: task-scope tests in pool (rows_and_programs, any_length_cases 119 and extra DATA tests, data_cases full DAT, opentp1, graph, file_cases guide, cobaltite-ir memory), then cobaltite-rules/docs, then full precheck against main; logs into selfcheck/T1145-logs.
+- 2026-12-31 12:26 runtime-engineer: unit loop submitted on cab83eaf0. Task scope green in pool: rows_and_programs, any_length_cases 119/119 and extra any_length tests 7/7, data_cases full (DAT-260/261/263/352/353), opentp1/graph/file_cases any_length, cobaltite-ir memory; cobaltite-rules all tests incl docs/rules 46/46; full precheck of cab83eaf0 against main 3355bb4ed ok (1843 s: commit, text, check, clippy, rules, results, tests; results 49538 listed, 52440 programs; no look-at-again). Logs: selfcheck/T1145-logs/tests.log, unit.log, suites.log, precheck.log; precheck-full-3a1c1d010.log kept.
 
 ## Result
 - Commits on t1145-any-length: f86dea621 (ANY LENGTH slice 1: rules, IR, interp, LLVM/native, Java refusal, docs en/zh/ja, tests, table/probe corrections), 688640363 (extended tests for ANL-049 compiled and ANL-134 compile/java/check), 3a1c1d010 (review 1: ANL-136..140 gate/untold/levels, passed_pointer length, docs tables, design Tests, MF.toml comments, Changed-results), cab83eaf0 (review 2: ADDRESS OF passes pointer own length, ANL-141..146).

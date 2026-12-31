@@ -10,7 +10,7 @@ owner: runtime-engineer
 worktree: /home/demo/Workspaces/koopa-rs-t1146
 branch: t1146
 started: 2026-12-31 07:19
-finished: 2026-12-31 11:38
+finished: 2026-12-31 12:41
 depends: []
 claims:
   - crates/cobaltite-runtime/src
@@ -20,7 +20,6 @@ claims:
   - crates/cobaltite-llvm/src/emit.rs
   - crates/cobaltite-semantics/src/ids.rs
   - crates/cobaltite-semantics/src/number_clauses.rs
-  - crates/cobaltite-semantics/src/types.rs
   - crates/cobaltite-description/src
   - crates/cobaltite-interp/src
   - apps/cobaltite-cli/tests
@@ -31,9 +30,9 @@ claims:
   - docs/zh/dialects/compatibility
   - docs/ja/dialects/compatibility
   - design
-actual_min: 259
+actual_min: 318
 progress: 100
-updated: 2026-12-31 11:38
+updated: 2026-12-31 12:41
 ---
 
 ## Brief
@@ -41,13 +40,14 @@ updated: 2026-12-31 11:38
 Cause E of studies/T1108.md (DAT-152, 153).
 
 ## Where it stands
-- Committed: 9b1dec5a7 on t1146 (base 4b88f8613, 2a203b85b before it): slice 1a code, tests, docs, design; return 1 fixes compile refusals, DECIMAL-POINT IS COMMA, Java overflow/plain labels, MFL-051 row correction, guide/compatibility/design updates.
+- Committed: b5ad29a49 on t1146 (parent 9b1dec5a7; base 4b88f8613): slice 1a code, tests, docs, design; return 1 fixes compile refusals, DECIMAL-POINT IS COMMA, Java overflow/plain labels, MFL-051 row correction, guide/compatibility/design updates; DAT-151 graph mark yes with item A=10.
 - Uncommitted: none (worktree clean).
-- Done tests: external_float_refusals 75/75 on the final commit; floating_moves, guide tests, local docs 5+3+3 and rules green; precheck of 9b1dec5a7 against 4b88f8613 running on pool.
-- Next: copy logs to selfcheck/T1146-logs/{tests,suites,unit,precheck}.log; gate submit code.
+- Done tests: external_float_refusals 75/75, floating_moves, both guide tests, check/lint/graph test, DAT-151 rows_and_programs and data_cases green on the code; precheck of 9b1dec5a7 against 4b88f8613 ok (766 s) and of b5ad29a49 against 9b1dec5a7 ok (95 s); local docs 5+3+3 and rules green.
+- Next: gate code submit (resubmission after return 1).
 - Blocked: none.
 
 ## Log
+- 2026-12-31 12:46 runtime-engineer: return 2 (round 3) fixes committed in 05411d8c2 on t1146: comma_point gated on rules.surroundings == MicroFocus (IBM XEF-076 and GC XEF-077 keep `A has the picture +9,9(3)E+99`; check test checks both); semantics/types.rs integer() reverted so plain check keeps `a is floating point, but has to be an integer` (check test PERFORM A TIMES); guide en/zh/ja and compatibility qualify comma refusal Micro Focus only; design lines 30/step 4/Refusals fix START WITH SIZE keeps C05 refusal, semantics unchanged, audit lines refreshed. external_float_refusals (77 cases) green, check test green, floating_moves+guide green, local docs 5+3+3 green; precheck of 05411d8c2 against b5ad29a49 running.
 - 2026-12-31 07:19 task-investigator: started loop 0; read T1108 cause E, task file, pages HRLHLHPDF40G/40R/A02/60H/90C/C04, existing binary tried on DAT-152/153, NUM-096/097.
 - 2026-12-31 07:30 task-investigator: studies/T1146.md written (121 lines); gate study submitted to feasibility-checker; progress 10% = loop 0 of 4 (study file and gate).
 - 2026-12-31 07:32 task-investigator: PM decisions applied to studies/T1146.md (120 lines): 40R later wins VALUE allowed; unsettled stays refused "not yet" (guide); MF-only gate; JUSTIFIED refused; distinct ItemKind external float; cut slice 1 core 4 h M only, slice 2 separate; row ids MFL 035-055; gate resubmitted.
@@ -70,10 +70,12 @@ Cause E of studies/T1108.md (DAT-152, 153).
 - 2026-12-31 11:38 runtime-engineer: precheck of 4b88f8613 against 2a203b85b ok (174 s: commit/text/check/clippy ok, rules 46 passed, tests 0); full precheck of 2a203b85b had check/text/clippy/results ok, lib tests ok, arithmetic_cases 20/21 (the_table fixed by 4b88f8613); logs written; result and Affected filled; ready for code gate.
 
 ## Log
+- 2026-12-31 12:38 runtime-engineer: DAT-151 graph mark/items fixed in b5ad29a49 after data_cases::rows_and_programs found graph n/a with status 0; precheck b5ad29a49 vs 9b1dec5a7 ok (95 s); logs renewed; proof whole; code resubmitted.
 - 2026-12-31 12:10 runtime-engineer: return 1 fixes committed in 9b1dec5a7 on t1146: compile old has-picture refusals for numeric operands outside arithmetic (number_of/integer_of/integer_receiver/changed_number, files.rs number_of_bytes for LINAGE, semantics integer() for GO TO DEPENDING/subscripts), DECIMAL-POINT IS COMMA actual point refused not yet (assumed point runs), Java externalToComp1/2 finite overflow and plainDecimal labels, MFL-051 row error 163 stop, MFL-054 wording LINKAGE only, XEF-050 shows target before stop, XEF-062..075 added, guide en/zh/ja rewritten and compatibility paragraphs updated, audit lines refreshed. Pool: external_float_refusals 75 cases green (20.61 s), guide/external floating tests green; precheck of 9b1dec5a7 against 4b88f8613 running on pool.
 
 ## Time
 - 2026-12-31 08:36 → 11:38 runtime-engineer (182 min)
+- 2026-12-31 11:38 → 12:37 runtime-engineer (59 min)
 - 2026-12-31 08:05 → 08:22 internal-designer (17 min)
 - 2026-12-31 07:19 → 07:32 task-investigator (13 min)
 - 2026-12-31 07:33 → 07:45 feasibility-checker (12 min)
@@ -105,9 +107,9 @@ Commit 9b1dec5a7 on t1146 (base 4b88f8613) addresses the code review return and 
 - Java `externalToComp1`/`externalToComp2` call `finite` so COMP-1 overflow gives `a number is too large for COMP-1 or COMP-2` status 3 like run/compiled (XEF-072); `plainDecimal` turns Java E notation into Rust Display plain decimal in refusal labels (XEF-073, XEF-074).
 - MFL-051 design row corrected to status 3, shown before stop `[ 1.250E 02] / 1.2`, error 163 message, sources add HRLHLHPDFA02; MFL-054 wording is LINKAGE only (no untested prototype claim); XEF-050 displays target 4321 before the stop; XEF-075 adds 16-digit 1234567890123456 (MFL-044); XEF-048 already covers COMP-2 1.234 (MFL-046).
 - Guide en/zh/ja sentence at line 163 rewritten (same words/exit status for the program list; not-yet vs page wording), history phrase removed, new paragraph on the old picture refusals and DECIMAL-POINT IS COMMA; compatibility paragraphs en/zh/ja updated; design audit lines refreshed (markup.rs:1196 includes ExternalFloat; runtime moves/strings/statements, lower, operands, semantics, description, interp); runtime statements.rs:39 spaces fixed.
-Tests: pool external_float_refusals 75 cases green (20.61 s, run/compiled/Java), first run floating_moves/the_guide_on_floating_moves_hrlhlhpdfa02/the_guide_on_external_floating green; local docs 5+3+3 and rules green. Precheck of 9b1dec5a7 against 4b88f8613 pending.
+Tests: pool external_float_refusals 75 cases green (20.61 s), floating_moves and the two guide tests 3 passed (33.14 s), check_and_graph_external_float_slice1a passed, rows_and_programs 1 passed and data_cases 1 passed (120.38 s) after b5ad29a49; local docs 5+3+3 and rules 426 passed; precheck of 9b1dec5a7 against 4b88f8613 ok (766 s: rules 46/results 52439 programs no new Changed-results/tests lib 24+10+294+45) and of b5ad29a49 against 9b1dec5a7 ok (95 s); logs renewed.
 Affected: programs using an external floating-point item in PERFORM n TIMES, GO TO ... DEPENDING ON, SET UP BY, WRITE/SEND ADVANCING, pointer UP BY, ALLOCATE size or LINAGE now stop at compile with the old `not supported: A has the picture ...` (guide section and compatibility tables); programs with DECIMAL-POINT IS COMMA and an external floating-point item with an actual point now stop at compile with `not yet: A is an external floating-point item with an actual decimal point, and the program has DECIMAL-POINT IS COMMA: no page tells whether its point byte is a comma (HRLHLHPDF40G)` (assumed point runs); Java external-to-COMP-1 overflow now stops with the run message instead of Infinity; refusal labels of COMP-1/2 values use plain decimal.
-Open: precheck result to record; slice 1b (INSPECT/SORT/MERGE keys/ItemKind) and slice 2 numeric use remain later tasks; formal picture in a call prototype has no program (claim removed from MFL-054/design).
+Open: slice 1b (INSPECT/SORT/MERGE keys/ItemKind) and slice 2 numeric use remain later tasks; formal picture in a call prototype has no program (claim removed from MFL-054/design).
 
 ## Notes for others
 - Design defect found during coding: `design/cases/mf-move-floating.tsv` MFL-051 expects `MOVE A(2:3)` (A bytes ` 1.250E 02`, refmod text `1.2`) to PIC 9(4) to give `0012` at status 0. Under HRLHLHPDFA02 an elementary alphanumeric MOVE to a number treats the characters as an unsigned numeric integer; `1.2` is not one, and existing NUM-220 pins the same MOVE of `1.5` as stopping with error 163 (both run/compiled and Java differ in wording). The program in floating_moves.txt shows `[ 1.250E 02]`, `1.2` and then stops with error 163; row expected text needs a design correction (or a different receiver; no page gives 0012).

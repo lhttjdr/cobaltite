@@ -1,10 +1,7 @@
-# T1146 unit tests of the changed crates and the CLI tables, from precheck of 2a203b85b (pool i-0508) and the row tests of 4b88f8613.
-cargo test -p cobaltite-description --lib: 109 passed, 0 failed, 0 ignored (1 binaries)
-cargo test -p cobaltite-interp --lib: 2 passed, 0 failed, 0 ignored (1 binaries)
+# T1146 slice 1a return 1 tests: commit 9b1dec5a7 (code) and b5ad29a49 (DAT-151 graph/items), from precheck on pool i-0508/i-0b8.
 cargo test -p cobaltite-ir --lib: 24 passed, 0 failed, 0 ignored (1 binaries)
 cargo test -p cobaltite-java --lib: 10 passed, 0 failed, 0 ignored (1 binaries)
-cargo test -p cobaltite-llvm --lib: 2 passed, 0 failed, 0 ignored (1 binaries)
-cargo test -p cobaltite-native --lib: 0 passed, 0 failed, 0 ignored (1 binaries)
 cargo test -p cobaltite-runtime --lib: 294 passed, 0 failed, 0 ignored (1 binaries)
 cargo test -p cobaltite-semantics --lib: 45 passed, 0 failed, 0 ignored (1 binaries)
-cargo test -p cobaltite-cli --test arithmetic_cases: all tests passed on 2a203b85b except the_table_has_the_cases, fixed and passed on 4b88f8613 (table2.log)
+precheck of 9b1dec5a7 against 4b88f8613 tests step ok (276 s; 766 s total)
+precheck of b5ad29a49 against 9b1dec5a7 ok (95 s; rules 46 passed, tests step 0)

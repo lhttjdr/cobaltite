@@ -1,16 +1,18 @@
-pool-run: took i-0b8cc9d134862b408 (1 other runs there)
+pool-run: no place for a run on any machine; waiting
+pool-run: running now
+pool-run: took i-0b8cc9d134862b408 (2 other runs there)
 commit   ok        0 s
-text     ok        0 s
-check    ok       43 s
-clippy   ok       93 s
-rules    ok       66 s
-results  ok      314 s
-tests    ok       40 s
+text     ok        9 s
+check    ok        3 s
+clippy   ok       56 s
+rules    ok       17 s
+results  ok      276 s
+tests    ok     1481 s
 
-precheck of cab83eaf0 against 3a1c1d010: ok (556 s)
+precheck of cab83eaf0 against 3355bb4ed: ok (1843 s)
   commit ok, text ok, check ok, clippy ok, rules ok, results ok, tests ok
   cargo test -p cobaltite-rules --test dialect_questions --test docs_contents --test manual_pages --test unspecified --test old_names --test design_cases --test every_form: 46 passed, 0 failed, 0 ignored (7 binaries)
-  run results: 52440 programs, 49538 of them in the list, 1445 changed, 1 vary by the list, in 283 s
+  run results: 52440 programs, 49538 of them in the list, 1445 changed, 1 vary by the list, in 245 s
   run results: left out, EXEC SQL, CICS or DL/I, which needs a description of the input: 46 GC, 3 HITACHI, 1 HITACHI64, 3787 IBM, 1079 MF, 2 MF:LEVEL-18, 1 MF:VC-12.0, 3 MF:VC-2.1, 2 MF:VC-2.3-U1, 5 MF:VC-2.3-U2
   run results: left out, a dialect which is not known: 1 IBM:6.5, 7 MF:, 1 MF:2.4, 3 MF:COBOL-3.2 on Windows, 8 MF:LEVEL-, 3 MF:NE-3.1 on Windows, 28 MF:VC-2., 2 MF:VC-2.1, MF:VC-2.2, 1 MF:VC-2.3 --rules MF, 1 MF:VC-2.3-U2-HF07, 2 MF:VC-2.3-U2-HF07 is a patch which is not listed: it is taken as MF:VC-2.3-U2, the release before it., 1 MF:VC-4.0 --rules MF, 1 MF:VC-5.0 --rules MF
   run results: left out, a dialect without rules: 165 ISO, 110 ISO:2002, 62 ISO:2014, 4 ISO:2023
@@ -919,18 +921,7 @@ precheck of cab83eaf0 against 3a1c1d010: ok (556 s)
   run gives another result, as told: 2 programs of crates/cobaltite-semantics/tests/uses.rs::records_which_share_storage_hrlhlhpdfb02_hrlhlhpdfb04_hrlhlhpdfc0e_hrlhlhpdfb03_hrlhlhpdfb05 (cba2ade1d, before this branch)
     crates/cobaltite-semantics/tests/uses.rs::records_which_share_storage_hrlhlhpdfb02_hrlhlhpdfb04_hrlhlhpdfc0e_hrlhlhpdfb03_hrlhlhpdfb05 (IBM)
     crates/cobaltite-semantics/tests/uses.rs::records_which_share_storage_hrlhlhpdfb02_hrlhlhpdfb04_hrlhlhpdfc0e_hrlhlhpdfb03_hrlhlhpdfb05 (MF)
-  run gives another result, as told: 11 programs of apps/cobaltite-cli/tests/data_cases.txt (3a1c1d010, before this branch)
-    apps/cobaltite-cli/tests/data_cases.txt::DAT-122 (MF)
-    apps/cobaltite-cli/tests/data_cases.txt::DAT-138 (MF)
-    apps/cobaltite-cli/tests/data_cases.txt::DAT-238 (MF)
-    apps/cobaltite-cli/tests/data_cases.txt::DAT-240 (MF)
-    apps/cobaltite-cli/tests/data_cases.txt::DAT-241 (MF)
-    apps/cobaltite-cli/tests/data_cases.txt::DAT-254 (MF)
-    apps/cobaltite-cli/tests/data_cases.txt::DAT-260 (MF)
-    apps/cobaltite-cli/tests/data_cases.txt::DAT-261 (MF)
-    apps/cobaltite-cli/tests/data_cases.txt::DAT-263 (MF)
-    apps/cobaltite-cli/tests/data_cases.txt::DAT-330 (MF)
-    apps/cobaltite-cli/tests/data_cases.txt::DAT-353 (MF)
+  run gives another result, as told: 11 programs of apps/cobaltite-cli/tests/data_cases.txt (3a1c1d010)
   run gives another result, as told: 1 programs of apps/cobaltite-cli/tests/file_cases.txt::FILES-321 (cba2ade1d, before this branch)
     apps/cobaltite-cli/tests/file_cases.txt::FILES-321 (IBM)
   run gives another result, as told: 1 programs of apps/cobaltite-cli/tests/file_cases.txt::FILES-322 (cba2ade1d, before this branch)
@@ -940,5 +931,12 @@ precheck of cab83eaf0 against 3a1c1d010: ok (556 s)
   run gives another result, as told: 2 programs of apps/cobaltite-cli/tests/library_byte_cases.txt (87dc7f637, before this branch)
     apps/cobaltite-cli/tests/library_byte_cases.txt::mlb-051 (MF)
     apps/cobaltite-cli/tests/library_byte_cases.txt::mlb-051-goback (MF)
+  cargo test -p cobaltite-cli --test data_cases --test file_cases --test graph --test opentp1: 300 passed, 0 failed, 2 ignored (4 binaries)
+  cargo test -p cobaltite-interp --lib: 2 passed, 0 failed, 0 ignored (1 binaries)
   cargo test -p cobaltite-ir --lib: 25 passed, 0 failed, 0 ignored (1 binaries)
-pool-run: sccache: Compile requests 987 Cache hits 467 Cache misses 5 Non-cacheable calls 504 
+  cargo test -p cobaltite-java --lib: 10 passed, 0 failed, 0 ignored (1 binaries)
+  cargo test -p cobaltite-llvm --lib: 2 passed, 0 failed, 0 ignored (1 binaries)
+  cargo test -p cobaltite-native --lib: 0 passed, 0 failed, 0 ignored (1 binaries)
+  cargo test -p cobaltite-rules --lib --test dialect_rules: 180 passed, 0 failed, 0 ignored (2 binaries)
+  cargo test -p cobaltite-semantics --lib: 45 passed, 0 failed, 0 ignored (1 binaries)
+pool-run: sccache: Compile requests 19 Cache hits 5 Cache misses 3 Non-cacheable calls 10 

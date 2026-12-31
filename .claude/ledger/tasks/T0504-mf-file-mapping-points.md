@@ -8,12 +8,12 @@ size: M
 estimate_h: 7
 actual_min: 225
 progress: 100
-state: review
+state: running
 worktree: /home/demo/Workspaces/koopa-rs-t0504
 branch: t0504 (from pushed main d1f24ca23)
 depends: T0243, T0499
 claims: crates/cobaltite-runtime files.rs mapping refusals, crates/cobaltite-rules/unspecified (new file or files.toml), inventory, docs unspecified-behaviour en/zh/ja, Java runtime equivalents
-updated: 2026-12-31 12:16
+updated: 2026-12-31 12:20
 ---
 
 ## Brief
@@ -30,6 +30,7 @@ The T0243 review (tasks/T0243-mf-3-2-file-name-mapping.md, Log 12:30) lists the 
 - 2026-12-31 08:31 → 2026-12-31 09:07 internal-designer (36 min; design loop 1 and return fixes 1-2)
 - 2026-12-31 09:10 → 2026-12-31 11:28 runtime-engineer (138 min; code loop and pool retries)
 - 2026-12-31 11:39 → 2026-12-31 12:16 runtime-engineer (37 min; return fixes)
+- 2026-12-31 12:20 → (open) runtime-engineer (unit loop)
 
 ## Log
 - 2026-12-31 08:30 task-investigator: feasibility return P1-P14 and PM second-round decisions applied to studies/T0504.md (144 lines incl. checker section 9): S1 = 3-3.5 h (M) with Java mapping-status flow (open/openedOnDevice/isOnDevice/deleteFile/placeOfRoutine/KeyedFile.load/placeOrName) and 3.2 side of MFN-010/011 (cobol32_path:4427,4453; level 10 $x -> 35); output_searched ObjectCobol Some(true)/TRUE; mapping_value split; MFN-026/027 stay refused with truthful words; rows MFN-006..013 ok, evidence at EOF with anchor, guide files.md + file_cases.rs; split-index & recorded open not guessed; COBDATA ';' UNIX separate task later. Study resubmitted.
