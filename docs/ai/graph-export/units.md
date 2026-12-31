@@ -2,7 +2,7 @@
 
 English · [简体中文](../../zh/ai/graph-export/units.md) · [日本語](../../ja/ai/graph-export/units.md)
 
-Part of [Graph export: control flow and data flow as JSON lines (format 28)](README.md). Related: [all docs](../../README.md)
+Part of [Graph export: control flow and data flow as JSON lines (format 29)](README.md). Related: [all docs](../../README.md)
 
 ## Units, keys and the manifest
 
@@ -84,7 +84,7 @@ no other unit's links change.
 
 ```json
 {
-  "format": 28,
+  "format": 29,
   "cobaltite": "0.1.0+<hash of the executable>",
   "layer": "base",
   "base": null,

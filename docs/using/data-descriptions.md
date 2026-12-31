@@ -26,6 +26,10 @@ If a copybook of the program is missing, the messages are only warnings of `chec
 | `78 L VALUE LENGTH OF G`, with no item behind the group `G` yet | The length of the whole group, also of items behind the constant | `L has LENGTH OF G, a group which is not complete there` | [Put the level 78 behind the next item](#the-length-of-a-group) |
 | `LENGTH OF`, `SIZE OF` or `START OF` an item which comes later | The value of that item | `L has LENGTH OF G, which is described only after it` | Put the level 78 behind the item |
 | A level 78 which is used before its entry, in `VALUE`, a condition-name, a file description, `SELECT`, a screen or another level 78 | Its value | `K is used before it has been described` | Put its entry before, or write the value. For a file description, a `WORKING-STORAGE SECTION` before the `FILE SECTION` can have it; in the `ENVIRONMENT DIVISION` only the value can stand |
+| `ACCEPT A FROM B`, B with `CONSTANT` | B was refused, as it was written | nothing: B is only read | — |
+| `ENTER "f" OF B USING A`, B with `CONSTANT` | B was refused | nothing: B is a file mnemonic, not used | — |
+| `JSON PARSE D INTO G SUPPRESS X OF G`, X of a type with `CONSTANT` | X and G were refused | nothing: X is left out of the assignment, and the write of G does not count X | — |
+| `START` of a thread ... `ON EXCEPTION N`, or `INVOKE ... ON EXCEPTION N`, with N `CONSTANT`, after `RETURNING` or `GIVING` (`INVOKE`), or `RETURNING`, `IDENTIFIED` or `STATUS` (`START`) | N was refused, as it was written | nothing: N is open (`any`) | — |
 
 With an item whose elementary type has `CONSTANT` these run (a group type with `CONSTANT` is the point `UDT075` in the table below):
 

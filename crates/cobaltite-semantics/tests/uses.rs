@@ -787,11 +787,10 @@ fn start_of_a_thread_writes_its_status_and_handle_fku0q6e4gsbdnxs7loaihg() {
         uses.sort();
         assert_eq!(uses, expected, "{phrases}");
     }
-    // THR-007 (defect): WAIT has no role in uses today, so T is shown without one; HRLHLHPDFC0D has WAIT read and
-    // invalidate the thread handle (T Read once corrected).
+    // THR-007: WAIT reads the thread handle (HRLHLHPDFC0D).
     let source = "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 T USAGE THREAD-POINTER.\nPROCEDURE DIVISION.\n    WAIT T.\n    STOP RUN.\n";
     let uses = uses_of(source, Some("MF"), Options::of(Dialect::MicroFocus), &["T"]);
-    assert!(uses.is_empty(), "THR-007: WAIT has no role yet, and HRLHLHPDFC0D reads T: {uses:?}");
+    assert_eq!(uses, ["T Read"]);
 }
 
 /// The run-time library of Pro*COBOL reads the flags of the ORACA at each SQL statement which runs, not at a declaration

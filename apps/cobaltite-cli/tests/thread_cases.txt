@@ -528,7 +528,7 @@ MAIN
 T=?
 === THR-019 WAIT format 1 with a qualified or subscripted THREAD-POINTER (HRLHLHPDFC0D (ED 2.1 en))
 --- status 0 run no compiled no java no check no graph yes
---- not yet Could not parse
+--- not yet not supported: WAIT T OF G
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
 DATA DIVISION.
@@ -599,8 +599,7 @@ END PROGRAM M.
 --- told
 not supported: WAIT E
 === THR-022 WAIT format 2 with a qualified or subscripted EVENT-POINTER (HRLHLHPDFC0D, HRLHLHPDF40Q (ED 2.1 en); ours: refused for the size gap of the usage (docs/evidence/README.md#mf-sync-pointer-size))
---- status stops run no compiled no java no check no graph n/a
---- not yet Could not parse
+--- status stops run yes compiled yes java yes check yes graph n/a
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
 DATA DIVISION.

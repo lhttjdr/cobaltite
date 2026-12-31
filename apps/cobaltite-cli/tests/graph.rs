@@ -2281,7 +2281,8 @@ fn units_plain_and_gzip_graph() {
 /// 24, which did not tell `linkage-memory` (HRLHLHEXAM04, format 25); and format 25, whose summaries did not have the letters of each ENTRY, so that an
 /// incomplete source kept from it had ENTRY "e" as E (HRCDRHCDIR1R, format 26; GRF-124); and format 26, which did not tell `parameter`
 /// (format 27; CALLS-1501); and format 27, whose summaries did not have the item of RETURNING in each dialect (`result`, `results`), so that its
-/// programs would have no PASSES for it (SC27-8713-03, p. 323), nor the letters of a name in an item, so that it was joined in any (HRCDRHCDIR1R), and whose `entries` had the spaces at the end of a name (format 28; GRF-140; IDX-053).
+/// programs would have no PASSES for it (SC27-8713-03, p. 323), nor the letters of a name in an item, so that it was joined in any (HRCDRHCDIR1R), and whose `entries` had the spaces at the end of a name (format 28; GRF-140; IDX-053); and format 28, which did not tell `form`, so that a place without an answer
+/// looked complete (format 29; RDS-027).
 #[test]
 fn old_base_format_is_refused() {
     let root = copy_of("incremental", "old-base");
@@ -2289,14 +2290,14 @@ fn old_base_format_is_refused() {
     analyze(&root, &base);
     let path = base.join("manifest.json");
     let upper = outside(&root, "upper");
-    for old in [1, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27] {
+    for old in [1, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28] {
         let mut m: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(&path).unwrap()).unwrap();
         m["format"] = serde_json::json!(old);
         std::fs::write(&path, serde_json::to_string(&m).unwrap()).unwrap();
         let run = cobaltite().arg("analyze").arg("--project").arg(&root).arg("--base").arg(&path).arg("-o").arg(&upper).output().unwrap();
-        assert_ne!(run.status.code(), Some(0));
+        assert_eq!(run.status.code(), Some(3));
         let err = String::from_utf8_lossy(&run.stderr);
-        assert!(err.contains(&format!("format {old},")) && err.contains("format 28") && err.contains("write a new base layer"), "{err}");
+        assert!(err.contains(&format!("format {old},")) && err.contains("format 29") && err.contains("write a new base layer"), "{err}");
     }
     let _ = std::fs::remove_dir_all(&root);
     let _ = std::fs::remove_dir_all(&base);
