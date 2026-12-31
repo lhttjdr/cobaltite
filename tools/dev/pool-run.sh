@@ -17,8 +17,13 @@
 # the finished build of it, and ~/t-<name> holds only what the task built itself: from outside, look there for the rest
 # in vain. At once on a machine of 32 cores: 5 runs and 3 cargo builds; of 16 cores 3 runs, of 8 cores 2, and 1 build.
 # No build with less than 8 GB free.
+#
+# Each run (not --clean) leaves a record for the PM service (tools/pm/DESIGN.md, 6.3), whatever happens to the run: small
+# files in ~/.cobaltite/pm/spool (COBALTITE_PM_SPOOL), one when it was asked for, one when it has a machine, one at its
+# end; the last one has all of it. null: not known. Without the last file the run was killed. No run waits for the
+# service, or fails because a record cannot be written.
 set -euo pipefail
-usage() { sed -n '2,21s/^# \{0,1\}//p' "$0" >&2; exit 2; }
+usage() { sed -n '2,26s/^# \{0,1\}//p' "$0" >&2; exit 2; }
 mode=run
 case ${1:-} in
   --seed) mode=seed; shift; [ $# = 1 ] || [ $# = 2 ] || usage
@@ -47,6 +52,45 @@ there() {
 }
 javac=$(dirname "$(readlink -f "$0")")/pool-javac
 cd "$tree"
+
+spool=${COBALTITE_PM_SPOOL:-$HOME/.cobaltite/pm/spool} asked_at=${EPOCHREALTIME/[.,]/} began_at= others= over= wanted=$id
+request=$asked_at-$$
+record() { # asked | began | ended [<exit code, or nothing when it is not known>]
+  [ "$mode" != clean ] || return 0
+  (
+    set +e; umask 077; now=${EPOCHREALTIME/[.,]/} file=$request-$1.json
+    if [ "$1" = asked ]; then
+      mkdir -p "$spool" || exit
+      sent=$(git rev-parse -q --verify HEAD) branch=$(git branch --show-current) changes=null
+      if [ "$mode" = seed ]; then sent=$commit branch= changes=false # a commit, not the worktree
+      elif lines=$(timeout 10 git --no-optional-locks status --porcelain); then changes=false; [ -z "$lines" ] || changes=true; fi
+      about=$(jq -cn --arg commit "$sent" --arg branch "$branch" --argjson uncommitted "$changes" \
+        '{commit: $commit, branch: $branch, uncommitted: $uncommitted} | map_values(if . == "" then null else . end)')
+    else about=$(jq -c '{commit, branch, uncommitted}' "$spool/$request-asked.json"); fi
+    task=; [[ ! $name =~ ^[tT]([0-9]{4})([^0-9]|$) ]] || task=T${BASH_REMATCH[1]}
+    machine=; [ -z "$began_at" ] || machine=$id
+    first=false; [ -z "${POOL_FIRST:-}" ] || first=true
+    ended=null; [ "$1" != ended ] || ended=$now
+    if jq -cn --arg event "$1" --arg request "$request" --argjson pid $$ --arg kind "$mode" --argjson first "$first" --arg task "$task" \
+      --arg worktree "$tree" --arg command "${command:-}" --arg wanted "$wanted" --arg machine "$machine" --argjson others "${others:-null}" \
+      --argjson asked "$asked_at" --argjson began "${began_at:-null}" --argjson ended "$ended" --argjson exit_code "${2:-null}" --argjson git "${about:-null}" '
+      def known: if . == "" then null else . end; def seconds: if . then . / 1e6 else null end;
+      {event: $event, request: $request, pid: $pid, kind: $kind, first: $first, task: ($task | known), worktree: $worktree}
+      + ($git // {commit: null, branch: null, uncommitted: null})
+      + {command: ($command | known), wanted: $wanted, machine: ($machine | known), others: $others,
+         asked: ($asked | seconds), began: ($began | seconds), ended: ($ended | seconds), exit_code: $exit_code}' > "$spool/.$file"
+    then mv "$spool/.$file" "$spool/$file"; else rm -f "$spool/.$file"; fi
+  ) > /dev/null 2>&1 < /dev/null 8>&- 9>&- || true
+}
+# The exit code stays what it is. A signal comes here too, with the code of what ended before it: a 0 without "over" is not known.
+last() {
+  local code=$1
+  [ -z "$began_at" ] || { code=0; (ended "$1") || code=$?; }
+  if [ "$code" = 0 ] && [ -z "$over" ]; then record ended; else record ended "$code"; fi
+  exit "$code"
+}
+record asked
+trap 'last $?' EXIT
 # One run at a time for each worktree: a second one would change the files under the first.
 exec 9>"${TMPDIR:-/tmp}/pool-run-$name.lock"
 flock -n 9 || { echo "pool-run: another run of $name is under way; waiting" >&2; flock 9; }
@@ -97,7 +141,8 @@ ended() {
   done
   echo "pool-run: error: $id does not answer, but is still in the pool" >&2; exit 255
 }
-trap 'ended $?' EXIT
+began_at=${EPOCHREALTIME/[.,]/} others=${runs:-}
+record began
 
 # What runs on the machine: box <step> <name> [<command or commit>].
 box=$(cat <<'BOX'
@@ -281,7 +326,7 @@ if ! there -n 'test -s ~/ref/personal-cobol-1.1/base.cbl && test -s ~/ref/pro-co
     there 'mkdir -p ~/ref && tar -xzf - -C ~/ref'
 fi
 
-[ "$mode" != seed ] || { git archive --format=tar "$commit" -- . ':(exclude)reference' | gzip -1 | box seed "$name" "$commit"; exit; }
+[ "$mode" != seed ] || { git archive --format=tar "$commit" -- . ':(exclude)reference' | gzip -1 | box seed "$name" "$commit"; over=1; exit; }
 
 git ls-files -z --cached --others --exclude-standard | grep -zv '^reference/' |
   while IFS= read -r -d '' file; do if [ -e "$file" ] || [ -L "$file" ]; then printf '%s\0' "$file"; fi; done |
@@ -317,3 +362,4 @@ files() { for commit in "$@"; do if git cat-file -e "$commit" 2>/dev/null; then 
     git ls-files -z reference | git update-index --skip-worktree -z --stdin"
 
 box run "$name" "$command" < /dev/null
+over=1

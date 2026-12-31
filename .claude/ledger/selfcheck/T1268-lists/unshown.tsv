@@ -1,0 +1,164 @@
+# statement	place	phrase and number: answered places which no statement of forms.tsv shows yet; the list may only shrink, at most 163 lines (design/reads.md, RDS-013)
+acceptStatement	acceptStatement/acceptFromCommandLine/onException/qualifiedDataName	ON EXCEPTION 1
+acceptStatement	acceptStatement/acceptFromDate/identifier	ACCEPT 1
+acceptStatement	acceptStatement/acceptFromMnemonic/identifier	ACCEPT 1
+acceptStatement	acceptStatement/acceptFromMnemonic/onException/qualifiedDataName	ON EXCEPTION 1
+acceptStatement	acceptStatement/acceptFromOther/dtLineColPositioning/dtColPos/arithmeticExpression	POSITION NUMBER 1
+acceptStatement	acceptStatement/acceptFromOther/dtLineColPositioning/dtColPos/identifier	POSITION NUMBER 1
+acceptStatement	acceptStatement/acceptFromOther/dtLineColPositioning/dtColPos/identifier	POSITION NUMBER 3
+acceptStatement	acceptStatement/acceptFromOther/dtLineColPositioning/dtLinePos/identifier	NUMBER PLUS 1
+acceptStatement	acceptStatement/acceptFromOther/dtLineColPositioning/dtLinePos/identifier	NUMBER PLUS 3
+acceptStatement	acceptStatement/acceptFromOther/identifier	ACCEPT 1
+acceptStatement	acceptStatement/acceptFromOther/onException/qualifiedDataName	ON EXCEPTION 1
+acceptStatement	acceptStatement/acceptFromOther/sizePhrase/identifier	SIZE IS 1
+acceptStatement	acceptStatement/acceptScreenFormat/dtLineColPositioning/dtColPos/identifier	POSITION NUMBER 3
+acceptStatement	acceptStatement/acceptScreenFormat/dtLineColPositioning/dtLinePos/identifier	NUMBER PLUS 3
+acceptStatement	acceptStatement/acceptScreenFormat/screenEntryPhrase/backgroundPhrase/identifier	BACKGROUND-COLOUR IS 1
+acceptStatement	acceptStatement/acceptScreenFormat/screenEntryPhrase/backgroundPhrase/integer	BACK 1
+acceptStatement	acceptStatement/acceptScreenFormat/screenEntryPhrase/foregroundPhrase/identifier	FOREGROUND-COLOUR IS 1
+acceptStatement	acceptStatement/acceptScreenFormat/screenEntryPhrase/foregroundPhrase/integer	FORE 1
+acceptStatement	acceptStatement/acceptScreenFormat/screenEntryPhrase/scrollPhrase/identifier	SCROLL DOWN 1
+acceptStatement	acceptStatement/acceptScreenFormat/screenEntryPhrase/timeoutPhrase/integer	TIME-OUT AFTER 1
+allocateStatement	allocateStatement/identifier	INITIALIZED RETURNING 1
+allocateStatement	allocateStatement/integer	INITIALIZED LOC 1
+alterStatement	alterStatement/alterationClause/procedureName/sectionName/name	ROLLBACK OF 1
+callStatement	callStatement/giving/addressOf/identifier	ADDRESS OF 1
+callStatement	callStatement/giving/addressOf/identifier	ADDRESS PROCEDURE 1
+callStatement	callStatement/giving/addressOf/identifier	ADDRESS PROGRAM 1
+callStatement	callStatement/programName/identifier	CALL PROGRAM 1
+callStatement	callStatement/using/byContent/arg/addressOf/identifier	ADDRESS PROCEDURE 1
+callStatement	callStatement/using/byContent/arg/addressOf/identifier	ADDRESS PROGRAM 1
+callStatement	callStatement/using/byContent/arg/lengthOfLiteral/identifier	LENGTH OF 2
+callStatement	callStatement/using/byContent/fixedLength/integer	FIXED LENGTH 1
+callStatement	callStatement/using/byContent/modifier/sizeIs/integer	SIZE IS 1
+callStatement	callStatement/using/byReference/arg/addressOf/identifier	ADDRESS PROCEDURE 1
+callStatement	callStatement/using/byReference/arg/addressOf/identifier	ADDRESS PROGRAM 1
+callStatement	callStatement/using/byReference/arg/arithmeticExpression	BY REFERENCE 1
+callStatement	callStatement/using/byReference/arg/lengthOf/identifier	LENGTH OF 1
+callStatement	callStatement/using/byReference/arg/lengthOfLiteral/identifier	LENGTH OF 2
+callStatement	callStatement/using/byReference/fixedLength/integer	FIXED LENGTH 1
+callStatement	callStatement/using/byReference/modifier/sizeIs/integer	SIZE IS 1
+callStatement	callStatement/using/byValue/arg/lengthOfLiteral/identifier	LENGTH OF 2
+callStatement	callStatement/using/byValue/modifier/sizeIs/integer	SIZE IS 1
+chainStatement	chainStatement/chainUsing/identifier	OMITTED CONTENT 1
+chainStatement	chainStatement/chainUsing/identifier	OMITTED VALUE 1
+chainStatement	chainStatement/chainUsing/integer	OMITTED VALUE 1
+chainStatement	chainStatement/chainUsing/integer	SIZE IS 1
+computeStatement	computeStatement/arithmeticExpression	COMPUTE 1
+deleteStatement	deleteStatement/retryPhrase/integer	RETRY 1
+deleteStatement	deleteStatement/retryPhrase/integer	RETRY FOR 1
+displayStatement	displayStatement/displayWindow/kind/windowBackground/integer	BACKGROUND-COLOUR IS 1
+displayStatement	displayStatement/displayWindow/kind/windowColorNumber/integer	WITH COLOR 1
+displayStatement	displayStatement/displayWindow/kind/windowForeground/integer	FOREGROUND-COLOUR IS 1
+displayStatement	displayStatement/dtLineColPositioning/dtColPos/identifier	POSITION NUMBER 3
+displayStatement	displayStatement/dtLineColPositioning/dtLinePos/identifier	NUMBER PLUS 3
+displayStatement	displayStatement/mnemonicName/identifier	UPON 1
+displayStatement	displayStatement/screenEntryPhrase/backgroundPhrase/identifier	BACKGROUND-COLOUR IS 1
+displayStatement	displayStatement/screenEntryPhrase/backgroundPhrase/integer	BACK 1
+displayStatement	displayStatement/screenEntryPhrase/foregroundPhrase/identifier	FOREGROUND-COLOUR IS 1
+displayStatement	displayStatement/screenEntryPhrase/foregroundPhrase/integer	FORE 1
+displayStatement	displayStatement/screenEntryPhrase/scrollPhrase/identifier	SCROLL DOWN 1
+displayStatement	displayStatement/screenEntryPhrase/timeoutPhrase/integer	TIME-OUT AFTER 1
+divideStatement	divideStatement/remainder/identifier	REMAINDER 1
+entryStatement	entryStatement/integer	DELIMITED REPEATED 1
+entryStatement	entryStatement/integer	TO 1
+evaluateStatement	evaluateStatement/subject/arithmeticExpression	ALSO 1
+evaluateStatement	evaluateStatement/subject/identifier	ALSO 1
+evaluateStatement	evaluateStatement/subject/identifier	EVALUATE 1
+evaluateStatement	evaluateStatement/when/object/abbreviatedClassCondition/classType/name	ALSO 1
+evaluateStatement	evaluateStatement/when/object/abbreviatedClassCondition/classType/name	IS 1
+evaluateStatement	evaluateStatement/when/object/abbreviatedClassCondition/classType/name	WHEN 1
+evaluateStatement	evaluateStatement/when/object/condition	ALSO 2
+evaluateStatement	evaluateStatement/when/object/condition	WHEN 2
+evaluateStatement	evaluateStatement/when/object/identifier	ALSO 1
+evaluateStatement	evaluateStatement/when/object/identifier	WHEN 1
+execDLIStatement	execDLIStatement/dliStatement/option/from/value/identifier	FROM 1
+execDLIStatement	execDLIStatement/dliStatement/option/from/value/identifier	FROM 2
+execDLIStatement	execDLIStatement/dliStatement/option/into/value/identifier	INTO 2
+execDLIStatement	execDLIStatement/dliStatement/option/segment/value/identifier	VARIABLE SEGMENT 1
+execDLIStatement	execDLIStatement/dliStatement/option/segment/value/identifier	VARIABLE SEGMENT 2
+execDLIStatement	execDLIStatement/dliStatement/option/using/value/identifier	USING PCB 2
+execDLIStatement	execDLIStatement/dliStatement/option/where/fieldCondition/identifier	WHERE 1
+execDLIStatement	execDLIStatement/dliStatement/option/where/fieldCondition/identifier	WHERE 1~2
+exitStatement	exitStatement/returningPhrase/identifier	EXIT 1
+exitStatement	exitStatement/returningPhrase/integer	EXIT 1
+exitStatement	exitStatement/returningPhrase/integer	RETURNING 1
+freeStatement	freeStatement/identifier	FREE ADDRESS 1
+goToStatement	goToStatement/procedureName/sectionName/name	ROLLBACK OF 1
+gobackStatement	gobackStatement/integer	GOBACK RETURNING 1
+inspectStatement	inspectStatement/convertingPhrase/locationPhrase/identifier	OR 1
+inspectStatement	inspectStatement/replacingPhrase/replacingAllLeadingFirstOrTrailingPhrase/locationPhrase/identifier	OR 1
+inspectStatement	inspectStatement/tallyingPhrase/identifier	TALLYING 1
+inspectStatement	inspectStatement/tallyingPhrase/tallyingAllLeadingOrTrailingPhrase/locationPhrase/identifier	OR 1
+inspectStatement	inspectStatement/tallyingPhrase/tallyingCharactersPhrase/locationPhrase/identifier	OR 1
+invokeStatement	invokeStatement/dataAddressIdentifier/identifier	ADDRESS OF 1
+invokeStatement	invokeStatement/integer	SIZE 1
+invokeStatement	invokeStatement/integer	SIZE IS 1
+invokeStatement	invokeStatement/pointerDereference/colons/dataName	INVOKE AWAIT 1
+invokeStatement	invokeStatement/pointerDereference/colons/qualifiedDataName	INVOKE AWAIT 3
+invokeStatement	invokeStatement/pointerDereference/dataAt/dataName	DATA AT 1
+invokeStatement	invokeStatement/pointerDereference/nameAt/dataName	AT 1
+invokeStatement	invokeStatement/pointerDereference/nameAt/qualifiedDataName	INVOKE AWAIT 1
+invokeStatement	invokeStatement/qualifiedDataName	INVOKE AWAIT 1
+invokeStatement	invokeStatement/qualifiedDataName	INVOKE AWAIT 2
+invokeStatement	invokeStatement/qualifiedLinageCounter/fileName/name	LINAGE-COUNTER OF 1
+invokeStatement	invokeStatement/qualifiedReportCounter/reportName/name	OF 1
+invokeStatement	invokeStatement/rmSpecialRegister/identifier	INITIAL-VALUE OF 1
+jsonGenerateStatement	jsonGenerateStatement/converting/identifier	ALSO 1
+jsonGenerateStatement	jsonGenerateStatement/indicating/identifier	ALSO 1
+jsonParseStatement	jsonParseStatement/converting/identifier	ALSO 1
+jsonParseStatement	jsonParseStatement/indicating/identifier	ALSO 1
+mergeStatement	mergeStatement/output/procedureName/name	THROUGH 1
+mergeStatement	mergeStatement/output/procedureName/sectionName/name	ROLLBACK OF 1
+openStatement	openStatement/retryPhrase/integer	RETRY 1
+openStatement	openStatement/retryPhrase/integer	RETRY FOR 1
+performStatement	performStatement/procedureName/sectionName/name	ROLLBACK OF 1
+performStatement	performStatement/times/integer	PERFORM 1
+performStatement	performStatement/times/integer	THROUGH 1
+performStatement	performStatement/usingResource/argument/arithmeticExpression	USING AUTO 1
+performStatement	performStatement/usingResource/condition	USING AUTO 3
+readStatement	readStatement/identifier	REVERSED INTO 1
+readStatement	readStatement/retryPhrase/integer	RETRY 1
+readStatement	readStatement/retryPhrase/integer	RETRY FOR 1
+receiveStatement	receiveStatement/identifier	THREAD BEFORE 1
+resumeStatement	resumeStatement/procedureName/sectionName/name	ROLLBACK OF 1
+rewriteStatement	rewriteStatement/retryPhrase/integer	RETRY 1
+rewriteStatement	rewriteStatement/retryPhrase/integer	RETRY FOR 1
+sendStatement	sendStatement/identifier	BEFORE ADVANCING 1
+sendStatement	sendStatement/mnemonicName/identifier	BEFORE ADVANCING 1
+setStatement	setStatement/addressOf/identifier	ADDRESS PROCEDURE 1
+setStatement	setStatement/addressOf/identifier	ADDRESS PROGRAM 1
+setStatement	setStatement/down/integer	DOWN BY 1
+setStatement	setStatement/to/conditionValue/condition	CONTENT OF 1
+setStatement	setStatement/to/content/argument/arithmeticExpression	CONTENT OF 1
+setStatement	setStatement/to/content/argument/arithmeticExpression	SET CONTENT 1
+setStatement	setStatement/to/content/argument/identifier	CONTENT OF 1
+setStatement	setStatement/to/content/argument/identifier	SET CONTENT 1
+setStatement	setStatement/to/delegateCombination/identifier	CONTENT OF 1
+setStatement	setStatement/to/delegateCombination/identifier	CONTENT OF 3
+setStatement	setStatement/to/integer	CONTENT OF 1
+setStatement	setStatement/up/integer	UP BY 1
+sortStatement	sortStatement/input/procedureName/name	THROUGH 1
+sortStatement	sortStatement/input/procedureName/sectionName/name	ROLLBACK OF 1
+sortStatement	sortStatement/output/procedureName/name	THROUGH 1
+sortStatement	sortStatement/output/procedureName/sectionName/name	ROLLBACK OF 1
+startStatement	startStatement/size/integer	WITH SIZE 1
+stopStatement	stopStatement/integer	RETURNING 1
+stopStatement	stopStatement/integer	SIZE IS 1
+unstringStatement	unstringStatement/identifier	DELIMITED ALL 1~2
+useStatement	useStatement/beforeReportingDeclarative/identifier	BEFORE REPORTING 1
+useStatement	useStatement/debugDeclarative/identifier	PROCEDURES ALL 1
+useStatement	useStatement/debugDeclarative/identifier	PROCEDURES ALL 1~2
+useStatement	useStatement/debugDeclarative/procedureName/name	PROCEDURES ALL 1
+useStatement	useStatement/debugDeclarative/procedureName/sectionName/name	ROLLBACK OF 1
+waitStatement	waitStatement/eventPointer/qualifiedDataName	WAIT FOR 1
+writeStatement	writeStatement/integer	AFTER POSITIONING 1
+writeStatement	writeStatement/integer	BEFORE POSITIONING 1
+writeStatement	writeStatement/integer	TO LINE 1
+writeStatement	writeStatement/mnemonicName/identifier	BEFORE POSITIONING 1
+writeStatement	writeStatement/retryPhrase/integer	RETRY 1
+writeStatement	writeStatement/retryPhrase/integer	RETRY FOR 1
+xmlGenerateStatement	xmlGenerateStatement/codepage/integer	WITH ENCODING 1
+xmlParseStatement	xmlParseStatement/codepage/integer	WITH ENCODING 1
+xmlParseStatement	xmlParseStatement/procedureName/name	THROUGH 1
+xmlParseStatement	xmlParseStatement/procedureName/sectionName/name	ROLLBACK OF 1

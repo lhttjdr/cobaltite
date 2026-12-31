@@ -2,7 +2,7 @@
 id: T1140
 title: SET ADDRESS OF an item of LINKAGE that has REDEFINES (IBM, Micro Focus)
 short: SET ADDRESS OF 带 REDEFINES 的项
-state: doing
+state: blocked
 priority: high
 size: S
 estimate_h: 3.5
@@ -78,3 +78,4 @@ Loop 1 design (internal-designer):
 - 2026-12-31 13:12 pm: study PM decisions: D1 GC `neither` A-sharing matched to cobc (cobc is the GC oracle: A and B share when A is used; measure and pin); D2 reuse UCA078 unchanged; D3 graph row: custom test in the task rows (no new DFL id); D4 rows for MF RETURNING/CICS/WS-refusal included; D5 LENGTH OF ADDRESS OF separate later task after evidence-search; size 2 h + 1 h GC.
 - 2026-12-31 13:36 pm: D1 broadened after feasibility return: GC shares A/B for any LINKAGE REDEFINES storage whose redefining item gets an address while the root is parameter or used (a_param, one_param_redef, alloc_a_param, neither_use_a); slice 1 + GC ship together; estimate 2 -> 3-3.5 h; study revised by investigator and re-checked.
 - 2026-12-31 13:33 pm: study revised per PM D1 (broadened GC sharing) and D2-D5: studies/T1140.md §3, §5, §6 (A1-A13, A13 new), §7 (two slices, 3-3.5 h), §8 (decisions recorded); task estimate_h 3.5; resubmitted at the gate for re-check; worktree at origin/main 36deb7891.
+- 2026-12-31 15:47 pm: blocked: code paused on purpose: carry-over of 303/304 has the machines first (user). Goes on when delivery 306 is pushed, on main, not on next; the changes so far are in its worktree.

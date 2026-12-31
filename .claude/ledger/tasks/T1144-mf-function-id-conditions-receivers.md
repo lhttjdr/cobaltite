@@ -2,7 +2,7 @@
 id: T1144
 title: "MF user functions: conditions and EVALUATE without points (T1144 slices 1+2)"
 short: "MF 自定义函数：条件与 EVALUATE 定点（切片 1+2）"
-state: doing
+state: blocked
 priority: high
 size: M
 estimate_h: 4.5
@@ -95,3 +95,4 @@ Feasibility check (2026-12-31 13:09): RETURN on study/cut; all technical assumpt
 ## Notes for others
 - 2026-12-31 13:00 pm: study PM decisions: slices 1,2,5,6 now (~6 h) + 287; slices 3 (points) and 4 (coverage 248) deferred (3 needs browser search/ruling; 4 separate task); row 293 waits T1200 items 2,8; T1144 before T1047; estimate 4 -> 10 h.
 - 2026-12-31 13:13 feasibility-checker: study PASSED (slices 1+2). Before design/code edits the PM must narrow the claims of T1146 (running: crates/cobaltite-ir/src, apps/cobaltite-cli/tests, docs/using, docs/zh/using, docs/ja/using, design) and T1268 (code returned: design/cases/, docs/), since together they cover every T1144 claim; or wait for their merges. Task size M with estimate 4.5 h: by estimates.md 4.5 h is L; title/short still say slices 4 and 5 and receivers.
+- 2026-12-31 15:47 pm: blocked: code paused on purpose: carry-over of 303/304 has the machines first (user). Goes on when delivery 306 is pushed, on main, not on next; the changes so far are in its worktree.

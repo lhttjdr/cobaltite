@@ -1,0 +1,75 @@
+# lines to add to forms.tsv: dialect, items, statement, uses with form. Column 5 there: the page of each place, as another line of the same place has it; where one is given here, this.
+ACU	01 H HANDLE OF THREAD.; 01 S PIC XX.; 01 H2 HANDLE OF THREAD.	RECEIVE A FROM THREAD H BEFORE TIME N	a:A a:H r:N form	ACUCOBOL-GT 8.1.3, pp. 6-305 to 6-307
+ACU	01 H HANDLE OF THREAD.; 01 S PIC XX.; 01 H2 HANDLE OF THREAD.	RECEIVE A FROM THREAD H BEFORE TIME N STATUS IN S	a:A a:H r:N a:S form	ACUCOBOL-GT 8.1.3, pp. 6-305 to 6-307
+ACU	01 H HANDLE OF THREAD.; 01 S PIC XX.; 01 H2 HANDLE OF THREAD.	RECEIVE A FROM LAST THREAD STATUS IN S SIZE IN M BEFORE TIME N THREAD IN H2	a:A a:S a:M r:N a:H2 form	ACUCOBOL-GT 8.1.3, pp. 6-305 to 6-307
+ACU	01 H HANDLE OF THREAD.; 01 S PIC XX.; 01 H2 HANDLE OF THREAD.	WAIT FOR LAST THREAD STATUS IN S BEFORE TIME N	w:S a:N form	ACUCOBOL-GT 8.1.3, pp. 6-382 to 6-384
+ACU	01 H HANDLE OF THREAD.; 01 S PIC XX.; 01 H2 HANDLE OF THREAD.	WAIT FOR LAST THREAD BEFORE TIME N STATUS IN S	w:S a:N form	ACUCOBOL-GT 8.1.3, pp. 6-382 to 6-384
+ACU	01 H HANDLE OF THREAD.; 01 S PIC XX.; 01 H2 HANDLE OF THREAD.	WAIT FOR THREAD H STATUS IN S SIZE IN M THREAD IN H2	r:H w:S a:M a:H2 form	ACUCOBOL-GT 8.1.3, pp. 6-382 to 6-384
+ACU	01 H HANDLE OF THREAD.; 01 S PIC XX.; 01 H2 HANDLE OF THREAD.	WAIT FOR LAST THREAD STATUS IN S	w:S	ACUCOBOL-GT 8.1.3, pp. 6-382 to 6-384
+HITACHI		REPLY A UPON WINDOW	a:A form	Hitachi 3021-3-605-60, p. 291
+TANDEM		ENTER C "f" USING A N + 1 GIVING M	a:A r:N w:M	HPE COBOL Manual for TNS/E and TNS/X, pp. 341, 342
+TANDEM		ENTER C "f" USING N	a:N	HPE COBOL Manual for TNS/E and TNS/X, pp. 341, 342
+TANDEM		ENTER C "f" USING (N)	r:N	HPE COBOL Manual for TNS/E and TNS/X, pp. 341, 342
+TANDEM		ENTER C "f" USING - N	r:N	HPE COBOL Manual for TNS/E and TNS/X, pp. 341, 342
+TANDEM		ENTER C "f" USING T(I) A(1:N) X OF G1	a:T r:I a:A r:N a:X	HPE COBOL Manual for TNS/E and TNS/X, pp. 341, 342
+GC		ENTER C "f" USING FUNCTION LENGTH(A) N	l:A a:N	HPE COBOL Manual for TNS/E and TNS/X, pp. 341, 342
+MF	01 LB PIC X(4) BASED.	FREE ADDRESS OF LB P1	a:LB u:P1	as the lines of the same place
+MF	01 LB PIC X(4) BASED.	FREE P1 ADDRESS OF LB	a:LB u:P1	as the lines of the same place
+HITACHI	01 OB OBJECT REFERENCE.	INVOKE OB "m" USING BY VALUE N RETURNING M	r:OB r:N w:M	as the lines of the same place
+MF	01 DL PIC X DYNAMIC LENGTH LIMIT 20.	SET SIZE OF DL O TO N	u:DL w:O r:N	as the lines of the same place
+MF	01 DL PIC X DYNAMIC LENGTH LIMIT 20.	SET SIZE OF DL O UP BY N	u:DL u:O r:N	as the lines of the same place
+RM		SET N TO 1 M UP BY 2	w:N u:M	as the lines of the same place
+RM		CALL PROGRAM "S" USING ADDRESS OF A	a:A	as the lines of the same place
+ACU		CALL PROGRAM "S" USING ADDRESS OF A	a:A	as the lines of the same place
+MF		SET O TO N	w:O r:N	as the lines of the same place
+MF		CALL "S" USING BY CONTENT A	r:A	as the lines of the same place
+MF		CALL "S" USING BY CONTENT LENGTH OF A	l:A	as the lines of the same place
+MF		CALL "S" USING BY CONTENT ADDRESS OF A	a:A	as the lines of the same place
+GC		CALL "S" USING BY REFERENCE A BY CONTENT B BY VALUE N	a:A r:B r:N	as the lines of the same place
+MF		CHAIN "S" USING A	r:A	as the lines of the same place
+MF		SET IX TO N	r:N	as the lines of the same place
+MF		SET P1 TO P2	w:P1 r:P2	as the lines of the same place
+MF		SET IX TO N + 1	r:N	as the lines of the same place
+MF		PERFORM Q-P VARYING N FROM M BY O UNTIL Q > 5	w:N u:N r:M r:O r:Q	as the lines of the same place
+MF		PERFORM Q-P VARYING N FROM M BY O UNTIL N > 5 AFTER I FROM J BY O UNTIL I > 3	w:N u:N r:M r:O r:N w:I u:I r:J r:I	as the lines of the same place
+MF		PERFORM Q-P VARYING N FROM M + 1 BY O + 1 UNTIL N > 5 AFTER I FROM J + 1 BY O + 1 UNTIL I > 3	w:N u:N r:M r:O r:N w:I u:I r:J r:I	as the lines of the same place
+MF		EVALUATE A WHEN B CONTINUE END-EVALUATE	r:A r:B	as the lines of the same place
+MF		EVALUATE A WHEN NUMERIC CONTINUE END-EVALUATE	r:A	as the lines of the same place
+MF		DIVIDE N BY M GIVING O REMAINDER Q	r:N r:M w:O w:Q	as the lines of the same place
+MF		READ F1 INTO A	w:A	as the lines of the same place
+MF		INSPECT A TALLYING N FOR CHARACTERS BEFORE B	r:A u:N r:B	as the lines of the same place
+MF		INSPECT A TALLYING N FOR ALL C AFTER B	r:A u:N r:C r:B	as the lines of the same place
+MF		INSPECT A CONVERTING C TO D AFTER B	u:A r:C r:D r:B	as the lines of the same place
+MF		ACCEPT A FROM DATE	w:A	as the lines of the same place
+FUJITSU		MOVE CONVERSION A TO B	r:A w:B	as the lines of the same place
+IBM		JSON GENERATE DOCU FROM G1 ENCODING N	w:DOCU r:G1 r:N	as the lines of the same place
+IBM		JSON PARSE DOCU INTO G1 ENCODING N	r:DOCU w:G1 r:N	as the lines of the same place
+MF		GO TO Q-P	-	as the lines of the same place
+MF		GO TO Q-S	-	as the lines of the same place
+MF		PERFORM Q-S	-	as the lines of the same place
+MF		WRITE R1 AFTER ADVANCING N LINES	r:R1 r:N	as the lines of the same place
+MF		READ F1 RETRY N TIMES	r:N	as the lines of the same place
+MF		WRITE R1 RETRY N TIMES	r:R1 r:N	as the lines of the same place
+MF		REWRITE R1 RETRY N TIMES	r:R1 r:N	as the lines of the same place
+MF		SORT S1 ASCENDING KEY SK1 INPUT PROCEDURE Q-S OUTPUT PROCEDURE Q-S	r:SK1	as the lines of the same place
+ILE		WRITE R1 FORMAT IS A	r:R1 a:A form	as the lines of the same place
+ILE		WRITE R1 INDICATORS ARE A	r:R1 a:A form	as the lines of the same place
+MF		WRITE R1 KEY IS A	r:R1 r:A	as the lines of the same place
+MF		WRITE R1 KEY IS PLAIN-TEXT A	r:R1 r:A	as the lines of the same place
+MF		SET O TO NW OF WG	w:O r:NW	as the lines of the same place
+MF		SET ADDRESS OF L1 TO ADDRESS OF A	a:L1 a:A	as the lines of the same place
+GC	01 PP PROCEDURE-POINTER.	SET PP TO ENTRY A	w:PP r:A	as the lines of the same place
+GC		DISPLAY A UPON B	r:A r:B	as the lines of the same place
+MF		UNSTRING A DELIMITED BY B OR ALL C INTO D	r:A r:B r:C w:D	as the lines of the same place
+MF		OPEN INPUT RETRY FOR N SECONDS F1	r:N	as the lines of the same place
+MF		DELETE F1 RETRY FOR N SECONDS	r:N	as the lines of the same place
+MF		READ F1 RETRY FOR N SECONDS	r:N	as the lines of the same place
+MF		WRITE R1 RETRY FOR N SECONDS	r:R1 r:N	as the lines of the same place
+MF		REWRITE R1 RETRY FOR N SECONDS	r:R1 r:N	as the lines of the same place
+ACU	01 H HANDLE OF THREAD.; 01 S PIC XX.; 01 H2 HANDLE OF THREAD.	RECEIVE A FROM THREAD H BEFORE TIME NW OF WG	a:A a:H r:NW form	ACUCOBOL-GT 8.1.3, pp. 6-305 to 6-307
+ACU	01 H HANDLE OF THREAD.; 01 S PIC XX.; 01 H2 HANDLE OF THREAD.	RECEIVE A FROM THREAD H SIZE IN NW OF WG BEFORE TIME N	a:A a:H a:NW r:N form	ACUCOBOL-GT 8.1.3, pp. 6-305 to 6-307
+ACU	01 H HANDLE OF THREAD.; 01 S PIC XX.; 01 H2 HANDLE OF THREAD.	WAIT FOR ANY THREAD THREAD IN H2 STATUS S	a:H2 w:S form	ACUCOBOL-GT 8.1.3, pp. 6-382 to 6-384
+MF		ADD N TO M O	r:N u:M u:O	as the lines of the same place
+MF		CALL "S" USING BY CONTENT N + 1	r:N	as the lines of the same place
+MF		PERFORM Q-P THRU END-P	-	as the lines of the same place
+MF		EVALUATE A ALSO B WHEN C ALSO D CONTINUE END-EVALUATE	r:A r:B r:C r:D	as the lines of the same place

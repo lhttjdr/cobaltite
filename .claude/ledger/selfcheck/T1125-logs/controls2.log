@@ -1,0 +1,42 @@
+pool-run: took i-001216566d0cecb48 (0 other runs there)
+patching file crates/cobaltite-interp/src/files.rs
+Hunk #1 succeeded at 806 (offset 1 line).
+Hunk #2 succeeded at 836 (offset 1 line).
+patching file crates/cobaltite-interp/src/lib.rs
+Hunk #1 succeeded at 2775 (offset 297 lines).
+patching file crates/cobaltite-interp/src/mq.rs
+patching file crates/cobaltite-interp/src/pointers.rs
+Hunk #1 succeeded at 214 (offset 27 lines).
+patching file crates/cobaltite-ir/src/checks.rs
+Hunk #1 succeeded at 539 (offset 38 lines).
+Hunk #2 succeeded at 613 (offset 38 lines).
+patching file crates/cobaltite-ir/src/when.rs
+patching file crates/cobaltite-llvm/src/emit/undefined.rs
+Hunk #1 succeeded at 311 (offset 54 lines).
+patching file crates/cobaltite-llvm/src/emit.rs
+Hunk #1 succeeded at 2312 (offset 84 lines).
+patching file crates/cobaltite-native/src/lib.rs
+Hunk #1 succeeded at 964 (offset 72 lines).
+### MUT=inline all
+2 of 139 cases differ:
+CHK-033 add-turn-size-error: the same with ON SIZE ERROR, which is not done (HRLHLHDPF60RU032, HRCLRHCALL1B)
+compiled: Some(0)
+in
+--
+CHK-043 compute-turn-unknown: COMPUTE K E(TN(K)) = 2, only TN of the old K has a value (HRLHLHDPF60RU032, HRCLRHCALL1B)
+compiled: Some(3)
+in
+--
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 38 filtered out; finished in 27.14s
+
+error: test failed, to rerun pass `-p cobaltite-cli --test file_cases`
+### MUT=forget all
+1 of 139 cases differ:
+CHK-144 accepted-returning-keeps-marks: ACCEPT GX FROM ENVIRONMENT without the variable, CALL "NOSUCH" RETURNING EX(K) ON EXCEPTION, K = 0, then DISPLAY GX (HRLHLHPDF801)
+run: Some(0)
+exc
+--
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 38 filtered out; finished in 22.68s
+
+error: test failed, to rerun pass `-p cobaltite-cli --test file_cases`
+pool-run: sccache: Compile requests 38 Cache hits 34 Cache misses 0 Non-cacheable calls 4 

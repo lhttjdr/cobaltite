@@ -2,7 +2,7 @@
 id: T1285
 title: "Graph: CBL_READ_FILE with the literal flags 128 does not write the buffer"
 short: "流程图：标志 128 的 CBL_READ_FILE 被当成写了缓冲区"
-state: doing
+state: blocked
 priority: high
 size: S
 estimate_h: 1
@@ -49,3 +49,4 @@ Internal-designer loop 1 round 2: design fixes committed 381677e4b on t1285: 8 r
 - Claims: T1268 (doing) claims `crates/cobaltite-semantics/src/`, `crates/cobaltite-graph/src/data.rs`, `design/cases/`, `docs/`; T1203 and T1242 (doing) claim `crates/cobaltite-semantics/src/calls.rs` (other functions). T1285 cannot edit those paths until the PM sequences it after them or narrows the claims.
 - 2026-12-31 13:36 pm: study PM decisions: D1 keep X"80"/first-byte literals only (no level-78); D2 include both (buffer reminder removed, file-offset remark added for X"80"); D3 accept new DAT003 warnings and document in docs/using/library-routines.md en/zh/ja; D4 code waits T1268 merge into next and T1203/T1242 done; estimate 1 -> keep 1-1.5 h after check.
 - 2026-12-31 14:27 internal-designer: design commit c5c3e704c on t1285 (base origin/main bed10cfb0); new row ids used: MLB-081, MLB-082, MLB-083 (next free after MLB-080); existing MLM-136, MLB-020, MLB-042 updated. Need row-ids.md entry for MLB 081-083 (PM) and claim paths `design/cases/mf-library-byte-streams.tsv`, `design/cases/mf-library-memory.tsv`, `design/mf-library-byte-streams.md`, `design/mf-library-memory.md` (done); code loop still waits D4 (calls.rs). Design corrects P8 of the points: ProgramFlow direct CALL CBL_READ_FILE stays reads=true,writes=true (H read, OFF write); the ProgramFlow change is MAIN→SUB Way::None and calls::passed buffer Done (false,false); sql Passed::default unaffected. Docs tests local-run green (design_cases 5, docs_contents 3, manual_pages 3); no product code or tests touched.
+- 2026-12-31 15:47 pm: design PASSED (381677e4b). Code waits for T1268, T1203 and T1242 in main (calls.rs). Note for it: DATA in library_byte_files.rs has `nm` pic x(20) already.

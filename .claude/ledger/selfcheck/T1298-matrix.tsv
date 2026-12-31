@@ -1,0 +1,148 @@
+dialect and version	ORGANIZATION, directive, ASSIGN, format, name or order of the WRITEs (the whole program: T1298-programs.txt)	check today	lint today	run today (before T1217)	check and lint shall	rows
+MF	org 	silent, exit 0	lint 0 ['DAT010', 'SCP001']	run 0 {'o.dat': b'\nAA  \nBB  \nCC  \n'}	told at line 19, 21	FILES-1360
+MF	org organization sequential	silent, exit 0	lint 0 ['DAT010', 'SCP001']	run 0 {'o.dat': b'\nAA  \nBB  \nCC  \n'}	told at line 19, 21	FILES-1360
+MF	org organization record sequential	silent, exit 0	lint 0 ['DAT010', 'SCP001']	run 0 {'o.dat': b'\nAA  \nBB  \nCC  \n'}	told at line 19, 21	FILES-1360
+MF	org organization binary sequential	silent, exit 0	lint 0 ['DAT010', 'SCP001']	run 0 {'o.dat': b'\nAA  \nBB  \nCC  \n'}	told at line 19, 21	FILES-1360
+MF	phrase after page	silent, exit 0	lint 0 ['DAT010', 'SCP001']	run 0 {'o.dat': b'\nAA  \x0cBB  \n'}	told at line 21	FILES-1360
+MF	phrase first after page	silent, exit 0	lint 0 ['DAT010', 'SCP001']	run 0 {'o.dat': b'\x0cAA  \nBB  \n'}	told at line 22	FILES-1360
+MF	phrase before page	silent, exit 0	lint 0 ['DAT010', 'SCP001']	run 0 {'o.dat': b'\nAA  BB  \x0c'}	told at line 21	FILES-1360
+MF	phrase first before page	silent, exit 0	lint 0 ['DAT010', 'SCP001']	run 0 {'o.dat': b'AA  \x0c\nBB  \n'}	told at line 22	FILES-1360
+MF	phrase after 0	silent, exit 0	lint 0 ['DAT010', 'SCP001']	run 0 {'o.dat': b'\nAA  \rBB  \n'}	told at line 21	FILES-1360
+MF	phrase first after 0	silent, exit 0	lint 0 ['DAT010', 'SCP001']	run 0 {'o.dat': b'\rAA  \nBB  \n'}	told at line 22	FILES-1360
+MF	phrase before 0	silent, exit 0	lint 0 ['DAT010', 'SCP001']	run 0 {'o.dat': b'\nAA  BB  \r\n'}	told at line 21	FILES-1360
+MF	phrase first before 0	silent, exit 0	lint 0 ['DAT010', 'SCP001']	run 0 {'o.dat': b'AA  \r\nBB  \n'}	told at line 22	FILES-1360
+MF	phrase before 2 lines	silent, exit 0	lint 0 ['DAT010', 'SCP001']	run 0 {'o.dat': b'\nAA  BB  \n\n'}	told at line 21	FILES-1360
+MF	phrase first before 2 lines	silent, exit 0	lint 0 ['DAT010', 'SCP001']	run 0 {'o.dat': b'AA  \n\n\nBB  \n'}	told at line 22	FILES-1360
+MF	phrase after n	silent, exit 0	lint 0 ['DAT010', 'SCP001']	run 0 {'o.dat': b'\nAA  \n\nBB  \n'}	told at line 21	FILES-1360
+MF	phrase first after n	silent, exit 0	lint 0 ['DAT010', 'SCP001']	run 0 {'o.dat': b'\n\nAA  \nBB  \n'}	told at line 22	FILES-1360
+MF	phrase after top-of-form	silent, exit 0	lint 0 ['DAT010', 'SCP001']	run 0 {'o.dat': b'\nAA  \nBB  \n'}	told at line 21	FILES-1360
+MF	phrase first after top-of-form	silent, exit 0	lint 0 ['DAT010', 'SCP001']	run 0 {'o.dat': b'\nAA  \nBB  \n'}	told at line 22	FILES-1360
+MF	phrase before advancing 1 line	silent, exit 0	lint 0 ['DAT010', 'SCP001']	run 0 {'o.dat': b'\nAA  BB  \n'}	told at line 21	FILES-1360
+MF	phrase first before advancing 1 line	silent, exit 0	lint 0 ['DAT010', 'SCP001']	run 0 {'o.dat': b'AA  \n\nBB  \n'}	told at line 22	FILES-1360
+MF	phrase never reached	silent, exit 0	lint 1 ['DAT010', 'FLW001', 'SCP001']	run 0 {'o.dat': b'\nAA  \nBB  \n'}	told at line 19, 20	FILES-1361
+MF	plain in a loop with test after	silent, exit 0	lint 0 ['DAT010', 'SCP001']	run 0 {'o.dat': b'\nQQ  \nQQ  \n'}	told at line 20	FILES-1361
+MF	only plain, FROM R-AFTER	silent, exit 0	lint 0 ['DAT010', 'SCP001']	run 0 {'o.dat': b'QQ  QQ  '}	silent	FILES-1362
+MF	all with the phrase	silent, exit 0	lint 0 ['DAT010', 'SCP001']	run 0 {'o.dat': b'\x0cAA  \nBB  \n'}	silent	FILES-1362
+MF	plain G, phrase F	silent, exit 0	lint 0 ['DAT010', 'SCP001']	run 0 {'o.dat': b'\n    \n', 'g.dat': b'AA  '}	silent	FILES-1362
+MF	line sequential	silent, exit 0	lint 0 ['DAT010', 'SCP001']	run 1 b'' ['p.cbl:20:16: not supported: WRITE AFTER ADVANCING for the file F, which is LINE SEQUENTIAL (UFI042	silent	FILES-1363
+MF	seqline 	silent, exit 0	lint 0 ['DAT010', 'SCP001']	run 1 b'' ['p.cbl:20:16: not supported: WRITE AFTER ADVANCING for the file F, which is LINE SEQUENTIAL (UFI042	silent	FILES-1363
+MF	seqline organization sequential	silent, exit 0	lint 0 ['DAT010', 'SCP001']	run 1 b'' ['p.cbl:20:16: not supported: WRITE AFTER ADVANCING for the file F, which is LINE SEQUENTIAL (UFI042	silent	FILES-1363
+MF	seqline organization record sequential	silent, exit 0	lint 0 ['DAT010', 'SCP001']	run 0 {'o.dat': b'\nAA  \nBB  \nCC  \n'}	told at line 19, 21	FILES-1364
+MF	seqline organization binary sequential	silent, exit 0	lint 0 ['DAT010', 'SCP001']	run 0 {'o.dat': b'\nAA  \nBB  \nCC  \n'}	told at line 19, 21	FILES-1364
+MF	rm 	silent, exit 0	lint 0 ['DAT010', 'SCP001']	run 1 b'' ['p.cbl:20:16: not supported: WRITE AFTER ADVANCING for the file F, which is LINE SEQUENTIAL (UFI042	silent	FILES-1363
+MF	rm organization sequential	silent, exit 0	lint 0 ['DAT010', 'SCP001']	run 1 b'' ['p.cbl:20:16: not supported: WRITE AFTER ADVANCING for the file F, which is LINE SEQUENTIAL (UFI042	silent	FILES-1363
+MF	rm organization record sequential	silent, exit 0	lint 0 ['DAT010', 'SCP001']	run 0 {'o.dat': b'\nAA  \nBB  \nCC  \n'}	told at line 19, 21	FILES-1364
+MF	rm organization binary sequential	silent, exit 0	lint 0 ['DAT010', 'SCP001']	run 0 {'o.dat': b'\nAA  \nBB  \nCC  \n'}	told at line 19, 21	FILES-1364
+MF	rmansi 	silent, exit 0	lint 0 ['DAT010', 'SCP001']	run 0 {'o.dat': b'\nAA  \nBB  \nCC  \n'}	told at line 19, 21	FILES-1364
+MF	rmansi organization sequential	silent, exit 0	lint 0 ['DAT010', 'SCP001']	run 0 {'o.dat': b'\nAA  \nBB  \nCC  \n'}	told at line 19, 21	FILES-1364
+MF	rmansi organization record sequential	silent, exit 0	lint 0 ['DAT010', 'SCP001']	run 0 {'o.dat': b'\nAA  \nBB  \nCC  \n'}	told at line 19, 21	FILES-1364
+MF	rmansi organization binary sequential	silent, exit 0	lint 0 ['DAT010', 'SCP001']	run 1 b'' ['p.cbl:20:16: not supported: WRITE AFTER ADVANCING for the file F, which is LINE SEQUENTIAL (UFI042	silent	FILES-1363
+MF	printer "o.dat"	silent, exit 0	lint 0 ['DAT010', 'SCP001']	run 0 {'o.dat': b'\r\nAA\r\nBB\r\nCC\r'}	silent	FILES-1365
+MF	printer-1 "o.dat"	silent, exit 0	lint 0 ['DAT010', 'SCP001']	run 0 {'o.dat': b'\r\nAA\r\nBB\r\nCC\r'}	silent	FILES-1365
+MF	printer	silent, exit 0	lint 0 ['DAT010', 'SCP001']	run 0 {'LPT1': b'\r\nAA\r\nBB\r\nCC\r'}	silent	FILES-1365
+MF	line advancing file "o.dat"	silent, exit 0	lint 0 ['DAT010', 'SCP001']	run 0 {'o.dat': b'\r\nAA\r\nBB\r\nCC\r'}	silent	FILES-1365
+MF	external line advancing file odat	silent, exit 0	lint 0 ['DAT010', 'SCP001']	run 0 {'ODAT': b'\r\nAA\r\nBB\r\nCC\r'}	silent	FILES-1365
+MF	seqadv 	silent, exit 0	lint 0 ['DAT010', 'SCP001']	run 0 {'o.dat': b'\r\nAA\r\nBB\r\nCC\r'}	silent	FILES-1365
+MF	seqadv organization sequential	silent, exit 0	lint 0 ['DAT010', 'SCP001']	run 0 {'o.dat': b'\r\nAA\r\nBB\r\nCC\r'}	silent	FILES-1365
+MF	seqadv organization record sequential	silent, exit 0	lint 0 ['DAT010', 'SCP001']	run 0 {'o.dat': b'\nAA  \nBB  \nCC  \n'}	told at line 19, 21	FILES-1364
+MF	seqadv organization binary sequential	silent, exit 0	lint 2 []	run 0 {'o.dat': b'\nAA  \nBB  \nCC  \n'}	told at line 19, 21	FILES-1364
+MF	linage	silent, exit 0	lint 0 ['DAT010', 'SCP001']	run 0 {'o.dat': b'\nAA  \nBB  \nCC  \n'}	silent	FILES-1366
+MF	recording mode v	silent, exit 0	lint 0 ['DAT010', 'SCP001']	run 0 {'o.dat': b'\nAA  \nBB  \nCC  \n'}	silent	FILES-1367
+MF	record is varying in size from 2 to 4 characters	silent, exit 0	lint 0 ['DAT010', 'SCP001']	run 0 {'o.dat': b'\nAA  \nBB  \nCC  \n'}	silent	FILES-1367
+MF	odo below a group	silent, exit 0	lint 0 ['DAT010', 'SCP001']	run 0 {'o.dat': b'\nAA  \nBB  \nCC  \n'}	silent	FILES-1367
+MF	odo in the second record	silent, exit 0	lint 0 ['DAT010', 'SCP001']	run 0 {'o.dat': b'\nAA  \nBB  \nCC  \n'}	silent	FILES-1367
+MF	recording mode f, odo	silent, exit 0	lint 0 ['DAT010', 'SCP001']	run 0 {'o.dat': b'\nAA  \nBB  \nCC  \n'}	told at line 19, 21	FILES-1368
+MF	record contains 2 to 4	silent, exit 0	lint 0 ['DAT010', 'SCP001']	run 0 {'o.dat': b'\nAA  \nBB  \nCC  \n'}	told at line 19, 21	FILES-1368
+MF	recording mode f	silent, exit 0	lint 0 ['DAT010', 'SCP001']	run 0 {'o.dat': b'\nAA  \nBB  \nCC  \n'}	told at line 19, 21	FILES-1368
+MF	two lengths	silent, exit 0	lint 0 ['DAT010', 'SCP001']	run 0 {'o.dat': b'\nAA  \nBB  \nCC  \n'}	told at line 19, 21	FILES-1368
+MF	recmode v	silent, exit 0	lint 0 ['DAT010', 'SCP001']	run 0 {'o.dat': b'\nAA  \nBB  \nCC  \n'}	silent	FILES-1369
+MF	recmode osvs	silent, exit 0	lint 0 ['DAT010', 'SCP001']	run 0 {'o.dat': b'\nAA  \nBB  \nCC  \n'}	silent	FILES-1369
+MF	recmode rmcobol	silent, exit 0	lint 0 ['DAT010', 'SCP001']	run 0 {'o.dat': b'\nAA  \nBB  \nCC  \n'}	silent	FILES-1369
+MF	recmode f	silent, exit 0	lint 0 ['DAT010', 'SCP001']	run 0 {'o.dat': b'\nAA  \nBB  \nCC  \n'}	told at line 19, 21	FILES-1369
+MF	charset ebcdic	silent, exit 0	lint 0 ['DAT010', 'SCP001']	run 0 {'o.dat': b'\nAA  \nBB  \nCC  \n'}	silent	FILES-1369
+MF	dialect entcobol	silent, exit 0	lint 0 ['DAT010', 'SCP001']	run 0 {'o.dat': b'\nAA  \nBB  \nCC  \n'}	silent	FILES-1369
+MF	MF keyboard	silent, exit 0	lint 0 ['DAT010', 'SCP001']	run 0 {'o.dat': b'\nAA  \nBB  \nCC  \n'}	told at line 19, 21	FILES-1370
+MF:COBOL-3.2	MF:COBOL-3.2 keyboard	silent, exit 0	lint 0 ['DAT010', 'SCP001']	run 0 {'o.dat': b'\nAA  \nBB  \nCC  \n'}	told at line 19, 21	FILES-1370
+MF:NE-5.1	MF:NE-5.1 keyboard	silent, exit 0	lint 0 ['DAT010', 'SCP001']	run 0 {'o.dat': b'\nAA  \nBB  \nCC  \n'}	told at line 19, 21	FILES-1370
+MF:VC-2.3-U2	MF:VC-2.3-U2 keyboard	silent, exit 0	lint 0 ['DAT010', 'SCP001']	run 0 {'o.dat': b'\nAA  \nBB  \nCC  \n'}	told at line 19, 21	FILES-1370
+MF:OC-4.1	MF:OC-4.1 display	silent, exit 0	lint 2 []	run 1 b'' ['p.cbl:20:16: not supported: WRITE AFTER ADVANCING for the file F, which is LINE SEQUENTIAL (UFI042	silent	FILES-1370
+MF:OC-4.1	MF:OC-4.1 plain name	silent, exit 0	lint 0 ['DAT010', 'SCP001']	run 0 {'o.dat': b'\nAA  \nBB  \nCC  \n'}	told at line 19, 21	FILES-1370
+MF:SX-2.0	MF:SX-2.0 display	silent, exit 0	lint 2 []	run 1 b'' ['p.cbl:20:16: not supported: WRITE AFTER ADVANCING for the file F, which is LINE SEQUENTIAL (UFI042	silent	FILES-1370
+MF:SX-2.0	MF:SX-2.0 plain name	silent, exit 0	lint 0 ['DAT010', 'SCP001']	run 0 {'o.dat': b'\nAA  \nBB  \nCC  \n'}	told at line 19, 21	FILES-1370
+MF:SX-4.0-SP2	MF:SX-4.0-SP2 display	silent, exit 0	lint 2 []	run 1 b'' ['p.cbl:20:16: not supported: WRITE AFTER ADVANCING for the file F, which is LINE SEQUENTIAL (UFI042	silent	FILES-1370
+MF:SX-4.0-SP2	MF:SX-4.0-SP2 plain name	silent, exit 0	lint 0 ['DAT010', 'SCP001']	run 0 {'o.dat': b'\nAA  \nBB  \nCC  \n'}	told at line 19, 21	FILES-1370
+MF:SX-5.0	MF:SX-5.0 display	silent, exit 0	lint 2 []	run 1 b'' ['p.cbl:20:16: not supported: WRITE AFTER ADVANCING for the file F, which is LINE SEQUENTIAL (UFI042	silent	FILES-1370
+MF:SX-5.0	MF:SX-5.0 plain name	silent, exit 0	lint 0 ['DAT010', 'SCP001']	run 0 {'o.dat': b'\nAA  \nBB  \nCC  \n'}	told at line 19, 21	FILES-1370
+MF	name /dev/stdout	silent, exit 0	lint 0 ['DAT010', 'SCP001']	run 0 b'\nAA  \nBB  \nCC  \n'	silent	FILES-1371
+MF	name //dev/stdout	silent, exit 0	lint 0 ['DAT010', 'SCP001']	run 0 b'\nAA  \nBB  \nCC  \n'	silent	FILES-1371
+MF	name /tmp/../dev/stdout	silent, exit 0	lint 0 ['DAT010', 'SCP001']	run 0 b'\nAA  \nBB  \nCC  \n'	silent	FILES-1371
+MF	name LPT1	silent, exit 0	lint 0 ['DAT010', 'SCP001']	run 0 {'LPT1': b'\nAA  \nBB  \nCC  \n'}	silent	FILES-1371
+MF	name lpt2	silent, exit 0	lint 0 ['DAT010', 'SCP001']	run 3 b'' ['p.cbl:18:1: not supported: the file lpt2, a device by device_name_detection (HRRTRHRTCF1S), which 	silent	FILES-1371
+MF	name sub/LPT1	silent, exit 0	lint 0 ['DAT010', 'SCP001']	run 3 b'' ['p.cbl:18:1: opening F (sub/LPT1) failed with the status 9/009']	silent	FILES-1371
+MF	name :CO:	silent, exit 0	lint 0 ['DAT010', 'SCP001']	run 0 b'\nAA  \nBB  \nCC  \n'	silent	FILES-1371
+MF	name stdout	silent, exit 0	lint 0 ['DAT010', 'SCP001']	run 0 b'\nAA  \nBB  \nCC  \n'	silent	FILES-1371
+MF	name stderr	silent, exit 0	lint 0 ['DAT010', 'SCP001']	run 0 b''	silent	FILES-1371
+MF	name >cat	silent, exit 0	lint 0 ['DAT010', 'SCP001']	run 0 b'\nAA  \nBB  \nCC  \n'	silent	FILES-1371
+MF	name |cat	silent, exit 0	lint 0 ['DAT010', 'SCP001']	run 3 b'' ['p.cbl:18:1: not supported: OPEN OUTPUT of the file F, whose name starts the command cat, for which	silent	FILES-1371
+MF	name <cat	silent, exit 0	lint 0 ['DAT010', 'SCP001']	run 3 b'' ['p.cbl:18:1: not supported: OPEN OUTPUT of the file F, whose name starts the command cat, for which	silent	FILES-1371
+MF	name CON	silent, exit 0	lint 0 ['DAT010', 'SCP001']	run 3 b'' ['p.cbl:18:1: not supported: the file CON, a device by device_name_detection (HRRTRHRTCF1S), which n	silent	FILES-1371
+MF	name nul	silent, exit 0	lint 0 ['DAT010', 'SCP001']	run 3 b'' ['p.cbl:18:1: not supported: the file nul, a device by device_name_detection (HRRTRHRTCF1S), which n	silent	FILES-1371
+MF	name COM1	silent, exit 0	lint 0 ['DAT010', 'SCP001']	run 3 b'' ['p.cbl:18:1: not supported: the file COM1, a device by device_name_detection (HRRTRHRTCF1S), which 	silent	FILES-1371
+MF	name LPT3	silent, exit 0	lint 0 ['DAT010', 'SCP001']	run 3 b'' ['p.cbl:18:1: not supported: the file LPT3, a device by device_name_detection (HRRTRHRTCF1S), which 	silent	FILES-1371
+MF	name stdout 	silent, exit 0	lint 0 ['DAT010', 'SCP001']	run 0 b'\nAA  \nBB  \nCC  \n'	silent	FILES-1371
+MF	external lpt1	silent, exit 0	lint 0 ['DAT010', 'SCP001']	run 0 {'LPT1': b'\nAA  \nBB  \nCC  \n'}	silent	FILES-1372
+MF	external x-lpt1	silent, exit 0	lint 0 ['DAT010', 'SCP001']	run 0 {'LPT1': b'\nAA  \nBB  \nCC  \n'}	silent	FILES-1372
+MF	file-id lpt1	silent, exit 0	lint 0 ['DAT010', 'SCP001']	run 0 {'LPT1': b'\nAA  \nBB  \nCC  \n'}	silent	FILES-1372
+MF	disk, file-id /dev/stdout	silent, exit 0	lint 0 ['DAT010', 'SCP001']	run 0 b'\nAA  \nBB  \nCC  \n'	silent	FILES-1372
+MF	disk, file named lpt1	silent, exit 0	lint 0 ['DAT010', 'SCP001']	run 0 {'LPT1': b'\nAA  \nBB  \nCC  \n'}	silent	FILES-1372
+MF	name LPT1.txt	silent, exit 0	lint 0 ['DAT010', 'SCP001']	run 0 {'LPT1.txt': b'\nAA  \nBB  \nCC  \n'}	told at line 19, 21	FILES-1373
+MF	name /device/a	silent, exit 0	lint 0 ['DAT010', 'SCP001']	run 3 b'' ['p.cbl:18:1: opening F (/device/a) failed with the status 9/009']	told at line 19, 21	FILES-1373
+MF	name dev/a	silent, exit 0	lint 0 ['DAT010', 'SCP001']	run 3 b'' ['p.cbl:18:1: opening F (dev/a) failed with the status 9/009']	told at line 19, 21	FILES-1373
+MF	name /tmp/dev/a	silent, exit 0	lint 0 ['DAT010', 'SCP001']	run 3 b'' ['p.cbl:18:1: opening F (/tmp/dev/a) failed with the status 9/009']	told at line 19, 21	FILES-1373
+MF	name xstdout	silent, exit 0	lint 0 ['DAT010', 'SCP001']	run 0 {'xstdout': b'\nAA  \nBB  \nCC  \n'}	told at line 19, 21	FILES-1373
+MF	name COM	silent, exit 0	lint 0 ['DAT010', 'SCP001']	run 0 {'COM': b'\nAA  \nBB  \nCC  \n'}	told at line 19, 21	FILES-1373
+MF	name /dev/../tmp/a	silent, exit 0	lint 0 ['DAT010', 'SCP001']	run 0 b''	told at line 19, 21	FILES-1373
+MF	file-id o.dat over LPT1	silent, exit 0	lint 0 ['DAT010', 'SCP001']	run 0 {'o.dat': b'\nAA  \nBB  \nCC  \n'}	told at line 19, 21	FILES-1373
+MF	assign w	silent, exit 0	lint 0 ['DAT010', 'SCP001']	run 0 {'o.dat': b'\nAA  \nBB  \nCC  \n'}	told at line 19, 21	FILES-1373
+MF	assign dynamic w	silent, exit 0	lint 0 ['DAT010', 'SCP001']	run 0 {'o.dat': b'\nAA  \nBB  \nCC  \n'}	told at line 19, 21	FILES-1373
+MF	assign disk "o.dat"	silent, exit 0	lint 0 ['DAT010', 'SCP001']	run 0 {'o.dat': b'\nAA  \nBB  \nCC  \n'}	told at line 19, 21	FILES-1373
+MF	assign disk	silent, exit 0	lint 0 ['DAT010', 'SCP001']	run 0 {'F': b'\nAA  \nBB  \nCC  \n'}	told at line 19, 21	FILES-1373
+MF	assign file "o.dat"	silent, exit 0	lint 0 ['DAT010', 'SCP001']	run 0 {'o.dat': b'\nAA  \nBB  \nCC  \n'}	told at line 19, 21	FILES-1373
+MF	assign external odat	silent, exit 0	lint 0 ['DAT010', 'SCP001']	run 0 {'ODAT': b'\nAA  \nBB  \nCC  \n'}	told at line 19, 21	FILES-1373
+MF	global, plain outside	silent, exit 0	lint 0 ['DAT010', 'SCP001']	run 0 {'o.dat': b'\nAA  \nAA  \n'}	told at line 19	FILES-1374
+MF	global, plain inside	silent, exit 0	lint 0 ['DAT010', 'SCP001']	run 0 {'o.dat': b'\n    \nAA  \n'}	told at line 27	FILES-1374
+MF	global, own file of the inner program	silent, exit 0	lint 0 ['DAT010', 'SCP001']	run 3 {'o.dat': b'AA  '} ['p.cbl:35:1: writing F (i.dat) failed with the status 48']	silent	FILES-1374
+MF	R OF F beside R OF G	silent, exit 0	lint 0 ['DAT010', 'SCP001']	run 0 {'o.dat': b'\nAA  \nAA  \n', 'g.dat': b'GG  '}	told at line 22	FILES-1374
+MF	external, plain first	silent, exit 0	lint 0 ['DAT010', 'SCP001']	run 3 {'o.dat': b''} ['p.cbl:19:16: not supported: writing without ADVANCING to the EXTERNAL file F, which ano	told at line 19	FILES-1375
+MF	external, phrase first	silent, exit 0	lint 0 ['DAT010', 'SCP001']	run 3 {'o.dat': b'\n    \n'} ['p.cbl:42:16: not supported: writing without ADVANCING to the EXTERNAL file F, w	told at line 42	FILES-1375
+MF	external, other case	silent, exit 0	lint 0 ['DAT010', 'SCP001']	run 3 {'o.dat': b''} ['p.cbl:19:16: not supported: writing without ADVANCING to the EXTERNAL file F, which ano	told at line 19	FILES-1375
+MF	external, mode v	silent, exit 0	lint 0 ['DAT010', 'SCP001']	run 3 {'o.dat': b''} ['p.cbl:19:16: not supported: writing without ADVANCING to the EXTERNAL file F, which ano	silent	FILES-1375
+MF	not external in the other	silent, exit 0	lint 0 ['DAT010', 'SCP001']	run 3 {'o.dat': b'AA  '} ['p.cbl:42:1: writing F (o.dat) failed with the status 48']	silent	FILES-1375
+GC	dialect GC	silent, exit 0	lint 0 ['DAT010', 'SCP001']	run 0 {'o.dat': b'AA  \nBB  CC  \n'}	silent	FILES-1376
+IBM	dialect IBM	silent, exit 0	lint 0 ['DAT010', 'SCP001']	run 0 {'o.dat': b'\nAA  \nBB  \nCC  \n'}	silent	FILES-1376
+ISO85	dialect ISO85	check 2 []	lint 2 []	run 2 b'' ['Unknown dialect: ISO85 (use IBM:4.2, IBM:5.1, IBM:5.2, IBM:6.1, IBM:6.2, IBM:6.3, IBM:6.4, ILE, MF	silent	FILES-1376
+RM	dialect RM	silent, exit 0	lint 0 ['DAT010', 'SCP001']	run 1 b'' ['p.cbl:7:8: it is not known how RM executes the file F: there are no rules for run.files.assigned-n	silent	FILES-1376
+MF	DIALECT RM	silent, exit 0	lint 0 ['DAT010', 'SCP001']	run 1 b'' ['p.cbl:2:1: not supported: running a program with DIALECT"RM", as what it changes besides setting t	silent	FILES-1376
+MF	tab	silent, exit 0	lint 0 ['DAT010', 'SCP001']	run 1 b'' ['p.cbl:20:16: not supported: write r after tab']	told at line 19, 21	FILES-1377
+MF	formfeed	silent, exit 0	lint 0 ['DAT010', 'SCP001']	run 1 b'' ['p.cbl:20:16: not supported: write r after formfeed']	told at line 19, 21	FILES-1377
+MF	remedy: all AFTER	silent, exit 0	lint 0 ['DAT010', 'SCP001']	run 0 {'o.dat': b'\nAA  \x0cBB  \n'}	silent	FILES-1378
+MF	remedy: all BEFORE	silent, exit 0	lint 0 ['DAT010', 'SCP001']	run 0 {'o.dat': b'AA  \nBB  \n'}	silent	FILES-1378
+MF	remedy: LINE ADVANCING FILE before a literal	silent, exit 0	lint 0 ['DAT010', 'SCP001']	run 0 {'o.dat': b'\r\nAA\r\nBB\r\nCC\r'}	silent	FILES-1378
+MF	remedy: LINE ADVANCING FILE before an item	silent, exit 0	lint 0 ['DAT010', 'SCP001']	run 0 {'o.dat': b'\r\nAA\r\nBB\r\nCC\r'}	silent	FILES-1378
+MF	remedy: LINE ADVANCING FILE after DYNAMIC	silent, exit 0	lint 0 ['DAT010', 'SCP001']	run 0 {'o.dat': b'\r\nAA\r\nBB\r\nCC\r'}	silent	FILES-1378
+MF	remedy: LINE ADVANCING FILE after EXTERNAL	silent, exit 0	lint 0 ['DAT010', 'SCP001']	run 0 {'ODAT': b'\r\nAA\r\nBB\r\nCC\r'}	silent	FILES-1378
+MF:OC-4.1	MF:OC-4.1 name >rep	silent, exit 0	lint 0 ['DAT010', 'SCP001']	run 0 {'>rep': b'\nAA  \nBB  \nCC  \n'}	told at line 19, 21	FILES-1373
+MF:SX-2.0	MF:SX-2.0 name >rep	silent, exit 0	lint 0 ['DAT010', 'SCP001']	run 3 b'' ['/bin/sh: line 1: rep: command not found']	silent	FILES-1371
+MF:VC-2.1	MF:VC-2.1 name >rep	silent, exit 0	lint 0 ['DAT010', 'SCP001']	run 3 b'' ['/bin/sh: line 1: rep: command not found']	silent	FILES-1371
+MF:COBOL-3.2	MF:COBOL-3.2 name >rep	silent, exit 0	lint 0 ['DAT010', 'SCP001']	run 0 {'>rep': b'\nAA  \nBB  \nCC  \n'}	told at line 19, 21	FILES-1373
+MF:LEVEL-10	MF:LEVEL-10 name >rep	silent, exit 0	lint 0 ['DAT010', 'SCP001']	run 0 {'>rep': b'\nAA  \nBB  \nCC  \n'}	told at line 19, 21	FILES-1373
+MF	plain in END-OF-PAGE of another file	silent, exit 0	lint 0 ['DAT010', 'SCP001']	run 0 {'o.dat': b'\nCC  \nCC  \n', 'g.dat': b'\n    \n    \n'}	told at line 24	FILES-1361
+MF	report	silent, exit 0	lint 0 ['DAT010', 'SCP001']	run 1 b'' ['p.cbl:22:16: WRITE is not possible for F, as it is for reports']	silent	FILES-1366
+MF	EXTERNAL file, the WRITEs in two source files	silent	silent	as FILES-1201	silent	none: check and lint look at one source at a time (decision D3); told in the guide
+MF	INDEXED or RELATIVE with ADVANCING	-	-	refused: ADVANCING is not possible for F	-	none: format 1 of WRITE is not for them (HRLHLHPDFC0E); the condition is compared in FILES-1380
+MF	SD	-	-	refused: WRITE is only for files	-	none: WRITE names no record of an SD (HRLHLHPDFC0E)
+MF	name mapped by dd_, item with a device name	silent	silent	as FILES-1213, 1233	told, "if the file is on disk"	FILES-1373
+MF	text, JSON, comments, --rule, copybook	as FIL002	as FIL002	-	the forms of FIL002	FILES-1379
+MF	run, compile, java of a program which is told	-	-	no remark is printed	no remark is printed	FILES-1379
+MF	graph and analyze	silent	silent	-	silent	none: they carry only the remarks of source_units::TOLD; no reader asks FIL003
+MF	description: semantics against ir	-	-	-	equal	FILES-1380

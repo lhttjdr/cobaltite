@@ -2,7 +2,7 @@
 id: T1135
 title: Java - a called program whose LINKAGE record gets an address (SET ADDRESS OF, memory routines)
 short: Java：被调用程序中的地址项
-state: review
+state: blocked
 priority: high
 size: S
 estimate_h: 4
@@ -67,3 +67,4 @@ Study note (second feasibility pass, 2026-12-31): S1 alone runs 12 of the 13 ref
 ## Notes for others
 
 - Resubmitted design after return round 1; openesql 9 cases measured equal in pool trial on 36deb7891 with only the refusal off, so no finding needed. Code loop: implement S1+S2 per design/calls.md; docs en/zh/ja per Files/Guide bullets; rows and case files per list.
+- 2026-12-31 15:47 pm: blocked: code paused on purpose: carry-over of 303/304 has the machines first (user). Goes on when delivery 306 is pushed, on main, not on next; the changes so far are in its worktree.

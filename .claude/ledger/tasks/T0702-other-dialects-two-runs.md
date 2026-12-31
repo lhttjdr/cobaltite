@@ -24,6 +24,8 @@ T0676 locks the file only for Micro Focus. For IBM, GnuCOBOL, Fujitsu, Hitachi, 
 From the final review of T0676: in a folder without write permission CLOSE now writes in place (before: status 30), so two runs of the other dialects can undo each other's changes there too.
 
 ## Time
+- 2026-12-31 16:20 → 2026-12-31 16:35 internal-designer (design round 4)
+- 2026-12-31 15:36 → 2026-12-31 16:10 internal-designer (design round 3, with a restart of the session) 
 - 2026-12-31 12:55 → 2026-12-31 15:30 runtime-engineer (merge main and tomorrow, then the gate) 155 min, most of them waiting for the pool
 - 2026-12-30 17:16 → 2026-12-30 17:46 runtime-engineer (CBL_OPEN_FILE, after review 3) 30 min, about 22 of them waiting for local-run.sh
 - 2026-12-30 17:06 → 2026-12-30 17:14 runtime-engineer (review 2 of the code) 8 min
@@ -33,6 +35,8 @@ From the final review of T0676: in a folder without write permission CLOSE now w
 - 2026-12-30 13:24 → 2026-12-30 13:56 internal-designer (design) 32 min
 
 ## Log
+- 2026-12-31 16:35 internal-designer: design round 4 at 9267cb9ba: message and advice per case, printed by the rule and done on existing files (selfcheck/T0702-logs/design4-*.log); FBR-220 to 224 new, 224 is the defect of T1302; guide texts and Affected say who ran right before.
+- 2026-12-31 16:10 internal-designer: design round 3 at a8c82df1b, after the return of the code: page section "Two SELECTs with other record lengths", rows FBR-193 and 202 changed, 208 to 219 new. 39 for IBM and ISO:1985 whenever the length differs, also INPUT beside INPUT; GC ends the run; exempt: OUTPUT beside INPUT, and GC indexed with records of several lengths in both. Texts for guide, compatibility and evidence: selfcheck/T0702-guide-texts.md. Trials: scratch-moved/T0702/design5, logs selfcheck/T0702-logs/design3-*.log. Code by my count 3 h.
 - 2026-12-30 17:46 runtime-engineer: after review 3 (pass by reading): CBL_OPEN_FILE gives the lock back after a failed open and at the close of the handle which writes (FBR-206), guide rows, Known limits. This code was written after the version which the review read; that one is review3-passed.patch in the scratch folder.
 - 2026-12-30 17:14 runtime-engineer: review 2 of the code answered, points 1 to 3, P18, P19; rows FBR-203 to 205. In Rust a run has one lock on each mark now, as in Java. review1.patch renewed (the one before: review1-round1.patch).
 - 2026-12-30 16:26 runtime-engineer: review 1 of the code answered, written and not committed (no machine): scratch T0702/code/review1.patch on de0472b73, the same in the worktree. The missing dimensions were the state of the lock after a failed OPEN or a CLOSE, the version of MF, and the name of the file. Rows FBR-195 to 202, 159 and 046; selfcheck/T1209-matrix.tsv. Java tried here (java-review1.log); Rust and the tests compile without a warning, docs tests green, none of the new tests run.
@@ -79,6 +83,10 @@ Two commits: 1. T0702 (FBR-140 to 148, 159 to 180), 2. T1209 (FBR-151 to 158, 18
 | Two runs at once on one relative or indexed file, one of them writes; GC, IBM, ISO:1985 | both 00, a change can be lost | 61, 93, or the run ends | Run them one after the other, or ask for the status and start again later |
 | A reader (list, report) beside a run which updates | 00 | the same | the same; for GC indexed cobc lets it read |
 | `CALL "SYSTEM"` of a second run while the file is open: not affected, GC, IBM and ISO:1985 stop at the CALL (design-today-system.log) | | | |
+| One run, two SELECTs with other record lengths on a relative file, both only read, or only the one which fits the file writes; GC, IBM, ISO:1985 | ran right | 39 for the second; GC: the run ends | the record with which the file was made in both |
+| The same, the other one writes, or both | 00, and CLOSE spoils the file | the same | the same |
+| The same, indexed, IBM and ISO:1985 | 39, or 00 with parts of records, by the size of the file | always 39 | the same |
+| The same, indexed, GC | the same | the run ends, also where the program asks for 39 | the same |
 | No FILE STATUS and no USE | goes on | ends with exit code 3 | FILE STATUS |
 | SORT USING or GIVING of such a file | sorts | GC: SORT-RETURN 16; IBM, ISO:1985: ends | the same |
 | Folder in which no file can be made, file opened to be written | no word | one warning, the results as today | rights for the folder |

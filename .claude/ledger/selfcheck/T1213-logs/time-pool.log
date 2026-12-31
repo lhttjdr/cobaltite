@@ -1,0 +1,13 @@
+===PASS 1
+ 07:06:24 up 4 min,  3 users,  load average: 12.27, 4.22, 1.55
+big /home/ubuntu/t/main/debug/cobaltite: 13.135 13.074 13.247
+big /home/ubuntu/t/debug/cobaltite: 13.502 13.282 13.575
+bigclass /home/ubuntu/t/main/debug/cobaltite: 5.077 4.868 4.923
+bigclass /home/ubuntu/t/debug/cobaltite: 4.878 5.012 4.805
+===PASS 2
+ 07:08:16 up 6 min,  4 users,  load average: 38.09, 14.28, 5.41
+big /home/ubuntu/t/main/debug/cobaltite: 13.451 13.456 13.458
+big /home/ubuntu/t/debug/cobaltite: 13.581 13.441 13.480
+bigclass /home/ubuntu/t/main/debug/cobaltite: 4.870 4.863 4.799
+bigclass /home/ubuntu/t/debug/cobaltite: 5.020 4.922 4.892
+===DONE

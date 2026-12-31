@@ -90,7 +90,8 @@ No slice for the proof at the end: each proves its own check. Before 1, 4 and 5 
 
 ## Time
 - 2026-12-31 14:29 → 2026-12-31 14:51 runtime-engineer (22 min; re-cut on next, session ended)
-- 2026-12-31 14:55 → (open) runtime-engineer
+- 2026-12-31 14:55 → 2026-12-31 15:50 runtime-engineer (session ended during a pool wait)
+- 2026-12-31 15:58 → (open) runtime-engineer
 
 - 2026-12-30 18:00 → 2026-12-30 18:08 runtime-engineer (join in batch303-try)
 

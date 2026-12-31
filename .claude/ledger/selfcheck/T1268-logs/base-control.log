@@ -1,0 +1,41 @@
+# 0f42a7005: cli lint check_for debugging_lines unspecified unit_test, java, libs; the same 19 failure lines without T1268 (base d630cc8a7 + d1f24ca23)
+## with T1268
+test a_base_of_another_version ... FAILED
+test debugging_lines_cases ... FAILED
+test every_jvm_is_started_without_a_performance_file ... FAILED
+test external_file_with_one_advancing_program_ufi052_hrlhlhpdfc0e ... FAILED
+test names::tests::the_runtime_uses_these_of_java_lang ... FAILED
+test operands_which_are_found_once_have_no_turn_hrlhlhpdf90c_hrlhlhpdfc0b_hrlhlhpdfc07 ... FAILED
+test own_part_checks ... FAILED
+test parameters_which_are_items_of_another_program ... FAILED
+test records_of_test_cases_in_java ... FAILED
+test result: FAILED. 14 passed; 3 failed; 0 ignored; 0 measured; 0 filtered out; finished in 6.12s
+test result: FAILED. 15 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 25.26s
+test result: FAILED. 20 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 26.76s
+test result: FAILED. 21 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 14.42s
+test result: FAILED. 25 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.12s
+test result: FAILED. 44 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 10.95s
+test result: FAILED. 9 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.06s
+test the_guide ... FAILED
+test unknown_bytes_change_nothing_else_hrlhlhdpf60ru032_hrlhlhpdfa02 ... FAILED
+test when::tests::the_first_receiver_with_a_turn_hrlhlhdpf60ru032_hrlhlhpdfc03 ... FAILED
+## without T1268
+test a_base_of_another_version ... FAILED
+test debugging_lines_cases ... FAILED
+test every_jvm_is_started_without_a_performance_file ... FAILED
+test external_file_with_one_advancing_program_ufi052_hrlhlhpdfc0e ... FAILED
+test names::tests::the_runtime_uses_these_of_java_lang ... FAILED
+test operands_which_are_found_once_have_no_turn_hrlhlhpdf90c_hrlhlhpdfc0b_hrlhlhpdfc07 ... FAILED
+test own_part_checks ... FAILED
+test parameters_which_are_items_of_another_program ... FAILED
+test records_of_test_cases_in_java ... FAILED
+test result: FAILED. 14 passed; 3 failed; 0 ignored; 0 measured; 0 filtered out; finished in 7.56s
+test result: FAILED. 15 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 21.83s
+test result: FAILED. 20 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 24.32s
+test result: FAILED. 21 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 14.24s
+test result: FAILED. 25 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.11s
+test result: FAILED. 44 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 11.94s
+test result: FAILED. 9 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.06s
+test the_guide ... FAILED
+test unknown_bytes_change_nothing_else_hrlhlhdpf60ru032_hrlhlhpdfa02 ... FAILED
+test when::tests::the_first_receiver_with_a_turn_hrlhlhdpf60ru032_hrlhlhpdfc03 ... FAILED

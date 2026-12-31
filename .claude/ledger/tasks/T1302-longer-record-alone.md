@@ -1,7 +1,7 @@
 ---
 id: T1302
-title: Indexed file opened alone with a longer record: 00 when the length divides its size, and REWRITE spoils it
-short: 索引文件：用更长的记录打开，长度恰好整除时不报 39，写坏文件
+title: "Relative or indexed file opened alone with another record length (longer or shorter): 00 when it divides the size, and REWRITE spoils it"
+short: "相对或索引文件：用不同的记录长度打开却不报 39，写坏文件"
 state: todo
 priority: medium
 size: S
@@ -25,3 +25,5 @@ Found by the code review of T0702 (2026-12-31), on main too, IBM, ISO 1985 and G
 ## Result
 
 ## Notes for others
+- 2026-12-31 pm: from T0702: relative files too: one with a single record, opened alone with a longer record, gets 00 and REWRITE spoils it.
+- 2026-12-31 pm: from T0702: a shorter record opened alone spoils an indexed file too (2 records of 12 opened with 8: 00, after REWRITE both are gone).

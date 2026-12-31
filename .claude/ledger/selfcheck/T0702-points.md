@@ -35,3 +35,14 @@ Found in review 4 of the code (tip 461123eb7), could have been named before:
 
 P20 Relative file, G with a longer record beside F (FBR-193, 202), by one name and by a hard link: what is in the file after both changed a record and closed, in either order; can F and G open it again; run and Java alike.
 P21 Indexed file, G longer, and the size of the file is a multiple of the record of G (3 records of 8 bytes, G has 12): is it 39 as FBR-202 and the guide say, or 00 with parts of two records.
+
+Found in review 3 of the design (a8c82df1b), could have been named before:
+
+P22 The remedy of the messages on the file which is there, not on a new one: both SELECTs with 12, the file made with 8 (3 records, indexed): 00, and REWRITE loses record 2 (~/.cobaltite/scratch-moved/T0702-review5/t.log). Which length is the right one, and what about the file?
+P23 The words of the message in FBR-212 (H is described as F) and FBR-219 (12 and up to 12): what are "both", and what is to be changed?
+P24 Programs which only read a relative file by two lengths read whole records today (GC 00, IBM 04): who tells them that they stop?
+
+Found in review 4 of the design (9267cb9ba), for the code and its guide text:
+
+P25 Guide, "If one of the two is shorter, add `02 FILLER PIC X(4)`" (T0702-guide-texts.md, en, zh, ja): shorter than the record of the data file, not than the other SELECT. In a file made with 8, with G 12, the FILLER in F gives the loss of P22; there G is to be cut.
+P26 The advice of FBR-212 while F is still open: H described as G beside F INPUT has 00, in the three ways (the log has it only with F closed: FI0 39).

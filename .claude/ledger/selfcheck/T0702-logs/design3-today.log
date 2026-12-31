@@ -1,0 +1,248 @@
+
+## ['FU GU FX1one GX2two FC GC']
+   run-main => FU0 00  | GU0 00  | FX1 00 0001one | GX2 21 0002two zzzz | FC0 00 0001 | GC0 00 0002
+        FI0 00  | FR1 00 0001one | FR2 00 0002old | FR3 00 0003old | FC0 00 0003
+        GI0 00  | GR1 00 0001one 0002 | GR2 23 0002 | GR3 23 0003 | GC0 00 0003 size [24]
+   compiled-main => FU0 00  | GU0 00  | FX1 00 0001one | GX2 21 0002two zzzz | FC0 00 0001 | GC0 00 0002
+        FI0 00  | FR1 00 0001one | FR2 00 0002old | FR3 00 0003old | FC0 00 0003
+        GI0 00  | GR1 00 0001one 0002 | GR2 23 0002 | GR3 23 0003 | GC0 00 0003 size [24]
+   java-branch => FU0 00  | GU0 00  | FX1 00 0001one | GX2 21 0002two zzzz | FC0 00 0001 | GC0 00 0002
+        FI0 00  | FR1 00 0001one | FR2 00 0002old | FR3 00 0003old | FC0 00 0003
+        GI0 00  | GR1 00 0001one 0002 | GR2 23 0002 | GR3 23 0003 | GC0 00 0003 size [24]
+   java-rule => FU0 00  rc=3 x-idxGC/s/OPS.cbl:38:42: not supported: OPEN I-O of the file OPS.dat, LENGTHREFUSAL
+
+        FI0 00  | FR1 00 0001old | FR2 00 0002old | FR3 00 0003old | FC0 00 0003
+        GI0 00  | GR1 00 0001old 0002 | GR2 23 0002 | GR3 23 0003 | GC0 00 0003 size [24]
+## ['FU GU FX1one GX2two GC FC']
+   run-main => FU0 00  | GU0 00  | FX1 00 0001one | GX2 21 0002two zzzz | GC0 00 0002 | FC0 00 0001
+        FI0 00  | FR1 00 0001one | FR2 00 0002old | FR3 00 0003old | FC0 00 0003
+        GI0 00  | GR1 00 0001one 0002 | GR2 23 0002 | GR3 23 0003 | GC0 00 0003 size [24]
+   compiled-main => FU0 00  | GU0 00  | FX1 00 0001one | GX2 21 0002two zzzz | GC0 00 0002 | FC0 00 0001
+        FI0 00  | FR1 00 0001one | FR2 00 0002old | FR3 00 0003old | FC0 00 0003
+        GI0 00  | GR1 00 0001one 0002 | GR2 23 0002 | GR3 23 0003 | GC0 00 0003 size [24]
+   java-branch => FU0 00  | GU0 00  | FX1 00 0001one | GX2 21 0002two zzzz | GC0 00 0002 | FC0 00 0001
+        FI0 00  | FR1 00 0001one | FR2 00 0002old | FR3 00 0003old | FC0 00 0003
+        GI0 00  | GR1 00 0001one 0002 | GR2 23 0002 | GR3 23 0003 | GC0 00 0003 size [24]
+   java-rule => FU0 00  rc=3 x-idxGC/s/OPS.cbl:38:42: not supported: OPEN I-O of the file OPS.dat, LENGTHREFUSAL
+
+        FI0 00  | FR1 00 0001old | FR2 00 0002old | FR3 00 0003old | FC0 00 0003
+        GI0 00  | GR1 00 0001old 0002 | GR2 23 0002 | GR3 23 0003 | GC0 00 0003 size [24]
+## ['FI GI GR1 GR2 FR2 GC FC']
+   run-main => FI0 00  | GI0 00  | GR1 00 0001old 0002 | GR2 23 0002 | FR2 00 0002old | GC0 00 0002 | FC0 00 0002 size [24]
+   compiled-main => FI0 00  | GI0 00  | GR1 00 0001old 0002 | GR2 23 0002 | FR2 00 0002old | GC0 00 0002 | FC0 00 0002 size [24]
+   java-branch => FI0 00  | GI0 00  | GR1 00 0001old 0002 | GR2 23 0002 | FR2 00 0002old | GC0 00 0002 | FC0 00 0002 size [24]
+   java-rule => FI0 00  rc=3 x-idxGC/s/OPS.cbl:38:20: not supported: OPEN INPUT of the file OPS.dat, LENGTHREFUSAL
+ size [24]
+## ['FI FR1 GO GW1two GW2two FR1 FR2 GC GU GR2 GC FC']
+   run-main => FI0 00  | FR1 00 0001old | GO0 00  | GW1 00 0001two zzzz | GW2 00 0002two zzzz | FR1 00 0001old | FR2 00 0002old | GC0 00 0002 | GU0 00 0002 | GR2 00 0002two zzzz | GC0 00 0002 | FC0 00 0002
+        FI0 00  | FR1 00 0001two | FR2 23 0002 | FR3 23 0003 | FC0 00 0003
+        GI0 00  | GR1 00 0001two zzzz | GR2 00 0002two zzzz | GR3 23 0003 | GC0 00 0003 size [24]
+   compiled-main => FI0 00  | FR1 00 0001old | GO0 00  | GW1 00 0001two zzzz | GW2 00 0002two zzzz | FR1 00 0001old | FR2 00 0002old | GC0 00 0002 | GU0 00 0002 | GR2 00 0002two zzzz | GC0 00 0002 | FC0 00 0002
+        FI0 00  | FR1 00 0001two | FR2 23 0002 | FR3 23 0003 | FC0 00 0003
+        GI0 00  | GR1 00 0001two zzzz | GR2 00 0002two zzzz | GR3 23 0003 | GC0 00 0003 size [24]
+   java-branch => FI0 00  | FR1 00 0001old | GO0 00  | GW1 00 0001two zzzz | GW2 00 0002two zzzz | FR1 00 0001old | FR2 00 0002old | GC0 00 0002 | GU0 00 0002 | GR2 00 0002two zzzz | GC0 00 0002 | FC0 00 0002
+        FI0 00  | FR1 00 0001two | FR2 23 0002 | FR3 23 0003 | FC0 00 0003
+        GI0 00  | GR1 00 0001two zzzz | GR2 00 0002two zzzz | GR3 23 0003 | GC0 00 0003 size [24]
+   java-rule => FI0 00  | FR1 00 0001old | GO0 00  | GW1 00 0001two zzzz | GW2 00 0002two zzzz | FR1 00 0001old | FR2 00 0002old | GC0 00 0002 | GU0 00 0002 | GR2 00 0002two zzzz | GC0 00 0002 | FC0 00 0002
+        FI0 00  | FR1 00 0001two | FR2 23 0002 | FR3 23 0003 | FC0 00 0003
+        GI0 00  | GR1 00 0001two zzzz | GR2 00 0002two zzzz | GR3 23 0003 | GC0 00 0003 size [24]
+## ['GU GX1two GC']
+   run-main => GU0 39  | GX1 49 0001two zzzz | GC0 42 0001
+        FI0 00  | FR1 00 0001old | FR2 23 0002 | FR3 23 0003 | FC0 00 0003 size [8]
+   compiled-main => GU0 39  | GX1 49 0001two zzzz | GC0 42 0001
+        FI0 00  | FR1 00 0001old | FR2 23 0002 | FR3 23 0003 | FC0 00 0003 size [8]
+   java-branch => GU0 39  | GX1 49 0001two zzzz | GC0 42 0001
+        FI0 00  | FR1 00 0001old | FR2 23 0002 | FR3 23 0003 | FC0 00 0003 size [8]
+   java-rule => GU0 39  | GX1 49 0001two zzzz | GC0 42 0001
+        FI0 00  | FR1 00 0001old | FR2 23 0002 | FR3 23 0003 | FC0 00 0003 size [8]
+## ['GO GW1two FC', 'FO GI FC GC']
+   run-main => FO0 00  | GI0 00  | FC0 00  | GC0 00  size [0]
+   compiled-main => FO0 00  | GI0 00  | FC0 00  | GC0 00  size [0]
+   java-branch => FO0 00  | GI0 00  | FC0 00  | GC0 00  size [0]
+   java-rule => FO0 00  rc=3 x-idxGC/s/OPS.cbl:38:20: not supported: OPEN INPUT of the file OPS.dat, LENGTHREFUSAL
+ size [0]
+
+## ['FU GU FX1one GX2two FC GC']
+   run-main => FU0 00  | GU0 00  | FX1 00 0001one | GX2 00 0002two zzzz | FC0 00 0001 | GC0 00 0002
+        FI0 39  | FR1 47 0001 | FR2 47 0002 | FR3 47 0003 | FC0 42 0003
+        GI0 00  | GR1 00 0001one  | GR2 00 0002two zzzz | GR3 00 0003old  | GC0 00 0003 size [60]
+   compiled-main => FU0 00  | GU0 00  | FX1 00 0001one | GX2 00 0002two zzzz | FC0 00 0001 | GC0 00 0002
+        FI0 39  | FR1 47 0001 | FR2 47 0002 | FR3 47 0003 | FC0 42 0003
+        GI0 00  | GR1 00 0001one  | GR2 00 0002two zzzz | GR3 00 0003old  | GC0 00 0003 size [60]
+   java-branch => FU0 00  | GU0 00  | FX1 00 0001one | GX2 00 0002two zzzz rc=3 x-relGC/s/OPS.cbl:29:20: count is negative: -4
+
+        FI0 39  | FR1 47 0001 | FR2 47 0002 | FR3 47 0003 | FC0 42 0003
+        GI0 00  | GR1 00 0001one  | GR2 00 0002two zzzz | GR3 00 0003old  | GC0 00 0003 size [60]
+   java-rule => FU0 00  rc=3 x-relGC/s/OPS.cbl:38:42: not supported: OPEN I-O of the file OPS.dat, LENGTHREFUSAL
+
+        FI0 00  | FR1 00 0001old | FR2 00 0002old | FR3 00 0003old | FC0 00 0003
+        GI0 39  | GR1 47 0001 | GR2 47 0002 | GR3 47 0003 | GC0 42 0003 size [48]
+## ['FU GU FX1one GX2two GC FC']
+   run-main => FU0 00  | GU0 00  | FX1 00 0001one | GX2 00 0002two zzzz | GC0 00 0002 | FC0 00 0001
+        FI0 00  | FR1 00 0001one | FR2 00 0002two | FR3 00 0003old | FC0 00 0003
+        GI0 39  | GR1 47 0001 | GR2 47 0002 | GR3 47 0003 | GC0 42 0003 size [48]
+   compiled-main => FU0 00  | GU0 00  | FX1 00 0001one | GX2 00 0002two zzzz | GC0 00 0002 | FC0 00 0001
+        FI0 00  | FR1 00 0001one | FR2 00 0002two | FR3 00 0003old | FC0 00 0003
+        GI0 39  | GR1 47 0001 | GR2 47 0002 | GR3 47 0003 | GC0 42 0003 size [48]
+   java-branch => FU0 00  | GU0 00  | FX1 00 0001one | GX2 00 0002two zzzz | GC0 00 0002 rc=3 x-relGC/s/OPS.cbl:29:20: count is negative: -4
+
+        FI0 39  | FR1 47 0001 | FR2 47 0002 | FR3 47 0003 | FC0 42 0003
+        GI0 00  | GR1 00 0001one  | GR2 00 0002two zzzz | GR3 00 0003old  | GC0 00 0003 size [60]
+   java-rule => FU0 00  rc=3 x-relGC/s/OPS.cbl:38:42: not supported: OPEN I-O of the file OPS.dat, LENGTHREFUSAL
+
+        FI0 00  | FR1 00 0001old | FR2 00 0002old | FR3 00 0003old | FC0 00 0003
+        GI0 39  | GR1 47 0001 | GR2 47 0002 | GR3 47 0003 | GC0 42 0003 size [48]
+## ['FI GI GR1 GR2 FR2 GC FC']
+   run-main => FI0 00  | GI0 00  | GR1 00 0001old | GR2 00 0002old | FR2 00 0002old | GC0 00 0002 | FC0 00 0002 size [48]
+   compiled-main => FI0 00  | GI0 00  | GR1 00 0001old | GR2 00 0002old | FR2 00 0002old | GC0 00 0002 | FC0 00 0002 size [48]
+   java-branch => FI0 00  | GI0 00  | GR1 00 0001old | GR2 00 0002old | FR2 00 0002old | GC0 00 0002 | FC0 00 0002 size [48]
+   java-rule => FI0 00  rc=3 x-relGC/s/OPS.cbl:38:20: not supported: OPEN INPUT of the file OPS.dat, LENGTHREFUSAL
+ size [48]
+## ['FI FR1 GO GW1two GW2two FR1 FR2 GC GU GR2 GC FC']
+   run-main => FI0 00  | FR1 00 0001old | GO0 00  | GW1 00 0001two zzzz | GW2 00 0002two zzzz | FR1 00 0001two | FR2 00 0002two | GC0 00 0002 | GU0 00 0002 | GR2 00 0002two zzzz | GC0 00 0002 | FC0 00 0002
+        FI0 39  | FR1 47 0001 | FR2 47 0002 | FR3 47 0003 | FC0 42 0003
+        GI0 00  | GR1 00 0001two zzzz | GR2 00 0002two zzzz | GR3 23 0003 | GC0 00 0003 size [40]
+   compiled-main => FI0 00  | FR1 00 0001old | GO0 00  | GW1 00 0001two zzzz | GW2 00 0002two zzzz | FR1 00 0001two | FR2 00 0002two | GC0 00 0002 | GU0 00 0002 | GR2 00 0002two zzzz | GC0 00 0002 | FC0 00 0002
+        FI0 39  | FR1 47 0001 | FR2 47 0002 | FR3 47 0003 | FC0 42 0003
+        GI0 00  | GR1 00 0001two zzzz | GR2 00 0002two zzzz | GR3 23 0003 | GC0 00 0003 size [40]
+   java-branch => FI0 00  | FR1 00 0001old | GO0 00  | GW1 00 0001two zzzz | GW2 00 0002two zzzz | FR1 00 0001two | FR2 00 0002two | GC0 00 0002 | GU0 00 0002 | GR2 00 0002two zzzz | GC0 00 0002 | FC0 00 0002
+        FI0 39  | FR1 47 0001 | FR2 47 0002 | FR3 47 0003 | FC0 42 0003
+        GI0 00  | GR1 00 0001two zzzz | GR2 00 0002two zzzz | GR3 23 0003 | GC0 00 0003 size [40]
+   java-rule => FI0 00  | FR1 00 0001old | GO0 00  | GW1 00 0001two zzzz | GW2 00 0002two zzzz | FR1 00 0001two | FR2 00 0002two | GC0 00 0002 | GU0 00 0002 | GR2 00 0002two zzzz | GC0 00 0002 | FC0 00 0002
+        FI0 39  | FR1 47 0001 | FR2 47 0002 | FR3 47 0003 | FC0 42 0003
+        GI0 00  | GR1 00 0001two zzzz | GR2 00 0002two zzzz | GR3 23 0003 | GC0 00 0003 size [40]
+## ['GU GX1two GC']
+   run-main => GU0 00  | GX1 00 0001two zzzz | GC0 00 0001
+        FI0 39  | FR1 47 0001 | FR2 47 0002 | FR3 47 0003 | FC0 42 0003 size [20]
+   compiled-main => GU0 00  | GX1 00 0001two zzzz | GC0 00 0001
+        FI0 39  | FR1 47 0001 | FR2 47 0002 | FR3 47 0003 | FC0 42 0003 size [20]
+   java-branch => GU0 00  | GX1 00 0001two zzzz | GC0 00 0001
+        FI0 39  | FR1 47 0001 | FR2 47 0002 | FR3 47 0003 | FC0 42 0003 size [20]
+   java-rule => GU0 00  | GX1 00 0001two zzzz | GC0 00 0001
+        FI0 39  | FR1 47 0001 | FR2 47 0002 | FR3 47 0003 | FC0 42 0003 size [20]
+## ['GO GW1two FC', 'FO GI FC GC']
+   run-main => FO0 00  | GI0 00  | FC0 00  | GC0 00  size [0]
+   compiled-main => FO0 00  | GI0 00  | FC0 00  | GC0 00  size [0]
+   java-branch => FO0 00  | GI0 00  | FC0 00  | GC0 00  size [0]
+   java-rule => FO0 00  rc=3 x-relGC/s/OPS.cbl:38:20: not supported: OPEN INPUT of the file OPS.dat, LENGTHREFUSAL
+ size [0]
+
+## ['FU GU FX1one GX2two FC GC']
+   run-main => FU0 00  | GU0 00  | FX1 00 0001one | GX2 23 0002two zzzz | FC0 00 0001 | GC0 00 0002
+        FI0 00  | FR1 00 0001one | FR2 00 0002old | FR3 00 0003old | FC0 00 0003
+        GI0 00  | GR1 00 0001one 0002 | GR2 23 0002 | GR3 23 0003 | GC0 00 0003 size [24]
+   compiled-main => FU0 00  | GU0 00  | FX1 00 0001one | GX2 23 0002two zzzz | FC0 00 0001 | GC0 00 0002
+        FI0 00  | FR1 00 0001one | FR2 00 0002old | FR3 00 0003old | FC0 00 0003
+        GI0 00  | GR1 00 0001one 0002 | GR2 23 0002 | GR3 23 0003 | GC0 00 0003 size [24]
+   java-branch => FU0 00  | GU0 39  | FX1 00 0001one | GX2 49 0002two zzzz | FC0 00 0001 | GC0 42 0002
+        FI0 00  | FR1 00 0001one | FR2 00 0002old | FR3 00 0003old | FC0 00 0003
+        GI0 00  | GR1 00 0001one 0002 | GR2 23 0002 | GR3 23 0003 | GC0 00 0003 size [24]
+   java-rule => FU0 00  | GU0 39  | FX1 00 0001one | GX2 49 0002two zzzz | FC0 00 0001 | GC0 42 0002
+        FI0 00  | FR1 00 0001one | FR2 00 0002old | FR3 00 0003old | FC0 00 0003
+        GI0 00  | GR1 00 0001one 0002 | GR2 23 0002 | GR3 23 0003 | GC0 00 0003 size [24]
+## ['FU GU FX1one GX2two GC FC']
+   run-main => FU0 00  | GU0 00  | FX1 00 0001one | GX2 23 0002two zzzz | GC0 00 0002 | FC0 00 0001
+        FI0 00  | FR1 00 0001one | FR2 00 0002old | FR3 00 0003old | FC0 00 0003
+        GI0 00  | GR1 00 0001one 0002 | GR2 23 0002 | GR3 23 0003 | GC0 00 0003 size [24]
+   compiled-main => FU0 00  | GU0 00  | FX1 00 0001one | GX2 23 0002two zzzz | GC0 00 0002 | FC0 00 0001
+        FI0 00  | FR1 00 0001one | FR2 00 0002old | FR3 00 0003old | FC0 00 0003
+        GI0 00  | GR1 00 0001one 0002 | GR2 23 0002 | GR3 23 0003 | GC0 00 0003 size [24]
+   java-branch => FU0 00  | GU0 39  | FX1 00 0001one | GX2 49 0002two zzzz | GC0 42 0002 | FC0 00 0001
+        FI0 00  | FR1 00 0001one | FR2 00 0002old | FR3 00 0003old | FC0 00 0003
+        GI0 00  | GR1 00 0001one 0002 | GR2 23 0002 | GR3 23 0003 | GC0 00 0003 size [24]
+   java-rule => FU0 00  | GU0 39  | FX1 00 0001one | GX2 49 0002two zzzz | GC0 42 0002 | FC0 00 0001
+        FI0 00  | FR1 00 0001one | FR2 00 0002old | FR3 00 0003old | FC0 00 0003
+        GI0 00  | GR1 00 0001one 0002 | GR2 23 0002 | GR3 23 0003 | GC0 00 0003 size [24]
+## ['FI GI GR1 GR2 FR2 GC FC']
+   run-main => FI0 00  | GI0 00  | GR1 00 0001old 0002 | GR2 23 0002 | FR2 00 0002old | GC0 00 0002 | FC0 00 0002 size [24]
+   compiled-main => FI0 00  | GI0 00  | GR1 00 0001old 0002 | GR2 23 0002 | FR2 00 0002old | GC0 00 0002 | FC0 00 0002 size [24]
+   java-branch => FI0 00  | GI0 00  | GR1 00 0001old 0002 | GR2 23 0002 | FR2 00 0002old | GC0 00 0002 | FC0 00 0002 size [24]
+   java-rule => FI0 00  | GI0 39  | GR1 47 0001 | GR2 47 0002 | FR2 00 0002old | GC0 42 0002 | FC0 00 0002 size [24]
+## ['FI FR1 GO GW1two GW2two FR1 FR2 GC GU GR2 GC FC']
+   run-main => FI0 00  | FR1 00 0001old | GO0 00  | GW1 00 0001two zzzz | GW2 00 0002two zzzz | FR1 00 0001old | FR2 00 0002old | GC0 00 0002 | GU0 00 0002 | GR2 00 0002two zzzz | GC0 00 0002 | FC0 00 0002
+        FI0 00  | FR1 00 0001two | FR2 23 0002 | FR3 23 0003 | FC0 00 0003
+        GI0 00  | GR1 00 0001two zzzz | GR2 00 0002two zzzz | GR3 23 0003 | GC0 00 0003 size [24]
+   compiled-main => FI0 00  | FR1 00 0001old | GO0 00  | GW1 00 0001two zzzz | GW2 00 0002two zzzz | FR1 00 0001old | FR2 00 0002old | GC0 00 0002 | GU0 00 0002 | GR2 00 0002two zzzz | GC0 00 0002 | FC0 00 0002
+        FI0 00  | FR1 00 0001two | FR2 23 0002 | FR3 23 0003 | FC0 00 0003
+        GI0 00  | GR1 00 0001two zzzz | GR2 00 0002two zzzz | GR3 23 0003 | GC0 00 0003 size [24]
+   java-branch => FI0 00  | FR1 00 0001old | GO0 00  | GW1 00 0001two zzzz | GW2 00 0002two zzzz | FR1 00 0001old | FR2 00 0002old | GC0 00 0002 | GU0 00 0002 | GR2 00 0002two zzzz | GC0 00 0002 | FC0 00 0002
+        FI0 00  | FR1 00 0001two | FR2 23 0002 | FR3 23 0003 | FC0 00 0003
+        GI0 00  | GR1 00 0001two zzzz | GR2 00 0002two zzzz | GR3 23 0003 | GC0 00 0003 size [24]
+   java-rule => FI0 00  | FR1 00 0001old | GO0 00  | GW1 00 0001two zzzz | GW2 00 0002two zzzz | FR1 00 0001old | FR2 00 0002old | GC0 00 0002 | GU0 00 0002 | GR2 00 0002two zzzz | GC0 00 0002 | FC0 00 0002
+        FI0 00  | FR1 00 0001two | FR2 23 0002 | FR3 23 0003 | FC0 00 0003
+        GI0 00  | GR1 00 0001two zzzz | GR2 00 0002two zzzz | GR3 23 0003 | GC0 00 0003 size [24]
+## ['GU GX1two GC']
+   run-main => GU0 39  | GX1 49 0001two zzzz | GC0 42 0001
+        FI0 00  | FR1 00 0001old | FR2 23 0002 | FR3 23 0003 | FC0 00 0003 size [8]
+   compiled-main => GU0 39  | GX1 49 0001two zzzz | GC0 42 0001
+        FI0 00  | FR1 00 0001old | FR2 23 0002 | FR3 23 0003 | FC0 00 0003 size [8]
+   java-branch => GU0 39  | GX1 49 0001two zzzz | GC0 42 0001
+        FI0 00  | FR1 00 0001old | FR2 23 0002 | FR3 23 0003 | FC0 00 0003 size [8]
+   java-rule => GU0 39  | GX1 49 0001two zzzz | GC0 42 0001
+        FI0 00  | FR1 00 0001old | FR2 23 0002 | FR3 23 0003 | FC0 00 0003 size [8]
+## ['GO GW1two FC', 'FO GI FC GC']
+   run-main => FO0 00  | GI0 00  | FC0 00  | GC0 00  size [0]
+   compiled-main => FO0 00  | GI0 00  | FC0 00  | GC0 00  size [0]
+   java-branch => FO0 00  | GI0 39  | FC0 00  | GC0 42  size [0]
+   java-rule => FO0 00  | GI0 39  | FC0 00  | GC0 42  size [0]
+
+## ['FU GU FX1one GX2two FC GC']
+   run-main => FU0 00  | GU0 00  | FX1 00 0001one | GX2 00 0002two zzzz | FC0 00 0001 | GC0 00 0002
+        FI0 39  | FR1 47 0001 | FR2 47 0002 | FR3 47 0003 | FC0 42 0003
+        GI0 00  | GR1 04 0001one | GR2 00 0002two zzzz | GR3 04 0003old | GC0 00 0003 size [60]
+   compiled-main => FU0 00  | GU0 00  | FX1 00 0001one | GX2 00 0002two zzzz | FC0 00 0001 | GC0 00 0002
+        FI0 39  | FR1 47 0001 | FR2 47 0002 | FR3 47 0003 | FC0 42 0003
+        GI0 00  | GR1 04 0001one | GR2 00 0002two zzzz | GR3 04 0003old | GC0 00 0003 size [60]
+   java-branch => FU0 00  | GU0 00  | FX1 00 0001one | GX2 00 0002two zzzz rc=3 x-relIBM/s/OPS.cbl:29:20: count is negative: -4
+
+        FI0 39  | FR1 47 0001 | FR2 47 0002 | FR3 47 0003 | FC0 42 0003
+        GI0 00  | GR1 04 0001one | GR2 00 0002two zzzz | GR3 04 0003old | GC0 00 0003 size [60]
+   java-rule => FU0 00  | GU0 39  | FX1 00 0001one | GX2 49 0002two zzzz | FC0 00 0001 | GC0 42 0002
+        FI0 00  | FR1 00 0001one | FR2 00 0002old | FR3 00 0003old | FC0 00 0003
+        GI0 39  | GR1 47 0001 | GR2 47 0002 | GR3 47 0003 | GC0 42 0003 size [48]
+## ['FU GU FX1one GX2two GC FC']
+   run-main => FU0 00  | GU0 00  | FX1 00 0001one | GX2 00 0002two zzzz | GC0 00 0002 | FC0 00 0001
+        FI0 39  | FR1 47 0001 | FR2 47 0002 | FR3 47 0003 | FC0 42 0003
+        GI0 39  | GR1 47 0001 | GR2 47 0002 | GR3 47 0003 | GC0 42 0003 size [48]
+   compiled-main => FU0 00  | GU0 00  | FX1 00 0001one | GX2 00 0002two zzzz | GC0 00 0002 | FC0 00 0001
+        FI0 39  | FR1 47 0001 | FR2 47 0002 | FR3 47 0003 | FC0 42 0003
+        GI0 39  | GR1 47 0001 | GR2 47 0002 | GR3 47 0003 | GC0 42 0003 size [48]
+   java-branch => FU0 00  | GU0 00  | FX1 00 0001one | GX2 00 0002two zzzz | GC0 00 0002 rc=3 x-relIBM/s/OPS.cbl:29:20: count is negative: -4
+
+        FI0 39  | FR1 47 0001 | FR2 47 0002 | FR3 47 0003 | FC0 42 0003
+        GI0 00  | GR1 04 0001one | GR2 00 0002two zzzz | GR3 04 0003old | GC0 00 0003 size [60]
+   java-rule => FU0 00  | GU0 39  | FX1 00 0001one | GX2 49 0002two zzzz | GC0 42 0002 | FC0 00 0001
+        FI0 00  | FR1 00 0001one | FR2 00 0002old | FR3 00 0003old | FC0 00 0003
+        GI0 39  | GR1 47 0001 | GR2 47 0002 | GR3 47 0003 | GC0 42 0003 size [48]
+## ['FI GI GR1 GR2 FR2 GC FC']
+   run-main => FI0 00  | GI0 00  | GR1 04 0001old | GR2 04 0002old | FR2 00 0002old | GC0 00 0002 | FC0 00 0002 size [48]
+   compiled-main => FI0 00  | GI0 00  | GR1 04 0001old | GR2 04 0002old | FR2 00 0002old | GC0 00 0002 | FC0 00 0002 size [48]
+   java-branch => FI0 00  | GI0 00  | GR1 04 0001old | GR2 04 0002old | FR2 00 0002old | GC0 00 0002 | FC0 00 0002 size [48]
+   java-rule => FI0 00  | GI0 39  | GR1 47 0001 | GR2 47 0002 | FR2 00 0002old | GC0 42 0002 | FC0 00 0002 size [48]
+## ['FI FR1 GO GW1two GW2two FR1 FR2 GC GU GR2 GC FC']
+   run-main => FI0 00  | FR1 00 0001old | GO0 00  | GW1 00 0001two zzzz | GW2 00 0002two zzzz | FR1 04 0001two | FR2 04 0002two | GC0 00 0002 | GU0 00 0002 | GR2 00 0002two zzzz | GC0 00 0002 | FC0 00 0002
+        FI0 39  | FR1 47 0001 | FR2 47 0002 | FR3 47 0003 | FC0 42 0003
+        GI0 00  | GR1 00 0001two zzzz | GR2 00 0002two zzzz | GR3 23 0003 | GC0 00 0003 size [40]
+   compiled-main => FI0 00  | FR1 00 0001old | GO0 00  | GW1 00 0001two zzzz | GW2 00 0002two zzzz | FR1 04 0001two | FR2 04 0002two | GC0 00 0002 | GU0 00 0002 | GR2 00 0002two zzzz | GC0 00 0002 | FC0 00 0002
+        FI0 39  | FR1 47 0001 | FR2 47 0002 | FR3 47 0003 | FC0 42 0003
+        GI0 00  | GR1 00 0001two zzzz | GR2 00 0002two zzzz | GR3 23 0003 | GC0 00 0003 size [40]
+   java-branch => FI0 00  | FR1 00 0001old | GO0 00  | GW1 00 0001two zzzz | GW2 00 0002two zzzz | FR1 04 0001two | FR2 04 0002two | GC0 00 0002 | GU0 00 0002 | GR2 00 0002two zzzz | GC0 00 0002 | FC0 00 0002
+        FI0 39  | FR1 47 0001 | FR2 47 0002 | FR3 47 0003 | FC0 42 0003
+        GI0 00  | GR1 00 0001two zzzz | GR2 00 0002two zzzz | GR3 23 0003 | GC0 00 0003 size [40]
+   java-rule => FI0 00  | FR1 00 0001old | GO0 00  | GW1 00 0001two zzzz | GW2 00 0002two zzzz | FR1 04 0001two | FR2 04 0002two | GC0 00 0002 | GU0 00 0002 | GR2 00 0002two zzzz | GC0 00 0002 | FC0 00 0002
+        FI0 39  | FR1 47 0001 | FR2 47 0002 | FR3 47 0003 | FC0 42 0003
+        GI0 00  | GR1 00 0001two zzzz | GR2 00 0002two zzzz | GR3 23 0003 | GC0 00 0003 size [40]
+## ['GU GX1two GC']
+   run-main => GU0 00  | GX1 00 0001two zzzz | GC0 00 0001
+        FI0 39  | FR1 47 0001 | FR2 47 0002 | FR3 47 0003 | FC0 42 0003 size [20]
+   compiled-main => GU0 00  | GX1 00 0001two zzzz | GC0 00 0001
+        FI0 39  | FR1 47 0001 | FR2 47 0002 | FR3 47 0003 | FC0 42 0003 size [20]
+   java-branch => GU0 00  | GX1 00 0001two zzzz | GC0 00 0001
+        FI0 39  | FR1 47 0001 | FR2 47 0002 | FR3 47 0003 | FC0 42 0003 size [20]
+   java-rule => GU0 00  | GX1 00 0001two zzzz | GC0 00 0001
+        FI0 39  | FR1 47 0001 | FR2 47 0002 | FR3 47 0003 | FC0 42 0003 size [20]
+## ['GO GW1two FC', 'FO GI FC GC']
+   run-main => FO0 00  | GI0 00  | FC0 00  | GC0 00  size [0]
+   compiled-main => FO0 00  | GI0 00  | FC0 00  | GC0 00  size [0]
+   java-branch => FO0 00  | GI0 00  | FC0 00  | GC0 00  size [0]
+   java-rule => FO0 00  | GI0 39  | FC0 00  | GC0 42  size [0]
