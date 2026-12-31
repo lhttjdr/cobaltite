@@ -12,8 +12,8 @@ depends: [T1149, T1150]
 claims: []
 branch: t1195-set
 worktree: ../koopa-rs-t1195-set
-progress: 80
-updated: 2026-12-31 13:05
+progress: 90
+updated: 2026-12-31 15:28
 kind: code
 phases: [study, design, code, unit]
 ---
@@ -50,6 +50,15 @@ studies/found-2026-12-30.md section 2, No. 9.
 
 - 2026-12-31 14:58 engineer: resumed after the session ended 14:51; e92f280e1 clean, precheck green; running the rest of the tests-for list in the pool (others3.log in ~/.cobaltite/scratch-moved/T1195/code2) before the code hand-over.
 
+- 2026-12-31 15:28 engineer: rest of the tests-for list green in the pool on e92f280e1 (semantics, interp, java, lint, cli, guide_shells, unit_test every_jvm, diagrams overview): 74 result lines, 2256 passed, 0 failed, 5 ignored, no "skipped:" line; selfcheck/T1195-logs/suites.log. Code submitted at the gate.
+
+## Result
+
+- Branch t1195-set: a13179475 (merge of origin/main 118f80ca7; the tree is main plus the design), e92f280e1 (code, tests, docs). The old branch base held other tasks' trial work; none of it is carried over.
+- Done: REMAINDER and SWITCH-TYPE from their $SET on (run, compiled, Java); the place table of 75 directives in directives/MF.toml; guide, compatibility, design in the same commits. RETRYLOCK is T1282.
+- Tests: precheck against 118f80ca7 ok (precheck.log), tests.log (rows, guide, results_of_run), suites.log (rest of tests-for). Golden full, NIST and the whole three_ways are left to the batch.
+- Changed-results: mdr-487 (another message), mdr-502 (runs now).
+
 ## Affected
 
 - A late directive which has to stand first and changes nothing ran without a word and stops now (list and message in `selfcheck/T1195-guide.md`): the 52 first-line/initial directives, including `NOILCLR` and `NLS-CURRENCY-LENGTH"…"`, `NOJVMCLASSPATH` from 11.0 and 12.0 behind the first line (a program which runs on main today stops), `NOCALLMCS` and `COMS85` up to 4.0, `COMP5-BYTE-ORDER"NATIVE"` up to 2.2 Update 2. What to do: move the line before IDENTIFICATION DIVISION, or take it out.
@@ -67,7 +76,8 @@ studies/found-2026-12-30.md section 2, No. 9.
 - 2026-12-30 23:42 → 2026-12-31 00:08 feasibility-checker (design review round 3, R1-R9) (26 min)
 - 2026-12-31 01:25 → 2026-12-31 01:33 feasibility-checker (design review round 4, R10-R12) (8 min)
 - 2026-12-31 01:34 → 2026-12-31 02:26 engineer (code after design pass) (52 min)
-- 2026-12-31 13:05 → (open) engineer (code: merge main, finish pool tests, commit, precheck, submit)
+- 2026-12-31 13:05 → 2026-12-31 14:51 engineer (code: merge main, pool tests, commit, precheck) (106 min)
+- 2026-12-31 14:53 → 2026-12-31 15:28 engineer (code: rest of the tests, submit) (35 min)
 
 ## Notes for others
 

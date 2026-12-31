@@ -152,3 +152,6 @@ test the_page_of_other_results_has_the_message_of_files_1030 ... ok
 test every_row_has_its_program ... ok
     Finished `dev` profile [optimized] target(s) in 0.22s
 test a_report_with_both_kinds_of_write_as_the_guide_tells_hrlhlhpdfc0e ... ok
+test files_as_the_guide_tells has been running for over 60 seconds
+test rm_files_as_the_guide_tells_bkcgcgrmscs003_guid_d5474b13 has been running for over 60 seconds
+test files_as_the_guide_tells ... ok
