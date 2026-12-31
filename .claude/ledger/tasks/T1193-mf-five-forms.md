@@ -10,7 +10,7 @@ depends: []
 claims: []
 branch: t1193-code
 worktree: ../koopa-rs-t1193-code
-batch: 304
+batch: 306
 progress: 100
 updated: 2026-12-31 13:10
 kind: code

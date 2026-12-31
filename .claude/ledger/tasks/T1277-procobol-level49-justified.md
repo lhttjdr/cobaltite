@@ -6,7 +6,7 @@ state: doing
 priority: high
 size: S
 estimate_h: 1.5
-batch: 306
+sprint: 306
 depends: [T1190]
 claims: []
 progress: 10

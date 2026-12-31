@@ -1,4 +1,4 @@
-# T1203, code. Tests and precheck run in the pool on 794f0fb42: selfcheck/T1203-logs/tests.log, precheck.log
+# T1203, code. Corrections in c213f9de2 (docs/rows only). Tests and precheck run in the pool on 794f0fb42: selfcheck/T1203-logs/tests.log, precheck.log
 reader	P13 headers: uses.rs (2), prototypes.rs, calls::within (not in the design before; names and steps alone), parameters (again.rs) get the number of the program; readers of Declared::item: entry, parameters, commarea_parameter, differs, the test in uses.rs, all take None. Target with .. in calls.rs, forbidden.rs, resolve.rs: they ask the name or the kind alone	crates/cobaltite-semantics/src/calls.rs:1199 (headers), 1205 (program == id)
 reader	P6 one condition in the IR, by the rule AsDescribed (IBM) and no method; 1024 is of Micro Focus alone, so is_first is gone	crates/cobaltite-ir/src/calls.rs
 reader	B1 not_found is read in analyze.rs at 10 places; unknown_parameters stands beside it at each: unit_part, UnitPart, entry, whole run, base, relinked, upper manifest	apps/cobaltite-cli/src/analyze.rs

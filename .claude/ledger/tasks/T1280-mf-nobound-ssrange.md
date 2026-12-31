@@ -7,7 +7,7 @@ priority: high
 size: S
 estimate_h: 1.5
 actual_min: 7
-batch: 306
+sprint: 306
 depends: []
 claims: []
 progress: 100

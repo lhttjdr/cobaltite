@@ -5,7 +5,7 @@ short: 示例定论的 SQL 未定点
 state: blocked
 priority: high
 owner: procobol-engineer
-batch: 306
+sprint: 306
 depends: [T0951, T0911]
 claims: []
 size: M

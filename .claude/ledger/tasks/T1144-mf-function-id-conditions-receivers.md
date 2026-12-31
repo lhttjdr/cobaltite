@@ -10,7 +10,7 @@ actual_min: 55
 owner: runtime-engineer
 worktree: /home/demo/Workspaces/koopa-rs-t1144
 branch: t1144
-batch: 306
+sprint: 306
 depends: [T0966, T1126]
 evidence: []
 claims:

@@ -9,7 +9,7 @@ estimate_h: 3.5
 owner: runtime-engineer
 worktree: /home/demo/Workspaces/koopa-rs-t1140
 branch: t1140
-batch: 306
+sprint: 306
 depends: [T0886]
 claims: []
 progress: 45

@@ -2,3 +2,6 @@ pool-run: took i-001216566d0cecb48 (2 other runs there)
 pool-run: t1182-r2 starts from the build of none
 commit   ok        1 s
 text     ok       20 s
+check    ok      109 s
+clippy   ok       29 s
+rules    ok       23 s

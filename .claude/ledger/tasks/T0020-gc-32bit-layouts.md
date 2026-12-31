@@ -12,7 +12,7 @@ started:
 finished:
 worktree:
 branch:
-batch: 306
+sprint: 306
 depends: []
 claims:
 evidence: []

@@ -10,11 +10,11 @@ owner: runtime-engineer
 worktree: /home/demo/Workspaces/koopa-rs-t1286
 branch: t1286
 parent: T1223
+sprint: 306
 depends: [T1223]
 claims: []
-progress: 65
+progress: 80
 updated: 2026-12-31 13:25
-batch: 306
 actual_min: 35
 commits: [1cafaca6b, b396df470, f9eb9279c]
 kind: code
@@ -40,6 +40,8 @@ Third slice of T1223 (CASE-aware names): with CASE a program named in another ca
 - 2026-12-31 13:55 runtime-engineer: 65%: core code (open_capitals None, prototype defined/referenced names, Java refused item condition, UCA082 registry/inventory/Unspecified.java), docs en/zh/ja (guides with examples, json, compatibility, oo-micro-focus, graph-export, evidence), design rows (CALLS-1403 per PM ruling, 1412/1413/1432/1640, GRF-117/120, DLI-213, PGA-071..175), tests updated (name_letters.rs, program_address.rs/cases, call_cases.txt 22, name_letters_cases.txt + 1792, graph_cases, dli-213, policy PRT-052, sql 1358, guide test); docs+rules+cobaltite-cli check green locally; pool test queued (no free place).
 
 - 2026-12-31 14:01 runtime-engineer: pool run on i-0093 failed to send: only 7 GB free (<8 needed; other tasks t-t1253-unit 12G etc.); retried on i-0b8cc9d134862b408 with name_letters, name_letters_cases, call_cases selected (22 rows).
+
+- 2026-12-31 14:16 runtime-engineer: 80%: pool round: name_letters 21/21 green; graph_cases letters/routine, policy PRT-052, dli 211-213, sql whenever_do_call green; fixes applied for name_letters_cases 13 diffs, PGA-076/073/075 source+items, PGA-107 unguaranteed case; guide example selectors; program_address pga_107 format FREE; rerun queued/next.
 
 ## Time
 - 2026-12-31 13:06 → 2026-12-31 13:21 runtime-engineer (15 min)

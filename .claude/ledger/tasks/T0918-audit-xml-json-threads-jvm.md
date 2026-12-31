@@ -7,7 +7,7 @@ priority: medium
 owner: runtime-engineer
 worktree: /home/demo/Workspaces/koopa-rs-t0918
 branch: t0918
-batch: 306
+sprint: 306
 depends: [T0889]
 claims: []
 size: M
