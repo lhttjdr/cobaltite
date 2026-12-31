@@ -7045,6 +7045,63 @@ goback.
 --- out
 null
 spaces
+=== shs-188-extfirst an object reference in an EXTERNAL record which the first program describes without it, not yet null (HRLHLHPDF40R (ED 2.1 en))
+--- status 0 dialect MF run wrong compiled stops java wrong
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a external pic x(4).
+01 s redefines a pic x(16).
+procedure division.
+call 'sub'
+goback.
+end program M.
+identification division.
+program-id. sub.
+data division.
+working-storage section.
+01 a external pic x(4).
+01 r redefines a.
+   05 r1 pic x(4).
+   05 o object reference.
+   05 r2 pic x(8).
+procedure division.
+if o = null display 'null' else display 'other' end-if
+goback.
+end program sub.
+--- not yet (compiled) O does not refer to an object
+--- out
+null
+=== shs-188-extcomp6 COMP-6"1": the null byte in an EXTERNAL record which the first program describes without it, not yet (ours; compatibility-guide-32 (HP MPE/iX 5.0))
+--- status 0 dialect MF run wrong compiled wrong java wrong
+$SET COMP-6"1"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a external pic x(4).
+01 s redefines a pic x(16).
+procedure division.
+call 'sub'
+goback.
+end program M.
+identification division.
+program-id. sub.
+data division.
+working-storage section.
+01 a external pic x(4).
+01 r redefines a.
+   05 r1 pic x(4).
+   05 c pic 9(14) comp-6.
+   05 r2 pic x(5).
+01 q redefines a pic x(16).
+procedure division.
+if q(5:1) = low-value display 'null' else display 'other' end-if
+goback.
+end program sub.
+--- out
+null
 === shs-189-mf the subscript is in the program inside (HRCDRHCDIR2L (VC 11.0 ja); HRCDRHCDIR1H and HRCDRHCDIR1I (VC 11.0 ja))
 --- status 0 dialect MF compiled yes java yes
 $SET NOBOUND NOBOUNDOPT

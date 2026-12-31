@@ -601,7 +601,9 @@ SPACES
 - 用 `--dialect IBM` 和 `GC` 时显示 `LOW-VALUES`；Micro Focus 使用 `DEFAULTBYTE"0"` 时也是如此。
 - 只有在设置这些字节之前读取它们的程序才受影响：比较它们、传送或写出较长的记录，或用其中的数字项计算。这样的数字项与任何没有 `VALUE` 的数字项一样，会使运行以 `error 163` 停止。
 - 有 `NOBOUND` 与 `NOBOUNDOPT` 时也相同，下标越过表到达这些字节时也是如此。
-- 使用 `COMP-6"1"` 时，11 位及以上数据项前面的空字节在此处也是 X"00"。在组内的重新定义、`EXTERNAL` 记录以及文件的记录区中（`FDCLEAR` 之后也是如此），它以前是 `DEFAULTBYTE` 的字节。页面说明了空字节（HP MPE/iX 5.0 的 compatibility-guide-32），但没有说明重新定义中的空字节：这是我们的理解。重新定义 `EXTERNAL` 记录的记录中，对象引用为空。无需任何修改。
+- 使用 `COMP-6"1"` 时，11 位及以上数据项前面的空字节在此处也是 X"00"。在组内的重新定义、`EXTERNAL` 记录以及文件的记录区中（`FDCLEAR` 之后也是如此），它以前是 `DEFAULTBYTE` 的字节。页面说明了空字节（HP MPE/iX 5.0 的 compatibility-guide-32），但没有说明重新定义中的空字节：这是我们的理解。无需任何修改。
+- 重新定义 `EXTERNAL` 记录的记录中，尚未设置的对象引用为空（HRLHLHPDF40R），所以 `IF O = NULL` 为真。以前运行会在该处停止，并显示 `O does not refer to an object`。无需任何修改。
+- 对于 `EXTERNAL` 记录，以上两点只有在运行中第一个含有该记录的程序也这样描述它时才成立。如果只有后面的程序在重新定义中含有对象引用或 `COMP-6` 数据项，则尚未如此：`run` 和编译的程序仍会在该引用处停止，在 Java 中 `IF O = NULL` 为假，空字节仍是 `DEFAULTBYTE` 的字节。请在每个程序中以相同方式描述该记录。
 - 需要 X"00" 时，请在使用这些字节之前写 `MOVE LOW-VALUES TO LONGER(5:2)`。
 
 ## 索引名的初始值

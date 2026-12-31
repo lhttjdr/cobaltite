@@ -599,7 +599,9 @@ SPACES
 - With `--dialect IBM` and `GC` it shows `LOW-VALUES`, and with Micro Focus and `DEFAULTBYTE"0"` too.
 - A program is affected only if it reads these bytes before it sets them: compares them, moves or writes the longer record, or computes with a number there. Such a number stops the run with `error 163` as any number without a `VALUE`.
 - With `NOBOUND` and `NOBOUNDOPT` it is the same, also where a subscript leads behind its table into these bytes.
-- With `COMP-6"1"` the null byte before an item of 11 digits and more is X"00" there too. In a redefinition inside a group, in an `EXTERNAL` record and in the record area of a file, also after `FDCLEAR`, it had the byte of `DEFAULTBYTE`. The page tells of the null byte (compatibility-guide-32 of HP MPE/iX 5.0), but not of one in a redefinition: that is our reading. An object reference in a record which redefines an `EXTERNAL` one is null. Nothing is to be done.
+- With `COMP-6"1"` the null byte before an item of 11 digits and more is X"00" there too. In a redefinition inside a group, in an `EXTERNAL` record and in the record area of a file, also after `FDCLEAR`, it had the byte of `DEFAULTBYTE`. The page tells of the null byte (compatibility-guide-32 of HP MPE/iX 5.0), but not of one in a redefinition: that is our reading. Nothing is to be done.
+- An object reference in a record which redefines an `EXTERNAL` one, and which nothing has set, is null (HRLHLHPDF40R), so `IF O = NULL` is true. Before, the run stopped there with `O does not refer to an object`. Nothing is to be done.
+- For an `EXTERNAL` record both hold only if the first program of the run which has the record describes it so. If only a later program has the redefinition with the object reference or the `COMP-6` item, it is not yet so: `run` and compiled programs still stop at the reference, in Java `IF O = NULL` is false there, and the null byte has the byte of `DEFAULTBYTE`. Describe the record alike in each program.
 - Where you want X"00", write `MOVE LOW-VALUES TO LONGER(5:2)` before the bytes are used.
 
 ## The first value of an index-name
