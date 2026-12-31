@@ -5,7 +5,7 @@ short: Java：换随机数后发现的两处结果不同
 state: doing
 priority: high
 size: S
-estimate_h: 2
+estimate_h: 1
 owner: -
 worktree: /home/demo/Workspaces/koopa-rs-t1334
 branch: t1334
@@ -29,3 +29,4 @@ On main too (found with delivery 307): cargo test -p cobaltite-java --test rando
 
 ## Notes for others
 - 2026-12-31 22:15 pm: decisions: root (Z) is T1371 (cobc's rule in all ways); T1291 for Hitachi, IBM and Micro Focus; (K), T1336 and T1291 on one branch with three commits; the random tests take new first numbers for each delivery (COBALTITE_SEED), noted in the delivery's it file.
+- 2026-12-31 22:28 pm: also the sequential REWRITE with a changed prime key and a taken alternate key (cobc 22; run, compiled, Java 21), 1 h together.

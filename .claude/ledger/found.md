@@ -179,3 +179,7 @@ One line each: class (A now, B next batch, C later; README "Convergence"), date,
 - 2026-12-31 (B) T1140: tools/dev/tests-for.py takes a row id in a comment of a compile program (cics-call-address-*.cbl) for a case id; the ids of that table are file names.
 - 2026-12-31 T1150: tools/dev/precheck.sh, test step: with many changed case ids one COBALTITE_CASES list goes to every table of call_cases, so the other tables report 'there is no case'. PM tool, to correct after 308.
 - 2026-12-31 T1272: MF UNSTRING COUNT IN 9(2) COMP-5 with 130 stops, though its page makes it an elementary move.
+- 2026-12-31 T1336: GC READ INTO from a file with several record lengths: cobc moves the whole area, run and Java only the length read; design/files.md:57 says otherwise.
+- 2026-12-31 T1277: IBM --strict check does not report REDEFINES of an item with OCCURS nor of a level 01 in the FILE SECTION (6.4 LR p. 225).
+- 2026-12-31 T1268: DISPLAY ... WITH PROMPT CHARACTER IS B (Micro Focus) is open, as picture HRLHLHPDF822IMG does not draw it; but the general rules of HRLHLHPDF80D speak of "the options available as screen description clauses" in the WITH phrase, and PROMPT is one (HRLHLHPDF50N). So `read` may have a page. Open is safe; with the next task on places of names.
+- 2026-12-31 T1178: STR-351, 352 with --preprocess do not check the words of the preprocessing report which the rows mention.

@@ -15,3 +15,5 @@ P12 Slice 2: `AA.cbl` has BB, `BB.cbl` has AA, `CALL "BB"`: does the new point n
 P13 Slice 2, D2: FOO behind MAIN in the caller's source beside `FOO.cbl` runs as today; FOO as second program of `LIB.cbl` beside `FOO.cbl` is the point. Where does the function get the source of a program?
 P14 A caller of GnuCOBOL or IBM beside two Micro Focus copies: as today?
 P15 Is the web search for the new point in `docs/evidence/` before it is registered?
+P16 (design review) `OLD.cbl` WITHOUT a PROGRAM-ID paragraph beside `NEW.cbl` with OLD: its name is that of the file (HRLHLHPDFX01) and `file_name` is None (`name_files`), so condition 4 leaves it to several programs, though it is certainly OLD.int. Row, and what `no_other_copy` and the note of Java do then?
+P17 (design review) Can a namesake without a `file_name` reach `no_other_copy` at all, after condition 4? If not, its text and its branch go away.
