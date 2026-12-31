@@ -685,7 +685,7 @@ A 1234 B 1234
 **Refused where the storage has no address of its own which could be set:**
 
 - after `RETURNING` of the header: `not supported yet: setting the address of B, as it redefines A, which is after RETURNING`;
-- a parameter of a method: `not supported yet: setting the address of B, as it redefines A, which is a parameter of a method`. With Micro Focus write `SET ADDRESS OF A`, and B follows (not in Java yet, see below); with IBM use a LINKAGE record which is no parameter;
+- a parameter of a method: `not supported yet: setting the address of B, as it redefines A, which is a parameter of a method`. With Micro Focus write `SET ADDRESS OF A`, and B follows (for Java see below); with IBM use a LINKAGE record which is no parameter;
 - an item whose storage is a parameter of a method which itself has `REDEFINES`: `not supported yet: setting the address of D, as it redefines A, and the parameter B of the method has the same storage`. Use a LINKAGE record without `REDEFINES` which is no parameter.
 
 **In Java** the program above runs as with `run`. Java refuses these, which `run` and compiled programs carry out:
@@ -694,7 +694,7 @@ A 1234 B 1234
 - `EXEC CICS ... SET(ADDRESS OF B)` (`EXEC CICS`);
 - for Micro Focus, not yet: a method with a record of the `LINKAGE SECTION` which is no parameter and gets an address: `records of the LINKAGE SECTION which are not parameters and get an address, which each call of Micro Focus unlinks without STICKY-LINKAGE`.
 
-Not yet in Java, and not told by the translation: a Micro Focus method which sets or reads the address of an item of its own, as `SET ADDRESS OF A` for its parameter A. The Java class which is written does not compile (`cannot find symbol`, `forgetStorage()`). Use `run` or a compiled program.
+Not yet in Java, and not told by the translation: a Micro Focus method which takes the address of an item of its own `LOCAL-STORAGE`, as `SET P TO ADDRESS OF W`. The Java class which is written does not compile (`cannot find symbol`, `forgetStorage()`). Use `run` or a compiled program.
 
 **Changed message for an item outside the LINKAGE SECTION.** `SET ADDRESS OF B` where B has `REDEFINES` in WORKING-STORAGE or LOCAL-STORAGE is refused with `the address of B cannot be set: it has to be a whole record, one of the LINKAGE SECTION` (GnuCOBOL: `... a BASED one or one of the LINKAGE SECTION`); an earlier Cobaltite said `not supported: setting the address of B, as it has REDEFINES`. A subordinate item, and any item which is not a whole record of the LINKAGE SECTION, gets the same message. For a subordinate item, set the address of its whole record B; for an item outside the LINKAGE SECTION, describe it at level 01 of the LINKAGE SECTION; or write `ADDRESS OF B` as the sending operand.
 
