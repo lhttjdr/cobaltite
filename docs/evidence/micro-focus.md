@@ -2689,6 +2689,7 @@ A sender and a receiver which share a byte give an undefined result, by a rule f
 | `UNSTRING` | HRLHLHPDFC0B: "even if they are defined by the same data description entry" | p. 327 |
 | `INSPECT` | HRLHLHPDF90C: "even if" | p. 387 |
 | `INITIALIZE` | HRLHLHPDF90B: "even if" | p. 327 |
+| `SET` | the rule for all; HRLHLHPDFC03 has none of its own | p. 468: "undefined" |
 | `MOVE` | the rule for all; COBCH0643 (`wiq1742953185665` of the messages of 12.0): "If the source and target items in a move overlap, the result of the move is undefined" | p. 327, 429 |
 | `READ INTO`, `RETURN INTO`, `WRITE`, `REWRITE`, `RELEASE FROM` | HRLHLHPDFB02, B04, C0E, B03, B05: "must not be the same storage area" | p. 453, 459, 501, 458, 461 |
 
@@ -2697,6 +2698,7 @@ A sender and a receiver which share a byte give an undefined result, by a rule f
 - **`MOVE` with `BYTE-MODE-MOVE`** (HRCDRHCDIR8G) goes byte by byte.
 - **One item as parameter and as result of `INVOKE`** (`opusob` of Server Express 2.0 and 4.0 SP2, "Message Sending"): "The results are unpredictable if you send a message and use the same variable for sending a parameter and returning a result. For example, do not code: `invoke myObject "add" using aValue returning aValue`".
 - **`STRING` in the APARs of IBM:** PH53261 and PH53969 call an overlapping `STRING` undefined and add only a warning.
+- **`SET` of an index to one which overlaps it by a byte, by others** (comp.lang.cobol, program and results in `<gEpUj.141986$XH2.60405@fe03.news.easynews.com>`, `<yOWdnb6vy7-N97_VnZ2dnUVZ_qGknZ2d@mid-floridainternet>`, `<895dc45c-f9c4-4759-9f97-6a1895785920@d1g2000hsg.googlegroups.com>` and `<fvvdkq02is4@news5.newsguy.com>`): Micro Focus 3.2.50, Net Express 3.1.11 and 5.0 print "index values do NOT match"; Enterprise COBOL 3.4.1 prints that they match with `OPT` and that they do not with `NOOPT`. So the result depends on the compiler and its options, as the pages say.
 - **ILE COBOL** 7.5: the rule for all statements excepts operands "defined by the same data description entry" (Language Reference, PDF p. 278), as Micro Focus does; for `MOVE` the Programmer's Guide has "unpredictable" without an exception, and other results than OPM COBOL/400 (PDF p. 591).
 
 An overlapping `MOVE` of Enterprise COBOL, by what IBM shows:
