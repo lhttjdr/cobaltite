@@ -549,6 +549,53 @@ END PROGRAM M.
 --- out
 042
 043
+=== calls-1517-before the item of the CALL is GLOBAL, and S moves a part of R to another under its name (HRLHLHDPF60RU031)
+--- status 0 dialect MF compiled yes java no unspecified URR061
+--- not yet setting some of the digits of R
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 A PIC 9(6) VALUE 123456 GLOBAL.
+PROCEDURE DIVISION.
+CALL "S" RETURNING A DISPLAY A STOP RUN.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. S.
+DATA DIVISION.
+LINKAGE SECTION.
+01 R PIC 9(6).
+PROCEDURE DIVISION RETURNING R.
+MOVE A(2:3) TO R(1:3)
+GOBACK.
+END PROGRAM S.
+END PROGRAM M.
+--- out
+234456
+--- told
+URR061
+=== calls-1517-behind the item of the CALL is GLOBAL, and S moves a part of R to another under its name (HRCDRHCDIR8G)
+--- status stops dialect MF compiled yes java no
+--- not yet setting some of the digits of R
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 A PIC 9(6) VALUE 123456 GLOBAL.
+PROCEDURE DIVISION.
+CALL "S" RETURNING A DISPLAY A STOP RUN.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. S.
+DATA DIVISION.
+LINKAGE SECTION.
+01 R PIC 9(6).
+PROCEDURE DIVISION RETURNING R.
+MOVE A(1:3) TO R(2:3)
+GOBACK.
+END PROGRAM S.
+END PROGRAM M.
+--- out
+--- told
+a MOVE from A to an item which starts within it, without BYTE-MODE-MOVE
 === calls-1527 the element of the time of the CALL (HRLHLHDPF602)
 --- status 0 dialect MF compiled yes java yes
 IDENTIFICATION DIVISION.
