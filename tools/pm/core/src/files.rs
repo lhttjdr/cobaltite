@@ -127,15 +127,18 @@ fn look(kind: FileKind, name: &str, content: &[u8], words: &[String]) -> Result<
             )),
         };
     }
-    // UTF-16 or something compressed: nobody can look through it.
+    // Nobody can look through it.
     let packed = [&b"\x1f\x8b"[..], b"BZh", b"\x28\xb5\x2f\xfd", b"\xfd7zXZ"];
-    if content.contains(&0) || packed.iter().any(|p| content.starts_with(p)) {
+    if packed.iter().any(|p| content.starts_with(p)) {
         return Err(Refusal::new(
             Code::WrongKind,
-            format!("{name} is no text: give it as UTF-8, not compressed."),
+            format!("{name} is compressed: give it as a text."),
         ));
     }
-    let text = String::from_utf8_lossy(content);
+    let text = match secrets::of_two_bytes(content) {
+        Some(text) => text.into(),
+        None => String::from_utf8_lossy(content),
+    };
     match secrets::find(&text, words).first() {
         None => Ok(()),
         Some(found) => Err(Refusal::new(
@@ -173,7 +176,9 @@ fn described(kind: FileKind, name: &str, content: &[u8], made: i64) -> NewFile {
         size: content.len() as i64,
         sha256: hash_of(content),
         media: media.into(),
-        utf8: kind != FileKind::Picture && std::str::from_utf8(content).is_ok(),
+        utf8: kind != FileKind::Picture
+            && secrets::of_two_bytes(content).is_none()
+            && std::str::from_utf8(content).is_ok(),
         made,
         commit: None,
         masked: 0,
@@ -207,8 +212,7 @@ pub(crate) fn lay_report(
     made: i64,
     words: &[String],
 ) -> Result<NewFile> {
-    // A zero byte between letters would hide a word.
-    let (clean, masked) = secrets::mask(&message.replace('\0', ""), words);
+    let (clean, masked) = secrets::mask(message, words);
     let mut file = described(FileKind::Report, "report.md", clean.as_bytes(), made);
     file.masked = masked as i64;
     contents.keep(&file.sha256, clean.as_bytes())?;
@@ -436,6 +440,14 @@ fn comments_of(tx: &Tx<'_>, number: i64) -> Result<Vec<Value>> {
         .collect())
 }
 
+/// Who stands behind what an agent brought: never the PM or the user, whatever type the agent has and whatever duties the PM had,
+/// since a word of these counts for more.
+fn word_of(tx: &Tx<'_>, user: String) -> Result<Option<String>> {
+    let row = tx.row("user", json!({ "id": user }))?.unwrap_or_default();
+    let is_agent = row["kind"] == json!("agent") && row["role"] != json!("pm");
+    Ok(is_agent.then_some(user))
+}
+
 /// Lays a report which has no place, or a file which was laid at a wrong one, where it belongs.
 pub(crate) fn place(tx: &mut Tx<'_>, number: i64, item: &str) -> Result<Done> {
     may_have_files(tx, item)?;
@@ -456,6 +468,10 @@ pub(crate) fn place(tx: &mut Tx<'_>, number: i64, item: &str) -> Result<Done> {
             .query(sql, &[&item, &role])?
             .first()
             .map(|r| text(r, "user").to_owned()),
+    };
+    let user = match user {
+        Some(user) if !file["by_hook"].is_null() => word_of(tx, user)?,
+        user => user,
     };
     tx.update(
         "file",
@@ -497,8 +513,12 @@ pub(crate) fn add_report(
         .transpose()?
         .flatten();
     let task = run.as_ref().map(|r| task_of(tx, r)).transpose()?.flatten();
+    let word = match &run {
+        Some(run) => word_of(tx, text(run, "user").to_owned())?,
+        None => None,
+    };
     let (user, run) = match (&run, &task) {
-        (Some(run), Some(_)) => (Some(text(run, "user")), Some(text(run, "id"))),
+        (Some(run), Some(_)) => (word.as_deref(), Some(text(run, "id"))),
         _ => (None, None),
     };
     let number = insert(tx, task.as_deref(), file, user, run, Some(heard))?;

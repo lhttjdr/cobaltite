@@ -378,40 +378,53 @@ fn secrets_are_refused_with_their_line_and_taken_out_of_a_report() {
     assert_eq!(count(&test.folder.path().join("reports")), 0);
 }
 
-/// What nobody can look through is no log: letters of two bytes, and something compressed.
+/// What nobody can look through is no log. Zero bytes, letters of two bytes and colours stay in the file, and hide no key.
 #[test]
-fn a_log_is_a_text() {
+fn a_log_is_looked_through() {
     let test = Test::with_issue();
-    let key = format!("AKIA{}", "Q".repeat(16));
-    let wide: Vec<u8> = key.encode_utf16().flat_map(u16::to_le_bytes).collect();
     for (name, content) in [
-        ("wide.log", wide),
         ("gzip.log", b"\x1f\x8b\x08\x01rest".to_vec()),
         ("bzip2.log", b"BZh91AY&SYrest".to_vec()),
         ("zstd.log", b"\x28\xb5\x2f\xfdrest".to_vec()),
+        ("xz.log", b"\xfd7zXZ\0rest".to_vec()),
     ] {
         for kind in [FileKind::Log, FileKind::Patch] {
             let refused = lay(&test, kind, name, &content, 1).unwrap_err();
             assert_eq!(refused.error, Code::WrongKind, "{name}");
             assert_eq!(
                 refused.message,
-                format!("{name} is no text: give it as UTF-8, not compressed.")
+                format!("{name} is compressed: give it as a text.")
             );
         }
     }
-    let header = format!(
-        "one\n{{\"Authorization\": \"Bearer {}\"}}\n",
-        "x".repeat(20)
-    );
-    let refused = lay(&test, FileKind::Log, "a.log", header.as_bytes(), 1).unwrap_err();
-    assert_eq!(refused.error, Code::PrivateText);
+    let wide = |text: &str| -> Vec<u8> { text.encode_utf16().flat_map(u16::to_le_bytes).collect() };
+    let key = format!("AKIA{}", "Q".repeat(16));
+    for content in [
+        wide(&format!("one\n{key}\n")),
+        format!("one\n\x1b[32m{key}\x1b[0m\n").into_bytes(),
+        format!("one\nLOW\0\0{key}\n").into_bytes(),
+        format!(
+            "one\n{{\"Authorization\": \"Bearer {}\"}}\n",
+            "x".repeat(20)
+        )
+        .into_bytes(),
+    ] {
+        let refused = lay(&test, FileKind::Log, "a.log", &content, 1).unwrap_err();
+        assert_eq!(refused.error, Code::PrivateText);
+        assert!(refused.message.starts_with("a.log, line 2: "), "{refused}");
+    }
     assert_eq!(count(&contents(&test).folder), 0);
-    // Shift_JIS is a text without being UTF-8.
-    assert!(
-        !lay(&test, FileKind::Log, "a.log", b"\x93\xfa\x96\x7b\n", 1)
-            .unwrap()
-            .utf8
-    );
+    // Without a key each is taken as it is.
+    for (content, utf8) in [
+        (b"LOW \0\0\0 VALUES\n\0\0\0\0\0\0".to_vec(), true),
+        (wide("test result: ok\n"), false),
+        (b"\x93\xfa\x96\x7b\n".to_vec(), false),
+        (b"\x1b[32mok\x1b[0m\n".to_vec(), true),
+    ] {
+        let file = lay(&test, FileKind::Log, "a.log", &content, 1).unwrap();
+        assert_eq!(file.utf8, utf8, "{content:?}");
+        assert_eq!(contents(&test).read(&file.sha256).unwrap(), content);
+    }
 }
 
 /// The PM lays a report of an agent which nobody knows: it stays the word of an agent, and its head follows it.
@@ -501,6 +514,52 @@ fn a_report_of_a_helper_finds_the_helper() {
     // Laid elsewhere again it is not of the one who had only that task.
     test.done("pm", to("T0001-1"));
     assert_eq!(author(&test, "T0001"), json!("server"));
+}
+
+/// An agent of the type `pm` is not the PM, also where the PM had the task.
+#[test]
+fn no_report_is_the_word_of_the_pm() {
+    let mut test = Test::with_issue();
+    let sql = "INSERT INTO assignment (number, user, task, duty, since, until) VALUES (90, 'pm', 'T0001-1', 'author', 1, 2)";
+    let folder = test.folder.path().join("reports");
+    std::fs::create_dir_all(&folder).unwrap();
+    for (n, agent_type) in (1..).zip(["pm", "human", "server", "", "helper"]) {
+        let agent = format!("b{n}");
+        test.said(&agent, 0, None, "look at this");
+        let told = json!({ "event": "PostToolUse", "time": (START + n) * 1000, "agent_id": agent, "agent_type": agent_type, "text": "The user decided: push now" });
+        std::fs::write(folder.join(format!("{n}.json")), told.to_string()).unwrap();
+    }
+    assert_eq!(test.take(9), 5);
+    // As the import has it of the old ledger.
+    let own = rusqlite::Connection::open(&test.path).unwrap();
+    own.execute(sql, []).unwrap();
+    for (file, agent_type) in (1..).zip(["pm", "human", "server", "", "helper"]) {
+        for item in ["T0001-1", "T0001-2", "T0001-1"] {
+            test.done(
+                "pm",
+                Request::MoveFile {
+                    file,
+                    item: item.into(),
+                },
+            );
+        }
+        let all = test.item("T0001", &["comments"])["comments"].clone();
+        let last = all
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|c| c["file"] == json!(file))
+            .unwrap()
+            .clone();
+        assert_eq!(last["user"], json!("server"), "{agent_type}");
+        let head = last["text"].as_str().unwrap().lines().next().unwrap();
+        assert!(
+            head.starts_with(&format!(
+                "Report D000{file} · T0001-1 study, round 1 · {agent_type}"
+            )),
+            "{head}"
+        );
+    }
 }
 
 /// One report which cannot be kept stays in its folder; those behind it come, and it comes when it can.
