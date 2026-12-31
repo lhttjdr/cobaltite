@@ -1862,6 +1862,8 @@ impl<'a> Lowerer<'a> {
         let mut file_records: HashMap<FileId, (Area, usize)> = HashMap::new();
         let is_method = self.is_method();
         let keeps_at_entries = self.keeps_links_at_entries();
+        // Where the records of a storage of LINKAGE are whose first record has no place, by that record: at one pointer.
+        let mut without_first: HashMap<ItemId, (Area, usize)> = HashMap::new();
         for (i, item) in p.items.iter().enumerate() {
             if item.parent.is_some() || item.section == Section::Other {
                 continue;
@@ -1898,7 +1900,7 @@ impl<'a> Lowerer<'a> {
                 _ if number.is_some() && self.redefining_parameter(first) == Some(i) => self.records.get(&first).copied(),
                 // A parameter has its own argument, also beside the item which it redefines, see `taking.rs`.
                 _ if number.is_some() && !is_method => None,
-                (Some(r), _) => self.records.get(&r).copied(),
+                (Some(r), _) => self.records.get(&r).or_else(|| without_first.get(&first).filter(|_| number.is_none() && self.is_addressed(i))).copied(),
                 (None, Some(area)) => file_records.get(&area).copied(),
                 (None, None) => None,
             };
@@ -1911,6 +1913,7 @@ impl<'a> Lowerer<'a> {
                     || item.section == Section::Linkage
                         && (self.is_addressed(i)
                             || redefining.is_some()
+                            || self.shares_address_gc(i)
                             || number.is_some() && self.is_moved_with_others(i)
                             || (self.program.settings.keeps_all_links || keeps_at_entries) && number.is_some())
                         && self.returning != Some(i) =>
@@ -1920,6 +1923,9 @@ impl<'a> Lowerer<'a> {
                             if item.section == Section::LocalStorage {
                                 let p = &self.based[self.based.len() - 1].pointer;
                                 self.local.push(p.address..p.address + p.size);
+                            }
+                            if item.redefines.is_some() && number.is_none() && self.has_given_address(first) {
+                                without_first.insert(first, (area, 0));
                             }
                             (area, 0)
                         }
