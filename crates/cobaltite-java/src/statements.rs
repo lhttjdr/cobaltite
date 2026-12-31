@@ -2558,7 +2558,9 @@ impl<'a> Translator<'a> {
             _ => None,
         });
         let is_step = |e: &Expression| matches!(e, Expression::Binary { .. });
-        let (Some((from, target, _)), Some((step, stepped, adds))) = (operations.next(), operations.find(|o| is_step(o.0))) else {
+        // FROM of an AFTER phrase is there once more for each phrase around it, as the item starts again when that one takes a step
+        // (`perform_varying` of the IR). The step of the item itself comes last. FROM can be a sum too.
+        let (Some((from, target, _)), Some((step, stepped, adds))) = (operations.next(), operations.next_back().filter(|o| is_step(o.0))) else {
             return unsupported(v);
         };
         let target = return_code.unwrap_or(&target.to);
