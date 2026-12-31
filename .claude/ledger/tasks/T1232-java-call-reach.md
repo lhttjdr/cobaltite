@@ -9,9 +9,9 @@ estimate_h: 3
 sprint: 306
 depends: [T0048]
 claims: []
-progress: 40
-actual_min: 89
-updated: 2026-12-31 16:18
+progress: 45
+actual_min: 103
+updated: 2026-12-31 16:40
 kind: code
 phases: [study, design, code, unit]
 ---
