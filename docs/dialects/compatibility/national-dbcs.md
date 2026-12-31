@@ -594,9 +594,9 @@ This is the rule `rest-of-area = "undefined"` (`crates/cobaltite-ir/src/undefine
       the parameter has. The longest description counts: records which redefine the parameter, and the
       most occurrences of `OCCURS DEPENDING ON`; `OCCURS UNBOUNDED` reaches the end of the record.
     - A parameter passed on is asked for at the `CALL` which passes it on.
-    - Where `[[calls]]` of a description or MQ answers the `CALL`, the rest of the record counts
-      as used, as it is not known how much of it they use. DL/I where it is executed asks only for
-      the bytes its page tells the program to fill ([an I/O area which is filled in part](../../using/input/README.md#an-io-area-which-is-filled-in-part)).
+    - Where `[[calls]]` of a description answers the `CALL`, the rest of the record counts
+      as used, as it is not known how much of it that uses. [MQ](../../execution/communication.md#the-bytes-which-a-call-uses) and DL/I
+      where they are executed ask only for the bytes their pages tell the program to fill ([an I/O area which is filled in part](../../using/input/README.md#an-io-area-which-is-filled-in-part)).
     - A program which is not there uses nothing: `ON EXCEPTION` is done, or the run ends as there is
       no such program.
     - Java does not do so yet: it takes the whole record as used, and stops at each `CALL` with a part

@@ -39,7 +39,7 @@ Sources: MQ94 is IBM MQ 9.4 Developing Applications Reference, REF is IBM MQ 9.4
 
 ## The accessor
 
-`Arguments` loses `bytes(i)`, which gave the whole argument, and has:
+`Arguments` loses `bytes(i)`, which gave the whole argument; `WholeArguments` has it, for OpenTP1 alone, whose arguments are looked at before the CALL. `Arguments` has:
 
 | Method | What |
 | --- | --- |
@@ -116,7 +116,7 @@ MQCNO of MQCONNX: Version and Options, asked for as they are read (638 to 643).
 9. **DataLength of MQGET and Hobj of MQOPEN**: the client gets the filler in them, in place of the 0 of today: `Client::get` and `Client::open` take `&mut i32`, and `Library` passes it on. What is still the filler was not written: the item of the program keeps its bytes and its marks. "Other parameters are unchanged, except where noted" after MQCC_FAILED (846). Buffer then gets nothing. Else `set_long`, a 0 of the client too (MQI-046 to 049).
 10. CompCode and Reason are always put. Buffer of MQGET: `min(DataLength, BufferLength)` bytes.
 11. Hconn of MQDISC and Hobj of MQCLOSE went in with a value and come back with that of the client.
-12. **Hconn of MQCONN and MQCONNX**: put after MQCC_OK and MQCC_WARNING. After MQCC_FAILED "the Hconn value is undefined" (638, 641, 643): nothing is put, and the 4 bytes are not known, `set_not_known(i, why)` of `Arguments` (`unknown.mark` in `run`, `undefined.not_known` in compiled programs). A use says: `H is used, but what is in it is not known, as it comes from CALL 'MQCONN', which failed: IBM MQ calls Hconn undefined then` (MQI-050, 051). `can_arise` of `cobaltite-ir` is true for a program which can call MQCONN or MQCONNX, by the way in which `can_allocate` finds the routines for memory; else compiled programs would not ask.
+12. **Hconn of MQCONN and MQCONNX**: put after MQCC_OK and MQCC_WARNING. After MQCC_FAILED "the Hconn value is undefined" (638, 641, 643): nothing is put, and the 4 bytes are not known, `set_not_known(i, why)` of `Arguments` (`unknown.mark` in `run`, `undefined.not_known` in compiled programs). A use says: `H is used, but what is in it is not known, as it comes from CALL 'MQCONN', which failed: IBM MQ calls Hconn undefined then` (MQI-050, 051). `can_arise` of `cobaltite-ir` is true for a program which can call MQCONN or MQCONNX, by the way in which `can_allocate` finds the routines for memory (`can_connect_to_mq`); else compiled programs would not ask. Where no text of the run has the name, as with one read from a file, the item keeps what it had, in `run` and compiled programs alike.
 
 ### The filler
 
@@ -181,4 +181,5 @@ No program which runs now stops at the CALL for bytes which it passes: today eve
 
 - An argument which the call itself moves is not asked for at its new place (CHK-134, 135).
 - What the C client leaves unchanged is known from the pages. The tests without a queue manager have a stand-in library, which is no evidence for IBM MQ; `tools/mq-test.sh` shows it with the queue manager.
+- **MQINQ with more elements than selectors:** "the excess elements are unchanged" (689), but the C client 9.4.5.1 writes 0 into the excess integers (measured, MQI-044). They are known then, as everything which the client writes. The excess characters stay as they were.
 - An argument BY CONTENT is copied by a MOVE before the CALL, so an undefined byte in it stops there, also one which the call does not use (MQI-032). One which is not known goes into the copy with its mark.

@@ -116,6 +116,12 @@ pub fn call(name: &str) -> Option<&'static MqCall> {
     CALLS.iter().find(|c| c.name == name)
 }
 
+/// Whether a CALL of this name, which no program and no entry point has, is one of the MQI which the run makes: the description has `[mq]`, and
+/// none of its `calls` answers the name. It asks itself for the bytes which it uses (design/mqi.md), also one which the mode refuses.
+pub fn asks_itself(name: &str, description: &crate::Description) -> bool {
+    call(name).is_some() && description.mq.is_some() && !description.calls.iter().any(|c| c.program.trim().eq_ignore_ascii_case(name.trim()))
+}
+
 /// Why a CALL of the MQI by a literal, with `arguments` arguments, is refused before the run
 /// starts: the mode refuses the call, or its page gives it another number of parameters. The
 /// interpreter and compiled programs both ask this, so that they refuse the same calls.
@@ -129,26 +135,40 @@ pub fn refused_before(call: &MqCall, arguments: usize) -> Option<String> {
 
 // -- what the mode needs of the program and of the client --------------------
 
-/// The arguments of a CALL, as the program has them.
+/// The arguments of a CALL, as the program has them. Bytes which are asked for have to be known and not undefined: one which is not gives the
+/// message of its use, `<name> is used, but ...`. What is put becomes known, exactly the bytes put (design/mqi.md, "The accessor").
 pub trait Arguments {
     fn count(&self) -> usize;
     /// Whether it is OMITTED, or has no storage.
     fn is_omitted(&self, i: usize) -> bool;
-    /// The MQLONG in an argument: an item of 4 bytes of binary, as the COBOL declarations of the
-    /// pages have `PIC S9(9) BINARY` for it; the MQI reads the bytes, not a value by the picture.
+    /// That it is an MQLONG: an item of 4 bytes of binary, as the COBOL declarations of the pages have `PIC S9(9) BINARY` for it. Nothing is read.
+    fn is_long(&self, i: usize) -> Result<(), String>;
+    /// The MQLONG in an argument, whose bytes are asked for; the MQI reads the bytes, not a value by the picture.
     fn long(&self, i: usize) -> Result<i32, String>;
     /// Puts an MQLONG into an argument, as the MQI does: its 4 bytes, whatever the picture holds.
     fn set_long(&mut self, i: usize, value: i32) -> Result<(), String>;
-    /// The bytes which the called program can use from the argument on.
-    fn bytes(&self, i: usize) -> Result<Vec<u8>, String>;
+    /// What is in this MQLONG is not known, for this reason.
+    fn set_not_known(&mut self, i: usize, why: &str) -> Result<(), String>;
+    /// How many bytes the called program can use from the argument on. Nothing is read.
+    fn size(&self, i: usize) -> Result<usize, String>;
+    /// `count` bytes at `from` of the argument, asked for as `name`. With 0 nothing is asked.
+    fn bytes_at(&self, i: usize, from: usize, count: usize, name: &str) -> Result<Vec<u8>, String>;
+    /// These bytes, or `None` if one of them is not known or undefined.
+    fn known_at(&self, i: usize, from: usize, count: usize) -> Result<Option<Vec<u8>>, String>;
     /// Puts bytes at `offset` of the argument.
     fn set_bytes(&mut self, i: usize, offset: usize, bytes: &[u8]) -> Result<(), String>;
     /// The name of the argument, for messages.
     fn name(&self, i: usize) -> String;
     /// Whether the binary item of `size` bytes which the program declares at `offset` of the
     /// argument has its least significant byte first (COMP-5 on a little-endian machine) or its
-    /// most significant byte (BINARY); refused if no such item is declared there.
+    /// most significant byte (BINARY); refused if no such item is declared there. Nothing is read.
     fn is_little(&self, i: usize, offset: usize, size: usize) -> Result<bool, String>;
+}
+
+/// The arguments of a CALL of a program of OpenTP1, whose bytes are looked at before the CALL as those of every program, and not here.
+pub trait WholeArguments: Arguments {
+    /// The bytes which the called program can use from the argument on.
+    fn bytes(&self, i: usize) -> Result<Vec<u8>, String>;
 }
 
 /// What a call gives back: CompCode and Reason.
@@ -161,12 +181,13 @@ pub trait Client {
     /// of the client, if it has them. Gives Hconn.
     fn connect(&mut self, queue_manager: &[u8; 48], options: i32) -> (i32, Codes);
     fn disconnect(&mut self, hconn: i32) -> (i32, Codes);
-    fn open(&mut self, hconn: i32, object: &mut [u8], options: i32) -> (i32, Codes);
+    /// `hobj` has a filler, which stays if the client gives no handle ([`filler`]).
+    fn open(&mut self, hconn: i32, object: &mut [u8], options: i32, hobj: &mut i32) -> Codes;
     fn close(&mut self, hconn: i32, hobj: i32, options: i32) -> (i32, Codes);
     fn put(&mut self, hconn: i32, hobj: i32, message: &mut [u8], options: &mut [u8], buffer: &[u8]) -> Codes;
     fn put1(&mut self, hconn: i32, object: &mut [u8], message: &mut [u8], options: &mut [u8], buffer: &[u8]) -> Codes;
-    /// Gives DataLength.
-    fn get(&mut self, hconn: i32, hobj: i32, message: &mut [u8], options: &mut [u8], buffer: &mut [u8]) -> (i32, Codes);
+    /// `data_length` has a filler, as `hobj` of [`Client::open`].
+    fn get(&mut self, hconn: i32, hobj: i32, message: &mut [u8], options: &mut [u8], buffer: &mut [u8], data_length: &mut i32) -> Codes;
     fn commit(&mut self, hconn: i32) -> Codes;
     fn back_out(&mut self, hconn: i32) -> Codes;
     fn inquire(&mut self, hconn: i32, hobj: i32, selectors: &[i32], integers: &mut [i32], characters: &mut [u8]) -> Codes;
@@ -179,6 +200,67 @@ pub trait Client {
 /// rest zeros, which it does not read for a lower version.
 const C_SIZE: usize = 512;
 
+/// What a call uses beside the structure: its name, the Options of MQOPEN, those of MQPMO or MQGMO, and MatchOptions, which is 0 where the
+/// call ignores it.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct Used {
+    pub call: &'static str,
+    pub open: i32,
+    pub options: i32,
+    pub matches: i32,
+}
+
+impl Used {
+    fn is_put(&self) -> bool {
+        matches!(self.call, "MQPUT" | "MQPUT1")
+    }
+
+    /// MQGMO_MSG_UNDER_CURSOR (256) or MQGMO_BROWSE_MSG_UNDER_CURSOR (2048): MatchOptions is ignored (IBM MQ 9.4 Developing Applications
+    /// Reference, p. 355).
+    fn is_under_cursor(&self) -> bool {
+        self.options & (256 | 2048) != 0
+    }
+}
+
+/// Whether a call uses what the program has in a field. Never, or not now, means: the page says that the field is output, ignored, or that its
+/// value is not significant. A field about which it says nothing of this kind is used always (design/mqi.md, "The fields of a structure").
+#[derive(Debug)]
+pub enum Input {
+    Always,
+    Never,
+    With(fn(&Used) -> bool),
+}
+
+/// A field of a structure.
+#[derive(Debug)]
+pub struct Field {
+    pub name: &'static str,
+    pub at: usize,
+    pub len: usize,
+    pub input: Input,
+}
+
+const fn field(name: &'static str, at: usize, len: usize, input: Input) -> Field {
+    Field { name, at, len, input }
+}
+
+/// The fields of an MQMD which are used by MQPUT and MQPUT1, and output of MQGET.
+const PUT: Input = Input::With(Used::is_put);
+/// Those of the identity context, with MQPMO_SET_IDENTITY_CONTEXT (1024) or MQPMO_SET_ALL_CONTEXT (2048) (p. 414 to 416).
+const IDENTITY: Input = Input::With(|u| u.is_put() && u.options & (1024 | 2048) != 0);
+/// Those of the origin context, with MQPMO_SET_ALL_CONTEXT (p. 418 to 421).
+const ORIGIN: Input = Input::With(|u| u.is_put() && u.options & 2048 != 0);
+/// Those of a group: MQPUT1, and MQPUT without MQPMO_LOGICAL_ORDER (32768); for MQGET by a bit of MatchOptions (p. 355, 356, 421, 422).
+const fn is_grouped(u: &Used) -> bool {
+    match u.call.as_bytes() {
+        b"MQPUT1" => true,
+        b"MQPUT" => u.options & 32768 == 0,
+        _ => false,
+    }
+}
+/// Encoding and CodedCharSetId, for MQGET with MQGMO_CONVERT (16384) (p. 400 to 402).
+const CONVERTED: Input = Input::With(|u| u.is_put() || u.options & 16384 != 0);
+
 /// A structure of the MQI, in the versions the mode takes.
 #[derive(Debug)]
 pub struct Layout {
@@ -190,6 +272,8 @@ pub struct Layout {
     pub longs: &'static [usize],
     /// The offsets of the `PIC S9(18) BINARY` fields, MQINT64 in C.
     pub longs64: &'static [usize],
+    /// All of it without a gap, up to the end of the last version. The pages are those of IBM MQ 9.4 Developing Applications Reference.
+    pub fields: &'static [Field],
     /// Why a version which is not taken is not.
     pub other: &'static str,
 }
@@ -201,6 +285,43 @@ pub const MQMD: Layout = Layout {
     versions: &[(1, 324), (2, 364)],
     longs: &[4, 8, 12, 16, 20, 24, 28, 40, 44, 96, 272, 348, 352, 356, 360],
     longs64: &[],
+    fields: &[
+        // p. 391
+        field("StrucId", 0, 4, Input::Always),
+        field("Version", 4, 4, Input::Always),
+        // p. 393 to 408
+        field("Report", 8, 4, PUT),
+        field("MsgType", 12, 4, PUT),
+        field("Expiry", 16, 4, PUT),
+        field("Feedback", 20, 4, PUT),
+        field("Encoding", 24, 4, CONVERTED),
+        field("CodedCharSetId", 28, 4, CONVERTED),
+        field("Format", 32, 8, PUT),
+        field("Priority", 40, 4, PUT),
+        field("Persistence", 44, 4, PUT),
+        // MQPMO_NEW_MSG_ID (64) and MQPMO_NEW_CORREL_ID (128) replace the contents (p. 409, 411, 467); MQGET matches them by a bit of MatchOptions
+        field("MsgId", 48, 24, Input::With(|u| if u.is_put() { u.options & 64 == 0 } else { u.matches & 1 != 0 })),
+        field("CorrelId", 72, 24, Input::With(|u| if u.is_put() { u.options & 128 == 0 } else { u.matches & 2 != 0 })),
+        // p. 412
+        field("BackoutCount", 96, 4, Input::Never),
+        // p. 412 to 414
+        field("ReplyToQ", 100, 48, PUT),
+        field("ReplyToQMgr", 148, 48, PUT),
+        field("UserIdentifier", 196, 12, IDENTITY),
+        field("AccountingToken", 208, 32, IDENTITY),
+        field("ApplIdentityData", 240, 32, IDENTITY),
+        field("PutApplType", 272, 4, ORIGIN),
+        field("PutApplName", 276, 28, ORIGIN),
+        field("PutDate", 304, 8, ORIGIN),
+        field("PutTime", 312, 8, ORIGIN),
+        field("ApplOriginData", 320, 4, ORIGIN),
+        field("GroupId", 324, 24, Input::With(|u| is_grouped(u) || !u.is_put() && u.matches & 4 != 0)),
+        field("MsgSeqNumber", 348, 4, Input::With(|u| is_grouped(u) || !u.is_put() && u.matches & 8 != 0)),
+        field("Offset", 352, 4, Input::With(|u| is_grouped(u) || !u.is_put() && u.matches & 16 != 0)),
+        // p. 423 to 427
+        field("MsgFlags", 356, 4, PUT),
+        field("OriginalLength", 360, 4, PUT),
+    ],
     other: "the page has versions 1 and 2",
 };
 
@@ -212,6 +333,19 @@ pub const MQOD: Layout = Layout {
     versions: &[(1, 168)],
     longs: &[4, 8],
     longs64: &[],
+    fields: &[
+        // p. 444 to 446
+        field("StrucId", 0, 4, Input::Always),
+        field("Version", 4, 4, Input::Always),
+        field("ObjectType", 8, 4, Input::Always),
+        field("ObjectName", 12, 48, Input::Always),
+        field("ObjectQMgrName", 60, 48, Input::Always),
+        // MQPUT1 cannot use model queues (IBM MQ 9.4 Developing Applications, p. 832); of MQOPEN only the queue manager knows whether the
+        // name is one of a model queue (p. 446)
+        field("DynamicQName", 108, 48, Input::With(|u| u.call != "MQPUT1")),
+        // MQOO_ALTERNATE_USER_AUTHORITY, MQPMO_ALTERNATE_USER_AUTHORITY (p. 447)
+        field("AlternateUserId", 156, 12, Input::With(|u| (if u.call == "MQOPEN" { u.open } else { u.options }) & 4096 != 0)),
+    ],
     other: "the mode \"ibm-mq\" takes version 1 only: version 2 and later have pointers (ObjectRecPtr, ResponseRecPtr, and the VSPtr of the variable strings)",
 };
 
@@ -223,6 +357,22 @@ pub const MQPMO: Layout = Layout {
     versions: &[(1, 128)],
     longs: &[4, 8, 12, 16, 20, 24, 28],
     longs64: &[],
+    fields: &[
+        // p. 464 to 471
+        field("StrucId", 0, 4, Input::Always),
+        field("Version", 4, 4, Input::Always),
+        field("Options", 8, 4, Input::Always),
+        // "Its value is not significant" (p. 472)
+        field("Timeout", 12, 4, Input::Never),
+        // MQPMO_PASS_IDENTITY_CONTEXT, MQPMO_PASS_ALL_CONTEXT (p. 472)
+        field("Context", 16, 4, Input::With(|u| u.options & (256 | 512) != 0)),
+        // p. 472, 473
+        field("KnownDestCount", 20, 4, Input::Never),
+        field("UnknownDestCount", 24, 4, Input::Never),
+        field("InvalidDestCount", 28, 4, Input::Never),
+        field("ResolvedQName", 32, 48, Input::Never),
+        field("ResolvedQMgrName", 80, 48, Input::Never),
+    ],
     other: "the mode \"ibm-mq\" takes version 1 only: version 2 and later have pointers (PutMsgRecPtr, ResponseRecPtr) and message handles",
 };
 
@@ -234,6 +384,32 @@ pub const MQGMO: Layout = Layout {
     versions: &[(1, 72), (2, 80), (3, 100), (4, 112)],
     longs: &[4, 8, 12, 16, 20, 72, 96, 100],
     longs64: &[104],
+    fields: &[
+        // p. 339 to 353
+        field("StrucId", 0, 4, Input::Always),
+        field("Version", 4, 4, Input::Always),
+        field("Options", 8, 4, Input::Always),
+        // MQGMO_WAIT, MQGMO_SET_SIGNAL (p. 353)
+        field("WaitInterval", 12, 4, Input::With(|u| u.options & (1 | 8) != 0)),
+        // Of z/OS alone (p. 354)
+        field("Signal1", 16, 4, Input::Never),
+        field("Signal2", 20, 4, Input::Never),
+        field("ResolvedQName", 24, 48, Input::Never),
+        // p. 355
+        field("MatchOptions", 72, 4, Input::With(|u| !u.is_under_cursor())),
+        // p. 357
+        field("GroupStatus", 76, 1, Input::Never),
+        field("SegmentStatus", 77, 1, Input::Never),
+        field("Segmentation", 78, 1, Input::Never),
+        field("Reserved1", 79, 1, Input::Always),
+        // MQMO_MATCH_MSG_TOKEN (p. 356, 358)
+        field("MsgToken", 80, 16, Input::With(|u| u.matches & 32 != 0)),
+        // p. 358
+        field("ReturnedLength", 96, 4, Input::Never),
+        // p. 359: the mode refuses a handle which is not MQHM_NONE
+        field("Reserved2", 100, 4, Input::Always),
+        field("MsgHandle", 104, 8, Input::Always),
+    ],
     other: "the page has versions 1 to 4",
 };
 
@@ -269,22 +445,108 @@ impl Orders {
         let longs64 = layout.longs64.iter().filter(|&&at| at + 8 <= end).map(|&at| a.is_little(i, at, 8)).collect::<Result<_, _>>()?;
         Ok(Orders { longs, longs64 })
     }
+
+    /// The MQLONG at `at` of these bytes.
+    fn long(&self, layout: &Layout, cobol: &[u8], at: usize) -> i32 {
+        let n = layout.longs.iter().position(|&l| l == at).expect("it is an MQLONG");
+        read_long(cobol, at, self.longs[n])
+    }
 }
 
-/// The version of a structure in the bytes of an argument, and where it ends; refused if it is
+/// The version of a structure in the first 8 bytes of an argument, which has `size` bytes, and where it ends; refused if it is
 /// not taken, or if the argument is shorter. `little`: how the program declares Version.
-pub fn version_of(layout: &Layout, cobol: &[u8], little: bool, what: &str) -> Result<(i32, usize), String> {
-    if cobol.len() < 8 {
-        return Err(format!("{what} has {} bytes, too few for {} ({})", cobol.len(), layout.name, layout.page));
+pub fn version_of(layout: &Layout, size: usize, head: &[u8], little: bool, what: &str) -> Result<(i32, usize), String> {
+    if size < 8 {
+        return Err(too_few(layout, size, what));
     }
-    let version = read_long(cobol, 4, little);
+    let version = read_long(head, 4, little);
     let Some(&(_, end)) = layout.versions.iter().find(|(v, _)| *v == version) else {
         return Err(format!("not supported: {} version {version} in {what} ({}): {}", layout.name, layout.page, layout.other));
     };
-    if cobol.len() < end {
-        return Err(format!("{what} has {} bytes, but {} version {version} has {end} ({})", cobol.len(), layout.name, layout.page));
+    if size < end {
+        return Err(format!("{what} has {size} bytes, but {} version {version} has {end} ({})", layout.name, layout.page));
     }
     Ok((version, end))
+}
+
+fn too_few(layout: &Layout, size: usize, what: &str) -> String {
+    format!("{what} has {size} bytes, too few for {} ({})", layout.name, layout.page)
+}
+
+/// What the client gets in place of bytes which the program does not have, to see what it writes: these four again and again. No comparison with
+/// the bytes of before can tell that, as they can be what MQ writes. As an MQLONG it is negative in both orders of the bytes, and the only
+/// negative values of the fields are small ones as -1. It never reaches the program (design/mqi.md, "The filler").
+const FILLER: [u8; 4] = [0xA5, 0x5A, 0xC3, 0xBC];
+
+/// It as an MQLONG of the machine.
+pub const FILLER_LONG: i32 = i32::from_ne_bytes(FILLER);
+
+/// So many bytes of it.
+pub fn filler(len: usize) -> Vec<u8> {
+    FILLER.iter().copied().cycle().take(len).collect()
+}
+
+/// A structure as the client gets it, and the fields which have a filler.
+struct InC {
+    c: Vec<u8>,
+    end: usize,
+    orders: Orders,
+    filled: Vec<&'static Field>,
+}
+
+/// The structure in argument `i`: each field which the call uses is asked for, and another one which is not known gets a filler. The Options and
+/// MatchOptions of an MQPMO or MQGMO go into `used`, for the fields behind them and for those of the MQMD.
+fn structure(a: &dyn Arguments, i: usize, layout: &'static Layout, used: &mut Used) -> Result<InC, String> {
+    let what = format!("{} of CALL '{}'", a.name(i), used.call);
+    let in_page = |e: String| format!("{what}: {e} ({})", layout.page);
+    let little = a.is_little(i, 4, 4).map_err(in_page)?;
+    let size = a.size(i)?;
+    if size < 8 {
+        return Err(too_few(layout, size, &what));
+    }
+    let asked = |f: &Field| a.bytes_at(i, f.at, f.len, &format!("{} of {}", f.name, a.name(i)));
+    let head = [asked(&layout.fields[0])?, asked(&layout.fields[1])?].concat();
+    let (_, end) = version_of(layout, size, &head, little, &what)?;
+    let orders = Orders::of(layout, end, a, i).map_err(in_page)?;
+    let (mut cobol, mut filled) = (vec![0; end], Vec::new());
+    for f in layout.fields.iter().filter(|f| f.at < end) {
+        let is_used = match f.input {
+            Input::Always => true,
+            Input::Never => false,
+            Input::With(when) => when(used),
+        };
+        match if is_used { Some(asked(f)?) } else { a.known_at(i, f.at, f.len)? } {
+            Some(bytes) => cobol[f.at..f.at + f.len].copy_from_slice(&bytes),
+            None => filled.push(f),
+        }
+        match f.name {
+            "Options" => {
+                used.options = orders.long(layout, &cobol, f.at);
+                // That of version 1: MQMO_MATCH_MSG_ID and MQMO_MATCH_CORREL_ID (p. 355).
+                used.matches = if used.is_under_cursor() { 0 } else { 3 };
+            }
+            "MatchOptions" if is_used => used.matches = orders.long(layout, &cobol, f.at),
+            _ => {}
+        }
+    }
+    let mut c = to_c(layout, &cobol, end, &orders);
+    for f in &filled {
+        c[f.at..f.at + f.len].copy_from_slice(&filler(f.len));
+    }
+    Ok(InC { c, end, orders, filled })
+}
+
+/// What the client left in the structure goes back to argument `i`. A field which still has its filler was not written: its bytes and its marks stay.
+fn put_back(a: &mut dyn Arguments, i: usize, layout: &Layout, s: &InC) -> Result<(), String> {
+    let cobol = from_c(layout, &s.c, s.end, &s.orders);
+    for f in layout.fields.iter().filter(|f| f.at < s.end) {
+        let range = f.at..f.at + f.len;
+        if s.filled.iter().any(|x| x.at == f.at) && s.c[range.clone()] == filler(f.len) {
+            continue;
+        }
+        a.set_bytes(i, f.at, &cobol[range])?;
+    }
+    Ok(())
 }
 
 /// The structure as the C client takes it, its integers read as the program declares them.
@@ -388,25 +650,17 @@ pub fn execute(name: &str, arguments: &mut dyn Arguments, client: &mut dyn Clien
         _ => &[],
     };
     for &i in mqlongs {
-        a.long(i).map_err(|e| format!("CALL '{}': {e} ({})", call.name, call.page))?;
+        a.is_long(i).map_err(|e| format!("CALL '{}': {e} ({})", call.name, call.page))?;
     }
-    let long = |a: &dyn Arguments, i: usize| -> Result<i32, String> { a.long(i).map_err(|e| format!("CALL '{}': {e} ({})", call.name, call.page)) };
     let set = |a: &mut dyn Arguments, i: usize, n: i32| -> Result<(), String> { a.set_long(i, n).map_err(|e| format!("CALL '{}': {e} ({})", call.name, call.page)) };
-    let structure = |a: &dyn Arguments, i: usize, layout: &Layout| -> Result<(Vec<u8>, usize, Orders), String> {
-        let what = format!("{} of CALL '{}'", a.name(i), call.name);
-        let bytes = a.bytes(i)?;
-        let in_page = |e: String| format!("{what}: {e} ({})", layout.page);
-        let (_, end) = version_of(layout, &bytes, a.is_little(i, 4, 4).map_err(in_page)?, &what)?;
-        let orders = Orders::of(layout, end, a, i).map_err(in_page)?;
-        Ok((to_c(layout, &bytes, end, &orders), end, orders))
+    // How many bytes of argument `i` the length for it names.
+    let length_in = |a: &dyn Arguments, length: i32, i: usize| -> Result<usize, String> {
+        let size = a.size(i)?;
+        usize::try_from(length).ok().filter(|&n| n <= size).ok_or_else(|| {
+            format!("CALL '{}': BufferLength {length} is more than the {size} bytes of {}, or negative ({})", call.name, a.name(i), call.page)
+        })
     };
-    let buffer = |a: &dyn Arguments, length: i32, i: usize| -> Result<Vec<u8>, String> {
-        let bytes = a.bytes(i)?;
-        match usize::try_from(length) {
-            Ok(n) if n <= bytes.len() => Ok(bytes[..n].to_vec()),
-            _ => Err(format!("CALL '{}': BufferLength {length} is more than the {} bytes of {}, or negative ({})", call.name, bytes.len(), a.name(i), call.page)),
-        }
-    };
+    let mut used = Used { call: call.name, ..Used::default() };
     let codes = |a: &mut dyn Arguments, (cc, rc): Codes, at: usize| -> Result<(), String> {
         set(a, at, cc)?;
         set(a, at + 1, rc)
@@ -415,38 +669,48 @@ pub fn execute(name: &str, arguments: &mut dyn Arguments, client: &mut dyn Clien
         // MQCONN (q101760_): QMgrName input, Hconn output. MQCONNX (q101770_): ConnectOpts
         // input/output in between.
         "MQCONN" | "MQCONNX" => {
-            let bytes = a.bytes(0)?;
-            let name: [u8; 48] = bytes.get(..48).and_then(|b| b.try_into().ok()).ok_or_else(|| {
-                format!("CALL '{}': QMgrName {} has {} bytes, not the 48 of MQ_Q_MGR_NAME_LENGTH ({})", call.name, a.name(0), bytes.len(), call.page)
-            })?;
+            let size = a.size(0)?;
+            if size < 48 {
+                return Err(format!("CALL '{}': QMgrName {} has {size} bytes, not the 48 of MQ_Q_MGR_NAME_LENGTH ({})", call.name, a.name(0), call.page));
+            }
+            let name: [u8; 48] = a.bytes_at(0, 0, 48, &a.name(0))?.try_into().expect("48 bytes");
             let options = match call.name {
                 "MQCONNX" => connect_options(a, 1)?,
                 _ => 0,
             };
             let (hconn, done) = client.connect(&name, options);
             let at = if call.name == "MQCONNX" { 2 } else { 1 };
-            set(a, at, hconn)?;
+            // "The Hconn value is undefined" after MQCC_FAILED (p. 638, 641, 643), so nothing is put.
+            match done.0 {
+                FAILED => a.set_not_known(at, &format!("CALL '{}', which failed: IBM MQ calls Hconn undefined then", call.name))?,
+                _ => set(a, at, hconn)?,
+            }
             codes(a, done, at + 1)
         }
         // MQDISC (q101800_): Hconn input/output.
         "MQDISC" => {
-            let (hconn, done) = client.disconnect(long(a, 0)?);
+            let (hconn, done) = client.disconnect(a.long(0)?);
             set(a, 0, hconn)?;
             codes(a, done, 1)
         }
         // MQOPEN (q101870_): Hconn, ObjDesc input/output, Options, Hobj output.
         "MQOPEN" => {
-            let hconn = long(a, 0)?;
-            let (mut od, end, od_orders) = structure(a, 1, &MQOD)?;
-            let options = long(a, 2)?;
-            let (hobj, done) = client.open(hconn, &mut od, options);
-            a.set_bytes(1, 0, &from_c(&MQOD, &od, end, &od_orders))?;
-            set(a, 3, hobj)?;
+            let hconn = a.long(0)?;
+            let options = a.long(2)?;
+            used.open = options;
+            let mut od = structure(a, 1, &MQOD, &mut used)?;
+            let mut hobj = FILLER_LONG;
+            let done = client.open(hconn, &mut od.c, options, &mut hobj);
+            put_back(a, 1, &MQOD, &od)?;
+            // "Other parameters are unchanged" after a failure (p. 846).
+            if hobj != FILLER_LONG {
+                set(a, 3, hobj)?;
+            }
             codes(a, done, 4)
         }
         // MQCLOSE (q101740_): Hconn, Hobj input/output, Options.
         "MQCLOSE" => {
-            let (hconn, hobj, options) = (long(a, 0)?, long(a, 1)?, long(a, 2)?);
+            let (hconn, hobj, options) = (a.long(0)?, a.long(1)?, a.long(2)?);
             let (hobj, done) = client.close(hconn, hobj, options);
             set(a, 1, hobj)?;
             codes(a, done, 3)
@@ -454,121 +718,155 @@ pub fn execute(name: &str, arguments: &mut dyn Arguments, client: &mut dyn Clien
         // MQPUT (q101880_): Hconn, Hobj, MsgDesc and PutMsgOpts input/output, BufferLength,
         // Buffer input. MQPUT1 (q101890_): ObjDesc input/output in place of Hobj.
         "MQPUT" | "MQPUT1" => {
-            let hconn = long(a, 0)?;
-            let object = match call.name {
-                "MQPUT1" => Some(structure(a, 1, &MQOD)?),
+            let hconn = a.long(0)?;
+            let hobj = if call.name == "MQPUT" { a.long(1)? } else { 0 };
+            // The options first: they tell which fields of the others are used.
+            let mut pmo = structure(a, 3, &MQPMO, &mut used)?;
+            let mut object = match call.name {
+                "MQPUT1" => Some(structure(a, 1, &MQOD, &mut used)?),
                 _ => None,
             };
-            let hobj = if object.is_none() { long(a, 1)? } else { 0 };
-            let (mut md, md_end, md_orders) = structure(a, 2, &MQMD)?;
-            check_encoding(&md, &format!("{} of CALL '{}'", a.name(2), call.name))?;
-            check_ccsid(&md, &format!("{} of CALL '{}'", a.name(2), call.name))?;
-            let (mut pmo, pmo_end, pmo_orders) = structure(a, 3, &MQPMO)?;
-            let length = long(a, 4)?;
-            let data = buffer(a, length, 5)?;
-            let done = match object {
-                Some((mut od, od_end, od_orders)) => {
-                    let done = client.put1(hconn, &mut od, &mut md, &mut pmo, &data);
-                    a.set_bytes(1, 0, &from_c(&MQOD, &od, od_end, &od_orders))?;
-                    done
-                }
-                None => client.put(hconn, hobj, &mut md, &mut pmo, &data),
+            let mut md = structure(a, 2, &MQMD, &mut used)?;
+            check_encoding(&md.c, &format!("{} of CALL '{}'", a.name(2), call.name))?;
+            check_ccsid(&md.c, &format!("{} of CALL '{}'", a.name(2), call.name))?;
+            let length = length_in(a, a.long(4)?, 5)?;
+            let data = a.bytes_at(5, 0, length, &a.name(5))?;
+            let done = match &mut object {
+                Some(od) => client.put1(hconn, &mut od.c, &mut md.c, &mut pmo.c, &data),
+                None => client.put(hconn, hobj, &mut md.c, &mut pmo.c, &data),
             };
-            a.set_bytes(2, 0, &from_c(&MQMD, &md, md_end, &md_orders))?;
-            a.set_bytes(3, 0, &from_c(&MQPMO, &pmo, pmo_end, &pmo_orders))?;
+            if let Some(od) = &object {
+                put_back(a, 1, &MQOD, od)?;
+            }
+            put_back(a, 2, &MQMD, &md)?;
+            put_back(a, 3, &MQPMO, &pmo)?;
             codes(a, done, 6)
         }
         // MQGET (q101830_): Hconn, Hobj, MsgDesc and GetMsgOpts input/output, BufferLength input,
         // Buffer and DataLength output. Only the bytes of the message are put into Buffer.
         "MQGET" => {
-            let (hconn, hobj) = (long(a, 0)?, long(a, 1)?);
-            let (mut md, md_end, md_orders) = structure(a, 2, &MQMD)?;
-            let (mut gmo, gmo_end, gmo_orders) = structure(a, 3, &MQGMO)?;
-            // MQGMO_CONVERT (16384) converts to the CodedCharSetId of MsgDesc.
-            if i32::from_ne_bytes(gmo[8..12].try_into().expect("4 bytes")) & 16384 != 0 {
-                check_ccsid(&md, &format!("{} of CALL 'MQGET' with MQGMO_CONVERT", a.name(2)))?;
+            let (hconn, hobj) = (a.long(0)?, a.long(1)?);
+            let mut gmo = structure(a, 3, &MQGMO, &mut used)?;
+            // MQGMO_UNLOCK (1024): "The MsgDesc, BufferLength, Buffer, and DataLength parameters are not checked or altered" (p. 344).
+            if used.options & 1024 != 0 {
+                let mut md = vec![0; C_SIZE];
+                md[..4].copy_from_slice(b"MD  ");
+                md[4..8].copy_from_slice(&1i32.to_ne_bytes());
+                let done = client.get(hconn, hobj, &mut md, &mut gmo.c, &mut [], &mut FILLER_LONG.clone());
+                put_back(a, 3, &MQGMO, &gmo)?;
+                return codes(a, done, 7);
             }
-            if gmo_end >= 112 && i64::from_ne_bytes(gmo[104..112].try_into().expect("8 bytes")) != 0 {
+            let mut md = structure(a, 2, &MQMD, &mut used)?;
+            // MQGMO_CONVERT (16384) converts to the CodedCharSetId of MsgDesc.
+            if used.options & 16384 != 0 {
+                check_ccsid(&md.c, &format!("{} of CALL 'MQGET' with MQGMO_CONVERT", a.name(2)))?;
+            }
+            if gmo.end >= 112 && i64::from_ne_bytes(gmo.c[104..112].try_into().expect("8 bytes")) != 0 {
                 return Err(format!("not supported: MQGMO-MSGHANDLE of CALL 'MQGET' is not MQHM_NONE: message handles are not made by the mode \"ibm-mq\" ({})", MQGMO.page));
             }
-            let length = long(a, 4)?;
-            let room = a.bytes(5)?.len();
-            let n = usize::try_from(length).ok().filter(|&n| n <= room).ok_or_else(|| {
-                format!("CALL 'MQGET': BufferLength {length} is more than the {room} bytes of {}, or negative ({})", a.name(5), call.page)
-            })?;
-            let mut data = vec![0; n];
-            let (got, done) = client.get(hconn, hobj, &mut md, &mut gmo, &mut data);
-            a.set_bytes(2, 0, &from_c(&MQMD, &md, md_end, &md_orders))?;
-            a.set_bytes(3, 0, &from_c(&MQGMO, &gmo, gmo_end, &gmo_orders))?;
-            let Ok(returned) = usize::try_from(got) else {
-                return Err(format!("CALL 'MQGET': the C client gave DataLength {got}, which is negative ({})", call.page));
-            };
-            let returned = returned.min(n);
-            a.set_bytes(5, 0, &data[..returned])?;
-            set(a, 6, got)?;
+            let mut data = vec![0; length_in(a, a.long(4)?, 5)?];
+            let mut got = FILLER_LONG;
+            let done = client.get(hconn, hobj, &mut md.c, &mut gmo.c, &mut data, &mut got);
+            put_back(a, 2, &MQMD, &md)?;
+            put_back(a, 3, &MQGMO, &gmo)?;
+            // Not written, as after a failure (p. 846): the item keeps what it has, and Buffer gets nothing.
+            if got != FILLER_LONG {
+                let Ok(returned) = usize::try_from(got) else {
+                    return Err(format!("CALL 'MQGET': the C client gave DataLength {got}, which is negative ({})", call.page));
+                };
+                a.set_bytes(5, 0, &data[..returned.min(data.len())])?;
+                set(a, 6, got)?;
+            }
             codes(a, done, 7)
         }
         // MQCMIT (q101750_) and MQBACK (q101690_): Hconn input.
         "MQCMIT" => {
-            let done = client.commit(long(a, 0)?);
+            let done = client.commit(a.long(0)?);
             codes(a, done, 1)
         }
         "MQBACK" => {
-            let done = client.back_out(long(a, 0)?);
+            let done = client.back_out(a.long(0)?);
             codes(a, done, 1)
         }
         // MQINQ (q101840_) and MQSET (q101900_): Hconn, Hobj, SelectorCount, Selectors,
         // IntAttrCount, IntAttrs, CharAttrLength, CharAttrs; IntAttrs and CharAttrs output of MQINQ
         // and input of MQSET. The arrays are of PIC S9(9) BINARY.
         "MQINQ" | "MQSET" => {
-            let (hconn, hobj) = (long(a, 0)?, long(a, 1)?);
-            let (selectors, _) = longs(a, long(a, 2)?, 3, call)?;
-            let int_count = long(a, 4)?;
-            let char_length = long(a, 6)?;
-            let chars = buffer(a, char_length, 7)?;
+            let (hconn, hobj) = (a.long(0)?, a.long(1)?);
+            let count = count_in(a, a.long(2)?, 3, call)?;
+            let orders = orders_of(a, count, 3, call)?;
+            let selectors = longs(&a.bytes_at(3, 0, 4 * count, &a.name(3))?, &orders);
+            let int_count = a.long(4)?;
+            let char_length = length_in(a, a.long(6)?, 7)?;
+            let int_count = count_in(a, int_count, 5, call)?;
+            let orders = orders_of(a, int_count, 5, call)?;
             if call.name == "MQSET" {
-                let (integers, _) = longs(a, int_count, 5, call)?;
+                // With a SelectorCount of 0 neither is referred to (p. 745, 746).
+                let (integers, chars) = match count {
+                    0 => (vec![0; int_count], vec![0; char_length]),
+                    _ => (longs(&a.bytes_at(5, 0, 4 * int_count, &a.name(5))?, &orders), a.bytes_at(7, 0, char_length, &a.name(7))?),
+                };
                 return codes(a, client.set(hconn, hobj, &selectors, &integers, &chars), 8);
             }
-            let (mut integers, orders) = longs(a, int_count, 5, call)?;
-            let mut chars = chars;
+            let known = (0..int_count).map(|k| a.known_at(5, 4 * k, 4)).collect::<Result<Vec<_>, _>>()?;
+            let mut integers: Vec<i32> = known.iter().zip(&orders).map(|(b, &little)| b.as_ref().map_or(FILLER_LONG, |b| read_long(b, 0, little))).collect();
+            // The values are put one after the other from the start (p. 689), so what is written ends at the last byte which is not x"FF". No
+            // character of UTF-8, Shift_JIS or EUC has that byte, and a value is filled up with spaces.
+            let chars_before = a.known_at(7, 0, char_length)?;
+            let mut chars = chars_before.clone().unwrap_or_else(|| vec![0xFF; char_length]);
             let done = client.inquire(hconn, hobj, &selectors, &mut integers, &mut chars);
-            let mut bytes = vec![0; 4 * integers.len()];
             for (k, (&n, &little)) in integers.iter().zip(&orders).enumerate() {
-                write_long(&mut bytes, 4 * k, n, little);
+                // "The excess elements are unchanged" (p. 689).
+                if known[k].is_some() || n != FILLER_LONG {
+                    let mut bytes = [0; 4];
+                    write_long(&mut bytes, 0, n, little);
+                    a.set_bytes(5, 4 * k, &bytes)?;
+                }
             }
-            a.set_bytes(5, 0, &bytes)?;
-            a.set_bytes(7, 0, &chars)?;
+            let written = match chars_before {
+                Some(_) => chars.len(),
+                None => chars.iter().rposition(|b| *b != 0xFF).map_or(0, |last| last + 1),
+            };
+            a.set_bytes(7, 0, &chars[..written])?;
             codes(a, done, 8)
         }
         _ => unreachable!("every call which is not refused is made"),
     }
 }
 
-/// `count` integers of an array of MQLONG, each read as the program declares it (BINARY or
-/// COMP-5), with how each is declared.
-fn longs(a: &dyn Arguments, count: i32, i: usize, call: &MqCall) -> Result<(Vec<i32>, Vec<bool>), String> {
-    let bytes = a.bytes(i)?;
-    match usize::try_from(count) {
-        Ok(n) if n * 4 <= bytes.len() => {
-            let orders = (0..n).map(|k| a.is_little(i, 4 * k, 4)).collect::<Result<Vec<_>, _>>().map_err(|e| format!("CALL '{}': {e} ({})", call.name, call.page))?;
-            Ok(((0..n).map(|k| read_long(&bytes, 4 * k, orders[k])).collect(), orders))
-        }
-        _ => Err(format!("CALL '{}': the count {count} is more than the {} integers of {}, or negative ({})", call.name, bytes.len() / 4, a.name(i), call.page)),
-    }
+/// MQCC_FAILED.
+const FAILED: i32 = 2;
+
+/// How many integers of the array in argument `i` the count for it names.
+fn count_in(a: &dyn Arguments, count: i32, i: usize, call: &MqCall) -> Result<usize, String> {
+    let has = a.size(i)? / 4;
+    usize::try_from(count).ok().filter(|&n| n <= has).ok_or_else(|| {
+        format!("CALL '{}': the count {count} is more than the {has} integers of {}, or negative ({})", call.name, a.name(i), call.page)
+    })
+}
+
+/// How the program declares each of them (BINARY or COMP-5).
+fn orders_of(a: &dyn Arguments, count: usize, i: usize, call: &MqCall) -> Result<Vec<bool>, String> {
+    (0..count).map(|k| a.is_little(i, 4 * k, 4)).collect::<Result<Vec<_>, _>>().map_err(|e| format!("CALL '{}': {e} ({})", call.name, call.page))
+}
+
+/// The integers in these bytes.
+fn longs(bytes: &[u8], orders: &[bool]) -> Vec<i32> {
+    orders.iter().enumerate().map(|(k, &little)| read_long(bytes, 4 * k, little)).collect()
 }
 
 /// The Options of the MQCNO of CALL 'MQCONNX', which the mode takes in version 1 only (IBM MQ 9.4
 /// q095410_): StrucId, Version and Options, no pointer.
 fn connect_options(a: &dyn Arguments, i: usize) -> Result<i32, String> {
     let page = "IBM MQ 9.4 q095410_";
-    let (cobol, what) = (a.bytes(i)?, a.name(i));
-    if cobol.len() < 12 {
-        return Err(format!("{what} of CALL 'MQCONNX' has {} bytes, too few for MQCNO version 1 ({page})", cobol.len()));
+    let (size, what) = (a.size(i)?, a.name(i));
+    if size < 12 {
+        return Err(format!("{what} of CALL 'MQCONNX' has {size} bytes, too few for MQCNO version 1 ({page})"));
     }
+    let long = |name: &str, at: usize, little: bool| a.bytes_at(i, at, 4, &format!("{name} of {what}")).map(|b| read_long(&b, 0, little));
     let declared = |at: usize| a.is_little(i, at, 4).map_err(|e| format!("{what} of CALL 'MQCONNX': {e} ({page})"));
-    match read_long(&cobol, 4, declared(4)?) {
-        1 => Ok(read_long(&cobol, 8, declared(8)?)),
+    match long("Version", 4, declared(4)?)? {
+        1 => long("Options", 8, declared(8)?),
         v @ 2..=5 => Err(format!(
             "not supported: MQCNO version {v} in {what} of CALL 'MQCONNX' ({page}): the mode \"ibm-mq\" takes version 1 only, as versions 2 to 5 have pointers \
              (ClientConnPtr, SSLConfigPtr, SecurityParmsPtr); the MQCSP of SecurityParmsPtr has no COBOL declaration past Reserved2, PIC X(4) where C has MQBYTE8 \
@@ -746,11 +1044,11 @@ mod library {
             (h, (cc, rc))
         }
 
-        fn open(&mut self, hconn: i32, object: &mut [u8], options: i32) -> (i32, Codes) {
-            let (mut hobj, mut cc, mut rc) = (0, 0, 0);
+        fn open(&mut self, hconn: i32, object: &mut [u8], options: i32, hobj: &mut i32) -> Codes {
+            let (mut cc, mut rc) = (0, 0);
             // SAFETY: the structure has the C size of version 1 and more.
-            unsafe { (self.open)(hconn, object.as_mut_ptr().cast(), options, &mut hobj, &mut cc, &mut rc) };
-            (hobj, (cc, rc))
+            unsafe { (self.open)(hconn, object.as_mut_ptr().cast(), options, hobj, &mut cc, &mut rc) };
+            (cc, rc)
         }
 
         fn close(&mut self, hconn: i32, hobj: i32, options: i32) -> (i32, Codes) {
@@ -776,11 +1074,11 @@ mod library {
             (cc, rc)
         }
 
-        fn get(&mut self, hconn: i32, hobj: i32, message: &mut [u8], options: &mut [u8], buffer: &mut [u8]) -> (i32, Codes) {
-            let (mut length, mut cc, mut rc) = (0, 0, 0);
+        fn get(&mut self, hconn: i32, hobj: i32, message: &mut [u8], options: &mut [u8], buffer: &mut [u8], data_length: &mut i32) -> Codes {
+            let (mut cc, mut rc) = (0, 0);
             // SAFETY: as for put; the buffer has room for its length.
-            unsafe { (self.get)(hconn, hobj, message.as_mut_ptr().cast(), options.as_mut_ptr().cast(), buffer.len() as i32, buffer.as_mut_ptr().cast(), &mut length, &mut cc, &mut rc) };
-            (length, (cc, rc))
+            unsafe { (self.get)(hconn, hobj, message.as_mut_ptr().cast(), options.as_mut_ptr().cast(), buffer.len() as i32, buffer.as_mut_ptr().cast(), data_length, &mut cc, &mut rc) };
+            (cc, rc)
         }
 
         fn commit(&mut self, hconn: i32) -> Codes {

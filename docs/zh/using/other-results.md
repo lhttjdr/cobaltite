@@ -139,6 +139,8 @@
 | IBM 大型机方言读到较短记录之后，以及带 `HOSTFD` 的 Micro Focus 读到较短记录之后或变量不存在的 `ACCEPT ... FROM ENVIRONMENT` 之后：[`SET` 指针且其中一个移动另一个，或 `RETURNING` 的数据项没有得到任何值的 `CALL` 或 `INVOKE`](#receivers-and-subscripts-while-bytes-are-not-known)，之后使用这些字节 | 其中某些情况下按字节中的内容继续运行 | 在之后使用处停止 | 在使用之前给这些字节赋值 |
 | Micro Focus：[程序中有指针的 `SET ... UP BY` 或 `DOWN BY`](#receivers-and-subscripts-while-bytes-are-not-known) | 变量不存在的 `ACCEPT ... FROM ENVIRONMENT` 之后，`SET` 后面的使用继续运行。带 `HOSTFD` 时，对较短记录留下的未定义字节执行 `MOVE` 会停止 | 使用处停止。多数程序中 `MOVE` 继续运行，在使用它所填入内容的地方停止 | 见该节的两个示例 |
 | IBM 大型机方言读到较短记录之后，以及带 `HOSTFD` 的 Micro Focus 读到较短记录之后或变量不存在的 `ACCEPT ... FROM ENVIRONMENT` 之后：[`SORT`、`CANCEL`、`FREE`、`XML PARSE`、报表、`INITIALIZE` 或屏幕语句](#undefined-bytes-after-sort-cancel-initialize-and-other-statements)，之后使用未定义的字节。在 Java 中还包括 `UNSAFE_NULL=YES` 时得到 NULL 之后的 `CANCEL`、`SORT`、`FREE` 或 `INITIALIZE ... REPLACING` | 按字节中的内容继续运行 | 在使用这些字节处停止 | 只使用记录中有的内容，或在 `READ` 之后给其余部分赋值 |
+| 描述中有 `[mq]`：[MQI 调用的参数中有字节没有值](../execution/communication.md#调用使用的字节)，例如只填了一部分的缓冲区，或用于 MQGET 且只填了选择字段的 MQMD | 运行在 `CALL` 处停止 | 调用不使用这些字节时照常执行 | 无需处理 |
+| 描述中有 `[mq]`：[MQCONN 或 MQCONNX 失败后的 Hconn](../execution/communication.md#调用使用的字节)；MQGET 失败后的 DataLength 和 MQOPEN 失败后的 Hobj | 客户端留下的句柄，以及 0 | 使用 Hconn 会使运行停止；DataLength 和 Hobj 保持原有内容 | 使用之前先检查 CompCode |
 
 ## 中间结果超过 30 位
 
@@ -830,8 +832,8 @@ what is after K in its record is used by SHOWALL, whose parameter B is longer, b
 - **形式参数更长：** 使它与实际参数等长，或在 `READ` 之后填充其余部分。在最后一个 `CALL` 之前加上 `MOVE SPACES TO N`，程序就显示 `ALL ABC   |`。只看形式参数的长度，不看被调用程序如何使用它。
 - **形式参数中的 `OCCURS DEPENDING ON`** 按最多出现次数计算。自身含有这种表的记录按最大长度传递（第 206 页），因此读到较短的记录之后，其 `CALL` 都会停止。请以 `BY CONTENT` 传递它。
 - **`RETURNING` 与不存在的程序：** 该数据项 "is not changed"（第 323 页），因此在 `ON EXCEPTION` 中 `N` 仍是未定义的，`DISPLAY N` 使运行在该处停止。请先写入值，例如在该短语中写 `MOVE SPACES TO N`。
-- **由输入描述中的 `[[calls]]` 或 MQ** 代替程序时：只要参数之后有未定义的内容，运行就停止，消息中有 `which is no program of the run`。请在 `READ` 之后填充其余部分。
-- **DL/I**（描述中有 `ims` 时的 `CALL 'CBLTDLI'` 或 `CALL 'AIBTDLI'`）只要求它的手册页规定程序填写的字节有值：[只填了一部分的 I/O 区](input/README.md#只填了一部分的-io-区)。
+- **由输入描述中的 `[[calls]]`** 代替程序时：只要参数之后有未定义的内容，运行就停止，消息中有 `which is no program of the run`。请在 `READ` 之后填充其余部分。
+- **DL/I**（描述中有 `ims` 时的 `CALL 'CBLTDLI'` 或 `CALL 'AIBTDLI'`）和 **MQ**（描述中有 `mq` 时）只要求它们的手册页规定程序填写的字节有值：[只填了一部分的 I/O 区](input/README.md#只填了一部分的-io-区)、[MQI 调用使用的字节](../execution/communication.md#调用使用的字节)。
 - **在 Java 中**，参数尚未如此：
   - 凡是 `CALL` 传递这类记录的一部分，运行都在该处停止，长度一致时也一样：`F is used, but READ left it undefined`。请在 `READ` 之后填充其余部分。
   - 形式参数更长，并且用字面量指定程序：如果被调用程序使用该形式参数，在翻译程序时就被拒绝：`CALL with K, which is shorter than B`。如果不使用，`CALL` 与长度一致时相同。

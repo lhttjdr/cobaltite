@@ -1,0 +1,1529 @@
+*> The programs of the rows of design/cases/mqi.tsv which name mq_mode.rs, run and compiled with the client of tests/mq/client.c. The first is
+*> the frame of those without one of their own: a case puts its lines at {data}, {linkage} and {do}. A case has its status (0, or `stops`), more
+*> options, its lines, what it shows and what it tells. NK is new memory of CBL_ALLOC_MEM, so nothing of it is known, and a MOVE of its
+*> characters takes that along. VN names a variable of the environment which is not there.
+=== FRAME
+identification division.
+program-id. T.
+data division.
+working-storage section.
+01 qn pic x(48) value 'QM'.
+01 hg.
+   05 h pic s9(9) binary.
+01 og.
+   05 o pic s9(9) binary.
+01 opts pic s9(9) binary value 17.
+01 lg.
+   05 l pic s9(9) binary value 3.
+01 dg.
+   05 d pic s9(9) binary value 0.
+01 cg.
+   05 cc pic s9(9) binary.
+   05 rc pic s9(9) binary.
+01 ce pic -9.
+01 re pic 9(4).
+01 n pic -(5)9.
+01 vn pic x(6) value 'NOPE_X'.
+01 buf pic x(20) value 'ABCOLD'.
+01 w pic x(60).
+01 p pointer.
+01 sz pic x(4) comp-5 value 400.
+01 fl pic x(4) comp-5 value 0.
+01 od.
+    copy cmqodv.
+01 md.
+    copy cmqmdv.
+01 mda redefines md pic x(364).
+01 mdr redefines md.
+   05 m1 pic x(324).
+   05 m2 pic x(40).
+01 pmo.
+    copy cmqpmov.
+01 pmoa redefines pmo pic x(128).
+01 gmo.
+    copy cmqgmov.
+01 gmoa redefines gmo pic x(112).
+{data}
+linkage section.
+01 nk pic x(400).
+{linkage}
+procedure division.
+main section.
+    call 'CBL_ALLOC_MEM' using p by value sz fl
+    set address of nk to p
+    call 'MQCONN' using qn h cc rc
+    call 'MQOPEN' using h od opts o cc rc
+    move 273 to mqmd-encoding
+    move 819 to mqmd-codedcharsetid
+{do}
+    stop run.
+put-it section.
+    call 'MQPUT' using h o md pmo l buf cc rc
+    perform codes.
+get-it section.
+    call 'MQGET' using h o md gmo l buf d cc rc
+    perform codes.
+queued section.
+    move 60 to l
+    call 'MQGET' using h o md gmo l w d cc rc
+    move d to n
+    display 'queue' n ' [' w(1:d) ']'.
+codes section.
+    move cc to ce
+    move rc to re
+    display ce ' ' re.
+=== MQI-001 new memory with ABC in its first 3 bytes; MQPUT with BufferLength 3
+--- status 0
+--- do
+    move 'ABC' to nk(1:3)
+    call 'MQPUT' using h o md pmo l nk cc rc
+    perform codes
+    perform queued
+--- out
+ 0 0000
+queue     3 [ABC]
+=== MQI-002a IBM: BUF is behind the 3 bytes which READ gave; BufferLength 3
+--- status 0
+--- dialect IBM
+--- input other-files = "environment"
+--- program
+identification division.
+program-id. T.
+environment division.
+input-output section.
+file-control.
+    select f assign to 'f.dat'.
+data division.
+file section.
+fd f record varying from 3 to 20.
+01 buf pic x(20).
+01 r3 pic x(3).
+working-storage section.
+01 qn pic x(48) value 'QM'.
+01 h pic s9(9) binary.
+01 o pic s9(9) binary.
+01 opts pic s9(9) binary value 17.
+01 l pic s9(9) binary value 3.
+01 d pic s9(9) binary.
+01 cc pic s9(9) binary.
+01 rc pic s9(9) binary.
+01 w pic x(60).
+01 od.
+    copy cmqodv.
+01 md.
+    copy cmqmdv.
+01 pmo.
+    copy cmqpmov.
+01 gmo.
+    copy cmqgmov.
+procedure division.
+    open output f move 'ABC' to r3 write r3 close f
+    open input f read f
+    call 'MQCONN' using qn h cc rc
+    call 'MQOPEN' using h od opts o cc rc
+    move 273 to mqmd-encoding
+    move 819 to mqmd-codedcharsetid
+    call 'MQPUT' using h o md pmo l buf cc rc
+    display cc ' ' rc
+    move 60 to l
+    call 'MQGET' using h o md gmo l w d cc rc
+    display '[' w(1:d) ']'
+    goback.
+--- out
+000000000 000000000
+[ABC]
+=== MQI-002b ACCEPT left BUF undefined, but for BUF(1:3), which got ABC; BufferLength 3
+--- status 0
+--- do
+    accept buf from environment vn
+    move 'ABC' to buf(1:3)
+    perform put-it
+    perform queued
+--- out
+ 0 0000
+queue     3 [ABC]
+=== MQI-003a new memory with ABC in its first 3 bytes; BufferLength 4
+--- status stops
+--- do
+    move 'ABC' to nk(1:3)
+    move 4 to l
+    call 'MQPUT' using h o md pmo l nk cc rc
+    perform codes
+--- out
+--- told NK is used, but what is in it is not known
+=== MQI-003b IBM: BUF is behind the 3 bytes which READ gave; BufferLength 4
+--- status stops
+--- dialect IBM
+--- input other-files = "environment"
+--- program
+identification division.
+program-id. T.
+environment division.
+input-output section.
+file-control.
+    select f assign to 'f.dat'.
+data division.
+file section.
+fd f record varying from 3 to 20.
+01 buf pic x(20).
+01 r3 pic x(3).
+working-storage section.
+01 qn pic x(48) value 'QM'.
+01 h pic s9(9) binary.
+01 o pic s9(9) binary.
+01 opts pic s9(9) binary value 17.
+01 l pic s9(9) binary value 4.
+01 d pic s9(9) binary.
+01 cc pic s9(9) binary.
+01 rc pic s9(9) binary.
+01 w pic x(60).
+01 od.
+    copy cmqodv.
+01 md.
+    copy cmqmdv.
+01 pmo.
+    copy cmqpmov.
+01 gmo.
+    copy cmqgmov.
+procedure division.
+    open output f move 'ABC' to r3 write r3 close f
+    open input f read f
+    call 'MQCONN' using qn h cc rc
+    call 'MQOPEN' using h od opts o cc rc
+    move 273 to mqmd-encoding
+    move 819 to mqmd-codedcharsetid
+    call 'MQPUT' using h o md pmo l buf cc rc
+    display cc ' ' rc
+    move 60 to l
+    call 'MQGET' using h o md gmo l w d cc rc
+    display '[' w(1:d) ']'
+    goback.
+--- out
+--- told BUF is used, but READ left it undefined
+=== MQI-003c ACCEPT left BUF undefined, but for BUF(1:3); BufferLength 4
+--- status stops
+--- do
+    accept buf from environment vn
+    move 'ABC' to buf(1:3)
+    move 4 to l
+    perform put-it
+--- out
+--- told BUF is used, but ACCEPT ... FROM ENVIRONMENT left it undefined
+=== MQI-004 no byte of BUF is known; BufferLength 0
+--- status 0
+--- do
+    move 0 to l
+    call 'MQPUT' using h o md pmo l nk cc rc
+    perform codes
+    move 9 to d
+    perform get-it
+    move d to n display n
+--- out
+ 0 0000
+ 0 0000
+     0
+=== MQI-005a the item of BufferLength is not known
+--- status stops
+--- do
+    move nk(1:4) to lg
+    perform put-it
+--- out
+--- told L is used, but what is in it is not known
+=== MQI-005b BufferLength 21 for 20 bytes
+--- status stops
+--- do
+    move 21 to l
+    perform put-it
+--- out
+--- told BufferLength 21 is more than the 20 bytes of BUF, or negative
+=== MQI-005c BufferLength -1
+--- status stops
+--- do
+    move -1 to l
+    perform put-it
+--- out
+--- told BufferLength -1 is more than the 20 bytes of BUF, or negative
+=== MQI-006a BufferLength in COMP-5
+--- status 0
+--- data
+01 lc pic s9(9) comp-5 value 3.
+--- do
+    move 'ABC' to nk(1:3)
+    call 'MQPUT' using h o md pmo lc nk
+        cc rc
+    perform codes
+    perform queued
+--- out
+ 0 0000
+queue     3 [ABC]
+=== MQI-006b BufferLength as a literal BY CONTENT
+--- status 0
+--- do
+    move 'ABC' to nk(1:3)
+    call 'MQPUT' using h o md pmo by content 3 by reference nk
+        cc rc
+    perform codes
+    perform queued
+--- out
+ 0 0000
+queue     3 [ABC]
+=== MQI-006c BufferLength as LENGTH OF an item of 3 bytes
+--- status 0
+--- data
+01 x3 pic x(3).
+--- do
+    move 'ABC' to nk(1:3)
+    call 'MQPUT' using h o md pmo by content length of x3
+        by reference nk
+        cc rc
+    perform codes
+    perform queued
+--- out
+ 0 0000
+queue     3 [ABC]
+=== MQI-007a MQPUT1 with BufferLength 3
+--- status 0
+--- do
+    move 'ABC' to nk(1:3)
+    move 3 to l
+    call 'MQPUT1' using h od md pmo l nk cc rc
+    perform codes
+    perform queued
+--- out
+ 0 0000
+queue     3 [ABC]
+=== MQI-007b MQPUT1 with BufferLength 4
+--- status stops
+--- do
+    move 'ABC' to nk(1:3)
+    move 4 to l
+    call 'MQPUT1' using h od md pmo l nk cc rc
+    perform codes
+--- out
+--- told NK is used, but what is in it is not known
+=== MQI-008 no byte of BUF is known; MQGET of HELLO with BufferLength 20
+--- status stops
+--- do
+    move 'HELLO' to buf
+    move 5 to l
+    perform put-it
+    accept buf from environment vn
+    move 20 to l
+    perform get-it
+    display buf(1:5)
+    display buf
+--- out
+ 0 0000
+ 0 0000
+HELLO
+--- told BUF is used, but ACCEPT ... FROM ENVIRONMENT left it undefined
+=== MQI-009 no byte of BUF is known; the queue is empty
+--- status stops
+--- do
+    accept buf from environment vn
+    move 20 to l
+    perform get-it
+    display buf(1:1)
+--- out
+ 2 2033
+--- told BUF is used, but ACCEPT ... FROM ENVIRONMENT left it undefined
+=== MQI-010 no byte of BUF is known; MQGET of HELLO with BufferLength 3
+--- status stops
+--- do
+    move 'HELLO' to buf
+    move 5 to l
+    perform put-it
+    accept buf from environment vn
+    move 3 to l
+    perform get-it
+    move d to n
+    display n ' ' buf(1:3)
+    display buf(4:1)
+--- out
+ 0 0000
+ 1 2080
+     5 HEL
+--- told BUF is used, but ACCEPT ... FROM ENVIRONMENT left it undefined
+=== MQI-011 no output had a value before: Hconn, CompCode, Reason, Hobj and DataLength
+--- status 0
+--- do
+    move nk(1:4) to hg move nk(1:4) to og move nk(1:4) to dg
+    move nk(1:8) to cg
+    call 'MQCONN' using qn h cc rc
+    perform codes
+    move h to n display 'h' n
+    move nk(1:8) to cg
+    call 'MQOPEN' using h od opts o cc rc
+    perform codes
+    move o to n display 'o' n
+    move nk(1:8) to cg
+    perform put-it
+    move nk(1:8) to cg
+    perform get-it
+    move d to n display 'd' n
+--- out
+ 0 0000
+h     7
+ 0 0000
+o     9
+ 0 0000
+ 0 0000
+d     3
+=== MQI-012a CompCode of MQCMIT is PIC X(4) and undefined
+--- status stops
+--- data
+01 xc pic x(4).
+--- do
+    accept xc from environment vn
+    call 'MQCMIT' using h xc rc
+    display 'after'
+--- out
+--- told XC is no binary item of 4 bytes, as an MQLONG is PIC S9(9) BINARY
+=== MQI-012b CompCode of MQCMIT is PIC X(4) and has a value
+--- status stops
+--- data
+01 xc pic x(4).
+--- do
+    move spaces to xc
+    call 'MQCMIT' using h xc rc
+    display 'after'
+--- out
+--- told XC is no binary item of 4 bytes, as an MQLONG is PIC S9(9) BINARY
+=== MQI-013 MQGET; only StrucId, Version, MsgId and CorrelId of the MQMD have a value, MQGMO of version 1
+--- status 0
+--- do
+    perform put-it
+    move nk(1:364) to md
+    move 'MD  ' to mqmd-strucid
+    move 1 to mqmd-version
+    move low-values to mqmd-msgid mqmd-correlid
+    perform get-it
+    display buf(1:3)
+--- out
+ 0 0000
+ 0 0000
+ABC
+=== MQI-014 the same, MsgId is not known
+--- status stops
+--- do
+    perform put-it
+    move nk(1:364) to md
+    move 'MD  ' to mqmd-strucid
+    move 1 to mqmd-version
+    move low-values to mqmd-correlid
+    perform get-it
+--- out
+ 0 0000
+--- told MsgId of MD is used, but what is in it is not known
+=== MQI-015a MQMD of version 2 with only StrucId and Version; MQMO_NONE
+--- status 0
+--- do
+    perform put-it
+    move nk(1:364) to md
+    move 'MD  ' to mqmd-strucid
+    move 2 to mqmd-version
+    move 2 to mqgmo-version
+    move 0 to mqgmo-matchoptions
+    perform get-it
+--- out
+ 0 0000
+ 0 0000
+=== MQI-015b the same; MatchOptions 1
+--- status stops
+--- do
+    perform put-it
+    move nk(1:364) to md
+    move 'MD  ' to mqmd-strucid
+    move 2 to mqmd-version
+    move 2 to mqgmo-version
+    move 1 to mqgmo-matchoptions
+    perform get-it
+--- out
+ 0 0000
+--- told MsgId of MD is used, but what is in it is not known
+=== MQI-015c the same; MatchOptions 2
+--- status stops
+--- do
+    perform put-it
+    move nk(1:364) to md
+    move 'MD  ' to mqmd-strucid
+    move 2 to mqmd-version
+    move 2 to mqgmo-version
+    move 2 to mqgmo-matchoptions
+    perform get-it
+--- out
+ 0 0000
+--- told CorrelId of MD is used, but what is in it is not known
+=== MQI-015d the same; MatchOptions 4
+--- status stops
+--- do
+    perform put-it
+    move nk(1:364) to md
+    move 'MD  ' to mqmd-strucid
+    move 2 to mqmd-version
+    move 2 to mqgmo-version
+    move 4 to mqgmo-matchoptions
+    perform get-it
+--- out
+ 0 0000
+--- told GroupId of MD is used, but what is in it is not known
+=== MQI-015e the same; MatchOptions 8
+--- status stops
+--- do
+    perform put-it
+    move nk(1:364) to md
+    move 'MD  ' to mqmd-strucid
+    move 2 to mqmd-version
+    move 2 to mqgmo-version
+    move 8 to mqgmo-matchoptions
+    perform get-it
+--- out
+ 0 0000
+--- told MsgSeqNumber of MD is used, but what is in it is not known
+=== MQI-015f the same; MatchOptions 16
+--- status stops
+--- do
+    perform put-it
+    move nk(1:364) to md
+    move 'MD  ' to mqmd-strucid
+    move 2 to mqmd-version
+    move 2 to mqgmo-version
+    move 16 to mqgmo-matchoptions
+    perform get-it
+--- out
+ 0 0000
+--- told Offset of MD is used, but what is in it is not known
+=== MQI-016a MsgToken is not known; MatchOptions 3
+--- status 0
+--- do
+    perform put-it
+    move 3 to mqgmo-version
+    move 3 to mqgmo-matchoptions
+    move nk(1:16) to mqgmo-msgtoken
+    perform get-it
+--- out
+ 0 0000
+ 0 0000
+=== MQI-016b MsgToken is not known; MatchOptions 32
+--- status stops
+--- do
+    perform put-it
+    move 3 to mqgmo-version
+    move 32 to mqgmo-matchoptions
+    move nk(1:16) to mqgmo-msgtoken
+    perform get-it
+--- out
+ 0 0000
+--- told MsgToken of GMO is used, but what is in it is not known
+=== MQI-017a none of the selection fields is known; Options 256, MatchOptions 3
+--- status 0
+--- do
+    perform put-it
+    move nk(1:364) to md
+    move 'MD  ' to mqmd-strucid
+    move 2 to mqmd-version
+    move 2 to mqgmo-version
+    move 3 to mqgmo-matchoptions
+    move 256 to mqgmo-options
+    perform get-it
+--- out
+ 0 0000
+ 0 0000
+=== MQI-017b none of the selection fields is known; Options 2048, MatchOptions 3
+--- status 0
+--- do
+    perform put-it
+    move nk(1:364) to md
+    move 'MD  ' to mqmd-strucid
+    move 2 to mqmd-version
+    move 2 to mqgmo-version
+    move 3 to mqgmo-matchoptions
+    move 2048 to mqgmo-options
+    perform get-it
+--- out
+ 0 0000
+ 0 0000
+=== MQI-017c none of the selection fields is known; Options 256, MatchOptions not known
+--- status 0
+--- do
+    perform put-it
+    move nk(1:364) to md
+    move 'MD  ' to mqmd-strucid
+    move 2 to mqmd-version
+    move 2 to mqgmo-version
+    move 3 to mqgmo-matchoptions
+    move nk(1:4) to gmo(73:4)
+    move 256 to mqgmo-options
+    perform get-it
+--- out
+ 0 0000
+ 0 0000
+=== MQI-017d none of the selection fields is known; Options 2048, MatchOptions not known
+--- status 0
+--- do
+    perform put-it
+    move nk(1:364) to md
+    move 'MD  ' to mqmd-strucid
+    move 2 to mqmd-version
+    move 2 to mqgmo-version
+    move 3 to mqgmo-matchoptions
+    move nk(1:4) to gmo(73:4)
+    move 2048 to mqgmo-options
+    perform get-it
+--- out
+ 0 0000
+ 0 0000
+=== MQI-018 MQGMO_UNLOCK; nothing of MQMD, BufferLength, Buffer and DataLength is known; then DataLength
+--- status stops
+--- do
+    perform put-it
+    move nk(1:364) to md
+    move nk(1:4) to lg move nk(1:4) to dg
+    accept buf from environment vn
+    move 1024 to mqgmo-options
+    perform get-it
+    display d
+--- out
+ 0 0000
+ 0 0000
+--- told D is used, but what is in it is not known
+=== MQI-019a Encoding and CodedCharSetId are not known
+--- status 0
+--- do
+    perform put-it
+    move nk(1:8) to md(25:8)
+    perform get-it
+    display mqmd-encoding ' ' mqmd-codedcharsetid
+--- out
+ 0 0000
+ 0 0000
++000000273 +000000819
+=== MQI-019b the same with MQGMO_CONVERT
+--- status stops
+--- do
+    perform put-it
+    move nk(1:8) to md(25:8)
+    move 16384 to mqgmo-options
+    perform get-it
+--- out
+ 0 0000
+--- told Encoding of MD is used, but what is in it is not known
+=== MQI-020 ReplyToQ and BackoutCount are undefined and have what the client gives: spaces and 0; 2080
+--- status 0
+--- do
+    move 'HELLO' to buf
+    move 5 to l
+    perform put-it
+    move 3 to l
+    accept mda from environment vn
+    move 'MD  ' to mqmd-strucid
+    move 1 to mqmd-version
+    move low-values to mqmd-msgid mqmd-correlid
+    perform get-it
+    display '[' mqmd-replytoq(1:3) ']' mqmd-backoutcount
+--- out
+ 0 0000
+ 1 2080
+[   ]+000000000
+=== MQI-021 output fields of an MQGMO of version 2 are undefined and have what the client gives: spaces
+--- status 0
+--- do
+    move 'HELLO' to buf
+    move 5 to l
+    perform put-it
+    move 3 to l
+    move 2 to mqgmo-version
+    accept gmoa from environment vn
+    move 'GMO ' to mqgmo-strucid
+    move 2 to mqgmo-version
+    move 0 to mqgmo-options
+    move 3 to mqgmo-matchoptions
+    move space to mqgmo-reserved1
+    perform get-it
+    display '[' mqgmo-resolvedqname(1:3) mqgmo-groupstatus
+        mqgmo-segmentstatus mqgmo-segmentation ']'
+--- out
+ 0 0000
+ 1 2080
+[      ]
+=== MQI-022 the counts and ResolvedQName of the MQPMO are undefined and have 0 and spaces; Timeout is not known
+--- status stops
+--- do
+    accept pmoa from environment vn
+    move 'PMO ' to mqpmo-strucid
+    move 1 to mqpmo-version
+    move 0 to mqpmo-options
+    perform put-it
+    display mqpmo-knowndestcount mqpmo-unknowndestcount
+        mqpmo-invaliddestcount '[' mqpmo-resolvedqname(1:3) ']'
+    display mqpmo-timeout
+--- out
+ 0 0000
++000000000+000000000+000000000[   ]
+--- told MQPMO-TIMEOUT is used, but ACCEPT ... FROM ENVIRONMENT left it undefined
+=== MQI-023 IntAttrs and CharAttrs are undefined and have what the client gives
+--- status 0
+--- data
+01 selg.
+   05 sel pic s9(9) binary occurs 2.
+01 sc pic s9(9) binary value 2.
+01 iag.
+   05 ia pic s9(9) binary occurs 3.
+01 iaa redefines iag pic x(12).
+01 ic pic s9(9) binary value 1.
+01 cl pic s9(9) binary value 48.
+01 ca pic x(60).
+--- do
+    move 3 to sel(1) move 2016 to sel(2)
+    move 3 to ia(1) move 'Q1' to ca
+    accept iaa from environment vn
+    accept ca from environment vn
+    call 'MQINQ' using h o sc selg ic iag cl ca cc rc
+    perform codes
+    display ia(1) '[' ca(1:3) ']'
+--- out
+ 0 0000
++000000003[Q1 ]
+=== MQI-024 the queue is empty and ReplyToQ is undefined; DISPLAY of it
+--- status stops
+--- do
+    accept mda from environment vn
+    move 'MD  ' to mqmd-strucid
+    move 1 to mqmd-version
+    move low-values to mqmd-msgid mqmd-correlid
+    perform get-it
+    display mqmd-replytoq
+--- out
+ 2 2033
+--- told MQMD-REPLYTOQ is used, but ACCEPT ... FROM ENVIRONMENT left it undefined
+=== MQI-025 the same in the record of a file with HOSTFD, with its points accepted
+--- status 0
+--- args --unspecified UFI039=unguaranteed --unspecified UFI040=unguaranteed --unspecified UFI041=unguaranteed
+--- input other-files = "environment"
+--- program
+$set hostfd
+identification division.
+program-id. T.
+environment division.
+input-output section.
+file-control.
+    select f assign to 'f.dat'.
+data division.
+file section.
+fd f record varying from 8 to 364.
+01 r8.
+   05 r8s pic x(4).
+   05 r8v pic s9(9) binary.
+01 md.
+    copy cmqmdl.
+working-storage section.
+01 qn pic x(48) value 'QM'.
+01 h pic s9(9) binary.
+01 o pic s9(9) binary.
+01 opts pic s9(9) binary value 17.
+01 l pic s9(9) binary value 3.
+01 d pic s9(9) binary.
+01 cc pic s9(9) binary.
+01 rc pic s9(9) binary.
+01 buf pic x(20).
+01 od.
+    copy cmqodv.
+01 gmo.
+    copy cmqgmov.
+procedure division.
+    open output f
+    move spaces to md
+    move 'MD  ' to r8s move 1 to r8v
+    move 'OLDQ' to mqmd-replytoq
+    write r8 close f
+    open input f
+    move 'OLDQ' to mqmd-replytoq
+    read f
+    move low-values to mqmd-msgid mqmd-correlid
+    call 'MQCONN' using qn h cc rc
+    call 'MQOPEN' using h od opts o cc rc
+    call 'MQGET' using h o md gmo l buf d cc rc
+    display cc ' ' rc
+    if mqmd-replytoq(1:1) >= space and mqmd-replytoq(1:1) <= 'Z'
+        display 'no filler'
+    end-if
+    goback.
+--- out
++000000002 +000002033
+no filler
+=== MQI-026a MQINQ of an integer and a name; IntAttrCount 3, CharAttrLength 60; then IntAttrs(2)
+--- status stops
+--- data
+01 selg.
+   05 sel pic s9(9) binary occurs 2.
+01 sc pic s9(9) binary value 2.
+01 iag.
+   05 ia pic s9(9) binary occurs 3.
+01 iaa redefines iag pic x(12).
+01 ic pic s9(9) binary value 1.
+01 cl pic s9(9) binary value 48.
+01 ca pic x(60).
+--- do
+    move 3 to sel(1) move 2016 to sel(2)
+    move nk(1:12) to iag
+    move nk(1:60) to ca
+    move 3 to ic move 60 to cl
+    call 'MQINQ' using h o sc selg ic iag cl ca cc rc
+    perform codes
+    display ia(1) '[' ca(1:3) ']'
+    display ia(2)
+--- out
+ 0 0000
++000000003[Q1 ]
+--- told IA is used, but what is in it is not known
+=== MQI-026b the same; then CharAttrs(49:1)
+--- status stops
+--- data
+01 selg.
+   05 sel pic s9(9) binary occurs 2.
+01 sc pic s9(9) binary value 2.
+01 iag.
+   05 ia pic s9(9) binary occurs 3.
+01 iaa redefines iag pic x(12).
+01 ic pic s9(9) binary value 1.
+01 cl pic s9(9) binary value 48.
+01 ca pic x(60).
+--- do
+    move 3 to sel(1) move 2016 to sel(2)
+    move nk(1:12) to iag
+    move nk(1:60) to ca
+    move 3 to ic move 60 to cl
+    call 'MQINQ' using h o sc selg ic iag cl ca cc rc
+    perform codes
+    display ca(1:2)
+    display ca(49:1)
+--- out
+ 0 0000
+Q1
+--- told CA is used, but what is in it is not known
+=== MQI-027a CharAttrLength 40 for a name of 48
+--- status stops
+--- data
+01 selg.
+   05 sel pic s9(9) binary occurs 2.
+01 sc pic s9(9) binary value 2.
+01 iag.
+   05 ia pic s9(9) binary occurs 3.
+01 iaa redefines iag pic x(12).
+01 ic pic s9(9) binary value 1.
+01 cl pic s9(9) binary value 48.
+01 ca pic x(60).
+--- do
+    move 3 to sel(1) move 2016 to sel(2)
+    move nk(1:12) to iag
+    move nk(1:60) to ca
+    move 40 to cl
+    call 'MQINQ' using h o sc selg ic iag cl ca cc rc
+    perform codes
+    display ia(1)
+    display ca(1:1)
+--- out
+ 1 2008
++000000003
+--- told CA is used, but what is in it is not known
+=== MQI-027b two integers with IntAttrCount 1
+--- status stops
+--- data
+01 selg.
+   05 sel pic s9(9) binary occurs 2.
+01 sc pic s9(9) binary value 2.
+01 iag.
+   05 ia pic s9(9) binary occurs 3.
+01 iaa redefines iag pic x(12).
+01 ic pic s9(9) binary value 1.
+01 cl pic s9(9) binary value 48.
+01 ca pic x(60).
+--- do
+    move 3 to sel(1) move 2016 to sel(2)
+    move 20 to sel(2)
+    move nk(1:12) to iag
+    move nk(1:60) to ca
+    move 0 to cl
+    call 'MQINQ' using h o sc selg ic iag cl ca cc rc
+    perform codes
+    display ia(1)
+    display ia(2)
+--- out
+ 1 2022
++000000003
+--- told IA is used, but what is in it is not known
+=== MQI-028 IntAttrCount 0 and CharAttrLength 0
+--- status stops
+--- data
+01 selg.
+   05 sel pic s9(9) binary occurs 2.
+01 sc pic s9(9) binary value 2.
+01 iag.
+   05 ia pic s9(9) binary occurs 3.
+01 iaa redefines iag pic x(12).
+01 ic pic s9(9) binary value 1.
+01 cl pic s9(9) binary value 48.
+01 ca pic x(60).
+--- do
+    move nk(1:12) to iag
+    move nk(1:60) to ca
+    move 0 to sc ic cl
+    call 'MQINQ' using h o sc selg ic iag cl ca cc rc
+    perform codes
+    display ia(1)
+--- out
+ 0 0000
+--- told IA is used, but what is in it is not known
+=== MQI-029a MQSET; the second of IntAttrs is not known; IntAttrCount 1
+--- status 0
+--- data
+01 selg.
+   05 sel pic s9(9) binary occurs 2.
+01 sc pic s9(9) binary value 2.
+01 iag.
+   05 ia pic s9(9) binary occurs 3.
+01 iaa redefines iag pic x(12).
+01 ic pic s9(9) binary value 1.
+01 cl pic s9(9) binary value 48.
+01 ca pic x(60).
+--- do
+    move 3 to sel(1) move 2016 to sel(2)
+    move nk(1:12) to iag
+    move 1 to ia(1) move 1 to sc move 0 to cl
+    call 'MQSET' using h o sc selg ic iag cl ca cc rc
+    perform codes
+--- out
+ 0 0000
+=== MQI-029b the same; IntAttrCount 2
+--- status stops
+--- data
+01 selg.
+   05 sel pic s9(9) binary occurs 2.
+01 sc pic s9(9) binary value 2.
+01 iag.
+   05 ia pic s9(9) binary occurs 3.
+01 iaa redefines iag pic x(12).
+01 ic pic s9(9) binary value 1.
+01 cl pic s9(9) binary value 48.
+01 ca pic x(60).
+--- do
+    move 3 to sel(1) move 2016 to sel(2)
+    move nk(1:12) to iag
+    move 1 to ia(1) move 1 to sc move 0 to cl
+    move 2 to ic
+    call 'MQSET' using h o sc selg ic iag cl ca cc rc
+    perform codes
+--- out
+--- told IAG is used, but what is in it is not known
+=== MQI-029c the same; SelectorCount 0
+--- status 0
+--- data
+01 selg.
+   05 sel pic s9(9) binary occurs 2.
+01 sc pic s9(9) binary value 2.
+01 iag.
+   05 ia pic s9(9) binary occurs 3.
+01 iaa redefines iag pic x(12).
+01 ic pic s9(9) binary value 1.
+01 cl pic s9(9) binary value 48.
+01 ca pic x(60).
+--- do
+    move 3 to sel(1) move 2016 to sel(2)
+    move nk(1:12) to iag
+    move 1 to ia(1) move 1 to sc move 0 to cl
+    move 2 to ic move 0 to sc
+    call 'MQSET' using h o sc selg ic iag cl ca cc rc
+    perform codes
+--- out
+ 0 0000
+=== MQI-030a Timeout and Context of the MQPMO are not known
+--- status 0
+--- do
+    move nk(1:8) to pmo(13:8)
+    perform put-it
+--- out
+ 0 0000
+=== MQI-030b the same with MQPMO_PASS_IDENTITY_CONTEXT
+--- status stops
+--- do
+    move nk(1:8) to pmo(13:8)
+    move 256 to mqpmo-options
+    perform put-it
+--- out
+--- told Context of PMO is used, but what is in it is not known
+=== MQI-031a UserIdentifier to ApplOriginData are not known
+--- status 0
+--- do
+    move nk(1:128) to md(197:128)
+    perform put-it
+--- out
+ 0 0000
+=== MQI-031b the same with MQPMO_SET_IDENTITY_CONTEXT
+--- status stops
+--- do
+    move nk(1:128) to md(197:128)
+    move 1024 to mqpmo-options
+    perform put-it
+--- out
+--- told UserIdentifier of MD is used, but what is in it is not known
+=== MQI-031c MsgId and CorrelId are not known, with MQPMO_NEW_MSG_ID and MQPMO_NEW_CORREL_ID
+--- status 0
+--- do
+    move nk(1:48) to md(49:48)
+    move 192 to mqpmo-options
+    perform put-it
+--- out
+ 0 0000
+=== MQI-031d MsgId and CorrelId are not known
+--- status stops
+--- do
+    move nk(1:48) to md(49:48)
+    perform put-it
+--- out
+--- told MsgId of MD is used, but what is in it is not known
+=== MQI-031e GroupId to Offset are not known, with MQPMO_LOGICAL_ORDER
+--- status 0
+--- do
+    move 2 to mqmd-version
+    move nk(1:32) to md(325:32)
+    move 32768 to mqpmo-options
+    perform put-it
+--- out
+ 0 0000
+=== MQI-031f the same with MQPUT1
+--- status stops
+--- do
+    move 2 to mqmd-version
+    move nk(1:32) to md(325:32)
+    move 32768 to mqpmo-options
+    call 'MQPUT1' using h od md pmo l buf cc rc
+--- out
+--- told GroupId of MD is used, but what is in it is not known
+=== MQI-032a BY CONTENT BUF, which ACCEPT left undefined but for BUF(1:3)
+--- status stops
+--- do
+    accept buf from environment vn
+    move 'ABC' to buf(1:3)
+    call 'MQPUT' using h o md pmo l by content buf
+        by reference cc rc
+    perform codes
+--- out
+--- told BUF is used, but ACCEPT ... FROM ENVIRONMENT left it undefined
+=== MQI-032b BY CONTENT BUF, of which only 3 bytes are known
+--- status 0
+--- do
+    move nk(1:20) to buf move 'ABC' to buf(1:3)
+    call 'MQPUT' using h o md pmo l by content buf
+        by reference cc rc
+    perform codes
+    perform queued
+--- out
+ 0 0000
+queue     3 [ABC]
+=== MQI-033 Options of the MQPMO and Report of the MQMD are not known
+--- status stops
+--- do
+    move nk(1:4) to pmo(9:4)
+    move nk(1:4) to md(9:4)
+    perform put-it
+--- out
+--- told Options of PMO is used, but what is in it is not known
+=== MQI-034a a program MQPUT is in the run
+--- status stops
+--- program
+identification division.
+program-id. T.
+data division.
+working-storage section.
+01 a pic s9(9) binary value 0.
+01 l pic s9(9) binary value 3.
+01 s pic x(364) value spaces.
+01 vn pic x(6) value 'NOPE_X'.
+01 buf pic x(20) value 'ABCOLD'.
+procedure division.
+    accept buf from environment vn
+    move 'ABC' to buf(1:3)
+    call 'MQPUT' using a a s s l buf a a
+    display 'after'
+    stop run.
+end program T.
+identification division.
+program-id. MQPUT.
+data division.
+linkage section.
+01 a pic x(4). 01 b pic x(4). 01 c pic x(364).
+01 d pic x(364). 01 e pic x(4). 01 f pic x(20).
+01 g pic x(4). 01 i pic x(4).
+procedure division using a b c d e f g i.
+    goback.
+end program MQPUT.
+--- out
+--- told BUF is used, but ACCEPT ... FROM ENVIRONMENT left it undefined
+=== MQI-034b [[calls]] of the description has MQPUT
+--- status stops
+--- input [[calls]]\nprogram = "MQPUT"\nreturn-code = 0
+--- program
+identification division.
+program-id. T.
+data division.
+working-storage section.
+01 a pic s9(9) binary value 0.
+01 l pic s9(9) binary value 3.
+01 s pic x(364) value spaces.
+01 vn pic x(6) value 'NOPE_X'.
+01 buf pic x(20) value 'ABCOLD'.
+procedure division.
+    accept buf from environment vn
+    move 'ABC' to buf(1:3)
+    call 'MQPUT' using a a s s l buf a a
+    display 'after'
+    stop run.
+end program T.
+--- out
+--- told BUF is used, but ACCEPT ... FROM ENVIRONMENT left it undefined
+=== MQI-034c an ENTRY has the name MQPUT
+--- status stops
+--- program
+identification division.
+program-id. T.
+data division.
+working-storage section.
+01 a pic s9(9) binary value 0.
+01 l pic s9(9) binary value 3.
+01 s pic x(364) value spaces.
+01 vn pic x(6) value 'NOPE_X'.
+01 buf pic x(20) value 'ABCOLD'.
+procedure division.
+    call 'E'
+    accept buf from environment vn
+    move 'ABC' to buf(1:3)
+    call 'MQPUT' using a a s s l buf a a
+    display 'after'
+    stop run.
+end program T.
+identification division.
+program-id. E.
+data division.
+linkage section.
+01 a pic x(4). 01 b pic x(4). 01 c pic x(364).
+01 d pic x(364). 01 e pic x(4). 01 f pic x(20).
+01 g pic x(4). 01 i pic x(4).
+procedure division.
+    goback.
+    entry 'MQPUT' using a b c d e f g i.
+    goback.
+end program E.
+--- out
+--- told BUF is used, but ACCEPT ... FROM ENVIRONMENT left it undefined
+=== MQI-034d there is no [mq] in the description
+--- status stops
+--- without mq
+--- program
+identification division.
+program-id. T.
+data division.
+working-storage section.
+01 a pic s9(9) binary value 0.
+01 l pic s9(9) binary value 3.
+01 s pic x(364) value spaces.
+01 vn pic x(6) value 'NOPE_X'.
+01 buf pic x(20) value 'ABCOLD'.
+procedure division.
+    accept buf from environment vn
+    move 'ABC' to buf(1:3)
+    call 'MQPUT' using a a s s l buf a a
+    display 'after'
+    stop run.
+end program T.
+--- out
+--- told BUF is used, but ACCEPT ... FROM ENVIRONMENT left it undefined
+=== MQI-035a the name is in an item: "MQPUT"; BufferLength 3
+--- status 0
+--- data
+01 nm pic x(5).
+--- do
+    move 'MQPUT' to nm
+    move 'ABC' to nk(1:3)
+    call nm using h o md pmo l nk cc rc
+    perform codes
+    perform queued
+--- out
+ 0 0000
+queue     3 [ABC]
+=== MQI-035b the name is in an item: "mqput"; BufferLength 3
+--- status 0
+--- data
+01 nm pic x(5).
+--- do
+    move 'mqput' to nm
+    move 'ABC' to nk(1:3)
+    call nm using h o md pmo l nk cc rc
+    perform codes
+    perform queued
+--- out
+ 0 0000
+queue     3 [ABC]
+=== MQI-035c the name is in an item: "MQPUT   "; BufferLength 3
+--- status 0
+--- data
+01 nm pic x(8).
+--- do
+    move 'MQPUT   ' to nm
+    move 'ABC' to nk(1:3)
+    call nm using h o md pmo l nk cc rc
+    perform codes
+    perform queued
+--- out
+ 0 0000
+queue     3 [ABC]
+=== MQI-035d the name is in an item: "mqput"; BufferLength 4
+--- status stops
+--- data
+01 nm pic x(8).
+--- do
+    move 4 to l
+    move 'mqput' to nm
+    move 'ABC' to nk(1:3)
+    call nm using h o md pmo l nk cc rc
+    perform codes
+--- out
+--- told NK is used, but what is in it is not known
+=== MQI-036a MQMD of version 1 in 364 bytes, of which 324 are known
+--- status 0
+--- do
+    move nk(1:40) to md(325:40)
+    perform put-it
+--- out
+ 0 0000
+=== MQI-036b MQMD of version 1 in an item of 324 bytes, whose record goes on with 40 which are not known
+--- status 0
+--- do
+    move nk(1:40) to m2
+    call 'MQPUT' using h o m1 pmo l buf cc rc
+    perform codes
+--- out
+ 0 0000
+=== MQI-037a the buffer is an element of a table
+--- status 0
+--- data
+01 btg. 05 bt pic x(20) occurs 3.
+--- do
+    move nk(1:20) to bt(1) move nk(1:20) to bt(2)
+    move 'ABC' to bt(2)(1:3)
+    call 'MQPUT' using h o md pmo l bt(2) cc rc
+    perform codes
+    perform queued
+--- out
+ 0 0000
+queue     3 [ABC]
+=== MQI-037b the buffer is BUF(1:5)
+--- status 0
+--- do
+    move nk(1:20) to buf move 'ABC' to buf(1:3)
+    call 'MQPUT' using h o md pmo l buf(1:5) cc rc
+    perform codes
+    perform queued
+--- out
+ 0 0000
+queue     3 [ABC]
+=== MQI-037c the buffer has an undefined neighbour in its record
+--- status 0
+--- data
+01 bg. 05 b1 pic x(3). 05 b2 pic x(9).
+--- do
+    accept b2 from environment vn
+    move 'ABC' to b1
+    call 'MQPUT' using h o md pmo l b1 cc rc
+    perform codes
+    perform queued
+--- out
+ 0 0000
+queue     3 [ABC]
+=== MQI-037d the buffer is a parameter of the program
+--- status 0
+--- other PUTS
+--- do
+    move nk(1:20) to buf move 'ABC' to buf(1:3)
+    call 'PUTS' using h o md pmo l buf cc rc
+    perform codes
+    perform queued
+--- out
+ 0 0000
+queue     3 [ABC]
+=== MQI-038a AlternateUserId of the MQOD is not known
+--- status 0
+--- do
+    move nk(1:12) to mqod-alternateuserid
+    call 'MQOPEN' using h od opts o cc rc
+    perform codes
+--- out
+ 0 0000
+=== MQI-038b the same with MQOO_ALTERNATE_USER_AUTHORITY
+--- status stops
+--- do
+    move nk(1:12) to mqod-alternateuserid
+    move 4113 to opts
+    call 'MQOPEN' using h od opts o cc rc
+    perform codes
+--- out
+--- told AlternateUserId of OD is used, but what is in it is not known
+=== MQI-038c DynamicQName is not known
+--- status stops
+--- do
+    move nk(1:48) to mqod-dynamicqname
+    call 'MQOPEN' using h od opts o cc rc
+    perform codes
+--- out
+--- told DynamicQName of OD is used, but what is in it is not known
+=== MQI-038d MQPUT1 with neither known
+--- status 0
+--- do
+    move nk(1:12) to mqod-alternateuserid
+    move nk(1:48) to mqod-dynamicqname
+    call 'MQPUT1' using h od md pmo l buf cc rc
+    perform codes
+--- out
+ 0 0000
+=== MQI-038e the same with MQPMO_ALTERNATE_USER_AUTHORITY
+--- status stops
+--- do
+    move nk(1:12) to mqod-alternateuserid
+    move nk(1:48) to mqod-dynamicqname
+    move 4096 to mqpmo-options
+    call 'MQPUT1' using h od md pmo l buf cc rc
+    perform codes
+--- out
+--- told AlternateUserId of OD is used, but what is in it is not known
+=== MQI-039a WaitInterval, Signal1 and Signal2 of the MQGMO are not known
+--- status 0
+--- do
+    perform put-it
+    move nk(1:12) to gmo(13:12)
+    perform get-it
+--- out
+ 0 0000
+ 0 0000
+=== MQI-039b the same with MQGMO_WAIT
+--- status stops
+--- do
+    perform put-it
+    move nk(1:12) to gmo(13:12)
+    move 1 to mqgmo-options
+    perform get-it
+--- out
+ 0 0000
+--- told WaitInterval of GMO is used, but what is in it is not known
+=== MQI-040a 47 of the 48 bytes of QMgrName are known
+--- status stops
+--- do
+    move nk(1:1) to qn(48:1)
+    call 'MQCONN' using qn h cc rc
+    perform codes
+--- out
+--- told QN is used, but what is in it is not known
+=== MQI-040b QMgrName is an item of 60 bytes, of which 48 are known
+--- status 0
+--- do
+    move nk(1:60) to w move qn to w(1:48)
+    call 'MQCONN' using w h cc rc
+    perform codes
+--- out
+ 0 0000
+=== MQI-040c MQCONNX with an MQCNO of which only StrucId, Version and Options are known
+--- status 0
+--- data
+01 cno.
+   05 cno-strucid pic x(4) value 'CNO '.
+   05 cno-version pic s9(9) binary value 1.
+   05 cno-options pic s9(9) binary value 0.
+   05 cno-rest pic x(12).
+--- do
+    move nk(1:12) to cno-rest
+    call 'MQCONNX' using qn cno h cc rc
+    perform codes
+--- out
+ 0 0000
+=== MQI-041a MQCLOSE with an Hconn which is not known
+--- status stops
+--- do
+    move nk(1:4) to hg
+    call 'MQCLOSE' using h o opts cc rc
+--- out
+--- told H is used, but what is in it is not known
+=== MQI-041b MQCMIT with an Hconn which is not known
+--- status stops
+--- do
+    move nk(1:4) to hg
+    call 'MQCMIT' using h cc rc
+--- out
+--- told H is used, but what is in it is not known
+=== MQI-041c MQBACK with an Hconn which is not known
+--- status stops
+--- do
+    move nk(1:4) to hg
+    call 'MQBACK' using h cc rc
+--- out
+--- told H is used, but what is in it is not known
+=== MQI-041d MQDISC with an Hconn which is not known
+--- status stops
+--- do
+    move nk(1:4) to hg
+    call 'MQDISC' using h cc rc
+--- out
+--- told H is used, but what is in it is not known
+=== MQI-046 the queue is empty, DataLength had no value
+--- status stops
+--- do
+    move nk(1:4) to dg
+    perform get-it
+    move d to n display n
+--- out
+ 2 2033
+--- told D is used, but what is in it is not known
+=== MQI-047a the queue is empty, DataLength was 77
+--- status 0
+--- do
+    move 77 to d
+    perform get-it
+    move d to n display n
+--- out
+ 2 2033
+    77
+=== MQI-047b the queue is empty, and the client itself gives DataLength 0
+--- status 0
+--- do
+    move 'ZERO' to qn
+    call 'MQCONN' using qn h cc rc
+    move 77 to d
+    perform get-it
+    move d to n display n
+--- out
+ 2 2033
+     0
+=== MQI-048a MQOPEN fails, Hobj had no value; DISPLAY of it
+--- status stops
+--- do
+    move nk(1:4) to og
+    move 'NOQ' to mqod-objectname
+    call 'MQOPEN' using h od opts o cc rc
+    perform codes
+    move o to n
+--- out
+ 2 2085
+--- told O is used, but what is in it is not known
+=== MQI-048b the same; MQCLOSE of it
+--- status stops
+--- do
+    move nk(1:4) to og
+    move 'NOQ' to mqod-objectname
+    call 'MQOPEN' using h od opts o cc rc
+    perform codes
+    call 'MQCLOSE' using h o opts cc rc
+--- out
+ 2 2085
+--- told O is used, but what is in it is not known
+=== MQI-049 MQOPEN fails, Hobj was 77
+--- status 0
+--- do
+    move 77 to o
+    move 'NOQ' to mqod-objectname
+    call 'MQOPEN' using h od opts o cc rc
+    perform codes
+    move o to n display n
+--- out
+ 2 2085
+    77
+=== MQI-050a MQCONN fails, Hconn was 77; DISPLAY of it
+--- status stops
+--- do
+    move 'BAD' to qn
+    move 77 to h
+    call 'MQCONN' using qn h cc rc
+    perform codes
+    display h
+--- out
+ 2 2059
+--- told H is used, but what is in it is not known, as it comes from CALL 'MQCONN', which failed: IBM MQ calls Hconn undefined then
+=== MQI-050b the same with MQCONNX
+--- status stops
+--- data
+01 cno.
+   05 cno-strucid pic x(4) value 'CNO '.
+   05 cno-version pic s9(9) binary value 1.
+   05 cno-options pic s9(9) binary value 0.
+--- do
+    move 'BAD' to qn
+    move 77 to h
+    call 'MQCONNX' using qn cno h cc rc
+    perform codes
+    display h
+--- out
+ 2 2059
+--- told H is used, but what is in it is not known, as it comes from CALL 'MQCONNX', which failed: IBM MQ calls Hconn undefined then
+=== MQI-050c MQCONN fails; MQOPEN with this Hconn
+--- status stops
+--- do
+    move 'BAD' to qn
+    move 77 to h
+    call 'MQCONN' using qn h cc rc
+    perform codes
+    call 'MQOPEN' using h od opts o cc rc
+    perform codes
+--- out
+ 2 2059
+--- told H is used, but what is in it is not known, as it comes from CALL 'MQCONN', which failed: IBM MQ calls Hconn undefined then
+=== MQI-050d MQCONN, whose name is in an item, fails
+--- status stops
+--- data
+01 nm pic x(8) value 'MQCONN'.
+--- do
+    move 'BAD' to qn
+    move 77 to h
+    call nm using qn h cc rc
+    perform codes
+    display h
+--- out
+ 2 2059
+--- told H is used, but what is in it is not known, as it comes from CALL 'MQCONN', which failed: IBM MQ calls Hconn undefined then
+=== MQI-051a MQCONN fails, and then Hconn gets a value
+--- status 0
+--- do
+    move 'BAD' to qn
+    move 77 to h
+    call 'MQCONN' using qn h cc rc
+    perform codes
+    move 0 to h
+    move h to n display n
+--- out
+ 2 2059
+     0
+=== MQI-051b MQCONN fails, and then a second one works
+--- status 0
+--- do
+    move 'BAD' to qn
+    move 77 to h
+    call 'MQCONN' using qn h cc rc
+    perform codes
+    move 'QM' to qn
+    call 'MQCONN' using qn h cc rc
+    perform codes
+    move h to n display n
+--- out
+ 2 2059
+ 0 0000
+     7
+=== MQI-051c MQCONN fails, and then a second one gives a warning
+--- status 0
+--- do
+    move 'BAD' to qn
+    move 77 to h
+    call 'MQCONN' using qn h cc rc
+    perform codes
+    move 'WARN' to qn
+    call 'MQCONN' using qn h cc rc
+    perform codes
+    move h to n display n
+--- out
+ 2 2059
+ 1 2002
+     7

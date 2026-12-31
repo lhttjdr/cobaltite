@@ -139,6 +139,8 @@
 | IBM メインフレームの方言で短いレコードの後、および `HOSTFD` 付きの Micro Focus で短いレコードの後か変数がない `ACCEPT ... FROM ENVIRONMENT` の後：[一方がもう一方を動かすポインターの `SET`、または `RETURNING` の項目が何も受け取らない `CALL` や `INVOKE`](#receivers-and-subscripts-while-bytes-are-not-known) の後で、そのようなバイトを使う | 一部の場合はバイトの中身のまま続いた | 後で使うところで止まる | 使う前にそのバイトに値を入れる |
 | Micro Focus：[ポインターの `SET ... UP BY` か `DOWN BY` があるプログラム](#receivers-and-subscripts-while-bytes-are-not-known) | 変数がない `ACCEPT ... FROM ENVIRONMENT` の後、`SET` より後の使用は続いた。`HOSTFD` では、短いレコードが未定義のまま残したバイトの `MOVE` で止まった | 使うところで止まる。多くのプログラムでは `MOVE` は続き、そこから埋められた内容を使うところで止まる | この節の二つの例を参照 |
 | IBM メインフレームの方言で短いレコードの後、および `HOSTFD` 付きの Micro Focus で短いレコードの後か変数がない `ACCEPT ... FROM ENVIRONMENT` の後：[`SORT`、`CANCEL`、`FREE`、`XML PARSE`、報告書、`INITIALIZE`、画面の文](#undefined-bytes-after-sort-cancel-initialize-and-other-statements)の後で、未定義のバイトを使う。Java では、`UNSAFE_NULL=YES` で NULL を受け取った後の `CANCEL`、`SORT`、`FREE`、`INITIALIZE ... REPLACING` も | バイトの中身のまま続いた | そのバイトを使うところで止まる | レコードにあるものだけを使うか、`READ` の後で残りに値を入れる |
+| 記述に `[mq]` がある場合：一部だけ埋めたバッファーや、選択フィールドだけを埋めた MQGET 用の MQMD など、[値のないバイトを渡す MQI の呼び出し](../execution/communication.md#呼び出しが使うバイト) | `CALL` で実行が止まった | そのバイトを使わなければ呼び出しが行われる | 不要 |
+| 記述に `[mq]` がある場合：[MQCONN や MQCONNX が失敗した後の Hconn](../execution/communication.md#呼び出しが使うバイト)。MQGET が失敗した後の DataLength と、MQOPEN が失敗した後の Hobj | クライアントが残したハンドルと 0 | Hconn を使うと実行が止まる。DataLength と Hobj は前の内容のまま | 使う前に CompCode を調べる |
 
 ## 30 桁を超える途中の結果
 
@@ -830,8 +832,8 @@ what is after K in its record is used by SHOWALL, whose parameter B is longer, b
 - **仮引数のほうが長い場合：** 引数と同じ長さで記述するか、`READ` の後で残りを埋めてください。最後の `CALL` の前に `MOVE SPACES TO N` を置くと、`ALL ABC   |` と表示されます。関係するのは仮引数の長さだけで、呼ばれたプログラムがそれをどう使うかは関係しません。
 - **仮引数の `OCCURS DEPENDING ON`** は最大の反復回数で数えます。そのような表を自分で持つレコードは最大の長さで渡される（206 ページ）ので、短いレコードの後ではその `CALL` は必ず止まります。`BY CONTENT` で渡してください。
 - **存在しないプログラムと `RETURNING`：** 項目は "is not changed"（323 ページ）なので、`ON EXCEPTION` の中で `N` は未定義のままで、`DISPLAY N` で実行が止まります。その句の `MOVE SPACES TO N` のように、先に値を入れてください。
-- **プログラムの代わりに入力の記述の `[[calls]]`、MQ が応える場合：** 引数の後ろに未定義のものがあれば実行が止まり、メッセージに `which is no program of the run` が入ります。`READ` の後で残りを埋めてください。
-- **DL/I**（記述に `ims` がある場合の `CALL 'CBLTDLI'`、`CALL 'AIBTDLI'`）は、マニュアルのページがプログラムに埋めるよう定めるバイトだけに値を求めます：[一部だけ値を入れた I/O 域](input/README.md#一部だけ値を入れた-io-域)。
+- **プログラムの代わりに入力の記述の `[[calls]]` が応える場合：** 引数の後ろに未定義のものがあれば実行が止まり、メッセージに `which is no program of the run` が入ります。`READ` の後で残りを埋めてください。
+- **DL/I**（記述に `ims` がある場合の `CALL 'CBLTDLI'`、`CALL 'AIBTDLI'`）と **MQ**（記述に `mq` がある場合）は、それぞれのマニュアルのページがプログラムに埋めるよう定めるバイトだけに値を求めます：[一部だけ値を入れた I/O 域](input/README.md#一部だけ値を入れた-io-域)、[MQI の呼び出しが使うバイト](../execution/communication.md#呼び出しが使うバイト)。
 - **Java では**、引数についてはまだこのとおりではありません。
   - 長さが同じでも、そのようなレコードの一部を渡す `CALL` ごとに実行が止まります：`F is used, but READ left it undefined`。`READ` の後で残りを埋めてください。
   - 仮引数のほうが長く、プログラムを定数で指定する場合：呼ばれたプログラムがその仮引数を使うなら、変換のときに拒否されます：`CALL with K, which is shorter than B`。使わないなら、長さが同じ `CALL` と同じです。

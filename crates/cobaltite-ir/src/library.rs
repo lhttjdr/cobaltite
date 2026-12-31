@@ -45,13 +45,26 @@ pub fn refused_call(program: &Program, e: &Executed, arguments: &[Argument], ret
 /// its text at first, or a statement has it in a literal, as MOVE to that item. Then the run follows the bytes which nothing was put into (UCA072), and the pointer after a status which is not 0
 /// (UCA073); else both are decided at the CALL.
 pub fn can_allocate<'a>(programs: impl Iterator<Item = &'a Program> + Clone) -> bool {
-    let name = "CBL_ALLOC_MEM";
+    let allocates = |p: &Program, name: &str| executed(p.library, name).is_some_and(|e| e.does == Does::AllocMem);
+    can_call(programs.clone().filter(|p| p.library == Some(Library::MicroFocus)), programs, "CBL_ALLOC_MEM", allocates)
+}
+
+/// Whether a program of the run can call MQCONN or MQCONNX of the MQI, found in the same way. Then the run follows Hconn after a call which
+/// failed, which IBM MQ leaves undefined (design/mqi.md, "Steps of `execute`"); else the item keeps what it had.
+pub fn can_connect_to_mq<'a>(programs: impl Iterator<Item = &'a Program> + Clone) -> bool {
+    // The text of the one is in that of the other.
+    can_call(programs.clone(), programs, "MQCONN", |_, name| ["MQCONN", "MQCONNX"].iter().any(|n| name.trim().eq_ignore_ascii_case(n)))
+}
+
+/// Whether one of `callers` can call the routine which `is_it` tells: by a literal, or by a name in an item where the storage of a program of the
+/// run has `name` at first, or a statement has it in a literal.
+fn can_call<'a>(callers: impl Iterator<Item = &'a Program>, programs: impl Iterator<Item = &'a Program> + Clone, name: &str, is_it: impl Fn(&Program, &str) -> bool) -> bool {
     // Also as a program with EBCDIC data has it.
     let names = [name.as_bytes().to_vec(), in_ebcdic(name), in_ebcdic(&name.to_lowercase())];
-    let mut calls = programs.clone().filter(|p| p.library == Some(Library::MicroFocus)).flat_map(|p| p.blocks.iter().map(move |b| (p, &b.end)));
+    let mut calls = callers.flat_map(|p| p.blocks.iter().map(move |b| (p, &b.end)));
     let mut has_name = None;
     calls.any(|(p, end)| match end {
-        End::Call { program: Operand::Text(bytes), .. } => p.called_name(bytes).is_ok_and(|n| executed(p.library, &n).is_some_and(|e| e.does == Does::AllocMem)),
+        End::Call { program: Operand::Text(bytes), .. } => p.called_name(bytes).is_ok_and(|n| is_it(p, &n)),
         End::Call { program: Operand::Item(_), .. } => *has_name.get_or_insert_with(|| programs.clone().any(|p| names.iter().any(|n| has_text(&p.memory, n) || puts_text(p, n)))),
         _ => false,
     })

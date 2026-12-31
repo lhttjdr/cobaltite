@@ -33,7 +33,7 @@ use std::path::Path;
 
 use toml_edit::{Item, TableLike};
 
-use super::mq::Arguments;
+use super::mq::WholeArguments as Arguments;
 use cobaltite_rules::unspecified::{registry, Decision, Policy};
 use cobaltite_runtime::functions::Now;
 
