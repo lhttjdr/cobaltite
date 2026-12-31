@@ -27,6 +27,7 @@ const SETS: &[(&str, Option<&str>, &str)] = &[
     ("!CHECK", None, "NOBOUND NOLINKCHECK NOPARAMCOUNTCHECK NORECURSECHECK"),
     ("COBOL370", None, r#"DBSPACE DBCS"3" ? ANS85"#),
     ("CSI", None, "? ANIM"),
+    ("DOSVS", None, "OSVS"),
     ("ECHOALL", None, "NOECHO"),
     ("ENTCOBOL", None, r#"DBSPACE DBCS"3" ? ANS85"#),
     ("ERRQ", None, "? ERRLIST"),

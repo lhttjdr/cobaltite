@@ -106,21 +106,25 @@ fn uses(items: &str, statements: &str) -> String {
 }
 
 enum Ends {
-    /// Shows this, and ends with this status.
+    /// Shows this, and ends with the status 0.
     Runs(&'static str),
+    /// Shows this, and ends with this status.
+    Exits(&'static str, i32),
     /// Shows this, and ends at a statement with a message which has the text.
     Stops(&'static str, &'static str),
     /// Refused before the run, with this text in the message.
     Refused(&'static str),
 }
 
-use Ends::{Refused, Runs, Stops};
+use Ends::{Exits, Refused, Runs, Stops};
 
 struct Case {
     id: &'static str,
     dialect: &'static str,
     /// `--unspecified`.
     level: Option<&'static str>,
+    /// More options.
+    options: &'static [&'static str],
     source: String,
     ends: Ends,
 }
@@ -130,12 +134,12 @@ const EARLY: &str = "MF:VC-2.3-U2";
 const LATE: &str = "MF:VC-12.0";
 
 fn case(id: &'static str, source: String, ends: Ends) -> Case {
-    Case { id, dialect: NOW, level: None, source, ends }
+    Case { id, dialect: NOW, level: None, options: &[], source, ends }
 }
 
 /// The same program at the oldest release whose storage rules were read, and at the newest one.
 fn at_both(id: &'static str, source: String, ends: impl Fn() -> Ends) -> [Case; 2] {
-    [EARLY, LATE].map(|dialect| Case { id, dialect, level: None, source: source.clone(), ends: ends() })
+    [EARLY, LATE].map(|dialect| Case { id, dialect, level: None, options: &[], source: source.clone(), ends: ends() })
 }
 
 fn folder(name: &str) -> PathBuf {
@@ -177,6 +181,7 @@ fn differs(here: &Path, case: &Case) -> Vec<String> {
     fs::write(here.join("m.cbl"), &case.source).unwrap();
     let mut options = vec!["--format", "FREE", "--dialect", case.dialect];
     options.extend(case.level.iter().flat_map(|l| ["--unspecified", l]));
+    options.extend(case.options);
     let mut out = Vec::new();
     let mut fails = |is_right: bool, what: &str, o: &Output| {
         if !is_right {
@@ -193,9 +198,13 @@ fn differs(here: &Path, case: &Case) -> Vec<String> {
         }
     });
     match case.ends {
-        Runs(shows) | Stops(shows, _) => {
-            let why = if let Stops(_, why) = case.ends { Some(why) } else { None };
-            let is_right = |o: &Output| shown(o) == shows && o.status.success() == why.is_none() && why.is_none_or(|w| errors(o).contains(w));
+        Runs(shows) | Exits(shows, _) | Stops(shows, _) => {
+            let ends = |o: &Output| match case.ends {
+                Stops(_, why) => !o.status.success() && errors(o).contains(why),
+                Exits(_, status) => o.status.code() == Some(status),
+                _ => o.status.success(),
+            };
+            let is_right = |o: &Output| shown(o) == shows && ends(o);
             fails(is_right(&run), "run", &run);
             match &compiled {
                 Some((_, Some(ran))) => fails(is_right(ran), "the compiled program", ran),
@@ -506,7 +515,7 @@ fn state() {
             (USE, "    MOVE F (1) TO Z.\n    DISPLAY Z.\n    MOVE F (2) TO Z.\n    DISPLAY Z.\n"),
         ],
     );
-    let missing = "the returning item R of the function F is used, but nothing has given it a value in this activation (UCA081 ";
+    let missing = "the returning item R of the function F is used, but nothing has given it a value in this activation; MOVE a value to it first, also in front of a CALL which passes it (UCA081 ";
     let none = with(F, &[(DO, "    CONTINUE.\n"), (USE, "    DISPLAY \"M\".\n    MOVE F (X) TO Z.\n    DISPLAY Z.\n")]);
     let early = with(F, &[(DO, "    ADD 1 TO R.\n")]);
     let text = with(F, &[(RESULT, "01 R PIC X(3).\n"), (DO, "    CONTINUE.\n"), (USE, "    DISPLAY \"[\" F (X) \"]\".\n")]);
@@ -548,7 +557,7 @@ fn statements_of_a_function() {
     const TEXT: &str = "01 X PIC 9(4) VALUE 5.\n01 C PIC X(5).\n";
     let gives = |data: &str, do_it: &str, result: &str| with(F, &[("01 W PIC 9(4) VALUE 0.\n", data), (RESULT, &format!("01 R {result}.\n")), (DO, do_it), (ITEMS, TEXT), (USE, "    DISPLAY \"[\" F (X) \"]\".\n")]);
     let number = |data: &str, do_it: &str| with(F, &[("01 W PIC 9(4) VALUE 0.\n", data), (DO, do_it)]);
-    let missing = "the returning item R of the function F is used, but nothing has given it a value in this activation (UCA081 ";
+    let missing = "the returning item R of the function F is used, but nothing has given it a value in this activation; MOVE a value to it first, also in front of a CALL which passes it (UCA081 ";
     let some = "    STRING \"abc\" DELIMITED BY SIZE INTO R.\n";
     let own = "01 W PIC 9(4) VALUE 7.\n";
     let table = "01 G.\n   05 T PIC 9 OCCURS 3 INDEXED BY IX.\n01 W PIC 9(4) VALUE 0.\n   88 IS-SET VALUE 9.\n";
@@ -584,6 +593,953 @@ fn statements_of_a_function() {
     all_hold("statements", all);
 }
 
+/// A program which `F` calls: its parameter `Q`, and what it does.
+fn called(name: &str, parameter: &str, statements: &str) -> String {
+    let (linkage, using) = if parameter.is_empty() { (String::new(), "") } else { (format!("LINKAGE SECTION.\n01 Q {parameter}.\n"), " USING Q") };
+    format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. {name}.\nDATA DIVISION.\n{linkage}PROCEDURE DIVISION{using}.\n{statements}    GOBACK.\nEND PROGRAM {name}.\n")
+}
+
+/// `S` adds 1 to its parameter.
+fn adds() -> String {
+    called("S", "PIC 9(4)", "    ADD 1 TO Q.\n")
+}
+
+/// `F` with these statements, a program with these items and statements, and the programs behind it.
+fn calling(function: &str, items: &str, statements: &str, behind: &str) -> String {
+    format!("{}{behind}", with(F, &[(DO, function), (ITEMS, items), (USE, statements)]))
+}
+
+/// A function in front of `F`, which `F` refers to: `F` itself has no CALL.
+fn through_g(g: &str, function: &str, items: &str, statements: &str, behind: &str) -> String {
+    let (own, _) = F.split_at(F.find(PROGRAM).unwrap());
+    let g = with(own, &[("FUNCTION-ID. F.", "FUNCTION-ID. G."), ("END FUNCTION F.", "END FUNCTION G."), ("F-BEGIN.\n", "G-BEGIN.\n"), (DO, g)]);
+    let f = with(&calling(function, items, statements, behind), &[("FUNCTION-ID. F.\nDATA DIVISION.\n", "FUNCTION-ID. F.\nENVIRONMENT DIVISION.\nCONFIGURATION SECTION.\nREPOSITORY.\n    FUNCTION G.\nDATA DIVISION.\n")]);
+    format!("{g}{f}")
+}
+
+/// `F` calls `S` with an item of its own, and gives its parameter and 1.
+const CALLS: &str = "    CALL \"S\" USING W.\n    COMPUTE R = P + 1.\n";
+/// The same with its parameter.
+const PASSES: &str = "    CALL \"S\" USING P.\n    COMPUTE R = P + 1.\n";
+/// `X` and `Z`, which has room for a sum.
+const WIDE: &str = "01 X PIC 9(4) VALUE 5.\n01 Z PIC 9(6) VALUE 0.\n";
+
+/// CALL in a function: HRLHLHPDF804, HRLHLHDPF602, HRCLRHCALL18, mki1742952461633, `lyz1742953030681` of 12.0.
+#[test]
+fn a_function_calls_a_program() {
+    let one = |function: &str, behind: &str| calling(function, ITEMS, USE, behind);
+    let shows_x = |function: &str, behind: &str| calling(function, ITEMS, "    COMPUTE Z = F (X).\n    DISPLAY X.\n", behind);
+    let text = |function: &str, behind: &str| format!("{}{behind}", with(F, &[(RESULT, "01 R PIC X(4).\n"), (DO, function), (USE, "    DISPLAY F (X).\n")]));
+    let missing = "the returning item R of the function F is used, but nothing has given it a value in this activation; MOVE a value to it first, also in front of a CALL which passes it (UCA081 ";
+    let sets = called("S", "PIC 9(4)", "    DISPLAY \"S\" Q.\n    MOVE 12 TO Q.\n");
+    let returns = "IDENTIFICATION DIVISION.\nPROGRAM-ID. S.\nDATA DIVISION.\nLINKAGE SECTION.\n01 Q PIC 9(4).\nPROCEDURE DIVISION RETURNING Q.\n    MOVE 12 TO Q.\n    GOBACK.\nEND PROGRAM S.\n";
+    let by_value = "IDENTIFICATION DIVISION.\nPROGRAM-ID. S.\nDATA DIVISION.\nLINKAGE SECTION.\n01 Q PIC S9(9) COMP-5.\nPROCEDURE DIVISION USING BY VALUE Q.\n    IF Q = 12 DISPLAY \"TWELVE\".\n    GOBACK.\nEND PROGRAM S.\n";
+    let upper = "    CALL \"CBL_TOUPPER\" USING P BY VALUE 3.\n    MOVE P TO R.\n";
+    let upper = with(F, &[(PARAMETER, "01 P PIC X(3).\n"), (RESULT, "01 R PIC X(3).\n"), (DO, upper), ("01 X PIC 9(4) VALUE 5.\n01 Z PIC 9(4) VALUE 0.\n", "01 X PIC X(3) VALUE \"abc\".\n"), (USE, "    DISPLAY F (X).\n    DISPLAY X.\n")]);
+    let stops = |id, function: &str, statements: &str, behind: &str, status| case(id, calling(function, ITEMS, statements, behind), Exits("BEFORE", status));
+    let referred = "    MOVE F (X) TO Z.\n    DISPLAY \"NOT REACHED\".\n";
+    let all = vec![
+        case("MUF-078", one("    MOVE 1 TO W.\n    CALL \"S\" USING W.\n    DISPLAY W.\n    MOVE W TO R.\n", &adds()), Runs("0002\n0002")),
+        case("MUF-330", shows_x("    CALL \"S\" USING P.\n    MOVE P TO R.\n", &adds()), Runs("0006")),
+        case("MUF-330", shows_x("    CALL \"S\" USING P (2:3).\n    MOVE P TO R.\n", &called("S", "PIC X(3)", "    MOVE \"777\" TO Q.\n")), Runs("0777")),
+        case("MUF-330", shows_x("    CALL \"S\" USING BY CONTENT P.\n    MOVE P TO R.\n", &adds()), Runs("0005")),
+        case("MUF-331", one("    MOVE 0 TO R.\n    CALL \"S\" USING R.\n", &called("S", "PIC 9(4)", "    MOVE 12 TO Q.\n")), Runs("0012")),
+        case("MUF-331", text("    MOVE SPACES TO R.\n    CALL \"S\" USING R.\n", &called("S", "PIC X(4)", "    MOVE \"text\" TO Q.\n")), Runs("text")),
+        case("MUF-332", one("    CALL \"S\" USING R.\n", &sets), Stops("", missing)),
+        case("MUF-332", one("    CALL \"S\" USING R.\n", &called("S", "PIC 9(4)", "    DISPLAY \"S\".\n")), Stops("", missing)),
+        case("MUF-332", one("    CALL \"S\" USING BY CONTENT R.\n", &sets), Stops("", missing)),
+        Case { level: Some("UCA081=unguaranteed"), ..case("MUF-332", one("    CALL \"S\" USING R.\n", &sets), Runs("S0000\n0012")) },
+        case("MUF-333", one("    CALL \"S\" RETURNING R.\n", returns), Runs("0012")),
+        case("MUF-333", calling("    CALL \"S\" GIVING R.\n", ITEMS, "    MOVE 4 TO RETURN-CODE.\n    MOVE F (X) TO Z.\n    DISPLAY Z.\n    IF RETURN-CODE = 4 DISPLAY \"KEPT\".\n    MOVE 0 TO RETURN-CODE.\n", returns), Runs("0012\nKEPT")),
+        case("MUF-334", one("    CALL \"NOPE\" ON EXCEPTION MOVE 7 TO R END-CALL.\n", ""), Runs("0007")),
+        case("MUF-334", one("    CALL \"NOPE\" ON EXCEPTION MOVE 7 TO R NOT ON EXCEPTION MOVE 8 TO R END-CALL.\n", ""), Runs("0007")),
+        case("MUF-334", one("    MOVE 1 TO R.\n    CALL \"NOPE\".\n", ""), Stops("", "there is no program \"NOPE\"")),
+        case("MUF-335", upper, Runs("ABC\nABC")),
+        case("MUF-336", with(&one("    CALL V USING P.\n    MOVE P TO R.\n", &adds()), &[("01 W PIC 9(4) VALUE 0.\n", "01 V PIC X(8) VALUE \"S\".\n")]), Runs("0006")),
+        case("MUF-336", with(&one("    CALL \"S\" USING BY VALUE N.\n    MOVE 1 TO R.\n", by_value), &[("01 W PIC 9(4) VALUE 0.\n", "01 N PIC S9(9) COMP-5 VALUE 12.\n")]), Runs("TWELVE\n0001")),
+        case("MUF-336", one("    CALL \"S\" USING OMITTED.\n    MOVE 1 TO R.\n", &called("S", "PIC 9(4)", "    DISPLAY \"S\".\n")), Runs("S\n0001")),
+        stops("MUF-338", "    DISPLAY \"BEFORE\".\n    CALL \"S\".\n    MOVE 1 TO R.\n", referred, &called("S", "", "    MOVE 6 TO RETURN-CODE.\n    STOP RUN.\n"), 6),
+        stops("MUF-338", "    CALL \"S\".\n    DISPLAY \"BEFORE\".\n    STOP RUN.\n", referred, &called("S", "", "    MOVE 4 TO RETURN-CODE.\n"), 4),
+        stops("MUF-338", "    DISPLAY \"BEFORE\".\n    STOP RUN.\n", &format!("    MOVE 4 TO RETURN-CODE.\n{referred}"), "", 0),
+        case("MUF-339", through_g("    CALL \"S\" USING P.\n    MOVE P TO R.\n", "    COMPUTE R = G (P + 0).\n", ITEMS, "    COMPUTE Z = F (X).\n    DISPLAY Z.\n", &adds()), Runs("0006")),
+        case("MUF-352", one("    CALL \"F\".\n    MOVE 1 TO R.\n", ""), Refused("CALL \"F\", which is a function of this source; refer to it as in MOVE F (X) TO Y (UCA079 ")),
+        case("MUF-352", through_g("    MOVE 1 TO R.\n", "    CALL \"G\".\n    MOVE 1 TO R.\n", ITEMS, USE, ""), Refused("CALL \"G\", which is a function of this source; refer to it as in MOVE F (X) TO Y (UCA079 ")),
+        case("MUF-352", one("    CALL \"M\".\n    MOVE 1 TO R.\n", ""), Stops("", "M is called again before it came back, but it is not RECURSIVE")),
+        case("MUF-353", one("    CALL \"S\".\n    CANCEL \"S\".\n", &adds()), Refused("not supported yet: the function F has CANCEL")),
+        case("MUF-353", one("    CALL \"S\" USING RETURN-CODE.\n", &adds()), Refused("not supported yet: the function F uses RETURN-CODE")),
+        case("MUF-353", one("    CALL \"S\" GIVING RETURN-CODE.\n", &adds()), Refused("not supported yet: the function F uses RETURN-CODE")),
+        case("MUF-353", one("    CALL \"S\" USING ADDRESS OF P.\n", &adds()), Refused("not supported yet: the function F has ADDRESS OF")),
+        case("MUF-353", one("    MOVE 2 TO W.\n    CALL \"S\" USING P (1:W).\n", &adds()), Refused("not supported yet: the function F has P (1:W), which can go beyond P")),
+    ];
+    all_hold("calls", all);
+}
+
+/// What a program which the function calls can change of the unit with the reference, and what it cannot: HRLHLHEXAM04, HRCDRHCDIR6S, HRLHLHPDFC03,
+/// HRLHLHPDF306, wcf1742953030910.
+#[test]
+fn what_a_called_program_can_change() {
+    let external = &format!("{WIDE}01 E PIC 9(4) EXTERNAL.\n");
+    let table = &format!("{WIDE}01 ET EXTERNAL.\n   05 T PIC 9 OCCURS 9 INDEXED BY IX.\n");
+    let own_table = &format!("{WIDE}01 E PIC 9(4) EXTERNAL.\n01 TT.\n   05 T PIC 9(4) OCCURS 9.\n01 A PIC X(9).\n");
+    let beside = |items: &str, statements: &str| calling(CALLS, items, statements, &adds());
+    let without = |items: &str, statements: &str| calling(DO, items, statements, "");
+    let text = |source: String| with(&source, &[(RESULT, "01 R PIC X(4).\n")]).replace("COMPUTE R = P + 1", "MOVE \"text\" TO R");
+    let record = "01 G.\n   02 A2 PIC 9 VALUE 3.\n   02 A PIC 9 VALUE 1.\n   02 B PIC 9 VALUE 2.\n01 V REDEFINES G.\n   02 V1 PIC X.\n   02 V2 PIC 99.\n01 Z PIC 9(6) VALUE 0.\n";
+    let of_digit = |source: String| with(&source, &[(PARAMETER, "01 P PIC 9.\n")]);
+    let longer = |function: &str, statements: &str, behind: &str| of_digit(calling(function, record, statements, behind));
+    let two_digits = called("S", "PIC 99", "    MOVE 0 TO Q.\n");
+    let kept = |more: &str, before: &str| calling(CALLS, &format!("{WIDE}{more}"), &format!("{before}    COMPUTE Z = K + F (X).\n    DISPLAY Z.\n"), &format!("{}{}", adds(), called("T", "PIC 9(4)", "    CONTINUE.\n")));
+    let k = "01 K PIC 9(4) VALUE 3.\n";
+    // A second function of the source, H, which gives its parameter to a program or does not.
+    let with_h = |h: &str, source: String| {
+        let (own, _) = F.split_at(F.find(PROGRAM).unwrap());
+        let h = with(own, &[("FUNCTION-ID. F.", "FUNCTION-ID. H."), ("END FUNCTION F.", "END FUNCTION H."), ("F-BEGIN.\n", "H-BEGIN.\n"), (DO, h)]);
+        format!("{h}{}", with(&source, &[(REPOSITORY, "REPOSITORY.\n    FUNCTION F\n    FUNCTION H.\n")]))
+    };
+    // EXTINDEX (0107 of Object COBOL 4.1) is a directive up to level 12, whose storage rules are given.
+    let extindex = |id, source: String, ends| Case { dialect: "MF:LEVEL-12", options: &["--rules", "MF"], ..case(id, format!("$SET EXTINDEX\n{source}"), ends) };
+    let file = with(
+        &beside(WIDE, "    COMPUTE Z = REC + F (X).\n    DISPLAY Z.\n"),
+        &[("REPOSITORY.\n    FUNCTION F.\nDATA DIVISION.\n", "REPOSITORY.\n    FUNCTION F.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n    SELECT FL ASSIGN TO \"f.dat\".\nDATA DIVISION.\nFILE SECTION.\nFD FL EXTERNAL.\n01 REC PIC 9(4).\n")],
+    );
+    let nested = |data: &str, first: &str, second_data: &str, second: &str| {
+        with(
+            &calling(CALLS, &format!("{WIDE}{data}"), "    CALL \"M1\".\n    CALL \"M2\".\n", ""),
+            &[("END PROGRAM M.\n", &format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. M1.\nPROCEDURE DIVISION.\n{first}    GOBACK.\nEND PROGRAM M1.\nIDENTIFICATION DIVISION.\nPROGRAM-ID. M2.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 X2 PIC 9(4) VALUE 5.\n01 Z2 PIC 9(6).\n{second_data}PROCEDURE DIVISION.\n{second}    GOBACK.\nEND PROGRAM M2.\nEND PROGRAM M.\n{}{}", adds(), called("T", "PIC 9(4)", "    CONTINUE.\n")))],
+        )
+    };
+    let shows = "    DISPLAY Z.\n";
+    let mut all = vec![
+        case("MUF-340", beside(external, &format!("    MOVE 10 TO E.\n    COMPUTE Z = E + F (X).\n{shows}")), Refused("not supported yet: the function F can change the operand E beside it; MOVE its result to an item in a statement before, and use the item")),
+        case("MUF-340", beside(external, &format!("    MOVE 10 TO E.\n    MOVE F (X) TO Z.\n    COMPUTE Z = E + Z.\n{shows}")), Runs("000016")),
+        case("MUF-340", text(beside(external, "    DISPLAY E F (X).\n")), Refused("the function F can change the operand E beside it")),
+        case("MUF-340", beside(external, "    IF E = F (X) DISPLAY \"Y\".\n"), Refused("the function F can change the operand E beside it")),
+        extindex("MUF-340", beside(table, "    SET IX TO 2.\n    IF IX = F (1) DISPLAY \"Y\".\n"), Refused("the function F can change the operand IX beside it")),
+        case("MUF-340", file, Refused("the function F can change the operand REC beside it")),
+        case("MUF-341", through_g(CALLS, "    COMPUTE R = G (P + 0).\n", external, &format!("    COMPUTE Z = E + F (X).\n{shows}"), &adds()), Refused("the function F can change the operand E beside it")),
+        case("MUF-341", beside(own_table, "    MOVE F (X) TO T (E).\n"), Refused("the function F can change E, which tells where the receiver T (E) is")),
+        case("MUF-341", text(beside(own_table, "    MOVE F (X) TO A (E:1).\n")), Refused("the function F can change E, which tells where the receiver A (E:1) is")),
+        case("MUF-341", beside(external, "    ADD F (X) TO E.\n"), Refused("the function F can change the receiver E, which is an operand too")),
+        case("MUF-342", longer(PASSES, &format!("    COMPUTE Z = B + F (A).\n{shows}"), &two_digits), Refused("the function F can change the operand B beside it")),
+        case("MUF-342", longer(PASSES, &format!("    COMPUTE Z = A2 + F (A).\n{shows}"), &two_digits), Refused("the function F can change the operand A2 beside it")),
+        case("MUF-342", longer(PASSES, &format!("    COMPUTE Z = V2 + F (A).\n{shows}"), &two_digits), Refused("the function F can change the operand V2 beside it")),
+        case("MUF-342", longer(PASSES, "    IF V1 = \"3\" COMPUTE Z = B + F (A).\n", ""), Refused("the function F can change the operand B beside it")),
+        case("MUF-342", with(&longer("    CALL N USING P.\n    MOVE 1 TO R.\n", "    COMPUTE Z = B + F (A).\n", &two_digits), &[("01 W PIC 9(4) VALUE 0.\n", "01 N PIC X(8) VALUE \"S\".\n")]), Refused("the function F can change the operand B beside it")),
+        case("MUF-343", kept(k, "    CALL \"T\" USING K.\n"), Refused("the function F can change the operand K beside it")),
+        case("MUF-343", with_h("    CALL \"S\" USING P.\n    MOVE 1 TO R.\n", kept(k, "    MOVE H (K) TO Z.\n")), Refused("the function F can change the operand K beside it")),
+        case("MUF-343", kept(k, "    CALL \"T\" RETURNING K.\n"), Refused("the function F can change the operand K beside it")),
+        case("MUF-343", kept(&format!("{k}01 PT POINTER.\n"), "    SET PT TO ADDRESS OF K.\n"), Refused("the function F can change the operand K beside it")),
+        case("MUF-343", kept("01 KR.\n   02 K PIC 9(4) VALUE 3.\n   02 K2 PIC 9(4).\n", "    CALL \"T\" USING K2.\n"), Refused("the function F can change the operand K beside it")),
+        case("MUF-343", nested("01 K PIC 9(4) VALUE 3 GLOBAL.\n", "    CALL \"T\" USING K.\n", "", "    COMPUTE Z2 = K + F (X2).\n"), Refused("the function F can change the operand K beside it")),
+        case("MUF-344", without(external, &format!("    MOVE 10 TO E.\n    COMPUTE Z = E + F (X).\n{shows}")), Runs("000016")),
+        case("MUF-344", of_digit(without(record, &format!("    COMPUTE Z = B + F (A).\n{shows}"))), Runs("000004")),
+        case("MUF-344", format!("{}{}", without(&format!("{WIDE}{k}"), &format!("    CALL \"T\" USING K.\n    COMPUTE Z = K + F (X).\n{shows}")), called("T", "PIC 9(4)", "    CONTINUE.\n")), Runs("000009")),
+        extindex("MUF-344", without(table, "    SET IX TO 2.\n    IF IX = F (1) DISPLAY \"Y\".\n"), Runs("Y")),
+        case("MUF-344", calling("    CALL \"S\" GIVING W.\n    COMPUTE R = P + 1.\n", WIDE, &format!("    MOVE 4 TO RETURN-CODE.\n    COMPUTE Z = RETURN-CODE + F (X).\n{shows}    MOVE 0 TO RETURN-CODE.\n"), &called("S", "", "    MOVE 9 TO RETURN-CODE.\n")).replace("01 W PIC 9(4) VALUE 0.\n", "01 W PIC S9(9) COMP-5.\n"), Runs("000010")),
+        case("MUF-345", beside(external, "    COMPUTE E = F (X).\n    DISPLAY E.\n"), Runs("0006")),
+        case("MUF-345", beside(&format!("{WIDE}01 Y PIC 9(4) VALUE 7.\n"), &format!("    COMPUTE Z = Y + F (X).\n{shows}")), Runs("000013")),
+        case("MUF-345", kept(k, "    CALL \"T\" USING BY CONTENT K.\n"), Runs("000009")),
+        case("MUF-345", kept("01 K PIC 9(4) VALUE 3.\n01 KX REDEFINES K PIC X(4).\n", "    CALL \"CBL_TOUPPER\" USING KX BY VALUE 4.\n"), Runs("000009")),
+        case("MUF-345", nested("", "    CONTINUE.\n", "01 Y PIC 9(4) VALUE 7.\nLOCAL-STORAGE SECTION.\n01 L PIC 9.\n", "    COMPUTE Z2 = Y + F (X2).\n    DISPLAY Z2.\n"), Runs("000013")),
+    ];
+    // The unit with the reference can be called again.
+    let again = |items: &str, statements: &str, function: &str| calling(function, items, statements, &adds());
+    let local = &format!("{WIDE}01 D PIC 9(4) VALUE 4.\n01 TT.\n   05 T PIC 9 OCCURS 9 INDEXED BY IX.\nLOCAL-STORAGE SECTION.\n01 L PIC 9(4) VALUE 7.\n");
+    let global = nested("01 D PIC 9(4) VALUE 4 GLOBAL.\nLOCAL-STORAGE SECTION.\n01 L PIC 9.\n", "    CONTINUE.\n", "", "    COMPUTE Z2 = D + F (X2).\n");
+    all.extend([
+        case("MUF-356", again(local, "    COMPUTE Z = D + F (X).\n", CALLS), Refused("the function F can change the operand D beside it")),
+        case("MUF-356", again(local, "    COMPUTE Z = RETURN-CODE + F (X).\n", CALLS), Refused("the function F can change the operand RETURN-CODE beside it")),
+        case("MUF-356", again(local, "    SET IX TO 2.\n    IF IX = F (1) DISPLAY \"Y\".\n", CALLS), Refused("the function F can change the operand IX beside it")),
+        case("MUF-356", again(local, &format!("    COMPUTE Z = L + F (X).\n{shows}"), CALLS), Runs("000013")),
+        case("MUF-356", again(local, &format!("    COMPUTE Z = D + F (X).\n{shows}"), DO), Runs("000010")),
+        // The value of a section used as a function is no item, and nothing which is called gets it.
+        case("MUF-356", with(&again(local, "M1 SECTION.\n    COMPUTE Z = TWICE (VALUE 4) + F (X).\n    DISPLAY Z.\n    STOP RUN.\nTWICE SECTION (H AS BINARY-LONG) RETURNING V AS BINARY-LONG.\n    COMPUTE V = H * 2.\n", CALLS), &[("M-BEGIN.\n", ""), ("    COMPUTE V = H * 2.\n    STOP RUN.\n", "    COMPUTE V = H * 2.\n")]), Runs("000014")),
+        case("MUF-356", global, Refused("the function F can change the operand D beside it")),
+    ]);
+    // An argument which is not passed on, or only as a copy.
+    let item = "01 LINE-ITEM.\n   02 QTY PIC 9(3) VALUE 3.\n   02 ITEM PIC X(4) VALUE \"ab\".\n01 Z PIC 9(6).\n01 K PIC X(4) VALUE \"0007\".\n01 KN REDEFINES K PIC 9(4).\n";
+    let price = |function: &str, statements: &str| with(&calling(function, item, statements, &format!("{}{}", adds(), called("TEXT-S", "PIC X(4)", "    MOVE \"zz\" TO Q.\n"))), &[(PARAMETER, "01 P PIC X(4).\n")]);
+    let quantity = &format!("    COMPUTE Z = QTY * F (ITEM).\n{shows}");
+    all.extend([
+        case("MUF-362", price("    CALL \"S\" USING W.\n    COMPUTE R = W + 4.\n", quantity), Runs("000015")),
+        case("MUF-362", price("    CALL \"TEXT-S\" USING BY CONTENT P.\n    MOVE 5 TO R.\n", quantity), Runs("000015")),
+        case("MUF-362", price("    CALL \"CBL_TOUPPER\" USING P BY VALUE 4.\n    MOVE 5 TO R.\n", quantity), Runs("000015")),
+        case("MUF-362", price("    CALL \"S\" USING W.\n    MOVE 5 TO R.\n", &format!("    MOVE F (K) TO Z.\n    COMPUTE Z = KN + F (ITEM).\n{shows}")), Runs("000012")),
+    ]);
+    // STICKY-LINKAGE"2": a parameter which is left out is still the argument of a reference before.
+    let second = |items: &str, statements: &str| format!("$SET STICKY-LINKAGE\"2\"\n{}", with(F, &[(PARAMETER, "01 P PIC 9(4).\n01 Q PIC 9(4).\n"), (HEADER, "USING P Q RETURNING R"), (DO, "    ADD 1 TO Q.\n    COMPUTE R = P + 1.\n"), (ITEMS, items), (USE, statements)]));
+    let sticky = &format!("{WIDE}01 KR.\n   02 K PIC 9(4) VALUE 10.\n   02 N PIC 9(4) VALUE 1.\n01 Y PIC 9(4) VALUE 0.\n");
+    let around = with(
+        &second(&format!("{WIDE}01 K PIC 9(4) VALUE 10.\n01 KG REDEFINES K PIC 9(4) GLOBAL.\n"), "    COMPUTE Z = F (X K).\n    CALL \"M1\".\n"),
+        &[("END PROGRAM M.\n", "IDENTIFICATION DIVISION.\nPROGRAM-ID. M1.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 X1 PIC 9(4) VALUE 5.\n01 Z1 PIC 9(6).\nPROCEDURE DIVISION.\n    COMPUTE Z1 = KG + F (X1).\n    DISPLAY Z1.\n    GOBACK.\nEND PROGRAM M1.\nEND PROGRAM M.\n")],
+    );
+    all.extend([
+        case("MUF-344", second(sticky, &format!("    COMPUTE Z = F (K Y).\n    COMPUTE Z = K + F (X).\n{shows}")), Runs("000016")),
+        case("MUF-344", second(sticky, &format!("    COMPUTE Z = F (X K).\n    COMPUTE Z = N + F (X).\n{shows}")), Runs("000007")),
+        case("MUF-358", second(sticky, &format!("    COMPUTE Z = F (X K).\n    COMPUTE Z = K + F (X).\n{shows}")), Refused("the function F can change the operand K beside it")),
+        // Another occurrence of the table, by another name.
+        case("MUF-358", second(&format!("{WIDE}01 TT.\n   02 T PIC 9(4) OCCURS 3 VALUE 1.\n01 TV REDEFINES TT.\n   02 T1 PIC 9(4).\n   02 T2 PIC 9(4).\n"), &format!("    COMPUTE Z = F (X T (2)).\n    COMPUTE Z = T2 + F (X).\n{shows}")), Refused("the function F can change the operand T2 beside it")),
+        case("MUF-358", around, Refused("the function F can change the operand KG beside it")),
+        case("MUF-358", second(sticky, &format!("    COMPUTE Z = F (X K).\n    MOVE F (X) TO Z.\n    COMPUTE Z = K + Z.\n{shows}")), Runs("000018")),
+        case("MUF-358", second(sticky, &format!("    COMPUTE Z = F (X K).\n    COMPUTE Z = Y + F (X K).\n{shows}")), Runs("000006")),
+    ]);
+    all_hold("reached", all);
+}
+
+/// The registers beside a function: HRLHLHPDF40E, mki1742952461633, HRLHLHPDF306, HRLHLHPDFC03.
+#[test]
+fn registers_beside_a_function() {
+    let gives = "    CALL \"S\" GIVING N.\n    COMPUTE R = P + 1.\n";
+    let of = |function: &str, more: &str, statements: &str| {
+        let source = calling(function, &format!("{WIDE}{more}"), statements, &called("S", "", "    MOVE 3 TO RETURN-CODE.\n"));
+        with(&source, &[("01 W PIC 9(4) VALUE 0.\n", "01 N PIC S9(9) COMP-5.\n")])
+    };
+    let printer = |source: String| {
+        with(&source, &[("REPOSITORY.\n    FUNCTION F.\nDATA DIVISION.\n", "REPOSITORY.\n    FUNCTION F.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n    SELECT PR ASSIGN TO \"lin.out\".\nDATA DIVISION.\nFILE SECTION.\nFD PR LINAGE IS 20 LINES.\n01 PL PIC X(10).\n")])
+    };
+    let local = "01 TT.\n   05 T PIC 9(4) OCCURS 20.\nLOCAL-STORAGE SECTION.\n01 L PIC 9.\n";
+    let sum = |register: &str| format!("    COMPUTE Z = {register} + F (X).\n    DISPLAY Z.\n    MOVE 0 TO RETURN-CODE.\n");
+    let lines = &format!("    OPEN OUTPUT PR.\n{}    CLOSE PR.\n", sum("LINAGE-COUNTER"));
+    let mut all = Vec::new();
+    for function in [DO, gives] {
+        all.push(case("MUF-359", of(function, "", &format!("    MOVE 4 TO RETURN-CODE.\n{}", sum("RETURN-CODE"))), Runs("000010")));
+        all.push(case("MUF-359", of(function, "", &format!("    MOVE 4 TO SORT-RETURN.\n{}", sum("SORT-RETURN"))), Runs("000010")));
+        all.push(case("MUF-359", printer(of(function, "", lines)), Runs("000007")));
+        for register in ["JSON-CODE", "JSON-STATUS", "XML-CODE"] {
+            all.push(case("MUF-359", of(function, "", &sum(register)), Runs("000006")));
+        }
+    }
+    all.push(case("MUF-360", printer(of(gives, local, lines)), Refused("the function F can change the operand LINAGE-COUNTER beside it")));
+    for (register, told) in [
+        ("JSON-CODE", "the function F can change the operand JSON-CODE beside it"),
+        ("JSON-STATUS", "the function F can change the operand JSON-STATUS beside it"),
+        ("XML-CODE", "the function F can change the operand XML-CODE beside it"),
+        ("SORT-RETURN", "the function F can change the operand SORT-RETURN beside it"),
+    ] {
+        all.push(case("MUF-360", of(gives, local, &sum(register)), Refused(told)));
+    }
+    all.push(case("MUF-360", printer(of(gives, local, "    MOVE F (X) TO T (LINAGE-COUNTER).\n")), Refused("the function F can change LINAGE-COUNTER, which tells where the receiver T (LINAGE-COUNTER) is")));
+    all.push(case("MUF-360", of(gives, local, "    IF F (X) = JSON-CODE DISPLAY \"Y\".\n"), Refused("the function F can change the operand JSON-CODE beside it")));
+    all.push(case("MUF-360", of(gives, local, "    ADD F (X) TO SORT-RETURN.\n"), Refused("the function F can change the receiver SORT-RETURN, which is an operand too")));
+    let passed = of(gives, "", &format!("    CALL \"T\" USING RETURN-CODE.\n{}", sum("RETURN-CODE")));
+    all.push(case("MUF-361", format!("$SET NOP64\n{passed}{}", called("T", "PIC S9(4) COMP", "    CONTINUE.\n")), Refused("the function F can change the operand RETURN-CODE beside it")));
+    // Each other way in which a register is given away, and beside it one which gives its value.
+    let section = |statement: &str| {
+        let statements = format!("M1 SECTION.\n    {statement}.\n{}    STOP RUN.\nTAKES SECTION (REFERENCE H AS BINARY-LONG).\n    CALL \"T\" USING H.\nREADS SECTION (VALUE V AS BINARY-LONG).\n    DISPLAY \"READ\".\n", sum("RETURN-CODE"));
+        let source = with(&of(gives, "", &statements), &[("M-BEGIN.\n", ""), ("    DISPLAY \"READ\".\n    STOP RUN.\n", "    DISPLAY \"READ\".\n")]);
+        format!("$SET NOP64\n{source}{}", called("T", "PIC S9(9) COMP-5", "    CONTINUE.\n"))
+    };
+    all.push(case("MUF-366", section("PERFORM TAKES (RETURN-CODE)"), Refused("the function F can change the operand RETURN-CODE beside it")));
+    all.push(case("MUF-366", section("PERFORM READS (RETURN-CODE)"), Runs("READ\n000006")));
+    for (register, how, ends) in [
+        ("RETURN-CODE", "USING RETURN-CODE", Refused("the function F can change the operand RETURN-CODE beside it")),
+        ("JSON-CODE", "USING BY REFERENCE JSON-CODE", Refused("the function F can change the operand JSON-CODE beside it")),
+        ("JSON-CODE", "RETURNING JSON-CODE", Refused("the function F can change the operand JSON-CODE beside it")),
+        ("JSON-CODE", "USING BY VALUE JSON-CODE", Runs("000006")),
+    ] {
+        // The method is not there, so the statement stands on a path which is not taken. K is a class of the class library, so that compiled
+        // programs can emit the INVOKE (a class which is not there is refused when compiling).
+        let source = of(gives, "", &format!("    IF X = 9 INVOKE K \"take\" {how}.\n{}", sum(register)));
+        let source = with(&source, &[("REPOSITORY.\n    FUNCTION F.\nDATA DIVISION.\n", "REPOSITORY.\n    FUNCTION F.\nOBJECT SECTION.\nCLASS-CONTROL.\n    K IS CLASS \"chararry\".\nDATA DIVISION.\n")]);
+        all.push(case("MUF-367", format!("$SET NOP64\n{source}"), ends));
+    }
+    // An index is no item and no register.
+    let index = |statement: &str| {
+        let source = of(gives, "01 TT.\n   05 E PIC 9 OCCURS 9 INDEXED BY IX.\n", &format!("    SET IX TO 2.\n    {statement}.\n    IF IX = F (1) DISPLAY \"Y\".\n    MOVE 0 TO RETURN-CODE.\n"));
+        let source = with(&source, &[("REPOSITORY.\n    FUNCTION F.\nDATA DIVISION.\n", "REPOSITORY.\n    FUNCTION F.\nOBJECT SECTION.\nCLASS-CONTROL.\n    K IS CLASS \"chararry\".\nDATA DIVISION.\n")]);
+        format!("$SET NOP64\n{source}{}", called("T", "PIC S9(9) COMP-5", "    CONTINUE.\n"))
+    };
+    for (statement, is_kept) in [
+        ("CALL \"T\" USING IX", true),
+        ("CALL \"T\" USING BY CONTENT IX", false),
+        ("IF X = 9 INVOKE K \"take\" USING IX", true),
+        ("IF X = 9 INVOKE K \"take\" USING BY CONTENT IX", false),
+    ] {
+        all.push(case("MUF-369", index(statement), if is_kept { Refused("the function F can change the operand IX beside it") } else { Runs("Y") }));
+    }
+    // With RTNCODE-SIZE"2" an item PIC S9(4) COMP is described as RETURN-CODE, so that S can have its address.
+    let returns = "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nDATA DIVISION.\nLINKAGE SECTION.\n01 Q PIC S9(4) COMP.\nPROCEDURE DIVISION RETURNING Q.\n    MOVE 0 TO Q.\n    GOBACK.\nEND PROGRAM T.\n";
+    let returned = |to: &str| format!("$SET NOP64 RTNCODE-SIZE\"2\"\n{}{returns}", of(gives, "01 K PIC S9(4) COMP.\n", &format!("    CALL \"T\" RETURNING {to}.\n{}", sum("RETURN-CODE"))));
+    all.push(case("MUF-368", returned("RETURN-CODE"), Refused("the function F can change the operand RETURN-CODE beside it")));
+    all.push(case("MUF-368", returned("K"), Runs("000006")));
+    all_hold("registers", all);
+}
+
+/// RETURN-CODE behind a function which called a program: mki1742952461633, xuk1742952401634, HRLHLHPDF908, HRLHLHPDF804, HRCLRHCALL18, HRCLRHCALL7J, HRCLRHCALL1K.
+#[test]
+fn return_code_behind_a_function_which_calls() {
+    let code = |name: &str, code: &str| called(name, "", &format!("    MOVE {code} TO RETURN-CODE.\n"));
+    let of = |function: &str, before: &str, behind: &str, programs: &str| calling(function, WIDE, &format!("    MOVE {before} TO RETURN-CODE.\n    MOVE F (X) TO Z.\n    DISPLAY Z.\n{behind}"), programs);
+    let gets = "    CALL \"S\".\n    COMPUTE R = P + 1.\n";
+    let four = &code("S", "4");
+    let ends = "    MOVE 0 TO RETURN-CODE.\n";
+    let look = "    IF RETURN-CODE = 0 DISPLAY \"LOOKED\".\n    MOVE 0 TO RETURN-CODE.\n";
+    const TOLD: &str = "not supported yet: RETURN-CODE is used after the function F, which has the RETURN-CODE 4 of a program which it called, while M has 0; give the CALL in F the phrase GIVING with an item, which takes the number";
+    let same = |source: String, shows| case("MUF-346", source, Stops(shows, TOLD));
+    let mut all = vec![
+        same(of(gets, "0", "    DISPLAY RETURN-CODE.\n", four), "000006"),
+        same(of(gets, "0", "    MOVE RETURN-CODE TO Z.\n", four), "000006"),
+        same(of(gets, "0", look, four), "000006"),
+        same(calling(gets, WIDE, "    DISPLAY \"B\".\n    COMPUTE Z = RETURN-CODE + F (X).\n    DISPLAY Z.\n", four), "B"),
+        Case { level: Some("unguaranteed"), ..same(of(gets, "0", look, four), "000006") },
+        Case { level: Some("measured"), ..same(of(gets, "0", look, four), "000006") },
+        case("MUF-346", of(gets, "7", look, four), Stops("000006", "which has the RETURN-CODE 4 of a program which it called, while M has 7;")),
+        case("MUF-346", of(gets, "4", look, &code("S", "0")), Stops("000006", "which has the RETURN-CODE 0 of a program which it called, while M has 4;")),
+        case("MUF-346", with(&of("    CALL \"S\" GIVING W.\n    COMPUTE R = P + 1.\n", "7", &format!("    IF RETURN-CODE = 7 DISPLAY \"KEPT\".\n{ends}"), four), &[("01 W PIC 9(4) VALUE 0.\n", "01 W PIC S9(9) COMP-5.\n")]), Runs("000006\nKEPT")),
+        case("MUF-347", of(gets, "0", "", four), Stops("000006", TOLD)),
+        case("MUF-347", with(&of(gets, "0", "", four), &[("    STOP RUN.\n", "    GOBACK.\n")]), Stops("000006", TOLD)),
+        case("MUF-347", of(gets, "0", ends, four), Runs("000006")),
+        case("MUF-348", of("    IF P = 9 CALL \"S\".\n    COMPUTE R = P + 1.\n", "4", &format!("    IF RETURN-CODE = 4 DISPLAY \"KEPT\".\n{ends}"), &code("S", "9")), Runs("000006\nKEPT")),
+        case("MUF-348", of("    IF P = 5 CALL \"S\".\n    COMPUTE R = P + 1.\n", "4", "    MOVE 0 TO RETURN-CODE.\n    MOVE F (1) TO Z.\n    DISPLAY Z.\n    IF RETURN-CODE = 0 DISPLAY \"KEPT\".\n", four), Runs("000006\n000002\nKEPT")),
+        case("MUF-348", of("    CALL \"NOPE\" ON EXCEPTION CONTINUE END-CALL.\n    COMPUTE R = P + 1.\n", "4", &format!("    IF RETURN-CODE = 4 DISPLAY \"KEPT\".\n{ends}"), ""), Runs("000006\nKEPT")),
+        case("MUF-348", of("    CALL \"CBL_AND\" USING W W BY VALUE 4.\n    COMPUTE R = P + 1.\n", "4", &format!("    IF RETURN-CODE = 4 DISPLAY \"KEPT\".\n{ends}"), ""), Runs("000006\nKEPT")),
+        case("MUF-351", refers_again(&["    IF P = 9 CALL \"S\".\n    COMPUTE R = P + 1.\n"], "\"S\"", ""), Runs("0006")),
+    ];
+    // A routine of the library gives the status 0.
+    let upper = "    CALL \"CBL_TOUPPER\" USING W BY VALUE 4.\n    COMPUTE R = P + 1.\n";
+    let of_text = |source: String| with(&source, &[("01 W PIC 9(4) VALUE 0.\n", "01 W PIC X(4) VALUE \"ab\".\n")]);
+    all.extend([
+        case("MUF-349", of_text(of(upper, "4", look, "")), Stops("000006", "which has the RETURN-CODE 0 of a program which it called, while M has 4;")),
+        case("MUF-349", of_text(of(upper, "0", look, "")), Runs("000006\nLOOKED")),
+        case("MUF-349", of(gets, "4", &format!("    IF RETURN-CODE = 4 DISPLAY \"KEPT\".\n{ends}"), four), Runs("000006\nKEPT")),
+        case("MUF-349", of(gets, "0", look, &code("S", "0")), Runs("000006\nLOOKED")),
+    ]);
+    // One which is not told.
+    let close = "    CALL \"CBL_CLOSE_FILE\" USING H.\n    COMPUTE R = P + 1.\n";
+    let handle = "01 H PIC X(4) COMP-5 VALUE 0.\n";
+    let of_handle = |source: String| with(&source, &[("01 W PIC 9(4) VALUE 0.\n", handle)]);
+    let untold = "which has the RETURN-CODE one which is not told of a program which it called, while M has 0;";
+    all.extend([
+        case("MUF-350", of_handle(of(close, "0", look, "")), Stops("000006", untold)),
+        Case { level: Some("UCA053=unguaranteed"), ..case("MUF-350", of_handle(of(close, "0", look, "")), Stops("000006", untold)) },
+        case("MUF-350", of_handle(of(close, "0", ends, "")), Runs("000006")),
+        case("MUF-350", with(&of_handle(of(&with(close, &[("USING H", "USING H RETURNING N")]), "0", look, "")), &[(handle, &format!("{handle}01 N PIC S9(9) COMP-5.\n"))]), Runs("000006\nLOOKED")),
+    ]);
+    // Through a second function.
+    let through = |g: &str, first: &str, behind: &str, programs: &str| through_g(g, "    COMPUTE R = G (P + 0).\n", WIDE, &format!("{first}    MOVE 0 TO RETURN-CODE.\n    MOVE F (X) TO Z.\n    DISPLAY Z.\n{behind}"), programs);
+    all.extend([
+        case("MUF-363", through(gets, "", look, four), Stops("000006", untold)),
+        case("MUF-363", with(&through(gets, "    MOVE 4 TO RETURN-CODE.\n    MOVE F (1) TO Z.\n", look, four), &[("    COMPUTE R = G (P + 0).\n", "    IF P = 1 CALL \"S\".\n    COMPUTE R = G (P + 0).\n")]), Stops("000006", TOLD)),
+    ]);
+    // The register of the program has a status which is not told.
+    let failed = |look: &str| {
+        let source = calling(gets, &format!("{WIDE}{handle}"), &format!("    CALL \"CBL_CLOSE_FILE\" USING H.\n    MOVE F (X) TO Z.\n    DISPLAY Z.\n{look}"), &code("S", "0"));
+        case("MUF-364", source, if look == ends { Runs("000006") } else { Stops("000006", "which has the RETURN-CODE 0 of a program which it called, while M has one which is not told;") })
+    };
+    all.extend([failed(ends), failed("    DISPLAY RETURN-CODE.\n")]);
+    // What gives the register a value, and what hands it on.
+    let two = &format!("{four}{}", code("T", "2"));
+    let hands = |from: &str, behind: &str| {
+        // M refers to F, and U in front of it calls M.
+        let first = format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. U.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 N PIC S9(9) COMP-5.\nPROCEDURE DIVISION.\n    CALL \"M\"{from}.\n    DISPLAY \"BACK\".\n{behind}    STOP RUN.\nEND PROGRAM U.\n");
+        let source = with(&of(gets, "0", "", four), &[("    STOP RUN.\n", "    GOBACK.\n")]);
+        let at = source.find(PROGRAM).unwrap();
+        format!("{}{first}{}", &source[..at], &source[at..])
+    };
+    all.extend([
+        case("MUF-365", of(gets, "0", &format!("    MOVE 1 TO RETURN-CODE.\n    IF RETURN-CODE = 1 DISPLAY \"ONE\".\n{ends}"), four), Runs("000006\nONE")),
+        case("MUF-365", of(gets, "0", &format!("    CALL \"T\".\n    IF RETURN-CODE = 2 DISPLAY \"TWO\".\n{ends}"), two), Runs("000006\nTWO")),
+        case("MUF-365", with(&of(gets, "0", "    CALL \"T\" GIVING N.\n    IF RETURN-CODE = 2 DISPLAY \"TWO\".\n", two), &[(WIDE, &format!("{WIDE}01 N PIC S9(9) COMP-5.\n"))]), Stops("000006", TOLD)),
+        case("MUF-365", hands("", "    IF RETURN-CODE = 4 DISPLAY \"FOUR\".\n"), Stops("000006\nBACK", TOLD)),
+        case("MUF-365", hands("", ends), Runs("000006\nBACK")),
+        case("MUF-365", hands(" GIVING N", ends), Stops("000006", TOLD)),
+        case("MUF-365", hands(" GIVING RETURN-CODE", ends), Stops("000006", TOLD)),
+    ]);
+    all_hold("codes", all);
+}
+
+/// A source in which `S` refers to `F`: the statements of `F`, or of `G` and `F`, which refers to G. `name` is what they call; `behind` more programs.
+fn refers_again(functions: &[&str], name: &str, behind: &str) -> String {
+    let refers = "IDENTIFICATION DIVISION.\nPROGRAM-ID. S.\nENVIRONMENT DIVISION.\nCONFIGURATION SECTION.\nREPOSITORY.\n    FUNCTION F.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 S1 PIC 9(4) VALUE 1.\n01 S2 PIC 9(4).\nPROCEDURE DIVISION.\n    DISPLAY \"S\".\n    MOVE F (S1) TO S2.\n    DISPLAY \"NOT REACHED\".\n    GOBACK.\nEND PROGRAM S.\n";
+    let programs = format!("{refers}{behind}");
+    let source = match functions {
+        [f] => calling(f, ITEMS, USE, &programs),
+        [g, f] => through_g(g, f, ITEMS, USE, &programs),
+        _ => unreachable!("one or two functions"),
+    };
+    source.replace("CALL \"S\"", &format!("CALL {name}"))
+}
+
+/// A function which is referred to before it came back: HRLHLHCLANU013, HRLHLHCLANU045F004, lyz1742953030681; and its argument given to the unit which has it: HRLHLHPDFA02,
+/// HRLHLHDPF602.
+#[test]
+fn a_function_reached_again() {
+    const TOLD: &str = "not supported yet: the function F is activated again by S before it came back; write it as a loop";
+    let calls = "    DISPLAY \"F\".\n    CALL \"S\".\n    MOVE 1 TO R.\n";
+    let in_item = |source: String| with(&source, &[("FUNCTION-ID. F.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 W PIC 9(4) VALUE 0.\n", "FUNCTION-ID. F.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 V PIC X(8) VALUE \"S\".\n")]);
+    // S is contained in the program called, and is called there by a pointer.
+    let s = refers_again(&[calls], "\"S\"", "");
+    let (front, own) = s.split_at(s.find("IDENTIFICATION DIVISION.\nPROGRAM-ID. S.").unwrap());
+    let contained = format!("{front}IDENTIFICATION DIVISION.\nPROGRAM-ID. O.\nPROCEDURE DIVISION.\n    CALL \"S\".\n    GOBACK.\n{own}END PROGRAM O.\n").replacen("CALL \"S\"", "CALL \"O\"", 1);
+    let pointer = format!("{front}IDENTIFICATION DIVISION.\nPROGRAM-ID. O.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 PP PROCEDURE-POINTER.\nPROCEDURE DIVISION.\n    SET PP TO ENTRY \"S\".\n    CALL PP.\n    GOBACK.\nEND PROGRAM O.\n{own}").replacen("CALL \"S\"", "CALL \"O\"", 1);
+    let again = "IDENTIFICATION DIVISION.
+FUNCTION-ID. F.
+DATA DIVISION.
+LINKAGE SECTION.
+01 P PIC X(8).
+01 R PIC 9.
+PROCEDURE DIVISION USING P RETURNING R.
+    CALL \"AGAIN\" USING P.
+    MOVE 1 TO R.
+    GOBACK.
+END FUNCTION F.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 A PIC X(8).
+PROCEDURE DIVISION.
+    CALL \"AGAIN\" USING A.
+    STOP RUN.
+END PROGRAM M.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. AGAIN RECURSIVE.
+ENVIRONMENT DIVISION.
+CONFIGURATION SECTION.
+REPOSITORY.
+    FUNCTION F.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 W PIC X(8) VALUE \"ABCDEFGH\".
+01 N PIC 9 VALUE 0.
+01 Z PIC 9.
+LOCAL-STORAGE SECTION.
+01 L PIC 9.
+LINKAGE SECTION.
+01 P PIC X(8).
+PROCEDURE DIVISION USING P.
+    ADD 1 TO N.
+    IF N = 2
+        MOVE P (3:6) TO W (1:6)
+        DISPLAY W
+        GOBACK.
+    MOVE F (W) TO Z.
+    DISPLAY W.
+    GOBACK.
+END PROGRAM AGAIN.
+";
+    let all = vec![
+        case("MUF-103", in_item(refers_again(&[calls], "V", "")), Stops("F\nS", TOLD)),
+        case("MUF-103", contained, Stops("F\nS", TOLD)),
+        case("MUF-103", pointer, Stops("F\nS", TOLD)),
+        case("MUF-104", refers_again(&[calls], "\"S\"", ""), Stops("F\nS", TOLD)),
+        case("MUF-104", refers_again(&["    CALL \"S\".\n    MOVE 1 TO R.\n", "    DISPLAY \"F\".\n    COMPUTE R = G (P + 0).\n"], "\"S\"", ""), Stops("F\nS", TOLD)),
+        case("MUF-351", refers_again(&["    IF P = 9 CALL \"S\".\n    COMPUTE R = P + 1.\n", "    COMPUTE R = G (P + 0).\n"], "\"S\"", ""), Runs("0006")),
+        case("MUF-357", again.into(), Stops("", "(URR061 ")),
+    ];
+    all_hold("again", all);
+}
+
+/// The program called is in a second source: HRLHLHPDF804. The second one has MUF-342 there, and the first MUF-337.
+#[test]
+fn a_function_calls_a_program_of_another_source() {
+    let here = folder("two-sources");
+    fs::write(here.join("s.cbl"), adds()).unwrap();
+    let options = ["--format", "FREE", "--dialect", "MF"];
+    fs::write(here.join("m.cbl"), calling("    MOVE 1 TO W.\n    CALL \"S\" USING W.\n    DISPLAY W.\n    MOVE W TO R.\n", ITEMS, USE, "")).unwrap();
+    let o = cobaltite(&here, &[&["run"][..], &options, &["m.cbl", "s.cbl"]].concat());
+    assert!(o.status.success() && shown(&o) == "0002\n0002", "MUF-337: {}", told(&o));
+    let refused = with(&calling(PASSES, "01 G.\n   02 A PIC 9 VALUE 1.\n   02 B PIC 9 VALUE 2.\n01 Z PIC 9(6).\n", "    COMPUTE Z = B + F (A).\n    DISPLAY Z.\n", ""), &[(PARAMETER, "01 P PIC 9.\n")]);
+    let text = "not supported yet: the function F can change the operand B beside it";
+    fs::write(here.join("r.cbl"), &refused).unwrap();
+    let o = cobaltite(&here, &[&["run"][..], &options, &["r.cbl", "s.cbl"]].concat());
+    assert!(!o.status.success() && o.stdout.is_empty() && errors(&o).contains(text), "MUF-342: {}", told(&o));
+    if let Ok(native) = native::options() {
+        let native: Vec<&str> = native.iter().map(String::as_str).collect();
+        let o = cobaltite(&here, &[&["compile"][..], &options, &native, &["-o", "program", "m.cbl", "s.cbl"]].concat());
+        assert!(o.status.success(), "MUF-337: {}", told(&o));
+        let o = Command::new(here.join("program")).current_dir(&here).stdin(Stdio::null()).output().unwrap();
+        assert!(o.status.success() && shown(&o) == "0002\n0002", "MUF-337, compiled: {}", told(&o));
+        let o = cobaltite(&here, &[&["compile"][..], &options, &native, &["-o", "refused", "r.cbl", "s.cbl"]].concat());
+        assert!(!o.status.success() && errors(&o).contains(text), "MUF-342, compiled: {}", told(&o));
+    }
+    fs::remove_dir_all(&here).unwrap();
+}
+
+/// The graph has the CALL of a function and what it passes, and lint and `check --for` have nothing to tell of it.
+#[test]
+fn analyses_of_a_call_in_a_function() {
+    let here = folder("graph-of-call");
+    fs::create_dir_all(here.join("src")).unwrap();
+    let source = calling("    MOVE 1 TO W.\n    CALL \"S\" USING W.\n    DISPLAY W.\n    MOVE W TO R.\n", ITEMS, "    COMPUTE Z = F (X).\n    DISPLAY Z.\n", &adds());
+    fs::write(here.join("src/m.cbl"), &source).unwrap();
+    fs::write(here.join("m.cbl"), &source).unwrap();
+    fs::write(here.join("cobaltite.toml"), "[project]\nname = \"p\"\nsources = [\"src\"]\n\n[source]\nformat = \"free\"\ndialect = \"mf\"\n").unwrap();
+    let o = cobaltite(&here, &["analyze", "--compress", "none", "--project", ".", "-o", "out"]);
+    assert!(o.status.success(), "MUF-354: {}", told(&o));
+    let lines: Vec<Value> = fs::read_to_string(here.join("out/graph.ndjson")).unwrap().lines().map(|l| serde_json::from_str(l).unwrap()).collect();
+    let called: Vec<&Value> = lines.iter().filter(|l| l["label"] == "CALLS").collect();
+    let [call] = called[..] else { panic!("MUF-354: {called:?}") };
+    assert_eq!(call["properties"]["via"], "call", "MUF-354: {call}");
+    let statement = if call["from"].is_null() { call["start"]["id"].clone() } else { call["from"].clone() };
+    let passed: Vec<&Value> = lines.iter().filter(|l| l["label"] == "PASSES").collect();
+    assert!(!passed.is_empty() && passed.iter().any(|p| p.to_string().contains("/W\"")) && passed.iter().any(|p| p.to_string().contains("/Q\"")), "MUF-354, of {statement}: {passed:?}");
+    let marked: Vec<&Value> = lines.iter().filter(|l| l["properties"]["unknown"].to_string().contains("user-function")).collect();
+    assert!(marked.len() == 1 && marked[0]["id"] != statement, "MUF-354: {marked:?}");
+    let options = ["--format", "FREE", "--dialect", "MF"];
+    let diagnostics = checked(&here, &options);
+    assert!(diagnostics.iter().all(|d| d["refused_by"].is_null()), "MUF-354: {diagnostics:?}");
+    let o = cobaltite(&here, &[&["lint"][..], &options, &["src/m.cbl"]].concat());
+    assert!(!told(&o).contains(" F "), "MUF-354: {}", told(&o));
+    fs::remove_dir_all(&here).unwrap();
+}
+
+fn leaked(text: String) -> &'static str {
+    Box::leak(text.into_boxed_str())
+}
+
+/// `F` whose parameter and returning item are described so, with the items and statements of the program.
+fn described(parameter: &str, result: &str, function: &str, items: &str, statements: &str) -> String {
+    with(F, &[(PARAMETER, &format!("01 P {parameter}.\n")), (RESULT, &format!("01 R {result}.\n")), (DO, function), (ITEMS, items), (USE, statements)])
+}
+
+/// A number of any binary or packed usage as the result: HRLHLHPDF40Q, HRLHLHCLANU935, HRLHLHCLANU940, HRLHLHCLANU943, HRCDRHCDIR3M, HRCDRHCDIR73, HRCDRHCDIR20,
+/// zms1742952256573.
+#[test]
+fn numbers_as_results() {
+    let mut all = Vec::new();
+    // The value in each statement which takes a number, with its sign and decimals.
+    let in_statements = |result: &str, value: &str, more: &str, edited: &str| {
+        let items = "01 X PIC 9(4) VALUE 5.\n01 Z PIC S9(7)V99.\n01 E PIC -(7)9.99.\n";
+        let uses = format!(
+            "    COMPUTE Z = F (X).\n    IF Z = {value} DISPLAY \"COMPUTED\".\n    MOVE F (X) TO Z.\n    IF Z = {value} DISPLAY \"MOVED\".\n    MOVE F (X) TO E.\n    DISPLAY E.\n    IF F (X) = {value} DISPLAY \"EQUAL\".\n    IF F (X) < 0 DISPLAY \"LESS\".\n    ADD F (X) 1 GIVING Z.\n    IF Z = {more} DISPLAY \"MORE\".\n"
+        );
+        (described("PIC 9(4)", result, &format!("    MOVE {value} TO R.\n"), items, &uses), leaked(format!("COMPUTED\nMOVED\n{edited}\nEQUAL\nLESS\nMORE")))
+    };
+    let decimals = ("-123.45", "-122.45", "    -123.45");
+    let of = |usage: &str, (value, more, edited): (&str, &str, &str)| in_statements(usage, value, more, edited);
+    for (usage, values) in [
+        ("PIC S9(5)V99 COMP-3", decimals),
+        ("PIC S9(5)V99 COMP", decimals),
+        ("PIC S9(4) COMP", ("-1234", "-1233", "   -1234.00")),
+        ("PIC S9(4) COMP-5", ("-32768", "-32767", "  -32768.00")),
+        ("PIC S9(5)V99 COMP-5", decimals),
+    ] {
+        let (source, shows) = of(usage, values);
+        all.extend(at_both("MUF-134", source, || Runs(shows)));
+    }
+    for (set, usage, values) in [
+        ("IBMCOMP", "PIC S9(5)V99 COMP", decimals),
+        ("NOTRUNC", "PIC S9(4) COMP", ("-12345", "-12344", "  -12345.00")),
+        ("COMP\"UNPACKED\"", "PIC S9(5)V99 COMP", decimals),
+    ] {
+        let (source, shows) = of(usage, values);
+        all.push(case("MUF-382", format!("$SET {set}\n{source}"), Runs(shows)));
+    }
+    let positive = described("PIC 9(4)", "PIC S9(4) COMP-5", "    MOVE 12345 TO R.\n", "01 X PIC 9(4) VALUE 5.\n01 Z PIC 9(6).\n", "    COMPUTE Z = F (X).\n    DISPLAY Z.\n");
+    all.push(case("MUF-382", format!("$SET COMP-5\"1\"\n{positive}"), Runs("012345")));
+    all.push(case("MUF-382", F.replace(PROGRAM, &format!("$SET NOTRUNC\n{PROGRAM}")), Refused("the option NOTRUNC, which is not before the first line of COBOL code")));
+    // The value at the edge, with a parameter described alike: it is given back.
+    let gives_back = |usage: &str, value: &str| {
+        let items = format!("01 X {usage} VALUE {value}.\n01 Z PIC S9(18).\n");
+        described(usage, usage, "    MOVE P TO R.\n", &items, &format!("    COMPUTE Z = F (X).\n    IF Z = {value} DISPLAY \"COMPUTED\".\n    IF F (X) = {value} DISPLAY \"EQUAL\".\n"))
+    };
+    for (usage, value) in [
+        ("BINARY-CHAR", "-128"),
+        ("BINARY-SHORT", "-32768"),
+        ("BINARY-LONG", "-2147483648"),
+        ("BINARY-DOUBLE", "-999999999999999999"),
+        ("BINARY-CHAR UNSIGNED", "255"),
+        ("BINARY-SHORT UNSIGNED", "65535"),
+        ("BINARY-LONG UNSIGNED", "4294967295"),
+        ("BINARY-DOUBLE UNSIGNED", "999999999999999999"),
+    ] {
+        all.push(case("MUF-370", gives_back(usage, value), Runs("COMPUTED\nEQUAL")));
+    }
+    all.push(case("MUF-372", gives_back("PIC 9(4) COMP-6", "1234"), Runs("COMPUTED\nEQUAL")));
+    all.push(case("MUF-372", format!("$SET COMP\"UNPACKED\"\n{}", gives_back("PIC S9(4) COMP", "-1234")), Runs("COMPUTED\nEQUAL")));
+    for usage in ["PIC S9(18) COMP", "PIC S9(18) COMP-3"] {
+        all.push(case("MUF-373", gives_back(usage, "-999999999999999999"), Runs("COMPUTED\nEQUAL")));
+    }
+    for (usage, value, edited) in [("PIC 9(4) COMP-X", "9999", " 9999"), ("PIC X(2) COMP-X", "65535", "65535"), ("PIC X(2) COMP-5", "65535", "65535")] {
+        let uses = format!("    COMPUTE Z = F (X).\n    IF Z = {value} DISPLAY \"COMPUTED\".\n    IF F (X) = {value} DISPLAY \"EQUAL\".\n    MOVE F (X) TO E.\n    DISPLAY E.\n");
+        let source = described("PIC 9(4)", usage, &format!("    MOVE {value} TO R.\n"), "01 X PIC 9(4) VALUE 5.\n01 Z PIC 9(6).\n01 E PIC ZZZZ9.\n", &uses);
+        all.push(case("MUF-371", source, Runs(leaked(format!("COMPUTED\nEQUAL\n{edited}")))));
+    }
+    // Without a value.
+    let missing = "the returning item R of the function F is used, but nothing has given it a value in this activation; MOVE a value to it first, also in front of a CALL which passes it (UCA081 ";
+    for usage in ["PIC S9(5) COMP-3", "PIC S9(4) COMP-5", "BINARY-LONG", "PIC X(2) COMP-X"] {
+        let source = described("PIC 9(4)", usage, "    CONTINUE.\n", ITEMS, "    COMPUTE Z = F (X) + 1.\n    DISPLAY Z.\n");
+        all.push(case("MUF-379", source.clone(), Stops("", missing)));
+        all.push(Case { level: Some("UCA081=unguaranteed"), ..case("MUF-379", source, Runs("0001")) });
+    }
+    // The example of the vendor with a loop (HRLHLHEXAM05, edi1742953059744).
+    let factorial = with(
+        F,
+        &[
+            ("FUNCTION-ID. F.", "FUNCTION-ID. factorial."),
+            ("END FUNCTION F.", "END FUNCTION factorial."),
+            ("    FUNCTION F.\n", "    FUNCTION factorial.\n"),
+            ("01 W PIC 9(4) VALUE 0.\n", "01 W BINARY-LONG.\n"),
+            (PARAMETER, "01 P BINARY-LONG.\n"),
+            (RESULT, "01 R BINARY-LONG.\n"),
+            (DO, "    MOVE 1 TO R.\n    PERFORM VARYING W FROM 2 BY 1 UNTIL W > P\n        MULTIPLY W BY R\n    END-PERFORM.\n"),
+            (ITEMS, "01 X BINARY-LONG.\n01 Z PIC Z(8)9.\n"),
+            (USE, "    MOVE 5 TO X.\n    MOVE factorial (X) TO Z.\n    DISPLAY Z.\n    MOVE 10 TO X.\n    MOVE factorial (X) TO Z.\n    DISPLAY Z.\n"),
+        ],
+    );
+    all.extend(at_both("MUF-381", factorial, || Runs("      120\n  3628800")));
+    all_hold("numbers", all);
+}
+
+/// A number of any binary or packed usage as a parameter: HRLHLHPDF620S004, HRLHLHPDF620S005, HRLHLHPDF40Q.
+#[test]
+fn numbers_as_parameters() {
+    let mut all = Vec::new();
+    for usage in [
+        "PIC S9(5)V99 COMP-3", "PIC S9(5)V99 COMP", "PIC S9(4) COMP", "PIC S9(4) COMP-5", "PIC S9(5)V99 COMP-5", "BINARY-CHAR", "BINARY-SHORT", "BINARY-LONG", "BINARY-DOUBLE", "BINARY-CHAR UNSIGNED",
+        "BINARY-SHORT UNSIGNED", "BINARY-LONG UNSIGNED", "BINARY-DOUBLE UNSIGNED", "PIC 9(4) COMP-X", "PIC X(2) COMP-X", "PIC X(2) COMP-5", "PIC 9(4) COMP-6",
+    ] {
+        let source = described(usage, usage, "    ADD 1 TO P.\n    MOVE P TO R.\n", &format!("01 X {usage} VALUE 1.\n01 Z PIC 9(4).\n"), "    COMPUTE Z = F (X).\n    DISPLAY Z.\n    IF X = 2 DISPLAY \"CHANGED\".\n    COMPUTE Z = F (X).\n    DISPLAY Z.\n");
+        all.push(case("MUF-374", source, Runs("0002\nCHANGED\n0003")));
+    }
+    for usage in ["BINARY-LONG", "PIC X(2) COMP-X", "PIC S9(4) COMP-5"] {
+        let given = ["10", "X + 1", "X * 2 - 1", "FUNCTION LENGTH (A)", "H\"0A\"", "ZERO"];
+        let uses: String = given.iter().map(|g| format!("    MOVE F ({g}) TO Z.\n    DISPLAY Z.\n")).collect();
+        let source = described(usage, "PIC 9(4)", "    MOVE P TO R.\n    ADD 1 TO P.\n", &format!("{ITEMS}01 A PIC X(7).\n"), &format!("{uses}    DISPLAY X.\n"));
+        all.push(case("MUF-375", source, Runs("0010\n0006\n0009\n0007\n0010\n0000\n0005")));
+    }
+    let changes = |x: &str, p: &str| described(p, "PIC 9(4)", "    ADD 1 TO P.\n    MOVE P TO R.\n", &format!("{x}01 Z PIC 9(4).\n"), "    MOVE 1 TO X.\n    MOVE F (X) TO Z.\n    IF X = 2 DISPLAY \"CHANGED\".\n");
+    for (x, p) in [("01 X BINARY-LONG SIGNED.\n", "BINARY-LONG"), ("01 X BINARY-LONG.\n", "BINARY-LONG SIGNED"), ("01 GX USAGE BINARY-LONG.\n   02 X.\n", "BINARY-LONG")] {
+        all.push(case("MUF-376", changes(x, p), Runs("CHANGED")));
+    }
+    // Another description, and the way out which the message names.
+    const EXPRESSION: &str = "; give an expression, as in (X + 0), or MOVE it to an item described as the parameter";
+    const ONLY_MOVE: &str = "; MOVE it to an item described as the parameter, and give that";
+    for (x, p, remedy) in [
+        ("BINARY-LONG UNSIGNED", "BINARY-LONG", EXPRESSION),
+        ("PIC S9(4) COMP", "PIC S9(4) COMP-5", EXPRESSION),
+        ("PIC S9(9) COMP-5", "BINARY-LONG", EXPRESSION),
+        ("BINARY-LONG", "PIC S9(9) COMP-5", EXPRESSION),
+        ("PIC X(2) COMP-X", "PIC 9(4) COMP-X", EXPRESSION),
+        ("PIC X(2)", "PIC X(2) COMP-5", ONLY_MOVE),
+        ("PIC X(4)", "PIC 9(4)", ONLY_MOVE),
+    ] {
+        let source = |items: &str, statements: &str| described(p, "PIC 9(4)", "    ADD 1 TO P.\n    MOVE P TO R.\n", &format!("01 X {x}.\n01 Z PIC 9(4).\n{items}"), statements);
+        let told = format!("X is described as {x}, and the parameter P of F as {p}: an argument BY REFERENCE has the PICTURE, USAGE, SIGN, JUSTIFIED and BLANK clauses of its parameter (HRLHLHPDF620S004){remedy}");
+        all.push(case("MUF-377", source("", "    MOVE F (X) TO Z.\n"), Refused(leaked(told))));
+        if remedy == EXPRESSION {
+            all.push(case("MUF-377", source("", "    MOVE 1 TO X.\n    MOVE F (X + 0) TO Z.\n    DISPLAY Z.\n    IF X = 1 DISPLAY \"KEPT\".\n"), Runs("0002\nKEPT")));
+        } else {
+            let put = if x == "PIC X(4)" { "    MOVE \"0001\" TO X.\n    MOVE X TO Y.\n" } else { "    MOVE \"1\" TO X.\n    MOVE 1 TO Y.\n" };
+            all.push(case("MUF-377", source(&format!("01 Y {p}.\n"), &format!("{put}    MOVE F (Y) TO Z.\n    DISPLAY Z.\n")), Runs("0002")));
+        }
+    }
+    let size = |usage: &str| described(usage, "PIC 9(4)", "    DISPLAY \"ENTERED\".\n    MOVE 1 TO R.\n", ITEMS, "    DISPLAY \"BEFORE\".\n    MOVE F (300) TO Z.\n    DISPLAY Z.\n");
+    all.push(case("MUF-383", size("BINARY-CHAR"), Stops("BEFORE", "a size error without ON SIZE ERROR, where the result does not fit the bytes of the target")));
+    all.push(case("MUF-383", size("PIC 9(2) COMP-3"), Stops("BEFORE", "a size error without ON SIZE ERROR, after which the value of a DISPLAY, COMP-3 or COMP-6 target is undefined")));
+    all_hold("numbers-given", all);
+}
+
+/// Where a numeric result cannot stand, and what is no number which is taken: HRLHLHCLANU045F004, HRLHLHPDFA02, HRLHLHPDF60C, HRLHLHPDF60H.
+#[test]
+fn numbers_not_taken() {
+    let mut all = Vec::new();
+    const PLACES: &str = "01 X PIC 9(4) VALUE 5.\n01 Z PIC 9(4) VALUE 0.\n01 C PIC X(5).\n01 G.\n   05 G1 PIC X(5).\n";
+    for usage in ["BINARY-LONG", "PIC S9(4) COMP-5", "PIC X(2) COMP-X"] {
+        let of = |statement: &str| described("PIC 9(4)", usage, "    COMPUTE R = P + 1.\n", PLACES, &format!("    {statement}.\n"));
+        for (statement, told) in [
+            ("DISPLAY F (X)", "not supported: DISPLAY of the function F, which gives a number"),
+            ("MOVE F (X) TO C", "moving the number from a function to C, which is neither numeric nor numeric-edited (HRLHLHPDFA02); MOVE its result to a numeric item"),
+            ("MOVE F (X) TO G", "moving the number from a function to G, which is neither numeric nor numeric-edited (HRLHLHPDFA02); MOVE its result to a numeric item"),
+            ("IF F (X) = \"0006\" DISPLAY \"SAME\"", "an arithmetic expression cannot be compared with characters"),
+            ("IF F (X) IS NUMERIC DISPLAY \"IT IS\"", "which gives a number, outside an arithmetic expression (HRLHLHCLANU045F004, HRLHLHPDF60H); MOVE its result to a numeric item in a statement before"),
+            ("DISPLAY F (X) (1:2)", "not supported yet: the function F with a reference modifier, and a numeric result"),
+        ] {
+            all.push(case("MUF-378", of(statement), Refused(told)));
+        }
+        all.push(case("MUF-378", of("MOVE F (X) TO Z.\n    DISPLAY Z.\n    MOVE Z TO C.\n    DISPLAY C.\n    IF Z = \"0006\" DISPLAY \"SAME\""), Runs("0006\n0006 \nSAME")));
+    }
+    for (usage, what) in [
+        ("COMP-1", "COMP-1"),
+        ("COMP-2", "COMP-2"),
+        ("FLOAT-SHORT", "COMP-1"),
+        ("INDEX", "an index"),
+        ("POINTER", "a pointer"),
+        ("PROCEDURE-POINTER", "a pointer"),
+        ("OBJECT REFERENCE", "an object reference"),
+    ] {
+        let parameter = described(usage, "PIC 9(4)", "    MOVE 1 TO R.\n", &format!("01 X {usage}.\n01 Z PIC 9(4).\n"), USE);
+        all.push(case("MUF-380", parameter, Refused(leaked(format!("not supported yet: the function F with P, which is {what}")))));
+        let result = described("PIC 9(4)", usage, "    CONTINUE.\n", ITEMS, "    DISPLAY F (X).\n");
+        all.push(case("MUF-380", result, Refused(leaked(format!("not supported yet: the function F gives back R, which is {what}")))));
+    }
+    for usage in ["BINARY-LONG", "PIC X(2) COMP-X"] {
+        for text in ["\"AB\"", "SPACES"] {
+            let source = described(usage, "PIC 9(4)", "    MOVE 1 TO R.\n", ITEMS, &format!("    MOVE F ({text}) TO Z.\n"));
+            all.push(case("MUF-380", source, Refused(leaked(format!("{text} is no number, and the parameter P of F is one ({usage}): it cannot be computed for it (HRLHLHPDF620S005); give a number")))));
+        }
+    }
+    all_hold("numbers-not-taken", all);
+}
+
+/// The lines of the graph of `src/m.cbl`.
+fn graph_of(here: &Path, source: &str) -> Vec<Value> {
+    fs::create_dir_all(here.join("src")).unwrap();
+    fs::write(here.join("src/m.cbl"), source).unwrap();
+    fs::write(here.join("m.cbl"), source).unwrap();
+    fs::write(here.join("cobaltite.toml"), "[project]\nname = \"p\"\nsources = [\"src\"]\n\n[source]\nformat = \"free\"\ndialect = \"mf\"\n").unwrap();
+    let o = cobaltite(here, &["analyze", "--compress", "none", "--project", ".", "-o", "out"]);
+    assert!(o.status.success(), "{}", told(&o));
+    fs::read_to_string(here.join("out/graph.ndjson")).unwrap().lines().map(|l| serde_json::from_str(l).unwrap()).collect()
+}
+
+/// The accesses of the statements to an item, by the edges USES.
+fn accesses(lines: &[Value], item: &str) -> BTreeSet<String> {
+    let of_item = |l: &&Value| l["label"] == "USES" && l.to_string().contains(&format!("/{item}\""));
+    lines.iter().filter(of_item).map(|l| l["properties"]["access"].as_str().unwrap_or_default().to_string()).collect()
+}
+
+/// The graph says that it does not follow the function whose item BINARY-LONG it changes; and CORRESPONDING has the pairs of BINARY-LONG and of PIC X
+/// COMP-X in `uses` and the graph: HRLHLHPDF60U, HRLHLHPDF40Q.
+#[test]
+fn analyses_of_numbers() {
+    let here = folder("graph-of-numbers");
+    let source = described("BINARY-LONG", "BINARY-LONG", "    ADD 1 TO P.\n    MOVE P TO R.\n", "01 X BINARY-LONG VALUE 1.\n01 Z PIC 9(4).\n", "    COMPUTE Z = F (X).\n    DISPLAY Z.\n");
+    let lines = graph_of(&here, &source);
+    let marked: Vec<&Value> = lines.iter().filter(|l| l["properties"]["unknown"].to_string().contains("user-function")).collect();
+    assert_eq!(marked.len(), 1, "MUF-384: {marked:?}");
+    assert!(accesses(&lines, "X").contains("update"), "MUF-384: {:?}", accesses(&lines, "X"));
+    let options = ["--format", "FREE", "--dialect", "MF"];
+    let diagnostics = checked(&here, &options);
+    assert!(diagnostics.iter().all(|d| d["refused_by"].is_null()), "MUF-384: {diagnostics:?}");
+    let o = cobaltite(&here, &[&["lint"][..], &options, &["m.cbl"]].concat());
+    assert!(!told(&o).contains(" F "), "MUF-384: {}", told(&o));
+    for usage in ["BINARY-LONG", "PIC X(2) COMP-X"] {
+        let source = format!(
+            "IDENTIFICATION DIVISION.\nPROGRAM-ID. M.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 G1.\n   05 A {usage} VALUE 1.\n   05 B PIC 9(4) VALUE 1.\n01 G2.\n   05 A {usage} VALUE 5.\n   05 B PIC 9(4) VALUE 5.\nPROCEDURE DIVISION.\n    ADD CORRESPONDING G1 TO G2.\n    GOBACK.\nEND PROGRAM M.\n"
+        );
+        let lines = graph_of(&here, &source);
+        for item in ["A", "B"] {
+            let found = [accesses(&lines, &format!("G1.{item}")), accesses(&lines, &format!("G2.{item}"))];
+            assert!(found[0].contains("read") && found[1].contains("update"), "MUF-400, {usage}, {item}: {found:?}");
+        }
+        let o = cobaltite(&here, &[&["uses"][..], &options, &["m.cbl"]].concat());
+        // Each item has its line with the ADD, line 12.
+        let of_a: Vec<&str> = std::str::from_utf8(&o.stdout).unwrap().lines().filter(|l| l.ends_with(": 12")).collect();
+        assert!(o.status.success() && of_a.len() == 4, "MUF-400, {usage}: {}", told(&o));
+    }
+    for (category, by, sets) in [("NUMERIC", "7", true), ("ALPHANUMERIC", "\"A\"", false)] {
+        let source = format!(
+            "IDENTIFICATION DIVISION.\nPROGRAM-ID. M.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 G.\n   05 A BINARY-LONG VALUE 5.\n   05 C PIC X(2) COMP-X VALUE 5.\nPROCEDURE DIVISION.\n    INITIALIZE G REPLACING {category} DATA BY {by}.\n    IF A = 7 AND C = 7 DISPLAY \"SET\".\n    IF A = 5 AND C = 5 DISPLAY \"KEPT\".\n    GOBACK.\nEND PROGRAM M.\n"
+        );
+        fs::write(here.join("m.cbl"), &source).unwrap();
+        let o = cobaltite(&here, &[&["uses"][..], &options, &["m.cbl"]].concat());
+        let set = std::str::from_utf8(&o.stdout).unwrap().lines().filter(|l| l.contains("set: 9") && !l.contains("maybe")).count();
+        assert_eq!(set, if sets { 2 } else { 0 }, "MUF-401, {category}: {}", told(&o));
+        let lines = graph_of(&here, &source);
+        assert_eq!(["A", "C"].map(|i| accesses(&lines, &format!("G.{i}")).contains("write")), [sets; 2], "MUF-401, {category}");
+        let o = cobaltite(&here, &[&["run"][..], &options, &["m.cbl"]].concat());
+        assert_eq!(shown(&o), if sets { "SET" } else { "KEPT" }, "MUF-401, {category}: {}", told(&o));
+    }
+    // Without a phrase each is surely set, in every dialect: no other value than 0 can reach the IF.
+    for (dialect, c) in [("MF", "PIC X(2) COMP-X"), ("GC", "PIC 9(4)"), ("IBM", "PIC 9(4)")] {
+        let source = format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. M.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 G.\n   05 A BINARY-LONG.\n   05 C {c}.\nPROCEDURE DIVISION.\n    INITIALIZE G.\n    IF A = 0 AND C = 0 DISPLAY \"ZERO\".\n    GOBACK.\nEND PROGRAM M.\n");
+        let results = cobaltite_parser::CobolParser::new(cobaltite_parser::ParserConfig { format: cobaltite_parser::SourceFormat::FREE, ..Default::default() }).unwrap().parse_string(&source);
+        let options = cobaltite_semantics::Options::of(match dialect {
+            "MF" => cobaltite_semantics::Dialect::MicroFocus,
+            "GC" => cobaltite_semantics::Dialect::GnuCobol,
+            _ => cobaltite_semantics::Dialect::Ibm,
+        });
+        let model = cobaltite_semantics::analyze(&results.tree.unwrap(), options);
+        let p = &model.programs[0];
+        let statement = (p.flow.steps.iter()).find_map(|s| if let cobaltite_semantics::flow::StepKind::Statement(t) = &s.kind { t.child_named("initializeStatement") } else { None }).unwrap();
+        let set: Vec<(String, bool)> = cobaltite_semantics::initialized(p, 0, &statement).into_iter().map(|(i, is_sure)| (p.items[i].name.clone().unwrap(), is_sure)).collect();
+        assert_eq!(set, [("A".to_string(), true), ("C".to_string(), true)], "MUF-401, {dialect}");
+    }
+    fs::remove_dir_all(&here).unwrap();
+}
+
+/// `F` which gives back the group R with these items, and the program with these items and statements.
+fn grouped(group: &str, function: &str, items: &str, statements: &str) -> String {
+    with(F, &[(RESULT, &format!("01 R.\n{group}")), (DO, function), (ITEMS, items), (USE, statements)])
+}
+
+/// A group as the result: HRLHLHCLANU045F004, HRLHLHPDFA02, HRLHLHPDF620S007, HRLHLHPDF40F, vka1742953022502.
+#[test]
+fn groups_as_results() {
+    let mut all = Vec::new();
+    let table = "   05 N PIC 9(2).\n   05 T PIC X(3) OCCURS 3.\n";
+    let fills = "    MOVE 7 TO N.\n    MOVE \"abc\" TO T (1).\n    MOVE \"def\" TO T (2).\n    MOVE \"ghi\" TO T (3).\n";
+    let own = "01 X PIC 9(4) VALUE 5.\n01 G.\n   05 N PIC 9(2).\n   05 T PIC X(3) OCCURS 3.\n01 C PIC X(11).\n";
+    all.push(case("MUF-068", grouped(table, fills, own, "    MOVE F (X) TO G.\n    DISPLAY N T (1) T (2) T (3).\n    MOVE F (X) TO C.\n    DISPLAY C.\n"), Runs("07abcdefghi\n07abcdefghi")));
+    // The largest length counts.
+    let missing = "the returning item R of the function F is used, but nothing has given it a value in this activation; MOVE a value to it first, also in front of a CALL which passes it (UCA081 ";
+    let counted = "   05 N PIC 9.\n   05 T PIC X(2) OCCURS 1 TO 5 DEPENDING ON N.\n";
+    let outside = "   05 T PIC X(2) OCCURS 1 TO 5 DEPENDING ON W.\n";
+    let c = "01 X PIC 9(4) VALUE 5.\n01 C PIC X(11).\n";
+    let shows = "    MOVE F (X) TO C.\n    DISPLAY C \"]\".\n";
+    let five = "    MOVE 5 TO N.\n    MOVE \"ab\" TO T (1).\n    MOVE \"cd\" TO T (2).\n    MOVE \"ef\" TO T (3).\n    MOVE \"gh\" TO T (4).\n    MOVE \"ij\" TO T (5).\n    MOVE 2 TO N.\n";
+    let two = "    MOVE 2 TO N.\n    MOVE \"ab\" TO T (1).\n    MOVE \"cd\" TO T (2).\n";
+    let of_w = |statements: &str| statements.replace("TO N.", "TO W.");
+    all.push(case("MUF-139", grouped(counted, five, c, shows), Runs("2abcdefghij]")));
+    all.push(case("MUF-139", grouped(counted, two, c, shows), Stops("", missing)));
+    all.push(case("MUF-139", grouped(outside, &of_w(five), c, shows), Runs("abcdefghij ]")));
+    all.push(case("MUF-139", grouped(outside, &of_w(two), c, shows), Stops("", missing)));
+    all.push(case("MUF-390", grouped(counted, &format!("    INITIALIZE R.\n{two}"), c, shows), Runs("2abcd      ]")));
+    all.push(case("MUF-390", grouped(outside, &format!("    MOVE 5 TO W.\n    INITIALIZE R.\n{}", of_w(two)), c, shows), Runs("abcd       ]")));
+    // One item of two is set.
+    let halves = "   05 A PIC X(2).\n   05 B PIC X(3).\n";
+    let five_characters = "01 X PIC 9(4) VALUE 5.\n01 C PIC X(5).\n";
+    let half = |statements: &str| grouped(halves, "    MOVE \"ab\" TO A.\n", five_characters, statements);
+    let whole = "    MOVE F (X) TO C.\n    DISPLAY C \"]\".\n";
+    all.push(case("MUF-237", half(whole), Stops("", missing)));
+    all.push(case("MUF-238", half("    MOVE F (X) (1:2) TO C.\n    DISPLAY C \"]\".\n"), Runs("ab   ]")));
+    let accepted = |source: String, ends| Case { level: Some("UCA081=unguaranteed"), ..case("MUF-394", source, ends) };
+    all.push(accepted(half(whole), Runs("ab   ]")));
+    let packed = grouped("   05 A PIC X(2).\n   05 B PIC S9(5) COMP-3.\n", "    MOVE \"ab\" TO A.\n", "01 X PIC 9(4) VALUE 5.\n01 G.\n   05 A PIC X(2).\n   05 B PIC S9(5) COMP-3.\n   05 BX REDEFINES B PIC X(3).\n01 Z PIC 9(6).\n", "    MOVE F (X) TO G.\n    IF BX = SPACES DISPLAY A.\n    COMPUTE Z = B + 1.\n    DISPLAY Z.\n");
+    all.push(accepted(packed, Stops("ab", "B")));
+    // FILLER, and the bytes in front of a SYNCHRONIZED item.
+    let filled = "   05 A PIC X(2).\n   05 FILLER PIC X(3).\n   05 B PIC 9(3).\n";
+    let sets = "    MOVE \"ab\" TO A.\n    MOVE 7 TO B.\n";
+    let eight = "01 X PIC 9(4) VALUE 5.\n01 C PIC X(8).\n";
+    let part = "    MOVE F (X) (1:2) TO C.\n    DISPLAY C (1:2).\n";
+    // With IBMCOMP SYNCHRONIZED leaves slack bytes in front of B; without it, it is documentary (HRLHLHPDF40N).
+    let aligned = "   05 A PIC X.\n   05 B PIC S9(9) COMP SYNC.\n";
+    let of_aligned = |before: &str, statements: &str| format!("$SET IBMCOMP\n{}", grouped(aligned, &format!("{before}    MOVE \"a\" TO A.\n    MOVE 7 TO B.\n"), &format!("01 X PIC 9(4) VALUE 5.\n01 C PIC X(8).\n01 G.\n{aligned}"), statements));
+    for (before, is_known) in [("", false), ("    INITIALIZE R.\n", false), ("    INITIALIZE R WITH FILLER.\n", true), ("    MOVE SPACES TO R.\n", true)] {
+        all.push(case("MUF-391", grouped(filled, &format!("{before}{sets}"), eight, whole), if is_known { Runs("ab   007]") } else { Stops("", missing) }));
+        all.push(case("MUF-391", grouped(filled, &format!("{before}{sets}"), eight, part), Runs("ab")));
+    }
+    all.push(case("MUF-391", of_aligned("", "    MOVE F (X) TO G.\n    DISPLAY A OF G.\n"), Stops("", missing)));
+    all.push(case("MUF-391", of_aligned("    MOVE LOW-VALUES TO R.\n", "    MOVE F (X) TO G.\n    IF B OF G = 7 DISPLAY A OF G.\n"), Runs("a")));
+    // How the function fills it.
+    let source_group = "01 W.\n   05 A PIC X(2) VALUE \"ab\".\n   05 B PIC X(3) VALUE \"cde\".\n   05 Q PIC X VALUE \"q\".\n";
+    let from_w = |statements: &str| with(&half(whole), &[("01 W PIC 9(4) VALUE 0.\n", source_group), ("    MOVE \"ab\" TO A.\n", statements)]);
+    all.push(case("MUF-392", from_w("    MOVE W TO R.\n"), Runs("abcde]")));
+    all.push(case("MUF-392", from_w("    MOVE CORRESPONDING W TO R.\n"), Runs("abcde]")));
+    all.push(case("MUF-392", from_w("    MOVE \"xy\" TO A OF R.\n    STRING \"1\" \"23\" DELIMITED BY SIZE INTO B OF R.\n"), Runs("xy123]")));
+    all.push(case("MUF-392", from_w("    MOVE \"xy\" TO A OF R.\n    STRING \"1\" DELIMITED BY SIZE INTO B OF R.\n"), Stops("", missing)));
+    // A program which the function calls gets the group.
+    let filler = called("S", "PIC X(8)", "    MOVE \"xy\" TO Q (1:2).\n    MOVE \"123\" TO Q (6:3).\n");
+    for (before, by, ends) in [
+        ("", "", Stops("", missing)),
+        ("    INITIALIZE R.\n", "", Stops("", missing)),
+        ("    INITIALIZE R WITH FILLER.\n", "", Runs("xy   123]")),
+        ("    MOVE SPACES TO R.\n", "", Runs("xy   123]")),
+        ("    INITIALIZE R.\n", "BY CONTENT ", Stops("", missing)),
+        ("    INITIALIZE R WITH FILLER.\n", "BY CONTENT ", Runs("     000]")),
+        ("    MOVE SPACES TO R.\n", "BY CONTENT ", Runs("        ]")),
+    ] {
+        let source = grouped(filled, &format!("{before}    CALL \"S\" USING {by}R.\n"), eight, whole);
+        all.push(case("MUF-399", format!("{source}{filler}"), ends));
+    }
+    // The example of the guide.
+    let guide = include_str!("../../../docs/using/functions.md").replace('\r', "");
+    let example = guide.split("```cobol\n").skip(1).map(|b| b.split("```").next().unwrap()).find(|b| b.contains("DEPENDING ON HOW-MANY")).unwrap().to_string();
+    all.extend(at_both("MUF-396", example, || Runs("2 red  blue")));
+    all_hold("groups", all);
+}
+
+/// What the statement does with a group, and with PIC X: the bytes as they are, or converted: HRLHLHPDFA02, HRLHLHPDF60C, HRLHLHPDF60H.
+#[test]
+fn groups_in_statements() {
+    let mut all = Vec::new();
+    let receivers = |name: &str| format!("01 {name}.\n   05 A1 PIC 9(6).\n   05 X1 REDEFINES A1 PIC X(6).\n   05 A2 PIC S9(7) COMP-3.\n   05 X2 REDEFINES A2 PIC X(4).\n   05 A3 PIC XX/XX.\n   05 A4 PIC X(6) JUSTIFIED.\n   05 A5 PIC ZZZ9.\n   05 A6 PIC X(6).\n   05 A7 PIC S9(9) COMP-5.\n   05 X7 REDEFINES A7 PIC X(4).\n   05 A8.\n      10 A9 PIC X(6).\n");
+    let moves = |from: &str, to: &str| (1..=8).map(|n| format!("    MOVE {from} TO A{n} OF {to}.\n")).collect::<String>();
+    let items = |sender: &str| format!("01 X PIC 9(4) VALUE 5.\n{sender}{}{}", receivers("G1"), receivers("G2"));
+    let same = "    IF G1 = G2 DISPLAY \"SAME\".\n";
+    let bytes = "    DISPLAY X1 OF G1 \"/\" X2 OF G1 \"/\" A3 OF G1 \"/\" A4 OF G1 \"/\" A5 OF G1 \"/\" A6 OF G1 \"/\" X7 OF G1 \"/\" A8 OF G1 \"]\".\n";
+    let group = grouped("   05 R1 PIC 9(4).\n", "    MOVE 12 TO R1.\n", &items("01 S.\n   05 S1 PIC 9(4) VALUE 12.\n"), &format!("{}{}{same}{bytes}", moves("F (1)", "G1"), moves("S", "G2")));
+    all.push(case("MUF-385", group, Runs("SAME\n0012  /0012/0012 /  0012/0012/0012  /0012/0012  ]")));
+    let values = "    IF X2 OF G1 = X\"0000012C\" DISPLAY \"PACKED\".\n    IF A7 OF G1 = 12 DISPLAY \"BINARY\".\n    DISPLAY A1 OF G1 \"/\" A3 OF G1 \"/\" A4 OF G1 \"/\" A5 OF G1 \"/\" A6 OF G1 \"/\" A8 OF G1 \"]\".\n";
+    let text = described("PIC 9(4)", "PIC X(4)", "    MOVE \"0012\" TO R.\n", &items("01 S PIC X(4) VALUE \"0012\".\n"), &format!("{}{}{same}{values}", moves("F (1)", "G1"), moves("S", "G2")));
+    all.push(case("MUF-386", text, Runs("SAME\nPACKED\nBINARY\n000012/00/12/  0012/  12/0012  /0012  ]")));
+    let mixed = |statements: &str| grouped("   05 R1 PIC 9(2).\n   05 R2 PIC X(2).\n", "    MOVE 12 TO R1.\n    MOVE \"ab\" TO R2.\n", "01 X PIC 9(4) VALUE 5.\n01 G.\n   05 G1 PIC X(4) VALUE \"12ab\".\n01 A PIC X(4).\n01 B PIC X(4).\n", statements);
+    all.push(case("MUF-387", mixed("    DISPLAY F (X).\n    IF F (X) = \"12ab\" DISPLAY \"TEXT\".\n    IF F (X) = G DISPLAY \"GROUP\".\n    IF F (X) IS ALPHABETIC DISPLAY \"LETTERS\" ELSE DISPLAY \"OTHERS\".\n    DISPLAY F (X) (1:2).\n    MOVE F (X) (3:2) TO A.\n    DISPLAY A.\n    MOVE F (X) TO A B.\n    DISPLAY A B.\n"), Runs("12ab\nTEXT\nGROUP\nOTHERS\n12\nab  \n12ab12ab")));
+    let digits = grouped("   05 R1 PIC 9(4).\n", "    MOVE 12 TO R1.\n", "01 X PIC 9(4) VALUE 5.\n01 K PIC 9(4) VALUE 12.\n", "    IF F (X) IS NUMERIC DISPLAY \"NUMERIC\".\n    IF F (X) = K DISPLAY \"SAME\".\n");
+    all.push(case("MUF-387", digits, Runs("NUMERIC\nSAME")));
+    let kinds = "   05 V1 PIC S9(5)V99 COMP-3.\n   05 V2 PIC S9(4) COMP-5.\n   05 V3 PIC S9(3) SIGN LEADING SEPARATE.\n   05 V4 PIC X(4) JUSTIFIED.\n   05 V5 COMP-1.\n   05 V5X REDEFINES V5 PIC X(4).\n";
+    // COMP-1 is compared through its bytes, as a comparison with it is the point UAR001: run, compiled and Java refuse it.
+    let of_kinds = grouped(
+        kinds,
+        "    MOVE -1.25 TO V1.\n    MOVE -7 TO V2.\n    MOVE -12 TO V3.\n    MOVE \"ab\" TO V4.\n    MOVE 2.5 TO V5.\n",
+        &format!("01 X PIC 9(4) VALUE 5.\n01 G.\n{kinds}01 E COMP-1 VALUE 2.5.\n01 EX REDEFINES E PIC X(4).\n"),
+        "    MOVE F (X) TO G.\n    IF V1 = -1.25 AND V2 = -7 AND V3 = -12 AND V4 = \"  ab\" AND V5X OF G = EX DISPLAY \"ALL\".\n",
+    );
+    all.push(case("MUF-388", of_kinds, Runs("ALL")));
+    // SIGN of a group is that of its items.
+    let signed = grouped("   05 V1 PIC S9(3).\n", "    MOVE -12 TO V1.\n", "01 X PIC 9(4) VALUE 5.\n01 C PIC X(4).\n", "    MOVE F (X) TO C.\n    DISPLAY C.\n");
+    all.push(case("MUF-388", with(&signed, &[("01 R.\n", "01 R SIGN LEADING SEPARATE.\n")]), Runs("-012")));
+    let number = |statement: &str| grouped("   05 R1 PIC 9(4).\n", "    MOVE 12 TO R1.\n", "01 X PIC 9(4) VALUE 5.\n01 Z PIC 9(4) VALUE 1.\n01 G.\n   05 G1 PIC 9(4).\n", statement);
+    all.push(case("MUF-389", number("    COMPUTE Z = F (X).\n"), Refused("is not a number")));
+    all.push(case("MUF-389", number("    ADD F (X) TO Z.\n"), Refused("is not a number")));
+    all.push(case("MUF-389", number("    MOVE F (X) TO G.\n    ADD G1 TO Z.\n    DISPLAY Z.\n"), Runs("0013")));
+    // What stays refused.
+    let of = |items: &str| grouped(items, "    CONTINUE.\n", ITEMS, "    DISPLAY F (X).\n");
+    let bits = "   05 R1 PIC X.\n   05 R2 PIC 1(8) USAGE BIT.\n";
+    for (source, told) in [
+        (of("   05 R1 PIC 9.\n      88 IS-ONE VALUE 1.\n"), "not supported yet: the function F gives back R, which has a level 88"),
+        (with(&of("   05 R1 PIC N(2) USAGE NATIONAL.\n"), &[("01 R.\n", "01 R GROUP-USAGE NATIONAL.\n")]), "not supported yet: the function F gives back R, which is a national group; describe the returning item as a number, as PIC X or as a group"),
+        (of(bits), "not supported yet: the function F gives back R, which is a group with BIT"),
+        (of("   05 R1 PIC X OCCURS 1 TO UNBOUNDED DEPENDING ON W.\n"), "not supported yet: the function F gives back R, which is a group with OCCURS UNBOUNDED"),
+        (of("   05 PT POINTER.\n"), "not supported yet: the function F has the pointer PT"),
+        (with(&of("   05 R1 PIC X.\n"), &[("PROCEDURE DIVISION USING", "01 V REDEFINES R PIC X.\nPROCEDURE DIVISION USING")]), "not supported yet: the function F gives back R, which V redefines"),
+        (with(F, &[(PARAMETER, "01 P.\n   05 P1 PIC 9(4).\n"), (DO, "    MOVE 1 TO R.\n"), (ITEMS, "01 X.\n   05 X1 PIC 9(4).\n01 Z PIC 9(4).\n")]), "not supported yet: the function F with the group P"),
+    ] {
+        all.push(case("MUF-393", source, Refused(told)));
+    }
+    // DBCS: what a comparison and a MOVE ask of a group (HRLHLHDBCS0ZU902, 2s8S~et3iHn1YyA5TkIE8Q, HRCDRHCDIR2J).
+    let double = |set: &str, is_group: bool, statements: &str| {
+        let items = "01 X PIC 9(4) VALUE 5.\n01 G.\n   05 G1 PIC X(4).\n01 N1 PIC N(4).\n01 NX REDEFINES N1 PIC X(8).\n01 L PIC X(6) VALUE SPACES.\n";
+        let source = match is_group {
+            true => grouped("   05 R1 PIC X(4).\n", "    MOVE \"0012\" TO R1.\n", items, statements),
+            false => described("PIC 9(4)", "PIC X(4)", "    MOVE \"0012\" TO R.\n", items, statements),
+        };
+        format!("$SET {set}\n{source}")
+    };
+    let japanese = |id, source: String, ends| Case { options: &["--encoding", "Shift_JIS"], ..case(id, source, ends) };
+    let compares = "    MOVE \"0012\" TO NX.\n    MOVE X\"81408140\" TO NX (5:4).\n    IF F (X) = N1 DISPLAY \"EQUAL\" ELSE DISPLAY \"OTHER\".\n";
+    let by_group = "    MOVE \"0012\" TO NX.\n    MOVE X\"81408140\" TO NX (5:4).\n    MOVE F (X) TO G.\n    IF G = N1 DISPLAY \"EQUAL\" ELSE DISPLAY \"OTHER\".\n";
+    let moved = "    MOVE F (X) TO N1.\n    IF NX (1:4) = \"0012\" AND NX (5:4) = X\"81408140\" DISPLAY \"BYTES\".\n";
+    // DBCS"3": a PIC X result compared with N1 is refused; a group result, and a group which the result went to, is padded with DBCS spaces and runs.
+    let set = "DBCS\"3\"";
+    all.push(japanese("MUF-395", double(set, false, compares), Refused("can only be compared with another, a group, a DBCS literal")));
+    for (is_group, statements) in [(true, compares), (false, by_group)] {
+        // As the same comparison of a group item.
+        all.push(japanese("MUF-395", double(set, is_group, statements), Runs("EQUAL")));
+    }
+    for is_group in [false, true] {
+        all.push(japanese("MUF-395", double(set, is_group, moved), Runs("BYTES")));
+    }
+    // NCHAR"2" (it excludes DBCS, HRCDRHCDIR4J): the PIC X result is refused with the same words. A group of another length than the item of class
+    // NCHAR is refused (HRLHLHEDBC0T), the result being 4 bytes and N1 8, and the MOVE to N1 stops at the digit x"30", of one byte, which has no
+    // double-byte character in the table of HRLHLHEDBC0Y.
+    let set = "NCHAR\"2\"";
+    all.push(japanese("MUF-395", double(set, false, compares), Refused("can only be compared with another, a group, a DBCS literal")));
+    for (is_group, statements) in [(true, compares), (false, by_group)] {
+        all.push(japanese("MUF-395", double(set, is_group, statements), Refused("with an item of class NCHAR of another length")));
+    }
+    for is_group in [false, true] {
+        all.push(japanese("MUF-395", double(set, is_group, moved), Stops("", "moving the character x\"30\" of one byte to an item of class NCHAR")));
+    }
+    let spaces = "    IF F (X) = SPACES DISPLAY \"SPACES\".\n    IF F (X) = L DISPLAY \"SAME\" ELSE DISPLAY \"OTHER\".\n    IF F (X) (1:2) = SPACES DISPLAY \"FIRST\".\n";
+    for is_group in [false, true] {
+        let source = double("DBCS\"3\" DBSPACE\"MIXED\"", is_group, spaces).replace("MOVE \"0012\" TO", "MOVE X\"81402020\" TO");
+        all.push(japanese("MUF-398", source, Runs("SPACES\nOTHER\nFIRST")));
+        let source = double("ZEROLENGTHFALSE", is_group, "    IF F (X) = SPACES DISPLAY \"SPACES\".\n").replace("MOVE \"0012\" TO", "MOVE SPACES TO").replace("01 N1 PIC N(4).\n01 NX REDEFINES N1 PIC X(8).\n", "");
+        all.push(case("MUF-398", source, Runs("SPACES")));
+    }
+    all_hold("groups-in-statements", all);
+}
+
+/// The graph of a function which gives back a group, as that of one with a number.
+#[test]
+fn analyses_of_a_group() {
+    let here = folder("graph-of-group");
+    let source = grouped("   05 A PIC X(2).\n   05 B PIC X(3).\n", "    MOVE \"ab\" TO A.\n    MOVE \"cde\" TO B.\n", "01 X PIC 9(4) VALUE 5.\n01 C PIC X(5).\n", "    MOVE F (X) TO C.\n    DISPLAY C.\n");
+    let lines = graph_of(&here, &source);
+    let marked: Vec<&Value> = lines.iter().filter(|l| l["properties"]["unknown"].to_string().contains("user-function")).collect();
+    assert_eq!(marked.len(), 1, "MUF-397: {marked:?}");
+    assert!(accesses(&lines, "X").contains("update"), "MUF-397: {:?}", accesses(&lines, "X"));
+    let options = ["--format", "FREE", "--dialect", "MF"];
+    let diagnostics = checked(&here, &options);
+    assert!(diagnostics.iter().all(|d| d["refused_by"].is_null()), "MUF-397: {diagnostics:?}");
+    let o = cobaltite(&here, &[&["lint"][..], &options, &["m.cbl"]].concat());
+    assert!(!told(&o).contains(" F "), "MUF-397: {}", told(&o));
+    fs::remove_dir_all(&here).unwrap();
+}
+
 /// What a function has which is not built. MUF-021: the grammar has no program contained in a function, so its message is that of the parser.
 #[test]
 fn what_a_function_cannot_have_yet() {
@@ -615,7 +1571,6 @@ fn what_a_function_cannot_have_yet() {
         case("MUF-274", with(&data("01 G2.\n   05 T PIC 9 OCCURS 3.\n"), &[(DO, "    SORT T ON ASCENDING KEY T.\n    MOVE 1 TO R.\n")]), Refused("not supported yet: the function F has SORT")),
     ];
     for (statement, told) in [
-        ("CALL \"S\"", "not supported yet: the function F has CALL"),
         ("MOVE 1 TO RETURN-CODE", "not supported yet: the function F uses RETURN-CODE"),
         ("ACCEPT W", "not supported yet: the function F has ACCEPT"),
         ("DISPLAY W UPON COMMAND-LINE", "not supported yet: the function F has DISPLAY with UPON COMMAND-LINE; DISPLAY on the console is taken"),
@@ -721,7 +1676,6 @@ fn parameters_and_results_not_yet() {
         case("MUF-281", none("COMPUTE Z = FUNCTION F ()"), Refused("Incomplete parse")),
         case("MUF-281", none("MOVE FUNCTION F () TO Z"), Refused("not understood: FUNCTION F () TO Z")),
         case("MUF-281", none("MOVE F (2:3) TO Z"), Refused("not supported yet: the function F with a bracket, as it has no parameters")),
-        case("MUF-282", with(F, &[(RESULT, "01 R.\n   05 R1 PIC X.\n"), (DO, "    MOVE \"A\" TO R1.\n"), (USE, "    DISPLAY F (X).\n")]), Refused("not supported yet: the function F gives back R, which is a group")),
         case("MUF-282", with(F, &[(RESULT, "01 R PIC 9(4).\n   88 IS-ONE VALUE 1.\n")]), Refused("not supported yet: the function F gives back R, which has a level 88")),
         case("MUF-282", with(F, &[(RESULT, "01 R PIC 9(4).\n01 V REDEFINES R PIC X(4).\n")]), Refused("not supported yet: the function F gives back R, which V redefines")),
         case("MUF-282", with(F, &[(USE, "    DISPLAY F (X) (1:2).\n")]), Refused("not supported yet: the function F with a reference modifier, and a numeric result")),
@@ -743,8 +1697,6 @@ fn parameters_and_results_not_yet() {
         ("PIC N(4)", "not supported yet: the function F gives back R, which is national"),
         ("PIC ZZ9", "not supported yet: the function F gives back R, which is edited"),
         ("COMP-1", "not supported yet: the function F gives back R, which is COMP-1"),
-        ("PIC 9(4) COMP-3", "not supported yet: the function F gives back R, which is COMP-3"),
-        ("PIC 9(4) COMP-5", "not supported yet: the function F gives back R, which is COMP-5"),
         ("PIC S9(4) SIGN LEADING SEPARATE", "not supported yet: the function F gives back R, which has SIGN"),
     ] {
         all.push(case("MUF-282", result(description, "MOVE F (X) TO Z"), Refused(told)));
@@ -1175,7 +2127,7 @@ fn graph_and_lint() {
 fn every_statement_is_decided() {
     let grammar = include_str!("../../../crates/cobaltite-grammars/kg/Cobol.kg");
     let all: BTreeSet<&str> = grammar.lines().filter_map(|l| l.trim().strip_prefix("def ")).filter_map(|l| l.split(|c: char| !c.is_ascii_alphanumeric()).next()).filter(|n| n.ends_with("Statement")).collect();
-    let refused: BTreeSet<&str> = "acceptStatement acquireStatement allocateStatement attachStatement callStatement cancelStatement chainStatement checkpointStatement closeStatement commitStatement \
+    let refused: BTreeSet<&str> = "acceptStatement acquireStatement allocateStatement attachStatement cancelStatement chainStatement checkpointStatement closeStatement commitStatement \
         compilerDisplayStatement compilerIfStatement compilerStatement continuationOfStatement createStatement databaseStatement declareStatement definedStatement deleteFileStatement \
         deleteStatement detachStatement disableStatement dliStatement dropStatement enableStatement enterStatement entryStatement examineStatement execCICSStatement execDLIStatement \
         execHTMLStatement execSQLStatement execTextDataStatement exhibitStatement freeStatement generateStatement identifiedByStatement initiateStatement invokeStatement \
@@ -1220,10 +2172,13 @@ fn guide_on_functions() {
         }
         programs += 1;
     }
-    assert_eq!(programs, 5);
+    assert_eq!(programs, 13);
+    // The function which calls a program runs at the oldest release and at the newest one, also as a compiled program (MUF-355).
+    let priced = english.iter().find(|(kind, source)| kind == "cobol" && source.contains("CALL \"TARIFF\" USING KIND R")).unwrap().1.clone();
+    all_hold("priced", at_both("MUF-355", priced, || Runs("0100\n0250")).into());
     // What the page says of the points and of Java.
     for page in pages {
-        for word in ["UCA079", "UCA080", "UCA081=unguaranteed", "SSRANGE\"2\"", "not supported yet: the function", "in Java", "Incomplete parse", "not understood", "FUNCTION SEVEN ()"] {
+        for word in ["UCA079", "UCA080", "UCA081=unguaranteed", "SSRANGE\"2\"", "not supported yet: the function", "in Java", "Incomplete parse", "not understood", "FUNCTION SEVEN ()", "the function F can change the operand E beside it", "can change the receiver E, which is an operand too", "can change E, which tells where the receiver T (E) is", "not supported yet: the function F is activated again by S before it came back; write it as a loop", "has P (1:N), which can go beyond P", "has ADDRESS OF", "uses RETURN-CODE", "PIC S9(18) COMP-5"] {
             assert!(page.contains(word), "{word}");
         }
     }

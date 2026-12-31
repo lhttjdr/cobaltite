@@ -1,0 +1,8 @@
+## MF k1 (k2 has $SET REMOVE"CONSTANT")
+core/k1.cbl:7:20: CONSTANT is not defined
+## MF k2 (k2 has $SET REMOVE"CONSTANT")
+Q
+## MF:VC-2.3 k1 (k2 has $SET REMOVE"CONSTANT")
+Q
+## MF:VC-2.3 k2 (k2 has $SET REMOVE"CONSTANT")
+Q

@@ -402,12 +402,15 @@ impl Machine<'_> {
         match (returning, returns) {
             (Some(Returning::Item(to)), Some(value)) => {
                 let range = self.memory.during(RETURNING, || self.range_at(to, &held))?;
+                self.defines(&range);
                 self.give_in_source(&to.name, &to.kind, range, value)?
             }
             (Some(_), _) => {}
             (None, _) => {
                 let code = &self.programs[self.current.program].return_code;
                 let range = self.range(code)?;
+                self.undefined.defines(range.clone());
+                self.current.has_given_code = true;
                 self.give("RETURN-CODE", &code.kind, range, &Value::Number(return_code.unwrap_or(Decimal::new(0, 0))))?;
             }
         }

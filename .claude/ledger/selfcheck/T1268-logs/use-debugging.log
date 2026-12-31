@@ -1,0 +1,9 @@
+22 USE USES any=A any=N |  | 
+24 CONTINUE USES  |  | 
+26 USE USES  |  | 
+28 CONTINUE USES  |  | 
+30 USE USES  |  | 
+32 CONTINUE USES  |  | 
+36 MOVE USES write=A |  | 
+37 GENERATE USES iread=A | A<36 | ['use-reporting']
+38 STOP USES  |  | 

@@ -1,0 +1,44 @@
+mdr-487 differs: 1 '' m.cbl:9:2: not supported: the option SWITCH-TYPE behind the first statement of a program: its page lets it be in any $SET (HRCDRHCDIR6V), but only one before the first statement is done here, for the whole program
+mdr-502 differs: 1 '' m.cbl:9:2: not supported: the option REMAINDER behind the first statement of a program: its page lets it be in any $SET (HRCDRHCDIR96), but only one before the first statement is done here, for the whole program
+mdr-590 differs: 1 '' m.cbl:10:2: not supported: the option REMAINDER behind the first statement of a program: its page lets it be in any $SET (HRCDRHCDIR96), but only one before the first statement is done here, for the whole program
+mdr-591a differs: 1 '' m.cbl:9:2: not supported: the option REMAINDER behind the first statement of a program: its page lets it be in any $SET (HRCDRHCDIR96), but only one before the first statement is done here, for the whole program
+mdr-591b differs: 1 '' m.cbl:10:2: not supported: the option REMAINDER behind the first statement of a program: its page lets it be in any $SET (HRCDRHCDIR96), but only one before the first statement is done here, for the whole program
+mdr-591c differs: 1 '' m.cbl:5:2: not supported: the option REMAINDER behind the first statement of a program: its page lets it be in any $SET (HRCDRHCDIR96), but only one before the first statement is done here, for the whole program
+mdr-592a differs: 1 '' late.cpy:1:2: not supported: the option REMAINDER behind the first statement of a program: its page lets it be in any $SET (HRCDRHCDIR96), but only one before the first statement is done here, for the whole program
+mdr-592b differs: 1 '' m.cbl:12:2: not supported: the option REMAINDER behind the first statement of a program: its page lets it be in any $SET (HRCDRHCDIR96), but only one before the first statement is done here, for the whole program
+mdr-592c differs: 1 '' m.cbl:13:2: not supported: the option REMAINDER behind the first statement of a program: its page lets it be in any $SET (HRCDRHCDIR96), but only one before the first statement is done here, for the whole program
+mdr-593 differs: 1 '' m.cbl:22:2: not supported: the option REMAINDER behind the first statement of a program: its page lets it be in any $SET (HRCDRHCDIR96), but only one before the first statement is done here, for the whole program
+mdr-594a differs: 1 '' m.cbl:10:2: not supported: the option REMAINDER behind the first statement of a program: its page lets it be in any $SET (HRCDRHCDIR96), but only one before the first statement is done here, for the whole program
+mdr-594b differs: 1 '' m.cbl:10:2: not supported: the option REMAINDER behind the first statement of a program: its page lets it be in any $SET (HRCDRHCDIR96), but only one before the first statement is done here, for the whole program
+mdr-595a as expected
+mdr-595b differs: 1 '' m.cbl:11:1: not supported: REMAINDER with the quotient Q, as the remainder is computed with the quotient as its item has it, which can have more digits than its picture
+mdr-596a differs: 1 '' m.cbl:10:2: not supported: the option REMAINDER behind the first statement of a program: its page lets it be in any $SET (HRCDRHCDIR96), but only one before the first statement is done here, for the whole program
+mdr-596b differs: 1 '' m.cbl:10:2: not supported: the option REMAINDER behind the first statement of a program: its page lets it be in any $SET (HRCDRHCDIR96), but only one before the first statement is done here, for the whole program
+mdr-596c differs: 1 '' m.cbl:10:2: not supported: the option REMAINDER behind the first statement of a program: its page lets it be in any $SET (HRCDRHCDIR96), but only one before the first statement is done here, for the whole program
+mdr-596d differs: 1 '' m.cbl:12:2: not supported: the option REMAINDER behind the first statement of a program: its page lets it be in any $SET (HRCDRHCDIR96), but only one before the first statement is done here, for the whole program
+mdr-610a differs: 1 '' m.cbl:5:2: not supported: the option SWITCH-TYPE behind the first statement of a program: its page lets it be in any $SET (HRCDRHCDIR6V), but only one before the first statement is done here, for the whole program
+mdr-610b differs: 1 '' m.cbl:10:2: not supported: the option SWITCH-TYPE behind the first statement of a program: its page lets it be in any $SET (HRCDRHCDIR6V), but only one before the first statement is done here, for the whole program
+mdr-610c differs: 1 '' m.cbl:9:2: not supported: the option SWITCH-TYPE behind the first statement of a program: its page lets it be in any $SET (HRCDRHCDIR6V), but only one before the first statement is done here, for the whole program
+mdr-611 differs: 1 '' b.cbl:9:2: not supported: the option SWITCH-TYPE behind the first statement of a program: its page lets it be in any $SET (HRCDRHCDIR6V), but only one before the first statement is done here, for the whole program
+mdr-612 differs: 1 '' m.cbl:9:2: not supported: the option SWITCH-TYPE behind the first statement of a program: its page lets it be in any $SET (HRCDRHCDIR6V), but only one before the first statement is done here, for the whole program
+mdr-613a differs: 1 '' m.cbl:9:2: not supported: the option SWITCH-TYPE behind the first statement of a program: its page lets it be in any $SET (HRCDRHCDIR6V), but only one before the first statement is done here, for the whole program
+mdr-613b differs: 1 '' m.cbl:9:2: not supported: the option SWITCH-TYPE behind the first statement of a program: its page lets it be in any $SET (HRCDRHCDIR6V), but only one before the first statement is done here, for the whole program
+mdr-613c differs: 1 '' m.cbl:14:2: not supported: the option SWITCH-TYPE behind the first statement of a program: its page lets it be in any $SET (HRCDRHCDIR6V), but only one before the first statement is done here, for the whole program
+mdr-614a as expected
+mdr-614b differs: 1 '' m.cbl:9:2: not supported: the option SWITCH-TYPE behind the first statement of a program: its page lets it be in any $SET (HRCDRHCDIR6V), but only one before the first statement is done here, for the whole program
+mdr-620a differs: 0 'A\n' What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+mdr-620b differs: 0 'A\n' What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+mdr-620c differs: 0 'A\n' What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+mdr-621 as expected
+mdr-622a as expected
+mdr-622b as expected
+mdr-622c as expected
+mdr-623 as expected
+mdr-624 as expected
+mdr-626a as expected
+mdr-626b as expected
+mdr-626c as expected
+mdr-627a differs: 1 '' m.cbl:9:2: not supported: the option REMAINDER behind the first statement of a program: its page lets it be in any $SET (HRCDRHCDIR96), but only one before the first statement is done here, for the whole program
+mdr-627b differs: 0 'A\n3 -13\n' What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+mdr-628a as expected
+mdr-628b as expected

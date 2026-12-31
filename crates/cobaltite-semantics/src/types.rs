@@ -129,7 +129,7 @@ pub(crate) fn why_not_moved(model: &Model, id: ProgramId, targets: &HashMap<*con
     let comma = p.pictures.decimal_point_is_comma;
     let mut c = Checker { model, id, targets: targets.clone(), issues: Vec::new(), seen: HashSet::new(), comma, rules: &p.settings.rules, locals: HashMap::new() };
     if let Some(from) = arg.child_named("identifier").and_then(|n| c.operand(&n)) {
-        c.move_item(arg, &from, &to);
+        c.move_item(arg, &from, &to, None);
     } else if let Some(node) = arg.child_named("literal") {
         let l = literal(&node, comma)?;
         c.move_literal(arg, &text_of(&node), &l, &to);
@@ -750,6 +750,7 @@ impl Checker<'_> {
                     continue;
                 }
                 "moveStatement" => self.move_statement(c),
+                "readStatement" | "returnStatement" => self.into(c),
                 "initializeStatement" => self.initialize(c),
                 "addStatement" | "subtractStatement" | "multiplyStatement" | "divideStatement" => self.arithmetic(c),
                 "computeStatement" => c.children_named("qualifiedDataName").iter().for_each(|to| self.result(to, true)),
@@ -780,7 +781,7 @@ impl Checker<'_> {
             s.children_named("identifier").into_iter().filter_map(|n| self.operand(&n).map(|o| (n, o))).collect();
         if let Some(from) = s.child_named("sending").and_then(|n| self.operand(&n.child_named("identifier")?)) {
             for (node, to) in receivers {
-                self.move_item(&node, &from, &to);
+                self.move_item(&node, &from, &to, None);
             }
             return;
         }
@@ -945,14 +946,44 @@ impl Checker<'_> {
         true
     }
 
-    fn move_item(&mut self, node: &Rc<Tree>, from: &Operand, to: &Operand) {
+    /// INTO of READ and RETURN moves the record as MOVE does, if the file has one description of it and it is no group move: what cannot be
+    /// moved is told as of a MOVE (Table 51 of the Language Reference of Enterprise COBOL 6.5, pp. 417 and 418; HRLHLHPDFA02, rules 3a to 3c;
+    /// X3.23-1985 VI-104). GnuCOBOL moves characters (measured with cobc 3.2). Of a dialect whose manual was not read for INTO, which has no rule
+    /// `files.into-with-varying` (RM/COBOL, Fujitsu, Hitachi), nothing is told.
+    fn into(&mut self, s: &Rc<Tree>) {
+        if self.rules.run.surroundings == Some(cobaltite_rules::Surroundings::GnuCobol) {
+            return;
+        }
+        let Some(rule) = self.rules.run.into_with_varying else { return };
+        let into = s.child_named("into").unwrap_or_else(|| s.clone());
+        let Some(node) = ["identifier", "identifier_format2"].iter().find_map(|n| into.child_named(n)) else { return };
+        let model = self.model;
+        let Some((owner, file)) = s.child_named("fileName").and_then(|n| crate::no_rewind::described(model, self.id, text_of(&n).trim())) else { return };
+        let [record] = file.records[..] else { return };
+        let has_lines = crate::no_rewind::is_line_sequential(owner, file);
+        if crate::into::is_group_move(&model.programs[self.id], file, s, rule, has_lines) {
+            return;
+        }
+        let item = &owner.items[record];
+        let (Some(kind), Some(to)) = (kind(item), self.operand(&node)) else { return };
+        let from = Operand { text: item.name.clone().unwrap_or_else(|| "the record".to_string()), length: length(owner, record, &kind), justified: item.justified, kind };
+        let verb = if s.is_node_named("readStatement") { "READ" } else { "RETURN" };
+        let is_number = to.kind.is_calculable() || to.kind == Kind::NumericEdited;
+        // A pointer goes nowhere in another form either.
+        let has_pointer = from.kind == Kind::Pointer || to.kind == Kind::Pointer;
+        let how = (!has_pointer).then(|| crate::into::as_move(verb, "the record", is_number));
+        self.move_item(&node, &from, &to, how.as_deref());
+    }
+
+    /// `how`: what is told behind the reason, where the move is that of another statement.
+    fn move_item(&mut self, node: &Rc<Tree>, from: &Operand, to: &Operand, how: Option<&str>) {
         let (a, b) = (&from.text, &to.text);
         match self.can_move(&from.kind, &to.kind) {
             Some(true) => {}
             Some(false) => {
                 let is_pointer = to.kind == Kind::Pointer;
                 let what = if is_pointer { from.kind.name() } else { described(&from.kind) };
-                let text = format!("{a} is {what}, so it cannot be moved to {b}, which is {}", to.kind.name());
+                let text = format!("{a} is {what}, so it cannot be moved to {b}, which is {}{}", to.kind.name(), how.unwrap_or_default());
                 self.report(Certainty::Sure, ids::MOVES_KINDS, node, text);
             }
             None => {
@@ -1528,12 +1559,12 @@ impl Checker<'_> {
             match keyword_of(s, &n).as_str() {
                 "POINTER" => {
                     self.integer(&n);
-                    let page = self.string_page(["HRLHLHPDFC07", "SC27-8713-03, p. 458", "X3.23-1985, VI-131, syntax rule 5", "RM/COBOL Language Reference 12, PDF p. 441"]);
+                    let page = self.string_page(["HRLHLHPDFC07", "SC27-8713-03, p. 458", "X3.23-1985, VI-131, syntax rule 5", "RM/COBOL Language Reference 12, PDF p. 441", "ISO/IEC FCD 1989:2001, p. 542, syntax rule 5"]);
                     self.string_pointer(&n, receiver.as_ref(), "STRING", page);
                 }
                 "INTO" => {
                     self.string_receiver(&n);
-                    self.string_part(&n, "the target of STRING", ["X3.23-1985, VI-131, syntax rule 3", "RM/COBOL Language Reference 12, PDF p. 441"]);
+                    self.string_part(&n, "the target of STRING", ["X3.23-1985, VI-131, syntax rule 3", "RM/COBOL Language Reference 12, PDF p. 441", "ISO/IEC FCD 1989:2001, p. 542, syntax rule 3"]);
                     receiver = Some(n);
                 }
                 _ => self.characters_of(&n),
@@ -1550,23 +1581,26 @@ impl Checker<'_> {
         self.string_operands() != StringOperands::NotChecked
     }
 
-    /// The page of the manual of the dialect: of Micro Focus, of the Language Reference of Enterprise COBOL 6.4, of COBOL 85 and
-    /// of the Language Reference of RM/COBOL 12.
-    fn string_page(&self, pages: [&'static str; 4]) -> &'static str {
+    /// The page of the manual of the dialect: of Micro Focus, of the Language Reference of Enterprise COBOL 6.4, of COBOL 85, of the
+    /// Language Reference of RM/COBOL 12 and of the draft of the standard of 2002, which Hitachi COBOL2002 has.
+    fn string_page(&self, pages: [&'static str; 5]) -> &'static str {
         pages[match self.string_operands() {
             StringOperands::NotChecked | StringOperands::Checked => 0,
             StringOperands::GroupsAllowed => 1,
             StringOperands::NoParts => 2,
             StringOperands::NoPartsAnyPointer => 3,
+            StringOperands::NoPartsOfTarget => 4,
         }]
     }
 
     /// [ISO] "Identifier-3 must not be reference modified" (STRING, X3.23-1985, VI-131, syntax rule 3), nor what UNSTRING takes apart
-    /// (VI-136, syntax rule 7); [RM] the same (Language Reference 12, PDF pp. 441, 448).
-    fn string_part(&mut self, node: &Rc<Tree>, what: &str, pages: [&'static str; 2]) {
+    /// (VI-136, syntax rule 7); [RM] the same (Language Reference 12, PDF pp. 441, 448). [HI] Only the first: UNSTRING has no such rule in
+    /// ISO/IEC FCD 1989:2001, p. 551, so it has no page here.
+    fn string_part(&mut self, node: &Rc<Tree>, what: &str, pages: [&'static str; 3]) {
         let page = match self.string_operands() {
             StringOperands::NoParts => pages[0],
             StringOperands::NoPartsAnyPointer => pages[1],
+            StringOperands::NoPartsOfTarget if !pages[2].is_empty() => pages[2],
             _ => return,
         };
         if has_part(node) {
@@ -1648,7 +1682,7 @@ impl Checker<'_> {
         let from = s.children().into_iter().find(|c| c.is_node());
         let is_delimited = s.children().iter().any(|c| c.token().is_some_and(|t| t.text().eq_ignore_ascii_case("DELIMITED")));
         if let Some(from) = &from {
-            self.string_part(from, "what UNSTRING takes apart", ["X3.23-1985, VI-136, syntax rule 7", "RM/COBOL Language Reference 12, PDF p. 448"]);
+            self.string_part(from, "what UNSTRING takes apart", ["X3.23-1985, VI-136, syntax rule 7", "RM/COBOL Language Reference 12, PDF p. 448", ""]);
         }
         for n in s.children_named("identifier") {
             let word = keyword_of(s, &n);
@@ -1656,13 +1690,13 @@ impl Checker<'_> {
                 self.integer(&n);
             }
             if word == "POINTER" {
-                let page = self.string_page(["HRLHLHPDFC0B", "SC27-8713-03, p. 466", "X3.23-1985, VI-136, syntax rule 5", ""]);
+                let page = self.string_page(["HRLHLHPDFC0B", "SC27-8713-03, p. 466", "X3.23-1985, VI-136, syntax rule 5", "", "ISO/IEC FCD 1989:2001, p. 551, syntax rule 6"]);
                 self.string_pointer(&n, from.as_ref(), "UNSTRING", page);
             }
             // [MF] "The DELIMITER IN phrase and the COUNT IN phrase can be specified only if the DELIMITED BY phrase is specified."
             // [IBM] SC27-8713-03, p. 467; [ISO] X3.23-1985, VI-136, syntax rule 6; [RM] Language Reference 12, PDF p. 448.
             if matches!(word.as_str(), "DELIMITER" | "COUNT") && !is_delimited && self.checks_operands() {
-                let page = self.string_page(["HRLHLHPDFC0B", "SC27-8713-03, p. 467", "X3.23-1985, VI-136, syntax rule 6", "RM/COBOL Language Reference 12, PDF p. 448"]);
+                let page = self.string_page(["HRLHLHPDFC0B", "SC27-8713-03, p. 467", "X3.23-1985, VI-136, syntax rule 6", "RM/COBOL Language Reference 12, PDF p. 448", "ISO/IEC FCD 1989:2001, p. 551, syntax rule 7"]);
                 let text = format!("{word} IN {} is in an UNSTRING without DELIMITED BY, which it needs ({page})", text_of(&n));
                 self.report(Certainty::Sure, ids::STRING_DELIMITED, &n, text);
             }
@@ -1675,10 +1709,10 @@ impl Checker<'_> {
     fn function(&mut self, f: &Rc<Tree>) {
         let Some(name) = first_below(f, "functionName").map(|n| name_of(&n)).filter(|_| self.checks_operands()) else { return };
         let page = self.string_page(match name.as_str() {
-            "REVERSE" => ["HRLHLHPDF71A", "SC27-8713-03, p. 627", "X3.23a-1989, A-67", ""],
-            "UPPER-CASE" => ["HRLHLHPDF71H", "SC27-8713-03, p. 663", "ISO/IEC FCD 1989:20xx of 2010, 15.90.2", ""],
-            "LOWER-CASE" => ["HRLHLHPDF70S", "SC27-8713-03, p. 589", "X3.23a-1989, A-51", ""],
-            "TRIM" => ["GUID-9DE0BF67", "SC27-8713-03, p. 657", "", ""],
+            "REVERSE" => ["HRLHLHPDF71A", "SC27-8713-03, p. 627", "X3.23a-1989, A-67", "", "ISO/IEC FCD 1989:2001, p. 641"],
+            "UPPER-CASE" => ["HRLHLHPDF71H", "SC27-8713-03, p. 663", "ISO/IEC FCD 1989:20xx of 2010, 15.90.2", "", "ISO/IEC FCD 1989:2001, p. 654"],
+            "LOWER-CASE" => ["HRLHLHPDF70S", "SC27-8713-03, p. 589", "X3.23a-1989, A-51", "", "ISO/IEC FCD 1989:2001, p. 619"],
+            "TRIM" => ["GUID-9DE0BF67", "SC27-8713-03, p. 657", "", "", ""],
             _ => return,
         });
         if page.is_empty() {

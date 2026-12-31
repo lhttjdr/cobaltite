@@ -237,8 +237,9 @@ impl CopyInclude {
             let Some(copy) =
                 statement::parse_statement(&self.grammars, self.grammar, "copyStatement", &copy_statement, true, &mut self.dialect_uses)
             else {
-                // Probably a malformed COPY statement. (Java dropped it.)
-                self.problems.push(Problem::of_data(format!("Could not parse {}", statement::text(&copy_statement)), &copy_statement));
+                // Probably a malformed COPY statement (Java dropped it), or COPY INTO of Transact-SQL, which can have a password.
+                let text = statement::text(&copy_statement);
+                self.problems.push(Problem::of_data(format!("Could not parse {}", cobaltite_core::password::in_statement(&text)), &copy_statement));
                 self.see_all(&copy_statement);
                 self.pending.extend(copy_statement);
                 self.unshift_all(line);

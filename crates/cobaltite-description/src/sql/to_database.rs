@@ -5,7 +5,7 @@
 use super::interpreted::Answers;
 use super::database::{Answered, Failed};
 
-use super::database::{parsed_dynamic, bound, bound_dynamic, host_name_end, literal_end, makes_subprogram, national_chars, national_text, state_of_ora, Bind, BindKind, Bound, Chars, Columns, Database, Described, LobDone, LobInto, LobKind, LobOp, LobType, Returning, Scroll, TableKind, Texts};
+use super::database::{parsed_dynamic, bound, bound_dynamic, host_name_end, literal_end, makes_subprogram, national_chars, national_text, state_of_ora, Bind, BindKind, Bound, Chars, Columns, Database, Described, LobDone, LobInto, LobKind, LobOp, LobType, Parameters, Returning, Scroll, TableKind, Texts};
 use super::*;
 use crate::ItemName;
 
@@ -250,7 +250,9 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         let repeated = block && has_tables && dynamic_block && s.uses.iter().any(|h| h.occurs.is_some() && !h.arraylen.as_ref().is_some_and(|a| a.execute));
         let block_tables = block && has_tables && !repeated;
         if has_tables && !fetches_tables && !selects_tables && !changes_tables && !block_tables && !repeated {
-            return refuse("host tables other than those of FETCH, SELECT INTO, INSERT, UPDATE, DELETE, MERGE and blocks of PL/SQL");
+            let call = dynamic_block && other.is_some_and(is_call);
+            let write = if call { "; for a CALL write the block BEGIN ...; END; in its place" } else { "" };
+            return refuse(&format!("host tables other than those of FETCH, SELECT INTO, INSERT, UPDATE, DELETE, MERGE and blocks of PL/SQL{write}"));
         }
         // The rows of INSERT, UPDATE, DELETE and MERGE with tables: as many as `answered` took the
         // values of, one for each element; a scalar is the same in each (7-10).
@@ -609,7 +611,8 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             (Some(d), true) => self.ansi_returned(s.oracle.unwrap_or_default(), d)?,
             _ => Vec::new(),
         };
-        let db = &mut InText { db: &mut **self.session.database.as_mut().expect("it is opened"), texts, codes: codes.clone() };
+        let database = &mut **self.session.database.as_mut().expect("it is opened");
+        let db = &mut InText { db: database, texts, codes: codes.clone(), connection: &connection, can_ask: &mut self.session.can_ask };
         let answered: Answered<Answer> = match &s.action {
             SqlAction::Execute if first == "CONNECT" => {
                 if has("ALTER") {
@@ -788,12 +791,12 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                     Some(i) => Bound::One(binds[*i].clone()),
                     None => Bound::One(Bind { value: None, kind: returns_kind, declared: 0 }),
                 }).collect();
-                let reads = match table_reads(db, &t, &given, &[]) {
+                let mut reads = match table_reads(db, &t, &given, &[]) {
                     Ok(reads) => reads,
                     Err(e) => return finish(back, Err(e), &text),
                 };
                 let mut answers = Answers::new(self.description, &mut *self.given, names.clone());
-                match executed_block(db, &self.unspecified, &t, &mut given, &mut answers, &text)? {
+                match executed_block(db, &self.unspecified, &t, &mut given, &mut reads, &mut answers, &text)? {
                     Err(e) => Err(e),
                     Ok(_) => {
                         let sets = table_sets(back, &t, &self.unspecified, &reads, &places, &columns, &given, &hosts, &text)?;
@@ -843,12 +846,12 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                     Some(i) => binds[*i].clone(),
                     None => Bind { value: None, kind: returns_kind, declared: 0 },
                 }).collect();
-                let reads = match raw_reads(db, &t, &given.iter().map(Some).collect::<Vec<_>>(), &[]) {
+                let mut reads = match raw_reads(db, &t, &given.iter().map(Some).collect::<Vec<_>>(), &[]) {
                     Ok(reads) => reads,
                     Err(e) => return finish(back, Err(e), &text),
                 };
                 let mut answers = Answers::new(self.description, &mut *self.given, names.clone());
-                match executed_call(db, &self.unspecified, &t, &mut given, &mut answers, &text)? {
+                match executed_call(db, &self.unspecified, &t, &mut given, &mut reads, &mut answers, &text)? {
                     Err(e) => Err(e),
                     Ok(_) => {
                         let (at, gave): (Vec<usize>, Vec<Bind>) = places.iter().zip(&given).filter_map(|(p, b)| Some(((*p)?, b.clone()))).unzip();
@@ -882,10 +885,12 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             },
             SqlAction::ExecuteImmediate { .. } | SqlAction::ExecutePrepared { .. } => {
                 let (t, at) = to_bind(other.unwrap_or_default())?;
-                // The host variable of each bind variable of a block, of which USING can have one more than once. A descriptor or
-                // an SQLDA, whose values are no host variables, has no block.
-                let of_using: Vec<&str> = if is_plsql_block(&t) { at.iter().map(|&i| hosts[i].name.as_str()).collect() } else { Vec::new() };
-                if is_plsql_block(&t) {
+                // The host variable of each bind variable of a block or CALL, of which USING can have one more than once. The values of a
+                // descriptor or an SQLDA are no host variables: a block with one is refused above, and a CALL below where it gives a value.
+                let gives_back = gives_back(&t);
+                let by_descriptor = kinds_given.is_some();
+                let of_using: Vec<&str> = if gives_back && !by_descriptor { at.iter().map(|&i| hosts[i].name.as_str()).collect() } else { Vec::new() };
+                if gives_back {
                     refuse_two_places(&t, &of_using, &self.unspecified, &text)?;
                 }
                 if is_returning {
@@ -907,11 +912,11 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                     let mut ending = Ending::default();
                     // A block binds its CHARF elements as a CHAR of their bytes, with USQ051.
                     let rows = chosen_rows(&at);
-                    let charf = (is_plsql_block(&t) || words(&t).first().is_some_and(|w| w == "CALL")) && rows.iter().any(|r| charf_given(r, &t));
+                    let charf = gives_back && rows.iter().any(|r| charf_given(r, &t));
                     usq051_before(db, &self.unspecified, charf, &text)?;
                     // Asked once for all the times, where one of them has a short RAW or a NULL.
                     let asked: Vec<&Bind> = (0..at.len()).filter_map(|k| rows.iter().map(|r| &r[k]).find(|b| asks_parameter(b)).or(rows.first().map(|r| &r[k]))).collect();
-                    let reads = match raw_reads(db, &t, &asked.into_iter().map(Some).collect::<Vec<_>>(), &of_using) {
+                    let mut reads = match raw_reads(db, &t, &asked.into_iter().map(Some).collect::<Vec<_>>(), &of_using) {
                         Ok(reads) => reads,
                         Err(e) => return finish(back, Err(e), &text),
                     };
@@ -920,6 +925,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                     for (r, row) in rows.into_iter().enumerate() {
                         let mut given = row.clone();
                         let executed = db.execute(&t, &mut given);
+                        joined(&mut reads, db);
                         usq051_after(&self.unspecified, db.texts, charf, &executed, &text)?;
                         // A text bind cut by the interpreter is USQ056, before the elements take the cut values.
                         usq056_after(db, &self.unspecified, &text)?;
@@ -958,12 +964,12 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                         None => Bound::One(binds[i].clone()),
                     }).collect();
                     let names = bound_dynamic(other.unwrap_or_default()).map(|(_, n)| n).unwrap_or_default();
-                    let reads = match table_reads(db, &t, &given, &of_using) {
+                    let mut reads = match table_reads(db, &t, &given, &of_using) {
                         Ok(reads) => reads,
                         Err(e) => return finish(back, Err(e), &text),
                     };
                     let mut answers = Answers::new(self.description, &mut *self.given, names);
-                    return match executed_block(db, &self.unspecified, &t, &mut given, &mut answers, &text)? {
+                    return match executed_block(db, &self.unspecified, &t, &mut given, &mut reads, &mut answers, &text)? {
                         Err(e) => finish(back, Err(e), &text),
                         Ok(_) => {
                             let mut a = Answer::of_database(None, table_sets(back, &t, &self.unspecified, &reads, &places, &columns, &given, &hosts, &text)?, Ending::default());
@@ -975,20 +981,39 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 let mut given = chosen(&at);
                 // The bind variables of a block of dynamic SQL go by their own names.
                 let names = bound_dynamic(other.unwrap_or_default()).map(|(_, n)| n).unwrap_or_default();
-                let reads = match is_plsql_block(&t) {
+                // What a CALL gives back into a descriptor is not done yet (9-23): only one whose parameters are all IN runs.
+                let mut not_compiled = false;
+                if gives_back && by_descriptor {
+                    not_compiled = match only_read_by_call(db, &t, &given) {
+                        Ok(OnlyRead::Yes) => false,
+                        Ok(OnlyRead::NotCompiled) => true,
+                        Ok(OnlyRead::No(k)) => {
+                            return refuse(&format!(
+                                "a CALL with a descriptor or an SQLDA which gives the place-holder :{} a value, or may give it one: {NAME_IN_USING}",
+                                names.get(k).map_or("", String::as_str)
+                            ));
+                        }
+                        Ok(OnlyRead::NoSqlOnly(_)) => {
+                            return refuse(&format!(
+                                "a CALL with a descriptor or an SQLDA whose text has a function which only SQL has, as DECODE, so that the database does not tell its parameters: write the function in PL/SQL, as CASE for DECODE, and {NAME_IN_USING}"
+                            ));
+                        }
+                        Err(e) => return finish(back, Err(e), &text),
+                    };
+                }
+                let reads = match gives_back && !by_descriptor {
                     true => raw_reads(db, &t, &given.iter().map(Some).collect::<Vec<_>>(), &of_using),
                     false => Ok(Vec::new()),
                 };
-                let reads = match reads {
+                let mut reads = match reads {
                     Ok(reads) => reads,
                     Err(e) => return finish(back, Err(e), &text),
                 };
                 let mut answers = Answers::new(self.description, &mut *self.given, names);
                 // A block or CALL, which ODPI-C takes for PL/SQL: its CHARF host variables go as a CHAR of
                 // their bytes (`Oracle::bind_one`), with USQ051.
-                let plsql = is_plsql_block(&t) || words(&t).first().is_some_and(|w| w == "CALL");
-                let executed = match plsql {
-                    true => executed_call(db, &self.unspecified, &t, &mut given, &mut answers, &text)?,
+                let executed = match gives_back {
+                    true => executed_call(db, &self.unspecified, &t, &mut given, &mut reads, &mut answers, &text)?,
                     // USQ133 (`Executing::executes_query`): executed, and none of its rows is fetched.
                     false if s.oracle.is_some() && is_query(&t) => db.open(EXECUTED_QUERY, &t, &given, 0, false, &[], &[], &[]).map(|()| {
                         let _ = db.close(EXECUTED_QUERY);
@@ -998,7 +1023,10 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 };
                 match executed {
                     Err(e) => Err(e),
-                    Ok(n) if !is_plsql_block(&t) => {
+                    Ok(_) if not_compiled => return wrong(format!("{}: {text}", ran_all_the_same(NAME_IN_USING))),
+                    // Nothing comes back: each parameter is IN.
+                    Ok(_) if gives_back && by_descriptor => Ok(done(None)),
+                    Ok(n) if !gives_back => {
                         let first = words(&t).into_iter().next().unwrap_or_default();
                         Ok(match ["INSERT", "UPDATE", "DELETE", "MERGE"].contains(&first.as_str()) {
                             true => changed(&first, n, nothing_found, mode),
@@ -1524,6 +1552,9 @@ struct InText<'d> {
     db: &'d mut dyn Database,
     texts: Texts,
     codes: Codes,
+    /// The connection of the statement, and of each connection whether its user can ask for the parameters of a CALL ([`InText::can_ask`]).
+    connection: &'d str,
+    can_ask: &'d mut HashMap<String, bool>,
 }
 
 impl InText<'_> {
@@ -1557,6 +1588,8 @@ impl InText<'_> {
     }
 
     fn connect(&mut self, user: &str, password: &str, using: Option<&str>) -> Answered<()> {
+        // Another user may have other rights.
+        self.can_ask.remove(self.connection);
         self.db.connect(user, password, using).map_err(|f| self.failed(f, None))
     }
 
@@ -1573,6 +1606,23 @@ impl InText<'_> {
     fn execute_block_answered(&mut self, text: &str, binds: &mut [Bound], answers: &mut dyn cobaltite_plsql::Sql) -> Answered<u64> {
         let sent = self.chars(text)?;
         self.db.execute_block_answered(&sent, binds, answers).map_err(|f| self.failed(f, Some(text)))
+    }
+
+    /// Whether the user of the connection can have the database compile a block ([`compiled_only`]), for which it needs the right to execute
+    /// DBMS_SQL: asked with a block which compiles, once for each connection.
+    fn can_ask(&mut self) -> Answered<bool> {
+        if let Some(&can) = self.can_ask.get(self.connection) {
+            return Ok(can);
+        }
+        let can = compiled_so(self.execute(&compiling("BEGIN NULL; END;"), &mut []))?;
+        self.can_ask.insert(self.connection.to_string(), can);
+        Ok(can)
+    }
+
+    /// [`Database::parameters_of_call`].
+    fn parameters_of_call(&mut self, text: &str, binds: &[Bind]) -> Answered<Parameters> {
+        let sent = self.chars(text)?;
+        self.db.parameters_of_call(&sent, binds)
     }
 
     /// Whether the database compiles the block `text`, which does nothing, with `binds`; `false` where it cannot be asked. An error of
@@ -1983,8 +2033,19 @@ fn table_of(kind: TableKind, column: &[Bind]) -> Bound {
     Bound::Table { kind, elements: column.iter().map(|b| b.value.clone()).collect(), declared: column.first().map_or(0, |b| b.declared) }
 }
 
+/// After a block or CALL: sets those of `reads` ([`raw_reads`]) which the interpreter of PL/SQL tells as only read (`Database::read_binds`), so
+/// that [`is_taken`] and [`raw_kept`] see one list. The interpreter compiles a block once: a question before it would take the answers of the
+/// description which the block needs.
+fn joined(reads: &mut Vec<bool>, db: &mut InText<'_>) {
+    let told = db.db.read_binds();
+    reads.resize(reads.len().max(told.len()), false);
+    for (read, told) in reads.iter_mut().zip(told) {
+        *read |= told;
+    }
+}
+
 /// A block of PL/SQL with host tables, executed, with the point USQ051 ([`usq051_before`]).
-fn executed_block(db: &mut InText<'_>, levels: &[(String, String)], t: &str, given: &mut [Bound], answers: &mut dyn cobaltite_plsql::Sql, text: &str) -> Done<Answered<u64>> {
+fn executed_block(db: &mut InText<'_>, levels: &[(String, String)], t: &str, given: &mut [Bound], reads: &mut Vec<bool>, answers: &mut dyn cobaltite_plsql::Sql, text: &str) -> Done<Answered<u64>> {
     let values = given_values(t);
     let charf = given.iter().enumerate().any(|(i, b)| {
         values.get(i).copied().unwrap_or(true)
@@ -1996,6 +2057,7 @@ fn executed_block(db: &mut InText<'_>, levels: &[(String, String)], t: &str, giv
     });
     usq051_before(db, levels, charf, text)?;
     let done = db.execute_block_answered(t, given, answers);
+    joined(reads, db);
     usq051_after(levels, db.texts, charf, &done, text)?;
     usq056_after(db, levels, text)?;
     usq068_after(db, levels, text)?;
@@ -2004,10 +2066,11 @@ fn executed_block(db: &mut InText<'_>, levels: &[(String, String)], t: &str, giv
 
 /// A block of PL/SQL or CALL without host tables, executed, with the point USQ051
 /// ([`usq051_before`]).
-fn executed_call(db: &mut InText<'_>, levels: &[(String, String)], t: &str, given: &mut [Bind], answers: &mut dyn cobaltite_plsql::Sql, text: &str) -> Done<Answered<u64>> {
+fn executed_call(db: &mut InText<'_>, levels: &[(String, String)], t: &str, given: &mut [Bind], reads: &mut Vec<bool>, answers: &mut dyn cobaltite_plsql::Sql, text: &str) -> Done<Answered<u64>> {
     let charf = charf_given(given, t);
     usq051_before(db, levels, charf, text)?;
     let done = db.execute_answered(t, given, answers);
+    joined(reads, db);
     usq051_after(levels, db.texts, charf, &done, text)?;
     usq056_after(db, levels, text)?;
     usq068_after(db, levels, text)?;
@@ -2128,7 +2191,7 @@ pub(super) fn not_one_for_one(prepared: &str, names: &[String], hosts: &[&str], 
     if again.is_empty() || distinct.len() != hosts.len() {
         return format!("not supported: bind variables which are not one for one with the host variables of USING, for which the manual does not tell what happens (Pro*COBOL Programmer's Guide 10.2, 9-11): {text}");
     }
-    let is_block = is_plsql_block(prepared) || words(prepared).first().is_some_and(|w| w == "CALL");
+    let is_block = gives_back(prepared);
     let gives = match bound_dynamic(prepared) {
         Ok((t, _)) if is_block => gives(&t),
         _ => Vec::new(),
@@ -2177,7 +2240,7 @@ fn scalars(given: &[Bound]) -> Vec<Option<&Bind>> {
 /// ([`compiled_only`]; with a host table in the block, [`table_reads`]). Where it does not compile, or cannot be asked (a cursor variable
 /// in the block, the interpreter of PL/SQL), the variable counts as one which gets a value, and the rest
 /// of its data is the point USQ078 after the block (T0526). An error of the database which is not of the text of the
-/// question is one of the statement ([`compiled_so`]).
+/// question is one of the statement ([`compiled_so`]). The interpreter of PL/SQL tells it after the block ([`joined`]).
 fn raw_reads(db: &mut InText<'_>, t: &str, given: &[Option<&Bind>], hosts: &[&str]) -> Answered<Vec<bool>> {
     let gives = gives(t);
     let kinds: Option<Vec<BindKind>> = given.iter().map(|b| b.map(|b| b.kind)).collect();
@@ -2186,13 +2249,15 @@ fn raw_reads(db: &mut InText<'_>, t: &str, given: &[Option<&Bind>], hosts: &[&st
         .enumerate()
         .map(|(k, b)| match gives.get(k) {
             Some(Gives::Not) => Ok(true),
-            Some(Gives::Perhaps) if b.is_some_and(asks_parameter) || given_again(&gives, hosts, k) => {
-                let asked = kinds.as_ref().and_then(|kinds| compiled_only(t, kinds, k));
-                match asked {
-                    Some(asked) if db.db.compiles_blocks() => compiled_so(db.execute(&asked, &mut [])),
-                    _ => Ok(false),
-                }
-            }
+            Some(Gives::Perhaps) if b.is_some_and(asks_parameter) || given_again(&gives, hosts, k) => match &kinds {
+                Some(kinds) if db.db.compiles_blocks() => match as_expression(db, t, kinds, k)? {
+                    // The CALL of SQL takes a function which only SQL has, so that it runs; the question, a block of PL/SQL, tells nothing of
+                    // the parameter. Refused before the CALL runs, as a NULL text or a short VARRAW may not be only read.
+                    Expression::SqlOnly if is_call(t) => Err(Failed::Refused(SQL_ONLY_READ.into())),
+                    told => Ok(told == Expression::Fits),
+                },
+                _ => Ok(false),
+            },
             _ => Ok(false),
         })
         .collect()
@@ -2202,13 +2267,149 @@ fn raw_reads(db: &mut InText<'_>, t: &str, given: &[Option<&Bind>], hosts: &[&st
 /// string, column string", the error of a text of PL/SQL which does not compile (Database Error Messages 19). Any other error, such as a
 /// lost connection, tells nothing of the parameter, and is the program's. What cannot be asked (`Refused`) is not known, as where it does not compile.
 fn compiled_so(asked: Answered<u64>) -> Answered<bool> {
+    Ok(told_of_expression(asked)? == Expression::Fits)
+}
+
+/// What the database tells of a block with an expression in the place of a bind variable ([`compiled_only`]).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Expression {
+    /// It compiles: the bind variable is only read.
+    Fits,
+    /// PLS-00363, "expression cannot be used as an assignment target" (Database Error Messages 19): the bind variable gets a value.
+    IsAssigned,
+    /// PLS-00204, "function or pseudo-column 'DECODE' may be used inside a SQL statement only" (Database Error Messages 19): the text has a
+    /// function which only SQL has, so that the block of PL/SQL of the question cannot compile it, and tells nothing of a parameter. A SQL CALL
+    /// takes it, so that it runs (measured: design/probes/procobol-calls/call-parse.txt).
+    SqlOnly,
+    /// Another error of the compilation, ORA-06550.
+    NotCompiled,
+    /// There is no such question.
+    NotAsked,
+}
+
+/// [`compiled_so`] with what its error tells.
+fn told_of_expression(asked: Answered<u64>) -> Answered<Expression> {
     match asked {
-        Ok(_) => Ok(true),
-        Err(Failed::Database { code, .. }) if code == 6550 => Ok(false),
-        Err(Failed::Refused(_)) => Ok(false),
+        Ok(_) => Ok(Expression::Fits),
+        Err(Failed::Database { code: 6550, message, .. }) => {
+            let has = |what: &str| message.0.windows(what.len()).any(|w| w == what.as_bytes());
+            Ok(if has(PLS_00363) {
+                Expression::IsAssigned
+            } else if has(PLS_00204) {
+                Expression::SqlOnly
+            } else {
+                Expression::NotCompiled
+            })
+        }
+        Err(Failed::Refused(_)) => Ok(Expression::NotAsked),
         // Its offset would be one in the text of the question.
         Err(Failed::Database { code, message, .. }) => Err(Failed::Database { code, message, offset: None }),
     }
+}
+
+const PLS_00363: &str = "PLS-00363";
+const PLS_00204: &str = "PLS-00204";
+
+/// The refusal of a CALL with a host variable whose parameter the question does not tell, as the text has a function which only SQL has
+/// (PLS-00204), before the CALL runs.
+const SQL_ONLY_READ: &str = "not supported with a database yet: whether the CALL only reads a host variable, which the database does not tell, as its text has a function which only SQL has, as DECODE: write the function in PL/SQL, as CASE for DECODE";
+
+/// Has the database compile the block or CALL `t` with an expression in the place of the bind variable `k`.
+fn as_expression(db: &mut InText<'_>, t: &str, kinds: &[BindKind], k: usize) -> Answered<Expression> {
+    match compiled_only(t, kinds, Some(k)) {
+        Some(asked) => told_of_expression(db.execute(&asked, &mut [])),
+        None => Ok(Expression::NotAsked),
+    }
+}
+
+/// What the parameter of a bind variable of a CALL is ([`mode_of`]).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum ParameterMode {
+    In,
+    /// OUT, IN OUT, or the value of a function.
+    Gives,
+    /// The CALL compiles, or may do so, and nothing tells the parameter.
+    Unknown,
+    /// The same, as the text has a function which only SQL has (`Expression::SqlOnly`): the CALL of SQL takes it, and the question, a block of
+    /// PL/SQL, tells nothing. Refused before the CALL runs, with CASE as the remedy.
+    UnknownSqlOnly,
+    /// The CALL does not compile: executed, it has the SQLCODE of the database.
+    NotCompiled,
+}
+
+/// What the parameter of the bind variable `k` of the CALL `t` is: by the text (`gives`, [`gives`]), and for an argument of a routine by
+/// questions which have the database compile, and not execute, the block of the CALL. Where the first one does not compile for another
+/// reason than an assignment target or a function which only SQL has, `BEGIN NULL; END;` in its place tells whether this user can ask at all,
+/// as the question needs DBMS_SQL ([`InText::can_ask`]). Then the same question with a variable for each bind variable tells whether the CALL
+/// compiles: PLS-00363 can be of another argument too, as of the literal in `CALL P(1, :A)`.
+fn mode_of(db: &mut InText<'_>, t: &str, gives: &[Gives], kinds: &[BindKind], k: usize) -> Answered<ParameterMode> {
+    match gives.get(k) {
+        Some(Gives::Not) => return Ok(ParameterMode::In),
+        Some(Gives::Surely) => return Ok(ParameterMode::Gives),
+        Some(Gives::Perhaps) | None => {}
+    }
+    let where_it_compiles = match as_expression(db, t, kinds, k)? {
+        Expression::Fits => return Ok(ParameterMode::In),
+        Expression::NotAsked => return Ok(ParameterMode::Unknown),
+        Expression::SqlOnly => return Ok(ParameterMode::UnknownSqlOnly),
+        Expression::IsAssigned => ParameterMode::Gives,
+        Expression::NotCompiled if !db.can_ask()? => return Ok(ParameterMode::Unknown),
+        Expression::NotCompiled => ParameterMode::Unknown,
+    };
+    let Some(asked) = compiled_only(t, kinds, None) else { return Ok(where_it_compiles) };
+    Ok(match told_of_expression(db.execute(&asked, &mut []))? {
+        Expression::Fits | Expression::NotAsked => where_it_compiles,
+        Expression::SqlOnly => ParameterMode::UnknownSqlOnly,
+        Expression::IsAssigned | Expression::NotCompiled => ParameterMode::NotCompiled,
+    })
+}
+
+/// Whether a CALL gives none of its bind variables a value ([`only_read_by_call`]).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum OnlyRead {
+    Yes,
+    /// This one, from 0, gets a value, or may get one.
+    No(usize),
+    /// This one, from 0, may get one, and the database does not tell its parameter, as the text has a function which only SQL has.
+    NoSqlOnly(usize),
+    /// It does not compile.
+    NotCompiled,
+}
+
+/// Whether the CALL `t` with the bind variables `given` only reads them, before it runs: first by its text, which needs no question, then by
+/// its parameters, which the interpreter of PL/SQL tells itself.
+fn only_read_by_call(db: &mut InText<'_>, t: &str, given: &[Bind]) -> Answered<OnlyRead> {
+    let gives = gives(t);
+    if let Some(k) = gives.iter().position(|g| *g == Gives::Surely) {
+        return Ok(OnlyRead::No(k));
+    }
+    if gives.iter().all(|g| *g == Gives::Not) {
+        return Ok(OnlyRead::Yes);
+    }
+    match db.parameters_of_call(t, given)? {
+        Parameters::Read(reads) => return Ok(reads.iter().position(|read| !read).map_or(OnlyRead::Yes, OnlyRead::No)),
+        Parameters::NotCompiled => return Ok(OnlyRead::NotCompiled),
+        Parameters::NotTold => {}
+    }
+    let kinds: Vec<BindKind> = given.iter().map(|b| b.kind).collect();
+    for k in 0..given.len() {
+        match mode_of(db, t, &gives, &kinds, k)? {
+            ParameterMode::In => {}
+            ParameterMode::Gives | ParameterMode::Unknown => return Ok(OnlyRead::No(k)),
+            ParameterMode::UnknownSqlOnly => return Ok(OnlyRead::NoSqlOnly(k)),
+            ParameterMode::NotCompiled => return Ok(OnlyRead::NotCompiled),
+        }
+    }
+    Ok(OnlyRead::Yes)
+}
+
+/// What to write in the place of a CALL with a descriptor which gives a value.
+const NAME_IN_USING: &str = "name the host variables in USING";
+
+/// The refusal of a CALL which succeeded although the database told that it does not compile, as where its routine was created between the
+/// two. "Oracle9i rolls back changes automatically if your program terminates abnormally" (Pro*COBOL Programmer's Guide 10.2, 3-14).
+fn ran_all_the_same(remedy: &str) -> String {
+    format!("not supported: what the CALL gave its parameters, as the database compiled it when it ran, but not when it was asked: {remedy}; the CALL was executed: what it committed stays in the database, and its other changes are rolled back, as the program ends here without COMMIT")
 }
 
 /// Whether USING gives the host variable of the bind variable `k` for another place-holder too which may get a value.
@@ -2255,14 +2456,37 @@ fn without_cursors(t: &str, k: usize, cursors: &[bool]) -> String {
 
 /// The CALL `t` with `n` bind variables as a statement of PL/SQL, `CALL f(...) INTO :n` as `executing` writes it; a block as it is.
 fn as_block(t: &str, n: usize) -> String {
-    if words(t).first().is_none_or(|w| w != "CALL") {
+    if !is_call(t) {
         return t.trim_end().to_string();
     }
-    let routine = t.trim().get("CALL".len()..).unwrap_or_default().trim();
-    match routine.strip_suffix(&format!(" INTO :{n}")) {
+    let t = without_comments(t);
+    let routine = t.trim().get("CALL".len()..).unwrap_or_default().trim().trim_end_matches(';').trim_end();
+    // INTO as the program has it in dynamic SQL: in any case, and with any blanks.
+    let function = routine.strip_suffix(&format!(":{n}")).map(str::trim_end).and_then(|t| {
+        let at = t.len().checked_sub("INTO".len())?;
+        let is_word = t[..at].chars().next_back().is_none_or(|c| c.is_whitespace() || c == ')');
+        (is_word && t[at..].eq_ignore_ascii_case("INTO")).then(|| t[..at].trim_end())
+    });
+    match function {
         Some(function) => format!(":{n} := {function};"),
         None => format!("{routine};"),
     }
+}
+
+/// `text` with a blank for each of its comments, which stand before CALL, between its words and at its end. Not in quotes.
+pub(super) fn without_comments(text: &str) -> String {
+    let chars: Vec<char> = text.chars().collect();
+    let mut out = String::with_capacity(text.len());
+    let mut i = 0;
+    while i < chars.len() {
+        let end = skipped(&chars, i);
+        match (chars[i], chars.get(i + 1)) {
+            ('-', Some('-')) | ('/', Some('*')) => out.push(' '),
+            _ => out.extend(&chars[i..end]),
+        }
+        i = end;
+    }
+    out
 }
 
 /// The block `t` in a branch which is not taken, with the bind variable `k` (from 0) in parentheses: an expression, and the actual
@@ -2274,16 +2498,16 @@ fn not_reached(t: &str, k: usize) -> String {
 }
 
 /// A block of PL/SQL which has the database compile, but not execute, the block of PL/SQL (or CALL) `t`
-/// with bind variables of `kinds`, the one `k` (from 0) as an expression of its type and the others as
+/// with bind variables of `kinds`, the one `k` (from 0) as an expression of its type and the others, or without `k` all, as
 /// local variables. The actual parameter of OUT and IN OUT "must be a variable" (PL/SQL Language Reference
 /// 19, Table 8-2), PLS-00363, so that it compiles only where `t` just reads `k`. DBMS_SQL.PARSE parses a
 /// statement, and runs only DDL statements (PL/SQL Packages and Types Reference 19, GUID-9723D6EA). `None`
 /// for a text longer than a literal of PL/SQL, 32767 bytes. The block is nested in one with the local variables, so
 /// without its autonomy ([`not_autonomous`]).
-fn compiled_only(t: &str, kinds: &[BindKind], k: usize) -> Option<String> {
+fn compiled_only(t: &str, kinds: &[BindKind], k: Option<usize>) -> Option<String> {
     let t = &not_autonomous(t);
     let mut declared = String::new();
-    for (i, kind) in kinds.iter().enumerate().filter(|&(i, _)| i != k) {
+    for (i, kind) in kinds.iter().enumerate().filter(|&(i, _)| Some(i) != k) {
         let data_type = match kind {
             BindKind::Number => "NUMBER",
             BindKind::Text => "VARCHAR2(32767)",
@@ -2303,29 +2527,34 @@ fn compiled_only(t: &str, kinds: &[BindKind], k: usize) -> Option<String> {
     }
     let body = as_block(t, kinds.len());
     // No literal where another overloaded subprogram could take it (PL/SQL Language Reference 19, "Overloaded Subprograms").
-    let expression = match kinds[k] {
-        BindKind::Number => "TO_NUMBER('0')",
-        BindKind::Text => "TO_CHAR(0)",
-        BindKind::Char(_) => "'0'",
-        BindKind::National => "TO_NCHAR(0)",
-        BindKind::Date => "SYSDATE",
-        BindKind::Boolean => "TRUE",
-        BindKind::Raw => "HEXTORAW('00')",
-        BindKind::Zoned(_) => return None,
-        BindKind::Locator(LobType::Blob) => "EMPTY_BLOB()",
-        BindKind::Locator(LobType::Clob) => "EMPTY_CLOB()",
-        BindKind::Locator(LobType::Nclob) => "TO_NCLOB('0')",
-        BindKind::Locator(LobType::Bfile) => "BFILENAME('0', '0')",
+    let expression = match k.map(|k| kinds[k]) {
+        // Without one: each bind variable is a local variable.
+        None => "",
+        Some(BindKind::Number) => "TO_NUMBER('0')",
+        Some(BindKind::Text) => "TO_CHAR(0)",
+        Some(BindKind::Char(_)) => "'0'",
+        Some(BindKind::National) => "TO_NCHAR(0)",
+        Some(BindKind::Date) => "SYSDATE",
+        Some(BindKind::Boolean) => "TRUE",
+        Some(BindKind::Raw) => "HEXTORAW('00')",
+        Some(BindKind::Zoned(_)) => return None,
+        Some(BindKind::Locator(LobType::Blob)) => "EMPTY_BLOB()",
+        Some(BindKind::Locator(LobType::Clob)) => "EMPTY_CLOB()",
+        Some(BindKind::Locator(LobType::Nclob)) => "TO_NCLOB('0')",
+        Some(BindKind::Locator(LobType::Bfile)) => "BFILENAME('0', '0')",
     };
-    let body = with_binds(&body, |i| if i == k + 1 { expression.to_string() } else { format!("COBALTITE_B{i}") });
+    let body = with_binds(&body, |i| if k.is_some_and(|k| i == k + 1) { expression.to_string() } else { format!("COBALTITE_B{i}") });
     let declare = if declared.is_empty() { "" } else { "DECLARE " };
     let quoted = format!("{declare}{declared}BEGIN {body}\nEND;").replace('\'', "''");
-    (quoted.len() <= 32767).then(|| {
-        format!(
-            "DECLARE C INTEGER := DBMS_SQL.OPEN_CURSOR; BEGIN DBMS_SQL.PARSE(C, '{quoted}', DBMS_SQL.NATIVE); DBMS_SQL.CLOSE_CURSOR(C); \
-             EXCEPTION WHEN OTHERS THEN DBMS_SQL.CLOSE_CURSOR(C); RAISE; END;"
-        )
-    })
+    (quoted.len() <= 32767).then(|| compiling(&quoted))
+}
+
+/// The block which has the database compile the block `quoted`, a text of PL/SQL as a literal has it, and not execute it.
+fn compiling(quoted: &str) -> String {
+    format!(
+        "DECLARE C INTEGER := DBMS_SQL.OPEN_CURSOR; BEGIN DBMS_SQL.PARSE(C, '{quoted}', DBMS_SQL.NATIVE); DBMS_SQL.CLOSE_CURSOR(C); \
+         EXCEPTION WHEN OTHERS THEN DBMS_SQL.CLOSE_CURSOR(C); RAISE; END;"
+    )
 }
 
 /// The block `text` with blanks for each PRAGMA AUTONOMOUS_TRANSACTION, which a nested block cannot have, only a "schema-level (not nested)
@@ -3111,15 +3340,15 @@ mod tests {
             ))
         };
         assert_eq!(
-            compiled_only("BEGIN P(:1, :2, 'it''s :1'); /* :1 */ END;", &[BindKind::Raw, BindKind::Number], 0),
+            compiled_only("BEGIN P(:1, :2, 'it''s :1'); /* :1 */ END;", &[BindKind::Raw, BindKind::Number], Some(0)),
             asked("DECLARE COBALTITE_B2 NUMBER; BEGIN BEGIN P(HEXTORAW(''00''), COBALTITE_B2, ''it''''s :1''); /* :1 */ END;\nEND;")
         );
         assert_eq!(
-            compiled_only("CALL F(:1) INTO :2", &[BindKind::Raw, BindKind::Text], 0),
+            compiled_only("CALL F(:1) INTO :2", &[BindKind::Raw, BindKind::Text], Some(0)),
             asked("DECLARE COBALTITE_B2 VARCHAR2(32767); BEGIN COBALTITE_B2 := F(HEXTORAW(''00''));\nEND;")
         );
-        assert_eq!(compiled_only("CALL P(:1)", &[BindKind::Raw], 0), asked("BEGIN P(HEXTORAW(''00''));\nEND;"));
-        assert_eq!(compiled_only(&format!("BEGIN P(:1); /* {} */ END;", "x".repeat(32767)), &[BindKind::Raw], 0), None);
+        assert_eq!(compiled_only("CALL P(:1)", &[BindKind::Raw], Some(0)), asked("BEGIN P(HEXTORAW(''00''));\nEND;"));
+        assert_eq!(compiled_only(&format!("BEGIN P(:1); /* {} */ END;", "x".repeat(32767)), &[BindKind::Raw], Some(0)), None);
         assert_eq!(gives("BEGIN P(:A); :B := F(:C); G(UPPER(:D)); END;"), [Gives::Perhaps, Gives::Surely, Gives::Perhaps, Gives::Not]);
     }
 
@@ -3226,23 +3455,196 @@ mod tests {
         assert!(given_again(&gives, &[":A", ":a", ":B"], 0) && !given_again(&gives, &[":A", ":C", ":B"], 0));
     }
 
+    /// A stand-in for the database: the questions which it was asked, and its answer to each.
+    struct Stand<'a>(Vec<String>, &'a dyn Fn(&str) -> Answered<u64>);
+
+    impl Database for Stand<'_> {
+        fn at(&mut self, _: &str) {}
+        fn connect(&mut self, _: &str, _: &str, _: Option<&str>) -> Answered<()> {
+            Ok(())
+        }
+        fn execute(&mut self, text: &Chars, _: &mut [Bind]) -> Answered<u64> {
+            let text = text.ascii().expect("the questions are ASCII").to_string();
+            let answer = (self.1)(&text);
+            self.0.push(text);
+            answer
+        }
+        fn compiles_blocks(&self) -> bool {
+            true
+        }
+        fn execute_block(&mut self, _: &Chars, _: &mut [Bound]) -> Answered<u64> {
+            unreachable!("only questions")
+        }
+        fn execute_many(&mut self, _: &Chars, _: &[Vec<Bind>]) -> (u64, Answered<()>) {
+            unreachable!("only questions")
+        }
+        fn returning(&mut self, _: &Chars, _: &[Bind], _: &[Returning]) -> Answered<(u64, Vec<Vec<Option<Chars>>>)> {
+            unreachable!("only questions")
+        }
+        fn open(&mut self, _: &str, _: &Chars, _: &[Bind], _: u32, _: bool, _: &[bool], _: &[bool], _: &[bool]) -> Answered<()> {
+            unreachable!("only questions")
+        }
+        fn nationals(&mut self, _: &str, _: &[bool], _: &[bool]) -> Answered<()> {
+            unreachable!("only questions")
+        }
+        fn describe(&mut self, _: &Chars) -> Answered<Vec<Described>> {
+            unreachable!("only questions")
+        }
+        fn parse(&mut self, _: &Chars) -> Answered<()> {
+            unreachable!("only questions")
+        }
+        fn connected(&mut self) -> Answered<()> {
+            unreachable!("only questions")
+        }
+        fn scroll(&mut self, _: &str, _: Scroll, _: &[Option<LobInto>]) -> Answered<Option<(Vec<Cell>, u64)>> {
+            unreachable!("only questions")
+        }
+        fn fetch(&mut self, _: &str, _: usize, _: &[Option<LobInto>]) -> super::super::database::Fetched {
+            unreachable!("only questions")
+        }
+        fn close(&mut self, _: &str) -> Answered<()> {
+            unreachable!("only questions")
+        }
+        fn commit(&mut self) -> Answered<()> {
+            unreachable!("only questions")
+        }
+        fn rollback(&mut self) -> Answered<()> {
+            unreachable!("only questions")
+        }
+        fn disconnect(&mut self) -> Answered<()> {
+            unreachable!("only questions")
+        }
+        fn last_rowid(&self) -> Option<String> {
+            None
+        }
+        fn lob(&mut self, _: LobOp) -> Answered<LobDone> {
+            unreachable!("only questions")
+        }
+    }
+
+    /// Whether a CALL gives the place-holders of a descriptor a value (Pro*COBOL Programmer's Guide 10.2, 9-23), by its text, and by the database, which
+    /// compiles the CALL with an expression in the place of the bind variable (PL/SQL Language Reference 19, Table 8-2). A question which fails is no
+    /// CALL which fails: a user who may not execute DBMS_SQL cannot ask, which is found out once for each connection. PCN-015, PCN-031, PCN-032,
+    /// PCN-060, PCN-063 to PCN-066, PCN-070; Java has the same cases (`the_parameters_of_a_call_in_java_9_23_table_8_2` of cobaltite-java).
+    #[test]
+    fn the_parameters_of_a_call_9_23_table_8_2() {
+        let not = |pls: &str| Err(Failed::Database { code: 6550, message: format!("ORA-06550: line 1, column 7:\n{pls}").as_str().into(), offset: None });
+        let no_right = |_: &str| not("PLS-00201: identifier 'DBMS_SQL' must be declared");
+        let read = |_: &str| Ok(0);
+        let out = |t: &str| if t.contains("TO_CHAR(0)") { not("PLS-00363: expression 'TO_CHAR' cannot be used as an assignment target") } else { Ok(0) };
+        // A literal at a parameter OUT, `CALL P(1, :1)`: PLS-00363 with an expression in the place of the bind variable and without one.
+        let literal = |t: &str| if t.contains("'BEGIN NULL; END;'") { Ok(0) } else { not("PLS-00363: expression '1' cannot be used as an assignment target") };
+        let not_there = |t: &str| if t.contains("'BEGIN NULL; END;'") { Ok(0) } else { not("PLS-00201: identifier 'P' must be declared") };
+        let doubt = |t: &str| if t.contains("TO_CHAR(0)") { not("PLS-00201: identifier 'P' must be declared") } else { Ok(0) };
+        // A function which only SQL has, as DECODE (PCN-072): the question, a block of PL/SQL, has PLS-00204, and the CALL of SQL takes it.
+        let decode = |_: &str| not("PLS-00204: function or pseudo-column 'DECODE' may be used inside a SQL statement only");
+        let lost = |_: &str| Err(Failed::Database { code: 3113, message: "ORA-03113".into(), offset: None });
+        // What is told, and by how many questions, twice at one connection and then after another CONNECT.
+        let of = |answers: &dyn Fn(&str) -> Answered<u64>, call: &str, binds: usize| {
+            let given = vec![Bind { value: Some("zz".into()), kind: BindKind::Text, declared: 4 }; binds];
+            let (mut stand, mut can_ask) = (Stand(Vec::new(), answers), HashMap::new());
+            let mut told = Vec::new();
+            for time in 0..3 {
+                let asked = stand.0.len();
+                let db = &mut InText { db: &mut stand, texts: Texts(None), codes: Codes::default(), connection: "@", can_ask: &mut can_ask };
+                if time == 2 {
+                    db.connect("A", "B", None).unwrap();
+                }
+                let only = only_read_by_call(db, call, &given).map_err(|e| matches!(e, Failed::Database { code: 3113, .. }));
+                told.push((only, stand.0.len() - asked));
+            }
+            told
+        };
+        let no = |k: usize| Ok(OnlyRead::No(k));
+        let no_sql_only = |k: usize| Ok(OnlyRead::NoSqlOnly(k));
+        let p = "CALL P(:1)";
+        assert_eq!(of(&read, p, 1), [(Ok(OnlyRead::Yes), 1), (Ok(OnlyRead::Yes), 1), (Ok(OnlyRead::Yes), 1)]);
+        assert_eq!(of(&out, p, 1), [(no(0), 2), (no(0), 2), (no(0), 2)]);
+        assert_eq!(of(&literal, "CALL P(1, :1)", 1), [(Ok(OnlyRead::NotCompiled), 2), (Ok(OnlyRead::NotCompiled), 2), (Ok(OnlyRead::NotCompiled), 2)]);
+        assert_eq!(of(&decode, "CALL P(DECODE(1, 1, 2), :1)", 1), [(no_sql_only(0), 1), (no_sql_only(0), 1), (no_sql_only(0), 1)]);
+        assert_eq!(of(&no_right, p, 1), [(no(0), 2), (no(0), 1), (no(0), 2)]);
+        assert_eq!(of(&not_there, p, 1), [(Ok(OnlyRead::NotCompiled), 3), (Ok(OnlyRead::NotCompiled), 2), (Ok(OnlyRead::NotCompiled), 3)]);
+        assert_eq!(of(&doubt, p, 1), [(no(0), 3), (no(0), 2), (no(0), 3)]);
+        assert_eq!(of(&lost, p, 1), [(Err(true), 1), (Err(true), 1), (Err(true), 1)]);
+        // Two connections, one with the right and one without: each has its own answer, and CONNECT at one leaves that of the other.
+        let given = [Bind { value: Some("zz".into()), kind: BindKind::Text, declared: 4 }];
+        let (mut with, mut without, mut can_ask) = (Stand(Vec::new(), &not_there), Stand(Vec::new(), &no_right), HashMap::new());
+        let mut told = Vec::new();
+        for (connection, connects) in [("@A", false), ("@B", false), ("@A", false), ("@B", false), ("@A", true), ("@B", false), ("@A", false)] {
+            let stand = if connection == "@A" { &mut with } else { &mut without };
+            let asked = stand.0.len();
+            let db = &mut InText { db: stand, texts: Texts(None), codes: Codes::default(), connection, can_ask: &mut can_ask };
+            if connects {
+                db.connect("A", "B", None).unwrap();
+            }
+            let only = only_read_by_call(db, p, &given).unwrap();
+            told.push((only, if connection == "@A" { with.0.len() } else { without.0.len() } - asked));
+        }
+        let (a, b) = (OnlyRead::NotCompiled, OnlyRead::No(0));
+        assert_eq!(told, [(a, 3), (b, 2), (a, 2), (b, 1), (a, 3), (b, 1), (a, 2)]);
+        // By the text alone: the value of a function, and an expression.
+        assert_eq!(of(&no_right, "CALL F(:1) INTO :2", 2)[0], (no(1), 0));
+        assert_eq!(of(&no_right, "CALL P(UPPER(:1))", 1)[0], (Ok(OnlyRead::Yes), 0));
+        assert_eq!(of(&read, "CALL P(:1, :2)", 2)[0], (Ok(OnlyRead::Yes), 2));
+        // Too long for a question.
+        assert_eq!(of(&no_right, &format!("CALL P(:1, '{}')", "x".repeat(32767)), 1)[0], (no(0), 0));
+        // The CALL as the text of dynamic SQL has it, with comments, another case and other blanks.
+        for (call, block) in [
+            ("/* a */ call f(:1) into\n :2 -- b", ":2 := f(:1);"),
+            ("CALL F(:1)INTO :2", ":2 := F(:1);"),
+            ("CALL P(:1, 'INTO :2') ;", "P(:1, 'INTO :2');"),
+            ("CALL P(q'[-- it's]', :1, :2)", "P(q'[-- it's]', :1, :2);"),
+            ("BEGIN P(:1); END; ", "BEGIN P(:1); END;"),
+        ] {
+            assert_eq!(as_block(call, 2), block, "{call}");
+        }
+        assert_eq!(
+            ran_all_the_same(NAME_IN_USING),
+            "not supported: what the CALL gave its parameters, as the database compiled it when it ran, but not when it was asked: name the host variables in USING; the CALL was executed: what it committed stays in the database, and its other changes are rolled back, as the program ends here without COMMIT"
+        );
+    }
+
     /// Only ORA-06550, the error of a text of PL/SQL which does not compile (Database Error Messages 19), tells that a parameter takes no
-    /// expression (PL/SQL Language Reference 19, Table 8-2); another error is the program's.
+    /// expression (PL/SQL Language Reference 19, Table 8-2); another error is the program's. PLS-00204 is a function which only SQL has, as
+    /// DECODE: the block of the question cannot compile it, and tells no parameter (PCN-072).
     #[test]
     fn only_a_compile_error_tells_of_a_parameter_table_8_2() {
         let error = |code: i32| Failed::Database { code, message: Chars::utf8("M"), offset: None };
+        let pls = |text: &str| Failed::Database { code: 6550, message: Chars::utf8(text), offset: None };
         assert_eq!(compiled_so(Ok(0)), Ok(true));
         assert_eq!(compiled_so(Err(error(6550))), Ok(false));
         assert_eq!(compiled_so(Err(Failed::Refused("W".into()))), Ok(false));
+        assert_eq!(told_of_expression(Err(pls("PLS-00363: expression 'TO_CHAR' cannot be used as an assignment target"))), Ok(Expression::IsAssigned));
+        assert_eq!(told_of_expression(Err(pls("PLS-00204: function or pseudo-column 'DECODE' may be used inside a SQL statement only"))), Ok(Expression::SqlOnly));
+        assert_eq!(told_of_expression(Err(pls("PLS-00201: identifier 'P' must be declared"))), Ok(Expression::NotCompiled));
         for code in [3113, 4068, 1013] {
             assert_eq!(compiled_so(Err(error(code))), Err(error(code)));
         }
     }
 
+    /// A CALL whose text has a function which only SQL has, as DECODE (PCN-072): the question, a block of PL/SQL, has PLS-00204, so that a
+    /// NULL text or a short VARRAW may not be only read: refused before the CALL runs, with CASE as the remedy. A block with DECODE is no
+    /// CALL, and keeps false; a CALL with a value asks nothing.
+    #[test]
+    fn a_call_with_a_function_which_only_sql_has_table_8_2() {
+        let decode = |_: &str| Err(Failed::Database { code: 6550, message: Chars::utf8("ORA-06550:\nPLS-00204: function or pseudo-column 'DECODE' may be used inside a SQL statement only"), offset: None });
+        let asked = |text: &str, value: Option<&str>| {
+            let b = Bind { value: value.map(Into::into), kind: BindKind::Text, declared: 4 };
+            let (mut stand, mut can_ask) = (Stand(Vec::new(), &decode), HashMap::new());
+            let db = &mut InText { db: &mut stand, texts: Texts(None), codes: Codes::default(), connection: "@", can_ask: &mut can_ask };
+            let told = raw_reads(db, text, &[Some(&b)], &[]);
+            (told, stand.0.len())
+        };
+        let refusal = "not supported with a database yet: whether the CALL only reads a host variable, which the database does not tell, as its text has a function which only SQL has, as DECODE: write the function in PL/SQL, as CASE for DECODE";
+        assert_eq!(asked("CALL P(DECODE(1, 1, 2), :1)", None), (Err(Failed::Refused(refusal.into())), 1));
+        assert_eq!(asked("CALL P(DECODE(1, 1, 2), :1)", Some("zz")), (Ok(vec![false]), 0));
+        assert_eq!(asked("BEGIN P(DECODE(1, 1, 2), :1); END;", None), (Ok(vec![false]), 1));
+    }
+
     /// The question whether a parameter takes an expression, for a bind variable of each type (PL/SQL Language Reference 19, Table 8-2).
     #[test]
     fn asked_for_each_type_table_8_2() {
-        let of = |kind: BindKind| compiled_only("BEGIN P(:1); END;", &[kind], 0).unwrap();
+        let of = |kind: BindKind| compiled_only("BEGIN P(:1); END;", &[kind], Some(0)).unwrap();
         for (kind, expression) in [
             (BindKind::Number, "TO_NUMBER(''0'')"),
             (BindKind::Text, "TO_CHAR(0)"),

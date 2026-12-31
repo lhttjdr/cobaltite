@@ -277,8 +277,9 @@ fn type_of(i: &DataItem, sizes: bool) -> String {
         Usage::Display => String::new(),
         Usage::Display1 => "DISPLAY-1".into(),
         Usage::National => "NATIONAL".into(),
-        Usage::Binary => "BINARY".into(),
-        Usage::NativeBinary => "COMP-5".into(),
+        // With the number of bytes, by which two methods can differ (HRLHLHPDF40Q).
+        Usage::Binary => i.usage_bytes.map_or("BINARY".into(), |n| format!("BINARY({n})")),
+        Usage::NativeBinary => i.usage_bytes.map_or("COMP-5".into(), |n| format!("COMP-5({n})")),
         Usage::CompX => "COMP-X".into(),
         Usage::Packed => "PACKED".into(),
         Usage::Float => "COMP-1".into(),

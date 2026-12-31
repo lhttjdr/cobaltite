@@ -1,0 +1,74 @@
+pool-run: took i-028999688ff54d86c (4 other runs there)
+pool-run: 3 builds are running (t1197-screen-keys t0948-into t1192-passwords ); waiting
+pool-run: building now
+   Compiling cobaltite-semantics v0.1.0 (/home/ubuntu/src/crates/cobaltite-semantics)
+   Compiling cobaltite-ir v0.1.0 (/home/ubuntu/src/crates/cobaltite-ir)
+   Compiling cobaltite-graph v0.1.0 (/home/ubuntu/src/crates/cobaltite-graph)
+   Compiling cobaltite-lint v0.1.0 (/home/ubuntu/src/crates/cobaltite-lint)
+   Compiling cobaltite-backend v0.1.0 (/home/ubuntu/src/crates/cobaltite-backend)
+   Compiling cobaltite-interp v0.1.0 (/home/ubuntu/src/crates/cobaltite-interp)
+   Compiling cobaltite-llvm v0.1.0 (/home/ubuntu/src/crates/cobaltite-llvm)
+   Compiling cobaltite-java v0.1.0 (/home/ubuntu/src/crates/cobaltite-java)
+   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `test` profile [optimized] target(s) in 11.13s
+  Executable tests/graph_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/353ef7426cd063d4/out/graph_cases-353ef7426cd063d4)
+    Finished `test` profile [optimized] target(s) in 0.11s
+     Running tests/graph_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/353ef7426cd063d4/out/graph_cases-353ef7426cd063d4)
+
+running 1 test
+4 of 818 cases (COBALTITE_CASES)
+test cases_of_the_table ... FAILED
+
+failures:
+
+---- cases_of_the_table stdout ----
+
+thread 'cases_of_the_table' (2251504) panicked at apps/cobaltite-cli/tests/graph_cases.rs:271:5:
+1 wrong:
+DFL989 reach S1.1:RETURN-CODE<M1.1: {"M1.1", "M1.2"}
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    cases_of_the_table
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 43 filtered out; finished in 1.15s
+
+error: test failed, to rerun pass `-p cobaltite-cli --test graph_cases`
+CONTROL
+   Compiling cobaltite-semantics v0.1.0 (/home/ubuntu/src/crates/cobaltite-semantics)
+   Compiling cobaltite-ir v0.1.0 (/home/ubuntu/src/crates/cobaltite-ir)
+   Compiling cobaltite-graph v0.1.0 (/home/ubuntu/src/crates/cobaltite-graph)
+   Compiling cobaltite-lint v0.1.0 (/home/ubuntu/src/crates/cobaltite-lint)
+   Compiling cobaltite-backend v0.1.0 (/home/ubuntu/src/crates/cobaltite-backend)
+   Compiling cobaltite-interp v0.1.0 (/home/ubuntu/src/crates/cobaltite-interp)
+   Compiling cobaltite-llvm v0.1.0 (/home/ubuntu/src/crates/cobaltite-llvm)
+   Compiling cobaltite-java v0.1.0 (/home/ubuntu/src/crates/cobaltite-java)
+   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `test` profile [optimized] target(s) in 57.89s
+  Executable tests/graph_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/353ef7426cd063d4/out/graph_cases-353ef7426cd063d4)
+    Finished `test` profile [optimized] target(s) in 0.12s
+     Running tests/graph_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/353ef7426cd063d4/out/graph_cases-353ef7426cd063d4)
+
+running 1 test
+4 of 818 cases (COBALTITE_CASES)
+test cases_of_the_table ... FAILED
+
+failures:
+
+---- cases_of_the_table stdout ----
+
+thread 'cases_of_the_table' (2308080) panicked at apps/cobaltite-cli/tests/graph_cases.rs:271:5:
+2 wrong:
+DFL988 reach M1.2:Z<M1.3: {"M1.1", "M1.3"}
+DFL989 reach S1.1:RETURN-CODE<M1.1: {"M1.2"}
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    cases_of_the_table
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 43 filtered out; finished in 2.15s
+
+error: test failed, to rerun pass `-p cobaltite-cli --test graph_cases`
+pool-run: sccache: Compile requests 22 Cache hits 9 Cache misses 9 Non-cacheable calls 4 

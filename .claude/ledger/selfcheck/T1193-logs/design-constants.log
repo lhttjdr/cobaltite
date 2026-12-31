@@ -1,0 +1,65 @@
+## t1 g0
+core/t1.cbl:6:11: level 05 item without a level 01 item
+core/t1.cbl:7:11: level 05 item without a level 01 item
+## t1 g2
+core/t1.cbl:6:11: VALUE cannot be given in A, which is in a type
+core/t1.cbl:7:11: VALUE cannot be given in B, which is in a type
+## t2 g0
+core/t2.cbl:6:11: VALUE cannot be given in A, which is in a type
+## t2 g2
+core/t2.cbl:6:11: VALUE cannot be given in A, which is in a type
+## t3 g0
+core/t3.cbl:6:11: level 05 item without a level 01 item
+## t3 g2
+core/t3.cbl:5:22: GLOBAL cannot be given beside TYPEDEF
+core/t3.cbl:6:11: VALUE cannot be given in A, which is in a type
+## t4 g0
+core/t4.cbl:5:30: GLOBAL cannot be given beside TYPEDEF
+core/t4.cbl:6:11: VALUE cannot be given in A, which is in a type
+## t4 g2
+core/t4.cbl:5:30: GLOBAL cannot be given beside TYPEDEF
+core/t4.cbl:6:11: VALUE cannot be given in A, which is in a type
+## t5 g0
+core/t5.cbl:6:11: VALUE cannot be given in A, which is in a type
+## t5 g2
+core/t5.cbl:6:11: VALUE cannot be given in A, which is in a type
+## t6 g0
+core/t6.cbl:6:11: level 05 item without a level 01 item
+## t6 g2
+[ ]
+## t7 g0
+[A]
+## t7 g2
+[A]
+## t8 g0
+[ ]
+## t8 g2
+[ ]
+## t9 g0
+core/t9.cbl:9:24: not supported: N
+## t9 g2
+core/t9.cbl:9:24: not supported: N
+## ta g0
+core/ta.cbl:6:11: level 05 item without a level 01 item
+core/ta.cbl:9:24: A OF V is not defined
+## ta g2
+core/ta.cbl:6:11: VALUE cannot be given in A, which is in a type
+core/ta.cbl:9:24: not supported: A is given a value, and it is in an item of the group type T, which is described with CONSTANT (HRLHLHPDF40Q): leave CONSTANT out of the type (UDT075 unspecified.data.constant-of-group-type-mf, unknown: whether an item whose USAGE is a group TYPEDEF with CONSTANT is a constant is not settled by the manuals (searched: docs/evidence/micro-focus.md#mf-constant-address-redefines-01: HRLHLHPDF40Q and bbu1742952254820 give an item of an elementary type the attributes of the type, and one of a group type an identical structure, without telling of the clauses at the type itself; bfc1742953038379 allows CONSTANT with TYPEDEF); [unspecified] in cobaltite.toml or --unspecified UDT075=<level> accepts it with unguaranteed)
+## tb g0
+core/tb.cbl:6:11: level 05 item without a level 01 item
+## tb g2
+core/tb.cbl:9:23: not supported: G is given a value, and V, which would change, is an item of the group type T, which is described with CONSTANT (HRLHLHPDF40Q): leave CONSTANT out of the type (UDT075 unspecified.data.constant-of-group-type-mf, unknown: whether an item whose USAGE is a group TYPEDEF with CONSTANT is a constant is not settled by the manuals (searched: docs/evidence/micro-focus.md#mf-constant-address-redefines-01: HRLHLHPDF40Q and bbu1742952254820 give an item of an elementary type the attributes of the type, and one of a group type an identical structure, without telling of the clauses at the type itself; bfc1742953038379 allows CONSTANT with TYPEDEF); [unspecified] in cobaltite.toml or --unspecified UDT075=<level> accepts it with unguaranteed)
+## today c1
+pa/c1.cbl:11:23: not yet: INITIALIZE of G, in which V1 would have to keep its value, as its type T is described with CONSTANT (HRLHLHPDF90B, HRLHLHPDF40Q): initialize the other items of G
+## today c2
+pa/c2.cbl:11:23: not yet: INITIALIZE of G, in which V1 would have to keep its value, as its type T is described with CONSTANT (HRLHLHPDF90B, HRLHLHPDF40Q): initialize the other items of G
+## today c3
+pa/c3.cbl:11:23: not yet: INITIALIZE of G, in which V1 would have to keep its value, as its type T is described with CONSTANT (HRLHLHPDF90B, HRLHLHPDF40Q): initialize the other items of G
+## today c5
+pa/c5.cbl:11:23: V1 cannot be given a value, as its type T is described with CONSTANT (HRLHLHPDF40Q): leave CONSTANT out of the type, or move V1 to another item and change that
+## today c8
+pa/c8.cbl:11:23: not yet: INITIALIZE of G, in which V1 would have to keep its value, as its type T is described with CONSTANT (HRLHLHPDF90B, HRLHLHPDF40Q): initialize the other items of G
+## today c12
+pa/c12.cbl:12:23: G cannot be given a value, as V1, which shares its storage and whose type T is described with CONSTANT, would change (HRLHLHPDF40Q): leave CONSTANT out of the type, or change items beside V1
+## today c13
+pa/c13.cbl:10:23: not yet: INITIALIZE of G, in which V1 would have to keep its value, as its type T is described with CONSTANT (HRLHLHPDF90B, HRLHLHPDF40Q): initialize the other items of G

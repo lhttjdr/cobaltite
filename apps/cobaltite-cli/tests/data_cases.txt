@@ -15752,3 +15752,242 @@ END PROGRAM S.
 00000007
 --- items
 I=1
+=== DAT-903 The same copybooks where nothing is redefined; the redefinition is behind them (HRLHLHPDF40K, HRLHLHPDF40R (ED 2.1 en); HRLHLHCOMP02 (ED 2.1 en))
+--- options --preprocess -I ..
+--- status 0 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 P.
+   COPY PARTS.
+01 D REDEFINES P PIC X(6).
+01 R
+   COPY PICV.
+PROCEDURE DIVISION.
+    DISPLAY D
+    DISPLAY R
+    STOP RUN.
+END PROGRAM M.
+--- file PARTS.cpy
+   05 Y PIC 9(4) VALUE 2026.
+   05 M PIC 99 VALUE 12.
+--- file PICV.cpy
+PIC 9(4) VALUE 1.
+--- out
+202612
+0001
+--- items
+P=6 Y=4 D=6 R=4
+=== DAT-904 CASE, an EXTERNAL record in M, "sub" and "SUB", with MOVE in the first program in place of a VALUE (HRLHLHPDF409 (ED 2.1 en); HRCDRHCDIR1R (ED 2.1 ja))
+--- status 0 run yes compiled yes java yes check yes graph yes
+$SET CASE
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 COUNTERS EXTERNAL.
+   05 RUN-NO PIC 9(4).
+PROCEDURE DIVISION.
+    MOVE 1 TO RUN-NO
+    CALL "sub"
+    CALL "SUB"
+    DISPLAY RUN-NO
+    STOP RUN.
+END PROGRAM M.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. "sub".
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 COUNTERS EXTERNAL.
+   05 RUN-NO PIC 9(4).
+PROCEDURE DIVISION.
+    ADD 1 TO RUN-NO
+    GOBACK.
+END PROGRAM "sub".
+IDENTIFICATION DIVISION.
+PROGRAM-ID. "SUB".
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 COUNTERS EXTERNAL.
+   05 RUN-NO PIC 9(4).
+PROCEDURE DIVISION.
+    ADD 10 TO RUN-NO
+    GOBACK.
+END PROGRAM "SUB".
+--- out
+0012
+--- items
+COUNTERS=4 RUN-NO=4 program:SUB program:SUB~2
+=== DAT-906 VALUE NULL of a pointer which redefines PIC X(8) (HRLHLHPDF40K, HRLHLHPDF40R (ED 2.1 en))
+--- status stops run yes compiled yes java yes check yes graph n/a
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 B PIC X(8).
+01 P REDEFINES B PROCEDURE-POINTER VALUE NULL.
+PROCEDURE DIVISION.
+    IF P = NULL DISPLAY "null" END-IF
+    SET P TO ENTRY "S"
+    CALL P
+    SET P TO ENTRY "SQLADR"
+    IF P NOT = NULL DISPLAY "address" END-IF
+    CALL P
+    DISPLAY "never"
+    STOP RUN.
+END PROGRAM M.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. S.
+PROCEDURE DIVISION.
+    DISPLAY "S"
+    GOBACK.
+END PROGRAM S.
+--- out
+--- told
+P cannot have VALUE, as it redefines B (HRLHLHPDF40K, HRLHLHPDF40R): leave VALUE out, and give the value with a statement, such as SET
+=== DAT-907 A VALUE with a tab in a redefinition (HRCDRHCDIRCE (VC 11.0 ja); HRLHLHPDF40R (ED 2.1 en))
+--- status stops run yes compiled yes java yes check yes graph n/a
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 D PIC X(12).
+01 P REDEFINES D.
+   05 F PIC X(12) VALUE "A	B".
+   88 IS-AB VALUE "A	B".
+PROCEDURE DIVISION.
+    MOVE "A	B" TO D
+    DISPLAY D "|"
+    STOP RUN.
+END PROGRAM M.
+--- out
+--- told
+F cannot have VALUE, as P, which it is in, redefines D (HRLHLHPDF40K, HRLHLHPDF40R): leave VALUE out, and give it to D
+=== DAT-908 That VALUE at the redefined item, and MOVE of a literal with a tab in another column (HRCDRHCDIRCE (VC 11.0 ja); HRLHLHPDF40R (ED 2.1 en))
+--- status 0 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 D PIC X(12) VALUE "A	B".
+01 P REDEFINES D.
+   05 F PIC X(12).
+   88 IS-AB VALUE "A	B".
+PROCEDURE DIVISION.
+    DISPLAY D "|"
+    MOVE "A	B" TO D
+    DISPLAY D "|"
+    STOP RUN.
+END PROGRAM M.
+--- out
+A B         |
+A     B     |
+--- items
+D=12 F=12
+=== DAT-902 VALUE in entries, and in the part of an entry, of copybooks, copied under and into a redefinition (HRLHLHPDF40K, HRLHLHPDF40R (ED 2.1 en); HRLHLHCOMP02 (ED 2.1 en))
+--- options --preprocess -I ..
+--- status stops run yes compiled yes java yes check yes graph n/a
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 D PIC X(6).
+01 P REDEFINES D.
+   COPY PARTS.
+01 Q PIC X(4).
+01 R REDEFINES Q
+   COPY PICV.
+PROCEDURE DIVISION.
+    DISPLAY "ran"
+    STOP RUN.
+END PROGRAM M.
+--- file PARTS.cpy
+   05 Y PIC 9(4) VALUE 2026.
+   05 M PIC 99 VALUE 12.
+--- file PICV.cpy
+PIC 9(4) VALUE 1.
+--- out
+--- told
+Y cannot have VALUE, as P, which it is in, redefines D
+=== DAT-905 The same with the VALUE left in "SUB" (HRLHLHPDF409 (ED 2.1 en); HRCDRHCDIR1R (ED 2.1 ja))
+--- status stops run yes compiled yes java yes check yes graph n/a
+$SET CASE
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 COUNTERS EXTERNAL.
+   05 RUN-NO PIC 9(4).
+PROCEDURE DIVISION.
+    MOVE 1 TO RUN-NO
+    CALL "sub"
+    CALL "SUB"
+    DISPLAY RUN-NO
+    STOP RUN.
+END PROGRAM M.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. "sub".
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 COUNTERS EXTERNAL.
+   05 RUN-NO PIC 9(4).
+PROCEDURE DIVISION.
+    ADD 1 TO RUN-NO
+    GOBACK.
+END PROGRAM "sub".
+IDENTIFICATION DIVISION.
+PROGRAM-ID. "SUB".
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 COUNTERS EXTERNAL.
+   05 RUN-NO PIC 9(4) VALUE 5.
+PROCEDURE DIVISION.
+    ADD 10 TO RUN-NO
+    GOBACK.
+END PROGRAM "SUB".
+--- out
+--- told
+RUN-NO cannot have VALUE, as COUNTERS, which it is in, is EXTERNAL
+=== DAT-909 A program with CALL "CBLTDLI", which sends a redefined area with VALUE at its LL (HRLHLHPDF40K, HRLHLHPDF40R (ED 2.1 en))
+--- status stops run yes compiled yes java yes check yes graph n/a
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 ISR PIC X(4) VALUE "ISRT".
+01 AREA-X PIC X(40).
+01 SEG REDEFINES AREA-X.
+   05 LL PIC S9(4) COMP VALUE 9.
+   05 ZZ PIC XX.
+   05 TXT PIC X(36).
+01 GUF PIC X(4) VALUE "GU". 01 M PIC X(40).
+01 OUT-E EXTERNAL.
+   05 LL-E PIC S9(4) COMP.
+   05 ZZ-E PIC XX.
+   05 TXT-E PIC X(5).
+LINKAGE SECTION.
+01 IOPCB PIC X(64). 01 ALTPCB PIC X(12). 01 MODPCB PIC X(12). 01 DBPCB PIC X(41).
+PROCEDURE DIVISION USING IOPCB ALTPCB MODPCB DBPCB.
+    CALL "CBLTDLI" USING GUF IOPCB M
+    MOVE 9 TO LL MOVE LOW-VALUES TO ZZ MOVE "FIRST" TO TXT
+    CALL "CBLTDLI" USING ISR ALTPCB AREA-X
+    MOVE 9 TO LL-E MOVE LOW-VALUES TO ZZ-E CALL "FILL"
+    CALL "CBLTDLI" USING ISR IOPCB OUT-E
+    DISPLAY "[" ALTPCB(11:2) "][" IOPCB(11:2) "]"
+    GOBACK.
+END PROGRAM M.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. FILL.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 OUT-E EXTERNAL.
+   05 FILLER PIC X(4).
+   05 TXT-F PIC X(5).
+PROCEDURE DIVISION.
+    MOVE "OTHER" TO TXT-F
+    GOBACK.
+END PROGRAM FILL.
+--- out
+--- told
+LL cannot have VALUE, as SEG, which it is in, redefines AREA-X

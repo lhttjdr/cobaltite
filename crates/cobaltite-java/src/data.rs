@@ -134,15 +134,9 @@ pub(crate) fn number_of_item(p: &Program, item: ItemId) -> Option<Number> {
     // As the intermediate representation has them: COMP-5 and COMP-X which keep the last bytes, and
     // BINARY (n) of Micro Focus with n bytes.
     let wrapped = |is_little| Repr::Wrapped { is_little: is_little && p.is_little_endian };
-    if let (Some(_), Usage::Other(text)) = (i.usage.given_bytes(), &i.usage) {
+    if i.usage_bytes.is_some() {
         let picture = i.picture.as_ref().filter(|x| x.category == Category::Numeric && !i.blank_when_zero)?;
-        let is_native = matches!(text.split('(').next().unwrap_or_default().trim(), "COMP-5" | "COMPUTATIONAL-5");
-        let repr = match (is_native, p.cuts_binaries, p.wraps_binaries) {
-            (true, _, true) => wrapped(true),
-            (true, _, false) => native,
-            (false, true, _) => Repr::Binary,
-            (false, false, _) => Repr::WholeBinary,
-        };
+        let repr = cobaltite_ir::binary_repr(&i.usage, p.cuts_binaries, p.wraps_binaries, p.is_little_endian)?;
         return Some(Number { repr, digits: picture.digits, scale: picture.scale, signed: picture.signed, signs: Signs::Ascii });
     }
     if p.wraps_binaries && matches!(i.usage, Usage::NativeBinary | Usage::CompX) {
@@ -965,10 +959,10 @@ impl<'a> Translator<'a> {
             let java = if self.ir.return_code.size == 8 { "long" } else { "int" };
             let access = if self.is_called() { "" } else { "private " };
             fields.push(format!("    {access}{java} returnCode;"));
-            if self.ir.follows_statuses {
-                fields.push("    /** What a routine for byte-stream files did not tell of RETURN-CODE is marked here (UCA051, UCA053). */".into());
-                fields.push(format!("    {access}final Cobol.Area {} = new Cobol.Area(1);", crate::library::CODE_MARKS));
-            }
+            // The marks of its bytes: what a routine for byte-stream files did not tell (UCA051, UCA053), and what a move of
+            // characters carries to RETURN-CODE (a group move, or one from a record which READ left undefined).
+            fields.push("    /** The marks of the bytes of RETURN-CODE. */".into());
+            fields.push(format!("    {access}final Cobol.Area {} = new Cobol.Area({});", crate::library::CODE_MARKS, self.ir.return_code.size));
         }
         if self.program.parent.is_none() {
             fields.extend(self.markup_registers.iter().map(|name| format!("    private int {name};")));

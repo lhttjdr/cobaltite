@@ -1,0 +1,124 @@
+MF a1 | ACCEPT A FROM B
+    graph: ACCEPT write:A write:B
+    check + remark: A is given a value, but it is never used [DAT001]
+    check + remark: B is given a value, but it is never used [DAT001]
+MF a2 | DISPLAY A UPON B
+    graph: DISPLAY any:B read:A
+MF a3 | ACCEPT A FROM CONSOLE
+    graph: ACCEPT write:A
+    check + remark: A is given a value, but it is never used [DAT001]
+MF a4 | DISPLAY A UPON CONSOLE
+    graph: DISPLAY read:A
+MF a5 | SPECIAL-NAMES. CONSOLE IS KONS. ##@@ACCEPT A FROM KONS
+    graph: ACCEPT write:A
+    check + remark: A is given a value, but it is never used [DAT001]
+MF a6 | SPECIAL-NAMES. CONSOLE IS KONS. ##@@DISPLAY A UPON KONS
+    graph: DISPLAY read:A
+MF a7 | ACCEPT A FROM NOPE
+    graph: ACCEPT write:A
+    check + problem: NOPE is not defined
+    check + remark: A is given a value, but it is never used [DAT001]
+MF a8 | DISPLAY A UPON NOPE
+    graph: DISPLAY read:A
+    check + problem: NOPE is not defined
+MF a9 | SPECIAL-NAMES. CONSOLE IS B. ##@@ACCEPT A FROM B
+    graph: ACCEPT any:B write:A
+    check + problem: B is ambiguous: it has 2 definitions
+    check + remark: A is given a value, but it is never used [DAT001]
+MF b1 | CALL N "S"
+    graph: CALL any:N unknown=not-found
+MF b2 | WRITE R1 AFTER ADVANCING N
+    graph: WRITE read:N read:R1 write(i):FS1
+MF b3 | WRITE R1 AFTER ADVANCING N LINES
+    graph: WRITE read:N read:R1 write(i):FS1
+MF b4 | WRITE R1 AFTER ADVANCING A
+    graph: WRITE read:A read:R1 write(i):FS1
+MF b5 | ENTRY N "E1"
+    graph: ENTRY any:N
+MF b6 | SPECIAL-NAMES. CALL-CONVENTION 3 IS N. ##@@CALL N "S"
+    graph: CALL any:N unknown=not-found
+    check + problem: N is ambiguous: it has 2 definitions
+MF b7 | SPECIAL-NAMES. CALL-CONVENTION 3 IS N. ##@@ENTRY N "E1"
+    graph: ENTRY any:N
+    check + problem: N is ambiguous: it has 2 definitions
+MF b8 | SEND CDO FROM A WITH EMI AFTER ADVANCING N
+    graph: SEND read:A read:N
+    check + problem: CDO is not defined
+MF+MS c1 | EXHIBIT A UPON B
+    graph: EXHIBIT any:B read:A
+IBM d1 | ACCEPT A FROM B
+    graph: ACCEPT write:A write:B
+    check + remark: A is given a value, but it is never used [DAT001]
+    check + remark: B is given a value, but it is never used [DAT001]
+IBM d2 | DISPLAY A UPON B
+    graph: DISPLAY any:B read:A
+IBM d3 | WRITE R1 AFTER ADVANCING N
+    graph: WRITE read:N read:R1 write(i):FS1
+GC e1 | ACCEPT A FROM B
+    graph: ACCEPT write:A write:B
+    check + remark: A is given a value, but it is never used [DAT001]
+    check + remark: B is given a value, but it is never used [DAT001]
+GC e2 | DISPLAY A UPON B
+    graph: DISPLAY any:B read:A
+GC e3 | CALL N "S"
+    graph: CALL any:N unknown=not-found
+GC e4 | WRITE R1 AFTER ADVANCING N
+    graph: WRITE read:N read:R1 write(i):FS1
+GC e5 | ENTER C "f" OF B USING A
+    graph: ENTER any:A write:B
+    check + remark: B is given a value, but it is never used [DAT001]
+RM f1 | ACCEPT A FROM B
+    graph: ACCEPT write:A write:B
+    check + remark: A is given a value, but it is never used [DAT001]
+    check + remark: B is given a value, but it is never used [DAT001]
+RM f2 | DISPLAY A UPON B
+    graph: DISPLAY any:B read:A
+ACU g1 | ACCEPT A FROM B
+    graph: ACCEPT write:A write:B
+    check + remark: A is given a value, but it is never used [DAT001]
+    check + remark: B is given a value, but it is never used [DAT001]
+ACU g2 | DISPLAY A UPON B
+    graph: DISPLAY any:B read:A
+ACU g3 | CALL N "S"
+    graph: CALL any:N unknown=not-found
+FUJITSU h1 | ACCEPT A FROM B
+    graph: ACCEPT write:A write:B
+    check + remark: A is given a value, but it is never used [DAT001]
+    check + remark: B is given a value, but it is never used [DAT001]
+FUJITSU h2 | DISPLAY A UPON B
+    graph: DISPLAY any:B read:A
+HITACHI i1 | ACCEPT A FROM B
+    graph: ACCEPT write:A write:B
+    check + remark: A is given a value, but it is never used [DAT001]
+    check + remark: B is given a value, but it is never used [DAT001]
+HITACHI i2 | DISPLAY A UPON B
+    graph: DISPLAY any:B read:A
+HITACHI i3 | ACCEPT A FROM B SHIFT N
+    graph: NO STATEMENT
+HITACHI i4 | REPLY A UPON B
+    graph: REPLY any:A any:B
+HITACHI i5 | DISPLAY A UPON B LINE N
+    graph: DISPLAY any:B read:A read:N
+ILE j1 | ACCEPT A FROM B
+    graph: ACCEPT write:A write:B
+    check + remark: A is given a value, but it is never used [DAT001]
+    check + remark: B is given a value, but it is never used [DAT001]
+ILE j2 | DISPLAY A UPON B
+    graph: DISPLAY any:B read:A
+TANDEM k1 | ACCEPT A FROM B
+    graph: ACCEPT write:A write:B
+    check + remark: A is given a value, but it is never used [DAT001]
+    check + remark: B is given a value, but it is never used [DAT001]
+TANDEM k2 | DISPLAY A UPON B
+    graph: DISPLAY any:B read:A
+TANDEM k3 | ENTER C "f" OF B USING A
+    graph: ENTER any:A write:B
+    check + remark: B is given a value, but it is never used [DAT001]
+TANDEM k4 | CALL "S" OF B USING A
+    graph: CALL any:B update:A unknown=not-found
+ISO l1 | ACCEPT A FROM B
+    graph: ACCEPT write:A write:B
+    check + remark: A is given a value, but it is never used [DAT001]
+    check + remark: B is given a value, but it is never used [DAT001]
+ISO l2 | DISPLAY A UPON B
+    graph: DISPLAY any:B read:A

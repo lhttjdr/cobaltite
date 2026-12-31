@@ -44,6 +44,37 @@ pub fn whole_word_of(node: &Tree) -> Option<String> {
     is_cut.then(|| tokens.iter().filter(|t| counts(t) || t.has_tag(Tag::CUT_OFF)).map(|t| t.text()).collect())
 }
 
+/// The text of `tokens`, a part of the statement `statement` of EXEC SQL, with `***` for each password in it. Whether something is one is
+/// known by the whole statement: `'U'; 'p'` alone is not known to be of OPENROWSET.
+pub fn without_passwords(statement: &Tree, tokens: &[TokenRef]) -> String {
+    let mut in_whole: HashMap<*const Token, Range<usize>> = HashMap::new();
+    let whole = join(&statement.tokens_after_preprocessing(), &mut |t, place| {
+        in_whole.insert(Rc::as_ptr(t), place);
+    });
+    let mut own: Vec<(Option<Range<usize>>, Range<usize>)> = Vec::new();
+    let text = join(tokens, &mut |t, place| own.push((in_whole.get(&Rc::as_ptr(t)).cloned(), place)));
+    let mut places: Vec<Range<usize>> = Vec::new();
+    let of_whole = cobaltite_core::password::places(&whole);
+    for hidden in &of_whole {
+        let part = |(w, o): &(Option<Range<usize>>, Range<usize>)| {
+            let w = w.as_ref()?;
+            let (start, end) = (hidden.start.max(w.start), hidden.end.min(w.end));
+            (start < end).then(|| o.start + start - w.start..o.start + end - w.start)
+        };
+        let mut parts = own.iter().filter_map(part);
+        if let Some(first) = parts.next() {
+            places.push(first.start..parts.last().map_or(first.end, |l| l.end));
+        }
+    }
+    // What COPY or REPLACE changed is not in the whole statement: it is read alone, and if that has a password, each literal can be it.
+    if own.iter().any(|(w, _)| w.is_none()) {
+        places.extend(cobaltite_core::password::places_with(&text, !of_whole.is_empty()));
+        places.sort_by_key(|p| (p.start, p.end));
+        places.dedup_by(|p, before| p.start < before.end && { before.end = before.end.max(p.end); true });
+    }
+    cobaltite_core::password::with_places_hidden(&text, &places)
+}
+
 /// `placed` gets each token which is in the text, with its place there.
 fn join(tokens: &[TokenRef], placed: &mut dyn FnMut(&TokenRef, Range<usize>)) -> String {
     let mut s = String::new();
@@ -549,11 +580,11 @@ impl NotUnderstood {
         if self.within.is_node_named("connectStatement") || self.within.ancestor("connectStatement").is_some() {
             return "***".into();
         }
-        let text = join(&self.tokens, &mut |_, _| {});
-        if self.within.is_node_named("execSQLStatement") || self.within.ancestor("execSQLStatement").is_some() {
-            return cobaltite_core::password::in_statement(&text).into_owned();
+        let is_sql = |n: &Rc<Tree>| n.is_node_named("execSQLStatement");
+        match Some(self.within.clone()).filter(is_sql).or_else(|| self.within.ancestor("execSQLStatement")) {
+            Some(statement) => without_passwords(&statement, &self.tokens),
+            None => join(&self.tokens, &mut |_, _| {}),
         }
-        text
     }
 
     /// What a message adds to it: "; " and more, or nothing.

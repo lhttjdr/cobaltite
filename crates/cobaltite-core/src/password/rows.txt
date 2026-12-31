@@ -1,0 +1,115 @@
+# Where the statements of SQL Server and Db2 have a password. `CobolSql.java` has the same rows (`SecretRows.ROWS`); a test of
+# cobaltite-java compares both. The forms are in tests/data/sqlserver-db2-passwords.txt.
+#
+# assigned NAME        the value of NAME = value
+# option NAME          the value after NAME without =, a literal or a host variable
+# parameter PART       a parameter or variable with PART in its name has one: @PART
+# function NAME        NAME(...) is given one
+# procedure NAME       EXEC NAME ... and CALL NAME(...) are given one, beside each sp_... and xp_... which is not harmless
+# text NAME            a procedure which is given the text of a statement
+# harmless NAME        a system procedure without a password or a text which is executed
+#
+# Transact-SQL reference, statements: CREATE and ALTER of LOGIN, USER, APPLICATION ROLE, MASTER KEY, CERTIFICATE, ASYMMETRIC KEY and
+# SYMMETRIC KEY; OPEN MASTER KEY and SYMMETRIC KEY; BACKUP and RESTORE of keys and certificates; ADD SIGNATURE; BACKUP and RESTORE
+assigned PASSWORD
+# ALTER LOGIN, ALTER USER; ALTER SERVICE MASTER KEY
+assigned OLD_PASSWORD
+assigned NEW_PASSWORD
+# RESTORE
+assigned MEDIAPASSWORD
+# CREATE and ALTER of CREDENTIAL and DATABASE SCOPED CREDENTIAL, COPY INTO
+assigned SECRET
+# The keyword of ODBC, in a connection string which something else than a clause of these is given
+assigned PWD
+# CREATE SYMMETRIC KEY: "Anyone with these values can re-create the key and decrypt your data"
+assigned KEY_SOURCE
+assigned IDENTITY_VALUE
+# Db2: SET ENCRYPTION PASSWORD (z/OS 12, PDF p. 2316; 11.5, PDF p. 1881), whose = can be left out; CREATE SERVER (11.5, p. 1379)
+option PASSWORD
+# CREATE and ALTER USER MAPPING (11.5, pp. 1563, 953)
+option REMOTE_PASSWORD
+# CREATE SERVER for OLE DB (11.5, p. 1227), CREATE FUNCTION for an OLE DB table (EXTERNAL NAME 'server!rowset!connectstring')
+option CONNECTSTRING
+option EXTERNAL NAME
+# The parameters of the system stored procedures of SQL Server
+parameter PASSW
+parameter PWD
+parameter PASSPHRASE
+parameter SECRET
+parameter PROVSTR
+parameter PROVIDER_STRING
+# Transact-SQL reference, functions
+function PWDENCRYPT
+function PWDCOMPARE
+function ENCRYPTBYPASSPHRASE
+function DECRYPTBYPASSPHRASE
+function CERTPRIVATEKEY
+function DECRYPTBYASYMKEY
+function DECRYPTBYCERT
+function DECRYPTBYKEYAUTOASYMKEY
+function DECRYPTBYKEYAUTOCERT
+function SIGNBYASYMKEY
+function SIGNBYCERT
+function OPENROWSET
+function OPENDATASOURCE
+# Db2: ENCRYPT_TDES and DECRYPT_BIT, _CHAR, _DB (z/OS 12, pp. 488, 479); ENCRYPT, DECRYPT_BIN and _CHAR (11.5, pp. 373, 367)
+function ENCRYPT
+function ENCRYPT_TDES
+function DECRYPT_BIN
+function DECRYPT_BIT
+function DECRYPT_CHAR
+function DECRYPT_DB
+# CREATE EXTERNAL TABLE (11.5, pp. 705, 706): authKey2 is the password or the secret key
+function SWIFT
+function S3
+function AZURE
+# HDFS_READ, JAQL_SUBMIT: password= in the options (z/OS 12, pp. 2966, 2976); SOAPHTTPNC, SOAPHTTPNV: proto://user:password@host (p. 600)
+function HDFS_READ
+function JAQL_SUBMIT
+function SOAPHTTPNC
+function SOAPHTTPNV
+# Transact-SQL reference, system stored procedures
+procedure SYSMAIL_ADD_ACCOUNT_SP
+procedure SYSMAIL_UPDATE_ACCOUNT_SP
+# Transact-SQL reference, sp_executesql, sp_prepexec
+text SP_EXECUTESQL
+text SP_PREPEXEC
+# Without a password or a text which is executed
+harmless SP_HELP
+harmless SP_HELPTEXT
+harmless SP_WHO
+harmless SP_LOCK
+harmless SP_SPACEUSED
+harmless SP_COLUMNS
+harmless SP_TABLES
+harmless SP_PKEYS
+harmless SP_FKEYS
+harmless SP_STATISTICS
+harmless SP_STORED_PROCEDURES
+harmless SP_SPROC_COLUMNS
+harmless SP_DATABASES
+harmless SP_DATATYPE_INFO
+harmless SP_SERVER_INFO
+harmless SP_DEPENDS
+harmless SP_RECOMPILE
+harmless SP_REFRESHVIEW
+harmless SP_RENAME
+harmless SP_CONFIGURE
+harmless SP_TABLEOPTION
+harmless SP_GETAPPLOCK
+harmless SP_RELEASEAPPLOCK
+harmless SP_UNSETAPPROLE
+harmless SP_DROPLOGIN
+harmless SP_DROPUSER
+harmless SP_DROPAPPROLE
+harmless SP_ADDROLE
+harmless SP_ADDROLEMEMBER
+harmless SP_DROPROLEMEMBER
+# Db2 for z/OS 12, procedures of Db2 (pp. 755, 820, 823, 827, 831, 835, 955)
+procedure ADMIN_COMMAND_UNIX
+procedure ADMIN_JOB_CANCEL
+procedure ADMIN_JOB_FETCH
+procedure ADMIN_JOB_QUERY
+procedure ADMIN_JOB_SUBMIT
+procedure ADMIN_TASK_ADD
+procedure DSNLEUSR

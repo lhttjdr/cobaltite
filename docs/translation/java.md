@@ -15,6 +15,7 @@ For those who change `crates/cobaltite-java`. What is supported is in
   comments are kept. Where COBOL makes the code ugly, only that place is ugly.
 - The program never does something else silently. Where it can, there is a note;
   what is not supported is refused with an error, never translated roughly.
+- The rules which are only assumed are named on the error output when a program is translated, as `compile` does it, not in the Java code.
 - There is as little runtime as possible: `Cobol.java`, and those of
   `CobolFile.java`, `KeyedFile.java` (indexed and relative files), `CobolSort.java`,
   `HexFloat.java` (floating point of IBM), `Functions.java` (`SQRT`, `RANDOM` and the like) and
@@ -304,7 +305,7 @@ with why; nothing is made up in its place.
     - refused before the block runs: a host table of CHARF as a whole, and one of `EXEC SQL VAR` CHARZ or LONG
       (`host_tables_of_char_which_java_refuses_in_a_block_guid_f737a34f`). One of STRING, VARCHAR or LONG VARCHAR as a whole is refused with
       NLS_LANG and the database in JA16SJIS (`host_tables_of_string_varchar_and_charz_in_a_block_6_11`). Refused before a CALL: a
-      CHARF host variable to which it may give a value, as CALL has no variable of its own and JDBC no CHAR bind of a size in bytes
+      CHARF host variable to which it gives a value, or of which the database does not tell, as CALL has no variable of its own and JDBC no CHAR bind of a size in bytes
       (`a_longer_value_by_call_usq051`, `binds_a_block_may_give_values_in_java_guid_edb24807`).
   - A host table of texts or numbers which the driver can bind is a local table too, whose elements the driver gives and gets as they are, where
     the block reads its elements or has them at more than one place (`host_tables_of_limit_and_bulk_collect_t0686`,
@@ -561,7 +562,7 @@ Java as not done there yet; Rust does them. Measured with ojdbc11 23.26.4.0.0 on
 |---|---|---|
 | A TIMESTAMP or INTERVAL column into characters | the NLS formats of the session (Programmer's Guide 23, 4.12) | the driver's own format; `defineColumnType` is not taken. `TO_CHAR` makes it a text |
 | A BLOB column into characters | ORA-00932 (SQL Language Reference 23, Table 2-9) | the driver's own error ORA-17004 |
-| An IN parameter of `CALL` | the bind variable keeps its value | NULL, as for one which the routine sets to NULL: refused when the value sent was not NULL |
+| An IN parameter of `CALL` | the bind variable keeps its value | NULL, as for one which the routine sets to NULL. So Java asks the database before the `CALL` whether the parameter of a bind variable with a value is IN, by `DBMS_SQL.PARSE`, and registers only the others as OUT parameters; where the database does not tell, the `CALL` is refused before it runs. A `CALL` whose text has a function which only SQL has, as `DECODE`, is refused before it runs with `CASE` as the remedy; for a `PIC X` with PICX=CHARF, with the block too ([a prepared CALL](../using/input/databases.md#procobol-prepared-call); `a_prepared_call_with_the_database_6_16_9_22`, `parameters_of_a_call_which_the_database_does_not_tell_9_23`) |
 | An empty text (a VARCHAR of length 0, a PIC X of blanks with `PICX=VARCHAR2`) or a VARRAW of length 0 which a block only reads | it stays empty | NULL, as for PL/SQL. Java keeps it empty where the block only reads it, for an argument of a call by the mode of the parameter (above). An element of a host table as an OUT or IN OUT argument is NULL where it is in `run`. Where the mode is not known, an empty text is refused after the block; so is an empty element of such a local table, unless compiling the block tells that the parameter is not IN and a call surely had this element or one after it (`an_empty_text_which_a_block_only_reads_t0662`) |
 | `SQLROWIDGET` after `DELETE`, `INSERT ... SELECT`, `RETURNING` or host tables | the ROWID (`OCI_ATTR_ROWID`) | no ROWID: refused at the call |
 | `NCHAR` and `NVARCHAR2` in `DESCRIBE OUTPUT` (the program ansinat) | OCTET_LENGTH in bytes (`OCI_ATTR_DATA_SIZE`; Programmer's Guide 10.2, 10-12, 10-13) | no size in bytes: refused |
@@ -874,6 +875,9 @@ Java as not done there yet; Rust does them. Measured with ojdbc11 23.26.4.0.0 on
   `GIVING` after `GOBACK` or `EXIT PROGRAM` (Micro Focus). For GnuCOBOL `CALL ... RETURNING` of a
   program without `RETURNING` in its header moves its field to the item, and the one which calls
   keeps its own.
+  Where the two programs describe it otherwise, as in two dialects, the field gets the number as by a `MOVE`, so one of IBM keeps four digits.
+  Not yet: what a program of Micro Focus gives with `GIVING` to a caller of another dialect, in its `RETURN-CODE` or the item after `RETURNING` (the latter gets the `RETURN-CODE` of the called program).
+  A program of Micro Focus ends the run at the `CALL` of one of another dialect, as in `run` ([guide](../using/calls.md#return-code-of-a-program-of-another-dialect)).
 - **The system area of Micro Focus:** a program which has no `RETURNING` in its header and
   `GIVING` after `GOBACK` or `EXIT PROGRAM` keeps the number given in `givenArea`, and
   `systemArea()` gives that, or else its RETURN-CODE.
@@ -888,7 +892,7 @@ Java as not done there yet; Rust does them. Measured with ojdbc11 23.26.4.0.0 on
     and gets the bytes (`area_kind` in `calls.rs`).
   - An object reference after `RETURNING` of a `CALL` is refused, with a header too, and so is one after `GIVING` of `GOBACK`
     or `EXIT PROGRAM`.
-  - With `RETURNING` in the header the item is the storage of the one of the `CALL` or `INVOKE` (HRLHLHDPF602). Java copies it into the field or area of the program before the call and back after it (`give_returning` and `take_back` in `calls.rs`), and leaves out the first copy where the program sets the item first. The subscripts are kept in local variables before the call. Where the program can see the item by another name, both are one `Cobol.Area`, as for parameters (`sharing.rs`). Object references are always copied: the same one after `USING` and `RETURNING` of an `INVOKE` is refused if the method can use the parameter after it set what it returns.
+  - With `RETURNING` in the header the item is the storage of the one of the `CALL` or `INVOKE` (HRLHLHDPF602). Java copies it into the field or area of the program before the call and back after it (`give_returning` and `take_back` in `calls.rs`), and leaves out the first copy where the program sets the item first. The subscripts are kept in local variables before the call. An item in a record which is where a pointer says has to be in the storage there before the program or method runs (`check_returned_is_there` in `pointers.rs`), else the run ends at the statement, as in `run`. Where the program can see the item by another name, both are one `Cobol.Area`, as for parameters (`sharing.rs`). Object references are always copied: the same one after `USING` and `RETURNING` of an `INVOKE` is refused if the method can use the parameter after it set what it returns.
   - A first program with `RETURNING` in its header is refused, as in `run` ([what to do](../using/calls.md#a-program-with-returning-which-was-given-first)); `check --for java` sets `Options::is_part` and does not refuse it.
   - RETURN-CODE gets them as a `MOVE` of what was given, also of characters and edited numbers. A
     binary item of 8 bytes without a sign (`P64`) gives its low 64 bits.
@@ -1139,7 +1143,8 @@ Where the interpreter gives an address (`crates/cobaltite-interp/src`), and wher
   one item is used, `RENAMES`, and numbers which may be none, as with
   `IS NUMERIC` or after `MOVE HIGH-VALUES` to their group. Each description is a
   class with methods to get and set its items. All other data stay fields, and
-  also a `REDEFINES` of which only one side is used.
+  also a `REDEFINES` of which only one side is used. Where the program names neither side, a number whose
+  bytes at the start are none is an area all the same, as its group has them.
 - **Data without a `VALUE`** starts with the bytes which the interpreter gives it: for IBM
   `LOW-VALUES`, for GnuCOBOL what the rule `initialized` puts there. Text is those
   characters, such as `"\000".repeat(8)`.
@@ -1150,7 +1155,8 @@ Where the interpreter gives an address (`crates/cobaltite-interp/src`), and wher
     start does not count for later ones.
   - A number which is only used by its value (in arithmetic, comparisons of numbers and
     `MOVE` to numbers, `only_by_value`) is a field in any case, with what the interpreter
-    reads from those bytes with `Number::get`, also when the program starts anew.
+    reads from those bytes with `Number::get`, also when the program starts anew. Not a zero with a minus
+    sign where the rules keep that sign (`run.sign-of-zero`), which no field has.
   - Otherwise it is in a `Cobol.Area`, with a comment which says why: it can be used before
     it is set on some path, or that is not known.
   - Each occurrence of a table with at most 64 is followed alone where its subscripts are
@@ -1203,7 +1209,8 @@ Where the interpreter gives an address (`crates/cobaltite-interp/src`), and wher
   (`setXxxText`). Elsewhere, as for a record which a nested program reads, spaces in such a number
   become zeros, and other characters which are not digits end the program; there is a note for each.
 - **A group with OCCURS DEPENDING ON** always has all of its table. Only its text is
-  cut, with `substring`, where the group is used as a whole. `INITIALIZE` is a method
+  cut, with `substring`, where the group is used as a whole, but not in a `WRITE` or `REWRITE` to a file
+  whose records have one length: that gets the whole record area (`writes_whole_area`). `INITIALIZE` is a method
   with the number of occurrences.
 - **`USAGE NCHAR` and `JAPANESE`** of Micro Focus are fields of their bytes, as alphanumeric ones. The IR refuses
   all which uses one of them by itself, so only the groups with them use them (`is_text` in `data.rs`).
@@ -1252,7 +1259,9 @@ Where the interpreter gives an address (`crates/cobaltite-interp/src`), and wher
   pointer can be in the target, `Cobol.Stringing` puts one item there after the other, as the
   interpreter (`string_by_items`); no page tells what is right there. For GnuCOBOL, which
   evaluates them in turn, it is refused where a subscript, a length or an argument of a function is in the target by its name.
-- **UNSTRING** takes its pieces from an object, `Cobol.Pieces`. Subscripts which the statement evaluates once are local variables before it. **INSPECT** uses
+  An item, delimiter or function which can end the run, as one with a subscript in an item, is put there in the same way if the
+  statement need not come to it: behind a possible overflow, or with a `POINTER`. It stands in `if (!string.overflows())`.
+- **UNSTRING** takes its pieces from an object, `Cobol.Pieces`. Subscripts which the statement evaluates once are local variables before it. A receiver which can end the run stands in `if (pieces.hasNext())`, and with a `POINTER` so do such delimiters. **INSPECT** uses
   `String.replace`, `Cobol.count` and the like where no phrase takes something
   away from another one, and otherwise `Cobol.tally` and `Cobol.replacing`.
 - **INSPECT** counts in a number with a sign its digits without the sign, as the interpreter does
@@ -1315,7 +1324,9 @@ Where the interpreter gives an address (`crates/cobaltite-interp/src`), and wher
   `Cobol.used` for what a statement uses, checked at its start, `Cobol.defined` in a condition,
   `checking` before `WRITE` and `REWRITE`, and `Cobol.forget` at the start of a statement which the
   interpreter does not follow, such as `ACCEPT`. What is put into an area is not undefined any more;
-  a `MOVE` to a part of such an item puts only that part.
+  a `MOVE` to a part of such an item puts only that part. A `CALL` with a part of such a record is not yet
+  as with `run`: it uses the whole record, whatever the program called describes, and the item of `RETURNING` is defined
+  from the `CALL` on, also in `ON EXCEPTION` ([the guide](../using/other-results.md#a-call-with-a-part-of-a-shorter-record)).
 - **`SAME RECORD AREA`**: the records of the files which share it are in one `Cobol.Area`, as large as the
   largest of them; a smaller record is a part of it. `READ` fills it also where the program only names the record of
   another of the files. Also those of a `SORT` file. The area is declared before the

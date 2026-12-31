@@ -180,12 +180,9 @@ MOVE with CODE-KIND and CODE-FIELD, which share storage: the manual calls the re
            GOBACK.
 ```
 
-次の場合はまだそうならず、プログラムは何がないかを示すメッセージで止まります。Java では項目の名前のない `a record is used, but it has no address` です。
+[`STRING` と `UNSTRING`](string-subscripts.md#存在しない作用対象) も同じです。
 
-- Java で、`STRING` が送る項目と、`UNSTRING` が値を入れる項目。文の始めにすべてを探します。
-- コンパイルしたプログラムで、`COMPUTE` の値の中の、ゼロ除算の後ろにあるアドレスのない項目。
-
-その場合は、文の前に調べてください。アドレスは `IF ADDRESS OF L NOT = NULL`、添字は `IF K > 0` です。
+コンパイルしたプログラムで、`COMPUTE` の値の中の、ゼロ除算の後ろにあるアドレスのない項目は、まだそうなりません。プログラムは何がないかを示すメッセージで止まります。その場合は、文の前に `IF ADDRESS OF L NOT = NULL` で調べてください。
 
 ## 自分の項目がパラメータとして戻る場合
 

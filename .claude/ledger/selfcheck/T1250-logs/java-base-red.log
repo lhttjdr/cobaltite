@@ -1,0 +1,40 @@
+pool-run: no place for a run on i-0bdd70cc7698a390e; waiting
+pool-run: running now
+    Finished `test` profile [optimized] target(s) in 0.18s
+     Running tests/unspecified.rs (/home/ubuntu/t/debug/build/cobaltite-java/b6cc0d4de430c307/out/unspecified-b6cc0d4de430c307)
+
+running 2 tests
+test unspecified_java_is_generated_from_the_registry ... ok
+test java_decides_as_rust_does ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.12s
+
+===ONE
+    Finished `test` profile [optimized] target(s) in 0.12s
+     Running tests/sql.rs (/home/ubuntu/t/debug/build/cobaltite-java/86a5f35295004aa9/out/sql-86a5f35295004aa9)
+
+running 1 test
+
+thread 'a_name_for_the_table_of_insert' (2009245) panicked at crates/cobaltite-java/tests/sql.rs:247:5:
+in /home/ubuntu/t/tmp/sql-runtime-2009244:
+Cobol.java:307: warning: [try] auto-closeable resource lock is never referenced in body of corresponding try statement
+            try (var channel = java.nio.channels.FileChannel.open(java.nio.file.Path.of(FILE), options); var lock = channel.lock()) {
+                                                                                                             ^
+error: warnings found and -Werror specified
+1 error
+1 warning
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+test a_name_for_the_table_of_insert ... FAILED
+
+failures:
+
+failures:
+    a_name_for_the_table_of_insert
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 543 filtered out; finished in 3.42s
+
+error: test failed, to rerun pass `-p cobaltite-java --test sql`
+error: 1 target failed:
+    `-p cobaltite-java --test sql`
+pool-run: sccache: Compile requests 0 Cache hits 0 Cache misses 0 Non-cacheable calls 0 

@@ -2,8 +2,8 @@
 # Format and rules: docs/unspecified-behaviour.md, "The registry". A code is never reused: a point
 # which goes away moves to [retired] with the reason.
 #
-# The points of the screen of Micro Focus (ledger T0365). None has a value which the screen of Cobaltite could take,
-# so every level refuses them. The rows of GnuCOBOL in docs/unspecified-inventory.tsv are not here: cobc 3.2 is their
+# The points of the screen of Micro Focus. None but USC051 to USC054 has a value which the screen of Cobaltite could take,
+# so every level refuses the others. The rows of GnuCOBOL in docs/unspecified-inventory.tsv are not here: cobc 3.2 is their
 # source, and measured with tools/screens they become rules (docs/unspecified-behaviour.md, "Allowed measurement sources").
 # USC026 (BACK and FORE) is no point: the words are in no manual, so they are no behaviour of a statement.
 
@@ -270,6 +270,32 @@ values = ["left-out"]
 [USC052.unguaranteed]
 value = "left-out"
 why = "the page of the clause is about this clause alone, and it has no place at a group; an item with S still needs a SIGN of its own; no page tells it"
+
+[USC053]
+name = "unspecified.screens.end-with-prompt"
+class = "unknown"
+scope = "MF"
+what = "the last place to which a key moves the cursor in a field with PROMPT which is partly filled: its last character, or behind it"
+searched = "HRLHLHPDF50N, BKCICIADISS042 to 046 of Enterprise Developer 7.0, uiadis, uikeyc and uiadcf of Server Express 4.0 SP2, whose example of PROMPT has no result; the same pages of Net Express 3.0 and 4.0, Enterprise Developer 2.1 and Visual COBOL 11.0 (docs/evidence/micro-focus.md#mf-end-with-prompt-and-undo)"
+values = ["behind-last"]
+default = "unguaranteed"
+
+[USC053.unguaranteed]
+value = "behind-last"
+why = "the first prompt character marks the end of the field, and typing puts the cursor there"
+
+[USC054]
+name = "unspecified.screens.cursor-after-undo"
+class = "unknown"
+scope = "MF"
+what = "where the cursor is after Undo"
+searched = "BKCICIADISS043 of Enterprise Developer 7.0, uiadis, uikeyc and uiadcf of Server Express 4.0 SP2: only what is in the field then (docs/evidence/micro-focus.md#mf-end-with-prompt-and-undo)"
+values = ["where-it-came-in"]
+default = "unguaranteed"
+
+[USC054.unguaranteed]
+value = "where-it-came-in"
+why = "the page has the state when the cursor last moved into the field"
 
 # The names which they had: a setting which still has one is told why it went away.
 [retired-names]

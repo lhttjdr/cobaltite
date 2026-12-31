@@ -1,0 +1,82 @@
+
+BANNER_FULL
+--------------------------------------------------------------------------------
+Oracle AI Database 26ai Free Release 23.26.4.0.0 - Develop, Learn, and Run for F
+ree
+Version 23.26.4.0.0
+
+
+1 row selected.
+
+
+Procedure created.
+
+
+Procedure created.
+
+
+Procedure created.
+
+
+Function created.
+
+sql CALL IN, DECODE expression: compiles
+sql CALL IN, VSIZE expression: compiles
+sql CALL IN, binds: compiles
+sql CALL OUT, expressions: ORA-06577: output parameter not a bind variable
+sql CALL OUT, binds: compiles
+sql CALL OUT, first expression second bind: compiles
+sql CALL OUT, first bind second expression: compiles
+sql CALL INOUT, expression: ORA-06577: output parameter not a bind variable
+sql CALL INOUT, binds: compiles
+plsql CALL statement with DECODE: ORA-06550: line 1, column 12:
+PLS-00103:
+Encountered the symbol "P" when expecting one of the following:
+
+   := . ( @ %
+;
+The symbol ":=" was substituted for "P" to continue.
+plsql CALL statement OUT expression: ORA-06550: line 1, column 45:
+PLS-00103:
+Encountered the symbol "P_OUT" when expecting one of the following:
+
+   := . ( @
+% ;
+The symbol ":=" was substituted for "P_OUT" to continue.
+plsql CALL statement OUT variables: ORA-06550: line 1, column 45:
+PLS-00103:
+Encountered the symbol "P_OUT" when expecting one of the following:
+
+   := . ( @
+% ;
+The symbol ":=" was substituted for "P_OUT" to continue.
+sql CALL DECODE with bind: compiles
+sql CALL literal at OUT with bind: compiles
+sql CALL function with INTO: compiles
+sql CALL function with DECODE and INTO: compiles
+sql CALL wrong name: compiles
+sql CALL wrong number of arguments: compiles
+sql CALL INOUT with literal second: compiles
+sql CALL INOUT with first bind at OUT: compiles
+
+PL/SQL procedure successfully completed.
+
+the question of DECODE as the code asks it today, with a variable for :1
+today question: ORA-06550: line 1, column 47:
+PLS-00204: function or
+pseudo-column 'DECODE' may be used inside a SQL statement only
+
+PL/SQL procedure successfully completed.
+
+
+Function dropped.
+
+
+Procedure dropped.
+
+
+Procedure dropped.
+
+
+Procedure dropped.
+

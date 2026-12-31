@@ -1,0 +1,73 @@
+commit   ok        0 s
+text     ok        0 s
+check    ok       21 s
+clippy   ok       30 s
+rules    ok       23 s
+tests    FAILED  110 s
+  test names::tests::the_runtime_uses_these_of_java_lang ... FAILED
+  thread 'names::tests::the_runtime_uses_these_of_java_lang' (3572112) panicked at crates/cobaltite-java/src/names.rs:214:9:
+  assertion `left == right` failed
+    left: ["ArithmeticException", "AssertionError", "AutoCloseable", "Boolean", "Character", "CharSequence", "Class", "ClassCastException", "ClassNotFoundException", "Comparable", "Double", "Exception", "ExceptionInInitializerError", "Float", "IllegalArgumentException", "IllegalStateException", "IndexOutOfBoundsException", "Integer", "LinkageError", "Long", "Math", "NoSuchFieldException", "NoSuchMethodException", "Number", "NumberFormatException", "Object", "OutOfMemoryError", "Override", "ReflectiveOperationException", "Runtime", "RuntimeException", "Short", "StackTraceElement", "StackWalker", 
+   right: ["ArithmeticException", "AssertionError", "AutoCloseable", "Boolean", "Character", "CharSequence", "Class", "ClassCastException", "ClassNotFoundException", "Comparable", "Double", "Exception", "ExceptionInInitializerError", "Float", "IllegalArgumentException", "IllegalStateException", "IndexOutOfBoundsException", "Integer", "LinkageError", "Long", "Math", "Number", "NumberFormatException", "Object", "OutOfMemoryError", "Override", "ReflectiveOperationException", "Runtime", "RuntimeException", "Short", "StackTraceElement", "String", "StringBuilder", "SuppressWarnings", "System", "Thread
+  note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+  test result: FAILED. 9 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.12s
+  error: test failed, to rerun pass `-p cobaltite-java --lib`
+  test after_a_perform_only_what_may_be_unset_before_it ... FAILED
+  test occurrences_of_small_tables ... FAILED
+  test by_value_again_after_cancel ... FAILED
+  test numbers_used_by_their_values_are_fields ... FAILED
+  test behind_a_record_which_a_subscript_reaches_hrcdrhcdir2l ... FAILED
+  test behind_the_first_description_hrcdrhcdir2l ... FAILED
+  test as_in_the_interpreter ... FAILED
+  thread 'after_a_perform_only_what_may_be_unset_before_it' (3572229) panicked at crates/cobaltite-java/tests/common/mod.rs:566:9:
+  the Java runtime in /home/ubuntu/t/tmp/java-runtime-3572225:
+  Cobol.java:307: warning: [try] auto-closeable resource lock is never referenced in body of corresponding try statement
+              try (var channel = java.nio.channels.FileChannel.open(java.nio.file.Path.of(FILE), options); var lock = channel.lock()) {
+                                                                                                               ^
+  error: warnings found and -Werror specified
+  thread 'occurrences_of_small_tables' (3572236) panicked at crates/cobaltite-java/tests/common/mod.rs:566:9:
+  the Java runtime in /home/ubuntu/t/tmp/java-runtime-3572225:
+  Cobol.java:307: warning: [try] auto-closeable resource lock is never referenced in body of corresponding try statement
+              try (var channel = java.nio.channels.FileChannel.open(java.nio.file.Path.of(FILE), options); var lock = channel.lock()) {
+                                                                                                               ^
+  error: warnings found and -Werror specified
+  thread 'by_value_again_after_cancel' (3572234) panicked at crates/cobaltite-java/tests/common/mod.rs:566:9:
+  the Java runtime in /home/ubuntu/t/tmp/java-runtime-3572225:
+  Cobol.java:307: warning: [try] auto-closeable resource lock is never referenced in body of corresponding try statement
+              try (var channel = java.nio.channels.FileChannel.open(java.nio.file.Path.of(FILE), options); var lock = channel.lock()) {
+                                                                                                               ^
+  error: warnings found and -Werror specified
+  thread 'numbers_used_by_their_values_are_fields' (3572235) panicked at crates/cobaltite-java/tests/common/mod.rs:566:9:
+  the Java runtime in /home/ubuntu/t/tmp/java-runtime-3572225:
+  Cobol.java:307: warning: [try] auto-closeable resource lock is never referenced in body of corresponding try statement
+              try (var channel = java.nio.channels.FileChannel.open(java.nio.file.Path.of(FILE), options); var lock = channel.lock()) {
+                                                                                                               ^
+  error: warnings found and -Werror specified
+  thread 'behind_a_record_which_a_subscript_reaches_hrcdrhcdir2l' (3572232) panicked at crates/cobaltite-java/tests/common/mod.rs:566:9:
+  the Java runtime in /home/ubuntu/t/tmp/java-runtime-3572225:
+  Cobol.java:307: warning: [try] auto-closeable resource lock is never referenced in body of corresponding try statement
+              try (var channel = java.nio.channels.FileChannel.open(java.nio.file.Path.of(FILE), options); var lock = channel.lock()) {
+                                                                                                               ^
+  error: warnings found and -Werror specified
+  thread 'behind_the_first_description_hrcdrhcdir2l' (3572233) panicked at crates/cobaltite-java/tests/common/mod.rs:566:9:
+  the Java runtime in /home/ubuntu/t/tmp/java-runtime-3572225:
+  Cobol.java:307: warning: [try] auto-closeable resource lock is never referenced in body of corresponding try statement
+              try (var channel = java.nio.channels.FileChannel.open(java.nio.file.Path.of(FILE), options); var lock = channel.lock()) {
+                                                                                                               ^
+  error: warnings found and -Werror specified
+  thread 'as_in_the_interpreter' (3572230) panicked at crates/cobaltite-java/tests/common/mod.rs:566:9:
+  the Java runtime in /home/ubuntu/t/tmp/java-runtime-3572225:
+  Cobol.java:307: warning: [try] auto-closeable resource lock is never referenced in body of corresponding try statement
+              try (var channel = java.nio.channels.FileChannel.open(java.nio.file.Path.of(FILE), options); var lock = channel.lock()) {
+                                                                                                               ^
+  error: warnings found and -Werror specified
+  test result: FAILED. 4 passed; 7 failed; 0 ignored; 0 measured; 0 filtered out; finished in 48.46s
+  error: test failed, to rerun pass `-p cobaltite-java --test starting_values`
+  error: 2 targets failed:
+
+precheck of 06daf8e6e against 64545822c: FAILED: tests (184 s)
+  commit ok, text ok, check ok, clippy ok, rules ok, tests FAILED
+  cargo test -p cobaltite-rules --test dialect_questions --test docs_contents --test manual_pages --test unspecified --test old_names --test design_cases --test every_form: 46 passed, 0 failed, 0 ignored (7 binaries)
+  cargo test -p cobaltite-java --lib --test starting_values: 13 passed, 8 failed, 0 ignored (2 binaries)
+pool-run: sccache: Compile requests 304 Cache hits 8 Cache misses 3 Non-cacheable calls 293 
+exit=1

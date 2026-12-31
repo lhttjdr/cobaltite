@@ -1,0 +1,138 @@
+Model of the rule (Data and Steps of design/index.md) in Python over the programs of the rows IDX-045 to 057; not the product code, which has not run.
+Not in the model: check of IDX-053 and IDX-057's expected value (a limit: the model gives the file, as the rule does).
+== entry1
+calls  MAIN.cbl,3,MAIN,E1 found= within= caller_within=  external
+calls  OUTER.cbl,3,OUTER,E1 found=OUTER.cbl within=OUTER caller_within=
+calls  OUTER.cbl,9,INNER,SEPA found=SEPA.cbl within= caller_within=OUTER
+callers E1 [('MAIN.cbl', 3), ('OUTER.cbl', 3)] defined ['OUTER.cbl']
+callers OUTER/E1 [('OUTER.cbl', 3)] defined ['OUTER.cbl']
+path   OUTER>E1 [('OUTER', ''), ('E1', 'OUTER')]
+path   OUTER>OUTER/E1 [('OUTER', ''), ('E1', 'OUTER')]
+path   MAIN>E1 no chain, status 1
+definition @MAIN.cbl:3 []
+definition @OUTER.cbl:3 [('OUTER.cbl', 8)]
+== entry
+calls  MAIN.cbl,3,MAIN,OUTER found=OUTER.cbl within= caller_within=
+calls  MAIN.cbl,4,MAIN,E1 found= within= caller_within=  external
+calls  OUTER.cbl,3,OUTER,E1 found=OUTER.cbl within=OUTER caller_within=
+calls  OUTER.cbl,9,INNER,SEPA found=SEPA.cbl within= caller_within=OUTER
+path   MAIN>E1 [('MAIN', ''), ('OUTER', ''), ('E1', 'OUTER')]
+path   MAIN>SEPA no chain, status 1
+== entry2
+calls  MAIN.cbl,3,MAIN,E2 found=OUTER.cbl within= caller_within=
+calls  OUTER.cbl,3,OUTER,INNER found=OUTER.cbl within=OUTER caller_within=
+calls  OUTER.cbl,9,INNER,E2 found=OUTER.cbl within= caller_within=OUTER
+callers E2 [('MAIN.cbl', 3), ('OUTER.cbl', 9)] defined ['OUTER.cbl']
+path   MAIN>E2 [('MAIN', ''), ('E2', '')]
+definition @OUTER.cbl:9 [('OUTER.cbl', 5)]
+== entry3
+calls  MAIN.cbl,3,MAIN,E1 found=E1.cbl within= caller_within=
+calls  OUTER.cbl,3,OUTER,E1 found=OUTER.cbl within=OUTER caller_within=
+calls  OUTER.cbl,9,INNER,SEPA found=SEPA.cbl within= caller_within=OUTER
+callers E1 [('MAIN.cbl', 3), ('OUTER.cbl', 3)] defined ['E1.cbl', 'OUTER.cbl']
+definition @MAIN.cbl:3 [('E1.cbl', 1)]
+definition @OUTER.cbl:3 [('OUTER.cbl', 8)]
+== cls2
+calls  MAIN.cbl,3,MAIN,CLS found=CLS.cbl within= caller_within=
+calls  MAIN.cbl,4,MAIN,EM found= within= caller_within=  external
+callers EM [('MAIN.cbl', 4)] defined ['CLS.cbl']
+callers CLS [('MAIN.cbl', 3)] defined ['CLS.cbl']
+== space
+calls  O.cbl,3,OUTER,INNER found=O.cbl within=OUTER caller_within=
+calls  O.cbl,8,INNER,GONE found= within= caller_within=OUTER  external
+callers INNER [('O.cbl', 3)] defined ['O.cbl']
+callers OUTER/INNER [('O.cbl', 3)] defined ['O.cbl']
+path   OUTER>INNER [('OUTER', ''), ('INNER', 'OUTER')]
+definition @O.cbl:3 [('O.cbl', 5)]
+== space1
+calls  M.cbl,3,MAIN,INNER found=I.cbl within= caller_within=
+callers INNER [('M.cbl', 3)] defined ['I.cbl']
+path   MAIN>INNER [('MAIN', ''), ('INNER', '')]
+definition @M.cbl:3 [('I.cbl', 1)]
+== as
+calls  O.cbl,3,XX,INNER found=O.cbl within=XX caller_within=
+calls  O.cbl,8,INNER,GONE found= within= caller_within=XX  external
+callers XX/INNER [('O.cbl', 3)] defined ['O.cbl']
+callers OUTER/INNER [] defined []
+path   XX>GONE [('XX', ''), ('INNER', 'XX'), ('GONE', '')]
+== levels
+calls  O.cbl,3,OUTER,MID found=O.cbl within=OUTER caller_within=
+calls  O.cbl,7,MID,INNER found=O.cbl within=OUTER/MID caller_within=OUTER
+callers INNER [('O.cbl', 7)] defined ['O.cbl']
+callers OUTER/MID/INNER [('O.cbl', 7)] defined ['O.cbl']
+callers OUTER/INNER [] defined []
+callers MID/INNER [] defined []
+path   OUTER>OUTER/MID/INNER [('OUTER', ''), ('MID', 'OUTER'), ('INNER', 'OUTER/MID')]
+path   OUTER>OUTER/INNER no chain, status 1
+path   OUTER>MID/INNER no chain, status 1
+== cls
+calls  CLS.cbl,6,M1,SUB found= within= caller_within=CLS  external
+calls  CLS.cbl,14,M1,SUB2 found= within= caller_within=CLS  external
+calls  MAIN.cbl,3,MAIN,CLS found=CLS.cbl within= caller_within=
+callees CLS/M1 [('CLS.cbl', 6, 'SUB'), ('CLS.cbl', 14, 'SUB2')]
+== proto
+calls  MAIN.cbl,6,MAIN,SUBP found=MAIN.cbl within= caller_within=
+callers SUBP [('MAIN.cbl', 6)] defined ['MAIN.cbl']
+
+== model.py
+"""The rule of design/index.md (Data, Steps) over small sources; one statement a line."""
+import re,sys,os,glob
+def parse(d):
+    files={}
+    for f in sorted(glob.glob(d+'/src/*.cbl')):
+        ps=[];st=[]
+        for n,l in enumerate(open(f),1):
+            if m:=re.search(r'''(?:PROGRAM|CLASS|FUNCTION|METHOD)-ID\. *(.*?)\.\s*$''',l):
+                lit=re.search(r'''AS ["'](.*?)["']''',m[1]); own=re.match(r'''["'](.*?)["']|(\S+)''',m[1])
+                nm=(lit[1] if lit and not st else own[1] or own[2]).strip().upper()
+                kind='method' if 'METHOD-ID' in l else 'proto' if 'EXTERNAL' in m[1] else 'class' if 'CLASS-ID' in l else 'program'
+                ps.append(dict(name=nm,parent=st[-1] if st else None,entries=[],calls=[],line=n,kind=kind)); st.append(len(ps)-1)
+            elif l.startswith('END PROGRAM') or l.startswith(('END CLASS','END METHOD')): st.pop()
+            elif m:=re.match(r'''ENTRY ['"](.*?)['"]''',l): ps[st[-1]]['entries'].append((m[1].strip().upper(),n))
+            elif m:=re.match(r'''CALL ['"](.*?)['"]''',l): ps[st[-1]]['calls'].append((m[1].strip().upper(),n))
+        files[os.path.basename(f)]=ps
+    return files
+def around(ps,i):
+    o=[];p=ps[i]['parent']
+    while p is not None: o.insert(0,ps[p]['name']); p=ps[p]['parent']
+    return tuple(o)
+def index(files):
+    E=[];C=[]
+    for f,ps in files.items():
+        for i,p in enumerate(ps):
+            for nm,l in [(p['name'],p['line'])]+p['entries']: E.append((nm,p['parent'] is not None,around(ps,i),f,l))
+            for nm,l in p['calls']:
+                s=i;hit=None        # nothing here is COMMON or RECURSIVE
+                for j,q in enumerate(ps):
+                    if q['kind']!='method' and q['parent']==s and nm in [q['name']]+[e[0] for e in q['entries']]: hit=around(ps,j)
+                C.append((f,l,p['name'],around(ps,i),nm,hit))
+    return E,C
+d=sys.argv[1];E,C=index(parse(d))
+def target(c):
+    if c[5] is not None: return [c[0]],c[5]
+    return sorted({e[3] for e in E if e[0]==c[4] and not e[1]}),()
+def is_(q,n,a): return n==q or ('/' in q and a and q.rsplit('/',1)==['/'.join(a),n])
+node=lambda n,a,f:(n,a,f if a else '')
+def path(a,b):
+    ask=lambda q:[node(e[0],e[2],e[3]) for e in E if is_(q,e[0],e[2])] or [(q,(),'')]
+    todo=ask(a);seen=set(todo);bef={};ends=ask(b)
+    while todo:
+        p=todo.pop(0)
+        if p in ends:
+            o=[p]
+            while p in bef: p=bef[p];o.insert(0,p)
+            return [(x[0],'/'.join(x[1])) for x in o]
+        for c in C:
+            if node(c[2],c[3],c[0])==p:
+                x=node(c[4],target(c)[1],c[0])
+                if x not in seen: seen.add(x);bef[x]=p;todo.append(x)
+    return 'no chain, status 1'
+print('==',d)
+for c in C: t=target(c);print(f'calls  {c[0]},{c[1]},{c[2]},{c[4]} found={" ".join(t[0])} within={"/".join(t[1])} caller_within={"/".join(c[3])}'+('' if t[0] else '  external'))
+for q in sys.argv[2:]:
+    if '>' in q: print('path  ',q,path(*q.split('>')))
+    elif q[0]=='@':   # definition: @file:line
+        f,l=q[1:].split(':');c=[c for c in C if c[0]==f and c[1]==int(l)][0]
+        print('definition',q,[(e[3],e[4]) for e in E if e[0]==c[4] and ((e[1] and e[2]==c[5] and e[3]==f) if c[5] is not None else not e[1])])
+    elif q[0]=='<': print('callees',q[1:],[(c[0],c[1],c[4]) for c in C if is_(q[1:],c[2],c[3])])
+    else: print('callers',q,[(c[0],c[1]) for c in C if is_(q,c[4],target(c)[1])],'defined',sorted({e[3] for e in E if is_(q,e[0],e[2])}))

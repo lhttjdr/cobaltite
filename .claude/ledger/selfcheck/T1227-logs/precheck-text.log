@@ -1,0 +1,6 @@
+commit   ok        0 s
+text     ok        0 s
+precheck: this machine does not compile; for check, clippy, rules and tests: tools/dev/pool-run.sh <machine> <worktree> tools/dev/precheck.sh
+
+precheck of f7ef776ae against 259f40149: FAILED: not run here: check clippy rules tests (0 s)
+  commit ok, text ok

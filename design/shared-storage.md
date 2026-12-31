@@ -182,7 +182,7 @@ It is built after all programs of the run are lowered, so the lowering itself ca
 - A place cannot be found when its item of LINKAGE has no address, its argument was left out, or a subscript or a part is out of range.
 - The pages speak of the operands of the statement and do not except those which control does not come to: "If identifier-1 or identifier-2 occupies the same storage area as identifier-3 or identifier-4, undefined results will occur" (Enterprise COBOL 6.4, PDF p. 487). So two operands which are found and share a byte stop the run, also when the statement would not have come to one of them (SHS-062, 063).
 - **When a number is taken is another question than whether there is such a place.** STRING evaluates subscripts and parts once at the beginning, so that none of its results changes them (Enterprise COBOL 6.4, PDF p. 487). A number is taken then where the STRING could change it (`held.rs`), and one in an item which is not there ends the run (SHS-116). Elsewhere nobody can see when it is taken. Whether the table has that occurrence, or the item that part, is asked where the operand is used (SHS-065, 112, 115, 119).
-- An operand which is not there shares nothing, and a statement that does not come to it does not use it. So it stops nothing: only what is used is asked for, which is the rule of CALLS-1106 for a STRING without a pair (SHS-058 to 061, 064, 065, 092, 093; not yet for STRING and UNSTRING in Java and for COMPUTE in compiled programs, see below).
+- An operand which is not there shares nothing, and a statement that does not come to it does not use it. So it stops nothing: only what is used is asked for, which is the rule of CALLS-1106 for a STRING without a pair (SHS-058 to 061, 064, 065, 092, 093; not yet for COMPUTE in compiled programs, see below).
 
 How it is done:
 
@@ -198,9 +198,30 @@ How it is done:
     - A lambda of Java cannot read a variable which the head of a `for` changes: `read_by_looks` makes a field of each subscript of a pair (SHS-124). A place which is always there (`can_be_nowhere`, `areas_in_place`) has its question as it is.
     - A first operand which is asked later is in local variables; finding them does not end the run (`place_if_there`, SHS-123). If it is not there, the question does not come: the statement uses that operand before it changes a receiver.
     - A pair of a MOVE from a copy (`Allows::Copy`, `Fill`) is asked as it is: a MOVE uses both operands in any case, so it ends with the same words (SHS-118).
-    - **STRING and UNSTRING of Java read each sender and find each receiver before the statement begins**, with a pair or without one. So SHS-058 to 060 and 065 stop in Java after 1a too, by that read and not by the pair. They stay `defect` in the column of Java; reading each operand when the statement comes to it is a rule of its own and not part of the slices here. SHS-061, 064, 092 and 093 run in Java.
+    - **STRING and UNSTRING of Java look for an operand which can be missing when they come to it**, with a pair or without one ([string-subscripts.md](string-subscripts.md#an-operand-which-is-not-there)): SHS-058 to 060, 065, 112, 115, 119 to 121.
   - `checks.rs` of the lowering keeps its line for `Operation::Shares`: it has only the numbers which a place of the pair depends on, which the operation looks at too, and a subscript with undefined bytes has to be told before the pair is asked.
 - **A copy of a MOVE** (`filled`, `sent_at`) whose pair was dropped goes on as for an item which is apart.
+
+### Java: which numbers need the bytes of their VALUE
+
+**A number which gets its first bytes from the `VALUE` of a group is an `int` field only if the field can say all that the bytes say. Else it is a view of a `Cobol.Area`.** `unset_numbers` (`assigned.rs`) finds them, `find_areas` (`areas.rs`) makes the areas. A `VALUE` of a group fills it "without consideration for the individual elementary or group items" (HRLHLHPDF40R; Enterprise COBOL 6.4 Language Reference, p. 246). Three cases need more than the bytes of the number itself:
+
+1. **Redefined, and the program names no description** (SHS-141 to 145; every dialect). `find_redefinitions` enters an empty list for the first description.
+   - An empty list means: if the item is the first description, the members are the item alone; if it is another one, it is hidden, and nothing is done for it, neither an area nor `tested` nor `unset`.
+   - One function answers it for all of `find_areas`: `members_of(in_use, first, own)`, the list, or `[own]` where it is empty or not there; `own` is what each place has now, which is not always `first`. Each `in_use.get(..)` of `areas.rs` with `unwrap_or` calls it. For the others the list is not empty: `used` has each named item with all groups around it. Only a record with `OCCURS UNBOUNDED` can be one that nobody names, and it gets the area which it has without a REDEFINES. The skip of a hidden one is only in the loop over `unset`.
+2. **A redefinition which is longer than the first description, and is named** (SHS-146 to 150; every dialect which allows it). The area is as long as the longest description, and `declare_area` (`areas.rs`) fills all of it, not only the length of the first one, `end`.
+   - What is behind `end` comes from the storage of the program (`self.ir.memory`), also for each record area of a file and for `find_reaching`. Where the start is not known (`start` is `None`: an area at an address, a parameter) spaces stay, as other bytes come before they are read.
+   - With one exception: behind a record of data (level 01 or 77, no file, and no subscript reaches it: `find_reaching`) there is the byte of `run.data-without-value`, where that is one byte: spaces, or the byte of `DEFAULTBYTE` (HRCDRHCDIR2L: "each undefined byte" gets the character given, and 64 is named for the space of EBCDIC). It holds by the value of the rule, not for Micro Focus alone: Micro Focus, RM/COBOL, and GnuCOBOL with `GC+MF`, `GC+ACU` or `GC+RM`; for IBM it is X"00", as the storage has. The bytes of an item with a `VALUE` there stay, also a longer description in the same storage or a table whose `VALUE` has `FROM` and `TO` (a rule file may set `types.table-values` on any dialect and `run.data-without-value` anywhere; the defaults alone do not settle what can be reached). The occurrences which no `VALUE` gives stay what the storage has there. The storage of `run` and compiled programs has X"00" there, not yet corrected (SHS-150), so where the page asks for another byte Java follows the page and `run` does not: spaces for Micro Focus, X"4040" with `DEFAULTBYTE"64"`. It is not for the records of a file, whose storage has `run.data-without-value` in all of the area, nor for an area which a subscript can reach.
+   - By trial and not by reading: 747 programs in each of MF, IBM and GC, made from the length of the redefinition (shorter, equal, longer), the kind of both descriptions, which of them is named, and where the `VALUE` stands. Every difference is this case or case 1.
+   - Where the longer redefinition is not named, Java refuses the program, as before (`a part of it only by the item which REDEFINES it, or not at all`), also after case 1: the area of the first description alone is too short for its group (SHS-149).
+3. **A zero with a minus sign** (HIT-199 to 204; where `run.sign-of-zero` is not `dropped`). `by_value` is for items whose bytes are read as a number, and the field gets `Format::constant`, a zero without a sign. So such an item stays out of `by_value`; the code behind it then takes it as every number whose bytes at the start are none, so it is a view where it can be used before it is set.
+   - The condition stands in the `if` with `only_by_value`: no start of the item, in no occurrence, is a zero with a minus sign. The rule comes from `self.ir.rules.sign_of_zero`, as in `find_filled`.
+   - `Number::is_negative_zero` asks the rule of the program which runs, and nothing runs in a translation. So the translation asks `Number::is_zero_with_minus(bytes)`, its part behind that question.
+   - A positive zero, or a program under `dropped`, keeps its Java.
+
+`run`, compiled programs, check, lint and the graph have no such field.
+
+Who is affected: translated programs alone; translate them again. SHS-141 and 146: a group or a redefinition which had zeros or spaces has its characters. HIT-200: `000000-` in the place of `000000+`, or a stop at `UAR022`, as with `run`.
 
 ### Java, with the pairs of what is given away
 
@@ -213,7 +234,7 @@ Tried on main with every own item taken for given away, MF and IBM. `find_shared
     - a pointer can: `can_overlap_by_pointer(x, y)`, also one which another program set (SHS-110, 111).
   - Each argument stands with its own bytes, also two occurrences of one item (SHS-130), as the parameter of a section cannot reach behind it: a part which would is refused. Whether a byte is shared is asked in the run too: `MOVE H(1:2) TO V(5:2)`, where H is V, goes on (SHS-108), and so does a section which gets another item (SHS-104).
   - Nothing is refused by the translation for it.
-- **A user function** brings nothing back: it can neither call a program nor take an address, not yet, and is refused before the run (SHS-069). `collect` lists its arguments all the same, for the remarks.
+- **A user function** which calls a program can bring its argument back, as a program does: `collect` lists its arguments by reference, so the pair is asked in `run` and in compiled programs (SHS-069, MUF-357 of [mf-user-functions.md](mf-user-functions.md)). Java refuses the source.
 - **"which can be one storage and are not in areas"** stays an error of the translation. `is_viewed` has to hold for both sides wherever `can_touch` says yes; that is tried and not proved. SHS-066, 068, 103, 106, 107 and 109 to 111 try it and do not reach it: a section, two of them in a row, a section which gets a parameter of the program or a record at an address, a method which calls the program again, a method which gets an item of its object, and an occurrence.
 
 ## 5. LINKAGE items and addresses
@@ -334,7 +355,7 @@ Each can be coded and tested alone. Wrong results come first.
 | | What | Rows | Results which change |
 | --- | --- | --- | --- |
 | 1a | A pair with a place which is not there is dropped, in the three engines | SHS-058 to 065, 092, 093, 112 to 127 | programs which stopped run |
-| 1b | What a program gives away: `reachable`, `given_storage`, `keep_possible`, and the areas of Java | SHS-001 to 013, 020, 055, 056, 059, 064, 066 to 071, 086, 087, 091, 092, 100 to 104, 106 to 111, 128 to 136 | programs which ran to the end stop with URR061 |
+| 1b | What a program gives away: `reachable`, `given_storage`, `keep_possible`, and the areas of Java | SHS-001 to 013, 020, 055, 056, 059, 064, 066 to 071, 086, 087, 091, 092, 100 to 104, 106 to 111, 128 to 137 | programs which ran to the end stop with URR061 |
 | 2a | INSPECT TALLYING of Micro Focus and IBM: each pattern and text with each counter | SHS-015, 016, 079, 088, 089 | the same |
 | 2b | SET, with `check` | SHS-019, 080 to 085, 090 | the same |
 | 2c | INSPECT of GnuCOBOL phrase by phrase, and LEADING | SHS-014, 017, 018, 072 to 078, 094 to 099 | GnuCOBOL shows what cobc shows, or refuses; LEADING behind another phrase counts and replaces more, also without shared storage |

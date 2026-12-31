@@ -47,7 +47,7 @@ These are refused, as it is not known what they do:
 - A `DISPLAY` of a character below 32, but those which clear something: the book "Adis" shows the character of the code,
   such as a diamond for 7, "or in some environments a space" (BKCICIADISS011).
 
-Each of these refusals, and those of the window syntax and of the buffers of Adis below, is a point of the registry of behaviour no manual settles, `USC003` to `USC046` and `USC048` to `USC052` ([unspecified-behaviour.md](../../unspecified-behaviour.md)). The message keeps its text and adds the code and what was searched. No level of `[unspecified]` or `--unspecified` accepts them, but `USC051` and `USC052` below, as none has a source or a recorded choice (tests in `crates/cobaltite-interp/tests/unspecified_screens.rs` and `crates/cobaltite-rules/tests/unspecified_screens.rs`).
+Each of these refusals, and those of the window syntax and of the buffers of Adis below, is a point of the registry of behaviour no manual settles, `USC003` to `USC046` and `USC048` to `USC054` ([unspecified-behaviour.md](../../unspecified-behaviour.md)). The message keeps its text and adds the code and what was searched. No level of `[unspecified]` or `--unspecified` accepts them, but `USC051` to `USC054` below, as none has a source or a recorded choice; `USC053` and `USC054` go on by default, with a warning (tests in `crates/cobaltite-interp/tests/unspecified_screens.rs` and `crates/cobaltite-rules/tests/unspecified_screens.rs`).
 
 Both disagreements are inside one version, not between versions. Object COBOL 4.1 and Server Express 4.0 SP2 each have them in their own
 Language Reference (lrpdf2; in Japanese for 4.0 SP2) and book of Adis (uiadis), and so do Visual COBOL 8.0 and 11.0 (HRLHLHPDF205 and
@@ -68,6 +68,14 @@ The book "Adis" agrees with what `run` does in four more points, and tests pin t
 - In a group each elementary item is a field of its own, and a `FILLER` only takes up its positions: what is on the screen there stays (BKCICIADISS013, 015).
 - A place of `AT` off the screen moves the screen up by one line, and lines of a group which go past the screen are lost (BKCICIADISS021).
 - An item takes as many columns as it has bytes, except in DBCS encodings such as EUC, where a character can take another size on the screen than in memory. A binary item shows its bytes as they are stored, two for `9(4) COMP`; a `COMP` item with `COMP"UNPACKED"` is refused in a `DISPLAY` on the screen (HRLHLHPDF80D). Only the `DISPLAY` of ANSI makes numbers `USAGE DISPLAY` first (BKCICIADISS008, 009).
+
+The other keys have the default functions of the keys of Adis (BKCICIADISS043 of Enterprise Developer 7.0; no two versions differ in them), in `run` and compiled programs. What each does, and which results differ from those of an earlier Cobaltite: [the guide](../../using/screens.md#where-the-keys-go). The cases are in [design/cases/screens.tsv](../../../design/cases/screens.tsv); Java has no screen.
+
+- Up and Down take the column with them, Backtab goes to the start of the field first, Home to the first field at once, and End to the end of the line, of the field and then to the last field. Undo gives back what the field or line had when the cursor came into it.
+- A line of a field over several lines is a field of its own for End, Undo and the clears (uiadis of Server Express 4.0 SP2, General Data Entry).
+- The keystrokes differ by system (BKCICIADISS042 for Windows, uiadis for UNIX): insert mode is Insert on Windows and Ctrl+T on UNIX, where Insert is passed over.
+- Readings taken where the pages are silent, each with one warning after the run, and refused with `refuse`: with `PROMPT` the last place for a key in a partly filled field is behind its text, at the first prompt character (`USC053`); after Undo the cursor is where it came into the field or line (`USC054`).
+- Not there yet, and passed over: Terminate program (Ctrl+K), Change case (Ctrl+F), Retype character (Ctrl+Y; Ctrl+R on UNIX), Insert character (Ctrl+O; Insert and Ctrl+V on UNIX), Restore character (Ctrl+R; Ctrl+U on UNIX), Clear to end of screen and Clear screen (Ctrl+End, Ctrl+Home; Ctrl+D, Ctrl+E on UNIX), Start of field (Ctrl+W on UNIX), and Ctrl+L and Ctrl+O for Backtab and End on UNIX. `X"AF"` cannot give a key another function.
 
 Backspace and Delete use the restore buffer and the overflow buffer of Adis, the last in first out, as the pages describe them (Backspace Character, Delete Character, Insert Single Character and the clears in Standard Adis Key Functions, `uikeyc` of Server Express 4.0 SP2; function 14 in BKCICIADISS043 of Visual COBOL 11.0). Tests pin each rule (`crates/cobaltite-runtime/src/screen.rs`, `crates/cobaltite-interp/tests/screens.rs`).
 
@@ -184,13 +192,15 @@ point of the directives (BKUIUIWNSYS004, uiwnsy; tests `micro_focus_window1_*_bk
 ## The screen of GnuCOBOL
 
 With `--dialect GC`, `ACCEPT` and `DISPLAY` for the screen and the `SCREEN SECTION` are executed as cobc 3.2 does it with
-curses and its default configuration. Nothing of this is from a manual: 413 small programs were compiled with cobc and executed
+curses and its default configuration. Nothing of this is from a manual: more than 400 small programs were compiled with cobc and executed
 in a terminal of 25 lines and 80 columns, with keys typed into it. [tools/screens](../../../tools/screens/README.md) has them, the
 driver and what was seen: what is on the screen and in which colours, the cursor and the bells after each group of keys,
 and then the items, the `CRT STATUS` and the `CURSOR`. A test without a terminal executes the same programs and compares,
-and each one either does the same or is refused: 287 do the same, 117 are refused, and 9 depend on settings of the environment
+and each one either does the same or is refused: most do the same, and a few depend on settings of the environment
 such as `COB_SCREEN_ESC`, which are not read. With `GC+IBM` and `GC+MF` it is refused, as cobc shows other things with
 `-std=ibm` and `-std=mf`. Compiled programs execute it as well.
+
+- Ctrl+Home, Ctrl+End and Ctrl+T at a terminal ring the bell and only start the time of `TIMEOUT` again, as in cobc 3.2 (cases `w01a` to `w02c`, `timeout-keys.out`). Insert is the key of insert mode on every system.
 
 Supported:
 

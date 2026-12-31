@@ -1,0 +1,9 @@
+suites on de96ca7b6 (data_cases + library_routines 61 passed inside the full precheck; rules incl docs 46 passed):
+precheck of de96ca7b6 against 4b695ca01: ok (676 s)
+  commit ok, text ok, check ok, clippy ok, rules ok, tests ok
+  cargo test -p cobaltite-rules --test dialect_questions --test docs_contents --test manual_pages --test unspecified --test old_names --test design_cases --test every_form: 46 passed, 0 failed, 0 ignored (7 binaries)
+  cargo test -p cobaltite-cli --test data_cases --test library_routines: 61 passed, 0 failed, 0 ignored (2 binaries)
+  cargo test -p cobaltite-interp --test micro_focus_p64: 12 passed, 0 failed, 0 ignored (1 binaries)
+  cargo test -p cobaltite-lint --test data: 10 passed, 0 failed, 0 ignored (1 binaries)
+  cargo test -p cobaltite-semantics --test uses: 53 passed, 0 failed, 0 ignored (1 binaries)
+pool-run: sccache: Compile requests 1177 Cache hits 614 Cache misses 0 Non-cacheable calls 545 

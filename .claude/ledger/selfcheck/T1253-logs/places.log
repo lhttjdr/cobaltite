@@ -1,0 +1,47 @@
+# relkey
+  cobc X default 'abc\n'
+  cobc X mf 'abc\n'
+  cobc X ibm 'abc\n'
+  ours X '' 1 6:77: N is not an integer
+  cobc 9 default 'abc\n'
+  cobc 9 mf 'abc\n'
+  cobc 9 ibm 'abc\n'
+  ours 9 'abc\n' 0 
+# status
+  cobc X default REF a.cbl:6: error: FILE STATUS 'N' must be USAGE DISPLAY     4 | input-output section.     5 | file-control.     6 > select F assign to 'nofile.dat' file
+  cobc X mf REF a.cbl:6: error: FILE STATUS 'N' must be USAGE DISPLAY     4 | input-output section.     5 | file-control.     6 > select F assign to 'nofile.dat' file
+  cobc X ibm REF a.cbl:6: error: FILE STATUS 'N' must be USAGE DISPLAY     4 | input-output section.     5 | file-control.     6 > select F assign to 'nofile.dat' file
+  ours X '35\n' 0 
+  cobc 9 default REF a.cbl:6: error: FILE STATUS 'N' must be USAGE DISPLAY     4 | input-output section.     5 | file-control.     6 > select F assign to 'nofile.dat' file
+  cobc 9 mf REF a.cbl:6: error: FILE STATUS 'N' must be USAGE DISPLAY     4 | input-output section.     5 | file-control.     6 > select F assign to 'nofile.dat' file
+  cobc 9 ibm REF a.cbl:6: error: FILE STATUS 'N' must be USAGE DISPLAY     4 | input-output section.     5 | file-control.     6 > select F assign to 'nofile.dat' file
+  ours 9 '13619\n' 0 
+# text5
+  cobc X default '00005\n00005\n00000\n00065\n'
+  cobc X mf '00005\n00005\n00000\n00065\n'
+  cobc X ibm '00005\n00005\n00000\n00065\n'
+  ours X '5 \n 5\n  \n65\n' 0 
+  cobc 9 default '00005\n00005\n00000\n00065\n'
+  cobc 9 mf '00005\n00005\n00000\n00065\n'
+  cobc 9 ibm '00005\n00005\n00000\n00065\n'
+  ours 9 '00005\n00005\n00000\n00065\n' 0 
+# odorec
+  cobc X default '00003abc\n'
+  cobc X mf '00003abc\n'
+  cobc X ibm '00003abc\n'
+  ours X '' 1 9:46: N is not an integer
+  cobc 9 default '00003abc\n'
+  cobc 9 mf '00003abc\n'
+  cobc 9 ibm '00003abc\n'
+  ours 9 '00003abc\n' 0 
+screen x(2) comp-5 pic x(6) from N ['||||||||||||||||||0065  \n|end of program, please press a key to exit ||\n|||||||\n||'] '||||||||||||||||||0065  \n|end of program, please press a key to exit ||\n|||||||\n||'
+screen x(2) comp-5 pic zzz9 from N ['||||||||||||||||||65\n|end of program, please press a key to exit ||\n|||||||\n||'] '||||||||||||||||||65\n|end of program, please press a key to exit ||\n|||||||\n||'
+screen 9(4) comp-5 pic x(6) from N ['||||||||||||||||||0065  \n|end of program, please press a key to exit ||\n|||||||\n||'] '||||||||||||||||||0065  \n|end of program, please press a key to exit ||\n|||||||\n||'
+screen 9(4) comp-5 pic zzz9 from N ['||||||||||||||||||65\n|end of program, please press a key to exit ||\n|||||||\n||'] '||||||||||||||||||65\n|end of program, please press a key to exit ||\n|||||||\n||'
+convert old '' 0 
+convert conv '' 0 
+convert read '00065a\n00007b\n' 0 
+convert read-old-as-new '13622a\n08247b\n' 0 
+old.dat 36 35 61 37 20 62
+new.dat 41 00 61 07 00 62
+cobc reads new.dat: ('00065a\n00007b\n', '')

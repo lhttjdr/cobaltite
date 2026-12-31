@@ -1,0 +1,32 @@
+=== ARITHMETIC ===
+    Finished `test` profile [optimized] target(s) in 0.21s
+     Running tests/arithmetic_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/67a87cf462c25163/out/arithmetic_cases-67a87cf462c25163)
+
+running 18 tests
+test selection::selection_of_cases ... ok
+test not_yet::what_is_shown_before_a_stop_is_the_beginning_of_the_output ... ok
+test the_table_has_the_cases ... ok
+    Finished `dev` profile [optimized] target(s) in 0.65s
+test edited_quotients_with_p_accepted_uar025_uar026 ... ok
+test eight_bytes_by_version_hrlhlhpdf40q ... ok
+test check_tells_what_run_does_hrlhlhpdfa02_hrlhlhpdf40r ... ok
+test data_inaccuracies_prwrit ... ok
+test floating_moves ... ok
+test binary_types_are_only_moved_to_numbers_hrlhlhpdfa02 ... ok
+test the_guide_on_filler_which_initialize_leaves_hrlhlhpdf90b ... ok
+test the_guide_on_floating_moves_hrlhlhpdfa02 ... ok
+test the_guide_on_unknown_parameters ... ok
+test the_guide_on_a_call_with_a_part_of_a_shorter_record ... ok
+test arithmetic_cases has been running for over 60 seconds
+test the_guide_on_bitwise_operators_hrlhlpdf603s002 has been running for over 60 seconds
+test the_guide_on_numbers_hrlhlhpdfa02 has been running for over 60 seconds
+test the_guide_on_other_results has been running for over 60 seconds
+test the_guide_on_overlapping_operands_hrlhlhdpf60ru031 has been running for over 60 seconds
+test the_guide_on_overlapping_operands_hrlhlhdpf60ru031 ... ok
+test the_guide_on_bitwise_operators_hrlhlpdf603s002 ... ok
+test arithmetic_cases ... ok
+test the_guide_on_other_results ... ok
+test the_guide_on_numbers_hrlhlhpdfa02 ... ok
+
+test result: ok. 18 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 267.64s
+

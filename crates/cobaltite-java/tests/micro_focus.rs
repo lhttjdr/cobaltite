@@ -145,8 +145,9 @@ fn packed_without_value() {
 fn examples_of_the_guide_on_values_given_back_hrlhlhpdf804() {
     let guide = include_str!("../../../docs/using/returning.md").replace('\r', "");
     let sources: Vec<String> = guide.split("```").filter_map(|b| b.strip_prefix("cobol\n")).map(|b| b.lines().map(|l| format!("{}\n", l.trim_start())).collect()).collect();
-    assert_eq!(sources.len(), 3);
-    for (n, source) in sources.into_iter().enumerate() {
+    // The last one ends with a message: `call_cases.rs` of cobaltite-cli runs it.
+    assert_eq!(sources.len(), 4);
+    for (n, source) in sources.into_iter().take(3).enumerate() {
         let shown = common::interpreted_by(&[source.clone()], Dialect::MicroFocus);
         assert!(guide.contains(&format!("`{}`", shown.trim_end())), "{shown}");
         check_groups_by(&format!("mf-returning-guide-{n}"), &[vec![source]], &[], Dialect::MicroFocus);
@@ -3963,12 +3964,16 @@ fn mainframe_dialects_hrcdrhcdirb3_b5_b9_bc_guid_d16c5a95() {
         .collect();
     assert_eq!(common::interpreted_by(&groups[5], Dialect::MicroFocus), "-007 007+\n1234 01234 045 015 008 009\n1235\n");
     check_groups_by("mf-mainframe-dialects", &groups, &[], Dialect::MicroFocus);
-    // DISPSIGN"SEP" without a sign, and before 4.0, where the sign is separate.
+    // DISPSIGN"SEP" without a sign, and at 3.0, which has no DISPSIGN.
     let unsigned = with("SEPU", &format!("DIALECT\"ENTCOBOL\" DISPSIGN\"SEP\" {of_java} NOOUTDD"), "01 U PIC 9(3) VALUE 8.\n01 W PIC 9(3) COMP-3 VALUE 9.", "DISPLAY U ' ' W. STOP RUN.");
     check_groups_by("mf-dispsign-sep-unsigned", &[vec![unsigned]], &[], Dialect::MicroFocus);
     let rules = (*cobaltite_semantics::Rules::of(Dialect::MicroFocus).with_syntax("MF:VC-3.0")).clone();
     let old = with("OLD", &format!("DIALECT\"ENTCOBOL\" {of_java} NOOUTDD"), "01 Z PIC S9(3) VALUE -12.\n01 B PIC S9(4) COMP VALUE -1234.", "DISPLAY Z ' ' B. STOP RUN.");
-    common::with_rules(rules, || check_groups_by("mf-mainframe-dialect-3-0", &[vec![old]], &[], Dialect::MicroFocus));
+    common::with_rules(rules, || {
+        // The included sign as it is stored (release notes of Visual COBOL 3.0, 2879364).
+        assert_eq!(common::interpreted_by(&[old.clone()], Dialect::MicroFocus), "01r -1234\n");
+        check_groups_by("mf-mainframe-dialect-3-0", &[vec![old.clone()]], &[], Dialect::MicroFocus)
+    });
     let refused = |set: &str, procedure: &str, why: &str| {
         let errors = translated_together(&[with("T", set, "01 Z PIC S9(3) VALUE -12.\n01 K PIC S9(3) COMP-3 VALUE -12.\n01 B PIC S9(4) COMP VALUE -1.\n01 N PIC S9(4) COMP-5 VALUE -1.", procedure)], Dialect::MicroFocus).map(|_| ()).unwrap_err();
         assert!(errors.iter().any(|e| e.contains(why)), "{set}: {errors:?}");

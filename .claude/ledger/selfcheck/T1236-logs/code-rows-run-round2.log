@@ -1,0 +1,14 @@
+57 rows of 57
+OK 1615 MF MOVE "SUBB" TO K (1:4) | SUBB | are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names | want 
+OK 1615 IBM MOVE "SUBB" TO K (1:4) | SUBB |  | want 
+OK 1615 GC MOVE "SUBB" TO K (1:4) | SUBB |  | want 
+WRONG 1621 MF MOVE "B" TO I (4:18446744073709551615) |  | s/cobaltite-semantics/src/sqlca.rs:189:25:
+attempt to add with overflow
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace | want !(4:18446744073709551615) is not within I
+WRONG 1621 IBM MOVE "B" TO I (4:18446744073709551615) |  | s/cobaltite-semantics/src/sqlca.rs:189:25:
+attempt to add with overflow
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace | want !(4:18446744073709551615) is not within I
+WRONG 1621 GC MOVE "B" TO I (4:18446744073709551615) |  | s/cobaltite-semantics/src/sqlca.rs:189:25:
+attempt to add with overflow
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace | want !(4:18446744073709551615) is not within I
+wrong 3

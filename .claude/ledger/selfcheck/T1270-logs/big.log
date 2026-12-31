@@ -1,0 +1,72 @@
+5-4 9(9) comp-5 5 subtract D from N          default WRONG  '55301\n' 0 | '10235\n' 0
+5-4 9(9) comp-5 5 subtract D from N          ibm     WRONG  '55301\n' 0 | '10235\n' 0
+5-4 9(9) comp-5 5 add D to N                 default ok     '10245\n' 0 
+5-4 9(9) comp-5 5 add D to N                 ibm     ok     '10245\n' 0 
+5-4 9(9) comp-5 50 subtract D from N         default WRONG  '55346\n' 0 | '10190\n' 0
+5-4 9(9) comp-5 50 subtract D from N         ibm     WRONG  '55346\n' 0 | '10190\n' 0
+5-4 9(9) comp-5 50 add D to N                default ok     '10290\n' 0 
+5-4 9(9) comp-5 50 add D to N                ibm     ok     '10290\n' 0 
+5-4 binary-long unsigned 5 subtract D from N default WRONG  '55301\n' 0 | '10235\n' 0
+5-4 binary-long unsigned 5 subtract D from N ibm     WRONG  '55301\n' 0 | '10235\n' 0
+5-4 binary-long unsigned 5 add D to N        default ok     '10245\n' 0 
+5-4 binary-long unsigned 5 add D to N        ibm     ok     '10245\n' 0 
+5-4 binary-long unsigned 50 subtract D from N default WRONG  '55346\n' 0 | '10190\n' 0
+5-4 binary-long unsigned 50 subtract D from N ibm     WRONG  '55346\n' 0 | '10190\n' 0
+5-4 binary-long unsigned 50 add D to N       default ok     '10290\n' 0 
+5-4 binary-long unsigned 50 add D to N       ibm     ok     '10290\n' 0 
+5-4 9(9) comp 5 subtract D from N            default WRONG  '55301\n' 0 | '10235\n' 0
+5-4 9(9) comp 5 subtract D from N            ibm     WRONG  '55301\n' 0 | '10235\n' 0
+5-4 9(9) comp 5 add D to N                   default ok     '10245\n' 0 
+5-4 9(9) comp 5 add D to N                   ibm     ok     '10245\n' 0 
+5-4 9(9) comp 50 subtract D from N           default WRONG  '55346\n' 0 | '10190\n' 0
+5-4 9(9) comp 50 subtract D from N           ibm     WRONG  '55346\n' 0 | '10190\n' 0
+5-4 9(9) comp 50 add D to N                  default ok     '10290\n' 0 
+5-4 9(9) comp 50 add D to N                  ibm     ok     '10290\n' 0 
+5-9 9(9) comp-5 5 subtract D from N          default WRONG  '0294967301\n' 0 | '3999999995\n' 0
+5-9 9(9) comp-5 5 subtract D from N          ibm     WRONG  '0294967301\n' 0 | '3999999995\n' 0
+5-9 9(9) comp-5 5 add D to N                 default ok     '4000000005\n' 0 
+5-9 9(9) comp-5 5 add D to N                 ibm     ok     '4000000005\n' 0 
+5-9 9(9) comp-5 50 subtract D from N         default WRONG  '0294967346\n' 0 | '3999999950\n' 0
+5-9 9(9) comp-5 50 subtract D from N         ibm     WRONG  '0294967346\n' 0 | '3999999950\n' 0
+5-9 9(9) comp-5 50 add D to N                default ok     '4000000050\n' 0 
+5-9 9(9) comp-5 50 add D to N                ibm     ok     '4000000050\n' 0 
+5-9 binary-long unsigned 5 subtract D from N default WRONG  '0294967301\n' 0 | '3999999995\n' 0
+5-9 binary-long unsigned 5 subtract D from N ibm     WRONG  '0294967301\n' 0 | '3999999995\n' 0
+5-9 binary-long unsigned 5 add D to N        default ok     '4000000005\n' 0 
+5-9 binary-long unsigned 5 add D to N        ibm     ok     '4000000005\n' 0 
+5-9 binary-long unsigned 50 subtract D from N default WRONG  '0294967346\n' 0 | '3999999950\n' 0
+5-9 binary-long unsigned 50 subtract D from N ibm     WRONG  '0294967346\n' 0 | '3999999950\n' 0
+5-9 binary-long unsigned 50 add D to N       default ok     '4000000050\n' 0 
+5-9 binary-long unsigned 50 add D to N       ibm     ok     '4000000050\n' 0 
+5-9 9(9) comp 5 subtract D from N            default WRONG  '0294967301\n' 0 | '3999999995\n' 0
+5-9 9(9) comp 5 subtract D from N            ibm     WRONG  '0294967301\n' 0 | '3999999995\n' 0
+5-9 9(9) comp 5 add D to N                   default ok     '4000000005\n' 0 
+5-9 9(9) comp 5 add D to N                   ibm     ok     '4000000005\n' 0 
+5-9 9(9) comp 50 subtract D from N           default WRONG  '0294967346\n' 0 | '3999999950\n' 0
+5-9 9(9) comp 50 subtract D from N           ibm     WRONG  '0294967346\n' 0 | '3999999950\n' 0
+5-9 9(9) comp 50 add D to N                  default ok     '4000000050\n' 0 
+5-9 9(9) comp 50 add D to N                  ibm     ok     '4000000050\n' 0 
+5-18 9(9) comp-5 5 subtract D from N         default WRONG  '00000000000294967301\n' 0 | '00000000003999999995\n' 0
+5-18 9(9) comp-5 5 subtract D from N         ibm     WRONG  '00000000000294967301\n' 0 | '00000000003999999995\n' 0
+5-18 9(9) comp-5 5 add D to N                default WRONG  '18446744073414584325\n' 0 | '00000000004000000005\n' 0
+5-18 9(9) comp-5 5 add D to N                ibm     WRONG  '18446744073414584325\n' 0 | '00000000004000000005\n' 0
+5-18 9(9) comp-5 5000000000 subtract D from N default WRONG  '00000000005294967296\n' 0 | '00000000001000000000\n' 0
+5-18 9(9) comp-5 5000000000 subtract D from N ibm     WRONG  '00000000005294967296\n' 0 | '00000000001000000000\n' 0
+5-18 9(9) comp-5 5000000000 add D to N       default WRONG  '00000000004705032704\n' 0 | '00000000009000000000\n' 0
+5-18 9(9) comp-5 5000000000 add D to N       ibm     WRONG  '00000000004705032704\n' 0 | '00000000009000000000\n' 0
+5-18 binary-long unsigned 5 subtract D from N default WRONG  '00000000000294967301\n' 0 | '00000000003999999995\n' 0
+5-18 binary-long unsigned 5 subtract D from N ibm     WRONG  '00000000000294967301\n' 0 | '00000000003999999995\n' 0
+5-18 binary-long unsigned 5 add D to N       default WRONG  '18446744073414584325\n' 0 | '00000000004000000005\n' 0
+5-18 binary-long unsigned 5 add D to N       ibm     WRONG  '18446744073414584325\n' 0 | '00000000004000000005\n' 0
+5-18 binary-long unsigned 5000000000 subtract D from N default WRONG  '00000000005294967296\n' 0 | '00000000001000000000\n' 0
+5-18 binary-long unsigned 5000000000 subtract D from N ibm     WRONG  '00000000005294967296\n' 0 | '00000000001000000000\n' 0
+5-18 binary-long unsigned 5000000000 add D to N default WRONG  '00000000004705032704\n' 0 | '00000000009000000000\n' 0
+5-18 binary-long unsigned 5000000000 add D to N ibm     WRONG  '00000000004705032704\n' 0 | '00000000009000000000\n' 0
+5-18 9(9) comp 5 subtract D from N           default WRONG  '00000000000294967301\n' 0 | '00000000003999999995\n' 0
+5-18 9(9) comp 5 subtract D from N           ibm     WRONG  '00000000000294967301\n' 0 | '00000000003999999995\n' 0
+5-18 9(9) comp 5 add D to N                  default WRONG  '18446744073414584325\n' 0 | '00000000004000000005\n' 0
+5-18 9(9) comp 5 add D to N                  ibm     WRONG  '18446744073414584325\n' 0 | '00000000004000000005\n' 0
+5-18 9(9) comp 5000000000 subtract D from N  default WRONG  '00000000005294967296\n' 0 | '00000000001000000000\n' 0
+5-18 9(9) comp 5000000000 subtract D from N  ibm     WRONG  '00000000005294967296\n' 0 | '00000000001000000000\n' 0
+5-18 9(9) comp 5000000000 add D to N         default WRONG  '00000000004705032704\n' 0 | '00000000009000000000\n' 0
+5-18 9(9) comp 5000000000 add D to N         ibm     WRONG  '00000000004705032704\n' 0 | '00000000009000000000\n' 0

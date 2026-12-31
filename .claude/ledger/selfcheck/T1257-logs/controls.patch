@@ -1,0 +1,155 @@
+--- a/crates/cobaltite-java/src/areas.rs
++++ b/crates/cobaltite-java/src/areas.rs
+@@ -109,8 +109,13 @@
+ 
+ /// The descriptions of the storage at `first` which its area has: those which the program uses. Where it names none of them, or the
+ /// storage has only one, that is `own`, the item for which it is asked.
++/// For the controls alone.
++pub(crate) fn mutated(n: &str) -> bool {
++    std::env::var("MUT").as_deref() == Ok(n)
++}
++
+ fn members_of(in_use: &HashMap<ItemId, Vec<ItemId>>, first: ItemId, own: ItemId) -> Vec<ItemId> {
+-    in_use.get(&first).filter(|m| !m.is_empty()).cloned().unwrap_or_else(|| vec![own])
++    in_use.get(&first).filter(|m| mutated("1") || !m.is_empty()).cloned().unwrap_or_else(|| vec![own])
+ }
+ 
+ /// The places which get characters, and not a number, from an operation. The interpreter keeps the characters which are put there, and
+@@ -305,7 +310,7 @@
+             }
+             let first = first_of(p, item);
+             // Of descriptions which the program does not name only the first one is there.
+-            if first != item && in_use.get(&first).is_some_and(Vec::is_empty) {
++            if !mutated("2") && first != item && in_use.get(&first).is_some_and(Vec::is_empty) {
+                 continue;
+             }
+             self.add_views(first, members_of(in_use, first, item));
+@@ -841,14 +846,14 @@
+         // GC+ACU or GC+RM; for IBM it is X"00", as the storage has. The storage of `run` and compiled programs has X"00" there,
+         // not yet corrected (SHS-150), so Java follows the page. Not in the record area of a file, which has the byte in all of
+         // it, nor where a subscript can reach (`find_reaching`). The bytes which a VALUE puts there stay (GC+MF, GC+RM).
+-        let record_of_data = self.program.items[first].parent.is_none() && self.program.items[first].file.is_none();
++        let record_of_data = self.program.items[first].parent.is_none() && (!mutated("6") || self.program.items[first].level == 1) && self.program.items[first].file.is_none();
+         let is_reached = area_members.iter().any(|m| self.fields.areas.reaching.contains(m));
+         let default_byte = self.ir.rules.first_value.byte(|b| b);
+-        let keeps_default = record_of_data && !is_reached && default_byte.is_some();
+-        let valued: Vec<std::ops::Range<usize>> = if keeps_default {
++        let keeps_default = !mutated("4") && record_of_data && (mutated("17") || !is_reached) && default_byte.is_some();
++        let valued: Vec<std::ops::Range<usize>> = if keeps_default && !mutated("15") {
+             let first_root = first_of(self.program, record);
+             (0..self.program.items.len())
+-                .filter(|&i| self.program.items[i].value.is_some() && first_of(self.program, self.fields.chain(self.program, i)[0]) == first_root)
++                .filter(|&i| self.program.items[i].value.is_some() && (mutated("16") || first_of(self.program, self.fields.chain(self.program, i)[0]) == first_root))
+                 .map(|i| self.all_occurrences(i, 0))
+                 .collect()
+         } else {
+@@ -860,7 +865,7 @@
+             self.starting(first, *start, &mut bytes[..end])?;
+             // Behind the first description, which another one or the record area of a file can be longer than: the storage of the
+             // interpreter too, with the end of the VALUE of a group, or what WRITE of a shorter record gives to the file.
+-            if let (Some(a), true) = (start, end < size) {
++            if let (Some(a), true) = (start, end < size && !mutated("3")) {
+                 // Not expected: the lowering reserves the storage as long as the longest description, and that of a record
+                 // area as long as the clause (cobaltite-ir lower.rs, `storage`, `longest_by_clause`, capped at MAX_MEMORY).
+                 // An invariant, so no test reaches the error; it keeps a broken invariant from giving spaces.
+@@ -870,12 +875,19 @@
+                 };
+                 bytes[end..].copy_from_slice(there);
+                 if let Some(byte) = default_byte.filter(|_| keeps_default) {
++                    let byte = if mutated("5") { b' ' } else { byte };
+                     for (at, b) in bytes.iter_mut().enumerate().skip(end) {
+                         if !valued.iter().any(|r| r.contains(&at)) {
+                             *b = byte;
+                         }
+                     }
+                 }
++            } else if end < size && start.is_none() && mutated("18") {
++                if let Some(byte) = default_byte.filter(|_| keeps_default) {
++                    for b in bytes.iter_mut().skip(end) {
++                        *b = byte;
++                    }
++                }
+             }
+             all.push(characters(&bytes));
+         }
+--- a/crates/cobaltite-java/src/assigned.rs
++++ b/crates/cobaltite-java/src/assigned.rs
+@@ -120,9 +120,9 @@
+                 continue;
+             }
+             // Where the rules keep the minus sign of a zero (HRLHLHDPF60RS005), a field cannot have such a zero, in no occurrence.
+-            let keeps_sign = self.ir.rules.sign_of_zero != SignOfZero::Dropped;
++            let keeps_sign = !crate::areas::mutated("7") && (crate::areas::mutated("8") || self.ir.rules.sign_of_zero != SignOfZero::Dropped);
+             let is_signed_zero = |s: &usize| matches!(format, Format::Fixed(n, _) if bytes(s).is_some_and(|b| n.is_zero_with_minus(b)));
+-            let is_more = keeps_sign && starts.iter().any(is_signed_zero);
++            let is_more = keeps_sign && starts.iter().take(if crate::areas::mutated("9") { 1 } else { usize::MAX }).any(is_signed_zero);
+             // What it has at first is read as the interpreter reads it: the field has that.
+             if !is_more && starts.iter().all(|s| bytes(s).is_some_and(|b| format.constant(b).is_some())) && self.only_by_value(i) {
+                 by_value.push(i);
+--- a/crates/cobaltite-java/src/files.rs
++++ b/crates/cobaltite-java/src/files.rs
+@@ -171,8 +171,8 @@
+     /// (`connection::record_bytes` with no length).
+     fn writes_whole_area(&self, f: &File, record: &Place) -> bool {
+         let is_text = matches!(f.organization, Organization::Lines | Organization::Print);
+-        let can_be_shorter = record.size < f.smallest || record.cut.is_some();
+-        f.length.is_none() && can_be_shorter && f.smallest == f.record.size && !is_text
++        let can_be_shorter = record.size < f.smallest || record.cut.is_some() && !crate::areas::mutated("10");
++        f.length.is_none() && can_be_shorter && (crate::areas::mutated("11") || f.smallest == f.record.size) && (crate::areas::mutated("12") || !is_text)
+     }
+ 
+     /// Whether OCCURS DEPENDING ON can make this record shorter than the shortest one of the file, which is then not written
+@@ -1371,9 +1371,9 @@
+                     text = self.area_text(file)?;
+                     if description.is_for_sort { String::new() } else { format!("withLength({size}).") }
+                 }
+-                None if !matches!(o, Operation::Release { .. }) && self.writes_whole_area(description, record) => {
++                None if (crate::areas::mutated("13") || !matches!(o, Operation::Release { .. })) && self.writes_whole_area(description, record) => {
+                     // The text of the area does not look at the number of occurrences, which ends the run if the table cannot have it.
+-                    if let Some(cut) = &record.cut {
++                    if let Some(cut) = record.cut.as_ref().filter(|_| !crate::areas::mutated("14")) {
+                         self.check_counts(&record.name, cut)?;
+                     }
+                     text = self.area_text(file)?;
+--- a/crates/cobaltite-java/src/Cobol.java
++++ b/crates/cobaltite-java/src/Cobol.java
+@@ -304,20 +304,25 @@
+ 
+         private static void append(String text) {
+             var options = java.util.EnumSet.of(java.nio.file.StandardOpenOption.CREATE, java.nio.file.StandardOpenOption.READ, java.nio.file.StandardOpenOption.WRITE);
+-            try (var channel = java.nio.channels.FileChannel.open(java.nio.file.Path.of(FILE), options); var lock = channel.lock()) {
+-                byte[] header = (HEADER + "\n").getBytes(java.nio.charset.StandardCharsets.UTF_8);
+-                java.nio.ByteBuffer first = java.nio.ByteBuffer.allocate(header.length);
+-                while (first.hasRemaining() && channel.read(first, first.position()) >= 0) {
+-                    // Until it is full.
+-                }
+-                if (first.position() > 0 && !Arrays.equals(first.array(), header)) {
+-                    System.err.println(FILE + ": not a record of cobaltite, so it was left as it is, and what exceptions left was not written");
+-                    return;
+-                }
+-                java.nio.ByteBuffer all = java.nio.ByteBuffer.wrap(((first.position() == 0 ? HEADER + "\n" : "") + text).getBytes(java.nio.charset.StandardCharsets.UTF_8));
+-                long at = channel.size();
+-                while (all.hasRemaining()) {
+-                    at += channel.write(all, at);
++            try (var channel = java.nio.channels.FileChannel.open(java.nio.file.Path.of(FILE), options)) {
++                var lock = channel.lock();
++                try {
++                    byte[] header = (HEADER + "\n").getBytes(java.nio.charset.StandardCharsets.UTF_8);
++                    java.nio.ByteBuffer first = java.nio.ByteBuffer.allocate(header.length);
++                    while (first.hasRemaining() && channel.read(first, first.position()) >= 0) {
++                        // Until it is full.
++                    }
++                    if (first.position() > 0 && !Arrays.equals(first.array(), header)) {
++                        System.err.println(FILE + ": not a record of cobaltite, so it was left as it is, and what exceptions left was not written");
++                        return;
++                    }
++                    java.nio.ByteBuffer all = java.nio.ByteBuffer.wrap(((first.position() == 0 ? HEADER + "\n" : "") + text).getBytes(java.nio.charset.StandardCharsets.UTF_8));
++                    long at = channel.size();
++                    while (all.hasRemaining()) {
++                        at += channel.write(all, at);
++                    }
++                } finally {
++                    lock.release();
+                 }
+             } catch (IOException | RuntimeException e) {
+                 System.err.println(FILE + ": " + e);

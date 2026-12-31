@@ -1,0 +1,8 @@
+running 5 tests
+test cost_of_items_which_a_count_moves ... ignored, cost: run by name in release
+test shared_items_which_a_count_moves_sc27_8713_03_p_206 ... ok
+test what_changes_the_count_of_a_table_sc27_8713_03_p_206 ... ok
+test order_in_a_statement_which_changes_the_count_sc27_8713_03_p_298 ... ok
+test items_which_a_count_moves_sc27_8713_03_p_206_hrlhlhpdf40f ... ok
+
+test result: ok. 4 passed; 0 failed; 1 ignored; 0 measured; 57 filtered out; finished in 9.10s

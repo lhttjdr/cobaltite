@@ -1,0 +1,13 @@
+## phrase: none| 0
+## plain: M0.cbl:3:8: there is no program "FOO"| 0
+## small-file: none| 0
+## case-small: none| 0
+## second-program: none|two| 0
+## cancel-same: none|none| 0
+## two-files: none| 0
+## prototype-first: none| 0
+## extension: none| 0
+## other-has-name: FOO| 0
+## set-entry: M0.cbl:8:8: P is called, but there was no program "FOO" when SET gave it the address (HRLHLHPDFC03)| 0
+## swapped: file BB| 0
+## sticky: none| 0

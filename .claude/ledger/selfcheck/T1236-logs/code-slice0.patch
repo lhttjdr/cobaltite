@@ -1,0 +1,1886 @@
+diff --git a/apps/cobaltite-cli/tests/lint.rs b/apps/cobaltite-cli/tests/lint.rs
+index a569f141e..36085e54a 100644
+--- a/apps/cobaltite-cli/tests/lint.rs
++++ b/apps/cobaltite-cli/tests/lint.rs
+@@ -664,6 +664,51 @@ fn the_guide_on_a_part_in_a_subscript_when_checked() {
+     let _ = std::fs::remove_dir_all(&folder);
+ }
+ 
++/// The section of docs/using/lint.md on names of programs in items (CALLS-1600, 1606, 1614; HRLHLHPDF804): the remark of its program, none with the
++/// whole name, and the size of SUB where a space makes that name.
++#[test]
++fn the_guide_on_names_of_programs_in_items_hrlhlhpdf804() {
++    let blocks = blocks_of([
++        (include_str!("../../../docs/using/lint.md"), "\n## Names of programs in items\n"),
++        (include_str!("../../../docs/zh/using/lint.md"), "\n## 数据项中的程序名\n"),
++        (include_str!("../../../docs/ja/using/lint.md"), "\n## 項目の中のプログラム名\n"),
++    ]);
++    let [program, message, whole] = &blocks[..] else { panic!("{blocks:?}") };
++    let folder = folder("guide-names-in-items");
++    let parts = "    MOVE \"B\" TO OTHER (4:1).\n    MOVE \"S\" TO OTHER (1:1).\n";
++    let one = "MOVE \"B\" TO PGM (4:1)";
++    assert!(program.contains(parts) && program.contains(one));
++    let right = program.replace(parts, whole);
++    let sub = "IDENTIFICATION DIVISION.\nPROGRAM-ID. SUB.\nDATA DIVISION.\nLINKAGE SECTION.\n01 L PIC X(5).\nPROCEDURE DIVISION USING L.\n    DISPLAY \"SUB \" L.\n    GOBACK.\nEND PROGRAM SUB.\n";
++    let space = right.replace(one, "MOVE SPACE TO PGM (4:1)") + sub;
++    let variable = right.replace(one, "MOVE \"B\" TO PGM (N:1)").replace("01 A PIC", "01 N PIC 9 VALUE 4.\n01 A PIC");
++    for dialect in ["MF", "IBM", "GC"] {
++        let run = |source: &str| shown_of(&folder, &["run", "--dialect", dialect, "--format", "free", "SHOW.cbl"], source);
++        for source in [program, &right, &variable] {
++            let (status, text) = run(source);
++            assert!(status == Some(0) && text.starts_with("SUBB ab\nSUBB ab\n"), "{dialect}: {status:?} {text}");
++        }
++        for command in ["check", "lint"] {
++            let of = |source: &str| {
++                let (status, text) = shown_of(&folder, &[command, "--dialect", dialect, "--format", "free", "SHOW.cbl"], source);
++                let told: Vec<String> = text.lines().filter_map(|l| l.find("SHOW.cbl:").map(|at| l[at..].to_string())).filter(|l| l.contains("the programs which") || l.contains("bytes of L")).collect();
++                (told, status)
++            };
++            let (told, status) = of(program);
++            assert!(told.len() == 1 && told[0].contains("[CAL001]") && status == Some(0), "{dialect} {command}: {told:?}");
++            if command == "check" {
++                assert_eq!(told[0], message.trim_end(), "{dialect}");
++            }
++            assert_eq!(of(&right), (Vec::new(), Some(0)), "{dialect} {command}");
++            let (told, status) = of(&space);
++            assert!(told.len() == 1 && told[0].contains("SUB uses 5 bytes of L, but A has only 2 bytes") && status == Some(1), "{dialect} {command}: {told:?}");
++            let (told, status) = of(&variable);
++            assert!(told.len() == 1 && told[0].contains("PGM is given a value in a part whose place is not known here") && status == Some(0), "{dialect} {command}: {told:?}");
++        }
++    }
++    let _ = std::fs::remove_dir_all(&folder);
++}
++
+ /// CALLS-1501 to 1507 and 1512 to 1516: what `check` and `lint` tell of a parameter which is an item of a program around the one called:
+ /// once that it is not known what is done with the argument, and no problem by the number of the item. For every dialect, as the scope of
+ /// names is that of all; `check --for run` has the refusal too, and where the dialect has no rules to run nothing panics.
+diff --git a/apps/cobaltite-cli/tests/names_in_items.rs b/apps/cobaltite-cli/tests/names_in_items.rs
+new file mode 100644
+index 000000000..c12dda658
+--- /dev/null
++++ b/apps/cobaltite-cli/tests/names_in_items.rs
+@@ -0,0 +1,216 @@
++//! The programs which an item can name (design/names-in-items.md): `run` calls what the item holds (HRLHLHPDF804), and `check`, `lint`, the graph and
++//! the index know no name which it never has. The names themselves, for more forms of a MOVE, are in `what_an_item_can_hold_hrlhlhpdf804` of
++//! `cobaltite-semantics`.
++
++use std::collections::BTreeSet;
++use std::path::PathBuf;
++use std::process::{Command, Output};
++
++struct Folder(PathBuf);
++
++impl Folder {
++    fn new(name: &str) -> Folder {
++        let dir = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("names-in-items-{name}-{}", std::process::id()));
++        let _ = std::fs::remove_dir_all(&dir);
++        std::fs::create_dir_all(&dir).unwrap();
++        Folder(dir)
++    }
++
++    fn cobaltite(&self, arguments: &[&str]) -> Output {
++        Command::new(env!("CARGO_BIN_EXE_cobaltite")).args(arguments).current_dir(&self.0).env_remove("COBDIR").env_remove("COBOPT").output().unwrap()
++    }
++
++    fn write(&self, name: &str, text: &str) {
++        std::fs::write(self.0.join(name), text).unwrap();
++    }
++
++    /// A project with p.cbl, and its graph.
++    fn graph(&self, dialect: &str) -> Vec<serde_json::Value> {
++        self.write("cobaltite.toml", &format!("[project]\nname = \"p\"\nsources = [\"p.cbl\"]\n\n[source]\nformat = \"free\"\ndialect = \"{}\"\n", dialect.to_lowercase()));
++        let _ = std::fs::remove_dir_all(self.0.join("graph"));
++        let o = self.cobaltite(&["analyze", "--project", ".", "--compress", "none", "-o", "graph"]);
++        assert!(o.status.success(), "{}", String::from_utf8_lossy(&o.stderr));
++        std::fs::read_to_string(self.0.join("graph/graph.ndjson")).unwrap().lines().map(|l| serde_json::from_str(l).unwrap()).collect()
++    }
++}
++
++impl Drop for Folder {
++    fn drop(&mut self) {
++        let _ = std::fs::remove_dir_all(&self.0);
++    }
++}
++
++/// M with these data and statements, which then calls `called` with 2 bytes, and the programs of `sizes`, `SUBA=2`: each shows its name, and then its
++/// parameter of so many bytes.
++fn source(data: &str, statements: &str, called: &str, sizes: &str) -> String {
++    let mut out = format!(
++        "IDENTIFICATION DIVISION.\nPROGRAM-ID. M.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 I PIC X(8) VALUE \"SUBA\".\n01 J PIC X(8) VALUE \"SUBB\".\n\
++         01 K PIC X(8).\n01 L1 PIC X VALUE \"B\".\n01 N PIC 9 VALUE 4.\n01 A PIC X(2) VALUE \"ab\".\n{data}\nPROCEDURE DIVISION.\n    {statements}\n    CALL {called} USING A\n    GOBACK.\nEND PROGRAM M.\n"
++    );
++    for program in sizes.split_whitespace() {
++        let (name, size) = program.split_once('=').unwrap();
++        out += &format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. {name}.\nDATA DIVISION.\nLINKAGE SECTION.\n01 L PIC X({size}).\nPROCEDURE DIVISION USING L.\n    DISPLAY \"{name}\"\n    DISPLAY L\n    GOBACK.\nEND PROGRAM {name}.\n");
++    }
++    out
++}
++
++const DIALECTS: [&str; 3] = ["MF", "IBM", "GC"];
++const G: &str = "01 G.\n02 G1 PIC X(3) VALUE \"SUB\".\n02 G2 PIC X VALUE \"A\".";
++const LONG: &str = "01 G.\n02 G1 PIC X(3) VALUE \"SUB\".\n02 G2 PIC X(5) VALUE \"A\".";
++/// SUBA and SUBB take what they get, SUB and B do not.
++const SHORT: &str = "SUBA=2 SUBB=2 B=5 SUB=5";
++/// SUBA takes it, SUBB and SUBS do not.
++const LONGER: &str = "SUBA=2 SUBB=5 SUBS=5";
++const PLACE: &str = "I names are not all known: I is given a value in a part whose place is not known here; it can name SUBA";
++
++/// What a program shows first, or what the run tells where it stops: `!there is no program "SUBS"`.
++struct Row {
++    id: &'static str,
++    data: &'static str,
++    statements: &'static str,
++    called: &'static str,
++    sizes: &'static str,
++    run: &'static str,
++    /// The programs whose size `check` tells, and the remark behind `the programs which `.
++    told: &'static str,
++    remark: &'static str,
++}
++
++const fn row(id: &'static str, data: &'static str, statements: &'static str, called: &'static str, sizes: &'static str, run: &'static str, told: &'static str, remark: &'static str) -> Row {
++    Row { id, data, statements, called, sizes, run, told, remark }
++}
++
++const ROWS: &[Row] = &[
++    row("1600", "", "MOVE \"B\" TO I (4:1)", "I", SHORT, "SUBB", "", ""),
++    row("1601", "", "MOVE \"SUB\" TO I (1:3)", "I", SHORT, "SUBA", "", ""),
++    row("1601", "", "MOVE \"SUBX\" TO I (1:3)", "I", SHORT, "SUBA", "", ""),
++    row("1602", "", "MOVE \"B\" TO I (4:)", "I", SHORT, "SUBB", "", ""),
++    row("1603", "", "MOVE \"SUBB\" TO I (1:8)", "I", SHORT, "SUBB", "", ""),
++    row("1603", "", "MOVE \"SUBB\" TO I (1:)", "I", SHORT, "SUBB", "", ""),
++    row("1604", "", "MOVE \"B\" TO I (N:1)", "I", SHORT, "SUBB", "", PLACE),
++    row("1604", "", "MOVE \"B\" TO I (3 + 1:1)", "I", SHORT, "SUBB", "", PLACE),
++    row("1604", "", "MOVE L1 TO I (4:N)", "I", SHORT, "SUBB", "", PLACE),
++    row("1605", "", "MOVE L1 TO I (4:1)", "I", SHORT, "SUBB", "", ""),
++    row("1605", "", "MOVE J TO I (1:4)", "I", SHORT, "SUBB", "", ""),
++    row("1606", "", "MOVE SPACE TO I (4:1)", "I", SHORT, "SUB", "SUB", ""),
++    row("1607", "", "MOVE SPACES TO I (5:4)", "I", SHORT, "SUBA", "", ""),
++    row("1608", "", "MOVE ZERO TO I (4:1)", "I", SHORT, "!there is no program \"SUB0\"", "", "I names are not all known: I is given ZERO, which is not an alphanumeric literal; it can name SUBA"),
++    row("1609", G, "MOVE \"B\" TO G (4:1)", "G", SHORT, "SUBB", "", ""),
++    row("1609", G, "MOVE \"SUBB\" TO G (1:4)", "G", SHORT, "SUBB", "", ""),
++    row("1609", G, "MOVE \"B\" TO G2 (1:1)", "G", SHORT, "SUBB", "", ""),
++    row("1609", G, "MOVE \"B\" TO G2 OF G (1:1)", "G", SHORT, "SUBB", "", ""),
++    row("1610", LONG, "MOVE \"XYZ\" TO G (1:3)", "G2", "A=2 SUBB=5", "A", "", ""),
++    row("1610", LONG, "MOVE \"XYZSUBB\" TO G (1:7)", "G2", "A=2 SUBB=5", "SUBB", "SUBB", ""),
++    row("1611", "", "MOVE \"B\" TO I (4:1) K", "K", SHORT, "B", "B", ""),
++    row("1612", "", "MOVE \"B\" TO I (4:1) I", "I", SHORT, "B", "", "I names are not all known: I is given values in parts; it can name B, SUBA"),
++    row("1612", "", "MOVE \"SUBB\" TO I I (5:1)", "I", SHORT, "!there is no program \"SUBBS\"", "", "I names are not all known: I is given values in parts; it can name SUBA, SUBB"),
++    row("1613", "", "MOVE \"B\" TO I (4:1) MOVE \"SUBB\" TO I", "I", SHORT, "SUBB", "", ""),
++    row("1614", "", "MOVE \"B\" TO I (4:1) MOVE \"X\" TO I (1:1)", "I", SHORT, "!there is no program \"XUBB\"", "", "I names are not all known: I is given values in parts; it can name SUBA"),
++    row("1614", "", "EVALUATE N WHEN 4 MOVE \"B\" TO I (4:1) WHEN 2 MOVE \"Z\" TO I (4:1) END-EVALUATE", "I", "SUBA=2 SUBB=2 SUBZ=2 B=5", "SUBB", "", ""),
++    row("1615", "", "MOVE \"SUBB\" TO K (1:4) MOVE SPACES TO K (5:4)", "K", SHORT, "SUBB", "", ""),
++    row("1615", "", "MOVE \"SUBB\" TO K (1:4)", "K", SHORT, "", "", "K names are not known: K is given a value only in a part"),
++    row("1616", "", "MOVE \"B\" TO J (4:1) MOVE J TO I", "I", SHORT, "SUBB", "", ""),
++    row("1617", "01 G.\n02 G1 PIC X VALUE \"P\".\n02 N4 PIC 9(4) VALUE 1000.", "MOVE \"5\" TO N4 (4:1)", "G", "P1000=2 P1005=2 P0005=5", "P1005", "", "G names are not all known: N4 is given a value in a part; it can name P1000"),
++    row("1618", "", "MOVE \"SUBB\" TO I MOVE \"Z\" TO J (4:1)", "I", SHORT, "SUBB", "", ""),
++    row("1619", "01 T.\n02 E PIC X(8) OCCURS 2 VALUE \"SUBA\".", "MOVE \"B\" TO E (1) (4:1)", "E (1)", SHORT, "SUBB", "", "E (1) names are not known: E is in a table which does not REDEFINE items with its values"),
++    row("1621", "", "MOVE \"B\" TO I (9:1)", "I", SHORT, "!(9:1) is not within I", "", PLACE),
++    row("1622", G, "MOVE \"XYZB\" TO G", "G", "SUBA=2 XYZB=2 SUBB=5", "XYZB", "", ""),
++    // Not yet: the MOVE behind the other one counts too, and the finding is false.
++    row("1623", "", "MOVE \"SUBA\" TO K MOVE K TO I MOVE \"SUBB\" TO K", "I", LONGER, "SUBA", "SUBB", ""),
++    row("1624", "", "MOVE I TO K MOVE K TO I (4:1)", "I", LONGER, "SUBS", "", "I names are not all known: I is given its own value through K; it can name SUBA"),
++    row("1625", "", "MOVE L1 TO I (4:1) MOVE L1 TO I (4:)", "I", LONGER, "SUBB", "", "I names are not all known: I is given values in parts; it can name SUBA"),
++    row("1626", "01 S PIC X(8) VALUE \"SUBA\".", "MOVE S TO I MOVE S TO I (4:)", "I", LONGER, "!there is no program \"SUBSUBA\"", "", "I names are not all known: I is given values in parts; it can name SUBA"),
++    row("1627", G, "MOVE J TO G (1:4)", "G", LONGER, "SUBB", "SUBB", ""),
++    row("1628", G, "MOVE J TO G", "G", LONGER, "SUBB", "SUBB", ""),
++    row("1628", G, "MOVE \"SUBB\" TO G", "G", LONGER, "SUBB", "SUBB", ""),
++    row("1629", "", "MOVE \"B\" TO K (4:1) MOVE \"SUBA\" TO K", "K", LONGER, "SUBA", "", "K names are not all known: K is given values in parts; it can name SUBA"),
++    row("1629", "", "IF N = 1 MOVE \"B\" TO K (4:1) ELSE MOVE \"SUBA\" TO K END-IF", "K", LONGER, "SUBA", "", "K names are not all known: K is given values in parts; it can name SUBA"),
++    row("1646", "01 V VALUE \"SUBA\".\n02 X1 PIC X(8).", "MOVE \"B\" TO X1 (4:1)", "X1", LONGER, "SUBB", "SUBB", ""),
++    row("1647", "01 G.\n02 G1 PIC X(3) VALUE \"SUB\".\n02 G2 PIC X.", "MOVE \"A\" TO G2 MOVE \"B\" TO G2", "G", SHORT, "SUBB", "", ""),
++    row("1648", "01 G.\n02 G1 PIC X(3).\n02 G2 PIC X.", "MOVE \"SUB\" TO G1 MOVE \"B\" TO G2 MOVE \"A\" TO G2", "G", LONGER, "SUBA", "", "G names are not known: G is given a value only in a part"),
++    row("1649", "01 G.\n02 G1 PIC X(3).\n02 G2 PIC X.", "MOVE \"SUB\" TO G1 MOVE \"A\" TO G2", "G", LONGER, "SUBA", "", ""),
++    row("1650", "01 PGM.\n02 PGM-ID PIC X(4) VALUE \"ABCD\".\n02 PGM-NO PIC 99.", "MOVE \"XYZ\" TO PGM", "PGM", "XYZ=2 ABCD=5", "XYZ", "", ""),
++    row("1651", "", "MOVE I TO K MOVE K TO I", "I", LONGER, "SUBA", "", ""),
++    row("1651", "01 S5 PIC X(5) VALUE \"SUBAX\".\n01 S4 PIC X(4).", "MOVE S5 TO S4 MOVE S4 TO S5", "S5", "SUBA=2 SUBAX=5", "SUBA", "", "S5 names are not all known: S5 is given its own value through S4; it can name SUBAX"),
++    row("1652", "01 F.\n02 F1 PIC X(4) VALUE \"SUBA\".\n02 F2 PIC X(4) VALUE \"XXXX\".\n01 T REDEFINES F.\n02 E PIC X(4) OCCURS 2.", "MOVE \"SUBB\" TO F2", "E (1)", LONGER, "SUBA", "", ""),
++    row("1652", "01 F.\n02 F1 PIC X(4) VALUE \"SUBA\".\n02 F2 PIC X(4) VALUE \"XXXX\".\n01 T REDEFINES F.\n02 E PIC X(4) OCCURS 2.\n01 M1 PIC 9 VALUE 1.", "MOVE \"SUBB\" TO F2", "E (M1)", LONGER, "SUBA", "", "E (M1) names are not all known: the subscript of E (M1) is not a literal; it can name SUBA, SUBB, XXXX"),
++    row("1653", "01 H.\n02 Q PIC X(8) VALUE \"SUBB\".\n01 G.\n02 Q PIC X(8) VALUE \"SUBA\".", "MOVE CORRESPONDING H TO G", "Q OF G", LONGER, "SUBB", "", "Q OF G names are not all known: Q is set by MOVE; it can name SUBA"),
++];
++
++/// CALLS-1600 to 1629, but 1620, and 1646 to 1653 (HRLHLHPDF804): `run` calls what is in the item. `check` compares the arguments with the programs
++/// which are known, and with no other, and fails only for these; `lint` tells the same. K of CALLS-1615 has bytes without a value, which are
++/// not the same everywhere: what `run` does with them is not looked at.
++#[test]
++fn check_knows_what_run_calls_hrlhlhpdf804() {
++    let f = Folder::new("rows");
++    let mut wrong = Vec::new();
++    for dialect in DIALECTS {
++        for r in ROWS {
++            f.write("p.cbl", &source(r.data, r.statements, r.called, r.sizes));
++            let o = f.cobaltite(&["run", "--format", "free", "--dialect", dialect, "p.cbl"]);
++            let (out, errors) = (String::from_utf8_lossy(&o.stdout).to_string(), String::from_utf8_lossy(&o.stderr).to_string());
++            let runs = match r.run.strip_prefix('!') {
++                Some(told) => out.is_empty() && !o.status.success() && errors.contains(told),
++                None => r.run.is_empty() || out.lines().next().map(str::trim_end) == Some(r.run),
++            };
++            let sizes: Vec<String> = r.told.split_whitespace().map(|name| format!("{name} uses 5 bytes of L, but A has only 2 bytes")).collect();
++            let remarks: Vec<String> = Some(format!("the programs which {}", r.remark)).filter(|_| !r.remark.is_empty()).into_iter().collect();
++            for command in ["check", "lint"] {
++                let o = f.cobaltite(&[command, "--json", "--format", "free", "--dialect", dialect, "p.cbl"]);
++                let document: serde_json::Value = serde_json::from_slice(&o.stdout).unwrap_or_else(|e| panic!("{e}: {}", String::from_utf8_lossy(&o.stderr)));
++                let of = |has: &dyn Fn(&str) -> bool| -> Vec<String> {
++                    document["diagnostics"].as_array().unwrap().iter().map(|d| d["text"].as_str().unwrap().to_string()).filter(|t| has(t)).collect()
++                };
++                let found = (of(&|t| t.contains("bytes of L")), of(&|t| t.starts_with("the programs which")));
++                // (9:1) of 8 bytes is an error of its own.
++                let fails = !sizes.is_empty() || r.id == "1621";
++                if !runs || found != (sizes.clone(), remarks.clone()) || command == "check" && o.status.success() == fails {
++                    wrong.push(format!("CALLS-{} {dialect} {}: run {out:?} {errors:?}, {command} {:?} {found:?}, not {sizes:?} {remarks:?}", r.id, r.statements, o.status.code()));
++                }
++            }
++        }
++    }
++    assert!(wrong.is_empty(), "{}", wrong.join("\n"));
++}
++
++/// GRF-137 (HRLHLHPDF804): the graph has CALLS to the programs which are known, and `unknown` where they are not all.
++#[test]
++fn graph_of_names_in_items_hrlhlhpdf804() {
++    let f = Folder::new("graph");
++    for dialect in DIALECTS {
++        for (id, to, is_unknown) in [("1600", "SUBA SUBB", false), ("1604", "", true), ("1606", "SUB SUBA", false), ("1613", "SUBA SUBB", false), ("1622", "SUBA XYZB", false), ("1648", "", true)] {
++            let r = ROWS.iter().find(|r| r.id == id).unwrap();
++            f.write("p.cbl", &source(r.data, r.statements, r.called, r.sizes));
++            let graph = f.graph(dialect);
++            let calls: BTreeSet<&str> = graph.iter().filter(|v| v["label"] == "CALLS").filter_map(|v| v["end"]["id"].as_str()?.strip_prefix("program:")).collect();
++            assert_eq!(calls, to.split_whitespace().collect(), "CALLS-{id} {dialect}");
++            let of = |reason: &str| graph.iter().any(|v| v["id"].as_str().is_some_and(|i| i.starts_with("statement:M/")) && v["properties"]["unknown"].as_array().is_some_and(|u| u.iter().any(|r| r == reason)));
++            assert_eq!(of("call-target"), is_unknown, "CALLS-{id} {dialect}");
++        }
++    }
++}
++
++/// CALLS-1620 (HRLHLHPDF804): the index has the same programs. B, whose name the item never has, has no caller.
++#[test]
++fn index_of_names_in_items_hrlhlhpdf804() {
++    let f = Folder::new("index");
++    for (id, known, unknown) in [("1600", "SUBA SUBB", ""), ("1604", "", "SUBA")] {
++        let r = ROWS.iter().find(|r| r.id == id).unwrap();
++        f.write("p.cbl", &source(r.data, r.statements, r.called, r.sizes));
++        f.write("cobaltite.toml", "[project]\nname = \"p\"\nsources = [\"p.cbl\"]\n\n[source]\nformat = \"free\"\ndialect = \"mf\"\n");
++        let _ = std::fs::remove_dir_all(f.0.join("out"));
++        let o = f.cobaltite(&["export", "--project", ".", "-o", "out"]);
++        assert!(o.status.success(), "{}", String::from_utf8_lossy(&o.stderr));
++        let calls = std::fs::read_to_string(f.0.join("out/calls.csv")).unwrap();
++        let of = |mark: &str| -> Vec<String> {
++            let mut all: Vec<String> = calls.lines().skip(1).filter(|l| l.ends_with(mark)).map(|l| l.split(',').nth(3).unwrap().to_string()).collect();
++            all.sort();
++            all
++        };
++        assert_eq!((of(",yes").join(" "), of(",partly").join(" ")), (known.to_string(), unknown.to_string()), "CALLS-{id}: {calls}");
++        let find = |arguments: &[&str]| String::from_utf8(f.cobaltite(&[&["find"], arguments, &["--project", "."]].concat()).stdout).unwrap();
++        assert_eq!(find(&["callers", "SUBB"]).contains(",M,SUBB,"), id == "1600", "CALLS-{id}");
++        assert!(!find(&["callers", "B"]).contains(",M,"), "CALLS-{id}");
++        assert_eq!(find(&["unresolved"]).contains("is given a value in a part whose place is not known here"), id == "1604", "CALLS-{id}");
++    }
++}
+diff --git a/crates/cobaltite-semantics/src/calls.rs b/crates/cobaltite-semantics/src/calls.rs
+index cbc21f3e5..45a14a64c 100644
+--- a/crates/cobaltite-semantics/src/calls.rs
++++ b/crates/cobaltite-semantics/src/calls.rs
+@@ -6,7 +6,7 @@
+ //! reports arguments which do not fit the parameters. It also decides on the
+ //! remarks about values which depend on what a called program does.
+ 
+-use std::collections::{HashMap, HashSet};
++use std::collections::{BTreeSet, HashMap, HashSet};
+ use std::rc::Rc;
+ 
+ use cobaltite_core::trees::Tree;
+@@ -1430,15 +1430,16 @@ pub(crate) fn names_in_items(model: &Model, id: ProgramId, options: &Options) ->
+     let p = &model.programs[id];
+     let targets = resolved(p);
+     let name = |text: String| text.trim_matches([' ', '\0']).to_uppercase();
+-    let of = |call: &Call| -> Found {
++    let mut held = Held::new(p, &targets);
++    let mut of = |call: &Call| -> Found {
+         let unnamed = || format!("{} is not the name of an item", call.text);
+         let target = if call.by_cics {
+             let name = call.place.child_named("cobolWord").filter(|_| !call.text.contains('(')).ok_or_else(unnamed)?;
+             *targets.get(&Rc::as_ptr(&name)).ok_or_else(unnamed)?
+         } else {
+-            return in_item(model, id, &targets, &call.place, &call.text);
++            return in_item(model, id, &mut held, &call.place, &call.text);
+         };
+-        let (names, why) = values(&model.programs, id, target)?;
++        let (names, why) = values(&model.programs, &mut held, id, target)?;
+         let mut names: Vec<String> = names.into_iter().map(name).collect();
+         if call.is_transaction {
+             let program = |n: &String| options.transactions.get(n).cloned().ok_or_else(|| format!("which program the transaction {n} starts is not told"));
+@@ -1462,13 +1463,13 @@ pub(crate) fn written_name(literal: &str) -> Option<String> {
+ }
+ 
+ /// The programs which the item in `place`, written as `text`, can name.
+-fn in_item(model: &Model, id: ProgramId, targets: &HashMap<*const Tree, Target>, place: &Rc<Tree>, text: &str) -> Found {
++fn in_item(model: &Model, id: ProgramId, held: &mut Held, place: &Rc<Tree>, text: &str) -> Found {
+     let unnamed = || format!("{text} is not the name of an item");
+     let identifier = place.child_named("identifier").ok_or_else(unnamed)?;
+     if has_part(&identifier) {
+         return Err(format!("{text} is part of an item"));
+     }
+-    let target = named(targets, &identifier).ok_or_else(unnamed)?.1;
++    let target = named(held.targets, &identifier).ok_or_else(unnamed)?.1;
+     // An entry of a table of names.
+     if first_below(&identifier, "subscript").is_some() {
+         let Definition::Item(i) = target.definition else { return Err(unnamed()) };
+@@ -1479,7 +1480,7 @@ fn in_item(model: &Model, id: ProgramId, targets: &HashMap<*const Tree, Target>,
+         if !p.flow.complete || !p.gaps.is_empty() {
+             return Err("the flow of the program is not known in full".to_string());
+         }
+-        return names_of(table_values(p, targets, &identifier, i, &mut HashSet::new()));
++        return names_of(held.entry(&identifier, i));
+     }
+     // A constant is its literal, also one written as X"91" or X"4142".
+     if let Definition::Constant(c) = target.definition {
+@@ -1488,7 +1489,7 @@ fn in_item(model: &Model, id: ProgramId, targets: &HashMap<*const Tree, Target>,
+             return Ok((vec![name], None));
+         }
+     }
+-    let (names, why) = values(&model.programs, id, target)?;
++    let (names, why) = values(&model.programs, held, id, target)?;
+     let mut names: Vec<String> = names.into_iter().map(|n| n.trim_matches([' ', '\0']).to_uppercase()).collect();
+     names.sort();
+     names.dedup();
+@@ -1499,6 +1500,7 @@ fn in_item(model: &Model, id: ProgramId, targets: &HashMap<*const Tree, Target>,
+ pub(crate) fn addressed(model: &Model, id: ProgramId) -> Vec<Addressed> {
+     let p = &model.programs[id];
+     let targets = resolved(p);
++    let mut held = Held::new(p, &targets);
+     let mut out = Vec::new();
+     for s in &p.flow.steps {
+         let StepKind::Statement(statement) = &s.kind else { continue };
+@@ -1511,7 +1513,7 @@ pub(crate) fn addressed(model: &Model, id: ProgramId) -> Vec<Addressed> {
+             let written = place.child_named("literal").map(|_| letters_in(p, &text));
+             let names: Vec<String> = match &written {
+                 Some(name) => name.iter().map(|name| name.to_uppercase()).collect(),
+-                None => in_item(model, id, &targets, &place, &text).map(|(names, _)| names).unwrap_or_default(),
++                None => in_item(model, id, &mut held, &place, &text).map(|(names, _)| names).unwrap_or_default(),
+             };
+             let wanted = names.iter().filter_map(|name| Some((name.clone(), pointed(p, written.as_ref().and_then(|w| w.as_deref()), name)?))).collect();
+             out.push(Addressed { names, text, place, statement, tells_library: true, wanted });
+@@ -1553,11 +1555,12 @@ pub(crate) fn text_in(literal: &str) -> Option<String> {
+ /// The texts which something can stand for in a program. `None` if these are
+ /// not all known. Needs [`Program::uses`].
+ pub(crate) fn texts(programs: &[Program], id: ProgramId, of: Target) -> Option<Vec<String>> {
+-    values(programs, id, of).ok().filter(|(_, why)| why.is_none()).map(|(names, _)| names)
++    let targets = resolved(&programs[id]);
++    values(programs, &mut Held::new(&programs[id], &targets), id, of).ok().filter(|(_, why)| why.is_none()).map(|(names, _)| names)
+ }
+ 
+ /// The same, or some and why there may be others, or why none are known.
+-fn values(programs: &[Program], id: ProgramId, of: Target) -> Found {
++fn values(programs: &[Program], held: &mut Held, id: ProgramId, of: Target) -> Found {
+     let (owner, p) = (&programs[of.program], &programs[id]);
+     match of.definition {
+         Definition::Constant(c) => {
+@@ -1566,7 +1569,7 @@ fn values(programs: &[Program], id: ProgramId, of: Target) -> Found {
+         }
+         Definition::Item(i) if of.program != id => Err(format!("{} is in a program around this one", owner.items[i].name.as_deref().unwrap_or("FILLER"))),
+         Definition::Item(_) if !p.flow.complete || !p.gaps.is_empty() => Err("the flow of the program is not known in full".to_string()),
+-        Definition::Item(i) => names_of(item_values(p, &resolved(p), i, &mut HashSet::new())),
++        Definition::Item(i) => names_of(held.item(i)),
+         _ => Err("it is not an item".to_string()),
+     }
+ }
+@@ -1584,48 +1587,6 @@ fn names_of(found: Found) -> Found {
+     Ok((names, why))
+ }
+ 
+-/// Keeps the first reason.
+-fn first(why: &mut Option<String>, reason: impl FnOnce() -> String) {
+-    if why.is_none() {
+-        *why = Some(reason());
+-    }
+-}
+-
+-/// The values an item can have, each as wide as the item: all of them, if they only come
+-/// from literals; else those and why there can be others, or why none can be told. A group
+-/// has the values of its items one after the other, which come from their VALUE and MOVE
+-/// statements, also of the group or of one in it. `seen`: the items which are already being
+-/// looked at, as items can be moved to each other.
+-fn item_values(p: &Program, targets: &HashMap<*const Tree, Target>, item: ItemId, seen: &mut HashSet<ItemId>) -> Found {
+-    if !seen.insert(item) {
+-        return Ok((Vec::new(), None));
+-    }
+-    let x = &p.items[item];
+-    let name = x.name.as_deref().unwrap_or("FILLER");
+-    let record = &p.items[p.record_of(item)];
+-    if !matches!(x.section, Section::WorkingStorage | Section::LocalStorage) {
+-        return Err(format!("{name} is not in the WORKING-STORAGE or LOCAL-STORAGE SECTION"));
+-    }
+-    if x.global || record.global || record.external {
+-        return Err(format!("{name} is GLOBAL or EXTERNAL, so other programs can change it"));
+-    }
+-    let leaves = leaves_of(p, item)?;
+-    let (mut values, mut why) = (vec![String::new()], None);
+-    for leaf in leaves {
+-        let (own, reason) = leaf_values(p, targets, leaf, item, seen)?;
+-        if let Some(reason) = reason {
+-            first(&mut why, || reason);
+-        }
+-        values = values.iter().flat_map(|v| own.iter().map(move |o| format!("{v}{o}"))).collect();
+-        values.sort();
+-        values.dedup();
+-        if values.len() > MOST {
+-            return Err(format!("{name} can have more than {MOST} values, from the values of its items"));
+-        }
+-    }
+-    Ok((values, why))
+-}
+-
+ /// The elementary items of a group which fill it, one after the other, or the item itself.
+ /// Those which redefine others share their storage, and are not taken.
+ fn leaves_of(p: &Program, item: ItemId) -> Result<Vec<ItemId>, String> {
+@@ -1677,156 +1638,160 @@ enum Kind {
+     Digits,
+ }
+ 
+-/// The values of an elementary item in `top`, which is the item itself or a group around it,
+-/// each as wide as the item.
+-fn leaf_values(p: &Program, targets: &HashMap<*const Tree, Target>, leaf: ItemId, top: ItemId, seen: &mut HashSet<ItemId>) -> Found {
++fn kind_of(p: &Program, leaf: ItemId) -> Result<Kind, String> {
+     let x = &p.items[leaf];
+-    let name = x.name.as_deref().unwrap_or("FILLER");
+-    let size = x.layout.ok_or_else(|| format!("the size of {name} is not known"))?.size as usize;
+-    let kind = match &x.picture {
+-        Some(pic) if x.usage == Usage::Display && matches!(pic.category, Category::Alphanumeric | Category::Alphabetic) && !x.justified => Kind::Text,
+-        Some(pic) if x.usage == Usage::Display && pic.category == Category::Numeric && !pic.signed && pic.scale == 0 => Kind::Digits,
+-        _ => return Err(format!("{name} is no alphanumeric item without JUSTIFIED, nor an unsigned integer of USAGE DISPLAY")),
+-    };
+-    // The item and the groups around it, up to the one whose values are wanted.
+-    let mut chain = vec![leaf];
+-    while let Some(&last) = chain.last().filter(|&&l| l != top) {
+-        let Some(parent) = p.items[last].parent else { break };
+-        chain.push(parent);
+-    }
+-    // What a value as wide as `at` puts into the item.
+-    let slice = |text: &str, at: ItemId| -> Option<String> {
+-        let a = p.items[at].layout?;
+-        let start = (x.layout?.offset - a.offset) as usize;
+-        let mut whole: String = text.chars().take(a.size as usize).collect();
+-        whole.extend(std::iter::repeat_n(' ', (a.size as usize).saturating_sub(whole.chars().count())));
+-        Some(whole.chars().skip(start).take(size).collect())
+-    };
+-    // A text into the item itself.
+-    let fit = |text: &str| -> Option<String> {
+-        match kind {
+-            Kind::Text => {
+-                let mut t: String = text.chars().take(size).collect();
+-                t.extend(std::iter::repeat_n(' ', size.saturating_sub(t.chars().count())));
+-                Some(t)
+-            }
+-            Kind::Digits => {
+-                let digits = text.trim_end();
+-                if digits.is_empty() || !digits.bytes().all(|b| b.is_ascii_digit()) {
+-                    return None;
+-                }
+-                let cut = &digits[digits.len().saturating_sub(size)..];
+-                Some(format!("{cut:0>size$}"))
+-            }
+-        }
+-    };
+-    // A literal, or a figurative constant, put into `at`.
+-    let literal = |text: &str, at: ItemId| -> Option<String> {
+-        let upper = text.trim().to_uppercase();
+-        let at_size = p.items[at].layout.map_or(0, |l| l.size as usize);
+-        let whole = match upper.as_str() {
+-            "SPACE" | "SPACES" => " ".repeat(at_size),
+-            "ZERO" | "ZEROS" | "ZEROES" if at == leaf && kind == Kind::Digits => return Some("0".repeat(size)),
+-            _ => match characters_in(p, text) {
+-                Some(t) if t.is_ascii() => t,
+-                // A number, into an integer item.
+-                _ if at == leaf && kind == Kind::Digits && !upper.is_empty() && upper.bytes().all(|b| b.is_ascii_digit()) => return fit(&upper),
+-                _ => return None,
+-            },
+-        };
+-        if at == leaf { fit(&whole) } else { slice(&whole, at) }
+-    };
+-    // Why the literal `text` gives no name: with EBCDIC the byte of a number is also a letter, whose program the CALL finds.
+-    let no_name = |text: &str| match number_of_routine(text, p.library()).filter(|_| p.settings.rules.storage.ebcdic == Some(true)) {
++    match &x.picture {
++        Some(pic) if x.usage == Usage::Display && matches!(pic.category, Category::Alphanumeric | Category::Alphabetic) && !x.justified => Ok(Kind::Text),
++        Some(pic) if x.usage == Usage::Display && pic.category == Category::Numeric && !pic.signed && pic.scale == 0 => Ok(Kind::Digits),
++        _ => Err(format!("{} is no alphanumeric item without JUSTIFIED, nor an unsigned integer of USAGE DISPLAY", x.name.as_deref().unwrap_or("FILLER"))),
++    }
++}
++
++/// A text as it is in a receiver of `size` bytes. `None` for one without digits alone, for an unsigned integer.
++fn fit(text: &str, size: usize, is_digits: bool) -> Option<String> {
++    if !is_digits {
++        let mut t: String = text.chars().take(size).collect();
++        t.extend(std::iter::repeat_n(' ', size.saturating_sub(t.chars().count())));
++        return Some(t);
++    }
++    let digits = text.trim_end();
++    if digits.is_empty() || !digits.bytes().all(|b| b.is_ascii_digit()) {
++        return None;
++    }
++    let cut = &digits[digits.len().saturating_sub(size)..];
++    Some(format!("{cut:0>size$}"))
++}
++
++/// The text of a literal or a figurative constant, which [`fit`] puts into a receiver.
++fn literal_text(p: &Program, text: &str, is_digits: bool) -> Option<String> {
++    let upper = text.trim().to_uppercase();
++    match upper.as_str() {
++        "SPACE" | "SPACES" => Some(String::new()),
++        "ZERO" | "ZEROS" | "ZEROES" if is_digits => Some("0".to_string()),
++        _ => match characters_in(p, text) {
++            Some(t) if t.is_ascii() => Some(t),
++            // A number, into an integer item.
++            _ if is_digits && !upper.is_empty() && upper.bytes().all(|b| b.is_ascii_digit()) => Some(upper),
++            _ => None,
++        },
++    }
++}
++
++/// Why the literal `text` gives no name: with EBCDIC the byte of a number is also a letter, whose program the CALL finds.
++fn no_name(p: &Program, text: &str) -> String {
++    match number_of_routine(text, p.library()).filter(|_| p.settings.rules.storage.ebcdic == Some(true)) {
+         Some(n) => format!("X\"{n:02X}\", which is the number of a routine of the library and a letter of EBCDIC"),
+         None => String::new(),
+-    };
+-    let mut why: Option<String> = None;
+-    let mut out: Vec<String> = Vec::new();
+-    for &a in &chain {
+-        if let Some(v) = &p.items[a].value {
+-            match literal(v, a) {
+-                Some(t) => out.push(t),
+-                None => first(&mut why, || {
+-                    let of = p.items[a].name.as_deref().unwrap_or("FILLER");
+-                    match no_name(v) {
+-                        n if n.is_empty() => format!("the VALUE of {of} is not an alphanumeric literal"),
+-                        n => format!("the VALUE of {of} is {n}"),
+-                    }
+-                }),
+-            }
+-        }
+     }
+-    for u in uses::of_storage(p, leaf) {
+-        let other = match u.access {
+-            Access::Read | Access::Length => continue,
+-            Access::Write if chain.contains(&u.item) && !u.implicit => {
+-                let at = u.item;
+-                let target = p.items[at].name.as_deref().unwrap_or("FILLER");
+-                let set = || format!("{target} is set by {}", statement_of(p, u.step));
+-                let Some(StepKind::Statement(s)) = u.step.map(|s| &p.flow.steps[s].kind) else { first(&mut why, set); continue };
+-                let Some(m) = s.child_named("moveStatement") else { first(&mut why, set); continue };
+-                if let Some(l) = m.child_named("literal") {
+-                    let text = text_of(&l);
+-                    match literal(&text, at) {
+-                        Some(t) => out.push(t),
+-                        None => first(&mut why, || match no_name(&text) {
+-                            n if n.is_empty() => format!("{target} is given {text}, which is not an alphanumeric literal"),
+-                            n => format!("{target} is given {n}"),
+-                        }),
++}
++
++fn too_many_in(what: &str) -> String {
++    format!("{what} can have more than {MOST} values")
++}
++
++fn given_with(to: &str, what: &str, reason: &str) -> String {
++    format!("{to} is given the value of {what}, and {reason}")
++}
++
++/// So often the answers for items which are moved to each other are worked out again.
++const ROUNDS: usize = 64;
++
++/// The names which some bytes can have: from what is there at the start, `None` for a byte without a value, and from what is put into them,
++/// each a text and where it starts. And why these are not all, behind the name of the item. The order of the statements is not known, so a name
++/// which not every order gives must not be among those which are all (the table in design/names-in-items.md).
++fn names_from(start: &[Option<char>], gifts: &BTreeSet<(usize, String)>) -> (BTreeSet<String>, Option<&'static str>) {
++    type Gift = (usize, String);
++    let end = |(at, t): &Gift| at + t.chars().count();
++    let put = |into: &[Option<char>], (at, t): &Gift| -> Vec<Option<char>> {
++        let mut out = into.to_vec();
++        out.iter_mut().skip(*at).zip(t.chars()).for_each(|(byte, c)| *byte = Some(c));
++        out
++    };
++    let name = |bytes: &[Option<char>]| bytes.iter().copied().collect::<Option<String>>();
++    let (whole, mut parts): (Vec<&Gift>, Vec<&Gift>) = gifts.iter().partition(|g| (g.0, end(g)) == (0, start.len()));
++    let mut names: BTreeSet<String> = whole.iter().map(|(_, t)| t.clone()).collect();
++    names.extend(name(start));
++    if names.is_empty() && parts.is_empty() {
++        return (names, None);
++    }
++    let all = |parts: &[&Gift]| parts.iter().fold(start.to_vec(), |bytes, part| put(&bytes, part));
++    let is_kept = |n: &String| {
++        let bytes: Vec<Option<char>> = n.chars().map(Some).collect();
++        parts.iter().all(|part| name(&put(&bytes, part)).is_some_and(|n| names.contains(&n)))
++    };
++    // Without a value at the start, parts could fill the bytes before a whole text comes.
++    let is_filled = !start.contains(&None) || parts.is_empty() || all(&parts).contains(&None);
++    if !names.is_empty() && is_filled && names.iter().all(is_kept) {
++        return (names, None);
++    }
++    if !whole.is_empty() {
++        return (names, Some("is given values in parts"));
++    }
++    // A part which gives what is there at the start changes nothing, unless another one changes the same bytes.
++    let changing: Vec<&Gift> = parts.iter().copied().filter(|part| put(start, part) != start).collect();
++    let meet = |a: &Gift, b: &Gift| a.0 < end(b) && b.0 < end(a);
++    parts.retain(|part| changing.iter().any(|c| c == part || meet(c, part)));
++    let ranges: BTreeSet<(usize, usize)> = parts.iter().map(|part| (part.0, end(part))).collect();
++    if ranges.len() == 1 {
++        if let Some(changed) = parts.iter().map(|part| name(&put(start, part))).collect::<Option<Vec<_>>>() {
++            names.extend(changed);
++            return (names, None);
++        }
++    }
++    let is_apart = ranges.iter().zip(ranges.iter().skip(1)).all(|(a, b)| a.1 <= b.0);
++    if ranges.len() == parts.len() && is_apart && ranges.iter().all(|&(from, to)| start[from..to].iter().all(Option::is_none)) {
++        if let Some(n) = name(&all(&parts)) {
++            return (BTreeSet::from([n]), None);
++        }
++    }
++    let why = if names.is_empty() { "is given a value only in a part" } else { "is given values in parts" };
++    (names, Some(why))
++}
++
++/// Of a graph, for each node those which it asks: the groups which ask each other, each after those which it asks.
++fn groups(asks: &[Vec<usize>]) -> Vec<Vec<usize>> {
++    // Each node behind those which it asks, but for circles.
++    let mut done = Vec::new();
++    let mut seen = vec![false; asks.len()];
++    for first in 0..asks.len() {
++        let mut open = if std::mem::replace(&mut seen[first], true) { Vec::new() } else { vec![(first, 0)] };
++        while let Some((n, next)) = open.last_mut() {
++            match asks[*n].get(*next) {
++                Some(&to) => {
++                    *next += 1;
++                    if !std::mem::replace(&mut seen[to], true) {
++                        open.push((to, 0));
+                     }
+-                    continue;
+                 }
+-                let Some(from) = m.child_named("sending").and_then(|s| s.child_named("identifier")) else { first(&mut why, set); continue };
+-                let what = text_of(&from);
+-                if has_part(&from) {
+-                    first(&mut why, || format!("{target} is given part of {what}"));
+-                    continue;
++                None => {
++                    done.push(*n);
++                    open.pop();
+                 }
+-                let moved = match named(targets, &from) {
+-                    Some((_, Target { definition: Definition::Item(i), program })) if program == u.program => match first_below(&from, "subscript") {
+-                        Some(_) => table_values(p, targets, &from, i, seen),
+-                        None => item_values(p, targets, i, seen),
+-                    },
+-                    Some((_, Target { definition: Definition::Constant(c), .. })) => {
+-                        characters_in(p, &p.constants[c].value).map(|t| (vec![t], None)).ok_or_else(|| format!("{what} is not a constant with an alphanumeric literal"))
+-                    }
+-                    _ => Err(format!("{what} is not an item of this program")),
+-                };
+-                let given = |reason: String| format!("{target} is given the value of {what}, and {reason}");
+-                match moved {
+-                    Ok((values, reason)) => {
+-                        for v in values {
+-                            match if at == leaf { fit(&v) } else { slice(&v, at) } {
+-                                Some(t) => out.push(t),
+-                                None => first(&mut why, || given(format!("{} is not an unsigned integer", v.trim_end()))),
+-                            }
+-                        }
+-                        if let Some(reason) = reason {
+-                            first(&mut why, || given(reason));
+-                        }
+-                    }
+-                    Err(reason) => first(&mut why, || given(reason)),
+-                }
+-                continue;
+-            }
+-            Access::Write | Access::Update | Access::ReadWrite if !chain.contains(&u.item) || u.implicit => {
+-                format!("{name} is set where it is not named, as with {}", p.items[u.item].name.as_deref().unwrap_or("FILLER"))
+             }
+-            Access::Any if u.argument.is_some() => format!("{name} is passed to a program, which may change it"),
+-            _ => format!("{name} is set by {}", statement_of(p, u.step)),
+-        };
+-        first(&mut why, || other);
++        }
++    }
++    let mut asked_by = vec![Vec::new(); asks.len()];
++    asks.iter().enumerate().for_each(|(n, all)| all.iter().for_each(|&to| asked_by[to].push(n)));
++    let mut out = Vec::new();
++    for &first in done.iter().rev() {
++        if !std::mem::replace(&mut seen[first], false) {
++            continue;
++        }
++        let (mut group, mut next) = (vec![first], 0);
++        while let Some(&n) = group.get(next) {
++            next += 1;
++            group.extend(asked_by[n].iter().copied().filter(|&by| std::mem::replace(&mut seen[by], false)));
++        }
++        out.push(group);
+     }
+-    out.sort();
+-    out.dedup();
+-    Ok((out, why))
++    out.reverse();
++    out
+ }
+ 
+-/// The values of an entry of a table of names: a table in an item which REDEFINES another
++/// The bytes of an entry of a table of names: a table in an item which REDEFINES another
+ /// one, whose values give those of the entries. A literal subscript is that entry; another
+ /// one can be any entry, so all are candidates.
+-fn table_values(p: &Program, targets: &HashMap<*const Tree, Target>, identifier: &Rc<Tree>, item: ItemId, seen: &mut HashSet<ItemId>) -> Found {
++fn entries_of(p: &Program, identifier: &Rc<Tree>, item: ItemId) -> Result<(Vec<Bytes>, Option<String>), String> {
+     let text = text_of(identifier);
+     let x = &p.items[item];
+     let name = x.name.as_deref().unwrap_or("FILLER");
+@@ -1848,7 +1813,7 @@ fn table_values(p: &Program, targets: &HashMap<*const Tree, Target>, identifier:
+     }
+     let count = entry.occurrences as usize;
+     let subscripts = all_below(identifier, "subscript");
+-    let (entries, mut why): (Vec<usize>, Option<String>) = match &subscripts[..] {
++    let (entries, why): (Vec<usize>, Option<String>) = match &subscripts[..] {
+         [s] if text_of(s).trim().bytes().all(|b| b.is_ascii_digit()) => {
+             let k: usize = text_of(s).trim().parse().map_err(|_| format!("{text} has no subscript which is known"))?;
+             if k == 0 || k > count {
+@@ -1858,23 +1823,477 @@ fn table_values(p: &Program, targets: &HashMap<*const Tree, Target>, identifier:
+         }
+         _ => ((1..=count).collect(), Some(format!("the subscript of {text} is not a literal"))),
+     };
+-    let (whole, reason) = item_values(p, targets, under, seen)?;
+-    if let Some(reason) = reason {
+-        first(&mut why, || reason);
++    let of = |k: usize| Bytes { item: under, start: (own.offset + (k as u64 - 1) * entry.size - base.offset) as usize, size: own.size as usize };
++    Ok((entries.into_iter().map(of).collect(), why))
++}
++
++/// Bytes of an item, counted from its start: all of it, or those which an entry of a table has that redefines it. These can go beyond its
++/// end.
++#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
++struct Bytes {
++    item: ItemId,
++    start: usize,
++    size: usize,
++}
++
++/// A MOVE which puts something into the bytes that are asked for, or into some of them.
++struct Gift {
++    /// The name of the receiver.
++    to: String,
++    /// Where the receiver, or the part of it which is named, starts, counted from the first byte that is asked for, and its size.
++    start: isize,
++    size: usize,
++    is_digits: bool,
++    from: Sender,
++}
++
++enum Sender {
++    Text(String),
++    /// The questions for the bytes of an item, one, or of each entry of a table which it can be, and how the statement names it.
++    Items(Vec<usize>, String),
++}
++
++/// What else than a VALUE clause tells of some bytes, in the order of the program.
++enum Given {
++    Gift(Gift),
++    /// Why not all names are known.
++    Reason(String),
++}
++
++/// A question for some bytes, and its answer.
++struct Question {
++    bytes: Bytes,
++    /// Why nothing at all can be told.
++    fails: Option<String>,
++    /// By the VALUE clauses. `None` for a byte without one, which is no space.
++    start: Vec<Option<char>>,
++    given: Vec<Given>,
++    names: BTreeSet<String>,
++    /// Whether these are not all.
++    is_open: bool,
++    /// Why, if that comes from all of its gifts together.
++    together: Option<String>,
++    is_answered: bool,
++}
++
++impl Question {
++    fn is_unset_in_part(&self) -> bool {
++        self.start.iter().any(Option::is_none) && self.start.iter().any(Option::is_some)
++    }
++
++    fn is_whole(&self, gift: &Gift) -> bool {
++        (gift.start, gift.size) == (0, self.bytes.size)
++    }
++}
++
++/// What items can hold, for the programs which they name: from their VALUE clauses, and from what MOVE gives them, wherever the
++/// statement stands (design/names-in-items.md). The answers are kept for further questions.
++struct Held<'a> {
++    p: &'a Program,
++    targets: &'a HashMap<*const Tree, Target>,
++    questions: Vec<Question>,
++    numbers: HashMap<Bytes, usize>,
++    leaves: HashMap<ItemId, Rc<Result<Vec<(ItemId, Kind)>, String>>>,
++}
++
++impl<'a> Held<'a> {
++    fn new(p: &'a Program, targets: &'a HashMap<*const Tree, Target>) -> Self {
++        Held { p, targets, questions: Vec::new(), numbers: HashMap::new(), leaves: HashMap::new() }
++    }
++
++    /// The names in an item, each as wide as the item: all of them, or some and why there can be others, or why none can be told.
++    fn item(&mut self, item: ItemId) -> Found {
++        let n = self.number(self.all_of(item));
++        self.answer();
++        self.found(n)
++    }
++
++    /// The same for an entry of a table, whose subscript need not be known.
++    fn entry(&mut self, identifier: &Rc<Tree>, item: ItemId) -> Found {
++        let (entries, why) = entries_of(self.p, identifier, item)?;
++        let numbers: Vec<usize> = entries.into_iter().map(|b| self.number(b)).collect();
++        self.answer();
++        let (mut names, mut why) = (BTreeSet::new(), why);
++        for n in numbers {
++            let (own, reason) = self.found(n)?;
++            names.extend(own);
++            why = why.or(reason);
++        }
++        if names.len() > MOST {
++            return Err(too_many_in(&text_of(identifier)));
++        }
++        Ok((names.into_iter().collect(), why))
++    }
++
++    fn found(&self, n: usize) -> Found {
++        let q = &self.questions[n];
++        match &q.fails {
++            Some(reason) => Err(reason.clone()),
++            None => Ok((q.names.iter().cloned().collect(), q.is_open.then(|| self.why(n)))),
++        }
++    }
++
++    fn all_of(&self, item: ItemId) -> Bytes {
++        Bytes { item, start: 0, size: self.p.items[item].layout.map_or(0, |l| l.size as usize) }
++    }
++
++    fn name(&self, item: ItemId) -> &'a str {
++        self.p.items[item].name.as_deref().unwrap_or("FILLER")
++    }
++
++    fn number(&mut self, bytes: Bytes) -> usize {
++        if let Some(&n) = self.numbers.get(&bytes) {
++            return n;
++        }
++        let n = self.questions.len();
++        let (start, given, names) = (vec![None; bytes.size], Vec::new(), BTreeSet::new());
++        self.questions.push(Question { bytes, fails: None, start, given, names, is_open: false, together: None, is_answered: false });
++        self.numbers.insert(bytes, n);
++        n
++    }
++
++    /// Answers what is asked, and all that this asks in turn.
++    fn answer(&mut self) {
++        let first = self.questions.iter().position(|q| !q.is_answered).unwrap_or(self.questions.len());
++        let mut n = first;
++        while n < self.questions.len() {
++            if let Err(reason) = self.read(n) {
++                let q = &mut self.questions[n];
++                (q.fails, q.is_open) = (Some(reason), true);
++                q.given.clear();
++            }
++            n += 1;
++        }
++        // Those before the first one ask nothing which is not answered.
++        let senders = |q: &Question| -> Vec<usize> {
++            let of = |g: &Given| if let Given::Gift(Gift { from: Sender::Items(all, _), .. }) = g { all.clone() } else { Vec::new() };
++            q.given.iter().flat_map(of).filter(|&s| s >= first).map(|s| s - first).collect()
++        };
++        let asks: Vec<Vec<usize>> = self.questions[first..].iter().map(senders).collect();
++        for group in groups(&asks) {
++            let is_circle = group.len() > 1 || asks[group[0]].contains(&group[0]);
++            let group: Vec<usize> = group.into_iter().map(|n| n + first).collect();
++            self.settle(&group, is_circle);
++            for n in group {
++                self.questions[n].is_answered = true;
++            }
++        }
++    }
++
++    /// The elementary items of an item, which are all of characters or unsigned integers.
++    fn leaves(&mut self, item: ItemId) -> Rc<Result<Vec<(ItemId, Kind)>, String>> {
++        let p = self.p;
++        let of = || {
++            let x = &p.items[item];
++            let (name, record) = (x.name.as_deref().unwrap_or("FILLER"), &p.items[p.record_of(item)]);
++            if !matches!(x.section, Section::WorkingStorage | Section::LocalStorage) {
++                return Err(format!("{name} is not in the WORKING-STORAGE or LOCAL-STORAGE SECTION"));
++            }
++            if x.global || record.global || record.external {
++                return Err(format!("{name} is GLOBAL or EXTERNAL, so other programs can change it"));
++            }
++            leaves_of(p, item)?.into_iter().map(|leaf| Ok((leaf, kind_of(p, leaf)?))).collect()
++        };
++        self.leaves.entry(item).or_insert_with(|| Rc::new(of())).clone()
++    }
++
++    /// Reads what the VALUE clauses and the statements tell of the bytes of a question.
++    fn read(&mut self, n: usize) -> Result<(), String> {
++        let p = self.p;
++        let bytes = self.questions[n].bytes;
++        let all = self.leaves(bytes.item);
++        let leaves = (*all).as_ref().map_err(String::clone)?;
++        let layout = p.items[bytes.item].layout.ok_or_else(|| format!("the size of {} is not known", self.name(bytes.item)))?;
++        // From the start of the record.
++        let from = layout.offset as usize + bytes.start;
++        let end = |item: ItemId| p.items[item].layout.map_or(0, |l| (l.offset + l.size) as usize);
++        let mut done: HashSet<*const uses::Use> = HashSet::new();
++        for &(leaf, kind) in leaves {
++            let Some(own) = p.items[leaf].layout.map(|l| l.offset as usize) else { continue };
++            if own >= from + bytes.size || end(leaf) <= from {
++                continue;
++            }
++            // The item and all groups around it. The VALUE of an item in a group is put over that of the group.
++            let chain: Vec<ItemId> = std::iter::successors(Some(leaf), |&i| p.items[i].parent).collect();
++            for &a in chain.iter().rev() {
++                let Some(value) = &p.items[a].value else { continue };
++                let (Some(at), size) = (p.items[a].layout.map(|l| l.offset as usize), self.all_of(a).size) else { continue };
++                let is_digits = a == leaf && kind == Kind::Digits;
++                let text = literal_text(p, value, is_digits).and_then(|t| fit(&t, size, is_digits));
++                if text.is_none() {
++                    let of = self.name(a);
++                    self.questions[n].given.push(Given::Reason(match no_name(p, value) {
++                        why if why.is_empty() => format!("the VALUE of {of} is not an alphanumeric literal"),
++                        why => format!("the VALUE of {of} is {why}"),
++                    }));
++                }
++                let text: Vec<char> = text.unwrap_or_default().chars().collect();
++                for b in own.max(from)..end(leaf).min(from + bytes.size) {
++                    self.questions[n].start[b - from] = text.get(b - at).copied();
++                }
++            }
++            for u in uses::of_storage(p, leaf) {
++                if matches!(u.access, Access::Read | Access::Length) {
++                    continue;
++                }
++                // A MOVE to the item, to one in it or to a group around it, which names that. One to what redefines a part of it is none.
++                let is_named = chain.contains(&u.item) && !u.implicit;
++                let is_asked = is_named && !self.is_around(u.item, bytes.item);
++                if u.access == Access::Write && is_named {
++                    if !done.insert(u as *const uses::Use) {
++                        continue;
++                    }
++                    if let Some(given) = self.gift(u, (from, bytes.size), u.item == leaf && kind == Kind::Digits) {
++                        self.questions[n].given.extend(given);
++                        continue;
++                    }
++                }
++                let name = self.name(leaf);
++                let reason = match u.access {
++                    Access::Write if is_asked => format!("{} is set by {}", self.name(u.item), statement_of(p, u.step)),
++                    Access::Write | Access::Update | Access::ReadWrite if !is_asked => format!("{name} is set where it is not named, as with {}", self.name(u.item)),
++                    Access::Any if u.argument.is_some() => format!("{name} is passed to a program, which may change it"),
++                    _ => format!("{name} is set by {}", statement_of(p, u.step)),
++                };
++                self.questions[n].given.push(Given::Reason(reason));
++            }
++        }
++        // Bytes behind its end belong to what redefines it: each change of that is one of them.
++        if bytes.start + bytes.size > layout.size as usize {
++            let is_other = |u: ItemId| u != bytes.item && !self.is_around(u, bytes.item) && !self.is_around(bytes.item, u);
++            let changes = |u: &&uses::Use| !matches!(u.access, Access::Read | Access::Length) && is_other(u.item);
++            if let Some(u) = uses::of_storage(p, bytes.item).find(changes) {
++                let reason = format!("{} is set where it is not named, as with {}", self.name(bytes.item), self.name(u.item));
++                self.questions[n].given.push(Given::Reason(reason));
++            }
++        }
++        Ok(())
++    }
++
++    /// Whether `group` is one around `item`.
++    fn is_around(&self, group: ItemId, item: ItemId) -> bool {
++        std::iter::successors(self.p.items[item].parent, |&i| self.p.items[i].parent).any(|i| i == group)
++    }
++
++    /// What a use gives, which is one by a MOVE that names its receiver, or why that is not known; nothing if it is none of the bytes, `size`
++    /// from `from` on. `None` for another use.
++    fn gift(&mut self, u: &uses::Use, (from, size): (usize, usize), is_digits: bool) -> Option<Vec<Given>> {
++        let p = self.p;
++        let Some(StepKind::Statement(s)) = u.step.map(|s| &p.flow.steps[s].kind) else { return None };
++        let m = s.child_named("moveStatement")?;
++        let receiver = m.children_named("identifier").into_iter().find(|i| crate::texts::is_within(&u.node, i))?;
++        if own_below(&receiver, &["subscript"]).is_some() {
++            return None;
++        }
++        let literal = m.child_named("literal");
++        let sending = m.child_named("sending").and_then(|s| s.child_named("identifier"));
++        if literal.is_none() && sending.is_none() {
++            return None;
++        }
++        let to = self.name(u.item).to_string();
++        let because = |reason: String| Some(vec![Given::Reason(reason)]);
++        let layout = p.items[u.item].layout?;
++        let part = match own_part(&receiver) {
++            None => None,
++            Some(m) => match crate::texts::part(&m, layout.size as usize).filter(|&(_, length)| length > 0) {
++                Some(_) if is_digits => return because(format!("{to} is given a value in a part")),
++                Some(part) => Some(part),
++                None => return because(format!("{to} is given a value in a part whose place is not known here")),
++            },
++        };
++        let (at, length) = part.unwrap_or((0, layout.size as usize));
++        let start = (layout.offset as usize + at) as isize - from as isize;
++        if start >= size as isize || start + length as isize <= 0 {
++            return Some(Vec::new());
++        }
++        let gift = |from: Sender| Given::Gift(Gift { to: to.clone(), start, size: length, is_digits, from });
++        if let Some(l) = literal {
++            let text = text_of(&l);
++            return match literal_text(p, &text, is_digits).filter(|t| fit(t, length, is_digits).is_some()) {
++                Some(t) => Some(vec![gift(Sender::Text(t))]),
++                None => because(match no_name(p, &text) {
++                    why if why.is_empty() => format!("{to} is given {text}, which is not an alphanumeric literal"),
++                    why => format!("{to} is given {why}"),
++                }),
++            };
++        }
++        let sending = sending?;
++        let what = text_of(&sending);
++        if has_part(&sending) {
++            return because(format!("{to} is given part of {what}"));
++        }
++        let given = |reason: String| Given::Reason(given_with(&to, &what, &reason));
++        Some(match named(self.targets, &sending) {
++            Some((_, Target { definition: Definition::Item(i), program })) if program == u.program => {
++                let (all, why) = match first_below(&sending, "subscript") {
++                    None => (vec![self.all_of(i)], None),
++                    Some(_) => match entries_of(p, &sending, i) {
++                        Ok(entries) => entries,
++                        Err(reason) => return Some(vec![given(reason)]),
++                    },
++                };
++                let numbers = all.into_iter().map(|b| self.number(b)).collect();
++                why.map(given).into_iter().chain([gift(Sender::Items(numbers, what.clone()))]).collect()
++            }
++            Some((_, Target { definition: Definition::Constant(c), .. })) => match characters_in(p, &p.constants[c].value) {
++                Some(t) if fit(&t, length, is_digits).is_some() => vec![gift(Sender::Text(t))],
++                Some(t) => vec![given(format!("{} is not an unsigned integer", t.trim_end()))],
++                None => vec![given(format!("{what} is not a constant with an alphanumeric literal"))],
++            },
++            _ => vec![given(format!("{what} is not an item of this program"))],
++        })
++    }
++
++    /// The names which a gift has, and what about itself makes them not all known.
++    fn sent<'b>(&'b self, gift: &'b Gift) -> (BTreeSet<&'b str>, Option<String>) {
++        let (all, what) = match &gift.from {
++            Sender::Text(t) => return (BTreeSet::from([t.as_str()]), None),
++            Sender::Items(all, what) => (all, what),
++        };
++        let names: BTreeSet<&str> = all.iter().flat_map(|&s| &self.questions[s].names).map(String::as_str).collect();
++        let given = |reason: String| Some(given_with(&gift.to, what, &reason));
++        if names.len() > MOST {
++            return (BTreeSet::new(), given(too_many_in(what)));
++        }
++        // Of one whose names are not all known the reason of that is told.
++        if all.iter().any(|&s| self.questions[s].is_unset_in_part() && !self.questions[s].is_open) {
++            return (names, given(format!("{what} has bytes without a value")));
++        }
++        let other = names.iter().find(|t| fit(t, gift.size, gift.is_digits).is_none());
++        let why = other.and_then(|t| given(format!("{} is not an unsigned integer", t.trim_end())));
++        (names, why)
++    }
++
++    /// What a gift puts into the bytes of a question, and from where on.
++    fn put(&self, q: &Question, gift: &Gift, text: &str) -> Option<(usize, String)> {
++        let text = fit(text, gift.size, gift.is_digits)?;
++        let before = (-gift.start).max(0) as usize;
++        let at = gift.start.max(0) as usize;
++        let length = (gift.size - before).min(q.bytes.size - at);
++        Some((at, text.chars().skip(before).take(length).collect()))
++    }
++
++    /// The names in the bytes of a question, whether there can be others, and why, if that comes from all gifts together: from the answers
++    /// which there are so far.
++    fn work_out(&self, n: usize) -> (BTreeSet<String>, bool, Option<String>) {
++        let q = &self.questions[n];
++        let mut is_open = false;
++        let mut gifts = BTreeSet::new();
++        for given in &q.given {
++            let Given::Gift(gift) = given else { is_open = true; continue };
++            let (names, why) = self.sent(gift);
++            is_open |= why.is_some() || matches!(&gift.from, Sender::Items(all, _) if all.iter().any(|&s| self.questions[s].is_open));
++            gifts.extend(names.into_iter().filter_map(|t| self.put(q, gift, t)));
++        }
++        let (names, why) = names_from(&q.start, &gifts);
++        let together = why.map(|why| format!("{} {why}", self.name(q.bytes.item)));
++        (names, is_open || together.is_some(), together)
++    }
++
++    /// Answers the questions of a group which ask each other, or a single one. All that they ask besides is answered.
++    fn settle(&mut self, group: &[usize], is_circle: bool) {
++        let mut circle: BTreeSet<usize> = BTreeSet::new();
++        if is_circle {
++            let changes = |&n: &usize| self.questions[n].given.iter().any(|g| {
++                let Given::Gift(gift) = g else { return false };
++                let Sender::Items(all, _) = &gift.from else { return false };
++                let size = self.questions[n].bytes.size;
++                all.iter().any(|s| group.contains(s) && (!self.questions[n].is_whole(gift) || self.questions[*s].bytes.size != size))
++            });
++            if group.iter().any(changes) {
++                circle.extend(group);
++            }
++        }
++        loop {
++            for &n in &circle {
++                if self.questions[n].fails.is_none() {
++                    self.leave(n, group);
++                }
++            }
++            let mut changed: Vec<usize> = Vec::new();
++            for _ in 0..ROUNDS {
++                changed = Vec::new();
++                let answers: Vec<_> = group.iter().filter(|n| !circle.contains(n) && self.questions[**n].fails.is_none()).map(|&n| (n, self.work_out(n))).collect();
++                for (n, (names, is_open, together)) in answers {
++                    let is_too_much = names.len() > MOST;
++                    let q = &mut self.questions[n];
++                    if is_too_much {
++                        // For good, as the others of the group would else get these names and lose them in turn.
++                        let name = self.p.items[q.bytes.item].name.as_deref().unwrap_or("FILLER");
++                        q.fails = Some(format!("{}, from the values of its items", too_many_in(name)));
++                        (q.names, q.is_open) = (BTreeSet::new(), true);
++                        changed.push(n);
++                        continue;
++                    }
++                    if (&q.names, q.is_open) != (&names, is_open) {
++                        changed.push(n);
++                    }
++                    (q.names, q.is_open, q.together) = (names, is_open, together);
++                }
++                if changed.is_empty() || !is_circle {
++                    return;
++                }
++            }
++            circle.extend(changed);
++        }
+     }
+-    let mut values = Vec::new();
+-    for w in &whole {
+-        for &k in &entries {
+-            let start = (own.offset + (k as u64 - 1) * entry.size - base.offset) as usize;
+-            values.push(w.chars().skip(start).take(own.size as usize).collect::<String>());
++
++    /// The answer for bytes which get their own value back, changed or cut: what the text alone says fills them.
++    fn leave(&mut self, n: usize, group: &[usize]) {
++        let q = &self.questions[n];
++        let mut names: BTreeSet<String> = q.start.iter().copied().collect::<Option<String>>().into_iter().collect();
++        let mut through = None;
++        for given in &q.given {
++            match given {
++                Given::Gift(gift @ Gift { from: Sender::Text(t), .. }) if q.is_whole(gift) || gift.start <= 0 && gift.start + gift.size as isize >= q.bytes.size as isize => {
++                    names.extend(self.put(q, gift, t).map(|(_, t)| t));
++                }
++                Given::Gift(Gift { from: Sender::Items(all, what), to, .. }) if through.is_none() && all.iter().any(|s| group.contains(s)) => {
++                    let what = if all.contains(&n) { "itself" } else { what.as_str() };
++                    through = Some(format!("{to} is given its own value through {what}"));
++                }
++                _ => {}
++            }
++        }
++        let q = &mut self.questions[n];
++        if names.len() > MOST {
++            names.clear();
+         }
++        (q.names, q.is_open, q.together) = (names, true, through);
+     }
+-    values.sort();
+-    values.dedup();
+-    if values.len() > MOST {
+-        return Err(format!("{text} can have more than {MOST} values"));
++
++    /// Why the names of a question are not all known: the first reason, in the order of the program.
++    fn why(&self, n: usize) -> String {
++        let own = self.reason(n, &mut HashSet::new());
++        own.unwrap_or_else(|| format!("{} is given its own value", self.name(self.questions[n].bytes.item)))
++    }
++
++    /// `seen`: the questions which are looked at already, as they can ask each other.
++    fn reason(&self, n: usize, seen: &mut HashSet<usize>) -> Option<String> {
++        let q = &self.questions[n];
++        if !seen.insert(n) {
++            return None;
++        }
++        if q.fails.is_some() {
++            return q.fails.clone();
++        }
++        for given in &q.given {
++            let gift = match given {
++                Given::Reason(reason) => return Some(reason.clone()),
++                Given::Gift(gift) => gift,
++            };
++            if let (_, Some(why)) = self.sent(gift) {
++                return Some(why);
++            }
++            let Sender::Items(all, what) = &gift.from else { continue };
++            for &s in all.iter().filter(|&&s| self.questions[s].is_open) {
++                if let Some(reason) = self.reason(s, seen) {
++                    return Some(given_with(&gift.to, what, &reason));
++                }
++            }
++        }
++        q.together.clone()
+     }
+-    Ok((values, why))
+ }
+ 
+ /// The verb of a statement, as `ACCEPT`.
+diff --git a/crates/cobaltite-semantics/src/texts.rs b/crates/cobaltite-semantics/src/texts.rs
+index 2546f524a..1ece646b7 100644
+--- a/crates/cobaltite-semantics/src/texts.rs
++++ b/crates/cobaltite-semantics/src/texts.rs
+@@ -603,7 +603,7 @@ fn is_text(x: &DataItem) -> bool {
+     !x.is_group() && x.usage == Usage::Display && !x.justified && x.picture.as_ref().is_some_and(is_plain)
+ }
+ 
+-fn is_within(node: &Rc<Tree>, outer: &Rc<Tree>) -> bool {
++pub(crate) fn is_within(node: &Rc<Tree>, outer: &Rc<Tree>) -> bool {
+     let mut at = Some(node.clone());
+     while let Some(n) = at {
+         if Rc::ptr_eq(&n, outer) {
+@@ -615,7 +615,7 @@ fn is_within(node: &Rc<Tree>, outer: &Rc<Tree>) -> bool {
+ }
+ 
+ /// Where a reference modifier starts, from 0, and how long it is.
+-fn part(modifier: &Rc<Tree>, size: usize) -> Option<(usize, usize)> {
++pub(crate) fn part(modifier: &Rc<Tree>, size: usize) -> Option<(usize, usize)> {
+     let text = text_of(modifier);
+     let (start, length) = text.strip_prefix('(')?.strip_suffix(')')?.split_once(':')?;
+     let start = start.trim().parse::<usize>().ok()?.checked_sub(1)?;
+diff --git a/crates/cobaltite-semantics/tests/calls.rs b/crates/cobaltite-semantics/tests/calls.rs
+index 2b25b71d7..09b3ae58b 100644
+--- a/crates/cobaltite-semantics/tests/calls.rs
++++ b/crates/cobaltite-semantics/tests/calls.rs
+@@ -1,5 +1,7 @@
+ //! Calls between programs.
+ 
++use std::collections::HashSet;
++
+ use cobaltite_parser::{CobolParser, ParserConfig, SourceFormat};
+ use cobaltite_semantics::calls::{link, summarize, Unit};
+ use cobaltite_semantics::*;
+@@ -202,11 +204,14 @@ fn groups_and_tables_of_names() {
+     };
+     // Groups.
+     known("MOVE '01' TO PGM-NO. MOVE 2 TO PGM-NO. CALL PGM.", "ABCD01 ABCD02");
+-    known("MOVE 'XYZ' TO PGM. CALL PGM.", "ABCD XYZ");
++    // CALLS-1650: nothing gave PGM-NO a value before, so ABCD alone is no name.
++    known("MOVE 'XYZ' TO PGM. CALL PGM.", "XYZ");
+     partly("MOVE '01' TO PGM-NO. ACCEPT PGM-NO. CALL PGM.", "ABCD01", "PGM-NO is set by ACCEPT");
+-    // 10 values of P-PRE and 9 of P-NAME are more than 64.
++    // P-PRE and P-NAME both change: which goes with which is not known (CALLS-1648).
+     let many = (1..=9).map(|n| format!("MOVE {n} TO I. MOVE {n} TO J.")).collect::<String>();
+-    partly(&format!("{many} MOVE I TO P-PRE. MOVE J TO P-NAME. CALL PGM2."), "", "PGM2 can have more than 64 values, from the values of its items");
++    partly(&format!("{many} MOVE I TO P-PRE. MOVE J TO P-NAME. CALL PGM2."), "", "PGM2 is given a value only in a part");
++    let many = (0..=64).map(|n| format!("MOVE 'P{n}' TO X. ")).collect::<String>();
++    partly(&format!("{many} CALL X."), "", "X can have more than 64 values, from the values of its items");
+     // Entries of a table of names.
+     known("CALL NAME(2).", "PGMB");
+     known("MOVE NAME(3) TO X. CALL X.", "PGMC");
+@@ -218,6 +223,228 @@ fn groups_and_tables_of_names() {
+     partly("MOVE E-PGM(I) TO P-NAME. CALL PGM2.", "ZZAAAA ZZBBBB", "P-NAME is given the value of E-PGM(I), and the subscript of E-PGM(I) is not a literal");
+ }
+ 
++/// CALLS-1600 to 1629 and 1646 to 1653 (HRLHLHPDF804; design/names-in-items.md): the names which an item can hold, for a MOVE to the item, to a
++/// part of it, to an item in it and to a group around it. Each line: the row, the data beside the common ones, the statements, the item of the
++/// CALL, the names and why they are not all known.
++#[test]
++fn what_an_item_can_hold_hrlhlhpdf804() {
++    const G: &str = "01 G.\n02 G1 PIC X(3) VALUE 'SUB'.\n02 G2 PIC X VALUE 'A'.";
++    const LONG: &str = "01 G.\n02 G1 PIC X(3) VALUE 'SUB'.\n02 G2 PIC X(5) VALUE 'A'.";
++    const OPEN: &str = "01 G.\n02 G1 PIC X(3).\n02 G2 PIC X.";
++    const TABLE: &str = "01 F.\n02 F1 PIC X(4) VALUE 'SUBA'.\n02 F2 PIC X(4) VALUE 'XXXX'.\n01 T REDEFINES F.\n02 E PIC X(4) OCCURS 2.";
++    const PLACE: &str = "I is given a value in a part whose place is not known here";
++    const PARTS: &str = "I is given values in parts";
++    let rows: &[(&str, &str, &str, &str, &str, &str)] = &[
++        ("1600", "", "MOVE 'B' TO I (4:1).", "I", "SUBA SUBB", ""),
++        ("1601", "", "MOVE 'SUB' TO I (1:3).", "I", "SUBA", ""),
++        ("1601", "", "MOVE 'SUBX' TO I (1:3).", "I", "SUBA", ""),
++        ("1602", "", "MOVE 'B' TO I (4:).", "I", "SUBA SUBB", ""),
++        ("1603", "", "MOVE 'SUBB' TO I (1:8).", "I", "SUBA SUBB", ""),
++        ("1603", "", "MOVE 'SUBB' TO I (1:).", "I", "SUBA SUBB", ""),
++        ("1604", "", "MOVE 'B' TO I (N:1).", "I", "SUBA", PLACE),
++        ("1604", "", "MOVE 'B' TO I (3 + 1:1).", "I", "SUBA", PLACE),
++        ("1604", "", "MOVE L1 TO I (4:N).", "I", "SUBA", PLACE),
++        ("1605", "", "MOVE L1 TO I (4:1).", "I", "SUBA SUBB", ""),
++        ("1605", "", "MOVE J TO I (1:4).", "I", "SUBA SUBB", ""),
++        ("1606", "", "MOVE SPACE TO I (4:1).", "I", "SUB SUBA", ""),
++        ("1607", "", "MOVE SPACES TO I (5:4).", "I", "SUBA", ""),
++        ("1608", "", "MOVE ZERO TO I (4:1).", "I", "SUBA", "I is given ZERO, which is not an alphanumeric literal"),
++        ("1609", G, "MOVE 'B' TO G (4:1).", "G", "SUBA SUBB", ""),
++        ("1609", G, "MOVE 'SUBB' TO G (1:4).", "G", "SUBA SUBB", ""),
++        ("1609", G, "MOVE 'B' TO G2 (1:1).", "G", "SUBA SUBB", ""),
++        ("1609", G, "MOVE 'B' TO G2 OF G (1:1).", "G", "SUBA SUBB", ""),
++        ("1610", LONG, "MOVE 'XYZ' TO G (1:3).", "G2", "A", ""),
++        ("1610", LONG, "MOVE 'XYZSUBB' TO G (1:7).", "G2", "A SUBB", ""),
++        ("1611", "", "MOVE 'B' TO I (4:1) K.", "K", "B", ""),
++        ("1612", "", "MOVE 'B' TO I (4:1) I.", "I", "B SUBA", PARTS),
++        ("1612", "", "MOVE 'SUBB' TO I I (5:1).", "I", "SUBA SUBB", PARTS),
++        ("1613", "", "MOVE 'B' TO I (4:1). MOVE 'SUBB' TO I.", "I", "SUBA SUBB", ""),
++        ("1614", "", "MOVE 'B' TO I (4:1). MOVE 'X' TO I (1:1).", "I", "SUBA", PARTS),
++        ("1614", "", "EVALUATE N WHEN 1 MOVE 'B' TO I (4:1) WHEN 2 MOVE 'Z' TO I (4:1) END-EVALUATE.", "I", "SUBA SUBB SUBZ", ""),
++        ("1615", "", "MOVE 'SUBB' TO K (1:4).", "K", "", "K is given a value only in a part"),
++        ("1616", "", "MOVE 'B' TO J (4:1). MOVE J TO I.", "I", "SUBA SUBB", ""),
++        ("1617", "01 G.\n02 G1 PIC X VALUE 'P'.\n02 N4 PIC 9(4) VALUE 1000.", "MOVE '5' TO N4 (4:1).", "G", "P1000", "N4 is given a value in a part"),
++        ("1618", "", "MOVE 'SUBB' TO I. MOVE 'Z' TO J (4:1).", "I", "SUBA SUBB", ""),
++        ("1619", "01 T.\n02 E PIC X(8) OCCURS 2.", "MOVE 'B' TO E (1) (4:1).", "E (1)", "", "E is in a table which does not REDEFINE items with its values"),
++        // Behind the end, and of no byte.
++        ("1621", "", "MOVE 'B' TO I (9:1).", "I", "SUBA", PLACE),
++        ("1621", "", "MOVE 'B' TO I (9:).", "I", "SUBA", PLACE),
++        ("1622", G, "MOVE 'XYZB' TO G.", "G", "SUBA XYZB", ""),
++        // Not yet: the order of the statements.
++        ("1623", "", "MOVE 'SUBA' TO K. MOVE K TO I. MOVE 'SUBB' TO K.", "I", "SUBA SUBB", ""),
++        ("1624", "", "MOVE I TO K. MOVE K TO I (4:1).", "I", "SUBA", "I is given its own value through K"),
++        ("1624", "", "MOVE I TO I (4:1).", "I", "SUBA", "I is given its own value through itself"),
++        ("1625", "", "MOVE L1 TO I (4:1). MOVE L1 TO I (4:).", "I", "SUBA", PARTS),
++        ("1626", "", "MOVE J TO I. MOVE J TO I (4:).", "I", "SUBA SUBB", PARTS),
++        ("1627", G, "MOVE J TO G (1:4).", "G", "SUBA SUBB", ""),
++        ("1628", G, "MOVE J TO G.", "G", "SUBA SUBB", ""),
++        ("1628", G, "MOVE 'SUBB' TO G.", "G", "SUBA SUBB", ""),
++        ("1629", "", "MOVE 'B' TO K (4:1). MOVE 'SUBA' TO K.", "K", "SUBA", "K is given values in parts"),
++        ("1629", "", "IF N = 4 MOVE 'B' TO K (4:1) ELSE MOVE 'SUBA' TO K END-IF.", "K", "SUBA", "K is given values in parts"),
++        ("1646", "01 G VALUE 'SUBA'.\n02 X1 PIC X(8).", "MOVE 'B' TO X1 (4:1).", "X1", "SUBA SUBB", ""),
++        ("1647", "01 G.\n02 G1 PIC X(3) VALUE 'SUB'.\n02 G2 PIC X.", "MOVE 'A' TO G2. MOVE 'B' TO G2.", "G", "SUBA SUBB", ""),
++        ("1648", OPEN, "MOVE 'SUB' TO G1. MOVE 'B' TO G2. MOVE 'A' TO G2.", "G", "", "G is given a value only in a part"),
++        ("1649", OPEN, "MOVE 'SUB' TO G1. MOVE 'A' TO G2.", "G", "SUBA", ""),
++        ("1651", "", "MOVE I TO K. MOVE K TO I.", "I", "SUBA", ""),
++        ("1651", "01 S5 PIC X(5) VALUE 'SUBAX'.\n01 S4 PIC X(4).", "MOVE S5 TO S4. MOVE S4 TO S5.", "S5", "SUBAX", "S5 is given its own value through S4"),
++        ("1652", TABLE, "MOVE 'SUBB' TO F2.", "E (1)", "SUBA", ""),
++        ("1652", TABLE, "MOVE 'SUBB' TO F2.", "E (N)", "SUBA SUBB XXXX", "the subscript of E (N) is not a literal"),
++        // An entry behind the end of what the table redefines has no VALUE there, and what is put into it is told.
++        ("1652", "01 F PIC X(4) VALUE 'SUBA'.\n01 T REDEFINES F.\n02 E PIC X(4) OCCURS 2.", "CONTINUE.", "E (2)", "", ""),
++        ("1652", "01 F PIC X(4) VALUE 'SUBA'.\n01 T REDEFINES F.\n02 E PIC X(4) OCCURS 2.", "MOVE 'SUBB' TO E (2).", "E (2)", "", "F is set where it is not named, as with E"),
++        ("1652", "01 F PIC X(4) VALUE 'SUBA'.\n01 T REDEFINES F.\n02 E PIC X(4) OCCURS 2.", "MOVE 'SUBB' TO F.", "E (2)", "", ""),
++        ("1653", "01 H.\n02 Q PIC X(8) VALUE 'SUBB'.\n01 G.\n02 Q PIC X(8) VALUE 'SUBA'.", "MOVE CORRESPONDING H TO G.", "Q OF G", "SUBA", "Q is set by MOVE"),
++        // What a REDEFINES or RENAMES in the group sets.
++        ("1653", "01 G.\n02 G1 PIC X(3) VALUE 'SUB'.\n02 G2 PIC X VALUE 'A'.\n02 R REDEFINES G2 PIC X.", "MOVE 'B' TO R.", "G", "SUBA", "G2 is set where it is not named, as with R"),
++        ("1653", "01 G.\n02 G1 PIC X(3) VALUE 'SUB'.\n02 G2 PIC X VALUE 'A'.\n66 R RENAMES G2.", "MOVE 'B' TO R.", "G", "SUBA", "G1 is set where it is not named, as with R"),
++        // A sender of which some bytes have no value at the start.
++        ("1653", "01 G.\n02 G1 PIC X(3) VALUE 'SUB'.\n02 G2 PIC X.", "MOVE 'A' TO G2. MOVE G TO K.", "K", "SUBA", "K is given the value of G, and G has bytes without a value"),
++        ("1653", "01 G.\n02 G1 PIC X(3) VALUE ZERO.\n02 G2 PIC X VALUE 'A'.", "MOVE G TO K.", "K", "", "K is given the value of G, and the VALUE of G1 is not an alphanumeric literal"),
++    ];
++    let mut wrong = Vec::new();
++    for dialect in [Dialect::MicroFocus, Dialect::Ibm, Dialect::GnuCobol] {
++        for (row, data, statements, called, names, why) in rows {
++            let source = format!(
++                "IDENTIFICATION DIVISION.\nPROGRAM-ID. MAIN.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 I PIC X(8) VALUE 'SUBA'.\n01 J PIC X(8) VALUE 'SUBB'.\n\
++                 01 K PIC X(8).\n01 L1 PIC X VALUE 'B'.\n01 N PIC 9 VALUE 4.\n{data}\nPROCEDURE DIVISION.\n{statements}\nCALL {called}.\nGOBACK.\n"
++            );
++            let m = model(&source, dialect);
++            let c = m.programs[0].calls.last().unwrap();
++            let found = (if c.unknown.is_none() { c.to.join(" ") } else { c.candidates.join(" ") }, c.unknown.clone().unwrap_or_default());
++            if found != (names.to_string(), why.to_string()) || c.unknown.is_some() && !c.to.is_empty() {
++                wrong.push(format!("CALLS-{row} {dialect:?} {statements}: {found:?}, not {:?}", (names, why)));
++            }
++        }
++    }
++    assert!(wrong.is_empty(), "{}", wrong.join("\n"));
++}
++
++/// CALLS-1653: what an item is keeps its names unknown, for the reasons which a whole item has, also where an entry of a table asks for a part of it.
++#[test]
++fn items_whose_names_are_not_known_hrlhlhpdf804() {
++    let of = |data: &str, called: &str| {
++        let source = format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. MAIN.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 N PIC 9 VALUE 4.\n{data}\nPROCEDURE DIVISION.\nMOVE 'B' TO I (4:1).\nCALL {called}.\nGOBACK.\n");
++        let m = model(&source, Dialect::MicroFocus);
++        let c = m.programs[0].calls.last().unwrap();
++        assert!(c.to.is_empty() && c.candidates.is_empty(), "{data}: {:?} {:?}", c.to, c.candidates);
++        c.unknown.clone().unwrap()
++    };
++    let no_text = |name: &str| format!("{name} is no alphanumeric item without JUSTIFIED, nor an unsigned integer of USAGE DISPLAY");
++    let other = "GLOBAL or EXTERNAL, so other programs can change it";
++    let place = "is not in the WORKING-STORAGE or LOCAL-STORAGE SECTION";
++    let alone: &[(&str, String)] = &[
++        ("01 I PIC X(8) JUSTIFIED.", no_text("I")),
++        ("01 I PIC XXXX/XXX.", no_text("I")),
++        ("01 I PIC X(8) EXTERNAL.", format!("I is {other}")),
++        ("01 I PIC X(8) GLOBAL.", format!("I is {other}")),
++        ("LINKAGE SECTION.\n01 I PIC X(8).", format!("I {place}")),
++        ("01 G.\n02 V PIC X OCCURS 1 TO 4 DEPENDING ON N.\n02 I PIC X(8).", "the place of I depends on an OCCURS DEPENDING ON".to_string()),
++    ];
++    for (data, why) in alone {
++        assert_eq!(&of(data, "I"), why, "{data}");
++    }
++    // The entry has the bytes of I alone, and the item beside it is what keeps the name unknown.
++    let entry = |around: &str, beside: &str| format!("01 F{around}.\n02 I PIC X(8) VALUE 'SUBA'.\n02 S {beside}.\n01 T REDEFINES F.\n02 E PIC X(8) OCCURS 2.");
++    for (around, beside, why) in [
++        ("", "PIC S9(8)", no_text("S")),
++        ("", "PIC X(8) JUSTIFIED", no_text("S")),
++        ("", "PIC XXXX/XXX", no_text("S")),
++        ("", "PIC X OCCURS 8", "F has a table in it, S".to_string()),
++        (" GLOBAL", "PIC X(8)", format!("F is {other}")),
++    ] {
++        assert_eq!(of(&entry(around, beside), "E (1)"), why, "{around} {beside}");
++    }
++}
++
++/// A small generator of numbers, the same ones each time.
++struct Numbers(u64);
++
++impl Numbers {
++    fn below(&mut self, n: usize) -> usize {
++        self.0 ^= self.0 << 13;
++        self.0 ^= self.0 >> 7;
++        self.0 ^= self.0 << 17;
++        (self.0 >> 11) as usize % n
++    }
++}
++
++/// The table of design/names-in-items.md against what the items of random programs hold, whatever the order of the statements (HRLHLHPDF804): a name
++/// which is known is there in some order, for literals in each one, and none which comes is missing. The items have no VALUE, one, or one for a
++/// part, and get literals and each other, whole and in parts.
++#[test]
++fn known_names_against_every_order_hrlhlhpdf804() {
++    type Bytes = Vec<Option<char>>;
++    fn orders(n: usize) -> Vec<Vec<usize>> {
++        (0..n).fold(vec![Vec::new()], |all, k| all.iter().flat_map(|o| (0..=k).map(move |at| [&o[..at], &[k], &o[at..]].concat())).collect())
++    }
++    let name = |b: &Bytes| b.iter().copied().collect::<Option<String>>().map(|n| n.trim_end().to_string());
++    let mut r = Numbers(88172645463325252);
++    let (mut known, mut wrong) = (0, Vec::new());
++    for turn in 0..1500 {
++        let only_literals = turn % 2 == 0;
++        let count = if only_literals { 1 } else { 2 + r.below(2) };
++        let mut data = String::new();
++        let mut starts: Vec<Bytes> = Vec::new();
++        for i in 0..count {
++            let size = 2 + r.below(3);
++            // So many bytes at the front have a value.
++            let set = [0, size, 1 + r.below(size)][r.below(3)];
++            data += &format!("01 I{i}.\n");
++            if set > 0 {
++                data += &format!("02 I{i}A PIC X({set}) VALUE '{}'.\n", "a".repeat(set));
++            }
++            if set < size {
++                data += &format!("02 I{i}B PIC X({}).\n", size - set);
++            }
++            starts.push((0..size).map(|b| (b < set).then_some('a')).collect());
++        }
++        // The receiver, where from, how many bytes, and the text or the item.
++        let mut moves: Vec<(usize, usize, usize, Result<String, usize>)> = Vec::new();
++        let mut statements = String::new();
++        for _ in 0..r.below(5) {
++            let to = r.below(count);
++            let size = starts[to].len();
++            let at = r.below(size);
++            let (at, length) = if r.below(5) < 2 { (0, size) } else { (at, 1 + r.below(size - at)) };
++            let from = if only_literals || r.below(2) == 0 { Ok((0..length).map(|_| ['a', 'b'][r.below(2)]).collect::<String>()) } else { Err(r.below(count)) };
++            let sender = match &from { Ok(text) => format!("'{text}'"), Err(i) => format!("I{i}") };
++            statements += &format!("MOVE {sender} TO I{to} ({}:{length}).\n", at + 1);
++            moves.push((to, at, length, from));
++        }
++        let calls: String = (0..count).map(|i| format!("CALL I{i}.\n")).collect();
++        let source = format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. MAIN.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n{data}PROCEDURE DIVISION.\n{statements}{calls}GOBACK.\n");
++        // What the items hold in each order, up to a MOVE of bytes without a value: no such program is right.
++        let mut each: Vec<Vec<HashSet<String>>> = Vec::new();
++        'orders: for order in orders(moves.len()) {
++            let mut now = starts.clone();
++            let mut seen: Vec<HashSet<String>> = now.iter().map(|b| name(b).into_iter().collect()).collect();
++            for k in order {
++                let (to, at, length, from) = &moves[k];
++                let mut text: Bytes = match from { Ok(text) => text.chars().map(Some).collect(), Err(i) => now[*i].clone() };
++                text.resize((*length).max(text.len()), Some(' '));
++                if text[..*length].contains(&None) {
++                    continue 'orders;
++                }
++                now[*to][*at..at + length].clone_from_slice(&text[..*length]);
++                seen[*to].extend(name(&now[*to]));
++            }
++            each.push(seen);
++        }
++        let m = model(&source, Dialect::MicroFocus);
++        for (i, c) in m.programs[0].calls.iter().enumerate().filter(|(_, c)| c.unknown.is_none() && !each.is_empty()) {
++            known += 1;
++            let names: HashSet<String> = c.to.iter().map(|n| n.to_lowercase()).collect();
++            let some: HashSet<String> = each.iter().flat_map(|seen| seen[i].iter().cloned()).collect();
++            let is_there = if only_literals { each.iter().all(|seen| names.is_subset(&seen[i])) } else { names.is_subset(&some) };
++            if !is_there || !some.is_subset(&names) {
++                wrong.push(format!("I{i} has {some:?}, not {names:?}:\n{source}"));
++            }
++        }
++    }
++    assert!(wrong.is_empty(), "{} of {known}:\n{}", wrong.len(), wrong[0]);
++    assert!(known > 500, "only {known} are known");
++}
++
+ /// READ puts a record into the record area ([MF] HRLHLHPDFB02): what a MOVE gave an item there is not claimed to be what a CALL names.
+ #[test]
+ fn name_in_the_record_of_a_file_hrlhlhpdfb02() {
+diff --git a/design/cases/calls.tsv b/design/cases/calls.tsv
+index 5162d9292..86255cc82 100644
+--- a/design/cases/calls.tsv
++++ b/design/cases/calls.tsv
+@@ -1301,36 +1301,36 @@ CALLS-1548	MF: CALL "S" USING A B, and the header has USING R NIX, R of the cont
+ CALLS-1549	MF, IBM: CALL "S" USING "abc" for R of the container; USING DFHEIBLK A, which neither program describes; a CALL without the argument; RETURNING A for a header without RETURNING	no `parameter`: no item is passed to a parameter, or no parameter is unknown	ours: what the analysis does not know it tells (docs/ai/graph-export/README.md, Unknown)	n/a	n/a	n/a	apps/cobaltite-cli/tests/graph.rs::a_parameter_which_is_no_item_of_the_program_called	ok
+ CALLS-1550	`analyze --base`: only the called program changes, from USING R with R described to R which is not, and back	the caller is not analysed again; its CALL gets `parameter`, and loses it, as in a graph without --base, and `unknown_parameters` of the manifest is that of the new state	ours: a layer has the graph of a whole run (docs/ai/graph-export/units.md)	n/a	n/a	n/a	apps/cobaltite-cli/tests/graph.rs::incremental_unknown_parameter	ok
+ CALLS-1551	MF, IBM: USING R, and MF: RETURNING R, R at level 05 of a group in the LINKAGE SECTION of S itself, which S does not use	`parameter` in `unknown` of the CALL and no PASSES: a parameter is a record, and the entry has none for R	ours: what the analysis does not know it tells (docs/ai/graph-export/README.md, Unknown)	n/a	n/a	n/a	apps/cobaltite-cli/tests/graph.rs::a_parameter_which_is_no_item_of_the_program_called	ok
+-CALLS-1600	MF, IBM, GC: programs SUBA and SUBB use 2 bytes of their parameter, SUB and B 5; I PIC X(8) VALUE "SUBA"; MOVE "B" TO I (4:1); CALL I USING A of 2 bytes	run: SUBB. check and lint: nothing, status 0; known: SUBA and SUBB; today check.calls.size for B, status 1	HRLHLHPDF804 (ED 2.1 en); ours: as cobaltite run, which calls the content	yes	n/a	n/a		defect
+-CALLS-1601	MF, IBM, GC: programs SUBA and SUBB use 2 bytes of their parameter, SUB and B 5; I PIC X(8) VALUE "SUBA"; MOVE "SUB" TO I (1:3), and MOVE "SUBX" TO I (1:3); CALL I USING A of 2 bytes	run: SUBA. check: nothing, status 0; known: SUBA; today check.calls.size for SUB with the first	HRLHLHPDF804 (ED 2.1 en); ours: as cobaltite run, which calls the content	yes	n/a	n/a		defect
+-CALLS-1602	MF, IBM, GC: programs SUBA and SUBB use 2 bytes of their parameter, SUB and B 5; I PIC X(8) VALUE "SUBA"; MOVE "B" TO I (4:); CALL I USING A of 2 bytes	run: SUBB. check: nothing, status 0; known: SUBA and SUBB; today check.calls.size for B	HRLHLHPDF804 (ED 2.1 en); ours: as cobaltite run, which calls the content	yes	n/a	n/a		defect
+-CALLS-1603	MF, IBM, GC: programs SUBA and SUBB use 2 bytes of their parameter, SUB and B 5; I PIC X(8) VALUE "SUBA"; MOVE "SUBB" TO I (1:8), and TO I (1:); CALL I USING A of 2 bytes	run: SUBB. check: nothing, status 0; known: SUBA and SUBB, as without a part	HRLHLHPDF804 (ED 2.1 en); ours: as cobaltite run, which calls the content	read	n/a	n/a		no-test
+-CALLS-1604	MF, IBM, GC: programs SUBA and SUBB use 2 bytes of their parameter, SUB and B 5; I PIC X(8) VALUE "SUBA"; MOVE "B" TO I (N:1), TO I (3 + 1:1), and MOVE L1 TO I (4:N), N is 4; CALL I USING A of 2 bytes	run: SUBB. check: status 0, the remark CAL001: the programs which I names are not all known: I is given a value in a part whose place is not known here; it can name SUBA; today check.calls.size for B	HRLHLHPDF804 (ED 2.1 en); ours: as cobaltite run, which calls the content	yes	n/a	n/a		defect
+-CALLS-1605	MF, IBM, GC: programs SUBA and SUBB use 2 bytes of their parameter, SUB and B 5; I PIC X(8) VALUE "SUBA"; MOVE L1 TO I (4:1), L1 VALUE "B"; and MOVE J TO I (1:4), J VALUE "SUBB"; CALL I USING A of 2 bytes	run: SUBB. check: nothing, status 0; known: SUBA and SUBB; today check.calls.size for B with the first	HRLHLHPDF804 (ED 2.1 en); ours: as cobaltite run, which calls the content	yes	n/a	n/a		defect
+-CALLS-1606	MF, IBM, GC: programs SUBA and SUBB use 2 bytes of their parameter, SUB and B 5; I PIC X(8) VALUE "SUBA"; MOVE SPACE TO I (4:1); CALL I USING A of 2 bytes	run: SUB is entered and stops at its parameter. check: check.calls.size for SUB, status 1; today nothing	HRLHLHPDF804 (ED 2.1 en); ours: as cobaltite run, which calls the content	yes	n/a	n/a		defect
+-CALLS-1607	MF, IBM, GC: programs SUBA and SUBB use 2 bytes of their parameter, SUB and B 5; I PIC X(8) VALUE "SUBA"; MOVE SPACES TO I (5:4); CALL I USING A of 2 bytes	run: SUBA. check: nothing, status 0; known: SUBA	HRLHLHPDF804 (ED 2.1 en); ours: as cobaltite run, which calls the content	read	n/a	n/a		no-test
+-CALLS-1608	MF, IBM, GC: programs SUBA and SUBB use 2 bytes of their parameter, SUB and B 5; I PIC X(8) VALUE "SUBA"; MOVE ZERO TO I (4:1); CALL I USING A of 2 bytes	check: status 0, CAL001: the programs which I names are not all known: I is given ZERO, which is not an alphanumeric literal; it can name SUBA	HRLHLHPDF804 (ED 2.1 en); ours: as cobaltite run, which calls the content	read	n/a	n/a		no-test
+-CALLS-1609	MF, IBM, GC: programs SUBA and SUBB use 2 bytes of their parameter, SUB and B 5; I PIC X(8) VALUE "SUBA"; a group G of G1 "SUB" and G2 "A": MOVE "B" TO G (4:1), MOVE "SUBB" TO G (1:4), MOVE "B" TO G2 (1:1), and TO G2 OF G (1:1); CALL G USING A	run: SUBB. check: nothing, status 0; known: SUBA and SUBB; today check.calls.size for B and SUB with the first	HRLHLHPDF804 (ED 2.1 en); ours: as cobaltite run, which calls the content	yes	n/a	n/a		defect
+-CALLS-1610	MF, IBM, GC: programs SUBA and SUBB use 2 bytes of their parameter, SUB and B 5; I PIC X(8) VALUE "SUBA"; the same G, G2 of 5 bytes: MOVE "XYZ" TO G (1:3), and MOVE "XYZSUBB" TO G (1:7); CALL G2 USING A	check: known A; and A and SUBB, with check.calls.size for SUBB, status 1, where run stops at its parameter; today CAL001: G2 is set where it is not named, as with G	HRLHLHPDF804 (ED 2.1 en); ours: as cobaltite run, which calls the content	yes	n/a	n/a		defect
+-CALLS-1611	MF, IBM, GC: programs SUBA and SUBB use 2 bytes of their parameter, SUB and B 5; I PIC X(8) VALUE "SUBA"; MOVE "B" TO I (4:1) J; CALL J USING A	run: B is entered and stops at its parameter. check: check.calls.size for B, status 1: J has no part	HRLHLHPDF804 (ED 2.1 en); ours: as cobaltite run, which calls the content	read	n/a	n/a		no-test
+-CALLS-1612	MF, IBM, GC: programs SUBA and SUBB use 2 bytes of their parameter, SUB and B 5; I PIC X(8) VALUE "SUBA"; MOVE "B" TO I (4:1) I, and MOVE "SUBB" TO I I (5:1); CALL I USING A of 2 bytes	run: B stops at its parameter; no program SUBBS. check: status 0, CAL001: the programs which I names are not all known: I is given values in parts; it can name B, SUBA; with the second: SUBA, SUBB; today check.calls.size with the first, nothing with the second	HRLHLHPDF804 (ED 2.1 en); ours: as cobaltite run, which calls the content	yes	n/a	n/a		defect
+-CALLS-1613	MF, IBM, GC: programs SUBA and SUBB use 2 bytes of their parameter, SUB and B 5; I PIC X(8) VALUE "SUBA"; MOVE "B" TO I (4:1), then MOVE "SUBB" TO I; CALL I USING A of 2 bytes	run: SUBB. check: nothing, status 0; known: SUBA and SUBB, as the part adds none; today check.calls.size for B	HRLHLHPDF804 (ED 2.1 en); ours: as cobaltite run, which calls the content	yes	n/a	n/a		defect
+-CALLS-1614	MF, IBM, GC: programs SUBA and SUBB use 2 bytes of their parameter, SUB and B 5; I PIC X(8) VALUE "SUBA"; MOVE "B" TO I (4:1), then MOVE "X" TO I (1:1); and EVALUATE N with MOVE "B" and MOVE "Z" TO I (4:1); CALL I USING A of 2 bytes	the first: status 0, CAL001: the programs which I names are not all known: I is given values in parts; it can name SUBA; the second: nothing, known: SUBA, SUBB and SUBZ, as all parts have one place; today check.calls.size for B	HRLHLHPDF804 (ED 2.1 en); ours: as cobaltite run, which calls the content	yes	n/a	n/a		defect
+-CALLS-1615	MF, IBM, GC: NN PIC X(8) without VALUE; MOVE "SUBB" TO NN (1:4); CALL NN USING A	check: status 0, CAL001: the programs which NN names are not known: NN is given a value only in a part; today SUBB is known, though nothing gave the rest of NN a value	HRLHLHPDF804 (ED 2.1 en); ours: as cobaltite run, which calls the content	yes	n/a	n/a		defect
+-CALLS-1616	MF, IBM, GC: programs SUBA and SUBB use 2 bytes of their parameter, SUB and B 5; I PIC X(8) VALUE "SUBA"; J VALUE "SUBB"; MOVE "B" TO J (4:1). MOVE J TO I; CALL I USING A of 2 bytes	run: SUBB. check: nothing, status 0; known: SUBA and SUBB; today check.calls.size for B	HRLHLHPDF804 (ED 2.1 en); ours: as cobaltite run, which calls the content	yes	n/a	n/a		defect
+-CALLS-1617	MF, IBM, GC: a group of "P" and N4 PIC 9(4) VALUE 1000; MOVE "5" TO N4 (4:1); CALL of the group	check: status 0, CAL001 with: N4 is given a value in a part; it can name P1000; today check.calls.size for P0005, a name which the group never has	HRLHLHPDF804 (ED 2.1 en); ours: as cobaltite run, which calls the content	yes	n/a	n/a		defect
+-CALLS-1618	MF, IBM, GC: programs SUBA and SUBB use 2 bytes of their parameter, SUB and B 5; I PIC X(8) VALUE "SUBA"; MOVE "SUBB" TO I. MOVE "Z" TO J (4:1); CALL I USING A of 2 bytes	run: SUBB. check: nothing, status 0: the part is of another item	HRLHLHPDF804 (ED 2.1 en); ours: as cobaltite run, which calls the content	read	n/a	n/a		no-test
+-CALLS-1619	MF, IBM, GC: programs SUBA and SUBB use 2 bytes of their parameter, SUB and B 5; I PIC X(8) VALUE "SUBA"; E PIC X(8) OCCURS 2 without REDEFINES; MOVE "B" TO E (1) (4:1); CALL E (1) USING A	run: SUBB. check: status 0, no name is known, with the reason of a table without REDEFINES	HRLHLHPDF804 (ED 2.1 en); ours: as cobaltite run, which calls the content	read	n/a	n/a		no-test
+-CALLS-1620	a project with the programs of CALLS-1600 and 1604; export, find callers SUBB, find unresolved	1600: known yes, programs SUBA and SUBB in calls.csv, and SUBB has the caller; 1604: known no; B has no caller in either; today B with known yes	HRLHLHPDF804 (ED 2.1 en); ours: as cobaltite run, which calls the content	n/a	n/a	n/a		defect
+-CALLS-1621	MF, IBM, GC: programs SUBA and SUBB use 2 bytes of their parameter, SUB and B 5; I PIC X(8) VALUE "SUBA"; MOVE "B" TO I (9:1); CALL I USING A of 2 bytes	run: refused, (9:1) is not within I. check: status 1 for that, CAL001 with: I is given a value in a part whose place is not known here; nothing of B	HRLHLHPDF804 (ED 2.1 en); ours: as cobaltite run, which calls the content	yes	n/a	n/a		defect
+-CALLS-1622	MF, IBM, GC: a group of G1 "SUB" and G2 "A"; MOVE "XYZB" TO the group; CALL of it with 2 bytes; SUBB uses 5, SUBA and XYZB 2	run: XYZB. check: nothing, status 0; known: SUBA and XYZB; today check.calls.size for SUBB	HRLHLHPDF804 (ED 2.1 en); ours: as cobaltite run, which calls the content	yes	n/a	n/a		defect
+-CALLS-1623	MF, IBM, GC: programs SUBA and SUBB use 2 bytes of their parameter, SUB and B 5; I PIC X(8) VALUE "SUBA"; MOVE "SUBA" TO J. MOVE J TO I. MOVE "SUBB" TO J; SUBB uses 5; CALL I USING A of 2 bytes	run: SUBA. check: nothing, status 0. Not yet: check.calls.size for SUBB, as the order of the MOVEs is not looked at	HRLHLHPDF804 (ED 2.1 en); ours: as cobaltite run, which calls the content	yes	n/a	n/a		defect
+-CALLS-1624	MF, IBM, GC: programs SUBA 2 bytes, SUBB and SUBS 5; I VALUE "SUBA"; J without VALUE; MOVE I TO J. MOVE J TO I (4:1); CALL I USING A of 2 bytes	run: SUBS stops at its parameter. check: status 0, CAL001: the programs which I names are not all known: I is given its own value through J; it can name SUBA; today nothing at all	HRLHLHPDF804 (ED 2.1 en); ours: as cobaltite run, which calls the content	yes	n/a	n/a		defect
+-CALLS-1625	MF, IBM, GC: programs SUBA 2 bytes, SUBB and SUBS 5; I VALUE "SUBA"; J "B"; MOVE J TO I (4:1). MOVE J TO I (4:); CALL I USING A of 2 bytes	run: SUBB stops at its parameter. check: status 0, CAL001: the programs which I names are not all known: I is given values in parts; it can name SUBA; today nothing	HRLHLHPDF804 (ED 2.1 en); ours: as cobaltite run, which calls the content	yes	n/a	n/a		defect
+-CALLS-1626	MF, IBM, GC: programs SUBA 2 bytes, SUBB and SUBS 5; I VALUE "SUBA"; J "SUBA"; MOVE J TO I. MOVE J TO I (4:); CALL I USING A of 2 bytes	run: there is no program SUBSUBA. check: status 0, CAL001: the programs which I names are not all known: I is given values in parts; it can name SUBA; today nothing	HRLHLHPDF804 (ED 2.1 en); ours: as cobaltite run, which calls the content	yes	n/a	n/a		defect
+-CALLS-1627	MF, IBM, GC: programs SUBA 2 bytes, SUBB and SUBS 5; I VALUE "SUBA"; G of G1 "SUB" and G2 "A", J "SUBB"; MOVE J TO G (1:4); CALL G USING A	run: SUBB stops at its parameter. check: check.calls.size for SUBB, status 1; known: SUBA and SUBB; today nothing	HRLHLHPDF804 (ED 2.1 en); ours: as cobaltite run, which calls the content	yes	n/a	n/a		defect
+-CALLS-1628	MF, IBM, GC: programs SUBA 2 bytes, SUBB and SUBS 5; I VALUE "SUBA"; the same G and J; MOVE J TO G, and MOVE "SUBB" TO G; CALL G USING A	run: SUBB stops at its parameter. check: check.calls.size for SUBB, status 1, with both; today only with the literal	HRLHLHPDF804 (ED 2.1 en); ours: as cobaltite run, which calls the content	yes	n/a	n/a		defect
+-CALLS-1629	MF, IBM, GC: programs SUBA 2 bytes, SUBB and SUBS 5; I VALUE "SUBA"; but I without VALUE: MOVE "B" TO I (4:1). MOVE "SUBA" TO I; and IF with one of the two in each branch; CALL I USING A of 2 bytes	run: SUBA. check: status 0, CAL001: the programs which I names are not all known: I is given values in parts; it can name SUBA; SUBB, which is never there, is not told; today nothing, with B among the known names	HRLHLHPDF804 (ED 2.1 en); ours: as cobaltite run, which calls the content	yes	n/a	n/a		defect
++CALLS-1600	MF, IBM, GC: programs SUBA and SUBB use 2 bytes of their parameter, SUB and B 5; I PIC X(8) VALUE "SUBA"; MOVE "B" TO I (4:1); CALL I USING A of 2 bytes	run: SUBB. check and lint: nothing, status 0; known: SUBA and SUBB	HRLHLHPDF804 (ED 2.1 en); ours: as cobaltite run, which calls the content	yes	n/a	n/a	apps/cobaltite-cli/tests/names_in_items.rs::check_knows_what_run_calls_hrlhlhpdf804; crates/cobaltite-semantics/tests/calls.rs::what_an_item_can_hold_hrlhlhpdf804; apps/cobaltite-cli/tests/lint.rs::the_guide_on_names_of_programs_in_items_hrlhlhpdf804	ok
++CALLS-1601	MF, IBM, GC: programs SUBA and SUBB use 2 bytes of their parameter, SUB and B 5; I PIC X(8) VALUE "SUBA"; MOVE "SUB" TO I (1:3), and MOVE "SUBX" TO I (1:3); CALL I USING A of 2 bytes	run: SUBA. check: nothing, status 0; known: SUBA	HRLHLHPDF804 (ED 2.1 en); ours: as cobaltite run, which calls the content	yes	n/a	n/a	apps/cobaltite-cli/tests/names_in_items.rs::check_knows_what_run_calls_hrlhlhpdf804; crates/cobaltite-semantics/tests/calls.rs::what_an_item_can_hold_hrlhlhpdf804	ok
++CALLS-1602	MF, IBM, GC: programs SUBA and SUBB use 2 bytes of their parameter, SUB and B 5; I PIC X(8) VALUE "SUBA"; MOVE "B" TO I (4:); CALL I USING A of 2 bytes	run: SUBB. check: nothing, status 0; known: SUBA and SUBB	HRLHLHPDF804 (ED 2.1 en); ours: as cobaltite run, which calls the content	yes	n/a	n/a	apps/cobaltite-cli/tests/names_in_items.rs::check_knows_what_run_calls_hrlhlhpdf804; crates/cobaltite-semantics/tests/calls.rs::what_an_item_can_hold_hrlhlhpdf804	ok
++CALLS-1603	MF, IBM, GC: programs SUBA and SUBB use 2 bytes of their parameter, SUB and B 5; I PIC X(8) VALUE "SUBA"; MOVE "SUBB" TO I (1:8), and TO I (1:); CALL I USING A of 2 bytes	run: SUBB. check: nothing, status 0; known: SUBA and SUBB, as without a part	HRLHLHPDF804 (ED 2.1 en); ours: as cobaltite run, which calls the content	yes	n/a	n/a	apps/cobaltite-cli/tests/names_in_items.rs::check_knows_what_run_calls_hrlhlhpdf804; crates/cobaltite-semantics/tests/calls.rs::what_an_item_can_hold_hrlhlhpdf804	ok
++CALLS-1604	MF, IBM, GC: programs SUBA and SUBB use 2 bytes of their parameter, SUB and B 5; I PIC X(8) VALUE "SUBA"; MOVE "B" TO I (N:1), TO I (3 + 1:1), and MOVE L1 TO I (4:N), N is 4; CALL I USING A of 2 bytes	run: SUBB. check: status 0, the remark CAL001: the programs which I names are not all known: I is given a value in a part whose place is not known here; it can name SUBA	HRLHLHPDF804 (ED 2.1 en); ours: as cobaltite run, which calls the content	yes	n/a	n/a	apps/cobaltite-cli/tests/names_in_items.rs::check_knows_what_run_calls_hrlhlhpdf804; crates/cobaltite-semantics/tests/calls.rs::what_an_item_can_hold_hrlhlhpdf804	ok
++CALLS-1605	MF, IBM, GC: programs SUBA and SUBB use 2 bytes of their parameter, SUB and B 5; I PIC X(8) VALUE "SUBA"; MOVE L1 TO I (4:1), L1 VALUE "B"; and MOVE J TO I (1:4), J VALUE "SUBB"; CALL I USING A of 2 bytes	run: SUBB. check: nothing, status 0; known: SUBA and SUBB	HRLHLHPDF804 (ED 2.1 en); ours: as cobaltite run, which calls the content	yes	n/a	n/a	apps/cobaltite-cli/tests/names_in_items.rs::check_knows_what_run_calls_hrlhlhpdf804; crates/cobaltite-semantics/tests/calls.rs::what_an_item_can_hold_hrlhlhpdf804	ok
++CALLS-1606	MF, IBM, GC: programs SUBA and SUBB use 2 bytes of their parameter, SUB and B 5; I PIC X(8) VALUE "SUBA"; MOVE SPACE TO I (4:1); CALL I USING A of 2 bytes	run: SUB is entered and stops at its parameter. check: check.calls.size for SUB, status 1	HRLHLHPDF804 (ED 2.1 en); ours: as cobaltite run, which calls the content	yes	n/a	n/a	apps/cobaltite-cli/tests/names_in_items.rs::check_knows_what_run_calls_hrlhlhpdf804; crates/cobaltite-semantics/tests/calls.rs::what_an_item_can_hold_hrlhlhpdf804; apps/cobaltite-cli/tests/lint.rs::the_guide_on_names_of_programs_in_items_hrlhlhpdf804	ok
++CALLS-1607	MF, IBM, GC: programs SUBA and SUBB use 2 bytes of their parameter, SUB and B 5; I PIC X(8) VALUE "SUBA"; MOVE SPACES TO I (5:4); CALL I USING A of 2 bytes	run: SUBA. check: nothing, status 0; known: SUBA	HRLHLHPDF804 (ED 2.1 en); ours: as cobaltite run, which calls the content	yes	n/a	n/a	apps/cobaltite-cli/tests/names_in_items.rs::check_knows_what_run_calls_hrlhlhpdf804; crates/cobaltite-semantics/tests/calls.rs::what_an_item_can_hold_hrlhlhpdf804	ok
++CALLS-1608	MF, IBM, GC: programs SUBA and SUBB use 2 bytes of their parameter, SUB and B 5; I PIC X(8) VALUE "SUBA"; MOVE ZERO TO I (4:1); CALL I USING A of 2 bytes	check: status 0, CAL001: the programs which I names are not all known: I is given ZERO, which is not an alphanumeric literal; it can name SUBA	HRLHLHPDF804 (ED 2.1 en); ours: as cobaltite run, which calls the content	yes	n/a	n/a	apps/cobaltite-cli/tests/names_in_items.rs::check_knows_what_run_calls_hrlhlhpdf804; crates/cobaltite-semantics/tests/calls.rs::what_an_item_can_hold_hrlhlhpdf804	ok
++CALLS-1609	MF, IBM, GC: programs SUBA and SUBB use 2 bytes of their parameter, SUB and B 5; I PIC X(8) VALUE "SUBA"; a group G of G1 "SUB" and G2 "A": MOVE "B" TO G (4:1), MOVE "SUBB" TO G (1:4), MOVE "B" TO G2 (1:1), and TO G2 OF G (1:1); CALL G USING A	run: SUBB. check: nothing, status 0; known: SUBA and SUBB	HRLHLHPDF804 (ED 2.1 en); ours: as cobaltite run, which calls the content	yes	n/a	n/a	apps/cobaltite-cli/tests/names_in_items.rs::check_knows_what_run_calls_hrlhlhpdf804; crates/cobaltite-semantics/tests/calls.rs::what_an_item_can_hold_hrlhlhpdf804	ok
++CALLS-1610	MF, IBM, GC: programs SUBA and SUBB use 2 bytes of their parameter, SUB and B 5; I PIC X(8) VALUE "SUBA"; the same G, G2 of 5 bytes: MOVE "XYZ" TO G (1:3), and MOVE "XYZSUBB" TO G (1:7); CALL G2 USING A	check: known A; and A and SUBB, with check.calls.size for SUBB, status 1, where run stops at its parameter	HRLHLHPDF804 (ED 2.1 en); ours: as cobaltite run, which calls the content	yes	n/a	n/a	apps/cobaltite-cli/tests/names_in_items.rs::check_knows_what_run_calls_hrlhlhpdf804; crates/cobaltite-semantics/tests/calls.rs::what_an_item_can_hold_hrlhlhpdf804	ok
++CALLS-1611	MF, IBM, GC: programs SUBA and SUBB use 2 bytes of their parameter, SUB and B 5; I PIC X(8) VALUE "SUBA"; MOVE "B" TO I (4:1) J; CALL J USING A	run: B is entered and stops at its parameter. check: check.calls.size for B, status 1: J has no part	HRLHLHPDF804 (ED 2.1 en); ours: as cobaltite run, which calls the content	yes	n/a	n/a	apps/cobaltite-cli/tests/names_in_items.rs::check_knows_what_run_calls_hrlhlhpdf804; crates/cobaltite-semantics/tests/calls.rs::what_an_item_can_hold_hrlhlhpdf804	ok
++CALLS-1612	MF, IBM, GC: programs SUBA and SUBB use 2 bytes of their parameter, SUB and B 5; I PIC X(8) VALUE "SUBA"; MOVE "B" TO I (4:1) I, and MOVE "SUBB" TO I I (5:1); CALL I USING A of 2 bytes	run: B stops at its parameter; no program SUBBS. check: status 0, CAL001: the programs which I names are not all known: I is given values in parts; it can name B, SUBA; with the second: SUBA, SUBB	HRLHLHPDF804 (ED 2.1 en); ours: as cobaltite run, which calls the content	yes	n/a	n/a	apps/cobaltite-cli/tests/names_in_items.rs::check_knows_what_run_calls_hrlhlhpdf804; crates/cobaltite-semantics/tests/calls.rs::what_an_item_can_hold_hrlhlhpdf804	ok
++CALLS-1613	MF, IBM, GC: programs SUBA and SUBB use 2 bytes of their parameter, SUB and B 5; I PIC X(8) VALUE "SUBA"; MOVE "B" TO I (4:1), then MOVE "SUBB" TO I; CALL I USING A of 2 bytes	run: SUBB. check: nothing, status 0; known: SUBA and SUBB, as the part adds none	HRLHLHPDF804 (ED 2.1 en); ours: as cobaltite run, which calls the content	yes	n/a	n/a	apps/cobaltite-cli/tests/names_in_items.rs::check_knows_what_run_calls_hrlhlhpdf804; crates/cobaltite-semantics/tests/calls.rs::what_an_item_can_hold_hrlhlhpdf804	ok
++CALLS-1614	MF, IBM, GC: programs SUBA and SUBB use 2 bytes of their parameter, SUB and B 5; I PIC X(8) VALUE "SUBA"; MOVE "B" TO I (4:1), then MOVE "X" TO I (1:1); and EVALUATE N with MOVE "B" and MOVE "Z" TO I (4:1); CALL I USING A of 2 bytes	the first: status 0, CAL001: the programs which I names are not all known: I is given values in parts; it can name SUBA; the second: nothing, known: SUBA, SUBB and SUBZ, as all parts have one place	HRLHLHPDF804 (ED 2.1 en); ours: as cobaltite run, which calls the content	yes	n/a	n/a	apps/cobaltite-cli/tests/names_in_items.rs::check_knows_what_run_calls_hrlhlhpdf804; crates/cobaltite-semantics/tests/calls.rs::what_an_item_can_hold_hrlhlhpdf804; apps/cobaltite-cli/tests/lint.rs::the_guide_on_names_of_programs_in_items_hrlhlhpdf804	ok
++CALLS-1615	MF, IBM, GC: NN PIC X(8) without VALUE; MOVE "SUBB" TO NN (1:4), and MOVE SPACES TO NN (5:4) too; CALL NN USING A	check: status 0, CAL001: the programs which NN names are not known: NN is given a value only in a part; with the second: nothing, known: SUBB	HRLHLHPDF804 (ED 2.1 en); ours: as cobaltite run, which calls the content	yes	n/a	n/a	apps/cobaltite-cli/tests/names_in_items.rs::check_knows_what_run_calls_hrlhlhpdf804; crates/cobaltite-semantics/tests/calls.rs::what_an_item_can_hold_hrlhlhpdf804	ok
++CALLS-1616	MF, IBM, GC: programs SUBA and SUBB use 2 bytes of their parameter, SUB and B 5; I PIC X(8) VALUE "SUBA"; J VALUE "SUBB"; MOVE "B" TO J (4:1). MOVE J TO I; CALL I USING A of 2 bytes	run: SUBB. check: nothing, status 0; known: SUBA and SUBB	HRLHLHPDF804 (ED 2.1 en); ours: as cobaltite run, which calls the content	yes	n/a	n/a	apps/cobaltite-cli/tests/names_in_items.rs::check_knows_what_run_calls_hrlhlhpdf804; crates/cobaltite-semantics/tests/calls.rs::what_an_item_can_hold_hrlhlhpdf804	ok
++CALLS-1617	MF, IBM, GC: a group of "P" and N4 PIC 9(4) VALUE 1000; MOVE "5" TO N4 (4:1); CALL of the group	check: status 0, CAL001 with: N4 is given a value in a part; it can name P1000	HRLHLHPDF804 (ED 2.1 en); ours: as cobaltite run, which calls the content	yes	n/a	n/a	apps/cobaltite-cli/tests/names_in_items.rs::check_knows_what_run_calls_hrlhlhpdf804; crates/cobaltite-semantics/tests/calls.rs::what_an_item_can_hold_hrlhlhpdf804	ok
++CALLS-1618	MF, IBM, GC: programs SUBA and SUBB use 2 bytes of their parameter, SUB and B 5; I PIC X(8) VALUE "SUBA"; MOVE "SUBB" TO I. MOVE "Z" TO J (4:1); CALL I USING A of 2 bytes	run: SUBB. check: nothing, status 0: the part is of another item	HRLHLHPDF804 (ED 2.1 en); ours: as cobaltite run, which calls the content	yes	n/a	n/a	apps/cobaltite-cli/tests/names_in_items.rs::check_knows_what_run_calls_hrlhlhpdf804; crates/cobaltite-semantics/tests/calls.rs::what_an_item_can_hold_hrlhlhpdf804	ok
++CALLS-1619	MF, IBM, GC: programs SUBA and SUBB use 2 bytes of their parameter, SUB and B 5; I PIC X(8) VALUE "SUBA"; E PIC X(8) OCCURS 2 without REDEFINES; MOVE "B" TO E (1) (4:1); CALL E (1) USING A	run: SUBB. check: status 0, no name is known, with the reason of a table without REDEFINES	HRLHLHPDF804 (ED 2.1 en); ours: as cobaltite run, which calls the content	yes	n/a	n/a	apps/cobaltite-cli/tests/names_in_items.rs::check_knows_what_run_calls_hrlhlhpdf804; crates/cobaltite-semantics/tests/calls.rs::what_an_item_can_hold_hrlhlhpdf804	ok
++CALLS-1620	a project with the programs of CALLS-1600 and 1604; export, find callers SUBB, find unresolved	1600: known yes, programs SUBA and SUBB in calls.csv, and SUBB has the caller; 1604: known partly, SUBA; B has no caller in either	HRLHLHPDF804 (ED 2.1 en); ours: as cobaltite run, which calls the content	n/a	n/a	n/a	apps/cobaltite-cli/tests/names_in_items.rs::index_of_names_in_items_hrlhlhpdf804	ok
++CALLS-1621	MF, IBM, GC: programs SUBA and SUBB use 2 bytes of their parameter, SUB and B 5; I PIC X(8) VALUE "SUBA"; MOVE "B" TO I (9:1), and TO I (9:); CALL I USING A of 2 bytes	run: refused, (9:1) is not within I. check: status 1 for that, CAL001 with: I is given a value in a part whose place is not known here; nothing of B	HRLHLHPDF804 (ED 2.1 en); ours: as cobaltite run, which calls the content	yes	n/a	n/a	apps/cobaltite-cli/tests/names_in_items.rs::check_knows_what_run_calls_hrlhlhpdf804; crates/cobaltite-semantics/tests/calls.rs::what_an_item_can_hold_hrlhlhpdf804	ok
++CALLS-1622	MF, IBM, GC: a group of G1 "SUB" and G2 "A"; MOVE "XYZB" TO the group; CALL of it with 2 bytes; SUBB uses 5, SUBA and XYZB 2	run: XYZB. check: nothing, status 0; known: SUBA and XYZB	HRLHLHPDF804 (ED 2.1 en); ours: as cobaltite run, which calls the content	yes	n/a	n/a	apps/cobaltite-cli/tests/names_in_items.rs::check_knows_what_run_calls_hrlhlhpdf804; crates/cobaltite-semantics/tests/calls.rs::what_an_item_can_hold_hrlhlhpdf804	ok
++CALLS-1623	MF, IBM, GC: programs SUBA and SUBB use 2 bytes of their parameter, SUB and B 5; I PIC X(8) VALUE "SUBA"; MOVE "SUBA" TO J. MOVE J TO I. MOVE "SUBB" TO J; SUBB uses 5; CALL I USING A of 2 bytes	run: SUBA. check: nothing, status 0. Not yet: check.calls.size for SUBB, as the order of the MOVEs is not looked at	HRLHLHPDF804 (ED 2.1 en); ours: as cobaltite run, which calls the content	yes	n/a	n/a	apps/cobaltite-cli/tests/names_in_items.rs::check_knows_what_run_calls_hrlhlhpdf804; crates/cobaltite-semantics/tests/calls.rs::what_an_item_can_hold_hrlhlhpdf804	defect
++CALLS-1624	MF, IBM, GC: programs SUBA 2 bytes, SUBB and SUBS 5; I VALUE "SUBA"; J without VALUE; MOVE I TO J. MOVE J TO I (4:1), and MOVE I TO I (4:1); CALL I USING A of 2 bytes	run: SUBS stops at its parameter. check: status 0, CAL001: the programs which I names are not all known: I is given its own value through J, or through itself; it can name SUBA	HRLHLHPDF804 (ED 2.1 en); ours: as cobaltite run, which calls the content	yes	n/a	n/a	apps/cobaltite-cli/tests/names_in_items.rs::check_knows_what_run_calls_hrlhlhpdf804; crates/cobaltite-semantics/tests/calls.rs::what_an_item_can_hold_hrlhlhpdf804	ok
++CALLS-1625	MF, IBM, GC: programs SUBA 2 bytes, SUBB and SUBS 5; I VALUE "SUBA"; J "B"; MOVE J TO I (4:1). MOVE J TO I (4:); CALL I USING A of 2 bytes	run: SUBB stops at its parameter. check: status 0, CAL001: the programs which I names are not all known: I is given values in parts; it can name SUBA	HRLHLHPDF804 (ED 2.1 en); ours: as cobaltite run, which calls the content	yes	n/a	n/a	apps/cobaltite-cli/tests/names_in_items.rs::check_knows_what_run_calls_hrlhlhpdf804; crates/cobaltite-semantics/tests/calls.rs::what_an_item_can_hold_hrlhlhpdf804	ok
++CALLS-1626	MF, IBM, GC: programs SUBA 2 bytes, SUBB and SUBS 5; I VALUE "SUBA"; J "SUBA"; MOVE J TO I. MOVE J TO I (4:); CALL I USING A of 2 bytes	run: there is no program SUBSUBA. check: status 0, CAL001: the programs which I names are not all known: I is given values in parts; it can name SUBA	HRLHLHPDF804 (ED 2.1 en); ours: as cobaltite run, which calls the content	yes	n/a	n/a	apps/cobaltite-cli/tests/names_in_items.rs::check_knows_what_run_calls_hrlhlhpdf804; crates/cobaltite-semantics/tests/calls.rs::what_an_item_can_hold_hrlhlhpdf804	ok
++CALLS-1627	MF, IBM, GC: programs SUBA 2 bytes, SUBB and SUBS 5; I VALUE "SUBA"; G of G1 "SUB" and G2 "A", J "SUBB"; MOVE J TO G (1:4); CALL G USING A	run: SUBB stops at its parameter. check: check.calls.size for SUBB, status 1; known: SUBA and SUBB	HRLHLHPDF804 (ED 2.1 en); ours: as cobaltite run, which calls the content	yes	n/a	n/a	apps/cobaltite-cli/tests/names_in_items.rs::check_knows_what_run_calls_hrlhlhpdf804; crates/cobaltite-semantics/tests/calls.rs::what_an_item_can_hold_hrlhlhpdf804	ok
++CALLS-1628	MF, IBM, GC: programs SUBA 2 bytes, SUBB and SUBS 5; I VALUE "SUBA"; the same G and J; MOVE J TO G, and MOVE "SUBB" TO G; CALL G USING A	run: SUBB stops at its parameter. check: check.calls.size for SUBB, status 1, with both	HRLHLHPDF804 (ED 2.1 en); ours: as cobaltite run, which calls the content	yes	n/a	n/a	apps/cobaltite-cli/tests/names_in_items.rs::check_knows_what_run_calls_hrlhlhpdf804; crates/cobaltite-semantics/tests/calls.rs::what_an_item_can_hold_hrlhlhpdf804	ok
++CALLS-1629	MF, IBM, GC: programs SUBA 2 bytes, SUBB and SUBS 5; I VALUE "SUBA"; but I without VALUE: MOVE "B" TO I (4:1). MOVE "SUBA" TO I; and IF with one of the two in each branch; CALL I USING A of 2 bytes	run: SUBA. check: status 0, CAL001: the programs which I names are not all known: I is given values in parts; it can name SUBA; SUBB, which is never there, is not told	HRLHLHPDF804 (ED 2.1 en); ours: as cobaltite run, which calls the content	yes	n/a	n/a	apps/cobaltite-cli/tests/names_in_items.rs::check_knows_what_run_calls_hrlhlhpdf804; crates/cobaltite-semantics/tests/calls.rs::what_an_item_can_hold_hrlhlhpdf804	ok
+ CALLS-1630	MF, CASE: PROGRAM-ID "sub" uses 5 bytes; the name comes into I by VALUE, by MOVE of a literal, of an item, and of a level 78, as "sub" and as "SUB"; CALL I USING A of 2 bytes ON EXCEPTION	with "sub" run: sub stops at its parameter; check: check.calls.size, status 1. With "SUB" run: none; check and lint: nothing, status 0; today check.calls.size for both	HRLHLHPDF804 (ED 2.1 en); HRCDRHCDIR1R (ED 2.1 ja)	yes	n/a	n/a		defect
+ CALLS-1631	MF, CASE: PROGRAM-ID "sub" uses 5 bytes; CALL of a level 78 "sub", "SUB", X"737562" and X"535542" USING A of 2 bytes ON EXCEPTION	with "sub" run: sub stops at its parameter; check: check.calls.size, status 1. With "SUB" run: none; check and lint: nothing, status 0; today check.calls.size for all	HRLHLHPDF804 (ED 2.1 en); HRCDRHCDIR1R (ED 2.1 ja)	yes	n/a	n/a		defect
+ CALLS-1632	MF, CASE: PROGRAM-ID "sub" uses 5 bytes; and NOCASE with PROGRAM-ID SUB: the name in a table which REDEFINES its values; CALL E (1) USING A of 2 bytes ON EXCEPTION	with "sub" run: sub stops at its parameter; check: check.calls.size, status 1. With "SUB" run: none; check and lint: nothing, status 0; with NOCASE check.calls.size for both spellings; today the reverse: nothing for "sub" with either directive, check.calls.size for "SUB"	HRLHLHPDF804 (ED 2.1 en); HRCDRHCDIR1R (ED 2.1 ja)	yes	n/a	n/a		defect
+@@ -1347,14 +1347,14 @@ CALLS-1642	MF, CASE: I is "sub" and "SUB", only PROGRAM-ID "sub" is there; X wit
+ CALLS-1643	GC, and IBM with PGMNAME(LONGMIXED): PROGRAM-ID "sub", I "SUB"; CALL I USING A of 2 bytes ON EXCEPTION	check: nothing, as the letters count. Not yet: check.calls.size, as for a literal (CALLS-1426)	cobc 3.2; Enterprise COBOL 6.4 Programming Guide, "PGMNAME"	read	n/a	n/a		defect
+ CALLS-1644	MF, CASE, two sources in the editor: the caller with I "SUB", the other with "sub", then with "SUB"	what is done with the argument: not known, then that of SUB	as CALLS-1430: HRCDRHCDIR1R (ED 2.1 ja)	n/a	n/a	n/a		defect
+ CALLS-1645	MF, CASE: CBL_ALLOC_MEM in a level 78 in small letters and in capitals, beside no program	of_routine takes the page of the routine for both, as for a literal in the same letters	ours: as for a literal; HRCLRHCALL1B (ED 7.0 en)	read	n/a	n/a		no-test
+-CALLS-1646	MF, IBM, GC: 01 G VALUE "SUBA" with I PIC X(8) in it; MOVE "B" TO I (4:1); CALL I USING A; SUBB uses 5 bytes	run: SUBB stops at its parameter. check: check.calls.size for SUBB, status 1; known: SUBA and SUBB, as the VALUE of the group is that of I; today nothing	HRLHLHPDF804 (ED 2.1 en); ours: as cobaltite run, which calls the content	yes	n/a	n/a		defect
+-CALLS-1647	MF, IBM, GC: G of G1 "SUB" and G2 without VALUE; MOVE "A" TO G2. MOVE "B" TO G2; CALL G	known: SUBA and SUBB: the two have one place	HRLHLHPDF804 (ED 2.1 en); ours: as cobaltite run, which calls the content	read	n/a	n/a		no-test
+-CALLS-1648	MF, IBM, GC: G of G1 and G2 without VALUE; MOVE "SUB" TO G1. MOVE "B" TO G2. MOVE "A" TO G2; CALL G USING A of 2 bytes; SUBB uses 5	run: SUBA. check: status 0, CAL001: the programs which G names are not known: G is given a value only in a part; today check.calls.size for SUBB	HRLHLHPDF804 (ED 2.1 en); ours: as cobaltite run, which calls the content	yes	n/a	n/a		defect
+-CALLS-1649	MF, IBM, GC: G of G1 and G2 without VALUE; MOVE "SUB" TO G1. MOVE "A" TO G2; CALL G USING A	run: SUBA. check: nothing; known: SUBA	HRLHLHPDF804 (ED 2.1 en); ours: as cobaltite run, which calls the content	read	n/a	n/a		no-test
+-CALLS-1650	MF, IBM, GC: PGM of PGM-ID PIC X(4) VALUE "ABCD" and PGM-NO PIC 99 without VALUE; MOVE "XYZ" TO PGM; CALL PGM	known: XYZ; today ABCD too, though nothing gave PGM-NO a value then	HRLHLHPDF804 (ED 2.1 en); ours: as cobaltite run, which calls the content	yes	n/a	n/a		defect
+-CALLS-1651	MF, IBM, GC: I PIC X(8) "SUBA" and J PIC X(8): MOVE I TO J. MOVE J TO I; and I PIC X(5) "SUBAX", J PIC X(4); CALL I USING A of 2 bytes	the first: known SUBA. The second: run: SUBA; CAL001 with: I is given its own value through J; it can name SUBAX; today SUBAX is known alone	HRLHLHPDF804 (ED 2.1 en); ours: as cobaltite run, which calls the content	yes	n/a	n/a		defect
+-CALLS-1652	MF, IBM, GC: a table of 2 entries which REDEFINES F1 "SUBA" and F2 "XXXX"; MOVE "SUBB" TO F2; CALL E (1), and CALL E (N)	known: SUBA; with N: CAL001: the subscript of E (N) is not a literal; it can name SUBA, SUBB, XXXX	HRLHLHPDF804 (ED 2.1 en); ours: as cobaltite run, which calls the content	read	n/a	n/a		no-test
+-CALLS-1653	MF, IBM, GC: MOVE CORRESPONDING H TO G; CALL K OF G	status 0, CAL001: the programs which K OF G names are not all known: K is set by MOVE; it can name SUBA	HRLHLHPDF804 (ED 2.1 en); ours: as cobaltite run, which calls the content	read	n/a	n/a		no-test
++CALLS-1646	MF, IBM, GC: 01 G VALUE "SUBA" with I PIC X(8) in it; MOVE "B" TO I (4:1); CALL I USING A; SUBB uses 5 bytes	run: SUBB stops at its parameter. check: check.calls.size for SUBB, status 1; known: SUBA and SUBB, as the VALUE of the group is that of I	HRLHLHPDF804 (ED 2.1 en); ours: as cobaltite run, which calls the content	yes	n/a	n/a	apps/cobaltite-cli/tests/names_in_items.rs::check_knows_what_run_calls_hrlhlhpdf804; crates/cobaltite-semantics/tests/calls.rs::what_an_item_can_hold_hrlhlhpdf804	ok
++CALLS-1647	MF, IBM, GC: G of G1 "SUB" and G2 without VALUE; MOVE "A" TO G2. MOVE "B" TO G2; CALL G	known: SUBA and SUBB: the two have one place	HRLHLHPDF804 (ED 2.1 en); ours: as cobaltite run, which calls the content	yes	n/a	n/a	apps/cobaltite-cli/tests/names_in_items.rs::check_knows_what_run_calls_hrlhlhpdf804; crates/cobaltite-semantics/tests/calls.rs::what_an_item_can_hold_hrlhlhpdf804	ok
++CALLS-1648	MF, IBM, GC: G of G1 and G2 without VALUE; MOVE "SUB" TO G1. MOVE "B" TO G2. MOVE "A" TO G2; CALL G USING A of 2 bytes; SUBB uses 5	run: SUBA. check: status 0, CAL001: the programs which G names are not known: G is given a value only in a part	HRLHLHPDF804 (ED 2.1 en); ours: as cobaltite run, which calls the content	yes	n/a	n/a	apps/cobaltite-cli/tests/names_in_items.rs::check_knows_what_run_calls_hrlhlhpdf804; crates/cobaltite-semantics/tests/calls.rs::what_an_item_can_hold_hrlhlhpdf804	ok
++CALLS-1649	MF, IBM, GC: G of G1 and G2 without VALUE; MOVE "SUB" TO G1. MOVE "A" TO G2; CALL G USING A	run: SUBA. check: nothing; known: SUBA	HRLHLHPDF804 (ED 2.1 en); ours: as cobaltite run, which calls the content	yes	n/a	n/a	apps/cobaltite-cli/tests/names_in_items.rs::check_knows_what_run_calls_hrlhlhpdf804; crates/cobaltite-semantics/tests/calls.rs::what_an_item_can_hold_hrlhlhpdf804	ok
++CALLS-1650	MF, IBM, GC: PGM of PGM-ID PIC X(4) VALUE "ABCD" and PGM-NO PIC 99 without VALUE; MOVE "XYZ" TO PGM; CALL PGM	known: XYZ	HRLHLHPDF804 (ED 2.1 en); ours: as cobaltite run, which calls the content	yes	n/a	n/a	apps/cobaltite-cli/tests/names_in_items.rs::check_knows_what_run_calls_hrlhlhpdf804; crates/cobaltite-semantics/tests/calls.rs::what_an_item_can_hold_hrlhlhpdf804	ok
++CALLS-1651	MF, IBM, GC: I PIC X(8) "SUBA" and J PIC X(8): MOVE I TO J. MOVE J TO I; and I PIC X(5) "SUBAX", J PIC X(4); CALL I USING A of 2 bytes	the first: known SUBA. The second: run: SUBA; CAL001 with: I is given its own value through J; it can name SUBAX	HRLHLHPDF804 (ED 2.1 en); ours: as cobaltite run, which calls the content	yes	n/a	n/a	apps/cobaltite-cli/tests/names_in_items.rs::check_knows_what_run_calls_hrlhlhpdf804; crates/cobaltite-semantics/tests/calls.rs::what_an_item_can_hold_hrlhlhpdf804	ok
++CALLS-1652	MF, IBM, GC: a table of 2 entries which REDEFINES F1 "SUBA" and F2 "XXXX"; MOVE "SUBB" TO F2; CALL E (1), and CALL E (N); an entry behind the end of what the table redefines, alone and with a MOVE to it	known: SUBA; with N: CAL001: the subscript of E (N) is not a literal; it can name SUBA, SUBB, XXXX; behind the end: no name, and with the MOVE CAL001: F is set where it is not named, as with E	HRLHLHPDF804 (ED 2.1 en); ours: as cobaltite run, which calls the content	yes	n/a	n/a	apps/cobaltite-cli/tests/names_in_items.rs::check_knows_what_run_calls_hrlhlhpdf804; crates/cobaltite-semantics/tests/calls.rs::what_an_item_can_hold_hrlhlhpdf804	ok
++CALLS-1653	MF, IBM, GC: MOVE CORRESPONDING H TO G; CALL K OF G; MOVE to an item which REDEFINES the last item of a group, and to a level 66 over it, CALL of the group; MOVE of a group of which one item has no VALUE; an item with JUSTIFIED, edited, signed, GLOBAL, EXTERNAL, of LINKAGE, behind an OCCURS DEPENDING ON, called itself or beside the entry which is called	status 0, CAL001: the programs which K OF G names are not all known: K is set by MOVE; it can name SUBA; the others: not all known, or not known, with the reason of each	HRLHLHPDF804 (ED 2.1 en); ours: as cobaltite run, which calls the content	yes	n/a	n/a	apps/cobaltite-cli/tests/names_in_items.rs::check_knows_what_run_calls_hrlhlhpdf804; crates/cobaltite-semantics/tests/calls.rs::what_an_item_can_hold_hrlhlhpdf804; crates/cobaltite-semantics/tests/calls.rs::items_whose_names_are_not_known_hrlhlhpdf804	ok
+ CALLS-1654	IBM, GC: the program of CALLS-1632 with "subb" in the table; PROGRAM-ID SUBB for IBM, "subb" for GC	run: it is called and stops at its parameter. check: check.calls.size, status 1; today nothing	HRLHLHPDF804 (ED 2.1 en) for Micro Focus; Enterprise COBOL 6.4 Programming Guide, "PGMNAME"; cobc 3.2	yes	n/a	n/a		defect
+ CALLS-1655	IBM, IBM with PGMNAME(LONGMIXED), GC: I VALUE "sub", then ACCEPT I; CALL I	CAL001 ends with: it can name SUB, as today	ours: the letters are known for Micro Focus alone; as CALLS-1639	read	n/a	n/a		no-test
+ CALLS-1560	MF: FOO.cbl has PROGRAM-ID bar; CALL "FOO", and CALL of an item with it, with ON EXCEPTION	bar is called, not the phrase; today the phrase	prcall and cycomp (Server Express 2.0); HRLHLHPDF804 (ED 2.1 en)	yes	read	yes		defect
+diff --git a/design/cases/graph-and-dataflow.tsv b/design/cases/graph-and-dataflow.tsv
+index 43cb0db16..a15ec6275 100644
+--- a/design/cases/graph-and-dataflow.tsv
++++ b/design/cases/graph-and-dataflow.tsv
+@@ -124,7 +124,7 @@ GRF-123	The programs of CALLS-1432, and the same without the level	CALLS where r
+ GRF-124	--base with a manifest of format 25, whose summaries do not have the letters of an ENTRY	refused: it names both formats and says to write a new base layer	ours: an incomplete source keeps the summaries of the base, and ENTRY "e" would be E	n/a	n/a	n/a	apps/cobaltite-cli/tests/graph.rs::old_base_format_is_refused	refused		n/a	yes
+ GRF-135	CASE: a file with "SUB" comes beside the one with "sub", and goes again; M, unchanged, has CALL "sub" and CALL "SUB"; with --base	each CALL is joined with the program in its letters, by ids with @<unit> while there are two; as without --base	HRCDRHCDIR1R (ED 2.1 ja); ours: docs/ai/graph-export/README.md, "Names of programs"	n/a	n/a	n/a	apps/cobaltite-cli/tests/graph.rs::incremental_second_program_in_other_letters_hrcdrhcdir1r	ok		n/a	yes
+ GRF-136	CASE: CALL "CBLTDLI" and CALL "cbltdli" beside a given program "cbltdli"	the first goes to the routine and passes nothing to the program, the second to the program	HRCDRHCDIR1R (ED 2.1 ja)	n/a	n/a	n/a	apps/cobaltite-cli/tests/graph.rs::routine_of_dli_beside_a_program_in_other_letters_hrcdrhcdir1r	ok		n/a	yes
+-GRF-137	The programs of CALLS-1600, 1604, 1606, 1613, 1622 and 1648	CALLS to SUBA and SUBB, none to B; 1622: to SUBA and XYZB; 1648: none, call-target; 1604: no CALLS, unknown with call-target; 1606: to SUB and SUBA; 1613: as 1600; today to B, and to SUBA and SUB	HRLHLHPDF804 (ED 2.1 en); ours: as cobaltite run, which calls the content	yes	n/a	n/a		defect		n/a	yes
++GRF-137	The programs of CALLS-1600, 1604, 1606, 1613, 1622 and 1648	CALLS to SUBA and SUBB, none to B; 1622: to SUBA and XYZB; 1648: none, call-target; 1604: no CALLS, unknown with call-target; 1606: to SUB and SUBA; 1613: as 1600	HRLHLHPDF804 (ED 2.1 en); ours: as cobaltite run, which calls the content	yes	n/a	n/a	apps/cobaltite-cli/tests/names_in_items.rs::graph_of_names_in_items_hrlhlhpdf804	ok		n/a	yes
+ GRF-138	The programs of CALLS-1630 to 1633	CALLS and PASSES only where the name has the letters of the program; else not-found and missing:SUB; the name in a table as any other	HRLHLHPDF804 (ED 2.1 en); HRCDRHCDIR1R (ED 2.1 ja)	yes	n/a	n/a		defect		n/a	yes
+ GRF-139	The program of CALLS-1635, and I with "sub" and "SUB" where only one program is there	CALLS to both, not ambiguous; with one program there: to it, and not-found at the statement	HRLHLHPDF804 (ED 2.1 en); HRCDRHCDIR1R (ED 2.1 ja)	yes	n/a	n/a		defect		n/a	yes
+ GRF-140	--base with a manifest of the format before, whose summary of a CALL by an item has no letters	refused: it names both formats and says to write a new base layer	ours: as GRF-124	n/a	n/a	n/a		defect		n/a	yes
+diff --git a/design/names-in-items.md b/design/names-in-items.md
+index 3bd96db23..7cdab4763 100644
+--- a/design/names-in-items.md
++++ b/design/names-in-items.md
+@@ -13,14 +13,14 @@ Cases: [cases/calls.tsv](cases/calls.tsv), CALLS-1600 to CALLS-1655, and [cases/
+ 
+ | Part | Where |
+ | --- | --- |
+-| What an item can hold | `held` in `crates/cobaltite-semantics/src/calls.rs` |
++| What an item can hold | `Held` in `crates/cobaltite-semantics/src/calls.rs`: `item` for an item, `entry` for an entry of a table; the table below is `names_from`, there |
+ | The names from them | `names_in_items` and `in_item` for `CALL`, `addressed` for the two others, there |
+ | The place of a part | `part` in `crates/cobaltite-semantics/src/texts.rs`: start and length as numbers, `None` for others and for a part which leaves the item |
+ | Who takes them | `uses.rs` puts them into `Call::to`, `candidates`, `unknown` and `wanted`; `Linker` in `calls.rs`; `crates/cobaltite-graph/src/calls.rs`; `crates/cobaltite-lint/src/rules/scope.rs`; `crates/cobaltite-backend/src/index.rs` |
+ 
+ ## What an item can hold
+ 
+-One function answers it, `held(item, bytes)` in `calls.rs`, for an item, a group, a part of a storage and an entry of a table: names, each as wide as the bytes, and a reason if they are not all known. It takes the place of `item_values`, `leaf_values`, `leaves_of` and the inner part of `table_values`, which built a name from the values of each elementary item on its own: so `MOVE "XYZB" TO G` gave `SUBB` too.
++`Held` answers it for the bytes of an item: an item, a group, or the part of a storage which an entry of a table has. An answer is names, each as wide as the bytes, and a reason if they are not all known. A name is never built from the values of each elementary item on its own: `MOVE "XYZB" TO G` gives `XYZB` and not `SUBB`.
+ 
+ **The start.** The bytes by the VALUE clauses: of the item, of the items in it, or of a group around it. A byte without one is *unset*. Space is not assumed.
+ 
+@@ -29,9 +29,11 @@ One function answers it, `held(item, bytes)` in `calls.rs`, for an item, a group
+ - The receiver of a use is the `identifier` of the MOVE in which its name stands (`is_within`, as in `texts.rs`). Its own part (`own_part`, not one in a subscript) gives the range with `part` of `texts.rs`; without one the range is the whole receiver. `(1:)` and `(1:8)` of 8 bytes are the whole receiver.
+ - The text is the sender, cut or filled with spaces to the length of the receiver or its part; then only what lies in the bytes asked for. A gift with no byte there is none.
+ - The sender is a literal, a constant, `SPACES`, or each name which `held` gives for an item or an entry of a table.
+-- A whole unsigned integer gets its digits as today.
++- A whole unsigned integer gets the digits of the text from the right, with zeros before them.
+ 
+-**Not all names are known** for the reasons of today: another statement, a CALL which gets the item, `LINKAGE`, `EXTERNAL` and `GLOBAL`, an item in it which is neither characters nor an unsigned integer, a table or an `OCCURS DEPENDING ON` in it, a REDEFINES through which it is set, a sender without a known text. And if one of these holds:
++**What is no gift.** Only a MOVE which names its receiver is one, and only where the bytes belong to the receiver itself. Each other write to the storage of the bytes is a reason, with the words of a whole item: MOVE CORRESPONDING, an item with REDEFINES or RENAMES over the bytes, also one inside the group which is asked for, a receiver with a subscript, a CALL or an address, any other statement (CALLS-1653).
++
++**Not all names are known** for these reasons: another statement, a CALL which gets the item, `LINKAGE`, `EXTERNAL` and `GLOBAL`, an item in it which is neither characters nor an unsigned integer, a table or an `OCCURS DEPENDING ON` in it, a REDEFINES through which it is set, a sender without a known text. And if one of these holds:
+ 
+ | Reason, behind the name of the receiver | When |
+ | --- | --- |
+@@ -55,12 +57,12 @@ One function answers it, `held(item, bytes)` in `calls.rs`, for an item, a group
+ Before line 3 a `p` which changes nothing in the start goes, unless it has a byte in common with one which does.
+ 
+ - Why not more: with a whole text beside a part, two values without a VALUE to begin with, or parts of two places, the order of the statements decides which names there are. A name which the item holds at no time would fail a valid program (CALLS-1612, 1614, 1622, 1629, 1648).
+-- **Items moved to each other** are solved together. Those with the reason of a circle have, from the beginning and for good, their start and the literals which fill all of them. All others begin without a name and without a reason of the tables, and both are worked out again from the round before until nothing changes. An item is never left out because it was looked at before. If something still changes after 64 rounds, those items have the reason of a circle. More than 64 names for one item: the reason of today.
+-- An item to which nothing gives a name, and without a reason, has none, as today: no remark.
++- **Items moved to each other** are solved together, after all that they get from others. Those with the reason of a circle have, from the beginning and for good, their start and the literals which fill all of them. All others begin without a name and without a reason of the tables, and both are worked out again from the round before until nothing changes. An item is never left out because it was looked at before. If something still changes after 64 rounds, those items have the reason of a circle. More than 64 names for one item: none is told, with that as the reason, which stays while the others are worked out.
++- An item to which nothing gives a name, and without a reason, has none: no remark.
+ - With a reason the names are those which the item can have besides; they go into `candidates`.
+-- An entry of a table is asked by its own bytes; with a subscript which is not a number each entry by itself, with the reason of today.
++- An entry of a table is asked by its own bytes; with a subscript which is not a number each entry by itself, with the reason that the subscript is not a literal. Bytes of an entry behind the end of the item which the table redefines have no value.
+ 
+-What is told is the remark `CAL001` in its two forms of today, with these reasons.
++What is told is the remark `CAL001` in its two forms, with these reasons.
+ 
+ ## The letters of a name in an item
+ 
+@@ -95,4 +97,4 @@ For Micro Focus with `CASE` the letters of the content count as those of a liter
+ 
+ - The index, `find`, `export` and the language server know a name in capitals: not yet, as `ProgramEntry` and `CallEntry` have no letters. `find` takes any letters in its argument.
+ - `SCP003` and `SCP004` compare in capitals: not yet, as they ask `Call::to` and not the linker.
+-- A statement other than MOVE makes the names not all known, as today.
++- A statement other than MOVE makes the names not all known.
+diff --git a/docs/ja/using/lint.md b/docs/ja/using/lint.md
+index be942ddb0..5e7f03a3e 100644
+--- a/docs/ja/using/lint.md
++++ b/docs/ja/using/lint.md
+@@ -302,6 +302,64 @@ PROCEDURE DIVISION.
+ | どの経路からも到達しない `STOP "WAIT FOR TAPE"` | `FLW001` を出す。文字列を表示して続行する文だから |
+ | `DECLARE D AS BINARY-LONG = PLUS(3)`、PLUS は節 | PLUS は実行されるものと数える。`FLW001` は出さず、その中の文には `DAT003` などほかの remark を出す |
+ 
++## 項目の中のプログラム名
++
++`CALL PGM` は、項目の中にある名前のプログラムを呼ぶ。`check`、`lint`、グラフ、索引は、`VALUE` 句と `MOVE` 文が項目に与える名前を、文の場所によらず使う。項目の一部への `MOVE`、たとえば `MOVE "B" TO PGM (4:1)` は、名前のそのバイトを変える。
++
++```cobol
++IDENTIFICATION DIVISION.
++PROGRAM-ID. MAIN.
++DATA DIVISION.
++WORKING-STORAGE SECTION.
++01 PGM PIC X(8) VALUE "SUBA".
++01 OTHER PIC X(8) VALUE "SUBA".
++01 A PIC X(2) VALUE "ab".
++PROCEDURE DIVISION.
++    MOVE "B" TO PGM (4:1).
++    CALL PGM USING A.
++    MOVE "B" TO OTHER (4:1).
++    MOVE "S" TO OTHER (1:1).
++    CALL OTHER USING A.
++    STOP RUN.
++END PROGRAM MAIN.
++IDENTIFICATION DIVISION.
++PROGRAM-ID. SUBA.
++DATA DIVISION.
++LINKAGE SECTION.
++01 L PIC X(2).
++PROCEDURE DIVISION USING L.
++    DISPLAY "SUBA " L.
++    GOBACK.
++END PROGRAM SUBA.
++IDENTIFICATION DIVISION.
++PROGRAM-ID. SUBB.
++DATA DIVISION.
++LINKAGE SECTION.
++01 L PIC X(2).
++PROCEDURE DIVISION USING L.
++    DISPLAY "SUBB " L.
++    GOBACK.
++END PROGRAM SUBB.
++```
++
++`PGM` には `VALUE` があり、部分の位置は一つなので、SUBA と SUBB になりうる。`CALL` の引数は両方と比べる。`OTHER` は二つの位置の部分を受け取り、どれが同時に入るかは文の順序で決まるので、名前のすべてはわからない。`check` はそれを知らせ、何も比べない：
++
++```text
++SHOW.cbl:13:10: remark: the programs which OTHER names are not all known: OTHER is given values in parts; it can name SUBA [CAL001]
++```
++
++| 項目が受け取るもの | `check` と `lint` が知らせること |
++|---|---|
++| 一つの位置の部分で、`VALUE` がある | なし。引数がどれかのプログラムに合わなければ `CAL002`：引数を直す。`MOVE SPACE TO PGM (4:1)` は名前 SUB を与える |
++| 二つの位置の部分、部分と全体への `MOVE`、または集団の中の両方とも変わる二つの項目による接頭部と接尾部 | `CAL001`。グラフのこの文に `CALLS` はない |
++| 変数による部分、`PGM (N:1)` | `CAL001` |
++
++実行はどの場合も同じである。プログラムがわかるようにするには、項目に名前の全体を与える：
++
++```cobol
++    MOVE "SUBB" TO OTHER.
++```
++
+ ## 添字の中の部分参照
+ 
+ **`check` と `lint` は `T(FUNCTION NUMVAL(P(1:1)))` について `T(2)` と同じことを報告します。部分参照は P のものだからです（HRLHLHCLANU045F005）。** 状態 0 で終わっていた `check` が、一部のプログラムでは 1 で終わります。実行結果の違いは[ほかの結果](other-results.md#添字の中の部分参照)にあります。
+diff --git a/docs/using/lint.md b/docs/using/lint.md
+index 16dcb99fe..83812c32f 100644
+--- a/docs/using/lint.md
++++ b/docs/using/lint.md
+@@ -369,6 +369,64 @@ Other points:
+ | `STOP "WAIT FOR TAPE"` which no path reaches | `FLW001`: it shows the text and goes on |
+ | `DECLARE D AS BINARY-LONG = PLUS(3)`, with a section PLUS | PLUS counts as executed: no `FLW001` for it, and its statements get the other remarks, such as `DAT003` |
+ 
++## Names of programs in items
++
++`CALL PGM` calls the program whose name is in the item. `check`, `lint`, the graph and the index take the names which the `VALUE` clauses and the `MOVE` statements give it, wherever these stand. A `MOVE` to a part of the item, `MOVE "B" TO PGM (4:1)`, changes these bytes of the name.
++
++```cobol
++IDENTIFICATION DIVISION.
++PROGRAM-ID. MAIN.
++DATA DIVISION.
++WORKING-STORAGE SECTION.
++01 PGM PIC X(8) VALUE "SUBA".
++01 OTHER PIC X(8) VALUE "SUBA".
++01 A PIC X(2) VALUE "ab".
++PROCEDURE DIVISION.
++    MOVE "B" TO PGM (4:1).
++    CALL PGM USING A.
++    MOVE "B" TO OTHER (4:1).
++    MOVE "S" TO OTHER (1:1).
++    CALL OTHER USING A.
++    STOP RUN.
++END PROGRAM MAIN.
++IDENTIFICATION DIVISION.
++PROGRAM-ID. SUBA.
++DATA DIVISION.
++LINKAGE SECTION.
++01 L PIC X(2).
++PROCEDURE DIVISION USING L.
++    DISPLAY "SUBA " L.
++    GOBACK.
++END PROGRAM SUBA.
++IDENTIFICATION DIVISION.
++PROGRAM-ID. SUBB.
++DATA DIVISION.
++LINKAGE SECTION.
++01 L PIC X(2).
++PROCEDURE DIVISION USING L.
++    DISPLAY "SUBB " L.
++    GOBACK.
++END PROGRAM SUBB.
++```
++
++`PGM` has a `VALUE` and parts of one place: it can name SUBA and SUBB, and the arguments of its `CALL` are compared with both. `OTHER` gets parts of two places, and which come together depends on the order of the statements, so its names are not all known. `check` tells that and compares nothing:
++
++```text
++SHOW.cbl:13:10: remark: the programs which OTHER names are not all known: OTHER is given values in parts; it can name SUBA [CAL001]
++```
++
++| The item gets | What `check` and `lint` tell |
++|---|---|
++| parts of one place, and has a `VALUE` | nothing, or `CAL002` if the arguments do not fit one of the programs: correct the arguments. `MOVE SPACE TO PGM (4:1)` gives the name SUB |
++| parts of two places, a whole `MOVE` beside a part, or a prefix and a suffix in two items of a group which both change | `CAL001`. The graph has no `CALLS` for this statement |
++| a part with a variable, `PGM (N:1)` | `CAL001` |
++
++The run is the same in each case. To have the programs known, give the item the whole name:
++
++```cobol
++    MOVE "SUBB" TO OTHER.
++```
++
+ ## A reference modification within a subscript
+ 
+ **`check` and `lint` tell of `T(FUNCTION NUMVAL(P(1:1)))` what they tell of `T(2)`, as the reference modification is one of P (HRLHLHCLANU045F005).** `check` ends with status 1 for some programs for which it ended with 0. What a run does otherwise is in [other results](other-results.md#a-reference-modification-within-a-subscript).
+diff --git a/docs/zh/using/lint.md b/docs/zh/using/lint.md
+index 37c22321b..85181ef0a 100644
+--- a/docs/zh/using/lint.md
++++ b/docs/zh/using/lint.md
+@@ -296,6 +296,64 @@ PROCEDURE DIVISION.
+ | 没有路径能到达的 `STOP "WAIT FOR TAPE"` | 报 `FLW001`：它显示文字后继续执行 |
+ | `DECLARE D AS BINARY-LONG = PLUS(3)`，PLUS 是节 | PLUS 算作会执行：不报 `FLW001`，其中的语句会得到其他 remark，如 `DAT003` |
+ 
++## 数据项中的程序名
++
++`CALL PGM` 调用名称在数据项中的程序。`check`、`lint`、图和索引取 `VALUE` 子句和 `MOVE` 语句给它的名称，不论这些语句在何处。对数据项一部分的 `MOVE`，如 `MOVE "B" TO PGM (4:1)`，改变名称中的这些字节。
++
++```cobol
++IDENTIFICATION DIVISION.
++PROGRAM-ID. MAIN.
++DATA DIVISION.
++WORKING-STORAGE SECTION.
++01 PGM PIC X(8) VALUE "SUBA".
++01 OTHER PIC X(8) VALUE "SUBA".
++01 A PIC X(2) VALUE "ab".
++PROCEDURE DIVISION.
++    MOVE "B" TO PGM (4:1).
++    CALL PGM USING A.
++    MOVE "B" TO OTHER (4:1).
++    MOVE "S" TO OTHER (1:1).
++    CALL OTHER USING A.
++    STOP RUN.
++END PROGRAM MAIN.
++IDENTIFICATION DIVISION.
++PROGRAM-ID. SUBA.
++DATA DIVISION.
++LINKAGE SECTION.
++01 L PIC X(2).
++PROCEDURE DIVISION USING L.
++    DISPLAY "SUBA " L.
++    GOBACK.
++END PROGRAM SUBA.
++IDENTIFICATION DIVISION.
++PROGRAM-ID. SUBB.
++DATA DIVISION.
++LINKAGE SECTION.
++01 L PIC X(2).
++PROCEDURE DIVISION USING L.
++    DISPLAY "SUBB " L.
++    GOBACK.
++END PROGRAM SUBB.
++```
++
++`PGM` 有 `VALUE`，各部分在同一位置：它可以是 SUBA 和 SUBB，`CALL` 的参数与两者比较。`OTHER` 得到两个位置的部分，哪些会同时出现取决于语句的顺序，所以它的名称不能全部知道。`check` 说明这一点，不做比较：
++
++```text
++SHOW.cbl:13:10: remark: the programs which OTHER names are not all known: OTHER is given values in parts; it can name SUBA [CAL001]
++```
++
++| 数据项得到 | `check` 和 `lint` 的报告 |
++|---|---|
++| 同一位置的部分，并且有 `VALUE` | 没有；参数不适合其中一个程序时为 `CAL002`：请改正参数。`MOVE SPACE TO PGM (4:1)` 得到名称 SUB |
++| 两个位置的部分、一个部分加一个整体 `MOVE`，或集团中两个都会改变的数据项构成的前缀和后缀 | `CAL001`。图中该语句没有 `CALLS` |
++| 用变量表示的部分，`PGM (N:1)` | `CAL001` |
++
++每种情况下运行结果都相同。要让程序可以知道，请把整个名称给数据项：
++
++```cobol
++    MOVE "SUBB" TO OTHER.
++```
++
+ ## 下标中的部分引用
+ 
+ **`check` 和 `lint` 对 `T(FUNCTION NUMVAL(P(1:1)))` 的报告与对 `T(2)` 的相同，因为部分引用属于 P（HRLHLHCLANU045F005）。** 有些程序以前 `check` 以状态 0 结束，现在以 1 结束。运行结果的不同见[其他结果](other-results.md#下标中的部分引用)。

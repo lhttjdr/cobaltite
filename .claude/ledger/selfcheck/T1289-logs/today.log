@@ -1,0 +1,110 @@
+# Today (main 00b081d2e, binary of 2026-12-30 12:41) on the programs of design/cases/openesql-host-tables.tsv
+
+## USQ-151 default more rows, rows=n, 0 rows (answers)
+### /home/demo/Workspaces/koopa-rs/target/debug/cobaltite run --dialect MF --format free --input four.toml p1.cbl
+p1.cbl:24:5: the answer in line 2 of the description of the input has 4 rows, but this statement gets 3: SELECT K INTO :NUM FROM T
+rc=3
+### /home/demo/Workspaces/koopa-rs/target/debug/cobaltite run --dialect MF --format free --input three.toml p1.cbl
++0000000000 00000    +0000000003 000010000200003
+rc=0
+### /home/demo/Workspaces/koopa-rs/target/debug/cobaltite run --dialect MF --format free --input zero.toml p1.cbl
++0000000100 02000    +0000000000 082240822408224
+rc=0
+
+## USQ-152 directives with more rows (answers)
+### SQL(CHECKSINGLETON)
+pdir.cbl:24:5: the answer in line 2 of the description of the input has 4 rows, but this statement gets 3: SELECT K INTO :NUM FROM T
+### SQL(NOCHECKSINGLETON)
+pdir.cbl:24:5: the answer in line 2 of the description of the input has 4 rows, but this statement gets 3: SELECT K INTO :NUM FROM T
+### SQL(ANSI92ENTRY)
+pdir.cbl:24:5: the answer in line 2 of the description of the input has 4 rows, but this statement gets 3: SELECT K INTO :NUM FROM T
+### SQL(ANSI92ENTRY NOCHECKSINGLETON)
+pdir.cbl:24:5: the answer in line 2 of the description of the input has 4 rows, but this statement gets 3: SELECT K INTO :NUM FROM T
+### SQL(CHECKSINGLETON ANSI92ENTRY)
+pdir.cbl:24:5: the answer in line 2 of the description of the input has 4 rows, but this statement gets 3: SELECT K INTO :NUM FROM T
+### SQL(DIALECT=MAINFRAME) is refused when lowered
+### /home/demo/Workspaces/koopa-rs/target/debug/cobaltite check --dialect MF --format free pdial.cbl
+/tmp/T1289/today/pdial.cbl:2:2: uncertain: not supported: the option SQL(DIALECT=MAINFRAME), with an option which OpenESQL does not have (HRDBRHSQLO03)
+rc=0
+
+## USQ-153 fewer rows 1..n-1 (answers)
+### /home/demo/Workspaces/koopa-rs/target/debug/cobaltite run --dialect MF --format free --input two.toml p1.cbl
+p1.cbl:24:5: the answer in line 2 of the description of the input needs `sqlcode`, as there are less rows than in the tables
+rc=3
+### with --unspecified USQ086=unguaranteed
+### /home/demo/Workspaces/koopa-rs/target/debug/cobaltite run --dialect MF --format free --input two.toml --unspecified USQ086=unguaranteed p1.cbl
+p1.cbl:24:5: the answer in line 2 of the description of the input needs `sqlcode`, as there are less rows than in the tables
+rc=3
+### answer with sqlcode = 0
+### /home/demo/Workspaces/koopa-rs/target/debug/cobaltite run --dialect MF --format free --input two_code.toml p1.cbl
++0000000000 00000    +0000000002 000010000208224
+rc=0
+
+## USQ-154 FOR and table edges (answers)
+### /home/demo/Workspaces/koopa-rs/target/debug/cobaltite run --dialect MF --format free --input for3.toml pf.cbl
+pf.cbl:28:5: the answer in line 2 of the description of the input has 3 rows, but this statement gets 2: FOR :N SELECT K INTO :NUM FROM T
+rc=3
+### /home/demo/Workspaces/koopa-rs/target/debug/cobaltite run --dialect MF --format free --input for4.toml pf5.cbl
+pf5.cbl:28:5: the answer in line 2 of the description of the input has 4 rows, but this statement gets 3: FOR :N SELECT K INTO :NUM FROM T
+rc=3
+### /home/demo/Workspaces/koopa-rs/target/debug/cobaltite run --dialect MF --format free --input for3.toml pf5.cbl
++0000000000 00000    +0000000003 000010000200003
+rc=0
+### /home/demo/Workspaces/koopa-rs/target/debug/cobaltite run --dialect MF --format free --input for3.toml pf0.cbl
+pf0.cbl:28:5: not supported: FOR with the value 0, with which no rows are processed (BKDBDBHOSTU002 of Visual COBOL 11.0), as no page of OpenESQL gives the SQLCODE of a statement which processes none for that: FOR :N SELECT K INTO :NUM FROM T (USQ103 unspecified.sql.openesql-for-none, unknown: the SQLCODE, SQLSTATE and SQLERRD(3) of a statement of OpenESQL with FOR of 0 or less, which processes no rows is not settled by the manuals (searched: Visual COBOL 11.0 and Enterprise Developer 2.3 (ja): ホスト配列 BKDBDBHOSTU002 (with 0 or less no rows are processed); dbhost.htm of Net Express, Server Express and Mainframe Express Reuze, "The FOR Clause" (the same); INSERT HRDBRHESQL0K, FETCH HRDBRHESQL0I, SELECT INTO HRDBRHESQL0T, UPDATE HRDBRHESQL11, DELETE HRDBRHESQL0B, EXECUTE HRDBRHESQL0G, CALL HRDBRHESQL04 and their pages of 12.0; the SQLCA iaf1742952518103, the SQLCODE list hqm1742952528237 (+100, no row); the web (docs/evidence/sql.md, points of EXEC SQL (ledger T0601): Yahoo! JAPAN in Japanese and English the pages above and a COBOL-IT guide which gave no text; Bing unrelated; Google 429; DuckDuckGo a challenge)); [unspecified] in cobaltite.toml or --unspecified USQ103=<level> accepts it with unguaranteed)
+for3.toml: not used: the answer in line 2
+rc=3
+### /home/demo/Workspaces/koopa-rs/target/debug/cobaltite run --dialect MF --format free --input for3.toml --unspecified USQ103=unguaranteed pf0.cbl
++0000000100 02000    +0000000000 082240822408224
+warning: USQ103 unspecified.sql.openesql-for-none, unknown: the SQLCODE, SQLSTATE and SQLERRD(3) of a statement of OpenESQL with FOR of 0 or less, which processes no rows: 100 is used, which no manual guarantees (100, 02000 and SQLERRD(3) 0 are what an UPDATE or DELETE which changes no row and a FETCH or SELECT INTO which gets none give (hqm1742952528237, iaf1742952518103)) (reached 1 times)
+for3.toml: not used: the answer in line 2
+rc=0
+
+## WITH ... SELECT ... INTO host tables and FETCH into host tables with 4 rows (today)
+### /home/demo/Workspaces/koopa-rs/target/debug/cobaltite run --dialect MF --format free --input w4.toml pw.cbl
+pw.cbl:24:5: the answer in line 2 of the description of the input has 4 rows, but this statement gets 3: WITH X AS (SELECT K FROM T) SELECT K INTO :NUM FROM X
+rc=3
+### /home/demo/Workspaces/koopa-rs/target/debug/cobaltite run --dialect MF --format free --input w2.toml pw.cbl
+pw.cbl:24:5: the answer in line 2 of the description of the input needs `sqlcode`, as there are less rows than in the tables
+rc=3
+### /home/demo/Workspaces/koopa-rs/target/debug/cobaltite run --dialect MF --format free --input f4.toml pf.cbl
+pf.cbl:28:5: the description of the input has no answer for FOR :N SELECT K INTO :NUM FROM T
+f4.toml: not used: the answer in line 2
+f4.toml: not used: the answer in line 5
+rc=3
+
+## answers without sqlcode carrying sqlstate, message, row-count, sqlwarn (today)
+### /home/demo/Workspaces/koopa-rs/target/debug/cobaltite run --dialect MF --format free --input n_extra.toml p1.cbl
++0000000000 21000 W  +0000000009 000010000200003
+rc=0
+### /home/demo/Workspaces/koopa-rs/target/debug/cobaltite run --dialect MF --format free --input m_extra.toml p1.cbl
+p1.cbl:24:5: the answer in line 2 of the description of the input has 4 rows, but this statement gets 3: SELECT K INTO :NUM FROM T
+rc=3
+
+## USQ-155 neighbours: single-row SELECT INTO with directives; Pro*COBOL SELECT INTO tables
+### single SQL
+a     +0000000001 21000 W W
+### single SQL(NOCHECKSINGLETON)
+a     +0000000000 00000    
+### single SQL(CHECKSINGLETON)
+sdir.cbl:23:5: not supported: the answer in line 2 of the description of the input has 2 rows for a SELECT INTO, which with CHECKSINGLETON gives -811, 21000 and SQLWARN4, but the pages of OpenESQL do not tell what the host variables get then; give the answer with its sqlcode: SELECT A INTO :NAME FROM T
+### single SQL(ANSI92ENTRY)
+sdir.cbl:23:5: not supported: the answer in line 2 of the description of the input has 2 rows for a SELECT INTO, which with ANSI92ENTRY gives -1, 21000 and SQLWARN4, but the pages of OpenESQL do not tell what the host variables get then; give the answer with its sqlcode: SELECT A INTO :NAME FROM T
+### pro cobol more default
+prof.cbl:22:12: the answer in line 2 of the description of the input has 4 rows, but this statement gets 3: SELECT K INTO :NUM FROM T
+### pro cobol more SELECT_ERROR=NO ORDER BY
++0000000000 +0000000003
+000010000200003
+### pro cobol fewer without sqlcode
+prof.cbl:22:12: the answer in line 2 of the description of the input needs `sqlcode`, as there are less rows than in the tables
+### pro cobol fewer with sqlcode = 0
++0000000000 +0000000002
+000010000208224
+
+## retired settings today: USQ027 refused, USQ085 accepted
+### /home/demo/Workspaces/koopa-rs/target/debug/cobaltite run --project . M.cbl
+./cobaltite.toml: [unspecified]: USQ027 is no longer a point, so remove this setting: a statement with RETURNING ... INTO executed with INTO DESCRIPTOR: the guide tells it (10.2, 10-18: INTO DESCRIPTOR names the descriptor of the variables in the RETURNING clause), and it is executed
+rc=2
+### /home/demo/Workspaces/koopa-rs/target/debug/cobaltite run --project . M.cbl
+ran
+rc=0

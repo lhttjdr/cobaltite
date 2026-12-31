@@ -1,0 +1,205 @@
+=== 1 PASSES both sides ===
+mf: passes=['A>P 1', 'P>A 1 back', 'Q>R 0 back', 'R>Q 0'] told=0 err=
+ibm: passes=['A>P 1', 'P>A 1 back'] told=0 err=
+fujitsu: passes=['A>P 1', 'P>A 1 back'] told=0 err=
+hitachi: passes=['A>P 1', 'P>A 1 back'] told=0 err=
+rm: passes=['A>P 1', 'P>A 1 back'] told=0 err=
+gc: passes=['A>P 1', 'P>A 1 back'] told=0 err=
+ISO:1985: passes=['A>P 1', 'P>A 1 back'] told=0 err=
+iso02-ibm: passes=['A>P 1', 'P>A 1 back'] told=0 err=
+iso14-ibm: passes=['A>P 1', 'P>A 1 back'] told=0 err=
+iso23-ibm: passes=['A>P 1', 'P>A 1 back'] told=0 err=
+iso02-mf: passes=['A>P 1', 'P>A 1 back', 'Q>R 0 back', 'R>Q 0'] told=0 err=
+rulesMF-ibm: passes=['A>P 1', 'P>A 1 back', 'Q>R 0 back', 'R>Q 0'] told=0 err=
+rulesMF-gc: passes=['A>P 1', 'P>A 1 back', 'Q>R 0 back', 'R>Q 0'] told=0 err=
+rulesIBM-mf: passes=['A>P 1', 'P>A 1 back'] told=0 err=
+syntaxIBM-mf: passes=['A>P 1', 'P>A 1 back', 'Q>R 0 back', 'R>Q 0'] told=0 err=
+syntaxIBM-mf-rMF: passes=['A>P 1', 'P>A 1 back', 'Q>R 0 back', 'R>Q 0'] told=0 err=
+ACU-rMF: passes=['A>P 1', 'P>A 1 back', 'Q>R 0 back', 'R>Q 0'] told=0 err=
+TANDEM-rMF: passes=['A>P 1', 'P>A 1 back', 'Q>R 0 back', 'R>Q 0'] told=0 err=
+ILE-rMF: passes=['A>P 1', 'P>A 1 back', 'Q>R 0 back', 'R>Q 0'] told=0 err=
+ACU-rIBM: passes=['A>P 1', 'P>A 1 back'] told=0 err=
+TANDEM-rIBM: passes=['A>P 1', 'P>A 1 back'] told=0 err=
+ILE-rIBM: passes=['A>P 1', 'P>A 1 back'] told=0 err=
+iso02-rIBM: passes=['A>P 1', 'P>A 1 back'] told=0 err=
+syntaxMF-ibm: passes=['A>P 1', 'P>A 1 back'] told=0 err=
+syntaxMF-mf-rIBM: passes=['A>P 1', 'P>A 1 back'] told=0 err=
+syntaxMF-gc: passes=['A>P 1', 'P>A 1 back'] told=0 err=
+syntaxMF-rm: passes=['A>P 1', 'P>A 1 back'] told=0 err=
+=== 2 GIVING alone CALL USING A ===
+mf: passes=[] told=0 check=0/CAL002
+ibm: passes=['A>Q 1', 'Q>A 1 back'] told=0 check=1/4bytes
+fujitsu: passes=['A>Q 1', 'Q>A 1 back'] told=0 check=1/4bytes
+hitachi: passes=['A>Q 1', 'Q>A 1 back'] told=0 check=1/4bytes
+rm: passes=['A>Q 1', 'Q>A 1 back'] told=0 check=1/4bytes
+gc: passes=['A>Q 1', 'Q>A 1 back'] told=0 check=1/4bytes
+ISO:1985: passes=['A>Q 1', 'Q>A 1 back'] told=0 check=1/4bytes
+iso02-ibm: passes=['A>Q 1', 'Q>A 1 back'] told=0 check=1/4bytes
+iso14-ibm: passes=['A>Q 1', 'Q>A 1 back'] told=0 check=1/4bytes
+iso23-ibm: passes=['A>Q 1', 'Q>A 1 back'] told=0 check=1/4bytes
+iso02-mf: passes=[] told=0 check=0/CAL002
+rulesMF-ibm: passes=[] told=0 check=0/CAL002
+rulesMF-gc: passes=[] told=0 check=0/CAL002
+rulesIBM-mf: passes=['A>Q 1', 'Q>A 1 back'] told=0 check=1/4bytes
+syntaxIBM-mf: passes=[] told=0 check=0/CAL002
+syntaxIBM-mf-rMF: passes=[] told=0 check=0/CAL002
+ACU-rMF: passes=[] told=0 check=0/CAL002
+TANDEM-rMF: passes=[] told=0 check=0/CAL002
+ILE-rMF: passes=[] told=0 check=0/CAL002
+ACU-rIBM: passes=['A>Q 1', 'Q>A 1 back'] told=0 check=1/4bytes
+TANDEM-rIBM: passes=['A>Q 1', 'Q>A 1 back'] told=0 check=1/4bytes
+ILE-rIBM: passes=['A>Q 1', 'Q>A 1 back'] told=0 check=1/4bytes
+iso02-rIBM: passes=['A>Q 1', 'Q>A 1 back'] told=0 check=1/4bytes
+syntaxMF-ibm: passes=['A>Q 1', 'Q>A 1 back'] told=0 check=1/4bytes
+syntaxMF-mf-rIBM: passes=['A>Q 1', 'Q>A 1 back'] told=0 check=1/4bytes
+syntaxMF-gc: passes=['A>Q 1', 'Q>A 1 back'] told=0 check=1/4bytes
+syntaxMF-rm: passes=['A>Q 1', 'Q>A 1 back'] told=0 check=1/4bytes
+=== 3 GIVING alone CALL GIVING R / CALL none ===
+mf: GIVINGR passes=['Q>R 0 back', 'R>Q 0'] told=0 check=0/ok; none passes=[] told=0 check=0/ok
+ibm: GIVINGR passes=[] told=0 check=1/notgiven; none passes=[] told=0 check=1/notgiven
+fujitsu: GIVINGR passes=[] told=0 check=1/notgiven; none passes=[] told=0 check=1/notgiven
+hitachi: GIVINGR passes=[] told=0 check=1/notgiven; none passes=[] told=0 check=1/notgiven
+rm: GIVINGR passes=[] told=0 check=1/notgiven; none passes=[] told=0 check=1/notgiven
+gc: GIVINGR passes=[] told=0 check=1/notgiven; none passes=[] told=0 check=1/notgiven
+ISO:1985: GIVINGR passes=[] told=0 check=1/notgiven; none passes=[] told=0 check=1/notgiven
+iso02-ibm: GIVINGR passes=[] told=0 check=1/notgiven; none passes=[] told=0 check=1/notgiven
+iso14-ibm: GIVINGR passes=[] told=0 check=1/notgiven; none passes=[] told=0 check=1/notgiven
+iso23-ibm: GIVINGR passes=[] told=0 check=1/notgiven; none passes=[] told=0 check=1/notgiven
+iso02-mf: GIVINGR passes=['Q>R 0 back', 'R>Q 0'] told=0 check=0/ok; none passes=[] told=0 check=0/ok
+rulesMF-ibm: GIVINGR passes=['Q>R 0 back', 'R>Q 0'] told=0 check=0/ok; none passes=[] told=0 check=0/ok
+rulesMF-gc: GIVINGR passes=['Q>R 0 back', 'R>Q 0'] told=0 check=0/ok; none passes=[] told=0 check=0/ok
+rulesIBM-mf: GIVINGR passes=[] told=0 check=1/notgiven; none passes=[] told=0 check=1/notgiven
+syntaxIBM-mf: GIVINGR passes=['Q>R 0 back', 'R>Q 0'] told=0 check=0/ok; none passes=[] told=0 check=0/ok
+syntaxIBM-mf-rMF: GIVINGR passes=['Q>R 0 back', 'R>Q 0'] told=0 check=0/ok; none passes=[] told=0 check=0/ok
+ACU-rMF: GIVINGR passes=['Q>R 0 back', 'R>Q 0'] told=0 check=0/ok; none passes=[] told=0 check=0/ok
+TANDEM-rMF: GIVINGR passes=['Q>R 0 back', 'R>Q 0'] told=0 check=0/ok; none passes=[] told=0 check=0/ok
+ILE-rMF: GIVINGR passes=['Q>R 0 back', 'R>Q 0'] told=0 check=0/ok; none passes=[] told=0 check=0/ok
+ACU-rIBM: GIVINGR passes=[] told=0 check=1/notgiven; none passes=[] told=0 check=1/notgiven
+TANDEM-rIBM: GIVINGR passes=[] told=0 check=1/notgiven; none passes=[] told=0 check=1/notgiven
+ILE-rIBM: GIVINGR passes=[] told=0 check=1/notgiven; none passes=[] told=0 check=1/notgiven
+iso02-rIBM: GIVINGR passes=[] told=0 check=1/notgiven; none passes=[] told=0 check=1/notgiven
+syntaxMF-ibm: GIVINGR passes=[] told=0 check=1/notgiven; none passes=[] told=0 check=1/notgiven
+syntaxMF-mf-rIBM: GIVINGR passes=[] told=0 check=1/notgiven; none passes=[] told=0 check=1/notgiven
+syntaxMF-gc: GIVINGR passes=[] told=0 check=1/notgiven; none passes=[] told=0 check=1/notgiven
+syntaxMF-rm: GIVINGR passes=[] told=0 check=1/notgiven; none passes=[] told=0 check=1/notgiven
+=== 4 header RETURNING alone next-call + WS ===
+mf: next=False passes=[] told=0
+ibm: next=True passes=[] told=0
+fujitsu: next=True passes=[] told=0
+hitachi: next=True passes=[] told=0
+rm: next=True passes=[] told=0
+gc: next=True passes=[] told=0
+ISO:1985: next=True passes=[] told=0
+iso02-ibm: next=True passes=[] told=0
+iso14-ibm: next=True passes=[] told=0
+iso23-ibm: next=True passes=[] told=0
+iso02-mf: next=False passes=[] told=0
+rulesMF-ibm: next=False passes=[] told=0
+rulesMF-gc: next=False passes=[] told=0
+rulesIBM-mf: next=True passes=[] told=0
+syntaxIBM-mf: next=False passes=[] told=0
+syntaxIBM-mf-rMF: next=False passes=[] told=0
+ACU-rMF: next=False passes=[] told=0
+TANDEM-rMF: next=False passes=[] told=0
+ILE-rMF: next=False passes=[] told=0
+ACU-rIBM: next=True passes=[] told=0
+TANDEM-rIBM: next=True passes=[] told=0
+ILE-rIBM: next=True passes=[] told=0
+iso02-rIBM: next=True passes=[] told=0
+syntaxMF-ibm: next=True passes=[] told=0
+syntaxMF-mf-rIBM: next=True passes=[] told=0
+syntaxMF-gc: next=True passes=[] told=0
+syntaxMF-rm: next=True passes=[] told=0
+=== 5 GOBACK RETURN-CODE by header ===
+mf: RETURNING Q=False GIVING Q=False USING P RETURNING Q=False USING P GIVING Q=False GIVING Q USING P=False
+ibm: RETURNING Q=False GIVING Q=True USING P RETURNING Q=False USING P GIVING Q=False GIVING Q USING P=False
+fujitsu: RETURNING Q=False GIVING Q=True USING P RETURNING Q=False USING P GIVING Q=False GIVING Q USING P=False
+hitachi: RETURNING Q=False GIVING Q=True USING P RETURNING Q=False USING P GIVING Q=False GIVING Q USING P=False
+rm: RETURNING Q=False GIVING Q=True USING P RETURNING Q=False USING P GIVING Q=False GIVING Q USING P=False
+gc: RETURNING Q=False GIVING Q=True USING P RETURNING Q=False USING P GIVING Q=False GIVING Q USING P=False
+ISO:1985: RETURNING Q=False GIVING Q=False USING P RETURNING Q=False USING P GIVING Q=False GIVING Q USING P=False
+iso02-ibm: RETURNING Q=False GIVING Q=True USING P RETURNING Q=False USING P GIVING Q=False GIVING Q USING P=False
+iso14-ibm: RETURNING Q=False GIVING Q=True USING P RETURNING Q=False USING P GIVING Q=False GIVING Q USING P=False
+iso23-ibm: RETURNING Q=False GIVING Q=True USING P RETURNING Q=False USING P GIVING Q=False GIVING Q USING P=False
+iso02-mf: RETURNING Q=False GIVING Q=False USING P RETURNING Q=False USING P GIVING Q=False GIVING Q USING P=False
+rulesMF-ibm: RETURNING Q=False GIVING Q=False USING P RETURNING Q=False USING P GIVING Q=False GIVING Q USING P=False
+rulesMF-gc: RETURNING Q=False GIVING Q=False USING P RETURNING Q=False USING P GIVING Q=False GIVING Q USING P=False
+rulesIBM-mf: RETURNING Q=False GIVING Q=True USING P RETURNING Q=False USING P GIVING Q=False GIVING Q USING P=False
+syntaxIBM-mf: RETURNING Q=False GIVING Q=False USING P RETURNING Q=False USING P GIVING Q=False GIVING Q USING P=False
+syntaxIBM-mf-rMF: RETURNING Q=False GIVING Q=False USING P RETURNING Q=False USING P GIVING Q=False GIVING Q USING P=False
+ACU-rMF: RETURNING Q=False GIVING Q=False USING P RETURNING Q=False USING P GIVING Q=False GIVING Q USING P=False
+TANDEM-rMF: RETURNING Q=False GIVING Q=False USING P RETURNING Q=False USING P GIVING Q=False GIVING Q USING P=False
+ILE-rMF: RETURNING Q=False GIVING Q=False USING P RETURNING Q=False USING P GIVING Q=False GIVING Q USING P=False
+ACU-rIBM: RETURNING Q=False GIVING Q=True USING P RETURNING Q=False USING P GIVING Q=False GIVING Q USING P=False
+TANDEM-rIBM: RETURNING Q=False GIVING Q=False USING P RETURNING Q=False USING P GIVING Q=False GIVING Q USING P=False
+ILE-rIBM: RETURNING Q=False GIVING Q=True USING P RETURNING Q=False USING P GIVING Q=False GIVING Q USING P=False
+iso02-rIBM: RETURNING Q=False GIVING Q=True USING P RETURNING Q=False USING P GIVING Q=False GIVING Q USING P=False
+syntaxMF-ibm: RETURNING Q=False GIVING Q=True USING P RETURNING Q=False USING P GIVING Q=False GIVING Q USING P=False
+syntaxMF-mf-rIBM: RETURNING Q=False GIVING Q=True USING P RETURNING Q=False USING P GIVING Q=False GIVING Q USING P=False
+syntaxMF-gc: RETURNING Q=False GIVING Q=True USING P RETURNING Q=False USING P GIVING Q=False GIVING Q USING P=False
+syntaxMF-rm: RETURNING Q=False GIVING Q=True USING P RETURNING Q=False USING P GIVING Q=False GIVING Q USING P=False
+=== 6 STOP RUN each header ===
+mf: read=True
+iso02-ibm: read=True
+rulesMF-gc: read=True
+syntaxIBM-mf-rMF: read=True
+ACU-rIBM: read=True
+TANDEM-rIBM: read=True
+iso02-rIBM: read=True
+=== 7 hands_on_return_code GIVING Q, GOBACK / fall off ===
+mf: RETURNING Q/GOBACK=False RETURNING Q/fall=False GIVING Q/GOBACK=False GIVING Q/fall=False
+ibm: RETURNING Q/GOBACK=False RETURNING Q/fall=False GIVING Q/GOBACK=True GIVING Q/fall=True
+rm: RETURNING Q/GOBACK=False RETURNING Q/fall=False GIVING Q/GOBACK=True GIVING Q/fall=True
+gc: RETURNING Q/GOBACK=False RETURNING Q/fall=False GIVING Q/GOBACK=True GIVING Q/fall=True
+ISO:1985: RETURNING Q/GOBACK=False RETURNING Q/fall=False GIVING Q/GOBACK=True GIVING Q/fall=True
+iso02-ibm: RETURNING Q/GOBACK=False RETURNING Q/fall=False GIVING Q/GOBACK=True GIVING Q/fall=True
+rulesMF-gc: RETURNING Q/GOBACK=False RETURNING Q/fall=False GIVING Q/GOBACK=False GIVING Q/fall=False
+syntaxIBM-mf-rMF: RETURNING Q/GOBACK=False RETURNING Q/fall=False GIVING Q/GOBACK=False GIVING Q/fall=False
+ACU-rIBM: RETURNING Q/GOBACK=False RETURNING Q/fall=False GIVING Q/GOBACK=True GIVING Q/fall=True
+TANDEM-rIBM: RETURNING Q/GOBACK=False RETURNING Q/fall=False GIVING Q/GOBACK=True GIVING Q/fall=True
+=== 9 CALL phrase, header without it ===
+mf: hdr none+USING: passes=[] told=0 check=0/CAL002; hdr none no-USING: passes=[] told=0; hdr USING P, CALL no using: passes=[] told=0
+ibm: hdr none+USING: passes=[] told=0 check=0/CAL002; hdr none no-USING: passes=[] told=0; hdr USING P, CALL no using: passes=[] told=0
+fujitsu: hdr none+USING: passes=[] told=0 check=0/CAL002; hdr none no-USING: passes=[] told=0; hdr USING P, CALL no using: passes=[] told=0
+hitachi: hdr none+USING: passes=[] told=0 check=0/CAL002; hdr none no-USING: passes=[] told=0; hdr USING P, CALL no using: passes=[] told=0
+rm: hdr none+USING: passes=[] told=0 check=0/CAL002; hdr none no-USING: passes=[] told=0; hdr USING P, CALL no using: passes=[] told=0
+gc: hdr none+USING: passes=[] told=0 check=0/CAL002; hdr none no-USING: passes=[] told=0; hdr USING P, CALL no using: passes=[] told=0
+ISO:1985: hdr none+USING: passes=[] told=0 check=0/CAL002; hdr none no-USING: passes=[] told=0; hdr USING P, CALL no using: passes=[] told=0
+iso02-ibm: hdr none+USING: passes=[] told=0 check=0/CAL002; hdr none no-USING: passes=[] told=0; hdr USING P, CALL no using: passes=[] told=0
+iso14-ibm: hdr none+USING: passes=[] told=0 check=0/CAL002; hdr none no-USING: passes=[] told=0; hdr USING P, CALL no using: passes=[] told=0
+iso23-ibm: hdr none+USING: passes=[] told=0 check=0/CAL002; hdr none no-USING: passes=[] told=0; hdr USING P, CALL no using: passes=[] told=0
+iso02-mf: hdr none+USING: passes=[] told=0 check=0/CAL002; hdr none no-USING: passes=[] told=0; hdr USING P, CALL no using: passes=[] told=0
+rulesMF-ibm: hdr none+USING: passes=[] told=0 check=0/CAL002; hdr none no-USING: passes=[] told=0; hdr USING P, CALL no using: passes=[] told=0
+rulesMF-gc: hdr none+USING: passes=[] told=0 check=0/CAL002; hdr none no-USING: passes=[] told=0; hdr USING P, CALL no using: passes=[] told=0
+rulesIBM-mf: hdr none+USING: passes=[] told=0 check=0/CAL002; hdr none no-USING: passes=[] told=0; hdr USING P, CALL no using: passes=[] told=0
+syntaxIBM-mf: hdr none+USING: passes=[] told=0 check=0/CAL002; hdr none no-USING: passes=[] told=0; hdr USING P, CALL no using: passes=[] told=0
+syntaxIBM-mf-rMF: hdr none+USING: passes=[] told=0 check=0/CAL002; hdr none no-USING: passes=[] told=0; hdr USING P, CALL no using: passes=[] told=0
+ACU-rMF: hdr none+USING: passes=[] told=0 check=0/CAL002; hdr none no-USING: passes=[] told=0; hdr USING P, CALL no using: passes=[] told=0
+TANDEM-rMF: hdr none+USING: passes=[] told=0 check=0/CAL002; hdr none no-USING: passes=[] told=0; hdr USING P, CALL no using: passes=[] told=0
+ILE-rMF: hdr none+USING: passes=[] told=0 check=0/CAL002; hdr none no-USING: passes=[] told=0; hdr USING P, CALL no using: passes=[] told=0
+ACU-rIBM: hdr none+USING: passes=[] told=0 check=0/CAL002; hdr none no-USING: passes=[] told=0; hdr USING P, CALL no using: passes=[] told=0
+TANDEM-rIBM: hdr none+USING: passes=[] told=0 check=0/CAL002; hdr none no-USING: passes=[] told=0; hdr USING P, CALL no using: passes=[] told=0
+ILE-rIBM: hdr none+USING: passes=[] told=0 check=0/CAL002; hdr none no-USING: passes=[] told=0; hdr USING P, CALL no using: passes=[] told=0
+iso02-rIBM: hdr none+USING: passes=[] told=0 check=0/CAL002; hdr none no-USING: passes=[] told=0; hdr USING P, CALL no using: passes=[] told=0
+syntaxMF-ibm: hdr none+USING: passes=[] told=0 check=0/CAL002; hdr none no-USING: passes=[] told=0; hdr USING P, CALL no using: passes=[] told=0
+syntaxMF-mf-rIBM: hdr none+USING: passes=[] told=0 check=0/CAL002; hdr none no-USING: passes=[] told=0; hdr USING P, CALL no using: passes=[] told=0
+syntaxMF-gc: hdr none+USING: passes=[] told=0 check=0/CAL002; hdr none no-USING: passes=[] told=0; hdr USING P, CALL no using: passes=[] told=0
+syntaxMF-rm: hdr none+USING: passes=[] told=0 check=0/CAL002; hdr none no-USING: passes=[] told=0; hdr USING P, CALL no using: passes=[] told=0
+=== 8 missing header CALL/XCTL/etc ===
+mf: USING A RETURNING R.=0/[]/ok | USING BY CONTENT A.=0/[]/ok | USING OMITTED.=0/[]/ok | USING A OMITTED.=0/[]/ok | USING OMITTED RETURNING R.=0/[]/ok
+ibm: USING A RETURNING R.=0/[]/ok | USING BY CONTENT A.=0/[]/ok | USING OMITTED.=0/[]/ok | USING A OMITTED.=0/[]/ok | USING OMITTED RETURNING R.=0/[]/ok
+rm: USING A RETURNING R.=0/[]/ok | USING BY CONTENT A.=0/[]/ok | USING OMITTED.=0/[]/ok | USING A OMITTED.=0/[]/ok | USING OMITTED RETURNING R.=0/[]/ok
+gc: USING A RETURNING R.=0/[]/ok | USING BY CONTENT A.=0/[]/ok | USING OMITTED.=0/[]/ok | USING A OMITTED.=0/[]/ok | USING OMITTED RETURNING R.=0/[]/ok
+iso02-ibm: USING A RETURNING R.=0/[]/ok | USING BY CONTENT A.=0/[]/ok | USING OMITTED.=0/[]/ok | USING A OMITTED.=0/[]/ok | USING OMITTED RETURNING R.=0/[]/ok
+iso02-mf: USING A RETURNING R.=0/[]/ok | USING BY CONTENT A.=0/[]/ok | USING OMITTED.=0/[]/ok | USING A OMITTED.=0/[]/ok | USING OMITTED RETURNING R.=0/[]/ok
+ibm LINK PROGRAM("SUB") COMM: told=0 passes=[] calls? err=src/s1.cbl:6:20: warning: Miss
+ibm XCTL PROGRAM("SUB") COMM: told=0 passes=[] calls? err=src/s1.cbl:6:20: warning: Miss
+ibm LINK PROGRAM("SUB") END-: told=0 passes=[] calls? err=src/s1.cbl:6:20: warning: Miss
+ibm XCTL PROGRAM("SUB") END-: told=0 passes=[] calls? err=src/s1.cbl:6:20: warning: Miss
+iso02-ibm LINK PROGRAM("SUB") COMM: told=0 passes=[] calls? err=src/s1.cbl:6:20: warning: Miss
+iso02-ibm XCTL PROGRAM("SUB") COMM: told=0 passes=[] calls? err=src/s1.cbl:6:20: warning: Miss
+iso02-ibm LINK PROGRAM("SUB") END-: told=0 passes=[] calls? err=src/s1.cbl:6:20: warning: Miss
+iso02-ibm XCTL PROGRAM("SUB") END-: told=0 passes=[] calls? err=src/s1.cbl:6:20: warning: Miss
+rm entry CALL "E" USING A GIVING R.: passes=[] told=0 check=0/CAL002
+rm entry CALL "E" GIVING R.: passes=[] told=0 check=0/ok
+rm entry CALL "E" USING A RETURNING R.: passes=[] told=0 check=0/CAL002

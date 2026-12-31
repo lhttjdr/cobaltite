@@ -1,0 +1,89 @@
+## before (main 12-30 12:41): sides MF --directives NOIOCONV
+1234    .
+12      .
+## before (main 12-30 12:41): sides IBM
+1234    .
+12      .
+## before (main 12-30 12:41): noclause MF --directives NOIOCONV
+1234    .
+12      .
+## before (main 12-30 12:41): sent MF --directives NOIOCONV
+0123  .
+## before (main 12-30 12:41): sentleft MF --directives NOIOCONV
+0123  .
+## before (main 12-30 12:41): left MF
+1234    .
+12      .
+## before (main 12-30 12:41): left IBM
+1234    .
+12      .
+## before (main 12-30 12:41): aftersort IBM
+      56
+## before (main 12-30 12:41): aftersort MF
+      56
+## sides GC (main 12-30 12:41)
+== run
+    1234.
+      12.
+-- status 0
+== java
+    1234.
+      12.
+-- status 0
+== compiled
+    1234.
+      12.
+-- status 0
+## left ISO:1985 (main 12-30 12:41)
+== run
+1234    .
+12      .
+-- status 0
+== java
+1234    .
+12      .
+-- status 0
+== compiled
+1234    .
+12      .
+-- status 0
+## aftersort ISO:1985 (main 12-30 12:41)
+== run
+      56
+-- status 0
+== java
+      56
+-- status 0
+== compiled
+      56
+-- status 0
+## r1332 IBM (main 12-30 12:41)
+==·run
+12······.
+--·status·0
+==·java
+12······.
+--·status·0
+==·compiled
+12······.
+--·status·0
+## r1332 MF (main 12-30 12:41)
+==·run
+12······.
+--·status·0
+==·java
+12······.
+--·status·0
+==·compiled
+12······.
+--·status·0
+## r1332 ISO:1985 (main 12-30 12:41)
+==·run
+12······.
+--·status·0
+==·java
+12······.
+--·status·0
+==·compiled
+12······.
+--·status·0

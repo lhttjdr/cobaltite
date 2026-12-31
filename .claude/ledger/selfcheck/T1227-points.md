@@ -1,0 +1,59 @@
+# T1227: what the review of design and code will ask (from the study)
+
+P1 Each pair of GC, IBM, ISO 1985, MF, RM in both directions, in run, compiled (IBM with CBL DYNAM) and Java; a refused way is named.
+P2 Values 7, -5, 0, 9999, 70000, and a CALL where nobody names RETURN-CODE.
+P3 Compiled, IBM caller: nothing behind RETURN-CODE is overwritten; the row shows the item behind it.
+P4 Byte order: two registers of one size but another order are not copied. Which rule files give that?
+P5 One function in ir says whether to copy or to move; no list of dialects.
+P6 The status of the run: STOP RUN and GOBACK of the first program after such a CALL.
+P7 Three levels: GC calls IBM calls GC; a nested program; CALL ON EXCEPTION; recursion.
+P8 CALL RETURNING between dialects keeps its messages.
+P9 MF as caller: message and moment in run and Java (D3); the marks of UCA051 and UCA053 (A3).
+P10 The files of T0702: GC reads a relative and an indexed file which an IBM program of the run has open, in run and Java.
+P11 Guide in en, zh, ja: compiled programs gave 1792; who has to compile again.
+P12 Control: copy instead of move; which row turns red in each of the three?
+P13 IBM calls GC, compiled, -5: the bytes of WORKING-STORAGE stay.
+
+## Design review, round 1 (2026-12-30): RETURN. Programs: ~/.cobaltite/scratch-moved/T1227/review
+
+P14 (cause: told) CALLS-1749 stops programs which run right today, and nothing tells it. Study section 5 says "Nothing which is right today changes", there is no "Affected" in the task file, and the `told` line has only "GC calling a program with RETURNING". Two kinds: (a) the MF header PIC S9(9) COMP-5, RETURN-CODE read: 7 with run, 0 compiled; (b) the same CALL where nobody reads RETURN-CODE: `back`, status 0 with run (folder n) and, by the code, compiled too: a program without any fault for its user. Write "Affected" with the message, earlier result, result, what to do, and the text of the guide (calls.md, other-results.md; en, zh, ja, an example with the CALL before and after). A row for (b).
+P15 (cause: told) Java, a caller of Micro Focus and a called program of GC or ISO 1985: runs today and gives 7 (CALLS-1746 a), and stops then. Not in "Affected" and not in `told`. The self-check says "remedy: none": say in the guide that no way executes this pair.
+P16 (cause: refusal) The remedy was tried for 1749 e alone, S9(9) COMP-5. For d, PIC X(4), RETURNING with an item of the same description is refused before the run: "V after RETURNING has to be a number" (folder d). With a numeric item it runs (V PIC 9(4), '0042': 0042). The guide and row say so: RETURNING with a number; and what is left for a header whose item is no number, a group for example: no remedy but to change the header. Try b, c and d with it, run and compiled.
+P17 (cause: when) `ByValue::Integers` is ISO 1985 too (ISO1985.toml extends GC): an ISO caller of MF with such a header gives status 7 today (folder f) and stops then. The page and CALLS-1749 name GnuCOBOL alone. Add it to both.
+P18 (cause: question; missing cells) Pairs of P1 without a line in the matrix: ISO 1985 calls RM (crashes today as GC does), ISO 1985 and MF both ways, MF calls RM, IBM calls RM (right today: 7, the two are alike), RM calls the others (URR042). And how the program is called: by an item, a pointer, an ENTRY of a program whose header has RETURNING. One line each; ISO 1985 with RM belongs into CALLS-1743.
+
+Read and right: `is_same_number` by kind and size; the three places; A3; the MOVE for 70007; X(4) and S9(4) COMP of a header do not reach the copy any more.
+Outside the task: IBM with TRUNC(BIN), MOVE 12345 TO RETURN-CODE gives 2345 in one program alone (rules.rs, `ReturnCode::Binary4` does not ask for TRUNC).
+
+## Code review, round 1 (eaf94b798, 2026-12-30, by reading; nothing of the new code has run): RETURN. Programs in ~/.cobaltite/scratch-moved/T1227/review-code, tried with the executable of main of 12-30 12:41
+
+P19 (cause: valid; missing dimension: an item whose length varies) `refused_returning_item` (ir/calls.rs) asks `item.size`, the largest length; `leave` copies `given`, which has the length of now (`self.range(from)`). Header RETURNING R, a group with OCCURS DEPENDING ON, caller GC, called IBM or MF:
+  (a) odo7 (N PIC 9, T PIC X OCCURS 1 TO 7, N = 3: 4 bytes now, 8 at most): main goes on, `back`, status 0. New: stops, "R has 8 bytes". A program which runs today stops, and Affected says "the same with 4 bytes: runs as before".
+  (b) odo3 (OCCURS 1 TO 3, N = 1: 2 bytes now, 4 at most): main crashes in copy_from_slice. New: the sizes are 4 and 4, so it is not refused, and lib.rs:1841 copies 2 bytes into 4: the same crash.
+  Ask with `given.len()`, which `leave` has already, and name that length in the message. Rows for both under CALLS-1749 and 1755; a line in the matrix. The comment at lib.rs ("which have to be as many") is then true.
+P20 (cause: claim, told) The guide is untrue for Java: calls.md "A program gets the RETURN-CODE of the program which it calls as a number, also where the two have different dialects" and "The other way round, a program of another dialect which calls one of Micro Focus, runs"; the compatibility README "in run, compiled programs and Java". GC or IBM calls a program of MF with `GOBACK GIVING 7`: run 7, Java 0, status 0, no word (giv-gc, giv-ibm). The author found it and noted it under Notes for others, but no user is told. The defect is of main and need not be corrected here: a "not yet" for Java in calls.md (en, zh, ja) with what to do (MOVE 7 TO RETURN-CODE and GOBACK in the called program), the README line not wider than that, and a row marked defect with a case `java wrong`.
+
+Judged by the points: P1 to P7, P9 to P18 answered by reading, P14 but for P19 a. P8: messages of CALL RETURNING are as before.
+"No program which runs right with run stops": holds but for P19 a. All other pairs with a header RETURNING and a CALL without it are refused before (IBM and MF as callers: "B has RETURNING, but is called without it"; a called GC program: refused in the header), tried.
+Compiled: 4 bytes no longer go into 2. The copy stays only for equal size and kind; else cbl_move_to with the size of the caller's own RETURN-CODE. The branch of the system area was right before; no other place in emit.rs writes RETURN-CODE of the caller when a program comes back.
+policy_of_file.rs: the new expectation is right: run and compiled stopped at this CALL before (cases-before.log, 1746-a), Java alone went on.
+CALLS-1749 and 1753 `wrong` for compiled: told in calls.md, three languages ("A compiled program goes on without the phrase, and does not have the value of the item in RETURN-CODE: not yet as with run").
+
+## Code review, round 2 (259f40149 on eaf94b798, 2026-12-30, by reading; nothing of the new code has run): RETURN
+
+P19 answered: `refused_returning_item` compares and prints `given.len()`, which `leave` passes before the copy. On main the same arm was the same `copy_from_slice`: it succeeded only when `given.len() == return_code.size`, so the refusal stops exactly where main panicked. CALLS-1755-odo-ibm/-mf (4 bytes now, 8 at most) go on as on main; CALLS-1749-odo-ibm/-mf (2 bytes now, 4 at most) stop with "R has 2 bytes". Rows CALLS-1749 and 1755, the four cases, the matrix and design/calls.md are updated.
+P20 answered for the CALL without RETURNING: calls.md (en, zh, ja) "Not yet in Java ..." with the remedy, the compatibility README and java.md (en, zh, ja), design/calls.md, row CALLS-1766 (defect) with calls-1766-gc, -ibm, -exit `java wrong`. Java sets the caller's RETURN-CODE only where `!gives`, and `area` is only for callers of Micro Focus, so RETURN-CODE stays; run and compiled give 7.
+P21 (cause: control) T1227-code.tsv, the control line of P19: "with item.size (the largest length) in its place ... CALLS-1749-odo names 8 bytes instead of 2" is not true. CALLS-1749-odo-ibm/-mf have OCCURS 1 TO 3: the group is 4 bytes at most, 2 now, so `item.size` = 4 = RETURN-CODE: with `item.size` there is no refusal and `copy_from_slice` panics (2 into 4), as cases-before-round2.log shows. It is CALLS-1755-odo (OCCURS 1 TO 7, 8 at most) that stops with "8 bytes" instead of 4 (red). Correct the line.
+P22 (cause: valid) T1227-code.tsv, the valid line of P20, cites today.log for "the remedy MOVE 7 TO RETURN-CODE and GOBACK ... CALLS-1745-c and CALLS-1741-c (70007) in all three ways". today.log has run and Java only (no compiled), and for CALLS-1741-c it prints Java 70007 in the old program (the case expects 7; round 1's Java change is what gives 7, and it has not run). The two cases move 70007, not the guide's 7. A sentence about a result which no log or test shows: add a case for the exact remedy (MF program: MOVE 7 TO RETURN-CODE and GOBACK; caller GnuCOBOL and IBM; three ways) or name the log of the trial in T1227-logs.
+P23 (binding; cause: question; missed before) The same defect as P20 in the CALL's RETURNING: GC or ISO 1985 calls a program of Micro Focus without RETURNING in its header, which gives 7 with GOBACK GIVING, with `CALL 'B' RETURNING X` (X PIC S9(9) COMP-5). run and compiled give 7; Java moves B.returnCode into X (crates/cobaltite-java/src/calls.rs:2484, because `area` is only for callers of Micro Focus), and B.returnCode is 0 since GOBACK GIVING sets only givenArea: X gets 0, not 7, no word. (IBM as caller is refused at the CALL, which is fine.) The heading sentence of calls.md covers it, but its detail speaks only of RETURN-CODE, and row CALLS-1766, the matrix and the cases lack this form: add calls-1766-ret (java wrong), the form to the row, a matrix line, and say in calls.md what the item after RETURNING gets.
+
+## Code review, round 3 (f7ef776ae on 259f40149, 2026-12-30, by reading; T1227-logs/tests.log has mixed_dialects_cases with 62 cases and the guide test green): PASS
+
+P21 answered: the control line now says with `item.size` the two CALLS-1749-odo panic in `copy_from_slice` (2 into 4) and the two CALLS-1755-odo stop with "R has 8 bytes" instead of 4; control-p19.log of the trial shows exactly that (101 with the panic, 3 with the message), no longer the false "names 8 bytes" for 1749-odo.
+P22 answered: calls-1766-rem-gc and calls-1766-rem-ibm run the guide's exact remedy (MOVE 7 TO RETURN-CODE and GOBACK in the MF program, callers GC and IBM) in all three ways; the valid line cites tests.log, where both pass; the guide sentence now has its case.
+P23 answered: calls-1766-ret and calls-1766-ret-iso (GC and ISO 1985, CALL 'B' RETURNING X, MF program GOBACK GIVING 7) have run and compiled giving 7 and Java wrong (X gets the called program's RETURN-CODE, 0); tests.log green. calls.md en, zh, ja now say what the item after RETURNING gets (the RETURN-CODE of the called program, 0 where it sets none), and java.md, design/calls.md, row CALLS-1766 and the matrix carry the form. IBM as caller with RETURNING is refused at the CALL by check_returning, so naming GC and ISO 1985 for the RETURNING form is right. CJK spacing and the three languages match.
+Code unchanged since 259f40149: no program which runs right on main stops; the refusal fires exactly where main's copy_from_slice panicked. Binding for the run: the author's "Pool commands" 2 to 4 (the other readers, the whole call_cases, precheck.sh 88eeb9a61) are still to run after this pass.
+
+## Code review, round 3 addendum (781988f27 on f7ef776ae, 2026-12-30, by reading): PASS
+
+Only a case is added: calls-1766-iso (ISO 1985 calls MF, GOBACK GIVING 7, status 0, compiled yes, java wrong), as row CALLS-1766 and the Affected table already named ISO 1985; the ISO 1985 matrix line and the valid line in T1227-code.tsv match it. No product or guide change. T1227-logs/tests.log (23:53) has mixed_dialects_cases (63 cases) and the guide test green, and design_cases 5 of 5 green. Fits the row and its expectations (run and compiled 7, Java keeps RETURN-CODE, out 7). All as passed.

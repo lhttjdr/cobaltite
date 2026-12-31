@@ -1,0 +1,34 @@
+# trial of 2026-12-30: the local program (main, 12:41) with --grammars; g0 = grammars of main 707dea593, g2 = with the rule for quoted words, programAddress, the test behind CONSTANT and the lists of EXECSP and CALL
+2941c2941
+<     CONSTANT [globalClause]
+---
+>     CONSTANT [globalClause] (%not ([IS] (TYPEDEF | EXTERNAL) .))
+6304c6304
+<     | identifier (%not moreArithmeticOp)
+---
+>     | programAddress | identifier (%not moreArithmeticOp)
+6369c6369
+<       ( identifier (%not moreArithmeticOp)
+---
+>       ( programAddress | identifier (%not moreArithmeticOp)
+6839c6839
+<       ( entry: categoryName [%only(ISO>=2002 HITACHI) (categoryName)+] [DATA] BY (identifier | literal) )+
+---
+>       ( entry: categoryName [%only(ISO>=2002 HITACHI) (categoryName)+] [DATA] BY (programAddress | identifier | literal) )+
+10416a10417
+> private def programAddress = %at (ADDRESS [OF] ('PROGRAM' (%not (++ (@NUMBER _ | '_')))) (literal | identifier)) addressOf end
+2445c2445
+<     [ '(' [ callArgument (',' callArgument)* ] ')' ]
+---
+>     [ '(' [ callArgument (',' callArgument)* ] ')' | (%not INTO) bareArgument (',' bareArgument)* ]
+2456a2457,2462
+>   where def bareArgument =
+>       [ argumentKeyword '=' ] ( hostParameterSpecification | extendedValueExpression ) [ argumentMode ]
+>     where def argumentKeyword =  identifier  end
+>     where def argumentMode =  ( INPUT | INOUT | IN | OUTPUT | OUT )  end
+>   end
+> 
+2486c2492
+<     [ execspArgument (',' execspArgument)* ]
+---
+>     [ '(' [ execspArgument (',' execspArgument)* ] ')' (%at (WITH RECOMPILE | eof)) | execspArgument (',' execspArgument)* ]

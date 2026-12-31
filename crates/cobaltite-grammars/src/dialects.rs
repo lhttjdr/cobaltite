@@ -4453,6 +4453,35 @@ pub(crate) fn renamed_mark(mark: &str) -> Option<String> {
 mod tests {
     use super::*;
 
+    /// RIF-055: what comes back after RETURNING is decided for each dialect and each of its versions
+    /// (design/returning-item-flow.md, "PASSES by dialect"): a new one has to be put here and into `ResultOfCall::of`.
+    #[test]
+    fn result_of_call_of_each_dialect() {
+        use cobaltite_rules::ResultOfCall::{self, *};
+        for d in DIALECTS.iter() {
+            let expected = match d.name {
+                "MF" => Storage,
+                "RM" => Argument,
+                "IBM" | "ILE" | "FUJITSU" | "HITACHI" | "ISO" => Back,
+                "GC" | "ACU" | "TANDEM" => Unknown,
+                name => panic!("{name}: not decided"),
+            };
+            assert_eq!(ResultOfCall::of(d.name), Some(expected), "{}", d.name);
+            for version in d.versions {
+                let name = format!("{}:{version}", d.name);
+                let expected = if name == "ISO:1985" { Unknown } else { expected };
+                assert_eq!(ResultOfCall::of(&name), Some(expected), "{name}");
+            }
+        }
+        assert_eq!(ResultOfCall::of("NEW"), None);
+        // By the dialect of the source: that which the rules stand in for, else that by which it is read, else that of the rules.
+        let rules = |syntax: &str, read_as: Option<&str>, stands_in_for: Option<&str>| {
+            let own = |s: &str| s.to_string();
+            cobaltite_rules::Rules { syntax: Some(own(syntax)), read_as: read_as.map(own), stands_in_for: stands_in_for.map(own), ..Default::default() }.result_of_call()
+        };
+        assert_eq!([rules("MF", None, None), rules("MF", Some("ILE"), None), rules("MF", Some("ILE"), Some("ACU")), rules("ISO:1985", None, None)], [Storage, Back, Unknown, Unknown]);
+    }
+
     /// The names of 11.0 ("What was new in 11.0", page 28 of the Cumulative Changes of 12.0) do
     /// what the old names do.
     #[test]

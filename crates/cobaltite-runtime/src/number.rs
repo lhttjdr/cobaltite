@@ -2,6 +2,7 @@
 
 use std::borrow::Cow;
 
+use cobaltite_rules::SignOfZero;
 use num_bigint::BigInt;
 use num_traits::{Signed, ToPrimitive};
 
@@ -124,9 +125,16 @@ pub(crate) fn most_digits_of_text() -> usize {
     if MICRO_FOCUS_NUMBERS.with(|b| b.get()) { 38 } else { 31 }
 }
 
-/// [MF] Whether zero can have the sign of a negative number (HRLHLHDPF60RS005).
+/// Whether zero can have the sign of a negative number in the running program: [MF] HRLHLHDPF60RS005; [HI] 3021-3-602-50, pp. 837
+/// and 838.
 pub(crate) fn zero_keeps_its_sign() -> bool {
-    MICRO_FOCUS_NUMBERS.with(|m| m.get())
+    crate::running::sign_of_zero() != SignOfZero::Dropped
+}
+
+/// [MF] Whether an edited item can show such a zero as negative, which no page tells (UAR022). For Hitachi it is "positive or zero"
+/// there (3021-3-602-50, p. 837; ISO/IEC FCD 1989:2001, pp. 330 and 331).
+pub(crate) fn zero_is_edited_with_sign() -> bool {
+    crate::running::sign_of_zero() == SignOfZero::Kept
 }
 
 /// Whether a number is below zero, for the sign of what is left of it.
@@ -187,9 +195,13 @@ const UNUSED_HALF_PAGES: &str = "Enterprise COBOL 6.5 Programming Guide, PDF pp.
                                  and COMPUTATIONAL-6 Usage; ANSI X3.23-1985, VI-47";
 
 /// [MF] Zero with the sign of a negative number is moved to or from a numeric-edited item which shows signs: decided with
-/// the policy of the running program (UAR022), `Err` with the refusal. Where it is accepted, it is zero without a sign.
+/// the policy of the running program (UAR022), `Err` with the refusal. Where it is accepted, it is zero without a sign. [HI] It is one
+/// without a question.
 pub(crate) fn negative_zero_edited() -> Result<(), Fault> {
     use cobaltite_rules::unspecified::Policy;
+    if !zero_is_edited_with_sign() {
+        return Ok(());
+    }
     match crate::running::decide("UAR022", &Policy::default()).noted() {
         Ok(_not_negative) => Ok(()),
         Err(_) => Err(Fault::NegativeZero),
@@ -206,6 +218,19 @@ pub fn negative_zero_text() -> String {
         Decision::Accept { .. } => unreachable!("internal error: UAR022 is accepted here"),
     }
 }
+
+/// [HI] What [`Fault::SignOfZero`] says; the Java translation throws the same text.
+pub fn sign_of_zero_text() -> String {
+    use cobaltite_rules::unspecified::{Decision, Policy};
+    match crate::running::decide("URR071", &Policy::default()) {
+        Decision::Refuse(r) => r.with(SIGN_OF_ZERO),
+        Decision::Accept { .. } => unreachable!("internal error: URR071 is accepted here"),
+    }
+}
+
+/// The statement which is refused at URR071.
+pub const SIGN_OF_ZERO: &str = "not supported: storing a negative result which is cut to zero, as the program looks at the bytes of the item \
+                                (3021-3-602-50, pp. 837 and 838)";
 
 /// How the run unit reads DISPLAY numbers whose bytes are not digits, before it starts: by
 /// the last four bits of each, or else as an error (`run.invalid-zoned`).
@@ -1124,17 +1149,24 @@ impl Number {
         self.signed && matches!(self.repr, Repr::Zoned(_) | Repr::National(_) | Repr::Packed | Repr::Decimal)
     }
 
-    /// [MF] Whether it is zero with the sign of a negative number (HRLHLHDPF60RS005). Not where the bytes are no number.
+    /// [MF] Whether it is zero with the sign of a negative number (HRLHLHDPF60RS005), where the running program keeps that sign. Not
+    /// where the bytes are no number.
     pub fn is_negative_zero(&self, bytes: &[u8]) -> bool {
-        if !self.signed || !zero_keeps_its_sign() {
+        self.signed && zero_keeps_its_sign() && self.is_zero_with_minus(bytes)
+    }
+
+    /// Whether these are the bytes of a zero with a minus sign, whatever the rules are: for the translation to Java, in which no
+    /// program runs. Not where the bytes are no number.
+    pub fn is_zero_with_minus(&self, bytes: &[u8]) -> bool {
+        if !self.signed {
             return false;
         }
         if let Some(n) = self.narrow() {
-            return charset::as_ascii(|| n.is_negative_zero(&narrow(bytes)));
+            return charset::as_ascii(|| n.is_zero_with_minus(&narrow(bytes)));
         }
         if self.is_ebcdic() {
             let ascii = charset::ascii_view(bytes);
-            return charset::as_ascii(|| self.is_negative_zero(&ascii));
+            return charset::as_ascii(|| self.is_zero_with_minus(&ascii));
         }
         let has_minus = match self.repr {
             Repr::Zoned(_) => self.zoned(bytes).1,
@@ -1652,7 +1684,7 @@ mod tests {
             assert_eq!(n.get(&bytes).unwrap().value, 0, "{n:?}");
             (n.is_negative_zero(&bytes), bytes)
         };
-        set_micro_focus_numbers(true);
+        crate::set_signs_of_zero(vec![SignOfZero::Kept]);
         for (repr, size) in [(Repr::Zoned(SignPlace::Last), 1), (Repr::Zoned(SignPlace::First), 1), (Repr::Packed, 1), (Repr::Zoned(SignPlace::Leading), 2)] {
             for (text, rounded) in [("-0.04", false), ("-0.04", true), ("-10", false)] {
                 assert!(kept(of(repr, true), size, text, rounded).0, "{repr:?} {text}");
@@ -1666,8 +1698,26 @@ mod tests {
         assert_eq!(kept(of(Repr::Packed, true), 1, "-0.04", false).1, [0x0D]);
         assert_eq!(kept(of(Repr::Zoned(SignPlace::Last), true), 1, "-0.04", false).1, [0x70]);
         assert!(!kept(of(Repr::Binary, true), 2, "-0.04", false).0);
-        set_micro_focus_numbers(false);
+        // [HI] The same of a MOVE (3021-3-602-50, pp. 837 and 838).
+        crate::set_signs_of_zero(vec![SignOfZero::KeptByMove]);
+        assert_eq!(kept(of(Repr::Packed, true), 1, "-0.04", false), (true, vec![0x0D]));
+        crate::set_signs_of_zero(Vec::new());
         assert_eq!(kept(of(Repr::Packed, true), 1, "-0.04", false), (false, vec![0x0C]));
+        // What a translation asks, in which no program runs: the bytes alone.
+        let cases: [(Repr, bool, &[u8], bool); 8] = [
+            (Repr::Packed, true, b"\x0D", true),
+            (Repr::Packed, true, b"\x0C", false),
+            (Repr::Packed, true, b"\x1D", false),
+            (Repr::Packed, false, b"\x0D", false),
+            (Repr::Zoned(SignPlace::Last), true, b"p", true),
+            (Repr::Zoned(SignPlace::Last), true, b"q", false),
+            (Repr::Zoned(SignPlace::Last), true, b"*", false),
+            (Repr::Zoned(SignPlace::Leading), true, b"-0", true),
+        ];
+        for (repr, signed, bytes, has_minus) in cases {
+            let n = of(repr, signed);
+            assert!(n.is_zero_with_minus(bytes) == has_minus && !n.is_negative_zero(bytes), "{n:?} {bytes:?}");
+        }
     }
 
     /// The unused half byte of COMP-3 where it is not zero: the point UAR020 for Micro Focus (HRLHLHCLANU942, HRLHLHDPF60RU033) and

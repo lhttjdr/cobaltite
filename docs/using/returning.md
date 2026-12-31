@@ -134,3 +134,54 @@ Related: [the rules, with the evidence](../dialects/compatibility/execution.md) 
 | earlier, compiled | `+738263040` |
 
 **What to do:** nothing, unless a program or a script allows for the wrong number: take that out.
+
+## The item has no address, in Java
+
+**A translated program now ends at the `CALL` or `INVOKE`, before the called program or method runs, as with `run` and compiled programs.** With `RETURNING` in the header of the called program its item is the storage of the item of the `CALL` (HRLHLHDPF602), so that has to be there first.
+
+- Affected: Micro Focus, Java, `RETURNING` or `GIVING` an item of the `LINKAGE SECTION` whose record has no address, or whose storage was given back or is too short for the item.
+- Also a program which ended well: the called program never names its item after `RETURNING`, or ends with `STOP RUN`. It now ends with the message.
+- Not affected: `ON EXCEPTION` and `ON OVERFLOW` where there is no such program; a called program without `RETURNING` in its header, whose value is stored when it has come back; the other dialects.
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. MAIN.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 W PIC 9(3) VALUE 0.
+       LINKAGE SECTION.
+       01 L PIC 9(3).
+       PROCEDURE DIVISION.
+           SET ADDRESS OF L TO NULL.
+           CALL "NEXTNO" RETURNING L.
+           DISPLAY L.
+           STOP RUN.
+       END PROGRAM MAIN.
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. NEXTNO.
+       ENVIRONMENT DIVISION.
+       INPUT-OUTPUT SECTION.
+       FILE-CONTROL.
+           SELECT F ASSIGN TO "number.dat".
+       DATA DIVISION.
+       FILE SECTION.
+       FD F.
+       01 F-REC PIC 9(3).
+       LINKAGE SECTION.
+       01 N PIC 9(3).
+       PROCEDURE DIVISION RETURNING N.
+           OPEN OUTPUT F.
+           MOVE 7 TO F-REC.
+           WRITE F-REC.
+           CLOSE F.
+           MOVE 7 TO N.
+           GOBACK.
+       END PROGRAM NEXTNO.
+```
+
+| Result | shown |
+| --- | --- |
+| now | `L is used, but it has no address`; `number.dat` is not written |
+| earlier, Java | `a record is used, but it has no address`; `number.dat` was written before |
+
+**What to do:** give the record storage before the `CALL`: `SET ADDRESS OF L TO ADDRESS OF W` instead of `TO NULL`. The example then shows `007`. Translate again.

@@ -1,0 +1,47 @@
+## len-old RM run: '0011\n0008' st 0 
+## len-new RM run: '0009\n0008' st 0 
+## len-new MF run: '0008\n0008' st 0 
+## len-old MF run: '0011\n0008' st 0 
+## p10a RM run: '' st 1 p10a.cbl:6:11: not supported: N has USAGE BINARY(1), with fewer bytes than its picture needs, and the manual does not tell what happens to numbers which do not fit (HRLHLHPDF40Q) (UDT046 unspecified.data.binary-bytes-fewer-than-picture-mf, unknown: what an item of USAGE BINARY (n), COMP (n), COMP-5 (n) or the like holds when its n bytes are fewer than its picture needs and a number does not fi
+## p10a-new RM run: '0002\n000001234' st 0 
+## p10b RM run: '' st 1 p10b.cbl:6:11: not supported: N has USAGE BINARY(2), with fewer bytes than its picture needs, and the manual does not tell what happens to numbers which do not fit (HRLHLHPDF40Q) (UDT046 unspecified.data.binary-bytes-fewer-than-picture-mf, unknown: what an item of USAGE BINARY (n), COMP (n), COMP-5 (n) or the like holds when its n bytes are fewer than its picture needs and a number does not fi
+## p10b-new RM run: '0004\n000001234' st 0 
+## red-old RM run: '0004' st 0 
+## red-new RM run: '0004' st 0 
+## w-old MF,/home/demo/Workspaces/koopa-rs-t1256-usage/apps/cobaltite-cli/tests/compile/rules/dialect-rm-storage-mf.toml run: '' st 0 
+## conv MF,/home/demo/Workspaces/koopa-rs-t1256-usage/apps/cobaltite-cli/tests/compile/rules/dialect-rm-storage-mf.toml run: '' st 0 
+## r-new MF,/home/demo/Workspaces/koopa-rs-t1256-usage/apps/cobaltite-cli/tests/compile/rules/dialect-rm-storage-mf.toml run: '0001\n0002\n0003\n0011\n0012\n0013' st 0 
+## r-wrong MF,/home/demo/Workspaces/koopa-rs-t1256-usage/apps/cobaltite-cli/tests/compile/rules/dialect-rm-storage-mf.toml run: '0001\n0000\n0512\n6608\n0011\n0000' st 3 r-wrong.cbl:21:14: reading F (old.dat) failed with the status 9/018
+## r-keep MF,/home/demo/Workspaces/koopa-rs-t1256-usage/apps/cobaltite-cli/tests/compile/rules/dialect-rm-storage-mf.toml run: '0001\n0002\n0003\n0011\n0012\n0013' st 0 
+old.dat 00 00 00 01 00 00 00 02 00 00 03 00 00 00 0b 00 00 00 0c 00 00 0d
+new.dat 00 00 00 01 00 02 00 00 03 00 00 00 0b 00 0c 00 00 0d
+## idx-old RM run: '' st 1 idx-old.cbl:6:19: it is not known how RM executes the file F: there are no rules for run.files.assigned-name, run.files.length-of-record, run.files.rest-of-area, run.files.status and run.files.record-contains
+## idx-old MF,/home/demo/Workspaces/koopa-rs-t1256-usage/apps/cobaltite-cli/tests/compile/rules/dialect-rm-storage-mf.toml run: '0004' st 0 
+## sd-old RM run: '' st 1 sd-old.cbl:6:19: it is not known how RM executes the file F: there are no rules for run.files.assigned-name, run.files.length-of-record, run.files.rest-of-area, run.files.status and run.files.record-contains
+## sd-old MF,/home/demo/Workspaces/koopa-rs-t1256-usage/apps/cobaltite-cli/tests/compile/rules/dialect-rm-storage-mf.toml run: '0004\n0300' st 0 
+## sea-old RM run: '' st 1 sea-old.cbl:12:12: it is not known how RM executes this: there is no rule for run.arithmetic, and it divides, and the decimals of a quotient are not known (URR041 unspecified.run.arithmetic-rm, unknown: how many decimals a quotient keeps and how an intermediate result beyond them is cut, for RM/COBOL (run.arithmetic) is not settled by the manuals (searched: RM-run.toml, arithmetic: LRM pp. 
+## sea-old MF,/home/demo/Workspaces/koopa-rs-t1256-usage/apps/cobaltite-cli/tests/compile/rules/dialect-rm-storage-mf.toml run: 'FOUND\n0012' st 0 
+## grp-old RM run: '\x00\x00\x1a2\n0008' st 0 
+## grp-old MF,/home/demo/Workspaces/koopa-rs-t1256-usage/apps/cobaltite-cli/tests/compile/rules/dialect-rm-storage-mf.toml run: '\x00\x00\x1a2\n0008' st 0 
+## idx-new RM run: '' st 1 idx-new.cbl:6:19: it is not known how RM executes the file F: there are no rules for run.files.assigned-name, run.files.length-of-record, run.files.rest-of-area, run.files.status and run.files.record-contains
+## idx-new MF,/home/demo/Workspaces/koopa-rs-t1256-usage/apps/cobaltite-cli/tests/compile/rules/dialect-rm-storage-mf.toml run: '0004' st 0 
+## sd-new RM run: '' st 1 sd-new.cbl:6:19: it is not known how RM executes the file F: there are no rules for run.files.assigned-name, run.files.length-of-record, run.files.rest-of-area, run.files.status and run.files.record-contains
+## sd-new MF,/home/demo/Workspaces/koopa-rs-t1256-usage/apps/cobaltite-cli/tests/compile/rules/dialect-rm-storage-mf.toml run: '0004\n0300' st 0 
+## sea-new RM run: '' st 1 sea-new.cbl:12:12: it is not known how RM executes this: there is no rule for run.arithmetic, and it divides, and the decimals of a quotient are not known (URR041 unspecified.run.arithmetic-rm, unknown: how many decimals a quotient keeps and how an intermediate result beyond them is cut, for RM/COBOL (run.arithmetic) is not settled by the manuals (searched: RM-run.toml, arithmetic: LRM pp. 
+## sea-new MF,/home/demo/Workspaces/koopa-rs-t1256-usage/apps/cobaltite-cli/tests/compile/rules/dialect-rm-storage-mf.toml run: 'FOUND\n0006' st 0 
+## grp-new RM run: '\x1a2  \n0006' st 0 
+## grp-new MF,/home/demo/Workspaces/koopa-rs-t1256-usage/apps/cobaltite-cli/tests/compile/rules/dialect-rm-storage-mf.toml run: '\x1a2  \n0006' st 0 
+## len-new MF,/home/demo/Workspaces/koopa-rs-t1256-usage/apps/cobaltite-cli/tests/compile/rules/dialect-rm-storage-mf.toml run: '0009\n0008' st 0 
+## p10a-new MF,/home/demo/Workspaces/koopa-rs-t1256-usage/apps/cobaltite-cli/tests/compile/rules/dialect-rm-storage-mf.toml run: '0002\n000001234' st 0 
+## p10b-new MF,/home/demo/Workspaces/koopa-rs-t1256-usage/apps/cobaltite-cli/tests/compile/rules/dialect-rm-storage-mf.toml run: '0004\n000001234' st 0 
+## grp-new MF,/home/demo/Workspaces/koopa-rs-t1256-usage/apps/cobaltite-cli/tests/compile/rules/dialect-rm-storage-mf.toml run: '\x1a2  \n0006' st 0 
+## sea-new MF,/home/demo/Workspaces/koopa-rs-t1256-usage/apps/cobaltite-cli/tests/compile/rules/dialect-rm-storage-mf.toml run: 'FOUND\n0006' st 0 
+## idx-new MF,/home/demo/Workspaces/koopa-rs-t1256-usage/apps/cobaltite-cli/tests/compile/rules/dialect-rm-storage-mf.toml run: '0004' st 0 
+## sd-new MF,/home/demo/Workspaces/koopa-rs-t1256-usage/apps/cobaltite-cli/tests/compile/rules/dialect-rm-storage-mf.toml run: '0004\n0300' st 0 
+## red-new MF,/home/demo/Workspaces/koopa-rs-t1256-usage/apps/cobaltite-cli/tests/compile/rules/dialect-rm-storage-mf.toml run: '0004' st 0 
+## rc-old MF,/home/demo/Workspaces/koopa-rs-t1256-usage/apps/cobaltite-cli/tests/compile/rules/dialect-rm-storage-mf.toml run: 'RAN' st 0 
+## rc-old MF,/home/demo/Workspaces/koopa-rs-t1256-usage/apps/cobaltite-cli/tests/compile/rules/dialect-rm-storage-mf.toml check: '' st 0 
+00 00 00 01 00 00 00 02 00 00 03
+## rc-new MF,/home/demo/Workspaces/koopa-rs-t1256-usage/apps/cobaltite-cli/tests/compile/rules/dialect-rm-storage-mf.toml run: 'RAN' st 0 
+## rc-new MF,/home/demo/Workspaces/koopa-rs-t1256-usage/apps/cobaltite-cli/tests/compile/rules/dialect-rm-storage-mf.toml check: '' st 0 
+00 00 00 01 00 02 00 00 03 20 20

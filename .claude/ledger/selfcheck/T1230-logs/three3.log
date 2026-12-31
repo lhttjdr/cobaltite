@@ -1,0 +1,30 @@
+##### 1293 IBM --format FREE
+== run
+1293.cbl:26:1: R does not have a valid number in it, but X"353620"
+-- status 3
+== java
+1293.cbl:26:1: R does not have a valid number in it, but X"353620"
+-- status 3
+== compiled
+1293.cbl:26:1: R does not have a valid number in it, but X"353620"
+-- status 3
+##### v2/packed IBM
+== run
+packed.cbl:28:12: R does not have a valid number in it, but X"35362020"
+-- status 3
+== java
+packed.cbl:28:12: R does not have a valid number in it, but X"35362020"
+-- status 3
+== compiled
+packed.cbl:28:12: R does not have a valid number in it, but X"35362020"
+-- status 3
+##### v2/packed MF
+== run
+packed.cbl:28:12: R does not have a valid number in it, but X"35362020" (error 163, COBRT163: the characters of a numeric item do not agree with its picture)
+-- status 3
+== java
+packed.cbl:28:12: R does not have a valid number in it, but X"35362020" (error 163, COBRT163: the characters of a numeric item do not agree with its picture)
+-- status 3
+== compiled
+packed.cbl:28:12: R does not have a valid number in it, but X"35362020" (error 163, COBRT163: the characters of a numeric item do not agree with its picture)
+-- status 3

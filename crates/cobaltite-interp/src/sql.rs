@@ -7,6 +7,7 @@ use std::rc::Rc;
 
 use cobaltite_description::sql::{self, Memory, Seen};
 use cobaltite_ir::{declared_uses, occurrence, Address, Area, AreasUse, Argument, Expression, Passing, Place, Position, Returning, Sql, SqlAction, Subscript};
+use cobaltite_runtime::pointer::RecordNumber;
 use cobaltite_runtime::statements::Wrong;
 use cobaltite_runtime::{Decimal, Kind};
 
@@ -142,6 +143,11 @@ impl Memory for Machine<'_> {
 
     fn at_number_address(&self, address: u64, size: usize, kind: Kind, name: &str) -> Result<Place, Wrong> {
         self.place_at(address, size, kind, name).map_err(to_wrong)
+    }
+
+    fn number_at(&self, pointer: &Place, size: usize) -> Result<Vec<RecordNumber>, Wrong> {
+        let address = self.address(&Address::In(pointer.clone())).map_err(to_wrong)?;
+        Ok(self.addresses.borrow().numbers_at(address, size))
     }
 
     fn part_of(&self, p: &Place, offset: usize, size: usize, kind: Kind) -> Place {
@@ -389,9 +395,9 @@ impl Machine<'_> {
         self.sql = session;
         let d = self.described.as_mut().expect("it is there");
         d.answers = given;
-        if let (Some(all), Some(Seen { dynamic, executes, values, code, partial, ending })) = (d.statements.as_mut(), seen) {
+        if let (Some(all), Some(Seen { dynamic, executes, values, has_secret, code, partial, ending })) = (d.statements.as_mut(), seen) {
             // Who looks at the statements does not see a password.
-            let shown = |t: &str| cobaltite_rules::password::in_statement(t).into_owned();
+            let shown = |t: &str| cobaltite_rules::password::in_statement_with(t, has_secret);
             let (position, text, dynamic, executes) = (position.clone(), shown(&s.text), dynamic.as_deref().map(shown), executes.as_deref().map(shown));
             all.push(Statement { program: id, position, step: s.step, text, dynamic, executes, values, code, partial, ending });
         }

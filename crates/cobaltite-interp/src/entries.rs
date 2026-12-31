@@ -58,7 +58,7 @@ impl<'a> Machine<'a> {
     }
 
     /// Where the parameters of a program are for a CALL of its name, or of its entry point `entry`, and which of them that one does
-    /// not have or the CALL does not give (`cobaltite_ir::taken`). `returned`: as for `parameters_for`.
+    /// not have or the CALL does not give (`cobaltite_ir::taken`). What it reaches after an argument is not undefined then. `returned`: as for `parameters_for`.
     pub(crate) fn arguments_for(&mut self, id: usize, entry: Option<usize>, arguments: &[Argument], returned: Option<usize>) -> Result1<(Vec<Option<Range<usize>>>, Vec<usize>)> {
         let program = &self.programs[id];
         // The translator of CICS puts DFHEIBLK and DFHCOMMAREA into the USING of the header, not into that of an ENTRY.
@@ -70,10 +70,15 @@ impl<'a> Machine<'a> {
             }
         };
         match cobaltite_ir::taken(&self.programs[self.current.program], program, entry, arguments).map_err(Problem::Text)? {
-            None => Ok((self.parameters_for(id, arguments, &program.by_value, returned)?, Vec::new())),
+            None => {
+                let parameters = self.parameters_for(id, arguments, &program.by_value, returned)?;
+                self.check_behind(program, arguments, &parameters)?;
+                Ok((parameters, Vec::new()))
+            }
             Some(taken) => {
                 let parameters = self.parameters_for(id, &taken.arguments, &taken.by_value, returned)?;
                 self.asks_for_storages(&taken, arguments)?;
+                self.check_behind(program, &taken.arguments, &parameters)?;
                 Ok((parameters, taken.left_out))
             }
         }

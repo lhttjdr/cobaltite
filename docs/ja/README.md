@@ -20,6 +20,7 @@
 - [input](using/input/README.md)：`cobaltite run` のプログラムの入力と `EXEC SQL`：Pro*COBOL、Oracle データベース、PL/SQL インタープリター、OpenESQL、動的 SQL の発見、Micro Focus の指令。
 - [calls](using/calls.md)：Micro Focus の `CALL` がプロトタイプや、1 つのパラメーターへの 2 つの引数のために、または最初のプログラムがその `RETURNING` のために拒否されるとき、何を直し、何を設定するか。
 - [プログラムの名前](using/program-names.md)：`CALL` がどのプログラムを見つけるか、見つからないときや以前の Cobaltite と結果が違うときに何を直すか。
+- [プロジェクトの一覧での、内側のプログラムの呼び出し](using/contained-calls.md)：プログラムが別のプログラムに含まれるとき、`export` と `find` が `CALL` に対してどのプログラムを示すか、その CSV を読むツールで何を直すか。
 - [何も実行しないソース](using/source-units.md)：プログラムの前にテキストがある Micro Focus のソースが拒否されるとき、またはプログラムがないときに、何を直すか。記述項の一部だけの copybook の調べ方も。
 - [コンパイラのライブラリのルーチン](using/library-routines.md)：Cobaltite にないルーチン（`PC_PRINT_FILE`、`X"91"`、`CEEDAYS` など）をプログラムが呼ぶときに何をするか、`CBL_ALLOC_MEM` のメモリをどう使うか、以前のビルドと何が違うか。
 - [Java での呼び出し](using/java-calls.md)：Java へ変換し直すと結果が変わるプログラムと、呼び出しが拒否されるときに直すこと。
@@ -33,14 +34,14 @@
 - [`WITH DATA`](using/with-data.md)：Micro Focus の、名前に数字があるクラスの結果が古い版と違う理由、または実行されるようになった理由。
 - [move](using/move.md)：GnuCOBOL で複数の項目への `MOVE` が古い版と違う値になる理由と、すること。
 - [クラスの `PROCEDURE DIVISION`](using/class-initialization.md)：Micro Focus のクラスを初期化する文が実行されるようになった理由と、クラスの `LOCAL-STORAGE` を使えなくなったメソッド。
-- [numbers](using/numbers.md)：Micro Focus のプログラムが数の `MOVE` や比較で止まるとき、実行前に拒否されるとき、ゼロになるとき、何を直し、何を設定するか。すべての方言について、使わない半バイトがゼロでない `COMP-3` や `COMP-6` の項目と、拒否される `BLANK WHEN ZERO` も。
+- [numbers](using/numbers.md)：Micro Focus のプログラムが数の `MOVE` や比較で止まるとき、実行前に拒否されるとき、ゼロになるとき、何を直し、何を設定するか、また `DISPLAY` が数をどう表示するか。すべての方言について、使わない半バイトがゼロでない `COMP-3` や `COMP-6` の項目と、拒否される `BLANK WHEN ZERO` も。
 - [overlapping-operands](using/overlapping-operands.md)：1 つの文が同じ記憶域を読んで変えるとき（自分の項目がパラメータとして戻る場合も）、何を直し、何を設定するか（Micro Focus、IBM）。
 - [floating-moves](using/floating-moves.md)：Micro Focus の `COMP-1` や `COMP-2` の項目の `MOVE` で 8.7 が 8.6 になる理由と、代わりに何を書くか。
 - [literals](using/literals.md)：定数のすぐ前のデータ項目 `O` で Micro Focus のプログラムが止まるとき、何を直すか。
 - [ビット演算子](using/bitwise.md)：Micro Focus の `B-AND`、`B-OR`、`B-XOR`、`B-NOT` の作用対象が拒否されるとき、何を直すか。
 - [strings and functions](using/strings-functions.md)：関数や文字列の文が拒否されるとき、プログラムを止めるとき、何を直すか（Micro Focus、IBM、ISO 1985、RM/COBOL、GnuCOBOL）。
 - [`EXHIBIT`](using/exhibit.md)：Micro Focus の `EXHIBIT NAMED` や `EXHIBIT CHANGED` が拒否されるとき、実行を止めるとき、何を書き、何を設定するか。
-- [時間制限のある `ACCEPT`](using/screens.md)：Micro Focus の画面の `TIME-OUT AFTER`、その単位の設定のしかた、実行が止まる場合。
+- [画面の `ACCEPT`](using/screens.md)：Micro Focus の `TIME-OUT AFTER`、その単位の設定のしかた、実行が止まる場合。Tab、Backtab、矢印、Home、End、Undo の行き先と、まだないキー。
 - [other results](using/other-results.md)：どのプログラムが以前の Cobaltite と違うものを計算し、書き、表示するか、そして何をするか。
 - [directives](using/directives.md)：Micro Focus の指令やその値が拒否されるとき、何を直し、何を設定するか。`LINKAGE` の項目の部分参照がどこまで届くか（`SSRANGE`）と、`NATIVE"EBCDIC"` がどの順序で比較し、整列するかも。
 - [指令と結果](using/directive-results.md)：指令のために以前の Cobaltite と結果が変わる Micro Focus のプログラムと、その対処。
@@ -51,7 +52,7 @@
 - [コンパイルしたプログラム](using/compiled.md)：`cobaltite compile` で作ったプログラムが止まるか、古い版と違うものを表示する理由と、対処。
 - [自分の添字を変える `STRING`、`UNSTRING`、`INSPECT`](using/string-subscripts.md)：結果が古い版と違う理由と、書き方。
 - [自分の添字を変える `MOVE`（`CORRESPONDING` を含む）と `INITIALIZE`](using/move-subscripts.md)：結果が古い版と違う理由、止まるもの、書き方。
-- [`RECORD VARYING` があるときの `READ INTO`](using/read-into.md)：結果が古い版と違う理由と、書き方や設定。
+- [`READ INTO`](using/read-into.md)：結果が古い版と違う理由と、書き方や設定。
 - [Micro Focus のファイル](using/files.md)：フォルダーに対する `OPEN OUTPUT` の状態と、`WRITE ADVANCING` が拒否されたときに何を書くか、`SORT`、`MERGE`、2 度目の `OPEN` がどの `USE` の手続きを実行するか、相対レコード 0 と `NOT OPTIONAL` のある `OPEN EXTEND` の状態、どのファイルの文で実行が終わるか。
 - [Micro Focus の `RECORD DELIMITER`](using/record-delimiter.md)：プログラムが `UFI053` で止まる理由と、書き方や設定。
 - [Micro Focus の副キーの抑制される値](using/sparse-keys.md)：`SUPPRESS` の動作と、プログラムが `UFI057`、`UFI058` で止まる理由。
@@ -71,6 +72,7 @@
 - [ファイル状態](using/file-statuses.md)：Micro Focus のどのファイル状態が古い版と違うか、`OPEN` や `REWRITE` でプログラムが止まるときに何をするか。
 - [レポート名を書いた `GENERATE`](using/report-totals.md)：レポートの合計が古い版と違う理由、DETAIL が二つ以上あるプログラムが拒否される理由と、書き方、二つのレポートにある同じ名前の集団の示し方。
 - [自分の規則ファイル](using/rule-files.md)：Cobaltite の知らないリリース、リリースごとの規則、指令の加え方と、規則の出どころ。
+- [Hitachi COBOL2002 のプログラム](using/hitachi.md)：`run`、`compile`、`java` がどう扱うか。
 - [上書きするファイル](using/written-files.md)：`-o` がどのファイルを上書きするか、コマンドが書き込みを拒否したときに何をするか。
 - [formatter](using/formatter.md)：レイアウトだけを変える `cobaltite format`。
 - [lint](using/lint.md)：`cobaltite lint` とそのルール、コード、抑止。

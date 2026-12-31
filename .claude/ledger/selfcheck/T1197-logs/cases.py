@@ -44,6 +44,8 @@ F={
 'Link':('01 X pic x(5).','','call "u" using X',['X']),
 'SM':('01 A pic x(170).\n01 B pic x(5).','01 S.\n 02 line 1 column 1 pic x(170) to A.\n 02 line 5 column 1 pic x(5) to B.','display S accept S',['A1!A(1:5)','A80!A(80:1)','A81!A(81:5)','A101!A(101:5)','B']),
 'SMx':('01 A pic x(170).\n01 B pic x(5).','01 S.\n 02 line 1 column 1 pic x(170) using A.\n 02 line 5 column 1 pic x(5) to B.','move all "x" to A(1:100) display S accept S',['A1!A(1:5)','A80!A(80:1)','A81!A(81:5)','A101!A(101:5)','B']),
+'SM1':('01 A pic x(170).','01 S.\n 02 line 1 column 1 pic x(170) to A.','display S accept S',['A1!A(1:5)','A81!A(81:5)']),
+'Sc1':('01 A pic x(5).','01 S.\n 02 line 1 column 1 pic x(5) to A.','display S accept S',['A']),'Sc2':(ab,scr(),'display S accept S',['A','B']),
 'Su':('01 A pic x(10) value "Tokyo".','01 S.\n 02 line 1 column 1 pic x(10) using A.','display S accept S',['A']),
 'Sord':(ab,'01 S.\n 02 line 3 column 1 pic x(5) to A.\n 02 line 1 column 1 pic x(5) to B.','display S accept S',['A','B']),
 }
@@ -51,7 +53,7 @@ def program(fr,exp):
     ws,ss,st,items=F[fr]; cur=';C=' in exp
     src='identification division.\nprogram-id. t.\n'
     if cur: src+='environment division.\nconfiguration section.\nspecial-names.\n    cursor is C.\n'
-    src+='data division.\nworking-storage section.\n'+ws+'\n'+('01 C pic 9(4) value 0101.\n' if cur else '')
+    src+='data division.\nworking-storage section.\n'+ws+'\n'+(f'01 C pic 9(4) value {"0104" if fr in ("Sc1","Sc2") else "0101"}.\n' if cur else '')
     shown=[]
     for i in items:
         if ':' in i and '!' not in i: shown.append(('X','Y'))

@@ -70,7 +70,6 @@ display g i h j
 --- out
 3333
 === WHN-006 IBM
---- java defect
 01 t value "13542".
    02 c pic 9 occurs 5.
 01 st.

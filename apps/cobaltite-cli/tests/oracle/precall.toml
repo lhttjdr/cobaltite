@@ -1,0 +1,85 @@
+format = 1
+# The same as with the database: `sets` has what comes back.
+other-sql = { sqlcode = 0 }
+
+[[sql]]
+statement = "CALL CBL_PC_SET(:A)"
+repeat = true
+sqlcode = 0
+sets = { A = "new" }
+
+[[sql]]
+statement = "CALL CBL_PC_ADD(:A)"
+repeat = true
+sqlcode = 0
+sets = { A = "zzx" }
+
+[[sql]]
+statement = "CALL CBL_PC_NUL(:A)"
+repeat = true
+sqlcode = 0
+sets = { A = { null = true } }
+
+[[sql]]
+statement = "CALL CBL_PC_NUL(:V:I)"
+repeat = true
+sqlcode = 0
+sets = { V = { null = true } }
+
+[[sql]]
+statement = "CALL CBL_PC_N(:A,:B)"
+repeat = true
+sqlcode = 0
+sets = { M = 8 }
+
+[[sql]]
+statement = "CALL CBL_PC_F(:A) INTO :B"
+repeat = true
+sqlcode = 0
+sets = { M = 14 }
+
+[[sql]]
+statement = "CALL CBL_PC_IN(:A)"
+repeat = true
+sqlcode = 0
+
+[[sql]]
+statement = "CALL CBL_PC_IN(:V:I)"
+repeat = true
+sqlcode = 0
+
+[[sql]]
+statement = "EXECUTE BEGIN CBL_PC_IN(:V:I); END;"
+repeat = true
+sqlcode = 0
+
+[[sql]]
+statement = "EXECUTE BEGIN CBL_PC_IN(:V); END;"
+repeat = true
+sqlcode = 0
+
+[[sql]]
+statement = "CALL CBL_PC_IN(:V)"
+repeat = true
+sqlcode = 0
+
+[[sql]]
+statement = "EXECUTE BEGIN CBL_PC_IN(:VC); END;"
+repeat = true
+sqlcode = 0
+
+[[sql]]
+statement = "CALL CBL_PC_IN(:VC)"
+repeat = true
+sqlcode = 0
+
+[[sql]]
+statement = "BEGIN CBL_PC_SET(:A); END;"
+repeat = true
+sqlcode = 0
+sets = { A = "new" }
+
+[[sql]]
+statement = "CALL CBL_PC_NOSUCH(:A)"
+repeat = true
+sqlcode = -6576

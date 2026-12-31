@@ -1,0 +1,591 @@
+pool-run: 5 runs are under way on each machine; waiting for a place
+pool-run: running now
+pool-run: took i-0d1bd53cba1272875 (4 other runs there)
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 286 filtered out; finished in 0.00s
+
+pool-run: waiting for a place to build (others wait too)
+pool-run: building now
+warning: unnecessary parentheses around `if` condition
+   --> crates/cobaltite-semantics/src/given.rs:208:46
+    |
+208 |     (0..model.programs.len()).filter(|&i| if (std::env::var("MUT").as_deref() == Ok("12") && true) { i == id } else { outermost(i) ...
+    |                                              ^                                                   ^
+    |
+    = note: `#[warn(unused_parens)]` (part of `#[warn(unused)]`) on by default
+help: remove these parentheses
+    |
+208 -     (0..model.programs.len()).filter(|&i| if (std::env::var("MUT").as_deref() == Ok("12") && true) { i == id } else { outermost(i) == own }).collect()
+208 +     (0..model.programs.len()).filter(|&i| if std::env::var("MUT").as_deref() == Ok("12") && true { i == id } else { outermost(i) == own }).collect()
+    |
+
+warning: `cobaltite-semantics` (lib) generated 1 warning (run `cargo fix --lib -p cobaltite-semantics` to apply 1 suggestion)
+warning: unnecessary parentheses around `if` condition
+  --> crates/cobaltite-ir/src/reach.rs:59:85
+   |
+59 | ...r(function).parameters.iter().skip(if (std::env::var("MUT").as_deref() == Ok("10") && true) { 0 } else { a.arguments.len() }).fil...
+   |                                          ^                                                   ^
+   |
+   = note: `#[warn(unused_parens)]` (part of `#[warn(unused)]`) on by default
+help: remove these parentheses
+   |
+59 -         let left_out: Vec<sem::ItemId> = header(function).parameters.iter().skip(if (std::env::var("MUT").as_deref() == Ok("10") && true) { 0 } else { a.arguments.len() }).filter_map(|q| q.item).collect();
+59 +         let left_out: Vec<sem::ItemId> = header(function).parameters.iter().skip(if std::env::var("MUT").as_deref() == Ok("10") && true { 0 } else { a.arguments.len() }).filter_map(|q| q.item).collect();
+   |
+
+warning: unnecessary parentheses around `if` condition
+  --> crates/cobaltite-ir/src/reach.rs:81:81
+   |
+81 | ...tem), size: layout.size as usize + if (std::env::var("MUT").as_deref() == Ok("11") && true) { 0 } else { more }, ..hidden(&name.n...
+   |                                          ^                                                   ^
+   |
+help: remove these parentheses
+   |
+81 -         Ok(Some(Place { area, item: Some(item), size: layout.size as usize + if (std::env::var("MUT").as_deref() == Ok("11") && true) { 0 } else { more }, ..hidden(&name.node.all_text(), record + layout.offset as usize, 0) }))
+81 +         Ok(Some(Place { area, item: Some(item), size: layout.size as usize + if std::env::var("MUT").as_deref() == Ok("11") && true { 0 } else { more }, ..hidden(&name.node.all_text(), record + layout.offset as usize, 0) }))
+   |
+
+warning: `cobaltite-ir` (lib) generated 2 warnings (run `cargo fix --lib -p cobaltite-ir` to apply 2 suggestions)
+    Finished `test` profile [optimized] target(s) in 1m 29s
+  Executable tests/call_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/a39a9dc1ddfd1ea7/out/call_cases-a39a9dc1ddfd1ea7)
+  Executable tests/user_function_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/b3b8c2ced5fbbbe4/out/user_function_cases-b3b8c2ced5fbbbe4)
+warning: unnecessary parentheses around `if` condition
+   --> crates/cobaltite-semantics/src/given.rs:208:46
+    |
+208 |     (0..model.programs.len()).filter(|&i| if (std::env::var("MUT").as_deref() == Ok("12") && true) { i == id } else { outermost(i) ...
+    |                                              ^                                                   ^
+    |
+    = note: `#[warn(unused_parens)]` (part of `#[warn(unused)]`) on by default
+help: remove these parentheses
+    |
+208 -     (0..model.programs.len()).filter(|&i| if (std::env::var("MUT").as_deref() == Ok("12") && true) { i == id } else { outermost(i) == own }).collect()
+208 +     (0..model.programs.len()).filter(|&i| if std::env::var("MUT").as_deref() == Ok("12") && true { i == id } else { outermost(i) == own }).collect()
+    |
+
+warning: `cobaltite-semantics` (lib) generated 1 warning (run `cargo fix --lib -p cobaltite-semantics` to apply 1 suggestion)
+warning: unnecessary parentheses around `if` condition
+  --> crates/cobaltite-ir/src/reach.rs:59:85
+   |
+59 | ...r(function).parameters.iter().skip(if (std::env::var("MUT").as_deref() == Ok("10") && true) { 0 } else { a.arguments.len() }).fil...
+   |                                          ^                                                   ^
+   |
+   = note: `#[warn(unused_parens)]` (part of `#[warn(unused)]`) on by default
+help: remove these parentheses
+   |
+59 -         let left_out: Vec<sem::ItemId> = header(function).parameters.iter().skip(if (std::env::var("MUT").as_deref() == Ok("10") && true) { 0 } else { a.arguments.len() }).filter_map(|q| q.item).collect();
+59 +         let left_out: Vec<sem::ItemId> = header(function).parameters.iter().skip(if std::env::var("MUT").as_deref() == Ok("10") && true { 0 } else { a.arguments.len() }).filter_map(|q| q.item).collect();
+   |
+
+warning: unnecessary parentheses around `if` condition
+  --> crates/cobaltite-ir/src/reach.rs:81:81
+   |
+81 | ...tem), size: layout.size as usize + if (std::env::var("MUT").as_deref() == Ok("11") && true) { 0 } else { more }, ..hidden(&name.n...
+   |                                          ^                                                   ^
+   |
+help: remove these parentheses
+   |
+81 -         Ok(Some(Place { area, item: Some(item), size: layout.size as usize + if (std::env::var("MUT").as_deref() == Ok("11") && true) { 0 } else { more }, ..hidden(&name.node.all_text(), record + layout.offset as usize, 0) }))
+81 +         Ok(Some(Place { area, item: Some(item), size: layout.size as usize + if std::env::var("MUT").as_deref() == Ok("11") && true { 0 } else { more }, ..hidden(&name.node.all_text(), record + layout.offset as usize, 0) }))
+   |
+
+warning: `cobaltite-ir` (lib) generated 2 warnings (run `cargo fix --lib -p cobaltite-ir` to apply 2 suggestions)
+    Finished `test` profile [optimized] target(s) in 0.11s
+     Running tests/user_function_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/b3b8c2ced5fbbbe4/out/user_function_cases-b3b8c2ced5fbbbe4)
+
+running 31 tests
+test every_statement_is_decided ... ok
+test rows_and_tests ... ok
+test definition_in_a_copy_file ... ok
+test unit_test_and_coverage ... ok
+test graph_and_lint ... ok
+   Compiling serde_core v1.0.230
+   Compiling aho-corasick v1.1.5
+test analyses_of_a_call_in_a_function ... ok
+test java_refuses_functions ... ok
+test check_tells_errors_of_the_source ... ok
+   Compiling regex-automata v0.4.19
+   Compiling serde v1.0.230
+   Compiling serde_json v1.0.157
+   Compiling cobaltite-rules v0.1.0 (/home/ubuntu/src/crates/cobaltite-rules)
+   Compiling postcard v1.2.0
+   Compiling regex v1.13.2
+   Compiling cobaltite-plsql v0.1.0 (/home/ubuntu/src/crates/cobaltite-plsql)
+   Compiling cobaltite-runtime v0.1.0 (/home/ubuntu/src/crates/cobaltite-runtime)
+test dialects_and_releases ... ok
+   Compiling cobaltite-mcs v0.1.0 (/home/ubuntu/src/crates/cobaltite-mcs)
+   Compiling cobaltite-console v0.1.0 (/home/ubuntu/src/crates/cobaltite-console)
+   Compiling cobaltite-description v0.1.0 (/home/ubuntu/src/crates/cobaltite-description)
+   Compiling cobaltite-native v0.1.0 (/home/ubuntu/src/crates/cobaltite-native)
+    Finished `dev` profile [optimized] target(s) in 33.42s
+test a_function_calls_a_program_of_another_source ... ok
+test a_program_with_redefined_parameters_beside_a_function ... ok
+test a_function_is_no_program ... ok
+test what_a_function_cannot_have_yet ... ok
+test a_function_reached_again ... ok
+test unknown_bytes_of_an_argument ... ok
+test header_and_end ... ok
+test guide_on_functions ... ok
+test definitions_not_yet ... ok
+test a_packed_parameter_with_a_digit_in_its_half_byte_hrlhlhclanu942_hrlhlhdpf60ru033 ... ok
+test registers_beside_a_function ... ok
+test a_function_calls_a_program ... ok
+test state ... ok
+test parameters_and_results_not_yet ... ok
+test beyond_a_parameter ... ok
+test statements_of_a_function ... ok
+test definitions_and_names ... ok
+test results ... ok
+test return_code_behind_a_function_which_calls ... ok
+test places_not_yet ... ok
+test what_a_called_program_can_change ... FAILED
+test arguments ... ok
+
+failures:
+
+---- what_a_called_program_can_change stdout ----
+
+thread 'what_a_called_program_can_change' (106312) panicked at apps/cobaltite-cli/tests/user_function_cases.rs:246:5:
+8 of 48 programs:
+MUF-340, MF: run does not refuse it: Some(1)
+
+m.cbl:1:2: not supported: the option EXTINDEX, which none of the 430 pages of the directives of Visual COBOL 11.0 has (HRCDRHCDIR01), nor its contents
+
+
+MUF-340, MF: compile does not refuse it: Some(1)
+
+m.cbl:1:2: not supported: the option EXTINDEX, which none of the 430 pages of the directives of Visual COBOL 11.0 has (HRCDRHCDIR01), nor its contents
+
+
+MUF-340, MF: check --for does not tell it: [Object {"id": String("check.unsupported.feature"), "kind": String("uncertain"), "position": Object {"column": Number(2), "copy": Array [], "end_column": Number(13), "end_line": Number(1), "file": String("m.cbl"), "line": Number(1)}, "severity": String("warning"), "text": String("not supported: the option EXTINDEX, which none of the 430 pages of the directives of Visual COBOL 11.0 has (HRCDRHCDIR01), nor its contents")}, Object {"id": String("run.program.not-executable"), "kind": String("not-executable"), "position": Object {"column": Number(2), "copy": Array [], "file": String("m.cbl"), "line": Number(1)}, "refused_by": Array [String("run"), String("compile")], "severity": String("error"), "text": String("not supported: the option EXTINDEX, which none of the 430 pages of the directives of Visual COBOL 11.0 has (HRCDRHCDIR01), nor its contents")}]: Some(1)
+
+m.cbl:1:2: not supported: the option EXTINDEX, which none of the 430 pages of the directives of Visual COBOL 11.0 has (HRCDRHCDIR01), nor its contents
+
+
+MUF-340, MF: java: Some(1)
+
+m.cbl:1:2: not supported: the option EXTINDEX, which none of the 430 pages of the directives of Visual COBOL 11.0 has (HRCDRHCDIR01), nor its contents
+
+
+MUF-344, MF: run: Some(1)
+
+m.cbl:1:2: not supported: the option EXTINDEX, which none of the 430 pages of the directives of Visual COBOL 11.0 has (HRCDRHCDIR01), nor its contents
+
+
+MUF-344, MF: compile: Some(1)
+
+m.cbl:1:2: not supported: the option EXTINDEX, which none of the 430 pages of the directives of Visual COBOL 11.0 has (HRCDRHCDIR01), nor its contents
+
+
+MUF-344, MF: check --for refuses it: [Object {"id": String("check.unsupported.feature"), "kind": String("uncertain"), "position": Object {"column": Number(2), "copy": Array [], "end_column": Number(13), "end_line": Number(1), "file": String("m.cbl"), "line": Number(1)}, "severity": String("warning"), "text": String("not supported: the option EXTINDEX, which none of the 430 pages of the directives of Visual COBOL 11.0 has (HRCDRHCDIR01), nor its contents")}, Object {"id": String("run.program.not-executable"), "kind": String("not-executable"), "position": Object {"column": Number(2), "copy": Array [], "file": String("m.cbl"), "line": Number(1)}, "refused_by": Array [String("run"), String("compile")], "severity": String("error"), "text": String("not supported: the option EXTINDEX, which none of the 430 pages of the directives of Visual COBOL 11.0 has (HRCDRHCDIR01), nor its contents")}]: Some(1)
+
+m.cbl:1:2: not supported: the option EXTINDEX, which none of the 430 pages of the directives of Visual COBOL 11.0 has (HRCDRHCDIR01), nor its contents
+
+
+MUF-344, MF: java: Some(1)
+
+m.cbl:1:2: not supported: the option EXTINDEX, which none of the 430 pages of the directives of Visual COBOL 11.0 has (HRCDRHCDIR01), nor its contents
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    what_a_called_program_can_change
+
+test result: FAILED. 30 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 44.13s
+
+error: test failed, to rerun pass `-p cobaltite-cli --test user_function_cases`
+error: 1 target failed:
+    `-p cobaltite-cli --test user_function_cases`
+208 +     (0..model.programs.len()).filter(|&i| if std::env::var("MUT").as_deref() == Ok("12") && true { i == id } else { outermost(i) == own }).collect()
+    |
+
+warning: `cobaltite-semantics` (lib) generated 1 warning (run `cargo fix --lib -p cobaltite-semantics` to apply 1 suggestion)
+warning: unnecessary parentheses around `if` condition
+  --> crates/cobaltite-ir/src/reach.rs:59:85
+   |
+59 | ...r(function).parameters.iter().skip(if (std::env::var("MUT").as_deref() == Ok("10") && true) { 0 } else { a.arguments.len() }).fil...
+   |                                          ^                                                   ^
+   |
+   = note: `#[warn(unused_parens)]` (part of `#[warn(unused)]`) on by default
+help: remove these parentheses
+   |
+59 -         let left_out: Vec<sem::ItemId> = header(function).parameters.iter().skip(if (std::env::var("MUT").as_deref() == Ok("10") && true) { 0 } else { a.arguments.len() }).filter_map(|q| q.item).collect();
+59 +         let left_out: Vec<sem::ItemId> = header(function).parameters.iter().skip(if std::env::var("MUT").as_deref() == Ok("10") && true { 0 } else { a.arguments.len() }).filter_map(|q| q.item).collect();
+   |
+
+warning: unnecessary parentheses around `if` condition
+  --> crates/cobaltite-ir/src/reach.rs:81:81
+   |
+81 | ...tem), size: layout.size as usize + if (std::env::var("MUT").as_deref() == Ok("11") && true) { 0 } else { more }, ..hidden(&name.n...
+   |                                          ^                                                   ^
+   |
+help: remove these parentheses
+   |
+81 -         Ok(Some(Place { area, item: Some(item), size: layout.size as usize + if (std::env::var("MUT").as_deref() == Ok("11") && true) { 0 } else { more }, ..hidden(&name.node.all_text(), record + layout.offset as usize, 0) }))
+81 +         Ok(Some(Place { area, item: Some(item), size: layout.size as usize + if std::env::var("MUT").as_deref() == Ok("11") && true { 0 } else { more }, ..hidden(&name.node.all_text(), record + layout.offset as usize, 0) }))
+   |
+
+warning: `cobaltite-ir` (lib) generated 2 warnings (run `cargo fix --lib -p cobaltite-ir` to apply 2 suggestions)
+    Finished `test` profile [optimized] target(s) in 0.13s
+     Running tests/call_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/a39a9dc1ddfd1ea7/out/call_cases-a39a9dc1ddfd1ea7)
+
+running 1 test
+    Finished `dev` profile [optimized] target(s) in 0.11s
+2 of 167 cases (COBALTITE_CASES)
+test shared_storage_cases ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 8 filtered out; finished in 6.96s
+
+=== MUT 1
+      1 20 of 48 programs
+      1 MUF-340, MF: check --for does not tell it: 
+      1 MUF-340, MF: compile does not refuse it: 
+      1 MUF-340, MF: java: 
+      1 MUF-340, MF: run does not refuse it: 
+      3 MUF-344, MF: check --for refuses it: 
+      3 MUF-344, MF: compile: 
+      3 MUF-344, MF: java: 
+      3 MUF-344, MF: run: 
+      1 MUF-356, MF: check --for refuses it: 
+      1 MUF-356, MF: compile: 
+      1 MUF-356, MF: java: 
+      1 MUF-356, MF: run: 
+      1 test result: FAILED. 5 passed; 1 failed; 0 ignored; 0 measured; 25 filtered out; finished in 6.50s
+=== MUT 2
+      1 20 of 48 programs
+      1 MUF-340, MF: check --for does not tell it: 
+      1 MUF-340, MF: compile does not refuse it: 
+      1 MUF-340, MF: java: 
+      1 MUF-340, MF: run does not refuse it: 
+      1 MUF-344, MF: check --for refuses it: 
+      1 MUF-344, MF: compile: 
+      1 MUF-344, MF: java: 
+      1 MUF-344, MF: run: 
+      3 MUF-362, MF: check --for refuses it: 
+      3 MUF-362, MF: compile: 
+      3 MUF-362, MF: java: 
+      3 MUF-362, MF: run: 
+      1 test result: FAILED. 5 passed; 1 failed; 0 ignored; 0 measured; 25 filtered out; finished in 8.41s
+=== MUT 3
+      1 8 of 48 programs
+      1 MUF-340, MF: check --for does not tell it: 
+      1 MUF-340, MF: compile does not refuse it: 
+      1 MUF-340, MF: java: 
+      1 MUF-340, MF: run does not refuse it: 
+      1 MUF-344, MF: check --for refuses it: 
+      1 MUF-344, MF: compile: 
+      1 MUF-344, MF: java: 
+      1 MUF-344, MF: run: 
+      1 test result: FAILED. 5 passed; 1 failed; 0 ignored; 0 measured; 25 filtered out; finished in 7.94s
+=== MUT 4
+      1 26 of 48 programs
+      1 MUF-340, MF: check --for does not tell it: 
+      1 MUF-340, MF: compile does not refuse it: 
+      1 MUF-340, MF: java: 
+      1 MUF-340, MF: run does not refuse it: 
+      6 MUF-343, MF: check --for does not tell it: 
+      6 MUF-343, MF: compile does not refuse it: 
+      6 MUF-343, MF: run does not refuse it: 
+      1 MUF-344, MF: check --for refuses it: 
+      1 MUF-344, MF: compile: 
+      1 MUF-344, MF: java: 
+      1 MUF-344, MF: run: 
+      1 test result: FAILED. 5 passed; 1 failed; 0 ignored; 0 measured; 25 filtered out; finished in 5.69s
+=== MUT 5
+      1 3 of 21 programs
+      1 8 of 48 programs
+      1 MUF-340, MF: check --for does not tell it: 
+      1 MUF-340, MF: compile does not refuse it: 
+      1 MUF-340, MF: java: 
+      1 MUF-340, MF: run does not refuse it: 
+      1 MUF-344, MF: check --for refuses it: 
+      1 MUF-344, MF: compile: 
+      1 MUF-344, MF: java: 
+      1 MUF-344, MF: run: 
+      1 MUF-361, MF: check --for does not tell it: 
+      1 MUF-361, MF: compile does not refuse it: 
+      1 MUF-361, MF: run does not refuse it: 
+      1 test result: FAILED. 4 passed; 2 failed; 0 ignored; 0 measured; 25 filtered out; finished in 3.11s
+=== MUT 6
+      1 32 of 48 programs
+      5 MUF-340, MF: check --for does not tell it: 
+      5 MUF-340, MF: compile does not refuse it: 
+      1 MUF-340, MF: java: 
+      5 MUF-340, MF: run does not refuse it: 
+      4 MUF-341, MF: check --for does not tell it: 
+      4 MUF-341, MF: compile does not refuse it: 
+      4 MUF-341, MF: run does not refuse it: 
+      1 MUF-344, MF: check --for refuses it: 
+      1 MUF-344, MF: compile: 
+      1 MUF-344, MF: java: 
+      1 MUF-344, MF: run: 
+      1 test result: FAILED. 5 passed; 1 failed; 0 ignored; 0 measured; 25 filtered out; finished in 3.34s
+=== MUT 7
+      1 20 of 48 programs
+      1 24 of 21 programs
+      1 MUF-340, MF: check --for does not tell it: 
+      1 MUF-340, MF: compile does not refuse it: 
+      1 MUF-340, MF: java: 
+      1 MUF-340, MF: run does not refuse it: 
+      1 MUF-344, MF: check --for refuses it: 
+      1 MUF-344, MF: compile: 
+      1 MUF-344, MF: java: 
+      1 MUF-344, MF: run: 
+      4 MUF-356, MF: check --for does not tell it: 
+      4 MUF-356, MF: compile does not refuse it: 
+      4 MUF-356, MF: run does not refuse it: 
+      8 MUF-360, MF: check --for does not tell it: 
+      8 MUF-360, MF: compile does not refuse it: 
+      8 MUF-360, MF: run does not refuse it: 
+      1 test result: FAILED. 4 passed; 2 failed; 0 ignored; 0 measured; 25 filtered out; finished in 3.75s
+=== MUT 8
+      1 12 of 48 programs
+      1 MUF-340, MF: check --for does not tell it: 
+      1 MUF-340, MF: compile does not refuse it: 
+      1 MUF-340, MF: java: 
+      1 MUF-340, MF: run does not refuse it: 
+      1 MUF-344, MF: check --for refuses it: 
+      1 MUF-344, MF: compile: 
+      1 MUF-344, MF: java: 
+      1 MUF-344, MF: run: 
+      1 MUF-356, MF: check --for refuses it: 
+      1 MUF-356, MF: compile: 
+      1 MUF-356, MF: java: 
+      1 MUF-356, MF: run: 
+      1 test result: FAILED. 5 passed; 1 failed; 0 ignored; 0 measured; 25 filtered out; finished in 3.18s
+=== MUT 9
+      1 14 of 48 programs
+      1 MUF-340, MF: check --for does not tell it: 
+      1 MUF-340, MF: compile does not refuse it: 
+      1 MUF-340, MF: java: 
+      1 MUF-340, MF: run does not refuse it: 
+      1 MUF-344, MF: check --for refuses it: 
+      1 MUF-344, MF: compile: 
+      1 MUF-344, MF: java: 
+      1 MUF-344, MF: run: 
+      2 MUF-358, MF: check --for does not tell it: 
+      2 MUF-358, MF: compile does not refuse it: 
+      2 MUF-358, MF: run does not refuse it: 
+      1 test result: FAILED. 5 passed; 1 failed; 0 ignored; 0 measured; 25 filtered out; finished in 2.83s
+=== MUT 10
+      1 12 of 48 programs
+      1 MUF-340, MF: check --for does not tell it: 
+      1 MUF-340, MF: compile does not refuse it: 
+      1 MUF-340, MF: java: 
+      1 MUF-340, MF: run does not refuse it: 
+      2 MUF-344, MF: check --for refuses it: 
+      2 MUF-344, MF: compile: 
+      2 MUF-344, MF: java: 
+      2 MUF-344, MF: run: 
+      1 test result: FAILED. 5 passed; 1 failed; 0 ignored; 0 measured; 25 filtered out; finished in 3.30s
+=== MUT 11
+      1 8 of 48 programs
+      1 MUF-340, MF: check --for does not tell it: 
+      1 MUF-340, MF: compile does not refuse it: 
+      1 MUF-340, MF: java: 
+      1 MUF-340, MF: run does not refuse it: 
+      1 MUF-344, MF: check --for refuses it: 
+      1 MUF-344, MF: compile: 
+      1 MUF-344, MF: java: 
+      1 MUF-344, MF: run: 
+      1 test result: FAILED. 5 passed; 1 failed; 0 ignored; 0 measured; 25 filtered out; finished in 2.79s
+=== MUT 12
+      1 14 of 48 programs
+      1 MUF-340, MF: check --for does not tell it: 
+      1 MUF-340, MF: compile does not refuse it: 
+      1 MUF-340, MF: java: 
+      1 MUF-340, MF: run does not refuse it: 
+      1 MUF-343, MF: check --for does not tell it: 
+      1 MUF-343, MF: compile does not refuse it: 
+      1 MUF-343, MF: run does not refuse it: 
+      1 MUF-344, MF: check --for refuses it: 
+      1 MUF-344, MF: compile: 
+      1 MUF-344, MF: java: 
+      1 MUF-344, MF: run: 
+      1 MUF-358, MF: check --for does not tell it: 
+      1 MUF-358, MF: compile does not refuse it: 
+      1 MUF-358, MF: run does not refuse it: 
+      1 test result: FAILED. 5 passed; 1 failed; 0 ignored; 0 measured; 25 filtered out; finished in 3.41s
+=== MUT 13
+      1 16 of 48 programs
+      1 MUF-340, MF: check --for does not tell it: 
+      1 MUF-340, MF: compile does not refuse it: 
+      1 MUF-340, MF: java: 
+      1 MUF-340, MF: run does not refuse it: 
+      1 MUF-344, MF: check --for refuses it: 
+      1 MUF-344, MF: compile: 
+      1 MUF-344, MF: java: 
+      1 MUF-344, MF: run: 
+      1 MUF-345, MF: check --for refuses it: 
+      1 MUF-345, MF: compile: 
+      1 MUF-345, MF: java: 
+      1 MUF-345, MF: run: 
+      1 MUF-362, MF: check --for refuses it: 
+      1 MUF-362, MF: compile: 
+      1 MUF-362, MF: java: 
+      1 MUF-362, MF: run: 
+      1 test result: FAILED. 5 passed; 1 failed; 0 ignored; 0 measured; 25 filtered out; finished in 2.70s
+=== MUT 14
+      1 24 of 48 programs
+      1 MUF-340, MF: check --for does not tell it: 
+      1 MUF-340, MF: compile does not refuse it: 
+      1 MUF-340, MF: java: 
+      1 MUF-340, MF: run does not refuse it: 
+      1 MUF-344, MF: check --for refuses it: 
+      1 MUF-344, MF: compile: 
+      1 MUF-344, MF: java: 
+      1 MUF-344, MF: run: 
+      4 MUF-362, MF: check --for refuses it: 
+      4 MUF-362, MF: compile: 
+      4 MUF-362, MF: java: 
+      4 MUF-362, MF: run: 
+      1 test result: FAILED. 5 passed; 1 failed; 0 ignored; 0 measured; 25 filtered out; finished in 3.22s
+=== MUT 15
+      1 24 of 31 programs
+      1 32 of 48 programs
+      1 8 of 36 programs
+      1 MUF-078, MF: run: 
+      1 MUF-078, MF: the compiled program: 
+      3 MUF-330, MF: run: 
+      3 MUF-330, MF: the compiled program: 
+      2 MUF-331, MF: run: 
+      2 MUF-331, MF: the compiled program: 
+      1 MUF-332, MF: run: 
+      1 MUF-332, MF: the compiled program: 
+      1 MUF-335, MF: run: 
+      1 MUF-335, MF: the compiled program: 
+      3 MUF-336, MF: run: 
+      3 MUF-336, MF: the compiled program: 
+      1 MUF-339, MF: run: 
+      1 MUF-339, MF: the compiled program: 
+      1 MUF-340, MF: check --for does not tell it: 
+      1 MUF-340, MF: compile does not refuse it: 
+      1 MUF-340, MF: java: 
+      1 MUF-340, MF: run does not refuse it: 
+      1 MUF-340, MF: run: 
+      1 MUF-340, MF: the compiled program: 
+      1 MUF-344, MF: check --for refuses it: 
+      1 MUF-344, MF: compile: 
+      1 MUF-344, MF: java: 
+      1 MUF-344, MF: run: 
+      5 MUF-345, MF: run: 
+      5 MUF-345, MF: the compiled program: 
+      3 MUF-349, MF: run: 
+      3 MUF-349, MF: the compiled program: 
+      2 MUF-356, MF: run: 
+      2 MUF-356, MF: the compiled program: 
+      4 MUF-362, MF: run: 
+      4 MUF-362, MF: the compiled program: 
+      1 MUF-363, MF: run: 
+      1 MUF-363, MF: the compiled program: 
+      1 test result: FAILED. 2 passed; 4 failed; 0 ignored; 0 measured; 25 filtered out; finished in 4.56s
+=== MUT 16
+      1 8 of 48 programs
+      1 MUF-340, MF: check --for does not tell it: 
+      1 MUF-340, MF: compile does not refuse it: 
+      1 MUF-340, MF: java: 
+      1 MUF-340, MF: run does not refuse it: 
+      1 MUF-344, MF: check --for refuses it: 
+      1 MUF-344, MF: compile: 
+      1 MUF-344, MF: java: 
+      1 MUF-344, MF: run: 
+      1 test result: FAILED. 5 passed; 1 failed; 0 ignored; 0 measured; 25 filtered out; finished in 4.07s
+=== MUT 17
+      1 4 of 36 programs
+      1 8 of 48 programs
+      1 MUF-340, MF: check --for does not tell it: 
+      1 MUF-340, MF: compile does not refuse it: 
+      1 MUF-340, MF: java: 
+      1 MUF-340, MF: run does not refuse it: 
+      1 MUF-344, MF: check --for refuses it: 
+      1 MUF-344, MF: compile: 
+      1 MUF-344, MF: java: 
+      1 MUF-344, MF: run: 
+      1 MUF-365, MF: run: 
+      3 MUF-365, MF: the compiled program: 
+      1 test result: FAILED. 4 passed; 2 failed; 0 ignored; 0 measured; 25 filtered out; finished in 3.68s
+=== MUT 18
+      1 10 of 36 programs
+      1 10 of 48 programs
+      1 2 of 21 programs
+      1 2 of 31 programs
+      1 MUF-333, MF: run: 
+      1 MUF-333, MF: the compiled program: 
+      1 MUF-340, MF: check --for does not tell it: 
+      1 MUF-340, MF: compile does not refuse it: 
+      1 MUF-340, MF: java: 
+      1 MUF-340, MF: run does not refuse it: 
+      1 MUF-344, MF: check --for refuses it: 
+      1 MUF-344, MF: compile: 
+      1 MUF-344, MF: java: 
+      2 MUF-344, MF: run: 
+      1 MUF-344, MF: the compiled program: 
+      1 MUF-346, MF: run: 
+      1 MUF-346, MF: the compiled program: 
+      4 MUF-348, MF: run: 
+      4 MUF-348, MF: the compiled program: 
+      1 MUF-359, MF: run: 
+      1 MUF-359, MF: the compiled program: 
+      1 test result: FAILED. 2 passed; 4 failed; 0 ignored; 0 measured; 25 filtered out; finished in 3.95s
+=== MUT 19
+      1 4 of 36 programs
+      1 8 of 48 programs
+      1 MUF-340, MF: check --for does not tell it: 
+      1 MUF-340, MF: compile does not refuse it: 
+      1 MUF-340, MF: java: 
+      1 MUF-340, MF: run does not refuse it: 
+      1 MUF-344, MF: check --for refuses it: 
+      1 MUF-344, MF: compile: 
+      1 MUF-344, MF: java: 
+      1 MUF-344, MF: run: 
+      2 MUF-363, MF: run: 
+      2 MUF-363, MF: the compiled program: 
+      1 test result: FAILED. 4 passed; 2 failed; 0 ignored; 0 measured; 25 filtered out; finished in 3.24s
+=== MUT 20
+      1 1 of 36 programs
+      1 8 of 48 programs
+      1 MUF-340, MF: check --for does not tell it: 
+      1 MUF-340, MF: compile does not refuse it: 
+      1 MUF-340, MF: java: 
+      1 MUF-340, MF: run does not refuse it: 
+      1 MUF-344, MF: check --for refuses it: 
+      1 MUF-344, MF: compile: 
+      1 MUF-344, MF: java: 
+      1 MUF-344, MF: run: 
+      1 MUF-348, MF: the compiled program: 
+      1 test result: FAILED. 4 passed; 2 failed; 0 ignored; 0 measured; 25 filtered out; finished in 6.83s
+=== MUT 21
+      1 1 of 36 programs
+      1 8 of 48 programs
+      1 MUF-340, MF: check --for does not tell it: 
+      1 MUF-340, MF: compile does not refuse it: 
+      1 MUF-340, MF: java: 
+      1 MUF-340, MF: run does not refuse it: 
+      1 MUF-344, MF: check --for refuses it: 
+      1 MUF-344, MF: compile: 
+      1 MUF-344, MF: java: 
+      1 MUF-344, MF: run: 
+      1 MUF-365, MF: the compiled program: 
+      1 test result: FAILED. 4 passed; 2 failed; 0 ignored; 0 measured; 25 filtered out; finished in 4.21s
+=== MUT 22
+      1 34 of 36 programs
+      1 8 of 48 programs
+      1 MUF-340, MF: check --for does not tell it: 
+      1 MUF-340, MF: compile does not refuse it: 
+      1 MUF-340, MF: java: 
+      1 MUF-340, MF: run does not refuse it: 
+      1 MUF-344, MF: check --for refuses it: 
+      1 MUF-344, MF: compile: 
+      1 MUF-344, MF: java: 
+      1 MUF-344, MF: run: 
+      8 MUF-346, MF: run: 
+      8 MUF-346, MF: the compiled program: 
+      2 MUF-347, MF: run: 
+      2 MUF-347, MF: the compiled program: 
+      1 MUF-349, MF: run: 
+      1 MUF-349, MF: the compiled program: 
+      2 MUF-363, MF: run: 
+      2 MUF-363, MF: the compiled program: 
+      4 MUF-365, MF: run: 
+      4 MUF-365, MF: the compiled program: 
+      1 test result: FAILED. 4 passed; 2 failed; 0 ignored; 0 measured; 25 filtered out; finished in 5.87s
+pool-run: sccache: Compile requests 33 Cache hits 9 Cache misses 19 Non-cacheable calls 5 

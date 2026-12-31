@@ -1,0 +1,4 @@
+exit Some(3)
+NONE
+R2 is used, but READ left it undefined, as the record of F was shorter
+!IS 

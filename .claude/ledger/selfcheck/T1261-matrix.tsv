@@ -1,0 +1,209 @@
+dialect	USAGE of the group	the item	bytes	run	compiled	Java	check	graph	rows
+RM	BINARY (n)	no USAGE	the bytes of the group	6	read	no: SIGN"EBCDIC"	layout	layout	UBY-001, UBY-002, UBY-006, UBY-011
+RM	BINARY (n)	own USAGE, no number	the configured bytes	6	read	no: SIGN"EBCDIC"	layout	layout	UBY-001, UBY-002, UBY-006, UBY-011
+RM	BINARY (n)	own USAGE and number	its own number	6	read	no: SIGN"EBCDIC"	layout	layout	UBY-001, UBY-002, UBY-006, UBY-011
+RM	BINARY (n)	in a group without USAGE	the bytes of the outer group	6	read	no: SIGN"EBCDIC"	layout	layout	UBY-003
+RM	BINARY (n)	no USAGE, in a nearer group with USAGE and no number	the configured bytes	6	read	no: SIGN"EBCDIC"	layout	layout	UBY-002
+RM	COMP-4 (n)	no USAGE	the bytes of the group	6	read	no: SIGN"EBCDIC"	layout	layout	UBY-004
+RM	COMP-4 (n)	own USAGE, no number	the configured bytes	6	read	no: SIGN"EBCDIC"	layout	layout	UBY-004
+RM	COMP-4 (n)	own USAGE and number	its own number	6	read	no: SIGN"EBCDIC"	layout	layout	UBY-004
+RM	COMP-4 (n)	in a group without USAGE	the bytes of the outer group	6	read	no: SIGN"EBCDIC"	layout	layout	UBY-003
+RM	COMP-4 (n)	no USAGE, in a nearer group with USAGE and no number	the configured bytes	6	read	no: SIGN"EBCDIC"	layout	layout	UBY-002
+RM	COMP-5 (n)	no USAGE	the bytes of the group	6	read	no: SIGN"EBCDIC"	layout	layout	UBY-003
+RM	COMP-5 (n)	own USAGE, no number	the configured bytes	6	read	no: SIGN"EBCDIC"	layout	layout	UBY-003
+RM	COMP-5 (n)	own USAGE and number	its own number	6	read	no: SIGN"EBCDIC"	layout	layout	UBY-003
+RM	COMP-5 (n)	in a group without USAGE	the bytes of the outer group	6	read	no: SIGN"EBCDIC"	layout	layout	UBY-003
+RM	COMP-5 (n)	no USAGE, in a nearer group with USAGE and no number	the configured bytes	6	read	no: SIGN"EBCDIC"	layout	layout	UBY-002
+RM	COMP-1	no USAGE	the bytes of the group	6	read	no: SIGN"EBCDIC"	layout	layout	UBY-005
+RM	COMP-1	own USAGE, no number	the configured bytes	6	read	no: SIGN"EBCDIC"	layout	layout	UBY-005
+RM	COMP-1	own USAGE and number	its own number	6	read	no: SIGN"EBCDIC"	layout	layout	UBY-005
+RM	COMP-1	in a group without USAGE	the bytes of the outer group	6	read	no: SIGN"EBCDIC"	layout	layout	UBY-005
+RM	COMP-1	no USAGE, in a nearer group with USAGE and no number	the configured bytes	6	read	no: SIGN"EBCDIC"	layout	layout	UBY-005
+RM	COMP (n)	no USAGE	as BINARY	6	read	no: SIGN"EBCDIC"	layout	layout	none: the grammar has COMP (n) only for Micro Focus (LRM 12, p. 140)
+RM	COMP (n)	own USAGE, no number	as BINARY	6	read	no: SIGN"EBCDIC"	layout	layout	none: the grammar has COMP (n) only for Micro Focus (LRM 12, p. 140)
+RM	COMP (n)	own USAGE and number	as BINARY	6	read	no: SIGN"EBCDIC"	layout	layout	none: the grammar has COMP (n) only for Micro Focus (LRM 12, p. 140)
+RM	COMP (n)	in a group without USAGE	as BINARY	6	read	no: SIGN"EBCDIC"	layout	layout	none: the grammar has COMP (n) only for Micro Focus (LRM 12, p. 140)
+RM	COMP (n)	no USAGE, in a nearer group with USAGE and no number	as BINARY	6	read	no: SIGN"EBCDIC"	layout	layout	none: the grammar has COMP (n) only for Micro Focus (LRM 12, p. 140)
+MF rule file	BINARY (n)	no USAGE	the bytes of the group	yes	read	yes	layout	layout	UBY-007, UBY-010
+MF rule file	BINARY (n)	own USAGE, no number	the configured bytes	yes	read	yes	layout	layout	UBY-007, UBY-010
+MF rule file	BINARY (n)	own USAGE and number	its own number	yes	read	yes	layout	layout	UBY-007, UBY-010
+MF rule file	BINARY (n)	in a group without USAGE	the bytes of the outer group	yes	read	yes	layout	layout	UBY-007, UBY-010
+MF rule file	BINARY (n)	no USAGE, in a nearer group with USAGE and no number	the configured bytes	yes	read	yes	layout	layout	UBY-007, UBY-010
+MF rule file	COMP-4 (n)	no USAGE	the bytes of the group	yes	read	yes	layout	layout	UBY-007, UBY-010
+MF rule file	COMP-4 (n)	own USAGE, no number	the configured bytes	yes	read	yes	layout	layout	UBY-007, UBY-010
+MF rule file	COMP-4 (n)	own USAGE and number	its own number	yes	read	yes	layout	layout	UBY-007, UBY-010
+MF rule file	COMP-4 (n)	in a group without USAGE	the bytes of the outer group	yes	read	yes	layout	layout	UBY-007, UBY-010
+MF rule file	COMP-4 (n)	no USAGE, in a nearer group with USAGE and no number	the configured bytes	yes	read	yes	layout	layout	UBY-007, UBY-010
+MF rule file	COMP-5 (n)	no USAGE	the bytes of the group	yes	read	yes	layout	layout	UBY-007, UBY-010
+MF rule file	COMP-5 (n)	own USAGE, no number	the configured bytes	yes	read	yes	layout	layout	UBY-007, UBY-010
+MF rule file	COMP-5 (n)	own USAGE and number	its own number	yes	read	yes	layout	layout	UBY-007, UBY-010
+MF rule file	COMP-5 (n)	in a group without USAGE	the bytes of the outer group	yes	read	yes	layout	layout	UBY-007, UBY-010
+MF rule file	COMP-5 (n)	no USAGE, in a nearer group with USAGE and no number	the configured bytes	yes	read	yes	layout	layout	UBY-007, UBY-010
+MF rule file	COMP-1	no USAGE	the bytes of the group	yes	read	yes	layout	layout	none: COMP-1 has no number of bytes with Micro Focus (HRLHLHPDF40Q)
+MF rule file	COMP-1	own USAGE, no number	the configured bytes	yes	read	yes	layout	layout	none: COMP-1 has no number of bytes with Micro Focus (HRLHLHPDF40Q)
+MF rule file	COMP-1	own USAGE and number	its own number	yes	read	yes	layout	layout	none: COMP-1 has no number of bytes with Micro Focus (HRLHLHPDF40Q)
+MF rule file	COMP-1	in a group without USAGE	the bytes of the outer group	yes	read	yes	layout	layout	none: COMP-1 has no number of bytes with Micro Focus (HRLHLHPDF40Q)
+MF rule file	COMP-1	no USAGE, in a nearer group with USAGE and no number	the configured bytes	yes	read	yes	layout	layout	none: COMP-1 has no number of bytes with Micro Focus (HRLHLHPDF40Q)
+MF rule file	COMP (n)	no USAGE	as BINARY	yes	read	yes	layout	layout	UBY-010 (the storage alone, COMP is binary there)
+MF rule file	COMP (n)	own USAGE, no number	as BINARY	yes	read	yes	layout	layout	UBY-010 (the storage alone, COMP is binary there)
+MF rule file	COMP (n)	own USAGE and number	as BINARY	yes	read	yes	layout	layout	UBY-010 (the storage alone, COMP is binary there)
+MF rule file	COMP (n)	in a group without USAGE	as BINARY	yes	read	yes	layout	layout	UBY-010 (the storage alone, COMP is binary there)
+MF rule file	COMP (n)	no USAGE, in a nearer group with USAGE and no number	as BINARY	yes	read	yes	layout	layout	UBY-010 (the storage alone, COMP is binary there)
+MF DIALECT"RM"	BINARY (n)	no USAGE	the bytes of the group	not run	not run	not run	layout	layout	UBY-008
+MF DIALECT"RM"	BINARY (n)	own USAGE, no number	the configured bytes	not run	not run	not run	layout	layout	UBY-008
+MF DIALECT"RM"	BINARY (n)	own USAGE and number	its own number	not run	not run	not run	layout	layout	UBY-008
+MF DIALECT"RM"	BINARY (n)	in a group without USAGE	the bytes of the outer group	not run	not run	not run	layout	layout	UBY-008
+MF DIALECT"RM"	BINARY (n)	no USAGE, in a nearer group with USAGE and no number	the configured bytes	not run	not run	not run	layout	layout	UBY-008
+MF DIALECT"RM"	COMP-4 (n)	no USAGE	the bytes of the group	not run	not run	not run	layout	layout	UBY-008
+MF DIALECT"RM"	COMP-4 (n)	own USAGE, no number	the configured bytes	not run	not run	not run	layout	layout	UBY-008
+MF DIALECT"RM"	COMP-4 (n)	own USAGE and number	its own number	not run	not run	not run	layout	layout	UBY-008
+MF DIALECT"RM"	COMP-4 (n)	in a group without USAGE	the bytes of the outer group	not run	not run	not run	layout	layout	UBY-008
+MF DIALECT"RM"	COMP-4 (n)	no USAGE, in a nearer group with USAGE and no number	the configured bytes	not run	not run	not run	layout	layout	UBY-008
+MF DIALECT"RM"	COMP-5 (n)	no USAGE	the bytes of the group	not run	not run	not run	layout	layout	UBY-008
+MF DIALECT"RM"	COMP-5 (n)	own USAGE, no number	the configured bytes	not run	not run	not run	layout	layout	UBY-008
+MF DIALECT"RM"	COMP-5 (n)	own USAGE and number	its own number	not run	not run	not run	layout	layout	UBY-008
+MF DIALECT"RM"	COMP-5 (n)	in a group without USAGE	the bytes of the outer group	not run	not run	not run	layout	layout	UBY-008
+MF DIALECT"RM"	COMP-5 (n)	no USAGE, in a nearer group with USAGE and no number	the configured bytes	not run	not run	not run	layout	layout	UBY-008
+MF DIALECT"RM"	COMP-1	no USAGE	the bytes of the group	not run	not run	not run	layout	layout	none: COMP-1 has no number of bytes with Micro Focus (HRLHLHPDF40Q)
+MF DIALECT"RM"	COMP-1	own USAGE, no number	the configured bytes	not run	not run	not run	layout	layout	none: COMP-1 has no number of bytes with Micro Focus (HRLHLHPDF40Q)
+MF DIALECT"RM"	COMP-1	own USAGE and number	its own number	not run	not run	not run	layout	layout	none: COMP-1 has no number of bytes with Micro Focus (HRLHLHPDF40Q)
+MF DIALECT"RM"	COMP-1	in a group without USAGE	the bytes of the outer group	not run	not run	not run	layout	layout	none: COMP-1 has no number of bytes with Micro Focus (HRLHLHPDF40Q)
+MF DIALECT"RM"	COMP-1	no USAGE, in a nearer group with USAGE and no number	the configured bytes	not run	not run	not run	layout	layout	none: COMP-1 has no number of bytes with Micro Focus (HRLHLHPDF40Q)
+MF DIALECT"RM"	COMP (n)	no USAGE	refused, UDT079	not run	not run	not run	layout	layout	UBY-076
+MF DIALECT"RM"	COMP (n)	own USAGE, no number	refused, UDT079	not run	not run	not run	layout	layout	UBY-076
+MF DIALECT"RM"	COMP (n)	own USAGE and number	refused, UDT079	not run	not run	not run	layout	layout	UBY-076
+MF DIALECT"RM"	COMP (n)	in a group without USAGE	refused, UDT079	not run	not run	not run	layout	layout	UBY-076
+MF DIALECT"RM"	COMP (n)	no USAGE, in a nearer group with USAGE and no number	refused, UDT079	not run	not run	not run	layout	layout	UBY-076
+MF	BINARY (n)	no USAGE	the bytes of the group	yes	read	yes	layout	layout	UBY-009
+MF	BINARY (n)	own USAGE, no number	the bytes of the group	yes	read	yes	layout	layout	UBY-009
+MF	BINARY (n)	own USAGE and number	its own number	yes	read	yes	layout	layout	UBY-009
+MF	BINARY (n)	in a group without USAGE	the bytes of the outer group	yes	read	yes	layout	layout	UBY-009
+MF	BINARY (n)	no USAGE, in a nearer group with USAGE and no number	the bytes of the group	yes	read	yes	layout	layout	UBY-009, UBY-026
+MF	COMP-4 (n)	no USAGE	the bytes of the group	yes	read	yes	layout	layout	UBY-009
+MF	COMP-4 (n)	own USAGE, no number	the bytes of the group	yes	read	yes	layout	layout	UBY-009
+MF	COMP-4 (n)	own USAGE and number	its own number	yes	read	yes	layout	layout	UBY-009
+MF	COMP-4 (n)	in a group without USAGE	the bytes of the outer group	yes	read	yes	layout	layout	UBY-009
+MF	COMP-4 (n)	no USAGE, in a nearer group with USAGE and no number	the bytes of the group	yes	read	yes	layout	layout	UBY-009, UBY-026
+MF	COMP-5 (n)	no USAGE	the bytes of the group	yes	read	yes	layout	layout	UBY-009
+MF	COMP-5 (n)	own USAGE, no number	the bytes of the group	yes	read	yes	layout	layout	UBY-009
+MF	COMP-5 (n)	own USAGE and number	its own number	yes	read	yes	layout	layout	UBY-009
+MF	COMP-5 (n)	in a group without USAGE	the bytes of the outer group	yes	read	yes	layout	layout	UBY-009
+MF	COMP-5 (n)	no USAGE, in a nearer group with USAGE and no number	the bytes of the group	yes	read	yes	layout	layout	UBY-009, UBY-026
+MF	COMP-1	no USAGE	the bytes of the group	yes	read	yes	layout	layout	none: COMP-1 has no number of bytes with Micro Focus (HRLHLHPDF40Q)
+MF	COMP-1	own USAGE, no number	the bytes of the group	yes	read	yes	layout	layout	none: COMP-1 has no number of bytes with Micro Focus (HRLHLHPDF40Q)
+MF	COMP-1	own USAGE and number	its own number	yes	read	yes	layout	layout	none: COMP-1 has no number of bytes with Micro Focus (HRLHLHPDF40Q)
+MF	COMP-1	in a group without USAGE	the bytes of the outer group	yes	read	yes	layout	layout	none: COMP-1 has no number of bytes with Micro Focus (HRLHLHPDF40Q)
+MF	COMP-1	no USAGE, in a nearer group with USAGE and no number	the bytes of the group	yes	read	yes	layout	layout	none: COMP-1 has no number of bytes with Micro Focus (HRLHLHPDF40Q)
+MF	COMP (n)	no USAGE	as BINARY	yes	read	yes	layout	layout	UBY-026
+MF	COMP (n)	own USAGE, no number	as BINARY	yes	read	yes	layout	layout	UBY-026
+MF	COMP (n)	own USAGE and number	as BINARY	yes	read	yes	layout	layout	UBY-026
+MF	COMP (n)	in a group without USAGE	as BINARY	yes	read	yes	layout	layout	UBY-026
+MF	COMP (n)	no USAGE, in a nearer group with USAGE and no number	as BINARY	yes	read	yes	layout	layout	UBY-026
+RM	BINARY (n), COMP-1	own USAGE, no number; WORKING-STORAGE, LENGTH, DISPLAY; group has more bytes than the digits need	the configured bytes	see rows	read	as run, not with RM	layout	layout	UBY-001
+RM	BINARY (n), COMP-1	own USAGE, no number; WORKING-STORAGE, LENGTH, DISPLAY; as many	the configured bytes	see rows	read	as run, not with RM	layout	layout	UBY-001
+RM	BINARY (n), COMP-1	own USAGE, no number; WORKING-STORAGE, LENGTH, DISPLAY; fewer	the configured bytes	see rows	read	as run, not with RM	layout	layout	UBY-012, UBY-013
+RM	BINARY (n), COMP-1	own USAGE, no number; record of a file; group has more bytes than the digits need	the configured bytes	see rows	read	as run, not with RM	layout	layout	UBY-006: files are refused with RM
+RM	BINARY (n), COMP-1	own USAGE, no number; record of a file; as many	the configured bytes	see rows	read	as run, not with RM	layout	layout	UBY-006: files are refused with RM
+RM	BINARY (n), COMP-1	own USAGE, no number; record of a file; fewer	the configured bytes	see rows	read	as run, not with RM	layout	layout	UBY-006: files are refused with RM
+RM	BINARY (n), COMP-1	own USAGE, no number; RECORD KEY; group has more bytes than the digits need	the configured bytes	see rows	read	as run, not with RM	layout	layout	UBY-006: files are refused with RM
+RM	BINARY (n), COMP-1	own USAGE, no number; RECORD KEY; as many	the configured bytes	see rows	read	as run, not with RM	layout	layout	UBY-006: files are refused with RM
+RM	BINARY (n), COMP-1	own USAGE, no number; RECORD KEY; fewer	the configured bytes	see rows	read	as run, not with RM	layout	layout	UBY-006: files are refused with RM
+RM	BINARY (n), COMP-1	own USAGE, no number; SD key; group has more bytes than the digits need	the configured bytes	see rows	read	as run, not with RM	layout	layout	UBY-006: files are refused with RM
+RM	BINARY (n), COMP-1	own USAGE, no number; SD key; as many	the configured bytes	see rows	read	as run, not with RM	layout	layout	UBY-006: files are refused with RM
+RM	BINARY (n), COMP-1	own USAGE, no number; SD key; fewer	the configured bytes	see rows	read	as run, not with RM	layout	layout	UBY-006: files are refused with RM
+RM	BINARY (n), COMP-1	own USAGE, no number; SEARCH ALL; group has more bytes than the digits need	the configured bytes	see rows	read	as run, not with RM	layout	layout	none: refused there with URR041, as it divides; the layout is UBY-004
+RM	BINARY (n), COMP-1	own USAGE, no number; SEARCH ALL; as many	the configured bytes	see rows	read	as run, not with RM	layout	layout	none: refused there with URR041, as it divides; the layout is UBY-004
+RM	BINARY (n), COMP-1	own USAGE, no number; SEARCH ALL; fewer	the configured bytes	see rows	read	as run, not with RM	layout	layout	none: refused there with URR041, as it divides; the layout is UBY-004
+RM	BINARY (n), COMP-1	own USAGE, no number; MOVE of the group, LINKAGE; group has more bytes than the digits need	the configured bytes	see rows	read	as run, not with RM	layout	layout	UBY-016
+RM	BINARY (n), COMP-1	own USAGE, no number; MOVE of the group, LINKAGE; as many	the configured bytes	see rows	read	as run, not with RM	layout	layout	UBY-016
+RM	BINARY (n), COMP-1	own USAGE, no number; MOVE of the group, LINKAGE; fewer	the configured bytes	see rows	read	as run, not with RM	layout	layout	UBY-012, UBY-013
+RM	BINARY (n), COMP-1	own USAGE, no number; REDEFINES; group has more bytes than the digits need	the configured bytes	see rows	read	as run, not with RM	layout	layout	UBY-011
+RM	BINARY (n), COMP-1	own USAGE, no number; REDEFINES; as many	the configured bytes	see rows	read	as run, not with RM	layout	layout	UBY-011
+RM	BINARY (n), COMP-1	own USAGE, no number; REDEFINES; fewer	the configured bytes	see rows	read	as run, not with RM	layout	layout	UBY-012, UBY-013
+RM	BINARY (n), COMP-1	own USAGE, no number; screen; group has more bytes than the digits need	the configured bytes	see rows	read	as run, not with RM	layout	layout	none: a field on a screen is DISPLAY (LRM 12, USAGE in the Screen Section; its page)
+RM	BINARY (n), COMP-1	own USAGE, no number; screen; as many	the configured bytes	see rows	read	as run, not with RM	layout	layout	none: a field on a screen is DISPLAY (LRM 12, USAGE in the Screen Section; its page)
+RM	BINARY (n), COMP-1	own USAGE, no number; screen; fewer	the configured bytes	see rows	read	as run, not with RM	layout	layout	none: a field on a screen is DISPLAY (LRM 12, USAGE in the Screen Section; its page)
+RM	BINARY (n), COMP-1	own USAGE, no number; JSON, XML; group has more bytes than the digits need	the configured bytes	see rows	read	as run, not with RM	layout	layout	none: RM/COBOL has no such statement
+RM	BINARY (n), COMP-1	own USAGE, no number; JSON, XML; as many	the configured bytes	see rows	read	as run, not with RM	layout	layout	none: RM/COBOL has no such statement
+RM	BINARY (n), COMP-1	own USAGE, no number; JSON, XML; fewer	the configured bytes	see rows	read	as run, not with RM	layout	layout	none: RM/COBOL has no such statement
+MF rule file	BINARY (n), COMP-1	own USAGE, no number; WORKING-STORAGE, LENGTH, DISPLAY; group has more bytes than the digits need	the configured bytes	see rows	read	as run, not with RM	layout	layout	UBY-001
+MF rule file	BINARY (n), COMP-1	own USAGE, no number; WORKING-STORAGE, LENGTH, DISPLAY; as many	the configured bytes	see rows	read	as run, not with RM	layout	layout	UBY-001
+MF rule file	BINARY (n), COMP-1	own USAGE, no number; WORKING-STORAGE, LENGTH, DISPLAY; fewer	the configured bytes	see rows	read	as run, not with RM	layout	layout	UBY-012, UBY-013
+MF rule file	BINARY (n), COMP-1	own USAGE, no number; record of a file; group has more bytes than the digits need	the configured bytes	see rows	read	as run, not with RM	layout	layout	UBY-006, UBY-014
+MF rule file	BINARY (n), COMP-1	own USAGE, no number; record of a file; as many	the configured bytes	see rows	read	as run, not with RM	layout	layout	UBY-006, UBY-014
+MF rule file	BINARY (n), COMP-1	own USAGE, no number; record of a file; fewer	the configured bytes	see rows	read	as run, not with RM	layout	layout	UBY-012, UBY-013
+MF rule file	BINARY (n), COMP-1	own USAGE, no number; RECORD KEY; group has more bytes than the digits need	the configured bytes	see rows	read	as run, not with RM	layout	layout	UBY-015
+MF rule file	BINARY (n), COMP-1	own USAGE, no number; RECORD KEY; as many	the configured bytes	see rows	read	as run, not with RM	layout	layout	UBY-015
+MF rule file	BINARY (n), COMP-1	own USAGE, no number; RECORD KEY; fewer	the configured bytes	see rows	read	as run, not with RM	layout	layout	UBY-012, UBY-013
+MF rule file	BINARY (n), COMP-1	own USAGE, no number; SD key; group has more bytes than the digits need	the configured bytes	see rows	read	as run, not with RM	layout	layout	UBY-015
+MF rule file	BINARY (n), COMP-1	own USAGE, no number; SD key; as many	the configured bytes	see rows	read	as run, not with RM	layout	layout	UBY-015
+MF rule file	BINARY (n), COMP-1	own USAGE, no number; SD key; fewer	the configured bytes	see rows	read	as run, not with RM	layout	layout	UBY-012, UBY-013
+MF rule file	BINARY (n), COMP-1	own USAGE, no number; SEARCH ALL; group has more bytes than the digits need	the configured bytes	see rows	read	as run, not with RM	layout	layout	UBY-015
+MF rule file	BINARY (n), COMP-1	own USAGE, no number; SEARCH ALL; as many	the configured bytes	see rows	read	as run, not with RM	layout	layout	UBY-015
+MF rule file	BINARY (n), COMP-1	own USAGE, no number; SEARCH ALL; fewer	the configured bytes	see rows	read	as run, not with RM	layout	layout	UBY-012, UBY-013
+MF rule file	BINARY (n), COMP-1	own USAGE, no number; MOVE of the group, LINKAGE; group has more bytes than the digits need	the configured bytes	see rows	read	as run, not with RM	layout	layout	UBY-016
+MF rule file	BINARY (n), COMP-1	own USAGE, no number; MOVE of the group, LINKAGE; as many	the configured bytes	see rows	read	as run, not with RM	layout	layout	UBY-016
+MF rule file	BINARY (n), COMP-1	own USAGE, no number; MOVE of the group, LINKAGE; fewer	the configured bytes	see rows	read	as run, not with RM	layout	layout	UBY-012, UBY-013
+MF rule file	BINARY (n), COMP-1	own USAGE, no number; REDEFINES; group has more bytes than the digits need	the configured bytes	see rows	read	as run, not with RM	layout	layout	UBY-011
+MF rule file	BINARY (n), COMP-1	own USAGE, no number; REDEFINES; as many	the configured bytes	see rows	read	as run, not with RM	layout	layout	UBY-011
+MF rule file	BINARY (n), COMP-1	own USAGE, no number; REDEFINES; fewer	the configured bytes	see rows	read	as run, not with RM	layout	layout	UBY-012, UBY-013
+MF rule file	BINARY (n), COMP-1	own USAGE, no number; screen; group has more bytes than the digits need	the configured bytes	see rows	read	as run, not with RM	layout	layout	none: a field on a screen is DISPLAY (LRM 12, USAGE in the Screen Section; its page)
+MF rule file	BINARY (n), COMP-1	own USAGE, no number; screen; as many	the configured bytes	see rows	read	as run, not with RM	layout	layout	none: a field on a screen is DISPLAY (LRM 12, USAGE in the Screen Section; its page)
+MF rule file	BINARY (n), COMP-1	own USAGE, no number; screen; fewer	the configured bytes	see rows	read	as run, not with RM	layout	layout	none: a field on a screen is DISPLAY (LRM 12, USAGE in the Screen Section; its page)
+MF rule file	BINARY (n), COMP-1	own USAGE, no number; JSON, XML; group has more bytes than the digits need	the configured bytes	see rows	read	as run, not with RM	layout	layout	UBY-020 (the pair test), by the value of the item, which the layout does not change
+MF rule file	BINARY (n), COMP-1	own USAGE, no number; JSON, XML; as many	the configured bytes	see rows	read	as run, not with RM	layout	layout	UBY-020 (the pair test), by the value of the item, which the layout does not change
+MF rule file	BINARY (n), COMP-1	own USAGE, no number; JSON, XML; fewer	the configured bytes	see rows	read	as run, not with RM	layout	layout	UBY-020 (the pair test), by the value of the item, which the layout does not change
+MF DIALECT"RM"	BINARY (n), COMP-1	own USAGE, no number; WORKING-STORAGE, LENGTH, DISPLAY; group has more bytes than the digits need	the configured bytes	see rows	read	as run, not with RM	layout	layout	UBY-008 (not run; layout, check, graph)
+MF DIALECT"RM"	BINARY (n), COMP-1	own USAGE, no number; WORKING-STORAGE, LENGTH, DISPLAY; as many	the configured bytes	see rows	read	as run, not with RM	layout	layout	UBY-008 (not run; layout, check, graph)
+MF DIALECT"RM"	BINARY (n), COMP-1	own USAGE, no number; WORKING-STORAGE, LENGTH, DISPLAY; fewer	the configured bytes	see rows	read	as run, not with RM	layout	layout	UBY-008 (not run; layout, check, graph)
+MF DIALECT"RM"	BINARY (n), COMP-1	own USAGE, no number; record of a file; group has more bytes than the digits need	the configured bytes	see rows	read	as run, not with RM	layout	layout	UBY-008 (not run; layout, check, graph)
+MF DIALECT"RM"	BINARY (n), COMP-1	own USAGE, no number; record of a file; as many	the configured bytes	see rows	read	as run, not with RM	layout	layout	UBY-008 (not run; layout, check, graph)
+MF DIALECT"RM"	BINARY (n), COMP-1	own USAGE, no number; record of a file; fewer	the configured bytes	see rows	read	as run, not with RM	layout	layout	UBY-008 (not run; layout, check, graph)
+MF DIALECT"RM"	BINARY (n), COMP-1	own USAGE, no number; RECORD KEY; group has more bytes than the digits need	the configured bytes	see rows	read	as run, not with RM	layout	layout	UBY-008 (not run; layout, check, graph)
+MF DIALECT"RM"	BINARY (n), COMP-1	own USAGE, no number; RECORD KEY; as many	the configured bytes	see rows	read	as run, not with RM	layout	layout	UBY-008 (not run; layout, check, graph)
+MF DIALECT"RM"	BINARY (n), COMP-1	own USAGE, no number; RECORD KEY; fewer	the configured bytes	see rows	read	as run, not with RM	layout	layout	UBY-008 (not run; layout, check, graph)
+MF DIALECT"RM"	BINARY (n), COMP-1	own USAGE, no number; SD key; group has more bytes than the digits need	the configured bytes	see rows	read	as run, not with RM	layout	layout	UBY-008 (not run; layout, check, graph)
+MF DIALECT"RM"	BINARY (n), COMP-1	own USAGE, no number; SD key; as many	the configured bytes	see rows	read	as run, not with RM	layout	layout	UBY-008 (not run; layout, check, graph)
+MF DIALECT"RM"	BINARY (n), COMP-1	own USAGE, no number; SD key; fewer	the configured bytes	see rows	read	as run, not with RM	layout	layout	UBY-008 (not run; layout, check, graph)
+MF DIALECT"RM"	BINARY (n), COMP-1	own USAGE, no number; SEARCH ALL; group has more bytes than the digits need	the configured bytes	see rows	read	as run, not with RM	layout	layout	UBY-008 (not run; layout, check, graph)
+MF DIALECT"RM"	BINARY (n), COMP-1	own USAGE, no number; SEARCH ALL; as many	the configured bytes	see rows	read	as run, not with RM	layout	layout	UBY-008 (not run; layout, check, graph)
+MF DIALECT"RM"	BINARY (n), COMP-1	own USAGE, no number; SEARCH ALL; fewer	the configured bytes	see rows	read	as run, not with RM	layout	layout	UBY-008 (not run; layout, check, graph)
+MF DIALECT"RM"	BINARY (n), COMP-1	own USAGE, no number; MOVE of the group, LINKAGE; group has more bytes than the digits need	the configured bytes	see rows	read	as run, not with RM	layout	layout	UBY-008 (not run; layout, check, graph)
+MF DIALECT"RM"	BINARY (n), COMP-1	own USAGE, no number; MOVE of the group, LINKAGE; as many	the configured bytes	see rows	read	as run, not with RM	layout	layout	UBY-008 (not run; layout, check, graph)
+MF DIALECT"RM"	BINARY (n), COMP-1	own USAGE, no number; MOVE of the group, LINKAGE; fewer	the configured bytes	see rows	read	as run, not with RM	layout	layout	UBY-008 (not run; layout, check, graph)
+MF DIALECT"RM"	BINARY (n), COMP-1	own USAGE, no number; REDEFINES; group has more bytes than the digits need	the configured bytes	see rows	read	as run, not with RM	layout	layout	UBY-008 (not run; layout, check, graph)
+MF DIALECT"RM"	BINARY (n), COMP-1	own USAGE, no number; REDEFINES; as many	the configured bytes	see rows	read	as run, not with RM	layout	layout	UBY-008 (not run; layout, check, graph)
+MF DIALECT"RM"	BINARY (n), COMP-1	own USAGE, no number; REDEFINES; fewer	the configured bytes	see rows	read	as run, not with RM	layout	layout	UBY-008 (not run; layout, check, graph)
+MF DIALECT"RM"	BINARY (n), COMP-1	own USAGE, no number; screen; group has more bytes than the digits need	the configured bytes	see rows	read	as run, not with RM	layout	layout	none: a field on a screen is DISPLAY (LRM 12, USAGE in the Screen Section; its page)
+MF DIALECT"RM"	BINARY (n), COMP-1	own USAGE, no number; screen; as many	the configured bytes	see rows	read	as run, not with RM	layout	layout	none: a field on a screen is DISPLAY (LRM 12, USAGE in the Screen Section; its page)
+MF DIALECT"RM"	BINARY (n), COMP-1	own USAGE, no number; screen; fewer	the configured bytes	see rows	read	as run, not with RM	layout	layout	none: a field on a screen is DISPLAY (LRM 12, USAGE in the Screen Section; its page)
+MF DIALECT"RM"	BINARY (n), COMP-1	own USAGE, no number; JSON, XML; group has more bytes than the digits need	the configured bytes	see rows	read	as run, not with RM	layout	layout	UBY-020 (the pair test), by the value of the item, which the layout does not change
+MF DIALECT"RM"	BINARY (n), COMP-1	own USAGE, no number; JSON, XML; as many	the configured bytes	see rows	read	as run, not with RM	layout	layout	UBY-020 (the pair test), by the value of the item, which the layout does not change
+MF DIALECT"RM"	BINARY (n), COMP-1	own USAGE, no number; JSON, XML; fewer	the configured bytes	see rows	read	as run, not with RM	layout	layout	UBY-020 (the pair test), by the value of the item, which the layout does not change
+MF	BINARY (n), COMP-1	own USAGE, no number; WORKING-STORAGE, LENGTH, DISPLAY; group has more bytes than the digits need	the bytes of the group	see rows	read	as run, not with RM	layout	layout	UBY-009
+MF	BINARY (n), COMP-1	own USAGE, no number; WORKING-STORAGE, LENGTH, DISPLAY; as many	the bytes of the group	see rows	read	as run, not with RM	layout	layout	UBY-009
+MF	BINARY (n), COMP-1	own USAGE, no number; WORKING-STORAGE, LENGTH, DISPLAY; fewer	the bytes of the group	see rows	read	as run, not with RM	layout	layout	UBY-009; UBY-090 for fewer
+MF	BINARY (n), COMP-1	own USAGE, no number; record of a file; group has more bytes than the digits need	the bytes of the group	see rows	read	as run, not with RM	layout	layout	UBY-009
+MF	BINARY (n), COMP-1	own USAGE, no number; record of a file; as many	the bytes of the group	see rows	read	as run, not with RM	layout	layout	UBY-009
+MF	BINARY (n), COMP-1	own USAGE, no number; record of a file; fewer	the bytes of the group	see rows	read	as run, not with RM	layout	layout	UBY-009; UBY-090 for fewer
+MF	BINARY (n), COMP-1	own USAGE, no number; RECORD KEY; group has more bytes than the digits need	the bytes of the group	see rows	read	as run, not with RM	layout	layout	UBY-009
+MF	BINARY (n), COMP-1	own USAGE, no number; RECORD KEY; as many	the bytes of the group	see rows	read	as run, not with RM	layout	layout	UBY-009
+MF	BINARY (n), COMP-1	own USAGE, no number; RECORD KEY; fewer	the bytes of the group	see rows	read	as run, not with RM	layout	layout	UBY-009; UBY-090 for fewer
+MF	BINARY (n), COMP-1	own USAGE, no number; SD key; group has more bytes than the digits need	the bytes of the group	see rows	read	as run, not with RM	layout	layout	UBY-009
+MF	BINARY (n), COMP-1	own USAGE, no number; SD key; as many	the bytes of the group	see rows	read	as run, not with RM	layout	layout	UBY-009
+MF	BINARY (n), COMP-1	own USAGE, no number; SD key; fewer	the bytes of the group	see rows	read	as run, not with RM	layout	layout	UBY-009; UBY-090 for fewer
+MF	BINARY (n), COMP-1	own USAGE, no number; SEARCH ALL; group has more bytes than the digits need	the bytes of the group	see rows	read	as run, not with RM	layout	layout	UBY-009
+MF	BINARY (n), COMP-1	own USAGE, no number; SEARCH ALL; as many	the bytes of the group	see rows	read	as run, not with RM	layout	layout	UBY-009
+MF	BINARY (n), COMP-1	own USAGE, no number; SEARCH ALL; fewer	the bytes of the group	see rows	read	as run, not with RM	layout	layout	UBY-009; UBY-090 for fewer
+MF	BINARY (n), COMP-1	own USAGE, no number; MOVE of the group, LINKAGE; group has more bytes than the digits need	the bytes of the group	see rows	read	as run, not with RM	layout	layout	UBY-009
+MF	BINARY (n), COMP-1	own USAGE, no number; MOVE of the group, LINKAGE; as many	the bytes of the group	see rows	read	as run, not with RM	layout	layout	UBY-009
+MF	BINARY (n), COMP-1	own USAGE, no number; MOVE of the group, LINKAGE; fewer	the bytes of the group	see rows	read	as run, not with RM	layout	layout	UBY-009; UBY-090 for fewer
+MF	BINARY (n), COMP-1	own USAGE, no number; REDEFINES; group has more bytes than the digits need	the bytes of the group	see rows	read	as run, not with RM	layout	layout	UBY-009
+MF	BINARY (n), COMP-1	own USAGE, no number; REDEFINES; as many	the bytes of the group	see rows	read	as run, not with RM	layout	layout	UBY-009
+MF	BINARY (n), COMP-1	own USAGE, no number; REDEFINES; fewer	the bytes of the group	see rows	read	as run, not with RM	layout	layout	UBY-009; UBY-090 for fewer
+MF	BINARY (n), COMP-1	own USAGE, no number; screen; group has more bytes than the digits need	the bytes of the group	see rows	read	as run, not with RM	layout	layout	none: a field on a screen is DISPLAY (LRM 12, USAGE in the Screen Section; its page)
+MF	BINARY (n), COMP-1	own USAGE, no number; screen; as many	the bytes of the group	see rows	read	as run, not with RM	layout	layout	none: a field on a screen is DISPLAY (LRM 12, USAGE in the Screen Section; its page)
+MF	BINARY (n), COMP-1	own USAGE, no number; screen; fewer	the bytes of the group	see rows	read	as run, not with RM	layout	layout	none: a field on a screen is DISPLAY (LRM 12, USAGE in the Screen Section; its page)
+MF	BINARY (n), COMP-1	own USAGE, no number; JSON, XML; group has more bytes than the digits need	the bytes of the group	see rows	read	as run, not with RM	layout	layout	UBY-020 (the pair test), by the value of the item, which the layout does not change
+MF	BINARY (n), COMP-1	own USAGE, no number; JSON, XML; as many	the bytes of the group	see rows	read	as run, not with RM	layout	layout	UBY-020 (the pair test), by the value of the item, which the layout does not change
+MF	BINARY (n), COMP-1	own USAGE, no number; JSON, XML; fewer	the bytes of the group	see rows	read	as run, not with RM	layout	layout	UBY-020 (the pair test), by the value of the item, which the layout does not change

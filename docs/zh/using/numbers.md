@@ -335,6 +335,8 @@ not supported: moving zero with the sign of a negative number to or from a numer
 
 `--unspecified UAR022=unguaranteed` 不修改程序也能得到同样的结果，并给出警告。
 
+数字项也可以从组的 `VALUE` 得到这样的零，例如 `PIC S9(4)` 中的 `000p`。以前 Java 在这里丢失符号，现在与 `run` 一样保留：[请重新翻译这样的程序](other-results.md#java-中组的初值)。
+
 ## 其他会停止或被拒绝的数字
 
 | 程序中的情况 | 旧版 | 现在 | 应该怎么做 |
@@ -520,3 +522,134 @@ AMOUNT cannot have BLANK WHEN ZERO, as its USAGE, its own or that of a group aro
 - `PIC SZZ9` 没有该子句也被拒绝：请写 `-ZZ9` 或 `+ZZ9`。
 - `ISO:1985`：关于 `S` 的消息带有 [`UDT072`](../unspecified-behaviour.md#已登记的点)，因为 1985 年的标准没有说明是否允许。`--unspecified` 的任何级别都不接受它。
 - RM/COBOL：编译选项 S（符号成为末尾的 `+`）尚不支持；请写 `9(4)+`。
+
+## CORRESPONDING 与 BINARY-LONG 和 PIC X(n) COMP-X
+
+**带 `CORRESPONDING` 的 `ADD` 和 `SUBTRACT` 处理每一对数字，无论其 `USAGE` 是什么**（HRLHLHPDF60U、HRLHLHPDF40Q）：没有 `PICTURE` 的 `BINARY-CHAR`、`BINARY-SHORT`、`BINARY-LONG` 和 `BINARY-DOUBLE`，对 Micro Focus 还包括带 `COMP-X` 或 `COMP-5` 的 `PIC X(n)`。早期的 Cobaltite 会不作提示地漏掉这样的对，`AMOUNT` 仍为 5：
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. TOTALS.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 NEW-ONES.
+          05 AMOUNT BINARY-LONG VALUE 1.
+          05 PIECES PIC 9(4) VALUE 1.
+       01 ALL-OF-THEM.
+          05 AMOUNT BINARY-LONG VALUE 5.
+          05 PIECES PIC 9(4) VALUE 5.
+       01 SHOWN PIC 9(4).
+       PROCEDURE DIVISION.
+           ADD CORRESPONDING NEW-ONES TO ALL-OF-THEM
+           MOVE AMOUNT OF ALL-OF-THEM TO SHOWN
+           DISPLAY SHOWN " " PIECES OF ALL-OF-THEM
+           GOBACK.
+```
+
+```text
+0006 0006
+```
+
+要保持旧的结果，请给两项之一换一个名称。
+
+**使用 Micro Focus 时，这样的对可能结束运行。** 结果放不进该项的字节时（如 `BINARY-CHAR` 中的 100 加 100），语句会像对这两项的 `ADD` 一样停止（HRLHLHPDF60TU903）：
+
+```text
+a size error without ON SIZE ERROR, where the result does not fit the bytes of the target
+```
+
+请写 `ON SIZE ERROR`，这时该项保持原值，其他各对照常相加；或使用更大的项，如 `BINARY-SHORT`。`cobaltite java` 尚未翻译目标项为二进制数据项的带 `ON SIZE ERROR` 的语句，如此例：它以 `not supported in Java: …` 拒绝；`run` 和编译后的程序会执行。
+
+使用 GnuCOBOL 时，`PIC X(n) COMP-5` 的对仍被漏掉，而 cobc 3.2 会把它相加：尚未支持。请按字节能容纳的位数写 9，记录就保持不变（[布局](../dialects/gnucobol-layout.md)）：`PIC X(1)` 到 `PIC X(8)` 依次写成 `9(2)`、`9(4)`、`9(7)`、`9(9)`、`9(12)`、`9(14)`、`9(16)` 和 `9(18)`。例如 `PIC X(2) COMP-5` 写成 `PIC 9(4) COMP-5`；`9(2)` 只有一个字节。
+
+<a id="display-signs"></a>
+## DISPLAY 如何显示数字（Micro Focus）
+
+**`DISPLAY` 和 `EXHIBIT` 只显示数字，不显示小数点；带 `S` 的数总带符号 `+` 或 `-`。** 符号的位置取决于数据描述：
+
+| 数据项 | -12 显示为 | 位数 |
+| --- | --- | --- |
+| `PIC S9(3)`，以及带 `SIGN TRAILING` 的 | `012-` | PICTURE 的位数 |
+| `PIC S9(3) SIGN LEADING`，包括来自组项的子句、`NUMERIC SIGN` 或指令 `SIGN"LEADING"` 的 | `-012` | PICTURE 的位数 |
+| `SIGN ... SEPARATE` | 符号在存储的位置 | PICTURE 的位数 |
+| `PIC S9(3) COMP-3`、`PACKED-DECIMAL` | `-012` | PICTURE 的位数 |
+| `PIC S9(3) COMP` | `-012` | PICTURE 的位数，`NOTRUNC` 时多一位 |
+| `PIC S9(3) COMP-5` | `-0012` | 比 PICTURE 多一位 |
+
+没有 `S` 的数不显示符号。`COMP-X` 的显示与没有 `S` 的 `COMP-5` 相同：比 PICTURE 多一位，`PIC X` 为 3 位，`PIC X(2)` 为 5 位，`PIC X(4)` 为 10 位。
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. SIGNS.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 N-ZONED PIC S9(3) VALUE -12.
+       01 N-FRONT PIC S9(3) SIGN LEADING VALUE -12.
+       01 N-PACKED PIC S9(3) COMP-3 VALUE -12.
+       01 N-BYTE PIC X COMP-X VALUE 12.
+       PROCEDURE DIVISION.
+           DISPLAY "ZONED " N-ZONED
+           DISPLAY "FRONT " N-FRONT
+           DISPLAY "PACKED " N-PACKED
+           DISPLAY "BYTE " N-BYTE
+           GOBACK.
+```
+
+它显示：
+
+```text
+ZONED 012-
+FRONT -012
+PACKED -012
+BYTE 012
+```
+
+- 没有页面说明 `COMP-3` 的符号在前面；Micro Focus 的三个编译器打印出的运行结果都是这样（[证据](../../evidence/micro-focus.md#mf-display-signs)）。因此 `run`、`compile` 和 `java` 会把 `run.display-numbers` 列在仅为假定的规则中。需要确定的形式时，请把数传送到编辑项。
+- 带 `S` 的 `COMP-X` 被拒绝，因为页面不允许（HRLHLHCLANU943）：请去掉 `S`，或写 `COMP-5`。
+- IBM 大型机方言的符号不同：在 3.0 [如下文所述](#30-版与大型机方言)，从 4.0 起由 [`DISPSIGN`](directives.md#大型机方言) 决定。
+
+### 使用大型机指令时的 COMP-3
+
+**使用 `VSC2`、`OSVS`、`DOSVS`、`COBOL370`、`ENTCOBOL`、`MVS` 或 `OS390` 而没有 `DIALECT` 时，以及在 4.0 之前使用大型机的 `DIALECT` 时，带符号的 `COMP-3` 的 `DISPLAY` 在运行之前被拒绝**（[`UDT078`](../unspecified-behaviour.md#已登记的点)）。上面的程序加上 `$SET VSC2` 时给出消息：
+
+```text
+not supported: DISPLAY of N-PACKED, COMP-3 with a sign, with a directive or dialect of the IBM mainframe, as the vendor tells that the sign is not shown there (KB 2315), and its book that it is a separate one (HRLHLHPDF80D); MOVE it to an item of USAGE DISPLAY or an edited one and show that
+```
+
+请把数传送到 `USAGE DISPLAY` 的项或编辑项：
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. SIGNS.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 N-PACKED PIC S9(3) COMP-3 VALUE -12.
+       01 N-ZONED PIC S9(3).
+       01 N-EDITED PIC -(3)9.
+       PROCEDURE DIVISION.
+           MOVE N-PACKED TO N-ZONED N-EDITED
+           DISPLAY "ZONED " N-ZONED
+           DISPLAY "EDITED " N-EDITED
+           GOBACK.
+```
+
+```text
+ZONED 012-
+EDITED  -12
+```
+
+- 如果不需要该指令，请去掉它，或在它后面写 `NOVSC2`。
+- `--unspecified UDT078=unguaranteed` 按 4.0 的 `DISPSIGN"COMPAT"` 显示符号，并给出警告：-12 为 `01K`，12 为 `012`。它需要 `SIGN"EBCDIC"`；大型机方言会设定它，`VSC2` 不会。
+
+### 3.0 版与大型机方言
+
+**在 3.0 版（`--dialect MF:VC-3.0 --rules MF`）使用 `"ENTCOBOL"` 之类的 `DIALECT` 时，`USAGE DISPLAY` 的数按存储的字符显示**，3.0 的发行说明如此规定：
+
+| 程序 | 早先的 Cobaltite | 现在 |
+| --- | --- | --- |
+| `PIC S9(3)` 中的 -12 | `012-` | `01K` |
+| 同上，使用 `CHARSET"ASCII"` | `012-` | `01r` |
+| `PIC S9(3)` 中的 12 | `012+` | `01B` |
+| 2.1 到 2.3 Update 2 | `012-` | `012-` |
+
+需要单独的符号时，请写 `SIGN TRAILING SEPARATE`（该项多一个字节），或把数传送到 `PIC -(3)9` 之类的编辑项。

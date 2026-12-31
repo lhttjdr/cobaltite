@@ -32,6 +32,8 @@
 | `CASE` のない `FOLD-CALL-NAME"LOWER"` で、`SET … TO ENTRY` の名前に大文字がある | Micro Focus | プログラムが見つかった | その文で `UCA082` として拒否する。この指令はその名前に影響しない（HRCDRHCDIR3F） | 名前を小文字で書く |
 | `CASE` があり、`PROGRAM-ID. "sub".` を引用符で囲み、文が `CALL "SUB"` である | Micro Focus、`check` と `lint` | 引数を `sub` の引数と比べ、コマンドが失敗することがあった | 実行時にどのプログラムも呼び出さないので、引数については何も知らせない | [何もしない](#arguments-with-case) |
 | `CASE` があり、大文字と小文字だけが違う二つのプログラム `"sub"` と `"SUB"` がある | Micro Focus、`check` と `lint` | 引数については何も知らせなかった | 実行時に呼び出すプログラムの引数と比べ、エラーになることがある | [引数を直す](#arguments-with-case) |
+| `CASE` があり、`CALL` の項目に入っている名前がプログラムと大文字と小文字で違う | Micro Focus、`check`、`lint`、グラフ | 引数を比べ、コマンドが失敗することがあった | 何も知らせず、グラフでは `not-found` になる | [何もしない](#arguments-with-case) |
+| `CASE` があり、一つの項目に `"sub"` と `"SUB"` が入る。または、値を再定義する表に小文字の名前がある | `check`、`lint`、グラフ。表についてはすべての方言 | 引数については何も知らせなかった | それぞれのプログラムの引数と比べ、エラーになることがある | [引数を直す](#arguments-with-case)。GnuCOBOL で表の名前と `PROGRAM-ID` の大文字と小文字が違うときは何もしない。実行時はどのプログラムも呼び出さないが、`check` はまだそれを知らない |
 | `CASE` があり、`CALL` の名前がプログラムや `ENTRY` と大文字と小文字で違う | Micro Focus、`analyze` のグラフ | そこへの辺 `CALLS` があった。`"sub"` と `"SUB"` があれば両方に向かい、`ambiguous` だった | 実行時に呼び出すプログラムへの辺だけがある。なければ `not-found` | [グラフの索引を作り直す](#arguments-with-case) |
 | `CASE` と `FOLD-CALL-NAME` を一緒に使う | Micro Focus | `UDI005` として拒否した | 指令のとおりに名前の大文字と小文字をそろえる（HRCDRHCDIR3F） | 変更は不要 |
 | `extends` も `finding-programs` もない規則ファイル | すべて | プログラムを実行した | 内側のプログラムがあるソースを拒否する | [規則を加える](#a-rule-file-without-the-rule) |
@@ -387,7 +389,15 @@ SUB uses 5 bytes of L, but A has only 2 bytes
 - Micro Focus のファイルとほかの方言のファイルの間では、それぞれの名前が自分のファイルの規則に従います。`CASE` では、`CALL "sub"` は IBM のファイルの `PROGRAM-ID. SUB.` を見つけません。
 - プログラムは、別のプログラムにある同じ名前の `ENTRY` より先に見つかります。これは実行時と同じで、`NOCASE` でも同じです。以前は何も知らせませんでしたが、引数をそのプログラムと比べるようになりました。
 - `cobaltite analyze` のグラフも同じ規則でつなぎます。`LETTERS.cbl` には辺 `CALLS` がなく、その `CALL` の `unknown` に `not-found` があり、見つからないプログラムは `missing:SUB` です。`CALL "sub"` にすると、辺は `program:SUB` に向かいます。id は大文字です。ソースの変更は不要ですが、以前のグラフから作った索引は作り直してください。以前の下層は拒否されるので、`analyze -o` で新しく書いてください。
-- 未対応：項目に入っている名前。`check`、`lint`、グラフはその大文字と小文字を知らないので、どの書き方のプログラムとも比べます。そのため、どのプログラムも受け取らない引数について知らせることがあります。GnuCOBOL のファイルどうし、`PGMNAME(LONGMIXED)` を使う IBM のファイルどうしの名前の大文字と小文字も同じです。
+- 未対応：GnuCOBOL のファイルどうし、`PGMNAME(LONGMIXED)` を使う IBM のファイルどうしの名前の大文字と小文字。そこでは `check`、`lint`、グラフはどの書き方のプログラムとも比べるので、どのプログラムも受け取らない引数について知らせることがあります。
+- 項目に入っている名前も、`VALUE`、`MOVE`、定数、表のどれから来ても、大文字と小文字で決まります。`LETTERS.cbl` に `01 PGM PIC X(8).` を加えると、次の文は同じメッセージを出し、`MOVE "SUB"` では何も出しません。
+
+```cobol
+           MOVE "sub" TO PGM
+           CALL PGM USING A ON EXCEPTION DISPLAY "none" END-CALL
+```
+
+- `"sub"` と `"SUB"` を受け取る項目は両方のプログラムを指し、引数はそれぞれと比べます。`CAL001` は名前を書いたとおりの大文字と小文字で示します：`it can name sub`。
 
 <a id="a-rule-file-without-the-rule"></a>
 ## 規則のない規則ファイル

@@ -4,7 +4,7 @@
 
 本文是英文版 [`docs/ai/graph-export/units.md`](../../../ai/graph-export/units.md) 的翻译，以英文版为准。
 
-属于 [图导出：控制流与数据流的 JSON lines（格式 26）](README.md)。相关：[文档目录](../../README.md#文档目录)
+属于 [图导出：控制流与数据流的 JSON lines（格式 28）](README.md)。相关：[文档目录](../../README.md#文档目录)
 
 ## 单元、键与清单
 
@@ -54,7 +54,7 @@
 
 ```json
 {
-  "format": 26,
+  "format": 28,
   "cobaltite": "0.1.0+<hash of the executable>",
   "layer": "base",
   "base": null,

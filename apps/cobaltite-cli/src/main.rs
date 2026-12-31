@@ -193,7 +193,9 @@ Commands:
   find copies <copybook>           INSERT and so on, where a copybook is
   find copybooks <program>         copied, the copybooks of a program, or the
   find unresolved                  calls whose programs are not all known, in
-                                   the project of --project.
+                                   the project of --project. OUTER/INNER is
+                                   the program INNER in OUTER: all programs
+                                   around it are named.
   analyze -o <folder>              Write the graph of the programs of the
                                    project of --project (or of the current
                                    folder), control flow and data flow, as JSON

@@ -43,11 +43,10 @@ final class CobolByteFiles {
 
     /** The points, in the order in which library.rs gives their decisions. */
     private static final int OVER_THE_END = 0;
-    private static final int SIZE_ONLY = 1;
-    private static final int FAILED = 2;
-    private static final int GAP = 3;
-    private static final int VALUE = 4;
-    private static final int COBOL_OPEN = 5;
+    private static final int FAILED = 1;
+    private static final int GAP = 2;
+    private static final int VALUE = 3;
+    private static final int COBOL_OPEN = 4;
 
     static int nine(int error) {
         return 0x3900 + error;
@@ -196,7 +195,7 @@ final class CobolByteFiles {
     }
 
     /**
-     * What the call does not tell is marked in the item of the status and in the buffer, so that a look at it is the point. It is
+     * What the call does not tell is marked in the item of the status and in that of the details, so that a look at it is the point. It is
      * decided here if there is no such item which is followed (null); `hasStatus` is false for RETURNING NOTHING, `hasBuffer` where
      * the program has no such argument or gives a copy.
      */
@@ -520,7 +519,7 @@ final class CobolByteFiles {
         long size = h.file.size();
         if (n.isSize) {
             at.put(1, 0, chars(ByteBuffer.allocate(8).putLong(size).array(), 8));
-            leavesBuffer("UCA052", SIZE_ONLY);
+            // The buffer is as before (community.rocketsoftware.com, article 18676).
             return 0;
         }
         long offset = n.offset;

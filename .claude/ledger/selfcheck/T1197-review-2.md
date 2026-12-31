@@ -7,3 +7,7 @@
 Accepted: SCR-172. End at n stays: `ab{End}Z` has to stay by 080, and a second End cannot be told from it; it is written as a decision and warned. The end of the item with several lines (171, 173 to 175, 177), the typed space (178, 179), ZZ9 (139, 170), keys 0, 11, 12 (161, 162), GnuCOBOL measured (181), user keys (104), the guide list: right.
 Registry: the default of a point comes last in `level_of`, behind the default of the project: right (143 to 145). For the code: a test each for `Levels::of` and `sql_levels` that a chosen `refuse` still refuses (PM); no SQL point has such a default yet, so that of `sql_levels` needs a point made for the test.
 Next round: only 1 and 2 are read.
+
+# Remark on the design after its pass (PM's request, no new round; `gate.py` takes no entry for a passed gate): 0d633e669, written by the reviewer
+- SCR-116: `-abZ`. X(2:3) has three places, so after `ab` the cursor is on the last one; function 10 goes on to the start of the last field, and the second End to its last character. The program was right; the row still needs its test in `screen_cases.txt`.
+- Step 4: Home never uses a doubtful place, with CURSOR either, as it goes to the first field from anywhere (function 7). SCR-085 and `Form::uses` are right. New in the page, as coded and tested: a Home which FULL refuses leaves `doubt` as it is.

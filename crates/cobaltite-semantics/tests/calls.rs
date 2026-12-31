@@ -1,5 +1,7 @@
 //! Calls between programs.
 
+use std::collections::HashSet;
+
 use cobaltite_parser::{CobolParser, ParserConfig, SourceFormat};
 use cobaltite_semantics::calls::{link, summarize, Unit};
 use cobaltite_semantics::*;
@@ -202,11 +204,14 @@ fn groups_and_tables_of_names() {
     };
     // Groups.
     known("MOVE '01' TO PGM-NO. MOVE 2 TO PGM-NO. CALL PGM.", "ABCD01 ABCD02");
-    known("MOVE 'XYZ' TO PGM. CALL PGM.", "ABCD XYZ");
+    // CALLS-1650: nothing gave PGM-NO a value before, so ABCD alone is no name.
+    known("MOVE 'XYZ' TO PGM. CALL PGM.", "XYZ");
     partly("MOVE '01' TO PGM-NO. ACCEPT PGM-NO. CALL PGM.", "ABCD01", "PGM-NO is set by ACCEPT");
-    // 10 values of P-PRE and 9 of P-NAME are more than 64.
+    // P-PRE and P-NAME both change: which goes with which is not known (CALLS-1648).
     let many = (1..=9).map(|n| format!("MOVE {n} TO I. MOVE {n} TO J.")).collect::<String>();
-    partly(&format!("{many} MOVE I TO P-PRE. MOVE J TO P-NAME. CALL PGM2."), "", "PGM2 can have more than 64 values, from the values of its items");
+    partly(&format!("{many} MOVE I TO P-PRE. MOVE J TO P-NAME. CALL PGM2."), "", "PGM2 is given a value only in a part");
+    let many = (0..=64).map(|n| format!("MOVE 'P{n}' TO X. ")).collect::<String>();
+    partly(&format!("{many} CALL X."), "", "X can have more than 64 values, from the values of its items");
     // Entries of a table of names.
     known("CALL NAME(2).", "PGMB");
     known("MOVE NAME(3) TO X. CALL X.", "PGMC");
@@ -216,6 +221,245 @@ fn groups_and_tables_of_names() {
     partly("MOVE 'PGMX' TO NAME(1). CALL NAME(2).", "PGMB", "FILLER is set where it is not named, as with NAME");
     // Both: a group with an entry in it.
     partly("MOVE E-PGM(I) TO P-NAME. CALL PGM2.", "ZZAAAA ZZBBBB", "P-NAME is given the value of E-PGM(I), and the subscript of E-PGM(I) is not a literal");
+}
+
+/// CALLS-1600 to 1629, 1646 to 1653 and 1765 (HRLHLHPDF804; design/names-in-items.md): the names which an item can hold, for a MOVE to the item, to a
+/// part of it, to an item in it and to a group around it. Each line: the row, the data beside the common ones, the statements, the item of the
+/// CALL, the names and why they are not all known.
+#[test]
+fn what_an_item_can_hold_hrlhlhpdf804() {
+    const G: &str = "01 G.\n02 G1 PIC X(3) VALUE 'SUB'.\n02 G2 PIC X VALUE 'A'.";
+    const LONG: &str = "01 G.\n02 G1 PIC X(3) VALUE 'SUB'.\n02 G2 PIC X(5) VALUE 'A'.";
+    const OPEN: &str = "01 G.\n02 G1 PIC X(3).\n02 G2 PIC X.";
+    const TABLE: &str = "01 F.\n02 F1 PIC X(4) VALUE 'SUBA'.\n02 F2 PIC X(4) VALUE 'XXXX'.\n01 T REDEFINES F.\n02 E PIC X(4) OCCURS 2.";
+    const PLACE: &str = "I is given a value in a part whose place is not known here";
+    const PARTS: &str = "I is given values in parts";
+    let rows: &[(&str, &str, &str, &str, &str, &str)] = &[
+        ("1600", "", "MOVE 'B' TO I (4:1).", "I", "SUBA SUBB", ""),
+        ("1601", "", "MOVE 'SUB' TO I (1:3).", "I", "SUBA", ""),
+        ("1601", "", "MOVE 'SUBX' TO I (1:3).", "I", "SUBA", ""),
+        ("1602", "", "MOVE 'B' TO I (4:).", "I", "SUBA SUBB", ""),
+        ("1603", "", "MOVE 'SUBB' TO I (1:8).", "I", "SUBA SUBB", ""),
+        ("1603", "", "MOVE 'SUBB' TO I (1:).", "I", "SUBA SUBB", ""),
+        ("1604", "", "MOVE 'B' TO I (N:1).", "I", "SUBA", PLACE),
+        ("1604", "", "MOVE 'B' TO I (3 + 1:1).", "I", "SUBA", PLACE),
+        ("1604", "", "MOVE L1 TO I (4:N).", "I", "SUBA", PLACE),
+        ("1605", "", "MOVE L1 TO I (4:1).", "I", "SUBA SUBB", ""),
+        ("1605", "", "MOVE J TO I (1:4).", "I", "SUBA SUBB", ""),
+        ("1606", "", "MOVE SPACE TO I (4:1).", "I", "SUB SUBA", ""),
+        ("1607", "", "MOVE SPACES TO I (5:4).", "I", "SUBA", ""),
+        ("1608", "", "MOVE ZERO TO I (4:1).", "I", "SUBA", "I is given ZERO, which is not an alphanumeric literal"),
+        ("1609", G, "MOVE 'B' TO G (4:1).", "G", "SUBA SUBB", ""),
+        ("1609", G, "MOVE 'SUBB' TO G (1:4).", "G", "SUBA SUBB", ""),
+        ("1609", G, "MOVE 'B' TO G2 (1:1).", "G", "SUBA SUBB", ""),
+        ("1609", G, "MOVE 'B' TO G2 OF G (1:1).", "G", "SUBA SUBB", ""),
+        ("1610", LONG, "MOVE 'XYZ' TO G (1:3).", "G2", "A", ""),
+        ("1610", LONG, "MOVE 'XYZSUBB' TO G (1:7).", "G2", "A SUBB", ""),
+        ("1611", "", "MOVE 'B' TO I (4:1) K.", "K", "B", ""),
+        ("1612", "", "MOVE 'B' TO I (4:1) I.", "I", "B SUBA", PARTS),
+        ("1612", "", "MOVE 'SUBB' TO I I (5:1).", "I", "SUBA SUBB", PARTS),
+        ("1613", "", "MOVE 'B' TO I (4:1). MOVE 'SUBB' TO I.", "I", "SUBA SUBB", ""),
+        ("1614", "", "MOVE 'B' TO I (4:1). MOVE 'X' TO I (1:1).", "I", "SUBA", PARTS),
+        ("1614", "", "EVALUATE N WHEN 1 MOVE 'B' TO I (4:1) WHEN 2 MOVE 'Z' TO I (4:1) END-EVALUATE.", "I", "SUBA SUBB SUBZ", ""),
+        ("1615", "", "MOVE 'SUBB' TO K (1:4).", "K", "", "K is given a value only in a part"),
+        ("1616", "", "MOVE 'B' TO J (4:1). MOVE J TO I.", "I", "SUBA SUBB", ""),
+        ("1617", "01 G.\n02 G1 PIC X VALUE 'P'.\n02 N4 PIC 9(4) VALUE 1000.", "MOVE '5' TO N4 (4:1).", "G", "P1000", "N4 is given a value in a part"),
+        ("1618", "", "MOVE 'SUBB' TO I. MOVE 'Z' TO J (4:1).", "I", "SUBA SUBB", ""),
+        ("1619", "01 T.\n02 E PIC X(8) OCCURS 2.", "MOVE 'B' TO E (1) (4:1).", "E (1)", "", "E is in a table which does not REDEFINE items with its values"),
+        // Behind the end, and of no byte.
+        ("1621", "", "MOVE 'B' TO I (9:1).", "I", "SUBA", PLACE),
+        ("1621", "", "MOVE 'B' TO I (9:).", "I", "SUBA", PLACE),
+        // The largest numbers, and a length of 0: none of them is a part of I.
+        ("1621", "", "MOVE 'B' TO I (4:18446744073709551615).", "I", "SUBA", PLACE),
+        ("1621", "", "MOVE 'B' TO I (18446744073709551615:1).", "I", "SUBA", PLACE),
+        ("1621", "", "MOVE 'B' TO I (18446744073709551616:1).", "I", "SUBA", PLACE),
+        ("1621", "", "MOVE 'B' TO I (4:6).", "I", "SUBA", PLACE),
+        ("1621", "", "MOVE 'B' TO I (4:0).", "I", "SUBA", PLACE),
+        ("1621", "", "MOVE 'B' TO I (0:1).", "I", "SUBA", PLACE),
+        ("1622", G, "MOVE 'XYZB' TO G.", "G", "SUBA XYZB", ""),
+        // Not yet: the order of the statements.
+        ("1623", "", "MOVE 'SUBA' TO K. MOVE K TO I. MOVE 'SUBB' TO K.", "I", "SUBA SUBB", ""),
+        ("1624", "", "MOVE I TO K. MOVE K TO I (4:1).", "I", "SUBA", "I is given its own value through K"),
+        ("1624", "", "MOVE I TO I (4:1).", "I", "SUBA", "I is given its own value through itself"),
+        ("1625", "", "MOVE L1 TO I (4:1). MOVE L1 TO I (4:).", "I", "SUBA", PARTS),
+        ("1626", "", "MOVE J TO I. MOVE J TO I (4:).", "I", "SUBA SUBB", PARTS),
+        ("1627", G, "MOVE J TO G (1:4).", "G", "SUBA SUBB", ""),
+        ("1628", G, "MOVE J TO G.", "G", "SUBA SUBB", ""),
+        ("1628", G, "MOVE 'SUBB' TO G.", "G", "SUBA SUBB", ""),
+        ("1629", "", "MOVE 'B' TO K (4:1). MOVE 'SUBA' TO K.", "K", "SUBA", "K is given values in parts"),
+        ("1629", "", "IF N = 4 MOVE 'B' TO K (4:1) ELSE MOVE 'SUBA' TO K END-IF.", "K", "SUBA", "K is given values in parts"),
+        ("1646", "01 G VALUE 'SUBA'.\n02 X1 PIC X(8).", "MOVE 'B' TO X1 (4:1).", "X1", "SUBA SUBB", ""),
+        // The storage of an item which another one redefines has the VALUE of that, under one of its own.
+        ("1646", "01 V PIC X(4) VALUE 'SUBA'.\n01 X1 REDEFINES V PIC X(4).", "MOVE 'SUBB' TO X1.", "X1", "SUBA SUBB", ""),
+        ("1646", "01 V.\n02 V1 PIC X(3) VALUE 'SUB'.\n02 V2 PIC X VALUE 'A'.\n01 X1 REDEFINES V PIC X(4).", "MOVE 'B' TO X1 (4:1).", "X1", "SUBA SUBB", ""),
+        ("1646", "01 V PIC 9(4) VALUE 12.\n01 X1 REDEFINES V PIC X(4).", "CONTINUE.", "X1", "0012", ""),
+        ("1646", "01 V PIC X(4) VALUE 'SUBA'.\n01 X1 REDEFINES V PIC X(4) VALUE 'SUBB'.", "CONTINUE.", "X1", "SUBB", ""),
+        ("1646", "01 V.\n02 V1 PIC X(4) VALUE 'SUBA'.\n02 X1 REDEFINES V1 PIC X(4).", "CONTINUE.", "V", "SUBA", ""),
+        // Not yet: the VALUE of the items of a table.
+        ("1765", "01 V.\n02 V1 PIC X(4) OCCURS 2 VALUE 'SUBA'.\n01 X1 REDEFINES V PIC X(8).", "MOVE 'SUBB' TO X1.", "X1", "SUBB", ""),
+        ("1647", "01 G.\n02 G1 PIC X(3) VALUE 'SUB'.\n02 G2 PIC X.", "MOVE 'A' TO G2. MOVE 'B' TO G2.", "G", "SUBA SUBB", ""),
+        ("1648", OPEN, "MOVE 'SUB' TO G1. MOVE 'B' TO G2. MOVE 'A' TO G2.", "G", "", "G is given a value only in a part"),
+        ("1648", "01 G.\n02 PFX PIC X(3) VALUE SPACES.\n02 SFX PIC X VALUE SPACES.", "MOVE 'SUB' TO PFX. MOVE 'A' TO SFX.", "G", "", "G is given values in parts"),
+        ("1649", OPEN, "MOVE 'SUB' TO G1. MOVE 'A' TO G2.", "G", "SUBA", ""),
+        ("1651", "", "MOVE I TO K. MOVE K TO I.", "I", "SUBA", ""),
+        ("1651", "01 S5 PIC X(5) VALUE 'SUBAX'.\n01 S4 PIC X(4).", "MOVE S5 TO S4. MOVE S4 TO S5.", "S5", "SUBAX", "S5 is given its own value through S4"),
+        ("1652", TABLE, "MOVE 'SUBB' TO F2.", "E (1)", "SUBA", ""),
+        ("1652", TABLE, "MOVE 'SUBB' TO F2.", "E (N)", "SUBA SUBB XXXX", "the subscript of E (N) is not a literal"),
+        // An entry behind the end of what the table redefines has no VALUE there, and what is put into it is told.
+        ("1652", "01 F PIC X(4) VALUE 'SUBA'.\n01 T REDEFINES F.\n02 E PIC X(4) OCCURS 2.", "CONTINUE.", "E (2)", "", ""),
+        ("1652", "01 F PIC X(4) VALUE 'SUBA'.\n01 T REDEFINES F.\n02 E PIC X(4) OCCURS 2.", "MOVE 'SUBB' TO E (2).", "E (2)", "", "F is set where it is not named, as with E"),
+        ("1652", "01 F PIC X(4) VALUE 'SUBA'.\n01 T REDEFINES F.\n02 E PIC X(4) OCCURS 2.", "MOVE 'SUBB' TO F.", "E (2)", "", ""),
+        ("1653", "01 H.\n02 Q PIC X(8) VALUE 'SUBB'.\n01 G.\n02 Q PIC X(8) VALUE 'SUBA'.", "MOVE CORRESPONDING H TO G.", "Q OF G", "SUBA", "Q is set by MOVE"),
+        // What a REDEFINES or RENAMES in the group sets.
+        ("1653", "01 G.\n02 G1 PIC X(3) VALUE 'SUB'.\n02 G2 PIC X VALUE 'A'.\n02 R REDEFINES G2 PIC X.", "MOVE 'B' TO R.", "G", "SUBA", "G2 is set where it is not named, as with R"),
+        ("1653", "01 G.\n02 G1 PIC X(3) VALUE 'SUB'.\n02 G2 PIC X VALUE 'A'.\n66 R RENAMES G2.", "MOVE 'B' TO R.", "G", "SUBA", "G1 is set where it is not named, as with R"),
+        // A sender of which some bytes have no value at the start.
+        ("1653", "01 G.\n02 G1 PIC X(3) VALUE 'SUB'.\n02 G2 PIC X.", "MOVE 'A' TO G2. MOVE G TO K.", "K", "SUBA", "K is given the value of G, and G has bytes without a value"),
+        ("1653", "01 G.\n02 G1 PIC X(3) VALUE ZERO.\n02 G2 PIC X VALUE 'A'.", "MOVE G TO K.", "K", "", "K is given the value of G, and the VALUE of G1 is not an alphanumeric literal"),
+    ];
+    let mut wrong = Vec::new();
+    for dialect in [Dialect::MicroFocus, Dialect::Ibm, Dialect::GnuCobol] {
+        for (row, data, statements, called, names, why) in rows {
+            let source = format!(
+                "IDENTIFICATION DIVISION.\nPROGRAM-ID. MAIN.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 I PIC X(8) VALUE 'SUBA'.\n01 J PIC X(8) VALUE 'SUBB'.\n\
+                 01 K PIC X(8).\n01 L1 PIC X VALUE 'B'.\n01 N PIC 9 VALUE 4.\n{data}\nPROCEDURE DIVISION.\n{statements}\nCALL {called}.\nGOBACK.\n"
+            );
+            let m = model(&source, dialect);
+            let c = m.programs[0].calls.last().unwrap();
+            let found = (if c.unknown.is_none() { c.to.join(" ") } else { c.candidates.join(" ") }, c.unknown.clone().unwrap_or_default());
+            if found != (names.to_string(), why.to_string()) || c.unknown.is_some() && !c.to.is_empty() {
+                wrong.push(format!("CALLS-{row} {dialect:?} {statements}: {found:?}, not {:?}", (names, why)));
+            }
+        }
+    }
+    assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+}
+
+/// CALLS-1653: what an item is keeps its names unknown, for the reasons which a whole item has, also where an entry of a table asks for a part of it.
+#[test]
+fn items_whose_names_are_not_known_hrlhlhpdf804() {
+    let of = |dialect: Dialect, data: &str, called: &str| {
+        let source = format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. MAIN.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 N PIC 9 VALUE 4.\n{data}\nPROCEDURE DIVISION.\nMOVE 'B' TO I (4:1).\nCALL {called}.\nGOBACK.\n");
+        let m = model(&source, dialect);
+        let c = m.programs[0].calls.last().unwrap();
+        assert!(c.to.is_empty() && c.candidates.is_empty(), "{data}: {:?} {:?}", c.to, c.candidates);
+        c.unknown.clone().unwrap()
+    };
+    let no_text = |name: &str| format!("{name} is no alphanumeric item without JUSTIFIED, nor an unsigned integer of USAGE DISPLAY");
+    let other = "GLOBAL or EXTERNAL, so other programs can change it";
+    let place = "is not in the WORKING-STORAGE or LOCAL-STORAGE SECTION";
+    let alone: &[(&str, String)] = &[
+        ("01 I PIC X(8) JUSTIFIED.", no_text("I")),
+        ("01 I PIC XXXX/XXX.", no_text("I")),
+        ("01 I PIC X(8) EXTERNAL.", format!("I is {other}")),
+        ("01 I PIC X(8) GLOBAL.", format!("I is {other}")),
+        ("LINKAGE SECTION.\n01 I PIC X(8).", format!("I {place}")),
+    ];
+    // An item behind such a table moves for IBM; for Micro Focus only with ODOSLIDE.
+    assert_eq!(of(Dialect::Ibm, "01 G.\n02 V PIC X OCCURS 1 TO 4 DEPENDING ON N.\n02 I PIC X(8).", "I"), "the place of I depends on an OCCURS DEPENDING ON");
+    for (data, why) in alone {
+        assert_eq!(&of(Dialect::MicroFocus, data, "I"), why, "{data}");
+    }
+    // The entry has the bytes of I alone, and the item beside it is what keeps the name unknown.
+    let entry = |around: &str, beside: &str| format!("01 F{around}.\n02 I PIC X(8) VALUE 'SUBA'.\n02 S {beside}.\n01 T REDEFINES F.\n02 E PIC X(8) OCCURS 2.");
+    for (around, beside, why) in [
+        ("", "PIC S9(8)", no_text("S")),
+        ("", "PIC X(8) JUSTIFIED", no_text("S")),
+        ("", "PIC XXXX/XXX", no_text("S")),
+        ("", "PIC X OCCURS 8", "F has a table in it, S".to_string()),
+        (" GLOBAL", "PIC X(8)", format!("F is {other}")),
+    ] {
+        assert_eq!(of(Dialect::MicroFocus, &entry(around, beside), "E (1)"), why, "{around} {beside}");
+    }
+}
+
+/// A small generator of numbers, the same ones each time.
+struct Numbers(u64);
+
+impl Numbers {
+    fn below(&mut self, n: usize) -> usize {
+        self.0 ^= self.0 << 13;
+        self.0 ^= self.0 >> 7;
+        self.0 ^= self.0 << 17;
+        (self.0 >> 11) as usize % n
+    }
+}
+
+/// The table of design/names-in-items.md against what the items of random programs hold, whatever the order of the statements (HRLHLHPDF804): a name
+/// which is known is there in some order, for literals in each one, and none which comes is missing. The items have no VALUE, one, or one for a
+/// part, and get literals and each other, whole and in parts.
+#[test]
+fn known_names_against_every_order_hrlhlhpdf804() {
+    type Bytes = Vec<Option<char>>;
+    fn orders(n: usize) -> Vec<Vec<usize>> {
+        (0..n).fold(vec![Vec::new()], |all, k| all.iter().flat_map(|o| (0..=k).map(move |at| [&o[..at], &[k], &o[at..]].concat())).collect())
+    }
+    let name = |b: &Bytes| b.iter().copied().collect::<Option<String>>().map(|n| n.trim_end().to_string());
+    let mut r = Numbers(88172645463325252);
+    let (mut known, mut wrong) = (0, Vec::new());
+    for turn in 0..1500 {
+        let only_literals = turn % 2 == 0;
+        let count = if only_literals { 1 } else { 2 + r.below(2) };
+        let mut data = String::new();
+        let mut starts: Vec<Bytes> = Vec::new();
+        for i in 0..count {
+            let size = 2 + r.below(3);
+            // So many bytes at the front have a value.
+            let set = [0, size, 1 + r.below(size)][r.below(3)];
+            data += &format!("01 I{i}.\n");
+            if set > 0 {
+                data += &format!("02 I{i}A PIC X({set}) VALUE '{}'.\n", "a".repeat(set));
+            }
+            if set < size {
+                data += &format!("02 I{i}B PIC X({}).\n", size - set);
+            }
+            starts.push((0..size).map(|b| (b < set).then_some('a')).collect());
+        }
+        // The receiver, where from, how many bytes, and the text or the item.
+        let mut moves: Vec<(usize, usize, usize, Result<String, usize>)> = Vec::new();
+        let mut statements = String::new();
+        for _ in 0..r.below(5) {
+            let to = r.below(count);
+            let size = starts[to].len();
+            let at = r.below(size);
+            let (at, length) = if r.below(5) < 2 { (0, size) } else { (at, 1 + r.below(size - at)) };
+            let from = if only_literals || r.below(2) == 0 { Ok((0..length).map(|_| ['a', 'b'][r.below(2)]).collect::<String>()) } else { Err(r.below(count)) };
+            let sender = match &from { Ok(text) => format!("'{text}'"), Err(i) => format!("I{i}") };
+            statements += &format!("MOVE {sender} TO I{to} ({}:{length}).\n", at + 1);
+            moves.push((to, at, length, from));
+        }
+        let calls: String = (0..count).map(|i| format!("CALL I{i}.\n")).collect();
+        let source = format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. MAIN.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n{data}PROCEDURE DIVISION.\n{statements}{calls}GOBACK.\n");
+        // What the items hold in each order, up to a MOVE of bytes without a value: no such program is right.
+        let mut each: Vec<Vec<HashSet<String>>> = Vec::new();
+        'orders: for order in orders(moves.len()) {
+            let mut now = starts.clone();
+            let mut seen: Vec<HashSet<String>> = now.iter().map(|b| name(b).into_iter().collect()).collect();
+            for k in order {
+                let (to, at, length, from) = &moves[k];
+                let mut text: Bytes = match from { Ok(text) => text.chars().map(Some).collect(), Err(i) => now[*i].clone() };
+                text.resize((*length).max(text.len()), Some(' '));
+                if text[..*length].contains(&None) {
+                    continue 'orders;
+                }
+                now[*to][*at..at + length].clone_from_slice(&text[..*length]);
+                seen[*to].extend(name(&now[*to]));
+            }
+            each.push(seen);
+        }
+        let m = model(&source, Dialect::MicroFocus);
+        for (i, c) in m.programs[0].calls.iter().enumerate().filter(|(_, c)| c.unknown.is_none() && !each.is_empty()) {
+            known += 1;
+            let names: HashSet<String> = c.to.iter().map(|n| n.to_lowercase()).collect();
+            let some: HashSet<String> = each.iter().flat_map(|seen| seen[i].iter().cloned()).collect();
+            let is_there = if only_literals { each.iter().all(|seen| names.is_subset(&seen[i])) } else { names.is_subset(&some) };
+            if !is_there || !some.is_subset(&names) {
+                wrong.push(format!("I{i} has {some:?}, not {names:?}:\n{source}"));
+            }
+        }
+    }
+    assert!(wrong.is_empty(), "{} of {known}:\n{}", wrong.len(), wrong[0]);
+    assert!(known > 500, "only {known} are known");
 }
 
 /// READ puts a record into the record area ([MF] HRLHLHPDFB02): what a MOVE gave an item there is not claimed to be what a CALL names.
@@ -735,6 +979,22 @@ fn a_common_program_is_not_seen_inside_itself_hrlhlhclanu008() {
     assert_eq!((within_recursive(Dialect::MicroFocus), within_recursive(Dialect::Ibm)), (0, 1));
 }
 
+/// RIF-066, 068 (RM/COBOL Language Reference 12, pp. 189, 190; HRLHLHDPF602): GIVING alone in a header names the result in every dialect: the program has no
+/// parameter, and the argument is not compared with it. Behind USING, and in RM/COBOL before it, it changes nothing for the arguments.
+#[test]
+fn giving_alone_is_no_parameter_rm_cobol_12_pp_189_190() {
+    for dialect in Dialect::ALL {
+        let of = |header: &str| findings_of(dialect, "CALL 'SUB' USING G1.", P, header, "MOVE 1 TO Q.");
+        let none = ["SUB has only 0 parameters, but gets 1 argument"];
+        assert_eq!(of(" GIVING Q"), none, "{dialect:?}");
+        assert_eq!(of(" RETURNING Q"), none, "{dialect:?}");
+        let whole = |header: &str| findings_of(dialect, "MOVE 1 TO A. CALL 'SUB' USING A.", P, header, "DISPLAY P. MOVE 1 TO Q.");
+        assert_eq!(whole(" USING P GIVING Q"), [] as [&str; 0], "{dialect:?}");
+    }
+    let before = findings_of(Dialect::Rm, "MOVE 1 TO A. CALL 'SUB' USING A.", P, " GIVING Q USING P", "DISPLAY P. MOVE 1 TO Q.");
+    assert_eq!(before, [] as [&str; 0]);
+}
+
 /// [MF] The item after RETURNING of a CALL has the storage of that in the header of the called program (HRLHLHDPF602), so what
 /// that program does with it decides, as for an argument by reference. Without RETURNING in its header it gives the item a value
 /// (HRLHLHPDF804). GIVING in the header is RETURNING, and no parameter.
@@ -1062,6 +1322,33 @@ fn a_program_with_cics_has_unknown_parameters_sc34_7401() {
     assert!(with_using.iter().any(|t| t.contains("SUB has only 1 parameter, but gets 2 arguments")), "{with_using:?}");
 }
 
+/// IDX-009 (HRLHLHCLANU008): each name of a CALL has the entry which it goes to in the file, in the order of the names, and none if there is none.
+#[test]
+fn names_of_a_call_with_what_each_finds_hrlhlhclanu008() {
+    let inner = program("INNER", "", "", "GOBACK.");
+    let outer = program("OUTER", "", "", "MOVE 'INNER' TO W. MOVE 'SEPA' TO W. CALL W. GOBACK.");
+    let source = format!("{outer}{inner}END PROGRAM INNER.\nEND PROGRAM OUTER.\n{}END PROGRAM SEPA.\n", program("SEPA", "", "", "GOBACK."));
+    let m = model_with(&source, Options::of(Dialect::MicroFocus));
+    let call = &calls::within(&m)[0][0];
+    let mut found: Vec<_> = call.names.iter().zip(&call.found).map(|(n, f)| (n.as_str(), f.map(|(p, _)| m.programs[p].name.as_str()))).collect();
+    assert_eq!(call.found.iter().flatten().copied().collect::<Vec<_>>(), call.to);
+    found.sort();
+    assert_eq!(found, [("INNER", Some("INNER")), ("SEPA", Some("SEPA")), ("SUB", None)]);
+}
+
+/// A space at the end of the literal in PROGRAM-ID: the run finds the program by the name without it, and so do the checks and the graph.
+#[test]
+fn a_program_whose_name_has_a_space_at_its_end() {
+    let inner = program("\"Inner \"", "", "", "GOBACK.");
+    let source = format!("{}{inner}END PROGRAM \"Inner \".\nEND PROGRAM OUTER.\n", program("OUTER", "", "", "CALL 'INNER' USING A. GOBACK."));
+    let m = model_with(&source, Options::of(Dialect::MicroFocus));
+    assert_eq!(calls::entry_name(&m.programs[1]), "INNER");
+    assert_eq!(calls::within(&m)[0][0].to.iter().map(|t| t.0).collect::<Vec<_>>(), [1]);
+    let units = [summarize(&m)];
+    let found: Vec<String> = calls::link(&units).remove(0).into_iter().map(|f| f.text).collect();
+    assert!(found.iter().any(|t| t.contains("0 parameters, but gets 1 argument")), "{found:?}");
+}
+
 /// CALLS-1430 (HRCDRHCDIR1R, HRLHLHCLANU005): with CASE two programs whose names differ only in their letters are two for the data flow too: what is passed
 /// to a CALL of one is what that one does with it, from another file ([`calls::passed`], the editor and the graph) and in the same file
 /// ([`calls::within`]). With NOCASE it is not known which of them it is.
@@ -1086,4 +1373,68 @@ fn data_flow_of_a_call_by_its_letters_hrcdrhcdir1r_hrlhlhclanu005() {
     assert_eq!(of("CASE", "SUB"), (Some((false, true)), vec![2]));
     assert_eq!(of("CASE", "Sub"), (None, vec![]));
     assert_eq!(of("NOCASE", "sub"), (None, vec![]));
+}
+
+/// RIF-095 (Enterprise COBOL 6.4 Language Reference SC27-8713-03, p. 263; design/returning-item-flow.md, B1): the item after
+/// RETURNING or GIVING of a header is a record of level 01 or 77 of the LINKAGE SECTION; an item of WORKING-STORAGE is elsewhere.
+#[test]
+fn result_in_working_storage_is_elsewhere_sc27_8713_03_p_263() {
+    for dialect in [Dialect::MicroFocus, Dialect::Ibm, Dialect::Rm] {
+        let elsewhere = units_of(&program("SUB", P, " RETURNING A", "MOVE 1 TO A. GOBACK."), dialect);
+        assert!(elsewhere[0].entries.iter().any(|e| e.returns_elsewhere), "{dialect:?}");
+        let linkage = units_of(&program("SUB", P, " RETURNING Q", "MOVE 1 TO Q. GOBACK."), dialect);
+        assert!(linkage[0].entries.iter().all(|e| !e.returns_elsewhere), "{dialect:?}");
+    }
+}
+
+/// CALLS-1642, 1644, 1645 (HRCDRHCDIR1R, HRLHLHPDF804, HRCLRHCALL1B): the same for a name in an item. With two spellings what each program does counts,
+/// and where one of them finds none it is not known; a routine of the library is one in either spelling.
+#[test]
+fn data_flow_of_a_call_by_an_item_hrcdrhcdir1r_hrlhlhpdf804_hrclrhcall1b() {
+    let options = || {
+        let directives = std::sync::Arc::new(Directives { outside: vec!["CASE".into()], ..Default::default() });
+        Options { directives, ..Options::of(Dialect::MicroFocus) }
+    };
+    let units = |source: &str| summarize(&model_with(source, options())).iter().map(|u| u.at(&|_| ())).collect::<Vec<_>>();
+    let small = || program("'sub'", P, " USING P", "DISPLAY P.");
+    let capitals = || program("'SUB'", P, " USING P", "MOVE 1 TO P.");
+    let of = |statements: &str, others: &[String]| {
+        let main = program("'MAIN'", "01 L PIC X.", "", &format!("{statements} CALL W USING A.")).replace("VALUE 'SUB'", "VALUE SPACES");
+        let m = model_with(&main, options());
+        let files: Vec<_> = std::iter::once(&main).chain(others).map(|s| units(s)).collect();
+        let done = calls::passed(&m, &calls::link_all(&files).1)[0][0].arguments[0];
+        done.map(|d| (d.reads, d.writes))
+    };
+    // W has a VALUE of spaces, which names nothing.
+    let both = [small(), capitals()];
+    assert_eq!(of("MOVE 'sub' TO W.", &both), Some((true, false)));
+    assert_eq!(of("MOVE 'SUB' TO W.", &both), Some((false, true)));
+    assert_eq!(of("MOVE 'sub' TO W. MOVE 'SUB' TO W.", &both), Some((true, true)));
+    assert_eq!(of("MOVE 'SUB' TO W.", &[small()]), None);
+    assert_eq!(of("MOVE 'sub' TO W. MOVE 'SUB' TO W.", &[small()]), None);
+    // In one file, where the CALL can go: both programs, and nowhere else.
+    let one = |statements: &str| {
+        let main = program("'MAIN'", "01 L PIC X.", "", &format!("{statements} CALL W USING A.")).replace("VALUE 'SUB'", "VALUE 'sub'");
+        let m = model_with(&format!("{main}END PROGRAM 'MAIN'.\n{}END PROGRAM 'sub'.\n{}END PROGRAM 'SUB'.\n", small(), capitals()), options());
+        let local = calls::within(&m)[0][0].clone();
+        (local.to.iter().map(|t| t.0).collect::<Vec<_>>(), local.elsewhere)
+    };
+    assert_eq!(one(""), (vec![1], false));
+    let (mut to, elsewhere) = one("MOVE 'SUB' TO W.");
+    to.sort();
+    assert_eq!((to, elsewhere), (vec![1, 2], false));
+    assert_eq!(one("MOVE 'Sub' TO W."), (vec![1], true));
+    // The routine: by a constant in either spelling as by a literal.
+    let routine = |name: &str, data: &str| {
+        let source = program("'MAIN'", "01 L PIC X.", "", &format!("CALL {name} USING V BY VALUE 1 BY VALUE 0.")).replacen("01 V PIC 9(4) VALUE 1.", &format!("01 V POINTER.\n{data}"), 1);
+        let m = model_with(&source, options());
+        let done = calls::passed(&m, &calls::link_all(&[units(&source)]).1)[0][0].arguments[0];
+        done.map(|d| (d.reads, d.writes))
+    };
+    let of_literal = routine("'CBL_ALLOC_MEM'", "");
+    assert!(of_literal.is_some());
+    for name in ["CBL_ALLOC_MEM", "cbl_alloc_mem"] {
+        assert_eq!(routine(&format!("'{name}'"), ""), of_literal, "{name}");
+        assert_eq!(routine("K", &format!("78 K VALUE '{name}'.")), of_literal, "{name} in a constant");
+    }
 }

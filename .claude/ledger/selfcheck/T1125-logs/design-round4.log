@@ -1,0 +1,9 @@
+## OT.cbl MF
+STATUS 00302
+status 0
+## OT1.cbl MF
+STATUS 00302
+status 0
+## otm.cbl MF
+/home/demo/.cobaltite/scratch-moved/T1125-design/r2/otm.cbl:13:1: a subscript of UB is 0, and has to be from 1 to 3
+status 3

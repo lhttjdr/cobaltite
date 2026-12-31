@@ -2,16 +2,19 @@
 id: T1152
 title: Micro Focus: EXEC of a text-name (STR-197, 198)
 short: MF：EXEC 文本名
-state: planned
+state: running
 priority: high
 size: S
 estimate_h: 3
 owner: runtime-engineer
-worktree:
-branch:
+worktree: /home/demo/Workspaces/koopa-rs-t1152
+branch: t1152
 depends: []
 claims: []
-progress: 0
+progress: 10
+actual_min: 8
+started: 2026-12-31 12:52
+updated: 2026-12-31 13:00
 ---
 
 ## Brief
@@ -19,9 +22,15 @@ progress: 0
 Cause C of studies/T1108.md, section Checked: the full search comes first (spaces in literals, end and length of the buffer, comments, case). Java refuses a receiver longer than the text.
 
 ## Log
+- 2026-12-31 12:52 task-investigator: started loop 0 study; read T1108 Checked cause C, HRLHLHPDF905/906IMG in ED 2.1, 7.0, 11.0 ja, VC 12.0, NE 3.1, OB 4.1, NE 5.0, SE 4.0; tried p1..p8 with target/debug/cobaltite 12-30 12:41 (run, java, compile, check, parse, analyze); mapped places in grammar, preprocessing, semantics, ir, java, lint, graph, formatter. Found the full search (spaces in literals, buffer end/length, comments, case) absent from reference and no browser (Playwright MCP failed); curl engines nothing. Wrote studies/T1152.md (77 lines): pages and gaps, Today with file:line, neighbours (T1162, T1150/T1223, no task for format-1 fallback), affected, assumptions A1-A8, 2 slices 3 h, decisions D1-D6. Gate submitted for study review; origin/main moved to b5e9126f3 (batch 305) while working. Progress 10.
+- 2026-12-31 13:00 task-investigator: row-ids.md has no T1152 range (next free STR 289); PM to register. Study written to studies/T1152.md and task file.
 
 ## Time
+- 2026-12-31 12:52 → 13:00 task-investigator (8 min)
 
 ## Result
+Loop 0 study submitted (studies/T1152.md): HRLHLHPDF905 format 2 (CALL "text-name" USING text-data-buffer, whole EXEC..END-EXEC text, space compressed); four points no page tells and the full search missing (manual-researcher requested); today refused in run/java/compiled; p2/p3/p8: Java refuses a longer receiver at translation, run/compiled only when the callee reads beyond the text; places with file:line in grammar, semantics, ir, java, lint, graph, formatter; slice 1 (lowering + three ways + STR-197/198) 2 h, slice 2 (semantics calls, readers, docs) 1 h; format-1 fallback to a new task; decisions 1-6. No product code, no commits. Basis 1b73754d4; origin/main b5e9126f3 (batch 305) moved during study.
 
 ## Notes for others
+- For the PM: send manual-researcher first (browser, en/ja/zh) for spaces in literals, buffer end/length, comments/continuations, case; register row ids (STR 289+); create a task for the format-1 fallback (EXEC SQL/CICS/DLI without directive); decide D1-D6.
+

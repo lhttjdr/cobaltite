@@ -1,0 +1,392 @@
+places 461 places of a statement 611 paths 718
+refs shown 266 not shown 195
+not shown, by statement Counter({'none': 139, 'answer': 124, 'some': 1})
+not shown refs: Counter({'answer': 93, 'none': 90, 'answer+none': 11, 'some': 1})
+== answer
+acceptStatement	acceptScreenFormat/screenEntryPhrase/pictureClause/qualifiedDataName	[PIC DEPENDING ON] 1	Read*	12901
+acceptStatement	acceptScreenFormat/screenEntryPhrase/pictureClause/pictureLocaleClause/integer	[LOCALE IS SIZE] 1	Read*	12922
+acceptStatement	acceptFromOther/identifier	[FROM STANDARD OBJECT] 1	Read	17553
+acceptStatement	acceptScreenSizeData/identifier	[] 1	Write*	17910
+acceptStatement	acceptScreenFormat/dtLineColPositioning/dtLinePos/identifier	[FROM LINE] 2	Read,Read*	20060
+acceptStatement	acceptScreenFormat/dtLineColPositioning/dtColPos/arithmeticExpression	[COL IS] 1	Read	20137
+acceptStatement	acceptScreenFormat/dtLineColPositioning/dtColPos/identifier	[POSITION PLUS] 2	Read,Read*	20164
+acceptStatement	acceptScreenFormat/screenEntryPhrase/identifier	[] 2	Read*	20279
+acceptStatement	acceptScreenFormat/screenEntryPhrase/identifier	[] 2	Read*	20301
+acceptStatement	acceptScreenFormat/screenEntryPhrase/backgroundPhrase/identifier	[BACKGROUND-COLOUR IS] 1	Read*	20336
+acceptStatement	acceptScreenFormat/screenEntryPhrase/backgroundPhrase/integer	[BACK] 1	Read*	20342
+acceptStatement	acceptScreenFormat/screenEntryPhrase/colorPhrase/identifier_format2	[COLOR IS] 1	Read*	20424
+acceptStatement	acceptScreenFormat/screenEntryPhrase/cursorPhrase/identifier	[CURSOR] 1	Read*	20457
+acceptStatement	acceptScreenFormat/screenEntryPhrase/foregroundPhrase/identifier	[FOREGROUND-COLOUR IS] 1	Read*	20510
+acceptStatement	acceptScreenFormat/screenEntryPhrase/foregroundPhrase/integer	[FORE] 1	Read*	20516
+acceptStatement	acceptScreenFormat/screenEntryPhrase/promptPhrase/identifier	[PROMPT CHARACTER IS] 1	Read*	20590
+acceptStatement	acceptScreenFormat/screenEntryPhrase/promptPhrase/identifier	[PROMPT IS] 1	Read*	20603
+acceptStatement	acceptScreenFormat/screenEntryPhrase/scrollPhrase/integer	[SCROLL UP] 1	Read*	20646
+acceptStatement	acceptScreenFormat/screenEntryPhrase/scrollPhrase/identifier	[SCROLL UP] 1	Read*	20648
+acceptStatement	acceptScreenFormat/screenEntryPhrase/timePhrase/identifier	[TIME] 1	Read*	20716
+acceptStatement	acceptScreenFormat/positionSpecification/col/identifier	[] 1	Read*	28635
+callStatement	using/byContent/fixedLength/integer	[AS FIXED LENGTH] 1	Length	18440
+callStatement	using/byValue/arg/arithmeticExpression	[] 1	Read	18510
+callStatement	using/byValue/arg/lengthOfLiteral/identifier	[LENGTH OF] 1	Length	18525
+disableStatement	identifier	[DISABLE WITH] 1	Read	19191
+displayStatement	screenEntryPhrase/pictureClause/qualifiedDataName	[PIC DEPENDING ON] 1	Read	12901
+displayStatement	screenEntryPhrase/pictureClause/pictureLocaleClause/integer	[LOCALE IS SIZE] 1	Read	12922
+displayStatement	identifier	[UPON FIRST FIELD] 1	Read	15765
+displayStatement	displayWindow/kind/windowTitle/identifier	[TITLE IS] 1	Read	19539
+displayStatement	displayWindow/kind/windowWidth/identifier	[SIZE] 1	Read	19684
+displayStatement	displayWindow/kind/windowHeight/identifier	[LINES] 1	Read	19693
+displayStatement	displayWindow/kind/windowColorNumber/integer	[COLOR] 1	Read	19732
+displayStatement	displayWindow/kind/windowForeground/integer	[FOREGROUND-COLOUR IS] 1	Read	19748
+displayStatement	displayWindow/kind/windowBackground/identifier	[BACKGROUND-COLOUR IS] 1	Read	19762
+displayStatement	dtLineColPositioning/dtLinePos/identifier	[FROM LINE] 2	Read	20060
+displayStatement	dtLineColPositioning/dtColPos/arithmeticExpression	[COL IS] 1	Read	20137
+displayStatement	dtLineColPositioning/dtColPos/identifier	[POSITION PLUS] 2	Read	20164
+displayStatement	screenEntryPhrase/identifier	[] 2	Read	20279
+displayStatement	screenEntryPhrase/identifier	[] 2	Read	20301
+displayStatement	screenEntryPhrase/backgroundPhrase/identifier	[BACKGROUND-COLOUR IS] 1	Read	20336
+displayStatement	screenEntryPhrase/backgroundPhrase/integer	[BACK] 1	Read	20342
+displayStatement	screenEntryPhrase/colorPhrase/identifier_format2	[COLOR IS] 1	Read	20424
+displayStatement	screenEntryPhrase/cursorPhrase/identifier	[CURSOR] 1	Read	20457
+displayStatement	screenEntryPhrase/foregroundPhrase/identifier	[FOREGROUND-COLOUR IS] 1	Read	20510
+displayStatement	screenEntryPhrase/foregroundPhrase/integer	[FORE] 1	Read	20516
+displayStatement	screenEntryPhrase/promptPhrase/identifier	[PROMPT CHARACTER IS] 1	Read	20590
+displayStatement	screenEntryPhrase/promptPhrase/identifier	[PROMPT IS] 1	Read	20603
+displayStatement	screenEntryPhrase/scrollPhrase/integer	[SCROLL UP] 1	Read	20646
+displayStatement	screenEntryPhrase/scrollPhrase/identifier	[SCROLL UP] 1	Read	20648
+displayStatement	screenEntryPhrase/timePhrase/identifier	[TIME] 1	Read	20716
+displayStatement	positionSpecification/col/identifier	[] 1	Read	28635
+enableStatement	identifier	[ENABLE WITH] 1	Read	21030
+enterStatement	using/arithmeticExpression	[USING] 1	Read	17080
+evaluateStatement	subject/arithmeticExpression	[] 1	Read	21231
+evaluateStatement	subject/arithmeticExpression	[] 1	Read	21261
+evaluateStatement	subject/identifier	[] 1	Read	21279
+evaluateStatement	subject/arithmeticExpression	[] 1	Read	21285
+evaluateStatement	when/object/arithmeticExpression	[NOT] 1	Read	21391
+evaluateStatement	when/object/identifier	[NOT] 1	Read	21421
+evaluateStatement	when/object/arithmeticExpression	[NOT] 1	Read	21433
+evaluateStatement	when/object/rangeExpression/arithmeticExpression	[NOT] 1	Read	21460
+evaluateStatement	when/object/rangeExpression/arithmeticExpression	[THROUGH] 1	Read	21480
+exitStatement	raisingPhrase/identifier	[RAISING] 1	Read*	24324
+gobackStatement	arithmeticExpression	[GOBACK GIVING] 1	Read	22299
+gobackStatement	raisingPhrase/identifier	[RAISING] 1	Read*	24324
+inspectStatement	tallyingPhrase/tallyingAllLeadingOrTrailingPhrase/operand	[ALL] 1	Read*	23081
+inspectStatement	tallyingPhrase/tallyingAllLeadingOrTrailingPhrase/operand	[LEADING] 1	Read*	23085
+inspectStatement	replacingPhrase/replacingAllLeadingFirstOrTrailingPhrase/operand	[ALL] 1	Read*	23176
+inspectStatement	replacingPhrase/replacingAllLeadingFirstOrTrailingPhrase/operand	[LEADING] 1	Read*	23180
+inspectStatement	replacingPhrase/replacingCharactersPhrase/locationPhrase/identifier	[AFTER INITIAL OR] 1	Read*	23241
+invokeStatement	plainIdentifier	[INVOKE AWAIT] 1	Read*	22492
+invokeStatement	identifier	[INVOKE AS] 2	Read*	22510
+invokeStatement	identifier	[CONTENT LENGTH OF] 1	Length	22607
+invokeStatement	identifier	[USING CONTENT LENGTH] 1	Length	22610
+invokeStatement	arithmeticExpression	[USING BY CONTENT] 1	Length,Read	22626
+invokeStatement	identifier	[VALUE LENGTH OF] 1	Length	22659
+invokeStatement	identifier	[USING VALUE LENGTH] 1	Length	22662
+invokeStatement	integer	[VALUE SIZE IS] 1	Read*	22670
+invokeStatement	integer	[USING VALUE SIZE] 1	Read*	22673
+invokeStatement	identifier	[INVOKE USING VALUE] 1	Length,Read*	22688
+invokeStatement	arithmeticExpression	[INVOKE USING VALUE] 1	Length,Read	22695
+invokeStatement	identifier	[INVOKE USING NAMED] 1	Any!,Read*	22705
+invokeStatement	identifier	[INVOKE GIVING INTO] 1	Write*	22738
+jsonGenerateStatement	identifier	[FROM COUNT BYTES] 1	Write*	27837
+jsonGenerateStatement	converting/identifier	[NULL USING] 1	Read	28015
+jsonParseStatement	indicating/identifier	[NULL AND] 1	Write	28185
+jsonParseStatement	converting/identifier	[BOOL USING] 2	Write	28220
+jsonParseStatement	converting/identifier	[NULL USING] 1	Write	28235
+performStatement	varying/after/by/arithmeticExpression	[BY] 1	Read	24282
+readStatement	qualifiedDataName	[READ KEY] 2	Read	24467
+rewriteStatement	identifier	[REWRITE KEY KEY] 1	Read	24836
+sendStatement	dataName	[SEND] 1	Read	25034
+sendStatement	dataName	[SEND TO THREAD] 1	Read	25047
+sendStatement	identifier	[SEND WITH AFTER] 1	Read	25098
+sendStatement	identifier	[SEND BEFORE RECEIVING] 1	Write	25129
+sendStatement	identifier	[SEND PAGE CONTROL] 1	Read	25136
+setStatement	identifier	[CONTENT OF CONTENT] 1	byword	25911
+setStatement	identifier	[CONTENT OF SIZE] 1	Length,byword	26121
+setStatement	down/identifier	[DOWN BY] 1	Read	26138
+setStatement	down/identifier	[DOWN BY] 1	Read	26171
+setStatement	identifier	[SET SIZE] 1	byword	26205
+startStatement	timeLimit/identifier	[TIME LIMIT] 1	Read*	17136
+startStatement	formatPhrase/identifier	[FORMAT IS] 1	Read*	17209
+startStatement	startingPhrase/identifier	[STARTING AT LINE] 1	Read*	17224
+startStatement	terminalPhrase/identifier	[TERMINAL] 1	Read*	17238
+startStatement	indicatorsPhrase/identifier	[INDIC] 1	Read*	17257
+startStatement	nullMapPhrase/identifier	[NULL-MAP IS] 1	Read*	17271
+startStatement	rollingPhrase/identifier	[ROLLING LINES] 1	Read*	17284
+startStatement	rollingPhrase/identifier	[ROLLING THRU] 1	Read*	17294
+startStatement	rollingPhrase/identifier	[ROLLING THROUGH UP] 1	Read*	17304
+startStatement	identifier	[FIRST RECORD KEY] 1	Read*	26278
+startStatement	identifier	[START FIRST KEY] 2	Read*	26290
+startStatement	identifier	[START LOCK KEY] 3	Read*	26369
+startStatement	qualifiedDataName	[START WAIT KEY] 1	Read*	26390
+startStatement	identifier	[START KEY INDEX] 1	Read*	26397
+startStatement	startThread/identifier	[] 1	Read*	26479
+startStatement	startThread/identifier	[USING CONTENT RETURNING] 1	Write	26497
+startStatement	position/identifier	[AFTER POSITION] 1	Read*	26554
+startStatement	size/integer	[SIZE] 1	Read*	26568
+stopStatement	integer	[RETURNING SIZE IS] 1	Read*	26675
+stopStatement	identifier	[STOP THREAD] 1	Read*	26726
+unstringStatement	identifier	[UNSTRING DELIMITED] 2	Read*	27116
+writeStatement	identifier	[WRITE FROM KEY] 1	Read	27665
+writeStatement	identifier	[WRITE AFTER POSITIONING] 1	Read	27676
+== some
+enterStatement	identifier	[ENTER GIVING] 1	None,Write	17067
+== none
+acceptStatement	acceptFromWindow/identifier	[FROM FIRST FIELD] 1	Any	15765
+acceptStatement	acceptFromWindow/integer	[FROM WINDOW AUTO-SHIFT] 1	Any	15768
+acceptStatement	acceptFromWindow/integer	[FROM HELP COLUMN] 1	Any	15794
+acceptStatement	acceptFromWindow/dataName	[FROM HELP COLUMN] 1	Any	15796
+acceptStatement	acceptFromWindow/integer	[HELP LINE THROUGH] 1	Any	15805
+acceptStatement	acceptFromWindow/dataName	[HELP LINE THROUGH] 1	Any	15807
+acceptStatement	acceptFromWindow/identifier	[] 1	Any	17432
+acquireStatement	identifier	[ACQUIRE] 1	None	17161
+allocateStatement	integer	[ALLOCATE INITIALIZED LOC] 1	None	18119
+attachStatement	identifier	[ATTACH METHOD TO] 1	None	16350
+attachStatement	identifier	[ATTACH] 1	None	16371
+callStatement	handlePhrase/identifier	[HANDLE IN] 1	None	18233
+chainStatement	chainUsing/identifier	[USING VALUE] 1	None	18668
+chainStatement	chainUsing/integer	[USING VALUE] 1	None	18670
+chainStatement	chainUsing/integer	[USING VALUE SIZE] 1	None	18676
+checkpointStatement	dataName	[CHECKPOINT QUEUE] 1	None	16979
+checkpointStatement	identifier	[CHECKPOINT] 1	None	16981
+definedStatement	identifier	[] 2	None	15637
+deleteStatement	retryPhrase/integer	[RETRY] 1	None	16496
+deleteStatement	retryPhrase/integer	[RETRY FOR] 1	None	16504
+deleteStatement	qualifiedDataName	[DELETE KEY IS] 1	None	19012
+deleteStatement	identifier	[DELETE RECORD VALUE] 1	None	19036
+detachStatement	identifier	[DETACH METHOD FROM] 1	None	16359
+detachStatement	identifier	[DETACH METHOD] 1	None	16371
+displayStatement	integer	[UPON WINDOW AUTO-SHIFT] 1	None	15768
+displayStatement	integer	[HELP COLUMN NUMBER] 1	None	15794
+displayStatement	dataName	[HELP COLUMN NUMBER] 1	None	15796
+displayStatement	integer	[COLUMN IS THRU] 1	None	15805
+displayStatement	dataName	[COLUMN IS THRU] 1	None	15807
+displayStatement	dataName	[DISPLAY] 1	None	19306
+displayStatement	dataName	[DISPLAY THROUGH] 1	None	19312
+displayStatement	displayObject/title/identifier	[TITLE IS] 1	None	19800
+dropStatement	identifier	[DROP] 1	None	17174
+entryStatement	integer	[USING DELIMITED REPEATED] 1	None	21118
+entryStatement	integer	[USING REPEATED TO] 1	None	21120
+entryStatement	dataName	[USING DELIMITED GIVING] 1	None	21131
+exhibitStatement	positionSpecification/col/identifier	[] 1	None	28635
+jsonGenerateStatement	jsonEncoding/identifier	[ENCODING] 1	None	28033
+jsonParseStatement	jsonEncoding/identifier	[ENCODING] 1	None	28033
+lockFileStatement	timeLimit/identifier	[TIME LIMIT] 1	None	17136
+mergeStatement	keyArea/identifier	[KEY AREA] 1	None	23264
+moveStatement	conversion/identifier	[CONV] 1	None	23374
+moveStatement	conversion/identifier	[CONVERSION TO] 1	None	23376
+openStatement	retryPhrase/integer	[RETRY] 1	None	16496
+openStatement	retryPhrase/integer	[RETRY FOR] 1	None	16504
+performStatement	usingResource/condition	[USING AUTO] 2	None	16389
+performStatement	handlePhrase/identifier	[HANDLE IN] 1	None	23863
+performStatement	handlePhrase/identifier	[HANDLE IN] 1	None	23948
+performStatement	varyingThrough/dataName	[VARYING KEY] 1	None	24001
+performStatement	varyingThrough/dataName	[KEY AS VALUE] 1	None	24008
+performStatement	varyingThrough/dataName	[VARYING VALUE] 1	None	24017
+performStatement	varyingThrough/dataName	[VALUE AS KEY] 1	None	24024
+performStatement	varyingThrough/dataName	[VARYING AUTO] 1	None	24033
+performStatement	varyingThrough/dataName	[VARYING] 1	None	24035
+performStatement	varyingThrough/identifier	[VARYING THROUGH] 1	None	24048
+performStatement	usingResource/dataName	[USING AUTO] 1	None	24065
+performStatement	usingResource/dataName	[USING] 1	None	24069
+performStatement	usingResource/dataName	[USING AS] 2	None	24081
+readStatement	retryPhrase/integer	[RETRY] 1	None	16496
+readStatement	retryPhrase/integer	[RETRY FOR] 1	None	16504
+readStatement	timeLimit/identifier	[TIME LIMIT] 1	None	17136
+readStatement	formatPhrase/identifier	[FORMAT IS] 1	None	17209
+readStatement	startingPhrase/identifier	[STARTING AT LINE] 1	None	17224
+readStatement	terminalPhrase/identifier	[TERMINAL] 1	None	17238
+readStatement	indicatorsPhrase/identifier	[INDIC] 1	None	17257
+readStatement	nullMapPhrase/identifier	[NULL-MAP IS] 1	None	17271
+readStatement	rollingPhrase/identifier	[ROLLING LINES] 1	None	17284
+readStatement	rollingPhrase/identifier	[ROLLING THRU] 1	None	17294
+readStatement	rollingPhrase/identifier	[ROLLING THROUGH UP] 1	None	17304
+readStatement	promptItem/identifier	[WITH PROMPT] 1	None	24546
+receiveStatement	dataName	[RECEIVE] 1	None	24589
+receiveStatement	dataName	[RECEIVE FROM THREAD] 1	None	24593
+receiveStatement	identifier	[FROM THREAD BEFORE] 1	None	24610
+receiveStatement	dataName	[THREAD THREAD IN] 1	None	24623
+receiveStatement	identifier	[FROM THREAD SIZE] 1	None	24632
+receiveStatement	identifier	[THREAD STATUS IN] 1	None	24642
+receiveStatement	numeric/integer	[] 1	None	33211
+replyStatement	identifier	[REPLY] 1	None	15679
+replyStatement	identifier	[UPON FIRST FIELD] 1	None	15765
+replyStatement	integer	[UPON WINDOW AUTO-SHIFT] 1	None	15768
+replyStatement	integer	[HELP COLUMN NUMBER] 1	None	15794
+replyStatement	dataName	[HELP COLUMN NUMBER] 1	None	15796
+replyStatement	integer	[HELP COLUMN THRU] 1	None	15805
+replyStatement	dataName	[HELP COLUMN THRU] 1	None	15807
+rewriteStatement	retryPhrase/integer	[RETRY] 1	None	16496
+rewriteStatement	retryPhrase/integer	[RETRY FOR] 1	None	16504
+rewriteStatement	formatPhrase/identifier	[FORMAT IS] 1	None	17209
+rewriteStatement	startingPhrase/identifier	[STARTING AT LINE] 1	None	17224
+rewriteStatement	terminalPhrase/identifier	[TERMINAL] 1	None	17238
+rewriteStatement	indicatorsPhrase/identifier	[INDIC] 1	None	17257
+rewriteStatement	nullMapPhrase/identifier	[NULL-MAP IS] 1	None	17271
+rewriteStatement	rollingPhrase/identifier	[ROLLING LINES] 1	None	17284
+rewriteStatement	rollingPhrase/identifier	[ROLLING THRU] 1	None	17294
+rewriteStatement	rollingPhrase/identifier	[ROLLING THROUGH UP] 1	None	17304
+rewriteStatement	qualifiedDataName	[REWRITE KEY IS] 1	None	24812
+setStatement	configuration/identifier	[CONFIGURATION] 1	None	25432
+setStatement	environment/identifier	[] 1	None	25464
+setStatement	filePrefix/identifier	[FILE-PREFIX TO] 1	None	25497
+setStatement	windowOf/identifier	[INPUT WINDOW TO] 1	None	25515
+setStatement	exceptionValues/identifier	[EXCEPTION] 1	None	25527
+setStatement	exceptionValues/integer	[EXCEPTION] 1	None	25529
+setStatement	identifier	[SET FIELD] 1	None	25561
+setStatement	integer	[BACK KEY TO] 1	None	25597
+setStatement	integer	[SET FIXED-SCROLL-LINE TO] 1	None	25601
+setStatement	integer	[SET FIXED-SCROLL-LINE TO] 2	None	25602
+setStatement	identifier	[SET TO] 1	None	25616
+setStatement	identifier	[SET TO WITH] 1	None	25619
+setStatement	identifier	[SET WITH] 1	None	25627
+setStatement	identifier	[SET WITH TO] 1	None	25632
+setStatement	setSizes/sizeOf/identifier	[SIZE OF] 1	None	25775
+setStatement	setSizes/identifier	[] 3	None	25802
+setStatement	setSizes/integer	[] 3	None	25804
+sortStatement	keyArea/identifier	[KEY AREA] 1	None	25173
+startBackupStatement	identifier	[STARTBACKUP] 1	None	17103
+startBackupStatement	identifier	[STARTBACKUP] 2	None	17108
+transceiveStatement	identifier	[TRANSCEIVE FROM] 1	None	15669
+transceiveStatement	identifier	[TRANSCEIVE FROM INTO] 1	None	15671
+useStatement	errorDeclarative/dataName	[EXCEPTION OUTPUT GIVING] 1	None	27289
+useStatement	errorDeclarative/dataName	[ERROR ON GIVING] 2	None	27291
+useStatement	windowDeclarative/dataName	[WINDOW] 1	None	27401
+waitStatement	identifier	[WAIT FOR BEFORE] 1	None	27528
+waitStatement	identifier	[FOR THREAD THREAD] 1	None	27540
+waitStatement	identifier	[FOR SIZE IN] 1	None	27546
+waitStatement	threadPointer/justAName	[] 1	None	32799
+waitStatement	eventPointer/justAName	[] 1	None	32804
+windowEraseStatement	identifier	[ERASE FIELD] 1	None	15724
+writeStatement	retryPhrase/integer	[RETRY] 1	None	16496
+writeStatement	retryPhrase/integer	[RETRY FOR] 1	None	16504
+writeStatement	formatPhrase/identifier	[FORMAT IS] 1	None	17209
+writeStatement	startingPhrase/identifier	[STARTING AT LINE] 1	None	17224
+writeStatement	terminalPhrase/identifier	[TERMINAL] 1	None	17238
+writeStatement	indicatorsPhrase/identifier	[INDIC] 1	None	17257
+writeStatement	nullMapPhrase/identifier	[NULL-MAP IS] 1	None	17271
+writeStatement	rollingPhrase/identifier	[ROLLING LINES] 1	None	17284
+writeStatement	rollingPhrase/identifier	[ROLLING THRU] 1	None	17294
+writeStatement	rollingPhrase/identifier	[ROLLING THROUGH UP] 1	None	17304
+writeStatement	dataName	[WRITE KEY PLAIN-TEXT] 1	None	27639
+writeStatement	integer	[WRITE AFTER POSITIONING] 1	None	27678
+writeStatement	integer	[AFTER TO LINE] 1	None	27706
+== all by statement Counter({'answer': 352, 'none': 252, 'some': 7})
+== shown without an answer
+acceptStatement	acceptFromMnemonic/mnemonicName/identifier	[] 1	Any,Write*
+addStatement	to/identifier	[TO] 1	Any,Update
+allocateStatement	qualifiedDataName	[ALLOCATE] 1	None
+alterStatement	alterationClause/procedureName/name/integer	[] 1	None
+callStatement	mnemonicName/identifier	[] 1	None
+callStatement	using/byValue/modifier/sizeIs/integer	[SIZE] 1	None,Read
+callStatement	using/byValue/arg/identifier	[] 1	None,Read
+callStatement	onException/qualifiedDataName	[EXCEPTION] 1	None
+callStatement	mnemonicName/identifier	[] 1	None
+callStatement	using/byValue/arg/addressOf/identifier	[ADDRESS OF PROGRAM] 1	Any
+callStatement	using/byValue/arg/addressOf/identifier	[ADDRESS OF PROGRAM] 1	Any
+callStatement	using/byValue/arg/addressOf/identifier	[ADDRESS IN] 1	Any
+chainStatement	chainUsing/identifier	[USING REFERENCE] 1	None
+chainStatement	chainUsing/identifier	[USING CONTENT] 1	None
+chainStatement	onException/qualifiedDataName	[EXCEPTION] 1	None
+chainStatement	chainUsing/addressOf/identifier	[ADDRESS OF PROGRAM] 1	Any
+chainStatement	chainUsing/addressOf/identifier	[ADDRESS OF PROGRAM] 1	Any
+chainStatement	chainUsing/addressOf/identifier	[ADDRESS IN] 1	Any
+createStatement	identifier	[CREATE] 1	None
+deleteStatement	retryPhrase/identifier	[RETRY] 1	None
+deleteStatement	retryPhrase/identifier	[RETRY FOR] 1	None
+displayStatement	displayMessageBox/identifier	[MESSAGE GIVING] 1	None
+displayStatement	displayMessageBox/identifier	[MESSAGE BOX] 1	None
+displayStatement	onException/qualifiedDataName	[EXCEPTION] 1	None
+displayStatement	uponClause/mnemonicName/identifier	[] 1	None
+dliStatement	option/where/fieldCondition/identifier	[LE] 1	None
+dliStatement	option/value/identifier	[] 1	None
+dliStatement	option/value/identifier	[] 1	None
+enterStatement	mnemonicName/identifier	[] 1	None,Write
+entryStatement	dataName	[STDCALL LINKAGE USING] 2	None
+entryStatement	mnemonicName/identifier	[] 1	None
+execDLIStatement	dliStatement/option/where/fieldCondition/identifier	[LE] 1	None
+execDLIStatement	dliStatement/option/value/identifier	[] 1	None
+execDLIStatement	dliStatement/option/value/identifier	[] 1	None
+execStatement	execDLIStatement/dliStatement/option/where/fieldCondition/identifier	[LE] 1	None
+execStatement	execDLIStatement/dliStatement/option/value/identifier	[] 1	None
+execStatement	execDLIStatement/dliStatement/option/value/identifier	[] 1	None
+exhibitStatement	positionSpecification/lin/identifier	[] 1	None
+exhibitStatement	mnemonicName/identifier	[] 1	None
+exitStatement	returningPhrase/addressOf/identifier	[ADDRESS OF PROGRAM] 1	Any
+exitStatement	returningPhrase/addressOf/identifier	[ADDRESS OF PROGRAM] 1	Any
+exitStatement	returningPhrase/addressOf/identifier	[ADDRESS IN] 1	Any
+generateStatement	dataName	[GENERATE] 1	None
+goToStatement	dependingOn/identifier	[DEPENDING] 1	None,Read
+goToStatement	procedureName/sectionName/name/integer	[] 1	None
+gobackStatement	addressOf/identifier	[ADDRESS OF PROGRAM] 1	Any
+gobackStatement	addressOf/identifier	[ADDRESS OF PROGRAM] 1	Any
+gobackStatement	addressOf/identifier	[ADDRESS IN] 1	Any
+invokeStatement	addressOf/identifier	[ADDRESS OF PROGRAM] 1	Any
+invokeStatement	addressOf/identifier	[ADDRESS OF PROGRAM] 1	Any
+invokeStatement	addressOf/identifier	[ADDRESS IN] 1	Any
+jsonGenerateStatement	naming/identifier	[] 1	None
+jsonGenerateStatement	suppression/identifier	[] 1	None
+jsonGenerateStatement	onException/qualifiedDataName	[EXCEPTION] 1	None
+jsonParseStatement	naming/identifier	[] 1	None
+jsonParseStatement	ignoring/identifier	[NULL FOR] 1	None
+jsonParseStatement	onException/qualifiedDataName	[EXCEPTION] 1	None
+mergeStatement	output/procedureName/name/integer	[] 1	None
+moveStatement	corresponding/identifier	[CORR] 1	Any
+onStatement	identifier	[ON] 1	None
+onStatement	identifier	[ON AND EVERY] 1	None
+onStatement	identifier	[AND EVERY UNTIL] 1	None
+openStatement	retryPhrase/identifier	[RETRY] 1	None
+openStatement	retryPhrase/identifier	[RETRY FOR] 1	None
+openStatement	identifier	[OPEN] 1	None
+performStatement	sectionArguments/identifier	[RETURNING] 1	None
+performStatement	sectionArguments/sectionArgument/argument/identifier	[] 1	None
+performStatement	sectionArguments/sectionArgument/argument/arithmeticExpression	[] 1	None
+performStatement	procedureName/sectionName/name/integer	[] 1	None
+raiseStatement	identifier	[RAISE] 1	None
+readStatement	retryPhrase/identifier	[RETRY] 1	None
+readStatement	retryPhrase/identifier	[RETRY FOR] 1	None
+receiveStatement	onException/qualifiedDataName	[EXCEPTION] 1	None
+replyStatement	mnemonicName/identifier	[] 1	None
+resetCollectionStatement	identifier	[RESET] 1	None
+resumeStatement	procedureName/sectionName/name/integer	[] 1	None
+rewriteStatement	retryPhrase/identifier	[RETRY] 1	None
+rewriteStatement	retryPhrase/identifier	[RETRY FOR] 1	None
+sendStatement	mnemonicName/identifier	[] 1	None
+serviceStatement	identifier	[SERVICE RELOAD] 1	None
+setStatement	environment/identifier	[ENVIRONMENT] 1	None
+setStatement	addressOf/identifier	[ADDRESS OF PROGRAM] 1	Any
+setStatement	addressOf/identifier	[ADDRESS OF PROGRAM] 1	Any
+setStatement	addressOf/identifier	[ADDRESS IN] 1	Any
+sortStatement	usingTable/qualifiedDataName	[USING] 1	None
+sortStatement	output/procedureName/name/integer	[] 1	None
+stopStatement	addressOf/identifier	[ADDRESS OF PROGRAM] 1	Any
+stopStatement	addressOf/identifier	[ADDRESS OF PROGRAM] 1	Any
+stopStatement	addressOf/identifier	[ADDRESS IN] 1	Any
+stringStatement	separatedValues/identifier	[] 1	None
+stringStatement	separatedValues/identifier	[INTO] 1	None
+subtractStatement	corresponding/identifier	[CORR] 1	Any
+syncStatement	identifier	[SYNC ON] 1	None
+tryStatement	catchPhrase/dataName	[CATCH] 1	None
+unstringStatement	separatedValues/identifier	[INTO] 1	None
+useStatement	debugDeclarative/identifier	[DEBUGGING ALL REFERENCES] 1	None
+useStatement	debugDeclarative/identifier	[DEBUGGING] 1	None
+useStatement	beforeReportingDeclarative/identifier	[BEFORE REPORTING] 1	None
+useStatement	debugDeclarative/procedureName/name/integer	[] 1	None
+validateStatement	identifier	[VALIDATE] 1	None
+waitStatement	identifier	[FOR THREAD STATUS] 1	None
+waitStatement	identifier	[WAIT RETURNING INTO] 1	None
+waitStatement	identifier	[WAIT STATUS IS] 1	None
+waitStatement	onException/qualifiedDataName	[EXCEPTION] 1	None
+windowEraseStatement	identifier	[ERASE UNPROTECTED] 1	None
+writeStatement	retryPhrase/identifier	[RETRY] 1	None
+writeStatement	retryPhrase/identifier	[RETRY FOR] 1	None
+writeStatement	qualifiedDataName	[KEY IS ALL] 1	None
+writeStatement	integer	[KEY PROCESSING-INSTRUCTION BEFORE] 1	None
+writeStatement	mnemonicName/identifier	[] 1	None
+xmlGenerateStatement	codepage/integer	[] 1	None
+xmlGenerateStatement	naming/identifier	[] 1	None
+xmlGenerateStatement	typing/identifier	[] 1	None
+xmlGenerateStatement	suppression/identifier	[] 1	None
+xmlGenerateStatement	suppression/identifier	[] 1	None
+xmlGenerateStatement	onException/qualifiedDataName	[EXCEPTION] 1	None
+xmlParseStatement	codepage/integer	[] 1	None
+xmlParseStatement	onException/qualifiedDataName	[EXCEPTION] 1	None
+xmlParseStatement	procedureName/sectionName/name/integer	[] 1	None

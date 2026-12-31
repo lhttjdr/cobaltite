@@ -3565,7 +3565,7 @@ call c4 "CBL_ALLOC_MEM" using p by value 64 0
 stop run.
 --- out
 --- told
-not supported: CALL "CBL_ALLOC_MEM", a routine of the run-time system, with the call convention 1024 (HHMXCHMIXL19) (UCA021
+not supported: CALL "CBL_ALLOC_MEM", a routine of the run-time system, with the call convention 1024 (HHMXCHMIXL19); with CALL-CONVENTION 0 IS STD in SPECIAL-NAMES, CALL STD "CBL_ALLOC_MEM" calls it by the standard call convention (UCA021
 --- java
 not supported in Java: the call convention 1024
 === mlm-018-not-reached a wrong CALL in a branch which is not reached (HRCLRHCALL1B)
@@ -7501,7 +7501,7 @@ other-sql = { sqlcode = 0 }
 00002
 00001
 00009
-=== mlm-116 a buffer after flags 128 of which the start is filled (HRCLRHCALL3K HRCLRHCALL57)
+=== mlm-116 flags 128 leave the details of a missing file as they were, and the start is filled then (HRCLRHCALL3K HRCLRHCALL1I HRCLRHCALL57)
 --- status 0 dialect MF compiled yes java yes
 identification division.
 program-id. M.
@@ -7525,15 +7525,17 @@ working-storage section.
 01 rcs.
 03 rco pic x(4) comp-5 occurs 3 value 9.
 01 buf pic x(10).
+01 d pic x(16).
 linkage section.
 01 a pic x(64).
 procedure division.
 call "CBL_CREATE_FILE" using nm acc z z h
 call "CBL_WRITE_FILE" using h off cnt z "abcd"
-move 128 to fl call "CBL_READ_FILE" using h off cnt fl buf move 0 to fl off
-move "wxyz" to buf(1:4)
+call "CBL_CHECK_FILE_EXIST" using "none" d
+move 128 to fl call "CBL_READ_FILE" using h off cnt fl d move 0 to fl off
+move "wxyz" to d(1:4)
 display "start"
-call "CBL_WRITE_FILE" using h off cnt z buf returning rc
+call "CBL_WRITE_FILE" using h off cnt z d returning rc
 move rc to r display r
 move 0 to return-code stop run.
 --- out
@@ -7541,7 +7543,7 @@ start
 00000
 --- left
 a.dat=wxyz
-=== mlm-116-five one byte more (HRCLRHCALL3K HRCLRHCALL57)
+=== mlm-116-five one byte more (HRCLRHCALL3K HRCLRHCALL1I HRCLRHCALL57)
 --- status stops dialect MF compiled yes java yes
 identification division.
 program-id. M.
@@ -7565,22 +7567,24 @@ working-storage section.
 01 rcs.
 03 rco pic x(4) comp-5 occurs 3 value 9.
 01 buf pic x(10).
+01 d pic x(16).
 linkage section.
 01 a pic x(64).
 procedure division.
 call "CBL_CREATE_FILE" using nm acc z z h
 call "CBL_WRITE_FILE" using h off cnt z "abcd"
-move 128 to fl call "CBL_READ_FILE" using h off cnt fl buf move 0 to fl off
-move "wxyz" to buf(1:4)
+call "CBL_CHECK_FILE_EXIST" using "none" d
+move 128 to fl call "CBL_READ_FILE" using h off cnt fl d move 0 to fl off
+move "wxyz" to d(1:4)
 display "start"
 move 5 to cnt
-call "CBL_WRITE_FILE" using h off cnt z buf
+call "CBL_WRITE_FILE" using h off cnt z d
 display "end"
 move 0 to return-code stop run.
 --- out
 start
 --- told
-UCA052
+UCA059
 --- left
 a.dat=abcd
 === mlm-137 the details of a missing file of which the start is filled (HRCLRHCALL1I HRCLRHCALL57)
@@ -7757,7 +7761,7 @@ UCA059
 UCA059
 --- java out
 start
-=== mlm-147 a copy uses the whole item, also where 4 bytes are written (HRCLRHCALL3K HRLHLHPDF804)
+=== mlm-147 a copy uses the whole item, also where 4 bytes are written (HRCLRHCALL1I HRLHLHPDF804)
 --- status stops dialect MF compiled yes java yes
 identification division.
 program-id. M.
@@ -7781,21 +7785,22 @@ working-storage section.
 01 rcs.
 03 rco pic x(4) comp-5 occurs 3 value 9.
 01 buf pic x(10).
+01 d pic x(16).
 linkage section.
 01 a pic x(64).
 procedure division.
 call "CBL_CREATE_FILE" using nm acc z z h
 call "CBL_WRITE_FILE" using h off cnt z "abcd"
-move 128 to fl call "CBL_READ_FILE" using h off cnt fl buf move 0 to fl off
-move "wxyz" to buf(1:4)
+call "CBL_CHECK_FILE_EXIST" using "none" d
+move "wxyz" to d(1:4)
 display "start"
-call "CBL_WRITE_FILE" using h off cnt z by content buf
+call "CBL_WRITE_FILE" using h off cnt z by content d
 display "end"
 move 0 to return-code stop run.
 --- out
 start
 --- told
-UCA052
+UCA059
 --- left
 a.dat=abcd
 === mlm-117 ADDRESS OF 1 MiB of LOCAL-STORAGE, 5000 times, with addresses of 4 bytes (HRLHLHPDFC03)
@@ -8924,7 +8929,7 @@ move 0 to return-code stop run.
 start
 --- told
 M-L is used, but its address is not that of any storage, or of storage which is gone
-=== mlm-149-reference a program by a name in an item gets the whole buffer BY REFERENCE (HRCLRHCALL3K HRLHLHPDF804)
+=== mlm-149-reference a program by a name in an item gets the whole buffer BY REFERENCE (HRCLRHCALL1I HRLHLHPDF804)
 --- status stops dialect MF compiled yes java yes
 identification division.
 program-id. M.
@@ -8948,14 +8953,15 @@ working-storage section.
 01 rcs.
 03 rco pic x(4) comp-5 occurs 3 value 9.
 01 buf pic x(10).
+01 d pic x(16).
 procedure division.
 call "CBL_CREATE_FILE" using nm acc z z h
 call "CBL_WRITE_FILE" using h off cnt z "abcd"
-move 128 to fl call "CBL_READ_FILE" using h off cnt fl buf move 0 to fl off
-move "wxyz" to buf(1:4)
+call "CBL_CHECK_FILE_EXIST" using "none" d
+move "wxyz" to d(1:4)
 move "S" to nm
 display "start"
-call nm using by reference buf
+call nm using by reference d
 display "end"
 move 0 to return-code stop run.
 end program M.
@@ -8963,7 +8969,7 @@ identification division.
 program-id. S.
 data division.
 linkage section.
-01 y pic x(10).
+01 y pic x(16).
 procedure division using y.
 display "entered"
 exit program.
@@ -8971,8 +8977,8 @@ end program S.
 --- out
 start
 --- told
-UCA052
-=== mlm-149-content a program by a name in an item gets the whole buffer BY CONTENT (HRCLRHCALL3K HRLHLHPDF804)
+UCA059
+=== mlm-149-content a program by a name in an item gets the whole buffer BY CONTENT (HRCLRHCALL1I HRLHLHPDF804)
 --- status stops dialect MF compiled yes java yes
 identification division.
 program-id. M.
@@ -8996,14 +9002,15 @@ working-storage section.
 01 rcs.
 03 rco pic x(4) comp-5 occurs 3 value 9.
 01 buf pic x(10).
+01 d pic x(16).
 procedure division.
 call "CBL_CREATE_FILE" using nm acc z z h
 call "CBL_WRITE_FILE" using h off cnt z "abcd"
-move 128 to fl call "CBL_READ_FILE" using h off cnt fl buf move 0 to fl off
-move "wxyz" to buf(1:4)
+call "CBL_CHECK_FILE_EXIST" using "none" d
+move "wxyz" to d(1:4)
 move "S" to nm
 display "start"
-call nm using by content buf
+call nm using by content d
 display "end"
 move 0 to return-code stop run.
 end program M.
@@ -9011,7 +9018,7 @@ identification division.
 program-id. S.
 data division.
 linkage section.
-01 y pic x(10).
+01 y pic x(16).
 procedure division using y.
 display "entered"
 exit program.
@@ -9019,8 +9026,8 @@ end program S.
 --- out
 start
 --- told
-UCA052
-=== mlm-150-undefined-literal an answer of [[calls]] gets its arguments whole, by a literal (HRCLRHCALL18 HRCLRHCALL3K HRCLRHCALL1B)
+UCA059
+=== mlm-150-undefined-literal an answer of [[calls]] gets its arguments whole, by a literal (HRCLRHCALL18 HRCLRHCALL1I HRCLRHCALL1B)
 --- status stops dialect MF compiled yes java no
 identification division.
 program-id. M.
@@ -9044,15 +9051,16 @@ working-storage section.
 01 rcs.
 03 rco pic x(4) comp-5 occurs 3 value 9.
 01 buf pic x(10).
+01 d pic x(16).
 01 ro pic x(20) value "CBL_WRITE_FILE".
 linkage section.
 01 a pic x(64).
 procedure division.
 call "CBL_CREATE_FILE" using nm acc z z h
-move 128 to fl call "CBL_READ_FILE" using h off cnt fl buf move 0 to fl off
-move "wxyz" to buf(1:4)
+call "CBL_CHECK_FILE_EXIST" using "none" d
+move "wxyz" to d(1:4)
 display "start"
-call "CBL_WRITE_FILE" using h off cnt z buf
+call "CBL_WRITE_FILE" using h off cnt z d
 display "end"
 move 0 to return-code stop run.
 --- input
@@ -9064,8 +9072,8 @@ return-code = 0
 --- out
 start
 --- told
-UCA052
-=== mlm-150-undefined-item an answer of [[calls]] gets its arguments whole, by an item (HRCLRHCALL18 HRCLRHCALL3K HRCLRHCALL1B)
+UCA059
+=== mlm-150-undefined-item an answer of [[calls]] gets its arguments whole, by an item (HRCLRHCALL18 HRCLRHCALL1I HRCLRHCALL1B)
 --- status stops dialect MF compiled yes java no
 identification division.
 program-id. M.
@@ -9089,15 +9097,16 @@ working-storage section.
 01 rcs.
 03 rco pic x(4) comp-5 occurs 3 value 9.
 01 buf pic x(10).
+01 d pic x(16).
 01 ro pic x(20) value "CBL_WRITE_FILE".
 linkage section.
 01 a pic x(64).
 procedure division.
 call "CBL_CREATE_FILE" using nm acc z z h
-move 128 to fl call "CBL_READ_FILE" using h off cnt fl buf move 0 to fl off
-move "wxyz" to buf(1:4)
+call "CBL_CHECK_FILE_EXIST" using "none" d
+move "wxyz" to d(1:4)
 display "start"
-call ro using h off cnt z buf
+call ro using h off cnt z d
 display "end"
 move 0 to return-code stop run.
 --- input
@@ -9109,8 +9118,8 @@ return-code = 0
 --- out
 start
 --- told
-UCA052
-=== mlm-150-memory-literal an answer of [[calls]] gets its arguments whole, by a literal (HRCLRHCALL18 HRCLRHCALL3K HRCLRHCALL1B)
+UCA059
+=== mlm-150-memory-literal an answer of [[calls]] gets its arguments whole, by a literal (HRCLRHCALL18 HRCLRHCALL1B)
 --- status stops dialect MF compiled yes java no
 identification division.
 program-id. M.
@@ -9156,7 +9165,7 @@ return-code = 0
 start
 --- told
 memory of CBL_ALLOC_MEM which nothing was put into (HRCLRHCALL1B)
-=== mlm-150-memory-item an answer of [[calls]] gets its arguments whole, by an item (HRCLRHCALL18 HRCLRHCALL3K HRCLRHCALL1B)
+=== mlm-150-memory-item an answer of [[calls]] gets its arguments whole, by an item (HRCLRHCALL18 HRCLRHCALL1B)
 --- status stops dialect MF compiled yes java no
 identification division.
 program-id. M.

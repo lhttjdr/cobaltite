@@ -331,6 +331,67 @@ fn unknown_version_in_a_rule_file() {
     std::fs::remove_dir_all(&folder).unwrap();
 }
 
+/// The run of Micro Focus names a rule as only assumed where the program uses it in a part which no page settles, and not in every run:
+/// nothing for DISPLAY of characters and of USAGE DISPLAY (gwe1742953112886_2), for a file and its status (lnq1742953084718, fhname 3.2.2) and
+/// for the end of RETURN; the platform for CALL (HRCDRHCDIR1R), the machine for COMP-5 (bhx1742953021833, prenvi), and the digits of what is
+/// shown but S9(4) and S9(9) COMP-5 (prh2cp, kft1742952402734). What takes each away is what docs/execution/semantic-rules.md says.
+#[test]
+fn assumed_rules_are_told_where_a_program_uses_them() {
+    let folder = std::env::temp_dir().join(format!("cobaltite-assumed-rules-{}", std::process::id()));
+    std::fs::create_dir_all(&folder).unwrap();
+    let native: Option<Vec<&str>> = native::options().ok().map(|n| n.iter().map(String::as_str).chain(["-o", "program"]).collect());
+    let guide = include_str!("../../../docs/execution/semantic-rules.md").replace("\r\n", "\n");
+    let blocks: Vec<&str> = guide.split("```toml\n").skip(1).map(|b| b.split("```").next().unwrap()).collect();
+    let machine = blocks.iter().find(|b| b.starts_with("format = 1\nname = \"our-machine\"")).expect("the guide has our-machine.toml");
+    std::fs::write(folder.join("our-machine.toml"), machine).unwrap();
+    let mf = ["--dialect", "MF"];
+    let ours = ["--rules", "our-machine.toml"];
+    let file = "       ENVIRONMENT DIVISION.\n       INPUT-OUTPUT SECTION.\n       FILE-CONTROL.\n           SELECT F ASSIGN TO WHERE-IT-IS FILE STATUS IS S.\n       \
+                DATA DIVISION.\n       FILE SECTION.\n       FD F.\n       01 R PIC X(5).\n";
+    let data = "       DATA DIVISION.\n";
+    for (before, items, procedure, options, output, told) in [
+        (data, "01 A PIC X(3) VALUE 'AB'.", "DISPLAY A", &mf[..], "AB \n", ""),
+        (data, "01 A PIC S9(3) VALUE -5.", "DISPLAY A", &mf, "005-\n", ""),
+        (file, "01 S PIC XX.", "MOVE 'no-such' TO WHERE-IT-IS OPEN INPUT F DISPLAY S", &mf, "35\n", ""),
+        (data, "01 A PIC S9(4) COMP-5 VALUE 7.", "DISPLAY A", &mf, "+00007\n", "run.byte-order"),
+        (data, "01 A PIC S9(9) COMP-5 VALUE -1.", "DISPLAY A", &mf, "-0000000001\n", "run.byte-order"),
+        (data, "01 A PIC S9(4) COMP-5 VALUE 7.", "DISPLAY A", &ours, "+00007\n", ""),
+        (data, "01 A PIC 9(4) COMP-5 VALUE 7.", "DISPLAY A", &mf, "00007\n", "run.byte-order, run.display-comp-5"),
+        (data, "01 A PIC S9(9) COMP VALUE 7.", "DISPLAY A", &mf, "+000000007\n", "run.display-numbers"),
+        (data, "01 A PIC S9(3) VALUE -5.", "DISPLAY A", &["--dialect", "MF:VC-2.3-U2"], "005-\n", "run.display-numbers"),
+        (data, "01 A PIC S9(3) VALUE -5.", "DISPLAY A", &["--dialect", "MF:VC-11.0"], "005-\n", ""),
+        (data, "01 A PIC S9(3) COMP-3 VALUE -5.", "DISPLAY A", &mf, "-005\n", "run.display-numbers"),
+        (data, "01 A PIC X COMP-X VALUE 13.", "DISPLAY A", &mf, "013\n", ""),
+        (data, "01 A PIC X(2) COMP-X VALUE 13.", "DISPLAY A", &mf, "00013\n", "run.display-comp-5"),
+        (data, "01 A PIC X.", "CANCEL 'NONE'", &mf, "", "run.program-names"),
+        (data, "01 A PIC X.", "CANCEL 'NONE'", &ours, "", ""),
+        (data, "01 A PIC X.", "CANCEL 'NONE'", &["--dialect", "MF", "--directives", "NOCASE"], "", ""),
+        (data, "01 A PIC X.", "CANCEL 'NONE'", &["--dialect", "MF", "--directives", "CASE"], "", ""),
+    ] {
+        let source = format!("       IDENTIFICATION DIVISION.\n       PROGRAM-ID. P.\n{before}       WORKING-STORAGE SECTION.\n       {items}\n       PROCEDURE DIVISION.\n           {}.\n           STOP RUN.\n", procedure.replace(" DISPLAY", "\n           DISPLAY").replace(" OPEN", "\n           OPEN"));
+        std::fs::write(folder.join("p.cbl"), source).unwrap();
+        let what = format!("{items} {procedure} {options:?}");
+        let note = if told.is_empty() { String::new() } else { format!("What the program does may depend on rules which are only assumed: {told}\n") };
+        for (command, more) in [("run", Some(vec![])), ("compile", native.clone())] {
+            let Some(more) = more else { continue };
+            let o = Command::new(env!("CARGO_BIN_EXE_cobaltite")).arg(command).args(options).arg("p.cbl").args(more).current_dir(&folder).output().unwrap();
+            let (out, errors) = (String::from_utf8_lossy(&o.stdout).into_owned(), String::from_utf8_lossy(&o.stderr).into_owned());
+            assert!(o.status.success() && errors == note, "{command} {what}: {out}{errors}");
+            assert!(command == "compile" || out == output, "{command} {what}: {out:?}");
+        }
+        // Java tells it when it translates, beside notes of its own, as that CANCEL is left out.
+        let o = Command::new(env!("CARGO_BIN_EXE_cobaltite")).arg("java").args(options).args(["p.cbl", "-o", "java"]).current_dir(&folder).output().unwrap();
+        let errors = String::from_utf8_lossy(&o.stderr).into_owned();
+        let of_rules: String = errors.lines().filter(|l| l.contains("only assumed")).map(|l| format!("{l}\n")).collect();
+        assert!(o.status.success() && of_rules == note, "java {what}: {errors}");
+        let o = Command::new(env!("CARGO_BIN_EXE_cobaltite")).args(["run", "--json"]).args(options).arg("p.cbl").current_dir(&folder).output().unwrap();
+        let json = String::from_utf8_lossy(&o.stdout).into_owned() + &String::from_utf8_lossy(&o.stderr);
+        assert_eq!(json.contains("run.rules.assumed"), !told.is_empty(), "{what}: {json}");
+        assert!(told.is_empty() || json.contains(&format!("{}\"", note.trim_end())), "{what}: {json}");
+    }
+    std::fs::remove_dir_all(&folder).unwrap();
+}
+
 /// `run.moved-floats`, which is only assumed for IBM (no page tells whether the digits which do not fit into a COMP-1 or COMP-2 item
 /// are rounded), is told where the program gives such an item a number, and nowhere else (docs/execution/semantic-rules.md). Where it
 /// is unknown, as with GC+COBOL85 (COMP-2 was not measured there), such a program is refused before it runs, and only such a one.
@@ -364,13 +425,27 @@ fn moved_floats_are_told_where_a_program_has_them() {
             assert!(is_right && !format!("{out}{error}").contains("assumed"), "{command} {data}{procedure}: {out}{error}");
         }
     }
+    // MDN-075: `java` tells it too, when it translates, and once.
     let told = "What the program does may depend on rules which are only assumed: run.moved-floats\n";
     for (data, procedure) in [(float, "MOVE 2.3 TO D MOVE D TO N"), (with_value, "MOVE D TO N")] {
-        for (command, more) in [("run", Some(vec![])), ("compile", native.clone())] {
+        for (command, more) in [("run", Some(vec![])), ("compile", native.clone()), ("java", Some(vec!["-o", "java"]))] {
             let Some(more) = more else { continue };
             let (out, error, is_right) = cobaltite(command, &ibm, &more, data, procedure);
-            assert!(is_right && error == told, "{command} {data}{procedure}: {out}{error}");
+            // The line on assumed rules appears once, also where a command writes notes of its own on the error output (as Java's translation does).
+            let of_rules: String = error.lines().filter(|l| l.contains("only assumed")).map(|l| format!("{l}\n")).collect();
+            assert!(is_right && of_rules == told, "{command} {data}{procedure}: {out}{error}");
         }
+    }
+    // The guide quotes the line, in each language. With RM/COBOL the order of the bytes is assumed, which this program does not use; with
+    // GnuCOBOL nothing is.
+    for page in [include_str!("../../../docs/using/rule-files.md"), include_str!("../../../docs/zh/using/rule-files.md"), include_str!("../../../docs/ja/using/rule-files.md")] {
+        assert!(page.replace('\r', "").contains(&format!("```text\n{told}```")), "{page}");
+    }
+    let (out, error, is_right) = cobaltite("run", &["--dialect", "RM"], &[], "", "DISPLAY N");
+    assert!(is_right && error.is_empty(), "{out}{error}");
+    for (command, more) in [("run", vec![]), ("java", vec!["-o", "java"])] {
+        let (out, error, is_right) = cobaltite(command, &["--dialect", "GC"], &more, float, "MOVE 2.3 TO D MOVE D TO N");
+        assert!(is_right && !error.contains("assumed"), "{command}: {out}{error}");
     }
     // The rules of GC+COBOL85 and GC+GCOS leave more open, which all programs need: here the values of GC for them, and its DISPLAY, which Java has.
     std::fs::write(

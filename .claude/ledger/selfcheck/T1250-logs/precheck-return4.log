@@ -1,0 +1,43 @@
+pool-run: no place for a run on any machine; waiting
+pool-run: running now
+pool-run: took i-0e0a139cdb83655ae (2 other runs there)
+commit   ok        0 s
+text     ok        1 s
+check    ok        5 s
+clippy   ok       25 s
+rules    ok       11 s
+tests    FAILED  111 s
+  test answers_for_a_group_in_a_static_call_iwu1742952492283_iaq1742951816041_gmc1742952483983 ... FAILED
+  test answers_for_tables_in_a_group_and_a_table_of_groups_iwu1742952492283_iaq1742951816041 ... FAILED
+  test dynamic_statements ... FAILED
+  test with_for_one_item_of_two_uses_hrdbrhesql0l_iaq1742951816041 ... FAILED
+  thread 'answers_for_a_group_in_a_static_call_iwu1742952492283_iaq1742951816041_gmc1742952483983' (2461143) panicked at crates/cobaltite-interp/tests/sql/cases.rs:38:132:
+  ["GI is ambiguous: it has 2 definitions", "GI is ambiguous", "GI is ambiguous"]
+  note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+  
+  ---- answers_for_tables_in_a_group_and_a_table_of_groups_iwu1742952492283_iaq1742951816041 stdout ----
+  thread 'answers_for_tables_in_a_group_and_a_table_of_groups_iwu1742952492283_iaq1742951816041' (2461147) panicked at crates/cobaltite-interp/tests/sql/cases.rs:38:132:
+  ["R is ambiguous: it has 2 definitions", "R is ambiguous"]
+  
+  ---- dynamic_statements stdout ----
+  
+  thread 'dynamic_statements' (2461264) panicked at crates/cobaltite-interp/tests/sql/cases.rs:442:5:
+  ["not supported: '***' || :Q"]
+  
+  ---- with_for_one_item_of_two_uses_hrdbrhesql0l_iaq1742951816041 stdout ----
+  
+  thread 'with_for_one_item_of_two_uses_hrdbrhesql0l_iaq1742951816041' (2461581) panicked at crates/cobaltite-interp/tests/sql/cases.rs:38:132:
+  ["GI is ambiguous: it has 2 definitions", "GI is ambiguous"]
+  
+  
+  failures:
+  test result: FAILED. 498 passed; 4 failed; 0 ignored; 0 measured; 0 filtered out; finished in 10.71s
+  error: test failed, to rerun pass `-p cobaltite-interp --test sql`
+  error: 1 target failed:
+
+precheck of 49fdfefd3 against de5f6ecc6: FAILED: tests (153 s)
+  commit ok, text ok, check ok, clippy ok, rules ok, tests FAILED
+  cargo test -p cobaltite-rules --test dialect_questions --test docs_contents --test manual_pages --test unspecified --test old_names --test design_cases --test every_form: 46 passed, 0 failed, 0 ignored (7 binaries)
+  cargo test -p cobaltite-cli --test openesql_sqlda: 9 passed, 0 failed, 0 ignored (1 binaries)
+  cargo test -p cobaltite-interp --test sql: 498 passed, 4 failed, 0 ignored (1 binaries)
+pool-run: sccache: Compile requests 47 Cache hits 0 Cache misses 0 Non-cacheable calls 47 

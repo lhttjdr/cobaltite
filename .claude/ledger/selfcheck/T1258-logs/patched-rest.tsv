@@ -1,0 +1,485 @@
+idx.odofix.contains.from	IBM	SAME	0	00 | 00 DATA=b'QQ xxxxx'	0	00 | 00 DATA=b'QQ xxxxx'
+idx.odofix.contains.rewrite	IBM	SAME	0	21 | 00 DATA=b'BB xxxxx'	0	21 | 00 DATA=b'BB xxxxx'
+idx.odofix.contains.write	IBM	SAME	0	00 | 00 DATA=b'AA xxxxx'	0	00 | 00 DATA=b'AA xxxxx'
+idx.odofix.F.from	IBM	DIFF	1	idx.odofix.F.from.cbl:8:1: not supported: the records of F have different lengths DATA=b''	refused	idx.odofix.F.from.cbl:8:1: not supported: the records of F have different lengths
+idx.odofix.F.rewrite	IBM	DIFF	1	idx.odofix.F.rewrite.cbl:8:1: not supported: the records of F have different lengths DATA=b''	refused	idx.odofix.F.rewrite.cbl:8:1: not supported: the records of F have different lengths
+idx.odofix.F.write	IBM	DIFF	1	idx.odofix.F.write.cbl:8:1: not supported: the records of F have different lengths DATA=b''	refused	idx.odofix.F.write.cbl:8:1: not supported: the records of F have different lengths
+idx.odofix.none.write	IBM	SAME	0	00 | 00 DATA=b'\x00\x07\x00\x00AA '	0	00 | 00 DATA=b'\x00\x07\x00\x00AA '
+idx.odofix.V.write	IBM	SAME	0	00 | 00 DATA=b'\x00\x07\x00\x00AA '	0	00 | 00 DATA=b'\x00\x07\x00\x00AA '
+line.odo2.none.write	IBM	same-status	0	00 | 00 DATA=b'AA\n'	0	00 | 00 DATA=b'AAxxxxxx\n'
+line.odofix.none.write	IBM	same-status	0	00 | 00 DATA=b'AA\n'	0	00 | 00 DATA=b'AA xxxxx\n'
+line.odo.none.write	IBM	same-status	0	00 | 00 DATA=b'AA\n'	0	00 | 00 DATA=b'AAxxxxxx\n'
+line.odonum.none.write	IBM	same-status	0	00 | 00 DATA=b'AA\n'	0	00 | 00 DATA=b'AA777777\n'
+line.odoshort.none.write	IBM	same-status	0	00 | 00 DATA=b'AA\n'	0	00 | 00 DATA=b'AAxx\n'
+line.odotail.none.write	IBM	DIFF	0	00 | 00 DATA=b'AA\n'	refused	line.odotail.none.write.cbl:1:1: not supported in Java: R, as its place or length depends on an OCCURS DEPENDING ON which is not at the end
+line.short.none.write	IBM	SAME	0	00 | 00 DATA=b'AA\n'	0	00 | 00 DATA=b'AA\n'
+rel.odo2.contains.from	IBM	SAME	0	00 | 00 DATA=b'\x08\x00\x00\x00\x00\x00\x00\x00QQxxxxxx'	0	00 | 00 DATA=b'\x08\x00\x00\x00\x00\x00\x00\x00QQxxxxxx'
+rel.odo2.contains.rewrite	IBM	SAME	0	00 | 00 DATA=b'\x08\x00\x00\x00\x00\x00\x00\x00AAxxxxxx'	0	00 | 00 DATA=b'\x08\x00\x00\x00\x00\x00\x00\x00AAxxxxxx'
+rel.odo2.contains.write	IBM	SAME	0	00 | 00 DATA=b'\x08\x00\x00\x00\x00\x00\x00\x00AAxxxxxx'	0	00 | 00 DATA=b'\x08\x00\x00\x00\x00\x00\x00\x00AAxxxxxx'
+rel.odo2.F.from	IBM	DIFF	1	rel.odo2.F.from.cbl:8:1: not supported: the records of F have different lengths DATA=b''	refused	rel.odo2.F.from.cbl:8:1: not supported: the records of F have different lengths
+rel.odo2.F.rewrite	IBM	DIFF	1	rel.odo2.F.rewrite.cbl:8:1: not supported: the records of F have different lengths DATA=b''	refused	rel.odo2.F.rewrite.cbl:8:1: not supported: the records of F have different lengths
+rel.odo2.F.write	IBM	DIFF	1	rel.odo2.F.write.cbl:8:1: not supported: the records of F have different lengths DATA=b''	refused	rel.odo2.F.write.cbl:8:1: not supported: the records of F have different lengths
+rel.odo2.none.write	IBM	SAME	0	00 | 00 DATA=b'\x02\x00\x00\x00\x00\x00\x00\x00AA\x00\x00\x00\x00\x00\x00'	0	00 | 00 DATA=b'\x02\x00\x00\x00\x00\x00\x00\x00AA\x00\x00\x00\x00\x00\x00'
+rel.odo2.V.write	IBM	SAME	0	00 | 00 DATA=b'\x02\x00\x00\x00\x00\x00\x00\x00AA\x00\x00\x00\x00\x00\x00'	0	00 | 00 DATA=b'\x02\x00\x00\x00\x00\x00\x00\x00AA\x00\x00\x00\x00\x00\x00'
+rel.odo.contains.from	IBM	SAME	0	00 | 00 DATA=b'\x08\x00\x00\x00\x00\x00\x00\x00QQxxxxxx'	0	00 | 00 DATA=b'\x08\x00\x00\x00\x00\x00\x00\x00QQxxxxxx'
+rel.odo.contains.rewrite	IBM	SAME	0	00 | 00 DATA=b'\x08\x00\x00\x00\x00\x00\x00\x00AAxxxxxx'	0	00 | 00 DATA=b'\x08\x00\x00\x00\x00\x00\x00\x00AAxxxxxx'
+rel.odo.contains.write	IBM	SAME	0	00 | 00 DATA=b'\x08\x00\x00\x00\x00\x00\x00\x00AAxxxxxx'	0	00 | 00 DATA=b'\x08\x00\x00\x00\x00\x00\x00\x00AAxxxxxx'
+rel.odo.F.from	IBM	DIFF	1	rel.odo.F.from.cbl:8:1: not supported: the records of F have different lengths DATA=b''	refused	rel.odo.F.from.cbl:8:1: not supported: the records of F have different lengths
+rel.odofix.contains.from	IBM	SAME	0	00 | 00 DATA=b'\x08\x00\x00\x00\x00\x00\x00\x00QQ xxxxx'	0	00 | 00 DATA=b'\x08\x00\x00\x00\x00\x00\x00\x00QQ xxxxx'
+rel.odofix.contains.rewrite	IBM	SAME	0	00 | 00 DATA=b'\x08\x00\x00\x00\x00\x00\x00\x00AA xxxxx'	0	00 | 00 DATA=b'\x08\x00\x00\x00\x00\x00\x00\x00AA xxxxx'
+rel.odofix.contains.write	IBM	SAME	0	00 | 00 DATA=b'\x08\x00\x00\x00\x00\x00\x00\x00AA xxxxx'	0	00 | 00 DATA=b'\x08\x00\x00\x00\x00\x00\x00\x00AA xxxxx'
+rel.odofix.F.from	IBM	DIFF	1	rel.odofix.F.from.cbl:8:1: not supported: the records of F have different lengths DATA=b''	refused	rel.odofix.F.from.cbl:8:1: not supported: the records of F have different lengths
+rel.odofix.F.rewrite	IBM	DIFF	1	rel.odofix.F.rewrite.cbl:8:1: not supported: the records of F have different lengths DATA=b''	refused	rel.odofix.F.rewrite.cbl:8:1: not supported: the records of F have different lengths
+rel.odofix.F.write	IBM	DIFF	1	rel.odofix.F.write.cbl:8:1: not supported: the records of F have different lengths DATA=b''	refused	rel.odofix.F.write.cbl:8:1: not supported: the records of F have different lengths
+rel.odofix.none.write	IBM	SAME	0	00 | 00 DATA=b'\x03\x00\x00\x00\x00\x00\x00\x00AA \x00\x00\x00\x00\x00'	0	00 | 00 DATA=b'\x03\x00\x00\x00\x00\x00\x00\x00AA \x00\x00\x00\x00\x00'
+rel.odofix.V.write	IBM	SAME	0	00 | 00 DATA=b'\x03\x00\x00\x00\x00\x00\x00\x00AA \x00\x00\x00\x00\x00'	0	00 | 00 DATA=b'\x03\x00\x00\x00\x00\x00\x00\x00AA \x00\x00\x00\x00\x00'
+rel.odo.F.rewrite	IBM	DIFF	1	rel.odo.F.rewrite.cbl:8:1: not supported: the records of F have different lengths DATA=b''	refused	rel.odo.F.rewrite.cbl:8:1: not supported: the records of F have different lengths
+rel.odo.F.write	IBM	DIFF	1	rel.odo.F.write.cbl:8:1: not supported: the records of F have different lengths DATA=b''	refused	rel.odo.F.write.cbl:8:1: not supported: the records of F have different lengths
+rel.odo.none.write	IBM	SAME	0	00 | 00 DATA=b'\x02\x00\x00\x00\x00\x00\x00\x00AA\x00\x00\x00\x00\x00\x00'	0	00 | 00 DATA=b'\x02\x00\x00\x00\x00\x00\x00\x00AA\x00\x00\x00\x00\x00\x00'
+rel.odonum.contains.from	IBM	SAME	0	00 | 00 DATA=b'\x08\x00\x00\x00\x00\x00\x00\x00QQ777777'	0	00 | 00 DATA=b'\x08\x00\x00\x00\x00\x00\x00\x00QQ777777'
+rel.odonum.contains.rewrite	IBM	SAME	0	00 | 00 DATA=b'\x08\x00\x00\x00\x00\x00\x00\x00AA777777'	0	00 | 00 DATA=b'\x08\x00\x00\x00\x00\x00\x00\x00AA777777'
+rel.odonum.contains.write	IBM	SAME	0	00 | 00 DATA=b'\x08\x00\x00\x00\x00\x00\x00\x00AA777777'	0	00 | 00 DATA=b'\x08\x00\x00\x00\x00\x00\x00\x00AA777777'
+rel.odonum.F.from	IBM	DIFF	1	rel.odonum.F.from.cbl:8:1: not supported: the records of F have different lengths DATA=b''	refused	rel.odonum.F.from.cbl:8:1: not supported: the records of F have different lengths
+rel.odonum.F.rewrite	IBM	DIFF	1	rel.odonum.F.rewrite.cbl:8:1: not supported: the records of F have different lengths DATA=b''	refused	rel.odonum.F.rewrite.cbl:8:1: not supported: the records of F have different lengths
+rel.odonum.F.write	IBM	DIFF	1	rel.odonum.F.write.cbl:8:1: not supported: the records of F have different lengths DATA=b''	refused	rel.odonum.F.write.cbl:8:1: not supported: the records of F have different lengths
+rel.odonum.none.write	IBM	SAME	0	00 | 00 DATA=b'\x02\x00\x00\x00\x00\x00\x00\x00AA\x00\x00\x00\x00\x00\x00'	0	00 | 00 DATA=b'\x02\x00\x00\x00\x00\x00\x00\x00AA\x00\x00\x00\x00\x00\x00'
+rel.odonum.V.write	IBM	SAME	0	00 | 00 DATA=b'\x02\x00\x00\x00\x00\x00\x00\x00AA\x00\x00\x00\x00\x00\x00'	0	00 | 00 DATA=b'\x02\x00\x00\x00\x00\x00\x00\x00AA\x00\x00\x00\x00\x00\x00'
+rel.odoshort.contains.from	IBM	SAME	0	00 | 00 DATA=b'\x08\x00\x00\x00\x00\x00\x00\x00QQxxxxxx'	0	00 | 00 DATA=b'\x08\x00\x00\x00\x00\x00\x00\x00QQxxxxxx'
+rel.odoshort.contains.rewrite	IBM	SAME	0	00 | 00 DATA=b'\x08\x00\x00\x00\x00\x00\x00\x00AAxxxxxx'	0	00 | 00 DATA=b'\x08\x00\x00\x00\x00\x00\x00\x00AAxxxxxx'
+rel.odoshort.contains.write	IBM	SAME	0	00 | 00 DATA=b'\x08\x00\x00\x00\x00\x00\x00\x00AAxxxxxx'	0	00 | 00 DATA=b'\x08\x00\x00\x00\x00\x00\x00\x00AAxxxxxx'
+rel.odoshort.F.from	IBM	DIFF	1	rel.odoshort.F.from.cbl:8:1: not supported: the records of F have different lengths DATA=b''	refused	rel.odoshort.F.from.cbl:8:1: not supported: the records of F have different lengths
+rel.odoshort.F.rewrite	IBM	DIFF	1	rel.odoshort.F.rewrite.cbl:8:1: not supported: the records of F have different lengths DATA=b''	refused	rel.odoshort.F.rewrite.cbl:8:1: not supported: the records of F have different lengths
+rel.odoshort.F.write	IBM	DIFF	1	rel.odoshort.F.write.cbl:8:1: not supported: the records of F have different lengths DATA=b''	refused	rel.odoshort.F.write.cbl:8:1: not supported: the records of F have different lengths
+rel.odoshort.none.write	IBM	SAME	0	00 | 00 DATA=b'\x02\x00\x00\x00\x00\x00\x00\x00AA\x00\x00\x00\x00\x00\x00'	0	00 | 00 DATA=b'\x02\x00\x00\x00\x00\x00\x00\x00AA\x00\x00\x00\x00\x00\x00'
+rel.odoshort.V.write	IBM	SAME	0	00 | 00 DATA=b'\x02\x00\x00\x00\x00\x00\x00\x00AA\x00\x00\x00\x00\x00\x00'	0	00 | 00 DATA=b'\x02\x00\x00\x00\x00\x00\x00\x00AA\x00\x00\x00\x00\x00\x00'
+rel.odotail.contains.from	IBM	DIFF	0	00 | 00 DATA=b'\x08\x00\x00\x00\x00\x00\x00\x00QQ  xxxx'	refused	rel.odotail.contains.from.cbl:1:1: not supported in Java: R, as its place or length depends on an OCCURS DEPENDING ON which is not at the end
+rel.odotail.contains.rewrite	IBM	DIFF	0	00 | 00 DATA=b'\x08\x00\x00\x00\x00\x00\x00\x00AA  xxxx'	refused	rel.odotail.contains.rewrite.cbl:1:1: not supported in Java: R, as its place or length depends on an OCCURS DEPENDING ON which is not at the end
+rel.odotail.contains.write	IBM	DIFF	0	00 | 00 DATA=b'\x08\x00\x00\x00\x00\x00\x00\x00AA  xxxx'	refused	rel.odotail.contains.write.cbl:1:1: not supported in Java: R, as its place or length depends on an OCCURS DEPENDING ON which is not at the end
+rel.odotail.F.from	IBM	DIFF	1	rel.odotail.F.from.cbl:8:1: not supported: the records of F have different lengths DATA=b''	refused	rel.odotail.F.from.cbl:8:1: not supported: the records of F have different lengths
+rel.odotail.F.rewrite	IBM	DIFF	1	rel.odotail.F.rewrite.cbl:8:1: not supported: the records of F have different lengths DATA=b''	refused	rel.odotail.F.rewrite.cbl:8:1: not supported: the records of F have different lengths
+rel.odotail.F.write	IBM	DIFF	1	rel.odotail.F.write.cbl:8:1: not supported: the records of F have different lengths DATA=b''	refused	rel.odotail.F.write.cbl:8:1: not supported: the records of F have different lengths
+rel.odotail.none.write	IBM	DIFF	0	00 | 00 DATA=b'\x04\x00\x00\x00\x00\x00\x00\x00AA  \x00\x00\x00\x00'	refused	rel.odotail.none.write.cbl:1:1: not supported in Java: R, as its place or length depends on an OCCURS DEPENDING ON which is not at the end
+rel.odotail.V.write	IBM	DIFF	0	00 | 00 DATA=b'\x04\x00\x00\x00\x00\x00\x00\x00AA  \x00\x00\x00\x00'	refused	rel.odotail.V.write.cbl:1:1: not supported in Java: R, as its place or length depends on an OCCURS DEPENDING ON which is not at the end
+rel.odo.V.write	IBM	SAME	0	00 | 00 DATA=b'\x02\x00\x00\x00\x00\x00\x00\x00AA\x00\x00\x00\x00\x00\x00'	0	00 | 00 DATA=b'\x02\x00\x00\x00\x00\x00\x00\x00AA\x00\x00\x00\x00\x00\x00'
+rel.short.contains.from	IBM	SAME	0	00 | 00 DATA=b'\x08\x00\x00\x00\x00\x00\x00\x00QQxxxxxx'	0	00 | 00 DATA=b'\x08\x00\x00\x00\x00\x00\x00\x00QQxxxxxx'
+rel.short.contains.rewrite	IBM	SAME	0	00 | 00 DATA=b'\x08\x00\x00\x00\x00\x00\x00\x00AAxxxxxx'	0	00 | 00 DATA=b'\x08\x00\x00\x00\x00\x00\x00\x00AAxxxxxx'
+rel.short.contains.write	IBM	SAME	0	00 | 00 DATA=b'\x08\x00\x00\x00\x00\x00\x00\x00AAxxxxxx'	0	00 | 00 DATA=b'\x08\x00\x00\x00\x00\x00\x00\x00AAxxxxxx'
+rel.short.F.from	IBM	DIFF	1	rel.short.F.from.cbl:8:1: not supported: the records of F have different lengths DATA=b''	refused	rel.short.F.from.cbl:8:1: not supported: the records of F have different lengths
+rel.short.F.rewrite	IBM	DIFF	1	rel.short.F.rewrite.cbl:8:1: not supported: the records of F have different lengths DATA=b''	refused	rel.short.F.rewrite.cbl:8:1: not supported: the records of F have different lengths
+rel.short.F.write	IBM	DIFF	1	rel.short.F.write.cbl:8:1: not supported: the records of F have different lengths DATA=b''	refused	rel.short.F.write.cbl:8:1: not supported: the records of F have different lengths
+rel.short.none.write	IBM	SAME	0	00 | 00 DATA=b'\x02\x00\x00\x00\x00\x00\x00\x00AA\x00\x00\x00\x00\x00\x00'	0	00 | 00 DATA=b'\x02\x00\x00\x00\x00\x00\x00\x00AA\x00\x00\x00\x00\x00\x00'
+rel.short.V.write	IBM	SAME	0	00 | 00 DATA=b'\x02\x00\x00\x00\x00\x00\x00\x00AA\x00\x00\x00\x00\x00\x00'	0	00 | 00 DATA=b'\x02\x00\x00\x00\x00\x00\x00\x00AA\x00\x00\x00\x00\x00\x00'
+seq.odo2.contains.adv	IBM	SAME	0	00 | 00 DATA=b'\nAA\n'	0	00 | 00 DATA=b'\nAA\n'
+seq.odo2.contains.from	IBM	SAME	0	00 | 00 DATA=b'QQxxxxxx'	0	00 | 00 DATA=b'QQxxxxxx'
+seq.odo2.contains.mixed	IBM	SAME	0	00 | 00 DATA=b'\nAA\nAA\n'	0	00 | 00 DATA=b'\nAA\nAA\n'
+seq.odo2.contains.rewrite	IBM	SAME	0	00 | 00 DATA=b'AAxxxxxx'	0	00 | 00 DATA=b'AAxxxxxx'
+seq.odo2.contains.write	IBM	SAME	0	00 | 00 DATA=b'AAxxxxxx'	0	00 | 00 DATA=b'AAxxxxxx'
+seq.odo2.F.adv	IBM	DIFF	1	seq.odo2.F.adv.cbl:8:1: not supported: the records of F have different lengths DATA=b''	refused	seq.odo2.F.adv.cbl:8:1: not supported: the records of F have different lengths
+seq.odo2.F.from	IBM	DIFF	1	seq.odo2.F.from.cbl:8:1: not supported: the records of F have different lengths DATA=b''	refused	seq.odo2.F.from.cbl:8:1: not supported: the records of F have different lengths
+seq.odo2.F.mixed	IBM	DIFF	1	seq.odo2.F.mixed.cbl:8:1: not supported: the records of F have different lengths DATA=b''	refused	seq.odo2.F.mixed.cbl:8:1: not supported: the records of F have different lengths
+seq.odo2.F.rewrite	IBM	DIFF	1	seq.odo2.F.rewrite.cbl:8:1: not supported: the records of F have different lengths DATA=b''	refused	seq.odo2.F.rewrite.cbl:8:1: not supported: the records of F have different lengths
+seq.odo2.F.write	IBM	DIFF	1	seq.odo2.F.write.cbl:8:1: not supported: the records of F have different lengths DATA=b''	refused	seq.odo2.F.write.cbl:8:1: not supported: the records of F have different lengths
+seq.odo2.none.adv	IBM	SAME	0	00 | 00 DATA=b'\nAA\n'	0	00 | 00 DATA=b'\nAA\n'
+seq.odo2.none.from	IBM	SAME	0	00 | 00 DATA=b'\x00\x06\x00\x00QQ'	0	00 | 00 DATA=b'\x00\x06\x00\x00QQ'
+seq.odo2.none.mixed	IBM	SAME	0	00 | 00 DATA=b'\nAA\nAA\n'	0	00 | 00 DATA=b'\nAA\nAA\n'
+seq.odo2.none.rewrite	IBM	SAME	0	00 | 00 DATA=b'\x00\x06\x00\x00AA'	0	00 | 00 DATA=b'\x00\x06\x00\x00AA'
+seq.odo2.none.write	IBM	SAME	0	00 | 00 DATA=b'\x00\x06\x00\x00AA'	0	00 | 00 DATA=b'\x00\x06\x00\x00AA'
+seq.odo2.V.adv	IBM	SAME	0	00 | 00 DATA=b'\nAA\n'	0	00 | 00 DATA=b'\nAA\n'
+seq.odo2.V.from	IBM	SAME	0	00 | 00 DATA=b'\x00\x06\x00\x00QQ'	0	00 | 00 DATA=b'\x00\x06\x00\x00QQ'
+seq.odo2.V.mixed	IBM	SAME	0	00 | 00 DATA=b'\nAA\nAA\n'	0	00 | 00 DATA=b'\nAA\nAA\n'
+seq.odo2.V.rewrite	IBM	SAME	0	00 | 00 DATA=b'\x00\x06\x00\x00AA'	0	00 | 00 DATA=b'\x00\x06\x00\x00AA'
+seq.odo2.V.write	IBM	SAME	0	00 | 00 DATA=b'\x00\x06\x00\x00AA'	0	00 | 00 DATA=b'\x00\x06\x00\x00AA'
+seq.odo.contains.adv	IBM	SAME	0	00 | 00 DATA=b'\nAA\n'	0	00 | 00 DATA=b'\nAA\n'
+seq.odo.contains.from	IBM	SAME	0	00 | 00 DATA=b'QQxxxxxx'	0	00 | 00 DATA=b'QQxxxxxx'
+seq.odo.contains.mixed	IBM	SAME	0	00 | 00 DATA=b'\nAA\nAA\n'	0	00 | 00 DATA=b'\nAA\nAA\n'
+seq.odo.contains.rewrite	IBM	SAME	0	00 | 00 DATA=b'AAxxxxxx'	0	00 | 00 DATA=b'AAxxxxxx'
+seq.odo.contains.write	IBM	SAME	0	00 | 00 DATA=b'AAxxxxxx'	0	00 | 00 DATA=b'AAxxxxxx'
+seq.odo.F.adv	IBM	DIFF	1	seq.odo.F.adv.cbl:8:1: not supported: the records of F have different lengths DATA=b''	refused	seq.odo.F.adv.cbl:8:1: not supported: the records of F have different lengths
+seq.odo.F.from	IBM	DIFF	1	seq.odo.F.from.cbl:8:1: not supported: the records of F have different lengths DATA=b''	refused	seq.odo.F.from.cbl:8:1: not supported: the records of F have different lengths
+seq.odofix.contains.adv	IBM	SAME	0	00 | 00 DATA=b'\nAA \n'	0	00 | 00 DATA=b'\nAA \n'
+seq.odofix.contains.from	IBM	SAME	0	00 | 00 DATA=b'QQ xxxxx'	0	00 | 00 DATA=b'QQ xxxxx'
+seq.odofix.contains.mixed	IBM	SAME	0	00 | 00 DATA=b'\nAA \nAA \n'	0	00 | 00 DATA=b'\nAA \nAA \n'
+seq.odofix.contains.rewrite	IBM	SAME	0	00 | 00 DATA=b'AA xxxxx'	0	00 | 00 DATA=b'AA xxxxx'
+seq.odofix.contains.write	IBM	SAME	0	00 | 00 DATA=b'AA xxxxx'	0	00 | 00 DATA=b'AA xxxxx'
+seq.odofix.F.adv	IBM	DIFF	1	seq.odofix.F.adv.cbl:8:1: not supported: the records of F have different lengths DATA=b''	refused	seq.odofix.F.adv.cbl:8:1: not supported: the records of F have different lengths
+seq.odofix.F.from	IBM	DIFF	1	seq.odofix.F.from.cbl:8:1: not supported: the records of F have different lengths DATA=b''	refused	seq.odofix.F.from.cbl:8:1: not supported: the records of F have different lengths
+seq.odofix.F.mixed	IBM	DIFF	1	seq.odofix.F.mixed.cbl:8:1: not supported: the records of F have different lengths DATA=b''	refused	seq.odofix.F.mixed.cbl:8:1: not supported: the records of F have different lengths
+seq.odofix.F.rewrite	IBM	DIFF	1	seq.odofix.F.rewrite.cbl:8:1: not supported: the records of F have different lengths DATA=b''	refused	seq.odofix.F.rewrite.cbl:8:1: not supported: the records of F have different lengths
+seq.odofix.F.write	IBM	DIFF	1	seq.odofix.F.write.cbl:8:1: not supported: the records of F have different lengths DATA=b''	refused	seq.odofix.F.write.cbl:8:1: not supported: the records of F have different lengths
+seq.odofix.none.adv	IBM	SAME	0	00 | 00 DATA=b'\nAA \n'	0	00 | 00 DATA=b'\nAA \n'
+seq.odofix.none.from	IBM	SAME	0	00 | 00 DATA=b'\x00\x07\x00\x00QQ '	0	00 | 00 DATA=b'\x00\x07\x00\x00QQ '
+seq.odofix.none.mixed	IBM	SAME	0	00 | 00 DATA=b'\nAA \nAA \n'	0	00 | 00 DATA=b'\nAA \nAA \n'
+seq.odofix.none.rewrite	IBM	SAME	0	00 | 00 DATA=b'\x00\x07\x00\x00AA '	0	00 | 00 DATA=b'\x00\x07\x00\x00AA '
+seq.odofix.none.write	IBM	SAME	0	00 | 00 DATA=b'\x00\x07\x00\x00AA '	0	00 | 00 DATA=b'\x00\x07\x00\x00AA '
+seq.odofix.V.adv	IBM	SAME	0	00 | 00 DATA=b'\nAA \n'	0	00 | 00 DATA=b'\nAA \n'
+seq.odofix.V.from	IBM	SAME	0	00 | 00 DATA=b'\x00\x07\x00\x00QQ '	0	00 | 00 DATA=b'\x00\x07\x00\x00QQ '
+seq.odofix.V.mixed	IBM	SAME	0	00 | 00 DATA=b'\nAA \nAA \n'	0	00 | 00 DATA=b'\nAA \nAA \n'
+seq.odofix.V.rewrite	IBM	SAME	0	00 | 00 DATA=b'\x00\x07\x00\x00AA '	0	00 | 00 DATA=b'\x00\x07\x00\x00AA '
+seq.odofix.V.write	IBM	SAME	0	00 | 00 DATA=b'\x00\x07\x00\x00AA '	0	00 | 00 DATA=b'\x00\x07\x00\x00AA '
+seq.odo.F.mixed	IBM	DIFF	1	seq.odo.F.mixed.cbl:8:1: not supported: the records of F have different lengths DATA=b''	refused	seq.odo.F.mixed.cbl:8:1: not supported: the records of F have different lengths
+seq.odo.F.rewrite	IBM	DIFF	1	seq.odo.F.rewrite.cbl:8:1: not supported: the records of F have different lengths DATA=b''	refused	seq.odo.F.rewrite.cbl:8:1: not supported: the records of F have different lengths
+seq.odo.F.write	IBM	DIFF	1	seq.odo.F.write.cbl:8:1: not supported: the records of F have different lengths DATA=b''	refused	seq.odo.F.write.cbl:8:1: not supported: the records of F have different lengths
+seq.odo.none.adv	IBM	SAME	0	00 | 00 DATA=b'\nAA\n'	0	00 | 00 DATA=b'\nAA\n'
+seq.odo.none.from	IBM	SAME	0	00 | 00 DATA=b'\x00\x06\x00\x00QQ'	0	00 | 00 DATA=b'\x00\x06\x00\x00QQ'
+seq.odo.none.mixed	IBM	SAME	0	00 | 00 DATA=b'\nAA\nAA\n'	0	00 | 00 DATA=b'\nAA\nAA\n'
+seq.odo.none.rewrite	IBM	SAME	0	00 | 00 DATA=b'\x00\x06\x00\x00AA'	0	00 | 00 DATA=b'\x00\x06\x00\x00AA'
+seq.odo.none.write	IBM	SAME	0	00 | 00 DATA=b'\x00\x06\x00\x00AA'	0	00 | 00 DATA=b'\x00\x06\x00\x00AA'
+seq.odonum.contains.adv	IBM	SAME	0	00 | 00 DATA=b'\nAA\n'	0	00 | 00 DATA=b'\nAA\n'
+seq.odonum.contains.from	IBM	SAME	0	00 | 00 DATA=b'QQ777777'	0	00 | 00 DATA=b'QQ777777'
+seq.odonum.contains.mixed	IBM	SAME	0	00 | 00 DATA=b'\nAA\nAA\n'	0	00 | 00 DATA=b'\nAA\nAA\n'
+seq.odonum.contains.rewrite	IBM	SAME	0	00 | 00 DATA=b'AA777777'	0	00 | 00 DATA=b'AA777777'
+seq.odonum.contains.write	IBM	SAME	0	00 | 00 DATA=b'AA777777'	0	00 | 00 DATA=b'AA777777'
+seq.odonum.F.adv	IBM	DIFF	1	seq.odonum.F.adv.cbl:8:1: not supported: the records of F have different lengths DATA=b''	refused	seq.odonum.F.adv.cbl:8:1: not supported: the records of F have different lengths
+seq.odonum.F.from	IBM	DIFF	1	seq.odonum.F.from.cbl:8:1: not supported: the records of F have different lengths DATA=b''	refused	seq.odonum.F.from.cbl:8:1: not supported: the records of F have different lengths
+seq.odonum.F.mixed	IBM	DIFF	1	seq.odonum.F.mixed.cbl:8:1: not supported: the records of F have different lengths DATA=b''	refused	seq.odonum.F.mixed.cbl:8:1: not supported: the records of F have different lengths
+seq.odonum.F.rewrite	IBM	DIFF	1	seq.odonum.F.rewrite.cbl:8:1: not supported: the records of F have different lengths DATA=b''	refused	seq.odonum.F.rewrite.cbl:8:1: not supported: the records of F have different lengths
+seq.odonum.F.write	IBM	DIFF	1	seq.odonum.F.write.cbl:8:1: not supported: the records of F have different lengths DATA=b''	refused	seq.odonum.F.write.cbl:8:1: not supported: the records of F have different lengths
+seq.odonum.none.adv	IBM	SAME	0	00 | 00 DATA=b'\nAA\n'	0	00 | 00 DATA=b'\nAA\n'
+seq.odonum.none.from	IBM	SAME	0	00 | 00 DATA=b'\x00\x06\x00\x00QQ'	0	00 | 00 DATA=b'\x00\x06\x00\x00QQ'
+seq.odonum.none.mixed	IBM	SAME	0	00 | 00 DATA=b'\nAA\nAA\n'	0	00 | 00 DATA=b'\nAA\nAA\n'
+seq.odonum.none.rewrite	IBM	SAME	0	00 | 00 DATA=b'\x00\x06\x00\x00AA'	0	00 | 00 DATA=b'\x00\x06\x00\x00AA'
+seq.odonum.none.write	IBM	SAME	0	00 | 00 DATA=b'\x00\x06\x00\x00AA'	0	00 | 00 DATA=b'\x00\x06\x00\x00AA'
+seq.odonum.V.adv	IBM	SAME	0	00 | 00 DATA=b'\nAA\n'	0	00 | 00 DATA=b'\nAA\n'
+seq.odonum.V.from	IBM	SAME	0	00 | 00 DATA=b'\x00\x06\x00\x00QQ'	0	00 | 00 DATA=b'\x00\x06\x00\x00QQ'
+seq.odonum.V.mixed	IBM	SAME	0	00 | 00 DATA=b'\nAA\nAA\n'	0	00 | 00 DATA=b'\nAA\nAA\n'
+seq.odonum.V.rewrite	IBM	SAME	0	00 | 00 DATA=b'\x00\x06\x00\x00AA'	0	00 | 00 DATA=b'\x00\x06\x00\x00AA'
+seq.odonum.V.write	IBM	SAME	0	00 | 00 DATA=b'\x00\x06\x00\x00AA'	0	00 | 00 DATA=b'\x00\x06\x00\x00AA'
+seq.odoshort.contains.adv	IBM	SAME	0	00 | 00 DATA=b'\nAA\n'	0	00 | 00 DATA=b'\nAA\n'
+seq.odoshort.contains.from	IBM	SAME	0	00 | 00 DATA=b'QQxxxxxx'	0	00 | 00 DATA=b'QQxxxxxx'
+seq.odoshort.contains.mixed	IBM	SAME	0	00 | 00 DATA=b'\nAA\nAA\n'	0	00 | 00 DATA=b'\nAA\nAA\n'
+seq.odoshort.contains.rewrite	IBM	SAME	0	00 | 00 DATA=b'AAxxxxxx'	0	00 | 00 DATA=b'AAxxxxxx'
+seq.odoshort.contains.write	IBM	SAME	0	00 | 00 DATA=b'AAxxxxxx'	0	00 | 00 DATA=b'AAxxxxxx'
+seq.odoshort.F.adv	IBM	DIFF	1	seq.odoshort.F.adv.cbl:8:1: not supported: the records of F have different lengths DATA=b''	refused	seq.odoshort.F.adv.cbl:8:1: not supported: the records of F have different lengths
+seq.odoshort.F.from	IBM	DIFF	1	seq.odoshort.F.from.cbl:8:1: not supported: the records of F have different lengths DATA=b''	refused	seq.odoshort.F.from.cbl:8:1: not supported: the records of F have different lengths
+seq.odoshort.F.mixed	IBM	DIFF	1	seq.odoshort.F.mixed.cbl:8:1: not supported: the records of F have different lengths DATA=b''	refused	seq.odoshort.F.mixed.cbl:8:1: not supported: the records of F have different lengths
+seq.odoshort.F.rewrite	IBM	DIFF	1	seq.odoshort.F.rewrite.cbl:8:1: not supported: the records of F have different lengths DATA=b''	refused	seq.odoshort.F.rewrite.cbl:8:1: not supported: the records of F have different lengths
+seq.odoshort.F.write	IBM	DIFF	1	seq.odoshort.F.write.cbl:8:1: not supported: the records of F have different lengths DATA=b''	refused	seq.odoshort.F.write.cbl:8:1: not supported: the records of F have different lengths
+seq.odoshort.none.adv	IBM	SAME	0	00 | 00 DATA=b'\nAA\n'	0	00 | 00 DATA=b'\nAA\n'
+seq.odoshort.none.from	IBM	SAME	0	00 | 00 DATA=b'\x00\x06\x00\x00QQ'	0	00 | 00 DATA=b'\x00\x06\x00\x00QQ'
+seq.odoshort.none.mixed	IBM	SAME	0	00 | 00 DATA=b'\nAA\nAA\n'	0	00 | 00 DATA=b'\nAA\nAA\n'
+seq.odoshort.none.rewrite	IBM	SAME	0	00 | 00 DATA=b'\x00\x06\x00\x00AA'	0	00 | 00 DATA=b'\x00\x06\x00\x00AA'
+seq.odoshort.none.write	IBM	SAME	0	00 | 00 DATA=b'\x00\x06\x00\x00AA'	0	00 | 00 DATA=b'\x00\x06\x00\x00AA'
+seq.odoshort.V.adv	IBM	SAME	0	00 | 00 DATA=b'\nAA\n'	0	00 | 00 DATA=b'\nAA\n'
+seq.odoshort.V.from	IBM	SAME	0	00 | 00 DATA=b'\x00\x06\x00\x00QQ'	0	00 | 00 DATA=b'\x00\x06\x00\x00QQ'
+seq.odoshort.V.mixed	IBM	SAME	0	00 | 00 DATA=b'\nAA\nAA\n'	0	00 | 00 DATA=b'\nAA\nAA\n'
+seq.odoshort.V.rewrite	IBM	SAME	0	00 | 00 DATA=b'\x00\x06\x00\x00AA'	0	00 | 00 DATA=b'\x00\x06\x00\x00AA'
+seq.odoshort.V.write	IBM	SAME	0	00 | 00 DATA=b'\x00\x06\x00\x00AA'	0	00 | 00 DATA=b'\x00\x06\x00\x00AA'
+seq.odotail.contains.adv	IBM	DIFF	0	00 | 00 DATA=b'\nAA  \n'	refused	seq.odotail.contains.adv.cbl:1:1: not supported in Java: R, as its place or length depends on an OCCURS DEPENDING ON which is not at the end
+seq.odotail.contains.from	IBM	DIFF	0	00 | 00 DATA=b'QQ  xxxx'	refused	seq.odotail.contains.from.cbl:1:1: not supported in Java: R, as its place or length depends on an OCCURS DEPENDING ON which is not at the end
+seq.odotail.contains.mixed	IBM	DIFF	0	00 | 00 DATA=b'\nAA  \nAA  \n'	refused	seq.odotail.contains.mixed.cbl:1:1: not supported in Java: R, as its place or length depends on an OCCURS DEPENDING ON which is not at the end
+seq.odotail.contains.rewrite	IBM	DIFF	0	00 | 00 DATA=b'AA  xxxx'	refused	seq.odotail.contains.rewrite.cbl:1:1: not supported in Java: R, as its place or length depends on an OCCURS DEPENDING ON which is not at the end
+seq.odotail.contains.write	IBM	DIFF	0	00 | 00 DATA=b'AA  xxxx'	refused	seq.odotail.contains.write.cbl:1:1: not supported in Java: R, as its place or length depends on an OCCURS DEPENDING ON which is not at the end
+seq.odotail.F.adv	IBM	DIFF	1	seq.odotail.F.adv.cbl:8:1: not supported: the records of F have different lengths DATA=b''	refused	seq.odotail.F.adv.cbl:8:1: not supported: the records of F have different lengths
+seq.odotail.F.from	IBM	DIFF	1	seq.odotail.F.from.cbl:8:1: not supported: the records of F have different lengths DATA=b''	refused	seq.odotail.F.from.cbl:8:1: not supported: the records of F have different lengths
+seq.odotail.F.mixed	IBM	DIFF	1	seq.odotail.F.mixed.cbl:8:1: not supported: the records of F have different lengths DATA=b''	refused	seq.odotail.F.mixed.cbl:8:1: not supported: the records of F have different lengths
+seq.odotail.F.rewrite	IBM	DIFF	1	seq.odotail.F.rewrite.cbl:8:1: not supported: the records of F have different lengths DATA=b''	refused	seq.odotail.F.rewrite.cbl:8:1: not supported: the records of F have different lengths
+seq.odotail.F.write	IBM	DIFF	1	seq.odotail.F.write.cbl:8:1: not supported: the records of F have different lengths DATA=b''	refused	seq.odotail.F.write.cbl:8:1: not supported: the records of F have different lengths
+seq.odotail.none.adv	IBM	DIFF	0	00 | 00 DATA=b'\nAA  \n'	refused	seq.odotail.none.adv.cbl:1:1: not supported in Java: R, as its place or length depends on an OCCURS DEPENDING ON which is not at the end
+seq.odotail.none.from	IBM	DIFF	0	00 | 00 DATA=b'\x00\x08\x00\x00QQ  '	refused	seq.odotail.none.from.cbl:1:1: not supported in Java: R, as its place or length depends on an OCCURS DEPENDING ON which is not at the end
+seq.odotail.none.mixed	IBM	DIFF	0	00 | 00 DATA=b'\nAA  \nAA  \n'	refused	seq.odotail.none.mixed.cbl:1:1: not supported in Java: R, as its place or length depends on an OCCURS DEPENDING ON which is not at the end
+seq.odotail.none.rewrite	IBM	DIFF	0	00 | 00 DATA=b'\x00\x08\x00\x00AA  '	refused	seq.odotail.none.rewrite.cbl:1:1: not supported in Java: R, as its place or length depends on an OCCURS DEPENDING ON which is not at the end
+seq.odotail.none.write	IBM	DIFF	0	00 | 00 DATA=b'\x00\x08\x00\x00AA  '	refused	seq.odotail.none.write.cbl:1:1: not supported in Java: R, as its place or length depends on an OCCURS DEPENDING ON which is not at the end
+seq.odotail.V.adv	IBM	DIFF	0	00 | 00 DATA=b'\nAA  \n'	refused	seq.odotail.V.adv.cbl:1:1: not supported in Java: R, as its place or length depends on an OCCURS DEPENDING ON which is not at the end
+seq.odotail.V.from	IBM	DIFF	0	00 | 00 DATA=b'\x00\x08\x00\x00QQ  '	refused	seq.odotail.V.from.cbl:1:1: not supported in Java: R, as its place or length depends on an OCCURS DEPENDING ON which is not at the end
+seq.odotail.V.mixed	IBM	DIFF	0	00 | 00 DATA=b'\nAA  \nAA  \n'	refused	seq.odotail.V.mixed.cbl:1:1: not supported in Java: R, as its place or length depends on an OCCURS DEPENDING ON which is not at the end
+seq.odotail.V.rewrite	IBM	DIFF	0	00 | 00 DATA=b'\x00\x08\x00\x00AA  '	refused	seq.odotail.V.rewrite.cbl:1:1: not supported in Java: R, as its place or length depends on an OCCURS DEPENDING ON which is not at the end
+seq.odotail.V.write	IBM	DIFF	0	00 | 00 DATA=b'\x00\x08\x00\x00AA  '	refused	seq.odotail.V.write.cbl:1:1: not supported in Java: R, as its place or length depends on an OCCURS DEPENDING ON which is not at the end
+seq.odo.V.adv	IBM	SAME	0	00 | 00 DATA=b'\nAA\n'	0	00 | 00 DATA=b'\nAA\n'
+seq.odo.V.from	IBM	SAME	0	00 | 00 DATA=b'\x00\x06\x00\x00QQ'	0	00 | 00 DATA=b'\x00\x06\x00\x00QQ'
+seq.odo.V.mixed	IBM	SAME	0	00 | 00 DATA=b'\nAA\nAA\n'	0	00 | 00 DATA=b'\nAA\nAA\n'
+seq.odo.V.rewrite	IBM	SAME	0	00 | 00 DATA=b'\x00\x06\x00\x00AA'	0	00 | 00 DATA=b'\x00\x06\x00\x00AA'
+seq.odo.V.write	IBM	SAME	0	00 | 00 DATA=b'\x00\x06\x00\x00AA'	0	00 | 00 DATA=b'\x00\x06\x00\x00AA'
+seq.short.contains.adv	IBM	SAME	0	00 | 00 DATA=b'\nAA\n'	0	00 | 00 DATA=b'\nAA\n'
+seq.short.contains.from	IBM	SAME	0	00 | 00 DATA=b'QQxxxxxx'	0	00 | 00 DATA=b'QQxxxxxx'
+seq.short.contains.mixed	IBM	SAME	0	00 | 00 DATA=b'\nAA\nAA\n'	0	00 | 00 DATA=b'\nAA\nAA\n'
+seq.short.contains.rewrite	IBM	SAME	0	00 | 00 DATA=b'AAxxxxxx'	0	00 | 00 DATA=b'AAxxxxxx'
+seq.short.contains.write	IBM	SAME	0	00 | 00 DATA=b'AAxxxxxx'	0	00 | 00 DATA=b'AAxxxxxx'
+seq.short.F.adv	IBM	DIFF	1	seq.short.F.adv.cbl:8:1: not supported: the records of F have different lengths DATA=b''	refused	seq.short.F.adv.cbl:8:1: not supported: the records of F have different lengths
+seq.short.F.from	IBM	DIFF	1	seq.short.F.from.cbl:8:1: not supported: the records of F have different lengths DATA=b''	refused	seq.short.F.from.cbl:8:1: not supported: the records of F have different lengths
+seq.short.F.mixed	IBM	DIFF	1	seq.short.F.mixed.cbl:8:1: not supported: the records of F have different lengths DATA=b''	refused	seq.short.F.mixed.cbl:8:1: not supported: the records of F have different lengths
+seq.short.F.rewrite	IBM	DIFF	1	seq.short.F.rewrite.cbl:8:1: not supported: the records of F have different lengths DATA=b''	refused	seq.short.F.rewrite.cbl:8:1: not supported: the records of F have different lengths
+seq.short.F.write	IBM	DIFF	1	seq.short.F.write.cbl:8:1: not supported: the records of F have different lengths DATA=b''	refused	seq.short.F.write.cbl:8:1: not supported: the records of F have different lengths
+seq.short.none.adv	IBM	SAME	0	00 | 00 DATA=b'\nAA\n'	0	00 | 00 DATA=b'\nAA\n'
+seq.short.none.from	IBM	SAME	0	00 | 00 DATA=b'\x00\x06\x00\x00QQ'	0	00 | 00 DATA=b'\x00\x06\x00\x00QQ'
+seq.short.none.mixed	IBM	SAME	0	00 | 00 DATA=b'\nAA\nAA\n'	0	00 | 00 DATA=b'\nAA\nAA\n'
+seq.short.none.rewrite	IBM	SAME	0	00 | 00 DATA=b'\x00\x06\x00\x00AA'	0	00 | 00 DATA=b'\x00\x06\x00\x00AA'
+seq.short.none.write	IBM	SAME	0	00 | 00 DATA=b'\x00\x06\x00\x00AA'	0	00 | 00 DATA=b'\x00\x06\x00\x00AA'
+seq.short.V.adv	IBM	SAME	0	00 | 00 DATA=b'\nAA\n'	0	00 | 00 DATA=b'\nAA\n'
+seq.short.V.from	IBM	SAME	0	00 | 00 DATA=b'\x00\x06\x00\x00QQ'	0	00 | 00 DATA=b'\x00\x06\x00\x00QQ'
+seq.short.V.mixed	IBM	SAME	0	00 | 00 DATA=b'\nAA\nAA\n'	0	00 | 00 DATA=b'\nAA\nAA\n'
+seq.short.V.rewrite	IBM	SAME	0	00 | 00 DATA=b'\x00\x06\x00\x00AA'	0	00 | 00 DATA=b'\x00\x06\x00\x00AA'
+seq.short.V.write	IBM	SAME	0	00 | 00 DATA=b'\x00\x06\x00\x00AA'	0	00 | 00 DATA=b'\x00\x06\x00\x00AA'
+idx.odofix.contains.from	ISO:1985	SAME	0	00 | 00 DATA=b'QQ xxxxx'	0	00 | 00 DATA=b'QQ xxxxx'
+idx.odofix.contains.rewrite	ISO:1985	SAME	0	21 | 00 DATA=b'BB xxxxx'	0	21 | 00 DATA=b'BB xxxxx'
+idx.odofix.contains.write	ISO:1985	SAME	0	00 | 00 DATA=b'AA xxxxx'	0	00 | 00 DATA=b'AA xxxxx'
+idx.odofix.F.from	ISO:1985	DIFF	1	idx.odofix.F.from.cbl:8:1: not supported: the records of F have different lengths DATA=b''	refused	idx.odofix.F.from.cbl:8:1: not supported: the records of F have different lengths
+idx.odofix.F.rewrite	ISO:1985	DIFF	1	idx.odofix.F.rewrite.cbl:8:1: not supported: the records of F have different lengths DATA=b''	refused	idx.odofix.F.rewrite.cbl:8:1: not supported: the records of F have different lengths
+idx.odofix.F.write	ISO:1985	DIFF	1	idx.odofix.F.write.cbl:8:1: not supported: the records of F have different lengths DATA=b''	refused	idx.odofix.F.write.cbl:8:1: not supported: the records of F have different lengths
+idx.odofix.none.write	ISO:1985	SAME	0	00 | 00 DATA=b'\x00\x03\x00\x00AA '	0	00 | 00 DATA=b'\x00\x03\x00\x00AA '
+idx.odofix.V.write	ISO:1985	SAME	0	00 | 00 DATA=b'\x00\x03\x00\x00AA '	0	00 | 00 DATA=b'\x00\x03\x00\x00AA '
+line.odo2.none.write	ISO:1985	same-status	0	00 | 00 DATA=b'AA\n'	0	00 | 00 DATA=b'AAxxxxxx\n'
+line.odofix.none.write	ISO:1985	same-status	0	00 | 00 DATA=b'AA\n'	0	00 | 00 DATA=b'AA xxxxx\n'
+line.odo.none.write	ISO:1985	same-status	0	00 | 00 DATA=b'AA\n'	0	00 | 00 DATA=b'AAxxxxxx\n'
+line.odonum.none.write	ISO:1985	same-status	0	00 | 00 DATA=b'AA\n'	0	00 | 00 DATA=b'AA777777\n'
+line.odoshort.none.write	ISO:1985	same-status	0	00 | 00 DATA=b'AA\n'	0	00 | 00 DATA=b'AAxx\n'
+line.odotail.none.write	ISO:1985	DIFF	1	line.odotail.none.write.cbl:5:22: not supported: F, as there is something after an OCCURS DEPENDING ON | line.odotail.none.write.cbl:13:29: not supported: R, as there is something after an OCCURS DEPENDING ON | line.odotail.none.write.cbl:14:28: not supported: R, as there is something after an OCCURS DEPENDING ON | line.odotail.none.write.cbl:14:36: not supported: R, as there is something after an OCCURS DEPENDING ON DATA=b''	refused	line.odotail.none.write.cbl:5:22: not supported: F, as there is something after an OCCURS DEPENDING ON | line.odotail.none.write.cbl:13:29: not supported: R, as there is something after an OCCURS DEPENDING ON | line.odotail.none.write.cbl:14:28: not supported: R, as there is something after an OCCURS DEPENDING ON | line.odotail.none.write.cbl:14:36: not supported: R, as there is something after an OCCURS DEPENDING ON
+line.short.none.write	ISO:1985	SAME	0	00 | 00 DATA=b'AA\n'	0	00 | 00 DATA=b'AA\n'
+rel.odo2.contains.from	ISO:1985	SAME	0	00 | 00 DATA=b'\x08\x00\x00\x00\x00\x00\x00\x00QQxxxxxx'	0	00 | 00 DATA=b'\x08\x00\x00\x00\x00\x00\x00\x00QQxxxxxx'
+rel.odo2.contains.rewrite	ISO:1985	SAME	0	00 | 00 DATA=b'\x08\x00\x00\x00\x00\x00\x00\x00AAxxxxxx'	0	00 | 00 DATA=b'\x08\x00\x00\x00\x00\x00\x00\x00AAxxxxxx'
+rel.odo2.contains.write	ISO:1985	SAME	0	00 | 00 DATA=b'\x08\x00\x00\x00\x00\x00\x00\x00AAxxxxxx'	0	00 | 00 DATA=b'\x08\x00\x00\x00\x00\x00\x00\x00AAxxxxxx'
+rel.odo2.F.from	ISO:1985	DIFF	1	rel.odo2.F.from.cbl:8:1: not supported: the records of F have different lengths DATA=b''	refused	rel.odo2.F.from.cbl:8:1: not supported: the records of F have different lengths
+rel.odo2.F.rewrite	ISO:1985	DIFF	1	rel.odo2.F.rewrite.cbl:8:1: not supported: the records of F have different lengths DATA=b''	refused	rel.odo2.F.rewrite.cbl:8:1: not supported: the records of F have different lengths
+rel.odo2.F.write	ISO:1985	DIFF	1	rel.odo2.F.write.cbl:8:1: not supported: the records of F have different lengths DATA=b''	refused	rel.odo2.F.write.cbl:8:1: not supported: the records of F have different lengths
+rel.odo2.none.write	ISO:1985	SAME	0	00 | 00 DATA=b'\x02\x00\x00\x00\x00\x00\x00\x00AAxxxxxx'	0	00 | 00 DATA=b'\x02\x00\x00\x00\x00\x00\x00\x00AAxxxxxx'
+rel.odo2.V.write	ISO:1985	SAME	0	00 | 00 DATA=b'\x02\x00\x00\x00\x00\x00\x00\x00AAxxxxxx'	0	00 | 00 DATA=b'\x02\x00\x00\x00\x00\x00\x00\x00AAxxxxxx'
+rel.odo.contains.from	ISO:1985	SAME	0	00 | 00 DATA=b'\x08\x00\x00\x00\x00\x00\x00\x00QQxxxxxx'	0	00 | 00 DATA=b'\x08\x00\x00\x00\x00\x00\x00\x00QQxxxxxx'
+rel.odo.contains.rewrite	ISO:1985	SAME	0	00 | 00 DATA=b'\x08\x00\x00\x00\x00\x00\x00\x00AAxxxxxx'	0	00 | 00 DATA=b'\x08\x00\x00\x00\x00\x00\x00\x00AAxxxxxx'
+rel.odo.contains.write	ISO:1985	SAME	0	00 | 00 DATA=b'\x08\x00\x00\x00\x00\x00\x00\x00AAxxxxxx'	0	00 | 00 DATA=b'\x08\x00\x00\x00\x00\x00\x00\x00AAxxxxxx'
+rel.odo.F.from	ISO:1985	DIFF	1	rel.odo.F.from.cbl:8:1: not supported: the records of F have different lengths DATA=b''	refused	rel.odo.F.from.cbl:8:1: not supported: the records of F have different lengths
+rel.odofix.contains.from	ISO:1985	SAME	0	00 | 00 DATA=b'\x08\x00\x00\x00\x00\x00\x00\x00QQ xxxxx'	0	00 | 00 DATA=b'\x08\x00\x00\x00\x00\x00\x00\x00QQ xxxxx'
+rel.odofix.contains.rewrite	ISO:1985	SAME	0	00 | 00 DATA=b'\x08\x00\x00\x00\x00\x00\x00\x00AA xxxxx'	0	00 | 00 DATA=b'\x08\x00\x00\x00\x00\x00\x00\x00AA xxxxx'
+rel.odofix.contains.write	ISO:1985	SAME	0	00 | 00 DATA=b'\x08\x00\x00\x00\x00\x00\x00\x00AA xxxxx'	0	00 | 00 DATA=b'\x08\x00\x00\x00\x00\x00\x00\x00AA xxxxx'
+rel.odofix.F.from	ISO:1985	DIFF	1	rel.odofix.F.from.cbl:8:1: not supported: the records of F have different lengths DATA=b''	refused	rel.odofix.F.from.cbl:8:1: not supported: the records of F have different lengths
+rel.odofix.F.rewrite	ISO:1985	DIFF	1	rel.odofix.F.rewrite.cbl:8:1: not supported: the records of F have different lengths DATA=b''	refused	rel.odofix.F.rewrite.cbl:8:1: not supported: the records of F have different lengths
+rel.odofix.F.write	ISO:1985	DIFF	1	rel.odofix.F.write.cbl:8:1: not supported: the records of F have different lengths DATA=b''	refused	rel.odofix.F.write.cbl:8:1: not supported: the records of F have different lengths
+rel.odofix.none.write	ISO:1985	SAME	0	00 | 00 DATA=b'\x03\x00\x00\x00\x00\x00\x00\x00AA xxxxx'	0	00 | 00 DATA=b'\x03\x00\x00\x00\x00\x00\x00\x00AA xxxxx'
+rel.odofix.V.write	ISO:1985	SAME	0	00 | 00 DATA=b'\x03\x00\x00\x00\x00\x00\x00\x00AA xxxxx'	0	00 | 00 DATA=b'\x03\x00\x00\x00\x00\x00\x00\x00AA xxxxx'
+rel.odo.F.rewrite	ISO:1985	DIFF	1	rel.odo.F.rewrite.cbl:8:1: not supported: the records of F have different lengths DATA=b''	refused	rel.odo.F.rewrite.cbl:8:1: not supported: the records of F have different lengths
+rel.odo.F.write	ISO:1985	DIFF	1	rel.odo.F.write.cbl:8:1: not supported: the records of F have different lengths DATA=b''	refused	rel.odo.F.write.cbl:8:1: not supported: the records of F have different lengths
+rel.odo.none.write	ISO:1985	SAME	0	00 | 00 DATA=b'\x02\x00\x00\x00\x00\x00\x00\x00AAxxxxxx'	0	00 | 00 DATA=b'\x02\x00\x00\x00\x00\x00\x00\x00AAxxxxxx'
+rel.odonum.contains.from	ISO:1985	SAME	0	00 | 00 DATA=b'\x08\x00\x00\x00\x00\x00\x00\x00QQ777777'	0	00 | 00 DATA=b'\x08\x00\x00\x00\x00\x00\x00\x00QQ777777'
+rel.odonum.contains.rewrite	ISO:1985	SAME	0	00 | 00 DATA=b'\x08\x00\x00\x00\x00\x00\x00\x00AA777777'	0	00 | 00 DATA=b'\x08\x00\x00\x00\x00\x00\x00\x00AA777777'
+rel.odonum.contains.write	ISO:1985	SAME	0	00 | 00 DATA=b'\x08\x00\x00\x00\x00\x00\x00\x00AA777777'	0	00 | 00 DATA=b'\x08\x00\x00\x00\x00\x00\x00\x00AA777777'
+rel.odonum.F.from	ISO:1985	DIFF	1	rel.odonum.F.from.cbl:8:1: not supported: the records of F have different lengths DATA=b''	refused	rel.odonum.F.from.cbl:8:1: not supported: the records of F have different lengths
+rel.odonum.F.rewrite	ISO:1985	DIFF	1	rel.odonum.F.rewrite.cbl:8:1: not supported: the records of F have different lengths DATA=b''	refused	rel.odonum.F.rewrite.cbl:8:1: not supported: the records of F have different lengths
+rel.odonum.F.write	ISO:1985	DIFF	1	rel.odonum.F.write.cbl:8:1: not supported: the records of F have different lengths DATA=b''	refused	rel.odonum.F.write.cbl:8:1: not supported: the records of F have different lengths
+rel.odonum.none.write	ISO:1985	SAME	0	00 | 00 DATA=b'\x02\x00\x00\x00\x00\x00\x00\x00AA777777'	0	00 | 00 DATA=b'\x02\x00\x00\x00\x00\x00\x00\x00AA777777'
+rel.odonum.V.write	ISO:1985	SAME	0	00 | 00 DATA=b'\x02\x00\x00\x00\x00\x00\x00\x00AA777777'	0	00 | 00 DATA=b'\x02\x00\x00\x00\x00\x00\x00\x00AA777777'
+rel.odoshort.contains.from	ISO:1985	SAME	0	00 | 00 DATA=b'\x08\x00\x00\x00\x00\x00\x00\x00QQxxxxxx'	0	00 | 00 DATA=b'\x08\x00\x00\x00\x00\x00\x00\x00QQxxxxxx'
+rel.odoshort.contains.rewrite	ISO:1985	SAME	0	00 | 00 DATA=b'\x08\x00\x00\x00\x00\x00\x00\x00AAxxxxxx'	0	00 | 00 DATA=b'\x08\x00\x00\x00\x00\x00\x00\x00AAxxxxxx'
+rel.odoshort.contains.write	ISO:1985	SAME	0	00 | 00 DATA=b'\x08\x00\x00\x00\x00\x00\x00\x00AAxxxxxx'	0	00 | 00 DATA=b'\x08\x00\x00\x00\x00\x00\x00\x00AAxxxxxx'
+rel.odoshort.F.from	ISO:1985	DIFF	1	rel.odoshort.F.from.cbl:8:1: not supported: the records of F have different lengths DATA=b''	refused	rel.odoshort.F.from.cbl:8:1: not supported: the records of F have different lengths
+rel.odoshort.F.rewrite	ISO:1985	DIFF	1	rel.odoshort.F.rewrite.cbl:8:1: not supported: the records of F have different lengths DATA=b''	refused	rel.odoshort.F.rewrite.cbl:8:1: not supported: the records of F have different lengths
+rel.odoshort.F.write	ISO:1985	DIFF	1	rel.odoshort.F.write.cbl:8:1: not supported: the records of F have different lengths DATA=b''	refused	rel.odoshort.F.write.cbl:8:1: not supported: the records of F have different lengths
+rel.odoshort.none.write	ISO:1985	SAME	0	00 | 00 DATA=b'\x02\x00\x00\x00\x00\x00\x00\x00AAxxxxxx'	0	00 | 00 DATA=b'\x02\x00\x00\x00\x00\x00\x00\x00AAxxxxxx'
+rel.odoshort.V.write	ISO:1985	SAME	0	00 | 00 DATA=b'\x02\x00\x00\x00\x00\x00\x00\x00AAxxxxxx'	0	00 | 00 DATA=b'\x02\x00\x00\x00\x00\x00\x00\x00AAxxxxxx'
+rel.odotail.contains.from	ISO:1985	DIFF	1	rel.odotail.contains.from.cbl:5:22: not supported: F, as there is something after an OCCURS DEPENDING ON | rel.odotail.contains.from.cbl:13:29: not supported: R, as there is something after an OCCURS DEPENDING ON | rel.odotail.contains.from.cbl:14:36: not supported: R, as there is something after an OCCURS DEPENDING ON DATA=b''	refused	rel.odotail.contains.from.cbl:5:22: not supported: F, as there is something after an OCCURS DEPENDING ON | rel.odotail.contains.from.cbl:13:29: not supported: R, as there is something after an OCCURS DEPENDING ON | rel.odotail.contains.from.cbl:14:36: not supported: R, as there is something after an OCCURS DEPENDING ON
+rel.odotail.contains.rewrite	ISO:1985	DIFF	1	rel.odotail.contains.rewrite.cbl:5:22: not supported: F, as there is something after an OCCURS DEPENDING ON | rel.odotail.contains.rewrite.cbl:13:62: not supported: R, as there is something after an OCCURS DEPENDING ON | rel.odotail.contains.rewrite.cbl:13:89: not supported: R, as there is something after an OCCURS DEPENDING ON | rel.odotail.contains.rewrite.cbl:13:97: not supported: R, as there is something after an OCCURS DEPENDING ON | rel.odotail.contains.rewrite.cbl:13:146: not supported: R, as there is something after an OCCURS DEPENDING ON | rel.odotail.contains.rewrite.cbl:13:195: not 	refused	rel.odotail.contains.rewrite.cbl:5:22: not supported: F, as there is something after an OCCURS DEPENDING ON | rel.odotail.contains.rewrite.cbl:13:62: not supported: R, as there is something after an OCCURS DEPENDING ON | rel.odotail.contains.rewrite.cbl:13:89: not supported: R, as there is something after an OCCURS DEPENDING ON | rel.odotail.contains.rewrite.cbl:13:97: not supported: R, as there is something after an OCCURS DEPENDING ON | rel.odotail.contains.rewrite.cbl:13:146: not supported: R, as there is something after an OCCURS DEPENDING ON | rel.odotail.contains.rewrite.cbl:13:195: not 
+rel.odotail.contains.write	ISO:1985	DIFF	1	rel.odotail.contains.write.cbl:5:22: not supported: F, as there is something after an OCCURS DEPENDING ON | rel.odotail.contains.write.cbl:13:29: not supported: R, as there is something after an OCCURS DEPENDING ON | rel.odotail.contains.write.cbl:14:28: not supported: R, as there is something after an OCCURS DEPENDING ON | rel.odotail.contains.write.cbl:14:36: not supported: R, as there is something after an OCCURS DEPENDING ON DATA=b''	refused	rel.odotail.contains.write.cbl:5:22: not supported: F, as there is something after an OCCURS DEPENDING ON | rel.odotail.contains.write.cbl:13:29: not supported: R, as there is something after an OCCURS DEPENDING ON | rel.odotail.contains.write.cbl:14:28: not supported: R, as there is something after an OCCURS DEPENDING ON | rel.odotail.contains.write.cbl:14:36: not supported: R, as there is something after an OCCURS DEPENDING ON
+rel.odotail.F.from	ISO:1985	DIFF	1	rel.odotail.F.from.cbl:5:22: not supported: F, as there is something after an OCCURS DEPENDING ON | rel.odotail.F.from.cbl:13:29: not supported: R, as there is something after an OCCURS DEPENDING ON | rel.odotail.F.from.cbl:14:36: not supported: R, as there is something after an OCCURS DEPENDING ON DATA=b''	refused	rel.odotail.F.from.cbl:5:22: not supported: F, as there is something after an OCCURS DEPENDING ON | rel.odotail.F.from.cbl:13:29: not supported: R, as there is something after an OCCURS DEPENDING ON | rel.odotail.F.from.cbl:14:36: not supported: R, as there is something after an OCCURS DEPENDING ON
+rel.odotail.F.rewrite	ISO:1985	DIFF	1	rel.odotail.F.rewrite.cbl:5:22: not supported: F, as there is something after an OCCURS DEPENDING ON | rel.odotail.F.rewrite.cbl:13:62: not supported: R, as there is something after an OCCURS DEPENDING ON | rel.odotail.F.rewrite.cbl:13:89: not supported: R, as there is something after an OCCURS DEPENDING ON | rel.odotail.F.rewrite.cbl:13:97: not supported: R, as there is something after an OCCURS DEPENDING ON | rel.odotail.F.rewrite.cbl:13:146: not supported: R, as there is something after an OCCURS DEPENDING ON | rel.odotail.F.rewrite.cbl:13:195: not supported: R, as there is something after 	refused	rel.odotail.F.rewrite.cbl:5:22: not supported: F, as there is something after an OCCURS DEPENDING ON | rel.odotail.F.rewrite.cbl:13:62: not supported: R, as there is something after an OCCURS DEPENDING ON | rel.odotail.F.rewrite.cbl:13:89: not supported: R, as there is something after an OCCURS DEPENDING ON | rel.odotail.F.rewrite.cbl:13:97: not supported: R, as there is something after an OCCURS DEPENDING ON | rel.odotail.F.rewrite.cbl:13:146: not supported: R, as there is something after an OCCURS DEPENDING ON | rel.odotail.F.rewrite.cbl:13:195: not supported: R, as there is something after 
+rel.odotail.F.write	ISO:1985	DIFF	1	rel.odotail.F.write.cbl:5:22: not supported: F, as there is something after an OCCURS DEPENDING ON | rel.odotail.F.write.cbl:13:29: not supported: R, as there is something after an OCCURS DEPENDING ON | rel.odotail.F.write.cbl:14:28: not supported: R, as there is something after an OCCURS DEPENDING ON | rel.odotail.F.write.cbl:14:36: not supported: R, as there is something after an OCCURS DEPENDING ON DATA=b''	refused	rel.odotail.F.write.cbl:5:22: not supported: F, as there is something after an OCCURS DEPENDING ON | rel.odotail.F.write.cbl:13:29: not supported: R, as there is something after an OCCURS DEPENDING ON | rel.odotail.F.write.cbl:14:28: not supported: R, as there is something after an OCCURS DEPENDING ON | rel.odotail.F.write.cbl:14:36: not supported: R, as there is something after an OCCURS DEPENDING ON
+rel.odotail.none.write	ISO:1985	DIFF	1	rel.odotail.none.write.cbl:5:22: not supported: F, as there is something after an OCCURS DEPENDING ON | rel.odotail.none.write.cbl:13:29: not supported: R, as there is something after an OCCURS DEPENDING ON | rel.odotail.none.write.cbl:14:28: not supported: R, as there is something after an OCCURS DEPENDING ON | rel.odotail.none.write.cbl:14:36: not supported: R, as there is something after an OCCURS DEPENDING ON DATA=b''	refused	rel.odotail.none.write.cbl:5:22: not supported: F, as there is something after an OCCURS DEPENDING ON | rel.odotail.none.write.cbl:13:29: not supported: R, as there is something after an OCCURS DEPENDING ON | rel.odotail.none.write.cbl:14:28: not supported: R, as there is something after an OCCURS DEPENDING ON | rel.odotail.none.write.cbl:14:36: not supported: R, as there is something after an OCCURS DEPENDING ON
+rel.odotail.V.write	ISO:1985	DIFF	1	rel.odotail.V.write.cbl:5:22: not supported: F, as there is something after an OCCURS DEPENDING ON | rel.odotail.V.write.cbl:13:29: not supported: R, as there is something after an OCCURS DEPENDING ON | rel.odotail.V.write.cbl:14:28: not supported: R, as there is something after an OCCURS DEPENDING ON | rel.odotail.V.write.cbl:14:36: not supported: R, as there is something after an OCCURS DEPENDING ON DATA=b''	refused	rel.odotail.V.write.cbl:5:22: not supported: F, as there is something after an OCCURS DEPENDING ON | rel.odotail.V.write.cbl:13:29: not supported: R, as there is something after an OCCURS DEPENDING ON | rel.odotail.V.write.cbl:14:28: not supported: R, as there is something after an OCCURS DEPENDING ON | rel.odotail.V.write.cbl:14:36: not supported: R, as there is something after an OCCURS DEPENDING ON
+rel.odo.V.write	ISO:1985	SAME	0	00 | 00 DATA=b'\x02\x00\x00\x00\x00\x00\x00\x00AAxxxxxx'	0	00 | 00 DATA=b'\x02\x00\x00\x00\x00\x00\x00\x00AAxxxxxx'
+rel.short.contains.from	ISO:1985	SAME	0	00 | 00 DATA=b'\x08\x00\x00\x00\x00\x00\x00\x00QQxxxxxx'	0	00 | 00 DATA=b'\x08\x00\x00\x00\x00\x00\x00\x00QQxxxxxx'
+rel.short.contains.rewrite	ISO:1985	SAME	0	00 | 00 DATA=b'\x08\x00\x00\x00\x00\x00\x00\x00AAxxxxxx'	0	00 | 00 DATA=b'\x08\x00\x00\x00\x00\x00\x00\x00AAxxxxxx'
+rel.short.contains.write	ISO:1985	SAME	0	00 | 00 DATA=b'\x08\x00\x00\x00\x00\x00\x00\x00AAxxxxxx'	0	00 | 00 DATA=b'\x08\x00\x00\x00\x00\x00\x00\x00AAxxxxxx'
+rel.short.F.from	ISO:1985	DIFF	1	rel.short.F.from.cbl:8:1: not supported: the records of F have different lengths DATA=b''	refused	rel.short.F.from.cbl:8:1: not supported: the records of F have different lengths
+rel.short.F.rewrite	ISO:1985	DIFF	1	rel.short.F.rewrite.cbl:8:1: not supported: the records of F have different lengths DATA=b''	refused	rel.short.F.rewrite.cbl:8:1: not supported: the records of F have different lengths
+rel.short.F.write	ISO:1985	DIFF	1	rel.short.F.write.cbl:8:1: not supported: the records of F have different lengths DATA=b''	refused	rel.short.F.write.cbl:8:1: not supported: the records of F have different lengths
+rel.short.none.write	ISO:1985	SAME	0	00 | 00 DATA=b'\x02\x00\x00\x00\x00\x00\x00\x00AAxxxxxx'	0	00 | 00 DATA=b'\x02\x00\x00\x00\x00\x00\x00\x00AAxxxxxx'
+rel.short.V.write	ISO:1985	SAME	0	00 | 00 DATA=b'\x02\x00\x00\x00\x00\x00\x00\x00AAxxxxxx'	0	00 | 00 DATA=b'\x02\x00\x00\x00\x00\x00\x00\x00AAxxxxxx'
+seq.odo2.contains.adv	ISO:1985	SAME	0	00 | 00 DATA=b'\nAA\n'	0	00 | 00 DATA=b'\nAA\n'
+seq.odo2.contains.from	ISO:1985	SAME	0	00 | 00 DATA=b'QQxxxxxx'	0	00 | 00 DATA=b'QQxxxxxx'
+seq.odo2.contains.mixed	ISO:1985	SAME	0	00 | 00 DATA=b'\nAA\nAA\n'	0	00 | 00 DATA=b'\nAA\nAA\n'
+seq.odo2.contains.rewrite	ISO:1985	SAME	0	00 | 00 DATA=b'AAxxxxxx'	0	00 | 00 DATA=b'AAxxxxxx'
+seq.odo2.contains.write	ISO:1985	SAME	0	00 | 00 DATA=b'AAxxxxxx'	0	00 | 00 DATA=b'AAxxxxxx'
+seq.odo2.F.adv	ISO:1985	DIFF	1	seq.odo2.F.adv.cbl:8:1: not supported: the records of F have different lengths DATA=b''	refused	seq.odo2.F.adv.cbl:8:1: not supported: the records of F have different lengths
+seq.odo2.F.from	ISO:1985	DIFF	1	seq.odo2.F.from.cbl:8:1: not supported: the records of F have different lengths DATA=b''	refused	seq.odo2.F.from.cbl:8:1: not supported: the records of F have different lengths
+seq.odo2.F.mixed	ISO:1985	DIFF	1	seq.odo2.F.mixed.cbl:8:1: not supported: the records of F have different lengths DATA=b''	refused	seq.odo2.F.mixed.cbl:8:1: not supported: the records of F have different lengths
+seq.odo2.F.rewrite	ISO:1985	DIFF	1	seq.odo2.F.rewrite.cbl:8:1: not supported: the records of F have different lengths DATA=b''	refused	seq.odo2.F.rewrite.cbl:8:1: not supported: the records of F have different lengths
+seq.odo2.F.write	ISO:1985	DIFF	1	seq.odo2.F.write.cbl:8:1: not supported: the records of F have different lengths DATA=b''	refused	seq.odo2.F.write.cbl:8:1: not supported: the records of F have different lengths
+seq.odo2.none.adv	ISO:1985	SAME	0	00 | 00 DATA=b'\nAA\n'	0	00 | 00 DATA=b'\nAA\n'
+seq.odo2.none.from	ISO:1985	SAME	0	00 | 00 DATA=b'\x00\x02\x00\x00QQ'	0	00 | 00 DATA=b'\x00\x02\x00\x00QQ'
+seq.odo2.none.mixed	ISO:1985	SAME	0	00 | 00 DATA=b'\nAA\nAA\n'	0	00 | 00 DATA=b'\nAA\nAA\n'
+seq.odo2.none.rewrite	ISO:1985	SAME	0	00 | 00 DATA=b'\x00\x02\x00\x00AA'	0	00 | 00 DATA=b'\x00\x02\x00\x00AA'
+seq.odo2.none.write	ISO:1985	SAME	0	00 | 00 DATA=b'\x00\x02\x00\x00AA'	0	00 | 00 DATA=b'\x00\x02\x00\x00AA'
+seq.odo2.V.adv	ISO:1985	SAME	0	00 | 00 DATA=b'\nAA\n'	0	00 | 00 DATA=b'\nAA\n'
+seq.odo2.V.from	ISO:1985	SAME	0	00 | 00 DATA=b'\x00\x02\x00\x00QQ'	0	00 | 00 DATA=b'\x00\x02\x00\x00QQ'
+seq.odo2.V.mixed	ISO:1985	SAME	0	00 | 00 DATA=b'\nAA\nAA\n'	0	00 | 00 DATA=b'\nAA\nAA\n'
+seq.odo2.V.rewrite	ISO:1985	SAME	0	00 | 00 DATA=b'\x00\x02\x00\x00AA'	0	00 | 00 DATA=b'\x00\x02\x00\x00AA'
+seq.odo2.V.write	ISO:1985	SAME	0	00 | 00 DATA=b'\x00\x02\x00\x00AA'	0	00 | 00 DATA=b'\x00\x02\x00\x00AA'
+seq.odo.contains.adv	ISO:1985	SAME	0	00 | 00 DATA=b'\nAA\n'	0	00 | 00 DATA=b'\nAA\n'
+seq.odo.contains.from	ISO:1985	SAME	0	00 | 00 DATA=b'QQxxxxxx'	0	00 | 00 DATA=b'QQxxxxxx'
+seq.odo.contains.mixed	ISO:1985	SAME	0	00 | 00 DATA=b'\nAA\nAA\n'	0	00 | 00 DATA=b'\nAA\nAA\n'
+seq.odo.contains.rewrite	ISO:1985	SAME	0	00 | 00 DATA=b'AAxxxxxx'	0	00 | 00 DATA=b'AAxxxxxx'
+seq.odo.contains.write	ISO:1985	SAME	0	00 | 00 DATA=b'AAxxxxxx'	0	00 | 00 DATA=b'AAxxxxxx'
+seq.odo.F.adv	ISO:1985	DIFF	1	seq.odo.F.adv.cbl:8:1: not supported: the records of F have different lengths DATA=b''	refused	seq.odo.F.adv.cbl:8:1: not supported: the records of F have different lengths
+seq.odo.F.from	ISO:1985	DIFF	1	seq.odo.F.from.cbl:8:1: not supported: the records of F have different lengths DATA=b''	refused	seq.odo.F.from.cbl:8:1: not supported: the records of F have different lengths
+seq.odofix.contains.adv	ISO:1985	SAME	0	00 | 00 DATA=b'\nAA \n'	0	00 | 00 DATA=b'\nAA \n'
+seq.odofix.contains.from	ISO:1985	SAME	0	00 | 00 DATA=b'QQ xxxxx'	0	00 | 00 DATA=b'QQ xxxxx'
+seq.odofix.contains.mixed	ISO:1985	SAME	0	00 | 00 DATA=b'\nAA \nAA \n'	0	00 | 00 DATA=b'\nAA \nAA \n'
+seq.odofix.contains.rewrite	ISO:1985	SAME	0	00 | 00 DATA=b'AA xxxxx'	0	00 | 00 DATA=b'AA xxxxx'
+seq.odofix.contains.write	ISO:1985	SAME	0	00 | 00 DATA=b'AA xxxxx'	0	00 | 00 DATA=b'AA xxxxx'
+seq.odofix.F.adv	ISO:1985	DIFF	1	seq.odofix.F.adv.cbl:8:1: not supported: the records of F have different lengths DATA=b''	refused	seq.odofix.F.adv.cbl:8:1: not supported: the records of F have different lengths
+seq.odofix.F.from	ISO:1985	DIFF	1	seq.odofix.F.from.cbl:8:1: not supported: the records of F have different lengths DATA=b''	refused	seq.odofix.F.from.cbl:8:1: not supported: the records of F have different lengths
+seq.odofix.F.mixed	ISO:1985	DIFF	1	seq.odofix.F.mixed.cbl:8:1: not supported: the records of F have different lengths DATA=b''	refused	seq.odofix.F.mixed.cbl:8:1: not supported: the records of F have different lengths
+seq.odofix.F.rewrite	ISO:1985	DIFF	1	seq.odofix.F.rewrite.cbl:8:1: not supported: the records of F have different lengths DATA=b''	refused	seq.odofix.F.rewrite.cbl:8:1: not supported: the records of F have different lengths
+seq.odofix.F.write	ISO:1985	DIFF	1	seq.odofix.F.write.cbl:8:1: not supported: the records of F have different lengths DATA=b''	refused	seq.odofix.F.write.cbl:8:1: not supported: the records of F have different lengths
+seq.odofix.none.adv	ISO:1985	SAME	0	00 | 00 DATA=b'\nAA \n'	0	00 | 00 DATA=b'\nAA \n'
+seq.odofix.none.from	ISO:1985	SAME	0	00 | 00 DATA=b'\x00\x03\x00\x00QQ '	0	00 | 00 DATA=b'\x00\x03\x00\x00QQ '
+seq.odofix.none.mixed	ISO:1985	SAME	0	00 | 00 DATA=b'\nAA \nAA \n'	0	00 | 00 DATA=b'\nAA \nAA \n'
+seq.odofix.none.rewrite	ISO:1985	SAME	0	00 | 00 DATA=b'\x00\x03\x00\x00AA '	0	00 | 00 DATA=b'\x00\x03\x00\x00AA '
+seq.odofix.none.write	ISO:1985	SAME	0	00 | 00 DATA=b'\x00\x03\x00\x00AA '	0	00 | 00 DATA=b'\x00\x03\x00\x00AA '
+seq.odofix.V.adv	ISO:1985	SAME	0	00 | 00 DATA=b'\nAA \n'	0	00 | 00 DATA=b'\nAA \n'
+seq.odofix.V.from	ISO:1985	SAME	0	00 | 00 DATA=b'\x00\x03\x00\x00QQ '	0	00 | 00 DATA=b'\x00\x03\x00\x00QQ '
+seq.odofix.V.mixed	ISO:1985	SAME	0	00 | 00 DATA=b'\nAA \nAA \n'	0	00 | 00 DATA=b'\nAA \nAA \n'
+seq.odofix.V.rewrite	ISO:1985	SAME	0	00 | 00 DATA=b'\x00\x03\x00\x00AA '	0	00 | 00 DATA=b'\x00\x03\x00\x00AA '
+seq.odofix.V.write	ISO:1985	SAME	0	00 | 00 DATA=b'\x00\x03\x00\x00AA '	0	00 | 00 DATA=b'\x00\x03\x00\x00AA '
+seq.odo.F.mixed	ISO:1985	DIFF	1	seq.odo.F.mixed.cbl:8:1: not supported: the records of F have different lengths DATA=b''	refused	seq.odo.F.mixed.cbl:8:1: not supported: the records of F have different lengths
+seq.odo.F.rewrite	ISO:1985	DIFF	1	seq.odo.F.rewrite.cbl:8:1: not supported: the records of F have different lengths DATA=b''	refused	seq.odo.F.rewrite.cbl:8:1: not supported: the records of F have different lengths
+seq.odo.F.write	ISO:1985	DIFF	1	seq.odo.F.write.cbl:8:1: not supported: the records of F have different lengths DATA=b''	refused	seq.odo.F.write.cbl:8:1: not supported: the records of F have different lengths
+seq.odo.none.adv	ISO:1985	SAME	0	00 | 00 DATA=b'\nAA\n'	0	00 | 00 DATA=b'\nAA\n'
+seq.odo.none.from	ISO:1985	SAME	0	00 | 00 DATA=b'\x00\x02\x00\x00QQ'	0	00 | 00 DATA=b'\x00\x02\x00\x00QQ'
+seq.odo.none.mixed	ISO:1985	SAME	0	00 | 00 DATA=b'\nAA\nAA\n'	0	00 | 00 DATA=b'\nAA\nAA\n'
+seq.odo.none.rewrite	ISO:1985	SAME	0	00 | 00 DATA=b'\x00\x02\x00\x00AA'	0	00 | 00 DATA=b'\x00\x02\x00\x00AA'
+seq.odo.none.write	ISO:1985	SAME	0	00 | 00 DATA=b'\x00\x02\x00\x00AA'	0	00 | 00 DATA=b'\x00\x02\x00\x00AA'
+seq.odonum.contains.adv	ISO:1985	SAME	0	00 | 00 DATA=b'\nAA\n'	0	00 | 00 DATA=b'\nAA\n'
+seq.odonum.contains.from	ISO:1985	SAME	0	00 | 00 DATA=b'QQ777777'	0	00 | 00 DATA=b'QQ777777'
+seq.odonum.contains.mixed	ISO:1985	SAME	0	00 | 00 DATA=b'\nAA\nAA\n'	0	00 | 00 DATA=b'\nAA\nAA\n'
+seq.odonum.contains.rewrite	ISO:1985	SAME	0	00 | 00 DATA=b'AA777777'	0	00 | 00 DATA=b'AA777777'
+seq.odonum.contains.write	ISO:1985	SAME	0	00 | 00 DATA=b'AA777777'	0	00 | 00 DATA=b'AA777777'
+seq.odonum.F.adv	ISO:1985	DIFF	1	seq.odonum.F.adv.cbl:8:1: not supported: the records of F have different lengths DATA=b''	refused	seq.odonum.F.adv.cbl:8:1: not supported: the records of F have different lengths
+seq.odonum.F.from	ISO:1985	DIFF	1	seq.odonum.F.from.cbl:8:1: not supported: the records of F have different lengths DATA=b''	refused	seq.odonum.F.from.cbl:8:1: not supported: the records of F have different lengths
+seq.odonum.F.mixed	ISO:1985	DIFF	1	seq.odonum.F.mixed.cbl:8:1: not supported: the records of F have different lengths DATA=b''	refused	seq.odonum.F.mixed.cbl:8:1: not supported: the records of F have different lengths
+seq.odonum.F.rewrite	ISO:1985	DIFF	1	seq.odonum.F.rewrite.cbl:8:1: not supported: the records of F have different lengths DATA=b''	refused	seq.odonum.F.rewrite.cbl:8:1: not supported: the records of F have different lengths
+seq.odonum.F.write	ISO:1985	DIFF	1	seq.odonum.F.write.cbl:8:1: not supported: the records of F have different lengths DATA=b''	refused	seq.odonum.F.write.cbl:8:1: not supported: the records of F have different lengths
+seq.odonum.none.adv	ISO:1985	SAME	0	00 | 00 DATA=b'\nAA\n'	0	00 | 00 DATA=b'\nAA\n'
+seq.odonum.none.from	ISO:1985	SAME	0	00 | 00 DATA=b'\x00\x02\x00\x00QQ'	0	00 | 00 DATA=b'\x00\x02\x00\x00QQ'
+seq.odonum.none.mixed	ISO:1985	SAME	0	00 | 00 DATA=b'\nAA\nAA\n'	0	00 | 00 DATA=b'\nAA\nAA\n'
+seq.odonum.none.rewrite	ISO:1985	SAME	0	00 | 00 DATA=b'\x00\x02\x00\x00AA'	0	00 | 00 DATA=b'\x00\x02\x00\x00AA'
+seq.odonum.none.write	ISO:1985	SAME	0	00 | 00 DATA=b'\x00\x02\x00\x00AA'	0	00 | 00 DATA=b'\x00\x02\x00\x00AA'
+seq.odonum.V.adv	ISO:1985	SAME	0	00 | 00 DATA=b'\nAA\n'	0	00 | 00 DATA=b'\nAA\n'
+seq.odonum.V.from	ISO:1985	SAME	0	00 | 00 DATA=b'\x00\x02\x00\x00QQ'	0	00 | 00 DATA=b'\x00\x02\x00\x00QQ'
+seq.odonum.V.mixed	ISO:1985	SAME	0	00 | 00 DATA=b'\nAA\nAA\n'	0	00 | 00 DATA=b'\nAA\nAA\n'
+seq.odonum.V.rewrite	ISO:1985	SAME	0	00 | 00 DATA=b'\x00\x02\x00\x00AA'	0	00 | 00 DATA=b'\x00\x02\x00\x00AA'
+seq.odonum.V.write	ISO:1985	SAME	0	00 | 00 DATA=b'\x00\x02\x00\x00AA'	0	00 | 00 DATA=b'\x00\x02\x00\x00AA'
+seq.odoshort.contains.adv	ISO:1985	SAME	0	00 | 00 DATA=b'\nAA\n'	0	00 | 00 DATA=b'\nAA\n'
+seq.odoshort.contains.from	ISO:1985	SAME	0	00 | 00 DATA=b'QQxxxxxx'	0	00 | 00 DATA=b'QQxxxxxx'
+seq.odoshort.contains.mixed	ISO:1985	SAME	0	00 | 00 DATA=b'\nAA\nAA\n'	0	00 | 00 DATA=b'\nAA\nAA\n'
+seq.odoshort.contains.rewrite	ISO:1985	SAME	0	00 | 00 DATA=b'AAxxxxxx'	0	00 | 00 DATA=b'AAxxxxxx'
+seq.odoshort.contains.write	ISO:1985	SAME	0	00 | 00 DATA=b'AAxxxxxx'	0	00 | 00 DATA=b'AAxxxxxx'
+seq.odoshort.F.adv	ISO:1985	DIFF	1	seq.odoshort.F.adv.cbl:8:1: not supported: the records of F have different lengths DATA=b''	refused	seq.odoshort.F.adv.cbl:8:1: not supported: the records of F have different lengths
+seq.odoshort.F.from	ISO:1985	DIFF	1	seq.odoshort.F.from.cbl:8:1: not supported: the records of F have different lengths DATA=b''	refused	seq.odoshort.F.from.cbl:8:1: not supported: the records of F have different lengths
+seq.odoshort.F.mixed	ISO:1985	DIFF	1	seq.odoshort.F.mixed.cbl:8:1: not supported: the records of F have different lengths DATA=b''	refused	seq.odoshort.F.mixed.cbl:8:1: not supported: the records of F have different lengths
+seq.odoshort.F.rewrite	ISO:1985	DIFF	1	seq.odoshort.F.rewrite.cbl:8:1: not supported: the records of F have different lengths DATA=b''	refused	seq.odoshort.F.rewrite.cbl:8:1: not supported: the records of F have different lengths
+seq.odoshort.F.write	ISO:1985	DIFF	1	seq.odoshort.F.write.cbl:8:1: not supported: the records of F have different lengths DATA=b''	refused	seq.odoshort.F.write.cbl:8:1: not supported: the records of F have different lengths
+seq.odoshort.none.adv	ISO:1985	SAME	0	00 | 00 DATA=b'\nAA\n'	0	00 | 00 DATA=b'\nAA\n'
+seq.odoshort.none.from	ISO:1985	SAME	0	00 | 00 DATA=b'\x00\x02\x00\x00QQ'	0	00 | 00 DATA=b'\x00\x02\x00\x00QQ'
+seq.odoshort.none.mixed	ISO:1985	SAME	0	00 | 00 DATA=b'\nAA\nAA\n'	0	00 | 00 DATA=b'\nAA\nAA\n'
+seq.odoshort.none.rewrite	ISO:1985	SAME	0	00 | 00 DATA=b'\x00\x02\x00\x00AA'	0	00 | 00 DATA=b'\x00\x02\x00\x00AA'
+seq.odoshort.none.write	ISO:1985	SAME	0	00 | 00 DATA=b'\x00\x02\x00\x00AA'	0	00 | 00 DATA=b'\x00\x02\x00\x00AA'
+seq.odoshort.V.adv	ISO:1985	SAME	0	00 | 00 DATA=b'\nAA\n'	0	00 | 00 DATA=b'\nAA\n'
+seq.odoshort.V.from	ISO:1985	SAME	0	00 | 00 DATA=b'\x00\x02\x00\x00QQ'	0	00 | 00 DATA=b'\x00\x02\x00\x00QQ'
+seq.odoshort.V.mixed	ISO:1985	SAME	0	00 | 00 DATA=b'\nAA\nAA\n'	0	00 | 00 DATA=b'\nAA\nAA\n'
+seq.odoshort.V.rewrite	ISO:1985	SAME	0	00 | 00 DATA=b'\x00\x02\x00\x00AA'	0	00 | 00 DATA=b'\x00\x02\x00\x00AA'
+seq.odoshort.V.write	ISO:1985	SAME	0	00 | 00 DATA=b'\x00\x02\x00\x00AA'	0	00 | 00 DATA=b'\x00\x02\x00\x00AA'
+seq.odotail.contains.adv	ISO:1985	DIFF	1	seq.odotail.contains.adv.cbl:5:22: not supported: F, as there is something after an OCCURS DEPENDING ON | seq.odotail.contains.adv.cbl:13:29: not supported: R, as there is something after an OCCURS DEPENDING ON | seq.odotail.contains.adv.cbl:14:28: not supported: R, as there is something after an OCCURS DEPENDING ON | seq.odotail.contains.adv.cbl:14:36: not supported: R, as there is something after an OCCURS DEPENDING ON DATA=b''	refused	seq.odotail.contains.adv.cbl:5:22: not supported: F, as there is something after an OCCURS DEPENDING ON | seq.odotail.contains.adv.cbl:13:29: not supported: R, as there is something after an OCCURS DEPENDING ON | seq.odotail.contains.adv.cbl:14:28: not supported: R, as there is something after an OCCURS DEPENDING ON | seq.odotail.contains.adv.cbl:14:36: not supported: R, as there is something after an OCCURS DEPENDING ON
+seq.odotail.contains.from	ISO:1985	DIFF	1	seq.odotail.contains.from.cbl:5:22: not supported: F, as there is something after an OCCURS DEPENDING ON | seq.odotail.contains.from.cbl:13:29: not supported: R, as there is something after an OCCURS DEPENDING ON | seq.odotail.contains.from.cbl:14:36: not supported: R, as there is something after an OCCURS DEPENDING ON DATA=b''	refused	seq.odotail.contains.from.cbl:5:22: not supported: F, as there is something after an OCCURS DEPENDING ON | seq.odotail.contains.from.cbl:13:29: not supported: R, as there is something after an OCCURS DEPENDING ON | seq.odotail.contains.from.cbl:14:36: not supported: R, as there is something after an OCCURS DEPENDING ON
+seq.odotail.contains.mixed	ISO:1985	DIFF	1	seq.odotail.contains.mixed.cbl:5:22: not supported: F, as there is something after an OCCURS DEPENDING ON | seq.odotail.contains.mixed.cbl:13:29: not supported: R, as there is something after an OCCURS DEPENDING ON | seq.odotail.contains.mixed.cbl:14:28: not supported: R, as there is something after an OCCURS DEPENDING ON | seq.odotail.contains.mixed.cbl:14:36: not supported: R, as there is something after an OCCURS DEPENDING ON | seq.odotail.contains.mixed.cbl:14:67: not supported: R, as there is something after an OCCURS DEPENDING ON DATA=b''	refused	seq.odotail.contains.mixed.cbl:5:22: not supported: F, as there is something after an OCCURS DEPENDING ON | seq.odotail.contains.mixed.cbl:13:29: not supported: R, as there is something after an OCCURS DEPENDING ON | seq.odotail.contains.mixed.cbl:14:28: not supported: R, as there is something after an OCCURS DEPENDING ON | seq.odotail.contains.mixed.cbl:14:36: not supported: R, as there is something after an OCCURS DEPENDING ON | seq.odotail.contains.mixed.cbl:14:67: not supported: R, as there is something after an OCCURS DEPENDING ON
+seq.odotail.contains.rewrite	ISO:1985	DIFF	1	seq.odotail.contains.rewrite.cbl:5:22: not supported: F, as there is something after an OCCURS DEPENDING ON | seq.odotail.contains.rewrite.cbl:13:62: not supported: R, as there is something after an OCCURS DEPENDING ON | seq.odotail.contains.rewrite.cbl:13:89: not supported: R, as there is something after an OCCURS DEPENDING ON | seq.odotail.contains.rewrite.cbl:13:97: not supported: R, as there is something after an OCCURS DEPENDING ON | seq.odotail.contains.rewrite.cbl:13:146: not supported: R, as there is something after an OCCURS DEPENDING ON | seq.odotail.contains.rewrite.cbl:13:195: not 	refused	seq.odotail.contains.rewrite.cbl:5:22: not supported: F, as there is something after an OCCURS DEPENDING ON | seq.odotail.contains.rewrite.cbl:13:62: not supported: R, as there is something after an OCCURS DEPENDING ON | seq.odotail.contains.rewrite.cbl:13:89: not supported: R, as there is something after an OCCURS DEPENDING ON | seq.odotail.contains.rewrite.cbl:13:97: not supported: R, as there is something after an OCCURS DEPENDING ON | seq.odotail.contains.rewrite.cbl:13:146: not supported: R, as there is something after an OCCURS DEPENDING ON | seq.odotail.contains.rewrite.cbl:13:195: not 
+seq.odotail.contains.write	ISO:1985	DIFF	1	seq.odotail.contains.write.cbl:5:22: not supported: F, as there is something after an OCCURS DEPENDING ON | seq.odotail.contains.write.cbl:13:29: not supported: R, as there is something after an OCCURS DEPENDING ON | seq.odotail.contains.write.cbl:14:28: not supported: R, as there is something after an OCCURS DEPENDING ON | seq.odotail.contains.write.cbl:14:36: not supported: R, as there is something after an OCCURS DEPENDING ON DATA=b''	refused	seq.odotail.contains.write.cbl:5:22: not supported: F, as there is something after an OCCURS DEPENDING ON | seq.odotail.contains.write.cbl:13:29: not supported: R, as there is something after an OCCURS DEPENDING ON | seq.odotail.contains.write.cbl:14:28: not supported: R, as there is something after an OCCURS DEPENDING ON | seq.odotail.contains.write.cbl:14:36: not supported: R, as there is something after an OCCURS DEPENDING ON
+seq.odotail.F.adv	ISO:1985	DIFF	1	seq.odotail.F.adv.cbl:5:22: not supported: F, as there is something after an OCCURS DEPENDING ON | seq.odotail.F.adv.cbl:13:29: not supported: R, as there is something after an OCCURS DEPENDING ON | seq.odotail.F.adv.cbl:14:28: not supported: R, as there is something after an OCCURS DEPENDING ON | seq.odotail.F.adv.cbl:14:36: not supported: R, as there is something after an OCCURS DEPENDING ON DATA=b''	refused	seq.odotail.F.adv.cbl:5:22: not supported: F, as there is something after an OCCURS DEPENDING ON | seq.odotail.F.adv.cbl:13:29: not supported: R, as there is something after an OCCURS DEPENDING ON | seq.odotail.F.adv.cbl:14:28: not supported: R, as there is something after an OCCURS DEPENDING ON | seq.odotail.F.adv.cbl:14:36: not supported: R, as there is something after an OCCURS DEPENDING ON
+seq.odotail.F.from	ISO:1985	DIFF	1	seq.odotail.F.from.cbl:5:22: not supported: F, as there is something after an OCCURS DEPENDING ON | seq.odotail.F.from.cbl:13:29: not supported: R, as there is something after an OCCURS DEPENDING ON | seq.odotail.F.from.cbl:14:36: not supported: R, as there is something after an OCCURS DEPENDING ON DATA=b''	refused	seq.odotail.F.from.cbl:5:22: not supported: F, as there is something after an OCCURS DEPENDING ON | seq.odotail.F.from.cbl:13:29: not supported: R, as there is something after an OCCURS DEPENDING ON | seq.odotail.F.from.cbl:14:36: not supported: R, as there is something after an OCCURS DEPENDING ON
+seq.odotail.F.mixed	ISO:1985	DIFF	1	seq.odotail.F.mixed.cbl:5:22: not supported: F, as there is something after an OCCURS DEPENDING ON | seq.odotail.F.mixed.cbl:13:29: not supported: R, as there is something after an OCCURS DEPENDING ON | seq.odotail.F.mixed.cbl:14:28: not supported: R, as there is something after an OCCURS DEPENDING ON | seq.odotail.F.mixed.cbl:14:36: not supported: R, as there is something after an OCCURS DEPENDING ON | seq.odotail.F.mixed.cbl:14:67: not supported: R, as there is something after an OCCURS DEPENDING ON DATA=b''	refused	seq.odotail.F.mixed.cbl:5:22: not supported: F, as there is something after an OCCURS DEPENDING ON | seq.odotail.F.mixed.cbl:13:29: not supported: R, as there is something after an OCCURS DEPENDING ON | seq.odotail.F.mixed.cbl:14:28: not supported: R, as there is something after an OCCURS DEPENDING ON | seq.odotail.F.mixed.cbl:14:36: not supported: R, as there is something after an OCCURS DEPENDING ON | seq.odotail.F.mixed.cbl:14:67: not supported: R, as there is something after an OCCURS DEPENDING ON
+seq.odotail.F.rewrite	ISO:1985	DIFF	1	seq.odotail.F.rewrite.cbl:5:22: not supported: F, as there is something after an OCCURS DEPENDING ON | seq.odotail.F.rewrite.cbl:13:62: not supported: R, as there is something after an OCCURS DEPENDING ON | seq.odotail.F.rewrite.cbl:13:89: not supported: R, as there is something after an OCCURS DEPENDING ON | seq.odotail.F.rewrite.cbl:13:97: not supported: R, as there is something after an OCCURS DEPENDING ON | seq.odotail.F.rewrite.cbl:13:146: not supported: R, as there is something after an OCCURS DEPENDING ON | seq.odotail.F.rewrite.cbl:13:195: not supported: R, as there is something after 	refused	seq.odotail.F.rewrite.cbl:5:22: not supported: F, as there is something after an OCCURS DEPENDING ON | seq.odotail.F.rewrite.cbl:13:62: not supported: R, as there is something after an OCCURS DEPENDING ON | seq.odotail.F.rewrite.cbl:13:89: not supported: R, as there is something after an OCCURS DEPENDING ON | seq.odotail.F.rewrite.cbl:13:97: not supported: R, as there is something after an OCCURS DEPENDING ON | seq.odotail.F.rewrite.cbl:13:146: not supported: R, as there is something after an OCCURS DEPENDING ON | seq.odotail.F.rewrite.cbl:13:195: not supported: R, as there is something after 
+seq.odotail.F.write	ISO:1985	DIFF	1	seq.odotail.F.write.cbl:5:22: not supported: F, as there is something after an OCCURS DEPENDING ON | seq.odotail.F.write.cbl:13:29: not supported: R, as there is something after an OCCURS DEPENDING ON | seq.odotail.F.write.cbl:14:28: not supported: R, as there is something after an OCCURS DEPENDING ON | seq.odotail.F.write.cbl:14:36: not supported: R, as there is something after an OCCURS DEPENDING ON DATA=b''	refused	seq.odotail.F.write.cbl:5:22: not supported: F, as there is something after an OCCURS DEPENDING ON | seq.odotail.F.write.cbl:13:29: not supported: R, as there is something after an OCCURS DEPENDING ON | seq.odotail.F.write.cbl:14:28: not supported: R, as there is something after an OCCURS DEPENDING ON | seq.odotail.F.write.cbl:14:36: not supported: R, as there is something after an OCCURS DEPENDING ON
+seq.odotail.none.adv	ISO:1985	DIFF	1	seq.odotail.none.adv.cbl:5:22: not supported: F, as there is something after an OCCURS DEPENDING ON | seq.odotail.none.adv.cbl:13:29: not supported: R, as there is something after an OCCURS DEPENDING ON | seq.odotail.none.adv.cbl:14:28: not supported: R, as there is something after an OCCURS DEPENDING ON | seq.odotail.none.adv.cbl:14:36: not supported: R, as there is something after an OCCURS DEPENDING ON DATA=b''	refused	seq.odotail.none.adv.cbl:5:22: not supported: F, as there is something after an OCCURS DEPENDING ON | seq.odotail.none.adv.cbl:13:29: not supported: R, as there is something after an OCCURS DEPENDING ON | seq.odotail.none.adv.cbl:14:28: not supported: R, as there is something after an OCCURS DEPENDING ON | seq.odotail.none.adv.cbl:14:36: not supported: R, as there is something after an OCCURS DEPENDING ON
+seq.odotail.none.from	ISO:1985	DIFF	1	seq.odotail.none.from.cbl:5:22: not supported: F, as there is something after an OCCURS DEPENDING ON | seq.odotail.none.from.cbl:13:29: not supported: R, as there is something after an OCCURS DEPENDING ON | seq.odotail.none.from.cbl:14:36: not supported: R, as there is something after an OCCURS DEPENDING ON DATA=b''	refused	seq.odotail.none.from.cbl:5:22: not supported: F, as there is something after an OCCURS DEPENDING ON | seq.odotail.none.from.cbl:13:29: not supported: R, as there is something after an OCCURS DEPENDING ON | seq.odotail.none.from.cbl:14:36: not supported: R, as there is something after an OCCURS DEPENDING ON
+seq.odotail.none.mixed	ISO:1985	DIFF	1	seq.odotail.none.mixed.cbl:5:22: not supported: F, as there is something after an OCCURS DEPENDING ON | seq.odotail.none.mixed.cbl:13:29: not supported: R, as there is something after an OCCURS DEPENDING ON | seq.odotail.none.mixed.cbl:14:28: not supported: R, as there is something after an OCCURS DEPENDING ON | seq.odotail.none.mixed.cbl:14:36: not supported: R, as there is something after an OCCURS DEPENDING ON | seq.odotail.none.mixed.cbl:14:67: not supported: R, as there is something after an OCCURS DEPENDING ON DATA=b''	refused	seq.odotail.none.mixed.cbl:5:22: not supported: F, as there is something after an OCCURS DEPENDING ON | seq.odotail.none.mixed.cbl:13:29: not supported: R, as there is something after an OCCURS DEPENDING ON | seq.odotail.none.mixed.cbl:14:28: not supported: R, as there is something after an OCCURS DEPENDING ON | seq.odotail.none.mixed.cbl:14:36: not supported: R, as there is something after an OCCURS DEPENDING ON | seq.odotail.none.mixed.cbl:14:67: not supported: R, as there is something after an OCCURS DEPENDING ON
+seq.odotail.none.rewrite	ISO:1985	DIFF	1	seq.odotail.none.rewrite.cbl:5:22: not supported: F, as there is something after an OCCURS DEPENDING ON | seq.odotail.none.rewrite.cbl:13:62: not supported: R, as there is something after an OCCURS DEPENDING ON | seq.odotail.none.rewrite.cbl:13:89: not supported: R, as there is something after an OCCURS DEPENDING ON | seq.odotail.none.rewrite.cbl:13:97: not supported: R, as there is something after an OCCURS DEPENDING ON | seq.odotail.none.rewrite.cbl:13:146: not supported: R, as there is something after an OCCURS DEPENDING ON | seq.odotail.none.rewrite.cbl:13:195: not supported: R, as there i	refused	seq.odotail.none.rewrite.cbl:5:22: not supported: F, as there is something after an OCCURS DEPENDING ON | seq.odotail.none.rewrite.cbl:13:62: not supported: R, as there is something after an OCCURS DEPENDING ON | seq.odotail.none.rewrite.cbl:13:89: not supported: R, as there is something after an OCCURS DEPENDING ON | seq.odotail.none.rewrite.cbl:13:97: not supported: R, as there is something after an OCCURS DEPENDING ON | seq.odotail.none.rewrite.cbl:13:146: not supported: R, as there is something after an OCCURS DEPENDING ON | seq.odotail.none.rewrite.cbl:13:195: not supported: R, as there i
+seq.odotail.none.write	ISO:1985	DIFF	1	seq.odotail.none.write.cbl:5:22: not supported: F, as there is something after an OCCURS DEPENDING ON | seq.odotail.none.write.cbl:13:29: not supported: R, as there is something after an OCCURS DEPENDING ON | seq.odotail.none.write.cbl:14:28: not supported: R, as there is something after an OCCURS DEPENDING ON | seq.odotail.none.write.cbl:14:36: not supported: R, as there is something after an OCCURS DEPENDING ON DATA=b''	refused	seq.odotail.none.write.cbl:5:22: not supported: F, as there is something after an OCCURS DEPENDING ON | seq.odotail.none.write.cbl:13:29: not supported: R, as there is something after an OCCURS DEPENDING ON | seq.odotail.none.write.cbl:14:28: not supported: R, as there is something after an OCCURS DEPENDING ON | seq.odotail.none.write.cbl:14:36: not supported: R, as there is something after an OCCURS DEPENDING ON
+seq.odotail.V.adv	ISO:1985	DIFF	1	seq.odotail.V.adv.cbl:5:22: not supported: F, as there is something after an OCCURS DEPENDING ON | seq.odotail.V.adv.cbl:13:29: not supported: R, as there is something after an OCCURS DEPENDING ON | seq.odotail.V.adv.cbl:14:28: not supported: R, as there is something after an OCCURS DEPENDING ON | seq.odotail.V.adv.cbl:14:36: not supported: R, as there is something after an OCCURS DEPENDING ON DATA=b''	refused	seq.odotail.V.adv.cbl:5:22: not supported: F, as there is something after an OCCURS DEPENDING ON | seq.odotail.V.adv.cbl:13:29: not supported: R, as there is something after an OCCURS DEPENDING ON | seq.odotail.V.adv.cbl:14:28: not supported: R, as there is something after an OCCURS DEPENDING ON | seq.odotail.V.adv.cbl:14:36: not supported: R, as there is something after an OCCURS DEPENDING ON
+seq.odotail.V.from	ISO:1985	DIFF	1	seq.odotail.V.from.cbl:5:22: not supported: F, as there is something after an OCCURS DEPENDING ON | seq.odotail.V.from.cbl:13:29: not supported: R, as there is something after an OCCURS DEPENDING ON | seq.odotail.V.from.cbl:14:36: not supported: R, as there is something after an OCCURS DEPENDING ON DATA=b''	refused	seq.odotail.V.from.cbl:5:22: not supported: F, as there is something after an OCCURS DEPENDING ON | seq.odotail.V.from.cbl:13:29: not supported: R, as there is something after an OCCURS DEPENDING ON | seq.odotail.V.from.cbl:14:36: not supported: R, as there is something after an OCCURS DEPENDING ON
+seq.odotail.V.mixed	ISO:1985	DIFF	1	seq.odotail.V.mixed.cbl:5:22: not supported: F, as there is something after an OCCURS DEPENDING ON | seq.odotail.V.mixed.cbl:13:29: not supported: R, as there is something after an OCCURS DEPENDING ON | seq.odotail.V.mixed.cbl:14:28: not supported: R, as there is something after an OCCURS DEPENDING ON | seq.odotail.V.mixed.cbl:14:36: not supported: R, as there is something after an OCCURS DEPENDING ON | seq.odotail.V.mixed.cbl:14:67: not supported: R, as there is something after an OCCURS DEPENDING ON DATA=b''	refused	seq.odotail.V.mixed.cbl:5:22: not supported: F, as there is something after an OCCURS DEPENDING ON | seq.odotail.V.mixed.cbl:13:29: not supported: R, as there is something after an OCCURS DEPENDING ON | seq.odotail.V.mixed.cbl:14:28: not supported: R, as there is something after an OCCURS DEPENDING ON | seq.odotail.V.mixed.cbl:14:36: not supported: R, as there is something after an OCCURS DEPENDING ON | seq.odotail.V.mixed.cbl:14:67: not supported: R, as there is something after an OCCURS DEPENDING ON
+seq.odotail.V.rewrite	ISO:1985	DIFF	1	seq.odotail.V.rewrite.cbl:5:22: not supported: F, as there is something after an OCCURS DEPENDING ON | seq.odotail.V.rewrite.cbl:13:62: not supported: R, as there is something after an OCCURS DEPENDING ON | seq.odotail.V.rewrite.cbl:13:89: not supported: R, as there is something after an OCCURS DEPENDING ON | seq.odotail.V.rewrite.cbl:13:97: not supported: R, as there is something after an OCCURS DEPENDING ON | seq.odotail.V.rewrite.cbl:13:146: not supported: R, as there is something after an OCCURS DEPENDING ON | seq.odotail.V.rewrite.cbl:13:195: not supported: R, as there is something after 	refused	seq.odotail.V.rewrite.cbl:5:22: not supported: F, as there is something after an OCCURS DEPENDING ON | seq.odotail.V.rewrite.cbl:13:62: not supported: R, as there is something after an OCCURS DEPENDING ON | seq.odotail.V.rewrite.cbl:13:89: not supported: R, as there is something after an OCCURS DEPENDING ON | seq.odotail.V.rewrite.cbl:13:97: not supported: R, as there is something after an OCCURS DEPENDING ON | seq.odotail.V.rewrite.cbl:13:146: not supported: R, as there is something after an OCCURS DEPENDING ON | seq.odotail.V.rewrite.cbl:13:195: not supported: R, as there is something after 
+seq.odotail.V.write	ISO:1985	DIFF	1	seq.odotail.V.write.cbl:5:22: not supported: F, as there is something after an OCCURS DEPENDING ON | seq.odotail.V.write.cbl:13:29: not supported: R, as there is something after an OCCURS DEPENDING ON | seq.odotail.V.write.cbl:14:28: not supported: R, as there is something after an OCCURS DEPENDING ON | seq.odotail.V.write.cbl:14:36: not supported: R, as there is something after an OCCURS DEPENDING ON DATA=b''	refused	seq.odotail.V.write.cbl:5:22: not supported: F, as there is something after an OCCURS DEPENDING ON | seq.odotail.V.write.cbl:13:29: not supported: R, as there is something after an OCCURS DEPENDING ON | seq.odotail.V.write.cbl:14:28: not supported: R, as there is something after an OCCURS DEPENDING ON | seq.odotail.V.write.cbl:14:36: not supported: R, as there is something after an OCCURS DEPENDING ON
+seq.odo.V.adv	ISO:1985	SAME	0	00 | 00 DATA=b'\nAA\n'	0	00 | 00 DATA=b'\nAA\n'
+seq.odo.V.from	ISO:1985	SAME	0	00 | 00 DATA=b'\x00\x02\x00\x00QQ'	0	00 | 00 DATA=b'\x00\x02\x00\x00QQ'
+seq.odo.V.mixed	ISO:1985	SAME	0	00 | 00 DATA=b'\nAA\nAA\n'	0	00 | 00 DATA=b'\nAA\nAA\n'
+seq.odo.V.rewrite	ISO:1985	SAME	0	00 | 00 DATA=b'\x00\x02\x00\x00AA'	0	00 | 00 DATA=b'\x00\x02\x00\x00AA'
+seq.odo.V.write	ISO:1985	SAME	0	00 | 00 DATA=b'\x00\x02\x00\x00AA'	0	00 | 00 DATA=b'\x00\x02\x00\x00AA'
+seq.short.contains.adv	ISO:1985	SAME	0	00 | 00 DATA=b'\nAA\n'	0	00 | 00 DATA=b'\nAA\n'
+seq.short.contains.from	ISO:1985	SAME	0	00 | 00 DATA=b'QQxxxxxx'	0	00 | 00 DATA=b'QQxxxxxx'
+seq.short.contains.mixed	ISO:1985	SAME	0	00 | 00 DATA=b'\nAA\nAA\n'	0	00 | 00 DATA=b'\nAA\nAA\n'
+seq.short.contains.rewrite	ISO:1985	SAME	0	00 | 00 DATA=b'AAxxxxxx'	0	00 | 00 DATA=b'AAxxxxxx'
+seq.short.contains.write	ISO:1985	SAME	0	00 | 00 DATA=b'AAxxxxxx'	0	00 | 00 DATA=b'AAxxxxxx'
+seq.short.F.adv	ISO:1985	DIFF	1	seq.short.F.adv.cbl:8:1: not supported: the records of F have different lengths DATA=b''	refused	seq.short.F.adv.cbl:8:1: not supported: the records of F have different lengths
+seq.short.F.from	ISO:1985	DIFF	1	seq.short.F.from.cbl:8:1: not supported: the records of F have different lengths DATA=b''	refused	seq.short.F.from.cbl:8:1: not supported: the records of F have different lengths
+seq.short.F.mixed	ISO:1985	DIFF	1	seq.short.F.mixed.cbl:8:1: not supported: the records of F have different lengths DATA=b''	refused	seq.short.F.mixed.cbl:8:1: not supported: the records of F have different lengths
+seq.short.F.rewrite	ISO:1985	DIFF	1	seq.short.F.rewrite.cbl:8:1: not supported: the records of F have different lengths DATA=b''	refused	seq.short.F.rewrite.cbl:8:1: not supported: the records of F have different lengths
+seq.short.F.write	ISO:1985	DIFF	1	seq.short.F.write.cbl:8:1: not supported: the records of F have different lengths DATA=b''	refused	seq.short.F.write.cbl:8:1: not supported: the records of F have different lengths
+seq.short.none.adv	ISO:1985	SAME	0	00 | 00 DATA=b'\nAA\n'	0	00 | 00 DATA=b'\nAA\n'
+seq.short.none.from	ISO:1985	SAME	0	00 | 00 DATA=b'\x00\x02\x00\x00QQ'	0	00 | 00 DATA=b'\x00\x02\x00\x00QQ'
+seq.short.none.mixed	ISO:1985	SAME	0	00 | 00 DATA=b'\nAA\nAA\n'	0	00 | 00 DATA=b'\nAA\nAA\n'
+seq.short.none.rewrite	ISO:1985	SAME	0	00 | 00 DATA=b'\x00\x02\x00\x00AA'	0	00 | 00 DATA=b'\x00\x02\x00\x00AA'
+seq.short.none.write	ISO:1985	SAME	0	00 | 00 DATA=b'\x00\x02\x00\x00AA'	0	00 | 00 DATA=b'\x00\x02\x00\x00AA'
+seq.short.V.adv	ISO:1985	SAME	0	00 | 00 DATA=b'\nAA\n'	0	00 | 00 DATA=b'\nAA\n'
+seq.short.V.from	ISO:1985	SAME	0	00 | 00 DATA=b'\x00\x02\x00\x00QQ'	0	00 | 00 DATA=b'\x00\x02\x00\x00QQ'
+seq.short.V.mixed	ISO:1985	SAME	0	00 | 00 DATA=b'\nAA\nAA\n'	0	00 | 00 DATA=b'\nAA\nAA\n'
+seq.short.V.rewrite	ISO:1985	SAME	0	00 | 00 DATA=b'\x00\x02\x00\x00AA'	0	00 | 00 DATA=b'\x00\x02\x00\x00AA'
+seq.short.V.write	ISO:1985	SAME	0	00 | 00 DATA=b'\x00\x02\x00\x00AA'	0	00 | 00 DATA=b'\x00\x02\x00\x00AA'
+area-ptr	IBM	DIFF	1	area-ptr.cbl:15:52: there is no ADDRESS OF R, as it is in the FILE SECTION DATA=b''	refused	area-ptr.cbl:15:52: there is no ADDRESS OF R, as it is in the FILE SECTION
+comp3	IBM	SAME	0	00 DATA=b'Eo\x12?\x12?\x12?'	0	00 DATA=b'Eo\x12?\x12?\x12?'
+comp3-noinit	IBM	SAME	0	00 DATA=b'EoEo\x00\x00\x00\x00'	0	00 DATA=b'EoEo\x00\x00\x00\x00'
+comp	IBM	SAME	0	00 DATA=b'\x04\xd2\x1a1\x1a1\x1a1'	0	00 DATA=b'\x04\xd2\x1a1\x1a1\x1a1'
+fdclear	IBM	DIFF	1	fdclear.cbl:1:2: not supported: the option fdclear, as the compiler has no SET directive DATA=b''	refused	fdclear.cbl:1:2: not supported: the option fdclear, as the compiler has no SET directive
+mid	IBM	DIFF	0	00 DATA=b'AA  xxxx'	refused	mid.cbl:1:1: not supported in Java: R, as its place or length depends on an OCCURS DEPENDING ON which is not at the end
+nested	IBM	SAME	0	00 DATA=b'AA  xxxx'	0	00 DATA=b'AA  xxxx'
+num-noinit	IBM	SAME	0	00 DATA=b'4545\x00\x00\x00\x00'	0	00 DATA=b'4545\x00\x00\x00\x00'
+num-signed	IBM	SAME	0	00 DATA=b'451r1r1r'	0	00 DATA=b'451r1r1r'
+odo-max-short	IBM	SAME	0	00 DATA=b'AAxx\x00\x00\x00\x00'	0	00 DATA=b'AAxx\x00\x00\x00\x00'
+redef	IBM	SAME	0	00 DATA=b'AAxxxxxx'	0	00 DATA=b'AAxxxxxx'
+release	IBM	SAME	0	00 DATA=b'AAB     ABC     '	0	00 DATA=b'AAB     ABC     '
+release-from	IBM	SAME	0	00 DATA=b'AAB     '	0	00 DATA=b'AAB     '
+release-odo2	IBM	SAME	0	00 DATA=b'AAB     '	0	00 DATA=b'AAB     '
+release-return	IBM	SAME	0	AAB      |    DATA=b''	0	AAB      |    DATA=b''
+rewrite-io	IBM	SAME	0	00 DATA=b'AA345678'	0	00 DATA=b'AA345678'
+samerec	IBM	SAME	0	00 DATA=b'AAxxxxxx'	0	00 DATA=b'AAxxxxxx'
+spaces-remedy	IBM	SAME	0	00 DATA=b'AA      '	0	00 DATA=b'AA      '
+two-odo-2	IBM	SAME	0	00 DATA=b'AA  xxxx'	0	00 DATA=b'AA  xxxx'
+two-odo	IBM	SAME	0	00 DATA=b'AAxxxxxx'	0	00 DATA=b'AAxxxxxx'
+undef-odd	IBM	SAME	0	00 DATA=b'AA\x00\x00\x00\x00\x00\x00'	0	00 DATA=b'AA\x00\x00\x00\x00\x00\x00'
+area-ptr	ISO:1985	SAME	0	00 DATA=b'AAxxxxxx'	0	00 DATA=b'AAxxxxxx'
+comp3	ISO:1985	SAME	0	00 DATA=b'Eo\x12?\x12?\x12?'	0	00 DATA=b'Eo\x12?\x12?\x12?'
+comp3-noinit	ISO:1985	SAME	0	00 DATA=b'EoEo\x00\x00\x00\x00'	0	00 DATA=b'EoEo\x00\x00\x00\x00'
+comp	ISO:1985	SAME	0	00 DATA=b'\x04\xd2\x1a1\x1a1\x1a1'	0	00 DATA=b'\x04\xd2\x1a1\x1a1\x1a1'
+fdclear	ISO:1985	DIFF	1	fdclear.cbl:1:2: not supported: the option fdclear, as the compiler has no SET directive DATA=b''	refused	fdclear.cbl:1:2: not supported: the option fdclear, as the compiler has no SET directive
+mid	ISO:1985	DIFF	1	mid.cbl:5:22: not supported: F, as there is something after an OCCURS DEPENDING ON | mid.cbl:15:29: not supported: R, as there is something after an OCCURS DEPENDING ON | mid.cbl:15:70: not supported: R, as there is something after an OCCURS DEPENDING ON | mid.cbl:15:78: not supported: R, as there is something after an OCCURS DEPENDING ON DATA=b''	refused	mid.cbl:5:22: not supported: F, as there is something after an OCCURS DEPENDING ON | mid.cbl:15:29: not supported: R, as there is something after an OCCURS DEPENDING ON | mid.cbl:15:70: not supported: R, as there is something after an OCCURS DEPENDING ON | mid.cbl:15:78: not supported: R, as there is something after an OCCURS DEPENDING ON
+nested	ISO:1985	SAME	0	00 DATA=b'AA  xxxx'	0	00 DATA=b'AA  xxxx'
+num-noinit	ISO:1985	SAME	0	00 DATA=b'4545\x00\x00\x00\x00'	0	00 DATA=b'4545\x00\x00\x00\x00'
+num-signed	ISO:1985	SAME	0	00 DATA=b'451r1r1r'	0	00 DATA=b'451r1r1r'
+odo-max-short	ISO:1985	SAME	0	00 DATA=b'AAxx\x00\x00\x00\x00'	0	00 DATA=b'AAxx\x00\x00\x00\x00'
+redef	ISO:1985	SAME	0	00 DATA=b'AAxxxxxx'	0	00 DATA=b'AAxxxxxx'
+release	ISO:1985	SAME	0	00 DATA=b'AAB     ABC     '	0	00 DATA=b'AAB     ABC     '
+release-from	ISO:1985	SAME	0	00 DATA=b'AAB     '	0	00 DATA=b'AAB     '
+release-odo2	ISO:1985	SAME	0	00 DATA=b'AAB     '	0	00 DATA=b'AAB     '
+release-return	ISO:1985	SAME	0	AAB DATA=b''	0	AAB DATA=b''
+rewrite-io	ISO:1985	SAME	0	00 DATA=b'AA345678'	0	00 DATA=b'AA345678'
+samerec	ISO:1985	SAME	0	00 DATA=b'AAxxxxxx'	0	00 DATA=b'AAxxxxxx'
+spaces-remedy	ISO:1985	SAME	0	00 DATA=b'AA      '	0	00 DATA=b'AA      '
+two-odo-2	ISO:1985	SAME	0	00 DATA=b'AA  xxxx'	0	00 DATA=b'AA  xxxx'
+two-odo	ISO:1985	SAME	0	00 DATA=b'AAxxxxxx'	0	00 DATA=b'AAxxxxxx'
+undef-odd	ISO:1985	SAME	0	00 DATA=b'AA\x00\x00\x00\x00\x00\x00'	0	00 DATA=b'AA\x00\x00\x00\x00\x00\x00'
+area-ptr	MF	SAME	0	00 DATA=b'AAxxxxxx'	0	00 DATA=b'AAxxxxxx'
+comp3	MF	SAME	0	00 DATA=b'Eo\x12?\x12?\x12?'	0	00 DATA=b'Eo\x12?\x12?\x12?'
+comp3-noinit	MF	SAME	0	00 DATA=b'EoEo    '	0	00 DATA=b'EoEo    '
+comp	MF	SAME	0	00 DATA=b'\x04\xd2\x1a1\x1a1\x1a1'	0	00 DATA=b'\x04\xd2\x1a1\x1a1\x1a1'
+fdclear	MF	SAME	0	00 DATA=b'AAxxxxxxBB      '	0	00 DATA=b'AAxxxxxxBB      '
+mid	MF	SAME	0	00 DATA=b'AA      '	0	00 DATA=b'AA      '
+nested	MF	SAME	0	00 DATA=b'AA  xxxx'	0	00 DATA=b'AA  xxxx'
+num-noinit	MF	SAME	0	00 DATA=b'4545    '	0	00 DATA=b'4545    '
+num-signed	MF	SAME	0	00 DATA=b'451r1r1r'	0	00 DATA=b'451r1r1r'
+odo-max-short	MF	SAME	0	00 DATA=b'AAxx    '	0	00 DATA=b'AAxx    '
+redef	MF	SAME	0	00 DATA=b'AAxxxxxx'	0	00 DATA=b'AAxxxxxx'
+release	MF	SAME	0	00 DATA=b'AAB     ABC     '	0	00 DATA=b'AAB     ABC     '
+release-from	MF	SAME	0	00 DATA=b'AAB     '	0	00 DATA=b'AAB     '
+release-odo2	MF	SAME	0	00 DATA=b'AAB     '	0	00 DATA=b'AAB     '
+release-return	MF	same-status	0	AAB      | DATA=b''	0	AAB DATA=b''
+rewrite-io	MF	SAME	0	00 DATA=b'AA345678'	0	00 DATA=b'AA345678'
+samerec	MF	SAME	0	00 DATA=b'AAxxxxxx'	0	00 DATA=b'AAxxxxxx'
+spaces-remedy	MF	SAME	0	00 DATA=b'AA      '	0	00 DATA=b'AA      '
+two-odo-2	MF	SAME	0	00 DATA=b'AA  xxxx'	0	00 DATA=b'AA  xxxx'
+two-odo	MF	SAME	0	00 DATA=b'AAxxxxxx'	0	00 DATA=b'AAxxxxxx'
+undef-odd	MF	SAME	0	00 DATA=b'AA      '	0	00 DATA=b'AA      '

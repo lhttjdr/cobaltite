@@ -1,0 +1,397 @@
+pool-run: 5 runs are under way on each machine; waiting for a place
+pool-run: running now
+pool-run: took i-0d1bd53cba1272875 (4 other runs there)
+pool-run: t1197-screen-keys starts from the build of none
+== plain
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 4 filtered out; finished in 0.00s
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 102 filtered out; finished in 0.00s
+test screen::tests::undo_of_a_line_bkciciadiss043 ... FAILED
+thread 'screen::tests::undo_of_a_line_bkciciadiss043' (3173373) panicked at crates/cobaltite-runtime/src/screen.rs:2065:9:
+test result: FAILED. 30 passed; 1 failed; 0 ignored; 0 measured; 261 filtered out; finished in 0.01s
+error: test failed, to rerun pass `-p cobaltite-runtime --lib`
+error: 1 target failed:
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 21 filtered out; finished in 0.00s
+test result: ok. 31 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.42s
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.04s
+test result: ok. 24 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.21s
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.30s
+    Finished `test` profile [optimized] target(s) in 1m 12s
+  Executable tests/screen_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/4e409e5b8e3e3eea/out/screen_cases-4e409e5b8e3e3eea)
+    Finished `test` profile [optimized] target(s) in 0.12s
+     Running tests/screen_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/4e409e5b8e3e3eea/out/screen_cases-4e409e5b8e3e3eea)
+
+running 5 tests
+test selection::selection_of_cases ... ok
+test the_table_has_the_cases ... ok
+    Finished `dev` profile [optimized] target(s) in 41.78s
+test what_the_points_tell_hrlhlhpdf50n_bkciciadiss043_uikeyc ... FAILED
+test the_guide_of_the_keys_hrlhlhpdf50n ... ok
+test screen_cases ... FAILED
+
+failures:
+
+---- what_the_points_tell_hrlhlhpdf50n_bkciciadiss043_uikeyc stdout ----
+
+thread 'what_the_points_tell_hrlhlhpdf50n_bkciciadiss043_uikeyc' (3264787) panicked at apps/cobaltite-cli/tests/screen_cases.rs:218:17:
+USC053: Some(0)
+--- screen for ACCEPT 1, cursor at 1,1 ---
+---
+--- screen at the end, cursor at 13,10 ---
+abcd
+
+
+
+
+
+
+
+
+
+
+A=[abcd ]
+B=[     ]
+---
+
+p.cbl: warning: URR020 unspecified.run.sort-return-mf, unknown: whether a program in another one has its own SORT-RETURN, for Micro Focus (run.sort.sort-return): own is used, which no manual guarantees (the value of GC-run.toml; IBM-run.toml has shared)
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+warning: USC053 unspecified.screens.end-with-prompt, unknown: the last place to which a key moves the cursor in a field with PROMPT which is partly filled: its last character, or behind it: behind-last is used, which no manual guarantees (the first prompt character marks the end of the field, and typing puts the cursor there) (reached 1 times)
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- screen_cases stdout ----
+
+thread 'screen_cases' (3264783) panicked at apps/cobaltite-cli/tests/screen_cases.rs:160:5:
+71 faults in 160 cases:
+SCR-109, ["analyze", "--project", "."]: Some(2)
+
+analyze needs -o <folder>.
+
+
+SCR-180, ["analyze", "--project", "."]: Some(2)
+
+analyze needs -o <folder>.
+
+
+SCR-171, ["analyze", "--project", "."]: Some(2)
+
+analyze needs -o <folder>.
+
+
+SCR-174, ["analyze", "--project", "."]: Some(2)
+
+analyze needs -o <folder>.
+
+
+SCR-189, ["analyze", "--project", "."]: Some(2)
+
+analyze needs -o <folder>.
+
+
+SCR-059, ["analyze", "--project", "."]: Some(2)
+
+analyze needs -o <folder>.
+
+
+SCR-058, ["analyze", "--project", "."]: Some(2)
+
+analyze needs -o <folder>.
+
+
+SCR-105, ["analyze", "--project", "."]: Some(2)
+
+analyze needs -o <folder>.
+
+
+SCR-110, ["analyze", "--project", "."]: Some(2)
+
+analyze needs -o <folder>.
+
+
+SCR-007, ["analyze", "--project", "."]: Some(2)
+
+analyze needs -o <folder>.
+
+
+SCR-143, ["analyze", "--project", "."]: Some(2)
+
+analyze needs -o <folder>.
+
+
+SCR-146, ["analyze", "--project", "."]: Some(2)
+
+analyze needs -o <folder>.
+
+
+SCR-009, ["analyze", "--project", "."]: Some(2)
+
+analyze needs -o <folder>.
+
+
+SCR-128, ["analyze", "--project", "."]: Some(2)
+
+analyze needs -o <folder>.
+
+
+SCR-111, ["analyze", "--project", "."]: Some(2)
+
+analyze needs -o <folder>.
+
+
+SCR-065, ["analyze", "--project", "."]: Some(2)
+
+analyze needs -o <folder>.
+
+
+SCR-107, ["analyze", "--project", "."]: Some(2)
+
+analyze needs -o <folder>.
+
+
+SCR-019, ["analyze", "--project", "."]: Some(2)
+
+analyze needs -o <folder>.
+
+
+SCR-102, ["analyze", "--project", "."]: Some(2)
+
+analyze needs -o <folder>.
+
+
+SCR-117, ["analyze", "--project", "."]: Some(2)
+
+analyze needs -o <folder>.
+
+
+SCR-049, ["analyze", "--project", "."]: Some(2)
+
+analyze needs -o <folder>.
+== MUT 1
+test screen::tests::undo_of_a_line_bkciciadiss043 ... FAILED
+test screen::tests::doubtful_places_hrlhlhpdf50n_bkciciadiss043 ... FAILED
+test result: FAILED. 29 passed; 2 failed; 0 ignored; 0 measured; 261 filtered out; finished in 0.02s
+SCR-111, ab{End}Z{Enter}, run: A has Some("abZ"), and has to have "ab  Z"
+SCR-111, ab{End}Z{Enter}, compiled: A has Some("abZ"), and has to have "ab  Z"
+SCR-040, ab{Right}c{Enter}, run: A has Some("ab"), and has to have "ab c"
+SCR-040, ab{Right}c{Enter}, compiled: A has Some("ab"), and has to have "ab c"
+SCR-085, abc{Undo}{Home}Z{Enter}, run: warns ["warning: USC054 unspecified.screens.cursor-after-undo, unknown:
+SCR-085, abc{Undo}{Home}Z{Enter}, compiled: warns ["warning: USC054 unspecified.screens.cursor-after-undo, unk
+== MUT 2
+test screen::tests::undo_of_a_line_bkciciadiss043 ... FAILED
+test result: FAILED. 30 passed; 1 failed; 0 ignored; 0 measured; 261 filtered out; finished in 0.03s
+SCR-105, {End}Z{Enter}, run: warns ["warning: USC053 unspecified.screens.end-with-prompt, unknown: the last pl
+SCR-105, {End}Z{Enter}, compiled: warns ["warning: USC053 unspecified.screens.end-with-prompt, unknown: the la
+SCR-107, {End}Z{Enter}, run: warns ["warning: USC053 unspecified.screens.end-with-prompt, unknown: the last pl
+SCR-107, {End}Z{Enter}, compiled: warns ["warning: USC053 unspecified.screens.end-with-prompt, unknown: the la
+SCR-006, {Tab}{Tab}Z{Enter}, run: warns ["warning: USC053 unspecified.screens.end-with-prompt, unknown: the la
+SCR-006, {Tab}{Tab}Z{Enter}, compiled: warns ["warning: USC053 unspecified.screens.end-with-prompt, unknown: t
+== MUT 3
+test screen::tests::doubtful_places_hrlhlhpdf50n_bkciciadiss043 ... FAILED
+test screen::tests::undo_of_a_line_bkciciadiss043 ... FAILED
+test result: FAILED. 29 passed; 2 failed; 0 ignored; 0 measured; 261 filtered out; finished in 0.01s
+SCR-085, abc{Undo}{Home}Z{Enter}, run: warns ["warning: USC054 unspecified.screens.cursor-after-undo, unknown:
+SCR-085, abc{Undo}{Home}Z{Enter}, compiled: warns ["warning: USC054 unspecified.screens.cursor-after-undo, unk
+== MUT 4
+test screen::tests::doubtful_places_hrlhlhpdf50n_bkciciadiss043 ... FAILED
+test screen::tests::undo_of_a_line_bkciciadiss043 ... FAILED
+test result: FAILED. 29 passed; 2 failed; 0 ignored; 0 measured; 261 filtered out; finished in 0.01s
+SCR-109, ab{Right}c{Enter}, run: warns ["warning: USC053 unspecified.screens.end-with-prompt, unknown: the las
+SCR-109, ab{Right}c{Enter}, compiled: warns ["warning: USC053 unspecified.screens.end-with-prompt, unknown: th
+SCR-189, abc{Down}Z{Enter}, run: warns ["warning: USC053 unspecified.screens.end-with-prompt, unknown: the las
+SCR-189, abc{Down}Z{Enter}, compiled: warns ["warning: USC053 unspecified.screens.end-with-prompt, unknown: th
+SCR-034, {Tab}ab{Right}c{Enter}, run: warns ["warning: USC053 unspecified.screens.end-with-prompt, unknown: th
+SCR-034, {Tab}ab{Right}c{Enter}, compiled: warns ["warning: USC053 unspecified.screens.end-with-prompt, unknow
+== MUT 5
+test screen::tests::undo_of_a_line_bkciciadiss043 ... FAILED
+test result: FAILED. 30 passed; 1 failed; 0 ignored; 0 measured; 261 filtered out; finished in 0.01s
+SCR-176, {End}{Down}Z{Enter}, run: warns [], and has to warn Some("USC053")
+SCR-176, {End}{Down}Z{Enter}, compiled: warns [], and has to warn Some("USC053")
+SCR-085, abc{Undo}{Home}Z{Enter}, run: warns ["warning: USC054 unspecified.screens.cursor-after-undo, unknown:
+SCR-085, abc{Undo}{Home}Z{Enter}, compiled: warns ["warning: USC054 unspecified.screens.cursor-after-undo, unk
+== MUT 6
+test screen::tests::undo_of_a_line_bkciciadiss043 ... FAILED
+test result: FAILED. 30 passed; 1 failed; 0 ignored; 0 measured; 261 filtered out; finished in 0.01s
+SCR-189, abc{Down}Z{Enter}, run: warns ["warning: USC053 unspecified.screens.end-with-prompt, unknown: the las
+SCR-189, abc{Down}Z{Enter}, compiled: warns ["warning: USC053 unspecified.screens.end-with-prompt, unknown: th
+SCR-085, abc{Undo}{Home}Z{Enter}, run: warns ["warning: USC054 unspecified.screens.cursor-after-undo, unknown:
+SCR-085, abc{Undo}{Home}Z{Enter}, compiled: warns ["warning: USC054 unspecified.screens.cursor-after-undo, unk
+== MUT 7
+test screen::tests::undo_of_a_line_bkciciadiss043 ... FAILED
+test result: FAILED. 30 passed; 1 failed; 0 ignored; 0 measured; 261 filtered out; finished in 0.01s
+SCR-187, abc{Tab}{Left}{Left}Z{Undo}Y{Enter}, run: warns [], and has to warn Some("USC054")
+SCR-187, abc{Tab}{Left}{Left}Z{Undo}Y{Enter}, compiled: warns [], and has to warn Some("USC054")
+SCR-085, abc{Undo}{Home}Z{Enter}, run: warns ["warning: USC054 unspecified.screens.cursor-after-undo, unknown:
+SCR-085, abc{Undo}{Home}Z{Enter}, compiled: warns ["warning: USC054 unspecified.screens.cursor-after-undo, unk
+== MUT 8
+test screen::tests::doubtful_places_hrlhlhpdf50n_bkciciadiss043 ... FAILED
+test screen::tests::undo_of_a_line_bkciciadiss043 ... FAILED
+test result: FAILED. 29 passed; 2 failed; 0 ignored; 0 measured; 261 filtered out; finished in 0.01s
+SCR-086, abc{Undo}Z{Enter}, run: warns [], and has to warn Some("USC054")
+SCR-086, abc{Undo}Z{Enter}, compiled: warns [], and has to warn Some("USC054")
+SCR-144, abc{Undo}Z{Enter}, run: does not stop at the point
+SCR-144, abc{Undo}Z{Enter}, compiled: does not stop at the point
+== MUT 9
+test screen::tests::undo_of_a_line_bkciciadiss043 ... FAILED
+test result: FAILED. 30 passed; 1 failed; 0 ignored; 0 measured; 261 filtered out; finished in 0.02s
+SCR-085, abc{Undo}{Home}Z{Enter}, run: warns ["warning: USC054 unspecified.screens.cursor-after-undo, unknown:
+SCR-085, abc{Undo}{Home}Z{Enter}, compiled: warns ["warning: USC054 unspecified.screens.cursor-after-undo, unk
+== MUT 10
+test screen::tests::doubtful_places_hrlhlhpdf50n_bkciciadiss043 ... FAILED
+test screen::tests::undo_of_a_line_bkciciadiss043 ... FAILED
+test result: FAILED. 29 passed; 2 failed; 0 ignored; 0 measured; 261 filtered out; finished in 0.02s
+SCR-085, abc{Undo}{Home}Z{Enter}, run: warns ["warning: USC054 unspecified.screens.cursor-after-undo, unknown:
+SCR-085, abc{Undo}{Home}Z{Enter}, compiled: warns ["warning: USC054 unspecified.screens.cursor-after-undo, unk
+== MUT 11
+test screen::tests::places_in_numbers_bkciciadiss043_uiadis ... FAILED
+test screen::tests::undo_of_a_line_bkciciadiss043 ... FAILED
+test result: FAILED. 29 passed; 2 failed; 0 ignored; 0 measured; 261 filtered out; finished in 0.02s
+SCR-170, 123{Left}9{Enter}, run: X has Some("129"), and has to have "193"
+SCR-170, 123{Left}9{Enter}, compiled: X has Some("129"), and has to have "193"
+SCR-134, 12345{Left}9{Enter}, run: X has Some("12349"), and has to have "12395"
+SCR-134, 12345{Left}9{Enter}, compiled: X has Some("12349"), and has to have "12395"
+SCR-137, 12345{ClearToEnd}{Enter}, run: X has Some("12345"), and has to have "12340"
+SCR-137, 12345{ClearToEnd}{Enter}, compiled: X has Some("12345"), and has to have "12340"
+== MUT 12
+test screen::tests::places_in_numbers_bkciciadiss043_uiadis ... FAILED
+test screen::tests::undo_of_a_line_bkciciadiss043 ... FAILED
+test result: FAILED. 29 passed; 2 failed; 0 ignored; 0 measured; 261 filtered out; finished in 0.02s
+SCR-085, abc{Undo}{Home}Z{Enter}, run: warns ["warning: USC054 unspecified.screens.cursor-after-undo, unknown:
+SCR-085, abc{Undo}{Home}Z{Enter}, compiled: warns ["warning: USC054 unspecified.screens.cursor-after-undo, unk
+== MUT 13
+test screen::tests::places_in_numbers_bkciciadiss043_uiadis ... FAILED
+test screen::tests::undo_of_a_line_bkciciadiss043 ... FAILED
+test result: FAILED. 29 passed; 2 failed; 0 ignored; 0 measured; 261 filtered out; finished in 0.02s
+SCR-085, abc{Undo}{Home}Z{Enter}, run: warns ["warning: USC054 unspecified.screens.cursor-after-undo, unknown:
+SCR-085, abc{Undo}{Home}Z{Enter}, compiled: warns ["warning: USC054 unspecified.screens.cursor-after-undo, unk
+== MUT 14
+test screen::tests::undo_of_a_line_bkciciadiss043 ... FAILED
+test result: FAILED. 30 passed; 1 failed; 0 ignored; 0 measured; 261 filtered out; finished in 0.02s
+SCR-173, abc{Down}Z{Enter}, run: B has Some("   Z"), and has to have "Z"
+SCR-173, abc{Down}Z{Enter}, compiled: B has Some("   Z"), and has to have "Z"
+SCR-059, abcd{Down}Z{Enter}, run: B has Some("pq  Z"), and has to have "pqZ"
+SCR-059, abcd{Down}Z{Enter}, compiled: B has Some("pq  Z"), and has to have "pqZ"
+SCR-057, abc{Down}xy{Enter}, run: B has Some("   xy"), and has to have "xy"
+SCR-057, abc{Down}xy{Enter}, compiled: B has Some("   xy"), and has to have "xy"
+== MUT 15
+test screen::tests::undo_of_a_line_bkciciadiss043 ... FAILED
+test result: FAILED. 30 passed; 1 failed; 0 ignored; 0 measured; 261 filtered out; finished in 0.01s
+SCR-085, abc{Undo}{Home}Z{Enter}, run: warns ["warning: USC054 unspecified.screens.cursor-after-undo, unknown:
+SCR-085, abc{Undo}{Home}Z{Enter}, compiled: warns ["warning: USC054 unspecified.screens.cursor-after-undo, unk
+== MUT 16
+test screen::tests::undo_of_a_line_bkciciadiss043 ... FAILED
+test result: FAILED. 30 passed; 1 failed; 0 ignored; 0 measured; 261 filtered out; finished in 0.01s
+SCR-173, abc{Down}Z{Enter}, run: A1 has Some("abcZ"), and has to have "abc"
+SCR-173, abc{Down}Z{Enter}, compiled: A1 has Some("abcZ"), and has to have "abc"
+SCR-059, abcd{Down}Z{Enter}, run: A has Some("abcdZ"), and has to have "abcd"
+SCR-059, abcd{Down}Z{Enter}, compiled: A has Some("abcdZ"), and has to have "abcd"
+SCR-057, abc{Down}xy{Enter}, run: A has Some("abcxy"), and has to have "abc"
+SCR-057, abc{Down}xy{Enter}, compiled: A has Some("abcxy"), and has to have "abc"
+== MUT 17
+test screen::tests::undo_of_a_line_bkciciadiss043 ... FAILED
+test result: FAILED. 30 passed; 1 failed; 0 ignored; 0 measured; 261 filtered out; finished in 0.01s
+SCR-020, abcdede{BackTab}fghij{Enter}, run: B has Some("defgj"), and has to have "fghij"
+SCR-020, abcdede{BackTab}fghij{Enter}, compiled: B has Some("defgj"), and has to have "fghij"
+SCR-085, abc{Undo}{Home}Z{Enter}, run: warns ["warning: USC054 unspecified.screens.cursor-after-undo, unknown:
+SCR-085, abc{Undo}{Home}Z{Enter}, compiled: warns ["warning: USC054 unspecified.screens.cursor-after-undo, unk
+== MUT 18
+test screen::tests::undo_of_a_line_bkciciadiss043 ... FAILED
+test result: FAILED. 30 passed; 1 failed; 0 ignored; 0 measured; 261 filtered out; finished in 0.01s
+SCR-085, abc{Undo}{Home}Z{Enter}, run: warns ["warning: USC054 unspecified.screens.cursor-after-undo, unknown:
+SCR-085, abc{Undo}{Home}Z{Enter}, compiled: warns ["warning: USC054 unspecified.screens.cursor-after-undo, unk
+== MUT 19
+test screen::tests::typed_spaces_with_prompt_hrlhlhpdf50n_uiadcf ... FAILED
+test screen::tests::undo_of_a_line_bkciciadiss043 ... FAILED
+test result: FAILED. 29 passed; 2 failed; 0 ignored; 0 measured; 261 filtered out; finished in 0.02s
+SCR-085, abc{Undo}{Home}Z{Enter}, run: warns ["warning: USC054 unspecified.screens.cursor-after-undo, unknown:
+SCR-085, abc{Undo}{Home}Z{Enter}, compiled: warns ["warning: USC054 unspecified.screens.cursor-after-undo, unk
+== MUT 20
+test screen::tests::undo_of_a_line_bkciciadiss043 ... FAILED
+test screen::tests::end_with_characters_of_several_bytes_bkciciadiss043 ... FAILED
+test result: FAILED. 29 passed; 2 failed; 0 ignored; 0 measured; 261 filtered out; finished in 0.02s
+SCR-085, abc{Undo}{Home}Z{Enter}, run: warns ["warning: USC054 unspecified.screens.cursor-after-undo, unknown:
+SCR-085, abc{Undo}{Home}Z{Enter}, compiled: warns ["warning: USC054 unspecified.screens.cursor-after-undo, unk
+== MUT 21
+test screen::tests::undo_of_a_line_bkciciadiss043 ... FAILED
+test result: FAILED. 30 passed; 1 failed; 0 ignored; 0 measured; 261 filtered out; finished in 0.03s
+SCR-085, abc{Undo}{Home}Z{Enter}, run: warns ["warning: USC054 unspecified.screens.cursor-after-undo, unknown:
+SCR-085, abc{Undo}{Home}Z{Enter}, compiled: warns ["warning: USC054 unspecified.screens.cursor-after-undo, unk
+== MUT 22
+test screen::tests::undo_of_a_line_bkciciadiss043 ... FAILED
+test result: FAILED. 30 passed; 1 failed; 0 ignored; 0 measured; 261 filtered out; finished in 0.02s
+test keys_passed_over_give_no_time_bkciciadiss042_uiadis ... FAILED
+test result: FAILED. 23 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.22s
+SCR-085, abc{Undo}{Home}Z{Enter}, run: warns ["warning: USC054 unspecified.screens.cursor-after-undo, unknown:
+SCR-085, abc{Undo}{Home}Z{Enter}, compiled: warns ["warning: USC054 unspecified.screens.cursor-after-undo, unk
+== MUT 23
+test screen::tests::undo_of_a_line_bkciciadiss043 ... FAILED
+test result: FAILED. 30 passed; 1 failed; 0 ignored; 0 measured; 261 filtered out; finished in 0.01s
+test keys_passed_over_give_no_time_bkciciadiss042_uiadis ... FAILED
+test result: FAILED. 23 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.18s
+SCR-085, abc{Undo}{Home}Z{Enter}, run: warns ["warning: USC054 unspecified.screens.cursor-after-undo, unknown:
+SCR-085, abc{Undo}{Home}Z{Enter}, compiled: warns ["warning: USC054 unspecified.screens.cursor-after-undo, unk
+== MUT 24
+test screen::tests::doubtful_places_hrlhlhpdf50n_bkciciadiss043 ... FAILED
+test screen::tests::undo_of_a_line_bkciciadiss043 ... FAILED
+test result: FAILED. 29 passed; 2 failed; 0 ignored; 0 measured; 261 filtered out; finished in 0.01s
+SCR-085, abc{Undo}{Home}Z{Enter}, run: warns ["warning: USC054 unspecified.screens.cursor-after-undo, unknown:
+SCR-085, abc{Undo}{Home}Z{Enter}, compiled: warns ["warning: USC054 unspecified.screens.cursor-after-undo, unk
+== MUT 25
+test screen::tests::undo_of_a_line_bkciciadiss043 ... FAILED
+test result: FAILED. 30 passed; 1 failed; 0 ignored; 0 measured; 261 filtered out; finished in 0.01s
+SCR-110, ab{Right}c{Enter}, run: A has Some("ab"), and has to have "ab c"
+SCR-110, ab{Right}c{Enter}, compiled: A has Some("ab"), and has to have "ab c"
+SCR-085, abc{Undo}{Home}Z{Enter}, run: warns ["warning: USC054 unspecified.screens.cursor-after-undo, unknown:
+SCR-085, abc{Undo}{Home}Z{Enter}, compiled: warns ["warning: USC054 unspecified.screens.cursor-after-undo, unk
+== MUT 26
+test screen::tests::undo_of_a_line_bkciciadiss043 ... FAILED
+test result: FAILED. 30 passed; 1 failed; 0 ignored; 0 measured; 261 filtered out; finished in 0.01s
+SCR-109, ab{Right}c{Enter}, run: X has Some("ab c"), and has to have "abc"
+SCR-109, ab{Right}c{Enter}, compiled: X has Some("ab c"), and has to have "abc"
+SCR-085, abc{Undo}{Home}Z{Enter}, run: warns ["warning: USC054 unspecified.screens.cursor-after-undo, unknown:
+SCR-085, abc{Undo}{Home}Z{Enter}, compiled: warns ["warning: USC054 unspecified.screens.cursor-after-undo, unk
+== MUT 27
+test screen::tests::undo_of_a_line_bkciciadiss043 ... FAILED
+test result: FAILED. 30 passed; 1 failed; 0 ignored; 0 measured; 261 filtered out; finished in 0.01s
+SCR-041, 1{Right}2{Enter}, run: A has Some("00001"), and has to have "10200"
+SCR-041, 1{Right}2{Enter}, compiled: A has Some("00001"), and has to have "10200"
+SCR-100, 123{Enter}, run: X has Some("00300"), and has to have "12300"
+SCR-100, 123{Enter}, compiled: X has Some("00300"), and has to have "12300"
+SCR-004, 12{Tab}9{Enter}, run: X has Some("00009"), and has to have "12009"
+SCR-004, 12{Tab}9{Enter}, compiled: X has Some("00009"), and has to have "12009"
+== MUT 28
+test screen::tests::backspace_takes_from_the_restore_buffer_bkciciadiss043 ... FAILED
+test screen::tests::undo_of_a_line_bkciciadiss043 ... FAILED
+test screen::tests::texts_in_the_encoding_of_the_source_guid_12d27cd2 ... FAILED
+test result: FAILED. 28 passed; 3 failed; 0 ignored; 0 measured; 261 filtered out; finished in 0.01s
+SCR-085, abc{Undo}{Home}Z{Enter}, run: warns ["warning: USC054 unspecified.screens.cursor-after-undo, unknown:
+SCR-085, abc{Undo}{Home}Z{Enter}, compiled: warns ["warning: USC054 unspecified.screens.cursor-after-undo, unk
+SCR-138, abcde{Backspace}Z{Enter}, run: X has Some("abcZe"), and has to have "abcdZ"
+SCR-138, abcde{Backspace}Z{Enter}, compiled: X has Some("abcZe"), and has to have "abcdZ"
+== MUT 29
+test screen::tests::typed_spaces_with_prompt_hrlhlhpdf50n_uiadcf ... FAILED
+test screen::tests::undo_of_a_line_bkciciadiss043 ... FAILED
+test result: FAILED. 29 passed; 2 failed; 0 ignored; 0 measured; 261 filtered out; finished in 0.02s
+SCR-179, ab {Backspace}{Left}{Right}c{Enter}, run: warns [], and has to warn Some("USC053")
+SCR-179, ab {Backspace}{Left}{Right}c{Enter}, compiled: warns [], and has to warn Some("USC053")
+SCR-085, abc{Undo}{Home}Z{Enter}, run: warns ["warning: USC054 unspecified.screens.cursor-after-undo, unknown:
+SCR-085, abc{Undo}{Home}Z{Enter}, compiled: warns ["warning: USC054 unspecified.screens.cursor-after-undo, unk
+== MUT 30
+test screen::program::tests::a_chosen_refuse_reaches_the_run ... FAILED
+test screen::tests::undo_of_a_line_bkciciadiss043 ... FAILED
+test screen::program::tests::levels_keep_the_policy_of_the_source_file ... FAILED
+test result: FAILED. 28 passed; 3 failed; 0 ignored; 0 measured; 261 filtered out; finished in 0.01s
+SCR-143, abc{Left}{Right}d{Enter}, run: does not stop at the point
+SCR-143, abc{Left}{Right}d{Enter}, compiled: does not stop at the point
+SCR-144, abc{Undo}Z{Enter}, run: does not stop at the point
+SCR-144, abc{Undo}Z{Enter}, compiled: does not stop at the point
+SCR-085, abc{Undo}{Home}Z{Enter}, run: warns ["warning: USC054 unspecified.screens.cursor-after-undo, unknown:
+SCR-085, abc{Undo}{Home}Z{Enter}, compiled: warns ["warning: USC054 unspecified.screens.cursor-after-undo, unk
+== MUT 31
+test screen::tests::undo_of_a_line_bkciciadiss043 ... FAILED
+test result: FAILED. 30 passed; 1 failed; 0 ignored; 0 measured; 261 filtered out; finished in 0.02s
+test sql::tests::a_chosen_refuse_reaches_the_run ... FAILED
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 21 filtered out; finished in 0.00s
+SCR-085, abc{Undo}{Home}Z{Enter}, run: warns ["warning: USC054 unspecified.screens.cursor-after-undo, unknown:
+SCR-085, abc{Undo}{Home}Z{Enter}, compiled: warns ["warning: USC054 unspecified.screens.cursor-after-undo, unk
+ALLDONE
+pool-run: sccache: Compile requests 214 Cache hits 134 Cache misses 22 Non-cacheable calls 51 
+done

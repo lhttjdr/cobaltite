@@ -1,0 +1,119 @@
+pool-run: no place for a run on i-0bdd70cc7698a390e; waiting
+pool-run: running now
+=== check
+    Checking memchr v2.8.4
+    Checking smallvec v1.16.6
+    Checking linux-raw-sys v0.12.1
+    Checking bitflags v2.13.2
+    Checking quote v1.0.47
+    Checking serde v1.0.230
+    Checking thiserror v2.0.21
+    Checking derive_more v2.1.1
+    Checking parking_lot_core v0.9.12
+    Checking syn v2.0.119
+    Checking cobs v0.3.0
+    Checking aho-corasick v1.1.5
+    Checking serde_json v1.0.157
+    Checking parking_lot v0.12.5
+    Checking bstr v1.14.0
+    Checking cobaltite-rules v0.1.0 (/home/ubuntu/src/crates/cobaltite-rules)
+    Checking cobaltite-api v0.1.0 (/home/ubuntu/src/crates/cobaltite-api)
+    Checking postcard v1.2.0
+    Checking rustix v1.1.6
+    Checking regex-automata v0.4.19
+    Checking crossterm v0.29.0
+    Checking regex v1.13.2
+    Checking globset v0.4.22
+    Checking cobaltite-plsql v0.1.0 (/home/ubuntu/src/crates/cobaltite-plsql)
+    Checking cobaltite-grammars v0.1.0 (/home/ubuntu/src/crates/cobaltite-grammars)
+    Checking cobaltite-runtime v0.1.0 (/home/ubuntu/src/crates/cobaltite-runtime)
+    Checking cobaltite-parser v0.1.0 (/home/ubuntu/src/crates/cobaltite-parser)
+    Checking cobaltite-project v0.1.0 (/home/ubuntu/src/crates/cobaltite-project)
+    Checking cobaltite-semantics v0.1.0 (/home/ubuntu/src/crates/cobaltite-semantics)
+    Checking cobaltite-mcs v0.1.0 (/home/ubuntu/src/crates/cobaltite-mcs)
+    Checking cobaltite-console v0.1.0 (/home/ubuntu/src/crates/cobaltite-console)
+    Checking cobaltite-description v0.1.0 (/home/ubuntu/src/crates/cobaltite-description)
+    Checking cobaltite-native v0.1.0 (/home/ubuntu/src/crates/cobaltite-native)
+    Checking cobaltite-ir v0.1.0 (/home/ubuntu/src/crates/cobaltite-ir)
+    Checking cobaltite-graph v0.1.0 (/home/ubuntu/src/crates/cobaltite-graph)
+    Checking cobaltite-lint v0.1.0 (/home/ubuntu/src/crates/cobaltite-lint)
+    Checking cobaltite-backend v0.1.0 (/home/ubuntu/src/crates/cobaltite-backend)
+    Checking cobaltite-interp v0.1.0 (/home/ubuntu/src/crates/cobaltite-interp)
+    Checking cobaltite-java v0.1.0 (/home/ubuntu/src/crates/cobaltite-java)
+    Checking cobaltite-llvm v0.1.0 (/home/ubuntu/src/crates/cobaltite-llvm)
+    Checking cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `dev` profile [optimized] target(s) in 49.00s
+=== rows
+    Finished `test` profile [optimized] target(s) in 0.23s
+     Running tests/file_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/4d8b4b340dde8509/out/file_cases-4d8b4b340dde8509)
+
+running 1 test
+    Finished `dev` profile [optimized] target(s) in 0.18s
+145 of 1587 cases (COBALTITE_CASES)
+test file_cases ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 39 filtered out; finished in 36.47s
+
+=== every_row
+    Finished `test` profile [optimized] target(s) in 0.20s
+     Running tests/file_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/4d8b4b340dde8509/out/file_cases-4d8b4b340dde8509)
+
+running 1 test
+test every_row_has_its_program ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 39 filtered out; finished in 0.02s
+
+=== guide
+    Finished `test` profile [optimized] target(s) in 0.21s
+     Running tests/file_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/4d8b4b340dde8509/out/file_cases-4d8b4b340dde8509)
+
+running 1 test
+    Finished `dev` profile [optimized] target(s) in 0.20s
+test from_as_the_guide_tells_hrlhlhpdfc0e_hrcdrhcdir8u_guid_04c1cff2 ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 39 filtered out; finished in 13.54s
+
+=== directive
+   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `test` profile [optimized] target(s) in 2.09s
+  Executable tests/directive_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/13a6f57994e36fcc/out/directive_cases-13a6f57994e36fcc)
+    Finished `test` profile [optimized] target(s) in 0.21s
+     Running tests/directive_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/13a6f57994e36fcc/out/directive_cases-13a6f57994e36fcc)
+
+running 1 test
+    Finished `dev` profile [optimized] target(s) in 0.21s
+1 of 926 cases (COBALTITE_CASES)
+test directive_cases ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 3 filtered out; finished in 9.83s
+
+=== from_moves
+    Finished `test` profile [optimized] target(s) in 0.21s
+     Running tests/from_moves.rs (/home/ubuntu/t/debug/build/cobaltite-cli/7af8db25360bc997/out/from_moves-7af8db25360bc997)
+
+running 4 tests
+    Finished `dev` profile [optimized] target(s) in 0.21s
+test dbcs_literals_after_from_hrlhlhpdfc0e ... ok
+test check_tells_from_as_move_hrlhlhpdfc0e ... ok
+test trunc_acu_cuts_each_number_guid_04c1cff2 ... ok
+test from_is_the_written_move has been running for over 60 seconds
+ibm: 882 pairs, 626 run, 587 in Java
+ibm-dbcs: 25 pairs, 9 run, 9 in Java
+iso: 608 pairs, 472 run, 472 in Java
+gc: 720 pairs, 573 run, 573 in Java
+mf: 940 pairs, 709 run, 702 in Java
+hostfd: 336 pairs, 273 run, 273 in Java
+signdiscard: 176 pairs, 141 run, 136 in Java
+host-nummove: 208 pairs, 163 run, 163 in Java
+de-edit: 176 pairs, 124 run, 119 in Java
+trunc-acu: 558 pairs, 438 run, 438 in Java
+rm: 176 pairs, 125 run, 112 in Java
+odoslide: 16 pairs, 16 run, 16 in Java
+dbcs: 25 pairs, 21 run, 9 in Java
+nodbspace: 25 pairs, 23 run, 9 in Java
+test from_is_the_written_move ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 499.90s
+
+pool-run: sccache: Compile requests 201 Cache hits 32 Cache misses 9 Non-cacheable calls 160 
+exit 0

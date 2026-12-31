@@ -275,6 +275,53 @@ fn looks_at_a_turn() {
     }
 }
 
+/// CALLS-1730: STRING of GnuCOBOL does not come to E(J), as 0 is no subscript of it, behind an overflow. The interpreter looks at each operand
+/// before the statement while some bytes are not known, and stops, not yet; Java goes on, as both do without such bytes (CALLS-1221).
+#[test]
+fn string_does_not_come_to_a_subscript_while_bytes_are_not_known() {
+    let source = program("LOOKTURN", "STRING 'abcdef' E(J) DELIMITED BY SIZE INTO A DISPLAY A");
+    let (shown, why) = interpreted_with(&source, FIRST, Dialect::GnuCobol);
+    let is_known = why.as_ref().is_some_and(|w| w.contains("a subscript of E is 0")) && shown.is_empty();
+    assert!(is_known, "the interpreter shows {shown:?} and ends with {why:?}: if it goes on, CALLS-1730 is right for it, and a row of `rows` says so");
+    assert_eq!(shown_with("looks-turn", FIRST, &[source], Dialect::GnuCobol), ["abc\nafter\n"]);
+}
+
+/// What STRING has to wait for: an item which need not be there, and each function but those which take any characters, of items which are
+/// there (CALLS-1720, 1722, 1731, 1732). What cannot
+/// end the run is put together in one text. For GnuCOBOL behind an overflow, for Micro Focus and IBM with a POINTER, as they evaluate functions
+/// once at the beginning (HRLHLHPDFC07; Enterprise COBOL 6.4 Language Reference, p. 459).
+#[test]
+fn string_waits_for_what_can_end_the_run_hrlhlhpdfc07() {
+    let never = [
+        "FUNCTION TRIM (B)", "FUNCTION TRIM (B LEADING)", "FUNCTION TRIM (B TRAILING)", "FUNCTION UPPER-CASE (B)", "FUNCTION LOWER-CASE (B)", "FUNCTION REVERSE (B)",
+        "FUNCTION UPPER-CASE (FUNCTION TRIM (B))", "FUNCTION TRIM (E (1))", "E (1)", "B (2:1)",
+    ];
+    let can = [
+        "FUNCTION CHAR (K)", "FUNCTION TRIM (E (K))", "FUNCTION UPPER-CASE (E (K))", "FUNCTION LOWER-CASE (E (K))", "FUNCTION REVERSE (E (K))",
+        "FUNCTION TRIM (FUNCTION CHAR (K))", "FUNCTION TRIM (B (K:1))", "FUNCTION UPPER-CASE (B) (K:1)", "E (K)", "B (K:1)",
+    ];
+    let data = "01 W PIC X(6) VALUE 'abcdef'.\n01 A PIC X(3) VALUE '---'.\n01 B PIC X(4) VALUE ' Zz '.\n01 K PIC 9 VALUE 0.\n01 P PIC 9 VALUE 0.\n01 ET VALUE 'pqpqpq'.\n 02 E PIC X(2) OCCURS 3.";
+    for (dialect, start, end, shown) in [
+        (Dialect::GnuCobol, "STRING W", "INTO A", "abc\n"),
+        (Dialect::MicroFocus, "STRING", "INTO A WITH POINTER P", "---\n"),
+        (Dialect::Ibm, "STRING", "INTO A WITH POINTER P", "---\n"),
+    ] {
+        let mut groups = Vec::new();
+        for (waits, operands) in [(false, &never), (true, &can)] {
+            for o in operands {
+                let source = source(&format!("T{}", groups.len()), data, &format!("{start} {o} DELIMITED BY SIZE {end} DISPLAY A."));
+                let java = java_of(source.clone(), dialect);
+                assert_eq!(java.contains("new Cobol.Stringing("), waits, "{dialect:?}, {o}:\n{java}");
+                groups.push(vec![source]);
+            }
+        }
+        for (theirs, group) in java_shown(&format!("looks-waits-{dialect:?}"), &groups, dialect).iter().zip(&groups) {
+            assert_eq!(theirs, shown, "{dialect:?}: {}", group[0]);
+            assert_eq!(interpreted_by(group, dialect), shown, "{dialect:?}: {}", group[0]);
+        }
+    }
+}
+
 /// A program whose parameter has the characters which `parm` gives: four groups HE of X and Y, nine digits SN, or nine characters CX.
 fn with_parm(name: &str, statement: &str) -> String {
     let (set, name) = name.split_once('|').unwrap_or(("", name));

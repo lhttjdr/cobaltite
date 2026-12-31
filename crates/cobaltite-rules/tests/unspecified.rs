@@ -72,13 +72,17 @@ fn registry_is_well_formed() {
 #[test]
 fn old_names_of_retired_points_are_told() {
     let all = registry();
-    assert_eq!(all.retired_names.len(), 7);
+    assert_eq!(all.retired_names.len(), 8);
     for (name, code) in &all.retired_names {
         let why = cobaltite_rules::unspecified::Policy::default().take(&format!("{name}=unguaranteed")).unwrap_err().to_string();
         assert!(why.contains(&format!("{name} is no longer a point, so remove this setting: {}", all.retired[code])), "{why}");
     }
     let name = "unspecified.run.declaratives-after-close-mf";
     assert_eq!(all.retired_names[name], "URR014");
+    // MLB-020: the buffer after CBL_READ_FILE with flags 128 (HRCLRHCALL3K).
+    assert_eq!(all.retired_names["unspecified.calls.buffer-after-size-of-file-mf"], "UCA052");
+    let why = cobaltite_rules::unspecified::Policy::default().take("UCA052=unguaranteed").unwrap_err().to_string();
+    assert!(why.contains("UCA052 is no longer a point, so remove this setting: ") && why.contains("HRCLRHCALL3K"), "{why}");
 }
 
 /// The area prefixes are U + 2 letters, and no two areas share one.
@@ -356,7 +360,7 @@ fn unguaranteed_takes_the_recorded_choice_hrlhlhclanu944() {
     assert!(r.text.contains("--unspecified URR035=<level> accepts it with unguaranteed"), "{}", r.text);
     let Decision::Accept { value, notice } = registry().decide("URR035", &policy(&["URR035=unguaranteed"])) else { panic!() };
     assert_eq!((value, notice.level, notice.source.clone()), ("little-endian", Level::Unguaranteed, None));
-    assert!(notice.text.ends_with("little-endian is used, which no manual guarantees (Windows on Intel, which MF-run.toml assumes)"), "{}", notice.text);
+    assert!(notice.text.ends_with("little-endian is used, which no manual guarantees (the order of x86 and x86-64, which MF-run.toml assumes)"), "{}", notice.text);
     let r = refused(registry().decide("URR035", &policy(&["measured"])));
     assert_eq!(r.why, Why::NoSource);
     assert!(r.text.contains("measured was asked, but no source may be measured for MF"), "{}", r.text);
@@ -442,6 +446,10 @@ fn mistakes_in_a_file_are_found() {
         format!("[UMQ001]\n{}", base.replace("unspecified.mq.x", "unspecified.cics.x")),
         format!("[UMQ001]\n{base}colour = \"red\"\n"),
         format!("[UMQ001]\n{base}values = [\"a\"]\n[UMQ001.unguaranteed]\nvalue = \"b\"\nwhy = \"w\"\n"),
+        // A default which is no choice, or is `refuse`, which every point without the key has.
+        format!("[UMQ001]\n{base}default = \"unguaranteed\"\n"),
+        format!("[UMQ001]\n{base}default = \"refuse\"\nvalues = [\"a\"]\n[UMQ001.unguaranteed]\nvalue = \"a\"\nwhy = \"w\"\n"),
+        format!("[UMQ001]\n{base}default = \"measured\"\nvalues = [\"a\"]\n[UMQ001.unguaranteed]\nvalue = \"a\"\nwhy = \"w\"\n"),
         format!("[UMQ001]\n{base}values = [\"a\"]\n[[UMQ001.measured]]\nsource = \"mf\"\nversion = \"1\"\nvalue = \"a\"\ntest = \"t\"\n"),
     ];
     for text in wrong {
@@ -500,6 +508,32 @@ fn command_line_wins_over_the_project() {
     assert_eq!(Policy::all(Level::Measured).level_of("URR035", urr035), Level::Measured);
 }
 
+/// A point with `default = "unguaranteed"` goes on with its choice and a warning where nobody says anything; whatever is said, also the
+/// `default` of the project, comes before that, so `refuse` refuses, by each key and in each layer.
+#[test]
+fn a_point_whose_default_goes_on_is_refused_when_refuse_is_chosen() {
+    let mut r = Registry::default();
+    let text = "name = \"unspecified.mq.test-NUMBER\"\nclass = \"unknown\"\nscope = \"MQ\"\nwhat = \"w\"\nsearched = \"s\"\nvalues = [\"a\"]\n";
+    let choice = |code: &str| format!("[{code}.unguaranteed]\nvalue = \"a\"\nwhy = \"y\"\n");
+    r.add("mq", &format!("[UMQ900]\ndefault = \"unguaranteed\"\n{}{}[UMQ901]\n{}{}", text.replace("NUMBER", "900"), choice("UMQ900"), text.replace("NUMBER", "901"), choice("UMQ901"))).unwrap();
+    let Decision::Accept { value, notice } = r.decide("UMQ900", &Policy::default()) else { panic!("refused") };
+    assert_eq!((value, notice.level), ("a", Level::Unguaranteed));
+    assert!(notice.text.ends_with(": w: a is used, which no manual guarantees (y)"), "{}", notice.text);
+    // One like it without the key is refused as ever.
+    assert_eq!(refused(r.decide("UMQ901", &Policy::default())).why, Why::Refused);
+    let project = |key: &str| {
+        let mut p = Policy::default();
+        p.set(key, "refuse").unwrap();
+        p
+    };
+    for chosen in [project("default"), project("unknown"), project("UMQ"), policy(&["refuse"]), policy(&["unknown=refuse"]), policy(&["UMQ=refuse"]), Policy::all(Level::Refuse)] {
+        let refusal = refused(r.decide("UMQ900", &chosen));
+        assert_eq!((refusal.level, refusal.why), (Level::Refuse, Why::Refused), "{chosen:?}");
+        assert!(refusal.text.ends_with("accepts it with unguaranteed"), "{}", refusal.text);
+    }
+    assert_eq!(refused(r.decide("UMQ900", &policy(&["measured"]))).why, Why::NotMeasured);
+}
+
 /// A key or a level which is not one is a mistake (exit code 2 for cobaltite.toml and --unspecified).
 #[test]
 fn policy_refuses_what_is_not_one() {
@@ -521,12 +555,13 @@ fn notices_count_each_point_once() {
     assert_eq!((n.reached.len(), n.reached[0].position, n.reached[0].count), (1, "first", 2));
 }
 
-/// The rows of the table of points in docs/unspecified-behaviour.md (and zh, ja) are those of the registry.
+/// The rows of the table of points in docs/unspecified-behaviour.md (and zh, ja) are those of the registry. A default other than
+/// `refuse` is marked.
 #[test]
 fn docs_list_the_points_of_the_registry() {
     let mut table = String::new();
     for p in registry().points() {
-        let levels: Vec<&str> = std::iter::once("refuse").chain(p.levels().iter().map(|l| l.name())).collect();
+        let levels: Vec<&str> = std::iter::once("refuse").chain(p.levels().iter().map(|l| if *l == p.default { "unguaranteed (default)" } else { l.name() })).collect();
         table.push_str(&format!("| `{}` | `{}` | {} | {} | {} |\n", p.code, p.name, p.class, p.scope, levels.join(", ")));
     }
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../docs");

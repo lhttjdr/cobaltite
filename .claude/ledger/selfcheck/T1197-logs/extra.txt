@@ -11,7 +11,7 @@
 166|Adis key 18, Restore character: Ctrl+R on Windows, Ctrl+U on UNIX|function 18; not yet, the key is passed over|BKCICIADISS042, BKCICIADISS043 (ED 7.0 en), uiadis (SE 4.0 SP2)|read,read,n/a|defect
 167|Adis keys 24 and 27, Set Replace mode and Move to mouse position|no key has them by default|BKCICIADISS042 (ED 7.0 en), uiadis (SE 4.0 SP2)|n/a,n/a,n/a|no-test
 168|Adis key 26, Start of field: none on Windows, Ctrl+W on UNIX|function 26: start of the line, of the field, of the screen; not yet, the key is passed over|BKCICIADISS042, BKCICIADISS043 (ED 7.0 en), uiadis (SE 4.0 SP2)|read,read,n/a|defect
-169|other keystrokes of UNIX for keys which are here: Ctrl+L BackTab, Ctrl+O End, Ctrl+T Insert mode|functions 12, 10 and 58; not yet, the keys are passed over|uiadis (SE 4.0 SP2)|read,read,n/a|defect
+169|other keystrokes of UNIX for keys which are here: Ctrl+L BackTab, Ctrl+O End|functions 12 and 10; not yet, the keys are passed over|uiadis (SE 4.0 SP2)|read,read,n/a|defect
 141|SCR-036 with the default policy, `run` and a compiled program: the text of the warning|after what the program wrote, on standard error, one line for the point however often: `unspecified.screens.end-with-prompt`, `behind-last` is used, which no manual guarantees, and why; the exit status is 0|ours: a point whose default goes on, screens.md|read,read,no|unsettled
 142|SCR-086 with the default policy: the text of the warning|the same with `unspecified.screens.cursor-after-undo` and `where-it-came-in`|ours: a point whose default goes on, screens.md|read,read,no|unsettled
 143|SCR-036 with `--unspecified USC053=refuse`, `run` and a compiled program|the run ends at the key `d` with the text of USC053, what was searched and `accepts it with unguaranteed`; A and B are not changed|ours: refused where it is chosen, screens.md|read,read,no|unsettled
@@ -23,7 +23,7 @@
 150|the group of SCR-038 with TIME-OUT AFTER 2; keys `ab{End}`, then the time is over|A `ab`, B spaces, no warning|HRLHLHPDF801 (ED 7.0 en)|read,read,no|no-test
 155|GnuCOBOL: the programs with BackTab, Home, End, Up and Down|unchanged: `screen/gnucobol.rs` has fields and keys of its own|measured: tools/screens/cases.txt|yes,yes,no|ok|apps/cobaltite-cli/tests/compile.rs::compiled_programs_do_what_run_does[screens-section-gc.cbl]
 158|Micro Focus at a terminal: Ctrl+Home and Ctrl+End (Adis keys 22 and 21)|not Home and End: passed over until functions 22 and 21 are there|BKCICIADISS042 (ED 7.0 en): Clear screen, Clear to end of screen|read,read,n/a|defect
-159|Micro Focus at a terminal of UNIX: Insert, KEY_IC (Adis key 16)|passed over until function 16 is there; the mode of typing stays|uiadis (SE 4.0 SP2), where Insert is key 16|read,read,n/a|defect
+159|Micro Focus at a terminal of UNIX: Insert, KEY_IC (Adis key 16)|passed over until function 16 is there; the mode of typing stays. Ctrl+T changes it (SCR-190)|uiadis (SE 4.0 SP2), where Insert is key 16|read,read,n/a|defect
 161|Adis key 0, Terminate ACCEPT: none on Windows, Ctrl+J on UNIX|passed over: key 0 has 255, Undefined|the picture of Map Adis Keys in uiadcf (SE 4.0 SP2), GUID-405EF5D3 (ED 7.0 en)|read,read,n/a|no-test
 162|Adis keys 11 and 12, Next field and Previous field: none on Windows, Ctrl+N and Ctrl+P on UNIX|passed over: keys 11 and 12 have 255, Undefined|the picture of Map Adis Keys in uiadcf (SE 4.0 SP2), GUID-405EF5D3 (ED 7.0 en)|read,read,n/a|no-test
 181|GnuCOBOL at a terminal: Ctrl+Home and Ctrl+End in a Screen Section of two fields|nothing happens, and the next character goes where the cursor was|measured: cobc 3.2 in tmux, a new case for tools/screens/cases.txt|read,read,no|defect
@@ -31,3 +31,9 @@
 183|Micro Focus at a terminal of Windows: Insert (Adis key 23)|changes the mode, as before|BKCICIADISS042, BKCICIADISS045 (ED 7.0 en)|read,read,n/a|no-test
 184|`{Insert}` in a description of the input, on UNIX and on Windows|key 23 on both: SCR-101, SCR-102|ours: a description gives the same on every system|read,read,no|no-test
 185|TIME-OUT with a key which is passed over at a terminal, such as Insert on UNIX|the time runs on, and does not start again|HRLHLHPDF801 (ED 7.0 en)|read,read,n/a|no-test
+190|Micro Focus at a terminal of UNIX: Ctrl+T (Adis key 23), then a character in a text|function 58, the mode of typing changes, as SCR-101|uiadis (SE 4.0 SP2): Set Insert mode; BKCICIADISS045 (ED 7.0 en): Insert Toggle|read,read,n/a|defect
+191|GnuCOBOL at a terminal: Ctrl+T, then a character|passed over as before: `abc`, Home, Ctrl+T, Z gives `Zbc`, and with Insert `Zabc`|measured: cobc 3.2 in tmux, a new case for tools/screens/cases.txt|read,read,no|no-test
+192|Micro Focus at a terminal of Windows: Ctrl+T|passed over as before|BKCICIADISS042 (ED 7.0 en) has no such keystroke|read,read,n/a|no-test
+193|TIME-OUT which starts again by X"AF", at a terminal of UNIX: Ctrl+T|the run ends with USC050, as with Insert on Windows|HRLHLHPDF801 (ED 7.0 en), docs/using/screens.md|read,read,n/a|defect
+194|BEFORE TIME at a terminal of UNIX: Insert, then nothing|passed over, and the ACCEPT ends when the time from its start is over|HRLHLHPDF801 (ED 7.0 en)|read,read,n/a|defect
+195|a line typed into an ACCEPT of the console while the screen is used, UNIX: Insert; Ctrl+T|neither changes the line|ours: `line_on_screen` knows characters, Backspace and Enter|read,read,n/a|no-test

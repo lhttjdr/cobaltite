@@ -32,6 +32,8 @@ Related: [CALL refused because of a prototype](calls.md) · [your own rule files
 | `FOLD-CALL-NAME"LOWER"` without `CASE`, and a capital letter in the name of a `SET … TO ENTRY` | Micro Focus | the program was found | refused at the statement, with `UCA082`: the directive does not affect this name (HRCDRHCDIR3F) | Write the name in small letters |
 | `CASE`, `PROGRAM-ID. "sub".` in quotation marks, and `CALL "SUB"` | Micro Focus, `check` and `lint` | the arguments were compared with those of `sub`, which could make the command fail | nothing is told of the arguments, as the run calls no program | [Nothing](#arguments-with-case) |
 | `CASE`, and two programs whose names differ only in their letters, `"sub"` and `"SUB"` | Micro Focus, `check` and `lint` | nothing was told of the arguments | they are compared with those of the program which the run calls, which can be an error | [Correct the arguments](#arguments-with-case) |
+| `CASE`, and a `CALL` of an item which has the name in other letters than the program | Micro Focus, `check`, `lint` and the graph | the arguments were compared, which could make the command fail | nothing is told, and the graph has `not-found` | [Nothing](#arguments-with-case) |
+| `CASE` and an item with `"sub"` and `"SUB"`, or a name in small letters in a table which redefines its values | `check`, `lint` and the graph; the table in every dialect | nothing was told of the arguments | they are compared with those of each program, which can be an error | [Correct the arguments](#arguments-with-case). Nothing for GnuCOBOL if the name in the table has other letters than the `PROGRAM-ID`: the run calls no program there, and `check` does not know that yet |
 | `CASE`, and a `CALL` of a program or an `ENTRY` in other letters | Micro Focus, the graph of `analyze` | an edge `CALLS` to it, or to both of `"sub"` and `"SUB"`, `ambiguous` | an edge only to what the run calls; if that is nothing, `not-found` | [Make an index of the graph anew](#arguments-with-case) |
 | `CASE` with `FOLD-CALL-NAME` | Micro Focus | refused with `UDI005` | the names are folded (HRCDRHCDIR3F) | Nothing |
 | A rule file without `extends` and without `finding-programs` | all | the programs were executed | a source with a contained program is refused | [Add the rule](#a-rule-file-without-the-rule) |
@@ -387,7 +389,15 @@ SUB uses 5 bytes of L, but A has only 2 bytes
 - Between a file of Micro Focus and one of another dialect each name goes by the rules of its own file: with `CASE`, `CALL "sub"` does not find `PROGRAM-ID. SUB.` of an IBM file.
 - A program counts before an `ENTRY` of the same name in another program, as in the run, also with `NOCASE`: the arguments are now compared with the program, where nothing was told before.
 - The graph of `cobaltite analyze` joins by the same rule: `LETTERS.cbl` has no edge `CALLS`, its `CALL` has `unknown` with `not-found`, and the missing program is `missing:SUB`. With `CALL "sub"` the edge goes to `program:SUB`: ids are in capitals. Nothing is to be changed in the source; an index made from an older graph has to be made anew, and an older base layer is refused: write a new one with `analyze -o`.
-- Not yet: a name in an item. `check`, `lint` and the graph do not know its letters and take a program in any letters, so they can tell of arguments which no program gets. The same holds for the letters of names between files of GnuCOBOL and of IBM with `PGMNAME(LONGMIXED)`.
+- Not yet: the letters of names between files of GnuCOBOL and of IBM with `PGMNAME(LONGMIXED)`. `check`, `lint` and the graph take a program in any letters there, so they can tell of arguments which no program gets.
+- A name in an item counts by its letters too, by whatever it comes there: a `VALUE`, a `MOVE`, a constant or a table. With `01 PGM PIC X(8).` these statements in `LETTERS.cbl` give the same message, and with `MOVE "SUB"` none:
+
+```cobol
+           MOVE "sub" TO PGM
+           CALL PGM USING A ON EXCEPTION DISPLAY "none" END-CALL
+```
+
+- An item which gets `"sub"` and `"SUB"` names both programs, and the arguments are compared with each. `CAL001` tells the names in their letters: `it can name sub`.
 
 <a id="a-rule-file-without-the-rule"></a>
 ## A rule file without the rule

@@ -13,6 +13,7 @@ COBOL 如何翻译为 Java，面向修改 `crates/cobaltite-java` 的人。
 - Java 代码是给人阅读和维护的。它不是运行 COBOL 的手段：那是 `cobaltite run` 的用途。
 - 段落成为方法，组项成为类，88 级成为方法 `isXxx()`，注释被保留。COBOL 使代码难看的地方，只有那一处难看。
 - 程序决不会默默地做出不同的行为。能加注释的地方就加一条注释；不支持的内容以错误拒绝，决不粗略地翻译。
+- 仅为假定的规则在翻译时列在错误输出上，与 `compile` 相同，不写在 Java 代码中。
 - 运行时尽可能少：`Cobol.java`，以及程序所需的 `CobolFile.java`、`KeyedFile.java`（索引文件和相对文件）、`CobolSort.java`、`HexFloat.java`（IBM 的浮点）、`Functions.java`（`SQRT`、`RANDOM` 等）和 `CobolMarkup.java`（JSON 和 XML）。`main` 在每次运行时读取输入描述，所以带 `main` 的程序还需要 `CobolDescription.java` 及其用到的 `CobolSql.java`、`CobolDatabase.java`、`Unspecified.java`、`HexFloat.java` 和 `Functions.java`。
 
 ## 各部分从哪里来
@@ -131,7 +132,7 @@ COBOL 如何翻译为 Java，面向修改 `crates/cobaltite-java` 的人。
     - 块赋的值比数据项长时属于 `USQ051`，与 `run` 相同（`a_longer_value_for_a_charf_table_in_a_block_usq051`）；
     - NLS_LANG 与数据库的字符集不同时，块只读取的变量是其值在数据库字符集中的字节数的 CHAR。块可能赋值的变量在块执行前被拒绝，`USQ051=measured` 时也一样，因为 PL/SQL 不告诉那里绑定的大小；元素在该字符集中字节数不同的表也被拒绝；
     - 值以数据库字符集的不完整字符结尾时（例如 JA16SJIS 的 X'82'、AL32UTF8 的 X'E3'），`run` 完整送入，但 Oracle 会从 CHAR 变量中去掉该字符（`a_charf_which_ends_with_an_incomplete_character_in_a_block_guid_c6e97cc3`）。此时块只读取的宿主变量作为块的 `IN CHAR` 参数，保留该字符，比较时补空格。块可能赋值的宿主变量，以及送入块的宿主表元素，在块执行前被拒绝；
-    - 块执行前拒绝：整体使用的 CHARF 宿主表，以及 `EXEC SQL VAR` 的 CHARZ 或 LONG 的宿主表（`host_tables_of_char_which_java_refuses_in_a_block_guid_f737a34f`）。NLS_LANG 和数据库都是 JA16SJIS 时，整体使用的 STRING、VARCHAR 或 LONG VARCHAR 宿主表也拒绝（`host_tables_of_string_varchar_and_charz_in_a_block_6_11`）。CALL 之前拒绝：CALL 可能赋值的 CHARF 宿主变量，因为 CALL 没有自己的变量，而 JDBC 没有以字节为大小的 CHAR 绑定（`a_longer_value_by_call_usq051`，`binds_a_block_may_give_values_in_java_guid_edb24807`）。
+    - 块执行前拒绝：整体使用的 CHARF 宿主表，以及 `EXEC SQL VAR` 的 CHARZ 或 LONG 的宿主表（`host_tables_of_char_which_java_refuses_in_a_block_guid_f737a34f`）。NLS_LANG 和数据库都是 JA16SJIS 时，整体使用的 STRING、VARCHAR 或 LONG VARCHAR 宿主表也拒绝（`host_tables_of_string_varchar_and_charz_in_a_block_6_11`）。CALL 之前拒绝：CALL 赋值的，或数据库没有告知参数方向的 CHARF 宿主变量，因为 CALL 没有自己的变量，而 JDBC 没有以字节为大小的 CHAR 绑定（`a_longer_value_by_call_usq051`，`binds_a_block_may_give_values_in_java_guid_edb24807`）。
   - 驱动能够绑定的文本或数字的宿主表，在块读取其元素或在多处使用其元素时，也是局部表，驱动按原样送入和取回其元素（`host_tables_of_limit_and_bulk_collect_t0686`，`a_host_table_which_a_block_only_gives_values_t0656`）。只被读取的表驱动无法取回：会失败，或返回与表中不同的字符；而且一个占位符它只能绑定一次（ORA-17041）。
     - 块只读取的表完全不返回：宿主变量保持原样。
     - 唯一的使用处得到值时，以及块整体使用该表（需要参数的类型）时，由驱动绑定表本身。只作为 INTO 的目标整体使用（如 `FETCH ... BULK COLLECT INTO`）、又在别处被读取的表是局部表。
@@ -234,7 +235,7 @@ DECLARE Q1 NUMBER := :i1; Q2 VARCHAR2(8191 CHAR) := :i2; BEGIN <块，:k 换成 
 |---|---|---|
 | TIMESTAMP 或 INTERVAL 列放入字符 | 会话的 NLS 格式（Programmer's Guide 23，4.12） | 驱动自己的格式，不接受 `defineColumnType`。可用 `TO_CHAR` 转为文本 |
 | BLOB 列放入字符 | ORA-00932（SQL Language Reference 23，Table 2-9） | 驱动自己的错误 ORA-17004 |
-| `CALL` 的 IN 参数 | 绑定变量保持原值 | NULL，与例程设为 NULL 的相同：发送的值不是 NULL 时拒绝 |
+| `CALL` 的 IN 参数 | 绑定变量保持原值 | NULL，与例程设为 NULL 的相同。因此 Java 在 `CALL` 之前用 `DBMS_SQL.PARSE` 询问数据库，带有值的绑定变量的参数是不是 IN，只把其他的注册为 OUT 参数；数据库没有告知时，在执行之前拒绝这个 `CALL`。文本含有只属于 SQL 的函数（如 `DECODE`）的 `CALL`，在执行之前拒绝，可用 `CASE` 解决；使用 PICX=CHARF 的 `PIC X` 时同时改写为块（[预编译的 CALL](../using/input/databases.md#procobol-prepared-call)；`a_prepared_call_with_the_database_6_16_9_22`、`parameters_of_a_call_which_the_database_does_not_tell_9_23`） |
 | 块只读取的空文本（长度为 0 的 VARCHAR、`PICX=VARCHAR2` 时全为空格的 PIC X）或长度为 0 的 VARRAW | 保持为空 | NULL，与 PL/SQL 中一样。块只读取它时 Java 保持其为空，调用的参数则按形参的模式（见上文）判断。宿主表的元素作为 OUT 或 IN OUT 参数时，在 `run` 为 NULL 之处也为 NULL。模式不可知时，空文本在块之后被拒绝；这种局部表的空元素也一样，除非编译该块表明形参不是 IN，且该元素或其后的某个元素肯定被调用使用（`an_empty_text_which_a_block_only_reads_t0662`） |
 | `DELETE`、`INSERT ... SELECT`、`RETURNING` 或宿主表之后的 `SQLROWIDGET` | 该行的 ROWID（`OCI_ATTR_ROWID`） | 没有 ROWID：调用时拒绝 |
 | `DESCRIBE OUTPUT` 中的 `NCHAR` 和 `NVARCHAR2`（程序 ansinat） | 按字节计的 OCTET_LENGTH（`OCI_ATTR_DATA_SIZE`；Programmer's Guide 10.2，10-12、10-13） | 不给出字节数：拒绝 |
@@ -346,14 +347,14 @@ DECLARE Q1 NUMBER := :i1; Q2 VARCHAR2(8191 CHAR) := :i2; BEGIN <块，:k 换成 
   - 其中的程序各有一个对象，因为解释器对它们只有一份存储。
   - 调用使用指针或带有节的 `BY REFERENCE` 参数的此类程序会被拒绝，因为解释器不给这种框架地址。
 - Micro Focus 的**带参数的节**与其他节一样是方法。它的参数、RETURNING 数据项和 DECLARE 的数据项是字段。PERFORM（包括把节当作函数使用）先把实参算到局部变量里，再把节的字段保存到另一些局部变量里，设置参数，调用方法，然后把字段恢复原值，所以节可以执行它自己（`sections.rs`）。`BY REFERENCE` 的参数是一个与实参（同样是区域）共享存储的 `Cobol.Area`，直到其框架被恢复为止，所以节按实参名称修改的内容它也能看到；`BY CONTENT` 复制进去。控制落入这样的节时抛出 `IllegalStateException`。
-- **RETURN-CODE** 对 IBM 和 GnuCOBOL，是一个程序及其中包含的程序共用的一个字段。对 Micro Focus，每个程序有自己的字段（HRLHLHCLANU020），一个类有一个。在各有自己字段的程序之间，如果任何程序使用它，或者不带 `GIVING` 的 `CALL` 可能调用在 `GOBACK` 或 `EXIT PROGRAM` 后带 `GIVING` 的程序（Micro Focus），就在每次调用之后传递它。按 GnuCOBOL 的规则，如果被调用的程序头部没有 `RETURNING`，`CALL ... RETURNING` 把它的这个字段移到该数据项，调用者自己的不变。
+- **RETURN-CODE** 对 IBM 和 GnuCOBOL，是一个程序及其中包含的程序共用的一个字段。对 Micro Focus，每个程序有自己的字段（HRLHLHCLANU020），一个类有一个。在各有自己字段的程序之间，如果任何程序使用它，或者不带 `GIVING` 的 `CALL` 可能调用在 `GOBACK` 或 `EXIT PROGRAM` 后带 `GIVING` 的程序（Micro Focus），就在每次调用之后传递它。按 GnuCOBOL 的规则，如果被调用的程序头部没有 `RETURNING`，`CALL ... RETURNING` 把它的这个字段移到该数据项，调用者自己的不变。两个程序对它的描述不同时（例如两种方言），该字段像 `MOVE` 那样得到该数，所以 IBM 的程序只保留四位。Micro Focus 的程序用 `GIVING` 交给其他方言调用者的数尚未支持，无论是调用者的 `RETURN-CODE` 还是 `RETURNING` 后的数据项（后者得到被调用程序的 `RETURN-CODE`）。Micro Focus 的程序在 `CALL` 其他方言的程序时结束运行，与 `run` 相同（[指南](../using/calls.md#return-code-of-a-program-of-another-dialect)）。
 - **Micro Focus 的系统区：** 头部没有 `RETURNING`、并在 `GOBACK` 或 `EXIT PROGRAM` 后带 `GIVING` 的程序，把给出的数保存在 `givenArea` 中，`systemArea()` 给出它，否则给出该程序的 RETURN-CODE。
   - 调用之后，`GIVING` 或 `RETURNING` 后的数据项得到它，否则由调用者的 RETURN-CODE 得到；最先运行的程序把它交给 `Cobol.ends`。
   - `STOP RUN GIVING` 抛出带有该数的 `Cobol.StopRun`，与不带它的 `STOP RUN` 带着 RETURN-CODE 抛出一样。
   - `COMP-5` 的整数按其值给出；其他数据项按其字节给出，`givenArea` 像该区大小的 `COMP-5` 那样保存这些字节；`GIVING ADDRESS OF` 给出地址。
   - `givenKind` 按解释器的区分方式说明所给内容的类型和用法：`CALL` 的 `GIVING` 后的数据项必须与之相同，否则程序结束，相同时得到这些字节（`calls.rs` 中的 `area_kind`）。
   - `CALL` 的 `RETURNING` 之后的数据项是对象引用时拒绝，首部有 `RETURNING` 时也是如此；`GOBACK` 或 `EXIT PROGRAM` 的 `GIVING` 之后是对象引用时同样拒绝。
-  - 首部有 `RETURNING` 时，其数据项就是 `CALL` 或 `INVOKE` 的数据项的存储（HRLHLHDPF602）。Java 在调用之前把它复制到程序的字段或区域，调用之后再复制回来（`calls.rs` 中的 `give_returning` 和 `take_back`）；程序先设置该数据项时，省去第一次复制。下标在调用之前保存到局部变量。程序能以别的名称看到该数据项时，两者是同一个 `Cobol.Area`，与形参一样（`sharing.rs`）。对象引用总是复制：同一对象引用同时在 `INVOKE` 的 `USING` 和 `RETURNING` 之后，并且方法在设置返回值之后还可能使用该形参时，拒绝。
+  - 首部有 `RETURNING` 时，其数据项就是 `CALL` 或 `INVOKE` 的数据项的存储（HRLHLHDPF602）。Java 在调用之前把它复制到程序的字段或区域，调用之后再复制回来（`calls.rs` 中的 `give_returning` 和 `take_back`）；程序先设置该数据项时，省去第一次复制。下标在调用之前保存到局部变量。记录位于指针所指之处时，数据项必须在程序或方法运行之前就在那里的存储区之内（`pointers.rs` 中的 `check_returned_is_there`），否则运行在该语句处结束，与 `run` 相同。程序能以别的名称看到该数据项时，两者是同一个 `Cobol.Area`，与形参一样（`sharing.rs`）。对象引用总是复制：同一对象引用同时在 `INVOKE` 的 `USING` 和 `RETURNING` 之后，并且方法在设置返回值之后还可能使用该形参时，拒绝。
   - 首部有 `RETURNING` 的第一个程序与 `run` 一样被拒绝（[办法](../using/calls.md#a-program-with-returning-which-was-given-first)）；`check --for java` 设置 `Options::is_part`，不拒绝它。
   - RETURN-CODE 按对所给内容的 `MOVE` 得到它们，字符和编辑数字也是如此。8 字节的无符号二进制数据项（`P64`）给出其低 64 位。
   - 调用约定 1024 把 `RETURNING` 的数据项作为第一个参数（HHMXCHMIXL19），这里拒绝它：Micro Focus 的 `DEFAULTCALLS` 只用于本机 COBOL（HRCDRHCDIR2M）。
@@ -464,10 +465,10 @@ DECLARE Q1 NUMBER := :i1; Q2 VARCHAR2(8191 CHAR) := :i2; BEGIN <块，:k 换成 
 
 ### 数据和存储
 
-- **以多种方式查看的存储**是 `Cobol.Area`，它保存字符（`areas.rs`）：文件的多个记录、使用了多于一个数据项的 `REDEFINES`、`RENAMES`，以及可能不是数字的数字项，例如有 `IS NUMERIC` 时，或对其组项 `MOVE HIGH-VALUES` 之后。每个描述是一个类，带有获取和设置其数据项的方法。所有其他数据仍是字段，只使用一边的 `REDEFINES` 也是如此。
+- **以多种方式查看的存储**是 `Cobol.Area`，它保存字符（`areas.rs`）：文件的多个记录、使用了多于一个数据项的 `REDEFINES`、`RENAMES`，以及可能不是数字的数字项，例如有 `IS NUMERIC` 时，或对其组项 `MOVE HIGH-VALUES` 之后。每个描述是一个类，带有获取和设置其数据项的方法。所有其他数据仍是字段，只使用一边的 `REDEFINES` 也是如此。两边的名称都没有使用时，初始字节不是数字的数字项仍是一个区域，因为它的组具有这些字节。
 - **没有 `VALUE` 的数据**的初值是解释器给它的字节：IBM 为 `LOW-VALUES`，GnuCOBOL 为规则 `initialized` 放入的内容。文本就是这些字符，例如 `"\000".repeat(8)`。
   - 字节不是数字的 `DISPLAY` 或 `COMP-3` 数字项，如果程序在使用前总会先设置它，仍是字段，判断方法与 Java 判断变量是否已明确赋值相同（`assigned.rs`）。`PERFORM` 之后，只有在 `PERFORM` 之前和过程结尾处都可能未设的数才算可能未设，所以程序开头执行过一次的段落不影响后面的 `PERFORM`。
-  - 只按值使用的数（只出现在算术、数字比较和 `MOVE` 到数字中，见 `only_by_value`）总是字段，初值是解释器用 `Number::get` 从这些字节读出的值，程序重新开始时也一样。
+  - 只按值使用的数（只出现在算术、数字比较和 `MOVE` 到数字中，见 `only_by_value`）总是字段，初值是解释器用 `Number::get` 从这些字节读出的值，程序重新开始时也一样。例外是规则保留负号时的带负号的零（`run.sign-of-zero`），字段无法表示它。
   - 否则它在 `Cobol.Area` 中，并有注释说明原因：在某条路径上可能先读后写，或者无法确定。
   - 出现不超过 64 个的表，在下标都是数字的地方，每个出现单独跟踪。
   - 对于位于更大的表中、带 `REDEFINES`、`GLOBAL` 或 `EXTERNAL`、传给 `CALL`、被读入一行的 `ACCEPT`、`STRING`、`UNSTRING`、`INSPECT REPLACING`、文件，或对其所在组项或其一部分的、不是把数存入整个数字项的写入改变的数字项，以及有指针或 `ALTER` 的程序中的数字项，这是无法确定的。
@@ -485,7 +486,7 @@ DECLARE Q1 NUMBER := :i1; Q2 VARCHAR2(8191 CHAR) := :i2; BEGIN <块，:k 换成 
   - 分别翻译的程序不会互相调用（见对不在给定程序之中的字面量名称的 `CALL`），因此以不同的 USQ097 级别生成的类之间不会传递这样的数据项。
   - 测试：`tests/filled_binaries.rs`。
 - 通过 `MOVE`（但不包括把 `ZERO` 传送到区位十进制数）、`ACCEPT`、`STRING`、`UNSTRING` 或 `INSPECT` **得到任意字符的组项中的数字项**，以及程序读取的记录中的数字项，在 `Cobol.Area` 中（`areas.rs` 中的 `items_with_any_characters`），以便像解释器中那样保留这些字符。数字只在被使用时才被检查；区位十进制数按其字符显示和传送（`xxxText()`），组项到数字的 `MOVE` 把字符放到那里（`setXxxText`）。在其他地方，例如嵌套程序读取的记录，这种数字中的空格变成零，其他不是数字的字符结束程序；每处都有一条注释。
-- **带 OCCURS DEPENDING ON 的组项**总是拥有其整个表。只有在组项被作为整体使用时，其文本才用 `substring` 截断。`INITIALIZE` 是一个带出现次数的方法。
+- **带 OCCURS DEPENDING ON 的组项**总是拥有其整个表。只有在组项被作为整体使用时，其文本才用 `substring` 截断。对记录长度相同的文件的 `WRITE` 和 `REWRITE` 除外，它们写出整个记录区（`writes_whole_area`）。`INITIALIZE` 是一个带出现次数的方法。
 - **Micro Focus 的 `USAGE NCHAR` 和 `JAPANESE`** 是保存其字节的字段，与字母数字数据项相同。IR 拒绝单独使用它们的一切，所以只有含它们的组项会用到它们（`data.rs` 中的 `is_text`）。
 - **向多个数据项的 MOVE** 对每个目标重新取被传送的内容。如果设置其中一个可能改变它，则在第一个目标之前只取一次，放进局部变量（`sent.rs`）：
   - 发送项的下标、引用修改或函数只求值一次（Enterprise COBOL 6.4 语言参考第 429 页 "MOVE statement"；HRLHLHPDFA02）；
@@ -502,8 +503,8 @@ DECLARE Q1 NUMBER := :i1; Q2 VARCHAR2(8191 CHAR) := :i2; BEGIN <块，:k 换成 
 
 ### 字符串
 
-- **STRING** 是文本的和，由 `Cobol.insert` 放入其目标。如果前一行只是清空目标或 `INSPECT TALLYING` 的计数器，语句会自己设置它（`take_clearing`）。后面的数据项、分隔符或指针项可能在目标中时，`Cobol.Stringing` 像解释器那样逐项放入（`string_by_items`）；没有手册说明此时什么是正确的。GnuCOBOL 依次计算它们，因此下标、长度或函数的参数按名字就在目标中时，被拒绝（报错）。
-- **UNSTRING** 从一个对象 `Cobol.Pieces` 中取得其各片段。语句只计算一次的下标是它之前的局部变量。在没有短语从另一个短语那里拿走内容的地方，**INSPECT** 使用 `String.replace`、`Cobol.count` 等，否则使用 `Cobol.tally` 和 `Cobol.replacing`。
+- **STRING** 是文本的和，由 `Cobol.insert` 放入其目标。如果前一行只是清空目标或 `INSPECT TALLYING` 的计数器，语句会自己设置它（`take_clearing`）。后面的数据项、分隔符或指针项可能在目标中时，`Cobol.Stringing` 像解释器那样逐项放入（`string_by_items`）；没有手册说明此时什么是正确的。GnuCOBOL 依次计算它们，因此下标、长度或函数的参数按名字就在目标中时，被拒绝（报错）。可能使运行停止的数据项、分隔符或函数，例如下标在数据项中的，如果语句不一定执行到它（在可能的溢出之后，或带有 `POINTER`），也这样逐项放入，写在 `if (!string.overflows())` 中。
+- **UNSTRING** 从一个对象 `Cobol.Pieces` 中取得其各片段。语句只计算一次的下标是它之前的局部变量。可能使运行停止的接收项写在 `if (pieces.hasNext())` 中；带有 `POINTER` 时，这样的分隔符也是如此。在没有短语从另一个短语那里拿走内容的地方，**INSPECT** 使用 `String.replace`、`Cobol.count` 等，否则使用 `Cobol.tally` 和 `Cobol.replacing`。
 - **INSPECT** 在带符号的数字中统计不含符号的数字，与解释器相同（`inspected`）。对这类数字（只允许区位十进制数）的 `REPLACING` 和 `CONVERTING` 改变它的数字并保留符号，即使变成零也一样，与 `Number::put_characters` 相同；放入非数字字符时程序结束。Java 的数字没有负零，所以这个数字保留它的字符：它在 `Cobol.Area` 中（`items_with_any_characters`），由 `Cobol.fieldDigits` 和 `Cobol.putDigits` 读取和设置。
 - **PICTURE 中带 `P` 的数字**：`DISPLAY` 显示它的数字，加上 `P` 代表的零或其前面的小数点，与运行库 `moves.rs` 的 `display` 相同（`Cobol.showScaled`）。把带 `P` 的编辑项 `MOVE` 到数字时，取它显示的数，包括 `P` 代表的零（`Cobol.deEdit`，标度为负）。按 Micro Focus 的规则（`run.display-numbers = "micro-focus"`），`DISPLAY` 只显示存储的数字，不加 `P` 代表的零，也没有小数点：其他数字也同样转换为 USAGE DISPLAY（HRLHLHPDF80D），而 `P` 不是该项的字符（HRLHLHPDF40G）；`moves.rs` 的 `display_as` 也是如此。
 - 变得过大的**计数器和指针**用 `Cobol.counted` 结束程序。
@@ -519,7 +520,7 @@ DECLARE Q1 NUMBER := :i1; Q2 VARCHAR2(8191 CHAR) := :i2; BEGIN <块，:k 换成 
 - **OPTIONAL 文件**被这样告知（`optional()`）。不存在的这种文件对输入没有记录，对其余方式则会被创建，与解释器相同；此时 `OPEN` 的状态为 "05"，对 `OUTPUT` 仅限 GnuCOBOL 的行顺序文件。与 cobc 相同，目录不存在的 GnuCOBOL 的 I-O 文件（顺序文件或相对文件），以及以 I-O 打开的行顺序文件，不会被创建：它们没有记录，`REWRITE` 给出 "43"，对相对文件的 `WRITE` 给出 "24"。对 GnuCOBOL，按键对不存在的这种文件的第一次 `READ` 报告结束。
 - **记录区的其余部分**在读取较短记录时按 GnuCOBOL 的规则保留。所以在 `read()` 之前由 `over(area.text())` 说明那里有什么。`READ ... INTO` 只得到读取的内容，`whole(text)`。在相对文件中，整个记录区连同记录的长度都被保留。
 - 文件末尾**不完整的定长记录**按 GnuCOBOL 的规则结束程序（`onlyWhole`）：记录区的其余部分会保持原样，为此每个 `READ` 都得检查它。
-- 对 IBM，**READ 留下的未定义字节**在较短记录之后，在解释器结束程序的地方结束程序，按 `cobaltite_ir::undefined` 的规则（`undefined.rs`）。这种文件的记录是一个区域，`Cobol` 保存区域的未定义字节：`READ` 之后的 `Cobol.readTo`，语句所用内容的 `Cobol.used`（在语句开始时检查），条件中的 `Cobol.defined`，`WRITE` 和 `REWRITE` 之前的 `checking`，以及在解释器不跟踪的语句（例如 `ACCEPT`）开始时的 `Cobol.forget`。放入区域的内容不再是未定义的；向这种数据项的一部分 `MOVE` 只放入那一部分。
+- 对 IBM，**READ 留下的未定义字节**在较短记录之后，在解释器结束程序的地方结束程序，按 `cobaltite_ir::undefined` 的规则（`undefined.rs`）。这种文件的记录是一个区域，`Cobol` 保存区域的未定义字节：`READ` 之后的 `Cobol.readTo`，语句所用内容的 `Cobol.used`（在语句开始时检查），条件中的 `Cobol.defined`，`WRITE` 和 `REWRITE` 之前的 `checking`，以及在解释器不跟踪的语句（例如 `ACCEPT`）开始时的 `Cobol.forget`。放入区域的内容不再是未定义的；向这种数据项的一部分 `MOVE` 只放入那一部分。用 `CALL` 传递这类记录的一部分，尚未与 `run` 一致：无论被调用程序如何描述，它都使用整条记录；`RETURNING` 的数据项从 `CALL` 起就算作已定义，在 `ON EXCEPTION` 中也是（[指南](../using/other-results.md#用-call-传递较短记录的一部分)）。
 - **`SAME RECORD AREA`**：共用它的文件，其记录在同一个 `Cobol.Area` 中，大小取最大的记录；较小的记录是它的一部分。即使程序只用到其中另一个文件的记录名，`READ` 也会填充这个区。`SORT` 文件的记录也是如此。不论 `SELECT` 的顺序如何，这个区都在最先描述的记录之前声明。
 - **字符数多于记录的 `RECORD CONTAINS`**（`has_longer_area`）：记录是一个与该子句一样长的 `Cobol.Area`，与解释器的存储相同；第一条记录之后的字节开始时与解释器中的相同。所有记录都是该子句的长度时（IBM，以及带 `RECMODE"F"` 的 Micro Focus），较短记录的 `WRITE` 和 `REWRITE` 把整个区交给文件。带它的 `SORT` 文件仍被拒绝。
 - **`EXTERNAL`** 记录是区域，其存储由 `Cobol.external(record, name, size, byteAtFirst, program, canBeShorter, nulls...)` 给出：第一个程序创建它，Micro Focus 用该程序的 `DEFAULTBYTE` 的字节填满，只有对象引用为空（`nulls` 给出每个的位置和大小），其他方言字节都为 0；其他程序在长度允许时得到同一个存储。把它描述得更长的程序（或在规则不允许时更短的程序）在第一次被调用时结束运行，什么都不执行，消息与解释器相同（`the EXTERNAL record 共有 has 6 bytes in 副, but 4 bytes in the program before`）：它的对象此时在类的初始化中创建，`main` 报告 `ExceptionInInitializerError` 里的失败（`Cobol.failed`）。对尚未调用的程序的 `CANCEL` 与解释器一样什么都不做，也不触及它的类（`Cobol.isLoaded`）。`EXTERNAL` 文件是同一个 `CobolFile`，由 `CobolFile.external(name, () -> ...)` 为第一个程序创建；每个程序仍设置自己的 `FILE STATUS`，并有自己的说明性过程。

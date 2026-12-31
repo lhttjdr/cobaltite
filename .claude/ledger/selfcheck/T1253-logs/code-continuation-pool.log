@@ -1,0 +1,47 @@
+pool-run: no place for a run on any machine; waiting
+pool-run: running now
+pool-run: took i-07b1f5893076ae67f (2 other runs there)
+pool-run: 1 build(s) running (t1290 ); waiting
+pool-run: building now
+   Compiling cobaltite-grammars v0.1.0 (/home/ubuntu/src/crates/cobaltite-grammars)
+   Compiling cobaltite-parser v0.1.0 (/home/ubuntu/src/crates/cobaltite-parser)
+   Compiling cobaltite-project v0.1.0 (/home/ubuntu/src/crates/cobaltite-project)
+   Compiling cobaltite-semantics v0.1.0 (/home/ubuntu/src/crates/cobaltite-semantics)
+   Compiling cobaltite-ir v0.1.0 (/home/ubuntu/src/crates/cobaltite-ir)
+   Compiling cobaltite-graph v0.1.0 (/home/ubuntu/src/crates/cobaltite-graph)
+   Compiling cobaltite-lint v0.1.0 (/home/ubuntu/src/crates/cobaltite-lint)
+   Compiling cobaltite-backend v0.1.0 (/home/ubuntu/src/crates/cobaltite-backend)
+   Compiling cobaltite-interp v0.1.0 (/home/ubuntu/src/crates/cobaltite-interp)
+   Compiling cobaltite-java v0.1.0 (/home/ubuntu/src/crates/cobaltite-java)
+   Compiling cobaltite-llvm v0.1.0 (/home/ubuntu/src/crates/cobaltite-llvm)
+   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `test` profile [optimized] target(s) in 1m 16s
+  Executable tests/gc_comp5_characters.rs (/home/ubuntu/t/debug/build/cobaltite-cli/0e9a52b2132614b4/out/gc_comp5_characters-0e9a52b2132614b4)
+    Finished `test` profile [optimized] target(s) in 0.13s
+     Running tests/gc_comp5_characters.rs (/home/ubuntu/t/debug/build/cobaltite-cli/0e9a52b2132614b4/out/gc_comp5_characters-0e9a52b2132614b4)
+
+running 5 tests
+test selection::selection_of_cases ... ok
+
+thread 'graph_of_gc_xn_comp5' (1544591) panicked at apps/cobaltite-cli/tests/gc_comp5_characters.rs:408:5:
+/home/ubuntu/t/tmp/gc-xn-graph-1544588/project: line 7: unknown variant `GC`, expected one of `ibm`, `mf`, `fujitsu`, `fujitsu64`, `hitachi`, `hitachi64`, `gc`, `iso:1985`, `rm`
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+test graph_of_gc_xn_comp5 ... FAILED
+    Finished `dev` profile [optimized] target(s) in 0.14s
+test check_and_lint_of_gc_xn_comp5 ... ok
+test the_guide_on_gc_xn_comp5 ... ok
+test cases ... ok
+
+failures:
+
+failures:
+    graph_of_gc_xn_comp5
+
+test result: FAILED. 4 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 12.07s
+
+error: test failed, to rerun pass `-p cobaltite-cli --test gc_comp5_characters`
+error: 1 target failed:
+    `-p cobaltite-cli --test gc_comp5_characters`
+pool-run: sccache: Compile requests 14 Cache hits 3 Cache misses 9 Non-cacheable calls 2 
+done

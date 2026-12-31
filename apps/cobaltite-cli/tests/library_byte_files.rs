@@ -348,6 +348,10 @@ stop run.
         String::from_utf8(out.stdout).unwrap()
     };
     assert!(!check(&source).contains("the routine takes its bytes as they are"));
+    // MDN-076: COMP-5 with the number of its bytes is COMP-5 (HRLHLHPDF40Q); COMP is not, whatever its bytes.
+    let handle = "is not X(4) COMP-5: the routine takes its bytes as they are";
+    assert!(!check(&source.replace("01 h pic x(4) comp-5 value 0", "01 h pic 9(8) comp-5 (4) value 0")).contains(handle));
+    assert!(check(&source.replace("01 h pic x(4) comp-5 value 0", "01 h pic 9(8) comp (4) value 0")).contains(handle));
     let told = check(&source.replace("01 z pic x comp-x", "01 z pic 9").replace("01 h pic x(4) comp-5 value 0", "01 h pic x(4)"));
     for text in ["z, which is passed for flags of CALL \\\"CBL_READ_FILE\\\", is not X COMP-X", "h, which is passed for file-handle of CALL \\\"CBL_CLOSE_FILE\\\", is not X(4) COMP-5"] {
         assert!(told.contains(text), "{text}: {told}");

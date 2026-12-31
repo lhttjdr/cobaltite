@@ -306,6 +306,17 @@ fn arguments_with_case_hrcdrhcdir1r_hrlhlhclanu005() {
             assert_eq!((ended, (out + &errors).contains(message.trim())), (passes, !passes), "{command} {name}: {errors}");
         }
     }
+    // The same by an item (CALLS-1630).
+    let statements = example("MOVE \"sub\" TO PGM");
+    let by_item = changed(&source, "           CALL \"SUB\" USING A ON EXCEPTION DISPLAY \"none\" END-CALL\n", &statements);
+    let by_item = changed(&by_item, "       01 A PIC X(2)", "       01 PGM PIC X(8).\n       01 A PIC X(2)");
+    for (name, passes) in [("\"SUB\"", true), ("\"sub\"", false)] {
+        f.write("LETTERS.cbl", &changed(&by_item, "MOVE \"sub\"", &format!("MOVE {name}")));
+        for command in [check.trim().to_string(), check.trim().replace("check", "lint")] {
+            let (ended, out, errors) = f.command(&command);
+            assert_eq!((ended, (out + &errors).contains(message.trim())), (passes, !passes), "{command} {name} in an item: {errors}");
+        }
+    }
 }
 
 /// The graph of the same example (HRCDRHCDIR1R, HRLHLHCLANU005), and with the CALL in the letters of the program.

@@ -1,0 +1,1814 @@
+# string from N
+   REF  STRING item 'N' must be USAGE DISPLAY or NATIONAL
+   ours X REF 18:8: N is binary, so it cannot be used in STRING
+   ours 9 REF 18:8: N is binary, so it cannot be used in STRING ; 18:8: N has to be an integer with USAG
+# string delim N
+   'qAz   .|' 0
+   ours X REF 18:27: N is binary, so it cannot be used in STRING
+   ours 9 REF 18:27: N is binary, so it cannot be used in STRING ; 18:27: N has to be an integer with US
+# unstring from N
+   'A\x00    .|' 0
+   ours X '65    .|' 0
+   ours 9 REF 18:1: N is a number, which UNSTRING cannot take apart
+# unstring delim N
+   REF  'N' is not USAGE DISPLAY
+   ours X '     .|qAz   .|' 0
+   ours 9 REF 18:29: N has to be an integer with USAGE DISPLAY here
+# inspect of N
+   '0001|' 0
+   ours X '0000|' 0
+   ours 9 REF 17:21: N has to be an integer with USAGE DISPLAY here
+# inspect for N
+   REF  'N' is not USAGE DISPLAY
+   ours X '0000|' 0
+   ours 9 REF 17:58: N has to be an integer with USAGE DISPLAY here
+# inspect repl by N
+   REF  'N' is not USAGE DISPLAY ;  REPLACING operands differ in size
+   ours X REF 17:48: 'b' and N have to be of the same length, not 1 and 2 ; 17:37: 1 characters cannot b
+   ours 9 REF 17:48: 'b' and N have to be of the same length, not 1 and 2 ; 17:48: N has to be an intege
+# call N
+   'exc|' 0
+   ours X 'exc|' 0
+   ours 9 REF 17:6: N cannot have the name of a program
+# move N
+   '0065  .|' 0
+   ours X '65    .|' 0
+   ours 9 '0065  .|' 0
+# move to num N
+   '0065|' 0
+   ours X '0065|' 0
+   ours 9 '0065|' 0
+# display N
+   '00065.|' 0
+   ours X '65.|' 0
+   ours 9 '00065.|' 0
+# if = A N
+   'n|' 0
+   ours X 'n|' 0
+   ours 9 REF 17:4: only an integer with USAGE DISPLAY can be compared with characters
+# if = 65 N
+   'y|' 0
+   ours X 'y|' 0
+   ours 9 'y|' 0
+# class num N
+   'y|' 0
+   ours X 'y|' 0
+   ours 9 REF 17:4: N cannot have this class condition
+# class alpha N
+   'n|' 0
+   ours X 'n|' 0
+   ours 9 REF 17:4: N cannot have this class condition
+# evaluate N
+   'b|' 0
+   ours X 'o|' 0
+   ours 9 REF 17:17: only an integer with USAGE DISPLAY can be compared with characters
+# length N
+   '2|' 0
+   ours X '2|' 0
+   ours 9 '2|' 0
+# string from part
+   REF  STRING item 'N' must be USAGE DISPLAY or NATIONAL
+   ours X '6z    .|' 0
+   ours 9 REF 18:10: N has no characters to take a part of
+# string delim part
+   'q     .|' 0
+   ours X 'qAz   .|' 0
+   ours 9 REF 18:29: N has no characters to take a part of
+# unstring from part
+   'A     .|' 0
+   ours X '6     .|' 0
+   ours 9 REF 18:12: N has no characters to take a part of
+# unstring delim part
+   REF  'N (1:1)' is not USAGE DISPLAY
+   ours X '     .|qAz   .|' 0
+   ours 9 REF 18:31: N has no characters to take a part of
+# inspect of part
+   '0001|' 0
+   ours X '0000|' 0
+   ours 9 REF 17:23: N has no characters to take a part of
+# inspect for part
+   REF  'N (1:1)' is not USAGE DISPLAY
+   ours X '0000|' 0
+   ours 9 REF 17:60: N has no characters to take a part of
+# inspect repl by part
+   REF  'N (1:1)' is not USAGE DISPLAY
+   ours X '66A   .|' 0
+   ours 9 REF 17:50: N has no characters to take a part of
+# call part
+   'exc|' 0
+   ours X 'exc|' 0
+   ours 9 REF 17:8: N has no characters to take a part of
+# move part
+   'A     .|' 0
+   ours X '6     .|' 0
+   ours 9 REF 18:8: N has no characters to take a part of
+# move to num part
+   '0000|' 0
+   ours X '0006|' 0
+   ours 9 REF 17:8: N has no characters to take a part of
+# display part
+   'A.|' 0
+   ours X '6.|' 0
+   ours 9 REF 17:11: N has no characters to take a part of
+# if = A part
+   'y|' 0
+   ours X 'n|' 0
+   ours 9 REF 17:6: N has no characters to take a part of
+# if = 65 part
+   'n|' 0
+   ours X 'n|' 0
+   ours 9 REF 17:6: N has no characters to take a part of
+# class num part
+   'n|' 0
+   ours X 'y|' 0
+   ours 9 REF 17:6: N has no characters to take a part of
+# class alpha part
+   'y|' 0
+   ours X 'n|' 0
+   ours 9 REF 17:6: N has no characters to take a part of
+# evaluate part
+   'a|' 0
+   ours X 'o|' 0
+   ours 9 REF 17:12: N has no characters to take a part of
+# length part
+   '2|' 0
+   ours X '000000001|' 0
+   ours 9 REF 17:28: N has no characters to take a part of
+# string from trim
+   'A\x00z   .|' 0
+   ours X '65z   .|' 0
+   ours 9 REF 18:23: N has to be an integer with USAGE DISPLAY here
+# string delim trim
+   'qAz   .|' 0
+   ours X 'qAz   .|' 0
+   ours 9 REF 18:42: N has to be an integer with USAGE DISPLAY here
+# unstring from trim
+   'A\x00    .|' 0
+   ours X '65    .|' 0
+   ours 9 REF 18:25: N has to be an integer with USAGE DISPLAY here
+# unstring delim trim
+   '     .|qAz   .|' 0   IBM '\x00\x00\x00\x00\x00.|qAz   .|' 0
+   ours X '     .|qAz   .|' 0
+   ours 9 REF 18:44: N has to be an integer with USAGE DISPLAY here
+# inspect of trim
+   '0001|' 0
+   ours X '0000|' 0
+   ours 9 REF 17:36: N has to be an integer with USAGE DISPLAY here
+# inspect for trim
+   '0000|' 0
+   ours X '0000|' 0
+   ours 9 REF 17:73: N has to be an integer with USAGE DISPLAY here
+# inspect repl by trim
+   REF  syntax error, unexpected FUNCTION TRIM
+   ours X REF 17:17: 1 characters cannot be replaced by 2
+   ours 9 REF 17:63: N has to be an integer with USAGE DISPLAY here
+# call trim
+   'exc|' 0
+   ours X REF 17:6: not supported: function trim (N)
+   ours 9 REF 17:21: N has to be an integer with USAGE DISPLAY here
+# move trim
+   '0065  .|' 0
+   ours X '65    .|' 0
+   ours 9 REF 18:21: N has to be an integer with USAGE DISPLAY here
+# move to num trim
+   '0065|' 0
+   ours X '0065|' 0
+   ours 9 REF 17:21: N has to be an integer with USAGE DISPLAY here
+# display trim
+   '00065.|' 0
+   ours X '65.|' 0
+   ours 9 REF 17:24: N has to be an integer with USAGE DISPLAY here
+# if = A trim
+   'n|' 0
+   ours X 'n|' 0
+   ours 9 REF 17:19: N has to be an integer with USAGE DISPLAY here
+# if = 65 trim
+   'y|' 0
+   ours X 'y|' 0
+   ours 9 REF 17:19: N has to be an integer with USAGE DISPLAY here
+# class num trim
+   'y|' 0
+   ours X REF 17:4: not supported: function trim (N)
+   ours 9 REF 17:4: not supported: function trim (N)
+# class alpha trim
+   'n|' 0
+   ours X REF 17:4: not supported: function trim (N)
+   ours 9 REF 17:4: not supported: function trim (N)
+# evaluate trim
+   'b|' 0
+   ours X 'o|' 0
+   ours 9 REF 17:25: N has to be an integer with USAGE DISPLAY here
+# length trim
+   '000000002|' 0   IBM '0000000002|' 0
+   ours X '000000002|' 0
+   ours 9 REF 17:41: N has to be an integer with USAGE DISPLAY here
+# string from upper
+   'A\x00z   .|' 0
+   ours X '65z   .|' 0
+   ours 9 REF 18:29: N has to be an integer with USAGE DISPLAY here
+# string delim upper
+   'qAz   .|' 0
+   ours X 'qAz   .|' 0
+   ours 9 REF 18:48: N has to be an integer with USAGE DISPLAY here
+# unstring from upper
+   'A\x00    .|' 0
+   ours X '65    .|' 0
+   ours 9 REF 18:31: N has to be an integer with USAGE DISPLAY here
+# unstring delim upper
+   '     .|qAz   .|' 0   IBM '\x00\x00\x00\x00\x00.|qAz   .|' 0
+   ours X '     .|qAz   .|' 0
+   ours 9 REF 18:50: N has to be an integer with USAGE DISPLAY here
+# inspect of upper
+   '0001|' 0
+   ours X '0000|' 0
+   ours 9 REF 17:42: N has to be an integer with USAGE DISPLAY here
+# inspect for upper
+   '0000|' 0
+   ours X '0000|' 0
+   ours 9 REF 17:79: N has to be an integer with USAGE DISPLAY here
+# inspect repl by upper
+   REF  syntax error, unexpected FUNCTION UPPER-CASE
+   ours X REF 17:17: 1 characters cannot be replaced by 2
+   ours 9 REF 17:69: N has to be an integer with USAGE DISPLAY here
+# call upper
+   'exc|' 0
+   ours X REF 17:6: not supported: function upper-case (N)
+   ours 9 REF 17:27: N has to be an integer with USAGE DISPLAY here
+# move upper
+   '0065  .|' 0
+   ours X '65    .|' 0
+   ours 9 REF 18:27: N has to be an integer with USAGE DISPLAY here
+# move to num upper
+   '0065|' 0
+   ours X '0065|' 0
+   ours 9 REF 17:27: N has to be an integer with USAGE DISPLAY here
+# display upper
+   '00065.|' 0
+   ours X '65.|' 0
+   ours 9 REF 17:30: N has to be an integer with USAGE DISPLAY here
+# if = A upper
+   'n|' 0
+   ours X 'n|' 0
+   ours 9 REF 17:25: N has to be an integer with USAGE DISPLAY here
+# if = 65 upper
+   'y|' 0
+   ours X 'y|' 0
+   ours 9 REF 17:25: N has to be an integer with USAGE DISPLAY here
+# class num upper
+   'y|' 0
+   ours X REF 17:4: not supported: function upper-case (N)
+   ours 9 REF 17:4: not supported: function upper-case (N)
+# class alpha upper
+   'n|' 0
+   ours X REF 17:4: not supported: function upper-case (N)
+   ours 9 REF 17:4: not supported: function upper-case (N)
+# evaluate upper
+   'b|' 0
+   ours X 'o|' 0
+   ours 9 REF 17:31: N has to be an integer with USAGE DISPLAY here
+# length upper
+   '000000002|' 0   IBM '0000000002|' 0
+   ours X '000000002|' 0
+   ours 9 REF 17:47: N has to be an integer with USAGE DISPLAY here
+# string from reverse
+   '\x00Az   .|' 0
+   ours X '56z   .|' 0
+   ours 9 REF 18:26: N has to be an integer with USAGE DISPLAY here
+# string delim reverse
+   'qAz   .|' 0
+   ours X 'qAz   .|' 0
+   ours 9 REF 18:45: N has to be an integer with USAGE DISPLAY here
+# unstring from reverse
+   '\x00A    .|' 0
+   ours X '56    .|' 0
+   ours 9 REF 18:28: N has to be an integer with USAGE DISPLAY here
+# unstring delim reverse
+   '     .|qAz   .|' 0   IBM '\x00\x00\x00\x00\x00.|qAz   .|' 0
+   ours X '     .|qAz   .|' 0
+   ours 9 REF 18:47: N has to be an integer with USAGE DISPLAY here
+# inspect of reverse
+   '0001|' 0
+   ours X '0000|' 0
+   ours 9 REF 17:39: N has to be an integer with USAGE DISPLAY here
+# inspect for reverse
+   '0000|' 0
+   ours X '0000|' 0
+   ours 9 REF 17:76: N has to be an integer with USAGE DISPLAY here
+# inspect repl by reverse
+   REF  invalid file base name 'inspect_repl_by_reverse_Xdefault...' - length exceeds maximum   MF REF  syntax error, unexpected FUNCTION REVERSE   IBM REF  syntax error, unexpected FUNCTION REVERSE   9(4) REF  invalid file base name 'inspect_repl_by_reverse_9default...' - length exceeds maximum
+   ours X REF 17:17: 1 characters cannot be replaced by 2
+   ours 9 REF 17:66: N has to be an integer with USAGE DISPLAY here
+# call reverse
+   'exc|' 0
+   ours X REF 17:6: not supported: function reverse (N)
+   ours 9 REF 17:24: N has to be an integer with USAGE DISPLAY here
+# move reverse
+   '6640  .|' 0
+   ours X '56    .|' 0
+   ours 9 REF 18:24: N has to be an integer with USAGE DISPLAY here
+# move to num reverse
+   '6640|' 0
+   ours X '0056|' 0
+   ours 9 REF 17:24: N has to be an integer with USAGE DISPLAY here
+# display reverse
+   '16640.|' 0
+   ours X '56.|' 0
+   ours 9 REF 17:27: N has to be an integer with USAGE DISPLAY here
+# if = A reverse
+   'n|' 0
+   ours X 'n|' 0
+   ours 9 REF 17:22: N has to be an integer with USAGE DISPLAY here
+# if = 65 reverse
+   'n|' 0
+   ours X 'n|' 0
+   ours 9 REF 17:22: N has to be an integer with USAGE DISPLAY here
+# class num reverse
+   'y|' 0
+   ours X REF 17:4: not supported: function reverse (N)
+   ours 9 REF 17:4: not supported: function reverse (N)
+# class alpha reverse
+   'n|' 0
+   ours X REF 17:4: not supported: function reverse (N)
+   ours 9 REF 17:4: not supported: function reverse (N)
+# evaluate reverse
+   'o|' 0
+   ours X 'o|' 0
+   ours 9 REF 17:28: N has to be an integer with USAGE DISPLAY here
+# length reverse
+   '000000002|' 0   IBM '0000000002|' 0
+   ours X '000000002|' 0
+   ours 9 REF 17:44: N has to be an integer with USAGE DISPLAY here
+# string from concat
+   'A\x00qz  .|' 0
+   ours X '65qz  .|' 0
+   ours 9 REF 18:30: N has to be an integer with USAGE DISPLAY here
+# string delim concat
+   'qAz   .|' 0
+   ours X 'qAz   .|' 0
+   ours 9 REF 18:49: N has to be an integer with USAGE DISPLAY here
+# unstring from concat
+   'A\x00q   .|' 0
+   ours X '65q   .|' 0
+   ours 9 REF 18:32: N has to be an integer with USAGE DISPLAY here
+# unstring delim concat
+   '     .|qAz   .|' 0   IBM '\x00\x00\x00\x00\x00.|qAz   .|' 0
+   ours X '     .|qAz   .|' 0
+   ours 9 REF 18:51: N has to be an integer with USAGE DISPLAY here
+# inspect of concat
+   '0001|' 0
+   ours X '0000|' 0
+   ours 9 REF 17:43: N has to be an integer with USAGE DISPLAY here
+# inspect for concat
+   '0000|' 0
+   ours X '0000|' 0
+   ours 9 REF 17:80: N has to be an integer with USAGE DISPLAY here
+# inspect repl by concat
+   REF  syntax error, unexpected FUNCTION CONCATENATE
+   ours X REF 17:17: 1 characters cannot be replaced by 3
+   ours 9 REF 17:70: N has to be an integer with USAGE DISPLAY here
+# call concat
+   'exc|' 0
+   ours X REF 17:6: not supported: function concatenate (N 'q')
+   ours 9 REF 17:28: N has to be an integer with USAGE DISPLAY here
+# move concat
+   'A\x00q   .|' 0
+   ours X '65q   .|' 0
+   ours 9 REF 18:28: N has to be an integer with USAGE DISPLAY here
+# move to num concat
+   '0000|' 0
+   ours X REF 17:1: not supported: a MOVE of characters which are no number to an integer of USAGE DISPL
+   ours 9 REF 17:28: N has to be an integer with USAGE DISPLAY here
+# display concat
+   'A\x00q.|' 0
+   ours X '65q.|' 0
+   ours 9 REF 17:31: N has to be an integer with USAGE DISPLAY here
+# if = A concat
+   'n|' 0
+   ours X 'n|' 0
+   ours 9 REF 17:26: N has to be an integer with USAGE DISPLAY here
+# if = 65 concat
+   'n|' 0
+   ours X 'n|' 0
+   ours 9 REF 17:26: N has to be an integer with USAGE DISPLAY here
+# class num concat
+   'n|' 0
+   ours X REF 17:4: not supported: function concatenate (N 'q')
+   ours 9 REF 17:4: not supported: function concatenate (N 'q')
+# class alpha concat
+   'n|' 0
+   ours X REF 17:4: not supported: function concatenate (N 'q')
+   ours 9 REF 17:4: not supported: function concatenate (N 'q')
+# evaluate concat
+   'o|' 0
+   ours X 'o|' 0
+   ours 9 REF 17:32: N has to be an integer with USAGE DISPLAY here
+# length concat
+   '000000003|' 0   IBM '0000000003|' 0
+   ours X '000000003|' 0
+   ours 9 REF 17:48: N has to be an integer with USAGE DISPLAY here
+# string from NR part
+   'Az    .|' 0
+   ours X '6z    .|' 0
+   ours 9 'Az    .|' 0
+# string delim NR part
+   'q     .|' 0
+   ours X 'qAz   .|' 0
+   ours 9 'q     .|' 0
+# unstring from NR part
+   'A     .|' 0
+   ours X '6     .|' 0
+   ours 9 'A     .|' 0
+# unstring delim NR part
+   'z    .|q     .|' 0
+   ours X '     .|qAz   .|' 0
+   ours 9 'z    .|q     .|' 0
+# inspect of NR part
+   '0001|' 0
+   ours X '0000|' 0
+   ours 9 '0001|' 0
+# inspect for NR part
+   '0002|' 0
+   ours X '0000|' 0
+   ours 9 '0002|' 0
+# inspect repl by NR part
+   REF  invalid file base name 'inspect_repl_by_NR_part_Xdefault...' - length exceeds maximum   MF 'AAA   .|' 0   IBM 'AAA   .|' 0   9(4) REF  invalid file base name 'inspect_repl_by_NR_part_9default...' - length exceeds maximum
+   ours X '66A   .|' 0
+   ours 9 'AAA   .|' 0
+# call NR part
+   'exc|' 0
+   ours X 'exc|' 0
+   ours 9 'exc|' 0
+# move NR part
+   'A     .|' 0
+   ours X '6     .|' 0
+   ours 9 'A     .|' 0
+# move to num NR part
+   '0000|' 0
+   ours X '0006|' 0
+   ours 9 REF 17:1: not supported: a MOVE of characters which are no number to an integer of USAGE DISPL
+# display NR part
+   'A.|' 0
+   ours X '6.|' 0
+   ours 9 'A.|' 0
+# if = A NR part
+   'y|' 0
+   ours X 'n|' 0
+   ours 9 'y|' 0
+# if = 65 NR part
+   'n|' 0
+   ours X 'n|' 0
+   ours 9 'n|' 0
+# class num NR part
+   'n|' 0
+   ours X 'y|' 0
+   ours 9 'n|' 0
+# class alpha NR part
+   'y|' 0
+   ours X 'n|' 0
+   ours 9 'y|' 0
+# evaluate NR part
+   'a|' 0
+   ours X 'o|' 0
+   ours 9 'a|' 0
+# length NR part
+   '2|' 0
+   ours X '000000001|' 0
+   ours 9 '000000001|' 0
+# string from max
+   'Az    .|' 0
+   ours X 'Az    .|' 0
+   ours 9 REF 18:24: 'A' is not a number
+# string delim max
+   'q     .|' 0
+   ours X 'q     .|' 0
+   ours 9 REF 18:43: 'A' is not a number
+# unstring from max
+   'A     .|' 0
+   ours X 'A     .|' 0
+   ours 9 REF 18:26: 'A' is not a number
+# unstring delim max
+   'z    .|q     .|' 0
+   ours X 'z    .|q     .|' 0
+   ours 9 REF 18:45: 'A' is not a number
+# inspect of max
+   REF  invalid target for TALLYING
+   ours X '0001|' 0
+   ours 9 REF 17:37: 'A' is not a number
+# inspect for max
+   '0002|' 0
+   ours X '0002|' 0
+   ours 9 REF 17:74: 'A' is not a number
+# inspect repl by max
+   REF  syntax error, unexpected intrinsic function name
+   ours X 'AAA   .|' 0
+   ours 9 REF 17:64: 'A' is not a number
+# call max
+   REF  only alphanumeric FUNCTION types are allowed here
+   ours X REF 17:6: not supported: function max (N 'A')
+   ours 9 REF 17:22: 'A' is not a number
+# move max
+   'A     .|' 0
+   ours X 'A     .|' 0
+   ours 9 REF 18:22: 'A' is not a number
+# move to num max
+   '0000|' 0
+   ours X REF 17:1: not supported: a MOVE of characters which are no number to an integer of USAGE DISPL
+   ours 9 REF 17:22: 'A' is not a number
+# display max
+   'A.|' 0
+   ours X 'A.|' 0
+   ours 9 REF 17:25: 'A' is not a number
+# if = A max
+   'y|' 0
+   ours X 'y|' 0
+   ours 9 REF 17:20: 'A' is not a number
+# if = 65 max
+   'n|' 0
+   ours X 'n|' 0
+   ours 9 REF 17:20: 'A' is not a number
+# class num max
+   'n|' 0
+   ours X REF 17:4: not supported: function max (N 'A')
+   ours 9 REF 17:4: not supported: function max (N 'A')
+# class alpha max
+   'y|' 0
+   ours X REF 17:4: not supported: function max (N 'A')
+   ours 9 REF 17:4: not supported: function max (N 'A')
+# evaluate max
+   'a|' 0
+   ours X 'a|' 0
+   ours 9 REF 17:26: 'A' is not a number
+# length max
+   '000000001|' 0   IBM '0000000001|' 0
+   ours X '000000001|' 0
+   ours 9 REF 17:42: 'A' is not a number
+# string from hexof
+   '4100z .|' 0
+   ours X '3635z .|' 0
+   ours 9 '4100z .|' 0
+# string delim hexof
+   'qAz   .|' 0
+   ours X 'qAz   .|' 0
+   ours 9 'qAz   .|' 0
+# unstring from hexof
+   '4100  .|' 0
+   ours X '3635  .|' 0
+   ours 9 '4100  .|' 0
+# unstring delim hexof
+   '     .|qAz   .|' 0   IBM '\x00\x00\x00\x00\x00.|qAz   .|' 0
+   ours X '     .|qAz   .|' 0
+   ours 9 '     .|qAz   .|' 0
+# inspect of hexof
+   '0000|' 0
+   ours X '0000|' 0
+   ours 9 '0000|' 0
+# inspect for hexof
+   '0000|' 0
+   ours X '0000|' 0
+   ours 9 '0000|' 0
+# inspect repl by hexof
+   REF  syntax error, unexpected intrinsic function name
+   ours X REF 17:17: 1 characters cannot be replaced by 4
+   ours 9 REF 17:17: 1 characters cannot be replaced by 4
+# call hexof
+   'exc|' 0
+   ours X REF 17:6: not supported: function hex-of (N)
+   ours 9 REF 17:6: not supported: function hex-of (N)
+# move hexof
+   '4100  .|' 0
+   ours X '3635  .|' 0
+   ours 9 '4100  .|' 0
+# move to num hexof
+   '4100|' 0
+   ours X '3635|' 0
+   ours 9 '4100|' 0
+# display hexof
+   '4100.|' 0
+   ours X '3635.|' 0
+   ours 9 '4100.|' 0
+# if = A hexof
+   'n|' 0
+   ours X 'n|' 0
+   ours 9 'n|' 0
+# if = 65 hexof
+   'n|' 0
+   ours X 'n|' 0
+   ours 9 'n|' 0
+# class num hexof
+   'y|' 0
+   ours X REF 17:4: not supported: function hex-of (N)
+   ours 9 REF 17:4: not supported: function hex-of (N)
+# class alpha hexof
+   'n|' 0
+   ours X REF 17:4: not supported: function hex-of (N)
+   ours 9 REF 17:4: not supported: function hex-of (N)
+# evaluate hexof
+   'o|' 0
+   ours X 'o|' 0
+   ours 9 'o|' 0
+# length hexof
+   '000000004|' 0   IBM '0000000004|' 0
+   ours X '000000004|' 0
+   ours 9 '000000004|' 0
+# string into part
+   '00066|' 0
+   ours X 'B5|' 0
+   ours 9 REF 17:37: N has no characters to take a part of
+# string pointer N
+   ' ab   .00004|' 0
+   ours X REF 16:80: N is not an integer
+   ours 9 ' ab   .00004|' 0
+# unstring pointer tallying
+   REF  invalid file base name 'unstring_pointer_tallying_Xdefau...' - length exceeds maximum   MF 'ab    0000400001|' 0   IBM 'ab    0000400001|' 0   9(4) REF  invalid file base name 'unstring_pointer_tallying_9defau...' - length exceeds maximum
+   ours X REF 16:78: N is not an integer
+   ours 9 'ab    0000400001|' 0
+# inspect converting N
+   REF  'N (1:1)' is not USAGE DISPLAY
+   ours X 'AAb   |' 0
+   ours 9 REF 17:40: N has no characters to take a part of
+# inspect repl N by
+   REF  'N (1:1)' is not USAGE DISPLAY
+   ours X 'AAb   |' 0
+   ours 9 REF 17:43: N has no characters to take a part of
+# inspect before N
+   '0001|' 0
+   ours X '0006|' 0
+   ours 9 REF 17:73: N has no characters to take a part of
+# fn abs
+   '00065.|' 0
+   ours X REF 17:23: N is not a number
+   ours 9 '00065.|' 0
+# fn acos
+   '000000000.|' 0   IBM '0000000000.|' 0
+   ours X REF 17:24: N is not a number
+   ours 9 REF 17:1: 65 is not a valid argument of the function
+# fn annuity
+   REF  FUNCTION 'annuity' has wrong number of arguments
+   ours X REF 17:27: N is not a number
+   ours 9 REF 17:9: ANNUITY needs 2 arguments
+# fn asin
+   '000000000.|' 0   IBM '0000000000.|' 0
+   ours X REF 17:24: N is not a number
+   ours 9 REF 17:1: 65 is not a valid argument of the function
+# fn atan
+   '1.55541292501430146829795012143117458858396414108355211222874318508295409624908504084565556653399.|' 0   IBM '155541292501430146829795012143117458858396414108355211222874318508295409624908504084565556653399.|' 0
+   ours X REF 17:24: N is not a number
+   ours 9 '1.55541292501430146829795012143117458858396414108355211222874318508295409624908504084565556653399.|' 0
+# fn byte-length
+   '2.|' 0
+   ours X '2.|' 0
+   ours 9 '2.|' 0
+# fn char
+   '@.|' 0
+   ours X REF 17:24: N is not a number
+   ours 9 '@.|' 0
+# fn cos
+   '-0.562453851238172031062121810484529053151123222353274248751695722804245661129787592657124217928115.|' 0   IBM '0562453851238172031062121810484529053151123222353274248751695722804245661129787592657124217928115-.|' 0
+   ours X REF 17:23: N is not a number
+   ours 9 '-0.562453851238172031062121810484529053151123222353274248751695722804245661129787592657124217928115.|' 0
+# fn currency-symbol
+   REF  FUNCTION 'currency-symbol' has wrong number of arguments
+   ours X REF 17:9: not supported: function currency-symbol (N)
+   ours 9 REF 17:9: not supported: function currency-symbol (N)
+# fn date-of-integer
+   '16010306.|' 0
+   ours X REF 17:35: N is not a number
+   ours 9 '16010306.|' 0
+# fn date-to-yyyymmdd
+   '020000065.|' 0   IBM '0020000065.|' 0
+   ours X REF 17:36: N is not a number
+   ours 9 '020000065.|' 0
+# fn day-of-integer
+   '1601065.|' 0
+   ours X REF 17:34: N is not a number
+   ours 9 '1601065.|' 0
+# fn exp
+   '16948892444103337141417836114.3719749489262362255165049131572696453162416204019829278400022074933.|' 0   IBM '169488924441033371414178361143719749489262362255165049131572696453162416204019829278400022074933.|' 0
+   ours X REF 17:23: N is not a number
+   ours 9 '16948892444103337141417836114.3719749489262362255165049131572696453162416204019829278400022074933.|' 0
+# fn exp10
+   '100000000000000000000000000000000000000000000000000000000000000000.|' 0
+   ours X REF 17:25: N is not a number
+   ours 9 '100000000000000000000000000000000000000000000000000000000000000000.|' 0
+# fn factorial
+   '08247650592082470666723170306785496252186258551345437492922123134388955774976000000000000000.|' 0
+   ours X REF 17:29: N is not a number
+   ours 9 REF 17:1: 65 is not a valid argument of the function
+# fn fraction-part
+   '000000000.|' 0   IBM '0000000000.|' 0
+   ours X REF 17:33: N is not a number
+   ours 9 '000000000.|' 0
+# fn highest-algebraic
+   '000065535.|' 0   IBM '0000065535.|' 0
+   ours X REF 17:37: not supported: N
+   ours 9 '000065535.|' 0
+# fn lowest-algebraic
+   '000000000.|' 0   IBM '0000000000.|' 0
+   ours X REF 17:36: not supported: N
+   ours 9 '000000000.|' 0
+# fn integer
+   '000000065.|' 0   IBM '0000000065.|' 0
+   ours X REF 17:27: N is not a number
+   ours 9 '000000065.|' 0
+# fn integer-part
+   '000000065.|' 0   IBM '0000000065.|' 0
+   ours X REF 17:32: N is not a number
+   ours 9 '000000065.|' 0
+# fn integer-of-boolean
+   REF  FUNCTION 'integer-of-boolean' is not implemented   MF '' 1 libcob: error: attempt to use non-implemented function   IBM '' 1 libcob: error: attempt to use non-implemented function
+   ours X REF 17:9: not supported: function integer-of-boolean (N)
+   ours 9 REF 17:9: not supported: function integer-of-boolean (N)
+# fn length
+   '2.|' 0
+   ours X '2.|' 0
+   ours 9 '2.|' 0
+# fn log
+   '4.17438726989563711065424677479150624433086929902872483833169340213764365503206794402970854153367.|' 0   IBM '417438726989563711065424677479150624433086929902872483833169340213764365503206794402970854153367.|' 0
+   ours X REF 17:23: N is not a number
+   ours 9 '4.17438726989563711065424677479150624433086929902872483833169340213764365503206794402970854153367.|' 0
+# fn log10
+   '1.81291335664285557399276626321783540406153930692495973049076351387044490235576973132072020214071.|' 0   IBM '181291335664285557399276626321783540406153930692495973049076351387044490235576973132072020214071.|' 0
+   ours X REF 17:25: N is not a number
+   ours 9 '1.81291335664285557399276626321783540406153930692495973049076351387044490235576973132072020214071.|' 0
+# fn lower-case
+   '00097.|' 0
+   ours X '65.|' 0
+   ours 9 REF 17:30: N has to be an integer with USAGE DISPLAY here
+# fn upper-case
+   '00065.|' 0
+   ours X '65.|' 0
+   ours 9 REF 17:30: N has to be an integer with USAGE DISPLAY here
+# fn reverse
+   '16640.|' 0
+   ours X '56.|' 0
+   ours 9 REF 17:27: N has to be an integer with USAGE DISPLAY here
+# fn trim
+   '00065.|' 0
+   ours X '65.|' 0
+   ours 9 REF 17:24: N has to be an integer with USAGE DISPLAY here
+# fn max
+   '00065.|' 0
+   ours X '65.|' 0
+   ours 9 '00065.|' 0
+# fn min
+   '00065.|' 0
+   ours X '65.|' 0
+   ours 9 '00065.|' 0
+# fn mean
+   '00065.|' 0
+   ours X REF 17:24: N is not a number
+   ours 9 '000000065.|' 0
+# fn median
+   '00065.|' 0
+   ours X REF 17:26: N is not a number
+   ours 9 '00065.|' 0
+# fn midrange
+   '000000065.|' 0   IBM '0000000065.|' 0
+   ours X REF 17:28: N is not a number
+   ours 9 '000000065.|' 0
+# fn range
+   '000000000.|' 0   IBM '0000000000.|' 0
+   ours X REF 17:25: N is not a number
+   ours 9 '000000000.|' 0
+# fn sum
+   '000000065.|' 0   IBM '0000000065.|' 0
+   ours X REF 17:23: N is not a number
+   ours 9 '000000065.|' 0
+# fn variance
+   '000000000.|' 0   IBM '0000000000.|' 0
+   ours X REF 17:28: N is not a number
+   ours 9 '000000000.|' 0
+# fn standard-deviation
+   '000000000.|' 0   IBM '0000000000.|' 0
+   ours X REF 17:38: N is not a number
+   ours 9 '000000000.|' 0
+# fn ord
+   '000000066.|' 0   IBM '0000000066.|' 0
+   ours X REF 17:1: ORD needs one character, not 2
+   ours 9 REF 17:23: N has to be an integer with USAGE DISPLAY here
+# fn ord-max
+   '000000001.|' 0   IBM '0000000001.|' 0
+   ours X '000000001.|' 0
+   ours 9 '000000001.|' 0
+# fn ord-min
+   '000000001.|' 0   IBM '0000000001.|' 0
+   ours X '000000001.|' 0
+   ours 9 '000000001.|' 0
+# fn numval
+   '000000000.|' 0   IBM '0000000000.|' 0
+   ours X '000000065.|' 0
+   ours 9 REF 17:26: N has to be an integer with USAGE DISPLAY here
+# fn numval-c
+   '000000000.|' 0   IBM '0000000000.|' 0
+   ours X '000000065.|' 0
+   ours 9 REF 17:28: N has to be an integer with USAGE DISPLAY here
+# fn numval-f
+   '000000000.|' 0   IBM '0000000000.|' 0
+   ours X '000000065.|' 0
+   ours 9 REF 17:28: N has to be an integer with USAGE DISPLAY here
+# fn test-numval
+   '000000001.|' 0   IBM '0000000001.|' 0
+   ours X '000000000.|' 0
+   ours 9 REF 17:31: N has to be an integer with USAGE DISPLAY here
+# fn test-numval-c
+   '000000001.|' 0   IBM '0000000001.|' 0
+   ours X '000000000.|' 0
+   ours 9 REF 17:33: N has to be an integer with USAGE DISPLAY here
+# fn test-numval-f
+   '000000001.|' 0   IBM '0000000001.|' 0
+   ours X '000000000.|' 0
+   ours 9 REF 17:33: N has to be an integer with USAGE DISPLAY here
+# fn sign
+   '000000001.|' 0   IBM '0000000001.|' 0
+   ours X REF 17:24: N is not a number
+   ours 9 '000000001.|' 0
+# fn sin
+   '0.826828679490103467710212679670450277757347839301415677238428374644796264462106392850710130033547.|' 0   IBM '0826828679490103467710212679670450277757347839301415677238428374644796264462106392850710130033547.|' 0
+   ours X REF 17:23: N is not a number
+   ours 9 '0.826828679490103467710212679670450277757347839301415677238428374644796264462106392850710130033547.|' 0
+# fn sqrt
+   '08.06225774829854965236661323030377113113439630560857338793659238926387495102568820296015426671723.|' 0   IBM '0806225774829854965236661323030377113113439630560857338793659238926387495102568820296015426671723.|' 0
+   ours X REF 17:24: N is not a number
+   ours 9 '08.06225774829854965236661323030377113113439630560857338793659238926387495102568820296015426671723.|' 0
+# fn stored-char-length
+   '000000002.|' 0   IBM '0000000002.|' 0
+   ours X '000000002.|' 0
+   ours 9 REF 17:38: N has to be an integer with USAGE DISPLAY here
+# fn tan
+   '-1.4700382576631722095606243836866891281814635284221518392509929839856928072717894071418207385596.|' 0   IBM '14700382576631722095606243836866891281814635284221518392509929839856928072717894071418207385596-.|' 0
+   ours X REF 17:23: N is not a number
+   ours 9 '-1.4700382576631722095606243836866891281814635284221518392509929839856928072717894071418207385596.|' 0
+# fn year-to-yyyy
+   '000002065.|' 0   IBM '0000002065.|' 0
+   ours X REF 17:32: N is not a number
+   ours 9 '000002065.|' 0
+# fn hex-of
+   '4100.|' 0
+   ours X '3635.|' 0
+   ours 9 '4100.|' 0
+# fn hex-to-char
+   REF  FUNCTION 'hex-to-char' has invalid argument
+   ours X 'e.|' 0
+   ours 9 REF 17:31: N has to be an integer with USAGE DISPLAY here
+# fn bit-of
+   '0100000100000000.|' 0
+   ours X '0011011000110101.|' 0
+   ours 9 '0100000100000000.|' 0
+# fn bit-to-char
+   REF  FUNCTION 'bit-to-char' has invalid argument
+   ours X REF 17:1: there are no bytes in "65"
+   ours 9 REF 17:31: N has to be an integer with USAGE DISPLAY here
+# fn concatenate
+   'A\x00.|' 0
+   ours X '65.|' 0
+   ours 9 REF 17:31: N has to be an integer with USAGE DISPLAY here
+# fn concat
+   'A\x00.|' 0
+   ours X '65.|' 0
+   ours 9 REF 17:26: N has to be an integer with USAGE DISPLAY here
+# fn display-of
+   REF  FUNCTION 'display-of' is not implemented   MF REF  syntax error, unexpected FUNCTION DISPLAY-OF, expecting (   IBM REF  syntax error, unexpected FUNCTION DISPLAY-OF, expecting (
+   ours X REF 17:9: not supported: FUNCTION DISPLAY-OF, and other functions for national characters, as
+   ours 9 REF 17:9: not supported: FUNCTION DISPLAY-OF, and other functions for national characters, as
+# fn national-of
+   REF  FUNCTION 'national-of' is not implemented   MF REF  syntax error, unexpected FUNCTION NATIONAL-OF, expecting (   IBM REF  syntax error, unexpected FUNCTION NATIONAL-OF, expecting (
+   ours X REF 17:9: not supported: FUNCTION NATIONAL-OF, and other functions for national characters, as
+   ours 9 REF 17:9: not supported: FUNCTION NATIONAL-OF, and other functions for national characters, as
+# fn formatted-date
+   REF  FUNCTION 'formatted-date' has wrong number of arguments
+   ours X REF 17:34: the format has to be a literal
+   ours 9 REF 17:34: the format has to be a literal
+# fn seconds-from-formatted-time
+   REF  invalid file base name 'fn_seconds_from_formatted_time_X...' - length exceeds maximum   9(4) REF  invalid file base name 'fn_seconds_from_formatted_time_9...' - length exceeds maximum
+   ours X REF 17:9: SECONDS-FROM-FORMATTED-TIME needs 2 arguments
+   ours 9 REF 17:9: SECONDS-FROM-FORMATTED-TIME needs 2 arguments
+# fn test-date-yyyymmdd
+   '000000001.|' 0   IBM '0000000001.|' 0
+   ours X REF 17:38: N is not a number
+   ours 9 '000000001.|' 0
+# fn random
+   '0.4638996935554353.|' 0
+   ours X REF 17:26: N is not a number
+   ours 9 '0.022595533710895.|' 0
+# fn present-value
+   REF  FUNCTION 'present-value' has wrong number of arguments
+   ours X REF 17:33: N is not a number
+   ours 9 REF 17:9: PRESENT-VALUE needs a rate and amounts
+# fn substitute
+   REF  FUNCTION 'substitute' has wrong number of arguments
+   ours X REF 17:9: SUBSTITUTE needs a text and then pairs of them
+   ours 9 REF 17:30: N has to be an integer with USAGE DISPLAY here
+# fn substitute-case
+   REF  FUNCTION 'substitute-case' has wrong number of arguments
+   ours X REF 17:9: SUBSTITUTE-CASE needs a text and then pairs of them
+   ours 9 REF 17:35: N has to be an integer with USAGE DISPLAY here
+# fn locale-compare
+   REF  FUNCTION 'locale-compare' has wrong number of arguments
+   ours X REF 17:9: not supported: LOCALE-COMPARE, as what it gives depends on the locale of the compute
+   ours 9 REF 17:9: not supported: LOCALE-COMPARE, as what it gives depends on the locale of the compute
+# fn standard-compare
+   REF  FUNCTION 'standard-compare' is not implemented   MF REF  FUNCTION 'standard-compare' has wrong number of arguments   IBM REF  FUNCTION 'standard-compare' has wrong number of arguments
+   ours X REF 17:9: not supported: function standard-compare (N)
+   ours 9 REF 17:9: not supported: function standard-compare (N)
+# fn content-length
+   REF  FUNCTION 'content-length' has invalid argument
+   ours X REF 17:9: not supported: function content-length (N)
+   ours 9 REF 17:9: not supported: function content-length (N)
+# fn content-of
+   REF  FUNCTION 'content-of' has invalid argument
+   ours X REF 17:9: not supported: function content-of (N)
+   ours 9 REF 17:9: not supported: function content-of (N)
+# fn module-id
+   REF  FUNCTION 'module-id' has wrong number of arguments
+   ours X REF  error: 17:30: Incomplete parse. Last successful match: pointerQualifier < pointerExpressi
+   ours 9 REF  error: 17:30: Incomplete parse. Last successful match: pointerQualifier < pointerExpressi
+# fn2 max (N 'A')
+   'A.|' 0
+   ours X 'A.|' 0
+   ours 9 REF 18:25: 'A' is not a number
+# fn3 max (N 'A') to X5
+   'A    .|' 0
+   ours X 'A    .|' 0
+   ours 9 REF 18:22: 'A' is not a number
+# fn4 max (N 'A') = A
+   'y|n|' 0
+   ours X 'y|n|' 0
+   ours 9 REF 18:20: 'A' is not a number ; 18:86: 'A' is not a number
+# fn5 max (N 'A') length
+   '000000001|' 0   IBM '0000000001|' 0
+   ours X '000000001|' 0
+   ours 9 REF 18:42: 'A' is not a number
+# fn2 max ('A' N)
+   'A.|' 0
+   ours X 'A.|' 0
+   ours 9 REF 18:27: the arguments of MAX have to be all numbers or all characters
+# fn3 max ('A' N) to X5
+   'A    .|' 0
+   ours X 'A    .|' 0
+   ours 9 REF 18:24: the arguments of MAX have to be all numbers or all characters
+# fn4 max ('A' N) = A
+   'y|n|' 0
+   ours X 'y|n|' 0
+   ours 9 REF 18:22: the arguments of MAX have to be all numbers or all characters ; 18:88: the argument
+# fn5 max ('A' N) length
+   '000000001|' 0   IBM '0000000001|' 0
+   ours X '000000001|' 0
+   ours 9 REF 18:44: the arguments of MAX have to be all numbers or all characters
+# fn2 max (N '1')
+   '1.|' 0
+   ours X '65.|' 0
+   ours 9 REF 18:25: '1' is not a number
+# fn3 max (N '1') to X5
+   '1    .|' 0
+   ours X '65   .|' 0
+   ours 9 REF 18:22: '1' is not a number
+# fn4 max (N '1') = A
+   'n|n|' 0
+   ours X 'n|n|' 0
+   ours 9 REF 18:20: '1' is not a number ; 18:86: '1' is not a number
+# fn5 max (N '1') length
+   '000000001|' 0   IBM '0000000001|' 0
+   ours X '000000002|' 0
+   ours 9 REF 18:42: '1' is not a number
+# fn2 max ('1' N)
+   '1.|' 0
+   ours X '65.|' 0
+   ours 9 REF 18:27: the arguments of MAX have to be all numbers or all characters
+# fn3 max ('1' N) to X5
+   '1    .|' 0
+   ours X '65   .|' 0
+   ours 9 REF 18:24: the arguments of MAX have to be all numbers or all characters
+# fn4 max ('1' N) = A
+   'n|n|' 0
+   ours X 'n|n|' 0
+   ours 9 REF 18:22: the arguments of MAX have to be all numbers or all characters ; 18:88: the argument
+# fn5 max ('1' N) length
+   '000000001|' 0   IBM '0000000001|' 0
+   ours X '000000002|' 0
+   ours 9 REF 18:44: the arguments of MAX have to be all numbers or all characters
+# fn2 max (N '0065')
+   '00065.|' 0
+   ours X '65.|' 0
+   ours 9 REF 18:25: '0065' is not a number
+# fn3 max (N '0065') to X5
+   REF  invalid file base name 'fn3_max__N__0065___to_X5_Xdefaul...' - length exceeds maximum   MF '0065 .|' 0   IBM '0065 .|' 0   9(4) REF  invalid file base name 'fn3_max__N__0065___to_X5_9defaul...' - length exceeds maximum
+   ours X '65   .|' 0
+   ours 9 REF 18:22: '0065' is not a number
+# fn4 max (N '0065') = A
+   'n|y|' 0
+   ours X 'n|n|' 0
+   ours 9 REF 18:20: '0065' is not a number ; 18:89: '0065' is not a number
+# fn5 max (N '0065') length
+   REF  invalid file base name 'fn5_max__N__0065___length_Xdefau...' - length exceeds maximum   MF '000000002|' 0   IBM '0000000002|' 0   9(4) REF  invalid file base name 'fn5_max__N__0065___length_9defau...' - length exceeds maximum
+   ours X '000000002|' 0
+   ours 9 REF 18:42: '0065' is not a number
+# fn2 max ('0065' N)
+   '0065.|' 0
+   ours X '65.|' 0
+   ours 9 REF 18:30: the arguments of MAX have to be all numbers or all characters
+# fn3 max ('0065' N) to X5
+   REF  invalid file base name 'fn3_max___0065__N__to_X5_Xdefaul...' - length exceeds maximum   MF '0065 .|' 0   IBM '0065 .|' 0   9(4) REF  invalid file base name 'fn3_max___0065__N__to_X5_9defaul...' - length exceeds maximum
+   ours X '65   .|' 0
+   ours 9 REF 18:27: the arguments of MAX have to be all numbers or all characters
+# fn4 max ('0065' N) = A
+   'n|y|' 0
+   ours X 'n|n|' 0
+   ours 9 REF 18:25: the arguments of MAX have to be all numbers or all characters ; 18:94: the argument
+# fn5 max ('0065' N) length
+   REF  invalid file base name 'fn5_max___0065__N__length_Xdefau...' - length exceeds maximum   MF '000000004|' 0   IBM '0000000004|' 0   9(4) REF  invalid file base name 'fn5_max___0065__N__length_9defau...' - length exceeds maximum
+   ours X '000000002|' 0
+   ours 9 REF 18:47: the arguments of MAX have to be all numbers or all characters
+# fn2 max (N NR)
+   'A\x00.|' 0
+   ours X '65.|' 0
+   ours 9 REF 18:25: NR is not a number
+# fn3 max (N NR) to X5
+   'A\x00   .|' 0
+   ours X '65   .|' 0
+   ours 9 REF 18:22: NR is not a number
+# fn4 max (N NR) = A
+   'n|n|' 0
+   ours X 'n|n|' 0
+   ours 9 REF 18:20: NR is not a number ; 18:85: NR is not a number
+# fn5 max (N NR) length
+   '000000002|' 0   IBM '0000000002|' 0
+   ours X '000000002|' 0
+   ours 9 REF 18:42: NR is not a number
+# fn2 max ('B' 'A' N)
+   'B.|' 0
+   ours X 'B.|' 0
+   ours 9 REF 18:31: the arguments of MAX have to be all numbers or all characters
+# fn3 max ('B' 'A' N) to X5
+   REF  invalid file base name 'fn3_max___B___A__N__to_X5_Xdefau...' - length exceeds maximum   MF 'B    .|' 0   IBM 'B    .|' 0   9(4) REF  invalid file base name 'fn3_max___B___A__N__to_X5_9defau...' - length exceeds maximum
+   ours X 'B    .|' 0
+   ours 9 REF 18:28: the arguments of MAX have to be all numbers or all characters
+# fn4 max ('B' 'A' N) = A
+   REF  invalid file base name 'fn4_max___B___A__N____A_Xdefault...' - length exceeds maximum   MF 'n|n|' 0   IBM 'n|n|' 0   9(4) REF  invalid file base name 'fn4_max___B___A__N____A_9default...' - length exceeds maximum
+   ours X 'n|n|' 0
+   ours 9 REF 18:26: the arguments of MAX have to be all numbers or all characters ; 18:96: the argument
+# fn5 max ('B' 'A' N) length
+   REF  invalid file base name 'fn5_max___B___A__N__length_Xdefa...' - length exceeds maximum   MF '000000001|' 0   IBM '0000000001|' 0   9(4) REF  invalid file base name 'fn5_max___B___A__N__length_9defa...' - length exceeds maximum
+   ours X '000000001|' 0
+   ours 9 REF 18:48: the arguments of MAX have to be all numbers or all characters
+# fn2 max (N 'AAAAA')
+   'AAAAA.|' 0
+   ours X 'AAAAA.|' 0
+   ours 9 REF 18:25: 'AAAAA' is not a number
+# fn3 max (N 'AAAAA') to X5
+   REF  invalid file base name 'fn3_max__N__AAAAA___to_X5_Xdefau...' - length exceeds maximum   MF 'AAAAA.|' 0   IBM 'AAAAA.|' 0   9(4) REF  invalid file base name 'fn3_max__N__AAAAA___to_X5_9defau...' - length exceeds maximum
+   ours X 'AAAAA.|' 0
+   ours 9 REF 18:22: 'AAAAA' is not a number
+# fn4 max (N 'AAAAA') = A
+   REF  invalid file base name 'fn4_max__N__AAAAA_____A_Xdefault...' - length exceeds maximum   MF 'n|n|' 0   IBM 'n|n|' 0   9(4) REF  invalid file base name 'fn4_max__N__AAAAA_____A_9default...' - length exceeds maximum
+   ours X 'n|n|' 0
+   ours 9 REF 18:20: 'AAAAA' is not a number ; 18:90: 'AAAAA' is not a number
+# fn5 max (N 'AAAAA') length
+   REF  invalid file base name 'fn5_max__N__AAAAA___length_Xdefa...' - length exceeds maximum   MF '000000005|' 0   IBM '0000000005|' 0   9(4) REF  invalid file base name 'fn5_max__N__AAAAA___length_9defa...' - length exceeds maximum
+   ours X '000000005|' 0
+   ours 9 REF 18:42: 'AAAAA' is not a number
+# fn2 max (N M 'A')
+   'A.|' 0
+   ours X 'A.|' 0
+   ours 9 REF 18:27: 'A' is not a number
+# fn3 max (N M 'A') to X5
+   REF  invalid file base name 'fn3_max__N_M__A___to_X5_Xdefault...' - length exceeds maximum   MF 'A    .|' 0   IBM 'A    .|' 0   9(4) REF  invalid file base name 'fn3_max__N_M__A___to_X5_9default...' - length exceeds maximum
+   ours X 'A    .|' 0
+   ours 9 REF 18:24: 'A' is not a number
+# fn4 max (N M 'A') = A
+   'y|n|' 0
+   ours X 'y|n|' 0
+   ours 9 REF 18:22: 'A' is not a number ; 18:90: 'A' is not a number
+# fn5 max (N M 'A') length
+   REF  invalid file base name 'fn5_max__N_M__A___length_Xdefaul...' - length exceeds maximum   MF '000000001|' 0   IBM '0000000001|' 0   9(4) REF  invalid file base name 'fn5_max__N_M__A___length_9defaul...' - length exceeds maximum
+   ours X '000000001|' 0
+   ours 9 REF 18:44: 'A' is not a number
+# fn2 max (N 3)
+   '00065.|' 0
+   ours X REF 18:25: the arguments of MAX have to be all numbers or all characters
+   ours 9 '00065.|' 0
+# fn3 max (N 3) to X5
+   '0065 .|' 0
+   ours X REF 18:22: the arguments of MAX have to be all numbers or all characters
+   ours 9 REF 18:28: not supported: moving the number from a function to X5
+# fn4 max (N 3) = A
+   'n|y|' 0
+   ours X REF 18:20: the arguments of MAX have to be all numbers or all characters ; 18:84: the argument
+   ours 9 REF 18:4: an arithmetic expression cannot be compared with characters: a numeric operand compa
+# fn5 max (N 3) length
+   '000000002|' 0   IBM '0000000002|' 0
+   ours X REF 18:42: the arguments of MAX have to be all numbers or all characters
+   ours 9 REF 18:26: not supported: function max (N 3)
+# fn2 max (N 'A' 'B')
+   'B.|' 0
+   ours X 'B.|' 0
+   ours 9 REF 18:25: 'A' is not a number
+# fn3 max (N 'A' 'B') to X5
+   REF  invalid file base name 'fn3_max__N__A___B___to_X5_Xdefau...' - length exceeds maximum   MF 'B    .|' 0   IBM 'B    .|' 0   9(4) REF  invalid file base name 'fn3_max__N__A___B___to_X5_9defau...' - length exceeds maximum
+   ours X 'B    .|' 0
+   ours 9 REF 18:22: 'A' is not a number
+# fn4 max (N 'A' 'B') = A
+   REF  invalid file base name 'fn4_max__N__A___B_____A_Xdefault...' - length exceeds maximum   MF 'n|n|' 0   IBM 'n|n|' 0   9(4) REF  invalid file base name 'fn4_max__N__A___B_____A_9default...' - length exceeds maximum
+   ours X 'n|n|' 0
+   ours 9 REF 18:20: 'A' is not a number ; 18:90: 'A' is not a number
+# fn5 max (N 'A' 'B') length
+   REF  invalid file base name 'fn5_max__N__A___B___length_Xdefa...' - length exceeds maximum   MF '000000001|' 0   IBM '0000000001|' 0   9(4) REF  invalid file base name 'fn5_max__N__A___B___length_9defa...' - length exceeds maximum
+   ours X '000000001|' 0
+   ours 9 REF 18:42: 'A' is not a number
+# fn2 max (X N)
+   '7     .|' 0
+   ours X '7     .|' 0
+   ours 9 REF 18:25: the arguments of MAX have to be all numbers or all characters
+# fn3 max (X N) to X5
+   '7    .|' 0
+   ours X '7    .|' 0
+   ours 9 REF 18:22: the arguments of MAX have to be all numbers or all characters
+# fn4 max (X N) = A
+   'n|n|' 0
+   ours X 'n|n|' 0
+   ours 9 REF 18:20: the arguments of MAX have to be all numbers or all characters ; 18:84: the argument
+# fn5 max (X N) length
+   '000000006|' 0   IBM '0000000006|' 0
+   ours X '000000006|' 0
+   ours 9 REF 18:42: the arguments of MAX have to be all numbers or all characters
+# fn2 min (N 'A')
+   '00065.|' 0
+   ours X '65.|' 0
+   ours 9 REF 18:25: 'A' is not a number
+# fn3 min (N 'A') to X5
+   '0065 .|' 0
+   ours X '65   .|' 0
+   ours 9 REF 18:22: 'A' is not a number
+# fn4 min (N 'A') = A
+   'n|y|' 0
+   ours X 'n|n|' 0
+   ours 9 REF 18:20: 'A' is not a number ; 18:86: 'A' is not a number
+# fn5 min (N 'A') length
+   '000000002|' 0   IBM '0000000002|' 0
+   ours X '000000002|' 0
+   ours 9 REF 18:42: 'A' is not a number
+# fn2 min ('A' N)
+   '00065.|' 0
+   ours X '65.|' 0
+   ours 9 REF 18:27: the arguments of MIN have to be all numbers or all characters
+# fn3 min ('A' N) to X5
+   '0065 .|' 0
+   ours X '65   .|' 0
+   ours 9 REF 18:24: the arguments of MIN have to be all numbers or all characters
+# fn4 min ('A' N) = A
+   'n|y|' 0
+   ours X 'n|n|' 0
+   ours 9 REF 18:22: the arguments of MIN have to be all numbers or all characters ; 18:88: the argument
+# fn5 min ('A' N) length
+   '000000002|' 0   IBM '0000000002|' 0
+   ours X '000000002|' 0
+   ours 9 REF 18:44: the arguments of MIN have to be all numbers or all characters
+# fn2 min (N '1')
+   '00065.|' 0
+   ours X '1.|' 0
+   ours 9 REF 18:25: '1' is not a number
+# fn3 min (N '1') to X5
+   '0065 .|' 0
+   ours X '1    .|' 0
+   ours 9 REF 18:22: '1' is not a number
+# fn4 min (N '1') = A
+   'n|y|' 0
+   ours X 'n|n|' 0
+   ours 9 REF 18:20: '1' is not a number ; 18:86: '1' is not a number
+# fn5 min (N '1') length
+   '000000002|' 0   IBM '0000000002|' 0
+   ours X '000000001|' 0
+   ours 9 REF 18:42: '1' is not a number
+# fn2 min ('1' N)
+   '00065.|' 0
+   ours X '1.|' 0
+   ours 9 REF 18:27: the arguments of MIN have to be all numbers or all characters
+# fn3 min ('1' N) to X5
+   '0065 .|' 0
+   ours X '1    .|' 0
+   ours 9 REF 18:24: the arguments of MIN have to be all numbers or all characters
+# fn4 min ('1' N) = A
+   'n|y|' 0
+   ours X 'n|n|' 0
+   ours 9 REF 18:22: the arguments of MIN have to be all numbers or all characters ; 18:88: the argument
+# fn5 min ('1' N) length
+   '000000002|' 0   IBM '0000000002|' 0
+   ours X '000000001|' 0
+   ours 9 REF 18:44: the arguments of MIN have to be all numbers or all characters
+# fn2 min (N '0065')
+   '00065.|' 0
+   ours X '0065.|' 0
+   ours 9 REF 18:25: '0065' is not a number
+# fn3 min (N '0065') to X5
+   REF  invalid file base name 'fn3_min__N__0065___to_X5_Xdefaul...' - length exceeds maximum   MF '0065 .|' 0   IBM '0065 .|' 0   9(4) REF  invalid file base name 'fn3_min__N__0065___to_X5_9defaul...' - length exceeds maximum
+   ours X '0065 .|' 0
+   ours 9 REF 18:22: '0065' is not a number
+# fn4 min (N '0065') = A
+   'n|y|' 0
+   ours X 'n|y|' 0
+   ours 9 REF 18:20: '0065' is not a number ; 18:89: '0065' is not a number
+# fn5 min (N '0065') length
+   REF  invalid file base name 'fn5_min__N__0065___length_Xdefau...' - length exceeds maximum   MF '000000002|' 0   IBM '0000000002|' 0   9(4) REF  invalid file base name 'fn5_min__N__0065___length_9defau...' - length exceeds maximum
+   ours X '000000004|' 0
+   ours 9 REF 18:42: '0065' is not a number
+# fn2 min ('0065' N)
+   '0065.|' 0
+   ours X '0065.|' 0
+   ours 9 REF 18:30: the arguments of MIN have to be all numbers or all characters
+# fn3 min ('0065' N) to X5
+   REF  invalid file base name 'fn3_min___0065__N__to_X5_Xdefaul...' - length exceeds maximum   MF '0065 .|' 0   IBM '0065 .|' 0   9(4) REF  invalid file base name 'fn3_min___0065__N__to_X5_9defaul...' - length exceeds maximum
+   ours X '0065 .|' 0
+   ours 9 REF 18:27: the arguments of MIN have to be all numbers or all characters
+# fn4 min ('0065' N) = A
+   'n|y|' 0
+   ours X 'n|y|' 0
+   ours 9 REF 18:25: the arguments of MIN have to be all numbers or all characters ; 18:94: the argument
+# fn5 min ('0065' N) length
+   REF  invalid file base name 'fn5_min___0065__N__length_Xdefau...' - length exceeds maximum   MF '000000004|' 0   IBM '0000000004|' 0   9(4) REF  invalid file base name 'fn5_min___0065__N__length_9defau...' - length exceeds maximum
+   ours X '000000004|' 0
+   ours 9 REF 18:47: the arguments of MIN have to be all numbers or all characters
+# fn2 min (N NR)
+   '00065.|' 0
+   ours X '65.|' 0
+   ours 9 REF 18:25: NR is not a number
+# fn3 min (N NR) to X5
+   '0065 .|' 0
+   ours X '65   .|' 0
+   ours 9 REF 18:22: NR is not a number
+# fn4 min (N NR) = A
+   'n|y|' 0
+   ours X 'n|n|' 0
+   ours 9 REF 18:20: NR is not a number ; 18:85: NR is not a number
+# fn5 min (N NR) length
+   '000000002|' 0   IBM '0000000002|' 0
+   ours X '000000002|' 0
+   ours 9 REF 18:42: NR is not a number
+# fn2 min ('B' 'A' N)
+   '00065.|' 0
+   ours X '65.|' 0
+   ours 9 REF 18:31: the arguments of MIN have to be all numbers or all characters
+# fn3 min ('B' 'A' N) to X5
+   REF  invalid file base name 'fn3_min___B___A__N__to_X5_Xdefau...' - length exceeds maximum   MF '0065 .|' 0   IBM '0065 .|' 0   9(4) REF  invalid file base name 'fn3_min___B___A__N__to_X5_9defau...' - length exceeds maximum
+   ours X '65   .|' 0
+   ours 9 REF 18:28: the arguments of MIN have to be all numbers or all characters
+# fn4 min ('B' 'A' N) = A
+   REF  invalid file base name 'fn4_min___B___A__N____A_Xdefault...' - length exceeds maximum   MF 'n|y|' 0   IBM 'n|y|' 0   9(4) REF  invalid file base name 'fn4_min___B___A__N____A_9default...' - length exceeds maximum
+   ours X 'n|n|' 0
+   ours 9 REF 18:26: the arguments of MIN have to be all numbers or all characters ; 18:96: the argument
+# fn5 min ('B' 'A' N) length
+   REF  invalid file base name 'fn5_min___B___A__N__length_Xdefa...' - length exceeds maximum   MF '000000002|' 0   IBM '0000000002|' 0   9(4) REF  invalid file base name 'fn5_min___B___A__N__length_9defa...' - length exceeds maximum
+   ours X '000000002|' 0
+   ours 9 REF 18:48: the arguments of MIN have to be all numbers or all characters
+# fn2 min (N 'AAAAA')
+   '00065.|' 0
+   ours X '65.|' 0
+   ours 9 REF 18:25: 'AAAAA' is not a number
+# fn3 min (N 'AAAAA') to X5
+   REF  invalid file base name 'fn3_min__N__AAAAA___to_X5_Xdefau...' - length exceeds maximum   MF '0065 .|' 0   IBM '0065 .|' 0   9(4) REF  invalid file base name 'fn3_min__N__AAAAA___to_X5_9defau...' - length exceeds maximum
+   ours X '65   .|' 0
+   ours 9 REF 18:22: 'AAAAA' is not a number
+# fn4 min (N 'AAAAA') = A
+   REF  invalid file base name 'fn4_min__N__AAAAA_____A_Xdefault...' - length exceeds maximum   MF 'n|y|' 0   IBM 'n|y|' 0   9(4) REF  invalid file base name 'fn4_min__N__AAAAA_____A_9default...' - length exceeds maximum
+   ours X 'n|n|' 0
+   ours 9 REF 18:20: 'AAAAA' is not a number ; 18:90: 'AAAAA' is not a number
+# fn5 min (N 'AAAAA') length
+   REF  invalid file base name 'fn5_min__N__AAAAA___length_Xdefa...' - length exceeds maximum   MF '000000002|' 0   IBM '0000000002|' 0   9(4) REF  invalid file base name 'fn5_min__N__AAAAA___length_9defa...' - length exceeds maximum
+   ours X '000000002|' 0
+   ours 9 REF 18:42: 'AAAAA' is not a number
+# fn2 min (N M 'A')
+   '00007.|' 0
+   ours X '65.|' 0
+   ours 9 REF 18:27: 'A' is not a number
+# fn3 min (N M 'A') to X5
+   REF  invalid file base name 'fn3_min__N_M__A___to_X5_Xdefault...' - length exceeds maximum   MF '0007 .|' 0   IBM '0007 .|' 0   9(4) REF  invalid file base name 'fn3_min__N_M__A___to_X5_9default...' - length exceeds maximum
+   ours X '65   .|' 0
+   ours 9 REF 18:24: 'A' is not a number
+# fn4 min (N M 'A') = A
+   'n|n|' 0
+   ours X 'n|n|' 0
+   ours 9 REF 18:22: 'A' is not a number ; 18:90: 'A' is not a number
+# fn5 min (N M 'A') length
+   REF  invalid file base name 'fn5_min__N_M__A___length_Xdefaul...' - length exceeds maximum   MF '000000002|' 0   IBM '0000000002|' 0   9(4) REF  invalid file base name 'fn5_min__N_M__A___length_9defaul...' - length exceeds maximum
+   ours X '000000002|' 0
+   ours 9 REF 18:44: 'A' is not a number
+# fn2 min (N 3)
+   '3.|' 0
+   ours X REF 18:25: the arguments of MIN have to be all numbers or all characters
+   ours 9 '3.|' 0
+# fn3 min (N 3) to X5
+   '3    .|' 0
+   ours X REF 18:22: the arguments of MIN have to be all numbers or all characters
+   ours 9 REF 18:28: not supported: moving the number from a function to X5
+# fn4 min (N 3) = A
+   'n|n|' 0
+   ours X REF 18:20: the arguments of MIN have to be all numbers or all characters ; 18:84: the argument
+   ours 9 REF 18:4: an arithmetic expression cannot be compared with characters: a numeric operand compa
+# fn5 min (N 3) length
+   '000000001|' 0   IBM '0000000001|' 0
+   ours X REF 18:42: the arguments of MIN have to be all numbers or all characters
+   ours 9 REF 18:26: not supported: function min (N 3)
+# fn2 min (N 'A' 'B')
+   '00065.|' 0
+   ours X '65.|' 0
+   ours 9 REF 18:25: 'A' is not a number
+# fn3 min (N 'A' 'B') to X5
+   REF  invalid file base name 'fn3_min__N__A___B___to_X5_Xdefau...' - length exceeds maximum   MF '0065 .|' 0   IBM '0065 .|' 0   9(4) REF  invalid file base name 'fn3_min__N__A___B___to_X5_9defau...' - length exceeds maximum
+   ours X '65   .|' 0
+   ours 9 REF 18:22: 'A' is not a number
+# fn4 min (N 'A' 'B') = A
+   REF  invalid file base name 'fn4_min__N__A___B_____A_Xdefault...' - length exceeds maximum   MF 'n|y|' 0   IBM 'n|y|' 0   9(4) REF  invalid file base name 'fn4_min__N__A___B_____A_9default...' - length exceeds maximum
+   ours X 'n|n|' 0
+   ours 9 REF 18:20: 'A' is not a number ; 18:90: 'A' is not a number
+# fn5 min (N 'A' 'B') length
+   REF  invalid file base name 'fn5_min__N__A___B___length_Xdefa...' - length exceeds maximum   MF '000000002|' 0   IBM '0000000002|' 0   9(4) REF  invalid file base name 'fn5_min__N__A___B___length_9defa...' - length exceeds maximum
+   ours X '000000002|' 0
+   ours 9 REF 18:42: 'A' is not a number
+# fn2 min (X N)
+   '00065.|' 0
+   ours X '65.|' 0
+   ours 9 REF 18:25: the arguments of MIN have to be all numbers or all characters
+# fn3 min (X N) to X5
+   '0065 .|' 0
+   ours X '65   .|' 0
+   ours 9 REF 18:22: the arguments of MIN have to be all numbers or all characters
+# fn4 min (X N) = A
+   'n|y|' 0
+   ours X 'n|n|' 0
+   ours 9 REF 18:20: the arguments of MIN have to be all numbers or all characters ; 18:84: the argument
+# fn5 min (X N) length
+   '000000002|' 0   IBM '0000000002|' 0
+   ours X '000000002|' 0
+   ours 9 REF 18:42: the arguments of MIN have to be all numbers or all characters
+# fn2 ord-max (N 'A')
+   '000000002.|' 0   IBM '0000000002.|' 0
+   ours X '000000002.|' 0
+   ours 9 REF 18:29: 'A' is not a number
+# fn2 ord-max ('A' N)
+   '000000001.|' 0   IBM '0000000001.|' 0
+   ours X '000000001.|' 0
+   ours 9 REF 18:31: the arguments of ORD-MAX have to be all numbers or all characters
+# fn2 ord-max (N '1')
+   '000000002.|' 0   IBM '0000000002.|' 0
+   ours X '000000001.|' 0
+   ours 9 REF 18:29: '1' is not a number
+# fn2 ord-max ('1' N)
+   '000000001.|' 0   IBM '0000000001.|' 0
+   ours X '000000002.|' 0
+   ours 9 REF 18:31: the arguments of ORD-MAX have to be all numbers or all characters
+# fn2 ord-max (N '0065')
+   '000000001.|' 0   IBM '0000000001.|' 0
+   ours X '000000001.|' 0
+   ours 9 REF 18:29: '0065' is not a number
+# fn2 ord-max ('0065' N)
+   '000000001.|' 0   IBM '0000000001.|' 0
+   ours X '000000002.|' 0
+   ours 9 REF 18:34: the arguments of ORD-MAX have to be all numbers or all characters
+# fn2 ord-max (N NR)
+   '000000002.|' 0   IBM '0000000002.|' 0
+   ours X '000000001.|' 0
+   ours 9 REF 18:29: NR is not a number
+# fn2 ord-max ('B' 'A' N)
+   REF  invalid file base name 'fn2_ord_max___B___A__N__Xdefault...' - length exceeds maximum   MF '000000001.|' 0   IBM '0000000001.|' 0   9(4) REF  invalid file base name 'fn2_ord_max___B___A__N__9default...' - length exceeds maximum
+   ours X '000000001.|' 0
+   ours 9 REF 18:35: the arguments of ORD-MAX have to be all numbers or all characters
+# fn2 ord-max (N 'AAAAA')
+   REF  invalid file base name 'fn2_ord_max__N__AAAAA___Xdefault...' - length exceeds maximum   MF '000000002.|' 0   IBM '0000000002.|' 0   9(4) REF  invalid file base name 'fn2_ord_max__N__AAAAA___9default...' - length exceeds maximum
+   ours X '000000002.|' 0
+   ours 9 REF 18:29: 'AAAAA' is not a number
+# fn2 ord-max (N M 'A')
+   '000000003.|' 0   IBM '0000000003.|' 0
+   ours X '000000003.|' 0
+   ours 9 REF 18:31: 'A' is not a number
+# fn2 ord-max (N 3)
+   '000000001.|' 0   IBM '0000000001.|' 0
+   ours X REF 18:29: the arguments of ORD-MAX have to be all numbers or all characters
+   ours 9 '000000001.|' 0
+# fn2 ord-max (N 'A' 'B')
+   REF  invalid file base name 'fn2_ord_max__N__A___B___Xdefault...' - length exceeds maximum   MF '000000003.|' 0   IBM '0000000003.|' 0   9(4) REF  invalid file base name 'fn2_ord_max__N__A___B___9default...' - length exceeds maximum
+   ours X '000000003.|' 0
+   ours 9 REF 18:29: 'A' is not a number
+# fn2 ord-max (X N)
+   '000000001.|' 0   IBM '0000000001.|' 0
+   ours X '000000001.|' 0
+   ours 9 REF 18:29: the arguments of ORD-MAX have to be all numbers or all characters
+# fn2 ord-min (N 'A')
+   '000000001.|' 0   IBM '0000000001.|' 0
+   ours X '000000001.|' 0
+   ours 9 REF 18:29: 'A' is not a number
+# fn2 ord-min ('A' N)
+   '000000002.|' 0   IBM '0000000002.|' 0
+   ours X '000000002.|' 0
+   ours 9 REF 18:31: the arguments of ORD-MIN have to be all numbers or all characters
+# fn2 ord-min (N '1')
+   '000000001.|' 0   IBM '0000000001.|' 0
+   ours X '000000002.|' 0
+   ours 9 REF 18:29: '1' is not a number
+# fn2 ord-min ('1' N)
+   '000000002.|' 0   IBM '0000000002.|' 0
+   ours X '000000001.|' 0
+   ours 9 REF 18:31: the arguments of ORD-MIN have to be all numbers or all characters
+# fn2 ord-min (N '0065')
+   '000000001.|' 0   IBM '0000000001.|' 0
+   ours X '000000002.|' 0
+   ours 9 REF 18:29: '0065' is not a number
+# fn2 ord-min ('0065' N)
+   '000000001.|' 0   IBM '0000000001.|' 0
+   ours X '000000001.|' 0
+   ours 9 REF 18:34: the arguments of ORD-MIN have to be all numbers or all characters
+# fn2 ord-min (N NR)
+   '000000001.|' 0   IBM '0000000001.|' 0
+   ours X '000000001.|' 0
+   ours 9 REF 18:29: NR is not a number
+# fn2 ord-min ('B' 'A' N)
+   REF  invalid file base name 'fn2_ord_min___B___A__N__Xdefault...' - length exceeds maximum   MF '000000003.|' 0   IBM '0000000003.|' 0   9(4) REF  invalid file base name 'fn2_ord_min___B___A__N__9default...' - length exceeds maximum
+   ours X '000000003.|' 0
+   ours 9 REF 18:35: the arguments of ORD-MIN have to be all numbers or all characters
+# fn2 ord-min (N 'AAAAA')
+   REF  invalid file base name 'fn2_ord_min__N__AAAAA___Xdefault...' - length exceeds maximum   MF '000000001.|' 0   IBM '0000000001.|' 0   9(4) REF  invalid file base name 'fn2_ord_min__N__AAAAA___9default...' - length exceeds maximum
+   ours X '000000001.|' 0
+   ours 9 REF 18:29: 'AAAAA' is not a number
+# fn2 ord-min (N M 'A')
+   '000000002.|' 0   IBM '0000000002.|' 0
+   ours X '000000001.|' 0
+   ours 9 REF 18:31: 'A' is not a number
+# fn2 ord-min (N 3)
+   '000000002.|' 0   IBM '0000000002.|' 0
+   ours X REF 18:29: the arguments of ORD-MIN have to be all numbers or all characters
+   ours 9 '000000002.|' 0
+# fn2 ord-min (N 'A' 'B')
+   REF  invalid file base name 'fn2_ord_min__N__A___B___Xdefault...' - length exceeds maximum   MF '000000001.|' 0   IBM '0000000001.|' 0   9(4) REF  invalid file base name 'fn2_ord_min__N__A___B___9default...' - length exceeds maximum
+   ours X '000000001.|' 0
+   ours 9 REF 18:29: 'A' is not a number
+# fn2 ord-min (X N)
+   '000000002.|' 0   IBM '0000000002.|' 0
+   ours X '000000002.|' 0
+   ours 9 REF 18:29: the arguments of ORD-MIN have to be all numbers or all characters
+# value 'AB' x(2)
+   '16961.4142|' 0
+   ours X 'AB.4142|' 0
+   ours 9 REF 5:22: a number needs a numeric VALUE
+# value 'AB' x(1)
+   '065.41|' 0
+   ours X REF 5:22: the VALUE is longer than the item
+   ours 9 REF 5:22: a number needs a numeric VALUE
+# value 'AB' x(4)
+   '0538985025.41422020|' 0
+   ours X 'AB  .41422020|' 0
+   ours 9 REF 5:22: a number needs a numeric VALUE
+# value 'A' x(2)
+   '08257.4120|' 0
+   ours X 'A .4120|' 0
+   ours 9 REF 5:22: a number needs a numeric VALUE
+# value 'A' x(1)
+   '065.41|' 0
+   ours X 'A.41|' 0
+   ours 9 REF 5:22: a number needs a numeric VALUE
+# value 'A' x(4)
+   '0538976321.41202020|' 0
+   ours X 'A   .41202020|' 0
+   ours 9 REF 5:22: a number needs a numeric VALUE
+# value 'ABC' x(2)
+   '16961.4142|' 0
+   ours X REF 5:22: the VALUE is longer than the item
+   ours 9 REF 5:22: a number needs a numeric VALUE
+# value 'ABC' x(1)
+   '065.41|' 0
+   ours X REF 5:22: the VALUE is longer than the item
+   ours 9 REF 5:22: a number needs a numeric VALUE
+# value 'ABC' x(4)
+   '0541278785.41424320|' 0
+   ours X 'ABC .41424320|' 0
+   ours 9 REF 5:22: a number needs a numeric VALUE
+# value ' ' x(2)
+   '08224.2020|' 0
+   ours X '  .2020|' 0
+   ours 9 REF 5:22: a number needs a numeric VALUE
+# value ' ' x(1)
+   '032.20|' 0
+   ours X ' .20|' 0
+   ours 9 REF 5:22: a number needs a numeric VALUE
+# value ' ' x(4)
+   '0538976288.20202020|' 0
+   ours X '    .20202020|' 0
+   ours 9 REF 5:22: a number needs a numeric VALUE
+# value '' x(2)
+   '08224.2020|' 0
+   ours X REF 5:28: not supported: the literal ''
+   ours 9 REF 5:28: not supported: the literal ''
+# value '' x(1)
+   '032.20|' 0
+   ours X REF 5:28: not supported: the literal ''
+   ours 9 REF 5:28: not supported: the literal ''
+# value '' x(4)
+   '0538976288.20202020|' 0
+   ours X REF 5:28: not supported: the literal ''
+   ours 9 REF 5:28: not supported: the literal ''
+# value '12' x(2)
+   '12849.3132|' 0
+   ours X '12.3132|' 0
+   ours 9 REF 5:22: a number needs a numeric VALUE
+# value '12' x(1)
+   '049.31|' 0
+   ours X REF 5:22: the VALUE is longer than the item
+   ours 9 REF 5:22: a number needs a numeric VALUE
+# value '12' x(4)
+   '0538980913.31322020|' 0
+   ours X '12  .31322020|' 0
+   ours 9 REF 5:22: a number needs a numeric VALUE
+# value '5' x(2)
+   '08245.3520|' 0
+   ours X '5 .3520|' 0
+   ours 9 REF 5:22: a number needs a numeric VALUE
+# value '5' x(1)
+   '053.35|' 0
+   ours X '5.35|' 0
+   ours 9 REF 5:22: a number needs a numeric VALUE
+# value '5' x(4)
+   '0538976309.35202020|' 0
+   ours X '5   .35202020|' 0
+   ours 9 REF 5:22: a number needs a numeric VALUE
+# value x'4142' x(2)
+   '16961.4142|' 0
+   ours X 'AB.4142|' 0
+   ours 9 REF 5:22: a number needs a numeric VALUE
+# value x'4142' x(1)
+   '065.41|' 0
+   ours X REF 5:22: the VALUE is longer than the item
+   ours 9 REF 5:22: a number needs a numeric VALUE
+# value x'4142' x(4)
+   '0538985025.41422020|' 0
+   ours X 'AB  .41422020|' 0
+   ours 9 REF 5:22: a number needs a numeric VALUE
+# value x'00' x(2)
+   '08192.0020|' 0
+   ours X '\x00 .0020|' 0
+   ours 9 REF 5:22: a number needs a numeric VALUE
+# value x'00' x(1)
+   '000.00|' 0
+   ours X '\x00.00|' 0
+   ours 9 REF 5:22: a number needs a numeric VALUE
+# value x'00' x(4)
+   '0538976256.00202020|' 0
+   ours X '\x00   .00202020|' 0
+   ours 9 REF 5:22: a number needs a numeric VALUE
+# value high-values x(2)
+   '65535.FFFF|' 0
+   ours X '��.FFFF|' 0
+   ours 9 REF 5:22: a number needs a numeric VALUE
+# value high-values x(1)
+   '255.FF|' 0
+   ours X '�.FF|' 0
+   ours 9 REF 5:22: a number needs a numeric VALUE
+# value high-values x(4)
+   '4294967295.FFFFFFFF|' 0
+   ours X '����.FFFFFFFF|' 0
+   ours 9 REF 5:22: a number needs a numeric VALUE
+# value low-values x(2)
+   '00000.0000|' 0
+   ours X '\x00\x00.0000|' 0
+   ours 9 REF 5:22: a number needs a numeric VALUE
+# value low-values x(1)
+   '000.00|' 0
+   ours X '\x00.00|' 0
+   ours 9 REF 5:22: a number needs a numeric VALUE
+# value low-values x(4)
+   '0000000000.00000000|' 0
+   ours X '\x00\x00\x00\x00.00000000|' 0
+   ours 9 REF 5:22: a number needs a numeric VALUE
+# value spaces x(2)
+   REF  invalid VALUE clause
+   ours X REF 5:28: N is numeric, but its VALUE spaces is not a number
+   ours 9 REF 5:28: N is numeric, but its VALUE spaces is not a number ; 5:22: a number needs a numeric
+# value spaces x(1)
+   REF  invalid VALUE clause
+   ours X REF 5:28: N is numeric, but its VALUE spaces is not a number
+   ours 9 REF 5:28: N is numeric, but its VALUE spaces is not a number ; 5:22: a number needs a numeric
+# value spaces x(4)
+   REF  invalid VALUE clause
+   ours X REF 5:28: N is numeric, but its VALUE spaces is not a number
+   ours 9 REF 5:28: N is numeric, but its VALUE spaces is not a number ; 5:22: a number needs a numeric
+# value zero x(2)
+   '00000.0000|' 0
+   ours X '00.3030|' 0
+   ours 9 '00000.0000|' 0
+# value zero x(1)
+   '000.00|' 0
+   ours X '0.30|' 0
+   ours 9 '000.00|' 0
+# value zero x(4)
+   '0000000000.00000000|' 0
+   ours X '0000.30303030|' 0
+   ours 9 '0000000000.00000000|' 0
+# value quote x(2)
+   '08738.2222|' 0
+   ours X '"".2222|' 0
+   ours 9 REF 5:22: a number needs a numeric VALUE
+# value quote x(1)
+   '034.22|' 0
+   ours X '".22|' 0
+   ours 9 REF 5:22: a number needs a numeric VALUE
+# value quote x(4)
+   '0572662306.22222222|' 0
+   ours X '"""".22222222|' 0
+   ours 9 REF 5:22: a number needs a numeric VALUE
+# value all 'a' x(2)
+   '24929.6161|' 0
+   ours X 'aa.6161|' 0
+   ours 9 REF 5:22: a number needs a numeric VALUE
+# value all 'a' x(1)
+   '097.61|' 0
+   ours X 'a.61|' 0
+   ours 9 REF 5:22: a number needs a numeric VALUE
+# value all 'a' x(4)
+   '1633771873.61616161|' 0
+   ours X 'aaaa.61616161|' 0
+   ours 9 REF 5:22: a number needs a numeric VALUE
+# value all '1' x(2)
+   '12593.3131|' 0
+   ours X '11.3131|' 0
+   ours 9 REF 5:22: a number needs a numeric VALUE
+# value all '1' x(1)
+   '049.31|' 0
+   ours X '1.31|' 0
+   ours 9 REF 5:22: a number needs a numeric VALUE
+# value all '1' x(4)
+   '0825307441.31313131|' 0
+   ours X '1111.31313131|' 0
+   ours 9 REF 5:22: a number needs a numeric VALUE
+# value 65 x(2)
+   '00065.4100|' 0
+   ours X REF 5:22: only a number can have a numeric VALUE
+   ours 9 '00065.4100|' 0
+# value 65 x(1)
+   '065.41|' 0
+   ours X REF 5:22: only a number can have a numeric VALUE
+   ours 9 '065.41|' 0
+# value 65 x(4)
+   '0000000065.41000000|' 0
+   ours X REF 5:22: only a number can have a numeric VALUE
+   ours 9 '0000000065.41000000|' 0
+# value -5 x(2)
+   REF  data item not signed
+   ours X REF 5:28: N is not signed, so its VALUE cannot be -5 ; 5:22: only a number can have a numeric
+   ours 9 REF 5:28: N is not signed, so its VALUE cannot be -5 ; 5:22: the VALUE does not fit the PICTUR
+# value -5 x(1)
+   REF  data item not signed
+   ours X REF 5:28: N is not signed, so its VALUE cannot be -5 ; 5:22: only a number can have a numeric
+   ours 9 REF 5:28: N is not signed, so its VALUE cannot be -5 ; 5:22: the VALUE does not fit the PICTUR
+# value -5 x(4)
+   REF  data item not signed
+   ours X REF 5:28: N is not signed, so its VALUE cannot be -5 ; 5:22: only a number can have a numeric
+   ours 9 REF 5:28: N is not signed, so its VALUE cannot be -5 ; 5:22: the VALUE does not fit the PICTUR
+# value 70000 x(2)
+   REF  invalid VALUE clause ;  literal exceeds data size
+   ours X REF 5:22: only a number can have a numeric VALUE
+   ours 9 REF 5:22: the VALUE does not fit the PICTURE
+# value 70000 x(1)
+   REF  invalid VALUE clause ;  literal exceeds data size
+   ours X REF 5:22: only a number can have a numeric VALUE
+   ours 9 REF 5:22: the VALUE does not fit the PICTURE
+# value 70000 x(4)
+   '0000070000.70110100|' 0
+   ours X REF 5:22: only a number can have a numeric VALUE
+   ours 9 '0000070000.70110100|' 0
+# value 1.5 x(2)
+   '00001.0100|' 0
+   ours X REF 5:22: only a number can have a numeric VALUE
+   ours 9 '00001.0100|' 0
+# value 1.5 x(1)
+   '001.01|' 0
+   ours X REF 5:22: only a number can have a numeric VALUE
+   ours 9 '001.01|' 0
+# value 1.5 x(4)
+   '0000000001.01000000|' 0
+   ours X REF 5:22: only a number can have a numeric VALUE
+   ours 9 '0000000001.01000000|' 0
+# value '0065' x(2)
+   '12336.3030|' 0
+   ours X REF 5:22: the VALUE is longer than the item
+   ours 9 REF 5:22: a number needs a numeric VALUE
+# value '0065' x(1)
+   '048.30|' 0
+   ours X REF 5:22: the VALUE is longer than the item
+   ours 9 REF 5:22: a number needs a numeric VALUE
+# value '0065' x(4)
+   '0892743728.30303635|' 0
+   ours X '0065.30303635|' 0
+   ours 9 REF 5:22: a number needs a numeric VALUE
+# value n'A' x(2)
+   '16640.0041|' 0
+   ours X REF 5:28: not supported: n'A', and other national literals, as they are only for IBM: cobc 3.2
+   ours 9 REF 5:28: not supported: n'A', and other national literals, as they are only for IBM: cobc 3.2
+# value n'A' x(1)
+   '000.00|' 0
+   ours X REF 5:28: not supported: n'A', and other national literals, as they are only for IBM: cobc 3.2
+   ours 9 REF 5:28: not supported: n'A', and other national literals, as they are only for IBM: cobc 3.2
+# value n'A' x(4)
+   '0538984704.00412020|' 0
+   ours X REF 5:28: not supported: n'A', and other national literals, as they are only for IBM: cobc 3.2
+   ours 9 REF 5:28: not supported: n'A', and other national literals, as they are only for IBM: cobc 3.2
+# min=65 
+   Xdefault: 'y\nn\n' 0 
+   Xmf: 'y\nn\n' 0 
+   Xibm: 'y\nn\n' 0 
+   9default: 'y\nn\n' 0 
+   Xours: 'y\nn\n' 0 
+   9ours: REF 16:33: 'A' is not a number ; 16:98: 'A' is not a number
+# min to num 
+   Xdefault: '0065\n' 0 
+   Xmf: '0065\n' 0 
+   Xibm: '0065\n' 0 
+   9default: '0065\n' 0 
+   Xours: '0065\n' 0 
+   9ours: REF 16:35: 'A' is not a number
+# string min 
+   Xdefault: 'A\x00z   .41007A202020\n' 0 
+   Xmf: 'A\x00z   .41007A202020\n' 0 
+   Xibm: 'A\x00z   .41007A202020\n' 0 
+   9default: 'A\x00z   .41007A202020\n' 0 
+   Xours: '65z   .36357A202020\n' 0 
+   9ours: REF 16:54: 'A' is not a number
+# insp min 
+   Xdefault: REF  invalid target for TALLYING 
+   Xmf: REF  invalid target for TALLYING 
+   Xibm: REF  invalid target for TALLYING 
+   9default: REF  invalid target for TALLYING 
+   Xours: '0000\n' 0 
+   9ours: REF 16:50: 'A' is not a number
+# eval min 
+   Xdefault: 'a\n' 0 
+   Xmf: 'a\n' 0 
+   Xibm: 'a\n' 0 
+   9default: 'a\n' 0 
+   Xours: 'b\n' 0 
+   9ours: REF 16:39: 'A' is not a number
+# max big 
+   Xdefault: '3.12345.\n2345  .\n' 0 
+   Xmf: '3.12345.\n2345  .\n' 0 
+   Xibm: '3.12345.\n2345  .\n' 0 
+   9default: '3.12345.\n2345  .\n' 0 
+   Xours: '3.12.\n12    .\n' 0 
+   9ours: REF 16:41: '3' is not a number ; 16:96: '3' is not a number
+# length trim 
+   Xdefault: '000000002\n000000001\n000000000\n' 0 
+   Xmf: '000000002\n000000001\n000000000\n' 0 
+   Xibm: '0000000002\n0000000001\n0000000000\n' 0 
+   9default: '000000002\n000000001\n000000000\n' 0 
+   Xours: '000000002\n000000002\n000000002\n' 0 
+   9ours: REF 16:54: N has to be an integer with USAGE DISPLAY here ; 16:113: N has to be an integer wit
+# string trim sp 
+   Xdefault: '407A20202020\n' 0 
+   Xmf: '407A20202020\n' 0 
+   Xibm: '407A20202020\n' 0 
+   9default: '407A20202020\n' 0 
+   Xours: '38327A202020\n' 0 
+   9ours: REF 16:55: N has to be an integer with USAGE DISPLAY here
+# upper=num 
+   Xdefault: 'y\n0065\n' 0 
+   Xmf: 'y\n0065\n' 0 
+   Xibm: 'y\n0065\n' 0 
+   9default: 'y\n0065\n' 0 
+   Xours: 'n\n0097\n' 0 
+   9ours: REF 16:38: N has to be an integer with USAGE DISPLAY here ; 16:108: N has to be an integer wit
+# NRlen 
+   Xdefault: '26000000003\n' 0 
+   Xmf: '26000000003\n' 0 
+   Xibm: '260000000003\n' 0 
+   9default: '26000000003\n' 0 
+   Xours: REF 16:62: not supported: length of X (2:3) 
+   9ours: REF 16:62: not supported: length of X (2:3)
+# mean2 
+   Xdefault: '00065.000000065.00065.0000.\n' 0 
+   Xmf: '00065.000000065.00065.    .\n' 0 
+   Xibm: '00065.0000000065.00065.0000.\n' 0 
+   9default: '00065.000000065.00065.0000.\n' 0 
+   Xours: REF 16:37: N is not a number 
+   9ours: '000000065.000000065.00065.000000000.\n' 0
+# delim N 
+   Xdefault: 'a     .\n' 0 
+   Xmf: 'a     .\n' 0 
+   Xibm: 'a     .\n' 0 
+   9default: 'a     .\n' 0 
+   Xours: REF 16:61: N is binary, so it cannot be used in STRING 
+   9ours: REF 16:61: N is binary, so it cannot be used in STRING ; 16:61: N has to be an integer with US
+# delim N (1:2) 
+   Xdefault: 'a     .\n' 0 
+   Xmf: 'a     .\n' 0 
+   Xibm: 'a     .\n' 0 
+   9default: 'a     .\n' 0 
+   Xours: 'a     .\n' 0 
+   9ours: REF 16:63: N has no characters to take a part of
+# delim NR 
+   Xdefault: 'a     .\n' 0 
+   Xmf: 'a     .\n' 0 
+   Xibm: 'a     .\n' 0 
+   9default: 'a     .\n' 0 
+   Xours: 'a     .\n' 0 
+   9ours: 'a     .\n' 0
+value x(3) 'AB' ["'0538985025.414220207A\\n' 0 ", "'02114113.4142207A\\n' 0 "] ours 'AB  .414220207A\n'
+value x(3) 'A' ["'0538976321.412020207A\\n' 0 ", "'02105409.4120207A\\n' 0 "] ours 'A   .412020207A\n'
+value x(3) high-values ["'4294967295.FFFFFFFF7A\\n' 0 ", "'16777215.FFFFFF7A\\n' 0 "] ours '����.FFFFFFFF7A\n'
+value x(3) all 'a' ["'1633771873.616161617A\\n' 0 ", "'06381921.6161617A\\n' 0 "] ours 'aaaa.616161617A\n'
+value x(5) 'AB' ["'02314885530818462273.41422020202020207A\\n' 0 ", "'0137977938497.41422020207A\\n' 0 "] ours 'AB      .41422020202020207A\n'
+value x(5) 'A' ["'02314885530818453569.41202020202020207A\\n' 0 ", "'0137977929793.41202020207A\\n' 0 "] ours 'A       .41202020202020207A\n'
+value x(5) high-values ["'18446744073709551615.FFFFFFFFFFFFFFFF7A\\n' 0 ", "'1099511627775.FFFFFFFFFF7A\\n' 0 "] ours '��������.FFFFFFFFFFFFFFFF7A\n'
+value x(5) all 'a' ["'07016996765293437281.61616161616161617A\\n' 0 ", "'0418245599585.61616161617A\\n' 0 "] ours 'aaaaaaaa.61616161616161617A\n'

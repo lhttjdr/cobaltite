@@ -238,9 +238,8 @@ fn with_the_database_and_with_the_answers() {
 const REFUSED_IN_JAVA: &[(&str, &str, &str)] = &[
     // Its answers leave its blocks to the interpreter of PL/SQL, plsql = "interpreter", which is not in the Java runtime (T0007).
     ("plsql", "with the answers", "as the interpreter of PL/SQL is not in the Java runtime"),
-    // The same, and CALL of a procedure whose IN parameter keeps its value: JDBC gives NULL (as call.cbl).
+    // The same.
     ("stored", "with the answers", "as the interpreter of PL/SQL is not in the Java runtime"),
-    ("stored", "with the database", "not supported in Java: what CALL leaves in the bind variable 1"),
     // Its SQL is in the stored subprograms and packages, which the interpreter keeps: not in Java with the answers.
     ("storedsql", "with the answers", "as the interpreter of PL/SQL is not in the Java runtime"),
     // Its overloads are of the interpreter of PL/SQL: not in Java with the answers.
@@ -250,8 +249,6 @@ const REFUSED_IN_JAVA: &[(&str, &str, &str)] = &[
     // TIMESTAMP and INTERVAL columns into characters: the JDBC driver writes them itself, not with the NLS
     // formats of the session as Oracle does for Pro*COBOL (Programmer's Guide 23, 4.12).
     ("datetime", "with the database", "not supported in Java: the column 2 of the type TIMESTAMP into characters"),
-    // The JDBC driver gives NULL for an IN parameter of CALL, which keeps its value through OCI.
-    ("call", "with the database", "not supported in Java: what CALL leaves in the bind variable 1"),
     // A CHARF host table as the argument of a routine, which Oracle refuses for a PL/SQL table of VARCHAR2 (Programmer's Guide 10.2,
     // 6-11, Table 6-1), but not as the JDBC driver binds it.
     ("calldemo-charf", "with the database", "not supported in Java: a host table of CHARF"),
@@ -6404,8 +6401,8 @@ fn a_varchar_with_a_short_length_field_usq096_t0634() {
 ///
 /// A VARRAW whose length field is less than its data, as an argument of a procedure: with an IN parameter it keeps all of its data, also
 /// with a length of 0; with IN OUT its rest is USQ078. The direction is asked before the block runs (`raw_reads` of to_database.rs), by
-/// compiling it only (PL/SQL Packages and Types Reference 19, GUID-9723D6EA), in a block with a host table too (`table_reads`). Java
-/// refuses an IN argument of CALL, as the driver does not tell NULL from a value which stays (`calledBack`).
+/// compiling it only (PL/SQL Packages and Types Reference 19, GUID-9723D6EA), in a block with a host table too (`table_reads`). Java asks it for
+/// each argument of CALL which has a value (`parametersOfCall`).
 #[test]
 #[ignore = "needs an Oracle database: set COBALTITE_ORACLE, see tools/oracle-test.sh"]
 fn a_raw_in_a_block_or_call_t0526() {
@@ -6465,7 +6462,6 @@ fn a_raw_in_a_block_or_call_t0526() {
                             "    EXEC SQL PREPARE S FROM :Q END-EXEC.",
                             "    EXEC SQL EXECUTE S USING :G, :V, :N END-EXEC.",
                         ],
-                        // The number is written in it: the JDBC driver gives an IN parameter of CALL back as NULL, which Java refuses.
                         "call" if n == 5 => vec!["    EXEC SQL CALL CBL_T0526P(:G, :V, 5) END-EXEC."],
                         "call" if n == 2 => vec!["    EXEC SQL CALL CBL_T0526P(:G, :V, 2) END-EXEC."],
                         "call" => vec!["    EXEC SQL CALL CBL_T0526P(:G, :V, 4) END-EXEC."],
@@ -6548,7 +6544,6 @@ fn a_raw_in_a_block_or_call_t0526() {
                 jobs.push(Box::new(move || {
                     let o = ways(&source, java, None);
                     let refusal = match (procedure, how) {
-                        ("R", "call") if java => Some("not supported in Java: what CALL leaves in the bind variable 1"),
                         // Asked of the database beside a host table too (`table_reads`).
                         ("R", _) => None,
                         _ => Some("USQ078 unspecified.sql.varraw-rest"),
@@ -9329,6 +9324,9 @@ fn prepare_of_a_block_without_a_connection_3_1() {
     fs::remove_dir_all(&work).unwrap();
 }
 
+/// The tests which make a package DBMS_SQL in the schema of CBL_PLAIN do not run at the same time.
+static PLAIN_DBMS_SQL: Mutex<()> = Mutex::new(());
+
 /// PREPARE has the database parse the text (Pro*COBOL Programmer's Guide 10.2, 9-14). JDBC has no call for that, so Java does it by
 /// DBMS_SQL.PARSE. A user who cannot call DBMS_SQL is told so where the PREPARE runs, and no SQLCODE of the block of the runtime comes
 /// to the program: here a package of the schema of CBL_PLAIN (tools/oracle-pdb.sh) hides that of SYS. OCI needs no package: 0 by run
@@ -9336,6 +9334,7 @@ fn prepare_of_a_block_without_a_connection_3_1() {
 #[test]
 #[ignore = "needs an Oracle database: set COBALTITE_ORACLE, see tools/oracle-test.sh"]
 fn prepare_in_java_needs_dbms_sql_9_14() {
+    let _alone = PLAIN_DBMS_SQL.lock().unwrap_or_else(|e| e.into_inner());
     let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("oracle-no-dbms-sql-{}", std::process::id()));
     fs::create_dir_all(&work).unwrap();
     let native = native::options().unwrap_or_else(|why| panic!("{why}"));
@@ -9650,6 +9649,8 @@ struct Shows {
     statements: Vec<String>,
     out: String,
     why: Option<&'static str>,
+    /// The message which stops Java before `out`, where run and the compiled program show it.
+    java: Option<&'static str>,
     /// The programs after it in its source.
     others: &'static str,
 }
@@ -9657,7 +9658,7 @@ struct Shows {
 impl Shows {
     fn new(name: &'static str, args: &'static [&'static str], statements: &str, out: &str) -> Shows {
         let statements = statements.lines().map(|l| l.trim_end().to_string()).filter(|l| !l.is_empty()).collect();
-        Shows { name, args, statements, out: out.to_string(), why: None, others: "" }
+        Shows { name, args, statements, out: out.to_string(), why: None, java: None, others: "" }
     }
     fn followed_by(self, others: &'static str) -> Shows {
         Shows { others, ..self }
@@ -9665,14 +9666,22 @@ impl Shows {
     fn stops(self, why: &'static str) -> Shows {
         Shows { why: Some(why), ..self }
     }
+    fn stops_java(self, why: &'static str) -> Shows {
+        Shows { java: Some(why), ..self }
+    }
 }
 
 /// What is wrong with these programs at the database `at` in `set`.
 fn shown_wrong(folder: &str, set: &str, at: &str, data: &[&str], programs: &[Shows], jars: &[PathBuf]) -> Vec<String> {
+    shown_wrong_by("database", folder, set, at, data, programs, jars)
+}
+
+/// `shown_wrong` with this `plsql` of `[database]`.
+fn shown_wrong_by(plsql: &str, folder: &str, set: &str, at: &str, data: &[&str], programs: &[Shows], jars: &[PathBuf]) -> Vec<String> {
     let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("oracle-{folder}-{set}-{}", std::process::id()));
     fs::create_dir_all(&work).unwrap();
     let database = work.join("database.toml");
-    fs::write(&database, format!("format = 1\nenvironment = {{ NLS_LANG = \"AMERICAN_AMERICA.{set}\" }}\n\n[database]\nkind = \"oracle:23\"\nconnect = \"{at}\"\nplsql = \"database\"\n")).unwrap();
+    fs::write(&database, format!("format = 1\nenvironment = {{ NLS_LANG = \"AMERICAN_AMERICA.{set}\" }}\n\n[database]\nkind = \"oracle:23\"\nconnect = \"{at}\"\nplsql = \"{plsql}\"\n")).unwrap();
     let mut wrong = Vec::new();
     for p in programs {
         let source = work.join(format!("{}.cbl", p.name));
@@ -9693,15 +9702,16 @@ fn shown_wrong(folder: &str, set: &str, at: &str, data: &[&str], programs: &[Sho
         let java = java_one_with(p.name, &source, &args, &database, &work, None, jars).unwrap_or_else(|e| panic!("{}: {e}", p.name));
         let executed = Command::new(&program).env("COBALTITE_INPUT", &database).current_dir(&work).output().unwrap();
         for (how, o) in [("run", ran), ("java", java), ("compiled", executed)] {
-            let out = &p.out;
+            let refused = p.java.filter(|_| how == "java");
+            let (out, why) = (if refused.is_some() { "" } else { &p.out }, refused.or(p.why));
             let errors = String::from_utf8_lossy(&o.stderr);
             // A warning is only of a point which the arguments accept.
-            let ended = match p.why {
+            let ended = match why {
                 Some(why) => !o.status.success() && errors.contains(why),
                 None => o.status.success() && errors.lines().filter(|l| !l.trim().is_empty()).all(|l| p.args.iter().any(|a| a.split_once('=').is_some_and(|(code, _)| l.contains(code)))),
             };
             if !ended || String::from_utf8_lossy(&o.stdout) != format!("BEFORE\n{out}") {
-                wrong.push(format!("{} {how}, expected\n{out}{}\nbut\n{}", p.name, p.why.unwrap_or(""), shown(&o)));
+                wrong.push(format!("{} {how}, expected\n{out}{}\nbut\n{}", p.name, why.unwrap_or(""), shown(&o)));
             }
         }
     }
@@ -10905,4 +10915,301 @@ fn constants_and_letters_with_the_database_guid_0499c071_8_12() {
     }
     assert!(wrong.is_empty(), "{}", wrong.join("\n\n"));
     let _ = fs::remove_dir_all(&work);
+}
+
+/// The items of the rows of design/cases/procobol-calls-and-nulls.tsv at a database.
+const CALL_ITEMS: [&str; 27] = [
+    "01 V PIC X(4) VALUE \"zz\".",
+    "01 I PIC S9(4) COMP VALUE 0.",
+    "01 N PIC S9(4) COMP VALUE 7.",
+    "01 M PIC S9(4) COMP VALUE 5.",
+    "01 DT PIC X(30) VALUE \"zz\".",
+    "01 NT PIC N(4).",
+    "01 C3 PIC S9(3)V99 COMP-3 VALUE 0.",
+    "01 D9 PIC S9(3)V99 VALUE 0.",
+    "01 C5 PIC S9(9) COMP-5 VALUE 0.",
+    "01 VC PIC X(4) VARYING.",
+    "01 R2 PIC X(2).",
+    "    EXEC SQL VAR R2 IS RAW(2) END-EXEC.",
+    "01 VR.",
+    "   05 VR-LEN PIC S9(4) COMP-5 VALUE 2.",
+    "   05 VR-ARR PIC X(2).",
+    "    EXEC SQL VAR VR IS VARRAW(2) END-EXEC.",
+    "01 TS.",
+    "   05 T PIC X(4) OCCURS 2 VALUE \"zz\".",
+    "   05 TI PIC S9(4) COMP OCCURS 2 VALUE 0.",
+    "01 LOC SQL-CLOB.",
+    "01 CUR SQL-CURSOR.",
+    "01 TY PIC S9(9) COMP VALUE 1.",
+    "01 LE PIC S9(9) COMP VALUE 4.",
+    "01 Q PIC X(60).",
+    "01 STMT PIC X(600).",
+    "01 E PIC -(5)9.",
+    "01 E2 PIC -(3)9.99.",
+];
+
+/// CREATE OR REPLACE of the units `units`, each with its text.
+fn makes(units: &[&str]) -> String {
+    let mut out = String::new();
+    for text in units {
+        out += "    MOVE SPACES TO STMT.\n    STRING\n";
+        let mut rest = *text;
+        while !rest.is_empty() {
+            let (one, more) = rest.split_at(rest.len().min(50));
+            out += &format!("      \"{one}\"\n");
+            rest = more;
+        }
+        out += "      DELIMITED BY SIZE INTO STMT.\n    EXEC SQL EXECUTE IMMEDIATE :STMT END-EXEC.\n    IF SQLCODE NOT = 0 DISPLAY SQLERRMC.\n";
+    }
+    out
+}
+
+/// PREPARE of `text`, and `how`, EXECUTE S1 or OPEN C1, USING `using`.
+fn prepared_call(text: &str, how: &str, using: &str) -> String {
+    format!("    MOVE \"{text}\" TO Q.\n    EXEC SQL PREPARE S1 FROM :Q END-EXEC.\n    EXEC SQL DECLARE C1 CURSOR FOR S1 END-EXEC.\n    EXEC SQL {how} USING {using} END-EXEC.\n")
+}
+
+/// PREPARE of `text`, and an ANSI descriptor with the DATA of V for each of its `items` place-holders.
+fn prepared_with_descriptor(text: &str, items: usize) -> String {
+    let mut out = format!("    MOVE \"{text}\" TO Q.\n    EXEC SQL PREPARE S1 FROM :Q END-EXEC.\n    EXEC SQL DECLARE C1 CURSOR FOR S1 END-EXEC.\n    EXEC SQL ALLOCATE DESCRIPTOR 'D' END-EXEC.\n    EXEC SQL SET DESCRIPTOR 'D' COUNT = {items} END-EXEC.\n");
+    for n in 1..=items {
+        out += &format!("    EXEC SQL SET DESCRIPTOR 'D' VALUE {n} TYPE = :TY,\n      LENGTH = :LE, INDICATOR = :I, DATA = :V END-EXEC.\n");
+    }
+    out
+}
+
+/// Shows V, N, M, I and SQLCODE.
+const SHOW_CALL: &str = "
+    DISPLAY \"[\" V \"]\" WITH NO ADVANCING.
+    MOVE N TO E. DISPLAY E WITH NO ADVANCING.
+    MOVE M TO E. DISPLAY E WITH NO ADVANCING.
+    MOVE I TO E. DISPLAY E WITH NO ADVANCING.
+    MOVE SQLCODE TO E. DISPLAY E.";
+
+/// The message for a CHARF which a CALL gives a value, in Java (`CobolDatabase.refuseCharfGiven`), with what to write.
+const CHARF_OF_CALL: &str = "for which the JDBC driver has no CHAR bind of a size in bytes; write the block BEGIN ...; END; in its place";
+const DESCRIPTOR_OF_CALL: &str = "a CALL with a descriptor or an SQLDA which gives the place-holder :A a value, or may give it one: name the host variables in USING";
+/// A CALL whose text has a function which only SQL has, as DECODE (PCN-072): the question, a block of PL/SQL, has PLS-00204, and the CALL of
+/// SQL takes it. Refused before the CALL runs, with CASE as the remedy, as measured at Oracle Database Free 23.26.4
+/// (design/probes/procobol-calls/call-parse.txt).
+const DESCRIPTOR_OF_CALL_SQL_ONLY: &str = "a CALL with a descriptor or an SQLDA whose text has a function which only SQL has, as DECODE, so that the database does not tell its parameters: write the function in PL/SQL, as CASE for DECODE, and name the host variables in USING";
+const UNKNOWN_SQL_ONLY: &str = "not supported in Java: whether CALL gives the bind variable 1 a value, which the database does not tell, as its text has a function which only SQL has, as DECODE: write the function in PL/SQL, as CASE for DECODE";
+const CHARF_SQL_ONLY: &str = "for which the JDBC driver has no CHAR bind of a size in bytes; write the function in PL/SQL, as CASE for DECODE, and write the block BEGIN ...; END; in its place";
+const SQL_ONLY_READ: &str = "not supported with a database yet: whether the CALL only reads a host variable, which the database does not tell, as its text has a function which only SQL has, as DECODE: write the function in PL/SQL, as CASE for DECODE";
+
+/// A CALL in dynamic SQL is the CALL of EXEC SQL (Pro*COBOL Programmer's Guide 10.2, 6-16, 9-22): what the database gives goes to the host variables
+/// of USING, by EXECUTE and by OPEN (11-22); and a host variable of a parameter IN keeps its value. By run, compiled and in Java, which asks the
+/// database for the parameter before the CALL. With both PICX; `precall` of tests/oracle has more, with the answers and the interpreter too.
+#[test]
+#[ignore = "needs an Oracle database: set COBALTITE_ORACLE, see tools/oracle-test.sh"]
+fn a_prepared_call_with_the_database_6_16_9_22() {
+    const VARCHAR2: &[&str] = &["--precompiler-option", "PICX=VARCHAR2"];
+    const ANSI: &[&str] = &["--precompiler-option", "DYNAMIC=ANSI"];
+    let at = std::env::var("COBALTITE_ORACLE").expect("COBALTITE_ORACLE is the connect string of the database");
+    let start = makes(&[
+        "CREATE OR REPLACE PROCEDURE CBL_PD_SET(A OUT VARCHAR2) IS BEGIN A := 'new'; END;",
+        "CREATE OR REPLACE PROCEDURE CBL_PD_IN(A VARCHAR2) IS BEGIN NULL; END;",
+        "CREATE OR REPLACE PROCEDURE CBL_PD_ADD(A IN OUT VARCHAR2) IS BEGIN A := RTRIM(A) || 'x'; END;",
+        "CREATE OR REPLACE PROCEDURE CBL_PD_KEEP(A IN OUT VARCHAR2) IS BEGIN NULL; END;",
+        "CREATE OR REPLACE PROCEDURE CBL_PD_LONG(A OUT VARCHAR2) IS BEGIN A := 'abcdefg'; END;",
+        "CREATE OR REPLACE PROCEDURE CBL_PD_NUL(A OUT NUMBER) IS BEGIN A := NULL; END;",
+        "CREATE OR REPLACE PROCEDURE CBL_PD_NUM(A OUT NUMBER) IS BEGIN A := 1.555; END;",
+        "CREATE OR REPLACE PROCEDURE CBL_PD_N(A NUMBER, B OUT NUMBER) IS BEGIN B := A + 1; END;",
+        "CREATE OR REPLACE PROCEDURE CBL_PD_TWO(A OUT NUMBER, B OUT NUMBER) IS BEGIN A := 1; B := 2; END;",
+        "CREATE OR REPLACE PROCEDURE CBL_PD_LIT(A OUT NUMBER, B VARCHAR2) IS BEGIN A := 1; END;",
+        "CREATE OR REPLACE PROCEDURE CBL_PD_DEC(A NUMBER, B OUT VARCHAR2) IS BEGIN B := 'new'; END;",
+        "CREATE OR REPLACE PROCEDURE CBL_PD_IN2(A NUMBER, B VARCHAR2) IS BEGIN NULL; END;",
+        "CREATE OR REPLACE PROCEDURE CBL_PD_RAWIN(A NUMBER, B RAW) IS BEGIN NULL; END;",
+        "CREATE OR REPLACE PACKAGE CBL_PD_K AS TYPE R IS RECORD (A NUMBER); TYPE S IS REF CURSOR RETURN R; PROCEDURE STRONG(N NUMBER, C IN OUT S); PROCEDURE STRONG_OUT(N OUT NUMBER, C OUT S); PROCEDURE WEAK(N NUMBER, C IN OUT SYS_REFCURSOR); END;",
+        "CREATE OR REPLACE PACKAGE BODY CBL_PD_K AS PROCEDURE STRONG(N NUMBER, C IN OUT S) IS BEGIN OPEN C FOR SELECT N FROM DUAL; END; PROCEDURE STRONG_OUT(N OUT NUMBER, C OUT S) IS BEGIN N := 9; OPEN C FOR SELECT 1 FROM DUAL; END; PROCEDURE WEAK(N NUMBER, C IN OUT SYS_REFCURSOR) IS BEGIN OPEN C FOR SELECT N FROM DUAL; END; END;",
+        "CREATE OR REPLACE PROCEDURE CBL_PD_DATE(A OUT DATE) IS BEGIN A := DATE '2024-01-31'; END;",
+        "CREATE OR REPLACE PROCEDURE CBL_PD_RAW(A OUT RAW) IS BEGIN A := HEXTORAW('4142'); END;",
+        "CREATE OR REPLACE PROCEDURE CBL_PD_LOB(A CLOB, B OUT NUMBER) IS BEGIN B := DBMS_LOB.GETLENGTH(A); END;",
+        "CREATE OR REPLACE FUNCTION CBL_PD_F(A NUMBER) RETURN NUMBER IS BEGIN RETURN A * 2; END;",
+    ]);
+    let program = |name: &'static str, args: &'static [&'static str], statements: String, out: &str| Shows::new(name, args, &format!("{start}{statements}"), out);
+    let row = |name: &'static str, args: &'static [&'static str], statements: String, out: &str| program(name, args, statements + SHOW_CALL, out);
+    let descriptor = |text: &str, how: &str| format!("{}    EXEC SQL {how} USING DESCRIPTOR 'D' END-EXEC.\n", prepared_with_descriptor(text, 1));
+    let with_cursor = |name: &str| format!("    EXEC SQL ALLOCATE :CUR END-EXEC.\n    EXEC SQL CALL CBL_PD_K.{name}(:N, :CUR) END-EXEC.\n    IF SQLCODE = 0 EXEC SQL FETCH :CUR INTO :M END-EXEC.\n");
+    let new = "[new ]     7     5     0     0\n";
+    let kept = "[zz  ]     7     5     0     0\n";
+    let no_name = "[zz  ]     7     5     0 -6576\n";
+    let programs = [
+        // PICX=CHARF, the default. PCN-002, PCN-009, PCN-029.
+        row("pcn-002-charf", &[], prepared_call("CALL CBL_PD_SET(:A)", "EXECUTE S1", ":V:I"), new).stops_java(CHARF_OF_CALL),
+        row("pcn-009-charf", &[], prepared_call("CALL CBL_PD_SET(:A)", "OPEN C1", ":V:I"), new).stops_java(CHARF_OF_CALL),
+        row("pcn-029-static", &[], "    EXEC SQL CALL CBL_PD_SET(:V:I) END-EXEC.\n".into(), new).stops_java(CHARF_OF_CALL),
+        row("pcn-029-in-out", &[], "    EXEC SQL CALL CBL_PD_ADD(:V:I) END-EXEC.\n".into(), "[zzx ]     7     5     0     0\n").stops_java(CHARF_OF_CALL),
+        // PCN-030: the remedy.
+        row("pcn-030-static", &[], "    EXEC SQL EXECUTE BEGIN CBL_PD_SET(:V:I); END; END-EXEC.\n".into(), new),
+        row("pcn-030", &[], prepared_call("BEGIN CBL_PD_SET(:A); END;", "EXECUTE S1", ":V:I"), new),
+        // PCN-026, PCN-027: a parameter IN.
+        row("pcn-027", &[], prepared_call("CALL CBL_PD_IN(:A)", "EXECUTE S1", ":V:I"), kept),
+        row("pcn-027-open", &[], prepared_call("CALL CBL_PD_IN(:A)", "OPEN C1", ":V:I"), kept),
+        row("pcn-027-static", &[], "    EXEC SQL CALL CBL_PD_IN(:V:I) END-EXEC.\n".into(), kept),
+        row("pcn-026", &[], prepared_call("CALL CBL_PD_IN(:A)", "EXECUTE S1", ":N"), kept),
+        row("pcn-026-open", VARCHAR2, prepared_call("CALL CBL_PD_IN(:A)", "OPEN C1", ":V:I"), kept),
+        // PCN-028: NULL over a value; PCN-005.
+        row("pcn-028", &[], prepared_call("CALL CBL_PD_NUL(:A)", "EXECUTE S1", ":N:I"), "[zz  ]     7     5    -1     0\n"),
+        row("pcn-028-static", &[], "    EXEC SQL CALL CBL_PD_NUL(:N:I) END-EXEC.\n".into(), "[zz  ]     7     5    -1     0\n"),
+        program("pcn-028-1405", &[], format!("{}    MOVE SQLCODE TO E. DISPLAY E.", prepared_call("CALL CBL_PD_NUL(:A)", "EXECUTE S1", ":N")), " -1405\n"),
+        // PCN-023.
+        row("pcn-023", VARCHAR2, prepared_call("/* a */ call cbl_pd_set(:A) -- b", "EXECUTE S1", ":V:I"), new),
+        row("pcn-023-into", &[], prepared_call("call cbl_pd_f(:A)  into :B", "EXECUTE S1", ":N, :M"), "[zz  ]     7    14     0     0\n"),
+        // PCN-016, PCN-065: a descriptor with parameters IN; PCN-015, PCN-034: with OUT and IN OUT; PCN-032: a CALL which does not compile.
+        row("pcn-016", ANSI, descriptor("CALL CBL_PD_IN(:A)", "EXECUTE S1"), kept),
+        row("pcn-034-in", ANSI, descriptor("CALL CBL_PD_IN(:A)", "OPEN C1"), kept),
+        row("pcn-065", ANSI, descriptor("CALL CBL_PD_IN(UPPER(:A))", "EXECUTE S1"), kept),
+        row("pcn-015", ANSI, descriptor("CALL CBL_PD_SET(:A)", "EXECUTE S1"), "").stops(DESCRIPTOR_OF_CALL),
+        row("pcn-015-in-out", ANSI, descriptor("CALL CBL_PD_ADD(:A)", "EXECUTE S1"), "").stops(DESCRIPTOR_OF_CALL),
+        row("pcn-034-out", ANSI, descriptor("CALL CBL_PD_SET(:A)", "OPEN C1"), "").stops(DESCRIPTOR_OF_CALL),
+        row("pcn-065-into", ANSI, format!("{}    EXEC SQL EXECUTE S1 USING DESCRIPTOR 'D' END-EXEC.\n", prepared_with_descriptor("CALL CBL_PD_F(:A) INTO :B", 2)), "").stops("which gives the place-holder :B a value"),
+        row("pcn-032", ANSI, descriptor("CALL CBL_PD_NOSUCH(:A)", "EXECUTE S1"), no_name),
+        row("pcn-032-open", ANSI, descriptor("CALL CBL_PD_NOSUCH(:A)", "OPEN C1"), no_name),
+        row("pcn-032-value", VARCHAR2, "    EXEC SQL CALL CBL_PD_NOSUCH(:V:I) END-EXEC.\n".into(), no_name),
+        program("pcn-032-count", ANSI, format!("{}    IF SQLCODE < 0 DISPLAY \"FAILED\".", descriptor("CALL CBL_PD_IN(:A, 1)", "EXECUTE S1")), "FAILED\n"),
+        // PCN-071: a value beside a cursor variable, whose parameter is of a weak or a strong type; M has the row.
+        row("pcn-071-weak", &[], with_cursor("WEAK"), "[zz  ]     7     7     0     0\n"),
+        row("pcn-071-strong", &[], with_cursor("STRONG"), "[zz  ]     7     7     0     0\n"),
+        row("pcn-071-strong-out", &[], with_cursor("STRONG_OUT"), "[zz  ]     9     1     0     0\n"),
+        // PCN-072: a function which only SQL has, as DECODE, in a CALL: the question, a block of PL/SQL, has PLS-00204, so that the database
+        // does not tell the parameters. A descriptor, a value in Java, and a NULL text are refused before the CALL runs, with CASE as the
+        // remedy; with CASE the CALL runs, as at Oracle.
+        row("pcn-072-descriptor", ANSI, descriptor("CALL CBL_PD_DEC(DECODE(1, 1, 2), :A)", "EXECUTE S1"), "").stops(DESCRIPTOR_OF_CALL_SQL_ONLY),
+        row("pcn-072-descriptor-in", ANSI, descriptor("CALL CBL_PD_IN2(DECODE(1, 1, 2), :A)", "EXECUTE S1"), "").stops(DESCRIPTOR_OF_CALL_SQL_ONLY),
+        row("pcn-072-descriptor-case", ANSI, descriptor("CALL CBL_PD_IN2(CASE WHEN 1 = 1 THEN 2 END, :A)", "EXECUTE S1"), kept),
+        row("pcn-072-value", VARCHAR2, prepared_call("CALL CBL_PD_DEC(DECODE(1, 1, 2), :A)", "EXECUTE S1", ":V"), new).stops_java(UNKNOWN_SQL_ONLY),
+        row("pcn-072-value-case", VARCHAR2, prepared_call("CALL CBL_PD_DEC(CASE WHEN 1 = 1 THEN 2 END, :A)", "EXECUTE S1", ":V"), new),
+        row("pcn-072-charf", &[], prepared_call("CALL CBL_PD_DEC(DECODE(1, 1, 2), :A)", "EXECUTE S1", ":V"), new).stops_java(CHARF_SQL_ONLY),
+        row("pcn-072-charf-case", &[], "    EXEC SQL EXECUTE BEGIN CBL_PD_DEC(CASE WHEN 1 = 1 THEN 2 END,\n      :V:I); END; END-EXEC.\n".into(), new),
+        row("pcn-072-read", VARCHAR2, format!("    MOVE -1 TO I.\n{}", prepared_call("CALL CBL_PD_IN2(DECODE(1, 1, 2), :A)", "EXECUTE S1", ":V:I")), "").stops(SQL_ONLY_READ),
+        row("pcn-072-read-case", VARCHAR2, format!("    MOVE -1 TO I.\n{}", prepared_call("CALL CBL_PD_IN2(CASE WHEN 1 = 1 THEN 2 END, :A)", "EXECUTE S1", ":V:I")), "[zz  ]     7     5    -1     0\n"),
+        row("pcn-072-raw", &[], format!("    MOVE 1 TO VR-LEN.\n{}", prepared_call("CALL CBL_PD_RAWIN(DECODE(1, 1, 2), :A)", "EXECUTE S1", ":VR")), "").stops(SQL_ONLY_READ),
+        row("pcn-072-raw-case", &[], format!("    MOVE 1 TO VR-LEN.\n{}", prepared_call("CALL CBL_PD_RAWIN(CASE WHEN 1 = 1 THEN 2 END, :A)", "EXECUTE S1", ":VR")), kept),
+        // PCN-066: a literal at a parameter OUT, so that the CALL does not compile: its SQLCODE, by a descriptor, and in Java with a CHARF too.
+        program("pcn-066", ANSI, format!("{}    IF SQLCODE < 0 DISPLAY \"FAILED\".", descriptor("CALL CBL_PD_LIT(1, :A)", "EXECUTE S1")), "FAILED\n"),
+        program("pcn-066-open", ANSI, format!("{}    IF SQLCODE < 0 DISPLAY \"FAILED\".", descriptor("CALL CBL_PD_LIT(1, :A)", "OPEN C1")), "FAILED\n"),
+        program("pcn-066-charf", &[], format!("{}    IF SQLCODE < 0 DISPLAY \"FAILED\".", prepared_call("CALL CBL_PD_LIT(1, :A)", "EXECUTE S1", ":V")), "FAILED\n"),
+        program("pcn-066-static", &[], "    EXEC SQL CALL CBL_PD_LIT(1, :V) END-EXEC.\n    IF SQLCODE < 0 DISPLAY \"FAILED\".".into(), "FAILED\n"),
+        // PCN-067: a VARYING whose length field is 0, and the remedy.
+        program("pcn-067", VARCHAR2, format!("    MOVE 0 TO VC-LEN.\n{}    DISPLAY VC-LEN.", prepared_call("CALL CBL_PD_SET(:A)", "EXECUTE S1", ":VC")), "").stops("USQ096"),
+        program("pcn-067-length", VARCHAR2, format!("    MOVE 4 TO VC-LEN.\n{}    DISPLAY VC-LEN VC-ARR(1:3).", prepared_call("CALL CBL_PD_SET(:A)", "EXECUTE S1", ":VC")), "0003new\n"),
+        // PCN-012: one host variable for a parameter IN and one OUT has the value of the one OUT; for two OUT no page says which.
+        row("pcn-012", &[], prepared_call("CALL CBL_PD_N(:A,:B)", "EXECUTE S1", ":N, :N"), "[zz  ]     8     5     0     0\n"),
+        row("pcn-012-open", &[], prepared_call("CALL CBL_PD_N(:A,:B)", "OPEN C1", ":N, :N"), "[zz  ]     8     5     0     0\n"),
+        row("pcn-012-two", &[], prepared_call("CALL CBL_PD_TWO(:A,:B)", "EXECUTE S1", ":N, :N"), "").stops("USQ125"),
+        // PCN-008, PCN-013, PCN-014, PCN-021, PCN-022.
+        row("pcn-008", &[], prepared_call("CALL CBL_PD_F(:A) INTO :B", "EXECUTE S1", ":N"), "").stops("USQ123"),
+        row("pcn-013", &[], prepared_call("CALL CBL_PD_SET(:A)", "EXECUTE S1", ":T:TI"), "").stops("and blocks of PL/SQL; for a CALL write the block BEGIN ...; END; in its place"),
+        program("pcn-014", &[], format!("{}    DISPLAY \"[\" T(1) T(2) \"]\".", prepared_call("BEGIN CBL_PD_SET(:A); END;", "EXECUTE S1", ":T:TI")), "[new new ]\n"),
+        program("pcn-021", VARCHAR2, format!("{}    MOVE SQLERRD(3) TO E. DISPLAY E.", prepared_call("CALL CBL_PD_SET(:A)", "EXECUTE S1", ":V:I")), "").stops("USQ119"),
+        program("pcn-022", VARCHAR2, format!("{}    EXEC SQL FETCH C1 INTO :DT END-EXEC.", prepared_call("CALL CBL_PD_SET(:A)", "OPEN C1", ":V:I")), "").stops("as OPEN executed the statement of the cursor C1, which is no query"),
+        // PCN-037, PCN-038, PCN-039.
+        program(
+            "pcn-037",
+            VARCHAR2,
+            format!(
+                "{}    DISPLAY VC-LEN VC-ARR(1:3).\n{}    MOVE C3 TO E2. DISPLAY E2.\n    EXEC SQL EXECUTE S1 USING :D9 END-EXEC.\n    MOVE D9 TO E2. DISPLAY E2.\n    EXEC SQL EXECUTE S1 USING :C5 END-EXEC.\n    MOVE C5 TO E. DISPLAY E.\n{}    DISPLAY DT(1:9).\n{}    DISPLAY R2.\n    EXEC SQL EXECUTE S1 USING :VR END-EXEC.\n    MOVE VR-LEN TO E. DISPLAY E VR-ARR(1:2).",
+                prepared_call("CALL CBL_PD_SET(:A)", "EXECUTE S1", ":VC").replace("    MOVE \"CALL", "    MOVE 4 TO VC-LEN.\n    MOVE \"CALL"),
+                again("CALL CBL_PD_NUM(:A)", ":C3"),
+                again("CALL CBL_PD_DATE(:A)", ":DT"),
+                again("CALL CBL_PD_RAW(:A)", ":R2")
+            ),
+            "0003new\n   1.55\n   1.56\n     1\n31-JAN-24\nAB\n     2AB\n",
+        ),
+        program("pcn-037-picn", &[], format!("{}    IF NT = N\"new\" DISPLAY \"national\".", prepared_call("CALL CBL_PD_SET(:A)", "EXECUTE S1", ":NT")), "national\n"),
+        row("pcn-038", VARCHAR2, prepared_call("CALL CBL_PD_LONG(:A)", "EXECUTE S1", ":V:I"), "[abcd]     7     5     7     0\n"),
+        row("pcn-038-charf", &[], prepared_call("CALL CBL_PD_LONG(:A)", "EXECUTE S1", ":V:I"), "").stops("USQ051").stops_java(CHARF_OF_CALL),
+        row("pcn-039", &[], format!("    EXEC SQL ALLOCATE :LOC END-EXEC.\n    EXEC SQL SELECT TO_CLOB('abc') INTO :LOC FROM DUAL END-EXEC.\n{}", prepared_call("CALL CBL_PD_LOB(:A, :B)", "EXECUTE S1", ":LOC, :N")), "[zz  ]     3     5     0     0\n"),
+        // PCN-052, PCN-053.
+        program(
+            "pcn-052",
+            VARCHAR2,
+            "    MOVE -1 TO TI(2).\n    EXEC SQL EXECUTE BEGIN CBL_PD_IN(:T:TI(2));\n      CBL_PD_KEEP(:T:TI(1)); END; END-EXEC.\n    DISPLAY \"[\" T(1) T(2) \"]\".".into(),
+            "[zz      ]\n",
+        ),
+        row("pcn-053", &[], "    MOVE -1 TO I.\n    EXEC SQL EXECUTE BEGIN CBL_PD_IN(:V:I); END; END-EXEC.\n".into(), "[zz  ]     7     5    -1     0\n"),
+        row("pcn-053-number", VARCHAR2, "    MOVE -1 TO I.\n    EXEC SQL CALL CBL_PD_IN(:N:I) END-EXEC.\n".into(), "[zz  ]     7     5    -1     0\n"),
+        // PCN-050.
+        program("pcn-050", VARCHAR2, "    MOVE SPACES TO V.\n    EXEC SQL EXECUTE BEGIN CBL_PD_KEEP(:V); END; END-EXEC.\n    MOVE SQLCODE TO E. DISPLAY E.".into(), " -1405\n"),
+    ];
+    let jars = [ojdbc()];
+    let mut wrong = shown_wrong("prepared-call", "AL32UTF8", &at, &CALL_ITEMS, &programs, &jars);
+    // PCN-020: plsql = "mock" has the blocks and the stored units of the program, so these come from the database; the procedures are there.
+    let by_mock = [Shows::new("pcn-020", VARCHAR2, &(prepared_call("CALL CBL_PD_SET(:A)", "EXECUTE S1", ":V:I") + SHOW_CALL), new)];
+    wrong.extend(shown_wrong_by("mock", "prepared-call-mock", "AL32UTF8", &at, &CALL_ITEMS, &by_mock, &jars));
+    assert!(wrong.is_empty(), "{}", wrong.join("\n\n"));
+}
+
+/// `prepared_call` of another text, whose cursor is declared already.
+fn again(text: &str, using: &str) -> String {
+    prepared_call(text, "EXECUTE S1", using).replace("    EXEC SQL DECLARE C1 CURSOR FOR S1 END-EXEC.\n", "")
+}
+
+/// A database which does not tell the parameters of a CALL, or tells it wrong (Pro*COBOL Programmer's Guide 10.2, 6-16, 9-23): a package DBMS_SQL in the
+/// schema of CBL_PLAIN hides that of SYS, which the question uses, as for a user without the right to execute it. It is made after PREPARE, which
+/// needs that of SYS in Java. With `NONE` no question can be asked; with `DOUBT` one with an expression fails, though the CALL compiles; with `LIAR`
+/// each fails but `BEGIN NULL; END;`, as where the procedure is made between the question and the CALL. By run, compiled and in Java: a descriptor is
+/// refused before the CALL runs, and with `LIAR` after it, as is a value in Java.
+#[test]
+#[ignore = "needs an Oracle database: set COBALTITE_ORACLE, see tools/oracle-test.sh"]
+fn parameters_of_a_call_which_the_database_does_not_tell_9_23() {
+    const VARCHAR2: &[&str] = &["--precompiler-option", "PICX=VARCHAR2"];
+    const ANSI: &[&str] = &["--precompiler-option", "DYNAMIC=ANSI"];
+    const NOT_TOLD: &str = "not supported in Java: whether CALL gives the bind variable 1 a value, which the database does not tell, as where the user may not call DBMS_SQL: write the block BEGIN ...; END; in its place";
+    let _alone = PLAIN_DBMS_SQL.lock().unwrap_or_else(|e| e.into_inner());
+    let at = std::env::var("COBALTITE_ORACLE").expect("COBALTITE_ORACLE is the connect string of the database");
+    let start = format!(
+        "    EXEC SQL COMMIT WORK RELEASE END-EXEC.\n    MOVE \"CBL_PLAIN\" TO USR PWD.\n    EXEC SQL CONNECT :USR IDENTIFIED BY :PWD END-EXEC.\n    EXEC SQL EXECUTE IMMEDIATE 'DROP PACKAGE DBMS_SQL'\n      END-EXEC.\n{}",
+        makes(&[
+            "CREATE OR REPLACE PROCEDURE CBL_PQ_SET(A OUT VARCHAR2) IS BEGIN A := 'new'; END;",
+            "CREATE OR REPLACE PROCEDURE CBL_PQ_IN(A VARCHAR2) IS BEGIN NULL; END;",
+            "CREATE OR REPLACE PROCEDURE CBL_PQ_ADD(A IN OUT VARCHAR2) IS BEGIN A := RTRIM(A) || 'x'; END;",
+        ])
+    );
+    let none = makes(&["CREATE OR REPLACE PACKAGE DBMS_SQL AS N NUMBER; END;"]);
+    // Its PARSE fails with ORA-06550 where `fails` holds for the text T.
+    let package = |fails: &str| {
+        makes(&[
+            "CREATE OR REPLACE PACKAGE DBMS_SQL AS NATIVE CONSTANT INTEGER := 1; FUNCTION OPEN_CURSOR RETURN INTEGER; PROCEDURE PARSE(C INTEGER, T VARCHAR2, L INTEGER); PROCEDURE CLOSE_CURSOR(C IN OUT INTEGER); END;",
+            &format!("CREATE OR REPLACE PACKAGE BODY DBMS_SQL AS FUNCTION OPEN_CURSOR RETURN INTEGER IS BEGIN RETURN 1; END; PROCEDURE PARSE(C INTEGER, T VARCHAR2, L INTEGER) IS BEGIN IF {fails} THEN EXECUTE IMMEDIATE 'BEGIN NOT_THERE; END;'; END IF; END; PROCEDURE CLOSE_CURSOR(C IN OUT INTEGER) IS BEGIN C := NULL; END; END;"),
+        ])
+    };
+    let doubt = package("INSTR(T, '''0''') + INSTR(T, 'TO_CHAR(0)') > 0");
+    let liar = package("INSTR(T, 'BEGIN NULL;') = 0");
+    let end = format!("{SHOW_CALL}\n    EXEC SQL EXECUTE IMMEDIATE 'DROP PACKAGE DBMS_SQL'\n      END-EXEC.");
+    let descriptor = |text: &str, own: &str, how: &str| format!("{start}{}{own}    EXEC SQL {how} USING DESCRIPTOR 'D' END-EXEC.\n{end}", prepared_with_descriptor(text, 1));
+    let of_static = |own: &str, statement: &str| format!("{start}{own}    EXEC SQL {statement} END-EXEC.\n{end}");
+    let prepared = |text: &str| {
+        let text = prepared_call(text, "EXECUTE S1", ":V:I");
+        let (prepare, execute) = text.split_at(text.find("    EXEC SQL EXECUTE S1").unwrap());
+        format!("{start}{prepare}{none}{execute}{end}")
+    };
+    let new = "[new ]     7     5     0     0\n";
+    let kept = "[zz  ]     7     5     0     0\n";
+    let ran = |remedy: &str| format!("not supported: what the CALL gave its parameters, as the database compiled it when it ran, but not when it was asked: {remedy}; the CALL was executed: what it committed stays in the database, and its other changes are rolled back, as the program ends here without COMMIT");
+    let by_name: &'static str = Box::leak(ran("name the host variables in USING").into_boxed_str());
+    let by_block: &'static str = Box::leak(ran("write the block BEGIN ...; END; in its place").into_boxed_str());
+    let programs = [
+        Shows::new("pcn-060-out", ANSI, &descriptor("CALL CBL_PQ_SET(:A)", &none, "EXECUTE S1"), "").stops(DESCRIPTOR_OF_CALL),
+        Shows::new("pcn-060-in-out", ANSI, &descriptor("CALL CBL_PQ_ADD(:A)", &none, "EXECUTE S1"), "").stops(DESCRIPTOR_OF_CALL),
+        Shows::new("pcn-060-in", ANSI, &descriptor("CALL CBL_PQ_IN(:A)", &none, "EXECUTE S1"), "").stops(DESCRIPTOR_OF_CALL),
+        Shows::new("pcn-060-open", ANSI, &descriptor("CALL CBL_PQ_IN(:A)", &none, "OPEN C1"), "").stops(DESCRIPTOR_OF_CALL),
+        Shows::new("pcn-061-in", VARCHAR2, &of_static(&none, "CALL CBL_PQ_IN(:V:I)"), kept).stops_java(NOT_TOLD),
+        Shows::new("pcn-061-out", VARCHAR2, &of_static(&none, "CALL CBL_PQ_SET(:V:I)"), new).stops_java(NOT_TOLD),
+        Shows::new("pcn-061-charf", &[], &of_static(&none, "CALL CBL_PQ_IN(:V:I)"), kept).stops_java(CHARF_OF_CALL),
+        // The remedies: USING with host variables by run and compiled, the block in Java too.
+        Shows::new("pcn-062", VARCHAR2, &prepared("CALL CBL_PQ_SET(:A)"), new).stops_java(NOT_TOLD),
+        Shows::new("pcn-062-block", &[], &of_static(&none, "EXECUTE BEGIN CBL_PQ_SET(:V:I); END;"), new),
+        Shows::new("pcn-062-block-in", &[], &of_static(&none, "EXECUTE BEGIN CBL_PQ_IN(:V:I); END;"), kept),
+        Shows::new("pcn-063", ANSI, &descriptor("CALL CBL_PQ_NOSUCH(:A)", &none, "EXECUTE S1"), "").stops(DESCRIPTOR_OF_CALL),
+        Shows::new("pcn-065", ANSI, &descriptor("CALL CBL_PQ_IN(UPPER(:A))", &none, "EXECUTE S1"), kept),
+        Shows::new("pcn-064", ANSI, &descriptor("CALL CBL_PQ_SET(:A)", &liar, "EXECUTE S1"), "").stops(by_name),
+        Shows::new("pcn-064-value", VARCHAR2, &of_static(&liar, "CALL CBL_PQ_SET(:V:I)"), new).stops_java(by_block),
+        Shows::new("pcn-031", ANSI, &descriptor("CALL CBL_PQ_IN(:A)", &doubt, "EXECUTE S1"), "").stops(DESCRIPTOR_OF_CALL),
+        Shows::new("pcn-031-value", VARCHAR2, &of_static(&doubt, "CALL CBL_PQ_IN(:V:I)"), kept).stops_java(NOT_TOLD),
+        Shows::new("pcn-031-charf", &[], &of_static(&doubt, "CALL CBL_PQ_IN(:V:I)"), kept).stops_java(CHARF_OF_CALL),
+    ];
+    let wrong = shown_wrong("call-not-told", "AL32UTF8", &at, &CALL_ITEMS, &programs, &[ojdbc()]);
+    assert!(wrong.is_empty(), "{}", wrong.join("\n\n"));
 }

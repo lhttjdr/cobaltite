@@ -1,0 +1,73 @@
+form/operand	dialect/level	data/storage	way	today (main, tried or read)	after	rows (or none: reason)
+$file1, dd_file1	MF OC-4.1	literal, INPUT	run	refused: with $ ... tells nothing (probe c1)	00, reads dd_file1 target	MFN-006
+$file1, dd_file1	MF OC-4.1	literal, INPUT	compiled	refused: same text (study c1)	runs, same result	MFN-006
+$file1, dd_file1	MF OC-4.1	literal, INPUT	java	refused: same text (study c1)	runs, same result	MFN-006
+$file1, DD_file1	MF OC-4.1	literal, INPUT	run (unit read)	refused tells nothing	maps; dd_ before DD_; both differ refused (MFN-025)	MFN-006
+$file1, dd_file1 and $file1	MF OC-4.1	literal, INPUT	run (unit)	refused tells nothing	dd_file1 before $file1	MFN-010
+$file1, only $file1	MF OC-4.1	literal, INPUT	run/compiled/java	refused tells nothing	maps $file1 value	MFN-010
+$file1, only file1	MF OC-4.1	literal, INPUT	run/compiled/java	refused tells nothing (probe)	refused, new MFN-026 words (point)	MFN-026 (guard)
+$file1, only file1	MF VC-2.3-U2	literal, INPUT	run	runs file1 (probe)	unchanged (later version)	none: later versions look for file1, MFN-026 point
+$file1, no variable	MF OC-4.1	literal, INPUT	run/compiled/java	refused tells nothing (probe)	status 35, no file made	MFN-007
+$file1, no variable	MF OC-4.1	literal, I-O	run/java	refused tells nothing	status 35, no file made	MFN-007
+$file1, no variable	MF OC-4.1	literal, OUTPUT	run/java	refused tells nothing	status 35, no file made	MFN-007
+$file1, no variable	MF OC-4.1	literal, DELETE FILE	run/java	refused tells nothing	status 35, nothing deleted	MFN-007
+$file1, no variable	MF OC-4.1	literal, CBL_OPEN_FILE	run/java	refused tells nothing	refused: CALL CBL_OPEN_FILE of a name which the mapping of file names gives no place, which is no file	MFN-007
+$file1, no variable	MF OC-4.1	indexed file, OPEN INPUT/OUTPUT	run/java	refused tells nothing	status 35, no file made	MFN-007
+$file1, empty dd_file1	MF OC-4.1	literal, INPUT	run (unit)	refused tells nothing	status 35 (empty is unset)	MFN-007
+$file1, dd_file1 list a;b	MF OC-4.1	literal, INPUT	run/compiled/java	refused tells nothing (probe)	refused, sentence of 2.3.5	MFN-008
+$file1, dd_file1 pipe <ls	MF OC-4.1	literal, INPUT	run/java	refused tells nothing (probe)	refused, sentence of 2.3.5	MFN-008
+$file1, dd_file1 &/a&/b	MF OC-4.1	literal, INPUT	run/java	refused tells nothing (probe)	refused, sentence of 2.3.5 (split index)	MFN-008
+$file1, $file1 list/pipe/&	MF OC-4.1	literal, INPUT	run/java	refused tells nothing	refused, sentence of 2.3.5	MFN-008
+$ alone	MF OC-4.1	literal, INPUT	run/compiled/java	refused tells nothing (probe)	refused, new MFN-027 words	MFN-027 (guard)
+$dir/f, dd_dir	MF OC-4.1	literal, INPUT	run/compiled/java	refused tells nothing (probe)	refused, new MFN-027 words	MFN-027 (guard)
+$dir/f with backslash on Windows	MF OC-4.1 Windows	literal, INPUT	run (unit read)	refused tells nothing	refused, new MFN-027 words	MFN-027 (guard)
+x/$y, dd_x or not	MF OC-4.1	literal, INPUT/OUTPUT	run/java	refused tells nothing (probe)	$y stays; dd_x maps first element; without dd_x x/$y	MFN-009
+x$y, dd_x$y or not	MF OC-4.1	literal, INPUT	run (probe read)	name x$y, dd_x$y looked up (probe 35)	unchanged: only leading $ special	MFN-009
+$file.PNT, dd_file_PNT	MF OC-4.1	literal, INPUT	run (unit read)	refused tells nothing	maps by dd_file_PNT (period is _)	MFN-006 (period rule)
+x/$y, $y element	MF OC-4.1	literal, INPUT	compiled	refused tells nothing	read: same assigned_os_path as run	MFN-009
+$file1, dd_file1 on Windows	MF OC-4.1 Windows	literal, INPUT	run (unit read)	refused tells nothing	maps as on UNIX; $file1 has no separator	MFN-006
+EXTERNAL UT-Z, $Z	MF OC-4.1	literal, INPUT	run/java	refused: no variable of Z maps it (probe)	maps $Z	MFN-011
+EXTERNAL UT-Z, $Z and Z	MF OC-4.1	literal, INPUT	run/java	opens Z (probe)	$Z before Z	MFN-011
+EXTERNAL UT-Z, dd_Z and $Z	MF OC-4.1	literal, INPUT	run/java	opens dd_Z (read)	dd_Z before $Z	MFN-011
+EXTERNAL UT-Z, $Z	MF COBOL-3.2	literal, INPUT	run/compiled(read)/java no	refused: $filename environment variables (probe)	maps $Z; Java refuses 3.2 translation	MFN-011
+EXTERNAL UT-$Z, nothing maps	MF OC-4.1	literal, INPUT	run (unit read)	refused: hyphen nothing maps	unchanged: line 2 does not start with $; hyphen refusal	MFN-028
+dir/f, dd_dir=/a;/b;, file in b	MF OC-4.1	literal, INPUT	run/compiled/java	refused: several paths (probe c2)	/b/f	MFN-012
+dir/f, dd_dir=/a;/b;, file in none	MF OC-4.1	literal, INPUT	run/java	refused: several paths	35	MFN-012
+dir/f, dd_dir=/a;/b, file in b	MF OC-4.1	literal, INPUT	run/java	refused: several paths	/b/f	MFN-012
+dir/f, dd_dir=/a;/b;, file in cwd only	MF OC-4.1	literal, INPUT	run/java	refused: several paths (c12 at VC-2.3)	refused, MFN-035 words naming 2.3.1	MFN-035 (guard)
+dir/f, dd_dir=;/b, empty middle	MF OC-4.1	literal, INPUT	run/compiled/java	refused: several paths	refused: Object COBOL 4.1 gives current folder (not done here)	MFN-014 (still defect)
+dir/f, dd_dir=/a;/b; and COBDATA	MF OC-4.1	literal, INPUT	run/java	refused: several paths	list chosen, COBDATA not applied; absolute paths have separator	MFN-012
+F, dd_F=a;b (one element) and COBDATA	MF OC-4.1	literal, INPUT	run/java	refused: several paths	refused MFN-030 with 2.3.1/2.3.7 named	MFN-030 (guard)
+dir/f, dd_dir=/a;/b; ACU and COBDATA	MF OC-4.1 ACU	literal, INPUT	run	refused: several paths	refused, DIALECT ACU words with 2.3.1/2.3.7	MFN-030 (guard)
+dir/f, dd_dir list with .lbr	MF OC-4.1	literal, INPUT	run (unit read)	refused: several paths	refused: library .lbr not done here	none: Cobaltite limit, listed_values
+dir/f, dd_dir pipe <ls	MF OC-4.1	literal, INPUT	run (unit read)	refused: sets up a pipe ... not done here	unchanged	none: Cobaltite limit named in design
+dir/SUB/n, dd_dir and dd_SUB both lists	MF OC-4.1	literal, INPUT	run (unit read)	refused: several paths	only first element mapped: dd_SUB ignored, dd_dir list gives /a/SUB/n, /b/SUB/n	none: only the first element is mapped in Object COBOL 4.1; MFN-036 is for every-element versions
+dir/f, dd_dir=/a;/b;, OPEN OUTPUT file in b	MF OC-4.1	literal, OUTPUT	run/compiled/java	refused: several paths (probe)	/b/f written; /a/f not made	MFN-013
+dir/f, dd_dir=/a;/b;, OPEN OUTPUT file in none	MF OC-4.1	literal, OUTPUT	run/compiled/java	refused: several paths	/a/f made	MFN-013
+dir/f, dd_dir=/a;/b;, OPEN EXTEND file in b	MF OC-4.1	literal, EXTEND	run/compiled/java	refused: several paths	/b/f extended	MFN-013
+dir/f, dd_dir=/a;/b;, OPEN I-O file in b	MF OC-4.1	literal, I-O	run/compiled/java	refused: several paths	/b/f opened I-O	MFN-013
+dir/f, dd_dir=/a;/b;, list search in unit	MF OC-4.1	literal, Search	run (unit)	refused: several paths	output_searched(ObjectCobol)=Some(true): present path chosen when not searched	MFN-013
+$x, no variable	MF LEVEL-10	literal, INPUT	run/compiled(read)/java no	refused: name the product (probe)	status 35 (both sides)	MFN-007 (level 10)
+$file1, dd_file1	MF LEVEL-10	literal, INPUT	run	refused: name the product (probe)	both map it: runs	MFN-010 (level 10)
+$file1, $file1	MF LEVEL-10	literal, INPUT	run	refused: name the product (read)	both map it: runs	MFN-010 (level 10)
+EXTERNAL UT-Z, $Z	MF LEVEL-10	literal, INPUT	run	refused: hyphen no variable (probe)	both map $Z: runs	MFN-011 (level 10)
+$file1, dd_file1 list a;b	MF LEVEL-10	literal, INPUT	run	refused tells nothing	refused: name the product (3.2 single path against 4.1 list)	none: level 10 disagreement, tested in MFN-010 test
+$file1, dd_file1 a:b	MF COBOL-3.2	literal, INPUT	run	refused, sentence of p. 51 (probe)	unchanged	MFN-008 (3.2 side)
+$file1, dd_file1 pipe	MF COBOL-3.2	literal, INPUT	run	refused: pipe not done here (probe)	refused, sentence of p. 51	MFN-008 (3.2 side)
+$file1, dd_file1 list via $file1 set	MF COBOL-3.2	literal, INPUT	run (unit read)	refused: $file1 set	maps single path; list a:b refused sentence of p. 51	MFN-010 (3.2 side)
+EXTERNAL UT-Z, $Z and Z	MF COBOL-3.2	literal, INPUT	run	refused (probe)	$Z before Z	MFN-011 (3.2 side)
+$dir/f, $ alone	MF COBOL-3.2	literal, INPUT	run	refused: no file-name (existing test)	unchanged	MFN-027 (3.2 guard)
+$file1, only file1	MF COBOL-3.2	literal, INPUT	run	refused: as file1 is set (probe c15)	refused, new MFN-026 words	MFN-026 (3.2 guard)
+$file1 from a data item	MF OC-4.1	elementary WORKING-STORAGE item	run/compiled/java	refused tells nothing (same mapping)	same as literal; item value bytes mapped	MFN-006 (item)
+$file1 from a table element / REDEFINES / LINKAGE item	MF OC-4.1	table, redefined, LINKAGE	run (read)	refused tells nothing	same mapping: bytes of the name in IR; no branch on section/table/redefines	none: mapping takes the bytes of the name, ir/files.rs:772, runtime/files.rs:3719
+$file1 with dd_file1 a device (stdout)	MF OC-4.1	literal, INPUT	run (read)	refused tells nothing	device chosen after mapping, as 3.2	none: device rule unchanged, runtime/files.rs:3975
+any name form	MF all	any	check/lint/graph/format	no reader	no change	none: no analysis reads the mapping (grep over semantics, lint, graph, check, formatter)
+any name form	MF OC-4.1	literal, INPUT	Java 3.2 syntax	translation refuses 3.2 (study c18b)	unchanged: Java does not translate 3.2	none: COBOL 3.2 mapping not in Java (row MFN-010/011 java 4.1 only)
+$file1, dd_file1 / $file1 / no variable	MF:LEVEL-9 (and LEVEL-5)	literal, INPUT	run/java	refused: with $, of which the filename mapping of Object COBOL 4.1 tells nothing (2.3 of fhname) (probe4)	unchanged: same refusal, older branch of object_cobol_mapped; not status 35	MFN-050
+x/$y, dd_x	MF:LEVEL-9	literal, INPUT	run/java	refused: with $, of which the filename mapping of Object COBOL 4.1 tells nothing (2.3 of fhname) (probe4)	unchanged: same refusal	MFN-050
+dir/f, dd_dir=/a;/b;	MF:LEVEL-9	literal, INPUT	run/java	refused: whose environment variable for dir has several paths, /a;/b; (BKFHFHNAMES009) (probe4)	unchanged: same refusal, no list	MFN-051
+dir/f, dd_dir pipe <ls	MF:LEVEL-9	literal, INPUT	run (unit read)	refused: sets up a pipe ... not done here for Object COBOL 4.1	unchanged: same refusal	MFN-051
+EXTERNAL UT-Z, $Z only	MF:LEVEL-9	literal, INPUT	run/java	opens literal Z, status 35 (probe4)	unchanged: opens literal Z, $Z not looked at	MFN-052
+EXTERNAL UT-Z, Z only / $Z and Z	MF:LEVEL-9	literal, INPUT	run/java	maps Z (probe: 00 ZZZ with Z=f.txt, $Z=t.txt; $Z ignored)	unchanged: maps Z, plain variable only	MFN-053
+dir/f, dd_dir=/a;/b;, OPEN I-O file in none	MF OC-4.1	literal, I-O	run/compiled/java	refused: several paths (probe p6)	/a/f is made (2.3.1: I/O, OUTPUT or EXTEND)	MFN-013
+dir/f, dd_dir=/a;/b;, OPEN EXTEND file in none	MF OC-4.1	literal, EXTEND	run/compiled/java	refused: several paths (study c2; same mapping as INPUT/OUTPUT)	/a/f is made (2.3.1: I/O, OUTPUT or EXTEND creates in first path)	MFN-013

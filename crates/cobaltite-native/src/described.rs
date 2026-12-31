@@ -527,6 +527,8 @@ pub unsafe extern "C" fn cbl_described_call(
     }
     if how == RETURNS_NONE {
         let kind = ctx.kind(code_kind).clone();
+        ctx.undefined.defines(code, code_len);
+        ctx.has_given_code[caller as usize] = true;
         if let Err(w) = given::give("RETURN-CODE", &kind, bytes_mut(code, code_len), &Value::Number(return_code.unwrap_or(Decimal::new(0, 0)))) {
             ctx.fail(&text_of(w));
         }
@@ -542,7 +544,7 @@ pub unsafe extern "C" fn cbl_described_given(ctx: &mut Ctx, to: *mut u8, len: u6
     let kind = ctx.kind(kind).clone();
     // SAFETY: the item of the program which calls.
     let target = bytes_mut(to, len);
-    ctx.undefined.knows(to, len);
+    ctx.undefined.defines(to, len);
     if let Err(w) = given::give_in(&ctx.meta.texts[name as usize], &kind, target, &value, ctx.meta.source_encoding.as_deref()) {
         ctx.fail(&text_of(w));
     }

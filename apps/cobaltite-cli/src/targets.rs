@@ -18,6 +18,8 @@ pub enum Made {
     Marked(String),
     /// It begins with the first text and has the second one.
     Shape(String, &'static str),
+    /// Its first row, whole, is one of these: that of this version or of an earlier one.
+    Table(Vec<String>),
     /// A file of coverage.
     Coverage,
     /// An index of `export` and `find`, of any version.
@@ -38,6 +40,10 @@ impl Made {
             Made::Shape(start, inside) => {
                 let text = text();
                 text.starts_with(start) && text.contains(inside)
+            }
+            Made::Table(rows) => {
+                let text = text();
+                rows.iter().any(|row| text.starts_with(row))
             }
             Made::Coverage => is_coverage(found),
             Made::Index => serde_json::from_slice::<Value>(found).is_ok_and(|v| v["form"].is_u64() && v["runs"].is_u64() && v["files"].is_object()),

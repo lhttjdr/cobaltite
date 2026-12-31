@@ -1,0 +1,71 @@
+== cobaltite-runtime
+local-run: all places are taken; waiting
+   Compiling cobaltite-rules v0.1.0 (/home/demo/Workspaces/koopa-rs-t0614-hitachi-run/crates/cobaltite-rules)
+    Checking cobaltite-core v0.1.0 (/home/demo/Workspaces/koopa-rs-t0614-hitachi-run/crates/cobaltite-core)
+    Checking cobaltite-runtime v0.1.0 (/home/demo/Workspaces/koopa-rs-t0614-hitachi-run/crates/cobaltite-runtime)
+    Finished `dev` profile [optimized + debuginfo] target(s) in 46.49s
+== cobaltite-ir
+   Compiling cobaltite-core v0.1.0 (/home/demo/Workspaces/koopa-rs-t0614-hitachi-run/crates/cobaltite-core)
+    Checking cobaltite-copybooks v0.1.0 (/home/demo/Workspaces/koopa-rs-t0614-hitachi-run/crates/cobaltite-copybooks)
+    Checking cobaltite-kg v0.1.0 (/home/demo/Workspaces/koopa-rs-t0614-hitachi-run/crates/cobaltite-kg)
+    Checking cobaltite-plsql-base v0.1.0 (/home/demo/Workspaces/koopa-rs-t0614-hitachi-run/crates/cobaltite-plsql-base)
+    Checking cobaltite-mcs v0.1.0 (/home/demo/Workspaces/koopa-rs-t0614-hitachi-run/crates/cobaltite-mcs)
+    Checking cobaltite-cobol v0.1.0 (/home/demo/Workspaces/koopa-rs-t0614-hitachi-run/crates/cobaltite-cobol)
+    Checking cobaltite-semantics v0.1.0 (/home/demo/Workspaces/koopa-rs-t0614-hitachi-run/crates/cobaltite-semantics)
+   Compiling cobaltite-grammars v0.1.0 (/home/demo/Workspaces/koopa-rs-t0614-hitachi-run/crates/cobaltite-grammars)
+    Checking cobaltite-parser v0.1.0 (/home/demo/Workspaces/koopa-rs-t0614-hitachi-run/crates/cobaltite-parser)
+    Checking cobaltite-ir v0.1.0 (/home/demo/Workspaces/koopa-rs-t0614-hitachi-run/crates/cobaltite-ir)
+    Finished `dev` profile [optimized + debuginfo] target(s) in 1m 07s
+== cobaltite-java
+    Checking cobaltite-plsql v0.1.0 (/home/demo/Workspaces/koopa-rs-t0614-hitachi-run/crates/cobaltite-plsql)
+    Checking cobaltite-ir v0.1.0 (/home/demo/Workspaces/koopa-rs-t0614-hitachi-run/crates/cobaltite-ir)
+    Checking cobaltite-description v0.1.0 (/home/demo/Workspaces/koopa-rs-t0614-hitachi-run/crates/cobaltite-description)
+    Checking cobaltite-interp v0.1.0 (/home/demo/Workspaces/koopa-rs-t0614-hitachi-run/crates/cobaltite-interp)
+    Checking cobaltite-java v0.1.0 (/home/demo/Workspaces/koopa-rs-t0614-hitachi-run/crates/cobaltite-java)
+    Finished `dev` profile [optimized + debuginfo] target(s) in 1m 52s
+== cobaltite-llvm
+   Compiling serde_core v1.0.230
+    Checking serde v1.0.230
+    Checking serde_json v1.0.157
+    Checking cobaltite-rules v0.1.0 (/home/demo/Workspaces/koopa-rs-t0614-hitachi-run/crates/cobaltite-rules)
+    Checking postcard v1.2.0
+    Checking cobaltite-runtime v0.1.0 (/home/demo/Workspaces/koopa-rs-t0614-hitachi-run/crates/cobaltite-runtime)
+    Checking cobaltite-semantics v0.1.0 (/home/demo/Workspaces/koopa-rs-t0614-hitachi-run/crates/cobaltite-semantics)
+    Checking cobaltite-mcs v0.1.0 (/home/demo/Workspaces/koopa-rs-t0614-hitachi-run/crates/cobaltite-mcs)
+    Checking cobaltite-console v0.1.0 (/home/demo/Workspaces/koopa-rs-t0614-hitachi-run/crates/cobaltite-console)
+    Checking cobaltite-description v0.1.0 (/home/demo/Workspaces/koopa-rs-t0614-hitachi-run/crates/cobaltite-description)
+    Checking cobaltite-ir v0.1.0 (/home/demo/Workspaces/koopa-rs-t0614-hitachi-run/crates/cobaltite-ir)
+    Checking cobaltite-native v0.1.0 (/home/demo/Workspaces/koopa-rs-t0614-hitachi-run/crates/cobaltite-native)
+    Checking cobaltite-llvm v0.1.0 (/home/demo/Workspaces/koopa-rs-t0614-hitachi-run/crates/cobaltite-llvm)
+    Finished `dev` profile [optimized + debuginfo] target(s) in 2m 33s
+== cobaltite-native
+    Checking cobaltite-native v0.1.0 (/home/demo/Workspaces/koopa-rs-t0614-hitachi-run/crates/cobaltite-native)
+    Finished `dev` profile [optimized + debuginfo] target(s) in 10.30s
+== cobaltite-interp
+    Checking cobaltite-interp v0.1.0 (/home/demo/Workspaces/koopa-rs-t0614-hitachi-run/crates/cobaltite-interp)
+    Finished `dev` profile [optimized + debuginfo] target(s) in 43.81s
+== cobaltite-cli
+    Checking cobaltite-rules v0.1.0 (/home/demo/Workspaces/koopa-rs-t0614-hitachi-run/crates/cobaltite-rules)
+    Checking cobaltite-plsql v0.1.0 (/home/demo/Workspaces/koopa-rs-t0614-hitachi-run/crates/cobaltite-plsql)
+    Checking cobaltite-api v0.1.0 (/home/demo/Workspaces/koopa-rs-t0614-hitachi-run/crates/cobaltite-api)
+    Checking cobaltite-xpath v0.1.0 (/home/demo/Workspaces/koopa-rs-t0614-hitachi-run/crates/cobaltite-xpath)
+    Checking cobaltite-terminal v0.1.0 (/home/demo/Workspaces/koopa-rs-t0614-hitachi-run/crates/cobaltite-terminal)
+    Checking cobaltite-runtime v0.1.0 (/home/demo/Workspaces/koopa-rs-t0614-hitachi-run/crates/cobaltite-runtime)
+    Checking cobaltite-semantics v0.1.0 (/home/demo/Workspaces/koopa-rs-t0614-hitachi-run/crates/cobaltite-semantics)
+    Checking cobaltite-grammars v0.1.0 (/home/demo/Workspaces/koopa-rs-t0614-hitachi-run/crates/cobaltite-grammars)
+    Checking cobaltite-parser v0.1.0 (/home/demo/Workspaces/koopa-rs-t0614-hitachi-run/crates/cobaltite-parser)
+    Checking cobaltite-project v0.1.0 (/home/demo/Workspaces/koopa-rs-t0614-hitachi-run/crates/cobaltite-project)
+    Checking cobaltite-graph v0.1.0 (/home/demo/Workspaces/koopa-rs-t0614-hitachi-run/crates/cobaltite-graph)
+    Checking cobaltite-lint v0.1.0 (/home/demo/Workspaces/koopa-rs-t0614-hitachi-run/crates/cobaltite-lint)
+    Checking cobaltite-backend v0.1.0 (/home/demo/Workspaces/koopa-rs-t0614-hitachi-run/crates/cobaltite-backend)
+    Checking cobaltite-mcs v0.1.0 (/home/demo/Workspaces/koopa-rs-t0614-hitachi-run/crates/cobaltite-mcs)
+    Checking cobaltite-console v0.1.0 (/home/demo/Workspaces/koopa-rs-t0614-hitachi-run/crates/cobaltite-console)
+    Checking cobaltite-description v0.1.0 (/home/demo/Workspaces/koopa-rs-t0614-hitachi-run/crates/cobaltite-description)
+    Checking cobaltite-ir v0.1.0 (/home/demo/Workspaces/koopa-rs-t0614-hitachi-run/crates/cobaltite-ir)
+    Checking cobaltite-native v0.1.0 (/home/demo/Workspaces/koopa-rs-t0614-hitachi-run/crates/cobaltite-native)
+    Checking cobaltite-interp v0.1.0 (/home/demo/Workspaces/koopa-rs-t0614-hitachi-run/crates/cobaltite-interp)
+    Checking cobaltite-java v0.1.0 (/home/demo/Workspaces/koopa-rs-t0614-hitachi-run/crates/cobaltite-java)
+    Checking cobaltite-llvm v0.1.0 (/home/demo/Workspaces/koopa-rs-t0614-hitachi-run/crates/cobaltite-llvm)
+    Checking cobaltite-cli v0.1.0 (/home/demo/Workspaces/koopa-rs-t0614-hitachi-run/apps/cobaltite-cli)
+    Finished `dev` profile [optimized + debuginfo] target(s) in 5m 08s
+DONE

@@ -1,0 +1,28 @@
+## --directives INT"x"
+A
+## --directives REFNO"1"
+A
+## --directives VERBOSE
+A
+## --directives NOWB
+A
+## --directives LNKALIGN
+base.cbl:1:1: not supported: the option LNKALIGN, as its page does not let it be set in the source
+## --directives DATE"1"
+A
+## --directives NOCOMS85
+A
+## $SET NOCOMS85 as the first line
+A
+## INTLEVEL"2" at the top
+-- run
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+A
+-- check
+/home/demo/.cobaltite/scratch-moved/T1195/late/il.cbl:1:8: remark: the directive INTLEVEL"2" in the source is taken here, but its page does not let it be in $SET, and has every value but "7" ignored (HRCDRHCDIR3T of Enterprise Developer 2.2 Update 2 to 2.3 Update 2 and of Visual COBOL 2.3 Update 2) 
+-- compile
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+-- java
+/tmp/none.2713777/A.java: Not a directory (os error 20). Nothing was written
+-- lint
+/home/demo/.cobaltite/scratch-moved/T1195/late/il.cbl:1:8: warning: the directive INTLEVEL"2" in the source is taken here, but its page does not let it be in $SET, and has every value but "7" ignored (HRCDRHCDIR3T of Enterprise Developer 2.2 Update 2 to 2.3 Update 2 and of Visual COBOL 2.3 Update 2)

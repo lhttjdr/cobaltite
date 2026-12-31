@@ -475,6 +475,276 @@ fn search_all_is_refused_as_without_coverage() {
     std::fs::remove_dir_all(&folder).unwrap();
 }
 
+/// A project run with coverage, where tasks meet: what it shows, and its counts.
+struct Counted {
+    status: Option<i32>,
+    out: String,
+    told: String,
+    programs: Vec<Value>,
+}
+
+impl Counted {
+    /// The count of the statement with this id.
+    fn of(&self, id: &str) -> u64 {
+        let all = self.programs.iter().flat_map(|p| p["statements"].as_array().unwrap());
+        all.clone().find(|s| s["id"] == id).unwrap_or_else(|| panic!("{id} is not in {:?}", all.map(|s| &s["id"]).collect::<Vec<_>>()))["count"].as_u64().unwrap()
+    }
+
+    fn branches(&self) -> Vec<(String, u64)> {
+        let all = self.programs.iter().flat_map(|p| p["branches"].as_array().unwrap());
+        all.map(|b| (b["case"].as_str().unwrap().to_string(), b["count"].as_u64().unwrap())).collect()
+    }
+}
+
+/// Runs the project in `folder` with coverage and without, and compiled: each shows the same and ends alike, and the compiled program has the counts of the
+/// run. Each statement counted is one of the graph, at the same place (docs/execution/coverage.md, "The file"). `files` are the sources, the first program first.
+fn counted_with_graph(folder: &std::path::Path, settings: &str, files: &[&str]) -> Counted {
+    std::fs::write(folder.join("cobaltite.toml"), format!("[project]\nname = \"t\"\nsources = [\".\"]\n\n[source]\n{settings}\n")).unwrap();
+    for made in ["run.json", "compiled.json"] {
+        let _ = std::fs::remove_file(folder.join(made));
+    }
+    let bin = env!("CARGO_BIN_EXE_cobaltite");
+    let text = |o: &std::process::Output| (o.status.code(), String::from_utf8_lossy(&o.stdout).into_owned(), String::from_utf8_lossy(&o.stderr).into_owned());
+    let input: &[&str] = if folder.join("in.toml").exists() { &["--input", "in.toml"] } else { &[] };
+    let run = |more: &[&str]| text(&Command::new(bin).current_dir(folder).args(["run", "--project", "."]).args(input).args(more).args(files).output().unwrap());
+    let (without, with) = (run(&[]), run(&["--coverage=run.json"]));
+    assert_eq!(with, without);
+    let read = |name: &str| -> Value { serde_json::from_str(&std::fs::read_to_string(folder.join(name)).unwrap_or_else(|e| panic!("{name}: {e}: {}", with.2))).unwrap() };
+    let counts = read("run.json");
+    match native::options() {
+        Err(why) => eprintln!("Skipped: {why}."),
+        Ok(options) => {
+            let made = Command::new(bin).current_dir(folder).args(["compile", "--project", ".", "--coverage"]).args(options).args(["-o", "prog"]).args(files).output().unwrap();
+            assert!(made.status.success(), "{}", String::from_utf8_lossy(&made.stderr));
+            let mut prog = Command::new(folder.join("prog"));
+            prog.current_dir(folder).env("COBALTITE_COVERAGE", "destfile=compiled.json");
+            if !input.is_empty() {
+                prog.env("COBALTITE_INPUT", "in.toml");
+            }
+            let compiled = text(&prog.output().unwrap());
+            assert_eq!((compiled.0, &compiled.1), (with.0, &with.1), "{}", compiled.2);
+            assert_eq!(read("compiled.json")["programs"], counts["programs"]);
+        }
+    }
+    let out = folder.with_extension("graph");
+    let analyzed = Command::new(bin).current_dir(folder).args(["analyze", "--compress", "none", "-o"]).arg(&out).output().unwrap();
+    assert!(analyzed.status.success(), "{}", String::from_utf8_lossy(&analyzed.stderr));
+    let graph: Vec<Value> = std::fs::read_to_string(out.join("graph.ndjson")).unwrap().lines().map(|l| serde_json::from_str(l).unwrap()).collect();
+    std::fs::remove_dir_all(&out).unwrap();
+    let programs = counts["programs"].as_array().unwrap().clone();
+    for s in programs.iter().flat_map(|p| p["statements"].as_array().unwrap()) {
+        let node = graph.iter().find(|v| v["type"] == "node" && v["id"] == s["id"]).unwrap_or_else(|| panic!("{} is not in the graph", s["id"]));
+        let (of_graph, place) = (&node["properties"], &s["position"]);
+        assert_eq!((&place["file"], &place["line"], &place["column"]), (&of_graph["file"], &of_graph["line"], &of_graph["column"]), "{}", s["id"]);
+    }
+    Counted { status: with.0, out: with.1, told: with.2, programs }
+}
+
+/// A folder of its own with these files.
+fn folder_with(name: &str, files: &[(&str, &str)]) -> std::path::PathBuf {
+    let folder = std::env::temp_dir().join(format!("cobaltite-coverage-{name}-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&folder);
+    std::fs::create_dir_all(&folder).unwrap();
+    files.iter().for_each(|(name, text)| std::fs::write(folder.join(name), text).unwrap());
+    folder
+}
+
+const FREE_MF: &str = "format = \"free\"\ndialect = \"mf\"";
+
+/// COV-070 (HRCDRHCDIR1R): with CASE "sub" and "SUB" are two programs, whose ids are in capitals: each has the counts of its own statements, under the id which it
+/// has in the graph (docs/ai/graph-export/README.md, "Names of programs"), in one file and in two.
+#[test]
+fn programs_which_differ_in_letters_have_their_own_counts_hrcdrhcdir1r() {
+    let main = "$SET CASE\nIDENTIFICATION DIVISION.\nPROGRAM-ID. MAIN.\nPROCEDURE DIVISION.\n    CALL \"sub\"\n    CALL \"SUB\"\n    CALL \"sub\"\n    STOP RUN.\nEND PROGRAM MAIN.\n";
+    let small = "IDENTIFICATION DIVISION.\nPROGRAM-ID. \"sub\".\nPROCEDURE DIVISION.\n    DISPLAY \"small\"\n    GOBACK.\nEND PROGRAM \"sub\".\n";
+    let large = "IDENTIFICATION DIVISION.\nPROGRAM-ID. \"SUB\".\nPROCEDURE DIVISION.\n    DISPLAY \"large\"\n    CONTINUE\n    GOBACK.\nEND PROGRAM \"SUB\".\n";
+    let case = |text: &str| format!("$SET CASE\n{text}");
+    let one = folder_with("letters-one", &[("main.cbl", &format!("{main}{small}{large}"))]);
+    let two = folder_with("letters-two", &[("main.cbl", main), ("small.cbl", &case(small)), ("large.cbl", &case(large))]);
+    for (folder, files, names) in [(&one, &["main.cbl"][..], ["SUB", "SUB~2"]), (&two, &["main.cbl", "small.cbl", "large.cbl"], ["SUB@small.cbl", "SUB@large.cbl"])] {
+        let counted = counted_with_graph(folder, FREE_MF, files);
+        assert_eq!((counted.status, counted.out.as_str()), (Some(0), "small\nlarge\nsmall\n"), "{}", counted.told);
+        let of = |name: &str, n: usize| (1..=n).map(|i| counted.of(&format!("statement:{name}//#{i}"))).collect::<Vec<_>>();
+        assert_eq!((of("MAIN", 4), of(names[0], 2), of(names[1], 3)), (vec![1; 4], vec![2; 2], vec![1; 3]), "{names:?}");
+        std::fs::remove_dir_all(folder).unwrap();
+    }
+}
+
+/// COV-071 (HRLHLHPDFC03, docs/using/program-names.md, "SET TO ENTRY of a routine of the run-time system"): the CALL of the pointer ends the run and takes no
+/// phrase. It is counted, what is behind it is not, and the file is written although the run stops.
+#[test]
+fn a_call_which_ends_the_run_is_counted_hrlhlhpdfc03() {
+    let program = "IDENTIFICATION DIVISION.\nPROGRAM-ID. M.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 P PROCEDURE-POINTER.\nPROCEDURE DIVISION.\nMAIN.\n    SET P TO ENTRY \"MQCONN\"\n    DISPLAY \"a\"\n\
+        \x20   CALL P ON EXCEPTION DISPLAY \"none\" END-DISPLAY NOT ON EXCEPTION DISPLAY \"called\" END-CALL\n    DISPLAY \"b\"\n    STOP RUN.\n";
+    let folder = folder_with("pointer", &[("m.cbl", program)]);
+    let counted = counted_with_graph(&folder, FREE_MF, &["m.cbl"]);
+    assert_eq!((counted.status, counted.out.as_str()), (Some(3), "a\n"), "{}", counted.told);
+    assert_eq!(counted.told.matches("\"MQCONN\", a routine of the run-time system, which no pointer can call in Cobaltite").count(), 2, "the warning and the end: {}", counted.told);
+    assert_eq!((1..=7).map(|i| counted.of(&format!("statement:M//MAIN#{i}"))).collect::<Vec<_>>(), [1, 1, 1, 0, 0, 0, 0]);
+    assert_eq!(counted.branches(), [("exception".to_string(), 0), ("not-exception".to_string(), 0)]);
+    std::fs::remove_dir_all(&folder).unwrap();
+}
+
+/// COV-072 (HRLHLHPDF40K, HRLHLHPDF40R): SEARCH ALL in a table which redefines its values, with a condition-name in it, is counted; a VALUE there is refused with
+/// coverage as without, and no file is written.
+#[test]
+fn search_all_in_a_redefinition_hrlhlhpdf40r() {
+    let program = |value: &str| format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. CITIES.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 NAMES.\n 05 FILLER PIC X(7) VALUE \"LISBON\".\n 05 FILLER PIC X(7) VALUE \"MADRID\".\n 05 FILLER PIC X(7) VALUE \"ROME\".\n\
+        01 CITY-TABLE REDEFINES NAMES.\n 05 CITY PIC X(7) OCCURS 3 ASCENDING KEY IS CITY INDEXED BY I{value}.\n  88 IS-MADRID VALUE \"MADRID\".\nPROCEDURE DIVISION.\nMAIN.\n\
+        \x20   SEARCH ALL CITY WHEN IS-MADRID(I) DISPLAY \"found\" END-SEARCH\n    SEARCH ALL CITY AT END DISPLAY \"not found\" WHEN CITY(I) = \"PARIS\" DISPLAY \"paris\" END-SEARCH\n    STOP RUN.\n");
+    let folder = folder_with("redefinition", &[("c.cbl", &program(""))]);
+    let counted = counted_with_graph(&folder, FREE_MF, &["c.cbl"]);
+    assert_eq!((counted.status, counted.out.as_str()), (Some(0), "found\nnot found\n"), "{}", counted.told);
+    assert_eq!((1..=6).map(|i| counted.of(&format!("statement:CITIES//MAIN#{i}"))).collect::<Vec<_>>(), [1, 1, 1, 1, 0, 1]);
+    std::fs::write(folder.join("c.cbl"), program(" VALUE \"ROME\"")).unwrap();
+    std::fs::remove_file(folder.join("run.json")).unwrap();
+    let refused = |more: &[&str]| {
+        let o = Command::new(env!("CARGO_BIN_EXE_cobaltite")).current_dir(&folder).args(["run", "--project", "."]).args(more).arg("c.cbl").output().unwrap();
+        (o.status.code(), String::from_utf8_lossy(&o.stdout).into_owned(), String::from_utf8_lossy(&o.stderr).into_owned())
+    };
+    let without = refused(&[]);
+    assert_eq!(refused(&["--coverage=run.json"]), without);
+    // `compile`, with coverage and without, and `check` tell the same, and make nothing.
+    for words in [&["compile", "--project", ".", "-o", "refused"][..], &["compile", "--project", ".", "--coverage", "-o", "refused"], &["check", "--project", "."]] {
+        let o = Command::new(env!("CARGO_BIN_EXE_cobaltite")).current_dir(&folder).args(words).arg("c.cbl").output().unwrap();
+        let said = format!("{}{}", String::from_utf8_lossy(&o.stdout), String::from_utf8_lossy(&o.stderr));
+        assert!(!o.status.success() && said.contains("CITY cannot have VALUE, as CITY-TABLE, which it is in, redefines NAMES") && !folder.join("refused").exists(), "{words:?}: {said}");
+    }
+    assert!(without.0 == Some(1) && without.1.is_empty() && without.2.contains("CITY cannot have VALUE, as CITY-TABLE, which it is in, redefines NAMES (HRLHLHPDF40K, HRLHLHPDF40R)"), "{without:?}");
+    assert!(!folder.join("run.json").exists());
+    std::fs::remove_dir_all(&folder).unwrap();
+}
+
+/// COV-073, COV-079 (HRLHLHPDF40F): with ODOSLIDE the table which SEARCH ALL looks through moves with the count before it: its keys are 3, 5, 7 with two occurrences there and
+/// 1, 3, 5 with one. Without the directive they are the bytes 5 to 7, 5, 7, 9, each time.
+#[test]
+fn search_all_in_a_table_which_moves_hrlhlhpdf40f() {
+    let program = "IDENTIFICATION DIVISION.\nPROGRAM-ID. S.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 G.\n 05 N PIC 9.\n 05 A PIC X OCCURS 1 TO 3 DEPENDING ON N.\n 05 T OCCURS 3 ASCENDING KEY IS K INDEXED BY I.\n  10 K PIC X.\n\
+        PROCEDURE DIVISION.\nMAIN.\n    MOVE \"2113579\" TO G.\n    PERFORM LOOK.\n    MOVE 1 TO N.\n    PERFORM LOOK.\n    STOP RUN.\n\
+        LOOK.\n    SEARCH ALL T AT END DISPLAY \"no 7\" WHEN K(I) = \"7\" DISPLAY \"7\" END-SEARCH.\n    SEARCH ALL T AT END DISPLAY \"no 1\" WHEN K(I) = \"1\" DISPLAY \"1\" END-SEARCH.\n";
+    // The same with the group named, beside another record with these names.
+    let qualified = program
+        .replace("DEPENDING ON N.", "DEPENDING ON N OF G.")
+        .replace("MOVE 1 TO N.", "MOVE 1 TO N OF G.")
+        .replace("SEARCH ALL T ", "SEARCH ALL T OF G ")
+        .replace("K(I)", "K OF T OF G(I)")
+        .replace("01 G.", "01 H.\n 05 N PIC 9 VALUE 3.\n 05 T OCCURS 3.\n  10 K PIC X VALUE \"1\".\n01 G.");
+    for program in [program, &qualified] {
+        let slide = format!("$SET ODOSLIDE\n{program}");
+        for (source, shown, counts) in [(slide.as_str(), "7\nno 1\nno 7\n1\n", [2, 1, 1, 2, 1, 1]), (program, "7\nno 1\n7\nno 1\n", [2, 0, 2, 2, 2, 0])] {
+            let folder = folder_with("slide", &[("s.cbl", source)]);
+            let counted = counted_with_graph(&folder, FREE_MF, &["s.cbl"]);
+            assert_eq!((counted.status, counted.out.as_str()), (Some(0), shown), "{}", counted.told);
+            let o = Command::new(env!("CARGO_BIN_EXE_cobaltite")).current_dir(&folder).args(["check", "--project", ".", "s.cbl"]).output().unwrap();
+            assert!(o.status.success() && !String::from_utf8_lossy(&o.stdout).contains("problem:") && !String::from_utf8_lossy(&o.stderr).contains("problem:"), "{o:?}");
+            assert_eq!((1..=6).map(|i| counted.of(&format!("statement:S//LOOK#{i}"))).collect::<Vec<_>>(), counts, "{shown}");
+            std::fs::remove_dir_all(&folder).unwrap();
+        }
+    }
+}
+
+/// COV-074 (docs/using/input/README.md, "An I/O area which is filled in part"): a CALL of DL/I whose bytes are there is counted as one which ends the run for want of
+/// one byte; nothing behind that is counted. The record has 9 bytes with a value: LL 9 needs them, LL 10 one more.
+#[test]
+fn calls_of_dli_are_counted() {
+    let program = "IDENTIFICATION DIVISION.\nPROGRAM-ID. M.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL. SELECT F1 ASSIGN TO F1.\nDATA DIVISION.\nFILE SECTION.\nFD F1 RECORDING MODE V RECORD VARYING FROM 1 TO 40 DEPENDING ON L.\n\
+        01 A. 05 LL PIC S9(4) COMP. 05 ZZ PIC XX. 05 TXT PIC X(36).\nWORKING-STORAGE SECTION.\n01 L PIC 9(4) COMP. 01 ISR PIC X(4) VALUE 'ISRT'.\nLINKAGE SECTION.\n01 ALTPCB PIC X(12).\nPROCEDURE DIVISION USING ALTPCB.\n\
+        FILL.\n    OPEN OUTPUT F1 MOVE 9 TO L LL MOVE LOW-VALUES TO ZZ MOVE 'HELLO' TO TXT WRITE A CLOSE F1 OPEN INPUT F1.\n    READ F1 NOT AT END DISPLAY 'read' AT END DISPLAY 'empty' END-READ.\n\
+        DELIVER.\n    CALL 'CBLTDLI' USING ISR ALTPCB A\n    DISPLAY 'sent'\n    MOVE 10 TO LL\n    CALL 'CBLTDLI' USING ISR ALTPCB A\n    DISPLAY 'never'\n    GOBACK.\n";
+    let input = "format = 1\nfiles = { F1 = \"a.dat\" }\n[ims]\n[[ims.pcbs]]\ntype = \"alternate\"\nname = \"ALT\"\ndestination = \"PRINTER1\"\n";
+    let folder = folder_with("dli", &[("m.cbl", program), ("in.toml", input)]);
+    let counted = counted_with_graph(&folder, "format = \"free\"\ndialect = \"ibm\"", &["m.cbl"]);
+    assert_eq!((counted.status, counted.out.as_str()), (Some(3), "read\nsent\n"), "{}", counted.told);
+    assert!(counted.told.contains("A is used, but READ left it undefined"), "{}", counted.told);
+    assert_eq!((1..=6).map(|i| counted.of(&format!("statement:M//DELIVER#{i}"))).collect::<Vec<_>>(), [1, 1, 1, 1, 0, 0]);
+    // NOT AT END stands first.
+    assert_eq!((9..=10).map(|i| counted.of(&format!("statement:M//FILL#{i}"))).collect::<Vec<_>>(), [1, 0]);
+    std::fs::remove_dir_all(&folder).unwrap();
+}
+
+/// COV-075 (docs/using/formatter.md, "What it guarantees"; HRCDRHCDIRCE; cobc 3.2, measured): a source with tabs, in literals too, shows and counts the same after `format`,
+/// with the same ids, although its lines and columns are others. The key of SEARCH ALL has the spaces which its tab stands for.
+#[test]
+fn a_source_with_tabs_counts_the_same_after_format_hrcdrhcdirce() {
+    let program = "       IDENTIFICATION DIVISION.\n       PROGRAM-ID. S.\n       DATA DIVISION.\n       WORKING-STORAGE SECTION.\n       01 NAMES.\n\
+        \t  05 FILLER PIC X(9) VALUE \"LIS\tA\".\n\t  05 FILLER PIC X(9) VALUE \"MAD\tB\".\n       01 CITIES REDEFINES NAMES.\n          05 CITY PIC X(9) OCCURS 2 ASCENDING KEY IS CITY INDEXED BY I.\n\
+        \x20      PROCEDURE DIVISION.\n       MAIN.\n\t   SEARCH ALL CITY\tAT END   DISPLAY \"none\"\n\t   WHEN CITY(I) =          \"MAD\tB\" DISPLAY   \"found\" END-SEARCH.\n\
+        \t   IF CITY(1) = \"LIS A\" DISPLAY\t\"one\"\n\t   ELSE   DISPLAY \"other\" END-IF.\n           STOP RUN.\n";
+    for dialect in ["gc", "mf"] {
+        let folder = folder_with("tabs", &[("s.cbl", program)]);
+        let settings = format!("format = \"fixed\"\ndialect = \"{dialect}\"");
+        let before = counted_with_graph(&folder, &settings, &["s.cbl"]);
+        assert_eq!((before.status, before.out.as_str()), (Some(0), "found\none\n"), "{dialect}: {}", before.told);
+        let o = Command::new(env!("CARGO_BIN_EXE_cobaltite")).current_dir(&folder).args(["format", "--dialect", dialect, "s.cbl"]).output().unwrap();
+        assert!(o.status.success() && String::from_utf8_lossy(&o.stderr).contains("on line 6, 7, 13;"), "{o:?}");
+        assert!(!std::fs::read_to_string(folder.join("s.cbl")).unwrap().contains('\t'));
+        let after = counted_with_graph(&folder, &settings, &["s.cbl"]);
+        assert_eq!((after.status, &after.out), (before.status, &before.out));
+        let ids = |c: &Counted| c.programs[0]["statements"].as_array().unwrap().iter().map(|s| (s["id"].clone(), s["kind"].clone(), s["count"].clone())).collect::<Vec<_>>();
+        assert_eq!(ids(&after), ids(&before), "{dialect}");
+        assert_eq!((1..=7).map(|i| after.of(&format!("statement:S//MAIN#{i}"))).collect::<Vec<_>>(), [1, 0, 1, 1, 1, 0, 1], "{dialect}");
+        std::fs::remove_dir_all(&folder).unwrap();
+    }
+}
+
+/// COV-078 (GUID-5F718DAC, GUID-7241BE36): a section used as a function is counted each time, under the id of the graph; one which nothing uses has 0, and `lint` tells only of that.
+#[test]
+fn a_section_used_as_a_function_is_counted_guid_7241be36() {
+    let folder = folder_with("function", &[("f.cbl", "IDENTIFICATION DIVISION.\nPROGRAM-ID. F.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 X PIC 9(4).\nPROCEDURE DIVISION.\nM1 SECTION.\n    COMPUTE X = S1(3)\n    COMPUTE X = S1(X) + 1\n    DISPLAY X\n    STOP RUN.\nS1 SECTION (N AS BINARY-LONG) RETURNING R AS BINARY-LONG.\n    COMPUTE R = N.\nNEVER SECTION.\n    DISPLAY \"never\".\n")]);
+    let counted = counted_with_graph(&folder, FREE_MF, &["f.cbl"]);
+    assert_eq!((counted.status, counted.out.as_str()), (Some(0), "0004\n"), "{}", counted.told);
+    let of = |section: &str, n: usize| (1..=n).map(|i| counted.of(&format!("statement:F/{section}/#{i}"))).collect::<Vec<_>>();
+    assert_eq!((of("M1", 4), of("S1", 1), of("NEVER", 1)), (vec![1; 4], vec![2], vec![0]));
+    let o = Command::new(env!("CARGO_BIN_EXE_cobaltite")).current_dir(&folder).args(["lint", "--format", "free", "--dialect", "MF", "f.cbl"]).output().unwrap();
+    let said = format!("{}{}", String::from_utf8_lossy(&o.stdout), String::from_utf8_lossy(&o.stderr));
+    assert!(said.contains("section NEVER is never executed [FLW001]") && said.matches("[FLW001]").count() == 1, "{said}");
+    std::fs::remove_dir_all(&folder).unwrap();
+}
+
+/// COV-076 (docs/using/other-results.md, "More than 30 digits on the way"; Language Reference 6.5, p. 347): DIVIDE with REMAINDER whose quotient has 35 digits, in the WHEN of a
+/// SEARCH ALL and with the NOT phrase first: NOT ON SIZE ERROR is executed, with the warning, in the run, compiled and in Java, and `coverage jacoco` tells the same.
+#[test]
+fn a_long_quotient_is_counted_alike_language_reference_p_347() {
+    let program = "IDENTIFICATION DIVISION.\nPROGRAM-ID. QUOT.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 A PIC 9(18) VALUE 100000000000000000.\n01 B PIC V9(17) VALUE .00000000000000001.\n01 Q PIC 9(18).\n01 R PIC 9(18).\n\
+        01 V VALUE \"123\".\n 02 E PIC 9 OCCURS 3 ASCENDING KEY IS E INDEXED BY I.\nPROCEDURE DIVISION.\nMAIN.\n    SEARCH ALL E AT END DISPLAY \"NONE\"\n        WHEN E(I) = 2\n            DIVIDE A BY B GIVING Q REMAINDER R\n\
+        \x20               NOT ON SIZE ERROR DISPLAY Q\n                ON SIZE ERROR DISPLAY \"TOO LARGE\"\n            END-DIVIDE\n    END-SEARCH\n\
+        \x20   IF A / 999999999999999999 > B\n        DISPLAY \"ASKED\"\n    END-IF\n    GOBACK.\n";
+    let folder = folder_with("quot", &[("quot.cbl", program)]);
+    let counted = counted_with_graph(&folder, "format = \"free\"\ndialect = \"ibm\"", &["quot.cbl"]);
+    std::fs::remove_dir_all(&folder).unwrap();
+    assert_eq!((counted.status, counted.out.as_str()), (Some(0), "000000000000000000\nASKED\n"), "{}", counted.told);
+    assert_eq!(counted.told.matches("an intermediate result has more than 30 digits: its first digits are cut off").count(), 1, "{}", counted.told);
+    assert_eq!((1..=8).map(|i| counted.of(&format!("statement:QUOT//MAIN#{i}"))).collect::<Vec<_>>(), [1, 0, 1, 1, 0, 1, 1, 1]);
+    assert_eq!(counted.branches()[..2], [("size-error".to_string(), 0), ("not-size-error".to_string(), 1)]);
+    let Some((interpreted, translated, _)) = counted_by_both("quot", program, &[], &["--dialect", "IBM"]) else { return };
+    known_is_right(&interpreted, &translated, &["statement:QUOT//MAIN#3", "statement:QUOT//MAIN#4", "statement:QUOT//MAIN#5"]);
+}
+
+/// What `coverage jacoco` tells of a statement is what the run counted, as 1 and 0, and it tells of `needed`.
+fn known_is_right(interpreted: &Value, translated: &Value, needed: &[&str]) {
+    let of = |v: &Value| -> std::collections::BTreeMap<String, u64> {
+        let all = v["programs"].as_array().unwrap().iter().flat_map(|p| p["statements"].as_array().unwrap());
+        all.map(|s| (s["id"].as_str().unwrap().to_string(), s["count"].as_u64().unwrap().min(1))).collect()
+    };
+    let (all, known) = (of(interpreted), of(translated));
+    assert!(known.iter().all(|(id, n)| all.get(id) == Some(n)), "{known:?}\n{all:?}");
+    assert!(needed.iter().all(|id| known.contains_key(*id)), "{known:?}");
+}
+
+/// COV-077 (docs/using/source-units.md, HRLHLHCOMP02): AT END of a SEARCH ALL comes from a copybook which is only that part of the statement: it is numbered as if it stood there, before
+/// WHEN, and has its place in the copybook. The second copy, in another paragraph, is executed and counted (COV-023 has two copies of one statement).
+#[test]
+fn a_phrase_from_a_copybook_is_counted_in_its_place_hrlhlhcomp02() {
+    let program = |second: &str| format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. S.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 V VALUE \"123\".\n 02 E PIC 9 OCCURS 3 ASCENDING KEY IS E INDEXED BY I.\nPROCEDURE DIVISION.\nONE.\n\
+        \x20   SEARCH ALL E\n        COPY {second}.\n        WHEN E(I) = 2 DISPLAY \"two\" END-SEARCH.\nTWO.\n    SEARCH ALL E\n        COPY ATEND.\n        WHEN E(I) = 9 DISPLAY \"nine\" END-SEARCH.\n    DISPLAY \"end\".\n    STOP RUN.\n");
+    let folder = folder_with("phrase", &[("s.cbl", &program("OTHER")), ("ATEND.cpy", "AT END DISPLAY \"none\"\n"), ("OTHER.cpy", "AT END DISPLAY \"nothing\"\n")]);
+    let counted = counted_with_graph(&folder, &format!("{FREE_MF}\n[copybooks]\npaths = [\".\"]"), &["s.cbl"]);
+    std::fs::remove_dir_all(&folder).unwrap();
+    assert_eq!((counted.status, counted.out.as_str()), (Some(0), "two\nnone\nend\n"), "{}", counted.told);
+    let of = |paragraph: &str, n: usize| (1..=n).map(|i| counted.of(&format!("statement:S//{paragraph}#{i}"))).collect::<Vec<_>>();
+    assert_eq!((of("ONE", 3), of("TWO", 5)), (vec![1, 0, 1], vec![1, 1, 0, 1, 1]));
+}
+
 /// COV-024: the example of the guide, in each language, runs as it is written there.
 #[test]
 fn the_example_of_search_all_runs() {
@@ -622,7 +892,7 @@ fn jacoco_report_maps_to_the_cobol() {
 }
 
 /// What the interpreter counts of a program, what `coverage jacoco` tells of its Java translation, and that; none without JaCoCo.
-fn counted_by_both(name: &str, program: &str, files: &[(&str, &str)]) -> Option<(Value, Value, String)> {
+fn counted_by_both(name: &str, program: &str, files: &[(&str, &str)], options: &[&str]) -> Option<(Value, Value, String)> {
     let (Some(lib), Ok(_)) = (jacoco(), Command::new("javac").arg("-version").output()) else {
         eprintln!("Skipped: javac, or JaCoCo in JACOCO_LIB or ~/jacoco/lib, is not there.");
         return None;
@@ -638,16 +908,20 @@ fn counted_by_both(name: &str, program: &str, files: &[(&str, &str)]) -> Option<
         assert!(out.status.success(), "{args:?}: {}", String::from_utf8_lossy(&out.stderr));
         String::from_utf8_lossy(&out.stdout).into_owned()
     };
-    let shown = run(&["run", "--free-format", "--preprocess", "-I", ".", "--coverage=run.json", source]);
-    run(&["java", "--free-format", "--preprocess", "-I", ".", "--classes", "-o", "classes", source]);
+    let shown = run(&[&["run"], options, &["--free-format", "--preprocess", "-I", ".", "--coverage=run.json", source]].concat());
+    run(&[&["java"], options, &["--free-format", "--preprocess", "-I", ".", "--classes", "-o", "classes", source]].concat());
     let class = format!("{}{}", name[..1].to_uppercase(), &name[1..]);
     let agent = format!("-javaagent:{}=destfile=jacoco.exec", lib.join("jacocoagent.jar").display());
     let java = Command::new("java").arg("-XX:-UsePerfData").current_dir(&folder).args([agent.as_str(), "-Xss64m", "-cp", "classes", &class]).output().unwrap();
     assert_eq!(String::from_utf8_lossy(&java.stdout), shown, "{}", String::from_utf8_lossy(&java.stderr));
+    // The translation tells what the run tells of the calculation, as often.
+    let ran = Command::new(env!("CARGO_BIN_EXE_cobaltite")).current_dir(&folder).arg("run").args(options).args(["--free-format", "--preprocess", "-I", ".", source]).output().unwrap();
+    let cut = |o: &std::process::Output| String::from_utf8_lossy(&o.stderr).matches("an intermediate result has more than").count();
+    assert_eq!(cut(&java), cut(&ran), "{}", String::from_utf8_lossy(&java.stderr));
     let report = ["report", "jacoco.exec", "--classfiles", "classes", "--xml", "jacoco.xml"];
     let report = Command::new("java").arg("-XX:-UsePerfData").current_dir(&folder).arg("-jar").arg(lib.join("jacococli.jar")).args(report).output().unwrap();
     assert!(report.status.success(), "{}", String::from_utf8_lossy(&report.stderr));
-    run(&["coverage", "jacoco", "jacoco.xml", "classes", "-o", "java.json", "--free-format", "--preprocess", "-I", ".", source]);
+    run(&[&["coverage", "jacoco", "jacoco.xml", "classes", "-o", "java.json"], options, &["--free-format", "--preprocess", "-I", ".", source]].concat());
     let read = |name: &str| -> Value { serde_json::from_str(&std::fs::read_to_string(folder.join(name)).unwrap()).unwrap() };
     let out = (read("run.json"), read("java.json"), std::fs::read_to_string(folder.join(format!("classes/{class}.java"))).unwrap());
     let _ = std::fs::remove_dir_all(&folder);
@@ -681,7 +955,7 @@ fn jacoco_report_tells_nothing_false_of_loops_in_copybooks() {
         ("LOOP.cpy", "PERFORM\n    UNTIL N > 1\n    ADD 1 TO N\nEND-PERFORM.\n"),
         ("ENDS.cpy", "IF N > 0 GOBACK END-IF\n"),
     ];
-    let Some((interpreted, translated, java)) = counted_by_both("copies", &program, &books) else { return };
+    let Some((interpreted, translated, java)) = counted_by_both("copies", &program, &books, &[]) else { return };
     // The loops by their paragraph.
     let loops = |v: &Value| -> Vec<(String, bool)> {
         let all = v["programs"].as_array().unwrap().iter().flat_map(|p| p["statements"].as_array().unwrap());
@@ -727,7 +1001,7 @@ fn jacoco_report_maps_phrases_to_their_statements() {
     for of in ["DONE", "NEVER"] {
         kinds.iter().enumerate().for_each(|(n, (_, statement))| program += &format!("{of}-{n}.\n    {statement}.\n"));
     }
-    let Some((interpreted, translated, java_source)) = counted_by_both("phrases", &program, &[("f.txt", "bbb\naaa\n")]) else { return };
+    let Some((interpreted, translated, java_source)) = counted_by_both("phrases", &program, &[("f.txt", "bbb\naaa\n")], &[]) else { return };
     // The messages of errors and the SMAP for debuggers name the phrase, as `run` does.
     let line_of = |text: &str| 1 + program.lines().position(|l| l.trim() == text).unwrap();
     for phrase in ["UNTIL N > 1", "WHEN E (IX) = 7 DISPLAY 'seven'", "WHEN N = 0 DISPLAY 'zero'", "USING F"] {

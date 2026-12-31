@@ -1,0 +1,78 @@
+row	rule of the page	member of its family in the row	evidence	like the rule
+GCX-001	X(n) is 9(m), m by the table	GC, GC+MF and GC+IBM: N PIC X(2) COMP-5. MOVE 65, 258, 70000, -1 and 1.5 to N, each with DISPLAY	T1253-logs/m.log, eq.log, places.log	yes
+GCX-002	X(n) is 9(m), m by the table	X, X(2), X(3), X(4), X(5), X(8) COMP-5 with 9: LENGTH OF and DISPLAY	T1253-logs/m.log, eq.log, places.log	yes
+GCX-003	X(n) is 9(m), m by the table	MOVE of 255 and 256 to X COMP-5	T1253-logs/m.log, eq.log, places.log	yes
+GCX-004	X(n) is 9(m), m by the table	MOVE N TO X(8), to ZZZZ9 and to 9(3), N X(2) with 65; N with 1234 to 9(3)	T1253-logs/m.log, eq.log, places.log	yes
+GCX-005	X(n) is 9(m), m by the table	MOVE of X(3) with `12 `, of '12' and of a group with `12` to N	T1253-logs/m.log, eq.log, places.log	yes
+GCX-006	X(n) is 9(m), m by the table	ADD, SUBTRACT, MULTIPLY, DIVIDE and COMPUTE with X(2) and X(4)	T1253-logs/m.log, eq.log, places.log	yes
+GCX-007	X(n) is 9(m), m by the table	ADD 1 to 65535 in X(2), with and without ON SIZE ERROR	T1253-logs/m.log, eq.log, places.log	yes
+GCX-008	X(n) is 9(m), m by the table	ADD, SUBTRACT and MOVE CORRESPONDING of two groups with A X(2) COMP-5 and T 99	T1253-logs/m.log, eq.log, places.log	yes
+GCX-009	X(n) is 9(m), m by the table	IF N = 65, N > 9, N = K of 9(3), N POSITIVE, N = ZERO; EVALUATE N	T1253-logs/m.log, eq.log, places.log	yes
+GCX-010	1. the characters of its bytes	IF N NUMERIC with 65, with HIGH-VALUES and with spaces in its bytes; NOT NUMERIC	T1253-logs/forms.log, family.log	yes
+GCX-011	1. the characters of its bytes	IF N ALPHABETIC and ALPHABETIC-UPPER with the bytes AB, spaces and 65; a class of SPECIAL-NAMES	T1253-logs/forms.log, family.log	yes
+GCX-012	the same: INITIALIZE, VALUE of a number	INITIALIZE N; of a group with N and B X(2); REPLACING NUMERIC DATA BY 4; REPLACING ALPHANUMERIC DATA BY 'q'	T1253-logs/m.log, family.log	yes
+GCX-013	X(n) is 9(m), m by the table	PERFORM N TIMES, TT (N), PERFORM VARYING N, GO TO A B DEPENDING ON N	T1253-logs/m.log, eq.log, places.log	yes
+GCX-014	X(n) is 9(m), m by the table	OCCURS 1 TO 5 DEPENDING ON N	T1253-logs/m.log, eq.log, places.log	yes
+GCX-015	the same: INITIALIZE, VALUE of a number	VALUE 5 and VALUE ZERO at N; no VALUE	T1253-logs/m.log, family.log	yes
+GCX-016	X(n) is 9(m), m by the table	ACCEPT N with 42, SET N UP BY 1	T1253-logs/m.log, eq.log, places.log	yes
+GCX-017	X(n) is 9(m), m by the table	INSPECT X TALLYING N; UNSTRING INTO N, COUNT IN C, both X(2) COMP-5	T1253-logs/m.log, eq.log, places.log	yes
+GCX-018	functions: a number, or 1. the bytes	FUNCTION MAX, MOD and LENGTH of N	T1253-logs/family.log	yes
+GCX-019	X(n) is 9(m), m by the table	MOVE N to COMP-3 and COMP-2 and back; MOVE N TO RETURN-CODE	T1253-logs/m.log, eq.log, places.log	yes
+GCX-020	X(n) is 9(m), m by the table	CALL with N X(2), BY REFERENCE, the parameter X(2) and 9(4) COMP-5, which adds 1	T1253-logs/m.log, eq.log, places.log	yes
+GCX-021	X(n) is 9(m), m by the table	CALL BY VALUE X(4) COMP-5	T1253-logs/m.log, eq.log, places.log	yes
+GCX-022	X(n) is 9(m), m by the table	01 G COMP-5. 05 A PIC X(2). 05 B PIC 9(4).	T1253-logs/m.log, eq.log, places.log	yes
+GCX-023	X(n) is 9(m), m by the table	SORT of a table by a key X(2) COMP-5 with 256, 3, 200	T1253-logs/m.log, eq.log, places.log	yes
+GCX-024	X(n) is 9(m), m by the table	N with JUSTIFIED, with SYNCHRONIZED, EXTERNAL, as a TYPEDEF, in a table, redefining another X(2) COMP-5	T1253-logs/m.log, eq.log, places.log	yes
+GCX-025	X(n) is 9(m), m by the table	GC+ACU, GC+RM and GC+MVS: GCX-001 with DISPLAY UPON SYSERR	T1253-logs/m.log, eq.log, places.log	yes
+GCX-040	a level 88 leaves characters	N X(2) COMP-5 with a level 88: MOVE 5, 65 and 258; LENGTH; IF N = 5, C5; MOVE N TO 9(5)	T1253-logs/lv.log, c2.log; T1253-review/where-and-forms.log	yes
+GCX-041	a level 88 leaves characters	the same: SET C5 TO TRUE, INITIALIZE N	T1253-logs/lv.log, c2.log; T1253-review/where-and-forms.log	yes
+GCX-042	a level 88 leaves characters	the same: ADD 1 TO N	T1253-logs/lv.log, c2.log; T1253-review/where-and-forms.log	yes
+GCX-043	a level 88 leaves characters	the same with VALUE 'AB' at the level 88	T1253-logs/lv.log, c2.log; T1253-review/where-and-forms.log	yes
+GCX-044	a level 88 leaves characters	a group with COMP-5, N X(2) with a level 88 and M X(2) without	T1253-logs/lv.log, c2.log; T1253-review/where-and-forms.log	yes
+GCX-045	a level 88 leaves characters	ADD CORRESPONDING of two groups, N in one of them with a level 88	T1253-logs/lv.log, c2.log; T1253-review/where-and-forms.log	yes
+GCX-046	a level 88 leaves characters	VALUE 5 at N with a level 88	T1253-logs/lv.log, c2.log; T1253-review/where-and-forms.log	yes
+GCX-026	the rule of T1270	GC, GC+MF and GC+IBM: SUBTRACT 1 FROM N with 0, ADD -3 TO N with 1, SET N DOWN BY 1, SUBTRACT CORRESPONDING 5 	T1270-logs/n.log	yes
+GCX-027	files: the steps	The conversion of a file which an earlier Cobaltite wrote, with 65 a and 7 b: one program with PIC X(2) for th	T1253-logs/places.log	yes
+GCX-028	X(n) is 9(m), m by the table	N in a record of a file with 65; as RECORD KEY with 256 and 3; as key of an SD with 256 and 3; RECORD VARYING 	T1253-logs/m.log, eq.log, places.log	yes
+GCX-029	X(n) is 9(m), m by the table	SEARCH ALL by a key X(2) COMP-5; JSON GENERATE and XML GENERATE of its group; MOVE of its group; a field on th	T1253-logs/m.log, eq.log, places.log	yes
+GCX-047	a level 88 leaves characters	SAME AS an item with a level 88; a TYPEDEF with one; N and M redefine each other, only M has one	T1253-logs/lv.log, c2.log; T1253-review/where-and-forms.log	yes
+GCX-060	1. the characters of its bytes	N has 65, the bytes AB, HIGH-VALUES, LOW-VALUES, spaces, X"3636", 12345 and 0 in turn: N compared with HIGH-VA	T1253-logs/forms.log, family.log	yes
+GCX-061	2. its m digits	N has 65, the bytes AB, HIGH-VALUES, LOW-VALUES, spaces, X"3636", 12345 and 0 in turn: N = 'A', '65', '0065', 	T1253-logs/forms.log	yes
+GCX-062	2. its m digits	N has 65, the bytes AB, HIGH-VALUES, LOW-VALUES, spaces, X"3636", 12345 and 0 in turn: N against X(6), X(2), X	T1253-logs/forms.log	yes
+GCX-063	2. its m digits	N has 65, the bytes AB, HIGH-VALUES, LOW-VALUES, spaces, X"3636", 12345 and 0 in turn: EVALUATE N WHEN '65', '	T1253-logs/forms.log	yes
+GCX-064	MOVE of a figurative constant, ACCEPT FROM ENVIRONMENT	MOVE ALL '1', ALL '0', ALL 'ab', ALL '12', LOW-VALUES, HIGH-VALUES, QUOTE to N, and to X, X(3), X(4), X(5), X(	T1253-logs/sizes.log, forms.log	yes
+GCX-065	MOVE of a figurative constant, ACCEPT FROM ENVIRONMENT	MOVE SPACES TO N	T1253-logs/sizes.log, forms.log	yes
+GCX-066	1. the characters of its bytes	INSPECT N CONVERTING 'A' TO 'B', REPLACING ALL 'A' BY 'B', ALL '0' BY '1', FIRST '6' BY '7'; TALLYING FOR ALL 	T1253-logs/forms.log, family.log	yes
+GCX-067	1. the characters of its bytes	N (1:1), N (2:1), N (1:2) read; MOVE 'B' TO N (1:1), '1' TO N (2:1); IF N (1:1) = 'A'	T1253-logs/forms.log, family.log	yes
+GCX-068	Micro Focus does not change	Micro Focus: X(2) COMP-5 and COMP-X with 65, with a level 88 and without; TRUNC"ACU"; the forms GCX-060 to 067	by reading: the key is "number"	yes
+GCX-069	1. the characters of its bytes	STRING '1', '12', 'AB' INTO N with 65; STRING 'aAb' DELIMITED BY N; UNSTRING N; CALL N ON EXCEPTION	T1253-logs/forms.log, family.log	yes
+GCX-070	3. a function which gives back the item	REVERSE, UPPER-CASE, LOWER-CASE, TRIM of N, by MOVE to X(6) and to N, in a comparison with 65; LENGTH of TRIM	T1253-logs/family.log, forms.log	yes
+GCX-071	1. the characters of its bytes	ORD, NUMVAL, NUMVAL-C, TEST-NUMVAL, HEX-OF, CONCATENATE, BYTE-LENGTH of N with 65, AB, 12345	T1253-logs/forms.log, family.log	yes
+GCX-072	MOVE of a figurative constant, ACCEPT FROM ENVIRONMENT	ACCEPT N FROM ENVIRONMENT with a text which is no number	T1253-logs/sizes.log, forms.log	yes
+GCX-073	the forms are for 9(m) too	PIC 9(4) COMP-5 in the forms GCX-010, 011, 060 to 071, 076, 088 to 097	T1253-logs/family.log: X(2) unlike 9(4): none	yes
+GCX-074	others stay refused	PIC S9(4) COMP-5, 9(3)V9 COMP-5, 9(4) COMP in the forms GCX-060 to 067	not measured	yes
+GCX-075	Refusals: as cobc	STRING N; FILE STATUS IS N; X(9) COMP-5; A(2) COMP-5; BLANK WHEN ZERO at N	T1253-logs/family.log, places.log, lv.log	yes
+GCX-076	1. VALUE: the bytes of a PIC X	VALUE at N X(2) and at X, X(3), X(4), X(5): 'AB', 'A', ' ', '12', X'4142', X'00', HIGH-VALUES, LOW-VALUES, QUO	T1253-logs/family.log	yes
+GCX-088	1. VALUE: the bytes of a PIC X	VALUE 'AB' at N: NR = 'AB', DISPLAY NR, MOVE of the group, N = 'AB', N = 16961	T1253-logs/family.log	yes
+GCX-089	1. VALUE: the bytes of a PIC X	VALUE SPACES, -5, 70000 at N; a literal longer than N	T1253-logs/family.log	yes
+GCX-077	Refusals: not yet	DISPLAY FUNCTION TRIM (N)	T1253-logs/family.log	yes; wrong today
+GCX-090	3. MAX and MIN with characters	MAX and MIN of (N 'A'), ('A' N), (N '1'), ('1' N), (N '0065'), ('0065' N), (N NR), ('B' 'A' N), (N 'AAAAA'), (	T1253-logs/rules-of-functions.log: 24 of 24	yes
+GCX-091	3. MAX and MIN with characters	The same: MOVE to X(5); = 'A' and = '0065'; = 65; MOVE to 9(4); FUNCTION LENGTH; EVALUATE; STRING; with 12345	T1253-logs/rules-of-functions.log: 24 of 24	yes
+GCX-092	3. MAX and MIN with characters	ORD-MAX and ORD-MIN of the same arguments	T1253-logs/rules-of-functions.log: 24 of 24	yes
+GCX-093	X(n) is 9(m), m by the table	MAX, MIN, ORD-MAX of N and numbers: (N), (N 3), (N M)	T1253-logs/m.log, eq.log, places.log	yes
+GCX-094	Refusals: as cobc	STRING N (1:1) 'z' INTO X; UNSTRING X DELIMITED BY N and N (1:1); INSPECT X TALLYING FOR ALL N and N (1:1), RE	T1253-logs/family.log, places.log, lv.log	yes
+GCX-095	3. a function which gives back the item	STRING and UNSTRING of FUNCTION TRIM (N), UPPER-CASE (N), REVERSE (N), CONCATENATE (N 'q'); STRING 'qAz' DELIM	T1253-logs/family.log, forms.log	yes
+GCX-096	3. a function which gives back the item	DISPLAY, MOVE to X and to 9(4), = 'A', = 65, EVALUATE WHEN '0065', FUNCTION LENGTH of UPPER-CASE (N) and REVER	T1253-logs/family.log, forms.log	yes
+GCX-097	1. the characters of its bytes	N (1:1): DISPLAY, MOVE to X and to 9(4), = 'A', = 65, NUMERIC, ALPHABETIC, EVALUATE WHEN 'A', UNSTRING of it, 	T1253-logs/forms.log, family.log	yes
+GCX-098	functions: a number, or 1. the bytes	each of 72 intrinsic functions with N alone	T1253-logs/family.log	yes
+GCX-099	Known limits	FUNCTION LENGTH (N (1:1)); FUNCTION MEAN (N)	T1253-logs/family.log, extra.log	yes
+GCX-078	COMP-X: not yet	COMP-X with GC: X(2) and 9(4)	T1253-logs/c2.log (cpx)	yes
+GCX-079	Refusals: as cobc	RENAMES of N, ADD 1 to it	T1253-logs/family.log, places.log, lv.log	yes
+GCX-080	check, lint and graph: kind, has_conditions	check and lint: MOVE 'AB', 70000, HIGH-VALUES, LOW-VALUES, SPACES, QUOTE, ALL 'ab' to N	T1253-logs/chk.log; the rows with a level 88 by reading	yes; with a level 88 other than today
+GCX-081	check, lint and graph: kind, has_conditions	check and lint: the same with a level 88 under N	T1253-logs/chk.log; the rows with a level 88 by reading	yes; with a level 88 other than today
+GCX-082	check, lint and graph: kind, has_conditions	check and lint: STRING N; STRING DELIMITED BY N	T1253-logs/chk.log; the rows with a level 88 by reading	yes; with a level 88 other than today
+GCX-083	check, lint and graph: kind, has_conditions	check and lint: STRING N and CALL N with a level 88 under N	T1253-logs/chk.log; the rows with a level 88 by reading	yes; with a level 88 other than today
+GCX-084	check, lint and graph: kind, has_conditions	check and lint: comparisons, EVALUATE, class, INSPECT, a part, functions, arithmetic, TIMES with N	T1253-logs/chk.log; the rows with a level 88 by reading	yes; with a level 88 other than today
+GCX-085	check, lint and graph: kind, has_conditions	check: X(4) COMP-X (EVENT-TYPE) and X(4) COMP-5 with GC, GC+ACU, GC+MF and ACU: MOVE 5, MOVE 'ab', IF = 5	T1253-logs/chk.log; the rows with a level 88 by reading	yes; with a level 88 other than today
+GCX-086	check, lint and graph: kind, has_conditions	check and lint: an item which gets two values one after another; CORRESPONDING of N with N; CALL USING N, the 	T1253-logs/chk.log; the rows with a level 88 by reading	yes; with a level 88 other than today
+GCX-087	check, lint and graph: kind, has_conditions	The graph: CORRESPONDING, INITIALIZE REPLACING NUMERIC and ALPHANUMERIC, with a level 88 and without	T1253-logs/chk.log; the rows with a level 88 by reading	yes; with a level 88 other than today

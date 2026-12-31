@@ -18,7 +18,7 @@ import { Overview } from "./overview";
 import { Palette, type Entry, type Group } from "./palette";
 import { basename, isBelow, resolve, samePath } from "./paths";
 import { applyTheme, loadPrefs, prefs, savePrefs, type Theme } from "./prefs";
-import { Project, target, type At } from "./project";
+import { programLabel, Project, target, type At } from "./project";
 import { ProjectSettings } from "./projectsettings";
 import { chooseRunOptions, pickDescriptions, runOptionsOf } from "./runoptions";
 import { split } from "./split";
@@ -700,7 +700,7 @@ class App {
       out.push({ title: t.search.files, entries: p.info.files.map((f) =>
         ({ text: basename(f.path), detail: f.relative ?? f.path, run: () => this.go({ view: "file", file: f.path }) })) });
       out.push({ title: t.search.programs, entries: [...p.index.values()].flatMap((e) => e.programs.map((x) =>
-        ({ text: x.name, detail: e.row.name, run: () => this.goTo(target(e.row.file, x.place)) }))) });
+        ({ text: programLabel(x), detail: e.row.name, run: () => this.goTo(target(e.row.file, x.place)) }))) });
     }
     out.push({ title: t.commands.group, entries: this.commands() });
     return out;

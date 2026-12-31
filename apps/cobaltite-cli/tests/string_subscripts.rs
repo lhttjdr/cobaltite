@@ -142,6 +142,17 @@ impl Folder {
         }
     }
 
+    /// Each way shows nothing and stops for the subscript of PART.
+    #[track_caller]
+    fn all_stop(&self, dialect: &str, source: &str) {
+        let ways = [Some(self.cobaltite("run", dialect, source, &[])), self.compiled(dialect, source), Some(self.java(dialect, source))];
+        for (way, o) in ["run", "compiled", "java"].iter().zip(ways) {
+            let Some(o) = o else { continue };
+            let told = text(&o.stderr).contains("a subscript of PART is 0, and has to be from 1 to 3");
+            assert!(!o.status.success() && o.stdout.is_empty() && told, "{dialect}, {way}: {}", shown(&o));
+        }
+    }
+
     /// The same where there is no Java, as for RM/COBOL, whose signs it does not have.
     #[track_caller]
     fn show_without_java(&self, dialect: &str, source: &str, expected: &str) {
@@ -586,7 +597,7 @@ fn the_guide() {
     ]
     .map(|page| page.replace('\r', "").split("```cobol\n").skip(1).map(|b| b.split("```").next().unwrap().to_string()).collect::<Vec<_>>());
     assert!(examples[0] == examples[1] && examples[0] == examples[2]);
-    let [program, instead, inspect, replacing] = &examples[0][..] else { panic!("{examples:?}") };
+    let [program, instead, inspect, replacing, no_room] = &examples[0][..] else { panic!("{examples:?}") };
     let program = program.replace("PROGRAM-ID. COLUMNS.", "PROGRAM-ID. M.");
     let statement = "           UNSTRING TEXT-IN DELIMITED BY \",\" INTO N PART(N)\n";
     assert_eq!(program.matches(statement).count(), 1);
@@ -618,6 +629,20 @@ fn the_guide() {
         }
     }
     f.all_show("GC", &zero, "3 ------ABC\n");
+    // An operand which is not there: the statement does not come to it, or does, as the page tells (CALLS-1221, 1222, 1725 to 1727).
+    let no_room = no_room.replace("PROGRAM-ID. NO-ROOM.", "PROGRAM-ID. M.");
+    let changed = |from: &str, to: &str| {
+        assert_eq!(no_room.matches(from).count(), 1, "{from}");
+        no_room.replace(from, to)
+    };
+    let room = changed("R PIC X(3).", "R PIC X(7).");
+    let function = changed("STRING TEXT-IN PART(K) DELIMITED", "STRING TEXT-IN FUNCTION UPPER-CASE(PART(K))\n               DELIMITED");
+    for dialect in ["IBM", "ISO:1985", "MF", "GC"] {
+        f.all_show(dialect, &no_room, "NO ROOM abc\nabc pqr\n");
+        f.all_stop(dialect, &room);
+    }
+    ["IBM", "ISO:1985", "MF"].iter().for_each(|dialect| f.all_stop(dialect, &function));
+    f.all_show("GC", &function, "NO ROOM abc\nabc pqr\n");
     fs::write(f.0.join("own.toml"), "format = 1\nname = 'own'\nextends = ['IBM']\n[run]\nstring-subscripts = \"in-turn\"\n").unwrap();
     let o = f.cobaltite("run", "IBM", &program, &["--rules".into(), "own.toml".into()]);
     assert!(o.status.success() && text(&o.stdout) == "3 ------ABC\n", "{}", shown(&o));

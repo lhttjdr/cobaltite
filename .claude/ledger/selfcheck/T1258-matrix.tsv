@@ -1,0 +1,918 @@
+organization	record shape	format of the file	statement	dialect	run	Java	judgement	shall	row
+idx	odofix	contains	from	MF	x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x02\x00QQ xxxxx'	x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x02\x00QQ      '	DEFECT other result	as run	FILES-1305
+idx	odofix	contains	rewrite	MF	x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x02\x00BB xxxxx'	x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x02\x00BB      '	DEFECT other result	as run	FILES-1305
+idx	odofix	contains	write	MF	x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x02\x00AA xxxxx'	x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x02\x00AA      '	DEFECT other result	as run	FILES-1305
+idx	odofix	F	from	MF	x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x02\x00QQ xxxxx'	x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x02\x00QQ      '	DEFECT other result	as run	FILES-1305
+idx	odofix	F	rewrite	MF	x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x02\x00BB xxxxx'	x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x02\x00BB      '	DEFECT other result	as run	FILES-1305
+idx	odofix	F	write	MF	x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x02\x00AA xxxxx'	x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x02\x00AA      '	DEFECT other result	as run	FILES-1305
+idx	odofix	none	write	MF	x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x02\x00AA xxxxx'	x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x02\x00AA      '	DEFECT other result	as run	FILES-1305
+idx	odofix	V	write	MF	\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00	\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00	same	as today	none: right today
+line	odo2	none	write	MF	y `--rules` or by `rules = [...]` in cobaltite.toml DATA=b''	y `--rules` or by `rules = [...]` in cobaltite.toml DATA=b''	both stop (words may differ)	as today	none: right today
+line	odofix	none	write	MF	y `--rules` or by `rules = [...]` in cobaltite.toml DATA=b''	y `--rules` or by `rules = [...]` in cobaltite.toml DATA=b''	both stop (words may differ)	as today	none: right today
+line	odo	none	write	MF	y `--rules` or by `rules = [...]` in cobaltite.toml DATA=b''	y `--rules` or by `rules = [...]` in cobaltite.toml DATA=b''	both stop (words may differ)	as today	none: right today
+line	odonum	none	write	MF	y `--rules` or by `rules = [...]` in cobaltite.toml DATA=b''	y `--rules` or by `rules = [...]` in cobaltite.toml DATA=b''	both stop (words may differ)	as today	none: right today
+line	odoshort	none	write	MF	y `--rules` or by `rules = [...]` in cobaltite.toml DATA=b''	y `--rules` or by `rules = [...]` in cobaltite.toml DATA=b''	both stop (words may differ)	as today	none: right today
+line	odotail	none	write	MF	y `--rules` or by `rules = [...]` in cobaltite.toml DATA=b''	y `--rules` or by `rules = [...]` in cobaltite.toml DATA=b''	both stop (words may differ)	as today	none: right today
+line	short	none	write	MF	y `--rules` or by `rules = [...]` in cobaltite.toml DATA=b''	y `--rules` or by `rules = [...]` in cobaltite.toml DATA=b''	both stop (words may differ)	as today	none: right today
+rel	odo2	contains	from	MF	b'\x08\x00\x00\x00\x00\x00\x00\x00QQxxxxxx'	b'\x08\x00\x00\x00\x00\x00\x00\x00QQ      '	DEFECT other result	as run	FILES-1304
+rel	odo2	contains	rewrite	MF	b'\x08\x00\x00\x00\x00\x00\x00\x00AAxxxxxx'	b'\x08\x00\x00\x00\x00\x00\x00\x00AA      '	DEFECT other result	as run	FILES-1304
+rel	odo2	contains	write	MF	b'\x08\x00\x00\x00\x00\x00\x00\x00AAxxxxxx'	b'\x08\x00\x00\x00\x00\x00\x00\x00AA      '	DEFECT other result	as run	FILES-1304
+rel	odo2	F	from	MF	b'\x08\x00\x00\x00\x00\x00\x00\x00QQxxxxxx'	b'\x08\x00\x00\x00\x00\x00\x00\x00QQ      '	DEFECT other result	as run	FILES-1304
+rel	odo2	F	rewrite	MF	b'\x08\x00\x00\x00\x00\x00\x00\x00AAxxxxxx'	b'\x08\x00\x00\x00\x00\x00\x00\x00AA      '	DEFECT other result	as run	FILES-1304
+rel	odo2	F	write	MF	b'\x08\x00\x00\x00\x00\x00\x00\x00AAxxxxxx'	b'\x08\x00\x00\x00\x00\x00\x00\x00AA      '	DEFECT other result	as run	FILES-1304
+rel	odo2	none	write	MF	b'\x08\x00\x00\x00\x00\x00\x00\x00AAxxxxxx'	b'\x08\x00\x00\x00\x00\x00\x00\x00AA      '	DEFECT other result	as run	FILES-1304
+rel	odo2	V	write	MF	'\x02\x00\x00\x00\x00\x00\x00\x00AA\x00\x00\x00\x00\x00\x00'	'\x02\x00\x00\x00\x00\x00\x00\x00AA\x00\x00\x00\x00\x00\x00'	same	as today	none: right today
+rel	odo	contains	from	MF	b'\x08\x00\x00\x00\x00\x00\x00\x00QQxxxxxx'	b'\x08\x00\x00\x00\x00\x00\x00\x00QQ      '	DEFECT other result	as run	FILES-1304
+rel	odo	contains	rewrite	MF	b'\x08\x00\x00\x00\x00\x00\x00\x00AAxxxxxx'	b'\x08\x00\x00\x00\x00\x00\x00\x00AA      '	DEFECT other result	as run	FILES-1304
+rel	odo	contains	write	MF	b'\x08\x00\x00\x00\x00\x00\x00\x00AAxxxxxx'	b'\x08\x00\x00\x00\x00\x00\x00\x00AA      '	DEFECT other result	as run	FILES-1304
+rel	odo	F	from	MF	b'\x08\x00\x00\x00\x00\x00\x00\x00QQxxxxxx'	b'\x08\x00\x00\x00\x00\x00\x00\x00QQ      '	DEFECT other result	as run	FILES-1304
+rel	odofix	contains	from	MF	b'\x08\x00\x00\x00\x00\x00\x00\x00QQ xxxxx'	b'\x08\x00\x00\x00\x00\x00\x00\x00QQ      '	DEFECT other result	as run	FILES-1304
+rel	odofix	contains	rewrite	MF	b'\x08\x00\x00\x00\x00\x00\x00\x00AA xxxxx'	b'\x08\x00\x00\x00\x00\x00\x00\x00AA      '	DEFECT other result	as run	FILES-1304
+rel	odofix	contains	write	MF	b'\x08\x00\x00\x00\x00\x00\x00\x00AA xxxxx'	b'\x08\x00\x00\x00\x00\x00\x00\x00AA      '	DEFECT other result	as run	FILES-1304
+rel	odofix	F	from	MF	b'\x08\x00\x00\x00\x00\x00\x00\x00QQ xxxxx'	b'\x08\x00\x00\x00\x00\x00\x00\x00QQ      '	DEFECT other result	as run	FILES-1304
+rel	odofix	F	rewrite	MF	b'\x08\x00\x00\x00\x00\x00\x00\x00AA xxxxx'	b'\x08\x00\x00\x00\x00\x00\x00\x00AA      '	DEFECT other result	as run	FILES-1304
+rel	odofix	F	write	MF	b'\x08\x00\x00\x00\x00\x00\x00\x00AA xxxxx'	b'\x08\x00\x00\x00\x00\x00\x00\x00AA      '	DEFECT other result	as run	FILES-1304
+rel	odofix	none	write	MF	b'\x08\x00\x00\x00\x00\x00\x00\x00AA xxxxx'	b'\x08\x00\x00\x00\x00\x00\x00\x00AA      '	DEFECT other result	as run	FILES-1304
+rel	odofix	V	write	MF	b'\x03\x00\x00\x00\x00\x00\x00\x00AA \x00\x00\x00\x00\x00'	b'\x03\x00\x00\x00\x00\x00\x00\x00AA \x00\x00\x00\x00\x00'	same	as today	none: right today
+rel	odo	F	rewrite	MF	b'\x08\x00\x00\x00\x00\x00\x00\x00AAxxxxxx'	b'\x08\x00\x00\x00\x00\x00\x00\x00AA      '	DEFECT other result	as run	FILES-1304
+rel	odo	F	write	MF	b'\x08\x00\x00\x00\x00\x00\x00\x00AAxxxxxx'	b'\x08\x00\x00\x00\x00\x00\x00\x00AA      '	DEFECT other result	as run	FILES-1304
+rel	odo	none	write	MF	b'\x08\x00\x00\x00\x00\x00\x00\x00AAxxxxxx'	b'\x08\x00\x00\x00\x00\x00\x00\x00AA      '	DEFECT other result	as run	FILES-1304
+rel	odonum	contains	from	MF	b'\x08\x00\x00\x00\x00\x00\x00\x00QQ777777'	b'\x08\x00\x00\x00\x00\x00\x00\x00QQ      '	DEFECT other result	as run	FILES-1304
+rel	odonum	contains	rewrite	MF	b'\x08\x00\x00\x00\x00\x00\x00\x00AA777777'	b'\x08\x00\x00\x00\x00\x00\x00\x00AA      '	DEFECT other result	as run	FILES-1304
+rel	odonum	contains	write	MF	b'\x08\x00\x00\x00\x00\x00\x00\x00AA777777'	b'\x08\x00\x00\x00\x00\x00\x00\x00AA      '	DEFECT other result	as run	FILES-1304
+rel	odonum	F	from	MF	b'\x08\x00\x00\x00\x00\x00\x00\x00QQ777777'	b'\x08\x00\x00\x00\x00\x00\x00\x00QQ      '	DEFECT other result	as run	FILES-1304
+rel	odonum	F	rewrite	MF	b'\x08\x00\x00\x00\x00\x00\x00\x00AA777777'	b'\x08\x00\x00\x00\x00\x00\x00\x00AA      '	DEFECT other result	as run	FILES-1304
+rel	odonum	F	write	MF	b'\x08\x00\x00\x00\x00\x00\x00\x00AA777777'	b'\x08\x00\x00\x00\x00\x00\x00\x00AA      '	DEFECT other result	as run	FILES-1304
+rel	odonum	none	write	MF	b'\x08\x00\x00\x00\x00\x00\x00\x00AA777777'	b'\x08\x00\x00\x00\x00\x00\x00\x00AA      '	DEFECT other result	as run	FILES-1304
+rel	odonum	V	write	MF	'\x02\x00\x00\x00\x00\x00\x00\x00AA\x00\x00\x00\x00\x00\x00'	'\x02\x00\x00\x00\x00\x00\x00\x00AA\x00\x00\x00\x00\x00\x00'	same	as today	none: right today
+rel	odoshort	contains	from	MF	b'\x08\x00\x00\x00\x00\x00\x00\x00QQxxxxxx'	b'\x08\x00\x00\x00\x00\x00\x00\x00QQxxxxxx'	same	as today	none: right today
+rel	odoshort	contains	rewrite	MF	b'\x08\x00\x00\x00\x00\x00\x00\x00AAxxxxxx'	b'\x08\x00\x00\x00\x00\x00\x00\x00AAxxxxxx'	same	as today	none: right today
+rel	odoshort	contains	write	MF	b'\x08\x00\x00\x00\x00\x00\x00\x00AAxxxxxx'	b'\x08\x00\x00\x00\x00\x00\x00\x00AAxxxxxx'	same	as today	none: right today
+rel	odoshort	F	from	MF	b'\x08\x00\x00\x00\x00\x00\x00\x00QQxxxxxx'	b'\x08\x00\x00\x00\x00\x00\x00\x00QQxxxxxx'	same	as today	none: right today
+rel	odoshort	F	rewrite	MF	b'\x08\x00\x00\x00\x00\x00\x00\x00AAxxxxxx'	b'\x08\x00\x00\x00\x00\x00\x00\x00AAxxxxxx'	same	as today	none: right today
+rel	odoshort	F	write	MF	b'\x08\x00\x00\x00\x00\x00\x00\x00AAxxxxxx'	b'\x08\x00\x00\x00\x00\x00\x00\x00AAxxxxxx'	same	as today	none: right today
+rel	odoshort	none	write	MF	b'\x08\x00\x00\x00\x00\x00\x00\x00AAxxxxxx'	b'\x08\x00\x00\x00\x00\x00\x00\x00AAxxxxxx'	same	as today	none: right today
+rel	odoshort	V	write	MF	'\x02\x00\x00\x00\x00\x00\x00\x00AA\x00\x00\x00\x00\x00\x00'	'\x02\x00\x00\x00\x00\x00\x00\x00AA\x00\x00\x00\x00\x00\x00'	same	as today	none: right today
+rel	odotail	contains	from	MF	b'\x08\x00\x00\x00\x00\x00\x00\x00QQ      '	b'\x08\x00\x00\x00\x00\x00\x00\x00QQ      '	same	as today	none: right today
+rel	odotail	contains	rewrite	MF	b'\x08\x00\x00\x00\x00\x00\x00\x00AA      '	b'\x08\x00\x00\x00\x00\x00\x00\x00AA      '	same	as today	none: right today
+rel	odotail	contains	write	MF	b'\x08\x00\x00\x00\x00\x00\x00\x00AA      '	b'\x08\x00\x00\x00\x00\x00\x00\x00AA      '	same	as today	none: right today
+rel	odotail	F	from	MF	b'\x08\x00\x00\x00\x00\x00\x00\x00QQ      '	b'\x08\x00\x00\x00\x00\x00\x00\x00QQ      '	same	as today	none: right today
+rel	odotail	F	rewrite	MF	b'\x08\x00\x00\x00\x00\x00\x00\x00AA      '	b'\x08\x00\x00\x00\x00\x00\x00\x00AA      '	same	as today	none: right today
+rel	odotail	F	write	MF	b'\x08\x00\x00\x00\x00\x00\x00\x00AA      '	b'\x08\x00\x00\x00\x00\x00\x00\x00AA      '	same	as today	none: right today
+rel	odotail	none	write	MF	b'\x08\x00\x00\x00\x00\x00\x00\x00AA      '	b'\x08\x00\x00\x00\x00\x00\x00\x00AA      '	same	as today	none: right today
+rel	odotail	V	write	MF	b'\x08\x00\x00\x00\x00\x00\x00\x00AA      '	b'\x08\x00\x00\x00\x00\x00\x00\x00AA      '	same	as today	none: right today
+rel	odo	V	write	MF	'\x02\x00\x00\x00\x00\x00\x00\x00AA\x00\x00\x00\x00\x00\x00'	'\x02\x00\x00\x00\x00\x00\x00\x00AA\x00\x00\x00\x00\x00\x00'	same	as today	none: right today
+rel	short	contains	from	MF	b'\x08\x00\x00\x00\x00\x00\x00\x00QQxxxxxx'	b'\x08\x00\x00\x00\x00\x00\x00\x00QQxxxxxx'	same	as today	none: right today
+rel	short	contains	rewrite	MF	b'\x08\x00\x00\x00\x00\x00\x00\x00AAxxxxxx'	b'\x08\x00\x00\x00\x00\x00\x00\x00AAxxxxxx'	same	as today	none: right today
+rel	short	contains	write	MF	b'\x08\x00\x00\x00\x00\x00\x00\x00AAxxxxxx'	b'\x08\x00\x00\x00\x00\x00\x00\x00AAxxxxxx'	same	as today	none: right today
+rel	short	F	from	MF	b'\x08\x00\x00\x00\x00\x00\x00\x00QQxxxxxx'	b'\x08\x00\x00\x00\x00\x00\x00\x00QQxxxxxx'	same	as today	none: right today
+rel	short	F	rewrite	MF	b'\x08\x00\x00\x00\x00\x00\x00\x00AAxxxxxx'	b'\x08\x00\x00\x00\x00\x00\x00\x00AAxxxxxx'	same	as today	none: right today
+rel	short	F	write	MF	b'\x08\x00\x00\x00\x00\x00\x00\x00AAxxxxxx'	b'\x08\x00\x00\x00\x00\x00\x00\x00AAxxxxxx'	same	as today	none: right today
+rel	short	none	write	MF	b'\x08\x00\x00\x00\x00\x00\x00\x00AAxxxxxx'	b'\x08\x00\x00\x00\x00\x00\x00\x00AAxxxxxx'	same	as today	none: right today
+rel	short	V	write	MF	'\x02\x00\x00\x00\x00\x00\x00\x00AA\x00\x00\x00\x00\x00\x00'	'\x02\x00\x00\x00\x00\x00\x00\x00AA\x00\x00\x00\x00\x00\x00'	same	as today	none: right today
+seq	odo2	contains	adv	MF	b'\nAA\n'	b'\nAA\n'	same	as today	none: right today
+seq	odo2	contains	from	MF	b'QQxxxxxx'	b'QQ      '	DEFECT other result	as run	FILES-1301
+seq	odo2	contains	mixed	MF	b'\nAA\nAA\n'	b'\nAA\nAA\n'	same	as today	none: right today
+seq	odo2	contains	rewrite	MF	b'AAxxxxxx'	b'AA      '	DEFECT other result	as run	FILES-1303
+seq	odo2	contains	write	MF	b'AAxxxxxx'	b'AA      '	DEFECT other result	as run	FILES-1306, 1302
+seq	odo2	F	adv	MF	b'\nAA\n'	b'\nAA\n'	same	as today	none: right today
+seq	odo2	F	from	MF	b'QQxxxxxx'	b'QQ      '	DEFECT other result	as run	FILES-1301
+seq	odo2	F	mixed	MF	b'\nAA\nAA\n'	b'\nAA\nAA\n'	same	as today	none: right today
+seq	odo2	F	rewrite	MF	b'AAxxxxxx'	b'AA      '	DEFECT other result	as run	FILES-1303
+seq	odo2	F	write	MF	b'AAxxxxxx'	b'AA      '	DEFECT other result	as run	FILES-1306, 1302
+seq	odo2	none	adv	MF	b'\nAA\n'	b'\nAA\n'	same	as today	none: right today
+seq	odo2	none	from	MF	b'QQxxxxxx'	b'QQ      '	DEFECT other result	as run	FILES-1301
+seq	odo2	none	mixed	MF	b'\nAA\nAA\n'	b'\nAA\nAA\n'	same	as today	none: right today
+seq	odo2	none	rewrite	MF	b'AAxxxxxx'	b'AA      '	DEFECT other result	as run	FILES-1303
+seq	odo2	none	write	MF	b'AAxxxxxx'	b'AA      '	DEFECT other result	as run	FILES-1300
+seq	odo2	V	adv	MF	b'\nAA\n'	b'\nAA\n'	same	as today	none: right today
+seq	odo2	V	from	MF	\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00@\x02QQ    '	\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00@\x02QQ    '	same	as today	none: right today
+seq	odo2	V	mixed	MF	b'\nAA\nAA\n'	b'\nAA\nAA\n'	same	as today	none: right today
+seq	odo2	V	rewrite	MF	\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00@\x02AA    '	\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00@\x02AA    '	same	as today	none: right today
+seq	odo2	V	write	MF	\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00@\x02AA    '	\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00@\x02AA    '	same	as today	none: right today
+seq	odo	contains	adv	MF	b'\nAA\n'	b'\nAA\n'	same	as today	none: right today
+seq	odo	contains	from	MF	b'QQxxxxxx'	b'QQ      '	DEFECT other result	as run	FILES-1301
+seq	odo	contains	mixed	MF	b'\nAA\nAA\n'	b'\nAA\nAA\n'	same	as today	none: right today
+seq	odo	contains	rewrite	MF	b'AAxxxxxx'	b'AA      '	DEFECT other result	as run	FILES-1303
+seq	odo	contains	write	MF	b'AAxxxxxx'	b'AA      '	DEFECT other result	as run	FILES-1302
+seq	odo	F	adv	MF	b'\nAA\n'	b'\nAA\n'	same	as today	none: right today
+seq	odo	F	from	MF	b'QQxxxxxx'	b'QQ      '	DEFECT other result	as run	FILES-1301
+seq	odofix	contains	adv	MF	b'\nAA \n'	b'\nAA \n'	same	as today	none: right today
+seq	odofix	contains	from	MF	b'QQ xxxxx'	b'QQ      '	DEFECT other result	as run	FILES-1301
+seq	odofix	contains	mixed	MF	b'\nAA \nAA \n'	b'\nAA \nAA \n'	same	as today	none: right today
+seq	odofix	contains	rewrite	MF	b'AA xxxxx'	b'AA      '	DEFECT other result	as run	FILES-1303
+seq	odofix	contains	write	MF	b'AA xxxxx'	b'AA      '	DEFECT other result	as run	FILES-1302
+seq	odofix	F	adv	MF	b'\nAA \n'	b'\nAA \n'	same	as today	none: right today
+seq	odofix	F	from	MF	b'QQ xxxxx'	b'QQ      '	DEFECT other result	as run	FILES-1301
+seq	odofix	F	mixed	MF	b'\nAA \nAA \n'	b'\nAA \nAA \n'	same	as today	none: right today
+seq	odofix	F	rewrite	MF	b'AA xxxxx'	b'AA      '	DEFECT other result	as run	FILES-1303
+seq	odofix	F	write	MF	b'AA xxxxx'	b'AA      '	DEFECT other result	as run	FILES-1302
+seq	odofix	none	adv	MF	b'\nAA \n'	b'\nAA \n'	same	as today	none: right today
+seq	odofix	none	from	MF	b'QQ xxxxx'	b'QQ      '	DEFECT other result	as run	FILES-1301
+seq	odofix	none	mixed	MF	b'\nAA \nAA \n'	b'\nAA \nAA \n'	same	as today	none: right today
+seq	odofix	none	rewrite	MF	b'AA xxxxx'	b'AA      '	DEFECT other result	as run	FILES-1303
+seq	odofix	none	write	MF	b'AA xxxxx'	b'AA      '	DEFECT other result	as run	FILES-1300
+seq	odofix	V	adv	MF	b'\nAA \n'	b'\nAA \n'	same	as today	none: right today
+seq	odofix	V	from	MF	\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00@\x03QQ    '	\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00@\x03QQ    '	same	as today	none: right today
+seq	odofix	V	mixed	MF	b'\nAA \nAA \n'	b'\nAA \nAA \n'	same	as today	none: right today
+seq	odofix	V	rewrite	MF	\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00@\x03AA    '	\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00@\x03AA    '	same	as today	none: right today
+seq	odofix	V	write	MF	\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00@\x03AA    '	\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00@\x03AA    '	same	as today	none: right today
+seq	odo	F	mixed	MF	b'\nAA\nAA\n'	b'\nAA\nAA\n'	same	as today	none: right today
+seq	odo	F	rewrite	MF	b'AAxxxxxx'	b'AA      '	DEFECT other result	as run	FILES-1303
+seq	odo	F	write	MF	b'AAxxxxxx'	b'AA      '	DEFECT other result	as run	FILES-1302
+seq	odo	none	adv	MF	b'\nAA\n'	b'\nAA\n'	same	as today	none: right today
+seq	odo	none	from	MF	b'QQxxxxxx'	b'QQ      '	DEFECT other result	as run	FILES-1301
+seq	odo	none	mixed	MF	b'\nAA\nAA\n'	b'\nAA\nAA\n'	same	as today	none: right today
+seq	odo	none	rewrite	MF	b'AAxxxxxx'	b'AA      '	DEFECT other result	as run	FILES-1303
+seq	odo	none	write	MF	b'AAxxxxxx'	b'AA      '	DEFECT other result	as run	FILES-1300
+seq	odonum	contains	adv	MF	b'\nAA\n'	b'\nAA\n'	same	as today	none: right today
+seq	odonum	contains	from	MF	b'QQ777777'	b'QQ      '	DEFECT other result	as run	FILES-1301
+seq	odonum	contains	mixed	MF	b'\nAA\nAA\n'	b'\nAA\nAA\n'	same	as today	none: right today
+seq	odonum	contains	rewrite	MF	b'AA777777'	b'AA      '	DEFECT other result	as run	FILES-1303
+seq	odonum	contains	write	MF	b'AA777777'	b'AA      '	DEFECT other result	as run	FILES-1307, 1302
+seq	odonum	F	adv	MF	b'\nAA\n'	b'\nAA\n'	same	as today	none: right today
+seq	odonum	F	from	MF	b'QQ777777'	b'QQ      '	DEFECT other result	as run	FILES-1301
+seq	odonum	F	mixed	MF	b'\nAA\nAA\n'	b'\nAA\nAA\n'	same	as today	none: right today
+seq	odonum	F	rewrite	MF	b'AA777777'	b'AA      '	DEFECT other result	as run	FILES-1303
+seq	odonum	F	write	MF	b'AA777777'	b'AA      '	DEFECT other result	as run	FILES-1307, 1302
+seq	odonum	none	adv	MF	b'\nAA\n'	b'\nAA\n'	same	as today	none: right today
+seq	odonum	none	from	MF	b'QQ777777'	b'QQ      '	DEFECT other result	as run	FILES-1301
+seq	odonum	none	mixed	MF	b'\nAA\nAA\n'	b'\nAA\nAA\n'	same	as today	none: right today
+seq	odonum	none	rewrite	MF	b'AA777777'	b'AA      '	DEFECT other result	as run	FILES-1303
+seq	odonum	none	write	MF	b'AA777777'	b'AA      '	DEFECT other result	as run	FILES-1300
+seq	odonum	V	adv	MF	b'\nAA\n'	b'\nAA\n'	same	as today	none: right today
+seq	odonum	V	from	MF	\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00@\x02QQ    '	\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00@\x02QQ    '	same	as today	none: right today
+seq	odonum	V	mixed	MF	b'\nAA\nAA\n'	b'\nAA\nAA\n'	same	as today	none: right today
+seq	odonum	V	rewrite	MF	\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00@\x02AA    '	\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00@\x02AA    '	same	as today	none: right today
+seq	odonum	V	write	MF	\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00@\x02AA    '	\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00@\x02AA    '	same	as today	none: right today
+seq	odoshort	contains	adv	MF	b'\nAA\n'	b'\nAA\n'	same	as today	none: right today
+seq	odoshort	contains	from	MF	b'QQxxxxxx'	b'QQxxxxxx'	same	as today	none: right today
+seq	odoshort	contains	mixed	MF	b'\nAA\nAA\n'	b'\nAA\nAA\n'	same	as today	none: right today
+seq	odoshort	contains	rewrite	MF	b'AAxxxxxx'	b'AAxxxxxx'	same	as today	none: right today
+seq	odoshort	contains	write	MF	b'AAxxxxxx'	b'AAxxxxxx'	same	as today	none: right today
+seq	odoshort	F	adv	MF	b'\nAA\n'	b'\nAA\n'	same	as today	none: right today
+seq	odoshort	F	from	MF	b'QQxxxxxx'	b'QQxxxxxx'	same	as today	none: right today
+seq	odoshort	F	mixed	MF	b'\nAA\nAA\n'	b'\nAA\nAA\n'	same	as today	none: right today
+seq	odoshort	F	rewrite	MF	b'AAxxxxxx'	b'AAxxxxxx'	same	as today	none: right today
+seq	odoshort	F	write	MF	b'AAxxxxxx'	b'AAxxxxxx'	same	as today	none: right today
+seq	odoshort	none	adv	MF	b'\nAA\n'	b'\nAA\n'	same	as today	none: right today
+seq	odoshort	none	from	MF	b'QQxxxxxx'	b'QQxxxxxx'	same	as today	none: right today
+seq	odoshort	none	mixed	MF	b'\nAA\nAA\n'	b'\nAA\nAA\n'	same	as today	none: right today
+seq	odoshort	none	rewrite	MF	b'AAxxxxxx'	b'AAxxxxxx'	same	as today	none: right today
+seq	odoshort	none	write	MF	b'AAxxxxxx'	b'AAxxxxxx'	same	as today	none: right today
+seq	odoshort	V	adv	MF	b'\nAA\n'	b'\nAA\n'	same	as today	none: right today
+seq	odoshort	V	from	MF	\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00@\x02QQ    '	\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00@\x02QQ    '	same	as today	none: right today
+seq	odoshort	V	mixed	MF	b'\nAA\nAA\n'	b'\nAA\nAA\n'	same	as today	none: right today
+seq	odoshort	V	rewrite	MF	\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00@\x02AA    '	\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00@\x02AA    '	same	as today	none: right today
+seq	odoshort	V	write	MF	\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00@\x02AA    '	\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00@\x02AA    '	same	as today	none: right today
+seq	odotail	contains	adv	MF	b'\nAA      \n'	b'\nAA      \n'	same	as today	none: right today
+seq	odotail	contains	from	MF	b'QQ      '	b'QQ      '	same	as today	none: right today
+seq	odotail	contains	mixed	MF	b'\nAA      \nAA      \n'	b'\nAA      \nAA      \n'	same	as today	none: right today
+seq	odotail	contains	rewrite	MF	b'AA      '	b'AA      '	same	as today	none: right today
+seq	odotail	contains	write	MF	b'AA      '	b'AA      '	same	as today	none: right today
+seq	odotail	F	adv	MF	b'\nAA      \n'	b'\nAA      \n'	same	as today	none: right today
+seq	odotail	F	from	MF	b'QQ      '	b'QQ      '	same	as today	none: right today
+seq	odotail	F	mixed	MF	b'\nAA      \nAA      \n'	b'\nAA      \nAA      \n'	same	as today	none: right today
+seq	odotail	F	rewrite	MF	b'AA      '	b'AA      '	same	as today	none: right today
+seq	odotail	F	write	MF	b'AA      '	b'AA      '	same	as today	none: right today
+seq	odotail	none	adv	MF	b'\nAA      \n'	b'\nAA      \n'	same	as today	none: right today
+seq	odotail	none	from	MF	b'QQ      '	b'QQ      '	same	as today	none: right today
+seq	odotail	none	mixed	MF	b'\nAA      \nAA      \n'	b'\nAA      \nAA      \n'	same	as today	none: right today
+seq	odotail	none	rewrite	MF	b'AA      '	b'AA      '	same	as today	none: right today
+seq	odotail	none	write	MF	b'AA      '	b'AA      '	same	as today	none: right today
+seq	odotail	V	adv	MF	b'\nAA      \n'	b'\nAA      \n'	same	as today	none: right today
+seq	odotail	V	from	MF	\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00@\x08QQ        '	\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00@\x08QQ        '	same	as today	none: right today
+seq	odotail	V	mixed	MF	b'\nAA      \nAA      \n'	b'\nAA      \nAA      \n'	same	as today	none: right today
+seq	odotail	V	rewrite	MF	\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00@\x08AA        '	\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00@\x08AA        '	same	as today	none: right today
+seq	odotail	V	write	MF	\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00@\x08AA        '	\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00@\x08AA        '	same	as today	none: right today
+seq	odo	V	adv	MF	b'\nAA\n'	b'\nAA\n'	same	as today	none: right today
+seq	odo	V	from	MF	\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00@\x02QQ    '	\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00@\x02QQ    '	same	as today	none: right today
+seq	odo	V	mixed	MF	b'\nAA\nAA\n'	b'\nAA\nAA\n'	same	as today	none: right today
+seq	odo	V	rewrite	MF	\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00@\x02AA    '	\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00@\x02AA    '	same	as today	none: right today
+seq	odo	V	write	MF	\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00@\x02AA    '	\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00@\x02AA    '	same	as today	none: right today
+seq	short	contains	adv	MF	b'\nAA\n'	b'\nAA\n'	same	as today	none: right today
+seq	short	contains	from	MF	b'QQxxxxxx'	b'QQxxxxxx'	same	as today	none: right today
+seq	short	contains	mixed	MF	b'\nAA\nAA\n'	b'\nAA\nAA\n'	same	as today	none: right today
+seq	short	contains	rewrite	MF	b'AAxxxxxx'	b'AAxxxxxx'	same	as today	none: right today
+seq	short	contains	write	MF	b'AAxxxxxx'	b'AAxxxxxx'	same	as today	none: right today
+seq	short	F	adv	MF	b'\nAA\n'	b'\nAA\n'	same	as today	none: right today
+seq	short	F	from	MF	b'QQxxxxxx'	b'QQxxxxxx'	same	as today	none: right today
+seq	short	F	mixed	MF	b'\nAA\nAA\n'	b'\nAA\nAA\n'	same	as today	none: right today
+seq	short	F	rewrite	MF	b'AAxxxxxx'	b'AAxxxxxx'	same	as today	none: right today
+seq	short	F	write	MF	b'AAxxxxxx'	b'AAxxxxxx'	same	as today	none: right today
+seq	short	none	adv	MF	b'\nAA\n'	b'\nAA\n'	same	as today	none: right today
+seq	short	none	from	MF	b'QQxxxxxx'	b'QQxxxxxx'	same	as today	none: right today
+seq	short	none	mixed	MF	b'\nAA\nAA\n'	b'\nAA\nAA\n'	same	as today	none: right today
+seq	short	none	rewrite	MF	b'AAxxxxxx'	b'AAxxxxxx'	same	as today	none: right today
+seq	short	none	write	MF	b'AAxxxxxx'	b'AAxxxxxx'	same	as today	none: right today
+seq	short	V	adv	MF	b'\nAA\n'	b'\nAA\n'	same	as today	none: right today
+seq	short	V	from	MF	\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00@\x02QQ    '	\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00@\x02QQ    '	same	as today	none: right today
+seq	short	V	mixed	MF	b'\nAA\nAA\n'	b'\nAA\nAA\n'	same	as today	none: right today
+seq	short	V	rewrite	MF	\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00@\x02AA    '	\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00@\x02AA    '	same	as today	none: right today
+seq	short	V	write	MF	\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00@\x02AA    '	\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00@\x02AA    '	same	as today	none: right today
+seq (program afterread)	odo	contains	-	MF	b'AA345678'	b'AA      '	DEFECT other result	as run	FILES-1303
+seq (program dynacc)	odo	contains	-	MF	x00\x00\x00\x00\x00\x08\x00\x00\x00\x00\x00\x00\x00AAxxxxxx'	x00\x00\x00\x00\x00\x08\x00\x00\x00\x00\x00\x00\x00AA      '	DEFECT other result	as run	FILES-1304
+seq (program extend)	odo	contains	-	MF	b'AAxxxxxx'	b'AA      '	DEFECT other result	as run	FILES-1308
+seq (program extern)	odo	contains	-	MF	b'AAxxxxxx'	b'AA      '	DEFECT other result	as run	FILES-1308
+seq (program extra-use)	odo	contains	-	MF	AA DATA=b'AAxxxxxx'	AA DATA=b'AA      '	DEFECT other result	as run	FILES-1302
+seq (program from-literal)	odo	contains	-	MF	b'QQxxxxxx'	b'QQ      '	DEFECT other result	as run	FILES-1301
+seq (program from-odo)	odo	contains	-	MF	b'QQxxxxxx'	b'QQ      '	DEFECT other result	as run	FILES-1301
+seq (program full)	odo	contains	-	MF	b'xxxxxxxx'	b'xxxxxxxx'	same	as today	none: right today
+seq (program grow)	odo	contains	-	MF	b'1234567812345678'	b'12      12345   '	DEFECT other result	as run	FILES-1300
+seq (program loop)	odo	contains	-	MF	b'AAxxxxxxCCxxxxxx'	b'AA      CC      '	DEFECT other result	as run	FILES-1300
+seq (program noinit)	odo	contains	-	MF	b'AA      '	b'AA      '	same	as today	none: right today
+seq (program sort-release)	odo	contains	-	MF	ort-release.cbl:18:24: SC needs 1 subscripts, not 0 DATA=b''	sort-release.cbl:18:24: SC needs 1 subscripts, not 0	both refuse before the run	as today	none: right today
+idx	odofix	contains	from	IBM	b'QQ xxxxx'	b'QQ      '	DEFECT other result	as run	FILES-1305
+idx	odofix	contains	rewrite	IBM	b'BB xxxxx'	b'BB      '	DEFECT other result	as run	FILES-1305
+idx	odofix	contains	write	IBM	b'AA xxxxx'	b'AA      '	DEFECT other result	as run	FILES-1305
+idx	odofix	F	from	IBM	 supported: the records of F have different lengths DATA=b''	:8:1: not supported: the records of F have different lengths	both refuse before the run	as today	none: right today
+idx	odofix	F	rewrite	IBM	 supported: the records of F have different lengths DATA=b''	:8:1: not supported: the records of F have different lengths	both refuse before the run	as today	none: right today
+idx	odofix	F	write	IBM	 supported: the records of F have different lengths DATA=b''	:8:1: not supported: the records of F have different lengths	both refuse before the run	as today	none: right today
+idx	odofix	none	write	IBM	b'\x00\x07\x00\x00AA '	b'\x00\x07\x00\x00AA '	same	as today	none: right today
+idx	odofix	V	write	IBM	b'\x00\x07\x00\x00AA '	b'\x00\x07\x00\x00AA '	same	as today	none: right today
+line	odo2	none	write	IBM	b'AA\n'	b'AA\n'	same	as today	none: right today
+line	odofix	none	write	IBM	b'AA\n'	b'AA\n'	same	as today	none: right today
+line	odo	none	write	IBM	b'AA\n'	b'AA\n'	same	as today	none: right today
+line	odonum	none	write	IBM	b'AA\n'	b'AA\n'	same	as today	none: right today
+line	odoshort	none	write	IBM	b'AA\n'	b'AA\n'	same	as today	none: right today
+line	odotail	none	write	IBM	b'AA\n'	th depends on an OCCURS DEPENDING ON which is not at the end	Java refuses with a message; run goes on	as today	none: right today
+line	short	none	write	IBM	b'AA\n'	b'AA\n'	same	as today	none: right today
+rel	odo2	contains	from	IBM	b'\x08\x00\x00\x00\x00\x00\x00\x00QQxxxxxx'	b'\x08\x00\x00\x00\x00\x00\x00\x00QQ      '	DEFECT other result	as run	FILES-1304
+rel	odo2	contains	rewrite	IBM	b'\x08\x00\x00\x00\x00\x00\x00\x00AAxxxxxx'	b'\x08\x00\x00\x00\x00\x00\x00\x00AA      '	DEFECT other result	as run	FILES-1304
+rel	odo2	contains	write	IBM	b'\x08\x00\x00\x00\x00\x00\x00\x00AAxxxxxx'	b'\x08\x00\x00\x00\x00\x00\x00\x00AA      '	DEFECT other result	as run	FILES-1304
+rel	odo2	F	from	IBM	 supported: the records of F have different lengths DATA=b''	:8:1: not supported: the records of F have different lengths	both refuse before the run	as today	none: right today
+rel	odo2	F	rewrite	IBM	 supported: the records of F have different lengths DATA=b''	:8:1: not supported: the records of F have different lengths	both refuse before the run	as today	none: right today
+rel	odo2	F	write	IBM	 supported: the records of F have different lengths DATA=b''	:8:1: not supported: the records of F have different lengths	both refuse before the run	as today	none: right today
+rel	odo2	none	write	IBM	'\x02\x00\x00\x00\x00\x00\x00\x00AA\x00\x00\x00\x00\x00\x00'	'\x02\x00\x00\x00\x00\x00\x00\x00AA\x00\x00\x00\x00\x00\x00'	same	as today	none: right today
+rel	odo2	V	write	IBM	'\x02\x00\x00\x00\x00\x00\x00\x00AA\x00\x00\x00\x00\x00\x00'	'\x02\x00\x00\x00\x00\x00\x00\x00AA\x00\x00\x00\x00\x00\x00'	same	as today	none: right today
+rel	odo	contains	from	IBM	b'\x08\x00\x00\x00\x00\x00\x00\x00QQxxxxxx'	b'\x08\x00\x00\x00\x00\x00\x00\x00QQ      '	DEFECT other result	as run	FILES-1304
+rel	odo	contains	rewrite	IBM	b'\x08\x00\x00\x00\x00\x00\x00\x00AAxxxxxx'	b'\x08\x00\x00\x00\x00\x00\x00\x00AA      '	DEFECT other result	as run	FILES-1304
+rel	odo	contains	write	IBM	b'\x08\x00\x00\x00\x00\x00\x00\x00AAxxxxxx'	b'\x08\x00\x00\x00\x00\x00\x00\x00AA      '	DEFECT other result	as run	FILES-1304
+rel	odo	F	from	IBM	 supported: the records of F have different lengths DATA=b''	:8:1: not supported: the records of F have different lengths	both refuse before the run	as today	none: right today
+rel	odofix	contains	from	IBM	b'\x08\x00\x00\x00\x00\x00\x00\x00QQ xxxxx'	b'\x08\x00\x00\x00\x00\x00\x00\x00QQ      '	DEFECT other result	as run	FILES-1304
+rel	odofix	contains	rewrite	IBM	b'\x08\x00\x00\x00\x00\x00\x00\x00AA xxxxx'	b'\x08\x00\x00\x00\x00\x00\x00\x00AA      '	DEFECT other result	as run	FILES-1304
+rel	odofix	contains	write	IBM	b'\x08\x00\x00\x00\x00\x00\x00\x00AA xxxxx'	b'\x08\x00\x00\x00\x00\x00\x00\x00AA      '	DEFECT other result	as run	FILES-1304
+rel	odofix	F	from	IBM	 supported: the records of F have different lengths DATA=b''	:8:1: not supported: the records of F have different lengths	both refuse before the run	as today	none: right today
+rel	odofix	F	rewrite	IBM	 supported: the records of F have different lengths DATA=b''	:8:1: not supported: the records of F have different lengths	both refuse before the run	as today	none: right today
+rel	odofix	F	write	IBM	 supported: the records of F have different lengths DATA=b''	:8:1: not supported: the records of F have different lengths	both refuse before the run	as today	none: right today
+rel	odofix	none	write	IBM	b'\x03\x00\x00\x00\x00\x00\x00\x00AA \x00\x00\x00\x00\x00'	b'\x03\x00\x00\x00\x00\x00\x00\x00AA \x00\x00\x00\x00\x00'	same	as today	none: right today
+rel	odofix	V	write	IBM	b'\x03\x00\x00\x00\x00\x00\x00\x00AA \x00\x00\x00\x00\x00'	b'\x03\x00\x00\x00\x00\x00\x00\x00AA \x00\x00\x00\x00\x00'	same	as today	none: right today
+rel	odo	F	rewrite	IBM	 supported: the records of F have different lengths DATA=b''	:8:1: not supported: the records of F have different lengths	both refuse before the run	as today	none: right today
+rel	odo	F	write	IBM	 supported: the records of F have different lengths DATA=b''	:8:1: not supported: the records of F have different lengths	both refuse before the run	as today	none: right today
+rel	odo	none	write	IBM	'\x02\x00\x00\x00\x00\x00\x00\x00AA\x00\x00\x00\x00\x00\x00'	'\x02\x00\x00\x00\x00\x00\x00\x00AA\x00\x00\x00\x00\x00\x00'	same	as today	none: right today
+rel	odonum	contains	from	IBM	b'\x08\x00\x00\x00\x00\x00\x00\x00QQ777777'	b'\x08\x00\x00\x00\x00\x00\x00\x00QQ      '	DEFECT other result	as run	FILES-1304
+rel	odonum	contains	rewrite	IBM	b'\x08\x00\x00\x00\x00\x00\x00\x00AA777777'	b'\x08\x00\x00\x00\x00\x00\x00\x00AA      '	DEFECT other result	as run	FILES-1304
+rel	odonum	contains	write	IBM	b'\x08\x00\x00\x00\x00\x00\x00\x00AA777777'	b'\x08\x00\x00\x00\x00\x00\x00\x00AA      '	DEFECT other result	as run	FILES-1304
+rel	odonum	F	from	IBM	 supported: the records of F have different lengths DATA=b''	:8:1: not supported: the records of F have different lengths	both refuse before the run	as today	none: right today
+rel	odonum	F	rewrite	IBM	 supported: the records of F have different lengths DATA=b''	:8:1: not supported: the records of F have different lengths	both refuse before the run	as today	none: right today
+rel	odonum	F	write	IBM	 supported: the records of F have different lengths DATA=b''	:8:1: not supported: the records of F have different lengths	both refuse before the run	as today	none: right today
+rel	odonum	none	write	IBM	'\x02\x00\x00\x00\x00\x00\x00\x00AA\x00\x00\x00\x00\x00\x00'	'\x02\x00\x00\x00\x00\x00\x00\x00AA\x00\x00\x00\x00\x00\x00'	same	as today	none: right today
+rel	odonum	V	write	IBM	'\x02\x00\x00\x00\x00\x00\x00\x00AA\x00\x00\x00\x00\x00\x00'	'\x02\x00\x00\x00\x00\x00\x00\x00AA\x00\x00\x00\x00\x00\x00'	same	as today	none: right today
+rel	odoshort	contains	from	IBM	b'\x08\x00\x00\x00\x00\x00\x00\x00QQxxxxxx'	b'\x08\x00\x00\x00\x00\x00\x00\x00QQxxxxxx'	same	as today	none: right today
+rel	odoshort	contains	rewrite	IBM	b'\x08\x00\x00\x00\x00\x00\x00\x00AAxxxxxx'	b'\x08\x00\x00\x00\x00\x00\x00\x00AAxxxxxx'	same	as today	none: right today
+rel	odoshort	contains	write	IBM	b'\x08\x00\x00\x00\x00\x00\x00\x00AAxxxxxx'	b'\x08\x00\x00\x00\x00\x00\x00\x00AAxxxxxx'	same	as today	none: right today
+rel	odoshort	F	from	IBM	 supported: the records of F have different lengths DATA=b''	:8:1: not supported: the records of F have different lengths	both refuse before the run	as today	none: right today
+rel	odoshort	F	rewrite	IBM	 supported: the records of F have different lengths DATA=b''	:8:1: not supported: the records of F have different lengths	both refuse before the run	as today	none: right today
+rel	odoshort	F	write	IBM	 supported: the records of F have different lengths DATA=b''	:8:1: not supported: the records of F have different lengths	both refuse before the run	as today	none: right today
+rel	odoshort	none	write	IBM	'\x02\x00\x00\x00\x00\x00\x00\x00AA\x00\x00\x00\x00\x00\x00'	'\x02\x00\x00\x00\x00\x00\x00\x00AA\x00\x00\x00\x00\x00\x00'	same	as today	none: right today
+rel	odoshort	V	write	IBM	'\x02\x00\x00\x00\x00\x00\x00\x00AA\x00\x00\x00\x00\x00\x00'	'\x02\x00\x00\x00\x00\x00\x00\x00AA\x00\x00\x00\x00\x00\x00'	same	as today	none: right today
+rel	odotail	contains	from	IBM	b'\x08\x00\x00\x00\x00\x00\x00\x00QQ  xxxx'	th depends on an OCCURS DEPENDING ON which is not at the end	Java refuses with a message; run goes on	as today	none: right today
+rel	odotail	contains	rewrite	IBM	b'\x08\x00\x00\x00\x00\x00\x00\x00AA  xxxx'	th depends on an OCCURS DEPENDING ON which is not at the end	Java refuses with a message; run goes on	as today	none: right today
+rel	odotail	contains	write	IBM	b'\x08\x00\x00\x00\x00\x00\x00\x00AA  xxxx'	th depends on an OCCURS DEPENDING ON which is not at the end	Java refuses with a message; run goes on	as today	none: right today
+rel	odotail	F	from	IBM	 supported: the records of F have different lengths DATA=b''	:8:1: not supported: the records of F have different lengths	both refuse before the run	as today	none: right today
+rel	odotail	F	rewrite	IBM	 supported: the records of F have different lengths DATA=b''	:8:1: not supported: the records of F have different lengths	both refuse before the run	as today	none: right today
+rel	odotail	F	write	IBM	 supported: the records of F have different lengths DATA=b''	:8:1: not supported: the records of F have different lengths	both refuse before the run	as today	none: right today
+rel	odotail	none	write	IBM	b'\x04\x00\x00\x00\x00\x00\x00\x00AA  \x00\x00\x00\x00'	th depends on an OCCURS DEPENDING ON which is not at the end	Java refuses with a message; run goes on	as today	none: right today
+rel	odotail	V	write	IBM	b'\x04\x00\x00\x00\x00\x00\x00\x00AA  \x00\x00\x00\x00'	th depends on an OCCURS DEPENDING ON which is not at the end	Java refuses with a message; run goes on	as today	none: right today
+rel	odo	V	write	IBM	'\x02\x00\x00\x00\x00\x00\x00\x00AA\x00\x00\x00\x00\x00\x00'	'\x02\x00\x00\x00\x00\x00\x00\x00AA\x00\x00\x00\x00\x00\x00'	same	as today	none: right today
+rel	short	contains	from	IBM	b'\x08\x00\x00\x00\x00\x00\x00\x00QQxxxxxx'	b'\x08\x00\x00\x00\x00\x00\x00\x00QQxxxxxx'	same	as today	none: right today
+rel	short	contains	rewrite	IBM	b'\x08\x00\x00\x00\x00\x00\x00\x00AAxxxxxx'	b'\x08\x00\x00\x00\x00\x00\x00\x00AAxxxxxx'	same	as today	none: right today
+rel	short	contains	write	IBM	b'\x08\x00\x00\x00\x00\x00\x00\x00AAxxxxxx'	b'\x08\x00\x00\x00\x00\x00\x00\x00AAxxxxxx'	same	as today	none: right today
+rel	short	F	from	IBM	 supported: the records of F have different lengths DATA=b''	:8:1: not supported: the records of F have different lengths	both refuse before the run	as today	none: right today
+rel	short	F	rewrite	IBM	 supported: the records of F have different lengths DATA=b''	:8:1: not supported: the records of F have different lengths	both refuse before the run	as today	none: right today
+rel	short	F	write	IBM	 supported: the records of F have different lengths DATA=b''	:8:1: not supported: the records of F have different lengths	both refuse before the run	as today	none: right today
+rel	short	none	write	IBM	'\x02\x00\x00\x00\x00\x00\x00\x00AA\x00\x00\x00\x00\x00\x00'	'\x02\x00\x00\x00\x00\x00\x00\x00AA\x00\x00\x00\x00\x00\x00'	same	as today	none: right today
+rel	short	V	write	IBM	'\x02\x00\x00\x00\x00\x00\x00\x00AA\x00\x00\x00\x00\x00\x00'	'\x02\x00\x00\x00\x00\x00\x00\x00AA\x00\x00\x00\x00\x00\x00'	same	as today	none: right today
+seq	odo2	contains	adv	IBM	b'\nAA\n'	b'\nAA\n'	same	as today	none: right today
+seq	odo2	contains	from	IBM	b'QQxxxxxx'	b'QQ      '	DEFECT other result	as run	FILES-1301
+seq	odo2	contains	mixed	IBM	b'\nAA\nAA\n'	b'\nAA\nAA\n'	same	as today	none: right today
+seq	odo2	contains	rewrite	IBM	b'AAxxxxxx'	b'AA      '	DEFECT other result	as run	FILES-1303
+seq	odo2	contains	write	IBM	b'AAxxxxxx'	b'AA      '	DEFECT other result	as run	FILES-1306, 1302
+seq	odo2	F	adv	IBM	 supported: the records of F have different lengths DATA=b''	:8:1: not supported: the records of F have different lengths	both refuse before the run	as today	none: right today
+seq	odo2	F	from	IBM	 supported: the records of F have different lengths DATA=b''	:8:1: not supported: the records of F have different lengths	both refuse before the run	as today	none: right today
+seq	odo2	F	mixed	IBM	 supported: the records of F have different lengths DATA=b''	:8:1: not supported: the records of F have different lengths	both refuse before the run	as today	none: right today
+seq	odo2	F	rewrite	IBM	 supported: the records of F have different lengths DATA=b''	:8:1: not supported: the records of F have different lengths	both refuse before the run	as today	none: right today
+seq	odo2	F	write	IBM	 supported: the records of F have different lengths DATA=b''	:8:1: not supported: the records of F have different lengths	both refuse before the run	as today	none: right today
+seq	odo2	none	adv	IBM	b'\nAA\n'	b'\nAA\n'	same	as today	none: right today
+seq	odo2	none	from	IBM	b'\x00\x06\x00\x00QQ'	b'\x00\x06\x00\x00QQ'	same	as today	none: right today
+seq	odo2	none	mixed	IBM	b'\nAA\nAA\n'	b'\nAA\nAA\n'	same	as today	none: right today
+seq	odo2	none	rewrite	IBM	b'\x00\x06\x00\x00AA'	b'\x00\x06\x00\x00AA'	same	as today	none: right today
+seq	odo2	none	write	IBM	b'\x00\x06\x00\x00AA'	b'\x00\x06\x00\x00AA'	same	as today	none: right today
+seq	odo2	V	adv	IBM	b'\nAA\n'	b'\nAA\n'	same	as today	none: right today
+seq	odo2	V	from	IBM	b'\x00\x06\x00\x00QQ'	b'\x00\x06\x00\x00QQ'	same	as today	none: right today
+seq	odo2	V	mixed	IBM	b'\nAA\nAA\n'	b'\nAA\nAA\n'	same	as today	none: right today
+seq	odo2	V	rewrite	IBM	b'\x00\x06\x00\x00AA'	b'\x00\x06\x00\x00AA'	same	as today	none: right today
+seq	odo2	V	write	IBM	b'\x00\x06\x00\x00AA'	b'\x00\x06\x00\x00AA'	same	as today	none: right today
+seq	odo	contains	adv	IBM	b'\nAA\n'	b'\nAA\n'	same	as today	none: right today
+seq	odo	contains	from	IBM	b'QQxxxxxx'	b'QQ      '	DEFECT other result	as run	FILES-1301
+seq	odo	contains	mixed	IBM	b'\nAA\nAA\n'	b'\nAA\nAA\n'	same	as today	none: right today
+seq	odo	contains	rewrite	IBM	b'AAxxxxxx'	b'AA      '	DEFECT other result	as run	FILES-1303
+seq	odo	contains	write	IBM	b'AAxxxxxx'	b'AA      '	DEFECT other result	as run	FILES-1302
+seq	odo	F	adv	IBM	 supported: the records of F have different lengths DATA=b''	:8:1: not supported: the records of F have different lengths	both refuse before the run	as today	none: right today
+seq	odo	F	from	IBM	 supported: the records of F have different lengths DATA=b''	:8:1: not supported: the records of F have different lengths	both refuse before the run	as today	none: right today
+seq	odofix	contains	adv	IBM	b'\nAA \n'	b'\nAA \n'	same	as today	none: right today
+seq	odofix	contains	from	IBM	b'QQ xxxxx'	b'QQ      '	DEFECT other result	as run	FILES-1301
+seq	odofix	contains	mixed	IBM	b'\nAA \nAA \n'	b'\nAA \nAA \n'	same	as today	none: right today
+seq	odofix	contains	rewrite	IBM	b'AA xxxxx'	b'AA      '	DEFECT other result	as run	FILES-1303
+seq	odofix	contains	write	IBM	b'AA xxxxx'	b'AA      '	DEFECT other result	as run	FILES-1302
+seq	odofix	F	adv	IBM	 supported: the records of F have different lengths DATA=b''	:8:1: not supported: the records of F have different lengths	both refuse before the run	as today	none: right today
+seq	odofix	F	from	IBM	 supported: the records of F have different lengths DATA=b''	:8:1: not supported: the records of F have different lengths	both refuse before the run	as today	none: right today
+seq	odofix	F	mixed	IBM	 supported: the records of F have different lengths DATA=b''	:8:1: not supported: the records of F have different lengths	both refuse before the run	as today	none: right today
+seq	odofix	F	rewrite	IBM	 supported: the records of F have different lengths DATA=b''	:8:1: not supported: the records of F have different lengths	both refuse before the run	as today	none: right today
+seq	odofix	F	write	IBM	 supported: the records of F have different lengths DATA=b''	:8:1: not supported: the records of F have different lengths	both refuse before the run	as today	none: right today
+seq	odofix	none	adv	IBM	b'\nAA \n'	b'\nAA \n'	same	as today	none: right today
+seq	odofix	none	from	IBM	b'\x00\x07\x00\x00QQ '	b'\x00\x07\x00\x00QQ '	same	as today	none: right today
+seq	odofix	none	mixed	IBM	b'\nAA \nAA \n'	b'\nAA \nAA \n'	same	as today	none: right today
+seq	odofix	none	rewrite	IBM	b'\x00\x07\x00\x00AA '	b'\x00\x07\x00\x00AA '	same	as today	none: right today
+seq	odofix	none	write	IBM	b'\x00\x07\x00\x00AA '	b'\x00\x07\x00\x00AA '	same	as today	none: right today
+seq	odofix	V	adv	IBM	b'\nAA \n'	b'\nAA \n'	same	as today	none: right today
+seq	odofix	V	from	IBM	b'\x00\x07\x00\x00QQ '	b'\x00\x07\x00\x00QQ '	same	as today	none: right today
+seq	odofix	V	mixed	IBM	b'\nAA \nAA \n'	b'\nAA \nAA \n'	same	as today	none: right today
+seq	odofix	V	rewrite	IBM	b'\x00\x07\x00\x00AA '	b'\x00\x07\x00\x00AA '	same	as today	none: right today
+seq	odofix	V	write	IBM	b'\x00\x07\x00\x00AA '	b'\x00\x07\x00\x00AA '	same	as today	none: right today
+seq	odo	F	mixed	IBM	 supported: the records of F have different lengths DATA=b''	:8:1: not supported: the records of F have different lengths	both refuse before the run	as today	none: right today
+seq	odo	F	rewrite	IBM	 supported: the records of F have different lengths DATA=b''	:8:1: not supported: the records of F have different lengths	both refuse before the run	as today	none: right today
+seq	odo	F	write	IBM	 supported: the records of F have different lengths DATA=b''	:8:1: not supported: the records of F have different lengths	both refuse before the run	as today	none: right today
+seq	odo	none	adv	IBM	b'\nAA\n'	b'\nAA\n'	same	as today	none: right today
+seq	odo	none	from	IBM	b'\x00\x06\x00\x00QQ'	b'\x00\x06\x00\x00QQ'	same	as today	none: right today
+seq	odo	none	mixed	IBM	b'\nAA\nAA\n'	b'\nAA\nAA\n'	same	as today	none: right today
+seq	odo	none	rewrite	IBM	b'\x00\x06\x00\x00AA'	b'\x00\x06\x00\x00AA'	same	as today	none: right today
+seq	odo	none	write	IBM	b'\x00\x06\x00\x00AA'	b'\x00\x06\x00\x00AA'	same	as today	none: right today
+seq	odonum	contains	adv	IBM	b'\nAA\n'	b'\nAA\n'	same	as today	none: right today
+seq	odonum	contains	from	IBM	b'QQ777777'	b'QQ      '	DEFECT other result	as run	FILES-1301
+seq	odonum	contains	mixed	IBM	b'\nAA\nAA\n'	b'\nAA\nAA\n'	same	as today	none: right today
+seq	odonum	contains	rewrite	IBM	b'AA777777'	b'AA      '	DEFECT other result	as run	FILES-1303
+seq	odonum	contains	write	IBM	b'AA777777'	b'AA      '	DEFECT other result	as run	FILES-1307, 1302
+seq	odonum	F	adv	IBM	 supported: the records of F have different lengths DATA=b''	:8:1: not supported: the records of F have different lengths	both refuse before the run	as today	none: right today
+seq	odonum	F	from	IBM	 supported: the records of F have different lengths DATA=b''	:8:1: not supported: the records of F have different lengths	both refuse before the run	as today	none: right today
+seq	odonum	F	mixed	IBM	 supported: the records of F have different lengths DATA=b''	:8:1: not supported: the records of F have different lengths	both refuse before the run	as today	none: right today
+seq	odonum	F	rewrite	IBM	 supported: the records of F have different lengths DATA=b''	:8:1: not supported: the records of F have different lengths	both refuse before the run	as today	none: right today
+seq	odonum	F	write	IBM	 supported: the records of F have different lengths DATA=b''	:8:1: not supported: the records of F have different lengths	both refuse before the run	as today	none: right today
+seq	odonum	none	adv	IBM	b'\nAA\n'	b'\nAA\n'	same	as today	none: right today
+seq	odonum	none	from	IBM	b'\x00\x06\x00\x00QQ'	b'\x00\x06\x00\x00QQ'	same	as today	none: right today
+seq	odonum	none	mixed	IBM	b'\nAA\nAA\n'	b'\nAA\nAA\n'	same	as today	none: right today
+seq	odonum	none	rewrite	IBM	b'\x00\x06\x00\x00AA'	b'\x00\x06\x00\x00AA'	same	as today	none: right today
+seq	odonum	none	write	IBM	b'\x00\x06\x00\x00AA'	b'\x00\x06\x00\x00AA'	same	as today	none: right today
+seq	odonum	V	adv	IBM	b'\nAA\n'	b'\nAA\n'	same	as today	none: right today
+seq	odonum	V	from	IBM	b'\x00\x06\x00\x00QQ'	b'\x00\x06\x00\x00QQ'	same	as today	none: right today
+seq	odonum	V	mixed	IBM	b'\nAA\nAA\n'	b'\nAA\nAA\n'	same	as today	none: right today
+seq	odonum	V	rewrite	IBM	b'\x00\x06\x00\x00AA'	b'\x00\x06\x00\x00AA'	same	as today	none: right today
+seq	odonum	V	write	IBM	b'\x00\x06\x00\x00AA'	b'\x00\x06\x00\x00AA'	same	as today	none: right today
+seq	odoshort	contains	adv	IBM	b'\nAA\n'	b'\nAA\n'	same	as today	none: right today
+seq	odoshort	contains	from	IBM	b'QQxxxxxx'	b'QQxxxxxx'	same	as today	none: right today
+seq	odoshort	contains	mixed	IBM	b'\nAA\nAA\n'	b'\nAA\nAA\n'	same	as today	none: right today
+seq	odoshort	contains	rewrite	IBM	b'AAxxxxxx'	b'AAxxxxxx'	same	as today	none: right today
+seq	odoshort	contains	write	IBM	b'AAxxxxxx'	b'AAxxxxxx'	same	as today	none: right today
+seq	odoshort	F	adv	IBM	 supported: the records of F have different lengths DATA=b''	:8:1: not supported: the records of F have different lengths	both refuse before the run	as today	none: right today
+seq	odoshort	F	from	IBM	 supported: the records of F have different lengths DATA=b''	:8:1: not supported: the records of F have different lengths	both refuse before the run	as today	none: right today
+seq	odoshort	F	mixed	IBM	 supported: the records of F have different lengths DATA=b''	:8:1: not supported: the records of F have different lengths	both refuse before the run	as today	none: right today
+seq	odoshort	F	rewrite	IBM	 supported: the records of F have different lengths DATA=b''	:8:1: not supported: the records of F have different lengths	both refuse before the run	as today	none: right today
+seq	odoshort	F	write	IBM	 supported: the records of F have different lengths DATA=b''	:8:1: not supported: the records of F have different lengths	both refuse before the run	as today	none: right today
+seq	odoshort	none	adv	IBM	b'\nAA\n'	b'\nAA\n'	same	as today	none: right today
+seq	odoshort	none	from	IBM	b'\x00\x06\x00\x00QQ'	b'\x00\x06\x00\x00QQ'	same	as today	none: right today
+seq	odoshort	none	mixed	IBM	b'\nAA\nAA\n'	b'\nAA\nAA\n'	same	as today	none: right today
+seq	odoshort	none	rewrite	IBM	b'\x00\x06\x00\x00AA'	b'\x00\x06\x00\x00AA'	same	as today	none: right today
+seq	odoshort	none	write	IBM	b'\x00\x06\x00\x00AA'	b'\x00\x06\x00\x00AA'	same	as today	none: right today
+seq	odoshort	V	adv	IBM	b'\nAA\n'	b'\nAA\n'	same	as today	none: right today
+seq	odoshort	V	from	IBM	b'\x00\x06\x00\x00QQ'	b'\x00\x06\x00\x00QQ'	same	as today	none: right today
+seq	odoshort	V	mixed	IBM	b'\nAA\nAA\n'	b'\nAA\nAA\n'	same	as today	none: right today
+seq	odoshort	V	rewrite	IBM	b'\x00\x06\x00\x00AA'	b'\x00\x06\x00\x00AA'	same	as today	none: right today
+seq	odoshort	V	write	IBM	b'\x00\x06\x00\x00AA'	b'\x00\x06\x00\x00AA'	same	as today	none: right today
+seq	odotail	contains	adv	IBM	b'\nAA  \n'	th depends on an OCCURS DEPENDING ON which is not at the end	Java refuses with a message; run goes on	as today	none: right today
+seq	odotail	contains	from	IBM	b'QQ  xxxx'	th depends on an OCCURS DEPENDING ON which is not at the end	Java refuses with a message; run goes on	as today	none: right today
+seq	odotail	contains	mixed	IBM	b'\nAA  \nAA  \n'	th depends on an OCCURS DEPENDING ON which is not at the end	Java refuses with a message; run goes on	as today	none: right today
+seq	odotail	contains	rewrite	IBM	b'AA  xxxx'	th depends on an OCCURS DEPENDING ON which is not at the end	Java refuses with a message; run goes on	as today	none: right today
+seq	odotail	contains	write	IBM	b'AA  xxxx'	th depends on an OCCURS DEPENDING ON which is not at the end	Java refuses with a message; run goes on	as today	none: right today
+seq	odotail	F	adv	IBM	 supported: the records of F have different lengths DATA=b''	:8:1: not supported: the records of F have different lengths	both refuse before the run	as today	none: right today
+seq	odotail	F	from	IBM	 supported: the records of F have different lengths DATA=b''	:8:1: not supported: the records of F have different lengths	both refuse before the run	as today	none: right today
+seq	odotail	F	mixed	IBM	 supported: the records of F have different lengths DATA=b''	:8:1: not supported: the records of F have different lengths	both refuse before the run	as today	none: right today
+seq	odotail	F	rewrite	IBM	 supported: the records of F have different lengths DATA=b''	:8:1: not supported: the records of F have different lengths	both refuse before the run	as today	none: right today
+seq	odotail	F	write	IBM	 supported: the records of F have different lengths DATA=b''	:8:1: not supported: the records of F have different lengths	both refuse before the run	as today	none: right today
+seq	odotail	none	adv	IBM	b'\nAA  \n'	th depends on an OCCURS DEPENDING ON which is not at the end	Java refuses with a message; run goes on	as today	none: right today
+seq	odotail	none	from	IBM	b'\x00\x08\x00\x00QQ  '	th depends on an OCCURS DEPENDING ON which is not at the end	Java refuses with a message; run goes on	as today	none: right today
+seq	odotail	none	mixed	IBM	b'\nAA  \nAA  \n'	th depends on an OCCURS DEPENDING ON which is not at the end	Java refuses with a message; run goes on	as today	none: right today
+seq	odotail	none	rewrite	IBM	b'\x00\x08\x00\x00AA  '	th depends on an OCCURS DEPENDING ON which is not at the end	Java refuses with a message; run goes on	as today	none: right today
+seq	odotail	none	write	IBM	b'\x00\x08\x00\x00AA  '	th depends on an OCCURS DEPENDING ON which is not at the end	Java refuses with a message; run goes on	as today	none: right today
+seq	odotail	V	adv	IBM	b'\nAA  \n'	th depends on an OCCURS DEPENDING ON which is not at the end	Java refuses with a message; run goes on	as today	none: right today
+seq	odotail	V	from	IBM	b'\x00\x08\x00\x00QQ  '	th depends on an OCCURS DEPENDING ON which is not at the end	Java refuses with a message; run goes on	as today	none: right today
+seq	odotail	V	mixed	IBM	b'\nAA  \nAA  \n'	th depends on an OCCURS DEPENDING ON which is not at the end	Java refuses with a message; run goes on	as today	none: right today
+seq	odotail	V	rewrite	IBM	b'\x00\x08\x00\x00AA  '	th depends on an OCCURS DEPENDING ON which is not at the end	Java refuses with a message; run goes on	as today	none: right today
+seq	odotail	V	write	IBM	b'\x00\x08\x00\x00AA  '	th depends on an OCCURS DEPENDING ON which is not at the end	Java refuses with a message; run goes on	as today	none: right today
+seq	odo	V	adv	IBM	b'\nAA\n'	b'\nAA\n'	same	as today	none: right today
+seq	odo	V	from	IBM	b'\x00\x06\x00\x00QQ'	b'\x00\x06\x00\x00QQ'	same	as today	none: right today
+seq	odo	V	mixed	IBM	b'\nAA\nAA\n'	b'\nAA\nAA\n'	same	as today	none: right today
+seq	odo	V	rewrite	IBM	b'\x00\x06\x00\x00AA'	b'\x00\x06\x00\x00AA'	same	as today	none: right today
+seq	odo	V	write	IBM	b'\x00\x06\x00\x00AA'	b'\x00\x06\x00\x00AA'	same	as today	none: right today
+seq	short	contains	adv	IBM	b'\nAA\n'	b'\nAA\n'	same	as today	none: right today
+seq	short	contains	from	IBM	b'QQxxxxxx'	b'QQxxxxxx'	same	as today	none: right today
+seq	short	contains	mixed	IBM	b'\nAA\nAA\n'	b'\nAA\nAA\n'	same	as today	none: right today
+seq	short	contains	rewrite	IBM	b'AAxxxxxx'	b'AAxxxxxx'	same	as today	none: right today
+seq	short	contains	write	IBM	b'AAxxxxxx'	b'AAxxxxxx'	same	as today	none: right today
+seq	short	F	adv	IBM	 supported: the records of F have different lengths DATA=b''	:8:1: not supported: the records of F have different lengths	both refuse before the run	as today	none: right today
+seq	short	F	from	IBM	 supported: the records of F have different lengths DATA=b''	:8:1: not supported: the records of F have different lengths	both refuse before the run	as today	none: right today
+seq	short	F	mixed	IBM	 supported: the records of F have different lengths DATA=b''	:8:1: not supported: the records of F have different lengths	both refuse before the run	as today	none: right today
+seq	short	F	rewrite	IBM	 supported: the records of F have different lengths DATA=b''	:8:1: not supported: the records of F have different lengths	both refuse before the run	as today	none: right today
+seq	short	F	write	IBM	 supported: the records of F have different lengths DATA=b''	:8:1: not supported: the records of F have different lengths	both refuse before the run	as today	none: right today
+seq	short	none	adv	IBM	b'\nAA\n'	b'\nAA\n'	same	as today	none: right today
+seq	short	none	from	IBM	b'\x00\x06\x00\x00QQ'	b'\x00\x06\x00\x00QQ'	same	as today	none: right today
+seq	short	none	mixed	IBM	b'\nAA\nAA\n'	b'\nAA\nAA\n'	same	as today	none: right today
+seq	short	none	rewrite	IBM	b'\x00\x06\x00\x00AA'	b'\x00\x06\x00\x00AA'	same	as today	none: right today
+seq	short	none	write	IBM	b'\x00\x06\x00\x00AA'	b'\x00\x06\x00\x00AA'	same	as today	none: right today
+seq	short	V	adv	IBM	b'\nAA\n'	b'\nAA\n'	same	as today	none: right today
+seq	short	V	from	IBM	b'\x00\x06\x00\x00QQ'	b'\x00\x06\x00\x00QQ'	same	as today	none: right today
+seq	short	V	mixed	IBM	b'\nAA\nAA\n'	b'\nAA\nAA\n'	same	as today	none: right today
+seq	short	V	rewrite	IBM	b'\x00\x06\x00\x00AA'	b'\x00\x06\x00\x00AA'	same	as today	none: right today
+seq	short	V	write	IBM	b'\x00\x06\x00\x00AA'	b'\x00\x06\x00\x00AA'	same	as today	none: right today
+idx	odofix	contains	from	GC	b'\x00\x03\x00\x00QQ '	b'\x00\x03\x00\x00QQ '	same	as today	none: right today
+idx	odofix	contains	rewrite	GC	b'\x00\x03\x00\x00BB '	b'\x00\x03\x00\x00BB '	same	as today	none: right today
+idx	odofix	contains	write	GC	b'\x00\x03\x00\x00AA '	b'\x00\x03\x00\x00AA '	same	as today	none: right today
+idx	odofix	F	from	GC	b'\x00\x03\x00\x00QQ '	b'\x00\x03\x00\x00QQ '	same	as today	none: right today
+idx	odofix	F	rewrite	GC	b'\x00\x03\x00\x00BB '	b'\x00\x03\x00\x00BB '	same	as today	none: right today
+idx	odofix	F	write	GC	b'\x00\x03\x00\x00AA '	b'\x00\x03\x00\x00AA '	same	as today	none: right today
+idx	odofix	none	write	GC	b'\x00\x03\x00\x00AA '	b'\x00\x03\x00\x00AA '	same	as today	none: right today
+idx	odofix	V	write	GC	b'\x00\x03\x00\x00AA '	b'\x00\x03\x00\x00AA '	same	as today	none: right today
+line	odo2	none	write	GC	b'AA\n'	b'AA\n'	same	as today	none: right today
+line	odofix	none	write	GC	b'AA\n'	b'AA\n'	same	as today	none: right today
+line	odo	none	write	GC	b'AA\n'	b'AA\n'	same	as today	none: right today
+line	odonum	none	write	GC	b'AA\n'	b'AA\n'	same	as today	none: right today
+line	odoshort	none	write	GC	b'AA\n'	b'AA\n'	same	as today	none: right today
+line	odotail	none	write	GC	 as there is something after an OCCURS DEPENDING ON DATA=b''	orted: R, as there is something after an OCCURS DEPENDING ON	both refuse before the run	as today	none: right today
+line	short	none	write	GC	b'AA\n'	b'AA\n'	same	as today	none: right today
+rel	odo2	contains	from	GC	b'\x02\x00\x00\x00\x00\x00\x00\x00QQxxxxxx'	b'\x02\x00\x00\x00\x00\x00\x00\x00QQxxxxxx'	same	as today	none: right today
+rel	odo2	contains	rewrite	GC	b'\x02\x00\x00\x00\x00\x00\x00\x00AAxxxxxx'	b'\x02\x00\x00\x00\x00\x00\x00\x00AAxxxxxx'	same	as today	none: right today
+rel	odo2	contains	write	GC	b'\x02\x00\x00\x00\x00\x00\x00\x00AAxxxxxx'	b'\x02\x00\x00\x00\x00\x00\x00\x00AAxxxxxx'	same	as today	none: right today
+rel	odo2	F	from	GC	b'\x02\x00\x00\x00\x00\x00\x00\x00QQxxxxxx'	b'\x02\x00\x00\x00\x00\x00\x00\x00QQxxxxxx'	same	as today	none: right today
+rel	odo2	F	rewrite	GC	b'\x02\x00\x00\x00\x00\x00\x00\x00AAxxxxxx'	b'\x02\x00\x00\x00\x00\x00\x00\x00AAxxxxxx'	same	as today	none: right today
+rel	odo2	F	write	GC	b'\x02\x00\x00\x00\x00\x00\x00\x00AAxxxxxx'	b'\x02\x00\x00\x00\x00\x00\x00\x00AAxxxxxx'	same	as today	none: right today
+rel	odo2	none	write	GC	b'\x02\x00\x00\x00\x00\x00\x00\x00AAxxxxxx'	b'\x02\x00\x00\x00\x00\x00\x00\x00AAxxxxxx'	same	as today	none: right today
+rel	odo2	V	write	GC	b'\x02\x00\x00\x00\x00\x00\x00\x00AAxxxxxx'	b'\x02\x00\x00\x00\x00\x00\x00\x00AAxxxxxx'	same	as today	none: right today
+rel	odo	contains	from	GC	b'\x02\x00\x00\x00\x00\x00\x00\x00QQxxxxxx'	b'\x02\x00\x00\x00\x00\x00\x00\x00QQxxxxxx'	same	as today	none: right today
+rel	odo	contains	rewrite	GC	b'\x02\x00\x00\x00\x00\x00\x00\x00AAxxxxxx'	b'\x02\x00\x00\x00\x00\x00\x00\x00AAxxxxxx'	same	as today	none: right today
+rel	odo	contains	write	GC	b'\x02\x00\x00\x00\x00\x00\x00\x00AAxxxxxx'	b'\x02\x00\x00\x00\x00\x00\x00\x00AAxxxxxx'	same	as today	none: right today
+rel	odo	F	from	GC	b'\x02\x00\x00\x00\x00\x00\x00\x00QQxxxxxx'	b'\x02\x00\x00\x00\x00\x00\x00\x00QQxxxxxx'	same	as today	none: right today
+rel	odofix	contains	from	GC	b'\x03\x00\x00\x00\x00\x00\x00\x00QQ xxxxx'	b'\x03\x00\x00\x00\x00\x00\x00\x00QQ xxxxx'	same	as today	none: right today
+rel	odofix	contains	rewrite	GC	b'\x03\x00\x00\x00\x00\x00\x00\x00AA xxxxx'	b'\x03\x00\x00\x00\x00\x00\x00\x00AA xxxxx'	same	as today	none: right today
+rel	odofix	contains	write	GC	b'\x03\x00\x00\x00\x00\x00\x00\x00AA xxxxx'	b'\x03\x00\x00\x00\x00\x00\x00\x00AA xxxxx'	same	as today	none: right today
+rel	odofix	F	from	GC	b'\x03\x00\x00\x00\x00\x00\x00\x00QQ xxxxx'	b'\x03\x00\x00\x00\x00\x00\x00\x00QQ xxxxx'	same	as today	none: right today
+rel	odofix	F	rewrite	GC	b'\x03\x00\x00\x00\x00\x00\x00\x00AA xxxxx'	b'\x03\x00\x00\x00\x00\x00\x00\x00AA xxxxx'	same	as today	none: right today
+rel	odofix	F	write	GC	b'\x03\x00\x00\x00\x00\x00\x00\x00AA xxxxx'	b'\x03\x00\x00\x00\x00\x00\x00\x00AA xxxxx'	same	as today	none: right today
+rel	odofix	none	write	GC	b'\x03\x00\x00\x00\x00\x00\x00\x00AA xxxxx'	b'\x03\x00\x00\x00\x00\x00\x00\x00AA xxxxx'	same	as today	none: right today
+rel	odofix	V	write	GC	b'\x03\x00\x00\x00\x00\x00\x00\x00AA xxxxx'	b'\x03\x00\x00\x00\x00\x00\x00\x00AA xxxxx'	same	as today	none: right today
+rel	odo	F	rewrite	GC	b'\x02\x00\x00\x00\x00\x00\x00\x00AAxxxxxx'	b'\x02\x00\x00\x00\x00\x00\x00\x00AAxxxxxx'	same	as today	none: right today
+rel	odo	F	write	GC	b'\x02\x00\x00\x00\x00\x00\x00\x00AAxxxxxx'	b'\x02\x00\x00\x00\x00\x00\x00\x00AAxxxxxx'	same	as today	none: right today
+rel	odo	none	write	GC	b'\x02\x00\x00\x00\x00\x00\x00\x00AAxxxxxx'	b'\x02\x00\x00\x00\x00\x00\x00\x00AAxxxxxx'	same	as today	none: right today
+rel	odonum	contains	from	GC	b'\x02\x00\x00\x00\x00\x00\x00\x00QQ777777'	b'\x02\x00\x00\x00\x00\x00\x00\x00QQ777777'	same	as today	none: right today
+rel	odonum	contains	rewrite	GC	b'\x02\x00\x00\x00\x00\x00\x00\x00AA777777'	b'\x02\x00\x00\x00\x00\x00\x00\x00AA777777'	same	as today	none: right today
+rel	odonum	contains	write	GC	b'\x02\x00\x00\x00\x00\x00\x00\x00AA777777'	b'\x02\x00\x00\x00\x00\x00\x00\x00AA777777'	same	as today	none: right today
+rel	odonum	F	from	GC	b'\x02\x00\x00\x00\x00\x00\x00\x00QQ777777'	b'\x02\x00\x00\x00\x00\x00\x00\x00QQ777777'	same	as today	none: right today
+rel	odonum	F	rewrite	GC	b'\x02\x00\x00\x00\x00\x00\x00\x00AA777777'	b'\x02\x00\x00\x00\x00\x00\x00\x00AA777777'	same	as today	none: right today
+rel	odonum	F	write	GC	b'\x02\x00\x00\x00\x00\x00\x00\x00AA777777'	b'\x02\x00\x00\x00\x00\x00\x00\x00AA777777'	same	as today	none: right today
+rel	odonum	none	write	GC	b'\x02\x00\x00\x00\x00\x00\x00\x00AA777777'	b'\x02\x00\x00\x00\x00\x00\x00\x00AA777777'	same	as today	none: right today
+rel	odonum	V	write	GC	b'\x02\x00\x00\x00\x00\x00\x00\x00AA777777'	b'\x02\x00\x00\x00\x00\x00\x00\x00AA777777'	same	as today	none: right today
+rel	odoshort	contains	from	GC	b'\x02\x00\x00\x00\x00\x00\x00\x00QQxxxxxx'	b'\x02\x00\x00\x00\x00\x00\x00\x00QQxxxxxx'	same	as today	none: right today
+rel	odoshort	contains	rewrite	GC	b'\x02\x00\x00\x00\x00\x00\x00\x00AAxxxxxx'	b'\x02\x00\x00\x00\x00\x00\x00\x00AAxxxxxx'	same	as today	none: right today
+rel	odoshort	contains	write	GC	b'\x02\x00\x00\x00\x00\x00\x00\x00AAxxxxxx'	b'\x02\x00\x00\x00\x00\x00\x00\x00AAxxxxxx'	same	as today	none: right today
+rel	odoshort	F	from	GC	b'\x02\x00\x00\x00\x00\x00\x00\x00QQxxxxxx'	b'\x02\x00\x00\x00\x00\x00\x00\x00QQxxxxxx'	same	as today	none: right today
+rel	odoshort	F	rewrite	GC	b'\x02\x00\x00\x00\x00\x00\x00\x00AAxxxxxx'	b'\x02\x00\x00\x00\x00\x00\x00\x00AAxxxxxx'	same	as today	none: right today
+rel	odoshort	F	write	GC	b'\x02\x00\x00\x00\x00\x00\x00\x00AAxxxxxx'	b'\x02\x00\x00\x00\x00\x00\x00\x00AAxxxxxx'	same	as today	none: right today
+rel	odoshort	none	write	GC	b'\x02\x00\x00\x00\x00\x00\x00\x00AAxxxxxx'	b'\x02\x00\x00\x00\x00\x00\x00\x00AAxxxxxx'	same	as today	none: right today
+rel	odoshort	V	write	GC	b'\x02\x00\x00\x00\x00\x00\x00\x00AAxxxxxx'	b'\x02\x00\x00\x00\x00\x00\x00\x00AAxxxxxx'	same	as today	none: right today
+rel	odotail	contains	from	GC	 as there is something after an OCCURS DEPENDING ON DATA=b''	orted: R, as there is something after an OCCURS DEPENDING ON	both refuse before the run	as today	none: right today
+rel	odotail	contains	rewrite	GC	DEPENDING ON | rel.odotail.contains.rewrite.cbl:13:195: not 	DEPENDING ON | rel.odotail.contains.rewrite.cbl:13:195: not 	both refuse before the run	as today	none: right today
+rel	odotail	contains	write	GC	 as there is something after an OCCURS DEPENDING ON DATA=b''	orted: R, as there is something after an OCCURS DEPENDING ON	both refuse before the run	as today	none: right today
+rel	odotail	F	from	GC	 as there is something after an OCCURS DEPENDING ON DATA=b''	orted: R, as there is something after an OCCURS DEPENDING ON	both refuse before the run	as today	none: right today
+rel	odotail	F	rewrite	GC	e.cbl:13:195: not supported: R, as there is something after 	e.cbl:13:195: not supported: R, as there is something after 	both refuse before the run	as today	none: right today
+rel	odotail	F	write	GC	 as there is something after an OCCURS DEPENDING ON DATA=b''	orted: R, as there is something after an OCCURS DEPENDING ON	both refuse before the run	as today	none: right today
+rel	odotail	none	write	GC	 as there is something after an OCCURS DEPENDING ON DATA=b''	orted: R, as there is something after an OCCURS DEPENDING ON	both refuse before the run	as today	none: right today
+rel	odotail	V	write	GC	 as there is something after an OCCURS DEPENDING ON DATA=b''	orted: R, as there is something after an OCCURS DEPENDING ON	both refuse before the run	as today	none: right today
+rel	odo	V	write	GC	b'\x02\x00\x00\x00\x00\x00\x00\x00AAxxxxxx'	b'\x02\x00\x00\x00\x00\x00\x00\x00AAxxxxxx'	same	as today	none: right today
+rel	short	contains	from	GC	b'\x02\x00\x00\x00\x00\x00\x00\x00QQxxxxxx'	b'\x02\x00\x00\x00\x00\x00\x00\x00QQxxxxxx'	same	as today	none: right today
+rel	short	contains	rewrite	GC	b'\x02\x00\x00\x00\x00\x00\x00\x00AAxxxxxx'	b'\x02\x00\x00\x00\x00\x00\x00\x00AAxxxxxx'	same	as today	none: right today
+rel	short	contains	write	GC	b'\x02\x00\x00\x00\x00\x00\x00\x00AAxxxxxx'	b'\x02\x00\x00\x00\x00\x00\x00\x00AAxxxxxx'	same	as today	none: right today
+rel	short	F	from	GC	b'\x02\x00\x00\x00\x00\x00\x00\x00QQxxxxxx'	b'\x02\x00\x00\x00\x00\x00\x00\x00QQxxxxxx'	same	as today	none: right today
+rel	short	F	rewrite	GC	b'\x02\x00\x00\x00\x00\x00\x00\x00AAxxxxxx'	b'\x02\x00\x00\x00\x00\x00\x00\x00AAxxxxxx'	same	as today	none: right today
+rel	short	F	write	GC	b'\x02\x00\x00\x00\x00\x00\x00\x00AAxxxxxx'	b'\x02\x00\x00\x00\x00\x00\x00\x00AAxxxxxx'	same	as today	none: right today
+rel	short	none	write	GC	b'\x02\x00\x00\x00\x00\x00\x00\x00AAxxxxxx'	b'\x02\x00\x00\x00\x00\x00\x00\x00AAxxxxxx'	same	as today	none: right today
+rel	short	V	write	GC	b'\x02\x00\x00\x00\x00\x00\x00\x00AAxxxxxx'	b'\x02\x00\x00\x00\x00\x00\x00\x00AAxxxxxx'	same	as today	none: right today
+seq	odo2	contains	adv	GC	b'\nAA\n'	b'\nAA\n'	same	as today	none: right today
+seq	odo2	contains	from	GC	b'\x00\x02\x00\x00QQ'	b'\x00\x02\x00\x00QQ'	same	as today	none: right today
+seq	odo2	contains	mixed	GC	b'\nAAAA\n'	b'\nAAAA\n'	same	as today	none: right today
+seq	odo2	contains	rewrite	GC	b'\x00\x02\x00\x00AA'	b'\x00\x02\x00\x00AA'	same	as today	none: right today
+seq	odo2	contains	write	GC	b'\x00\x02\x00\x00AA'	b'\x00\x02\x00\x00AA'	same	as today	none: right today
+seq	odo2	F	adv	GC	b'\nAA\n'	b'\nAA\n'	same	as today	none: right today
+seq	odo2	F	from	GC	b'\x00\x02\x00\x00QQ'	b'\x00\x02\x00\x00QQ'	same	as today	none: right today
+seq	odo2	F	mixed	GC	b'\nAAAA\n'	b'\nAAAA\n'	same	as today	none: right today
+seq	odo2	F	rewrite	GC	b'\x00\x02\x00\x00AA'	b'\x00\x02\x00\x00AA'	same	as today	none: right today
+seq	odo2	F	write	GC	b'\x00\x02\x00\x00AA'	b'\x00\x02\x00\x00AA'	same	as today	none: right today
+seq	odo2	none	adv	GC	b'\nAA\n'	b'\nAA\n'	same	as today	none: right today
+seq	odo2	none	from	GC	b'\x00\x02\x00\x00QQ'	b'\x00\x02\x00\x00QQ'	same	as today	none: right today
+seq	odo2	none	mixed	GC	b'\nAAAA\n'	b'\nAAAA\n'	same	as today	none: right today
+seq	odo2	none	rewrite	GC	b'\x00\x02\x00\x00AA'	b'\x00\x02\x00\x00AA'	same	as today	none: right today
+seq	odo2	none	write	GC	b'\x00\x02\x00\x00AA'	b'\x00\x02\x00\x00AA'	same	as today	none: right today
+seq	odo2	V	adv	GC	b'\nAA\n'	b'\nAA\n'	same	as today	none: right today
+seq	odo2	V	from	GC	b'\x00\x02\x00\x00QQ'	b'\x00\x02\x00\x00QQ'	same	as today	none: right today
+seq	odo2	V	mixed	GC	b'\nAAAA\n'	b'\nAAAA\n'	same	as today	none: right today
+seq	odo2	V	rewrite	GC	b'\x00\x02\x00\x00AA'	b'\x00\x02\x00\x00AA'	same	as today	none: right today
+seq	odo2	V	write	GC	b'\x00\x02\x00\x00AA'	b'\x00\x02\x00\x00AA'	same	as today	none: right today
+seq	odo	contains	adv	GC	b'\nAA\n'	b'\nAA\n'	same	as today	none: right today
+seq	odo	contains	from	GC	b'\x00\x02\x00\x00QQ'	b'\x00\x02\x00\x00QQ'	same	as today	none: right today
+seq	odo	contains	mixed	GC	b'\nAAAA\n'	b'\nAAAA\n'	same	as today	none: right today
+seq	odo	contains	rewrite	GC	b'\x00\x02\x00\x00AA'	b'\x00\x02\x00\x00AA'	same	as today	none: right today
+seq	odo	contains	write	GC	b'\x00\x02\x00\x00AA'	b'\x00\x02\x00\x00AA'	same	as today	none: right today
+seq	odo	F	adv	GC	b'\nAA\n'	b'\nAA\n'	same	as today	none: right today
+seq	odo	F	from	GC	b'\x00\x02\x00\x00QQ'	b'\x00\x02\x00\x00QQ'	same	as today	none: right today
+seq	odofix	contains	adv	GC	b'\nAA \n'	b'\nAA \n'	same	as today	none: right today
+seq	odofix	contains	from	GC	b'\x00\x03\x00\x00QQ '	b'\x00\x03\x00\x00QQ '	same	as today	none: right today
+seq	odofix	contains	mixed	GC	b'\nAA AA \n'	b'\nAA AA \n'	same	as today	none: right today
+seq	odofix	contains	rewrite	GC	b'\x00\x03\x00\x00AA '	b'\x00\x03\x00\x00AA '	same	as today	none: right today
+seq	odofix	contains	write	GC	b'\x00\x03\x00\x00AA '	b'\x00\x03\x00\x00AA '	same	as today	none: right today
+seq	odofix	F	adv	GC	b'\nAA \n'	b'\nAA \n'	same	as today	none: right today
+seq	odofix	F	from	GC	b'\x00\x03\x00\x00QQ '	b'\x00\x03\x00\x00QQ '	same	as today	none: right today
+seq	odofix	F	mixed	GC	b'\nAA AA \n'	b'\nAA AA \n'	same	as today	none: right today
+seq	odofix	F	rewrite	GC	b'\x00\x03\x00\x00AA '	b'\x00\x03\x00\x00AA '	same	as today	none: right today
+seq	odofix	F	write	GC	b'\x00\x03\x00\x00AA '	b'\x00\x03\x00\x00AA '	same	as today	none: right today
+seq	odofix	none	adv	GC	b'\nAA \n'	b'\nAA \n'	same	as today	none: right today
+seq	odofix	none	from	GC	b'\x00\x03\x00\x00QQ '	b'\x00\x03\x00\x00QQ '	same	as today	none: right today
+seq	odofix	none	mixed	GC	b'\nAA AA \n'	b'\nAA AA \n'	same	as today	none: right today
+seq	odofix	none	rewrite	GC	b'\x00\x03\x00\x00AA '	b'\x00\x03\x00\x00AA '	same	as today	none: right today
+seq	odofix	none	write	GC	b'\x00\x03\x00\x00AA '	b'\x00\x03\x00\x00AA '	same	as today	none: right today
+seq	odofix	V	adv	GC	b'\nAA \n'	b'\nAA \n'	same	as today	none: right today
+seq	odofix	V	from	GC	b'\x00\x03\x00\x00QQ '	b'\x00\x03\x00\x00QQ '	same	as today	none: right today
+seq	odofix	V	mixed	GC	b'\nAA AA \n'	b'\nAA AA \n'	same	as today	none: right today
+seq	odofix	V	rewrite	GC	b'\x00\x03\x00\x00AA '	b'\x00\x03\x00\x00AA '	same	as today	none: right today
+seq	odofix	V	write	GC	b'\x00\x03\x00\x00AA '	b'\x00\x03\x00\x00AA '	same	as today	none: right today
+seq	odo	F	mixed	GC	b'\nAAAA\n'	b'\nAAAA\n'	same	as today	none: right today
+seq	odo	F	rewrite	GC	b'\x00\x02\x00\x00AA'	b'\x00\x02\x00\x00AA'	same	as today	none: right today
+seq	odo	F	write	GC	b'\x00\x02\x00\x00AA'	b'\x00\x02\x00\x00AA'	same	as today	none: right today
+seq	odo	none	adv	GC	b'\nAA\n'	b'\nAA\n'	same	as today	none: right today
+seq	odo	none	from	GC	b'\x00\x02\x00\x00QQ'	b'\x00\x02\x00\x00QQ'	same	as today	none: right today
+seq	odo	none	mixed	GC	b'\nAAAA\n'	b'\nAAAA\n'	same	as today	none: right today
+seq	odo	none	rewrite	GC	b'\x00\x02\x00\x00AA'	b'\x00\x02\x00\x00AA'	same	as today	none: right today
+seq	odo	none	write	GC	b'\x00\x02\x00\x00AA'	b'\x00\x02\x00\x00AA'	same	as today	none: right today
+seq	odonum	contains	adv	GC	b'\nAA\n'	b'\nAA\n'	same	as today	none: right today
+seq	odonum	contains	from	GC	b'\x00\x02\x00\x00QQ'	b'\x00\x02\x00\x00QQ'	same	as today	none: right today
+seq	odonum	contains	mixed	GC	b'\nAAAA\n'	b'\nAAAA\n'	same	as today	none: right today
+seq	odonum	contains	rewrite	GC	b'\x00\x02\x00\x00AA'	b'\x00\x02\x00\x00AA'	same	as today	none: right today
+seq	odonum	contains	write	GC	b'\x00\x02\x00\x00AA'	b'\x00\x02\x00\x00AA'	same	as today	none: right today
+seq	odonum	F	adv	GC	b'\nAA\n'	b'\nAA\n'	same	as today	none: right today
+seq	odonum	F	from	GC	b'\x00\x02\x00\x00QQ'	b'\x00\x02\x00\x00QQ'	same	as today	none: right today
+seq	odonum	F	mixed	GC	b'\nAAAA\n'	b'\nAAAA\n'	same	as today	none: right today
+seq	odonum	F	rewrite	GC	b'\x00\x02\x00\x00AA'	b'\x00\x02\x00\x00AA'	same	as today	none: right today
+seq	odonum	F	write	GC	b'\x00\x02\x00\x00AA'	b'\x00\x02\x00\x00AA'	same	as today	none: right today
+seq	odonum	none	adv	GC	b'\nAA\n'	b'\nAA\n'	same	as today	none: right today
+seq	odonum	none	from	GC	b'\x00\x02\x00\x00QQ'	b'\x00\x02\x00\x00QQ'	same	as today	none: right today
+seq	odonum	none	mixed	GC	b'\nAAAA\n'	b'\nAAAA\n'	same	as today	none: right today
+seq	odonum	none	rewrite	GC	b'\x00\x02\x00\x00AA'	b'\x00\x02\x00\x00AA'	same	as today	none: right today
+seq	odonum	none	write	GC	b'\x00\x02\x00\x00AA'	b'\x00\x02\x00\x00AA'	same	as today	none: right today
+seq	odonum	V	adv	GC	b'\nAA\n'	b'\nAA\n'	same	as today	none: right today
+seq	odonum	V	from	GC	b'\x00\x02\x00\x00QQ'	b'\x00\x02\x00\x00QQ'	same	as today	none: right today
+seq	odonum	V	mixed	GC	b'\nAAAA\n'	b'\nAAAA\n'	same	as today	none: right today
+seq	odonum	V	rewrite	GC	b'\x00\x02\x00\x00AA'	b'\x00\x02\x00\x00AA'	same	as today	none: right today
+seq	odonum	V	write	GC	b'\x00\x02\x00\x00AA'	b'\x00\x02\x00\x00AA'	same	as today	none: right today
+seq	odoshort	contains	adv	GC	b'\nAA\n'	b'\nAA\n'	same	as today	none: right today
+seq	odoshort	contains	from	GC	b'\x00\x02\x00\x00QQ'	b'\x00\x02\x00\x00QQ'	same	as today	none: right today
+seq	odoshort	contains	mixed	GC	b'\nAAAA\n'	b'\nAAAA\n'	same	as today	none: right today
+seq	odoshort	contains	rewrite	GC	b'\x00\x02\x00\x00AA'	b'\x00\x02\x00\x00AA'	same	as today	none: right today
+seq	odoshort	contains	write	GC	b'\x00\x02\x00\x00AA'	b'\x00\x02\x00\x00AA'	same	as today	none: right today
+seq	odoshort	F	adv	GC	b'\nAA\n'	b'\nAA\n'	same	as today	none: right today
+seq	odoshort	F	from	GC	b'\x00\x02\x00\x00QQ'	b'\x00\x02\x00\x00QQ'	same	as today	none: right today
+seq	odoshort	F	mixed	GC	b'\nAAAA\n'	b'\nAAAA\n'	same	as today	none: right today
+seq	odoshort	F	rewrite	GC	b'\x00\x02\x00\x00AA'	b'\x00\x02\x00\x00AA'	same	as today	none: right today
+seq	odoshort	F	write	GC	b'\x00\x02\x00\x00AA'	b'\x00\x02\x00\x00AA'	same	as today	none: right today
+seq	odoshort	none	adv	GC	b'\nAA\n'	b'\nAA\n'	same	as today	none: right today
+seq	odoshort	none	from	GC	b'\x00\x02\x00\x00QQ'	b'\x00\x02\x00\x00QQ'	same	as today	none: right today
+seq	odoshort	none	mixed	GC	b'\nAAAA\n'	b'\nAAAA\n'	same	as today	none: right today
+seq	odoshort	none	rewrite	GC	b'\x00\x02\x00\x00AA'	b'\x00\x02\x00\x00AA'	same	as today	none: right today
+seq	odoshort	none	write	GC	b'\x00\x02\x00\x00AA'	b'\x00\x02\x00\x00AA'	same	as today	none: right today
+seq	odoshort	V	adv	GC	b'\nAA\n'	b'\nAA\n'	same	as today	none: right today
+seq	odoshort	V	from	GC	b'\x00\x02\x00\x00QQ'	b'\x00\x02\x00\x00QQ'	same	as today	none: right today
+seq	odoshort	V	mixed	GC	b'\nAAAA\n'	b'\nAAAA\n'	same	as today	none: right today
+seq	odoshort	V	rewrite	GC	b'\x00\x02\x00\x00AA'	b'\x00\x02\x00\x00AA'	same	as today	none: right today
+seq	odoshort	V	write	GC	b'\x00\x02\x00\x00AA'	b'\x00\x02\x00\x00AA'	same	as today	none: right today
+seq	odotail	contains	adv	GC	 as there is something after an OCCURS DEPENDING ON DATA=b''	orted: R, as there is something after an OCCURS DEPENDING ON	both refuse before the run	as today	none: right today
+seq	odotail	contains	from	GC	 as there is something after an OCCURS DEPENDING ON DATA=b''	orted: R, as there is something after an OCCURS DEPENDING ON	both refuse before the run	as today	none: right today
+seq	odotail	contains	mixed	GC	 as there is something after an OCCURS DEPENDING ON DATA=b''	orted: R, as there is something after an OCCURS DEPENDING ON	both refuse before the run	as today	none: right today
+seq	odotail	contains	rewrite	GC	DEPENDING ON | seq.odotail.contains.rewrite.cbl:13:195: not 	DEPENDING ON | seq.odotail.contains.rewrite.cbl:13:195: not 	both refuse before the run	as today	none: right today
+seq	odotail	contains	write	GC	 as there is something after an OCCURS DEPENDING ON DATA=b''	orted: R, as there is something after an OCCURS DEPENDING ON	both refuse before the run	as today	none: right today
+seq	odotail	F	adv	GC	 as there is something after an OCCURS DEPENDING ON DATA=b''	orted: R, as there is something after an OCCURS DEPENDING ON	both refuse before the run	as today	none: right today
+seq	odotail	F	from	GC	 as there is something after an OCCURS DEPENDING ON DATA=b''	orted: R, as there is something after an OCCURS DEPENDING ON	both refuse before the run	as today	none: right today
+seq	odotail	F	mixed	GC	 as there is something after an OCCURS DEPENDING ON DATA=b''	orted: R, as there is something after an OCCURS DEPENDING ON	both refuse before the run	as today	none: right today
+seq	odotail	F	rewrite	GC	e.cbl:13:195: not supported: R, as there is something after 	e.cbl:13:195: not supported: R, as there is something after 	both refuse before the run	as today	none: right today
+seq	odotail	F	write	GC	 as there is something after an OCCURS DEPENDING ON DATA=b''	orted: R, as there is something after an OCCURS DEPENDING ON	both refuse before the run	as today	none: right today
+seq	odotail	none	adv	GC	 as there is something after an OCCURS DEPENDING ON DATA=b''	orted: R, as there is something after an OCCURS DEPENDING ON	both refuse before the run	as today	none: right today
+seq	odotail	none	from	GC	 as there is something after an OCCURS DEPENDING ON DATA=b''	orted: R, as there is something after an OCCURS DEPENDING ON	both refuse before the run	as today	none: right today
+seq	odotail	none	mixed	GC	 as there is something after an OCCURS DEPENDING ON DATA=b''	orted: R, as there is something after an OCCURS DEPENDING ON	both refuse before the run	as today	none: right today
+seq	odotail	none	rewrite	GC	dotail.none.rewrite.cbl:13:195: not supported: R, as there i	dotail.none.rewrite.cbl:13:195: not supported: R, as there i	both refuse before the run	as today	none: right today
+seq	odotail	none	write	GC	 as there is something after an OCCURS DEPENDING ON DATA=b''	orted: R, as there is something after an OCCURS DEPENDING ON	both refuse before the run	as today	none: right today
+seq	odotail	V	adv	GC	 as there is something after an OCCURS DEPENDING ON DATA=b''	orted: R, as there is something after an OCCURS DEPENDING ON	both refuse before the run	as today	none: right today
+seq	odotail	V	from	GC	 as there is something after an OCCURS DEPENDING ON DATA=b''	orted: R, as there is something after an OCCURS DEPENDING ON	both refuse before the run	as today	none: right today
+seq	odotail	V	mixed	GC	 as there is something after an OCCURS DEPENDING ON DATA=b''	orted: R, as there is something after an OCCURS DEPENDING ON	both refuse before the run	as today	none: right today
+seq	odotail	V	rewrite	GC	e.cbl:13:195: not supported: R, as there is something after 	e.cbl:13:195: not supported: R, as there is something after 	both refuse before the run	as today	none: right today
+seq	odotail	V	write	GC	 as there is something after an OCCURS DEPENDING ON DATA=b''	orted: R, as there is something after an OCCURS DEPENDING ON	both refuse before the run	as today	none: right today
+seq	odo	V	adv	GC	b'\nAA\n'	b'\nAA\n'	same	as today	none: right today
+seq	odo	V	from	GC	b'\x00\x02\x00\x00QQ'	b'\x00\x02\x00\x00QQ'	same	as today	none: right today
+seq	odo	V	mixed	GC	b'\nAAAA\n'	b'\nAAAA\n'	same	as today	none: right today
+seq	odo	V	rewrite	GC	b'\x00\x02\x00\x00AA'	b'\x00\x02\x00\x00AA'	same	as today	none: right today
+seq	odo	V	write	GC	b'\x00\x02\x00\x00AA'	b'\x00\x02\x00\x00AA'	same	as today	none: right today
+seq	short	contains	adv	GC	b'\nAA\n'	b'\nAA\n'	same	as today	none: right today
+seq	short	contains	from	GC	b'\x00\x02\x00\x00QQ'	b'\x00\x02\x00\x00QQ'	same	as today	none: right today
+seq	short	contains	mixed	GC	b'\nAAAA\n'	b'\nAAAA\n'	same	as today	none: right today
+seq	short	contains	rewrite	GC	b'\x00\x02\x00\x00AA'	b'\x00\x02\x00\x00AA'	same	as today	none: right today
+seq	short	contains	write	GC	b'\x00\x02\x00\x00AA'	b'\x00\x02\x00\x00AA'	same	as today	none: right today
+seq	short	F	adv	GC	b'\nAA\n'	b'\nAA\n'	same	as today	none: right today
+seq	short	F	from	GC	b'\x00\x02\x00\x00QQ'	b'\x00\x02\x00\x00QQ'	same	as today	none: right today
+seq	short	F	mixed	GC	b'\nAAAA\n'	b'\nAAAA\n'	same	as today	none: right today
+seq	short	F	rewrite	GC	b'\x00\x02\x00\x00AA'	b'\x00\x02\x00\x00AA'	same	as today	none: right today
+seq	short	F	write	GC	b'\x00\x02\x00\x00AA'	b'\x00\x02\x00\x00AA'	same	as today	none: right today
+seq	short	none	adv	GC	b'\nAA\n'	b'\nAA\n'	same	as today	none: right today
+seq	short	none	from	GC	b'\x00\x02\x00\x00QQ'	b'\x00\x02\x00\x00QQ'	same	as today	none: right today
+seq	short	none	mixed	GC	b'\nAAAA\n'	b'\nAAAA\n'	same	as today	none: right today
+seq	short	none	rewrite	GC	b'\x00\x02\x00\x00AA'	b'\x00\x02\x00\x00AA'	same	as today	none: right today
+seq	short	none	write	GC	b'\x00\x02\x00\x00AA'	b'\x00\x02\x00\x00AA'	same	as today	none: right today
+seq	short	V	adv	GC	b'\nAA\n'	b'\nAA\n'	same	as today	none: right today
+seq	short	V	from	GC	b'\x00\x02\x00\x00QQ'	b'\x00\x02\x00\x00QQ'	same	as today	none: right today
+seq	short	V	mixed	GC	b'\nAAAA\n'	b'\nAAAA\n'	same	as today	none: right today
+seq	short	V	rewrite	GC	b'\x00\x02\x00\x00AA'	b'\x00\x02\x00\x00AA'	same	as today	none: right today
+seq	short	V	write	GC	b'\x00\x02\x00\x00AA'	b'\x00\x02\x00\x00AA'	same	as today	none: right today
+seq (program afterread)	odo	contains	-	GC	b'\x00\x08\x00\x0012345678'	b'\x00\x08\x00\x0012345678'	same	as today	none: right today
+seq (program dynacc)	odo	contains	-	GC	x00\x00\x00\x00\x00\x02\x00\x00\x00\x00\x00\x00\x00AAxxxxxx'	x00\x00\x00\x00\x00\x02\x00\x00\x00\x00\x00\x00\x00AAxxxxxx'	same	as today	none: right today
+seq (program extend)	odo	contains	-	GC	42 DATA=b''	42 DATA=b''	same	as today	none: right today
+seq (program extern)	odo	contains	-	GC	b'\x00\x02\x00\x00AA'	b'\x00\x02\x00\x00AA'	same	as today	none: right today
+seq (program extra-use)	odo	contains	-	GC	AA DATA=b'\x00\x02\x00\x00AA'	AA DATA=b'\x00\x02\x00\x00AA'	same	as today	none: right today
+seq (program from-literal)	odo	contains	-	GC	b'\x00\x02\x00\x00QQ'	b'\x00\x02\x00\x00QQ'	same	as today	none: right today
+seq (program from-odo)	odo	contains	-	GC	b'\x00\x02\x00\x00QQ'	b'\x00\x02\x00\x00QQ'	same	as today	none: right today
+seq (program full)	odo	contains	-	GC	b'\x00\x08\x00\x00xxxxxxxx'	b'\x00\x08\x00\x00xxxxxxxx'	same	as today	none: right today
+seq (program grow)	odo	contains	-	GC	b'\x00\x02\x00\x0012\x00\x05\x00\x0012345'	b'\x00\x02\x00\x0012\x00\x05\x00\x0012345'	same	as today	none: right today
+seq (program loop)	odo	contains	-	GC	b'\x00\x02\x00\x00AA\x00\x02\x00\x00CC'	b'\x00\x02\x00\x00AA\x00\x02\x00\x00CC'	same	as today	none: right today
+seq (program noinit)	odo	contains	-	GC	b'\x00\x02\x00\x00AA'	b'\x00\x02\x00\x00AA'	same	as today	none: right today
+seq (program sort-release)	odo	contains	-	GC	ort-release.cbl:18:24: SC needs 1 subscripts, not 0 DATA=b''	sort-release.cbl:18:24: SC needs 1 subscripts, not 0	both refuse before the run	as today	none: right today
+idx	odofix	contains	from	ISO	b'QQ xxxxx'	b'QQ      '	DEFECT other result	as run	FILES-1305
+idx	odofix	contains	rewrite	ISO	b'BB xxxxx'	b'BB      '	DEFECT other result	as run	FILES-1305
+idx	odofix	contains	write	ISO	b'AA xxxxx'	b'AA      '	DEFECT other result	as run	FILES-1305
+idx	odofix	F	from	ISO	 supported: the records of F have different lengths DATA=b''	:8:1: not supported: the records of F have different lengths	both refuse before the run	as today	none: right today
+idx	odofix	F	rewrite	ISO	 supported: the records of F have different lengths DATA=b''	:8:1: not supported: the records of F have different lengths	both refuse before the run	as today	none: right today
+idx	odofix	F	write	ISO	 supported: the records of F have different lengths DATA=b''	:8:1: not supported: the records of F have different lengths	both refuse before the run	as today	none: right today
+idx	odofix	none	write	ISO	b'\x00\x03\x00\x00AA '	b'\x00\x03\x00\x00AA '	same	as today	none: right today
+idx	odofix	V	write	ISO	b'\x00\x03\x00\x00AA '	b'\x00\x03\x00\x00AA '	same	as today	none: right today
+line	odo2	none	write	ISO	b'AA\n'	b'AA\n'	same	as today	none: right today
+line	odofix	none	write	ISO	b'AA\n'	b'AA\n'	same	as today	none: right today
+line	odo	none	write	ISO	b'AA\n'	b'AA\n'	same	as today	none: right today
+line	odonum	none	write	ISO	b'AA\n'	b'AA\n'	same	as today	none: right today
+line	odoshort	none	write	ISO	b'AA\n'	b'AA\n'	same	as today	none: right today
+line	odotail	none	write	ISO	 as there is something after an OCCURS DEPENDING ON DATA=b''	orted: R, as there is something after an OCCURS DEPENDING ON	both refuse before the run	as today	none: right today
+line	short	none	write	ISO	b'AA\n'	b'AA\n'	same	as today	none: right today
+rel	odo2	contains	from	ISO	b'\x08\x00\x00\x00\x00\x00\x00\x00QQxxxxxx'	b'\x08\x00\x00\x00\x00\x00\x00\x00QQ      '	DEFECT other result	as run	FILES-1304
+rel	odo2	contains	rewrite	ISO	b'\x08\x00\x00\x00\x00\x00\x00\x00AAxxxxxx'	b'\x08\x00\x00\x00\x00\x00\x00\x00AA      '	DEFECT other result	as run	FILES-1304
+rel	odo2	contains	write	ISO	b'\x08\x00\x00\x00\x00\x00\x00\x00AAxxxxxx'	b'\x08\x00\x00\x00\x00\x00\x00\x00AA      '	DEFECT other result	as run	FILES-1304
+rel	odo2	F	from	ISO	 supported: the records of F have different lengths DATA=b''	:8:1: not supported: the records of F have different lengths	both refuse before the run	as today	none: right today
+rel	odo2	F	rewrite	ISO	 supported: the records of F have different lengths DATA=b''	:8:1: not supported: the records of F have different lengths	both refuse before the run	as today	none: right today
+rel	odo2	F	write	ISO	 supported: the records of F have different lengths DATA=b''	:8:1: not supported: the records of F have different lengths	both refuse before the run	as today	none: right today
+rel	odo2	none	write	ISO	b'\x02\x00\x00\x00\x00\x00\x00\x00AAxxxxxx'	b'\x02\x00\x00\x00\x00\x00\x00\x00AAxxxxxx'	same	as today	none: right today
+rel	odo2	V	write	ISO	b'\x02\x00\x00\x00\x00\x00\x00\x00AAxxxxxx'	b'\x02\x00\x00\x00\x00\x00\x00\x00AAxxxxxx'	same	as today	none: right today
+rel	odo	contains	from	ISO	b'\x08\x00\x00\x00\x00\x00\x00\x00QQxxxxxx'	b'\x08\x00\x00\x00\x00\x00\x00\x00QQ      '	DEFECT other result	as run	FILES-1304
+rel	odo	contains	rewrite	ISO	b'\x08\x00\x00\x00\x00\x00\x00\x00AAxxxxxx'	b'\x08\x00\x00\x00\x00\x00\x00\x00AA      '	DEFECT other result	as run	FILES-1304
+rel	odo	contains	write	ISO	b'\x08\x00\x00\x00\x00\x00\x00\x00AAxxxxxx'	b'\x08\x00\x00\x00\x00\x00\x00\x00AA      '	DEFECT other result	as run	FILES-1304
+rel	odo	F	from	ISO	 supported: the records of F have different lengths DATA=b''	:8:1: not supported: the records of F have different lengths	both refuse before the run	as today	none: right today
+rel	odofix	contains	from	ISO	b'\x08\x00\x00\x00\x00\x00\x00\x00QQ xxxxx'	b'\x08\x00\x00\x00\x00\x00\x00\x00QQ      '	DEFECT other result	as run	FILES-1304
+rel	odofix	contains	rewrite	ISO	b'\x08\x00\x00\x00\x00\x00\x00\x00AA xxxxx'	b'\x08\x00\x00\x00\x00\x00\x00\x00AA      '	DEFECT other result	as run	FILES-1304
+rel	odofix	contains	write	ISO	b'\x08\x00\x00\x00\x00\x00\x00\x00AA xxxxx'	b'\x08\x00\x00\x00\x00\x00\x00\x00AA      '	DEFECT other result	as run	FILES-1304
+rel	odofix	F	from	ISO	 supported: the records of F have different lengths DATA=b''	:8:1: not supported: the records of F have different lengths	both refuse before the run	as today	none: right today
+rel	odofix	F	rewrite	ISO	 supported: the records of F have different lengths DATA=b''	:8:1: not supported: the records of F have different lengths	both refuse before the run	as today	none: right today
+rel	odofix	F	write	ISO	 supported: the records of F have different lengths DATA=b''	:8:1: not supported: the records of F have different lengths	both refuse before the run	as today	none: right today
+rel	odofix	none	write	ISO	b'\x03\x00\x00\x00\x00\x00\x00\x00AA xxxxx'	b'\x03\x00\x00\x00\x00\x00\x00\x00AA xxxxx'	same	as today	none: right today
+rel	odofix	V	write	ISO	b'\x03\x00\x00\x00\x00\x00\x00\x00AA xxxxx'	b'\x03\x00\x00\x00\x00\x00\x00\x00AA xxxxx'	same	as today	none: right today
+rel	odo	F	rewrite	ISO	 supported: the records of F have different lengths DATA=b''	:8:1: not supported: the records of F have different lengths	both refuse before the run	as today	none: right today
+rel	odo	F	write	ISO	 supported: the records of F have different lengths DATA=b''	:8:1: not supported: the records of F have different lengths	both refuse before the run	as today	none: right today
+rel	odo	none	write	ISO	b'\x02\x00\x00\x00\x00\x00\x00\x00AAxxxxxx'	b'\x02\x00\x00\x00\x00\x00\x00\x00AAxxxxxx'	same	as today	none: right today
+rel	odonum	contains	from	ISO	b'\x08\x00\x00\x00\x00\x00\x00\x00QQ777777'	b'\x08\x00\x00\x00\x00\x00\x00\x00QQ      '	DEFECT other result	as run	FILES-1304
+rel	odonum	contains	rewrite	ISO	b'\x08\x00\x00\x00\x00\x00\x00\x00AA777777'	b'\x08\x00\x00\x00\x00\x00\x00\x00AA      '	DEFECT other result	as run	FILES-1304
+rel	odonum	contains	write	ISO	b'\x08\x00\x00\x00\x00\x00\x00\x00AA777777'	b'\x08\x00\x00\x00\x00\x00\x00\x00AA      '	DEFECT other result	as run	FILES-1304
+rel	odonum	F	from	ISO	 supported: the records of F have different lengths DATA=b''	:8:1: not supported: the records of F have different lengths	both refuse before the run	as today	none: right today
+rel	odonum	F	rewrite	ISO	 supported: the records of F have different lengths DATA=b''	:8:1: not supported: the records of F have different lengths	both refuse before the run	as today	none: right today
+rel	odonum	F	write	ISO	 supported: the records of F have different lengths DATA=b''	:8:1: not supported: the records of F have different lengths	both refuse before the run	as today	none: right today
+rel	odonum	none	write	ISO	b'\x02\x00\x00\x00\x00\x00\x00\x00AA777777'	b'\x02\x00\x00\x00\x00\x00\x00\x00AA777777'	same	as today	none: right today
+rel	odonum	V	write	ISO	b'\x02\x00\x00\x00\x00\x00\x00\x00AA777777'	b'\x02\x00\x00\x00\x00\x00\x00\x00AA777777'	same	as today	none: right today
+rel	odoshort	contains	from	ISO	b'\x08\x00\x00\x00\x00\x00\x00\x00QQxxxxxx'	b'\x08\x00\x00\x00\x00\x00\x00\x00QQxxxxxx'	same	as today	none: right today
+rel	odoshort	contains	rewrite	ISO	b'\x08\x00\x00\x00\x00\x00\x00\x00AAxxxxxx'	b'\x08\x00\x00\x00\x00\x00\x00\x00AAxxxxxx'	same	as today	none: right today
+rel	odoshort	contains	write	ISO	b'\x08\x00\x00\x00\x00\x00\x00\x00AAxxxxxx'	b'\x08\x00\x00\x00\x00\x00\x00\x00AAxxxxxx'	same	as today	none: right today
+rel	odoshort	F	from	ISO	 supported: the records of F have different lengths DATA=b''	:8:1: not supported: the records of F have different lengths	both refuse before the run	as today	none: right today
+rel	odoshort	F	rewrite	ISO	 supported: the records of F have different lengths DATA=b''	:8:1: not supported: the records of F have different lengths	both refuse before the run	as today	none: right today
+rel	odoshort	F	write	ISO	 supported: the records of F have different lengths DATA=b''	:8:1: not supported: the records of F have different lengths	both refuse before the run	as today	none: right today
+rel	odoshort	none	write	ISO	b'\x02\x00\x00\x00\x00\x00\x00\x00AAxxxxxx'	b'\x02\x00\x00\x00\x00\x00\x00\x00AAxxxxxx'	same	as today	none: right today
+rel	odoshort	V	write	ISO	b'\x02\x00\x00\x00\x00\x00\x00\x00AAxxxxxx'	b'\x02\x00\x00\x00\x00\x00\x00\x00AAxxxxxx'	same	as today	none: right today
+rel	odotail	contains	from	ISO	 as there is something after an OCCURS DEPENDING ON DATA=b''	orted: R, as there is something after an OCCURS DEPENDING ON	both refuse before the run	as today	none: right today
+rel	odotail	contains	rewrite	ISO	DEPENDING ON | rel.odotail.contains.rewrite.cbl:13:195: not 	DEPENDING ON | rel.odotail.contains.rewrite.cbl:13:195: not 	both refuse before the run	as today	none: right today
+rel	odotail	contains	write	ISO	 as there is something after an OCCURS DEPENDING ON DATA=b''	orted: R, as there is something after an OCCURS DEPENDING ON	both refuse before the run	as today	none: right today
+rel	odotail	F	from	ISO	 as there is something after an OCCURS DEPENDING ON DATA=b''	orted: R, as there is something after an OCCURS DEPENDING ON	both refuse before the run	as today	none: right today
+rel	odotail	F	rewrite	ISO	e.cbl:13:195: not supported: R, as there is something after 	e.cbl:13:195: not supported: R, as there is something after 	both refuse before the run	as today	none: right today
+rel	odotail	F	write	ISO	 as there is something after an OCCURS DEPENDING ON DATA=b''	orted: R, as there is something after an OCCURS DEPENDING ON	both refuse before the run	as today	none: right today
+rel	odotail	none	write	ISO	 as there is something after an OCCURS DEPENDING ON DATA=b''	orted: R, as there is something after an OCCURS DEPENDING ON	both refuse before the run	as today	none: right today
+rel	odotail	V	write	ISO	 as there is something after an OCCURS DEPENDING ON DATA=b''	orted: R, as there is something after an OCCURS DEPENDING ON	both refuse before the run	as today	none: right today
+rel	odo	V	write	ISO	b'\x02\x00\x00\x00\x00\x00\x00\x00AAxxxxxx'	b'\x02\x00\x00\x00\x00\x00\x00\x00AAxxxxxx'	same	as today	none: right today
+rel	short	contains	from	ISO	b'\x08\x00\x00\x00\x00\x00\x00\x00QQxxxxxx'	b'\x08\x00\x00\x00\x00\x00\x00\x00QQxxxxxx'	same	as today	none: right today
+rel	short	contains	rewrite	ISO	b'\x08\x00\x00\x00\x00\x00\x00\x00AAxxxxxx'	b'\x08\x00\x00\x00\x00\x00\x00\x00AAxxxxxx'	same	as today	none: right today
+rel	short	contains	write	ISO	b'\x08\x00\x00\x00\x00\x00\x00\x00AAxxxxxx'	b'\x08\x00\x00\x00\x00\x00\x00\x00AAxxxxxx'	same	as today	none: right today
+rel	short	F	from	ISO	 supported: the records of F have different lengths DATA=b''	:8:1: not supported: the records of F have different lengths	both refuse before the run	as today	none: right today
+rel	short	F	rewrite	ISO	 supported: the records of F have different lengths DATA=b''	:8:1: not supported: the records of F have different lengths	both refuse before the run	as today	none: right today
+rel	short	F	write	ISO	 supported: the records of F have different lengths DATA=b''	:8:1: not supported: the records of F have different lengths	both refuse before the run	as today	none: right today
+rel	short	none	write	ISO	b'\x02\x00\x00\x00\x00\x00\x00\x00AAxxxxxx'	b'\x02\x00\x00\x00\x00\x00\x00\x00AAxxxxxx'	same	as today	none: right today
+rel	short	V	write	ISO	b'\x02\x00\x00\x00\x00\x00\x00\x00AAxxxxxx'	b'\x02\x00\x00\x00\x00\x00\x00\x00AAxxxxxx'	same	as today	none: right today
+seq	odo2	contains	adv	ISO	b'\nAA\n'	b'\nAA\n'	same	as today	none: right today
+seq	odo2	contains	from	ISO	b'QQxxxxxx'	b'QQ      '	DEFECT other result	as run	FILES-1301
+seq	odo2	contains	mixed	ISO	b'\nAA\nAA\n'	b'\nAA\nAA\n'	same	as today	none: right today
+seq	odo2	contains	rewrite	ISO	b'AAxxxxxx'	b'AA      '	DEFECT other result	as run	FILES-1303
+seq	odo2	contains	write	ISO	b'AAxxxxxx'	b'AA      '	DEFECT other result	as run	FILES-1306, 1302
+seq	odo2	F	adv	ISO	 supported: the records of F have different lengths DATA=b''	:8:1: not supported: the records of F have different lengths	both refuse before the run	as today	none: right today
+seq	odo2	F	from	ISO	 supported: the records of F have different lengths DATA=b''	:8:1: not supported: the records of F have different lengths	both refuse before the run	as today	none: right today
+seq	odo2	F	mixed	ISO	 supported: the records of F have different lengths DATA=b''	:8:1: not supported: the records of F have different lengths	both refuse before the run	as today	none: right today
+seq	odo2	F	rewrite	ISO	 supported: the records of F have different lengths DATA=b''	:8:1: not supported: the records of F have different lengths	both refuse before the run	as today	none: right today
+seq	odo2	F	write	ISO	 supported: the records of F have different lengths DATA=b''	:8:1: not supported: the records of F have different lengths	both refuse before the run	as today	none: right today
+seq	odo2	none	adv	ISO	b'\nAA\n'	b'\nAA\n'	same	as today	none: right today
+seq	odo2	none	from	ISO	b'\x00\x02\x00\x00QQ'	b'\x00\x02\x00\x00QQ'	same	as today	none: right today
+seq	odo2	none	mixed	ISO	b'\nAA\nAA\n'	b'\nAA\nAA\n'	same	as today	none: right today
+seq	odo2	none	rewrite	ISO	b'\x00\x02\x00\x00AA'	b'\x00\x02\x00\x00AA'	same	as today	none: right today
+seq	odo2	none	write	ISO	b'\x00\x02\x00\x00AA'	b'\x00\x02\x00\x00AA'	same	as today	none: right today
+seq	odo2	V	adv	ISO	b'\nAA\n'	b'\nAA\n'	same	as today	none: right today
+seq	odo2	V	from	ISO	b'\x00\x02\x00\x00QQ'	b'\x00\x02\x00\x00QQ'	same	as today	none: right today
+seq	odo2	V	mixed	ISO	b'\nAA\nAA\n'	b'\nAA\nAA\n'	same	as today	none: right today
+seq	odo2	V	rewrite	ISO	b'\x00\x02\x00\x00AA'	b'\x00\x02\x00\x00AA'	same	as today	none: right today
+seq	odo2	V	write	ISO	b'\x00\x02\x00\x00AA'	b'\x00\x02\x00\x00AA'	same	as today	none: right today
+seq	odo	contains	adv	ISO	b'\nAA\n'	b'\nAA\n'	same	as today	none: right today
+seq	odo	contains	from	ISO	b'QQxxxxxx'	b'QQ      '	DEFECT other result	as run	FILES-1301
+seq	odo	contains	mixed	ISO	b'\nAA\nAA\n'	b'\nAA\nAA\n'	same	as today	none: right today
+seq	odo	contains	rewrite	ISO	b'AAxxxxxx'	b'AA      '	DEFECT other result	as run	FILES-1303
+seq	odo	contains	write	ISO	b'AAxxxxxx'	b'AA      '	DEFECT other result	as run	FILES-1302
+seq	odo	F	adv	ISO	 supported: the records of F have different lengths DATA=b''	:8:1: not supported: the records of F have different lengths	both refuse before the run	as today	none: right today
+seq	odo	F	from	ISO	 supported: the records of F have different lengths DATA=b''	:8:1: not supported: the records of F have different lengths	both refuse before the run	as today	none: right today
+seq	odofix	contains	adv	ISO	b'\nAA \n'	b'\nAA \n'	same	as today	none: right today
+seq	odofix	contains	from	ISO	b'QQ xxxxx'	b'QQ      '	DEFECT other result	as run	FILES-1301
+seq	odofix	contains	mixed	ISO	b'\nAA \nAA \n'	b'\nAA \nAA \n'	same	as today	none: right today
+seq	odofix	contains	rewrite	ISO	b'AA xxxxx'	b'AA      '	DEFECT other result	as run	FILES-1303
+seq	odofix	contains	write	ISO	b'AA xxxxx'	b'AA      '	DEFECT other result	as run	FILES-1302
+seq	odofix	F	adv	ISO	 supported: the records of F have different lengths DATA=b''	:8:1: not supported: the records of F have different lengths	both refuse before the run	as today	none: right today
+seq	odofix	F	from	ISO	 supported: the records of F have different lengths DATA=b''	:8:1: not supported: the records of F have different lengths	both refuse before the run	as today	none: right today
+seq	odofix	F	mixed	ISO	 supported: the records of F have different lengths DATA=b''	:8:1: not supported: the records of F have different lengths	both refuse before the run	as today	none: right today
+seq	odofix	F	rewrite	ISO	 supported: the records of F have different lengths DATA=b''	:8:1: not supported: the records of F have different lengths	both refuse before the run	as today	none: right today
+seq	odofix	F	write	ISO	 supported: the records of F have different lengths DATA=b''	:8:1: not supported: the records of F have different lengths	both refuse before the run	as today	none: right today
+seq	odofix	none	adv	ISO	b'\nAA \n'	b'\nAA \n'	same	as today	none: right today
+seq	odofix	none	from	ISO	b'\x00\x03\x00\x00QQ '	b'\x00\x03\x00\x00QQ '	same	as today	none: right today
+seq	odofix	none	mixed	ISO	b'\nAA \nAA \n'	b'\nAA \nAA \n'	same	as today	none: right today
+seq	odofix	none	rewrite	ISO	b'\x00\x03\x00\x00AA '	b'\x00\x03\x00\x00AA '	same	as today	none: right today
+seq	odofix	none	write	ISO	b'\x00\x03\x00\x00AA '	b'\x00\x03\x00\x00AA '	same	as today	none: right today
+seq	odofix	V	adv	ISO	b'\nAA \n'	b'\nAA \n'	same	as today	none: right today
+seq	odofix	V	from	ISO	b'\x00\x03\x00\x00QQ '	b'\x00\x03\x00\x00QQ '	same	as today	none: right today
+seq	odofix	V	mixed	ISO	b'\nAA \nAA \n'	b'\nAA \nAA \n'	same	as today	none: right today
+seq	odofix	V	rewrite	ISO	b'\x00\x03\x00\x00AA '	b'\x00\x03\x00\x00AA '	same	as today	none: right today
+seq	odofix	V	write	ISO	b'\x00\x03\x00\x00AA '	b'\x00\x03\x00\x00AA '	same	as today	none: right today
+seq	odo	F	mixed	ISO	 supported: the records of F have different lengths DATA=b''	:8:1: not supported: the records of F have different lengths	both refuse before the run	as today	none: right today
+seq	odo	F	rewrite	ISO	 supported: the records of F have different lengths DATA=b''	:8:1: not supported: the records of F have different lengths	both refuse before the run	as today	none: right today
+seq	odo	F	write	ISO	 supported: the records of F have different lengths DATA=b''	:8:1: not supported: the records of F have different lengths	both refuse before the run	as today	none: right today
+seq	odo	none	adv	ISO	b'\nAA\n'	b'\nAA\n'	same	as today	none: right today
+seq	odo	none	from	ISO	b'\x00\x02\x00\x00QQ'	b'\x00\x02\x00\x00QQ'	same	as today	none: right today
+seq	odo	none	mixed	ISO	b'\nAA\nAA\n'	b'\nAA\nAA\n'	same	as today	none: right today
+seq	odo	none	rewrite	ISO	b'\x00\x02\x00\x00AA'	b'\x00\x02\x00\x00AA'	same	as today	none: right today
+seq	odo	none	write	ISO	b'\x00\x02\x00\x00AA'	b'\x00\x02\x00\x00AA'	same	as today	none: right today
+seq	odonum	contains	adv	ISO	b'\nAA\n'	b'\nAA\n'	same	as today	none: right today
+seq	odonum	contains	from	ISO	b'QQ777777'	b'QQ      '	DEFECT other result	as run	FILES-1301
+seq	odonum	contains	mixed	ISO	b'\nAA\nAA\n'	b'\nAA\nAA\n'	same	as today	none: right today
+seq	odonum	contains	rewrite	ISO	b'AA777777'	b'AA      '	DEFECT other result	as run	FILES-1303
+seq	odonum	contains	write	ISO	b'AA777777'	b'AA      '	DEFECT other result	as run	FILES-1307, 1302
+seq	odonum	F	adv	ISO	 supported: the records of F have different lengths DATA=b''	:8:1: not supported: the records of F have different lengths	both refuse before the run	as today	none: right today
+seq	odonum	F	from	ISO	 supported: the records of F have different lengths DATA=b''	:8:1: not supported: the records of F have different lengths	both refuse before the run	as today	none: right today
+seq	odonum	F	mixed	ISO	 supported: the records of F have different lengths DATA=b''	:8:1: not supported: the records of F have different lengths	both refuse before the run	as today	none: right today
+seq	odonum	F	rewrite	ISO	 supported: the records of F have different lengths DATA=b''	:8:1: not supported: the records of F have different lengths	both refuse before the run	as today	none: right today
+seq	odonum	F	write	ISO	 supported: the records of F have different lengths DATA=b''	:8:1: not supported: the records of F have different lengths	both refuse before the run	as today	none: right today
+seq	odonum	none	adv	ISO	b'\nAA\n'	b'\nAA\n'	same	as today	none: right today
+seq	odonum	none	from	ISO	b'\x00\x02\x00\x00QQ'	b'\x00\x02\x00\x00QQ'	same	as today	none: right today
+seq	odonum	none	mixed	ISO	b'\nAA\nAA\n'	b'\nAA\nAA\n'	same	as today	none: right today
+seq	odonum	none	rewrite	ISO	b'\x00\x02\x00\x00AA'	b'\x00\x02\x00\x00AA'	same	as today	none: right today
+seq	odonum	none	write	ISO	b'\x00\x02\x00\x00AA'	b'\x00\x02\x00\x00AA'	same	as today	none: right today
+seq	odonum	V	adv	ISO	b'\nAA\n'	b'\nAA\n'	same	as today	none: right today
+seq	odonum	V	from	ISO	b'\x00\x02\x00\x00QQ'	b'\x00\x02\x00\x00QQ'	same	as today	none: right today
+seq	odonum	V	mixed	ISO	b'\nAA\nAA\n'	b'\nAA\nAA\n'	same	as today	none: right today
+seq	odonum	V	rewrite	ISO	b'\x00\x02\x00\x00AA'	b'\x00\x02\x00\x00AA'	same	as today	none: right today
+seq	odonum	V	write	ISO	b'\x00\x02\x00\x00AA'	b'\x00\x02\x00\x00AA'	same	as today	none: right today
+seq	odoshort	contains	adv	ISO	b'\nAA\n'	b'\nAA\n'	same	as today	none: right today
+seq	odoshort	contains	from	ISO	b'QQxxxxxx'	b'QQxxxxxx'	same	as today	none: right today
+seq	odoshort	contains	mixed	ISO	b'\nAA\nAA\n'	b'\nAA\nAA\n'	same	as today	none: right today
+seq	odoshort	contains	rewrite	ISO	b'AAxxxxxx'	b'AAxxxxxx'	same	as today	none: right today
+seq	odoshort	contains	write	ISO	b'AAxxxxxx'	b'AAxxxxxx'	same	as today	none: right today
+seq	odoshort	F	adv	ISO	 supported: the records of F have different lengths DATA=b''	:8:1: not supported: the records of F have different lengths	both refuse before the run	as today	none: right today
+seq	odoshort	F	from	ISO	 supported: the records of F have different lengths DATA=b''	:8:1: not supported: the records of F have different lengths	both refuse before the run	as today	none: right today
+seq	odoshort	F	mixed	ISO	 supported: the records of F have different lengths DATA=b''	:8:1: not supported: the records of F have different lengths	both refuse before the run	as today	none: right today
+seq	odoshort	F	rewrite	ISO	 supported: the records of F have different lengths DATA=b''	:8:1: not supported: the records of F have different lengths	both refuse before the run	as today	none: right today
+seq	odoshort	F	write	ISO	 supported: the records of F have different lengths DATA=b''	:8:1: not supported: the records of F have different lengths	both refuse before the run	as today	none: right today
+seq	odoshort	none	adv	ISO	b'\nAA\n'	b'\nAA\n'	same	as today	none: right today
+seq	odoshort	none	from	ISO	b'\x00\x02\x00\x00QQ'	b'\x00\x02\x00\x00QQ'	same	as today	none: right today
+seq	odoshort	none	mixed	ISO	b'\nAA\nAA\n'	b'\nAA\nAA\n'	same	as today	none: right today
+seq	odoshort	none	rewrite	ISO	b'\x00\x02\x00\x00AA'	b'\x00\x02\x00\x00AA'	same	as today	none: right today
+seq	odoshort	none	write	ISO	b'\x00\x02\x00\x00AA'	b'\x00\x02\x00\x00AA'	same	as today	none: right today
+seq	odoshort	V	adv	ISO	b'\nAA\n'	b'\nAA\n'	same	as today	none: right today
+seq	odoshort	V	from	ISO	b'\x00\x02\x00\x00QQ'	b'\x00\x02\x00\x00QQ'	same	as today	none: right today
+seq	odoshort	V	mixed	ISO	b'\nAA\nAA\n'	b'\nAA\nAA\n'	same	as today	none: right today
+seq	odoshort	V	rewrite	ISO	b'\x00\x02\x00\x00AA'	b'\x00\x02\x00\x00AA'	same	as today	none: right today
+seq	odoshort	V	write	ISO	b'\x00\x02\x00\x00AA'	b'\x00\x02\x00\x00AA'	same	as today	none: right today
+seq	odotail	contains	adv	ISO	 as there is something after an OCCURS DEPENDING ON DATA=b''	orted: R, as there is something after an OCCURS DEPENDING ON	both refuse before the run	as today	none: right today
+seq	odotail	contains	from	ISO	 as there is something after an OCCURS DEPENDING ON DATA=b''	orted: R, as there is something after an OCCURS DEPENDING ON	both refuse before the run	as today	none: right today
+seq	odotail	contains	mixed	ISO	 as there is something after an OCCURS DEPENDING ON DATA=b''	orted: R, as there is something after an OCCURS DEPENDING ON	both refuse before the run	as today	none: right today
+seq	odotail	contains	rewrite	ISO	DEPENDING ON | seq.odotail.contains.rewrite.cbl:13:195: not 	DEPENDING ON | seq.odotail.contains.rewrite.cbl:13:195: not 	both refuse before the run	as today	none: right today
+seq	odotail	contains	write	ISO	 as there is something after an OCCURS DEPENDING ON DATA=b''	orted: R, as there is something after an OCCURS DEPENDING ON	both refuse before the run	as today	none: right today
+seq	odotail	F	adv	ISO	 as there is something after an OCCURS DEPENDING ON DATA=b''	orted: R, as there is something after an OCCURS DEPENDING ON	both refuse before the run	as today	none: right today
+seq	odotail	F	from	ISO	 as there is something after an OCCURS DEPENDING ON DATA=b''	orted: R, as there is something after an OCCURS DEPENDING ON	both refuse before the run	as today	none: right today
+seq	odotail	F	mixed	ISO	 as there is something after an OCCURS DEPENDING ON DATA=b''	orted: R, as there is something after an OCCURS DEPENDING ON	both refuse before the run	as today	none: right today
+seq	odotail	F	rewrite	ISO	e.cbl:13:195: not supported: R, as there is something after 	e.cbl:13:195: not supported: R, as there is something after 	both refuse before the run	as today	none: right today
+seq	odotail	F	write	ISO	 as there is something after an OCCURS DEPENDING ON DATA=b''	orted: R, as there is something after an OCCURS DEPENDING ON	both refuse before the run	as today	none: right today
+seq	odotail	none	adv	ISO	 as there is something after an OCCURS DEPENDING ON DATA=b''	orted: R, as there is something after an OCCURS DEPENDING ON	both refuse before the run	as today	none: right today
+seq	odotail	none	from	ISO	 as there is something after an OCCURS DEPENDING ON DATA=b''	orted: R, as there is something after an OCCURS DEPENDING ON	both refuse before the run	as today	none: right today
+seq	odotail	none	mixed	ISO	 as there is something after an OCCURS DEPENDING ON DATA=b''	orted: R, as there is something after an OCCURS DEPENDING ON	both refuse before the run	as today	none: right today
+seq	odotail	none	rewrite	ISO	dotail.none.rewrite.cbl:13:195: not supported: R, as there i	dotail.none.rewrite.cbl:13:195: not supported: R, as there i	both refuse before the run	as today	none: right today
+seq	odotail	none	write	ISO	 as there is something after an OCCURS DEPENDING ON DATA=b''	orted: R, as there is something after an OCCURS DEPENDING ON	both refuse before the run	as today	none: right today
+seq	odotail	V	adv	ISO	 as there is something after an OCCURS DEPENDING ON DATA=b''	orted: R, as there is something after an OCCURS DEPENDING ON	both refuse before the run	as today	none: right today
+seq	odotail	V	from	ISO	 as there is something after an OCCURS DEPENDING ON DATA=b''	orted: R, as there is something after an OCCURS DEPENDING ON	both refuse before the run	as today	none: right today
+seq	odotail	V	mixed	ISO	 as there is something after an OCCURS DEPENDING ON DATA=b''	orted: R, as there is something after an OCCURS DEPENDING ON	both refuse before the run	as today	none: right today
+seq	odotail	V	rewrite	ISO	e.cbl:13:195: not supported: R, as there is something after 	e.cbl:13:195: not supported: R, as there is something after 	both refuse before the run	as today	none: right today
+seq	odotail	V	write	ISO	 as there is something after an OCCURS DEPENDING ON DATA=b''	orted: R, as there is something after an OCCURS DEPENDING ON	both refuse before the run	as today	none: right today
+seq	odo	V	adv	ISO	b'\nAA\n'	b'\nAA\n'	same	as today	none: right today
+seq	odo	V	from	ISO	b'\x00\x02\x00\x00QQ'	b'\x00\x02\x00\x00QQ'	same	as today	none: right today
+seq	odo	V	mixed	ISO	b'\nAA\nAA\n'	b'\nAA\nAA\n'	same	as today	none: right today
+seq	odo	V	rewrite	ISO	b'\x00\x02\x00\x00AA'	b'\x00\x02\x00\x00AA'	same	as today	none: right today
+seq	odo	V	write	ISO	b'\x00\x02\x00\x00AA'	b'\x00\x02\x00\x00AA'	same	as today	none: right today
+seq	short	contains	adv	ISO	b'\nAA\n'	b'\nAA\n'	same	as today	none: right today
+seq	short	contains	from	ISO	b'QQxxxxxx'	b'QQxxxxxx'	same	as today	none: right today
+seq	short	contains	mixed	ISO	b'\nAA\nAA\n'	b'\nAA\nAA\n'	same	as today	none: right today
+seq	short	contains	rewrite	ISO	b'AAxxxxxx'	b'AAxxxxxx'	same	as today	none: right today
+seq	short	contains	write	ISO	b'AAxxxxxx'	b'AAxxxxxx'	same	as today	none: right today
+seq	short	F	adv	ISO	 supported: the records of F have different lengths DATA=b''	:8:1: not supported: the records of F have different lengths	both refuse before the run	as today	none: right today
+seq	short	F	from	ISO	 supported: the records of F have different lengths DATA=b''	:8:1: not supported: the records of F have different lengths	both refuse before the run	as today	none: right today
+seq	short	F	mixed	ISO	 supported: the records of F have different lengths DATA=b''	:8:1: not supported: the records of F have different lengths	both refuse before the run	as today	none: right today
+seq	short	F	rewrite	ISO	 supported: the records of F have different lengths DATA=b''	:8:1: not supported: the records of F have different lengths	both refuse before the run	as today	none: right today
+seq	short	F	write	ISO	 supported: the records of F have different lengths DATA=b''	:8:1: not supported: the records of F have different lengths	both refuse before the run	as today	none: right today
+seq	short	none	adv	ISO	b'\nAA\n'	b'\nAA\n'	same	as today	none: right today
+seq	short	none	from	ISO	b'\x00\x02\x00\x00QQ'	b'\x00\x02\x00\x00QQ'	same	as today	none: right today
+seq	short	none	mixed	ISO	b'\nAA\nAA\n'	b'\nAA\nAA\n'	same	as today	none: right today
+seq	short	none	rewrite	ISO	b'\x00\x02\x00\x00AA'	b'\x00\x02\x00\x00AA'	same	as today	none: right today
+seq	short	none	write	ISO	b'\x00\x02\x00\x00AA'	b'\x00\x02\x00\x00AA'	same	as today	none: right today
+seq	short	V	adv	ISO	b'\nAA\n'	b'\nAA\n'	same	as today	none: right today
+seq	short	V	from	ISO	b'\x00\x02\x00\x00QQ'	b'\x00\x02\x00\x00QQ'	same	as today	none: right today
+seq	short	V	mixed	ISO	b'\nAA\nAA\n'	b'\nAA\nAA\n'	same	as today	none: right today
+seq	short	V	rewrite	ISO	b'\x00\x02\x00\x00AA'	b'\x00\x02\x00\x00AA'	same	as today	none: right today
+seq	short	V	write	ISO	b'\x00\x02\x00\x00AA'	b'\x00\x02\x00\x00AA'	same	as today	none: right today
+seq	table of COMP, COMP-3, signed numbers	contains	write	MF	the area	spaces	DEFECT other result	as run	FILES-1307
+seq	two records with a table; nested table	contains	write	MF	the area	spaces	DEFECT other result	as run	FILES-1306
+seq	odo, nothing moved to the area	contains	write	MF	spaces	spaces	same	as run	FILES-1310
+seq	SAME RECORD AREA; FDCLEAR (MF)	contains	write	MF	the area	spaces	DEFECT other result	as run	FILES-1309
+sort file	odofix	contains	RELEASE, RELEASE FROM, SORT GIVING	MF	spaces	spaces	same	as today	FILES-1313
+seq	odo, spaces moved with the largest N first	contains	write	MF	spaces	spaces	same	as today	FILES-1311
+seq	table of COMP, COMP-3, signed numbers	contains	write	IBM	the area	spaces	DEFECT other result	as run	FILES-1307
+seq	two records with a table; nested table	contains	write	IBM	the area	spaces	DEFECT other result	as run	FILES-1306
+seq	odo, nothing moved to the area	contains	write	IBM	x00	spaces	DEFECT other result	as run	FILES-1310
+seq	SAME RECORD AREA; FDCLEAR (MF)	contains	write	IBM	the area	spaces	DEFECT other result	as run	FILES-1309
+sort file	odofix	contains	RELEASE, RELEASE FROM, SORT GIVING	IBM	spaces	spaces	same	as today	FILES-1313
+seq	odo, spaces moved with the largest N first	contains	write	IBM	spaces	spaces	same	as today	FILES-1311
+line	odo	none	write	IBM, ISO:1985	the record alone	the same	same	as today	FILES-1312
+seq	odo, N = 9 of 8	contains	write	MF	stops, nothing written	stops	both stop	as run	FILES-1314
+seq	odo, N = 9 of 8	contains	from	MF	stops, nothing written	stops	both stop	as run	FILES-1314
+seq	odo, N = 9 of 8	contains	rewrite	MF	stops, nothing written	stops	both stop	as run	FILES-1314
+seq	odo, N is no number	contains	write	MF	stops, nothing written	stops	both stop	as run	FILES-1315
+seq	odo, N = 0	contains	write	MF	the area	spaces	DEFECT other result	as run	FILES-1316
+seq	N in the record before the table	contains	write	MF	the area	spaces	DEFECT other result	as run	FILES-1318
+seq	N in the record before the table	contains	from	MF	the area	spaces	DEFECT other result	as run	FILES-1318
+seq	N in the record before the table	contains	rewrite	MF	the area	spaces	DEFECT other result	as run	FILES-1318
+seq	odo, N = 9 of 8	contains	write	IBM	stops, nothing written	stops	both stop	as run	FILES-1314
+seq	odo, N = 9 of 8	contains	from	IBM	stops, nothing written	stops	both stop	as run	FILES-1314
+seq	odo, N = 9 of 8	contains	rewrite	IBM	stops, nothing written	stops	both stop	as run	FILES-1314
+seq	odo, N is no number	contains	write	IBM	stops, nothing written	stops	both stop	as run	FILES-1315
+seq	odo, N = 0	contains	write	IBM	stops, URR060	stops	both stop	as run	FILES-1316
+seq	N in the record before the table	contains	write	IBM	the area	spaces	DEFECT other result	as run	FILES-1318
+seq	N in the record before the table	contains	from	IBM	the area	spaces	DEFECT other result	as run	FILES-1318
+seq	N in the record before the table	contains	rewrite	IBM	the area	spaces	DEFECT other result	as run	FILES-1318
+seq	odo, N = 9 of 8	contains	write	ISO:1985	stops, nothing written	stops	both stop	as run	FILES-1314
+seq	odo, N = 9 of 8	contains	from	ISO:1985	stops, nothing written	stops	both stop	as run	FILES-1314
+seq	odo, N = 9 of 8	contains	rewrite	ISO:1985	stops, nothing written	stops	both stop	as run	FILES-1314
+seq	odo, N is no number	contains	write	ISO:1985	stops, nothing written	stops	both stop	as run	FILES-1315
+seq	odo, N = 0	contains	write	ISO:1985	stops, URR060	stops	both stop	as run	FILES-1316
+seq	N in the record before the table	contains	write	ISO:1985	the area	spaces	DEFECT other result	as run	FILES-1318
+seq	N in the record before the table	contains	from	ISO:1985	the area	spaces	DEFECT other result	as run	FILES-1318
+seq	N in the record before the table	contains	rewrite	ISO:1985	the area	spaces	DEFECT other result	as run	FILES-1318
+seq	odo, N = 0 of 2 to 8	contains	write	MF	stops, URR060	stops	both stop	as run	FILES-1316
+seq	odo, N = 0, URR060 accepted	contains	write	IBM	the area	spaces	DEFECT other result	as run	FILES-1316
+seq	odo, N = 9, file not open	contains	write	MF	stops for the count	the same	both stop	as run	FILES-1317
+seq	N in the record, FROM gives 9 of 7	contains	from	MF	stops	stops	both stop	as run	FILES-1318
+seq	a table with OCCURS DEPENDING ON in one (ODOSLIDE)	F	write	MF	stops for the inner count	refused	Java refuses with a message	as today	FILES-1321
+seq	an earlier, longer record; the remedy in a loop and with REWRITE; EXTEND of an old file	contains	write, rewrite	MF, IBM	the area	spaces	DEFECT other result	as run	FILES-1319
+seq	the record of 8 bytes is the first of the FD	F	write	MF	the area	spaces	DEFECT other result	as run	FILES-1320
+line	odo, platform set	none	write	MF	the record alone	the same	same	as today	FILES-1312
+seq	odo	record contains 1 to 8	WRITE	MF	AAxxxxxx	AAxxxxxx (before AA and spaces)	same	as run	FILES-1322
+seq	odo	record contains 1 to 8	WRITE	IBM	\0\x06\0\0AA	\0\x06\0\0AA	same	as today	FILES-1323a
+seq	odo	record contains 1 to 8	WRITE	ISO 1985	\0\x02\0\0AA	\0\x02\0\0AA	same	as today	FILES-1323b
+seq	odo	none (fixed)	WRITE AFTER ADVANCING 1 LINE	MF	\nAA\n	\nAA\n	same (Print: record alone)	as today	FILES-1324

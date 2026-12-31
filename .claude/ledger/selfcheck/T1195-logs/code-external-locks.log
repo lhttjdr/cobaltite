@@ -1,0 +1,11 @@
+# main (target/debug/cobaltite, 12-30 12:41). Two programs with one EXTERNAL file F, a second file G on the path; A has FILE STATUS, B has none (rm: A also a USE for F). Source: ~/.cobaltite/scratch-moved/T1195/code/ext.py
+== v23 MF:VC-2.3 AUTOLOCK-without-RETRYLOCK
+B
+abc
+== v23r MF:VC-2.3 AUTOLOCK-RETRYLOCK
+v23r.cbl:24:12: not supported: the file F (/home/demo/.cobaltite/scratch-moved/T1195/code/ext.dat) is open I-O, and the file G of the same run unit has it open I-O: AUTOLOCK, FILESHARE, RM, MS, WRITELOCK, DETECTLOCK, RETRYLOCK or the LOCKING or LOCK MODE clause is not the same in the programs which have the EXTERNAL file F, and no page tells by which of them its records are locked (HRLHLHPDF409, HRLHLHPDF209)
+== rm MF RM"ANSI"-NORETRYLOCK
+B
+abc
+== rmr MF RM"ANSI"
+rmr.cbl:31:12: not supported: the file F (/home/demo/.cobaltite/scratch-moved/T1195/code/ext.dat) is open I-O, and the file G of the same run unit has it open I-O: AUTOLOCK, FILESHARE, RM, MS, WRITELOCK, DETECTLOCK, RETRYLOCK or the LOCKING or LOCK MODE clause is not the same in the programs which have the EXTERNAL file F, and no page tells by which of them its records are locked (HRLHLHPDF409, HRLHLHPDF209)

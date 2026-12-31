@@ -1,0 +1,30 @@
+262 | == run abcd  . == java abcd  . == compiled abcd  .
+326/1270 | == run     1234.     1234. 34. == java     1234.     1234. 34. == compiled     1234.     1234. 34.
+332/1271 | == run     1234.     1234. 34. == java     1234.     1234. 34. == compiled     1234.     1234. 34.
+329/1278a | == run     1234.     1234. 34. == java     1234.     1234. 34. == compiled     1234.     1234. 34.
+1272 long | == run     1234. == java     1234. == compiled     1234.
+1272 IBM | == run     1234. == java     1234. == compiled     1234.
+1272 ISO | == run     1234. == java     1234. == compiled     1234.
+1275 | == run ?1234 ??.     1234. == java ?1234 ??.     1234. == compiled ?1234 ??.     1234.
+1276 | == run       12. == java       12. == compiled       12.
+1277 | == run       12. == java       12. == compiled       12.
+1277s | == run       12. == java       12. == compiled       12.
+1278 ISO | == run       12. == java       12. == compiled       12.
+1278 ISO2 | == run       12. == java       12. == compiled       12.
+1278 MF | == run       12. == java       12. == compiled       12.
+1278 MF2 | == run       12. == java       12. == compiled       12.
+1278 MF side only | == run     12  . == java     12  . == compiled     12  .
+ret short MF | == run     12  . == java     12  . == compiled     12  .
+ret short kept | == run     12  . == java     12  . == compiled     12  .
+ret short IBM | == run     12  . == java     12  . == compiled     12  .
+ret short ISO | == run     12  . == java     12  . == compiled     12  .
+ret short HOSTFD | == run     12  . == java     12  . == compiled     12  .
+novar short MF | == run     12  . == java     12  . == compiled     12  .
+novar short NOIOCONV today | == run 12      . == java 12      . == compiled 12      .
+novar short IBM | == run       12. == java       12. == compiled       12.
+1279 HOSTFD | == run       12. == java       12. == compiled       12.
+var short NOIOCONV today | == run 12      . == java 12      . == compiled 12      .
+line VARYING short MF | == run m.cbl:18:1: not supported: writing F, as Micro Focus ends lines with x"0D0A" on Windows and with x"0A" on UNIX (BKFHFHORGSS005), a -- status 3 == java m.cbl:18:1: not supported: writing F, as Micro Focus ends lines with x"0D0A" on Windows and with x"0A" on UNIX (BKFHFHORGSS005), a -- status 3 == compiled -- status 3 m.cbl:18:1: not supported: writing F, as Micro Focus ends lines with x"0D0A" on Windows and with x"0A" on UNIX (BKFHFHORGSS005), a
+line NOIOCONV today | == run m.cbl:18:1: not supported: writing F, as Micro Focus ends lines with x"0D0A" on Windows and with x"0A" on UNIX (BKFHFHORGSS005), a -- status 3 == java m.cbl:18:1: not supported: writing F, as Micro Focus ends lines with x"0D0A" on Windows and with x"0A" on UNIX (BKFHFHORGSS005), a -- status 3 == compiled -- status 3 m.cbl:18:1: not supported: writing F, as Micro Focus ends lines with x"0D0A" on Windows and with x"0A" on UNIX (BKFHFHORGSS005), a
+GC short | == run       12. == java       12. == compiled       12.
+GC full | == run     1234.     1234. 34. == java     1234.     1234. 34. == compiled     1234.     1234. 34.

@@ -52,6 +52,7 @@ use cobaltite_runtime::performs::{no_room_for_call, too_deep, Ends, KeptFrames, 
 use cobaltite_runtime::statements::{self, Unchecked};
 use cobaltite_ir::arithmetic::{self, Evaluated, Numbers, Ordered};
 use cobaltite_ir::undefined;
+use cobaltite_runtime::undefined::Register;
 
 use crate::exceptions::{Exception, Exceptions};
 use cobaltite_runtime::{
@@ -304,9 +305,10 @@ fn start<'a>(programs: &'a [Program], world: World<'a>) -> Result<Machine<'a>, F
     cobaltite_runtime::set_zoned_moves(programs.first().map_or(cobaltite_rules::ZonedMoves::ByValue, |p| p.rules.zoned_moves));
     // [GC] What `.` and `,` are in characters which are moved to a number.
     cobaltite_runtime::set_commas(programs.iter().map(|p| p.comma_is_point).collect());
+    cobaltite_runtime::set_signs_of_zero(programs.iter().map(|p| p.rules.sign_of_zero).collect());
     // [MF] What reading an item of COMP"UNPACKED" with other bytes says (UDI016) is decided with this policy.
     cobaltite_runtime::set_unspecified(programs.iter().map(|p| p.unspecified.clone()).collect());
-    // [MF] The sign of a number which is cut to zero, and the digits of characters.
+    // [MF] The digits of characters.
     cobaltite_runtime::set_micro_focus_numbers(programs.first().is_some_and(|p| p.rules.surroundings == cobaltite_rules::Surroundings::MicroFocus));
     // A packed item with an unused half byte which is not zero.
     cobaltite_runtime::set_unused_half(programs.first().map_or(cobaltite_runtime::UnusedHalf::NotTold, |p| p.unused_half));
@@ -379,7 +381,7 @@ fn machine<'a>(programs: &'a [Program], world: World<'a>) -> Machine<'a> {
     let terminal = terminal.map(|t| -> &mut dyn Terminal { t });
     let mcs = mcs.map(|m| -> &mut dyn cobaltite_mcs::Control { m });
     let loaded = programs.iter().map(|_| None).collect();
-    let current = Frame { program: 0, base: 0, parameters: Vec::new(), returning: None, performs: Vec::new(), ends: Ends::default(), then: 0, declarative: None, copies: Vec::new(), object: None, local: 0, saved: KeptFrames::default(), again: None, given_null: Vec::new(), omitted_values: Vec::new(), first_returned: None, held: Vec::new(), invoke_held: Vec::new() };
+    let current = Frame { program: 0, base: 0, parameters: Vec::new(), returning: None, performs: Vec::new(), ends: Ends::default(), then: 0, declarative: None, copies: Vec::new(), object: None, local: 0, saved: KeptFrames::default(), again: None, given_null: Vec::new(), omitted_values: Vec::new(), first_returned: None, held: Vec::new(), invoke_held: Vec::new(), has_given_code: false };
     let outcome = Outcome::Succeeded;
     let (memory, callers) = (Default::default(), Vec::new());
     let (started, random) = (None, Cell::new(0));
@@ -497,6 +499,9 @@ struct Frame<'a> {
     /// method which the class library asks, and after the initialization of a class ([`Frame::again`]), and those can change
     /// the subscripts and execute INVOKEs of their own.
     invoke_held: Vec<usize>,
+    /// [MF] A CALL of this activation gave RETURN-CODE a code. Asked for a function of the user alone, whose register is not that of the unit
+    /// which refers to it ([`cobaltite_runtime::undefined::Marks::code_of_function`]).
+    has_given_code: bool,
 }
 
 /// Of the last operation which can fail.
@@ -727,6 +732,8 @@ impl<'a> Machine<'a> {
     fn run_at(&mut self, mut at: BlockId) -> Result<i32, Failure> {
         // A program which a statement executes within it, as a method when an object is deleted.
         let _again = cobaltite_runtime::running_again();
+        // The end of the block which ended the run: the position of the end-of-run checks of RETURN-CODE, as in a compiled program.
+        let mut ended_at;
         loop {
             let id = self.current.program;
             cobaltite_runtime::set_running(id);
@@ -749,6 +756,7 @@ impl<'a> Machine<'a> {
             cobaltite_runtime::set_spaces_zero(block.spaces_zero);
             self.memory.at(id, self.callers.len(), &block.end_position);
             self.block = at;
+            ended_at = block.end_position.clone();
             let next = match &block.end {
                 End::Invoke(invoke) if repeats => self.invoke_again(invoke).and_then(|then| self.after_invoke(then)),
                 end => self.next(at, end),
@@ -781,16 +789,16 @@ impl<'a> Machine<'a> {
         let program = &self.programs[id];
         let area = match self.given {
             Some(g) => {
-                let (_, number) = cobaltite_ir::system_area(program).map_err(|t| Problem::Text(t).at(id, &Position::default()))?;
+                let (_, number) = cobaltite_ir::system_area(program).map_err(|t| Problem::Text(t).at(id, &ended_at))?;
                 Place { kind: std::rc::Rc::new(Kind::Number(number)), ..g.clone() }
             }
             None => {
                 // [MF] What a routine did not tell of its status would leave the run here (UCA051, UCA053).
-                self.check_all(&[&program.return_code]).map_err(|p| p.at(id, &Position::default()))?;
+                self.check_all(&[&program.return_code]).map_err(|p| p.at(id, &ended_at))?;
                 program.return_code.clone()
             }
         };
-        let code = self.number(&area).map_err(|p| p.at(id, &Position::default()))?;
+        let code = self.number(&area).map_err(|p| p.at(id, &ended_at))?;
         Ok(code.value as i32)
     }
 
@@ -959,6 +967,9 @@ impl<'a> Machine<'a> {
             return Ok(false);
         }
         let p = &self.programs[id];
+        if matches!(p.unit, cobaltite_ir::Unit::Function) {
+            return Err(Problem::Text(cobaltite_runtime::programs::activated_again(&p.name, &self.programs[self.current.program].name)));
+        }
         if !p.is_recursive {
             return Err(Problem::Text(statements::called_again(&p.name)));
         }
@@ -1208,6 +1219,9 @@ impl<'a> Machine<'a> {
                 }
                 if self.answers(&name) {
                     self.counts_prototype(program, letters)?;
+                    if !self.is_routine(&name) {
+                        self.check_behind_answered(&name, arguments)?;
+                    }
                 }
                 if convention.returning_is_first {
                     if let Some(text) = description::services::refused_with_1024(&name, self.policy()) {
@@ -1310,6 +1324,18 @@ impl<'a> Machine<'a> {
         self.current.parameters[callee.parameters.len()] = Some(result.clone());
         self.undefined.mark_point(result, "UCA081", &undefined::no_value_text(callee), false);
         Ok(first)
+    }
+
+    /// [MF] `function` came back to the current unit, and its RETURN-CODE, at `at`, got a code from what it called. If the unit is a function too,
+    /// that code came from what it called as well.
+    fn code_of_function(&mut self, function: &Program, at: Range<usize>) -> Result1<()> {
+        let unit = &self.programs[self.current.program];
+        let own = self.range(&unit.return_code)?;
+        let given = Register { unit: &function.name, at: at.clone(), kind: &function.return_code.kind, bytes: &self.memory[at] };
+        let kept = Register { unit: &unit.name, at: own.clone(), kind: &unit.return_code.kind, bytes: &self.memory[own] };
+        self.undefined.code_of_function(&given, &kept).map_err(Problem::Text)?;
+        self.current.has_given_code = true;
+        Ok(())
     }
 
     /// The policy of behaviour no manual settles which a point reached while running takes: that of the source file of the
@@ -1423,7 +1449,7 @@ impl<'a> Machine<'a> {
             false => std::mem::take(&mut self.loaded[id].as_mut().expect("it was loaded").sticky),
             true => Vec::new(),
         };
-        let frame = Frame { program: id, base, parameters, returning, performs, ends: Ends::default(), then, declarative: None, copies, object: None, local, saved: KeptFrames::default(), again: None, given_null: std::mem::take(&mut self.pending_nulls), omitted_values: std::mem::take(&mut self.pending_omitted), first_returned: self.pending_returned.take(), held, invoke_held: Vec::new() };
+        let frame = Frame { program: id, base, parameters, returning, performs, ends: Ends::default(), then, declarative: None, copies, object: None, local, saved: KeptFrames::default(), again: None, given_null: std::mem::take(&mut self.pending_nulls), omitted_values: std::mem::take(&mut self.pending_omitted), first_returned: self.pending_returned.take(), held, invoke_held: Vec::new(), has_given_code: false };
         self.callers.push(std::mem::replace(&mut self.current, frame));
         self.tell_addresses_at(entry, left_out)?;
         let program = &self.programs[id];
@@ -1717,6 +1743,13 @@ impl<'a> Machine<'a> {
                 return Err(Problem::Text(text));
             }
         }
+        // [GC, ISO 1985] The item of RETURNING in the header goes to RETURN-CODE as its bytes, which have to be as many.
+        if self.current.returning.is_none() {
+            if let Some(text) = cobaltite_ir::refused_returning_item(&self.programs[caller.program], program, given.len()) {
+                self.callers.push(caller);
+                return Err(Problem::Text(text));
+            }
+        }
         // [MF] It gives its RETURN-CODE back, of which a routine for byte-stream files need not have told what it is (UCA051, UCA053).
         let is_code = program.follows_statuses && giving.is_none() && program.returning.is_none();
         let untold = if is_code { Some(self.range(&program.return_code)?) } else { None };
@@ -1733,6 +1766,7 @@ impl<'a> Machine<'a> {
         // The item which `place_returning` found, and not the program's own data, which it takes if nothing in COBOL called it. [MF] The result of
         // a function of the user keeps the marks of what the function gave no value.
         let is_function = matches!(program.unit, cobaltite_ir::Unit::Function);
+        let code_of_function = if is_function && self.current.has_given_code { Some((program, self.range(&program.return_code)?)) } else { None };
         let settled = program.returning_storage.filter(|_| !is_function && matches!(self.current.returning, Some(Returning::Nothing))).and_then(|own| {
             let at = self.current.parameters.get(program.parameters.len())?.clone()?;
             // The item alone, and not all which a part of it could reach.
@@ -1755,6 +1789,7 @@ impl<'a> Machine<'a> {
         } else if let Some(at) = self.returned_at.clone() {
             self.undefined.defines(at);
         }
+        let is_other_number = program.returning.is_none() && !cobaltite_ir::is_same_number(&program.return_code, &self.programs[self.current.program].return_code);
         match left.returning {
             // The bytes of the system area, as the item is described as what is given.
             Some(Returning::Item(to)) if is_area => {
@@ -1781,12 +1816,14 @@ impl<'a> Machine<'a> {
                 move_to(&to.kind, &mut self.memory[range], Source::Item(&from.kind, &given)).map_err(|f| not_valid(f, &operand, &given))?;
             }
             Some(Returning::Nothing) => {}
-            // RETURN-CODE gets the system area as a MOVE of COMP-5 of its size (HRLHLHPDF804).
-            None if is_area => {
+            // RETURN-CODE gets the system area as a MOVE of COMP-5 of its size (HRLHLHPDF804), and so that of a program whose RETURN-CODE is
+            // described otherwise, as in another dialect.
+            None if is_area || is_other_number => {
                 let return_code = &self.programs[self.current.program].return_code;
                 let range = self.range(return_code)?;
                 self.undefined.defines(range.clone());
                 let operand = Operand::Item(from.clone());
+                self.current.has_given_code = true;
                 self.comp_fits(return_code, &range, Source::Item(&from.kind, &given))?;
                 move_to(&return_code.kind, &mut self.memory[range], Source::Item(&from.kind, &given)).map_err(|f| not_valid(f, &operand, &given))?;
             }
@@ -1794,7 +1831,11 @@ impl<'a> Machine<'a> {
                 let to = self.range(&self.programs[self.current.program].return_code)?;
                 self.undefined.defines(to.clone());
                 self.memory[to].copy_from_slice(&given);
+                self.current.has_given_code = true;
             }
+        }
+        if let Some((function, at)) = code_of_function {
+            self.code_of_function(function, at)?;
         }
         // [MF] What its RETURN-CODE does not tell goes with it: it is asked where that is looked at (UCA051, UCA053).
         if let (None, Some(from)) = (left.returning, untold) {
@@ -1892,7 +1933,7 @@ impl<'a> Machine<'a> {
         self.memory.passes(self.callers.len(), end);
         self.memory.listed(self.callers.len(), end, || {
             let program = &self.programs[self.current.program];
-            [undefined::end_uses(program, end), cobaltite_ir::unknown::end_places(end, program)]
+            [undefined::end_uses_before_call(program, end), cobaltite_ir::unknown::end_places(end, program)]
         });
         // [MF] A routine which is executed asks itself for the bytes which it reads, and forgets only the marks of those which it puts.
         let mut is_routine = false;
@@ -1902,7 +1943,7 @@ impl<'a> Machine<'a> {
                 self.check_all(&cobaltite_ir::unknown::place_uses(name))?;
             }
             is_routine = self.calls_routine(end);
-            self.check_all(&if is_routine { undefined::end_uses_of_routine(program, end) } else { undefined::end_uses(program, end) })?;
+            self.check_all(&if is_routine { undefined::end_uses_of_routine(program, end) } else { undefined::end_uses_before_call(program, end) })?;
         }
         if undefined::called(end).is_some() {
             if !self.undefined.is_empty() && !is_routine {
@@ -1999,7 +2040,7 @@ impl<'a> Machine<'a> {
                     let around = self.callers.iter().rev().find(|f| f.program == program);
                     let (parameters, given_null, omitted_values) = around.map_or_else(Default::default, |f| (f.parameters.clone(), f.given_null.clone(), f.omitted_values.clone()));
                     let local = self.local_of(program);
-                    let frame = Frame { program, base, parameters, returning: None, performs: Vec::new(), ends: Ends::default(), then, declarative: Some(last), copies: Vec::new(), object: None, local, saved: KeptFrames::default(), again: None, given_null, omitted_values, first_returned: None, held: Vec::new(), invoke_held: Vec::new() };
+                    let frame = Frame { program, base, parameters, returning: None, performs: Vec::new(), ends: Ends::default(), then, declarative: Some(last), copies: Vec::new(), object: None, local, saved: KeptFrames::default(), again: None, given_null, omitted_values, first_returned: None, held: Vec::new(), invoke_held: Vec::new(), has_given_code: false };
                     self.callers.push(std::mem::replace(&mut self.current, frame));
                     if let Some(n) = self.programs[program].declared_counts {
                         self.save_frame(n);
@@ -2584,7 +2625,7 @@ impl<'a> Machine<'a> {
     }
 
     fn store(&mut self, store: &Store, number: impl Arithmetic, checked: bool, unchecked: Unchecked) -> Result1<()> {
-        self.put_result(&store.to, number, store.rounded, checked, unchecked)
+        self.put_result(&store.to, number, store.rounded, checked, store.unchecked(unchecked))
     }
 
     fn put(&mut self, to: &Place, number: impl Arithmetic, rounded: bool, checked: bool) -> Result1<()> {
@@ -2600,6 +2641,7 @@ impl<'a> Machine<'a> {
         }
         // Before anything is raised, defined or stored.
         statements::check_result(&to.kind, range.len(), &number, rounded, checked, unchecked)?;
+        statements::check_sign_of_zero(&to.kind, range.len(), &number, rounded, checked, unchecked)?;
         if self.asks_exceptions && !checked {
             let mut copy = self.memory.peek(range.clone()).to_vec();
             let would_fit = match &*to.kind {

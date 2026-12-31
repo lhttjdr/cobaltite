@@ -1,0 +1,34 @@
+#### error
+exit 3
+e.cbl:17:5: a subscript of X is 7, and has to be from 1 to 3
+<sessioninfo id="dev-859acd7e" start="1798610772735" dump="1798610773105"/>
+run dev-859acd7e whole
+E.java:25
+E.java:18
+E.java:11
+E.java:41
+E.java:43
+   12:5 performStatement run 1 recorded 
+   13:5 displayStatement run 0 missed 
+   15:5 moveStatement run 1 missed <<<< 
+   16:5 addStatement run 1 missed <<<< 
+   17:5 moveStatement run 1 recorded 
+   18:5 displayStatement run 0 missed 
+   19:5 ifStatement run 0 missed 
+   19:14 displayStatement run 0 missed 
+   21:5 displayStatement run 0 missed 
+#### deep, 3000 calls
+exit 3
+d.cbl:17:17: a subscript of X is 3001, and has to be from 1 to 3
+<sessioninfo id="dev-bda16950" start="1798610804620" dump="1798610805741"/>
+run dev-bda16950 running
+D.java:48
+D.java:37
+D.java:28
+D.java:53
+M.java:37
+   6:5 displayStatement run 0 missed 
+   11:5 performStatement run 3000 recorded 
+   12:5 displayStatement run 0 missed 
+   17:17 moveStatement run 1 recorded 
+   19:5 displayStatement run 0 missed 

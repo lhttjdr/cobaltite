@@ -1,0 +1,16 @@
+$ /home/demo/Workspaces/koopa-rs/target/debug/cobaltite run --preprocess --dialect MF --input in.toml main.cbl
+OPEN 00000
+CLOSE 00000
+exit=0
+--- stderr
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+$ compiled h (from studies/T0613 probe2) with COBALTITE_INPUT=in.toml
+exit=3
+not supported: [opentp1] in the description of a compiled program: the programs of OpenTP1 (CALL 'CBLDCRPC' and the others) are executed only by cobaltite run yet; nothing was executed
+$ compiled h without description
+exit=3
+main.cbl:21:12: there is no program "CBLDCRPC"
+$ /home/demo/Workspaces/koopa-rs/target/debug/cobaltite run --preprocess --dialect MF --input in.toml eb.cbl
+exit=3
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+eb.cbl:0:0: not supported: [opentp1] in a run unit whose data are EBCDIC (CHARSET"EBCDIC"): the run reads and sets the request and status codes of OpenTP1 (3000-3-D55-A0 PCBL0027) as characters of ASCII only; nothing was executed

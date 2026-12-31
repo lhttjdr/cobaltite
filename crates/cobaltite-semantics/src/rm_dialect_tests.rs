@@ -526,6 +526,36 @@ fn dialect_rm_items_with_the_usage_of_their_group_are_no_empty_groups_sjz1742952
     }
 }
 
+/// The number of bytes in the USAGE of a group: with RM/COBOL and DIALECT"RM" for the items without a USAGE clause which are in no nearer
+/// group with one (RM/COBOL Language Reference 12, p. 141; HRLHLHDRMF01U909), otherwise with Micro Focus for each binary item without a
+/// number (HRLHLHPDF40Q). An item with a number keeps it, and one with
+/// `COMP-1` its two bytes. The rows UBY-001 to UBY-005 of `design/cases/usage-bytes.tsv`.
+#[test]
+fn bytes_of_a_group_lrm_p141_hrlhlhdrmf01u909_hrlhlhpdf40q() {
+    let source = "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n\
+        01 G BINARY (4).\n 05 A PIC 9(2).\n 05 B PIC 9(2) BINARY.\n 05 C PIC 9(2) BINARY (3).\n\
+        \x20 05 H BINARY.\n  10 D PIC 9(2).\n  10 E PIC 9(2) COMP-4.\n 05 I.\n  10 K PIC 9(2).\n  10 L PIC 9(2) COMP-5.\n\
+        \x20 05 M DISPLAY.\n  10 N PIC 9(2).\nPROCEDURE DIVISION.\n    STOP RUN.\n";
+    let sizes = |(mut model, options): (Model, Options)| {
+        lay_and_resolve(&mut model, &options);
+        let p = &model.programs[0];
+        ["A", "B", "C", "D", "E", "K", "L", "N"].map(|n| item(p, n).layout.map(|l| l.size).unwrap_or_else(|| panic!("{n}: {:?}", p.issues)))
+    };
+    assert_eq!(sizes(built(source, Dialect::Rm)), [4, 2, 3, 2, 2, 4, 2, 2]);
+    assert_eq!(sizes(built_with_dialect(source, "RM")), [4, 2, 3, 2, 2, 4, 2, 2]);
+    assert_eq!(sizes(built(source, Dialect::MicroFocus)), [4, 4, 3, 4, 4, 4, 4, 2]);
+    // The two bytes of COMP-1 of a group are not those of an item with a USAGE of its own.
+    let comp_1 = "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n\
+        01 G COMP-1.\n 05 A PIC 9(4).\n 05 B PIC 9(9) BINARY.\nPROCEDURE DIVISION.\n    STOP RUN.\n";
+    let in_binary = comp_1.replace("G COMP-1", "G BINARY (4)").replace("PIC 9(9) BINARY", "PIC 9(4) COMP-1");
+    for (source, expected) in [(comp_1, [6, 2, 4]), (in_binary.as_str(), [6, 4, 2])] {
+        for (mut model, options) in [built(source, Dialect::Rm), built_with_dialect(source, "RM")] {
+            lay_and_resolve(&mut model, &options);
+            assert_eq!(["G", "A", "B"].map(|n| item(&model.programs[0], n).layout.map(|l| l.size)), expected.map(Some), "{source}");
+        }
+    }
+}
+
 /// The USAGE COMP-1 of a group is that of the items in it (RM/COBOL Language Reference 12, p. 141), of two bytes with
 /// COMP1"BINARY" (`S9(4) COMP`, whatever the PICTURE) and with -std=acu and -std=rm of cobc 3.2 (measured: 4 for the
 /// group, -5 and 12345 kept), and signed in RM/COBOL with or without S (p. 142).
