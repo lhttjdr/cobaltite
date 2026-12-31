@@ -673,7 +673,7 @@ A 1234 B 1234
 
 **At the next CALL** a parameter is at its argument again. For an item which is no parameter:
 
-- IBM keeps its address, in a program which is neither INITIAL nor RECURSIVE nor compiled with THREAD and was not cancelled (Enterprise COBOL 6.4 Language Reference, p. 18). With INITIAL it has none. With RECURSIVE, THREAD, after CANCEL and in a method the Language Reference gives it none either, but Cobaltite still keeps it: do not rely on it.
+- IBM keeps its address, in a program which is neither INITIAL nor RECURSIVE nor compiled with THREAD (Enterprise COBOL 6.4 Language Reference, p. 18). With INITIAL it has none, nor after CANCEL of a program which was called dynamically (`DYNAM`, or the name in an item). CANCEL does nothing to a program which was called statically (p. 327), so the address stays. With RECURSIVE, THREAD and in a method the Language Reference gives it none either, but Cobaltite still keeps it: do not rely on it.
 - GnuCOBOL keeps its address; with INITIAL and after CANCEL Cobaltite has none, where cobc 3.2 keeps it.
 - Micro Focus without STICKY-LINKAGE has none, and using it ends the run (HRCDRHCDIR6S).
 

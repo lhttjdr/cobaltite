@@ -18,7 +18,7 @@
 - [copybooks](using/copybooks.md)：找不到 Micro Focus 项目的副本时要设置什么：大小写、文件夹、扩展名；程序为什么因未执行的 `COPY` 而停止；以及使用 `OLDCOPY` 的 `COPY`。
 - [replace](using/replace.md)：Micro Focus 的 `REPLACE` 和 `COPY … REPLACING` 改动哪些文本、作用到哪里，以及 `EXEC SQL` 中或宿主变量条目中的 `REPLACE` 被拒绝时该怎么做。
 - [input](using/input/README.md)：`cobaltite run` 的程序输入，以及 `EXEC SQL`：Pro*COBOL、Oracle 数据库、PL/SQL 解释器、OpenESQL、查找动态 SQL、Micro Focus 的指令。
-- [calls](using/calls.md)：Micro Focus 的 `CALL` 因原型或因一个参数得到两个实参被拒绝，或第一个程序因其 `RETURNING` 被拒绝时，应该修改或设置什么；以及 `CHAIN`。
+- [calls](using/calls.md)：Micro Focus 的 `CALL` 因原型或因一个参数得到两个实参被拒绝，或第一个程序因其 `RETURNING` 被拒绝时，应该修改或设置什么；对带 `REDEFINES` 的数据项使用 `SET ADDRESS OF`；以及 `CHAIN`。
 - [程序名](using/program-names.md)：`CALL` 会找到哪个程序，以及找不到程序或与较早的 Cobaltite 结果不同时应该修改什么。
 - [项目清单中对嵌套程序的调用](using/contained-calls.md)：一个程序包含在另一个程序中时，`export` 和 `find` 对 `CALL` 给出哪个程序，以及读取这些 CSV 的工具需要修改什么。
 - [什么都不执行的源程序](using/source-units.md)：Micro Focus 的源程序在程序之前有文本而被拒绝，或者没有程序时，应该修改什么；以及如何检查只是描述项一部分的 copybook。
@@ -26,7 +26,7 @@
 - [Java 中的调用](using/java-calls.md)：哪些程序重新翻译成 Java 后结果会不同，调用被拒绝时应该修改什么。
 - [status](using/status.md)：Micro Focus 的 `STOP RUN` 或 `GOBACK` 的 `GIVING` 之后的数据项被拒绝时，应该修改或设置什么；以及哪些测试套件的结果和翻译成 Java 的程序的退出码与较早的 Cobaltite 不同。还有 Micro Focus 中没有值的 `EXTERNAL` 记录和文件记录区以什么开始。
 - [返回的值](using/returning.md)：为什么 `CALL` 或 `INVOKE` 的 `RETURNING` 或 `GIVING` 之后的数据项或 `RETURN-CODE` 与较早的版本不同，以及应该怎样写。
-- [用户函数](using/functions.md)：Micro Focus 的程序怎样引用源文件中的函数（`FUNCTION-ID`），以及被拒绝时应该怎样写。
+- [用户函数](using/functions.md)：Micro Focus 的程序怎样引用源文件中的函数（`FUNCTION-ID`），条件和 `EVALUATE` 中的函数何时激活，以及被拒绝时应该怎样写。
 - [methods](using/methods.md)：Micro Focus 的 `METHOD-ID` 中的短语或 `OPERATOR-ID` 被拒绝时，应该改写成什么。
 - [控制流](using/control-flow.md)：Micro Focus 的 `PERFORM`、`NOT` 或 `SET … TO TRUE` 结果出乎意料或使运行停止时，应该修改什么。
 - [有两个数的 `VALUE`](using/value.md)：`VALUE 10 -1` 或 `VALUE 1 1` 被拒绝时，应该修改什么。
@@ -64,7 +64,7 @@
 - [没有最大次数的表，`OCCURS UNBOUNDED`](using/occurs-unbounded.md)：哪些方言有它、怎样给它存储区，以及被拒绝时应写什么。
 - [`ANY LENGTH`：长度取实参的形参](using/any-length.md)：谁可以使用、哪些被拒绝，以及应改写为什么。
 - [程序在对文件的 `SORT` 或 `MERGE` 处停止](using/sort-files.md)：它们不能写在哪里、`USING` 或 `GIVING` 的文件出错时会怎样，以及应写什么。
-- [Micro Focus：下标超出表的范围](using/table-bounds.md)：`BOUND`、`NOBOUND` 和 `BOUNDOPT` 的作用，以及哪些程序现在会继续执行。
+- [Micro Focus：下标超出表的范围](using/table-bounds.md)：`BOUND`、`NOBOUND` 和 `BOUNDOPT` 的作用，它们与 `SSRANGE` 的先后次序，以及哪些程序现在会继续执行。
 - [翻译成 Java 的程序中的 `GO TO`](using/java-go-to.md)：为什么翻译后的程序会在旧版 Java 代码结束的地方继续执行。
 - [带 `VALUE OF FILE-ID` 的文件](using/file-id.md)：程序打开的文件为什么与旧版不同，以及应写什么。
 - [JSON 和 XML 中带 `#` 的数据名](using/json-names.md)：Micro Focus 程序读写的名字为什么与以前不同，以及如何保留 `#`。
