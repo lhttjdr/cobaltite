@@ -1329,7 +1329,7 @@ impl<'a> Machine<'a> {
         for (i, a) in arguments.iter().enumerate() {
             let p = &self.programs[id];
             let place = p.parameter_places.get(i).and_then(|p| p.as_ref());
-            let size = p.parameter_sizes.get(i).copied().flatten().or_else(|| place.map(|p| p.size));
+            let size = p.chain_parameter_size(i);
             let Some(size) = size.filter(|_| place.is_some()) else {
                 return Err(Problem::Text(cobaltite_runtime::statements::chain_unknown_parameter(p.parameter_name(i), &p.name)));
             };

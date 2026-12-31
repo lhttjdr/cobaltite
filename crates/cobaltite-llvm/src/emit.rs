@@ -720,7 +720,7 @@ impl<'a> Gen<'a> {
                 cds,
                 parameters: p.parameters.clone(),
                 parameter_sizes: (0..p.parameters.len())
-                    .map(|n| p.parameter_sizes.get(n).copied().flatten().or_else(|| p.parameter_places.get(n).and_then(|p| p.as_ref()).map(|p| p.size)).map(|n| n as u64))
+                    .map(|n| p.chain_parameter_size(n).map(|n| n as u64))
                     .collect(),
                 returning: p.returned_by_header().map(str::to_string),
                 eib_parameters: p.eib_parameters.clone(),
@@ -991,7 +991,7 @@ impl<'a> Gen<'a> {
             let mut ptrs = Vec::new();
             let mut lens = Vec::new();
             for n in 0..p.parameters.len() {
-                match p.parameter_sizes.get(n).copied().flatten().or_else(|| p.parameter_places.get(n).and_then(|p| p.as_ref()).map(|p| p.size)) {
+                match p.chain_parameter_size(n) {
                     Some(size) => {
                         let _ = writeln!(self.globals, "@chainarg{i}.{n} = internal global [{size} x i8] zeroinitializer, align 16");
                         ptrs.push(format!("ptr @chainarg{i}.{n}"));
@@ -4006,7 +4006,7 @@ impl<'a> Gen<'a> {
         let mut sizes = Vec::new();
         for (i, a) in arguments.iter().enumerate() {
             let place = target.parameter_places.get(i).and_then(|p| p.as_ref());
-            let size = target.parameter_sizes.get(i).copied().flatten().or_else(|| place.map(|p| p.size));
+            let size = target.chain_parameter_size(i);
             let Some(size) = size.filter(|_| place.is_some()) else {
                 let text = cobaltite_runtime::statements::chain_unknown_parameter(target.parameter_name(i), &name);
                 return self.fail(&text);

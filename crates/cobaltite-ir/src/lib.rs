@@ -524,6 +524,18 @@ impl Program {
         has(|b| b.kept).then_some("2").or(has(|b| b.kept_at_entry).then_some("1"))
     }
 
+    /// [MF] For CHAIN (D1): how many bytes parameter `n` has in the new run unit. That is [`Program::parameter_sizes`], or
+    /// for a parameter in WORKING-STORAGE or the FILE SECTION ([`Program::copied_parameters`]) the size of its place.
+    pub fn chain_parameter_size(&self, n: usize) -> Option<usize> {
+        self.parameter_sizes.get(n).copied().flatten().or_else(|| {
+            self.copied_parameters
+                .iter()
+                .any(|c| c.number == n)
+                .then(|| self.parameter_places.get(n).and_then(|p| p.as_ref()).map(|p| p.size))
+                .flatten()
+        })
+    }
+
     /// The name of parameter `n`, which can be the one of RETURNING, see [`Program::returning_storage`].
     pub fn parameter_name(&self, n: usize) -> &str {
         let of_entry = n.checked_sub(self.parameters.len() + 1).and_then(|k| self.entry_parameters.get(k)).map(|p| &p.name);
