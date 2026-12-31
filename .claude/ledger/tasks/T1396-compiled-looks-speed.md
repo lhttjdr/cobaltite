@@ -22,6 +22,8 @@ claims: [crates/cobaltite-llvm/, crates/cobaltite-native/]
 
 ## Log
 
+- 2027-01-01 03:40 pm: the user: "修好": delivery 308 is pushed only with this
+
 ## Time
 
 ## Result

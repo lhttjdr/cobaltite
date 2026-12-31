@@ -89,6 +89,7 @@ def measure(title, cmds):
     print(f"{title}: 307 {m['307']:.3f} s, 308 {m['308']:.3f} s, {100 * (m['308'] / m['307'] - 1):+.1f} %", flush=True)
     for v in V: print(f"    {v}: " + " ".join(f"{x:.3f}" for x in t[v]) + f"   {sorted(out[v]) if title[0] != 'c' else [c for c, _ in out[v]]}", flush=True)
     if out["307"] != out["308"]: print("    DIFFERENT RESULTS")
+    print(f"    load after it {os.getloadavg()[0]:.2f}", flush=True)     # one process at a time: about 1; more is another run beside it
 print("load", os.getloadavg(), "clang", CLANG, "rounds", ROUNDS, flush=True)
 measure("check big.cbl (45,505 lines)", {v: ([V[v] + "/cobaltite", "check", D + "/big.cbl", "--dialect", "MF"], D) for v in V})
 for name, text in (("PLAIN", PLAIN), ("NEWMEM", NEW)):
