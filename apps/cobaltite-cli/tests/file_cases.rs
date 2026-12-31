@@ -8,11 +8,12 @@
 //! A case starts with `=== <id> <name>: <what it is> (<page>)`. The line after it has the status (`stops`: any but that of a program
 //! which ended well; `any`: no page settles what happens, only the three ways are compared with each other), the dialect, and for
 //! `run`, `compiled` and `java`: `yes`, `no` (refused there, not yet, with the words of `--- not yet`: `not_yet/mod.rs`), `read` (not run that way: another row tells what it does) or
+//! `stops` (the same, but it is refused when the program runs) or
 //! `wrong` (a known defect, `defect` in the table). A case which
 //! is `wrong` is run too: one which holds fails the test, so who corrects the defect writes `yes` and `ok`.
 //! `--- in <name> <text>` is a file which is there before, `--- protected <name> <text>` one which may only be read, `--- env <name>
 //! <text>` a variable of the environment, `--- platform windows` the rules of Windows instead of UNIX, `--- file <name> <text>` a file which has to be there afterwards, `--- told <text>` what the
-//! run says on its error output, `--- args <arguments>` more arguments for `cobaltite`, `--- unguaranteed <code>` a point of
+//! run says on its error output, `--- input <name>` the file with the description of the input, `--- args <arguments>` more arguments for `cobaltite`, `--- unguaranteed <code>` a point of
 //! behaviour no manual settles which is accepted so. \\, \n, \r, \t, \0 and \x with two hexadecimal
 //! digits, up to \x7f, are written so in the texts of files.
 
@@ -54,6 +55,8 @@ struct Case {
     /// The points of behaviour no manual settles which are accepted with `unguaranteed`.
     accepted: Vec<String>,
     is_on_windows: bool,
+    /// The file with the description of the input.
+    input: Option<String>,
     after: Vec<(String, String)>,
 }
 
@@ -93,7 +96,7 @@ fn cases(name: &str) -> Vec<Case> {
         let (before, rest) = rest.split_once("--- source\n").unwrap();
         let (source, rest) = rest.split_once("--- out\n").unwrap();
         let facts = |what: &str| before.lines().filter_map(|l| l.strip_prefix(what)).map(file).collect::<Vec<_>>();
-        assert!(before.lines().all(|l| ["--- in ", "--- protected ", "--- env ", "--- args ", "--- unguaranteed ", "--- platform windows"].iter().any(|p| l.starts_with(p))), "{title}");
+        assert!(before.lines().all(|l| ["--- in ", "--- protected ", "--- env ", "--- args ", "--- unguaranteed ", "--- input ", "--- platform windows"].iter().any(|p| l.starts_with(p))), "{title}");
         let mut case = Case {
             title: title.to_string(),
             status: fact("status"),
@@ -110,6 +113,7 @@ fn cases(name: &str) -> Vec<Case> {
             variables: facts("--- env "),
             accepted: before.lines().filter_map(|l| l.strip_prefix("--- unguaranteed ")).map(|c| format!("{c}=unguaranteed")).collect(),
             is_on_windows: before.lines().any(|l| l == "--- platform windows"),
+            input: before.lines().find_map(|l| l.strip_prefix("--- input ")).map(str::to_string),
             after: Vec::new(),
         };
         for line in rest.lines() {
@@ -200,6 +204,9 @@ fn file_cases() {
         case.accepted.iter().for_each(|a| {
             c.args(["--unspecified", a]);
         });
+        if let Some(input) = case.input.as_ref().filter(|_| command == "run") {
+            c.arg("--input").arg(input);
+        }
         c.args(&case.args).arg("../m.cbl").current_dir(folder).stdin(Stdio::null()).envs(case.variables.iter().cloned());
         c
     };
@@ -214,6 +221,8 @@ fn file_cases() {
     let files: Vec<String> = fs::read_dir(&folder).unwrap().flatten().filter_map(|e| e.file_name().into_string().ok()).filter(|n| n.ends_with(".java") && is_runtime(n)).collect();
     let made = javac(&folder, None, &files);
     assert!(made.status.success(), "{}", shown(&made));
+    // Compiled programs and Java take the description of the input from here.
+    let input = |case: &Case| case.input.clone().map(|i| ("COBALTITE_INPUT", i));
     let not_yet = NotYet::of(&["file_cases.txt", "indexed_cases.txt", "checks_cases.txt", "one_path_cases.txt"]);
     let options = native::options();
     if let Err(why) = options {
@@ -243,6 +252,8 @@ fn file_cases() {
             // Where no page settles what happens, a program which is not refused does not differ, but has to be refused.
             ("no", None) if case.status != "any" => wrong.push(format!("{way} is marked no and holds")),
             ("no", _) => wrong.extend(not_yet.differs(case.title.split(' ').next().unwrap(), way, o)),
+            ("stops", None) => wrong.push(format!("{way} is marked stops and holds")),
+            ("stops", _) => wrong.extend(not_yet.stops_otherwise(case.title.split(' ').next().unwrap(), way, o)),
             ("wrong", Some(is)) if refused(&is) => wrong.push(format!("{way} is marked wrong and is refused: {is}")),
             ("wrong", _) | (_, None) => {}
             (_, Some(is)) => wrong.push(format!("{way}: {is}")),
@@ -259,7 +270,7 @@ fn file_cases() {
         if let Ok(options) = options {
             let made = cobaltite("compile", case, &compiled).args(options).args(["-o", "program"]).output().unwrap();
             // What run refuses before anything is executed, compile refuses too.
-            let done = if made.status.success() { Command::new(compiled.join("program")).current_dir(&compiled).envs(case.variables.iter().cloned()).stdin(Stdio::null()).output().unwrap() } else { made };
+            let done = if made.status.success() { Command::new(compiled.join("program")).current_dir(&compiled).envs(case.variables.iter().cloned()).envs(input(case)).stdin(Stdio::null()).output().unwrap() } else { made };
             judge("compiled", &case.compiled, &done, differs(case, &done, &compiled).or_else(|| as_run(&done, &compiled)));
         }
         if case.java == "read" {
@@ -275,7 +286,7 @@ fn file_cases() {
             let made = javac(&java, Some(&folder), &files);
             let done = if made.status.success() {
                 let classes = std::env::join_paths([java.as_path(), folder.as_path()]).unwrap();
-                Command::new("java").args(["-XX:TieredStopAtLevel=1", "-XX:+UseSerialGC", "-XX:-UsePerfData", "-cp"]).arg(classes).arg("M").current_dir(&java).envs(case.variables.iter().cloned()).stdin(Stdio::null()).output().unwrap()
+                Command::new("java").args(["-XX:TieredStopAtLevel=1", "-XX:+UseSerialGC", "-XX:-UsePerfData", "-cp"]).arg(classes).arg("M").current_dir(&java).envs(case.variables.iter().cloned()).envs(input(case)).stdin(Stdio::null()).output().unwrap()
             } else {
                 made
             };
@@ -304,6 +315,7 @@ fn rows_of_checks_have_their_programs() {
     table_and_programs("checks-of-operations.tsv", "checks_cases.txt");
 }
 
+/// A letter after the number tells several programs of one row apart: a way which one of them marks `no` or `wrong` is that of the row.
 fn table_and_programs(table: &str, programs: &str) {
     let table = fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("../../design/cases").join(table)).unwrap().replace("\r\n", "\n");
     let selection = selection::Selection::given();

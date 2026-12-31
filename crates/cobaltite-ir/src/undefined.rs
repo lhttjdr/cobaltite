@@ -15,22 +15,22 @@
 //!   marked bytes ends the program with [`message`].
 //! - A statement which [`forgetting`] has changes storage in ways which are not followed, such
 //!   as ACCEPT, STRING, INSPECT and CALL. Before each of its operations which is not followed, what
-//!   it uses is checked ([`used`]). Then, and before each end which is not
-//!   [`end_is_followed`], the marks of what [`forgotten`] or [`end_forgotten`] tell are forgotten,
-//!   those of the receiving items for STRING, UNSTRING and INSPECT, or if that is not known all of
-//!   the program's own storage ([`own_watched`]), not those of the programs which called it. A
+//!   it uses is checked ([`used`]). A mark goes where and when something is stored, as
+//!   [`stored_into`] and [`end_forgotten`] tell. If they tell nothing (`None`), all marks of the
+//!   program's own storage ([`own_watched`]) are forgotten before the operation or the end, not
+//!   those of the programs which called it. A
 //!   program with a statement which does not tell what it changes, or which can change only a part
 //!   of it, does not carry marks with MOVE ([`carries_marks`]). Its operations which are followed,
-//!   such as the copies for BY CONTENT, are checked as anywhere else, after the marks of the
-//!   operations before them are forgotten.
+//!   such as the copies for BY CONTENT, are checked as anywhere else.
 //! - Before a CALL its arguments are checked ([`call_uses`]), and then only the marks of what the
 //!   program called can change are forgotten ([`call_forgotten_before`]). What is after an argument
 //!   in its record is checked when it is known what is called, as far as that reaches ([`reach_behind`],
 //!   [`reach_of_answer`]). Java does not do so yet: it checks the whole record before the CALL
-//!   ([`end_uses`]) and forgets the mark of the item of RETURNING there ([`call_forgotten`]).
+//!   ([`end_uses`]). The item of RETURNING keeps its mark until it gets a value: whatever stores
+//!   one there clears it, in each way ([`call_forgotten_before`]).
 //! - Before another EXEC CICS command or an EXEC DLI command its names and numbers are checked
 //!   ([`command_uses`]), and the bytes which it sends are checked where it takes them;
-//!   it forgets no marks in advance ([`end_forgotten`]), nor does EXEC SQL ([`forgotten`]): the
+//!   it forgets no marks in advance ([`end_forgotten`]), nor does EXEC SQL ([`stored_into`]): the
 //!   storage through which CICS, DL/I and SQL put data forgets the marks of the bytes put,
 //!   and the storage through which SQL reads host variables checks them.
 //!
@@ -39,14 +39,14 @@
 //!
 //! [MF] ACCEPT ... FROM ENVIRONMENT leaves its item undefined when the variable is not there
 //! (HRLHLHPDF801): it marks the item then, by the same rules, and the items of [`accepted`] are
-//! watched too. As the ACCEPT is not followed, the marks before it are forgotten first.
+//! watched too.
 //!
 //! [MF] READ NEXT or PREVIOUS of a relative file which comes to a locked record (9/068) marks its RELATIVE KEY, if that
 //! has another number: no page tells which number it has then (UFI037, HRLHLHPDFB03). It is so for the files which
 //! [`follows_number`] names, with the uses of statements for files too ([`number_uses`]); such a READ of
 //! another file is refused itself. The mark stays with that item: no MOVE [`carries`] it, so that one which moves the
 //! item on, also in a group, uses it. A statement which can leave the item as it was takes the mark away only
-//! where it puts something there ([`forgotten`], [`call_forgotten`]).
+//! where it puts something there ([`stored_into`], [`call_forgotten`]).
 //!
 //! JSON PARSE marks JSON-STATUS where no page tells what it has after a null for an item with INDICATING (UXJ032,
 //! UXJ033): only for a program which reads it itself ([`untold`]). Statements which are not followed keep this mark, as
@@ -65,7 +65,7 @@ use cobaltite_rules::Surroundings;
 
 use cobaltite_runtime::markup::AtNull;
 
-use crate::checks::{self, expression, inside, operand, Check};
+use crate::checks::{self, expression, inside, operand, Check, Moment};
 use crate::{Area, Condition, End, Expression, File, FileId, Markup, Operand, Operation, Outside, Part, Place, Position, Program, Reading, Relation, RestOfArea, Rules, Unit};
 
 /// Where a statement is: the file, the line and the column of its [`Position`].
@@ -397,7 +397,12 @@ pub fn forgetting(program: &Program) -> HashSet<At> {
 /// it gets all of its characters, or keeps its mark. The same of the returning item of a function; of that of STRING the characters which
 /// are filled lose their marks where they are filled, and the others keep them.
 pub fn uses<'a>(program: &'a Program, operation: &'a Operation) -> Vec<&'a Place> {
-    let mut out = checks::defined(checks::of_operation(operation, Some(program)).expect("the files of a statement are in its program"));
+    let all = checks::of_operation(operation, Some(program)).expect("the files of a statement are in its program");
+    without_filled(program, operation, checks::defined(all))
+}
+
+/// These places of an operation, without those which it fills as a whole: see [`uses`].
+fn without_filled<'a>(program: &'a Program, operation: &'a Operation, mut out: Vec<&'a Place>) -> Vec<&'a Place> {
     if let Operation::Unstring { into, .. } = operation {
         let is_number = |p: &Place| p.area == Area::Own && numbers(program).any(|n| n.extent() == p.extent());
         let is_whole = |p: &Place| p.part.is_none() && p.subscripts.is_empty() && (is_number(p) || is_returning(program, p));
@@ -637,12 +642,13 @@ pub fn call_forgotten<'a>(program: &Program, end: &'a End) -> Vec<&'a Place> {
     out
 }
 
-/// The same for `run` and compiled programs. The item of RETURNING of a CALL in a program with a file which [`tracks`] is not told: "If an
-/// EXCEPTION or OVERFLOW occurs, identifier-5 is not changed" (p. 323 of the Language Reference of 6.4), so it loses its marks where it gets
-/// the value, and what is after an argument can be it.
+/// The same before the CALL is made. In a program which can have undefined bytes (a file which [`tracks`] or [`holds_marks`], or an item of
+/// [`accepted`]) the item of RETURNING of a CALL or INVOKE is not told: "If an EXCEPTION or OVERFLOW occurs, identifier-5 is not changed" (p. 323 of
+/// the Language Reference of 6.4), so it loses its marks where it gets the value, and what is after an argument can be it.
 pub fn call_forgotten_before<'a>(program: &Program, end: &'a End) -> Vec<&'a Place> {
     let mut out = call_forgotten(program, end);
-    if matches!(end, End::Call { .. }) && program.files.iter().any(|f| tracks(&program.rules, f)) {
+    let can_be_undefined = || program.files.iter().any(|f| tracks(&program.rules, f) || holds_marks(f)) || accepted(program).next().is_some();
+    if matches!(end, End::Call { .. } | End::Invoke(_)) && can_be_undefined() {
         let returning = called(end).and_then(|c| c.returning);
         out.retain(|p| !returning.is_some_and(|r| std::ptr::eq(*p, r)));
     }
@@ -733,7 +739,23 @@ fn dli_value<'a>(v: &'a cobaltite_runtime::dli::Value<crate::cics::InProgram>, o
 /// receiving item is filled" ("Elementary moves", p. 403 of the Language Reference of 6.4), and a
 /// move with a group is such a move ("Group moves", p. 405). With them the places of [`number_uses`].
 pub fn used<'a>(program: &'a Program, operation: &'a Operation) -> Vec<Cow<'a, Place>> {
-    let mut out: Vec<Cow<Place>> = uses(program, operation).into_iter().map(Cow::Borrowed).collect();
+    with_numbers(program, operation, as_moved(program, operation, uses(program, operation)))
+}
+
+/// Those of [`used`] which are asked at this moment of the operation. `first`: its [`crate::when::first_at_turn`].
+pub fn used_at<'a>(program: &'a Program, operation: &'a Operation, first: usize, moment: Moment) -> Vec<Cow<'a, Place>> {
+    let all = checks::defined(checks::at(operation, program, first, moment));
+    let out = as_moved(program, operation, without_filled(program, operation, all));
+    match moment {
+        Moment::Before => with_numbers(program, operation, out),
+        // No operation with a receiver which waits is one of those of `number_uses`.
+        Moment::Turn(_) => out,
+    }
+}
+
+/// These places of an operation, each with only the bytes which it looks at.
+fn as_moved<'a>(program: &'a Program, operation: &'a Operation, uses: Vec<&'a Place>) -> Vec<Cow<'a, Place>> {
+    let mut out: Vec<Cow<Place>> = uses.into_iter().map(Cow::Borrowed).collect();
     if let Operation::Move { from: Operand::Item(from), to } = operation {
         if carries(program, from, to) {
             out.retain(|p| !std::ptr::eq(&**p, from));
@@ -745,6 +767,10 @@ pub fn used<'a>(program: &'a Program, operation: &'a Operation) -> Vec<Cow<'a, P
             }
         }
     }
+    out
+}
+
+fn with_numbers<'a>(program: &'a Program, operation: &'a Operation, mut out: Vec<Cow<'a, Place>>) -> Vec<Cow<'a, Place>> {
     let numbers: Vec<&Place> = number_uses(program, operation).into_iter().filter(|n| !out.iter().any(|p| std::ptr::eq(&**p, *n))).collect();
     out.extend(numbers.into_iter().map(Cow::Borrowed));
     out
@@ -782,7 +808,7 @@ pub fn carries(program: &Program, from: &Place, to: &[Place]) -> bool {
 }
 
 /// Whether marks can go with a MOVE in this program: when each operation and end which is not
-/// followed tells what it changes ([`forgotten`], [`end_forgotten`]), so that only the marks of
+/// followed tells what it changes ([`stored_into`], [`end_forgotten`]), so that only the marks of
 /// that are forgotten. Otherwise all marks are forgotten there, and those which a MOVE carried
 /// would be lost; so a MOVE uses its sending item, as the refusal of undefined bytes is kept.
 ///
@@ -799,7 +825,7 @@ pub fn carries_marks(program: &Program) -> bool {
             Operation::String { .. } | Operation::Unstring { .. } | Operation::Tally { .. } | Operation::Replace { .. } | Operation::Convert { .. } | Operation::Outside(_) | Operation::Markup(_)
         )
     };
-    program.blocks.iter().all(|b| b.operations.iter().all(|(o, _)| is_followed(o) || (!in_part(o) && forgotten(program, o).is_some())) && (end_is_followed(&b.end) || end_forgotten(&b.end).is_some()))
+    program.blocks.iter().all(|b| b.operations.iter().all(|(o, _)| is_followed(o) || (!in_part(o) && stored_into(program, o).is_some())) && (end_is_followed(&b.end) || end_forgotten(&b.end).is_some()))
 }
 
 /// For a program which is not the first of the run: it carries no marks if it can go back to the
@@ -857,17 +883,16 @@ pub fn can_return(program: &Program) -> bool {
     false
 }
 
-/// What an operation which is not followed changes, if that is known: then only the marks there
-/// are forgotten before it. ACCEPT puts an item into the whole of its own, as MOVE does; PAUSE, the
-/// counts of coverage and failures change nothing. STRING changes only the part of its item which
-/// it fills ("STRING statement", p. 461 of the Language Reference of 6.4), and INSPECT REPLACING
-/// and CONVERTING only some characters: those which they can change are forgotten, and the rest of
-/// the marks stay. UNSTRING, the items of INTO, the POINTER and the TALLYING counter. ACCEPT from the
-/// command line or the environment, the item it fills; but ACCEPT FROM ARGUMENT-VALUE without a next
-/// argument leaves its item as it is, so the marks stay until the interpreter and compiled programs put
-/// the argument there. [MF] Nor are the items of UNSTRING told which are or have a RELATIVE KEY of
-/// [`Program::followed_numbers`]: those which get nothing keep the mark, and the others lose it where they are filled.
-pub fn forgotten<'a>(program: &Program, operation: &'a Operation) -> Option<Vec<&'a Place>> {
+/// What an operation which is not followed puts something into, if that is known. Then no mark is taken away before it: `run` and compiled
+/// programs define the bytes where and when they store them, so what gets nothing keeps its marks (design/checks-of-operations.md, "Where
+/// marks are taken away"). Else, with `None`, all marks of the program are forgotten before it.
+///
+/// - STRING, UNSTRING and INSPECT use all of their receiving items before ([`uses`]), so none of these has a mark. [MF] Those which are not
+///   used are not told either: an item of UNSTRING which is or has a RELATIVE KEY of [`Program::followed_numbers`], and the returning item of
+///   a function, which lose their marks where they are filled.
+/// - ACCEPT puts an item into the whole of its own, as MOVE does. ACCEPT FROM ARGUMENT-VALUE without a next argument leaves its item as it is.
+/// - PAUSE, the counts of coverage and failures change nothing.
+pub fn stored_into<'a>(program: &Program, operation: &'a Operation) -> Option<Vec<&'a Place>> {
     Some(match operation {
         Operation::Accept { to, .. } => vec![to],
         Operation::String { into, pointer, .. } => std::iter::once(into).filter(|p| !is_returning(program, p)).chain(pointer).collect(),
@@ -894,6 +919,8 @@ pub fn forgotten<'a>(program: &Program, operation: &'a Operation) -> Option<Vec<
         Operation::Point { to, .. } => to.iter().collect(),
         // ALLOCATE puts the address into the pointers, and what INITIALIZED fills is storage of its own.
         Operation::Allocate { to, .. } => to.iter().collect(),
+        // SET UP BY and DOWN BY: the pointer is used, and gets its new address.
+        Operation::PointBy { pointer, .. } => vec![pointer],
         // The check of a reference after RETURNING, which changes nothing.
         Operation::SetObject { returned: true, .. } => Vec::new(),
         Operation::SetObject { to, .. } | Operation::SetClass { to, .. } => vec![to],
@@ -912,7 +939,7 @@ pub fn forgotten<'a>(program: &Program, operation: &'a Operation) -> Option<Vec<
         // Those which are followed, and those of which it is not known here, as statements for the screen and messages.
         Operation::Move { .. } | Operation::Compute { .. } | Operation::Divide { .. } | Operation::Display { .. }
         | Operation::Unlock { .. } | Operation::FreeRecordLocks | Operation::ForgetException | Operation::Switch { .. }
-        | Operation::PointBy { .. } | Operation::Free { .. } | Operation::Fill { .. } | Operation::Alter { .. }
+        | Operation::Free { .. } | Operation::Fill { .. } | Operation::Alter { .. }
         | Operation::Open { .. } | Operation::Close { .. } | Operation::DeleteFile { .. } | Operation::Read { .. } | Operation::Write { .. }
         | Operation::Print { .. } | Operation::PrintPage { .. } | Operation::SaveFrame(_) | Operation::RestoreFrame(_)
         | Operation::Rewrite { .. } | Operation::Delete { .. } | Operation::Start { .. } | Operation::SortBegin { .. }
@@ -930,7 +957,7 @@ pub fn is_json_status(place: &Place) -> bool {
     place.item.is_none() && place.name == "JSON-STATUS"
 }
 
-/// What the end of a block changes, as [`forgotten`]: STOP RUN and the end of a program change nothing more. The
+/// What the end of a block changes, as [`stored_into`]: STOP RUN and the end of a program change nothing more. The
 /// marks which a MOVE carried are only in the program's own storage, which no other program uses
 /// (see [`carries`]).
 ///

@@ -147,3 +147,4 @@ java	by the rule run.display-numbers = "sign-in-front"	Java has no sign in front
 java	CHAIN is not executed yet	CHAIN is not executed in Java yet
 java	whose length is that of the argument (ANY LENGTH); run and compile have it	Java has no ANY LENGTH yet (design/mf-any-length.md)
 java	no class has a main and none can start a run	every program of the run is called, the first one too, so that Java has no class to start it with
+java	PERFORM VARYING with an item which a shorter record can leave undefined	PERFORM VARYING FROM an item which cannot be found, while a record is short: Java refuses the loop

@@ -2,7 +2,7 @@
 id: T1047
 title: "Micro Focus user functions part b: recursion (run, compiled), LOCAL-STORAGE, ALTER per activation"
 short: "MF 自定义函数：递归（运行+编译）"
-state: blocked
+state: dropped
 priority: high
 size: M
 estimate_h: 9.5
@@ -46,7 +46,7 @@ claims:
   - docs/evidence/README.md
 progress: 20
 actual_min: 25
-updated: 2026-12-31 13:14
+updated: 2026-12-31 21:51
 kind: code
 phases: [study, design, code, unit]
 ---
@@ -56,6 +56,7 @@ phases: [study, design, code, unit]
 Outline in tasks/T0966-*.md and design/mf-user-functions.md (branch t0997-mf-research). Rows, code in run, compiled and Java, graph, guide.
 
 ## Log
+- 2026-12-31 21:51 wbs-planner: closed as cut, not given up: LOCAL-STORAGE without VALUE: T1340, index of each activation: T1350, ALTER of each activation: T1351, LOCAL-STORAGE in a function: T1344, recursion: T1352. The study (passed) and selfcheck/T1047-points.md stay valid for them; no code was written, branch t1047 has no commit of its own.
 - 2026-12-31 12:49 task-investigator: started study (loop 0).
 - 2026-12-31 12:55 task-investigator: trials /tmp/t1047 with main binary (12-30 12:41): self-naming function refused "refers to itself"; function with LOCAL-STORAGE refused; plain function runs 00042 in run, Java refuses "user function MYADD in Java"; recursive program with LOCAL-STORAGE runs the same in run and Java; ALTER is not reset per activation in recursive programs (run and Java); LOCAL-STORAGE without VALUE prints blanks (run and Java).
 - 2026-12-31 12:58 task-investigator: slices 2 and 3 are NOT built (T1142/T1143 built 1b/1c/1d only): rows 151, 152, 159, 164, 173, 176, 179, 180 need T1200/T1201/T1144; rows 220-222 are prototypes (T1048); recursion bullets and rows 150-180/220-222 exist only in b0567461e on t0997-mf-research.

@@ -615,6 +615,14 @@ END PROGRAM MAIN.
 
 **旁边另一个函数所保留的数据项也算操作数。** 在 `PUREF (X K)` 之后，`IF PUREF (X) = 1 OR CHANGE (K)` 和 `EVALUATE PUREF (X) WHEN CHANGE (K)` 在运行前被拒绝：`not supported yet: the function CHANGE can change K, which PUREF keeps from a reference before with STICKY-LINKAGE"2"; MOVE its result to an item in a statement before, and use the item`。
 
+**目前还不提示：省略实参时，有些语句照常运行，其结果取决于没有手册说明的次序。** 在给出过 `K` 的引用之后：
+
+- `K + VIAB (X)`，其中 `VIAB` 引用另一个函数时省略了该实参，而那个函数改变 `K`；经由函数所调用的程序时也是如此；
+- `IF PUREF (X) = 1 OR PUREF (Y K2)` 和 `EVALUATE PUREF (X) WHEN PUREF (Y K2)`：第一个 `PUREF` 可能使用 `K`，也可能使用 `K2`；
+- `EVALUATE` 之后的 `PUREF (X)`，而该 `EVALUATE` 中不一定到达的 `WHEN` 含有 `PUREF (Y K2)`。
+
+请在每个引用中都给出该实参，包括函数内部以及函数所调用的程序中的引用。这样语句就使用该实参运行，或者以上面的消息被拒绝。
+
 ## 条件和 `EVALUATE`
 
 条件从左到右求值，求出结果后就不再继续，因此结果已定的部分之后的条件函数不会被激活。写在 `IF`、`PERFORM UNTIL`、`SEARCH WHEN` 或 `EVALUATE` 条件中的函数就在该处激活；前面某个 `WHEN` 已匹配时，后面的 `WHEN` 不求值。
@@ -796,9 +804,17 @@ X AS BEFORE
 - **同一个简单条件或选择对象中的两个引用：** `not supported yet: the functions F and F in one statement; MOVE the result of the first to an item in a statement before, and use the item`。
 - **接收项：** 接收项的下标或引用修改中的函数，如 `MOVE 1 TO T (NEXT (I))`，给出 `not supported yet: the function NEXT in the subscript of a receiver` 或 `in the reference modification of a receiver`。
 
-`EVALUATE` 的几本手册说法不同之处，运行在分歧处停止，并给出 `not supported yet: the function COUNT in EVALUATE; MOVE its result to an item in a statement before, and use the item`：到达第二个 `WHEN` 时主题中的函数，或者匹配的 `WHEN` 之后、不匹配的对象之后要比较的值中的函数，只要它显示一行、改变内容、写入别的数据项，或者使用易变名称或寄存器。只写自己的 `RETURNING` 数据项或其下属项且不使用易变名称的函数可以运行，且在匹配的 `WHEN` 之后不会被激活。写入别的数据项的（哪怕是在读取前先设置的 `WORKING-STORAGE` 临时项，或 `PERFORM VARYING` 的控制项）都算作有动作，作为尚未支持而停止；替代办法是在前一条语句中把结果用 `MOVE` 送到数据项。
+**`EVALUATE` 的手册说法不同之处，运行在分歧处停止，** 并给出 `not supported yet: the function COUNT in EVALUATE; MOVE its result to an item in a statement before, and use the item`：
 
-`EVALUATE` 的两种情况从源代码就能看出，在运行之前拒绝。一种是主题以两种方式比较：第一个 `WHEN` 是部分表达式，另一个是值或 `ANY`，如 `EVALUATE SHOW (X) WHEN = 1 ... WHEN 5`：`not supported yet: the function SHOW in EVALUATE; MOVE its result to an item in a statement before, and use the item`。另一种是主题和第一个 `WHEN` 的对象都不只是计算，如 `EVALUATE COUNT WHEN COUNT - 1`：`not supported yet: the functions COUNT and COUNT in one statement; MOVE the result of the first to an item in a statement before, and use the item`。
+- 主题中的函数，到达第二个 `WHEN` 时；
+- 匹配的 `WHEN` 之后、或不匹配的对象之后要比较的值中的函数，如果它不只是计算：显示一行、改变内容、写入别的数据项，或者使用易变名称或寄存器。
+
+只写自己的 `RETURNING` 数据项或其下属项、且不使用易变名称的函数可以运行，并且在匹配的 `WHEN` 之后不会被激活。`WORKING-STORAGE` 的数据项算作别的数据项，函数在读取前先设置的临时项和 `PERFORM VARYING` 的控制项也是如此：目前还不加区分。
+
+**`EVALUATE` 的两种情况在运行之前拒绝，** 因为从源代码就能看出：
+
+- 主题以两种方式比较：第一个 `WHEN` 是部分表达式，另一个是值或 `ANY`，如 `EVALUATE SHOW (X) WHEN = 1 ... WHEN 5`：`not supported yet: the function SHOW in EVALUATE; MOVE its result to an item in a statement before, and use the item`。
+- 主题和第一个 `WHEN` 的对象都不只是计算，如 `EVALUATE COUNT WHEN COUNT - 1`：`not supported yet: the functions COUNT and COUNT in one statement; MOVE the result of the first to an item in a statement before, and use the item`。
 
 ## 目前还没有的
 
@@ -806,8 +822,10 @@ X AS BEFORE
 
 - **引用的位置：** 引用可以写在 `MOVE`、`COMPUTE`、`ADD`、`SUBTRACT`、`MULTIPLY`、`DIVIDE`、`DISPLAY` 中，写在任意条件的 `IF`、`PERFORM UNTIL` 和 `PERFORM VARYING ... UNTIL`、`SEARCH` 的 `WHEN` 中，以及 `EVALUATE` 的主题、`WHEN` 条件和选择对象中；每个简单条件或选择对象一个。在其他语句、下标、函数的实参中，以及带有 `ON SIZE ERROR` 时：请在前一条语句中把结果用 `MOVE` 送到数据项，再使用该数据项。
 - **引用旁边的内容：** 函数可以通过实参改变的数据项，如 `X + ADDUP (X 1)`。替代办法相同。
+- **不在程序的 `WORKING-STORAGE` 中的实参，** 例如 `LINKAGE` 的数据项：`not supported yet: the function F with X as argument, which is not in WORKING-STORAGE but in LINKAGE`。请把它 `MOVE` 到 `WORKING-STORAGE` 的数据项，再用该数据项作实参。如果函数会改变它的形参，请在该语句之后把数据项 `MOVE` 回去。
+- **不检查的下标，** 即 [`NOBOUND` 和 `NOBOUNDOPT`](table-bounds.md) 生效时：`T (I)` 作为实参或位于引用旁边，给出 `the function F beside T (I), whose subscript is not checked with NOBOUNDOPT`；函数中重定义形参的表也是如此。请设置 `BOUND`，对函数则写在函数之前。字面量下标（如 `T (1)`）可以使用。
 - **函数中的内容：** 文件、`ACCEPT`、`SORT`、`EXEC SQL`、`EXEC CICS`、`RETURN-CODE`、`LOCAL-STORAGE`、`EXTERNAL` 和 `GLOBAL` 数据项、指针、对自身的引用，以及 `DEFAULTCALLS` 的调用约定 1024。
-- **形参和结果：** 作为形参的组项、编辑项和国家字符项、`COMP-1`、`COMP-2`、`BY VALUE`、`OPTIONAL` 和 `OMITTED`。作为结果的组项如果带有 88 层、`BIT`、`OCCURS UNBOUNDED`、`GROUP-USAGE NATIONAL`、指针或对象引用，或者被另一个记录重定义，也不可用。可以使用的是 `PIC X` 和其他所有数值：`DISPLAY`、`COMP`、`COMP-3`、`COMP-5`、`COMP-X` 和 `COMP-6`，也包括带 `COMP-5` 或 `COMP-X` 的 `PIC X(n)`，以及 `BINARY-CHAR`、`BINARY-SHORT`、`BINARY-LONG` 和 `BINARY-DOUBLE`。
+- **形参和结果：** 作为形参的组项、编辑项和国家字符项、`COMP-1`、`COMP-2`、`BY VALUE`、`OPTIONAL` 和 `OMITTED`。带 `SIGN` 子句的形参或结果也不可用，如 `the function F gives back R, which has SIGN`：描述时请去掉该子句。作为结果的组项如果带有 88 层、`BIT`、`OCCURS UNBOUNDED`、`GROUP-USAGE NATIONAL`、指针或对象引用，或者被另一个记录重定义，也不可用。可以使用的是 `PIC X` 和其他所有数值：`DISPLAY`、`COMP`、`COMP-3`、`COMP-5`、`COMP-X` 和 `COMP-6`，也包括带 `COMP-5` 或 `COMP-X` 的 `PIC X(n)`，以及 `BINARY-CHAR`、`BINARY-SHORT`、`BINARY-LONG` 和 `BINARY-DOUBLE`。
 - **其他源文件：** 原型、`AS`，以及使用指令 `REPOSITORY` 的外部存储库。请用 `COPY` 把定义放到程序之前。
 - **`cobaltite test` 和覆盖率：** 也包括条件或 `EVALUATE` 中含有引用的覆盖率。
 - **空括号：** 没有形参的函数写成 `SEVEN ()`。请只写名称，即 `SEVEN` 或 `FUNCTION SEVEN`。

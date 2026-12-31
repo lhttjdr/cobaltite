@@ -2982,6 +2982,62 @@ Only RM/COBOL tells what a line with `D` before the clause `WITH DEBUGGING MODE`
 
 The web was not searched, as the page of RM/COBOL answers the question and the other dialects either have a rule or are not executed.
 
+<a id="mf-argument-depending-length"></a>
+
+## Micro Focus: the length of an argument BY REFERENCE with OCCURS DEPENDING ON
+
+Question: a group with `OCCURS DEPENDING ON` is an argument `BY REFERENCE`; is its current or its greatest length compared with the length of the parameter?
+
+Result: the greatest. No Micro Focus page says it of this very comparison; it is a reading of the pages below, and the standard, whose text the Micro Focus pages follow, says it in words.
+
+- **The comparison**: Group Items, HRLHLHPDF620S002 (ED 2.1 en, 7.0 en), `lhpdf620` (Server Express 4.0 SP2, Net Express 5.0): the parameter has "the same number or a smaller number of character positions as the corresponding argument". Nothing on a variable length.
+- **The length of such a group**: The OCCURS Clause, HRLHLHPDF40F (ED 2.1 en): "If the NOODOSLIDE Compiler directive is set, all group items containing the table are considered as always having the maximum number of occurrences, irrespective of the value of data-name-1". NOODOSLIDE is the default (`urw1742952254369_2`, VC 12.0 en).
+- **The neighbours of the rule use the greatest length**: an argument by content of a program without a program-specifier, "the maximum length is used if the argument is described as a variable-occurrence data item" (`rxe1765796229471`, VC 12.0 en; `lhpdf602`, Server Express 4.0 SP2); the returning item (HRLHLHPDF620S007, ED 7.0 en).
+- **The standard**: ISO/IEC FCD 1989:2001, 14.9.1.1 (PDF page 433): "For an argument or formal parameter that is described as a variable-occurrence data item passed by reference, the maximum length is used." The same in CD 1.2 of 2009 (PDF page 458) and FCD 1989:2010, 14.8.1.1 (PDF page 462). HRLHLHPDF620S002 lacks the sentence.
+- **Against it**: another rule of HRLHLHPDF40F takes, when the group is referenced, only the current part of the table if the item with the number is outside the group. It is about "the operation" at run time; the conformance of a user function is checked at compile time (HRLHLHPDF620), when no current length is known.
+- **Not told**: the comparison with ODOSLIDE. Only the standard speaks for the greatest length there.
+
+<a id="mf-perform-varying-from-store"></a>
+
+## Micro Focus: whether FROM of PERFORM VARYING follows the rules of MOVE
+
+Question: "is set to" in `PERFORM VARYING identifier-2 FROM identifier-3`: is it a MOVE, so that TRUNC"ACU" and HOST-NUMMOVE reach it?
+
+Result: no page or standard calls it a MOVE. By their words TRUNC"ACU" and HOST-NUMMOVE do not reach it; TRUNC"ANSI", TRUNC and NOTRUNC do.
+
+- **The statement**: HRLHLHPDFB01 (ED 2.1 en), `lhpdfb01` (Server Express 4.0 SP2): "the content of the data item referenced by identifier-2 is set to literal-1 or the current value of the data item referenced by identifier-3". The rules of format 4 add only that BY is not zero and that FROM for an index is positive.
+- **TRUNC"ACU"**: `qeb1742953133537_3` (VC 12.0 en): "Truncate in decimal when the target of a MOVE operation is a COMP-5 field."
+- **HOST-NUMMOVE**: `yqp1742953134061_2` (VC 12.0 en): "when certain MOVE statements are executed"; "a subset of MOVE statements".
+- **TRUNC"ANSI", the default**: the same page as TRUNC"ACU": "Truncate in decimal to the number of digits given by the PICTURE clause, on nonarithmetic stores into COMP, BINARY and COMP-4 items"; NOTRUNC cuts "in binary" on nonarithmetic stores. The arithmetic statements are ADD, COMPUTE, DIVIDE, MULTIPLY and SUBTRACT (`bqg1742953047636`, VC 12.0 en); PERFORM is not one. `daf1742953021487` (VC 12.0 en) says it for "a non-arithmetic statement": "the decimal value is truncated on the left, to the number of digits specified in the PICTURE clause". So FROM into a COMP, BINARY or COMP-4 item is cut to its digits.
+- **The standards**: ANSI X3.23-1985 (PDF page 344), "is set to literal-1 or the current value"; ISO/IEC FCD 1989:2001 (PDF page 519) and 2010 (PDF page 554), "All induction variables are set to their associated initialization values". No MOVE.
+- **Not told**: a FROM value with more digits than a DISPLAY, COMP-3 or COMP-5 item has; bad digits in the FROM item.
+- **Examples read**: `PERFORM VARYING ... FROM` with an item in the class library of Personal COBOL 1.1 (`chararry`, `collectn`, `desktop`, `dynarray`, `frame`, `ordrdcll`, `picx`, `sequence`) and `ujx1742953322030_1` (VC 12.0 en). None tells of a value too large for its target.
+
+<a id="mf-finalize-open-file"></a>
+
+## Micro Focus: a file of an object which is open at "finalize"
+
+Question: is a file described in the OBJECT paragraph closed when its object gets `finalize`, and by whom?
+
+Result: no Micro Focus page tells. The standard says that the run-time system closes it, and the class library source of 1996 points the same way.
+
+- **The object ends**: Life Cycle of Objects, HRLHLHCPRO01U939 (ED 2.1 en), `mih1742953028579` (VC 12.0 en): "An object is also destroyed as the result of the FINALIZE method being invoked on an object". `clbase0u` (Server Express 4.0 SP2): "Destroys the object to which this message is sent." Neither names files.
+- **The connector belongs to the object**: "Files in OO Programs", `opclap` (Server Express 4.0 SP2; the same in Reuze 6.0d): each object "has its own file connector unless the EXTERNAL clause is specified".
+- **The standard**: ISO/IEC FCD 1989:2001, 9.1.4 (PDF page 171): "the COBOL runtime system executes an implicit CLOSE statement without any optional phrases for a file connector that is in the open mode: [...] For file connectors in an object when the object is deleted." The same in CD 1.2 of 2009 and FCD 1989:2010 (PDF page 189).
+- **The source of 1996**: `base.cbl` of Personal COBOL 1.1, method "finalize", ends the object with `call "oopscancel" using self` and says "must not access after cancel". That a cancel of an object closes files as CANCEL of a program does ("an implicit CLOSE statement without any optional phrases is executed for each file in the open mode that is associated with an internal file connector", HRLHLHPDF805, ED 2.1 en) is an inference from the name.
+- **A hint the other way**: `opcclw` and `opparw` (Server Express 4.0 SP2) tell the programmer to write "finalize" methods, which "destroy objects and release the resources they were using". They name no files and do not say what happens without one.
+- **Another vendor**: isCOBOL 2021 R1, "Normal run unit termination" (support.veryant.com): open files in an object are closed before the object is deleted. No evidence for Micro Focus.
+- **Examples read**: the "finalize" methods of Personal COBOL 1.1. The only class with a file, `persist.cbl`, has it in the class object and no "finalize". No vendor example with a file in the OBJECT paragraph was found.
+- **Not told**: whether a USE procedure runs, and what a file with EXTERNAL does.
+
+### Searched for these three points (2026-12-31)
+
+- WebSearch, English, Japanese and Chinese: conformance and "variable-occurrence data item"; PERFORM VARYING FROM with truncation, TRUNC and HOST-NUMMOVE; "finalize" with open files, `site:community.rocketsoftware.com` too. Chinese for the first point only. Only the pages above, or pages without an answer.
+- Yahoo! JAPAN by curl, the three points in English, FROM and "finalize" in Japanese, all three in Chinese: no page which answers. Its hits were read as a list, not each opened.
+- community.rocketsoftware.com, thread 24728 (old KB 14053): objects not finalized leak memory; nothing on files.
+- Not reached: amc.rocketsoftware.co.jp (`opclap` of Server Express 4.0 SP2 and 5.1, `opclap_6` of Net Express 5.1, `OO_Programming.pdf` of Net Express), whose certificate could not be verified; supportline.microfocus.com and 10252761.microfocus.com, no answer; `opclap` of Object COBOL 4.1 on microfocus.com and of Net Express 5.1 in the Wayback Machine, 404.
+- Engines: DuckDuckGo answered with a challenge, Google with a page without readable results, Bing with unrelated pages. No browser was used: the Playwright server does not start. Google and DuckDuckGo would need one.
+
 <a id="mf-nobound-before-ssrange"></a>
 
 ## Micro Focus: NOBOUND before SSRANGE

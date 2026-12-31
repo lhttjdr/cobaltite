@@ -615,6 +615,14 @@ END PROGRAM MAIN.
 
 **横にある別の関数が保持している項目も、オペランドとして数えます。** `PUREF (X K)` の後では、`IF PUREF (X) = 1 OR CHANGE (K)` と `EVALUATE PUREF (X) WHEN CHANGE (K)` を実行の前に拒否します：`not supported yet: the function CHANGE can change K, which PUREF keeps from a reference before with STICKY-LINKAGE"2"; MOVE its result to an item in a statement before, and use the item`。
 
+**まだ知らせないもの：引数を省略すると、どのページも述べていない順序によって値が変わる文が、そのまま実行されることがあります。** `K` を渡した参照の後では、次の文です。
+
+- `K + VIAB (X)`。`VIAB` がその引数を省略して別の関数を参照し、その関数が `K` を変える場合です。関数が呼び出すプログラムを通じて変える場合も同じです。
+- `IF PUREF (X) = 1 OR PUREF (Y K2)` と `EVALUATE PUREF (X) WHEN PUREF (Y K2)`。最初の `PUREF` が使うのは `K` のことも `K2` のこともあります。
+- `EVALUATE` の後の `PUREF (X)`。その `EVALUATE` の、達するとは限らない `WHEN` に `PUREF (Y K2)` がある場合です。
+
+どの参照にも引数を書いてください。関数の中の参照と、関数が呼び出すプログラムの中の参照も同じです。そうすれば、文はその引数で実行されるか、上のメッセージで拒否されます。
+
 ## 条件と `EVALUATE`
 
 条件は左から右へ評価し、値が決まるとそこで止まるので、決まった部分より後ろにある関数は有効になりません。`IF`、`PERFORM UNTIL`、`SEARCH WHEN`、`EVALUATE` の条件にある関数は、その場所で有効になります。前の `WHEN` が一致したときは、後の `WHEN` を評価しません。
@@ -796,9 +804,17 @@ X AS BEFORE
 - **一つの単純条件または選択オブジェクトにある二つの参照：** `not supported yet: the functions F and F in one statement; MOVE the result of the first to an item in a statement before, and use the item`。
 - **受け取り項目：** 受け取り項目の添字または参照修飾にある関数、たとえば `MOVE 1 TO T (NEXT (I))` は、`not supported yet: the function NEXT in the subscript of a receiver` または `in the reference modification of a receiver` となります。
 
-`EVALUATE` でマニュアルの記述が異なる場所では、実行はその分かれる点で止まり、`not supported yet: the function COUNT in EVALUATE; MOVE its result to an item in a statement before, and use the item` と示します。二つ目の `WHEN` に達したときの主題の関数、または一致した `WHEN` より後ろや一致しないオブジェクトより後ろで比較する値の関数が、行を表示する、何かを変える、ほかの項目にしまう、揮発性の名前やレジスターを使う場合です。自分の `RETURNING` 項目とその下位項目だけを書き、揮発性の名前を使わない関数は実行でき、一致した `WHEN` より後ろでは有効になりません。ほかの項目にしまう関数は、読む前に設定する `WORKING-STORAGE` の一時項目や `PERFORM VARYING` の制御項目でも、何かをするものとして未対応で止まります。前の文で結果を項目に `MOVE` してください。
+**`EVALUATE` でマニュアルの記述が異なる場所では、実行はその分かれる点で止まり、** `not supported yet: the function COUNT in EVALUATE; MOVE its result to an item in a statement before, and use the item` と示します：
 
-`EVALUATE` の次の二つは、ソースから分かるため実行の前に拒否します。一つは主題を二通りに比較する場合で、最初の `WHEN` が部分式、別の `WHEN` が値か `ANY` です（`EVALUATE SHOW (X) WHEN = 1 ... WHEN 5`）：`not supported yet: the function SHOW in EVALUATE; MOVE its result to an item in a statement before, and use the item`。もう一つは、主題と最初の `WHEN` のオブジェクトがどちらも計算以外もする場合です（`EVALUATE COUNT WHEN COUNT - 1`）：`not supported yet: the functions COUNT and COUNT in one statement; MOVE the result of the first to an item in a statement before, and use the item`。
+- 主題の関数。二つ目の `WHEN` に達したとき。
+- 一致した `WHEN` より後ろ、または一致しないオブジェクトより後ろで比較する値の関数で、計算以外もするもの。行を表示する、何かを変える、ほかの項目にしまう、揮発性の名前やレジスターを使う場合です。
+
+自分の `RETURNING` 項目とその下位項目だけを書き、揮発性の名前を使わない関数は実行でき、一致した `WHEN` より後ろでは有効になりません。`WORKING-STORAGE` の項目はほかの項目とみなします。関数が読む前に設定する一時項目や、`PERFORM VARYING` の制御項目も同じで、まだ区別していません。
+
+**`EVALUATE` の次の二つは、ソースから分かるため実行の前に拒否します。**
+
+- 主題を二通りに比較する場合。最初の `WHEN` が部分式、別の `WHEN` が値か `ANY` です（`EVALUATE SHOW (X) WHEN = 1 ... WHEN 5`）：`not supported yet: the function SHOW in EVALUATE; MOVE its result to an item in a statement before, and use the item`。
+- 主題と最初の `WHEN` のオブジェクトがどちらも計算以外もする場合（`EVALUATE COUNT WHEN COUNT - 1`）：`not supported yet: the functions COUNT and COUNT in one statement; MOVE the result of the first to an item in a statement before, and use the item`。
 
 ## まだないもの
 
@@ -806,8 +822,10 @@ X AS BEFORE
 
 - **参照の場所：** 参照を書けるのは、`MOVE`、`COMPUTE`、`ADD`、`SUBTRACT`、`MULTIPLY`、`DIVIDE`、`DISPLAY`、任意の条件の `IF`、`PERFORM UNTIL` と `PERFORM VARYING ... UNTIL`、`SEARCH` の `WHEN`、`EVALUATE` の主題、`WHEN` の条件と選択オブジェクトです。一つの単純条件または選択オブジェクトに一つです。ほかの文、添字、関数の引数、`ON SIZE ERROR` のある文では、前の文で結果を項目に `MOVE` し、その項目を使ってください。
 - **参照の隣にあるもの：** `X + ADDUP (X 1)` のように、関数が引数を通じて変えうる項目です。代わりの書き方は同じです。
+- **プログラムの `WORKING-STORAGE` にない引数。** たとえば `LINKAGE` の項目です：`not supported yet: the function F with X as argument, which is not in WORKING-STORAGE but in LINKAGE`。`WORKING-STORAGE` の項目に `MOVE` し、その項目を引数にしてください。関数がパラメーターを変えるなら、その文の後で項目を `MOVE` し戻します。
+- **検査されない添字。** [`NOBOUND` と `NOBOUNDOPT`](table-bounds.md) が有効なときです。引数または参照の隣にある `T (I)` は `the function F beside T (I), whose subscript is not checked with NOBOUNDOPT` となり、関数の中でパラメーターを再定義する表も同じです。`BOUND` を指定してください。関数の場合は、その関数の前に書きます。`T (1)` のようなリテラルの添字は使えます。
 - **関数の中にあるもの：** ファイル、`ACCEPT`、`SORT`、`EXEC SQL`、`EXEC CICS`、`RETURN-CODE`、`LOCAL-STORAGE`、`EXTERNAL` と `GLOBAL` の項目、ポインター、自分自身への参照、`DEFAULTCALLS` の呼び出し規約 1024。
-- **パラメーターと結果：** パラメーターとしての集団項目、編集項目、国別文字の項目、`COMP-1`、`COMP-2`、`BY VALUE`、`OPTIONAL`、`OMITTED`。レベル 88、`BIT`、`OCCURS UNBOUNDED`、`GROUP-USAGE NATIONAL`、ポインターまたはオブジェクト参照のある集団項目と、ほかのレコードが再定義する集団項目は、結果としても使えません。使えるのは `PIC X` と、ほかのすべての数字です。`DISPLAY`、`COMP`、`COMP-3`、`COMP-5`、`COMP-X`、`COMP-6`、`COMP-5` か `COMP-X` を指定した `PIC X(n)`、`BINARY-CHAR`、`BINARY-SHORT`、`BINARY-LONG`、`BINARY-DOUBLE` が含まれます。
+- **パラメーターと結果：** パラメーターとしての集団項目、編集項目、国別文字の項目、`COMP-1`、`COMP-2`、`BY VALUE`、`OPTIONAL`、`OMITTED`。`SIGN` 句のあるパラメーターと結果も使えません（例：`the function F gives back R, which has SIGN`）。この句なしで記述してください。レベル 88、`BIT`、`OCCURS UNBOUNDED`、`GROUP-USAGE NATIONAL`、ポインターまたはオブジェクト参照のある集団項目と、ほかのレコードが再定義する集団項目は、結果としても使えません。使えるのは `PIC X` と、ほかのすべての数字です。`DISPLAY`、`COMP`、`COMP-3`、`COMP-5`、`COMP-X`、`COMP-6`、`COMP-5` か `COMP-X` を指定した `PIC X(n)`、`BINARY-CHAR`、`BINARY-SHORT`、`BINARY-LONG`、`BINARY-DOUBLE` が含まれます。
 - **ほかのソース：** プロトタイプ、`AS`、指令 `REPOSITORY` による外部リポジトリー。定義は `COPY` でプログラムの前に置いてください。
 - **`cobaltite test` とカバレッジ：** 参照を含む条件や `EVALUATE` のカバレッジも含みます。
 - **空の括弧：** パラメーターのない関数の `SEVEN ()`。名前だけを、`SEVEN` または `FUNCTION SEVEN` と書いてください。

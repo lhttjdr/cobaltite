@@ -442,7 +442,7 @@ env dd_FILE1=f1.txt dd_DIR='a;b;' Z=lit.txt '$Z=dol.txt' \
 | older versions | `<FF>Heading <LF>line 1  <LF>line 2  <LF>` |
 | now | `<FF>Heading line 1  line 2  <LF>` |
 
-- A record shorter than the longest one of the file is followed by the rest of the record area. Move spaces to the area first where that has something else in it.
+- A record shorter than the longest one of the file is followed by the rest of the record area. Move spaces to the area first where that has something else in it. It is written also where no statement has given it a value; no message tells that: not yet.
 - A program which reads such a file by its records gets them whole only up to the first `WRITE` with the phrase.
 - No manual tells the bytes of the phrase one by one, nor the `<LF>` at `CLOSE` after a last `AFTER`. They are as in older versions.
 - A record written with the phrase keeps its own length, as in older versions, although "the entire record area is written to the file" where records have fixed length (HRLHLHPDFC0E). This is our choice for now, not yet changed. Where such a record is shorter than the record area, the file has records of two lengths.
