@@ -67,7 +67,7 @@ impl Folder {
             return done(&made);
         }
         let files: Vec<String> = std::fs::read_dir(&dir).unwrap().flatten().filter_map(|e| e.file_name().into_string().ok()).filter(|n| n.ends_with(".java")).collect();
-        let compiled = Command::new("javac").args(["-nowarn", "-encoding", "UTF-8", "-d", "."]).args(&files).current_dir(&dir).output().unwrap();
+        let compiled = Command::new("javac").args(["-J-XX:-UsePerfData", "-nowarn", "-encoding", "UTF-8", "-d", "."]).args(&files).current_dir(&dir).output().unwrap();
         if !compiled.status.success() {
             return done(&compiled);
         }
@@ -323,6 +323,21 @@ fn kept_copy_of_a_file_call_and_unlinked_linkage_java_hrcdrhcdir6s() {
     if let Ok(native) = native::options() {
         let made = done(&f.cobaltite(&[&["compile", "--format", "free", "--dialect", "MF"][..], &native.iter().map(String::as_str).collect::<Vec<_>>(), &["-o", "program", "m.cbl", "FOO.cbl"]].concat()));
         assert!(!made.0 && made.2.contains("STICKY-LINKAGE\"2\" which is called with copies"), "compiled bar: {:?}", made);
+    }
+    // The same with STICKY-LINKAGE"1", at the call of an ENTRY, whose USING does not have the parameter.
+    let entry = "$set sticky-linkage\"1\"\nprogram-id. bar.\ndata division.\nlinkage section.\n01 l pic x(2).\nprocedure division using l.\ndisplay l\ngoback.\nentry \"ent\".\ndisplay l\ngoback.\n";
+    let f = Folder::with("kept-entry", &[("FOO.cbl", entry)]);
+    f.write("m.cbl", &main("", "call \"FOO\" using by content a\ncall \"ent\""));
+    let kept_entry = "not supported: L is not passed, and with STICKY-LINKAGE\"1\"";
+    let (ended, out, errors) = f.run(&[], &["m.cbl", "FOO.cbl"]);
+    assert!(!ended && out == "ab\n" && errors.contains(kept_entry), "run entry: {ended} {out:?} {errors}");
+    let (jended, jout, jerrors) = f.java(&[], &["m.cbl", "FOO.cbl"], "M");
+    assert!(!jended && jout == "ab\n" && jerrors.contains(kept_entry), "java entry: {jended} {jout:?} {jerrors}");
+    if let Ok(native) = native::options() {
+        let made = done(&f.cobaltite(&[&["compile", "--format", "free", "--dialect", "MF"][..], &native.iter().map(String::as_str).collect::<Vec<_>>(), &["-o", "program", "m.cbl", "FOO.cbl"]].concat()));
+        assert!(made.0, "compiled entry: {}", made.2);
+        let ran = done(&Command::new(f.0.join("program")).current_dir(&f.0).output().unwrap());
+        assert!(!ran.0 && ran.1 == "ab\n" && ran.2.contains(kept_entry), "compiled run entry: {:?}", ran);
     }
     // [MF] Java refuses a record of the LINKAGE SECTION which is not a parameter and gets an address, of the first program
     // of a file called by its name (HRCDRHCDIR2J).
