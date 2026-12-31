@@ -1,4 +1,5 @@
-pool-run: took i-0ef38328fb203593d: emptiest of 2: load 37 of 96, 3 runs
+pool-run: waiting, place 2: 1 machine full, 2 machines held for b308, 3 machines under a full test, 1 machine without an answer; before it: b309des
+pool-run: took i-07a12d8d94e43545a: emptiest of 1: load 67 of 96, 3 runs
 SOUND  without a fault: go.sh 447 416 417 453 454 423 424 425 ends with 0
         TOTAL 61 runs, judged 61, equal 61, different 0
         GO: all equal

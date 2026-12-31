@@ -2,7 +2,8 @@
 id: T1273
 title: "WRITE and REWRITE of a record shorter than the area: undefined bytes behind it go into the file without a word"
 short: "短记录后面写出未赋值的字节，没有提示"
-state: doing
+state: blocked
+wait_reason: "设计已通过；写代码要等 T1228 的代码"
 priority: high
 size: M
 estimate_h: 3.5
@@ -20,6 +21,8 @@ it/B303-review-1.md point 1, case 143. Places: record_bytes in interp/src/files.
 - 2026-12-31 21:46 pm: study given out now; does not hold delivery 308 (more reach by T1217, told in the guide as not yet).
 
 ## Log
+
+- 2027-01-01 04:01 pm: design passed (0b93facde6, words e259d1b640); the code waits for T1228 (same flag, in correction)
 
 - 2026-12-31 22:06 task-investigator: study written, studies/T1273.md; trials on main in ~/.cobaltite/scratch-moved/T1273, 308 read only. No code. Progress 15 %: study of four loops.
 - 2026-12-31 22:21 feasibility-checker: study passed for slice 1, with corrections and four rules for the design in studies/T1273.md section 9. run and Java tried, compiled read only.

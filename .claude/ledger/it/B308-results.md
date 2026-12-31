@@ -1,6 +1,6 @@
 # B308: results of the integration test
 
-**Not final: a correction of the speed is to come, and `it` is not submitted.** Tip e7adb9f6de (`batch308`). Machines: pool, 32 cores unless told. Logs: `~/.cobaltite/logs/`. Product code is the same from 6433c349e0 on: behind it stand the docs commit e5f8b35476, two lines of `three_ways/differences.tsv` (5fd30de2cf) and the list `three_ways/results.tsv` (e7adb9f6de).
+**Not final: T1396 is to come, and `it` is not submitted.** Tip 11a1bf9f16 (`batch308`): behind e7adb9f6de the commit for the speed of `run`, in `cobaltite-interp` alone. Machines: pool, 32 cores unless told. Logs: `~/.cobaltite/logs/`. Product code is the same from 6433c349e0 up to e7adb9f6de: between them stand the docs commit e5f8b35476, two lines of `three_ways/differences.tsv` (5fd30de2cf) and the list `three_ways/results.tsv` (e7adb9f6de).
 
 **The full test pm-20270101-000121 is not green** (`pm_green=no`; 6433c349e0, tree 5865333c50). No test of the product failed in it. What was red, and where it is green now:
 
@@ -52,28 +52,30 @@ Debug tests in all: 7003 in the full test and these 978 = **7981 passed**, 0 fai
 
 ## Time (T1125), 307 against 308
 
-**Over the bound of 5 % with `run`, and with compiled programs where bytes are not known.** Main before the delivery (526ab1dd0a) against the tip (e7adb9f6de), i-0f5d20661764f06d5 (c6i.8xlarge). Medians of 9 rounds, CPU seconds of the process:
+**One row is over the bound of 5 %: compiled programs where bytes are not known, +12.5 %.** It is open as T1396, and the delivery is pushed only when it is within the bound (user, 2027-01-01). Main before the delivery (526ab1dd0a) against 308, i-0f5d20661764f06d5 (c6i.8xlarge). Medians of 9 rounds, CPU seconds of the process:
 
-| What | 307 | 308 | Difference |
-| --- | --- | --- | --- |
-| `check` of 45,505 lines (the source of 339) | 16.946 | 16.964 | +0.1 % |
-| Loop with moves, `run` | 3.299 | 3.501 | **+6.1 %** |
-| The same, compiled | 3.145 | 3.162 | +0.6 % |
-| The same, Java | 2.839 | 2.827 | -0.4 % |
-| Loop on new memory, `run` | 2.639 | 2.879 | **+9.1 %** |
-| The same, compiled | 3.148 | 3.606 | **+14.5 %** |
-| The same, Java | no result | no result | Another build used the machine from the fifth round on. The four rounds before: 2.97 to 3.04 against 2.99 to 3.02, no difference |
+| What | 307 | 308 at 11a1bf9f16 | Difference | Before the speed commit (e7adb9f6de) |
+| --- | --- | --- | --- | --- |
+| `check` of 45,505 lines (the source of 339) | 16.930 | 16.995 | +0.4 % | +0.1 % |
+| Loop with moves, `run` | 3.346 | 3.444 | +2.9 % | +6.1 % |
+| The same, compiled | 3.146 | 3.073 | -2.3 % | +0.6 % |
+| The same, Java | 2.865 | 2.880 | +0.5 % | -0.4 % |
+| Loop on new memory, `run` | 2.672 | 2.283 | -14.6 % | +9.1 % |
+| The same, compiled | 3.216 | 3.617 | **+12.5 %** | +14.5 % |
+| The same, Java | 2.982 | 2.981 | 0.0 % | no result: another build used the machine |
+
+The load was 1.0 to 1.7 after each row, so nothing ran beside it. The compiled loop with known bytes differs by -2.3 % and +0.6 % though its code did not change between the two commits: differences of 2 to 3 % say nothing.
 
 Both versions gave the same output in every round.
 
-- **Script:** `it/logs/B308-it/time/time308.py <old folder> <new folder> [rounds]`; each folder has `cobaltite` and `libcobaltite_native.a`. `cmd.txt` beside it builds both versions side by side on a machine and starts it: copy the script to `it308/` in the worktree, then `pool-run.sh <machine> <worktree> "$(cat cmd.txt)"`. Log: `time-e7adb9f6de.log`.
+- **Script:** `it/logs/B308-it/time/time308.py <old folder> <new folder> [rounds]`; each folder has `cobaltite` and `libcobaltite_native.a`. `cmd.txt` beside it builds both versions side by side on a machine and starts it: copy the script to `it308/` in the worktree, then `pool-run.sh <machine> <worktree> "$(cat cmd.txt)"`. Logs: `time-11a1bf9f16.log`, `time-e7adb9f6de.log`.
 - **On the machine nothing stays:** the binaries are in `/tmp/v307` and `/tmp/v308`, the programs in `/tmp/time308-*`, and all are deleted at the end. The texts of the programs are in the script.
 - **Order:** the two versions alternate and change places each round; one round before does not count; it begins at a load below 2. The number of rounds of the loop is chosen so that 307 needs about 3 s, and is the same for both.
 - **`PLAIN`:** 100 elements in an inner loop: `MOVE A(I) TO B(I)`, a number to DISPLAY and on to COMP-3, a MOVE with reference modification on both sides, `ADD`. All bytes are known.
 - **`NEWMEM`:** as `TURN` of `other-results.md`: memory of `CBL_ALLOC_MEM` whose last element never gets a value, so that bytes are not known all the time; four MOVEs and an `ADD`. Not in the plan, added as T1125 works there.
 - `compile` and `java` with their defaults (no `--optimize`); Java with `-XX:+UseSerialGC`.
 
-The cause is being looked for on `b308-speed`. After its join the measurement is made again.
+After the commit of T1396 all rows are measured again, with the rest which it touches: `it/logs/B308-it/after-T1396.sh`.
 
 ## Join checks
 

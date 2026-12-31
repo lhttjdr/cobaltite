@@ -10,7 +10,7 @@ reader	the interpreter, cobaltite-llvm, the native library and Java read Operati
 reader	P17 rules 2 and 3 are not asked of a reference and one in its own argument; no program comes there yet, the gate refuses it first	crates/cobaltite-ir/src/activations.rs:381; row MUF-277, F (F (1))
 valid	P8 P9 items of LINKAGE which are one storage, several receivers with one activation	rows MUF-447, 448 in apps/cobaltite-cli/tests/user_function_cases.rs; selfcheck/T1339-logs/unit.log
 valid	P12 the modifier behind a computing function runs, behind one which changes the item it is refused; ON SIZE ERROR and a reference in an argument keep their words	rows MUF-446 (NTXT, CTXT), 283, 277; selfcheck/T1339-logs/unit.log
-valid	P23 without the directive and with "1" nothing of rule 3 is asked: Y + CALLER (X), ONE (X) + CALLER (Y); a function with NOSTICKY-LINKAGE in a source with the directive	row MUF-454; selfcheck/T1339-logs/unit.log
+valid	P23 without the directive and with "1" nothing of rule 3 is asked: Y + CALLER (X), ONE (X) + CALLER (Y)	row MUF-454; selfcheck/T1339-logs/unit.log
 valid	P15 P21 a reference which reads a link beside items and literals: eighteen forms which run today go on running	row MUF-453; selfcheck/T1339-logs/unit.log
 valid	no item beside a function which does more: a constant, an intrinsic function of literals, a receiver with a fixed subscript, a later subject, DISPLAY UPON CONSOLE, ROUNDED, IS POSITIVE	row MUF-454; selfcheck/T1339-logs/probe.log b-01 to b-22, t-01
 valid	60 references in one statement	selfcheck/T1339-logs/probe.log many: 00780, run and compiled
@@ -43,7 +43,7 @@ control	MUT=14: a receiver which is only stored into	selfcheck/T1339-logs/contro
 control	MUT=15: a constant	selfcheck/T1339-logs/controls.txt; rows 454
 control	MUT=16: an intrinsic function	selfcheck/T1339-logs/controls.txt; rows 454
 control	MUT=17: order of the names	selfcheck/T1339-logs/controls.txt; rows 453
-control	MUT=19: the directive of the function	selfcheck/T1339-logs/controls.txt; rows 454
+control	MUT=19: the directive of the function	selfcheck/T1339-logs/controls.txt; rows equal by design: it counts for the whole source (HRCDRHCDIR6S, Initial), tried: $SET NOSTICKY-LINKAGE behind the first line is refused
 question	a shared predicate changed: every caller, old and new result	the reader lines of is_reached and prepared_under
 question	a table of what stops states the rule	functions.md: the table with the three kinds of reference; other-results.md: "each statement which does not fit there", with "for example"
 question	a remedy in a message is tried in its most literal way for each form	rows 453, 454, the ways out

@@ -1,2 +1,9 @@
 pool-run: waiting, place 4: 1 machine full, 2 machines held for b308, 2 machines starting, 1 machine under a full test, 1 machine without an answer; before it: t1306, t1310-309, t1390-feas
 pool-run: waiting, place 4: 1 machine full, 2 machines held for b308, 1 machine starting, 2 machines under a full test, 1 machine without an answer; before it: t1306, t1310-309, t1390-feas
+pool-run: waiting, place 4: 1 machine full, 2 machines held for b308, 3 machines under a full test, 1 machine without an answer; before it: t1306, t1310-309, t1390-feas
+pool-run: waiting, place 6: 1 machine full, 2 machines held for b308, 3 machines under a full test, 1 machine without an answer; before it: b309des, b309des2, t1306, t1310-309, t1390-feas
+pool-run: waiting, place 3: 1 machine full, 2 machines held for b308, 3 machines under a full test, 1 machine without an answer; before it: t1310-309, t1390-feas
+pool-run: waiting, place 3: 1 machine full, 2 machines held for b308, 3 machines under a full test, 1 machine without an answer; before it: b309des2, t1390-feas
+pool-run: waiting, place 3: 1 machine full, 2 machines held for b308, 3 machines under a full test; before it: b309des2, t1390-feas
+pool-run: waiting, place 4: 1 machine full, 2 machines held for b308, 3 machines under a full test; before it: b309des2, b309des, t1390-feas
+pool-run: waiting, place 4: 1 machine full, 2 machines held for b308, 1 machine starting, 3 machines under a full test; before it: b309des2, b309des, t1390-feas

@@ -1,4 +1,5 @@
-pool-run: took i-0ef38328fb203593d: it ran there last, and it is at most half full: load 33 of 96, 2 runs
+pool-run: waiting, place 1: 1 machine full, 2 machines held for b308, 3 machines under a full test, 1 machine without an answer
+pool-run: took i-07a12d8d94e43545a: emptiest of 1: load 67 of 96, 2 runs
 SOUND  without a fault: go.sh 409 412 413 414 415 421 438 440 442 444 445 446 452 459 ends with 0
         TOTAL 129 runs, judged 129, equal 129, different 0
         GO: all equal
@@ -15,8 +16,9 @@ RED    (ids) a case of T1331 without WITH: go.sh 447 ends with 1
         FAULT 447: no such case in a tree with ['T1135', 'T1150', 'T1265', 'T1268', 'T1277', 'T1278', 'T1279', 'T1309', 'T1316', 'T1323', 'T1334', 'T1385']
         FAULT nothing ran
         GO: FAILED
-MISSED (T1135) the address stays behind the CALL: go.sh 438 ends with 1
+RED    (T1135) the address stays behind the CALL: go.sh 438 ends with 1
         DIFF  438 r exit=0 out='ABCD\nABCD\n'
+              ! exit 0, expected 255
         TOTAL 6 runs, judged 6, equal 5, different 1
         GO: FAILED
 RED    (T1135) Java refuses the record with an address: go.sh 440 ends with 1
@@ -61,8 +63,9 @@ RED    (T1310) two objects have one file: go.sh 421 ends with 1
               ! file two.dat: '', expected 'second\n'
         TOTAL 6 runs, judged 6, equal 5, different 1
         GO: FAILED
-MISSED (T1334) the number without a sign is shown: go.sh 413 ends with 1
+RED    (T1334) the number without a sign is shown: go.sh 413 ends with 1
         DIFF  413-spaces r exit=0 out='M\n+012\n'
+              ! exit 0, expected 255
         TOTAL 9 runs, judged 9, equal 8, different 1
         GO: FAILED
 RED    (T1279) a missing program ends with 3: go.sh 446 ends with 1
@@ -100,5 +103,5 @@ RED    (T1323 x T1316) REPLACE changes what INCLUDE brings into the second progr
               ! output 'duty\nduty\n', expected 'duty\ntax\n'
         TOTAL 16 runs, judged 16, equal 14, different 2
         GO: FAILED
-FAULTS: 2 MISSED
+FAULTS: all red
 pool-run: sccache: Compile requests 0 Cache hits 0 Cache misses 0 Non-cacheable calls 0 
