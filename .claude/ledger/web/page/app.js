@@ -74,7 +74,7 @@ function kanban(T, S, ui) {
   const sprints = batches.filter(b => b !== ''), back = batches.includes('') ? T2.filter(t => !(t.sprint || t.batch)) : [];
   const shutS = cols.has('sprints') ? true : !opened.has('sprints') && false;
   const shutB = cols.has('backlog') ? true : !opened.has('backlog');
-  const recent = (S.archive || []).filter(t => t.state !== 'dropped' && t.end && S.now - t.end < 86400).sort((a, b) => b.end - a.end);
+  const recent = [...S.tasks, ...(S.archive || [])].filter(t => closed(t) && t.state !== 'dropped' && t.end && S.now - t.end < 86400).sort((a, b) => b.end - a.end);
   const T2 = T.filter(t => !closed(t));
   const need = () => T2;
   return `<section class="layer"><h2><button class="tw" data-toggle="sprints">${shutS ? '▸' : '▾'}</button>Sprints（冲刺）<small>${sprints.length} 个批次，${sprints.reduce((a, b) => a + T2.filter(t => (t.sprint || t.batch) === b).length, 0)} 个任务</small></h2>` +

@@ -43,6 +43,8 @@ studies/found-2026-12-30.md section 2, No. 9.
 
 - 2026-12-31 14:05 engineer: commit a7c335878 (code, tests, docs on origin/main 118f80ca7 + design a13179475); cobaltite-rules all green local incl. regenerated options_dump hashes (380 lines, only the directives/forms/PRINT()/LIST() and never-warning hashes); docs tests 11/11. Pool queue full (8 slots held by other tasks' prechecks): waiting to run the rows, guide, results and precheck.
 
+- 2026-12-31 14:18 engineer: pool i-0093: rows 45 of 989 cases green (1/1), 4 specific functions green, guide_directives 31/31, results_of_run ok (only existing programs mdr-487 and mdr-502 change; Changed-results lines in e92f280e1). precheck on i-0b8 failed when that machine shut down; rerun on i-001216566d0cecb48 (c6a.4xlarge) now.
+
 ## Affected
 
 - A late directive which has to stand first and changes nothing ran without a word and stops now (list and message in `selfcheck/T1195-guide.md`): the 52 first-line/initial directives, including `NOILCLR` and `NLS-CURRENCY-LENGTH"…"`, `NOJVMCLASSPATH` from 11.0 and 12.0 behind the first line (a program which runs on main today stops), `NOCALLMCS` and `COMS85` up to 4.0, `COMP5-BYTE-ORDER"NATIVE"` up to 2.2 Update 2. What to do: move the line before IDENTIFICATION DIVISION, or take it out.

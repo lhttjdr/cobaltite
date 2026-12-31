@@ -120,3 +120,100 @@ pool-run: t1217-plain-write starts from the build of none
    Compiling cobaltite-llvm v0.1.0 (/home/ubuntu/src/crates/cobaltite-llvm)
    Compiling cobaltite-java v0.1.0 (/home/ubuntu/src/crates/cobaltite-java)
    Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `test` profile [optimized] target(s) in 37.15s
+  Executable tests/file_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/2b5eb281580e002c/out/file_cases-2b5eb281580e002c)
+    Finished `test` profile [optimized] target(s) in 0.20s
+     Running tests/file_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/2b5eb281580e002c/out/file_cases-2b5eb281580e002c)
+
+running 1 test
+   Compiling serde_core v1.0.230
+   Compiling toml_datetime v1.1.3+spec-1.1.0
+   Compiling aho-corasick v1.1.5
+   Compiling toml_edit v0.25.21+spec-1.1.0
+   Compiling regex-automata v0.4.19
+   Compiling regex v1.13.2
+   Compiling cobaltite-plsql v0.1.0 (/home/ubuntu/src/crates/cobaltite-plsql)
+   Compiling serde v1.0.230
+   Compiling serde_json v1.0.157
+   Compiling cobaltite-rules v0.1.0 (/home/ubuntu/src/crates/cobaltite-rules)
+   Compiling postcard v1.2.0
+   Compiling cobaltite-runtime v0.1.0 (/home/ubuntu/src/crates/cobaltite-runtime)
+   Compiling cobaltite-mcs v0.1.0 (/home/ubuntu/src/crates/cobaltite-mcs)
+   Compiling cobaltite-console v0.1.0 (/home/ubuntu/src/crates/cobaltite-console)
+   Compiling cobaltite-description v0.1.0 (/home/ubuntu/src/crates/cobaltite-description)
+   Compiling cobaltite-native v0.1.0 (/home/ubuntu/src/crates/cobaltite-native)
+    Finished `dev` profile [optimized] target(s) in 6.93s
+1 of 1419 cases (COBALTITE_CASES)
+test file_cases ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 39 filtered out; finished in 19.14s
+
++ cargo test --locked --no-fail-fast -p cobaltite-java --test files_and_calls
+   Compiling proc-macro2 v1.0.107
+   Compiling serde_core v1.0.230
+   Compiling serde v1.0.230
+   Compiling quote v1.0.47
+   Compiling serde_json v1.0.157
+   Compiling syn v3.0.10
+   Compiling serde_derive v1.0.230
+   Compiling cobaltite-rules v0.1.0 (/home/ubuntu/src/crates/cobaltite-rules)
+   Compiling cobaltite-runtime v0.1.0 (/home/ubuntu/src/crates/cobaltite-runtime)
+   Compiling cobaltite-semantics v0.1.0 (/home/ubuntu/src/crates/cobaltite-semantics)
+   Compiling cobaltite-grammars v0.1.0 (/home/ubuntu/src/crates/cobaltite-grammars)
+   Compiling cobaltite-parser v0.1.0 (/home/ubuntu/src/crates/cobaltite-parser)
+   Compiling cobaltite-mcs v0.1.0 (/home/ubuntu/src/crates/cobaltite-mcs)
+   Compiling cobaltite-description v0.1.0 (/home/ubuntu/src/crates/cobaltite-description)
+   Compiling cobaltite-ir v0.1.0 (/home/ubuntu/src/crates/cobaltite-ir)
+   Compiling cobaltite-interp v0.1.0 (/home/ubuntu/src/crates/cobaltite-interp)
+   Compiling cobaltite-java v0.1.0 (/home/ubuntu/src/crates/cobaltite-java)
+    Finished `test` profile [optimized] target(s) in 12.50s
+  Executable tests/files_and_calls.rs (/home/ubuntu/t/debug/build/cobaltite-java/60a248d9f1c8ddec/out/files_and_calls-60a248d9f1c8ddec)
+    Finished `test` profile [optimized] target(s) in 0.17s
+     Running tests/files_and_calls.rs (/home/ubuntu/t/debug/build/cobaltite-java/60a248d9f1c8ddec/out/files_and_calls-60a248d9f1c8ddec)
+
+running 46 tests
+test how_programs_were_called ... ok
+test addresses_kept_of_passed_records_are_refused ... ok
+test micro_focus_entry_points_which_are_refused ... ok
+test pointer_which_is_no_number_stays ... ok
+test global_declaratives ... ok
+test external_record_of_two_programs_with_another_defaultbyte_hrcdrhcdir2l ... ok
+test call_of_a_program_not_given_hrlhlhpdf902 ... ok
+test external_file_with_one_advancing_program_ufi052_hrlhlhpdfc0e ... ok
+test class_with_declaratives_is_final ... ok
+test externals ... ok
+test unit_test_routines_outside_a_test_suite ... ok
+test options_of_files ... ok
+test declaratives ... ok
+test what_is_refused ... ok
+test unbounded_tables_end_with_the_view_of_an_external_record ... ok
+test what_it_looks_like ... ok
+test linage_counter_of_a_global_file_hrlhlhpdf40e_hrlhlhpdf40a ... ok
+test other_parameters_have_all_of_their_argument_in_external_records ... ok
+test undefined_global_and_external_reads ... ok
+test variables_which_allocate_files_of_ibm ... ok
+test calls ... ok
+test passed_indexes ... ok
+test a_short_record_of_the_program_around_gives_its_area_hrlhlhpdfc0e ... ok
+test characters_of_signed_numbers_which_are_no_digits ... ok
+test characters_which_are_no_digits_stay_in_a_group ... ok
+test edited_items_of_returning_for_ibm ... ok
+test number_of_occurrences_of_an_argument_by_reference_is_not_looked_at_hrlhlhpdf804 ... ok
+test stop_run_with_open_files_of_the_caller_hrlhlhpdfc06 ... ok
+test part_of_the_item_after_returning_hrlhlhpdf804 ... ok
+test placed_devices_and_unplaced_failures_docs_using_input ... ok
+test edited_item_of_returning_hrlhlhdpf602 ... ok
+test files ... ok
+test object_references_of_external_and_file_records_are_null_hrlhlhpdf40r ... ok
+test external_numbers_without_a_value_hrlhlhpdf409 ... ok
+test external_records_start_with_defaultbyte_hrcdrhcdir2l ... ok
+test file_records_start_with_defaultbyte_hrlhlhcpro01u052 ... ok
+test micro_focus_entry_points ... ok
+test undefined_passed_and_released ... ok
+test files_which_the_description_places_docs_using_input ... ok
+test values_and_returning ... ok
+test subscript_of_the_item_after_returning_ansi_1985_iv_18 ... ok
+test undefined_rest_of_area ... ok
+test examples_of_the_guide_on_calls_in_java_hrlhlhpdf409_hrlhlhpdf804 ... ok
+test length_of_the_part_after_returning_hrlhlhpdf804 ... ok
+test argument_out_of_range_which_the_program_does_not_use_hrlhlhpdf804 ... ok
