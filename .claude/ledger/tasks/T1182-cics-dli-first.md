@@ -2,7 +2,7 @@
 id: T1182
 title: "CICS and DL/I: long TS queue names stop, updates of DL/I give DJ, a generic browse loses records"
 short: "CICS 长队列名停止；DL/I 更新和部分键浏览出错"
-state: doing
+state: merge-queue
 priority: medium
 size: M
 estimate_h: 4.5
@@ -102,3 +102,4 @@ Code loop resubmitted 2026-12-31 14:29: branch t1182-cics-dli at 8b34dabef, base
 Round 2 (returned 14:40): commit 320431721 adds DLI-217 (GHU, GHN, EXEC DLI GHU), CDL-174 RESETBR at 0, the known limit on X'FF' in a browse, design and guide words. precheck.log against 8b34dabef ok on 320431721 (46 rules tests; no code changed). Session 14:31-14:51 ended in a pause; resumed 14:55.
 - 2026-12-31 15:09 resubmitted 320431721; tests.log (cics_cases 5, dli_cases 10) and precheck.log green. Time: 2026-12-31 14:31 → 14:51 (20 min) and 14:55 → 15:09 (14 min).
 - 2026-12-31 15:11 → 15:19 unit loop: guide sentence (1b25f7555), precheck against 118f80ca7 ok on 1b25f7555 (selfcheck/T1182-logs/unit.log); submitted (8 min).
+- 2026-12-31 15:25 pm: unit PASSED (1b25f7555); next window after 306. The integration of that window must show green: cli unspecified, rules, user_rules, policy_of_file, java_names; java descriptions; interp cics_options; parser diagrams; three_ways of interp cics.rs.

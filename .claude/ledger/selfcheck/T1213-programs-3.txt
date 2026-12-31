@@ -20,6 +20,7 @@ The programs of the rows DBL-109 to 125, in the format of apps/cobaltite-cli/tes
 --- out
 2
 --- check
+--- statements 11 12 13
 KINDS CT
 
 === DBL-110 a debugging line with REPLACE between the clause and OBJECT-COMPUTER is a comment (RM/COBOL 12 Language Reference, pp. 31, 32: "debugging lines before the OBJECT-COMPUTER paragraph will be compiled only if the D Compile Command Option ... is specified")
@@ -40,6 +41,7 @@ KINDS CT
 D
 1
 --- check
+--- statements 8 9 10
 KINDS CT
 
 === DBL-111 a wrong statement on such a line, in each of two programs of a file; the lines behind OBJECT-COMPUTER are text (RM/COBOL 12 Language Reference, pp. 31, 32: "debugging lines before the OBJECT-COMPUTER paragraph will be compiled only if the D Compile Command Option ... is specified")
@@ -72,6 +74,7 @@ KINDS CT
 D
 1
 --- check
+--- statements 8 9 10 19 20 21
 KINDS CTCT
 
 === DBL-112 DBL-110: with the clause the line is text there too (ours: the page allows such lines only behind OBJECT-COMPUTER, and tells of none which is a comment with the clause; HRLHLHPDF203, HRLHLHDEBU01S004 (ED 2.1 en); X3.23-1985, VI-141; Enterprise COBOL 6.5 Language Reference, PDF page 150; GnuCOBOL measured: design/debugging-lines.md, cobc 3.2)
@@ -92,6 +95,7 @@ KINDS CTCT
 D
 2
 --- check
+--- statements 8 9 10
 KINDS TT
 
 === DBL-113 DBL-110 without OBJECT-COMPUTER: there is no paragraph which the line stands before, so it is text (RM/COBOL 12 Language Reference, pp. 31, 32, 61)
@@ -111,6 +115,7 @@ KINDS TT
 D
 2
 --- check
+--- statements 7 8 9
 KINDS TT
 
 === DBL-114 OBJECT-COMPUTER itself on a debugging line: it and the line behind it are text (RM/COBOL 12 Language Reference, pp. 31, 32, 61)
@@ -131,6 +136,7 @@ KINDS TT
 D
 2
 --- check
+--- statements 8 9 10
 KINDS TTT
 
 === DBL-115 DBL-114 with the REPLACE before that line, and a comment line between: the REPLACE is a comment (RM/COBOL 12 Language Reference, pp. 31, 32: "debugging lines before the OBJECT-COMPUTER paragraph will be compiled only if the D Compile Command Option ... is specified")
@@ -152,6 +158,7 @@ KINDS TTT
 D
 1
 --- check
+--- statements 9 10 11
 KINDS CTT
 
 === DBL-116 DBL-110 with OBJECT-COMPUTER in a copybook: valid, and not done yet (RM/COBOL 12 Language Reference, pp. 31, 32: "debugging lines before the OBJECT-COMPUTER paragraph will be compiled only if the D Compile Command Option ... is specified")
@@ -266,6 +273,7 @@ KINDS C
 A
 1
 --- check
+--- statements 7 8 9
 KINDS TT
 
 === DBL-121 OBJECT-COMPUTER in a copybook whose COPY is on a debugging line: that is the paragraph itself, and nothing stands before it (RM/COBOL 12 Language Reference, pp. 31, 32, 61; ours: words which such a COPY brings are on a debugging line (p. 47))
@@ -287,6 +295,7 @@ KINDS TT
 D
 1
 --- check
+--- statements 7 8 9
 KINDS TT
 
 === DBL-122 REPLACE takes the clause away, and the only debugging line is a COPY (ours: as DBL-063)
@@ -372,3 +381,10 @@ KINDS CT
 --- check
 a.cbl:the debugging line in line 4 stands before WITH DEBUGGING MODE of its program, and is read as a comment: put it behind the clause, as the manual does not tell what such a line before it is
 KINDS CT
+
+CHANGES of programs which are there:
+DBL-052  dialects MF IBM ISO:1985 (RM is DBL-109)
+DBL-044  --- status 0 in place of --- stops; --- out 8        (told and check stay)
+DBL-045  --- status 0 in place of --- stops; --- out 2
+DBL-054  --- status 0 in place of --- stops; --- out D1 / 2 (two lines)
+DBL-062  --- status 0 in place of --- stops; --- out D1 / 1 (two lines)
