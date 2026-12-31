@@ -70,10 +70,14 @@ for pat in ('tasks/*.md', 'tasks/done/*.md'):
         t = f('id') or os.path.basename(p).split('-')[0]
         if not t.startswith('T'):
             continue
+        ph = [x.strip().strip('[]\" ') for x in f('phases').split(',') if x.strip().strip('[]\" ')]
         info[t] = dict(parent=(f('parent') or f('epic')), split=(f('split_at') or 'design'),
-                       title=(f('short') or f('title'))[:70], state=norm(f('state') or ''), est=f('estimate_h'))
+                       title=(f('short') or f('title'))[:70], state=norm(f('state') or ''), est=f('estimate_h'),
+                       phases=ph or None)
 PH = [('study', '1', '调查'), ('design', '2', '设计'), ('code', '3', '实装'), ('unit', '4', '测试')]
 PNUM = {'study': '1', 'design': '2', 'code': '3', 'unit': '4'}
+PNAME = {'study': '调查', 'design': '设计', 'code': '实装', 'unit': '测试', 'research': '研究', 'write': '撰写',
+         'review': '审校', 'plan': '计划', 'do': '执行', 'verify': '验证', 'report': '报告'}
 open_ids = sorted(t for t, v in info.items() if v['state'] not in ('done', 'dropped'))
 incl = set(open_ids)
 for t in open_ids:
@@ -95,11 +99,14 @@ def emit(t, depth):
     seen.add(t)
     v = info[t]
     rows.append((t, parent_node(t), 'task', v['title'], v['state'], '', v['est'] or '', depth))
-    for k, num, name in PH:
-        st, who, ret = step_state(t, k)
+    phases = v.get('phases') or ['study', 'design', 'code', 'unit']
+    for i, k in enumerate(phases, 1):
+        num = PNUM.get(k) or str(i)
+        name = PNAME.get(k, k)
+        st, who, ret = step_state(t, k) if k in PNUM else ('todo', '', 0)
         pst = {'done': 'done', 'doing': 'doing'}.get(st, 'todo')
         rows.append((f"{t}.{num}", t, 'phase', name, pst, who, '', depth + 1))
-        for c in sorted(c for c in open_ids if info[c]['parent'] == t and info[c]['split'] == k):
+        for c in sorted(c for c in open_ids if info[c]['parent'] == t and (info[c]['split'] == k or (k not in PNUM and info[c]['split'] == 'design'))):
             emit(c, depth + 2)
 
 for t in sorted(t for t in incl if info[t]['state'] not in ('done', 'dropped') and parent_node(t) == ''):

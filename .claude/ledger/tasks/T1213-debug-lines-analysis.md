@@ -10,7 +10,7 @@ depends: []
 claims: []
 progress: 75
 batch: 303
-updated: 2026-12-31 13:05
+updated: 2026-12-31 14:07
 branch: t1213-debugging
 worktree: koopa-rs-t1213-debugging
 kind: code
@@ -54,3 +54,4 @@ OLC-082. A valid program gets 'problem: X is not defined', and the graph lacks t
 ## Notes for others
 
 - For the batch with T0614 (Hitachi runs): once both are merged, `run` takes debugging lines of a program with the clause as comments (Hitachi reach is Nothing), and only check, lint, the editor and analyze tell it (T3). Today no Hitachi program runs, so nothing is silent now. Whoever is merged second needs a row for it, and a decision whether `run` tells it.
+- 2026-12-31 14:07: first pool run (branch+merge, old cases, machine i-0093...) found red tests: interp test expected old W4 words (fixed); debugging_lines_cases 15 faults: 3 ISO cases used GOBACK a statement ISO 1985 lacks (EXIT PROGRAM now); 5 Hitachi message expectations short and DBL-060 missing X/P1 findings (guide x3, rows, cases fixed); class-first and FUNCTION-ID Java known not yet (columns no, `--- not yet` per way in the test; DBL-060); a_base test changed manifest version only, not unit key (now mutates key). Design rows DBL-025/026/037/043/060/077/095/096 updated. Waiting for the old run to end to rerun changed tests, timing figure, commit and precheck.
