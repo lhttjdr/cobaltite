@@ -5,3 +5,4 @@ pool-run: took i-02bb2d3df670dd040: emptiest of 1: load 87 of 96, 4 runs
 pool-run: b309des2 starts from the build of none
 it311/show466.sh: line 1: /home/ubuntu/t/debug/cobaltite: No such file or directory
 exit 127
+    Finished `dev` profile [optimized] target(s) in 15.50s

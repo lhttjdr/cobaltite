@@ -17,6 +17,8 @@ claims: [crates/cobaltite-parser/, crates/cobaltite-graph/]
 
 ## Log
 
+- 2027-01-01 08:36 feasibility-checker: study PASS, points 1 to 8 of studies/T1395.md "Feasibility" binding. 648 of 648 sources give one id; golden full 0 differ. A2 refuted: with the grammar alone a program behind a missing INCLUDE runs without a word (point 1). `format` moves IDENTIFICATION DIVISION to column 12 behind a COPY, today already (point 6). T1390 first. New estimate 6 h. Open: 73 against 74 result lines of the crate tests, NIST compiled and Java, three_ways.
+
 - 2027-01-01 07:04 runtime-engineer: study in studies/T1395.md, 648 sources tried. Wider than the brief: the CALL to PB is lost too, PB without IDENTIFICATION DIVISION is not there at all and nothing says so, and an INCLUDE in front loses all that follows. M, about 5 h, a change of the grammar.
 
 - 2027-01-01 05:04 runtime-engineer (read only, on t1306 b0271d34d; nothing tried for this task): **the search of T1306 does not answer it.** It decides where an edge `COPIES` starts and which statements are listed; the program PROGRAM and the nesting stay, and with them the id.
@@ -29,7 +31,7 @@ claims: [crates/cobaltite-parser/, crates/cobaltite-graph/]
 ## Time
 
 - 2027-01-01 07:00 → 2027-01-01 07:04 runtime-engineer (study)
-- 2027-01-01 07:04 → (open) feasibility-checker
+- 2027-01-01 07:04 → 2027-01-01 08:36 feasibility-checker (much of it waiting for the pool)
 
 ## Result
 
