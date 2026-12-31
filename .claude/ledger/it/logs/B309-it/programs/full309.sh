@@ -11,7 +11,7 @@ git merge-base --is-ancestor "$speed" batch308 || no "batch308 does not have $1"
 git merge-base --is-ancestor batch308 HEAD || no "batch309 does not have the tip of batch308: join it first"
 git diff --quiet "$(git merge-base main HEAD)" main -- . ':!.claude' || no "main has changes outside of .claude which batch309 does not have"
 [ -z "$(git status --porcelain)" ] || no "the worktree is not clean"
-tools/dev/precheck.sh --no-tests main || no "precheck.sh --no-tests main is red"
+tools/dev/precheck.sh --no-tests --batch main || no "precheck.sh --no-tests --batch main is red"
 [ -z "$(git status --porcelain)" ] || no "the precheck changed the worktree"
 echo "tree=$(git rev-parse 'HEAD^{tree}') tip=$(git rev-parse --short=10 HEAD)"
 before=$(readlink ~/.cobaltite/logs/pm-latest)

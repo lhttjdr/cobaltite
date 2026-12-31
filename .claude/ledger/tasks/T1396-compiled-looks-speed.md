@@ -1,0 +1,29 @@
+---
+id: T1396
+title: "Speed of compiled programs with memory that has no value yet: 14.5 % slower since T1125 (delivery 308)"
+short: "编译后的程序：内存没赋过值时慢 14.5%，要降下来"
+state: doing
+priority: high
+size: S
+estimate_h: 2
+owner: runtime-engineer
+worktree: koopa-rs-b308-speed
+branch: b308-speed-compiled
+depends: [T1125]
+claims: [crates/cobaltite-llvm/, crates/cobaltite-native/]
+---
+
+## Brief
+
+- Loop on new memory, compiled: 307 3.148 s, 308 3.606 s (+14.5 %, bound 5 %). Script: it/logs/B308-it/time/time308.py.
+- Cause: T1125 emits an "is it there" look (cbl_ask, cbl_asked) at 3 places of the loop, and inside it the subscripts are computed by calls of the runtime, not in line.
+- Way: leave out the pair and keep in-line subscripts where finding the place cannot fail but through the "absent" branch (literal or binary subscripts); the null pointer of a LINKAGE table checked for itself. No behaviour changes.
+- Done: at most 5 % over 307, better 2 %, both loops; object tests, checks tables, three_ways; review.
+
+## Log
+
+## Time
+
+## Result
+
+## Notes for others
