@@ -1,0 +1,15 @@
+OSError: [Errno 122] Disk quota exceeded
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "/tmp/T1276-design/run_rows.py", line 34, in <module>
+    rows.append(('SHS-179','GC+ACU','spaces','--dialect GC --rules GC,GC+ACU', prog(pathlib.Path('shs179.cbl'), "identification division.\nprogram-id. M.\ndata division.\nworking-storage section.\n01 a pic x(4) value 'abcd'.\n01 r redefines a pic x(6).\nprocedure division.\nif r(5:2) = x\"0000\" display 'ZERO' upon sysout else if r(5:2) = spaces display 'SPACES' upon sysout else display 'OTHER' upon sysout end-if end-if\ngoback.\n")))
+                                                                               ~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/T1276-design/run_rows.py", line 8, in prog
+    def prog(p, content): (D/p.name).write_text(content); return p
+                          ~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^
+  File "/usr/lib/python3.14/pathlib/__init__.py", line 809, in write_text
+    with self.open(mode='w', encoding=encoding, errors=errors, newline=newline) as f:
+         ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+OSError: [Errno 122] Disk quota exceeded

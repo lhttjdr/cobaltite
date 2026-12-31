@@ -22,14 +22,15 @@ elementary / function counter	PERFORM UNTIL single and AND/OR/NOT	one activation
 elementary / function counter	PERFORM VARYING ... UNTIL TEST BEFORE and WITH TEST AFTER	one activation per test	MF default	default	run, compiled	MUF-071, MUF-108
 elementary	PERFORM VARYING target / FROM / BY and PERFORM TIMES	refused before run	MF default	default	check, run, compiled	MUF-283
 elementary (TRUE subject)	EVALUATE WHEN condition, second WHEN	reached only when earlier WHEN fails	MF default	default	run, compiled	MUF-249
-elementary / TRUE, FALSE, ANY objects	EVALUATE TRUE / FALSE subject, condition objects	runs	MF default	default	run, compiled	MUF-249
+elementary / TRUE, FALSE, ANY objects	EVALUATE TRUE / FALSE / condition subject, condition objects; ANY exempt from swap	runs, ANY matches under FALSE and condition subject	MF default	default	run, compiled	MUF-249
+elementary / partial-expression object under non-value subject	EVALUATE TRUE / FALSE / condition subject WHEN = 1 ...	refused with a value cannot be compared with a condition	MF default	default	check, run, compiled	MUF-249
 elementary / FALSE subject	EVALUATE FALSE with condition object and function	runs, object targets swapped	MF default	default	run, compiled	MUF-249
 elementary / WHEN OTHER, bodyless WHEN groups, last WHEN without statements	EVALUATE	runs as today; last WHEN without statements is the error today	MF default	default	run, compiled	MUF-249
 elementary / partial-expression condition objects	EVALUATE value subject WHEN = 1 OR f (X), IS NUMERIC, POSITIVE, NOT NUMERIC	runs, split at AND/OR/NOT; sign/class as today	MF default	default	run, compiled	MUF-250, MUF-249
 elementary numeric item / pure function	EVALUATE value subject, two WHENs	runs, no point (subject once)	MF default, VC 2.3 U2, VC 12.0	default	run, compiled	MUF-250
 elementary numeric item / pure function	EVALUATE value object, second WHEN reached	runs	MF default, VC 2.3 U2, VC 12.0	default	run, compiled	MUF-250
 elementary numeric item / pure function with INITIALIZE R or PERFORM	EVALUATE value subject, value object behind matching WHEN	runs, computes_only accepted	MF default	default	run, compiled	MUF-250, MUF-287
-elementary / item subject changed by later WHEN	EVALUATE A WHEN change (A) / X + 1 WHEN ... WHEN show (X)	subject held once before first WHEN	MF default	default	run, compiled	MUF-250
+elementary / item, part or expression subject changed by later WHEN	EVALUATE A WHEN change (A) / A (1:2) WHEN ... WHEN show (X) / X + 1 WHEN ... WHEN show (X)	subject (item, part, expression) held once before first WHEN	MF default	default	run, compiled	MUF-250
 elementary / arithmetic-expression subject with function	EVALUATE value subject	runs, subject held once	MF default	default	run, compiled	MUF-250
 elementary / condition subject with function	EVALUATE condition subject	runs, subject evaluated once	MF default	default	run, compiled	MUF-249, MUF-269
 elementary numeric item / impure function, first WHEN matches	EVALUATE value subject, two WHENs	runs, one activation	MF default	default	run, compiled	MUF-270

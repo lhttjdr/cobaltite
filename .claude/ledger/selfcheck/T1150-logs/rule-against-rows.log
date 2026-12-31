@@ -232,3 +232,15 @@ DONE
 -- none 24
 IN S
 DONE
+## appended round 3: new forms under the model (platform unix, level 16, program-names same-case-outside unless noted)
+-- MAPNAME: $set mapname only (no CASE), model CASE, CALL "sub-1": sub-1 N=1 (sub01)
+-- MAPNAME: $set mapname only, model CASE, CALL "SUB-1": read; joined tree with CASE names as written maps to SUB01 and the run ends there is no program "SUB01"; this binary pre-CASE-names gives sub-1 N=1 so it does not model it
+-- MAPNAME: today NOCASE (no CASE), CALL "sub-1" and CALL "SUB-1" each alone: sub-1 N=1 each (reviewer probe in one program: N=1, N=2)
+-- AS name S2 AS "EXTY", CALL "EXTY" and CALL "exty", model CASE:
+EXTY found
+none
+exit=0
+-- call prototype / program prototype pp AS "sub": read, main binary has the pre-CASE-names UCA082; the CASE names design gives prototype f counts for "f" only, pp AS "sub" calls sub; CALLS-1792 covers FOLD/NOCASE; default CASE names are as written
+-- entryCallback active default (no $set case), program sub, name "SUB", model CASE: 000 (active false), the same as with CASE written; finalize likewise (read, clntr01/clntr05)
+-- WHENEVER ... DO CALL: interp test whenever_do_call_settles_the_letters_of_a_name_hrcdrhcdir1r_hrlhlhclanu005 writes $set case and runs interp only; the design adds a case with Settings platform unix and no $set case there; call_cases cannot run Pro*COBOL; compiled/java read; check/lint/graph none (not covered)
+-- TRUNCCALLNAME: read; with default CASE as with CASE written: CALLS-1330 refused before run, CALLS-1331 finds the cut name or is refused as without CASE

@@ -1,63 +1,63 @@
 what	where	state	dialect/level/platform	way	rows
-CALL literal in other letters	default by level/platform	NOCASE	level 12 UNIX	run	MDR-629; CALLS-251
-CALL literal in other letters	default by level/platform	NOCASE	level 12 UNIX	compiled	MDR-629; CALLS-251
-CALL literal in other letters	default by level/platform	NOCASE	level 12 UNIX	java	MDR-629; CALLS-251
+CALL literal in other letters	default by level/platform	NOCASE	level 12 UNIX	run	MDR-629
+CALL literal in other letters	default by level/platform	NOCASE	level 12 UNIX	compiled	MDR-629
+CALL literal in other letters	default by level/platform	NOCASE	level 12 UNIX	java	MDR-629
 CALL literal in other letters	default by level/platform	NOCASE	level 12 UNIX	check/lint/graph	none: NOCASE there; existing rows cover NOCASE (NOCASE unchanged)
 CALL literal in other letters	default by level/platform	NOCASE	level 12 UNIX	dataflow	none: NOCASE there; existing rows cover NOCASE (NOCASE unchanged)
 CALL literal in other letters	default by level/platform	NOCASE	level 12 UNIX	find/export/SCP003/SCP004/language server	none: NOCASE there; existing rows cover NOCASE (NOCASE unchanged)
 CALL literal in other letters	default by level/platform	NOCASE	level 12 UNIX	options dump/hashes	none: regenerated on the joined tree by the dump test (design page step 5)
-CALL literal in other letters	default by level/platform	NOCASE (no page of CASE; release notes searched)	level 13 UNIX	run	MDR-630; CALLS-251
-CALL literal in other letters	default by level/platform	NOCASE (no page of CASE; release notes searched)	level 13 UNIX	compiled	MDR-630; CALLS-251
-CALL literal in other letters	default by level/platform	NOCASE (no page of CASE; release notes searched)	level 13 UNIX	java	MDR-630; CALLS-251
+CALL literal in other letters	default by level/platform	NOCASE (no page of CASE; release notes searched)	level 13 UNIX	run	MDR-630
+CALL literal in other letters	default by level/platform	NOCASE (no page of CASE; release notes searched)	level 13 UNIX	compiled	MDR-630
+CALL literal in other letters	default by level/platform	NOCASE (no page of CASE; release notes searched)	level 13 UNIX	java	MDR-630
 CALL literal in other letters	default by level/platform	NOCASE (no page of CASE; release notes searched)	level 13 UNIX	check/lint/graph	none: NOCASE there; existing rows cover NOCASE (NOCASE unchanged)
 CALL literal in other letters	default by level/platform	NOCASE (no page of CASE; release notes searched)	level 13 UNIX	dataflow	none: NOCASE there; existing rows cover NOCASE (NOCASE unchanged)
 CALL literal in other letters	default by level/platform	NOCASE (no page of CASE; release notes searched)	level 13 UNIX	find/export/SCP003/SCP004/language server	none: NOCASE there; existing rows cover NOCASE (NOCASE unchanged)
 CALL literal in other letters	default by level/platform	NOCASE (no page of CASE; release notes searched)	level 13 UNIX	options dump/hashes	none: regenerated on the joined tree by the dump test (design page step 5)
-CALL literal in other letters	default by level/platform	NOCASE (rhcdir1r, REUZE Developer 6.0d)	level 14 UNIX	run	MDR-629; CALLS-251
-CALL literal in other letters	default by level/platform	NOCASE (rhcdir1r, REUZE Developer 6.0d)	level 14 UNIX	compiled	MDR-629; CALLS-251
-CALL literal in other letters	default by level/platform	NOCASE (rhcdir1r, REUZE Developer 6.0d)	level 14 UNIX	java	MDR-629; CALLS-251
+CALL literal in other letters	default by level/platform	NOCASE (rhcdir1r, REUZE Developer 6.0d)	level 14 UNIX	run	MDR-629
+CALL literal in other letters	default by level/platform	NOCASE (rhcdir1r, REUZE Developer 6.0d)	level 14 UNIX	compiled	MDR-629
+CALL literal in other letters	default by level/platform	NOCASE (rhcdir1r, REUZE Developer 6.0d)	level 14 UNIX	java	MDR-629
 CALL literal in other letters	default by level/platform	NOCASE (rhcdir1r, REUZE Developer 6.0d)	level 14 UNIX	check/lint/graph	none: NOCASE there; existing rows cover NOCASE (NOCASE unchanged)
 CALL literal in other letters	default by level/platform	NOCASE (rhcdir1r, REUZE Developer 6.0d)	level 14 UNIX	dataflow	none: NOCASE there; existing rows cover NOCASE (NOCASE unchanged)
 CALL literal in other letters	default by level/platform	NOCASE (rhcdir1r, REUZE Developer 6.0d)	level 14 UNIX	find/export/SCP003/SCP004/language server	none: NOCASE there; existing rows cover NOCASE (NOCASE unchanged)
 CALL literal in other letters	default by level/platform	NOCASE (rhcdir1r, REUZE Developer 6.0d)	level 14 UNIX	options dump/hashes	none: regenerated on the joined tree by the dump test (design page step 5)
-CALL literal in other letters	default by level/platform	NOCASE (no page of CASE; D-B)	level 15 UNIX	run	MDR-630; CALLS-251
-CALL literal in other letters	default by level/platform	NOCASE (no page of CASE; D-B)	level 15 UNIX	compiled	MDR-630; CALLS-251
-CALL literal in other letters	default by level/platform	NOCASE (no page of CASE; D-B)	level 15 UNIX	java	MDR-630; CALLS-251
+CALL literal in other letters	default by level/platform	NOCASE (no page of CASE; D-B)	level 15 UNIX	run	MDR-630
+CALL literal in other letters	default by level/platform	NOCASE (no page of CASE; D-B)	level 15 UNIX	compiled	MDR-630
+CALL literal in other letters	default by level/platform	NOCASE (no page of CASE; D-B)	level 15 UNIX	java	MDR-630
 CALL literal in other letters	default by level/platform	NOCASE (no page of CASE; D-B)	level 15 UNIX	check/lint/graph	none: NOCASE there; existing rows cover NOCASE (NOCASE unchanged)
 CALL literal in other letters	default by level/platform	NOCASE (no page of CASE; D-B)	level 15 UNIX	dataflow	none: NOCASE there; existing rows cover NOCASE (NOCASE unchanged)
 CALL literal in other letters	default by level/platform	NOCASE (no page of CASE; D-B)	level 15 UNIX	find/export/SCP003/SCP004/language server	none: NOCASE there; existing rows cover NOCASE (NOCASE unchanged)
 CALL literal in other letters	default by level/platform	NOCASE (no page of CASE; D-B)	level 15 UNIX	options dump/hashes	none: regenerated on the joined tree by the dump test (design page step 5)
 CALL literal in other letters	default by level/platform	CASE	level 16 UNIX	run	MDR-631
-CALL literal in other letters	default by level/platform	CASE	level 16 UNIX	compiled	MDR-631; CALLS-251
-CALL literal in other letters	default by level/platform	CASE	level 16 UNIX	java	MDR-631; CALLS-251
+CALL literal in other letters	default by level/platform	CASE	level 16 UNIX	compiled	MDR-631
+CALL literal in other letters	default by level/platform	CASE	level 16 UNIX	java	MDR-631
 CALL literal in other letters	default by level/platform	CASE	level 16 UNIX	check/lint/graph	GRF-143; GRF-144
 CALL literal in other letters	default by level/platform	CASE	level 16 UNIX	dataflow	GRF-146
 CALL literal in other letters	default by level/platform	CASE	level 16 UNIX	find/export/SCP003/SCP004/language server	GRF-145
 CALL literal in other letters	default by level/platform	CASE	level 16 UNIX	options dump/hashes	none: regenerated on the joined tree by the dump test (design page step 5)
 CALL literal in other letters	default by level/platform	CASE	level 17 UNIX	run	MDR-632
-CALL literal in other letters	default by level/platform	CASE	level 17 UNIX	compiled	MDR-632; CALLS-251
-CALL literal in other letters	default by level/platform	CASE	level 17 UNIX	java	MDR-632; CALLS-251
+CALL literal in other letters	default by level/platform	CASE	level 17 UNIX	compiled	MDR-632
+CALL literal in other letters	default by level/platform	CASE	level 17 UNIX	java	MDR-632
 CALL literal in other letters	default by level/platform	CASE	level 17 UNIX	check/lint/graph	GRF-143; GRF-144
 CALL literal in other letters	default by level/platform	CASE	level 17 UNIX	dataflow	GRF-146
 CALL literal in other letters	default by level/platform	CASE	level 17 UNIX	find/export/SCP003/SCP004/language server	GRF-145
 CALL literal in other letters	default by level/platform	CASE	level 17 UNIX	options dump/hashes	none: regenerated on the joined tree by the dump test (design page step 5)
 CALL literal in other letters	default by level/platform	CASE	level 18 UNIX	run	MDR-633
-CALL literal in other letters	default by level/platform	CASE	level 18 UNIX	compiled	MDR-633; CALLS-251
-CALL literal in other letters	default by level/platform	CASE	level 18 UNIX	java	MDR-633; CALLS-251
+CALL literal in other letters	default by level/platform	CASE	level 18 UNIX	compiled	MDR-633
+CALL literal in other letters	default by level/platform	CASE	level 18 UNIX	java	MDR-633
 CALL literal in other letters	default by level/platform	CASE	level 18 UNIX	check/lint/graph	GRF-143; GRF-144
 CALL literal in other letters	default by level/platform	CASE	level 18 UNIX	dataflow	GRF-146
 CALL literal in other letters	default by level/platform	CASE	level 18 UNIX	find/export/SCP003/SCP004/language server	GRF-145
 CALL literal in other letters	default by level/platform	CASE	level 18 UNIX	options dump/hashes	none: regenerated on the joined tree by the dump test (design page step 5)
 CALL literal in other letters	default by level/platform	CASE	level 24 UNIX	run	MDR-634
-CALL literal in other letters	default by level/platform	CASE	level 24 UNIX	compiled	MDR-634; CALLS-251
-CALL literal in other letters	default by level/platform	CASE	level 24 UNIX	java	MDR-634; CALLS-251
+CALL literal in other letters	default by level/platform	CASE	level 24 UNIX	compiled	MDR-634
+CALL literal in other letters	default by level/platform	CASE	level 24 UNIX	java	MDR-634
 CALL literal in other letters	default by level/platform	CASE	level 24 UNIX	check/lint/graph	GRF-143; GRF-144
 CALL literal in other letters	default by level/platform	CASE	level 24 UNIX	dataflow	GRF-146
 CALL literal in other letters	default by level/platform	CASE	level 24 UNIX	find/export/SCP003/SCP004/language server	GRF-145
 CALL literal in other letters	default by level/platform	CASE	level 24 UNIX	options dump/hashes	none: regenerated on the joined tree by the dump test (design page step 5)
-CALL literal in other letters	default by level/platform	CASE	MF alone UNIX	run	MDR-635
-CALL literal in other letters	default by level/platform	CASE	MF alone UNIX	compiled	MDR-635; CALLS-251
-CALL literal in other letters	default by level/platform	CASE	MF alone UNIX	java	MDR-635; CALLS-251
+CALL literal in other letters	default by level/platform	CASE	MF alone UNIX	run	MDR-635; CALLS-251
+CALL literal in other letters	default by level/platform	CASE	MF alone UNIX	compiled	MDR-635
+CALL literal in other letters	default by level/platform	CASE	MF alone UNIX	java	MDR-635
 CALL literal in other letters	default by level/platform	CASE	MF alone UNIX	check/lint/graph	GRF-143; GRF-144
 CALL literal in other letters	default by level/platform	CASE	MF alone UNIX	dataflow	GRF-146
 CALL literal in other letters	default by level/platform	CASE	MF alone UNIX	find/export/SCP003/SCP004/language server	GRF-145
@@ -139,15 +139,15 @@ CALL literal in other letters	default by level/platform	family guard / other dia
 CALL literal in other letters	default by level/platform	family guard / other dialect	ACUCOBOL-GT with rules MF UNIX	run	MDR-638
 CALL literal in other letters	default by level/platform	family guard / other dialect	ACUCOBOL-GT with rules MF UNIX	compiled	none: read; same Settings::new, family guard
 CALL literal in other letters	default by level/platform	family guard / other dialect	ACUCOBOL-GT with rules MF UNIX	java	none: read; same Settings::new, family guard
-CALL literal in other letters	default by level/platform	family guard / other dialect	ACUCOBOL-GT with rules MF UNIX	check/lint/graph	GRF-143; GRF-144
+CALL literal in other letters	default by level/platform	family guard / other dialect	ACUCOBOL-GT with rules MF UNIX	check/lint/graph	none: no row/test of ACU under default CASE for check/lint/graph; GRF-143 is MF rules only
 CALL literal in other letters	default by level/platform	family guard / other dialect	ACUCOBOL-GT with rules MF UNIX	dataflow	GRF-146
 CALL literal in other letters	default by level/platform	family guard / other dialect	ACUCOBOL-GT with rules MF UNIX	find/export/SCP003/SCP004/language server	GRF-145
 CALL item in other letters	MF default CASE on UNIX (level 16 or MF alone)	CASE	MF:LEVEL-16 + platform unix	run	CALLS-1771
 CALL item in other letters	MF default CASE on UNIX (level 16 or MF alone)	CASE	MF:LEVEL-16 + platform unix	compiled	CALLS-1771
 CALL item in other letters	MF default CASE on UNIX (level 16 or MF alone)	CASE	MF:LEVEL-16 + platform unix	java	CALLS-1771
 CALL item in other letters	MF default CASE on UNIX (level 16 or MF alone)	CASE	MF:LEVEL-16 + platform unix	check	GRF-143; GRF-144
-CALL item in other letters	MF default CASE on UNIX (level 16 or MF alone)	CASE	MF:LEVEL-16 + platform unix	lint	GRF-143; GRF-144
-CALL item in other letters	MF default CASE on UNIX (level 16 or MF alone)	CASE	MF:LEVEL-16 + platform unix	graph	GRF-143; GRF-144
+CALL item in other letters	MF default CASE on UNIX (level 16 or MF alone)	CASE	MF:LEVEL-16 + platform unix	lint	GRF-144
+CALL item in other letters	MF default CASE on UNIX (level 16 or MF alone)	CASE	MF:LEVEL-16 + platform unix	graph	GRF-144
 CANCEL in other letters	MF default CASE on UNIX (level 16 or MF alone)	CASE	MF:LEVEL-16 + platform unix	run	CALLS-1772
 CANCEL in other letters	MF default CASE on UNIX (level 16 or MF alone)	CASE	MF:LEVEL-16 + platform unix	compiled	CALLS-1772
 CANCEL in other letters	MF default CASE on UNIX (level 16 or MF alone)	CASE	MF:LEVEL-16 + platform unix	java	CALLS-1772
@@ -181,9 +181,9 @@ contained program in other letters	MF default CASE on UNIX (level 16 or MF alone
 entryCallback active/finalize in other letters	MF default CASE on UNIX (level 16 or MF alone)	CASE	MF:LEVEL-16 + platform unix	run	CALLS-1775
 entryCallback active/finalize in other letters	MF default CASE on UNIX (level 16 or MF alone)	CASE	MF:LEVEL-16 + platform unix	compiled	CALLS-1775
 entryCallback active/finalize in other letters	MF default CASE on UNIX (level 16 or MF alone)	CASE	MF:LEVEL-16 + platform unix	java	CALLS-1775
-entryCallback active/finalize in other letters	MF default CASE on UNIX (level 16 or MF alone)	CASE	MF:LEVEL-16 + platform unix	check	GRF-143
-entryCallback active/finalize in other letters	MF default CASE on UNIX (level 16 or MF alone)	CASE	MF:LEVEL-16 + platform unix	lint	GRF-143
-entryCallback active/finalize in other letters	MF default CASE on UNIX (level 16 or MF alone)	CASE	MF:LEVEL-16 + platform unix	graph	GRF-143
+entryCallback active/finalize in other letters	MF default CASE on UNIX (level 16 or MF alone)	CASE	MF:LEVEL-16 + platform unix	check	none: no row/test for this form in check/lint/graph (GRF-143/144 cover CALL sub/SUB and item only)
+entryCallback active/finalize in other letters	MF default CASE on UNIX (level 16 or MF alone)	CASE	MF:LEVEL-16 + platform unix	lint	none: no row/test for this form in check/lint/graph (GRF-143/144 cover CALL sub/SUB and item only)
+entryCallback active/finalize in other letters	MF default CASE on UNIX (level 16 or MF alone)	CASE	MF:LEVEL-16 + platform unix	graph	none: no row/test for this form in check/lint/graph (GRF-143/144 cover CALL sub/SUB and item only)
 file without PROGRAM-ID, name as written	MF default CASE on UNIX (level 16 or MF alone)	CASE	MF:LEVEL-16 + platform unix	run	CALLS-1776
 file without PROGRAM-ID, name as written	MF default CASE on UNIX (level 16 or MF alone)	CASE	MF:LEVEL-16 + platform unix	compiled	CALLS-1776
 file without PROGRAM-ID, name as written	MF default CASE on UNIX (level 16 or MF alone)	CASE	MF:LEVEL-16 + platform unix	java	CALLS-1776
@@ -193,9 +193,9 @@ file without PROGRAM-ID, name as written	MF default CASE on UNIX (level 16 or MF
 AS name in other letters	MF default CASE on UNIX (level 16 or MF alone)	CASE	MF:LEVEL-16 + platform unix	run	CALLS-1776
 AS name in other letters	MF default CASE on UNIX (level 16 or MF alone)	CASE	MF:LEVEL-16 + platform unix	compiled	CALLS-1776
 AS name in other letters	MF default CASE on UNIX (level 16 or MF alone)	CASE	MF:LEVEL-16 + platform unix	java	CALLS-1776
-AS name in other letters	MF default CASE on UNIX (level 16 or MF alone)	CASE	MF:LEVEL-16 + platform unix	check	GRF-143
-AS name in other letters	MF default CASE on UNIX (level 16 or MF alone)	CASE	MF:LEVEL-16 + platform unix	lint	GRF-143
-AS name in other letters	MF default CASE on UNIX (level 16 or MF alone)	CASE	MF:LEVEL-16 + platform unix	graph	GRF-143
+AS name in other letters	MF default CASE on UNIX (level 16 or MF alone)	CASE	MF:LEVEL-16 + platform unix	check	none: no row/test for this form in check/lint/graph (GRF-143/144 cover CALL sub/SUB and item only)
+AS name in other letters	MF default CASE on UNIX (level 16 or MF alone)	CASE	MF:LEVEL-16 + platform unix	lint	none: no row/test for this form in check/lint/graph (GRF-143/144 cover CALL sub/SUB and item only)
+AS name in other letters	MF default CASE on UNIX (level 16 or MF alone)	CASE	MF:LEVEL-16 + platform unix	graph	none: no row/test for this form in check/lint/graph (GRF-143/144 cover CALL sub/SUB and item only)
 two programs whose names differ only in letters	MF default CASE on UNIX (level 16 or MF alone)	CASE	MF:LEVEL-16 + platform unix	run	CALLS-1777
 two programs whose names differ only in letters	MF default CASE on UNIX (level 16 or MF alone)	CASE	MF:LEVEL-16 + platform unix	compiled	CALLS-1777
 two programs whose names differ only in letters	MF default CASE on UNIX (level 16 or MF alone)	CASE	MF:LEVEL-16 + platform unix	java	CALLS-1777
@@ -205,9 +205,9 @@ two programs whose names differ only in letters	MF default CASE on UNIX (level 1
 MAPNAME and TRUNCCALLNAME	MF default CASE on UNIX (level 16 or MF alone)	CASE	MF:LEVEL-16 + platform unix	run	CALLS-1777; CALLS-1302; CALLS-1303; CALLS-1330; CALLS-1331
 MAPNAME and TRUNCCALLNAME	MF default CASE on UNIX (level 16 or MF alone)	CASE	MF:LEVEL-16 + platform unix	compiled	CALLS-1777; CALLS-1302; CALLS-1303; CALLS-1330; CALLS-1331
 MAPNAME and TRUNCCALLNAME	MF default CASE on UNIX (level 16 or MF alone)	CASE	MF:LEVEL-16 + platform unix	java	CALLS-1777; CALLS-1302; CALLS-1303; CALLS-1330; CALLS-1331
-MAPNAME and TRUNCCALLNAME	MF default CASE on UNIX (level 16 or MF alone)	CASE	MF:LEVEL-16 + platform unix	check	GRF-143
-MAPNAME and TRUNCCALLNAME	MF default CASE on UNIX (level 16 or MF alone)	CASE	MF:LEVEL-16 + platform unix	lint	GRF-143
-MAPNAME and TRUNCCALLNAME	MF default CASE on UNIX (level 16 or MF alone)	CASE	MF:LEVEL-16 + platform unix	graph	GRF-143
+MAPNAME and TRUNCCALLNAME	MF default CASE on UNIX (level 16 or MF alone)	CASE	MF:LEVEL-16 + platform unix	check	none: check/graph find MAPNAME/TRUNCCALLNAME names only where they are the same without them (CASE names design Known limits); no default-CASE row
+MAPNAME and TRUNCCALLNAME	MF default CASE on UNIX (level 16 or MF alone)	CASE	MF:LEVEL-16 + platform unix	lint	none: check/graph find MAPNAME/TRUNCCALLNAME names only where they are the same without them (CASE names design Known limits); no default-CASE row
+MAPNAME and TRUNCCALLNAME	MF default CASE on UNIX (level 16 or MF alone)	CASE	MF:LEVEL-16 + platform unix	graph	none: check/graph find MAPNAME/TRUNCCALLNAME names only where they are the same without them (CASE names design Known limits); no default-CASE row
 PROGRAM-ID sub without quotation marks, CALL sub / SUB	MF default CASE on UNIX (level 16 or MF alone)	CASE	MF:LEVEL-16 + platform unix	run	CALLS-1778
 PROGRAM-ID sub without quotation marks, CALL sub / SUB	MF default CASE on UNIX (level 16 or MF alone)	CASE	MF:LEVEL-16 + platform unix	compiled	CALLS-1778
 PROGRAM-ID sub without quotation marks, CALL sub / SUB	MF default CASE on UNIX (level 16 or MF alone)	CASE	MF:LEVEL-16 + platform unix	java	CALLS-1778
@@ -217,9 +217,9 @@ PROGRAM-ID sub without quotation marks, CALL sub / SUB	MF default CASE on UNIX (
 call prototype / program prototype in other letters	MF default CASE on UNIX (level 16 or MF alone)	CASE	MF:LEVEL-16 + platform unix	run	CALLS-1778
 call prototype / program prototype in other letters	MF default CASE on UNIX (level 16 or MF alone)	CASE	MF:LEVEL-16 + platform unix	compiled	CALLS-1778
 call prototype / program prototype in other letters	MF default CASE on UNIX (level 16 or MF alone)	CASE	MF:LEVEL-16 + platform unix	java	CALLS-1778
-call prototype / program prototype in other letters	MF default CASE on UNIX (level 16 or MF alone)	CASE	MF:LEVEL-16 + platform unix	check	GRF-143
-call prototype / program prototype in other letters	MF default CASE on UNIX (level 16 or MF alone)	CASE	MF:LEVEL-16 + platform unix	lint	GRF-143
-call prototype / program prototype in other letters	MF default CASE on UNIX (level 16 or MF alone)	CASE	MF:LEVEL-16 + platform unix	graph	GRF-143
+call prototype / program prototype in other letters	MF default CASE on UNIX (level 16 or MF alone)	CASE	MF:LEVEL-16 + platform unix	check	none: no row/test for this form in check/lint/graph (GRF-143/144 cover CALL sub/SUB and item only)
+call prototype / program prototype in other letters	MF default CASE on UNIX (level 16 or MF alone)	CASE	MF:LEVEL-16 + platform unix	lint	none: no row/test for this form in check/lint/graph (GRF-143/144 cover CALL sub/SUB and item only)
+call prototype / program prototype in other letters	MF default CASE on UNIX (level 16 or MF alone)	CASE	MF:LEVEL-16 + platform unix	graph	none: no row/test for this form in check/lint/graph (GRF-143/144 cover CALL sub/SUB and item only)
 input description [[calls]] in other letters	MF default CASE on UNIX (level 16 or MF alone)	CASE	MF:LEVEL-16 + platform unix	run	CALLS-1783
 input description [[calls]] in other letters	MF default CASE on UNIX (level 16 or MF alone)	CASE	MF:LEVEL-16 + platform unix	compiled	CALLS-1783
 input description [[calls]] in other letters	MF default CASE on UNIX (level 16 or MF alone)	CASE	MF:LEVEL-16 + platform unix	java	none: Java refuses the description key calls, row CALLS-1783
@@ -227,11 +227,11 @@ input description [[calls]] in other letters	MF default CASE on UNIX (level 16 o
 input description [[calls]] in other letters	MF default CASE on UNIX (level 16 or MF alone)	CASE	MF:LEVEL-16 + platform unix	lint	none: description told in check/lint; CALLS-1783
 input description [[calls]] in other letters	MF default CASE on UNIX (level 16 or MF alone)	CASE	MF:LEVEL-16 + platform unix	graph	none: description told in check/lint; CALLS-1783
 WHENEVER ... DO CALL in other letters	MF default CASE on UNIX (level 16 or MF alone)	CASE	MF:LEVEL-16 + platform unix	run	CALLS-1770
-WHENEVER ... DO CALL in other letters	MF default CASE on UNIX (level 16 or MF alone)	CASE	MF:LEVEL-16 + platform unix	compiled	CALLS-1770
-WHENEVER ... DO CALL in other letters	MF default CASE on UNIX (level 16 or MF alone)	CASE	MF:LEVEL-16 + platform unix	java	CALLS-1770
-WHENEVER ... DO CALL in other letters	MF default CASE on UNIX (level 16 or MF alone)	CASE	MF:LEVEL-16 + platform unix	check	GRF-143
-WHENEVER ... DO CALL in other letters	MF default CASE on UNIX (level 16 or MF alone)	CASE	MF:LEVEL-16 + platform unix	lint	GRF-143
-WHENEVER ... DO CALL in other letters	MF default CASE on UNIX (level 16 or MF alone)	CASE	MF:LEVEL-16 + platform unix	graph	GRF-143
+WHENEVER ... DO CALL in other letters	MF default CASE on UNIX (level 16 or MF alone)	CASE	MF:LEVEL-16 + platform unix	compiled	none: read; interp test only for WHENEVER under default unix; call_cases cannot run Pro*COBOL
+WHENEVER ... DO CALL in other letters	MF default CASE on UNIX (level 16 or MF alone)	CASE	MF:LEVEL-16 + platform unix	java	none: read; interp test only for WHENEVER under default unix; call_cases cannot run Pro*COBOL
+WHENEVER ... DO CALL in other letters	MF default CASE on UNIX (level 16 or MF alone)	CASE	MF:LEVEL-16 + platform unix	check	none: no row/test for WHENEVER DO CALL in check/lint/graph
+WHENEVER ... DO CALL in other letters	MF default CASE on UNIX (level 16 or MF alone)	CASE	MF:LEVEL-16 + platform unix	lint	none: no row/test for WHENEVER DO CALL in check/lint/graph
+WHENEVER ... DO CALL in other letters	MF default CASE on UNIX (level 16 or MF alone)	CASE	MF:LEVEL-16 + platform unix	graph	none: no row/test for WHENEVER DO CALL in check/lint/graph
 FOLD-CALL-NAME UPPER over default	default CASE on UNIX	CASE	MF default CASE + directive	run	CALLS-1781; CALLS-1315; CALLS-1337
 FOLD-CALL-NAME UPPER over default	default CASE on UNIX	CASE	MF default CASE + directive	compiled	CALLS-1781; CALLS-1315; CALLS-1337
 FOLD-CALL-NAME UPPER over default	default CASE on UNIX	CASE	MF default CASE + directive	java	CALLS-1781; CALLS-1315; CALLS-1337

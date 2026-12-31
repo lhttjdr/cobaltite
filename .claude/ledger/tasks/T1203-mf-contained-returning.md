@@ -31,6 +31,11 @@ Valid code refused: crates/cobaltite-ir/src/calls.rs:572; HRLHLHDPF602, HRLHLHPD
 
 - 2026-12-31 13:20 runtime-engineer: merged origin/main (7422a14af, batch 305) into t1203-returning; conflicts resolved (main already has most of the patch via join/T1187, kept main's newer code, our diffs left in graph/calls.rs args loop, ir, uses, ids, tests, docs); c1925dea6.
 - 2026-12-30 18:06 runtime-engineer: review 1 answered: words of `parameter`, RETURNING of an item below level 01 (CALLS-1551), the graph of one program. Patch against the state merged into b303try: ~/.cobaltite/scratch-moved/T1203/code/round1.patch. cargo check without warning, docs tests green, no test run.
+- 2026-12-31 13:32 runtime-engineer: squashed branch onto 118f80ca7 (merge of origin/main at 7422a14af/118f80ca7 into t1203): one commit 794f0fb42. Tests in pool: contained_cases 96 programs ok, cobaltite-java (micro_focus, files_and_calls, nested_and_shared, recursion) ok, cobaltite-semantics ok, interp prototypes/conventions ok, cli lib analyze ok, lint/graph/graph_cases/graph_warnings/analyze_output/analyze_sources/semantics/check_for/library_routines/json ok; lint parameters_which_are_items_of_another_program fixed for main's check --json --for run and green in run 2. Precheck on 794f0fb42 against 118f80ca7: commit/text/check/clippy/rules/results ok; tests step (full three_ways, triggered by selection.rs) running.
+
+## Where it stands
+- Committed 794f0fb42 on t1203-returning (base 118f80ca7); working tree clean.
+- Tests green (tests.log); precheck tests step running; then precheck.log, Result, gate.py submit code.
 
 ## Time
 - 2026-12-30 14:35 → 2026-12-30 15:08 task-investigator (T1203 and T1242 together)

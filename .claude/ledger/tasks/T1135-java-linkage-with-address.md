@@ -6,7 +6,7 @@ state: review
 priority: high
 size: S
 estimate_h: 4
-actual_min: 26
+actual_min: 55
 owner: java-engineer
 worktree:
 branch:
@@ -36,6 +36,8 @@ Study note (second feasibility pass, 2026-12-31): S1 alone runs 12 of the 13 ref
 - 2026-12-31 13:22 task-investigator: applied second-pass corrections to studies/T1135.md: §3/§5 13→12 after S1, CALLS-1160-as-1151 stays java no (calls.rs:3722 words), CALLS-1160 row expected text; §6 A1/A2/A7 notes (Cobol.hasStorage exists but names nowhere/gone; condition data uses need the check, IR checks.rs:150,529/undefined::condition_uses exclude Address::Of; header-RETURNING read pointer_value(&Address::In(a))→area.address() pointers.rs:331-334, write area.pointTo; check_returned_is_there harmless based_part None for item None pointers.rs:495); §7/§8.5 A2 resolved; cut unchanged (S1+S2 5-6 h M, no root task, S3 independent).
 
 - 2026-12-31 13:22 feasibility-checker (3rd pass): study resubmitted (110 lines) with A2 corrected to 12 of 13, calls-1160-as-1151 kept `java no` (omitted-parameter refusal calls.rs:3722, HRLHLHPDF60L; rows CALLS-1047..1049), CALLS-1160 expected text, hasStorage/condition/header-RETURNING notes and not_yet.tsv:107 (verified: `java passing on OMITTED`). All corrections match the trial and reading; no open item. PASS at gate; points P1-P13 remain in selfcheck/T1135-points.md.
+- 2026-12-31 13:26 internal-designer: design started; base merged origin/main 36deb7891 (t1135 had d1f24ca23; fast-forward to 36deb7891). Wrote selfcheck/T1135-matrix.tsv (297 combinations) first; tried rows with existing binary in /tmp/t1135-design/rows (keep/sticky1/sticky2/param/sticky2/cancel/initial/callback/retnull/hdrret/hdrretnull/hdrret2/ptrret/cond/mlm180/routine; log selfcheck/T1135-logs/run-trials.log and rule-against-rows.log). Found: run refuses recursion with Based (called_again_with_pointers), so no recursion row; 9 openesql SQLDA cases also carry the unlink refusal (osd-029-*, osd-031-*; study missed); SHS-058/059/060 are status-0 java yes and stay so (lazy checkAddress hook), not java refused.
+- 2026-12-31 13:55 internal-designer: design/calls.md section "A record of LINKAGE which gets an address, in Java" (unlink in run()/enterAt(k), checked area subclass checkAddress/hasStorage hook, S2 based_at in system-area and header-RETURNING routes); related design pages updated; design/cases rows updated on t1135: calls.tsv (12 java yes, CALLS-1160 text, new CALLS-1811..1824), mf-library-memory.tsv (MLM-002/003/055 java yes, MLM-079 retired, MLM-131/132/166, new MLM-180/181), mf-directives.tsv (MDR-089, new MDR-643/644), mf-linkage-parts.tsv (LKP-001, new LKP-205), openesql-sqlda.tsv (OSD-029/031 text); selfcheck/T1135-design.tsv written, gate.py proof whole. Committed on t1135 (design files only).
 
 ## Time
 
@@ -47,14 +49,8 @@ Study note (second feasibility pass, 2026-12-31): S1 alone runs 12 of the 13 ref
 
 ## Result
 - Loop 0 study: `studies/T1135.md` corrected after the second feasibility pass: A2 — 12 of the 13 refused cases run after S1 alone (10 `call_cases` + `CALLS-1160-as-1122/-as-1124`); `calls-1160-as-1151` stays `java no` with the omitted-parameter refusal (`calls.rs:3722`, `HRLHLHPDF60L` general rule 1c; rows `CALLS-1047..1049`); CALLS-1160 expected text; notes on `Cobol.hasStorage`, condition data uses, header-RETURNING read side (`pointer_value(&Address::In(a))`) and `check_returned_is_there`. Cut unchanged: S1+S2 5-6 h M, no root task, S3 independent 1-2 h. Resubmitted to the gate; waiting for feasibility-checker pass.
-
-## Notes for others
-
-- 2026-12-31 13:26 internal-designer: design started; base merged origin/main 36deb7891 (t1135 had d1f24ca23; fast-forward to 36deb7891). Wrote selfcheck/T1135-matrix.tsv (297 combinations) first; tried rows with existing binary in /tmp/t1135-design/rows (keep/sticky1/sticky2/param/sticky2/cancel/initial/callback/retnull/hdrret/hdrretnull/hdrret2/ptrret/cond/mlm180/routine; log selfcheck/T1135-logs/run-trials.log and rule-against-rows.log). Found: run refuses recursion with Based (called_again_with_pointers), so no recursion row; 9 openesql SQLDA cases also carry the unlink refusal (osd-029-*, osd-031-*; study missed); SHS-058/059/060 are status-0 java yes and stay so (lazy checkAddress hook), not java refused.
-- 2026-12-31 13:55 internal-designer: design/calls.md section "A record of LINKAGE which gets an address, in Java" (unlink in run()/enterAt(k), checked area subclass checkAddress/hasStorage hook, S2 based_at in system-area and header-RETURNING routes); related design pages updated; design/cases rows updated on t1135: calls.tsv (12 java yes, CALLS-1160 text, new CALLS-1811..1824), mf-library-memory.tsv (MLM-002/003/055 java yes, MLM-079 retired, MLM-131/132/166, new MLM-180/181), mf-directives.tsv (MDR-089, new MDR-643/644), mf-linkage-parts.tsv (LKP-001, new LKP-205), openesql-sqlda.tsv (OSD-029/031 text); selfcheck/T1135-design.tsv written, gate.py proof whole. Committed on t1135 (design files only).
-
-## Result
 - Loop 1 design: design/calls.md "A record of LINKAGE which gets an address, in Java" (S1 unlink in callee run()/enterAt(k) for Based{unlinked}; MF-only checked Cobol.Area subclass with checkAddress hook + hasStorage named message, lazy at byte access and never for ADDRESS OF/SET ADDRESS OF; S2 based_at register target in system-area arm and header-RETURNING give_returning/take_back with area.address()/area.pointTo, value_for unchanged for S3). Rows added CALLS-1811..1824, LKP-205, MLM-180/181, MDR-643/644; MLM-079 retired; 12 call/address cases + MDR-089 + MLM-003/055 + LKP-001 + 9 openesql SQLDA cases (OSD-029/031) to run; calls-1160-as-1151 stays java no with omitted-parameter words. Matrix selfcheck/T1135-matrix.tsv (297 combinations), logs selfcheck/T1135-logs/run-trials.log, rule-against-rows.log, proof selfcheck/T1135-design.tsv (gate.py proof: whole). Note for design review: P5 study assumption "all 13 run" was resolved by study trial (12 run; calls-1151 refused); openesql 9 cases need the code loop to run openesql_sqlda.rs in Java and report any remaining SQLDA difference.
 
 ## Notes for others
+
 - Design review P13/cut: S1+S2 fits M; 9 openesql SQLDA cases add a small test run to the code loop (openesql_sqlda.rs::order_of_bytes_behind_an_sqlda). If a remaining Java SQLDA difference appears (old binary printed sent 11 vs sent 22 with sticky2), it is a finding for a separate task, not T1135; do not keep the unlink refusal for it.

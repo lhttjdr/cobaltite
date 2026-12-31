@@ -1,0 +1,109 @@
+pool-run: no place for a run on i-0b8cc9d134862b408; waiting
+pool-run: running now
+   Compiling cobaltite-semantics v0.1.0 (/home/ubuntu/src/crates/cobaltite-semantics)
+   Compiling cobaltite-ir v0.1.0 (/home/ubuntu/src/crates/cobaltite-ir)
+   Compiling cobaltite-graph v0.1.0 (/home/ubuntu/src/crates/cobaltite-graph)
+   Compiling cobaltite-lint v0.1.0 (/home/ubuntu/src/crates/cobaltite-lint)
+   Compiling cobaltite-backend v0.1.0 (/home/ubuntu/src/crates/cobaltite-backend)
+   Compiling cobaltite-java v0.1.0 (/home/ubuntu/src/crates/cobaltite-java)
+   Compiling cobaltite-interp v0.1.0 (/home/ubuntu/src/crates/cobaltite-interp)
+   Compiling cobaltite-llvm v0.1.0 (/home/ubuntu/src/crates/cobaltite-llvm)
+   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `test` profile [optimized] target(s) in 2m 11s
+  Executable tests/call_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/a39a9dc1ddfd1ea7/out/call_cases-a39a9dc1ddfd1ea7)
+    Finished `test` profile [optimized] target(s) in 0.21s
+     Running tests/call_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/a39a9dc1ddfd1ea7/out/call_cases-a39a9dc1ddfd1ea7)
+
+running 1 test
+    Finished `dev` profile [optimized] target(s) in 0.18s
+test own_part_cases ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 13 filtered out; finished in 28.66s
+
+===LINT
+   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `test` profile [optimized] target(s) in 2.27s
+  Executable tests/lint.rs (/home/ubuntu/t/debug/build/cobaltite-cli/e744ccbaf0dc1627/out/lint-e744ccbaf0dc1627)
+    Finished `test` profile [optimized] target(s) in 0.19s
+     Running tests/lint.rs (/home/ubuntu/t/debug/build/cobaltite-cli/e744ccbaf0dc1627/out/lint-e744ccbaf0dc1627)
+
+running 2 tests
+test own_part_in_the_text_of_dynamic_sql ... ok
+test own_part_checks ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 19 filtered out; finished in 36.35s
+
+===PROTO
+   Compiling cobaltite-semantics v0.1.0 (/home/ubuntu/src/crates/cobaltite-semantics)
+   Compiling cobaltite-ir v0.1.0 (/home/ubuntu/src/crates/cobaltite-ir)
+   Compiling cobaltite-interp v0.1.0 (/home/ubuntu/src/crates/cobaltite-interp)
+    Finished `test` profile [optimized] target(s) in 1m 30s
+  Executable tests/micro_focus_prototypes.rs (/home/ubuntu/t/debug/build/cobaltite-interp/4a8f1d3daccdad5f/out/micro_focus_prototypes-4a8f1d3daccdad5f)
+    Finished `test` profile [optimized] target(s) in 0.17s
+     Running tests/micro_focus_prototypes.rs (/home/ubuntu/t/debug/build/cobaltite-interp/4a8f1d3daccdad5f/out/micro_focus_prototypes-4a8f1d3daccdad5f)
+
+running 44 tests
+test a_call_by_an_item_takes_nothing_hrlhlhpdf804 ... ok
+test a_prototype_is_never_run_hrlhlhpdf601_hrlhlhpdf101 ... ok
+test binary_items_larger_than_an_address_hrlhlhpdf804_hrcdrhcdir7k_hrcdrhcdir1a ... ok
+test a_prototype_after_a_program_is_uca033_hrlhlhpdf101 ... ok
+test a_literal_of_a_program_prototype_is_uca037_hrlhlhpdf804_hrlhlhpdfx02 ... ok
+test an_omitted_parameter_is_passed_on_to_delimited_hrlhlhpdf60l_hrlhlhdpf602 ... ok
+test classes_of_object_references_as_arguments_hrlhlhdpf602 ... ok
+test a_program_other_than_its_program_prototype_is_uca031_hrlhlhdpf602 ... ok
+test classes_of_object_references_in_a_group_after_returning_hrlhlhdpf602 ... ok
+test call_as_nested_hrlhlhpdf804_lhpdf602 ... ok
+test classes_without_a_rule_are_uca034_hrlhlhclanu034 ... ok
+test errors_in_a_prototype_are_told_hrlhlhpdf101 ... ok
+test names_in_literals_with_a_prefix_hrlhlhpdf804_hrlhlhpdfx02 ... ok
+test call_convention_of_the_prototype_hrlhlhdpf602_hrlhlhpdf205 ... ok
+test another_number_of_arguments_of_call_as_hrlhlhpdf620s001_hrlhlhpdf804 ... ok
+test a_literal_for_another_numeric_parameter_is_uca035_hrlhlhexam02_hrlhlhpdf804 ... ok
+test omitted_is_by_reference_hrlhlhpdf804 ... ok
+test delimited_with_ebcdic_is_not_supported_hrcdrhcdir1t_hrlhlhdpf602 ... ok
+test pointers_and_any_hhclchcall12_hhclchcall13 ... ok
+test names_of_call_as_hrlhlhpdf206_hrlhlhpdfx02 ... ok
+test delimited_of_spaces_is_uca036_hrlhlhdpf602 ... ok
+test arguments_by_content_are_converted_hrlhlhpdf620s005_hrlhlhdpf602 ... ok
+test call_as_a_program_prototype_hrlhlhpdf804_hrlhlhpdf206_hrlhlhpdfx02 ... ok
+test examples_of_the_guide_on_calls_hrlhlhdpf602_hrlhlhpdf101_sjz1742952238557_hrlhlhpdf620s004 ... ok
+test delimited_any_and_repeated_hrlhlhdpf602_hrlhlhpdf902_hrlhlhexam02 ... ok
+test groups_after_returning_hrlhlhdpf602_hrlhlhpdf40p ... ok
+test sign_of_a_group_is_for_its_signed_items_hrlhlhpdf40m_hrlhlhdpf602 ... ok
+test prototype_normal_hrcdrhcdir7k ... ok
+test typedefs_of_the_prototype_hhclchcall15_hrlhlhpdf40p ... ok
+test parts_by_constants_of_level_78_hrlhlhdpf602 ... ok
+test returning_of_a_prototype_hrlhlhdpf602_hrcdrhcdir7k ... ok
+test what_is_not_followed_yet_is_not_supported_hrlhlhdpf602_hrlhlhpdf902 ... ok
+test relaxed_binary_items_by_value_hrcdrhcdir7k_hhclchcall14 ... ok
+test phrases_and_sizes_of_the_prototype_hrlhlhdpf602_hrlhlhexam02 ... ok
+test a_program_other_than_its_prototype_is_uca031_hrlhlhdpf602 ... ok
+test what_cannot_be_compared_is_not_supported_hrlhlhdpf602 ... ok
+test returning_of_call_as_hrlhlhpdf620s006_hrlhlhpdf620s007_hrlhlhpdf620s008 ... ok
+test arguments_of_variable_length_hrlhlhdpf602_hrlhlhexam02_hrlhlhclanu045f005 ... ok
+test arguments_of_call_as_which_do_not_conform_hrlhlhpdf620s002_hrlhlhpdf804 ... ok
+test relaxed_binary_item_after_returning_hrcdrhcdir7k_hrlhlhdpf602 ... ok
+test several_prototypes_of_a_name_are_uca032_hrlhlhpdf101 ... ok
+test prototype_strict_hrcdrhcdir7k_hrlhlhpdf804 ... ok
+test prototype_required_and_severity_hrcdrhcdir7k ... ok
+test a_call_which_does_not_fit_is_uca030_hrlhlhcpro01u905_hrlhlhexam02 ... ok
+
+test result: ok. 44 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.14s
+
+===TYPES
+pool-run: 1 build(s) running (t1217-plain-write ); waiting
+pool-run: building now
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+   Compiling cobaltite-semantics v0.1.0 (/home/ubuntu/src/crates/cobaltite-semantics)
+    Finished `test` profile [optimized] target(s) in 38.30s
+  Executable tests/types.rs (/home/ubuntu/t/debug/build/cobaltite-semantics/511819a41368aa85/out/types-511819a41368aa85)
+    Finished `test` profile [optimized] target(s) in 0.18s
+     Running tests/types.rs (/home/ubuntu/t/debug/build/cobaltite-semantics/511819a41368aa85/out/types-511819a41368aa85)
+
+running 1 test
+test a_part_in_a_subscript_changes_no_finding_hrlhlhclanu045f005 ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 29 filtered out; finished in 8.79s
+
+pool-run: sccache: Compile requests 18 Cache hits 0 Cache misses 13 Non-cacheable calls 5 
