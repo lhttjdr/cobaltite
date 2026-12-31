@@ -734,11 +734,11 @@ The first part is slice 1f. It writes nothing into the ledger, so it can be in u
   { "id": "i-02c7…", "size": 32, "state": "running", "since": 1798711350, "answers": false, "banner": false } ] }
 ```
 
-- The measurements are those of `pool-watch.sh`: processor, load, disk, memory, programs of a test which are busy for more than 12 minutes. All machines are asked at the same time, each at most 20 seconds.
+- The measurements are those of `pool-watch.sh`: processor, load, disk, memory, programs of a test which are busy for more than 12 minutes. All machines are asked at the same time, each at most 20 seconds. **The connection for a sample is short**, about a second: the processor time is the difference to the counter of the minute before, not `vmstat` for 10 seconds, since each connection makes an idle machine stay up longer.
 - `banner`: only for a machine that did not answer. The reporter opens a plain connection to its ssh port and waits 10 seconds for the first line. This is the second sign beside the missing sample.
 - **A machine is `starting`** from its place in `pool.sh list` until its first sample with a seed, at most 10 minutes. It counts as one that is up, for the number and for the money, and gets no run yet.
 - **The disk is tidied at 80 %** by `pool-tidy.sh`, as `pool-watch.sh` does today, by the reporter itself.
-- The reporter also writes `pool-load.tsv`, since `pool-run.sh` reads it when it goes its own way. `pool-watch.sh` ends when the reporter begins: not both.
+- The reporter also writes `pool-load.tsv`, since `pool-run.sh` reads it when it goes its own way. At the switch `pool-watch.sh` ends; until then it only tells (below).
 - Samples are kept for 30 days, then one for each hour.
 
 #### Requests and the choice
@@ -760,7 +760,8 @@ The answer is one of three, each with its reason:
 - those which are starting, did not answer in the last report, or are drained;
 - those held for another delivery;
 - those under a full test;
-- those with less than 8 GB of disk free, since `pool-run.sh` refuses there.
+- those with less than 8 GB of disk free, since `pool-run.sh` refuses there;
+- those whose minutes left of their 3 hours are fewer than the last run of the same command took (never seen: 20 minutes) and 5 more. When only this leaves out the last machine, the answer says so as its reason: `long_wait` and `near_end` follow from it.
 
 **Which request**: those of the open delivery first, then by the time they were asked. No other order: a request which finds a machine takes it, whoever waits for another one.
 
@@ -769,7 +770,7 @@ The answer is one of three, each with its reason:
 - **Its locks are the last word** on how many runs a machine has. When the given machine has no free lock, the script asks again and names it; the service leaves it out for a minute. After the second time the script goes its own way.
 - It goes its own way when the service does not answer within 2 seconds, or answers anything else than the three.
 - `POOL_THIS=1` insists on a machine and `POOL_FIRST=1` waits for none: neither asks. Both report, so the service counts them.
-- The file `reserved` (`<machine> <name>`, `<machine> drain`) stays the truth about what is held and drained. `pm machine hold` and `drain` write it, a change by hand counts as well, and it works without the service.
+- The file `reserved` (`<machine> <name>`, `<machine> drain`) stays the truth about what is held and drained. `pm machine hold` and `drain` write it, a change by hand counts as well, and it works without the service. **A held machine is freed** when the delivery is pushed or given up, and after 20 minutes in which the delivery asked for nothing and nothing of it ran there; the time begins with the hold. Freed by itself, it is not asked for again (`delivery`) until the delivery asks for a run.
 - The machines of a full test are found as today, by the folder of `pool-merge.sh`.
 
 **No rule stops a run that is under way.**
@@ -788,9 +789,10 @@ Each problem has **one action and one owner**:
 | `network` | Two or more machines, or the only one, silent in the same report | Look at the connection from here. Nothing about the machines: they are not known to be ill | dispatcher |
 | `silent` | One machine without an answer for 3 minutes **and** without a banner, while others answer | `pm machine drain <id>`; the PM looks at it and decides whether it ends | PM |
 | `disk` | 88 % full, or less than 12 GB free, 3 minutes after it was tidied | `pm machine drain <id>` | dispatcher |
-| `delivery` | A delivery is open, no machine is held for it, none is under its full test, none is starting | `pm machine hold <id> B307`, the emptiest; only when there is none: propose `up` | dispatcher |
+| `delivery` | A delivery is open and asked for a run, no machine is held for it, none is under its full test, none is starting | `pm machine hold <id> B307`, the emptiest; only when there is none: propose `up` | dispatcher |
 | `long_wait` | A request of a delivery waits 5 minutes, another one 15, because all machines are full, and none is starting | Propose `up`, with the size | dispatcher |
 | `near_end` | 20 minutes left on a machine which is held or while requests wait, and none is starting | Propose `up` | dispatcher |
+| `held_idle` | The delivery for which a machine is held asked for nothing for 15 minutes, and nothing of it runs there | `pm machine free <id>`; without an action the service frees it 5 minutes later | dispatcher |
 | `idle` | Processor below 30 % for 10 minutes; no run, no full test; not held, not starting; nothing waits | `pool.sh down <id>`. Most end by themselves after 7 minutes | PM |
 | `stuck` | A program of a test busy for 12 minutes without a pause | Look whether it is an endless loop | The user of the run; without a task the PM |
 | `money` | Spent, and what the machines now up will still cost until their 3 hours are over, reach the limit of the day | Which to end first | PM |
@@ -800,16 +802,25 @@ Each problem has **one action and one owner**:
 - A problem ends when its condition is no longer so; it is a new one when it comes back after 10 minutes.
 - The limits stand in one file, `machines.toml`, taken from `main`.
 
+#### Before the switch
+
+While the files rule there is no dispatcher: `resume` and all work of agents is refused (11.4), and the PM works with `wake.py`. So until then **each problem goes to the PM**.
+
+- `wake.py` asks `GET /api/machines/problems` (2 seconds at most) and prints one line for each, `MACHINE`, with its action. When the service is away it prints that, and the last lines of `pool-watch.log`, as today.
+- `pool-watch.sh` therefore goes on until the switch, but for the measurement and the tidying, which the reporter does. The two write the same `pool-load.tsv` format; only the reporter writes it.
+- The PM does the actions with its own token (`pm hello pm` is allowed) or by hand in `reserved`.
+- "A delivery is open" comes from the files, as the mirror has it, and from a worktree named like one (`koopa-rs-b307…`).
+
 #### The dispatcher
 
-One user, `dispatcher`, bound to no task, with a permission set of its own: test queue and machines, nothing of tasks.
+From the switch on. One user, `dispatcher`, bound to no task, with a permission set of its own: test queue and machines, nothing of tasks.
 
 - **It costs nothing while all is well.** It runs `pm machine watch` in the background, a program which waits at `problems` and ends with the first one. Its end wakes the agent. After the action the agent starts it again. When no `watch` has asked for 10 minutes, `pm wake` says so.
 - It has the token of a run without a step (`pm resume dispatcher --new`).
 - `pm machine hold <id> <delivery>`, `free`, `drain`, `undrain`, `tidy`, each with `--problem` or `--why`; both stand in the history.
 - **`pm machine propose up [32, 16 or 8] --problem <number>`**: a line in `pm wake` of the PM, with the command. The service adds whether it is within the limits: fewer than 7 machines with those starting; and spent + the hours still to come of all machines up + 3 hours of the new one below the limit of the day.
 - Whether it may start machines itself, `pm machine up`, is asked of the user. Until then the command does not exist, and `pool.sh up` and `down` stay refused to subagents by the hook.
-- **A held machine has to stay up.** One without `cargo`, `java` or a connection ends itself after 7 minutes. The reporter keeps a connection open to each machine that is held. To be tried first, on one machine.
+- **A held machine has to stay up.** One without `cargo`, `java` or a connection ends itself after 7 minutes. The reporter keeps a connection open to each machine that is held: the script of the machine (`/usr/local/bin/idle`) counts an established ssh connection as work.
 
 #### Report files
 
@@ -837,18 +848,21 @@ None of these is built before a figure says that it gains. The figures come from
 
 #### Replay of 2026-12-31
 
-`studies/machines_replay.py` puts the 189 runs which were asked for from 18:00 on and had ended by 19:06 through four ways. Nobody measured how many cores a run wants, so the truth is tried at half, once and one and a half times a table by kind of command. Minutes from asking to the end, all runs together:
+`studies/machines_replay.py` puts the 189 runs which were asked for from 18:00 on and had ended by 19:06 through five ways. Nobody measured how many cores a run wants, so the truth is tried at half, once and one and a half times a table by kind of command. Minutes from asking to the end, all runs together. **Which of two equally full machines is taken changes the sum by up to 80 minutes**, so each figure is the middle of 25 orders:
 
-| Way | Half | Once | 1.5 times | The delivery (17 runs) | Most drawn out |
+| Way | Half | Once | 1.5 times | The delivery (17 runs) | Runs lost with their machine |
 | --- | --- | --- | --- | --- | --- |
-| As it was | 574 | 574 | 574 | 60 | 1.8 to 4.3 × |
-| Fewest runs | 519 | 540 | 495 | 42 to 51 | 1.6 to 3.2 × |
-| **As designed here** | 507 | 499 | 511 | 43 to 51 | 1.6 to 3.1 × |
-| Limits by guessed cores | 3323 | 665 | 608 | 42 to 69 | 1.0 to 1.9 × |
+| As it was | 574 | 574 | 574 | 60 | 0 |
+| Fewest runs | 505 | 477 | 469 | 43 to 51 | about 1 in 2 replays |
+| By load too | 506 | 486 | 485 | 39 to 51 | about 1 in 2 replays |
+| **As designed here**: by load, with the minutes left | 506 | 497 | 503 | 40 to 51 | 0 |
+| Limits by guessed cores | 2242 | 623 | 592 | 42 to 60 | about 1 |
 
-- **The gain, about 12 %, comes from choosing the machine at all.** Between the number of runs and the load the difference is small and goes both ways.
-- **Limits by guesses make it worse**, and much worse when the guess is too high. The replay in the first version of this design (478 minutes for "the rules") was not of the rules it stood beside: every later request passed a waiting one, and the limit of one heavy run was missing. With both, the reviewer found 632 minutes, this script 665.
-- Not in it: that agents ask later when a run ends later; runs repeated because of a full disk or a hung machine; machines started earlier; a machine held for the delivery; that a load is higher than the cores that are wanted.
+- **The gain, about 12 to 13 %, comes from choosing the machine at all**, instead of naming one.
+- **The replay does not show that the load is better than the number of runs.** It is taken all the same: it is what `pool-run.sh` does today, and the only figure that sees a run which takes far more than others (225 with 5 runs). In the replay such a run does not exist, since a load is never higher than the cores that are wanted. The first weeks decide it.
+- The minutes left cost up to 4 %, and no run is lost.
+- **Limits by guesses are worse than no choice at all in every case.** The replay in the first version of this design ("478 minutes for the rules") was not of the rules it stood beside. The figures of the second version (499 to 511) were of one order among equal machines each, and left out machines by the true duration of a run, which nobody knows.
+- Not in it: that agents ask later when a run ends later; runs repeated because of a full disk or a hung machine; machines started earlier; a machine held for the delivery.
 
 ### 6.4 Cost
 
@@ -1527,6 +1541,7 @@ The database is filled again and again while the files still rule, so that the l
 | --- | --- | --- |
 | Tasks, steps, reviews, the tasks of sprints and deliveries, marks, their history | The files | Within a minute after a file changed a pass writes **what differs from the last pass, and nothing else**: no table is built again, and no text is stored a second time. A request to change them is refused (`423`) |
 | Roles, users of the new team, mapping (11.2), settings, templates; **goal and result of a sprint** | The service | May be changed; no pass touches them. A pass adds a sprint whose date it finds in the files, and never writes over or deletes one that has a goal |
+| Test machines (slice 1f): samples, requests and turns, problems and their taking up, hold, free, drain, undrain, tidy, proposals | The service | Allowed: `POST /api/machines/…`, `/api/tests…`, `/api/problems/…`. They touch no task. The PM may register (`hello`); a run for an agent (`new_run`) stays refused |
 | Reports of test runs, tokens for each agent | Two folders outside of the database (6.3, 6.4) | Written from slice 1 on, not touched by a pass: they cannot be made up later |
 | `import_key`: source, key of the row, id | The service | Kept, so that an id stays the same from pass to pass |
 
@@ -1658,10 +1673,10 @@ All run on the development machine. The slice in which each begins is behind it.
 | Switch | On a copy of the repository, with three programs that go on writing, in `tasks/` and in the top folder: one appends, one replaces files (`os.replace`, `sed -i`), one gives itself the permission first. Each of their lines is in the database, was refused to the program, or is shown as `FOREIGN` within a minute | 1e |
 | Merge after the switch | On the same copy: a `git merge` of a branch that changes `README.md` of the ledger, and a fast-forward of `main` to a tested tree with export commits, both go through and leave a clean tree | 1e |
 | Pause of the commits | An export during an open delivery is written and not committed; `main` can be fast-forwarded to the tested tree; the first commit after the push has the changes | 1c |
-| Machines: choice | On a clock which the test sets, as all rows here. A table: machines, runs, requests, the expected machine, place or `not_known`, and the reason: full by runs, full by load, just below; wish and last machine at half; starting, silent, drained, held, under a full test, disk; a report of 2 minutes and one older **while the service answers**; two requests in one second; the delivery first; one that waits passed by one that fits | 1f |
+| Machines: choice | On a clock which the test sets, as all rows here. A table: machines, runs, requests, the expected machine, place or `not_known`, and the reason: full by runs, full by load, just below; wish and last machine at half; starting, silent, drained, held, under a full test, disk; minutes left just enough and one fewer, for a command seen before and one never seen; a report of 2 minutes and one older **while the service answers**; two requests in one second; the delivery first; one that waits passed by one that fits | 1f |
 | Machines: reports | A false `pool.sh` and `ssh`: one machine silent with and without a banner, all silent at once, the reporter killed, `pool.sh` failing, a machine from `up` to its first seed, the disk at 80 %. The report files kept since slice 1 are read once and completely | 1f |
 | Machines: `pool-run.sh` | The service hanging, away, answering nonsense or `not_known`: it goes its own way, after 2 seconds at the latest, with the exit code of the test. Asked only after the lock of the worktree; `POOL_THIS`, `POOL_FIRST`; a machine whose locks are all taken, once and twice; a script killed while it waits; `reserved` changed by hand | 1f |
-| Machines: problems | Each just before and at its limit, with its one owner, and its end. **None** of them for: a held machine without work, a full test under way without a run of `pool-run.sh`, a machine that is starting, a network fault for `silent`, overload. Taken up: nobody is woken again, after 10 minutes the PM. A proposal beyond the number and beyond the money, with the hours still to come. Nothing of tasks with the token of the dispatcher or of `pool`; no start and no end of a machine by anybody but `pool.sh` | 1f |
+| Machines: problems | Each just before and at its limit, with its one owner, and its end. **None** of them for: a held machine without work, a full test under way without a run of `pool-run.sh`, a machine that is starting, a network fault for `silent`, overload. A held machine freed at the push, at giving up, after 20 minutes without a request with the problem 5 minutes before, and not while something of the delivery runs or waits; not asked for again until the delivery asks. Taken up: nobody is woken again, after 10 minutes the PM. In mirror mode: each request of 1f goes, a task stays refused; `wake.py` with the service there, hanging and away. A proposal beyond the number and beyond the money, with the hours still to come. Nothing of tasks with the token of the dispatcher or of `pool`; no start and no end of a machine by anybody but `pool.sh` | 1f |
 | Cost | A made day with shared, idle and held minutes and a full test: the parts add up to the machines' total | 2b |
 | Bottleneck, productivity | A made week with known waiting times. No answer of the API sorts or compares users | 2a, 5 |
 | Screens | Vitest for the parts which compute; Playwright for one way through each screen, among them a refusal and an event from another client. Always against `pm-server --test-data`: the test refuses to begin when the server has other data | 2a to 6 |
@@ -1677,7 +1692,7 @@ Hours are active working hours of agents, reviews and corrections included. Basi
 | 1c | Import, mirror, comparison, export with its commits, backup, way back | Comparison with the files | 2 to 3.5 | 1a; its tests also 1b |
 | 1d | Command line; `wake`, `next` in the order of the points, `check`, history; the **two recorders**: report files of `pool-run.sh` and `pool-merge.sh`, token counts of the agents | All commands on a copy. What cannot be made up later is kept from here on | 1 to 2 | 1b; the recorders need nothing and can begin at once |
 | 1e | Texts of skills and agents, role `web-engineer`, trial of the switch and of the way back, the switch | **Import, API and command line in use.** The present board and the other scripts go on, on the export | 1.5 to 2.5, and a day in mirror mode beside other work | 1c, 1d; a pushed delivery |
-| 1f | Test machines, first part (6.3): reporter, state, problems with one action and one owner, choice of the emptiest machine by load, hold and drain, dispatcher which proposes, `pool-run.sh` asks, `pool-merge.sh` reports. No screen: `pm tests`, `pm machines` | No more fixed machines; a silent reporter, a hung machine or a full disk is told within 3 minutes; the delivery has a machine of its own. Replaces `pool-watch.sh`, `ec2.md` and `pool-queue.md` | 2 to 3 | 1d. Not the switch: it writes nothing into the ledger. Tried first: that a connection keeps a machine up |
+| 1f | Test machines, first part (6.3): reporter, state, problems with one action and one owner, in `wake.py` before the switch, choice of the emptiest machine by load, hold, free and drain; the role `dispatcher`, used from the switch on; `pool-run.sh` asks, `pool-merge.sh` reports. No screen: `pm tests`, `pm machines` | No more fixed machines; a silent reporter, a hung machine or a full disk is told within 3 minutes; the delivery has a machine of its own. Replaces `pool-watch.sh`, `ec2.md` and `pool-queue.md` | 2 to 3 | 1d. Not the switch: it writes nothing into the ledger |
 | 2a | Screens to look at: frame, board, reviews, task, delivery, team with load; live events; comments on the screen, with mentions, unread marks and editing; the other warnings of 6.2 | Daily looking; the user can comment | 5 to 8 | 1e |
 | 2b | Screen of the test machines (9.9) and cost: token counts into the database, sharing out, prices, limit of the day, their screens | Before and after at a glance; cost of each task and delivery | 3 to 4.5 | 1f; screens after the frame of 2a |
 | 3 | Findings with their rules, questions, proposals of the coach; changing on the screens: dragging, planning a sprint, passing, dispatch | Replaces `found.md`. The user works without the PM as a go-between | 3.5 to 6 | 2a |
