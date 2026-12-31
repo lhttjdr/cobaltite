@@ -166,8 +166,11 @@ fn fits(case: &Case, way: &str, o: &Output, accepts: bool) -> bool {
     };
     let out = String::from_utf8_lossy(&o.stdout).replace("\r\n", "\n");
     let errors = String::from_utf8_lossy(&o.stderr);
-    // Java does not name the record (`three_ways/messages.tsv`).
-    let is_told = |t: &String| errors.contains(t.as_str()) || way == "java" && t.split_once(" is used, but ").is_some_and(|(_, why)| errors.contains(&format!("a record is used, but {why}")));
+    // Java names the record in a program of Micro Focus. Not for another dialect, and not in a method, where it has the
+    // words without a name (`three_ways/messages.tsv`).
+    let is_method = case.source.to_ascii_lowercase().contains("method-id");
+    let is_named = case.dialect.starts_with("MF") && case.called.is_none() && !is_method;
+    let is_told = |t: &String| errors.contains(t.as_str()) || way == "java" && !is_named && t.split_once(" is used, but ").is_some_and(|(_, why)| errors.contains(&format!("a record is used, but {why}")));
     // Nor which of the items of a line with several subscripts it is.
     let is_one_of = |t: &String| way == "java" && t.strip_prefix("a subscript of ").and_then(|t| t.split_once(" is ")).is_some_and(|(name, why)| errors.lines().filter_map(|l| l.split_once("a subscript of ")).filter_map(|(_, l)| l.split_once(" is ")).any(|(names, w)| w == why && names.split(" or ").any(|n| n == name)));
     let is_told = |t: &String| is_told(t) || is_one_of(t);
