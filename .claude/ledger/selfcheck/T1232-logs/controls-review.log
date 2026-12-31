@@ -149,3 +149,45 @@ test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 35 filtered out;
 undefined-call-other-source-ibm.cbl undefined-call-routine-reads-ibm.cbl 
 ##end
 pool-run: sccache: Compile requests 177 Cache hits 135 Cache misses 0 Non-cacheable calls 36 
+pool-run: waiting, place 6: 3 machines full, 2 machines held for b310; before it: t1395f, t1328, t1285, t1262, t1390
+pool-run: waiting, place 7: 3 machines full, 2 machines held for b310; before it: b311, t1395f, t1328, t1285, t1262, t1390
+pool-run: waiting, place 6: 3 machines full, 2 machines held for b310; before it: t1395f, t1328, t1285, t1262, t1390
+pool-run: waiting, place 6: 3 machines full, 2 machines held for b310; before it: b309des, t1328, t1285, t1262, t1390
+pool-run: waiting, place 6: 1 machine ending too soon for a run of 20 minutes, 2 machines full, 2 machines held for b310; before it: b309des2, t1328, t1285, t1262, t1390
+pool-run: waiting, place 3: 2 machines ending too soon for a run of 20 minutes, 1 machine full, 2 machines held for b310; before it: t1285, t1390
+pool-run: waiting, place 2: 2 machines ending too soon for a run of 20 minutes, 1 machine full, 2 machines held for b310; before it: t1390
+pool-run: took i-02bb2d3df670dd040: emptiest of 1: load 80 of 96, 4 runs
+pool-run: t1232ctl starts from the build of none
+f0f3e8be6 Java: a CALL after a shorter record in a loop over a table (UKC-157)
+ 2 files changed, 9 insertions(+), 3 deletions(-)
+##ways MUT=none
+three_ways: 30 programs: 0 refused by run too, 30 compiled, 30 in Java, 2 differ, in 24 s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 35 filtered out; finished in 30.27s
+
+##ways MUT=toend
+three_ways: 30 programs: 0 refused by run too, 30 compiled, 30 in Java, 3 differ, in 20 s
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 35 filtered out; finished in 21.07s
+undefined-call-unbounded-ibm.cbl 
+##ways MUT=check
+three_ways: 30 programs: 0 refused by run too, 30 compiled, 30 in Java, 4 differ, in 21 s
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 35 filtered out; finished in 21.55s
+undefined-call-passed-on-unused-ibm.cbl undefined-call-unbounded-ibm.cbl 
+##ways MUT=old
+three_ways: 30 programs: 0 refused by run too, 30 compiled, 30 in Java, 27 differ, in 23 s
+messages.tsv does not have this of 2 programs: java: ../m0.cbl:24:12: there is no program "SUB" ==> ../m0.cbl:24:12: F is used, but READ left it undefined, as the record of F was shorter ("READ statement notes" in the Language Reference of 6.4; no IB
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 35 filtered out; finished in 23.98s
+undefined-call-comp-3-ibm.cbl undefined-call-contained-ibm.cbl undefined-call-element-ibm.cbl undefined-call-group-ibm.cbl undefined-call-indexed-ibm.cbl undefined-call-item-ibm.cbl undefined-call-middle-ibm.cbl undefined-call-more-arguments-ibm.cbl undefined-call-name-twice-ibm.cbl undefined-call-name-twice-more-ibm.cbl undefined-call-none-ibm.cbl undefined-call-on-exception-ibm.cbl undefined-call-on-overflow-ibm.cbl undefined-call-part-ibm.cbl undefined-call-passed-on-content-ibm.cbl undefined-call-passed-on-ibm.cbl undefined-call-passed-on-unused-ibm.cbl undefined-call-pointer-ibm.cbl undefined-call-relative-ibm.cbl undefined-call-rest-stays-ibm.cbl undefined-call-returning-ibm.cbl undefined-call-returning-none-item-ibm.cbl undefined-call-routine-ibm.cbl undefined-call-same-ibm.cbl undefined-call-two-ibm.cbl undefined-call-unbounded-ibm.cbl 
+##ways MUT=whole
+three_ways: 30 programs: 0 refused by run too, 30 compiled, 30 in Java, 3 differ, in 27 s
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 35 filtered out; finished in 27.80s
+undefined-call-part-ibm.cbl 
+##ways MUT=text
+three_ways: 30 programs: 0 refused by run too, 30 compiled, 30 in Java, 2 differ, in 21 s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 35 filtered out; finished in 21.90s
+
+##ways MUT=field
+three_ways: 30 programs: 0 refused by run too, 30 compiled, 30 in Java, 3 differ, in 27 s
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 35 filtered out; finished in 28.05s
+undefined-call-passed-on-unused-ibm.cbl 
+##end
+pool-run: sccache: Compile requests 177 Cache hits 135 Cache misses 0 Non-cacheable calls 36 

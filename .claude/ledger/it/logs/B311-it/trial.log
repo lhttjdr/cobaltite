@@ -1,3 +1,7 @@
 pool-run: another run of b309des2 is under way; waiting
 pool-run: waiting, place 1: 2 machines ending too soon for a run of 20 minutes, 1 machine full, 2 machines held for b310
 pool-run: waiting, place 1: 2 machines ending too soon for a run of 20 minutes, 1 machine full, 2 machines held for b310, 1 machine starting
+pool-run: took i-02bb2d3df670dd040: emptiest of 1: load 87 of 96, 4 runs
+pool-run: b309des2 starts from the build of none
+it311/show466.sh: line 1: /home/ubuntu/t/debug/cobaltite: No such file or directory
+exit 127

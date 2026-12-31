@@ -1092,3 +1092,4 @@ batch	task	first review	cause of each return
 312	T1338	return	design design-reviewer: a warning told as an error; other dialects with the same setting not named for the graph
 311	T1306	return	unit test-reviewer: two rules without a test that turns red without them; the control line of the self-check named the wrong row
 311	T1285	return	unit test-reviewer: a test named by tests-for.py was not run and is red (blocks of the guide picked by number); a count thrown away in the graph test
+311	T1232	return	unit test-reviewer: rows marked defect check only that the result is not the right one: any other output stays green; one row untrue

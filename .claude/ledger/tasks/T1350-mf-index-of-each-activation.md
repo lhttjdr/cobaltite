@@ -43,11 +43,15 @@ Root 3 of studies/T1047.md (assumption A10): the counter of an index is never in
 
 - 2027-01-01 07:11 feasibility-checker: study PASS, points 1 to 8 of studies/T1350.md "Feasibility" binding; selfcheck/T1350-points.md. A2 refuted for TIMES (SaveFrame), a section which performs itself in an inner activation is wrong today too. No cost for programs which never call themselves. 5 h.
 
+- 2027-01-01 08:35 internal-designer: design in t1350, 440117dd53, 560418fa59, 407cab191f: design/control-flow.md "What each call of a program or method has of its own", rows CTL-373 to 401. Claims to add for the code: ir (calls, held, prototypes, statements, sections, searching, activations, any_length, objects, functions, cics, dli, screens, pointers, nested, markup, reach, lib), semantics (index_is_of_each_call, is_recursive), runtime/statements.rs, native (lib, programs, args, described, pointers), llvm (emit, inline), java (places, recursion, Cobol.java), graph/again.rs. Guide: selfcheck/T1350-guide.md.
+
 ## Time
 
 - 2027-01-01 05:58 → 2027-01-01 07:11 feasibility-checker (T1350, T1351 and T1397 together; about half of it waits for the pool)
 
 - 2027-01-01 04:51 → 2027-01-01 05:57 task-investigator (study, both tasks together: 21 min of work, stopped by the usage limit about 05:05 to 05:50)
+
+- 2027-01-01 07:11 → 2027-01-01 08:35 internal-designer, loop 1 design (together with T1351; more than half of it waits for the pool)
 
 ## Result
 

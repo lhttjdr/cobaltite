@@ -1,4 +1,4 @@
-# TODAY without, RULE with the rule: the programs of CTL-387 to 397 (F_, W_), from sweep.tsv
+# TODAY without, RULE with the rule: the programs of CTL-376 to 397 (F_, W_), from sweep.tsv
 F_args	comp	same	TODAY c1 F_args.cbl:25:12: not supported when compiling: the omitted-argument condition (HRLHLHPDF60L)~	RULE c1 F_args.cbl:25:12: not supported when compiling: the omitted-argument condition (HRLHLHPDF60L)~
 F_args	java	same	TODAY c1 F_args.cbl:24:21: not supported in Java: CALL with OMITTED or NULL, which pass a null address~F_args.cbl:25:12: not supported in Java: the omitted-argument condition (HRLHLHPDF60L)~	RULE c1 F_args.cbl:24:21: not supported in Java: CALL with OMITTED or NULL, which pass a null address~F_args.cbl:25:12: not supported in Java: the omitted-argument condition (HRLHLHPDF60L)~
 F_args	run	same	TODAY 0 2 omitted~1 b~	RULE 0 2 omitted~1 b~
@@ -146,3 +146,81 @@ W_two_mf	run	CHANGED	TODAY 0 1~1~1~	RULE 255 1~W_two_mf.cbl:26:23: the index X i
 W_while_mf	comp	CHANGED	TODAY 0 IN~IN~IN~	RULE 255 IN~IN~W_while_mf.cbl:25:21: the index X is used for T, but was not SET since this call began: each call has its own for a table of LOCAL-STORAGE or LINKAGE. SET X before T is used, such as SET X TO 1 at the start~
 W_while_mf	java	CHANGED	TODAY 0 IN~IN~IN~	RULE 255 IN~IN~W_while_mf.cbl:25:21: the index X is used for T, but was not SET since this call began: each call has its own for a table of LOCAL-STORAGE or LINKAGE. SET X before T is used, such as SET X TO 1 at the start~
 W_while_mf	run	CHANGED	TODAY 0 IN~IN~IN~	RULE 255 IN~IN~W_while_mf.cbl:25:21: the index X is used for T, but was not SET since this call began: each call has its own for a table of LOCAL-STORAGE or LINKAGE. SET X before T is used, such as SET X TO 1 at the start~
+
+# CTL-379 meth_ws, 384 w_glb, 383 w_frm, 382 w_secrec, 374 w_srch, 398 exh, 400 re1 and re2, the second remedy way2; [0] without, [ITSFMOPJW] with the rule
+exh [0] run K = 7/
+exh [0] comp K = 7/
+exh [0] java trial/t2/exh.cbl:21:8: not supported in Java: EXHIBIT CHANGED, not yet
+meth_ws [0] run 3 3/2 3/1 3/END/
+meth_ws [0] comp 3 3/2 3/1 3/END/
+meth_ws [0] java 3 3/2 2/1 1/END/
+re1 [0] run 1/2/3/
+re1 [0] comp 1/2/3/
+re1 [0] java 1/2/3/
+re2 [0] run 1/2/3/
+re2 [0] comp 1/2/3/
+re2 [0] java 1/2/3/
+w_frm [0] run 3 06/2 06/1 06/
+w_frm [0] comp 3 06/2 06/1 06/
+w_frm [0] java 3 06/2 06/1 06/
+w_glb [0] run IN 3/34/IN 4/25/IN 5/trial/t2/w_glb.cbl:19:12: a subscript of T is 6, and has to be from 1 to 5/
+w_glb [0] comp IN 3/34/IN 4/25/IN 5/trial/t2/w_glb.cbl:19:12: a subscript of T is 6, and has to be from 1 to 5/
+w_glb [0] java IN 3/34/IN 4/25/IN 5/trial/t2/w_glb.cbl:19:12: a subscript of T is 6, and has to be from 1 to 5/
+w_secrec [0] run 2 +0000000000/2 +0000000000/2 +0000000000/2 +0000000000/1 +0000000000/1 +0000000001/1 +0000000002/1 +0000000003/
+w_secrec [0] comp 2 +0000000000/2 +0000000000/2 +0000000000/2 +0000000000/1 +0000000000/1 +0000000001/1 +0000000002/1 +0000000003/
+w_secrec [0] java 2 +0000000000/2 +0000000001/2 +0000000002/2 +0000000003/1 +0000000000/1 +0000000001/1 +0000000002/1 +0000000003/
+w_srch [0] run 31/32/33/24/15/
+w_srch [0] comp 31/32/33/24/15/
+w_srch [0] java 31/32/33/21/22/23/11/12/13/
+way2 [0] run 1/2/3/
+way2 [0] comp 1/2/3/
+way2 [0] java 1/2/3/
+exh [ITSFMOPJW] run K = 7/
+exh [ITSFMOPJW] comp K = 7/
+exh [ITSFMOPJW] java trial/t2/exh.cbl:21:8: not supported in Java: EXHIBIT CHANGED, not yet
+meth_ws [ITSFMOPJW] run 3 3/2 2/1 1/END/
+meth_ws [ITSFMOPJW] comp 3 3/2 2/1 1/END/
+meth_ws [ITSFMOPJW] java 3 3/2 2/1 1/END/
+re1 [ITSFMOPJW] run 1/2/3/
+re1 [ITSFMOPJW] comp 1/2/3/
+re1 [ITSFMOPJW] java 1/2/3/
+re2 [ITSFMOPJW] run 1/2/3/
+re2 [ITSFMOPJW] comp 1/2/3/
+re2 [ITSFMOPJW] java 1/2/3/
+w_frm [ITSFMOPJW] run 3 06/2 06/1 06/
+w_frm [ITSFMOPJW] comp 3 06/2 06/1 06/
+w_frm [ITSFMOPJW] java 3 06/2 06/1 06/
+w_glb [ITSFMOPJW] run IN 3/34/IN 2/23/IN 1/12/
+w_glb [ITSFMOPJW] comp IN 3/34/IN 2/23/IN 1/12/
+w_glb [ITSFMOPJW] java IN 3/34/IN 2/23/IN 1/12/
+w_secrec [ITSFMOPJW] run 2 +0000000000/2 +0000000001/2 +0000000002/2 +0000000003/1 +0000000000/1 +0000000001/1 +0000000002/1 +0000000003/
+w_secrec [ITSFMOPJW] comp 2 +0000000000/2 +0000000001/2 +0000000002/2 +0000000003/1 +0000000000/1 +0000000001/1 +0000000002/1 +0000000003/
+w_secrec [ITSFMOPJW] java 2 +0000000000/2 +0000000001/2 +0000000002/2 +0000000003/1 +0000000000/1 +0000000001/1 +0000000002/1 +0000000003/
+w_srch [ITSFMOPJW] run 31/32/33/21/22/23/11/12/13/
+w_srch [ITSFMOPJW] comp 31/32/33/21/22/23/11/12/13/
+w_srch [ITSFMOPJW] java 31/32/33/21/22/23/11/12/13/
+way2 [ITSFMOPJW] run 1/2/3/
+way2 [ITSFMOPJW] comp 1/2/3/
+way2 [ITSFMOPJW] java 1/2/3/
+
+# CTL-401 as it is today; the rule itself (is_in_local_storage asks index_is_of_each_call) was not in the trial
+f_lk [0] run trial/t4/f_lk.cbl:43:29: not supported yet: the function FUN can change the operand X beside it; MOVE its result to an item in a statement before, and use the item/
+f_lk [0] comp trial/t4/f_lk.cbl:43:29: not supported yet: the function FUN can change the operand X beside it; MOVE its result to an item in a statement before, and use the item
+f_lk [0] java trial/t4/f_lk.cbl:43:29: not supported yet: the function FUN can change the operand X beside it; MOVE its result to an item in a statement before, and use the item
+f_ls [0] run 
+f_ls [0] comp 
+f_ls [0] java trial/t4/f_ls.cbl:2:8: not supported yet: the user function FUN in Java
+f_ws [0] run trial/t4/f_ws.cbl:43:29: not supported yet: the function FUN can change the operand XW beside it; MOVE its result to an item in a statement before, and use the item/
+f_ws [0] comp trial/t4/f_ws.cbl:43:29: not supported yet: the function FUN can change the operand XW beside it; MOVE its result to an item in a statement before, and use the item
+f_ws [0] java trial/t4/f_ws.cbl:43:29: not supported yet: the function FUN can change the operand XW beside it; MOVE its result to an item in a statement before, and use the item
+f_lk [ITSFMOPJW] run trial/t4/f_lk.cbl:43:29: not supported yet: the function FUN can change the operand X beside it; MOVE its result to an item in a statement before, and use the item/
+f_lk [ITSFMOPJW] comp trial/t4/f_lk.cbl:43:29: not supported yet: the function FUN can change the operand X beside it; MOVE its result to an item in a statement before, and use the item
+f_lk [ITSFMOPJW] java trial/t4/f_lk.cbl:43:29: not supported yet: the function FUN can change the operand X beside it; MOVE its result to an item in a statement before, and use the item
+f_ls [ITSFMOPJW] run 
+f_ls [ITSFMOPJW] comp 
+f_ls [ITSFMOPJW] java trial/t4/f_ls.cbl:2:8: not supported yet: the user function FUN in Java
+f_ws [ITSFMOPJW] run trial/t4/f_ws.cbl:43:29: not supported yet: the function FUN can change the operand XW beside it; MOVE its result to an item in a statement before, and use the item/
+f_ws [ITSFMOPJW] comp trial/t4/f_ws.cbl:43:29: not supported yet: the function FUN can change the operand XW beside it; MOVE its result to an item in a statement before, and use the item
+f_ws [ITSFMOPJW] java trial/t4/f_ws.cbl:43:29: not supported yet: the function FUN can change the operand XW beside it; MOVE its result to an item in a statement before, and use the item
+
+# CTL-399, graph today (binary of 2026-12-31): the four programs all have REACHES from the SET of one CALL to SET UP BY of the next; the rule was not in the trial

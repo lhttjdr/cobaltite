@@ -45,11 +45,15 @@ Root 1 of studies/T1047.md (assumption A4): each activation begins with GO TO as
 
 - 2027-01-01 07:11 feasibility-checker: study PASS, points 9 to 13 of studies/T1350.md "Feasibility" binding; selfcheck/T1351-points.md. IBM's page carries the refusal (LR 6.4 PDF p. 345, p. 131).
 
+- 2027-01-01 08:35 internal-designer: design in t1350, 6a0bb4d6a3: design/control-flow.md "ALTER, for each call", rows CTL-402 to 414. New against the study: a method keeps its ALTER from one INVOKE to the next in run and compiled today, which the page forbids: CTL-404. Guide and evidence entry: selfcheck/T1351-guide.md.
+
 ## Time
 
 - 2027-01-01 05:58 → 2027-01-01 07:11 feasibility-checker (counted in T1350)
 
 - 2027-01-01 04:51 → 2027-01-01 05:57 task-investigator (study, both tasks together: 21 min of work, stopped by the usage limit about 05:05 to 05:50)
+
+- 2027-01-01 07:30 → 2027-01-01 08:35 internal-designer, loop 1 design (counted in T1350)
 
 ## Result
 
