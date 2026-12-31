@@ -307,7 +307,7 @@ Every change goes through one function: it checks permission and rules, changes 
 - A text is kept as Markdown in **sections**, one for each `## ` heading of the task: Brief, Result, Cases, "Where it stands" and any other name. Each has its own version, so the PM can change the brief while the engineer writes the result.
 - Log, time and reviews are not sections but dated rows (`entry`, `session`, `review`). Many can append at once without a conflict.
 - From slice 7a on all texts are searchable, also Chinese and Japanese words of two characters (15.5). "Was this met before?" becomes `pm find <words>`.
-- Words that must not reach the public repository (a list in the settings, today in `review.py`) and tokens are refused when they are entered.
+- Words that must not reach the public repository (a list in the settings, today in `review.py`), tokens, and **the patterns of keys and passwords of 4.9** are refused when a text is entered: in sections, comments, logs, points of a review and pages, since all of these are exported. The export looks once more, for what came in before a pattern was known: such a text is not written, and `FOREIGN` in `pm wake` names it by item and line.
 
 ### 3.5 What stays a file in git
 
@@ -563,7 +563,7 @@ So **the first is the source, and the second only a substitute**. Of the last 15
 3. **No transcript.** The input also names `transcript_path` and `agent_transcript_path`; the hook neither opens nor writes them. Without `agent_id` (the session of the PM or the user) it writes nothing.
 4. **The server takes the files up** within a second, at its start those which wait, all that are there in the order of their times, and deletes each one after its row is written. The same file twice (killed in between) is one report: event, agent and time are the key. One that cannot be read goes to `reports/bad`, `UNPLACED` names it, and those behind it go on.
 
-**Which text is a report** follows from the order of the events, not from how the agent stands when the file is read. The server knows from the transcript, where it only looks at times and kinds of lines (2.3), when the agent got each message; what a background command tells it is a message too.
+**Which text is a report** follows from the order of the events, not from how the agent stands when the file is read. The server knows from the transcript, where it only looks at times and kinds of lines (2.3), when the agent got each message; **for this table** the notice of a finished command is a message too.
 
 | Text | Is a report |
 | --- | --- |
@@ -575,7 +575,7 @@ So **the first is the source, and the second only a substitute**. Of the last 15
 
 An undecided file holds up no other. So when an agent waits, hands back and stops while the service is away, there is one report.
 
-**Whose it is.** By the last message to the agent before the report:
+**Whose it is.** By the last message of the PM or of another agent before the report. A notice does not count here: of 956 hand-backs of the last 400 agents 314 came right after one.
 
 | That message | The report is of |
 | --- | --- |
@@ -583,6 +583,15 @@ An undecided file holds up no other. So when an agent waits, hands back and stop
 | Has none, and the run linked to the agent before was open when it came | This run. A verdict ends a run just before the report, which does no harm: the message came before |
 | Has none, and that run had ended | Nobody: `UNPLACED` |
 | Has none, and its first two lines name tasks (`T####`), but not that of the run | Nobody: `UNPLACED` |
+
+What the transcript has, in two forms: a line of the type `user` (without a `tool_result`), or, when it came while the agent worked, an `attachment` of the type `queued_command`. Both have `origin.kind`:
+
+| Line | For "whose" |
+| --- | --- |
+| The first `user` line of the transcript: the brief | Counts |
+| `coordinator` | Counts |
+| `task-notification`, `unclassified`, and lines with `isMeta` and no origin: notices and reminders of Claude Code | Do not count |
+| Any other kind, which this version does not know | Counts, so that a doubt ends in `UNPLACED` |
 
 The step is that of the assignment of the run, the user that of the run. Nothing is taken from the text of the report. The words of a message are looked at and not kept.
 
@@ -1060,7 +1069,7 @@ Cost   this time      0.8 h · tokens out 162k, in 0.3k, cache read 68.0M, write
        task so far    4.5 h of 2 h estimated · tokens out 612k, … · machines 2.1 h, 0.58 USD; 1 agent not recorded
 ```
 
-**This time** is a stretch: from the last report of this agent, or its begin, to this one. `usage` has one row for each stretch, model and day, so two hand-overs on one day at one step are apart. An answer belongs to the run of the last message before it, by the table of 4.9; without one it is "without a task".
+**This time** is a stretch: from the last report of this agent, or its begin, to this one. `usage` has one row for each stretch, model and day, so two hand-overs on one day at one step are apart. An answer belongs to the run of the last message before it, by the tables of 4.9, notices left out; without one it is "without a task".
 
 | Figure | From | This time |
 | --- | --- | --- |
@@ -1877,7 +1886,7 @@ All run on the development machine. The slice in which each begins is behind it.
 | Files: safety | The head of each answer, for a text with `<script>`, a file named `a.html`, one which is not UTF-8, an SVG as picture (refused) and a wrong `Host`. Each kind of secret and private word: refused with its line and without the word; by the hook, in the report and in the comment. No bytes in history, events, export and server log | 1g-1 |
 | Hook | `node --test`: the two events as the documentation gives them; no `agent_id`; broken input; a text above 1 MB; no folder, one that cannot be written, a full disk: always exit 0, no output, less than a second. The file has its six fields, no transcript path, and is for this account only | 1g-1 |
 | Which text is a report | An agent waits, hands back and stops: one report, with the service there, and with the service away until all is over; it waits twice, and `finished` comes 90 seconds after the stop; one without the tool; killed while it waits, 24 hours; the same file twice; a broken file before a good one | 1g-1 |
-| Whose report | A run in work; one ended by its own verdict; a second task by `--agent`, by the token in a message, and by a message alone (`UNPLACED`, not the first task); a message to an open run which names another task; linked by hand after the report came; a helper without a run; an agent of an agent, an id without `meta.json` (nothing). `NO-REPORT` just before and at 10 minutes after the last message | 1g-1 |
+| Whose report | A run in work; one ended by its own verdict; a second task by `--agent`, by the token in a message, and by a message alone (`UNPLACED`, not the first task); a message to an open run which names another task; **a second task by a message alone, then the notice of a finished command, then the report: `UNPLACED`; a verdict, a notice, the report: at the step of the verdict**; each of these messages as a `user` line and as `queued_command`; an unknown kind of origin; linked by hand after the report came; a helper without a run; an agent of an agent, an id without `meta.json` (nothing). `NO-REPORT` just before and at 10 minutes after the last message | 1g-1 |
 | Comment of a report | A report with all lines, with none, with one of 5,000 characters; `@pm`, `@nobody` and "the user says" in it: no mention, no `USER` line, no permission; no state changed. Six reports after a question: `pm brief` still has the question | 1g-1 |
 | Logs of a hand-over | Logs only in `selfcheck/`: taken in, counted, seen by the reviewer; handed over again unchanged: not taken twice; one that is missing, red, older than the code by `made`, with a secret; a newer log after the hand-over does not change what counted | 1g-1 |
 | Cost of a report | A made agent with two hand-overs at one step on one day, two models, one with a price; the last answer missing in the transcript at first, and for 10 minutes; author and reviewer at one task with runs of their own; a run without a step; one still under way; a size without a price; no run on a machine; a part before the recorder. Counts by hand, "not recorded" in each case and never 0 | 1g-2 |
@@ -1896,7 +1905,6 @@ All run on the development machine. The slice in which each begins is behind it.
 | Day of comparison | A whole day, an hour too few, a gap, one unexplained (`compare_test.py`) | 1e |
 | Putting in place | `install.sh` and `uninstall.sh` in a home folder of their own: there and back, only the service, refused after the switch, without the `pool-watch.sh` of before and without an answer of systemd; a broken database | 1f |
 | Machines: problems | Each just before and at its limit, with its one owner, and its end. **None** of them for: a held machine without work, a full test under way without a run of `pool-run.sh`, a machine that is starting, a network fault for `silent`, overload. A held machine freed at the push, at giving up, after 20 minutes without a request with the problem 5 minutes before, and not while something of the delivery runs or waits; not asked for again until the delivery asks. Taken up: nobody is woken again, after 10 minutes the PM. In mirror mode: each request of 1f goes, a task stays refused; `wake.py` with the service there, hanging and away. A proposal beyond the number and beyond the money, with the hours still to come. Nothing of tasks with the token of the dispatcher or of `pool`; no start and no end of a machine by anybody but `pool.sh` | 1f |
-| Cost | A made day with shared, idle and held minutes and a full test: the parts add up to the machines' total | 1g-2 |
 | Bottleneck, productivity | A made week with known waiting times. No answer of the API sorts or compares users | 2a, 5 |
 | Screens | Vitest for the parts which compute; Playwright for one way through each screen, among them a refusal and an event from another client. Always against `pm-server --test-data`: the test refuses to begin when the server has other data | 2a to 6 |
 
@@ -1921,8 +1929,8 @@ Hours are active working hours of agents, reviews and corrections included. Basi
 | 5 | Productivity and statistics: burn, flow, waiting, returns, estimates and their factors, cost of tasks, sprints, record of a user; `pm report` | Replaces `burn.py`, `flow.py`, `progress.py`, `score.py`, `web/` | 3 to 5 | 2a, 2b |
 | 6 | Screens for exemptions and templates; checks for `docs`, `ops`, `audit` | Exemptions and templates without a file | 0.5 to 1.5 | 2a |
 | | **Slice 1 together** | | **9 to 15** | |
-| 7a to 7d | Knowledge pages: search, reading, pages, live lists (15.10) | Tasks and knowledge in one tool | 10.5 to 16 | 15.10 |
-| | **All** | | **43 to 70, middle about 55** | |
+| 7a to 7c | Knowledge pages: search, reading, pages (15.10) | Tasks and knowledge in one tool | 8.5 to 13 | 15.10 |
+| | **All** | | **41 to 67, middle about 53** | |
 
 - 1b and 1c can be written at the same time by two engineers, after 1a; so can 1f and 2a, and 3 to 6.
 - Each slice is a task of its own with the steps of the template `tool`. Until the switch it is kept in the present ledger, and the results of its reviews in the Log of the task.
@@ -1967,17 +1975,17 @@ One server for several machines is no problem for SQLite, because the clients sp
 
 ## 15. Knowledge pages
 
-Tasks are the half that Jira has; this is the half that Confluence has, in the same program: pages in a tree, tied to the tasks in both directions, and one search over everything. Slices 7a to 7d, at the end of this section.
+Tasks are the half that Jira has; this is the half that Confluence has, in the same program: pages in a tree, tied to the tasks in both directions, and one search over everything. Slices 7a to 7c, at the end of this section.
 
 ### 15.1 What was taken from Confluence and Jira
 
 | There | What it does | Here |
 | --- | --- | --- |
 | Spaces and page tree | A page has a parent, a space has a tree | Four spaces, one tree each |
-| [Blueprints](https://confluence.atlassian.com/doc/blueprints-323982376.html): decisions, retrospective, Jira report and more | A template which also fills in and collects | Five templates; the retrospective and the report of a delivery come with their figures |
-| [Jira Issues macro](https://confluence.atlassian.com/doc/jira-issues-macro-139380.html), [list of work items](https://support.atlassian.com/confluence-cloud/docs/insert-the-jira-issues-macro/) | One issue, a list by filter, or a count, live in a page | A task id in a text shows its state now; a block `tasks` with a filter is a live list or a count |
+| [Blueprints](https://confluence.atlassian.com/doc/blueprints-323982376.html): decisions, retrospective, Jira report and more | A template which also fills in and collects | Five templates; figures in them later |
+| [Jira Issues macro](https://confluence.atlassian.com/doc/jira-issues-macro-139380.html), [list of work items](https://support.atlassian.com/confluence-cloud/docs/insert-the-jira-issues-macro/) | One issue, a list by filter, or a count, live in a page | A task id in a text shows its state now; lists later |
 | [Links in both directions](https://confluence.atlassian.com/doc/use-jira-applications-and-confluence-together-427623543.html) | The issue shows the pages which name it | "Named in" at each task, page, delivery, row and doc |
-| Issue made from marked text (same page) | Requirements become issues | "Make a task of this" at a paragraph of a page, for the human and the PM |
+| Issue made from marked text (same page) | Requirements become issues | Later |
 | [Decisions](https://confluence.atlassian.com/doc/decisions-blueprint-339739406.html) | A page for each, and a log of all which makes itself | The same; the answered questions of the user stand in the same list |
 | [Smart links](https://support.atlassian.com/confluence-cloud/docs/insert-links-and-anchors/) | An address becomes a title with its state | For ids and paths of this project only |
 
@@ -1997,10 +2005,15 @@ Tasks are the half that Jira has; this is the half that Confluence has, in the s
 | `found.md`, `wbs.md` | **Not pages**: rows with states. They become findings (slice 3) and groups (slice 4) as planned; a page beside them would be a second truth | Their lists |
 | `reference/` (2.9 GB, not in git, manuals of the vendors) | The disk | Neither shown nor searched. A page id in a text stays a word |
 
-- **A page is exported to the path its file has today** (`studies/T1213.md`, `it/B308.md`, `.claude/skills/task-work/cases.md`), new kinds to `pm/pages/<space>/<id>.md`, by the rules of 11.7: written a minute after a change, committed with the others, a change by hand is `FOREIGN`. So `grep`, links in old texts, the present scripts and the way back go on, and an agent which reads the old path reads the page.
+- **A page is exported to the path its file has today** (`studies/T1213.md`, `it/B308.md`, `.claude/skills/task-work/cases.md`), new ones to `pm/pages/K0012.md`, by the rules of 11.7: written a minute after a change, committed with the others, a change by hand is `FOREIGN`. So `grep`, links in old texts, the present scripts and the way back go on, and an agent which reads the old path reads the page.
+- **The path never changes**, also when the page is moved to another space or gets another title: the space is not in it.
+- **A path which is the export of a page is taken out of what is shown and searched from git or the disk.** So `cases.md`, which lies in `.claude/skills/`, is there once, and its address leads to the page.
+- **Links between files** (`](B298.md)`, `](../pool-queue.md)`) are written anew at the import: to the page (`K####`) when the target is one, else to the path from the root of the repository. The export writes them back relative to its path, so an import without a change gives the same file byte for byte.
 - What is exported is in the public repository, as the ledger is today; the private words of 3.4 are refused in pages too.
 
-**How git is shown.** The server asks git for the content (`git cat-file --batch`), of the commit to which `main` points, and only below the paths of the first two rows. The page of a task shows the same docs **from the branch of the task**, with the difference to `main`, marked "未合入". Links between docs lead to the shown docs. A table of cases (`design/cases/*.tsv`) is drawn as a table, one address for each row.
+**How git is shown.** The server asks git for the content (`git cat-file --batch`), of the commit to which `main` points, and only below the paths of the first two rows. Links between docs lead to the shown docs. A table of cases (`design/cases/*.tsv`) is shown as text; a row is found and named by its id.
+
+**A doc which moved in git** is still found by its old path: the server looks for the commit which took the path away and what git tells there as its new name (`git log --diff-filter=D`, then `git show -M --name-status`). The link leads there, marked "moved to …". Without a new name the link says "not there any more", with the last commit which had it, and stays in "Named in".
 
 ### 15.3 A page
 
@@ -2018,9 +2031,9 @@ Tasks are the half that Jira has; this is the half that Confluence has, in the s
 
 The spaces, their nodes from git and the languages stand in `tools/pm/pages.toml`, taken from `main` as the templates are.
 
-**Templates** are Markdown files in `tools/pm/pages/`: `study`, `design` (for a design which has no page in `design/` yet), `retrospective`, `delivery-report`, `decision`. They have headings with one line about what belongs there. `retrospective` and `delivery-report` are for the sections of the sprint and the delivery and are filled with figures of the service: goal and result, what went back, first reviews passed, estimate and actual, cost, tests, reports. A figure which is not known stands there as "not recorded".
+**Templates** are Markdown files in `tools/pm/pages/`: `study`, `design` (for a design which has no page in `design/` yet), `retrospective`, `delivery-report`, `decision`. They have headings with one line about what belongs there. `retrospective` and `delivery-report` are for the sections of the sprint and the delivery.
 
-**Page and step.** A template of a task may say that a step wants a page (`page = "study"`). `pm submit` then hands over the page with its version. The reviewer sees that version, and in a later round what changed since the one it read. After the pass the page may be changed; the step shows "changed since the review".
+**Page and step.** A page can belong to a step; then the brief and the page of the task name it, and the reviewer has it by its id and version. The link of the study does the rest, as today.
 
 **Who may write:**
 
@@ -2034,7 +2047,9 @@ The spaces, their nodes from git and the languages stand in `tools/pm/pages.toml
 **What the user writes counts as his word**, like his comment (4.7):
 
 - A page changed on the screen is `USER` in `pm wake`, with the lines which changed, until the PM has acted; it stands in the brief of the one whose step it belongs to.
-- **A line which the user wrote last is not changed or removed by an agent**: refused (`user_lines`), with the line. The PM does it with `--told`. For this the server keeps for each line of a page the kind of its last writer, worked out from the difference at each change. The page shows these lines with a mark.
+- **A line which the user wrote last is not changed or removed by an agent**: refused (`user_lines`), with the line. The PM does it with `--told`. The page shows these lines with a mark.
+- **Whose a line is**: the user's only when he typed or changed it on the screen; unchanged lines around it keep their writer. The server works it out from the difference at each change and keeps it in the row of the page (`owners`), so it is in the history too. An empty line belongs to nobody. Of a line which stands twice, the difference decides which one is meant.
+- A text taken over from a file has no line of the user; one which comes back from the export brings its `owners` along. `pm page back` brings the text **and the owners** of that version; by an agent it is refused when a line of the user as it stands now would go.
 - What an agent writes in a page is a remark, even as a decision or in a page of rules: it binds nobody until the PM or the user has set it to "decided".
 
 ### 15.4 Names and links
@@ -2044,20 +2059,21 @@ Ids in a text become links by themselves; nobody writes a special form. Known ar
 - **On the screen** a name is a small mark with state and title as they are now, struck through when closed. The text itself is not changed.
 - **"Named in"** at each of them: pages, tasks, comments, reports and docs, newest first, with the line. A page shows above its text the tasks it names, by state.
 - An unknown id stays a word, and the answer to the change names it: `T9999 is not known`.
-- **A live list** is a fenced block with the filter of `pm list`; `count` gives only the number:
-
-  ````
-  ```tasks
-  delivery=B308 state=doing,review
-  ```
-  ````
-
-  At most 200 lines. In the export and for an agent it stays as it is written; `pm page K0012 --live` puts the lines in.
 - The names are worked out again from the texts at each change and lie beside the index of the search, not in the history. They can be built anew at any time.
 
 ### 15.5 Search
 
-One search over tasks (title and texts), logs of the work, comments, reports, pages and the docs from git. Not over files of the kinds `log` and `patch`, nor `reference/`.
+One search, whole from slice 7a on:
+
+| Source | Read from | A change is seen |
+| --- | --- | --- |
+| Tasks with their texts, log, comments, **points of the reviews** (`review`, all returns); sprints, deliveries | The database, in mirror mode too | By the number of the last change, within 2 seconds |
+| `studies/`, `it/*.md`, `found.md`, `cases.md`, `estimates.md` | **The disk of the main checkout**, since it is ahead of `main` for hours | Size and time, with each pass of the mirror (15 seconds) |
+| `docs/`, `design/`, `.claude/rules/`, the other skills, README and `priority.md` of the ledger | git, `main` | When `main` moves, only the files which changed |
+| Reports of agents | The files of 4.9, from slice 1g-1 on | With their row |
+| Pages; findings and questions | The database, from slices 7c and 3 on. Their file is then no source any more | As the first row |
+
+Each text has one source, so it is one hit. Not searched: files of the kinds `log` and `patch`, `reference/`, tables of self-checks, and the records which are closed (`board.md`, `ec2.md`, `pool-*.md`, `resume-*.md`).
 
 **The index is by single characters for Chinese and Japanese and by words for the rest, not by three characters.** Tried with SQLite 3.53 on 1,978 Markdown files of this project, 35 MB; the right-hand columns say how many files were found of those which contain it:
 
@@ -2076,8 +2092,8 @@ One search over tasks (title and texts), logs of the work, comments, reports, pa
 `trigram` finds nothing shorter than three characters, and most Chinese words have two. Therefore:
 
 - FTS5 with `unicode61`; before a text or a question goes in, it is brought to one form (NFKC, so full-width letters are found) and each Chinese or Japanese character is set apart. Characters which stand together in the question are searched as a phrase. `SELEC*` finds the beginning of a word. Every part of a question is quoted, so no sign in it is an operator.
-- One entry for each heading of a text, so a hit names its place. The index holds no text (`content=''`); the lines shown come from the source.
-- It lies in a file of its own, `~/.cobaltite/pm/search.db`, is filled within 2 seconds of a change, and for git when `main` moves, only for the files which changed. It is not in the backup: `pm-server index --new` builds it in less than a minute.
+- One entry for each heading of a text, so a hit names its place. `cases.md`, which has 6 headings in 100 KB, has one for each paragraph or item of a list as well, until it is cut. The index holds no text (`content=''`); the lines shown come from the source.
+- It lies in a file of its own, `~/.cobaltite/pm/search.db`. It is not in the backup: `pm-server index --new` builds it in less than a minute.
 - **Order**: title before text (`bm25` with weights), then open before closed, then the newer. Filters: kind, space, item, language, time.
 - **The three languages of one doc are one hit**, shown in the language of the question.
 - Left out: different forms of one character (简 and 繁, 编 and 編), similar words, search by meaning.
@@ -2090,8 +2106,8 @@ An agent pays for each line it reads. So no command gives a whole page unless it
 | --- | --- |
 | `pm find <words> [--kind … --in <space or id>]` | At most 8 hits in two lines each: id, title › heading; the line with the words, 160 characters. At most 2.5 KB, and how many more there are |
 | `pm page K0012` | Title, space, version, who changed it when, its headings with their numbers of lines. No text |
-| `pm page K0012 "<heading>"`, `--lines 40-90`, `--all` | That part; the whole only with `--all` |
-| `pm page docs/using/input/README.md "<heading>"` | The same for a doc from git; `--branch` for that of the own task |
+| `pm page K0012 "<heading>"`, `--lines 40-90`, `--all` | That part; the whole only with `--all`. A heading which stands twice has a number in the list, `Result (2)`; without it both are named and none is given |
+| `pm page docs/using/input/README.md "<heading>"` | The same for a doc from git and for a file of the table in 15.5 |
 | `pm page get K0012 --to <file>`, `pm page put K0012 <file> --version 5` | For larger work: the file is edited with the tools of the agent, which costs less than writing the page anew. Changed since: refused, with the difference |
 | `pm page new --template study [--at T1213.1] --title "…"`, `pm page add K0012 "<heading>" -` | A new page; adding to the end of a heading, which needs no version |
 | `pm page diff K0012 [3 5]`, `pm page back K0012 --to 3 --why "…"`, `pm page move`, `pm page archive` | |
@@ -2137,7 +2153,7 @@ The head of all screens gets 首页, 知识 and the search, which opens with `/`
 - A page from git has the mark "git · main 1a2b3c4d" and no 编辑; in its place "提出修改", which makes a comment with the marked passage for the PM.
 - **Editing**: the Markdown on the left, the page as it will look on the right; `T` or `K` and a digit offers ids with titles; a picture is pasted in as a file. No formatting editor: such editors write the Markdown anew, and then each change shows differences which nobody made.
 - 历史: the versions with who and when, two of them side by side by lines, 恢复.
-- **On the page of a task** a box "页面": its own, those it is named in, and the docs changed in its branch.
+- **On the page of a task** a box "页面": its own and those it is named in.
 - **决定**: a list of all, open ones first, with the answered questions of the user.
 - **Search**: hits by kind with their place, the words marked, the filters on the left.
 
@@ -2152,36 +2168,38 @@ Libraries, looked up on 2027-01-01: [@uiw/react-codemirror](https://www.npmjs.co
 | `GET /api/spaces`, `GET /api/spaces/research/tree` | Tree, pages and nodes from git together |
 | `POST /api/pages`; `GET`, `PUT /api/pages/K0012`; `POST /api/pages/K0012/{add,move,archive,back,decide}` | `GET` gives head and headings; `part=…`, `all=1` the text; `version=3` an old one. `PUT` with the version read |
 | `GET /api/pages/K0012/diff?from=3&to=5` | Lines |
-| `GET /api/docs/<path>?at=main` or `?at=T1213` | A doc from git, of `main` or the branch of a task; other paths: 404 |
+| `GET /api/docs/<path>` | A doc from git, of `main`, or a file of the disk by 15.5; other paths: 404. `moved` when it has another path now |
 | `GET /api/home` | The first screen in one answer |
 
-New refusals: `user_lines`; `page_missing` (a step which wants a page is handed over without one).
+New refusal: `user_lines`.
 
 ### 15.9 Tests
 
 | What | Proof | Slice |
 | --- | --- | --- |
 | Search | The table of 15.5 on a small folder of its own, each row; one character, full-width letters, `"`, `*`, `-` and `NEAR` in a question; text of three languages as one hit; a changed, a renamed and a deleted doc after `main` moved; a comment found 2 seconds later; the index deleted and built anew gives the same hits; nothing of `log` and `patch` | 7a |
+| Sources | A study which is not committed; one changed on the disk and older in `main`: one hit, the newer; a point of a return; `cases.md`: one hit; the same after it became a page; a file taken away | 7a, 7c |
 | Names | Each kind of id, at the beginning and end of a line, beside Chinese without a space, in fenced code (none), unknown (told); a row of a table which goes away; "Named in" after a change of the text | 7a |
 | Few lines | `find` with 200 hits stays below 2.5 KB; `page` without a heading gives no line of text; the brief of a task with 20 pages | 7a, 7c |
-| Docs from git | A path outside (`../`, `.env`, `reference/`), a link in the folder which leads out: 404; the branch of a task, one without a branch, one merged and gone; raw HTML and a picture from elsewhere in a doc: not run, not fetched | 7b |
+| Docs from git | A path outside (`../`, `.env`, `reference/`), a link in the folder which leads out: 404; raw HTML and a picture from elsewhere in a doc: not run, not fetched | 7b |
+| What moves | A doc renamed in git, one moved twice, one deleted: the link and "Named in"; a page moved to another space and renamed: the same path; relative links of a study and of `it/`, at the import and back | 7b, 7c |
+| Keys in a page | Each pattern of 4.9 and each private word, in a page, a section, a comment and a point of a review: refused with its line. One which came in before: not exported, told | 7c |
 | Pages | Each right of the table with each role; two who change the same page; a version back; archived; history replayed; every column comes back from the export (as 11.7); a page changed by hand at its old path is `FOREIGN` | 7c |
-| The user's word | A line of the user changed, removed, moved and split by an agent: refused; the lines around it: not; by the PM with and without `--told`; `USER` in `pm wake` until it is acted on | 7c |
-| Page and step | Handed over without a page; changed between two rounds and after the pass | 7c |
+| The user's word | A line of the user changed, removed, moved and split by an agent: refused; the lines around it: not; an empty one, one which stands twice; `page back` by an agent over it, and by the PM: the owners of the old version; after an import nobody's, after export and import the same; by the PM with and without `--told`; `USER` in `pm wake` until it is acted on | 7c |
 | Import | All studies, cases and the 25 files of `it/`: the export is the same byte for byte; the file which has no task | 7c |
-| Live list, templates | A filter with nothing, with an error, with more than 200; a report with a figure not recorded | 7d |
-| Screens | One way through each, by the rules of section 12; the home page with nothing waiting | 7b to 7d |
+| Screens | One way through each, by the rules of section 12; the home page with nothing waiting | 7b, 7c |
 
 ### 15.10 Slices
 
 | Slice | Content | Usable for | Hours | Needs |
 | --- | --- | --- | --- | --- |
-| **7a** | Index, `pm find`, names, `pm named`, reading docs and headings (`pm page <path>`) | **The smallest useful part.** Agents and the PM find what was met before in one call instead of with `grep` over 35 MB. Needs neither the switch nor a screen: in mirror mode it only reads | 2 to 3 | 1c |
-| 7b | Screens 首页, 知识 over git and the ledger folder (read only), search, "Named in" and the docs of the branch at the task | The user reads everything in one place; nothing has moved yet | 3 to 4.5 | 7a, 2a |
-| 7c | Pages: table, `pm page`, editor, versions, the user's lines, page and step, decisions, import of studies, `it/` and `cases.md`, their export | The user writes; studies and decisions are in the tool | 4 to 6 | 7b, 1e in use, 1g-1 for attachments |
-| 7d | Live lists, retrospective and delivery report with figures, "make a task of this", tables of cases as tables | Pages which stay true by themselves | 1.5 to 2.5 | 7c; the cost in them 1g-2 |
-| | **Together** | | **10.5 to 16** | |
+| **7a** | Index, `pm find`, names, `pm named`, reading docs and headings (`pm page <path>`), all sources of 15.5 which are there | **The smallest useful part.** Agents and the PM find what was met before in one call instead of with `grep` over 35 MB. Needs neither the switch nor a screen: in mirror mode it only reads | 2 to 3 | 1c |
+| 7b | Screens 首页, 知识 over git and the ledger folder (read only), search, "Named in" at the task | The user reads everything in one place; nothing has moved yet | 2.5 to 4 | 7a, 2a |
+| 7c | Pages: table, `pm page`, editor, versions, the user's lines, templates without figures, decisions, import of studies, `it/` and `cases.md`, their export | The user writes; studies and decisions are in the tool | 4 to 6 | 7b, 1e in use, 1g-1 for attachments |
+| | **Together** | | **8.5 to 13** | |
 
-- **Order beside the others**: 1e (switch), then 1g-1 and 7a at the same time, 2a, 7b, 1g-2, 7c, 2b, 7d. Then 3 to 6 as in section 13. So the user has reports, reading and search before the cost screens.
+- **Order beside the others**: 1e (switch), then 1g-1 and 7a at the same time, 2a, 7b, 1g-2, 7c, 2b. Then 3 to 6 as in section 13. So the user has reports, reading and search before the cost screens.
 - Slice 6 loses the search, which is 7a.
 - With slice 7c the texts of the skills and agents change where they say how a study or a case is **written**; reading at the old paths goes on.
+
+**Left out at first**, until somebody misses it: a live list or count of tasks in a page; the retrospective and the delivery report filled with figures; "make a task of this"; tables of cases drawn as tables; the docs of a branch with their difference to `main` (a reviewer has the worktree); a step which cannot be handed over without its page, and "changed since the review". Together about 3 to 5 h.
