@@ -134,6 +134,12 @@
 | Micro Focus、IBM 和 ISO 1985：[`WITH DEBUGGING MODE` 被 `REPLACE` 或 `COPY REPLACING` 去掉](#调试行)，且调试行只有 `COPY`、`REPLACE` 或 `EXEC SQL INCLUDE` | 执行了这些语句，也没有任何报告 | 运行前拒绝 | 从源程序或副本文件中删除子句本身 |
 | GnuCOBOL：[`WITH DEBUGGING MODE` 在注释项中](#不起作用的调试行)，例如 `AUTHOR` 或 `REMARKS` 之后的 B 区，且有调试行 | 执行了这些行 | 它们是注释，与 cobc 3.2 相同 | 让 `ENVIRONMENT DIVISION` 从 A 区开始 |
 | GnuCOBOL：[`WITH DEBUGGING MODE` 只在 `SOURCE-COMPUTER` 之后的 `REPLACE` 的伪文本中](#不起作用的调试行)，且有调试行 | 执行了这些行 | 它们是注释 | 把该子句写在 `SOURCE-COMPUTER` 中 |
+| Micro Focus，编译后的程序：两个对象使用[在 `OBJECT` 或 `CLASS-OBJECT` 段中描述的文件](#files-of-objects) | 所有对象共用一个打开的文件：第二个 `OPEN` 得到 41，其记录写进第一个对象的文件 | 每个对象有自己的文件，与手册一致。在一个对象中打开、在另一个对象中使用的程序得到 48、47 或 42 | 把文件描述为 `EXTERNAL`，或放在 `CLASS-OBJECT` 中并用类方法访问 |
+| Micro Focus：对文件仍打开的对象执行 `"finalize"`，编译后的程序和 Java | 文件一直打开到运行结束 | 文件被关闭；`EXTERNAL` 文件保持打开 | 只有 `EXTERNAL` 文件才能之后由别的对象关闭 |
+| Micro Focus：对文件仍打开的对象执行 `"copy"`、`"basicCopy"` 或 `"deepCopy"`，编译后的程序和 Java | 副本使用那个打开的文件（编译），或副本的文件是关闭的（Java） | 运行停止：`not supported: a copy of an object whose file G is open…` | 复制之前先关闭文件；或使用 `--unspecified UOO134=unguaranteed`，这时副本的文件是关闭的 |
+| Micro Focus：使用 `WITH DATA` 时，继承的类或被继承的类在同一段中描述了文件 | 继承来的数据项得到错误的值，或运行停止；两个类中仅一个使用其数据时，或两个类都有文件且记录区长度相同时，结果正确 | `run` 和 `compile` 拒绝 | 把文件描述为 `EXTERNAL`，或放在拥有该文件的类的类体中 |
+| Micro Focus：类扩展的段中的文件，Java | 可以运行 | 拒绝，因为类扩展没有 `FILE SECTION` | 在被扩展的类中描述该文件 |
+| IBM：`FACTORY` 或 `OBJECT` 段中的 `FILE SECTION` | 在 `FACTORY` 中，或没有语句使用它时，可以运行 | 拒绝：只有程序和方法才有 | 在方法中描述该文件 |
 
 ## 中间结果超过 30 位
 
@@ -2032,3 +2038,110 @@ done
 - 尚未完成：带字符参数的 `MAX`、`MIN`、`ORD-MAX` 和 `ORD-MIN` 按该数的 m 位数字比较，但该数胜出时结果按其数字读取（DISPLAY 宽度和 LENGTH 与数据项不同）；`FUNCTION LENGTH (N (1:1))` 为 1，`FUNCTION MEAN (N)` 有 9 位。
 
 紧接其下的 88 级数据项使数据项保持字符，这些拒绝都不适用。
+
+<a id="files-of-objects"></a>
+
+## 对象的文件
+
+**`OBJECT` 段中 `SELECT` 的文件，每个对象各有一个；`CLASS-OBJECT` 段中的，每个类对象各有一个**（Micro Focus，"Files in OO Programs"，Server Express 4.0 SP2 的 `opclap`）。因此两个对象可以同时打开两个文件：
+
+```cobol
+PROGRAM-ID. Twofiles.
+ENVIRONMENT DIVISION.
+OBJECT SECTION.
+CLASS-CONTROL.
+    Writer IS CLASS "writer".
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 A OBJECT REFERENCE.
+01 B OBJECT REFERENCE.
+PROCEDURE DIVISION.
+    INVOKE Writer "new" RETURNING A
+    INVOKE Writer "new" RETURNING B
+    INVOKE A "named" USING BY CONTENT "one.dat"
+    INVOKE B "named" USING BY CONTENT "two.dat"
+    INVOKE A "openfile"
+    INVOKE B "openfile"
+    INVOKE A "put" USING BY CONTENT "first "
+    INVOKE B "put" USING BY CONTENT "second"
+    INVOKE A "closefile"
+    INVOKE B "closefile"
+    STOP RUN.
+END PROGRAM Twofiles.
+
+CLASS-ID. Writer INHERITS FROM Base.
+ENVIRONMENT DIVISION.
+OBJECT SECTION.
+CLASS-CONTROL.
+    Base IS CLASS "base"
+    Writer IS CLASS "writer".
+OBJECT.
+ENVIRONMENT DIVISION.
+INPUT-OUTPUT SECTION.
+FILE-CONTROL.
+    SELECT G ASSIGN TO G-NAME
+        ORGANIZATION LINE SEQUENTIAL FILE STATUS G-STATUS.
+DATA DIVISION.
+FILE SECTION.
+FD G.
+01 G-RECORD PIC X(6).
+OBJECT-STORAGE SECTION.
+01 G-NAME PIC X(7).
+01 G-STATUS PIC XX.
+
+METHOD-ID. "named".
+DATA DIVISION.
+LINKAGE SECTION.
+01 N PIC X(7).
+PROCEDURE DIVISION USING N.
+    MOVE N TO G-NAME
+    EXIT METHOD.
+END METHOD "named".
+
+METHOD-ID. "openfile".
+PROCEDURE DIVISION.
+    OPEN OUTPUT G
+    DISPLAY "OPEN " G-NAME " " G-STATUS
+    EXIT METHOD.
+END METHOD "openfile".
+
+METHOD-ID. "put".
+DATA DIVISION.
+LINKAGE SECTION.
+01 R PIC X(6).
+PROCEDURE DIVISION USING R.
+    WRITE G-RECORD FROM R
+    DISPLAY "WRITE " G-NAME " " G-STATUS
+    EXIT METHOD.
+END METHOD "put".
+
+METHOD-ID. "closefile".
+PROCEDURE DIVISION.
+    CLOSE G
+    DISPLAY "CLOSE " G-NAME " " G-STATUS
+    EXIT METHOD.
+END METHOD "closefile".
+END OBJECT.
+END CLASS Writer.
+```
+
+显示如下，`first` 在 `one.dat` 中，`second` 在 `two.dat` 中：
+
+```text
+OPEN one.dat 00
+OPEN two.dat 00
+WRITE one.dat 00
+WRITE two.dat 00
+CLOSE one.dat 00
+CLOSE two.dat 00
+```
+
+**所有对象共用一个文件**时需要 `EXTERNAL`。使用下面的描述和 `ASSIGN TO "one.dat"`，可以由一个对象打开文件、由另一个对象使用；这时第二个 `OPEN` 得到 41，第二个 `CLOSE` 得到 42：
+
+```cobol
+FD G EXTERNAL.
+```
+
+- 在类体中（`CLASS-OBJECT` 和 `OBJECT` 之前）描述的文件也由所有对象共用。
+- `"finalize"` 关闭该对象打开的文件，之后的 `CLOSE` 得到 42。
+- 对文件仍打开的对象执行 `"copy"`、`"basicCopy"` 或 `"deepCopy"` 时，运行停止：`not supported: a copy of an object whose file G is open, as no page tells whether the copy has it open too: close G before the object is copied`。请先关闭文件。使用 `--unspecified UOO134=unguaranteed` 时继续运行，副本的文件是关闭的。

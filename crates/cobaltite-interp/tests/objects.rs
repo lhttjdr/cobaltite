@@ -35,8 +35,8 @@ fn lowered_by(sources: &[&str], dialect: Dialect, rules: std::sync::Arc<Rules>) 
         all.push(lowered.map_err(|e| e.into_iter().map(|e| e.text).collect::<Vec<_>>().join("\n"))?);
     }
     let faults = cobaltite_ir::check_classes(&all);
-    if !faults.errors.is_empty() {
-        return Err(faults.errors.into_iter().map(|(_, e)| e.text).collect::<Vec<_>>().join("\n"));
+    if faults.of_run().next().is_some() {
+        return Err(faults.of_run().map(|(_, e)| e.text.clone()).collect::<Vec<_>>().join("\n"));
     }
     Ok(cobaltite_ir::join(all))
 }
@@ -5342,15 +5342,17 @@ fn undefined_bytes_passed_by_invoke() {
 }
 
 /// [MF] The points of the class library which no manual settles (`unspecified/objects.toml`, codes
-/// UOO; docs/unspecified-behaviour.md): each is of Micro Focus, records no value, and is refused at
-/// every level, with its search record, which names the pages of the class library reference of
+/// UOO; docs/unspecified-behaviour.md): each but UOO134, the copy of an object with an open file (FILES-1548, 1549), is of Micro
+/// Focus, records no value, and is refused at every level, with its search record, which names the pages of the class library reference of
 /// Server Express 2.0 and 4.0 SP2 that are silent or call the result undefined (as clsrtd03,
 /// clchar14, clbase04, clbase25, clflnm0d).
 #[test]
 fn micro_focus_class_library_points_are_refused_at_every_level() {
     use cobaltite_rules::unspecified::{registry, Decision, Level, Policy};
-    let points: Vec<_> = registry().points().filter(|p| p.code.starts_with("UOO")).collect();
+    let points: Vec<_> = registry().points().filter(|p| p.code.starts_with("UOO") && p.code != "UOO134").collect();
     assert_eq!(points.len(), 84);
+    let of_copy = |level| matches!(registry().decide("UOO134", &Policy::all(level)), Decision::Accept { value: "closed", .. });
+    assert_eq!(Level::ALL.map(of_copy), [false, false, true]);
     for p in points {
         assert_eq!(p.scope, "MF", "{}", p.code);
         assert!(p.values.is_empty() && p.measured.is_empty() && p.unguaranteed.is_none(), "{}: the class library executes no value", p.code);

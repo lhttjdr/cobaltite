@@ -545,6 +545,7 @@ The points in the registry now, with the levels that can accept them. A test kee
 | `UOO131` | `unspecified.objects.class-name-of-class-object` | unknown | MF | refuse |
 | `UOO132` | `unspecified.objects.deep-copy-of-cobol-object` | unknown | MF | refuse |
 | `UOO133` | `unspecified.objects.what-didnt-i-understand-case` | unknown | MF | refuse |
+| `UOO134` | `unspecified.objects.copy-with-open-file` | unknown | MF | refuse, unguaranteed |
 | `UPL001` | `unspecified.plsql.out-char-length` | unknown | ORACLE | refuse, measured |
 | `UPL002` | `unspecified.plsql.into-after-exception` | undefined | ORACLE | refuse, measured |
 | `UPL003` | `unspecified.plsql.call-not-found` | unknown | ORACLE | refuse, measured |
@@ -1108,6 +1109,7 @@ The points in the registry now, with the levels that can accept them. A test kee
   - `USE FOR DEBUGGING` on the conditional variable, which such a condition-name mentions, only shows the item, and does not reach the point.
   - The search is in [evidence](evidence/micro-focus.md#dbspace-level-88).
 - `UOO001` to `UOO133` (`UOO061`, `UOO121` and `UOO122` are retired, with their reasons in `objects.toml`): the native OO class library of Micro Focus, where its reference (Server Express 2.0 and 4.0 SP2) and the class-library source of Personal COBOL for Windows 1.1 are silent or call the result undefined. None records a value, so every level refuses; the text of the place comes first, and what the registry adds follows in brackets. The interpreter and compiled programs ask with the policy of the first program of the run unit, as the characters of the run are chosen. `UOO012` is the exception: it is refused when the class extension is lowered to the intermediate representation, before a run unit exists, so with the policy of its own source; every source of one run or compile takes the same rules, so the policy is the same.
+- `UOO134` (MF): `"copy"`, `"basicCopy"` or the `"deepCopy"` of a collection for an object whose file is open. Refused while running, before the copy is made; `unguaranteed` gives the copy the file closed. What to do: [files of objects](using/other-results.md#files-of-objects). The search is in [evidence](evidence/README.md#mf-copy-of-object-with-open-file). Rows FILES-1548 and FILES-1549.
 - `URR035`: the byte order of Micro Focus, the order of the machine (HRLHLHCLANU944). `unguaranteed` takes little-endian, the order of x86 and x86-64 (`prenvi` of Object COBOL 4.1, wsr1742952511382); `MF-run.toml` assumes such a machine.
 - `URR020`: the run-time rule which `MF-run.toml` leaves without a value, as no manual checked tells it (HRLHLHCLANU020). `unguaranteed` takes the value of `GC-run.toml` named in the registry. `URR014` and `URR015` are retired: X3.23-1985 settles for which files a declarative for a mode is (VII-51), and in which order declaratives of programs in others are looked for (X-34).
 - `URR040`: `run.accept` of cobc 3.2 with `-std=acu` and `-std=rm`, which the probe could not measure. `unguaranteed` takes what `-std=default` does; measuring it with `cobc` makes it a rule.

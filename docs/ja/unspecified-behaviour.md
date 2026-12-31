@@ -545,6 +545,7 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 | `UOO131` | `unspecified.objects.class-name-of-class-object` | unknown | MF | refuse |
 | `UOO132` | `unspecified.objects.deep-copy-of-cobol-object` | unknown | MF | refuse |
 | `UOO133` | `unspecified.objects.what-didnt-i-understand-case` | unknown | MF | refuse |
+| `UOO134` | `unspecified.objects.copy-with-open-file` | unknown | MF | refuse, unguaranteed |
 | `UPL001` | `unspecified.plsql.out-char-length` | unknown | ORACLE | refuse, measured |
 | `UPL002` | `unspecified.plsql.into-after-exception` | undefined | ORACLE | refuse, measured |
 | `UPL003` | `unspecified.plsql.call-not-found` | unknown | ORACLE | refuse, measured |
@@ -1108,6 +1109,7 @@ unspecified = { rules = { UOO = "unguaranteed" } }
   - 条件変数への `USE FOR DEBUGGING`（そのような条件名が参照します）は項目を表示するだけで、この点には当たりません。
   - 探した記録は[証拠](evidence/micro-focus.md#dbspace-level-88)にあります。
 - `UOO001` から `UOO133`（`UOO061`、`UOO121`、`UOO122` は廃止し、理由は `objects.toml` にあります）：Micro Focus のネイティブ OO クラス・ライブラリで、リファレンス（Server Express 2.0 と 4.0 SP2）と Personal COBOL for Windows 1.1 のクラス・ライブラリ・ソースが書いていない、または結果を未定義とする箇所。どの点にも値は記録されていないので、どのレベルでも拒否します。元の拒否文が先に、登録簿が加える文は括弧内に続きます。インタープリターとコンパイル済みプログラムは、実行単位の文字セットと同じく、実行単位の最初のプログラムのポリシーで判定します。`UOO012` は例外です。クラス拡張を中間表現に変換する時点、つまり実行単位ができる前に拒否するので、そのクラス自身のソースのポリシーを使います。1 回の実行やコンパイルのソースはすべて同じ規則を使うので、ポリシーは同じです。
+- `UOO134`（MF）：ファイルが開いているオブジェクトの `"copy"`、`"basicCopy"`、コレクションの `"deepCopy"`。実行がそこに来たとき、コピーを作る前に拒否します。`unguaranteed` では、コピーのファイルは閉じています。対処は[オブジェクトのファイル](using/other-results.md#files-of-objects)、検索の記録は[証拠](../evidence/README.md#mf-copy-of-object-with-open-file)にあります。ケースは FILES-1548 と FILES-1549 です。
 - `URR035`：Micro Focus のバイト順、つまり機械のバイト順（HRLHLHCLANU944）。`unguaranteed` はリトル・エンディアン、つまり x86 と x86-64 の順（Object COBOL 4.1 の `prenvi`、wsr1742952511382）を取ります。`MF-run.toml` はそのような機械を仮定します。
 - `URR020`：`MF-run.toml` に値のない実行時規則で、調べたどのマニュアルも述べていません（HRLHLHCLANU020）。`unguaranteed` は登録簿に書いた `GC-run.toml` の値を取ります。`URR014` と `URR015` は廃止しました。オープンモードに対する宣言がどのファイルのためのものか（VII-51）と、入れ子のプログラムの宣言を探す順序（X-34）は X3.23-1985 が定めています。
 - `URR040`：cobc 3.2 の `-std=acu` と `-std=rm` での `run.accept` で、プローブでは測れませんでした。`unguaranteed` は `-std=default` の動作を取ります。`cobc` で測れば規則になります。

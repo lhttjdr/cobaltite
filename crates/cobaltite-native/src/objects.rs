@@ -41,6 +41,9 @@ struct Instance {
     /// has the same one as that which it inherits from.
     areas: Vec<Box<[u8]>>,
     data: Vec<(usize, usize)>,
+    /// Its connectors for the internal files of these paragraphs: the number in the metadata of each, and that of its own, in
+    /// `Ctx::files` and `Meta::files`. An EXTERNAL file has the number in the metadata for all.
+    files: Vec<(u32, u32)>,
     is_class: bool,
     /// "finalize" destroyed it.
     is_gone: bool,
@@ -160,11 +163,48 @@ impl Ctx {
     }
 
     /// [MF] "Return a shallow copy of the receiver" (clbase03, clbase0d), of an object written in
-    /// COBOL: object references in it refer to the same objects.
-    fn shallow_copy(&mut self, object: usize) -> usize {
+    /// COBOL: object references in it refer to the same objects. It has connectors of its own, as an object at first; whether a
+    /// file which the object has open is open there too, no page tells: UOO134.
+    fn shallow_copy(&mut self, object: usize) -> Result<usize, String> {
+        if let Some(&(_, open)) = self.objects.all[object].files.iter().find(|f| self.files[f.1 as usize].opened.is_open()) {
+            library::copies_open_file(&self.meta.files[open as usize].name, library::Objects::unspecified(self))?;
+        }
         let (class, areas, data) = (self.objects.all[object].class, self.objects.all[object].areas.clone(), self.objects.all[object].data.clone());
-        self.objects.all.push(Instance { class, areas, data, is_class: false, is_gone: false, library: None });
-        self.objects.all.len() - 1
+        let files = self.files_of_object(&data);
+        self.objects.all.push(Instance { class, areas, data, files, is_class: false, is_gone: false, library: None });
+        Ok(self.objects.all.len() - 1)
+    }
+
+    /// Connectors for the internal files of these paragraphs, for an object which is being made: each object "has its own file
+    /// connector unless the EXTERNAL clause is specified" (`opclap` of Server Express 4.0 SP2), "initialized and not open"
+    /// (HRLHLHCPRO01U962). Each has a copy of the metadata beside it, for all which go over both.
+    fn files_of_object(&mut self, data: &[(usize, usize)]) -> Vec<(u32, u32)> {
+        let mut files = Vec::new();
+        for &(unit, _) in data {
+            if !std::mem::replace(&mut self.loaded[unit], true) {
+                self.load_external_files(unit);
+            }
+            // Those of other objects are behind the ones which the metadata describe.
+            for described in 0..self.described_files {
+                let meta = &self.meta.files[described];
+                if meta.is_external || meta.program != unit as u32 {
+                    continue;
+                }
+                let meta = meta.clone();
+                self.files.push(crate::levels::fresh(&meta));
+                self.meta.files.push(meta);
+                files.push((described as u32, self.files.len() as u32 - 1));
+            }
+        }
+        files
+    }
+
+    /// "finalize" of Base for an object of a class written in COBOL, as `destroy` of the interpreter.
+    fn destroy(&mut self, object: usize) {
+        let own: Vec<usize> = self.objects.all[object].files.iter().map(|f| f.1 as usize).collect();
+        self.close_connectors(&own);
+        self.objects.all[object].is_gone = true;
+        self.objects.dependents.forget(object);
     }
 
     fn hierarchy_of(&self, class: usize) -> Result<Vec<usize>, String> {
@@ -291,7 +331,8 @@ impl Ctx {
 
     fn new_object(&mut self, class: usize) -> usize {
         let (areas, data) = self.data_of(class, &UnitMeta::Object);
-        self.objects.all.push(Instance { class: Some(class), areas, data, is_class: false, is_gone: false, library: None });
+        let files = self.files_of_object(&data);
+        self.objects.all.push(Instance { class: Some(class), areas, data, files, is_class: false, is_gone: false, library: None });
         self.objects.all.len() - 1
     }
 
@@ -302,7 +343,8 @@ impl Ctx {
             return o;
         }
         let (areas, data) = self.data_of(class, &UnitMeta::Factory);
-        self.objects.all.push(Instance { class: Some(class), areas, data, is_class: true, is_gone: false, library: None });
+        let files = self.files_of_object(&data);
+        self.objects.all.push(Instance { class: Some(class), areas, data, files, is_class: true, is_gone: false, library: None });
         let object = self.objects.all.len() - 1;
         self.objects.class_objects.insert(class, object);
         object
@@ -674,8 +716,7 @@ impl Ctx {
             }
             "finalize" if !is_class => {
                 no_arguments(self, method);
-                self.objects.all[object].is_gone = true;
-                self.objects.dependents.forget(object);
+                self.destroy(object);
                 self.give_object(program, method, given, None);
             }
             "class" if !is_class => {
@@ -691,7 +732,7 @@ impl Ctx {
                 if self.objects.dependents.has_any(object) {
                     self.fail(&format!("not supported: {method:?} of an object which has dependents or is one, as no page tells whether the copy has them too"));
                 }
-                let made = self.shallow_copy(object);
+                let made = self.shallow_copy(object).unwrap_or_else(|text| self.fail(&text));
                 self.give_object(program, method, given, Some(made));
             }
             "equal" => {
@@ -1053,6 +1094,17 @@ pub extern "C" fn cbl_object_data(ctx: &mut Ctx, unit: u32) -> *mut u8 {
     }
 }
 
+/// The number of the connector which the current object has for an internal file, `file` in the metadata, of the OBJECT or
+/// CLASS-OBJECT paragraph which is program `unit`.
+#[no_mangle]
+pub extern "C" fn cbl_object_file(ctx: &mut Ctx, unit: u32, file: u32) -> u32 {
+    let object = ctx.objects.current.last().map(|&o| &ctx.objects.all[o]);
+    match object.and_then(|o| o.files.iter().find(|f| f.0 == file)) {
+        Some(&(_, own)) => own,
+        None => ctx.fail(&format!("a file of {} is used outside of the methods of an object", ctx.meta.programs[unit as usize].name)),
+    }
+}
+
 /// SET of the object reference at `to` to that at `from`, or to null without it. With a class,
 /// which is a text, the object has to be of it.
 #[no_mangle]
@@ -1254,7 +1306,7 @@ impl library::Make for Ctx {
     }
 
     fn new_library(&mut self, library: Library, is_class: bool) -> usize {
-        self.objects.all.push(Instance { class: None, areas: Vec::new(), data: Vec::new(), is_class, is_gone: false, library: Some(library) });
+        self.objects.all.push(Instance { class: None, areas: Vec::new(), data: Vec::new(), files: Vec::new(), is_class, is_gone: false, library: Some(library) });
         self.objects.all.len() - 1
     }
 
@@ -1369,7 +1421,7 @@ impl library::Host for Call<'_, '_> {
     }
 
     fn shallow_copy(&mut self, object: usize) -> Result<usize, String> {
-        Ok(self.ctx.shallow_copy(object))
+        self.ctx.shallow_copy(object)
     }
 
     fn ask(&self, ask: library::Ask) -> Result<library::Answered, String> {

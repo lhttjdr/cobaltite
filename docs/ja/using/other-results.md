@@ -134,6 +134,12 @@
 | Micro Focus、IBM、ISO 1985：[`REPLACE` か `COPY REPLACING` が取り除く `WITH DEBUGGING MODE`](#デバッグ行)があり、デバッグ行が `COPY`、`REPLACE`、`EXEC SQL INCLUDE` だけのもの | これらの文を実行し、何も報告しなかった | 実行前に拒否 | 句そのものをソースか登録集から取り除く |
 | GnuCOBOL：`AUTHOR` や `REMARKS` の後の B 領域のように、[注記項の中に `WITH DEBUGGING MODE`](#効かないデバッグ行) があり、デバッグ行がある | これらの行を実行した | cobc 3.2 と同じく注記 | `ENVIRONMENT DIVISION` を A 領域から始める |
 | GnuCOBOL：`SOURCE-COMPUTER` の後の [`REPLACE` の仮原文の中だけに `WITH DEBUGGING MODE`](#効かないデバッグ行) があり、デバッグ行がある | これらの行を実行した | 注記 | 句を `SOURCE-COMPUTER` に書く |
+| Micro Focus、コンパイルしたプログラム：[`OBJECT` か `CLASS-OBJECT` の段落に記述したファイル](#files-of-objects)を 2 つのオブジェクトが使う場合 | すべてのオブジェクトが 1 つのファイルを共有し、2 番目の `OPEN` は 41 になり、そのレコードは最初のファイルに書かれた | マニュアルのとおり、オブジェクトごとにファイルがある。1 つのオブジェクトで開いて別のオブジェクトで使うプログラムは 48、47 か 42 になる | ファイルを `EXTERNAL` にするか、`CLASS-OBJECT` に記述してクラスメソッドで使う |
+| Micro Focus：ファイルが開いているオブジェクトの `"finalize"`、コンパイルしたプログラムと Java | 実行の終わりまで開いていた | 閉じられる。`EXTERNAL` のファイルは開いたまま | 後で別のオブジェクトから閉じるのは `EXTERNAL` のときだけにする |
+| Micro Focus：ファイルが開いているオブジェクトの `"copy"`、`"basicCopy"`、`"deepCopy"`、コンパイルしたプログラムと Java | コピーは開いているファイルを使った（コンパイル）、またはコピーでは閉じていた（Java） | 実行が止まる：`not supported: a copy of an object whose file G is open…` | コピーの前に閉じる。または `--unspecified UOO134=unguaranteed`。このときコピーではファイルは閉じている |
+| Micro Focus：継承するクラスか継承されるクラスが同じ段落にファイルを記述している `WITH DATA` | 継承した項目の値が誤っていたか、実行が止まった。2 つのクラスの一方だけが自分のデータを使うときと、両方にファイルがありレコード領域の長さが同じときは正しかった | `run` と `compile` が拒否する | ファイルを `EXTERNAL` にするか、ファイルを持つクラスの本体に記述する |
+| Micro Focus：クラス拡張の段落にあるファイル、Java | 動いた | 拒否する。クラス拡張に `FILE SECTION` はない | 拡張されるクラスにファイルを記述する |
+| IBM：`FACTORY` か `OBJECT` の段落の `FILE SECTION` | `FACTORY` では、または何も使わなければ動いた | 拒否する。`FILE SECTION` はプログラムとメソッドだけにある | メソッドにファイルを記述する |
 
 ## 30 桁を超える途中の結果
 
@@ -2032,3 +2038,110 @@ cobc 3.2 が文字を要求する位置で COMP-5 の数を拒否する場合、
 - 未対応：文字引数の `MAX`、`MIN`、`ORD-MAX`、`ORD-MIN` はその数の m 桁で比較しますが、数が勝つと結果はその数字として読まれます（DISPLAY の桁幅と LENGTH が項目と異なります）。`FUNCTION LENGTH (N (1:1))` は 1、`FUNCTION MEAN (N)` は 9 桁です。
 
 直下に 88 水準がある項目は文字のままなので、これらの拒否は適用されません。
+
+<a id="files-of-objects"></a>
+
+## オブジェクトのファイル
+
+**`OBJECT` の段落の `SELECT` のファイルはオブジェクトごとに、`CLASS-OBJECT` の段落のファイルはクラスオブジェクトごとにあります**（Micro Focus、"Files in OO Programs"、Server Express 4.0 SP2 の `opclap`）。2 つのオブジェクトが同時に 2 つのファイルを開けます：
+
+```cobol
+PROGRAM-ID. Twofiles.
+ENVIRONMENT DIVISION.
+OBJECT SECTION.
+CLASS-CONTROL.
+    Writer IS CLASS "writer".
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 A OBJECT REFERENCE.
+01 B OBJECT REFERENCE.
+PROCEDURE DIVISION.
+    INVOKE Writer "new" RETURNING A
+    INVOKE Writer "new" RETURNING B
+    INVOKE A "named" USING BY CONTENT "one.dat"
+    INVOKE B "named" USING BY CONTENT "two.dat"
+    INVOKE A "openfile"
+    INVOKE B "openfile"
+    INVOKE A "put" USING BY CONTENT "first "
+    INVOKE B "put" USING BY CONTENT "second"
+    INVOKE A "closefile"
+    INVOKE B "closefile"
+    STOP RUN.
+END PROGRAM Twofiles.
+
+CLASS-ID. Writer INHERITS FROM Base.
+ENVIRONMENT DIVISION.
+OBJECT SECTION.
+CLASS-CONTROL.
+    Base IS CLASS "base"
+    Writer IS CLASS "writer".
+OBJECT.
+ENVIRONMENT DIVISION.
+INPUT-OUTPUT SECTION.
+FILE-CONTROL.
+    SELECT G ASSIGN TO G-NAME
+        ORGANIZATION LINE SEQUENTIAL FILE STATUS G-STATUS.
+DATA DIVISION.
+FILE SECTION.
+FD G.
+01 G-RECORD PIC X(6).
+OBJECT-STORAGE SECTION.
+01 G-NAME PIC X(7).
+01 G-STATUS PIC XX.
+
+METHOD-ID. "named".
+DATA DIVISION.
+LINKAGE SECTION.
+01 N PIC X(7).
+PROCEDURE DIVISION USING N.
+    MOVE N TO G-NAME
+    EXIT METHOD.
+END METHOD "named".
+
+METHOD-ID. "openfile".
+PROCEDURE DIVISION.
+    OPEN OUTPUT G
+    DISPLAY "OPEN " G-NAME " " G-STATUS
+    EXIT METHOD.
+END METHOD "openfile".
+
+METHOD-ID. "put".
+DATA DIVISION.
+LINKAGE SECTION.
+01 R PIC X(6).
+PROCEDURE DIVISION USING R.
+    WRITE G-RECORD FROM R
+    DISPLAY "WRITE " G-NAME " " G-STATUS
+    EXIT METHOD.
+END METHOD "put".
+
+METHOD-ID. "closefile".
+PROCEDURE DIVISION.
+    CLOSE G
+    DISPLAY "CLOSE " G-NAME " " G-STATUS
+    EXIT METHOD.
+END METHOD "closefile".
+END OBJECT.
+END CLASS Writer.
+```
+
+次のように表示し、`first` は `one.dat` に、`second` は `two.dat` に入ります：
+
+```text
+OPEN one.dat 00
+OPEN two.dat 00
+WRITE one.dat 00
+WRITE two.dat 00
+CLOSE one.dat 00
+CLOSE two.dat 00
+```
+
+**すべてのオブジェクトで 1 つのファイル**を使うには `EXTERNAL` が必要です。次の記述と `ASSIGN TO "one.dat"` では、1 つのオブジェクトが開いたファイルを別のオブジェクトが使えます。このとき 2 番目の `OPEN` は 41、2 番目の `CLOSE` は 42 になります：
+
+```cobol
+FD G EXTERNAL.
+```
+
+- クラスの本体（`CLASS-OBJECT` と `OBJECT` の前）に記述したファイルもすべてのオブジェクトで 1 つです。
+- `"finalize"` はオブジェクトの開いているファイルを閉じます。その後の `CLOSE` は 42 になります。
+- ファイルが開いているオブジェクトの `"copy"`、`"basicCopy"`、`"deepCopy"` では実行が止まります：`not supported: a copy of an object whose file G is open, as no page tells whether the copy has it open too: close G before the object is copied`。先にファイルを閉じてください。`--unspecified UOO134=unguaranteed` では続行し、コピーのファイルは閉じています。

@@ -124,10 +124,14 @@ impl<'a> Machine<'a> {
         &mut self.files[i]
     }
 
-    /// Where [`Machine::home`] is among the connectors.
+    /// Where [`Machine::home`] is among the connectors. [MF] A file of an OBJECT or CLASS-OBJECT paragraph is that of the current
+    /// object: each "has its own file connector unless the EXTERNAL clause is specified" (`opclap` of Server Express 4.0 SP2).
     pub(crate) fn home_at(&self, id: FileId) -> usize {
         let (up, id) = self.programs[self.current.program].files[id].outer.unwrap_or((0, id));
         let program = self.outer(up);
+        if self.is_object_data(program) {
+            return self.object_files(program)[id];
+        }
         self.loaded[program].as_ref().expect("it and those around it were called").files[id]
     }
 
@@ -1030,12 +1034,17 @@ impl<'a> Machine<'a> {
         let closes_externals = self.programs[program].rules.cancel_closes_externals;
         let own = self.loaded[program].iter().flat_map(|l| &l.files);
         let own = own.filter(|&&f| closes_externals || self.files[f].file.external.is_none()).copied().collect::<Vec<_>>();
+        self.close_connectors(&own)
+    }
+
+    /// Closes those of these connectors which are open, as CANCEL does: without a USE procedure and without a FILE STATUS.
+    pub(crate) fn close_connectors(&mut self, own: &[usize]) -> io::Result<()> {
         // A lock does not last longer than they do.
         own.iter().for_each(|&f| self.files[f].connection.forget_lock());
         let mut result: io::Result<()> = Ok(());
         {
             let (out, errors) = (&mut *self.out, &mut *self.errors);
-            for &f in &own {
+            for &f in own {
                 if let Err(e) = close(&mut self.files[f], &mut *out, &mut *errors) {
                     result = result.and(Err(e));
                 }
@@ -1043,7 +1052,7 @@ impl<'a> Machine<'a> {
             }
         }
         // [MF] HOSTFD (HRCDRHCDIR8S): with the files closed, the marks of nothing filled since OPEN are gone.
-        for &f in &own {
+        for &f in own {
             let c = &self.files[f];
             if !c.file.area_while_open {
                 continue;

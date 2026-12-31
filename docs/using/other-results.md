@@ -132,6 +132,12 @@ Related: [semantic rules](../execution/semantic-rules.md) · [Java translation](
 | Micro Focus, IBM and ISO 1985: [a `WITH DEBUGGING MODE` which `REPLACE` or `COPY REPLACING` takes away](#debugging-lines), where the only debugging lines are `COPY`, `REPLACE` or `EXEC SQL INCLUDE` | These were carried out, and nothing told it | Refused before the run | Take the clause itself out of the source or the copybook |
 | GnuCOBOL: [`WITH DEBUGGING MODE` in a comment-entry](#debugging-lines-without-effect), as in area B behind `AUTHOR` or `REMARKS`, with debugging lines | The lines were executed | They are comments, as with cobc 3.2 | Begin `ENVIRONMENT DIVISION` in area A |
 | GnuCOBOL: [`WITH DEBUGGING MODE` only in the pseudo-text of a `REPLACE`](#debugging-lines-without-effect) behind `SOURCE-COMPUTER`, with debugging lines | The lines were executed | They are comments | Write the clause in `SOURCE-COMPUTER` |
+| Micro Focus, compiled programs: [a file described in the `OBJECT` or `CLASS-OBJECT` paragraph](#files-of-objects) which two objects use | All objects shared one open file: the second `OPEN` got 41 and its records went into the file of the first | Each object has its own file, as the manual says. A program which opens it in one object and uses it in another gets 48, 47 or 42 | Describe the file as `EXTERNAL`, or in `CLASS-OBJECT` and use it with class methods |
+| Micro Focus: `"finalize"` of an object with an open file, compiled and in Java | It stayed open to the end of the run | It is closed; a file with `EXTERNAL` stays open | Close it later through another object only if it is `EXTERNAL` |
+| Micro Focus: `"copy"`, `"basicCopy"` or `"deepCopy"` of an object with an open file, compiled and in Java | The copy used the open file (compiled) or had it closed (Java) | The run stops: `not supported: a copy of an object whose file G is open…` | Close the file before; or `--unspecified UOO134=unguaranteed`, with which the copy has it closed |
+| Micro Focus: `WITH DATA` where the class which inherits, or the one it inherits from, describes a file in the same paragraph | Wrong values in the inherited items, or the run stopped; right where one of the two classes alone used its data, and where both have a file and the record areas have one length | `run` and `compile` refuse it | Describe the file as `EXTERNAL`, or in the body of the class which has it |
+| Micro Focus: a file in a paragraph of a class extension, in Java | It ran | Refused, as such a class has no `FILE SECTION` | Describe the file in the class which it extends |
+| IBM: a `FILE SECTION` in the `FACTORY` or `OBJECT` paragraph | It ran in `FACTORY`, or where nothing used it | Refused: only a program and a method have one | Describe the file in the method |
 
 ## More than 30 digits on the way
 
@@ -2031,3 +2037,109 @@ Where cobc 3.2 refuses a COMP-5 number where characters are asked for, Cobaltite
 
 An item with a level 88 directly under it stays characters, and none of these refusals applies to it.
 
+<a id="files-of-objects"></a>
+
+## Files of objects
+
+**Each object has its own file for a `SELECT` of the `OBJECT` paragraph, and each class object for one of `CLASS-OBJECT`** (Micro Focus, "Files in OO Programs", `opclap` of Server Express 4.0 SP2). So two objects can have two files open at once:
+
+```cobol
+PROGRAM-ID. Twofiles.
+ENVIRONMENT DIVISION.
+OBJECT SECTION.
+CLASS-CONTROL.
+    Writer IS CLASS "writer".
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 A OBJECT REFERENCE.
+01 B OBJECT REFERENCE.
+PROCEDURE DIVISION.
+    INVOKE Writer "new" RETURNING A
+    INVOKE Writer "new" RETURNING B
+    INVOKE A "named" USING BY CONTENT "one.dat"
+    INVOKE B "named" USING BY CONTENT "two.dat"
+    INVOKE A "openfile"
+    INVOKE B "openfile"
+    INVOKE A "put" USING BY CONTENT "first "
+    INVOKE B "put" USING BY CONTENT "second"
+    INVOKE A "closefile"
+    INVOKE B "closefile"
+    STOP RUN.
+END PROGRAM Twofiles.
+
+CLASS-ID. Writer INHERITS FROM Base.
+ENVIRONMENT DIVISION.
+OBJECT SECTION.
+CLASS-CONTROL.
+    Base IS CLASS "base"
+    Writer IS CLASS "writer".
+OBJECT.
+ENVIRONMENT DIVISION.
+INPUT-OUTPUT SECTION.
+FILE-CONTROL.
+    SELECT G ASSIGN TO G-NAME
+        ORGANIZATION LINE SEQUENTIAL FILE STATUS G-STATUS.
+DATA DIVISION.
+FILE SECTION.
+FD G.
+01 G-RECORD PIC X(6).
+OBJECT-STORAGE SECTION.
+01 G-NAME PIC X(7).
+01 G-STATUS PIC XX.
+
+METHOD-ID. "named".
+DATA DIVISION.
+LINKAGE SECTION.
+01 N PIC X(7).
+PROCEDURE DIVISION USING N.
+    MOVE N TO G-NAME
+    EXIT METHOD.
+END METHOD "named".
+
+METHOD-ID. "openfile".
+PROCEDURE DIVISION.
+    OPEN OUTPUT G
+    DISPLAY "OPEN " G-NAME " " G-STATUS
+    EXIT METHOD.
+END METHOD "openfile".
+
+METHOD-ID. "put".
+DATA DIVISION.
+LINKAGE SECTION.
+01 R PIC X(6).
+PROCEDURE DIVISION USING R.
+    WRITE G-RECORD FROM R
+    DISPLAY "WRITE " G-NAME " " G-STATUS
+    EXIT METHOD.
+END METHOD "put".
+
+METHOD-ID. "closefile".
+PROCEDURE DIVISION.
+    CLOSE G
+    DISPLAY "CLOSE " G-NAME " " G-STATUS
+    EXIT METHOD.
+END METHOD "closefile".
+END OBJECT.
+END CLASS Writer.
+```
+
+It shows this, and `first` is in `one.dat` and `second` in `two.dat`:
+
+```text
+OPEN one.dat 00
+OPEN two.dat 00
+WRITE one.dat 00
+WRITE two.dat 00
+CLOSE one.dat 00
+CLOSE two.dat 00
+```
+
+**One file for all objects** needs `EXTERNAL`. With this entry and `ASSIGN TO "one.dat"` one object can open the file and another one use it; the second `OPEN` gets 41 then, and the second `CLOSE` 42:
+
+```cobol
+FD G EXTERNAL.
+```
+
+- A file of the body of the class, before `CLASS-OBJECT` and `OBJECT`, is one for all objects too.
+- `"finalize"` closes the open files of the object. A `CLOSE` after it gets 42.
+- `"copy"`, `"basicCopy"` and `"deepCopy"` of an object with an open file stop the run: `not supported: a copy of an object whose file G is open, as no page tells whether the copy has it open too: close G before the object is copied`. Close the file first. `--unspecified UOO134=unguaranteed` goes on, and the copy has the file closed.

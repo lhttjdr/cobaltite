@@ -104,6 +104,9 @@ pub(crate) struct ChainNext {
 
 pub struct Ctx {
     meta: Meta,
+    /// How many files the compiled program describes. Behind them, in `meta.files` and `files`, are those of the objects which have
+    /// connectors of their own, see `files_of_object`.
+    described_files: usize,
     /// The name which `cbl_called` gives, of a program which is only described, in the encoding of
     /// the source, as the names in items are.
     called_name: Vec<u8>,
@@ -318,7 +321,7 @@ pub unsafe extern "C" fn cbl_start(meta: *const u8, length: usize) -> *mut Ctx {
     let out: Box<dyn Write> = if stdout.is_terminal() { Box::new(Characters::new(stdout)) } else { Box::new(BufWriter::new(stdout)) };
     let stderr = io::stderr();
     let errors: Box<dyn Write> = if stderr.is_terminal() { Box::new(Characters::new(stderr)) } else { Box::new(stderr) };
-    let files = meta.files.iter().map(|f| Connection::new(&f.shape, f.is_for_sort.then_some(None))).collect();
+    let files: Vec<_> = meta.files.iter().map(levels::fresh).collect();
     let count = meta.programs.len();
     let external_files = meta.external_files.len();
     let records = meta.programs.iter().flat_map(|p| &p.externals).map(|e| e.0 as usize + 1).max().unwrap_or(0);
@@ -342,6 +345,7 @@ pub unsafe extern "C" fn cbl_start(meta: *const u8, length: usize) -> *mut Ctx {
     storage.addresses.set_pointer_size(meta.pointer_size as usize);
     let has_open_names = cobaltite_runtime::letters::has_open_names(&meta.programs);
     let ctx = Ctx {
+        described_files: meta.files.len(),
         meta,
         called_name: Vec::new(),
         input: Box::new(io::stdin().lock()),

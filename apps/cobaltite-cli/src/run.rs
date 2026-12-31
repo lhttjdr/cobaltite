@@ -510,7 +510,7 @@ pub fn lowered_together(each: Each, sink: &mut Sink) -> Result<Lowered, ExitCode
         for (k, (file, _)) in models.iter().enumerate() {
             accepted_notices(faults.notices.iter().filter(|(source, _)| *source == k).map(|(_, notice)| notice), file, sink);
         }
-        for (k, e) in &faults.errors {
+        for (k, e) in faults.of_run() {
             not_executable(e, &models[*k].0, &lowered[*k][0].unspecified, sink);
             code = 1;
         }

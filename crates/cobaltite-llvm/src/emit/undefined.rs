@@ -149,7 +149,7 @@ impl Gen<'_> {
         }
         let which = self.program as u32;
         for (file, place) in reached {
-            let Some(&index) = self.files.get(&(self.program, file)) else { continue };
+            let Some(index) = self.file_number(file) else { continue };
             let file_name = self.programs[self.program].files[file].name.clone();
             let text = self.text(&cobaltite_ir::hostfd::not_open_text(&place, &file_name));
             self.line(format!("call void @cbl_hostfd(ptr %ctx, i32 {which}, i32 {index}, i32 {text})"));

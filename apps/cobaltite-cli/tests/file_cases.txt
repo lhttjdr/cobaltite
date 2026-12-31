@@ -34998,3 +34998,3323 @@ end program X.
 00
 --- told UFI052
 --- file f.dat \nAA  \nBB  \nCC  \n
+=== FILES-1530 own-connectors: files of objects: two objects with a file each, open at once (opclap of Server Express 4.0 SP2)
+--- status 0 dialect MF run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+class-control.
+C is class "c".
+data division.
+working-storage section.
+01 o object reference.
+01 o2 object reference.
+procedure division.
+invoke C "new" returning o invoke C "new" returning o2
+invoke o2 "nam" using by content "b.dat"
+invoke o "opn"
+invoke o2 "opn"
+invoke o "wri" using by content "AAAA "
+invoke o2 "wri" using by content "BBBB "
+invoke o "clo"
+invoke o2 "clo"
+
+stop run.
+end program M.
+class-id. C inherits from base.
+environment division.
+class-control.
+base is class "base"
+C is class "c".
+object.
+environment division.
+input-output section.
+file-control.
+select g assign to nm organization line sequential file status st.
+data division.
+file section.
+fd g.
+01 gr pic x(4).
+object-storage section.
+01 st pic xx value "zz".
+01 nm pic x(5) value "a.dat".
+method-id. "nam".
+data division.
+linkage section.
+01 p pic x(5).
+procedure division using p.
+move p to nm
+exit method.
+end method "nam".
+method-id. "opn".
+procedure division.
+open output g display nm " o" st
+exit method.
+end method "opn".
+method-id. "wri".
+data division.
+linkage section.
+01 p pic x(5).
+procedure division using p.
+move p to gr write gr display nm " w" st
+exit method.
+end method "wri".
+method-id. "clo".
+procedure division.
+close g display nm " c" st
+exit method.
+end method "clo".
+end object.
+end class C.
+--- out
+a.dat o00
+b.dat o00
+a.dat w00
+b.dat w00
+a.dat c00
+b.dat c00
+--- file a.dat AAAA\n
+--- file b.dat BBBB\n
+=== FILES-1531 one-name: files of objects: two objects with one name for the file (opclap of Server Express 4.0 SP2)
+--- status 0 dialect MF run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+class-control.
+C is class "c".
+data division.
+working-storage section.
+01 o object reference.
+01 o2 object reference.
+procedure division.
+invoke C "new" returning o invoke C "new" returning o2
+invoke o "opn"
+invoke o2 "opn"
+invoke o "wri" using by content "AAAA "
+invoke o2 "wri" using by content "BBBB "
+invoke o "clo"
+invoke o2 "clo"
+
+stop run.
+end program M.
+class-id. C inherits from base.
+environment division.
+class-control.
+base is class "base"
+C is class "c".
+object.
+environment division.
+input-output section.
+file-control.
+select g assign to nm organization line sequential file status st.
+data division.
+file section.
+fd g.
+01 gr pic x(4).
+object-storage section.
+01 st pic xx value "zz".
+01 nm pic x(5) value "a.dat".
+method-id. "nam".
+data division.
+linkage section.
+01 p pic x(5).
+procedure division using p.
+move p to nm
+exit method.
+end method "nam".
+method-id. "opn".
+procedure division.
+open output g display nm " o" st
+exit method.
+end method "opn".
+method-id. "wri".
+data division.
+linkage section.
+01 p pic x(5).
+procedure division using p.
+move p to gr write gr display nm " w" st
+exit method.
+end method "wri".
+method-id. "clo".
+procedure division.
+close g display nm " c" st
+exit method.
+end method "clo".
+end object.
+end class C.
+--- out
+a.dat o00
+a.dat o9A
+a.dat w00
+a.dat w48
+a.dat c00
+a.dat c42
+--- file a.dat AAAA\n
+=== FILES-1532 indexed-all-statements: files of objects: an indexed file of two objects, each statement in turn (opclap of Server Express 4.0 SP2)
+--- status 0 dialect MF run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+class-control.
+C is class "c".
+data division.
+working-storage section.
+01 o object reference.
+01 o2 object reference.
+procedure division.
+invoke C "new" returning o invoke C "new" returning o2
+invoke o2 "nam" using by content "b.dat"
+invoke o "one" using by content "a1a1 "
+invoke o2 "one" using by content "b1b1 "
+invoke o "sta"
+invoke o2 "sta"
+invoke o "rea"
+invoke o2 "rea"
+invoke o "rew"
+invoke o2 "rew"
+invoke o "unl"
+invoke o2 "unl"
+invoke o "del"
+invoke o2 "del"
+invoke o "las"
+invoke o2 "las"
+
+stop run.
+end program M.
+class-id. C inherits from base.
+environment division.
+class-control.
+base is class "base"
+C is class "c".
+object.
+environment division.
+input-output section.
+file-control.
+select g assign to nm organization indexed access dynamic record key k lock mode manual file status st.
+data division.
+file section.
+fd g.
+01 gr.
+ 03 k pic x(2).
+ 03 v pic x(2).
+object-storage section.
+01 st pic xx value "zz".
+01 nm pic x(5) value "a.dat".
+method-id. "nam".
+data division.
+linkage section.
+01 p pic x(5).
+procedure division using p.
+move p to nm
+exit method.
+end method "nam".
+method-id. "one".
+data division.
+linkage section.
+01 p pic x(5).
+procedure division using p.
+open output g close g open i-o g move p to gr write gr move "zz" to k write gr display nm " w" st
+exit method.
+end method "one".
+method-id. "sta".
+procedure division.
+move "00" to k start g key >= k display nm " s" st read g next display gr " " st
+exit method.
+end method "sta".
+method-id. "rea".
+procedure division.
+read g with lock display gr " " st
+exit method.
+end method "rea".
+method-id. "rew".
+procedure division.
+move "!!" to v rewrite gr display nm " r" st
+exit method.
+end method "rew".
+method-id. "unl".
+procedure division.
+unlock g display nm " u" st
+exit method.
+end method "unl".
+method-id. "del".
+procedure division.
+move "zz" to k delete g display nm " d" st
+exit method.
+end method "del".
+method-id. "las".
+procedure division.
+move "zz" to k read g display nm " n" st close g delete file g display nm " f" st
+exit method.
+end method "las".
+end object.
+end class C.
+--- out
+a.dat w00
+b.dat w00
+a.dat s00
+a1a1 00
+b.dat s00
+b1b1 00
+a1a1 00
+b1b1 00
+a.dat r00
+b.dat r00
+a.dat u00
+b.dat u00
+a.dat d00
+b.dat d00
+a.dat n23
+a.dat f00
+b.dat n23
+b.dat f00
+=== FILES-1533 relative-key: files of objects: RELATIVE KEY of each object (opclap of Server Express 4.0 SP2)
+--- status 0 dialect MF run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+class-control.
+C is class "c".
+data division.
+working-storage section.
+01 o object reference.
+01 o2 object reference.
+procedure division.
+invoke C "new" returning o invoke C "new" returning o2
+invoke o2 "nam" using by content "b.dat"
+invoke o "one"
+invoke o2 "one"
+invoke o2 "inc"
+invoke o "two" using by content "AAAA "
+invoke o2 "two" using by content "BBBB "
+invoke o "rd"
+invoke o2 "rd"
+
+stop run.
+end program M.
+class-id. C inherits from base.
+environment division.
+class-control.
+base is class "base"
+C is class "c".
+object.
+environment division.
+input-output section.
+file-control.
+select g assign to nm organization relative access random relative key n file status st.
+data division.
+file section.
+fd g.
+01 gr pic x(4).
+object-storage section.
+01 st pic xx value "zz".
+01 nm pic x(5) value "a.dat".
+01 n pic 9 value 1.
+method-id. "nam".
+data division.
+linkage section.
+01 p pic x(5).
+procedure division using p.
+move p to nm
+exit method.
+end method "nam".
+method-id. "one".
+procedure division.
+open output g close g open i-o g
+exit method.
+end method "one".
+method-id. "inc".
+procedure division.
+move 3 to n
+exit method.
+end method "inc".
+method-id. "two".
+data division.
+linkage section.
+01 p pic x(5).
+procedure division using p.
+move p to gr write gr display nm " " n " w" st
+exit method.
+end method "two".
+method-id. "rd".
+procedure division.
+move spaces to gr read g display nm " " n gr " " st move 1 to n read g invalid key display "inv" end-read display st close g
+exit method.
+end method "rd".
+end object.
+end class C.
+--- out
+a.dat 1 w00
+b.dat 3 w00
+a.dat 1AAAA 00
+00
+b.dat 3BBBB 00
+inv
+23
+=== FILES-1534 linage: files of objects: LINAGE from an item of each object (opclap of Server Express 4.0 SP2)
+--- status 0 dialect MF run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+class-control.
+C is class "c".
+data division.
+working-storage section.
+01 o object reference.
+01 o2 object reference.
+procedure division.
+invoke C "new" returning o invoke C "new" returning o2
+invoke o2 "nam" using by content "b.dat"
+invoke o2 "set"
+invoke o "opn"
+invoke o2 "opn"
+invoke o "wr"
+invoke o2 "wr"
+invoke o "wr"
+invoke o2 "wr"
+invoke o "wr"
+invoke o2 "wr"
+invoke o "clo"
+invoke o2 "clo"
+
+stop run.
+end program M.
+class-id. C inherits from base.
+environment division.
+class-control.
+base is class "base"
+C is class "c".
+object.
+environment division.
+input-output section.
+file-control.
+select g assign to nm organization sequential file status st.
+data division.
+file section.
+fd g linage is n lines.
+01 gr pic x(4).
+object-storage section.
+01 st pic xx value "zz".
+01 nm pic x(5) value "a.dat".
+01 n pic 9 value 5.
+method-id. "nam".
+data division.
+linkage section.
+01 p pic x(5).
+procedure division using p.
+move p to nm
+exit method.
+end method "nam".
+method-id. "opn".
+procedure division.
+open output g display nm " o" st
+exit method.
+end method "opn".
+method-id. "clo".
+procedure division.
+close g display nm " c" st
+exit method.
+end method "clo".
+method-id. "set".
+procedure division.
+move 2 to n
+exit method.
+end method "set".
+method-id. "wr".
+procedure division.
+move "x" to gr write gr at end-of-page display nm " eop" end-write display nm " l" linage-counter of g
+exit method.
+end method "wr".
+end object.
+end class C.
+--- out
+a.dat o00
+b.dat o00
+a.dat l2
+b.dat l2
+a.dat l3
+b.dat eop
+b.dat l1
+a.dat l4
+b.dat l2
+a.dat c00
+b.dat c00
+=== FILES-1535 varying: files of objects: RECORD VARYING DEPENDING ON an item of each object (opclap of Server Express 4.0 SP2)
+--- status 0 dialect MF run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+class-control.
+C is class "c".
+data division.
+working-storage section.
+01 o object reference.
+01 o2 object reference.
+procedure division.
+invoke C "new" returning o invoke C "new" returning o2
+invoke o2 "nam" using by content "b.dat"
+invoke o2 "set"
+invoke o "opn"
+invoke o2 "opn"
+invoke o "wr"
+invoke o2 "wr"
+invoke o "clo"
+invoke o2 "clo"
+invoke o "rd"
+invoke o2 "rd"
+
+stop run.
+end program M.
+class-id. C inherits from base.
+environment division.
+class-control.
+base is class "base"
+C is class "c".
+object.
+environment division.
+input-output section.
+file-control.
+select g assign to nm organization sequential file status st.
+data division.
+file section.
+fd g record is varying in size from 1 to 4 characters depending on n.
+01 gr pic x(4).
+object-storage section.
+01 st pic xx value "zz".
+01 nm pic x(5) value "a.dat".
+01 n pic 9 value 4.
+method-id. "nam".
+data division.
+linkage section.
+01 p pic x(5).
+procedure division using p.
+move p to nm
+exit method.
+end method "nam".
+method-id. "opn".
+procedure division.
+open output g display nm " o" st
+exit method.
+end method "opn".
+method-id. "clo".
+procedure division.
+close g display nm " c" st
+exit method.
+end method "clo".
+method-id. "set".
+procedure division.
+move 2 to n
+exit method.
+end method "set".
+method-id. "wr".
+procedure division.
+move "wxyz" to gr write gr
+exit method.
+end method "wr".
+method-id. "rd".
+procedure division.
+move 0 to n open input g read g display nm " " n st close g
+exit method.
+end method "rd".
+end object.
+end class C.
+--- out
+a.dat o00
+b.dat o00
+a.dat c00
+b.dat c00
+a.dat 400
+b.dat 200
+=== FILES-1536 class-objects: files of objects: a file of CLASS-OBJECT, for the class and its subclass (opclap of Server Express 4.0 SP2)
+--- status 0 dialect MF run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+class-control.
+C is class "c"
+K is class "k".
+data division.
+working-storage section.
+01 o object reference.
+01 o2 object reference.
+procedure division.
+invoke K "cna" using by content "b.dat"
+invoke C "cop"
+invoke K "cop"
+invoke C "cwr" using by content "AAAA "
+invoke K "cwr" using by content "BBBB "
+invoke C "ccl"
+invoke K "ccl"
+
+stop run.
+end program M.
+class-id. C inherits from base.
+environment division.
+class-control.
+base is class "base"
+C is class "c".
+class-object.
+environment division.
+input-output section.
+file-control.
+select g assign to nm organization line sequential file status st.
+data division.
+file section.
+fd g.
+01 gr pic x(4).
+object-storage section.
+01 st pic xx value "zz".
+01 nm pic x(5) value "a.dat".
+method-id. "cop".
+procedure division.
+open output g display "o" st
+exit method.
+end method "cop".
+method-id. "cwr".
+data division.
+linkage section.
+01 p pic x(5).
+procedure division using p.
+move p to gr write gr display "w" st
+exit method.
+end method "cwr".
+method-id. "ccl".
+procedure division.
+close g display "c" st
+exit method.
+end method "ccl".
+method-id. "cna".
+data division.
+linkage section.
+01 p pic x(5).
+procedure division using p.
+move p to nm
+exit method.
+end method "cna".
+end class-object.
+object.
+method-id. "x".
+procedure division.
+continue
+exit method.
+end method "x".
+end object.
+end class C.
+class-id. K inherits from C.
+environment division.
+class-control.
+C is class "c"
+K is class "k".
+object.
+method-id. "k1".
+procedure division.
+display "k1"
+exit method.
+end method "k1".
+end object.
+end class K.
+--- out
+o00
+o00
+w00
+w00
+c00
+c00
+--- file a.dat AAAA\n
+--- file b.dat BBBB\n
+=== FILES-1537 class-object-and-object: files of objects: a file of the same name in both paragraphs (opclap of Server Express 4.0 SP2)
+--- status 0 dialect MF run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+class-control.
+C is class "c".
+data division.
+working-storage section.
+01 o object reference.
+01 o2 object reference.
+procedure division.
+invoke C "new" returning o invoke C "new" returning o2
+invoke C "cna" using by content "b.dat"
+invoke C "cop"
+invoke o "opn"
+invoke C "cwr" using by content "BBBB "
+invoke o "wri" using by content "AAAA "
+invoke C "ccl"
+invoke o "clo"
+
+stop run.
+end program M.
+class-id. C inherits from base.
+environment division.
+class-control.
+base is class "base"
+C is class "c".
+class-object.
+environment division.
+input-output section.
+file-control.
+select g assign to nm organization line sequential file status st.
+data division.
+file section.
+fd g.
+01 gr pic x(4).
+object-storage section.
+01 st pic xx value "zz".
+01 nm pic x(5) value "a.dat".
+method-id. "cop".
+procedure division.
+open output g display "o" st
+exit method.
+end method "cop".
+method-id. "cwr".
+data division.
+linkage section.
+01 p pic x(5).
+procedure division using p.
+move p to gr write gr display "w" st
+exit method.
+end method "cwr".
+method-id. "ccl".
+procedure division.
+close g display "c" st
+exit method.
+end method "ccl".
+method-id. "cna".
+data division.
+linkage section.
+01 p pic x(5).
+procedure division using p.
+move p to nm
+exit method.
+end method "cna".
+end class-object.
+object.
+environment division.
+input-output section.
+file-control.
+select g assign to nm organization line sequential file status st.
+data division.
+file section.
+fd g.
+01 gr pic x(4).
+object-storage section.
+01 st pic xx value "zz".
+01 nm pic x(5) value "a.dat".
+method-id. "nam".
+data division.
+linkage section.
+01 p pic x(5).
+procedure division using p.
+move p to nm
+exit method.
+end method "nam".
+method-id. "opn".
+procedure division.
+open output g display nm " o" st
+exit method.
+end method "opn".
+method-id. "wri".
+data division.
+linkage section.
+01 p pic x(5).
+procedure division using p.
+move p to gr write gr display nm " w" st
+exit method.
+end method "wri".
+method-id. "clo".
+procedure division.
+close g display nm " c" st
+exit method.
+end method "clo".
+end object.
+end class C.
+--- out
+o00
+a.dat o00
+w00
+a.dat w00
+c00
+a.dat c00
+--- file a.dat AAAA\n
+--- file b.dat BBBB\n
+=== FILES-1538 inherited-method: files of objects: an object of the class and one of its subclass (opclap of Server Express 4.0 SP2)
+--- status 0 dialect MF run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+class-control.
+C is class "c"
+K is class "k".
+data division.
+working-storage section.
+01 o object reference.
+01 o2 object reference.
+procedure division.
+invoke C "new" returning o invoke K "new" returning o2
+invoke o2 "nam" using by content "b.dat"
+invoke o "opn"
+invoke o2 "opn"
+invoke o2 "wri" using by content "BBBB "
+invoke o "wri" using by content "AAAA "
+invoke o "clo"
+invoke o2 "clo"
+
+stop run.
+end program M.
+class-id. C inherits from base.
+environment division.
+class-control.
+base is class "base"
+C is class "c".
+object.
+environment division.
+input-output section.
+file-control.
+select g assign to nm organization line sequential file status st.
+data division.
+file section.
+fd g.
+01 gr pic x(4).
+object-storage section.
+01 st pic xx value "zz".
+01 nm pic x(5) value "a.dat".
+method-id. "nam".
+data division.
+linkage section.
+01 p pic x(5).
+procedure division using p.
+move p to nm
+exit method.
+end method "nam".
+method-id. "opn".
+procedure division.
+open output g display nm " o" st
+exit method.
+end method "opn".
+method-id. "wri".
+data division.
+linkage section.
+01 p pic x(5).
+procedure division using p.
+move p to gr write gr display nm " w" st
+exit method.
+end method "wri".
+method-id. "clo".
+procedure division.
+close g display nm " c" st
+exit method.
+end method "clo".
+end object.
+end class C.
+class-id. K inherits from C.
+environment division.
+class-control.
+C is class "c"
+K is class "k".
+object.
+method-id. "k1".
+procedure division.
+display "k1"
+exit method.
+end method "k1".
+end object.
+end class K.
+--- out
+a.dat o00
+b.dat o00
+b.dat w00
+a.dat w00
+a.dat c00
+b.dat c00
+--- file a.dat AAAA\n
+--- file b.dat BBBB\n
+=== FILES-1539 both-classes: files of objects: class and subclass describe each a file G, used by one object (opclap of Server Express 4.0 SP2)
+--- status 0 dialect MF run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+class-control.
+C is class "c"
+K is class "k".
+data division.
+working-storage section.
+01 o object reference.
+01 o2 object reference.
+procedure division.
+invoke K "new" returning o
+invoke o "opn"
+invoke o "kop"
+invoke o "wri" using by content "AAAA "
+invoke o "kwr" using by content "KKKK "
+invoke o "clo"
+invoke o "kcl"
+
+stop run.
+end program M.
+class-id. C inherits from base.
+environment division.
+class-control.
+base is class "base"
+C is class "c".
+object.
+environment division.
+input-output section.
+file-control.
+select g assign to nm organization line sequential file status st.
+data division.
+file section.
+fd g.
+01 gr pic x(4).
+object-storage section.
+01 st pic xx value "zz".
+01 nm pic x(5) value "a.dat".
+method-id. "nam".
+data division.
+linkage section.
+01 p pic x(5).
+procedure division using p.
+move p to nm
+exit method.
+end method "nam".
+method-id. "opn".
+procedure division.
+open output g display nm " o" st
+exit method.
+end method "opn".
+method-id. "wri".
+data division.
+linkage section.
+01 p pic x(5).
+procedure division using p.
+move p to gr write gr display nm " w" st
+exit method.
+end method "wri".
+method-id. "clo".
+procedure division.
+close g display nm " c" st
+exit method.
+end method "clo".
+end object.
+end class C.
+class-id. K inherits from C.
+environment division.
+class-control.
+C is class "c"
+K is class "k".
+object.
+environment division.
+input-output section.
+file-control.
+select g assign to "k.dat" organization line sequential file status st.
+data division.
+file section.
+fd g.
+01 gr pic x(4).
+object-storage section.
+01 st pic xx.
+method-id. "kop".
+procedure division.
+open output g display "ko" st
+exit method.
+end method "kop".
+method-id. "kwr".
+data division.
+linkage section.
+01 p pic x(5).
+procedure division using p.
+move p to gr write gr display "kw" st
+exit method.
+end method "kwr".
+method-id. "kcl".
+procedure division.
+close g display "kc" st
+exit method.
+end method "kcl".
+end object.
+end class K.
+--- out
+a.dat o00
+ko00
+a.dat w00
+kw00
+a.dat c00
+kc00
+--- file a.dat AAAA\n
+--- file k.dat KKKK\n
+=== FILES-1540 external: files of objects: an EXTERNAL file of a program and of two objects (opclap of Server Express 4.0 SP2)
+--- status 0 dialect MF run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+class-control.
+C is class "c".
+data division.
+working-storage section.
+01 o object reference.
+01 o2 object reference.
+procedure division.
+invoke C "new" returning o invoke C "new" returning o2
+call "u"
+invoke o "wri" using by content "AAAA "
+invoke o2 "wri" using by content "BBBB "
+invoke o "clo"
+invoke o2 "clo"
+
+stop run.
+identification division.
+program-id. u.
+environment division.
+input-output section.
+file-control.
+select g assign to "a.dat" organization line sequential file status us.
+data division.
+file section.
+fd g external.
+01 gr pic x(4).
+working-storage section.
+01 us pic xx.
+procedure division.
+open output g goback.
+end program u.
+end program M.
+class-id. C inherits from base.
+environment division.
+class-control.
+base is class "base"
+C is class "c".
+object.
+environment division.
+input-output section.
+file-control.
+select g assign to "a.dat" organization line sequential file status st.
+data division.
+file section.
+fd g external.
+01 gr pic x(4).
+object-storage section.
+01 st pic xx value "zz".
+01 nm pic x(5) value "a.dat".
+method-id. "nam".
+data division.
+linkage section.
+01 p pic x(5).
+procedure division using p.
+move p to nm
+exit method.
+end method "nam".
+method-id. "opn".
+procedure division.
+open output g display nm " o" st
+exit method.
+end method "opn".
+method-id. "wri".
+data division.
+linkage section.
+01 p pic x(5).
+procedure division using p.
+move p to gr write gr display nm " w" st
+exit method.
+end method "wri".
+method-id. "clo".
+procedure division.
+close g display nm " c" st
+exit method.
+end method "clo".
+end object.
+end class C.
+--- out
+a.dat w00
+a.dat w00
+a.dat c00
+a.dat c42
+--- file a.dat AAAA\nBBBB\n
+=== FILES-1541 external-sharing: files of objects: SHARING of an EXTERNAL file of the paragraph (opclap of Server Express 4.0 SP2; HRLHLHPDF209)
+--- status 0 dialect MF run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+class-control.
+C is class "c".
+input-output section.
+file-control.
+select m assign to "a.dat" organization line sequential sharing with all other file status ms.
+data division.
+file section.
+fd m.
+01 mr pic x(4).
+working-storage section.
+01 ms pic xx.
+01 o object reference.
+procedure division.
+open output m close m
+invoke C "new" returning o
+invoke o "opx"
+open input m display "m" ms
+invoke o "clo" close m
+stop run.
+end program M.
+class-id. C inherits from base.
+environment division.
+class-control.
+base is class "base"
+C is class "c".
+object.
+environment division.
+input-output section.
+file-control.
+select g assign to "a.dat" organization line sequential sharing with all other file status st.
+data division.
+file section.
+fd g external.
+01 gr pic x(4).
+object-storage section.
+01 st pic xx value "zz".
+01 nm pic x(5) value "a.dat".
+method-id. "nam".
+data division.
+linkage section.
+01 p pic x(5).
+procedure division using p.
+move p to nm
+exit method.
+end method "nam".
+method-id. "opn".
+procedure division.
+open output g display nm " o" st
+exit method.
+end method "opn".
+method-id. "clo".
+procedure division.
+close g display nm " c" st
+exit method.
+end method "clo".
+method-id. "opx".
+procedure division.
+open input g display "x" st
+exit method.
+end method "opx".
+end object.
+end class C.
+--- out
+x00
+m00
+a.dat c00
+=== FILES-1542 sharing: files of objects: the same without EXTERNAL (opclap of Server Express 4.0 SP2)
+--- status 0 dialect MF run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+class-control.
+C is class "c".
+input-output section.
+file-control.
+select m assign to "a.dat" organization line sequential sharing with all other file status ms.
+data division.
+file section.
+fd m.
+01 mr pic x(4).
+working-storage section.
+01 ms pic xx.
+01 o object reference.
+procedure division.
+open output m close m
+invoke C "new" returning o
+invoke o "opx"
+open input m display "m" ms
+invoke o "clo" close m
+stop run.
+end program M.
+class-id. C inherits from base.
+environment division.
+class-control.
+base is class "base"
+C is class "c".
+object.
+environment division.
+input-output section.
+file-control.
+select g assign to nm organization line sequential sharing with all other file status st.
+data division.
+file section.
+fd g.
+01 gr pic x(4).
+object-storage section.
+01 st pic xx value "zz".
+01 nm pic x(5) value "a.dat".
+method-id. "nam".
+data division.
+linkage section.
+01 p pic x(5).
+procedure division using p.
+move p to nm
+exit method.
+end method "nam".
+method-id. "opn".
+procedure division.
+open output g display nm " o" st
+exit method.
+end method "opn".
+method-id. "clo".
+procedure division.
+close g display nm " c" st
+exit method.
+end method "clo".
+method-id. "opx".
+procedure division.
+open input g display "x" st
+exit method.
+end method "opx".
+end object.
+end class C.
+--- out
+x00
+m00
+a.dat c00
+=== FILES-1543 finalize-closes: files of objects: finalize closes the file of the object (ISO/IEC FCD 1989:2001 9.1.4)
+--- status 0 dialect MF run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+class-control.
+C is class "c".
+data division.
+working-storage section.
+01 o object reference.
+01 o2 object reference.
+procedure division.
+invoke C "new" returning o
+invoke o "opn"
+invoke o "wri" using by content "AAAA "
+invoke o "finalize" returning o
+invoke C "new" returning o2
+invoke o2 "opn"
+invoke o2 "wri" using by content "BBBB "
+invoke o2 "clo"
+
+stop run.
+end program M.
+class-id. C inherits from base.
+environment division.
+class-control.
+base is class "base"
+C is class "c".
+object.
+environment division.
+input-output section.
+file-control.
+select g assign to nm organization line sequential file status st.
+data division.
+file section.
+fd g.
+01 gr pic x(4).
+object-storage section.
+01 st pic xx value "zz".
+01 nm pic x(5) value "a.dat".
+method-id. "nam".
+data division.
+linkage section.
+01 p pic x(5).
+procedure division using p.
+move p to nm
+exit method.
+end method "nam".
+method-id. "opn".
+procedure division.
+open output g display nm " o" st
+exit method.
+end method "opn".
+method-id. "wri".
+data division.
+linkage section.
+01 p pic x(5).
+procedure division using p.
+move p to gr write gr display nm " w" st
+exit method.
+end method "wri".
+method-id. "clo".
+procedure division.
+close g display nm " c" st
+exit method.
+end method "clo".
+end object.
+end class C.
+--- out
+a.dat o00
+a.dat w00
+a.dat o00
+a.dat w00
+a.dat c00
+--- file a.dat BBBB\n
+=== FILES-1544 finalize-hundred: files of objects: a hundred objects, each finalized with its file open (ISO/IEC FCD 1989:2001 9.1.4)
+--- status 0 dialect MF run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+class-control.
+C is class "c".
+data division.
+working-storage section.
+01 o object reference.
+01 o2 object reference.
+procedure division.
+perform 100 times invoke C "new" returning o invoke o "put" invoke o "finalize" returning o end-perform display "end"
+stop run.
+end program M.
+class-id. C inherits from base.
+environment division.
+class-control.
+base is class "base"
+C is class "c".
+object.
+environment division.
+input-output section.
+file-control.
+select g assign to nm organization line sequential file status st.
+data division.
+file section.
+fd g.
+01 gr pic x(4).
+object-storage section.
+01 st pic xx value "zz".
+01 nm pic x(5) value "a.dat".
+method-id. "put".
+procedure division.
+open extend g if st not = "00" and not = "05" display "o" st end-if move "AA" to gr write gr if st not = "00" display "w" st end-if
+exit method.
+end method "put".
+end object.
+end class C.
+--- out
+end
+--- file a.dat AA\nAA\nAA\nAA\nAA\nAA\nAA\nAA\nAA\nAA\nAA\nAA\nAA\nAA\nAA\nAA\nAA\nAA\nAA\nAA\nAA\nAA\nAA\nAA\nAA\nAA\nAA\nAA\nAA\nAA\nAA\nAA\nAA\nAA\nAA\nAA\nAA\nAA\nAA\nAA\nAA\nAA\nAA\nAA\nAA\nAA\nAA\nAA\nAA\nAA\nAA\nAA\nAA\nAA\nAA\nAA\nAA\nAA\nAA\nAA\nAA\nAA\nAA\nAA\nAA\nAA\nAA\nAA\nAA\nAA\nAA\nAA\nAA\nAA\nAA\nAA\nAA\nAA\nAA\nAA\nAA\nAA\nAA\nAA\nAA\nAA\nAA\nAA\nAA\nAA\nAA\nAA\nAA\nAA\nAA\nAA\nAA\nAA\nAA\nAA\n
+=== FILES-1545 hundred: files of objects: a hundred objects, each opens and closes (opclap of Server Express 4.0 SP2)
+--- status 0 dialect MF run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+class-control.
+C is class "c".
+data division.
+working-storage section.
+01 o object reference.
+01 o2 object reference.
+procedure division.
+perform 100 times invoke C "new" returning o invoke o "put" end-perform display "end"
+stop run.
+end program M.
+class-id. C inherits from base.
+environment division.
+class-control.
+base is class "base"
+C is class "c".
+object.
+environment division.
+input-output section.
+file-control.
+select g assign to nm organization line sequential file status st.
+data division.
+file section.
+fd g.
+01 gr pic x(4).
+object-storage section.
+01 st pic xx value "zz".
+01 nm pic x(5) value "a.dat".
+method-id. "put".
+procedure division.
+open extend g if st not = "00" and not = "05" display "o" st end-if move "AA" to gr write gr if st not = "00" display "w" st end-if close g
+exit method.
+end method "put".
+end object.
+end class C.
+--- out
+end
+--- file a.dat AA\nAA\nAA\nAA\nAA\nAA\nAA\nAA\nAA\nAA\nAA\nAA\nAA\nAA\nAA\nAA\nAA\nAA\nAA\nAA\nAA\nAA\nAA\nAA\nAA\nAA\nAA\nAA\nAA\nAA\nAA\nAA\nAA\nAA\nAA\nAA\nAA\nAA\nAA\nAA\nAA\nAA\nAA\nAA\nAA\nAA\nAA\nAA\nAA\nAA\nAA\nAA\nAA\nAA\nAA\nAA\nAA\nAA\nAA\nAA\nAA\nAA\nAA\nAA\nAA\nAA\nAA\nAA\nAA\nAA\nAA\nAA\nAA\nAA\nAA\nAA\nAA\nAA\nAA\nAA\nAA\nAA\nAA\nAA\nAA\nAA\nAA\nAA\nAA\nAA\nAA\nAA\nAA\nAA\nAA\nAA\nAA\nAA\nAA\nAA\n
+=== FILES-1546 finalize-own-method: files of objects: a method finalize which closes the file after that of SUPER (ISO/IEC FCD 1989:2001 9.1.4)
+--- status 0 dialect MF run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+class-control.
+C is class "c".
+data division.
+working-storage section.
+01 o object reference.
+01 o2 object reference.
+procedure division.
+invoke C "new" returning o
+invoke o "opn"
+invoke o "finalize" returning o
+invoke C "new" returning o2
+invoke o2 "opn"
+
+stop run.
+end program M.
+class-id. C inherits from base.
+environment division.
+class-control.
+base is class "base"
+C is class "c".
+object.
+environment division.
+input-output section.
+file-control.
+select g assign to nm organization line sequential file status st.
+data division.
+file section.
+fd g.
+01 gr pic x(4).
+object-storage section.
+01 st pic xx value "zz".
+01 nm pic x(5) value "a.dat".
+method-id. "nam".
+data division.
+linkage section.
+01 p pic x(5).
+procedure division using p.
+move p to nm
+exit method.
+end method "nam".
+method-id. "opn".
+procedure division.
+open output g display nm " o" st
+exit method.
+end method "opn".
+method-id. "wri".
+data division.
+linkage section.
+01 p pic x(5).
+procedure division using p.
+move p to gr write gr display nm " w" st
+exit method.
+end method "wri".
+method-id. "clo".
+procedure division.
+close g display nm " c" st
+exit method.
+end method "clo".
+method-id. "finalize".
+data division.
+linkage section.
+01 lo object reference.
+procedure division returning lo.
+display "own" invoke super "finalize" returning lo close g display "c" st
+exit method.
+end method "finalize".
+end object.
+end class C.
+--- out
+a.dat o00
+own
+c42
+a.dat o00
+=== FILES-1547 finalize-external: files of objects: finalize leaves an EXTERNAL file open (opclap of Server Express 4.0 SP2)
+--- status 0 dialect MF run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+class-control.
+C is class "c".
+data division.
+working-storage section.
+01 o object reference.
+01 o2 object reference.
+procedure division.
+invoke C "new" returning o invoke C "new" returning o2
+invoke o "opn"
+invoke o "finalize" returning o
+invoke o2 "wri" using by content "BBBB "
+invoke o2 "clo"
+
+stop run.
+end program M.
+class-id. C inherits from base.
+environment division.
+class-control.
+base is class "base"
+C is class "c".
+object.
+environment division.
+input-output section.
+file-control.
+select g assign to "a.dat" organization line sequential file status st.
+data division.
+file section.
+fd g external.
+01 gr pic x(4).
+object-storage section.
+01 st pic xx value "zz".
+01 nm pic x(5) value "a.dat".
+method-id. "nam".
+data division.
+linkage section.
+01 p pic x(5).
+procedure division using p.
+move p to nm
+exit method.
+end method "nam".
+method-id. "opn".
+procedure division.
+open output g display nm " o" st
+exit method.
+end method "opn".
+method-id. "wri".
+data division.
+linkage section.
+01 p pic x(5).
+procedure division using p.
+move p to gr write gr display nm " w" st
+exit method.
+end method "wri".
+method-id. "clo".
+procedure division.
+close g display nm " c" st
+exit method.
+end method "clo".
+end object.
+end class C.
+--- out
+a.dat o00
+a.dat w00
+a.dat c00
+--- file a.dat BBBB\n
+=== FILES-1548a copy-open: files of objects: copy of an object with an open file: UOO134 (opclap of Server Express 4.0 SP2)
+--- status 3 dialect MF run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+class-control.
+C is class "c".
+data division.
+working-storage section.
+01 o object reference.
+01 o2 object reference.
+procedure division.
+invoke C "new" returning o
+invoke o "opn"
+invoke o "copy" returning o2
+invoke o2 "wri" using by content "BBBB "
+invoke o "clo"
+
+stop run.
+end program M.
+class-id. C inherits from base.
+environment division.
+class-control.
+base is class "base"
+C is class "c".
+object.
+environment division.
+input-output section.
+file-control.
+select g assign to nm organization line sequential file status st.
+data division.
+file section.
+fd g.
+01 gr pic x(4).
+object-storage section.
+01 st pic xx value "zz".
+01 nm pic x(5) value "a.dat".
+method-id. "nam".
+data division.
+linkage section.
+01 p pic x(5).
+procedure division using p.
+move p to nm
+exit method.
+end method "nam".
+method-id. "opn".
+procedure division.
+open output g display nm " o" st
+exit method.
+end method "opn".
+method-id. "wri".
+data division.
+linkage section.
+01 p pic x(5).
+procedure division using p.
+move p to gr write gr display nm " w" st
+exit method.
+end method "wri".
+method-id. "clo".
+procedure division.
+close g display nm " c" st
+exit method.
+end method "clo".
+end object.
+end class C.
+--- out
+a.dat o00
+--- told not supported: a copy of an object whose file G is open, as no page tells whether the copy has it open too: close G before the object is copied (UOO134
+=== FILES-1548b basic-copy-open: files of objects: the same with basicCopy (opclap of Server Express 4.0 SP2)
+--- status 3 dialect MF run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+class-control.
+C is class "c".
+data division.
+working-storage section.
+01 o object reference.
+01 o2 object reference.
+procedure division.
+invoke C "new" returning o
+invoke o "opn"
+invoke o "basicCopy" returning o2
+invoke o2 "wri" using by content "BBBB "
+invoke o "clo"
+
+stop run.
+end program M.
+class-id. C inherits from base.
+environment division.
+class-control.
+base is class "base"
+C is class "c".
+object.
+environment division.
+input-output section.
+file-control.
+select g assign to nm organization line sequential file status st.
+data division.
+file section.
+fd g.
+01 gr pic x(4).
+object-storage section.
+01 st pic xx value "zz".
+01 nm pic x(5) value "a.dat".
+method-id. "nam".
+data division.
+linkage section.
+01 p pic x(5).
+procedure division using p.
+move p to nm
+exit method.
+end method "nam".
+method-id. "opn".
+procedure division.
+open output g display nm " o" st
+exit method.
+end method "opn".
+method-id. "wri".
+data division.
+linkage section.
+01 p pic x(5).
+procedure division using p.
+move p to gr write gr display nm " w" st
+exit method.
+end method "wri".
+method-id. "clo".
+procedure division.
+close g display nm " c" st
+exit method.
+end method "clo".
+end object.
+end class C.
+--- out
+a.dat o00
+--- told a copy of an object whose file G is open, as no page tells whether the copy has it open too: close G before the object is copied (UOO134
+=== FILES-1548c deep-copy-open: files of objects: deepCopy of an OrderedCollection with the object (opclap of Server Express 4.0 SP2)
+--- status 3 dialect MF run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+class-control.
+C is class "c"
+Arr is class "ordrdcll".
+data division.
+working-storage section.
+01 o object reference.
+01 o2 object reference.
+01 bc pic 9(9) comp-5 value 3.
+procedure division.
+invoke C "new" returning o
+invoke o "opn"
+invoke Arr "ofReferences" using bc returning o2
+invoke o2 "add" using o
+invoke o2 "deepCopy" returning o2
+
+stop run.
+end program M.
+class-id. C inherits from base.
+environment division.
+class-control.
+base is class "base"
+C is class "c".
+object.
+environment division.
+input-output section.
+file-control.
+select g assign to nm organization line sequential file status st.
+data division.
+file section.
+fd g.
+01 gr pic x(4).
+object-storage section.
+01 st pic xx value "zz".
+01 nm pic x(5) value "a.dat".
+method-id. "nam".
+data division.
+linkage section.
+01 p pic x(5).
+procedure division using p.
+move p to nm
+exit method.
+end method "nam".
+method-id. "opn".
+procedure division.
+open output g display nm " o" st
+exit method.
+end method "opn".
+method-id. "wri".
+data division.
+linkage section.
+01 p pic x(5).
+procedure division using p.
+move p to gr write gr display nm " w" st
+exit method.
+end method "wri".
+method-id. "clo".
+procedure division.
+close g display nm " c" st
+exit method.
+end method "clo".
+end object.
+end class C.
+--- out
+a.dat o00
+--- told a copy of an object whose file G is open, as no page tells whether the copy has it open too: close G before the object is copied (UOO134
+=== FILES-1549a copy-open-accepted: files of objects: UOO134 unguaranteed: the copy has the file closed (opclap of Server Express 4.0 SP2)
+--- status 0 dialect MF run yes compiled yes java yes
+--- unguaranteed UOO134
+--- source
+identification division.
+program-id. M.
+environment division.
+class-control.
+C is class "c".
+data division.
+working-storage section.
+01 o object reference.
+01 o2 object reference.
+procedure division.
+invoke C "new" returning o
+invoke o "opn"
+invoke o "copy" returning o2
+invoke o2 "wri" using by content "BBBB "
+invoke o "clo"
+
+stop run.
+end program M.
+class-id. C inherits from base.
+environment division.
+class-control.
+base is class "base"
+C is class "c".
+object.
+environment division.
+input-output section.
+file-control.
+select g assign to nm organization line sequential file status st.
+data division.
+file section.
+fd g.
+01 gr pic x(4).
+object-storage section.
+01 st pic xx value "zz".
+01 nm pic x(5) value "a.dat".
+method-id. "nam".
+data division.
+linkage section.
+01 p pic x(5).
+procedure division using p.
+move p to nm
+exit method.
+end method "nam".
+method-id. "opn".
+procedure division.
+open output g display nm " o" st
+exit method.
+end method "opn".
+method-id. "wri".
+data division.
+linkage section.
+01 p pic x(5).
+procedure division using p.
+move p to gr write gr display nm " w" st
+exit method.
+end method "wri".
+method-id. "clo".
+procedure division.
+close g display nm " c" st
+exit method.
+end method "clo".
+end object.
+end class C.
+--- out
+a.dat o00
+a.dat w48
+a.dat c00
+--- told UOO134
+=== FILES-1549b deep-copy-open-accepted: files of objects: UOO134 unguaranteed: the same with deepCopy (opclap of Server Express 4.0 SP2)
+--- status 0 dialect MF run yes compiled yes java yes
+--- unguaranteed UOO134
+--- source
+identification division.
+program-id. M.
+environment division.
+class-control.
+C is class "c"
+Arr is class "ordrdcll".
+data division.
+working-storage section.
+01 o object reference.
+01 o2 object reference.
+01 bc pic 9(9) comp-5 value 3.
+procedure division.
+invoke C "new" returning o
+invoke o "opn"
+invoke Arr "ofReferences" using bc returning o2
+invoke o2 "add" using o
+invoke o2 "deepCopy" returning o2
+
+stop run.
+end program M.
+class-id. C inherits from base.
+environment division.
+class-control.
+base is class "base"
+C is class "c".
+object.
+environment division.
+input-output section.
+file-control.
+select g assign to nm organization line sequential file status st.
+data division.
+file section.
+fd g.
+01 gr pic x(4).
+object-storage section.
+01 st pic xx value "zz".
+01 nm pic x(5) value "a.dat".
+method-id. "nam".
+data division.
+linkage section.
+01 p pic x(5).
+procedure division using p.
+move p to nm
+exit method.
+end method "nam".
+method-id. "opn".
+procedure division.
+open output g display nm " o" st
+exit method.
+end method "opn".
+method-id. "wri".
+data division.
+linkage section.
+01 p pic x(5).
+procedure division using p.
+move p to gr write gr display nm " w" st
+exit method.
+end method "wri".
+method-id. "clo".
+procedure division.
+close g display nm " c" st
+exit method.
+end method "clo".
+end object.
+end class C.
+--- out
+a.dat o00
+--- told UOO134
+=== FILES-1550 copy-closed: files of objects: a copy has a connector of its own (HRLHLHCPRO01U962)
+--- status 0 dialect MF run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+class-control.
+C is class "c".
+data division.
+working-storage section.
+01 o object reference.
+01 o2 object reference.
+procedure division.
+invoke C "new" returning o
+invoke o "opn"
+invoke o "clo"
+invoke o "copy" returning o2
+invoke o2 "nam" using by content "b.dat"
+invoke o "opn"
+invoke o2 "opn"
+invoke o "wri" using by content "AAAA "
+invoke o2 "wri" using by content "BBBB "
+invoke o "clo"
+invoke o2 "clo"
+
+stop run.
+end program M.
+class-id. C inherits from base.
+environment division.
+class-control.
+base is class "base"
+C is class "c".
+object.
+environment division.
+input-output section.
+file-control.
+select g assign to nm organization line sequential file status st.
+data division.
+file section.
+fd g.
+01 gr pic x(4).
+object-storage section.
+01 st pic xx value "zz".
+01 nm pic x(5) value "a.dat".
+method-id. "nam".
+data division.
+linkage section.
+01 p pic x(5).
+procedure division using p.
+move p to nm
+exit method.
+end method "nam".
+method-id. "opn".
+procedure division.
+open output g display nm " o" st
+exit method.
+end method "opn".
+method-id. "wri".
+data division.
+linkage section.
+01 p pic x(5).
+procedure division using p.
+move p to gr write gr display nm " w" st
+exit method.
+end method "wri".
+method-id. "clo".
+procedure division.
+close g display nm " c" st
+exit method.
+end method "clo".
+end object.
+end class C.
+--- out
+a.dat o00
+a.dat c00
+a.dat o00
+b.dat o00
+a.dat w00
+b.dat w00
+a.dat c00
+b.dat c00
+--- file a.dat AAAA\n
+--- file b.dat BBBB\n
+=== FILES-1551 copy-external: files of objects: a copy uses the EXTERNAL file which is open (opclap of Server Express 4.0 SP2)
+--- status 0 dialect MF run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+class-control.
+C is class "c".
+data division.
+working-storage section.
+01 o object reference.
+01 o2 object reference.
+procedure division.
+invoke C "new" returning o
+invoke o "opn"
+invoke o "copy" returning o2
+invoke o2 "wri" using by content "BBBB "
+invoke o "clo"
+
+stop run.
+end program M.
+class-id. C inherits from base.
+environment division.
+class-control.
+base is class "base"
+C is class "c".
+object.
+environment division.
+input-output section.
+file-control.
+select g assign to "a.dat" organization line sequential file status st.
+data division.
+file section.
+fd g external.
+01 gr pic x(4).
+object-storage section.
+01 st pic xx value "zz".
+01 nm pic x(5) value "a.dat".
+method-id. "nam".
+data division.
+linkage section.
+01 p pic x(5).
+procedure division using p.
+move p to nm
+exit method.
+end method "nam".
+method-id. "opn".
+procedure division.
+open output g display nm " o" st
+exit method.
+end method "opn".
+method-id. "wri".
+data division.
+linkage section.
+01 p pic x(5).
+procedure division using p.
+move p to gr write gr display nm " w" st
+exit method.
+end method "wri".
+method-id. "clo".
+procedure division.
+close g display nm " c" st
+exit method.
+end method "clo".
+end object.
+end class C.
+--- out
+a.dat o00
+a.dat w00
+a.dat c00
+--- file a.dat BBBB\n
+=== FILES-1552 other-object-between: files of objects: a method of another object between two WRITEs (opclap of Server Express 4.0 SP2)
+--- status 0 dialect MF run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+class-control.
+C is class "c".
+data division.
+working-storage section.
+01 o object reference.
+01 o2 object reference.
+procedure division.
+invoke C "new" returning o invoke C "new" returning o2
+invoke o2 "nam" using by content "b.dat"
+invoke o2 "opn"
+invoke o "both" using o2
+invoke o2 "clo"
+
+stop run.
+end program M.
+class-id. C inherits from base.
+environment division.
+class-control.
+base is class "base"
+C is class "c".
+object.
+environment division.
+input-output section.
+file-control.
+select g assign to nm organization line sequential file status st.
+data division.
+file section.
+fd g.
+01 gr pic x(4).
+object-storage section.
+01 st pic xx value "zz".
+01 nm pic x(5) value "a.dat".
+method-id. "nam".
+data division.
+linkage section.
+01 p pic x(5).
+procedure division using p.
+move p to nm
+exit method.
+end method "nam".
+method-id. "opn".
+procedure division.
+open output g display nm " o" st
+exit method.
+end method "opn".
+method-id. "wri".
+data division.
+linkage section.
+01 p pic x(5).
+procedure division using p.
+move p to gr write gr display nm " w" st
+exit method.
+end method "wri".
+method-id. "clo".
+procedure division.
+close g display nm " c" st
+exit method.
+end method "clo".
+method-id. "both".
+data division.
+linkage section.
+01 q object reference.
+procedure division using q.
+open output g move "1" to gr write gr invoke q "wri" using by content "BBBB " move "2" to gr write gr invoke self "wri" using by content "self " close g display nm " c" st
+exit method.
+end method "both".
+end object.
+end class C.
+--- out
+b.dat o00
+b.dat w00
+a.dat w00
+a.dat c00
+b.dat c00
+--- file a.dat 1\n2\nself\n
+--- file b.dat BBBB\n
+=== FILES-1553 left-open: files of objects: two objects leave their files open at the end of the run (HRLHLHCPRO01U955)
+--- status 0 dialect MF run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+class-control.
+C is class "c".
+data division.
+working-storage section.
+01 o object reference.
+01 o2 object reference.
+procedure division.
+invoke C "new" returning o invoke C "new" returning o2
+invoke o2 "nam" using by content "b.dat"
+invoke o "opn"
+invoke o2 "opn"
+invoke o "wri" using by content "AAAA "
+invoke o2 "wri" using by content "BBBB "
+
+stop run.
+end program M.
+class-id. C inherits from base.
+environment division.
+class-control.
+base is class "base"
+C is class "c".
+object.
+environment division.
+input-output section.
+file-control.
+select g assign to nm organization line sequential file status st.
+data division.
+file section.
+fd g.
+01 gr pic x(4).
+object-storage section.
+01 st pic xx value "zz".
+01 nm pic x(5) value "a.dat".
+method-id. "nam".
+data division.
+linkage section.
+01 p pic x(5).
+procedure division using p.
+move p to nm
+exit method.
+end method "nam".
+method-id. "opn".
+procedure division.
+open output g display nm " o" st
+exit method.
+end method "opn".
+method-id. "wri".
+data division.
+linkage section.
+01 p pic x(5).
+procedure division using p.
+move p to gr write gr display nm " w" st
+exit method.
+end method "wri".
+method-id. "clo".
+procedure division.
+close g display nm " c" st
+exit method.
+end method "clo".
+end object.
+end class C.
+--- out
+a.dat o00
+b.dat o00
+a.dat w00
+b.dat w00
+--- file a.dat AAAA\n
+--- file b.dat BBBB\n
+=== FILES-1554 left-open-at-error: files of objects: the same where the run ends with an error (opclap of Server Express 4.0 SP2)
+--- status 3 dialect MF run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+class-control.
+C is class "c".
+data division.
+working-storage section.
+01 o object reference.
+01 o2 object reference.
+01 z pic 9.
+01 t. 03 t9 pic 9 occurs 3.
+procedure division.
+invoke C "new" returning o invoke C "new" returning o2
+invoke o2 "nam" using by content "b.dat"
+invoke o "opn"
+invoke o2 "opn"
+invoke o "wri" using by content "AAAA "
+invoke o2 "wri" using by content "BBBB "
+move 0 to z divide 1 by z giving z
+move t9(z) to z
+
+stop run.
+end program M.
+class-id. C inherits from base.
+environment division.
+class-control.
+base is class "base"
+C is class "c".
+object.
+environment division.
+input-output section.
+file-control.
+select g assign to nm organization line sequential file status st.
+data division.
+file section.
+fd g.
+01 gr pic x(4).
+object-storage section.
+01 st pic xx value "zz".
+01 nm pic x(5) value "a.dat".
+method-id. "nam".
+data division.
+linkage section.
+01 p pic x(5).
+procedure division using p.
+move p to nm
+exit method.
+end method "nam".
+method-id. "opn".
+procedure division.
+open output g display nm " o" st
+exit method.
+end method "opn".
+method-id. "wri".
+data division.
+linkage section.
+01 p pic x(5).
+procedure division using p.
+move p to gr write gr display nm " w" st
+exit method.
+end method "wri".
+method-id. "clo".
+procedure division.
+close g display nm " c" st
+exit method.
+end method "clo".
+end object.
+end class C.
+--- out
+a.dat o00
+b.dat o00
+a.dat w00
+b.dat w00
+--- told division by zero without ON SIZE ERROR
+--- file a.dat AAAA\n
+--- file b.dat BBBB\n
+=== FILES-1555 class-initialization: files of objects: the class initialization code opens a file of CLASS-OBJECT (opclap of Server Express 4.0 SP2 and 2.0, 11.4.2)
+--- status 0 dialect MF run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+class-control.
+C is class "c".
+data division.
+working-storage section.
+01 o object reference.
+01 o2 object reference.
+procedure division.
+invoke C "cwr" using by content "AAAA "
+invoke C "ccl"
+
+stop run.
+end program M.
+class-id. C inherits from base.
+environment division.
+class-control.
+base is class "base"
+C is class "c".
+procedure division.
+open output g display "init" st.
+class-object.
+environment division.
+input-output section.
+file-control.
+select g assign to nm organization line sequential file status st.
+data division.
+file section.
+fd g.
+01 gr pic x(4).
+object-storage section.
+01 st pic xx value "zz".
+01 nm pic x(5) value "a.dat".
+method-id. "cop".
+procedure division.
+open output g display "o" st
+exit method.
+end method "cop".
+method-id. "cwr".
+data division.
+linkage section.
+01 p pic x(5).
+procedure division using p.
+move p to gr write gr display "w" st
+exit method.
+end method "cwr".
+method-id. "ccl".
+procedure division.
+close g display "c" st
+exit method.
+end method "ccl".
+method-id. "cna".
+data division.
+linkage section.
+01 p pic x(5).
+procedure division using p.
+move p to nm
+exit method.
+end method "cna".
+end class-object.
+object.
+end object.
+end class C.
+--- out
+init00
+w00
+c00
+--- file a.dat AAAA\n
+=== FILES-1556 sort-using-giving: files of objects: SORT USING and GIVING files of the object (opclap of Server Express 4.0 SP2)
+--- status 0 dialect MF run yes compiled yes java yes
+--- source
+$set ooctrl(-w)
+identification division.
+program-id. M.
+environment division.
+class-control.
+C is class "c".
+data division.
+working-storage section.
+01 o object reference.
+01 o2 object reference.
+procedure division.
+invoke C "new" returning o
+invoke o "opn"
+invoke o "wri" using by content "BBBB "
+invoke o "wri" using by content "AAAA "
+invoke o "clo"
+invoke o "so"
+
+stop run.
+end program M.
+$set ooctrl(-w)
+class-id. C inherits from base.
+environment division.
+class-control.
+base is class "base"
+C is class "c".
+object.
+environment division.
+input-output section.
+file-control.
+select g assign to nm organization line sequential file status st.
+select g2 assign to "s.dat" organization line sequential.
+data division.
+file section.
+fd g.
+01 gr pic x(4).
+fd g2.
+01 g2r pic x(4).
+object-storage section.
+01 st pic xx value "zz".
+01 nm pic x(5) value "a.dat".
+method-id. "nam".
+data division.
+linkage section.
+01 p pic x(5).
+procedure division using p.
+move p to nm
+exit method.
+end method "nam".
+method-id. "opn".
+procedure division.
+open output g display nm " o" st
+exit method.
+end method "opn".
+method-id. "wri".
+data division.
+linkage section.
+01 p pic x(5).
+procedure division using p.
+move p to gr write gr display nm " w" st
+exit method.
+end method "wri".
+method-id. "clo".
+procedure division.
+close g display nm " c" st
+exit method.
+end method "clo".
+method-id. "so".
+environment division.
+input-output section.
+file-control.
+select sw assign to "w".
+data division.
+file section.
+sd sw.
+01 sr.
+ 03 sk pic x(4).
+procedure division.
+sort sw on ascending key sk using g giving g2 display "s" st
+exit method.
+end method "so".
+end object.
+end class C.
+--- out
+a.dat o00
+a.dat w00
+a.dat w00
+a.dat c00
+s00
+--- file a.dat BBBB\nAAAA\n
+--- file s.dat AAAA\nBBBB\n
+=== FILES-1557 sort-file-of-object: files of objects: SORT of a work file which the paragraph describes: not yet (opclap of Server Express 4.0 SP2)
+--- status 0 dialect MF run no compiled no java no
+--- not yet SW, which belongs to another program
+--- source
+identification division.
+program-id. M.
+environment division.
+class-control.
+C is class "c".
+data division.
+working-storage section.
+01 o object reference.
+01 o2 object reference.
+procedure division.
+invoke C "new" returning o
+invoke o "so"
+
+stop run.
+end program M.
+class-id. C inherits from base.
+environment division.
+class-control.
+base is class "base"
+C is class "c".
+object.
+environment division.
+input-output section.
+file-control.
+select g assign to nm organization line sequential file status st.
+select g2 assign to "s.dat" organization line sequential.
+select sw assign to "w".
+data division.
+file section.
+fd g.
+01 gr pic x(4).
+fd g2.
+01 g2r pic x(4).
+sd sw.
+01 sr.
+ 03 sk pic x(4).
+object-storage section.
+01 st pic xx value "zz".
+01 nm pic x(5) value "a.dat".
+method-id. "so".
+procedure division.
+sort sw on ascending key sk using g giving g2
+exit method.
+end method "so".
+end object.
+end class C.
+--- out
+=== FILES-1558a file-not-used: files of objects: a file of OBJECT which nothing uses (opclap of Server Express 4.0 SP2)
+--- status 0 dialect MF run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+class-control.
+C is class "c".
+data division.
+working-storage section.
+01 o object reference.
+01 o2 object reference.
+procedure division.
+invoke C "new" returning o invoke C "new" returning o2
+invoke o "x"
+invoke o2 "x"
+
+stop run.
+end program M.
+class-id. C inherits from base.
+environment division.
+class-control.
+base is class "base"
+C is class "c".
+object.
+environment division.
+input-output section.
+file-control.
+select g assign to nm organization line sequential file status st.
+data division.
+file section.
+fd g.
+01 gr pic x(4).
+object-storage section.
+01 st pic xx value "zz".
+01 nm pic x(5) value "a.dat".
+method-id. "x".
+procedure division.
+display "x"
+exit method.
+end method "x".
+end object.
+end class C.
+--- out
+x
+x
+=== FILES-1558b record-alone: files of objects: only the record of the file is used, by two objects (opclap of Server Express 4.0 SP2)
+--- status 0 dialect MF run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+class-control.
+C is class "c".
+data division.
+working-storage section.
+01 o object reference.
+01 o2 object reference.
+procedure division.
+invoke C "new" returning o invoke C "new" returning o2
+invoke o "set" using by content "AAAA "
+invoke o2 "set" using by content "BBBB "
+invoke o "see"
+invoke o2 "see"
+
+stop run.
+end program M.
+class-id. C inherits from base.
+environment division.
+class-control.
+base is class "base"
+C is class "c".
+object.
+environment division.
+input-output section.
+file-control.
+select g assign to nm organization line sequential file status st.
+data division.
+file section.
+fd g.
+01 gr pic x(4).
+object-storage section.
+01 st pic xx value "zz".
+01 nm pic x(5) value "a.dat".
+method-id. "set".
+data division.
+linkage section.
+01 p pic x(5).
+procedure division using p.
+move p to gr
+exit method.
+end method "set".
+method-id. "see".
+procedure division.
+display gr
+exit method.
+end method "see".
+end object.
+end class C.
+--- out
+AAAA
+BBBB
+=== FILES-1561a class-extension-object: files of objects: a FILE SECTION in OBJECT of a class extension: refused (17.3 of lrooxt)
+--- status 1 dialect MF run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+class-control.
+C is class "c".
+data division.
+working-storage section.
+01 o object reference.
+01 o2 object reference.
+procedure division.
+call "x2"
+invoke C "new" returning o invoke C "new" returning o2
+invoke o "xo"
+invoke o2 "xo"
+
+stop run.
+end program M.
+class-id. C inherits from base.
+environment division.
+class-control.
+base is class "base"
+C is class "c".
+object.
+environment division.
+input-output section.
+file-control.
+select g assign to nm organization line sequential file status st.
+data division.
+file section.
+fd g.
+01 gr pic x(4).
+object-storage section.
+01 st pic xx value "zz".
+01 nm pic x(5) value "a.dat".
+method-id. "nam".
+data division.
+linkage section.
+01 p pic x(5).
+procedure division using p.
+move p to nm
+exit method.
+end method "nam".
+method-id. "opn".
+procedure division.
+open output g display nm " o" st
+exit method.
+end method "opn".
+method-id. "wri".
+data division.
+linkage section.
+01 p pic x(5).
+procedure division using p.
+move p to gr write gr display nm " w" st
+exit method.
+end method "wri".
+method-id. "clo".
+procedure division.
+close g display nm " c" st
+exit method.
+end method "clo".
+end object.
+end class C.
+class-id. X2 extend C.
+environment division.
+class-control.
+C is class "c"
+X2 is class "x2".
+object.
+environment division.
+input-output section.
+file-control.
+select h assign to "x.dat" organization line sequential.
+data division.
+file section.
+fd h.
+01 hr pic x(4).
+method-id. "xo".
+procedure division.
+open output h move "xx" to hr write hr close h display "x"
+exit method.
+end method "xo".
+end object.
+end class X2.
+--- out
+--- told the OBJECT paragraph of the class extension X2 has no FILE SECTION: "the only other sections that may be specified in the Data Division of a Class Extension are the Working-Storage Section and the Linkage Section" (17.3 of lrooxt in Object COBOL 4.1): describe the file in the class which it extends, with the methods which use it
+=== FILES-1561b class-extension-class-object: files of objects: the same in CLASS-OBJECT (17.3 of lrooxt)
+--- status 1 dialect MF run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+class-control.
+C is class "c".
+data division.
+working-storage section.
+01 o object reference.
+01 o2 object reference.
+procedure division.
+call "x2"
+invoke C "xo"
+stop run.
+end program M.
+class-id. C inherits from base.
+environment division.
+class-control.
+base is class "base"
+C is class "c".
+class-object.
+environment division.
+input-output section.
+file-control.
+select g assign to nm organization line sequential file status st.
+data division.
+file section.
+fd g.
+01 gr pic x(4).
+object-storage section.
+01 st pic xx value "zz".
+01 nm pic x(5) value "a.dat".
+method-id. "cop".
+procedure division.
+open output g display "o" st
+exit method.
+end method "cop".
+method-id. "cwr".
+data division.
+linkage section.
+01 p pic x(5).
+procedure division using p.
+move p to gr write gr display "w" st
+exit method.
+end method "cwr".
+method-id. "ccl".
+procedure division.
+close g display "c" st
+exit method.
+end method "ccl".
+method-id. "cna".
+data division.
+linkage section.
+01 p pic x(5).
+procedure division using p.
+move p to nm
+exit method.
+end method "cna".
+end class-object.
+object.
+environment division.
+input-output section.
+file-control.
+select g assign to nm organization line sequential file status st.
+data division.
+file section.
+fd g.
+01 gr pic x(4).
+object-storage section.
+01 st pic xx value "zz".
+01 nm pic x(5) value "a.dat".
+method-id. "nam".
+data division.
+linkage section.
+01 p pic x(5).
+procedure division using p.
+move p to nm
+exit method.
+end method "nam".
+method-id. "opn".
+procedure division.
+open output g display nm " o" st
+exit method.
+end method "opn".
+method-id. "wri".
+data division.
+linkage section.
+01 p pic x(5).
+procedure division using p.
+move p to gr write gr display nm " w" st
+exit method.
+end method "wri".
+method-id. "clo".
+procedure division.
+close g display nm " c" st
+exit method.
+end method "clo".
+end object.
+end class C.
+class-id. X2 extend C.
+environment division.
+class-control.
+C is class "c"
+X2 is class "x2".
+class-object.
+environment division.
+input-output section.
+file-control.
+select h assign to "x.dat" organization line sequential.
+data division.
+file section.
+fd h.
+01 hr pic x(4).
+method-id. "xo".
+procedure division.
+open output h move "xx" to hr write hr close h display "x"
+exit method.
+end method "xo".
+end class-object.
+end class X2.
+--- out
+--- told the CLASS-OBJECT paragraph of the class extension X2 has no FILE SECTION
+=== FILES-1562a hostfd: files of objects: HOSTFD with the record of the file: refused (HRCDRHCDIR8S)
+--- status 1 dialect MF run yes compiled yes java yes
+--- source
+$set hostfd
+identification division.
+program-id. M.
+environment division.
+class-control.
+C is class "c".
+data division.
+working-storage section.
+01 o object reference.
+01 o2 object reference.
+procedure division.
+invoke C "new" returning o invoke C "new" returning o2
+invoke o2 "nam" using by content "b.dat"
+invoke o "opn"
+invoke o2 "tou"
+
+stop run.
+end program M.
+class-id. C inherits from base.
+environment division.
+class-control.
+base is class "base"
+C is class "c".
+object.
+environment division.
+input-output section.
+file-control.
+select g assign to nm organization line sequential file status st.
+data division.
+file section.
+fd g.
+01 gr pic x(4).
+object-storage section.
+01 st pic xx value "zz".
+01 nm pic x(5) value "a.dat".
+method-id. "nam".
+data division.
+linkage section.
+01 p pic x(5).
+procedure division using p.
+move p to nm
+exit method.
+end method "nam".
+method-id. "opn".
+procedure division.
+open output g display nm " o" st
+exit method.
+end method "opn".
+method-id. "wri".
+data division.
+linkage section.
+01 p pic x(5).
+procedure division using p.
+move p to gr write gr display nm " w" st
+exit method.
+end method "wri".
+method-id. "clo".
+procedure division.
+close g display nm " c" st
+exit method.
+end method "clo".
+method-id. "tou".
+procedure division.
+move "x" to gr display "touched"
+exit method.
+end method "tou".
+end object.
+end class C.
+--- out
+--- told whose record area is there only while it is open (HOSTFD, HRCDRHCDIR8S)
+=== FILES-1562b hostfd-accepted: files of objects: UFI039 to UFI041 unguaranteed: as without HOSTFD (HRCDRHCDIR8S)
+--- status 0 dialect MF run yes compiled yes java yes
+--- unguaranteed UFI039
+--- unguaranteed UFI040
+--- unguaranteed UFI041
+--- source
+$set hostfd
+identification division.
+program-id. M.
+environment division.
+class-control.
+C is class "c".
+data division.
+working-storage section.
+01 o object reference.
+01 o2 object reference.
+procedure division.
+invoke C "new" returning o invoke C "new" returning o2
+invoke o2 "nam" using by content "b.dat"
+invoke o "opn"
+invoke o2 "tou"
+
+stop run.
+end program M.
+class-id. C inherits from base.
+environment division.
+class-control.
+base is class "base"
+C is class "c".
+object.
+environment division.
+input-output section.
+file-control.
+select g assign to nm organization line sequential file status st.
+data division.
+file section.
+fd g.
+01 gr pic x(4).
+object-storage section.
+01 st pic xx value "zz".
+01 nm pic x(5) value "a.dat".
+method-id. "nam".
+data division.
+linkage section.
+01 p pic x(5).
+procedure division using p.
+move p to nm
+exit method.
+end method "nam".
+method-id. "opn".
+procedure division.
+open output g display nm " o" st
+exit method.
+end method "opn".
+method-id. "wri".
+data division.
+linkage section.
+01 p pic x(5).
+procedure division using p.
+move p to gr write gr display nm " w" st
+exit method.
+end method "wri".
+method-id. "clo".
+procedure division.
+close g display nm " c" st
+exit method.
+end method "clo".
+method-id. "tou".
+procedure division.
+move "x" to gr display "touched"
+exit method.
+end method "tou".
+end object.
+end class C.
+--- out
+a.dat o00
+touched
+=== FILES-1563 cancel-of-the-class: files of objects: CANCEL of the name of the class leaves the file open (HRLHLHPDF805)
+--- status 0 dialect MF run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+class-control.
+C is class "c".
+data division.
+working-storage section.
+01 o object reference.
+01 o2 object reference.
+procedure division.
+invoke C "new" returning o
+invoke o "opn"
+cancel "c"
+invoke o "wri" using by content "AAAA "
+invoke o "clo"
+
+stop run.
+end program M.
+class-id. C inherits from base.
+environment division.
+class-control.
+base is class "base"
+C is class "c".
+object.
+environment division.
+input-output section.
+file-control.
+select g assign to nm organization line sequential file status st.
+data division.
+file section.
+fd g.
+01 gr pic x(4).
+object-storage section.
+01 st pic xx value "zz".
+01 nm pic x(5) value "a.dat".
+method-id. "nam".
+data division.
+linkage section.
+01 p pic x(5).
+procedure division using p.
+move p to nm
+exit method.
+end method "nam".
+method-id. "opn".
+procedure division.
+open output g display nm " o" st
+exit method.
+end method "opn".
+method-id. "wri".
+data division.
+linkage section.
+01 p pic x(5).
+procedure division using p.
+move p to gr write gr display nm " w" st
+exit method.
+end method "wri".
+method-id. "clo".
+procedure division.
+close g display nm " c" st
+exit method.
+end method "clo".
+end object.
+end class C.
+--- out
+a.dat o00
+a.dat w00
+a.dat c00
+--- file a.dat AAAA\n
+=== FILES-1564 external-other-length: files of objects: an EXTERNAL record of another length in a program called before (HRLHLHPDF409)
+--- status 3 dialect MF run yes compiled yes java no
+--- not yet (java) not supported in Java: the EXTERNAL file G, as its description is not the same in all programs
+--- source
+identification division.
+program-id. M.
+environment division.
+class-control.
+C is class "c".
+data division.
+working-storage section.
+01 o object reference.
+01 o2 object reference.
+procedure division.
+call "u"
+invoke C "new" returning o invoke C "new" returning o2
+invoke o "opn"
+invoke o2 "opn"
+invoke o "clo"
+invoke o2 "clo"
+
+stop run.
+identification division.
+program-id. u.
+environment division.
+input-output section.
+file-control.
+select g assign to "a.dat" organization line sequential.
+data division.
+file section.
+fd g external.
+01 gr pic x(9).
+procedure division.
+goback.
+end program u.
+end program M.
+class-id. C inherits from base.
+environment division.
+class-control.
+base is class "base"
+C is class "c".
+object.
+environment division.
+input-output section.
+file-control.
+select g assign to "a.dat" organization line sequential file status st.
+data division.
+file section.
+fd g external.
+01 gr pic x(4).
+object-storage section.
+01 st pic xx value "zz".
+01 nm pic x(5) value "a.dat".
+method-id. "nam".
+data division.
+linkage section.
+01 p pic x(5).
+procedure division using p.
+move p to nm
+exit method.
+end method "nam".
+method-id. "opn".
+procedure division.
+open output g display nm " o" st
+exit method.
+end method "opn".
+method-id. "wri".
+data division.
+linkage section.
+01 p pic x(5).
+procedure division using p.
+move p to gr write gr display nm " w" st
+exit method.
+end method "wri".
+method-id. "clo".
+procedure division.
+close g display nm " c" st
+exit method.
+end method "clo".
+end object.
+end class C.
+--- out
+--- told the length of its records is not the same for the EXTERNAL file G in U and in OBJECT
+=== FILES-1565a finalize-by-remove-first: files of objects: removeFirstandFinalize closes the file of the element (cldyar0r)
+--- status 0 dialect MF run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+class-control.
+C is class "c"
+Arr is class "ordrdcll".
+data division.
+working-storage section.
+01 o object reference.
+01 o2 object reference.
+01 bc pic 9(9) comp-5 value 3.
+01 dp pic 9(9) comp-5 value 1.
+01 si pic s9(9) comp-5 value 1.
+procedure division.
+invoke C "new" returning o
+invoke o "opn"
+invoke o "wri" using by content "AAAA "
+invoke Arr "ofReferences" using bc returning o2
+invoke o2 "add" using o
+invoke o2 "removeFirstandFinalize" using si
+invoke C "new" returning o
+invoke o "opn"
+invoke o "wri" using by content "BBBB "
+invoke o "clo"
+
+stop run.
+end program M.
+class-id. C inherits from base.
+environment division.
+class-control.
+base is class "base"
+C is class "c".
+object.
+environment division.
+input-output section.
+file-control.
+select g assign to nm organization line sequential file status st.
+data division.
+file section.
+fd g.
+01 gr pic x(4).
+object-storage section.
+01 st pic xx value "zz".
+01 nm pic x(5) value "a.dat".
+method-id. "nam".
+data division.
+linkage section.
+01 p pic x(5).
+procedure division using p.
+move p to nm
+exit method.
+end method "nam".
+method-id. "opn".
+procedure division.
+open output g display nm " o" st
+exit method.
+end method "opn".
+method-id. "wri".
+data division.
+linkage section.
+01 p pic x(5).
+procedure division using p.
+move p to gr write gr display nm " w" st
+exit method.
+end method "wri".
+method-id. "clo".
+procedure division.
+close g display nm " c" st
+exit method.
+end method "clo".
+end object.
+end class C.
+--- out
+a.dat o00
+a.dat w00
+a.dat o00
+a.dat w00
+a.dat c00
+--- file a.dat BBBB\n
+=== FILES-1565b finalize-by-remove-last: files of objects: the same with removeLastandFinalize (cldyar0s)
+--- status 0 dialect MF run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+class-control.
+C is class "c"
+Arr is class "ordrdcll".
+data division.
+working-storage section.
+01 o object reference.
+01 o2 object reference.
+01 bc pic 9(9) comp-5 value 3.
+01 dp pic 9(9) comp-5 value 1.
+01 si pic s9(9) comp-5 value 1.
+procedure division.
+invoke C "new" returning o
+invoke o "opn"
+invoke o "wri" using by content "AAAA "
+invoke Arr "ofReferences" using bc returning o2
+invoke o2 "add" using o
+invoke o2 "removeLastandFinalize" using si
+invoke C "new" returning o
+invoke o "opn"
+invoke o "wri" using by content "BBBB "
+invoke o "clo"
+
+stop run.
+end program M.
+class-id. C inherits from base.
+environment division.
+class-control.
+base is class "base"
+C is class "c".
+object.
+environment division.
+input-output section.
+file-control.
+select g assign to nm organization line sequential file status st.
+data division.
+file section.
+fd g.
+01 gr pic x(4).
+object-storage section.
+01 st pic xx value "zz".
+01 nm pic x(5) value "a.dat".
+method-id. "nam".
+data division.
+linkage section.
+01 p pic x(5).
+procedure division using p.
+move p to nm
+exit method.
+end method "nam".
+method-id. "opn".
+procedure division.
+open output g display nm " o" st
+exit method.
+end method "opn".
+method-id. "wri".
+data division.
+linkage section.
+01 p pic x(5).
+procedure division using p.
+move p to gr write gr display nm " w" st
+exit method.
+end method "wri".
+method-id. "clo".
+procedure division.
+close g display nm " c" st
+exit method.
+end method "clo".
+end object.
+end class C.
+--- out
+a.dat o00
+a.dat w00
+a.dat o00
+a.dat w00
+a.dat c00
+--- file a.dat BBBB\n
+=== FILES-1565c finalize-by-deep-finalize: files of objects: the same with deepFinalizeWithDepth (cldyar0s)
+--- status 0 dialect MF run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+class-control.
+C is class "c"
+Arr is class "ordrdcll".
+data division.
+working-storage section.
+01 o object reference.
+01 o2 object reference.
+01 bc pic 9(9) comp-5 value 3.
+01 dp pic 9(9) comp-5 value 1.
+01 si pic s9(9) comp-5 value 1.
+procedure division.
+invoke C "new" returning o
+invoke o "opn"
+invoke o "wri" using by content "AAAA "
+invoke Arr "ofReferences" using bc returning o2
+invoke o2 "add" using o
+invoke o2 "deepFinalizeWithDepth" using dp returning o2
+invoke C "new" returning o
+invoke o "opn"
+invoke o "wri" using by content "BBBB "
+invoke o "clo"
+
+stop run.
+end program M.
+class-id. C inherits from base.
+environment division.
+class-control.
+base is class "base"
+C is class "c".
+object.
+environment division.
+input-output section.
+file-control.
+select g assign to nm organization line sequential file status st.
+data division.
+file section.
+fd g.
+01 gr pic x(4).
+object-storage section.
+01 st pic xx value "zz".
+01 nm pic x(5) value "a.dat".
+method-id. "nam".
+data division.
+linkage section.
+01 p pic x(5).
+procedure division using p.
+move p to nm
+exit method.
+end method "nam".
+method-id. "opn".
+procedure division.
+open output g display nm " o" st
+exit method.
+end method "opn".
+method-id. "wri".
+data division.
+linkage section.
+01 p pic x(5).
+procedure division using p.
+move p to gr write gr display nm " w" st
+exit method.
+end method "wri".
+method-id. "clo".
+procedure division.
+close g display nm " c" st
+exit method.
+end method "clo".
+end object.
+end class C.
+--- out
+a.dat o00
+a.dat w00
+a.dat o00
+a.dat w00
+a.dat c00
+--- file a.dat BBBB\n

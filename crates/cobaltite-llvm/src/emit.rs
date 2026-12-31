@@ -199,6 +199,7 @@ declare i64 @cbl_allocate(ptr, i32, ptr, ptr)
 declare void @cbl_free(ptr, i32, ptr, i64, i1 zeroext, i32)
 declare void @cbl_forget_copy(ptr, ptr, i64)
 declare ptr @cbl_object_data(ptr, i32)
+declare i32 @cbl_object_file(ptr, i32, i32)
 declare void @cbl_set_object(ptr, ptr, i64, i32, ptr, i64, i32, i32)
 declare void @cbl_set_class(ptr, ptr, i64, i32)
 declare zeroext i1 @cbl_same(ptr, ptr, i64, i32, ptr, i64, i32)
@@ -2626,7 +2627,7 @@ impl<'a> Gen<'a> {
                 };
                 let Some((index, areas)) = self.file_areas(*file) else { return };
                 let lock = *lock as u32;
-                self.unnamed_key(*file, index, is_unnamed);
+                self.unnamed_key(*file, &index, is_unnamed);
                 self.line(format!("call void @cbl_read(ptr %ctx, i32 {index}, ptr {areas}, i32 {by}, i32 {key}, i1 {handled}, i32 {lock})"));
             }
             Operation::Write { file, record, advance, before, handled } => {
@@ -2635,10 +2636,7 @@ impl<'a> Gen<'a> {
                     Some(Advance::Page) => (cobaltite_native::PAGE, "0".to_string()),
                     Some(Advance::Lines(e)) => (cobaltite_native::LINES, self.evaluate(e)),
                 };
-                let Some(&index) = self.files.get(&(program, *file)) else {
-                    self.refuse("this file");
-                    return;
-                };
+                let Some(index) = self.file_index(*file) else { return };
                 // As this program describes the file: another one can write an EXTERNAL file with ADVANCING.
                 use cobaltite_ir::externals::PlainWrite;
                 let own = &self.programs[program];
@@ -2686,7 +2684,7 @@ impl<'a> Gen<'a> {
                     Some(size) => self.call("i64", "cbl_key_size", &format!("ptr %ctx, i32 {index}, i32 {key}, i32 {size}, i32 {program}")),
                     None => length.to_string(),
                 };
-                self.unnamed_key(*file, index, !is_named);
+                self.unnamed_key(*file, &index, !is_named);
                 self.line(format!("call void @cbl_start_key(ptr %ctx, i32 {index}, ptr {areas}, i32 {key}, i64 {length}, i32 {relation}, i1 {handled})"));
             }
             Operation::Unlock { file, open_needed } => {
@@ -3395,7 +3393,7 @@ impl<'a> Gen<'a> {
     }
 
     /// [MF] Before a READ by a key or a START: with NOKEYCHECK one which has no KEY is another case than one which names the record key.
-    fn unnamed_key(&mut self, file: FileId, index: u32, is_unnamed: bool) {
+    fn unnamed_key(&mut self, file: FileId, index: &str, is_unnamed: bool) {
         let checks = self.programs[self.program].files[file].keyed.as_ref().is_none_or(|k| k.checks_keys);
         if is_unnamed && !checks {
             self.line(format!("call void @cbl_unnamed_key(ptr %ctx, i32 {index})"));
@@ -3403,12 +3401,9 @@ impl<'a> Gen<'a> {
     }
 
     /// The index of a file and the areas which the runtime gets with each operation.
-    fn file_areas(&mut self, file: FileId) -> Option<(u32, String)> {
+    fn file_areas(&mut self, file: FileId) -> Option<(String, String)> {
         let programs = self.programs;
-        let Some(&index) = self.files.get(&(self.program, file)) else {
-            self.refuse("this file");
-            return None;
-        };
+        let index = self.file_index(file)?;
         let f = &programs[self.program].files[file];
         let program = &programs[self.program];
         let mut fields = Vec::new();
@@ -3523,13 +3518,26 @@ impl<'a> Gen<'a> {
         (status, [wrong, name, end.to_string(), len])
     }
 
-    /// The index of a file in [`cobaltite_native::Meta::files`].
-    fn file_index(&mut self, file: FileId) -> Option<u32> {
-        let index = self.files.get(&(self.program, file)).copied();
-        if index.is_none() {
+    /// The number of a file among the connectors of the runtime, or a refusal.
+    fn file_index(&mut self, file: FileId) -> Option<String> {
+        let number = self.file_number(file);
+        if number.is_none() {
             self.refuse("this file");
         }
-        index
+        number
+    }
+
+    /// The number of a file among the connectors of the runtime, which all statements ask here: its place in
+    /// [`cobaltite_native::Meta::files`], or, for an internal file of an OBJECT or CLASS-OBJECT paragraph, what the runtime tells
+    /// for the current object, as each has its own (`opclap` of Server Express 4.0 SP2). That holds until the next INVOKE, so
+    /// each operation asks anew.
+    fn file_number(&mut self, file: FileId) -> Option<String> {
+        let index = *self.files.get(&(self.program, file))?;
+        let f = &self.programs[self.program].files[file];
+        match f.outer.map(|(up, _)| self.outer(up)).filter(|&unit| self.is_object_data(unit) && f.external.is_none()) {
+            Some(unit) => Some(self.call("i32", "cbl_object_file", &format!("ptr %ctx, i32 {unit}, i32 {index}"))),
+            None => Some(index.to_string()),
+        }
     }
 
     /// The keys of a SORT, in [`cobaltite_native::Meta::sort_keys`].

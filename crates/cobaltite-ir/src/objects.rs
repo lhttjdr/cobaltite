@@ -286,8 +286,17 @@ fn method_modifiers(heading: &Rc<Tree>, is_static: bool) -> Result<Modifiers> {
 #[derive(Clone, Debug, Default)]
 pub struct ClassFaults {
     pub errors: Vec<(usize, Error)>,
+    /// What `run` and compiled programs refuse besides, and Java by a rule of its own where it cannot do it.
+    pub not_in_java: Vec<(usize, Error)>,
     /// The points of behaviour no manual settles which the policy accepted.
     pub notices: Vec<(usize, cobaltite_rules::unspecified::Notice)>,
+}
+
+impl ClassFaults {
+    /// Why neither `run` nor a compiled program executes the classes, each with the number of the source it is in.
+    pub fn of_run(&self) -> impl Iterator<Item = &(usize, Error)> {
+        self.errors.iter().chain(&self.not_in_java)
+    }
 }
 
 /// A class of Micro Focus, for [`check_classes`].
@@ -298,9 +307,37 @@ struct Known<'a> {
     above: &'a str,
     word: &'a str,
     is_extension: bool,
+    /// It has the data of that class WITH DATA.
+    with_data: bool,
+    /// Its OBJECT and CLASS-OBJECT paragraphs.
+    object: Option<&'a Program>,
+    factory: Option<&'a Program>,
     is_abstract: bool,
     position: &'a Position,
     methods: Vec<(&'a Program, &'a Method)>,
+}
+
+/// [MF] WITH DATA, not yet, where one of the two classes describes a file in the paragraph whose data are shared: the record areas
+/// of a paragraph are before its data, and the class which inherits has a copy of the data alone at its
+/// start, so the two would not find the data at the same place (HRLHLHOOXT02, HRLHLHOOXT03: they are the same data). An EXTERNAL
+/// record is not among the data, and a paragraph with methods alone gives none.
+fn with_data_and_file(class: &Known, other: &Known) -> Vec<String> {
+    // A LINAGE-COUNTER is there with the record area alone, as LINAGE of an EXTERNAL file is refused.
+    let file_of = |p: &Program| p.files.iter().find(|f| f.outer.is_none() && f.record.area == Area::Own).map(|f| f.name.clone());
+    let mut found = Vec::new();
+    for (paragraph, own, theirs) in [("OBJECT", class.object, other.object), ("CLASS-OBJECT", class.factory, other.factory)] {
+        let (Some(own), Some(theirs)) = (own, theirs.filter(|p| !p.memory.is_empty())) else { continue };
+        let (k, c) = (class.word, other.word);
+        let (of_whom, file, body) = match (file_of(theirs), file_of(own)) {
+            (Some(file), _) => (format!("whose {paragraph} paragraph describes the file {file}"), file, c),
+            (None, Some(file)) => (format!("as the {paragraph} paragraph of {k} describes the file {file}"), file, k),
+            (None, None) => continue,
+        };
+        found.push(format!(
+            "not supported: WITH DATA of {k} with {c}, {of_whom}: the record area of {file} is before the data which {k} gets, so the two classes would not find them at the same place; describe {file} as EXTERNAL, or in the body of the class {body}"
+        ));
+    }
+    found
 }
 
 /// [MF] What only all classes of a run together tell, before anything runs. `sources` is what [`lower`] gave for each source,
@@ -334,7 +371,8 @@ pub fn check_classes(sources: &[Vec<Program>]) -> ClassFaults {
     let mut classes: Vec<Known> = Vec::new();
     for (source, programs) in sources.iter().enumerate() {
         for (id, p) in programs.iter().enumerate().filter(|(_, p)| p.rules.objects == cobaltite_rules::Objects::MicroFocus) {
-            let Unit::Class { name, parent, word, extends, is_abstract, position, .. } = &p.unit else { continue };
+            let Unit::Class { name, parent, word, extends, is_abstract, with_data, position, .. } = &p.unit else { continue };
+            let is_in = |q: &Program| q.parent == Some(id);
             // A method is in a CLASS-OBJECT or OBJECT paragraph, and that in the class.
             let is_in_it = |m: &Program| m.parent.and_then(|u| programs[u].parent) == Some(id);
             let methods = programs.iter().filter(|m| is_in_it(m)).filter_map(|m| match &m.unit {
@@ -347,6 +385,9 @@ pub fn check_classes(sources: &[Vec<Program>]) -> ClassFaults {
                 above: extends.as_ref().unwrap_or(parent),
                 word,
                 is_extension: extends.is_some(),
+                with_data: *with_data,
+                object: programs.iter().find(|q| is_in(q) && matches!(q.unit, Unit::Object)),
+                factory: programs.iter().find(|q| is_in(q) && matches!(q.unit, Unit::Factory)),
                 is_abstract: *is_abstract,
                 position,
                 methods: methods.collect(),
@@ -361,6 +402,9 @@ pub fn check_classes(sources: &[Vec<Program>]) -> ClassFaults {
         while let Some(a) = (0..classes.len()).find(|&a| a != k && !classes[a].is_extension && classes[a].name == next && !above.contains(&a)) {
             above.push(a);
             next = classes[a].above;
+        }
+        if let Some(&a) = above.first().filter(|_| class.with_data) {
+            found.not_in_java.extend(with_data_and_file(class, &classes[a]).into_iter().map(|text| (class.source, Error { position: class.position.clone(), text })));
         }
         for (program, method) in &class.methods {
             // Its own methods, and those which class extensions add to it.
@@ -995,9 +1039,7 @@ impl<'a> Lowerer<'a> {
         // extension class cannot declare new class or instance data of its own, although it can
         // declare its own working storage" (opmfdi of Server Express 4.0 SP2). With +W that of an
         // object or class object would be its object storage; with -W it is one copy.
-        let is_extended = self.outer.as_deref().and_then(|o| crate::syntax::below(&o.program.node, "classIdParagraph"));
-        let is_extension = is_extended.is_some_and(|h| parts(&h).iter().any(|p| matches!(p, Part::Word(w) if w == "EXTEND")));
-        if !is_method && is_extension && self.program.settings.working_storage_of_objects() == Some(true) {
+        if !is_method && self.is_in_extension() && self.program.settings.working_storage_of_objects() == Some(true) {
             return error(&section, "with OOCTRL(+W) the WORKING-STORAGE of an object or class object is its Object-Storage Section, which that of a class extension has empty (17.3)");
         }
         let default = "as from level 12 on the pages of one version disagree on the default: +W in optrbl and -W in cyadir of Server Express 4.0 SP2, +W in HRCDRHCDIR4U and -W in HRLHLHOOXT01 of Visual COBOL 8.0 and 11.0 (up to level 11 all give -W)";
@@ -1016,6 +1058,35 @@ impl<'a> Lowerer<'a> {
             (Some(true), true) => Ok(()),
             (None, true) => error(&section, format!("not supported: the WORKING-STORAGE of a method without OOCTRL(-W), as with +W it is different, {default}")),
         }
+    }
+
+    /// A FILE SECTION in the OBJECT, FACTORY or CLASS-OBJECT paragraph where the format has none, before anything uses the file:
+    /// - IBM: "FILE SECTION" is of programs and methods only (Enterprise COBOL 6.4 Language Reference, p. 162);
+    /// - [MF] a class extension: "The only other sections that may be specified in the Data Division of a Class Extension are the
+    ///   Working-Storage Section and the Linkage Section" (17.3 of lrooxt).
+    pub(crate) fn file_section_of_paragraph(&self, unit: &Unit) -> Result<()> {
+        let is_micro_focus = self.is_micro_focus_objects();
+        let paragraph = match unit {
+            Unit::Object => "OBJECT",
+            Unit::Factory if is_micro_focus => "CLASS-OBJECT",
+            Unit::Factory => "FACTORY",
+            _ => return Ok(()),
+        };
+        let node = &self.program.node;
+        let in_data = node.child_named("dataDivision").and_then(|d| d.child_named("fileSection"));
+        let Some(section) = in_data.or_else(|| node.child_named("fileSection")) else { return Ok(()) };
+        if !is_micro_focus {
+            return error(&section, format!("the {paragraph} paragraph has no FILE SECTION, only a program and a method have one (Enterprise COBOL 6.4 Language Reference, p. 162): describe the file in the method"));
+        }
+        let Some(class) = self.outer.as_deref().filter(|_| self.is_in_extension()) else { return Ok(()) };
+        let class = &class.program.name;
+        error(&section, format!("the {paragraph} paragraph of the class extension {class} has no FILE SECTION: \"the only other sections that may be specified in the Data Division of a Class Extension are the Working-Storage Section and the Linkage Section\" (17.3 of lrooxt in Object COBOL 4.1): describe the file in the class which it extends, with the methods which use it"))
+    }
+
+    /// [MF] Whether the class around this paragraph is a class extension.
+    fn is_in_extension(&self) -> bool {
+        let heading = self.outer.as_deref().and_then(|o| crate::syntax::below(&o.program.node, "classIdParagraph"));
+        heading.is_some_and(|h| parts(&h).iter().any(|p| matches!(p, Part::Word(w) if w == "EXTEND")))
     }
 
     /// [MF] The point UDT065: STATIC on an item of which each object or each call has a copy of its own. Refused, or with
