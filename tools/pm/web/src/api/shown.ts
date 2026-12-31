@@ -21,6 +21,9 @@ function everywhere(client: QueryClient, { issue, task }: Items) {
   client.setQueriesData<Issue>({ predicate: (q) => String(q.queryKey[0]).startsWith("/api/issues/") }, (i) => i && whole(i));
 }
 
+/** What can be done from the new state only the server knows: none of the old transitions is offered until it is read. */
+const unread = (t: TaskRow) => ("transitions" in t ? { transitions: [] } : {});
+
 const waitsFor = (words: string | undefined): Flag["for"] => (words ? [{ item: null, comment: null, user: null, words }] : []);
 
 /**
@@ -39,18 +42,18 @@ export function showAtOnce(client: QueryClient, c: Change, said: Said) {
       return everywhere(client, {
         ...same,
         task: (t) =>
-          t.id === c.task ? { ...t, version, state: state.id, category: state.category, since: now, returned: t.returned + (c.counts ? 1 : 0), holder: holder ?? (state.category === "doing" ? t.holder : null) } : t,
+          t.id === c.task ? { ...t, version, state: state.id, category: state.category, since: now, returned: t.returned + (c.counts ? 1 : 0), holder: holder ?? (state.category === "doing" ? t.holder : null), ...unread(t) } : t,
       });
     }
     case "flag":
     case "unflag": {
       const set: Flag | null = c.what === "flag" ? { since: now, reason: c.why, for: waitsFor(c.for), of_issue: false } : null;
-      if (c.item.includes("-")) return everywhere(client, { ...same, task: (t) => (t.id === c.item ? { ...t, version, flag: set } : t) });
+      if (c.item.includes("-")) return everywhere(client, { ...same, task: (t) => (t.id === c.item ? { ...t, version, flag: set, ...unread(t) } : t) });
       const at = set && { ...set, of_issue: true };
       return everywhere(client, {
         issue: (i) => (i.id === c.item ? { ...i, version, flag: at } : i),
         // A task shows the flag of its issue unless it has one of its own.
-        task: (t) => (t.id.split("-")[0] === c.item && (!t.flag || t.flag.of_issue) ? { ...t, flag: at } : t),
+        task: (t) => (t.id.split("-")[0] === c.item && (!t.flag || t.flag.of_issue) ? { ...t, flag: at, ...unread(t) } : t),
       });
     }
     case "choose":

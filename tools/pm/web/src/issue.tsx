@@ -1,4 +1,5 @@
 import { Button, Menu, Table, Tabs } from "@mantine/core";
+import { useIsFetching } from "@tanstack/react-query";
 import { getRouteApi } from "@tanstack/react-router";
 import { type ReactNode, useState } from "react";
 import { useIssue } from "./api/client";
@@ -193,6 +194,7 @@ export function IssueView({ data }: { data: Issue }) {
 export function TaskView({ data, task }: { data: Issue; task: Task }) {
   const { state, role } = useLabels();
   const [chosen, choose] = useState<Transition | null>(null);
+  const reading = useIsFetching({ queryKey: [`/api/issues/${data.id}`] }) > 0;
   return (
     <main className="page">
       <p className="crumb">
@@ -224,7 +226,7 @@ export function TaskView({ data, task }: { data: Issue; task: Task }) {
                 </span>
               </Menu.Item>
             ))}
-            {!task.transitions.length && <Menu.Label>这个状态没有转换</Menu.Label>}
+            {!task.transitions.length && <Menu.Label>{reading ? "正在读取" : "这个状态没有转换"}</Menu.Label>}
           </Menu.Dropdown>
         </Menu>
         {chosen && <MoveDialog task={task} transition={chosen} close={() => choose(null)} />}

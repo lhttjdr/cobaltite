@@ -182,8 +182,9 @@ export function DropDialog({ task: id, to, column, close }: { task: string; to: 
   const issue = useIssue(issueOf(id));
   const { state } = useLabels();
   const task = issue.data?.tasks.find((t) => t.id === id);
-  if (!task && !issue.error) return null;
   const transition = task?.transitions.find((t) => to.includes(t.to));
+  // Not read yet, or not since the last change.
+  if (!issue.error && (!task || (!transition && issue.isFetching))) return null;
   if (task && transition && !transition.refused) return <MoveDialog task={task} transition={transition} close={close} />;
   return (
     <Modal opened onClose={close} title={id}>
