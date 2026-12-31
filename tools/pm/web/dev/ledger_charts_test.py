@@ -70,6 +70,31 @@ class Charts(unittest.TestCase):
         # The file of c still says todo, and the gates have a line of it.
         self.assertEqual(found, dict(a=("blocked", 0, True, "等手册", ["T0002"]), b=("blocked", 2, False, None, []), c=("doing", 2, False, None, [])))
 
+    def test_estimates_need_both_figures(self):
+        def file(id, state, hours, more): self.file(id, state, hours); open(f"{self.top}/tasks/{id}-a.md", "r+").write(f"---\nid: {id}\nstate: {state}\nestimate_h: {hours}\n{more}---\n")
+        file("T0001", "merged", 2, "owner: java-engineer (Java)\nsize: S\nactual_min: 90   # x\n"); file("T0002", "done", 2, "actual_min: 0\n"); file("T0003", "done", "", "actual_min: 30\n"); file("T0004", "dropped", 1, "actual_min: 60\n")
+        self.commit("2026-12-23T10:05:00+09:00")
+        e = c.estimates(self.top, dict(issues=dict(T0001=dict(title="文件名"))), {"java-engineer": "Java 工程师"})
+        self.assertEqual([(i["id"], i["title"], i["role"]["label"], i["size"], i["estimate"], i["worked"]) for i in e["items"]], [("T0001", "文件名", "Java 工程师", "S", 2, 1.5)])
+        self.assertEqual((e["finished"], e["without_estimate"], e["without_hours"]), (3, 1, 1))
+
+    def test_load(self):
+        now = c.time.time(); h = 3600; ready = ("ready", 1, 1, False, "")
+        task = lambda n, kind, state, who=None, since=None: dict(id=f"T{n}", kind=dict(id=kind, label=kind), state=state, since=since, holder=dict(role=who) if who else None)
+        issue = lambda tasks, flag=None: dict(title="x", type="software", priority="high", flag=flag, tasks=tasks)
+        issues = dict(a=issue([task(1, "design", "review", None, now - 2 * h), task(2, "code", "todo")]), b=issue([task(3, "design", "done"), task(4, "code", "doing", "java-engineer", now)]), c=issue([task(5, "design", "done"), task(6, "code", "todo")]), d=issue([task(7, "design", "todo")], dict(reason="等您回答", since=now - 3 * h)))
+        event = lambda verb, at: dict(verb=verb, at=now - at * h)
+        T = lambda *e: dict(T=dict(design=dict(events=list(e)), code=dict(events=[])))
+        data = dict(issues=issues, open=set(issues), extra=dict(a=T(event("submit", 30), event("return", 23), event("submit", 2)), b=T(event("submit", 40), event("pass", 39)), c=T(), d=T()))
+        steps = [dict(key="design", label="设计", author=["internal-designer"], reviewer=["design-reviewer"]), dict(key="code", label="实装", author=["runtime-engineer", "java-engineer"], reviewer=["rules-reviewer"])]
+        points = [(now - 5 * h, dict(p=ready, q=ready)), (now - 4 * h, dict(p=("done", 1, 0, False, ""), q=ready)), (now, dict(q=ready))]
+        for id, owner in (("c", "java-engineer (x)"),):
+            with open(f"{self.top}/tasks/T1-a.md", "w") as f: f.write(f"---\nid: {id}\nowner: {owner}\n---\n")
+        with mock.patch.object(c, "history", lambda _: points): l = c.load(self.top, data, dict(software=dict(step=steps)), {"internal-designer": "设计师", "design-reviewer": "设计审查员", "java-engineer": "Java 工程师"}, [(now - 2 * h, now - h), (now - h, None)])
+        self.assertEqual([(r["label"], [t["id"] for t in r["at_work"]], r["write"], r["write_high"], [t["id"] for t in r["review"]]) for r in l["roles"]], [("设计审查员", [], 0, 0, ["T1"]), ("Java 工程师", ["T4"], 1, 1, [])])
+        # One of the two reviews of a began before the day; p waited an hour for its push and q waits for 5.
+        self.assertEqual({s["id"]: (round(s["hours"]), s["now"]) for s in l["stations"]}, {"push": (6, 1), "review:design-reviewer": (3, 1), "user": (3, 1), "machine": (2, 1)})
+
     def test_returns(self):
         lines = ["2026-12-30 10:00	T0001	submit	design	x	s", "2026-12-30 10:05	T0001	return	design	x	1) row missing; the guide", "2026-12-30 10:10	T0001	pass	design	x	ok", "2026-12-30 11:00	T0002	pass	design	x	ok",
                  "2026-12-31 11:00	T0002	return	test	x	strange", "2026-12-31 12:00	T0002	pass	unit	x	ok"]
