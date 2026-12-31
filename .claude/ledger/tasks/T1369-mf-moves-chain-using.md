@@ -11,7 +11,7 @@ worktree: /home/demo/Workspaces/koopa-rs-t1369
 branch: t1369
 depends: []
 claims: []
-progress: 90 (code handed over)
+progress: 98 (unit handed over)
 batch: -
 ---
 
@@ -34,6 +34,7 @@ Slice 3 of studies/T1272.md.
 - 2027-01-01 02:26 runtime-engineer: return 1 corrected, 982450c98d: `run.renames-moves` is asked only where it decides (`needs_renames`), guide and test; precheck ok against a053e64fe6
 - 2027-01-01 03:16 runtime-engineer: return 2 corrected, 6543d74a8: every caller of is_plain_group listed (selfcheck, lines round 2; design/calls.md, table), each asks the rule; INTO and Java's GIVING had been missed too. NUM-790 to 796, CALLS-2046 to 2048. precheck: all steps ok but tests, where the tool gave the ids of call_cases.txt to ten functions with tables of their own (as in T1135); the whole of call_cases without a selection behind it in the log: 18/18
 - 2027-01-01 03:27 runtime-engineer: return 3 (words): 57e68d966: INTO and FROM named in move.md and other-results.md, WRITE FROM in NUM-796; precheck ok; unit suites of tests-for.py under way at this commit
+- 2027-01-01 03:50 runtime-engineer: unit: suites of tests-for.py at 57e68d966: 3266 passed, 0 failed; the whole of three_ways left to the batch, its call_cases tables run
 
 ## Time
 
@@ -43,11 +44,11 @@ Slice 3 of studies/T1272.md.
 - 2026-12-31 23:27 → 2026-12-31 23:34 internal-designer (both, after the return)
 - 2027-01-01 02:03 → 2027-01-01 02:26 runtime-engineer (return 1 and the unit logs of T1305)
 - after return 2 → 2027-01-01 03:16 runtime-engineer (start not noted; about half of it waiting for tests)
-- 2027-01-01 03:23 → (open) runtime-engineer (return 3, unit)
+- 2027-01-01 03:23 → 2027-01-01 03:50 runtime-engineer (return 3, unit; mostly waiting for the suites)
 
 ## Result
 
-- Commits in t1369 on batch308 (6433c349e0): 15a69725aa (code, cases, guide), 1e3882fac3 (rule `run.renames-moves`), 982450c98d (asked only where it decides), 6543d74a8 (a level 66 of a group everywhere a group counts).
+- Commits in t1369 on batch308 (6433c349e0): 15a69725aa (code, cases, guide), 1e3882fac3 (rule `run.renames-moves`), 982450c98d (asked only where it decides), 6543d74a8 (a level 66 of a group everywhere a group counts), 57e68d966 (words, NUM-796).
 - `of_items` of moved.rs is asked by MOVE and CHAIN USING; `stops`, `cut_number`, `packed_number`, `is_comp_5`, `all_digits` beside it, without a word of CHAIN. `chains::values` has every refusal for run and compiled.
 - 133 cases of CHAIN values, 18 of level 66 (MF, IBM, ISO 1985, RM, Hitachi, four of GnuCOBOL).
 - Affected: docs/using/calls.md "Programs whose CHAIN USING stops or gives another value" (12 stops, 7 changed values, each with its remedy as a case), docs/using/move.md "A level 66 of several items or of a group" and "Where else a level 66 of a group counts as the group", other-results.md; en, zh, ja. A rule file of a user which extends none of ours needs `run.renames-moves` for a program which moves such a level 66 (move.md).

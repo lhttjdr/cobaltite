@@ -2,7 +2,10 @@
 id: T1391
 title: "Micro Focus: CHAIN USING into a numeric parameter that a longer record redefines writes the value over the whole longer record"
 short: "Micro Focus：CHAIN USING 的数值参数被更长的记录重定义时，得到 000"
-state: planned
+state: doing
+owner: runtime-engineer
+worktree: koopa-rs-t1391
+branch: t1391
 priority: high
 size: S
 estimate_h: 2

@@ -53,6 +53,7 @@ Decisions of the PM on section 8 of studies/T1306.md (2026-12-31 18:00):
 - 2026-12-31 19:08 → 2026-12-31 19:28 internal-designer (with T1316)
 - 2027-01-01 01:07 → 2027-01-01 02:25 runtime-engineer (78 min)
 - 2027-01-01 02:50 → 2027-01-01 03:24 runtime-engineer (return 1; 34 min)
+- 2027-01-01 03:30 → (open) runtime-engineer (return 2)
 
 ## Result
 
