@@ -1,0 +1,85 @@
+form	state and place	member or dialect	way	answered by
+COPY	done, in a program	any	graph	GRI-002
+COPY	missing	any	graph	GRI-030
+COPY	outside every program	any	graph	GRI-050
+COPY	behind a parse error	any	graph	GRI-060
+COPY	expand = false	any	graph	GRI-032
+COPY	any	any	run, compiled, Java	none: nothing which they read is changed; no node is added to the tree (CPT-023)
+COPY	any	any	check, lint	none: they do not read COPIES or Copybook; their messages stay
+INCLUDE	done, in a program	any	graph	GRI-001
+INCLUDE	missing	any	graph	GRI-030, GRI-031
+INCLUDE	outside every program	any	graph	GRI-050
+INCLUDE	behind a parse error	any	graph	GRI-060
+INCLUDE	expand = false	any	graph	GRI-032
+INCLUDE	any	any	run, compiled, Java	none: nothing which they read is changed; no node is added to the tree (CPT-023)
+INCLUDE	any	any	check, lint	none: they do not read COPIES or Copybook; their messages stay
+-INC	done, in a program	any	graph	GRI-040
+-INC	missing	any	graph	GRI-041
+-INC	outside every program	any	graph	GRI-051
+-INC	behind a parse error	any	graph	none: handled_directives has it as COPY, one path (GRI-060)
+-INC	expand = false	any	graph	none: without preprocessing it is a node which is not applied, as GRI-042
+-INC	any	any	run, compiled, Java	none: nothing which they read is changed; no node is added to the tree (CPT-023)
+-INC	any	any	check, lint	none: they do not read COPIES or Copybook; their messages stay
+++INCLUDE	done, in a program	any	graph	GRI-040
+++INCLUDE	missing	any	graph	GRI-041
+++INCLUDE	outside every program	any	graph	GRI-051
+++INCLUDE	behind a parse error	any	graph	none: as -INC (GRI-060)
+++INCLUDE	expand = false	any	graph	none: as GRI-042
+++INCLUDE	any	any	run, compiled, Java	none: nothing which they read is changed; no node is added to the tree (CPT-023)
+++INCLUDE	any	any	check, lint	none: they do not read COPIES or Copybook; their messages stay
+++INCLUDE in a comment line	done, in a program	any	graph	GRI-040
+++INCLUDE in a comment line	missing	any	graph	none: a missing one is a node as on a line of its own (GRI-041), with the place of its comment token (GRI-040)
+++INCLUDE in a comment line	outside every program	any	graph	none: the place is asked by the same step as GRI-051
+++INCLUDE in a comment line	behind a parse error	any	graph	none: as -INC (GRI-060)
+++INCLUDE in a comment line	expand = false	any	graph	none: the comment is the same node (design/copy-replace.md, step 4), as GRI-042
+++INCLUDE in a comment line	any	any	run, compiled, Java	none: nothing which they read is changed; no node is added to the tree (CPT-023)
+++INCLUDE in a comment line	any	any	check, lint	none: they do not read COPIES or Copybook; their messages stay
+INCLUDE	between divisions, before a program with and without END PROGRAM, before END PROGRAM	empty, comments, text	graph	GRI-020
+INCLUDE	around a nested program	empty, comments, text	graph	GRI-021
+INCLUDE	behind headers which a member brings, REPLACING on one and two lines	empty, comments, text	graph	GRI-022
+INCLUDE	a member with a whole program	empty, comments, text	graph	GRI-023
+INCLUDE	class, object, method	empty, comments, text	graph	GRI-024
+INCLUDE	text taken away by REPLACE	empty, comments, text	graph	GRI-025
+INCLUDE	two programs, the same member	empty, comments, text	graph	GRI-026
+INCLUDE	within a sentence	empty, comments, text	graph	GRI-004
+INCLUDE	directly behind PROGRAM-ID, not done	empty, comments, text	graph	GRI-033
+INCLUDE	before the first header, not done	empty, comments, text	graph	GRI-034
+INCLUDE	a file without a program	empty, comments, text	graph	GRI-061
+INCLUDE	no tree	empty, comments, text	graph	GRI-062
+INCLUDE	a whole file: no list	empty, comments, text	graph	GRI-063
+INCLUDE	BASIS	empty, comments, text	graph	GRI-070
+all	ids: twice, with books in it, Pro*COBOL	any	graph, ArcadeDB	GRI-010, GRI-082
+all	ids: twice, with books in it, Db2 and -INC	any	graph, ArcadeDB	GRI-011, GRI-082
+all	ids: once, with books in it	any	graph, ArcadeDB	GRI-012, GRI-082
+all	ids: COPY and INCLUDE of one book	any	graph, ArcadeDB	GRI-003, GRI-082
+INCLUDE, -INC, ++INCLUDE	dialect or directive	Pro*COBOL	graph	GRI-001, GRI-005
+INCLUDE, -INC, ++INCLUDE	dialect or directive	OpenESQL, no sql, GnuCOBOL	graph	GRI-006
+INCLUDE, -INC, ++INCLUDE	dialect or directive	Db2	graph	GRI-005, GRI-011
+INCLUDE, -INC, ++INCLUDE	dialect or directive	LIBRARIAN and PANVALET "2"	graph	GRI-040, GRI-041
+INCLUDE, -INC, ++INCLUDE	dialect or directive	without the directives	graph	GRI-042
+INCLUDE, -INC, ++INCLUDE	dialect or directive	level 1	graph	GRI-043
+all	incremental, size	base of the format before	analyze	GRI-080
+all	incremental, size	added, taken away, member changed	analyze	GRI-081
+all	incremental, size	time	analyze	GRI-083
+COPY, INCLUDE	not done, in a block of EXEC SQL, CICS	with preprocessing	graph	GRI-035
+COPY, INCLUDE	not done, in a block of EXEC SQL, CICS	expand = false	graph	GRI-035, GRI-038
+COPY, INCLUDE	not done, in text which the grammar skips	with preprocessing	graph	GRI-036
+COPY, INCLUDE	not done, in text which the grammar skips	expand = false	graph	GRI-036, GRI-038
+COPY, INCLUDE	not done, in a copybook, in skipped text	with preprocessing	graph	GRI-037
+COPY, INCLUDE	not done, in a copybook, in skipped text	expand = false	graph	GRI-037, GRI-038
+COPY, INCLUDE	not done, in a comment-entry	with preprocessing	graph	GRI-033, GRI-039
+COPY, INCLUDE	not done, in a comment-entry	expand = false	graph	GRI-033, GRI-039, GRI-038
+COPY, INCLUDE	not done, where the grammar has a node, and words which are no statement	with preprocessing	graph	GRI-039
+COPY, INCLUDE	not done, where the grammar has a node, and words which are no statement	expand = false	graph	GRI-039, GRI-038
+all	edges, outside, vertices, unplaced_copies	--level full	analyze -o	GRI-050, GRI-060
+all	edges, outside, vertices, unplaced_copies	--level control	analyze -o	GRI-067
+all	edges, outside, vertices, unplaced_copies	--level summary	analyze -o	GRI-067
+all	edges and unplaced_copies	--program, of the cut and of the whole program	analyze	GRI-068
+all	upper layer: unit analysed now	any	analyze --base	GRI-081
+all	upper layer: unit reused from the base	any	analyze --base	GRI-064
+all	upper layer: unit analysed again for its names	any	analyze --base	GRI-081: the same Analyzed as a unit analysed now
+all	upper layer: program cut now, whole in the base (kept)	any	analyze --base	GRI-065
+all	upper layer: the error corrected later	any	analyze --base	GRI-066
+all	upper layer: program missing now, whole in the base (kept)	any	analyze --base	GRI-060: its inclusions stand behind the error
+all	upper layer: --whole-callers, relinked	any	analyze --base	none: the unit file and entry are those of a reused unit (GRI-064)
+all	upper layer: refused source	any	analyze --base	none: nothing was read (errors), design The list in the manifest

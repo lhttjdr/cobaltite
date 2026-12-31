@@ -2,16 +2,16 @@
 id: T1280
 title: "NOBOUND before SSRANGE: up to 6.0 NOBOUND stays in effect, from 7.0 error 153"
 short: "Micro Focus：NOBOUND 后写 SSRANGE，6.0 及以前应照常运行"
-state: todo
+state: doing
 priority: high
 size: S
-estimate_h: 1.5
+estimate_h: 0.5
 actual_min: 7
 sprint: 306
 depends: []
 claims: []
 progress: 100
-updated: 2026-12-31 13:57
+updated: 2026-12-31 18:18
 kind: code
 phases: [study, design, code, unit]
 ---
@@ -25,6 +25,9 @@ RC 21240 and the release notes of 7.0 (00491644, 69551): studies/points-web/dire
 - 2026-12-31 13:50 → 13:57 task-investigator (7 min)
 
 ## Log
+
+- 2026-12-31 19:36 docs: commit 2d32b99a5f in t1280: guide table-bounds.md (en, zh, ja), evidence README #mf-nobound-before-ssrange, design/tables-sort.md, rows MDR-660 to 662 (MDR-132 had the first order already), guide test extended to 2.3-U2, 6.0, 7.0 and MF. Guide test 1/1, directive_cases (mdr-132, 660) 1/1, docs tests 11/11.
+- 2026-12-31 19:27 pm: study returned (feasibility): the page of 6.0 wins over the published note 00491644, which is about the other order. Decision: no code; guide and evidence only: write NOBOUND after SSRANGE (tried, runs). Type docs, 0.5 h.
 
 - 2026-12-31 13:50 task-investigator: study started; merged origin/main 7a03fae4f into worktree t1280 (was 36deb7891).
 - 2026-12-31 13:52 task-investigator: pages read: HRCDRHCDIR6Q (VC 2.3U2–10.0 ja, ED 7.0 en), HRCDRHCDIR1H (VC 6.0/7.0/10.0 ja), ED 7.0 release notes 00491644 (69551), RC 21240 (points-web/later/21240.txt).

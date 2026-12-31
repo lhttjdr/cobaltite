@@ -40,7 +40,14 @@ keys=${COBALTITE_POOL:-$HOME/.cobaltite/ec2}
 [ "$id" != any ] || [ "$mode" = run ] || { echo "pool-run: --$mode needs the id of a machine" >&2; exit 2; }
 # The machines of a full test under way (pool-merge.sh) are not for "any": other runs there make its tests pass their time limit.
 testing() { local d; for d in "$HOME"/.cobaltite/logs/pm-2*; do [ -n "$(find "$d" -maxdepth 0 -mmin -120 2>/dev/null)" ] && ! grep -qs '^pm_green' "$d/summary.txt" && cat "$d"/id[0-9] 2>/dev/null; done; true; }
-machines() { "$keys/pool.sh" list | { if [ "$id" = any ]; then grep -vwF -e none-is-testing $(testing | awk '{print "-e " $1}') || true; else cat; fi; } | awk -v id="$id" '(id == "any" ? $3 == "running" : $1 == id) && $5 ~ /^[0-9.]+$/ { print $1, $5, ($2 ~ /\.8xlarge$/ ? 5 : $2 ~ /\.4xlarge$/ ? 3 : $2 ~ /\.2xlarge$/ ? 2 : 5) }'; }
+reserved() { cat "$keys/reserved" 2>/dev/null || true; }
+is_reserved_for_me() { reserved | awk -v m="$1" -v n="$name" '$1 == m && index(n, $2) == 1 {f = 1} END {exit !f}'; }
+not_for_me() { reserved | awk -v n="$name" 'NF > 1 && index(n, $2) != 1 {print "-e " $1}'; }
+machines() { "$keys/pool.sh" list | { if [ "$id" = any ]; then grep -vwF -e none-is-testing $(testing | awk '{print "-e " $1}') $(not_for_me) || true; else cat; fi; } | awk -v id="$id" '(id == "any" ? $3 == "running" : $1 == id) && $5 ~ /^[0-9.]+$/ { print $1, $5, ($2 ~ /\.8xlarge$/ ? 5 : $2 ~ /\.4xlarge$/ ? 3 : $2 ~ /\.2xlarge$/ ? 2 : 5) }'; }
+# A machine which is named is a wish: runs which name one all go to the same, while others are idle. It is taken when it is less than half
+# full, else the emptiest. POOL_THIS=1 insists. A delivery (b307, b307-x) keeps the machines of the file `reserved`: "<machine> <name>".
+wish=
+if [ "$mode" = run ] && [ "$id" != any ] && [ -z "${POOL_THIS:-}${POOL_FIRST:-}" ] && ! is_reserved_for_me "$id"; then wish=$id id=any; fi
 up=$(machines)
 if [ -z "$up" ]; then
   if [ "$id" = any ]; then echo "pool-run: no machine is running in the pool" >&2
@@ -55,7 +62,7 @@ there() {
 javac=$(dirname "$(readlink -f "$0")")/pool-javac
 cd "$tree"
 
-spool=${COBALTITE_PM_SPOOL:-$HOME/.cobaltite/pm/spool} asked_at=${EPOCHREALTIME/[.,]/} began_at= others= over= wanted=$id
+spool=${COBALTITE_PM_SPOOL:-$HOME/.cobaltite/pm/spool} asked_at=${EPOCHREALTIME/[.,]/} began_at= others= over= wanted=${wish:-$id}
 request=$asked_at-$$
 record() { # asked | began | ended [<exit code, or nothing when it is not known>]
   [ "$mode" != clean ] || return 0
@@ -100,11 +107,19 @@ locks=${COBALTITE_POOL_LOCKS:-/tmp} last=${COBALTITE_POOL_LOCKS:-/tmp}/pool-run-
 exec 9>"$locks/pool-run-$name.lock"
 flock -n 9 || { echo "pool-run: another run of $name is under way; waiting" >&2; flock 9; }
 # At most so many runs at once on a machine as `machines` tells for its size: more only make every one of them slower. POOL_FIRST=1 (the batch's own run) does not wait.
+# How full a machine is by its load, 10 for three times its cores (5 places are 32 cores), as pool-watch.sh measured it in the last 3 minutes: five
+# small runs are less than one large one.
+measured() {
+  local file=${COBALTITE_POOL_LOAD:-$HOME/.cobaltite/pool-load.tsv}
+  [ -n "$(find "$file" -mmin -3 2>/dev/null)" ] || return 0
+  awk -v m="$1" -v most="$2" '$1 == m && $4 + 0 > 0 {printf "%d", $4 * 10 / (most * 6.4 * 3)}' "$file"
+}
 by_load() { # the machines of $up: first the one of the last run unless it is half full, then the emptiest
-  local machine ip most i runs before; before=$(cat "$last" 2>/dev/null || true)
+  local machine ip most i runs before full weight; before=${wish:-$(cat "$last" 2>/dev/null || true)}
   while read -r machine ip most; do
     runs=0; for ((i = 1; i <= most; i++)); do flock -n "$locks/pool-run-place-$machine-$i.lock" true || runs=$((runs + 1)); done
-    echo "$([ "$machine" = "$before" ] && [ "$runs" -lt $((most / 2 + 1)) ] && echo 0 || echo 1) $((runs * 10 / most)) $runs $machine $ip $most"
+    full=$((runs * 10 / most)) weight=$(measured "$machine" "$most"); [ "${weight:-0}" -le "$full" ] || full=$weight
+    echo "$([ "$machine" = "$before" ] && [ "$full" -le 5 ] && echo 0 || echo 1) $full $runs $machine $ip $most"
   done <<< "$up" | sort -k1,1n -k2,2n -k6,6nr
 }
 if [ "$mode" = run ]; then

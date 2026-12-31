@@ -2,16 +2,16 @@
 id: T1279
 title: "Exit status of a program which the run-time system ends: 255 (Server Express, UNIX), ours 3"
 short: "Micro Focus：运行错误后的退出状态应为 255"
-state: todo
+state: doing
 priority: high
 size: S
-estimate_h: 2
+estimate_h: 5
 sprint: 306
 depends: []
 claims: []
 progress: 20
 actual_min: 12
-updated: 2026-12-31 14:00
+updated: 2026-12-31 18:18
 kind: code
 phases: [study, design, code, unit]
 ---

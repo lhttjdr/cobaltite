@@ -2,7 +2,7 @@
 id: T1152
 title: Micro Focus: EXEC of a text-name (STR-197, 198)
 short: MF：EXEC 文本名
-state: todo
+state: doing
 priority: high
 size: S
 estimate_h: 3
@@ -15,7 +15,7 @@ claims: []
 progress: 25
 actual_min: 21
 started: 2026-12-31 12:52
-updated: 2026-12-31 13:15
+updated: 2026-12-31 19:33
 kind: code
 phases: [study, design, code, unit]
 ---

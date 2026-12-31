@@ -8,14 +8,14 @@ size: S
 estimate_h: 4
 actual_min: 85
 owner: java-engineer
-worktree:
-branch:
+worktree: /home/demo/Workspaces/koopa-rs-t1135
+branch: t1135-2
 sprint: 306
 depends: [T1009, T1017]
 claims: []
-commits: [8bb984189, 91d8735b5, 84adcde73, e237f7d19]
-progress: 45
-updated: 2026-12-31 18:11
+commits: [d0fbb9312d, 60473f6b3d]
+progress: 85
+updated: 2026-12-31 18:33
 kind: code
 phases: [study, design, code, unit]
 ---
@@ -58,6 +58,7 @@ Study note (second feasibility pass, 2026-12-31): S1 alone runs 12 of the 13 ref
 - 2026-12-31 14:46 → (open) java-engineer (code)
 - 2026-12-31 14:52 java-engineer: code loop started; merged origin/next 7644d00be into t1135 (conflicts in calls.tsv, mf-directives.tsv, docs/evidence/README.md resolved as union; merge commit 0060b14b2). Base 7644d00be.
 - 2026-12-31 18:11 java-engineer: resumed after delivery 306; design on main as ONE commit d0fbb9312d in branch t1135-2 (worktree switched to it, old branch t1135 kept; merge base 36deb7891, conflicts calls.tsv/mf-directives.tsv resolved as union; local-run rules 431/431). next not used any more. Code started (gate: design pass 14:45).
+- 2026-12-31 18:33 java-engineer: S1+S2 written and committed in t1135-2; targeted pool runs green (call/address/linkage/directive/memory/openesql 9/guide/unit cases, Java included); local docs and rules tests pass; precheck running (first run: names::AREA lacked checkAddress, fixed and amended).
 
 ## Result
 - Loop 0 study: `studies/T1135.md` corrected after the second feasibility pass: A2 — 12 of the 13 refused cases run after S1 alone (10 `call_cases` + `CALLS-1160-as-1122/-as-1124`); `calls-1160-as-1151` stays `java no` with the omitted-parameter refusal (`calls.rs:3722`, `HRLHLHPDF60L` general rule 1c; rows `CALLS-1047..1049`); CALLS-1160 expected text; notes on `Cobol.hasStorage`, condition data uses, header-RETURNING read side (`pointer_value(&Address::In(a))`) and `check_returned_is_there`. Cut unchanged: S1+S2 5-6 h M, no root task, S3 independent 1-2 h. Resubmitted to the gate; waiting for feasibility-checker pass.

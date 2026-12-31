@@ -1,0 +1,4 @@
+openA	ibm accepted	0	one|
+openA	mf accepted	0	one|
+r1917	ibm accepted	1	p/r1917.cbl:26:16: not supported: setting the address of D, as it has REDEFINES|
+r1917	mf accepted	1	p/r1917.cbl:26:16: not supported: setting the address of D, as it has REDEFINES|

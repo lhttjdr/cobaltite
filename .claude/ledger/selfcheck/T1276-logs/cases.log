@@ -1,0 +1,103 @@
+    Finished `test` profile [optimized] target(s) in 0.17s
+     Running tests/call_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/a39a9dc1ddfd1ea7/out/call_cases-a39a9dc1ddfd1ea7)
+
+running 1 test
+    Finished `dev` profile [optimized] target(s) in 0.16s
+38 of 327 cases (COBALTITE_CASES)
+test shared_storage_cases ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 12 filtered out; finished in 15.67s
+
+   Compiling proc-macro2 v1.0.107
+   Compiling serde_core v1.0.230
+   Compiling serde v1.0.230
+   Compiling serde_json v1.0.157
+   Compiling quote v1.0.47
+   Compiling syn v3.0.10
+   Compiling serde_derive v1.0.230
+   Compiling cobaltite-rules v0.1.0 (/home/ubuntu/src/crates/cobaltite-rules)
+   Compiling cobaltite-runtime v0.1.0 (/home/ubuntu/src/crates/cobaltite-runtime)
+   Compiling cobaltite-semantics v0.1.0 (/home/ubuntu/src/crates/cobaltite-semantics)
+   Compiling cobaltite-grammars v0.1.0 (/home/ubuntu/src/crates/cobaltite-grammars)
+   Compiling cobaltite-parser v0.1.0 (/home/ubuntu/src/crates/cobaltite-parser)
+   Compiling cobaltite-mcs v0.1.0 (/home/ubuntu/src/crates/cobaltite-mcs)
+   Compiling cobaltite-description v0.1.0 (/home/ubuntu/src/crates/cobaltite-description)
+   Compiling cobaltite-ir v0.1.0 (/home/ubuntu/src/crates/cobaltite-ir)
+   Compiling cobaltite-interp v0.1.0 (/home/ubuntu/src/crates/cobaltite-interp)
+   Compiling cobaltite-java v0.1.0 (/home/ubuntu/src/crates/cobaltite-java)
+    Finished `test` profile [optimized] target(s) in 1m 20s
+  Executable tests/starting_values.rs (/home/ubuntu/t/debug/build/cobaltite-java/032729b398c5a29d/out/starting_values-032729b398c5a29d)
+    Finished `test` profile [optimized] target(s) in 0.23s
+     Running tests/starting_values.rs (/home/ubuntu/t/debug/build/cobaltite-java/032729b398c5a29d/out/starting_values-032729b398c5a29d)
+
+running 11 tests
+test only_numbers_used_before_they_are_set_are_areas ... ok
+test behind_a_parameter_of_the_first_program_stays_spaces_hrcdrhcdir2l ... ok
+test only_a_value_which_is_no_number_needs_an_area_hrlhlhpdf40r ... ok
+test a_zero_with_a_minus_sign_needs_an_area_hrlhlhdpf60rs005 ... ok
+test after_a_perform_only_what_may_be_unset_before_it ... ok
+test by_value_again_after_cancel ... ok
+test behind_a_record_which_a_subscript_reaches_hrcdrhcdir2l ... ok
+test occurrences_of_small_tables ... ok
+test numbers_used_by_their_values_are_fields ... ok
+test as_in_the_interpreter ... ok
+test behind_the_first_description_hrcdrhcdir2l ... ok
+
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 12.55s
+
+   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `test` profile [optimized] target(s) in 6.00s
+  Executable tests/arithmetic_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/67a87cf462c25163/out/arithmetic_cases-67a87cf462c25163)
+    Finished `test` profile [optimized] target(s) in 0.20s
+     Running tests/arithmetic_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/67a87cf462c25163/out/arithmetic_cases-67a87cf462c25163)
+
+running 1 test
+    Finished `dev` profile [optimized] target(s) in 0.18s
+test the_guide_on_other_results has been running for over 60 seconds
+test the_guide_on_other_results ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 20 filtered out; finished in 103.92s
+
+   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `test` profile [optimized] target(s) in 6.70s
+  Executable tests/data_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/6de4ef186afec299/out/data_cases-6de4ef186afec299)
+    Finished `test` profile [optimized] target(s) in 0.19s
+     Running tests/data_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/6de4ef186afec299/out/data_cases-6de4ef186afec299)
+
+running 1 test
+    Finished `dev` profile [optimized] target(s) in 0.16s
+test the_guide_on_first_values_in_java_hrlhlhpdf40r ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 57 filtered out; finished in 18.39s
+
+   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `test` profile [optimized] target(s) in 11.56s
+  Executable tests/three_ways.rs (/home/ubuntu/t/debug/build/cobaltite-cli/e45b2300d6536730/out/three_ways-e45b2300d6536730)
+    Finished `test` profile [optimized] target(s) in 0.19s
+     Running tests/three_ways.rs (/home/ubuntu/t/debug/build/cobaltite-cli/e45b2300d6536730/out/three_ways-e45b2300d6536730)
+
+running 1 test
+    Finished `dev` profile [optimized] target(s) in 0.22s
+test results_of_run has been running for over 60 seconds
+
+changed	crates/cobaltite-java/tests/starting_values.rs::behind_the_first_description_hrcdrhcdir2l#d5a2f13b	MF	output	0 f659e1 - -	0 b890aa - -
+changed	crates/cobaltite-java/tests/starting_values.rs::behind_the_first_description_hrcdrhcdir2l#ac81cedd	MF	output	0 f659e1 - -	0 f7f2f2 - -
+changed	crates/cobaltite-java/tests/starting_values.rs::behind_the_first_description_hrcdrhcdir2l#2893cc63	MF	output	0 cc48fb - -	0 f7f2f2 - -
+changed	apps/cobaltite-cli/tests/shared_storage_cases.txt::shs-150-mf#ec079a3b	MF	output	0 a3b5e4 - -	0 0d07bd - -
+run results: 54590 programs, 54526 of them in the list, 4 changed, 1 vary by the list, in 252 s
+run results: left out, EXEC SQL, CICS or DL/I, which needs a description of the input: 57 GC, 3 HITACHI, 1 HITACHI64, 3826 IBM, 1126 MF, 2 MF:LEVEL-18, 1 MF:VC-12.0, 3 MF:VC-2.1, 2 MF:VC-2.3-U1, 5 MF:VC-2.3-U2, 3 RM
+run results: left out, a dialect which is not known: 1 IBM:6.5, 7 MF:, 1 MF:2.4, 3 MF:COBOL-3.2 on Windows, 8 MF:LEVEL-, 3 MF:NE-3.1 on Windows, 28 MF:VC-2., 2 MF:VC-2.1, MF:VC-2.2, 1 MF:VC-2.3 --rules MF, 1 MF:VC-2.3-U2-HF07, 2 MF:VC-2.3-U2-HF07 is a patch which is not listed: it is taken as MF:VC-2.3-U2, the release before it., 1 MF:VC-4.0 --rules MF, 1 MF:VC-5.0 --rules MF
+run results: left out, a dialect without rules: 165 ISO, 119 ISO:2002, 70 ISO:2014, 12 ISO:2023
+run results: left out, a version whose storage rules are not known: 5 FUJITSU:11, 18 FUJITSU:11.1, 8 FUJITSU:12, 5 IBM:4.2, 1 IBM:5.1, 2 IBM:5.2, 5 IBM:6.1, 6 IBM:6.2, 3 IBM:6.3, 698 MF:COBOL-3.2, 14 MF:LEVEL-1, 690 MF:LEVEL-10, 111 MF:LEVEL-11, 317 MF:LEVEL-12, 48 MF:LEVEL-13, 31 MF:LEVEL-14, 65 MF:LEVEL-15, 166 MF:LEVEL-19, 8 MF:LEVEL-2, 68 MF:LEVEL-20, 57 MF:LEVEL-21, 49 MF:LEVEL-22, 23 MF:LEVEL-23, 7 MF:LEVEL-3, 2 MF:LEVEL-4, 9 MF:LEVEL-5, 12 MF:LEVEL-6, 50 MF:LEVEL-7, 37 MF:LEVEL-8, 658 MF:LEVEL-9, 50 MF:NE-3.0, 96 MF:NE-3.1, 40 MF:NE-4.0, 42 MF:NE-5.0, 67 MF:NE-5.1, 239 MF:OC-4.1, 167 MF:SX-2.0, 193 MF:SX-2.2, 29 MF:SX-4.0-SP1, 202 MF:SX-4.0-SP2, 133 MF:SX-5.0, 114 MF:VC-10.0, 275 MF:VC-3.0, 172 MF:VC-4.0, 177 MF:VC-5.0, 75 MF:VC-6.0, 8 MF:VC-7.0, 15 MF:VC-8.0, 141 MF:VC-9.0
+run results: 20 programs of the list are in no test any more
+run results: the new list is /home/ubuntu/t/tmp/run-results.tsv
+run results: apps/cobaltite-cli/tests/data_cases.rs::the_guide_on_first_values_in_java_hrlhlhpdf40r: 18 gone, 21 new, 21 programs before and 24 now: other texts
+run results: apps/cobaltite-cli/tests/java_names.rs::the_guide_on_names_of_classes: 1 gone, 1 new, 2 programs before and 2 now: other texts
+run results: crates/cobaltite-java/tests/starting_values.rs::behind_the_first_description_hrcdrhcdir2l: 1 gone, 1 new, 22 programs before and 22 now: other texts
+run results: 3 lines on what is gone and new, by test, are in /home/ubuntu/t/tmp/run-results-by-test.txt
+test results_of_run ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 32 filtered out; finished in 283.91s
+
+pool-run: sccache: Compile requests 27 Cache hits 15 Cache misses 3 Non-cacheable calls 8 
+exit 0

@@ -1,0 +1,18 @@
+    Finished `dev` profile [optimized] target(s) in 0.20s
+bin /home/ubuntu/t/debug/cobaltite /home/ubuntu/t/debug/libcobaltite_native.a
+556f24cf3 T1125: one list of the checks of an operation for run, compiled programs and Java
+=== v1-invoke.mf
+-- run
+m.cbl:24:37: not supported: ON EXCEPTION of INVOKE, which the general format of Micro Focus does not have (HRLHLHPDF90D)
+-- compiled
+m.cbl:24:37: not supported: ON EXCEPTION of INVOKE, which the general format of Micro Focus does not have (HRLHLHPDF90D)
+-- java
+/tmp/tmp.QuYyqgUYxY/m.cbl:24:37: not supported: ON EXCEPTION of INVOKE, which the general format of Micro Focus does not have (HRLHLHPDF90D)
+=== v2-invoke.mf
+-- run
+m.cbl:24:1: not supported: INVOKE with UR, whose record area is there only while the file UF is open (HOSTFD, HRCDRHCDIR8S), which is not followed; --unspecified UFI039=unguaranteed UFI040=unguarantee
+-- compiled
+m.cbl:24:1: not supported: INVOKE with UR, whose record area is there only while the file UF is open (HOSTFD, HRCDRHCDIR8S), which is not followed; --unspecified UFI039=unguaranteed UFI040=unguarantee
+-- java
+/tmp/tmp.ZtJyYwQDoX/m.cbl:24:1: not supported: INVOKE with UR, whose record area is there only while the file UF is open (HOSTFD, HRCDRHCDIR8S), which is not followed; --unspecified UFI039=unguarantee
+pool-run: sccache: Compile requests 0 Cache hits 0 Cache misses 0 Non-cacheable calls 0 

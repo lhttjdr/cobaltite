@@ -1,0 +1,88 @@
+    1128 evaluate refused 083 mixed one outcome
+    2339 evaluate refused 083 mixed pages differ
+   25557 evaluate refused 277 one outcome
+   15627 evaluate refused 277 pages differ
+   16734 evaluate refused 278 one outcome
+    4886 evaluate refused 278 pages differ
+   15191 evaluate refused 278 outside one outcome
+   13768 evaluate refused 278 outside pages differ
+   69241 evaluate runs  one outcome
+     531 evaluate stops 083 one outcome
+    5021 evaluate stops 083 pages differ
+    3064 evaluate stops 287 pages differ
+      14 evaluate stops 287 same WHEN one outcome
+    1979 evaluate stops 287 same WHEN pages differ
+   15230 if refused 277 one outcome
+    3116 if refused 277 pages differ
+    9236 if refused 278 one outcome
+      95 if refused 278 pages differ
+    1390 if refused 278 outside one outcome
+      15 if refused 278 outside pages differ
+   45838 if runs  one outcome
+250000 statements, 0 run with an outcome which the pages do not agree on
+    1119 evaluate refused 083 mixed one outcome
+    2327 evaluate refused 083 mixed pages differ
+   25011 evaluate refused 277 one outcome
+   15724 evaluate refused 277 pages differ
+   16852 evaluate refused 278 one outcome
+    4988 evaluate refused 278 pages differ
+   15555 evaluate refused 278 outside one outcome
+   13742 evaluate refused 278 outside pages differ
+   69226 evaluate runs  one outcome
+     522 evaluate stops 083 one outcome
+    4853 evaluate stops 083 pages differ
+    3071 evaluate stops 287 pages differ
+      21 evaluate stops 287 same WHEN one outcome
+    1952 evaluate stops 287 same WHEN pages differ
+   15115 if refused 277 one outcome
+    3102 if refused 277 pages differ
+    8978 if refused 278 one outcome
+     100 if refused 278 pages differ
+    1318 if refused 278 outside one outcome
+      17 if refused 278 outside pages differ
+   46407 if runs  one outcome
+250000 statements, 0 run with an outcome which the pages do not agree on
+    1109 evaluate refused 083 mixed one outcome
+    2369 evaluate refused 083 mixed pages differ
+   25419 evaluate refused 277 one outcome
+   15494 evaluate refused 277 pages differ
+   16800 evaluate refused 278 one outcome
+    4925 evaluate refused 278 pages differ
+   15674 evaluate refused 278 outside one outcome
+   13643 evaluate refused 278 outside pages differ
+   69291 evaluate runs  one outcome
+     531 evaluate stops 083 one outcome
+    4832 evaluate stops 083 pages differ
+    3001 evaluate stops 287 pages differ
+      18 evaluate stops 287 same WHEN one outcome
+    1921 evaluate stops 287 same WHEN pages differ
+   15011 if refused 277 one outcome
+    3033 if refused 277 pages differ
+    9296 if refused 278 one outcome
+      89 if refused 278 pages differ
+    1285 if refused 278 outside one outcome
+      11 if refused 278 outside pages differ
+   46248 if runs  one outcome
+250000 statements, 0 run with an outcome which the pages do not agree on
+    1072 evaluate refused 083 mixed one outcome
+    2312 evaluate refused 083 mixed pages differ
+   25507 evaluate refused 277 one outcome
+   15516 evaluate refused 277 pages differ
+   16794 evaluate refused 278 one outcome
+    5105 evaluate refused 278 pages differ
+   15237 evaluate refused 278 outside one outcome
+   13742 evaluate refused 278 outside pages differ
+   69547 evaluate runs  one outcome
+     462 evaluate stops 083 one outcome
+    4950 evaluate stops 083 pages differ
+    2985 evaluate stops 287 pages differ
+      14 evaluate stops 287 same WHEN one outcome
+    2063 evaluate stops 287 same WHEN pages differ
+   14872 if refused 277 one outcome
+    3093 if refused 277 pages differ
+    9339 if refused 278 one outcome
+     115 if refused 278 pages differ
+    1303 if refused 278 outside one outcome
+      17 if refused 278 outside pages differ
+   45955 if runs  one outcome
+250000 statements, 0 run with an outcome which the pages do not agree on

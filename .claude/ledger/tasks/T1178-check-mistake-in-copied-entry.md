@@ -9,9 +9,10 @@ estimate_h: 2
 sprint: 306
 depends: [T1171]
 claims: []
-progress: 48
-actual_min: 73
-updated: 2026-12-31 16:25
+commits: [f8d7ae099, 0011a5e10, 62a4f9c89, 1189e12ea]
+progress: 90
+actual_min: 147
+updated: 2026-12-31 19:22
 kind: code
 phases: [study, design, code, unit]
 ---
@@ -31,7 +32,8 @@ Evidence: studies/T1171-points-1.md, point 3.
 - 2026-12-31 15:47 → 16:03 internal-designer (16 min)
 - 2026-12-31 16:09 → 16:16 internal-designer (7 min)
 - 2026-12-31 16:22 → 16:25 internal-designer (3 min)
-- 2026-12-31 18:05 → (open) engineer
+- 2026-12-31 18:05 → 19:19 runtime-engineer (74 min)
+- 2026-12-31 19:24 → (open) runtime-engineer
 
 ## Log
 
@@ -48,8 +50,17 @@ Evidence: studies/T1171-points-1.md, point 3.
 - 2026-12-31 16:16 internal-designer: design return 1 answered in 239f7e166: certainty by tokens (first_not_done), PM decision 5 changed, dedup per source, rows STR-331 to 350 regrouped, texts in selfcheck/T1178-docs.md; model of every row 0 mismatches.
 - 2026-12-31 16:19 internal-designer: 7ce03f206 adds the reviewer's three rows (STR-333, 345, 347; neighbours merged so that ids stay in 331-350), guide sentence without releases; model and docs tests green.
 - 2026-12-31 16:25 internal-designer: 7aa5fcb47 answers design return 2 (P17, P18): comment text and IGNOREEXEC, -INC/++INCLUDE, shared functions; rows STR-351 to 356.
+- 2026-12-31 18:30 engineer: main c377f0b92 merged (f8d7ae099, both sides kept). Code, tests of STR-331 to 356, guide in en/zh/ja written; source_units and guide_source_units green but one expectation, corrected. STR-346 corrected against the program: the skipped clause is one of FD (SELECT takes FROBNICATE as a name), a report group entry skips nothing but is `Incomplete parse`. progress 70 (rows green 25 of 26).
+- 2026-12-31 18:30 engineer: /tmp quota of the user full for a moment (6.2 of 7.7 GB; 3.0 GB /tmp/claude-1000/s/124976812947, 938 MB session 566bdc9b); only own files removed, scratch now ~/.cobaltite/scratch-moved/T1178/code.
+- 2026-12-31 19:19 runtime-engineer: code submitted (gate.py). 25 conditions tried with one build (selfcheck/T1178-logs/controls.log): two had no program at their edge, now in STR-335. progress 90 (basis: all but the reviews).
+- 2026-12-31 19:55 runtime-engineer: return 1: steps of the reading listed from tokens.rs, parser.rs (`unclear`), conditional_compilation.rs, options: besides P19 also debugging lines behind WITH DEBUGGING MODE (a valid program, run prints ABCD, check would have been certain), bytes which are no character, x"1A", characters across an area, OLDCOPY refused, indented $ lines, refused directives which tell how a source is read. Noted by the parser in the tree (NotDone), asked by first_not_done.
 
 ## Result
+
+- Code (2026-12-31, t1178 at 1189e12ea): `skipped_entries`, `Order`, `first_not_done` in crates/cobaltite-semantics/src/lib.rs; `is_include`, `library_include`, `is_block` in crates/cobaltite-core/src/trees.rs; `is_comment_text` and the retain in number_signs.rs; ID `check.syntax.not-understood`. run, compile and java unchanged.
+- Tests: tests.log 137/137 (one stop for lack of disk in it, followed by the rerun), suites.log 3175/3175 (7 ignored), precheck green on 62a4f9c89; behind it only paths of Windows in two tests and the check column of STR-338, rerun green.
+- Rows changed against the passed design, by what the program shows, no change of behaviour: STR-346 (clause of FD in place of SELECT; a report group entry is `Incomplete parse`), more programs at the edges in STR-335, 343, 349.
+- Affected: no program stops in run, compile or java. `check` and `lint` end with 1, not 0, for sources with text not understood in a data entry, valid forms not taken yet included (docs/using/source-units.md, "A copybook which is a part of an entry").
 
 - Feasibility: **PASS (go)**. Base in worktree t1178: origin/main 5655ba7df (code = 46a18a489). Nothing built in the pool (no build needed; cited functions unchanged since the 2026-12-30 binary).
 - Proved: A1 (Sure issue -> check/lint error text + JSON + status 1), A2 (position via within.find(first token) leaf; copy chain via token replaced; same as run), A3 (text `not understood: {text}{advice}`, unread_subscript None for entries), A4 (is_only_text needs sqlStatement; entries never in SQL; no filter, no move), A5 (pass on not_understood leaves valid uncertain lengths; empty unknown ignored; constantEntry/88 have no uncertain length line, 66/05 keep theirs), A7 (doubt keeps Sure), A8 (gaps keep Sure), A10 (main = old binary for these paths). Measured: A6 (corpora, investigator).
