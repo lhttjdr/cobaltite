@@ -49,6 +49,8 @@ Design in design/reads.md on t1187-graph. First count how many of the 271 places
 - 2026-12-31 00:50 → 2026-12-31 01:05 design, return 5 (internal-designer, 15 minutes)
 - 2026-12-31 01:10 → 2026-12-31 01:20 design, return 6 (internal-designer, 10 minutes)
 
+- 2026-12-31 16:26 → 2026-12-31 16:50 design, third pass (internal-designer)
+
 ## Log
 - 2026-12-31 05:59 runtime-engineer: code loop starts from passed design 190d38512; read design/reads.md, points, logs; implementing forms walk and arms in uses.rs, form in graph, tests and guide
 - 2026-12-30 19:19: design in 26f57af0b (t1268-places, on t1187-graph): reads.md, SORT and WAIT in dataflow.md; DFL-1012 to 1027, 1032 to 1034, 1050, RDS-012 to 026. Of the 271 places 76 are none of their own, 113 have an answer today in all or some of their statements, 82 none; for each statement 133 with an answer and 131 without; about 120 stay open.
@@ -96,3 +98,4 @@ studies/T1187.md, sections 3, 4 and 12; the list by statement: selfcheck/T1268-l
 - tests of 0f42a7005: semantics whole crate and cli t1268, graph, graph_cases, graph_warnings, reads, flow_trace, analyze_*: 730 passed 0 failed; lint, debugging_lines, unit_test, java, ir --lib: 19 failure lines, the same without T1268 (selfcheck/T1268-logs/base-control.log)
 - precheck of 12a77232a: commit, text, check, clippy, rules, results ok; tests red by javac -Werror of a trial commit (fixed in 0f42a7005); not run again (precheck-control.log)
 - open for the reviewer: forms/unshown.tsv (111 answered places without a line), design asks a line each; GO TO ENTRY ... DEPENDING ON, PERFORM usingResource and EXEC DLI generic options are open places (form), as before
+- 2026-12-31 16:50 internal-designer: third design pass in 8a0757182 (reads.md; DFL-1101 to 1106, RDS-012, 013, 016, 025, 031); lists for the code in selfcheck/T1268-lists (not in the branch: with the present tests they would be red); rule run as a throwaway patch, selfcheck/T1268-logs/rule-against-rows-3.log

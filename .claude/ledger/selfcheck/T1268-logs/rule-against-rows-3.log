@@ -1,0 +1,212 @@
+# The rule of the third design pass as a throwaway patch of uses.rs and forms.rs on 0f42a7005 (pool, 2026-12-31); no part of it is committed. 1: each row; 2: control, arms asking a word anywhere (RDS-031); 3: the walk
+## 1 rows with the rule
+ROWS
+== DFL-1054 ACU RECEIVE A FROM THREAD H BEFORE TIME N.
+   8 RECEIVE any:A any:H read:N unknown ['form']
+   check 8:37: remark: N is used, but never given a value [DAT003]
+== DFL-1101a ACU RECEIVE A FROM THREAD H BEFORE TIME N STATUS IN S SIZE IN M THREAD IN H2.|DISPLAY S M.
+   8 RECEIVE any:A any:H any:H2 any:M any:S read:N unknown ['form']
+   9 DISPLAY read:M read:S unknown None
+   check 8:37: remark: N is used, but never given a value [DAT003]
+== DFL-1101b ACU RECEIVE A FROM LAST THREAD THREAD IN H2 STATUS IN S SIZE IN M BEFORE TIME N.|DISPLAY S M.
+   8 RECEIVE any:A any:H2 any:M any:S read:N unknown ['form']
+   9 DISPLAY read:M read:S unknown None
+   check 8:75: remark: N is used, but never given a value [DAT003]
+== DFL-1102a ACU WAIT FOR LAST THREAD STATUS IN S BEFORE TIME N.|DISPLAY S.
+   8 WAIT any:N write:S unknown ['form']
+   9 DISPLAY read:S unknown None
+== DFL-1102b ACU MOVE 5 TO N.|WAIT FOR LAST THREAD BEFORE TIME N STATUS IN S.|DISPLAY S.
+   8 MOVE write:N unknown None
+   9 WAIT any:N write:S unknown ['form']
+   10 DISPLAY read:S unknown None
+== DFL-1102c ACU WAIT FOR ANY THREAD THREAD IN H2 STATUS IN S SIZE IN M.|DISPLAY S M.
+   8 WAIT any:H2 any:M write:S unknown ['form']
+   9 DISPLAY read:M read:S unknown None
+== DFL-1103a TANDEM ENTER C "f" USING A.|DISPLAY A.
+   8 ENTER any:A unknown None
+   9 DISPLAY read:A unknown None
+== DFL-1103a-gc GCT ENTER C "f" USING A.|DISPLAY A.
+   8 ENTER any:A unknown None
+   9 DISPLAY read:A unknown None
+== DFL-1103b TANDEM ENTER C "f" USING N + 1 (M) GIVING N.
+   8 ENTER read:M read:N write:N unknown None
+   check 8:26: remark: M is used, but never given a value [DAT003]
+== DFL-1103c TANDEM ENTER C "f" USING T(N) A(1:M).
+   8 ENTER any:A any:T read:M read:N unknown None
+   check 8:21: remark: N is used, but never given a value [DAT003]
+   check 8:28: remark: M is used, but never given a value [DAT003]
+== DFL-1103d TANDEM ENTER C "f" USING KB.
+   8 ENTER any:KB unknown None
+== DFL-1104a RM CALL PROGRAM "S" USING ADDRESS OF A.
+   8 CALL any:A unknown ['not-found']
+== DFL-1104b MF SET P1 TO NULL.|FREE ADDRESS OF LB P1.|FREE P1.
+   8 SET write:P1 unknown None
+   9 FREE any:LB update:P1 unknown None
+   10 FREE update:P1 unknown None
+== DFL-1104c MF MOVE 1 TO N.|SET SIZE OF DL N TO 3.|SET SIZE OF DL N UP BY 3.
+   8 MOVE write:N unknown None
+   9 SET update:DL write:N unknown None
+   10 SET update:DL update:N unknown None
+   check 8:11: remark: N is given a value, but it is never used [DAT001]
+== DFL-1104d RM MOVE 1 TO M.|SET N TO 1 M UP BY 2.|DISPLAY N M.
+   8 MOVE write:M unknown None
+   9 SET update:M write:N unknown None
+   10 DISPLAY read:M read:N unknown None
+== DFL-1078r HITACHI REPLY A UPON B.
+   8 REPLY any:A unknown ['form']
+== DFL-1078w HITACHI REPLY A UPON WINDOW.
+   8 REPLY any:A unknown ['form']
+== DFL-1105a HITACHI INVOKE OB "m" USING BY CONTENT A NAMED B.
+   8 INVOKE read:A read:B read:OB unknown None
+   check 8:34: problem: NAMED is not defined
+   check 8:32: remark: A is used, but never given a value [DAT003]
+   check 8:40: remark: B is used, but never given a value [DAT003]
+== DFL-1105b HITACHI INVOKE OB "m" USING A NAMED B.
+   8 INVOKE read:OB update:A update:B unknown None
+   check 8:23: problem: NAMED is not defined
+== DFL-1105c HITACHI INVOKE OB "m" USING A NAMED "b".
+   8 INVOKE read:OB update:A unknown None
+   check 8:23: problem: NAMED is not defined
+== PERFORM MF PERFORM Q-S (A N + 1) RETURNING M.|Q-S SECTION.|Q-T.|EXIT.
+   8 PERFORM any:A any:M read:N unknown None
+   check 8:16: remark: N is used, but never given a value [DAT003]
+DUMPBEGIN
+## 1b rows today: binary of main, 2026-12-30
+== DFL-1054 ACU RECEIVE A FROM THREAD H BEFORE TIME N.
+   8 RECEIVE any:A any:H any:N unknown None
+== DFL-1101a ACU RECEIVE A FROM THREAD H BEFORE TIME N STATUS IN S SIZE IN M THREAD IN H2.|DISPLAY S M.
+   8 RECEIVE any:A any:H any:H2 any:M any:N any:S unknown None
+   9 DISPLAY read:M read:S unknown None
+== DFL-1101b ACU RECEIVE A FROM LAST THREAD THREAD IN H2 STATUS IN S SIZE IN M BEFORE TIME N.|DISPLAY S M.
+   8 RECEIVE any:A any:H2 any:M any:N any:S unknown None
+   9 DISPLAY read:M read:S unknown None
+== DFL-1102a ACU WAIT FOR LAST THREAD STATUS IN S BEFORE TIME N.|DISPLAY S.
+   8 WAIT any:N any:S unknown None
+   9 DISPLAY read:S unknown None
+== DFL-1102b ACU MOVE 5 TO N.|WAIT FOR LAST THREAD BEFORE TIME N STATUS IN S.|DISPLAY S.
+   8 MOVE write:N unknown None
+   9 WAIT any:N any:S unknown None
+   10 DISPLAY read:S unknown None
+== DFL-1102c ACU WAIT FOR ANY THREAD THREAD IN H2 STATUS IN S SIZE IN M.|DISPLAY S M.
+   8 WAIT any:H2 any:M any:S unknown None
+   9 DISPLAY read:M read:S unknown None
+== DFL-1103a TANDEM ENTER C "f" USING A.|DISPLAY A.
+   8 ENTER any:A unknown None
+   9 DISPLAY read:A unknown None
+== DFL-1103a-gc GCT ENTER C "f" USING A.|DISPLAY A.
+   8 ENTER any:A unknown None
+   9 DISPLAY read:A unknown None
+== DFL-1103b TANDEM ENTER C "f" USING N + 1 (M) GIVING N.
+   8 ENTER read:M read:N write:N unknown None
+   check 8:26: remark: M is used, but never given a value [DAT003]
+== DFL-1103c TANDEM ENTER C "f" USING T(N) A(1:M).
+   8 ENTER any:A any:T read:M read:N unknown None
+   check 8:21: remark: N is used, but never given a value [DAT003]
+   check 8:28: remark: M is used, but never given a value [DAT003]
+== DFL-1103d TANDEM ENTER C "f" USING KB.
+   8 ENTER any:KB unknown None
+== DFL-1104a RM CALL PROGRAM "S" USING ADDRESS OF A.
+   8 CALL any:A unknown ['not-found']
+== DFL-1104b MF SET P1 TO NULL.|FREE ADDRESS OF LB P1.|FREE P1.
+   8 SET write:P1 unknown None
+   9 FREE any:LB update:P1 unknown None
+   10 FREE update:P1 unknown None
+== DFL-1104c MF MOVE 1 TO N.|SET SIZE OF DL N TO 3.|SET SIZE OF DL N UP BY 3.
+   8 MOVE write:N unknown None
+   9 SET write:DL write:N unknown None
+   10 SET update:DL update:N unknown None
+   check 8:11: remark: N is given a value, but it is never used [DAT001]
+== DFL-1104d RM MOVE 1 TO M.|SET N TO 1 M UP BY 2.|DISPLAY N M.
+   8 MOVE write:M unknown None
+   9 SET update:M write:N unknown None
+   10 DISPLAY read:M read:N unknown None
+== DFL-1078r HITACHI REPLY A UPON B.
+   8 REPLY any:A any:B unknown None
+== DFL-1078w HITACHI REPLY A UPON WINDOW.
+   8 REPLY any:A unknown None
+== DFL-1105a HITACHI INVOKE OB "m" USING BY CONTENT A NAMED B.
+   8 INVOKE read:A read:B read:OB unknown None
+   check 8:34: problem: NAMED is not defined
+   check 8:32: remark: A is used, but never given a value [DAT003]
+   check 8:40: remark: B is used, but never given a value [DAT003]
+== DFL-1105b HITACHI INVOKE OB "m" USING A NAMED B.
+   8 INVOKE read:OB update:A update:B unknown None
+   check 8:23: problem: NAMED is not defined
+== DFL-1105c HITACHI INVOKE OB "m" USING A NAMED "b".
+   8 INVOKE read:OB update:A unknown None
+   check 8:23: problem: NAMED is not defined
+== PERFORM MF PERFORM Q-S (A N + 1) RETURNING M.|Q-S SECTION.|Q-T.|EXIT.
+   8 PERFORM any:A any:M any:N unknown None
+== DFL-1103x TANDEM ENTER C "f" USING T(N) A(1:M) X OF G.|ENTER C "f" USING N + 1 (M) - O GIVING Q.|DISPLAY A.
+   8 ENTER any:A any:T any:X read:M read:N unknown None
+   9 ENTER read:M read:N read:O write:Q unknown None
+   10 DISPLAY read:A unknown None
+   check 8:21: remark: N is used, but never given a value [DAT003]
+   check 8:28: remark: M is used, but never given a value [DAT003]
+   check 9:31: remark: O is used, but never given a value [DAT003]
+   check 9:40: remark: Q is given a value, but it is never used [DAT001]
+== DFL-1103y GCT ENTER C "f" USING T(N) A(1:M) X OF G.|ENTER C "f" USING N + 1 (M) - O GIVING Q.|DISPLAY A.
+   8 ENTER any:A any:T any:X read:M read:N unknown None
+   9 ENTER read:M read:N read:O write:Q unknown None
+   10 DISPLAY read:A unknown None
+   check 8:21: remark: N is used, but never given a value [DAT003]
+   check 8:28: remark: M is used, but never given a value [DAT003]
+   check 9:31: remark: O is used, but never given a value [DAT003]
+   check 9:40: remark: Q is given a value, but it is never used [DAT001]
+== DFL-1104y MF SET P1 TO NULL.|FREE P1 ADDRESS OF LB.
+   8 SET write:P1 unknown None
+   9 FREE any:LB update:P1 unknown None
+== DFL-1105v HITACHI INVOKE OB "m" USING BY VALUE 5 NAMED B.
+   8 INVOKE read:B read:OB unknown None
+   check 8:32: problem: NAMED is not defined
+   check 8:38: remark: B is used, but never given a value [DAT003]
+## 2 control: places whose answer depends on an earlier word when the arms ask words, not phrase
+MUTBEGIN
+     12 invokeStatement	invokeStatement/identifier	any	DIFF - after {"AS", "AWAIT", "BY", "CONTENT", "INVOKE", "IS", "
+     12 invokeStatement	invokeStatement/identifier	read	DIFF - after {"AS", "AWAIT", "BY", "CONTENT", "INVOKE", "IS", 
+      1 invokeStatement	invokeStatement/identifier	write	DIFF - after {"AS", "AWAIT", "BY", "CONTENT", "GIVING", "INTO
+      2 invokeStatement	invokeStatement/identifier	write	DIFF - after {"AS", "AWAIT", "BY", "CONTENT", "GIVING", "INVO
+      1 invokeStatement	invokeStatement/identifier	write	DIFF - after {"AS", "AWAIT", "BY", "CONTENT", "INTO", "INVOKE
+      2 invokeStatement	invokeStatement/identifier	write	DIFF - after {"AS", "AWAIT", "BY", "CONTENT", "INVOKE", "IS",
+     16 invokeStatement	invokeStatement/integer	read	DIFF - after {"AS", "AWAIT", "BY", "CONTENT", "INVOKE", "IS", "LE
+      2 receiveStatement	receiveStatement/identifier	-	DIFF read after {"ANY", "BEFORE", "FROM", "IN", "LAST", "NO", "
+      2 receiveStatement	receiveStatement/identifier	-	DIFF read after {"ANY", "BEFORE", "FROM", "IN", "LAST", "RECEIV
+      1 receiveStatement	receiveStatement/numeric/integer	-	DIFF read after {"ANY", "BEFORE", "FROM", "IN", "LAST", "N
+      1 receiveStatement	receiveStatement/numeric/integer	-	DIFF read after {"ANY", "BEFORE", "FROM", "IN", "LAST", "R
+     39 setStatement	setStatement/identifier	write	DIFF update after {"CONTENT", "LENGTH", "OF", "SET", "SIZE"}
+     18 setStatement	setStatement/identifier	write	DIFF update after {"CONTENT", "OF", "SET", "SIZE"}
+      3 waitStatement	waitStatement/identifier	-	DIFF write after {"ANY", "BEFORE", "FOR", "IN", "LAST", "ONLY", "SIZE
+      3 waitStatement	waitStatement/identifier	-	DIFF write after {"ANY", "BEFORE", "FOR", "IN", "LAST", "SIZE", "STAT
+DUMPBEGIN
+## 3 the walk with the rule: forms lines whose uses differ from forms.tsv of 0f42a7005 (74 new lines: none), places
+--- lines whose uses differ
+FUJITSU | INVOKE OB "m" ON EXCEPTION N CONTINUE | exp a:N r:OB | got a:N form r:OB 
+FUJITSU | INVOKE OB "m" USING BY CONTENT A ON EXCEPTION N CONTINUE | exp a:N r:A r:OB | got a:N form r:A r:OB 
+FUJITSU | INVOKE OB "m" USING BY CONTENT A RETURNING M ON EXCEPTION N CONTINUE | exp a:N r:A r:OB w:M | got a:N form r:A r:OB w:M 
+GC | ACCEPT A WITH PIC X(5) DEPENDING ON N | exp a:N w:A | got a:N form w:A 
+GC | ACCEPT A WITH PIC X(5) LOCALE SIZE IS N | exp a:N w:A | got a:N form w:A 
+GC | DISPLAY A WITH PIC X(5) DEPENDING ON N | exp a:N r:A | got a:N form r:A 
+GC | ENTER C "f" OF B USING A | exp r:A | got a:A 
+GC | ENTER C "f" USING A N + 1 GIVING M | exp r:A r:N w:M | got a:A r:N w:M 
+HITACHI | ACCEPT A FROM B FIRST FIELD IS C | exp a:A a:C r:B | got a:A a:C form r:B 
+HITACHI | REPLY A UPON B | exp a:A | got a:A form 
+HITACHI | SET A TO B WITH C | exp a:A a:B a:C | got a:A a:B a:C form 
+HITACHI | SET B WITH C TO A | exp a:A a:B a:C | got a:A a:B a:C form 
+HITACHI | SET FIELD A TO ATTRIBUTE | exp a:A | got a:A form 
+IBM | INVOKE OB "m" ON EXCEPTION N CONTINUE | exp a:N r:OB | got a:N form r:OB 
+ILE | START F2 FORMAT IS A STARTING AT LINE N TERMINAL IS B INDICATORS ARE C NULL-MAP IS D | exp a:C ia:A2 ir:K2 iw:FS2 r:A r:B r:D r:N | got a:C form ia:A2 ir:K2 iw:FS2 r:A r:B r:D r:N 
+ILE | START F2 INDICATORS ARE B | exp a:B ia:A2 ir:K2 iw:FS2 | got a:B form ia:A2 ir:K2 iw:FS2 
+MF | PERFORM Q-P VARYING N FROM 1 BY 1 UNTIL N > M AFTER O FROM 1 BY Q + 1 UNTIL O > 3 | exp r:M r:N r:O w:N w:O | got r:M r:N r:O r:Q u:N u:O w:N w:O 
+MF | PERFORM Q-P VARYING N FROM 1 BY 1 UNTIL N > M AFTER O FROM 1 BY Q UNTIL O > 3 | exp r:M r:N r:O w:N w:O | got r:M r:N r:O r:Q u:N u:O w:N w:O 
+MF | START A USING B ON EXCEPTION N CONTINUE | exp a:N r:A r:B | got a:N form r:A r:B 
+MF | START A USING B RETURNING M ON EXCEPTION N CONTINUE | exp a:N r:A r:B w:M | got a:N form r:A r:B w:M 
+MF | USE FOR DEBUGGING ON A | exp  | got a:A 
+TANDEM | ENTER C "f" OF B USING A | exp r:A | got a:A 
+--- DIFF ways
+--- one key and facts, more than one answer
+invokeStatement invokeStatement/identifier ('INVOKE AWAIT', 1, '') {'read', 'any'}
+invokeStatement invokeStatement/identifier ('INVOKE AWAIT', 1, 'PROGRAM_ADDRESS') {'read', 'any'}
+invokeStatement invokeStatement/identifier ('INVOKE', 1, '') {'read', 'any'}
+invokeStatement invokeStatement/identifier ('INVOKE', 1, 'PROGRAM_ADDRESS') {'read', 'any'}
+--- one Ref, answered and none
+places 712 open 152 answered 560 unshown 163
