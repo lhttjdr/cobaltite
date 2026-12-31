@@ -54,6 +54,14 @@ fn every_request() -> Vec<(&'static str, Request)> {
                 text: TEMPLATE.into(),
             },
         ),
+        ("server", Request::LoadTemplate { text: DOCS.into() }),
+        ("server", Request::LoadTemplate { text: OPS.into() }),
+        (
+            "server",
+            Request::LoadWorkflow {
+                text: WORKFLOW.into(),
+            },
+        ),
         ("server", Request::LoadTemplate { text: PLAIN.into() }),
         (
             "human",
@@ -94,10 +102,10 @@ fn every_request() -> Vec<(&'static str, Request)> {
                 user: "java-a".into(),
             },
         ),
-        ("pm", task(json!({ "short": "线程", "brief": "Do it." }))),
+        ("pm", issue(json!({ "short": "线程", "brief": "Do it." }))),
         (
             "human",
-            task(json!({ "title": "Slice 1", "parent": "T0001.2", "small": true })),
+            issue(json!({ "title": "Slice 1", "parent": "T0001-2", "small": true })),
         ),
         (
             "wbs",
@@ -115,7 +123,7 @@ fn every_request() -> Vec<(&'static str, Request)> {
         ),
         (
             "pm",
-            set("T0001.1", json!({ "version": 1, "title": "Research" })),
+            set("T0001-1", json!({ "version": 1, "title": "Research" })),
         ),
         ("pm", set("T0002", json!({ "version": 1, "parent": null }))),
         ("pm", depend(DependKind::Order)),
@@ -136,7 +144,7 @@ fn every_request() -> Vec<(&'static str, Request)> {
                 pattern: "crates/b/**".into(),
             },
         ),
-        ("pm", dispatch("T0001.1")),
+        ("pm", dispatch("T0001-1")),
         (
             "server",
             Request::LinkRun {
@@ -144,7 +152,7 @@ fn every_request() -> Vec<(&'static str, Request)> {
                 agent: "a5cee3df765e500a6".into(),
             },
         ),
-        ("study-a", start("T0001.1")),
+        ("study-a", start("T0001-1")),
         ("study-a", append("Result", "a")),
         ("study-a", write("Result", Some(1), "b \u{1F600} 表")),
         ("study-a", log("T0001", "begun")),
@@ -167,13 +175,13 @@ fn every_request() -> Vec<(&'static str, Request)> {
         (
             "study-a",
             Request::Stop {
-                step: "T0001.1".into(),
+                task: "T0001-1".into(),
             },
         ),
         (
             "study-a",
             Request::Block {
-                step: "T0001.1".into(),
+                task: "T0001-1".into(),
                 why: "no manual".into(),
             },
         ),
@@ -183,42 +191,42 @@ fn every_request() -> Vec<(&'static str, Request)> {
                 user: "study-a".into(),
             },
         ),
-        ("study-a", start("T0001.1")),
-        ("study-a", submit("T0001.1")),
-        ("pm", dispatch("T0001.1")),
-        ("check-a", start("T0001.1")),
-        ("check-a", give_back("T0001.1", None)),
+        ("study-a", start("T0001-1")),
+        ("study-a", submit("T0001-1")),
+        ("pm", dispatch("T0001-1")),
+        ("check-a", start("T0001-1")),
+        ("check-a", give_back("T0001-1", None)),
         (
             "pm",
             Request::Cause {
-                step: "T0001.1".into(),
+                task: "T0001-1".into(),
                 text: "not read to the end".into(),
             },
         ),
         (
             "pm",
             Request::Withdraw {
-                step: "T0001.1".into(),
+                task: "T0001-1".into(),
                 user: None,
                 why: Some("another is better".into()),
             },
         ),
-        ("pm", dispatch("T0001.1")),
-        ("study-a", start("T0001.1")),
-        ("study-a", submit("T0001.1")),
-        ("pm", dispatch("T0001.1")),
-        ("check-a", pass("T0001.1")),
+        ("pm", dispatch("T0001-1")),
+        ("study-a", start("T0001-1")),
+        ("study-a", submit("T0001-1")),
+        ("pm", dispatch("T0001-1")),
+        ("check-a", pass("T0001-1")),
         (
             "human",
             Request::Skip {
-                step: "T0001.2".into(),
+                task: "T0001-2".into(),
                 why: "known already".into(),
             },
         ),
         (
             "pm",
             Request::Reopen {
-                step: "T0001.1".into(),
+                task: "T0001-1".into(),
                 why: "a".into(),
             },
         ),
@@ -232,13 +240,13 @@ fn every_request() -> Vec<(&'static str, Request)> {
         ),
         (
             "pm",
-            state("T0001", TaskState::Blocked, Some("waits for the user")),
+            state("T0001", IssueState::Blocked, Some("waits for the user")),
         ),
         (
             "human",
-            state("T0001", TaskState::Dropped, Some("not wanted")),
+            state("T0001", IssueState::Dropped, Some("not wanted")),
         ),
-        // Planning: another task goes through, so that a delivery has something.
+        // Planning: another issue goes through, so that a delivery has something.
         (
             "server",
             Request::LoadTemplate {
@@ -251,7 +259,7 @@ fn every_request() -> Vec<(&'static str, Request)> {
                 text: SPRINT.into(),
             },
         ),
-        ("human", task(json!({ "title": "Small" }))),
+        ("human", issue(json!({ "title": "Small" }))),
         (
             "pm",
             Request::SetMark {
@@ -277,63 +285,63 @@ fn every_request() -> Vec<(&'static str, Request)> {
         ),
         (
             "pm",
-            Request::ChooseTask {
+            Request::ChooseIssue {
                 sprint: "2026-12-31".into(),
-                task: "T0002".into(),
+                issue: "T0002".into(),
                 why: None,
             },
         ),
         (
             "pm",
-            Request::ChooseTask {
+            Request::ChooseIssue {
                 sprint: "2026-12-31".into(),
-                task: "T0003".into(),
+                issue: "T0003".into(),
                 why: None,
             },
         ),
         (
             "pm",
-            Request::UnchooseTask {
+            Request::UnchooseIssue {
                 sprint: "2026-12-31".into(),
-                task: "T0002".into(),
+                issue: "T0002".into(),
                 why: None,
             },
         ),
         ("server", Request::Clock {}),
-        ("pm", state("T0003", TaskState::Doing, None)),
+        ("pm", state("T0003", IssueState::Doing, None)),
         (
             "human",
             Request::Skip {
-                step: "T0003.1".into(),
+                task: "T0003-1".into(),
                 why: "a".into(),
             },
         ),
         (
             "human",
             Request::Skip {
-                step: "T0003.2".into(),
+                task: "T0003-2".into(),
                 why: "a".into(),
             },
         ),
         (
             "human",
             Request::Skip {
-                step: "T0003.3".into(),
+                task: "T0003-3".into(),
                 why: "a".into(),
             },
         ),
         (
             "human",
             Request::Skip {
-                step: "T0003.4".into(),
+                task: "T0003-4".into(),
                 why: "a".into(),
             },
         ),
-        ("pm", state("T0003", TaskState::MergeQueue, None)),
+        ("pm", state("T0003", IssueState::MergeQueue, None)),
         (
             "pm",
             Request::Join {
-                task: "T0003".into(),
+                issue: "T0003".into(),
                 commit: "abc".into(),
             },
         ),
@@ -347,7 +355,7 @@ fn every_request() -> Vec<(&'static str, Request)> {
             "pm",
             Request::TakeOutOfDelivery {
                 delivery: "B001".into(),
-                task: "T0003".into(),
+                issue: "T0003".into(),
                 taken: TakenOut {
                     red: "r".into(),
                     cause: "c".into(),
@@ -358,7 +366,7 @@ fn every_request() -> Vec<(&'static str, Request)> {
         (
             "pm",
             Request::Join {
-                task: "T0003".into(),
+                issue: "T0003".into(),
                 commit: "abe".into(),
             },
         ),
@@ -366,7 +374,7 @@ fn every_request() -> Vec<(&'static str, Request)> {
             "pm",
             Request::AddToDelivery {
                 delivery: "B001".into(),
-                task: "T0003".into(),
+                issue: "T0003".into(),
             },
         ),
         (
@@ -385,14 +393,14 @@ fn every_request() -> Vec<(&'static str, Request)> {
         (
             "human",
             Request::Skip {
-                step: "B002.1".into(),
+                task: "B002-1".into(),
                 why: "a".into(),
             },
         ),
         (
             "human",
             Request::Skip {
-                step: "B002.2".into(),
+                task: "B002-2".into(),
                 why: "a".into(),
             },
         ),
@@ -478,7 +486,7 @@ fn no_change_is_without_history() {
 
 #[test]
 fn a_change_tells_what_was_before_and_why() {
-    let mut test = Test::with_task();
+    let mut test = Test::with_issue();
     let seq = test.last_change();
     test.done(
         "human",
@@ -512,19 +520,19 @@ fn a_change_tells_what_was_before_and_why() {
         json!({ "table": "item", "key": { "id": "T0001" }, "before": { "title": "Threads" }, "after": { "title": "New" } })
     );
     assert_eq!(
-        of("task"),
-        json!({ "table": "task", "key": { "item": "T0001" }, "before": { "estimate_h": 4.0 }, "after": { "estimate_h": 5.0 } })
+        of("issue"),
+        json!({ "table": "issue", "key": { "item": "T0001" }, "before": { "estimate_h": 4.0 }, "after": { "estimate_h": 5.0 } })
     );
 }
 
 #[test]
-fn the_history_of_a_task_has_that_of_its_steps_and_no_other() {
-    let mut test = Test::with_task();
-    test.done("human", task(json!({})));
+fn the_history_of_an_issue_has_that_of_its_tasks_and_no_other() {
+    let mut test = Test::with_issue();
+    test.done("human", issue(json!({})));
     let seq = test.last_change();
     test.done(
         "human",
-        set("T0001.1", json!({ "version": 1, "title": "x" })),
+        set("T0001-1", json!({ "version": 1, "title": "x" })),
     );
     test.done("human", set("T0002", json!({ "version": 1, "title": "x" })));
     let items = |id: &str| -> Vec<Value> {
@@ -541,30 +549,30 @@ fn the_history_of_a_task_has_that_of_its_steps_and_no_other() {
             .map(|c| c["item"].clone())
             .collect()
     };
-    assert_eq!(items("T0001"), ["T0001.1"]);
-    assert_eq!(items("T0001.1"), ["T0001.1"]);
-    assert_eq!(items("T0001.2"), Vec::<Value>::new());
+    assert_eq!(items("T0001"), ["T0001-1"]);
+    assert_eq!(items("T0001-1"), ["T0001-1"]);
+    assert_eq!(items("T0001-2"), Vec::<Value>::new());
     assert_eq!(items("T000"), Vec::<Value>::new());
 }
 
 #[test]
 fn what_is_not_well_formed_changes_nothing() {
-    let mut test = Test::with_task();
+    let mut test = Test::with_issue();
     test.done("human", write("Result", None, "a"));
     let link = from(json!({ "kind": "file", "target": "a" }));
     let cases = [
         (
-            task(json!({ "title": " " })),
+            issue(json!({ "title": " " })),
             Code::BadRequest,
             "title is empty.",
         ),
         (
-            task(json!({ "parent": "T0009" })),
+            issue(json!({ "parent": "T0009" })),
             Code::NotFound,
             "There is no T0009.",
         ),
         (
-            task(json!({ "template": "cooking" })),
+            issue(json!({ "template": "cooking" })),
             Code::NotFound,
             "There is no template cooking. There are: delivery, docs, plain, software, sprint.",
         ),
@@ -606,9 +614,9 @@ fn what_is_not_well_formed_changes_nothing() {
             "small is true or false, not 1.",
         ),
         (
-            set("T0001.1", json!({ "version": 1, "estimate_h": 1 })),
+            set("T0001-1", json!({ "version": 1, "estimate_h": 1 })),
             Code::BadRequest,
-            "estimate_h of T0001.1 cannot be set here. These can: title, short.",
+            "estimate_h of T0001-1 cannot be set here. These can: title, short.",
         ),
         (
             set("T0001", json!({ "version": 3, "title": "a" })),
@@ -657,31 +665,31 @@ fn what_is_not_well_formed_changes_nothing() {
             "A claim is a path within the repository, such as crates/x/**.",
         ),
         (
-            claim("T0001.3", "docs"),
+            claim("T0001-3", "docs"),
             Code::BadRequest,
-            "T0001.3 is no task: a task claims paths.",
+            "T0001-3 is no issue: an issue claims paths.",
         ),
         (
             dispatch("T0001"),
             Code::BadRequest,
-            "T0001 is no step. A step is called T0001.1.",
+            "T0001 is no task. A task is called T0001-1.",
         ),
         (
             Request::Waive {
                 item: "T0001".into(),
-                rule: Code::StepOrder,
+                rule: Code::TaskOrder,
                 why: "a".into(),
             },
             Code::BadRequest,
-            "Nobody is exempted from step_order. These can be: depends_open, estimate_missing, claim_missing, claim_overlap, role_conflict, own_work, cause_missing, check_failed.",
+            "Nobody is exempted from task_order. These can be: depends_open, estimate_missing, claim_missing, claim_overlap, role_conflict, own_work, cause_missing, check_failed.",
         ),
         (
             Request::Cause {
-                step: "T0001.1".into(),
+                task: "T0001-1".into(),
                 text: "a".into(),
             },
             Code::BadRequest,
-            "T0001.1 study was not returned.",
+            "T0001-1 study was not returned.",
         ),
         (
             Request::LinkRun {
@@ -749,7 +757,7 @@ fn a_request_sent_twice_is_done_once() {
 
 #[test]
 fn a_key_is_for_one_request_of_one_user_and_for_a_day() {
-    let mut test = Test::with_task();
+    let mut test = Test::with_issue();
     let pm = test.actor("pm");
     let mut send = |who: &Actor, text: &str, later: i64| {
         test.later(later);
@@ -772,7 +780,7 @@ fn a_key_is_for_one_request_of_one_user_and_for_a_day() {
 
 #[test]
 fn a_repeated_request_which_changed_nothing_still_changes_nothing() {
-    let mut test = Test::with_task();
+    let mut test = Test::with_issue();
     let same = set("T0001", json!({ "version": 2, "title": "Threads" }));
     let first = test.store.change(&human(), Some("k"), &same, None).unwrap();
     assert_eq!(first.change, None);
@@ -799,7 +807,7 @@ fn a_repeated_request_which_changed_nothing_still_changes_nothing() {
 
 #[test]
 fn a_long_history_says_that_there_is_more() {
-    let mut test = Test::with_task();
+    let mut test = Test::with_issue();
     (0..200).for_each(|n| drop(test.done("human", log("T0001", &n.to_string()))));
     let item = test.item("T0001", &["changes"]);
     let last = item["changes"][199]["seq"].clone();
@@ -832,7 +840,7 @@ fn a_refusal_is_not_kept_for_its_key() {
             .error,
         Code::NotFound
     );
-    test.done("human", task(json!({})));
+    test.done("human", issue(json!({})));
     assert!(
         test.store
             .change(&human(), Some("k"), &log("T0001", "a"), None)
@@ -843,7 +851,7 @@ fn a_refusal_is_not_kept_for_its_key() {
 #[test]
 fn a_field_conflicts_only_with_itself() {
     let mut test = Test::new();
-    test.done("human", task(json!({})));
+    test.done("human", issue(json!({})));
     assert_eq!(
         test.done(
             "human",
@@ -892,7 +900,7 @@ fn a_field_conflicts_only_with_itself() {
 
 #[test]
 fn what_is_so_already_is_no_change() {
-    let mut test = Test::with_task();
+    let mut test = Test::with_issue();
     test.done("human", write("Result", None, "a"));
     let before = (test.tables(), test.last_change());
     let again = [
@@ -901,7 +909,7 @@ fn what_is_so_already_is_no_change() {
             json!({ "version": 2, "estimate_h": 4, "title": "Threads" }),
         ),
         claim("T0001", "crates/T0001/**"),
-        state("T0001", TaskState::Todo, None),
+        state("T0001", IssueState::Todo, None),
         Request::LoadRoles { text: ROLES.into() },
         Request::LoadTemplate {
             text: TEMPLATE.into(),
@@ -921,7 +929,7 @@ fn what_is_so_already_is_no_change() {
 #[test]
 fn a_text_is_changed_with_its_version_and_added_to_without() {
     let mut test = Test::new();
-    test.done("human", task(json!({ "brief": "Do it." })));
+    test.done("human", issue(json!({ "brief": "Do it." })));
     assert_eq!(
         test.done("human", write("Result", None, "")).version,
         Some(1)
@@ -951,7 +959,7 @@ fn a_text_is_changed_with_its_version_and_added_to_without() {
         refused.current,
         Some(json!({ "version": 4, "text": "one\ntwo\nthree" }))
     );
-    // Another text of the same task has a version of its own.
+    // Another text of the same issue has a version of its own.
     assert_eq!(
         test.done("human", write("Brief", Some(1), "Do it well."))
             .version,
@@ -1018,13 +1026,16 @@ fn users_get_their_letters_and_signs() {
 }
 
 #[test]
-fn tasks_and_steps_have_numbers_and_places() {
+fn issues_and_tasks_have_numbers_and_places() {
     let mut test = Test::new();
-    test.done("human", task(json!({ "brief": "Do it." })));
-    test.done("human", task(json!({ "parent": "T0001.2", "small": true })));
-    test.done("human", task(json!({})));
+    test.done("human", issue(json!({ "brief": "Do it." })));
+    test.done(
+        "human",
+        issue(json!({ "parent": "T0001-2", "small": true })),
+    );
+    test.done("human", issue(json!({})));
     let parts = [
-        "steps", "sections", "log", "comments", "links", "reviews", "users", "sessions", "depends",
+        "tasks", "sections", "log", "comments", "links", "reviews", "users", "sessions", "depends",
         "claims", "waivers", "changes",
     ];
     let first = test.item("T0001", &parts);
@@ -1053,7 +1064,7 @@ fn tasks_and_steps_have_numbers_and_places() {
             &test.item("T0002", &[])["parent"],
             &test.item("T0003", &[])["position"]
         ),
-        (&json!("T0001.2"), &json!(2))
+        (&json!("T0001-2"), &json!(2))
     );
     let refused = test
         .store
@@ -1071,7 +1082,7 @@ fn tasks_and_steps_have_numbers_and_places() {
 fn a_long_list_comes_in_parts() {
     let mut test = Test::new();
     for n in 1..=201 {
-        test.done("human", task(json!({ "title": if n % 2 == 0 { format!("Even {n}") } else { format!("Odd {n}") } })));
+        test.done("human", issue(json!({ "title": if n % 2 == 0 { format!("Even {n}") } else { format!("Odd {n}") } })));
     }
     let reader = test.store.reader().unwrap();
     let ids = |found: &Value| {
@@ -1082,16 +1093,16 @@ fn a_long_list_comes_in_parts() {
             .map(|i| i["id"].as_str().unwrap().to_owned())
             .collect::<Vec<_>>()
     };
-    let tasks = ItemFilter {
-        kind: Some("task".into()),
+    let issues = ItemFilter {
+        kind: Some("issue".into()),
         ..Default::default()
     };
-    let first = reader.items(&tasks).unwrap();
+    let first = reader.items(&issues).unwrap();
     assert_eq!((ids(&first).len(), &first["next"]), (200, &json!("T0200")));
     let rest = reader
         .items(&ItemFilter {
             after: Some("T0200".into()),
-            ..tasks.clone()
+            ..issues.clone()
         })
         .unwrap();
     assert_eq!(
@@ -1102,7 +1113,7 @@ fn a_long_list_comes_in_parts() {
         .items(&ItemFilter {
             q: Some("even 20".into()),
             state: Some("todo".into()),
-            ..tasks.clone()
+            ..issues.clone()
         })
         .unwrap();
     assert_eq!(ids(&even), ["T0020", "T0200"]);
@@ -1126,7 +1137,7 @@ fn a_long_list_comes_in_parts() {
 #[test]
 fn many_at_once_lose_nothing() {
     let mut test = Test::new();
-    test.done("human", task(json!({ "brief": "Do it." })));
+    test.done("human", issue(json!({ "brief": "Do it." })));
     let path = test.path.clone();
     let store = Arc::new(Mutex::new(test.store));
     // One more process with the same file, beside those which share a connection.
@@ -1246,7 +1257,7 @@ fn the_list_of_tables_is_that_of_the_database() {
 
 #[test]
 fn opened_again_it_is_the_same() {
-    let mut test = Test::with_task();
+    let mut test = Test::with_issue();
     test.done("human", log("T0001", "a"));
     let before = (test.tables(), test.last_change());
     let again = Store::open(&test.path).unwrap();

@@ -148,7 +148,7 @@ impl Client {
     }
 
     /// T0001, a tool, with what a dispatch needs.
-    async fn with_task(self) -> Client {
+    async fn with_issue(self) -> Client {
         self.send(
             Method::POST,
             "/api/items",
@@ -172,15 +172,106 @@ fn token(answer: &(u16, Value)) -> String {
         .to_owned()
 }
 
+/// A fault in the file on `main` is told in `wake` until a good one is there; everything else is taken up.
+#[actix_web::test]
+async fn a_faulty_workflow_on_main() {
+    let client = Client::new();
+    let repository = client.folder.path().join("repository");
+    let file = repository.join("tools/pm/workflow.toml");
+    let good = include_str!("../../workflow.toml");
+    let commit = |text: &str| {
+        std::fs::write(&file, text).unwrap();
+        git(&repository, &["add", "."]);
+        git(&repository, &["commit", "-qm", "a"]);
+        client.service.load(&server())
+    };
+    let told = async || {
+        let wake = client.get("/api/wake").await.1;
+        let lines = wake["lines"].as_array().unwrap().clone();
+        let words = |l: &Value| format!("{} {}", l["kind"], l["text"]);
+        lines.iter().map(words).collect::<Vec<_>>()
+    };
+    assert_eq!(commit(good).unwrap().last().unwrap(), "workflow");
+    assert_eq!(told().await, Vec::<String>::new());
+    let line = good.lines().position(|l| l.contains("待办")).unwrap() + 1;
+    assert!(commit(&good.replacen("label = \"待办\"", "label = \"\"", 1)).is_err());
+    assert_eq!(
+        told().await,
+        [format!(
+            "\"WORKFLOW\" \"workflow.toml, line {line}: a label is empty. The one before stays in force\""
+        )]
+    );
+    commit(good).unwrap();
+    assert_eq!(told().await, Vec::<String>::new());
+}
+
+/// What moves on `main` is taken up without a word; a fault in one file keeps no other back.
+#[actix_web::test]
+async fn main_moves() {
+    let client = Client::new();
+    let repository = client.folder.path().join("repository");
+    let commit = |name: &str, text: &str| {
+        std::fs::write(repository.join("tools/pm").join(name), text).unwrap();
+        git(&repository, &["add", "."]);
+        git(&repository, &["commit", "-qm", "a"]);
+    };
+    let version = async || client.get("/api/workflow").await.1["head"]["workflow"].clone();
+    client.service.look_at_main().unwrap();
+    assert_eq!(version().await, 0);
+    commit("workflow.toml", include_str!("../../workflow.toml"));
+    commit("epics.toml", "[issues]\nT0001 = \"mf\"\n");
+    assert!(
+        client.service.look_at_main().is_err(),
+        "the epics have a fault"
+    );
+    assert_eq!(version().await, 1, "and the workflow is there");
+    let wake = client.get("/api/wake").await.1;
+    assert_eq!(wake["lines"][0]["kind"], "EPICS");
+    client.service.look_at_main().unwrap(); // told once
+}
+
+/// The four answers of the screens come over HTTP, each with its head; what is not known is refused with its name.
+#[actix_web::test]
+async fn the_screens_read() {
+    let client = Client::new().with_issue().await;
+    for (path, field) in [
+        ("/api/board?sprint=all&show=issues&all_tasks=1", "cards"),
+        ("/api/backlog?q=threads", "sprints"),
+        ("/api/issues/T0001", "tasks"),
+        ("/api/workflow", "states"),
+    ] {
+        let (status, answer) = client.get(path).await;
+        assert_eq!(
+            (status, &answer["head"]["mode"]),
+            (200, &json!("service")),
+            "{path}"
+        );
+        assert!(!answer[field].as_array().unwrap().is_empty(), "{path}");
+    }
+    let (_, issue) = client.get("/api/issues/T0001").await;
+    assert_eq!(issue["tasks"][0]["id"], "T0001-1");
+    assert_eq!(issue["tasks"][0]["transitions"][0]["refused"], Value::Null);
+    assert_eq!(client.get("/api/issues/T0009").await.0, 404);
+    // Not even while somebody holds the store: a pass over the files takes seconds.
+    let held = client.service.hold();
+    let answer =
+        actix_web::rt::time::timeout(std::time::Duration::from_secs(5), client.get("/api/board"));
+    assert_eq!(answer.await.expect("it waits for the store").0, 200);
+    drop(held);
+    let (status, refused) = client.get("/api/board?colour=1").await;
+    assert_eq!(status, 400);
+    assert!(refused["message"].as_str().unwrap().contains("colour"));
+}
+
 #[actix_web::test]
 async fn each_address_changes_and_reads() {
     let client = Client::new();
     let link = json!({ "kind": "page", "target": "p. 31" });
-    let task = json!({ "title": "Threads", "template": "software", "brief": "Do it." });
+    let issue = json!({ "title": "Threads", "template": "software", "brief": "Do it." });
     let first = client.last_change().await;
-    let steps: Vec<(Method, &str, Value, u16, &str)> = vec![
-        (Method::POST, "/api/items", task.clone(), 201, "T0001"),
-        (Method::POST, "/api/items", task, 201, "T0002"),
+    let tasks: Vec<(Method, &str, Value, u16, &str)> = vec![
+        (Method::POST, "/api/items", issue.clone(), 201, "T0001"),
+        (Method::POST, "/api/items", issue, 201, "T0002"),
         (
             Method::PATCH,
             "/api/items/T0001",
@@ -211,10 +302,10 @@ async fn each_address_changes_and_reads() {
         ),
         (
             Method::POST,
-            "/api/items/T0001.1/comments",
+            "/api/items/T0001-1/comments",
             json!({ "text": "d" }),
             201,
-            "T0001.1",
+            "T0001-1",
         ),
         (
             Method::POST,
@@ -303,28 +394,28 @@ async fn each_address_changes_and_reads() {
         ),
         (
             Method::POST,
-            "/api/steps/T0001.1/skip",
+            "/api/tasks/T0001-1/skip",
             json!({ "why": "known" }),
             200,
-            "T0001.1",
+            "T0001-1",
         ),
         (
             Method::POST,
             "/api/dispatch",
-            json!({ "step": "T0001.2", "role": "internal-designer" }),
+            json!({ "task": "T0001-2", "role": "internal-designer" }),
             201,
-            "T0001.2",
+            "T0001-2",
         ),
         (
             Method::POST,
-            "/api/steps/T0001.2/withdraw",
+            "/api/tasks/T0001-2/withdraw",
             json!({}),
             200,
-            "T0001.2",
+            "T0001-2",
         ),
     ];
-    let count = steps.len() as i64;
-    for (n, (method, path, body, status, id)) in (1..).zip(steps) {
+    let count = tasks.len() as i64;
+    for (n, (method, path, body, status, id)) in (1..).zip(tasks) {
         let (got, answer) = client.send(method, path, body).await;
         assert_eq!(
             (got, answer["id"].as_str(), answer["change"].as_i64()),
@@ -339,26 +430,26 @@ async fn each_address_changes_and_reads() {
             json!({ "version": "0.1.0", "change": first + count, "zone": client.get("/api/health").await.1["zone"] })
         )
     );
-    let (status, task) = client
-        .get("/api/items/T0001?with=sections,log,steps,users")
+    let (status, issue) = client
+        .get("/api/items/T0001?with=sections,log,tasks,users")
         .await;
     assert_eq!(
         (
             status,
-            &task["size"],
-            &task["log"][0]["text"],
-            &task["steps"][0]["key"]
+            &issue["size"],
+            &issue["log"][0]["text"],
+            &issue["tasks"][0]["key"]
         ),
         (200, &json!("M"), &json!("c"), &json!("study"))
     );
-    let names: Vec<_> = task["sections"]
+    let names: Vec<_> = issue["sections"]
         .as_array()
         .unwrap()
         .iter()
         .map(|s| s["name"].as_str().unwrap())
         .collect();
     assert_eq!(names, ["Brief", "Where it stands", "Result"]);
-    let (_, found) = client.get("/api/items?state=doing&kind=task&q=thr").await;
+    let (_, found) = client.get("/api/items?state=doing&kind=issue&q=thr").await;
     assert_eq!(
         (found["items"].as_array().unwrap().len(), &found["next"]),
         (1, &Value::Null)
@@ -396,8 +487,8 @@ async fn each_address_changes_and_reads() {
 }
 
 #[actix_web::test]
-async fn a_task_by_its_pm_an_author_and_a_reviewer() {
-    let client = Client::new().with_task().await;
+async fn an_issue_by_its_pm_an_author_and_a_reviewer() {
+    let client = Client::new().with_issue().await;
     let pm = token(
         &client
             .ask(&NOBODY, Method::POST, "/api/hello", "")
@@ -409,7 +500,7 @@ async fn a_task_by_its_pm_an_author_and_a_reviewer() {
             &pm,
             Method::POST,
             "/api/dispatch",
-            json!({ "step": "T0001.1", "role": "internal-designer" }),
+            json!({ "task": "T0001-1", "role": "internal-designer" }),
         )
         .await;
     assert_eq!(
@@ -422,7 +513,7 @@ async fn a_task_by_its_pm_an_author_and_a_reviewer() {
         async move { client.with(&token, Method::POST, path, body).await }
     };
     assert_eq!(
-        post(author.clone(), "/api/steps/T0001.1/start", json!({}))
+        post(author.clone(), "/api/tasks/T0001-1/start", json!({}))
             .await
             .0,
         200
@@ -437,7 +528,7 @@ async fn a_task_by_its_pm_an_author_and_a_reviewer() {
     assert_eq!(
         post(
             author.clone(),
-            "/api/steps/T0001.1/submit/try",
+            "/api/tasks/T0001-1/submit/try",
             json!({ "what": "a" })
         )
         .await,
@@ -446,17 +537,17 @@ async fn a_task_by_its_pm_an_author_and_a_reviewer() {
     assert_eq!(
         post(
             author.clone(),
-            "/api/steps/T0001.1/submit",
+            "/api/tasks/T0001-1/submit",
             json!({ "what": "a", "commits": ["9e041c978"] })
         )
         .await
         .0,
         200
     );
-    let reviewer = token(&post(pm.clone(), "/api/dispatch", json!({ "step": "T0001.1" })).await);
+    let reviewer = token(&post(pm.clone(), "/api/dispatch", json!({ "task": "T0001-1" })).await);
     let (status, answer) = post(
         reviewer.clone(),
-        "/api/steps/T0001.1/return",
+        "/api/tasks/T0001-1/return",
         json!({ "points": "row 3" }),
     )
     .await;
@@ -476,22 +567,22 @@ async fn a_task_by_its_pm_an_author_and_a_reviewer() {
         "its run is over"
     );
     assert_eq!(
-        post(author.clone(), "/api/steps/T0001.1/start", json!({}))
+        post(author.clone(), "/api/tasks/T0001-1/start", json!({}))
             .await
             .0,
         200
     );
     assert_eq!(
-        post(author, "/api/steps/T0001.1/submit", json!({ "what": "b" }))
+        post(author, "/api/tasks/T0001-1/submit", json!({ "what": "b" }))
             .await
             .0,
         200
     );
-    let reviewer = token(&post(pm, "/api/dispatch", json!({ "step": "T0001.1" })).await);
+    let reviewer = token(&post(pm, "/api/dispatch", json!({ "task": "T0001-1" })).await);
     assert_eq!(
         post(
             reviewer,
-            "/api/steps/T0001.1/pass",
+            "/api/tasks/T0001-1/pass",
             json!({ "what": "all" })
         )
         .await
@@ -514,7 +605,7 @@ impl IntoAnswer for (StatusCode, Value) {
 
 #[actix_web::test]
 async fn without_a_user_everything_is_only_read() {
-    let client = Client::new().with_task().await;
+    let client = Client::new().with_issue().await;
     client.ask(&NOBODY, Method::POST, "/api/hello", "").await;
     let before = client.last_change().await;
     let addresses = [
@@ -544,11 +635,11 @@ async fn without_a_user_everything_is_only_read() {
             "/api/items/T0001/links",
             json!({ "kind": "page", "target": "a" }),
         ),
-        (Method::POST, "/api/dispatch", json!({ "step": "T0001.1" })),
-        (Method::POST, "/api/steps/T0001.1/start", json!({})),
+        (Method::POST, "/api/dispatch", json!({ "task": "T0001-1" })),
+        (Method::POST, "/api/tasks/T0001-1/start", json!({})),
         (
             Method::POST,
-            "/api/steps/T0001.1/submit/try",
+            "/api/tasks/T0001-1/submit/try",
             json!({ "what": "a" }),
         ),
         (
@@ -616,19 +707,19 @@ async fn without_a_user_everything_is_only_read() {
 async fn a_repeated_request_gets_the_first_answer() {
     let client = Client::new();
     let ask = |key: &'static str| [HUMAN.headers[0], HUMAN.headers[1], ("Idempotency-Key", key)];
-    let task = json!({ "title": "Threads", "template": "tool" }).to_string();
+    let issue = json!({ "title": "Threads", "template": "tool" }).to_string();
     let headers = ask("6f1c");
     let ask_again = Ask {
         host: HOST,
         headers: &headers,
     };
     let first = client
-        .ask(&ask_again, Method::POST, "/api/items", task.clone())
+        .ask(&ask_again, Method::POST, "/api/items", issue.clone())
         .await;
     let last = client.last_change().await;
     assert_eq!(
         client
-            .ask(&ask_again, Method::POST, "/api/items", task.clone())
+            .ask(&ask_again, Method::POST, "/api/items", issue.clone())
             .await,
         first
     );
@@ -642,7 +733,7 @@ async fn a_repeated_request_gets_the_first_answer() {
             },
             Method::POST,
             "/api/items",
-            task,
+            issue,
         )
         .await;
     assert_eq!(status, 400);
@@ -650,7 +741,7 @@ async fn a_repeated_request_gets_the_first_answer() {
 
 #[actix_web::test]
 async fn refusals_have_their_status_and_say_what_is_wrong() {
-    let client = Client::new().with_task().await;
+    let client = Client::new().with_issue().await;
     client
         .send(
             Method::PUT,
@@ -709,11 +800,11 @@ async fn refusals_have_their_status_and_say_what_is_wrong() {
         ),
         (
             Method::POST,
-            "/api/steps/T0001.1/cook",
+            "/api/tasks/T0001-1/cook",
             json!({}),
             404,
             "not_found",
-            "There is no POST /api/steps/T0001.1/cook.",
+            "There is no POST /api/tasks/T0001-1/cook.",
         ),
         (
             Method::POST,
@@ -742,9 +833,9 @@ async fn refusals_have_their_status_and_say_what_is_wrong() {
         (
             Method::POST,
             "/api/dispatch",
-            json!({ "step": "T0001.2", "role": "helper" }),
+            json!({ "task": "T0001-2", "role": "helper" }),
             409,
-            "step_order",
+            "task_order",
             "design is todo",
         ),
     ];
@@ -816,22 +907,22 @@ async fn a_design_is_handed_over_only_with_its_proof() {
             .send(
                 Method::POST,
                 "/api/dispatch",
-                json!({ "step": "T0001.2", "role": "internal-designer" }),
+                json!({ "task": "T0001-2", "role": "internal-designer" }),
             )
             .await,
     );
     client
-        .with(&author, Method::POST, "/api/steps/T0001.2/start", json!({}))
+        .with(&author, Method::POST, "/api/tasks/T0001-2/start", json!({}))
         .await;
     let submit =
         |path: &'static str| client.with(&author, Method::POST, path, json!({ "what": "a" }));
-    let (status, refused) = submit("/api/steps/T0001.2/submit").await;
+    let (status, refused) = submit("/api/tasks/T0001-2/submit").await;
     assert_eq!(
         (status, &refused["error"], &refused["message"]),
         (
             422,
             &json!("check_failed"),
-            &json!("T0001.2 is not handed over:")
+            &json!("T0001-2 is not handed over:")
         )
     );
     assert!(
@@ -869,7 +960,7 @@ async fn a_design_is_handed_over_only_with_its_proof() {
         "selfcheck/T0001-matrix.tsv: nothing answers b",
     ];
     assert_eq!(
-        submit("/api/steps/T0001.2/submit/try").await,
+        submit("/api/tasks/T0001-2/submit/try").await,
         (200, json!({ "missing": expected }))
     );
 
@@ -881,7 +972,7 @@ async fn a_design_is_handed_over_only_with_its_proof() {
         "T0001-matrix.tsv",
         "what\tanswer\na\tR-1\nb\tR-2\nc\tR-3\nd\tnone: no such size\n",
     );
-    assert_eq!(submit("/api/steps/T0001.2/submit").await.0, 200);
+    assert_eq!(submit("/api/tasks/T0001-2/submit").await.0, 200);
 }
 
 /// A program which was changed in the checkout is not run: only what is committed on `main`.
@@ -907,12 +998,12 @@ async fn checks_run_as_they_are_on_main() {
             .send(
                 Method::POST,
                 "/api/dispatch",
-                json!({ "step": "T0001.2", "role": "internal-designer" }),
+                json!({ "task": "T0001-2", "role": "internal-designer" }),
             )
             .await,
     );
     client
-        .with(&author, Method::POST, "/api/steps/T0001.2/start", json!({}))
+        .with(&author, Method::POST, "/api/tasks/T0001-2/start", json!({}))
         .await;
     let repository = client.folder.path().join("repository");
     std::fs::write(repository.join("tools/pm/checks/proof.py"), "").unwrap();
@@ -920,7 +1011,7 @@ async fn checks_run_as_they_are_on_main() {
         client.with(
             &author,
             Method::POST,
-            "/api/steps/T0001.2/submit",
+            "/api/tasks/T0001-2/submit",
             json!({ "what": "a" }),
         )
     };
@@ -932,13 +1023,13 @@ async fn checks_run_as_they_are_on_main() {
 
 #[actix_web::test]
 async fn a_sprint_and_a_delivery_by_their_addresses() {
-    let client = Client::new().with_task().await;
+    let client = Client::new().with_issue().await;
     let send = |method: Method, path: &'static str, body: Value| client.send(method, path, body);
     for n in 1..=3 {
         client
             .send(
                 Method::POST,
-                &format!("/api/steps/T0001.{n}/skip"),
+                &format!("/api/tasks/T0001-{n}/skip"),
                 json!({ "why": "a" }),
             )
             .await;
@@ -968,7 +1059,7 @@ async fn a_sprint_and_a_delivery_by_their_addresses() {
         send(
             Method::POST,
             "/api/sprints/2100-01-01/choose",
-            json!({ "task": "T0001" })
+            json!({ "issue": "T0001" })
         )
         .await
         .0,
@@ -979,7 +1070,7 @@ async fn a_sprint_and_a_delivery_by_their_addresses() {
         send(
             Method::POST,
             "/api/sprints/2100-01-01/remove",
-            json!({ "task": "T0001" })
+            json!({ "issue": "T0001" })
         )
         .await
         .0,
@@ -1048,7 +1139,7 @@ async fn a_sprint_and_a_delivery_by_their_addresses() {
     );
     let (status, opened) = send(Method::POST, "/api/deliveries", json!({})).await;
     assert_eq!(
-        (status, &opened["id"], &opened["tasks"]),
+        (status, &opened["id"], &opened["issues"]),
         (201, &json!("B001"), &json!(["T0001"]))
     );
     // Asked without a user: it only reads.
@@ -1066,8 +1157,8 @@ async fn a_sprint_and_a_delivery_by_their_addresses() {
         (&refused["pushable"], &refused["refused"]["error"]),
         (&json!(false), &json!("delivery_unfinished"))
     );
-    for step in ["/api/steps/B001.1/skip", "/api/steps/B001.2/skip"] {
-        assert_eq!(send(Method::POST, step, json!({ "why": "a" })).await.0, 200);
+    for task in ["/api/tasks/B001-1/skip", "/api/tasks/B001-2/skip"] {
+        assert_eq!(send(Method::POST, task, json!({ "why": "a" })).await.0, 200);
     }
     assert_eq!(
         check(json!([])).await["refused"]["error"],
@@ -1081,7 +1172,7 @@ async fn a_sprint_and_a_delivery_by_their_addresses() {
     let (status, _) = send(
         Method::POST,
         "/api/deliveries/B001/remove",
-        json!({ "task": "T0001" }),
+        json!({ "issue": "T0001" }),
     )
     .await;
     assert_eq!(status, 422);
@@ -1101,13 +1192,13 @@ async fn a_sprint_and_a_delivery_by_their_addresses() {
     );
     let delivery = client.get("/api/deliveries/B001").await.1;
     assert_eq!(
-        (&delivery["state"], &delivery["tasks"][0]["outcome"]),
+        (&delivery["state"], &delivery["issues"][0]["outcome"]),
         (&json!("pushed"), &json!("delivered"))
     );
     assert_eq!(
         send(
             Method::POST,
-            "/api/steps/T0001.3/reopen",
+            "/api/tasks/T0001-3/reopen",
             json!({ "why": "a" })
         )
         .await
@@ -1132,7 +1223,7 @@ async fn a_sprint_and_a_delivery_by_their_addresses() {
     )
     .await;
     send(Method::POST, "/api/deliveries", json!({ "hours": 4 })).await;
-    let out = json!({ "task": "T0001", "red": "a", "cause": "b", "repeat": "c" });
+    let out = json!({ "issue": "T0001", "red": "a", "cause": "b", "repeat": "c" });
     assert_eq!(
         send(Method::POST, "/api/deliveries/B002/remove", out)
             .await
@@ -1149,7 +1240,7 @@ async fn a_sprint_and_a_delivery_by_their_addresses() {
         send(
             Method::POST,
             "/api/deliveries/B002/add",
-            json!({ "task": "T0001" })
+            json!({ "issue": "T0001" })
         )
         .await
         .0,
@@ -1216,13 +1307,13 @@ async fn files_count_only_as_they_are_committed_on_main() {
 
 #[actix_web::test]
 async fn agents_are_linked_to_their_runs() {
-    let client = Client::new().with_task().await;
+    let client = Client::new().with_issue().await;
     let given = token(
         &client
             .send(
                 Method::POST,
                 "/api/dispatch",
-                json!({ "step": "T0001.1", "role": "helper" }),
+                json!({ "task": "T0001-1", "role": "helper" }),
             )
             .await,
     );
@@ -1418,7 +1509,7 @@ async fn other_names_of_this_machine_are_not_answered() {
 /// The machines by their addresses: who may send what, the turn of a script, a problem and what is done about it.
 #[actix_web::test]
 async fn test_machines_by_their_addresses() {
-    let client = Client::new().with_task().await;
+    let client = Client::new().with_issue().await;
     let folder = client.folder.path().to_owned();
     std::fs::create_dir_all(folder.join("pool/ec2")).unwrap();
     std::fs::create_dir_all(folder.join("spool")).unwrap();
@@ -1609,7 +1700,7 @@ async fn test_machines_by_their_addresses() {
         ), // no such problem
         ("/api/machines/i-2/down", json!({ "why": "a" }), 400), // nobody ends a machine here
         ("/api/machines/i-2/up", json!({ "why": "a" }), 400),
-        ("/api/items/T0001/log", json!({ "text": "a" }), 403), // nothing of tasks
+        ("/api/items/T0001/log", json!({ "text": "a" }), 403), // nothing of issues
         ("/api/items/T0001/state", json!({ "to": "doing" }), 403),
         (
             "/api/machines/i-2/hold",
@@ -1699,7 +1790,7 @@ async fn test_machines_by_their_addresses() {
         client
             .send(
                 Method::POST,
-                &format!("/api/steps/T0001.{n}/skip"),
+                &format!("/api/tasks/T0001-{n}/skip"),
                 json!({ "why": "a" }),
             )
             .await;

@@ -3,13 +3,13 @@ name = "sprint"
 label = "Sprint"
 finish = "direct"
 
-[[step]]
+[[task]]
 key = "report"
 label = "报告"
 author = ["pm"]
 progress = 50
 
-[[step]]
+[[task]]
 key = "retro"
 label = "回顾"
 author = ["process-coach"]

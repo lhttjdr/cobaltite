@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""proof.py design|code: is the self-check of the author whole? For tasks about COBOL (templates/software.toml).
+"""proof.py design|code: is the self-check of the author whole? For issues about COBOL (templates/software.toml).
 
-The task comes as JSON on the standard input: task, ledger (folder), repository, branch, branch_shared, returns (of this step).
+The issue comes as JSON on the standard input: issue, ledger (folder), repository, branch, branch_shared, returns (of this task).
 Ends with 1 and one line for each thing that is missing."""
 import glob
 import json
@@ -37,20 +37,20 @@ def rows_of(path):
     return [line.split("\t") for line in read(path).splitlines() if line.strip() and line[0] != "#"]
 
 
-def missing(step, given):
-    task, ledger, repository, returns = given["task"], given["ledger"], given["repository"], given["returns"]
-    at = lambda name: os.path.join(ledger, "selfcheck", f"{task}-{name}")
+def missing(task, given):
+    issue, ledger, repository, returns = given["issue"], given["ledger"], given["repository"], given["returns"]
+    at = lambda name: os.path.join(ledger, "selfcheck", f"{issue}-{name}")
     short = lambda path: os.path.relpath(path, ledger)
     points = re.findall(r"^(P\d+)\b", read(at("points.md")), re.M) if os.path.exists(at("points.md")) else []
     if not points:
-        return [f'selfcheck/{task}-points.md is missing: the reviewer writes the points of the review BEFORE the work begins (lines "P1 ..."); ask the PM']
-    own, code = at(f"{step}.tsv"), at("code.tsv")
-    if step == "design" and not os.path.exists(own) and os.path.exists(code):
-        own = code  # a small task has one proof for both
+        return [f'selfcheck/{issue}-points.md is missing: the reviewer writes the points of the review BEFORE the work begins (lines "P1 ..."); ask the PM']
+    own, code = at(f"{task}.tsv"), at("code.tsv")
+    if task == "design" and not os.path.exists(own) and os.path.exists(code):
+        own = code  # a small issue has one proof for both
     if not os.path.exists(own):
         return [f"{short(own)} is missing (kinds: {', '.join(KINDS)}; see task-work, \"Self-check with proof\")"]
     rows = rows_of(own)
-    if step == "design" and own != code and os.path.exists(code):
+    if task == "design" and own != code and os.path.exists(code):
         rows += rows_of(code)  # a design changed while it was coded: the proof of the code counts for it too
     bad = []
     for row in rows:
@@ -73,13 +73,13 @@ def missing(step, given):
         asked = subprocess.run(["git", "-C", repository, "log", "-1", "--no-merges", "--format=%ct", branch, "--", "crates", "apps"], capture_output=True, text=True)
         when = asked.stdout.strip()
         if when and max(map(os.path.getmtime, logs)) < int(when):
-            bad.append(f"the logs of selfcheck/{task}-logs are older than the last commit of code in {branch}: run the tests on the commit")
+            bad.append(f"the logs of selfcheck/{issue}-logs are older than the last commit of code in {branch}: run the tests on the commit")
 
     told = {p for row in rows if len(row) > 2 and row[2].strip() for p in re.findall(r"\bP\d+\b", row[1])}
-    bad += [f"point {p} of selfcheck/{task}-points.md has no line which answers it (name it in the second column)" for p in points if p not in told]
+    bad += [f"point {p} of selfcheck/{issue}-points.md has no line which answers it (name it in the second column)" for p in points if p not in told]
     bad += [f"no line of kind {kind}: {what}" for kind, what in KINDS.items() if not any(row[0] == kind for row in rows)]
     # The table of all combinations: the first line names the dimensions, each other line is one, with what answers it.
-    if step == "design":
+    if task == "design":
         matrix = at("matrix.tsv")
         cells = rows_of(matrix)[1:] if os.path.exists(matrix) else []
         if len(cells) < 4:

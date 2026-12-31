@@ -50,7 +50,10 @@ fn texts<'v>(value: &'v Value, found: &mut Vec<&'v str>) {
 pub(crate) fn check(tx: &Tx<'_>, request: &Request) -> Result<()> {
     if matches!(
         request,
-        Request::LoadRoles { .. } | Request::LoadTemplate { .. } | Request::LoadWords { .. }
+        Request::LoadRoles { .. }
+            | Request::LoadTemplate { .. }
+            | Request::LoadWords { .. }
+            | Request::LoadWorkflow { .. }
     ) {
         return Ok(());
     }

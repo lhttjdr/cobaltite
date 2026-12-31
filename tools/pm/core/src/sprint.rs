@@ -1,4 +1,4 @@
-//! Sprints: one day, one goal, the tasks chosen for it (DESIGN.md, 4.4). They begin and end by the clock.
+//! Sprints: one day, one goal, the issues chosen for it (DESIGN.md, 4.4). They begin and end by the clock.
 
 use crate::permissions::Roles;
 use crate::requests::{Done, not_empty, of_item, reason, the_item};
@@ -151,7 +151,7 @@ pub(crate) fn told_words(told: &str) -> String {
     format!("told to the PM: {told}")
 }
 
-/// How a sprint takes a change of its tasks.
+/// How a sprint takes a change of its issues.
 enum Scope {
     /// Planned: it is only a plan.
     Plan,
@@ -187,37 +187,37 @@ pub(crate) fn choose(
     tx: &mut Tx<'_>,
     who: &Actor,
     day: &str,
-    task: &str,
+    issue: &str,
     why: Option<&str>,
 ) -> Result<Done> {
-    // The tasks can be chosen before the goal is written.
+    // The issues can be chosen before the goal is written.
     if tx.row("item", json!({ "id": day }))?.is_none() {
         plan(tx, day, None)?;
     }
     let sprint = the_sprint(tx, day)?;
-    let item = the_item(tx, task)?;
-    if item["kind"] != json!("task") {
-        return Err(bad(format!("{task} is no task.")));
+    let item = the_item(tx, issue)?;
+    if item["kind"] != json!("issue") {
+        return Err(bad(format!("{issue} is no issue.")));
     }
     if OVER.contains(&text(&item, "state")) {
         return refuse(
             Code::BadTransition,
             format!(
-                "{task} is {}: there is nothing to choose.",
+                "{issue} is {}: there is nothing to choose.",
                 text(&item, "state")
             ),
         );
     }
-    let row = tx.row("sprint_task", json!({ "sprint": day, "task": task }))?;
+    let row = tx.row("sprint_issue", json!({ "sprint": day, "issue": issue }))?;
     if row.as_ref().is_some_and(|r| r["outcome"].is_null()) {
-        return Ok(of_item(task, None)); // chosen already
+        return Ok(of_item(issue, None)); // chosen already
     }
     let scope = scope(tx, &sprint, why)?;
     if row.is_some() {
         // Taken out before, and in again.
         tx.update(
-            "sprint_task",
-            json!({ "sprint": day, "task": task }),
+            "sprint_issue",
+            json!({ "sprint": day, "issue": issue }),
             json!({ "outcome": null, "reason": why }),
         )?;
     } else {
@@ -227,44 +227,44 @@ pub(crate) fn choose(
             "start"
         };
         tx.insert(
-            "sprint_task",
-            json!({ "sprint": day, "task": task, "chosen": chosen, "by": who.user, "reason": why }),
+            "sprint_issue",
+            json!({ "sprint": day, "issue": issue, "chosen": chosen, "by": who.user, "reason": why }),
         )?;
     }
     if !matches!(scope, Scope::Plan) {
-        tx.set_item(task, json!({ "sprint": day }))?;
+        tx.set_item(issue, json!({ "sprint": day }))?;
     }
     Ok(Done {
         reason: why.map(Into::into),
-        ..of_item(task, None)
+        ..of_item(issue, None)
     })
 }
 
-pub(crate) fn unchoose(tx: &mut Tx<'_>, day: &str, task: &str, why: Option<&str>) -> Result<Done> {
+pub(crate) fn unchoose(tx: &mut Tx<'_>, day: &str, issue: &str, why: Option<&str>) -> Result<Done> {
     let sprint = the_sprint(tx, day)?;
-    let key = json!({ "sprint": day, "task": task });
+    let key = json!({ "sprint": day, "issue": issue });
     if tx
-        .row("sprint_task", key.clone())?
+        .row("sprint_issue", key.clone())?
         .is_none_or(|r| !r["outcome"].is_null())
     {
-        return refuse(Code::NotFound, format!("{task} is not chosen for {day}."));
+        return refuse(Code::NotFound, format!("{issue} is not chosen for {day}."));
     }
     let scope = scope(tx, &sprint, why)?;
     if matches!(scope, Scope::Runs) {
         tx.update(
-            "sprint_task",
+            "sprint_issue",
             key,
             json!({ "outcome": "back", "reason": why }),
         )?;
     } else {
-        tx.delete("sprint_task", key)?;
+        tx.delete("sprint_issue", key)?;
     }
     if !matches!(scope, Scope::Plan) {
-        tx.set_item(task, json!({ "sprint": null }))?;
+        tx.set_item(issue, json!({ "sprint": null }))?;
     }
     Ok(Done {
         reason: why.map(Into::into),
-        ..of_item(task, None)
+        ..of_item(issue, None)
     })
 }
 
@@ -347,12 +347,12 @@ pub(crate) fn clock(tx: &mut Tx<'_>, roles: &Roles) -> Result<Done> {
 
 fn begin(tx: &mut Tx<'_>, day: &str) -> Result<()> {
     tx.set_item(day, json!({ "state": "active" }))?;
-    for row in tx.query("SELECT t.task, i.state FROM sprint_task t JOIN item i ON i.id = t.task WHERE t.sprint = ?1 ORDER BY t.task", &[&day])? {
+    for row in tx.query("SELECT t.issue, i.state FROM sprint_issue t JOIN item i ON i.id = t.issue WHERE t.sprint = ?1 ORDER BY t.issue", &[&day])? {
         if OVER.contains(&text(&row, "state")) {
             // Finished before the sprint began: it was a plan, and is no work of this sprint.
-            tx.delete("sprint_task", json!({ "sprint": day, "task": row["task"] }))?;
+            tx.delete("sprint_issue", json!({ "sprint": day, "issue": row["issue"] }))?;
         } else {
-            tx.set_item(text(&row, "task"), json!({ "sprint": day }))?;
+            tx.set_item(text(&row, "issue"), json!({ "sprint": day }))?;
         }
     }
     Ok(())
@@ -362,30 +362,30 @@ fn begin(tx: &mut Tx<'_>, day: &str) -> Result<()> {
 fn end(tx: &mut Tx<'_>, roles: &Roles, sprint: &Fields, state: &str) -> Result<()> {
     let day = text(sprint, "id").to_owned();
     for row in tx.query(
-        "SELECT task FROM sprint_task WHERE sprint = ?1 AND outcome IS NULL ORDER BY task",
+        "SELECT issue FROM sprint_issue WHERE sprint = ?1 AND outcome IS NULL ORDER BY issue",
         &[&day],
     )? {
-        let task = text(&row, "task");
-        let (red, cause) = last_red(tx, task)?;
+        let issue = text(&row, "issue");
+        let (red, cause) = last_red(tx, issue)?;
         tx.update(
-            "sprint_task",
-            json!({ "sprint": day, "task": task }),
+            "sprint_issue",
+            json!({ "sprint": day, "issue": issue }),
             json!({ "outcome": "back", "red": red, "cause": cause }),
         )?;
         if tx
-            .row("task", json!({ "item": task }))?
+            .row("issue", json!({ "item": issue }))?
             .is_some_and(|t| t["sprint"] == json!(day))
         {
-            tx.set_item(task, json!({ "sprint": null }))?;
+            tx.set_item(issue, json!({ "sprint": null }))?;
         }
     }
     let mut new = crate::rows::fields(json!({ "state": state }));
     // The report by the PM, then the retrospective by the coach.
     if let Ok((template, version)) = Template::newest(tx, "sprint") {
         new.insert("template_version".into(), json!(version));
-        crate::requests::add_steps(tx, &day, &template, false)?;
+        crate::requests::add_tasks(tx, &day, &template, false)?;
         let own = template
-            .step
+            .task
             .first()
             .and_then(|s| s.author.first())
             .and_then(|role| roles.role.get(role).filter(|r| r.many && r.single));
@@ -393,22 +393,22 @@ fn end(tx: &mut Tx<'_>, roles: &Roles, sprint: &Fields, state: &str) -> Result<(
             && tx.row("user", json!({ "id": role.short }))?.is_some()
         {
             let number = tx.next_number("assignment")?;
-            tx.insert("assignment", json!({ "number": number, "user": role.short, "step": format!("{day}.1"), "duty": "author", "since": tx.now }))?;
+            tx.insert("assignment", json!({ "number": number, "user": role.short, "task": format!("{day}.1"), "duty": "author", "since": tx.now }))?;
         }
     }
     tx.set_item(&day, new.into())?;
     Ok(())
 }
 
-/// The last thing that was wrong with a task: from the delivery it was taken out of, or its last return, whichever is later.
-fn last_red(tx: &Tx<'_>, task: &str) -> Result<(Value, Value)> {
+/// The last thing that was wrong with an issue: from the delivery it was taken out of, or its last return, whichever is later.
+fn last_red(tx: &Tx<'_>, issue: &str) -> Result<(Value, Value)> {
     let taken = tx.query(
-        "SELECT t.red, t.cause, d.opened AS at FROM delivery_task t JOIN delivery d ON d.item = t.delivery WHERE t.task = ?1 AND t.outcome = 'taken_out' ORDER BY d.opened DESC LIMIT 1",
-        &[&task],
+        "SELECT t.red, t.cause, d.opened AS at FROM delivery_issue t JOIN delivery d ON d.item = t.delivery WHERE t.issue = ?1 AND t.outcome = 'taken_out' ORDER BY d.opened DESC LIMIT 1",
+        &[&issue],
     )?;
     let returned = tx.query(
         "SELECT text AS red, cause, at FROM review WHERE verdict = 'return' AND item IN (SELECT id FROM item WHERE parent = ?1) ORDER BY number DESC LIMIT 1",
-        &[&task],
+        &[&issue],
     )?;
     let last = taken
         .into_iter()
@@ -419,40 +419,40 @@ fn last_red(tx: &Tx<'_>, task: &str) -> Result<(Value, Value)> {
     }))
 }
 
-/// A task was finished: it counts in the running sprint, also when nobody chose it.
+/// An issue was finished: it counts in the running sprint, also when nobody chose it.
 pub(crate) fn finished(
     tx: &mut Tx<'_>,
-    task: &str,
+    issue: &str,
     outcome: &str,
     delivery: Option<&str>,
 ) -> Result<()> {
     let Some(day) = running(tx)? else {
         return Ok(());
     };
-    let key = json!({ "sprint": day, "task": task });
-    if tx.row("sprint_task", key.clone())?.is_some() {
+    let key = json!({ "sprint": day, "issue": issue });
+    if tx.row("sprint_issue", key.clone())?.is_some() {
         tx.update(
-            "sprint_task",
+            "sprint_issue",
             key,
             json!({ "outcome": outcome, "delivery": delivery }),
         )?;
     } else if outcome == "done" {
-        tx.insert("sprint_task", json!({ "sprint": day, "task": task, "chosen": "not", "outcome": outcome, "delivery": delivery }))?;
+        tx.insert("sprint_issue", json!({ "sprint": day, "issue": issue, "chosen": "not", "outcome": outcome, "delivery": delivery }))?;
     }
     Ok(())
 }
 
-/// A finished task goes on: in the running sprint it is not done any more.
-pub(crate) fn opened_again(tx: &mut Tx<'_>, task: &str) -> Result<()> {
+/// A finished issue goes on: in the running sprint it is not done any more.
+pub(crate) fn opened_again(tx: &mut Tx<'_>, issue: &str) -> Result<()> {
     let Some(day) = running(tx)? else {
         return Ok(());
     };
-    let key = json!({ "sprint": day, "task": task });
-    match tx.row("sprint_task", key.clone())? {
-        Some(row) if row["chosen"] == json!("not") => tx.delete("sprint_task", key)?,
+    let key = json!({ "sprint": day, "issue": issue });
+    match tx.row("sprint_issue", key.clone())? {
+        Some(row) if row["chosen"] == json!("not") => tx.delete("sprint_issue", key)?,
         Some(_) => {
             tx.update(
-                "sprint_task",
+                "sprint_issue",
                 key,
                 json!({ "outcome": null, "delivery": null }),
             )?;
@@ -462,19 +462,19 @@ pub(crate) fn opened_again(tx: &mut Tx<'_>, task: &str) -> Result<()> {
     Ok(())
 }
 
-/// Frees whoever has a step below an item.
-pub(crate) fn release_steps(tx: &mut Tx<'_>, roles: &Roles, of: &str, why: &str) -> Result<()> {
-    for step in tx.query(
-        "SELECT id FROM item WHERE parent = ?1 AND kind = 'step' ORDER BY position",
+/// Frees whoever has a task below an item.
+pub(crate) fn release_tasks(tx: &mut Tx<'_>, roles: &Roles, of: &str, why: &str) -> Result<()> {
+    for task in tx.query(
+        "SELECT id FROM item WHERE parent = ?1 AND kind = 'task' ORDER BY position",
         &[&of],
     )? {
-        release_all(tx, roles, text(&step, "id"), why)?;
+        release_all(tx, roles, text(&task, "id"), why)?;
     }
     Ok(())
 }
 
 /// Mirror mode: a sprint for each day which the files name, in the state which the clock gives. Goals are not touched, and
-/// no steps are made. Gives the days which were changed one after the other; the caller ends each change.
+/// no tasks are made. Gives the days which were changed one after the other; the caller ends each change.
 pub(crate) fn mirror(
     tx: &mut Tx<'_>,
     days: &std::collections::BTreeSet<String>,
