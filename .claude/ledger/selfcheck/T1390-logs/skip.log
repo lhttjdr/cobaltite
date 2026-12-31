@@ -1,0 +1,16 @@
+SKIP1 mf name+AUTHOR today: RAN
+SKIP1 ibm name+AUTHOR today: RAN
+SKIP1 gc name+AUTHOR today: RAN
+SKIP1 iso:1985 name+AUTHOR today: RAN
+SKIP1. mf name+AUTHOR today: RAN
+SKIP1. ibm name+AUTHOR today: RAN
+SKIP1. gc name+AUTHOR today: RAN
+SKIP1. iso:1985 name+AUTHOR today: RAN
+EJECT mf name+AUTHOR today: RAN
+EJECT ibm name+AUTHOR today: RAN
+EJECT gc name+AUTHOR today: RAN
+EJECT iso:1985 name+AUTHOR today: RAN
+TITLE 'X' mf name+AUTHOR today: RAN
+TITLE 'X' ibm name+AUTHOR today: RAN
+TITLE 'X' gc name+AUTHOR today: RAN
+TITLE 'X' iso:1985 name+AUTHOR today: RAN

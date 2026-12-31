@@ -2,14 +2,15 @@
 id: T1390
 title: "Micro Focus: PROCEDURE DIVISION behind PROGRAM-ID (or REPLACE behind AUTHOR) on one line: the program runs, does nothing and says nothing"
 short: "Micro Focus：PROCEDURE DIVISION 与 PROGRAM-ID 写在同一行时整段程序悄悄不执行"
-state: doing
+state: blocked
+wait_reason: "设计已通过；写代码要等 T1306 的代码（改同样的文件）"
 owner: internal-designer
 worktree: koopa-rs-t1390
 branch: t1390
 priority: high
 size: S
 estimate_h: 5
-depends: [T1323]
+depends: [T1323, T1306]
 claims: [crates/cobaltite-cobol/, crates/cobaltite-semantics/]
 ---
 
@@ -19,6 +20,12 @@ claims: [crates/cobaltite-cobol/, crates/cobaltite-semantics/]
 - Wanted: by the page (area A, what may stand on a line in Micro Focus fixed and free format) it runs or is refused; never silent. Ask the same for the other division and section headers and the other dialects (GnuCOBOL runs it by measurement).
 
 ## Log
+
+- 2027-01-01 06:19 internal-designer: return 3 answered, c6ec37afe6: STR-371 to 416; every rule in each source format (selfcheck/T1390-logs/fmt.log).
+
+- 2027-01-01 06:13 internal-designer: return 2 answered, b3af403c49: STR-371 to 410. For T1306: has_no_copy_in_comment_entries asks OSVS alone; DOSVS does the COPY too (HRLHLHDDVS01, HRLHLHCOMP02; selfcheck/T1390-logs/flags.log).
+
+- 2027-01-01 06:00 internal-designer: return 1 answered, 15fb2c0049: the comment-entry ends at each line in area A, the list of words only with OSVS; STR-371 to 407. All kinds of line tried (selfcheck/T1390-logs/sweep.log): three kinds stop; IDENTIFICATION taken out of the table, as the sweep found programs which would have stopped. For T1306: ISO 1985 has the same rule on COPY in a comment-entry (X3.23-1985, XII-2).
 
 - 2027-01-01 04:49 internal-designer: design d0e0818ee3 in t1390, STR-371 to 402, proof whole. Point 6 of the feasibility check is refuted by the code: %only and %except are looked at when the parse is over; the parse is told of PROGID-COMMENT instead. Added: AUTHOR behind the name in Places, the paragraphs of the Environment Division, lost DATA headers in comments are told too, ID check.program.lost-header.
 
@@ -31,6 +38,12 @@ claims: [crates/cobaltite-cobol/, crates/cobaltite-semantics/]
 - 2027-01-01 03:44 task-investigator: studies/T1390.md. The header is taken as a comment behind the program name (`programIdComment`, base.rs:580) in fixed and variable format, in every dialect; MF lets a missing division pass without a word. Behind AUTHOR the text is a comment by the pages and for cobc, so the brief is not right there: only the silence is the defect. Also found: LOCAL-STORAGE behind PROGRAM-ID gives 2 3 for 2 2; AUTHOR and a header in column 11. Two slices, about 3.5 h. No web search (the browser server does not start).
 
 ## Time
+
+- 2027-01-01 06:15 → 2027-01-01 06:19 internal-designer (design, return 3)
+
+- 2027-01-01 06:04 → 2027-01-01 06:13 internal-designer (design, return 2)
+
+- 2027-01-01 04:53 → 2027-01-01 06:00 internal-designer (design, return 1; stopped by the usage limit 05:02 to 05:50)
 
 - 2027-01-01 04:31 → 2027-01-01 04:49 internal-designer (design)
 

@@ -14,7 +14,7 @@ claims: [tools/dev/precheck.sh, tools/dev/tests-for.py, apps/cobaltite-cli/tests
 progress: 100
 commits: [5d6985896b, 8e376a2594]
 actual_min: 28
-batch: 310
+batch: -
 ---
 
 ## Brief

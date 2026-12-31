@@ -3,7 +3,7 @@ id: T1306
 title: Graph: EXEC SQL INCLUDE makes no Copybook node and no COPIES edge
 short: 流程图缺少 EXEC SQL INCLUDE 引入的 copybook
 state: doing
-updated: 2027-01-01 02:25
+updated: 2027-01-01 06:16
 priority: high
 size: M
 estimate_h: 6

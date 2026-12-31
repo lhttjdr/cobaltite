@@ -1,0 +1,16 @@
+set -e; S=$PWD; W=$HOME/t; git worktree prune
+for v in 308:@BASE@ 310:$(git rev-parse HEAD); do n=${v%%:*}; rm -rf $W/w$n $W/o$n /tmp/v$n; git worktree prune; git worktree add -q --detach $W/w$n ${v#*:}; done
+# Both at paths of one length ($HOME/t/w308 and w310, o308 and o310): the length alone moves a compiled row by about 5 %.
+build() { (cd $W/w$1 && CARGO_TARGET_DIR=$W/o$1 cargo build --locked -p cobaltite-cli -p cobaltite-native 2>&1 | tail -2); }
+build 308 & A=$!; build 310 & B=$!; wait $A; wait $B
+for n in 308 310; do d=/tmp/v$n; mkdir -p $d; cp $W/o$n/debug/cobaltite $d/; cp $(ls $W/o$n/debug/libcobaltite_native.a $W/o$n/debug/deps/libcobaltite_native*.a 2>/dev/null | head -1) $d/libcobaltite_native.a; ls -la $d; git -C $W/w$n log --oneline -1; done
+quiet=no; for i in $(seq 1 240); do [ $(cut -d. -f1 /proc/loadavg) -lt 2 ] && { quiet=yes; break; }; sleep 5; done; echo "quiet=$quiet load $(cat /proc/loadavg)"; [ $quiet = yes ]
+python3 -B it310/time310.py /tmp/v308 /tmp/v310 9; echo "load after it $(cat /proc/loadavg)"
+export VALGRIND_LIB=$HOME/vg/usr/libexec/valgrind; V=$HOME/vg/usr/bin/valgrind; [ -x $V ] || V=$(command -v valgrind || true)
+if [ -n "$V" ]; then for p in PLAIN NEW; do for n in 308 310; do d=/tmp/v$n; python3 -B - $p $d <<'P'
+import re, sys
+t = re.search(sys.argv[1] + r' = """(.*?)"""', open("it310/time310.py").read(), re.S).group(1)
+open(sys.argv[2] + "/cg.cbl", "w").write(t.replace("@N@", "1000"))
+P
+(cd $d && ./cobaltite compile --dialect MF --format FREE --clang "$(command -v clang)" --native-lib $d/libcobaltite_native.a -o cg cg.cbl > /dev/null && $V --tool=callgrind --callgrind-out-file=cg.out ./cg > /dev/null 2> err; echo "instructions $p compiled, 100,000 rounds, $n: $(grep -h Collected err)"); done; done; else echo "no valgrind on this machine"; fi
+rm -rf /tmp/v308 /tmp/v310; for n in 308 310; do git worktree remove --force $W/w$n; done

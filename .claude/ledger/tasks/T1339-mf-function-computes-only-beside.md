@@ -2,8 +2,8 @@
 id: T1339
 title: "MF user functions: a function which only computes, beside operands, receivers and other functions"
 short: "MF 自定义函数：纯计算函数可与同一数据项或另一函数同句使用"
-state: doing
-updated: 2027-01-01 04:57
+state: merge-queue
+updated: 2027-01-01 06:10
 priority: high
 size: M
 estimate_h: 4.5
@@ -28,7 +28,7 @@ claims:
   - docs/using/other-results.md
   - docs/zh/using/other-results.md
   - docs/ja/using/other-results.md
-progress: 85
+progress: 100
 batch: -
 kind: code
 phases: [study, design, code, unit]
@@ -58,11 +58,13 @@ Named limit of T1144 (MUF-277, 278, 279). `COMPUTE Z = X + ADDUP (X Y)`, `ADD AD
 - 2027-01-01 04:00 runtime-engineer: batch308 joined (fbe7f75b5e). Code of the design's list 1 to 11 written; every program of the design's trials run and compiled alike (T1339-logs/trial.log). Waiting for the pool with the final tests and one build with 18 controls.
 - 2027-01-01 04:00 runtime-engineer: one error in the design's rows: `MOVE PUREF (X) TO J`, `IF J = 1 OR CALLER (Y)` was called a way out, tried on the base only; by rule 3 J is an item beside a function which calls. Corrected in the page and row 454: both results are moved. The rule is unchanged. For the reviewer.
 - 2027-01-01 04:57 runtime-engineer: code handed over, 897ee3514 on t1339; precheck ok against e7adb9f6de (batch308 has two commits of speed more since).
+- 2027-01-01 06:10 runtime-engineer: unit: batch308 at b6f2691c66 joined, 1064de4777 on t1339, no conflict. Tests of the area green: selfcheck/T1339-logs/suites.log (first part, the machine was taken away in the command behind it) and unit.log (the rest, on another machine).
+- 2027-01-01 06:18 runtime-engineer: return of unit answered, 3c7149d9fc, tests and rows only: the modifier behind the function (454), results which show that the statement stored (447, 449, 453, 454).
 
 ## Time
 
 - 2027-01-01 03:17 → 04:57 runtime-engineer (code; 100 min, a large part of them waiting for a place in the pool)
-- 2027-01-01 05:02 → (open) runtime-engineer (unit)
+- 2027-01-01 05:02 → 06:10 runtime-engineer (unit; with a pause by the usage limit until 05:50)
 - 2026-12-31 22:49 → 00:13 (next day) internal-designer (84 min, about 45 of them waiting for the pool)
 - 2027-01-01 00:18 → 00:34 internal-designer (after the return)
 - 2027-01-01 01:03 → 01:06 internal-designer (after return 2, a pause by the usage limit in it)

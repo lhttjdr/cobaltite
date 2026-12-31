@@ -2,15 +2,15 @@
 id: T1282
 title: "RETRYLOCK by statement (cut out of T1195)"
 short: "Micro Focus：RETRYLOCK 按语句生效"
-state: blocked
-wait_reason: "代码写了一半；先让位给新看板，之后接着做"
+state: running
 priority: high
 size: S
 estimate_h: 3
 depends: [T1195]
+worktree: koopa-rs-t1272
 claims: []
 progress: 45
-updated: 2026-12-31 21:20
+updated: 2027-01-01 06:08
 parent: T1195
 kind: code
 phases: [study, design, code, unit]

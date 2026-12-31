@@ -1,0 +1,112 @@
+pool-run: took i-0b74826e1c6f1a9c7: held for it: load 11 of 96, 2 runs
+pool-run: b309 starts from the build of none
+/usr/bin/valgrind
+    Finished `dev` profile [optimized] target(s) in 13.28s
+    Finished `dev` profile [optimized] target(s) in 1m 10s
+    Finished `dev` profile [optimized] target(s) in 1m 09s
+    Finished `dev` profile [optimized] target(s) in 1m 10s
+    Finished `dev` profile [optimized] target(s) in 1m 10s
+    Finished `dev` profile [optimized] target(s) in 1m 10s
+    Finished `dev` profile [optimized] target(s) in 1m 10s
+    Finished `dev` profile [optimized] target(s) in 1m 11s
+01 27195458873
+02 27370524423
+03 27599606334
+04 27597924465
+05 27616148573
+06 27616466331
+07 29000688336
+08 29010632339
+== top 02
+27,370,524,423 (100.0%)  PROGRAM TOTALS
+1,649,698,955 ( 6.03%)  ./malloc/./malloc/malloc.c:_int_free 
+1,461,497,269 ( 5.34%)  ???:<alloc::vec::Vec<alloc::rc::Rc<cobaltite_core::trees::Tree>> as core::clone::Clone>::clone 
+1,329,495,728 ( 4.86%)  ???:<cobaltite_core::trees::Tree>::is_node_named 
+1,106,222,065 ( 4.04%)  ./malloc/./malloc/malloc.c:malloc 
+  882,922,536 ( 3.23%)  ???:<alloc::raw_vec::RawVecInner>::try_allocate_in 
+  800,604,018 ( 2.93%)  ???:<cobaltite_core::parse::Parse>::match_scoped'2 
+  781,519,112 ( 2.86%)  ???:<cobaltite_core::trees::Tree>::children 
+  754,162,217 ( 2.76%)  ???:<cobaltite_core::parse::Parse>::matches'2 
+  690,373,686 ( 2.52%)  ./malloc/./malloc/malloc.c:free 
+  656,775,963 ( 2.40%)  ???:<alloc::raw_vec::RawVecInner>::deallocate 
+  625,693,838 ( 2.29%)  ./malloc/./malloc/malloc.c:_int_malloc 
+  489,493,362 ( 1.79%)  ???:<core::iter::adapters::chain::Chain<core::iter::adapters::flatten::FlatMap<core::option::Iter<alloc::rc::Rc<>>, core::iter::adapters::copied::
+  488,497,794 ( 1.78%)  ???:<cobaltite_core::parse::Parse>::is_keyword 
+  441,231,752 ( 1.61%)  ???:cobaltite_semantics::syntax::is_unit 
+  438,157,428 ( 1.60%)  ???:<cobaltite_core::parse::Parse>::push_frame 
+  423,004,520 ( 1.55%)  ???:<cobaltite_core::parse::Parse>::accepts'2 
+  405,617,901 ( 1.48%)  ???:<cobaltite_core::parse::Parse>::pop_frame 
+  371,880,307 ( 1.36%)  ???:<cobaltite_core::starts::ChoiceTable>::next 
+  340,576,028 ( 1.24%)  ???:<cobaltite_core::parse::Parse>::holding_push 
+  331,723,253 ( 1.21%)  ???:<cobaltite_core::parse::Parse>::holding_pop 
+  325,281,495 ( 1.19%)  ???:<hashbrown::map::HashMap<alloc::sync::Arc<str>, (), core::hash::BuildHasherDefault<cobaltite_core::util::FastHasher>>>::contains_key::<str> 
+  305,925,099 ( 1.12%)  ???:<std::collections::hash::map::HashMap<alloc::sync::Arc<str>, alloc::vec::Vec<usize>, core::hash::BuildHasherDefault<cobaltite_core::util::Fast
+  279,614,898 ( 1.02%)  ./string/../sysdeps/x86_64/multiarch/memmove-vec-unaligned-erms.S:__memcpy_avx_unaligned_erms 
+  271,217,934 ( 0.99%)  ./malloc/./malloc/arena.c:free
+  254,239,707 ( 0.93%)  ???:cobaltite_semantics::build::part'2 
+  248,877,795 ( 0.91%)  ???:<cobaltite_core::data::Data as core::clone::Clone>::clone 
+  246,227,733 ( 0.90%)  ???:<cobaltite_core::parse::Parse>::bookmark 
+  237,999,908 ( 0.87%)  ???:<alloc::vec::into_iter::IntoIter<alloc::rc::Rc<cobaltite_core::trees::Tree>> as core::ops::drop::Drop>::drop 
+  227,606,052 ( 0.83%)  ???:<alloc::vec::Vec<alloc::rc::Rc<cobaltite_core::trees::Tree>> as core::ops::drop::Drop>::drop 
+  222,033,924 ( 0.81%)  ???:__rustc::__rdl_alloc 
+  221,705,496 ( 0.81%)  ???:core::ptr::drop_glue::<cobaltite_core::data::Data> 
+  215,035,444 ( 0.79%)  ???:<core::str::pattern::MultiCharEqSearcher<<char>::is_whitespace> as core::str::pattern::Searcher>::next 
+  205,532,694 ( 0.75%)  ???:<cobaltite_core::parse::Parse>::look_ahead 
+  194,214,472 ( 0.71%)  ???:<cobaltite_core::parse::Parse>::rewind 
+  190,641,714 ( 0.70%)  ???:cobaltite_semantics::syntax::all_below'2 
+  183,970,236 ( 0.67%)  ./string/../sysdeps/x86_64/multiarch/memcmp-avx2-movbe.S:__memcmp_avx2_movbe 
+  182,558,757 ( 0.67%)  ???:<alloc::vec::Vec<usize>>::extend_desugared::<core::iter::adapters::chain::Chain<core::iter::adapters::flatten::FlatMap<core::option::Iter<allo
+  181,908,746 ( 0.66%)  ???:<cobaltite_core::parse::Parse>::rewind_to 
+  173,068,301 ( 0.63%)  ???:<str>::trim_matches::<<char>::is_whitespace> 
+  166,840,167 ( 0.61%)  ???:<cobaltite_core::parse::Parse>::node_name 
+  158,136,310 ( 0.58%)  ???:<cobaltite_core::parse::Parse>::seen_from_here 
+  155,598,552 ( 0.57%)  ???:<cobaltite_core::kept::Items as cobaltite_core::sources::Source>::unshift 
+  143,653,838 ( 0.52%)  ???:<cobaltite_core::parse::Parse>::rules_out 
+  143,572,781 ( 0.52%)  ./malloc/./malloc/malloc.c:realloc 
+== top 08
+29,010,632,339 (100.0%)  PROGRAM TOTALS
+1,786,944,875 ( 6.16%)  ./malloc/./malloc/malloc.c:_int_free 
+1,640,946,662 ( 5.66%)  ???:<alloc::vec::Vec<alloc::rc::Rc<cobaltite_core::trees::Tree>> as core::clone::Clone>::clone 
+1,390,497,288 ( 4.79%)  ???:<cobaltite_core::trees::Tree>::is_node_named 
+1,199,664,977 ( 4.14%)  ./malloc/./malloc/malloc.c:malloc 
+  956,513,692 ( 3.30%)  ???:<alloc::raw_vec::RawVecInner>::try_allocate_in 
+  838,260,280 ( 2.89%)  ???:<cobaltite_core::trees::Tree>::children 
+  800,604,018 ( 2.76%)  ???:<cobaltite_core::parse::Parse>::match_scoped'2 
+  754,162,217 ( 2.60%)  ???:<cobaltite_core::parse::Parse>::matches'2 
+  749,987,086 ( 2.59%)  ./malloc/./malloc/malloc.c:free 
+  728,964,366 ( 2.51%)  ???:<alloc::raw_vec::RawVecInner>::deallocate 
+  659,310,740 ( 2.27%)  ./malloc/./malloc/malloc.c:_int_malloc 
+  489,493,362 ( 1.69%)  ???:<core::iter::adapters::chain::Chain<core::iter::adapters::flatten::FlatMap<core::option::Iter<alloc::rc::Rc<>>, core::iter::adapters::copied::
+  488,497,794 ( 1.68%)  ???:<cobaltite_core::parse::Parse>::is_keyword 
+  441,231,590 ( 1.52%)  ???:cobaltite_semantics::syntax::is_unit 
+  438,157,428 ( 1.51%)  ???:<cobaltite_core::parse::Parse>::push_frame 
+  423,004,520 ( 1.46%)  ???:<cobaltite_core::parse::Parse>::accepts'2 
+  405,617,901 ( 1.40%)  ???:<cobaltite_core::parse::Parse>::pop_frame 
+  371,880,307 ( 1.28%)  ???:<cobaltite_core::starts::ChoiceTable>::next 
+  340,576,028 ( 1.17%)  ???:<cobaltite_core::parse::Parse>::holding_push 
+  331,723,253 ( 1.14%)  ???:<cobaltite_core::parse::Parse>::holding_pop 
+  325,281,495 ( 1.12%)  ???:<hashbrown::map::HashMap<alloc::sync::Arc<str>, (), core::hash::BuildHasherDefault<cobaltite_core::util::FastHasher>>>::contains_key::<str> 
+  305,925,099 ( 1.05%)  ???:<std::collections::hash::map::HashMap<alloc::sync::Arc<str>, alloc::vec::Vec<usize>, core::hash::BuildHasherDefault<cobaltite_core::util::Fast
+  294,637,484 ( 1.02%)  ./malloc/./malloc/arena.c:free
+  293,352,984 ( 1.01%)  ./string/../sysdeps/x86_64/multiarch/memmove-vec-unaligned-erms.S:__memcpy_avx_unaligned_erms 
+  260,545,796 ( 0.90%)  ???:<core::str::pattern::MultiCharEqSearcher<<char>::is_whitespace> as core::str::pattern::Searcher>::next 
+  258,919,421 ( 0.89%)  ???:<alloc::vec::into_iter::IntoIter<alloc::rc::Rc<cobaltite_core::trees::Tree>> as core::ops::drop::Drop>::drop 
+  255,930,682 ( 0.88%)  ???:<alloc::vec::Vec<alloc::rc::Rc<cobaltite_core::trees::Tree>> as core::ops::drop::Drop>::drop 
+  254,239,594 ( 0.88%)  ???:cobaltite_semantics::build::part'2 
+  248,877,795 ( 0.86%)  ???:<cobaltite_core::data::Data as core::clone::Clone>::clone 
+  246,227,733 ( 0.85%)  ???:<cobaltite_core::parse::Parse>::bookmark 
+  241,195,374 ( 0.83%)  ???:__rustc::__rdl_alloc 
+  221,705,496 ( 0.76%)  ???:core::ptr::drop_glue::<cobaltite_core::data::Data> 
+  210,706,433 ( 0.73%)  ???:<str>::trim_matches::<<char>::is_whitespace> 
+  205,532,694 ( 0.71%)  ???:<cobaltite_core::parse::Parse>::look_ahead 
+  201,878,154 ( 0.70%)  ./string/../sysdeps/x86_64/multiarch/memcmp-avx2-movbe.S:__memcmp_avx2_movbe 
+  194,214,472 ( 0.67%)  ???:<cobaltite_core::parse::Parse>::rewind 
+  190,641,714 ( 0.66%)  ???:cobaltite_semantics::syntax::all_below'2 
+  182,558,757 ( 0.63%)  ???:<alloc::vec::Vec<usize>>::extend_desugared::<core::iter::adapters::chain::Chain<core::iter::adapters::flatten::FlatMap<core::option::Iter<allo
+  181,908,746 ( 0.63%)  ???:<cobaltite_core::parse::Parse>::rewind_to 
+  170,475,823 ( 0.59%)  ???:<cobaltite_core::trees::Tree>::child_named 
+  166,840,167 ( 0.58%)  ???:<cobaltite_core::parse::Parse>::node_name 
+  164,687,137 ( 0.57%)  ./malloc/./malloc/malloc.c:realloc 
+  159,088,086 ( 0.55%)  ???:<alloc::raw_vec::RawVecInner>::finish_grow 
+  155,598,552 ( 0.54%)  ???:<cobaltite_core::kept::Items as cobaltite_core::sources::Source>::unshift 
+pool-run: sccache: Compile requests 1200 Cache hits 651 Cache misses 245 Non-cacheable calls 264 

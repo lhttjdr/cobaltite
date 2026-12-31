@@ -50,3 +50,5 @@ question	a remedy in a message is tried in its most literal way for each form	ro
 question	a refusal stands before anything runs, also in a statement which is never reached	the refusals come from lowering and semantics: differs asks for no output; the stops of EVALUATE are at the run, as the rows say
 question	the item belongs to a third unit; a condition-name below the parameter; INVOKE	rows 453 (COND), 454 (S as owner, INVOKE)
 question	one item twice, a group, a redefinition, LINKAGE	rows 446 (V, G), 447 (I2), 448
+refusal	the reference modifier behind the function itself, DISPLAY BUMPX (X) (K:1) behind BUMPX (X K); way out MOVE BUMPX (X) TO A, A (K:1) shows C	crates/cobaltite-ir/src/activations.rs:432; row MUF-454; selfcheck/T1339-logs/tests.log
+question	would the output of a row be the same if the statement stored nothing: asked of every program of 446 and on; 447 (two), 449, 453 (Z, and J of the ways out), 454 (REMAINDER J, and J of the ways out) corrected	apps/cobaltite-cli/tests/user_function_cases.rs:2745, apps/cobaltite-cli/tests/user_function_cases.rs:2900; selfcheck/T1339-logs/tests.log
