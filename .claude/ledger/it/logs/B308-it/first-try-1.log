@@ -1,0 +1,94 @@
+pool-run: took i-0642e5c8a49b7d09c: emptiest of 1: load 30 of 96, 3 runs
+pool-run: b308des starts from the build of none
+    Finished `dev` profile [optimized] target(s) in 1m 13s
+EQUAL 343-debug r exit=0 out='END\n'
+EQUAL 343-debug c exit=0 out='END\n'
+EQUAL 343-debug J exit=0 out='END\n'
+EQUAL 343-debug K exit=0
+DIFF  343-debug k exit=0
+      ! FIL003 at [('/tmp/it308-3958813/343-debug/k/M.cbl', 15), ('/tmp/it308-3958813/343-debug/k/M.cbl', 18)], expected [('M.cbl', 15), ('M.cbl', 18)]
+      err: 
+DIFF  343-debug L exit=1
+      ! FIL003 at [('/tmp/it308-3958813/343-debug/L/M.cbl', 15), ('/tmp/it308-3958813/343-debug/L/M.cbl', 18)], expected [('M.cbl', 15), ('M.cbl', 18)]
+      err: 
+EQUAL 343-debug G exit=0
+EQUAL 343-debug F exit=0
+EQUAL 343-plain r exit=0 out='END\n'
+EQUAL 343-plain c exit=0 out='END\n'
+EQUAL 343-plain J exit=0 out='END\n'
+EQUAL 343-plain K exit=0
+EQUAL 343-plain k exit=0
+EQUAL 343-plain L exit=0
+EQUAL 343-plain G exit=0
+EQUAL 344-mixed r exit=0 out='END\n'
+EQUAL 344-mixed c exit=0 out='END\n'
+EQUAL 344-mixed J exit=0 out='END\n'
+DIFF  344-mixed k exit=0
+      ! FIL003 at [('/tmp/it308-3958813/344-mixed/k/M.cbl', 18), ('/tmp/it308-3958813/344-mixed/k/M.cbl', 22)], expected [('M.cbl', 18), ('M.cbl', 22)]
+      err: 
+EQUAL 344-plain r exit=0 out='END\n'
+EQUAL 344-plain c exit=0 out='END\n'
+EQUAL 344-plain J exit=0 out='END\n'
+EQUAL 344-plain k exit=0
+EQUAL 345-fixed r exit=0 out='END\n'
+EQUAL 345-fixed c exit=0 out='END\n'
+EQUAL 345-fixed J exit=0 out='END\n'
+EQUAL 345-fixed K exit=0
+EQUAL 345-fixed k exit=0
+EQUAL 345-fixed G exit=0
+EQUAL 345-varying r exit=3 out=''
+EQUAL 345-varying c exit=3 out=''
+DIFF  345-varying J exit=1 out=''
+      ! not told: writing without ADVANCING to the EXTERNAL file F, which another program writes with ADVANCING
+      err: [java] ORDERS.cbl:6:19: not supported in Java: the EXTERNAL file F, as whether it is written with ADVANCING is not the same in all programs (UFI052 unspecified.files.external-advancing-in-one-program, unknown: what a WRITE without ADVANCING puts into an EXTERNAL record sequential file which another program of the run unit writes with ADVANCING, where not each of them describes it with fixed format or it is on no file on disk is not settled by the manuals (searched: docs/evidence/micro-focus.md#mf-external-advancing: HRLHLHPDFC0E of Enterprise Developer 7.0 tells what a WRITE without the phrase does to a line sequential file, to a list device and to records of fixed length only, and HRLHLHPDF
+EQUAL 345-varying k exit=0
+EQUAL 346 r exit=0 out='END\n'
+EQUAL 346 c exit=0 out='END\n'
+EQUAL 346 J exit=1 out=''
+EQUAL 346 K exit=1
+DIFF  346 k exit=0
+      ! FIL003 at [('/tmp/it308-3958813/346/k/M.cbl', 26)], expected [('M.cbl', 26)]
+      err: 
+EQUAL 347 r exit=0 out='AABB\nLF\nend\n'
+EQUAL 347 c exit=0 out='AABB\nLF\nend\n'
+EQUAL 347 J exit=1 out=''
+EQUAL 348-checked r exit=3 out=''
+EQUAL 348-checked c exit=3 out=''
+EQUAL 348-checked J exit=3 out=''
+EQUAL 348-unchecked r exit=0 out='END\n'
+EQUAL 348-unchecked c exit=0 out='END\n'
+EQUAL 348-unchecked J exit=0 out='END\n'
+EQUAL 349-gc r exit=0 out='M 00\nBUSY 9065\nLISTED\n'
+EQUAL 349-gc c exit=0 out='M 00\nBUSY 9065\nLISTED\n'
+EQUAL 349-gc J exit=0 out='M 00\nBUSY 9065\nLISTED\n'
+EQUAL 349-iso1985 r exit=0 out='M 00\nBUSY 9065\nLISTED\n'
+EQUAL 349-iso1985 c exit=0 out='M 00\nBUSY 9065\nLISTED\n'
+EQUAL 349-iso1985 J exit=0 out='M 00\nBUSY 9065\nLISTED\n'
+EQUAL 349-ibm r exit=0 out='M 00\nBUSY 9065\nLISTED\n'
+EQUAL 349-ibm J exit=0 out='M 00\nBUSY 9065\nLISTED\n'
+EQUAL 350-IBM r exit=0 out='POST 00\n1new\n2new\n'
+EQUAL 350-IBM c exit=0 out='POST 00\n1new\n2new\n'
+EQUAL 350-IBM J exit=0 out='POST 00\n1new\n2new\n'
+EQUAL 350-IBM K exit=0
+EQUAL 350-GC r exit=0 out='POST 00\n1one\n2new\n'
+EQUAL 350-GC c exit=0 out='POST 00\n1one\n2new\n'
+EQUAL 350-GC J exit=0 out='POST 00\n1one\n2new\n'
+EQUAL 350-GC K exit=0
+EQUAL 350-GC B exit=0 out='POST 00\n1one\n2new\n'
+EQUAL 350-MF r exit=0 out='POST 9\n1one\n2new\n'
+EQUAL 350-MF c exit=0 out='POST 9\n1one\n2new\n'
+EQUAL 350-MF J exit=0 out='POST 9\n1one\n2new\n'
+EQUAL 350-MF K exit=0
+EQUAL 350-IBM-length r exit=0 out='POST 39\n1one\n2new\n'
+EQUAL 350-IBM-length c exit=0 out='POST 39\n1one\n2new\n'
+EQUAL 350-IBM-length J exit=0 out='POST 39\n1one\n2new\n'
+EQUAL 350-GC-length r exit=3 out=''
+EQUAL 350-GC-length c exit=3 out=''
+EQUAL 350-GC-length J exit=3 out=''
+EQUAL 351 r exit=0 out='00\n23 65535\n00 new\nnew\nNEW\n'
+EQUAL 351 c exit=0 out='00\n23 65535\n00 new\nnew\nNEW\n'
+EQUAL 351 J exit=0 out='00\n23 65535\n00 new\nnew\nNEW\n'
+EQUAL 351 K exit=0
+EQUAL 351 B exit=0 out='00\n23 65535\n00 new\nnew\nNEW\n'
+TOTAL 79 runs, judged 79, equal 74, different 5
+pool-run: sccache: Compile requests 189 Cache hits 136 Cache misses 6 Non-cacheable calls 42 

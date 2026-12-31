@@ -2,13 +2,13 @@
 id: T1309
 title: MF: MOVE of a pointer AS typedef is refused (valid)
 short: MF：MOVE 指针 AS 类型 被拒绝（合法写法）
-state: todo
+state: doing
 priority: high
 size: S
 estimate_h: 2
 owner: -
-worktree:
-branch:
+worktree: /home/demo/Workspaces/koopa-rs-t1309
+branch: t1309
 depends: []
 claims: []
 progress: 0

@@ -1,0 +1,116 @@
+pool-run: waiting, place 1: 1 machine ending too soon for a run of 20 minutes, 2 machines full, 1 machine held for trial-t1297
+pool-run: took i-0836dfa850d0363d1: emptiest of 1: load 0 of 96, 2 runs
+pool-run: b308des starts from the build of none
+    Finished `dev` profile [optimized] target(s) in 14.02s
+EQUAL 358-parts r exit=0 out='M\nYES\nNO\n0003 0003\n'
+EQUAL 358-parts c exit=0 out='M\nYES\nNO\n0003 0003\n'
+EQUAL 358-parts J exit=1 out=''
+EQUAL 358-parts K exit=1
+EQUAL 358-beside r exit=1 out=''
+EQUAL 358-beside c exit=1 out=''
+EQUAL 358-beside J exit=1 out=''
+EQUAL 358-before r exit=0 out='M\nNO\n0003 0003\n'
+EQUAL 358-before c exit=0 out='M\nNO\n0003 0003\n'
+EQUAL 358-before J exit=1 out=''
+EQUAL 358-argument r exit=1 out=''
+EQUAL 358-argument c exit=1 out=''
+EQUAL 358-argument J exit=1 out=''
+EQUAL 358-argument K exit=1
+EQUAL 358-copied r exit=0 out='M\nYES\n0005 0005\n'
+EQUAL 358-copied c exit=0 out='M\nYES\n0005 0005\n'
+EQUAL 358-copied J exit=1 out=''
+EQUAL 359 r exit=0 out='00024 00024\n00001\n00024 00024\n00001\n0012 00000\n'
+EQUAL 359 c exit=0 out='00024 00024\n00001\n00024 00024\n00001\n0012 00000\n'
+EQUAL 359 J exit=1 out=''
+EQUAL 360-checked r exit=3 out='NO\n'
+EQUAL 360-checked c exit=3 out='NO\n'
+EQUAL 360-checked J exit=1 out=''
+EQUAL 360-unchecked r exit=1 out=''
+EQUAL 360-unchecked c exit=1 out=''
+EQUAL 360-unchecked J exit=1 out=''
+EQUAL 363 r exit=0 out='YES\nNO\n-01\n'
+EQUAL 363 c exit=0 out='YES\nNO\n-01\n'
+EQUAL 363 J exit=1 out=''
+EQUAL 365 r exit=0 out='0003\n'
+EQUAL 365 c exit=0 out='0003\n'
+EQUAL 365 J exit=1 out=''
+EQUAL 365 k exit=0
+EQUAL 365 L exit=1
+EQUAL 365-inside r exit=1 out=''
+EQUAL 365-inside c exit=1 out=''
+EQUAL 365-inside J exit=1 out=''
+EQUAL 366 r exit=0 out='READ\n9 065\n'
+EQUAL 366 c exit=0 out='READ\n9 065\n'
+EQUAL 366 J exit=1 out=''
+EQUAL 367 r exit=0 out='1\n0\n'
+EQUAL 367 c exit=0 out='1\n0\n'
+EQUAL 367 J exit=1 out=''
+EQUAL 367 G exit=0
+EQUAL 368 r exit=0 out='0500\n'
+EQUAL 368 c exit=0 out='0500\n'
+EQUAL 368 J exit=0 out='0500\n'
+EQUAL 368 K exit=0
+EQUAL 368 k exit=0
+EQUAL 369 r exit=0 out='00 4new\n1one 2two 3old 4sum 10\n23\n1one 2two 4sum 10\n'
+EQUAL 369 c exit=0 out='00 4new\n1one 2two 3old 4sum 10\n23\n1one 2two 4sum 10\n'
+EQUAL 369 J exit=0 out='00 4new\n1one 2two 3old 4sum 10\n23\n1one 2two 4sum 10\n'
+EQUAL 369 K exit=0
+EQUAL 380-turn r exit=3 out='at 00005\n'
+EQUAL 380-turn c exit=3 out='at 00005\n'
+EQUAL 380-turn J exit=3 out='at 00005\n'
+EQUAL 380-again r exit=3 out='at 00005\n2 00001\n'
+EQUAL 380-again c exit=3 out='at 00005\n2 00001\n'
+EQUAL 380-again J exit=3 out='at 00005\n2 00001\n'
+EQUAL 381-one r exit=3 out=''
+EQUAL 381-one c exit=3 out=''
+EQUAL 381-one J exit=3 out=''
+EQUAL 381-three r exit=0 out='after\nE(1)\n'
+EQUAL 381-three c exit=0 out='after\nE(1)\n'
+EQUAL 381-three J exit=0 out='after\nE(1)\n'
+DIFF  382-left-out r exit=1 out=''
+      ! exit 1, expected 0
+      ! output '', expected 'NO\n'
+      err: M.cbl:33:25: not supported yet: the function SHOW can change the operand T4 beside it; MOVE its result to an item in a statement before, and use the item
+           
+DIFF  382-left-out c exit=1 out=''
+      ! exit 1, expected 0
+      ! output '', expected 'NO\n'
+      err: [compile] M.cbl:33:25: not supported yet: the function SHOW can change the operand T4 beside it; MOVE its result to an item in a statement before, and use the item
+           
+DIFF  382-left-out J exit=1 out=''
+      ! not told: not supported yet: the user function SHOW in Java
+      err: [java] M.cbl:33:25: not supported yet: the function SHOW can change the operand T4 beside it; MOVE its result to an item in a statement before, and use the item
+           
+DIFF  382-reached r exit=1 out=''
+      ! not told: T4 is used, but what is in it is not known
+      err: M.cbl:33:25: not supported yet: the function SHOW can change the operand T4 beside it; MOVE its result to an item in a statement before, and use the item
+           
+DIFF  382-reached c exit=1 out=''
+      ! not told: T4 is used, but what is in it is not known
+      err: [compile] M.cbl:33:25: not supported yet: the function SHOW can change the operand T4 beside it; MOVE its result to an item in a statement before, and use the item
+           
+DIFF  382-reached J exit=1 out=''
+      ! not told: not supported yet: the user function SHOW in Java
+      err: [java] M.cbl:33:25: not supported yet: the function SHOW can change the operand T4 beside it; MOVE its result to an item in a statement before, and use the item
+           
+EQUAL 383-short r exit=3 out='00 0003\n'
+EQUAL 383-short c exit=3 out='00 0003\n'
+EQUAL 383-short J exit=3 out='00 0003\n'
+EQUAL 383-long r exit=0 out='00 0007\n2 0007 0007\n'
+EQUAL 383-long c exit=0 out='00 0007\n2 0007 0007\n'
+EQUAL 383-long J exit=0 out='00 0007\n2 0007 0007\n'
+EQUAL 384-checked r exit=0 out='3 -00013\n3 -00001\nsize\n'
+EQUAL 384-checked c exit=0 out='3 -00013\n3 -00001\nsize\n'
+EQUAL 384-checked J exit=0 out='3 -00013\n3 -00001\nsize\n'
+EQUAL 384-unchecked r exit=0 out='3 -00013\n3 -00001\nsize\n'
+EQUAL 384-unchecked c exit=0 out='3 -00013\n3 -00001\nsize\n'
+EQUAL 384-unchecked J exit=0 out='3 -00013\n3 -00001\nsize\n'
+EQUAL 385 r exit=0 out='wxyz\nnew \nnew \n'
+EQUAL 385 c exit=0 out='wxyz\nnew \nnew \n'
+EQUAL 385 J exit=0 out='wxyz\nnew \nnew \n'
+EQUAL 385 K exit=0
+EQUAL 386 r exit=0 out=''
+EQUAL 386 c exit=0 out=''
+EQUAL 386 J exit=0 out=''
+TOTAL 90 runs, judged 90, equal 84, different 6
+pool-run: sccache: Compile requests 189 Cache hits 142 Cache misses 0 Non-cacheable calls 42 

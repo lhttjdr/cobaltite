@@ -1,38 +1,10 @@
-pool-run: took i-0642e5c8a49b7d09c (2 other runs there)
+pool-run: waiting, place 4: 1 machine drained, 1 machine full, 1 machine held for b308; before it: t1268-2b, t1156, t1268-2
+pool-run: waiting, place 3: 1 machine drained, 1 machine full, 1 machine held for b308; before it: t1156, t1268-2
+pool-run: waiting, place 4: 1 machine drained, 1 machine full, 1 machine held for b308; before it: b308des, t1156, t1268-2
+pool-run: waiting, place 2: 1 machine drained, 1 machine full, 1 machine held for b308; before it: t1268-2
+pool-run: took i-00c948de407cf26f3: emptiest of 1: load 71 of 96, 4 runs
 commit   ok        1 s
-text     ok        9 s
-check    ok       41 s
-clippy   ok       32 s
-rules    ok       15 s
-results  ok      170 s
-tests    ok      271 s
-
-precheck of 81c7597b2 against c377f0b92: ok (541 s)
-  commit ok, text ok, check ok, clippy ok, rules ok, results ok, tests ok
-  cargo test -p cobaltite-rules --test dialect_questions --test docs_contents --test manual_pages --test unspecified --test old_names --test design_cases --test every_form: 46 passed, 0 failed, 0 ignored (7 binaries)
-  run results: 54882 programs, 54525 of them in the list, 0 changed, 1 vary by the list, in 144 s
-  run results: left out, EXEC SQL, CICS or DL/I, which needs a description of the input: 58 GC, 3 HITACHI, 1 HITACHI64, 3827 IBM, 1139 MF, 2 MF:LEVEL-18, 1 MF:VC-12.0, 3 MF:VC-2.1, 2 MF:VC-2.3-U1, 5 MF:VC-2.3-U2, 3 RM
-  run results: left out, a dialect which is not known: 1 IBM:6.5, 7 MF:, 1 MF:2.4, 3 MF:COBOL-3.2 on Windows, 8 MF:LEVEL-, 3 MF:NE-3.1 on Windows, 28 MF:VC-2., 2 MF:VC-2.1, MF:VC-2.2, 1 MF:VC-2.3 --rules MF, 1 MF:VC-2.3-U2-HF07, 2 MF:VC-2.3-U2-HF07 is a patch which is not listed: it is taken as MF:VC-2.3-U2, the release before it., 1 MF:VC-4.0 --rules MF, 1 MF:VC-5.0 --rules MF
-  run results: left out, a dialect without rules: 168 ISO, 119 ISO:2002, 70 ISO:2014, 12 ISO:2023
-  run results: left out, a version whose storage rules are not known: 5 FUJITSU:11, 18 FUJITSU:11.1, 8 FUJITSU:12, 5 IBM:4.2, 1 IBM:5.1, 2 IBM:5.2, 5 IBM:6.1, 6 IBM:6.2, 3 IBM:6.3, 698 MF:COBOL-3.2, 14 MF:LEVEL-1, 690 MF:LEVEL-10, 111 MF:LEVEL-11, 317 MF:LEVEL-12, 48 MF:LEVEL-13, 31 MF:LEVEL-14, 65 MF:LEVEL-15, 166 MF:LEVEL-19, 8 MF:LEVEL-2, 68 MF:LEVEL-20, 57 MF:LEVEL-21, 49 MF:LEVEL-22, 23 MF:LEVEL-23, 7 MF:LEVEL-3, 2 MF:LEVEL-4, 9 MF:LEVEL-5, 12 MF:LEVEL-6, 50 MF:LEVEL-7, 37 MF:LEVEL-8, 658 MF:LEVEL-9, 50 MF:NE-3.0, 96 MF:NE-3.1, 40 MF:NE-4.0, 42 MF:NE-5.0, 67 MF:NE-5.1, 239 MF:OC-4.1, 167 MF:SX-2.0, 193 MF:SX-2.2, 29 MF:SX-4.0-SP1, 202 MF:SX-4.0-SP2, 133 MF:SX-5.0, 114 MF:VC-10.0, 275 MF:VC-3.0, 172 MF:VC-4.0, 177 MF:VC-5.0, 75 MF:VC-6.0, 8 MF:VC-7.0, 15 MF:VC-8.0, 141 MF:VC-9.0
-  run results: 21 programs of the list are in no test any more
-  run results: apps/cobaltite-cli/tests/guide_copybooks.rs::oldcopy_and_each_of_its_messages_hrcdrhcdir90_zzo1742953059363: 9 gone, 9 new, 13 programs before and 13 now: other texts
-  run results: apps/cobaltite-cli/tests/guide_copybooks.rs::the_messages_of_the_table_hrlhlhcomp02_hrcdrhcdir3g_hhbuchcomp0d: 6 gone, 6 new, 17 programs before and 17 now: other texts
-  run results: apps/cobaltite-cli/tests/guide_source_units.rs::the_copybook_of_the_guide_which_is_a_part_hrlhlhcomp02: 6 gone, 35 new, 13 programs before and 43 now: other texts
-  run results: apps/cobaltite-cli/tests/guide_copybooks.rs::a_copy_which_is_not_done_stops_the_program_hrlhlhcomp02_hrlhlhcomp03_hrcdrhcdir93: 3 gone, 3 new, 5 programs before and 5 now: other texts
-  run results: apps/cobaltite-cli/tests/guide_copybooks.rs::a_name_with_a_folder_hhbuchcomp0d: 3 gone, 3 new, 6 programs before and 6 now: other texts
-  run results: apps/cobaltite-cli/tests/guide_copybooks.rs::copydir_in_the_source_nge1742953117033: 3 gone, 3 new, 6 programs before and 6 now: other texts
-  run results: apps/cobaltite-cli/tests/guide_copybooks.rs::extensions_and_the_complete_project_hrcdrhcdir27: 3 gone, 3 new, 7 programs before and 7 now: other texts
-  run results: apps/cobaltite-cli/tests/guide_copybooks.rs::foldcopyname_for_some_folders_hrcdrhcdir3g: 3 gone, 3 new, 7 programs before and 7 now: other texts
-  run results: apps/cobaltite-cli/tests/guide_copybooks.rs::foldcopyname_in_each_place_hrcdrhcdir3g_hrcdrhcdirb7: 3 gone, 3 new, 6 programs before and 6 now: other texts
-  run results: apps/cobaltite-cli/tests/guide_source_units.rs::the_example_and_its_remedy: 3 gone, 3 new, 10 programs before and 10 now: other texts
-  run results: 10 lines on what is gone and new, by test, are in /home/ubuntu/t/tmp/run-results-by-test.txt
-  cargo test -p cobaltite-backend --lib: 4 passed, 0 failed, 0 ignored (1 binaries)
-  cargo test -p cobaltite-cli --test guide_source_units --test source_units: 72 passed, 0 failed, 0 ignored (2 binaries)
-  cargo test -p cobaltite-cobol --lib: 19 passed, 0 failed, 0 ignored (1 binaries)
-  cargo test -p cobaltite-core --lib: 80 passed, 0 failed, 0 ignored (1 binaries)
-  cargo test -p cobaltite-grammars --lib --test directives: 25 passed, 0 failed, 0 ignored (2 binaries)
-  cargo test -p cobaltite-lsp --test server: 34 passed, 0 failed, 0 ignored (1 binaries)
-  cargo test -p cobaltite-parser --lib: 14 passed, 0 failed, 0 ignored (1 binaries)
-  cargo test -p cobaltite-semantics --lib: 46 passed, 0 failed, 0 ignored (1 binaries)
-pool-run: sccache: Compile requests 1055 Cache hits 472 Cache misses 43 Non-cacheable calls 529 
+text     ok       11 s
+check    ok        1 s
+clippy   ok       30 s
+rules    ok       16 s

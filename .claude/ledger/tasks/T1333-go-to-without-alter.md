@@ -2,13 +2,13 @@
 id: T1333
 title: GO TO. without a name which no ALTER has set goes on without a word
 short: GO TO. 没有 ALTER 设置目标时悄悄继续
-state: todo
+state: doing
 priority: high
 size: S
 estimate_h: 1.5
 owner: -
-worktree:
-branch:
+worktree: /home/demo/Workspaces/koopa-rs-t1333
+branch: t1333
 depends: []
 claims: []
 progress: 0

@@ -7,8 +7,8 @@ priority: high
 size: S
 estimate_h: 1.5
 owner: -
-worktree: /home/demo/Workspaces/koopa-rs-t1317
-branch: t1317
+worktree: /home/demo/Workspaces/koopa-rs-t1318
+branch: t1318
 depends: []
 claims: []
 progress: 0
@@ -20,6 +20,8 @@ batch: -
 Found by T1298 (FILES-1371q, 1371u, branch t1298). ASSIGN to a literal or item 'stdout ' becomes a file of that name and z'stdout' stops at OPEN in Java, where run writes to the standard output. Look at every place where Java takes a file name (OPEN, DELETE FILE, CBL_ routines, SORT).
 
 ## Log
+
+- 2026-12-31 21:16 code of slice b in koopa-rs-t1318 (main with 307): constructor, 55 programs of FILES-1460 to 1489, guide, evidence, design written; the cut of LPT1 is only in t1298 (308), not on this tree.
 
 - 2026-12-31 20:44 design, after return 1: 8db33565f2, submitted: mv -n, the rule of Hitachi in the graph (GRF-154, tried on the tree of main), no N literal in GRF-148, the probe names FILES-1460. Slice b is unchanged. Guide: selfcheck/T1318-logs/guide.patch and guide-graph.patch.
 
@@ -38,6 +40,8 @@ Found by T1298 (FILES-1371q, 1371u, branch t1298). ASSIGN to a literal or item '
 
 - 2026-12-31 18:21 → 2026-12-31 18:40 task-investigator, study of T1317 and T1318 together
 - 2026-12-31 19:25 → 2026-12-31 20:18 internal-designer, design of T1317 and T1318 together
+
+- 2026-12-31 21:16 → (open) java engineer, code of slice b
 
 ## Result
 

@@ -1,0 +1,11 @@
+as_in_the_interpreter three_ways: 6 programs: 0 refused by run too, 6 compiled, 6 in Java, 0 differ, in 19 s
+only_numbers_used_before_they_are_set_are_areas three_ways: 1 programs: 0 refused by run too, 1 compiled, 1 in Java, 1 differ, in 24 s
+only_a_value_which_is_no_number_needs_an_area_hrlhlhpdf40r three_ways: 3 programs: 0 refused by run too, 3 compiled, 3 in Java, 0 differ, in 23 s
+behind_the_first_description_hrcdrhcdir2l three_ways: 22 programs: 1 refused by run too, 21 compiled, 21 in Java, 0 differ, in 20 s
+behind_a_record_which_a_subscript_reaches_hrcdrhcdir2l three_ways: 1 programs: 0 refused by run too, 1 compiled, 1 in Java, 0 differ, in 18 s
+behind_a_parameter_of_the_first_program_stays_spaces_hrcdrhcdir2l three_ways: 1 programs: 0 refused by run too, 1 compiled, 1 in Java, 0 differ, in 22 s
+a_zero_with_a_minus_sign_needs_an_area_hrlhlhdpf60rs005 three_ways: 6 programs: 0 refused by run too, 6 compiled, 6 in Java, 0 differ, in 19 s
+after_a_perform_only_what_may_be_unset_before_it three_ways: 1 programs: 0 refused by run too, 1 compiled, 1 in Java, 0 differ, in 20 s
+numbers_used_by_their_values_are_fields three_ways: 1 programs: 0 refused by run too, 1 compiled, 1 in Java, 0 differ, in 19 s
+by_value_again_after_cancel three_ways: 1 programs: 0 refused by run too, 1 compiled, 1 in Java, 0 differ, in 18 s
+occurrences_of_small_tables three_ways: 1 programs: 0 refused by run too, 1 compiled, 1 in Java, 0 differ, in 21 s

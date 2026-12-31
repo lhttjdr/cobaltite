@@ -2,13 +2,13 @@
 id: T1305
 title: MF: check --for tells no refusal of CHAIN USING whose parameter cannot be given
 short: MF：check 应提前说明 CHAIN USING 无法传参
-state: todo
+state: doing
 priority: high
 size: S
 estimate_h: 2
 owner: -
-worktree:
-branch:
+worktree: /home/demo/Workspaces/koopa-rs-t1333
+branch: t1333
 depends: [T1134]
 claims: []
 progress: 0

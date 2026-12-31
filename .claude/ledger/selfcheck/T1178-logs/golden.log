@@ -111,3 +111,26 @@ pool-run: took i-0642e5c8a49b7d09c: emptiest of 3: load 38 of 96, 3 runs
    Compiling cobaltite-description v0.1.0 (/home/ubuntu/src/crates/cobaltite-description)
    Compiling cobaltite-ir v0.1.0 (/home/ubuntu/src/crates/cobaltite-ir)
    Compiling cobaltite-backend v0.1.0 (/home/ubuntu/src/crates/cobaltite-backend)
+   Compiling cobaltite-interp v0.1.0 (/home/ubuntu/src/crates/cobaltite-interp)
+   Compiling cobaltite-java v0.1.0 (/home/ubuntu/src/crates/cobaltite-java)
+   Compiling cobaltite-native v0.1.0 (/home/ubuntu/src/crates/cobaltite-native)
+   Compiling cobaltite-llvm v0.1.0 (/home/ubuntu/src/crates/cobaltite-llvm)
+   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `release` profile [optimized + debuginfo] target(s) in 2m 31s
+  Executable tests/golden.rs (/home/ubuntu/t/release/build/cobaltite-cli/5bfc8ae3b8da8e9e/out/golden-5bfc8ae3b8da8e9e)
+    Blocking waiting for file lock on package cache
+    Finished `release` profile [optimized + debuginfo] target(s) in 0.21s
+     Running tests/golden.rs (/home/ubuntu/t/release/build/cobaltite-cli/5bfc8ae3b8da8e9e/out/golden-5bfc8ae3b8da8e9e)
+
+running 3 tests
+koopa.tsv: 1 of 1 files checked, 0 differ
+koopa_free.tsv: 1 of 1 files checked, 0 differ
+test koopa_samples ... ok
+cobol85.tsv: 510 of 510 files checked, 0 differ
+test cobol85 ... ok
+cobol85_pp.tsv: 459 of 459 files checked, 0 differ
+test cobol85_preprocessing ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 8.72s
+
+pool-run: sccache: Compile requests 157 Cache hits 96 Cache misses 23 Non-cacheable calls 32 
