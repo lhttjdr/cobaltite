@@ -662,7 +662,7 @@ B も使う場合、最初の `CALL` を `IF ADDRESS OF A = NULL` で調べる�
 - **`ON EXCEPTION` と `ON OVERFLOW`** は、その名前のプログラムがないときに句を実行し、`END-CHAIN` の後から続けます。このとき何も取り消されません。句がなければ実行は `CHAIN: there is no program NAME` で止まります。句があっても、他の拒否は実行を終えます。
 - **`PROCEDURE DIVISION CHAINING`** は `USING` と同じです（`HRLHLHDPF602`）。Micro Focus だけで受け付けます（規則 `chain`）。
 
-まだ実行せず、実行前または文のところで拒否するもの：識別子の `BY REFERENCE` 以外の `USING` の形（BY CONTENT、BY VALUE、字面、`OMITTED`、`ADDRESS OF`、ポインタ項目）、項目の中の名前と `USING` の併用、ヘッダの仮引数と違う個数のオペランド、`RETURNING` のある対象、CICS 用のプログラムでの `CHAIN`、`EXTERNAL` のレコードやファイルまたは `EXEC SQL` を含む実行での `CHAIN`、`cobaltite test` での `CHAIN`、別のプログラムの中のプログラムでの `CHAIN`。
+まだ実行せず、実行前または文のところで拒否するもの（メッセージは `not supported: …` で始まる）：識別子の `BY REFERENCE` 以外の `USING` の形（BY CONTENT、BY VALUE、字面、`OMITTED`、`ADDRESS OF`、ポインタ項目）、項目の中の名前と `USING` の併用、ヘッダの仮引数と違う個数のオペランド、CICS 用のプログラムでの `CHAIN`、`EXTERNAL` のレコードやファイルまたは `EXEC SQL` を含む実行での `CHAIN`、`cobaltite test` での `CHAIN`、別のプログラムの中のプログラムでの `CHAIN`。ヘッダに `RETURNING` のある対象は、その形がまだでないからではなく、ヘッダのページが禁じているので拒否されます。
 
 次の例は `cobaltite run --dialect MF --format FREE chain.cbl` で、コンパイルしたプログラムでも同じく `M ABC after` を表示します：
 
@@ -692,8 +692,9 @@ END PROGRAM S.
 
 拒否のメッセージ（実行が表示するとおり）：
 
-- プログラム `M` の `CHAIN "M"`：`not supported: CHAIN of M: the program which CHAIN passes control to can be any program except itself (HRLHLHPDF806)`。
+- プログラム `M` の `CHAIN "M"`：`CHAIN of M: the program which CHAIN passes control to can be any program except itself (HRLHLHPDF806)`。
 - `CHAIN "S" USING BY CONTENT X`：`not supported: CHAIN USING BY CONTENT is not yet executed: CHAIN USING takes identifiers BY REFERENCE here`。
 - `CHAIN N USING X`（`N` は項目）：`not supported: CHAIN of a name in an item with USING is not yet executed`。
 - `EXTERNAL` のレコードかファイルがある実行：`not supported: CHAIN in a run with EXTERNAL data or files is not yet executed: HRLHLHPDF805 and HRLHLHPDF806 do not tell whether EXTERNAL data is kept and EXTERNAL files stay open`。
+- `CHAIN "S"` で `S` のヘッダに `RETURNING` がある：`S gives back R with RETURNING, so it has to be called by another program`。
 - Java：`not supported in Java: CHAIN is not executed yet`。

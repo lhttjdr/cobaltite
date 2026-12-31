@@ -23948,3 +23948,130 @@ display "sub" goback.
 end program sub.
 --- out
 sub
+
+=== calls-1865 ch-trunc-item: MF TRUNCCALLNAME"8": CHAIN of an item whose first 8 characters are the name of a program: the item is cut as CALL cuts it (HRCDRHCDIR99)
+--- status 0 dialect MF run yes compiled yes java no
+--- not yet (java) not supported in Java: CHAIN is not executed yet
+$set trunccallname"8"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic x(12) value "ABCDEFGHIJ".
+procedure division.
+chain n.
+end program M.
+identification division.
+program-id. ABCDEFGH.
+data division.
+procedure division.
+display "cut" goback.
+end program ABCDEFGH.
+--- out
+cut
+
+=== calls-1866 ch-trunc-item-long: MF TRUNCCALLNAME"8": CHAIN of an item when a program of the source is longer than 8: refused before the run as CALL of an item does (HRCDRHCDIR99)
+--- status stops dialect MF run yes compiled yes java yes
+$set trunccallname"8"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic x(12) value "ABCDEFGHIJ".
+procedure division.
+chain n.
+end program M.
+identification division.
+program-id. ABCDEFGHIJ.
+data division.
+procedure division.
+goback.
+end program ABCDEFGHIJ.
+--- out
+--- told
+not supported: CHAIN of a name in N with TRUNCCALLNAME"8", as it is not known whether the names of programs in the same source are cut as well, and ABCDEFGHIJ is in the same source
+
+=== calls-1867 ch-identifierlen-item: MF IDENTIFIERLEN"8": CHAIN of an item which can have the word of a PROGRAM-ID cut by IDENTIFIERLEN: refused before the run as CALL of an item does (GUID-E0DE015B HRCDRHCDIR99 HRLHLHPDF902)
+--- status stops dialect MF run yes compiled yes java yes
+$set identifierlen"8"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic x(12) value "ABCDEFGHIJ".
+procedure division.
+chain n.
+end program M.
+identification division.
+program-id. ABCDEFGHIJ.
+data division.
+procedure division.
+goback.
+end program ABCDEFGHIJ.
+--- out
+--- told
+not supported: CHAIN of a name in N, which can have ABCDEFGHIJ, the word of PROGRAM-ID which IDENTIFIERLEN"8" cuts to ABCDEFGH (GUID-E0DE015B), while this name is not cut (HRCDRHCDIR99): the system then looks for a file with that name (HRLHLHPDF902), which is not known here
+
+=== calls-1868 ch-several-entries: CHAIN of a name which is two ENTRY points of programs: refused before the run with the several entry points message (HRLHLHPDF806)
+--- status stops dialect MF run yes compiled yes java yes
+identification division.
+program-id. M.
+data division.
+procedure division.
+chain "E".
+end program M.
+identification division.
+program-id. P.
+data division.
+procedure division.
+goback.
+entry "X".
+goback.
+end program P.
+identification division.
+program-id. Q.
+data division.
+procedure division.
+goback.
+entry "E".
+goback.
+end program Q.
+identification division.
+program-id. R.
+data division.
+procedure division.
+goback.
+entry "E".
+goback.
+end program R.
+--- out
+--- told
+there are several entry points E
+
+=== calls-1869 ch-entry-among: CHAIN of an ENTRY point name which another program has as a different ENTRY: the program with that entry is named (HRLHLHPDF806)
+--- status stops dialect MF run yes compiled yes java yes
+identification division.
+program-id. M.
+data division.
+procedure division.
+chain "E".
+end program M.
+identification division.
+program-id. P.
+data division.
+procedure division.
+goback.
+entry "X".
+goback.
+end program P.
+identification division.
+program-id. Q.
+data division.
+procedure division.
+goback.
+entry "E".
+goback.
+end program Q.
+--- out
+--- told
+CHAIN of E: E is an entry point of Q, and the name of a chained program is that of its PROGRAM-ID paragraph (HRLHLHPDF806)

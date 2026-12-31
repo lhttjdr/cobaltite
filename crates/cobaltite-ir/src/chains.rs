@@ -80,10 +80,8 @@ pub fn lowering_refused(programs: &[Program]) -> Vec<(usize, Position, String)> 
                         break;
                     }
                     Finding::SeveralEntries => {
-                        if let Some(id) = programs.iter().position(|q| q.parent.is_none() && !q.entries.is_empty()) {
-                            text = Some(cobaltite_runtime::statements::chain_entry(&name, &programs[id].name));
-                            break;
-                        }
+                        text = Some(cobaltite_runtime::programs::several_entries(&name));
+                        break;
                     }
                     Finding::Program(_) | Finding::Nothing | Finding::SeveralPrograms => {}
                 }

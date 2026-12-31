@@ -650,7 +650,7 @@ Not affected: a mnemonic name of a call convention before the name of the progra
 - **`ON EXCEPTION` and `ON OVERFLOW`** run their phrase when no program has the name, and execution continues after `END-CHAIN`; nothing is cancelled then. Without the phrase the run stops with `CHAIN: there is no program NAME`. Every other refusal ends the run even with the phrase written.
 - **`PROCEDURE DIVISION CHAINING`** is equivalent to `USING` (`HRLHLHDPF602`) and is accepted only for Micro Focus (the rule `chain`).
 
-Not yet executed, refused before the run or at the statement: `USING` forms other than identifiers `BY REFERENCE` (BY CONTENT, BY VALUE, literals, `OMITTED`, `ADDRESS OF`, pointer items), a name in an item together with `USING`, a number of operands different from the parameters of the header, a target with `RETURNING`, `CHAIN` in a program for CICS, in a run with `EXTERNAL` records or files or `EXEC SQL`, in `cobaltite test`, and in a program inside another.
+Not yet executed, refused before the run or at the statement, with `not supported: …`: `USING` forms other than identifiers `BY REFERENCE` (BY CONTENT, BY VALUE, literals, `OMITTED`, `ADDRESS OF`, pointer items), a name in an item together with `USING`, a number of operands different from the parameters of the header, `CHAIN` in a program for CICS, in a run with `EXTERNAL` records or files or `EXEC SQL`, in `cobaltite test`, and in a program inside another. A target whose header has `RETURNING` is refused as the page of the header forbids it, and not as a form not done yet.
 
 The example displays `M ABC after` with `cobaltite run --dialect MF --format FREE chain.cbl`, and also as a compiled program:
 
@@ -680,8 +680,9 @@ END PROGRAM S.
 
 Refusals, with the words which the run prints:
 
-- `CHAIN "M"` in program `M`: `not supported: CHAIN of M: the program which CHAIN passes control to can be any program except itself (HRLHLHPDF806)`.
+- `CHAIN "M"` in program `M`: `CHAIN of M: the program which CHAIN passes control to can be any program except itself (HRLHLHPDF806)`.
 - `CHAIN "S" USING BY CONTENT X`: `not supported: CHAIN USING BY CONTENT is not yet executed: CHAIN USING takes identifiers BY REFERENCE here`.
 - `CHAIN N USING X`, where `N` is an item: `not supported: CHAIN of a name in an item with USING is not yet executed`.
 - a run with an `EXTERNAL` record or file: `not supported: CHAIN in a run with EXTERNAL data or files is not yet executed: HRLHLHPDF805 and HRLHLHPDF806 do not tell whether EXTERNAL data is kept and EXTERNAL files stay open`.
+- `CHAIN "S"` where the header of `S` has `RETURNING`: `S gives back R with RETURNING, so it has to be called by another program`.
 - Java: `not supported in Java: CHAIN is not executed yet`.

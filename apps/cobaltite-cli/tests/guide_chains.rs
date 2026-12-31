@@ -1,9 +1,9 @@
-//! The example and the quoted messages of the user guide on CHAIN (docs/using/calls.md, the same in the three languages):
-//! the COBOL text is written out as it is there, run with `cobaltite run` and as a compiled program, and its output and
-//! the messages are those of the guide.
+//! The example and the quoted refusals of the user guide on CHAIN (docs/using/calls.md, the same in the three languages):
+//! the COBOL texts are written out as they are there, run with `cobaltite run`, compiled and (for the Java message) given to
+//! `cobaltite java`, and what they display and tell is that of the guide.
 
 use std::path::PathBuf;
-use std::process::Command;
+use std::process::{Command, Output};
 
 const PAGES: [(&str, &str); 3] = [
     ("english", include_str!("../../../docs/using/calls.md")),
@@ -22,12 +22,55 @@ fn example(page: &str) -> String {
     panic!("no cobol example of CHAIN in the page");
 }
 
-const MESSAGES: [&str; 5] = [
-    "not supported: CHAIN of M: the program which CHAIN passes control to can be any program except itself (HRLHLHPDF806)",
-    "not supported: CHAIN USING BY CONTENT is not yet executed: CHAIN USING takes identifiers BY REFERENCE here",
-    "not supported: CHAIN of a name in an item with USING is not yet executed",
-    "not supported: CHAIN in a run with EXTERNAL data or files is not yet executed: HRLHLHPDF805 and HRLHLHPDF806 do not tell whether EXTERNAL data is kept and EXTERNAL files stay open",
-    "not supported in Java: CHAIN is not executed yet",
+fn cobaltite(args: &[&str], folder: &std::path::Path) -> Output {
+    Command::new(env!("CARGO_BIN_EXE_cobaltite")).args(args).current_dir(folder).output().unwrap()
+}
+
+fn failed_with(out: &Output, message: &str) -> bool {
+    !out.status.success() && String::from_utf8_lossy(&out.stderr).contains(message)
+}
+
+enum Refusal {
+    /// Refused by lowering: `run` and `compile` tell the message.
+    Lowering,
+    /// Compiles, and the program stops at the CHAIN statement with the message.
+    Stops,
+    /// Run executes it; `java` refuses it with the message.
+    Java,
+}
+
+struct Quoted {
+    message: &'static str,
+    source: &'static str,
+    kind: Refusal,
+}
+
+const SELF: &str = "IDENTIFICATION DIVISION.\nPROGRAM-ID. M.\nPROCEDURE DIVISION.\n    CHAIN \"M\".\nEND PROGRAM M.\n";
+const CONTENT: &str = "IDENTIFICATION DIVISION.\nPROGRAM-ID. M.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 X PIC X(3) VALUE \"abc\".\nPROCEDURE DIVISION.\n    CHAIN \"S\" USING BY CONTENT X.\nEND PROGRAM M.\n";
+const ITEM_USING: &str = "IDENTIFICATION DIVISION.\nPROGRAM-ID. M.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 N PIC X(4) VALUE \"S\".\n01 X PIC X(3) VALUE \"abc\".\nPROCEDURE DIVISION.\n    CHAIN N USING X.\nEND PROGRAM M.\n";
+const EXTERNAL: &str = "IDENTIFICATION DIVISION.\nPROGRAM-ID. M.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\nSELECT F ASSIGN TO \"f.dat\" ORGANIZATION LINE SEQUENTIAL.\nDATA DIVISION.\nFILE SECTION.\nFD F EXTERNAL.\n01 FR PIC X.\nWORKING-STORAGE SECTION.\n01 E PIC X EXTERNAL.\nPROCEDURE DIVISION.\n    CHAIN \"S\".\nEND PROGRAM M.\nIDENTIFICATION DIVISION.\nPROGRAM-ID. S.\nPROCEDURE DIVISION.\n    GOBACK.\nEND PROGRAM S.\n";
+const RETURNING: &str = "IDENTIFICATION DIVISION.\nPROGRAM-ID. M.\nPROCEDURE DIVISION.\n    CHAIN \"S\".\nEND PROGRAM M.\nIDENTIFICATION DIVISION.\nPROGRAM-ID. S.\nDATA DIVISION.\nLINKAGE SECTION.\n01 R PIC S9(9) COMP-5.\nPROCEDURE DIVISION RETURNING R.\n    MOVE 8 TO R\n    GOBACK.\nEND PROGRAM S.\n";
+const JAVA: &str = "IDENTIFICATION DIVISION.\nPROGRAM-ID. M.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 X PIC X(3) VALUE \"abc\".\nPROCEDURE DIVISION.\n    CHAIN \"S\" USING X.\nEND PROGRAM M.\nIDENTIFICATION DIVISION.\nPROGRAM-ID. S.\nDATA DIVISION.\nLINKAGE SECTION.\n01 A PIC X(3).\nPROCEDURE DIVISION USING A.\n    DISPLAY A\n    GOBACK.\nEND PROGRAM S.\n";
+
+const QUOTED: [Quoted; 6] = [
+    Quoted { message: "CHAIN of M: the program which CHAIN passes control to can be any program except itself (HRLHLHPDF806)", source: SELF, kind: Refusal::Lowering },
+    Quoted {
+        message: "not supported: CHAIN USING BY CONTENT is not yet executed: CHAIN USING takes identifiers BY REFERENCE here",
+        source: CONTENT,
+        kind: Refusal::Lowering,
+    },
+    Quoted {
+        message: "not supported: CHAIN of a name in an item with USING is not yet executed",
+        source: ITEM_USING,
+        kind: Refusal::Lowering,
+    },
+    Quoted {
+        message: "not supported: CHAIN in a run with EXTERNAL data or files is not yet executed: HRLHLHPDF805 and HRLHLHPDF806 do not tell whether EXTERNAL data is kept and EXTERNAL files stay open",
+        source: EXTERNAL,
+        kind: Refusal::Lowering,
+    },
+    Quoted { message: "S gives back R with RETURNING, so it has to be called by another program", source: RETURNING, kind: Refusal::Stops },
+    Quoted { message: "not supported in Java: CHAIN is not executed yet", source: JAVA, kind: Refusal::Java },
 ];
 
 #[test]
@@ -36,19 +79,41 @@ fn the_example_of_the_page() {
     assert_eq!(examples[0], examples[1]);
     assert_eq!(examples[0], examples[2]);
     for (language, page) in PAGES {
-        for message in MESSAGES {
-            assert!(page.contains(message), "{language}: no {message}");
+        for q in &QUOTED {
+            assert!(page.contains(&format!("`{}`", q.message)), "{language}: no quoted `{}`", q.message);
         }
     }
     let dir = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("guide-chains-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
     std::fs::write(dir.join("chain.cbl"), &examples[0]).unwrap();
-    let run = Command::new(env!("CARGO_BIN_EXE_cobaltite")).args(["run", "--dialect", "MF", "--format", "FREE", "chain.cbl"]).current_dir(&dir).output().unwrap();
+    let run = cobaltite(&["run", "--dialect", "MF", "--format", "FREE", "chain.cbl"], &dir);
     assert_eq!((run.status.code(), String::from_utf8_lossy(&run.stdout).replace("\r\n", "\n")), (Some(0), "M ABC after\n".into()), "{}", String::from_utf8_lossy(&run.stderr));
-    let made = Command::new(env!("CARGO_BIN_EXE_cobaltite")).args(["compile", "--dialect", "MF", "--format", "FREE", "chain.cbl", "-o", "program"]).current_dir(&dir).output().unwrap();
+    let made = cobaltite(&["compile", "--dialect", "MF", "--format", "FREE", "chain.cbl", "-o", "program"], &dir);
     assert!(made.status.success(), "{}", String::from_utf8_lossy(&made.stderr));
     let compiled = Command::new(dir.join("program")).current_dir(&dir).output().unwrap();
     assert_eq!((compiled.status.code(), String::from_utf8_lossy(&compiled.stdout).replace("\r\n", "\n")), (Some(0), "M ABC after\n".into()), "{}", String::from_utf8_lossy(&compiled.stderr));
+    for q in &QUOTED {
+        std::fs::write(dir.join("q.cbl"), q.source).unwrap();
+        if matches!(q.kind, Refusal::Java) {
+            let run = cobaltite(&["run", "--dialect", "MF", "--format", "FREE", "q.cbl"], &dir);
+            assert_eq!((run.status.code(), String::from_utf8_lossy(&run.stdout).trim()), (Some(0), "abc"), "{}", String::from_utf8_lossy(&run.stderr));
+            let made = cobaltite(&["java", "--dialect", "MF", "--format", "FREE", "q.cbl", "-o", "classes"], &dir);
+            assert!(failed_with(&made, q.message), "java: {}", String::from_utf8_lossy(&made.stderr));
+            continue;
+        }
+        let run = cobaltite(&["run", "--dialect", "MF", "--format", "FREE", "q.cbl"], &dir);
+        assert!(failed_with(&run, q.message), "run: {} {}", String::from_utf8_lossy(&run.stdout), String::from_utf8_lossy(&run.stderr));
+        let made = cobaltite(&["compile", "--dialect", "MF", "--format", "FREE", "q.cbl", "-o", "qprog"], &dir);
+        match q.kind {
+            Refusal::Lowering => assert!(failed_with(&made, q.message), "compile: {}", String::from_utf8_lossy(&made.stderr)),
+            Refusal::Stops => {
+                assert!(made.status.success(), "compile: {}", String::from_utf8_lossy(&made.stderr));
+                let stopped = Command::new(dir.join("qprog")).current_dir(&dir).output().unwrap();
+                assert!(failed_with(&stopped, q.message), "compiled: {}", String::from_utf8_lossy(&stopped.stderr));
+            }
+            Refusal::Java => unreachable!(),
+        }
+    }
     let _ = std::fs::remove_dir_all(&dir);
 }

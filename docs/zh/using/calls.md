@@ -662,7 +662,7 @@ Berta,Berta
 - **`ON EXCEPTION` 与 `ON OVERFLOW`** 在没有该名字的程序时执行短语，随后在 `END-CHAIN` 之后继续，此时不取消任何程序。没有短语时，运行以 `CHAIN: there is no program NAME` 停止。即使写了短语，其他任何拒绝都会结束运行。
 - **`PROCEDURE DIVISION CHAINING`** 等价于 `USING`（`HRLHLHDPF602`），只对 Micro Focus 接受（规则 `chain`）。
 
-尚未执行，在运行前或在语句处被拒绝：标识符 `BY REFERENCE` 以外的 `USING` 形式（BY CONTENT、BY VALUE、字面量、`OMITTED`、`ADDRESS OF`、指针数据项），数据项中的名字加 `USING`，操作数个数与头部参数个数不同，带 `RETURNING` 的目标，在用于 CICS 的程序中、在含 `EXTERNAL` 记录或文件或 `EXEC SQL` 的运行中、在 `cobaltite test` 中、在另一个程序内部的程序中执行 `CHAIN`。
+尚未执行，在运行前或在语句处被拒绝（消息以 `not supported: …` 开头）：标识符 `BY REFERENCE` 以外的 `USING` 形式（BY CONTENT、BY VALUE、字面量、`OMITTED`、`ADDRESS OF`、指针数据项），数据项中的名字加 `USING`，操作数个数与头部参数个数不同，在用于 CICS 的程序中、在含 `EXTERNAL` 记录或文件或 `EXEC SQL` 的运行中、在 `cobaltite test` 中、在另一个程序内部的程序中执行 `CHAIN`。头部带 `RETURNING` 的目标按头部所在页被拒绝，不是因为该形式尚未实现。
 
 下面的例子用 `cobaltite run --dialect MF --format FREE chain.cbl` 运行，编译后运行也一样，输出 `M ABC after`：
 
@@ -692,8 +692,9 @@ END PROGRAM S.
 
 拒绝时的消息（运行打印的原话）：
 
-- 在程序 `M` 中 `CHAIN "M"`：`not supported: CHAIN of M: the program which CHAIN passes control to can be any program except itself (HRLHLHPDF806)`。
+- 在程序 `M` 中 `CHAIN "M"`：`CHAIN of M: the program which CHAIN passes control to can be any program except itself (HRLHLHPDF806)`。
 - `CHAIN "S" USING BY CONTENT X`：`not supported: CHAIN USING BY CONTENT is not yet executed: CHAIN USING takes identifiers BY REFERENCE here`。
 - `CHAIN N USING X`，其中 `N` 是数据项：`not supported: CHAIN of a name in an item with USING is not yet executed`。
 - 运行中有 `EXTERNAL` 记录或文件：`not supported: CHAIN in a run with EXTERNAL data or files is not yet executed: HRLHLHPDF805 and HRLHLHPDF806 do not tell whether EXTERNAL data is kept and EXTERNAL files stay open`。
+- `CHAIN "S"`，而 `S` 的头带 `RETURNING`：`S gives back R with RETURNING, so it has to be called by another program`。
 - Java：`not supported in Java: CHAIN is not executed yet`。

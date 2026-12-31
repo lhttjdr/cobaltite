@@ -872,17 +872,13 @@ impl Lowerer<'_> {
                         return unsupported(s);
                     }
                     let name = self.name_of_program(&n)?;
-                    let name = match name {
-                        Operand::Item(_) => {
-                            is_item = true;
-                            name
-                        }
-                        _ => {
-                            self.is_no_cut_program(&name, "CHAIN", &n)?;
-                            let mapped = self.mapped_what(name, &n, "CHAIN")?;
-                            self.cut_name_what(mapped, &n, "CHAIN")?
-                        }
-                    };
+                    if matches!(name, Operand::Item(_)) {
+                        is_item = true;
+                    }
+                    // As CALL's `called_program`: the same name helper for a literal and a name in an item.
+                    self.is_no_cut_program(&name, "CHAIN", &n)?;
+                    let mapped = self.mapped_what(name, &n, "CHAIN")?;
+                    let name = self.cut_name_what(mapped, &n, "CHAIN")?;
                     program = Some(name);
                 }
                 "chainUsing" => {
