@@ -1,5 +1,6 @@
 """python3 install_test.py: install.sh and uninstall.sh in a home folder of their own, with a systemctl and a mise which only pretend."""
 import os
+import shutil
 import signal
 import sqlite3
 import subprocess
@@ -17,7 +18,9 @@ shift
 echo "$*" >> "$FAKE/asked"
 case $1 in
   start|restart) echo on > "$FAKE/run.$2"
-    if [ "$2" = pm-server ] && grep -q new "$HOME/.cobaltite/pm/bin/pm-server"; then mv "$HOME/.cobaltite/pm/pm.db" "$HOME/.cobaltite/pm/pm-steps.db"; echo new > "$HOME/.cobaltite/pm/pm.db"; fi ;;
+    suffix=${2#pm}; suffix=${suffix%-server}; pm=$HOME/.cobaltite$suffix/pm
+    case $2 in pm*-server) if grep -q new "$pm/bin/pm-server"; then mv "$pm/pm.db" "$pm/pm-steps.db"; "$FAKE/bin/fill" "$pm/pm.db" new $(cat "$FAKE/filled" 2>/dev/null || echo 3); fi ;; esac
+    if [ -e "$FAKE/kill" ] && [ "$1" = start ]; then rm "$FAKE/kill"; kill $PPID; fi ;;
   stop) echo off > "$FAKE/run.$2" ;;
   enable) shift 2; for u; do echo on > "$FAKE/run.$u"; done ;;
   disable) [ -e "$FAKE/stays" ] || echo off > "$FAKE/run.$3" ;;
@@ -27,6 +30,15 @@ esac
 MISE = r"""#!/bin/sh
 mkdir -p "$CARGO_TARGET_DIR/release"
 for p in pm pm-server; do printf '#!/bin/sh\necho %s 1\n%s' $p "$(cat "$FAKE/more" 2>/dev/null)" > "$CARGO_TARGET_DIR/release/$p"; chmod +x "$CARGO_TARGET_DIR/release/$p"; done
+"""
+# <database> <whose> <issues>
+FILL = f"""#!{sys.executable}
+import sqlite3, sys
+database = sqlite3.connect(sys.argv[1])
+database.executescript("CREATE TABLE item (id TEXT, title TEXT); CREATE TABLE setting (name TEXT, version INTEGER, text TEXT)")
+rows = [f"T{{n:04}}" for n in range(int(sys.argv[3]))] + ["T0001-1", "T0001.2", "B001"]
+database.executemany("INSERT INTO item VALUES (?, ?)", [(i, sys.argv[2]) for i in rows])
+database.commit()
 """
 MEASURES = 'echo "$$ measures $1" >> "$(dirname "$0")/ran"; sleep 60\n'
 TELLS = '# It only tells\necho "$$ tells" >> "$(dirname "$0")/ran"; sleep 60\n'
@@ -40,13 +52,13 @@ class Ways(unittest.TestCase):
         self.pool = self.top / ".cobaltite"
         (self.top / "bin").mkdir()
         (self.pool / "pm").mkdir(parents=True)
-        for name, text in (("systemctl", SYSTEMCTL), ("mise", MISE)):
+        for name, text in (("systemctl", SYSTEMCTL), ("mise", MISE), ("fill", FILL)):
             (self.top / "bin" / name).write_text(text)
             (self.top / "bin" / name).chmod(0o755)
         self.watch, self.before = self.pool / "pool-watch.sh", self.pool / "pool-watch.sh.before-pm"
         self.watch.write_text(MEASURES)
         self.env = {**os.environ, "HOME": str(self.top), "FAKE": str(self.top), "PATH": f"{self.top / 'bin'}:{os.environ['PATH']}"}
-        for name in ("XDG_CONFIG_HOME", "CARGO_TARGET_DIR"):
+        for name in ("XDG_CONFIG_HOME", "CARGO_TARGET_DIR", "PM_SUFFIX", "PM_PORT"):
             self.env.pop(name, None)
         self.addCleanup(self.end_all)
 
@@ -97,6 +109,7 @@ class Ways(unittest.TestCase):
         units = self.top / ".config/systemd/user"
         self.assertEqual(sorted(p.name for p in units.iterdir()), ["pm-compare.service", "pm-compare.timer", "pm-pool-report.service", "pm-server.service"])
         self.assertEqual(self.before.read_text(), MEASURES)
+        self.fill(self.pool / "pm/pm.db", "old")
         # Installed again, the one for the way back is still the one which measures.
         self.assertEqual(self.script("install.sh")[0], 0)
         self.assertEqual(self.before.read_text(), MEASURES)
@@ -108,12 +121,23 @@ class Ways(unittest.TestCase):
         measures, words = self.ran(2)[1]
         self.assertEqual((words, self.alive(measures), self.alive(tells), kept.exists()), ("measures 45", True, False, True))
 
-    def goes_over(self, more):
-        """A new version where the old one runs; gives what was asked of systemd in between."""
+    def fill(self, path, whose, issues=3):
+        subprocess.run([self.top / "bin/fill", path, whose, str(issues)], check=True)
+
+    def whose(self, path):
+        """Which program made this database."""
+        database = sqlite3.connect(f"file:{path}?mode=ro", uri=True)
+        self.addCleanup(database.close)
+        return database.execute("SELECT title FROM item").fetchone()[0]
+
+    def goes_over(self, more, **files):
+        """A new version where the old one runs; gives what was asked of systemd in between. `files`: what the pretended systemd reads."""
         self.in_use()
         self.database = self.pool / "pm/pm.db"
-        self.database.write_text("old")
+        self.fill(self.database, "old")
         (self.top / "more").write_text(more)
+        for name, text in files.items():
+            (self.top / name).write_text(text)
         (self.top / "asked").unlink()
         self.env["PM_INSTALL_WAIT"] = "1"
         code, said = self.script("install.sh")
@@ -124,22 +148,127 @@ class Ways(unittest.TestCase):
         code, said, asked = self.goes_over("# new\n")
         self.assertEqual(code, 0, said)
         self.assertEqual(asked, ["daemon-reload", "stop pm-server", "start pm-server", "restart pm-pool-report"])
-        self.assertEqual((self.database.read_text(), (self.pool / "pm/pm-steps.db").read_text()), ("new\n", "old"))
+        self.assertEqual((self.whose(self.database), self.whose(self.pool / "pm/pm-steps.db")), ("new", "old"))
         self.assertIn("pm hello pm", said)
-        self.assertEqual((self.pool / "pm/before-install/databases/pm.db").read_text(), "old")
+        self.assertEqual(self.whose(self.pool / "pm/before-install/databases/pm.db"), "old")
         self.assertTrue((self.pool / "pm/usage").is_dir(), "usage.py ran")
 
-    def test_a_new_version_which_does_not_answer_is_taken_back(self):
-        code, said, asked = self.goes_over("# new\nexit 3\n")
+    def is_put_back(self, code, said, asked):
         self.assertEqual(code, 1, said)
         self.assertEqual(asked, ["daemon-reload", "stop pm-server", "start pm-server", "stop pm-server", "daemon-reload", "start pm-server"], "the reporter is not touched")
-        self.assertEqual(self.database.read_text(), "old")
-        self.assertFalse((self.pool / "pm/pm-steps.db").exists())
-        self.assertEqual((self.pool / "pm/failed-install/pm-steps.db").read_text(), "old")
+        self.assertEqual(self.whose(self.database), "old")
+        self.assertEqual(list((self.pool / "pm").glob("pm-steps.db*")), [])
+        self.assertEqual(self.whose(self.pool / "pm/failed-install/pm-steps.db"), "old")
         for program in ("pm", "pm-server"):
             self.assertNotIn("new", (self.pool / "pm/bin" / program).read_text())
         self.assertIn("the one of before answers again", said)
         self.assertEqual(self.running(), ["pm-compare.timer", "pm-pool-report", "pm-server"])
+
+    def test_a_new_version_which_does_not_answer_is_taken_back(self):
+        code, said, asked = self.goes_over("# new\nexit 3\n")
+        self.assertIn("the new pm-server does not answer", said)
+        self.is_put_back(code, said, asked)
+
+    def test_a_new_version_with_an_empty_board_is_taken_back(self):
+        """It answers, and could not take up the ledger."""
+        for issues in ("0", "2"):
+            with self.subTest(issues):
+                self.end_all()
+                self.setUp()
+                code, said, asked = self.goes_over("# new\n", filled=issues)
+                self.assertIn(f"the new database has {issues} issues, the one of before 3", said)
+                self.is_put_back(code, said, asked)
+
+    def test_ended_in_the_middle_it_puts_back(self):
+        code, said, asked = self.goes_over("# new\n", kill="")
+        self.assertIn("was not put in place whole", said)
+        self.is_put_back(code, said, asked)
+
+    def test_nothing_is_done_before_the_merge(self):
+        """The server reads its types from `main`: with those of another version it does not start."""
+        self.in_use()
+        repository = self.top / "Workspaces/koopa-rs"
+        shutil.copytree(HERE / "templates", repository / "tools/pm/templates")
+        for name in ("roles.toml", "workflow.toml"):
+            shutil.copy(HERE / name, repository / "tools/pm")
+        git = ["git", "-C", repository, "-c", "user.name=t", "-c", "user.email=t@example.com"]
+        subprocess.run([*git[:3], "init", "-q", "-b", "main"], check=True)
+
+        def on_main():
+            subprocess.run([*git, "add", "."], check=True)
+            subprocess.run([*git, "commit", "-qm", "a"], check=True)
+
+        on_main()
+        self.fill(self.pool / "pm/pm.db", "old")
+        self.assertEqual(self.script("install.sh")[0], 0)
+        (repository / "tools/pm/templates/docs.toml").write_text("another")
+        self.assertEqual(self.script("install.sh")[0], 0, "only what is committed counts")
+        on_main()
+        (self.top / "asked").unlink()
+        code, said = self.script("install.sh")
+        self.assertEqual(code, 1, said)
+        self.assertIn("templates/docs.toml of this version is not that of main", said)
+        self.assertFalse((self.top / "asked").exists())
+
+    def test_a_copy_which_cannot_be_made_starts_nothing_new(self):
+        self.in_use()
+        self.database = self.pool / "pm/pm.db"
+        self.fill(self.database, "old")
+        (self.top / "more").write_text("# new\n")
+        cp = self.top / "bin/cp"
+        cp.write_text('#!/bin/sh\ncase "$*" in *databases.new*) echo "no space left" >&2; exit 1 ;; esac\nexec /bin/cp "$@"\n')
+        cp.chmod(0o755)
+        (self.top / "asked").unlink()
+        code, said = self.script("install.sh")
+        self.assertEqual(code, 1, said)
+        self.assertIn("was not put in place whole", said)
+        self.assertEqual(self.whose(self.database), "old")
+        self.assertNotIn("new", (self.pool / "pm/bin/pm-server").read_text())
+        self.assertEqual(self.running(), ["pm-compare.timer", "pm-pool-report", "pm-server"])
+
+    def test_a_rehearsal_touches_nothing_of_the_service_in_use(self):
+        self.in_use()
+        self.fill(self.pool / "pm/pm.db", "in use")
+        own = self.top / ".cobaltite-try"
+        self.env.update(PM_SUFFIX="-try", PM_PORT="8798", PM_INSTALL_WAIT="1")
+        self.assertIn("the rehearsal needs", self.script("install.sh")[1])
+        (own / "repository/.claude/ledger").mkdir(parents=True)
+        (own / "ec2").mkdir()
+        (own / "ec2/pool.sh").touch()
+        units = self.top / ".config/systemd/user"
+
+        def rest():
+            files = [p for folder in (self.pool, units) for p in folder.rglob("*") if p.is_file() and not p.name.startswith("pm-try-")]
+            return {str(p): p.read_bytes() for p in files if p.name != "ran"}
+
+        before = rest()
+        self.assertEqual(self.script("install.sh")[0], 0)
+        self.assertEqual(sorted(p.name for p in units.glob("pm-try-*")), ["pm-try-pool-report.service", "pm-try-server.service"])
+        for unit in units.glob("pm-try-*"):
+            text = unit.read_text()
+            for word in ("/.cobaltite/", "8766", "koopa-rs/.claude"):
+                self.assertNotIn(word, text)
+            self.assertIn("8798", text)
+        self.assertIn(f"COBALTITE_HOME={own}\n", (units / "pm-try-pool-report.service").read_text())
+        subprocess.run([self.top / "bin/systemctl", "--user", "enable", "--now", "pm-try-server", "pm-try-pool-report"], env=self.env, check=True)
+        self.fill(own / "pm/pm.db", "old")
+        for more, code, whose in (("# new\nexit 3\n", 1, "old"), ("# new\n", 0, "new")):
+            (self.top / "more").write_text(more)
+            (self.top / "asked").unlink()
+            done, said = self.script("install.sh")
+            self.assertEqual((done, self.whose(own / "pm/pm.db")), (code, whose), said)
+            asked = [line.split() for line in (self.top / "asked").read_text().splitlines()]
+            self.assertEqual({line[-1] for line in asked if len(line) > 1}, {"pm-try-server", "pm-try-pool-report"} if not code else {"pm-try-server"})
+        self.assertEqual(rest(), before)
+
+    def test_a_rehearsal_has_a_port_and_a_name_of_its_own(self):
+        for names in ({"PM_SUFFIX": "-try"}, {"PM_PORT": "8798"}, {"PM_SUFFIX": "/x", "PM_PORT": "8798"}):
+            with self.subTest(names):
+                for name in ("PM_SUFFIX", "PM_PORT"):
+                    self.env.pop(name, None)
+                self.env.update(names)
+                self.assertEqual(self.script("install.sh")[0], 2)
+                self.assertFalse((self.top / ".config").exists())
 
     def test_only_the_service(self):
         tells = self.in_use()
