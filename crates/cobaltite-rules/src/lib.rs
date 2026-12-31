@@ -119,6 +119,9 @@ pub struct Rules {
     /// Number literals with decimals can be moved to characters.
     pub move_decimal_literals: Option<bool>,
     pub move_spaces_to_edited: Option<bool>,
+    /// `PIC X(n)` with COMP-5 is a number: never (`text`), always (`number`, Micro Focus), or but for an item with a level 88
+    /// (`number-without-level-88`, GnuCOBOL).
+    pub comp_5_characters: Option<Comp5Characters>,
     /// The VALUE of a numeric-edited item can be a number.
     pub numbers_for_edited: Option<bool>,
     /// Such a VALUE is as if the number were moved, and has no sign.
@@ -741,6 +744,7 @@ const BUILT_IN: &[(&str, &str)] = &[
     ("GC+MF", include_str!("../rules/GC+MF.toml")),
     ("GC+COBOL85", include_str!("../rules/GC+COBOL85.toml")),
     ("GC+MVS", include_str!("../rules/GC+MVS.toml")),
+    ("GC+BS2000", include_str!("../rules/GC+BS2000.toml")),
     ("GC+ACU", include_str!("../rules/GC+ACU.toml")),
     ("GC+RM", include_str!("../rules/GC+RM.toml")),
     ("GC+GCOS", include_str!("../rules/GC+GCOS.toml")),
@@ -1278,6 +1282,14 @@ impl ResultOfCall {
             ResultOfCall::Unknown => "unknown",
         }
     }
+}
+
+/// Whether `PIC X(n)` with COMP-5 is a number, see [`Rules::comp_5_characters`].
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Comp5Characters {
+    Text,
+    Number,
+    NumberWithoutLevel88,
 }
 
 /// The compilers whose rules are built in.

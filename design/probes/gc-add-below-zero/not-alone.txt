@@ -1,0 +1,115 @@
+NOT ON SIZE ERROR alone, cobc 3.2.0: N has 90 before each statement; shown are N and y where the phrase was executed, n where not.
+DL PIC 9(10) 99999, D4 PIC 9(4) 7, H and G have N for CORRESPONDING.
+
+A={'add item10':'add DL to N{} end-add','add two':'add DL D4 to N{} end-add','add lit big':'add 2147483999 to N{} end-add','add small':'add 999 to N{} end-add','subtract giving':'subtract DL from 5 giving N{} end-subtract','compute':'compute N = N + DL{} end-compute','multiply':'multiply 999 by N{} end-multiply','divide':'divide 0.001 into N{} end-divide','add dec':'add 999.5 to N{} end-add','corr':'add corresponding H to G{} end-add'}
+
+## 9(2) comp-5 default
+  add item10 249n
+  add two 000n
+  add lit big 185n
+  add small 065y
+  subtract giving 154n
+  compute 249n
+  multiply 054n
+  divide 144n
+  add dec 065n
+  corr 065y
+## 9(2) comp-5 mf
+  add item10 249n
+  add two 000n
+  add lit big 185n
+  add small 065y
+  subtract giving 154n
+  compute 249n
+  multiply 054n
+  divide 144n
+  add dec 065n
+  corr 065y
+## 9(4) comp-5 default
+  add item10 34553n
+  add two 34560n
+  add lit big 00441n
+  add small 01089y 
+  subtract giving 34458n
+  compute 34553n
+  multiply 24374n
+  divide 24464n
+  add dec 01089y 
+  corr 01089y 
+## 9(4) comp-5 mf
+  add item10 34553n
+  add two 34560n
+  add lit big 00441n
+  add small 01089y 
+  subtract giving 34458n
+  compute 34553n
+  multiply 24374n
+  divide 24464n
+  add dec 01089y 
+  corr 01089y 
+## binary-char unsigned default
+  add item10 249n
+  add two 000n
+  add lit big 185n
+  add small 065y
+  subtract giving 154n
+  compute 249n
+  multiply 054n
+  divide 144n
+  add dec 065n
+  corr 065y
+## binary-char unsigned mf
+  add item10 249n
+  add two 000n
+  add lit big 185n
+  add small 065y
+  subtract giving 154n
+  compute 249n
+  multiply 054n
+  divide 144n
+  add dec 065n
+  corr 065y
+## 9(2) comp default
+  add item10 90n 
+  add two 90n 
+  add lit big 90n 
+  add small 90n 
+  subtract giving 90n 
+  compute 90n 
+  multiply 90n 
+  divide 90n 
+  add dec 90n 
+  corr 90n 
+## 9(2) comp mf
+  add item10 90n 
+  add two 90n 
+  add lit big 90n 
+  add small 90n 
+  subtract giving 90n 
+  compute 90n 
+  multiply 90n 
+  divide 90n 
+  add dec 90n 
+  corr 90n 
+## 9(2) default
+  add item10 90n 
+  add two 90n 
+  add lit big 90n 
+  add small 90n 
+  subtract giving 90n 
+  compute 90n 
+  multiply 90n 
+  divide 90n 
+  add dec 90n 
+  corr 90n 
+## 9(2) mf
+  add item10 90n 
+  add two 90n 
+  add lit big 90n 
+  add small 90n 
+  subtract giving 90n 
+  compute 90n 
+  multiply 90n 
+  divide 90n 
+  add dec 90n 
+  corr 90n 

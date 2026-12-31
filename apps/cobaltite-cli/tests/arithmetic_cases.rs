@@ -185,7 +185,7 @@ fn row(case: &Case) -> String {
 #[test]
 fn the_table_has_the_cases() {
     let made: Vec<(String, String)> = cases("arithmetic_cases.txt").iter().map(|c| (c.id.clone(), row(c))).collect();
-    selection::table_is_of("move-arithmetic.tsv", &made);
+    selection::table_is_of_test("move-arithmetic.tsv", &made, Some("arithmetic_cases.rs"));
 }
 
 fn shown(o: &Output) -> String {
@@ -248,7 +248,11 @@ fn cobaltite(command: &str, dialect: &str, folder: &Path, level: Option<&str>) -
     let (dialect, rules) = dialect.split_once('+').map_or((dialect, None), |(dialect, rules)| (dialect, Some(rules)));
     c.arg(command).args(["--format", "FREE", "--dialect", dialect, "../m.cbl"]).current_dir(folder).stdin(Stdio::null());
     if let Some(rules) = rules {
-        c.arg("--rules").arg(Path::new(env!("CARGO_MANIFEST_DIR")).join("tests").join(rules));
+        if rules.ends_with(".toml") {
+            c.arg("--rules").arg(Path::new(env!("CARGO_MANIFEST_DIR")).join("tests").join(rules));
+        } else {
+            c.arg("--rules").arg(format!("{dialect},{dialect}+{rules}"));
+        }
     }
     if let Some(level) = level {
         level.split(' ').for_each(|l| {
@@ -1265,6 +1269,60 @@ fn the_guide_on_a_call_with_a_part_of_a_shorter_record() {
         let out = String::from_utf8_lossy(&done.output.stdout).to_string();
         assert!(done.is_translated == is_translated && out.starts_with(expected) && (!out.is_empty() || expected.is_empty()), "{text}\n{}", shown(&done.output));
         assert!(done.output.status.success() == told.is_empty() && String::from_utf8_lossy(&done.output.stderr).contains(told), "{text}\n{}", shown(&done.output));
+    }
+    fs::remove_dir_all(&work).unwrap();
+}
+
+/// The program BELOWZERO of docs/using/other-results.md (the same in the three languages): one integer added to a binary item
+/// of GnuCOBOL, in GnuCOBOL -std=default, mf and ibm, with `run`, compiled and Java.
+#[test]
+fn the_guide_on_below_zero_of_gnucobol() {
+    let pages = [
+        include_str!("../../../docs/using/other-results.md"),
+        include_str!("../../../docs/zh/using/other-results.md"),
+        include_str!("../../../docs/ja/using/other-results.md"),
+    ];
+    let pages: Vec<Vec<String>> = pages.map(|p| p.replace('\r', "").split("```").skip(1).step_by(2).map(|b| b.split_once('\n').unwrap().1.to_string()).collect()).to_vec();
+    assert_eq!(pages[0], pages[1]);
+    assert_eq!(pages[0], pages[2]);
+    let at = pages[0].iter().position(|b| b.contains("PROGRAM-ID. BELOWZERO.")).unwrap();
+    let (source, expected) = (&pages[0][at], pages[0][at + 1].as_str());
+    assert_eq!(expected, "65535\n65534\n06 00006\n294967301\n");
+    let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("guide-below-zero-{}", std::process::id()));
+    let runtimes = Runtimes::default();
+    for dialect in ["GC", "GC+MF", "GC+IBM"] {
+        let _ = fs::remove_dir_all(work.join("ways"));
+        let folders = WAYS.map(|w| work.join("ways").join(w));
+        folders.iter().for_each(|f| fs::create_dir_all(f).unwrap());
+        let source = source.replace("PROGRAM-ID. BELOWZERO.", "PROGRAM-ID. M.");
+        fs::write(work.join("ways/m.cbl"), &source).unwrap();
+        let options = native::options();
+        let done = |way: &str, folder: &Path| -> Option<Done> {
+            Some(match (way, options) {
+                ("run", _) => {
+                    let output = cobaltite("run", &dialect, folder, None).output().unwrap();
+                    Done { is_translated: output.status.code() != Some(1), output, told: Vec::new() }
+                }
+                ("java", _) => in_java(&dialect, folder, &work, &runtimes, None),
+                (_, Err(_)) => return None,
+                (_, Ok(options)) => {
+                    let made = cobaltite("compile", &dialect, folder, None).args(options).args(["-o", "program"]).output().unwrap();
+                    match made.status.success() {
+                        true => Done { output: Command::new(folder.join("program")).current_dir(folder).stdin(Stdio::null()).output().unwrap(), is_translated: true, told: made.stderr },
+                        false => Done { output: made, is_translated: false, told: Vec::new() },
+                    }
+                }
+            })
+        };
+        for (way, folder) in WAYS.iter().zip(folders.iter()) {
+            let Some(done) = done(way, folder) else { continue };
+            if dialect == "GC+IBM" && *way == "java" {
+                // Java has no DISPLAY of a COMP-5 item by the rule run.display-numbers = "digits-and-sign".
+                assert!(!done.output.status.success() && String::from_utf8_lossy(&done.output.stderr).contains("not supported in Java: DISPLAY"), "{dialect} {way}: {}", shown(&done.output));
+                continue;
+            }
+            assert!(done.output.status.success() && String::from_utf8_lossy(&done.output.stdout).replace("\r\n", "\n") == expected, "{dialect} {way}: {}", shown(&done.output));
+        }
     }
     fs::remove_dir_all(&work).unwrap();
 }

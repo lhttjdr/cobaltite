@@ -220,7 +220,7 @@ fn compared<'p>(c: &'p Condition, out: &mut Vec<&'p Place>) {
 
 /// Of what `unchecked` tells only what is added, for a statement with ON SIZE ERROR.
 pub(crate) fn only_adds(unchecked: Unchecked) -> Unchecked {
-    Unchecked::new(unchecked.bits() & (Unchecked::ADDS_SINGLE | Unchecked::ADDS_SMALL))
+    Unchecked::new(unchecked.bits() & (Unchecked::ADDS_SINGLE | Unchecked::ADDS_SMALL | Unchecked::STEPS))
 }
 
 /// Whether the program has a packed item with such a half byte.

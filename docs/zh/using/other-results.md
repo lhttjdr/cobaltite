@@ -8,6 +8,14 @@
 
 | 受影响的程序 | 早期 Cobaltite | 现在 | 怎么做 |
 | --- | --- | --- | --- |
+| GnuCOBOL：没有 88 级的 `PIC X(n) COMP-5` 数据项 | `MOVE 65` 存入字符 `65`，`DISPLAY` 显示它们；`CORRESPONDING` 跳过这一对；向它 `MOVE` 组项传送字符 | 与 cobc 3.2 相同，为数字：`MOVE 65` 存入 X"4100"，`DISPLAY` 显示 00065；`CORRESPONDING` 加上这一对；向它 `MOVE` 组项传送其字节。[详情](#gnucobol-的-pic-xn-comp-5-是数字) | 早期 Cobaltite 写出的文件需要转换：用 `PIC X(n)` 描述旧记录并逐项移到新项，然后重新写入记录 |
+| GnuCOBOL：无符号计数器减到负数：`COMP-5`、`BINARY-SHORT UNSIGNED` 等，使用 `GC,GC+MF`、`GC,GC+IBM` 或 `GC,GC+MVS` 的 `COMP`，以及任何规则集下 `PERFORM VARYING` 中的 `COMP` | 结果为 1，等待数字超过起点的循环永远不会结束 | 与 cobc 3.2 相同，为 65535；循环会结束。[详情](#gnucobol-向二进制数据项加一个整数) | 用 `COMPUTE N = N - 1` 保持原来的结果；或用 `S` 描述数据项 |
+| GnuCOBOL：计数到 PICTURE 最大值的 `PERFORM VARYING N`：`UNTIL N > 99`、`N PIC 99 COMP`；`GC`、`GC,GC+ACU` 或 `GC,GC+RM` 下的 `COMP-4` 和 `BINARY` 也一样 | 99 之后变为 0，循环永远不会结束 | 与 cobc 3.2 相同，N 为 100，循环结束；`DISPLAY` 在 `GC` 下显示 00，在 `GC,GC+RM` 和 `GC,GC+BS2000` 下显示 00100；`MOVE` 到更大的数据项得到 100 | 无需处理 |
+| `-std=bs2000`，以前建议使用 `GC,GC+MVS` | `COMP` 超出 PICTURE 时保留其字节，`PERFORM` 按大型机的方式结束 | 改用 `GC,GC+BS2000`：它像 cobc 一样把 `COMP` 截到 PICTURE，并采用 `-std=default` 的 `PERFORM`。现在使用 `GC,GC+MVS` 时，减到负数的 `COMP` 数据项为 65535 | 写 `GC,GC+BS2000` |
+| GnuCOBOL 及其规则集（`GC+ACU`、`GC+RM`、`GC+BS2000`）：[字节容纳多于 PICTURE 的二进制项的 `DISPLAY`](#gnucobol-向二进制数据项加一个整数) | 显示字节的全部数字，不只是 PICTURE 的数字 | 与 cobc 3.2 相同，只显示 PICTURE 的最后几位：`PIC 9(4) COMP` 的 65535 显示为 `5535`，123456 显示为 `3456` | 需要全部数字时使用更大的 PICTURE，或先 `MOVE` 到 `9(6)` |
+| GnuCOBOL、IBM 和 ISO 1985：[字节容纳多于 PICTURE 的二进制项的 `JSON GENERATE` 和 `XML GENERATE`](#gnucobol-向二进制数据项加一个整数) | 写出字节的全部数字：65535 | 写出 PICTURE 的数字，与 cobc 3.2 相同：5535；Java 也如此 | 需要全部数字时使用更大的 PICTURE |
+| GnuCOBOL 和 ISO 1985：指数小于 10 的 `COMP-1` 或 `COMP-2` 的 `DISPLAY` | `1.2345679E+08`、`9.9999997E-06` | 与 cobc 3.2 相同（实测），为 `1.2345679E+8`、`9.9999997E-6` | 无需处理；若记录或比较期望补零的指数，则相应修改 |
+| GnuCOBOL：`ADD` 或 `SUBTRACT` 中大于 2147483647 的 4 字节无符号操作数 | 数字本身 | 与 cobc 3.2 相同，为该数减 4294967296 | 用 `COMPUTE`，或 `PIC 9(10)` 的操作数 |
 | IBM 大型机方言：[中间结果超过 30 位](#中间结果超过-30-位)，`ARITH(EXTEND)` 时超过 31 位 | 执行 `ON SIZE ERROR`，或运行停止；Java 按全部位数计算 | 丢掉最前面的位，给出警告，运行继续 | 改变运算的顺序 |
 | IBM 大型机方言的 Java：[商超过 30 位的 `DIVIDE … REMAINDER`](#中间结果超过-30-位) | 执行 `ON SIZE ERROR`；没有该短语时没有警告，某些情况下余数不同 | 与 `run` 相同，丢掉商最前面的位，给出警告 | 事先检查商是否放得下，并重新翻译 |
 | GnuCOBOL：文件没有为此打开时，[`WRITE` 或 `REWRITE` 过短的记录，或 `REWRITE` 过长的记录](#过短或过长的记录) | 状态 44 | `WRITE` 为 48，`REWRITE` 为 49，没有先 `READ` 的 `REWRITE` 为 43 | 也要检查这些状态 |
@@ -1677,3 +1685,131 @@ LINKAGE SECTION.
 ```
 
 **使用 Micro Focus 时，内含程序的首部可以有 `RETURNING`**，与独立的程序相同（HRLHLHDPF602、HRLHLHPDF403）。IBM 禁止在那里使用（Enterprise COBOL 6.4 Language Reference，p. 264），消息会说明怎么做：把数据项作为 `USING` 之后的形参返回。
+
+## GnuCOBOL 向二进制数据项加一个整数
+
+**使用 `--dialect GC` 时，加或减一个整数的算术语句保留二进制接收项的位，4 字节无符号操作数按 32 位有符号数计算**，与 cobc 3.2 相同（实测）。包括 `ADD`、`SUBTRACT`（含 `CORRESPONDING`）、`SET … UP BY`、`SET … DOWN BY` 和 `PERFORM VARYING` 的一步。`COMPUTE`、`GIVING`、`MULTIPLY`、`DIVIDE`、`MOVE`、两个操作数之和、`ROUNDED` 和 `ON SIZE ERROR` 保持不变。
+
+下面的程序演示这一点：
+
+```cobol
+IDENTIFICATION DIVISION.
+PROGRAM-ID. BELOWZERO.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 N PIC 9(4) COMP-5.
+01 C PIC 99 VALUE 1.
+01 D PIC 9(9) COMP-5.
+01 DR REDEFINES D PIC X(4).
+01 Z PIC 9(9).
+PROCEDURE DIVISION.
+    MOVE 0 TO N
+    SUBTRACT 1 FROM N
+    DISPLAY N
+    MOVE 1 TO N
+    ADD -3 TO N
+    DISPLAY N
+    PERFORM VARYING N FROM 1 BY 1 UNTIL N > 5
+        ADD 1 TO C
+    END-PERFORM
+    DISPLAY C " " N
+    MOVE X"00286BEE" TO DR
+    MOVE 5 TO Z
+    SUBTRACT D FROM Z
+    DISPLAY Z
+    GOBACK.
+```
+
+它显示
+
+```text
+65535
+65534
+06 00006
+294967301
+```
+
+- `N` 没有符号：`SUBTRACT 1` 得到 65535，`ADD -3` 得到 65534。带符号时与以前一样得到 -1 和 -2。
+- `PERFORM VARYING N FROM 1 BY 1 UNTIL N > 5` 以 6 结束，四位 PICTURE 显示为 `0006`。同样的循环 `UNTIL N > 99` 使用 `PIC 99 COMP` 时以 100 结束，`DISPLAY` 在 `GC` 下显示 `00`，在 `GC,GC+RM` 和 `GC,GC+BS2000` 下显示 `00100`。
+- `D` 是 4 字节无符号的 4000000000，按 -294967296 计算，所以 `5 - D` 得到 294967301。
+- 使用 `--rules GC,GC+ACU` 和 `--rules GC,GC+RM` 时结果相同，与 cobc 3.2 的 `-std=acu` 和 `-std=rm` 相同。`-std=bs2000` 写 `GC,GC+BS2000`：那里 `COMP` 截到 PICTURE，`PERFORM` 与 `-std=default` 一样保持活动并共用一个计数。
+- Micro Focus 不变；它对无符号数据项自己的规则，即保存其字节能容纳的内容（HRLHLHCLANU943），适用于 `COMP-5` 和 `COMP-X`；`COMP` 按 PICTURE 截断。IBM 和 ISO 1985 的算术结果在这里不变；[`DISPLAY`、`JSON GENERATE` 和 `XML GENERATE`](#gnucobol-向二进制数据项加一个整数)以及 ISO 1985 的 `COMP-1`、`COMP-2` 按上表的行改变。
+- 字节容纳多于 PICTURE 的二进制项用 `DISPLAY` 时只显示 PICTURE 的数字：`PIC 9(4) COMP` 的 123456 显示 `3456`，65535 显示 `5535`。`JSON GENERATE` 和 `XML GENERATE` 写出同样的数字，Java 也如此。
+- 尚未完成：`COMP-5` 等数据项单独使用 `NOT ON SIZE ERROR`；这样的语句保持不变，0 减 1 仍得到 1。GnuCOBOL 的 `COMP-X` 被拒绝。
+
+## GnuCOBOL：PIC X(n) COMP-5 是数字
+
+**在 GnuCOBOL 中，没有 88 级的 `PIC X(n) COMP-5` 数据项是数字**：n 为 1 到 8 时，位数依次为 2、4、7、9、12、14、16、18，与 cobc 3.2 相同。`MOVE 65` 存入 X"4100"，`DISPLAY` 显示 `00065`；直接位于其下的 88 级使它保持为字符。早期 Cobaltite 存入的是字符 `65`，并在右侧截断数字。
+
+早期 Cobaltite 写出的文件需要转换：用不带 `COMP-5` 的 `PIC X(n)` 和别的名字描述旧记录；逐个移到新记录的 `PIC X(n) COMP-5` 数据项和其他数据项；重新写出新记录，这样键会重新生成。超过 n 位的数在存入时已被截断，无法恢复。
+
+下面的程序写出两条旧记录，转换它们，并读取新文件：
+
+```cobol
+identification division.
+program-id. CONVERT.
+environment division.
+input-output section.
+file-control.
+    select old-file assign to "old.dat" organization sequential.
+    select new-file assign to "new.dat" organization sequential.
+data division.
+file section.
+fd old-file.
+01 old-rec.
+   05 old-a pic x(2).
+   05 old-b pic x.
+fd new-file.
+01 new-rec.
+   05 new-a pic x(2) comp-5.
+   05 new-b pic x.
+working-storage section.
+01 eof pic x value "n".
+procedure division.
+    open output old-file
+    move "65a" to old-rec
+    write old-rec
+    move "7 b" to old-rec
+    write old-rec
+    close old-file
+    open input old-file
+    open output new-file
+    perform until eof = "y"
+        read old-file at end move "y" to eof
+        end-read
+        if eof = "n"
+            move old-a to new-a
+            move old-b to new-b
+            write new-rec
+            display function hex-of (new-rec)
+        end-if
+    end-perform
+    close old-file new-file
+    open input new-file
+    perform 2 times
+        read new-file
+        display new-a new-b
+    end-perform
+    close new-file
+    display "done"
+    goback.
+```
+
+它显示
+
+```text
+410061
+070062
+00065a
+00007b
+done
+```
+
+在 cobc 3.2 拒绝 COMP-5 数用于需要字符的位置时，Cobaltite 在运行前拒绝。需要其字节或数字的地方仍可运行：`INSPECT N`、`STRING ... INTO N`、`UNSTRING N`、部分引用、比较和 `EVALUATE`、`ORD`、`NUMVAL`、`HEX-OF`、`CONCATENATE` 与 `CALL N`。请将其重定义为 `PIC X(n)`，或移到 `PIC X` 项；`FILE STATUS` 使用 USAGE DISPLAY 项。
+
+- `STRING N DELIMITED BY SIZE INTO X`、`UNSTRING X DELIMITED BY N INTO X`、`INSPECT X TALLYING C FOR ALL N` 和 `DISPLAY FUNCTION HEX-TO-CHAR (N)`：`N has to be an integer with USAGE DISPLAY here`。对部分引用 `STRING N (1:1) DELIMITED BY SIZE INTO X`：`N (1:1) has to be of USAGE DISPLAY here: use an item PIC X(n) which redefines N (cobc 3.2, measured)`。
+- `MOVE SPACES TO N`：`N is a number, which cannot receive this constant`；N 的 `VALUE SPACES`：`a number needs a numeric VALUE`；`FILE STATUS IS N`：`FILE STATUS N must be USAGE DISPLAY (cobc 3.2, measured)`。
+- `DISPLAY FUNCTION TRIM (N)`：`not supported: DISPLAY of TRIM of N, a binary number, as the digits which it shows depend on the bytes which are left; MOVE it to an item first`。
+- 尚未完成：带字符参数的 `MAX`、`MIN`、`ORD-MAX` 和 `ORD-MIN` 按该数的 m 位数字比较，但该数胜出时结果按其数字读取（DISPLAY 宽度和 LENGTH 与数据项不同）；`FUNCTION LENGTH (N (1:1))` 为 1，`FUNCTION MEAN (N)` 有 9 位。
+
+紧接其下的 88 级数据项使数据项保持字符，这些拒绝都不适用。

@@ -9859,7 +9859,7 @@ added
 subtracted
 0005
 === NUM-731 ADD CORRESPONDING with PIC X(2) COMP-5, which cobc takes as a number: the pair is left out (cobc 3.2, measured)
---- run wrong compiled wrong java wrong dialect GC
+--- run right compiled right java right dialect GC
 01 g1.
    02 a pic x(2) comp-5.
    02 b pic 9(4) value 1.

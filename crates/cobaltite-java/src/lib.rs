@@ -926,6 +926,9 @@ struct Translator<'a> {
     is_wide: bool,
     /// What a [`ir::Expression::Value`] stands for.
     value: Option<numbers::Num>,
+    /// [GC] Whether the operand which `value` stands for is an item of 4 bytes without a sign: the rules of one integer count
+    /// it as a signed number of 32 bits.
+    value_unsigned4: bool,
     /// The decimals it is computed with, see [`numbers::decimals_of`].
     value_decimals: Option<i32>,
     /// Its `BigDecimal` has as many decimals as it is computed with, see
@@ -1078,6 +1081,7 @@ impl<'a> Translator<'a> {
             sql_indices: None,
             is_wide: false,
             value: None,
+            value_unsigned4: false,
             value_decimals: None,
             value_is_exact: false,
             hexadecimal_value: None,

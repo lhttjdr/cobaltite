@@ -356,6 +356,9 @@ impl Lowerer<'_> {
                     if place.size != 2 {
                         return error(&c, format!("{} has to have 2 characters", place.name));
                     }
+                    if self.item_is_native_number(&place) {
+                        return error(&c, format!("FILE STATUS {} must be USAGE DISPLAY (cobc 3.2, measured)", place.name));
+                    }
                     status = Some(place);
                 }
                 _ => return unsupported(&c),

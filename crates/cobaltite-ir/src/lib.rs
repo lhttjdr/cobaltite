@@ -982,7 +982,14 @@ pub struct Store {
 impl Store {
     /// The bits for this target, from those `of` the statement.
     pub fn unchecked(&self, of: Unchecked) -> Unchecked {
-        if self.asks_sign_of_zero { Unchecked::new(of.bits() | Unchecked::SIGN_OF_ZERO) } else { of }
+        let mut bits = of.bits() | if self.asks_sign_of_zero { Unchecked::SIGN_OF_ZERO } else { 0 };
+        if bits & Unchecked::ADDS_SMALL_PACKED != 0 {
+            bits &= !Unchecked::ADDS_SMALL_PACKED;
+            if matches!(&*self.to.kind, Kind::Number(n) if matches!(n.repr, cobaltite_runtime::Repr::Packed | cobaltite_runtime::Repr::UnsignedPacked)) {
+                bits |= Unchecked::ADDS_SMALL;
+            }
+        }
+        Unchecked::new(bits)
     }
 }
 

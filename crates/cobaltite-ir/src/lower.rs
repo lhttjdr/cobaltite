@@ -2703,6 +2703,23 @@ impl<'a> Lowerer<'a> {
                 Some(Kind::National)
             }
             Kind::Number(n) => {
+                // [GC] PIC X(n) or 9(m) COMP-5 without a sign and decimals: a VALUE of characters or of a figurative constant
+                // puts the bytes of a PIC X as long as the storage, spaces behind (GCX-076).
+                let is_native = self.dialect().unused_half == cobaltite_runtime::UnusedHalf::LeftOut
+                    && n.scale == 0
+                    && !n.signed
+                    && matches!(n.repr, Repr::Native { .. });
+                if is_native && !matches!(literal, Operand::Number(..) | Operand::Figurative(cobaltite_runtime::Figurative::Zero | cobaltite_runtime::Figurative::Space)) {
+                    if let Operand::Text(t) = &literal {
+                        if t.len() > bytes.len() {
+                            return error(clause, "the VALUE is longer than the item");
+                        }
+                    }
+                    if cobaltite_runtime::with_nearest_floats(self.rules.rounds_moved_floats, || move_to(&Kind::Text, &mut bytes, source_of(&literal))).is_err() {
+                        return unsupported(clause);
+                    }
+                    return self.everywhere(id, bytes);
+                }
                 let number = match &literal {
                     Operand::Number(n, _) => *n,
                     Operand::Figurative(cobaltite_runtime::Figurative::Zero) => cobaltite_runtime::Decimal::ZERO,
@@ -3479,9 +3496,13 @@ impl<'a> Lowerer<'a> {
             _ => return no(format!("has USAGE {}", usage())),
         };
         // PIC X(2) COMP-X is a number with 2 bytes, which holds all they hold; DISPLAY shows 4 digits (Number::digits_shown).
+        // For GnuCOBOL (run.comp-5 = "by-bytes") PIC X(n) COMP-5 has the m digits of the table 2, 4, 7, 9, 12, 14, 16, 18.
         if picture.category == Category::Alphanumeric && self.program.is_number(id) {
             return match picture.positions {
-                n @ 1..=16 => Ok(Kind::Number(Number { repr, digits: Number::digits_held(n as usize), scale: 0, signed: false, signs: Signs::Ascii })),
+                n @ 1..=16 => {
+                    let digits = if self.rules.wraps_binaries { Number::digits_held(n as usize) } else { Number::digits_of_alphanumeric(n as usize).unwrap_or(Number::digits_held(n as usize)) };
+                    Ok(Kind::Number(Number { repr, digits, scale: 0, signed: false, signs: Signs::Ascii }))
+                }
                 n => no(format!("is a binary number of {n} bytes")),
             };
         }

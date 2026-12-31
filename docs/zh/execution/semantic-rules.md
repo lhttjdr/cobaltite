@@ -654,6 +654,10 @@ Fujitsu 没有这样的规则。Hitachi COBOL2002 有[下文](#hitachi-cobol2002
 - `types.optional-procedure-division = true`：没有过程部的程序可以运行，什么也不做（Micro Focus，HRLHLHPDF601）。`false`：拒绝（其他方言）。写在另一个源单元的头之前的部，在启动运行的源程序中被拒绝，在其他源程序中对 `CALL` 来说不是程序（HRLHLHPDF101）。如果它们吞没了该单元的 `PROGRAM-ID`，则在任何源程序中都被拒绝。
 - `types.programs-named-by-file = true`：文件中的第一个程序没有 `PROGRAM-ID` 时，以文件名为名（Micro Focus，HRLHLHPDFX01）。`false`：它没有名字，被拒绝（其他方言）。
 - `types.table-values = true`：带 `FROM` 和 `TO` 的 `VALUE` 给表的各元素初值（Micro Focus 级别 12 起，HRLHLHPDF40R）。`false`：拒绝（其他方言）。
+- `types.comp-5-characters`：对 GnuCOBOL 和 Micro Focus，带 `COMP-5` 的 `PIC X(n)` 是否是数字。
+  - `"text"`：它是字符（其他方言；GC+GCOS 中 COMP-5 是紧缩十进制，实测）。
+  - `"number"`：它是数字，取其字节能容纳的全部，带 88 级时也如此（Micro Focus，HRLHLHPDF40Q）。
+  - `"number-without-level-88"`：它是数字，但直接位于其下的 88 级使其保持为字符（GnuCOBOL，cobc 3.2 实测）。
 - `types.texts-in-binary-groups = true`：`COMP` 或 `COMP-3` 组中图形不是数字的项是 `DISPLAY`，`COMP-5` 组中的编辑项也是（Micro Focus，HRLHLHPDF40Q）。`false`：它采用组的用法，而其图形与该用法不符（其他方言）。
 - `types.renames-of-renames = true`：级别 66 可以重命名它之前的另一个级别 66（Micro Focus：Server Express 2.2 起，以及级别 12 起的所有版本，HRLHLHPDF40L）。`false`：被拒绝（其他方言和更早的版本）。
 - `files.into-with-varying`：`FD` 或 `SD` 有 `RECORD VARYING` 时，`READ` 和 `RETURN` 的 `INTO` 如何传送记录。
@@ -677,6 +681,7 @@ Fujitsu 没有这样的规则。Hitachi COBOL2002 有[下文](#hitachi-cobol2002
   - `"same-case"`：`"rec"` 和 `"REC"` 是两个记录（Micro Focus，HRLHLHCLANU005）。
   - `"any-case"`：它们是同一个记录（其他方言）。
   - 规则文件中没有它时，只拒绝带这种文字的 `EXTERNAL` 记录。文件使用 `files.external-names`。
+- `literals-of-add`：GnuCOBOL 中，一个算术操作数里的多个字面量怎样计算。`"together"`：取它们的和，作为一个整数；数据项后面跟字面量 0 时就是该数据项；`"apart"`（GnuCOBOL 的 `-std=acu`）：作为两个操作数，结果是绝对值（实测；[指南](../using/other-results.md#gnucobol-向二进制数据项加一个整数)）。
 - `string-operands = "checked"`：以下是错误：以组项作为 `STRING` 的目标，`POINTER` 容纳不下文本的长度，没有 `DELIMITED BY` 的 `DELIMITER IN` 和 `COUNT IN`，以数字作为 `REVERSE`、`UPPER-CASE`、`LOWER-CASE` 或 `TRIM` 的参数（HRLHLHPDFC07、HRLHLHPDFC0B、HRLHLHPDF71A）。见[要修改什么](../using/strings-functions.md)。
 - `fractional-position = "cut-or-rounded"`：引用修改的起始位置或长度不是整数时，定点数截断，浮点数四舍五入（HRLHLHCLANU045F005）。为 `"not-supported"` 时运行在此停止。
 - `unstring = "any-usage"`：`UNSTRING` 的各段可以放入除浮点以外任何 `USAGE` 的数字项和编辑项，与 `MOVE` 相同（HRLHLHPDFC0B）。为 `"display-only"` 时，这些项必须是 `USAGE DISPLAY`。

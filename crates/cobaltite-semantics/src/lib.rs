@@ -546,6 +546,8 @@ pub struct DataItem {
     /// [MF] Its elementary type is described with CONSTANT, so INITIALIZE of a group around it leaves it out: the item is no valid
     /// receiving operand of a MOVE (HRLHLHPDF90B, HRLHLHPDF40Q). Not for an item of a group type, which is the point UDT075.
     pub keeps_constant: bool,
+    /// [GC] A level 88 directly below it, so that `PIC X(n)` with COMP-5 stays characters where the rule says so.
+    pub has_conditions: bool,
     /// Something may be missing inside of it (see [`Program::gaps`]).
     pub incomplete: bool,
     /// Clauses may be missing in its own entry, or in that of its type: a COPY in it was not done.
@@ -1006,10 +1008,32 @@ impl Program {
         is_unbounded_group(&self.items, item)
     }
 
-    /// Whether an item is an elementary number. The analysis and the lowering ask this alone. `PIC X(n)` with COMP-5 or COMP-X is a number of
-    /// n bytes for Micro Focus (HRLHLHPDF40Q). cobc 3.2 has it so too, but for GnuCOBOL it is still characters here: not yet.
+    /// Whether an item is an elementary number. The analysis and the lowering ask this alone. `PIC X(n)` with COMP-5 is a number
+    /// by `types.comp-5-characters` (Micro Focus and GnuCOBOL; the latter not with a level 88), and COMP-X by `run.comp-5`
+    /// (Micro Focus; not GnuCOBOL, whose COMP-X is refused).
     pub fn is_number(&self, item: ItemId) -> bool {
-        self.items[item].is_number(self.settings.rules.run.wraps_binaries == Some(true))
+        let d = &self.items[item];
+        if d.picture.as_ref().is_some_and(|p| p.category == crate::Category::Alphanumeric) {
+            return match d.usage {
+                Usage::NativeBinary => match self.settings.rules.comp_5_characters {
+                    Some(cobaltite_rules::Comp5Characters::Number) => true,
+                    Some(cobaltite_rules::Comp5Characters::NumberWithoutLevel88) => !d.has_conditions,
+                    _ => false,
+                },
+                Usage::CompX => self.settings.rules.run.wraps_binaries == Some(true),
+                _ => false,
+            };
+        }
+        d.is_number(self.settings.rules.run.wraps_binaries == Some(true))
+    }
+
+    /// [GC] A `PIC X(n)` with COMP-5 which has a level 88 directly below it stays characters.
+    pub fn stays_characters(&self, item: ItemId) -> bool {
+        let d = &self.items[item];
+        self.settings.rules.comp_5_characters == Some(cobaltite_rules::Comp5Characters::NumberWithoutLevel88)
+            && d.has_conditions
+            && d.usage == Usage::NativeBinary
+            && d.picture.as_ref().is_some_and(|p| p.category == crate::Category::Alphanumeric)
     }
 
     /// The USAGE of an item for a message, as it is written at the item or at the nearest group which has one. Where the number of bytes of

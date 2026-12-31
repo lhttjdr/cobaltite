@@ -145,14 +145,23 @@ pub(crate) fn number_of_item(p: &Program, item: ItemId) -> Option<Number> {
         let repr = cobaltite_ir::binary_repr(&i.usage, p.cuts_binaries, p.wraps_binaries, p.is_little_endian)?;
         return Some(Number { repr, digits: picture.digits, scale: picture.scale, signed: picture.signed, signs: Signs::Ascii });
     }
-    if p.wraps_binaries && matches!(i.usage, Usage::NativeBinary | Usage::CompX) {
-        let repr = wrapped(i.usage == Usage::NativeBinary);
+    let comp5_number = matches!(i.usage, Usage::NativeBinary)
+        && match p.settings.rules.comp_5_characters {
+            Some(cobaltite_rules::Comp5Characters::Number) => true,
+            Some(cobaltite_rules::Comp5Characters::NumberWithoutLevel88) => !i.has_conditions,
+            _ => false,
+        };
+    let compx_number = matches!(i.usage, Usage::CompX) && p.wraps_binaries;
+    if comp5_number || compx_number {
         let picture = i.picture.as_ref().filter(|_| !i.blank_when_zero)?;
+        let repr = if p.wraps_binaries { wrapped(i.usage == Usage::NativeBinary) } else { native };
         // PIC X(2) COMP-X is a number with 2 bytes, which holds all they hold; DISPLAY shows 4 digits (Number::digits_shown).
+        // GnuCOBOL's PIC X(n) COMP-5 has the digits m of the table (2, 4, 7, 9, 12, 14, 16, 18).
         return match picture.category {
             Category::Numeric => Some(Number { repr, digits: picture.digits, scale: picture.scale, signed: picture.signed, signs: Signs::Ascii }),
             Category::Alphanumeric if (1..=16).contains(&picture.positions) => {
-                Some(Number { repr, digits: Number::digits_held(picture.positions as usize), scale: 0, signed: false, signs: Signs::Ascii })
+                let digits = if p.wraps_binaries { Number::digits_held(picture.positions as usize) } else { Number::digits_of_alphanumeric(picture.positions as usize).unwrap_or(Number::digits_held(picture.positions as usize)) };
+                Some(Number { repr, digits, scale: 0, signed: false, signs: Signs::Ascii })
             }
             _ => None,
         };
@@ -193,7 +202,10 @@ pub(crate) fn is_text(i: &DataItem) -> bool {
     // USAGE NCHAR and JAPANESE of Micro Focus are only their bytes: the intermediate
     // representation refuses all which uses one of them by itself, as the interpreter does not
     // know their code page, so only the groups with them are used.
-    is_display || is_national(i) || matches!(&i.usage, Usage::Other(u) if u == "NCHAR" || u == "JAPANESE")
+    // [GC] PIC X(n) COMP-5 which is no number (a level 88, or GC+GCOS) is the characters of its bytes.
+    let is_binary_text = i.usage == Usage::NativeBinary
+        && i.picture.as_ref().is_some_and(|p| p.category == Category::Alphanumeric);
+    is_display || is_national(i) || is_binary_text || matches!(&i.usage, Usage::Other(u) if u == "NCHAR" || u == "JAPANESE")
 }
 
 pub(crate) fn size_of(i: &DataItem) -> usize {

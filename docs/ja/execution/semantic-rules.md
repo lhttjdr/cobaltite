@@ -654,6 +654,10 @@ Fujitsu にはそのような規則はありません。Hitachi COBOL2002 には
 - `types.optional-procedure-division = true`：手続き部のないプログラムは実行でき、何もしません（Micro Focus、HRLHLHPDF601）。`false`：拒否します（ほかの方言）。別のソース単位の見出しより前にある部は、実行を始めるソースでは拒否し、ほかのソースでは `CALL` にとってプログラムではありません（HRLHLHPDF101）。その単位の `PROGRAM-ID` を取り込むときは、どのソースでも拒否します。
 - `types.programs-named-by-file = true`：ファイルの最初のプログラムに `PROGRAM-ID` がなければ、ファイルの名前がその名前です（Micro Focus、HRLHLHPDFX01）。`false`：名前がなく、拒否します（ほかの方言）。
 - `types.table-values = true`：`FROM` と `TO` のある `VALUE` は表の各要素に初期値を与えます（Micro Focus のレベル 12 から、HRLHLHPDF40R）。`false`：拒否します（ほかの方言）。
+- `types.comp-5-characters`：GnuCOBOL と Micro Focus で、`COMP-5` の `PIC X(n)` が数値かどうか。
+  - `"text"`：文字です（ほかの方言。GC+GCOS では COMP-5 がパック十進なので実測）。
+  - `"number"`：バイトが収めるすべてを数値として持ち、レベル 88 があっても同じです（Micro Focus、HRLHLHPDF40Q）。
+  - `"number-without-level-88"`：数値ですが、直下にレベル 88 がある項目は文字のままです（GnuCOBOL、cobc 3.2 で実測）。
 - `types.texts-in-binary-groups = true`：`COMP` または `COMP-3` の集団の中で PICTURE が数字でない項目は `DISPLAY` です。`COMP-5` の集団の中の編集項目も同じです（Micro Focus、HRLHLHPDF40Q）。`false`：集団の用途になり、PICTURE がそれに合いません（ほかの方言）。
 - `types.renames-of-renames = true`：レベル 66 は、その前にある別のレベル 66 を再命名できます（Micro Focus：Server Express は 2.2 から、すべての版でレベル 12 から、HRLHLHPDF40L）。`false`：拒否します（ほかの方言と、それより前の版）。
 - `files.into-with-varying`：`FD` または `SD` に `RECORD VARYING` があるとき、`READ` と `RETURN` の `INTO` がレコードをどう転記するか。
@@ -677,6 +681,7 @@ Fujitsu にはそのような規則はありません。Hitachi COBOL2002 には
   - `"same-case"`：`"rec"` と `"REC"` は二つのレコードです（Micro Focus、HRLHLHCLANU005）。
   - `"any-case"`：一つのレコードです（ほかの方言）。
   - 規則ファイルにこれがないときは、そのような定数のある `EXTERNAL` のレコードだけを拒否します。ファイルには `files.external-names` があります。
+- `literals-of-add`：GnuCOBOL で算術文の 1 オペランドに複数のリテラルがある場合の扱い。`"together"` はその和を 1 つの整数とし、項目の後にリテラル 0 が続くものはその項目とする。`"apart"`（GnuCOBOL の `-std=acu`）は 2 オペランドで、結果は絶対値（実測；[ガイド](../using/other-results.md#gnucobol-の-2-進項目に整数を一つ加える)）。
 - `string-operands = "checked"`：次のものはエラーです：`STRING` の送り先の集団項目、テキストの長さが入らない `POINTER`、`DELIMITED BY` のない `DELIMITER IN` と `COUNT IN`、`REVERSE`、`UPPER-CASE`、`LOWER-CASE`、`TRIM` の引数の数字（HRLHLHPDFC07、HRLHLHPDFC0B、HRLHLHPDF71A）。[何を直すか](../using/strings-functions.md)を参照。
 - `fractional-position = "cut-or-rounded"`：部分参照の開始位置や長さが整数でないとき、固定小数点では切り捨て、浮動小数点では四捨五入します（HRLHLHCLANU045F005）。`"not-supported"` では実行がそこで止まります。
 - `unstring = "any-usage"`：`UNSTRING` の各部分は、浮動小数点以外のどの `USAGE` の数字項目にも、編集項目にも、`MOVE` と同じように入ります（HRLHLHPDFC0B）。`"display-only"` では項目は `USAGE DISPLAY` でなければなりません。

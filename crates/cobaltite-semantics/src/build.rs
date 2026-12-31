@@ -644,6 +644,7 @@ impl Program {
                 points_to: None,
                 copy_of: None,
                 keeps_constant: false,
+                has_conditions: false,
                 incomplete: false,
                 lacks_clauses: false,
                 after_gap: false,
@@ -941,6 +942,7 @@ fn add_rm_implicit_items(p: &mut Program, before: &[Program]) {
             points_to: None,
             copy_of: None,
             keeps_constant: false,
+            has_conditions: false,
             incomplete: false,
             lacks_clauses: false,
             after_gap: false,
@@ -1459,6 +1461,7 @@ impl DataBuilder<'_> {
                 points_to: None,
                 copy_of: None,
                 keeps_constant: false,
+                has_conditions: false,
                 incomplete: false,
                 lacks_clauses: false,
                 after_gap: false,
@@ -2004,6 +2007,7 @@ impl DataBuilder<'_> {
         to.utf32 = utf32;
         to.national_group = from.national_group;
         to.bit_group = from.bit_group;
+        to.has_conditions |= from.has_conditions;
         to.justified |= from.justified;
         to.blank_when_zero |= from.blank_when_zero;
         // Not for SAME AS.
@@ -2206,6 +2210,7 @@ impl DataBuilder<'_> {
             points_to: None,
             copy_of: None,
             keeps_constant: false,
+            has_conditions: false,
             incomplete: false,
             lacks_clauses: false,
             after_gap: false,
@@ -2481,6 +2486,7 @@ impl DataBuilder<'_> {
             points_to: None,
             copy_of: None,
             keeps_constant: false,
+            has_conditions: false,
             incomplete: false,
             lacks_clauses: false,
             after_gap: std::mem::take(&mut self.after_gap) && parent.is_some(),
@@ -2626,6 +2632,7 @@ impl DataBuilder<'_> {
         }
         let name = name_of(&name_node);
         let values = node.child_named("valueClause").map(|v| text_after_keyword(&v)).unwrap_or_default();
+        self.p.items[item].has_conditions = true;
         self.p.conditions.push(Condition { name: name.clone(), node: node.clone(), name_node, item, values });
         self.p.define(&name, Definition::Condition(self.p.conditions.len() - 1));
     }

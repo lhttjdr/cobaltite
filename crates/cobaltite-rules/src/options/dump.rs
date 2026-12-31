@@ -213,7 +213,7 @@ fn write_rules(out: &mut Out, before: Option<&Rules>, after: &Rules) {
         out, "rules.", Rules, before, after;
         name platform name_length assign_to_items assign_defines_items assign_devices implicit_items keys_qualified_by_file rename_records reserved_words
         warns_after_constant_conditions add_to_types micro_focus_types compute_addresses numeric_arguments
-        null_arguments moves comparisons move_decimal_literals move_spaces_to_edited numbers_for_edited moved_edited_values texts_as_integers
+        null_arguments moves comparisons move_decimal_literals move_spaces_to_edited comp_5_characters numbers_for_edited moved_edited_values texts_as_integers
         string_computational constant_logic constant_powers_and_bits hp_octal_literals odd_hexadecimal_digits empty_literal_is_space stop_run_number computed_subscripts sort_table_by_indexes restricts_sort_places sort_registers composite_subscripts
         initialize_phrases inspect_trailing constant_signs_are_numbers sort_by_ebcdic_alphabet functions_by_repository optional_procedure_division programs_named_by_file table_values texts_in_binary_groups renames_of_renames unbounded_receiver has_occurs_unbounded byte_length_takes_unbounded length_of_element_alone unspecified
         ; without syntax own_release read_as stands_in_for layers storage words provided run known
@@ -242,7 +242,7 @@ fn write_rules(out: &mut Out, before: Option<&Rules>, after: &Rules) {
         out, "rules.run.", Run, before.map(|b| &b.run), &after.run;
         precision division_by_zero remainder first_value separate_signs_are_zero max_digits
         return_code cuts_binaries wraps_binaries cuts_comp_5_moves has_big_endian_binaries decimal_size_errors binary_size_errors
-        bytes_size_errors not_alone_size_errors renews_segments invalid_zoned zoned_moves sign_of_zero length_digits
+        bytes_size_errors not_alone_size_errors literal_sums_apart renews_segments invalid_zoned zoned_moves sign_of_zero length_digits
         has_binary_floats rounds_moved_floats shown shows_native_integers only_moves_fill_groups shows_stop_text display_has_exceptions markup_is_gnucobol all_suppressed_is_null
         quote_is_apostrophe has_lilian_dates screens surroundings program_names inspects_by_phrase evaluates_string_once
         sets_varying_to_index occurs_count negates_relations sets_like_value performs_left initialize_depending accepts_numbers externals_can_be_shorter external_records_have_case by_value is_little_endian pointers objects

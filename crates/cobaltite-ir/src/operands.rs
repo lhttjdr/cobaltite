@@ -6,7 +6,7 @@ use cobaltite_core::trees::Tree;
 use cobaltite_rules::of_dialect::{CommasInSubscripts, Concatenation};
 use cobaltite_rules::{ComputedSubscripts, FractionalPosition, InitializeDepending};
 use cobaltite_runtime::{Decimal, Figurative, Form, Kind, Repr};
-use cobaltite_semantics::{Definition, ProgramId, Target};
+use cobaltite_semantics::{Definition, ProgramId, Target, Usage};
 
 use crate::length::Length;
 use crate::lower::Lowerer;
@@ -239,6 +239,44 @@ impl Lowerer<'_> {
         self.with_length(place, length, &name.node)
     }
 
+    /// [GC] Whether `place` is a COMP-5 number without a sign and decimals whose item stays a number (not with a level 88):
+    /// its bytes are the characters (T1253, design/gc-comp5-characters.md).
+    pub(crate) fn is_native_number(&self, place: &Place) -> bool {
+        self.item_is_native_number(place)
+            && matches!(&*place.kind, Kind::Number(n) if n.scale == 0 && !n.signed && matches!(n.repr, Repr::Native { .. }))
+    }
+
+    /// [GC] The item as the characters of its bytes, for the statements which ask for characters (design/gc-comp5-characters.md).
+    pub(crate) fn bytes_of_native(&self, place: &Place) -> Place {
+        Place { kind: Rc::new(Kind::Text), ..place.clone() }
+    }
+
+    /// [GC] Whether the item of `place` is a COMP-5 number without a sign and decimals (`PIC X(n)` or `9(m) COMP-5`) which stays a
+    /// number: a level 88 directly under it makes it characters, and another USAGE (as BINARY-INT) is refused as today.
+    pub(crate) fn item_is_native_number(&self, place: &Place) -> bool {
+        if self.dialect().unused_half != cobaltite_runtime::UnusedHalf::LeftOut {
+            return false;
+        }
+        let Some(id) = place.item else { return false };
+        let owner = self.owner(place);
+        let item = &owner.program.items[id];
+        item.usage == Usage::NativeBinary
+            && !owner.program.stays_characters(id)
+            && item.picture.as_ref().is_some_and(|p| !p.signed && p.scale == 0)
+    }
+
+    /// [GC] Refuses when characters are asked for a COMP-5 number without a sign and decimals where cobc refuses it (design/gc-comp5-characters.md, GCX-075, 094).
+    pub(crate) fn refuse_native_characters(&self, node: &Tree, operand: &Operand) -> Result<()> {
+        let Operand::Item(p) = operand else { return Ok(()) };
+        if !self.item_is_native_number(p) {
+            return Ok(());
+        }
+        if p.part.is_some() {
+            return error(node, format!("{} has to be of USAGE DISPLAY here: use an item PIC X(n) which redefines {} (cobc 3.2, measured)", text_of(node), p.name));
+        }
+        error(node, format!("{} has to be an integer with USAGE DISPLAY here", p.name))
+    }
+
     /// The part of `place` which the reference modifier `m` takes.
     pub(crate) fn with_part(&self, mut place: Place, m: &Rc<Tree>) -> Result<Place> {
         let dbcs = match *place.kind {
@@ -246,7 +284,7 @@ impl Lowerer<'_> {
             _ => None,
         };
         let is_wide = dbcs.is_some() || place.kind.is_national();
-        if matches!(&*place.kind, Kind::Number(n) if !matches!(n.repr, Repr::Zoned(_) | Repr::National(_)))
+        if (matches!(&*place.kind, Kind::Number(n) if !matches!(n.repr, Repr::Zoned(_) | Repr::National(_))) && !self.is_native_number(&place))
             || matches!(&*place.kind, Kind::Pointer(_))
             || is_floating(&place)
         {

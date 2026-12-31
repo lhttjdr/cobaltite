@@ -1712,7 +1712,7 @@ enum Kind {
 fn kind_of(p: &Program, leaf: ItemId) -> Result<Kind, String> {
     let x = &p.items[leaf];
     match &x.picture {
-        Some(pic) if x.usage == Usage::Display && matches!(pic.category, Category::Alphanumeric | Category::Alphabetic) && !x.justified => Ok(Kind::Text),
+        Some(pic) if (x.usage == Usage::Display || p.stays_characters(leaf)) && matches!(pic.category, Category::Alphanumeric | Category::Alphabetic) && !x.justified => Ok(Kind::Text),
         Some(pic) if x.usage == Usage::Display && pic.category == Category::Numeric && !pic.signed && pic.scale == 0 => Ok(Kind::Digits),
         _ => Err(format!("{} is no alphanumeric item without JUSTIFIED, nor an unsigned integer of USAGE DISPLAY", x.name.as_deref().unwrap_or("FILLER"))),
     }

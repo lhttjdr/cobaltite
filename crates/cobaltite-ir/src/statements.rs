@@ -1425,7 +1425,63 @@ impl Lowerer<'_> {
                     }
                     Place { kind: Rc::new(Kind::RightText), ..place }
                 }
+                // [GC] A group moved to a COMP-5 number without a sign and decimals moves its bytes (GCX-005).
+                Kind::Number(_) if from_group && self.is_native_number(&place) => self.bytes_of_native(&place),
                 _ => place,
+            };
+            // [GC] Figurative constants moved to a COMP-5 number without a sign and decimals (GCX-064, 065).
+            let (from, place) = if self.is_native_number(&place) {
+                let is_mf = self.program.settings.rules.name == "GC+MF";
+                let is_rm = self.program.settings.rules.name == "GC+RM";
+                match &from {
+                    Operand::Figurative(Figurative::Zero | Figurative::LowValue) => (Operand::Number(Decimal::new(0, 0), 1), place),
+                    Operand::Figurative(Figurative::All(t)) if !t.is_empty() && t.iter().all(|b| *b == b'0') => {
+                        (Operand::Number(Decimal::new(0, 0), 1), place)
+                    }
+                    Operand::Figurative(Figurative::All(t)) if !t.is_empty() => {
+                        let has_non_digit = t.iter().any(|b| !b.is_ascii_digit());
+                        if is_mf && has_non_digit {
+                            (Operand::Number(Decimal::new(0, 0), 1), place)
+                        } else {
+                            let digits: String = t
+                                .iter()
+                                .map(|&b| {
+                                    let c = if b.is_ascii_digit() { b - b'0' } else { b & 0x0F };
+                                    b'0' + (c % 10)
+                                })
+                                .map(char::from)
+                                .collect();
+                            let text: String = digits.chars().cycle().take(38).collect();
+                            match text.parse::<i128>() {
+                                Ok(value) => (Operand::Number(Decimal::new(value, 0), 1), place),
+                                Err(_) => (from.clone(), place),
+                            }
+                        }
+                    }
+                    Operand::Figurative(Figurative::HighValue | Figurative::Quote) if is_mf => (Operand::Number(Decimal::new(0, 0), 1), place),
+                    Operand::Figurative(Figurative::HighValue | Figurative::Quote) => (from.clone(), self.bytes_of_native(&place)),
+                    Operand::Figurative(Figurative::Space) if is_mf => (Operand::Number(Decimal::new(0, 0), 1), place),
+                    Operand::Figurative(Figurative::Space) if is_rm => (from.clone(), self.bytes_of_native(&place)),
+                    _ => (from.clone(), place),
+                }
+            } else {
+                (from.clone(), place)
+            };
+            // [GC] A function of a COMP-5 number without a sign and decimals: its digits when moved to a number or to characters.
+            let from = if let Operand::Function(call) = &from {
+                if let Some((digits, _, _)) = self.native_function_item(call) {
+                    let wants = !is_group(self, &place)
+                        && matches!(&*place.kind, Kind::Text | Kind::RightText | Kind::Number(_) | Kind::Floating(_) | Kind::Edited(_) | Kind::NationalEdited(_));
+                    if wants {
+                        self.wrapped_native_function(call, digits, true).unwrap_or_else(|| from.clone())
+                    } else {
+                        from.clone()
+                    }
+                } else {
+                    from.clone()
+                }
+            } else {
+                from.clone()
             };
             let number = if is_dbcs_move { None } else { self.number_of_literal(&from, &place.name, &place.kind, place.size, s, &node)? };
             let from = number.unwrap_or(from);
@@ -1622,7 +1678,7 @@ impl Lowerer<'_> {
                 }
                 "up" | "down" => {
                     let value = only(&n)?;
-                    let by = self.integer_of(self.number_value(&value)?, &value)?;
+                    let by = self.integer_operand(&value)?;
                     let operator = if n.is_node_named("up") { Operator::Add } else { Operator::Subtract };
                     for t in std::mem::take(&mut targets) {
                         if self.move_pointer(&t, &value, n.is_node_named("down"), s)? {
@@ -1631,7 +1687,9 @@ impl Lowerer<'_> {
                         let item = Target { place: self.place(&t, Length::Sent)?, rounded: false, node: None };
                         self.integer_receiver(&item.place, &t)?;
                         let sum = binary(operator, item.as_expression(&t)?, by.clone());
-                        self.assign(item.place, sum, s);
+                        let packed = matches!(&*item.place.kind, Kind::Number(n) if matches!(n.repr, Repr::Packed | Repr::UnsignedPacked));
+                        let adds = Unchecked::new(self.adds_single_integer(&by, operator == Operator::Subtract, packed, false));
+                        self.assign_as(item.place, sum, adds, false, s);
                     }
                 }
                 "lastException" if self.rules.has_gnucobol_statuses => {
@@ -1749,10 +1807,24 @@ impl Lowerer<'_> {
             return Ok(boolean);
         }
         match self.value(node)? {
-            Value::Operand(o) => {
+            Value::Operand(mut o) => {
                 // The length of something.
                 if let Operand::Number(..) = &o {
                     self.can_show_number(&text_of(node), node)?;
+                }
+                if let Operand::Function(call) = &o {
+                    if matches!(call.function, crate::TextFunction::Trim { .. }) {
+                        if let Some(Given::One(Operand::Item(p))) = call.arguments.first().filter(|a| {
+                            matches!(a, Given::One(Operand::Item(p)) if p.part.is_none() && self.item_is_native_number(p))
+                        }) {
+                            return error(node, format!("not supported: DISPLAY of TRIM of {}, a binary number, as the digits which it shows depend on the bytes which are left; MOVE it to an item first", p.name));
+                        }
+                    }
+                    if let Some((_, display, _)) = self.native_function_item(call) {
+                        if let Some(wrapped) = self.wrapped_native_function(call, display, false) {
+                            o = wrapped;
+                        }
+                    }
                 }
                 self.can_show(&o, node)?;
                 Ok(self.shown(o))
@@ -2129,7 +2201,10 @@ impl Lowerer<'_> {
     /// The operands right in `node`: those before TO, FROM and so on.
     fn addends(&self, node: &Rc<Tree>) -> Result<Vec<Expression>> {
         let is_operand = |n: &Rc<Tree>| matches!(n.name(), Some("identifier" | "literal"));
-        nodes(node).iter().filter(|n| is_operand(n)).map(|n| self.computed_of(self.number_value(n)?, n)).collect()
+        nodes(node).iter().filter(|n| is_operand(n)).map(|n| {
+            let value = self.number_value(n)?;
+            if matches!(value, Value::Operand(Operand::Figurative(Figurative::Zero))) { Ok(figurative_zero()) } else { self.computed_of(value, n) }
+        }).collect()
     }
 
     /// The items of two groups which have the same names, as the program sees them. All have the subscripts of their group, which
@@ -2536,7 +2611,25 @@ impl Lowerer<'_> {
             return error(s, "not supported: an arithmetic expression for a floating-point receiver with ARITHMETIC\"OSVS\", as Appendix D \
                              of IBM VS COBOL for OS/VS (GC26-3857-3, p. 419) counts the decimals of the receivers in dmax, and those have none");
         }
-        let adds = if matches!(update, Update::With(Operator::Add | Operator::Subtract)) { self.adds_to_half(&value) } else { 0 };
+        let is_packed_place = |p: &Place| matches!(&*p.kind, Kind::Number(n) if matches!(n.repr, Repr::Packed | Repr::UnsignedPacked));
+        let adds = match update {
+            Update::With(operator @ (Operator::Add | Operator::Subtract)) => {
+                let subtracts = operator == Operator::Subtract;
+                let any_packed = targets.iter().any(|t| is_packed_place(&t.place));
+                if any_packed && targets.iter().any(|t| !is_packed_place(&t.place)) && !self.is_checked(s) {
+                    let packed_bits = self.adds_single_integer(&value, subtracts, true, false);
+                    let other_bits = self.adds_single_integer(&value, subtracts, false, false);
+                    if packed_bits != other_bits {
+                        (other_bits & !Unchecked::ADDS_SMALL) | Unchecked::ADDS_SMALL_PACKED
+                    } else {
+                        packed_bits
+                    }
+                } else {
+                    self.adds_single_integer(&value, subtracts, any_packed, false)
+                }
+            }
+            _ => 0,
+        };
         let form = self.shaped_for(&mut value, &receivers, 0, direct, s)?;
         self.host_arithmetic(&value, s)?;
         let mut stores = Vec::new();
@@ -2553,45 +2646,90 @@ impl Lowerer<'_> {
             stores.push(Store { asks_sign_of_zero: self.may_ask_sign_of_zero(&t.place), to: t.place, rounded: t.rounded, with });
         }
         let values: Vec<_> = std::iter::once(&value).chain(stores.iter().filter_map(|s| s.with.as_ref())).collect();
-        let unchecked = Unchecked::new(self.unchecked(s, &values).bits() | adds);
+        let bits = self.unchecked(s, &values).bits();
+        let checked = self.is_checked(s);
         self.reports_with_acos(s)?;
-        self.add(Operation::Compute { value, stores, checked: self.is_checked(s), continues, unchecked }, s);
+        let unchecked = Unchecked::new(bits | adds);
+        self.add(Operation::Compute { value, stores, checked, continues, unchecked }, s);
         Ok(())
     }
 
-    /// [GC] What of `value`, which is added or subtracted, decides about the unused half byte of a packed receiver: the bits
-    /// [`Unchecked::ADDS_SINGLE`] and [`Unchecked::ADDS_SMALL`]. Literals count as their sum.
-    fn adds_to_half(&self, value: &Expression) -> u16 {
-        fn sum_of(e: &Expression) -> Option<Decimal> {
+    /// [MF] A numeric operand, with the figurative constant ZERO kept apart from the literal 0: it is not one fixed-point number.
+    fn integer_operand(&self, node: &Rc<Tree>) -> Result<Expression> {
+        let value = self.number_value(node)?;
+        if matches!(value, Value::Operand(Operand::Figurative(Figurative::Zero))) { Ok(figurative_zero()) } else { self.integer_of(value, node) }
+    }
+
+    /// [GC] What of `value`, which is added or subtracted, decides about the unused half byte of a packed receiver and about
+    /// the rules of one integer: the bits [`Unchecked::ADDS_SINGLE`], [`Unchecked::ADDS_SMALL`] and [`Unchecked::STEPS`].
+    /// A literal without a decimal point from -2147483648 to 2147483647 (for SUBTRACT from -2147483647), a constant of level
+    /// 78, `LENGTH OF`, `FUNCTION LENGTH` and `BYTE-LENGTH`; an item without decimals and P of up to 9 digits, or binary of
+    /// up to 4 bytes, `INDEX` too. Several literals count as their sum, and an item with the literal 0 behind it as the item;
+    /// not with `literal_sums_apart`. Not one integer: 10 digits, 8 bytes, decimals, `P` (but for a packed receiver), `COMP-1`,
+    /// `COMP-2`, 0 before an item, any other function. The figurative constant `ZERO` alone counts as the literal 0 (NUM-772).
+    fn adds_single_integer(&self, value: &Expression, subtracts: bool, packed_receiver: bool, steps: bool) -> u16 {
+        if self.dialect().unused_half != cobaltite_runtime::UnusedHalf::LeftOut {
+            return 0;
+        }
+        let apart = self.rules.literal_sums_apart;
+        let is_zero_literal = |e: &Expression| matches!(e, Expression::Number(d) if d.scale == 0 && d.value == 0);
+        // An item with the literal 0 behind it counts as the item, where several literals are added together.
+        let mut folded = value;
+        if !apart {
+            while let Expression::Binary { operator: Operator::Add, left, right, .. } = folded {
+                if is_zero_literal(right) { folded = left; } else { break; }
+            }
+        }
+        fn literal_sum(e: &Expression) -> Option<Decimal> {
             match e {
                 Expression::Number(d) => Some(*d),
                 Expression::Binary { operator: Operator::Add, left, right, .. } => {
-                    let (left, right) = (sum_of(left)?, sum_of(right)?);
+                    let (left, right) = (literal_sum(left)?, literal_sum(right)?);
                     // Room for all digits: the exact sum.
                     left.plus(right, Form { integer: 38, decimals: left.scale.max(right.scale).max(0) as u32 }).ok()
                 }
                 _ => None,
             }
         }
-        if self.dialect().unused_half != cobaltite_runtime::UnusedHalf::LeftOut {
+        let is_binary = |p: &Place| matches!(&*p.kind, Kind::Number(n) if matches!(n.repr, Repr::Binary | Repr::WholeBinary | Repr::Native { .. } | Repr::Integer { .. } | Repr::Wrapped { .. }));
+        let item_fits = |n: &Number, p: &Place| n.digits <= 9 || is_binary(p) && p.size <= 4;
+        let min: i128 = if subtracts { i32::MIN as i128 + 1 } else { i32::MIN as i128 };
+        let one = match folded {
+            Expression::Number(_) => literal_sum(folded).is_some_and(|d| d.scale == 0 && (min..=i32::MAX as i128).contains(&d.value)),
+            Expression::Binary { operator: Operator::Add, .. } if !apart => {
+                literal_sum(folded).is_some_and(|d| d.scale == 0 && (min..=i32::MAX as i128).contains(&d.value))
+            }
+            Expression::Item(p) => match &*p.kind {
+                Kind::Number(n) if n.scale == 0 => item_fits(n, p),
+                // An item with P counts only for a packed receiver, whose rule stays.
+                Kind::Number(n) if n.scale < 0 => packed_receiver && item_fits(n, p),
+                _ => false,
+            },
+            Expression::Function(f) if !f.is_float() => matches!(f.function, NumberFunction::Length),
+            // The figurative constant ZERO, which `figurative_zero` makes, counts as the literal 0 (PM ruling of T1270 review 2).
+            Expression::Negate(inner) => matches!(&**inner, Expression::Number(d) if d.scale == 0 && d.value == 0),
+            _ => false,
+        };
+        let single = match folded {
+            Expression::Number(_) => true,
+            Expression::Binary { operator: Operator::Add, .. } => !apart && literal_sum(folded).is_some(),
+            Expression::Item(p) => matches!(&*p.kind, Kind::Number(_)),
+            Expression::Function(f) => !f.is_float() && matches!(f.function, NumberFunction::Length),
+            // The figurative constant ZERO, which `figurative_zero` makes.
+            Expression::Negate(inner) => matches!(&**inner, Expression::Number(d) if d.scale == 0 && d.value == 0),
+            _ => false,
+        };
+        if !single && !one {
             return 0;
         }
-        let is_small = match value {
-            Expression::Item(p) => match &*p.kind {
-                Kind::Number(n) => {
-                    let is_binary = matches!(n.repr, Repr::Binary | Repr::WholeBinary | Repr::Native { .. } | Repr::Integer { .. });
-                    n.scale <= 0 && (n.digits <= 9 || is_binary && p.size <= 4)
-                }
-                _ => return 0,
-            },
-            Expression::Function(f) if f.is_float() => return 0,
-            Expression::Function(f) => matches!(f.function, NumberFunction::Length),
-            e => match sum_of(e) {
-                Some(d) => d.scale == 0 && d.value.abs() <= i32::MAX as i128,
-                None => return 0,
-            },
-        };
-        Unchecked::ADDS_SINGLE | if is_small { Unchecked::ADDS_SMALL } else { 0 }
+        let mut bits = Unchecked::ADDS_SINGLE;
+        if one {
+            bits |= Unchecked::ADDS_SMALL;
+            if steps {
+                bits |= Unchecked::STEPS;
+            }
+        }
+        bits
     }
 
     /// [HI] Whether an arithmetic statement which stores into the item can leave zero with a minus sign there. Once all programs of the
@@ -2945,7 +3083,8 @@ impl Lowerer<'_> {
             self.changed_number(&item, &target)?;
             let value = |n: &str| -> Result<Expression> {
                 let inner = only(&*part(&node, n)?)?;
-                self.number_of(self.number_value(&inner)?, &inner)
+                let value = self.number_value(&inner)?;
+                if matches!(value, Value::Operand(Operand::Figurative(Figurative::Zero))) { Ok(figurative_zero()) } else { self.number_of(value, &inner) }
             };
             let by = if node.has_child("by") { value("by")? } else { Expression::Number(Decimal::new(1, 0)) };
             let from = value("from")?;
@@ -2978,7 +3117,8 @@ impl Lowerer<'_> {
         };
         let step = |l: &mut Self, v: &Varying| {
             let sum = binary(Operator::Add, Expression::Item(v.item.clone()), v.by.clone());
-            let adds = Unchecked::new(l.adds_to_half(&v.by));
+            let packed = matches!(&*v.item.kind, Kind::Number(n) if matches!(n.repr, Repr::Packed | Repr::UnsignedPacked));
+            let adds = Unchecked::new(l.adds_single_integer(&v.by, false, packed, true));
             l.assign_as(v.item.clone(), sum, adds, true, &v.node);
             l.debug_loop(&v.set, &v.node)
         };
@@ -3641,6 +3781,11 @@ fn is_host_arithmetic(s: &Tree, values: &[&Expression]) -> bool {
 
 fn sum(all: Vec<Expression>, node: &Tree) -> Result<Expression> {
     all.into_iter().reduce(|a, b| binary(Operator::Add, a, b)).map_or_else(|| unsupported(node), Ok)
+}
+
+/// [GC] The figurative constant ZERO in arithmetic: it has the value 0, and is no literal 0 for the rules of one integer.
+fn figurative_zero() -> Expression {
+    Expression::Negate(Box::new(Expression::Number(Decimal::ZERO)))
 }
 
 /// Whether a MOVE of an edited number to an item of this kind takes its value, which DE-EDIT decides.

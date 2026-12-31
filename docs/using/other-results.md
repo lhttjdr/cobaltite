@@ -6,6 +6,14 @@ Related: [semantic rules](../execution/semantic-rules.md) · [Java translation](
 
 | Who is affected | An earlier Cobaltite | Now | What to do |
 | --- | --- | --- | --- |
+| GnuCOBOL: an item of `PIC X(n) COMP-5` without a level 88 | `MOVE 65` stored the characters `65` and `DISPLAY` showed them; `CORRESPONDING` left the pair out; a group moved to it moved the characters | A number, as with cobc 3.2: `MOVE 65` stores X"4100" and `DISPLAY` shows 00065; `CORRESPONDING` adds the pair; a group moved to it moves its bytes. | Convert a file which an earlier Cobaltite wrote: describe the old record `PIC X(n)` and move it to the new item, then write its records again |
+| GnuCOBOL: an unsigned counter counted below zero: `COMP-5`, `BINARY-SHORT UNSIGNED` and the like, `COMP` with `GC,GC+MF`, `GC,GC+IBM` or `GC,GC+MVS`, and `COMP` in `PERFORM VARYING` with any set | It held 1, and a loop which waited for a number above its start never ended | 65535, as with cobc 3.2; the loop ends. [Details](#a-single-integer-added-to-a-binary-item-of-gnucobol) | `COMPUTE N = N - 1` keeps the old result; or describe the item with `S` |
+| GnuCOBOL: `PERFORM VARYING N` which counts upward to the largest number of its picture: `UNTIL N > 99`, `N PIC 99 COMP`; the same for `COMP-4` and `BINARY` with `GC`, `GC,GC+ACU` or `GC,GC+RM` | 0 came after 99 and the loop never ended | N is 100 and the loop ends, as with cobc 3.2; `DISPLAY` shows 00 with `GC`, 00100 with `GC,GC+RM` and `GC,GC+BS2000`, and a `MOVE` to a larger item gives 100 | Nothing |
+| `-std=bs2000`, for which `GC,GC+MVS` was the advice | `COMP` past its picture kept its bytes, and `PERFORM` ended as on the mainframe | Use `GC,GC+BS2000`: it cuts `COMP` and has the `PERFORM` of `-std=default`, as cobc. With `GC,GC+MVS` a `COMP` item counted below zero holds 65535 now | Write `GC,GC+BS2000` |
+| GnuCOBOL and its rule sets (`GC+ACU`, `GC+RM`, `GC+BS2000`): [`DISPLAY` of a binary item whose bytes hold more than its picture](#a-single-integer-added-to-a-binary-item-of-gnucobol) | All digits of its bytes, not only those of its picture | The last digits of its picture, as with cobc 3.2: 65535 shows `5535` and 123456 shows `3456` for `PIC 9(4) COMP` | Use a larger picture, or `MOVE` it to `9(6)` where all digits are wanted |
+| GnuCOBOL, IBM and ISO 1985: [`JSON GENERATE` and `XML GENERATE` of a binary item whose bytes hold more than its picture](#a-single-integer-added-to-a-binary-item-of-gnucobol) | All digits of its bytes: 65535 | The digits of its picture, as with cobc 3.2: 5535; Java does too | Write a larger picture if all digits are wanted |
+| GnuCOBOL and ISO 1985: `DISPLAY` of a `COMP-1` or `COMP-2` with an exponent below 10 | `1.2345679E+08`, `9.9999997E-06` | `1.2345679E+8`, `9.9999997E-6`, as cobc 3.2 (measured) | Nothing, or change a record or comparison which expects the zero-padded exponent |
+| GnuCOBOL: an operand of four bytes without a sign above 2147483647, in `ADD` or `SUBTRACT` | The number itself | The number less 4294967296, as with cobc 3.2 | `COMPUTE`, or an operand of `PIC 9(10)` |
 | Dialects of the IBM mainframe: [a result on the way with more than 30 digits](#more-than-30-digits-on-the-way), or 31 with `ARITH(EXTEND)` | `ON SIZE ERROR`, or the run stopped; Java computed with all digits | Its first digits are lost, with a warning, and the run goes on | Change the order of the operations |
 | Java with a dialect of the IBM mainframe: [`DIVIDE … REMAINDER` whose quotient has more than 30 digits](#more-than-30-digits-on-the-way) | `ON SIZE ERROR`; without the phrase no warning, and in some cases another remainder | The first digits of the quotient are lost, with a warning, as with `run` | Ask before whether the quotient fits, and translate again |
 | GnuCOBOL: [`WRITE` or `REWRITE` of a record which is too short, or `REWRITE` of one which is too long](#a-record-which-is-too-short-or-too-long), while the file is not open for it | Status 44 | 48 for `WRITE`, 49 for `REWRITE`, 43 for a `REWRITE` without a `READ` | Test these statuses too |
@@ -1675,3 +1683,132 @@ LINKAGE SECTION.
 ```
 
 **With Micro Focus a contained program can have `RETURNING` in its header**, as a separate one (HRLHLHDPF602, HRLHLHPDF403). IBM forbids it there (Enterprise COBOL 6.4 Language Reference, p. 264), and the message says what to do: give the item back as a parameter after `USING`.
+
+## A single integer added to a binary item of GnuCOBOL
+
+**With `--dialect GC` an arithmetic statement which adds or subtracts one integer keeps the bits of a binary receiver, and an operand of four bytes without a sign counts as a signed number of 32 bits**, as cobc 3.2 does (measured). `ADD`, `SUBTRACT` (also with `CORRESPONDING`), `SET … UP BY`, `SET … DOWN BY` and the step of `PERFORM VARYING` are in it. `COMPUTE`, `GIVING`, `MULTIPLY`, `DIVIDE`, `MOVE`, a sum of two operands, `ROUNDED` and `ON SIZE ERROR` stay as before.
+
+This program shows it:
+
+```cobol
+IDENTIFICATION DIVISION.
+PROGRAM-ID. BELOWZERO.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 N PIC 9(4) COMP-5.
+01 C PIC 99 VALUE 1.
+01 D PIC 9(9) COMP-5.
+01 DR REDEFINES D PIC X(4).
+01 Z PIC 9(9).
+PROCEDURE DIVISION.
+    MOVE 0 TO N
+    SUBTRACT 1 FROM N
+    DISPLAY N
+    MOVE 1 TO N
+    ADD -3 TO N
+    DISPLAY N
+    PERFORM VARYING N FROM 1 BY 1 UNTIL N > 5
+        ADD 1 TO C
+    END-PERFORM
+    DISPLAY C " " N
+    MOVE X"00286BEE" TO DR
+    MOVE 5 TO Z
+    SUBTRACT D FROM Z
+    DISPLAY Z
+    GOBACK.
+```
+
+It shows
+
+```text
+65535
+65534
+06 00006
+294967301
+```
+
+- `N` is without a sign: `SUBTRACT 1` gives 65535, `ADD -3` gives 65534. With a sign it gives -1 and -2 as before.
+- `PERFORM VARYING N FROM 1 BY 1 UNTIL N > 5` ends with 6, which its picture of four digits shows as `0006`. The same loop `UNTIL N > 99` with `PIC 99 COMP` ends with 100, which `DISPLAY` shows as `00` with `GC`, as `00100` with `GC,GC+RM` and `GC,GC+BS2000`.
+- `D` is 4000000000 in four bytes without a sign; it counts as -294967296, so `5 - D` gives 294967301.
+- With `--rules GC,GC+ACU` and `--rules GC,GC+RM` the result is the same, as with cobc 3.2 `-std=acu` and `-std=rm`. With `-std=bs2000` write `GC,GC+BS2000`: `COMP` is cut to its picture there and a `PERFORM` stays active with one count, as with `-std=default`.
+- Micro Focus does not change; its own rule for an item without a sign, which holds what its bytes hold (HRLHLHCLANU943), is for `COMP-5` and `COMP-X`; `COMP` is cut to its picture. IBM and ISO 1985 keep their arithmetic results here; [`DISPLAY`, `JSON GENERATE` and `XML GENERATE`](#a-single-integer-added-to-a-binary-item-of-gnucobol), and `COMP-1` and `COMP-2` of ISO 1985, change as the rows above say.
+- `DISPLAY` of a binary item whose bytes hold more than its picture shows only the digits of its picture: `PIC 9(4) COMP` with 123456 shows `3456`, with 65535 shows `5535`. `JSON GENERATE` and `XML GENERATE` write the same digits, in Java too.
+- Not yet: `NOT ON SIZE ERROR` alone with `COMP-5` and the like; such a statement stays as before, and gives 1 for 0 before `SUBTRACT 1`. `COMP-X` of GnuCOBOL is refused.
+
+## GnuCOBOL: PIC X(n) COMP-5 is a number
+
+**In GnuCOBOL an item of `PIC X(n) COMP-5` without a level 88 is a number of 2, 4, 7, 9, 12, 14, 16 or 18 digits for n = 1 to 8, as with cobc 3.2.** `MOVE 65` stores X"4100" and `DISPLAY` shows `00065`; a level 88 directly under it leaves it characters. An earlier Cobaltite stored the characters `65` and cut numbers on the right.
+
+A file written by an earlier Cobaltite must be converted. Describe the old record with the item as `PIC X(n)` without `COMP-5` and other names; move it to the item of the new record, `PIC X(n) COMP-5`, and the other items one by one; write the new records again, so that a key is made again. A number with more than n digits was cut when it was stored and cannot be had back.
+
+This program writes two old records, converts them and reads the new file:
+
+```cobol
+identification division.
+program-id. CONVERT.
+environment division.
+input-output section.
+file-control.
+    select old-file assign to "old.dat" organization sequential.
+    select new-file assign to "new.dat" organization sequential.
+data division.
+file section.
+fd old-file.
+01 old-rec.
+   05 old-a pic x(2).
+   05 old-b pic x.
+fd new-file.
+01 new-rec.
+   05 new-a pic x(2) comp-5.
+   05 new-b pic x.
+working-storage section.
+01 eof pic x value "n".
+procedure division.
+    open output old-file
+    move "65a" to old-rec
+    write old-rec
+    move "7 b" to old-rec
+    write old-rec
+    close old-file
+    open input old-file
+    open output new-file
+    perform until eof = "y"
+        read old-file at end move "y" to eof
+        end-read
+        if eof = "n"
+            move old-a to new-a
+            move old-b to new-b
+            write new-rec
+            display function hex-of (new-rec)
+        end-if
+    end-perform
+    close old-file new-file
+    open input new-file
+    perform 2 times
+        read new-file
+        display new-a new-b
+    end-perform
+    close new-file
+    display "done"
+    goback.
+```
+
+It shows
+
+```text
+410061
+070062
+00065a
+00007b
+done
+```
+
+Where cobc 3.2 refuses a COMP-5 number where characters are asked for, Cobaltite refuses it before anything runs. It runs where it takes the bytes or digits: `INSPECT N`, `STRING ... INTO N`, `UNSTRING N`, a part, comparisons and `EVALUATE`, `ORD`, `NUMVAL`, `HEX-OF`, `CONCATENATE` and `CALL N`. Redefine it as `PIC X(n)` or move it to a `PIC X` item; a `FILE STATUS` uses an item of USAGE DISPLAY.
+
+- `STRING N DELIMITED BY SIZE INTO X`, `UNSTRING X DELIMITED BY N INTO X`, `INSPECT X TALLYING C FOR ALL N` and `DISPLAY FUNCTION HEX-TO-CHAR (N)`: `N has to be an integer with USAGE DISPLAY here`. For a part `STRING N (1:1) DELIMITED BY SIZE INTO X`: `N (1:1) has to be of USAGE DISPLAY here: use an item PIC X(n) which redefines N (cobc 3.2, measured)`.
+- `MOVE SPACES TO N`: `N is a number, which cannot receive this constant`; `VALUE SPACES` at N: `a number needs a numeric VALUE`; `FILE STATUS IS N`: `FILE STATUS N must be USAGE DISPLAY (cobc 3.2, measured)`.
+- `DISPLAY FUNCTION TRIM (N)`: `not supported: DISPLAY of TRIM of N, a binary number, as the digits which it shows depend on the bytes which are left; MOVE it to an item first`.
+- Not yet: `MAX`, `MIN`, `ORD-MAX` and `ORD-MIN` with characters compare by the m digits of the number, but where the number wins the result is read as its digits (DISPLAY width and LENGTH differ from the item); `FUNCTION LENGTH (N (1:1))` is 1 and `FUNCTION MEAN (N)` has 9 digits.
+
+A number with a level 88 directly under it stays characters, and none of these refusals applies to it.
+

@@ -1071,6 +1071,7 @@ impl<'a> Translator<'a> {
         self.value_decimals = decimals_of(value, None);
         self.value_is_exact = false;
         self.value_is_filled = self.has_filled(value);
+        self.value_unsigned4 = self.unchecked.adds_small() && self.has_unsigned_4byte(value);
         let is_whole = stores.iter().all(|t| t.with.is_none());
         let divides = stores.iter().any(|t| t.with.as_ref().is_some_and(divides));
         let exact = if is_whole { None } else { self.exact_value(value, divides)? };
@@ -1109,13 +1110,18 @@ impl<'a> Translator<'a> {
         if self.is_hexadecimal(value, stores) {
             return self.compute_hexadecimal(value, stores);
         }
-        if let [Store { to, rounded, with: None, asks_sign_of_zero }] = stores {
-            return self.unless_zero(&[value], |t| {
-                t.asks_sign_of_zero = *asks_sign_of_zero;
-                let code = t.assignment(to, value, *rounded)?;
-                t.method.line(code + ";");
-                Ok(())
-            });
+        if let [s] = stores {
+            if s.with.is_none() {
+                return self.unless_zero(&[value], |t| {
+                    t.asks_sign_of_zero = s.asks_sign_of_zero;
+                    let before = t.unchecked;
+                    t.unchecked = s.unchecked(before);
+                    let code = t.assignment(&s.to, value, s.rounded);
+                    t.unchecked = before;
+                    t.method.line(code? + ";");
+                    Ok(())
+                });
+            }
         }
         self.unless_zero(&[value], |t| {
             t.set_value(value, stores)?;
@@ -1129,8 +1135,11 @@ impl<'a> Translator<'a> {
                 let own: Vec<_> = with.into_iter().collect();
                 t.unless_any_is_zero(&values, &own, &own, |t| {
                     t.asks_sign_of_zero = s.asks_sign_of_zero;
-                    let code = t.assignment(&s.to, with.unwrap_or(&same), s.rounded)?;
-                    t.method.line(code + ";");
+                    let before = t.unchecked;
+                    t.unchecked = s.unchecked(before);
+                    let code = t.assignment(&s.to, with.unwrap_or(&same), s.rounded);
+                    t.unchecked = before;
+                    t.method.line(code? + ";");
                     Ok(())
                 })?;
             }
@@ -1421,7 +1430,7 @@ impl<'a> Translator<'a> {
         let same = Expression::Value(cobaltite_runtime::Form { integer: 0, decimals: scale });
         let half = self.has_no_half(&t.to)?;
         // The half byte is zero there, so that the store is the usual one.
-        let unchecked = Unchecked::new(self.unchecked.bits() & !(Unchecked::ADDS_SINGLE | Unchecked::ADDS_SMALL));
+        let unchecked = Unchecked::new(self.unchecked.bits() & !(Unchecked::ADDS_SINGLE | Unchecked::ADDS_SMALL | Unchecked::STEPS | Unchecked::ADDS_SMALL_PACKED));
         self.asks_sign_of_zero = t.asks_sign_of_zero;
         let store = self.undefined_by(unchecked, |c| c.assignment(&t.to, t.with.as_ref().unwrap_or(&same), t.rounded))? + ";";
         Ok(match half {

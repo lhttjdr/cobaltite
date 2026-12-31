@@ -124,7 +124,7 @@ pub(crate) fn check(model: &mut Model) {
 pub(crate) fn why_not_moved(model: &Model, id: ProgramId, targets: &HashMap<*const Tree, Target>, arg: &Rc<Tree>, to: (ProgramId, ItemId)) -> Option<String> {
     let (p, owner) = (&model.programs[id], &model.programs[to.0]);
     let item = &owner.items[to.1];
-    let kind = kind(item)?;
+    let kind = kind(item, owner.stays_characters(to.1))?;
     let to = Operand { text: item.name.clone().unwrap_or_default(), length: length(owner, to.1, &kind), justified: item.justified, kind };
     let comma = p.pictures.decimal_point_is_comma;
     let mut c = Checker { model, id, targets: targets.clone(), issues: Vec::new(), seen: HashSet::new(), comma, rules: &p.settings.rules, locals: HashMap::new() };
@@ -351,7 +351,7 @@ impl Checker<'_> {
         }
         let (program, item) = self.typedef_called(&name)?;
         let p = &self.model.programs[program];
-        let kind = kind(&p.items[item])?;
+        let kind = kind(&p.items[item], p.stays_characters(item))?;
         let length = length(p, item, &kind);
         Some(TypedKind { kind, length, typedef_of: Some((program, item)) })
     }
@@ -532,7 +532,7 @@ impl Checker<'_> {
             }
             _ => return None,
         };
-        let kind = kind(&p.items[i])?;
+        let kind = kind(&p.items[i], p.stays_characters(i))?;
         if let Some(part) = own_part(node) {
             let kind = if kind == Kind::National { kind } else { Kind::Alphanumeric };
             let length = part.children_named("arithmeticExpression").get(1).and_then(integer);
@@ -560,7 +560,7 @@ impl Checker<'_> {
 
     fn values(&mut self, p: &Program) {
         for (i, item) in p.items.iter().enumerate() {
-            let Some(kind) = kind(item) else { continue };
+            let Some(kind) = kind(item, p.stays_characters(i)) else { continue };
             let Some(clause) = first_below(&item.node, "valueClause") else { continue };
             let name = item.name.clone().unwrap_or_else(|| "FILLER".into());
             let to = Operand { text: name, length: length(p, i, &kind), justified: item.justified, kind };
@@ -593,7 +593,7 @@ impl Checker<'_> {
                     self.report(Certainty::Sure, ids::VALUE_NO_LITERAL, &node, text);
                 }
             }
-            let Some(kind) = kind(item) else { continue };
+            let Some(kind) = kind(item, p.stays_characters(c.item)) else { continue };
             let is_range = says(&clause, "THRU") || says(&clause, "THROUGH");
             let of = item.name.clone().unwrap_or_else(|| "FILLER".into());
             let length = length(p, c.item, &kind);
@@ -869,7 +869,7 @@ impl Checker<'_> {
                 if item.keeps_constant {
                     continue;
                 }
-                let Some(kind) = kind(item) else { continue };
+                let Some(kind) = kind(item, program.stays_characters(i)) else { continue };
                 let category = match kind {
                     Kind::Numeric(_) => "NUMERIC",
                     Kind::NumericEdited => "NUMERIC-EDITED",
@@ -993,7 +993,7 @@ impl Checker<'_> {
             return;
         }
         let item = &owner.items[record];
-        let (Some(kind), Some(to)) = (kind(item), self.operand(&node)) else { return };
+        let (Some(kind), Some(to)) = (kind(item, owner.stays_characters(record)), self.operand(&node)) else { return };
         let from = Operand { text: item.name.clone().unwrap_or_else(|| "the record".to_string()), length: length(owner, record, &kind), justified: item.justified, kind };
         let verb = if s.is_node_named("readStatement") { "READ" } else { "RETURN" };
         let is_number = to.kind.is_calculable() || to.kind == Kind::NumericEdited;
@@ -1234,7 +1234,7 @@ impl Checker<'_> {
             match target.definition {
                 Definition::Item(i) => {
                     let p = &self.model.programs[target.program];
-                    match kind(&p.items[i]) {
+                    match kind(&p.items[i], p.stays_characters(i)) {
                         Some(k) => Some((p.items[i].type_of, k.clone(), length(p, i, &k))),
                         None => None,
                     }
@@ -1486,7 +1486,7 @@ impl Checker<'_> {
         let Some(of) = node.parent().filter(|p| p.is_node_named("identifier_format2")) else { return };
         let Some((Target { program, definition: Definition::Item(i) }, name)) = self.target(&of) else { return };
         let p = &self.model.programs[program];
-        let Some(size) = kind(&p.items[i]).and_then(|k| length(p, i, &k)) else { return };
+        let Some(size) = kind(&p.items[i], p.stays_characters(i)).and_then(|k| length(p, i, &k)) else { return };
         let bounds: Vec<Option<u64>> = node.children_named("arithmeticExpression").iter().map(integer).collect();
         let name = text_of(&name);
         if bounds.get(1) == Some(&Some(0)) {
@@ -1598,9 +1598,32 @@ impl Checker<'_> {
                     self.string_part(&n, "the target of STRING", ["X3.23-1985, VI-131, syntax rule 3", "RM/COBOL Language Reference 12, PDF p. 441", "ISO/IEC FCD 1989:2001, p. 542, syntax rule 3"]);
                     receiver = Some(n);
                 }
-                _ => self.characters_of(&n),
+                _ => {
+                    // [GC] A COMP-5 number without a sign may be the delimiter of STRING (GCX-082).
+                    let words: Vec<String> = keywords_before(s, &n).split_whitespace().map(String::from).collect();
+                    let is_delimiter = words.len() >= 2 && words[words.len() - 1] == "BY" && words[words.len() - 2] == "DELIMITED";
+                    if is_delimiter && self.is_native_characters(&n) {
+                        continue;
+                    }
+                    self.characters_of(&n);
+                }
             }
         }
+    }
+
+    /// [GC] Whether the item is a COMP-5 number without a sign and decimals which takes characters
+    /// (types.comp-5-characters = number-without-level-88).
+    fn is_native_characters(&self, node: &Rc<Tree>) -> bool {
+        if self.rules.comp_5_characters != Some(cobaltite_rules::Comp5Characters::NumberWithoutLevel88) {
+            return false;
+        }
+        let is_unsigned_comp_5 = matches!(self.operand(node), Some(o) if matches!(o.kind,
+            Kind::Numeric(Numeric { form: Form::Binary, native: true, signed: false, scale: 0, .. })))
+            && matches!(self.target(node), Some((t, _)) if match t.definition {
+                Definition::Item(i) => self.model.programs[t.program].items[i].usage == Usage::NativeBinary,
+                _ => false,
+            });
+        is_unsigned_comp_5
     }
 
     /// Which operands of STRING and UNSTRING and arguments of functions of characters are errors (`run.string-operands`).
@@ -1962,7 +1985,7 @@ fn is_counted(register: &Rc<Tree>) -> bool {
 }
 
 /// `None` for what we do not know enough about.
-fn kind(item: &DataItem) -> Option<Kind> {
+fn kind(item: &DataItem, stays_characters: bool) -> Option<Kind> {
     if item.is_group() {
         // [MF] A bit group is as a boolean item (HRLHLHPDF40V).
         if item.bit_group {
@@ -1994,8 +2017,12 @@ fn kind(item: &DataItem) -> Option<Kind> {
         // With COMP-X and COMP-5, PIC X(n) is a number of n bytes.
         // Where the storage rules do not know it, it is wrong.
         Category::Alphanumeric if form == Form::Binary => {
-            let bytes = Some(item.layout?.size);
-            Kind::Numeric(Numeric { form, scale: 0, signed: false, digits: 0, bytes, native })
+            if stays_characters {
+                Kind::Alphanumeric
+            } else {
+                let bytes = Some(item.layout?.size);
+                Kind::Numeric(Numeric { form, scale: 0, signed: false, digits: 0, bytes, native })
+            }
         }
         Category::Alphanumeric => Kind::Alphanumeric,
         Category::AlphanumericEdited => Kind::AlphanumericEdited,
@@ -2030,7 +2057,7 @@ fn length(p: &Program, i: ItemId, kind: &Kind) -> Option<u64> {
 
 /// How many characters an item has of which reference modification takes a part, if that is always the same.
 pub(crate) fn characters_in(p: &Program, item: ItemId) -> Option<u64> {
-    kind(&p.items[item]).and_then(|k| length(p, item, &k))
+    kind(&p.items[item], p.stays_characters(item)).and_then(|k| length(p, item, &k))
 }
 
 /// The value of something which is only an integer.

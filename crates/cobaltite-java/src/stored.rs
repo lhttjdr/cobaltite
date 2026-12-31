@@ -293,6 +293,11 @@ impl Translator<'_> {
         if matches!(&*to.kind, Kind::Pointer(_)) {
             return Ok(assigned(&target, &format!("Cobol.pointerOf({text}, {})", self.ir.rules.has_little_pointers())));
         }
+        if matches!(&*to.kind, Kind::Text) {
+            if let Some(setter) = to.item.filter(|i| self.fields.areas.tested.contains(i)).and_then(|_| characters_setter(&target)) {
+                return Ok(format!("{setter}{text})"));
+            }
+        }
         Ok(self.set_text(to, &target, text))
     }
 

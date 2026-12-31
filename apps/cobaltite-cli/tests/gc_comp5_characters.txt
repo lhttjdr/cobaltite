@@ -1,0 +1,1182 @@
+=== GCX-001 
+--- dialect GC
+--- ways run right compiled right java right
+01 N pic x(2) comp-5.
+procedure division.
+move 65 to N display N
+move 258 to N display N
+move 70000 to N display N
+move -1 to N display N
+move 1.5 to N display N
+--- out
+00065
+00258
+04464
+00001
+00001
+
+=== GCX-001 
+--- dialect GC+MF
+--- ways run right compiled right java right
+01 N pic x(2) comp-5.
+procedure division.
+move 65 to N display N
+move 258 to N display N
+move 70000 to N display N
+move -1 to N display N
+move 1.5 to N display N
+--- out
+00065
+00258
+04464
+00001
+00001
+
+=== GCX-001 
+--- dialect GC+IBM
+--- ways run right compiled right java refused
+01 N pic x(2) comp-5.
+procedure division.
+move 65 to N display N
+move 258 to N display N
+move 70000 to N display N
+move -1 to N display N
+move 1.5 to N display N
+--- out
+00065
+00258
+04464
+00001
+00001
+--- told
+not supported in Java
+
+=== GCX-004 
+--- dialect GC
+--- ways run right compiled right java right
+01 N pic x(2) comp-5.
+01 X pic x(8).
+01 Z pic zzzz9.
+01 D pic 9(3).
+procedure division.
+move 65 to N
+move N to X display "[" X "]"
+move N to Z display "[" Z "]"
+move N to D display D
+move 1234 to N
+move N to D display D
+--- out
+[0065    ]
+[   65]
+065
+234
+
+=== GCX-005 
+--- dialect GC
+--- ways run right compiled right java right
+01 N pic x(2) comp-5.
+01 X3 pic x(3).
+01 G.
+ 05 F pic x(2) value "12".
+procedure division.
+move "12 " to X3
+move X3 to N display N
+move "12" to N display N
+move G to N display N
+--- out
+00012
+00012
+12849
+
+=== GCX-009 
+--- dialect GC
+--- ways run right compiled right java right
+01 N pic x(2) comp-5.
+01 R redefines N pic x(2).
+01 K pic 9(3) value 65.
+procedure division.
+move 65 to N
+if N = 65 display "eq" end-if
+if N > 9 display "gt" end-if
+if N = K display "eqk" end-if
+if N positive display "pos" end-if
+if N = zero display "z" else display "nz" end-if
+evaluate N when 65 display "ev" end-evaluate
+if N numeric display "num" end-if
+if N alphabetic display "alpha" else display "nalpha" end-if
+move "AB" to R
+if N alphabetic display "alpha2" end-if
+move spaces to R
+if N numeric display "numsp" end-if
+if N alphabetic display "alphasp" end-if
+--- out
+eq
+gt
+eqk
+pos
+nz
+ev
+num
+nalpha
+alpha2
+numsp
+alphasp
+
+=== GCX-026 
+--- dialect GC
+--- ways run right compiled right java right
+01 N pic x(2) comp-5.
+01 G1.
+ 05 F pic x(2) comp-5 value 5.
+01 G2.
+ 05 F pic x(2) comp-5 value 2.
+procedure division.
+move 0 to N subtract 1 from N display N
+move 1 to N add -3 to N display N
+move 0 to N set N down by 1 display N
+subtract corresponding G1 from G2 display F of G2
+--- out
+65535
+65534
+65535
+65533
+
+=== GCX-026 
+--- dialect GC+MF
+--- ways run right compiled right java right
+01 N pic x(2) comp-5.
+01 G1.
+ 05 F pic x(2) comp-5 value 5.
+01 G2.
+ 05 F pic x(2) comp-5 value 2.
+procedure division.
+move 0 to N subtract 1 from N display N
+move 1 to N add -3 to N display N
+move 0 to N set N down by 1 display N
+subtract corresponding G1 from G2 display F of G2
+--- out
+65535
+65534
+65535
+65533
+
+=== GCX-026 
+--- dialect GC+IBM
+--- ways run right compiled right java refused
+01 N pic x(2) comp-5.
+01 G1.
+ 05 F pic x(2) comp-5 value 5.
+01 G2.
+ 05 F pic x(2) comp-5 value 2.
+procedure division.
+move 0 to N subtract 1 from N display N
+move 1 to N add -3 to N display N
+move 0 to N set N down by 1 display N
+subtract corresponding G1 from G2 display F of G2
+--- out
+65535
+65534
+65535
+65533
+--- told
+not supported in Java
+
+=== GCX-040 
+--- dialect GC
+--- ways run right compiled right java right
+01 N pic x(2) comp-5.
+ 88 C5 value "5".
+01 D pic 9(5).
+procedure division.
+move 5 to N
+display "[" N "]"
+if N = 5 display "eq5" end-if
+if C5 display "c5" else display "nc5" end-if
+move N to D display D
+if length of N = 2 display "len2" end-if
+move 65 to N display "[" N "]"
+move 258 to N display "[" N "]"
+--- out
+[5 ]
+eq5
+c5
+00005
+len2
+[65]
+[25]
+
+=== GCX-060 
+--- dialect GC
+--- ways run right compiled right java right
+01 N pic x(2) comp-5.
+01 R redefines N pic x(2).
+procedure division.
+move 65 to N
+if N = "0065" display "t1" end-if
+if N = "65" display "t2" else display "f2" end-if
+if N > "5" display "g5" else display "ng5" end-if
+if N < "7" display "l7" end-if
+if N = all "6" display "a6e" else display "a6n" end-if
+if N = all "0" display "a0e" else display "a0n" end-if
+evaluate N when "65" display "w65" when "0065" display "w0065" end-evaluate
+move high-values to N
+if N = high-values display "hg" end-if
+move low-values to N
+if N = low-values display "lo" end-if
+move spaces to R
+if N = spaces display "sp" end-if
+--- out
+t1
+f2
+ng5
+l7
+a6n
+a0n
+w0065
+hg
+lo
+sp
+
+=== GCX-066 
+--- dialect GC
+--- ways run right compiled right java right
+01 N pic x(2) comp-5.
+procedure division.
+move 65 to N inspect N converting "A" to "B" display N
+move 65 to N inspect N replacing all "A" by "B" display N
+move 65 to N display N(1:1)
+move 65 to N move "B" to N(1:1) display N
+move 65 to N if N(1:1) = "A" display "pA" end-if
+--- out
+00066
+00066
+A
+00066
+pA
+
+=== GCX-069 
+--- dialect GC
+--- ways run right compiled right java right
+01 N pic x(2) comp-5.
+procedure division.
+move 65 to N string "1" into N display N
+move 65 to N string "12" into N display N
+move 65 to N string "AB" into N display N
+--- out
+00049
+12849
+16961
+
+=== GCX-076 
+--- dialect GC
+--- ways run right compiled right java right
+01 V pic x(2) comp-5 value "AB".
+01 W pic x(2) comp-5 value "A".
+01 S pic x(2) comp-5 value " ".
+01 T pic x(2) comp-5 value "12".
+01 X0 pic x(2) comp-5 value x"00".
+01 H pic x(2) comp-5 value high-values.
+01 L pic x(2) comp-5 value low-values.
+01 Q pic x(2) comp-5 value quote.
+01 A pic x(2) comp-5 value all "a".
+01 B pic x(2) comp-5 value all "1".
+01 Z pic x(2) comp-5 value zero.
+01 D pic 9(4) comp-5 value "AB".
+procedure division.
+display V display W display S display T display X0 display H display L display Q display A display B display Z display D
+--- out
+16961
+08257
+08224
+12849
+08192
+65535
+00000
+08738
+24929
+12593
+00000
+16961
+=== GCX-064 
+--- dialect GC
+--- ways run right compiled right java right
+01 N pic x(2) comp-5.
+01 NR redefines N pic x(2).
+procedure division.
+move all "1" to N display N
+move all "0" to N display N
+move all "ab" to N display N
+move all "12" to N display N
+move low-values to N display N
+move high-values to N display N
+move quote to N display N
+--- out
+29127
+00000
+61564
+61564
+00000
+65535
+08738
+
+=== GCX-064 
+--- dialect GC+MF
+--- ways run right compiled right java right
+01 N pic x(2) comp-5.
+01 NR redefines N pic x(2).
+procedure division.
+move all "1" to N display N
+move all "0" to N display N
+move all "ab" to N display N
+move all "12" to N display N
+move low-values to N display N
+move high-values to N display N
+move quote to N display N
+--- out
+29127
+00000
+00000
+61564
+00000
+00000
+00000
+
+=== GCX-064 
+--- dialect GC+IBM
+--- ways run right compiled right java refused
+01 N pic x(2) comp-5.
+01 NR redefines N pic x(2).
+procedure division.
+move all "1" to N display N
+move all "0" to N display N
+move all "ab" to N display N
+move all "12" to N display N
+move low-values to N display N
+move high-values to N display N
+move quote to N display N
+--- out
+29127
+00000
+61564
+61564
+00000
+65535
+08738
+--- told
+not supported in Java
+
+=== GCX-065 
+--- dialect GC
+--- ways run refused compiled refused java refused
+01 N pic x(2) comp-5.
+procedure division.
+move spaces to N display N
+--- out
+
+--- told
+cannot receive this constant
+
+=== GCX-065 
+--- dialect GC+MF
+--- ways run right compiled right java right
+01 N pic x(2) comp-5.
+procedure division.
+move spaces to N display N
+--- out
+00000
+
+=== GCX-065 
+--- dialect GC+RM
+--- ways run right compiled right java refused
+01 N pic x(2) comp-5.
+procedure division.
+move spaces to N display N
+--- out
+08224
+--- told
+not supported in Java
+
+=== GCX-071 
+--- dialect GC
+--- ways run right compiled right java refused
+01 N pic x(2) comp-5.
+01 NR redefines N pic x(2).
+procedure division.
+move 65 to N display function ord (N)
+move 65 to N display function test-numval (N)
+move 65 to N display function hex-of (N)
+move 65 to N display function concatenate (N "x") "."
+move 65 to N display function byte-length (N) function length (N)
+move "AB" to NR
+display function ord (N) function test-numval (N) function hex-of (N)
+display function concatenate (N "x") "."
+move 12345 to N
+display function ord (N) function test-numval (N) function hex-of (N)
+display function concatenate (N "x") "."
+display function numval (N)
+--- out
+000000066
+000000001
+4100
+A x.
+22
+0000000660000000014142
+ABx.
+0000000580000000003930
+90x.
+000000090
+--- told
+not supported in Java: FUNCTION TEST-NUMVAL
+
+
+=== GCX-075 
+--- dialect GC
+--- ways run refused compiled refused java refused
+01 N pic x(2) comp-5.
+01 X pic x(5).
+procedure division.
+move 65 to N
+string N delimited by size into X display X
+--- out
+
+--- told
+has to be an integer with USAGE DISPLAY here
+
+=== GCX-075 
+--- dialect GC
+--- ways run refused compiled refused java refused
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+    select F assign to "f.dat" file status is N.
+data division.
+file section.
+fd F.
+01 R pic x.
+working-storage section.
+01 N pic x(2) comp-5.
+procedure division.
+open input F
+--- out
+
+--- told
+FILE STATUS N must be USAGE DISPLAY
+
+=== GCX-075 
+--- dialect GC
+--- ways run refused compiled refused java refused
+01 N pic x(2) comp-5.
+procedure division.
+move 65 to N
+string N (1:1) "z" into N display N
+--- out
+
+--- told
+has to be of USAGE DISPLAY here
+
+=== GCX-089 
+--- dialect GC
+--- ways run refused compiled refused java refused
+01 N pic x(2) comp-5 value spaces.
+procedure division.
+display N
+--- out
+
+--- told
+a number needs a numeric VALUE
+
+=== GCX-089 
+--- dialect GC
+--- ways run refused compiled refused java refused
+01 N pic x(2) comp-5 value -5.
+procedure division.
+display N
+--- out
+
+--- told
+the VALUE does not fit the PICTURE
+
+=== GCX-089 
+--- dialect GC
+--- ways run refused compiled refused java refused
+01 N pic x(2) comp-5 value 70000.
+procedure division.
+display N
+--- out
+
+--- told
+the VALUE does not fit the PICTURE
+
+=== GCX-089 
+--- dialect GC
+--- ways run refused compiled refused java refused
+01 N pic x(2) comp-5 value "ABC".
+procedure division.
+display N
+--- out
+
+--- told
+the VALUE is longer than the item
+
+=== GCX-094 
+--- dialect GC
+--- ways run refused compiled refused java refused
+01 N pic x(2) comp-5.
+01 X pic x(5).
+procedure division.
+move 65 to N
+unstring X delimited by N into X
+--- out
+
+--- told
+has to be an integer with USAGE DISPLAY here
+
+=== GCX-094 
+--- dialect GC
+--- ways run refused compiled refused java refused
+01 N pic x(2) comp-5.
+01 X pic x(5).
+procedure division.
+move 65 to N
+unstring X delimited by N (1:1) into X
+--- out
+
+--- told
+has to be of USAGE DISPLAY here
+
+=== GCX-094 
+--- dialect GC
+--- ways run refused compiled refused java refused
+01 N pic x(2) comp-5.
+01 X pic x(5).
+01 C pic 9(4).
+procedure division.
+move 65 to N
+inspect X tallying C for all N
+--- out
+
+--- told
+has to be an integer with USAGE DISPLAY here
+
+=== GCX-094 
+--- dialect GC
+--- ways run refused compiled refused java refused
+01 N pic x(2) comp-5.
+01 X pic x(5).
+procedure division.
+move 65 to N
+inspect X replacing all "b" by N (1:1)
+--- out
+
+--- told
+has to be of USAGE DISPLAY here
+=== GCX-002 
+--- dialect GC
+--- ways run right compiled right java right
+01 X1 pic x comp-5.
+01 X2 pic x(2) comp-5.
+01 X3 pic x(3) comp-5.
+01 X4 pic x(4) comp-5.
+01 X5 pic x(5) comp-5.
+01 X8 pic x(8) comp-5.
+procedure division.
+if length of X1 = 1 display "1" with no advancing end-if
+if length of X2 = 2 display "2" with no advancing end-if
+if length of X3 = 3 or length of X3 = 4 display length of X3 with no advancing end-if
+if length of X4 = 3 or length of X4 = 4 display length of X4 with no advancing end-if
+if length of X5 = 5 or length of X5 = 8 display length of X5 with no advancing end-if
+if length of X8 = 8 display "8" end-if
+move 9 to X1 move 9 to X2 move 9 to X3 move 9 to X4 move 9 to X5 move 9 to X8
+display X1 "/" X2 "/" X3 "/" X4 "/" X5 "/" X8
+--- out
+124488
+009/00009/0000000009/0000000009/00000000000000000009/00000000000000000009
+
+=== GCX-002 
+--- dialect GC+MF
+--- ways run right compiled right java right
+01 X1 pic x comp-5.
+01 X2 pic x(2) comp-5.
+01 X3 pic x(3) comp-5.
+01 X4 pic x(4) comp-5.
+01 X5 pic x(5) comp-5.
+01 X8 pic x(8) comp-5.
+procedure division.
+if length of X1 = 1 display "1" with no advancing end-if
+if length of X2 = 2 display "2" with no advancing end-if
+if length of X3 = 3 or length of X3 = 4 display length of X3 with no advancing end-if
+if length of X4 = 3 or length of X4 = 4 display length of X4 with no advancing end-if
+if length of X5 = 5 or length of X5 = 8 display length of X5 with no advancing end-if
+if length of X8 = 8 display "8" end-if
+move 9 to X1 move 9 to X2 move 9 to X3 move 9 to X4 move 9 to X5 move 9 to X8
+display X1 "/" X2 "/" X3 "/" X4 "/" X5 "/" X8
+--- out
+123458
+009/00009/00000009/0000000009/0000000000009/00000000000000000009
+
+=== GCX-002 
+--- dialect GC+IBM
+--- ways run right compiled right java refused
+01 X1 pic x comp-5.
+01 X2 pic x(2) comp-5.
+01 X3 pic x(3) comp-5.
+01 X4 pic x(4) comp-5.
+01 X5 pic x(5) comp-5.
+01 X8 pic x(8) comp-5.
+procedure division.
+if length of X1 = 1 display "1" with no advancing end-if
+if length of X2 = 2 display "2" with no advancing end-if
+if length of X3 = 3 or length of X3 = 4 display length of X3 with no advancing end-if
+if length of X4 = 3 or length of X4 = 4 display length of X4 with no advancing end-if
+if length of X5 = 5 or length of X5 = 8 display length of X5 with no advancing end-if
+if length of X8 = 8 display "8" end-if
+move 9 to X1 move 9 to X2 move 9 to X3 move 9 to X4 move 9 to X5 move 9 to X8
+display X1 "/" X2 "/" X3 "/" X4 "/" X5 "/" X8
+--- out
+124488
+009/00009/0000000009/0000000009/00000000000000000009/00000000000000000009
+--- told
+not supported in Java
+
+=== GCX-003 
+--- dialect GC
+--- ways run right compiled right java right
+01 X pic x comp-5.
+procedure division.
+move 255 to X display X
+move 256 to X display X
+--- out
+255
+000
+
+=== GCX-012 
+--- dialect GC
+--- ways run right compiled right java right
+01 N pic x(2) comp-5 value 9.
+01 G.
+ 05 A pic x(2) comp-5 value 9.
+ 05 GB pic x(2) value "ab".
+procedure division.
+initialize N display N
+initialize G display "[" A "][" GB "]"
+move 9 to A move "ab" to GB
+initialize G replacing numeric data by 4 display "[" A "][" GB "]"
+move 9 to A move "ab" to GB
+initialize G replacing alphanumeric data by "q" display "[" A "][" GB "]"
+--- out
+00000
+[00000][  ]
+[00004][ab]
+[00009][q ]
+
+=== GCX-015 
+--- dialect GC
+--- ways run right compiled right java right
+01 A pic x(2) comp-5 value 5.
+01 Z pic x(2) comp-5 value zero.
+01 U pic x(2) comp-5.
+procedure division.
+display A display Z display U
+--- out
+00005
+00000
+00000
+
+=== GCX-015 
+--- dialect GC+MF
+--- ways run right compiled right java right
+01 A pic x(2) comp-5 value 5.
+01 Z pic x(2) comp-5 value zero.
+01 U pic x(2) comp-5.
+procedure division.
+display A display Z display U
+--- out
+00005
+00000
+08224
+
+=== GCX-015 
+--- dialect GC+IBM
+--- ways run right compiled right java refused
+01 A pic x(2) comp-5 value 5.
+01 Z pic x(2) comp-5 value zero.
+01 U pic x(2) comp-5.
+procedure division.
+display A display Z display U
+--- out
+00005
+00000
+00000
+--- told
+not supported in Java
+
+=== GCX-027 
+--- dialect GC
+--- ways run right compiled right java right
+identification division.
+program-id. CONVERT.
+environment division.
+input-output section.
+file-control.
+    select old-file assign to "old.dat" organization sequential.
+    select new-file assign to "new.dat" organization sequential.
+data division.
+file section.
+fd old-file.
+01 old-rec.
+   05 old-a pic x(2).
+   05 old-b pic x.
+fd new-file.
+01 new-rec.
+   05 new-a pic x(2) comp-5.
+   05 new-b pic x.
+working-storage section.
+01 eof pic x value "n".
+procedure division.
+    open output old-file
+    move "65a" to old-rec
+    write old-rec
+    move "7 b" to old-rec
+    write old-rec
+    close old-file
+    open input old-file
+    open output new-file
+    perform until eof = "y"
+        read old-file at end move "y" to eof
+        end-read
+        if eof = "n"
+            move old-a to new-a
+            move old-b to new-b
+            write new-rec
+            display function hex-of (new-rec)
+        end-if
+    end-perform
+    close old-file new-file
+    open input new-file
+    perform 2 times
+        read new-file
+        display new-a new-b
+    end-perform
+    close new-file
+    display "done"
+    goback.
+--- out
+410061
+070062
+00065a
+00007b
+done
+=== GCX-070 
+--- dialect GC
+--- ways run right compiled right java right
+01 N pic x(2) comp-5.
+01 NR redefines N pic x(2).
+01 X pic x(6).
+procedure division.
+move 65 to N
+move function upper-case (N) to X display X "."
+move function upper-case (N) to N display N
+move 65 to N display function lower-case (N) "."
+move 65 to N move function lower-case (N) to N display N
+move "AB" to NR
+move function upper-case (N) to X display X "."
+move "AB" to NR
+display function lower-case (N) "."
+move 12345 to N
+move function upper-case (N) to X display X "."
+move 12345 to N display function lower-case (N) "."
+move 65 to N
+move function reverse (N) to X display X "."
+move 65 to N display function reverse (N) "."
+move 65 to N
+move function trim (N) to X display X "."
+display function length (function trim (N))
+--- out
+0065  .
+00065
+00097.
+00097
+6961  .
+25185.
+2345  .
+12345.
+6640  .
+16640.
+0065  .
+000000002
+
+=== GCX-096 
+--- dialect GC
+--- ways run right compiled right java right
+01 N pic x(2) comp-5.
+01 X pic x(6).
+01 D pic 9(4).
+procedure division.
+move 65 to N
+display function upper-case (N)
+move function upper-case (N) to X display X
+move function upper-case (N) to D display D
+if function upper-case (N) = "A" display "true" else display "false" end-if
+if function upper-case (N) = 65 display "true" else display "false" end-if
+evaluate function upper-case (N) when "0065" display "met" when other display "not met" end-evaluate
+display function length (function upper-case (N))
+move 65 to N
+display function reverse (N)
+move function reverse (N) to X display X
+move function reverse (N) to D display D
+if function reverse (N) = "A" display "true" else display "false" end-if
+if function reverse (N) = 65 display "true" else display "false" end-if
+evaluate function reverse (N) when "0065" display "met" when other display "not met" end-evaluate
+display function length (function reverse (N))
+--- out
+00065
+0065  
+0065
+false
+true
+met
+000000002
+16640
+6640  
+6640
+false
+false
+not met
+000000002
+=== GCX-067 
+--- dialect GC
+--- ways run right compiled right java right
+01 N pic x(2) comp-5.
+01 NR redefines N pic x(2).
+01 X2 pic x(2).
+procedure division.
+move 65 to N
+display N (1:1) "." display N (2:1) "." move N (1:2) to X2 display X2 "."
+move "AB" to NR
+display N (1:1) "." display N (2:1) "." move N (1:2) to X2 display X2 "."
+move 12345 to N
+display N (1:1) "." display N (2:1) "." move N (1:2) to X2 display X2 "."
+move 65 to N
+move "B" to N (1:1) display N move "1" to N (2:1) display N
+move "AB" to NR
+move "B" to N (1:1) display N move "1" to N (2:1) display N
+move 12345 to N
+move "B" to N (1:1) display N move "1" to N (2:1) display N
+move 65 to N
+if N (1:1) = "A" display "y" else display "n" end-if
+move "AB" to NR
+if N (1:1) = "A" display "y" else display "n" end-if
+move 12345 to N
+if N (1:1) = "A" display "y" else display "n" end-if
+--- out
+A.
+ .
+A .
+A.
+B.
+AB.
+9.
+0.
+90.
+00066
+12610
+16962
+12610
+12354
+12610
+y
+y
+n
+=== GCX-077 
+--- dialect GC
+--- ways run refused compiled refused java refused
+01 N pic x(2) comp-5.
+procedure division.
+move 65 to N
+display function trim (N)
+--- out
+
+--- told
+not supported: DISPLAY of TRIM of N
+=== GCX-040 
+--- dialect GC
+--- ways run right compiled right java right
+01 N pic x(2) comp-5.
+ 88 C5 value "5".
+01 X pic x(10).
+01 C pic 99.
+procedure division.
+move "5 " to N
+display function upper-case (N) "."
+display function trim (N) "."
+string N delimited by size into X display "[" X "]"
+unstring N delimited by "z" into X display "[" X "]"
+inspect X tallying C for all "5" display C
+move "41" to N display function hex-to-char (N) "."
+--- out
+5 .
+5.
+[5         ]
+[5         ]
+01
+A.
+
+=== GCX-040 
+--- dialect GC
+--- ways run right compiled right java right
+01 N pic x(2) comp-5.
+01 X pic x(5).
+procedure division.
+move 65 to N
+move function upper-case (N (1:1)) to X display "[" X "]"
+if function upper-case (N (1:1)) = "A" display "eqA" end-if
+if function trim (N (1:1)) = "A" display "trimA" end-if
+display function trim (N (1:1)) "|"
+--- out
+[A    ]
+eqA
+trimA
+A|
+
+=== GCX-082 
+--- dialect GC
+--- ways run right compiled right java right
+01 N pic x(2) comp-5.
+01 X pic x(4).
+01 R pic x(10) value all "z".
+procedure division.
+move 65 to N
+move x"58410059" to X
+string X delimited by N into R display "[" R "]"
+--- out
+[Xzzzzzzzzz]
+
+=== GCX-094 
+--- dialect GC
+--- ways run refused compiled refused java refused
+01 N pic x(2) comp-5.
+procedure division.
+move 65 to N
+display function hex-to-char (N)
+
+--- out
+
+--- told
+has to be an integer with USAGE DISPLAY here
+
+=== GCX-094 
+--- dialect GC
+--- ways run refused compiled refused java refused
+01 B pic 9(4) binary-int.
+01 X pic x(4).
+procedure division.
+string "A" delimited by B into X
+
+--- out
+
+--- told
+has to be an integer with USAGE DISPLAY here
+
+=== GCX-075 
+--- dialect GC
+--- ways run refused compiled refused java refused
+01 N pic x(9) comp-5.
+procedure division.
+display N
+
+--- out
+
+--- told
+COMP-5 cannot have the picture X(9)
+
+=== GCX-075 
+--- dialect GC
+--- ways run refused compiled refused java refused
+01 N pic a(2) comp-5.
+procedure division.
+display N
+
+--- out
+
+--- told
+USAGE COMP needs a numeric picture, not A(2)
+
+=== GCX-075 
+--- dialect GC
+--- ways run refused compiled refused java refused
+01 N pic x(2) comp-5 blank when zero.
+procedure division.
+display N
+
+--- out
+
+--- told
+cannot have BLANK WHEN ZERO
+
+=== GCX-071 
+--- dialect GC
+--- ways run right compiled right java right
+01 N pic x(2) comp-5.
+procedure division.
+move 65 to N
+display function ord (N)
+display function hex-of (N)
+move 12345 to N
+display function ord (N)
+display function hex-of (N)
+--- out
+000000066
+4100
+000000058
+3930
+
+=== GCX-093 
+--- dialect GC
+--- ways run right compiled right java right
+01 N pic x(2) comp-5.
+01 M pic x(2) comp-5.
+procedure division.
+move 65 to N move 7 to M
+display function max (N) "."
+display function min (N) "."
+display function max (N 3) "."
+display function min (N 3) "."
+display function max (N M) "."
+display function min (N M) "."
+display function ord-max (N 3) "."
+display function ord-min (N 3) "."
+--- out
+00065.
+00065.
+00065.
+3.
+00065.
+00007.
+000000001.
+000000002.
+
+=== GCX-090 
+--- dialect GC
+--- ways run right compiled right java right
+01 N pic x(2) comp-5.
+01 M pic x(2) comp-5.
+01 X pic x(6).
+procedure division.
+move 65 to N move 7 to M move "7" to X
+display function max (N "A") "."
+display function min (N "A") "."
+display function max (N "1") "."
+display function min (N "1") "."
+display function max (N "0065") "."
+display function min (N "0065") "."
+display function max (N M "A") "."
+display function min (N M "A") "."
+display function max (X N) "."
+display function min (X N) "."
+--- out
+A.
+0065.
+1.
+0065.
+0065.
+0065.
+A.
+0007.
+7     .
+0065.
+
+=== GCX-090 
+--- dialect GC
+--- ways run right compiled right java right
+01 N pic x(2) comp-5.
+01 NR redefines N pic x(2).
+01 M pic x(2) comp-5.
+procedure division.
+move 65 to N move 7 to M
+display function max ("A" N) "."
+display function min ("A" N) "."
+display function max ("1" N) "."
+display function min ("1" N) "."
+display function max ("0065" N) "."
+display function min ("0065" N) "."
+display function max (N NR) "."
+display function min (N NR) "."
+display function max ("B" "A" N) "."
+display function min ("B" "A" N) "."
+display function max (N "AAAAA") "."
+display function min (N "AAAAA") "."
+display function max (N "A" "B") "."
+display function min (N "A" "B") "."
+--- out
+A.
+0065.
+1.
+0065.
+0065.
+0065.
+A .
+0065.
+B.
+0065.
+AAAAA.
+0065.
+B.
+0065.
+
+=== GCX-091 
+--- dialect GC
+--- ways run right compiled right java right
+01 N pic x(2) comp-5.
+01 X pic x(5).
+01 D pic 9(4).
+procedure division.
+move 65 to N
+move function max (N "A") to X display "[" X "]"
+if function max (N "A") = "A" display "eqA" end-if
+if function max (N "A") = 65 display "eq65" else display "ne65" end-if
+move function max (N "1") to D display D
+display function length (function max (N "0065"))
+evaluate function max (N "A") when "A" display "evalA" end-evaluate
+string function max (N "A") "z" into X display "[" X "]"
+move 12345 to N
+display function max (N "A")
+--- out
+[A    ]
+eqA
+ne65
+0001
+000000004
+evalA
+[Az   ]
+A
+
+=== GCX-092 
+--- dialect GC
+--- ways run right compiled right java right
+01 N pic x(2) comp-5.
+01 NR redefines N pic x(2).
+01 M pic x(2) comp-5.
+procedure division.
+move 65 to N move 7 to M
+display function ord-max (N "A")
+display function ord-min (N "A")
+display function ord-max ("A" N)
+display function ord-min ("A" N)
+display function ord-max (N "0065")
+display function ord-max (N NR)
+display function ord-min (N NR)
+display function ord-max (N M "A")
+display function ord-min (N M "A")
+--- out
+000000002
+000000001
+000000001
+000000002
+000000001
+000000002
+000000001
+000000003
+000000002
+

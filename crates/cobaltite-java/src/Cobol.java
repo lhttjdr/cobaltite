@@ -4594,6 +4594,25 @@ final class Cobol {
         return show(BigDecimal.valueOf(value), picture);
     }
 
+    /** A binary item cut to its picture: its last digits, with the sign of the whole value as runtime `display` gives. */
+    static String showCut(long value, long limit, String picture) {
+        return showCut(BigDecimal.valueOf(value), limit, picture);
+    }
+
+    static String showCut(BigDecimal value, long limit, String picture) {
+        String all = expand(withoutSign(picture));
+        int point = all.indexOf('V');
+        int decimals = point < 0 ? 0 : all.length() - point - 1;
+        int count = point < 0 ? all.length() : all.length() - 1;
+        BigInteger unscaled = value.unscaledValue().abs().remainder(BigInteger.valueOf(limit));
+        String digits = unscaled.toString();
+        digits = "0".repeat(Math.max(0, count - digits.length())) + digits;
+        String sign = hasMinus(value) ? "-" : "+";
+        int before = digits.length() - decimals;
+        String shown = digits.substring(0, before) + (decimals > 0 ? "." + digits.substring(before) : "");
+        return picture.startsWith("S") ? sign + shown : picture.endsWith("+") ? shown + sign : shown;
+    }
+
     static String show(BigDecimal value, String picture) {
         String all = expand(withoutSign(picture));
         int point = all.indexOf('V');
@@ -4608,15 +4627,51 @@ final class Cobol {
         return picture.startsWith("S") ? sign + shown : picture.endsWith("+") ? shown + sign : shown;
     }
 
+    static String showScaled(long value, String picture, int scale) {
+        return show(BigDecimal.valueOf(value, scale), picture);
+    }
+
+    /** [GC] The raw bytes of a native number field, as characters, in the order of the machine. */
+    static String nativeRaw(long value, int size, boolean isLittle) {
+        byte[] bytes = new byte[size];
+        for (int i = 0; i < size; i++) {
+            bytes[isLittle ? i : size - 1 - i] = (byte) (value >>> (8 * i));
+        }
+        return new String(bytes, java.nio.charset.StandardCharsets.ISO_8859_1);
+    }
+
+    static String nativeRaw(BigDecimal value, int size, boolean isLittle) {
+        return nativeRaw(value.toBigInteger().longValue(), size, isLittle);
+    }
+
+    static String nativeRaw(BigInteger value, int size, boolean isLittle) {
+        return nativeRaw(value.longValue(), size, isLittle);
+    }
+
+    /** [GC] The bytes of a COMP-5 number as its digits, cut to this many when asked. */
+    static String nativeDigits(String bytes, int digits, boolean truncate, boolean isLittle) {
+        BigInteger value = BigInteger.ZERO;
+        if (isLittle) {
+            for (int i = 0; i < bytes.length(); i++) {
+                value = value.add(BigInteger.valueOf(bytes.charAt(i) & 0xFF).shiftLeft(8 * i));
+            }
+        } else {
+            for (int i = 0; i < bytes.length(); i++) {
+                value = value.shiftLeft(8).add(BigInteger.valueOf(bytes.charAt(i) & 0xFF));
+            }
+        }
+        if (truncate) {
+            value = value.mod(BigInteger.TEN.pow(digits));
+        }
+        String text = value.toString();
+        return "0".repeat(Math.max(0, digits - text.length())) + text;
+    }
+
     /**
      * As DISPLAY shows a number with P in its picture: {@code value} is what its field holds (its digits, with
      * the sign), and the picture has the zeros which P stands for, or the point before them (S99P as S999,
      * PP99 as V9999).
      */
-    static String showScaled(long value, String picture, int scale) {
-        return show(BigDecimal.valueOf(value, scale), picture);
-    }
-
     static String showScaled(BigDecimal value, String picture, int scale) {
         return show(value.movePointLeft(scale), picture);
     }
@@ -4901,7 +4956,7 @@ final class Cobol {
         }
         String all = number.unscaledValue().abs().toString();
         String shown = all.length() == 1 ? all : all.charAt(0) + "." + all.substring(1);
-        String power = (Math.abs(exponent) < 10 ? "0" : "") + Math.abs(exponent);
+        String power = Integer.toString(Math.abs(exponent));
         return (value.signum() < 0 ? "-" : "") + shown + "E" + (exponent < 0 ? "-" : "+") + power;
     }
 

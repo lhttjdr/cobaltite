@@ -642,7 +642,7 @@ fn a_part_in_a_subscript_changes_no_finding_hrlhlhclanu045f005() {
     // A pair with a statement, a dialect or a kind which is not there would not be counted.
     let expected = [
         ("OWP-060", 38), ("OWP-061", 45), ("OWP-062", 15), ("OWP-063", 30), ("OWP-064", 19), ("OWP-065", 67), ("OWP-066", 7), ("OWP-067", 16), ("OWP-068", 121),
-        ("OWP-070", 33), ("OWP-071", 21), ("OWP-072", 10), ("OWP-073", 6), ("OWP-074", 1), ("OWP-080", 64), ("OWP-081", 14), ("OWP-082", 24), ("OWP-083", 28),
+        ("OWP-070", 33), ("OWP-071", 21), ("OWP-072", 10), ("OWP-073", 6), ("OWP-074", 1), ("OWP-080", 64), ("OWP-081", 14), ("OWP-082", 24), ("OWP-083", 27),
         ("OWP-084", 39), ("OWP-085", 21), ("OWP-086", 30), ("OWP-087", 6), ("OWP-088", 2), ("OWP-090", 127), ("OWP-091", 546),
     ];
     assert_eq!(count.into_iter().collect::<Vec<_>>(), expected);

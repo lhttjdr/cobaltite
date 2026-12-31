@@ -829,6 +829,10 @@ These rules have values which are only for Micro Focus:
 - `types.optional-procedure-division = true`: a program without a Procedure Division runs and does nothing (Micro Focus, HRLHLHPDF601). `false`: it is refused (the other dialects). Divisions before the header of another source unit are refused in the source which starts the run, and no program for a `CALL` in another one (HRLHLHPDF101). Where they take in its `PROGRAM-ID`, they are refused in each.
 - `types.programs-named-by-file = true`: the first program of a file has the name of the file if it has no `PROGRAM-ID` (Micro Focus, HRLHLHPDFX01). `false`: it has no name and is refused (the other dialects).
 - `types.table-values = true`: `VALUE` with `FROM` and `TO` gives the elements of a table their first values (Micro Focus from level 12 on, HRLHLHPDF40R). `false`: it is refused (the other dialects).
+- `types.comp-5-characters`: whether `PIC X(n)` with `COMP-5` is a number for GnuCOBOL and Micro Focus.
+  - `"text"`: it is characters (the other dialects, and GC+GCOS where COMP-5 is packed decimal; measured).
+  - `"number"`: it is a number of all that its bytes hold, with a level 88 too (Micro Focus, HRLHLHPDF40Q).
+  - `"number-without-level-88"`: it is a number, but for an item with a level 88 directly under it, which stays characters (GnuCOBOL, measured with cobc 3.2).
 - `types.texts-in-binary-groups = true`: an item in a group with `COMP` or `COMP-3` whose picture is no number is `DISPLAY`, and so is an edited one with `COMP-5` (Micro Focus, HRLHLHPDF40Q). `false`: it has the usage of the group, which its picture does not go with (the other dialects).
 - `types.renames-of-renames = true`: a level 66 can rename another one before it (Micro Focus: Server Express from 2.2 on, and all from level 12 on, HRLHLHPDF40L). `false`: it is refused (the other dialects and the versions before).
 - `files.into-with-varying`: how `INTO` of `READ` and `RETURN` moves the record if the `FD` or `SD` has `RECORD VARYING`.
@@ -860,6 +864,9 @@ These rules have values which are only for Micro Focus:
   - `"same-case"`: `"rec"` and `"REC"` are two records (Micro Focus, HRLHLHCLANU005).
   - `"any-case"`: they are one (the other dialects).
   - A rule file which does not have it is refused only for an `EXTERNAL` record with such a literal. Files have `files.external-names`.
+- `literals-of-add`: what several literals in one operand of an arithmetic statement are for GnuCOBOL. `"together"`: their sum,
+  one integer, and an item with the literal 0 behind it is the item; `"apart"` (GnuCOBOL with `-std=acu`): two operands, and
+  the result is the absolute value (measured; [guide](../using/other-results.md#a-single-integer-added-to-a-binary-item-of-gnucobol)).
 - `string-operands = "checked"`: a group as the target of `STRING`, a `POINTER` too small for the text, `DELIMITER IN` and
   `COUNT IN` without `DELIMITED BY`, and a number as the argument of `REVERSE`, `UPPER-CASE`, `LOWER-CASE` or `TRIM` are errors
   (HRLHLHPDFC07, HRLHLHPDFC0B, HRLHLHPDF71A). See [what to change](../using/strings-functions.md).

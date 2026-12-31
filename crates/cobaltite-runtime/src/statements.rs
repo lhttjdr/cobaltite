@@ -69,6 +69,14 @@ pub fn put_result(kind: &Kind, bytes: &mut [u8], number: impl Arithmetic, rounde
 /// whether there was a size error is still given, as ON SIZE ERROR would find it, though the target
 /// gets what it gets without the phrase.
 pub fn store_result(kind: &Kind, bytes: &mut [u8], number: impl Arithmetic, rounded: bool, checked: bool, unchecked: Unchecked) -> Result<bool, Fault> {
+    let added = match kind {
+        Kind::Number(n) => n.add_in_bits(bytes, &number, rounded, checked, unchecked)?,
+        Kind::Floating(f) => crate::number::add_in_bits_floating(*f, bytes, &number, rounded, checked, unchecked)?,
+        _ => None,
+    };
+    if let Some(fits) = added {
+        return Ok(fits);
+    }
     if let (Kind::Number(n), true) = (kind, unchecked.adds_single()) {
         if let Some(fits) = n.add_with_half(bytes, &number, rounded, checked || unchecked.reports(), unchecked.adds_small())? {
             return Ok(fits);
@@ -210,6 +218,11 @@ impl Unchecked {
     /// [HI] The program looks at the bytes of the target, so whether zero has a minus sign is asked: see [`check_sign_of_zero`]. It is
     /// a bit of one target, and not of the statement.
     pub const SIGN_OF_ZERO: u16 = 2048;
+    /// [GC] The step of PERFORM VARYING: rule 1a, the sum is made in the bits of the receiver also for a binary item which is cut.
+    pub const STEPS: u16 = 4096;
+    /// [GC] A small number which counts as small only for a packed receiver: an operand with P in the targets of ADD or
+    /// SUBTRACT if they have both packed and other receivers (design/move-arithmetic.md).
+    pub const ADDS_SMALL_PACKED: u16 = 8192;
 
     pub const fn new(bits: u16) -> Unchecked {
         Unchecked(bits)
@@ -229,6 +242,11 @@ impl Unchecked {
         self.0 & Unchecked::ADDS_SINGLE != 0
     }
 
+    /// See [`Unchecked::STEPS`].
+    pub const fn steps(self) -> bool {
+        self.0 & Unchecked::STEPS != 0
+    }
+
     /// See [`Unchecked::SIGN_OF_ZERO`].
     pub const fn asks_sign_of_zero(self) -> bool {
         self.0 & Unchecked::SIGN_OF_ZERO != 0
@@ -236,7 +254,7 @@ impl Unchecked {
 
     /// See [`Unchecked::ADDS_SMALL`].
     pub const fn adds_small(self) -> bool {
-        self.0 & Unchecked::ADDS_SMALL != 0
+        self.0 & (Unchecked::ADDS_SMALL | Unchecked::ADDS_SMALL_PACKED) != 0
     }
 
     /// Whether a size error is still found for NOT ON SIZE ERROR: see [`Unchecked::REPORTS`].

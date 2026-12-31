@@ -727,7 +727,11 @@ impl Lowerer<'_> {
         let name = self.name_with_dbcs(node, || {
             if matches!(node.name(), Some("alphanumericLiteral" | "alphanumeric")) { self.literal(node) } else { self.operand(node) }
         });
-        match name? {
+        let name = match name? {
+            Operand::Item(p) if self.is_native_number(&p) => Operand::Item(self.bytes_of_native(&p)),
+            other => other,
+        };
+        match name {
             Operand::Item(p) if matches!(&*p.kind, Kind::Dbcs(..)) => error(
                 node,
                 format!("not supported: the name of a program in {}, which is of class DBCS, as HRLHLHDBCS12 does not tell whether the DBCS spaces after it are part of it", p.name),

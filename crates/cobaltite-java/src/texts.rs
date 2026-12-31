@@ -376,6 +376,19 @@ impl Translator<'_> {
         }
         let whole = self.whole_size(p);
         let path = self.path(p)?;
+        // [GC] PIC X(n) COMP-5 seen as the characters of its bytes (a part, or bytes_of_native): the raw bytes of its field.
+        let is_native_text = matches!(&*p.kind, Kind::Text)
+            && self.program.settings.rules.comp_5_characters == Some(cobaltite_rules::Comp5Characters::NumberWithoutLevel88)
+            && p.item.and_then(|i| crate::data::number_of_item(self.program, i)).is_some_and(|n| matches!(n.repr, Repr::Native { .. }));
+        if is_native_text {
+            let raw = match crate::areas::text_of_number(&path) {
+                Some(raw) => raw,
+                None => format!("Cobol.nativeRaw({path}, {}, {})", p.size, self.ir.rules.is_little_endian),
+            };
+            let text = Text { code: format!("Cobol.strip({raw})"), full: raw, size: whole, is_constant: false, varies: false };
+            let Some(part) = &p.part else { return Ok(text) };
+            return self.part_of(part, &text.code, whole);
+        }
         let number = number_of(p).or_else(|| crate::data::number_of_item(self.program, p.item?));
         let text = if self.is_group(p) {
             self.fields.read_as_text.insert(p.item.expect("a group"));
@@ -729,7 +742,10 @@ impl Translator<'_> {
             return Ok(code);
         }
         if let Some(part) = &to.part {
-            if to.item.and_then(|i| crate::data::number_of_item(self.program, i)).is_some() {
+            // [GC] A part of a COMP-5 number without a sign and decimals is its bytes.
+            let is_native_bytes = self.program.settings.rules.comp_5_characters == Some(cobaltite_rules::Comp5Characters::NumberWithoutLevel88)
+                && to.item.and_then(|i| crate::data::number_of_item(self.program, i)).is_some_and(|n| matches!(n.repr, Repr::Native { .. }));
+            if to.item.and_then(|i| crate::data::number_of_item(self.program, i)).is_some() && !is_native_bytes {
                 return self.no(format!("setting some of the digits of {}", to.name));
             }
             let whole = self.whole_size(to);
@@ -1354,6 +1370,14 @@ impl Translator<'_> {
                     let mut picture = shown(&n, p.size);
                     if n.signed && n.repr == Repr::Zoned(SignPlace::Trailing) {
                         picture = picture.replace('S', "") + "+";
+                    }
+                    // [GC] A binary item cut to its picture shows only the digits of the picture, even when its bytes
+                    // hold more (as `display` in moves.rs of cobaltite-runtime).
+                    if n.repr == Repr::Binary && self.ir.unused_half == cobaltite_runtime::UnusedHalf::LeftOut && n.digits <= 18 && style(&self.ir.rules) == Style::Readable {
+                        let limit = power(n.digits);
+                        if limit <= i64::MAX as u128 {
+                            return Ok(format!("Cobol.showCut({}, {limit}L, \"{picture}\")", self.path(p)?));
+                        }
                     }
                     Ok(format!("Cobol.show({}, \"{picture}\")", self.path(p)?))
                 }

@@ -107,7 +107,7 @@ Affected are only programs with a reference modification within a subscript, and
 | MF | `"ab" does not represent an integer, so zero is moved to T (HRLHLHPDFA02)`, for `MOVE` and `INITIALIZE` | OWP-013, 016, 082 | move ZERO, or a number |
 | MF, IBM, GC | `MOVE` and `SET` of a pointer, `MOVE` of an index; IBM and GC: comparison of both with a text or number, MF: of an index with a text | OWP-080, 085, 087 | `SET`, and a comparison with another pointer or index |
 | IBM, GC; MF to and from `PIC A` | `MOVE` of a number with decimals or in floating point to characters; IBM: comparison of a number with an item `PIC X` | OWP-081, 085 | an integer of `USAGE DISPLAY`, or an edited item |
-| IBM, GC; MF for pointers and indexes | `STRING` of an item which is not of `USAGE DISPLAY` | OWP-083 | move it to an item of `USAGE DISPLAY` |
+| IBM, GC; MF for pointers and indexes | `STRING` of an item which is not of `USAGE DISPLAY` (in GC `STRING DELIMITED BY` takes a `COMP-5` number without a sign) | OWP-083 | move it to an item of `USAGE DISPLAY` |
 | MF, IBM, GC | `INSPECT … REPLACING ALL "a" BY X (…)` of another length | OWP-084 | texts of the same length |
 | MF, IBM | the functions above with a number of any usage | OWP-086 | an item `PIC X` |
 | IBM, GC | `MOVE SPACES` to a numeric-edited item | OWP-088 | `MOVE ZERO`, or an item `PIC X` |

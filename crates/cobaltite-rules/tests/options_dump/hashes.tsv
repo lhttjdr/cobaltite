@@ -144,6 +144,7 @@ mf	(none) rules.assign_defines_items	af02599116823642	-	-
 mf	(none) rules.assign_devices	243c6db54e99325c	-	-
 mf	(none) rules.assign_to_items	b2f32228ac65b3f8	-	-
 mf	(none) rules.byte_length_takes_unbounded	7fe82d2660d282c8	-	-
+mf	(none) rules.comp_5_characters	3a0fadedb8cf8906	-	-
 mf	(none) rules.comparisons	35fe4fd2b812e24c	-	-
 mf	(none) rules.composite_subscripts	b2f32228ac65b3f8	-	-
 mf	(none) rules.compute_addresses	7fe82d2660d282c8	-	-
@@ -954,6 +955,9 @@ mf	(none) rules.known.run.json-and-xml.value	abff16196fcea780	-	-
 mf	(none) rules.known.run.length-digits.evidence	4c024a0bae0403fc	-	-
 mf	(none) rules.known.run.length-digits.file	f8c74b0ca95fb734	-	-
 mf	(none) rules.known.run.length-digits.value	5b8ca5eb19dd4b7c	-	-
+mf	(none) rules.known.run.literals-of-add.evidence	4c024a0bae0403fc	-	-
+mf	(none) rules.known.run.literals-of-add.file	f8c74b0ca95fb734	-	-
+mf	(none) rules.known.run.literals-of-add.value	763686e766b3ad16	-	-
 mf	(none) rules.known.run.max-digits.evidence	4c024a0bae0403fc	-	-
 mf	(none) rules.known.run.max-digits.file	f8c74b0ca95fb734	-	-
 mf	(none) rules.known.run.max-digits.value	c4248bd2c85206cc	-	-
@@ -1257,6 +1261,9 @@ mf	(none) rules.known.storage.usage.UNSIGNED-INT.value	f7621096600e2418	-	-
 mf	(none) rules.known.storage.usage.UNSIGNED-SHORT.evidence	af02599116823642	-	-
 mf	(none) rules.known.storage.usage.UNSIGNED-SHORT.file	00a5895568b7e53c	-	-
 mf	(none) rules.known.storage.usage.UNSIGNED-SHORT.value	a67bd79006514840	-	-
+mf	(none) rules.known.types.comp-5-characters.evidence	4c024a0bae0403fc	-	-
+mf	(none) rules.known.types.comp-5-characters.file	951cf3c32ef45944	-	-
+mf	(none) rules.known.types.comp-5-characters.value	f3a95f2db9be5a98	-	-
 mf	(none) rules.known.types.composite-subscripts.evidence	4c024a0bae0403fc	-	-
 mf	(none) rules.known.types.composite-subscripts.file	951cf3c32ef45944	-	-
 mf	(none) rules.known.types.composite-subscripts.value	1e9437fdbf576cda	-	-
@@ -1409,6 +1416,7 @@ mf	(none) rules.run.invalid_zoned	e9468861d971732c	-	-
 mf	(none) rules.run.is_little_endian	b2f32228ac65b3f8	-	-
 mf	(none) rules.run.length_digits	53f5fb02154a1d0c	-	-
 mf	(none) rules.run.lines_of_micro_focus	b2f32228ac65b3f8	-	-
+mf	(none) rules.run.literal_sums_apart	7fe82d2660d282c8	-	-
 mf	(none) rules.run.markup_is_gnucobol	7fe82d2660d282c8	-	-
 mf	(none) rules.run.max_digits	f24bc24185395766	-	-
 mf	(none) rules.run.missing_for_update	71ff9795afc467e0	-	-
@@ -5187,6 +5195,7 @@ ibm	(none) rules.assign_defines_items	c6abd1d5ee5a6e75	-	-
 ibm	(none) rules.assign_devices	63ac4cd9719d7a6d	-	-
 ibm	(none) rules.assign_to_items	c6abd1d5ee5a6e75	-	-
 ibm	(none) rules.byte_length_takes_unbounded	1b619d6bb5fd4a6d	-	-
+ibm	(none) rules.comp_5_characters	1c8aab1a741a200d	-	-
 ibm	(none) rules.comparisons	4651e1bb089fef3d	-	-
 ibm	(none) rules.composite_subscripts	c6abd1d5ee5a6e75	-	-
 ibm	(none) rules.compute_addresses	c6abd1d5ee5a6e75	-	-
@@ -6150,6 +6159,9 @@ ibm	(none) rules.known.run.json-and-xml.value	b40e84495ecd2d85	-	-
 ibm	(none) rules.known.run.length-digits.evidence	b223499543dc03b5	-	-
 ibm	(none) rules.known.run.length-digits.file	7faa22d3e8191f2d	-	-
 ibm	(none) rules.known.run.length-digits.value	82ff6ba6c4010f95	-	-
+ibm	(none) rules.known.run.literals-of-add.evidence	b223499543dc03b5	-	-
+ibm	(none) rules.known.run.literals-of-add.file	7faa22d3e8191f2d	-	-
+ibm	(none) rules.known.run.literals-of-add.value	a4946c9349a064cd	-	-
 ibm	(none) rules.known.run.max-digits.evidence	b223499543dc03b5	-	-
 ibm	(none) rules.known.run.max-digits.file	7faa22d3e8191f2d	-	-
 ibm	(none) rules.known.run.max-digits.value	d6d8430ca7ed13ed	-	-
@@ -6411,6 +6423,9 @@ ibm	(none) rules.known.storage.usage.UNSIGNED-INT.value	c9396b315c197a1d	-	-
 ibm	(none) rules.known.storage.usage.UNSIGNED-SHORT.evidence	b223499543dc03b5	-	-
 ibm	(none) rules.known.storage.usage.UNSIGNED-SHORT.file	b08ad6ed8fc3190d	-	-
 ibm	(none) rules.known.storage.usage.UNSIGNED-SHORT.value	1f8189eba718be75	-	-
+ibm	(none) rules.known.types.comp-5-characters.evidence	9c4837a4e989bbb5	-	-
+ibm	(none) rules.known.types.comp-5-characters.file	b08ad6ed8fc3190d	-	-
+ibm	(none) rules.known.types.comp-5-characters.value	4bf9d60b8ef6ee4d	-	-
 ibm	(none) rules.known.types.composite-subscripts.evidence	9c4837a4e989bbb5	-	-
 ibm	(none) rules.known.types.composite-subscripts.file	b08ad6ed8fc3190d	-	-
 ibm	(none) rules.known.types.composite-subscripts.value	535ff73aa41408ad	-	-
@@ -6551,6 +6566,7 @@ ibm	(none) rules.run.invalid_zoned	91125394593a38dd	-	-
 ibm	(none) rules.run.is_little_endian	c6abd1d5ee5a6e75	-	-
 ibm	(none) rules.run.length_digits	a7940d1c516d9235	-	-
 ibm	(none) rules.run.lines_of_micro_focus	c6abd1d5ee5a6e75	-	-
+ibm	(none) rules.run.literal_sums_apart	c6abd1d5ee5a6e75	-	-
 ibm	(none) rules.run.markup_is_gnucobol	c6abd1d5ee5a6e75	-	-
 ibm	(none) rules.run.max_digits	6a0f5f0c468e2d35	-	-
 ibm	(none) rules.run.missing_for_update	91125394593a38dd	-	-
@@ -8082,6 +8098,7 @@ gc	(none) rules.assign_defines_items	1c838d37962d7bc8	-	-
 gc	(none) rules.assign_devices	838ebca25ce7defa	-	-
 gc	(none) rules.assign_to_items	1c838d37962d7bc8	-	-
 gc	(none) rules.byte_length_takes_unbounded	1c838d37962d7bc8	-	-
+gc	(none) rules.comp_5_characters	34b33cb6c2529683	-	-
 gc	(none) rules.comparisons	172803cb2370389a	-	-
 gc	(none) rules.composite_subscripts	9697c4fe52570ad1	-	-
 gc	(none) rules.compute_addresses	9697c4fe52570ad1	-	-
@@ -9081,6 +9098,9 @@ gc	(none) rules.known.run.json-and-xml.value	3d1fbfb748cc3166	-	-
 gc	(none) rules.known.run.length-digits.evidence	70751e5e44b458e0	-	-
 gc	(none) rules.known.run.length-digits.file	0af894c3679013af	-	-
 gc	(none) rules.known.run.length-digits.value	1ad847d31c4f40f1	-	-
+gc	(none) rules.known.run.literals-of-add.evidence	70751e5e44b458e0	-	-
+gc	(none) rules.known.run.literals-of-add.file	0af894c3679013af	-	-
+gc	(none) rules.known.run.literals-of-add.value	71f47f7632ccf6d7	-	-
 gc	(none) rules.known.run.max-digits.evidence	70751e5e44b458e0	-	-
 gc	(none) rules.known.run.max-digits.file	0af894c3679013af	-	-
 gc	(none) rules.known.run.max-digits.value	fb03640769983282	-	-
@@ -9360,6 +9380,9 @@ gc	(none) rules.known.storage.usage.UNSIGNED-SHORT.value	72915ffabc8fff85	-	-
 gc	(none) rules.known.types.add-to-types.evidence	09c20305f21caadb	-	-
 gc	(none) rules.known.types.add-to-types.file	ec1a0089c5d50eff	-	-
 gc	(none) rules.known.types.add-to-types.value	6fe830bef44cc814	-	-
+gc	(none) rules.known.types.comp-5-characters.evidence	70751e5e44b458e0	-	-
+gc	(none) rules.known.types.comp-5-characters.file	ec1a0089c5d50eff	-	-
+gc	(none) rules.known.types.comp-5-characters.value	c977196c0d9b69b9	-	-
 gc	(none) rules.known.types.composite-subscripts.evidence	09c20305f21caadb	-	-
 gc	(none) rules.known.types.composite-subscripts.file	4ff5e5864db37650	-	-
 gc	(none) rules.known.types.composite-subscripts.value	6fe830bef44cc814	-	-
@@ -9503,6 +9526,7 @@ gc	(none) rules.run.invalid_zoned	b370f5cb8098681c	-	-
 gc	(none) rules.run.is_little_endian	1c838d37962d7bc8	-	-
 gc	(none) rules.run.length_digits	838ebca25ce7defa	-	-
 gc	(none) rules.run.lines_of_micro_focus	9697c4fe52570ad1	-	-
+gc	(none) rules.run.literal_sums_apart	9697c4fe52570ad1	-	-
 gc	(none) rules.run.markup_is_gnucobol	1c838d37962d7bc8	-	-
 gc	(none) rules.run.max_digits	933f67a83f49b14b	-	-
 gc	(none) rules.run.missing_for_update	32a6b63b49222484	-	-
@@ -9905,6 +9929,7 @@ iso	(none) rules.assign_defines_items	0072fde69a35dad5	-	-
 iso	(none) rules.assign_devices	24c921276df37751	-	-
 iso	(none) rules.assign_to_items	0072fde69a35dad5	-	-
 iso	(none) rules.byte_length_takes_unbounded	b2ca184bc4398399	-	-
+iso	(none) rules.comp_5_characters	c45fc7a1f766ec19	-	-
 iso	(none) rules.comparisons	962b0dea14cb2b01	-	-
 iso	(none) rules.composite_subscripts	b2ca184bc4398399	-	-
 iso	(none) rules.compute_addresses	b2ca184bc4398399	-	-
@@ -10904,6 +10929,9 @@ iso	(none) rules.known.run.json-and-xml.value	cd4725df44d2baa9	-	-
 iso	(none) rules.known.run.length-digits.evidence	102045d8126d6ff5	-	-
 iso	(none) rules.known.run.length-digits.file	9ba8210ec4f562f1	-	-
 iso	(none) rules.known.run.length-digits.value	4a4d6e291c98afb1	-	-
+iso	(none) rules.known.run.literals-of-add.evidence	47a84aa10136c641	-	-
+iso	(none) rules.known.run.literals-of-add.file	46ac724f2072994d	-	-
+iso	(none) rules.known.run.literals-of-add.value	ccdec60a62c31e71	-	-
 iso	(none) rules.known.run.max-digits.evidence	47a84aa10136c641	-	-
 iso	(none) rules.known.run.max-digits.file	46ac724f2072994d	-	-
 iso	(none) rules.known.run.max-digits.value	63a0933dee600e05	-	-
@@ -11183,6 +11211,9 @@ iso	(none) rules.known.storage.usage.UNSIGNED-SHORT.value	172a6f858b6b56f5	-	-
 iso	(none) rules.known.types.add-to-types.evidence	102045d8126d6ff5	-	-
 iso	(none) rules.known.types.add-to-types.file	c719dfed25fbed49	-	-
 iso	(none) rules.known.types.add-to-types.value	608d4deb9710f091	-	-
+iso	(none) rules.known.types.comp-5-characters.evidence	102045d8126d6ff5	-	-
+iso	(none) rules.known.types.comp-5-characters.file	c719dfed25fbed49	-	-
+iso	(none) rules.known.types.comp-5-characters.value	b6b96f892e97cc11	-	-
 iso	(none) rules.known.types.composite-subscripts.evidence	102045d8126d6ff5	-	-
 iso	(none) rules.known.types.composite-subscripts.file	41c09e443d70a68d	-	-
 iso	(none) rules.known.types.composite-subscripts.value	608d4deb9710f091	-	-
@@ -11326,6 +11357,7 @@ iso	(none) rules.run.invalid_zoned	2b02287f9bc17809	-	-
 iso	(none) rules.run.is_little_endian	0072fde69a35dad5	-	-
 iso	(none) rules.run.length_digits	24c921276df37751	-	-
 iso	(none) rules.run.lines_of_micro_focus	b2ca184bc4398399	-	-
+iso	(none) rules.run.literal_sums_apart	b2ca184bc4398399	-	-
 iso	(none) rules.run.markup_is_gnucobol	0072fde69a35dad5	-	-
 iso	(none) rules.run.max_digits	734c3ec080c45ff5	-	-
 iso	(none) rules.run.missing_for_update	2b02287f9bc17809	-	-

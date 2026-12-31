@@ -7864,8 +7864,9 @@ private def setOther =
       # Was from "setFormatSemaphoreValue"
       # Issue #57: prefer to categorize identifiers as identifiers, rather than
       # catching them as integer constants.
-      ( up:   UP    BY (identifier | integer)
-      | down: DOWN  BY (identifier | integer)
+      # [GC] ZERO as such an integer, as cobc 3.2 takes it (measured, T1270).
+      ( up:   UP    BY (identifier | integer | %only(GC) figurativeConstant)
+      | down: DOWN  BY (identifier | integer | %only(GC) figurativeConstant)
       )
     )
 
