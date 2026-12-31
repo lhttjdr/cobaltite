@@ -1098,3 +1098,141 @@ fn a_whole_delivery_by_the_numbers_of_the_board() {
     assert!(test.page("T0001").pushed.is_some());
     test.tables();
 }
+
+/// A part which is 完成 goes with its parent; an open one is work of its own, and only named.
+#[test]
+fn the_parts_of_what_is_pushed() {
+    let mut test = Test::with_issue();
+    test.ready("T0001");
+    let parent = |of: &str| json!({ "title": "B", "parent": of });
+    let done = test.add_issue(parent("T0001-3"));
+    let below = test.add_issue(parent(&done));
+    let open = test.add_issue(parent("T0001"));
+    let blocked = test.add_issue(parent(&open));
+    done_by_the_user(&mut test, &done);
+    done_by_the_user(&mut test, &below);
+    test.done("human", flag(&blocked, "等机器", None));
+    delivery_of_all(&mut test);
+    let page = test.page("B001");
+    let way = page.tasks[4].transitions[0].clone();
+    let hint = format!("还没有完成的拆分：{open}、{blocked}");
+    assert_eq!((way.id.as_str(), way.refused), ("push", None));
+    assert_eq!(way.hint, Some(hint));
+
+    let all = ["docs-read", "precheck-clean"];
+    // It would be pushed as well, so its 受阻 counts.
+    test.done("human", flag(&done, "结果不对", None));
+    assert_eq!(test.no(push(None, &all)).0, Code::Flagged);
+    test.done("human", unflag(&done));
+    let pushed = test.done("human", push(None, &all));
+    assert_eq!(pushed.more["parts"], json!([done, below]));
+    for issue in ["T0001", &done, &below] {
+        let page = test.page(issue);
+        assert_eq!((page.not_pushed, page.pushed.is_some()), (false, true));
+        assert_eq!(page.delivery.as_deref(), Some("B001"), "{issue}");
+    }
+    for issue in [&open, &blocked] {
+        assert_eq!(test.item(issue, &[])["state"], "todo");
+        assert_eq!(test.page(issue).delivery, None);
+    }
+    test.tables();
+}
+
+/// An old page or a request by hand gets no further than the board, which has no button there.
+#[test]
+fn the_tasks_of_a_pushed_delivery_stay_as_they_are() {
+    for given_up in [false, true] {
+        let mut test = Test::with_issue();
+        test.ready("T0001");
+        delivery_of_all(&mut test);
+        if given_up {
+            test.done("human", why("B001-5", "leave_out"));
+        } else {
+            test.done("human", push(None, &["docs-read", "precheck-clean"]));
+        }
+        let words = "B001 已经推送或已经放弃，它的任务不能再改。";
+        for asked in [why("B001-3", "take_back"), step("B001-3", "start")] {
+            assert_eq!(test.no(asked), (Code::BadTransition, words.into()));
+        }
+    }
+}
+
+/// The types which the workflow names kinds of.
+fn with_all_types() -> Test {
+    let mut test = Test::with_issue();
+    test.all_types();
+    test
+}
+
+/// A task stays in a state which only `workflow.toml` has, until it is moved on.
+#[test]
+fn a_task_keeps_its_exact_state() {
+    let mut test = with_all_types();
+    let load = |text: String| Request::LoadWorkflow { text };
+    test.done("server", load(with_to_test()));
+    let user = test.agent("task-investigator");
+    let state = |test: &Test| {
+        let row = test.page("T0001").tasks[0].row.clone();
+        (row.state, row.since)
+    };
+    test.then(begin("T0001-1", &user));
+    test.then(step("T0001-1", "built"));
+    let now = test.now.load(Ordering::SeqCst);
+    assert_eq!(state(&test), ("totest".into(), Some(now)));
+    assert_eq!(test.item("T0001-1", &[])["state"], "doing");
+    let page = test.page("T0001");
+    let ways: Vec<_> = refused(&page.tasks[0]).iter().map(|t| t.0).collect();
+    assert_eq!(ways, ["tested", "back"]);
+    // From the page and by the verb of the agent the same way.
+    assert_eq!(
+        test.no(hand_over("T0001-1")),
+        (
+            Code::BadTransition,
+            "T0001-1 现在是“待测”，不能“提交评审”。可以做的：测完送审、接着做。".into()
+        )
+    );
+    // A new file: the state is another, of the same category; else it is refused.
+    let renamed = with_to_test().replace("\"totest\"", "\"for-test\"");
+    let told = |to: &str| format!("{renamed}\n[replaced]\ntotest = \"{to}\"\n");
+    let refused = test.refused("server", load(told("review")));
+    assert_eq!(
+        refused.message,
+        "workflow.toml: T0001-1 is in totest, and review is no state of the same category in the workflow default."
+    );
+    assert_eq!(state(&test).0, "totest");
+    test.done("server", load(told("for-test")));
+    assert_eq!(state(&test).0, "for-test");
+    test.then(step("T0001-1", "back"));
+    assert_eq!(state(&test).0, "doing");
+    test.then(step("T0001-1", "built"));
+    // Whatever else moves it, takes it out of there.
+    let what = json!({ "transition": "tested", "what": "写完了" });
+    test.then(shift("T0001-1", what));
+    assert_eq!(state(&test).0, "review");
+    assert_eq!(test.item("T0001-1", &[])["workflow_state"], Value::Null);
+    test.tables();
+}
+
+/// The verbs of the agents go the ways of the workflow too.
+#[test]
+fn a_verb_does_not_jump_over_a_state() {
+    let mut test = with_all_types();
+    // Only what was tested is handed over.
+    let submitted = "label = \"提交评审\"\nfrom = [\"doing\"]";
+    let text = with_to_test().replacen(submitted, &submitted.replace("doing", "totest"), 1);
+    test.done("server", Request::LoadWorkflow { text });
+    let user = test.done("pm", dispatch("T0001-1")).more["user"].clone();
+    let user = user.as_str().unwrap();
+    test.done(user, start("T0001-1"));
+    let refused = test.refused(user, submit("T0001-1"));
+    assert_eq!(
+        (refused.error, refused.message.as_str()),
+        (
+            Code::BadTransition,
+            "T0001-1 study is 进行中, and no transition leads from there to 评审中. It is moved first, by one of built (可以测了), put_back (退回待办), leave_out (不做)."
+        )
+    );
+    test.done(user, step("T0001-1", "built"));
+    test.done(user, submit("T0001-1"));
+    assert_eq!(test.states("T0001"), "review todo todo todo");
+}

@@ -77,7 +77,9 @@ pub(crate) fn is_as_read(tx: &Tx<'_>, id: &str, field: &str, read: Option<i64>) 
         Some(task) if field == "state" => {
             let flows = Workflows::of(tx.connection())?;
             let flow = flows.for_kind(text(&task, "key"));
-            Some(json!(shown(flow, text(&item, "state"))))
+            let mut row = item.clone();
+            row.extend(task);
+            Some(json!(state_of(flow, &row)))
         }
         _ => now,
     };
@@ -116,6 +118,15 @@ struct Desk {
     carried_open: bool,
 }
 
+/// The state in which a task is: the one which was kept for it, else that of `workflow.toml` for the state of its row.
+pub(crate) fn state_of<'w>(flow: &'w Workflow, task: &Fields) -> &'w str {
+    let kept = flow
+        .states
+        .iter()
+        .find(|s| s.as_str() == text(task, "workflow_state"));
+    kept.map_or_else(|| shown(flow, text(task, "state")), String::as_str)
+}
+
 /// The state of `workflow.toml` for that of a row.
 pub(crate) fn shown<'w>(flow: &'w Workflow, row: &str) -> &'w str {
     let gates = &flow.gates;
@@ -148,6 +159,7 @@ fn push_of(tx: &Tx<'_>, task: &str) -> Result<Option<String>> {
 /// 受阻 at a delivery, at an issue which it carries or at a task of one: it is not pushed.
 fn blocked_in(tx: &Tx<'_>, of: &str) -> Result<Option<Refusal>> {
     let mut inside = delivery::issues(tx, of)?;
+    inside.extend(delivery::parts_of(tx, of)?.along);
     inside.push(of.to_owned());
     let flags = open_flags(tx.connection())?;
     let mut found: Vec<_> = flags
@@ -194,6 +206,18 @@ pub(crate) fn confirms(connection: &Connection, task: &str) -> Result<Vec<pm_api
     Ok(ids.iter().map(one).collect())
 }
 
+/// Said with a push, and no reason against it: what was cut from its issues and is not done is work of its own.
+pub(crate) fn hint(connection: &Connection, task: &str) -> Result<Option<String>> {
+    let outside = Outside::default();
+    let tx = Tx::look(connection, &outside, 0)?;
+    let Some(of) = push_of(&tx, task)? else {
+        return Ok(None);
+    };
+    let open = delivery::parts_of(&tx, &of)?.open;
+    let words = format!("还没有完成的拆分：{}", open.join("、"));
+    Ok((!open.is_empty()).then_some(words))
+}
+
 /// Refuses while one of them was not said.
 fn all_confirmed(asked: &[String], given: &[String]) -> Result<()> {
     let missing: Vec<_> = asked.iter().filter(|a| !given.contains(a)).collect();
@@ -226,16 +250,15 @@ fn stops_push(tx: &Tx<'_>, of: &str) -> Result<Option<(Need, Refusal)>> {
         let refusal = Refusal::new(Code::DeliveryUnfinished, words);
         return Ok(Some((Need::BeforeDone, refusal)));
     }
-    Ok(delivery::all_through(tx, of).err().map(|r| {
+    if let Err(refusal) = delivery::all_through(tx, of) {
         let words = format!("{of} 还不能推送：包含的事项还没有完成，或还没有并入 next。");
-        (
-            Need::CarriedDone,
-            Refusal {
-                message: words,
-                ..r
-            },
-        )
-    }))
+        let refusal = Refusal {
+            message: words,
+            ..refusal
+        };
+        return Ok(Some((Need::CarriedDone, refusal)));
+    }
+    Ok(None)
 }
 
 /// 推送 of a delivery: with its commit, or with the tip of `main`.
@@ -301,7 +324,7 @@ impl Desk {
         let (number, place) = (task.to_owned(), place_of(tx, task)?);
         let task = text(&place.tasks[place.at], "id");
         let flows = Workflows::of(tx.connection())?;
-        let state = shown(flows.for_kind(place.key()), place.state()).to_owned();
+        let state = state_of(flows.for_kind(place.key()), &place.tasks[place.at]).to_owned();
         let me = text(user, "id");
         let human = user["kind"] == json!("human");
         let duty = |at: &Fields| -> Result<bool> {
@@ -451,7 +474,7 @@ impl Desk {
                 let open = self.place.open_before();
                 let words = open.map(|s| {
                     let flow = self.flows.for_kind(text(s, "key"));
-                    let state = self.label(shown(flow, text(s, "state")));
+                    let state = self.label(state_of(flow, s));
                     format!("前面的 {} {} 是“{state}”", text(s, "id"), text(s, "title"))
                 });
                 (Code::TaskOrder, words.unwrap_or_default())
@@ -512,8 +535,17 @@ pub(crate) fn shift(
     let number = task;
     let task = desk.row();
     is_as_read(tx, task, "state", by.version)?;
-    let way = desk.judge(tx, by)?;
     let place = &desk.place;
+    if place.is("delivery") && text(&place.issue, "state") != "open" {
+        return refuse(
+            Code::BadTransition,
+            format!(
+                "{} 已经推送或已经放弃，它的任务不能再改。",
+                place.issue_id()
+            ),
+        );
+    }
+    let way = desk.judge(tx, by)?;
     if place.is("issue") && place.issue["state"] == json!("dropped") {
         return refuse(
             Code::BadTransition,
@@ -565,6 +597,13 @@ pub(crate) fn shift(
             work::back_to_work(tx, roles, place)?;
             of_item(task, None)
         }
+        // From one state to another of the same kind: `workflow.toml` knows more of them than the rows.
+        (from, to) if from == to => {
+            if !what.is_empty() {
+                entry(tx, who, task, "log", what)?;
+            }
+            of_item(task, None)
+        }
         _ => {
             return Err(bad(format!(
                 "“{}”从“{}”到“{}”，服务还不会做这种流转。",
@@ -574,6 +613,10 @@ pub(crate) fn shift(
             )));
         }
     };
+    let now = the_item(tx, task)?;
+    let plain = shown(desk.flow(), text(&now, "state"));
+    let kept = (plain != way.to).then_some(&way.to);
+    tx.set_item(task, json!({ "workflow_state": kept }))?;
     done.id = number.into();
     done.item = Some(task.into());
     done.reason = [why, what]

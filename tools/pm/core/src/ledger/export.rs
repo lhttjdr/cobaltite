@@ -257,6 +257,27 @@ fn added(change: &Fields, table: &str) -> Vec<Fields> {
         .collect()
 }
 
+/// What a move on the board did, in the word of the agents; empty: nothing which `gates.tsv` has a line for.
+fn moved(change: &Fields) -> &'static str {
+    let said = |begin: &str| {
+        let entries = added(change, "entry");
+        entries.iter().any(|e| text(e, "text").starts_with(begin))
+    };
+    let rows: Vec<Value> = serde_json::from_str(text(change, "fields")).unwrap_or_default();
+    let left_out = |r: &Value| r["table"] == "item" && r["after"]["state"] == "skipped";
+    if said("Submitted: ") {
+        "submit"
+    } else if said("Opened again: ") {
+        "reopen"
+    } else if !added(change, "review").is_empty() {
+        "pass" // or a return: the line has its verdict
+    } else if rows.iter().any(left_out) {
+        "skip"
+    } else {
+        ""
+    }
+}
+
 impl Writer<'_> {
     fn local(&self, at: &Value) -> Result<String> {
         let row = self.tx.query(
@@ -586,6 +607,8 @@ impl Writer<'_> {
         let (mut lines, _) = gates::read(&file);
         for change in touched {
             let verb = text(change, "verb");
+            // A move on the board is told as what was done by it.
+            let verb = if verb == "move" { moved(change) } else { verb };
             if !matches!(verb, "submit" | "pass" | "return" | "reopen" | "skip") {
                 continue;
             }

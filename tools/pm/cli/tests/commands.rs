@@ -528,10 +528,8 @@ fn a_check_refuses_what_a_push_would_and_only_that() {
         .for_each(|t| drop(skip(t)));
     both("", "docs-read");
     both("--confirm docs-read", "precheck-clean");
-    // A part which was cut from an issue and is still open.
-    world.done(&format!("-t {pm} new Rest --template tool --parent T0001"));
-    both(points, "T0001 has open parts: T0003");
-    world.done(&format!("-t {pm} state T0003 dropped --why a"));
+    // A part which was cut from an issue and is still open stops nothing (`core/tests/change.rs`); nor does it here.
+    world.done(&format!("-t {pm} new Rest --template tool --parent T0002"));
     world.done(&format!(
         "-t {pm} delivery remove B001 T0001 --red a --cause b --repeat c"
     ));
