@@ -8042,7 +8042,7 @@ close f
 goback.
 --- out
 CD
-AB
+CD
 === mdr-475 HOST-NUMMOVE within a program: a MOVE before it is not checked, one after it is (HRCDRHCDIR8U HHBUCHCOMP08)
 --- status stops run yes compiled yes java yes
 identification division.

@@ -307,17 +307,25 @@ fn table_and_programs(table: &str, programs: &str) {
     let table = fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("../../design/cases").join(table)).unwrap().replace("\r\n", "\n");
     let selection = selection::Selection::given();
     let rows: Vec<Vec<&str>> = table.lines().skip(1).map(|l| l.split('\t').collect()).filter(|r: &Vec<&str>| selection.has(r[0])).collect();
-    let marked: Vec<Vec<String>> = cases(programs)
+    let mut of_rows: Vec<(String, Vec<Case>)> = Vec::new();
+    for case in cases(programs) {
+        let id = case.title.split(' ').next().unwrap().trim_end_matches(|c: char| c.is_ascii_lowercase()).to_string();
+        match of_rows.last_mut().filter(|(last, _)| *last == id) {
+            Some((_, all)) => all.push(case),
+            None => of_rows.push((id, vec![case])),
+        }
+    }
+    let marked: Vec<Vec<String>> = of_rows
         .iter()
-        .map(|case| {
-            let ways = [&case.run, &case.compiled, &case.java];
+        .map(|(id, all)| {
+            let ways = all.iter().map(|c| [&c.run, &c.compiled, &c.java]);
             let state = match () {
-                _ if case.status == "any" => "unsettled",
-                _ if ways.iter().any(|w| *w != "yes") => "defect",
+                _ if all.iter().any(|c| c.status == "any") => "unsettled",
+                _ if ways.clone().flatten().any(|w| *w != "yes") => "defect",
                 _ => "ok",
             };
-            let id = case.title.split(' ').next().unwrap();
-            [id].into_iter().chain(ways.map(|w| if w == "no" { "no" } else { "yes" })).chain([state]).map(str::to_string).collect()
+            let way = |n: usize| if ways.clone().any(|w| ["no", "stops"].contains(&w[n].as_str())) { "no" } else { "yes" };
+            [id.as_str(), way(0), way(1), way(2), state].map(str::to_string).to_vec()
         })
         .filter(|m: &Vec<String>| selection.has(&m[0]))
         .collect();

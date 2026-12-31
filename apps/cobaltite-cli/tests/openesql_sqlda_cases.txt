@@ -5125,7 +5125,7 @@ stop run.
 --- warned
 nothing
 --- told
-there are no rules for run.floating-point, run.moved-floats and 2 others
+there is no rule for run.byte-order
 === osd-033-cobol85 GC+COBOL85: the order of the bytes is not known (ours)
 --- status 1 dialect GC sql openesql rules GC,GC+COBOL85 compiled no java refused
 @start
@@ -5144,7 +5144,7 @@ stop run.
 --- warned
 nothing
 --- told
-there are no rules for run.return-code, run.comp-5 and 7 others
+there are no rules for run.return-code, run.byte-order and 2 others
 === osd-034 DESCRIBE of VARCHAR, then FETCH: OpenESQL (ours)
 --- status 0 dialect MF sql openesql compiled yes java yes
 @start

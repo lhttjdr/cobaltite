@@ -207,11 +207,11 @@ fn index_of_names_in_items_hrlhlhpdf804() {
         assert!(o.status.success(), "{}", String::from_utf8_lossy(&o.stderr));
         let calls = std::fs::read_to_string(f.0.join("out/calls.csv")).unwrap();
         let of = |mark: &str| -> Vec<String> {
-            let mut all: Vec<String> = calls.lines().skip(1).filter(|l| l.ends_with(mark)).map(|l| l.split(',').nth(3).unwrap().to_string()).collect();
+            let mut all: Vec<String> = calls.lines().skip(1).map(|l| l.split(',').collect::<Vec<_>>()).filter(|c| c.get(8) == Some(&mark)).map(|c| c[3].to_string()).collect();
             all.sort();
             all
         };
-        assert_eq!((of(",yes").join(" "), of(",partly").join(" ")), (known.to_string(), unknown.to_string()), "CALLS-{id}: {calls}");
+        assert_eq!((of("yes").join(" "), of("partly").join(" ")), (known.to_string(), unknown.to_string()), "CALLS-{id}: {calls}");
         let find = |arguments: &[&str]| String::from_utf8(f.cobaltite(&[&["find"], arguments, &["--project", "."]].concat()).stdout).unwrap();
         assert_eq!(find(&["callers", "SUBB"]).contains(",M,SUBB,"), id == "1600", "CALLS-{id}");
         assert!(!find(&["callers", "B"]).contains(",M,"), "CALLS-{id}");

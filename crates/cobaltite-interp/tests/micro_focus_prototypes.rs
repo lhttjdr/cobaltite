@@ -1209,7 +1209,8 @@ fn examples_of_the_guide_on_calls_hrlhlhdpf602_hrlhlhpdf101_sjz1742952238557_hrl
     let of_page = all.iter().filter_map(|b| b.strip_prefix("cobol\n")).filter(|b| !b.contains("program-id. LOOKS.") && !b.starts_with("IDENTIFICATION"));
     let sources: Vec<String> = of_page.map(|b| b.lines().map(|l| format!("{}\n", l.get(7..).unwrap_or_default())).collect()).collect();
     // The last one is in `address_beside_parameters.rs` of cobaltite-cli.
-    let [another_class, second, differs, first, nested, with_as, twice, _] = &sources[..] else { panic!("{} sources", sources.len()) };
+    // The examples after these are on a program of another dialect ([`RETURN-CODE`](#return-code-of-a-program-of-another-dialect)).
+    let [another_class, second, differs, first, nested, with_as, twice, _] = &sources[..8] else { panic!("{} sources", sources.len()) };
     // A program with a name after AS (HRLHLHPDFX02).
     assert_eq!(shown(lowered(&[with_as], &[])), "CALLED\n");
     // A parameter with two arguments: the message comes before anything runs; accepted, the last argument counts; the remedy.

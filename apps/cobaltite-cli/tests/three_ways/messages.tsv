@@ -30,3 +30,4 @@ compiled	division by zero	 is used, but the program was called without it	a comp
 java	what is after 	F is used, but READ left it undefined	not yet in Java: a CALL uses the whole record of its argument, whatever is called
 java	there is no program 	F is used, but READ left it undefined	not yet in Java: a CALL uses the whole record of its argument, whatever is called
 java	, which Cobaltite does not have. 	F is used, but READ left it undefined	not yet in Java: a CALL uses the whole record of its argument, whatever is called
+java	 is not within its 	 cannot be a position, a length or a number of lines	Java does not name the item
