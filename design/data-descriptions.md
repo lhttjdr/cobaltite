@@ -632,7 +632,7 @@ The rows: DAT-929 to DAT-936. [MOVE](#pointers-in-set-and-move) has the same.
 
 ## Pointers in SET and MOVE
 
-`MOVE P TO Q` of Micro Focus does what `SET Q TO P` does, with the same operation, `Point`. Cases: DAT-929 to DAT-936 (`AS` in SET), DAT-940 to DAT-976, GRF-170 to GRF-173.
+`MOVE P TO Q` of Micro Focus does what `SET Q TO P` does, with the same operation, `Point`. Cases: DAT-929 to DAT-936 (`AS` in SET), DAT-940 to DAT-977, GRF-170 to GRF-173.
 
 ### Pages
 
@@ -681,6 +681,7 @@ The readers of all children of a `moveStatement` get `pointerCoercion` and `addr
 
 - `[move]` of `rules/MF.toml`: `pointer = { index = false, pointer = true }`. So PRT001 disappears for a pointer to a pointer, for Micro Focus alone.
 - `moved` of `types.rs`, which SET does not use: for Micro Focus, if exactly one side is a pointer and the other is no index, the answer is that of `Some(false)`, "… so it cannot be moved to …", for an item, a number and ZERO. The table keeps no answer for these pairs, as `SET` asks it too.
+- `overlaps.rs`, `check.storage.shared`: nothing is told of a MOVE of Micro Focus from a pointer to a pointer which shares storage with it, as nothing is told of `SET`: `Point` reads the address once and does not ask `URR061`, so the run goes on in every way (DAT-977). A MOVE of other items keeps the point. `lint` shows what `check` tells; the graph has no word for it.
 - MOVE of a group with pointers in it is a move of characters and stays (DAT-961). MOVE CORRESPONDING is not changed.
 
 ### The lowering

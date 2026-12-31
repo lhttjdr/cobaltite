@@ -5,7 +5,8 @@
 //! Language Reference, PDF p. 387).
 //!
 //! Told is only what is certain by the descriptions of whole items. Nothing is told of an item with a subscript or a reference
-//! modification, of storage at an address, of a MOVE of IBM which may fill an item with one character, or of one between the
+//! modification, of storage at an address, of a MOVE of Micro Focus from a pointer to a pointer, which does what SET does
+//! (HRLHLHPDFA02 of Enterprise Developer 2.1) and moves no characters, of a MOVE of IBM which may fill an item with one character, or of one between the
 //! same items: that is only known when the statement runs. Two items which UNSTRING changes are not compared here either.
 
 use std::collections::BTreeMap;
@@ -98,8 +99,11 @@ fn shared(p: &Program, family: Overlapping, statement: &str, node: &Rc<Tree>, us
             if record != other || x.0 >= y.1 || y.0 >= x.1 {
                 continue;
             }
+            let is_address = || [a, b].iter().all(|u| p.items[u.item].usage.is_pointer());
             let is_allowed = statement == "moveStatement"
                 && match family {
+                    // As SET, of which nothing is told.
+                    Overlapping::MicroFocus if crate::pointer_coercion::moves_as_set(&p.settings) && is_address() => true,
                     // With BYTE-MODE-MOVE; without it the run stops for another reason.
                     Overlapping::MicroFocus => is_text(p, a.item) && is_text(p, b.item) && x.0 < y.0,
                     Overlapping::Ibm if p.items[b.item].justified => false,

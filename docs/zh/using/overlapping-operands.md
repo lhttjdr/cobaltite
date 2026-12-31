@@ -53,7 +53,7 @@
 not supported: STRING with FIRST-NAME and NAME-FIELD, which share storage, as the manual calls the result undefined
 ```
 
-它是 [URR061](../unspecified-behaviour.md#已登记的点) 这一点。只凭各项的描述就能确定时，`cobaltite check` 以 `check.storage.shared` 报告这样的语句。
+它是 [URR061](../unspecified-behaviour.md#已登记的点) 这一点。只凭各项的描述就能确定时，`cobaltite check` 以 `check.storage.shared` 报告这样的语句。Micro Focus 的指针到指针的 `MOVE` 不属于这样的语句：它与 `SET` 作用相同，可以运行。
 
 ## 使用单独的项
 

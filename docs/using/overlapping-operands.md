@@ -51,7 +51,7 @@ with the message:
 not supported: STRING with FIRST-NAME and NAME-FIELD, which share storage, as the manual calls the result undefined
 ```
 
-It is the point [URR061](../unspecified-behaviour.md#registered-points). `cobaltite check` reports such a statement as `check.storage.shared` where the descriptions of the items alone tell it.
+It is the point [URR061](../unspecified-behaviour.md#registered-points). `cobaltite check` reports such a statement as `check.storage.shared` where the descriptions of the items alone tell it. A `MOVE` of Micro Focus from a pointer to a pointer is no such statement: it does what `SET` does, and runs.
 
 ## Use an item of its own
 

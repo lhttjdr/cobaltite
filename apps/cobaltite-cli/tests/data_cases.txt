@@ -21050,3 +21050,54 @@ stop run.
 --- out
 --- told
 Q2 is a pointer to KIND2, and P1 is of TYPE1: the types must match, which AS can make them
+=== DAT-977a MOVE of a pointer to one which shares its storage (HRLHLHPDFA02 (ED 2.1 en))
+--- status 0 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 A PIC X(4) VALUE "aaaa".
+01 PO POINTER.
+01 PX REDEFINES PO POINTER.
+LINKAGE SECTION.
+01 L PIC X(4).
+PROCEDURE DIVISION.
+SET PO TO ADDRESS OF A
+MOVE PO TO PX
+IF PX = ADDRESS OF A DISPLAY "same" ELSE DISPLAY "other" END-IF
+SET ADDRESS OF L TO PO
+DISPLAY L
+STOP RUN.
+END PROGRAM M.
+--- out
+same
+aaaa
+--- items
+A=4
+=== DAT-977b MOVE of a pointer to one which shares its storage (HRLHLHPDFA02 (ED 2.1 en))
+--- status 0 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 A PIC X(4) VALUE "aaaa".
+01 PG.
+   03 PT POINTER OCCURS 2.
+01 PR REDEFINES PG.
+   03 PU POINTER OCCURS 2.
+01 I PIC 9 VALUE 1.
+LINKAGE SECTION.
+01 L PIC X(4).
+PROCEDURE DIVISION.
+SET PT(1) TO ADDRESS OF A SET PT(2) TO NULL
+MOVE PT(1) TO PU(I) PT(2)
+IF PT(2) = PU(1) DISPLAY "same" ELSE DISPLAY "other" END-IF
+SET ADDRESS OF L TO PU(2)
+DISPLAY L
+STOP RUN.
+END PROGRAM M.
+--- out
+same
+aaaa
+--- items
+A=4

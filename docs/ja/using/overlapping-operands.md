@@ -53,7 +53,7 @@
 not supported: STRING with FIRST-NAME and NAME-FIELD, which share storage, as the manual calls the result undefined
 ```
 
-これは [URR061](../unspecified-behaviour.md#登録済みの点) の点です。項目の記述だけで分かる場合、`cobaltite check` はそのような文を `check.storage.shared` として報告します。
+これは [URR061](../unspecified-behaviour.md#登録済みの点) の点です。項目の記述だけで分かる場合、`cobaltite check` はそのような文を `check.storage.shared` として報告します。Micro Focus のポインターからポインターへの `MOVE` はこれに当たりません。`SET` と同じ動作で、実行できます。
 
 ## 別の項目を使う
 
