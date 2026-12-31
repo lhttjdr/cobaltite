@@ -25,3 +25,16 @@ Read: 794f0fb42 against 118f80ca7, all changed branches, 49 rows, guide en/zh/ja
 ## What holds
 
 Code by reading: `header_definition` and `returned_by_header` refuse/allow as designed before output; `parameters_of_others` walks references and gives the phrase word; the graph `parameter` for an item argument with a null parameter; RM GIVING, IBM/GC/MF RETURNING, CHAINING, ENTRY; docs en/zh/ja and compatibility; rows CALLS-1500..1550 match the tests that ran; precheck 794f0fb42 vs 118f80ca7 ok, contained_cases 96 programs green, no Changed-results.
+
+## Resubmission 87e451c37: RETURN (two new selfcheck control lines not true)
+
+Read: the diff 794f0fb42..87e451c37 (5 files) and the new lines of selfcheck/T1203-code.tsv and the task file. All earlier findings hold fixed: design/calls.md (Cases names 1551, format 28, 1024 in micro_focus_conventions.rs, Java check_returned_is_there at calls.rs:2192; verified), guide en/zh/ja (parameter described in the program, MF WORKING-STORAGE/FILE SECTION 01/77 copy, dialects MF/IBM/GnuCOBOL/ISO 1985), row CALLS-1551 (MF, IBM USING; MF, IBM, GC RETURNING; RM GIVING), selfcheck line numbers 1199/1205 and the run log statement, task ## Affected, docs-round3.log green (design_cases 5, docs_contents 3, manual_pages 3). No code or test changed.
+
+1. `control` (selfcheck line "returned_by_header ByValue::AsDescribed && parent && !is_method"): dropping the `ByValue::AsDescribed` conjunct leaves `parent && !is_method`, so IBM contained RETURNING is STILL refused with the same message (CALLS-1542 stays green) and Micro Focus contained RETURNING is refused too (CALLS-1520, 1523..1539 red). The line says the opposite: "without AsDescribed IBM's contained RETURNING runs (contained_cases calls-1542 red)", and calls CALLS-1520 "just outside and passes". The control for `ByValue::AsDescribed` is CALLS-1520 red; the control for `parent` is CALLS-1542 red. (The `!is_method` clause holds: methods have parent Some and objects.rs uses Dialect::Ibm.)
+2. `control` (selfcheck line "header_definition t.program != self.id"): "without it an item of the container resolves to the container's item number and is not refused" is not true: without the arm `_ => self.definition(name)` reaches `Some(Outcome::Resolved(_)) => elsewhere(name)`, which refuses with "not supported: R, which belongs to another program" (no remedy), so calls-1500 is red on the message, not on a run. Say that.
+
+After these two lines the patch can pass.
+
+## Second resubmission (selfcheck only, 87e451c37 + 794f0fb42): PASS
+
+The two control lines (T1203-code.tsv:26, :27) now say what the code does: header_definition without the arm goes to definition() -> elsewhere() (refused, "not supported: R, which belongs to another program", no remedy; CALLS-1500 fails on the message); returned_by_header without AsDescribed refuses Micro Focus (CALLS-1520, 1523..1539 red) and without parent lets IBM run (CALLS-1542 red), !is_method holds (methods have parent Some; objects.rs is Dialect::Ibm). Tree unchanged (87e451c37 on 794f0fb42, clean).

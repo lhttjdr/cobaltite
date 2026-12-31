@@ -9,9 +9,9 @@ estimate_h: 3
 sprint: 306
 depends: [T0048]
 claims: []
-progress: 15
-actual_min: 43
-updated: 2026-12-31 14:30
+progress: 20
+actual_min: 45
+updated: 2026-12-31 14:33
 kind: code
 phases: [study, design, code, unit]
 ---
@@ -25,12 +25,13 @@ Split off T0048 slice 1: review 1, points 1 to 3 (selfcheck/T0048-review-1.md). 
 ## Time
 - 2026-12-31 14:04 → 14:21 task-investigator (17 min)
 - 2026-12-31 14:30 → 14:30 feasibility-checker (26 min)
+- 2026-12-31 14:31 → 14:33 task-investigator (2 min, study revised after return)
 
 
 ## Where it stands
-- Study written: studies/T1232.md (base origin/main 46a18a489, worktree ../koopa-rs-t1232).
+- Study revised after feasibility RETURN: studies/T1232.md now covers T1232 = A+B (reach check for lengths that fit + RETURNING marks), estimate 3 h; slice D moved to T1295 (3.5 h, depends T1232); B adds a define on return (run's leave, interp lib.rs:1786-1789; Java give_returning:3026 p.name None / shared never written); A4 refuted and recorded.
 - No product code changed; trials in /tmp/T1232-study/.
-- Next: feasibility-checker proves assumptions 1, 2, 4, 5 and judges the cut; PM to give UKC row ids and decide the cut (one task with slices A, B, D vs split D) and the T1125 order.
+- Next: resubmit study at gate; feasibility pass, then design.
 
 ## Log
 - 2026-12-31 14:05 task-investigator: read T1232, T0048 study/design/rows/review 1, T1125 study and reviews, T1243/T1149 found.md:121; read crates/cobaltite-ir/src/undefined.rs, checks.rs, cobaltite-java (undefined.rs, looks.rs, calls.rs, repeated.rs, Cobol.java), interp/llvm/native and runtime undefined texts, guides and three_ways differences.
@@ -38,6 +39,8 @@ Split off T0048 slice 1: review 1, points 1 to 3 (selfcheck/T0048-review-1.md). 
 - 2026-12-31 14:21 task-investigator: study written in studies/T1232.md: 2 pages summary, 6 pages that say Java lacks it, code places in ir/interp/llvm/native/runtime/java/check-lint-graph, neighbours, affected (UKC-128 stops programs that run today; 32 three_ways differences lines go), 10 assumptions, cut A+B+D, estimate 3.5-5 h (was 2 h), 5 decisions. progress 15 (study written; feasibility and design remain).
 - 2026-12-31 14:25 pm: study PM decisions: one task with cut A+B+D (lists + reach check fitting sizes; RETURNING marks; longer parameter not refused at translate, share record root), estimate 4.5 h; T1125 stays blocked (its uncommitted code not in main; re-evaluate later); rows UKC 135-180 registered; longer-parameter defined-rest scope per page.
 - 2026-12-31 14:30 feasibility-checker (26 min): read worktree t1232 at 46a18a489 (origin/main bf7744ebb touches no relevant path); checked assumptions 1-10 by reading IR/Java/interp/design/tests. Assumption 1 holds (arguments ordered by parameter after repeated::arranged or already in order; zip with parameters); 2 feasible with design care (tracks_undefined/undefined_before/read_by_looks gated per program; add separate reach predicate guarded by can_leave_short(all), bypass watched_area; parameter Areas exist; record end must travel with Area for SAME RECORD AREA/parts); 3 holds only if reach clamps to the argument's record end (Argument::end / record extent, or carried for a passed parameter), not room() (SAME RECORD AREA root can be longer); 4 REFUTED as stated: lifting shared_storage:2663/give:3139/fits:1438 is not enough; shareWith:6545 checkPart and shareFrom:7540 throw when parameter > storage (existing refused_when_run.rs::part_of_linkage_item_shorter_than_the_parameter expects it; MF), characters():6805 throws a different message than beyond_parameter, checkPassed only serves NOBOUND reach and has no item name/offset; longer parameter needs an Area allowed past its storage and use-time beyond_parameter words ("X goes up to byte N, but the program was called with something of M bytes"), for all paths (put/get/text/part/carry), and it reaches MF (UKC-126 longer-mf, refused_when_run) and call-by-item/T1149 cases; 5 REFUTED in part: run's leave defines the RETURNING item on every program return, but Java defines only on copy-back/write; a shared or unused (p.name None) RETURNING item never written keeps marks after call_forgotten_before → Java stops later where run runs; slice B needs explicit defines at return; 6 holds (keep call_forgotten in read_by_looks; reach-check places need read_by_looks only if emitted in look lambdas); 7 holds if new predicate separate from tracks_undefined; 8 holds (exact text_behind + file name from readTo; remove messages.tsv lines 30-32); 9,10 hold. Size: A 1.5-2h, B 0.75-1.25h, D with the above 2.5-4h, docs/tests 1-1.5h → 6-8h, not 4.5h. Verdict: RETURN (D not designable from assumption 4 as stated; re-scope/split D or estimate up).
+
+- 2026-12-31 14:33 task-investigator: study revised per feasibility return: T1232 = A+B (estimate 3 h, A 1.5-2 h, B 0.75-1.25 h), D -> T1295 (3.5 h); assumptions 1-3, 6-10 as feasibility; 4 refuted (shareWith checkPart 6545, shareFrom 7540, characters 6805, checkPassed 6644; MF UKC-126, parts, T1149); 5 refuted in part (leave interp lib.rs:1786-1789; Java adds define on return for p.name None give_returning:3026 and shared-never-written); affected restricted to rows T1232 fixes, messages.tsv lines 30-32 and differences.tsv 32 lines; rows UKC-135-180 to T1232, T1295 needs a range; resubmitting study.
 
 ## Result (feasibility-checker, 2026-12-31)
 

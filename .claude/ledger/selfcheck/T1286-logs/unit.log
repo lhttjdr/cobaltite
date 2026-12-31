@@ -1,0 +1,20 @@
+Running tests/unspecified.rs (/home/ubuntu/t/debug/build/cobaltite-java/e8e0734f929a3904/out/unspecified-e8e0734f929a3904)
+
+running 2 tests
+test unspecified_java_is_generated_from_the_registry ... ok
+test java_decides_as_rust_does ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.83s
+
+pool-run: sccache: Compile requests 32 Cache hits 8 Cache misses 10 Non-cacheable calls 13 
+EXIT:0
+running 7 tests
+test whenever_do_call_with_a_subscript_8_13 ... ok
+test whenever_do_call_of_two_programs_hrlhlhpdfx02 ... ok
+test whenever_do_call_with_fewer_arguments_hrlhlhpdf620s001 ... ok
+test whenever_do_call_in_the_encoding_of_the_source ... ok
+test whenever_do_call_of_a_name_of_two_programs_uca082_hrcdrhcdir1r ... ok
+test whenever_do_call_settles_the_letters_of_a_name_hrcdrhcdir1r_hrlhlhclanu005 ... ok
+test whenever_do_call_has_the_convention_of_defaultcalls_hrcdrhcdir2m_hhmxchmixl19 ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 500 filtered out; finished in 0.18s

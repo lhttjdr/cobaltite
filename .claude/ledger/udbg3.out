@@ -1,0 +1,10 @@
+crates/cobaltite-description/src/lib.rs:67:    /// The switch for USE FOR DEBUGGING.
+crates/cobaltite-interp/src/described.rs:157:    /// Whether USE FOR DEBUGGING is in effect.
+crates/cobaltite-interp/src/described.rs:164:            Problem::Text("the program has USE FOR DEBUGGING, but there is no `debugging` in the description of the input".into())
+crates/cobaltite-interp/src/lib.rs:124:    /// The switch for USE FOR DEBUGGING: COB_SET_DEBUG of GnuCOBOL, and DEBUG of IBM. A
+crates/cobaltite-interp/tests/micro_focus_dbcs.rs:1665:/// by that setting. USE FOR DEBUGGING on the item, which a condition-name of it mentions, only shows the item. T0403.
+crates/cobaltite-interp/tests/micro_focus_dbcs.rs:1682:                    \x20         88 EMPTY VALUE SPACE.\n       PROCEDURE DIVISION.\n       DECLARATIVES.\n       D SECTION.\n           USE FOR DEBUGGING ON C.\n\
+crates/cobaltite-interp/tests/micro_focus_dbcs.rs:1705:        // USE FOR DEBUGGING on C, which the condition-name mentions, only shows the item and does not reach the point: the IF reaches it once,
+crates/cobaltite-interp/tests/debugging.rs:88:const PROCEDURES: &str = "DS SECTION. USE FOR DEBUGGING ON ALL PROCEDURES.
+crates/cobaltite-interp/tests/debugging.rs:161:    let section = "DS SECTION. USE FOR DEBUGGING ON ALL PROCEDURES.\nDP. DISPLAY DEBUG-LINE ' ' DEBUG-NAME (1:2) DEBUG-CONTENTS (1:4) '|'.";
+crates/cobaltite-interp/tests/debugging.rs:171:    let section = "DS SECTION. USE FOR DEBUGGING ON P-x OF S2 S1.\nDP. DISPLAY DEBUG-NAME (1:12) DEBUG-CONTENTS (1:12) '|'.";

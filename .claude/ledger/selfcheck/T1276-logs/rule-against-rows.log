@@ -1,31 +1,47 @@
-# T1276 rule-against-rows, 2026-12-31 13:58, binary /home/demo/Workspaces/koopa-rs/target/debug/cobaltite (product base a6219fb66)
-# Each row's program was run today with the main binary; expected is from HRCDRHCDIR2L and the Java rule
+# T1276 rule-against-rows, 2026-12-31 14:33, binary /home/demo/Workspaces/koopa-rs/target/debug/cobaltite (product base a6219fb66)
+# 32 row trials (SHS-150, SHS-171..190 including extra cases); expected from HRCDRHCDIR2L and the Java rule; output of run today
 SHS-150 MF default: expected spaces; today: exit 0: ZERO
-SHS-171 MF DEFAULTBYTE 0: expected X"00" (unchanged); today: exit 0: ZERO
+SHS-171 MF DEFAULTBYTE 0: expected X"00" unchanged; today: exit 0: ZERO
 SHS-172 MF DEFAULTBYTE 64: expected X"4040"; today: exit 0: ZERO
 SHS-173 MF DEFAULTBYTE 65: expected X"4141"; today: exit 0: ZERO
 SHS-174 MF level 77: expected spaces; today: exit 0: ZERO
-SHS-175 MF group A child VALUE: expected spaces; today: exit 0: ZERO
-SHS-176 MF inner redefines: expected spaces (already); today: exit 0: SPACES
+SHS-175 MF level 01 group A: expected spaces; today: exit 0: ZERO
+SHS-176 MF inner redefinition: expected spaces already; today: exit 0: SPACES
 SHS-177 RM/COBOL: expected spaces; today: exit 0: ZERO
 SHS-178 GC+MF: expected spaces; today: exit 0: ZERO
 SHS-179 GC+ACU: expected spaces; today: exit 0: ZERO
 SHS-180 GC+RM: expected spaces; today: exit 0: ZERO
-SHS-181 MF NOBOUND reached: expected keeps X"00"; today: exit 0: ZERO
-SHS-182 MF NOBOUND literal subscript: expected spaces (not reached); today: exit 0: ZERO
-SHS-183 MF NOBOUND ODO slides: expected spaces (is_checked); today: exit 0: ZERO
-SHS-184 GC+MF NOBOUND: expected spaces (no composite_subscripts); today: exit 0: ZERO
-SHS-185 MF numeric in tail: expected error 163 X"2020"; today: exit 3: shs185.cbl:10:1: N does not have a valid number in it, but X"0000" (error 163, COBRT163: the characters of a numeric item do not agree with its picture)
-SHS-186 GC+MF VALUE behind: expected R2 zz, R3 spaces; today: exit 0: VALZZ | ZERO
-SHS-187 MF table child no NOBOUND: expected spaces; today: exit 0: ZERO
+SHS-181 MF NOBOUND E(I) item: expected keeps X"00"; today: exit 0: ZERO
+SHS-181-debug MF NOBOUND USE FOR DEBUGGING ON E: expected spaces (debug blocks skipped); today: exit 0: ZERO
+SHS-182-lit MF NOBOUND E(1): expected spaces; today: exit 0: ZERO
+SHS-182-const MF NOBOUND E(K) 78: expected spaces; today: exit 0: ZERO
+SHS-182-add MF NOBOUND E(1 + 1): expected keeps X"00"; today: exit 0: ZERO
+SHS-183 MF NOBOUND ODO slides: expected spaces; today: exit 0: ZERO
+SHS-184 GC+MF NOBOUND: expected spaces; today: exit 0: ZERO
+SHS-185-num MF numeric in tail: expected error 163 X"2020"; today: exit 3: SHS-185-num.cbl:10:1: N does not have a valid number in it, but X"0000" (error 163, COBRT163: the characters of a numeric item do not agree with its picture)
+SHS-185-txt MF text in tail: expected spaces; today: exit 0: TLOW | NSPACES
+SHS-185-ptr MF POINTER in tail: expected not NULL as normal; today: exit 0: PNULL | NNOTNULL
+SHS-186-gcmf GC+MF VALUE behind: expected R2 zz, R3 spaces; today: exit 0: VALZZ | ZERO
+SHS-186-bit MF bit VALUE in tail: expected byte AA stays; today: exit 0: AA
+SHS-187 MF table child without NOBOUND: expected spaces; today: exit 0: ZERO
 SHS-188 MF nested GLOBAL group: expected spaces outer/inner; today: exit 0: ZERO | INNERZERO
+SHS-188-called MF called separate program own record: expected spaces; today: exit 0: ZERO
+SHS-188-initial MF IS INITIAL called twice: expected spaces each call; today: exit 0: ZERO | ZERO
+SHS-188-cancel MF CALL then CANCEL then CALL: expected spaces each call; today: exit 0: ZERO | ZERO
 SHS-189 MF nested GLOBAL table NOBOUND: expected keeps X"00" outer/inner; today: exit 0: OUTERZERO | INNERZERO
-SHS-190 file record MF: expected spaces (already); today: exit 0: SPACES
-SHS-190 file record GC+MF: expected X"00" (unchanged, out of scope); today: exit 0: ZERO
-# control and look-alike trials, 2026-12-31 13:58
-control normal unset numeric record (no redefinition): expected error 163 X"2020"; control numonly: exit 3: What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names numonly.cbl:7:1: N doe
-valid IBM default unchanged: control ibm: exit 0: ZERO
-valid GC default unchanged: control gc: exit 0: ZERO
-valid EXTERNAL MF: control extmf: exit 0: SPACES  What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
-valid EXTERNAL GC+MF (out of scope A7 unchanged): control extgcmf: exit 1: extgcmf.cbl:6:1: R has 6 bytes, and cannot have more than the EXTERNAL record A, which it redefines and which has 4
-refusal parameter of first program unchanged: control param: exit 3: What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names param.cbl:8:1: L is us
+SHS-190-MF file record area MF: expected spaces already; today: exit 0: SPACES
+SHS-190-GC+MF file record area GC+MF: expected X"00" unchanged out of scope; today: exit 0: ZERO
+SHS-150-param-called called LINKAGE parameter redefined longer, 6 bytes: expected abcdef stays; today: exit 0: abcdef
+# 6 control and look-alike trials
+control numonly (normal unset numeric record, no redefinition -> error 163 X"2020"): today: exit 3: numonly.cbl:7:1: N does not have a valid number in it, but X"2020" (error 163, COBRT163: the characters of a numeric item do not agree with its picture)
+control ibm (IBM default unchanged X"00"): today: exit 0: ZERO
+control gc (GC default unchanged X"00"): today: exit 0: ZERO
+control extmf (EXTERNAL MF unchanged spaces): today: exit 0: SPACES
+control extgcmf (EXTERNAL GC+MF refused by existing rule (out of scope)): today: exit 1: extgcmf.cbl:6:1: R has 6 bytes, and cannot have more than the EXTERNAL record A, which it redefines and which has 4
+control param (parameter of first program refused unchanged): today: exit 3: param.cbl:8:1: L is used, but the program was called without it
+# Java and compiled trials (old translator; normal record without a redefinition has the bytes the tail gets after the fill)
+java jnum: translate exit 3: /tmp/T1276-design/jt/jnum: Disk quota exceeded (os error 122)
+java jptr: translate exit 3: /tmp/T1276-design/jt/jptr: Disk quota exceeded (os error 122)
+java jtxt: translate exit 3: /tmp/T1276-design/jt/jtxt: Disk quota exceeded (os error 122)
+java jbit: exit 1: /tmp/T1276-design/jt/jbit/m.cbl:8:1: not supported in Java yet: R, as B has USAGE BIT (HRLHLHPDF40Q)
+compiled bit: exit 1: jbit/m.cbl:8:1: not supported when compiling: R, as B has USAGE BIT (HRLHLHPDF40Q)
