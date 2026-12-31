@@ -140,3 +140,5 @@ studies/T1187.md, sections 3, 4 and 12; the list by statement: selfcheck/T1268-l
 - 2026-12-31 23:22 pm: code review of 41bffc8ab: PASS by reading (report of 23:24, recorded at the gate after P39); for the unit test: r4b.py, r5.py in scratch-moved/T1268-review, a case for MERGE.
 
 - 2027-01-01 01:05 unit run on the tree with delivery 308 green, c05509b1f9; code submit refused to runtime-engineer (gate.py: the designer does not write the code, as I submitted the design words), so unit cannot be submitted; SET TO LENGTH OF programs run now (told in unused-values)
+
+- 2027-01-01 04:59 own_grammar fix 5bba4c42a on t1268-own-grammar (batch309 4a837c29aa): marks count again; rows DFL-1118 to 1120; named suites green; precheck results red for checks_cases CHK-139/140/143a/143b, the same on the base without the change

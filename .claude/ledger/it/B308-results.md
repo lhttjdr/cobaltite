@@ -1,6 +1,6 @@
 # B308: results of the integration test
 
-**Not final, and `it` is not submitted.** Tip b6f2691c66 (`batch308`): behind e7adb9f6de two commits for the speed and the row CHK-169; 11a1bf9f16 (`run`, in `cobaltite-interp`) and 9ccbcf715c (compiled programs, T1396, in `cobaltite-llvm` and `cobaltite-native`). Machines: pool, 32 cores unless told. Logs: `~/.cobaltite/logs/`. Product code is the same from 6433c349e0 up to e7adb9f6de: between them stand the docs commit e5f8b35476, two lines of `three_ways/differences.tsv` (5fd30de2cf) and the list `three_ways/results.tsv` (e7adb9f6de).
+Tip b6f2691c66 (`batch308`): behind e7adb9f6de two commits for the speed and the row CHK-169; 11a1bf9f16 (`run`, in `cobaltite-interp`) and 9ccbcf715c (compiled programs, T1396, in `cobaltite-llvm` and `cobaltite-native`). Machines: pool, 32 cores unless told. Logs: `~/.cobaltite/logs/`. Product code is the same from 6433c349e0 up to e7adb9f6de: between them stand the docs commit e5f8b35476, two lines of `three_ways/differences.tsv` (5fd30de2cf) and the list `three_ways/results.tsv` (e7adb9f6de).
 
 **The full test pm-20270101-000121 is not green** (`pm_green=no`; 6433c349e0, tree 5865333c50). No test of the product failed in it. What was red, and where it is green now:
 
@@ -50,7 +50,9 @@ Debug tests in all: 7003 in the full test and these 978 = **7981 passed**, 0 fai
 
 `b308-between.log`; the 0 to 0 are those six and no others.
 
-## On 9ccbcf715c, after the two commits for the speed
+## On the tip, after the two commits for the speed
+
+On 9ccbcf715c unless told; behind it b6f2691c66 changes one row and one case.
 
 | Part | Result | Log |
 | --- | --- | --- |
@@ -60,12 +62,29 @@ Debug tests in all: 7003 in the full test and these 978 = **7981 passed**, 0 fai
 | `precheck.sh --no-tests --batch main` | ok, six steps; on b6f2691c66 its text step | `b308-final-nist-a.log` |
 | NIST in Java, full (b6f2691c66) | IBM 384, GC 387, ISO 1985 386 the same, 0 different: as 307 | `b308-nist-java-mq-a.log` |
 | MQ with a queue manager (b6f2691c66) | 20 + 8 | `b308-nist-java-mq-a.log` |
+| Integration cases, `WITH=T1125` (b6f2691c66) | 238 of 238 ways equal; 370: 216 of 216 runs; 371: 11 of 11; 372 equal | `b308-it-2.log` |
+| ODBC with PostgreSQL (b6f2691c66) | 99 of `sql`, 37 unit tests | `b308-odbc-2-a.log` |
 
 `three_ways/results.tsv` does not have the three programs of CHK-169 to 171 yet: no fault for precheck.
 
 ## Time (T1125), 307 against 308
 
-**One row is at the bound of 5 % and in the clean measurement over it: compiled programs where bytes are not known, +5.8 %.** Main before the delivery (526ab1dd0a) against 9ccbcf715c, i-0f5d20661764f06d5 (c6i.8xlarge). Medians of 9 rounds, CPU seconds of the process:
+**Every row is within the bound of 5 %.** The one which was over it, compiled programs where bytes are not known, is +2.8 % where both versions are built at paths of the same length. The +5.8 % of the table below and the +7.9 % of release builds were measured with builds at paths of different lengths.
+
+**The row which was open, measured by the engineer of T1396:** release builds, AMD EPYC 7R13 (i-0ea782059215011b4) with nothing beside it, nine rounds, CPU seconds (`equal-paths-amd.log`):
+
+| Builds | 307 | 308 at 9ccbcf715c | Difference |
+| --- | --- | --- | --- |
+| Paths of one length | 3.139 | 3.228 | **+2.8 %** |
+| The same, with functions and blocks aligned | 3.110 | 3.124 | +0.4 % |
+| Instructions for 100,000 rounds (callgrind) | 1,761.2 million | 1,765.3 million | +0.23 % |
+| Before that: release, paths of different lengths (`release-9ccbcf715c.log`) | 2.984 | 3.219 | +7.9 % |
+
+- **What it says:** the program does practically the same work, +0.23 % of instructions. What was measured beyond that goes with where the code comes to lie in the binary. That the length of the paths alone moves it is concluded from these runs, not tried by itself.
+- **The table below has the same flaw:** `cmd.txt` builds 307 in `~/t/w307` and 308 in `~/src`. Its other rows were within the bound all the same. A later measurement has to build both at paths of one length.
+- **Not used: the same on Intel** (Xeon 8488C, `equal-paths-intel-not-used.log`). The machine was shared (load 14 at the start), and one version needed between 2.3 and 5.4 s. Its counts of instructions are those of AMD: +0.23 %.
+
+**All rows, measured here.** Main before the delivery (526ab1dd0a) against 9ccbcf715c, i-0f5d20661764f06d5 (c6i.8xlarge). Medians of 9 rounds, CPU seconds of the process:
 
 | What | 307 | 308 at 9ccbcf715c | Difference | At 11a1bf9f16 | At e7adb9f6de |
 | --- | --- | --- | --- | --- | --- |
@@ -74,12 +93,11 @@ Debug tests in all: 7003 in the full test and these 978 = **7981 passed**, 0 fai
 | The same, compiled | 3.213 | 3.236 | +0.7 % | -2.3 % | +0.6 % |
 | The same, Java | 2.870 | 2.850 | -0.7 % | +0.5 % | -0.4 % |
 | Loop on new memory, `run` | 2.640 | 2.203 | -16.5 % | -14.6 % | +9.1 % |
-| The same, compiled | 3.197 | 3.383 | **+5.8 %** | +12.5 % | +14.5 % |
+| The same, compiled | 3.197 | 3.383 | +5.8 %, see above | +12.5 % | +14.5 % |
 | The same, Java | 2.983 | 2.981 | -0.1 % | 0.0 % | no result |
 
 - The load was 1.0 to 1.3 after each row. Until 19:04 UTC a run of the author of T1396 was beside it, which is within the row of `check`.
 - **The row over the bound once more, 25 rounds:** 3.243 against 3.383, +4.3 %. Not clean: something ran beside it (load 3.2), most in the first seven rounds. Without these seven: 3.208 against 3.380, +5.3 %.
-- The author of T1396 measured +2.9 %; that was not confirmed here.
 - Differences of 2 to 3 % between two measurements of the same code occur (the compiled loop with known bytes).
 
 Both versions gave the same output in every round.
@@ -101,6 +119,6 @@ Join faults, each in a commit of its own or in the merge: a new value `Mapping::
 
 ## Not run
 
-- ODBC after 6433c349e0, and golden, Oracle and PL/SQL on the tree of 308 itself. The full test of 309, pm-20270101-034203 (4a837c29aa, tree d4d4ac57ce: 308 at 11a1bf9f16, with the speed of `run`, and the tasks of 309), had them green: golden 510 + 459 + 2 files, 0 differ; Oracle 64 + 32, 9 and 9; PL/SQL 146 + 14; also NIST in Java 384, 387, 386 the same, and MQ 20 + 8. It does not have 9ccbcf715c, which changes compiled programs alone. That test as a whole is not green (`pm_green=no`), for machines 1 and 4.
+- Golden, Oracle and PL/SQL after 6433c349e0 on the tree of 308 itself. The full test of 309, pm-20270101-034203 (4a837c29aa, tree d4d4ac57ce: 308 at 11a1bf9f16, with the speed of `run`, and the tasks of 309), had them green: golden 510 + 459 + 2 files, 0 differ; Oracle 64 + 32, 9 and 9; PL/SQL 146 + 14; also NIST in Java 384, 387, 386 the same, and MQ 20 + 8. It does not have 9ccbcf715c, which changes compiled programs alone. That test as a whole is not green (`pm_green=no`), for machines 1 and 4.
 - `two_runs` alone on a machine.
 - Windows: after the push, on GitHub. T0702 was never tried there. Precheck names `three_ways.rs:829`, which searches for `\n` in a file of the repository: a checkout with CR LF can fail there.

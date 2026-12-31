@@ -51,3 +51,11 @@ test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 23 filtered out; fin
 == cobaltite-cli --test two_runs -- the_program_of_the_guide_for_a_file_of_another_run the_program_of_the_guide_for_two_selects the_program_of_the_guide_for_other_record_lengths
 test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 167 filtered out; finished in 12.19s
 == cobaltite-cli --test usage_bytes -- guide_on_a_number_of_bytes_wsr1742952511382_guid_5ebbe48c_afs1742953264826
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 23 filtered out; finished in 9.14s
+== cobaltite-cli --test unit_test every_jvm
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 21 filtered out; finished in 0.08s
+== cobaltite-interp --test micro_focus_probes -- every_rule_of_micro_focus_is_tested
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.01s
+== cobaltite-java --test looks -- the_guide
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 18 filtered out; finished in 10.78s
+pool-run: sccache: Compile requests 13 Cache hits 2 Cache misses 3 Non-cacheable calls 8 

@@ -3,7 +3,7 @@ id: T1339
 title: "MF user functions: a function which only computes, beside operands, receivers and other functions"
 short: "MF 自定义函数：纯计算函数可与同一数据项或另一函数同句使用"
 state: doing
-updated: 2027-01-01 03:16
+updated: 2027-01-01 04:57
 priority: high
 size: M
 estimate_h: 4.5
@@ -28,7 +28,7 @@ claims:
   - docs/using/other-results.md
   - docs/zh/using/other-results.md
   - docs/ja/using/other-results.md
-progress: 0
+progress: 85
 batch: -
 kind: code
 phases: [study, design, code, unit]
@@ -57,10 +57,12 @@ Named limit of T1144 (MUF-277, 278, 279). `COMPUTE Z = X + ADDUP (X Y)`, `ADD AD
 
 - 2027-01-01 04:00 runtime-engineer: batch308 joined (fbe7f75b5e). Code of the design's list 1 to 11 written; every program of the design's trials run and compiled alike (T1339-logs/trial.log). Waiting for the pool with the final tests and one build with 18 controls.
 - 2027-01-01 04:00 runtime-engineer: one error in the design's rows: `MOVE PUREF (X) TO J`, `IF J = 1 OR CALLER (Y)` was called a way out, tried on the base only; by rule 3 J is an item beside a function which calls. Corrected in the page and row 454: both results are moved. The rule is unchanged. For the reviewer.
+- 2027-01-01 04:57 runtime-engineer: code handed over, 897ee3514 on t1339; precheck ok against e7adb9f6de (batch308 has two commits of speed more since).
 
 ## Time
 
-- 2027-01-01 03:17 → (open) runtime-engineer (code)
+- 2027-01-01 03:17 → 04:57 runtime-engineer (code; 100 min, a large part of them waiting for a place in the pool)
+- 2027-01-01 05:02 → (open) runtime-engineer (unit)
 - 2026-12-31 22:49 → 00:13 (next day) internal-designer (84 min, about 45 of them waiting for the pool)
 - 2027-01-01 00:18 → 00:34 internal-designer (after the return)
 - 2027-01-01 01:03 → 01:06 internal-designer (after return 2, a pause by the usage limit in it)
@@ -68,6 +70,14 @@ Named limit of T1144 (MUF-277, 278, 279). `COMPUTE Z = X + ADDUP (X Y)`, `ADD AD
 ## Result
 
 Design (sub-task design) at 16e51dd149: design/mf-user-functions.md, "Functions beside operands and each other (slice 2a)"; rows MUF-446 to 455, 656, 657, and 277 to 279, 246 changed.
+
+Code (sub-task code) at 897ee3514 on t1339, batch308 (e7adb9f6de) joined. The design's list 1 to 11, no operation of a run changed (semantics and lowering only). Rows 446 to 455, 656, 657 with tests `beside_each_other`, `beside_a_link`, `graph_and_lint`; 277 to 279 keep every refusal with a function which changes its parameter; 344, 358, 431, 432 as the design says.
+
+Affected: programs with STICKY-LINKAGE"2" whose reference leaves an argument out (itself or inside) or whose function calls a program, beside another function, or beside an item if the function does more than compute: ran, now refused before the run, or stopped in EVALUATE. docs/using/other-results.md, "A function which leaves an argument out", and functions.md (en, zh, ja): give the argument, or MOVE the result. Without the directive nothing stops; forms with functions which only compute, refused before, run.
+
+Changed against the design, for its reviewer: `IF PUREF (X) = 1 OR CALLER (Y)` needs both results moved; the one MOVE of the design was tried on the base only and contradicts rule 3. Page and row 454 corrected, the rule is as it was.
+
+Found, not part of this task: a section used as a function beside a function of the user, `SEC (VALUE 4) + ONE (X)` with a section which sets X, gives 108, by the other order 21, without a word; so on batch308 too (T1339-logs/base-p22.log, sec-0, sec-1).
 
 ## Notes for others
 

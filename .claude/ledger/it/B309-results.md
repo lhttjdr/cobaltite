@@ -1,7 +1,7 @@
 # B309: results before the full test
 
 <!-- full -->
-## Full test pm-20270101-034203: state at 04:36
+## Full test pm-20270101-034203: state at 04:58
 
 Tree d4d4ac57ce (4a837c29aa, with 11a1bf9f16). Ended 04:21: `pm_green=no`, for `own_grammar`, for machine 4, which got no Spot machine (its lane ran beside it on i-0c481a7f32b22decf, log `~/.cobaltite/logs/b309-lane4`), and for the 4 CHK results which no commit told.
 
@@ -19,9 +19,11 @@ Tree d4d4ac57ce (4a837c29aa, with 11a1bf9f16). Ended 04:21: `pm_green=no`, for `
 
 - **Alone or two at a time** (log `b309-lane4/rerun`): `forms` 90 s alone, so it is no fault of its own (816 s on machine 1 came from the load); `into_moves` 291 s, `from_moves` 321 s, `descriptions` 280 s, `file_cases` 249 s, `call_cases` 195 s, `sql` 120 s, `usage_bytes` 75 s, `mf_record_locks` 73 s.
 - **So on tree d4d4ac57ce every binary has a result, and `own_grammar` is the only red.**
-- **Joined behind the full test:** 9ccbcf715c, tip 80143dfc48, 0 warnings. Its message has the `Changed-results` line for CHK-139, 140, 143a, 143b; with it all 286 changed results are told.
-- **Running since 04:36 on the same machine, on 80143dfc48:** file_cases, call_cases, compile, three_ways whole, NIST compiled, the crates llvm and native.
-- **Waits for T1268's correction** (branch t1268-own-grammar, no commit yet): own_grammar, uses, forms, graph cases.
+- **Joined behind the full test:** 9ccbcf715c (80143dfc48), 0 warnings. Its message has the `Changed-results` line for CHK-139, 140, 143a, 143b; with it all 286 changed results are told.
+- **Joined since:** b6f2691c66 (CHK-169) and 5bba4c42af (T1268, the marks of a user's grammar), then one word in DFL-1119. Tip 1ebe5d60ae.
+- **On 80143dfc48, on i-0c481a7f32b22decf since 04:36** (behind it only the analysis of uses, one case row and tests changed): call_cases 17 green, compile 70 green, file_cases 42 green and 1 red, `rows_of_checks_have_their_programs`, for CHK-169, which b6f2691c66 corrects. three_ways whole and NIST compiled are running.
+- **On the tip, any machine, since 04:58:** check of the workspace, cobaltite-semantics whole (`forms`, `uses`), own_grammar, reads, graph, lint, file_cases, call_cases, the killed ones, the crates java (3), interp (2), lint, graph, llvm, native, docs tests.
+- **Speed against 307, then two_runs alone, on i-0ea782059215011b4 since 05:05** (started anew: the first try built the two versions at paths of different length): both at paths of one length, nine rounds, only at a load below 2, with instruction counts of the compiled rows. Log `~/.cobaltite/logs/b309-speed.log`.
 <!-- /full -->
 
 Tip cff06291ed (batch309, `/home/demo/Workspaces/koopa-rs-b309`), 2027-01-01 03:10. Logs: `it/logs/B309-it/tip/`, each named by the commit it ran on.

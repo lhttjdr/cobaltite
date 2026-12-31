@@ -205,3 +205,4 @@ One line each: class (A now, B next batch, C later; README "Convergence"), date,
 - 2027-01-01 T1207: the way out in the messages of crates/cobaltite-ir/src/hostfd.rs:436 and nested.rs:200 (`--unspecified A=... B=... C=...`) does not work: the option takes one value each time. Misleading message, Micro Focus: small, next task that touches either file, otherwise its own.
 - 2027-01-01 T1228: ACCEPT at a position shows undefined bytes (told in the guide).
 - 2027-01-01 T1391: Micro Focus CHAIN with `PROCEDURE DIVISION USING P Q`, Q redefining P: runs and gives each its own value; a CALL which gives two storages to such parameters is UCA067. No page looked up, no row.
+- 2027-01-01 T1268 (author): a MOVE before a `%write` item of a user's grammar still reaches the read behind it; LENGTH OF E(I) in managed arguments counts as a read of E (the old code too).

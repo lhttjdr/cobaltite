@@ -2,14 +2,13 @@
 id: T1338
 title: "MF user functions: arguments from LINKAGE, FILE SECTION, EXTERNAL and GLOBAL items, and groups as parameters and arguments"
 short: "MF 自定义函数：参数可取自 LINKAGE、文件记录等，也可是组项"
-state: blocked
-wait_reason: "T1339 的设计已通过，等新看板之后派设计"
+state: running
 updated: 2027-01-01 01:01
 priority: high
 size: L
 estimate_h: 6
-owner: -
-worktree:
+owner: internal-designer
+worktree: koopa-rs-t1338
 branch:
 parent: T1143
 depends: [T1144]

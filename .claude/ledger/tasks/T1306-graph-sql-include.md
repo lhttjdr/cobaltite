@@ -53,7 +53,7 @@ Decisions of the PM on section 8 of studies/T1306.md (2026-12-31 18:00):
 - 2026-12-31 19:08 → 2026-12-31 19:28 internal-designer (with T1316)
 - 2027-01-01 01:07 → 2027-01-01 02:25 runtime-engineer (78 min)
 - 2027-01-01 02:50 → 2027-01-01 03:24 runtime-engineer (return 1; 34 min)
-- 2027-01-01 03:30 → (open) runtime-engineer (return 2)
+- 2027-01-01 03:30 → 2027-01-01 04:56 runtime-engineer (return 2; 86 min, about half of it waiting for the pool)
 
 ## Result
 
@@ -70,6 +70,8 @@ Affected: programs run as before. The graph needs a new base layer; docs/ai/grap
 Return 1 answered: e5737f8ccc. Behind an error and without a tree the statements are found by their words with expand = false (GRI-055, 056); a missing book outside every program is outside: true and goes to the next or last program (GRI-052, 053); level 1 as written (GRI-045); REPLACE left as words told in the guide (GRI-046); 6.6 s taken out of the design.
 Found: where an INCLUDE is missing between two programs behind a COPY, the parser nests the next program, whose id is then program:PROGRAM/PB, as before; told in the guide, not changed.
 
+Return 2 answered: a560513617, 17a3740c1. One search in the text (written_in) finds every COPY, INCLUDE and REPLACE; each find has an edge or an entry; the one warning counts them, also behind an error, and REPLACE before an FD (this replaces the note on REPLACE below). Rows GRI-033, 046 changed, 047, 048, 054, 057, 058 new. Design steps 2, 4, 6. Time for 48,000 items: search 0.16 s, places 0.19 s of 25 s on a loaded machine.
+Affected beside return 1: check and lint without preprocessing give the warning "was not read" also for a source which cannot be parsed, for a COPY in a comment-entry of IBM and for a REPLACE before an FD; status as before.
+
 ## Notes for others
-- A REPLACE which the grammar leaves as words (before an FD) is not counted in the warning "was not read" without preprocessing, as before; the certainty of check does count it.
 - 2027-01-01 01:07 pm: T1316 and T1178 have passed: code given out, for delivery 310.

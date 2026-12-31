@@ -23,10 +23,10 @@ ENVIRONMENT DIVISION, INPUT-OUTPUT SECTION, FILE-CONTROL	area B	fixed	MF, IBM, G
 ENVIRONMENT DIVISION, INPUT-OUTPUT SECTION, FILE-CONTROL	area B	fixed	MF, IBM, GC, ISO:1985	compiled	STR-375
 ENVIRONMENT DIVISION, INPUT-OUTPUT SECTION, FILE-CONTROL	area B	fixed	MF, IBM, GC, ISO:1985	java	STR-375
 ENVIRONMENT DIVISION, INPUT-OUTPUT SECTION, FILE-CONTROL	area B	fixed	MF, IBM, GC, ISO:1985	check, lint, graph	STR-375
-a paragraph of the Environment Division	same line	fixed	MF	run	STR-376
-a paragraph of the Environment Division	same line	fixed	MF	compiled	STR-376
-a paragraph of the Environment Division	same line	fixed	MF	java	STR-376
-a paragraph of the Environment Division	same line	fixed	MF	check, lint, graph	STR-376
+a paragraph of the Environment Division	next line, area B	fixed	MF	run	STR-376
+a paragraph of the Environment Division	next line, area B	fixed	MF	compiled	STR-376
+a paragraph of the Environment Division	next line, area B	fixed	MF	java	STR-376
+a paragraph of the Environment Division	next line, area B	fixed	MF	check, lint, graph	STR-376
 LOCAL-STORAGE SECTION, with and without DATA DIVISION	called twice	fixed	MF, IBM, GC, ISO:1985	run	STR-377
 LOCAL-STORAGE SECTION, with and without DATA DIVISION	called twice	fixed	MF, IBM, GC, ISO:1985	compiled	STR-377
 LOCAL-STORAGE SECTION, with and without DATA DIVISION	called twice	fixed	MF, IBM, GC, ISO:1985	java	STR-377
@@ -124,3 +124,31 @@ any	any	fixed	RM, ACU, FUJITSU, HITACHI and the others	run	none: the rule asks f
 any	any	fixed	RM, ACU, FUJITSU, HITACHI and the others	compiled	none: the rule asks for no dialect; RM and HITACHI give the results of IBM, today and by the rule (extra.log), the others do not run programs; strict mode says nothing, as no page of theirs was read
 any	any	fixed	RM, ACU, FUJITSU, HITACHI and the others	java	none: the rule asks for no dialect; RM and HITACHI give the results of IBM, today and by the rule (extra.log), the others do not run programs; strict mode says nothing, as no page of theirs was read
 any	any	fixed	RM, ACU, FUJITSU, HITACHI and the others	check, lint, graph	none: the rule asks for no dialect; RM and HITACHI give the results of IBM, today and by the rule (extra.log), the others do not run programs; strict mode says nothing, as no page of theirs was read
+72 kinds of line (sweep-kinds.txt)	behind the name, behind the name and AUTHOR, behind AUTHOR; same line, area B, column 11, area A	fixed	MF, IBM, GC, ISO:1985	run	all tried (sweep.log); those which change: STR-371 to 386, 389, 403 to 405, 407
+72 kinds of line (sweep-kinds.txt)	behind the name, behind the name and AUTHOR, behind AUTHOR; same line, area B, column 11, area A	fixed	MF, IBM, GC, ISO:1985	compiled	all tried (sweep.log); those which change: STR-371 to 386, 389, 403 to 405, 407
+72 kinds of line (sweep-kinds.txt)	behind the name, behind the name and AUTHOR, behind AUTHOR; same line, area B, column 11, area A	fixed	MF, IBM, GC, ISO:1985	java	all tried (sweep.log); those which change: STR-371 to 386, 389, 403 to 405, 407
+72 kinds of line (sweep-kinds.txt)	behind the name, behind the name and AUTHOR, behind AUTHOR; same line, area B, column 11, area A	fixed	MF, IBM, GC, ISO:1985	check, lint, graph	all tried (sweep.log); those which change: STR-371 to 386, 389, 403 to 405, 407
+text, statement, COPY, END PROGRAM in a comment-entry	begins in area A	fixed	MF, IBM, GC, ISO:1985	run	STR-403 (newly stops)
+text, statement, COPY, END PROGRAM in a comment-entry	begins in area A	fixed	MF, IBM, GC, ISO:1985	compiled	STR-403 (newly stops)
+text, statement, COPY, END PROGRAM in a comment-entry	begins in area A	fixed	MF, IBM, GC, ISO:1985	java	STR-403 (newly stops)
+text, statement, COPY, END PROGRAM in a comment-entry	begins in area A	fixed	MF, IBM, GC, ISO:1985	check, lint, graph	STR-403 (newly stops)
+sections and items without their division	area A behind AUTHOR on its own line	fixed	MF, IBM, GC, ISO:1985	run	STR-404
+sections and items without their division	area A behind AUTHOR on its own line	fixed	MF, IBM, GC, ISO:1985	compiled	STR-404
+sections and items without their division	area A behind AUTHOR on its own line	fixed	MF, IBM, GC, ISO:1985	java	STR-404
+sections and items without their division	area A behind AUTHOR on its own line	fixed	MF, IBM, GC, ISO:1985	check, lint, graph	STR-404
+the same	area A behind PROGRAM-ID. A. AUTHOR. ME.	fixed	MF, IBM, GC, ISO:1985	run	STR-405
+the same	area A behind PROGRAM-ID. A. AUTHOR. ME.	fixed	MF, IBM, GC, ISO:1985	compiled	STR-405
+the same	area A behind PROGRAM-ID. A. AUTHOR. ME.	fixed	MF, IBM, GC, ISO:1985	java	STR-405
+the same	area A behind PROGRAM-ID. A. AUTHOR. ME.	fixed	MF, IBM, GC, ISO:1985	check, lint, graph	STR-405
+a comment-entry in area A	OSVS, and without it	fixed	MF	run	STR-406
+a comment-entry in area A	OSVS, and without it	fixed	MF	compiled	STR-406
+a comment-entry in area A	OSVS, and without it	fixed	MF	java	STR-406
+a comment-entry in area A	OSVS, and without it	fixed	MF	check, lint, graph	STR-406
+FILE, REPORT, COMMUNICATION, SCREEN with entries of WORKING-STORAGE	behind the name	fixed	MF, IBM, GC, ISO:1985	run	STR-407 (newly stops)
+FILE, REPORT, COMMUNICATION, SCREEN with entries of WORKING-STORAGE	behind the name	fixed	MF, IBM, GC, ISO:1985	compiled	STR-407 (newly stops)
+FILE, REPORT, COMMUNICATION, SCREEN with entries of WORKING-STORAGE	behind the name	fixed	MF, IBM, GC, ISO:1985	java	STR-407 (newly stops)
+FILE, REPORT, COMMUNICATION, SCREEN with entries of WORKING-STORAGE	behind the name	fixed	MF, IBM, GC, ISO:1985	check, lint, graph	STR-407 (newly stops)
+a paragraph of the Environment Division, right and as a comment	behind the name	fixed	MF, IBM, GC, ISO:1985	run	STR-376 (the comment newly stops)
+a paragraph of the Environment Division, right and as a comment	behind the name	fixed	MF, IBM, GC, ISO:1985	compiled	STR-376 (the comment newly stops)
+a paragraph of the Environment Division, right and as a comment	behind the name	fixed	MF, IBM, GC, ISO:1985	java	STR-376 (the comment newly stops)
+a paragraph of the Environment Division, right and as a comment	behind the name	fixed	MF, IBM, GC, ISO:1985	check, lint, graph	STR-376 (the comment newly stops)
