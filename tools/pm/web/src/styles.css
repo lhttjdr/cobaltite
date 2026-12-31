@@ -37,6 +37,8 @@ nav a.on { background: var(--accbg); color: var(--acc); font-weight: 600; }
 .fold::before { content: ""; display: block; border: 4.5px solid transparent; border-left: 6px solid var(--mute); border-right: 0; }
 .fold[aria-expanded="true"]::before { transform: rotate(90deg); }
 .lane { margin-bottom: 6px; }
+.finished { margin-top: 10px; }
+.finished > .head { display: flex; align-items: center; gap: 8px; padding: 6px 0; border-top: 1px solid var(--line); }
 .lane .head { display: flex; align-items: center; gap: 8px; padding: 5px 0; min-width: 0; }
 .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
 .lane .name { font-weight: 600; }

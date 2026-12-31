@@ -38,7 +38,7 @@ async function wholeBacklog(): Promise<Backlog> {
     issues.push(...next.backlog.issues);
     after = next.backlog.after === after ? null : next.backlog.after;
   }
-  return { ...first, backlog: { count: first.backlog.count, after: null, issues } };
+  return { ...first, backlog: { ...first.backlog, after: null, issues } };
 }
 
 /** Asked again every 5 seconds until the events of DESIGN.md 7.5 are there; an equal answer draws nothing anew. */

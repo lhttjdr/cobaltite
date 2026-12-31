@@ -19,9 +19,11 @@ type Moves = { places: Place[]; here: string; write: boolean; move: (issue: stri
 
 function Row({ issue, places, here, write, move }: { issue: IssueRow } & Moves) {
   const [open, setOpen] = useState(false);
+  // What is done is chosen for no sprint any more.
+  const over = issue.category === "done";
   return (
     <>
-      <Drag kind="issue" id={issue.id} on={write} className="row" data-issue={issue.id}>
+      <Drag kind="issue" id={issue.id} on={write && !over} className="row" data-issue={issue.id}>
         <button type="button" className="fold" aria-expanded={open} aria-label={`${open ? "折叠" : "展开"} ${issue.id}`} onClick={() => setOpen(!open)} />
         <IdLink id={issue.id} />
         <span className="name" title={issue.title}>
@@ -33,9 +35,9 @@ function Row({ issue, places, here, write, move }: { issue: IssueRow } & Moves) 
         <State id={issue.state} category={issue.category} notPushed={issue.not_pushed} />
         <span className="muted">{issue.priority && `优先级${PRIORITY[issue.priority] ?? issue.priority}`}</span>
         <span className="num">{hours(issue.estimate_h)}</span>
-        <Menu position="bottom-end">
+        <Menu position="bottom-end" disabled={over}>
           <Menu.Target>
-            <Button size="compact-xs" variant="subtle" color="gray" disabled={!write} title={write ? undefined : READ_ONLY} aria-label={`移动 ${issue.id}`}>
+            <Button style={over ? { visibility: "hidden" } : undefined} size="compact-xs" variant="subtle" color="gray" disabled={!write} title={write ? undefined : READ_ONLY} aria-label={`移动 ${issue.id}`}>
               移动
             </Button>
           </Menu.Target>
@@ -65,12 +67,14 @@ function Row({ issue, places, here, write, move }: { issue: IssueRow } & Moves) 
   );
 }
 
-function Block({ title, note, issues, action, empty, ...at }: { title: string; note?: string; issues: IssueRow[]; action?: ReactNode; empty: string } & Moves) {
+function Block({ title, note, issues, action, empty, folded, ...at }: { title: string; note?: string; issues: IssueRow[]; action?: ReactNode; empty: string; folded?: boolean } & Moves) {
+  const [open, setOpen] = useState(!folded);
   const [limit, setLimit] = useState(PART);
   const left = issues.length - limit;
   return (
     <Drop as="section" kind="issue" takes={() => at.write} drop={(id) => at.move(id, at.here)} className="block" aria-label={title}>
       <div className="head">
+        {folded != null && <button type="button" className="fold" aria-expanded={open} aria-label={`${open ? "折叠" : "展开"} ${title}`} onClick={() => setOpen(!open)} />}
         <h2>{title}</h2>
         {note && <span className="muted">{note}</span>}
         <span className="muted">{issues.length} 个事项</span>
@@ -81,11 +85,11 @@ function Block({ title, note, issues, action, empty, ...at }: { title: string; n
           {action}
         </span>
       </div>
-      <div className="rows">
+      <div className="rows" hidden={!open}>
         {issues.slice(0, limit).map((i) => <Row key={i.id} issue={i} {...at} />)}
         {!issues.length && <p className="none">{empty}</p>}
       </div>
-      {left > 0 && (
+      {open && left > 0 && (
         <Button size="xs" variant="subtle" color="gray" mt={6} onClick={() => setLimit(limit + PART)}>
           再显示 {Math.min(PART, left)} 个，还有 {left} 个
         </Button>
@@ -108,7 +112,7 @@ const SPRINT: Record<string, string> = { running: "进行中", next: "下一个"
 
 export function BacklogView({ data, filter, set }: { data: Backlog; filter: BacklogFilter; set: (f: BacklogFilter) => void }) {
   const { state } = useLabels();
-  const all = [...data.sprints.flatMap((s) => s.issues), ...data.backlog.issues];
+  const all = [...data.sprints.flatMap((s) => s.issues), ...data.backlog.issues, ...data.backlog.not_pushed];
   const [moving, setMoving] = useState<{ issue: string; version: number | undefined; from: Place; to: Place } | null>(null);
   const write = canWrite(data.head);
   const backlog: Place = { id: "", label: "待办", sprint: null };
@@ -148,6 +152,7 @@ export function BacklogView({ data, filter, set }: { data: Backlog; filter: Back
         />
       ))}
       <Block title="待办" issues={fit(data.backlog.issues)} empty="没有符合条件的事项。" here="" {...at} />
+      <Block key={filter.state === "done" ? "open" : "folded"} title="完成，未推送" issues={fit(data.backlog.not_pushed)} empty="没有。" folded={filter.state !== "done"} here="" {...at} write={false} />
       {moving && <MoveIssue {...moving} close={() => setMoving(null)} />}
     </main>
   );

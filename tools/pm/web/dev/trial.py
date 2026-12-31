@@ -35,7 +35,7 @@ def sample():
     def issue(id, title, states, state="doing"):
         tasks = [dict(id=f"{id}-{n + 1}", kind=dict(id=k, label=l), state=s, category=s, since=None, returned=0, flag=None, holder=None, why_no_holder=None, handed_over_by=None, source="none", estimate_h=1)
                  for n, ((k, l), s) in enumerate(zip(kinds, states))]
-        return dict(id=id, type="software", epic=dict(id="mf", label="Micro Focus"), title=title, state=state, category=state, not_pushed=False, priority="high", points=60, estimate_h=4, flag=None, delivery=None,
+        return dict(id=id, type="software", epic=dict(id="mf", label="Micro Focus"), title=title, state=state, category=state, file_state="", not_pushed=False, priority="high", points=60, estimate_h=4, flag=None, delivery=None,
                     came_from=None, notices=[], tasks=tasks)
 
     flow = [T("start", "开始", "todo", "doing", ["runtime-engineer", "pm"], ["own", "before_done", "free"]), T("put_back", "退回待办", "doing", "todo", ["human", "pm"], ["reason"]),
@@ -55,7 +55,7 @@ def sample():
 
 if A.source:
     FLOW, b = fetch("/api/workflow"), fetch("/api/backlog")
-    issues, SPRINTS = b["backlog"]["issues"], b["sprints"]
+    issues, SPRINTS = b["backlog"]["issues"] + b["backlog"]["not_pushed"], b["sprints"]
     while b["backlog"]["after"]:
         b = fetch("/api/backlog?after=" + b["backlog"]["after"])
         issues += b["backlog"]["issues"]
@@ -72,7 +72,7 @@ label = lambda s: next((x["label"] for x in FLOW["states"] if x["id"] == s), s)
 over = lambda t: t["category"] in ("done", "out")
 
 
-def head(): return dict(FLOW["head"], mode="service", change=CHANGE[0], read_at=now(), notices=[])
+def head(): return dict(FLOW["head"], mode="service", change=CHANGE[0], read_at=now(), notices=[], not_pushed=sum(i["not_pushed"] for i in ISSUES.values()))
 
 
 def transitions(t, i):
@@ -202,7 +202,7 @@ def read(path):
                     scope=dict(version=s and s["version"], sprint=s and s["id"], why=None, goal=s and s["goal"], **{"from": s and s["from"], "to": s and s["to"]}, waiting=0 if s else len(ISSUES) - len(l)))
     if path == "/api/backlog":
         of = lambda s: [i for i in ISSUES.values() if WHERE.get(i["id"]) == s]
-        return dict(head=head(), sprints=[dict(s, issues=of(s["id"])) for s in SPRINTS if s["state"] != "closed"], backlog=dict(count=len(of(None)), after=None, issues=of(None)))
+        return dict(head=head(), sprints=[dict(s, issues=of(s["id"])) for s in SPRINTS if s["state"] != "closed"], backlog=dict(count=sum(not i["not_pushed"] for i in of(None)), after=None, issues=[i for i in of(None) if not i["not_pushed"]], not_pushed=[i for i in of(None) if i["not_pushed"]]))
     if m := re.fullmatch(r"/api/issues/([TB]\d+)", path):
         i = find(m[1])
         if m[1] not in FULL:

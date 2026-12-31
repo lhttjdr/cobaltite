@@ -1,6 +1,6 @@
 import { Badge, Button, Group, Menu, Select, Tooltip } from "@mantine/core";
 import { getRouteApi, Link } from "@tanstack/react-router";
-import { type CSSProperties, useState } from "react";
+import { type CSSProperties, type ReactNode, useState } from "react";
 import { canWrite, versionOf } from "./api/change";
 import { useBoard } from "./api/client";
 import type { Board, Column, Card as Lane, TaskRow } from "./api/types";
@@ -105,6 +105,24 @@ function LaneRow({ issue, tasks, columns, open, toggle, now, drop }: { issue: La
   );
 }
 
+type Shown = { issue: Lane; tasks: TaskRow[] };
+
+/** Issues which are done, all in one line until it is opened. */
+function Finished({ title, lanes, show }: { title: string; lanes: Shown[]; show: (l: Shown) => ReactNode }) {
+  const [open, setOpen] = useState(false);
+  if (!lanes.length) return null;
+  return (
+    <section className="finished">
+      <div className="head">
+        <button type="button" className="fold" aria-expanded={open} aria-label={`${open ? "折叠" : "展开"} ${title}`} onClick={() => setOpen(!open)} />
+        <h2>{title}</h2>
+        <span className="muted">{lanes.length} 个事项</span>
+      </div>
+      {open && lanes.map(show)}
+    </section>
+  );
+}
+
 /** At work or in review first, then what could go on, then what is blocked, and what is finished last. */
 export function rank(i: Lane) {
   if (i.tasks.every(over)) return 3;
@@ -124,6 +142,18 @@ export function BoardView({ data, filter, set }: { data: Board; filter: BoardFil
   const anyOpen = lanes.some((l) => isOpen(l.issue));
   const people = [...new Set(all.map(personOf).filter((p) => p != null))].sort();
   const { scope } = data;
+  const lane = ({ issue, tasks }: Shown) => (
+    <LaneRow
+      key={issue.issue}
+      issue={issue}
+      tasks={tasks}
+      columns={data.columns}
+      now={data.head.read_at}
+      drop={canWrite(data.head) ? setDropped : null}
+      open={isOpen(issue)}
+      toggle={() => setOpen({ ...open, [issue.issue]: !isOpen(issue) })}
+    />
+  );
   return (
     <main className="page" style={{ "--n": data.columns.length } as CSSProperties}>
       <div className="title">
@@ -158,9 +188,9 @@ export function BoardView({ data, filter, set }: { data: Board; filter: BoardFil
           </h2>
         ))}
       </div>
-      {lanes.map(({ issue, tasks }) => (
-        <LaneRow key={issue.issue} issue={issue} tasks={tasks} columns={data.columns} now={data.head.read_at} drop={canWrite(data.head) ? setDropped : null} open={isOpen(issue)} toggle={() => setOpen({ ...open, [issue.issue]: !isOpen(issue) })} />
-      ))}
+      {lanes.filter((l) => l.issue.category !== "done").map(lane)}
+      <Finished title="完成，未推送" lanes={lanes.filter((l) => l.issue.category === "done" && l.issue.not_pushed)} show={lane} />
+      <Finished title="最近推送的" lanes={lanes.filter((l) => l.issue.category === "done" && !l.issue.not_pushed)} show={lane} />
       {!lanes.length && <p className="muted">没有符合条件的任务。</p>}
       {dropped && <DropDialog task={dropped.task} to={dropped.column.states} column={dropped.column.label} close={() => setDropped(null)} />}
     </main>
