@@ -372,6 +372,8 @@ pub(crate) struct Lowerer<'a> {
     pub(crate) callees: HashMap<ProgramId, Rc<Lowerer<'a>>>,
     /// [MF] The results of functions of the user in the statement which is lowered, by the node of the reference.
     pub(crate) activated: HashMap<*const Tree, crate::activations::Activated>,
+    /// [MF] The activations prepared for the statement which is lowered, by the node of the reference.
+    pub(crate) prepared: HashMap<crate::activations::PreparedKey, crate::activations::Prepared>,
     pub cics_area: Option<CicsArea>,
     /// The DL/I interface block, in a program with EXEC DLI.
     pub dib: Option<Place>,
@@ -815,6 +817,7 @@ fn program<'a>(
         sections: Default::default(),
         callees,
         activated: HashMap::new(),
+        prepared: HashMap::new(),
         cics_area: None,
         dib: None,
         starts_at_entry: false,
