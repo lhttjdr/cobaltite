@@ -11,7 +11,7 @@ use cobaltite_rules::unspecified::{registry, Decision};
 
 use crate::storage::Usage;
 use crate::syntax::all_below;
-use crate::{Certainty, Definition, ItemId, Model, Outcome, Program};
+use crate::{Category, Certainty, Definition, ItemId, Model, Outcome, Program};
 
 /// The items of the program which are in a Declare Section: after `EXEC SQL BEGIN DECLARE
 /// SECTION` and before `END DECLARE SECTION`, with the items in them.
@@ -182,13 +182,15 @@ pub(crate) fn refuse_justified_host_variables(model: &mut Model, options: &Oracl
         for r in p.references.iter().filter(|r| is_host_variable(&r.node) && !is_qualifier(&r.node) && !is_below(&r.node, &["varStatement", "arraylenStatement"]) && !is_sqlda(&r.node)) {
             let Some((at, used)) = item_of(r) else { continue };
             let items = &model.programs[at].items;
-            let has_type = std::iter::successors(Some(id), |&i| model.programs[i].parent).any(|i| typed.contains(&(i, (at, used))));
-            let within = if has_type { Vec::new() } else { values_of_group(items, used, options) };
-            for item in std::iter::once(used).chain(within) {
+            let has_type = |item: ItemId| std::iter::successors(Some(id), |&i| model.programs[i].parent).any(|i| typed.contains(&(i, (at, item))));
+            let within = if has_type(used) { Vec::new() } else { values_of_group(items, used, options) };
+            // A VARCHAR of two items of level 49 is one value; the clause is at its text.
+            let with_text = |value: ItemId| std::iter::once(value).chain(text_of_varchar(&model.programs[at], value, options).filter(|_| !has_type(value)));
+            for item in std::iter::once(used).chain(within).flat_map(with_text) {
                 let is_justified = items[item].copy_of.is_none() && items[item].node.has_child("justifiedClause");
                 if is_justified && !told.contains(&(at, item)) && !is_refused_unread(model, id, at, item) {
                     told.insert((at, item));
-                    found.push((id, r.node.clone(), said_of_justified(items, item, item != used, &statement_word(&r.node), options)));
+                    found.push((id, r.node.clone(), said_of_justified(items, item, (item != used).then_some(used), &statement_word(&r.node), options)));
                 }
             }
         }
@@ -206,11 +208,34 @@ fn values_of_group(items: &[crate::DataItem], group: ItemId, options: &OracleOpt
     let is_varchar = match children[..] {
         [length, text] => {
             let both = |is: &dyn Fn(&crate::DataItem) -> bool| is(&items[length]) && is(&items[text]);
-            both(&|i| i.is_varying_part()) || options.varchar && items[group].level <= 48 && both(&|i| i.level == 49)
+            both(&|i| i.is_varying_part()) || implicit_varchar(items, group, options).is_some()
         }
         _ => false,
     };
     children.iter().copied().filter(|&c| !is_varchar && items[c].redefines.is_none()).collect()
+}
+
+/// The length and the text of a group which is a VARCHAR by its two items of level 49: "nn data-name-1", nn from 01 to 48, only with
+/// VARCHAR=YES (Programmer's Guide 11.2, 4-21, 14-31).
+fn implicit_varchar(items: &[crate::DataItem], group: ItemId, options: &OracleOptions) -> Option<(ItemId, ItemId)> {
+    match items[group].children[..] {
+        [length, text] if options.varchar && items[group].level <= 48 && items[length].level == 49 && items[text].level == 49 => Some((length, text)),
+        _ => None,
+    }
+}
+
+/// The text of an [`implicit_varchar`] which the lowering takes as one but for JUSTIFIED: a length which is an integer, and a text of
+/// `PIC X` or `PIC A` which is no number, neither with OCCURS. Another is refused in every release, and so would be the group which the
+/// message of PCB-00214 says to write.
+fn text_of_varchar(program: &Program, group: ItemId, options: &OracleOptions) -> Option<ItemId> {
+    let (length, text) = implicit_varchar(&program.items, group, options)?;
+    let (l, t) = (&program.items[length], &program.items[text]);
+    let is_integer = program.is_number(length)
+        && !matches!(l.usage, Usage::Float | Usage::Double)
+        && !l.blank_when_zero
+        && l.picture.as_ref().is_none_or(|p| p.category != Category::ExternalFloat && p.scale == 0);
+    let is_text = t.picture.as_ref().is_some_and(|p| matches!(p.category, Category::Alphanumeric | Category::Alphabetic)) && !program.is_number(text);
+    (is_integer && is_text && l.occurs.is_none() && t.occurs.is_none()).then_some(text)
 }
 
 /// The first word of the statement of SQL in which a name is, in capitals: `EXECUTE` for a block, `DECLARE` for the query of a cursor.
@@ -234,17 +259,27 @@ fn is_refused_unread(model: &Model, user: usize, program: usize, item: ItemId) -
     })
 }
 
-/// Why a host variable with JUSTIFIED is refused in this statement; `by_group`: the statement names the group which holds it.
-fn said_of_justified(items: &[crate::DataItem], item: ItemId, by_group: bool, statement: &str, options: &OracleOptions) -> String {
+/// Why a host variable with JUSTIFIED is refused in this statement; `by_group`: the group which the statement names, if it is not the
+/// item itself. What to do for a group is one for all: the COBOL REDEFINES clause gives a host variable (Programmer's Guide 11.2, 2-13).
+fn said_of_justified(items: &[crate::DataItem], item: ItemId, by_group: Option<ItemId>, statement: &str, options: &OracleOptions) -> String {
     let (version, book) = book_of_pcb_00214(options);
     let name_of = |i: ItemId| items[i].name.as_deref().unwrap_or("FILLER");
     let name = name_of(item);
     let whole = items[item].parent.map_or_else(|| name.to_string(), |g| format!("{name} OF {}", name_of(g)));
-    let instead = if by_group { format!("use a second group, whose item in the place of {name} has no clause,") } else { "use an item of its own without the clause".to_string() };
+    let what_to_do = match by_group {
+        Some(group) => format!(
+            "describe the storage of {} a second time without JUSTIFIED (REDEFINES; for a table or a record of a file see \
+             docs/using/input/sqlca.md#justified-groups), and use that group in the SQL statement",
+            name_of(group)
+        ),
+        None => format!(
+            "use an item of its own without the clause in the SQL statement; MOVE {name} to it before a statement which reads it, and after one \
+             which fills it MOVE its text to {name}, if there is a row and no NULL (docs/using/input/sqlca.md#justified-host-variables)"
+        ),
+    };
     format!(
         "{whole} cannot be a host variable of Pro*COBOL {version} in {statement}, as it is described with JUSTIFIED (PCB-00214, {book}; allowed from \
-         12.1 on): {instead} in the SQL statement; MOVE {name} to it before a statement which reads it, and after one which fills it MOVE its text to \
-         {name}, if there is a row and no NULL (docs/using/input/sqlca.md#justified-host-variables)"
+         12.1 on): {what_to_do}"
     )
 }
 
