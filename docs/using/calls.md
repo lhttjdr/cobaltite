@@ -23,6 +23,7 @@ Related: [what is checked, with the evidence](../dialects/compatibility/executio
 | `… is more than once after USING of …, and the CALL gives them two storages` (`UCA066`), or `… and …, which have the same storage, are both after USING of …` (`UCA067`) | One parameter gets two arguments | [Give each argument a name of its own](#a-parameter-with-two-arguments), or accept the point |
 | `the address of …, as the parameters … and … have one storage by REDEFINES` (`UCA078`), or `… are parameters with one storage: …` | `SET` or `ADDRESS OF` beside two parameters with one storage | [Take one of them out of `USING`](#address-beside-redefined-parameters), or accept the point |
 | `CALL PROGRAM: PROGRAM after CALL is syntax of Data General Interactive COBOL` | The word `PROGRAM` after `CALL` | [Take the word away](#the-word-program-after-call): `CALL "SUB"` |
+| `the address of … cannot be set: it has to be a whole record, one of the LINKAGE SECTION` | `SET ADDRESS OF` an item with `REDEFINES` outside the LINKAGE SECTION, a subordinate item, or an item which is not level 01 or 77 | [Set the address of the whole record](#setting-the-address-of-a-redefining-item); for an item outside the LINKAGE SECTION, describe a level 01 item there first |
 | `… names after USING, of which there can be at most 62` | More names than the Language Reference allows (HRLHLHDPF602) | Pass several items as one group |
 
 ## The item after RETURNING is of another class
@@ -624,6 +625,52 @@ Not affected:
 - **One parameter:** `SET ADDRESS OF` an item which it redefines moves both (Enterprise COBOL 6.4 Language Reference, pp. 225 and 264; HRLHLHPDF40K, HRLHLHPDFC03). `ADDRESS OF` that item is the address of the argument.
 - **The other parameter is only named after `USING`,** or only its length is used.
 - **`FUNCTION LENGTH(ADDRESS OF A)`,** which uses no address.
+- **An item which redefines a parameter:** `SET ADDRESS OF` it moves the parameter and every item which redefines it too (`SET ADDRESS OF B`, [above](#setting-the-address-of-a-redefining-item)).
+
+<a id="setting-the-address-of-a-redefining-item"></a>
+### Setting the address of an item which REDEFINES another
+
+**`SET ADDRESS OF B` runs where B is a whole level-01 or level-77 item of the LINKAGE SECTION which has `REDEFINES`.** For IBM and Micro Focus the item is level 01 or 77 of the LINKAGE SECTION (Enterprise COBOL 6.4 Language Reference, p. 443; HRLHLHPDFC03, ED 2.1 en), and A, B and every item which redefines A describe one storage (Enterprise COBOL 6.4 Language Reference, pp. 225, 443; HRLHLHPDF40K, HRLHLHPDFC03). They move together when A has the storage as one Based record: with one parameter on that storage, or when a statement gives A its own address. With several parameters each parameter keeps its own storage unless the point UCA078 is accepted, which moves all their pointers together. When only B is a parameter or has an address and A has no place (`USING B C`; neither with A unused), B moves and A cannot be used. The same holds for `ALLOCATE B`, `BY REFERENCE ADDRESS OF B`, `CALL ... RETURNING` or `GIVING ADDRESS OF B` (Micro Focus) and `EXEC CICS ... SET(ADDRESS OF B)`.
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. MAIN.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 X PIC X(4) VALUE "abcd".
+       01 Y PIC X(4) VALUE "1234".
+       PROCEDURE DIVISION.
+           CALL "SHOW" USING X Y
+           GOBACK.
+       END PROGRAM MAIN.
+
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. SHOW.
+       DATA DIVISION.
+       LINKAGE SECTION.
+       01 A PIC X(4).
+       01 B REDEFINES A PIC X(4).
+       01 C PIC X(4).
+       PROCEDURE DIVISION USING A C.
+           SET ADDRESS OF B TO ADDRESS OF C
+           DISPLAY "A " A " B " B
+           GOBACK.
+       END PROGRAM SHOW.
+```
+
+`cobaltite run --dialect IBM P.cbl`, the compiled program and Java show:
+
+```text
+A 1234 B 1234
+```
+
+The program runs with `--dialect MF` and `--dialect GC` too (for GnuCOBOL A is a parameter, and cobc 3.2 shares A and B).
+
+**What stays refused.** For IBM and Micro Focus, when only B gets the address and A is used as data, the program is refused: `not supported: A, as it does not have storage of its own, nor is it a parameter` (Enterprise COBOL 6.4 Language Reference, p. 264; HRLHLHPDF307, ED 2.1 en). Write A as an operand of `SET ADDRESS OF` as well, or use B. For GnuCOBOL, when A is a parameter or is used, A and B share the storage and the program runs (for example `USING C`, with A used, `SET ADDRESS OF B TO ADDRESS OF W` shows A WXYZ B WXYZ). For GnuCOBOL a parameter with `REDEFINES` is refused: `B after USING has REDEFINES, which a parameter cannot have (measured with cobc 3.2)`, and `ALLOCATE B` is refused with `B has to be BASED for ALLOCATE`; write `SET ADDRESS OF B` instead of `ALLOCATE B`.
+
+**In Java:** the program above runs as with `run`. `CALL ... RETURNING` or `GIVING ADDRESS OF B` and `EXEC CICS ... SET(ADDRESS OF B)` are refused in Java (`ADDRESS OF B`, `EXEC CICS`, as other such calls).
+
+**Changed message for an item outside the LINKAGE SECTION.** `SET ADDRESS OF B` where B has `REDEFINES` in WORKING-STORAGE or LOCAL-STORAGE is refused with `the address of B cannot be set: it has to be a whole record, one of the LINKAGE SECTION` (GnuCOBOL: `... a BASED one or one of the LINKAGE SECTION`); an earlier Cobaltite said `not supported: setting the address of B, as it has REDEFINES`. A subordinate item, and any item which is not a whole record of the LINKAGE SECTION, gets the same message. For a subordinate item, set the address of its whole record B; for an item outside the LINKAGE SECTION, describe it at level 01 of the LINKAGE SECTION; or write `ADDRESS OF B` as the sending operand.
 
 <a id="the-word-program-after-call"></a>
 ## The word PROGRAM after CALL

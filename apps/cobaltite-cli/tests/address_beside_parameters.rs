@@ -280,3 +280,104 @@ fn the_guide_on_an_address_beside_parameters_hrlhlhpdfc03() {
     }
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+/// CALLS-1181, CALLS-1197, CALLS-1870: the program of the guide (docs/using/calls.md, "Setting the address of an item which REDEFINES
+/// another"), in each language, in run, compiled programs and Java, and the messages which the page gives for what stays refused
+/// (Enterprise COBOL 6.4 Language Reference, pp. 225, 443; HRLHLHPDF40K, HRLHLHPDFC03, ED 2.1 en).
+#[test]
+fn the_guide_on_setting_the_address_of_a_redefining_item_p443() {
+    let dir = folder("redefining");
+    for page in [include_str!("../../../docs/using/calls.md"), include_str!("../../../docs/zh/using/calls.md"), include_str!("../../../docs/ja/using/calls.md")] {
+        let page = page.replace("\r\n", "\n");
+        for message in [
+            "the address of B cannot be set: it has to be a whole record, one of the LINKAGE SECTION",
+            "A, as it does not have storage of its own, nor is it a parameter",
+            "B after USING has REDEFINES, which a parameter cannot have (measured with cobc 3.2)",
+            "B has to be BASED for ALLOCATE",
+        ] {
+            assert!(page.contains(&format!("`{message}`")), "{message}");
+        }
+        let section = page.split_once("<a id=\"setting-the-address-of-a-redefining-item\"></a>").unwrap().1;
+        let source = section.split_once("```cobol\n").unwrap().1.split_once("```").unwrap().0;
+        let out = section.split_once("```text\n").unwrap().1.split_once("```").unwrap().0.trim_end().to_string();
+        assert_eq!(out, "A 1234 B 1234");
+        for dialect in ["ibm", "mf", "gc"] {
+            let d = dir.join(dialect);
+            std::fs::create_dir_all(&d).unwrap();
+            std::fs::write(d.join("rules.toml"), RULES).unwrap();
+            let ran = done(&d, &["run"], dialect, &[], source);
+            assert_eq!((ran.status.code(), String::from_utf8_lossy(&ran.stdout).replace('\r', "").trim_end()), (Some(0), out.as_str()), "{dialect}: {}", told(&ran));
+            if let Ok(options) = native::options() {
+                let options: Vec<&str> = options.iter().map(String::as_str).collect();
+                let made = done(&d, &[&["compile", "-o", "program"][..], &options].concat(), dialect, &[], source);
+                assert!(made.status.success(), "{dialect}: {}", told(&made));
+                let ran = Command::new(d.join("program")).current_dir(&d).output().unwrap();
+                assert_eq!((ran.status.code(), String::from_utf8_lossy(&ran.stdout).replace('\r', "").trim_end()), (Some(0), out.as_str()), "{dialect}: {}", told(&ran));
+            }
+            let made = done(&d, &["java", "-o", "made"], dialect, &[], source);
+            assert!(made.status.success(), "{dialect}: {}", told(&made));
+            let java_dir = d.join("made");
+            let files: Vec<String> = std::fs::read_dir(&java_dir).unwrap().flatten().filter_map(|e| e.file_name().into_string().ok()).filter(|n| n.ends_with(".java")).collect();
+            let built = Command::new("javac").args(["-J-XX:TieredStopAtLevel=1", "-J-XX:+UseSerialGC", "-J-XX:-UsePerfData", "-encoding", "UTF-8", "-nowarn", "-d", "."]).args(&files).current_dir(&java_dir).output().unwrap();
+            assert!(built.status.success(), "{dialect}: {}", String::from_utf8_lossy(&built.stderr));
+            let ran = Command::new("java").args(["-XX:TieredStopAtLevel=1", "-XX:+UseSerialGC", "-XX:-UsePerfData", "-cp", ".", "Main"]).current_dir(&java_dir).output().unwrap();
+            assert_eq!((ran.status.code(), String::from_utf8_lossy(&ran.stdout).replace("\r\n", "\n").trim_end()), (Some(0), out.as_str()), "{dialect}: {}", String::from_utf8_lossy(&ran.stderr));
+        }
+    }
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// CALLS-1198, CALLS-1889, CALLS-1890: `check --json --for` tells the changed message of an item with REDEFINES outside the LINKAGE
+/// SECTION, and nothing of a redefining parameter; `check` without `--for` and `lint` tell nothing of either (Enterprise COBOL 6.4
+/// Language Reference, p. 443; HRLHLHPDFC03, ED 2.1 en).
+#[test]
+fn check_for_tells_the_changed_message_p443() {
+    let dir = folder("check-redefining");
+    let a_param = "IDENTIFICATION DIVISION.\nPROGRAM-ID. S.\nDATA DIVISION.\nLINKAGE SECTION.\n01 A PIC X(4).\n01 B REDEFINES A PIC X(4).\n01 C PIC X(4).\n\
+                   PROCEDURE DIVISION USING A C.\nSET ADDRESS OF B TO ADDRESS OF C.\nDISPLAY \"A \" A \" B \" B.\n";
+    let ws = "IDENTIFICATION DIVISION.\nPROGRAM-ID. S.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 W PIC X(4) VALUE \"WXYZ\".\n\
+              01 A PIC X(4).\n01 B REDEFINES A PIC X(4).\nPROCEDURE DIVISION.\nSET ADDRESS OF B TO ADDRESS OF W.\nDISPLAY \"B \" B.\n";
+    for (dialect, what) in [("ibm", "one of the LINKAGE SECTION"), ("mf", "one of the LINKAGE SECTION"), ("gc", "a BASED one or one of the LINKAGE SECTION")] {
+        let o = done(&dir, &["check", "--json", "--for", "run,compile,java"], dialect, &[], a_param);
+        let document: Value = serde_json::from_slice(&o.stdout).unwrap();
+        let refused: Vec<&Value> = document["diagnostics"].as_array().unwrap().iter().filter(|d| !d["refused_by"].is_null()).collect();
+        assert_eq!((o.status.code(), refused.len()), (Some(0), 0), "{dialect}: {document}");
+        let o = done(&dir, &["check", "--json", "--for", "run,compile,java"], dialect, &[], ws);
+        let document: Value = serde_json::from_slice(&o.stdout).unwrap();
+        let refused: Vec<&Value> = document["diagnostics"].as_array().unwrap().iter().filter(|d| !d["refused_by"].is_null()).collect();
+        assert_eq!((o.status.code(), refused.len()), (Some(1), 1), "{dialect}: {document}");
+        assert_eq!(&refused[0]["refused_by"], &json!(["run", "compile", "java"]), "{dialect}: {document}");
+        let expected = format!("the address of B cannot be set: it has to be a whole record, {what}");
+        assert!(refused[0]["text"].as_str().unwrap().starts_with(&expected), "{dialect}: {document}");
+        for source in [&a_param, &ws] {
+            for command in ["check", "lint"] {
+                let o = done(&dir, &[command], dialect, &[], source);
+                let all = format!("{}{}", String::from_utf8_lossy(&o.stdout), told(&o));
+                assert!(!all.contains("not supported") && !all.contains("cannot be set") && !all.contains("UCA078"), "{dialect} {command}: {all}");
+            }
+        }
+    }
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// CALLS-1877, CALLS-1883, CALLS-1900: in GnuCOBOL a parameter with REDEFINES keeps its header refusal and the storage messages
+/// after it (cobc 3.2 measured: a parameter with REDEFINES is refused, and BY REFERENCE passes a copy of the address).
+#[test]
+fn gnucobol_refusals_keep_every_message_p443() {
+    let dir = folder("gc-redefining");
+    let take = "B after USING has REDEFINES, which a parameter cannot have (measured with cobc 3.2)";
+    let not_storage = |n: &str| format!("not supported: {n}, as it does not have storage of its own, nor is it a parameter");
+    for (source, expected) in [
+        (programs("X Y", AB, "B C", "    ALLOCATE B\n    MOVE \"new4\" TO B\n    DISPLAY \"B \" B"), vec![take.to_string(), "B has to be BASED for ALLOCATE".to_string()]),
+        (programs("X Y", OF_ONE, "B C", "    SET ADDRESS OF B TO ADDRESS OF W\n    DISPLAY B C"), vec![take.to_string(), not_storage("C")]),
+        (programs("X Y Z", AB, "A B C", "    CALL \"P\" USING BY REFERENCE ADDRESS OF B\n    DISPLAY A B"), vec![take.to_string(), not_storage("A")]),
+        (programs("X Y", OF_ONE, "B C", "    CALL \"P\" USING BY REFERENCE ADDRESS OF B\n    DISPLAY B C"), vec![take.to_string(), not_storage("C")]),
+    ] {
+        for errors in refusals_of_each(&dir, "gc", &[], &source) {
+            for e in &expected {
+                assert!(errors.contains(e), "{errors}");
+            }
+        }
+    }
+    let _ = std::fs::remove_dir_all(&dir);
+}

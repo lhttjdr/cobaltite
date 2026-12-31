@@ -23,6 +23,7 @@ Cobaltite 因调用原型（`IS EXTERNAL`）、程序原型（`IS PROTOTYPE`）�
 | `… is more than once after USING of …, and the CALL gives them two storages`（`UCA066`），或 `… and …, which have the same storage, are both after USING of …`（`UCA067`） | 一个形参得到两个实参 | [让每个实参有自己的名称](#一个参数得到两个实参)，或接受该点 |
 | `the address of …, as the parameters … and … have one storage by REDEFINES`（`UCA078`），或 `… are parameters with one storage: …` | 两个形参共用一个存储，旁边有 `SET` 或 `ADDRESS OF` | [从 `USING` 中去掉其中一个](#address-beside-redefined-parameters)，或接受该点 |
 | `CALL PROGRAM: PROGRAM after CALL is syntax of Data General Interactive COBOL` | `CALL` 之后有 `PROGRAM` 一词 | [去掉该词](#the-word-program-after-call)：`CALL "SUB"` |
+| `the address of … cannot be set: it has to be a whole record, one of the LINKAGE SECTION` | `SET ADDRESS OF` 作用于带 `REDEFINES` 但不在 `LINKAGE SECTION` 的数据项、从属数据项，或不是 01 级或 77 级的数据项 | [设置整个记录的地址](#setting-the-address-of-a-redefining-item)；对 `LINKAGE SECTION` 之外的数据项，先在 `LINKAGE SECTION` 中描述一个 01 级数据项 |
 | `… names after USING, of which there can be at most 62` | 名称多于 Language Reference 允许的个数（HRLHLHDPF602） | 把几个数据项作为一个组传递 |
 
 <a id="the-item-after-returning-is-of-another-class"></a>
@@ -636,6 +637,52 @@ Berta,Berta
 - **只有一个形参：** 对它所重定义的数据项使用 `SET ADDRESS OF` 时，两者一起移动（Enterprise COBOL 6.4 Language Reference，pp. 225、264；HRLHLHPDF40K、HRLHLHPDFC03）。该数据项的 `ADDRESS OF` 是实参的地址。
 - **另一个形参只写在 `USING` 之后，** 或只使用它的长度。
 - **`FUNCTION LENGTH(ADDRESS OF A)`，** 它不使用地址。
+- **重定义一个形参的数据项：** 对它使用 `SET ADDRESS OF` 会使该形参以及所有重定义它的数据项一起移动（`SET ADDRESS OF B`，[见上](#setting-the-address-of-a-redefining-item)）。
+
+<a id="setting-the-address-of-a-redefining-item"></a>
+### 设置重定义另一数据项的数据项的地址
+
+**`SET ADDRESS OF B` 在 B 是 `LINKAGE SECTION` 中带 `REDEFINES` 的完整 01 级或 77 级数据项时可以运行。** 对 IBM 和 Micro Focus，该数据项是 `LINKAGE SECTION` 的 01 级或 77 级（Enterprise COBOL 6.4 Language Reference，p. 443；HRLHLHPDFC03，ED 2.1 en），并且 A、B 以及所有重定义 A 的数据项描述同一个存储（Enterprise COBOL 6.4 Language Reference，pp. 225、443；HRLHLHPDF40K、HRLHLHPDFC03）。当 A 作为一条 `Based` 记录拥有该存储时，它们一起移动：该存储只有一个形参，或者有语句给 A 自己的地址。有多个形参时，每个形参保留自己的存储，除非接受 `UCA078` 点，此时所有形参的指针一起移动。只有 B 是形参或得到地址而 A 没有位置时（`USING B C`；两者都不是形参且 A 未使用），B 移动，A 不能使用。`ALLOCATE B`、`BY REFERENCE ADDRESS OF B`、`CALL ... RETURNING` 或 `GIVING ADDRESS OF B`（Micro Focus）以及 `EXEC CICS ... SET(ADDRESS OF B)` 也是如此。
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. MAIN.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 X PIC X(4) VALUE "abcd".
+       01 Y PIC X(4) VALUE "1234".
+       PROCEDURE DIVISION.
+           CALL "SHOW" USING X Y
+           GOBACK.
+       END PROGRAM MAIN.
+
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. SHOW.
+       DATA DIVISION.
+       LINKAGE SECTION.
+       01 A PIC X(4).
+       01 B REDEFINES A PIC X(4).
+       01 C PIC X(4).
+       PROCEDURE DIVISION USING A C.
+           SET ADDRESS OF B TO ADDRESS OF C
+           DISPLAY "A " A " B " B
+           GOBACK.
+       END PROGRAM SHOW.
+```
+
+`cobaltite run --dialect IBM P.cbl`、编译后的程序和 Java 都显示：
+
+```text
+A 1234 B 1234
+```
+
+该程序用 `--dialect MF` 和 `--dialect GC` 也能运行（对 GnuCOBOL，A 是形参，cobc 3.2 让 A 和 B 共用存储）。
+
+**仍然被拒绝的情况。** 对 IBM 和 Micro Focus，只有 B 得到地址而 A 作为数据使用时，程序被拒绝：`not supported: A, as it does not have storage of its own, nor is it a parameter`（Enterprise COBOL 6.4 Language Reference，p. 264；HRLHLHPDF307，ED 2.1 en）。也把 A 写成 `SET ADDRESS OF` 的操作数，或者使用 B。对 GnuCOBOL，当 A 是形参或被使用时，A 和 B 共用存储，程序可以运行（例如 `USING C`，使用 A，`SET ADDRESS OF B TO ADDRESS OF W` 显示 A WXYZ B WXYZ）。对 GnuCOBOL，带 `REDEFINES` 的形参被拒绝：`B after USING has REDEFINES, which a parameter cannot have (measured with cobc 3.2)`，`ALLOCATE B` 被拒绝并提示 `B has to be BASED for ALLOCATE`；用 `SET ADDRESS OF B` 代替 `ALLOCATE B`。
+
+**Java 中：** 上面的程序与 `run` 一样运行。`CALL ... RETURNING` 或 `GIVING ADDRESS OF B` 以及 `EXEC CICS ... SET(ADDRESS OF B)` 在 Java 中被拒绝（`ADDRESS OF B`、`EXEC CICS`，与其他同类调用一样）。
+
+**`LINKAGE SECTION` 之外的数据项：消息已改变。** 当 B 在 `WORKING-STORAGE` 或 `LOCAL-STORAGE` 中带 `REDEFINES` 时，`SET ADDRESS OF B` 被拒绝并提示 `the address of B cannot be set: it has to be a whole record, one of the LINKAGE SECTION`（GnuCOBOL：`... a BASED one or one of the LINKAGE SECTION`）；早先的 Cobaltite 提示 `not supported: setting the address of B, as it has REDEFINES`。从属数据项以及不是 `LINKAGE SECTION` 完整记录的数据项也得到同样的消息。对从属数据项，设置整个记录 B 的地址；对 `LINKAGE SECTION` 之外的数据项，把它描述为 `LINKAGE SECTION` 的 01 级数据项；或者把 `ADDRESS OF B` 用作发送项。
 
 <a id="the-word-program-after-call"></a>
 ## CALL 之后的 PROGRAM 一词

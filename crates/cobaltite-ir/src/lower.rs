@@ -1901,6 +1901,7 @@ impl<'a> Lowerer<'a> {
                     || item.section == Section::Linkage
                         && (self.is_addressed(i)
                             || redefining.is_some()
+                            || self.shares_given_address_gc(i)
                             || number.is_some() && self.is_moved_with_others(i)
                             || (self.program.settings.keeps_all_links || keeps_at_entries) && number.is_some())
                         && self.returning != Some(i) =>

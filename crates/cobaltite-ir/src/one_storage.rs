@@ -61,6 +61,9 @@ pub(crate) struct Addresses {
     pub addressed: HashSet<(ProgramId, ItemId)>,
     /// Those which a statement gives an address.
     given: HashSet<(ProgramId, ItemId)>,
+    /// Those which a statement gives an address without a use of the address which the record has: SET, ALLOCATE, and the option of
+    /// EXEC CICS. For GnuCOBOL a storage shares its address with the record which redefines it (`shares_given_address_gc`).
+    pub sets: HashSet<(ProgramId, ItemId)>,
     /// The names after ADDRESS OF, and those of which only the length is asked: no use of the data.
     not_data: HashSet<*const Tree>,
     /// In the order of the source.
@@ -106,6 +109,7 @@ impl Addresses {
                 }
                 if how.sets() {
                     set.insert(Rc::as_ptr(name));
+                    out.sets.insert((program, record));
                 }
                 if how != How::Invoked {
                     out.asked.push(Asked { program, record, how });
@@ -327,6 +331,18 @@ impl Lowerer<'_> {
         let of_one = self.of_storage(record);
         let is_used = of_one.iter().any(|&i| i != one && self.is_addressed(i)) && of_one.iter().all(|&i| self.returning != Some(i));
         is_used.then_some(one)
+    }
+
+    /// [GC] Whether a LINKAGE record which redefines nothing shares its storage with the record which redefines it, when a statement
+    /// gives that one an address: cobc 3.2 shares A and B when the statement gives B an address and A is a parameter or is used
+    /// (measured with cobc 3.2).
+    pub(crate) fn shares_given_address_gc(&self, record: ItemId) -> bool {
+        if !self.rules.has_gnucobol_pointers() || !self.is_linkage_record(record) || self.program.items[record].redefines.is_some() {
+            return false;
+        }
+        let addresses = &self.unknown.addresses;
+        let given_to_other = self.of_storage(record).iter().any(|&r| r != record && addresses.sets.contains(&(self.id, r)));
+        given_to_other && (self.number_of_parameter(record).is_some() || addresses.used.contains(&(self.id, record)))
     }
 
     /// Whether a parameter is where a pointer says though its own address is not used: that of a record which belongs to it is, or
