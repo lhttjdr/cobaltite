@@ -236,3 +236,118 @@ fn a_boolean_condition_by_release_yg_klqcp4_rj44fxtt1gug() {
     let (ended_well, out, err) = told("boolean-taken", "run", &["--dialect", "MF:VC-10.0", "--rules", "MF"], &[("a.cbl", &source)]);
     assert!(ended_well && out == "shown\ntrue\n", "{out}{err}");
 }
+
+/// `check` and the graph of these files: what `check` tells, and the files of the graph as one text.
+fn checked_and_graph(name: &str, options: &[&str], files: &[(String, String)]) -> (String, String) {
+    let folder = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("behind-{name}-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&folder);
+    std::fs::create_dir_all(folder.join("p")).unwrap();
+    for (file, text) in files {
+        std::fs::write(folder.join("p").join(file), text).unwrap();
+    }
+    let cobaltite = |arguments: &[&str]| Command::new(env!("CARGO_BIN_EXE_cobaltite")).args(arguments).current_dir(folder.join("p")).stdin(Stdio::null()).output().unwrap();
+    let o = cobaltite(&[&["check", "a.cbl", "--preprocess", "-I", "."], options].concat());
+    let told = String::from_utf8_lossy(&o.stdout).into_owned() + &String::from_utf8_lossy(&o.stderr);
+    // A project has the options in its file. A dialect without storage rules is its `syntax`, with the rules of another one.
+    let has_rules = |dialect: &str| ["MF", "IBM", "RM", "FUJITSU", "ISO:1985", "HITACHI", "GC"].contains(&dialect);
+    let setting = |o: &[&str]| match o {
+        ["--dialect", dialect] if !has_rules(dialect) => format!("dialect = \"iso:1985\"\nsyntax = \"{dialect}\"\n"),
+        [name, value] => format!("{} = \"{}\"\n", name.trim_start_matches('-'), value.to_lowercase()),
+        _ => panic!("{o:?}"),
+    };
+    let settings: String = options.chunks(2).map(setting).collect();
+    std::fs::write(folder.join("p/cobaltite.toml"), format!("[project]\nname = \"p\"\nsources = [\".\"]\n\n[source]\nformat = \"fixed\"\n{settings}")).unwrap();
+    let o = cobaltite(&["analyze", "--project", ".", "--compress", "none", "-o", "../graph"]);
+    assert!(o.status.success(), "{name}: {}", String::from_utf8_lossy(&o.stderr));
+    let graph = ["graph.ndjson", "manifest.json"].map(|f| std::fs::read_to_string(folder.join("graph").join(f)).unwrap()).join("\n");
+    let _ = std::fs::remove_dir_all(&folder);
+    (told, graph)
+}
+
+/// The files of a program of `source_cases.json`, and its options.
+fn of_row(id: &str) -> (Vec<(String, String)>, Vec<String>) {
+    let cases: serde_json::Value = serde_json::from_str(include_str!("source_cases.json")).unwrap();
+    let case = cases.as_array().unwrap().iter().find(|c| c["id"] == id).unwrap_or_else(|| panic!("no {id}"));
+    let lines = |l: &serde_json::Value| l.as_array().unwrap().iter().map(|l| l.as_str().unwrap().to_string()).collect::<Vec<_>>();
+    let files = case["files"].as_object().unwrap().iter().map(|(name, l)| (name.clone(), lines(l).join("\n"))).collect();
+    let options = lines(&case["options"]);
+    (files, if options.iter().any(|o| o == "--dialect") { options } else { ["--dialect".to_string(), "MF".to_string()].into_iter().chain(options).collect() })
+}
+
+/// What stands behind a REPLACE or an EXEC SQL INCLUDE on its line is read by `check` and the graph too: RPL-059, RPL-069 (HRLHLHCOMP03)
+/// and PCS-020 to PCS-023 (Oracle Pro*COBOL Programmer's Guide 26, pp. 41 and 54), the programs which `source_cases` runs.
+#[test]
+fn check_and_graph_of_what_stands_behind_a_statement_hrlhlhcomp03() {
+    let of = |id: &str| {
+        let (files, options) = of_row(id);
+        checked_and_graph(id, &options.iter().map(String::as_str).collect::<Vec<_>>(), &files)
+    };
+    for id in ["RPL-059", "RPL-069"] {
+        let (told, graph) = of(id);
+        assert_eq!(told, "", "{id}");
+        assert!(graph.contains("\"id\":\"data:A/A1\"") && !graph.contains("not supported"), "{id}: {graph}");
+    }
+    let rows = [
+        ("PCS-020a", "Missing SQL include file NO", "BV.cpy"),
+        ("PCS-020b", "Missing SQL include file NO", "BV.cpy"),
+        ("PCS-020c", "Missing SQL include file NO", "BV.cpy"),
+        ("PCS-020d", "Missing SQL include file NO", "BV.cpy"),
+        ("PCS-020e", "Missing SQL include file NO", "V.cpy"),
+        ("PCS-020f", "Missing SQL include file NO", "V.cpy"),
+        ("PCS-021a", "Recursive inclusion of SQL include file", "BV.cpy"),
+        ("PCS-021b", "Missing SQL include file SQLDA", "BV.cpy"),
+        ("PCS-022b", "Could not parse EXEC SQL INCLUDE A B END-EXEC", "BV.cpy"),
+        ("PCS-022c", "Could not parse EXEC SQL INCLUDE A B END-EXEC", "BV.cpy"),
+        ("PCS-023", "Missing SQL include file NO", "BV.cpy"),
+    ];
+    for (id, told_once, member) in rows {
+        let (told, graph) = of(id);
+        // The first statement alone is told, and nothing of an item of the second.
+        assert!(told.contains(told_once) && told.lines().count() == 1, "{id}: {told}");
+        assert!(graph.contains("\"id\":\"data:A/B1\"") && graph.contains(&format!("\"path\": \"{member}\"")), "{id}: {graph}");
+    }
+    // The graph has the place of an INCLUDE which does not parse, as of a COPY.
+    let (_, graph) = of("PCS-022b");
+    let manifest: serde_json::Value = serde_json::from_str(&graph[graph.find("\n{\n").unwrap()..]).unwrap();
+    let warnings = manifest["units"]["a.cbl"]["warnings"].as_array().unwrap();
+    let of_include = warnings.iter().find(|w| w["text"] == "Could not parse EXEC SQL INCLUDE A B END-EXEC.").unwrap_or_else(|| panic!("{warnings:?}"));
+    assert_eq!((&of_include["position"]["line"], &of_include["position"]["column"]), (&5.into(), &8.into()), "{of_include}");
+}
+
+/// Up to where a REPLACE holds, by the page of each dialect: the end of its program (RPL-072), or of the source (RPL-090, RPL-091). The
+/// second program has W2, and NOPE only if the REPLACE of the first one still holds there.
+///
+/// To the end of the program: X3.23-1985, XII-6; B1WD-3477-04, p. 434; RM/COBOL 8.0 Language Reference, p. 1-41; ACUCOBOL-GT 8.1.3
+/// Reference Manual, p. 2-24; HPE COBOL Manual for TNS/E and TNS/X, p. 533. To the end of the source: FCD of 2001, 7.1.3, rule 5; N4561 of
+/// 2010, 7.2.3, rule 5. ILE COBOL 7.5 Language Reference has both (pp. 18 and 562), and for Hitachi no page is here.
+#[test]
+fn where_replace_ends_by_dialect_hrlhlhcomp03() {
+    let source = |between: &str| {
+        let head = |name: &str, data: &str| format!("       IDENTIFICATION DIVISION.\n       PROGRAM-ID. {name}.\n       DATA DIVISION.\n       WORKING-STORAGE SECTION.\n{data}       PROCEDURE DIVISION.\n");
+        let first = head("A", "") + "           GOBACK.\n       REPLACE ==DISPLAY W2== BY ==DISPLAY NOPE==.";
+        format!("{first}{between}END PROGRAM A.\n{}           DISPLAY W2.\n           GOBACK.\n       END PROGRAM U.\n", head("U", "       01 W2 PIC X VALUE \"w\".\n"))
+    };
+    let of_program = ["MF", "IBM", "RM", "FUJITSU", "ACU", "TANDEM", "ISO:1985", ""];
+    let of_source = ["ISO:2002", "ISO:2014", "ISO:2023", "ILE", "HITACHI", "GC"];
+    for (at, between) in [" ", "\n       "].iter().enumerate() {
+        for (dialect, ends) in of_program.iter().map(|d| (*d, true)).chain(of_source.iter().map(|d| (*d, false))) {
+            let name = format!("{}-{at}", dialect.replace(':', "-"));
+            // Without --dialect it is IBM.
+            let options = if dialect.is_empty() { vec![] } else { vec!["--dialect", dialect] };
+            let (told, graph) = checked_and_graph(&name, &options, &[("a.cbl".to_string(), source(between))]);
+            assert_eq!(told.contains("NOPE is not defined"), !ends, "{name}: {told}");
+            assert!(!ends || told.is_empty(), "{name}: {told}");
+            assert_eq!(graph.contains("NOPE"), !ends, "{name}: {graph}");
+        }
+    }
+}
+
+/// A block of EXEC SQL which begins behind a REPLACE on its line: CREATE OR REPLACE on the next line is of the block (RPL-074; Oracle
+/// Pro*COBOL Programmer's Guide 26, p. 41).
+#[test]
+fn a_block_behind_a_replace_on_its_line_rpl_074() {
+    let source = "       IDENTIFICATION DIVISION.\n       PROGRAM-ID. A.\n       DATA DIVISION.\n       WORKING-STORAGE SECTION.\n           EXEC SQL INCLUDE SQLCA END-EXEC.\n       PROCEDURE DIVISION.\n           REPLACE ==QQ== BY ==ZZ==. EXEC SQL\n           CREATE OR REPLACE VIEW V AS SELECT 1 A FROM DUAL\n           END-EXEC.\n           GOBACK.\n";
+    let (told, graph) = checked_and_graph("block", &["--dialect", "MF", "--sql", "oracle"], &[("a.cbl".to_string(), source.to_string())]);
+    assert_eq!(told, "");
+    assert!(graph.contains("\"unit\":\"a.cbl\"") && !graph.contains("Could not parse") && !graph.contains("not supported"), "{graph}");
+}

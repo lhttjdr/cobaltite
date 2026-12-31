@@ -1090,7 +1090,7 @@ Functions of the user have [a page of their own](../../using/functions.md). `CHA
 | Syntax which not all dialects have | `dialects` | ✘ |
 | For which compiler the sources were written | `detect`, [how](../dialect-versions.md#how-detect-decides) | ✘ |
 | Strict mode | `--strict` | ✔ |
-| `COPY`, `REPLACE`, `EXEC SQL INCLUDE` | `--preprocess` | ✔; which file a name stands for, by dialect: [sources.md](sources.md#cobcpy-and-copypath); MF: what `REPLACE` changes, and `REPLACE` in `EXEC SQL`, refused: [guide](../../using/replace.md) |
+| `COPY`, `REPLACE`, `EXEC SQL INCLUDE` | `--preprocess` | ✔; which file a name stands for, by dialect: [sources.md](sources.md#cobcpy-and-copypath); MF: what `REPLACE` changes, and `REPLACE` in `EXEC SQL`, refused: [guide](../../using/replace.md); where `REPLACE` ends, by dialect: [guide](../../using/replace.md#end-of-replace) |
 | COBCPY and COPYPATH, in the order of each version, see [sources.md](sources.md#cobcpy-and-copypath) | `--cobcpy`, `cobcpy` in `[copybooks]`, `COPYPATH`, `COPYDIR` | ✔ Micro Focus (HHBUCHCOMP0D, HRCDRHCDIRCQ; COPYDIR from 11.0 on, nge1742953117033) and GnuCOBOL (cobc 3.2); not read for the others, as their compilers do not read it |
 | `directives.mf` from 9.0 on, `directives.CONFIG.mf` from 11.0 on, and `set` in `cobopt`, see [options.md](options.md) | the files, `MFCROW_CONFIG`, `MFCROW_DISABLE` | ✔ Micro Focus (yqb1776857029111, chw1776857187575, pby1745568686328 of 12.0; 10.2.2.1.2 of cycobc); what the pages leave open is refused |
 | Variables for conditional compilation | `-D` | ✘ |

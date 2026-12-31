@@ -59,7 +59,7 @@ old
 | `"it"` 与带连字符的行上的 `"s"` | 字面量 `"it""s"`，其中含一个引号 | `its` | HRLHLHCPRO01U070 |
 | `EXEC SQL` 中的 `/* it's */` | 注释 | 拒绝 | GUID-EA15DD4C |
 
-- **其他方言：** 关于 `_` 和 `:TAG:` 的两行对所有方言都成立，因此在 `GC`、`IBM` 和 `RM` 中 `==W==` 也不改变 `W_A`。`#` 只对 Micro Focus 有效。页面和实测见 [REPLACING 与 REPLACE](../dialects/compatibility/execution.md#text-words-of-replacing-and-replace)。
+- **其他方言：** [`REPLACE` 在哪里结束](#end-of-replace)取决于方言；注释项中的 `REPLACE` 在所有方言中都是注释的一部分。关于 `_` 和 `:TAG:` 的两行对所有方言都成立，因此在 `GC`、`IBM` 和 `RM` 中 `==W==` 也不改变 `W_A`。`#` 只对 Micro Focus 有效。页面和实测见 [REPLACING 与 REPLACE](../dialects/compatibility/execution.md#text-words-of-replacing-and-replace)。
 - **解决办法：** 如果程序需要原来的结果，请写出整个名字，如 `==W_A== BY ==V_A==`，或写 `LEADING ==W== BY ==V==`；对整个运算符书写 `==>=== BY ==<===`；字面量分成两部分时，去掉连字符和第二对引号，或写成 `"it" & "s"`。
 
 ## EXEC SQL 中的 REPLACE
@@ -202,4 +202,84 @@ STOP RUN.
 
 ```
 024
+```
+
+<a id="end-of-replace"></a>
+
+## REPLACE 在哪里结束，以及同一行上它后面的内容
+
+**如果程序依赖 `END PROGRAM` 之后仍然有效的 `REPLACE`，或依赖注释项中的 `REPLACE`，就会受影响，任何方言都一样。** 同一行上 `REPLACE` 后面的内容按单独一行来读：另一个 `REPLACE`、`END PROGRAM`、`EXEC SQL`，或 `AUTHOR.` 这样的段落。
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. BILLS.
+       AUTHOR. SMITH. REPLACE =="net"== BY =="gross"==.
+       PROCEDURE DIVISION.
+           REPLACE =="EUR"== BY =="GBP"==. REPLACE OFF.
+           DISPLAY "net".
+           DISPLAY "EUR".
+           CALL "TAXES".
+           GOBACK.
+       REPLACE =="tax"== BY =="duty"==. END PROGRAM BILLS.
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. TAXES.
+       PROCEDURE DIVISION.
+           DISPLAY "tax".
+           GOBACK.
+       END PROGRAM TAXES.
+```
+
+```
+cobaltite run --dialect IBM --preprocess BILLS.cbl
+```
+
+```
+net
+EUR
+tax
+```
+
+| 程序 | 早期 Cobaltite | 现在 |
+| --- | --- | --- |
+| 同一行上有两个 `REPLACE`，或 `REPLACE` 和 `REPLACE OFF` | 拒绝 | 逐个执行 |
+| `REPLACE` 与 `END PROGRAM` 在同一行，后面还有第二个程序；使用下表第一行的方言 | 第二个程序也被替换：`duty` | `REPLACE` 在那里结束 |
+| 同上，但 `END PROGRAM` 单独一行；使用这些方言，Micro Focus 除外（它原来就正确） | `duty` | `REPLACE` 在那里结束 |
+| 注释项中的 `REPLACE`；所有方言；Micro Focus 只有下面两种写法受影响，其他写法原来就正确 | 会被执行：`gross` | 是注释的一部分 |
+| 同一行上为 `REPLACE OFF. AUTHOR. SMITH.`，下一行从第 12 列起为 `REPLACE … .`；所有方言。以前看不到同一行上在 `REPLACE` 之后开始的段落或程序 | 第二个 `REPLACE` 会被执行 | 是注释的一部分 |
+| `PROGRAM-ID. BILLS. REPLACE … .`，下一行为 `AUTHOR. SMITH. REPLACE OFF.`；所有方言 | `REPLACE OFF` 会被执行 | 是注释的一部分 |
+| `AUTHOR. SMITH.`，下一行从第 8 列起为 `REPLACE … .`，同一行后面有 `REPLACE OFF.`；所有方言。使用 Micro Focus 时，`REPLACE OFF.` 写在再下一行、从第 12 列起也一样 | `REPLACE OFF` 被当作注释的一部分 | 会被执行 |
+| 固定格式中，条目后面第 73 至 80 列的 `REPLACE` | 提示 `Could not parse …`，但可以运行 | 不予理会 |
+| 续到下一行的 `REPLACE`，其第 73 列有句点 | 拒绝 | 该句点不结束 `REPLACE` |
+
+| 方言 | 如果前面没有另一个 `REPLACE`，它在哪里结束 |
+| --- | --- |
+| Micro Focus、IBM Enterprise COBOL（不写 `--dialect` 时也是）、ISO 1985、Fujitsu、RM/COBOL、ACUCOBOL-GT、NonStop | 单独编译的程序的 `END PROGRAM` |
+| GnuCOBOL、2002 年起的 ISO、ILE COBOL、Hitachi | 源程序的末尾 |
+
+- **解决办法：** 如果程序需要原来的结果，请在下一个程序之前重新书写 `REPLACE`，并把它写在注释项之前：
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. BILLS.
+       REPLACE =="net"== BY =="gross"==.
+       AUTHOR. SMITH.
+       PROCEDURE DIVISION.
+           DISPLAY "net".
+           DISPLAY "EUR".
+           CALL "TAXES".
+           GOBACK.
+       END PROGRAM BILLS.
+       REPLACE =="tax"== BY =="duty"==.
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. TAXES.
+       PROCEDURE DIVISION.
+           DISPLAY "tax".
+           GOBACK.
+       END PROGRAM TAXES.
+```
+
+```
+gross
+EUR
+duty
 ```

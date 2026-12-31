@@ -881,7 +881,7 @@ Micro Focus 中没有语句的 `ELSE` 或 `WHEN OTHER` 当作 `CONTINUE`，位�
 | 并非所有方言都有的语法 | `dialects` | ✘ |
 | 源程序是为哪个编译器编写的 | `detect`，[判断方式](../dialect-versions.md#detect-如何判定) | ✘ |
 | 严格模式 | `--strict` | ✔ |
-| `COPY`、`REPLACE`、`EXEC SQL INCLUDE` | `--preprocess` | ✔；各方言中名字对应哪个文件，见 [sources.md](sources.md#cobcpy-与-copypath)；MF：`REPLACE` 改动什么，以及被拒绝的 `EXEC SQL` 中的 `REPLACE`：[指南](../../using/replace.md) |
+| `COPY`、`REPLACE`、`EXEC SQL INCLUDE` | `--preprocess` | ✔；各方言中名字对应哪个文件，见 [sources.md](sources.md#cobcpy-与-copypath)；MF：`REPLACE` 改动什么，以及被拒绝的 `EXEC SQL` 中的 `REPLACE`：[指南](../../using/replace.md)；各方言中 `REPLACE` 在哪里结束：[指南](../../using/replace.md#end-of-replace) |
 | COBCPY 与 COPYPATH，按各版本的顺序，见 [sources.md](sources.md#cobcpy-与-copypath) | `--cobcpy`、`[copybooks]` 中的 `cobcpy`、`COPYPATH`、`COPYDIR` | ✔ Micro Focus（HHBUCHCOMP0D、HRCDRHCDIRCQ；COPYDIR 从 11.0 起，nge1742953117033）与 GnuCOBOL（cobc 3.2）；其他方言不读取，因为它们的编译器不读取 |
 | 9.0 起的 `directives.mf`、11.0 起的 `directives.CONFIG.mf`，以及 `cobopt` 中的 `set`，见 [options.md](options.md) | 这些文件、`MFCROW_CONFIG`、`MFCROW_DISABLE` | ✔ Micro Focus（12.0 的 yqb1776857029111、chw1776857187575、pby1745568686328；cycobc 10.2.2.1.2）；各页面没有说明之处被拒绝 |
 | 条件编译的变量 | `-D` | ✘ |

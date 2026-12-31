@@ -26562,5 +26562,2896 @@
   "shows": [
    "four"
   ]
+ },
+ {
+  "id": "RPL-059",
+  "page": "HRLHLHCOMP03 (ED 2.1 en); measured: apps/cobaltite-cli/tests/source_cases.json, with cobc 3.2.0",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       REPLACE ==QQ== BY ==X(3)==. REPLACE ==QQ== BY ==X(4)==.",
+    "       01 A1 PIC QQ VALUE \"abcd\".",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY A1.",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "abcd"
+  ]
+ },
+ {
+  "id": "RPL-060a",
+  "page": "Enterprise COBOL 6.4 Language Reference, p. 700; measured: apps/cobaltite-cli/tests/source_cases.json, with cobc 3.2.0",
+  "state": "holds",
+  "options": [
+   "--dialect",
+   "IBM"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       REPLACE ==QQ== BY ==X(3)==. REPLACE ==QQ== BY ==X(4)==.",
+    "       01 A1 PIC QQ VALUE \"abcd\".",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY A1.",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "abcd"
+  ]
+ },
+ {
+  "id": "RPL-060b",
+  "page": "Enterprise COBOL 6.4 Language Reference, p. 700; measured: apps/cobaltite-cli/tests/source_cases.json, with cobc 3.2.0",
+  "state": "holds",
+  "options": [
+   "--dialect",
+   "GC"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       REPLACE ==QQ== BY ==X(3)==. REPLACE ==QQ== BY ==X(4)==.",
+    "       01 A1 PIC QQ VALUE \"abcd\".",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY A1.",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "abcd"
+  ]
+ },
+ {
+  "id": "RPL-061a",
+  "page": "HRLHLHCOMP03 (ED 2.1 en); measured: apps/cobaltite-cli/tests/source_cases.json, with cobc 3.2.0",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       REPLACE OFF. REPLACE OFF. REPLACE ==QQ== BY ==X(4)==.",
+    "       01 A1 PIC QQ VALUE \"abcd\".",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY A1.",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "abcd"
+  ]
+ },
+ {
+  "id": "RPL-061b",
+  "page": "HRLHLHCOMP03 (ED 2.1 en); measured: apps/cobaltite-cli/tests/source_cases.json, with cobc 3.2.0",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       REPLACE ==QQ== BY ==X(4)==. REPLACE ALSO ==RR== BY ==VALUE==.",
+    "       01 A1 PIC QQ RR \"abcd\".",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY A1.",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "abcd"
+  ]
+ },
+ {
+  "id": "RPL-061c",
+  "page": "HRLHLHCOMP03 (ED 2.1 en); measured: apps/cobaltite-cli/tests/source_cases.json, with cobc 3.2.0",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       REPLACE ==X(4)== BY ==X(3)==. REPLACE ==QQ== BY ==X(4)==.",
+    "       01 A1 PIC QQ VALUE \"abcd\".",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY A1.",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "abcd"
+  ]
+ },
+ {
+  "id": "RPL-062",
+  "page": "HRLHLHCOMP03 (ED 2.1 en); measured: apps/cobaltite-cli/tests/source_cases.json, with cobc 3.2.0",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       REPLACE ==X(4)== BY ==X(3)==. REPLACE OFF.",
+    "       01 A1 PIC X(4) VALUE \"abcd\".",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY A1.",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "abcd"
+  ]
+ },
+ {
+  "id": "RPL-063",
+  "page": "HRLHLHCOMP03 (ED 2.1 en); measured: apps/cobaltite-cli/tests/source_cases.json, with cobc 3.2.0",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       REPLACE ==QQ== BY",
+    "         ==X(3)==. REPLACE ==QQ==",
+    "         BY ==X(4)==.",
+    "       01 A1 PIC QQ VALUE \"abcd\".",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY A1.",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "abcd"
+  ]
+ },
+ {
+  "id": "RPL-064a",
+  "page": "HRLHLHCOMP03 (ED 2.1 en); measured: apps/cobaltite-cli/tests/source_cases.json, with cobc 3.2.0",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       REPLACE ==QQ== BY ==X(4)==. 01 A1 PIC QQ VALUE \"ab\". REPLACE OFF.",
+    "       01 QQ PIC X VALUE \"q\".",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY \"[\" A1 \"]\".",
+    "           DISPLAY QQ.",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "[ab  ]",
+   "q"
+  ]
+ },
+ {
+  "id": "RPL-064b",
+  "page": "HRLHLHCOMP03 (ED 2.1 en); measured: apps/cobaltite-cli/tests/source_cases.json, with cobc 3.2.0",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 QQ PIC X VALUE \"q\".",
+    "       PROCEDURE DIVISION.",
+    "           REPLACE ==QQ== BY ==\"yes\"==. DISPLAY QQ. REPLACE OFF.",
+    "           DISPLAY QQ.",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "yes",
+   "q"
+  ]
+ },
+ {
+  "id": "RPL-065a",
+  "page": "measured: apps/cobaltite-cli/tests/source_cases.json, with cobc 3.2.0; ours: the pages of Micro Focus and IBM want a space and tell nothing of a text without it, and COPY A.COPY B. is done",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       REPLACE ==QQ== BY ==X(3)==.REPLACE ==QQ== BY ==X(4)==.",
+    "       01 A1 PIC QQ VALUE \"abcd\".",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY A1.",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "abcd"
+  ]
+ },
+ {
+  "id": "RPL-065b",
+  "page": "measured: apps/cobaltite-cli/tests/source_cases.json, with cobc 3.2.0; ours: the pages of Micro Focus and IBM want a space and tell nothing of a text without it, and COPY A.COPY B. is done",
+  "state": "holds",
+  "options": [
+   "--dialect",
+   "IBM"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       REPLACE ==QQ== BY ==X(3)==.REPLACE ==QQ== BY ==X(4)==.",
+    "       01 A1 PIC QQ VALUE \"abcd\".",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY A1.",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "abcd"
+  ]
+ },
+ {
+  "id": "RPL-065c",
+  "page": "measured: apps/cobaltite-cli/tests/source_cases.json, with cobc 3.2.0; ours: the pages of Micro Focus and IBM want a space and tell nothing of a text without it, and COPY A.COPY B. is done",
+  "state": "holds",
+  "options": [
+   "--dialect",
+   "GC"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       REPLACE ==QQ== BY ==X(3)==.REPLACE ==QQ== BY ==X(4)==.",
+    "       01 A1 PIC QQ VALUE \"abcd\".",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY A1.",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "abcd"
+  ]
+ },
+ {
+  "id": "RPL-066",
+  "page": "HRLHLHCPRO01U070 (VC 11.0 ja); measured: apps/cobaltite-cli/tests/source_cases.json, with cobc 3.2.0",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       REPLACE ==QQ== BY ==X(3)==.           REPLACE ==QQ== BY ==X(4)==.",
+    "       01 A1 PIC QQ VALUE \"abcd\".",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY A1.",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "abcd"
+  ]
+ },
+ {
+  "id": "RPL-067",
+  "page": "HRLHLHCPRO01U070 (VC 11.0 ja); measured: apps/cobaltite-cli/tests/source_cases.json, with cobc 3.2.0",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       REPLACE ==PPPPPPPP== BY ==QQQQQQQQQQ==. REPLACE ==QQ== BY ==X(4)==.",
+    "       01 A1 PIC QQ VALUE \"abcd\".",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY A1.",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "told": "Could not parse a.cbl",
+  "also": [
+   "a.cbl: error: "
+  ]
+ },
+ {
+  "id": "RPL-068a",
+  "page": "HRLHLHCOMP03 (ED 2.1 en); measured: apps/cobaltite-cli/tests/source_cases.json, with cobc 3.2.0",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       COPY RN. REPLACE ==QQ== BY ==X(4)==.",
+    "       01 A1 PIC QQ VALUE \"abcd\".",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY A1.",
+    "           GOBACK.",
+    ""
+   ],
+   "RN.cpy": [
+    "       REPLACE ==QQ== BY ==X(3)==."
+   ]
+  },
+  "shows": [
+   "abcd"
+  ]
+ },
+ {
+  "id": "RPL-068b",
+  "page": "HRLHLHCOMP03 (ED 2.1 en); measured: apps/cobaltite-cli/tests/source_cases.json, with cobc 3.2.0",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY \"x\".",
+    "           GOBACK.",
+    "       REPLACE ==QQ== BY ==X(3)==. REPLACE ==QQ== BY ==X(4)==."
+   ]
+  },
+  "shows": [
+   "x"
+  ]
+ },
+ {
+  "id": "RPL-069",
+  "page": "HRLHLHCOMP03 (ED 2.1 en)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 A1 PIC X(4) VALUE \"abcd\".",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY A1.",
+    "           CALL \"U\".",
+    "           GOBACK.",
+    "       REPLACE ==\"wxyz\"== BY ==\"oops\"==. END PROGRAM A.",
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. U.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 U1 PIC X(4) VALUE \"wxyz\".",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY U1.",
+    "           GOBACK.",
+    "       END PROGRAM U.",
+    ""
+   ]
+  },
+  "shows": [
+   "abcd",
+   "wxyz"
+  ]
+ },
+ {
+  "id": "RPL-070a",
+  "page": "Enterprise COBOL 6.4 Language Reference, p. 700",
+  "state": "holds",
+  "options": [
+   "--dialect",
+   "IBM"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 A1 PIC X(4) VALUE \"abcd\".",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY A1.",
+    "           CALL \"U\".",
+    "           GOBACK.",
+    "       REPLACE ==\"wxyz\"== BY ==\"oops\"==. END PROGRAM A.",
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. U.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 U1 PIC X(4) VALUE \"wxyz\".",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY U1.",
+    "           GOBACK.",
+    "       END PROGRAM U.",
+    ""
+   ]
+  },
+  "shows": [
+   "abcd",
+   "wxyz"
+  ]
+ },
+ {
+  "id": "RPL-070b",
+  "page": "Enterprise COBOL 6.4 Language Reference, p. 700",
+  "state": "holds",
+  "options": [
+   "--dialect",
+   "IBM"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 A1 PIC X(4) VALUE \"abcd\".",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY A1.",
+    "           CALL \"U\".",
+    "           GOBACK.",
+    "       REPLACE ==\"wxyz\"== BY ==\"oops\"==.",
+    "       END PROGRAM A.",
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. U.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 U1 PIC X(4) VALUE \"wxyz\".",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY U1.",
+    "           GOBACK.",
+    "       END PROGRAM U.",
+    ""
+   ]
+  },
+  "shows": [
+   "abcd",
+   "wxyz"
+  ]
+ },
+ {
+  "id": "RPL-071a",
+  "page": "measured: apps/cobaltite-cli/tests/source_cases.json, with cobc 3.2.0",
+  "state": "holds",
+  "options": [
+   "--dialect",
+   "GC"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 A1 PIC X(4) VALUE \"abcd\".",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY A1.",
+    "           CALL \"U\".",
+    "           GOBACK.",
+    "       REPLACE ==\"wxyz\"== BY ==\"oops\"==. END PROGRAM A.",
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. U.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 U1 PIC X(4) VALUE \"wxyz\".",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY U1.",
+    "           GOBACK.",
+    "       END PROGRAM U.",
+    ""
+   ]
+  },
+  "shows": [
+   "abcd",
+   "oops"
+  ]
+ },
+ {
+  "id": "RPL-071b",
+  "page": "measured: apps/cobaltite-cli/tests/source_cases.json, with cobc 3.2.0",
+  "state": "holds",
+  "options": [
+   "--dialect",
+   "GC"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 A1 PIC X(4) VALUE \"abcd\".",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY A1.",
+    "           CALL \"U\".",
+    "           GOBACK.",
+    "       REPLACE ==\"wxyz\"== BY ==\"oops\"==.",
+    "       END PROGRAM A.",
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. U.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 U1 PIC X(4) VALUE \"wxyz\".",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY U1.",
+    "           GOBACK.",
+    "       END PROGRAM U.",
+    ""
+   ]
+  },
+  "shows": [
+   "abcd",
+   "oops"
+  ]
+ },
+ {
+  "id": "RPL-073a",
+  "page": "HRLHLHCOMP03 (ED 2.1 en); Enterprise COBOL 6.4 Language Reference, p. 700",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       PROCEDURE DIVISION.",
+    "           REPLACE ==\"wxyz\"== BY ==\"oops\"==. CALL \"U\".",
+    "           GOBACK.",
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. U.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 U1 PIC X(4) VALUE \"wxyz\".",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY U1.",
+    "       END PROGRAM U.",
+    "       END PROGRAM A.",
+    ""
+   ]
+  },
+  "shows": [
+   "oops"
+  ]
+ },
+ {
+  "id": "RPL-073b",
+  "page": "HRLHLHCOMP03 (ED 2.1 en); Enterprise COBOL 6.4 Language Reference, p. 700",
+  "state": "holds",
+  "options": [
+   "--dialect",
+   "IBM"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       PROCEDURE DIVISION.",
+    "           REPLACE ==\"wxyz\"== BY ==\"oops\"==. CALL \"U\".",
+    "           GOBACK.",
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. U.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 U1 PIC X(4) VALUE \"wxyz\".",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY U1.",
+    "       END PROGRAM U.",
+    "       END PROGRAM A.",
+    ""
+   ]
+  },
+  "shows": [
+   "oops"
+  ]
+ },
+ {
+  "id": "RPL-075a",
+  "page": "HRLHLHCOMP03 (ED 2.1 en)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       REPLACE ==== BY ==X==. REPLACE ==QQ== BY ==X(4)==.",
+    "       01 A1 PIC QQ VALUE \"abcd\".",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY A1.",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "told": "REPLACE ====: the text to replace must have a text-word",
+  "also": [
+   "REPLACE ==== BY ==X==., at a.cbl:5:"
+  ],
+  "not": [
+   "REPLACE ==QQ== BY",
+   "must have no COPY and no REPLACE"
+  ]
+ },
+ {
+  "id": "RPL-075b",
+  "page": "HRLHLHCOMP03 (ED 2.1 en)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       REPLACE ==QQ== BY ==X(4)==. REPLACE ==== BY ==X==.",
+    "       01 A1 PIC QQ VALUE \"abcd\".",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY A1.",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "told": "REPLACE ====: the text to replace must have a text-word",
+  "also": [
+   "REPLACE ==== BY ==X==., at a.cbl:5:"
+  ],
+  "not": [
+   "REPLACE ==QQ== BY",
+   "must have no COPY and no REPLACE"
+  ]
+ },
+ {
+  "id": "RPL-076a",
+  "page": "HRLHLHCOMP03 (ED 2.1 en); Enterprise COBOL 6.4 Language Reference, p. 700; measured: apps/cobaltite-cli/tests/source_cases.json, with cobc 3.2.0 with AUTHOR on a line of its own",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION. PROGRAM-ID. A.",
+    "       REPLACE ==QQ== BY ==X(4)==. AUTHOR. ME. REPLACE OFF.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 A1 PIC QQ VALUE \"abcd\".",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY A1.",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "abcd"
+  ]
+ },
+ {
+  "id": "RPL-076b",
+  "page": "HRLHLHCOMP03 (ED 2.1 en); Enterprise COBOL 6.4 Language Reference, p. 700; measured: apps/cobaltite-cli/tests/source_cases.json, with cobc 3.2.0 with AUTHOR on a line of its own",
+  "state": "holds",
+  "options": [
+   "--dialect",
+   "IBM"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION. PROGRAM-ID. A.",
+    "       REPLACE ==QQ== BY ==X(4)==. AUTHOR. ME. REPLACE OFF.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 A1 PIC QQ VALUE \"abcd\".",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY A1.",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "abcd"
+  ]
+ },
+ {
+  "id": "RPL-076c",
+  "page": "HRLHLHCOMP03 (ED 2.1 en); Enterprise COBOL 6.4 Language Reference, p. 700; measured: apps/cobaltite-cli/tests/source_cases.json, with cobc 3.2.0 with AUTHOR on a line of its own",
+  "state": "holds",
+  "options": [
+   "--dialect",
+   "GC"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION. PROGRAM-ID. A.",
+    "       REPLACE ==QQ== BY ==X(4)==. AUTHOR. ME. REPLACE OFF.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 A1 PIC QQ VALUE \"abcd\".",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY A1.",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "abcd"
+  ]
+ },
+ {
+  "id": "RPL-077a",
+  "page": "HRLHLHCOMP03 (ED 2.1 en); measured: apps/cobaltite-cli/tests/source_cases.json, with cobc 3.2.0 with AUTHOR on a line of its own",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION. PROGRAM-ID. A.",
+    "       REPLACE ==QQ== BY ==X(3)==. REPLACE ==QQ== BY ==X(4)==. AUTHOR.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 A1 PIC QQ VALUE \"abcd\".",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY A1.",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "abcd"
+  ]
+ },
+ {
+  "id": "RPL-077b",
+  "page": "HRLHLHCOMP03 (ED 2.1 en); measured: apps/cobaltite-cli/tests/source_cases.json, with cobc 3.2.0 with AUTHOR on a line of its own",
+  "state": "holds",
+  "options": [
+   "--dialect",
+   "IBM"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION. PROGRAM-ID. A.",
+    "       REPLACE ==QQ== BY ==X(3)==. REPLACE ==QQ== BY ==X(4)==. AUTHOR.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 A1 PIC QQ VALUE \"abcd\".",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY A1.",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "abcd"
+  ]
+ },
+ {
+  "id": "RPL-077c",
+  "page": "HRLHLHCOMP03 (ED 2.1 en); measured: apps/cobaltite-cli/tests/source_cases.json, with cobc 3.2.0 with AUTHOR on a line of its own",
+  "state": "holds",
+  "options": [
+   "--dialect",
+   "GC"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION. PROGRAM-ID. A.",
+    "       REPLACE ==QQ== BY ==X(3)==. REPLACE ==QQ== BY ==X(4)==. AUTHOR.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 A1 PIC QQ VALUE \"abcd\".",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY A1.",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "abcd"
+  ]
+ },
+ {
+  "id": "RPL-078a",
+  "page": "Enterprise COBOL 6.4 Language Reference, p. 700; measured: apps/cobaltite-cli/tests/source_cases.json, with cobc 3.2.0",
+  "state": "holds",
+  "options": [
+   "--dialect",
+   "IBM"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       AUTHOR. ME. REPLACE ==\"abcd\"== BY ==\"zzzz\"==.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 A1 PIC X(4) VALUE \"abcd\".",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY A1.",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "abcd"
+  ]
+ },
+ {
+  "id": "RPL-078b",
+  "page": "Enterprise COBOL 6.4 Language Reference, p. 700; measured: apps/cobaltite-cli/tests/source_cases.json, with cobc 3.2.0",
+  "state": "holds",
+  "options": [
+   "--dialect",
+   "IBM"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       AUTHOR. ME.",
+    "           REPLACE ==\"abcd\"== BY ==\"zzzz\"==.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 A1 PIC X(4) VALUE \"abcd\".",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY A1.",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "abcd"
+  ]
+ },
+ {
+  "id": "RPL-078c",
+  "page": "Enterprise COBOL 6.4 Language Reference, p. 700; measured: apps/cobaltite-cli/tests/source_cases.json, with cobc 3.2.0",
+  "state": "holds",
+  "options": [
+   "--dialect",
+   "GC"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       AUTHOR. ME. REPLACE ==\"abcd\"== BY ==\"zzzz\"==.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 A1 PIC X(4) VALUE \"abcd\".",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY A1.",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "abcd"
+  ]
+ },
+ {
+  "id": "RPL-078d",
+  "page": "Enterprise COBOL 6.4 Language Reference, p. 700; measured: apps/cobaltite-cli/tests/source_cases.json, with cobc 3.2.0",
+  "state": "holds",
+  "options": [
+   "--dialect",
+   "GC"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       AUTHOR. ME.",
+    "           REPLACE ==\"abcd\"== BY ==\"zzzz\"==.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 A1 PIC X(4) VALUE \"abcd\".",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY A1.",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "abcd"
+  ]
+ },
+ {
+  "id": "RPL-079a",
+  "page": "measured: apps/cobaltite-cli/tests/source_cases.json, with cobc 3.2.0; HRLHLHINTR01U008 (VC 11.0 ja)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       AUTHOR. ME.",
+    "       REPLACE ==\"abcd\"== BY ==\"zzzz\"==.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 A1 PIC X(4) VALUE \"abcd\".",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY A1.",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "zzzz"
+  ]
+ },
+ {
+  "id": "RPL-079b",
+  "page": "measured: apps/cobaltite-cli/tests/source_cases.json, with cobc 3.2.0; HRLHLHINTR01U008 (VC 11.0 ja)",
+  "state": "holds",
+  "options": [
+   "--dialect",
+   "IBM"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       AUTHOR. ME.",
+    "       REPLACE ==\"abcd\"== BY ==\"zzzz\"==.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 A1 PIC X(4) VALUE \"abcd\".",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY A1.",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "zzzz"
+  ]
+ },
+ {
+  "id": "RPL-079c",
+  "page": "measured: apps/cobaltite-cli/tests/source_cases.json, with cobc 3.2.0; HRLHLHINTR01U008 (VC 11.0 ja)",
+  "state": "holds",
+  "options": [
+   "--dialect",
+   "GC"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       AUTHOR. ME.",
+    "       REPLACE ==\"abcd\"== BY ==\"zzzz\"==.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 A1 PIC X(4) VALUE \"abcd\".",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY A1.",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "zzzz"
+  ]
+ },
+ {
+  "id": "RPL-079d",
+  "page": "measured: apps/cobaltite-cli/tests/source_cases.json, with cobc 3.2.0; HRLHLHINTR01U008 (VC 11.0 ja)",
+  "state": "holds",
+  "options": [
+   "--format",
+   "FREE"
+  ],
+  "files": {
+   "a.cbl": [
+    "IDENTIFICATION DIVISION.",
+    "PROGRAM-ID. A.",
+    "AUTHOR. ME.",
+    "REPLACE ==\"abcd\"== BY ==\"zzzz\"==.",
+    "DATA DIVISION.",
+    "WORKING-STORAGE SECTION.",
+    "01 A1 PIC X(4) VALUE \"abcd\".",
+    "PROCEDURE DIVISION.",
+    "    DISPLAY A1.",
+    "    GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "zzzz"
+  ]
+ },
+ {
+  "id": "RPL-079e",
+  "page": "measured: apps/cobaltite-cli/tests/source_cases.json, with cobc 3.2.0; HRLHLHINTR01U008 (VC 11.0 ja)",
+  "state": "holds",
+  "options": [
+   "--dialect",
+   "GC",
+   "--format",
+   "FREE"
+  ],
+  "files": {
+   "a.cbl": [
+    "IDENTIFICATION DIVISION.",
+    "PROGRAM-ID. A.",
+    "AUTHOR. ME.",
+    "REPLACE ==\"abcd\"== BY ==\"zzzz\"==.",
+    "DATA DIVISION.",
+    "WORKING-STORAGE SECTION.",
+    "01 A1 PIC X(4) VALUE \"abcd\".",
+    "PROCEDURE DIVISION.",
+    "    DISPLAY A1.",
+    "    GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "zzzz"
+  ]
+ },
+ {
+  "id": "RPL-080",
+  "page": "measured: apps/cobaltite-cli/tests/source_cases.json, with cobc 3.2.0",
+  "state": "holds",
+  "options": [
+   "--dialect",
+   "GC",
+   "--format",
+   "FREE"
+  ],
+  "files": {
+   "a.cbl": [
+    "IDENTIFICATION DIVISION.",
+    "PROGRAM-ID. A.",
+    "AUTHOR. ME. REPLACE ==\"abcd\"== BY ==\"zzzz\"==.",
+    "DATA DIVISION.",
+    "WORKING-STORAGE SECTION.",
+    "01 A1 PIC X(4) VALUE \"abcd\".",
+    "PROCEDURE DIVISION.",
+    "    DISPLAY A1.",
+    "    GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "abcd"
+  ]
+ },
+ {
+  "id": "RPL-081a",
+  "page": "HRLHLHCPRO01U070 (VC 11.0 ja); measured: apps/cobaltite-cli/tests/source_cases.json, with cobc 3.2.0",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 B1 PIC X.                                                     REPLACE",
+    "       01 A1 PIC X VALUE \"z\".",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY A1.",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "z"
+  ],
+  "not": [
+   "Could not parse",
+   "preprocessing:",
+   "not supported"
+  ]
+ },
+ {
+  "id": "RPL-081b",
+  "page": "HRLHLHCPRO01U070 (VC 11.0 ja); measured: apps/cobaltite-cli/tests/source_cases.json, with cobc 3.2.0",
+  "state": "holds",
+  "options": [
+   "--dialect",
+   "IBM"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 B1 PIC X.                                                     REPLACE",
+    "       01 A1 PIC X VALUE \"z\".",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY A1.",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "z"
+  ],
+  "not": [
+   "Could not parse",
+   "preprocessing:",
+   "not supported"
+  ]
+ },
+ {
+  "id": "RPL-081c",
+  "page": "HRLHLHCPRO01U070 (VC 11.0 ja); measured: apps/cobaltite-cli/tests/source_cases.json, with cobc 3.2.0",
+  "state": "holds",
+  "options": [
+   "--dialect",
+   "GC"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 B1 PIC X.                                                     REPLACE",
+    "       01 A1 PIC X VALUE \"z\".",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY A1.",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "z"
+  ],
+  "not": [
+   "Could not parse",
+   "preprocessing:",
+   "not supported"
+  ]
+ },
+ {
+  "id": "RPL-081d",
+  "page": "HRLHLHCPRO01U070 (VC 11.0 ja); measured: apps/cobaltite-cli/tests/source_cases.json, with cobc 3.2.0",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "                                                                        REPLACE",
+    "       01 A1 PIC X VALUE \"z\".",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY A1.",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "z"
+  ],
+  "not": [
+   "Could not parse",
+   "preprocessing:",
+   "not supported"
+  ]
+ },
+ {
+  "id": "RPL-081e",
+  "page": "HRLHLHCPRO01U070 (VC 11.0 ja); measured: apps/cobaltite-cli/tests/source_cases.json, with cobc 3.2.0",
+  "state": "holds",
+  "options": [
+   "--dialect",
+   "IBM"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "                                                                        REPLACE",
+    "       01 A1 PIC X VALUE \"z\".",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY A1.",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "z"
+  ],
+  "not": [
+   "Could not parse",
+   "preprocessing:",
+   "not supported"
+  ]
+ },
+ {
+  "id": "RPL-081f",
+  "page": "HRLHLHCPRO01U070 (VC 11.0 ja); measured: apps/cobaltite-cli/tests/source_cases.json, with cobc 3.2.0",
+  "state": "holds",
+  "options": [
+   "--dialect",
+   "GC"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "                                                                        REPLACE",
+    "       01 A1 PIC X VALUE \"z\".",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY A1.",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "z"
+  ],
+  "not": [
+   "Could not parse",
+   "preprocessing:",
+   "not supported"
+  ]
+ },
+ {
+  "id": "RPL-081g",
+  "page": "HRLHLHCPRO01U070 (VC 11.0 ja); measured: apps/cobaltite-cli/tests/source_cases.json, with cobc 3.2.0",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 B1 PIC X.                                                     REPLACE",
+    "       REPLACE ==QQ== BY ==X(4)==.",
+    "       01 A1 PIC QQ VALUE \"abcd\".",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY A1.",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "abcd"
+  ],
+  "not": [
+   "Could not parse",
+   "preprocessing:",
+   "not supported"
+  ]
+ },
+ {
+  "id": "RPL-081h",
+  "page": "HRLHLHCPRO01U070 (VC 11.0 ja); measured: apps/cobaltite-cli/tests/source_cases.json, with cobc 3.2.0",
+  "state": "holds",
+  "options": [
+   "--dialect",
+   "IBM"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 B1 PIC X.                                                     REPLACE",
+    "       REPLACE ==QQ== BY ==X(4)==.",
+    "       01 A1 PIC QQ VALUE \"abcd\".",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY A1.",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "abcd"
+  ],
+  "not": [
+   "Could not parse",
+   "preprocessing:",
+   "not supported"
+  ]
+ },
+ {
+  "id": "RPL-081i",
+  "page": "HRLHLHCPRO01U070 (VC 11.0 ja); measured: apps/cobaltite-cli/tests/source_cases.json, with cobc 3.2.0",
+  "state": "holds",
+  "options": [
+   "--dialect",
+   "GC"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 B1 PIC X.                                                     REPLACE",
+    "       REPLACE ==QQ== BY ==X(4)==.",
+    "       01 A1 PIC QQ VALUE \"abcd\".",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY A1.",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "abcd"
+  ],
+  "not": [
+   "Could not parse",
+   "preprocessing:",
+   "not supported"
+  ]
+ },
+ {
+  "id": "RPL-082",
+  "page": "HRLHLHCPRO01U070 (VC 11.0 ja); measured: apps/cobaltite-cli/tests/source_cases.json, with cobc 3.2.0",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       REPLACE ==QQ== BY ==X(4)==.                                      REPLACE",
+    "       01 A1 PIC QQ VALUE \"abcd\".",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY A1.",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "abcd"
+  ],
+  "not": [
+   "Could not parse",
+   "preprocessing:",
+   "not supported"
+  ]
+ },
+ {
+  "id": "RPL-083a",
+  "page": "HRLHLHCPRO01U070 (VC 11.0 ja); measured: apps/cobaltite-cli/tests/source_cases.json, with cobc 3.2.0",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       REPLACE ==QQ==                                                   .",
+    "         BY ==X(4)==.",
+    "       01 A1 PIC QQ VALUE \"abcd\".",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY A1.",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "abcd"
+  ],
+  "not": [
+   "Could not parse",
+   "preprocessing:",
+   "not supported"
+  ]
+ },
+ {
+  "id": "RPL-083b",
+  "page": "HRLHLHCPRO01U070 (VC 11.0 ja); measured: apps/cobaltite-cli/tests/source_cases.json, with cobc 3.2.0",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       REPLACE ==QQ==                                                   V1.",
+    "         BY ==X(4)==.",
+    "       01 A1 PIC QQ VALUE \"abcd\".",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY A1.",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "abcd"
+  ],
+  "not": [
+   "Could not parse",
+   "preprocessing:",
+   "not supported"
+  ]
+ },
+ {
+  "id": "RPL-083c",
+  "page": "HRLHLHCPRO01U070 (VC 11.0 ja); measured: apps/cobaltite-cli/tests/source_cases.json, with cobc 3.2.0",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       REPLACE ==QQ==                                                   ==",
+    "         BY ==X(4)==.",
+    "       01 A1 PIC QQ VALUE \"abcd\".",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY A1.",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "abcd"
+  ],
+  "not": [
+   "Could not parse",
+   "preprocessing:",
+   "not supported"
+  ]
+ },
+ {
+  "id": "RPL-084",
+  "page": "HRLHLHCPRO01U070 (VC 11.0 ja); measured: apps/cobaltite-cli/tests/source_cases.json, with cobc 3.2.0",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       REPLACE ==QQ== BY ==X(4)==                                       .",
+    "       01 A1 PIC QQ VALUE \"abcd\".",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY A1.",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "told": "Could not parse REPLACE"
+ },
+ {
+  "id": "RPL-085a",
+  "page": "HRLHLHCOMP03 (ED 2.1 en); measured: apps/cobaltite-cli/tests/source_cases.json, with cobc 3.2.0",
+  "state": "holds",
+  "options": [
+   "--format",
+   "FREE"
+  ],
+  "files": {
+   "a.cbl": [
+    "IDENTIFICATION DIVISION.",
+    "PROGRAM-ID. A.",
+    "DATA DIVISION.",
+    "WORKING-STORAGE SECTION.",
+    "REPLACE ==QQ== BY ==X(3)==. REPLACE ==QQ== BY ==X(4)==.",
+    "01 A1 PIC QQ VALUE \"abcd\".",
+    "PROCEDURE DIVISION.",
+    "DISPLAY A1.",
+    "GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "abcd"
+  ]
+ },
+ {
+  "id": "RPL-085b",
+  "page": "HRLHLHCOMP03 (ED 2.1 en); measured: apps/cobaltite-cli/tests/source_cases.json, with cobc 3.2.0",
+  "state": "holds",
+  "options": [
+   "--dialect",
+   "GC",
+   "--format",
+   "FREE"
+  ],
+  "files": {
+   "a.cbl": [
+    "IDENTIFICATION DIVISION.",
+    "PROGRAM-ID. A.",
+    "DATA DIVISION.",
+    "WORKING-STORAGE SECTION.",
+    "REPLACE ==QQ== BY ==X(3)==. REPLACE ==QQ== BY ==X(4)==.",
+    "01 A1 PIC QQ VALUE \"abcd\".",
+    "PROCEDURE DIVISION.",
+    "DISPLAY A1.",
+    "GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "abcd"
+  ]
+ },
+ {
+  "id": "RPL-085c",
+  "page": "HRLHLHCOMP03 (ED 2.1 en); measured: apps/cobaltite-cli/tests/source_cases.json, with cobc 3.2.0",
+  "state": "holds",
+  "options": [
+   "--format",
+   "FREE"
+  ],
+  "files": {
+   "a.cbl": [
+    "IDENTIFICATION DIVISION.",
+    "PROGRAM-ID. A.",
+    "DATA DIVISION.",
+    "WORKING-STORAGE SECTION.",
+    "REPLACE ==QQ== BY ==X(3)==.                                                            REPLACE ==QQ== BY ==X(4)==.",
+    "01 A1 PIC QQ VALUE \"abcd\".",
+    "PROCEDURE DIVISION.",
+    "DISPLAY A1.",
+    "GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "abcd"
+  ]
+ },
+ {
+  "id": "RPL-085d",
+  "page": "HRLHLHCOMP03 (ED 2.1 en); measured: apps/cobaltite-cli/tests/source_cases.json, with cobc 3.2.0",
+  "state": "holds",
+  "options": [
+   "--dialect",
+   "GC",
+   "--format",
+   "FREE"
+  ],
+  "files": {
+   "a.cbl": [
+    "IDENTIFICATION DIVISION.",
+    "PROGRAM-ID. A.",
+    "DATA DIVISION.",
+    "WORKING-STORAGE SECTION.",
+    "REPLACE ==QQ== BY ==X(3)==.                                                            REPLACE ==QQ== BY ==X(4)==.",
+    "01 A1 PIC QQ VALUE \"abcd\".",
+    "PROCEDURE DIVISION.",
+    "DISPLAY A1.",
+    "GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "abcd"
+  ]
+ },
+ {
+  "id": "RPL-086a",
+  "page": "HRLHLHPDF203 (ED 2.1 en); measured: apps/cobaltite-cli/tests/source_cases.json, with cobc 3.2.0",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       ENVIRONMENT DIVISION.",
+    "       CONFIGURATION SECTION.",
+    "       SOURCE-COMPUTER. X WITH DEBUGGING MODE.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "      DREPLACE ==QQ== BY ==X(3)==. REPLACE ==QQ== BY ==X(4)==.",
+    "       01 A1 PIC QQ VALUE \"abcd\".",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY A1.",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "abcd"
+  ]
+ },
+ {
+  "id": "RPL-086b",
+  "page": "HRLHLHPDF203 (ED 2.1 en); measured: apps/cobaltite-cli/tests/source_cases.json, with cobc 3.2.0",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       ENVIRONMENT DIVISION.",
+    "       CONFIGURATION SECTION.",
+    "       SOURCE-COMPUTER. X.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "      DREPLACE ==QQ== BY ==X(3)==. REPLACE ==QQ== BY ==X(4)==.",
+    "       01 QQ PIC X(4) VALUE \"abcd\".",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY QQ.",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "abcd"
+  ]
+ },
+ {
+  "id": "RPL-087",
+  "page": "HRLHLHCOMP03 (ED 2.1 en)",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       REPLACE ==XX== BY ==REPLACE==. XX ==QQ== BY ==X(4)==.",
+    "       01 A1 PIC QQ VALUE \"abcd\".",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY A1.",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "told": "must have no COPY and no REPLACE statement",
+  "also": [
+   "REPLACE ==QQ== BY ==X(4)==., at a.cbl:5:"
+  ]
+ },
+ {
+  "id": "RPL-088",
+  "page": "HRLHLHCOMP03 (ED 2.1 en); measured: apps/cobaltite-cli/tests/source_cases.json, with cobc 3.2.0",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       REPLACE ==QQ== BY ==X(3)==. *> REPLACE ==QQ== BY ==X(4)==.",
+    "       01 A1 PIC QQ VALUE \"ab\".",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY \"[\" A1 \"]\".",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "[ab ]"
+  ]
+ },
+ {
+  "id": "RPL-089a",
+  "page": "ours: what COPY REPLACING makes of a REPLACE is not changed here",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       COPY CS REPLACING ==XX== BY ==REPLACE==.",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY A1.",
+    "           GOBACK.",
+    ""
+   ],
+   "CS.cpy": [
+    "             XX ==QQ== BY ==X(4)==.",
+    "       01 A1 PIC QQ VALUE \"abcd\".",
+    ""
+   ]
+  },
+  "shows": [
+   "abcd"
+  ]
+ },
+ {
+  "id": "RPL-089b",
+  "page": "ours: what COPY REPLACING makes of a REPLACE is not changed here",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       COPY CL REPLACING ==XX== BY ==REPLACE==.",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY A1.",
+    "           GOBACK.",
+    ""
+   ],
+   "CL.cpy": [
+    "                                                                  XX",
+    "        ==QQ== BY ==X(4)==.",
+    "       01 A1 PIC QQ VALUE \"abcd\".",
+    ""
+   ]
+  },
+  "shows": [
+   "abcd"
+  ]
+ },
+ {
+  "id": "RPL-092a",
+  "page": "HRLHLHCOMP03 (ED 2.1 en); Enterprise COBOL 6.4 Language Reference, p. 700; ours: cobc 3.2 takes no AUTHOR which does not begin its line, and refuses the program; it runs today",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A. REPLACE ==Q== BY ==X(4)==. AUTHOR. M. REPLACE OFF.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 A1 PIC Q VALUE \"abcd\".",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY A1.",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "abcd"
+  ]
+ },
+ {
+  "id": "RPL-092b",
+  "page": "HRLHLHCOMP03 (ED 2.1 en); Enterprise COBOL 6.4 Language Reference, p. 700; ours: cobc 3.2 takes no AUTHOR which does not begin its line, and refuses the program; it runs today",
+  "state": "holds",
+  "options": [
+   "--dialect",
+   "IBM"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A. REPLACE ==Q== BY ==X(4)==. AUTHOR. M. REPLACE OFF.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 A1 PIC Q VALUE \"abcd\".",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY A1.",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "abcd"
+  ]
+ },
+ {
+  "id": "RPL-092c",
+  "page": "HRLHLHCOMP03 (ED 2.1 en); Enterprise COBOL 6.4 Language Reference, p. 700; ours: cobc 3.2 takes no AUTHOR which does not begin its line, and refuses the program; it runs today",
+  "state": "holds",
+  "options": [
+   "--dialect",
+   "GC"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A. REPLACE ==Q== BY ==X(4)==. AUTHOR. M. REPLACE OFF.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 A1 PIC Q VALUE \"abcd\".",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY A1.",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "abcd"
+  ]
+ },
+ {
+  "id": "RPL-093a",
+  "page": "HRLHLHCOMP03 (ED 2.1 en); Enterprise COBOL 6.4 Language Reference, p. 700; measured: apps/cobaltite-cli/tests/source_cases.json, with cobc 3.2.0",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A. REPLACE ==Q== BY ==X(4)==.",
+    "       AUTHOR. M. REPLACE OFF.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 A1 PIC Q VALUE \"abcd\".",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY A1.",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "abcd"
+  ]
+ },
+ {
+  "id": "RPL-093b",
+  "page": "HRLHLHCOMP03 (ED 2.1 en); Enterprise COBOL 6.4 Language Reference, p. 700; measured: apps/cobaltite-cli/tests/source_cases.json, with cobc 3.2.0",
+  "state": "holds",
+  "options": [
+   "--dialect",
+   "IBM"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A. REPLACE ==Q== BY ==X(4)==.",
+    "       AUTHOR. M. REPLACE OFF.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 A1 PIC Q VALUE \"abcd\".",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY A1.",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "abcd"
+  ]
+ },
+ {
+  "id": "RPL-093c",
+  "page": "HRLHLHCOMP03 (ED 2.1 en); Enterprise COBOL 6.4 Language Reference, p. 700; measured: apps/cobaltite-cli/tests/source_cases.json, with cobc 3.2.0",
+  "state": "holds",
+  "options": [
+   "--dialect",
+   "GC"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A. REPLACE ==Q== BY ==X(4)==.",
+    "       AUTHOR. M. REPLACE OFF.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 A1 PIC Q VALUE \"abcd\".",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY A1.",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "abcd"
+  ]
+ },
+ {
+  "id": "RPL-093d",
+  "page": "HRLHLHCOMP03 (ED 2.1 en); Enterprise COBOL 6.4 Language Reference, p. 700; measured: apps/cobaltite-cli/tests/source_cases.json, with cobc 3.2.0",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A. REPLACE ==Q== BY ==X(4)==.",
+    "       AUTHOR. M.",
+    "           REPLACE OFF.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 A1 PIC Q VALUE \"abcd\".",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY A1.",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "abcd"
+  ]
+ },
+ {
+  "id": "RPL-093e",
+  "page": "HRLHLHCOMP03 (ED 2.1 en); Enterprise COBOL 6.4 Language Reference, p. 700; measured: apps/cobaltite-cli/tests/source_cases.json, with cobc 3.2.0",
+  "state": "holds",
+  "options": [
+   "--dialect",
+   "IBM"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A. REPLACE ==Q== BY ==X(4)==.",
+    "       AUTHOR. M.",
+    "           REPLACE OFF.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 A1 PIC Q VALUE \"abcd\".",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY A1.",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "abcd"
+  ]
+ },
+ {
+  "id": "RPL-093f",
+  "page": "HRLHLHCOMP03 (ED 2.1 en); Enterprise COBOL 6.4 Language Reference, p. 700; measured: apps/cobaltite-cli/tests/source_cases.json, with cobc 3.2.0",
+  "state": "holds",
+  "options": [
+   "--dialect",
+   "GC"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A. REPLACE ==Q== BY ==X(4)==.",
+    "       AUTHOR. M.",
+    "           REPLACE OFF.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 A1 PIC Q VALUE \"abcd\".",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY A1.",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "abcd"
+  ]
+ },
+ {
+  "id": "RPL-094a",
+  "page": "HRLHLHCOMP03 (ED 2.1 en); Enterprise COBOL 6.4 Language Reference, p. 700; measured: apps/cobaltite-cli/tests/source_cases.json, with cobc 3.2.0",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       AUTHOR. ME.",
+    "       REPLACE ==\"abcd\"== BY ==\"zzzz\"==.",
+    "           REPLACE OFF.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 A1 PIC X(4) VALUE \"abcd\".",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY A1.",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "abcd"
+  ]
+ },
+ {
+  "id": "RPL-094b",
+  "page": "HRLHLHCOMP03 (ED 2.1 en); Enterprise COBOL 6.4 Language Reference, p. 700; measured: apps/cobaltite-cli/tests/source_cases.json, with cobc 3.2.0",
+  "state": "holds",
+  "options": [
+   "--dialect",
+   "IBM"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       AUTHOR. ME.",
+    "       REPLACE ==\"abcd\"== BY ==\"zzzz\"==.",
+    "           REPLACE OFF.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 A1 PIC X(4) VALUE \"abcd\".",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY A1.",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "abcd"
+  ]
+ },
+ {
+  "id": "RPL-094c",
+  "page": "HRLHLHCOMP03 (ED 2.1 en); Enterprise COBOL 6.4 Language Reference, p. 700; measured: apps/cobaltite-cli/tests/source_cases.json, with cobc 3.2.0",
+  "state": "holds",
+  "options": [
+   "--dialect",
+   "GC"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       AUTHOR. ME.",
+    "       REPLACE ==\"abcd\"== BY ==\"zzzz\"==.",
+    "           REPLACE OFF.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 A1 PIC X(4) VALUE \"abcd\".",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY A1.",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "abcd"
+  ]
+ },
+ {
+  "id": "RPL-095a",
+  "page": "HRLHLHCOMP03 (ED 2.1 en); Enterprise COBOL 6.4 Language Reference, p. 700; measured: apps/cobaltite-cli/tests/source_cases.json, with cobc 3.2.0",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       AUTHOR. ME.",
+    "       REPLACE ==\"abcd\"== BY ==\"zzzz\"==. REPLACE OFF.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 A1 PIC X(4) VALUE \"abcd\".",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY A1.",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "abcd"
+  ]
+ },
+ {
+  "id": "RPL-095b",
+  "page": "HRLHLHCOMP03 (ED 2.1 en); Enterprise COBOL 6.4 Language Reference, p. 700; measured: apps/cobaltite-cli/tests/source_cases.json, with cobc 3.2.0",
+  "state": "holds",
+  "options": [
+   "--dialect",
+   "IBM"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       AUTHOR. ME.",
+    "       REPLACE ==\"abcd\"== BY ==\"zzzz\"==. REPLACE OFF.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 A1 PIC X(4) VALUE \"abcd\".",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY A1.",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "abcd"
+  ]
+ },
+ {
+  "id": "RPL-095c",
+  "page": "HRLHLHCOMP03 (ED 2.1 en); Enterprise COBOL 6.4 Language Reference, p. 700; measured: apps/cobaltite-cli/tests/source_cases.json, with cobc 3.2.0",
+  "state": "holds",
+  "options": [
+   "--dialect",
+   "GC"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       AUTHOR. ME.",
+    "       REPLACE ==\"abcd\"== BY ==\"zzzz\"==. REPLACE OFF.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 A1 PIC X(4) VALUE \"abcd\".",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY A1.",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "abcd"
+  ]
+ },
+ {
+  "id": "RPL-096a",
+  "page": "HRLHLHCOMP03 (ED 2.1 en); Enterprise COBOL 6.4 Language Reference, p. 700; ours: cobc 3.2 takes no AUTHOR which does not begin its line; it runs today",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A. REPLACE OFF. AUTHOR. M. EXEC SQL.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       REPLACE ==QQ== BY ==X(4)==.",
+    "       01 A1 PIC QQ VALUE \"abcd\".",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY A1.",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "abcd"
+  ]
+ },
+ {
+  "id": "RPL-096b",
+  "page": "HRLHLHCOMP03 (ED 2.1 en); Enterprise COBOL 6.4 Language Reference, p. 700; ours: cobc 3.2 takes no AUTHOR which does not begin its line; it runs today",
+  "state": "holds",
+  "options": [
+   "--dialect",
+   "IBM"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A. REPLACE OFF. AUTHOR. M. EXEC SQL.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       REPLACE ==QQ== BY ==X(4)==.",
+    "       01 A1 PIC QQ VALUE \"abcd\".",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY A1.",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "abcd"
+  ]
+ },
+ {
+  "id": "RPL-096c",
+  "page": "HRLHLHCOMP03 (ED 2.1 en); Enterprise COBOL 6.4 Language Reference, p. 700; ours: cobc 3.2 takes no AUTHOR which does not begin its line; it runs today",
+  "state": "holds",
+  "options": [
+   "--dialect",
+   "GC"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A. REPLACE OFF. AUTHOR. M. EXEC SQL.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       REPLACE ==QQ== BY ==X(4)==.",
+    "       01 A1 PIC QQ VALUE \"abcd\".",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY A1.",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "abcd"
+  ]
+ },
+ {
+  "id": "RPL-097a",
+  "page": "HRLHLHCOMP03 (ED 2.1 en); Enterprise COBOL 6.4 Language Reference, p. 700; measured: apps/cobaltite-cli/tests/source_cases.json, with cobc 3.2.0 with AUTHOR on a line of its own",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       REPLACE OFF. AUTHOR. ME.",
+    "           REPLACE ==\"abcd\"== BY ==\"zzzz\"==.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 A1 PIC X(4) VALUE \"abcd\".",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY A1.",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "abcd"
+  ]
+ },
+ {
+  "id": "RPL-097b",
+  "page": "HRLHLHCOMP03 (ED 2.1 en); Enterprise COBOL 6.4 Language Reference, p. 700; measured: apps/cobaltite-cli/tests/source_cases.json, with cobc 3.2.0 with AUTHOR on a line of its own",
+  "state": "holds",
+  "options": [
+   "--dialect",
+   "IBM"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       REPLACE OFF. AUTHOR. ME.",
+    "           REPLACE ==\"abcd\"== BY ==\"zzzz\"==.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 A1 PIC X(4) VALUE \"abcd\".",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY A1.",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "abcd"
+  ]
+ },
+ {
+  "id": "RPL-097c",
+  "page": "HRLHLHCOMP03 (ED 2.1 en); Enterprise COBOL 6.4 Language Reference, p. 700; measured: apps/cobaltite-cli/tests/source_cases.json, with cobc 3.2.0 with AUTHOR on a line of its own",
+  "state": "holds",
+  "options": [
+   "--dialect",
+   "GC"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       REPLACE OFF. AUTHOR. ME.",
+    "           REPLACE ==\"abcd\"== BY ==\"zzzz\"==.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 A1 PIC X(4) VALUE \"abcd\".",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY A1.",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "abcd"
+  ]
+ },
+ {
+  "id": "CPR-091a",
+  "page": "HRLHLHCPRO01U070 (VC 11.0 ja); measured: apps/cobaltite-cli/tests/source_cases.json, with cobc 3.2.0",
+  "state": "wrong",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       COPY CP REPLACING ==QQ==                                         .",
+    "         BY ==X(4)==.",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY A1.",
+    "           GOBACK.",
+    ""
+   ],
+   "CP.cpy": [
+    "       01 A1 PIC QQ VALUE \"abcd\".",
+    ""
+   ]
+  },
+  "shows": [
+   "abcd"
+  ]
+ },
+ {
+  "id": "CPR-091b",
+  "page": "HRLHLHCPRO01U070 (VC 11.0 ja); measured: apps/cobaltite-cli/tests/source_cases.json, with cobc 3.2.0",
+  "state": "wrong",
+  "options": [
+   "--dialect",
+   "IBM"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       COPY CP REPLACING ==QQ==                                         .",
+    "         BY ==X(4)==.",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY A1.",
+    "           GOBACK.",
+    ""
+   ],
+   "CP.cpy": [
+    "       01 A1 PIC QQ VALUE \"abcd\".",
+    ""
+   ]
+  },
+  "shows": [
+   "abcd"
+  ]
+ },
+ {
+  "id": "CPR-091c",
+  "page": "HRLHLHCPRO01U070 (VC 11.0 ja); measured: apps/cobaltite-cli/tests/source_cases.json, with cobc 3.2.0",
+  "state": "wrong",
+  "options": [
+   "--dialect",
+   "GC"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       COPY CP REPLACING ==QQ==                                         .",
+    "         BY ==X(4)==.",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY A1.",
+    "           GOBACK.",
+    ""
+   ],
+   "CP.cpy": [
+    "       01 A1 PIC QQ VALUE \"abcd\".",
+    ""
+   ]
+  },
+  "shows": [
+   "abcd"
+  ]
+ },
+ {
+  "id": "PCS-020a",
+  "page": "Oracle Pro*COBOL Programmer's Guide 26, p. 41, p. 54",
+  "state": "holds",
+  "options": [
+   "--sql",
+   "oracle"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       EXEC SQL INCLUDE NO END-EXEC. EXEC SQL INCLUDE BV END-EXEC.",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY B1.",
+    "           GOBACK.",
+    ""
+   ],
+   "BV.cpy": [
+    "       01 B1 PIC X(3) VALUE \"BBB\".",
+    ""
+   ]
+  },
+  "told": "Missing SQL include file NO",
+  "not": [
+   "B1 is not defined",
+   "INCLUDE BV",
+   "INCLUDE V",
+   "INCLUDE C",
+   "C1 is not defined"
+  ]
+ },
+ {
+  "id": "PCS-020b",
+  "page": "Oracle Pro*COBOL Programmer's Guide 26, p. 41, p. 54",
+  "state": "holds",
+  "options": [
+   "--sql",
+   "openesql"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       EXEC SQL INCLUDE NO END-EXEC. EXEC SQL INCLUDE BV END-EXEC.",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY B1.",
+    "           GOBACK.",
+    ""
+   ],
+   "BV.cpy": [
+    "       01 B1 PIC X(3) VALUE \"BBB\".",
+    ""
+   ]
+  },
+  "told": "Missing SQL include file NO",
+  "not": [
+   "B1 is not defined",
+   "INCLUDE BV",
+   "INCLUDE V",
+   "INCLUDE C",
+   "C1 is not defined"
+  ]
+ },
+ {
+  "id": "PCS-020c",
+  "page": "Oracle Pro*COBOL Programmer's Guide 26, p. 41, p. 54",
+  "state": "holds",
+  "options": [
+   "--sql",
+   "oracle"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       EXEC SQL INCLUDE NO END-EXEC.EXEC SQL INCLUDE BV END-EXEC.",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY B1.",
+    "           GOBACK.",
+    ""
+   ],
+   "BV.cpy": [
+    "       01 B1 PIC X(3) VALUE \"BBB\".",
+    ""
+   ]
+  },
+  "told": "Missing SQL include file NO",
+  "not": [
+   "B1 is not defined",
+   "INCLUDE BV",
+   "INCLUDE V",
+   "INCLUDE C",
+   "C1 is not defined"
+  ]
+ },
+ {
+  "id": "PCS-020d",
+  "page": "Oracle Pro*COBOL Programmer's Guide 26, p. 41, p. 54",
+  "state": "holds",
+  "options": [
+   "--sql",
+   "openesql"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       EXEC SQL INCLUDE NO END-EXEC.EXEC SQL INCLUDE BV END-EXEC.",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY B1.",
+    "           GOBACK.",
+    ""
+   ],
+   "BV.cpy": [
+    "       01 B1 PIC X(3) VALUE \"BBB\".",
+    ""
+   ]
+  },
+  "told": "Missing SQL include file NO",
+  "not": [
+   "B1 is not defined",
+   "INCLUDE BV",
+   "INCLUDE V",
+   "INCLUDE C",
+   "C1 is not defined"
+  ]
+ },
+ {
+  "id": "PCS-020e",
+  "page": "Oracle Pro*COBOL Programmer's Guide 26, p. 41, p. 54",
+  "state": "holds",
+  "options": [
+   "--sql",
+   "oracle"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       EXEC SQL INCLUDE NO",
+    "       END-EXEC. EXEC SQL INCLUDE V END-EXEC. EXEC SQL",
+    "       INCLUDE C END-EXEC.",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY B1.",
+    "           DISPLAY C1.",
+    "           GOBACK.",
+    ""
+   ],
+   "C.cpy": [
+    "       01 C1 PIC X(3) VALUE \"CCC\".",
+    ""
+   ],
+   "V.cpy": [
+    "       01 B1 PIC X(3) VALUE \"BBB\".",
+    ""
+   ]
+  },
+  "told": "Missing SQL include file NO",
+  "not": [
+   "B1 is not defined",
+   "INCLUDE BV",
+   "INCLUDE V",
+   "INCLUDE C",
+   "C1 is not defined"
+  ]
+ },
+ {
+  "id": "PCS-020f",
+  "page": "Oracle Pro*COBOL Programmer's Guide 26, p. 41, p. 54",
+  "state": "holds",
+  "options": [
+   "--sql",
+   "openesql"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       EXEC SQL INCLUDE NO",
+    "       END-EXEC. EXEC SQL INCLUDE V END-EXEC. EXEC SQL",
+    "       INCLUDE C END-EXEC.",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY B1.",
+    "           DISPLAY C1.",
+    "           GOBACK.",
+    ""
+   ],
+   "C.cpy": [
+    "       01 C1 PIC X(3) VALUE \"CCC\".",
+    ""
+   ],
+   "V.cpy": [
+    "       01 B1 PIC X(3) VALUE \"BBB\".",
+    ""
+   ]
+  },
+  "told": "Missing SQL include file NO",
+  "not": [
+   "B1 is not defined",
+   "INCLUDE BV",
+   "INCLUDE V",
+   "INCLUDE C",
+   "C1 is not defined"
+  ]
+ },
+ {
+  "id": "PCS-021a",
+  "page": "Oracle Pro*COBOL Programmer's Guide 26, p. 41, p. 54",
+  "state": "holds",
+  "options": [
+   "--sql",
+   "oracle"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       EXEC SQL INCLUDE RC END-EXEC.",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY B1.",
+    "           GOBACK.",
+    ""
+   ],
+   "RC.cpy": [
+    "       EXEC SQL INCLUDE RC END-EXEC. EXEC SQL INCLUDE BV END-EXEC.",
+    ""
+   ],
+   "BV.cpy": [
+    "       01 B1 PIC X(3) VALUE \"BBB\".",
+    ""
+   ]
+  },
+  "told": "Recursive inclusion of SQL include file",
+  "not": [
+   "B1 is not defined",
+   "INCLUDE BV",
+   "INCLUDE V",
+   "INCLUDE C"
+  ]
+ },
+ {
+  "id": "PCS-021b",
+  "page": "Oracle Pro*COBOL Programmer's Guide 26, p. 41, p. 54",
+  "state": "holds",
+  "options": [
+   "--sql",
+   "oracle"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       EXEC SQL INCLUDE SQLDA END-EXEC. EXEC SQL INCLUDE BV END-EXEC.",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY B1.",
+    "           GOBACK.",
+    ""
+   ],
+   "BV.cpy": [
+    "       01 B1 PIC X(3) VALUE \"BBB\".",
+    ""
+   ]
+  },
+  "told": "Missing SQL include file SQLDA",
+  "not": [
+   "B1 is not defined",
+   "INCLUDE BV",
+   "INCLUDE V",
+   "INCLUDE C"
+  ]
+ },
+ {
+  "id": "PCS-022a",
+  "page": "Oracle Pro*COBOL Programmer's Guide 26, p. 41, p. 54",
+  "state": "holds",
+  "options": [
+   "--sql",
+   "oracle"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       EXEC SQL INCLUDE A B END-EXEC.",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY \"x\".",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "told": "Could not parse EXEC SQL INCLUDE A B END-EXEC"
+ },
+ {
+  "id": "PCS-022b",
+  "page": "Oracle Pro*COBOL Programmer's Guide 26, p. 41, p. 54",
+  "state": "holds",
+  "options": [
+   "--sql",
+   "oracle"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       EXEC SQL INCLUDE A B END-EXEC. EXEC SQL INCLUDE BV END-EXEC.",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY B1.",
+    "           GOBACK.",
+    ""
+   ],
+   "BV.cpy": [
+    "       01 B1 PIC X(3) VALUE \"BBB\".",
+    ""
+   ]
+  },
+  "told": "Could not parse EXEC SQL INCLUDE A B END-EXEC",
+  "not": [
+   "B1 is not defined",
+   "INCLUDE BV",
+   "INCLUDE V",
+   "INCLUDE C"
+  ]
+ },
+ {
+  "id": "PCS-022c",
+  "page": "Oracle Pro*COBOL Programmer's Guide 26, p. 41, p. 54",
+  "state": "holds",
+  "options": [
+   "--sql",
+   "openesql"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       EXEC SQL INCLUDE A B END-EXEC. EXEC SQL INCLUDE BV END-EXEC.",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY B1.",
+    "           GOBACK.",
+    ""
+   ],
+   "BV.cpy": [
+    "       01 B1 PIC X(3) VALUE \"BBB\".",
+    ""
+   ]
+  },
+  "told": "Could not parse EXEC SQL INCLUDE A B END-EXEC",
+  "not": [
+   "B1 is not defined",
+   "INCLUDE BV",
+   "INCLUDE V",
+   "INCLUDE C"
+  ]
+ },
+ {
+  "id": "PCS-023",
+  "page": "Oracle Pro*COBOL Programmer's Guide 26, p. 41, p. 54",
+  "state": "holds",
+  "options": [
+   "--sql",
+   "oracle"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       EXEC SQL INCLUDE NO END-EXEC",
+    "       . EXEC SQL INCLUDE BV END-EXEC.",
+    "       01 A1 REDEFINES B1 PIC X(3).",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY A1.",
+    "           GOBACK.",
+    ""
+   ],
+   "BV.cpy": [
+    "       01 B1 PIC X(3) VALUE \"BBB\".",
+    ""
+   ]
+  },
+  "told": "Missing SQL include file NO",
+  "not": [
+   "A1",
+   "B1"
+  ]
+ },
+ {
+  "id": "PCS-024a",
+  "page": "Oracle Pro*COBOL Programmer's Guide 26, p. 41, p. 54",
+  "state": "holds",
+  "options": [
+   "--sql",
+   "oracle"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       EXEC SQL INCLUDE NO END-EXEC. COPY BV.",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY B1.",
+    "           GOBACK.",
+    ""
+   ],
+   "BV.cpy": [
+    "       01 B1 PIC X(3) VALUE \"BBB\".",
+    ""
+   ]
+  },
+  "told": "Missing SQL include file NO",
+  "not": [
+   "B1 is not defined",
+   "COPY BV"
+  ]
+ },
+ {
+  "id": "PCS-024b",
+  "page": "Oracle Pro*COBOL Programmer's Guide 26, p. 41, p. 54",
+  "state": "holds",
+  "options": [
+   "--sql",
+   "oracle"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       EXEC SQL INCLUDE NO END-EXEC.",
+    "       EXEC SQL INCLUDE BV END-EXEC. 01 D1 PIC X.",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY B1.",
+    "           DISPLAY D1.",
+    "           GOBACK.",
+    ""
+   ],
+   "BV.cpy": [
+    "       01 B1 PIC X(3) VALUE \"BBB\".",
+    ""
+   ]
+  },
+  "told": "Missing SQL include file NO",
+  "not": [
+   "B1 is not defined",
+   "INCLUDE BV",
+   "INCLUDE V",
+   "INCLUDE C",
+   "D1"
+  ]
  }
 ]

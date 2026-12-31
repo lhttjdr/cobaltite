@@ -905,6 +905,19 @@ impl Dialect {
         }
     }
 
+    /// Whether REPLACE ends with the separately compiled program in which it stands, by a page of the dialect: Micro Focus (HRLHLHCOMP03),
+    /// IBM (Enterprise COBOL 6.4 Language Reference, p. 700), the standard of 1985 (X3.23-1985, XII-6), Fujitsu (B1WD-3477-04, p. 434),
+    /// RM/COBOL (8.0 Language Reference, p. 1-41), ACUCOBOL-GT (8.1.3 Reference Manual, p. 2-24), NonStop (HPE COBOL Manual for TNS/E and
+    /// TNS/X, p. 533). Otherwise it holds up to the end of the source: the standard from 2002 on (N4561, 7.2.3, rule 5) and cobc 3.2
+    /// (measured); so too where the pages contradict each other (ILE COBOL 7.5 Language Reference, pp. 18 and 562) or none is here (Hitachi).
+    pub fn replace_ends_with_unit(&self) -> bool {
+        match self.name {
+            "MF" | "IBM" | "FUJITSU" | "RM" | "ACU" | "TANDEM" => true,
+            "ISO" => self.version == Some("1985"),
+            _ => false,
+        }
+    }
+
     /// Where a debugging line can stand: "only after the OBJECT-COMPUTER paragraph" (HRLHLHDEBU01S004 of Enterprise Developer 2.1;
     /// Enterprise COBOL 6.5 Language Reference, PDF page 150; X3.23-1985, VI-141; B1WD-3442-06, PDF page 60), or no page tells.
     pub fn debugging_place(&self) -> DebuggingPlace {
