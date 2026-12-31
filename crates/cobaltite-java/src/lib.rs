@@ -768,6 +768,10 @@ fn translate_into(models: &[&sem::Model], lowerings: Vec<Lowering>, options: Opt
         let mut classes = inner.remove(&t.id).unwrap_or_default();
         classes.reverse();
         let body = [declarations.0, procedures, declarations.1, classes.concat()].concat();
+        if t.id == 0 && world.calls_only_itself && matches!(t.ir.unit, ir::Unit::Program) {
+            let text = format!("{} calls itself, so its class has no main and cannot start a run; start it by a program which calls it", t.ir.name.to_uppercase());
+            t.notes.extend(t.refused(&text));
+        }
         notes_inside.append(&mut t.notes);
         match t.program.parent {
             Some(outer) => {

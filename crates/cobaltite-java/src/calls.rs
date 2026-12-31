@@ -67,6 +67,8 @@ pub(crate) struct World<'a> {
     pub parents: Vec<Option<usize>>,
     pub classes: Vec<String>,
     called: HashSet<usize>,
+    /// The first program is called by itself and by no other, so that its class has no `main` for that reason alone.
+    pub calls_only_itself: bool,
     /// As programs find them, see `ProgramNames::defined`.
     names: Vec<String>,
     /// Programs of IBM which are not in others and are called with a literal and NODYNAM:
@@ -217,6 +219,7 @@ impl<'a> World<'a> {
         direct.iter_mut().zip(&by_item).for_each(|(d, more)| d.extend(more));
         out.by_item = by_item;
         out.called = direct.iter().flatten().copied().collect();
+        out.calls_only_itself = direct.first().is_some_and(|d| d.contains(&0)) && direct.iter().skip(1).all(|d| !d.contains(&0));
         // [MF] GIVING of GOBACK or EXIT PROGRAM sets the RETURN-CODE of a program whose CALL has no GIVING (HRLHLHPDF804), and
         // so what the system gets, also where no program names it.
         let gets_area = |i: usize| {

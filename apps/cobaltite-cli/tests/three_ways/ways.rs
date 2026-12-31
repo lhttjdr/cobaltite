@@ -453,7 +453,12 @@ impl Kit {
         }
         let made = output(command("java").args(["-o", "../classes"]).args(case.names()), &here.join("java"), None);
         let is_refused = made.as_ref().is_some_and(|m| m.status.code() == Some(1) && !is_broken(&m.stderr));
-        if !(not_run && is_refused) && result.is_made("java", made.as_ref()) {
+        // The note of a program which only itself calls: its class has no `main`, so there is nothing to start. As a refusal, for `not_yet.tsv`.
+        let no_main = made.as_ref().map(|m| String::from_utf8_lossy(&m.stderr).into_owned()).and_then(|e| e.lines().find(|l| l.contains(": note: ") && l.contains(NO_MAIN)).map(String::from));
+        if let Some(note) = no_main.filter(|_| !not_run) {
+            result.outcome.refused.push(("java".to_string(), without_position(&note).to_string()));
+            result.outcome.silent.push("java".to_string());
+        } else if !(not_run && is_refused) && result.is_made("java", made.as_ref()) {
             if not_run {
                 result.accepts();
             } else {
@@ -593,6 +598,9 @@ impl<'a> Found<'a> {
         self.tell("java", "takes what run refuses", "");
     }
 }
+
+/// Words of the note of `cobaltite java` on a class which cannot start a run.
+const NO_MAIN: &str = "its class has no main and cannot start a run";
 
 /// The `<file>:<line>:<column>` before a message, if there is one, and the message.
 pub fn position(message: &str) -> (Option<&str>, &str) {
