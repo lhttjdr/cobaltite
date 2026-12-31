@@ -8,7 +8,7 @@ refusal	P4: calls-2064-occurs and -address: refused in the words of before	apps/
 claim	P5: a change of the longer record stops too, before it changes anything: calls-2050-move, calls-2063-string, -initialize, -inspect	apps/cobaltite-cli/tests/chain_values_cases.txt
 claim	P8: the guide says that the remedy for a number holds for a longer operand too, and that of characters where P was JUSTIFIED: calls-2059-remedy-long, -remedy-all, calls-2054-justified	docs/using/calls.md, apps/cobaltite-cli/tests/chain_values_cases.txt
 claim	P9: digits, not bytes: calls-2062-digits, -separate, -comp	apps/cobaltite-cli/tests/chain_values_cases.txt
-claim	P10: the length is that of the last CHAIN: calls-2061-again-shorter and -again-longer	apps/cobaltite-cli/tests/chain_values_cases.txt
+claim	P10: the length is that of the last CHAIN: calls-2061-again-shorter and -again-longer (stops at Q(1:6); shows Q(1:8))	apps/cobaltite-cli/tests/chain_values_cases.txt
 when	no added work without such a record: @chainlens stays a constant and nothing is stored unless is_under_longer_record holds for the target; Value::most is None then	crates/cobaltite-llvm/src/emit.rs
 told	P3: calls.md in both tables and a section with the rule first, other-results.md, in en, zh, ja; INVOKE in the table of design/calls.md; check tells such a stop as little as after a CALL (check_for.rs says so)	docs/using/calls.md, docs/using/other-results.md, design/calls.md
 control	most dropped: calls-2060; the lower bound: calls-2061-short-part; the upper one: calls-2061-long-part; the condition on the kinds: calls-2062-9 and -justified; the store of @chainlens: calls-2061-again	apps/cobaltite-cli/tests/chain_values_cases.txt

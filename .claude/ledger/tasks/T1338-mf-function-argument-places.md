@@ -3,13 +3,13 @@ id: T1338
 title: "MF user functions: arguments from LINKAGE, FILE SECTION, EXTERNAL and GLOBAL items, and groups as parameters and arguments"
 short: "MF 自定义函数：参数可取自 LINKAGE、文件记录等，也可是组项"
 state: running
-updated: 2027-01-01 01:01
+updated: 2027-01-01 06:01
 priority: high
 size: L
 estimate_h: 6
 owner: internal-designer
 worktree: koopa-rs-t1338
-branch:
+branch: t1338
 parent: T1143
 depends: [T1144]
 after: [T1339]
@@ -39,8 +39,10 @@ Slices 3 and 4 of studies/T1143.md, which no task had. `F (X)` is refused today 
 - Ground: main with T1144 (delivery 308). Run, compiled, check, guide in three languages; Java refuses a source with a function until T1294.
 
 ## Log
+- 2027-01-01 06:01 internal-designer: read study, points, page and code of T1339 at 897ee3514. Rule 3 of T1339 has no owners any more, so traps 2 and 6 of the study fall away (nothing of kept_links is left). Throwaway tree for trials in ~/.cobaltite/scratch-moved/t1338-design.
 
 ## Time
+- 2027-01-01 05:57 → (open) internal-designer
 
 ## Result
 

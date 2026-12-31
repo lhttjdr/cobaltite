@@ -1079,3 +1079,5 @@ batch	task	first review	cause of each return
 309	T1276	return	code rules-reviewer: df248b251 returned for one sentence and a row of two programs (reported to the PM, not at the gate)
 311	T1390	return	design design-reviewer: a fourth kind of program stops (sections in area A behind AUTHOR) though "only three kinds"; a stop with a row for one dialect only; pages of stops missing for IBM, ISO, GC
 311	T1306	return	design design-reviewer: COPY in an IBM/GnuCOBOL comment-entry held for a statement, cited with a Micro Focus page (wrong page; rule taken from the code)
+311	T1391	return	unit test-reviewer: a test shows only 5 of the 8 bytes it is about, and would stay green if they were lost; code right
+311	T1390	return	design design-reviewer: a rule taken from its page without the page of the differences (DOSVS); the message of a stop does not say why; a page number of ISO wrong

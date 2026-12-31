@@ -34,6 +34,8 @@ Tree d4d4ac57ce (4a837c29aa, with 11a1bf9f16). Ended 04:21: `pm_green=no`, for `
 | Loop on new memory: `run`, compiled, Java | 2.629, 3.214, 2.660 | 2.242, 3.159, 2.632 | -14.7 %, -1.7 %, -1.1 % |
 
 Instructions for 100,000 rounds, compiled: 1,678.2 and 1,677.2 million; on new memory 2,326.2 and 2,325.1 million. 308 had +0.2 % for `check`, so a member of 309 brings the rest. Which one is being measured.
+
+- **i-0c481a7f32b22decf free** (06:02): nothing of b309 runs there; all logs are fetched. The search for the cause of the slower `check` runs on i-0b74826e1c6f1a9c7.
 <!-- /full -->
 
 Tip cff06291ed (batch309, `/home/demo/Workspaces/koopa-rs-b309`), 2027-01-01 03:10. Logs: `it/logs/B309-it/tip/`, each named by the commit it ran on.

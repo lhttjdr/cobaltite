@@ -13,3 +13,4 @@ Tip e2476ef2b1 (batch310, `/home/demo/Workspaces/koopa-rs-b310`): all members, a
 | 457, the cases of 308 | 245 of 245 | e2476ef2b1 |
 | 458, results of run | 3366 changed, the bound; each has its task | e2476ef2b1 |
 | `docs_contents`, `manual_pages`, `design_cases` | green | e2476ef2b1 |
+| `precheck.sh --no-tests --batch main`; results of run the same program by program as on the trial tree | exit 0 | e2476ef2b1 |
