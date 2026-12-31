@@ -1,0 +1,2322 @@
+=== ukc-135 A parameter goes on through two programs, and the third describes more of the record than READ gave (Enterprise COBOL 6.4 Language Reference, pp. 320 and 429)
+--- status 3 dialect IBM compiled yes java yes
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select F assign to "f.dat" file status S.
+data division.
+file section.
+fd F record varying from 1 to 6.
+01 R.
+   05 R1 pic x(3).
+   05 R2 pic x(3).
+01 R3 pic x(3).
+01 RS pic xx.
+01 R4 pic x(4).
+01 R5 pic x(5).
+working-storage section.
+01 S pic xx.
+01 N pic 9 value 0.
+01 NM pic x(8) value "SUB".
+procedure division.
+open output F
+move "GHI" to R3 write R3
+close F
+open input F
+move all "-" to R
+read F
+call "SUB" using R1
+goback.
+end program M.
+identification division.
+program-id. SUB.
+data division.
+linkage section.
+01 A pic x(3).
+procedure division using A.
+display "SUB " A "|"
+call "SUB2" using A
+goback.
+end program SUB.
+identification division.
+program-id. SUB2.
+data division.
+linkage section.
+01 A pic x(3).
+procedure division using A.
+display "SUB2 " A "|"
+call "SUB3" using A
+goback.
+end program SUB2.
+identification division.
+program-id. SUB3.
+data division.
+linkage section.
+01 A pic x(6).
+procedure division using A.
+display "IN"
+goback.
+end program SUB3.
+--- out
+SUB GHI|
+SUB2 GHI|
+--- told
+what is after A in its record is used by SUB3, whose parameter A is longer, but READ left it undefined, as the record of F was shorter
+=== ukc-136 A parameter passed on to a longer one, with the rest filled after the READ (Enterprise COBOL 6.4 Language Reference, pp. 320 and 429)
+--- status 0 dialect IBM compiled yes java yes
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select F assign to "f.dat" file status S.
+data division.
+file section.
+fd F record varying from 1 to 6.
+01 R.
+   05 R1 pic x(3).
+   05 R2 pic x(3).
+01 R3 pic x(3).
+01 RS pic xx.
+01 R4 pic x(4).
+01 R5 pic x(5).
+working-storage section.
+01 S pic xx.
+01 N pic 9 value 0.
+01 NM pic x(8) value "SUB".
+procedure division.
+open output F
+move "GHI" to R3 write R3
+close F
+open input F
+move all "-" to R
+read F
+move spaces to R2
+call "SUB" using R1
+display "BACK " R "|"
+goback.
+end program M.
+identification division.
+program-id. SUB.
+data division.
+linkage section.
+01 A pic x(3).
+procedure division using A.
+display "SUB " A "|"
+call "SUB2" using A
+goback.
+end program SUB.
+identification division.
+program-id. SUB2.
+data division.
+linkage section.
+01 A pic x(6).
+procedure division using A.
+display "IN"
+goback.
+end program SUB2.
+--- out
+SUB GHI|
+IN
+BACK GHI   |
+=== ukc-137 R(1:N) with N = 2 for a parameter of 3: the program called has the storage behind the two characters (Enterprise COBOL 6.4 Language Reference, p. 320)
+--- status 0 dialect IBM compiled yes java yes
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select F assign to "f.dat" file status S.
+data division.
+file section.
+fd F record varying from 1 to 6.
+01 R.
+   05 R1 pic x(3).
+   05 R2 pic x(3).
+01 R3 pic x(3).
+01 RS pic xx.
+01 R4 pic x(4).
+01 R5 pic x(5).
+working-storage section.
+01 S pic xx.
+01 N pic 9 value 0.
+01 NM pic x(8) value "SUB".
+procedure division.
+open output F
+move "GHIJKL" to R write R
+close F
+open input F
+move all "-" to R
+read F
+move 2 to N
+call "SUB" using R(1:N)
+goback.
+end program M.
+identification division.
+program-id. SUB.
+data division.
+linkage section.
+01 A pic x(3).
+procedure division using A.
+display "SUB " A "|"
+goback.
+end program SUB.
+--- out
+SUB GHI|
+=== ukc-138 R(1:N) with N = 2 for a parameter of 3, a record of 3 (Enterprise COBOL 6.4 Language Reference, p. 429)
+--- status 0 dialect IBM compiled yes java yes
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select F assign to "f.dat" file status S.
+data division.
+file section.
+fd F record varying from 1 to 6.
+01 R.
+   05 R1 pic x(3).
+   05 R2 pic x(3).
+01 R3 pic x(3).
+01 RS pic xx.
+01 R4 pic x(4).
+01 R5 pic x(5).
+working-storage section.
+01 S pic xx.
+01 N pic 9 value 0.
+01 NM pic x(8) value "SUB".
+procedure division.
+open output F
+move "GHI" to R3 write R3
+close F
+open input F
+move all "-" to R
+read F
+move 2 to N
+call "SUB" using R(1:N)
+goback.
+end program M.
+identification division.
+program-id. SUB.
+data division.
+linkage section.
+01 A pic x(3).
+procedure division using A.
+display "SUB " A "|"
+goback.
+end program SUB.
+--- out
+SUB GHI|
+=== ukc-139 R(1:N) with N = 2 for a parameter of 3, a record of 2 (Enterprise COBOL 6.4 Language Reference, pp. 320 and 429)
+--- status 3 dialect IBM compiled yes java yes
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select F assign to "f.dat" file status S.
+data division.
+file section.
+fd F record varying from 1 to 6.
+01 R.
+   05 R1 pic x(3).
+   05 R2 pic x(3).
+01 R3 pic x(3).
+01 RS pic xx.
+01 R4 pic x(4).
+01 R5 pic x(5).
+working-storage section.
+01 S pic xx.
+01 N pic 9 value 0.
+01 NM pic x(8) value "SUB".
+procedure division.
+open output F
+move "GH" to RS write RS
+close F
+open input F
+move all "-" to R
+read F
+move 2 to N
+call "SUB" using R(1:N)
+goback.
+end program M.
+identification division.
+program-id. SUB.
+data division.
+linkage section.
+01 A pic x(3).
+procedure division using A.
+display "SUB " A "|"
+goback.
+end program SUB.
+--- out
+--- told
+what is after R in its record is used by SUB, whose parameter A is longer, but READ left it undefined, as the record of F was shorter
+=== ukc-140 A(1:N) of a parameter with N = 1 for a parameter of 2 (Enterprise COBOL 6.4 Language Reference, p. 320)
+--- status 0 dialect IBM compiled yes java yes
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select F assign to "f.dat" file status S.
+data division.
+file section.
+fd F record varying from 1 to 6.
+01 R.
+   05 R1 pic x(3).
+   05 R2 pic x(3).
+01 R3 pic x(3).
+01 RS pic xx.
+01 R4 pic x(4).
+01 R5 pic x(5).
+working-storage section.
+01 S pic xx.
+01 N pic 9 value 0.
+01 NM pic x(8) value "SUB".
+procedure division.
+open output F
+move "GHIJKL" to R write R
+close F
+open input F
+move all "-" to R
+read F
+call "SUB" using R1
+goback.
+end program M.
+identification division.
+program-id. SUB.
+data division.
+working-storage section.
+01 N pic 9.
+linkage section.
+01 A pic x(3).
+procedure division using A.
+move 1 to N
+call "SUB2" using A(1:N)
+goback.
+end program SUB.
+identification division.
+program-id. SUB2.
+data division.
+linkage section.
+01 A pic xx.
+procedure division using A.
+display "SUB2 " A "|"
+goback.
+end program SUB2.
+--- out
+SUB2 GH|
+=== ukc-141 A parameter passed on by a name in an item to a longer one (Enterprise COBOL 6.4 Language Reference, p. 320)
+--- status 3 dialect IBM compiled yes java yes
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select F assign to "f.dat" file status S.
+data division.
+file section.
+fd F record varying from 1 to 6.
+01 R.
+   05 R1 pic x(3).
+   05 R2 pic x(3).
+01 R3 pic x(3).
+01 RS pic xx.
+01 R4 pic x(4).
+01 R5 pic x(5).
+working-storage section.
+01 S pic xx.
+01 N pic 9 value 0.
+01 NM pic x(8) value "SUB".
+procedure division.
+open output F
+move "GHI" to R3 write R3
+close F
+open input F
+move all "-" to R
+read F
+call "SUB" using R1
+goback.
+end program M.
+identification division.
+program-id. SUB.
+data division.
+working-storage section.
+01 NM pic x(8).
+linkage section.
+01 A pic x(3).
+procedure division using A.
+display "SUB " A "|"
+move "SUB2" to NM
+call NM using A
+goback.
+end program SUB.
+identification division.
+program-id. SUB2.
+data division.
+linkage section.
+01 A pic x(6).
+procedure division using A.
+display "IN"
+goback.
+end program SUB2.
+--- out
+SUB GHI|
+--- told
+what is after A in its record is used by SUB2, whose parameter A is longer, but READ left it undefined, as the record of F was shorter
+=== ukc-142-full A group with a number as the parameter which is passed on, a record of 6 (Enterprise COBOL 6.4 Language Reference, pp. 320 and 429)
+--- status 0 dialect IBM compiled yes java yes
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select F assign to "f.dat" file status S.
+data division.
+file section.
+fd F record varying from 1 to 6.
+01 R.
+   05 R1 pic x(3).
+   05 R2 pic x(3).
+01 R3 pic x(3).
+01 RS pic xx.
+01 R4 pic x(4).
+01 R5 pic x(5).
+working-storage section.
+01 S pic xx.
+01 N pic 9 value 0.
+01 NM pic x(8) value "SUB".
+procedure division.
+open output F
+move "G12JKL" to R write R
+close F
+open input F
+move all "-" to R
+read F
+call "SUB" using R1
+goback.
+end program M.
+identification division.
+program-id. SUB.
+data division.
+linkage section.
+01 A.
+   05 AX pic x.
+   05 AN pic 99.
+procedure division using A.
+display "SUB " AX AN "|"
+call "SUB2" using A
+goback.
+end program SUB.
+identification division.
+program-id. SUB2.
+data division.
+linkage section.
+01 A pic x(6).
+procedure division using A.
+display "IN"
+goback.
+end program SUB2.
+--- out
+SUB G12|
+IN
+=== ukc-142-short A group with a number as the parameter which is passed on, a record of 3 (Enterprise COBOL 6.4 Language Reference, pp. 320 and 429)
+--- status 3 dialect IBM compiled yes java yes
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select F assign to "f.dat" file status S.
+data division.
+file section.
+fd F record varying from 1 to 6.
+01 R.
+   05 R1 pic x(3).
+   05 R2 pic x(3).
+01 R3 pic x(3).
+01 RS pic xx.
+01 R4 pic x(4).
+01 R5 pic x(5).
+working-storage section.
+01 S pic xx.
+01 N pic 9 value 0.
+01 NM pic x(8) value "SUB".
+procedure division.
+open output F
+move "G12" to R3 write R3
+close F
+open input F
+move all "-" to R
+read F
+call "SUB" using R1
+goback.
+end program M.
+identification division.
+program-id. SUB.
+data division.
+linkage section.
+01 A.
+   05 AX pic x.
+   05 AN pic 99.
+procedure division using A.
+display "SUB " AX AN "|"
+call "SUB2" using A
+goback.
+end program SUB.
+identification division.
+program-id. SUB2.
+data division.
+linkage section.
+01 A pic x(6).
+procedure division using A.
+display "IN"
+goback.
+end program SUB2.
+--- out
+SUB G12|
+--- told
+what is after A in its record is used by SUB2, whose parameter A is longer, but READ left it undefined, as the record of F was shorter
+=== ukc-143 SAME RECORD AREA: the record which ends the area is that of the other file (Enterprise COBOL 6.4 Language Reference, p. 429)
+--- status 3 dialect IBM compiled yes java yes
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select F assign to "f.dat" file status S.
+select G assign to "g.dat" file status S.
+i-o-control.
+same record area for F G.
+data division.
+file section.
+fd F record varying from 1 to 6.
+01 R.
+   05 R1 pic x(3).
+   05 R2 pic x(3).
+01 R3 pic x(3).
+01 RS pic xx.
+01 R4 pic x(4).
+01 R5 pic x(5).
+fd G.
+01 GR pic x(9).
+working-storage section.
+01 S pic xx.
+01 N pic 9 value 0.
+01 NM pic x(8) value "SUB".
+procedure division.
+open output F
+move "GHI" to R3 write R3
+close F
+open input F
+move all "-" to R
+read F
+call "SUB" using R1
+goback.
+end program M.
+identification division.
+program-id. SUB.
+data division.
+linkage section.
+01 A pic x(9).
+procedure division using A.
+display "IN"
+goback.
+end program SUB.
+--- out
+--- told
+what is after R1 in its record is used by SUB, whose parameter A is longer, but READ left it undefined, as the record of F was shorter
+=== ukc-144 W(1:N) of WORKING-STORAGE in a run with such a file: Java passes a space for the third byte (Enterprise COBOL 6.4 Language Reference, p. 320)
+--- status 0 dialect IBM compiled yes java wrong
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select F assign to "f.dat" file status S.
+data division.
+file section.
+fd F record varying from 1 to 6.
+01 R.
+   05 R1 pic x(3).
+   05 R2 pic x(3).
+01 R3 pic x(3).
+01 RS pic xx.
+01 R4 pic x(4).
+01 R5 pic x(5).
+working-storage section.
+01 S pic xx.
+01 N pic 9 value 0.
+01 NM pic x(8) value "SUB".
+01 W pic x(6) value "XYZUVW".
+procedure division.
+open output F
+move "GHIJKL" to R write R
+close F
+open input F
+move all "-" to R
+read F
+move 2 to N
+call "SUB" using W(1:N)
+goback.
+end program M.
+identification division.
+program-id. SUB.
+data division.
+linkage section.
+01 A pic x(3).
+procedure division using A.
+display "SUB " A "|"
+goback.
+end program SUB.
+--- out
+SUB XYZ|
+=== ukc-145 A(1:N) of a parameter in a run without such a file: Java passes a space for the second byte (Enterprise COBOL 6.4 Language Reference, p. 320)
+--- status 0 dialect IBM compiled yes java wrong
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 W pic x(3) value "XYZ".
+procedure division.
+call "SUB" using W
+goback.
+end program M.
+identification division.
+program-id. SUB.
+data division.
+working-storage section.
+01 N pic 9.
+linkage section.
+01 A pic x(3).
+procedure division using A.
+move 1 to N
+call "SUB2" using A(1:N)
+goback.
+end program SUB.
+identification division.
+program-id. SUB2.
+data division.
+linkage section.
+01 A pic xx.
+procedure division using A.
+display "SUB2 " A "|"
+goback.
+end program SUB2.
+--- out
+SUB2 XY|
+=== ukc-146 A binary parameter which is passed on and changed, the item in WORKING-STORAGE (Enterprise COBOL 6.4 Language Reference, p. 320)
+--- status 0 dialect IBM compiled yes java yes
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select F assign to "f.dat" file status S.
+data division.
+file section.
+fd F record varying from 1 to 6.
+01 R.
+   05 R1 pic x(3).
+   05 R2 pic x(3).
+01 R3 pic x(3).
+01 RS pic xx.
+01 R4 pic x(4).
+01 R5 pic x(5).
+working-storage section.
+01 S pic xx.
+01 N pic 9 value 0.
+01 NM pic x(8) value "SUB".
+01 C pic s9(4) comp value 7.
+01 E pic +9(4).
+procedure division.
+open output F
+move "GHI" to R3 write R3
+close F
+open input F
+move all "-" to R
+read F
+call "SUB" using C
+move C to E
+display "BACK " E "|"
+goback.
+end program M.
+identification division.
+program-id. SUB.
+data division.
+working-storage section.
+01 E pic +9(4).
+linkage section.
+01 A pic s9(4) comp.
+procedure division using A.
+move A to E
+display "SUB " E "|"
+call "SUB2" using A
+goback.
+end program SUB.
+identification division.
+program-id. SUB2.
+data division.
+working-storage section.
+01 E pic +9(4).
+linkage section.
+01 A pic s9(4) comp.
+procedure division using A.
+move A to E
+display "SUB2 " E "|"
+add 1 to A
+goback.
+end program SUB2.
+--- out
+SUB +0007|
+SUB2 +0007|
+BACK +0008|
+=== ukc-147 R(5:N) with N = 2 for a parameter of 3, of which only two bytes are used, a record of 6 (Enterprise COBOL 6.4 Language Reference, p. 320)
+--- status 0 dialect IBM compiled yes java yes
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select F assign to "f.dat" file status S.
+data division.
+file section.
+fd F record varying from 1 to 6.
+01 R.
+   05 R1 pic x(3).
+   05 R2 pic x(3).
+01 R3 pic x(3).
+01 RS pic xx.
+01 R4 pic x(4).
+01 R5 pic x(5).
+working-storage section.
+01 S pic xx.
+01 N pic 9 value 0.
+01 NM pic x(8) value "SUB".
+procedure division.
+open output F
+move "GHIJKL" to R write R
+close F
+open input F
+move all "-" to R
+read F
+move 2 to N
+call "SUB" using R(5:N)
+goback.
+end program M.
+identification division.
+program-id. SUB.
+data division.
+linkage section.
+01 A pic x(3).
+procedure division using A.
+display "SUB " A(1:2) "|"
+goback.
+end program SUB.
+--- out
+SUB KL|
+=== ukc-148 A level 66 of WORKING-STORAGE for a parameter which is passed on to a longer one (Enterprise COBOL 6.4 Language Reference, p. 320)
+--- status 0 dialect IBM compiled yes java yes
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select F assign to "f.dat" file status S.
+data division.
+file section.
+fd F record varying from 1 to 6.
+01 R.
+   05 R1 pic x(3).
+   05 R2 pic x(3).
+01 R3 pic x(3).
+01 RS pic xx.
+01 R4 pic x(4).
+01 R5 pic x(5).
+working-storage section.
+01 S pic xx.
+01 N pic 9 value 0.
+01 NM pic x(8) value "SUB".
+01 W.
+   05 WA pic x.
+   05 WB pic xx.
+   05 WC pic x(3).
+66 V renames WA thru WB.
+procedure division.
+open output F
+move "GHI" to R3 write R3
+close F
+open input F
+move all "-" to R
+read F
+move "XYZUVW" to W
+call "SUB" using V
+goback.
+end program M.
+identification division.
+program-id. SUB.
+data division.
+linkage section.
+01 A pic x(3).
+procedure division using A.
+display "SUB " A "|"
+call "SUB2" using A
+goback.
+end program SUB.
+identification division.
+program-id. SUB2.
+data division.
+linkage section.
+01 A pic x(6).
+procedure division using A.
+display "IN"
+goback.
+end program SUB2.
+--- out
+SUB XYZ|
+IN
+=== ukc-149 R(1:N) which the program called changes (Enterprise COBOL 6.4 Language Reference, p. 320)
+--- status 0 dialect IBM compiled yes java no
+--- not yet not supported in Java: CALL with a part of R, which the program changes
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select F assign to "f.dat" file status S.
+data division.
+file section.
+fd F record varying from 1 to 6.
+01 R.
+   05 R1 pic x(3).
+   05 R2 pic x(3).
+01 R3 pic x(3).
+01 RS pic xx.
+01 R4 pic x(4).
+01 R5 pic x(5).
+working-storage section.
+01 S pic xx.
+01 N pic 9 value 0.
+01 NM pic x(8) value "SUB".
+procedure division.
+open output F
+move "GHIJKL" to R write R
+close F
+open input F
+move all "-" to R
+read F
+move 2 to N
+call "SUB" using R(1:N)
+display "BACK " R "|"
+goback.
+end program M.
+identification division.
+program-id. SUB.
+data division.
+linkage section.
+01 A pic x(3).
+procedure division using A.
+move "XYZ" to A
+display "SUB " A "|"
+goback.
+end program SUB.
+--- out
+SUB XYZ|
+BACK XYZJKL|
+=== ukc-150 R(1:N) with N = 0 (Enterprise COBOL 6.4 Language Reference, p. 75)
+--- status 3 dialect IBM compiled yes java yes
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select F assign to "f.dat" file status S.
+data division.
+file section.
+fd F record varying from 1 to 6.
+01 R.
+   05 R1 pic x(3).
+   05 R2 pic x(3).
+01 R3 pic x(3).
+01 RS pic xx.
+01 R4 pic x(4).
+01 R5 pic x(5).
+working-storage section.
+01 S pic xx.
+01 N pic 9 value 0.
+01 NM pic x(8) value "SUB".
+procedure division.
+open output F
+move "GHIJKL" to R write R
+close F
+open input F
+move all "-" to R
+read F
+display "BEFORE"
+call "SUB" using R(1:N)
+goback.
+end program M.
+identification division.
+program-id. SUB.
+data division.
+linkage section.
+01 A pic x(3).
+procedure division using A.
+display "SUB " A "|"
+goback.
+end program SUB.
+--- out
+BEFORE
+--- told
+R(1:0) is not within its 6 characters
+=== ukc-151 R(N:J) with N = 0 (Enterprise COBOL 6.4 Language Reference, p. 75)
+--- status 3 dialect IBM compiled yes java yes
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select F assign to "f.dat" file status S.
+data division.
+file section.
+fd F record varying from 1 to 6.
+01 R.
+   05 R1 pic x(3).
+   05 R2 pic x(3).
+01 R3 pic x(3).
+01 RS pic xx.
+01 R4 pic x(4).
+01 R5 pic x(5).
+working-storage section.
+01 S pic xx.
+01 N pic 9 value 0.
+01 NM pic x(8) value "SUB".
+01 J pic 9 value 0.
+procedure division.
+open output F
+move "GHIJKL" to R write R
+close F
+open input F
+move all "-" to R
+read F
+move 2 to J
+display "BEFORE"
+call "SUB" using R(N:J)
+goback.
+end program M.
+identification division.
+program-id. SUB.
+data division.
+linkage section.
+01 A pic x(3).
+procedure division using A.
+display "SUB " A "|"
+goback.
+end program SUB.
+--- out
+BEFORE
+--- told
+R(0:2) is not within its 6 characters
+=== ukc-152 The program with the file is called again and reads a shorter record while its parameter is still held (Enterprise COBOL 6.4 Language Reference, p. 429)
+--- status 3 dialect IBM compiled yes java yes
+identification division.
+program-id. M.
+procedure division.
+call "OWNER"
+goback.
+end program M.
+identification division.
+program-id. OWNER recursive.
+environment division.
+input-output section.
+file-control.
+select F assign to "f.dat" file status S.
+data division.
+file section.
+fd F record varying from 1 to 6.
+01 R.
+   05 R1 pic x(3).
+   05 R2 pic x(3).
+01 R3 pic x(3).
+01 RS pic xx.
+01 R4 pic x(4).
+01 R5 pic x(5).
+working-storage section.
+01 S pic xx.
+01 N pic 9 value 0.
+01 NM pic x(8) value "SUB".
+01 IS-AGAIN pic 9 value 0.
+procedure division.
+if IS-AGAIN = 1
+read F
+display "READ " R3 "|"
+goback
+end-if
+move 1 to IS-AGAIN
+open output F
+move "GHIJKL" to R write R
+move "GHI" to R3 write R3
+close F
+open input F
+move all "-" to R
+read F
+call "SUB" using R1
+goback.
+end program OWNER.
+identification division.
+program-id. SUB recursive.
+data division.
+linkage section.
+01 A pic x(3).
+procedure division using A.
+display "SUB " A "|"
+call "OWNER"
+call "SUB2" using A
+goback.
+end program SUB.
+identification division.
+program-id. SUB2.
+data division.
+linkage section.
+01 A pic x(6).
+procedure division using A.
+display "IN"
+goback.
+end program SUB2.
+--- out
+SUB GHI|
+READ GHI|
+--- told
+what is after A in its record is used by SUB2, whose parameter A is longer, but READ left it undefined, as the record of F was shorter
+=== ukc-153 A second CALL with an item of WORKING-STORAGE, after a shorter record (Enterprise COBOL 6.4 Language Reference, p. 320)
+--- status 0 dialect IBM compiled yes java yes
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select F assign to "f.dat" file status S.
+data division.
+file section.
+fd F record varying from 1 to 6.
+01 R.
+   05 R1 pic x(3).
+   05 R2 pic x(3).
+01 R3 pic x(3).
+01 RS pic xx.
+01 R4 pic x(4).
+01 R5 pic x(5).
+working-storage section.
+01 S pic xx.
+01 N pic 9 value 0.
+01 NM pic x(8) value "SUB".
+01 W pic x(3) value "XYZ".
+procedure division.
+open output F
+move "GHIJKL" to R write R
+move "GHI" to R3 write R3
+close F
+open input F
+move all "-" to R
+read F
+call "SUB" using R1
+read F
+call "SUB" using W
+goback.
+end program M.
+identification division.
+program-id. SUB.
+data division.
+linkage section.
+01 A pic x(3).
+procedure division using A.
+display "SUB " A "|"
+call "SUB2" using A
+goback.
+end program SUB.
+identification division.
+program-id. SUB2.
+data division.
+linkage section.
+01 A pic x(6).
+procedure division using A.
+display "IN"
+goback.
+end program SUB2.
+--- out
+SUB GHI|
+IN
+SUB XYZ|
+IN
+=== ukc-154 A recursive program calls itself with another item, and then passes on its own parameter (Enterprise COBOL 6.4 Language Reference, p. 429)
+--- status 3 dialect IBM compiled yes java yes
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select F assign to "f.dat" file status S.
+data division.
+file section.
+fd F record varying from 1 to 6.
+01 R.
+   05 R1 pic x(3).
+   05 R2 pic x(3).
+01 R3 pic x(3).
+01 RS pic xx.
+01 R4 pic x(4).
+01 R5 pic x(5).
+working-storage section.
+01 S pic xx.
+01 N pic 9 value 0.
+01 NM pic x(8) value "SUB".
+procedure division.
+open output F
+move "GHI" to R3 write R3
+close F
+open input F
+move all "-" to R
+read F
+call "SUB" using R1
+goback.
+end program M.
+identification division.
+program-id. SUB recursive.
+data division.
+working-storage section.
+01 D pic 9 value 0.
+01 W pic x(3) value "XYZ".
+linkage section.
+01 A pic x(3).
+procedure division using A.
+display "SUB " A "|"
+if D = 0
+move 1 to D
+call "SUB" using W
+end-if
+call "SUB2" using A
+goback.
+end program SUB.
+identification division.
+program-id. SUB2.
+data division.
+linkage section.
+01 A pic x(6).
+procedure division using A.
+display "IN"
+goback.
+end program SUB2.
+--- out
+SUB GHI|
+SUB XYZ|
+IN
+--- told
+what is after A in its record is used by SUB2, whose parameter A is longer, but READ left it undefined, as the record of F was shorter
+=== ukc-155 R1(2:N) with N = 1 for a parameter of 3: the bytes go on in the next item of the record (Enterprise COBOL 6.4 Language Reference, p. 320)
+--- status 0 dialect IBM compiled yes java yes
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select F assign to "f.dat" file status S.
+data division.
+file section.
+fd F record varying from 1 to 6.
+01 R.
+   05 R1 pic x(3).
+   05 R2 pic x(3).
+01 R3 pic x(3).
+01 RS pic xx.
+01 R4 pic x(4).
+01 R5 pic x(5).
+working-storage section.
+01 S pic xx.
+01 N pic 9 value 0.
+01 NM pic x(8) value "SUB".
+procedure division.
+open output F
+move "GHIJKL" to R write R
+close F
+open input F
+move all "-" to R
+read F
+move 1 to N
+call "SUB" using R1(2:N)
+goback.
+end program M.
+identification division.
+program-id. SUB.
+data division.
+linkage section.
+01 A pic x(3).
+procedure division using A.
+display "SUB " A "|"
+goback.
+end program SUB.
+--- out
+SUB HIJ|
+=== ukc-156 A1(2:N) of a parameter for a parameter of 3: Java passes spaces behind A1 (Enterprise COBOL 6.4 Language Reference, p. 320)
+--- status 0 dialect IBM compiled yes java wrong
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select F assign to "f.dat" file status S.
+data division.
+file section.
+fd F record varying from 1 to 6.
+01 R.
+   05 R1 pic x(3).
+   05 R2 pic x(3).
+01 R3 pic x(3).
+01 RS pic xx.
+01 R4 pic x(4).
+01 R5 pic x(5).
+working-storage section.
+01 S pic xx.
+01 N pic 9 value 0.
+01 NM pic x(8) value "SUB".
+procedure division.
+open output F
+move "GHIJKL" to R write R
+close F
+open input F
+move all "-" to R
+read F
+call "SUB" using R
+goback.
+end program M.
+identification division.
+program-id. SUB.
+data division.
+working-storage section.
+01 N pic 9.
+linkage section.
+01 A.
+   05 A1 pic x(3).
+   05 A2 pic x(3).
+procedure division using A.
+move 1 to N
+call "SUB2" using A1(2:N)
+goback.
+end program SUB.
+identification division.
+program-id. SUB2.
+data division.
+linkage section.
+01 A pic x(3).
+procedure division using A.
+display "SUB2 " A "|"
+goback.
+end program SUB2.
+--- out
+SUB2 HIJ|
+=== ukc-157-there T(I)(1:N) of a table in the record, all of the element in what READ gave (Enterprise COBOL 6.4 Language Reference, pp. 320 and 429)
+--- status 0 dialect IBM compiled yes java yes
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select F assign to "f.dat" file status S.
+data division.
+file section.
+fd F record varying from 1 to 6.
+01 R.
+   05 T pic xx occurs 3.
+01 R3 pic x(3).
+01 R4 pic x(4).
+01 R5 pic x(5).
+01 RS pic xx.
+working-storage section.
+01 S pic xx.
+01 N pic 9 value 0.
+01 NM pic x(8) value "SUB".
+01 I pic 9 value 0.
+procedure division.
+open output F
+move "GHIJ" to R4 write R4
+close F
+open input F
+move all "-" to R
+read F
+move 2 to I
+move 1 to N
+call "SUB" using T(I)(1:N)
+goback.
+end program M.
+identification division.
+program-id. SUB.
+data division.
+linkage section.
+01 A pic xx.
+procedure division using A.
+display "SUB " A "|"
+goback.
+end program SUB.
+--- out
+SUB IJ|
+=== ukc-157-short T(I)(1:N) of a table in the record, whose element ends behind what READ gave (Enterprise COBOL 6.4 Language Reference, pp. 320 and 429)
+--- status 3 dialect IBM compiled yes java yes
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select F assign to "f.dat" file status S.
+data division.
+file section.
+fd F record varying from 1 to 6.
+01 R.
+   05 T pic xx occurs 3.
+01 R3 pic x(3).
+01 R4 pic x(4).
+01 R5 pic x(5).
+01 RS pic xx.
+working-storage section.
+01 S pic xx.
+01 N pic 9 value 0.
+01 NM pic x(8) value "SUB".
+01 I pic 9 value 0.
+procedure division.
+open output F
+move "GHIJK" to R5 write R5
+close F
+open input F
+move all "-" to R
+read F
+move 3 to I
+move 1 to N
+call "SUB" using T(I)(1:N)
+goback.
+end program M.
+identification division.
+program-id. SUB.
+data division.
+linkage section.
+01 A pic xx.
+procedure division using A.
+display "SUB " A "|"
+goback.
+end program SUB.
+--- out
+--- told
+what is after T in its record is used by SUB, whose parameter A is longer, but READ left it undefined, as the record of F was shorter
+=== ukc-158-there An item inside a parameter passed on: the longer parameter ends where the record of READ ends (Enterprise COBOL 6.4 Language Reference, pp. 320 and 429)
+--- status 0 dialect IBM compiled yes java yes
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select F assign to "f.dat" file status S.
+data division.
+file section.
+fd F record varying from 1 to 6.
+01 R.
+   05 R1 pic x(3).
+   05 R2 pic x(3).
+01 R3 pic x(3).
+01 RS pic xx.
+01 R4 pic x(4).
+01 R5 pic x(5).
+working-storage section.
+01 S pic xx.
+01 N pic 9 value 0.
+01 NM pic x(8) value "SUB".
+procedure division.
+open output F
+move "GHIJ" to R4 write R4
+close F
+open input F
+move all "-" to R
+read F
+call "SUB" using R1
+goback.
+end program M.
+identification division.
+program-id. SUB.
+data division.
+linkage section.
+01 A.
+   05 A1 pic x.
+   05 A2 pic xx.
+procedure division using A.
+display "SUB " A1 A2 "|"
+call "SUB2" using A2
+goback.
+end program SUB.
+identification division.
+program-id. SUB2.
+data division.
+linkage section.
+01 A pic x(3).
+procedure division using A.
+display "IN"
+goback.
+end program SUB2.
+--- out
+SUB GHI|
+IN
+=== ukc-158-short An item inside a parameter passed on: the longer parameter ends one byte behind it (Enterprise COBOL 6.4 Language Reference, pp. 320 and 429)
+--- status 3 dialect IBM compiled yes java yes
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select F assign to "f.dat" file status S.
+data division.
+file section.
+fd F record varying from 1 to 6.
+01 R.
+   05 R1 pic x(3).
+   05 R2 pic x(3).
+01 R3 pic x(3).
+01 RS pic xx.
+01 R4 pic x(4).
+01 R5 pic x(5).
+working-storage section.
+01 S pic xx.
+01 N pic 9 value 0.
+01 NM pic x(8) value "SUB".
+procedure division.
+open output F
+move "GHI" to R3 write R3
+close F
+open input F
+move all "-" to R
+read F
+call "SUB" using R1
+goback.
+end program M.
+identification division.
+program-id. SUB.
+data division.
+linkage section.
+01 A.
+   05 A1 pic x.
+   05 A2 pic xx.
+procedure division using A.
+display "SUB " A1 A2 "|"
+call "SUB2" using A2
+goback.
+end program SUB.
+identification division.
+program-id. SUB2.
+data division.
+linkage section.
+01 A pic x(3).
+procedure division using A.
+display "IN"
+goback.
+end program SUB2.
+--- out
+SUB GHI|
+--- told
+what is after A2 in its record is used by SUB2, whose parameter A is longer, but READ left it undefined, as the record of F was shorter
+=== ukc-159-there An element of a table in a parameter passed on to a longer one, a record of 4 (Enterprise COBOL 6.4 Language Reference, pp. 320 and 429)
+--- status 0 dialect IBM compiled yes java yes
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select F assign to "f.dat" file status S.
+data division.
+file section.
+fd F record varying from 1 to 6.
+01 R.
+   05 R1 pic x(3).
+   05 R2 pic x(3).
+01 R3 pic x(3).
+01 RS pic xx.
+01 R4 pic x(4).
+01 R5 pic x(5).
+working-storage section.
+01 S pic xx.
+01 N pic 9 value 0.
+01 NM pic x(8) value "SUB".
+procedure division.
+open output F
+move "GHIJ" to R4 write R4
+close F
+open input F
+move all "-" to R
+read F
+call "SUB" using R1
+goback.
+end program M.
+identification division.
+program-id. SUB.
+data division.
+working-storage section.
+01 I pic 9.
+linkage section.
+01 A.
+   05 AE pic x occurs 3.
+procedure division using A.
+move 3 to I
+display "SUB " A "|"
+call "SUB2" using AE(I)
+goback.
+end program SUB.
+identification division.
+program-id. SUB2.
+data division.
+linkage section.
+01 A pic xx.
+procedure division using A.
+display "IN"
+goback.
+end program SUB2.
+--- out
+SUB GHI|
+IN
+=== ukc-159-short An element of a table in a parameter passed on to a longer one, a record of 3 (Enterprise COBOL 6.4 Language Reference, pp. 320 and 429)
+--- status 3 dialect IBM compiled yes java yes
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select F assign to "f.dat" file status S.
+data division.
+file section.
+fd F record varying from 1 to 6.
+01 R.
+   05 R1 pic x(3).
+   05 R2 pic x(3).
+01 R3 pic x(3).
+01 RS pic xx.
+01 R4 pic x(4).
+01 R5 pic x(5).
+working-storage section.
+01 S pic xx.
+01 N pic 9 value 0.
+01 NM pic x(8) value "SUB".
+procedure division.
+open output F
+move "GHI" to R3 write R3
+close F
+open input F
+move all "-" to R
+read F
+call "SUB" using R1
+goback.
+end program M.
+identification division.
+program-id. SUB.
+data division.
+working-storage section.
+01 I pic 9.
+linkage section.
+01 A.
+   05 AE pic x occurs 3.
+procedure division using A.
+move 3 to I
+display "SUB " A "|"
+call "SUB2" using AE(I)
+goback.
+end program SUB.
+identification division.
+program-id. SUB2.
+data division.
+linkage section.
+01 A pic xx.
+procedure division using A.
+display "IN"
+goback.
+end program SUB2.
+--- out
+SUB GHI|
+--- told
+what is after AE in its record is used by SUB2, whose parameter A is longer, but READ left it undefined, as the record of F was shorter
+=== ukc-160 A contained program passes on the parameter of the program around it (Enterprise COBOL 6.4 Language Reference, pp. 320 and 429)
+--- status 3 dialect IBM compiled yes java yes
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select F assign to "f.dat" file status S.
+data division.
+file section.
+fd F record varying from 1 to 6.
+01 R.
+   05 R1 pic x(3).
+   05 R2 pic x(3).
+01 R3 pic x(3).
+01 RS pic xx.
+01 R4 pic x(4).
+01 R5 pic x(5).
+working-storage section.
+01 S pic xx.
+01 N pic 9 value 0.
+01 NM pic x(8) value "SUB".
+procedure division.
+open output F
+move "GHI" to R3 write R3
+close F
+open input F
+move all "-" to R
+read F
+call "SUB" using R1
+goback.
+end program M.
+identification division.
+program-id. SUB.
+data division.
+linkage section.
+01 A pic x(3) global.
+procedure division using A.
+display "SUB " A "|"
+call "INNER"
+goback.
+identification division.
+program-id. INNER.
+procedure division.
+display "INNER " A "|"
+call "SUB2" using A
+goback.
+end program INNER.
+end program SUB.
+identification division.
+program-id. SUB2.
+data division.
+linkage section.
+01 A pic x(6).
+procedure division using A.
+display "IN"
+goback.
+end program SUB2.
+--- out
+SUB GHI|
+INNER GHI|
+--- told
+what is after A in its record is used by SUB2, whose parameter A is longer, but READ left it undefined, as the record of F was shorter
+=== ukc-161 A parameter which is a copy BY CONTENT is passed on: nothing of the record is behind it (Enterprise COBOL 6.4 Language Reference, p. 320)
+--- status 0 dialect IBM compiled yes java yes
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select F assign to "f.dat" file status S.
+data division.
+file section.
+fd F record varying from 1 to 6.
+01 R.
+   05 R1 pic x(3).
+   05 R2 pic x(3).
+01 R3 pic x(3).
+01 RS pic xx.
+01 R4 pic x(4).
+01 R5 pic x(5).
+working-storage section.
+01 S pic xx.
+01 N pic 9 value 0.
+01 NM pic x(8) value "SUB".
+procedure division.
+open output F
+move "GHI" to R3 write R3
+close F
+open input F
+move all "-" to R
+read F
+call "SUB" using by content R1
+goback.
+end program M.
+identification division.
+program-id. SUB.
+data division.
+linkage section.
+01 A pic x(3).
+procedure division using A.
+display "SUB " A "|"
+call "SUB2" using A
+goback.
+end program SUB.
+identification division.
+program-id. SUB2.
+data division.
+linkage section.
+01 A pic x(6).
+procedure division using A.
+display "IN"
+goback.
+end program SUB2.
+--- out
+SUB GHI|
+IN
+=== ukc-162-there R(N:) without a length for a parameter of 3, to the end of the record (Enterprise COBOL 6.4 Language Reference, p. 320)
+--- status 0 dialect IBM compiled yes java yes
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select F assign to "f.dat" file status S.
+data division.
+file section.
+fd F record varying from 1 to 6.
+01 R.
+   05 R1 pic x(3).
+   05 R2 pic x(3).
+01 R3 pic x(3).
+01 RS pic xx.
+01 R4 pic x(4).
+01 R5 pic x(5).
+working-storage section.
+01 S pic xx.
+01 N pic 9 value 0.
+01 NM pic x(8) value "SUB".
+procedure division.
+open output F
+move "GHIJKL" to R write R
+close F
+open input F
+move all "-" to R
+read F
+move 4 to N
+call "SUB" using R(N:)
+goback.
+end program M.
+identification division.
+program-id. SUB.
+data division.
+linkage section.
+01 A pic x(3).
+procedure division using A.
+display "SUB " A "|"
+goback.
+end program SUB.
+--- out
+SUB JKL|
+=== ukc-162-item R(1:N) by a name in an item (Enterprise COBOL 6.4 Language Reference, p. 320)
+--- status 0 dialect IBM compiled yes java yes
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select F assign to "f.dat" file status S.
+data division.
+file section.
+fd F record varying from 1 to 6.
+01 R.
+   05 R1 pic x(3).
+   05 R2 pic x(3).
+01 R3 pic x(3).
+01 RS pic xx.
+01 R4 pic x(4).
+01 R5 pic x(5).
+working-storage section.
+01 S pic xx.
+01 N pic 9 value 0.
+01 NM pic x(8) value "SUB".
+procedure division.
+open output F
+move "GHIJKL" to R write R
+close F
+open input F
+move all "-" to R
+read F
+move 2 to N
+call NM using R(1:N)
+goback.
+end program M.
+identification division.
+program-id. SUB.
+data division.
+linkage section.
+01 A pic x(3).
+procedure division using A.
+display "SUB " A "|"
+goback.
+end program SUB.
+--- out
+SUB GHI|
+=== ukc-163 R(1:N) with N = 1 for a number of two digits (Enterprise COBOL 6.4 Language Reference, p. 320)
+--- status 0 dialect IBM compiled yes java yes
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select F assign to "f.dat" file status S.
+data division.
+file section.
+fd F record varying from 1 to 6.
+01 R.
+   05 R1 pic x(3).
+   05 R2 pic x(3).
+01 R3 pic x(3).
+01 RS pic xx.
+01 R4 pic x(4).
+01 R5 pic x(5).
+working-storage section.
+01 S pic xx.
+01 N pic 9 value 0.
+01 NM pic x(8) value "SUB".
+procedure division.
+open output F
+move "12JKLM" to R write R
+close F
+open input F
+move all "-" to R
+read F
+move 1 to N
+call "SUB" using R(1:N)
+goback.
+end program M.
+identification division.
+program-id. SUB.
+data division.
+working-storage section.
+01 B pic 99.
+linkage section.
+01 A pic 99.
+procedure division using A.
+add 1 A giving B
+display "SUB " B "|"
+goback.
+end program SUB.
+--- out
+SUB 13|
+=== ukc-164-there RN(1:N) of national characters with N = 1 for a parameter of two, a record of 6 bytes (Enterprise COBOL 6.4 Language Reference, pp. 320 and 429)
+--- status 0 dialect IBM compiled yes java yes
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select F assign to "f.dat" file status S.
+data division.
+file section.
+fd F record varying from 1 to 6.
+01 R.
+   05 RN pic n(3) usage national.
+01 R3 pic x(3).
+01 R4 pic x(4).
+01 RS pic xx.
+01 R5 pic x(5).
+working-storage section.
+01 S pic xx.
+01 N pic 9 value 0.
+01 NM pic x(8) value "SUB".
+procedure division.
+open output F
+move n"ABC" to RN write R
+close F
+open input F
+move all "-" to R
+read F
+move 1 to N
+call "SUB" using RN(1:N)
+goback.
+end program M.
+identification division.
+program-id. SUB.
+data division.
+linkage section.
+01 A pic n(2) usage national.
+procedure division using A.
+if A = n"AB" display "SUB AB|" else display "SUB NO|" end-if
+goback.
+end program SUB.
+--- out
+SUB AB|
+=== ukc-164-short RN(1:N) of national characters with N = 1 for a parameter of two, a record of 2 bytes (Enterprise COBOL 6.4 Language Reference, pp. 320 and 429)
+--- status 3 dialect IBM compiled yes java yes
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select F assign to "f.dat" file status S.
+data division.
+file section.
+fd F record varying from 1 to 6.
+01 R.
+   05 RN pic n(3) usage national.
+01 R3 pic x(3).
+01 R4 pic x(4).
+01 RS pic xx.
+01 R5 pic x(5).
+working-storage section.
+01 S pic xx.
+01 N pic 9 value 0.
+01 NM pic x(8) value "SUB".
+procedure division.
+open output F
+move n"ABC" to RN write RS
+close F
+open input F
+move all "-" to R
+read F
+move 1 to N
+call "SUB" using RN(1:N)
+goback.
+end program M.
+identification division.
+program-id. SUB.
+data division.
+linkage section.
+01 A pic n(2) usage national.
+procedure division using A.
+if A = n"AB" display "SUB AB|" else display "SUB NO|" end-if
+goback.
+end program SUB.
+--- out
+--- told
+what is after RN in its record is used by SUB, whose parameter A is longer, but READ left it undefined, as the record of F was shorter
+=== ukc-165 CALL "SUB" USING R(1:N) R, where the program changes the second and then shows the first (Enterprise COBOL 6.4 Language Reference, p. 320)
+--- status 0 dialect IBM compiled yes java stops
+--- not yet (java) is not within 2 characters
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select F assign to "f.dat" file status S.
+data division.
+file section.
+fd F record varying from 1 to 6.
+01 R.
+   05 R1 pic x(3).
+   05 R2 pic x(3).
+01 R3 pic x(3).
+01 RS pic xx.
+01 R4 pic x(4).
+01 R5 pic x(5).
+working-storage section.
+01 S pic xx.
+01 N pic 9 value 0.
+01 NM pic x(8) value "SUB".
+procedure division.
+open output F
+move "GHIJKL" to R write R
+close F
+open input F
+move all "-" to R
+read F
+move 2 to N
+call "SUB" using R(1:N) R
+goback.
+end program M.
+identification division.
+program-id. SUB.
+data division.
+linkage section.
+01 A pic x(3).
+01 B pic x(6).
+procedure division using A B.
+move "Z" to B(3:1)
+display "SUB " A "|"
+goback.
+end program SUB.
+--- out
+SUB GHZ|
+=== ukc-166 R(5:N) with N = 2 for a parameter of 3, of which all is used: the record ends before; Java passes a space (Enterprise COBOL 6.4 Language Reference, p. 320)
+--- status 3 dialect IBM compiled yes java wrong
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select F assign to "f.dat" file status S.
+data division.
+file section.
+fd F record varying from 1 to 6.
+01 R.
+   05 R1 pic x(3).
+   05 R2 pic x(3).
+01 R3 pic x(3).
+01 RS pic xx.
+01 R4 pic x(4).
+01 R5 pic x(5).
+working-storage section.
+01 S pic xx.
+01 N pic 9 value 0.
+01 NM pic x(8) value "SUB".
+procedure division.
+open output F
+move "GHIJKL" to R write R
+close F
+open input F
+move all "-" to R
+read F
+move 2 to N
+call "SUB" using R(5:N)
+goback.
+end program M.
+identification division.
+program-id. SUB.
+data division.
+linkage section.
+01 A pic x(3).
+procedure division using A.
+display "SUB " A "|"
+goback.
+end program SUB.
+--- out
+--- told
+A goes up to byte 3, but the program was called with something of 2 bytes
+=== ukc-167 An item behind a table with OCCURS DEPENDING ON in a parameter is passed on to a longer one (Enterprise COBOL 6.4 Language Reference, p. 320)
+--- status 0 dialect IBM compiled yes java no
+--- not yet not supported in Java: X, as its place or length depends on an OCCURS DEPENDING ON which is not at the end
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select F assign to "f.dat" file status S.
+data division.
+file section.
+fd F record varying from 1 to 6.
+01 R.
+   05 R1 pic x(3).
+   05 R2 pic x(3).
+01 R3 pic x(3).
+01 RS pic xx.
+01 R4 pic x(4).
+01 R5 pic x(5).
+working-storage section.
+01 S pic xx.
+01 N pic 9 value 0.
+01 NM pic x(8) value "SUB".
+procedure division.
+open output F
+move "1ABCDE" to R write R
+close F
+open input F
+move all "-" to R
+read F
+call "SUB" using R
+goback.
+end program M.
+identification division.
+program-id. SUB.
+data division.
+linkage section.
+01 A.
+   05 C pic 9.
+   05 T pic x occurs 1 to 3 depending on C.
+   05 X pic x.
+   05 Y pic x.
+procedure division using A.
+display "SUB " C "|"
+call "SUB2" using X
+goback.
+end program SUB.
+identification division.
+program-id. SUB2.
+data division.
+linkage section.
+01 A pic xx.
+procedure division using A.
+display "IN"
+goback.
+end program SUB2.
+--- out
+SUB 1|
+IN
+=== ukc-157-literal T(2)(1:N) of a table in the record, with a subscript which is a number (Enterprise COBOL 6.4 Language Reference, pp. 320 and 429)
+--- status 0 dialect IBM compiled yes java yes
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select F assign to "f.dat" file status S.
+data division.
+file section.
+fd F record varying from 1 to 6.
+01 R.
+   05 T pic xx occurs 3.
+01 R3 pic x(3).
+01 R4 pic x(4).
+01 R5 pic x(5).
+01 RS pic xx.
+working-storage section.
+01 S pic xx.
+01 N pic 9 value 0.
+01 NM pic x(8) value "SUB".
+procedure division.
+open output F
+move "GHIJ" to R4 write R4
+close F
+open input F
+move all "-" to R
+read F
+move 1 to N
+call "SUB" using T(2)(1:N)
+goback.
+end program M.
+identification division.
+program-id. SUB.
+data division.
+linkage section.
+01 A pic xx.
+procedure division using A.
+display "SUB " A "|"
+goback.
+end program SUB.
+--- out
+SUB IJ|
+=== ukc-164-start RN(N:) of national characters with N = 2 for a parameter of two (Enterprise COBOL 6.4 Language Reference, pp. 320 and 429)
+--- status 0 dialect IBM compiled yes java yes
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select F assign to "f.dat" file status S.
+data division.
+file section.
+fd F record varying from 1 to 6.
+01 R.
+   05 RN pic n(3) usage national.
+01 R3 pic x(3).
+01 R4 pic x(4).
+01 RS pic xx.
+01 R5 pic x(5).
+working-storage section.
+01 S pic xx.
+01 N pic 9 value 0.
+01 NM pic x(8) value "SUB".
+procedure division.
+open output F
+move n"ABC" to RN write R
+close F
+open input F
+move all "-" to R
+read F
+move 2 to N
+call "SUB" using RN(N:)
+goback.
+end program M.
+identification division.
+program-id. SUB.
+data division.
+linkage section.
+01 A pic n(2) usage national.
+procedure division using A.
+if A = n"BC" display "SUB BC|" else display "SUB NO|" end-if
+goback.
+end program SUB.
+--- out
+SUB BC|
+=== ukc-168 An item of a file whose records have one length, for a parameter which is passed on to a longer one (Enterprise COBOL 6.4 Language Reference, p. 320)
+--- status 0 dialect IBM compiled yes java yes
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select F assign to "f.dat" file status S.
+select G assign to "g.dat" file status S.
+data division.
+file section.
+fd F record varying from 1 to 6.
+01 R.
+   05 R1 pic x(3).
+   05 R2 pic x(3).
+01 R3 pic x(3).
+01 RS pic xx.
+01 R4 pic x(4).
+01 R5 pic x(5).
+fd G.
+01 GR.
+   05 G1 pic x(3).
+   05 G2 pic x(3).
+working-storage section.
+01 S pic xx.
+01 N pic 9 value 0.
+01 NM pic x(8) value "SUB".
+procedure division.
+open output F
+move "GHI" to R3 write R3
+close F
+open input F
+move all "-" to R
+read F
+open output G
+move "QRSTUV" to GR write GR
+close G
+open input G
+move all "-" to GR
+read G
+call "SUB" using G1
+goback.
+end program M.
+identification division.
+program-id. SUB.
+data division.
+linkage section.
+01 A pic x(3).
+procedure division using A.
+display "SUB " A "|"
+call "SUB2" using A
+goback.
+end program SUB.
+identification division.
+program-id. SUB2.
+data division.
+linkage section.
+01 A pic x(6).
+procedure division using A.
+display "IN"
+goback.
+end program SUB2.
+--- out
+SUB QRS|
+IN
+=== ukc-169 R(1:N) with N = 2 for a parameter with OCCURS UNBOUNDED, of which three bytes are used (Enterprise COBOL 6.4 Language Reference, p. 320)
+--- status 0 dialect IBM compiled yes java yes
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select F assign to "f.dat" file status S.
+data division.
+file section.
+fd F record varying from 1 to 6.
+01 R.
+   05 R1 pic x(3).
+   05 R2 pic x(3).
+01 R3 pic x(3).
+01 RS pic xx.
+01 R4 pic x(4).
+01 R5 pic x(5).
+working-storage section.
+01 S pic xx.
+01 N pic 9 value 0.
+01 NM pic x(8) value "SUB".
+01 C pic 9(4) comp.
+procedure division.
+open output F
+move "GHIJKL" to R write R
+close F
+open input F
+move all "-" to R
+read F
+move 2 to N
+move 3 to C
+call "SUB" using C R(1:N)
+goback.
+end program M.
+identification division.
+program-id. SUB.
+data division.
+linkage section.
+01 C pic 9(4) comp.
+01 A.
+   05 E pic x occurs 1 to unbounded depending on C.
+procedure division using C A.
+display "SUB " A "|"
+goback.
+end program SUB.
+--- out
+SUB GHI|
+=== ukc-170 R1(1:N) where the parameter is longer than R1 (Enterprise COBOL 6.4 Language Reference, p. 320)
+--- status 0 dialect IBM compiled yes java no
+--- not yet not supported in Java: CALL with R1, which is shorter than A
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select F assign to "f.dat" file status S.
+data division.
+file section.
+fd F record varying from 1 to 6.
+01 R.
+   05 R1 pic x(3).
+   05 R2 pic x(3).
+01 R3 pic x(3).
+01 RS pic xx.
+01 R4 pic x(4).
+01 R5 pic x(5).
+working-storage section.
+01 S pic xx.
+01 N pic 9 value 0.
+01 NM pic x(8) value "SUB".
+procedure division.
+open output F
+move "GHIJKL" to R write R
+close F
+open input F
+move all "-" to R
+read F
+move 2 to N
+call "SUB" using R1(1:N)
+goback.
+end program M.
+identification division.
+program-id. SUB.
+data division.
+linkage section.
+01 A pic x(6).
+procedure division using A.
+display "SUB " A "|"
+goback.
+end program SUB.
+--- out
+SUB GHIJKL|
+=== ukc-157-loop T(I)(1:N) of a table in the record, where I is the variable of a loop: the third CALL is the first which reaches undefined bytes (Enterprise COBOL 6.4 Language Reference, pp. 320 and 429)
+--- status 3 dialect IBM compiled yes java yes
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select F assign to "f.dat" file status S.
+data division.
+file section.
+fd F record varying from 1 to 6.
+01 R.
+   05 T pic xx occurs 3.
+01 R3 pic x(3).
+01 R4 pic x(4).
+01 R5 pic x(5).
+01 RS pic xx.
+working-storage section.
+01 S pic xx.
+01 N pic 9 value 0.
+01 NM pic x(8) value "SUB".
+01 I pic 9 value 0.
+procedure division.
+open output F
+move "GHIJK" to R5 write R5
+close F
+open input F
+move all "-" to R
+read F
+move 1 to N
+perform varying I from 1 by 1 until I > 3
+call "SUB" using T(I)(1:N)
+end-perform
+goback.
+end program M.
+identification division.
+program-id. SUB.
+data division.
+linkage section.
+01 A pic xx.
+procedure division using A.
+display "SUB " A "|"
+goback.
+end program SUB.
+--- out
+SUB GH|
+SUB IJ|
+--- told
+what is after T in its record is used by SUB, whose parameter A is longer, but READ left it undefined, as the record of F was shorter

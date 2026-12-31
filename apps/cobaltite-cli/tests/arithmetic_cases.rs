@@ -1304,10 +1304,9 @@ fn the_guide_on_a_call_with_a_part_of_a_shorter_record() {
     let blocks: Vec<&str> = pages[0].split("```").skip(1).step_by(2).map(|b| b.split_once('\n').unwrap().1).collect();
     let at = only::only(blocks.iter().enumerate().filter(|(_, b)| b.contains("PROGRAM-ID. PASSPART.")), "PROGRAM-ID. PASSPART.").0;
     let [source, shows, told] = blocks[at..at + 3] else { unreachable!() };
-    let java_stops = "F is used, but READ left it undefined";
     let java_refuses = "CALL with K, which is shorter than B";
     let java_cannot = "cannot be called here";
-    for (page, texts) in pages.iter().zip([(); 3].map(|()| [source, shows, told, "`ALL ABC   |`", "`MOVE SPACES TO N`", "`which is no program of the run`", java_stops, java_refuses, java_cannot])) {
+    for (page, texts) in pages.iter().zip([(); 3].map(|()| [source, shows, told, "`ALL ABC   |`", "`MOVE SPACES TO N`", "`which is no program of the run`", "`R(1:L)`", "`R(1:3)`", java_refuses, java_cannot])) {
         texts.iter().for_each(|t| assert!(page.contains(t), "{t}"));
     }
     let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("guide-call-{}", std::process::id()));
@@ -1341,7 +1340,8 @@ fn the_guide_on_a_call_with_a_part_of_a_shorter_record() {
             assert!(o.status.success() == stops.is_none() && String::from_utf8_lossy(&o.stdout) == expected && is_told, "{text}\n{}", shown(&o));
         }
     }
-    // Java: the longer parameter, the CALL with a part of the record, and the item of RETURNING.
+    // Java: the longer parameter, the CALL with a part of the record, and the item of RETURNING. A part whose length is in an item: of the
+    // record, and of WORKING-STORAGE, where Java passes spaces behind it; the part with the length of the parameter, and what to do for spaces.
     let without = with(last, "");
     // The rest filled after the READ, as the page has it; and the longer parameter: not used, and by a name in an item.
     let filled = |text: &str| text.replace("READ F\n", "READ F\nMOVE SPACES TO N\n");
@@ -1349,15 +1349,21 @@ fn the_guide_on_a_call_with_a_part_of_a_shorter_record() {
     let by_item = with(last, "MOVE 'SHOWALL' TO S\nCALL S USING K\n").replace("01 L PIC 9.\n", "01 L PIC 9.\n01 S PIC X(8).\n");
     let same = with("01 B PIC X(6).\n", "01 B PIC X(3).\n");
     let returning = with(&format!("{phrase}END-CALL\n{last}"), &format!("{phrase}DISPLAY 'SHOWN' N\nEND-CALL\n")).replace("CALL 'SHOWKEY' USING K\n", "");
-    for (text, is_translated, expected, told) in [(source.clone(), false, "", java_refuses), (without.clone(), true, "", java_stops), (returning, true, "NOT THERE\n", used),
-        (filled(&without), true, "KEY ABC\nNOT THERE\n", ""), (unused.clone(), true, "", java_stops), (filled(&unused), true, "KEY ABC\nNOT THERE\nALL\n", ""),
+    let key = "CALL 'SHOWKEY' USING K\n";
+    let part = |statements: &str| without.replace(key, statements).replace("01 L PIC 9.\n", "01 L PIC 9.\n01 W PIC X(6) VALUE 'UVWXYZ'.\n01 P PIC X(3) VALUE '---'.\n");
+    let shorter = part("MOVE 2 TO L\nCALL 'SHOWKEY' USING R(1:L)\n");
+    let other = part("MOVE 2 TO L\nCALL 'SHOWKEY' USING W(1:L)\nCALL 'SHOWKEY' USING W(1:3)\n");
+    let spaces = part("MOVE 2 TO L\nMOVE R(1:L) TO P\nCALL 'SHOWKEY' USING P\n");
+    for (text, is_translated, expected, told) in [(source.clone(), false, "", java_refuses), (without.clone(), true, "KEY ABC\nNOT THERE\n", ""),
+        (shorter, true, "KEY ABC\nNOT THERE\n", ""), (other, true, "KEY UV \nKEY UVW\nNOT THERE\n", ""), (spaces, true, "KEY AB \nNOT THERE\n", ""), (returning, true, "NOT THERE\n", used),
+        (filled(&without), true, "KEY ABC\nNOT THERE\n", ""), (unused.clone(), true, "KEY ABC\nNOT THERE\n", told.trim()), (filled(&unused), true, "KEY ABC\nNOT THERE\nALL\n", ""),
         (filled(&by_item), true, "KEY ABC\nNOT THERE\n", java_cannot), (filled(&same), true, "KEY ABC\nNOT THERE\nALL ABC|\n", "")] {
         fs::write(work.join("ways/m.cbl"), &text).unwrap();
         let _ = fs::remove_dir_all(&folders[2]);
         fs::create_dir_all(&folders[2]).unwrap();
         let done = in_java("IBM", &folders[2], &work, &runtimes, None);
         let out = String::from_utf8_lossy(&done.output.stdout).to_string();
-        assert!(done.is_translated == is_translated && out.starts_with(expected) && (!out.is_empty() || expected.is_empty()), "{text}\n{}", shown(&done.output));
+        assert!(done.is_translated == is_translated && out == expected, "{text}\n{}", shown(&done.output));
         assert!(done.output.status.success() == told.is_empty() && String::from_utf8_lossy(&done.output.stderr).contains(told), "{text}\n{}", shown(&done.output));
     }
     fs::remove_dir_all(&work).unwrap();

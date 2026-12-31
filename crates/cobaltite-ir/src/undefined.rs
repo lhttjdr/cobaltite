@@ -487,9 +487,9 @@ pub fn called(end: &End) -> Option<Called<'_>> {
 ///
 /// The program called can reach more: BY REFERENCE the rest of the record of an argument
 /// ([`crate::Argument::end`]). LINK, XCTL, INVOKE and a function of the user use the whole record
-/// then. For a CALL the record is [`Check::Behind`]: `run` and compiled programs leave it out here
-/// ([`end_uses_before_call`]) and ask for as many bytes as what is called reaches when that is known
-/// ([`reach_behind`]); Java asks for all of it. Through the address of a parameter the program called
+/// then. For a CALL the record is [`Check::Behind`], which is left out before the CALL
+/// ([`end_uses_before_call`]): as many bytes as what is called reaches are asked for when that is known
+/// ([`reach_behind`]). Through the address of a parameter the program called
 /// reaches it too: such a run is refused ([`refused_calls`]). And a CALL uses the records of GLOBAL
 /// files, which a program contained in this one uses as its own, whatever it calls.
 ///
@@ -551,8 +551,8 @@ pub enum Reach {
 }
 
 /// Whether a program of the run has a file which [`tracks`]: without one no argument has undefined bytes after it which READ left.
-pub fn can_leave_short(programs: &[Program]) -> bool {
-    programs.iter().any(|p| p.files.iter().any(|f| tracks(&p.rules, f)))
+pub fn can_leave_short<'a>(programs: impl IntoIterator<Item = &'a Program>) -> bool {
+    programs.into_iter().any(|p| p.files.iter().any(|f| tracks(&p.rules, f)))
 }
 
 /// How far the program `called` reaches from the start of `argument`, which it gets as its parameter `n`, or `None` if nothing after
@@ -1054,7 +1054,7 @@ pub fn end_uses<'a>(program: &'a Program, end: &'a End) -> Vec<&'a Place> {
     checks::defined(checks::of_end(program, end))
 }
 
-/// The same for `run` and compiled programs, which ask for what is after an argument of a CALL in its record when it is known what is
+/// The same before the CALL is made: `run`, compiled programs and Java ask for what is after an argument of a CALL in its record when it is known what is
 /// called ([`reach_behind`], [`reach_of_answer`]): without the records of its arguments.
 pub fn end_uses_before_call<'a>(program: &'a Program, end: &'a End) -> Vec<&'a Place> {
     checks::defined_before_call(checks::of_end(program, end))

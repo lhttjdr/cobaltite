@@ -7036,10 +7036,42 @@ final class Cobol {
                     noted(u.point[2]);
                     continue;
                 }
-                throw new IllegalStateException(name + " is used, but READ left it undefined, as the record of " + u.file
-                    + " was shorter (\"READ statement notes\" in the Language Reference of 6.4; no IBM manual from OS/VS COBOL of 1983 to Enterprise COBOL 6.4 tells what these bytes hold, see docs/evidence/README.md#ibm-rest-of-area)");
+                throw leftUndefined(name + " is used", u.file);
             }
         }
+    }
+
+    /** What is after an argument in its record, as a program which is called tells of it: from its start, without any character. Null: nothing. */
+    static Area behindFrom(Area storage, int start) {
+        return storage == null ? null : storage.within(start, 0);
+    }
+
+    /**
+     * Before a CALL of {@code called}: what is after the argument {@code name} in its record is used as far as its parameter goes, {@code reach}
+     * characters from the start of the argument, or -1 for all of the record. READ must not have left any of them undefined.
+     */
+    static void usedBehind(Area storage, int start, int reach, String name, String called, String parameter) {
+        if (storage == null) {
+            return;
+        }
+        char[] all = storage.root();
+        int from = storage.offset() + start;
+        int to = reach < 0 ? all.length : from + reach;
+        for (Undefined u : undefined) {
+            if (u.all == all && u.from < to && from < u.to && u.point == null) {
+                throw leftUndefined("what is after " + name + " in its record is used by " + called + ", whose parameter " + parameter + " is longer", u.file);
+            }
+        }
+    }
+
+    /** So many characters of a record or item, from this one on, counted from 0: spaces where it has no more. */
+    static String charactersFrom(String all, int start, int size) {
+        return pad(all.substring(start, Math.min(all.length(), start + size)), size);
+    }
+
+    private static IllegalStateException leftUndefined(String used, String file) {
+        return new IllegalStateException(used + ", but READ left it undefined, as the record of " + file
+            + " was shorter (\"READ statement notes\" in the Language Reference of 6.4; no IBM manual from OS/VS COBOL of 1983 to Enterprise COBOL 6.4 tells what these bytes hold, see docs/evidence/README.md#ibm-rest-of-area)");
     }
 
     /** EXTERNAL records: the storage of each, by its name. */

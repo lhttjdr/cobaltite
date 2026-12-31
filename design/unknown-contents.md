@@ -14,7 +14,7 @@ A program can use bytes of which no page, no description and no measurement tell
 
 A fifth question is not one of bytes but of time: with HOSTFD, whether the file is open at all when its record area is used (UFI039).
 
-- Users read [the guide](../docs/using/input/README.md) ("Parameters", HOSTFD), and for IBM [what a shorter record leaves undefined](../docs/using/other-results.md#items-which-a-shorter-record-leaves-undefined): also that a CALL uses the bytes of its arguments and the rest of the record only for a longer parameter or for `[[calls]]` and MQ (DL/I asks only for the bytes it uses: [dli.md](dli.md#the-bytes-which-a-call-uses)), the first not in Java yet, and that the item of RETURNING stays undefined when ON EXCEPTION is done.
+- Users read [the guide](../docs/using/input/README.md) ("Parameters", HOSTFD), and for IBM [what a shorter record leaves undefined](../docs/using/other-results.md#items-which-a-shorter-record-leaves-undefined): also that a CALL uses the bytes of its arguments and the rest of the record only for a longer parameter or for `[[calls]]` and MQ (DL/I asks only for the bytes it uses: [dli.md](dli.md#the-bytes-which-a-call-uses)), and that the item of RETURNING stays undefined when ON EXCEPTION is done; in Java not yet where a parameter which the program called uses is longer than its argument.
 - Cases: [cases/unknown-contents.tsv](cases/unknown-contents.tsv), and for the `RELATIVE KEY` [cases/relative-key-after-lock.tsv](cases/relative-key-after-lock.tsv).
 
 ## Parts
@@ -81,7 +81,7 @@ EXEC CICS, EXEC DLI, EXEC SQL, screens, messages, JSON, XML and INVOKE check the
 
 A CALL uses the bytes of its arguments, and what is after an argument in its record only if what is called can reach it. All of this is for `Marks` of READ (`files.rest-of-area = undefined`, the dialects of the IBM mainframe). A program of Micro Focus has none of them, and nothing changes for it.
 
-**Run and compiled programs do what this section says. Java does not yet for the arguments:** it asks for them and for the whole record of each argument BY REFERENCE before the CALL, whatever is called (`F is used`). So Java stops at each CALL with a part of a shorter record, also where the other two go on.
+**Run, compiled programs and Java do what this section says.** Where Java differs, and what it cannot do yet, is in [In Java](#in-java).
 
 **What the pages say** (Enterprise COBOL 6.4 Language Reference, SC27-8713-03):
 
@@ -95,19 +95,17 @@ A CALL uses the bytes of its arguments, and what is after an argument in its rec
 | Question | Asked | By |
 | --- | --- | --- |
 | Are the bytes of the arguments defined, and what finds them; with a GLOBAL file, its whole record | before the statement, when it is not known yet what is called | `call_uses`, as `Check::Given` |
-| Run and compiled: are the bytes after an argument defined, as far as what is called reaches | when it is known what is called and where each argument is, and before it is entered | `reach_behind` |
+| Are the bytes after an argument defined, as far as what is called reaches | when it is known what is called and where each argument is, and before it is entered | `reach_behind` |
 
 `call_uses` tells the record of an argument BY REFERENCE of a CALL as a kind of its own, `Check::Behind`; for LINK, XCTL, INVOKE and a function of the user it stays `Check::Given`. Its other condition, the record of a GLOBAL file, is apart from that and stays `Given` for each CALL, as a contained program uses that record as its own. Who takes which:
 
 | List | Has | Taken by |
 | --- | --- | --- |
-| `end_uses` | `Defined`, `Given` and `Behind`, as before | Java (`undefined.rs`, `looks.rs`), HOSTFD (`end_files`) |
-| `end_uses_before_call` | the same without `Behind` | run (`next`, and there the list for `Memory::listed`), compiled (`before_end`) |
+| `end_uses` | `Defined`, `Given` and `Behind` | Java (`looks.rs`, for the variables of loops), HOSTFD (`end_files`) |
+| `end_uses_before_call` | the same without `Behind` | run (`next`, and there the list for `Memory::listed`), compiled (`before_end`), Java (`Translator::end_uses`) |
 | `end_uses_of_routine` | neither `Given` nor `Behind`, as before | all three |
-| `call_forgotten` | the arguments BY REFERENCE and the item of RETURNING | Java (`looks.rs`, where it tells which variables of loops become fields) |
-| `call_forgotten_before` | the same without the item of RETURNING of a CALL or INVOKE, in a program which can have undefined bytes | run and compiled (`forget_called`), Java (`undefined.rs`) |
-
-No list which Java reads changes, so what Java translates, and what it does, stays as it is.
+| `call_forgotten` | the arguments BY REFERENCE and the item of RETURNING | Java (`looks.rs`, for the variables of loops) |
+| `call_forgotten_before` | the same without the item of RETURNING of a CALL or INVOKE, in a program which can have undefined bytes | run and compiled (`forget_called`), Java (`undefined_before`) |
 
 **How far something reaches**, from the start of the argument, never past the end of its record:
 
@@ -165,6 +163,67 @@ No list which Java reads changes, so what Java translates, and what it does, sta
 | DL/I, MQ and routines of SQLLIB, which give none (`returning_from`) | they stay |
 
 For LINK, XCTL, INVOKE and functions both lists are the same.
+
+### In Java
+
+Java asks the same two questions at the same two moments, with the same rules of `cobaltite_ir::undefined`. Only a run with such a file is translated differently.
+
+**No parameter changes its storage for this.** A parameter stays a field with a copy, or the storage of its argument, as the rest of the translator decides. So nothing which Java translates today is refused. A check stops where the interpreter stops.
+
+**The run.** `can_leave_short` guards all which follows: `reach_behind` is `Some` for a parameter also in a run without such a file. `World::leaves_short` keeps the answer.
+
+**The lists** (`cobaltite-java/src/undefined.rs`):
+
+- `Translator::end_uses` takes `end_uses_before_call`. LINK, XCTL, INVOKE, functions and GLOBAL files have `Given` and keep their check.
+- `undefined_before` forgets `call_forgotten_before`. The item of RETURNING keeps its marks until a program which came back gave it a value: `call_one` takes them off there (`defines`).
+- `read_by_looks` stays with `end_uses` and `call_forgotten`: it only decides which variables of loops are fields.
+
+**Where an argument is.** The check needs the storage which has the marks, and where the argument starts in it, as two Java expressions:
+
+| Argument of the program which calls | Storage | Start |
+| --- | --- | --- |
+| in a record of a file which `tracks` | the record area of the file, an `Area` | the address of the place less that of `File::record` |
+| in a parameter `m`, of the program or of one around it | the field `behind` of `m` (below), which can be null | the address of the place, which counts from the start of the parameter |
+| anything else | none | - |
+
+To the address come each subscript (`index` times `stride`) and `(start - 1) * width` of a reference modification. No argument has `slides`: Java refuses each item whose place an OCCURS DEPENDING ON moves (`rules::unsupported`, UKC-167). Only the address is used, never the area of the item: a level 66 item, a binary item and a part need nothing of their own.
+
+**Which parameters have `behind`.** `World::carried`, one set of parameter numbers for each program, found once (`undefined::carried`) from the blocks of programs (not of methods and functions, whose parameters never have marks) which end in `End::Call`, until nothing is added. For a CALL in X which can be for Y (`programs_called`) and an argument number `n` in parameter `m` of X, or of a program around it, `m` of that program is in `carried`:
+
+1. if `reach_behind(X, a, Y, n)` is `Some`, as X passes on what is after it;
+2. or if the argument is BY REFERENCE, no copy, and `n` is in `carried` of Y.
+
+The class of such a program has a field `Cobol.Area` for each of these parameters. Each CALL of the program sets each of them (`give_behind`), whoever calls: for an argument BY REFERENCE, no copy and not omitted, which has a storage by the table, `Cobol.behindFrom(storage, start)` (`within(start, 0)`: no characters, only the place; null where the storage is null); else null. All values are taken (`kept`) before one is set, as a recursive program can pass its own. Where the program can be running (`is_again`), the fields are part of its frame (`saveFrame`, `restoreFrame`).
+
+**The check** (`Translator::check_behind`) is emitted by `call_one` (`calls.rs`), the one place through which a literal, an item, a pointer and `WHENEVER ... DO CALL` enter a program. It stands after `check_returned_is_there` and before `keeps_given = false` and the lines of `later`: what can end the run for another reason comes first, as in the interpreter, and a recursive program still has its own parameters. Not for an INVOKE (`self.invoked`), nor for an entry point.
+
+- For each `call.arguments[n]` for which `reach_behind(self.ir, argument, to.ir, n)` is `Some`: `Cobol.usedBehind(storage, start, reach, name, called, parameter);`, with -1 for `ToEnd`, `name` the place of the argument, `called` `to.ir.name`, `parameter` `to.ir.parameters[n]`, each with `encoded::quoted_text`. `repeated::arranged` has put the arguments of `USING A A` in the order of the parameters before.
+- `usedBehind` (`Cobol.java`) does nothing for a null storage. Else it looks at the root of the storage, from where that starts plus `start`, for `reach` characters or to the end of the root, for a mark of READ (`point == null`), and throws the words of `text_behind`, with the file of the mark. The words which `usedPart` ends with and these are one method, as `left_undefined` of the runtime is.
+- The root is the record (with SAME RECORD AREA that of all its files, as long as the longest, which is also where `Argument::end` is in the IR), so its end is the end which the interpreter has in `argument_range`.
+
+Java has nothing which answers a CALL but routines which ask for their bytes themselves (no description of the input with `[[calls]]`, DL/I or MQ is translated), so there is no `reach_of_answer`.
+
+**A part whose length only the run knows**, as `R(1:N)`. The program called has the storage behind the `N` characters, as far as its parameter goes; a copy of the part has spaces there. So for an argument for which `reach_behind` is `Some`, whose parameter is used, not unbounded, not longer than the item, and no storage which it shares with another argument (UKC-165):
+
+1. The written start and length are checked first, at the place where the argument is given, by `measured_part` (`calls.rs`): `R(1:0) is not within its 6 characters`, `R(0:2)`, `R(1:9)`, as today. `measured_part` has the values of start and length in local variables; a part of a parameter which can be empty stays refused as now.
+2. Then the parameter gets (`text_to_parameter`, `Cobol.charactersFrom`) as many characters as it has (`size`), from the start of the argument, as far as they are there; spaces behind that. Never fewer than the length written, as a parameter shorter than the part takes its first characters only.
+
+| Argument | The characters come from |
+| --- | --- |
+| in a record of a file which `tracks` | the record area, from the address of the argument, to the end of the record (also past the item: `R1(2:N)` goes on into `R2`) |
+| in a parameter | the item itself, from the start of the part, to its end |
+
+All of these bytes of a record are asked for by the check. Nothing is copied back: a part which the program called changes is refused by `take_back` when it is translated (`CALL with a part of R, which the program changes`), as before. A group with OCCURS DEPENDING ON needs nothing: Java passes what the interpreter passes, or stops as it does.
+
+**What Java does not do yet:**
+
+- A parameter which the program called uses, and which is longer than what Java knows of the argument: the item, or the length written in its reference modification. By a literal the program is refused when it is translated (`CALL with R1, which is shorter than A`), also when the rest is filled. By a name in an item or a pointer, `fits` (`calls.rs`) leaves the program out before `call_one` is reached, and the CALL ends the run: `SUB cannot be called here`. So `R1(1:N)` with `R1` of 3 bytes and `A` of 6 goes these two ways whatever `N` is.
+- A part of an item of a parameter which goes beyond the item, as `A1(2:N)` with `A2` behind `A1`, has spaces there, where the interpreter has the bytes behind.
+- A part which goes beyond the end of its record, as `R(5:N)` of 6 bytes for a parameter of 3, has spaces there, where the interpreter stops if the program called uses them.
+- `CALL 'SUB' USING R(1:N) R`, where SUB changes the second: the first is the storage of its argument, `N` characters of it, and the run stops where more of it is used (UKC-165).
+- `R(1:N)` with `N` less than the parameter is a copy with spaces behind it where the item is neither in a record of a file which `tracks` nor in a parameter, as in WORKING-STORAGE, and in every run without such a file.
+
+The rows UKC-135 to UKC-170 of [the cases](cases/unknown-contents.tsv) have their programs in `short_record_cases.txt` of `apps/cobaltite-cli/tests`, which `call_cases.rs` runs in all three ways.
 
 ### Programs that carry marks
 
@@ -272,7 +331,7 @@ What helps, for the first two: describe the parameter with the length of the arg
 
 - A parameter with OCCURS DEPENDING ON or OCCURS UNBOUNDED counts with the most it can have, though the program called perhaps stays within the number of occurrences: where it raises the number is not looked for. A record with such a table can be passed BY CONTENT, which copies the occurrences there are.
 - A CALL in a program with a GLOBAL file whose record has undefined bytes stops, whatever it calls: also a program which is not contained, and one which is not there.
-- Java does not ask yet how far a program called reaches ("CALL" above). It stops with other words, or where the others go on. The tests which compare the three ways name each such program with this cause (`three_ways/differences.tsv`, for the words `three_ways/messages.tsv`).
+- Java does not give a parameter more than its argument in all cases ([In Java](#in-java), "What Java does not do yet").
 - LINK and XCTL with a part of such a record stop in the program which has the file, whatever the program started describes.
 - A program called again before it came back can read a shorter record into storage which another program still has as its parameter; that program is not stopped where it uses those bytes.
 - A MOVE of the number from a copy of the SQLCA, or of SQLERRD with a subscript which is no literal, is a look: only the field itself is told apart before the run.

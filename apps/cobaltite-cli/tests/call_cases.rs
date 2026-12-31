@@ -12,6 +12,7 @@
 //! `mixed_dialects_cases.txt` has those with programs of two dialects: `called IBM` behind the dialect is that of the files in `sub`, which a
 //! program of Micro Focus can name only by a call prototype or a prototype with AS (HRLHLHPDF804). `contained_cases.txt` has those of
 //! `design/cases/calls.tsv` on programs within another one. `prototype_cases.txt` has those on CALL beside a program prototype (`IS PROTOTYPE`).
+//! `short_record_cases.txt` has those of `design/cases/unknown-contents.tsv` on a CALL after a shorter record.
 //! `chain_values_cases.txt` has those on the values of CHAIN USING, and `level_66_cases.txt` those of `design/cases/move-arithmetic.tsv` on MOVE of a
 //! level 66 in several dialects.
 //!
@@ -321,6 +322,15 @@ fn mixed_dialects_cases() {
 fn contained_cases() {
     each_has_its_row("contained_cases.txt", "call_cases.rs::contained_cases");
     all_ways("contained_cases.txt", 90);
+}
+
+/// [IBM] After a READ of a shorter record a CALL uses the bytes of its arguments, and what is after them in the record only as far as the
+/// parameter of the program called goes (Enterprise COBOL 6.4 Language Reference, pp. 75, 320 and 429): the rows of
+/// design/cases/unknown-contents.tsv which name this test. `ukc-142-short` is one of UKC-142.
+#[test]
+fn short_record_cases() {
+    rows_are_those_of("short_record_cases.txt", "unknown-contents.tsv", "call_cases.rs::short_record_cases");
+    all_ways("short_record_cases.txt", 30);
 }
 
 /// What Java tells of a receiver of SET is what it tells where that is the only one: the number which holds the sender has more room than the

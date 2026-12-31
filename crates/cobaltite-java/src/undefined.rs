@@ -9,16 +9,20 @@
 //! those of a condition right before it is evaluated.
 
 use std::borrow::Cow;
+use std::collections::BTreeSet;
 use std::rc::Rc;
 
 use cobaltite_core::trees::Tree;
-use cobaltite_ir::undefined;
-use cobaltite_ir::{Condition, End, FileId, Operand, Operation, Place, Reading};
+use cobaltite_ir::undefined::{self, Reach};
+use cobaltite_ir::{Area, Condition, End, FileId, Operand, Operation, Place, Reading, Unit};
 
+use crate::calls::{parameter_number, Call, Parameter, World};
 use crate::held::Looks;
 use crate::looks::{Bytes, Form};
+use crate::numbers::ADDITIVE;
+use crate::places::literal;
 use crate::syntax::{position, unsupported, Result};
-use crate::texts::quoted;
+use crate::texts::{quoted, Text};
 use crate::Translator;
 
 /// What Java does not have of ACCEPT and DISPLAY for the environment.
@@ -28,6 +32,39 @@ impl<'a> Translator<'a> {
     /// [MF] What `o` uses, all of it, with the RELATIVE KEYs which it uses for its file (`undefined::number_uses`).
     fn all_uses(&self, o: &'a Operation) -> Vec<Cow<'a, Place>> {
         undefined::uses(self.ir, o).into_iter().chain(undefined::number_uses(self.ir, o)).map(Cow::Borrowed).collect()
+    }
+}
+
+/// The parameters of each program for which a CALL has to tell in which storage they are, as the program passes them on to one which reaches
+/// further ([`undefined::reach_behind`]), itself or through others. Parameters of methods and functions never have marks of READ.
+pub(crate) fn carried(world: &World) -> Vec<BTreeSet<usize>> {
+    let mut out = vec![BTreeSet::new(); world.all.len()];
+    // The owner and number of a parameter which is passed on, and the program and number which get it.
+    let mut passed: Vec<((usize, usize), (usize, usize))> = Vec::new();
+    for (i, (_, caller)) in world.all.iter().enumerate().filter(|(_, (_, l))| matches!(l.unit, Unit::Program)) {
+        for b in &caller.blocks {
+            let End::Call { program, arguments, .. } = &b.end else { continue };
+            for id in world.programs_called(i, program) {
+                for (n, a) in arguments.iter().enumerate() {
+                    // A copy BY CONTENT or BY VALUE is in the storage of the program itself.
+                    let (Area::Parameter(m) | Area::OuterParameter(_, m)) = a.place.area else { continue };
+                    let from = (world.owner(i, a.place.area), m);
+                    if undefined::reach_behind(caller, a, world.all[id].1, n).is_some() {
+                        out[from.0].insert(m);
+                    }
+                    passed.push((from, (id, n)));
+                }
+            }
+        }
+    }
+    loop {
+        let more: Vec<(usize, usize)> = passed.iter().filter(|(from, to)| out[to.0].contains(&to.1) && !out[from.0].contains(&from.1)).map(|(from, _)| *from).collect();
+        if more.is_empty() {
+            return out;
+        }
+        for (id, m) in more {
+            out[id].insert(m);
+        }
     }
 }
 
@@ -215,7 +252,7 @@ impl<'a> Translator<'a> {
         })
     }
 
-    /// `undefined::end_uses` of an end of a statement with these operations. The system area is no item of Java: what is
+    /// `undefined::end_uses_before_call` of an end of a statement with these operations. The system area is no item of Java: what is
     /// used is the item whose bytes it gets ([`Translator::given_from`]), under the name which the area has. A MOVE
     /// which does not carry marks uses its item itself.
     fn end_uses(&self, operations: &[&Operation], end: &End) -> Vec<Place> {
@@ -223,8 +260,139 @@ impl<'a> Translator<'a> {
             End::Leave { given: Some(area), .. } | End::Stop { given: Some(area) } => self.given_from(operations, end).map(|from| Place { name: area.name.clone(), ..from.clone() }).into_iter().collect(),
             // [MF] A routine asks itself for the bytes which it reads (`CobolLibrary.Arguments`).
             _ if self.world.calls_routine(self.id, end) => undefined::end_uses_of_routine(self.ir, end).into_iter().cloned().collect(),
-            _ => undefined::end_uses(self.ir, end).into_iter().cloned().collect(),
+            // What is after an argument of a CALL is asked for where the program is entered ([`Translator::check_behind`]).
+            _ => undefined::end_uses_before_call(self.ir, end).into_iter().cloned().collect(),
         }
+    }
+
+    /// The storage which has the marks of READ for what is after an argument, and where the argument starts in it: the record of a file, or
+    /// what a CALL told of a parameter ([`carried`]). None for other arguments, after which READ leaves nothing undefined.
+    fn storage_behind(&mut self, a: &Place) -> Result<Option<(String, String)>> {
+        let ir = self.ir;
+        let (storage, from) = match a.area {
+            Area::Own => {
+                let is_in = |r: &Place| r.area == a.area && a.extent().start < r.extent().end && r.extent().start < a.extent().end;
+                let Some(file) = ir.files.iter().position(|f| undefined::tracks(&ir.rules, f) && is_in(&f.record)) else { return Ok(None) };
+                let Some(area) = self.fields.file_records[file].and_then(|r| self.fields.areas.with(r)) else {
+                    return self.no(format!("internal error: the record of {} is no area, and {} is passed", ir.files[file].name, a.name));
+                };
+                (area.name.clone(), ir.files[file].record.address)
+            }
+            Area::Parameter(n) => match self.behind.get(&n) {
+                Some(field) => (field.clone(), 0),
+                None => return Ok(None),
+            },
+            Area::OuterParameter(_, n) => {
+                let owner = self.world.owner(self.id, a.area);
+                match self.interfaces[owner].behind.get(&n) {
+                    Some(field) => (format!("{}.this.{field}", self.world.classes[owner]), 0),
+                    None => return Ok(None),
+                }
+            }
+            _ => return Ok(None),
+        };
+        Ok(Some((storage, self.start_after(a, from)?)))
+    }
+
+    /// Where a place starts, from the byte `from` of the storage which it is in. None is moved by an OCCURS DEPENDING ON (`rules::unsupported`).
+    fn start_after(&mut self, p: &Place, from: usize) -> Result<String> {
+        let mut known = (p.address - from) as i128;
+        let mut code = Vec::new();
+        for s in &p.subscripts {
+            match literal(&s.value) {
+                Some(n) => known += (n - 1) * s.stride as i128,
+                None => {
+                    let index = match s.within {
+                        Some(_) => self.reaching_occurrence(&s.value, s.max, s.stride, &p.name)?,
+                        None => self.checked_occurrence(&s.value, s.max, &p.name)?,
+                    };
+                    code.push(if s.stride == 1 { index } else { format!("{} * {index}", s.stride) });
+                }
+            }
+        }
+        if let Some(part) = &p.part {
+            let width = part.width as i128;
+            match literal(&part.start) {
+                Some(n) => known += (n - 1) * width,
+                None => {
+                    let start = self.integer_of_part(&part.start)?;
+                    known -= width;
+                    code.push(if width == 1 { start.at(ADDITIVE) } else { format!("{width} * {}", start.primary()) });
+                }
+            }
+        }
+        Ok(match (code.is_empty(), known) {
+            (true, _) => known.to_string(),
+            (false, 0) => code.join(" + "),
+            (false, 1..) => format!("{} + {known}", code.join(" + ")),
+            (false, _) => format!("{} - {}", code.join(" + "), -known),
+        })
+    }
+
+    /// Before program `id` is entered, when it is known which one is called and where each argument is: READ must not have left undefined
+    /// what is after an argument, as far as the program reaches with its parameter (`check_behind` of the interpreter).
+    pub(crate) fn check_behind(&mut self, id: usize, call: &Call) -> Result<()> {
+        if self.invoked.is_some() {
+            return Ok(());
+        }
+        let (caller, called) = (self.ir, self.world.all[id].1);
+        for (n, a) in call.arguments.iter().enumerate() {
+            let Some(reach) = undefined::reach_behind(caller, a, called, n) else { continue };
+            let Some((storage, start)) = self.storage_behind(&a.place)? else { continue };
+            let reach = match reach {
+                Reach::Bytes(size) => size.to_string(),
+                Reach::ToEnd => "-1".into(),
+            };
+            let [name, called, parameter] = [&a.place.name, &called.name, &called.parameters[n]].map(|t| crate::encoded::quoted_text(t));
+            self.method.line(format!("Cobol.usedBehind({storage}, {start}, {reach}, {name}, {called}, {parameter});"));
+        }
+        Ok(())
+    }
+
+    /// What tells program `id` in which storage its parameters are ([`carried`]): the statements for it, at each CALL for all of them.
+    pub(crate) fn give_behind(&mut self, id: usize, call: &Call, object: &str) -> Result<Vec<String>> {
+        let interfaces = self.interfaces.clone();
+        let mut out = Vec::new();
+        for (&n, field) in &interfaces[id].behind {
+            let storage = match call.arguments.get(n) {
+                Some(a) => self.storage_behind(&a.place)?,
+                None => None,
+            };
+            let value = match storage {
+                // A recursive program can pass its own.
+                Some((storage, start)) => self.kept(format!("Cobol.behindFrom({storage}, {start})")),
+                None => "null".into(),
+            };
+            out.push(format!("{object}.{field} = {value}"));
+        }
+        Ok(out)
+    }
+
+    /// A part whose length only the run knows, for a parameter of program `id` which can be longer: as many characters as the parameter has,
+    /// from the start of the part, as far as there are some, and spaces behind them. The part itself is checked first. In a record they go on
+    /// behind the item (p. 320 of the Language Reference of 6.4: "the same storage area"). None for other arguments.
+    pub(crate) fn text_to_parameter(&mut self, id: usize, call: &Call, p: &Parameter, a: &Place) -> Result<Option<Text>> {
+        let (Some(part), None, true) = (&a.part, a.known_size(), self.world.leaves_short && self.invoked.is_none()) else { return Ok(None) };
+        let n = parameter_number(&self.interfaces[id], p);
+        let Some(argument) = call.arguments.get(n) else { return Ok(None) };
+        // One which is longer than all of the item is refused, not yet, as for other arguments.
+        if p.is_unbounded || p.size > a.size || undefined::reach_behind(self.ir, argument, self.world.all[id].1, n).is_none() {
+            return Ok(None);
+        }
+        let (at, _) = self.measured_part(a, part, a.size / part.width)?;
+        let start = self.local_number(at);
+        let here = Place { part: Some(Box::new(cobaltite_ir::Part { start, ..(**part).clone() })), ..a.clone() };
+        let (all, start) = match a.area {
+            Area::Own => match self.storage_behind(&here)? {
+                Some((area, start)) => (format!("{area}.text()"), start),
+                None => return Ok(None),
+            },
+            _ => {
+                let all = self.bytes_of(&Place { part: None, ..a.clone() })?;
+                (all.full, self.start_after(&Place { address: 0, subscripts: Vec::new(), ..here }, 0)?)
+            }
+        };
+        Ok(Some(Text::known(format!("Cobol.charactersFrom({all}, {start}, {})", p.size), p.size)))
     }
 
     /// Before a statement: forgets the marks, or checks what its operations use. The moves which
@@ -298,7 +466,7 @@ impl<'a> Translator<'a> {
             }
             if !forgets_all {
                 // The arguments of a CALL, what an EXEC CICS or EXEC DLI hands over, which Java refuses both today, and what GOBACK or
-                // EXIT PROGRAM GIVING reads of storage (`undefined::end_uses`).
+                // EXIT PROGRAM GIVING reads of storage (`undefined::end_uses_before_call`).
                 used.extend(ends.iter().flat_map(|e| self.end_uses(&operations, e)).map(Cow::Owned));
             }
             let used: Vec<&Place> = used.iter().map(|p| &**p).collect();

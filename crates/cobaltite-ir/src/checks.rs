@@ -33,7 +33,7 @@ pub enum Check<'a> {
     /// reads, so it is left out there ([`defined_for_routine`]; design/mf-library-memory.md).
     Given(&'a Place),
     /// The record of an argument BY REFERENCE of a CALL. How much of it the program called reaches is known only when that is known:
-    /// `run` and compiled programs ask then ([`crate::undefined::reach_behind`]), and Java, not yet, before the CALL as `Given`.
+    /// `run`, compiled programs and Java ask then ([`crate::undefined::reach_behind`]).
     Behind(&'a Place),
 }
 
