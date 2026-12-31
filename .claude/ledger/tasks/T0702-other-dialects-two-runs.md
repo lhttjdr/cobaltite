@@ -24,6 +24,7 @@ T0676 locks the file only for Micro Focus. For IBM, GnuCOBOL, Fujitsu, Hitachi, 
 From the final review of T0676: in a folder without write permission CLOSE now writes in place (before: status 30), so two runs of the other dialects can undo each other's changes there too.
 
 ## Time
+- 2026-12-31 16:20 → 2026-12-31 16:35 internal-designer (design round 4)
 - 2026-12-31 15:36 → 2026-12-31 16:10 internal-designer (design round 3, with a restart of the session) 
 - 2026-12-31 12:55 → 2026-12-31 15:30 runtime-engineer (merge main and tomorrow, then the gate) 155 min, most of them waiting for the pool
 - 2026-12-30 17:16 → 2026-12-30 17:46 runtime-engineer (CBL_OPEN_FILE, after review 3) 30 min, about 22 of them waiting for local-run.sh
@@ -34,6 +35,7 @@ From the final review of T0676: in a folder without write permission CLOSE now w
 - 2026-12-30 13:24 → 2026-12-30 13:56 internal-designer (design) 32 min
 
 ## Log
+- 2026-12-31 16:35 internal-designer: design round 4 at 9267cb9ba: message and advice per case, printed by the rule and done on existing files (selfcheck/T0702-logs/design4-*.log); FBR-220 to 224 new, 224 is the defect of T1302; guide texts and Affected say who ran right before.
 - 2026-12-31 16:10 internal-designer: design round 3 at a8c82df1b, after the return of the code: page section "Two SELECTs with other record lengths", rows FBR-193 and 202 changed, 208 to 219 new. 39 for IBM and ISO:1985 whenever the length differs, also INPUT beside INPUT; GC ends the run; exempt: OUTPUT beside INPUT, and GC indexed with records of several lengths in both. Texts for guide, compatibility and evidence: selfcheck/T0702-guide-texts.md. Trials: scratch-moved/T0702/design5, logs selfcheck/T0702-logs/design3-*.log. Code by my count 3 h.
 - 2026-12-30 17:46 runtime-engineer: after review 3 (pass by reading): CBL_OPEN_FILE gives the lock back after a failed open and at the close of the handle which writes (FBR-206), guide rows, Known limits. This code was written after the version which the review read; that one is review3-passed.patch in the scratch folder.
 - 2026-12-30 17:14 runtime-engineer: review 2 of the code answered, points 1 to 3, P18, P19; rows FBR-203 to 205. In Rust a run has one lock on each mark now, as in Java. review1.patch renewed (the one before: review1-round1.patch).
