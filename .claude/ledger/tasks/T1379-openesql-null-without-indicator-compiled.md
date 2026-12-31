@@ -2,7 +2,8 @@
 id: T1379
 title: OpenESQL: FETCH of a NULL without an indicator: run goes on, a compiled program stops with 'not supported in a compiled program'
 short: OpenESQL：取到 NULL 且无指示变量时，编译程序中止
-state: running
+state: blocked
+wait_reason: "设计已通过，等空出人手写代码"
 priority: high
 size: S
 estimate_h: 5
