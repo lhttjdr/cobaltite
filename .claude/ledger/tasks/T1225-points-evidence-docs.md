@@ -10,6 +10,8 @@ depends: []
 claims: []
 progress: 0
 updated: 2026-12-30 13:50
+kind: docs
+phases: [research, write, review]
 ---
 
 ## Brief

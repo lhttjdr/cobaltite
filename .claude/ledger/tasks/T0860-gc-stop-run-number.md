@@ -10,6 +10,8 @@ actual_min: 0
 progress: 0
 depends: [T0599]
 claims: [rule types.stop-run-number for GC dialects, STOP RUN in run, compiled and Java]
+kind: code
+phases: [study, design, code, unit]
 ---
 
 ## Brief

@@ -1,0 +1,52 @@
+  Executable tests/mf_plain_write.rs (/home/ubuntu/t/debug/build/cobaltite-interp/4b03f4089be40d0e/out/mf_plain_write-4b03f4089be40d0e)
+  Executable tests/plain_write.rs (/home/ubuntu/t/debug/build/cobaltite-cli/af66c19b1a81a614/out/plain_write-af66c19b1a81a614)
+    Finished `test` profile [optimized] target(s) in 1m 37s
+  Executable tests/plain_write.rs (/home/ubuntu/t/debug/build/cobaltite-cli/af66c19b1a81a614/out/plain_write-af66c19b1a81a614)
+0 |  | 
+1 | 6 are wrong:;FILES-1369a recmode v;FILES-1369b recmode osvs;FILES-1369c recmode rmcobol; | assertion `left == right` failed: FIL003 and the lowering, MF $set recmode"v" identification division. 
+2 | 4 are wrong:;FILES-1368a recording mode f, odo;FILES-1368e recording mode is fixed, odo; | assertion `left == right` failed: FIL003 and the lowering, MF  identification division. 
+3 | 4 are wrong:;FILES-1367c odo below a group;FILES-1367d odo in the second record; | assertion `left == right` failed: FIL003 and the lowering, MF  identification division. 
+4 | 4 are wrong:;FILES-1367c odo below a group;FILES-1367d odo in the second record; | assertion `left == right` failed: FIL003 and the lowering, MF  identification division. 
+5 | 2 are wrong:;FILES-1369e charset ebcdic; | assertion `left == right` failed: FIL003 and the lowering, MF $set charset"ebcdic" identification division. 
+6 |  | 
+7 |  | assertion `left == right` failed: FIL003 and the lowering, MF  identification division. 
+8 |  | assertion `left == right` failed: FIL003 and the lowering, MF  identification division. 
+9 | 12 are wrong:;FILES-1363a line sequential;FILES-1363b seqline;FILES-1363c seqline organization sequential; | assertion `left == right` failed: FIL003 and the lowering, MF  identification division. 
+10 | 8 are wrong:;FILES-1365a printer "o.dat";FILES-1365b printer-1 "o.dat";FILES-1365c printer; | assertion `left == right` failed: FIL003 and the lowering, MF  identification division. 
+11 | 4 are wrong:;FILES-1365d line advancing file "o.dat";FILES-1365e external line advancing file odat; | assertion `left == right` failed: FIL003 and the lowering, MF  identification division. 
+12 | 24 are wrong:;FILES-1370e MF:OC-4.1 display;FILES-1370g MF:SX-2.0 display;FILES-1370i MF:SX-4.0-SP2 display; | assertion `left == right` failed: FIL003 and the lowering, MF:OC-4.1  identification division. 
+13 | 10 are wrong:;FILES-1370a MF keyboard;FILES-1370b MF:COBOL-3.2 keyboard;FILES-1370c MF:NE-5.1 keyboard; | assertion `left == right` failed: FIL003 and the lowering, MF  identification division. 
+14 | 4 are wrong:;FILES-1365f seqadv;FILES-1365g seqadv organization sequential; | assertion `left == right` failed: FIL003 and the lowering, MF $set sequential"advancing" identification division. 
+15 | 2 are wrong:;FILES-1364h seqadv organization record sequential; | assertion `left == right` failed: FIL003 and the lowering, MF $set sequential"advancing" identification division. 
+16 | 4 are wrong:;FILES-1364i seqadv organization binary sequential; | assertion `left == right` failed: FIL003 and the lowering, MF $set sequential"advancing" identification division. 
+17 | 6 are wrong:;FILES-1367a recording mode v;FILES-1367e recording mode is variable;FILES-1375d external, mode v; | assertion `left == right` failed: FIL003 and the lowering, MF  identification division. 
+18 | 2 are wrong:;FILES-1367b record is varying in size from 2 to 4 characters; | assertion `left == right` failed: FIL003 and the lowering, MF  identification division. 
+19 | 2 are wrong:;FILES-1366a linage; | assertion `left == right` failed: FIL003 and the lowering, MF  identification division. 
+20 | 2 are wrong:;FILES-1366b report; | assertion `left == right` failed: FIL003 and the lowering, MF  identification division. 
+21 | 2 are wrong:;FILES-1376f MF rules, WRITE without the phrase on the next line; | 
+22 |  | 
+23 | 4 are wrong:;FILES-1371q name stdout;FILES-1371u name with a null behind it; | 
+24 | 4 are wrong:;FILES-1371g name :CO:;FILES-1371t name CON:; | 
+25 | 20 are wrong:;FILES-1371g name :CO:;FILES-1371h name stdout;FILES-1371i name stderr; | 
+26 | 8 are wrong:;FILES-1371a name /dev/stdout;FILES-1371b name //dev/stdout;FILES-1371c name /tmp/../dev/stdout; | 
+27 | 2 are wrong:;FILES-1371f name sub/LPT1; | 
+28 | 10 are wrong:;FILES-1371j name >cat;FILES-1371k name |cat;FILES-1371l name <cat; | 
+29 | 6 are wrong:;FILES-1373o MF:OC-4.1 name >rep;FILES-1373p MF:COBOL-3.2 name >rep;FILES-1373q MF:LEVEL-10 name >rep; | 
+30 |  | 
+31 |  | 
+32 |  | 
+33 |  | 
+34 |  | 
+35 | 2 are wrong:;FILES-1361c plain in END-OF-PAGE of another file; | 
+36 | 6 are wrong:;FILES-1375a external, plain first;FILES-1375b external, phrase first;FILES-1375c external, other case; | 
+37 | 2 are wrong:;FILES-1375c external, other case; | 
+38 | 2 are wrong:;FILES-1375f external, other case, where the case counts; | 
+39 | 12 are wrong:;FILES-1362a only plain, FROM R-AFTER;FILES-1362c plain G, phrase F;FILES-1374c global, own file of the inner program; | 
+40 | 10 are wrong:;FILES-1362c plain G, phrase F;FILES-1374c global, own file of the inner program;FILES-1374d R OF F beside R OF G; | 
+41 | 2 are wrong:;FILES-1375d external, mode v; | 
+0: test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 5 filtered out; finished in 11.99s 
+30: test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 5 filtered out; finished in 8.95s 
+31: thread 'the_remedies_of_the_message_hrlhlhpdfc0e_hrlhlhpdf209' (3491579) panicked at apps/cobaltite-cli/tests/plain_write.rs:251:9: assertion `left == right` failed: disk "o.dat"    left: [(18, "WRITE of r without ADVANCING, while other WRITEs of the file F have it: if the file is on disk, the record area is written alone, without a new l 
+32: thread 'the_remedies_of_the_message_hrlhlhpdfc0e_hrlhlhpdf209' (3491652) panicked at apps/cobaltite-cli/tests/plain_write.rs:251:9: assertion `left == right` failed: "o.dat" external   left: [(18, "WRITE of r without ADVANCING, while other WRITEs of the file F have it: if the file is on disk, the record area is written alone, without a new l 
+33: thread 'the_remedies_of_the_message_hrlhlhpdfc0e_hrlhlhpdf209' (3491731) panicked at apps/cobaltite-cli/tests/plain_write.rs:251:9: assertion `left == right` failed: disk from w    left: [(18, "WRITE of r without ADVANCING, while other WRITEs of the file F have it: if the file is on disk, the record area is written alone, without a new l 
+pool-run: sccache: Compile requests 15 Cache hits 0 Cache misses 12 Non-cacheable calls 3 

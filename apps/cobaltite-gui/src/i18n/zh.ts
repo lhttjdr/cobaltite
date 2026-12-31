@@ -510,6 +510,7 @@ export const zh: Messages = {
     [/^(.+) \(it may be in a copybook or other text which was not understood\)$/, (x) => `${x}（可能在 copybook 或未识别的文本中）`],
     [/^there is no section or paragraph (.+)$/, (n) => `没有名为 ${n} 的节或段落`],
     [/^(.+) is not defined$/, (n) => `${n} 未定义`],
+    [/^(.+) is not defined: the word is reserved from level 21 on \((.+?)\), so (\d+ CONSTANT) is an item without a name: give the item another name, or write (.+) before the program$/, (n, page, entry, set) => `${n} 未定义：从级别 21 起该词是保留字（${page}），所以 ${entry} 是没有名字的项。请给该项换一个名字，或在程序之前写 ${set}`],
     [/^(.+) is ambiguous: it has (\d+) definitions$/, (n, c) => `${n} 有歧义：共有 ${c} 个定义`],
     [/^level (\d+) item without a level 01 item$/, (l) => `层级 ${l} 的数据项没有所属的 01 层`],
     [/^level 88 without an item to apply to$/, () => "层级 88 没有对应的数据项"],

@@ -1,0 +1,42 @@
+== today, old binary
+== item-before-another
+run 0 'HIJ|\nBACK'
+java 0 'H  |\nBACK'
+== item-before-another-2
+run 0 'IJK|\nBACK'
+java 0 'I  |\nBACK'
+== zero
+run 3 'm.cbl:25:12: R(1:0) is not within its 6 characters'
+java 3 'm.cbl:25:12: R(1:0) is not within its 6 characters'
+== zero-ssrange
+run 3 'm.cbl:26:12: R(1:0) is not within its 6 characters'
+java 3 'm.cbl:26:12: R(1:0) is not within its 6 characters'
+== nine
+run 3 'm.cbl:25:12: R(1:9) is not within its 6 characters'
+java 3 'm.cbl:25:12: R(1:9) is not within its 6 characters'
+== start-n-zero
+run 3 'm.cbl:25:12: R(0:2) is not within its 6 characters'
+java refused 'm.cbl:25:12: not supported in Java: CALL with R, which is shorter than A'
+== start-n
+run 3 'm.cbl:35:12: A goes up to byte 3, but the program was called with something of 2 bytes'
+java refused 'm.cbl:25:12: not supported in Java: CALL with R, which is shorter than A'
+== zero-param
+run 3 'm.cbl:37:12: A(1:0) is not within its 3 characters'
+java 3 'm.cbl:37:12: A(1:0) is not within its 3 characters'
+== reread
+run 0 'GHI\nMNO\nIN\nBACK'
+java 0 'GHI\nMNO\nIN\nBACK'
+== then-ws
+run 3 'm.cbl:25:12: F is used, but READ left it undefined, as the record of F was shorter ("READ statement notes" in the Language Reference of 6.4; no IBM manual from OS/VS COBOL of 1983 to Enterprise COBOL '
+java 3 'm.cbl:25:12: F is used, but READ left it undefined, as the record of F was shorter ("READ statement notes" in the Language Reference of 6.4; no IBM manual from OS/VS COBOL of 1983 to Enterprise COBOL '
+== recursive
+run 0 'XXX\nIN\nUVW\nIN'
+java 0 'XXX\nIN\nUVW\nIN'
+== design 2 by hand
+zero 0 GHI|
+BACK
+item-before-another 0 HI |
+BACK
+reread 3 GHI
+MNO
+m.cbl:53:12: what is after A in its record is used by SUB2, whose parameter A is longer, but READ left it undefined, as the record of F was shorter

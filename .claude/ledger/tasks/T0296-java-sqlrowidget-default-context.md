@@ -15,6 +15,8 @@ claims: crates/cobaltite-java/src/CobolSql.java (sqllib), crates/cobaltite-java/
 evidence: Pro*COBOL Programmer's Guide 10.2 4-27; 26ai 4.8.1 (see T0023 Result)
 commits:
 updated: 2026-12-23
+kind: code
+phases: [study, design, code, unit]
 ---
 
 ## Brief

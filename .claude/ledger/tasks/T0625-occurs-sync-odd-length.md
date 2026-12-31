@@ -12,6 +12,8 @@ worktree:
 branch:
 depends: T0596
 claims: cobaltite-semantics layout/storage, subscripts in ir/interp/java/native
+kind: code
+phases: [study, design, code, unit]
 ---
 
 ## Brief

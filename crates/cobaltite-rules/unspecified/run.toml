@@ -185,7 +185,7 @@ why = "the group has as many occurrences as the item after DEPENDING ON says, as
 name = "unspecified.run.overlapping-operands"
 class = "undefined"
 scope = "MF, IBM"
-what = "a statement which reads one operand and changes another one that shares storage with it"
+what = "a statement which reads one operand and changes another one that shares storage with it; on IBM only, also `INSPECT TALLYING` whose inspected item shares storage with a text after `BEFORE` or `AFTER` (identifier-4), even though neither is changed (Enterprise COBOL 6.4 Language Reference, PDF p. 387)"
 searched = "docs/evidence/micro-focus.md#overlapping-operands: HRLHLHDPF60RU031 of Enterprise Developer 2.1 (the result is undefined when the operands share a part of their storage and are not defined by the same data description entry) and the pages of STRING, UNSTRING, INSPECT, INITIALIZE, READ, RETURN and WRITE; pp. 326, 327, 387, 429, 453, 458, 459, 461, 487 and 501 of the Language Reference of Enterprise COBOL 6.4 (undefined, or unpredictable); none tells the result"
 values = ["in-order"]
 

@@ -17,6 +17,7 @@
 | `test` | テキストの報告、JUnit の報告、`--coverage` ではカバレッジのファイル | その種のファイルである |
 | `coverage report --format html` | `index.html`、`f0.html` など | その種の報告である |
 | `coverage merge`、`coverage dump`、`coverage jacoco`、`run --coverage`、`COBALTITE_COVERAGE` | カバレッジのファイル | カバレッジのファイルである |
+| `-Dcobaltite.record=<file>` を付けた Java のプログラム | [記録](../execution/coverage.md#記録を付けて実行する)。実行ごとに足す | その記録である。そうでなければ、実行はそれを知らせて続ける |
 | `compile -o <program>` | プログラム。`--emit-llvm` では `<program>.ll` | プログラムである。cobaltite の LLVM IR である |
 | `sql -o`、`probe <files> -o`、ほかの形式の `coverage report -o` | 指定したファイル | 常に上書きする。ただしコマンドが読むものは除く |
 | `format` | ソース | 常に上書きする。それが目的である。`--check` は何も書かない |

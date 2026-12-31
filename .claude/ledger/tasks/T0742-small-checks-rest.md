@@ -9,6 +9,8 @@ estimate_h: 0.6
 actual_min: 0
 progress: 0
 depends: []
+kind: code
+phases: [study, design, code, unit]
 ---
 
 ## Brief

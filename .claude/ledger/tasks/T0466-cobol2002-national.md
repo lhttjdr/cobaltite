@@ -12,6 +12,8 @@ branch:
 depends: 
 claims:
 estimate_h: 10
+kind: code
+phases: [study, design, code, unit]
 ---
 
 ## Brief

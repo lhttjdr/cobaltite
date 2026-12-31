@@ -13,7 +13,8 @@ parent: T1251
 depends: [T1251]
 claims: []
 progress: 0
-batch: 306
+kind: code
+phases: [study, design, code, unit]
 ---
 
 ## Brief

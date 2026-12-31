@@ -12,6 +12,8 @@ worktree: ../koopa-rs-t0371-java-debugging
 branch: t0371-java-debugging
 depends: T0029
 claims: crates/cobaltite-java (statements, debugging)
+kind: code
+phases: [study, design, code, unit]
 ---
 
 ## Brief

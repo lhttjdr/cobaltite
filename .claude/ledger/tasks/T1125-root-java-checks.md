@@ -2,17 +2,21 @@
 id: T1125
 title: Root 1: one list of checks for each operation in ir, matched without _ by run, compiled and Java
 short: 根源：Java 的检查靠手写重复
-state: blocked
+state: doing
 priority: high
 size: L
 estimate_h: 7
 owner: runtime-engineer
-worktree: ../koopa-rs-t1125-design
-branch: t1125-design-2
+worktree: ../koopa-rs-t1125-2
+branch: t1125-checks-2
+sprint: 306
+from_sprint: 303
 depends: [T1122, T0941, T0942]
 claims: []
+updated: 2026-12-31 17:17
 progress: 80
-batch: 303
+kind: code
+phases: [study, design, code, unit]
 ---
 
 ## Brief
@@ -86,6 +90,10 @@ No slice for the proof at the end: each proves its own check. Before 1, 4 and 5 
 - 2026-12-30 18:08 runtime-engineer: joined in ../koopa-rs-b303try, branch batch303-try: 224c98337 (merge), e9565d3eb (join). List of checks.rs has moments and uses; before a CALL run and compiled ask end_uses_before_call and pass over a place which is not there; RETURNING keeps its marks (CHK-146, 147 right in run and compiled, Java not); CHK-098 changes: nothing is called, so nothing reaches the record, ON EXCEPTION is done (Java stops). INITIALIZE as T1142 has it: marks go where a piece is put, but those of READ and ACCEPT in the whole item, FILLER too: not by the rule, named in the design as not yet. cargo check --tests of ir, interp, llvm, java, cli, runtime without a warning; docs tests 11/11. go.sh takes this tree by default. The rows and cases of side-t1125 are older than those of the join.
 
 ## Time
+- 2026-12-31 17:20 → 2026-12-31 17:43 runtime-engineer (23 min; code return 1)
+- 2026-12-31 14:29 → 2026-12-31 14:51 runtime-engineer (22 min; re-cut on next, session ended)
+- 2026-12-31 14:55 → 2026-12-31 15:50 runtime-engineer (session ended during a pool wait)
+- 2026-12-31 15:58 → 2026-12-31 17:16 runtime-engineer (78 min; base comparison, difference lines, controls, precheck)
 
 - 2026-12-30 18:00 → 2026-12-30 18:08 runtime-engineer (join in batch303-try)
 
@@ -115,6 +123,21 @@ No slice for the proof at the end: each proves its own check. Before 1, 4 and 5 
 - 2026-12-29 13:13 → 2026-12-29 13:46 runtime-engineer (design only; most of it went into the correction of T0928)
 
 ## Result
+
+Now (after code return 1): one commit 556f24cf3 on batch306 5d88baf43, branch t1125-checks-2, worktree ../koopa-rs-t1125-2. precheck against 5d88baf43 ok on all steps; call_cases 13, flow_trace 48, interp sql 515 passed (selfcheck/T1125-logs). The reds of the earlier base are gone.
+
+- Affected, beside the list below: Micro Focus programs with SET pointer UP BY or DOWN BY keep their marks over it (a later use stops; CHK-155) and carry them with MOVE (a MOVE which stopped goes on with HOSTFD; CHK-156). Told in docs/using/other-results.md (en, zh, ja).
+- CHK-157 and 158: defects of Java, T1312.
+
+Code of slices 1, 2 and 4 of the passed design (a90f9427a), branch t1125-checks, head 9b209fd32, base 73bd81a71 (next, given up; the change goes to main as one commit later: `git merge-tree --write-tree --merge-base 73bd81a71 main t1125-checks`).
+
+- Affected: in run and compiled programs, while some bytes are undefined or not known, a place to which a statement does not come no longer stops the run; `ADD 1 TO K TN(K)` and `SET ADDRESS OF` with a moved operand now stop where the new bytes are unknown; docs/using/other-results.md, "Receivers and subscripts while bytes are not known" (en, zh, ja). One program of the tests changes its result with run (looks.rs::looks_at_new_memory, told in Changed-results).
+- precheck (selfcheck/T1125-logs/precheck-base-reds.log): commit, text, check, clippy, results ok; tests 1 failed, three_ways selection::programs_of_the_case_tables (XEF cases of next have no rows). Red on next too: rules (unspecified.rs::old_names_of_retired_points_are_told, 9 against 8). call_cases (6 of 63, 4 of 1026, a panic in cobaltite-native), flow_trace (2 differences) and interp sql (1) are red on next in the same way.
+- Not from this change, found by the probe and recorded with their causes (differences.tsv, rows CHK-057, CHK-126): Java or compiled programs differ from run in DIVIDE BY 0 with a missing item, FUNCTION LENGTH of a bad part, ACCEPT into a missing item, a division by zero in a subscript under ON SIZE ERROR, the names in a message.
+- Small, not done: apps/cobaltite-cli/tests/three_ways.rs:829 should read a repository file with CR LF replaced (precheck "look again").
+- Still open by the design: Java takes marks before a CALL with RETURNING; SORT, XML PARSE and others forget all marks (CHK-146, 147, 152 to 154).
+
+Earlier work (before the re-cut):
 
 Slice 2: be4b9f58d, 97c0946f4, fc9b49957 (one line of three_ways/differences.tsv) on t1125-checks (base 567e48f39). precheck of 97c0946f4: ok. Beyond it, green on the same code apart from the last clippy correction: DAT-355, DAT-429, MDR-450, MDR-566; interp mf_hostfd, sql, markup, recording, cics, cics_options, dli, objects, mf_record_locks, pointers, communication; java mf_hostfd, files_and_calls, messages_in_source_encoding, descriptions, objects, mf_record_locks, pointers.
 
@@ -173,3 +196,8 @@ Guide: en, zh and ja agree. Note: "stops at each statement which uses" is too wi
 - 2026-12-30 14:51 internal-designer: design submitted a fourth time: a90f9427a (P20: the CALLs of the MQI and OpenTP1 ask only while some byte is undefined or not known; CHK-136, 137, log design-round4.log). Docs tests 11/11.
 - PM 2026-12-30 16:42: a receiver which is not there passes over its own place only, the other marks stay (design section 5).
 - 2026-12-31 13:05 pm: wake.py: design passed round 4; code review 2 patch on fc9b49957 not applied since 12-29; resume when pool free.
+- 2026-12-31 14:40 pm: code loop resumed (agent dispatched 14:28, base origin/next 7644d00be, design a90f9427a); state doing.
+- 2026-12-31 14:32 runtime-engineer: re-cut t1125-checks on origin/next 7644d00be; applied the T1125 trial (3020ed8b0) and join e9565d3eb by cherry-pick, resolved 18 conflicts (checks.rs from e9565 + T1134 End::Chain; llvm fills kept as next's T1142; Java/opentp1/looks both sides; docs both sides; calls.tsv 9 rows from trial with next's new rows). commit 92268d378. cargo check --workspace --tests clean. Running tests in pool.
+- 2026-12-31 17:10 runtime-engineer: tests of the new code on next: merge fixed (CHK-151 compiled INITIALIZE), rows and guide follow T1188, known differences of the probe, controls all red (selfcheck/T1125-logs/controls*.log); commit e25730903; precheck repeated on another machine as the first one's machine ended.
+- 2026-12-31 17:43 runtime-engineer: code return 1 answered (points 1 to 5 and the small ones) on batch306; commit 556f24cf3; precheck ok.
+- 2026-12-31 17:49 runtime-engineer: CHK-149 run with the MQ client on 556f24cf3: ok (selfcheck/T1125-logs/mq.log).

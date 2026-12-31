@@ -12,6 +12,9 @@ branch:
 depends: [T1063]
 claims: []
 progress: 0
+parent: T1063
+kind: code
+phases: [study, design, code, unit]
 ---
 
 ## Brief

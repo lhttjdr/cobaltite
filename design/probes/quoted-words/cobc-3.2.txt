@@ -1,0 +1,22 @@
+GnuCOBOL 3.2, `cobc -x` with each program of this folder, then its run.
+
+== entry-behind.cbl
+entry-behind.cbl:10: error: syntax error, unexpected Mnemonic name
+    8 |            DISPLAY "M".
+    9 |            GOBACK.
+   10 >            ENTRY "E1" C1.
+   11 |            DISPLAY "E".
+   12 |            GOBACK.
+cobc: 1
+
+== entry-before.cbl
+cobc: 0
+M
+
+== address-of-names.cbl
+cobc: 0
+PROG
+PROC
+FUNC
+UNDE
+same

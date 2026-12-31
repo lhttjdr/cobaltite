@@ -1,0 +1,12 @@
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. M.
+       ENVIRONMENT DIVISION.
+       CONFIGURATION SECTION.
+       SPECIAL-NAMES.
+           CALL-CONVENTION 0 IS C1.
+       PROCEDURE DIVISION.
+           DISPLAY "M".
+           GOBACK.
+           ENTRY C1 "E1".
+           DISPLAY "E".
+           GOBACK.

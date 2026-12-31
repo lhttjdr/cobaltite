@@ -181,7 +181,7 @@ pub(crate) fn is_text(i: &DataItem) -> bool {
     let is_display = i.usage == Usage::Display
         && i.picture.as_ref().is_some_and(|p| {
             use Category::*;
-            matches!(p.category, Alphabetic | Alphanumeric | AlphanumericEdited | NumericEdited)
+            matches!(p.category, Alphabetic | Alphanumeric | AlphanumericEdited | NumericEdited | ExternalFloat)
                 || (p.category == Numeric && i.blank_when_zero)
         });
     // USAGE NCHAR and JAPANESE of Micro Focus are only their bytes: the intermediate
@@ -1362,6 +1362,10 @@ impl<'a> Translator<'a> {
         let mut lines = initialize_head(counted);
         for &c in &self.program.items[group].children {
             let i = &self.program.items[c];
+            // [MF] The CONSTANT of its type keeps its value (HRLHLHPDF90B).
+            if i.keeps_constant {
+                continue;
+            }
             let table = self.table_in(c).filter(|_| counted);
             if let Some(id) = self.fields.areas.at(c) {
                 if table.is_some() {

@@ -181,7 +181,7 @@ Enterprise Developer 11.0 的语法图（544 个，加上第五批发现的 JVM 
 
 - 限定符之后以算术表达式作下标，此前只有不带限定符的名字可以，现在与后者一样对 ANS85、COBOL370、OS390 和 ENTCOBOL 报告（HRLHLHCLANU045F002、HRLHLHCLAN26IMG）；
 - 内联方法调用的参数可以是 `OMITTED`（HRLHLHCLAN33IMG）；
-- Micro Focus 的 `ADDRESS OF PROGRAM`，不含该页没有的 `PROCEDURE` 和 `FUNCTION`（HRLHLHCLAN36IMG）；
+- Micro Focus 的 `ADDRESS OF PROGRAM`，也可用在 `EVALUATE` 中和 `INITIALIZE` 的 `BY` 之后，不含该页没有的 `PROCEDURE` 和 `FUNCTION`（HRLHLHCLAN36IMG）；
 - 声明节标题中的段号，以及 `USE FOR DEBUGGING` 至少要有一个操作数（HRLHLHDEBU04IMG、HRLHLHPDF601IMG）；
 - `CLASS-OBJECT` 之前的部标题（HRLHLHOOXT05IMG）；
 - `INVOKED` 必需而 `AS` 可省，`OR` 之后也一样（HRLHLHOOXT08IMG；语法原来正好相反），带 `FUNCTION` 的签名不定义语句；

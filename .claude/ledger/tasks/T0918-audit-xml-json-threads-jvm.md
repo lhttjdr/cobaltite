@@ -7,6 +7,7 @@ priority: medium
 owner: runtime-engineer
 worktree: /home/demo/Workspaces/koopa-rs-t0918
 branch: t0918
+sprint: 306
 depends: [T0889]
 claims: []
 size: M
@@ -14,6 +15,8 @@ estimate_h: 4
 actual_min: 17
 progress: 100
 updated: 2026-12-31 13:05
+kind: audit
+phases: [study, report]
 ---
 
 ## Brief

@@ -12,6 +12,8 @@ worktree:
 branch:
 depends: [T0437]
 claims: [crates/cobaltite-parser/tests/diagrams/{ibm,acucobol}/**]
+kind: code
+phases: [study, design, code, unit]
 ---
 
 ## Brief

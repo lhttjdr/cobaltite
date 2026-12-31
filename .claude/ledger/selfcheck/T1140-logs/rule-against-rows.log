@@ -1,0 +1,77 @@
+T1140: the written rule of design/calls.md applied to structural facts of each row (no expected result is stored in the model; it is compared with design/cases/calls.tsv)
+CALLS-1145	ibm b_param	model: status 0, shown: B 1234	row has: yes
+CALLS-1145	mf b_param	model: status 0, shown: B 1234	row has: yes
+CALLS-1180	ibm b_param_use_a	model: refused; not supported: A, as it does not have storage of its own, nor is it a parameter	row contains: yes 
+CALLS-1180	mf b_param_use_a	model: refused; not supported: A, as it does not have storage of its own, nor is it a parameter	row contains: yes 
+CALLS-1181	ibm a_param	model: status 0, shown: A 1234 B 1234	row has: yes
+CALLS-1181	mf a_param group	model: status 0, shown: A 1234 B 1234	row has: yes
+CALLS-1181	ibm a_param table	model: status 0, shown: A 1234 B 14	row has: yes
+CALLS-1181	ibm a_param D	model: status 0, shown: A 1234 B 1234 D 1234	row has: yes
+CALLS-1182	ibm one_param	model: status 0, shown: A WXYZ B WXYZ	row has: yes
+CALLS-1182	mf one_param group	model: status 0, shown: A WXYZ B WXYZ	row has: yes
+CALLS-1183	ibm neither	model: status 0, shown: B WXYZ	row has: yes
+CALLS-1184	mf neither	model: status 0, shown: B WXYZ	row has: yes
+CALLS-1185	ibm neither_use_a	model: refused; not supported: A, as it does not have storage of its own, nor is it a parameter	row contains: yes 
+CALLS-1185	mf neither_use_a	model: refused; not supported: A, as it does not have storage of its own, nor is it a parameter	row contains: yes 
+CALLS-1186	ibm both_b_only	model: status 0, shown: B 5678	row has: yes
+CALLS-1186	mf both_b_only uca067	model: status 0, shown: B 5678	row has: yes
+CALLS-1187	ibm both_use_a default	model: refused; not supported: the address of B, as the parameters A and B have one storage by REDEFINES: no page tells where each of them is then	row contains: yes 
+CALLS-1187	ibm both_use_a accepted	model: status 0, shown: A 5678 B 5678	row has: yes
+CALLS-1187	mf both_use_a accepted both	model: status 0, shown: A 5678 B 5678	row has: yes
+CALLS-1188	ibm two_redef	model: status 0, shown: B WXYZ	row has: yes
+CALLS-1188	mf two_redef uca067	model: status 0, shown: B WXYZ	row has: yes
+CALLS-1188	ibm two_redef_use_c default	model: refused; not supported: the address of B, as the parameters B and C have one storage by REDEFINES: no page tells where each of them is then	row contains: yes 
+CALLS-1188	ibm two_redef_use_c accepted	model: status 0, shown: B WXYZ C WXYZ	row has: yes
+CALLS-1188	mf two_redef_use_c both accepted	model: status 0, shown: B WXYZ C WXYZ	row has: yes
+CALLS-1189	ibm set A b_param	model: status 0, shown: A 1234 B 1234	row has: yes
+CALLS-1189	mf set B then A	model: status 0, shown: A abcd B abcd	row has: yes
+CALLS-1190	ibm alloc a_param	model: status 0, shown: A new4 B new4	row has: yes
+CALLS-1191	ibm alloc b_param	model: status 0, shown: B new4	row has: yes
+CALLS-1192	ibm byref a_param	model: status 0, shown: A WXYZ B WXYZ	row has: yes
+CALLS-1193	ibm byref both used	model: refused; not supported yet: BY REFERENCE ADDRESS OF B, as A and B are parameters with one storage: the called program sets one address, and each of them has its own	row contains: yes 
+CALLS-1194	ibm cics	model: status 0, shown: E ne	row has: yes
+CALLS-1195	mf ret	model: status 0, shown: WXYZ / WXYZ	row has: yes
+CALLS-1196	ibm sub1	model: refused; the address of B1 cannot be set: it has to be a whole record, one of the LINKAGE SECTION	row contains: yes 
+CALLS-1197	ibm ws	model: refused; the address of B cannot be set: it has to be a whole record, one of the LINKAGE SECTION	row contains: yes 
+CALLS-1197	gc ws	model: refused; the address of B cannot be set: it has to be a whole record, a BASED one or one of the LINKAGE SECTION	row contains: yes 
+CALLS-1870	gc a_param	model: status 0, shown: A 1234 B 1234	row has: yes
+CALLS-1870	gc group	model: status 0, shown: A 1234 B 1234	row has: yes
+CALLS-1870	gc table	model: status 0, shown: A 1234 B 14	row has: yes
+CALLS-1870	gc D	model: status 0, shown: A 1234 B 1234 D 1234	row has: yes
+CALLS-1871	gc move_a	model: status 0, shown: 1 abcd abcd / 2 1234 1234 / 3 1234 1234	row has: yes
+CALLS-1872	gc one_param	model: status 0, shown: A WXYZ B WXYZ	row has: yes
+CALLS-1873	gc neither_use_a	model: status 0, shown: A WXYZ B WXYZ	row has: yes
+CALLS-1874	gc neither	model: status 0, shown: B WXYZ	row has: yes
+CALLS-1875	gc set B then A	model: status 0, shown: A abcd B abcd	row has: yes
+CALLS-1876	gc alloc a_param	model: refused; B has to be BASED for ALLOCATE	row contains: yes 
+CALLS-1877	gc alloc b_param	model: refused; B after USING has REDEFINES, which a parameter cannot have (measured with cobc 3.2); B has to be BASED for ALLOCATE	row contains: yes 
+CALLS-1878	gc alloc neither	model: refused; B has to be BASED for ALLOCATE	row contains: yes 
+CALLS-1879	gc b_param	model: refused; B after USING has REDEFINES, which a parameter cannot have (measured with cobc 3.2)	row contains: yes 
+CALLS-1880	gc both_b_only	model: refused; B after USING has REDEFINES, which a parameter cannot have (measured with cobc 3.2)	row contains: yes 
+CALLS-1881	gc both_use_a	model: refused; B after USING has REDEFINES, which a parameter cannot have (measured with cobc 3.2)	row contains: yes 
+CALLS-1882	gc two_redef	model: refused; B after USING has REDEFINES, which a parameter cannot have (measured with cobc 3.2)	row contains: yes 
+CALLS-1883	gc two_redef_use_c	model: refused; B after USING has REDEFINES, which a parameter cannot have (measured with cobc 3.2); not supported: C, as it does not have storage of its own, nor is it a parameter	row contains: yes 
+CALLS-1884	gc b_param_use_a	model: refused; B after USING has REDEFINES, which a parameter cannot have (measured with cobc 3.2)	row contains: yes 
+CALLS-1885	gc byref	model: status 0, shown: A abcd B abcd	row has: yes
+CALLS-1886	gc read	model: status 0, shown: A abcd B abcd	row has: yes
+CALLS-1887	gc one_before	model: status 0, shown: 1 abcd abcd / 2 WXYZ WXYZ / 3 1234 1234	row has: yes
+CALLS-1888	gc set A one_param	model: status 0, shown: A WXYZ B WXYZ	row has: yes
+CALLS-1892	gc b_param_set_a	model: refused; B after USING has REDEFINES, which a parameter cannot have (measured with cobc 3.2)	row contains: yes 
+CALLS-1893	gc neither_set_a	model: status 0, shown: A WXYZ B WXYZ	row has: yes
+CALLS-1894	gc long	model: status 0, shown: A 12 B 1234	row has: yes
+CALLS-1895	gc group b1b2	model: status 0, shown: B1 12 B2 34	row has: yes
+CALLS-1896	gc null	model: run ends: B is used, but it has no address	row has: yes
+CALLS-1897	gc byref plain D	model: status 0, shown: A abcd D 1234	row has: yes
+CALLS-1898	ibm alloc neither	model: status 0, shown: B new4	row has: yes
+CALLS-1898	mf alloc neither	model: status 0, shown: B new4	row has: yes
+CALLS-1899	gc ws	model: refused; the address of B cannot be set: it has to be a whole record, a BASED one or one of the LINKAGE SECTION	row contains: yes 
+CALLS-1900	gc byref both	model: refused; B after USING has REDEFINES, which a parameter cannot have (measured with cobc 3.2); not supported: A, as it does not have storage of its own, nor is it a parameter	row contains: yes 
+CALLS-1900	gc byref two	model: refused; B after USING has REDEFINES, which a parameter cannot have (measured with cobc 3.2); not supported: C, as it does not have storage of its own, nor is it a parameter	row contains: yes 
+CALLS-1198	ibm check a_param	model: status 0, shown: status 0	row has: yes
+CALLS-1198	mf check ws	model: refused; the address of B cannot be set: it has to be a whole record, one of the LINKAGE SECTION	row contains: yes 
+CALLS-1199	graph	model: status 0, shown: write through B reaches the read of W, no unknown	row has: yes
+CALLS-1889	gc check a_param	model: status 0, shown: status 0	row has: yes
+CALLS-1890	gc check ws	model: refused; the address of B cannot be set: it has to be a whole record, a BASED one or one of the LINKAGE SECTION	row contains: yes 
+CALLS-1891	gc ws	model: refused; the address of B cannot be set: it has to be a whole record, a BASED one or one of the LINKAGE SECTION	row contains: yes 
+CALLS-1891	gc ws_plain	model: refused; the address of B cannot be set: it has to be a whole record, a BASED one or one of the LINKAGE SECTION	row contains: yes 
+SUMMARY: 75 subcases, 0 disagree with the row expected text

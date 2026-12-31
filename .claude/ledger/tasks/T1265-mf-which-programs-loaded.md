@@ -10,6 +10,9 @@ depends: [T1223]
 claims: []
 progress: 0
 updated: 2026-12-30 18:53
+parent: T1223
+kind: code
+phases: [study, design, code, unit]
 ---
 
 ## Brief

@@ -12,6 +12,8 @@ worktree:
 branch:
 depends: T0602
 claims: graph export MQ tables
+kind: code
+phases: [study, design, code, unit]
 ---
 
 ## Brief

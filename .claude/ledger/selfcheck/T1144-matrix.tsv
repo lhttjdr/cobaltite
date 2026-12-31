@@ -1,44 +1,56 @@
-data kind	form/statement	size or state	dialect/version	way	row ids
-elementary numeric item	IF AND	runs	MF default	run, compiled	MUF-080
-elementary numeric item	IF OR	runs	MF default	run, compiled	MUF-080, MUF-234
-elementary numeric item, function changes argument	IF AND / IF and order reversed	runs without point	MF default, VC 2.3 U2, VC 12.0	run, compiled	MUF-234
-elementary numeric item	IF NOT (A = 1 AND ...)	runs, short-circuit	MF default	run, compiled	MUF-111
-elementary numeric item	IF abbreviated X = 1 OR same (X)	runs, short-circuit	MF default	run, compiled	MUF-111
-condition-name level 88	IF AND term in front	runs, order	MF default	run, compiled	MUF-235
-class condition, sign condition	IF AND term in front	runs, order	MF default	run, compiled	MUF-235
-table element with computed subscript	IF AND (no reference)	one branch, short-circuit	MF default	run, compiled	MUF-108, MUF-109
-table element with computed subscript	PERFORM VARYING ... UNTIL I > 5 OR T (I) = 9	one branch, short-circuit	MF default	run, compiled	MUF-108
-table with index	SEARCH WHEN condition with function	activation once per WHEN tested	MF default	run, compiled	MUF-119
-table with index and key	SEARCH ALL WHEN with function	refused before run (count not told)	MF default	check, run, compiled	MUF-119, MUF-251
-table with index and key	SEARCH ALL AT END with function	valid look-alike runs	MF default	run, compiled	MUF-119
-redefined item / group around parameter / LINKAGE item beside function	IF simple condition (change (X) + X)	refused before run (operand reached)	MF default	check, run, compiled	MUF-278
-two functions in separate simple conditions/objects	IF / EVALUATE objects	runs	MF default	run, compiled	MUF-269
-two functions in one simple condition or expression	IF / MOVE / COMPUTE	refused before run (unit words)	MF default	check, run, compiled	MUF-277
-function in subscript of condition operand	IF AND	refused before run (in a subscript)	MF default	check, run, compiled	MUF-251, MUF-283
-function in reference modification of condition operand	IF	refused before run (in a reference modification)	MF default	check, run, compiled	MUF-251
-function in subscript of receiver	MOVE / ADD / COMPUTE	refused before run (out of this cut)	MF default	check, run, compiled	MUF-271
-elementary / function counter	PERFORM UNTIL	one activation per test	MF default	run, compiled	MUF-071
-elementary / function counter	PERFORM VARYING ... UNTIL	one activation per test	MF default	run, compiled	MUF-071, MUF-108
-elementary	PERFORM VARYING FROM / PERFORM TIMES	refused before run	MF default	check, run, compiled	MUF-283
-elementary (TRUE subject)	EVALUATE WHEN condition, second WHEN	reached only when earlier WHEN fails	MF default	run, compiled	MUF-249
-elementary numeric item / pure function	EVALUATE value subject, two WHENs	runs, no point (subject once)	MF default, VC 2.3 U2, VC 12.0	run, compiled	MUF-250
-elementary numeric item / pure function	EVALUATE value object, second WHEN reached	runs	MF default	run, compiled	MUF-250
-elementary numeric item / impure function, first WHEN matches	EVALUATE value subject, two WHENs	runs, one activation	MF default	run, compiled	MUF-270
-elementary numeric item / impure function, one WHEN	EVALUATE value subject	runs, one activation	MF default	run, compiled	MUF-270
-elementary numeric item / impure function, second WHEN reached	EVALUATE value subject, two WHENs	refused at run as not yet (Operation::Fail)	MF default	run, compiled	MUF-083
-elementary numeric item / pure function	EVALUATE value object behind matching WHEN	runs, object not activated	MF default	run, compiled	MUF-287
-elementary numeric item / impure function (shows a line)	EVALUATE value object behind matching WHEN	refused at run as not yet (Operation::Fail)	MF default	run, compiled	MUF-287
-elementary / function changes argument by reference	EVALUATE value object behind matching WHEN	refused at run as not yet	MF default	run, compiled	MUF-293
-elementary / function changes EXTERNAL or RETURN-CODE	EVALUATE / function definition	refused before run in the function	MF default	check, run, compiled	MUF-293, MUF-274
-elementary, arithmetic expression subject with function	EVALUATE value subject	runs, subject held once	MF default	run, compiled	MUF-250
-elementary / condition subject with function	EVALUATE condition subject	runs, subject evaluated once	MF default	run, compiled	MUF-249
-table / elementary / condition-name in ALSO objects	EVALUATE A ALSO TRUE, value object then condition object	runs, left to right, short-circuit per object	MF default	run, compiled	MUF-269
-all (any form with function)	run --coverage	refused before run with coverage	MF default	run --coverage	MUF-248, MUF-284
-all (any form with function)	Java translation	refused at FUNCTION-ID	MF default	java	MUF-089, MUF-147
-all (any form with function)	check --for java	refused at FUNCTION-ID	MF default	check --for java	MUF-147
-all running forms	check --for run,compile	nothing refused for forms which run	MF default	check	MUF-080, MUF-234, MUF-249
-IF / EVALUATE / SEARCH / PERFORM statement with function	graph and lint	unknown user-function / no lint rule	MF default	graph, lint, check	MUF-285
-any form with function	other dialect (IBM, GC, ISO)	refused as not a program	IBM, GC, ISO	run, compiled, java	MUF-095
-any form with function before NE 3.1	definition	told/released	MF:NE-3.0, OC-4.1, NE-3.1	check, run	MUF-093
-statement without condition	MOVE / COMPUTE / DISPLAY	unchanged	MF default	run, compiled	MUF-010, MUF-130
-conflict: last WHEN has no statements	EVALUATE	error as before	MF default	run, compiled	none: unchanged lowering (the last WHEN without statements is still an error; no row)
+data kind	form/statement	size or state	dialect/version	policy level	way	row ids
+elementary numeric item	IF AND	runs	MF default	default	run, compiled	MUF-080
+elementary numeric item	IF OR	runs	MF default	default	run, compiled	MUF-080, MUF-234
+elementary numeric item, function changes argument	IF AND / IF and order reversed	runs without point	MF default, VC 2.3 U2, VC 12.0	default	run, compiled	MUF-234
+elementary numeric item	IF NOT (A = 1 AND ...)	runs, short-circuit	MF default	default	run, compiled	MUF-111
+elementary numeric item	IF abbreviated X = 1 OR same (X)	runs, short-circuit	MF default	default	run, compiled	MUF-111
+condition-name level 88	IF AND term in front	runs, order	MF default	default	run, compiled	MUF-235
+class condition, sign condition	IF AND term in front	runs, order	MF default	default	run, compiled	MUF-235
+table element with computed subscript	IF AND (no reference)	one branch, short-circuit	MF default	default	run, compiled	MUF-108, MUF-109
+table element with computed subscript	PERFORM VARYING ... UNTIL I > 5 OR T (I) = 9	one branch, short-circuit	MF default	default	run, compiled	MUF-108
+table with index	SEARCH WHEN condition with function (single and compound)	activation once per WHEN tested	MF default	default	run, compiled	MUF-119
+table with index and key	SEARCH ALL WHEN with function	refused before run (count not told)	MF default	default	check, run, compiled	MUF-119, MUF-251
+table with index and key	SEARCH ALL AT END with function	valid look-alike runs today and after	MF default	default	run, compiled	MUF-119
+redefined item / group around parameter / LINKAGE item beside function	IF simple condition (f (X) + X)	refused before run (operand reached)	MF default	default	check, run, compiled	MUF-278
+abbreviated condition inherited subject	IF X = 1 OR change (X)	refused before run (inherited subject in check_beside scope)	MF default	default	check, run, compiled	MUF-278
+two functions in separate simple conditions or objects	IF / EVALUATE condition subject / EVALUATE objects	runs	MF default	default	run, compiled	MUF-269
+two functions in one simple condition or expression	IF / MOVE / COMPUTE / WHEN	refused before run (unit words)	MF default	default	check, run, compiled	MUF-277
+function in subscript of condition operand	IF AND	refused before run (in a subscript)	MF default	default	check, run, compiled	MUF-251, MUF-283
+function in reference modification of condition operand	IF	refused before run (in a reference modification)	MF default	default	check, run, compiled	MUF-251
+function in subscript of receiver	MOVE / ADD / COMPUTE	refused before run (out of this cut)	MF default	default	check, run, compiled	MUF-271
+elementary / function counter	PERFORM UNTIL single and AND/OR/NOT	one activation per test	MF default	default	run, compiled	MUF-071
+elementary / function counter	PERFORM VARYING ... UNTIL TEST BEFORE and WITH TEST AFTER	one activation per test	MF default	default	run, compiled	MUF-071, MUF-108
+elementary	PERFORM VARYING target / FROM / BY and PERFORM TIMES	refused before run	MF default	default	check, run, compiled	MUF-283
+elementary (TRUE subject)	EVALUATE WHEN condition, second WHEN	reached only when earlier WHEN fails	MF default	default	run, compiled	MUF-249
+elementary / TRUE, FALSE, ANY objects	EVALUATE TRUE / FALSE / condition subject, condition objects; ANY exempt from swap	runs, ANY matches under FALSE and condition subject	MF default	default	run, compiled	MUF-249
+elementary / partial-expression object under non-value subject	EVALUATE TRUE / FALSE / condition subject WHEN = 1 ...	refused with a value cannot be compared with a condition	MF default	default	check, run, compiled	MUF-249
+elementary / FALSE subject	EVALUATE FALSE with condition object and function	runs, object targets swapped	MF default	default	run, compiled	MUF-249
+elementary / WHEN OTHER, bodyless WHEN groups, last WHEN without statements	EVALUATE	runs as today; last WHEN without statements is the error today	MF default	default	run, compiled	MUF-249
+elementary / partial-expression condition objects	EVALUATE value subject WHEN = 1 OR f (X), IS NUMERIC, POSITIVE, NOT NUMERIC	runs, split at AND/OR/NOT; sign/class as today	MF default	default	run, compiled	MUF-250, MUF-249
+elementary numeric item / pure function	EVALUATE value subject, two WHENs	runs, no point (subject once)	MF default, VC 2.3 U2, VC 12.0	default	run, compiled	MUF-250
+elementary numeric item / pure function	EVALUATE value object, second WHEN reached	runs	MF default, VC 2.3 U2, VC 12.0	default	run, compiled	MUF-250
+elementary numeric item / pure function with INITIALIZE R or PERFORM	EVALUATE value subject, value object behind matching WHEN	runs, computes_only accepted	MF default	default	run, compiled	MUF-250, MUF-287
+elementary / item, part or expression subject changed by later WHEN	EVALUATE A WHEN change (A) / A (1:2) WHEN ... WHEN show (X) / X + 1 WHEN ... WHEN show (X)	subject (item, part, expression) held once before first WHEN	MF default	default	run, compiled	MUF-250
+elementary / arithmetic-expression subject with function	EVALUATE value subject	runs, subject held once	MF default	default	run, compiled	MUF-250
+elementary / condition subject with function	EVALUATE condition subject	runs, subject evaluated once	MF default	default	run, compiled	MUF-249, MUF-269
+elementary numeric item / impure function, first WHEN matches	EVALUATE value subject, two WHENs	runs, one activation	MF default	default	run, compiled	MUF-270
+elementary numeric item / impure function, one WHEN	EVALUATE value subject	runs, one activation	MF default	default	run, compiled	MUF-270
+elementary numeric item / impure function, second WHEN reached	EVALUATE value subject, two WHENs	refused at run as not yet (Operation::Fail)	MF default	default	run, compiled	MUF-083
+elementary / narrow computes_only (WORKING-STORAGE temp, PERFORM VARYING)	EVALUATE subject or value object behind matching WHEN	refused at run as not yet; MOVE way out runs	MF default	default	run, compiled	MUF-083, MUF-287
+elementary numeric item / pure function	EVALUATE value object behind matching WHEN	runs, object not activated	MF default	default	run, compiled	MUF-287
+elementary numeric item / impure function (shows a line)	EVALUATE value object behind matching WHEN	refused at run as not yet (Operation::Fail)	MF default	default	run, compiled	MUF-287
+elementary / function changes argument by reference	EVALUATE value object behind matching WHEN	refused at run as not yet	MF default	default	run, compiled	MUF-293
+elementary / function changes EXTERNAL or RETURN-CODE	EVALUATE / function definition	refused before run in the function	MF default	default	check, run, compiled	MUF-293, MUF-274
+text (PIC X) result	IF condition / EVALUATE value subject or object	runs as an item	MF default	default	run, compiled	MUF-066, MUF-250
+group result	IF condition / EVALUATE operand	runs as an item	MF default	default	run, compiled	MUF-387, MUF-250
+table / elementary / condition-name in ALSO objects	EVALUATE A ALSO TRUE, value object then condition object	runs, left to right, short-circuit per object	MF default	default	run, compiled	MUF-269
+all (any form with function)	run --coverage	refused before run with coverage	MF default	default	run --coverage	MUF-248, MUF-284
+all (any form with function)	Java translation	refused at FUNCTION-ID	MF default	default	java	MUF-089, MUF-147
+all (any form with function)	check --for java	refused at FUNCTION-ID	MF default	default	check --for java	MUF-147
+all running forms	check --for run,compile	nothing refused for forms which run	MF default	default	check	MUF-080, MUF-234, MUF-249
+IF / EVALUATE / SEARCH / PERFORM statement with function	graph and lint	unknown user-function / no lint rule	MF default	default	graph, lint, check	MUF-285
+any form with function	other dialect (IBM, GC, ISO)	refused as not a program (ADDUP and one new-form program)	IBM, GC, ISO	default	run, compiled, java	MUF-095
+any form with function before NE 3.1	definition	told/released	MF:NE-3.0, OC-4.1, NE-3.1	default	check, run	MUF-093
+EVALUATE point rows 083, 287, 293	unspecified policy level --unspecified UCA...=unguaranteed or unguaranteed/measured	no registry point added; Operation::Fail as not yet at every level	MF default	all levels (no point added)	any	none: no policy point or setting is added in this slice; rows 083/287/293 stay refused as not yet at every level
+statement without condition	MOVE / COMPUTE / DISPLAY	unchanged	MF default	default	run, compiled	MUF-010, MUF-130
+conflict: last WHEN has no statements	EVALUATE	error as before	MF default	default	run, compiled	MUF-249 (error of the new path as well)

@@ -2,14 +2,18 @@
 id: T1178
 title: check does not name a mistake in a data entry that comes from a copybook
 short: check：COPY 进来的条目写错只报“不确定”
-state: todo
+state: doing
 priority: high
 size: M
 estimate_h: 2
+sprint: 306
 depends: [T1171]
 claims: []
-progress: 0
-updated: 2026-12-30 13:02
+progress: 48
+actual_min: 73
+updated: 2026-12-31 16:25
+kind: code
+phases: [study, design, code, unit]
 ---
 
 ## Brief
@@ -18,3 +22,38 @@ updated: 2026-12-30 13:02
 
 Study first: where run gets its message, which entries are only unknown to our grammar (they must not become errors), what the open projects then show.
 Evidence: studies/T1171-points-1.md, point 3.
+
+## Time
+
+- 2026-12-31 14:02 → 14:36 task-investigator (34 min)
+- 2026-12-31 14:37 → 14:45 feasibility-checker (8 min)
+- 2026-12-31 14:46 → 14:51 internal-designer (5 min)
+- 2026-12-31 15:47 → 16:03 internal-designer (16 min)
+- 2026-12-31 16:09 → 16:16 internal-designer (7 min)
+- 2026-12-31 16:22 → 16:25 internal-designer (3 min)
+- 2026-12-31 18:05 → (open) engineer
+
+## Log
+
+- 2026-12-31 14:02 task-investigator: started study; read README, T1171 study and points, T1178 brief. Reproduced with `target/debug/cobaltite` (Dec 30 12:41): check/lint uncertain at CUST.cbl:5:1 status 0; run/java/compile `not understood: "A"` at PART.cpy:1:16 plus length + no-storage at use; check --json one warning check.layout.length. `check --for run` merges run's two errors and withholds uses.
+- 2026-12-31 14:20 task-investigator: read code: semantics `syntax::not_understood` (syntax.rs:606) + `layout.rs:217`; IR `lower.rs:1594-1600` and `prototypes.rs:39-45` report every `NotUnderstood` (except SQL-only text) as `not understood: {text}{advice}` at the first token, positioned by token resource (the copybook). Scan of open projects (kello 2130, apac 1056) and NIST (459) running for entry-level `unknown`.
+- 2026-12-31 14:26 task-investigator: compare_cobc over 36 GnuCOBOL `.at` files: skipped text in valid compiles is statements only; no data entry except programs cobc rejects (`REDEFINES X(1)`). `--names`: no `part of this entry was not understood` among 1255 programs cobc compiles. Open-project scan so far: no data-entry unknown in valid files (only fixed file read as FREE).
+- 2026-12-31 14:29 task-investigator: writing `studies/T1178.md` (progress 70%, basis: question, places, affected, assumptions done).
+- 2026-12-31 14:36 task-investigator: study written `studies/T1178.md` (99 lines: pages HRLHLHCOMP02, today + places, neighbours T1171/T1193/T1213, affected only check/lint/--for, assumptions 1-10, cut 1 slice 2 h, decisions 1-7). Open projects: entry-level `unknown` only in damaged/mistaken files (WS.WS, POSREB, OINV08, crp9104 `PIC 9(17 )`, utisplan/cxp020t-novo as FREE artifact); NIST only placeholders; GnuCOBOL compiles only statements. gate.py submit T1178 study. progress 30% (study submitted; waiting gate review).
+- 2026-12-31 14:38 pm: study PM decisions: (1) scope entries only (dataDescriptionEntry/constantEntry); (2) reuse run's words `not understood: {text}{advice}` with new ID `check.syntax.not-understood`; (3) program-beside convention as recommended (text PART.cpy:1:16, program via JSON copy/time and consequence line); (4) keep the uncertain consequence line beside the new error (two lines, status 1); (5) unread COPY beside inline mistake: new error stays Sure; (6) entries need no is_only_text filter, keep the function where it is (no move; T1193 not affected); (7) rows STR 331-350 registered.
+- 2026-12-31 14:38 feasibility-checker: merged origin/main 5655ba7df into t1178 (fast-forward; code in crates/ and apps/ identical to 46a18a489, only ledger/board). Read syntax.rs not_understood/text/advice, lib.rs doubt/skipped_clauses, layout.rs:216-219 and LAYOUT_LENGTH branches, lower.rs:1594-1606 + unread_subscript, prototypes.rs:39-49, sql.rs:247-253, trees.rs find/start_position, json.rs Paths::node/copy, refusals.rs take/follows, semantic.rs, lint.rs, main.rs, backend semantics.rs/convert.rs; trials with target/debug/cobaltite on /tmp/T1178/p1 and /tmp/T1178/fc.
+- 2026-12-31 14:41 feasibility-checker: trials: check --for run,compile,java today = refused 2, withheld 2 each (study said withheld 0); after change by code reading = refused 1, withheld 3 each (study said 1/1); check --json today one warning exit 0; constantEntry unknown `78 G ?.` -> within constantEntry, text `G ?` at 5:4, check silent today; `88 F ?.` silent today; `66 C ?.` level 66 line only; `05 A ?.` level + uncertain line; parse tree confirms unknown direct child of dataDescriptionEntry; run's lowering also emits every Sure issue (lower.rs:1604) at position(node), fail dedups by position+text.
+- 2026-12-31 14:43 feasibility-checker: appended §9 Checked to studies/T1178.md (assumptions 1-5,7,8,10 proved; 6 measured/open for other code; 9 refuted in counts, conclusion holds; extra place backend semantics.messages and constantEntry/88 consequence gap; cut 1 slice 2 h PASS); wrote selfcheck/T1178-points.md P1-P12; gate submit study feasibility-checker + pass feasibility-checker-b.
+- 2026-12-31 16:03 internal-designer: design committed c263c8bb4 on t1178 (base main e36e5fc33, delivery 306 not in main yet); matrix, proof whole, docs tests 11/0 (selfcheck/T1178-logs). Code commit also takes selfcheck/T1178-docs.md (guide and ID table texts, test names). Beyond PM decision 5: nothing is told where the skipped words hold COPY/REPLACE/INCLUDE (else copy_left CPL-014 would turn red) or with an unread REPLACE.
+- 2026-12-31 16:16 internal-designer: design return 1 answered in 239f7e166: certainty by tokens (first_not_done), PM decision 5 changed, dedup per source, rows STR-331 to 350 regrouped, texts in selfcheck/T1178-docs.md; model of every row 0 mismatches.
+- 2026-12-31 16:19 internal-designer: 7ce03f206 adds the reviewer's three rows (STR-333, 345, 347; neighbours merged so that ids stay in 331-350), guide sentence without releases; model and docs tests green.
+- 2026-12-31 16:25 internal-designer: 7aa5fcb47 answers design return 2 (P17, P18): comment text and IGNOREEXEC, -INC/++INCLUDE, shared functions; rows STR-351 to 356.
+
+## Result
+
+- Feasibility: **PASS (go)**. Base in worktree t1178: origin/main 5655ba7df (code = 46a18a489). Nothing built in the pool (no build needed; cited functions unchanged since the 2026-12-30 binary).
+- Proved: A1 (Sure issue -> check/lint error text + JSON + status 1), A2 (position via within.find(first token) leaf; copy chain via token replaced; same as run), A3 (text `not understood: {text}{advice}`, unread_subscript None for entries), A4 (is_only_text needs sqlStatement; entries never in SQL; no filter, no move), A5 (pass on not_understood leaves valid uncertain lengths; empty unknown ignored; constantEntry/88 have no uncertain length line, 66/05 keep theirs), A7 (doubt keeps Sure), A8 (gaps keep Sure), A10 (main = old binary for these paths). Measured: A6 (corpora, investigator).
+- Refuted: A9 counts. Today `check --for run,compile,java` = refused 2, withheld 2 each (measured); after change = refused 1, withheld 3 each (run length withheld + 2 no-storage uses). Study §3/§5 corrected in §9 Checked.
+- Extra for design: backend semantics.messages shows the new error in API/LSP/desktop (leaf token start/end None, line/column right; copybook error at COPY with link); GUI i18n unchanged; lowering's Sure-issue loop dedups with not_understood (one error); constantEntry/88 examples `78 G ?.`, `88 F ?.` give one line; STR-282/283 unaffected; rows STR 331-350.
+- Cut: 1 slice, 2 h still holds; design may start. Review points selfcheck/T1178-points.md P1-P12.
+- 2026-12-31 16:26 pm: design PASSED (7aa5fcb47). Code waits for the push of delivery 306 (same case table; carry-over has the machines first). For the engineer: first_not_done asks library_include before it passes over comment tokens (STR-354); library_include is a method name in copy_include.rs already.

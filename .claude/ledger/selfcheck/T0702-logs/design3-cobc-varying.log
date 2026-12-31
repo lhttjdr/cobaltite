@@ -1,0 +1,198 @@
+## idx varying FI GI GR1 GR3 FR2 FC GC
+   cobc 
+      FI0 00  | GI0 00  | GR1 00 0001old | GR3 00 0003old | FR2 00 0002old | FC0 00 0002 | GC0 00 0003
+   GC 
+      FI0 00  | GI0 00  | GR1 00 0001old | GR3 00 0003old | FR2 00 0002old | FC0 00 0002 | GC0 00 0003
+   IBM 
+      FI0 00  | GI0 00  rc=3 /home/demo/.cobaltite/scratch-moved/T0702/design5/v/OPS.cbl:48:11: Q is used, but READ left it undefined, as the record 
+## idx varying FU GU FX1one GX2two FC GC
+   cobc 
+      FU0 00  | GU0 00  | FX1 00 0001one | GX2 00 0002two zzzz | FC0 00 0001 | GC0 00 0002 
+      GI0 00  | GR1 00 0001old | GR2 00 0002two zzzz | GR3 00 0003old | GC0 00 0003 
+      FI0 00  | FR1 00 0001old | FC0 00 0001
+   GC 
+      FU0 00  | GU0 00  | FX1 00 0001one | GX2 00 0002two zzzz | FC0 00 0001 | GC0 00 0002 
+      GI0 00  | GR1 00 0001old | GR2 00 0002two zzzz | GR3 00 0003old | GC0 00 0003 
+      FI0 39  | FR1 47 0001 | FC0 42 0001
+   IBM 
+      FU0 00  | GU0 00  | FX1 00 0001one | GX2 00 0002two zzzz | FC0 00 0001 | GC0 00 0002 
+      GI0 00  rc=3 /home/demo/.cobaltite/scratch-moved/T0702/design5/v/OPS.cbl:48:11: Q is used, but READ left it undefined, as the record  
+      FI0 39  | FR1 47 0001 | FC0 42 0001
+## idx varying FU GU FX1one GX2two GC FC
+   cobc 
+      FU0 00  | GU0 00  | FX1 00 0001one | GX2 00 0002two zzzz | GC0 00 0002 | FC0 00 0001 
+      GI0 00  | GR1 00 0001one | GR2 00 0002old | GR3 00 0003old | GC0 00 0003 
+      FI0 00  | FR1 00 0001one | FC0 00 0001
+   GC 
+      FU0 00  | GU0 00  | FX1 00 0001one | GX2 00 0002two zzzz | GC0 00 0002 | FC0 00 0001 
+      GI0 00  | GR1 00 0001one | GR2 00 0002old | GR3 00 0003old | GC0 00 0003 
+      FI0 00  | FR1 00 0001one | FC0 00 0001
+   IBM 
+      FU0 00  | GU0 00  | FX1 00 0001one | GX2 00 0002two zzzz | GC0 00 0002 | FC0 00 0001 
+      GI0 00  rc=3 /home/demo/.cobaltite/scratch-moved/T0702/design5/v/OPS.cbl:48:11: Q is used, but READ left it undefined, as the record  
+      FI0 00  | FR1 00 0001one | FC0 00 0001
+## idx two-01 FI GI GR1 GR3 FR2 FC GC
+   cobc 
+      FI0 00  | GI0 00  | GR1 00 0001old | GR3 00 0003old | FR2 00 0002old | FC0 00 0002 | GC0 00 0003
+   GC 
+      FI0 00  | GI0 00  | GR1 00 0001old | GR3 00 0003old | FR2 00 0002old | FC0 00 0002 | GC0 00 0003
+   IBM 
+      FI0 00  | GI0 00  rc=3 /home/demo/.cobaltite/scratch-moved/T0702/design5/v/OPS.cbl:50:11: Q is used, but READ left it undefined, as the record 
+## idx two-01 FU GU FX1one GX2two FC GC
+   cobc 
+      FU0 00  | GU0 00  | FX1 00 0001one | GX2 00 0002two zzzz | FC0 00 0001 | GC0 00 0002 
+      GI0 00  | GR1 00 0001old | GR2 00 0002two zzzz | GR3 00 0003old | GC0 00 0003 
+      FI0 00  | FR1 00 0001old | FC0 00 0001
+   GC 
+      FU0 00  | GU0 00  | FX1 00 0001one | GX2 00 0002two zzzz | FC0 00 0001 | GC0 00 0002 
+      GI0 00  | GR1 00 0001old | GR2 00 0002two zzzz | GR3 00 0003old | GC0 00 0003 
+      FI0 39  | FR1 47 0001 | FC0 42 0001
+   IBM 
+      FU0 00  | GU0 00  | FX1 00 0001one | GX2 00 0002two zzzz | FC0 00 0001 | GC0 00 0002 
+      GI0 00  rc=3 /home/demo/.cobaltite/scratch-moved/T0702/design5/v/OPS.cbl:50:11: Q is used, but READ left it undefined, as the record  
+      FI0 39  | FR1 47 0001 | FC0 42 0001
+## idx two-01 FU GU FX1one GX2two GC FC
+   cobc 
+      FU0 00  | GU0 00  | FX1 00 0001one | GX2 00 0002two zzzz | GC0 00 0002 | FC0 00 0001 
+      GI0 00  | GR1 00 0001one | GR2 00 0002old | GR3 00 0003old | GC0 00 0003 
+      FI0 00  | FR1 00 0001one | FC0 00 0001
+   GC 
+      FU0 00  | GU0 00  | FX1 00 0001one | GX2 00 0002two zzzz | GC0 00 0002 | FC0 00 0001 
+      GI0 00  | GR1 00 0001one | GR2 00 0002old | GR3 00 0003old | GC0 00 0003 
+      FI0 00  | FR1 00 0001one | FC0 00 0001
+   IBM 
+      FU0 00  | GU0 00  | FX1 00 0001one | GX2 00 0002two zzzz | GC0 00 0002 | FC0 00 0001 
+      GI0 00  rc=3 /home/demo/.cobaltite/scratch-moved/T0702/design5/v/OPS.cbl:50:11: Q is used, but READ left it undefined, as the record  
+      FI0 00  | FR1 00 0001one | FC0 00 0001
+## idx fixed-varying FI GI GR1 GR3 FR2 FC GC
+   cobc 
+      FI0 00  | GI0 00  | GR1 00 0001old | GR3 00 0003old | FR2 00 0002old | FC0 00 0002 | GC0 00 0003
+   GC 
+      FI0 00  | GI0 39  | GR1 47 0001 | GR3 47 0003 | FR2 00 0002old | FC0 00 0002 | GC0 42 0003
+   IBM 
+      FI0 00  | GI0 39  | GR1 47 0001 | GR3 47 0003 | FR2 00 0002old | FC0 00 0002 | GC0 42 0003
+## idx fixed-varying FU GU FX1one GX2two FC GC
+   cobc 
+      FU0 00  | GU0 00  | FX1 00 0001one | GX2 00 0002two zzzz | FC0 00 0001 | GC0 00 0002 
+      GI0 00  | GR1 00 0001old | GR2 00 0002two zzzz | GR3 00 0003old | GC0 00 0003 
+      FI0 00  | FR1 00 0001old | FC0 00 0001
+   GC 
+      FU0 00  | GU0 39  | FX1 00 0001one | GX2 49 0002two zzzz | FC0 00 0001 | GC0 42 0002 
+      GI0 39  | GR1 47 0001 | GR2 47 0002 | GR3 47 0003 | GC0 42 0003 
+      FI0 00  | FR1 00 0001one | FC0 00 0001
+   IBM 
+      FU0 00  | GU0 39  | FX1 00 0001one | GX2 49 0002two zzzz | FC0 00 0001 | GC0 42 0002 
+      GI0 39  | GR1 47 0001 | GR2 47 0002 | GR3 47 0003 | GC0 42 0003 
+      FI0 00  | FR1 00 0001one | FC0 00 0001
+## idx fixed-varying FU GU FX1one GX2two GC FC
+   cobc 
+      FU0 00  | GU0 00  | FX1 00 0001one | GX2 00 0002two zzzz | GC0 00 0002 | FC0 00 0001 
+      GI0 00  | GR1 00 0001one | GR2 00 0002old | GR3 00 0003old | GC0 00 0003 
+      FI0 00  | FR1 00 0001one | FC0 00 0001
+   GC 
+      FU0 00  | GU0 39  | FX1 00 0001one | GX2 49 0002two zzzz | GC0 42 0002 | FC0 00 0001 
+      GI0 39  | GR1 47 0001 | GR2 47 0002 | GR3 47 0003 | GC0 42 0003 
+      FI0 00  | FR1 00 0001one | FC0 00 0001
+   IBM 
+      FU0 00  | GU0 39  | FX1 00 0001one | GX2 49 0002two zzzz | GC0 42 0002 | FC0 00 0001 
+      GI0 39  | GR1 47 0001 | GR2 47 0002 | GR3 47 0003 | GC0 42 0003 
+      FI0 00  | FR1 00 0001one | FC0 00 0001
+## rel varying FI GI GR1 GR3 FR2 FC GC
+   cobc 
+      FI0 00  | GI0 00  | GR1 00 0001old  | GR3 30 0003 | FR2 00 0002old | FC0 00 0002 | GC0 00 0003
+   GC 
+      FI0 00  | GI0 00  | GR1 00 0001old | GR3 00 0003old | FR2 00 0002old | FC0 00 0002 | GC0 00 0003
+   IBM 
+      FI0 00  | GI0 00  rc=3 /home/demo/.cobaltite/scratch-moved/T0702/design5/v/OPS.cbl:48:11: Q is used, but READ left it undefined, as the record 
+## rel varying FU GU FX1one GX2two FC GC
+   cobc 
+      FU0 00  | GU0 00  | FX1 00 0001one | GX2 00 old two zzzz | FC0 00 0001 | GC0 00 old 
+      GI0 00  | GR1 00 0001one  | GR2 00 old two zzzz | GR3 30 0003 | GC0 00 0003 
+      FI0 00  | FR1 00 0001one | FC0 00 0001
+   GC 
+      FU0 00  | GU0 00  | FX1 00 0001one | GX2 00 0002two zzzz | FC0 00 0001 | GC0 00 0002 
+      GI0 00  | GR1 00 0001one  | GR2 00 0002two zzzz | GR3 00 0003old  | GC0 00 0003 
+      FI0 39  | FR1 47 0001 | FC0 42 0001
+   IBM 
+      FU0 00  | GU0 00  | FX1 00 0001one | GX2 00 0002two zzzz | FC0 00 0001 | GC0 00 0002 
+      GI0 00  rc=3 /home/demo/.cobaltite/scratch-moved/T0702/design5/v/OPS.cbl:48:11: Q is used, but READ left it undefined, as the record  
+      FI0 39  | FR1 47 0001 | FC0 42 0001
+## rel varying FU GU FX1one GX2two GC FC
+   cobc 
+      FU0 00  | GU0 00  | FX1 00 0001one | GX2 00 old two zzzz | GC0 00 old | FC0 00 0001 
+      GI0 00  | GR1 00 0001one  | GR2 00 old two zzzz | GR3 30 0003 | GC0 00 0003 
+      FI0 00  | FR1 00 0001one | FC0 00 0001
+   GC 
+      FU0 00  | GU0 00  | FX1 00 0001one | GX2 00 0002two zzzz | GC0 00 0002 | FC0 00 0001 
+      GI0 39  | GR1 47 0001 | GR2 47 0002 | GR3 47 0003 | GC0 42 0003 
+      FI0 00  | FR1 00 0001one | FC0 00 0001
+   IBM 
+      FU0 00  | GU0 00  | FX1 00 0001one | GX2 00 0002two zzzz | GC0 00 0002 | FC0 00 0001 
+      GI0 39  | GR1 47 0001 | GR2 47 0002 | GR3 47 0003 | GC0 42 0003 
+      FI0 39  | FR1 47 0001 | FC0 42 0001
+## rel two-01 FI GI GR1 GR3 FR2 FC GC
+   cobc 
+      FI0 00  | GI0 00  | GR1 00 0001old  | GR3 30 0003 | FR2 00 0002old | FC0 00 0002 | GC0 00 0003
+   GC 
+      FI0 00  | GI0 00  | GR1 00 0001old | GR3 00 0003old | FR2 00 0002old | FC0 00 0002 | GC0 00 0003
+   IBM 
+      FI0 00  | GI0 00  rc=3 /home/demo/.cobaltite/scratch-moved/T0702/design5/v/OPS.cbl:50:11: Q is used, but READ left it undefined, as the record 
+## rel two-01 FU GU FX1one GX2two FC GC
+   cobc 
+      FU0 00  | GU0 00  | FX1 00 0001one | GX2 00 old two zzzz | FC0 00 0001 | GC0 00 old 
+      GI0 00  | GR1 00 0001one  | GR2 00 old two zzzz | GR3 30 0003 | GC0 00 0003 
+      FI0 00  | FR1 00 0001one | FC0 00 0001
+   GC 
+      FU0 00  | GU0 00  | FX1 00 0001one | GX2 00 0002two zzzz | FC0 00 0001 | GC0 00 0002 
+      GI0 00  | GR1 00 0001one  | GR2 00 0002two zzzz | GR3 00 0003old  | GC0 00 0003 
+      FI0 39  | FR1 47 0001 | FC0 42 0001
+   IBM 
+      FU0 00  | GU0 00  | FX1 00 0001one | GX2 00 0002two zzzz | FC0 00 0001 | GC0 00 0002 
+      GI0 00  rc=3 /home/demo/.cobaltite/scratch-moved/T0702/design5/v/OPS.cbl:50:11: Q is used, but READ left it undefined, as the record  
+      FI0 39  | FR1 47 0001 | FC0 42 0001
+## rel two-01 FU GU FX1one GX2two GC FC
+   cobc 
+      FU0 00  | GU0 00  | FX1 00 0001one | GX2 00 old two zzzz | GC0 00 old | FC0 00 0001 
+      GI0 00  | GR1 00 0001one  | GR2 00 old two zzzz | GR3 30 0003 | GC0 00 0003 
+      FI0 00  | FR1 00 0001one | FC0 00 0001
+   GC 
+      FU0 00  | GU0 00  | FX1 00 0001one | GX2 00 0002two zzzz | GC0 00 0002 | FC0 00 0001 
+      GI0 39  | GR1 47 0001 | GR2 47 0002 | GR3 47 0003 | GC0 42 0003 
+      FI0 00  | FR1 00 0001one | FC0 00 0001
+   IBM 
+      FU0 00  | GU0 00  | FX1 00 0001one | GX2 00 0002two zzzz | GC0 00 0002 | FC0 00 0001 
+      GI0 39  | GR1 47 0001 | GR2 47 0002 | GR3 47 0003 | GC0 42 0003 
+      FI0 39  | FR1 47 0001 | FC0 42 0001
+## rel fixed-varying FI GI GR1 GR3 FR2 FC GC
+   cobc 
+      FI0 00  | GI0 00  | GR1 00 0001old  | GR3 30 0003 | FR2 00 0002old | FC0 00 0002 | GC0 00 0003
+   GC 
+      FI0 00  | GI0 00  | GR1 00 0001old | GR3 00 0003old | FR2 00 0002old | FC0 00 0002 | GC0 00 0003
+   IBM 
+      FI0 00  | GI0 00  rc=3 /home/demo/.cobaltite/scratch-moved/T0702/design5/v/OPS.cbl:48:11: Q is used, but READ left it undefined, as the record 
+## rel fixed-varying FU GU FX1one GX2two FC GC
+   cobc 
+      FU0 00  | GU0 00  | FX1 00 0001one | GX2 00 old two zzzz | FC0 00 0001 | GC0 00 old 
+      GI0 00  | GR1 00 0001one  | GR2 00 old two zzzz | GR3 30 0003 | GC0 00 0003 
+      FI0 00  | FR1 00 0001one | FC0 00 0001
+   GC 
+      FU0 00  | GU0 00  | FX1 00 0001one | GX2 00 0002two zzzz | FC0 00 0001 | GC0 00 0002 
+      GI0 00  | GR1 00 0001one  | GR2 00 0002two zzzz | GR3 00 0003old  | GC0 00 0003 
+      FI0 39  | FR1 47 0001 | FC0 42 0001
+   IBM 
+      FU0 00  | GU0 00  | FX1 00 0001one | GX2 00 0002two zzzz | FC0 00 0001 | GC0 00 0002 
+      GI0 00  rc=3 /home/demo/.cobaltite/scratch-moved/T0702/design5/v/OPS.cbl:48:11: Q is used, but READ left it undefined, as the record  
+      FI0 39  | FR1 47 0001 | FC0 42 0001
+## rel fixed-varying FU GU FX1one GX2two GC FC
+   cobc 
+      FU0 00  | GU0 00  | FX1 00 0001one | GX2 00 old two zzzz | GC0 00 old | FC0 00 0001 
+      GI0 00  | GR1 00 0001one  | GR2 00 old two zzzz | GR3 30 0003 | GC0 00 0003 
+      FI0 00  | FR1 00 0001one | FC0 00 0001
+   GC 
+      FU0 00  | GU0 00  | FX1 00 0001one | GX2 00 0002two zzzz | GC0 00 0002 | FC0 00 0001 
+      GI0 39  | GR1 47 0001 | GR2 47 0002 | GR3 47 0003 | GC0 42 0003 
+      FI0 00  | FR1 00 0001one | FC0 00 0001
+   IBM 
+      FU0 00  | GU0 00  | FX1 00 0001one | GX2 00 0002two zzzz | GC0 00 0002 | FC0 00 0001 
+      GI0 39  | GR1 47 0001 | GR2 47 0002 | GR3 47 0003 | GC0 42 0003 
+      FI0 39  | FR1 47 0001 | FC0 42 0001

@@ -317,7 +317,7 @@ fn of_end(p: &Program, end: &End) -> Vec<Used> {
                 reads.push(object);
             }
         }
-        End::Switch { .. } | End::Leave { .. } | End::Stop { .. } | End::Call { .. } | End::Activate { .. } | End::StopSort { .. } => {}
+        End::Switch { .. } | End::Leave { .. } | End::Stop { .. } | End::Call { .. } | End::Chain { .. } | End::Activate { .. } | End::StopSort { .. } => {}
         End::Jump(_) | End::Altered { .. } | End::Perform { .. } | End::Return { .. } | End::Declare { .. } | End::XmlEvent(_) => {}
     }
     if let Some(called) = called {
@@ -387,6 +387,23 @@ fn models_of_graphs(all: &Lowered) -> Vec<(PathBuf, Model)> {
     models
 }
 
+/// The words of the source in upper case. A word with letters and digits, as `SQLWARN4`, is several tokens, which stand
+/// right behind each other.
+fn words_of(node: &cobaltite_core::trees::Tree) -> BTreeSet<String> {
+    let (mut words, mut word) = (BTreeSet::new(), String::new());
+    for token in node.tokens() {
+        let text = token.text();
+        if !text.is_empty() && text.chars().all(|c| c.is_alphanumeric() || matches!(c, '-' | '_')) {
+            word.push_str(&text.to_uppercase());
+        } else {
+            words.insert(std::mem::take(&mut word));
+        }
+    }
+    words.insert(word);
+    words.retain(|w| is_name(w));
+    words
+}
+
 /// Writes the lines of the graph of each source.
 fn graphs<'a>(models: &'a [(PathBuf, Model)], out: &mut impl Write) -> io::Result<Names<'a>> {
     let mut names = Names { ids: Vec::new(), cds: Vec::new(), index_names: Vec::new(), words: Vec::new() };
@@ -416,7 +433,7 @@ fn graphs<'a>(models: &'a [(PathBuf, Model)], out: &mut impl Write) -> io::Resul
                 names.ids[at] = own;
                 names.index_names[at] = p.indexes.iter().map(|i| i.name.as_str()).collect();
                 let outermost = std::iter::successors(Some(id), |&q| model.programs[q].parent).last().unwrap_or(id);
-                names.words[at] = model.programs[outermost].node.tokens().iter().map(|t| t.text().trim().to_uppercase()).filter(|t| is_name(t)).collect();
+                names.words[at] = words_of(&model.programs[outermost].node);
             }
         }
         for line in &lines {

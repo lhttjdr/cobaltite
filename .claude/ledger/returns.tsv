@@ -1053,3 +1053,25 @@ batch	task	first review	cause of each return
 304	T1253	return	code rules-reviewer: fixes verified except: docs zh/ja other-results misplaced the four tab-section bullets from 'A tab in a literal' to the end of the
 306	T1146	return	code rules-reviewer: 7 findings addressed (MFL-051 row, statement refusals via number_of/integer_of, MF comma refusal, guide sentence, Java finite/plai
 304	T1268	return	code rules-reviewer: Confirmed wrong answers: uses.rs:1591 ON EXCEPTION name of acceptFromOther (ACCEPT A FROM ENVIRONMENT B ON EXCEPTION M) answered R
+303	T1213	return	code rules-reviewer (fault design): RM/COBOL allows debugging lines before OBJECT-COMPUTER as comments (pp. 31-32), the design refuses them; untrue yes cells; guide says RM lines were executed, they were not
+303	T1217	return	code rules-reviewer: 25e0e5ecc removed the only Java test of UFI052=unguaranteed with an untrue reason; other-results.md contradicts the change; "no page tells" although the page does
+304	T1254	return	code rules-reviewer: guide contradicts its own table and rows; level-78 constant read as identifier in check; strict refusal of FROM SPACES/ZERO without test or word
+303	T1213	return	design design-reviewer round 4: RM place rule refuses valid programs which run on main; ISO 1985 order of COPY/REPLACE; RM and ISO parts cut out (T1300, T1301)
+303	T1203	return	unit test-reviewer: four rows claim ways or programs which their tests do not drive (java cell, status only, one PIC form, no two-level graph)
+304	T1195	return	code rules-reviewer: trial merges of 8 tasks are ancestors, their content dropped; section Decisions of the design page deleted; user rule key accepted and ignored
+303	T0702	return	code rules-reviewer (fault design): two SELECTs with other record lengths destroy a relative file at CLOSE, Java ends with an internal error; 39 for an indexed file holds only by the size of the file
+306	T1178	return	design design-reviewer: exception for REPLACE asks a node which the grammar does not always give; kept back without a word for 88 and 78; valid programs behind an unread COPY
+303	T0702	return	design design-reviewer: the remedy loses records on an existing file; message wrong for two rows; programs which run right today and stop are not told
+303	T1213	return	code rules-reviewer: refusal told for three statements, tested for one; an untrue self-check line
+306	T1178	return	design design-reviewer: words of comment-entries taken for REPLACE; -INC and ++INCLUDE missing from what was not done
+304	T1268	return	code rules-reviewer (fault design in part): RECEIVE and WAIT ask for a word anywhere before the name; ENTER USING by reference as read; two contradictions in the design; a list instead of forms
+306	T1232	return	design design-reviewer: sharing instead of a copy stops programs which Java runs right; kind of argument missing in the matrix; log of another rule
+304	T1223	return	unit test-reviewer: five rows say yes for ways which no test drives; no results_of_run on the head
+303	T1213	return	code rules-reviewer: a new node in the tree for an INCLUDE on a debugging line stops valid programs (user functions, AREACHECK); a row expects the wrong result
+304	T1254	return	unit test-reviewer: rows and a guide sentence wider than their tests (MDN-074 not run, told line missing, settings of REWRITE and RELEASE)
+306	T1232	return	design design-reviewer: the wider copy loses the refusal of a length 0; a third wrong copy not told; matrix not renewed
+304	T1268	return	design design-reviewer-d: two of the new statements do not parse and were counted as tried; the control ran against another state than the one it names
+306	T1298	return	design design-reviewer: a remedy which does not work for DISK FROM; a log with exit code 2 read as silent
+303	T1213	return	unit test-reviewer: a line of differences.tsv with a false reason; ten rows without the words of the refusal
+303	T0702	return	code rules-reviewer: guide does not tell files with records of several lengths; six rows wider than their tests
+303	T1125	return	code rules-reviewer: a new stop at SET UP BY not told; false guide sentences after the join; a yes without a program; base reds not shown

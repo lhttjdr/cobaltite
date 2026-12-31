@@ -10,6 +10,8 @@ progress: 0
 depends: [T0761, T0768]
 claims: []
 commits: []
+kind: code
+phases: [study, design, code, unit]
 ---
 
 ## Brief

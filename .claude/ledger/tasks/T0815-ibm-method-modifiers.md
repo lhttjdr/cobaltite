@@ -12,6 +12,8 @@ branch:
 depends: [T0814]
 claims: [crates/cobaltite-ir/src/objects.rs]
 commits: []
+kind: code
+phases: [study, design, code, unit]
 ---
 
 ## Brief

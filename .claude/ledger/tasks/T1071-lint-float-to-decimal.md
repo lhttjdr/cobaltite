@@ -12,6 +12,8 @@ branch:
 depends: [T1003]
 claims: [crates/cobaltite-lint]
 progress: 0
+kind: code
+phases: [study, design, code, unit]
 ---
 
 ## Brief

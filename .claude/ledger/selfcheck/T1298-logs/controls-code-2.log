@@ -1,0 +1,12 @@
+pool-run: took i-055ba96c4ac00b4df (0 other runs there)
+  Executable tests/mf_plain_write.rs (/home/ubuntu/t/debug/build/cobaltite-interp/4b03f4089be40d0e/out/mf_plain_write-4b03f4089be40d0e)
+  Executable tests/plain_write.rs (/home/ubuntu/t/debug/build/cobaltite-cli/af66c19b1a81a614/out/plain_write-af66c19b1a81a614)
+    Finished `test` profile [optimized] target(s) in 1.07s
+  Executable tests/plain_write.rs (/home/ubuntu/t/debug/build/cobaltite-cli/af66c19b1a81a614/out/plain_write-af66c19b1a81a614)
+0 |  | 
+6 | 2 are wrong:;FILES-1376h DIALECT RM with records of fixed format; | $set dialect"rm" recmode"f" note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace  
+22 | 2 are wrong:;FILES-1376g MF rules, line sequential files as those of GnuCOBOL; | 
+34 |  | 
+0: test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 5 filtered out; finished in 10.99s 
+30: thread 'the_remedies_of_the_message_hrlhlhpdfc0e_hrlhlhpdf209' (3509906) panicked at apps/cobaltite-cli/tests/plain_write.rs:260:5: assertion `left == right` failed   left: ["WRITE of r without ADVANCING, while other WRITEs of the file F have it: if the file is on disk, the record area is written alone, without a new line ( 
+pool-run: sccache: Compile requests 2 Cache hits 0 Cache misses 0 Non-cacheable calls 2 

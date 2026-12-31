@@ -12,6 +12,8 @@ worktree:
 branch:
 depends:
 claims:
+kind: code
+phases: [study, design, code, unit]
 ---
 
 ## Brief

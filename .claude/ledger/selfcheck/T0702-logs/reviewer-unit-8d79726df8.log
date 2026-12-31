@@ -1,0 +1,95 @@
+pool-run: took i-01708e42b0b4ba351 (2 other runs there)
+8d79726df873c1d2d9f97ca0975ec56e1c81e01a
+=== suite 1: cargo test --locked --no-fail-fast -p cobaltite-cli --test data_cases --test file_cases --test arithmetic_cases --test usage_bytes --test gc_tabs --test two_runs -- --show-output
+   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `test` profile [optimized] target(s) in 13.21s
+  Executable tests/arithmetic_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/67a87cf462c25163/out/arithmetic_cases-67a87cf462c25163)
+  Executable tests/data_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/6de4ef186afec299/out/data_cases-6de4ef186afec299)
+  Executable tests/file_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/2b5eb281580e002c/out/file_cases-2b5eb281580e002c)
+  Executable tests/gc_tabs.rs (/home/ubuntu/t/debug/build/cobaltite-cli/fdcab031aa55f6e3/out/gc_tabs-fdcab031aa55f6e3)
+  Executable tests/two_runs.rs (/home/ubuntu/t/debug/build/cobaltite-cli/676dd59c8b95e1fd/out/two_runs-676dd59c8b95e1fd)
+  Executable tests/usage_bytes.rs (/home/ubuntu/t/debug/build/cobaltite-cli/cc7fa4423feea850/out/usage_bytes-cc7fa4423feea850)
+    Finished `test` profile [optimized] target(s) in 0.11s
+     Running tests/arithmetic_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/67a87cf462c25163/out/arithmetic_cases-67a87cf462c25163)
+
+running 18 tests
+test not_yet::what_is_shown_before_a_stop_is_the_beginning_of_the_output ... ok
+test selection::selection_of_cases ... ok
+test the_table_has_the_cases ... ok
+    Finished `dev` profile [optimized] target(s) in 0.13s
+test edited_quotients_with_p_accepted_uar025_uar026 ... ok
+test eight_bytes_by_version_hrlhlhpdf40q ... ok
+test check_tells_what_run_does_hrlhlhpdfa02_hrlhlhpdf40r ... ok
+test data_inaccuracies_prwrit ... ok
+test binary_types_are_only_moved_to_numbers_hrlhlhpdfa02 ... ok
+test floating_moves ... ok
+test the_guide_on_filler_which_initialize_leaves_hrlhlhpdf90b ... ok
+test the_guide_on_floating_moves_hrlhlhpdfa02 ... ok
+test the_guide_on_unknown_parameters ... ok
+test the_guide_on_a_call_with_a_part_of_a_shorter_record ... ok
+test the_guide_on_overlapping_operands_hrlhlhdpf60ru031 ... ok
+test the_guide_on_bitwise_operators_hrlhlpdf603s002 ... ok
+test arithmetic_cases has been running for over 60 seconds
+test the_guide_on_numbers_hrlhlhpdfa02 has been running for over 60 seconds
+test the_guide_on_other_results has been running for over 60 seconds
+test arithmetic_cases ... ok
+test the_guide_on_other_results ... ok
+test the_guide_on_numbers_hrlhlhpdfa02 ... ok
+
+successes:
+
+successes:
+    arithmetic_cases
+    binary_types_are_only_moved_to_numbers_hrlhlhpdfa02
+    check_tells_what_run_does_hrlhlhpdfa02_hrlhlhpdf40r
+    data_inaccuracies_prwrit
+    edited_quotients_with_p_accepted_uar025_uar026
+    eight_bytes_by_version_hrlhlhpdf40q
+    floating_moves
+    not_yet::what_is_shown_before_a_stop_is_the_beginning_of_the_output
+    selection::selection_of_cases
+    the_guide_on_a_call_with_a_part_of_a_shorter_record
+    the_guide_on_bitwise_operators_hrlhlpdf603s002
+    the_guide_on_filler_which_initialize_leaves_hrlhlhpdf90b
+    the_guide_on_floating_moves_hrlhlhpdfa02
+    the_guide_on_numbers_hrlhlhpdfa02
+    the_guide_on_other_results
+    the_guide_on_overlapping_operands_hrlhlhdpf60ru031
+    the_guide_on_unknown_parameters
+    the_table_has_the_cases
+
+test result: ok. 18 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 193.72s
+
+     Running tests/data_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/6de4ef186afec299/out/data_cases-6de4ef186afec299)
+
+running 46 tests
+test graph_items::the_graph_is_compared_with_items ... ok
+test guide_on_suppress_of_everything_guid_ea039140 ... ok
+test not_yet::what_is_shown_before_a_stop_is_the_beginning_of_the_output ... ok
+test a_graph_without_items_is_refused ... ok
+    Finished `dev` profile [optimized] target(s) in 0.31s
+test a_program_of_sentences_alone_is_told_hrlhlhpdf601 ... ok
+test colours_of_a_screen_group_on_a_terminal_hrlhlhpdf501_503_50b_50p ... ok
+test items_of_an_external_file_by_letters_hrlhlhpdf409 ... ok
+test index_of_two_external_tables_by_letters_hrlhlhclanu005 ... ok
+test rows_and_programs ... ok
+test check_of_reports_beside_other_items_in_copybooks_hrlhlhrwri0q ... ok
+test a_rule_file_without_json_all_suppressed_guid_ea039140 ... ok
+test guide_on_letters_of_external_names_hrlhlhclanu005 ... ok
+test a_rule_file_without_external_record_names_hrlhlhclanu005 ... ok
+test the_guide_on_reports_in_copybooks_hrlhlhrwri10 ... ok
+test bell_of_a_screen_group_on_a_terminal_hrlhlhpdf504 ... ok
+test constant_without_value_before_a_missing_copybook_guid_7f6b6b3b ... ok
+test nothing_of_constant_for_the_address_of_a_program_hrlhlhclanu045f012 ... ok
+test a_link_to_itself_has_new_storage ... ok
+test a_space_before_the_period_udt076 ... ok
+test exec_sql_in_copybooks ... ok
+test a_double_byte_space_behind_a_picture_hrlhlhclanu904 ... ok
+test one_message_of_blank_when_zero_with_sign_hrlhlhpdf404 ... ok
+test a_sum_in_a_copybook_is_named_hrlhlhrwri10 ... ok
+test one_warning_for_a_name_in_a_copybook_copied_twice_hrlhlhclanu045f012 ... ok
+test no_takes_away_only_its_own_word_on_a_terminal_hrlhlhpdf509 ... ok
+test the_guide_on_clauses_of_a_screen_group_hrlhlhpdf501 ... ok
+test a_rule_file_with_group_bytes_hrlhlhpdf40q ... ok
+test bytes_not_told_before_a_missing_parameter ... ok
+test dialect_rm_and_the_number_of_a_group_hrlhlhdrmf01u909 ... ok

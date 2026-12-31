@@ -201,6 +201,18 @@ impl Program {
 /// Called after the layout, which gives an item without PICTURE the one of its VALUE.
 pub(crate) fn check(p: &mut Program) {
     let mut wrong: Vec<Wrong> = p.items.iter().filter(|i| i.copy_of.is_none()).filter_map(|i| p.wrong_item(i)).collect();
+    // [MF] JUSTIFIED is invalid with an external floating-point item: "The following clauses are invalid with external
+    // floating-point items: BLANK WHEN ZERO JUSTIFIED VALUE" (HRLHLHPDF40G), and "JUSTIFIED cannot be specified for
+    // external or internal floating-point items" (HRLHLHPDF40B).
+    if p.settings.rules.run.surroundings == Some(cobaltite_rules::Surroundings::MicroFocus) {
+        for item in p.items.iter().filter(|i| i.copy_of.is_none() && i.justified) {
+            let Some(picture) = item.picture.as_ref().filter(|x| x.category == Category::ExternalFloat) else { continue };
+            let name = name_of_item(item);
+            let node = item.node.child_named("justifiedClause").unwrap_or_else(|| item.node.clone());
+            let text = format!("{name} cannot have JUSTIFIED, as its picture {} is an external floating-point item: leave the clause out", picture.text);
+            wrong.push(Wrong { id: ids::DATA_JUSTIFIED, node, text, page: Page::InText });
+        }
+    }
     if let Some(data) = part(&p.node, "dataDivision") {
         let counts_below = p.settings.rules.run.screens == Some(Screens::MicroFocus);
         p.wrong_entries(&all_below(&data, "reportGroupDescriptionEntry"), "dataName", false, &mut wrong);

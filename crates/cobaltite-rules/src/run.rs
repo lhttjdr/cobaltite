@@ -137,6 +137,21 @@ pub enum VariableContents {
     /// ASSIGN TO EXTERNAL and an element with $ before it by the element alone (ファイル名マッピング,
     /// BKFHFHNAMEU002 of Enterprise Developer 11.0; mgfile of Server Express 4.0 SP2, "Filename Mapping").
     MicroFocus,
+    /// The name is as written, cut at the first space or X'00' (3021-3-602-50, pp. 124 and 129): no environment
+    /// variable is read.
+    NotUsed,
+}
+
+/// NOT before an operator in a combined relation condition (`run.abbreviated-not`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub enum AbbreviatedNot {
+    /// NOT belongs to every operator, `>=`, `<=`, `<>` and `UNEQUAL TO` among them.
+    BeforeAnyOperator,
+    /// NOT belongs to `GREATER`, `>`, `LESS`, `<`, `EQUAL` and `=` alone; before others it is logical.
+    BeforeSimpleOperators,
+    /// NOT belongs to every operator but `<>` and `UNEQUAL TO`, before which it is logical (3021-3-605-60,
+    /// pp. 455, 456 and 564, item 4).
+    BeforeAnyButUnequal,
 }
 
 /// What tells the length of a record, in files where they have different ones.
@@ -818,7 +833,7 @@ const SELDOM_NEEDED: Run = Run {
     surroundings: Some(Surroundings::None),
     external_files_have_case: Some(false),
     // An abbreviated condition with NOT before >= or <=.
-    negates_relations: Some(false),
+    negates_relations: Some(AbbreviatedNot::BeforeAnyOperator),
     // Asked for by a record with a literal after AS or BY.
     external_records_have_case: Some(false),
     same_area: Some(SameArea::NoEffect),
@@ -911,7 +926,6 @@ pub const NOT_YET: &[(&str, &str, &str)] = &[
     ("HI", "run.arithmetic", "3021-3-602-50, pp. 87 to 89, tells the digits of intermediate results, which are not done yet: only +, - and * with at most 30 digits are"),
     ("HI", "run.binary-byte-order", "on Linux and Windows BINARY, COMP and COMP-4 have the lowest byte first, 3021-3-602-50, p. 824, which is not done yet; for a program compiled with -BigEndian,Bin give run.binary-byte-order = \"big-endian\" in a rule file"),
     ("HI", "run.comp-5", "COMP-5 has the form of COMP, 3021-3-605-60, p. 322, which is not done yet"),
-    ("HI", "run.abbreviated-not", "whether NOT belongs to >=, <= and <> is not settled: it does not by ISO/IEC FCD 1989:2001, p. 139; it does for >= and <= by 3021-3-605-60, pp. 455, 456 and 564 (item 4), and for <> no page of Hitachi tells it; write the subject and the operator again"),
     ("HI", "run.program-names", CALLS_OF_HITACHI),
     ("HI", "run.finding-programs", CALLS_OF_HITACHI),
     ("HI", "run.by-value", CALLS_OF_HITACHI),
@@ -1325,10 +1339,12 @@ run_rules! {
     /// The item which SEARCH has after VARYING gets what the index has, each
     /// time that this goes on. Otherwise it goes up by one as well.
     sets_varying_to_index: bool = "search-varying", |v| choice(v, &[("by-one", false), ("as-index", true)]);
-    /// NOT in a combined relation condition is part of the operator only before `GREATER`, `>`, `LESS`, `<`, `EQUAL`
-    /// and `=`. Before others, as `>=`, it is a logical operator: an abbreviation after it takes over the operator
-    /// without the NOT. Otherwise it is part of each operator.
-    negates_relations: bool = "abbreviated-not", |v| choice(v, &[("before-any-operator", false), ("before-simple-operators", true)]);
+    /// See [`AbbreviatedNot`]: which operators NOT belongs to in a combined relation condition.
+    negates_relations: AbbreviatedNot = "abbreviated-not", |v| choice(v, &[
+        ("before-any-operator", AbbreviatedNot::BeforeAnyOperator),
+        ("before-simple-operators", AbbreviatedNot::BeforeSimpleOperators),
+        ("before-any-but-unequal", AbbreviatedNot::BeforeAnyButUnequal),
+    ]);
     /// SET condition-name TO TRUE places the literal by the rules of the VALUE clause: JUSTIFIED does not count, and an
     /// edited item takes a nonnumeric literal as it is written. Otherwise it is a MOVE.
     sets_like_value: bool = "set-condition", |v| choice(v, &[("as-move", false), ("as-value", true)]);
@@ -1469,6 +1485,7 @@ run_rules! {
         ("path", VariableContents::Path),
         ("allocation", VariableContents::Allocation),
         ("micro-focus", VariableContents::MicroFocus),
+        ("not-used", VariableContents::NotUsed),
     ]);
     /// What is before a record which can have different lengths.
     record_header: RecordHeader = "files.length-of-record", |v| choice(v, &[

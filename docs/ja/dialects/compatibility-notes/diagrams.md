@@ -181,7 +181,7 @@ Enterprise Developer 11.0 の構文図（544。第五陣で見つかった JVM C
 
 - 修飾のあとの添え字としての算術式。これまでは修飾のない名前にしか書けませんでした。そちらと同じく ANS85、COBOL370、OS390、ENTCOBOL に報告します（HRLHLHCLANU045F002、HRLHLHCLAN26IMG）。
 - 文内メソッド呼び出しの引数としての `OMITTED`（HRLHLHCLAN33IMG）。
-- Micro Focus の `ADDRESS OF PROGRAM`。そのページにない `PROCEDURE` と `FUNCTION` は含めません（HRLHLHCLAN36IMG）。
+- Micro Focus の `ADDRESS OF PROGRAM`。`EVALUATE` と `INITIALIZE` の `BY` の後にも書けます。そのページにない `PROCEDURE` と `FUNCTION` は含めません（HRLHLHCLAN36IMG）。
 - 宣言節の見出しの区分番号と、`USE FOR DEBUGGING` に少なくとも 1 つ要る作用対象（HRLHLHDEBU04IMG、HRLHLHPDF601IMG）。
 - `CLASS-OBJECT` の前の部の見出し（HRLHLHOOXT05IMG）。
 - `INVOKED` は必須で `AS` は省略可、`OR` のあとも同じ（HRLHLHOOXT08IMG。文法は逆になっていました）。`FUNCTION` のある記述は文を定義しません。

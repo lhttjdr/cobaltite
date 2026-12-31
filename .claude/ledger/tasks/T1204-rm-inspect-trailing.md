@@ -10,6 +10,9 @@ depends: []
 claims: []
 progress: 0
 updated: 2026-12-30 13:10
+parent: T1085
+kind: code
+phases: [study, design, code, unit]
 ---
 
 ## Brief

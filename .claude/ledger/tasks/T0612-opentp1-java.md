@@ -12,6 +12,8 @@ worktree:
 branch:
 depends: T0589
 claims: OpenTP1 runtime (Java runtime)
+kind: code
+phases: [study, design, code, unit]
 ---
 
 ## Brief

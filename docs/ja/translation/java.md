@@ -254,7 +254,7 @@ DECLARE Q1 NUMBER := :i1; Q2 VARCHAR2(8191 CHAR) := :i2; BEGIN <ブロック、:
   - Micro Focus では `DISPLAY` はそれらを指数付きで、8 桁と 18 桁で表示します。たとえば `-.12500000E-01` です（`Cobol.showWithExponent`）。
   - Micro Focus では、それらによる計算と比較を IR が拒否します。どのように行われるかを示すマニュアルがないためです（[semantic-rules.md](../../execution/semantic-rules.md)）。したがってそれらは転記され、表示され、集団項目の中で使われるだけです。
 - **IBM の浮動小数点**は 16 進であり、`HexFloat`（`hexadecimal.rs`）です。式の中の何かが浮動小数点である場合、または結果を受け取るデータ項目が浮動小数点である場合、IBM と同じく、式全体を浮動小数点で計算します。`SQRT` などの関数も同様です。両者とも最も近い数値に丸めるので、桁はインタプリタが持つものと同じです。IBM でサイズエラーになる箇所には `HexFloat.SizeError` があり、プログラムを終了させるか、`ON SIZE ERROR` のために捕捉されます。`HexFloat` は作られたもとのバイトを保持します。集団項目の `MOVE` は、どの結果も持たないバイトを与えうるからです。
-- **厳密な結果を持たない関数**（`SQRT` など）は `Functions.java` にあり、インタプリタが GnuCOBOL について持つ桁を使います：最大 96 桁で、`elementary.rs` と同じように計算します。`HexFloat` も同じ級数を使い、自分の桁に丸めます。
+- **厳密な結果を持たない関数**（`SQRT` など）は `Functions.java` にあり、インタプリタが GnuCOBOL について持つ桁を使います：最大 96 桁で、`elementary.rs` と同じように計算します。`HexFloat` も同じ級数を使い、自分の桁に丸めます。Micro Focus では十三の関数（`SQRT`、`EXP`、`EXP10`、`LOG`、`LOG10`、`MEAN`、`MEDIAN`、`MIDRANGE`、`VARIANCE`、`STANDARD-DEVIATION`、`ANNUITY`、`PRESENT-VALUE`、`RANDOM`）の各結果を 40 桁のレジスタで計算します。`Functions.mfMean`、`mfMedian`、`mfMidrange`、`mfVariance`、`mfStandardDeviation`、`mfAnnuity`、`mfPresentValue`、`mfPresentValueOfAll`（`Cobol.forty` と `Cobol.fortyQuotient` を使います）がそのためのもので、初等関数は上記のとおり計算して `Cobol.forty` で 40 桁に切り詰めます。十三の関数のどれもが `Cobol.thirtyNine` で 39 桁に切り詰められます。ほかの Micro Focus の算術は 40 桁のままです。
 - **べき乗**で指数が整数リテラルでないものは、GnuCOBOL では `Functions.power` です。整数の指数では全桁を、それ以外では関数の桁を使います。`exact.rs` と同じです。負の数の小数を含むべき乗は `Functions.NoPower` であり、ゼロ除算と同じように捕捉されます。`ON SIZE ERROR` がある場合、文は `try` の中にあります（`compute_parts_checked`）。0 の 0 乗は 1 として格納しますが、そこではやはりサイズエラーです：そのとき `Functions.power` は `Functions.zeroPower` を設定し、文は事前にそれを false にします。
 - **添字 ALL** はすべての出現のストリームで、関数のために配列にします（`functions.rs` の `every`）。
   - IBM では、合計の各段階は、最大桁数（30）から引数の小数桁を除いた桁数より多くの整数桁を持ちません。インタプリタと同じです。合計や範囲がそれより多くの桁を持ちうる場合、`HexFloat.carriedSum` と `HexFloat.carried` が先頭の桁を切り捨て、警告を出します（[影響](../using/other-results.md#30-桁を超える途中の結果)）。
@@ -342,6 +342,7 @@ DECLARE Q1 NUMBER := :i1; Q2 VARCHAR2(8191 CHAR) := :i2; BEGIN <ブロック、:
 - **入れ子のプログラム**は内部クラスで、それを囲むプログラムの中に一つのオブジェクトを持ちます。そのため、囲むプログラムと同じように GLOBAL データをフィールドとして使います。ソース単位の中で同じ名前を二度使うことはありません。ただし `run` と `closeFiles` は除きます。
 - **LOCAL-STORAGE** は、`run()` が最初に `startLocalStorage()` で設定するフィールドです。
 - **再帰的なプログラム**もオブジェクトは一つです。
+  - まだ対応していないもの：どのクラスにも `main` がない実行。最初のプログラムが実行内のプログラム（自分自身を含む）から呼び出され、ほかのプログラムもすべて呼び出される場合です。`cobaltite java` は `DEEP is called by a program of the run, so no class has a main and none can start a run; start it by a program which calls it` と知らせます。
   - 実行中でありうるプログラムの `CALL` は、実行中の呼び出しが自分のものとして持つものを `saveFrame()` で保持します：LOCAL-STORAGE と、`DECLARE` およびパラメータ付きの節の項目（`startLocalStorage()` が作ったオブジェクト）、パラメータと RETURNING の後の項目（集団項目や領域はその文字）、LINKAGE のレコードの場所、ループのカウンタです。
   - 呼び出しの後、返されたものをローカル変数に取り、`restoreFrame()` でフレームを戻してから、呼び出し側の項目に格納します。それがフレームの項目である場合があるからです（`recursion.rs`）。
   - 中のプログラムはそれぞれオブジェクトを一つ持ちます。インタプリタがそれらに記憶域を一つしか持たないためです。

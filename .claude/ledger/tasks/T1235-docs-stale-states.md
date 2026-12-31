@@ -10,6 +10,8 @@ depends: [T1127]
 claims: []
 progress: 0
 updated: 2026-12-30 14:11
+kind: docs
+phases: [research, write, review]
 ---
 
 ## Brief

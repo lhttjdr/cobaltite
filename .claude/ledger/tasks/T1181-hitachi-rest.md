@@ -6,10 +6,13 @@ state: blocked
 priority: high
 size: XL
 estimate_h: 20.5
+sprint: 306
 depends: [T0614, T1251]
 claims: []
 progress: 5
 updated: 2026-12-31 13:05
+kind: code
+phases: [study, design, code, unit]
 ---
 
 ## Brief

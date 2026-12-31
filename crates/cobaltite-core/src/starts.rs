@@ -228,7 +228,7 @@ impl Grammars {
                 let words = table.keys().cloned().collect();
                 Some(Arc::new(Starts { grammar: Some(*grammar), words, ..Starts::default() }))
             }
-            Literal { grammar, text } => {
+            Literal { grammar, text, .. } => {
                 // A literal stops at itself, where others would skip it.
                 let nowhere = Position::zero();
                 let token = data::Token::new(&**text, nowhere.clone(), nowhere, &[Tag::PROGRAM_TEXT_AREA]);

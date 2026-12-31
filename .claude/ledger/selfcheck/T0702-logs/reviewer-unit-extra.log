@@ -1,0 +1,44 @@
+pool-run: took i-01708e42b0b4ba351 (1 other runs there)
+6895b9a6b30a3062754a5855a8ab101e9dc79fb5
+   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `test` profile [optimized] target(s) in 1.29s
+  Executable tests/two_runs_sequences.rs (/home/ubuntu/t/debug/build/cobaltite-cli/94cc5336c7a07f18/out/two_runs_sequences-94cc5336c7a07f18)
+    Finished `test` profile [optimized] target(s) in 0.10s
+     Running tests/two_runs_sequences.rs (/home/ubuntu/t/debug/build/cobaltite-cli/94cc5336c7a07f18/out/two_runs_sequences-94cc5336c7a07f18)
+
+running 3 tests
+    Finished `dev` profile [optimized] target(s) in 0.09s
+test a_run_killed_before_it_marks_the_removed_file_hrlhlhcpro01u019_hrlhlhpdfa07 ... ok
+test a_run_killed_before_it_removes_the_file_hrlhlhcpro01u019_hrlhlhpdfa07 ... ok
+test every_order_of_open_change_and_close_of_three_runs_hrlhlhcpro01u019_hrlhlhpdfa07_bkfhfhshafs010 ... ok
+
+successes:
+
+---- every_order_of_open_change_and_close_of_three_runs_hrlhlhcpro01u019_hrlhlhpdfa07_bkfhfhshafs010 stdout ----
+32133 sequences: all of up to 3 turns (16776), and 15357 by the seed 859
+
+
+successes:
+    a_run_killed_before_it_marks_the_removed_file_hrlhlhcpro01u019_hrlhlhpdfa07
+    a_run_killed_before_it_removes_the_file_hrlhlhcpro01u019_hrlhlhpdfa07
+    every_order_of_open_change_and_close_of_three_runs_hrlhlhcpro01u019_hrlhlhpdfa07_bkfhfhshafs010
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 53.06s
+
+=== exit 0
+    Finished `test` profile [optimized] target(s) in 0.10s
+     Running tests/file_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/2b5eb281580e002c/out/file_cases-2b5eb281580e002c)
+
+running 1 test
+    Finished `dev` profile [optimized] target(s) in 0.09s
+test a_read_only_file_system_hrlhlpdf613u907_hrlhlhpdfa07 ... ok
+
+successes:
+
+successes:
+    a_read_only_file_system_hrlhlpdf613u907_hrlhlhpdfa07
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 37 filtered out; finished in 1.08s
+
+=== exit 0
+pool-run: sccache: Compile requests 1 Cache hits 0 Cache misses 0 Non-cacheable calls 1 

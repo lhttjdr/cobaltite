@@ -1,0 +1,109 @@
+pool-run: took i-001216566d0cecb48 (2 other runs there)
+##try
+    Finished `dev` profile [optimized] target(s) in 26.10s
+bin /home/ubuntu/t/debug/cobaltite
+== c057 run
+m.cbl: error: 30:24: Incomplete parse. Last successful match: identifier < displayStatement < statement < sentence < paragraph < procedureDivision < programDefinition < sourceUnit < compilationGroup. The text which could not be parsed starts at 33:1.
+Could not parse m.cbl
+== c057 compiled
+m.cbl: error: 30:24: Incomplete parse. Last successful match: identifier < displayStatement < statement < sentence < paragraph < procedureDivision < programDefinition < sourceUnit < compilationGroup. The text which could not be parsed starts at 33:1.
+Could not parse m.cbl
+.probe/try.sh: line 7: ./prog: No such file or directory
+== c057 java
+../m.cbl: error: 30:24: Incomplete parse. Last successful match: identifier < displayStatement < statement < sentence < paragraph < procedureDivision < programDefinition < sourceUnit < compilationGroup. The text which could not be parsed starts at 33:1.
+Could not parse ../m.cbl
+error: file not found: *.java
+Usage: javac <options> <source files>
+use --help for a list of possible options
+Error: Could not find or load main class M
+Caused by: java.lang.ClassNotFoundException: M
+== c126 run
+What the program does may depend on rules which are only assumed: run.byte-order, run.program-names
+in
+m.cbl:22:1: a subscript of TN is 0, and has to be from 1 to 3
+== c126 compiled
+What the program does may depend on rules which are only assumed: run.byte-order, run.program-names
+/home/ubuntu/t/debug/libcobaltite_native.a was not found. It is the runtime of compiled programs, which is built with cobaltite (cargo build -p cobaltite-native); tell where it is with --native-lib.
+.probe/try.sh: line 7: ./prog: No such file or directory
+== c126 java
+What the program does may depend on rules which are only assumed: run.byte-order, run.program-names
+in
+/tmp/tmp.Z9NtzjmhR1/m.cbl:22:1: a subscript of TN or E is 0, and has to be from 1 to 3
+##ways
+72 are wrong, see /home/ubuntu/t/tmp/three-ways-2113923/found.txt:
+java status+out+errors	generated::MF function-length S BadPart after memory	MF
+java status+out+errors	generated::MF divide-zero T NoAddress after memory	MF
+java status+out+errors	generated::MF divide-zero T Zero after memory	MF
+java status+out+errors	generated::MF divide-zero T Beyond after memory	MF
+java status+out+errors	generated::MF late-compute T NoAddress after memory	MF
+java status+out+errors	generated::MF late-compute T Zero after memory	MF
+java status+out+errors	generated::MF late-compute T Beyond after memory	MF
+java status+out+errors	generated::MF late-call T NoAddress after memory	MF
+java status+out+errors	generated::MF late-call T Zero after memory	MF
+java status+out+errors	generated::MF late-call T Beyond after memory	MF
+java status+out+errors	generated::IBM function-length S BadPart after a short record	IBM
+java status+out+errors	generated::IBM divide-zero T NoAddress after a short record	IBM
+java status+out+errors	generated::IBM divide-zero T Zero after a short record	IBM
+java status+out+errors	generated::IBM divide-zero T Beyond after a short record	IBM
+compiled status+out+errors	generated::IBM late-compute T NoAddress after a short record	IBM
+compiled status+out+errors	generated::IBM late-compute T NotPassed after a short record	IBM
+java status+out+errors	generated::IBM late-compute T Zero after a short record	IBM
+java status+out+errors	generated::IBM late-compute T Beyond after a short record	IBM
+java status+out+errors	generated::GC function-length S BadPart	GC
+java status+out+errors	generated::GC divide-zero T NoAddress	GC
+java status+out+errors	generated::GC divide-zero T Zero	GC
+java status+out+errors	generated::GC divide-zero T Beyond	GC
+compiled status+out+errors	generated::GC late-compute T NoAddress	GC
+compiled status+out+errors	generated::GC late-compute T NotPassed	GC
+java status+out+errors	generated::MF turn-add old	MF
+java status+out+errors	generated::MF turn-add new	MF
+java status+out+errors	generated::MF turn-subtract old	MF
+java status+out+errors	generated::MF turn-subtract new	MF
+java status+out+errors	generated::MF turn-multiply old	MF
+java status+out+errors	generated::MF turn-multiply new	MF
+java status+out+errors	generated::MF turn-divide old	MF
+java status+out+errors	generated::MF turn-divide new	MF
+java status+out+errors	generated::MF turn-remainder new	MF
+java status+out+errors	generated::MF turn-compute new	MF
+java status+out+errors	generated::MF turn-move new	MF
+java status+out+errors	generated::MF turn-part new	MF
+java status+out+errors	generated::IBM turn-add old	IBM
+java status+out+errors	generated::IBM turn-add new	IBM
+java status+out+errors	generated::IBM turn-subtract old	IBM
+java status+out+errors	generated::IBM turn-subtract new	IBM
+java status+out+errors	generated::IBM turn-multiply old	IBM
+java status+out+errors	generated::IBM turn-multiply new	IBM
+java status+out+errors	generated::IBM turn-divide old	IBM
+java status+out+errors	generated::IBM turn-divide new	IBM
+java status+out+errors	generated::IBM turn-remainder new	IBM
+java status+out+errors	generated::IBM turn-compute new	IBM
+java status+out+errors	generated::IBM turn-move new	IBM
+java status+out+errors	generated::IBM turn-part new	IBM
+java status+out+errors	generated::MF turn-address nowhere known	MF
+messages.tsv does not have this of 1 programs: java: ../m0.cbl:28:1: NM is used, but it has no address ==> ../m0.cbl:28:1: a subscript of PX is 0, and has to be from 1 to 3	generated::MF turn-address nowhere unknown
+messages.tsv does not have this of 1 programs: java: ../m0.cbl:29:1: X1(0:1) is not within its 8 characters ==> ../m0.cbl:29:1: TN is used, but what is in it is not known, as it comes from memory of CBL_ALLOC_MEM which nothing was put into (HRCLRHCALL1B) (UCA072 unspecified.calls.contents-of-allocat
+messages.tsv does not have this of 3 programs: java: ../m0.cbl:29:1: a subscript of E is 0, and has to be from 1 to 3 ==> ../m0.cbl:29:1: TN is used, but what is in it is not known, as it comes from memory of CBL_ALLOC_MEM which nothing was put into (HRCLRHCALL1B) (UCA072 unspecified.calls.contents-
+messages.tsv does not have this of 1 programs: java: ../m0.cbl:30:1: TV is used, but it has no address ==> ../m0.cbl:30:1: 'Some line' is not a number	generated::GC accept T NoAddress
+messages.tsv does not have this of 1 programs: java: ../m0.cbl:30:1: a subscript of TV is 0, and has to be from 1 to 3 ==> ../m0.cbl:30:1: 'Some line' is not a number	generated::GC accept T Zero
+messages.tsv does not have this of 1 programs: java: ../m0.cbl:30:1: a subscript of TV is 4, and has to be from 1 to 3 ==> ../m0.cbl:30:1: 'Some line' is not a number	generated::GC accept T Beyond
+messages.tsv does not have this of 1 programs: java: ../m0.cbl:33:1: X1(8224:1) is not within its 8 characters ==> ../m0.cbl:33:1: TN is used, but READ left it undefined, as the record of UF was shorter ("READ statement notes" in the Language Reference of 6.4; no IBM manual from OS/VS COBOL of 1983 
+messages.tsv does not have this of 3 programs: java: ../m0.cbl:33:1: a subscript of E is 8224, and has to be from 1 to 3 ==> ../m0.cbl:33:1: TN is used, but READ left it undefined, as the record of UF was shorter ("READ statement notes" in the Language Reference of 6.4; no IBM manual from OS/VS COBO
+messages.tsv does not have this of 1 programs: java: ../m0.cbl:41:18: a subscript of TV is 0, and has to be from 1 to 3 ==> ../m0.cbl:41:18: UF is used, but READ left it undefined, as the record of UF was shorter ("READ statement notes" in the Language Reference of 6.4; no IBM manual from OS/VS COBO
+messages.tsv does not have this of 1 programs: java: ../m0.cbl:41:18: a subscript of TV is 4, and has to be from 1 to 3 ==> ../m0.cbl:41:18: UF is used, but READ left it undefined, as the record of UF was shorter ("READ statement notes" in the Language Reference of 6.4; no IBM manual from OS/VS COBO
+messages.tsv does not have this of 1 programs: java: ../m0.cbl:41:1: TX(4:3) is not within its 5 characters ==> ../m0.cbl:41:1: UF is used, but READ left it undefined, as the record of UF was shorter ("READ statement notes" in the Language Reference of 6.4; no IBM manual from OS/VS COBOL of 1983 to 
+messages.tsv does not have this of 3 programs: java: ../m0.cbl:41:1: a subscript of TV is 0, and has to be from 1 to 3 ==> ../m0.cbl:41:1: UF is used, but READ left it undefined, as the record of UF was shorter ("READ statement notes" in the Language Reference of 6.4; no IBM manual from OS/VS COBOL 
+messages.tsv does not have this of 3 programs: java: ../m0.cbl:41:1: a subscript of TV is 4, and has to be from 1 to 3 ==> ../m0.cbl:41:1: UF is used, but READ left it undefined, as the record of UF was shorter ("READ statement notes" in the Language Reference of 6.4; no IBM manual from OS/VS COBOL 
+messages.tsv does not have this of 1 programs: java: ../m0.cbl:42:1: SX(4:3) is not within its 5 characters ==> ../m0.cbl:42:1: UF is used, but READ left it undefined, as the record of UF was shorter ("READ statement notes" in the Language Reference of 6.4; no IBM manual from OS/VS COBOL of 1983 to 
+messages.tsv does not have this of 1 programs: java: ../m0.cbl:42:1: a subscript of SV is 0, and has to be from 1 to 3 ==> ../m0.cbl:42:1: UF is used, but READ left it undefined, as the record of UF was shorter ("READ statement notes" in the Language Reference of 6.4; no IBM manual from OS/VS COBOL 
+messages.tsv does not have this of 1 programs: java: ../m0.cbl:42:1: a subscript of SV is 4, and has to be from 1 to 3 ==> ../m0.cbl:42:1: UF is used, but READ left it undefined, as the record of UF was shorter ("READ statement notes" in the Language Reference of 6.4; no IBM manual from OS/VS COBOL 
+messages.tsv does not have this of 1 programs: java: ../m0.cbl:43:18: the number of occurrences in TG is 9, and has to be from 1 to 3 ==> ../m0.cbl:43:18: UF is used, but READ left it undefined, as the record of UF was shorter ("READ statement notes" in the Language Reference of 6.4; no IBM manual f
+messages.tsv does not have this of 2 programs: java: ../m0.cbl:43:1: the number of occurrences in TG is 9, and has to be from 1 to 3 ==> ../m0.cbl:43:1: UF is used, but READ left it undefined, as the record of UF was shorter ("READ statement notes" in the Language Reference of 6.4; no IBM manual fro
+messages.tsv does not have this of 1 programs: java: ../m0.cbl:44:1: the number of occurrences in SG is 9, and has to be from 1 to 3 ==> ../m0.cbl:44:1: UF is used, but READ left it undefined, as the record of UF was shorter ("READ statement notes" in the Language Reference of 6.4; no IBM manual fro
+messages.tsv does not have this of 1 programs: java: ../m0.cbl:54:13: a subscript of TV is 0, and has to be from 1 to 3 ==> ../m0.cbl:42:1: a subscript of TV is 0, and has to be from 1 to 3	generated::IBM call-returning T Zero after a short record
+messages.tsv does not have this of 1 programs: java: ../m0.cbl:54:13: a subscript of TV is 4, and has to be from 1 to 3 ==> ../m0.cbl:42:1: a subscript of TV is 4, and has to be from 1 to 3	generated::IBM call-returning T Beyond after a short record
+messages.tsv does not have this of 1 programs: java: ../m0.cbl:60:13: TV is used, but the program was called without it ==> ../m0.cbl:48:1: TV is used, but the program was called without it	generated::IBM call-returning T NotPassed after a short record
+java refuses 4 programs, which not_yet.tsv does not have: not supported in Java: PERFORM VARYING with an item which a shorter record can leave undefined	generated::IBM perform-varying-from T Zero after a short record
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 34 filtered out; finished in 409.02s
+error: test failed, to rerun pass `-p cobaltite-cli --test three_ways`
+error: 1 target failed:
+pool-run: sccache: Compile requests 177 Cache hits 135 Cache misses 0 Non-cacheable calls 36 

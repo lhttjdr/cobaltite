@@ -10,6 +10,8 @@ depends: [T0948]
 claims: []
 progress: 0
 updated: 2026-12-30 17:06
+kind: code
+phases: [study, design, code, unit]
 ---
 
 ## Brief

@@ -4,7 +4,6 @@ title: "GnuCOBOL: NOT ON SIZE ERROR alone stores the cut result in every arithme
 short: "GnuCOBOL：只写 NOT ON SIZE ERROR 时应存截断的结果"
 state: todo
 priority: medium
-batch: 304
 branch: t1256-usage
 size: S
 estimate_h: 1.5
@@ -12,6 +11,9 @@ depends: [T1270]
 claims: []
 progress: 0
 updated: 2026-12-30 20:47
+parent: T1270
+kind: code
+phases: [study, design, code, unit]
 ---
 
 ## Brief

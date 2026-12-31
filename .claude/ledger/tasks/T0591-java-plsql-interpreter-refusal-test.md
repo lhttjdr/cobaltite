@@ -12,6 +12,8 @@ worktree:
 branch:
 depends: T0578 T0579
 claims: crates/cobaltite-java tests (sql), CobolDatabase.java refusal text if needed
+kind: code
+phases: [study, design, code, unit]
 ---
 
 ## Brief

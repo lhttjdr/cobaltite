@@ -12,6 +12,9 @@ branch:
 depends: [T1124]
 claims: []
 progress: 0
+parent: T1124
+kind: code
+phases: [study, design, code, unit]
 ---
 
 ## Brief

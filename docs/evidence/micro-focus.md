@@ -2792,7 +2792,7 @@ Still open, with what the search gave:
 
 The English pages of 12.0 settle six registered points which other pages left open. Page IDs are of Visual COBOL 12.0 unless an edition is named.
 
-- **Functions which approximate** (`UAR012`): "Floating-point format is used for numeric non-integer results", in Returned Values of 21 functions, among them `qah1742952186436` (SQRT), `smh1742952184402` (MEAN) and `ylg1742952184056` (LOG); the same words in Enterprise Developer 2.1, Visual COBOL 11.0, Server Express 2.0 and 5.1, Net Express 5.1 and Object COBOL 4.1. Single or double precision is not told; the page of EXP (`usa1742952182536`) lacks the sentence.
+- **Functions which approximate** (`UAR012`): the representation of an integer or numeric function is `PIC SV9(39)ES9(4)`, said of every such function which is not trigonometric and has no COMP-2 argument (`pzm1742953020927`, `HRLHLHCLANU038`, Visual COBOL 12.0 and Enterprise Developer 2.1, English), and each intermediate result is truncated to 40 digits (`zqh1742953045959`, `HRLHLPDF603S005`). What stays open: how many of the 39 digits of the approximations are right (`qah1742952186436` SQRT, `ylg1742952184056` LOG, `rdz1742952184136` LOG10, `usa1742952182536` EXP, `ldy1742952188172` EXP10, `qyt1742952186537` VARIANCE, `mks1742952180891` STANDARD-DEVIATION, `jse1742952185620` ANNUITY), which numbers `RANDOM` gives (`hkx1742952185720`), and whether the 39th digit is cut or rounded. `MEAN`, `MEDIAN` and `MIDRANGE` are defined by their pages (`smh1742952184402`, `fzh1742952184503`, `alv1742952184588`); the six trigonometric functions give COMP-2. The search is in [README.md](README.md#approximate-functions-digits).
 - **References in `XML PARSE`** (`UXJ001`): `acp1742952205058` and `gla1742952204957`: one event "When XMLPARSE"XMLSS" is set or when running under .NET COBOL". The English page of 11.0 has "or" too, the Japanese pages of 3.0 to 11.0 "and".
 - **The indicator of a cut value** (`USQ081`): `vid1742952468034` and dbhost.htm of Server Express 5.1: "the indicator variable is set to the size of the data contained in the database".
 - **`SELECT INTO` host tables with more rows than elements** (`USQ085`): `ahi1742952516498` gives SQLCODE and SQLSTATE for each directive, `lld1742952467952` the rows returned.
@@ -3397,6 +3397,26 @@ Result: a written EXCLUSIVE or NO LOCKING excludes a second reader (9/065). For 
 
 Searched with WebSearch/WebFetch, no browser, in English, Japanese and Chinese: only these pages of other versions; no original Microsoft manual. No sample program in `reference/` uses LOCKING. The helps of Microsoft COBOL 4.5 and 5.0 which can be read have directives only.
 
+<a id="mf-cblproto-copybook"></a>
+## cblproto.cpy and cbltypes.cpy: what they hold, and what may be shipped
+
+Result: the files may not be shipped. The pages give the pictures of 22 elementary types, the listings of 21 groups, and the syntax of each routine, so an own copybook can be written from them.
+
+| Question | Source | What it says |
+| --- | --- | --- |
+| What they are | HHCLCHCALL17 (VC 2.3 U2 ja, ED 7.0 en), chcall17 of Server Express 5.1 WP2, prcblr of Server Express 2.0 and 4.0 SP2, `eil1742952400983` (VC 12.0 en) | cbltypes.cpy has all types of the library routines, CBLT- and CBLTE-; cblproto.cpy copies it and has all prototypes, "In some cases ... declared as ANY". The COPY stands before the Identification Division |
+| Types | The pages of the routines, with a listing as `01 cblt-fileexist-buf typedef.` in HRCLRHCALL1I (ED 7.0 en) | Table in `design/rules-to-code.md` |
+| Pro\*COBOL | the same page | "you cannot use the prototypes defined in cblproto.cpy if you are also using such a preprocessor" |
+| LANGLEVEL | `eil1742952400983`, `yxh1768308603529` (VC 12.0 en), changes of release 6.0 | "it must be set to a level of at least 21" |
+| Licence of Micro Focus | Additional License Authorizations for Visual COBOL and Enterprise software products (opentext.com, PDF) | "Licensee shall not use the Licensed Software, nor reproduce or distribute any files supplied as part of the Licensed Software, in order to create a compiler, interpreter, runtime support product" |
+| Other files of these names | GCC, `libgcobol/compat/gnu/cpy/cblproto.cpy` | No notice in the file; it belongs to GCC, so it is not copied |
+
+The listing of cblt-fileexist-buf has `cblte-fe-hundreths`; the correct spelling stands only in descriptions.
+
+Samples with `COPY "cblproto.cpy"`: MYMAIN (HHCLCHCALL17), the byte-stream files (HRCLRHCALL7C), threads (HRCLRHCALL7B), folders (HRCLRHCALL7I), the service flags (GUID-EED6B9D2, GUID-0BDFDC65), uiscrm of Server Express 4.0 SP2. None prints the content of the file.
+
+Searched with WebSearch/WebFetch, no browser, in English, Japanese and Chinese: the pages above in other versions, a request for GnuCOBOL (feature request 518), and a demonstration of CBL_GET_OS_INFO in the forum whose page came empty. microfocus.com answers 403 for the licence of Mainframe Express Reuze.
+
 <a id="dbspace-default-by-level"></a>
 ## The default of DBSPACE at levels 7 to 11
 
@@ -3517,3 +3537,39 @@ Searched:
 - `reference/micro-focus`, `rm-cobol` and `acucobol`, text pages, for `COMP`, `COMP-4`, `COMP-5` and `COMPUTATIONAL` with a number of one or two digits in parentheses: no example. Those with a number are `BINARY(n)` (GUID-BFFBC04E-A980-4369-947E-2D4CD901EE4E, HRLHLHDRMF01U915). The manuals in PDF were searched for RM/COBOL only.
 - The web with WebSearch, no browser, in English, Japanese and Chinese: the page of COBCH1804 in other versions (Visual COBOL 3.0 and 5.0 on microfocus.com), no listing and no result of a run. The forum was not searched, as the page answers the question.
 
+<a id="mf-file-name-points"></a>
+## File name mapping: what the pages settle, and the points that stay
+
+Result: ten rules which were taken as silent are told by a page; sixteen situations stay unsettled. The table is `design/cases/mf-file-names.tsv`.
+
+| Question | Source | What it says |
+| --- | --- | --- |
+| `$` in Object COBOL 4.1 | 2.3.5 of its fhname | "This causes the system to search for the environment variable dd_file1 then $file1 ... If this is not found, the system returns a "file not found" condition" |
+| Lists in Object COBOL 4.1 | 2.3.1 of its fhname | "dd_dir=\a\b;\c\d;"; a file of I/O, OUTPUT or EXTEND which is on no path "will be created in the first directory" |
+| `$filename` for `EXTERNAL` | p. 51 of B2433-90044 (COBOL 3.2), 2.3.2 of fhname (Object COBOL 4.1) | Third in the search order, before the name without `dd_` |
+| An empty entry in front of a list | the tables of the same two pages | "current directory/file1", then d1/d2/file1. The row of 4.1 is printed without the separator |
+| A hyphen or slash in front of a name | p. 72 of B2433-90046, 2.3.7 of fhname (Object COBOL 4.1), cyaenv (Server Express 4.0 SP2), `omy1763463770907` (Visual COBOL 12.0, UNIX) | "Any dd_ and COBDATA mappings are ignored" |
+| A file on the path which cannot be read | the same | for `COBDATA` and `dd_` alike, "not found, or is not readable, the search continues" |
+| `setenv` against the environment | p. 19 of B2433-90046, cyconf (Server Express 4.0 SP2) | "override values already set in the environment"; the example is `setenv dd_MYFILE` |
+| Comments in mfextmap.dat | 2.2.3.2.1 of fhname (Object COBOL 4.1) | "making the first character in the record a # character" |
+| `COBDATA` beside `dd_` | the pages of the hyphen above | "The full mapping order for files is" `dd_`, `EXTERNAL`, `COBDATA`. Not told: whether `COBDATA` is applied to the name which `dd_` gave |
+
+Examples read:
+
+- HHFLCHNAME03 and 06 to 09 of Visual COBOL 2.3 Update 2: `$file1` looks for `dd_file1`, then `file1`; none has a list, `COBDATA` or an unmapped name with hyphens.
+- `dd_dir=/a/b;/c/d;` in each version from Object COBOL 4.1 to 12.0 (`gkf1742952583527`): a separator at the end, and two paths told.
+- The program of 2.4 of pradva (Object COBOL 4.1) sets a variable with Mfextmap installed; it has no entry of the same name in the file.
+- Forum copies in `reference/micro-focus/community/`: two name MFEXTMAP, neither with an order.
+
+Searched without result, for the points:
+
+- fhname of Net Express 3.0, 3.1, 4.0, 5.0 and 5.1 WP1, of Server Express 1.0, 2.0, 2.2, 4.0 SP1 (Japanese), 4.0 SP2, 5.0 and 5.1 WP2; BKFHFHNAME* of Visual COBOL 2.3 Update 2 and Enterprise Developer 7.0 and 11.0; HRENRHENVV01 and BKCYCYAENV of 2.1 to 11.0.
+- Searched with WebSearch/WebFetch, no browser, in English, Japanese and Chinese: `dd_` with `COBDATA`, lists with an empty entry, mfextmap.dat with its order and case, hyphens in `EXTERNAL` without a variable, `COBCONFIG_` with `COBCONFIG`. Only other versions of the same pages (GUID-8DB535E5, GUID-F0C24B4E, BKFHFHNAMES009, "Visual COBOL Co-existing with Earlier Micro Focus Products"), and a note of the forum that Mfextmap is not supported in .NET. www.microfocus.com answers 403 to a fetch.
+
+Read for the rules of `$` and path lists (COBOL 3.2 and Object COBOL 4.1):
+
+- COBOL 3.2, `reference/micro-focus/cobol-for-unix-hp-mpeix-5.0/system-reference-1-51.htm` (System Reference Vol 1, ch 11, p. 51): `"$" Character in File-names` says the same as 2.3.5 of Object COBOL 4.1, and its Search Sequence lists for `ASSIGN`ed `EXTERNAL` the order `dd_`, environment variables defined in cobconfig, `"$filename environment variables"`, file-name literals (variables which may or may not be preceded by `dd_`), COBDATA, unmapped name. Its path lists are apart by `:` and OPENed I/O or OUTPUT creates the file in the first directory.
+- Object COBOL 4.1, `fhname` 2.3.5: after `dd_file1` then `$file1`, "If this is found, the system follows the rules for filename mapping given in the previous sections"; "It is not supported to a directory path list, pipes or to split index and data-names." 2.3.2: EXTERNAL order `dd_`, `$filename`, filename literals, COBDATA. 2.3.1: `dd_dir=\a\b;\c\d;` and "For files opened I/O, OUTPUT, or EXTEND, if the file is not found on any part of the path, it will be created in the first directory in the search sequence." 2.3: a period in a logical name is written `_` in the environment variable.
+- COBOL 3.2 p. 51 and Object COBOL 4.1 2.3.5 both say that with `$file1` and no `dd_file1` or `$file1` the system does not search for `file1`; HHFLCHNAME06 (Visual COBOL 2.3 Update 2) and mgfile (Server Express 4.0 SP2) look for `file1`. The reading is kept open: a refusal names both.
+- Object COBOL 4.1 2.3.4 gives `dd_dir=&\disk1\data.dat&\disk2\data.idx` for a split index and data-name, and says `&` cannot be used with multiple paths; 2.3.5 says forcing `$` is not supported to split index and data-names, without giving a syntax for a list with `&`. Open, not guessed: `&` is not done here and a forced `$` name with a value beginning `&` is refused with the sentence of 2.3.5.
+- COBDATA on UNIX: 2.3.7 prints `set COBDATA=; directory ; directory ...`; HRENRHENVV01 says the separator is `;` on Windows and `:` on UNIX, and the runtime uses `:` on UNIX. Whether 2.3.7's example puts the locations apart by `;` on UNIX is not followed here; open.

@@ -12,6 +12,8 @@ branch:
 depends: [T1037]
 claims: [crates/cobaltite-runtime/src/files.rs]
 progress: 0
+kind: code
+phases: [study, design, code, unit]
 ---
 
 ## Brief

@@ -261,7 +261,7 @@ warning: SET ... TO ENTRY "SQLPRC", a routine of the run-time system, which no p
 | `SQLADR`、`SQLPRC` など SQLLIB のルーチン | Pro\*COBOL のプログラム：`--sql oracle` | はい | はい | はい |
 | `CBLTDLI`、`AIBTDLI` | 入力の記述の [`ims`](input/README.md#ims) | はい | はい | いいえ |
 | `MQCONN` など MQI の呼び出し | 入力の記述の [`[mq]`](../execution/communication.md#ibm-mq-the-mode-ibm-mq) とキューマネージャー | はい | はい | いいえ |
-| `CBLDCRPC` など OpenTP1 のルーチン | 入力の記述の [`[opentp1]`](input/README.md#opentp1) | はい | いいえ | いいえ |
+| `CBLDCRPC` など OpenTP1 のルーチン | 入力の記述の [`[opentp1]`](input/README.md#opentp1)（コンパイルしたプログラムは単一プロセス部分のみ） | はい | はい | いいえ |
 | `MFU_ASSERT_FAIL` など単体テストのルーチン | [`cobaltite test`](../execution/mfunit.md) のテストケース | `test` | `test --compiled` | `test --java` |
 
 `MQSUB`、`CBLDCADT`、`MFU_GET_FILE` のように、名前による `CALL` も拒否されるルーチンがあります。それらにはほかの直し方だけが役立ちます。
@@ -269,7 +269,7 @@ warning: SET ... TO ENTRY "SQLPRC", a routine of the run-time system, which no p
 <a id="address-of-program"></a>
 ## ADDRESS OF PROGRAM
 
-**Micro Focus の `ADDRESS OF PROGRAM` は、その名前の独立したプログラムのアドレスを返し、なければ `NULL` を返します**（HRLHLHCLANU045F012）。レベル 12（Net Express 4.0、Server Express 4.0）から使えます。`SET` の値と、`=` と `NOT =` の条件に書けます。`ADDRESS.cbl`：
+**Micro Focus の `ADDRESS OF PROGRAM` は、その名前の独立したプログラムのアドレスを返し、なければ `NULL` を返します**（HRLHLHCLANU045F012）。レベル 12（Net Express 4.0、Server Express 4.0）から使えます。`SET` の値と、`=` と `NOT =` の条件に書けます。`EVALUATE` の主体や `WHEN` の後ろ、`INITIALIZE … REPLACING PROGRAM-POINTER` の `BY` の後ろにも書けます。`ADDRESS.cbl`：
 
 ```cobol
        IDENTIFICATION DIVISION.
@@ -306,7 +306,7 @@ warning: ADDRESS OF PROGRAM N: no separate program "RATE" was given, so its valu
 - **そのプログラムを `CANCEL` した後**にポインターを `CALL` すると、実行が止まります（HRLHLHPDF804）。ポインターを設定し直してください。
 - **名前の大文字と小文字**は `SET … TO ENTRY` と同じです。`CASE` では[小文字](#small-letters-with-case)を参照し、`FOLD-CALL-NAME"LOWER"` では名前を小文字で書いてください。
 - **ルーチン：** ライブラリのルーチンや `MQCONN` のような実行時システムのルーチンでは、実行がそこで止まります。Cobaltite ではポインターで呼び出せません。
-- **まだ対応せず、実行の前に拒否するもの：** `CALL` や `INVOKE` の引数、`GIVING` の後、`EVALUATE P WHEN`、プログラムプロトタイプ、国際文字の定数や項目（`NSYMBOL"NATIONAL"` での `N"S"` など）。Java では、条件の中で名前が項目にある場合も同じです。先に `SET` でアドレスをポインターに入れてください。
+- **まだ対応せず、実行の前に拒否するもの：** `CALL` や `INVOKE` の引数、`GIVING` の後、プログラムプロトタイプ、国際文字の定数や項目（`NSYMBOL"NATIONAL"` での `N"S"` など）。Java では、条件の中で名前が項目にある場合も同じです。先に `SET` でアドレスをポインターに入れてください。
 
 <a id="small-letters-with-case"></a>
 ## CASE を使うときの小文字

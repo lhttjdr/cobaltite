@@ -8,7 +8,7 @@ Whether `CALL`, `CANCEL`, `SET … TO ENTRY` and `ADDRESS OF PROGRAM` find a pro
 
 - `ADDRESS OF PROGRAM` asks for the letters of its name here; the rest of it and its rows are in [mf-program-address.md](mf-program-address.md).
 - Not here: which level and platform has `CASE` as its default (still `NOCASE`), and the letters of a name in an item in check, lint and graph ([below](#check-lint-and-graph)).
-- `CHAIN` is refused before it looks for a program. `LINK` and `XCTL` of CICS find a program in any letters and stay so.
+- `CHAIN` looks for a program as `CALL` does: a literal with the letters of this page (`CASE`, `NOCASE`, `FOLD-CALL-NAME`, `run.program-names`, `MAPNAME`, `TRUNCCALLNAME`), an item at run time; the readings of a name without quotation marks follow the point UCA082 as for `CALL`, with the words `CHAIN of` ([calls.md](calls.md), "CHAIN and the CHAINING header"; CALLS-1853 to CALLS-1857). The static warnings and refusals of names for CHAIN (shared-name, open letters) are not done yet (S3). `LINK` and `XCTL` of CICS find a program in any letters and stay so.
 - `INVOKE` and names of classes and methods are not concerned.
 
 ## What the pages say

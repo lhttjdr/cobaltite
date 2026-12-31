@@ -12,6 +12,9 @@ use crate::{Arithmetic, Exact, Fault};
 
 const DIGITS: i32 = 40;
 
+/// The digits of a numeric function result with ARITHMETIC"MF": `PIC SV9(39)ES9(4)` (HRLHLHCLANU038, pzm1742953020927).
+const RESULT_DIGITS: i32 = 39;
+
 /// What has more than 40 digits, from the first one which is not zero, is cut off.
 /// How large or small numbers can be is not limited.
 #[derive(Clone, Debug)]
@@ -28,6 +31,16 @@ impl Forty {
         match count(value) - DIGITS {
             extra if extra > 0 => Forty(Exact::new(value / big_power(extra as u32), scale - extra)),
             _ => Forty(number),
+        }
+    }
+
+    /// A numeric function result with ARITHMETIC"MF": cut to 39 digits toward zero, keeping the scale.
+    /// The pages do not tell whether the 39th digit is cut or rounded (our cut, the register truncates).
+    pub fn result(self) -> Forty {
+        let (value, scale) = self.0.parts();
+        match count(value) - RESULT_DIGITS {
+            extra if extra > 0 => Forty(Exact::new(value / big_power(extra as u32), scale - extra)),
+            _ => self,
         }
     }
 }
@@ -137,6 +150,19 @@ mod tests {
         assert_eq!(square.digits(0, false).to_string(), "9".repeat(37) + "800" + &"0".repeat(36));
         assert!(f("0").quotient(&f("7"), ANY).unwrap().order(&f("0")).is_eq());
         assert_eq!(f("1").quotient(&f("0"), ANY).unwrap_err(), Fault::DivisionByZero);
+    }
+
+    #[test]
+    fn result_cuts_to_39_digits() {
+        let thirds = f("1").quotient(&f("3"), ANY).unwrap();
+        assert_eq!(thirds.result().digits(42, false).to_string(), "3".repeat(39) + "000");
+        assert_eq!(f("1.5").result().digits(4, false).to_string(), "15000");
+        // Negative scales keep the value as Forty::new does.
+        let big = Exact::new(BigInt::parse_bytes(b"9999999999999999999999999999999999999999", 10).unwrap(), -2);
+        let cut = Forty::new(big).result();
+        let exact = cut.exact();
+        let (value, scale) = exact.parts();
+        assert_eq!((value.to_string(), scale), ("9".repeat(39), -3));
     }
 
     #[test]

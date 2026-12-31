@@ -11,6 +11,7 @@
 
 #![allow(clippy::missing_safety_doc, clippy::too_many_arguments)]
 
+pub mod args;
 mod calls;
 mod coverage;
 pub mod cics;
@@ -24,6 +25,7 @@ mod meta;
 pub mod markup;
 pub mod mq;
 pub mod objects;
+pub mod opentp1;
 pub mod outside;
 mod pointers;
 mod programs;
@@ -91,6 +93,15 @@ enum Outcome {
 type Connector = Connection<Option<Work>>;
 
 /// What a run of compiled programs has.
+/// [MF] What `cbl_chain` asks `main` to start: the program and the pointers to the values of its parameters, which are
+/// in the globals `@chainarg` of the compiled program.
+#[derive(Clone)]
+pub(crate) struct ChainNext {
+    pub(crate) program: usize,
+    pub(crate) args: Vec<*const u8>,
+    pub(crate) lens: Vec<u64>,
+}
+
 pub struct Ctx {
     meta: Meta,
     /// The name which `cbl_called` gives, of a program which is only described, in the encoding of
@@ -157,6 +168,13 @@ pub struct Ctx {
     end_of_stack: Option<usize>,
     /// The programs which called those which have not come back yet, the last first.
     callers: Vec<u32>,
+    /// [MF] CHAIN: what `main` starts next, with the pointers to the values of its parameters; and the arguments of
+    /// the main program which runs now, the program at the start of the run (0), and the last one which ran.
+    pub(crate) chain_next: Option<ChainNext>,
+    pub(crate) current_args: Vec<*const u8>,
+    pub(crate) current_lens: Vec<u64>,
+    pub(crate) main_program: usize,
+    pub(crate) last_program: usize,
     called: Vec<bool>,
     /// For each program, of each call which came before the program came back: the storage of
     /// what each call has of its own, which the first call has in the program's memory.
@@ -216,6 +234,10 @@ pub struct Ctx {
     dli: cobaltite_description::dli::exec::Session,
     /// The C client of IBM MQ, with `[mq]` in the description (`mq`).
     mq: Option<Box<dyn cobaltite_description::mq::Client>>,
+    /// What there is of OpenTP1, with `[opentp1]` in the description (`opentp1`).
+    opentp1: cobaltite_description::opentp1::Session,
+    /// The user files of a run with `[opentp1]` (none in S1).
+    opentp1_files: cobaltite_description::opentp1::data::Files,
     masks: Vec<Box<[u8]>>,
     /// What is on the screen, and what is known of it.
     on_screen: cobaltite_description::screens::OnScreen,
@@ -246,8 +268,8 @@ pub unsafe extern "C" fn cbl_start(meta: *const u8, length: usize) -> *mut Ctx {
         Ok(m) => m,
         Err(e) => end_before(&format!("the program cannot be started: {e}")),
     };
-    if meta.version != VERSION {
-        end_before(&format!("the program was compiled for version {} of the runtime, which is {VERSION}", meta.version));
+    if let Err(text) = check_meta_version(meta.version) {
+        end_before(&text);
     }
     // The calling and the called program have the same CHARSET (prnals 8.11 of Server Express 2.0).
     if let Some(p) = meta.programs.iter().find(|p| p.ebcdic != meta.programs[0].ebcdic) {
@@ -259,6 +281,7 @@ pub unsafe extern "C" fn cbl_start(meta: *const u8, length: usize) -> *mut Ctx {
     // [GC] What `.` and `,` are in characters which are moved to a number.
     cobaltite_runtime::set_commas(meta.programs.iter().map(|p| p.comma_is_point).collect());
     cobaltite_runtime::set_signs_of_zero(meta.programs.iter().map(|p| p.rules.sign_of_zero).collect());
+    cobaltite_runtime::set_first_value_untold(meta.programs.iter().map(|p| p.first_value_untold).collect());
     // [MF] What reading an item of COMP"UNPACKED" with other bytes says (UDI016), as `cobaltite run` decides it.
     cobaltite_runtime::set_unspecified(meta.programs.iter().map(|p| p.unspecified.clone()).collect());
     // [MF] The digits of characters.
@@ -349,6 +372,11 @@ pub unsafe extern "C" fn cbl_start(meta: *const u8, length: usize) -> *mut Ctx {
         active: (0..count).map(|i| (i == 0) as u32).collect(),
         end_of_stack: end_of_stack(&length as *const usize as usize),
         callers: Vec::new(),
+        chain_next: None,
+        current_args: Vec::new(),
+        current_lens: Vec::new(),
+        main_program: 0,
+        last_program: 0,
         called: vec![false; count],
         activations: (0..count).map(|_| Vec::new()).collect(),
         has_given_code: vec![false; count],
@@ -382,6 +410,8 @@ pub unsafe extern "C" fn cbl_start(meta: *const u8, length: usize) -> *mut Ctx {
         cics: Default::default(),
         dli: Default::default(),
         mq: None,
+        opentp1: Default::default(),
+        opentp1_files: Default::default(),
         masks: Vec::new(),
         observed: Vec::new(),
         vectors: Vec::new(),
@@ -432,6 +462,14 @@ fn end_before(text: &str) -> ! {
     std::process::exit(3)
 }
 
+/// Why a program compiled for `version` of the runtime cannot go on with this one (`VERSION`).
+pub(crate) fn check_meta_version(version: u32) -> Result<(), String> {
+    match version == VERSION {
+        true => Ok(()),
+        false => Err(format!("the program was compiled for version {version} of the runtime, which is {VERSION}")),
+    }
+}
+
 /// As `refused` of the files of the interpreter: a pipe which the end or CANCEL closed, whose command failed (UFI020).
 /// `is_text_lost`: the run ends with the text of a DISPLAY which is lost, and the refusal is a line after it.
 fn refused_left<E: std::fmt::Display>(why: String, closed: Result<(), E>, is_text_lost: bool, errors: &mut dyn io::Write, told: impl FnOnce(String) -> E) -> Result<(), E> {
@@ -454,19 +492,34 @@ impl Ctx {
     /// The policy of behaviour no manual settles which a point reached while running takes: that of the source file of
     /// the statement, as `policy` of the interpreter.
     pub(crate) fn policy(&self) -> &cobaltite_rules::unspecified::Policy {
-        &self.meta.programs[self.running()].unspecified
+        let program = self.stacks.last().map_or(self.last_program, |&s| unsafe { (*s).program as usize });
+        &self.meta.programs[program].unspecified
     }
 
-    /// Ends the run as the interpreter does when a program goes wrong.
+    /// Ends the run as the interpreter does when a program goes wrong, at the position of the
+    /// operation `cbl_at` set (the end of its block).
     fn fail(&mut self, text: &str) -> ! {
+        self.fail_at(Some(self.position), text)
+    }
+
+    /// The same at `position` of [`Meta::positions`]; `None` prints the first place with `:0:0`,
+    /// as `cobaltite run` prints a failure before the run starts (`source:0:0`).
+    fn fail_at(&mut self, position: Option<u32>, text: &str) -> ! {
         self.close_after_failure();
-        let where_ = match self.meta.positions.get(self.position as usize) {
+        let where_ = match position.and_then(|p| self.meta.positions.get(p as usize)) {
             Some(&(place, line, column)) => {
                 let (name, relative) = &self.meta.places[place as usize];
                 let name = if *relative { cobaltite_core::sources::from_here(name) } else { name.clone() };
                 format!("{name}:{line}:{column}")
             }
-            None => format!("{}:0:0", self.meta.places.first().map_or("", |p| &p.0)),
+            None => {
+                let (name, relative) = match self.meta.places.first() {
+                    Some((name, relative)) => (name.as_str(), *relative),
+                    None => ("", false),
+                };
+                let name = if relative { cobaltite_core::sources::from_here(name) } else { name.to_string() };
+                format!("{name}:0:0")
+            }
         };
         let told = format!("{where_}: {text}");
         if !self.failed_for_runner(&told, text.starts_with("not supported")) {
@@ -645,6 +698,10 @@ pub unsafe extern "C" fn cbl_stop(ctx: *mut Ctx, kind: u32, ptr: *const u8, len:
     if let Err(text) = crate::cics::cics_ends(ctx) {
         ctx.fail(&text);
     }
+    // OpenTP1 commits a transaction which is open when the UAP ends normally (PROG0060).
+    if let Err(text) = ctx.opentp1_ends() {
+        ctx.fail(&text);
+    }
     ctx.leave_screen();
     ctx.console = None;
     if let Err(e) = ctx.out.flush().and_then(|_| ctx.errors.flush()) {
@@ -762,6 +819,11 @@ pub unsafe extern "C" fn cbl_n_item(ctx: *mut Ctx, ty: u32, kind: u32, ptr: *con
             };
             with_numbers!(ty, N => { let n: N = d.into(); ctx.keep(n.kept()) })
         }
+        Kind::ExternalFloat(_) => {
+            let text = format!("not yet: reading the external floating-point item {} as a number", ctx.text(name));
+            ctx.not_there(&text);
+            0
+        }
         _ => unreachable!("expressions are made of numbers"),
     }
 }
@@ -860,7 +922,12 @@ const TOO_MANY_DIGITS: &str = "a number has more than 38 digits";
 /// The value of an item in floating point, computed with numbers `ty`, as a decimal: as
 /// `cbl_n_item` and then `cbl_n_decimal` find it outside of arithmetic; or why it has none.
 pub(crate) fn floating_decimal(ty: u32, kind: &Kind, bytes: &[u8], name: &str) -> Result<Decimal, String> {
-    let Kind::Floating(f) = kind else { unreachable!("it is in floating point") };
+    let Kind::Floating(f) = kind else {
+        return match kind {
+            Kind::ExternalFloat(_) => Err(format!("not yet: reading the external floating-point item {name} as a number")),
+            _ => unreachable!("it is in floating point"),
+        };
+    };
     let Ok(number) = f.get(bytes) else { return Err(statements::not_a_number(name, bytes)) };
     let n = with_numbers!(ty, N => N::of_exact(number).map(|n| n.kept())).ok_or_else(|| Fault::TooLarge.to_string())?;
     decimal_of(&n).ok_or_else(|| TOO_MANY_DIGITS.to_string())
@@ -908,7 +975,7 @@ pub unsafe extern "C" fn cbl_computed(ctx: *mut Ctx, program: u32, checked: bool
     let refuses = ctx.rules(program).refuses_division_by_zero();
     match ctx.fault.take().map(|fault| statements::undefined_division(fault, checked, refuses)) {
         None => 1,
-        Some(fault) if statements::is_size_error(fault, checked, ctx.rules(program).ignores_division_by_zero()) => {
+        Some(fault) if statements::is_size_error(&fault, checked, ctx.rules(program).ignores_division_by_zero()) => {
             ctx.outcome = Outcome::Failed;
             0
         }
@@ -1429,7 +1496,7 @@ pub unsafe extern "C" fn cbl_move_rewrites(ctx: *mut Ctx, fixed: bool) {
 /// [`cbl_move_to`] for Micro Focus, which moves to an item which starts within the source as
 /// `Program::byte_moves` of cobaltite-ir tells.
 #[no_mangle]
-pub unsafe extern "C" fn cbl_move_to_mf(ctx: *mut Ctx, kind: u32, ptr: *mut u8, len: u64, by_bytes: bool) {
+pub unsafe extern "C" fn cbl_move_to_mf(ctx: *mut Ctx, kind: u32, ptr: *mut u8, len: u64, by_bytes: bool, to_name: u32) {
     let c = &mut *ctx;
     let (tag, id, name) = c.moved_from;
     let (at, size) = (c.moved_at, c.moved.len());
@@ -1440,7 +1507,7 @@ pub unsafe extern "C" fn cbl_move_to_mf(ctx: *mut Ctx, kind: u32, ptr: *mut u8, 
     let overlap = if tag == ITEM { forward_overlap(c.kind(id), at..at + size, c.kind(kind), ptr as usize) } else { None };
     // A copy of what is still there has the same characters.
     let of_copy = c.moved_fills.take();
-    let Some(distance) = of_copy.or(overlap) else { return cbl_move_to(ctx, kind, ptr, len) };
+    let Some(distance) = of_copy.or(overlap) else { return cbl_move_to(ctx, kind, ptr, len, to_name) };
     c.undefined.defines(ptr, len);
     // What is there now: an earlier target can have changed it.
     let now = bytes(at as *const u8, size as u64).to_vec();
@@ -1454,7 +1521,7 @@ pub unsafe extern "C" fn cbl_move_to_mf(ctx: *mut Ctx, kind: u32, ptr: *mut u8, 
 /// [`cbl_move_to`] for IBM: characters go from left to right to an item which starts within them, so that they fill it with
 /// what is before it, see `Program::fills_forward` of cobaltite-ir.
 #[no_mangle]
-pub unsafe extern "C" fn cbl_move_to_ibm(ctx: *mut Ctx, kind: u32, ptr: *mut u8, len: u64) {
+pub unsafe extern "C" fn cbl_move_to_ibm(ctx: *mut Ctx, kind: u32, ptr: *mut u8, len: u64, to_name: u32) {
     let c = &mut *ctx;
     let (tag, id, name) = c.moved_from;
     let (at, size) = (c.moved_at, c.moved.len());
@@ -1470,16 +1537,16 @@ pub unsafe extern "C" fn cbl_move_to_ibm(ctx: *mut Ctx, kind: u32, ptr: *mut u8,
         }
         // One character fills a justified item; else it gets what is sent as it was.
         if !cobaltite_runtime::shared::fills(&c.moved[..distance]) || len as usize > size {
-            return cbl_move_to(ctx, kind, ptr, len);
+            return cbl_move_to(ctx, kind, ptr, len, to_name);
         }
         let fill = vec![c.moved[0]; size];
         let moved = std::mem::replace(&mut c.moved, fill);
-        cbl_move_to(ctx, kind, ptr, len);
+        cbl_move_to(ctx, kind, ptr, len, to_name);
         (*ctx).moved = moved;
         return;
     }
     let overlap = if tag == ITEM && matches!(c.kind(kind), Kind::Text) { forward_overlap(c.kind(id), at..at + size, c.kind(kind), ptr as usize) } else { None };
-    let Some(distance) = overlap else { return cbl_move_to(ctx, kind, ptr, len) };
+    let Some(distance) = overlap else { return cbl_move_to(ctx, kind, ptr, len, to_name) };
     c.undefined.defines(ptr, len);
     let now = bytes(at as *const u8, size as u64).to_vec();
     c.undefined.moves_over(at, size, distance);
@@ -1526,7 +1593,7 @@ pub unsafe extern "C" fn cbl_shares(ctx: *mut Ctx, allows: u32, statement: u32, 
 
 /// Moves the source of [`cbl_move_from`] to an item.
 #[no_mangle]
-pub unsafe extern "C" fn cbl_move_to(ctx: *mut Ctx, kind: u32, ptr: *mut u8, len: u64) {
+pub unsafe extern "C" fn cbl_move_to(ctx: *mut Ctx, kind: u32, ptr: *mut u8, len: u64, to_name: u32) {
     let ctx = &mut *ctx;
     ctx.undefined.defines(ptr, len);
     let (tag, id, name) = ctx.moved_from;
@@ -1538,7 +1605,11 @@ pub unsafe extern "C" fn cbl_move_to(ctx: *mut Ctx, kind: u32, ptr: *mut u8, len
         }
     }
     let target = bytes_mut(ptr, len);
-    let result = move_to(ctx.kind(kind), target, ctx.source(tag, id, &ctx.moved));
+    let from_name = if tag == ITEM { ctx.text(name) } else { "" };
+    let to_label = ctx.text(to_name);
+    let result = cobaltite_runtime::external_float::with_names(from_name, to_label, || {
+        move_to(ctx.kind(kind), target, ctx.source(tag, id, &ctx.moved))
+    });
     match result {
         // [GC] run.zoned-moves: cobc 3.2 makes a sign which is not valid valid in the source.
         Ok(()) if rewrites.is_some() => {
@@ -1858,7 +1929,7 @@ impl Ctx {
         let bytes_of = |c: char| cobaltite_core::util::encode_with(&c.to_string(), system).ok();
         let shown = |b: &[u8]| self.shown_os_name(b);
         let policy = &self.meta.programs[self.running()].unspecified;
-        let names = files::SystemNames { starts: &starts, bytes_of: &bytes_of, shown: &shown, policy };
+        let names = files::SystemNames { starts: &starts, bytes_of: &bytes_of, shown: &shown, policy, whose };
         let located = files::assigned_os_path(&cobaltite_runtime::outside::os_name(bytes, &name), mapping, &value, &names, creating);
         if let Some(why) = refused.into_inner() {
             self.fail(&why);
@@ -1961,7 +2032,12 @@ impl Ctx {
         let name = cobaltite_runtime::charset::to_ascii_bytes(name);
         let if_blank = self.meta.files[file as usize].if_blank.as_deref().map(|b| cobaltite_runtime::charset::to_ascii_bytes(b).to_vec());
         let name = cobaltite_runtime::outside::named_or(&name, if_blank.as_deref());
-        let name = cobaltite_runtime::outside::trimmed_name(name).to_vec();
+        let cut = if self.meta.files[file as usize].mapping == files::Mapping::AsWritten {
+            files::name_as_written(name)
+        } else {
+            cobaltite_runtime::outside::trimmed_name(name)
+        };
+        let name = cut.to_vec();
         let characters = self.decoded_name(&name, |c| format!("the name to which the file {} is assigned", c.meta.files[file as usize].name));
         (name, characters)
     }
@@ -3261,5 +3337,18 @@ pub unsafe extern "C" fn cbl_characters(ctx: *mut Ctx, ptr: *const u8, len: u64,
     match &ctx.meta.constants[class as usize] {
         Constant::Text(all) => statements::in_class(bytes(ptr, len), all),
         _ => unreachable!("a class is a text"),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// OTP-124: the version of a compiled program, and why a program compiled for the one before does not start.
+    #[test]
+    fn old_meta_version_is_refused() {
+        assert_eq!(VERSION, 56);
+        assert_eq!(check_meta_version(55), Err("the program was compiled for version 55 of the runtime, which is 56".to_string()));
+        assert_eq!(check_meta_version(56), Ok(()));
     }
 }

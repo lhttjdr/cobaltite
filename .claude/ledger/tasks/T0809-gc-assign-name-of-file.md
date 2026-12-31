@@ -12,6 +12,8 @@ branch:
 depends: [T0779]
 claims: [ASSIGN of GC dialects in semantics and graph]
 commits: []
+kind: code
+phases: [study, design, code, unit]
 ---
 
 ## Brief

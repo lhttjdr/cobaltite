@@ -1,0 +1,888 @@
+## idx varying GC GC FC
+   run-main 
+      FU0 00  | GU0 00  | FX1 00 0001one | GX2 00 0002two zzzz | GC0 00 0002 | FC0 00 0001 
+      GI0 00  | GC0 00  | FI0 00  | FC0 00 
+   java-branch 
+      FU0 00  | GU0 00  | FX1 00 0001one | GX2 00 0002two zzzz | GC0 00 0002 | FC0 00 0001 
+      GI0 00  | GC0 00  | FI0 00  | FC0 00 
+   java-rule 
+      FU0 00  | GU0 00  | FX1 00 0001one | GX2 00 0002two zzzz | GC0 00 0002 | FC0 00 0001 
+      GI0 00  | GC0 00  | FI0 00  | FC0 00 
+## idx varying GC FC GC
+   run-main 
+      FU0 00  | GU0 00  | FX1 00 0001one | GX2 00 0002two zzzz | FC0 00 0001 | GC0 00 0002 
+      GI0 00  | GC0 00  | FI0 39  | FC0 42 
+   java-branch 
+      FU0 00  | GU0 00  | FX1 00 0001one | GX2 00 0002two zzzz | FC0 00 0001 | GC0 00 0002 
+      GI0 00  | GC0 00  | FI0 39  | FC0 42 
+   java-rule 
+      FU0 00  | GU0 00  | FX1 00 0001one | GX2 00 0002two zzzz | FC0 00 0001 | GC0 00 0002 
+      GI0 00  | GC0 00  | FI0 39  | FC0 42 
+## idx varying GC both read
+   run-main 
+      FI0 00  | GI0 00  | GN0 00 0001old | GN0 00 0002old | FN0 00 0001old | GC0 00 0002 | FC0 00 0001
+   java-branch 
+      FI0 00  | GI0 00  | GN0 00 0001old | GN0 00 0002old | FN0 00 0001old | GC0 00 0002 | FC0 00 0001
+   java-rule 
+      FI0 00  | GI0 00  | GN0 00 0001old | GN0 00 0002old | FN0 00 0001old | GC0 00 0002 | FC0 00 0001
+## idx varying GC G made it
+   run-main 
+      FI0 39  | GI0 00  | FN0 47  | FN0 47  | FC0 42  | GC0 00  
+      GI0 00  | FI0 39  | FC0 42  | GC0 00 
+   java-branch 
+      FI0 39  | GI0 00  | FN0 47  | FN0 47  | FC0 42  | GC0 00  
+      GI0 00  | FI0 39  | FC0 42  | GC0 00 
+   java-rule 
+      FI0 39  | GI0 00  | FN0 47  | FN0 47  | FC0 42  | GC0 00  
+      GI0 00  | FI0 39  | FC0 42  | GC0 00 
+## idx varying IBM:6.4 GC FC
+   run-main 
+      FU0 00  | GU0 00  | FX1 00 0001one | GX2 00 0002two zzzz | GC0 00 0002 | FC0 00 0001 
+      GI0 00  | GC0 00  | FI0 00  | FC0 00 
+   java-branch 
+      FU0 00  | GU0 39  | FX1 00 0001one | GX2 49 0002two zzzz | GC0 42 0002 | FC0 00 0001 
+      GI0 00  | GC0 00  | FI0 00  | FC0 00 
+   java-rule 
+      FU0 00  | GU0 39  | FX1 00 0001one | GX2 49 0002two zzzz | GC0 42 0002 | FC0 00 0001 
+      GI0 00  | GC0 00  | FI0 00  | FC0 00 
+## idx varying IBM:6.4 FC GC
+   run-main 
+      FU0 00  | GU0 00  | FX1 00 0001one | GX2 00 0002two zzzz | FC0 00 0001 | GC0 00 0002 
+      GI0 00  | GC0 00  | FI0 39  | FC0 42 
+   java-branch 
+      FU0 00  | GU0 39  | FX1 00 0001one | GX2 49 0002two zzzz | FC0 00 0001 | GC0 42 0002 
+      GI0 00  | GC0 00  | FI0 00  | FC0 00 
+   java-rule 
+      FU0 00  | GU0 39  | FX1 00 0001one | GX2 49 0002two zzzz | FC0 00 0001 | GC0 42 0002 
+      GI0 00  | GC0 00  | FI0 00  | FC0 00 
+## idx varying IBM:6.4 both read
+   run-main 
+      FI0 00  | GI0 00  rc=3 prise COBOL 6.4 tells what these bytes hold, see docs/evidence/README.md#ibm-rest-of-area)
+   java-branch 
+      FI0 00  | GI0 00  rc=3 prise COBOL 6.4 tells what these bytes hold, see docs/evidence/README.md#ibm-rest-of-area)
+   java-rule 
+      FI0 00  | GI0 39  | GN0 47  | GN0 47  | FN0 00 0001old | GC0 42  | FC0 00 0001
+## idx varying IBM:6.4 G made it
+   run-main 
+      FI0 39  | GI0 00  | FN0 47  | FN0 47  | FC0 42  | GC0 00  
+      GI0 00  | FI0 39  | FC0 42  | GC0 00 
+   java-branch 
+      FI0 39  | GI0 00  | FN0 47  | FN0 47  | FC0 42  | GC0 00  
+      GI0 00  | FI0 39  | FC0 42  | GC0 00 
+   java-rule 
+      FI0 39  | GI0 00  | FN0 47  | FN0 47  | FC0 42  | GC0 00  
+      GI0 00  | FI0 39  | FC0 42  | GC0 00 
+## idx varying ISO:1985 GC FC
+   run-main 
+      FU0 00  | GU0 00  | FX1 00 0001one | GX2 00 0002two zzzz | GC0 00 0002 | FC0 00 0001 
+      GI0 00  | GC0 00  | FI0 00  | FC0 00 
+   java-branch 
+      FU0 00  | GU0 39  | FX1 00 0001one | GX2 49 0002two zzzz | GC0 42 0002 | FC0 00 0001 
+      GI0 00  | GC0 00  | FI0 00  | FC0 00 
+   java-rule 
+      FU0 00  | GU0 39  | FX1 00 0001one | GX2 49 0002two zzzz | GC0 42 0002 | FC0 00 0001 
+      GI0 00  | GC0 00  | FI0 00  | FC0 00 
+## idx varying ISO:1985 FC GC
+   run-main 
+      FU0 00  | GU0 00  | FX1 00 0001one | GX2 00 0002two zzzz | FC0 00 0001 | GC0 00 0002 
+      GI0 00  | GC0 00  | FI0 39  | FC0 42 
+   java-branch 
+      FU0 00  | GU0 39  | FX1 00 0001one | GX2 49 0002two zzzz | FC0 00 0001 | GC0 42 0002 
+      GI0 00  | GC0 00  | FI0 00  | FC0 00 
+   java-rule 
+      FU0 00  | GU0 39  | FX1 00 0001one | GX2 49 0002two zzzz | FC0 00 0001 | GC0 42 0002 
+      GI0 00  | GC0 00  | FI0 00  | FC0 00 
+## idx varying ISO:1985 both read
+   run-main 
+      FI0 00  | GI0 00  | GN0 00 0001old | GN0 00 0002old | FN0 00 0001old | GC0 00 0002 | FC0 00 0001
+   java-branch 
+      FI0 00  | GI0 00  | GN0 00 0001old | GN0 00 0002old | FN0 00 0001old | GC0 00 0002 | FC0 00 0001
+   java-rule 
+      FI0 00  | GI0 39  | GN0 47  | GN0 47  | FN0 00 0001old | GC0 42  | FC0 00 0001
+## idx varying ISO:1985 G made it
+   run-main 
+      FI0 39  | GI0 00  | FN0 47  | FN0 47  | FC0 42  | GC0 00  
+      GI0 00  | FI0 39  | FC0 42  | GC0 00 
+   java-branch 
+      FI0 39  | GI0 00  | FN0 47  | FN0 47  | FC0 42  | GC0 00  
+      GI0 00  | FI0 39  | FC0 42  | GC0 00 
+   java-rule 
+      FI0 39  | GI0 00  | FN0 47  | FN0 47  | FC0 42  | GC0 00  
+      GI0 00  | FI0 39  | FC0 42  | GC0 00 
+## idx two-01 GC GC FC
+   run-main 
+      FU0 00  | GU0 00  | FX1 00 0001one | GX2 00 0002two zzzz | GC0 00 0002 | FC0 00 0001 
+      GI0 00  | GC0 00  | FI0 00  | FC0 00 
+   java-branch 
+      FU0 00  | GU0 00  | FX1 00 0001one | GX2 00 0002two zzzz | GC0 00 0002 | FC0 00 0001 
+      GI0 00  | GC0 00  | FI0 00  | FC0 00 
+   java-rule 
+      FU0 00  | GU0 00  | FX1 00 0001one | GX2 00 0002two zzzz | GC0 00 0002 | FC0 00 0001 
+      GI0 00  | GC0 00  | FI0 00  | FC0 00 
+## idx two-01 GC FC GC
+   run-main 
+      FU0 00  | GU0 00  | FX1 00 0001one | GX2 00 0002two zzzz | FC0 00 0001 | GC0 00 0002 
+      GI0 00  | GC0 00  | FI0 39  | FC0 42 
+   java-branch 
+      FU0 00  | GU0 00  | FX1 00 0001one | GX2 00 0002two zzzz | FC0 00 0001 | GC0 00 0002 
+      GI0 00  | GC0 00  | FI0 39  | FC0 42 
+   java-rule 
+      FU0 00  | GU0 00  | FX1 00 0001one | GX2 00 0002two zzzz | FC0 00 0001 | GC0 00 0002 
+      GI0 00  | GC0 00  | FI0 39  | FC0 42 
+## idx two-01 GC both read
+   run-main 
+      FI0 00  | GI0 00  | GN0 00 0001old | GN0 00 0002old | FN0 00 0001old | GC0 00 0002 | FC0 00 0001
+   java-branch 
+      FI0 00  | GI0 00  | GN0 00 0001old | GN0 00 0002old | FN0 00 0001old | GC0 00 0002 | FC0 00 0001
+   java-rule 
+      FI0 00  | GI0 00  | GN0 00 0001old | GN0 00 0002old | FN0 00 0001old | GC0 00 0002 | FC0 00 0001
+## idx two-01 GC G made it
+   run-main 
+      FI0 39  | GI0 00  | FN0 47  | FN0 47  | FC0 42  | GC0 00  
+      GI0 00  | FI0 39  | FC0 42  | GC0 00 
+   java-branch 
+      FI0 39  | GI0 00  | FN0 47  | FN0 47  | FC0 42  | GC0 00  
+      GI0 00  | FI0 39  | FC0 42  | GC0 00 
+   java-rule 
+      FI0 39  | GI0 00  | FN0 47  | FN0 47  | FC0 42  | GC0 00  
+      GI0 00  | FI0 39  | FC0 42  | GC0 00 
+## idx two-01 IBM:6.4 GC FC
+   run-main 
+      FU0 00  | GU0 00  | FX1 00 0001one | GX2 00 0002two zzzz | GC0 00 0002 | FC0 00 0001 
+      GI0 00  | GC0 00  | FI0 00  | FC0 00 
+   java-branch 
+      FU0 00  | GU0 39  | FX1 00 0001one | GX2 49 0002two zzzz | GC0 42 0002 | FC0 00 0001 
+      GI0 00  | GC0 00  | FI0 00  | FC0 00 
+   java-rule 
+      FU0 00  | GU0 39  | FX1 00 0001one | GX2 49 0002two zzzz | GC0 42 0002 | FC0 00 0001 
+      GI0 00  | GC0 00  | FI0 00  | FC0 00 
+## idx two-01 IBM:6.4 FC GC
+   run-main 
+      FU0 00  | GU0 00  | FX1 00 0001one | GX2 00 0002two zzzz | FC0 00 0001 | GC0 00 0002 
+      GI0 00  | GC0 00  | FI0 39  | FC0 42 
+   java-branch 
+      FU0 00  | GU0 39  | FX1 00 0001one | GX2 49 0002two zzzz | FC0 00 0001 | GC0 42 0002 
+      GI0 00  | GC0 00  | FI0 00  | FC0 00 
+   java-rule 
+      FU0 00  | GU0 39  | FX1 00 0001one | GX2 49 0002two zzzz | FC0 00 0001 | GC0 42 0002 
+      GI0 00  | GC0 00  | FI0 00  | FC0 00 
+## idx two-01 IBM:6.4 both read
+   run-main 
+      FI0 00  | GI0 00  rc=3 prise COBOL 6.4 tells what these bytes hold, see docs/evidence/README.md#ibm-rest-of-area)
+   java-branch 
+      FI0 00  | GI0 00  rc=3 prise COBOL 6.4 tells what these bytes hold, see docs/evidence/README.md#ibm-rest-of-area)
+   java-rule 
+      FI0 00  | GI0 39  | GN0 47  | GN0 47  | FN0 00 0001old | GC0 42  | FC0 00 0001
+## idx two-01 IBM:6.4 G made it
+   run-main 
+      FI0 39  | GI0 00  | FN0 47  | FN0 47  | FC0 42  | GC0 00  
+      GI0 00  | FI0 39  | FC0 42  | GC0 00 
+   java-branch 
+      FI0 39  | GI0 00  | FN0 47  | FN0 47  | FC0 42  | GC0 00  
+      GI0 00  | FI0 39  | FC0 42  | GC0 00 
+   java-rule 
+      FI0 39  | GI0 00  | FN0 47  | FN0 47  | FC0 42  | GC0 00  
+      GI0 00  | FI0 39  | FC0 42  | GC0 00 
+## idx two-01 ISO:1985 GC FC
+   run-main 
+      FU0 00  | GU0 00  | FX1 00 0001one | GX2 00 0002two zzzz | GC0 00 0002 | FC0 00 0001 
+      GI0 00  | GC0 00  | FI0 00  | FC0 00 
+   java-branch 
+      FU0 00  | GU0 39  | FX1 00 0001one | GX2 49 0002two zzzz | GC0 42 0002 | FC0 00 0001 
+      GI0 00  | GC0 00  | FI0 00  | FC0 00 
+   java-rule 
+      FU0 00  | GU0 39  | FX1 00 0001one | GX2 49 0002two zzzz | GC0 42 0002 | FC0 00 0001 
+      GI0 00  | GC0 00  | FI0 00  | FC0 00 
+## idx two-01 ISO:1985 FC GC
+   run-main 
+      FU0 00  | GU0 00  | FX1 00 0001one | GX2 00 0002two zzzz | FC0 00 0001 | GC0 00 0002 
+      GI0 00  | GC0 00  | FI0 39  | FC0 42 
+   java-branch 
+      FU0 00  | GU0 39  | FX1 00 0001one | GX2 49 0002two zzzz | FC0 00 0001 | GC0 42 0002 
+      GI0 00  | GC0 00  | FI0 00  | FC0 00 
+   java-rule 
+      FU0 00  | GU0 39  | FX1 00 0001one | GX2 49 0002two zzzz | FC0 00 0001 | GC0 42 0002 
+      GI0 00  | GC0 00  | FI0 00  | FC0 00 
+## idx two-01 ISO:1985 both read
+   run-main 
+      FI0 00  | GI0 00  | GN0 00 0001old | GN0 00 0002old | FN0 00 0001old | GC0 00 0002 | FC0 00 0001
+   java-branch 
+      FI0 00  | GI0 00  | GN0 00 0001old | GN0 00 0002old | FN0 00 0001old | GC0 00 0002 | FC0 00 0001
+   java-rule 
+      FI0 00  | GI0 39  | GN0 47  | GN0 47  | FN0 00 0001old | GC0 42  | FC0 00 0001
+## idx two-01 ISO:1985 G made it
+   run-main 
+      FI0 39  | GI0 00  | FN0 47  | FN0 47  | FC0 42  | GC0 00  
+      GI0 00  | FI0 39  | FC0 42  | GC0 00 
+   java-branch 
+      FI0 39  | GI0 00  | FN0 47  | FN0 47  | FC0 42  | GC0 00  
+      GI0 00  | FI0 39  | FC0 42  | GC0 00 
+   java-rule 
+      FI0 39  | GI0 00  | FN0 47  | FN0 47  | FC0 42  | GC0 00  
+      GI0 00  | FI0 39  | FC0 42  | GC0 00 
+## idx fixed-varying GC GC FC
+   run-main 
+      FU0 00  | GU0 39  | FX1 00 0001one | GX2 49 0002two zzzz | GC0 42 0002 | FC0 00 0001 
+      GI0 39  | GC0 42  | FI0 00  | FC0 00 
+   java-branch 
+      FU0 00  | GU0 39  | FX1 00 0001one | GX2 49 0002two zzzz | GC0 42 0002 | FC0 00 0001 
+      GI0 39  | GC0 42  | FI0 00  | FC0 00 
+   java-rule 
+      FU0 00  rc=3 xed-varying-GC/s/OPS.cbl:38:42: not supported: OPEN I-O of the file OPS.dat, LENGTHREFUSAL 
+      GI0 39  | GC0 42  | FI0 00  | FC0 00 
+## idx fixed-varying GC FC GC
+   run-main 
+      FU0 00  | GU0 39  | FX1 00 0001one | GX2 49 0002two zzzz | FC0 00 0001 | GC0 42 0002 
+      GI0 39  | GC0 42  | FI0 00  | FC0 00 
+   java-branch 
+      FU0 00  | GU0 39  | FX1 00 0001one | GX2 49 0002two zzzz | FC0 00 0001 | GC0 42 0002 
+      GI0 39  | GC0 42  | FI0 00  | FC0 00 
+   java-rule 
+      FU0 00  rc=3 xed-varying-GC/s/OPS.cbl:38:42: not supported: OPEN I-O of the file OPS.dat, LENGTHREFUSAL 
+      GI0 39  | GC0 42  | FI0 00  | FC0 00 
+## idx fixed-varying GC both read
+   run-main 
+      FI0 00  | GI0 39  | GN0 47  | GN0 47  | FN0 00 0001old | GC0 42  | FC0 00 0001
+   java-branch 
+      FI0 00  | GI0 39  | GN0 47  | GN0 47  | FN0 00 0001old | GC0 42  | FC0 00 0001
+   java-rule 
+      FI0 00  rc=3 d-varying-GC/s/OPS.cbl:38:20: not supported: OPEN INPUT of the file OPS.dat, LENGTHREFUSAL
+## idx fixed-varying GC G made it
+   run-main 
+      FI0 39  | GI0 00  | FN0 47  | FN0 47  | FC0 42  | GC0 00  
+      GI0 00  | FI0 39  | FC0 42  | GC0 00 
+   java-branch 
+      FI0 39  | GI0 00  | FN0 47  | FN0 47  | FC0 42  | GC0 00  
+      GI0 00  | FI0 39  | FC0 42  | GC0 00 
+   java-rule 
+      FI0 39  | GI0 00  | FN0 47  | FN0 47  | FC0 42  | GC0 00  
+      GI0 00  rc=3 d-varying-GC/s/OPS.cbl:27:20: not supported: OPEN INPUT of the file OPS.dat, LENGTHREFUSAL
+## idx fixed-varying IBM:6.4 GC FC
+   run-main 
+      FU0 00  | GU0 39  | FX1 00 0001one | GX2 49 0002two zzzz | GC0 42 0002 | FC0 00 0001 
+      GI0 39  | GC0 42  | FI0 00  | FC0 00 
+   java-branch 
+      FU0 00  | GU0 39  | FX1 00 0001one | GX2 49 0002two zzzz | GC0 42 0002 | FC0 00 0001 
+      GI0 39  | GC0 42  | FI0 00  | FC0 00 
+   java-rule 
+      FU0 00  | GU0 39  | FX1 00 0001one | GX2 49 0002two zzzz | GC0 42 0002 | FC0 00 0001 
+      GI0 39  | GC0 42  | FI0 00  | FC0 00 
+## idx fixed-varying IBM:6.4 FC GC
+   run-main 
+      FU0 00  | GU0 39  | FX1 00 0001one | GX2 49 0002two zzzz | FC0 00 0001 | GC0 42 0002 
+      GI0 39  | GC0 42  | FI0 00  | FC0 00 
+   java-branch 
+      FU0 00  | GU0 39  | FX1 00 0001one | GX2 49 0002two zzzz | FC0 00 0001 | GC0 42 0002 
+      GI0 39  | GC0 42  | FI0 00  | FC0 00 
+   java-rule 
+      FU0 00  | GU0 39  | FX1 00 0001one | GX2 49 0002two zzzz | FC0 00 0001 | GC0 42 0002 
+      GI0 39  | GC0 42  | FI0 00  | FC0 00 
+## idx fixed-varying IBM:6.4 both read
+   run-main 
+      FI0 00  | GI0 39  | GN0 47  | GN0 47  | FN0 00 0001old | GC0 42  | FC0 00 0001
+   java-branch 
+      FI0 00  | GI0 39  | GN0 47  | GN0 47  | FN0 00 0001old | GC0 42  | FC0 00 0001
+   java-rule 
+      FI0 00  | GI0 39  | GN0 47  | GN0 47  | FN0 00 0001old | GC0 42  | FC0 00 0001
+## idx fixed-varying IBM:6.4 G made it
+   run-main 
+      FI0 39  | GI0 00  | FN0 47  | FN0 47  | FC0 42  | GC0 00  
+      GI0 00  | FI0 39  | FC0 42  | GC0 00 
+   java-branch 
+      FI0 39  | GI0 00  | FN0 47  | FN0 47  | FC0 42  | GC0 00  
+      GI0 00  | FI0 39  | FC0 42  | GC0 00 
+   java-rule 
+      FI0 39  | GI0 00  | FN0 47  | FN0 47  | FC0 42  | GC0 00  
+      GI0 00  | FI0 39  | FC0 42  | GC0 00 
+## idx fixed-varying ISO:1985 GC FC
+   run-main 
+      FU0 00  | GU0 39  | FX1 00 0001one | GX2 49 0002two zzzz | GC0 42 0002 | FC0 00 0001 
+      GI0 39  | GC0 42  | FI0 00  | FC0 00 
+   java-branch 
+      FU0 00  | GU0 39  | FX1 00 0001one | GX2 49 0002two zzzz | GC0 42 0002 | FC0 00 0001 
+      GI0 39  | GC0 42  | FI0 00  | FC0 00 
+   java-rule 
+      FU0 00  | GU0 39  | FX1 00 0001one | GX2 49 0002two zzzz | GC0 42 0002 | FC0 00 0001 
+      GI0 39  | GC0 42  | FI0 00  | FC0 00 
+## idx fixed-varying ISO:1985 FC GC
+   run-main 
+      FU0 00  | GU0 39  | FX1 00 0001one | GX2 49 0002two zzzz | FC0 00 0001 | GC0 42 0002 
+      GI0 39  | GC0 42  | FI0 00  | FC0 00 
+   java-branch 
+      FU0 00  | GU0 39  | FX1 00 0001one | GX2 49 0002two zzzz | FC0 00 0001 | GC0 42 0002 
+      GI0 39  | GC0 42  | FI0 00  | FC0 00 
+   java-rule 
+      FU0 00  | GU0 39  | FX1 00 0001one | GX2 49 0002two zzzz | FC0 00 0001 | GC0 42 0002 
+      GI0 39  | GC0 42  | FI0 00  | FC0 00 
+## idx fixed-varying ISO:1985 both read
+   run-main 
+      FI0 00  | GI0 39  | GN0 47  | GN0 47  | FN0 00 0001old | GC0 42  | FC0 00 0001
+   java-branch 
+      FI0 00  | GI0 39  | GN0 47  | GN0 47  | FN0 00 0001old | GC0 42  | FC0 00 0001
+   java-rule 
+      FI0 00  | GI0 39  | GN0 47  | GN0 47  | FN0 00 0001old | GC0 42  | FC0 00 0001
+## idx fixed-varying ISO:1985 G made it
+   run-main 
+      FI0 39  | GI0 00  | FN0 47  | FN0 47  | FC0 42  | GC0 00  
+      GI0 00  | FI0 39  | FC0 42  | GC0 00 
+   java-branch 
+      FI0 39  | GI0 00  | FN0 47  | FN0 47  | FC0 42  | GC0 00  
+      GI0 00  | FI0 39  | FC0 42  | GC0 00 
+   java-rule 
+      FI0 39  | GI0 00  | FN0 47  | FN0 47  | FC0 42  | GC0 00  
+      GI0 00  | FI0 39  | FC0 42  | GC0 00 
+## idx same-length-varying GC GC FC
+   run-main 
+      FU0 00  | GU0 39  | FX1 00 0001one | GX2 49 0002two zzzz | GC0 42 0002 | FC0 00 0001 
+      GI0 39  | GC0 42  | FI0 00  | FC0 00 
+   java-branch 
+      FU0 00  | GU0 39  | FX1 00 0001one | GX2 49 0002two zzzz | GC0 42 0002 | FC0 00 0001 
+      GI0 39  | GC0 42  | FI0 00  | FC0 00 
+   java-rule 
+      FU0 00  rc=3 gth-varying-GC/s/OPS.cbl:38:42: not supported: OPEN I-O of the file OPS.dat, LENGTHREFUSAL 
+      GI0 39  | GC0 42  | FI0 00  | FC0 00 
+## idx same-length-varying GC FC GC
+   run-main 
+      FU0 00  | GU0 39  | FX1 00 0001one | GX2 49 0002two zzzz | FC0 00 0001 | GC0 42 0002 
+      GI0 39  | GC0 42  | FI0 00  | FC0 00 
+   java-branch 
+      FU0 00  | GU0 39  | FX1 00 0001one | GX2 49 0002two zzzz | FC0 00 0001 | GC0 42 0002 
+      GI0 39  | GC0 42  | FI0 00  | FC0 00 
+   java-rule 
+      FU0 00  rc=3 gth-varying-GC/s/OPS.cbl:38:42: not supported: OPEN I-O of the file OPS.dat, LENGTHREFUSAL 
+      GI0 39  | GC0 42  | FI0 00  | FC0 00 
+## idx same-length-varying GC both read
+   run-main 
+      FI0 00  | GI0 39  | GN0 47  | GN0 47  | FN0 00 0001old | GC0 42  | FC0 00 0001
+   java-branch 
+      FI0 00  | GI0 39  | GN0 47  | GN0 47  | FN0 00 0001old | GC0 42  | FC0 00 0001
+   java-rule 
+      FI0 00  rc=3 h-varying-GC/s/OPS.cbl:38:20: not supported: OPEN INPUT of the file OPS.dat, LENGTHREFUSAL
+## idx same-length-varying GC G made it
+   run-main 
+      FI0 00  | GI0 00  | FN0 00  | 0001two | FN0 00 0003two zzzz | FC0 00 0003 | GC0 00  
+      GI0 00  | FI0 00  | FC0 00  | GC0 00 
+   java-branch 
+      FI0 00  | GI0 00  | FN0 00  | 0001two | FN0 00 0003two zzzz | FC0 00 0003 | GC0 00  
+      GI0 00  | FI0 00  | FC0 00  | GC0 00 
+   java-rule 
+      FI0 00  rc=3 h-varying-GC/s/OPS.cbl:38:20: not supported: OPEN INPUT of the file OPS.dat, LENGTHREFUSAL 
+      GI0 00  rc=3 h-varying-GC/s/OPS.cbl:27:20: not supported: OPEN INPUT of the file OPS.dat, LENGTHREFUSAL
+## idx same-length-varying IBM:6.4 GC FC
+   run-main 
+      FU0 00  | GU0 39  | FX1 00 0001one | GX2 49 0002two zzzz | GC0 42 0002 | FC0 00 0001 
+      GI0 39  | GC0 42  | FI0 00  | FC0 00 
+   java-branch 
+      FU0 00  | GU0 39  | FX1 00 0001one | GX2 49 0002two zzzz | GC0 42 0002 | FC0 00 0001 
+      GI0 39  | GC0 42  | FI0 00  | FC0 00 
+   java-rule 
+      FU0 00  | GU0 39  | FX1 00 0001one | GX2 49 0002two zzzz | GC0 42 0002 | FC0 00 0001 
+      GI0 39  | GC0 42  | FI0 00  | FC0 00 
+## idx same-length-varying IBM:6.4 FC GC
+   run-main 
+      FU0 00  | GU0 39  | FX1 00 0001one | GX2 49 0002two zzzz | FC0 00 0001 | GC0 42 0002 
+      GI0 39  | GC0 42  | FI0 00  | FC0 00 
+   java-branch 
+      FU0 00  | GU0 39  | FX1 00 0001one | GX2 49 0002two zzzz | FC0 00 0001 | GC0 42 0002 
+      GI0 39  | GC0 42  | FI0 00  | FC0 00 
+   java-rule 
+      FU0 00  | GU0 39  | FX1 00 0001one | GX2 49 0002two zzzz | FC0 00 0001 | GC0 42 0002 
+      GI0 39  | GC0 42  | FI0 00  | FC0 00 
+## idx same-length-varying IBM:6.4 both read
+   run-main 
+      FI0 00  | GI0 39  | GN0 47  | GN0 47  | FN0 00 0001old | GC0 42  | FC0 00 0001
+   java-branch 
+      FI0 00  | GI0 39  | GN0 47  | GN0 47  | FN0 00 0001old | GC0 42  | FC0 00 0001
+   java-rule 
+      FI0 00  | GI0 39  | GN0 47  | GN0 47  | FN0 00 0001old | GC0 42  | FC0 00 0001
+## idx same-length-varying IBM:6.4 G made it
+   run-main 
+      FI0 00  | GI0 00  | FN0 00 0001two | FN0 00 0003two zzzz | FC0 00 0003 | GC0 00  
+      GI0 00  | FI0 00  | FC0 00  | GC0 00 
+   java-branch 
+      FI0 00  | GI0 00  | FN0 00 0001two | FN0 00 0003two zzzz | FC0 00 0003 | GC0 00  
+      GI0 00  | FI0 00  | FC0 00  | GC0 00 
+   java-rule 
+      FI0 00  | GI0 39  | FN0 00 0001two | FN0 00 0003two zzzz | FC0 00 0003 | GC0 42  
+      GI0 00  | FI0 39  | FC0 42  | GC0 00 
+## idx same-length-varying ISO:1985 GC FC
+   run-main 
+      FU0 00  | GU0 39  | FX1 00 0001one | GX2 49 0002two zzzz | GC0 42 0002 | FC0 00 0001 
+      GI0 39  | GC0 42  | FI0 00  | FC0 00 
+   java-branch 
+      FU0 00  | GU0 39  | FX1 00 0001one | GX2 49 0002two zzzz | GC0 42 0002 | FC0 00 0001 
+      GI0 39  | GC0 42  | FI0 00  | FC0 00 
+   java-rule 
+      FU0 00  | GU0 39  | FX1 00 0001one | GX2 49 0002two zzzz | GC0 42 0002 | FC0 00 0001 
+      GI0 39  | GC0 42  | FI0 00  | FC0 00 
+## idx same-length-varying ISO:1985 FC GC
+   run-main 
+      FU0 00  | GU0 39  | FX1 00 0001one | GX2 49 0002two zzzz | FC0 00 0001 | GC0 42 0002 
+      GI0 39  | GC0 42  | FI0 00  | FC0 00 
+   java-branch 
+      FU0 00  | GU0 39  | FX1 00 0001one | GX2 49 0002two zzzz | FC0 00 0001 | GC0 42 0002 
+      GI0 39  | GC0 42  | FI0 00  | FC0 00 
+   java-rule 
+      FU0 00  | GU0 39  | FX1 00 0001one | GX2 49 0002two zzzz | FC0 00 0001 | GC0 42 0002 
+      GI0 39  | GC0 42  | FI0 00  | FC0 00 
+## idx same-length-varying ISO:1985 both read
+   run-main 
+      FI0 00  | GI0 39  | GN0 47  | GN0 47  | FN0 00 0001old | GC0 42  | FC0 00 0001
+   java-branch 
+      FI0 00  | GI0 39  | GN0 47  | GN0 47  | FN0 00 0001old | GC0 42  | FC0 00 0001
+   java-rule 
+      FI0 00  | GI0 39  | GN0 47  | GN0 47  | FN0 00 0001old | GC0 42  | FC0 00 0001
+## idx same-length-varying ISO:1985 G made it
+   run-main 
+      FI0 00  | GI0 00  | FN0 00  | 0001two | FN0 00 0003two zzzz | FC0 00 0003 | GC0 00  
+      GI0 00  | FI0 00  | FC0 00  | GC0 00 
+   java-branch 
+      FI0 00  | GI0 00  | FN0 00  | 0001two | FN0 00 0003two zzzz | FC0 00 0003 | GC0 00  
+      GI0 00  | FI0 00  | FC0 00  | GC0 00 
+   java-rule 
+      FI0 00  | GI0 39  | FN0 00  | 0001two | FN0 00 0003two zzzz | FC0 00 0003 | GC0 42  
+      GI0 00  | FI0 39  | FC0 42  | GC0 00 
+## rel varying GC GC FC
+   run-main 
+      FU0 00  | GU0 00  | FX1 00 0001one | GX2 00 0002two zzzz | GC0 00 0002 | FC0 00 0001 
+      GI0 39  | GC0 42  | FI0 00  | FC0 00 
+   java-branch 
+      FU0 00  | GU0 00  | FX1 00 0001one | GX2 00 0002two zzzz | GC0 00 0002 rc=3 v-rel-varying-GC/s/OPS.cbl:29:20: count is negative: -4 
+      GI0 00  | GC0 00  | FI0 39  | FC0 42 
+   java-rule 
+      FU0 00  rc=3 rel-varying-GC/s/OPS.cbl:38:42: not supported: OPEN I-O of the file OPS.dat, LENGTHREFUSAL 
+      GI0 39  | GC0 42  | FI0 00  | FC0 00 
+## rel varying GC FC GC
+   run-main 
+      FU0 00  | GU0 00  | FX1 00 0001one | GX2 00 0002two zzzz | FC0 00 0001 | GC0 00 0002 
+      GI0 00  | GC0 00  | FI0 39  | FC0 42 
+   java-branch 
+      FU0 00  | GU0 00  | FX1 00 0001one | GX2 00 0002two zzzz rc=3 v-rel-varying-GC/s/OPS.cbl:29:20: count is negative: -4 
+      GI0 00  | GC0 00  | FI0 39  | FC0 42 
+   java-rule 
+      FU0 00  rc=3 rel-varying-GC/s/OPS.cbl:38:42: not supported: OPEN I-O of the file OPS.dat, LENGTHREFUSAL 
+      GI0 39  | GC0 42  | FI0 00  | FC0 00 
+## rel varying GC both read
+   run-main 
+      FI0 00  | GI0 00  | GN0 00 0001old | GN0 00 0002old | FN0 00 0001old | GC0 00 0002 | FC0 00 0001
+   java-branch 
+      FI0 00  | GI0 00  | GN0 00 0001old | GN0 00 0002old | FN0 00 0001old | GC0 00 0002 | FC0 00 0001
+   java-rule 
+      FI0 00  rc=3 l-varying-GC/s/OPS.cbl:38:20: not supported: OPEN INPUT of the file OPS.dat, LENGTHREFUSAL
+## rel varying GC G made it
+   run-main 
+      FI0 39  | GI0 00  | FN0 47  | FN0 47  | FC0 42  | GC0 00  
+      GI0 00  | FI0 00  | FC0 00  | GC0 00 
+   java-branch 
+      FI0 39  | GI0 00  | FN0 47  | FN0 47  | FC0 42  | GC0 00  
+      GI0 00  | FI0 00  | FC0 00  | GC0 00 
+   java-rule 
+      FI0 39  | GI0 00  | FN0 47  | FN0 47  | FC0 42  | GC0 00  
+      GI0 00  rc=3 l-varying-GC/s/OPS.cbl:27:20: not supported: OPEN INPUT of the file OPS.dat, LENGTHREFUSAL
+## rel varying IBM:6.4 GC FC
+   run-main 
+      FU0 00  | GU0 00  | FX1 00 0001one | GX2 00 0002two zzzz | GC0 00 0002 | FC0 00 0001 
+      GI0 39  | GC0 42  | FI0 39  | FC0 42 
+   java-branch 
+      FU0 00  | GU0 00  | FX1 00 0001one | GX2 00 0002two zzzz | GC0 00 0002 rc=3 v-rel-varying-IBM/s/OPS.cbl:29:20: count is negative: -4 
+      GI0 00  | GC0 00  | FI0 39  | FC0 42 
+   java-rule 
+      FU0 00  | GU0 39  | FX1 00 0001one | GX2 49 0002two zzzz | GC0 42 0002 | FC0 00 0001 
+      GI0 39  | GC0 42  | FI0 00  | FC0 00 
+## rel varying IBM:6.4 FC GC
+   run-main 
+      FU0 00  | GU0 00  | FX1 00 0001one | GX2 00 0002two zzzz | FC0 00 0001 | GC0 00 0002 
+      GI0 00  | GC0 00  | FI0 39  | FC0 42 
+   java-branch 
+      FU0 00  | GU0 00  | FX1 00 0001one | GX2 00 0002two zzzz rc=3 v-rel-varying-IBM/s/OPS.cbl:29:20: count is negative: -4 
+      GI0 00  | GC0 00  | FI0 39  | FC0 42 
+   java-rule 
+      FU0 00  | GU0 39  | FX1 00 0001one | GX2 49 0002two zzzz | FC0 00 0001 | GC0 42 0002 
+      GI0 39  | GC0 42  | FI0 00  | FC0 00 
+## rel varying IBM:6.4 both read
+   run-main 
+      FI0 00  | GI0 00  rc=3 prise COBOL 6.4 tells what these bytes hold, see docs/evidence/README.md#ibm-rest-of-area)
+   java-branch 
+      FI0 00  | GI0 00  rc=3 prise COBOL 6.4 tells what these bytes hold, see docs/evidence/README.md#ibm-rest-of-area)
+   java-rule 
+      FI0 00  | GI0 39  | GN0 47  | GN0 47  | FN0 00 0001old | GC0 42  | FC0 00 0001
+## rel varying IBM:6.4 G made it
+   run-main 
+      FI0 39  | GI0 00  | FN0 47  | FN0 47  | FC0 42  | GC0 00  
+      GI0 00  | FI0 00  | FC0 00  | GC0 00 
+   java-branch 
+      FI0 39  | GI0 00  | FN0 47  | FN0 47  | FC0 42  | GC0 00  
+      GI0 00  | FI0 00  | FC0 00  | GC0 00 
+   java-rule 
+      FI0 39  | GI0 00  | FN0 47  | FN0 47  | FC0 42  | GC0 00  
+      GI0 00  | FI0 39  | FC0 42  | GC0 00 
+## rel varying ISO:1985 GC FC
+   run-main 
+      FU0 00  | GU0 00  | FX1 00 0001one | GX2 00 0002two zzzz | GC0 00 0002 | FC0 00 0001 
+      GI0 39  | GC0 42  | FI0 00  | FC0 00 
+   java-branch 
+      FU0 00  | GU0 00  | FX1 00 0001one | GX2 00 0002two zzzz | GC0 00 0002 rc=3 v-rel-varying-ISO/s/OPS.cbl:29:20: count is negative: -4 
+      GI0 00  | GC0 00  | FI0 39  | FC0 42 
+   java-rule 
+      FU0 00  | GU0 39  | FX1 00 0001one | GX2 49 0002two zzzz | GC0 42 0002 | FC0 00 0001 
+      GI0 39  | GC0 42  | FI0 00  | FC0 00 
+## rel varying ISO:1985 FC GC
+   run-main 
+      FU0 00  | GU0 00  | FX1 00 0001one | GX2 00 0002two zzzz | FC0 00 0001 | GC0 00 0002 
+      GI0 00  | GC0 00  | FI0 39  | FC0 42 
+   java-branch 
+      FU0 00  | GU0 00  | FX1 00 0001one | GX2 00 0002two zzzz rc=3 v-rel-varying-ISO/s/OPS.cbl:29:20: count is negative: -4 
+      GI0 00  | GC0 00  | FI0 39  | FC0 42 
+   java-rule 
+      FU0 00  | GU0 39  | FX1 00 0001one | GX2 49 0002two zzzz | FC0 00 0001 | GC0 42 0002 
+      GI0 39  | GC0 42  | FI0 00  | FC0 00 
+## rel varying ISO:1985 both read
+   run-main 
+      FI0 00  | GI0 00  | GN0 00 0001old | GN0 00 0002old | FN0 00 0001old | GC0 00 0002 | FC0 00 0001
+   java-branch 
+      FI0 00  | GI0 00  | GN0 00 0001old | GN0 00 0002old | FN0 00 0001old | GC0 00 0002 | FC0 00 0001
+   java-rule 
+      FI0 00  | GI0 39  | GN0 47  | GN0 47  | FN0 00 0001old | GC0 42  | FC0 00 0001
+## rel varying ISO:1985 G made it
+   run-main 
+      FI0 39  | GI0 00  | FN0 47  | FN0 47  | FC0 42  | GC0 00  
+      GI0 00  | FI0 00  | FC0 00  | GC0 00 
+   java-branch 
+      FI0 39  | GI0 00  | FN0 47  | FN0 47  | FC0 42  | GC0 00  
+      GI0 00  | FI0 00  | FC0 00  | GC0 00 
+   java-rule 
+      FI0 39  | GI0 00  | FN0 47  | FN0 47  | FC0 42  | GC0 00  
+      GI0 00  | FI0 39  | FC0 42  | GC0 00 
+## rel two-01 GC GC FC
+   run-main 
+      FU0 00  | GU0 00  | FX1 00 0001one | GX2 00 0002two zzzz | GC0 00 0002 | FC0 00 0001 
+      GI0 39  | GC0 42  | FI0 00  | FC0 00 
+   java-branch 
+      FU0 00  | GU0 00  | FX1 00 0001one | GX2 00 0002two zzzz | GC0 00 0002 rc=3 v-rel-two-01-GC/s/OPS.cbl:31:20: count is negative: -4 
+      GI0 00  | GC0 00  | FI0 39  | FC0 42 
+   java-rule 
+      FU0 00  rc=3 -rel-two-01-GC/s/OPS.cbl:40:42: not supported: OPEN I-O of the file OPS.dat, LENGTHREFUSAL 
+      GI0 39  | GC0 42  | FI0 00  | FC0 00 
+## rel two-01 GC FC GC
+   run-main 
+      FU0 00  | GU0 00  | FX1 00 0001one | GX2 00 0002two zzzz | FC0 00 0001 | GC0 00 0002 
+      GI0 00  | GC0 00  | FI0 39  | FC0 42 
+   java-branch 
+      FU0 00  | GU0 00  | FX1 00 0001one | GX2 00 0002two zzzz rc=3 v-rel-two-01-GC/s/OPS.cbl:31:20: count is negative: -4 
+      GI0 00  | GC0 00  | FI0 39  | FC0 42 
+   java-rule 
+      FU0 00  rc=3 -rel-two-01-GC/s/OPS.cbl:40:42: not supported: OPEN I-O of the file OPS.dat, LENGTHREFUSAL 
+      GI0 39  | GC0 42  | FI0 00  | FC0 00 
+## rel two-01 GC both read
+   run-main 
+      FI0 00  | GI0 00  | GN0 00 0001old | GN0 00 0002old | FN0 00 0001old | GC0 00 0002 | FC0 00 0001
+   java-branch 
+      FI0 00  | GI0 00  | GN0 00 0001old | GN0 00 0002old | FN0 00 0001old | GC0 00 0002 | FC0 00 0001
+   java-rule 
+      FI0 00  rc=3 el-two-01-GC/s/OPS.cbl:40:20: not supported: OPEN INPUT of the file OPS.dat, LENGTHREFUSAL
+## rel two-01 GC G made it
+   run-main 
+      FI0 39  | GI0 00  | FN0 47  | FN0 47  | FC0 42  | GC0 00  
+      GI0 00  | FI0 00  | FC0 00  | GC0 00 
+   java-branch 
+      FI0 39  | GI0 00  | FN0 47  | FN0 47  | FC0 42  | GC0 00  
+      GI0 00  | FI0 00  | FC0 00  | GC0 00 
+   java-rule 
+      FI0 39  | GI0 00  | FN0 47  | FN0 47  | FC0 42  | GC0 00  
+      GI0 00  rc=3 el-two-01-GC/s/OPS.cbl:29:20: not supported: OPEN INPUT of the file OPS.dat, LENGTHREFUSAL
+## rel two-01 IBM:6.4 GC FC
+   run-main 
+      FU0 00  | GU0 00  | FX1 00 0001one | GX2 00 0002two zzzz | GC0 00 0002 | FC0 00 0001 
+      GI0 39  | GC0 42  | FI0 39  | FC0 42 
+   java-branch 
+      FU0 00  | GU0 00  | FX1 00 0001one | GX2 00 0002two zzzz | GC0 00 0002 rc=3 v-rel-two-01-IBM/s/OPS.cbl:31:20: count is negative: -4 
+      GI0 00  | GC0 00  | FI0 39  | FC0 42 
+   java-rule 
+      FU0 00  | GU0 39  | FX1 00 0001one | GX2 49 0002two zzzz | GC0 42 0002 | FC0 00 0001 
+      GI0 39  | GC0 42  | FI0 00  | FC0 00 
+## rel two-01 IBM:6.4 FC GC
+   run-main 
+      FU0 00  | GU0 00  | FX1 00 0001one | GX2 00 0002two zzzz | FC0 00 0001 | GC0 00 0002 
+      GI0 00  | GC0 00  | FI0 39  | FC0 42 
+   java-branch 
+      FU0 00  | GU0 00  | FX1 00 0001one | GX2 00 0002two zzzz rc=3 v-rel-two-01-IBM/s/OPS.cbl:31:20: count is negative: -4 
+      GI0 00  | GC0 00  | FI0 39  | FC0 42 
+   java-rule 
+      FU0 00  | GU0 39  | FX1 00 0001one | GX2 49 0002two zzzz | FC0 00 0001 | GC0 42 0002 
+      GI0 39  | GC0 42  | FI0 00  | FC0 00 
+## rel two-01 IBM:6.4 both read
+   run-main 
+      FI0 00  | GI0 00  rc=3 prise COBOL 6.4 tells what these bytes hold, see docs/evidence/README.md#ibm-rest-of-area)
+   java-branch 
+      FI0 00  | GI0 00  rc=3 prise COBOL 6.4 tells what these bytes hold, see docs/evidence/README.md#ibm-rest-of-area)
+   java-rule 
+      FI0 00  | GI0 39  | GN0 47  | GN0 47  | FN0 00 0001old | GC0 42  | FC0 00 0001
+## rel two-01 IBM:6.4 G made it
+   run-main 
+      FI0 39  | GI0 00  | FN0 47  | FN0 47  | FC0 42  | GC0 00  
+      GI0 00  | FI0 00  | FC0 00  | GC0 00 
+   java-branch 
+      FI0 39  | GI0 00  | FN0 47  | FN0 47  | FC0 42  | GC0 00  
+      GI0 00  | FI0 00  | FC0 00  | GC0 00 
+   java-rule 
+      FI0 39  | GI0 00  | FN0 47  | FN0 47  | FC0 42  | GC0 00  
+      GI0 00  | FI0 39  | FC0 42  | GC0 00 
+## rel two-01 ISO:1985 GC FC
+   run-main 
+      FU0 00  | GU0 00  | FX1 00 0001one | GX2 00 0002two zzzz | GC0 00 0002 | FC0 00 0001 
+      GI0 39  | GC0 42  | FI0 00  | FC0 00 
+   java-branch 
+      FU0 00  | GU0 00  | FX1 00 0001one | GX2 00 0002two zzzz | GC0 00 0002 rc=3 v-rel-two-01-ISO/s/OPS.cbl:31:20: count is negative: -4 
+      GI0 00  | GC0 00  | FI0 39  | FC0 42 
+   java-rule 
+      FU0 00  | GU0 39  | FX1 00 0001one | GX2 49 0002two zzzz | GC0 42 0002 | FC0 00 0001 
+      GI0 39  | GC0 42  | FI0 00  | FC0 00 
+## rel two-01 ISO:1985 FC GC
+   run-main 
+      FU0 00  | GU0 00  | FX1 00 0001one | GX2 00 0002two zzzz | FC0 00 0001 | GC0 00 0002 
+      GI0 00  | GC0 00  | FI0 39  | FC0 42 
+   java-branch 
+      FU0 00  | GU0 00  | FX1 00 0001one | GX2 00 0002two zzzz rc=3 v-rel-two-01-ISO/s/OPS.cbl:31:20: count is negative: -4 
+      GI0 00  | GC0 00  | FI0 39  | FC0 42 
+   java-rule 
+      FU0 00  | GU0 39  | FX1 00 0001one | GX2 49 0002two zzzz | FC0 00 0001 | GC0 42 0002 
+      GI0 39  | GC0 42  | FI0 00  | FC0 00 
+## rel two-01 ISO:1985 both read
+   run-main 
+      FI0 00  | GI0 00  | GN0 00 0001old | GN0 00 0002old | FN0 00 0001old | GC0 00 0002 | FC0 00 0001
+   java-branch 
+      FI0 00  | GI0 00  | GN0 00 0001old | GN0 00 0002old | FN0 00 0001old | GC0 00 0002 | FC0 00 0001
+   java-rule 
+      FI0 00  | GI0 39  | GN0 47  | GN0 47  | FN0 00 0001old | GC0 42  | FC0 00 0001
+## rel two-01 ISO:1985 G made it
+   run-main 
+      FI0 39  | GI0 00  | FN0 47  | FN0 47  | FC0 42  | GC0 00  
+      GI0 00  | FI0 00  | FC0 00  | GC0 00 
+   java-branch 
+      FI0 39  | GI0 00  | FN0 47  | FN0 47  | FC0 42  | GC0 00  
+      GI0 00  | FI0 00  | FC0 00  | GC0 00 
+   java-rule 
+      FI0 39  | GI0 00  | FN0 47  | FN0 47  | FC0 42  | GC0 00  
+      GI0 00  | FI0 39  | FC0 42  | GC0 00 
+## rel fixed-varying GC GC FC
+   run-main 
+      FU0 00  | GU0 00  | FX1 00 0001one | GX2 00 0002two zzzz | GC0 00 0002 | FC0 00 0001 
+      GI0 39  | GC0 42  | FI0 00  | FC0 00 
+   java-branch 
+      FU0 00  | GU0 00  | FX1 00 0001one | GX2 00 0002two zzzz | GC0 00 0002 rc=3 v-rel-fixed-varying-GC/s/OPS.cbl:29:20: count is negative: -4 
+      GI0 00  | GC0 00  | FI0 39  | FC0 42 
+   java-rule 
+      FU0 00  rc=3 xed-varying-GC/s/OPS.cbl:38:42: not supported: OPEN I-O of the file OPS.dat, LENGTHREFUSAL 
+      GI0 39  | GC0 42  | FI0 00  | FC0 00 
+## rel fixed-varying GC FC GC
+   run-main 
+      FU0 00  | GU0 00  | FX1 00 0001one | GX2 00 0002two zzzz | FC0 00 0001 | GC0 00 0002 
+      GI0 00  | GC0 00  | FI0 39  | FC0 42 
+   java-branch 
+      FU0 00  | GU0 00  | FX1 00 0001one | GX2 00 0002two zzzz rc=3 v-rel-fixed-varying-GC/s/OPS.cbl:29:20: count is negative: -4 
+      GI0 00  | GC0 00  | FI0 39  | FC0 42 
+   java-rule 
+      FU0 00  rc=3 xed-varying-GC/s/OPS.cbl:38:42: not supported: OPEN I-O of the file OPS.dat, LENGTHREFUSAL 
+      GI0 39  | GC0 42  | FI0 00  | FC0 00 
+## rel fixed-varying GC both read
+   run-main 
+      FI0 00  | GI0 00  | GN0 00 0001old | GN0 00 0002old | FN0 00 0001old | GC0 00 0002 | FC0 00 0001
+   java-branch 
+      FI0 00  | GI0 00  | GN0 00 0001old | GN0 00 0002old | FN0 00 0001old | GC0 00 0002 | FC0 00 0001
+   java-rule 
+      FI0 00  rc=3 d-varying-GC/s/OPS.cbl:38:20: not supported: OPEN INPUT of the file OPS.dat, LENGTHREFUSAL
+## rel fixed-varying GC G made it
+   run-main 
+      FI0 39  | GI0 00  | FN0 47  | FN0 47  | FC0 42  | GC0 00  
+      GI0 00  | FI0 00  | FC0 00  | GC0 00 
+   java-branch 
+      FI0 39  | GI0 00  | FN0 47  | FN0 47  | FC0 42  | GC0 00  
+      GI0 00  | FI0 00  | FC0 00  | GC0 00 
+   java-rule 
+      FI0 39  | GI0 00  | FN0 47  | FN0 47  | FC0 42  | GC0 00  
+      GI0 00  rc=3 d-varying-GC/s/OPS.cbl:27:20: not supported: OPEN INPUT of the file OPS.dat, LENGTHREFUSAL
+## rel fixed-varying IBM:6.4 GC FC
+   run-main 
+      FU0 00  | GU0 00  | FX1 00 0001one | GX2 00 0002two zzzz | GC0 00 0002 | FC0 00 0001 
+      GI0 39  | GC0 42  | FI0 39  | FC0 42 
+   java-branch 
+      FU0 00  | GU0 00  | FX1 00 0001one | GX2 00 0002two zzzz | GC0 00 0002 rc=3 v-rel-fixed-varying-IBM/s/OPS.cbl:29:20: count is negative: -4 
+      GI0 00  | GC0 00  | FI0 39  | FC0 42 
+   java-rule 
+      FU0 00  | GU0 39  | FX1 00 0001one | GX2 49 0002two zzzz | GC0 42 0002 | FC0 00 0001 
+      GI0 39  | GC0 42  | FI0 00  | FC0 00 
+## rel fixed-varying IBM:6.4 FC GC
+   run-main 
+      FU0 00  | GU0 00  | FX1 00 0001one | GX2 00 0002two zzzz | FC0 00 0001 | GC0 00 0002 
+      GI0 00  | GC0 00  | FI0 39  | FC0 42 
+   java-branch 
+      FU0 00  | GU0 00  | FX1 00 0001one | GX2 00 0002two zzzz rc=3 v-rel-fixed-varying-IBM/s/OPS.cbl:29:20: count is negative: -4 
+      GI0 00  | GC0 00  | FI0 39  | FC0 42 
+   java-rule 
+      FU0 00  | GU0 39  | FX1 00 0001one | GX2 49 0002two zzzz | FC0 00 0001 | GC0 42 0002 
+      GI0 39  | GC0 42  | FI0 00  | FC0 00 
+## rel fixed-varying IBM:6.4 both read
+   run-main 
+      FI0 00  | GI0 00  rc=3 prise COBOL 6.4 tells what these bytes hold, see docs/evidence/README.md#ibm-rest-of-area)
+   java-branch 
+      FI0 00  | GI0 00  rc=3 prise COBOL 6.4 tells what these bytes hold, see docs/evidence/README.md#ibm-rest-of-area)
+   java-rule 
+      FI0 00  | GI0 39  | GN0 47  | GN0 47  | FN0 00 0001old | GC0 42  | FC0 00 0001
+## rel fixed-varying IBM:6.4 G made it
+   run-main 
+      FI0 39  | GI0 00  | FN0 47  | FN0 47  | FC0 42  | GC0 00  
+      GI0 00  | FI0 00  | FC0 00  | GC0 00 
+   java-branch 
+      FI0 39  | GI0 00  | FN0 47  | FN0 47  | FC0 42  | GC0 00  
+      GI0 00  | FI0 00  | FC0 00  | GC0 00 
+   java-rule 
+      FI0 39  | GI0 00  | FN0 47  | FN0 47  | FC0 42  | GC0 00  
+      GI0 00  | FI0 39  | FC0 42  | GC0 00 
+## rel fixed-varying ISO:1985 GC FC
+   run-main 
+      FU0 00  | GU0 00  | FX1 00 0001one | GX2 00 0002two zzzz | GC0 00 0002 | FC0 00 0001 
+      GI0 39  | GC0 42  | FI0 00  | FC0 00 
+   java-branch 
+      FU0 00  | GU0 00  | FX1 00 0001one | GX2 00 0002two zzzz | GC0 00 0002 rc=3 v-rel-fixed-varying-ISO/s/OPS.cbl:29:20: count is negative: -4 
+      GI0 00  | GC0 00  | FI0 39  | FC0 42 
+   java-rule 
+      FU0 00  | GU0 39  | FX1 00 0001one | GX2 49 0002two zzzz | GC0 42 0002 | FC0 00 0001 
+      GI0 39  | GC0 42  | FI0 00  | FC0 00 
+## rel fixed-varying ISO:1985 FC GC
+   run-main 
+      FU0 00  | GU0 00  | FX1 00 0001one | GX2 00 0002two zzzz | FC0 00 0001 | GC0 00 0002 
+      GI0 00  | GC0 00  | FI0 39  | FC0 42 
+   java-branch 
+      FU0 00  | GU0 00  | FX1 00 0001one | GX2 00 0002two zzzz rc=3 v-rel-fixed-varying-ISO/s/OPS.cbl:29:20: count is negative: -4 
+      GI0 00  | GC0 00  | FI0 39  | FC0 42 
+   java-rule 
+      FU0 00  | GU0 39  | FX1 00 0001one | GX2 49 0002two zzzz | FC0 00 0001 | GC0 42 0002 
+      GI0 39  | GC0 42  | FI0 00  | FC0 00 
+## rel fixed-varying ISO:1985 both read
+   run-main 
+      FI0 00  | GI0 00  | GN0 00 0001old | GN0 00 0002old | FN0 00 0001old | GC0 00 0002 | FC0 00 0001
+   java-branch 
+      FI0 00  | GI0 00  | GN0 00 0001old | GN0 00 0002old | FN0 00 0001old | GC0 00 0002 | FC0 00 0001
+   java-rule 
+      FI0 00  | GI0 39  | GN0 47  | GN0 47  | FN0 00 0001old | GC0 42  | FC0 00 0001
+## rel fixed-varying ISO:1985 G made it
+   run-main 
+      FI0 39  | GI0 00  | FN0 47  | FN0 47  | FC0 42  | GC0 00  
+      GI0 00  | FI0 00  | FC0 00  | GC0 00 
+   java-branch 
+      FI0 39  | GI0 00  | FN0 47  | FN0 47  | FC0 42  | GC0 00  
+      GI0 00  | FI0 00  | FC0 00  | GC0 00 
+   java-rule 
+      FI0 39  | GI0 00  | FN0 47  | FN0 47  | FC0 42  | GC0 00  
+      GI0 00  | FI0 39  | FC0 42  | GC0 00 
+## rel same-length-varying GC GC FC
+   run-main 
+      FU0 00  | GU0 00  | FX1 00 0001one | GX2 00 0002two zzzz | GC0 00 0002 | FC0 00 0001 
+      GI0 00  | GC0 00  | FI0 00  | FC0 00 
+   java-branch 
+      FU0 00  | GU0 00  | FX1 00 0001one | GX2 00 0002two zzzz | GC0 00 0002 | FC0 00 0001 
+      GI0 00  | GC0 00  | FI0 00  | FC0 00 
+   java-rule 
+      FU0 00  | GU0 00  | FX1 00 0001one | GX2 00 0002two zzzz | GC0 00 0002 | FC0 00 0001 
+      GI0 00  | GC0 00  | FI0 00  | FC0 00 
+## rel same-length-varying GC FC GC
+   run-main 
+      FU0 00  | GU0 00  | FX1 00 0001one | GX2 00 0002two zzzz | FC0 00 0001 | GC0 00 0002 
+      GI0 00  | GC0 00  | FI0 00  | FC0 00 
+   java-branch 
+      FU0 00  | GU0 00  | FX1 00 0001one | GX2 00 0002two zzzz | FC0 00 0001 | GC0 00 0002 
+      GI0 00  | GC0 00  | FI0 00  | FC0 00 
+   java-rule 
+      FU0 00  | GU0 00  | FX1 00 0001one | GX2 00 0002two zzzz | FC0 00 0001 | GC0 00 0002 
+      GI0 00  | GC0 00  | FI0 00  | FC0 00 
+## rel same-length-varying GC both read
+   run-main 
+      FI0 00  | GI0 00  | GN0 00 0001old | GN0 00 0002old | FN0 00 0001old | GC0 00 0002 | FC0 00 0001
+   java-branch 
+      FI0 00  | GI0 00  | GN0 00 0001old | GN0 00 0002old | FN0 00 0001old | GC0 00 0002 | FC0 00 0001
+   java-rule 
+      FI0 00  | GI0 00  | GN0 00 0001old | GN0 00 0002old | FN0 00 0001old | GC0 00 0002 | FC0 00 0001
+## rel same-length-varying GC G made it
+   run-main 
+      FI0 00  | GI0 00  | FN0 00 0001two zzzz | FN0 00 0002two zzzz | FC0 00 0002 | GC0 00  
+      GI0 00  | FI0 00  | FC0 00  | GC0 00 
+   java-branch 
+      FI0 00  | GI0 00  | FN0 00 0001two zzzz | FN0 00 0002two zzzz | FC0 00 0002 | GC0 00  
+      GI0 00  | FI0 00  | FC0 00  | GC0 00 
+   java-rule 
+      FI0 00  | GI0 00  | FN0 00 0001two zzzz | FN0 00 0002two zzzz | FC0 00 0002 | GC0 00  
+      GI0 00  | FI0 00  | FC0 00  | GC0 00 
+## rel same-length-varying IBM:6.4 GC FC
+   run-main 
+      FU0 00  | GU0 00  | FX1 00 0001one | GX2 00 0002two zzzz | GC0 00 0002 | FC0 00 0001 
+      GI0 00  | GC0 00  | FI0 00  | FC0 00 
+   java-branch 
+      FU0 00  | GU0 00  | FX1 00 0001one | GX2 00 0002two zzzz | GC0 00 0002 | FC0 00 0001 
+      GI0 00  | GC0 00  | FI0 00  | FC0 00 
+   java-rule 
+      FU0 00  | GU0 00  | FX1 00 0001one | GX2 00 0002two zzzz | GC0 00 0002 | FC0 00 0001 
+      GI0 00  | GC0 00  | FI0 00  | FC0 00 
+## rel same-length-varying IBM:6.4 FC GC
+   run-main 
+      FU0 00  | GU0 00  | FX1 00 0001one | GX2 00 0002two zzzz | FC0 00 0001 | GC0 00 0002 
+      GI0 00  | GC0 00  | FI0 00  | FC0 00 
+   java-branch 
+      FU0 00  | GU0 00  | FX1 00 0001one | GX2 00 0002two zzzz | FC0 00 0001 | GC0 00 0002 
+      GI0 00  | GC0 00  | FI0 00  | FC0 00 
+   java-rule 
+      FU0 00  | GU0 00  | FX1 00 0001one | GX2 00 0002two zzzz | FC0 00 0001 | GC0 00 0002 
+      GI0 00  | GC0 00  | FI0 00  | FC0 00 
+## rel same-length-varying IBM:6.4 both read
+   run-main 
+      FI0 00  | GI0 00  | GN0 00 0001old | GN0 00 0002old | FN0 00 0001old | GC0 00 0002 | FC0 00 0001
+   java-branch 
+      FI0 00  | GI0 00  | GN0 00 0001old | GN0 00 0002old | FN0 00 0001old | GC0 00 0002 | FC0 00 0001
+   java-rule 
+      FI0 00  | GI0 00  | GN0 00 0001old | GN0 00 0002old | FN0 00 0001old | GC0 00 0002 | FC0 00 0001
+## rel same-length-varying IBM:6.4 G made it
+   run-main 
+      FI0 00  | GI0 00  | FN0 00 0001two zzzz | FN0 00 0002two zzzz | FC0 00 0002 | GC0 00  
+      GI0 00  | FI0 00  | FC0 00  | GC0 00 
+   java-branch 
+      FI0 00  | GI0 00  | FN0 00 0001two zzzz | FN0 00 0002two zzzz | FC0 00 0002 | GC0 00  
+      GI0 00  | FI0 00  | FC0 00  | GC0 00 
+   java-rule 
+      FI0 00  | GI0 00  | FN0 00 0001two zzzz | FN0 00 0002two zzzz | FC0 00 0002 | GC0 00  
+      GI0 00  | FI0 00  | FC0 00  | GC0 00 
+## rel same-length-varying ISO:1985 GC FC
+   run-main 
+      FU0 00  | GU0 00  | FX1 00 0001one | GX2 00 0002two zzzz | GC0 00 0002 | FC0 00 0001 
+      GI0 00  | GC0 00  | FI0 00  | FC0 00 
+   java-branch 
+      FU0 00  | GU0 00  | FX1 00 0001one | GX2 00 0002two zzzz | GC0 00 0002 | FC0 00 0001 
+      GI0 00  | GC0 00  | FI0 00  | FC0 00 
+   java-rule 
+      FU0 00  | GU0 00  | FX1 00 0001one | GX2 00 0002two zzzz | GC0 00 0002 | FC0 00 0001 
+      GI0 00  | GC0 00  | FI0 00  | FC0 00 
+## rel same-length-varying ISO:1985 FC GC
+   run-main 
+      FU0 00  | GU0 00  | FX1 00 0001one | GX2 00 0002two zzzz | FC0 00 0001 | GC0 00 0002 
+      GI0 00  | GC0 00  | FI0 00  | FC0 00 
+   java-branch 
+      FU0 00  | GU0 00  | FX1 00 0001one | GX2 00 0002two zzzz | FC0 00 0001 | GC0 00 0002 
+      GI0 00  | GC0 00  | FI0 00  | FC0 00 
+   java-rule 
+      FU0 00  | GU0 00  | FX1 00 0001one | GX2 00 0002two zzzz | FC0 00 0001 | GC0 00 0002 
+      GI0 00  | GC0 00  | FI0 00  | FC0 00 
+## rel same-length-varying ISO:1985 both read
+   run-main 
+      FI0 00  | GI0 00  | GN0 00 0001old | GN0 00 0002old | FN0 00 0001old | GC0 00 0002 | FC0 00 0001
+   java-branch 
+      FI0 00  | GI0 00  | GN0 00 0001old | GN0 00 0002old | FN0 00 0001old | GC0 00 0002 | FC0 00 0001
+   java-rule 
+      FI0 00  | GI0 00  | GN0 00 0001old | GN0 00 0002old | FN0 00 0001old | GC0 00 0002 | FC0 00 0001
+## rel same-length-varying ISO:1985 G made it
+   run-main 
+      FI0 00  | GI0 00  | FN0 00 0001two zzzz | FN0 00 0002two zzzz | FC0 00 0002 | GC0 00  
+      GI0 00  | FI0 00  | FC0 00  | GC0 00 
+   java-branch 
+      FI0 00  | GI0 00  | FN0 00 0001two zzzz | FN0 00 0002two zzzz | FC0 00 0002 | GC0 00  
+      GI0 00  | FI0 00  | FC0 00  | GC0 00 
+   java-rule 
+      FI0 00  | GI0 00  | FN0 00 0001two zzzz | FN0 00 0002two zzzz | FC0 00 0002 | GC0 00  
+      GI0 00  | FI0 00  | FC0 00  | GC0 00 

@@ -261,7 +261,7 @@ warning: SET ... TO ENTRY "SQLPRC", a routine of the run-time system, which no p
 | `SQLADR`、`SQLPRC` 等 SQLLIB 例程 | Pro\*COBOL 程序：`--sql oracle` | 是 | 是 | 是 |
 | `CBLTDLI`、`AIBTDLI` | 输入描述中的 [`ims`](input/README.md#ims) | 是 | 是 | 否 |
 | `MQCONN` 等 MQI 调用 | 输入描述中的 [`[mq]`](../execution/communication.md#ibm-mq-the-mode-ibm-mq)，以及队列管理器 | 是 | 是 | 否 |
-| `CBLDCRPC` 等 OpenTP1 例程 | 输入描述中的 [`[opentp1]`](input/README.md#opentp1) | 是 | 否 | 否 |
+| `CBLDCRPC` 等 OpenTP1 例程 | 输入描述中的 [`[opentp1]`](input/README.md#opentp1)（编译后的程序仅限单进程部分） | 是 | 是 | 否 |
 | `MFU_ASSERT_FAIL` 等单元测试例程 | [`cobaltite test`](../execution/mfunit.md) 的测试用例 | `test` | `test --compiled` | `test --java` |
 
 有些例程用名字 `CALL` 时也会被拒绝，例如 `MQSUB`、`CBLDCADT` 和 `MFU_GET_FILE`。对它们只有其他办法有效。
@@ -269,7 +269,7 @@ warning: SET ... TO ENTRY "SQLPRC", a routine of the run-time system, which no p
 <a id="address-of-program"></a>
 ## ADDRESS OF PROGRAM
 
-**在 Micro Focus 中，`ADDRESS OF PROGRAM` 给出该名字的独立程序的地址；没有这样的程序时为 `NULL`**（HRLHLHCLANU045F012），从级别 12 开始（Net Express 4.0、Server Express 4.0）。它可以用作 `SET` 的值，也可以用在带 `=` 和 `NOT =` 的条件中。`ADDRESS.cbl`：
+**在 Micro Focus 中，`ADDRESS OF PROGRAM` 给出该名字的独立程序的地址；没有这样的程序时为 `NULL`**（HRLHLHCLANU045F012），从级别 12 开始（Net Express 4.0、Server Express 4.0）。它可以用作 `SET` 的值，用在带 `=` 和 `NOT =` 的条件中，也可作 `EVALUATE` 的主体或写在 `WHEN` 之后，以及 `INITIALIZE … REPLACING PROGRAM-POINTER` 的 `BY` 之后。`ADDRESS.cbl`：
 
 ```cobol
        IDENTIFICATION DIVISION.
@@ -306,7 +306,7 @@ warning: ADDRESS OF PROGRAM N: no separate program "RATE" was given, so its valu
 - **对该程序执行 `CANCEL` 之后**，对指针的 `CALL` 会停止运行（HRLHLHPDF804）。请重新设置指针。
 - **名字的大小写**与 `SET … TO ENTRY` 相同：使用 `CASE` 时见[小写字母](#small-letters-with-case)；使用 `FOLD-CALL-NAME"LOWER"` 时，名字写成小写。
 - **例程：** 库例程或运行时系统的例程（例如 `MQCONN`）会使运行在该处停止：在 Cobaltite 中，指针不能调用它。
-- **尚不支持，在运行之前拒绝：** 作为 `CALL` 或 `INVOKE` 的实参、在 `GIVING` 之后、在 `EVALUATE P WHEN` 中、使用程序原型，以及使用国家文字或国家数据项（例如带 `NSYMBOL"NATIONAL"` 的 `N"S"`）。在 Java 中还包括条件里名字在数据项中的情况；请先用 `SET` 把地址放进指针。
+- **尚不支持，在运行之前拒绝：** 作为 `CALL` 或 `INVOKE` 的实参、在 `GIVING` 之后、使用程序原型，以及使用国家文字或国家数据项（例如带 `NSYMBOL"NATIONAL"` 的 `N"S"`）。在 Java 中还包括条件里名字在数据项中的情况；请先用 `SET` 把地址放进指针。
 
 <a id="small-letters-with-case"></a>
 ## 使用 CASE 时的小写字母

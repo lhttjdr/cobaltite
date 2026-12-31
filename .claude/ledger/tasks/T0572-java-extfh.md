@@ -12,6 +12,8 @@ worktree:
 branch:
 depends: T0461
 claims: research first; code later in crates/cobaltite-java/src/CobolFile.java (HRFLRHEXFH29 refusal)
+kind: code
+phases: [study, design, code, unit]
 ---
 
 ## Brief

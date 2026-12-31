@@ -2,17 +2,21 @@
 id: T1253
 title: "GnuCOBOL: PIC X(n) COMP-5 is a number (cobc adds the pair of CORRESPONDING); we skip it"
 short: "GnuCOBOL：PIC X(n) COMP-5 按数字处理"
-state: doing
+batch: 307
+state: merge-queue
 priority: medium
 size: S
 estimate_h: 2
+sprint: 306
+from_sprint: 304
 depends: [T1143, T1270]
 branch: t1256-usage
 claims: []
-batch: 304
 actual_min: 298
 progress: 100
-updated: 2026-12-31 13:05
+updated: 2026-12-31 14:32
+kind: code
+phases: [study, design, code, unit]
 ---
 
 ## Brief
@@ -42,3 +46,5 @@ From the code review of T1143. Ask every statement that takes a number, not only
 ## Result
 Code complete for T1253; review 2 fixes done. Affected: guide other-results section and rows; refusals now stop programs with COMP-5 where characters asked; MAX/MIN with characters now run comparing m digits; level 88 stays characters in all statements.
 - 2026-12-31 13:05 runtime-engineer: return 3 fixes committed 82fdaadc8: zh/ja tab bullets restored after code block and blank line after CONVERT fence (en/zh/ja same); refusal sentence qualified; GCX-090 second/091/092 blocks, rows 090-093 corrected, design MAX/MIN item result qualified; selfcheck refusal/MAX rows fixed; 59 blocks + gc_add + docs green locally; precheck f1930cc84 on f41bbee43 ok 807 s; gate resubmitted.
+- 2026-12-31 14:29 runtime-engineer: T1253 unit loop on 82fdaadc8 in pool: gc_comp5_characters 6 passed (59 blocks), gc_add_below_zero 3 passed (107 rows sync/20 selected), golden full 3 (1/510/459), rules 46, docs 11, types 30, probes 2, gnucobol literals 1, sql arithmetic 1. Full precheck against main: commit/text/check/clippy/rules/results ok, tests FAILED only in 6 cobaltite-java targets on base warning Cobol.java:307 (side-t1221 Left.append, unused try resource lock -Werror; precheck-main.log), not T1253. Logs tests.log/suites.log/unit.log/precheck.log/precheck-main.log in selfcheck/T1253-logs; unit gate submitted. Open: base Java warning/review decision.
+- 2026-12-31 14:32 pm: T1253 unit PASSED (82fdaadc8); ready to merge into next after sprint 306 push (shares branch t1256-usage with T1270).

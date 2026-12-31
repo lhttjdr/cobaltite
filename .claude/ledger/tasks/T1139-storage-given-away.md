@@ -9,6 +9,7 @@ estimate_h: 6
 owner: runtime-engineer
 worktree: /home/demo/Workspaces/koopa-rs-t1139
 branch: t1139
+sprint: 306
 depends: [T1017, T1268]
 claims: []
 progress: 32
@@ -16,6 +17,9 @@ actual_min: 38
 commits: [6f592a8d1, 06c392011, 706362118]
 started: 2026-12-31 08:09
 updated: 2026-12-31 13:05
+parent: T1017
+kind: code
+phases: [study, design, code, unit]
 ---
 
 ## Brief

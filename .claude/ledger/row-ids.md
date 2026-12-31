@@ -265,3 +265,13 @@
 | PHV | 443 to 460 | T1277 |
 | DFL | 1080 to 1100 | T1262 |
 | CALLS | 1870 to 1900 | T1140 |
+| CALLS | 1901 to 1903 | delivery 306, messages of CHAIN USING |
+| UKC | 135 to 180 | T1232 |
+| MLB | 081 to 090 | T1285 |
+| UKC | 181 to 200 | T1295 |
+| STR | 331 to 350 | T1178 |
+| EXS | 001 to 060 | T1279 |
+| MDR | 660 to 699 | T1280 |
+| STR | 351 to 356 | T1178 |
+| FILES | 1360 to 1380 | T1298 |
+| FML | 148 | T1298 |

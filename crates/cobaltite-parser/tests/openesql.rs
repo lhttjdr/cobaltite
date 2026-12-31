@@ -192,6 +192,23 @@ fn statements_of_openesql() {
         ("FOR :N EXECSP P :A OUTPUT WITH RECOMPILE", "execspStatement"),
         // The words of CALL behind each parameter (dbesql.htm of Net Express 5.1, "Stored Procedures").
         ("EXECSP P :A IN, :B INPUT, :C:CI INOUT, :D OUT, :E OUTPUT", "execspStatement"),
+        // "A comma separated list, optionally enclosed in parentheses" (dbesql.htm of Net Express 5.1), for both statements; rows OES-095
+        // to OES-098.
+        ("EXECSP P (:A IN, :B OUT)", "execspStatement"),
+        ("EXECSP P(K = :A) WITH RECOMPILE", "execspStatement"),
+        ("EXECSP P ()", "execspStatement"),
+        ("EXECSP P (:A), :B", "execspStatement"),
+        ("EXECSP P (1 + 2) * 3", "execspStatement"),
+        ("DECLARE C1 CURSOR FOR EXECSP P (:A INOUT, :B)", "declareCursorStatement"),
+        ("CALL P :A IN, :B INPUT, :C:CI INOUT, :D OUT, :E OUTPUT", "callStatement"),
+        ("CALL P K = :A, 'x', 5", "callStatement"),
+        ("CALL P CURSOR", "callStatement"),
+        ("CALL P :A, CURSOR", "callStatement"),
+        // Rows OES-097, OES-107 and OES-108: the same look as EXECSP, and CALL with INTO.
+        ("CALL P (:A), :B", "callStatement"),
+        ("CALL P (1 + 2) * 3", "callStatement"),
+        ("CALL P (:N) INTO :R", "callStatement"),
+        ("DECLARE C1 CURSOR FOR CALL P :A INOUT, :B", "declareCursorStatement"),
         ("EXECSP :R = P K = :A INOUT, :B IN WITH RECOMPILE", "execspStatement"),
         ("DECLARE C1 CURSOR FOR EXECSP P :A INOUT, :B", "declareCursorStatement"),
         // EXECUTE, EXECUTE IMMEDIATE

@@ -8,6 +8,7 @@ branch: t1187-graph
 batch: 305
 size: M
 estimate_h: 3
+parent: T1187
 depends: [T1187]
 claims: []
 actual_min: 108
