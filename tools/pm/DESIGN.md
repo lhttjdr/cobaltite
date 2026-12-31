@@ -124,7 +124,7 @@ The PM, the WBS planner and the human are not bound to one task.
 | --- | --- | --- | --- |
 | Finished | In review, or passed | Normal: it did its work and can be asked again | 等审查 or 空闲 |
 | Finished | In work or returned | It stopped before the hand-over, or the return has not been sent to it | `LOST`, `RETURNED` |
-| Not finished, quiet for 30 minutes | In work | It waits for a long command, or its session was killed. A test run of its task that waits or runs (6.3) tells that it waits | quiet; `STALE` after 120 minutes without such a run |
+| Not finished, quiet for 30 minutes | In work | It waits for a long command, or its session was killed. From slice 2b on a test run of its task that waits or runs (6.3) tells that it waits | quiet; `STALE` after 120 minutes, from slice 2b on only without such a run |
 | No agent linked 10 minutes after the dispatch | In work | The PM did not start it | `LOST` |
 
 So an ended agent does not end the run: the run stays open while the assignment lasts, and the token still holds when the agent is asked again. A session left open is closed at the last activity, never at the time somebody noticed.
@@ -158,6 +158,8 @@ The instructions of the role come from the agent file, which Claude Code loads b
 - The server answers only to `Host: 127.0.0.1` or `localhost`, and other pages in the browser cannot send the header `X-PM-Request`.
 
 **What this does not protect**: any program under this account can register as the PM, or send what the page sends, and so act as the human; the rules stop mistakes, not intent.
+
+**Agents which test the screens** use a server of their own with test data (`pm-server --test-data`, port 8767, a database in a temporary folder), never the real one: whatever they click there would be an act of the human. The Playwright settings of `tools/pm/web` name only this port.
 
 ### 2.5 Joining and retiring
 
@@ -263,9 +265,9 @@ Times are UTC seconds, shown in the zone of the machine. `version` counts the ch
 | `finding` | id, class, place, what, page, wrong_result, from_task, for_coach, found_by, met, decision, why_wait, task, state | From `found.md` |
 | `question` | id, item, text, recommendation, asked_by, answer, told_by, at | Decisions waiting for the user |
 | `number_range` | area, from, to, task, note | From `row-ids.md`; two ranges of one area cannot overlap |
-| `test_run` | number, kind (run, seed, delivery), task or delivery, step, user, worktree, commit, uncommitted, command, wanted, machine, asked, began, ended, exit_code, others, cache_hits, cache_misses, moved_by | Each test request, from the reports of `pool-run.sh` and `pool-merge.sh` (6.3). Raw data, from slice 1 on |
-| `usage` | run, step, model, day, tokens in, out, cache_read, cache_write, tool_uses, from, to, complete | Raw counts of the use of AI (6.4), from slice 1 on |
-| `machine`, `machine_sample` | id, cores, up, down, end_due; at, processor, load, disk, memory | From `pool.sh list` and `pool-load.tsv`, from slice 1 on |
+| `test_run` | number, kind (run, seed, delivery), task or delivery, step, user, worktree, commit, uncommitted, command, wanted, machine, asked, began, ended, exit_code, others, cache_hits, cache_misses, moved_by | Each test request, from the reports of `pool-run.sh` and `pool-merge.sh` (6.3). Raw data. The table comes with slice 2b and is filled from the report files kept since slice 1 (6.3) |
+| `usage` | run, step, model, day, tokens in, out, cache_read, cache_write, tool_uses, from, to, complete | Raw counts of the use of AI. The table comes with slice 2b and is filled from the files kept since slice 1 (6.4) |
+| `machine`, `machine_sample` | id, cores, up, down, end_due; at, processor, load, disk, memory | From `pool.sh list` and `pool-load.tsv`, from slice 2b on |
 | `reservation` | delivery, count, from, minutes, user | For the full test |
 | `price` | what (model and kind of token, or size of machine), amount, currency, per, valid_from, entered_by, told | No price, no money |
 | `waiver` | item, rule, reason, user, at | An exemption from one rule |
@@ -362,9 +364,9 @@ Each refusal has a code, a message which says what to do, and a test. Codes are 
 | `user_retired` | A retired user is assigned, or one with an assignment is retired | `java-c is retired.` / `java-c has T1207.3: withdraw it first.` |
 | `bad_transition` | The state cannot follow | `T1213 is blocked: from there only doing, todo or dropped.` |
 | `reason_missing` | Blocked, dropped, returned, reopened or skipped without a reason | `Say why: --why "…".` |
-| `depends_open` | Dispatch while a `finish` dependency is open | `T1213 waits for T1196 (doing, 75 %).` |
+| `depends_open` | Dispatch of an author while a `finish` dependency is open. A reviewer may always be dispatched | `T1213 waits for T1196 (doing, 75 %).` |
 | `depends_circle` | A dependency or a parent closes a circle | `T0007 -> T0008 -> T0007 is a circle.` |
-| `claim_overlap` | Dispatch while a task in work claims the same path | `crates/cobaltite-java/** is claimed by T1207 (java-a). Wait for it, or: pm after T1213 T1207.` |
+| `claim_overlap` | Dispatch of an author to a step in `change_files` of the template, while a task in work claims the same path. A study or a design is never refused for it | `crates/cobaltite-java/** is claimed by T1207 (java-a). Wait for it, or: pm after T1213 T1207.` |
 | `claim_missing` | Dispatch of a step that changes files, and the task claims none | `T1213 claims no path: pm set T1213 claims=…` |
 | `estimate_missing` | Dispatch without an estimate, or above 12 hours without a cut | `T1156 has 25 h: cut it (pm new --parent T1156).` |
 | `step_order` | A step is begun or handed over before the one before it is done | `T1213.3 code cannot be submitted: design is in review.` |
@@ -424,7 +426,7 @@ A delivery is one joining of what is through, one full test and one push. It nev
 - **Open** (`pm delivery open`): takes the tasks in `merge-queue` which are joined into `next`, in the order of the points, and fixes the set. From here each task carries the mark `B307`. The hard stop is 5 hours later, unless the PM says 4 to 6.
 - **Steps**: integration cases and integration test, from the template `delivery` (section 5).
 - **Take a task out** (`pm delivery remove`): keeps red, cause and command in the task; its steps stay as they are, and the delivery goes on.
-- **Push** (`pm delivery push B307 --commit <sha>`): records the push which `merge-tester` made. Its tasks become `done`, in the sprint that runs at that moment.
+- **Push** (`pm delivery push B307 --commit <sha>`): records the push which `merge-tester` made, after `pm check B307 --push` ended with 0. Its tasks become `done`, in the sprint that runs at that moment.
 - **Give up**: with a reason; all tasks lose the mark and stay in `merge-queue`.
 
 | Rule | Here |
@@ -634,7 +636,7 @@ The service records, computes and warns. It starts no agent and no machine, move
 
 **The raw estimate is kept.** Today only the corrected figure is stored and compared with the actual time. A factor computed from corrected figures moves towards 1 and undoes itself. Imported tasks have no raw figure; their stored one is used until 10 new tasks of that kind have ended, and the screen says so.
 
-**Wake list**, one line each, the most urgent first:
+**Wake list**, one line each, the most urgent first. Slice 1 has `BLOCKED`, `LOST`, `STALE`, `NOBODY`, `REVIEW`, `RETURNED`, `CAUSE`, `CLOSE`, `JOIN`, `BOX`, the two about the service (`FOREIGN`, `BACKUP`), and three counts: tasks in work, tasks through and not pushed, steps waiting for a review. The others come with the slice of their subject (section 13):
 
 | Kind | When |
 | --- | --- |
@@ -652,12 +654,12 @@ The service records, computes and warns. It starts no agent and no machine, move
 | `GOAL`, `RETRO`, `PROPOSAL` | The running sprint has no goal; the retrospective of the last one is missing; no proposal is taken up, or one is due for its check |
 | `MACHINE`, `COST` | The warnings of 6.3 and 6.4 |
 | `ANSWER`, `MENTION` | The user answered a question; a comment names the PM, or an agent that has not read it |
-| `FOREIGN`, `BACKUP` | An exported file was changed by hand (11.7); a backup failed |
+| `FOREIGN`, `BACKUP` | An exported file was changed by hand (11.5, 11.7); a backup failed. These two are about the service itself and stand above all others |
 | `DISPATCH` | The first 8 tasks which can start |
 
 ### 6.2 Work in progress
 
-These figures stand in `pm wake`, in `pm next`, in the answer of each dispatch and on the board. At the threshold they carry a warning. Nothing is refused because of them.
+These figures stand in `pm wake`, in `pm next`, in the answer of each dispatch and on the board. At the threshold they carry a warning. Nothing is refused because of them. Slice 1 has the first three as plain counts, the warnings come with slice 2a, those about tests with 2b.
 
 | Figure | Warning at | It says |
 | --- | --- | --- |
@@ -677,6 +679,8 @@ On the day of the count: 38 tasks in work, 17 through and not pushed.
 1. The script writes one small file for each event into `~/.cobaltite/pm/spool`, under a new name, complete at once.
 2. The server takes the files up within a second, in their order, and records them as the user `pool`. Files written while it was away are taken up at its start.
 3. So a test never waits for the service, needs no token and loses no record.
+
+The scripts write these files from slice 1 on. Until slice 2b nobody takes them up: they lie in the folder, and 2b reads them all into the database.
 
 | Event | Reported |
 | --- | --- |
@@ -737,7 +741,7 @@ Equal parts are a rule, not a measurement: what a run used of the processor is n
 | Which step | By the time of each answer and the assignment the run had then. A run asked again after a return is thereby split correctly |
 | The PM's own session | `pm hello` tells its session id. Its tokens are "PM" of the day and the running sprint, not laid on tasks. Those of the coach are the sprint's in the same way |
 
-- Read every minute for active runs and once more when the agent ended, because transcripts are deleted after a time.
+- **Saved from slice 1 on, before transcripts are deleted**: the small script `tools/pm/recorders/usage.py` runs every 15 minutes beside `pm wake`. For each agent it keeps one file in `~/.cobaltite/pm/usage`, with one line for each answer: time, message id, model, the four counts, tool uses. No text of a transcript is copied. Slice 2b reads these files into the database and goes on from there itself.
 - The form of a transcript is not a documented interface. What cannot be read is "unknown" and a warning, never 0.
 - **Tokens are kept as counts.** Money is shown only for models for which somebody entered a price (`pm price`, with the date from which it holds); without one the screen shows tokens. Nothing is assumed about a subscription.
 
@@ -864,7 +868,7 @@ PUT /api/items/T1213/sections/result
 
 ### 7.3 Errors
 
-The body is always `{error, message, details, change}`. `error` is a code of section 4.2. The message is written for an agent: what is wrong and what to do.
+The body is always `{error, message, details, change}`. `error` is a code of section 4.3. The message is written for an agent: what is wrong and what to do.
 
 | Status | When |
 | --- | --- |
@@ -873,7 +877,7 @@ The body is always `{error, message, details, change}`. `error` is a code of sec
 | 404 | No such item |
 | 409 | A conflict with the present state: transitions, order, versions, claims, busy users, taken steps |
 | 422 | Something is missing in the content: reasons, checks, estimates |
-| 423 | The server is in mirror mode (11.3) |
+| 423 | The server is in mirror mode (11.4) |
 | 500 | A defect; the text is in the server log, nothing was changed |
 
 ### 7.4 Many agents at once
@@ -905,6 +909,8 @@ data: {"item":"T1213.3","task":"T1213","verb":"dispatch","by":"pm","user":"runti
 - Agents do not listen; they ask.
 
 ## 8. Command line
+
+This is the whole; which commands slice 1 has stands in section 13.
 
 `pm` is a small Rust program which calls the API. Agents call it by its absolute path, `/home/demo/Workspaces/koopa-rs/tools/pm/pm`, from every worktree.
 
@@ -971,10 +977,11 @@ When each one goes: 11.6.
 | `gate.py submit/pass/return T#### <loop> <who> "…"` | `pm submit/pass/return`; who and which step come from the token |
 | `gate.py proof` | `pm submit --try` |
 | `gate.py list [batch]` | `pm next [B###]` |
-| `gate.py check`, `gate.py push` | `pm check B### [--push]`, exit code as today |
+| `gate.py check`, `gate.py push` | `pm check B### [--push]`, exit code as today. With `--push` it tests, **before** `git push`, everything for which `pm delivery push` can refuse afterwards: steps, points to confirm, open parts, from slice 3 on findings; `--confirm` is given here |
 | `gate.py json` | `GET /api/items` |
 | `new-task.py`, `new-task.sh` | `pm new` |
-| `wake.py`, `batch-check.py` | `pm wake` |
+| `wake.py` | `pm wake` |
+| `batch-check.py` | `pm wake`, from slice 2a on |
 | `review.py` | `pm pass`, `pm return`: the reviewer enters the report itself. Its lines for `cases.md` stay an edit of that file |
 | `wbs.py`, `wbs.md`, `wbs-nodes.tsv`, `wbs-tasks.md` | `pm tree`, screen WBS. The dictionary and the plan of `wbs.md` become the texts of the groups |
 | `score.py`, `scores.tsv` | `pm next --points`, `pm mark` |
@@ -1283,14 +1290,15 @@ Counted on 2026-12-31 about 15:00. The import counts both sides again each time 
 | `batches.tsv`; field `batch` | 925; 270 | `delivery`, `delivery_task`: the batches up to 306 are **deliveries, not sprints** |
 | Fields `sprint: 306`, `from_sprint: 303`, `304` | 42; 14 | The same: meant for delivery 306, taken out of 303 or 304 |
 | Fields `sprint`, `from_sprint` with a date | From 2027-01-01 on | `sprint`, `sprint_task`. There is no sprint before that day |
-| `burn.tsv` | 144 | `snapshot` |
-| `row-ids.md` | 267 | `number_range` |
-| `found.md` | 125 | `finding` |
-| `wbs.md` | the groups A to K and below, the gaps | `item` of kind group; a gap becomes a task in `todo` without estimate |
+| `burn.tsv` | 144 | `snapshot`, with slice 5 |
+| `row-ids.md` | 267 | `number_range`, with slice 4. Until then the PM keeps the file as today |
+| `found.md` | 125 | `finding`, with slice 3. Until then the PM keeps the file as today |
+| `wbs.md` | the groups A to K and below, the gaps | `item` of kind group, with slice 4; a gap becomes a task in `todo` without estimate. Until then `wbs.md` is kept as today. The parent of a task is imported at once |
 | `estimates.md`, table History | 418 | compared with the tasks; not stored a second time |
 | History of git, lines `+state:` | 4,723 | `change`: when each task was begun and closed |
-| Transcripts still on the disk whose agent id stands in `gates.tsv` | counted at the import | `usage` of the former user, by task |
-| `board.md`, section of decisions; goals of sprints; proposals of the coach | read by the PM | `question`, `sprint`, `proposal` |
+| Transcripts still on the disk whose agent id stands in `gates.tsv` | counted at the import | saved by the recorder (6.4) from its first day on; `usage` with slice 2b |
+| Goals of sprints | entered by the PM | `sprint` |
+| `board.md`, section of decisions; proposals of the coach | read by the PM | `question`, `proposal`, with slice 3 |
 
 Fields of the task files without a field of the same name here:
 
@@ -1319,8 +1327,9 @@ A name in `gates.tsv` is no person: `runtime-engineer` stands at several open ta
 
 1. The import makes a former user for each name **within one task**, such as `runtime-engineer@T1213`. This is what `gate.py` compares today, so "not the own work" gives the same answers. Former users are retired from the start.
 2. `pm switch --map` writes a table with one line for each step of each open task that was begun: task, step, duty, old name, agent id if the name is one, state, new user (empty). It has also the tasks in work whose **next step has no gate line** (15 of 25 on this day); there the old name is empty.
-3. The PM fills the last column: a user of the new team, `nobody` (the step waits for a dispatch), or `former` (the agent is gone and only its past duty counts).
-4. The switch refuses to go on while a line of a task in work is empty, or while one user has two tasks at work.
+3. For each task in `merge-queue` the table asks for `joined_commit`, the commit by which it was joined into `next`: no file of the ledger has it, and without it no delivery takes the task (`not_through`). Empty means: not joined yet.
+4. The PM fills the column of the user: a user of the new team, `nobody` (the step waits for a dispatch), or `former` (the agent is gone and only its past duty counts).
+5. The switch refuses to go on while a line of a task in work is empty, while one user has two tasks at work, or while a commit named in the table is not in `next`.
 
 Figures of the past are by role; the record of single users begins with the switch.
 
@@ -1341,7 +1350,7 @@ Nothing is dropped and nothing is guessed: the old text stays in `import_file`, 
 | Time lines in another form | 121 of 3,445 | Entry, not a session: no minutes are made up |
 | `actual_min` is not the sum of its sessions | 344 of 994 | `actual_min` counts; the sessions are kept beside it, the task is marked |
 | Session left open in a closed task | T0722, T0941 | Closed at the last log line |
-| Ranges in `row-ids.md` which overlap | 28 pairs, 18 of them of different tasks | Kept as they are and listed for the PM. `range_overlap` holds for new ranges only |
+| Ranges in `row-ids.md` which overlap | 28 pairs, 18 of them of different tasks | With slice 4. Kept as they are and listed for the PM. `range_overlap` holds for new ranges only |
 | Field twice, line without a field | T0103, T0461 | Last value counts; the line becomes a comment |
 | File which is not UTF-8 | `T0384-afc.out` | Kept as bytes |
 | Gate lines out of order in time | 9 | Order of the file counts, as in `gate.py` |
@@ -1353,14 +1362,14 @@ The database is filled again and again while the files still rule, so that the l
 
 | | Belongs to | In mirror mode |
 | --- | --- | --- |
-| Tasks, steps, reviews, sprints, deliveries, marks, findings, ranges, their history | The files | Each pass rebuilds these tables whole, in one transaction, within a minute after a file changed. A request to change them is refused (`423`) |
-| Roles, users of the new team, mapping (11.2), settings, prices, templates, goals, proposals | The service | May be changed; no pass touches them |
-| Test runs, measurements of machines, tokens by agent id | The service | Recorded from the first day of the mirror on: they cannot be made up later |
+| Tasks, steps, reviews, the tasks of sprints and deliveries, marks, their history | The files | Each pass rebuilds these tables whole, in one transaction, within a minute after a file changed. A request to change them is refused (`423`) |
+| Roles, users of the new team, mapping (11.2), settings, templates; **goal and result of a sprint** | The service | May be changed; no pass touches them. A pass adds a sprint whose date it finds in the files, and never writes over or deletes one that has a goal |
+| Reports of test runs, tokens for each agent | Two folders outside of the database (6.3, 6.4) | Written from slice 1 on, not touched by a pass: they cannot be made up later |
 | `import_key`: source, key of the row, id | The service | Kept, so that an id stays the same from pass to pass |
 
-- Keys: a finding by date, place and the first words of its text; a group by its number in `wbs.md` (`B.1` is always `G-B.1`); a step by task and name; a task and a delivery by their number, a sprint by its date.
-- A finding whose text was changed so much that the key is another gets a new `F####`. Therefore these numbers are used in texts only after the switch.
-- Test runs, tokens, goals and proposals name their task or sprint by its id, so a rebuilt one finds them again.
+- Keys: a step by task and name; a task and a delivery by their number, a sprint by its date.
+- Goals name their sprint by its date, so a rebuilt list of tasks finds it again.
+- Findings, groups and ranges have no mirror. Each is imported once, in its slice, and from then on the file is an export: a finding gets its `F####` in the order of the file, a group its number in `wbs.md` (`B.1` is `G-B.1`).
 
 ### 11.5 The switch
 
@@ -1369,15 +1378,15 @@ The database is filled again and again while the files still rule, so that the l
 3. **Prepare**: changed texts of the skills, agent files, rules and the ledger README on a branch; the team and the mapping.
 4. **The moment**: directly after a delivery was pushed, when the fewest are at work. The PM gives out nothing new.
 5. `pm switch` does, in this order:
-   1. takes the write permission from the ledger files **and from their folders** (`.claude/ledger`, `tasks`, `tasks/done`). The files alone are not enough: `sed -i` and `os.replace` change a read-only file, because they put a new one in its place; with a read-only folder they fail;
+   1. takes the write permission from `tasks/` and `tasks/done/`, **folders and files**. The files alone are not enough: `sed -i` and `os.replace` change a read-only file, because they put a new one in its place; with a read-only folder they fail. The exported files of the top folder (`gates.tsv`, `returns.tsv`, `scores.tsv`) become read-only, **the top folder itself stays writable**: with a read-only folder a `git merge` which changes a tracked file there, such as `README.md`, stops half done (`unable to unlink old README.md`);
    2. replaces the **writing** scripts (11.6) by one which names the new command and ends with 2;
    3. imports what changed since the last pass, twice, until the hashes of all files are the same before and after;
    4. compares the counts, and puts everything back as before if one differs;
    5. goes to live mode, writes the first export, and prints a token for each user who has a task.
 6. The PM sends each running agent its token and the path of `pm`, and merges the branch of step 3.
-7. **For 8 hours after it** the server compares the hashes of all exported files every minute, and later once an hour. A difference is `FOREIGN` in `pm wake`, with the lines. This finds what a program wrote which changed the permissions itself.
+7. **For 8 hours after it** the server compares the hashes of all exported files every minute, and later once an hour. A difference is `FOREIGN` in `pm wake`, with the lines. In `tasks/` this finds a program which changed the permissions itself. In the top folder it is the only protection against a program which replaces a file: **there a change is found, not refused**.
 
-An agent that still writes the old way gets an error with the new command, not silence. Steps 5.1 to 5.5 take minutes; no agent has to stop. `selfcheck/`, `studies/` and `it/` stay writable.
+An agent that still writes the old way gets an error with the new command, or, in the top folder, is found within a minute. Steps 5.1 to 5.5 take minutes; no agent has to stop. `selfcheck/`, `studies/`, `it/`, `README.md`, `found.md`, `row-ids.md` and `wbs.md` stay writable. A branch must not change files in `tasks/`, as today (rules for the ledger in git): its merge would stop there.
 
 ### 11.6 Which scripts go when
 
@@ -1386,9 +1395,12 @@ The present board reads the ledger through scripts, so these stay until the scre
 | Script | At the switch | Goes with |
 | --- | --- | --- |
 | `gate.py` `submit`, `pass`, `return` | refused, names `pm` | slice 1e |
-| `new-task.py`, `new-task.sh`, `review.py`, `wbs.py`, `batches.py` | refused, name `pm` | slice 1e |
+| `new-task.py`, `new-task.sh`, `review.py`, `batches.py` | refused, name `pm` | slice 1e |
+| `wbs.py`, with `wbs-tasks.md` and `wbs-nodes.tsv`, which it writes | stays, on the export | slice 4 |
 | `gate.py` `list`, `check`, `push`, `proof` | stay, on the export | slice 1e, when the skills name `pm` |
-| `wake.py`, `batch-check.py`, `progress.py` | stay | slice 1e: `pm wake`, `pm report` |
+| `wake.py` | stays | slice 1e: `pm wake` |
+| `batch-check.py` | stays | slice 2a |
+| `progress.py` | stays | slice 5: `pm report` |
 | `gate.py json`, `score.py` | stay; read by the board | slice 5 |
 | `burn.py` | stays; the board runs it. Its two files `burn.tsv` and `burn.svg` stay writable and are not exported until then | slice 5 |
 | `rebuild-board.js`, `network.js` | stay; the board runs them on a copy in `~/.cache` | slice 4 |
@@ -1397,26 +1409,34 @@ The present board reads the ledger through scripts, so these stay until the scre
 
 ### 11.7 Export
 
-- The server writes the ledger's own format back to `.claude/ledger`: task files, `gates.tsv`, `returns.tsv`, `scores.tsv`, `row-ids.md`, `found.md`, `wbs-nodes.tsv`; and new files in `pm/` for what the old format cannot hold: users, sprints with goals, deliveries, comments, questions, proposals, test runs, cost for each day. No token and no hash of one is among them.
+- The server writes the ledger's own format back to `.claude/ledger`: task files, `gates.tsv`, `returns.tsv`, `scores.tsv`; `found.md` from slice 3 on, `row-ids.md` and the tree of `wbs.md` from slice 4 on; and new files in `pm/` for what the old format cannot hold: users and their runs, sprints with goals, deliveries, comments, and with their slices questions, proposals, test runs, cost for each day. No token and no hash of one is among them.
 - The fields `batch`, `sprint` and `from_sprint` are written as the ledger README says today: the delivery, the date of the sprint, the date of the one before.
 - A task that is done is written as `merged`: `network.js`, `flow.py` and `gate.py list` do not know the word `done`.
-- It is written one minute after a change, only the files that differ. The server gives itself the write permission for that moment.
-- It is committed every hour with changes while the present board stands, because that board takes the times of the tasks from the commits; then once a day and at each push of a delivery. Only these paths, only on `main`, and not while a merge is going on there. It is pushed with the next delivery, as today.
+- It is written one minute after a change, only the files that differ. The server gives itself the write permission in `tasks/` for that moment.
+- It is committed every hour with changes while the present board stands, because that board takes the times of the tasks from the commits; then once a day and at each push of a delivery.
+- **The commits pause from the last join of a delivery, at the latest from its opening, until its push or until it is given up.** Otherwise `main` would move away from the tree that is tested, and could not be fast-forwarded. The files are written meanwhile; the first commit after the push has them.
+- Each commit has only these paths, only on `main`, and not while a merge is going on there. It is pushed with the next delivery, as today.
 - A file changed by hand is not overwritten until the PM has taken the change over or thrown it away.
 
 ### 11.8 Way back
 
-`pm switch --back` writes the full export, gives files and folders their write permission and puts the old scripts back from git. The work goes on with the files at once. What the old scripts do not know stays in the database and in `pm/`: runs, comments with their mentions, questions, versions of texts, test runs, cost. The way back is tried before the switch (section 12) and stays open until slice 4 is in use.
+`pm switch --back` writes the full export, gives files and folders their write permission and puts the old scripts back from git. The work goes on with the files at once. What the old scripts do not know stays in the database and in `pm/`: runs, versions of texts, and what later slices add. The way back is tried before the switch (section 12) and stays open until slice 4 is in use.
 
 ### 11.9 Backup
 
 | What | When | Kept |
 | --- | --- | --- |
 | `VACUUM INTO` a new file, a consistent copy of the running database ([sqlite.org](https://www.sqlite.org/lang_vacuum.html)) | Every hour with changes; before each change of the table structure | 48 hourly, 30 daily, in `~/.cobaltite/pm/backup` |
-| Copy in the private S3 bucket which holds the backup of `reference/`, under `pm/` | Daily | 30 days |
+| Copy in the private S3 bucket which holds the backup of `reference/`, under `pm/` | Daily, with the folders `spool` and `usage` | 30 days |
 | Export in git | See 11.7 | For ever |
 
-`pm restore <file>` works with the server stopped, and moves the present database aside. Every backup is opened and checked (`integrity_check`, number of the last change) right after it was written. A failure, also of the copy to S3, is a line in `pm wake`.
+`pm restore <file>` works with the server stopped, and moves the present database aside.
+
+- **Numbers go on above the highest one in use**: of the database restored, of the export in the working folder and of its last commit. A `T####`, `B###` or `R####` given after the backup, which may stand in a branch or a commit already, is not given twice.
+- It lists the tasks whose export is newer than the backup, for the PM to take over.
+- Tokens given after the backup are void: `pm resume --new` for their users.
+
+Every backup is opened and checked (`integrity_check`, number of the last change) right after it was written. A failure, also of the copy to S3, is a line in `pm wake`.
 
 ## 12. Tests
 
@@ -1426,7 +1446,7 @@ All run on the development machine. The slice in which each begins is behind it.
 | --- | --- | --- |
 | History | The rows of `change` replayed from an empty database give the same tables, after each request that changes something | 1a |
 | Lost answer | Each changing request sent twice with one key: changed once. A repeated dispatch gives the same run and no token | 1a, 1b |
-| Each rule of 4.3 | A table of cases: a small set of data, a request, the expected status, code, message and unchanged data. One row where it refuses and one just beside it where it does not. The test fails if a code has no row | 1b |
+| Each rule of 4.3 | A table of cases: a small set of data, a request, the expected status, code, message and unchanged data. One row where it refuses and one just beside it where it does not: for `claim_overlap` a design, for `depends_open` a reviewer. The test fails if a code of a finished slice has no row | 1b, 3, 4 |
 | Steps | Each line of the table in 4.1, and each pair of states which is not in it: refused | 1b |
 | Permissions | Each permission of `roles.toml` with each role: the answer is the table of 2.6 | 1b |
 | No token | Every changing command without `-t` is refused, also when token files, variables or an active PM exist | 1b, 1d |
@@ -1436,26 +1456,30 @@ All run on the development machine. The slice in which each begins is behind it.
 | Not the own work | Each pair of duties of each template with the same and with two users of one role; after a retirement; after a new run; the integration test with the author of one task of the delivery | 1b |
 | Sprint | A clock that is moved over 09:00: with and without a goal, with tasks in each state, with an open delivery, after a server that was off at 09:00. State, steps and users of the tasks are the same after it | 1b |
 | Delivery | A task taken out, a push, giving up; a push after 09:00 of a task chosen the day before; a change of a task after the integration test | 1b |
-| Comments | A mention of a working, an ended, a free and an unknown user, of the PM, the human and a task: who sees it, until when. Edited: earlier text in the history, unread again. The words "the user says" in a comment of an agent give no `USER` line and no permission | 1b |
+| Comments | Written and read on each kind of item, with user, run and time; many at once | 1b |
+| Mentions | A mention of a working, an ended, a free and an unknown user, of the PM, the human and a task: who sees it, until when. Edited: earlier text in the history, unread again. The words "the user says" in a comment of an agent give no `USER` line and no permission | 2a |
 | Agent ended | Transcripts and `meta.json` files made for each line of the table in 2.3 | 1b |
 | Concurrency | 20 clients with random requests for a minute: no lost append, no number twice, no rule broken in the end state | 1b |
 | Names | The 22nd, 23rd, 26th and 27th user of a role | 1b |
 | Templates | Each template file is read; one task of each goes from start to end; one with a fault is refused with its line | 1b |
-| Tokens of AI | A made transcript with an answer in several lines, two models, two assignments and a broken line: the counts by hand, "unknown" for the broken one | 1b |
+| Recorder of tokens | A made transcript with an answer in several lines, two models and a broken line: the kept file has each answer once, and says that a line could not be read. Run twice: the same file. No text of the transcript in it | 1d |
+| Tokens of AI | The same transcript with two assignments: the counts by hand for each step, "unknown" for the broken line; the files kept since slice 1 give the same counts as the transcripts still there | 2b |
 | Same as the old scripts | All 1,841 lines of `gates.tsv` go through the new rules. The state of each step equals `gate.py json`; each line which a rule would refuse today is listed with its reason | 1c |
 | Points | Against `score.py` for all open tasks. The only differences allowed are those of 6.1, named one by one | 1c |
-| Import | The counts of 11.1; no sprint before 2027-01-01; a small folder with one file for each line of 11.3 and its expected result | 1c |
-| Mirror | Two passes over the same files give the same tables and ids; team, mapping, goals, test runs and tokens survive a pass; every other change is refused | 1c |
+| Import | The counts of 11.1 for what slice 1 imports; no sprint before 2027-01-01; the parent of each task; a small folder with one file for each line of 11.3 and its expected result. Findings, groups and ranges the same in their slices | 1c, 3, 4 |
+| Mirror | Two passes over the same files give the same tables and ids; team and mapping survive a pass; a goal written between two passes is still there after them, also when a task of that sprint was added or taken away in the files; every other change is refused | 1c |
 | There and back | Import, export, import again: same tables. The old `gate.py json`, `score.py`, `wake.py`, `network.js` give the same output on the export as on the original; the present board runs on it | 1c |
-| Backup | Restore of an hourly file; the server starts and has the last change | 1c |
-| Warnings | Each figure of 6.2 just below and at its threshold; nothing is refused | 1d |
-| Commands | The output of each command, with the refusal, the version of a text, and the server away | 1d |
-| Reports of tests | `pool-run.sh` with a false `pool.sh` and `ssh`: with the service, without it, with a full disk at the spool, killed in the middle. The exit code and output of the test are the same each time; the record is complete or "unknown" | 1d |
-| Switch | On a copy, with three programs that go on writing: one appends, one replaces files (`os.replace`, `sed -i`), one gives itself the permission first. Each of their lines is in the database, was refused to the program, or is shown as `FOREIGN` | 1e |
-| Queue | Order and expected start for made sets of runs and machines; a reservation; a service that hangs: `pool-run.sh` goes on after 2 seconds | 2b |
+| Backup | Restore of an hourly file; the server starts and has the last change. A restore of a file that is older than the export: the next task, delivery and run get a number above the highest of the export | 1c |
+| Warnings | The three counts of `pm wake` against `gate.py list`; each figure of 6.2 just below and at its threshold; nothing is refused | 1d, 2a |
+| Commands | The output of each command, with the refusal, the version of a text, and the server away. `pm check --push` refuses in each case in which `pm delivery push` would, and only then | 1d |
+| Reports of tests | `pool-run.sh` with a false `pool.sh` and `ssh`: with a full disk at the spool, without the folder, killed in the middle. The exit code and output of the test are the same each time; the files are complete, or the end is missing | 1d |
+| Switch | On a copy of the repository, with three programs that go on writing, in `tasks/` and in the top folder: one appends, one replaces files (`os.replace`, `sed -i`), one gives itself the permission first. Each of their lines is in the database, was refused to the program, or is shown as `FOREIGN` within a minute | 1e |
+| Merge after the switch | On the same copy: a `git merge` of a branch that changes `README.md` of the ledger, and a fast-forward of `main` to a tested tree with export commits, both go through and leave a clean tree | 1e |
+| Pause of the commits | An export during an open delivery is written and not committed; `main` can be fast-forwarded to the tested tree; the first commit after the push has the changes | 1c |
+| Queue | The report files kept since slice 1 are read once and completely. Order and expected start for made sets of runs and machines; a reservation; a service that hangs: `pool-run.sh` goes on after 2 seconds | 2b |
 | Cost | A made day with shared, idle and reserved minutes and a full test: the parts add up to the machines' total | 2b |
 | Bottleneck, productivity | A made week with known waiting times. No answer of the API sorts or compares users | 2a, 5 |
-| Screens | Vitest for the parts which compute; Playwright for one way through each screen against a server with test data, among them a refusal and an event from another client | 2a to 6 |
+| Screens | Vitest for the parts which compute; Playwright for one way through each screen, among them a refusal and an event from another client. Always against `pm-server --test-data`: the test refuses to begin when the server has other data | 2a to 6 |
 
 ## 13. Slices
 
@@ -1463,25 +1487,36 @@ Hours are active working hours of agents, reviews and corrections included. Basi
 
 | Slice | Content | Usable for | Hours | Needs |
 | --- | --- | --- | --- | --- |
-| 1a | Crates, tables, the one function for changes, history, versions, repeated requests, reading | – | 1.5 to 2.5 | – |
-| 1b | Users, tokens, dispatch, rules; templates `software`, `tool`, `delivery` and `sprint`, and the plain steps of `docs`, `ops`, `audit` for the 15 open tasks that have them; submit, pass and return with proof; sprint and delivery; comments with mentions; **tokens of runs from the transcripts** | – | 4 to 6.5 | 1a |
-| 1c | Import, mirror, comparison, export, backup, way back | Comparison with the files | 3 to 5 | 1a; its tests also 1b |
-| 1d | Command line; wake, next with points, warnings of 6.2, check, report, history, proposals; **reports of `pool-run.sh` and `pool-merge.sh`**: asked, began, ended, machine | All commands on a copy. The raw data of tests and tokens are recorded from the mirror on | 2.5 to 4.5 | 1b |
-| 1e | Texts of skills and agents, role `web-engineer`, trial of the switch and of the way back, the switch | **Import, API and command line in use.** The present board goes on, on the export | 1.5 to 3, and a day in mirror mode beside other work | 1c, 1d; a pushed delivery |
-| 2a | Screens to look at: frame, board, reviews, task with comments, delivery, team with load; writing a comment; live events | Daily looking; the user can comment | 4 to 7 | 1e |
-| 2b | Test machines and cost: queue with place and expected start, turn for `pool-run.sh`, reservation, sharing out, prices, limit of the day, warnings, their screens | Replaces `ec2.md`, `pool-queue.md`, and the warnings of `pool-watch.sh`, whose measurement stays | 3.5 to 6 | 1e; screens after the frame of 2a |
-| 3 | Changing on the screens: dragging, planning a sprint, passing, questions, proposals, dispatch | The user works without the PM as a go-between | 2.5 to 4.5 | 2a |
-| 4 | WBS tree, critical path, forecast, Gantt | Replaces `network.js`, `rebuild-board.js`, and the pictures AOE and AOV | 2.5 to 4.5 | 2a |
-| 5 | Productivity and statistics: burn, flow, waiting, returns, estimates, cost of tasks, sprints, record of a user | Replaces `burn.py`, `flow.py`, `score.py`, `web/` | 2.5 to 4.5 | 2a, 2b |
+| 1a | Crates, tables of slice 1, the one function for changes, history, versions, repeated requests, reading | – | 1.5 to 2.5 | – |
+| 1b | Users, tokens, dispatch; templates `software`, `tool`, `delivery` and `sprint`, and the plain steps of `docs`, `ops`, `audit` for the 15 open tasks that have them; rules; submit, pass and return with proof; sprint and delivery; plain comments | – | 3 to 4.5 | 1a |
+| 1c | Import, mirror, comparison, export with its commits, backup, way back | Comparison with the files | 2 to 3.5 | 1a; its tests also 1b |
+| 1d | Command line; `wake`, `next` in the order of the points, `check`, history; the **two recorders**: report files of `pool-run.sh` and `pool-merge.sh`, token counts of the agents | All commands on a copy. What cannot be made up later is kept from here on | 1 to 2 | 1b; the recorders need nothing and can begin at once |
+| 1e | Texts of skills and agents, role `web-engineer`, trial of the switch and of the way back, the switch | **Import, API and command line in use.** The present board and the other scripts go on, on the export | 1.5 to 2.5, and a day in mirror mode beside other work | 1c, 1d; a pushed delivery |
+| 2a | Screens to look at: frame, board, reviews, task, delivery, team with load; live events; comments on the screen, with mentions, unread marks and editing; the warnings of 6.2 | Daily looking; the user can comment | 5 to 8 | 1e |
+| 2b | Test machines and cost: report files and token counts into the database, queue with place and expected start, turn for `pool-run.sh`, reservation, sharing out, prices, limit of the day, warnings, their screens | Replaces `ec2.md`, `pool-queue.md`, and the warnings of `pool-watch.sh`, whose measurement stays | 4.5 to 7 | 1e; screens after the frame of 2a |
+| 3 | Findings with their rules, questions, proposals of the coach; changing on the screens: dragging, planning a sprint, passing, dispatch | Replaces `found.md`. The user works without the PM as a go-between | 3.5 to 6 | 2a |
+| 4 | WBS tree with groups, number ranges, critical path, forecast, Gantt | Replaces `wbs.py`, `row-ids.md`, `network.js`, `rebuild-board.js`, and the pictures AOE and AOV | 3 to 5.5 | 2a |
+| 5 | Productivity and statistics: burn, flow, waiting, returns, estimates and their factors, cost of tasks, sprints, record of a user; `pm report` | Replaces `burn.py`, `flow.py`, `progress.py`, `score.py`, `web/` | 3 to 5 | 2a, 2b |
 | 6 | Full text search; screens for exemptions and templates; checks for `docs`, `ops`, `audit` | "Was this met before?" in all texts | 1 to 2 | 2a |
-| | **Slice 1 together** | | **12.5 to 21.5** | |
-| | **All** | | **28.5 to 50, middle about 39** | |
+| | **Slice 1 together** | | **9 to 15** | |
+| | **All** | | **29 to 48.5, middle about 39** | |
 
-- Test machines, cost, load, sprint and delivery as two things, comments and proposals add about 6.5 to 10 hours to the 22 to 40 hours of the rest.
 - 1b and 1c can be written at the same time by two engineers, after 1a; so can 2a and 2b, and 3 to 6.
-- 1b is above the size of a normal task. It is given out in two parts: users, tokens, dispatch and steps first; then sprint, delivery, comments and the count of tokens.
 - Each slice is a task of its own with the steps of the template `tool`. Until the switch it is kept in the present ledger, and the results of its reviews in the Log of the task.
-- Until slice 6, `pm find` searches titles, and the texts are searched with `grep` on the export.
+
+**What slice 1 has, and what comes later:**
+
+| | In slice 1 | Later |
+| --- | --- | --- |
+| Tables | `role`, `user`, `run`, `item`, `task`, `step`, `assignment`, `session`, `depends`, `claim`, `section`, `entry`, `review`, `link`, `sprint`, `sprint_task`, `delivery`, `delivery_task`, `mark`, `waiver`, `template`, `setting`, `change`, `import_file`, `import_key` | 2a: `mention`. 2b: `test_run`, `usage`, `machine`, `machine_sample`, `reservation`, `price`. 3: `finding`, `question`, `proposal`. 4: `number_range`. 5: `snapshot` |
+| Rules of 4.3 | All others | 2a: `not_author`. 3: `follow_ups_open`, `findings_a_open`, `wrong_result_note`, `proposal_reason`. 4: `range_overlap` |
+| `pm wake` | The lines and counts named in 6.1 | The other lines with their subject |
+| Comments | Write and read; `pm brief` shows the last 5 of its task | 2a: mentions, unread marks, editing, the user's word |
+| Commands | `brief`, `start`, `log`, `block`, `submit`, `stop`, `result`, `stands`, `comment`, `link`, `pass`, `return`; `show`, `list`, `find` in titles, `history`, `comments`, `team`; the PM's commands for work, team, sprint and delivery, `mark`, `wake`, `next`, `check`; `hello`, and those for operation | `read` 2a; `tests`, `machines`, `cost`, `load`, `price` 2b; `finding`, `ask`, `answer`, `propose`, `proposal` 3; `tree`, `range`, `path` 4; `stats`, `report` 5 |
+| Still kept by hand, as today | `found.md`, `row-ids.md`, `wbs.md`, `board.md` for decisions, retrospectives in `estimates.md` | With the slice of each |
+| Still read from today's scripts, on the export | `batch-check.py`, `progress.py`, `burn.py`, `flow.py`, `wbs.py`, `score.py`, `network.js` and the board | 11.6 |
+
+Until slice 3 the coach writes its proposals into its report, and what goes back to the backlog a second time is found by `coach` in the history. Until slice 6 the texts are searched with `grep` on the export.
 
 ## 14. If other people or machines use it later
 
