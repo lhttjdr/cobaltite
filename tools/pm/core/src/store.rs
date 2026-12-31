@@ -5,7 +5,7 @@ use crate::permissions::{self, Roles, roles_of};
 use crate::requests::{self, Done};
 use crate::rows::{Fields, Outside, Tx, fields, query};
 use crate::work::hash;
-use crate::{Agents, Reader, Result, bad, internal, schema, words};
+use crate::{Agents, Reader, Result, bad, files, internal, schema, words};
 use crate::{Export, Given, Pass, Snapshot};
 use pm_api::{Actor, Answer, Code, Mode, Refusal, Request};
 use rusqlite::Connection;
@@ -32,6 +32,7 @@ pub struct Store {
     clock: Clock,
     places: Places,
     outside: Outside,
+    pub(crate) reports: crate::heard::Looked,
 }
 
 impl Store {
@@ -63,6 +64,7 @@ impl Store {
             clock,
             places: Places::default(),
             outside: Outside::default(),
+            reports: Default::default(),
         };
         store.set_up()?;
         Ok(store)
@@ -72,7 +74,16 @@ impl Store {
         self.places = config.places;
         self.outside.agents = config.agents;
         self.outside.repository.clone_from(&self.places.repository);
+        self.outside.contents = self.places.files.clone();
         self
+    }
+
+    pub(crate) fn agents(&self) -> &Agents {
+        &self.outside.agents
+    }
+
+    pub(crate) fn contents(&self) -> &files::Contents {
+        &self.outside.contents
     }
 
     pub fn now(&self) -> i64 {
@@ -401,6 +412,34 @@ impl Store {
     }
 }
 
+/// A hand-over with the logs of its self-check: their contents are laid down, and it names them. The store is free meanwhile.
+pub fn with_logs(store: &Mutex<Store>, request: &Request) -> Result<Request> {
+    let mut request = request.clone();
+    if let Request::Submit { task, logs, .. } = &mut request {
+        let issue = crate::names::owner_of(task);
+        let (places, words, worktree) = {
+            let store = store.lock().unwrap_or_else(PoisonError::into_inner);
+            let reader = store.reader()?;
+            (
+                store.places.clone(),
+                reader.private_words()?,
+                reader.worktree_of(issue)?,
+            )
+        };
+        if crate::ledger::is_issue(issue) {
+            let commit = files::commit_of(&places.repository, &worktree);
+            *logs = files::logs(
+                &places.files,
+                &places.ledger,
+                issue,
+                commit.as_deref(),
+                &words,
+            )?;
+        }
+    }
+    Ok(request)
+}
+
 /// Sends a request with its checks. These run while others go on with the store.
 pub fn send(
     store: &Mutex<Store>,
@@ -410,6 +449,7 @@ pub fn send(
 ) -> Result<Answer> {
     // A panic in a change rolled it back: the store is as good as before.
     let lock = || store.lock().unwrap_or_else(PoisonError::into_inner);
+    let request = &with_logs(store, request)?;
     // What is refused here is refused again below, unless it is a request sent again, which only gets its answer.
     let checks = lock().checks(who, request).ok().flatten();
     let proof = checks.map(crate::Checks::run);

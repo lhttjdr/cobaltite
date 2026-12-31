@@ -243,7 +243,9 @@ fn split(line: &str) -> Vec<String> {
     words.iter().map(|w| w.replace("\\n", "\n")).collect()
 }
 
-const GROUPS: [&str; 6] = ["person", "run", "sprint", "delivery", "template", "machine"];
+const GROUPS: [&str; 7] = [
+    "file", "person", "run", "sprint", "delivery", "template", "machine",
+];
 
 /// Every command of the program, as its help names them: `start`, `person add`.
 fn all_commands(world: &World) -> BTreeSet<String> {
@@ -270,7 +272,9 @@ fn all_commands(world: &World) -> BTreeSet<String> {
 }
 
 /// Those which only read, and the one with which a session of the PM begins.
-const WITHOUT_TOKEN: [&str; 21] = [
+const WITHOUT_TOKEN: [&str; 23] = [
+    "files",
+    "file get",
     "named",
     "page",
     "tests",
@@ -352,7 +356,8 @@ fn same_each_time(text: &str, folder: &Path) -> String {
 /// the standard input, `human T0005 through` and
 /// `human says T0001 …` are what the human does on the screen, `[1]` is the exit code when it is not 0. `# run <issue> <command>` leaves the report of a test run
 /// which ended with 101; `# machines i-1:8` is a report with these loads,
-/// after which the service looks for problems. `# index` brings the search up to date.
+/// after which the service looks for problems. `# index` brings the search up to date,
+/// `# file <name> <words>` lies in the folder of the one who works.
 ///
 /// Each command with a token is given without it first, where tokens lie about: it changes nothing.
 #[test]
@@ -373,6 +378,11 @@ fn a_session_of_each_command() {
             }
             if let Some(machines) = line.strip_prefix("# machines ") {
                 world.report(machines);
+            }
+            if let Some((name, words)) =
+                line.strip_prefix("# file ").and_then(|l| l.split_once(' '))
+            {
+                std::fs::write(world.folder.path().join(name), words.replace("\\n", "\n")).unwrap();
             }
             if line == "# index" {
                 world.service.renew_index(true).unwrap();
@@ -767,4 +777,56 @@ fn few_lines_of_many_hits() {
         "{page}"
     );
     assert!(world.done("page docs/7.md --all").contains("增量编译"));
+}
+
+/// Bytes come and go as they are, and nothing on the disk is written over.
+#[test]
+fn a_file_there_and_back() {
+    let world = World::new();
+    world.done("hello pm");
+    let token = std::cell::RefCell::new(String::new());
+    let (_, out, _) = world.pm(&split("hello pm --take-over --json"), "");
+    *token.borrow_mut() = serde_json::from_str::<Value>(&out).unwrap()["token"]
+        .as_str()
+        .unwrap()
+        .to_owned();
+    let pm = |line: &str| {
+        let line = format!("-t {} {line}", token.borrow());
+        world.pm(&split(&line), "")
+    };
+    assert_eq!(pm("new Threads --brief a").0, 0);
+    let at = |name: &str| world.folder.path().join(name);
+    let bytes = b"\x93\xfa\x96\x7b \r\n".repeat(300_000);
+    std::fs::write(at("sjis.log"), &bytes).unwrap();
+    let (code, out, err) = pm("file add sjis.log --at T0001");
+    assert_eq!(
+        (code, out.as_str()),
+        (0, "D0001 log sjis.log at T0001\n"),
+        "{err}"
+    );
+    assert_eq!(pm("file get D0001 --to back.log").0, 0);
+    assert!(std::fs::read(at("back.log")).unwrap() == bytes);
+    let (code, _, err) = pm("file get D0001 --to back.log");
+    assert!(code == 1 && err.contains("exists"), "{err}");
+    // Of a long text the end, unless more is asked for.
+    let long: String = (1..=1000).map(|n| format!("line {n}\n")).collect();
+    std::fs::write(at("long.log"), &long).unwrap();
+    assert_eq!(pm("file add long.log --at T0001").0, 0);
+    let few = pm("file get D0002").1;
+    assert!(few.starts_with("… 800 lines before these") && few.ends_with("line 1000\n"));
+    assert_eq!(few.lines().count(), 201);
+    assert_eq!(pm("file get D0002 --all").1, long);
+    assert_eq!(pm("file get D0002 --lines 3-4").1, "line 3\nline 4\n");
+    assert_eq!(pm("file get D0002 --lines -1").1, "line 1000\n");
+    // A picture is only written into a file.
+    std::fs::write(at("a.png"), b"\x89PNG\r\n\x1a\nx").unwrap();
+    let out = pm("file add a.png --at T0001").1;
+    assert!(
+        out.contains("D0003 picture") && out.contains("not looked through"),
+        "{out}"
+    );
+    assert_eq!(pm("file get D0003").0, 2);
+    std::fs::write(at("a.bin"), b"x").unwrap();
+    assert_eq!(pm("file add a.bin --at T0001").0, 2);
+    assert_eq!(pm("file add none.log --at T0001").0, 2);
 }

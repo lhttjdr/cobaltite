@@ -375,7 +375,7 @@ impl Search {
         for some in ids.chunks(AT_ONCE) {
             let tx = writer.transaction().map_err(internal)?;
             for id in some {
-                let texts = sources::item(&database, id, &settings.hidden)?;
+                let texts = sources::item(&database, id, &settings.hidden, &self.places.files)?;
                 // Its tasks too: one can be gone.
                 let had = texts_of_issue(&tx, id)?;
                 for key in had.iter().filter(|k| !texts.iter().any(|t| t.key == **k)) {

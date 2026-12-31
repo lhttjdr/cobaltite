@@ -6,7 +6,7 @@ mod args;
 mod client;
 mod show;
 
-use args::{Cli, Command, Delivery, Ground, Machine, Person, Run, Sprint, Task, Template};
+use args::{Cli, Command, Delivery, File, Ground, Machine, Person, Run, Sprint, Task, Template};
 use clap::Parser;
 use client::{Client, Failed, part};
 use serde_json::{Map, Value, json};
@@ -418,6 +418,11 @@ impl Pm {
                 let found = self.client.get(&question(&address, &[("part", heading), ("lines", lines), ("all", all), ("headings", headings)]))?;
                 self.lines(&found, || Ok(show::page(&found, self.clock()?)))
             }
+            Command::Files { id, kind, newest } => {
+                let path = question(&format!("/api/items/{}/files", part(&id)), &[("kind", kind), ("newest", newest.then(|| "1".into()))]);
+                self.read(&path, 40, &format!("files {id}"), |f, clock, _| show::files(f, clock)).map(drop)
+            }
+            Command::File(file) => self.file(file),
             Command::History { of } => self.history(&of),
             Command::Comments { id } => self.read(&format!("/api/items/{}?with=comments", part(&id)), 40, &format!("comments {id}"), |i, clock, _| show::comments(i, clock)).map(drop),
             Command::Team { role, retired } => {
@@ -447,9 +452,9 @@ impl Pm {
             Command::State { id, to, why, until } => {
                 self.post(&format!("/api/items/{}/state", part(&id)), json!({ "to": to, "why": why, "until": until }), |a| format!("{id} is {to}{}", tested_again(a)))
             }
-            Command::Dispatch { task: Task { task }, role, user, duty } => {
+            Command::Dispatch { task: Task { task }, role, user, duty, agent } => {
                 let task = self.task(&task)?;
-                self.post("/api/dispatch", json!({ "task": task, "role": role, "user": user, "duty": duty }), |a| {
+                self.post("/api/dispatch", json!({ "task": task, "role": role, "user": user, "duty": duty, "agent": agent }), |a| {
                     let who = format!("{} {} ({}: {})", word(a, "user"), word(a, "name"), word(a, "duty"), word(a, "why_this_user"));
                     format!("{task} → {who}, run {}\n{}", word(a, "run"), first_line(a, word(a, "user")))
                 })
@@ -574,6 +579,119 @@ impl Pm {
         );
         self.read(&path, 40, &format!("show {id}"), show::item)
             .map(drop)
+    }
+
+    fn file(&self, file: File) -> Done {
+        match file {
+            File::Add { paths, at, kind } => {
+                let item = match at {
+                    Some(item) => item,
+                    None => self.mine("task", "Name the task: --at")?,
+                };
+                for path in paths {
+                    self.add_file(&path, &item, kind.as_deref())?;
+                }
+                Ok(())
+            }
+            File::Get { file, to, lines } => self.get_file(&file, to, lines),
+            File::Move { file, id } => self.post(
+                &format!("/api/files/{}/move", part(&file)),
+                json!({ "item": id }),
+                |_| format!("{file} is at {id}"),
+            ),
+            File::Withdraw { file } => self.post(
+                &format!("/api/files/{}/withdraw", part(&file)),
+                json!({}),
+                |_| format!("{file} is withdrawn"),
+            ),
+        }
+    }
+
+    fn add_file(&self, path: &std::path::Path, item: &str, kind: Option<&str>) -> Done {
+        let wrong = |why: &str| End::Wrong(format!("{}: {why}", path.display()));
+        let ending = path.extension().unwrap_or_default().to_string_lossy();
+        let kind = match (kind, ending.to_lowercase().as_str()) {
+            (Some(kind), _) => kind,
+            (None, "log" | "txt") => "log",
+            (None, "patch" | "diff") => "patch",
+            (None, "png" | "jpg" | "jpeg" | "webp") => "picture",
+            _ => return Err(wrong("say what it is: --kind log, patch or picture.")),
+        };
+        let name = path.file_name().unwrap_or_default().to_string_lossy();
+        let content = std::fs::read(path).map_err(|e| wrong(&e.to_string()))?;
+        let made = std::fs::metadata(path).and_then(|m| m.modified()).ok();
+        let made = made
+            .and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok())
+            .map_or(0, |d| d.as_secs());
+        let address = question(
+            &format!("/api/items/{}/files", part(item)),
+            &[
+                ("kind", Some(kind.into())),
+                ("name", Some(name.to_string())),
+                ("made", Some(made.to_string())),
+            ],
+        );
+        let answer =
+            self.client
+                .send_bytes("POST", &address, "application/octet-stream", &content)?;
+        let answer: Value = serde_json::from_slice(&answer).unwrap_or_default();
+        if self.json {
+            show::out(&answer.to_string());
+            return Ok(());
+        }
+        show::out(&format!(
+            "{} {kind} {name} at {item}",
+            word(&answer, "file")
+        ));
+        strings(&answer, "warnings")
+            .iter()
+            .for_each(|w| show::out(&format!("  ! {w}")));
+        Ok(())
+    }
+
+    fn get_file(&self, id: &str, to: Option<std::path::PathBuf>, lines: Option<String>) -> Done {
+        /// Of a longer text the last ones.
+        const FEW: usize = 200;
+        let address = format!("/api/files/{}", part(id));
+        let file = self.client.get(&address)?;
+        let whole = to.is_some() || lines.is_some() || self.all;
+        if to.is_none() && file["kind"] == "picture" {
+            return Err(End::Wrong(format!("{id} is a picture: --to <path>.")));
+        }
+        let content = question(&format!("{address}/content"), &[("lines", lines)]);
+        let content = self.client.send_bytes("GET", &content, "", b"")?;
+        if let Some(path) = to {
+            // Nothing of the one who asks is written over.
+            let new = std::fs::File::options()
+                .write(true)
+                .create_new(true)
+                .open(&path);
+            new.and_then(|mut f| std::io::Write::write_all(&mut f, &content))
+                .map_err(|e| End::Lost(format!("{}: {e}", path.display())))?;
+            show::out(&format!(
+                "{id} {} in {}",
+                word(&file, "name"),
+                path.display()
+            ));
+            return Ok(());
+        }
+        let text = String::from_utf8_lossy(&content);
+        let all: Vec<_> = text.lines().collect();
+        let from = if whole {
+            0
+        } else {
+            all.len().saturating_sub(FEW)
+        };
+        if file["utf8"] == false {
+            show::out(&format!("({id} is not UTF-8: --to <path> gives its bytes)"));
+        }
+        if from > 0 {
+            show::out(&format!(
+                "… {from} lines before these: pm file get {id} --all, or --lines 1-200"
+            ));
+        }
+        all[from..].iter().for_each(|l| show::out(l));
+        Ok(())
     }
 
     fn list(&self, filters: &[(&str, Option<String>)]) -> Done {

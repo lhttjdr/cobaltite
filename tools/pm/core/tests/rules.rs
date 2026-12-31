@@ -186,6 +186,7 @@ fn cases() -> Vec<Case> {
             NotAllowed,
             "pm",
             Request::Submit {
+                logs: vec![],
                 task: "T0001-1".into(),
                 submit: Submit {
                     what: "a".into(),
@@ -776,6 +777,10 @@ fn each_rule_refuses_and_does_not_beside_it() {
         Code::DeliveryUnfinished,
         Code::ConfirmMissing,
         Code::RedMissing,
+        // files.rs
+        Code::TooLarge,
+        Code::WrongKind,
+        Code::FilesFull,
     ];
     let missing: Vec<_> = Code::ALL
         .iter()

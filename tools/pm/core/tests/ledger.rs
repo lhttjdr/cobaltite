@@ -173,6 +173,10 @@ impl Ledger {
 
     fn attach(&self, test: &mut Test) {
         let places = Places {
+            files: pm_core::files::Contents {
+                folder: test.folder.path().join("files"),
+                most: None,
+            },
             ledger: self.path(),
             repository: self.folder.path().to_owned(),
             programs: test.folder.path().join("checks"),
@@ -1346,7 +1350,12 @@ fn work_of_every_kind(test: &mut Test) {
     for round in 1..=3 {
         test.done(&author, start(&task));
         test.later(125);
-        test.done(&author, submit(&task));
+        // A log of the self-check, as the server takes it in on the way.
+        let mut handed = submit(&task);
+        if let Request::Submit { logs, .. } = &mut handed {
+            logs.push(a_file("tests.log"));
+        }
+        test.done(&author, handed);
         let reviewer = test.done("pm", dispatch(&task)).more["user"]
             .as_str()
             .unwrap()
@@ -1486,6 +1495,7 @@ fn work_of_every_kind(test: &mut Test) {
         .unwrap()
         .to_owned();
     let handed = || Request::Submit {
+        logs: vec![],
         task: words("B307-3"),
         submit: Submit {
             what: words("green"),
@@ -1502,6 +1512,11 @@ fn work_of_every_kind(test: &mut Test) {
         },
     };
     test.done(&tester, start("B307-3"));
+    let request = Request::AddFile {
+        item: words("B307-3"),
+        file: a_file("tests.log"),
+    };
+    test.done(&tester, request);
     test.done(&tester, handed());
     let reviewer = test.done("pm", dispatch("B307-3")).more["user"]
         .as_str()
@@ -1647,6 +1662,61 @@ fn work_of_every_kind(test: &mut Test) {
             delivery: words("B308"),
             commit: words("fff"),
             confirm: ["docs-read", "precheck-clean"].map(words).to_vec(),
+        },
+    );
+    // Files: one that counted, one withdrawn, a report with its place and its comment, and one without.
+    test.done(
+        "pm",
+        Request::AddFile {
+            item: first.clone(),
+            file: a_file("trial.log"),
+        },
+    );
+    test.done(
+        "pm",
+        Request::AddFile {
+            item: words("B308-2"),
+            file: a_file("it.log"),
+        },
+    );
+    let last = rows(test, "SELECT max(number) FROM file")[0][0]
+        .parse()
+        .unwrap();
+    test.done("pm", Request::WithdrawFile { file: last });
+    let contents = pm_core::files::Contents {
+        folder: test.folder.path().join("files"),
+        most: None,
+    };
+    let laid = pm_core::files::lay(
+        &contents,
+        FileKind::Log,
+        "report.md",
+        b"T0101 review\nNeeds: none",
+        START,
+        &[],
+    )
+    .unwrap();
+    let report = |masked| NewFile {
+        kind: FileKind::Report,
+        masked,
+        ..laid.clone()
+    };
+    let runs = "SELECT r.id FROM run r JOIN assignment a ON a.user = r.user AND a.since <= r.started AND (a.until IS NULL OR a.until >= r.started) ORDER BY r.id LIMIT 1";
+    let run = rows(test, runs)[0][0].clone();
+    test.done(
+        "server",
+        Request::AddReport {
+            file: report(1),
+            heard: heard("a1", 7),
+            run: Some(run),
+        },
+    );
+    test.done(
+        "server",
+        Request::AddReport {
+            file: report(0),
+            heard: heard("a2", 8),
+            run: None,
         },
     );
     // Still at work, with a session which is open.

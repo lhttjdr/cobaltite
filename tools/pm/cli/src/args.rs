@@ -174,6 +174,19 @@ pub enum Command {
         #[arg(long)]
         lines: Option<String>,
     },
+    /// The files of an issue or a task: reports of agents, logs, patches, pictures
+    Files {
+        id: String,
+        /// report, log, patch or picture
+        #[arg(long)]
+        kind: Option<String>,
+        /// Only the newest of each name
+        #[arg(long)]
+        newest: bool,
+    },
+    /// Files of the service
+    #[command(subcommand)]
+    File(File),
     /// What was changed and why: of an item, or by a user
     History { of: String },
     /// The comments of an item
@@ -266,6 +279,9 @@ pub enum Command {
         /// author or reviewer; what the task waits for when it is left out
         #[arg(long)]
         duty: Option<String>,
+        /// An agent which goes on with this as a second task: its user gets it, and its run is linked at once
+        #[arg(long, value_name = "ID", conflicts_with = "user")]
+        agent: Option<String>,
     },
     /// Takes the work from a user
     Withdraw {
@@ -399,6 +415,36 @@ pub struct Ground {
     pub problem: Option<i64>,
     #[arg(long)]
     pub why: Option<String>,
+}
+
+#[derive(Subcommand)]
+pub enum File {
+    /// Puts files at your task: logs, patches, pictures. A report comes by itself when an agent ends
+    Add {
+        #[arg(required = true)]
+        paths: Vec<std::path::PathBuf>,
+        /// Another issue or task than your own
+        #[arg(long, value_name = "ID")]
+        at: Option<String>,
+        /// log, patch or picture; from the ending when it is left out
+        #[arg(long)]
+        kind: Option<String>,
+    },
+    /// Its text, of a long one the last 200 lines; with --all everything
+    Get {
+        /// D0412
+        file: String,
+        /// Writes it into a new file, as it is
+        #[arg(long, value_name = "PATH")]
+        to: Option<std::path::PathBuf>,
+        /// 1-200, or -50 for the last ones
+        #[arg(long, allow_hyphen_values = true, conflicts_with = "to")]
+        lines: Option<String>,
+    },
+    /// Lays a file or a report where it belongs
+    Move { file: String, id: String },
+    /// Takes the own one out of the lists; its number stays
+    Withdraw { file: String },
 }
 
 #[derive(Subcommand)]

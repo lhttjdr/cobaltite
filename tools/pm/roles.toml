@@ -5,36 +5,36 @@
 # not_waive: rules from which this set exempts nobody.
 
 [set.human]
-all = ["machines", "create", "state", "assign", "plan", "cancel_sprint", "submit", "verdict", "return_earlier", "write", "comment", "mark", "first", "waive", "load"]
+all = ["machines", "create", "state", "assign", "plan", "cancel_sprint", "submit", "verdict", "return_earlier", "write", "file", "comment", "mark", "first", "waive", "load"]
 
 [set.system]
 all = ["assign", "load", "machines"]
 
 [set.pm]
-all = ["machines", "create", "state", "assign", "plan", "write", "comment", "mark", "waive", "load"]
+all = ["machines", "create", "state", "assign", "plan", "write", "file", "comment", "mark", "waive", "load"]
 told = ["cancel_sprint", "first"]
 ended = ["submit"]
 not_waive = ["own_work", "role_conflict"]
 
 [set.wbs]
-all = ["create", "write", "comment", "mark"]
+all = ["create", "write", "file", "comment", "mark"]
 
 [set.author]
 all = ["comment"]
-own = ["submit", "return_earlier", "write"]
+own = ["submit", "return_earlier", "write", "file"]
 
 [set.reviewer]
 all = ["comment"]
-own = ["verdict", "return_earlier", "write"]
+own = ["verdict", "return_earlier", "write", "file"]
 
 # Checks the study, and may write the design after it.
 [set.checker]
 all = ["comment"]
-own = ["submit", "verdict", "return_earlier", "write"]
+own = ["submit", "verdict", "return_earlier", "write", "file"]
 
 [set.helper]
 all = ["comment"]
-own = ["submit", "write"]
+own = ["submit", "write", "file"]
 
 # The test machines, and nothing of issues (6.3).
 [set.machines]
@@ -42,7 +42,7 @@ all = ["machines", "comment"]
 
 [set.coach]
 all = ["comment"]
-own = ["submit", "write"]
+own = ["submit", "write", "file"]
 
 # single: one worker, whose id has no letter. many: not bound to one issue.
 [role]

@@ -821,7 +821,7 @@ fn transitions(
 
 /// The log or the comments, without the hand-overs, which stand at the tasks.
 fn entries(desk: &Desk<'_>, id: &str, kind: &str) -> Result<Vec<Entry>> {
-    let sql = "SELECT e.*, u.kind AS of FROM entry e LEFT JOIN user u ON u.id = e.user WHERE e.kind = ?2
+    let sql = "SELECT e.*, u.kind AS of FROM entry e LEFT JOIN user u ON u.id = e.user WHERE e.kind = ?2 AND e.withdrawn IS NULL
         AND (e.item = ?1 OR e.item LIKE ?1 || '-%') AND e.text NOT LIKE 'Submitted: %' ORDER BY e.at, e.number";
     let one = |e: &crate::rows::Fields| Entry {
         number: number(e, "number").unwrap_or(0),
@@ -830,6 +830,7 @@ fn entries(desk: &Desk<'_>, id: &str, kind: &str) -> Result<Vec<Entry>> {
         of_user: text(e, "of") == "human",
         item: text(e, "item").to_owned(),
         text: text(e, "text").into(),
+        file: number(e, "file").map(crate::files::id),
     };
     Ok(desk.rows(sql, &[&id, &kind])?.iter().map(one).collect())
 }

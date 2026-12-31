@@ -77,7 +77,12 @@ impl Search {
         let of = of.trim().trim_start_matches("./");
         let hidden = &self.settings().hidden;
         if !of.contains('/')
-            && let Some(text) = of_database(&self.database()?, &sources::id_of_today(of), hidden)?
+            && let Some(text) = of_database(
+                &self.database()?,
+                &sources::id_of_today(of),
+                hidden,
+                &self.places.files,
+            )?
         {
             return Ok((text, "database"));
         }

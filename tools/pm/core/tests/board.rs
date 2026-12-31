@@ -86,6 +86,7 @@ impl World {
         let clock = test.now.clone();
         let config = Config {
             places: Places {
+                files: Default::default(),
                 ledger: ledger.clone(),
                 repository: repository.clone(),
                 programs: test.folder.path().join("checks"),

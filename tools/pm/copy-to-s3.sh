@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # copy-to-s3.sh <backup of the database> [...]        copies the file of the day into the private bucket, packed, under pm/
 # copy-to-s3.sh --get <YYYY-MM-DD> <new file>         fetches the one of a day, unpacked, for `pm-server restore --from`
+# copy-to-s3.sh --files <folder>                      copies the contents of the files which are not there yet, under pm/files/
 # copy-to-s3.sh --list
 #
 # The server runs the first form each day (--copy-command), with a backup which it has made with VACUUM INTO and looked at; when this
@@ -27,7 +28,19 @@ case ${1:-} in
   aws s3 cp --only-show-errors "$bucket/pm-$2.db.gz" "$work/a.gz"
   gzip -dc "$work/a.gz" > "$work/a.db"; sound "$work/a.db"; cp "$work/a.db" "$3"
   echo "$3: the copy of $2" ;;
-""|-*) sed -n '2,4p' "$0" >&2; exit 2 ;;
+--files)
+  [ $# = 2 ] && [ -d "$2" ] || { echo "copy-to-s3.sh --files <folder>" >&2; exit 2; }
+  # A content is named by its sum and never changes: what has its name and size there is it. A line each: size, name.
+  here() { (cd "$1" && find . -type f ! -name '.new-*' -printf '%s files/%P\n') | LC_ALL=C sort; }
+  there() { { aws s3 ls "$bucket/files/" --recursive || true; } | sed -n 's|^[^ ]* *[^ ]* *\([0-9]*\) pm/\(files/.*\)$|\1 \2|p' | LC_ALL=C sort; }
+  here "$2" > "$work/here"; there > "$work/there"
+  LC_ALL=C comm -23 "$work/here" "$work/there" > "$work/new"
+  while read -r _ name; do aws s3 cp --only-show-errors "$2/${name#files/}" "$bucket/$name" < /dev/null; done < "$work/new"
+  there > "$work/there"
+  LC_ALL=C comm -23 "$work/here" "$work/there" > "$work/missing"
+  [ ! -s "$work/missing" ] || { echo "$(wc -l < "$work/missing") files are not there or have another size: $(head -1 "$work/missing")" >&2; exit 1; }
+  echo "files: $(wc -l < "$work/new") new of $(wc -l < "$work/here")" ;;
+""|-*) sed -n '2,5p' "$0" >&2; exit 2 ;;
 *)
   sound "$1"
   day=$(date -r "$1" +%Y-%m-%d); gzip -c "$1" > "$work/a.gz"

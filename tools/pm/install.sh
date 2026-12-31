@@ -46,6 +46,7 @@ mkdir -p "$home"
 exec 9> "$home/install.lock"
 flock -n 9 || { echo "install: another install.sh is at work. Nothing was done." >&2; exit 1; }
 mkdir -p "$bin" "$units"
+mkdir -p -m 700 "$home/reports" # where the hook writes the reports of the agents
 target=${CARGO_TARGET_DIR:-$home/target}
 own=("$reporter.service" "$server.service")
 [ -n "$suffix" ] || own+=(pm-compare.service pm-compare.timer)

@@ -85,6 +85,7 @@ fn take_out(id: &str, issue: &str, red: &str) -> Request {
 fn submit_test(id: &str, confirm: &[&str]) -> Request {
     let confirm = confirm.iter().map(|c| (*c).into()).collect();
     Request::Submit {
+        logs: vec![],
         task: format!("{id}-3"),
         submit: Submit {
             what: "all green".into(),
