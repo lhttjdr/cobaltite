@@ -85,9 +85,10 @@ function parts(t, now) {
 function gantt(T, S, ui) {
   const now = S.now, back = ui.hours * 3600, from = now - back, ahead = Math.max(3600, back * .3), W = Math.max(760, ui.width - 30), LEFT = 236, RH = 26, TOP = 26;
   const X = s => LEFT + (Math.min(Math.max(s, from), now + ahead) - from) / (back + ahead) * (W - LEFT - 10);
-  const L0 = T.filter(t => inWork(t) || closed(t) && t.end > from && t.start).map(t => [t, parts(t, now)]).filter(([, p]) => p.length)
+  const L0 = T.map(t => [t, parts(t, now)])
     .sort(([a], [b]) => closed(a) - closed(b) || (closed(a) ? b.end - a.end : (a.start ?? 0) - (b.start ?? 0)));
   // WBS tree: a parent node gets a summary row, its children follow indented; a child can have children again.
+  // A child with no time segment yet (todo) still gets its row under its parent.
   const pairs = new Map(L0.map(([t, P]) => [t.id, [t, P]])), kids = new Map();
   for (const [t] of L0) if (t.parent && pairs.has(t.parent)) { if (!kids.has(t.parent)) kids.set(t.parent, []); kids.get(t.parent).push(t.id); }
   const order = [], seen = new Set();
@@ -96,13 +97,14 @@ function gantt(T, S, ui) {
     const [t, P] = pairs.get(id), ch = (kids.get(id) || []).filter(c => !seen.has(c));
     if (ch.length) {
       let a = Infinity, z = -Infinity;
-      for (const c of ch) for (const p of pairs.get(c)[1]) { a = Math.min(a, p.from); z = Math.max(z, p.to); }
+      const span1 = (id2, d) => { const [ct, cp] = pairs.get(id2); for (const p of cp) { a = Math.min(a, p.from); z = Math.max(z, p.to); } for (const c2 of (kids.get(id2) || [])) span1(c2, d + 1); };
+      for (const c of ch) span1(c, 0);
       order.push({t, P: [], depth, group: true, count: ch.length, a, z});
       for (const c of ch) add(c, depth + 1);
-    } else order.push({t, P, depth, group: false});
+    } else if (P.length || !t.parent) order.push({t, P, depth, group: false});
   };
   for (const [t] of L0) if (!(t.parent && pairs.has(t.parent))) add(t.id, 0);
-  for (const [t] of L0) add(t.id, 0);
+  for (const [t] of L0) if (kids.has(t.id)) add(t.id, 0);
   const L = order, max = ui.all?.gantt ? L.length : 60, R = L.slice(0, max);
   if (!R.length) return '<p class="note">这个范围内没有任务。</p>';
   const H = TOP + R.length * RH + 8, step = [900, 1800, 3600, 7200, 14400, 28800, 43200, 86400].find(s => (back + ahead) / s <= (W - LEFT) / 80) || 86400;
@@ -115,9 +117,11 @@ function gantt(T, S, ui) {
     for (const c of name) { used += c.charCodeAt(0) > 255 ? 12 : 6.8; if (used > LEFT - 24 - indent) { cut += '…'; break; } cut += c; }
     let s = `<g data-id="${esc(t.id)}" style="cursor:pointer"><rect x="0" y="${y}" width="${W}" height="${RH}" fill="transparent" data-tip="${esc(t.id + '  ' + t.short + (r.group ? `（${r.count} 个子节点）` : ''))}"/><text x="${4 + indent}" y="${y + 17}" ${r.group ? 'font-weight="600"' : ''}>${esc(cut)}</text>`;
     if (r.group) {
-      const a = Math.max(from, r.a), z = Math.min(now + ahead, Math.max(r.z, r.a));
-      s += `<rect x="${X(a).toFixed(1)}" y="${y + 10}" width="${Math.max(4, X(z) - X(a)).toFixed(1)}" height="6" rx="3" fill="var(--soft)" fill-opacity=".45" data-tip="${esc(`${t.short}\n${r.count} 个子节点的合计跨度`)}"/>`;
-    }
+      if (r.z >= r.a) {
+        const a = Math.max(from, r.a), z = Math.min(now + ahead, Math.max(r.z, r.a));
+        s += `<rect x="${X(a).toFixed(1)}" y="${y + 10}" width="${Math.max(4, X(z) - X(a)).toFixed(1)}" height="6" rx="3" fill="var(--soft)" fill-opacity=".45" data-tip="${esc(`${t.short}\n${r.count} 个子节点的合计跨度`)}"/>`;
+      }
+    } else if (!P.length) s += `<text x="${X(now) - 4}" y="${y + 17}" text-anchor="end" class="soft">未开始</text>`;
     for (const p of P) {
       if (p.to < from) continue;
       const a = X(p.from), w = Math.max(2, X(p.to) - a - 1), color = p.gate ? `var(${LOOPS[p.gate][1]})` : 'var(--none)';
@@ -176,14 +180,14 @@ function batches(T, S) {
   return `<p>共 ${rows.length} 批。点一行看这一批的任务。</p><div class="chart" style="padding:0"><table><thead><tr><th>批次</th><th>状态</th><th class="n">任务</th><th class="n">合并</th><th class="n">不做</th><th class="n">未完成</th><th class="n">估计 h</th><th class="n">审查退回</th><th>合并时间</th></tr></thead><tbody>${rows.join('')}</tbody></table></div><p class="note">较早的任务文件没有写批次，这里按任务记录和合并时间推出；第 187 批以前没有账本记录，审查退回从第 291 批开始记。</p>`;
 }
 function wbs(T, S, ui) {
-  const byId = new Map(T.map(t => [t.id, t]));
+  const All = [...T, ...(S.archive || [])], byId = new Map(All.map(t => [t.id, t])), openIds = new Set(T.map(t => t.id));
   const kids = new Map();
-  for (const t of T) {
-    const p = t.parent && byId.has(t.parent) ? t.parent : '';
+  for (const t of All) {
+    const p = t.parent && byId.has(t.parent) && openIds.has(t.parent) ? t.parent : '';
     if (p) { if (!kids.has(p)) kids.set(p, []); kids.get(p).push(t); }
   }
   for (const L of kids.values()) L.sort(byPoints);
-  const roots = T.filter(t => !t.parent || !byId.has(t.parent)).sort(byPoints);
+  const roots = T.filter(t => !(t.parent && openIds.has(t.parent))).sort((a, b) => (kids.has(b.id) ? 1 : 0) - (kids.has(a.id) ? 1 : 0) || byPoints(a, b));
   const row = (t, depth) => {
     const [b, kind] = badge(t), n = kids.get(t.id) || [];
     const sum = n.reduce((a, c) => a + (c.est || 0), 0);

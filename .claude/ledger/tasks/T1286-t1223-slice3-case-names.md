@@ -9,6 +9,7 @@ estimate_h: 2
 owner: runtime-engineer
 worktree: /home/demo/Workspaces/koopa-rs-t1286
 branch: t1286
+parent: T1223
 depends: [T1223]
 claims: []
 progress: 35

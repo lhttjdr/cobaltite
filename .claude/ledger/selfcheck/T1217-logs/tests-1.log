@@ -2295,3 +2295,4 @@ test selection::selection_of_cases ... ok
     Finished `dev` profile [optimized] target(s) in 0.13s
 test directive_cases has been running for over 60 seconds
 test the_guide_on_results_hrcdrhcdir5s_guid_a34a0ad2_guid_fc6ffd2f_hrcdrhcdir6s has been running for over 60 seconds
+test the_guide_on_results_hrcdrhcdir5s_guid_a34a0ad2_guid_fc6ffd2f_hrcdrhcdir6s ... ok

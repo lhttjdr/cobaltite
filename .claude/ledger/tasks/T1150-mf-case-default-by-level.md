@@ -9,6 +9,7 @@ estimate_h: 3
 owner: runtime-engineer
 worktree: /home/demo/Workspaces/koopa-rs-t1150
 branch: t1150
+parent: T1223
 depends: [T0997, T1149, T1223]
 claims: []
 commits: [e9629fba6]

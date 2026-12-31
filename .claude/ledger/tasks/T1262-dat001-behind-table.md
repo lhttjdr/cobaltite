@@ -6,6 +6,7 @@ state: doing
 priority: high
 size: M
 estimate_h: 4.5
+parent: T1187
 depends: [T1187]
 claims: []
 progress: 20

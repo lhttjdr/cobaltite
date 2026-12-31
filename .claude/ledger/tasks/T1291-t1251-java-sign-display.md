@@ -9,6 +9,7 @@ estimate_h: 2
 owner: runtime-engineer
 worktree:
 branch:
+parent: T1251
 depends: [T1251]
 claims: []
 progress: 0

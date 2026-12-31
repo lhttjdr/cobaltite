@@ -10,6 +10,7 @@ actual_min: 131
 owner: runtime-engineer
 worktree: /home/demo/Workspaces/koopa-rs-t1287
 branch: t1287
+parent: T1156
 depends: [T1156]
 claims: []
 progress: 100
