@@ -1368,7 +1368,7 @@ impl Lowerer<'_> {
         let below_01 = matches!(&at, Address::In(p) if p.item.is_some_and(|i| self.owner(p).program.items[i].parent.is_some()));
         // Its length is not told under rules without a platform (a pointer or an address whose size is not known).
         let length = match &at {
-            Address::In(p) | Address::Of(p) => self.argument_length(p, !by_reference),
+            Address::In(p) => self.argument_length(p, !by_reference),
             _ => ArgumentLength::OfPlace,
         };
         let place = match (&at, by_reference) {

@@ -3663,3 +3663,173 @@ END PROGRAM S.
 NOT HERE
 --- items
 REC
+=== ANL-141 ADDRESS OF a part BY CONTENT is a pointer of the pointer size (ours: ADDRESS OF a part of an item is a pointer)
+--- status 0 run yes compiled yes java no check no graph yes
+--- not yet (java) not supported in Java: P, whose length is that of the argument (ANY LENGTH); run and compile have it
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 X PIC X(3) VALUE "ABC".
+PROCEDURE DIVISION.
+CALL "S" USING BY CONTENT ADDRESS OF X (1:2)
+STOP RUN.
+END PROGRAM M.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. S.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 K PIC 9(4).
+LINKAGE SECTION.
+01 P PIC X ANY LENGTH.
+PROCEDURE DIVISION USING P.
+MOVE LENGTH OF P TO K DISPLAY K
+GOBACK.
+END PROGRAM S.
+--- out
+0004
+--- items
+X
+=== ANL-142 ADDRESS OF a part BY REFERENCE is a pointer of the pointer size (ours: ADDRESS OF a part of an item is a pointer)
+--- status 0 run yes compiled yes java no check no graph yes
+--- not yet (java) not supported in Java: P, whose length is that of the argument (ANY LENGTH); run and compile have it
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 X PIC X(3) VALUE "ABC".
+PROCEDURE DIVISION.
+CALL "S" USING ADDRESS OF X (1:2)
+STOP RUN.
+END PROGRAM M.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. S.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 K PIC 9(4).
+LINKAGE SECTION.
+01 P PIC X ANY LENGTH.
+PROCEDURE DIVISION USING P.
+MOVE LENGTH OF P TO K DISPLAY K
+GOBACK.
+END PROGRAM S.
+--- out
+0004
+--- items
+X
+=== ANL-143 ADDRESS OF an ODO group BY REFERENCE is a pointer of the pointer size (ours: ADDRESS OF an ODO group is a pointer)
+--- status 0 run yes compiled yes java no check no graph yes
+--- not yet (java) not supported in Java: P, whose length is that of the argument (ANY LENGTH); run and compile have it
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 N PIC 9 VALUE 2.
+01 T.
+ 05 E PIC X OCCURS 1 TO 5 DEPENDING ON N VALUE "q".
+PROCEDURE DIVISION.
+CALL "S" USING ADDRESS OF T
+STOP RUN.
+END PROGRAM M.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. S.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 K PIC 9(4).
+LINKAGE SECTION.
+01 P PIC X ANY LENGTH.
+PROCEDURE DIVISION USING P.
+MOVE LENGTH OF P TO K DISPLAY K
+GOBACK.
+END PROGRAM S.
+--- out
+0004
+--- items
+T
+=== ANL-144 ADDRESS OF an ODO group BY CONTENT is a pointer of the pointer size (ours: ADDRESS OF an ODO group is a pointer)
+--- status 0 run yes compiled yes java no check no graph yes
+--- not yet (java) not supported in Java: P, whose length is that of the argument (ANY LENGTH); run and compile have it
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 N PIC 9 VALUE 2.
+01 T.
+ 05 E PIC X OCCURS 1 TO 5 DEPENDING ON N VALUE "q".
+PROCEDURE DIVISION.
+CALL "S" USING BY CONTENT ADDRESS OF T
+STOP RUN.
+END PROGRAM M.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. S.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 K PIC 9(4).
+LINKAGE SECTION.
+01 P PIC X ANY LENGTH.
+PROCEDURE DIVISION USING P.
+MOVE LENGTH OF P TO K DISPLAY K
+GOBACK.
+END PROGRAM S.
+--- out
+0004
+--- items
+T
+=== ANL-145 ADDRESS OF a DBCS item BY REFERENCE is a pointer of the pointer size (ours: ADDRESS OF a DBCS item is a pointer)
+--- options --encoding shift_jis
+--- status 0 run yes compiled yes java no check no graph yes
+--- not yet (java) not supported in Java: P, whose length is that of the argument (ANY LENGTH); run and compile have it
+$SET DBCS"3"
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 T PIC G(2) USAGE DISPLAY-1.
+PROCEDURE DIVISION.
+CALL "S" USING ADDRESS OF T
+STOP RUN.
+END PROGRAM M.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. S.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 K PIC 9(4).
+LINKAGE SECTION.
+01 P PIC X ANY LENGTH.
+PROCEDURE DIVISION USING P.
+MOVE LENGTH OF P TO K DISPLAY K
+GOBACK.
+END PROGRAM S.
+--- out
+0004
+--- items
+T
+=== ANL-146 ADDRESS OF a DBCS item BY CONTENT is a pointer of the pointer size (ours: ADDRESS OF a DBCS item is a pointer)
+--- options --encoding shift_jis
+--- status 0 run yes compiled yes java no check no graph yes
+--- not yet (java) not supported in Java: P, whose length is that of the argument (ANY LENGTH); run and compile have it
+$SET DBCS"3"
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 T PIC G(2) USAGE DISPLAY-1.
+PROCEDURE DIVISION.
+CALL "S" USING BY CONTENT ADDRESS OF T
+STOP RUN.
+END PROGRAM M.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. S.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 K PIC 9(4).
+LINKAGE SECTION.
+01 P PIC X ANY LENGTH.
+PROCEDURE DIVISION USING P.
+MOVE LENGTH OF P TO K DISPLAY K
+GOBACK.
+END PROGRAM S.
+--- out
+0004
+--- items
+T
