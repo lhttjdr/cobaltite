@@ -1,7 +1,7 @@
 import { SegmentedControl } from "@mantine/core";
 import { Link } from "@tanstack/react-router";
 import { useState } from "react";
-import type { Path, Step } from "./api/charts-new";
+import type { Path, Step } from "./api/charts";
 import { usePath } from "./api/client";
 import { hours, IdLink, Loaded, when } from "./ui";
 

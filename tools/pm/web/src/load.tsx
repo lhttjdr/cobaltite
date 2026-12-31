@@ -1,4 +1,4 @@
-import type { Load, Station } from "./api/charts-new";
+import type { Load, Station } from "./api/charts";
 import { useLoad } from "./api/client";
 import { Rows } from "./chart";
 import { age, IdLink, Loaded, when } from "./ui";

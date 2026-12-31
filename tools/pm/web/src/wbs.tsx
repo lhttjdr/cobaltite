@@ -1,6 +1,6 @@
 import { TextInput } from "@mantine/core";
 import { useState } from "react";
-import type { Wbs, WbsGroup, WbsItem } from "./api/charts-new";
+import type { Wbs, WbsGroup, WbsItem } from "./api/charts";
 import { useWbs } from "./api/client";
 import { hours, IdLink, Loaded, State, when } from "./ui";
 import { CHINESE } from "./wbs-names";

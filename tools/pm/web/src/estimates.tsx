@@ -1,6 +1,6 @@
 import { SegmentedControl } from "@mantine/core";
 import { useState } from "react";
-import type { Estimated, Estimates } from "./api/charts-new";
+import type { Estimated, Estimates } from "./api/charts";
 import { useEstimates } from "./api/client";
 import { Rows } from "./chart";
 import { hours, IdLink, Loaded, when } from "./ui";
