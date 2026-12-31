@@ -5919,6 +5919,7 @@ fn rules_standing_iso_and_rm_gc_iso1985_rif_079_to_095_086_088_089_090() {
         }
     }
     assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+}
 
 /// SELECT INTO host tables of OpenESQL is not read by check, lint or graph: a program which has it shows nothing in check
 /// and lint, and its graph has the statement writing the host table and the SQLCA (ahi1742952516498 of Visual COBOL 11.0).
