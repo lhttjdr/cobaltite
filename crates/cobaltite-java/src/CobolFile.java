@@ -2145,7 +2145,7 @@ class CobolFile {
         }
     }
 
-    /** As `DETECTED` and `is_detected` of cobaltite-runtime (HRRTRHRTCF1S). */
+    /** As `DETECTED` and `is_detected` in `device_names.rs` of cobaltite-rules (HRRTRHRTCF1S). */
     private static boolean isDetected(String name) {
         String upper = name.toUpperCase(java.util.Locale.ROOT);
         return Set.of(":BB", ":CE", ":CI", ":CO", ":LP", "AUX", "CON", "ERR", "LPT", "LST", "NUL", "PRN", "PUN", "RDR", "STDERR", "STDIN", "STDOUT")

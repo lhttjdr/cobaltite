@@ -11,7 +11,7 @@ use cobaltite_rules::run_time_files::MappingVersion;
 use cobaltite_rules::RecordLengths;
 
 use crate::assigned::{parts, AssignedTo, Device, FileName, Part};
-use crate::syntax::{first_below, is_unit, says, text_of};
+use crate::syntax::{all_below, first_below, is_unit, says, text_of};
 use crate::{calls, no_rewind, remarks, texts, Certainty, Definition, File, ItemId, Model, Program};
 
 impl Program {
@@ -42,7 +42,7 @@ impl Program {
         }
         let organization = select.child_named("organizationClause");
         let is_told = |word: &str| organization.as_ref().is_some_and(|c| says(c, word));
-        if file.is_sort_file || is_told("INDEXED") || is_told("RELATIVE") || no_rewind::is_line_sequential(self, file) {
+        if file.is_sort_file || is_told("INDEXED") || is_told("RELATIVE") || is_told("XML") || no_rewind::is_line_sequential(self, file) {
             return false;
         }
         let device = select.child_named("assignClause").and_then(|c| self.device(&c)).map(|(device, _)| device);
@@ -53,10 +53,12 @@ impl Program {
             _ => false,
         };
         let is_line_advancing = self.settings.sequential_advancing && !is_told("RECORD") && !is_told("BINARY");
-        let varies = recording_mode(file).is_some_and(|m| matches!(m.as_str(), "V" | "VARIABLE"))
+        // `run` refuses the modes U and S. U is documentary only (HRLHLHPDF40J), and so is S in some versions; no page tells what S is in the others.
+        let is_untold_mode = |m: &str| m == "S" && !self.settings.rules.mf_recording_mode_s_is_documentary();
+        let varies = recording_mode(file).is_some_and(|m| matches!(m.as_str(), "V" | "VARIABLE") || is_untold_mode(&m))
             || description.children_named("recordClause").iter().any(|c| c.has_child("recordIsVaryingClause"));
         let has_pages = description.has_child("linageClause") || description.has_child("reportClause");
-        !is_elsewhere && !is_line_advancing && !varies && !has_pages && self.has_fixed_format(file)
+        !is_elsewhere && !is_line_advancing && !varies && !has_pages && !is_translated(description) && self.has_fixed_format(file)
     }
 
     /// Whether a WRITE without ADVANCING can write the record area alone, as Micro Focus has it.
@@ -68,6 +70,19 @@ impl Program {
     /// Whether the source gives `file` a name which is no file on disk: a device, a printer or a process. A name known only when the program runs is
     /// taken as one of a file.
     fn is_named_after_a_device(&self, file: &File) -> bool {
+        let assign = file.select.as_ref().and_then(|s| s.child_named("assignClause"));
+        let to = assign.as_ref().and_then(|c| c.child_named("assignToClause"));
+        // KEYBOARD and DISPLAY without a name are the console, and DISK is a file with the name of its SELECT (HRLHLHPDF209); PRINTER? is a printer
+        // (sjz1742952238557).
+        let is_disk = || assign.as_ref().and_then(|c| self.device(c)).is_some_and(|(device, _)| device == Device::Disk);
+        let has_name = |words: &Tree| parts(words).iter().any(|p| matches!(p, Part::Node(_)));
+        if to.as_ref().and_then(|t| t.child_named("diskClause")).is_some_and(|words| !has_name(&words) && !is_disk()) {
+            return true;
+        }
+        // An XML stream in the storage of the program (HRLHLHXMLS01).
+        if to.is_some_and(|t| t.has_child("xmlStream")) {
+            return true;
+        }
         let name = match self.name_of_file(file) {
             Some(FileName::Literal(literal)) => calls::characters_in(self, &literal),
             Some(FileName::Word(word)) => Some(word),
@@ -93,6 +108,18 @@ impl Program {
         };
         has_name && self.device(&clause).is_none() && external_name(file).is_none()
     }
+}
+
+/// Whether CODE-SET names an alphabet of other characters than ASCII, into which the records are translated (HRLHLHPDF406). `run` refuses it, and no page
+/// tells what the phrase writes there, as with EBCDIC data.
+fn is_translated(description: &Rc<Tree>) -> bool {
+    let Some(name) = description.child_named("codeSetClause").and_then(|c| c.child_named("alphabetName")) else { return false };
+    let name = text_of(&name);
+    // That of the program itself comes before those of the programs in it, and of those around it.
+    let is_it = |a: &Rc<Tree>| first_below(a, "identifier").is_some_and(|n| text_of(&n).eq_ignore_ascii_case(&name));
+    let of = |around: Rc<Tree>| all_below(&around, "alphabetIs").into_iter().find(is_it);
+    let Some(alphabet) = std::iter::successors(description.parent(), |n| n.parent()).find_map(of) else { return false };
+    !["standard1AlphabetType", "standard2AlphabetType", "nativeAlphabetType", "asciiAlphabetType"].iter().any(|kind| first_below(&alphabet, kind).is_some())
 }
 
 /// The last word of RECORDING MODE, in capitals.

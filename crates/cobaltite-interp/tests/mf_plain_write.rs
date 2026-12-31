@@ -158,6 +158,8 @@ fn semantics_and_ir_agree_on_plain_write_hrlhlhpdfc0e() {
     }
     let report = program("", DISK, "report is rr", "").replace("procedure division.", "report section.\nrd rr.\n01 d type detail line plus 1. 02 column 1 pic x value \"x\".\nprocedure division.");
     add(report, "MF", "", false);
+    let translated = program("", DISK, "code-set is a", R).replacen("environment division.\n", "environment division.\nconfiguration section.\nspecial-names. alphabet a is standard-1.\n", 1);
+    add(translated, "MF", "", true);
     add(in_a_method(""), "MF", "", true);
     add(in_a_method("recording mode v"), "MF", "", false);
     for (source, syntax, level, expected) in &table {
@@ -166,7 +168,7 @@ fn semantics_and_ir_agree_on_plain_write_hrlhlhpdfc0e() {
         let answers: Vec<(bool, bool)> = compared.iter().map(|c| (c.2, c.3)).collect();
         assert_eq!(answers, [(*expected, *expected)], "FIL003 and the lowering, {syntax}\n{source}");
     }
-    assert_eq!(table.len(), 84);
+    assert_eq!(table.len(), 85);
     // A sort file, which no WRITE can name.
     let sort = program("", DISK, "", R).replace("fd f", "sd f");
     let model = Case { source: &sort, syntax: "MF", platform: Platform::Unix, levels: Vec::new() }.model();
