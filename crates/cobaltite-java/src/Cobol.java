@@ -4604,7 +4604,8 @@ final class Cobol {
         int point = all.indexOf('V');
         int decimals = point < 0 ? 0 : all.length() - point - 1;
         int count = point < 0 ? all.length() : all.length() - 1;
-        BigInteger unscaled = value.unscaledValue().abs().remainder(BigInteger.valueOf(limit));
+        // The field can have fewer decimals than the picture: 0.07 for V999.
+        BigInteger unscaled = value.setScale(decimals, RoundingMode.DOWN).unscaledValue().abs().remainder(BigInteger.valueOf(limit));
         String digits = unscaled.toString();
         digits = "0".repeat(Math.max(0, count - digits.length())) + digits;
         String sign = hasMinus(value) ? "-" : "+";

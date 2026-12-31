@@ -145,7 +145,7 @@ How it is reached:
 
 **Further results of the same work:**
 
-- `DISPLAY` of a cut `BINARY` item whose bytes hold more than its picture shows the last digits of its picture, as cobc 3.2: `PIC 9(4) COMP` with 123456 shows 3456, with 65535 shows 5535, with 4000000000 shows 0000 (NUM-774). Only in the readable style of GnuCOBOL and its sets (`unused-half-byte = "left-out"` in the runtime); Micro Focus keeps what its bytes hold under USQ097=unguaranteed (`sql::arithmetic_with_what_binary_items_hold`).
+- `DISPLAY` of a cut `BINARY` item whose bytes hold more than its picture shows the last digits of its picture, as cobc 3.2: `PIC 9(4) COMP` with 123456 shows 3456, with 65535 shows 5535, with 4000000000 shows 0000 (NUM-774). Its decimals are those of the picture, also where the value has fewer: 0.07 in `S9(2)V9(3)` shows +00.070 (NUM-777). Only in the readable style of GnuCOBOL and its sets (`unused-half-byte = "left-out"` in the runtime); Micro Focus keeps what its bytes hold under USQ097=unguaranteed (`sql::arithmetic_with_what_binary_items_hold`).
 - `JSON GENERATE` and `XML GENERATE` of a binary item whose bytes hold more than its picture write only the digits of its picture (5535 for 65535), also for `COMP-5` of IBM and ISO 1985 (NUM-771); Java does too.
 - The figurative constant `ZERO` in `ADD`, `SUBTRACT`, `SET ... UP BY` counts as the literal 0 alone, with the rules of one integer and of the unused half byte of a packed receiver that literal 0 has (NUM-772): without a phrase the half byte stays, and with ON SIZE ERROR or NOT ON SIZE ERROR alone a digit there is a size error.
 - `COMP-1` and `COMP-2` DISPLAY show the exponent without a leading zero (E+8, E-6) for GnuCOBOL and ISO 1985, as cobc 3.2 (NUM-751, NUM-776).

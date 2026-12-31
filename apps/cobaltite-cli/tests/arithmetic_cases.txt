@@ -9973,3 +9973,38 @@ if length of x8 = length of n8 display "8" end-if
 6
 7
 8
+=== NUM-777 DISPLAY of a cut binary item with decimals: a value with fewer decimals than the picture (0.07 for V999, an integer for V9(6)) keeps its place, also after ADD, SUBTRACT, COMPUTE and DIVIDE (cobc 3.2, measured)
+--- run right compiled right java right dialect GC
+01 a pic s9(2)v9(3) comp.
+01 b pic 9(8)v9(6) comp.
+01 c pic s9(4)v99 comp.
+01 d pic v9(3) comp.
+01 e pic s9(4)v99 comp.
+01 n pic 9(5) value 952.
+01 t pic s9(2)v99 value -1.5.
+procedure division.
+move .07 to a display a
+move n to b display b
+move t to a display a
+move 0 to a display a
+move -3 to c display c
+add 5 to c display c
+add .5 to c display c
+subtract 10 from c display c
+move .5 to d display d
+compute c e = n / 100 display c "/" e
+divide 4 into c display c
+move 123456.5 to c display c
+--- out
++00.070
+00000952.000000
+-01.500
++00.000
+-0003.00
++0002.00
++0002.50
+-0007.50
+.500
++0009.52/+0009.52
++0002.38
++3456.50
