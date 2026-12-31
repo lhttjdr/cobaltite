@@ -1030,7 +1030,7 @@ Micro Focus では次のものも含みます：
 - Micro Focus の `GIVING` と `RETURNING ADDRESS OF`、`ALLOCATE` と `FREE`、`SET ... TO ENTRY` とポインタによる `CALL`。
 - `CANCEL` の後、および呼び出しの後の `LOCAL-STORAGE` でなくなった記憶域は、インタプリタと同じく、そのアドレスが使われたところでプログラムを終わらせます。
 - ポインタによって記憶域を共有するレコードの間の `MOVE` と `STRING` は `cobaltite run` と同じです。Micro Focus では、送り出し側の途中から始まる項目への `MOVE` は `BYTE-MODE-MOVE` によります（HRCDRHCDIR8G）。
-- 拒否するもの：ポインタが指すレコードを、アドレスが使われるパラメータに渡していくこと（Java にはどの記憶域にあるかわからないため）、ほかのプログラムの中のプログラムのアドレス、外側のプログラムの `LINKAGE SECTION` にある `GLOBAL` の項目への `SET ADDRESS OF`（HRLHLHPDF40A）。
+- 拒否するもの：ポインタが指すレコードを、アドレスが使われるパラメータに渡していくこと（Java にはどの記憶域にあるかわからないため）、ほかのプログラムの中のプログラムのアドレス、外側のプログラムの `LINKAGE SECTION` にある `GLOBAL` の項目への `SET ADDRESS OF`（HRLHLHPDF40A）、まだのものとして、アドレスを設定されるレコードをパラメーターが再定義している Micro Focus のメソッド。
 
 ²⁹ Java での Micro Focus のクラス：
 

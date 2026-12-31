@@ -1284,7 +1284,8 @@ For Micro Focus these are also:
   `MOVE` to an item which starts within the sender depends on `BYTE-MODE-MOVE` (HRCDRHCDIR8G).
 - Refused: a record where a pointer says passed on to a parameter whose address is used, as Java does not know
   which storage it is in, the address of a program in another one, and `SET ADDRESS OF` a `GLOBAL` item of the
-  `LINKAGE SECTION` of a program around this one (HRLHLHPDF40A).
+  `LINKAGE SECTION` of a program around this one (HRLHLHPDF40A), and, not yet, a method of Micro Focus with a
+  parameter which redefines a record whose address is set.
 
 ²⁹ Classes of Micro Focus in Java:
 

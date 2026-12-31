@@ -344,8 +344,6 @@ fn items_whose_names_begin_with_program_hrlhlhclanu005() {
         "IDENTIFICATION DIVISION.\nPROGRAM-ID. M.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n{items}01 P USAGE POINTER.\nLINKAGE SECTION.\n01 L PIC X(4).\nPROCEDURE DIVISION.\n{shows}\
          IF ADDRESS OF PROGRAM_X = P DISPLAY \"same\" END-IF\nIF ADDRESS OF PROGRAM1 = P DISPLAY \"wrong\" END-IF\nSET P TO ADDRESS OF PROCEDURE1\nIF ADDRESS OF PROCEDURE1 = P DISPLAY \"proc\" END-IF\nSET P TO ADDRESS OF FUNCTION1\nIF ADDRESS OF FUNCTION1 = P DISPLAY \"func\" END-IF\nSTOP RUN.\nEND PROGRAM M.\n"
     );
-    // A record of the LINKAGE SECTION which gets an address in a program that is called is not yet in Java for Micro Focus (PGA-181).
-    let not_yet = "not supported in Java: records of the LINKAGE SECTION which are not parameters and get an address";
     for dialect in ["MF", "IBM", "GC"] {
         let f = Folder::with(&format!("begins-{dialect}"), &source);
         for (way, ended, shown, told) in f.each_way(&["--format", "FREE", "--dialect", dialect]) {
@@ -366,10 +364,6 @@ fn items_whose_names_begin_with_program_hrlhlhclanu005() {
     for dialect in ["MF", "IBM"] {
         let f = Folder::with(&format!("begins-value-{dialect}"), &by_value);
         for (way, ended, shown, told) in f.each_way(&["--format", "FREE", "--dialect", dialect]) {
-            if dialect == "MF" && way == "java" {
-                assert!(!ended && shown.is_empty() && told.contains(not_yet), "{dialect} {way}: {told}");
-                continue;
-            }
             assert!(ended && shown == "PROG\nPROC\nFUNC\n", "{dialect} {way}: {shown}{told}");
         }
     }

@@ -668,6 +668,13 @@ fn translate_into(models: &[&sem::Model], lowerings: Vec<Lowering>, options: Opt
     if !errors.is_empty() {
         return Err(errors);
     }
+    // [MF] A parameter of a method which redefines a record whose address is set: `run` gives the parameter storage of its own,
+    // Java would have one area for both, into which the INVOKE writes before the record has an address.
+    let shared = translators.iter().filter(|t| matches!(t.ir.unit, ir::Unit::Method(_)) && redefines_a_based_record(t.program, t.ir));
+    let errors: Vec<Error> = shared.flat_map(|t| t.refused("not supported in Java: a method with a parameter which redefines a record whose address is set, as Java has one storage for both")).collect();
+    if !errors.is_empty() {
+        return Err(errors);
+    }
     // [MF] NOPARAMCOUNTCHECK (HRCDRHCDIR51): the interpreter refuses a call with fewer arguments, and a main program whose
     // parameters get no storage, when they happen (cobaltite_ir::check_parameter_count, check_main_program); Java does not
     // check them. A LINKAGE SECTION without parameters is as with PARAMCOUNTCHECK.
@@ -785,6 +792,13 @@ fn translate_into(models: &[&sem::Model], lowerings: Vec<Lowering>, options: Opt
         out.push(unit::driver(&world, uses_files));
     }
     if errors.is_empty() { Ok(out) } else { Err(errors) }
+}
+
+/// Whether a parameter is, or redefines, the storage of a record which a pointer gives an address, and which is no parameter itself.
+fn redefines_a_based_record(program: &nest::Program, lowered: &ir::Program) -> bool {
+    let root = |item: sem::ItemId| areas::first_of(program, std::iter::successors(Some(item), |&i| program.items[i].parent).last().expect("at least itself"));
+    let parameters: Vec<_> = (0..lowered.parameters.len()).filter_map(|n| sharing::parameter_of(program, lowered, n)).map(root).collect();
+    lowered.based.iter().filter(|b| b.parameter.is_none()).any(|b| b.records.iter().any(|&r| parameters.contains(&root(r))))
 }
 
 /// Gives the errors which are in no copybook the file of their source, if it was given: the sources are translated

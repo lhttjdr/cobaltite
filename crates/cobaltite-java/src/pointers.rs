@@ -720,7 +720,9 @@ impl Translator<'_> {
         out.push("\n    /** CANCEL: the addresses of its storage are not good any more. */".into());
         out.push("    void forgetStorage() {".into());
         out.extend(all);
-        let inner: Vec<usize> = (0..self.world.all.len()).filter(|&i| self.world.parents[i] == Some(self.id) && self.world.forgets(i).1).collect();
+        // Only a contained program has a field: a method and the parts of a class have none (`declarations`).
+        let is_program = |i: usize| matches!(self.world.all[i].1.unit, cobaltite_ir::Unit::Program);
+        let inner: Vec<usize> = (0..self.world.all.len()).filter(|&i| self.world.parents[i] == Some(self.id) && is_program(i) && self.world.forgets(i).1).collect();
         out.extend(inner.iter().map(|i| format!("        {}.forgetStorage();", self.fields.programs[i])));
         out.push("    }".into());
         if local {

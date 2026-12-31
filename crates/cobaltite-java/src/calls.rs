@@ -3054,8 +3054,15 @@ impl<'a> Translator<'a> {
             return Ok((Some(a), None));
         }
         // [MF] ADDRESS OF a record: its address, which is no field. Only here, as `value_for` refuses it as an argument.
-        if self.based_at(&a).is_some() && is_same_pointer(&interfaces[id], p, &a) {
+        if self.based_at(&a).is_some() && is_pointer_item(&interfaces[id], p, &a) {
             let value = self.pointer_value(&Address::In(a.clone()))?;
+            if p.is_area {
+                // The pointer has an area there, as it is redefined or its own address is used: it gets the bytes.
+                let little = self.ir.rules.has_little_pointers();
+                let bytes = format!("Cobol.pointerBytes({value}, {}, {little}, {})", p.size, crate::encoded::quoted_text(&a.name));
+                let code = self.give(id, p, &a.name, Text::known(bytes, p.size), object)?;
+                return Ok((Some(a), Some(code)));
+            }
             let code = assigned(&format!("{object}.{name}"), &self.kept(value));
             return Ok((Some(a), Some(code)));
         }
@@ -3223,6 +3230,12 @@ impl<'a> Translator<'a> {
         let source = from.unwrap_or_else(|| format!("{object}.{}", p.name.as_ref().expect("a parameter which is used")));
         if is_same_pointer(&interfaces[id], p, a) {
             return self.address_given(a, &source);
+        }
+        // The same where the pointer has an area there: the address is made of its bytes.
+        if self.based_at(a).is_some() && is_pointer_item(&interfaces[id], p, a) {
+            let text = if is_kept { source } else { format!("{source}.text()") };
+            let address = format!("Cobol.pointerOf({text}, {})", self.ir.rules.has_little_pointers());
+            return self.address_given(a, &address);
         }
         if is_same_number(&interfaces[id], p, a) {
             let there = self.parameter_type(id, p);
@@ -3439,7 +3452,12 @@ fn has_program_addresses(p: &ir::Program) -> bool {
 /// Whether both are stored in the same way, so that the value is enough.
 /// Whether both are pointers, which Java passes as they are.
 fn is_same_pointer(to: &Interface, p: &Parameter, a: &Place) -> bool {
-    matches!(&*a.kind, Kind::Pointer(_)) && !p.is_area && to.program.items[p.item].usage.is_pointer()
+    !p.is_area && is_pointer_item(to, p, a)
+}
+
+/// Whether both are pointers, also where the parameter has an area, which has the bytes of one.
+fn is_pointer_item(to: &Interface, p: &Parameter, a: &Place) -> bool {
+    matches!(&*a.kind, Kind::Pointer(_)) && to.program.items[p.item].usage.is_pointer()
 }
 
 fn is_same_number(to: &Interface, p: &Parameter, a: &Place) -> bool {

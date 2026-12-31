@@ -7103,6 +7103,7 @@ final class Cobol {
 
         /** The storage which it is in. */
         private char[] root() {
+            checkAddress();
             Area a = this;
             while (a.of != null) {
                 a = a.of;
