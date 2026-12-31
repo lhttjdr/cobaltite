@@ -1,49 +1,125 @@
-pool-run: took i-027d94ad73c766d36 (1 other runs there)
-   Compiling cobaltite-java v0.1.0 (/home/ubuntu/src/crates/cobaltite-java)
+pool-run: no place for a run on any machine; waiting
+pool-run: running now
+pool-run: took i-0093dd7053ef96046 (4 other runs there)
++ cargo test --locked --no-fail-fast -p cobaltite-cli --test call_cases file_name_cases
    Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
-    Finished `test` profile [optimized] target(s) in 32.28s
-  Executable tests/call_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/1c60ec1b02eda486/out/call_cases-1c60ec1b02eda486)
-    Finished `test` profile [optimized] target(s) in 0.11s
-     Running tests/call_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/1c60ec1b02eda486/out/call_cases-1c60ec1b02eda486)
+    Finished `test` profile [optimized] target(s) in 3.19s
+  Executable tests/call_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/a39a9dc1ddfd1ea7/out/call_cases-a39a9dc1ddfd1ea7)
+    Finished `test` profile [optimized] target(s) in 0.21s
+     Running tests/call_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/a39a9dc1ddfd1ea7/out/call_cases-a39a9dc1ddfd1ea7)
 
 running 1 test
-    Finished `dev` profile [optimized] target(s) in 0.10s
-test call_cases has been running for over 60 seconds
-test call_cases ... ok
-
-test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 12 filtered out; finished in 61.14s
-
-    Finished `test` profile [optimized] target(s) in 0.11s
-     Running tests/call_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/1c60ec1b02eda486/out/call_cases-1c60ec1b02eda486)
-
-running 1 test
-    Finished `dev` profile [optimized] target(s) in 0.09s
+    Finished `dev` profile [optimized] target(s) in 0.18s
 test file_name_cases ... ok
 
-test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 12 filtered out; finished in 6.55s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 13 filtered out; finished in 29.14s
 
++ cargo test --locked --no-fail-fast -p cobaltite-cli --test file_names
    Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
-    Finished `test` profile [optimized] target(s) in 0.68s
-  Executable tests/file_names.rs (/home/ubuntu/t/debug/build/cobaltite-cli/b8b3bf1f8843485e/out/file_names-b8b3bf1f8843485e)
-    Finished `test` profile [optimized] target(s) in 0.11s
-     Running tests/file_names.rs (/home/ubuntu/t/debug/build/cobaltite-cli/b8b3bf1f8843485e/out/file_names-b8b3bf1f8843485e)
+    Finished `test` profile [optimized] target(s) in 1.97s
+  Executable tests/file_names.rs (/home/ubuntu/t/debug/build/cobaltite-cli/ed16a1fec0eadc58/out/file_names-ed16a1fec0eadc58)
+    Finished `test` profile [optimized] target(s) in 0.21s
+     Running tests/file_names.rs (/home/ubuntu/t/debug/build/cobaltite-cli/ed16a1fec0eadc58/out/file_names-ed16a1fec0eadc58)
 
-running 12 tests
+running 13 tests
 test cics_names_no_file_prcall ... ok
 test whenever_do_call_of_a_file_prcall ... ok
-    Finished `dev` profile [optimized] target(s) in 0.10s
+    Finished `dev` profile [optimized] target(s) in 0.36s
 test check_before_the_run_prcall ... ok
-test a_program_from_a_copybook_prcall ... ok
-test each_link_level_has_its_own_name_prcall ... ok
-test conventions_and_kept_links_of_a_program_called_by_its_file_hrcdrhcdir6s ... ok
 test files_of_two_dialects_prcall ... ok
+test a_program_from_a_copybook_prcall ... ok
 test executable_file_named_by_a_directive_hrcdrhcdir3r ... ok
 test a_call_of_the_mqi_is_no_file_prcall ... ok
+test each_link_level_has_its_own_name_prcall ... ok
 test a_description_of_the_input_and_a_file_prcall ... ok
 test check_lint_and_graph_know_the_file_prcall ... ok
 test windows_and_the_letters_of_a_file_kb_4108 ... ok
+test conventions_and_kept_links_of_a_program_called_by_its_file_hrcdrhcdir6s ... ok
+test windows_and_two_files_in_other_letters_prcall ... ok
 
-test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.44s
+test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 16.30s
 
-T1223_FIX=0
-pool-run: sccache: Compile requests 5 Cache hits 0 Cache misses 2 Non-cacheable calls 3 
++ cargo test --locked --no-fail-fast -p cobaltite-cli --test guide_program_names
+   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `test` profile [optimized] target(s) in 1.91s
+  Executable tests/guide_program_names.rs (/home/ubuntu/t/debug/build/cobaltite-cli/fe1a0a98e7d288b9/out/guide_program_names-fe1a0a98e7d288b9)
+    Finished `test` profile [optimized] target(s) in 0.22s
+     Running tests/guide_program_names.rs (/home/ubuntu/t/debug/build/cobaltite-cli/fe1a0a98e7d288b9/out/guide_program_names-fe1a0a98e7d288b9)
+
+running 11 tests
+test address_of_program_hrlhlhclanu045f012 ... ok
+test a_rule_file_without_the_rule_hrlhlhpdfx02 ... ok
+test a_program_called_by_its_file_hrlhlhpdf804 ... ok
+test arguments_with_case_hrcdrhcdir1r_hrlhlhclanu005 ... ok
+test graph_with_case_hrcdrhcdir1r_hrlhlhclanu005 ... ok
+test small_letters_with_case_hrcdrhcdir1r_hrlhlhclanu005 ... ok
+test missing_and_active_programs_hrlhlhpdfc03_hrlhlhpdf805 ... ok
+test a_contained_program_which_calls_its_own_name_hrlhlhclanu008 ... ok
+test names_after_as_hrlhlhpdfx02 ... ok
+test as_with_the_name_of_another_program_hrlhlhpdfx02_hrlhlhclanu008 ... ok
+test a_routine_of_the_run_time_system_hrlhlhpdfc03 ... ok
+
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.06s
+
++ cargo test --locked --no-fail-fast -p cobaltite-semantics --test calls data_flow_of_a_call
+   Compiling proc-macro2 v1.0.107
+   Compiling serde_core v1.0.230
+   Compiling serde v1.0.230
+   Compiling num-traits v0.2.19
+   Compiling chrono v0.4.46
+   Compiling quote v1.0.47
+   Compiling syn v3.0.10
+   Compiling serde_derive v1.0.230
+   Compiling cobaltite-rules v0.1.0 (/home/ubuntu/src/crates/cobaltite-rules)
+   Compiling cobaltite-grammars v0.1.0 (/home/ubuntu/src/crates/cobaltite-grammars)
+   Compiling cobaltite-semantics v0.1.0 (/home/ubuntu/src/crates/cobaltite-semantics)
+   Compiling cobaltite-parser v0.1.0 (/home/ubuntu/src/crates/cobaltite-parser)
+    Finished `test` profile [optimized] target(s) in 49.94s
+  Executable tests/calls.rs (/home/ubuntu/t/debug/build/cobaltite-semantics/cde55644f2fd509d/out/calls-cde55644f2fd509d)
+    Finished `test` profile [optimized] target(s) in 0.17s
+     Running tests/calls.rs (/home/ubuntu/t/debug/build/cobaltite-semantics/cde55644f2fd509d/out/calls-cde55644f2fd509d)
+
+running 3 tests
+test data_flow_of_a_call_by_its_file_prcall ... ok
+test data_flow_of_a_call_by_its_letters_hrcdrhcdir1r_hrlhlhclanu005 ... ok
+test data_flow_of_a_call_by_an_item_hrcdrhcdir1r_hrlhlhpdf804_hrclrhcall1b ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 45 filtered out; finished in 0.27s
+
++ cargo test --locked --no-fail-fast -p cobaltite-rules --test docs_contents --test manual_pages --test design_cases
+   Compiling cobaltite-rules v0.1.0 (/home/ubuntu/src/crates/cobaltite-rules)
+    Finished `test` profile [optimized] target(s) in 2.28s
+  Executable tests/design_cases.rs (/home/ubuntu/t/debug/build/cobaltite-rules/717b02df795f241d/out/design_cases-717b02df795f241d)
+  Executable tests/docs_contents.rs (/home/ubuntu/t/debug/build/cobaltite-rules/15b10a21415a821e/out/docs_contents-15b10a21415a821e)
+  Executable tests/manual_pages.rs (/home/ubuntu/t/debug/build/cobaltite-rules/80960a400e589b81/out/manual_pages-80960a400e589b81)
+    Finished `test` profile [optimized] target(s) in 0.17s
+     Running tests/design_cases.rs (/home/ubuntu/t/debug/build/cobaltite-rules/717b02df795f241d/out/design_cases-717b02df795f241d)
+
+running 5 tests
+test faults_of_a_design_page_are_found ... ok
+test faults_of_a_case_table_are_found ... ok
+test defects_of_host_variables_have_their_programs ... ok
+test design_pages_name_what_is_there_and_no_tasks ... ok
+test case_tables_name_tests_which_are_there ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 10.40s
+
+     Running tests/docs_contents.rs (/home/ubuntu/t/debug/build/cobaltite-rules/15b10a21415a821e/out/docs_contents-15b10a21415a821e)
+
+running 3 tests
+test every_doc_opens_with_a_related_line ... ok
+test parts_count_through_their_index ... ok
+test every_doc_is_in_the_contents_and_every_entry_exists ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.44s
+
+     Running tests/manual_pages.rs (/home/ubuntu/t/debug/build/cobaltite-rules/80960a400e589b81/out/manual_pages-80960a400e589b81)
+
+running 3 tests
+test ids_of_pages ... ok
+test ids_of_pages_in_other_forms ... ok
+test cited_pages_are_tested ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.36s
+
+pool-run: sccache: Compile requests 29 Cache hits 9 Cache misses 4 Non-cacheable calls 14 

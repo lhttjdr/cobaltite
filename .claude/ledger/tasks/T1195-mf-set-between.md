@@ -2,17 +2,20 @@
 id: T1195
 title: "Micro Focus: $SET between statements, first SWITCH-TYPE, REMAINDER, RETRYLOCK"
 short: "Micro Focus：语句之间的 $SET 被拒绝"
-state: review
+state: doing
 priority: high
 size: M
 estimate_h: 5
+sprint: 306
+from_sprint: 304
 depends: [T1149, T1150]
 claims: []
 branch: t1195-set
 worktree: ../koopa-rs-t1195-set
-batch: 304
-progress: 80
-updated: 2026-12-31 01:33
+progress: 90
+updated: 2026-12-31 15:28
+kind: code
+phases: [study, design, code, unit]
 ---
 
 ## Brief
@@ -37,6 +40,25 @@ studies/found-2026-12-30.md section 2, No. 9.
 - 2026-12-31 01:59 engineer: design b7ef26d10 passed round 5; code and docs brought in line: 75 entries (35 first-line, 17 initial, 23 never), JVMCLASSPATH/DOTNET/ILGEN/JVMGEN/NLS-CURRENCY-LENGTH, LIST/PRINT forms with empty-parens and form-level set, Setting::parenthesized and Directives::place_of, exact PRT003 payload, tests for MDR-615/616/618/619 and MDR-625, set-words.py (case/comment/form lines, 3,108 lines) and tsv regenerated, docs en/zh/ja, design rows. docs tests green 11/11. Pool run next.
 - 2026-12-31 02:26 engineer: pool: cobaltite-rules all green (186 lib + integration); options_dump hashes regenerated (191 options changed/new, LIST()/PRINT() rows); selected directive_cases 66 of 989 green (MDR-487..628 incl. 615/616/618/619); guide_directives 31 green incl. TIME example. Fixed switch_kind errors swallowed in is_value (MDR-613a: is_switch_condition, conditions.rs) and parallel test folder collision (command_at unique folder). Rerun of the two check/lint tests queued behind other runs.
 
+- 2026-12-31 13:43 engineer: merged origin/main 118f80ca7 (includes next d1f24ca23, batch 305 pushed) into t1195-set a13179475: the old design branch sat on a trial tree with other tasks' uncommitted work; tree is origin/main plus the T1195 design; stash of the code loop re-applied, 6 conflicts resolved against main (turns/checks-of-operations are not in main: dropped; of_stored kept; keeps_numbers_of_based kept). cargo check --workspace --tests green 0 warnings in pool; docs tests 11/11 local.
+
+- 2026-12-31 14:05 engineer: commit a7c335878 (code, tests, docs on origin/main 118f80ca7 + design a13179475); cobaltite-rules all green local incl. regenerated options_dump hashes (380 lines, only the directives/forms/PRINT()/LIST() and never-warning hashes); docs tests 11/11. Pool queue full (8 slots held by other tasks' prechecks): waiting to run the rows, guide, results and precheck.
+
+- 2026-12-31 14:18 engineer: pool i-0093: rows 45 of 989 cases green (1/1), 4 specific functions green, guide_directives 31/31, results_of_run ok (only existing programs mdr-487 and mdr-502 change; Changed-results lines in e92f280e1). precheck on i-0b8 failed when that machine shut down; rerun on i-001216566d0cecb48 (c6a.4xlarge) now.
+
+- 2026-12-31 14:49 engineer: precheck e92f280e1 against 118f80ca7 OK in 1299 s on i-001216566d0cecb48 (c6a.4xlarge, no seed): commit ok, text ok, check ok, clippy ok, rules ok, results ok (mdr-487, mdr-502 told by e92f280e1), tests ok (directive_cases+guide_directives 39/39, interp 2, ir 24, java 10, lint 0, llvm 2, native 0, rules 213, semantics 46). Related interp/java/lint/cli tests running next; log selfcheck/T1195-logs/precheck.log.
+
+- 2026-12-31 14:58 engineer: resumed after the session ended 14:51; e92f280e1 clean, precheck green; running the rest of the tests-for list in the pool (others3.log in ~/.cobaltite/scratch-moved/T1195/code2) before the code hand-over.
+
+- 2026-12-31 15:28 engineer: rest of the tests-for list green in the pool on e92f280e1 (semantics, interp, java, lint, cli, guide_shells, unit_test every_jvm, diagrams overview): 74 result lines, 2256 passed, 0 failed, 5 ignored, no "skipped:" line; selfcheck/T1195-logs/suites.log. Code submitted at the gate.
+
+## Result
+
+- Branch t1195-set: a13179475 (merge of origin/main 118f80ca7; the tree is main plus the design), e92f280e1 (code, tests, docs). The old branch base held other tasks' trial work; none of it is carried over.
+- Done: REMAINDER and SWITCH-TYPE from their $SET on (run, compiled, Java); the place table of 75 directives in directives/MF.toml; guide, compatibility, design in the same commits. RETRYLOCK is T1282.
+- Tests: precheck against 118f80ca7 ok (precheck.log), tests.log (rows, guide, results_of_run), suites.log (rest of tests-for). Golden full, NIST and the whole three_ways are left to the batch.
+- Changed-results: mdr-487 (another message), mdr-502 (runs now).
+
 ## Affected
 
 - A late directive which has to stand first and changes nothing ran without a word and stops now (list and message in `selfcheck/T1195-guide.md`): the 52 first-line/initial directives, including `NOILCLR` and `NLS-CURRENCY-LENGTH"…"`, `NOJVMCLASSPATH` from 11.0 and 12.0 behind the first line (a program which runs on main today stops), `NOCALLMCS` and `COMS85` up to 4.0, `COMP5-BYTE-ORDER"NATIVE"` up to 2.2 Update 2. What to do: move the line before IDENTIFICATION DIVISION, or take it out.
@@ -53,7 +75,9 @@ studies/found-2026-12-30.md section 2, No. 9.
 - 2026-12-30 23:25 → 2026-12-30 23:41 feasibility-checker (design correction) (16 min)
 - 2026-12-30 23:42 → 2026-12-31 00:08 feasibility-checker (design review round 3, R1-R9) (26 min)
 - 2026-12-31 01:25 → 2026-12-31 01:33 feasibility-checker (design review round 4, R10-R12) (8 min)
-- 2026-12-31 01:34 → (open) engineer (code after design pass)
+- 2026-12-31 01:34 → 2026-12-31 02:26 engineer (code after design pass) (52 min)
+- 2026-12-31 13:05 → 2026-12-31 14:51 engineer (code: merge main, pool tests, commit, precheck) (106 min)
+- 2026-12-31 14:53 → 2026-12-31 15:28 engineer (code: rest of the tests, submit) (35 min)
 
 ## Notes for others
 

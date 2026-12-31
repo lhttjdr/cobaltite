@@ -2,7 +2,7 @@
 id: T1102
 title: OpenESQL - cursors after Db2 CONNECT RESET and RELEASE, and after HiRDB DISCONNECT
 short: Db2/HiRDB 断开后的游标
-state: planned
+state: todo
 priority: medium
 size: S
 estimate_h: 2
@@ -12,6 +12,8 @@ branch:
 depends: [T1051]
 claims: []
 progress: 0
+kind: code
+phases: [study, design, code, unit]
 ---
 
 ## Brief

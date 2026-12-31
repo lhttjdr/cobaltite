@@ -1,17 +1,20 @@
 ---
 id: T0702
 title: Other dialects - two cobaltite runs that update one relative or indexed file lose updates silently
-state: running
+state: doing
 priority: medium
 owner: runtime-engineer
 size: S
 estimate_h: 5
-actual_min: 206
+actual_min: 361
 progress: 90
 branch: t0702-locks
 worktree: ../koopa-rs-t0702-locks
-batch: 303
+sprint: 306
+from_sprint: 303
 depends: [T0676]
+kind: code
+phases: [study, design, code, unit]
 ---
 
 ## Brief
@@ -21,7 +24,7 @@ T0676 locks the file only for Micro Focus. For IBM, GnuCOBOL, Fujitsu, Hitachi, 
 From the final review of T0676: in a folder without write permission CLOSE now writes in place (before: status 30), so two runs of the other dialects can undo each other's changes there too.
 
 ## Time
-- 2026-12-31 12:55 → (open) runtime-engineer (merge main and tomorrow, then the gate)
+- 2026-12-31 12:55 → 2026-12-31 15:30 runtime-engineer (merge main and tomorrow, then the gate) 155 min, most of them waiting for the pool
 - 2026-12-30 17:16 → 2026-12-30 17:46 runtime-engineer (CBL_OPEN_FILE, after review 3) 30 min, about 22 of them waiting for local-run.sh
 - 2026-12-30 17:06 → 2026-12-30 17:14 runtime-engineer (review 2 of the code) 8 min
 - 2026-12-30 16:14 → 2026-12-30 17:03 runtime-engineer (review 1 of the code) 49 min, about 35 of them waiting for local-run.sh
@@ -104,6 +107,8 @@ Expected: two_runs 161 passed. New: T0702 `an_open_which_fails_keeps_no_reader_o
 Green: commit the merge and then the correction, tomorrow.log to selfcheck/T0702-logs/tests.log, precheck once (precheck.log), `gate.py submit T0702 code`, `gate.py submit T1209 code`. Then the run of GitHub for Windows: `an_open_beside_another_run_ends_soon_on_windows`, `a_killed_run_keeps_nobody_out`, and the lock given back (FBR-159); FBR-164 is `no-test` until then.
 
 ## Result
+- 2026-12-31 15:30 code at 461123eb7 (t0702-locks): abe6875e9 merge main, de4b73611 review 1 answered, 461123eb7 takes out a reading by the other SELECT's record length which no design row had; FBR-202, design and guide (en, zh, ja) tell 39 for a longer record as alone. precheck against b5e9126f3 ok (selfcheck/T0702-logs/precheck.log): two_runs 161/0, runtime 298/0, java 30/0, rules 46/0.
+- Open: the run of GitHub for Windows (FBR-164 no-test). Relative file, G with a longer record: 39 alone, 00 beside F (FBR-193, as before). precheck notes "yes, but shows no call of it" for FBR-151 to 204 (they call through helpers).
 - 2026-12-30 17:03 review 1 of the code answered, not committed: review1.patch (T0702 and T1209 together); waits for "Tomorrow, one command".
 - 2026-12-30 16:09 code: 9aa24482b (T0702), de0472b73 (T1209) in t0702-locks; not handed over: the correction of two red tests was not run in the pool, main is not merged. Blocked by: no machine. Next: "Tomorrow, one command".
 - 2026-12-30 14:11 design after review 1: ea11c1444; reply to each point: OUTPUT 1 → FBR-154, 155, 181, 182; 39 → "With what it is compared", FBR-156, 183 to 188; 9/065 → FBR-161; Windows → FBR-164; tests → table "Which row is tested where".

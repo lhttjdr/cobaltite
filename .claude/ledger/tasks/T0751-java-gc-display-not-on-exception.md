@@ -1,7 +1,7 @@
 ---
 id: T0751
 title: Java - NOT ON EXCEPTION of DISPLAY for GnuCOBOL
-state: planned
+state: todo
 priority: medium
 owner: java-engineer
 size: XS
@@ -9,6 +9,8 @@ estimate_h: 0.2
 actual_min: 0
 progress: 0
 depends: [T0725]
+kind: code
+phases: [study, design, code, unit]
 ---
 
 ## Brief

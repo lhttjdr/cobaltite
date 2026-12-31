@@ -55,9 +55,11 @@ for p in sorted(glob.glob(os.path.join(HERE, 'tasks', '*.md'))):
 done = [(p, front(p)) for p in sorted(glob.glob(os.path.join(HERE, 'tasks', 'done', '*.md')))]
 
 def state_of(f):
-    return f('state') or ''
+    st = f('state') or ''
+    return {'planned': 'todo', 'open': 'todo', 'running': 'doing', 'review': 'doing',
+            'ready-to-merge': 'merge-queue', 'waiting': 'blocked', 'merged': 'done'}.get(st, st)
 
-merged_states = ('merged', 'dropped')
+merged_states = ('done', 'dropped')
 
 out = []
 for p, f in tasks:
@@ -68,26 +70,28 @@ for p, f in tasks:
     if st == 'blocked':
         out.append(f"BLOCKED        {t} {name} progress={f('progress')} updated={f('updated')} :: {f('short')[:60]}")
         continue
-    if st in ('running', 'study', 'design', 'code', 'unit', 'review'):
+    if st in ('doing', 'study', 'design', 'code', 'unit', 'review'):
         recent = max(up or 0, last_gate.get(t, 0))
         if recent and NOW - recent > STALE_MIN * 60:
             mins = int((NOW - recent) / 60)
             out.append(f"STALE          {t} {name} state={st} no activity {mins} min :: {f('short')[:60]}")
-    if {'study', 'design', 'code', 'unit'} <= passed.get(t, set()) and st not in merged_states:
+    if st == 'merge-queue':
+        pass
+    elif {'study', 'design', 'code', 'unit'} <= passed.get(t, set()) and st not in merged_states:
         out.append(f"READY-TO-CLOSE {t} {name} state={st} all four loops passed")
     if st in merged_states:
         out.append(f"MOVE-TO-DONE   {t} {name} state={st}")
 
 for p, f in done:
     t = f('id') or os.path.basename(p).split('-')[0]
-    if state_of(f) not in merged_states:
+    if state_of(f) not in merged_states and state_of(f) != 'merge-queue':
         out.append(f"BAD-STATE      {t} {os.path.basename(p)} in tasks/done with state={state_of(f)}")
 
 # planned high tasks whose depends are all merged/dropped
-done_ids = {f('id') or os.path.basename(p).split('-')[0] for p, f in done if state_of(f) == 'merged'}
+done_ids = {f('id') or os.path.basename(p).split('-')[0] for p, f in done if state_of(f) in ('done', 'dropped')}
 starters = []
 for p, f in tasks:
-    if state_of(f) != 'planned' or f('priority') != 'high':
+    if state_of(f) != 'todo' or f('priority') != 'high':
         continue
     dep = [x for x in re.split(r'[,\s\[\]]+', f('depends')) if x.startswith('T')]
     if all(d in done_ids for d in dep):

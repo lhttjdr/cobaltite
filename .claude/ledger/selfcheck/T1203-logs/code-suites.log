@@ -1,0 +1,61 @@
+### SUITES 794f0fb42 (from selfcheck/T1203-logs/tests.log; precheck tests ok)
+test result: ok. 15 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.13s
+     Running tests/forbidden.rs (/home/ubuntu/t/debug/build/cobaltite-semantics/4ad39a8cc3de9331/out/forbidden-4ad39a8cc3de9331)
+test result: ok. 17 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.00s
+     Running tests/given_away.rs (/home/ubuntu/t/debug/build/cobaltite-semantics/406b5f8397b32985/out/given_away-406b5f8397b32985)
+test result: ok. 31 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.91s
+     Running tests/invoked.rs (/home/ubuntu/t/debug/build/cobaltite-semantics/e91c35214f3bc9ca/out/invoked-e91c35214f3bc9ca)
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.13s
+     Running tests/model.rs (/home/ubuntu/t/debug/build/cobaltite-semantics/2edb20da18f7923f/out/model-2edb20da18f7923f)
+test result: ok. 50 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.38s
+     Running tests/names.rs (/home/ubuntu/t/debug/build/cobaltite-semantics/438819986790f434/out/names-438819986790f434)
+test result: ok. 25 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.42s
+     Running tests/options.rs (/home/ubuntu/t/debug/build/cobaltite-semantics/be3285d48d33b4c8/out/options-be3285d48d33b4c8)
+test result: ok. 23 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.98s
+     Running tests/prototypes.rs (/home/ubuntu/t/debug/build/cobaltite-semantics/4e2c52a9e1182c75/out/prototypes-4e2c52a9e1182c75)
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.26s
+     Running tests/typedef.rs (/home/ubuntu/t/debug/build/cobaltite-semantics/5b8967449180ed18/out/typedef-5b8967449180ed18)
+test result: ok. 20 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.15s
+     Running tests/types.rs (/home/ubuntu/t/debug/build/cobaltite-semantics/511819a41368aa85/out/types-511819a41368aa85)
+test result: ok. 29 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.62s
+     Running tests/understood.rs (/home/ubuntu/t/debug/build/cobaltite-semantics/5bef7af4d4091d61/out/understood-5bef7af4d4091d61)
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.35s
+     Running tests/uses.rs (/home/ubuntu/t/debug/build/cobaltite-semantics/3b1e915ac9b30e5f/out/uses-3b1e915ac9b30e5f)
+test result: ok. 54 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.62s
+     Running tests/water.rs (/home/ubuntu/t/debug/build/cobaltite-semantics/48e7553d7fce590b/out/water-48e7553d7fce590b)
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.07s
+     Running tests/with_data.rs (/home/ubuntu/t/debug/build/cobaltite-semantics/b7375c2edf9d5a3f/out/with_data-b7375c2edf9d5a3f)
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.06s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/micro_focus_conventions.rs (/home/ubuntu/t/debug/build/cobaltite-interp/c1433fe488eab129/out/micro_focus_conventions-c1433fe488eab129)
+test result: ok. 31 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.11s
+     Running tests/micro_focus_prototypes.rs (/home/ubuntu/t/debug/build/cobaltite-interp/4a8f1d3daccdad5f/out/micro_focus_prototypes-4a8f1d3daccdad5f)
+test result: ok. 44 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.42s
+     Running unittests src/lib.rs (/home/ubuntu/t/debug/build/cobaltite-cli/74c39c6764dd8503/out/cobaltite_cli-74c39c6764dd8503)
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 8 filtered out; finished in 0.00s
+     Running tests/analyze_output.rs (/home/ubuntu/t/debug/build/cobaltite-cli/d75a31e7683df3e7/out/analyze_output-d75a31e7683df3e7)
+test result: ok. 22 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.14s
+     Running tests/analyze_sources.rs (/home/ubuntu/t/debug/build/cobaltite-cli/470e1d17cd371306/out/analyze_sources-470e1d17cd371306)
+test result: ok. 18 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.52s
+     Running tests/check_for.rs (/home/ubuntu/t/debug/build/cobaltite-cli/84316acb6d674bcc/out/check_for-84316acb6d674bcc)
+test result: ok. 38 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 10.67s
+     Running tests/graph.rs (/home/ubuntu/t/debug/build/cobaltite-cli/95d55e0eda5e7be3/out/graph-95d55e0eda5e7be3)
+test result: ok. 131 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; finished in 43.65s
+     Running tests/graph_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/353ef7426cd063d4/out/graph_cases-353ef7426cd063d4)
+test result: ok. 63 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 18.45s
+     Running tests/graph_warnings.rs (/home/ubuntu/t/debug/build/cobaltite-cli/3a5e8e9b2d2c8301/out/graph_warnings-3a5e8e9b2d2c8301)
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 18.28s
+     Running tests/json.rs (/home/ubuntu/t/debug/build/cobaltite-cli/ab4e5d8c765b6804/out/json-ab4e5d8c765b6804)
+test result: ok. 33 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 9.48s
+     Running tests/library_routines.rs (/home/ubuntu/t/debug/build/cobaltite-cli/4c68d388be34b4e1/out/library_routines-4c68d388be34b4e1)
+test result: ok. 20 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 36.78s
+     Running tests/lint.rs (/home/ubuntu/t/debug/build/cobaltite-cli/e744ccbaf0dc1627/out/lint-e744ccbaf0dc1627)
+test result: FAILED. 19 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 14.19s
+     Running tests/semantics.rs (/home/ubuntu/t/debug/build/cobaltite-cli/d96dec5a72cf34a7/out/semantics-d96dec5a72cf34a7)
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.90s
+     Running tests/lint.rs (/home/ubuntu/t/debug/build/cobaltite-cli/e744ccbaf0dc1627/out/lint-e744ccbaf0dc1627)
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 19 filtered out; finished in 15.06s
+     Running tests/graph.rs (/home/ubuntu/t/debug/build/cobaltite-cli/95d55e0eda5e7be3/out/graph-95d55e0eda5e7be3)
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 131 filtered out; finished in 11.54s
+     Running tests/call_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/a39a9dc1ddfd1ea7/out/call_cases-a39a9dc1ddfd1ea7)
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 13 filtered out; finished in 22.64s

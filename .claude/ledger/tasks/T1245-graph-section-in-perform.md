@@ -2,7 +2,7 @@
 id: T1245
 title: "Graph: the order of evaluation of a section used as a function in FROM, BY and UNTIL of PERFORM VARYING"
 short: "流程图：PERFORM 条件里调用段函数时的求值顺序"
-state: open
+state: todo
 priority: low
 size: M
 estimate_h: 2.5
@@ -10,6 +10,8 @@ depends: [T1196]
 claims: []
 progress: 0
 updated: 2026-12-30 14:38
+kind: code
+phases: [study, design, code, unit]
 ---
 
 ## Brief

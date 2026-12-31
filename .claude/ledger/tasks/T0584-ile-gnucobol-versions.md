@@ -7,11 +7,13 @@ size: S
 estimate_h: 3
 actual_min: 0
 progress: 0
-state: planned
+state: todo
 worktree:
 branch:
 depends: 
 claims: ILE and GnuCOBOL version marks in grammars/specs
+kind: code
+phases: [study, design, code, unit]
 ---
 
 ## Brief

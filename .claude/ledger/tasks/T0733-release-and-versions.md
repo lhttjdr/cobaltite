@@ -1,7 +1,7 @@
 ---
 id: T0733
 title: Releases of the command: version numbers, change list, packages for Windows and Linux
-state: planned
+state: todo
 priority: medium
 owner: pm
 size: M
@@ -9,6 +9,8 @@ estimate_h: 1.5
 actual_min: 0
 progress: 0
 depends: [T0703]
+kind: ops
+phases: [plan, do, verify]
 ---
 
 ## Brief

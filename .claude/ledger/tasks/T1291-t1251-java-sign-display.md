@@ -2,17 +2,19 @@
 id: T1291
 title: T1251 S1j: Java signed DISPLAY sign-in-front under URR070
 short: Java：URR070 带符号 DISPLAY 符号在前
-state: planned
+state: todo
 priority: high
 size: S
 estimate_h: 2
 owner: runtime-engineer
 worktree:
 branch:
+parent: T1251
 depends: [T1251]
 claims: []
 progress: 0
-batch: 306
+kind: code
+phases: [study, design, code, unit]
 ---
 
 ## Brief

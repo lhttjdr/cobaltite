@@ -7,11 +7,13 @@ size: M
 estimate_h: 2
 actual_min: 0
 progress: 0
-state: planned
+state: todo
 worktree:
 branch:
 depends: 
 claims:
+kind: code
+phases: [study, design, code, unit]
 ---
 
 ## Brief

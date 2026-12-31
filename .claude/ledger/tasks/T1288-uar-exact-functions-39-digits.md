@@ -2,17 +2,19 @@
 id: T1288
 title: Exact functions over 39 digits (UAR012 follow-up D9)
 short: 39 位精确函数（UAR012 后续）
-state: planned
+state: todo
 priority: high
 size: S
 estimate_h: 5
 owner: runtime-engineer
 worktree:
 branch:
+parent: T1155
 depends: [T1155]
 claims: []
 progress: 0
-batch: 306
+kind: code
+phases: [study, design, code, unit]
 ---
 
 ## Brief

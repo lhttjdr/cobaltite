@@ -9,7 +9,7 @@ valid	P1, P2, P4, P7, P9: each form with a separate program, in run, compiled an
 valid	P1, P3: the contained program itself runs with the call convention 1024 as a stand-in: numbers, GLOBAL, sister, two levels, itself	selfcheck/T1203-logs/study-o1024.log
 valid	P12: programs near slice 1 which run: R of S itself with the same name in the container, R read without the header	selfcheck/T1203-logs/design-crash.log
 refusal	P12: "describe R in the LINKAGE SECTION of S": tried as the message says it, with the same name and with another, in MF, IBM, GC and ISO 1985: 042	selfcheck/T1203-logs/design-crash.log
-refusal	P5: IBM, "give R back as a parameter after USING": tried, 042; the page is PDF p. 292, printed p. 264; P20	selfcheck/T1203-logs/design-crash.log
+refusal	P5: IBM, "give R back as a parameter after USING": tried, 042; the page is PDF p. 292, printed pp. 263-264; P20	selfcheck/T1203-logs/design-crash.log
 refusal	P15: ANY LENGTH is refused as for a separate program; one message for it is T1145	~/.cobaltite/scratch-moved/T1203/feas/s-any3.cbl
 claim	The crash: USING, second parameter, never called, WORKING-STORAGE, FD, two levels, ENTRY, RETURNING; MF, IBM, GC	selfcheck/T1203-logs/design-crash.log
 claim	HRLHLHPDF902: ENTRY cannot be used in a program that is nested; the run says so today	selfcheck/T1203-logs/design-crash.log

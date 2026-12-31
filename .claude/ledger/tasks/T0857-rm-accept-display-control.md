@@ -1,7 +1,7 @@
 ---
 id: T0857
 title: RM/COBOL - ACCEPT, DISPLAY, CONTROL and pop-up windows, CRT STATUS conversion (R6b)
-state: planned
+state: todo
 priority: medium
 owner: grammar-engineer
 size: L
@@ -10,6 +10,8 @@ actual_min: 0
 progress: 0
 depends: [T0599]
 claims: [RM ACCEPT/DISPLAY/CONTROL/pop-up windows, crt status conversion, its tests and docs]
+kind: code
+phases: [study, design, code, unit]
 ---
 
 ## Brief

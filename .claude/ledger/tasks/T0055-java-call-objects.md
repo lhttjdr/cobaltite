@@ -2,7 +2,7 @@
 id: T0055
 title: "Java: CALL passes objects, not copied text"
 owner: java-engineer
-state: planned
+state: todo
 priority: low
 size:
 estimate_h:
@@ -18,6 +18,8 @@ claims:
 evidence: []
 commits: []
 updated: 2026-12-21 23:00
+kind: code
+phases: [study, design, code, unit]
 ---
 
 ## Brief

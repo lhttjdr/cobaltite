@@ -1,7 +1,7 @@
 ---
 id: T0734
 title: GitHub - full suite on Linux beside Windows; dependency alerts
-state: planned
+state: todo
 priority: medium
 owner: runtime-engineer
 size: S
@@ -9,6 +9,8 @@ estimate_h: 0.5
 actual_min: 0
 progress: 0
 depends: [T0703]
+kind: ops
+phases: [plan, do, verify]
 ---
 
 ## Brief

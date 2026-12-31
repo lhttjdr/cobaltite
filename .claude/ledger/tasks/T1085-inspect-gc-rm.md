@@ -2,16 +2,19 @@
 id: T1085
 title: INSPECT: GnuCOBOL LEADING ... AFTER with another phrase counts one less; RM/COBOL 12 TRAILING missing
 short: INSPECT：GC 计数差一、RM TRAILING
-state: waiting
+state: blocked
 priority: medium
 size: S
 estimate_h: 2
 owner: runtime-engineer
 worktree:
 branch:
+sprint: 306
 depends: [T1054]
 claims: [crates/cobaltite-interp]
 progress: 0
+kind: code
+phases: [study, design, code, unit]
 ---
 
 ## Brief

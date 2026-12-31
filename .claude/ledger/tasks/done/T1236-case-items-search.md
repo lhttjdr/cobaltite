@@ -6,6 +6,7 @@ state: merged
 priority: high
 size: L
 estimate_h: 7.5
+parent: T1223
 depends: [T1149, T1223]
 branch: t1236-names
 claims: []

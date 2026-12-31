@@ -1,0 +1,10 @@
+       PROGRAM-ID. M.
+       ENVIRONMENT DIVISION.
+       CONFIGURATION SECTION.
+       OBJECT-COMPUTER. PC.
+      D    REPLACE =="1"== BY =="2"==.
+       SOURCE-COMPUTER. PC WITH DEBUGGING MODE.
+       PROCEDURE DIVISION.
+      D    DISPLAY "D"
+           DISPLAY "1"
+           STOP RUN.

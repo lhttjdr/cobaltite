@@ -7,13 +7,16 @@ size: M
 estimate_h: 3
 actual_min: 173
 progress: 100
-state: ready-to-merge
+state: merge-queue
 started: 2026-12-31 07:19
 updated: 2026-12-31 13:10
 worktree: /home/demo/Workspaces/koopa-rs-t0613
 branch: t0613
+batch: 306
 depends: T0589
 claims: OpenTP1 runtime (native)
+kind: code
+phases: [study, design, code, unit]
 ---
 
 ## Brief

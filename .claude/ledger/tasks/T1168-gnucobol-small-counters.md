@@ -2,7 +2,7 @@
 id: T1168
 title: GnuCOBOL: a counter of INSPECT, STRING, UNSTRING which is too small
 short: GnuCOBOL：计数器位数不够时的结果
-state: planned
+state: todo
 priority: medium
 size: S
 estimate_h: 4
@@ -13,6 +13,8 @@ depends: [T1133]
 claims: []
 progress: 0
 batch:
+kind: code
+phases: [study, design, code, unit]
 ---
 
 ## Brief

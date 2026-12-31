@@ -2,7 +2,7 @@
 id: T0043
 title: "EXEC SQL (Db2/HiRDB) still refused"
 owner: procobol-engineer
-state: planned
+state: todo
 priority: low
 size:
 estimate_h:
@@ -19,6 +19,8 @@ claims:
 evidence: []
 commits: []
 updated: 2026-12-21
+kind: code
+phases: [study, design, code, unit]
 ---
 
 ## Brief

@@ -1,47 +1,84 @@
-===TYPES
-test parts ... ok
-test pointers ... ok
-test string_into_a_group_hrlhlhpdfc07 ... ok
-test names_of_json_and_xml_without_subscripts ... ok
+pool-run: 1 build(s) running (t0702-locks ); waiting
+pool-run: building now
+   Compiling num-traits v0.2.19
+   Compiling cobaltite-grammars v0.1.0 (/home/ubuntu/src/crates/cobaltite-grammars)
+   Compiling cobaltite-parser v0.1.0 (/home/ubuntu/src/crates/cobaltite-parser)
+   Compiling chrono v0.4.46
+   Compiling cobaltite-semantics v0.1.0 (/home/ubuntu/src/crates/cobaltite-semantics)
+    Finished `test` profile [optimized] target(s) in 2.21s
+  Executable tests/types.rs (/home/ubuntu/t/debug/build/cobaltite-semantics/ddc475a5f73d343e/out/types-ddc475a5f73d343e)
+    Finished `test` profile [optimized] target(s) in 0.10s
+     Running tests/types.rs (/home/ubuntu/t/debug/build/cobaltite-semantics/ddc475a5f73d343e/out/types-ddc475a5f73d343e)
+
+running 30 tests
+test assumed_rules ... ok
+test bit_groups_hrlhlhpdf40v ... ok
+test arithmetic_with_blank_when_zero_hrlhlhpdf404 ... ok
+test external_floating_point_pictures ... ok
+test counts_of_a_table_in_rm_pp_14_516 ... ok
+test integers_with_characters_for_micro_focus_hrlhlhpdf60c ... ok
+test national_groups ... ok
+test numbers_of_bytes ... ok
+test integers ... ok
+test comparisons ... ok
 test subscripts_of_a_typedef ... ok
-test subscripts ... ok
-test pointers_which_are_too_small_hrlhlhpdfc07_hrlhlhpdfc0b ... ok
-test values ... ok
-test unstring_without_delimited_by_hrlhlhpdfc0b ... ok
+test string_into_a_group_hrlhlhpdfc07 ... ok
+test arithmetic ... ok
+test characters ... ok
+test constants_as_values_of_a_condition_name_hrlhlhclanu014f005 ... ok
 test values_of_conditions ... ok
+test subscripts ... ok
+test unstring_without_delimited_by_hrlhlhpdfc0b ... ok
+test moves_between_items ... ok
+test pointers ... ok
+test values ... ok
+test parts ... ok
 test what_differs ... ok
+test into_as_move ... ok
+test moves_of_constants ... ok
+test functions_of_the_user_named_as_intrinsic_ones_hrlhlhpdf71a_guid_9de0bf67 ... ok
+test pointers_which_are_too_small_hrlhlhpdfc07_hrlhlhpdfc0b ... ok
+test names_of_json_and_xml_without_subscripts ... ok
+test functions_of_characters_with_numbers_hrlhlhpdf71a_hrlhlhpdf71h_hrlhlhpdf70s_guid_9de0bf67 ... ok
 test a_part_in_a_subscript_changes_no_finding_hrlhlhclanu045f005 ... ok
 
-test result: ok. 30 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.74s
+test result: ok. 30 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 7.07s
 
-===PROBES
-   Compiling cobaltite-interp v0.1.0 (/home/demo/Workspaces/koopa-rs-t1256-usage/crates/cobaltite-interp)
-    Finished `test` profile [optimized + debuginfo] target(s) in 1m 51s
-     Running tests/micro_focus_probes.rs (/home/demo/.cobaltite/local-targets/koopa-rs-t1256-usage/debug/build/cobaltite-interp/9da66c64f194832d/out/micro_focus_probes-9da66c64f194832d)
+   Compiling cobaltite-runtime v0.1.0 (/home/ubuntu/src/crates/cobaltite-runtime)
+   Compiling cobaltite-semantics v0.1.0 (/home/ubuntu/src/crates/cobaltite-semantics)
+   Compiling cobaltite-mcs v0.1.0 (/home/ubuntu/src/crates/cobaltite-mcs)
+   Compiling cobaltite-ir v0.1.0 (/home/ubuntu/src/crates/cobaltite-ir)
+   Compiling cobaltite-description v0.1.0 (/home/ubuntu/src/crates/cobaltite-description)
+   Compiling cobaltite-interp v0.1.0 (/home/ubuntu/src/crates/cobaltite-interp)
+    Finished `test` profile [optimized] target(s) in 54.79s
+  Executable tests/micro_focus_probes.rs (/home/ubuntu/t/debug/build/cobaltite-interp/5e53507584e3e7b2/out/micro_focus_probes-5e53507584e3e7b2)
+    Finished `test` profile [optimized] target(s) in 0.11s
+     Running tests/micro_focus_probes.rs (/home/ubuntu/t/debug/build/cobaltite-interp/5e53507584e3e7b2/out/micro_focus_probes-5e53507584e3e7b2)
 
 running 2 tests
 test every_rule_of_micro_focus_is_tested ... ok
 test probes_of_micro_focus ... ok
 
-test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.49s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.42s
 
-===SQL
-   Compiling cobaltite-interp v0.1.0 (/home/demo/Workspaces/koopa-rs-t1256-usage/crates/cobaltite-interp)
-    Finished `test` profile [optimized + debuginfo] target(s) in 34.52s
-     Running tests/sql.rs (/home/demo/.cobaltite/local-targets/koopa-rs-t1256-usage/debug/build/cobaltite-interp/5ffcf2ce301e80e9/out/sql-5ffcf2ce301e80e9)
-
-running 1 test
-test arithmetic_with_what_binary_items_hold_4_5_hrlhlhclanu943 ... ok
-
-test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 500 filtered out; finished in 0.20s
-
-===GNUC
-   Compiling cobaltite-interp v0.1.0 (/home/demo/Workspaces/koopa-rs-t1256-usage/crates/cobaltite-interp)
-    Finished `test` profile [optimized + debuginfo] target(s) in 4.28s
-     Running tests/gnucobol.rs (/home/demo/.cobaltite/local-targets/koopa-rs-t1256-usage/debug/build/cobaltite-interp/a8a8dce5db3625e0/out/gnucobol-a8a8dce5db3625e0)
+   Compiling cobaltite-interp v0.1.0 (/home/ubuntu/src/crates/cobaltite-interp)
+    Finished `test` profile [optimized] target(s) in 2.55s
+  Executable tests/gnucobol.rs (/home/ubuntu/t/debug/build/cobaltite-interp/122c7c25b166a3c4/out/gnucobol-122c7c25b166a3c4)
+    Finished `test` profile [optimized] target(s) in 0.11s
+     Running tests/gnucobol.rs (/home/ubuntu/t/debug/build/cobaltite-interp/122c7c25b166a3c4/out/gnucobol-122c7c25b166a3c4)
 
 running 1 test
 test literals_of_add ... ok
 
-test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 80 filtered out; finished in 0.10s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 80 filtered out; finished in 0.05s
 
+   Compiling cobaltite-interp v0.1.0 (/home/ubuntu/src/crates/cobaltite-interp)
+    Finished `test` profile [optimized] target(s) in 29.94s
+  Executable tests/sql.rs (/home/ubuntu/t/debug/build/cobaltite-interp/3595169f5dafb01f/out/sql-3595169f5dafb01f)
+    Finished `test` profile [optimized] target(s) in 0.11s
+     Running tests/sql.rs (/home/ubuntu/t/debug/build/cobaltite-interp/3595169f5dafb01f/out/sql-3595169f5dafb01f)
+
+running 1 test
+test arithmetic_with_what_binary_items_hold_4_5_hrlhlhclanu943 ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 500 filtered out; finished in 0.16s
