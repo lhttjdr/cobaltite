@@ -141,9 +141,9 @@ fn mapped_by_cobol_3_2_bb243390044_15145_51() {
     std::fs::create_dir_all(&a).unwrap();
     std::fs::create_dir_all(&b).unwrap();
     let modes = line_program("\"$NOFILE\"", "    OPEN INPUT F DISPLAY S\n    OPEN OUTPUT F DISPLAY S\n    DELETE FILE F DISPLAY S\n    STOP RUN.");
-    assert_eq!(run_with(&modes, &[], "MF:OC-4.1", Some(Platform::Unix)), "353535");
+    assert_eq!(run_with(&modes, &[], "MF:OC-4.1", Some(Platform::Unix)), "35\n35\n35\n");
     let delete_missing = line_program("\"$NOFILE\"", "    DELETE FILE F DISPLAY S\n    STOP RUN.");
-    assert_eq!(run_with(&delete_missing, &[], "MF:OC-4.1", Some(Platform::Unix)), "35");
+    assert_eq!(run_with(&delete_missing, &[], "MF:OC-4.1", Some(Platform::Unix)), "35\n");
     let io_prog = line_program("\"DIR/f.txt\"", "    OPEN INPUT F DISPLAY S\n    OPEN OUTPUT F DISPLAY S\n    OPEN EXTEND F DISPLAY S\n    STOP RUN.");
     let list: String = format!("{a};{b};");
     std::fs::write(dir.join("b").join("f.txt"), "abc\n").unwrap();
@@ -172,7 +172,7 @@ fn mapped_by_cobol_3_2_bb243390044_15145_51() {
                    SELECT F ASSIGN TO \"$KIDX\" ORGANIZATION INDEXED ACCESS DYNAMIC RECORD KEY KR FILE STATUS S.\n\
                    DATA DIVISION.\nFILE SECTION.\nFD F.\n01 RKR.\n   03 KR PIC XX.\nWORKING-STORAGE SECTION.\n01 S PIC XX.\n\
                    PROCEDURE DIVISION.\n%SET%    OPEN INPUT F DISPLAY S\n    OPEN OUTPUT F DISPLAY S\n    STOP RUN.\n";
-    assert_eq!(run_with(indexed, &[], "MF:OC-4.1", Some(Platform::Unix)), "3535");
+    assert_eq!(run_with(indexed, &[], "MF:OC-4.1", Some(Platform::Unix)), "35\n35\n");
     assert!(!dir.join("$KIDX").exists());
     // A routine which names the file: refused, of a name which the mapping of file names gives no place.
     let routine = "IDENTIFICATION DIVISION.\nPROGRAM-ID. C.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 NM PIC X(20) VALUE \"$ROUT\".\n\
@@ -192,9 +192,9 @@ fn mapped_by_cobol_3_2_bb243390044_15145_51() {
                    IF S = \"00\" READ F DISPLAY R END-IF\n    STOP RUN.\n";
         // With $Z only the literal Z is opened (35 if absent); with Z and $Z, Z is mapped (MFN-052, MFN-053).
         let out = run_with(ext, &[("$Z", &file)], syntax, Some(Platform::Unix));
-        assert_eq!(out, "35", "{syntax}");
+        assert_eq!(out, "35\n", "{syntax}");
         let out = run_with(ext, &[("Z", &file), ("$Z", &format!("{d}/none"))], syntax, Some(Platform::Unix));
-        assert_eq!(out, "00abc", "{syntax}");
+        assert_eq!(out, "00\nabc\n", "{syntax}");
     }
     let _ = std::fs::remove_dir_all(&dir);
 }
