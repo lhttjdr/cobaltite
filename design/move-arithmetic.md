@@ -69,17 +69,17 @@ A rule changed in `cobaltite-runtime` therefore has to be changed in `Cobol.java
 
 ### Moves which another statement makes
 
-Cases: MDR-700 to MDR-725 of [cases/mf-directives.tsv](cases/mf-directives.tsv), SCR-300 to SCR-306 of [cases/screens.tsv](cases/screens.tsv).
+Cases: MDR-700 to MDR-728 of [cases/mf-directives.tsv](cases/mf-directives.tsv), SCR-300 to SCR-306 of [cases/screens.tsv](cases/screens.tsv).
 
-**A statement whose page has it store by `MOVE` asks what a written `MOVE` asks: the guard of `HOST-NUMMOVE` and the cut of `TRUNC"ACU"`.** Neither page of the two directives names a statement but `MOVE` (HRCDRHCDIR8U, GUID-04C1CFF2), so the page of the statement decides:
+**A statement whose page has it store by `MOVE` asks what a written `MOVE` asks: the guard of `HOST-NUMMOVE` and the cut of `TRUNC"ACU"`.** Neither page of the two directives names a statement but `MOVE` (HRCDRHCDIR8U; qeb1742953133537 of VC 12.0: "Truncate in decimal when the target of a MOVE operation is a COMP-5 field"), so the page of the statement decides:
 
 | Statement | Its page | Guard | Cut | How |
 | --- | --- | --- | --- | --- |
 | `READ`, `RETURN INTO`; `WRITE`, `REWRITE`, `RELEASE FROM` | [files.md](files.md) | yes | yes | `move_checked` |
-| `INITIALIZE … REPLACING … BY` an item | "the implicit statement is: MOVE sending-operand TO receiving-operand", HRLHLHPDF90B | yes, once for a run of moves, below | yes | `Step::Move` in `add_steps` |
+| `INITIALIZE … REPLACING … BY` an item | "the implicit statement is: MOVE sending-operand TO receiving-operand", HRLHLHPDF90B | yes, once for each sender, below | yes | `Step::Move` in `add_steps` |
 | `INITIALIZE … REPLACING … BY` a literal alone | the same | a literal has no characters to ask | yes, when the program is lowered | `initial` |
 | `SOURCE` and a sum counter of a report | "the implicit MOVE statement that the RWCS executes", HRLHLHRWRI0Z | yes | a printable item has `USAGE DISPLAY` (HRLHLHRWRI12) | `move_checked` in `print_line` |
-| Screen `FROM` and `USING`, at `DISPLAY`, and at `ACCEPT` with `ACCEPTREFRESH` | "moves data from the associated data item to the screen item", HRLHLHPDF50C | yes | an item of the screen has `USAGE DISPLAY` or `DISPLAY-1` (HRLHLHPDF50V) | `check_moved` in `move_to_screen` |
+| Screen `FROM` and `USING`, at `DISPLAY`, and at `ACCEPT` with `ACCEPTREFRESH` | "moves data from the associated data item to the screen item", HRLHLHPDF50C; for `USING` with `ACCEPTREFRESH` an implicit `MOVE`, HRCDRHCDIR10 | yes | an item of the screen has `USAGE DISPLAY` or `DISPLAY-1` (HRLHLHPDF50V) | `check_moved` in `move_to_screen` |
 | `ACCEPT … FROM DATE`, `DAY`, `DAY-OF-WEEK`, `TIME` | "according to the rules of the MOVE statement", HRLHLHPDF801 | the date is always a number | yes | an `Accept` into the packed number, and a move |
 | `STOP RUN`, `EXIT PROGRAM GIVING` an item | "as if a MOVE statement had been executed", HRLHLHPDFC06 | yes | `RETURN-CODE` is not `COMP-5` here | `check_moved` |
 | `PERFORM VARYING`, `AFTER`: `FROM` | "is set to literal-1 or the current value of the data item", HRLHLHPDFB01; no `MOVE` | no | no | `assign`, as it is (MDR-710) |
@@ -91,8 +91,9 @@ One rule, without exceptions by statement: who calls `move_to` for a move which 
 **1. `INITIALIZE` with an item after `BY`.** `add_steps` of `ir/src/initialize.rs`, the arm of `Step::Move`:
 
 - It calls `check_moved(&from, s)` and `move_to_all(from, [(to, node)], s)` in place of `move_to`. Subscripts are held before, as today, so the guard asks the element which is sent (MDR-714). `URR061` is asked for the item behind the packed number (`check_shared`), so `BY` an item which redefines the receiver is refused as without the directive (MDR-705).
-- **The guard is asked for the first of a run of moves of one sender, and not again for the next ones.** `guarded: Option<Rc<Tree>>` has the node after `BY` of the step before. The guard is left out if the step has the same node (`Rc::ptr_eq`). It is set to `None` by every step which is no `Step::Move`, by a move of another sender, and behind a receiver which can lie where the sender does (`held::can_share(from, to)`). So the sender is asked again whenever something of this statement can have changed it: an item of the group which gets a number first makes it valid (MDR-715), one which gets letters makes it invalid (MDR-715c).
-- The reason for a run: Java writes a method for each paragraph, with one line for each item of a table. A table of 3000 `PIC X(4)` is translated and runs; with a guard before each line `javac` ends with `code too large` (MDR-716). In the IR it would be three blocks for each item, up to 100000 items.
+- **The guard is asked once for each sender of the statement, and again only where something else of it can have changed the sender.** `asked` has the nodes after `BY` (`Rc::ptr_eq`) whose guard was written. `check_moved` is called for a step whose node is not in it. A step takes a sender out of `asked` if one of its receivers can be the storage of that sender (`held::can_share`), unless it is a move of that sender itself. So an item of the group which gets a number first makes the sender valid (MDR-715), and one which gets letters makes it invalid (MDR-715, the third program), also where only the `CALL` gives both as one (MDR-728).
+- A sender's own receiver does not count: if the two are one storage, `URR061` is asked right before that move and ends the run. Accepted with `unguaranteed`, the result is not guaranteed.
+- The reason: Java writes a method for each paragraph, with one line for each item of a table, and a method has at most 65535 bytes. Tables of 3000 `PIC X(4)`, 1200 groups with two senders, and 2500 items or 1400 such groups in the `LINKAGE SECTION` are translated and run. With a guard before each move `javac` ends with `code too large` (MDR-716, 726, 727).
 - A literal beside an item after another `BY` comes here too, as a number, and is cut by `move_to_all` (MDR-703).
 
 **2. `INITIALIZE` with only literals after `BY`.** `initial` of `ir/src/strings.rs` makes the bytes when the program is lowered. It must not become `initialize_by_moves`: that refuses a group of variable length and more than 100000 items, and Java then refuses `FASTINIT`, all of which run today (MDR-702).
@@ -114,7 +115,8 @@ One rule, without exceptions by statement: who calls `move_to` for a move which 
 
 **7. Java.**
 
-- `initialize` of `java/src/statements.rs`: an `Operation::Fail` whose text is `no_valid_number` of the sender of a `Move` of the statement is the guard, and is left out; the next `Move` then gets `host_num_move_guard` as a line before it. So Java asks exactly where the IR does. Any other `Fail` is refused as today. Before each `Move` stands `declare_number_for_return_code`, which declares the packed number. The guard and the declaration come before both ways to write the move, that for an element (`element_of`) and `operation`.
+- `initialize` of `java/src/statements.rs`: an `Operation::Fail` whose text is `no_valid_number` of the sender of a `Move` of the statement is the guard, and is left out; the next `Move` then gets `host_num_move_guard` as a line before it. **Java leaves out a guard which the IR asks again only because two places in different areas could be one**, where no `CALL` of the run makes them one: it keeps the same `asked` by the operations, and there a receiver takes a sender out if `can_share` holds and the areas are the same or `world.has_aliases(self.id, sender)`. So a sender in `WORKING-STORAGE` or in a parameter of its own is asked once. Any other `Fail` is refused as today. Before each `Move` stands `declare_number_for_return_code`, which declares the packed number. The guard and the declaration come before both ways to write the move, that for an element (`element_of`) and `operation`.
+- Not reached by the rule: a statement with several senders in turn, whose sender is a parameter which a `CALL` of the run gives together with the group, has one guard for each move, beside a look for `URR061` which it has today. A table a few items below the limit of `javac` can pass it then. HRLHLHPDF90B calls the result undefined where the sender is storage of the group.
 - `accept` of `java/src/strings.rs` takes `[Accept, Move]` beside `[Accept]`: the declaration, the line of the clock, the move. `declare_number_for_return_code` and `declare_temporaries` of `java/src/sections.rs` get an arm for `Accept`.
 - `routine_block` of `java/src/reports.rs` sets `self.method.lines.current` to the place of each operation, and to that of the end of the block. Without it the guard of a report stops in Java without a position, where `run` tells that of the clause.
 - Nothing for the screen: Java refuses it.

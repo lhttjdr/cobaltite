@@ -83,12 +83,11 @@ Cases: MDR-404, MDR-490, MDR-600 to MDR-606, MDR-645 to MDR-658. "When a READ st
 
 **Where it is set.** `read` of `ir/src/files.rs`, behind `phrase_for_locks`: `retries = record_locks.is_some() && settings_at(s).repeats_reads(status.is_some(), has_declarative_for(file))`. `s` is the `READ`, so one in `IF`, in a paragraph or in a declarative goes by the `$SET` before its own place, wherever it is executed from (MDR-655). `FILE STATUS` and the declaratives are known there: `assign_declaratives` runs before the statements are lowered, those of the declaratives too.
 
-**Which `USE` counts: `Lowerer::has_declarative_for(file)`** of `declaratives.rs`. The page speaks of a declarative "specifically for that file" (HRCDRHCDIR5P, ED 2.1 to 2.3), not of one which is performed. It is true if one of these names the file; one for a mode names none:
+**Which `USE` counts: `Lowerer::has_declarative_for(file)`** of `declaratives.rs`: one which names the file in the program which describes it, with `GLOBAL` or without. `by_file` of that program of `outwards()` has it; one for a mode names no file.
 
-1. a `USE` in the program which describes the file, with `GLOBAL` or without: `by_file` of that program of `outwards()` has it;
-2. a `USE` which the program with the `READ` sees: `declaratives` of its own entry for the file has one without a mode.
-
-So a `USE` without `GLOBAL` of a program between the two does not count (MDR-650), and one in the contained program counts for its own `READ`s alone (MDR-649). `file.declaratives` alone would not do: a contained program sees only `GLOBAL` ones, and one `$SET RETRYLOCK` at the top at 2.3 would make its `READ` wait, which has 9/068 (MDR-648).
+- Ours: the page has "no declarative specifically for that file" (HRCDRHCDIR5P, ED 2.1 to 2.3) and does not name `GLOBAL`. This is the rule which holds for a file with one setting, so no program with one `RETRYLOCK` for the whole source changes.
+- A `USE` in the contained program with the `READ`, or in one between the two, does not count: the `READ` waits (MDR-649, MDR-650, and the fourth program of MDR-651).
+- `file.declaratives` of the program with the `READ` must not be asked: a contained program sees only `GLOBAL` ones, and its `READ` would wait where it has 9/068 (MDR-648).
 
 **An `EXTERNAL` file goes by the description in the program with the `READ`**: its `FILE STATUS`, its `USE`, its `$SET`. Ours: no page tells whose count where they differ. Looked up: every page of `reference/micro-focus` with the word (cyadir, HRCDRHCDIR5P, `READ`, `RM`, the file handler, its configuration) and the web in three languages. The reason: a directive is compiled with its program, and the description which a program hands to the file handler with an operation has both, "User Status" and "RETRYLOCK directive enabled" (fhexfh of Object COBOL 4.1.20).
 
@@ -113,7 +112,6 @@ A wait inside one run stays the refusal "so for ever", when the `READ` is execut
 | --- | --- | --- | --- |
 | a `GLOBAL` file read by a contained program which has `RETRYLOCK` before it, and the program around has not (MDR-645) | 9/068 | the `READ` waits; for a record locked in the same run the run stops | `$SET NORETRYLOCK` before the contained program (MDR-646) |
 | the reverse (MDR-646) | it waited, or the run stopped | 9/068 | `$SET RETRYLOCK` before the contained program (MDR-645b) |
-| up to 2.3 with `RETRYLOCK`, and later with `RM` too: a `GLOBAL` file with `FILE STATUS`, whose only `USE` is in the contained program with the `READ` (MDR-649) | it waited, or the run stopped | 9/068, and the declarative | `READ … WITH WAIT` |
 | `READ`s of one file with and without it; an `EXTERNAL` file whose programs differ only in it, with a second file on the path | refused | runs | nothing |
 
 ## Where a directive can stand
