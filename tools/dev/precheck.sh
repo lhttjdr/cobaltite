@@ -28,8 +28,8 @@
 #            with their tests; --no-tests leaves them out
 #
 # The block at its end goes into the report: the commit, the state of each step and the counts of the tests. Behind it
-# stands what to look at again, which is no failure: the rows of design/cases whose diagram changed, and the programs which
-# a line by hand takes out of the comparison.
+# stands what to look at again, which is no failure: the rows of design/cases whose diagram changed, the programs which
+# a line by hand takes out of the comparison, and the changed cases of which no test ran a program or said that it did.
 set -uo pipefail
 tests=1
 batch=()
@@ -121,8 +121,16 @@ changed_tests() {
   while read -r ids crate target names; do
     # shellcheck disable=SC2086 # the functions are words
     if [ "$ids" = - ]; then tested -p "$crate" --test "$target" -- $names || code=1
-    else COBALTITE_CASES=$ids tested -p "$crate" --test "$target" -- "$names" || code=1; fi
+    else
+      COBALTITE_CASES=$ids tested -p "$crate" --test "$target" -- "$names" || code=1
+      { echo "given $ids $target::$names"; grep -a ' cases (COBALTITE_CASES)' "$out/tested.log"; } >>"$out/selected"
+    fi
   done <"$out/cases"
+  # A table tells the ids which it does not have, and is green: one of them has to have run each.
+  if [ -f "$out/selected" ]; then
+    grep -a ', this table has none of: ' "$out/selected" | cut -c1-300 >>"$out/counts"
+    python3 "$here/precheck.py" selected <"$out/selected" 2>"$out/silent" || code=1
+  fi
   return $code
 }
 
@@ -157,6 +165,7 @@ if ! python3 "$here/precheck.py" notes "$base" "${batch[@]}" >"$out/again" 2>"$o
   failed+=(notes); report+=("notes FAILED")
   tail -n 20 "$out/notes"
 fi
+if [ -f "$out/silent" ]; then cat "$out/silent" >>"$out/again"; fi
 result=ok
 if [ ${#failed[@]} != 0 ]; then result="FAILED: ${failed[*]}"; fi
 echo

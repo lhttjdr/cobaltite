@@ -52,9 +52,9 @@ class Fake(t.Tree):
 class Changed(t.Needed):
     """One changed file of the tree above; `old` has what it was."""
 
-    def __init__(self, path, old=""):
+    def __init__(self, path, old="", more=()):
         super().__init__("HEAD", "HEAD")
-        self.tree, self.files, self.old = Fake(FILES), [path], lambda _: old
+        self.tree, self.files, self.old = Fake(FILES | dict(more)), [path], lambda _: old
         self.look()
 
 
@@ -78,6 +78,12 @@ class Cases(unittest.TestCase):
         # `files` alone is a word like others.
         needed = Changed("design/cases/files.tsv")
         self.assertEqual(list(needed.some["cobaltite-cli", "a_cases"]), ["rows_and_programs"])
+
+    def test_a_program_in_brackets_is_the_case(self):
+        # The row has the id of the row; the test runs the program which the cell names.
+        path, test = "design/cases/a-table.tsv", f"{FOLDER}a_cases.rs::a_cases"
+        needed = Changed(path, "", {path: f"id\ttest\nA-007\t{test}[call-address-mf.cbl]; {test}\n"})
+        self.assertEqual(list(needed.cases["cobaltite-cli", "a_cases", "a_cases"]), ["call-address-mf", "A-007"])
 
     def test_a_table_which_no_test_names(self):
         self.assertEqual(list(t.unread_tables(Fake(FILES))), [])
