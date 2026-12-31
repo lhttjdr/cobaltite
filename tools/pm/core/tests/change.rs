@@ -456,8 +456,15 @@ fn the_later_of_two_changes_is_refused() {
     // Returned and handed over anew: what is to be passed was never seen.
     test.done("human", why("T0001-1", "return"));
     test.done("human", hand_over("T0001-1"));
-    let refused = test.refused("human", pass);
+    let refused = test.refused("human", pass.clone());
     assert_eq!(refused.error, Code::VersionConflict);
+    test.done("human", why("T0001-1", "return"));
+    let current = test.refused("human", pass).current.unwrap();
+    assert_eq!(
+        current["state"], "doing",
+        "as the screens call it, not `returned`"
+    );
+    test.done("human", hand_over("T0001-1"));
     assert!(refused.message.contains("被用户改过"), "{refused}");
     assert_eq!(refused.current.unwrap()["state"], "review");
     // Of two who do the same the second finds another state.

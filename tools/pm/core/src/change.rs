@@ -72,6 +72,15 @@ pub(crate) fn is_as_read(tx: &Tx<'_>, id: &str, field: &str, read: Option<i64>) 
         let row = tx.row("sprint", json!({ "item": id }))?;
         row.and_then(|s| s.get(field).cloned())
     };
+    // A screen knows the states of `workflow.toml` only.
+    let now = match tx.row("task", json!({ "item": id }))? {
+        Some(task) if field == "state" => {
+            let flows = Workflows::of(tx.connection())?;
+            let flow = flows.for_kind(text(&task, "key"));
+            Some(json!(shown(flow, text(&item, "state"))))
+        }
+        _ => now,
+    };
     let mut current = fields(json!({ "version": have }));
     current.insert(field.into(), now.unwrap_or_else(|| item[field].clone()));
     Err(Refusal {
