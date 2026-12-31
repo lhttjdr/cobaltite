@@ -21,7 +21,7 @@ Tip e2476ef2b1 (batch310, `/home/demo/Workspaces/koopa-rs-b310`): all members, a
 All in `it/logs/B310-it/programs/`. Before: join the tips of `b310-docs` and `batch309`. `full310.sh --try` tells what is missing and starts nothing; it passed on e2476ef2b1, where `b310-docs` had no commit of its own.
 
 1. `full310.sh`: the checks, then `pool-merge.sh`; log `~/.cobaltite/logs/pm-latest/summary.txt`.
-2. At the same time `beside310.sh <machine or any>`, about 30 minutes; log `b310-beside.log`.
+2. At the same time `beside310.sh <machine>`, about 30 minutes; log `b310-beside.log`.
 3. At the same time `speed310.sh <machine>`, on a machine with nothing else on it; log `b310-speed.log`.
 
 ## What `pool-merge.sh` does not run

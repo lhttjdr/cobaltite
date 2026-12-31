@@ -1086,3 +1086,4 @@ batch	task	first review	cause of each return
 311	T1228	return	code rules-reviewer: a row which goes on and is told was not run on main first: main stops there; the guide said the contrary
 312	T1338	return	design design-reviewer: SAME AREA of Micro Focus and EXTERNAL described again not counted as the same storage (wrong on main too)
 312	T1379	return	design design-reviewer: the exit status by GOBACK RETURNING reads the item without a look (Pro*COBOL too): the sweep had statements, not the places where the runtime reads
+311	T1228	return	code rules-reviewer: a setting said to come from a rule file alone is the default of some versions; one affected kind not in the guide
