@@ -1205,7 +1205,8 @@ impl Lowerer<'_> {
         let mut sets = Vec::new();
         all_named(division, "setStatement", &mut sets);
         for s in &sets {
-            let parts = nodes(s);
+            // [MF] A coercion of a pointer tells only the type (orn0QZ4XgkL2ETAB_kfGIw of Visual COBOL 10.0).
+            let parts: Vec<_> = nodes(s).into_iter().filter(|n| !n.is_node_named("pointerCoercion")).collect();
             let [targets @ .., to] = parts.as_slice() else { continue };
             if targets.is_empty() || !to.is_node_named("to") || !targets.iter().all(|t| t.is_node_named("addressOf")) {
                 continue;

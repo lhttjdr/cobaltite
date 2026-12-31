@@ -1553,19 +1553,6 @@ impl Lowerer<'_> {
         crate::syntax::refused_point(cobaltite_rules::unspecified::registry().decide("UDI033", &self.program.settings.rules.unspecified), place)
     }
 
-    /// [MF] Whether `AS name`, read as the cast of managed COBOL, names a typedef of the program: it is then the
-    /// coercion of a typed pointer (USAGE, orn0QZ4XgkL2ETAB_kfGIw of Visual COBOL 10.0), which the grammar has from level
-    /// 23 on. The cast comes first there and takes any name.
-    fn is_coercion_to_a_typedef(&self, node: &Rc<Tree>) -> bool {
-        node.is_node_named("objectView")
-            && self.rules.surroundings == cobaltite_rules::Surroundings::MicroFocus
-            && self.program.settings.rules.mf_level().is_none_or(|level| level >= 23)
-            && node.child_named("typeName").is_some_and(|name| {
-                let name = text_of(&name).to_uppercase();
-                self.program.items.iter().any(|item| item.is_type() && item.name.as_deref() == Some(name.as_str()))
-            })
-    }
-
     fn set(&mut self, s: &Rc<Tree>) -> Result<()> {
         if self.set_outside(s)? {
             return Ok(());
@@ -1578,7 +1565,7 @@ impl Lowerer<'_> {
                 // analysis checks (USAGE, orn0QZ4XgkL2ETAB_kfGIw of Visual COBOL 10.0).
                 "pointerCoercion" => {}
                 "to" => {
-                    let value = only_of(&n, |c| !c.is_node_named("pointerCoercion") && !self.is_coercion_to_a_typedef(c))?;
+                    let value = only_of(&n, |c| !c.is_node_named("pointerCoercion"))?;
                     // Refused with its reason.
                     if value.is_node_named("concatenation") {
                         self.value(&value)?;

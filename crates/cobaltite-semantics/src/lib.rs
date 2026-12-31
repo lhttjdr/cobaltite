@@ -60,6 +60,7 @@ mod options;
 mod overlaps;
 mod parts;
 pub mod picture;
+mod pointer_coercion;
 pub mod pro_cobol;
 pub mod prototypes;
 mod resolve;
@@ -1234,6 +1235,7 @@ fn analyze_by(tree: &Rc<Tree>, options: &Options) -> Model {
     model.source_bytes = options.source_bytes.clone();
     build::programs(tree, &mut model, &options.rules, &options.directives, options.byte_order_mark, options.encoding.as_deref());
     table_elements::to_elements(&model);
+    pointer_coercion::to_coercions(&model);
     user_functions::names(&mut model);
     skipped_clauses(tree, &mut model);
     cobsql::refuse(&mut model, tree, &options.directives);
