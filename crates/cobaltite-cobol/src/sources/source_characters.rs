@@ -11,7 +11,7 @@ use std::any::Any;
 use std::cell::Cell;
 use std::rc::Rc;
 
-use cobaltite_core::data::tokens;
+use cobaltite_core::data::{tokens, Report};
 use cobaltite_core::sources::{Source, Unseen};
 use cobaltite_core::{Data, Replaced, Tag, TokenRef};
 
@@ -95,7 +95,7 @@ pub struct SourceCharacters {
     ended: Option<Option<Rc<Replaced>>>,
     /// Whether the end of the line where it ended is still to come, which ends it as other lines.
     ends_line: bool,
-    problems: Vec<String>,
+    problems: Vec<Report>,
     /// The encoding whose bytes are the columns ([`crate::util::byte_encoding`]), once for the source.
     encoding: Option<Rc<str>>,
     /// Whether it is UTF-8, where a double-byte space is kept ([`SourceCharacters::mark_kept_spaces`]).
@@ -122,7 +122,7 @@ impl SourceCharacters {
 
     /// What cannot be read as it is not known what Micro Focus does: a NUL character which is not before a
     /// control character, or before a tab or the end of a line.
-    pub fn problems(&self) -> &[String] {
+    pub fn problems(&self) -> &[Report] {
         &self.problems
     }
 
@@ -214,11 +214,11 @@ impl SourceCharacters {
                         if let Some(what) = problem {
                             let at = t.start();
                             let file = at.resource_name().map(|r| format!("{r}: ")).unwrap_or_default();
-                            self.problems.push(format!(
+                            self.problems.push(Report::at(at, format!(
                                 "{file}line {}: not supported: a NUL character before {what} with NULL-ESCAPE, as GUID-4B78F3D5 \
                                  only tells that it escapes other characters which cannot be printed",
                                 at.linenumber
-                            ));
+                            )));
                         }
                         left_out.push(i);
                         // The one after it is taken as it is.
@@ -232,13 +232,13 @@ impl SourceCharacters {
                     '\u{1A}' if characters.ends_at_1a.is_none() => {
                         let at = t.start();
                         let file = at.resource_name().map(|r| format!("{r}: ")).unwrap_or_default();
-                        self.problems.push(format!(
+                        self.problems.push(Report::at(at, format!(
                             "{file}line {}: not supported: a character x\"1A\", which ends the source with EOF-1A, the default \
                              on Windows, and not with NOEOF-1A, that of UNIX (GUID-F58A04C3), when the platform is not \
                              known: set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in \
                              cobaltite.toml, or EOF-1A or NOEOF-1A",
                             at.linenumber
-                        ));
+                        )));
                     }
                     _ => {}
                 }

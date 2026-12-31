@@ -43,6 +43,24 @@ pub struct Position {
     pub position_in_line: i32,
 }
 
+/// A line: its file, as the tokens have it, and its number.
+pub type SourceLine = (Option<String>, i32);
+
+/// What the reading of a source has to tell: something in it is refused, unclear, missing or not done. The text of the program behind it may be
+/// another than that of the tree (design/program-structure.md, "Text skipped in a data entry").
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Report {
+    pub text: String,
+    /// `None`: no line is known, so it counts for the whole source.
+    pub line: Option<SourceLine>,
+}
+
+impl Report {
+    pub fn at(start: &Position, text: String) -> Report {
+        Report { text, line: Some(start.line_of_file()) }
+    }
+}
+
 impl Position {
     pub const fn zero() -> Position {
         Position { place: None, position_in_file: 0, linenumber: 0, position_in_line: 0 }
@@ -103,6 +121,10 @@ impl Position {
     fn with_place(mut self, place: &Rc<Place>) -> Position {
         self.place = Some(place.clone());
         self
+    }
+
+    pub fn line_of_file(&self) -> SourceLine {
+        (self.resource_name().map(str::to_string), self.linenumber)
     }
 
     pub fn resource_name(&self) -> Option<&str> {

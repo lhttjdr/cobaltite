@@ -317,7 +317,8 @@ impl SqlInclude {
         };
         let Some(include_file) = include_file else {
             let hint = beside().unwrap_or_default();
-            self.problems.push(Problem::new(format!("Missing SQL include file {text_name}{hint}"), at()));
+            let is_known = ["SQLCA", "SQLDA"].iter().any(|name| text_name.eq_ignore_ascii_case(name));
+            self.problems.push(Problem { is_known, ..Problem::new(format!("Missing SQL include file {text_name}{hint}"), at()) });
             return false;
         };
         // A built-in one stands in for that of the project, which the dialect does not look for there.

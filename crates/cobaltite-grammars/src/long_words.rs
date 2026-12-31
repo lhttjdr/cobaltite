@@ -10,7 +10,7 @@
 use std::collections::BTreeSet;
 
 use cobaltite_core::data::tokens::{subtoken, subtoken_from};
-use cobaltite_core::data::{Data, Tag, TokenRef};
+use cobaltite_core::data::{Data, Report, Tag, TokenRef};
 use cobaltite_core::util::{encode_with, encoded_length, is_utf8};
 
 use crate::reserved::part;
@@ -84,7 +84,7 @@ pub struct LongWords {
     /// The first place of each word which was cut, and what it has become.
     cuts: Vec<(TokenRef, String)>,
     told: BTreeSet<String>,
-    problems: Vec<String>,
+    problems: Vec<Report>,
 }
 
 /// How much of a word is left.
@@ -127,7 +127,7 @@ impl LongWords {
     }
 
     /// The words of which no page tells what is left: a program with them is not executed.
-    pub fn problems(&self) -> &[String] {
+    pub fn problems(&self) -> &[Report] {
         &self.problems
     }
 
@@ -177,17 +177,17 @@ impl LongWords {
             Cut::All => return run,
             Cut::To(n) => n,
             Cut::Within => {
-                self.problems.push(format!(
+                self.problems.push(Report::at(first.start(), format!(
                     "line {line}: not supported: the word {text}, of which only {most} {unit} count with IDENTIFIERLEN\"{most}\": the last of them is within a character, and the page does not tell what is left of it (GUID-E0DE015B)"
-                ));
+                )));
                 return run;
             }
         };
         let kept: String = text.chars().take(left).collect();
         if !has_letter(&kept) {
-            self.problems.push(format!(
+            self.problems.push(Report::at(first.start(), format!(
                 "line {line}: not supported: the word {text}, of which only {most} {unit} count with IDENTIFIERLEN\"{most}\": they are {kept}, which is no word, and the page does not tell what it is then (GUID-E0DE015B)"
-            ));
+            )));
             return run;
         }
         if self.told.insert(text.to_uppercase()) {

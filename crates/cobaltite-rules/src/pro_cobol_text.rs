@@ -4,7 +4,7 @@
 use std::collections::HashMap;
 use std::rc::Rc;
 
-use cobaltite_core::data::{Position, Tag, TokenRef};
+use cobaltite_core::data::{Position, Report, SourceLine, Tag, TokenRef};
 use cobaltite_core::trees::{copy_left_in_block, ReplacedText, Tree};
 
 /// Whether a token has its place in a copybook of COPY, `-INC` or `++INCLUDE`, not in a member of EXEC SQL INCLUDE.
@@ -341,16 +341,17 @@ fn line_of(p: &Position) -> String {
 ///
 /// "Copy statements are not parsed by Pro*COBOL" (Programmer's Guide 26, 2.2.8, GUID-0499C071): that holds for the words of a
 /// REPLACING in the program too. That it might translate a block inside the pseudo-text is told nowhere.
-pub fn blocks_not_read(tree: &Rc<Tree>, told: &[(Option<&str>, i32)]) -> Option<String> {
+pub fn blocks_not_read(tree: &Rc<Tree>, told: &[(Option<&str>, i32)]) -> Option<Report> {
     let statements = SourceStatements::of(tree);
     let is_told = |t: &TokenRef| told.contains(&(t.start().resource_name(), t.start().linenumber));
-    let mut found: Vec<(String, bool)> = Vec::new();
+    let mut found: Vec<(String, bool, Option<SourceLine>)> = Vec::new();
     for block in blocks(tree) {
         let by_copybook = || statements.rewritten(&block).into_iter().find(|u| u.how == How::ByCopybook);
+        let line = block.start_position().map(|p| p.line_of_file());
         let at = || block.start_position().map(|p| line_of(&p)).unwrap_or_default();
         let Some(unread) = statements.unread(&block).or_else(by_copybook) else {
             // One which was not done: without preprocessing, or its copybook is missing.
-            found.extend(copy_left_in_block(&block).map(|(copy, _)| (format!("EXEC SQL at {} with {copy} in it", at()), false)));
+            found.extend(copy_left_in_block(&block).map(|(copy, _)| (format!("EXEC SQL at {} with {copy} in it", at()), false, line)));
             continue;
         };
         let words = words(&block);
@@ -365,14 +366,14 @@ pub fn blocks_not_read(tree: &Rc<Tree>, told: &[(Option<&str>, i32)]) -> Option<
             How::ByCopybook | How::Rewritten => format!("{kind}, changed at {}", unread.place()),
             How::Partly | How::Goes => format!("{kind} at {}, which is partly in {}", at(), unread.place()),
         };
-        found.push((what, unread.how == How::ByCopybook));
+        found.push((what, unread.how == How::ByCopybook, line));
     }
     let more = match found.len() {
         0 | 1 => String::new(),
         2 => " (and 1 more block)".to_string(),
         n => format!(" (and {} more blocks)", n - 1),
     };
-    found.first().map(|(first, by_copybook)| said_of_block(&format!("{first}{more}"), *by_copybook))
+    found.first().map(|(first, by_copybook, line)| Report { text: said_of_block(&format!("{first}{more}"), *by_copybook), line: line.clone() })
 }
 
 /// What to do where a REPLACE statement of a copybook changes the text of the program.
@@ -393,18 +394,20 @@ pub fn said_of_block(what: &str, by_copybook: bool) -> String {
 
 /// Why a program for Db2 is refused which has a COPY statement between EXEC SQL and END-EXEC, done or not: the first one, and in how many
 /// more blocks. A block which REPLACING of a COPY around it writes whole has none.
-pub fn copy_in_blocks_of_db2(tree: &Rc<Tree>) -> Option<String> {
+pub fn copy_in_blocks_of_db2(tree: &Rc<Tree>) -> Option<Report> {
     let copy_in = |block: &Rc<Tree>| all_below(block, "copyStatement").first().map(|c| c.program_text().split_whitespace().collect::<Vec<_>>().join(" ")).or_else(|| copy_left_in_block(block).map(|(copy, _)| copy));
-    let found: Vec<(String, String)> = all_below(tree, "execSQLStatement").iter().filter_map(|b| Some((copy_in(b)?, b.start_position().map(|p| line_of(&p)).unwrap_or_default()))).collect();
-    let (copy, at) = found.first()?;
+    let found: Vec<(String, Option<Position>)> = all_below(tree, "execSQLStatement").iter().filter_map(|b| Some((copy_in(b)?, b.start_position()))).collect();
+    let (copy, start) = found.first()?;
+    let at = start.as_ref().map(line_of).unwrap_or_default();
     let more = match found.len() {
         1 => String::new(),
         n => format!(" (and in {} more)", n - 1),
     };
-    Some(format!(
+    let text = format!(
         "not supported: {copy} in the block of EXEC SQL at {at}{more}: between EXEC SQL and END-EXEC \"COBOL statements, such as COPY or REPLACE, are not allowed\" \
          (Db2 12 Application Programming and SQL Guide, SC27-8845-02, p. 289); write the text of the copybook in the block"
-    ))
+    );
+    Some(Report { text, line: start.as_ref().map(|p| p.line_of_file()) })
 }
 
 /// The blocks which Pro*COBOL translates.
