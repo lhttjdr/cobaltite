@@ -9,7 +9,7 @@ use serde::{Deserialize, Serialize};
 
 /// Changes whenever [`Meta`] or the functions of the runtime change in a way which programs that
 /// were compiled before cannot go with.
-pub const VERSION: u32 = 58;
+pub const VERSION: u32 = 59;
 
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
 pub struct Meta {
@@ -141,6 +141,12 @@ pub struct ProgramMeta {
     /// See `Program::file_name` in cobaltite-ir.
     #[serde(default)]
     pub file_name: Option<String>,
+    /// See `Program::file_without_id` in cobaltite-ir.
+    #[serde(default)]
+    pub file_without_id: Option<String>,
+    /// See `Program::name_without_as` in cobaltite-ir.
+    #[serde(default)]
+    pub name_without_as: Option<String>,
     pub rules: RunRules,
     /// See `Program::library` in cobaltite-ir.
     #[serde(default)]

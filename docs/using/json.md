@@ -240,7 +240,7 @@ not by the text.
 | `check.sql.sqlca-not-filled` | the SQLCA moved as a whole or passed on, in which fields are not filled or can be not known ([SQL](input/sql.md#the-sqlca-as-a-whole)) |
 | `check.unsupported.feature` | what Cobaltite does not support, or the rules do not tell |
 | `run.program.letters` | a `SET ... TO ENTRY` or `ADDRESS OF PROGRAM` with a capital letter, with `NOCASE` and `FOLD-CALL-NAME"LOWER"`, which can end the run with `UCA082` |
-| `run.program.shared-name` | a CALL, CANCEL, SET ... TO ENTRY or ADDRESS OF PROGRAM of a name which several programs or entry points have |
+| `run.program.shared-name` | a CALL, CANCEL, SET ... TO ENTRY or ADDRESS OF PROGRAM of a name which several programs or entry points have; not a CALL or CANCEL of Micro Focus where [one of the files has the name](program-names.md#a-copy-of-a-program) |
 | `run.program.not-executable` | what the sources have which cannot be executed |
 | `run.program.inherited-data` | data of a class which cannot be inherited |
 | `run.rules.assumed` | rules which what the program does depends on, and which are only assumed |

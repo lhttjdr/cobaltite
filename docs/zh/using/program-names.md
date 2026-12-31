@@ -4,7 +4,7 @@
 
 相关：[CALL 因原型被拒绝时](calls.md) · [自己的规则文件](rule-files.md) · [规则](../execution/semantic-rules.md) · [文档目录](../README.md#文档目录)
 
-**只有下列源程序受影响：`PROGRAM-ID` 中有 `AS`；嵌套程序调用自己的名字；对不存在的程序或运行时系统的例程（例如 `MQCONN`）执行 `SET … TO ENTRY`；在 Java 中，对尚未返回的程序执行 `CANCEL`，由 `entryCallback` 调用 `INITIAL` 程序，或有两个同名的程序；对 Micro Focus，使用指令 `CASE` 或 `FOLD-CALL-NAME"LOWER"`，或者用源文件名 `CALL`、`CANCEL`，或者在 UNIX 上从级别 16 起和只写 `MF` 时使用默认的 `CASE`。** 较早的 Cobaltite 忽略 `AS`。`AS` 的其他影响，例如指令 `MAPNAME` 会改变的名字，见 [AS 后带有名称的程序](calls.md#a-program-with-a-name-after-as)。
+**只有下列源程序受影响：`PROGRAM-ID` 中有 `AS`；嵌套程序调用自己的名字；对不存在的程序或运行时系统的例程（例如 `MQCONN`）执行 `SET … TO ENTRY`；在 Java 中，对尚未返回的程序执行 `CANCEL`，由 `entryCallback` 调用 `INITIAL` 程序，或有两个同名的程序；对 Micro Focus，使用指令 `CASE` 或 `FOLD-CALL-NAME"LOWER"`，或者用源文件名 `CALL`、`CANCEL`，或者有多个文件的程序 `PROGRAM-ID` 相同，或者在 UNIX 上从级别 16 起和只写 `MF` 时使用默认的 `CASE`。** 较早的 Cobaltite 忽略 `AS`。`AS` 的其他影响，例如指令 `MAPNAME` 会改变的名字，见 [AS 后带有名称的程序](calls.md#a-program-with-a-name-after-as)。
 
 | 源程序中有 | 方言 | 原来的结果 | 现在的结果 | 办法 |
 | --- | --- | --- | --- | --- |
@@ -44,6 +44,9 @@
 | 同上，不带 `ON EXCEPTION` | Micro Focus | 运行停止：`there is no program "FOO"` | 调用该程序 | 无需处理 |
 | 一次运行中既用 `PROGRAM-ID`、指针或作为主程序进入一个程序，又用它的文件名 | Micro Focus | 文件名找不到任何程序 | 运行停止：`UCA083` | [只用一个名字](#a-program-called-by-the-name-of-its-file) |
 | 用文件名 `CANCEL` 一个以 `PROGRAM-ID` 或指针进入的程序 | Micro Focus | 不起作用 | 运行停止：`UCA083` | [写 `PROGRAM-ID`，或去掉 `CANCEL`](#a-program-called-by-the-name-of-its-file) |
+| 多个文件的程序 `PROGRAM-ID` 相同，例如 `RATES.cbl` 和它的副本 `RATES-OLD.cbl`，并有 `"RATES"` 的 `CALL`、`CANCEL` 或 `CHAIN` | Micro Focus | 运行停止：`there are several programs RATES` | 使用 `RATES.cbl` 的程序；副本已装载时运行停止 | [不用改，或者给每个程序各自的 `PROGRAM-ID`](#a-copy-of-a-program) |
+| 同样的文件，并有运行从不到达的 `CALL "RATES"` | Micro Focus | 运行到结束 | 对找到的程序，凡是在运行前或翻译为 Java 时会被拒绝的，对这个 `CALL` 也同样拒绝：例如调用约定不同（`UCA019`），或者在 Java 中参数比形式参数短 | [更正 `CALL`，或者不提供 `RATES.cbl`](#a-copy-of-a-program) |
+| 同样的文件，并用数据项 `CALL` `"RATES-OLD"` | Micro Focus，Java 中 | 运行停止：`RATES-OLD cannot be called here` | 调用副本 | 不用改 |
 | 不同文件夹中有两个 `FOO.cbl`，并有 `CALL "FOO"` | Micro Focus | 执行 `ON EXCEPTION` | 运行停止：`there are several programs FOO` | [只把一个交给命令](#a-program-called-by-the-name-of-its-file) |
 | UNIX、`CASE`，`bar.cbl` 中有 `PROGRAM-ID. BAR.`，并有 `CALL "BAR"` 和 `CALL "bar"` | Micro Focus | `"bar"` 执行 `ON EXCEPTION` | 运行在第二个语句停止：`UCA083` | [写相同的大小写](#a-program-called-by-the-name-of-its-file) |
 | 在 Java 中，`CALL "FOO"` 调用的 `FOO.cbl` 第一个程序含有 `LINKAGE SECTION` 中不是参数、却被设置地址的记录 | Micro Focus，在 Java 中 | 执行 `ON EXCEPTION`，或者运行停止：`there is no program "FOO"` | 翻译被拒绝：`not supported in Java: records of the LINKAGE SECTION which are not parameters and get an address, which each call of Micro Focus unlinks without STICKY-LINKAGE` | 使用 `cobaltite run` 或编译后的程序 |
@@ -123,7 +126,7 @@ there are several programs EXTY
 - 翻译成 Java 时，拒绝的语句与 `cobaltite run` 相同，其他的都不拒绝。
 
 <a id="without-as"></a>
-**没有 `AS` 时，两个同名的程序只在有语句使用这个名字的地方使运行停止**，在 Java 中也是如此：两个文件可以各自带有同一个程序的副本。`AS` 相同的两个副本也算作这样的程序。运行之前，`check` 会指出每个这样的语句：
+**没有 `AS` 时，两个同名的程序只在有语句使用这个名字的地方使运行停止**，在 Java 中也是如此：两个文件可以各自带有同一个程序的副本。`AS` 相同的两个副本也算作这样的程序。对 Micro Focus，如果有文件叫这个名字，`CALL`、`CANCEL` 和 `CHAIN` 就使用那个文件的程序：[程序的副本](#a-copy-of-a-program)。运行之前，`check` 会指出每个这样的语句：
 
 ```sh
 cobaltite check --json --for run,compile --dialect MF TWO.cbl
@@ -518,6 +521,60 @@ not supported: CALL of TAKE-ORDER, the name of a program which this run has unde
 - 在 UNIX 上文件名区分大小写，而且没有 `CASE` 时 `CALL` 中的名字是大写的：`CALL "orders"` 找到 `ORDERS.cbl`，找不到 `orders.cbl`。在 Windows 上只有使用 `CASE` 时才区分大小写。规则没有给出平台时与 UNIX 相同。
 - `SET … TO ENTRY` 和 `ADDRESS OF PROGRAM` 不接受文件名。在命令中或 `IDENTIFICATION DIVISION` 之前使用 `PROGID-INT-NAME`，或用 `INT`、`GNT`、`OBJ` 给出其他名字时，文件没有自己的名字（[指令](directives.md#程序中间的指令)）。
 - 尚未支持：用文件名的 [`CHAIN`](calls.md#chain-语句)，会被拒绝；名字中的文件夹或扩展名，如 `CALL "FOO.int"`；项目的索引（`find`、`export`）和语言服务器不知道文件名；没有被调用的程序的 `ENTRY` 使运行结束；`entryCallback` 的 `"active"` 和 `"finalize"` 只按程序自己的名字查找；所有给出的源程序都算作已装载；`CALL` 短语中的内容在运行前检查，即使该短语永远不执行，也可能因此被拒绝。
+
+<a id="a-copy-of-a-program"></a>
+### 程序的副本
+
+**有多个程序的 `PROGRAM-ID` 相同时，Micro Focus 的 `CALL`、`CANCEL` 和 `CHAIN` 使用文件名就是该名字的那一个。** 调用时才装载的程序按其文件名查找（Server Express 2.0 的 `prcall` 2.1.1.1）。命令中文件的顺序没有影响。`START.cbl`：
+
+```cobol
+       PROGRAM-ID. START-RATES.
+       PROCEDURE DIVISION.
+           CALL "RATES"
+           STOP RUN.
+```
+
+`RATES.cbl`：
+
+```cobol
+       PROGRAM-ID. RATES.
+       PROCEDURE DIVISION.
+           DISPLAY "rates"
+           GOBACK.
+```
+
+以及它的副本 `RATES-OLD.cbl`，`PROGRAM-ID. RATES.` 相同，显示 `old rates`：
+
+```sh
+cobaltite run --dialect MF START.cbl RATES.cbl RATES-OLD.cbl
+```
+
+运行显示：
+
+```
+rates
+```
+
+- 副本用它的文件名调用：`CALL "RATES-OLD"`，在 `CALL "RATES"` 之后也可以。
+- 副本已装载时，`CALL "RATES"` 使运行停止，`CANCEL "RATES"` 也一样。如果在 `CALL "RATES"` 之前有 `CALL "RATES-OLD"`，运行会显示 `old rates`，然后停止：
+
+```
+not supported yet: CALL of RATES, the program of the file RATES, while this run has another program RATES, that of the file RATES-OLD: which of the two the name finds then is not followed; give each of them a PROGRAM-ID of its own
+```
+
+- **解决办法：** 给每个程序各自的 `PROGRAM-ID`，这里是在 `RATES-OLD.cbl` 中写 `PROGRAM-ID. RATES-OLD.`。或者在 `CALL "RATES"` 之前写 `CANCEL "RATES-OLD"`。
+- 主程序从一开始就已装载：如果它的 `PROGRAM-ID` 与 `RATES.cbl` 相同，而文件是另一个名字，`CALL "RATES"` 也同样停止。
+- 没有 `PROGRAM-ID` 的程序以文件名为名字，算作文件名是该名字的那一个。
+- 如果文件不能说明是哪一个，运行仍以 `there are several programs RATES` 停止：没有文件叫这个名字，或者不同文件夹中有两个；或者其中一个程序没有自己的文件名，例如使用 `PROGID-INT-NAME`、是源程序中后面的程序，或者在 `RATES.old.cbl` 中。
+- `SET … TO ENTRY`、`ADDRESS OF PROGRAM`、`entryCallback` 的 `"active"` 和 `"finalize"`，以及 OpenTP1 的服务都不指文件：有两个程序 `RATES` 时，它们使运行停止。
+- 对找到的程序，凡是在运行前或翻译为 Java 时会被拒绝的，即使运行从不到达 `CALL "RATES"` 也同样拒绝，与只有 `RATES.cbl` 时一样。例如，如果 `RATES.cbl` 使用调用约定 1024 而 `CALL` 没有，则什么也不执行：
+
+```
+not supported: RATES has the call convention 1024, but is called with 0, by which the COBOL system may become corrupt (HRLHLHPDF804, HRLHLHDPF602)
+```
+
+- **解决办法：** 更正 `CALL` 或 `RATES.cbl`。如果想要的是副本，就不要把 `RATES.cbl` 交给命令：这时 `RATES-OLD.cbl` 是唯一的程序 `RATES`。
+- `check`、`lint` 和图使用与运行相同的程序。因此参数会与它的形式参数比较，以前没有提示的地方现在可能是错误。
 
 <a id="the-default-on-unix"></a>
 ## UNIX 上的默认值

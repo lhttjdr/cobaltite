@@ -326,6 +326,8 @@ pub struct Program {
     pub is_text: bool,
     /// [MF] The name of its file, by which a CALL finds it where nothing else has that name: see [`build::name_files`].
     pub file_name: Option<String>,
+    /// [MF] The same of a program without PROGRAM-ID, which tells only which of several programs of one name a CALL finds.
+    pub file_without_id: Option<String>,
     /// Its data is as new in every call (INITIAL).
     pub is_initial: bool,
     /// Whether the names of intrinsic functions do not need the word FUNCTION.

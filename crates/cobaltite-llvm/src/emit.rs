@@ -12,7 +12,7 @@ use cobaltite_ir::{
 use cobaltite_native::{CallMeta, CdMeta, Constant, DataArea, DataMeta, ExternalStart, FileMeta, LettersMeta, ProgramMeta, UnitMeta, NONE, VERSION};
 use cobaltite_runtime::files::OpenMode;
 use cobaltite_runtime::letters::{self, Finding, Wanted};
-use cobaltite_runtime::programs::{several_entries, several_programs, By, Way};
+use cobaltite_runtime::programs::{several_entries, several_programs, By, Named as _, Way};
 use cobaltite_runtime::text::Search;
 use cobaltite_rules::Objects;
 use cobaltite_runtime::{Class, Decimal, Kind};
@@ -750,6 +750,8 @@ impl<'a> Gen<'a> {
                 name: p.name.clone(),
                 name_in_capitals: p.name_in_capitals.clone(),
                 file_name: p.file_name.clone(),
+                file_without_id: p.file_without_id.clone(),
+                name_without_as: p.name_without_as.clone(),
                 rules: p.rules,
                 library: p.library,
                 is_oracle: p.oracle.is_some(),
@@ -4194,7 +4196,7 @@ impl<'a> Gen<'a> {
 
     /// [MF] Notes that a program is there by its own name, or by the one which it has already if a pointer calls it (`cbl_loaded_as`).
     fn loaded_as(&mut self, id: usize, by_name: bool) {
-        if self.programs[id].file_name.is_some() {
+        if self.programs[id].ranked_file().is_some() {
             self.line(format!("call void @cbl_loaded_as(ptr %ctx, i32 {}, i32 {id}, i1 {by_name})", self.program));
         }
     }

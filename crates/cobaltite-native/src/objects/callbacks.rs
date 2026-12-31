@@ -285,6 +285,9 @@ impl Ctx {
             let Some(id) = found else {
                 return wrong(format!("not supported: \"invoke\" of an entryCallback for {message:?}, which is not a program of this run"));
             };
+            if name == ByName::Own {
+                self.has_no_other(id, "CALL");
+            }
             self.has_one_name(program as u32, id, "CALL", name);
             self.there_by[id] = Some(name);
             self.check_addresses(id, parameters.len(), which)?;

@@ -234,7 +234,7 @@
 | `check.sql.sqlca-not-filled` | 整体移动或传递的 SQLCA，其中有的字段不填写或值可能未知（[SQL](input/sql.md#整个-sqlca)） |
 | `check.unsupported.feature` | Cobaltite 不支持的，或规则没有说明的 |
 | `run.program.letters` | 同时使用 `NOCASE` 和 `FOLD-CALL-NAME"LOWER"` 时，`SET ... TO ENTRY` 或 `ADDRESS OF PROGRAM` 中带大写字母的名字，可能使运行以 `UCA082` 结束 |
-| `run.program.shared-name` | 使用了多个程序或入口点共有的名字的 CALL、CANCEL、SET ... TO ENTRY 或 ADDRESS OF PROGRAM |
+| `run.program.shared-name` | 使用了多个程序或入口点共有的名字的 CALL、CANCEL、SET ... TO ENTRY 或 ADDRESS OF PROGRAM；对 Micro Focus，如果[其中一个文件叫这个名字](program-names.md#a-copy-of-a-program)，CALL 和 CANCEL 不算 |
 | `run.program.not-executable` | 源程序里无法执行的内容 |
 | `run.program.inherited-data` | 无法继承的类的数据 |
 | `run.rules.assumed` | 程序的行为所依赖的、只是假定的规则 |

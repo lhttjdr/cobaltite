@@ -6,7 +6,7 @@ use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::rc::Rc;
 
 use cobaltite_core::trees::Tree;
-use cobaltite_semantics::calls::{finds_any_file, is_run_time_routine, Passing};
+use cobaltite_semantics::calls::{finds_any_file, is_run_time_routine, name_without_as, Passing};
 use cobaltite_semantics::given;
 use cobaltite_semantics::letters::{found, Letters, Readings, Stored, Wanted};
 use cobaltite_semantics::{Definition, Outcome, Program, ResultOfCall, Section};
@@ -384,6 +384,13 @@ pub(crate) fn summary(
         if let Some(file) = &p.file_name {
             all["file"] = json!(file);
         }
+        // Those tell only which of several programs of one name a CALL finds: the file of one without PROGRAM-ID, and its name without AS.
+        if let Some(file) = &p.file_without_id {
+            all["file_without_id"] = json!(file);
+        }
+        if let Some(name) = name_without_as(p) {
+            all["without_as"] = json!(name);
+        }
         if finds_any_file(p) {
             all["any_file"] = json!(true);
         }
@@ -458,13 +465,13 @@ type Entered<'a> = (String, &'a Value, bool, Stored);
 
 /// The scope of the names of programs (HRLHLHCLANU008): the programs of the project which are in another one, by their ids, from
 /// `within` of their summaries, with that one, whether they have COMMON, and whether they are found by themselves and by what is in them;
-/// and [MF] the programs of Micro Focus.
-struct Scopes<'a>(HashMap<&'a str, (&'a str, bool, bool)>, BTreeSet<&'a str>);
+/// and [MF] the programs of Micro Focus, with their summaries.
+struct Scopes<'a>(HashMap<&'a str, (&'a str, bool, bool)>, HashMap<&'a str, &'a Value>);
 
 impl<'a> Scopes<'a> {
     fn new(summaries: &'a [Value]) -> Self {
         let of = |s: &'a Value| Some((s["program"].as_str()?, (s["within"]["program"].as_str()?, s["within"]["common"] == json!(true), s["within"]["seen_inside"] == json!(true))));
-        let micro_focus = summaries.iter().filter(|s| s["micro_focus"] == json!(true)).filter_map(|s| s["program"].as_str());
+        let micro_focus = summaries.iter().filter(|s| s["micro_focus"] == json!(true)).filter_map(|s| Some((s["program"].as_str()?, s)));
         Scopes(summaries.iter().filter_map(of).collect(), micro_focus.collect())
     }
 
@@ -488,14 +495,33 @@ impl<'a> Scopes<'a> {
             if scope.is_none() {
                 let [written, in_capitals] = found(wanted, &all.iter().map(|t| &t.3).collect::<Vec<_>>());
                 let is_found = |i: usize| written.contains(&i) || in_capitals.contains(&i);
-                return all.into_iter().enumerate().filter(|(i, _)| is_found(*i)).map(|(_, t)| t).collect();
+                let found = all.into_iter().enumerate().filter(|(i, _)| is_found(*i)).map(|(_, t)| t).collect();
+                return if by_cics { found } else { self.ranked(from, wanted, found) };
             }
-            if !by_cics && self.1.contains(from) && all.iter().any(|t| !t.3.is_entry) {
+            if !by_cics && self.1.contains_key(from) && all.iter().any(|t| !t.3.is_entry) {
                 all.retain(|t| !t.3.is_entry);
             }
             all
         };
         around.map(Some).chain([None]).map(all_in).find(|found| !found.is_empty()).unwrap_or_default()
+    }
+
+    /// [MF] Of several programs in no other one which a CALL finds by one PROGRAM-ID, that in the file of the name: as `ranked` of
+    /// cobaltite_runtime::programs. Else all of them.
+    fn ranked<'e>(&self, from: &str, wanted: Option<&Wanted>, found: Vec<&'e Entered<'a>>) -> Vec<&'e Entered<'a>> {
+        let (Some(caller), Some(wanted)) = (self.1.get(from), wanted.filter(|w| w.is_micro_focus && found.len() > 1)) else { return found };
+        let file = |t: &Entered| self.1.get(t.0.as_str()).and_then(|s| s["file"].as_str().or(s["file_without_id"].as_str()));
+        let own = |t: &Entered| {
+            let without_as = self.1.get(t.0.as_str()).and_then(|s| s["without_as"].as_str());
+            without_as.map(str::to_string).or(t.3.letters.as_ref().map(|l| l.as_written.clone()))
+        };
+        if !found.iter().all(|t| !t.3.is_entry && file(t).is_some() && own(t) == own(found[0])) {
+            return found;
+        }
+        let is_any = caller["any_file"] == json!(true);
+        let has_name = |file: &str| wanted.letters.iter().any(|l| l.as_written == file || is_any && l.as_written.to_uppercase() == file.to_uppercase());
+        let one: Vec<&'e Entered<'a>> = found.iter().copied().filter(|t| file(t).is_some_and(has_name)).collect();
+        if one.len() == 1 { one } else { found }
     }
 
     /// Whether the program `from`, which is `around` or in it, can name the program `to` which is directly in `around`: that itself can, and

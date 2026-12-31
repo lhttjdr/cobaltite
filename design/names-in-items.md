@@ -88,7 +88,7 @@ For Micro Focus with `CASE` the letters of the content count as those of a liter
 - The words "it can name …" have the letters of the item only in a file of Micro Focus where they count (`referenced` of its capitals differs from that of its small letters). Else they are capitals, also for GnuCOBOL and for IBM with `PGMNAME(LONGMIXED)`, whose letters nothing else here knows (CALLS-1655). The same text is in check, lint, JSON and the graph.
 - Between two files which are both not of Micro Focus the letters are not looked at (CALLS-1426, GRF-119).
 
-**Summaries of the graph:** `wanted` of a `CALL` has under a key an object, or a list of them for several pairs. `FORMAT` is 28: an older base has `null` there, which would join in any letters, so `--base` refuses it as in GRF-124.
+**Summaries of the graph:** `wanted` of a `CALL` has under a key an object, or a list of them for several pairs. `FORMAT` is 29: an older base has `null` there, which would join in any letters, so `--base` refuses it as in GRF-124.
 
 ## Known limits
 

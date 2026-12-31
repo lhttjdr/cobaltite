@@ -1119,6 +1119,7 @@ fn program<'a>(
         name,
         name_in_capitals,
         file_name: p.file_name.clone(),
+        file_without_id: p.file_without_id.clone(),
         written_name,
         name_without_as,
         parent: p.parent,

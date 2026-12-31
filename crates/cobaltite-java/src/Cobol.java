@@ -2417,11 +2417,21 @@ final class Cobol {
         private LoadedAs() {
         }
 
-        /** A run starts, with this program if its file has a name of its own. */
+        /** A run starts, with this program if its file has a name of its own, or tells it from others of its name. */
         static void start(String... program) {
             THERE.clear();
             for (String p : program) {
                 THERE.put(p, "own");
+            }
+        }
+
+        /**
+         * Before a CALL or CANCEL by the name of a program which another one, {@code program}, has too, and which the name of its file tells apart:
+         * the run ends if that is there, by whichever name, as `no_other_copy` of cobaltite_runtime::programs.
+         */
+        static void noOther(String program, String text) {
+            if (THERE.containsKey(program)) {
+                throw new IllegalStateException(text);
             }
         }
 
@@ -14944,6 +14954,9 @@ final class Cobol {
         /** The programs which an entryCallback can call by its name, as the INVOKE which sends "invoke", "active" or "finalize" finds them. */
         static java.util.function.Function<String, Entered> entries = name -> null;
 
+        /** With what "active" and "finalize" end for a name which several programs have, of which "invoke" calls the one in the file of the name; or null. */
+        static java.util.function.Function<String, String> several = name -> null;
+
         /** For "invoke": notes by which name the program which `entries` gave is there, or finds the one whose file has the name (LoadedAs). */
         static java.util.function.BiFunction<String, Entered, Entered> files = (name, found) -> found;
 
@@ -15302,6 +15315,10 @@ final class Cobol {
                 Instance r = all.get((int) object - 1);
                 m = methodOf(object, r, hierarchy(r.kind), c.message);
             } else {
+                String told = several.apply(c.message);
+                if (told != null) {
+                    throw new IllegalStateException(told);
+                }
                 return Letters.isExecuting(method, c.message, entries, e -> isRunning(e, 0));
             }
             return isRunning(m, object);
