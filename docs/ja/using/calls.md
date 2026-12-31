@@ -954,6 +954,7 @@ END PROGRAM S.
 | `RM`：文字を `COMP`、`COMP-3`、`COMP-5` へ | その数 | `not supported: moving characters to P with RM, as it is not of USAGE DISPLAY` | `MOVE FUNCTION NUMVAL(A)` で数の項目へ移し、それを渡す |
 | `DE-EDIT"1"`：空白、小数点、符号のある数字編集項目を数へ | その数 | `not supported: moving A with DE-EDIT"1", …`（`UDI033`） | `MOVE FUNCTION NUMVAL(A)` で数の項目へ移し、それを渡す |
 | `HOST-NUMMOVE`（`DIALECT"OS390"` によるものも）：他の文字が入った `USAGE DISPLAY` の数 | その文字、またはエラー 163 | `not supported: moving A with HOST-NUMMOVE, as its characters are not a valid number` | 先に `IF A IS NOT NUMERIC` で調べるか、項目に値を入れる |
+| どの作用対象でも、プログラムが仮引数を再定義するより長いレコードを、渡されたものを超えて使うもの | レコード全体に広がった値、または空白 | `Q goes up to byte 10, but the program was called with something of 3 bytes` | [数はより大きな項目へ移す。または、ヘッダに長いレコードを書く](#仮引数を再定義するより長いレコード) |
 
 別の値で続くもの：
 
@@ -966,6 +967,7 @@ END PROGRAM S.
 | `RM`：文字を `USAGE DISPLAY` の `PIC 9` へ | `0012` | `MOVE` と同じ `  12` | `FUNCTION NUMVAL` |
 | `TRUNC"ACU"`：桁の多すぎる数を `COMP-5` へ | すべての桁 | PICTURE に合わせて切り捨て | 桁の多い仮引数にする |
 | 自分の仮引数を別の順で渡してさらに `CHAIN` するプログラム、または呼んだプログラムがそこへ `CHAIN` で戻るもの | 同じ値が 2 度 | 仮引数ごとにその値 | 何もしない |
+| 数、編集項目、浮動小数点項目、`JUSTIFIED` の仮引数で、[それを再定義するより長いレコード](#仮引数を再定義するより長いレコード)があるもの | `000` などの誤った値、エラー 163、または内部エラー | `MOVE` の値 | 何もしない |
 
 2 進の型のすべての桁を持つ項目は、`BINARY-CHAR` に `PIC S9(3)`、`BINARY-SHORT` に `S9(5)`、`BINARY-LONG` に `S9(10)`、`BINARY-DOUBLE` に `S9(19)`、`UNSIGNED` ならそれぞれ `9(3)`、`9(5)`、`9(10)`、`9(20)` です。仮引数は少なくとも同じ長さにします。
 
@@ -1011,6 +1013,88 @@ LINKAGE SECTION.
 01 P PIC X(12).
 PROCEDURE DIVISION USING P.
 DISPLAY "[" P "]"
+GOBACK.
+END PROGRAM S.
+```
+
+#### 仮引数を再定義するより長いレコード
+
+**連鎖先のプログラムは、このようなレコードを、渡されたものを超えて使うところで止まります。**例は `01 P PIC X(3)` に対する `01 Q REDEFINES P PIC X(10)` です。`P` がどの種類の項目でも、値は `P` だけに入り、その後ろには渡されたものしかありません。
+
+- `MOVE` が文字を写す場合（`PIC X`、`PIC A`、集団項目など）は、作用対象の長さまでレコードを使えます。作用対象が `PIC X(10)` なら `Q` の全体があります。
+- `MOVE` が別の値を作る場合（数、編集項目、`JUSTIFIED` など）は、作用対象がもっと長くても、`P` の長さまでしか使えません。
+- どの使い方でも同じです。`DISPLAY`、レコードへの `MOVE`、`INITIALIZE`、さらに渡すこと。そのような使い方に来ないプログラムは動きます。
+
+古い版は、長いレコードの全体に値を書きました。そのため `P` が誤ることがあり（`PIC 9(3)` で `000` など）、内部エラーで終わることもありました。`Q` は先行ゼロの付いた数や、文字の後ろの空白を示しました。
+
+次のプログラムは `[123]` を表示し、`Q goes up to byte 10, but the program was called with something of 3 bytes` で止まります：
+
+```cobol
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 B PIC 9(3) VALUE 123.
+PROCEDURE DIVISION.
+CHAIN "S" USING B.
+END PROGRAM M.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. S.
+DATA DIVISION.
+LINKAGE SECTION.
+01 P PIC 9(3).
+01 Q REDEFINES P PIC 9(10).
+PROCEDURE DIVISION USING P.
+DISPLAY "[" P "]"
+DISPLAY "[" Q "]"
+GOBACK.
+END PROGRAM S.
+```
+
+- **数：**仮引数を桁の多い項目へ移します。作用対象が仮引数より長いときも同じです。次は `[0000000123]` を表示します：
+
+```cobol
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 C PIC 9(3) VALUE 123.
+PROCEDURE DIVISION.
+CHAIN "S" USING C.
+END PROGRAM M.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. S.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 N PIC 9(10).
+LINKAGE SECTION.
+01 P PIC 9(3).
+PROCEDURE DIVISION USING P.
+MOVE P TO N
+DISPLAY "[" N "]"
+GOBACK.
+END PROGRAM S.
+```
+
+- **文字（仮引数が `JUSTIFIED` だったときも）：**ヘッダに長いレコードを書き、短いほうがそれを再定義するようにします。次は `[abc][abcde     ]` を表示します：
+
+```cobol
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 D PIC X(5) VALUE "abcde".
+PROCEDURE DIVISION.
+CHAIN "S" USING D.
+END PROGRAM M.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. S.
+DATA DIVISION.
+LINKAGE SECTION.
+01 Q PIC X(10).
+01 P REDEFINES Q PIC X(3).
+PROCEDURE DIVISION USING Q.
+DISPLAY "[" P "][" Q "]"
 GOBACK.
 END PROGRAM S.
 ```

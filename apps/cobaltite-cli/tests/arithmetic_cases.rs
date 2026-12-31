@@ -1140,6 +1140,42 @@ fn the_guide_on_overlapping_operands_hrlhlhdpf60ru031() {
     fs::remove_dir_all(&work).unwrap();
 }
 
+/// The program M with this description of the input, if there is one, with `run`, in Java and compiled.
+fn described_in_every_way(work: &Path, runtimes: &Runtimes, dialect: &str, source: &str, text: Option<&str>) -> Vec<Output> {
+    let input = work.join("in.toml");
+    let _ = fs::remove_dir_all(work.join("ways"));
+    let folders = ["run", "java", "compiled"].map(|w| work.join("ways").join(w));
+    folders.iter().for_each(|f| fs::create_dir_all(f).unwrap());
+    fs::write(work.join("ways/m.cbl"), source).unwrap();
+    let described: Vec<(&str, &Path)> = text.iter().map(|t| fs::write(&input, t).map(|()| ("COBALTITE_INPUT", input.as_path())).unwrap()).collect();
+    let mut run = cobaltite("run", dialect, &folders[0], None);
+    if text.is_some() {
+        run.arg("--input").arg(&input);
+    }
+    let mut all = vec![run.output().unwrap(), in_java_with(dialect, &folders[1], work, runtimes, None, &described).output];
+    if let Ok(options) = native::options() {
+        let made = cobaltite("compile", dialect, &folders[2], None).args(options).args(["-o", "program"]).output().unwrap();
+        assert!(made.status.success(), "{}", shown(&made));
+        all.push(Command::new(folders[2].join("program")).current_dir(&folders[2]).envs(described.iter().copied()).stdin(Stdio::null()).output().unwrap());
+    }
+    all
+}
+
+/// CALLS-2057: the first program of a run gets its parameter from the description of the input, and a longer record redefines that: the parameter
+/// has the value, and a use of the record beyond it stops the run (HRLHLHDPF602; Enterprise COBOL 6.4 Language Reference, PDF p. 291), in each way.
+#[test]
+fn a_described_parameter_under_a_longer_record_hrlhlhdpf602() {
+    let source = "IDENTIFICATION DIVISION.\nPROGRAM-ID. M.\nDATA DIVISION.\nLINKAGE SECTION.\n01 P PIC 9(3).\n01 Q REDEFINES P PIC X(10).\nPROCEDURE DIVISION USING P.\nDISPLAY P.\nDISPLAY Q.\nSTOP RUN.\n";
+    let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("longer-record-{}", std::process::id()));
+    for dialect in ["MF", "IBM"] {
+        for (way, o) in described_in_every_way(&work, &Runtimes::default(), dialect, source, Some("format = 1\n[[parameters]]\nname = 'P'\nvalue = 123\n")).iter().enumerate() {
+            let is_told = String::from_utf8_lossy(&o.stderr).contains("Q goes up to byte 10, but the program was called with something of 3 bytes");
+            assert!(is_told && !o.status.success() && String::from_utf8_lossy(&o.stdout) == "123\n", "{dialect} {way}: {}", shown(o));
+        }
+    }
+    fs::remove_dir_all(&work).unwrap();
+}
+
 /// CALLS-1909: the program which is started has USING R Z or Z R, R at level 05 of a group in its LINKAGE SECTION: Z keeps its number, is
 /// missing without a description of the input and gets the value which that gives it; a value for R is refused, and one for Z before that
 /// of R, in each way.
@@ -1149,7 +1185,6 @@ fn a_parameter_which_is_no_record_in_the_program_which_is_started() {
                   PROCEDURE DIVISION USING {names}.\nDISPLAY 'START'.\nDISPLAY Z.\nSTOP RUN.\n";
     let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("no-record-{}", std::process::id()));
     let runtimes = Runtimes::default();
-    let input = work.join("in.toml");
     let given = |name: &str| format!("format = 1\n[[parameters]]\nname = '{name}'\nvalue = 7\n");
     for dialect in ["MF", "IBM"] {
         for (names, text, out, told) in [
@@ -1158,21 +1193,7 @@ fn a_parameter_which_is_no_record_in_the_program_which_is_started() {
             ("R Z", Some(given("Z")), "", Some("the parameters in the description of the input are not those of M in their order: R, Z")),
             ("R Z", Some(given("R")), "", Some("not supported: a value for the parameter R")),
         ] {
-            let _ = fs::remove_dir_all(work.join("ways"));
-            let folders = ["run", "java", "compiled"].map(|w| work.join("ways").join(w));
-            folders.iter().for_each(|f| fs::create_dir_all(f).unwrap());
-            fs::write(work.join("ways/m.cbl"), source.replace("{names}", names)).unwrap();
-            let described: Vec<(&str, &Path)> = text.iter().map(|t| fs::write(&input, t).map(|()| ("COBALTITE_INPUT", input.as_path())).unwrap()).collect();
-            let mut run = cobaltite("run", dialect, &folders[0], None);
-            if text.is_some() {
-                run.arg("--input").arg(&input);
-            }
-            let mut all = vec![run.output().unwrap(), in_java_with(dialect, &folders[1], &work, &runtimes, None, &described).output];
-            if let Ok(options) = native::options() {
-                let made = cobaltite("compile", dialect, &folders[2], None).args(options).args(["-o", "program"]).output().unwrap();
-                assert!(made.status.success(), "{}", shown(&made));
-                all.push(Command::new(folders[2].join("program")).current_dir(&folders[2]).envs(described.iter().copied()).stdin(Stdio::null()).output().unwrap());
-            }
+            let all = described_in_every_way(&work, &runtimes, dialect, &source.replace("{names}", names), text.as_deref());
             for (way, o) in all.iter().enumerate() {
                 let is_told = told.is_none_or(|t| String::from_utf8_lossy(&o.stderr).contains(t));
                 assert!(is_told && o.status.success() == told.is_none() && String::from_utf8_lossy(&o.stdout) == out, "{dialect} {way} {names} {text:?}: {}", shown(o));
