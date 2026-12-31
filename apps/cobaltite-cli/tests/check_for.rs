@@ -710,15 +710,15 @@ fn unused_values_as_the_guide_tells() {
     // The examples of DAT002, of CURSOR IS, of ACCEPT, of INVOKE ... AS and of storage which is passed have tests of their own.
     let pages = pages.map(|p| p.split("\n## ").filter(|s| ["pays", "asks", "enters", "sends", "gives"].iter().all(|n| !s.contains(&format!("program-id. {n}.")))).collect::<Vec<_>>().join("\n## "));
     let programs = pages.each_ref().map(|p| p.split("```cobol\n").skip(1).map(|b| b.split_once("```").unwrap().0.to_string()).collect::<Vec<_>>());
-    assert!(programs[0].len() == 6 && programs.iter().all(|p| *p == programs[0]));
+    assert!(programs[0].len() == 7 && programs.iter().all(|p| *p == programs[0]));
     let work = std::env::temp_dir().join(format!("cobaltite-unused-values-{}", std::process::id()));
     std::fs::create_dir_all(&work).unwrap();
     let new = ["AMOUNT is used, but never given a value", "RESULT is given a value, but it is never used"];
     // `T(1)::E(2)` (HRLHLHCLANU045F001), and the statements after GETTER (GUID-DC9A6B61).
     let of_group = ["F is used, but never given a value", "E is given a value, but it is never used"];
     let of_getter = ["SEEN is given a value, but it is never used", "RATE is used, but never given a value"];
-    let of: [(&str, &[&str]); 6] =
-        [("--dialect MF --sql oracle", &new), ("--dialect MF --sql oracle", &[]), ("--dialect MF", &[]), ("--dialect RM", &[]), ("--dialect MF", &of_group), ("--dialect MF", &of_getter)];
+    let of: [(&str, &[&str]); 7] =
+        [("--dialect MF --sql oracle", &new), ("--dialect MF --sql oracle", &[]), ("--dialect MF", &[]), ("--dialect RM", &[]), ("--dialect MF", &of_group), ("--dialect MF", &of_getter), ("--dialect IBM", &[])];
     for (i, (options, expected)) in of.into_iter().enumerate() {
         let file = work.join(format!("p{i}.cbl"));
         std::fs::write(&file, &programs[0][i]).unwrap();
@@ -832,6 +832,126 @@ fn counts_of_tables_in_check_and_lint_p206_hrlhlhpdf40f() {
             }
         }
     }
+    // A count which changes between a write of one item and a read of another puts the bytes of one where the other is
+    // (SC27-8713-03, p. 206; HRLHLHPDF40F): DFL-993 to 1011, DFL-1081 to 1100 and DFL-1121 of design/cases/dataflow.tsv.
+    let program = |data: &str, statements: &str| format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n{data}\nPROCEDURE DIVISION.\n{statements}\nSTOP RUN.\n");
+    let g = "01 N PIC 9.\n01 G.\n 05 A PIC X.\n 05 T PIC X OCCURS 2 TO 5 DEPENDING ON N.\n 05 TAIL PIC XX.\n 05 TAIL2 PIC XX.";
+    let uncovered = program(g, "MOVE 4 TO N. MOVE '1' TO T(1). MOVE '3' TO T(3). MOVE '4' TO T(4). MOVE 2 TO N. DISPLAY TAIL.");
+    let behind = program(g, "MOVE 2 TO N. MOVE 'bb' TO TAIL. MOVE 5 TO N. DISPLAY T(3). DISPLAY T(1). DISPLAY A.");
+    let two_behind = program(g, "MOVE 2 TO N. MOVE 'aa' TO TAIL2. MOVE 4 TO N. DISPLAY TAIL.");
+    let in_a_loop = program(g, "PERFORM VARYING N FROM 5 BY -1 UNTIL N < 3 MOVE N TO T(N) DISPLAY TAIL END-PERFORM.");
+    let in_elements = program(
+        "01 M PIC 9.\n01 G.\n 05 E OCCURS 2.\n  10 C PIC X OCCURS 2 TO 4 DEPENDING ON M.\n  10 K PIC XX.",
+        "MOVE 4 TO M. MOVE 'x' TO C(1 4). MOVE 2 TO M. DISPLAY K(1). MOVE 1 TO M. DISPLAY C(2 1).",
+    );
+    let numbers = "01 N PIC 9.\n01 G.\n 05 A PIC X.\n 05 T PIC 9 OCCURS 2 TO 5 DEPENDING ON N.\n 05 TAIL PIC 9.";
+    let file_program = |environment: &str, file: &str, data: &str, linkage: &str, statements: &str| {
+        format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n SELECT {environment} ASSIGN 'f'.\nDATA DIVISION.\nFILE SECTION.\n{file}\nWORKING-STORAGE SECTION.\n{data}\n{linkage}PROCEDURE DIVISION.\n{statements}\nSTOP RUN.\n")
+    };
+    let none: &[&str] = &[];
+    let both: &[&str] = &["T DAT001", "TAIL DAT003"];
+    let rows: Vec<(&str, &str, String, &[&str])> = vec![
+        ("993 and 1011", "IBM", uncovered.clone(), none),
+        ("994 and 1080", "MF", format!("$SET ODOSLIDE\n{uncovered}"), none),
+        ("1081", "MF", uncovered.clone(), both),
+        ("1082", "GC", uncovered.clone(), none),
+        ("1083", "ISO:1985", uncovered.clone(), none),
+        ("1007", "FUJITSU", uncovered.clone(), none),
+        ("995 and 1084", "IBM", behind, &["A DAT003"]),
+        ("1000 and 1085", "IBM", two_behind, none),
+        ("1001 and 1086", "IBM", in_a_loop, none),
+        ("1006 and 1087", "IBM", in_elements, none),
+        ("1088", "IBM", program(g, "MOVE 'b' TO T(1). MOVE 2 TO N. MOVE 4 TO N. DISPLAY TAIL."), both),
+        ("1089", "IBM", program(g, "MOVE 4 TO N. MOVE '3' TO T(3). DISPLAY TAIL."), both),
+        (
+            "1090",
+            "IBM",
+            program(
+                "01 X PIC X(8).\n01 G.\n 05 N PIC 9.\n 05 T PIC X OCCURS 2 TO 5 DEPENDING ON N.\n 05 TAIL PIC XX.",
+                "MOVE 4 TO N. MOVE '3' TO T(3). MOVE 'aa' TO TAIL. MOVE X TO G. DISPLAY TAIL.",
+            ),
+            &["T DAT001", "X DAT003"],
+        ),
+        (
+            "1091",
+            "IBM",
+            program(
+                "01 N PIC 9 VALUE 2.\n01 M PIC 9 VALUE 3.\n01 G.\n 05 T PIC X OCCURS 1 TO 3 DEPENDING ON N.\n 05 TG.\n  10 B PIC X.\n  10 T2 PIC X OCCURS 1 TO 3 DEPENDING ON M.\n 05 TAIL PIC XX.",
+                "MOVE 'z' TO T2(3). MOVE 1 TO M. MOVE 'ab' TO TG. MOVE 3 TO M. DISPLAY TAIL.",
+            ),
+            none,
+        ),
+        (
+            "1092",
+            "IBM",
+            program(
+                "01 N1 PIC 9.\n01 N2 PIC 9.\n01 G1.\n 05 A1 PIC X.\n 05 T1 PIC X OCCURS 2 TO 4 DEPENDING ON N1.\n 05 TAIL1 PIC XX.\n01 G2.\n 05 A2 PIC X.\n 05 T2 PIC X OCCURS 2 TO 4 DEPENDING ON N2.\n 05 TAIL2 PIC XX.",
+                "MOVE 'x' TO T1 OF G1 (1) (1:1). ACCEPT N1. DISPLAY TAIL1 OF G1. MOVE 'y' TO T2(3). ACCEPT N2. DISPLAY TAIL2.",
+            ),
+            &["T1 DAT001", "TAIL1 DAT003"],
+        ),
+        (
+            "1093",
+            "IBM",
+            file_program("F", "FD F.\n01 R.\n 05 RN PIC 9.", "01 G.\n 05 T PIC X OCCURS 2 TO 5 DEPENDING ON RN.\n 05 TAIL PIC XX.", "", "OPEN INPUT F. MOVE '3' TO T(3). READ F. DISPLAY TAIL."),
+            none,
+        ),
+        ("1094", "IBM", program(g, "DISPLAY TAIL. MOVE 4 TO N. MOVE '3' TO T(3). MOVE 2 TO N. DISPLAY TAIL."), &["TAIL DAT002"]),
+        (
+            "1095",
+            "IBM",
+            program(
+                "01 R.\n 05 N PIC 9.\n 05 G1.\n  10 A PIC X.\n  10 T PIC X OCCURS 2 TO 5 DEPENDING ON N.\n 05 TAIL PIC XX.",
+                "MOVE 'ab' TO G1. MOVE 'x' TO A. MOVE 4 TO N. DISPLAY TAIL.",
+            ),
+            none,
+        ),
+        ("1096", "IBM", program(g, "PERFORM VARYING N FROM 3 BY 1 UNTIL N > 4 MOVE TAIL TO T(3) END-PERFORM."), both),
+        (
+            "1097",
+            "IBM",
+            file_program(
+                "H",
+                "FD H.\n01 H1.\n 05 HE OCCURS 2.\n  10 C PIC X OCCURS 1 TO 3 DEPENDING ON M.\n01 H2.\n 05 P2 PIC XX.",
+                "01 M PIC 9.\n01 N PIC 9.\n01 NE PIC 9 EXTERNAL.\n01 G.\n 05 T PIC X OCCURS 2 TO 5 DEPENDING ON N.\n 05 P USAGE POINTER.\n01 G2.\n 05 T2 PIC X OCCURS 2 TO 5 DEPENDING ON LN.\n 05 TAIL2 PIC XX.\n01 G3.\n 05 T3 PIC X OCCURS 2 TO 5 DEPENDING ON NE.\n 05 TAIL3 PIC XX.",
+                "LINKAGE SECTION.\n01 LN PIC 9.\n",
+                "MOVE 'z' TO C(2 1). DISPLAY P2. MOVE 'x' TO T(3). MOVE 2 TO N. IF P = NULL DISPLAY 'n' END-IF.\nMOVE 'y' TO T2(3). MOVE 2 TO LN. DISPLAY TAIL2. MOVE 'w' TO T3(3). MOVE 2 TO NE. DISPLAY TAIL3.",
+            ),
+            &["T DAT001"],
+        ),
+        ("1098", "IBM", program(numbers, "MOVE 4 TO N. MOVE 3 TO T(3). SUBTRACT 2 FROM TAIL N."), &["TAIL DAT001"]),
+        (
+            "1099",
+            "IBM",
+            "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 N PIC 9 GLOBAL.\n01 G1.\n 05 T1 PIC X OCCURS 2 TO 5 DEPENDING ON N.\n 05 TAIL1 PIC XX.\nPROCEDURE DIVISION.\nMOVE '3' TO T1(3). CALL 'SUB' USING N. CALL 'INNER'. DISPLAY TAIL1. STOP RUN.\nIDENTIFICATION DIVISION.\nPROGRAM-ID. INNER.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 G2.\n 05 T2 PIC X OCCURS 2 TO 5 DEPENDING ON N.\n 05 TAIL2 PIC XX.\nPROCEDURE DIVISION.\nMOVE '3' TO T2(3). MOVE 2 TO N. DISPLAY TAIL2. STOP RUN.\nEND PROGRAM INNER.\nEND PROGRAM T.\n".to_string(),
+            &["T1 DAT001", "TAIL1 DAT003", "T2 DAT001", "TAIL2 DAT003"],
+        ),
+        ("1100 and 1008", "IBM", program(numbers, "MOVE 4 TO N. MOVE 3 TO T(3). SUBTRACT 2 FROM N TAIL."), &["TAIL DAT001"]),
+    ];
+    let mut wrong = Vec::new();
+    for (id, dialect, source, expected) in &rows {
+        std::fs::write(&file, source).unwrap();
+        for command in ["check", "lint"] {
+            let out = std::process::Command::new(env!("CARGO_BIN_EXE_cobaltite")).arg(command).args(["--dialect", dialect, "--format", "free"]).arg(&file).output().unwrap();
+            let text = format!("{}{}", String::from_utf8_lossy(&out.stdout), String::from_utf8_lossy(&out.stderr));
+            // The item of each remark and the code.
+            let mut found: Vec<String> = text
+                .lines()
+                .filter_map(|l| {
+                    let code = ["DAT001", "DAT002", "DAT003"].into_iter().find(|c| l.contains(&format!("[{c}]")))?;
+                    let word = l.split_once(": remark: ").or_else(|| l.split_once(": warning: "))?.1.split_whitespace().next()?;
+                    Some(format!("{word} {code}"))
+                })
+                .collect();
+            found.sort();
+            let mut expected: Vec<&str> = expected.to_vec();
+            expected.sort_unstable();
+            if found != expected {
+                wrong.push(format!("DFL-{id} {command}: {found:?}, not {expected:?}\n{text}"));
+            }
+        }
+    }
+    assert!(wrong.is_empty(), "{}", wrong.join("\n"));
     std::fs::remove_dir_all(&work).unwrap();
 }
 

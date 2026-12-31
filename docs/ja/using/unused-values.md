@@ -48,6 +48,7 @@
 | `DISPLAY` ... `CURSOR`・`PROMPT`・`BEFORE TIME`・`TIME-OUT`・`FIRST FIELD` の M、`START` ... `STARTING`・`ROLLING`・`TERMINAL` の M、`ACCEPT` の `FROM` 形式（`ENVIRONMENT`、`ESCAPE KEY`、`STANDARD OBJECT`）の後の `ON EXCEPTION M` | M が値を得ないとき M に `DAT003` | 何も知らせない（`any`） |
 | `START ... INDICATORS ARE B`（ILE） | B に値がなければ `DAT003` | 指摘なし（`any`） |
 | `INVOKE ... ON EXCEPTION N`（Fujitsu、IBM）とスレッドの `START ... ON EXCEPTION N`（Micro Focus） | その前に句がなければ N に値がなければ `DAT003`。その前に `RETURNING` か `GIVING`（`INVOKE`）、または `RETURNING`、`IDENTIFIED`、`STATUS`（`START`）があれば、後で N を読まなければ `DAT001` | 指摘なし（`any`） |
+| `OCCURS DEPENDING ON` の表の件数が、同じレコードのある項目への書き込みと別の項目の読み取りの間で変わる場合（[下の例](#減る指摘レコードで件数が項目を動かすとき)） | 書いた項目に `DAT001`、読む項目に `DAT003`。実行するとある項目のバイトが別の項目に現れるにもかかわらず | 指摘なし：書き込みから読み取りまでの経路で変わる件数は、ある項目のバイトを別の項目の位置に置くことがあります（SC27-8713-03 206 ページ、HRLHLHPDF40F） |
 
 - Micro Focus：プログラム、メソッド、節、利用者関数が受け取る項目の隣の項目：指摘は残り、後に[語句](#指摘に付く語句プログラムに渡した記憶域)が付きます。
 - このような `CALL` の `RETURNING` の後の項目が値を得るのは、プログラムの終了時です（HRLHLHPDF804）。
@@ -372,3 +373,32 @@
 - **値渡しと内容渡しの引数** は写しなので、語句は付きません。
 - **`DAT010`**（どの文も名指さない項目）にも付きません。プログラムがどこに届いても正しいからです。
 - コード、位置、重大度は変わらないので、ソースの抑制コメントはそのまま有効です。文面全体を比べるスクリプトは、この語句を考えに入れてください。
+
+## 減る指摘：レコードで件数が項目を動かすとき
+
+**件数の変化により、レコードのある項目に書いた内容が別の項目に現れる場合、`check` と `lint` は指摘しません。**
+
+```cobol
+       identification division.
+       program-id. moves.
+       data division.
+       working-storage section.
+       01 n    pic 9 value 3.
+       01 g.
+          05 t    pic x occurs 2 to 5 depending on n.
+          05 tail pic xx.
+       procedure division.
+       main-paragraph.
+           move 4 to n
+           move "3" to t(3)
+           move 2 to n
+           display tail
+           stop run.
+```
+
+| 項目 | `cobaltite check --dialect IBM` | 以前のバージョン |
+| --- | --- | --- |
+| `t` | 指摘なし | `T is given a value, but it is never used` |
+| `tail` | 指摘なし | `TAIL is used, but never given a value` |
+
+`n` が 4 のとき、`move "3" to t(3)` は `g` の 3 バイト目に書きます。`move 2 to n` の後は表が短くなり、`tail` はそこから始まるので、3、4 バイト目を表示します。書き込みから読み取りまでの経路で変わる件数は、ある項目のバイトを別の項目の位置に置くことがあります（SC27-8713-03 206 ページ、ODOSLIDE は HRLHLHPDF40F）。

@@ -48,6 +48,7 @@
 | `DISPLAY` ... `CURSOR`、`PROMPT`、`BEFORE TIME`、`TIME-OUT` 或 `FIRST FIELD` M；`START` ... `STARTING`、`ROLLING` 或 `TERMINAL` M；`ACCEPT` 各 `FROM` 格式（`ENVIRONMENT`、`ESCAPE KEY`、`STANDARD OBJECT`）后的 `ON EXCEPTION M` | M 没有得到值时，对 M 报告 `DAT003` | 不报告（`any`） |
 | `START ... INDICATORS ARE B`（ILE） | B 得不到值时为 `DAT003` | 没有提示（`any`） |
 | `INVOKE ... ON EXCEPTION N`（Fujitsu、IBM）和线程的 `START ... ON EXCEPTION N`（Micro Focus） | 之前没有短语时：N 得不到值时为 `DAT003`；之前有 `RETURNING` 或 `GIVING`（`INVOKE`），或 `RETURNING`、`IDENTIFIED`、`STATUS`（`START`）时：之后不读 N 为 `DAT001` | 没有提示（`any`） |
+| 带 `OCCURS DEPENDING ON` 的表，其计数在同一记录中一个项的写入与另一个项的读取之间发生变化，如[下面的示例](#减少的提示记录中计数移动的项) | 对写入的项报 `DAT001`，对读取的项报 `DAT003`，尽管运行时一个项的字节会出现在另一个项中 | 不报：在写入到读取的路径上变化的计数可以把一个项的字节放到另一个项所在的位置（SC27-8713-03 第 206 页；HRLHLHPDF40F） |
 
 - Micro Focus：程序、方法、节或用户函数得到某一项时，它旁边的项：提示仍在，后面有[附加说明](#提示中的附加说明传给程序的存储)。
 - 这种 `CALL` 的 `RETURNING` 之后的项，要到程序结束时才得到值（HRLHLHPDF804）。
@@ -372,3 +373,32 @@
 - **按值或按内容传递的实参** 是副本，不带来附加说明。
 - **`DAT010`**（没有语句提到的数据项）也没有附加说明：无论程序到达哪里，它都成立。
 - 代码、位置和严重级别不变，所以源程序中的抑制注释仍然有效。比较整段文本的脚本需要考虑这段附加说明。
+
+## 减少的提示：记录中计数移动的项
+
+**当变化的计数能让写入记录中某一项的内容通过另一项显示出来时，`check` 和 `lint` 不再提示。**
+
+```cobol
+       identification division.
+       program-id. moves.
+       data division.
+       working-storage section.
+       01 n    pic 9 value 3.
+       01 g.
+          05 t    pic x occurs 2 to 5 depending on n.
+          05 tail pic xx.
+       procedure division.
+       main-paragraph.
+           move 4 to n
+           move "3" to t(3)
+           move 2 to n
+           display tail
+           stop run.
+```
+
+| 项 | `cobaltite check --dialect IBM` | 旧版本 |
+| --- | --- | --- |
+| `t` | 无 | `T is given a value, but it is never used` |
+| `tail` | 无 | `TAIL is used, but never given a value` |
+
+`n` 为 4 时，`move "3" to t(3)` 写入 `g` 的第 3 字节。执行 `move 2 to n` 之后表变短，`tail` 从那里开始：它显示第 3、4 字节。在写入到读取的路径上变化的计数可以把一个项的字节放到另一个项所在的位置（SC27-8713-03 第 206 页；ODOSLIDE 见 HRLHLHPDF40F）。
