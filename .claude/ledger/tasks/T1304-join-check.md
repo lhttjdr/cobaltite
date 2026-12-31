@@ -25,3 +25,4 @@ User 2026-12-31: problems of a delivery are found too late, in the full test. (1
 ## Result
 
 ## Notes for others
+- 2026-12-31 16:12 pm: user: why did the full test find lists and texts which did not follow? Because no check was demanded before it. So first of all: (0) pool-merge.sh starts with a gate on ONE machine, about 5 minutes, and does not start the other machines when it is red: cargo check --workspace --tests, cobaltite-rules whole, cli help, json, unspecified, copy_left, docs tests, rows_and_programs of the case tables, precheck --no-tests. It is the script which demands it, not the memory of the PM. (5) precheck of a task: when a task makes a dialect run, adds an id, retires a name or adds a compiled example, the lists which count them (help::dialects_of_run, json::ids_in_the_docs, unspecified::old_names…, guide_*) belong to its tests: tests-for.py has to name them.
