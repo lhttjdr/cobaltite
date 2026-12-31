@@ -411,17 +411,16 @@ fn a_copy_which_is_not_done_stops_the_program_hrlhlhcomp02_hrlhlhcomp03_hrcdrhcd
     assert_eq!(code, Some(1));
 }
 
-/// The three places of a statement which was not read (HRLHLHCOMP02 for the comment-entry), with `check` and `lint`, by the option and in a
+/// The two places of a statement which was not read, with `check` and `lint`, by the option and in a
 /// project: the message, the exit status, and what the table says to do.
 #[test]
-fn each_statement_which_was_not_read_is_told_hrlhlhcomp02() {
+fn each_statement_which_was_not_read_is_told() {
     let f = Folder::new("not-read");
-    let programs = [("PRICE", "MF", 1), ("WRITER", "IBM", 0), ("STOCK", "MF", 0)];
+    let programs = [("PRICE", "MF", 1), ("STOCK", "MF", 0)];
     let commands = with("cobaltite check --dialect MF PRICE.cbl");
     let messages = with("PRICE.cbl: preprocessing: COPY MORE. in line 6");
-    assert_eq!((commands.lines().count(), messages.lines().count()), (3, 3));
+    assert_eq!((commands.lines().count(), messages.lines().count()), (2, 2));
     f.write("MORE.cpy", "           \"B\".\n");
-    f.write("WHO.cpy", "       J. DOE.\n");
     for (((name, dialect, status), command), message) in programs.into_iter().zip(commands.lines()).zip(messages.lines()) {
         assert_eq!(command, format!("cobaltite check --dialect {dialect} {name}.cbl"));
         let source = with(&format!("PROGRAM-ID. {name}."));
@@ -442,13 +441,46 @@ fn each_statement_which_was_not_read_is_told_hrlhlhcomp02() {
         let (code, out, errors) = f.command("", &format!("cobaltite run --preprocess --dialect {dialect} {name}.cbl"));
         assert_eq!((code, out.trim()), (Some(0), "RAN"), "{name}: {errors}");
     }
-    // Micro Focus takes the comment-entry as text, but not with OSVS; `run` refuses the REPLACE which was not done.
-    let (code, out, errors) = f.command("", "cobaltite check --dialect MF WRITER.cbl");
-    assert_eq!((code, out + &errors), (Some(0), String::new()));
-    let (_, out, errors) = f.command("", "cobaltite check --dialect MF --directives OSVS WRITER.cbl");
-    assert!((out.clone() + &errors).contains("COPY WHO. in line 3 was not read"), "{out}{errors}");
+    // `run` refuses the REPLACE which was not done; -INC and ++INCLUDE have a message of their own.
     let (code, out, _) = f.command("", "cobaltite run --dialect MF STOCK.cbl");
     assert_eq!((code, out.as_str()), (Some(1), ""));
+    f.write("LIB.cbl", &with("PROGRAM-ID. STOCK.").replace("       REPLACE ==:LEN:== BY ==4==.\n", "").replace("       PROCEDURE", "-INC NOPE\n       PROCEDURE"));
+    let (code, out, errors) = f.command("", "cobaltite check --dialect MF LIB.cbl");
+    let all = out + &errors;
+    assert!(code == Some(0) && all.contains("not supported: -INC NOPE, as its file was not included") && !all.contains("was not read"), "{code:?} {all}");
+}
+
+/// COPY in a comment-entry (HRLHLHCOMP02, HRLHLHDDVS01; the pages of the others are in design/copy-replace.md): the example runs without its copybook and with
+/// one whose text would end the comment, and `check` tells nothing; the dialects of the guide where it is a statement copy it.
+#[test]
+fn a_copy_in_a_comment_entry_hrlhlhcomp02() {
+    let f = Folder::new("comment-entry");
+    f.write("WRITER.cbl", &with("PROGRAM-ID. WRITER."));
+    let command = with("cobaltite run --dialect IBM --preprocess WRITER.cbl").trim().to_string();
+    let given = |options: &str| command.replace("--dialect IBM", options);
+    let as_text = ["MF", "IBM", "ILE", "GC", "FUJITSU", "RM", "TANDEM", "ISO:1985"].map(|d| format!("--dialect {d}"));
+    let as_statement = ["MF --directives OSVS", "MF --directives DOSVS", "ACU", "HITACHI", "ISO:2002"].map(|d| format!("--dialect {d}"));
+    let no_book = "Missing copybook";
+    for has_book in [false, true] {
+        if has_book {
+            f.write("WHO.cpy", "           J. DOE.\n       DATA DIVISION.\n       WORKING-STORAGE SECTION.\n       01 W PIC X.\n");
+        }
+        let (code, out, errors) = f.command("", &command);
+        assert_eq!((code, out.trim(), errors.as_str()), (Some(0), "RAN", ""));
+        for options in as_text.iter().map(String::as_str).chain([""]) {
+            for how in ["check --preprocess", "check"] {
+                let (_, out, errors) = f.command("", &given(options).replace("run", how).replacen(" --preprocess WRITER", " WRITER", 1));
+                let all = out + &errors;
+                assert!(![no_book, "was not read"].iter().any(|t| all.contains(t)), "{options} {how}: {all}");
+            }
+        }
+        for options in &as_statement {
+            let (_, out, errors) = f.command("", &given(options).replace("run", "check"));
+            assert_eq!((out.clone() + &errors).contains(no_book), !has_book, "{options}: {out}{errors}");
+            let (_, out, errors) = f.command("", &given(options).replace("run", "check").replace(" --preprocess", ""));
+            assert!((out.clone() + &errors).contains("COPY WHO. in line 3 was not read"), "{options}: {out}{errors}");
+        }
+    }
 }
 
 /// OLDCOPY (HRCDRHCDIR90): the example of the guide, after that of the vendor (zzo1742953059363), and each row of its table: the entry with

@@ -1115,7 +1115,7 @@ What the analysis cannot know is said so, never guessed.
 - Read `file`, `line` and `copy` from the properties, not from the id. Where two statements of a program for one book have the same `file:line:column`, as those of a book copied twice, the id has the statements which copied them in before it: `COPIES[src/P.cbl:5:12>copy/NEST.cpy:1:12]`.
 - Before you conclude that no program copies a book, look at `unplaced_copies` too: with the edges it has every such statement of the sources.
 - Level 1 of LIBRARIAN and PANVALET ignores its statements (HRCDRHCDIR8W, HRCDRHCDIR93): they are not in the graph. `COPY RESOURCE` of ACUCOBOL-GT and the BASIS statement copy no text and are not there either.
-- With `expand = false` no book is looked for: each statement has `found: false`, also one which level 1 ignores. A `COPY` in a comment-entry counts where the dialect does it, as for IBM; for Micro Focus it is text (HRLHLHCOMP02).
+- With `expand = false` no book is looked for: each statement has `found: false`, also one which level 1 ignores. A `COPY` in a comment-entry is text for most dialects and has no edge ([which](../../using/copybooks.md#a-copy-in-a-comment-entry)).
 
 ### Format 29 and before
 

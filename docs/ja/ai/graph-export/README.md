@@ -684,7 +684,7 @@ MQI の CALL は MQI の呼び出しとして示す：その文は `mqi` を持�
 - `file`、`line`、`copy` は id からではなくプロパティから読むこと。2 回取り込まれた copybook の中の文のように、同じ copybook への 2 つの文の `file:line:column` が同じときは、それらを取り込んだ文が id の中でその前に付く：`COPIES[src/P.cbl:5:12>copy/NEST.cpy:1:12]`。
 - どのプログラムもその copybook を取り込まないと結論する前に、`unplaced_copies` も見ること。辺と合わせると、ソースのこの種の文がすべてそろう。
 - LIBRARIAN と PANVALET のレベル 1 はその文を無視する（HRCDRHCDIR8W、HRCDRHCDIR93）ので、グラフにはない。ACUCOBOL-GT の `COPY RESOURCE` と BASIS 文はテキストを取り込まないので、これらもない。
-- `expand = false` では copybook を探さないので、どの文も `found: false` になる。レベル 1 が無視する文も同じである。注記項の中の `COPY` は、IBM のように方言がそれを行う場合に数える。Micro Focus ではただのテキストである（HRLHLHCOMP02）。
+- `expand = false` では copybook を探さないので、どの文も `found: false` になる。レベル 1 が無視する文も同じである。注記項の中の `COPY` は、多くの方言でただのテキストで、辺はない（[どの方言か](../../using/copybooks.md#注記項の中の-copy)）。
 
 ### 形式 29 以前
 

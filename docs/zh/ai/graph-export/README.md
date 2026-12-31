@@ -684,7 +684,7 @@ MQI 的 CALL 按 MQI 调用显示：它的语句带 `mqi`，并 `CALLS` 一个 k
 - 请从属性读取 `file`、`line` 和 `copy`，不要从 id 读取。同一程序对同一 copybook 的两条语句 `file:line:column` 相同时（例如在被复制两次的 copybook 里），id 在它前面写出把它们复制进来的语句：`COPIES[src/P.cbl:5:12>copy/NEST.cpy:1:12]`。
 - 断定没有程序复制某个 copybook 之前，也要看 `unplaced_copies`：它和边合起来包含源文件里的每一条这种语句。
 - LIBRARIAN 和 PANVALET 的级别 1 忽略各自的语句（HRCDRHCDIR8W、HRCDRHCDIR93），所以图里没有它们。ACUCOBOL-GT 的 `COPY RESOURCE` 和 BASIS 语句不复制文本，图里也没有。
-- 用 `expand = false` 时不查找 copybook：每条语句都是 `found: false`，级别 1 忽略的语句也一样。注释项里的 `COPY` 在方言会执行它时计入，例如 IBM；对 Micro Focus 它只是文本（HRLHLHCOMP02）。
+- 用 `expand = false` 时不查找 copybook：每条语句都是 `found: false`，级别 1 忽略的语句也一样。注释项里的 `COPY` 对多数方言只是文本，没有边（[哪些方言](../../using/copybooks.md#注释项里的-copy)）。
 
 ### 格式 29 及更早
 

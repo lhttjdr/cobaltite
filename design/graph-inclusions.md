@@ -65,13 +65,13 @@ One `Inclusion`:
    The program is the one around the node. `library_include(directive)` of `trees.rs` answers the last line; `included_by_sql(node) -> Option<String>`, the name of the member, is beside it for the one before. `is_include` there asks it and keeps its exemption of SQLCA and SQLDA, whose items are known without the file; the graph has none, as with `COPY SQLCA`.
 2. **One search in the text finds every statement, and each one it finds has an edge or an entry in `unplaced_copies`.** No reader of a single place (a node, a block, skipped text, the text behind an error) can leave one out, as none of them is asked for the list. A statement counts once, by its place on its path (step 3); the node of step 1 is taken first, then what the preprocessor parsed, then what the search found.
    - **The search** (`written_in`) goes once through the tokens of the whole source as the parser got them, also those behind the place of an error. Comments and literals are tokens of their own and no words. It takes:
-     - `EXEC SQL INCLUDE` with a name, everywhere: also behind a block whose END-EXEC is missing, and in a comment-entry, where the precompiler does it as well;
-     - `COPY` with a name. In a block from EXEC to END-EXEC only with its period, at once or behind a phrase of COPY, as `COPY` is a word there (`LOB COPY`, a table of this name). In a comment-entry only where the dialect does `COPY` there, as IBM and OSVS, and with its period: for Micro Focus it is text (HRLHLHCOMP02);
+     - `EXEC SQL INCLUDE` with a name, everywhere: also behind a block whose END-EXEC is missing, and in a comment-entry. That is as `SqlInclude` does it; no page of Pro\*COBOL, OpenESQL or Db2 tells of an INCLUDE there;
+     - `COPY` with a name. In a block from EXEC to END-EXEC only with its period, at once or behind a phrase of COPY, as `COPY` is a word there (`LOB COPY`, a table of this name). In a comment-entry only for a dialect whose page does not make it text there ([copy-replace.md](copy-replace.md#decisions)), and with its period;
      - `REPLACE`, whose operands are passed over, as those of `REPLACING` are: a `COPY` in them is none.
 
      The name is the word behind `COPY` or `INCLUDE`, the library the one behind `OF` or `IN`, the end the period. `-INC` and `++INCLUDE` are among the directives. What IGNOREEXEC makes comments is left out. A source without the words COPY, INCLUDE and REPLACE is not searched.
    - **With preprocessing** the statements which were done are not in that text: `CopyInclude` and `SqlInclude` have parsed them, and have the library and the end of each other one too.
-   - **The one warning without preprocessing** (`statements_not_read` in `left.rs`) counts what the search found, also in a source which could not be parsed. INCLUDE of SQLCA and SQLDA is left out, as their items are known; the graph has them. A `REPLACE` without `==` is a word.
+   - **The one warning without preprocessing** (`statements_not_read` in `left.rs`) counts what the search found, also in a source which could not be parsed. INCLUDE of SQLCA and SQLDA is left out, as their items are known; the graph has them. `-INC` and `++INCLUDE` are left out too: each has a message of its own, `not supported: -INC NOPE, as its file was not included`. A `REPLACE` without `==` is a word.
    - `left_as_words`, by which `Order` in `crates/cobaltite-semantics/src/lib.rs` tells how certain a message of `check` is, is the same search in the words which are of no statement of the tree.
 
    The program of one is that of the **first token of any kind at its start or behind it**, also a space or the end of a line, as a member can be empty. With the first word instead, an empty member before a nested or a following header goes to the wrong program.
@@ -148,6 +148,7 @@ The test file `graph_inclusions` of cobaltite-cli. **Every test compares that al
 | `each_statement_of_the_case_tables_is_told`, and each project of the file by its helper `analyze` | GRI-047 | a search of the test in the lines of each source finds the same statements as edges and entries together, with and without preprocessing |
 | `a_statement_which_is_not_placed_is_told` in `inclusions.rs` | GRI-048 | the lists put together by hand |
 | `an_include_behind_a_block_without_end_exec` | GRI-057 | |
+| `a_source_which_changes_its_format` | GRI-049 | the edges written out, as the search of the test goes by columns |
 | `each_missing_book_is_told` | GRI-044 | each place of a `Missing …` in `warnings` has an edge or an entry, over all sources of `tests/graph` and `tests/compile` |
 | `old_base_format_is_refused` in `graph` | GRI-080 | |
 | `includes_in_an_upper_layer` | GRI-081 | `changes.json`, `delete.jsonl`, `upsert.jsonl` |

@@ -91,9 +91,9 @@ cobaltite run --dialect MF --preprocess STATE.cbl
 
 ### Where a statement which was not read is told
 
-**`check` and `lint` tell of every `COPY`, `REPLACE` and `EXEC SQL INCLUDE` which was not read, wherever it stands, in one message for each file**: the first one with its line, and the number of the others. `INCLUDE` of `SQLCA` and `SQLDA` does not count, as their items are known. The message changes no exit status.
+**`check` and `lint` tell of every `COPY`, `REPLACE` and `EXEC SQL INCLUDE` which was not read, wherever it stands, in one message for each file**: the first one with its line, and the number of the others. `INCLUDE` of `SQLCA` and `SQLDA` does not count, as their items are known, nor do `-INC` and `++INCLUDE`: each has a message of its own, `not supported: -INC …, as its file was not included`. The message changes no exit status.
 
-These three examples have the statement in a place where it is easily missed:
+These two examples have the statement in a place where it is easily missed:
 
 - `PRICE.cbl` cannot be parsed without the copybook:
 
@@ -104,17 +104,6 @@ These three examples have the statement in a place where it is easily missed:
        WORKING-STORAGE SECTION.
        01 PRICE-STATE PIC X.
            88 IS-SET VALUE "A" COPY MORE.
-       PROCEDURE DIVISION.
-           DISPLAY "RAN".
-           GOBACK.
-```
-
-- `WRITER.cbl` has the `COPY` in a comment-entry:
-
-```cobol
-       IDENTIFICATION DIVISION.
-       PROGRAM-ID. WRITER.
-       AUTHOR. COPY WHO.
        PROCEDURE DIVISION.
            DISPLAY "RAN".
            GOBACK.
@@ -141,13 +130,11 @@ These three examples have the statement in a place where it is easily missed:
 
 ```
 cobaltite check --dialect MF PRICE.cbl
-cobaltite check --dialect IBM WRITER.cbl
 cobaltite check --dialect MF STOCK.cbl
 ```
 
 ```
 PRICE.cbl: preprocessing: COPY MORE. in line 6 was not read, so what it brings in is not known here: give --preprocess, or in a project remove expand = false
-WRITER.cbl: preprocessing: COPY WHO. in line 3 was not read, so what it brings in is not known here: give --preprocess, or in a project remove expand = false
 STOCK.cbl: preprocessing: REPLACE ==:LEN:== BY ==4==. in line 9 was not read, so what it brings in is not known here: give --preprocess, or in a project remove expand = false
 ```
 
@@ -156,8 +143,33 @@ STOCK.cbl: preprocessing: REPLACE ==:LEN:== BY ==4==. in line 9 was not read, so
 | The statement | What is told now | What to do |
 | --- | --- | --- |
 | in a source which cannot be parsed (`PRICE.cbl`) | the message beside the error; exit status 1, as before | give `--preprocess` first: the missing text can be the reason for the error, as here |
-| `COPY` in a comment-entry with IBM (`WRITER.cbl`) | the message; exit status 0, as before | give `--preprocess`. If the word is only text, write the entry without a `COPY` and a name. For Micro Focus it is text without `OSVS` (HRLHLHCOMP02), and nothing is told |
 | `REPLACE` before an `FD` or in text which is not understood (`STOCK.cbl`) | the message; exit status 0, as before | give `--preprocess`: without it `run` refuses the program |
+
+### A COPY in a comment-entry
+
+**In a comment-entry, as behind `AUTHOR.`, the word `COPY` is text for Micro Focus, IBM, ILE COBOL, GnuCOBOL, Fujitsu, RM/COBOL, NonStop and ISO 1985**: nothing is copied, and no command tells of a copybook. Without `--dialect` the same holds. It is a `COPY` statement with Micro Focus and `OSVS` or `DOSVS` (HRLHLHCOMP02, HRLHLHDDVS01), ACUCOBOL-GT, Hitachi and ISO from 2002 on. The pages are in [the design](../../design/copy-replace.md#decisions).
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. WRITER.
+       AUTHOR. COPY WHO.
+       PROCEDURE DIVISION.
+           DISPLAY "RAN".
+           GOBACK.
+```
+
+This shows `RAN`, with a copybook `WHO` and without one:
+
+```
+cobaltite run --dialect IBM --preprocess WRITER.cbl
+```
+
+**Who is affected.** Programs with `--preprocess`, or in a project, for the dialects above other than Micro Focus:
+
+| The copybook | It gave | Now | What to do |
+| --- | --- | --- | --- |
+| is there | its text was copied, also what it had behind the comment, such as other paragraphs or a division | it is not copied. A name which only the copybook described is not defined | write the `COPY` behind the comment-entry, on a line which begins in area A |
+| is missing | the message `Missing copybook WHO` | no message | nothing |
 
 ## Which letters are looked for
 

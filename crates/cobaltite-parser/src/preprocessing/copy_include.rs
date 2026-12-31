@@ -17,7 +17,7 @@ use cobaltite_core::trees::{library_include, Tree};
 use cobaltite_core::{Data, Position, Replaced, Tag};
 
 use cobaltite_cobol::sources::ReplacingPhrase;
-use cobaltite_grammars::dialects::{as_directive, CopyRenaming, Dialect, Platform};
+use cobaltite_grammars::dialects::{as_directive, copies_in_comment_entries, CopyRenaming, Dialect, Platform};
 
 use super::includes_in_comments::{include_in_comment, IncludeInComment};
 use super::old_copy::{Mark, Phrases, Sentence};
@@ -297,8 +297,8 @@ impl CopyInclude {
         let mut text_seen = false;
         while let Some(d) = line.front() {
             if let Data::Token(t) = d {
-                // In a comment-entry COPY is a part of it, but with OSVS it is processed (HRLHLHCOMP02).
-                let in_comment_entry = self.dialect.is_some_and(|d| d.has_no_copy_in_comment_entries()) && self.places.in_comment_entry(t);
+                // In a comment-entry COPY is a part of it, but for some dialects.
+                let in_comment_entry = !copies_in_comment_entries(self.dialect) && self.places.in_comment_entry(t);
                 if can_start_copy_here
                     && !in_comment_entry
                     && t.has_tag(Tag::PROGRAM_TEXT_AREA)

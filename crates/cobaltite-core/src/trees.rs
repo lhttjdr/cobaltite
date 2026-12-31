@@ -853,8 +853,8 @@ pub fn left_as_words(tree: &Rc<Tree>) -> Vec<Left> {
 }
 
 /// Every COPY, REPLACE and EXEC SQL INCLUDE in the text of a source, in its order, however the parser took it. `entries` are the tokens of
-/// comment-entries: a COPY there is one where `takes_copy_there`, as the dialect does it (HRLHLHCOMP02), and an INCLUDE always is, as the
-/// precompiler reads no comment-entries. A COPY in a block from EXEC to END-EXEC needs its period ([`copies_left_in_block`]); an INCLUDE behind a
+/// comment-entries: a COPY there is one where `takes_copy_there`, by the page of the dialect, and an INCLUDE always is, as `SqlInclude` does it:
+/// no page of a precompiler tells. A COPY in a block from EXEC to END-EXEC needs its period ([`copies_left_in_block`]); an INCLUDE behind a
 /// block without its END-EXEC is one all the same. COPY RESOURCE of ACUCOBOL-GT brings in no text.
 pub fn written_in(tokens: &[TokenRef], entries: &HashSet<*const Token>, takes_copy_there: bool) -> Vec<Left> {
     // Most sources have none, and they can be long.

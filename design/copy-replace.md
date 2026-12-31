@@ -33,7 +33,23 @@ What the parser gets to see of the lines of a source, for Micro Focus and Pro\*C
 - **The operands are tried in their order at each text-word**, and the first which matches is taken; its result is not compared again (HRLHLHCOMP02).
 - **REPLACE sees the text after COPY**, so it also changes what a copybook brought (HRLHLHCOMP03).
 - **REPLACE ends with the separately compiled program** (HRLHLHCOMP03): its `END PROGRAM`, not that of one nested in it. Which dialects: [below](#where-replace-counts-and-how-far).
-- **In a comment-entry COPY and REPLACE are words of the comment** (HRLHLHCOMP02, HRLHLHCOMP03); with OSVS, COPY is processed. For REPLACE this holds in every dialect.
+- **In a comment-entry COPY and REPLACE are words of the comment** (HRLHLHCOMP02, HRLHLHCOMP03). For REPLACE this holds in every dialect. For COPY each dialect has its page, asked by `Dialect::has_no_copy_in_comment_entries` (CPR-092, CPR-093, GRI-058):
+
+  | Dialect | COPY in a comment-entry | Source |
+  | --- | --- | --- |
+  | Micro Focus | text; done with OSVS and DOSVS | HRLHLHCOMP02, by the marks ANS85 and OSVS; DOS/VS COBOL is as OS/VS COBOL but for what HRLHLHDDVS01 lists |
+  | IBM | text | "If the word COPY appears in a comment-entry, or in the place where a comment-entry can appear, it is considered part of the comment-entry": Enterprise COBOL 6.4 Language Reference, p. 692; the same in each one from COBOL for OS/390 2.2 to 6.5 |
+  | ILE COBOL | text | the same sentence: 7.5 Language Reference, p. 537 |
+  | ISO 1985 | text | X3.23-1985, XII-2, rule 10 |
+  | NonStop | text | HPE COBOL Manual for TNS/E and TNS/X, p. 525 |
+  | Fujitsu | text | "語COPYを注記項、注記行または文字定数の中に書いた場合、語COPYは、それらを構成する文字列の一部とみなされます": B1WD-3442-06, PDF page 445, rule 13; the same in B1WD-1361-03 and -06 |
+  | RM/COBOL | text | "A COPY or REPLACE statement within a comment-entry is considered part of the comment-entry": 12 Language Reference Manual, p. 53; the same in 7.5 to 9 |
+  | GnuCOBOL | text | cobc 3.2, measured: no copybook is asked for, and `cobc -E` leaves the entry out |
+  | ISO from 2002 on | done | no comment-entries; a COPY can stand wherever a character-string or a separator can: FCD 1989:2001, 7.1.2.2 |
+  | ACUCOBOL-GT | done | "may be used anywhere a separator may occur": 8.1.3 Reference Manual, PDF page 30; its pages on comment entries (PDF pages 23, 52) do not name COPY |
+  | Hitachi | done | a comment only with `-Compati85,IDParag` (3021-3-602-50, PDF page 807), which Cobaltite does not know |
+
+  A source without a dialect follows IBM.
 - **What stands behind a statement on its line is read as if it stood on a line of its own**: [below](#what-stands-behind-a-statement-on-its-line).
 - **Text-words are what separators part** (HRLHLHGLOS01). A colon is one, so `:TAG:` is three (HRLHLHCLANU904; IBM: Enterprise COBOL 6.5 Language Reference, p. 709; cobc 3.2), and `>=`, `<=`, `<>` and `**` are one each. `_` is a letter of a word (HRLHLHCLANU005), and `#` before a data name belongs to it for Micro Focus (tzq1742952433174 of VC 12.0 en): both come as tokens of their own from the splitting of the text, as a hyphen after a digit does, and `is_sign_of_name` puts them back into the word wherever words are counted, split or matched. So `W` does not match in `W_A`, nor `pid` in `#pid`.
 - **Operands which a page forbids stop the program**: pseudo-text-1 without a text-word, in REPLACE also a comma or semicolon alone, and a part of a word after LEADING or TRAILING which is not one text-word or is a literal (HRLHLHCOMP02, HRLHLHCOMP03). A hyphen at the end of such a part belongs to it. For IBM and GnuCOBOL only the number of text-words after LEADING and TRAILING is looked at (Enterprise COBOL 6.5 Language Reference, pp. 707 and 717; a syntax error of cobc 3.2). The other dialects, as RM/COBOL, have no such rule here: a part with colons, as `:TAG:`, matches there over its text-words, after TRAILING where no hyphen and word follow. No page forbids `==,==` in COPY REPLACING, where it is a space and matches nothing.
@@ -307,7 +323,7 @@ The guide [tells users who is affected](../docs/using/copybooks.md#a-copy-which-
 - A second period behind a REPLACE (`REPLACE OFF. .`) does not parse in the data division. cobc 3.2 warns and goes on.
 - A block on the platform whose branches have only comments stops the program too, though both give the same. It is not looked at what is in the branches, as for `$IF`; one setting for the project lets it run.
 - With a platform, `>>DEFINE __unix AS PARAMETER` without a value leaves the name defined on UNIX. By the page it is not defined (GUID-1A4F8633). Not yet: the names of the platform and those of `--define`, which do give a parameter its value, are not told apart (`MIF-073`).
-- With OSVS a COPY in a comment-entry is processed (HRLHLHCOMP02). One which cannot be done there is told, and the program still runs, as the statement is then a word of the comment in the tree. Without preprocessing nothing is told of it.
+- With OSVS and DOSVS a COPY in a comment-entry is processed (HRLHLHCOMP02, HRLHLHDDVS01). One which cannot be done there is told, and the program still runs, as the statement is then a word of the comment in the tree. Without preprocessing it is among the statements which were not read.
 
 - `::` of a qualification is two text-words, so `==:==` matches in `A::B`, as with cobc 3.2. The page of Micro Focus takes the colons of the invocation operator out of the separators (HRLHLHCLANU904), and does not tell what they are for REPLACE.
 

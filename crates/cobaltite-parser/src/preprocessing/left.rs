@@ -6,7 +6,7 @@ use std::rc::Rc;
 
 use cobaltite_core::trees::{is_sql_area, library_include, written_in, Left, LeftKind, Tree};
 use cobaltite_core::{Token, TokenRef};
-use cobaltite_grammars::dialects::{as_directive, Dialect};
+use cobaltite_grammars::dialects::{as_directive, copies_in_comment_entries, Dialect};
 
 use super::{Problem, ProblemPlace};
 use cobaltite_cobol::sources::Places;
@@ -53,7 +53,7 @@ pub fn statements_written(tree: Option<&Rc<Tree>>, tokens: &[TokenRef], trees: &
     }
     let ignored: HashSet<*const Token> = tree.zip(dialect).map(|(t, d)| d.ignored_exec(t)).unwrap_or_default().iter().flat_map(|n| n.tokens()).map(|t| Rc::as_ptr(&t)).collect();
     // As `CopyInclude` does it.
-    let takes_copy = !dialect.is_some_and(|d| d.has_no_copy_in_comment_entries());
+    let takes_copy = copies_in_comment_entries(dialect);
     let written = match ignored.is_empty() {
         true => written_in(tokens, &entries, takes_copy),
         false => written_in(&tokens.iter().filter(|t| !ignored.contains(&Rc::as_ptr(t))).cloned().collect::<Vec<_>>(), &entries, takes_copy),

@@ -97,8 +97,8 @@ impl Project {
             .unwrap();
         let layer = Layer { manifest: serde_json::from_str(&std::fs::read_to_string(folder.join("manifest.json")).unwrap_or_else(|e| panic!("{e}: {}", String::from_utf8_lossy(&run.stderr)))).unwrap(), folder };
         layer.compare_ids();
-        // Not the sources of other tests, which are of several formats.
-        if layer.manifest["layer"] == "base" && !self.root.join("src/s0.cbl").exists() {
+        // The search of this test goes by columns: not the sources of other tests, which are of several formats, nor one whose format changes.
+        if layer.manifest["layer"] == "base" && !["src/s0.cbl", "src/MIXED.cbl"].iter().any(|f| self.root.join(f).exists()) {
             self.each_statement_is_told(&layer);
         }
         layer
@@ -299,8 +299,9 @@ fn written(text: &str, config: &str, without_pseudo_text: bool) -> BTreeSet<(Str
             in_block = false;
         } else if text == "COPY" && is_name(i + 1) {
             let is_statement = word(i + 1).ends_with('.') || word(i + 2) == "OF";
-            // Micro Focus takes a comment-entry as text (HRLHLHCOMP02).
-            let is_comment = i > 0 && word(i - 1) == "AUTHOR." && config.contains("\"mf\"");
+            // By the page of the dialect (HRLHLHCOMP02 for Micro Focus and OSVS).
+            let has_text = ["mf", "ibm", "ile", "gc", "tandem", "iso:1985", "fujitsu", "rm"].iter().any(|d| config.contains(&format!("\"{d}\""))) && !["OSVS", "DOSVS", "\"ACU\"", "\"ISO:2002\""].iter().any(|d| config.contains(d));
+            let is_comment = i > 0 && word(i - 1) == "AUTHOR." && has_text;
             if (!in_block || is_statement) && !is_comment {
                 out.insert(("COPY".to_string(), *line, *column));
             }
@@ -669,6 +670,21 @@ fn each_statement_of_the_case_tables_is_told() {
     assert!(found[0] > 100 && found[0] == found[1], "{found:?}");
 }
 
+/// GRI-049: a source whose format changes in its text (HRLHLHINTR01U008): the search of the program goes by its words, not by columns.
+#[test]
+fn a_source_which_changes_its_format() {
+    let mut rows = Rows::default();
+    let text = "      $SET SOURCEFORMAT\"FREE\"\nidentification division.\nprogram-id. MIXED.\ndata division.\nworking-storage section.\ncopy NOPE.\n$SET SOURCEFORMAT\"FIXED\"\n000100     EXEC SQL INCLUDE NOPF END-EXEC.                              COPY NOPG.\n      * COPY NOPG.\n";
+    for (test, copybooks) in [("mixed", ""), ("mixed-written", "expand = false\n")] {
+        let p = Project::with(test, ORACLE, copybooks);
+        p.source("MIXED", &[text, PD, STOP].concat());
+        let g = p.analyze("out", &[]);
+        rows.same(&format!("GRI-049 {test}"), g.edges("MIXED"), &["MIXED COPY 6:1 ?NOPE", "MIXED INCLUDE 8:12 ?NOPF"]);
+        rows.same(&format!("GRI-049 {test} unplaced"), g.unplaced("MIXED"), &[]);
+    }
+    rows.done();
+}
+
 /// The programs of GRI-035 and 036: statements where the grammar has no place for them.
 fn without_a_place(p: &Project) {
     let block = |name: &str, begin: &str, copies: &str| p.source(name, &procedure(name, &format!("           {begin}\n{copies}           END-EXEC.\n")));
@@ -742,15 +758,27 @@ fn books_which_are_missing() {
         for (row, unit, expected) in WITHOUT_A_PLACE {
             rows.same(&format!("{row} {unit} {source}"), g.edges(unit), expected);
         }
-        // IBM has COPY done in a comment-entry.
-        let text_of_words = words;
-        let words: &[&str] = if source == DB2 { &["B7 COPY 3:16 ?NOPE"] } else { &[] };
-        rows.same(&format!("GRI-039 {source}"), g.edges("B7"), words);
-        let p = Project::with(&format!("missing-written-{i}"), source, "expand = false\n");
-        p.source("B7", &[text_of_words, WS, none, PD, sql, STOP].concat());
-        let g = p.analyze("out", &[]);
-        rows.same(&format!("GRI-058 {source}"), g.edges("B7"), words);
-        assert_eq!(told(&g, "B7", &["COPY NOPE. in line 3 was not read"]).len(), words.len(), "{source}");
+        rows.same(&format!("GRI-039 {source}"), g.edges("B7"), &[]);
+    }
+
+    // The comment-entry by the page of each dialect: text, or a COPY which is missing or was not read.
+    let system = |d: &str| format!("dialect = \"mf\"\ndirectives = [\"{d}\"]\n");
+    // Those whose storage rules are not known here take the rules of IBM.
+    let named = |d: &str| match d {
+        "ile" | "tandem" | "acu" | "iso:2002" => format!("dialect = \"ibm\"\nsyntax = \"{}\"\n", d.to_uppercase()),
+        _ => format!("dialect = \"{d}\"\n"),
+    };
+    let text = ["mf", "ibm", "ile", "gc", "tandem", "iso:1985", "fujitsu", "rm"].map(|d| (named(d), false));
+    let done = [system("OSVS"), system("DOSVS"), named("acu"), named("iso:2002"), named("hitachi")].map(|d| (d, true));
+    for (i, (source, is_done)) in text.into_iter().chain(done).enumerate() {
+        for (way, copybooks, message) in [("read", "", "Missing copybook NOPE"), ("written", "expand = false\n", "COPY NOPE. in line 3 was not read")] {
+            let p = Project::with(&format!("entry-{way}-{i}"), &source, copybooks);
+            p.source("B7", &[words, WS, none, PD, STOP].concat());
+            let g = p.analyze("out", &[]);
+            let edges: &[&str] = if is_done { &["B7 COPY 3:16 ?NOPE"] } else { &[] };
+            rows.same(&format!("GRI-058 {way} {source}"), g.edges("B7"), edges);
+            assert_eq!(told(&g, "B7", &[message]).len(), edges.len(), "{way} {source}");
+        }
     }
 
     let p = Project::with("missing-as-written", ORACLE, "expand = false\n");

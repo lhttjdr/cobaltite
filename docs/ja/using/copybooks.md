@@ -93,9 +93,9 @@ cobaltite run --dialect MF --preprocess STATE.cbl
 
 ### 読まれなかった文がどこで報告されるか
 
-**`check` と `lint` は、読まれなかった `COPY`、`REPLACE`、`EXEC SQL INCLUDE` を、どこにあってもすべて、ファイルごとに 1 つのメッセージで報告します**。最初の文とその行、残りの文の数を示します。`SQLCA` と `SQLDA` の `INCLUDE` は、項目が分かっているので数えません。このメッセージで終了状態は変わりません。
+**`check` と `lint` は、読まれなかった `COPY`、`REPLACE`、`EXEC SQL INCLUDE` を、どこにあってもすべて、ファイルごとに 1 つのメッセージで報告します**。最初の文とその行、残りの文の数を示します。`SQLCA` と `SQLDA` の `INCLUDE` は、項目が分かっているので数えません。`-INC` と `++INCLUDE` も数えません。それぞれに `not supported: -INC …, as its file was not included` というメッセージがあります。このメッセージで終了状態は変わりません。
 
-次の 3 つの例では、文が見落としやすい場所にあります。
+次の 2 つの例では、文が見落としやすい場所にあります。
 
 - `PRICE.cbl` は、コピーブックがないと構文解析できません。
 
@@ -106,17 +106,6 @@ cobaltite run --dialect MF --preprocess STATE.cbl
        WORKING-STORAGE SECTION.
        01 PRICE-STATE PIC X.
            88 IS-SET VALUE "A" COPY MORE.
-       PROCEDURE DIVISION.
-           DISPLAY "RAN".
-           GOBACK.
-```
-
-- `WRITER.cbl` では、`COPY` が注記項の中にあります。
-
-```cobol
-       IDENTIFICATION DIVISION.
-       PROGRAM-ID. WRITER.
-       AUTHOR. COPY WHO.
        PROCEDURE DIVISION.
            DISPLAY "RAN".
            GOBACK.
@@ -143,13 +132,11 @@ cobaltite run --dialect MF --preprocess STATE.cbl
 
 ```
 cobaltite check --dialect MF PRICE.cbl
-cobaltite check --dialect IBM WRITER.cbl
 cobaltite check --dialect MF STOCK.cbl
 ```
 
 ```
 PRICE.cbl: preprocessing: COPY MORE. in line 6 was not read, so what it brings in is not known here: give --preprocess, or in a project remove expand = false
-WRITER.cbl: preprocessing: COPY WHO. in line 3 was not read, so what it brings in is not known here: give --preprocess, or in a project remove expand = false
 STOCK.cbl: preprocessing: REPLACE ==:LEN:== BY ==4==. in line 9 was not read, so what it brings in is not known here: give --preprocess, or in a project remove expand = false
 ```
 
@@ -158,8 +145,33 @@ STOCK.cbl: preprocessing: REPLACE ==:LEN:== BY ==4==. in line 9 was not read, so
 | 文 | 今の報告 | 対処 |
 | --- | --- | --- |
 | 構文解析できないソースの中（`PRICE.cbl`） | エラーのほかにこのメッセージ。終了状態は以前と同じ 1 | まず `--preprocess` を付ける。この例のように、足りないテキストがエラーの原因かもしれない |
-| IBM の注記項の中の `COPY`（`WRITER.cbl`） | このメッセージ。終了状態は以前と同じ 0 | `--preprocess` を付ける。ただの文章なら、`COPY` と名前を使わずに書き直す。Micro Focus では `OSVS` がなければテキストで（HRLHLHCOMP02）、何も報告しない |
 | `FD` の前や理解できないテキストの中の `REPLACE`（`STOCK.cbl`） | このメッセージ。終了状態は以前と同じ 0 | `--preprocess` を付ける。付けないと `run` がプログラムを拒否する |
+
+### 注記項の中の COPY
+
+**`AUTHOR.` の後などの注記項の中では、Micro Focus、IBM、ILE COBOL、GnuCOBOL、Fujitsu、RM/COBOL、NonStop、ISO 1985 にとって `COPY` という語はただのテキストです**。何も取り込まず、どのコマンドもコピーブックについて報告しません。`--dialect` がないときも同じです。`OSVS` か `DOSVS` を付けた Micro Focus（HRLHLHCOMP02、HRLHLHDDVS01）、ACUCOBOL-GT、Hitachi、2002 年以降の ISO では `COPY` 文です。それぞれのページは[設計](../../../design/copy-replace.md#decisions)にあります。
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. WRITER.
+       AUTHOR. COPY WHO.
+       PROCEDURE DIVISION.
+           DISPLAY "RAN".
+           GOBACK.
+```
+
+次のコマンドは、コピーブック `WHO` があってもなくても `RAN` を表示します。
+
+```
+cobaltite run --dialect IBM --preprocess WRITER.cbl
+```
+
+**影響を受けるもの。** 上の方言のうち Micro Focus 以外で、`--preprocess` を付けたもの、またはプロジェクトの中のプログラム：
+
+| コピーブック | 以前の結果 | 今 | 対処 |
+| --- | --- | --- | --- |
+| ある | そのテキストを取り込んだ。注記の後にある別の段落や部も含む | 取り込まない。そのコピーブックだけが記述する名前は定義されていない | `COPY` を注記項の後の行に、A 領域から書く |
+| 見つからない | メッセージ `Missing copybook WHO` | メッセージなし | 何もしなくてよい |
 
 ## 大文字と小文字のどちらで探すか
 
