@@ -1,0 +1,28 @@
+
+running 1 test
+   Compiling serde_core v1.0.230
+   Compiling toml_datetime v1.1.3+spec-1.1.0
+   Compiling aho-corasick v1.1.5
+   Compiling toml_edit v0.25.21+spec-1.1.0
+   Compiling regex-automata v0.4.19
+   Compiling serde v1.0.230
+   Compiling serde_json v1.0.157
+   Compiling regex v1.13.2
+   Compiling cobaltite-rules v0.1.0 (/home/ubuntu/src/crates/cobaltite-rules)
+   Compiling postcard v1.2.0
+   Compiling cobaltite-plsql v0.1.0 (/home/ubuntu/src/crates/cobaltite-plsql)
+   Compiling cobaltite-runtime v0.1.0 (/home/ubuntu/src/crates/cobaltite-runtime)
+   Compiling cobaltite-mcs v0.1.0 (/home/ubuntu/src/crates/cobaltite-mcs)
+   Compiling cobaltite-console v0.1.0 (/home/ubuntu/src/crates/cobaltite-console)
+   Compiling cobaltite-description v0.1.0 (/home/ubuntu/src/crates/cobaltite-description)
+   Compiling cobaltite-native v0.1.0 (/home/ubuntu/src/crates/cobaltite-native)
+    Finished `dev` profile [optimized] target(s) in 4.21s
+9 of 400 cases (COBALTITE_CASES)
+test order_of_bytes_behind_an_sqlda ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 8 filtered out; finished in 13.64s
+
+pool-run: sccache: Compile requests 177 Cache hits 135 Cache misses 0 Non-cacheable calls 36 
+
+# command: pool-run.sh any koopa-rs-t1135-trial (9 of 400 cases: osd-029-caller/called/parameter-openesql, -db2, osd-031-cancel/-local/-again)
+# worktree 91d8735b5 + lib.rs:626-627 refusal filter false + those 9 cases java refused -> java yes with --- java lines removed; result: test order_of_bytes_behind_an_sqlda ... ok

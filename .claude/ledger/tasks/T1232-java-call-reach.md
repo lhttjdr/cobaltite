@@ -5,7 +5,7 @@ short: "Java：CALL 只用到的字节（IBM 短记录）"
 state: doing
 priority: high
 size: S
-estimate_h: 4.5
+estimate_h: 3
 sprint: 306
 depends: [T0048]
 claims: []
