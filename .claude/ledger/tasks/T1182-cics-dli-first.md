@@ -7,7 +7,8 @@ priority: medium
 size: M
 estimate_h: 4.5
 actual_min: 278
-batch: 303
+sprint: 306
+from_sprint: 303
 depends: []
 worktree: /home/demo/Workspaces/koopa-rs-t1182-cics-dli
 branch: t1182-cics-dli

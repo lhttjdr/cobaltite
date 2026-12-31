@@ -10,7 +10,8 @@ actual_min: 206
 progress: 90
 branch: t0702-locks
 worktree: ../koopa-rs-t0702-locks
-batch: 303
+sprint: 306
+from_sprint: 303
 depends: [T0676]
 kind: code
 phases: [study, design, code, unit]

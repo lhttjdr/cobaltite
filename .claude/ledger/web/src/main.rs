@@ -104,7 +104,7 @@ fn task(text: &str) -> Option<Map<String, Value>> {
     let value = json!({
         "id": id, "title": title, "short": short, "state": field("state").split(' ').next(), "priority": field("priority"),
         "batch": field("batch"), "owner": field("owner"), "est": number("estimate_h"), "progress": number("progress").min(100.0), "deps": deps,
-        "parent": parent, "sprint": sprint,
+        "parent": parent, "sprint": sprint, "from_sprint": field("from_sprint"),
     });
     value.as_object().cloned()
 }

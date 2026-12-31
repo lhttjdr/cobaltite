@@ -9,7 +9,8 @@ estimate_h: 7
 owner: runtime-engineer
 worktree: ../koopa-rs-t1125-design
 branch: t1125-design-2
-batch: 303
+sprint: 306
+from_sprint: 303
 depends: [T1122, T0941, T0942]
 claims: []
 progress: 80

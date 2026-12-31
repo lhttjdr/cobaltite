@@ -1,0 +1,1 @@
+va find_reaching via shared cobaltite_ir::reaches_record (no sem leaves_its_table), recorded values spans; cleared/initial_values stay at 879-880. Rows need call_cases harness to pass --rules for non-called cases (GC+MF/ACU/RM rows). Submitted design at gate; progress 50% (design loop handed over).

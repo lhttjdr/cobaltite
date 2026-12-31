@@ -6,7 +6,8 @@ state: doing
 priority: high
 size: S
 estimate_h: 5
-batch: 304
+sprint: 306
+from_sprint: 304
 depends: [T0948]
 claims: []
 worktree: /home/demo/Workspaces/koopa-rs-t1226-justified

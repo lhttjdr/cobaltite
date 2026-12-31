@@ -6,7 +6,8 @@ state: doing
 priority: high
 size: L
 estimate_h: 7
-batch: 304
+sprint: 306
+from_sprint: 304
 depends: [T1149]
 worktree: /home/demo/Workspaces/koopa-rs-t1223-files
 branch: t1223-files

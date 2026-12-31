@@ -1,0 +1,5 @@
+ M design/cases/shared-storage.tsv
+ M design/shared-storage.md
+ design/cases/shared-storage.tsv | 20 ++++++++++----------
+ design/shared-storage.md        | 40 +++++++++++++++++++++++++++++-----------
+ 2 files changed, 39 insertions(+), 21 deletions(-)

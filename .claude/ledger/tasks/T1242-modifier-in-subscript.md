@@ -7,7 +7,8 @@ priority: high
 size: S
 estimate_h: 3
 actual_min: 249
-batch: 303
+sprint: 306
+from_sprint: 303
 depends: [T1196]
 claims: [crates/cobaltite-semantics/src/{syntax,types,prototypes,calls,given,uses,texts,resolve}.rs, design/own-part.md, design/cases/own-part.tsv]
 branch: t1242-own-part

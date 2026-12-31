@@ -6,7 +6,8 @@ state: doing
 priority: high
 size: M
 estimate_h: 5
-batch: 304
+sprint: 306
+from_sprint: 304
 depends: [T1149, T1150]
 claims: []
 branch: t1195-set

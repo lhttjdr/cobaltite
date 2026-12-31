@@ -61,7 +61,7 @@ function kanbanCols(L, S, ui, key) {
 function kanban(T, S, ui) {
   const T2 = T.filter(t => !closed(t));  // open tasks only: sprint groups add their closed ones, Backlog shows open alone
   const cols = new Set(ui.collapsed || []), opened = new Set(ui.opened || []);
-  const batches = [...new Set([...T.map(t => t.sprint || t.batch || ''), ...Object.keys(S.batches || {})])].sort((a, b) => (a === '') - (b === '') || Number(b) - Number(a));
+  const batches = [...new Set([...T.map(t => t.sprint || t.batch || ''), ...T.map(t => t.from_sprint || '').filter(Boolean), ...Object.keys(S.batches || {})])].sort((a, b) => (a === '') - (b === '') || Number(b) - Number(a));
   const newest = batches.find(b => b !== '') || '';
   const group = b => {
     const L = b ? T.filter(t => (t.sprint || t.batch || '') === b) : T2.filter(t => !(t.sprint || t.batch)), key = b ? 'batch:' + b : 'backlog';
@@ -69,8 +69,10 @@ function kanban(T, S, ui) {
     const name = b ? `Sprint ${b}（第 ${b} 批）` : 'Backlog（未分配）';
     const counts = ['doing', 'blocked', 'merge', 'done'].map(k => [k, L.filter(t => columnOf(t) === k).length]).filter(([, n]) => n > 0)
       .map(([k, n]) => `${k === 'doing' ? '进行中' : k === 'blocked' ? '卡住' : k === 'merge' ? '确认中' : '已完成'} ${n}`).join(' · ');
-    return `<section class="batch-group"><h4><button class="tw" data-toggle="${esc(key)}" title="${shut ? '展开' : '折叠'}">${shut ? '▸' : '▾'}</button>${esc(name)} <small>${L.length} 个${counts ? ' · ' + counts : ''}</small></h4>` +
-      (shut ? '' : kanbanCols(L, S, ui, key)) + '</section>';
+    const moved = b ? T.filter(t => t.from_sprint === b) : [];
+    const note = moved.length ? `<p class="note">结转至 Sprint 306（未完成，同一任务号继续）：${moved.map(t => esc(t.id)).join('、')}</p>` : '';
+    return `<section class="batch-group"><h4><button class="tw" data-toggle="${esc(key)}" title="${shut ? '展开' : '折叠'}">${shut ? '▸' : '▾'}</button>${esc(name)} <small>${L.length} 个${counts ? ' · ' + counts : ''}${moved.length ? ` · 结转 ${moved.length}` : ''}</small></h4>` +
+      (shut ? '' : note + kanbanCols(L, S, ui, key)) + '</section>';
   };
   const sprints = batches.filter(b => b !== ''), back = batches.includes('') ? T2.filter(t => !(t.sprint || t.batch)) : [];
   const shutS = cols.has('sprints') ? true : !opened.has('sprints') && false;

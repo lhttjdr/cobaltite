@@ -7,7 +7,8 @@ priority: medium
 branch: t1256-usage
 size: S
 estimate_h: 3
-batch: 304
+sprint: 306
+from_sprint: 304
 depends: []
 claims: []
 progress: 100
