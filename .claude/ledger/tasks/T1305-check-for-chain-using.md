@@ -2,7 +2,8 @@
 id: T1305
 title: MF: check --for tells no refusal of CHAIN USING whose parameter cannot be given
 short: MF：check 应提前说明 CHAIN USING 无法传参
-state: todo
+state: ready-to-merge
+batch: 310
 wait_reason: "已通过，等 T1369 一起合并"
 priority: high
 size: S

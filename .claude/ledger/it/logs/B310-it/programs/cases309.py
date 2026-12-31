@@ -170,7 +170,7 @@ case('412-GC', S412, GC, needs='T1334', exp=ok('invalid\n22\n00 1one\n00 3two\n'
 for o, n in ((MF, 'MF'), (IBM, 'IBM')): case('412-' + n, S412, o, needs='T1334', exp=ok('invalid\n21\n00 1one\n00 3two\n'), ways='rcJ')
 # ---- 413 T1334 (T1291) x T1276: a number with a separate sign behind the first description: spaces are no sign, so the DISPLAY ends the run, in Java too
 def c413(b): return F(P('M', '01 A PIC X(4) VALUE "abcd".\n01 R REDEFINES A.\n   05 R1 PIC X(4).\n   05 N PIC S9(3) SIGN LEADING SEPARATE.\n', b + '    DISPLAY N\n    GOBACK.\n'))
-case('413-spaces', c413('    DISPLAY "M"\n'), needs='T1334', exp=stop('error 163', out='M\n'), ways='rcJ')
+case('413-spaces', c413('    MOVE "012" TO R(6:3)\n    DISPLAY "M"\n'), needs='T1334', exp=stop('error 163', out='M\n'), ways='rcJ')
 case('413-given', c413('    MOVE -12 TO N\n'), needs='T1334', exp=ok('-012\n'), ways='rcJ')
 S413 = F('$SET DIALECT"ENTCOBOL" CHARSET"ASCII" NOMAPNAME TRUNC\n$SET ARITHMETIC"VSC2" NOOUTDD DISPSIGN"SEP"\n' + P('M', '01 A PIC X(4) VALUE "abcd".\n01 R REDEFINES A.\n   05 R1 PIC X(4).\n   05 N PIC S9(3).\n', '    MOVE -12 TO N\n    DISPLAY N\n    GOBACK.\n'))
 case('413-sep', S413, needs='T1334', exp=ok('-012\n'), ways='rcJ')
@@ -210,9 +210,10 @@ case('419-given', c419('    MOVE "none" TO PRODUCT\n'), needs='T1228', exp=ok('S
 if 'T1309' in HAS:
     TW = guide('other-results.md', 'PROGRAM-ID. Twofiles.'); TO = guide('other-results.md', 'OPEN one.dat 00')
     FTW = {'one.dat': 'first\n', 'two.dat': 'second\n'}
-    case('421', TW, MF, fmt='FREE', needs='T1309', exp=ok(TO, files=FTW), assumed=BO, ways='rcJ')
+    # the page does not say yet that a file of lines needs the platform
+    case('421', TW, MU, files=UX, fmt='FREE', needs='T1309', exp=ok(TO, files=FTW), assumed=BO, ways='rcJ')
     ONE = swapped(swapped(TW, 'FD G.\n', 'FD G EXTERNAL.\n'), 'ASSIGN TO G-NAME\n', 'ASSIGN TO "one.dat "\n')
-    case('421-external', ONE, MF, fmt='FREE', needs='T1309', exp=ok(TO.replace('OPEN two.dat 00', 'OPEN two.dat 41').replace('CLOSE two.dat 00', 'CLOSE two.dat 42'), files={'one.dat': 'first\nsecond\n'}, absent=['one.dat ', 'two.dat']), assumed=BO, ways='rcJ')
+    case('421-external', ONE, MU, files=UX, fmt='FREE', needs='T1309', exp=ok(TO.replace('OPEN two.dat 00', 'OPEN two.dat 41').replace('CLOSE two.dat 00', 'CLOSE two.dat 42'), files={'one.dat': 'first\nsecond\n'}, absent=['one.dat ', 'two.dat']), assumed=BO, ways='rcJ')
 # ---- 422 T1309 x T1156: MOVE of a pointer does what SET does, so it stops where the two share storage; between two storages it runs
 def c422(to): return F(P('M', '01 X PIC X(4) VALUE "ABCD".\n01 P1 USAGE POINTER.\n01 P2 REDEFINES P1 USAGE POINTER.\n01 P3 USAGE POINTER.\n', f'    MOVE ADDRESS OF X TO P1\n    MOVE P1 TO {to}\n    MOVE {to} TO ADDRESS OF L\n    DISPLAY L\n    GOBACK.\n', link='01 L PIC X(4).\n'))
 case('422-own', c422('P3'), needs='T1309', exp=ok('ABCD\n'), assumed=BO, ways='rcJ')

@@ -1,0 +1,7 @@
+set -e; S=$PWD; O=$HOME/t/w307; rm -rf $O $HOME/t/o307 /tmp/v307 /tmp/v308; git worktree prune; git worktree add -q --detach $O 526ab1dd0a
+cargo build --locked -p cobaltite-cli -p cobaltite-native 2>&1 | tail -2 & A=$!
+(cd $O && CARGO_TARGET_DIR=$HOME/t/o307 cargo build --locked -p cobaltite-cli -p cobaltite-native 2>&1 | tail -2) & B=$!
+wait $A; wait $B
+for v in 307:$HOME/t/o307 308:$HOME/t; do d=/tmp/v${v%%:*}; mkdir -p $d; cp ${v#*:}/debug/cobaltite $d/; cp $(ls ${v#*:}/debug/libcobaltite_native.a ${v#*:}/debug/deps/libcobaltite_native*.a 2>/dev/null | head -1) $d/libcobaltite_native.a; ls -la $d; done
+git -C $O log --oneline -1; git -C $S log --oneline -1; for i in $(seq 1 60); do [ $(cut -d. -f1 /proc/loadavg) -lt 2 ] && break; sleep 5; done
+python3 -B it308/time308.py /tmp/v307 /tmp/v308 9; rm -rf /tmp/v307 /tmp/v308; git worktree remove --force $O
