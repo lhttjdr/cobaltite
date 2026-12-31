@@ -147,9 +147,10 @@ Rows `GRF-147` to `GRF-155`. **State: designed, not yet in the code.**
 One function gives the name, `file_name_in(settings, literal)` in `semantics/src/calls.rs`:
 
 1. The characters of the literal: `characters_of` for quotation marks, `Z`, `C` and `X`, and each part of a concatenation. That part of `external_name` in the same file becomes a function, `characters_of_literal`, which both call.
-2. A literal with `N` or `G` before its quotation marks has the characters between them, as `name_with_dbcs` of ir has it.
-3. A literal whose characters are not known here, such as `X"82A0"`, keeps its text as it is written, as `external_name` has it. Two programs which write the same are still joined.
-4. Without the spaces and x"00" at the end: the rule of `trimmed_name` in `runtime/src/outside.rs`. With the rules of Hitachi (`Mapping::AsWritten`) the name ends at the first space or x"00", as `name_as_written` of the runtime has it.
+2. A literal whose characters are not known here keeps its text as it is written, as `external_name` has it: `X"82A0"`, and one with `N` or `G`, which is a name or not by the directives (HRCDRHCDIR2I, ED 11.0 ja). Two programs which write the same are still joined.
+3. The end of the name, by the rule of the run:
+   - without the spaces and x"00" at its end, as `trimmed_name` in `runtime/src/outside.rs`;
+   - where `settings.rules.run.variable_contents` is `VariableContents::NotUsed`, which is Hitachi, only up to the first space or x"00", as `name_as_written` in `runtime/src/files.rs`. `describe_file` makes `Mapping::AsWritten` of the same value, so ir and semantics ask one rule. The value is in main and not on every branch: a tree without it has the first rule alone, and the second goes in when the two are joined (`GRF-154`).
 
 `FileName::Literal` holds this name in place of the text of the literal. It is made in three places of `assigned.rs`, all of which take the function: ASSIGN, VALUE OF FILE-ID, and a name behind a device. Its readers:
 

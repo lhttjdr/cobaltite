@@ -1,9 +1,9 @@
 Names of files with spaces and x"00" at their end, cobc 3.2.0 (cobc -x -std=default), measured on 2026-12-31 with DD_myf=mapped.dat set.
 Each line: the program (that of the case FILES-<number>), its SELECT, the exit code, what it shows and the files it leaves.
 
-FILES-1483 | select f assign to "o.dat  " organization sequential. | exit 0 | ABCD.  | files: "o.dat" 
-FILES-1483, z literal | select f assign to z"o.dat" organization sequential. | exit 0 | ABCD.  | files: "o.dat" 
-FILES-1483, concatenation | select f assign to "o.dat" & x"00" organization sequential. | exit 0 | ABCD.  | files: "o.dat" 
+FILES-1460 | select f assign to "o.dat  " organization sequential. | exit 0 | ABCD.  | files: "o.dat" 
+FILES-1460, z literal | select f assign to z"o.dat" organization sequential. | exit 0 | ABCD.  | files: "o.dat" 
+FILES-1460, concatenation | select f assign to "o.dat" & x"00" organization sequential. | exit 0 | ABCD.  | files: "o.dat" 
 FILES-1463g | select f assign to "myf " organization sequential. | exit 0 |  | files: "mapped.dat" 
 FILES-1470 | select f assign to "  " organization sequential | exit 0 | 31 48 42  | files: 
 FILES-1470i | select f assign to "  " organization sequential | exit 0 | 31 42  | files: 
