@@ -32,7 +32,11 @@ PASS	CALLS-1848	ok	0	s
 PASS	CALLS-1849	ok	0	aeb
 PASS	CALLS-1850	refused	not supported: CHAIN in a run with EXTERNAL data or files is not yet executed: HRLHLHPDF805 and HRLHLHPDF806 do not tell whether EXTERNAL data is kept and EXTERNAL files stay open	
 PASS	CALLS-1851	refused	not supported: CHAIN in a program for CICS is not yet executed: no page tells what CHAIN does under CICS	
-PASS	CALLS-1852	refused	S gives back R with RETURNING, so it has to be called by another program	
+PASS	CALLS-1852	stops	S gives back R with RETURNING, so it has to be called by another program	
+PASS	CALLS-1860	refused	not supported: procedure division giving a.	
+PASS	CALLS-1861	stops	not supported: CHAIN "X\"91\"", a routine of the Micro Focus library, which Cobaltite does not have. In an item with EBCDIC data the byte is also the letter j	
+PASS	CALLS-1862	stops	S gives back R with RETURNING, so it has to be called by another program	
+PASS	CALLS-1863	stops	X is passed BY REFERENCE or BY CONTENT, but S has the parameter A BY VALUE	
 PASS	CALLS-1853	ok	0	sub
 PASS	CALLS-1854	ok	0	sub
 PASS	CALLS-1855	ok	0	sub
@@ -55,4 +59,4 @@ PASS	CALLS-1843	refused	not supported: CHAIN in a program inside another is not 
 PASS	CALLS-1844	refused	not supported: CHAIN in a run with EXEC SQL is not yet executed: no page tells what CHAIN does with an open connection or transaction	
 PASS	CALLS-1845	refused	not supported: CHAIN in a program for CICS is not yet executed: no page tells what CHAIN does under CICS	
 
-56 of 56 rows agree with the model of the S1 rule
+60 of 60 rows agree with the model of the S1 rule

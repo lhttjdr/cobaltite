@@ -46,3 +46,6 @@ rc=1
 === ch_forms.cbl run --dialect MF --format FREE (today: lowering refusal)
 ch_forms.cbl:7:1: not supported: chain "S" using by content x
 rc=1
+=== giving_hdr.cbl run --dialect MF --format FREE (today: PROCEDURE DIVISION GIVING refused by header lowering)
+giving_hdr.cbl:6:1: not supported: procedure division giving a.
+rc=1
