@@ -4,6 +4,8 @@
 review.py <task> <agent id> <pass|return> <state> <batch> "<reason>" ["Section: line for cases.md" ...]
 """
 import glob, os, re, subprocess, sys
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); from switched import refuse
+refuse('pm pass or pm return, by the reviewer')
 here = os.path.dirname(os.path.abspath(__file__))
 task, agent, verdict, state, batch, reason, *cases = sys.argv[1:]
 text = subprocess.run([sys.executable, '-I', os.path.expanduser('~/.cobaltite/report-of.py'), agent],
