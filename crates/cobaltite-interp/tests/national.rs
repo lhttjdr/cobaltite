@@ -424,8 +424,8 @@ fn micro_focus(syntax: Option<&str>) -> Rules {
 }
 
 /// The rules of `dialect` with the syntax `syntax`, if given, and GnuCOBOL's rules for executing programs where they
-/// have none, so that the program comes to its national items: otherwise those of NetCOBOL, COBOL2002 and RM/COBOL are
-/// refused as a whole (FUJITSU-run.toml, HITACHI-run.toml, RM-run.toml).
+/// have none, so that the program comes to its national items: otherwise those of NetCOBOL and RM/COBOL are
+/// refused as a whole (FUJITSU-run.toml, RM-run.toml).
 #[track_caller]
 fn refused_in(dialect: Dialect, syntax: Option<&str>, data: &str, procedure: &str, expected: &[&str]) {
     let mut rules = (*Rules::of(dialect)).clone();

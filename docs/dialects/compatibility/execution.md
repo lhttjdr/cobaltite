@@ -14,11 +14,16 @@ other dialects.
   programs, from its manuals ([RM-run.toml](../../../crates/cobaltite-rules/rules/RM-run.toml)); the others, such as how
   many digits intermediate results keep, are not told there, so its programs are still refused, with the names of
   these rules.
-- `--dialect HITACHI` and `--dialect FUJITSU` have one rule for executing programs each, `run.communication`, from
-  their manuals ([HITACHI-run.toml](../../../crates/cobaltite-rules/rules/HITACHI-run.toml),
-  [FUJITSU-run.toml](../../../crates/cobaltite-rules/rules/FUJITSU-run.toml)): neither has the communication module of the
-  standard. Hitachi's `CD`, `SEND` and `RECEIVE` belong to OpenTP1, of which only the `CALL` interface is executed ([input.md](../../using/input/README.md#opentp1)), not these statements. The other rules are not
-  known yet, so their programs are still refused, with the names of these rules.
+- `--dialect HITACHI` has its rules for executing programs from its manuals and the standard which they name
+  ([HITACHI-run.toml](../../../crates/cobaltite-rules/rules/HITACHI-run.toml),
+  [HITACHI.toml](../../../crates/cobaltite-rules/rules/HITACHI.toml)): programs execute for the rules which have
+  values, files are not done yet and a program with a file is refused until its file rules have values, and what depends
+  on a rule without a value is refused with its name and page. `run.communication` is `"none"`: Hitachi's `CD`, `SEND`
+  and `RECEIVE` belong to OpenTP1, of which only the `CALL` interface is executed
+  ([input.md](../../using/input/README.md#opentp1)), not these statements.
+- `--dialect FUJITSU` has only `run.communication` from its manuals
+  ([FUJITSU-run.toml](../../../crates/cobaltite-rules/rules/FUJITSU-run.toml)): it has no communication module of the
+  standard. The other rules are not known yet, so its programs are still refused, with the names of these rules.
 
 Where IBM and GnuCOBOL differ is listed in
 [run.rs](../../../crates/cobaltite-rules/src/run.rs). Invalid numbers and subscripts out
@@ -354,9 +359,9 @@ characters of one byte into them in a `MOVE` from other items, but of two bytes 
 
 ### National and DBCS items of other dialects
 
-The manuals of NetCOBOL and COBOL2002 tell which encoding national items take: a compiler option chooses Shift_JIS or UTF-16 (UTF-32 for NetCOBOL), so a program does not tell it by itself. Cobaltite executes none of them: `cobaltite run` refuses the programs of NetCOBOL and COBOL2002 as a whole (`FUJITSU-run.toml`, `HITACHI-run.toml`), and ACUCOBOL-GT, RM/COBOL and the standard of 1985 have no national items. The search is in [evidence.md](../../evidence/README.md#national-items-of-other-dialects).
+The manuals of NetCOBOL and COBOL2002 tell which encoding national items take: a compiler option chooses Shift_JIS or UTF-16 (UTF-32 for NetCOBOL), so a program does not tell it by itself. Cobaltite executes none of these national items: `cobaltite run` refuses the programs of NetCOBOL as a whole (`FUJITSU-run.toml`), COBOL2002 programs execute by its rules but their national items are still refused at the item (`-UniObjGen`), and ACUCOBOL-GT, RM/COBOL and the standard of 1985 have no national items. The search is in [evidence.md](../../evidence/README.md#national-items-of-other-dialects).
 
-Where a program of these dialects gets as far as its national or DBCS items, because a rule file fills in the rules for executing programs, the refusal says which rule of the dialect is missing (`crates/cobaltite-ir/src/national.rs`, tests in `crates/cobaltite-interp/tests/national.rs`):
+Where a program gets as far as its national or DBCS items — for COBOL2002 with its rules, and for the others where a rule file fills in the rules for executing programs — the refusal says which rule of the dialect is missing (`crates/cobaltite-ir/src/national.rs`, tests in `crates/cobaltite-interp/tests/national.rs`):
 
 - NetCOBOL: the clause `ENCODING` or the option `ENCODE`, and the platform of its default; the rules of Cobaltite have neither.
 - COBOL2002: the option `-UniObjGen` (and `-UniEndian`); without it only an example tells the national space.

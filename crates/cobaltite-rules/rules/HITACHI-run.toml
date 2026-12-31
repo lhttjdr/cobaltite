@@ -1,6 +1,6 @@
-# How Hitachi COBOL2002 executes programs: only what its manuals tell, never compared with the
-# compiler. All the other rules are not known yet, so `cobaltite run` refuses its programs with
-# their names.
+# How Hitachi COBOL2002 executes programs. From its manuals, from the standard which the manual says that it has, and
+# for what no page tells assumed or open (design/hitachi-execution.md, section 3). Never compared with the compiler.
+# Its rules of communication are below; what still has no value is refused by name where a program depends on it.
 format = 1
 name = "HITACHI-run"
 
@@ -14,6 +14,149 @@ name = "HITACHI-run"
 # プログラム作成リファレンス COBOL 言語編 3000-3-D55-A0, chapter 3, p. 419). So they never go
 # to the message control system of the standard; the DML is not executed yet.
 communication = "none"
+# 使用の手引 手引編, 3021-3-602-50, p. 460.
+division-by-zero = "error"
+# 3021-3-605-60, p. 473; 3021-3-602-50, p. 86.
+remainder = "stored-quotient"
+# 3021-3-602-50, pp. 357 and 358: 不定.
+data-without-value = "low-values"
+# 3021-3-602-50, pp. 357 and 358: 不定.
+separate-signs-without-value = "as-others"
+# 3021-3-602-50, p. 86.
+max-digits = 18
+# 3021-3-605-60, p. 484; 3021-3-602-50, p. 341.
+return-code = "s9(9)-comp-5"
+# 3021-3-605-60, p. 463.
+binary = "bytes"
+# 3021-3-605-60, p. 322: as COMP.
+comp-5-moves = "as-others"
+# 3021-3-602-50, pp. 459 and 460.
+size-error-decimal = "cut"
+size-error-binary = "cut"
+size-error-bytes = "cut"
+# 3021-3-602-50, p. 460.
+not-on-size-error-alone = "keep"
+# 3021-3-605-60, p. 565, item 8.
+independent-segments = "as-left"
+# ISO/IEC FCD 1989:2001, p. 484: undefined.
+invalid-zoned = "error"
+# Both values do the same with digits.
+zoned-moves = "by-value"
+# Only a result above 30 digits could show it.
+length-digits = "as-needed"
+# ISO/IEC FCD 1989:2001, p. 317.
+whole-groups = "if-changed"
+# 3021-3-602-50, pp. 94 to 96.
+inspect = "by-position"
+# ISO/IEC FCD 1989:2001, p. 519.
+search-varying = "by-one"
+# ISO/IEC FCD 1989:2001, p. 528; 3021-3-605-60, p. 459.
+set-condition = "as-value"
+# 3021-3-602-50, p. 110 forbids the program which could tell.
+performs-left = "end-when-repeated"
+# 3021-3-602-50, p. 457, EC-BOUND-ODO: not guaranteed outside.
+occurs-count = "in-range"
+# 3021-3-602-50, p. 71.
+external-records = "same-length"
+# 3021-3-602-50, p. 824.
+byte-order = "little-endian"
+# ISO/IEC FCD 1989:2001, p. 195.
+collating-sequence = "inherited"
+# ISO/IEC FCD 1989:2001, p. 95; 3021-3-602-50, p. 457: not guaranteed.
+fractional-position = "not-supported"
+# ISO/IEC FCD 1989:2001, pp. 551 to 553.
+unstring = "display-and-functions"
+# ISO/IEC FCD 1989:2001, pp. 628 and 630.
+numval-comma = "exchanged"
+# ISO/IEC FCD 1989:2001, pp. 542 and 551.
+string-operands = "no-parts-of-target"
+# ISO/IEC FCD 1989:2001, pp. 394 and 395: the first step of the statement.
+string-subscripts = "once"
+# ISO/IEC FCD 1989:2001, pp. 587 and 633.
+ord-and-char = "by-sequence"
+# ISO/IEC FCD 1989:2001, p. 464, rule 2; p. 317, rule 8.
+initialize-depending = "as-receiver"
+# 3021-3-605-60, p. 463; 3021-3-602-50, p. 823.
+quote = "apostrophe"
+# ISO/IEC FCD 1989:2001, p. 610.
+integer-dates = "ansi"
+# 3021-3-602-50, p. 248: AIX only.
+screens = "not-supported"
+# 3021-3-602-50, pp. 837 and 838.
+sign-of-zero = "kept-by-move"
+# No such file in 3021-3-602-50, chapter 35.
+configuration = "none"
+# 3021-3-605-60, pp. 455, 456 and 564 (item 4).
+abbreviated-not = "before-any-but-unequal"
+
+[run.files]
+# 3021-3-602-50, pp. 124 and 129.
+variable-contents = "not-used"
+# 3021-3-602-50, p. 125.
+missing-for-update = "error"
+# 3021-3-602-50, p. 1084.
+too-large-length = "error"
+# ISO/IEC FCD 1989:2001, p. 434.
+external-after-cancel = "open"
+
+[run.sort]
+# 3021-3-602-50, p. 247.
+missing-files = "error"
+# ISO/IEC FCD 1989:2001, p. 533.
+records = "as-released"
+# 3021-3-602-50, p. 247.
+file-status = "set"
+# 3021-3-602-50, p. 460.
+return-after-end = "error"
+# ISO/IEC FCD 1989:2001, p. 533, rule 5 (b).
+tables = "by-sequence"
 
 [evidence]
 "run.communication" = "manual"
+"run.division-by-zero" = "manual"
+"run.remainder" = "manual"
+"run.data-without-value" = "assumed"
+"run.separate-signs-without-value" = "open"
+"run.max-digits" = "manual"
+"run.return-code" = "manual"
+"run.binary" = "manual"
+"run.comp-5-moves" = "manual"
+"run.size-error-decimal" = "manual"
+"run.size-error-binary" = "manual"
+"run.size-error-bytes" = "manual"
+"run.not-on-size-error-alone" = "manual"
+"run.independent-segments" = "manual"
+"run.invalid-zoned" = "standard"
+"run.zoned-moves" = "open"
+"run.length-digits" = "open"
+"run.whole-groups" = "standard"
+"run.inspect" = "manual"
+"run.search-varying" = "standard"
+"run.set-condition" = "standard"
+"run.performs-left" = "open"
+"run.occurs-count" = "manual"
+"run.external-records" = "manual"
+"run.byte-order" = "manual"
+"run.collating-sequence" = "standard"
+"run.fractional-position" = "standard"
+"run.unstring" = "standard"
+"run.numval-comma" = "standard"
+"run.string-operands" = "standard"
+"run.string-subscripts" = "standard"
+"run.ord-and-char" = "standard"
+"run.initialize-depending" = "standard"
+"run.quote" = "manual"
+"run.integer-dates" = "standard"
+"run.screens" = "manual"
+"run.sign-of-zero" = "manual"
+"run.configuration" = "open"
+"run.abbreviated-not" = "manual"
+"run.files.variable-contents" = "manual"
+"run.files.missing-for-update" = "manual"
+"run.files.too-large-length" = "manual"
+"run.files.external-after-cancel" = "standard"
+"run.sort.missing-files" = "manual"
+"run.sort.records" = "standard"
+"run.sort.file-status" = "manual"
+"run.sort.return-after-end" = "manual"
+"run.sort.tables" = "standard"

@@ -10,7 +10,8 @@
 
 - IBM と Micro Focus の規則はそれぞれのマニュアルによるもので、GnuCOBOL の規則は cobc 3.2 が既定の構成で行うものです。規格については[前述](README.md#方言とバージョン)の ¹¹ を参照してください。
 - `--dialect RM` には RM/COBOL の記憶の規則と、実行の規則 63 のうちマニュアルによる 36 があります（[RM-run.toml](../../../../crates/cobaltite-rules/rules/RM-run.toml)）。中間結果が何桁を保つかなど、残りはマニュアルにないため、そのプログラムはこれらの規則の名前とともに拒否されます。
-- `--dialect HITACHI` と `--dialect FUJITSU` には、それぞれマニュアルによる実行の規則 `run.communication` が 1 つあります（[HITACHI-run.toml](../../../../crates/cobaltite-rules/rules/HITACHI-run.toml)、[FUJITSU-run.toml](../../../../crates/cobaltite-rules/rules/FUJITSU-run.toml)）。どちらにも標準の通信モジュールはありません。Hitachi の `CD`、`SEND`、`RECEIVE` は OpenTP1 のもので、OpenTP1 のうち実行するのは `CALL` インタフェースだけです（[input.md](../../using/input/README.md#opentp1)）。これらの文は実行しません。ほかの規則はまだ分からないため、そのプログラムはこれらの規則の名前とともに拒否されます。
+- `--dialect HITACHI` には、マニュアルとそのマニュアルが挙げる規格による実行の規則があります（[HITACHI-run.toml](../../../../crates/cobaltite-rules/rules/HITACHI-run.toml)、[HITACHI.toml](../../../../crates/cobaltite-rules/rules/HITACHI.toml)）：プログラムは値のある規則で実行します。ファイルはまだ実装しておらず、ファイルを持つプログラムはファイルの規則に値があるまで拒否されます。値のない規則に依存するものは、名とページとともに拒否されます。`run.communication` は `"none"` です：Hitachi の `CD`、`SEND`、`RECEIVE` は OpenTP1 のもので、OpenTP1 のうち実行するのは `CALL` インタフェースだけです（[input.md](../../using/input/README.md#opentp1)）。これらの文は実行しません。
+- `--dialect FUJITSU` にはマニュアルによる `run.communication` だけがあります（[FUJITSU-run.toml](../../../../crates/cobaltite-rules/rules/FUJITSU-run.toml)）：標準の通信モジュールはありません。ほかの規則はまだ分からないため、そのプログラムはこれらの規則の名前とともに拒否されます。
 
 IBM と GnuCOBOL が異なる点は [run.rs](../../../../crates/cobaltite-rules/src/run.rs) に一覧があります。無効な数値と範囲外の添字は、どちらでもエラーでプログラムを終了させます。`USING` または `GIVING` のファイルが読み書きできない場合も、そのファイルの `USE` 手続きがなければ同様です（GnuCOBOL を除く。[sort-files.md](../../using/sort-files.md) を参照）。開けない場合に限り、GnuCOBOL はそのファイルを除外し、`SORT-RETURN` に 16 を入れます。
 
@@ -272,9 +273,9 @@ GnuCOBOL ではこれらすべてが拒否されます：cobc 3.2 はその国�
 
 ### 他の方言の国別項目と DBCS 項目
 
-NetCOBOL と COBOL2002 のマニュアルは、国別項目がどのエンコードをとるかを述べています：翻訳オプションが Shift_JIS と UTF-16（NetCOBOL では UTF-32 も）から選ぶので、プログラムだけではわかりません。Cobaltite はどれも実行しません：`cobaltite run` は NetCOBOL と COBOL2002 のプログラムを丸ごと拒否し（`FUJITSU-run.toml`、`HITACHI-run.toml`）、ACUCOBOL-GT、RM/COBOL、1985 年の規格には国別項目がありません。探した記録は [evidence.md](../../evidence/README.md#national-items-of-other-dialects) にあります。
+NetCOBOL と COBOL2002 のマニュアルは、国別項目がどのエンコードをとるかを述べています：翻訳オプションが Shift_JIS と UTF-16（NetCOBOL では UTF-32 も）から選ぶので、プログラムだけではわかりません。Cobaltite はこれらの国別項目をどれも実行しません：`cobaltite run` は NetCOBOL のプログラムを丸ごと拒否し（`FUJITSU-run.toml`）、COBOL2002 のプログラムはその規則で実行しますが、国別項目は項目のところで拒否されます（`-UniObjGen`）。ACUCOBOL-GT、RM/COBOL、1985 年の規格には国別項目がありません。探した記録は [evidence.md](../../evidence/README.md#national-items-of-other-dialects) にあります。
 
-これらの方言のプログラムが、規則ファイルでプログラム実行の規則を補ったために国別項目や DBCS 項目まで進んだときは、拒否のメッセージがその方言のどの規則が欠けているかを述べます（`crates/cobaltite-ir/src/national.rs`、テストは `crates/cobaltite-interp/tests/national.rs`）：
+プログラムが国別項目や DBCS 項目まで進んだときは——COBOL2002 は自分の規則で、ほかの方言は規則ファイルが実行の規則を補ったときに——拒否のメッセージがその方言のどの規則が欠けているかを述べます（`crates/cobaltite-ir/src/national.rs`、テストは `crates/cobaltite-interp/tests/national.rs`）：
 
 - NetCOBOL：`ENCODING` 句またはオプション `ENCODE`、およびその既定値を決めるプラットフォーム。Cobaltite の規則にはどちらもありません。
 - COBOL2002：オプション `-UniObjGen`（と `-UniEndian`）。指定しないときの国別の空白は例でしかわかりません。

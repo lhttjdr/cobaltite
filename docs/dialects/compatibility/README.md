@@ -87,7 +87,7 @@ text which the grammar does not know is skipped and reported. How old each versi
 | | 13 (`FUJITSU:13`) | user's guide ⁹ | ◐ | ◐ | ◐ | – | ◐ [user's guide](https://resources.global.fujitsu/software/manual/b1wd-3698/01z000/b1wd-3698-01z0.pdf) and [release information](https://resources.global.fujitsu/software/manual/b1wd-3695/01z000/b1wd-3695-01z0.pdf) (B1WD-3695-01Z0), which lists what V13 added; not the COBOL文法書 of V13, which is read only in the product ([evidence.md](../../evidence/README.md#browser-search-t0435)); the [V13.0.0 Linux(64) software description](https://resources.global.fujitsu/software/manual/j2ul-s566/01z000/j2ul-s566-01z0.pdf) (J2UL-S566-01Z0), 3.1, puts it (cobrxl.pdf) on the product CD-ROM ([evidence.md](../../evidence/README.md#netcobol-acu-hitachi-t0009)) |
 | NetCOBOL for .NET | | single clauses | ✘ | ✘ | ✘ | – | ✘ |
 | **Hitachi** | | | | | | | |
-| COBOL2002, `HITACHI`, `HITACHI64` | not noted ⁹ | manual, syntax diagrams of 拡張仕様編 04-70 | ✔ | ✘ | ✔ | – | ◐ extensions only: [04-70](https://itpfdoc.hitachi.co.jp/manuals/3021/3021360560/H0360560.PDF), [01-02 to 03-05](https://itpfdoc.hitachi.co.jp/manuals/3020/30203D45Q0/B03D45Q0.PDF); their change histories in Japanese ([evidence.md](../../evidence/README.md#versions-and-iso-t0015)) |
+| COBOL2002, `HITACHI`, `HITACHI64` | not noted ⁹ | manual, syntax diagrams of 拡張仕様編 04-70 | ✔ | ✘ | ✔ | – | ◐ extensions only: [04-70](https://itpfdoc.hitachi.co.jp/manuals/3021/3021360560/H0360560.PDF), [01-02 to 03-05](https://itpfdoc.hitachi.co.jp/manuals/3020/30203D45Q0/B03D45Q0.PDF); their change histories in Japanese ([evidence.md](../../evidence/README.md#versions-and-iso-t0015)); programs execute for the values given, files not yet |
 | **HP** | | | | | | | |
 | NonStop COBOL | TNS/E | manual | ✔ | ✔ | ✘ | ✘ | ✔ [manual](https://support.hpe.com/hpesc/public/api/document/a00022741en_us) |
 | `TANDEM` | TNS, TNS/X | nothing | ◐ | ◐ | ✘ | ✘ | ✔ TNS/X: the same; ✘ TNS |
@@ -701,9 +701,11 @@ The MQOD and MQPMO which `MQOPEN`, `MQPUT` and `MQPUT1` of IBM MQ get need no pl
 - Projects and the desktop application offer the dialects with record layouts, and all
   dialects and versions for strict mode.
 
-Programs are executed by the rules of IBM, Micro Focus, GnuCOBOL or the COBOL 85 standard only, see
-[below](execution.md#executing-programs). For Micro Focus 60 of the 63 rules are known. Programs which depend on
-the others are refused, and a rule file can [add them](../../execution/semantic-rules.md#run-time-rules).
+Programs are executed by the rules of IBM, Micro Focus, Hitachi COBOL2002, GnuCOBOL or the COBOL 85 standard only,
+see [below](execution.md#executing-programs). For Micro Focus 60 of the 63 rules are known. Programs which depend on
+the others are refused, and a rule file can [add them](../../execution/semantic-rules.md#run-time-rules). Hitachi
+COBOL2002 has the rules of [run-time rules](../../execution/semantic-rules.md#hitachi-cobol2002) and refuses by name
+where a rule has no value; a program with a file is refused until its file rules have values.
 
 ### Numeric literals as arguments of CALL
 
@@ -735,7 +737,7 @@ They are compared with the parameter only where it is known how they are passed:
 
 ### Constants as arguments of CALL in COBOL2002
 
-Hitachi COBOL2002 takes constants `BY CONTENT` and `BY VALUE`, and none `BY REFERENCE`. Cobaltite checks them by the manual and passes them as the table below says. Hitachi programs are not executed yet, because it is not known how Hitachi executes programs (`HITACHI-run.toml`).
+Hitachi COBOL2002 takes constants `BY CONTENT` and `BY VALUE`, and none `BY REFERENCE`. Cobaltite checks them by the manual and passes them as the table below says. Hitachi programs execute for the rules which have values; a program with a file is refused until its file rules have values. `NULL BY VALUE` is still not executed, as Hitachi has no rule for `run.by-value`.
 
 - Refused, with 25.4.5 syntax rule 1 as the reason: any constant `BY REFERENCE` or without a phrase; a numeric constant with a decimal point or more than 9 digits; figurative constants other than `ZERO` and `NULL`; other constants, such as national ones; and `NULL` other than `BY VALUE`.
 - `BY CONTENT`, the parameter is compared with what is passed: 4 bytes in binary, `COMP-2`, or as many bytes as the alphanumeric constant has.

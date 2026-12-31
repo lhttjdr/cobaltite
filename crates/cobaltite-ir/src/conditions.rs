@@ -1110,7 +1110,13 @@ impl Reader<'_, '_> {
             }
             // The NOT is a logical one: what comes after an AND or OR takes over the operator without it, and before a
             // parenthesis it negates all in there (run.abbreviated-not).
-            if negated && self.lowerer.rules.negates_relations && !o.is_simple {
+            let is_logical = match self.lowerer.rules.negates_relations {
+                cobaltite_rules::AbbreviatedNot::BeforeAnyOperator => false,
+                cobaltite_rules::AbbreviatedNot::BeforeSimpleOperators => true,
+                // 3021-3-605-60, pp. 455, 456 and 564 (item 4): NOT belongs to >= and <=, and is logical before <>.
+                cobaltite_rules::AbbreviatedNot::BeforeAnyButUnequal => o.relation == Relation::NotEqual,
+            };
+            if negated && is_logical && !o.is_simple {
                 let opens = matches!(self.items.peek(), Some(Item::Open(_)));
                 self.relation = Some(if opens { o.relation } else { inverse });
                 let c = self.object(written, stated, opened, abbreviated)?;

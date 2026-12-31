@@ -10,7 +10,8 @@
 
 - IBM 和 Micro Focus 的规则来自其手册；GnuCOBOL 的规则是 cobc 3.2 在默认配置下的行为。关于标准，参见[上文](README.md#方言和版本)的 ¹¹。
 - `--dialect RM` 有 RM/COBOL 的存储规则，以及 63 条执行规则中取自其手册的 36 条（[RM-run.toml](../../../../crates/cobaltite-rules/rules/RM-run.toml)）；其余规则（如中间结果保留多少位）手册未说明，因此其程序仍会被拒绝，并给出这些规则的名称。
-- `--dialect HITACHI` 和 `--dialect FUJITSU` 各有一条取自其手册的执行规则 `run.communication`（[HITACHI-run.toml](../../../../crates/cobaltite-rules/rules/HITACHI-run.toml)、[FUJITSU-run.toml](../../../../crates/cobaltite-rules/rules/FUJITSU-run.toml)）：两者都没有标准的通信模块。Hitachi 的 `CD`、`SEND` 和 `RECEIVE` 属于 OpenTP1，其中只执行 `CALL` 接口（[input.md](../../using/input/README.md#opentp1)），不执行这些语句。其余规则尚不清楚，因此其程序仍会被拒绝，并给出这些规则的名称。
+- `--dialect HITACHI` 有取自其手册和手册所引用的标准的执行规则（[HITACHI-run.toml](../../../../crates/cobaltite-rules/rules/HITACHI-run.toml)、[HITACHI.toml](../../../../crates/cobaltite-rules/rules/HITACHI.toml)）：程序按有值的规则执行；文件尚未支持，带文件的程序在文件规则有值之前被拒绝；依赖没有值的规则的内容会带名称和页码被拒绝。`run.communication` 为 `"none"`：Hitachi 的 `CD`、`SEND` 和 `RECEIVE` 属于 OpenTP1，其中只执行 `CALL` 接口（[input.md](../../using/input/README.md#opentp1)），不执行这些语句。
+- `--dialect FUJITSU` 只有取自其手册的 `run.communication`（[FUJITSU-run.toml](../../../../crates/cobaltite-rules/rules/FUJITSU-run.toml)）：它没有标准的通信模块。其余规则尚不清楚，因此其程序仍会被拒绝，并给出这些规则的名称。
 
 IBM 与 GnuCOBOL 的不同之处列于 [run.rs](../../../../crates/cobaltite-rules/src/run.rs)。无效的数字和越界的下标对两者都会使程序出错终止，`USING` 或 `GIVING` 的文件无法读取或写入时也是如此，除非有针对该文件的 `USE` 过程（GnuCOBOL 除外，见 [sort-files.md](../../using/sort-files.md)）。只有在文件无法打开时，GnuCOBOL 才会将其略去，并在 `SORT-RETURN` 中放入 16。
 
@@ -272,9 +273,9 @@ IBM 与 GnuCOBOL 的不同之处列于 [run.rs](../../../../crates/cobaltite-rul
 
 ### 其他方言的国家字符和 DBCS 数据项
 
-NetCOBOL 和 COBOL2002 的手册说明了国家字符数据项采用哪种编码：由编译选项在 Shift_JIS 和 UTF-16（NetCOBOL 还有 UTF-32）之间选择，所以程序本身并不表明这一点。Cobaltite 不执行其中任何一种：`cobaltite run` 整体拒绝 NetCOBOL 和 COBOL2002 的程序（`FUJITSU-run.toml`、`HITACHI-run.toml`），而 ACUCOBOL-GT、RM/COBOL 和 1985 年的标准没有国家字符数据项。查找记录见 [evidence.md](../../evidence/README.md#national-items-of-other-dialects)。
+NetCOBOL 和 COBOL2002 的手册说明了国家字符数据项采用哪种编码：由编译选项在 Shift_JIS 和 UTF-16（NetCOBOL 还有 UTF-32）之间选择，所以程序本身并不表明这一点。Cobaltite 不执行这些国家字符数据项：`cobaltite run` 整体拒绝 NetCOBOL 的程序（`FUJITSU-run.toml`），COBOL2002 的程序按其规则执行，但其国家字符数据项仍在该数据项处被拒绝（`-UniObjGen`），而 ACUCOBOL-GT、RM/COBOL 和 1985 年的标准没有国家字符数据项。查找记录见 [evidence.md](../../evidence/README.md#national-items-of-other-dialects)。
 
-当这些方言的程序因为规则文件补全了执行程序的规则而走到其国家字符或 DBCS 数据项时，拒绝信息会说出缺少该方言的哪条规则（`crates/cobaltite-ir/src/national.rs`，测试在 `crates/cobaltite-interp/tests/national.rs`）：
+当程序走到其国家字符或 DBCS 数据项时——COBOL2002 按自己的规则，其他方言在规则文件补全了执行程序的规则后——拒绝信息会说出缺少该方言的哪条规则（`crates/cobaltite-ir/src/national.rs`，测试在 `crates/cobaltite-interp/tests/national.rs`）：
 
 - NetCOBOL：`ENCODING` 子句或选项 `ENCODE`，以及其默认值所依赖的平台；Cobaltite 的规则两者都没有。
 - COBOL2002：选项 `-UniObjGen`（以及 `-UniEndian`）；不指定时只有一个示例说明国家字符空格。

@@ -75,7 +75,7 @@
 | | 13（`FUJITSU:13`） | 用户指南 ⁹ | ◐ | ◐ | ◐ | – | ◐ [用户指南](https://resources.global.fujitsu/software/manual/b1wd-3698/01z000/b1wd-3698-01z0.pdf)和[发布信息](https://resources.global.fujitsu/software/manual/b1wd-3695/01z000/b1wd-3695-01z0.pdf)（B1WD-3695-01Z0），其中列出 V13 新增的内容；没有 V13 的 COBOL文法書，它只能在产品中阅读（[evidence.md](../../evidence/README.md#browser-search-t0435)）；[V13.0.0 Linux(64) ソフトウェア説明書](https://resources.global.fujitsu/software/manual/j2ul-s566/01z000/j2ul-s566-01z0.pdf)（J2UL-S566-01Z0）3.1 说明它（cobrxl.pdf）只在产品 CD-ROM 中（[evidence.md](../../evidence/README.md#netcobol-acu-hitachi-t0009)） |
 | NetCOBOL for .NET | | 个别子句 | ✘ | ✘ | ✘ | – | ✘ |
 | **Hitachi** | | | | | | | |
-| COBOL2002、`HITACHI`、`HITACHI64` | 未记录 ⁹ | 手册、拡張仕様編 04-70 的语法图 | ✔ | ✘ | ✔ | – | ◐ 仅扩展部分：[04-70](https://itpfdoc.hitachi.co.jp/manuals/3021/3021360560/H0360560.PDF)、[01-02 至 03-05](https://itpfdoc.hitachi.co.jp/manuals/3020/30203D45Q0/B03D45Q0.PDF)；日文的变更履历（[evidence.md](../../evidence/README.md#versions-and-iso-t0015)） |
+| COBOL2002、`HITACHI`、`HITACHI64` | 未记录 ⁹ | 手册、拡張仕様編 04-70 的语法图 | ✔ | ✘ | ✔ | – | ◐ 仅扩展部分：[04-70](https://itpfdoc.hitachi.co.jp/manuals/3021/3021360560/H0360560.PDF)、[01-02 至 03-05](https://itpfdoc.hitachi.co.jp/manuals/3020/30203D45Q0/B03D45Q0.PDF)；日文的变更履历（[evidence.md](../../evidence/README.md#versions-and-iso-t0015)）；按给出的值执行程序，文件尚未支持 |
 | **HP** | | | | | | | |
 | NonStop COBOL | TNS/E | 手册 | ✔ | ✔ | ✘ | ✘ | ✔ [手册](https://support.hpe.com/hpesc/public/api/document/a00022741en_us) |
 | `TANDEM` | TNS、TNS/X | 无 | ◐ | ◐ | ✘ | ✘ | ✔ TNS/X：同一手册；✘ TNS |
@@ -535,7 +535,7 @@ GnuCOBOL 是自由软件，可以与之比较，也可以使用其选项 `-std=i
 - 名称、控制流和数据使用对所有方言都会求出。
 - 项目和桌面应用程序提供有记录布局的方言供选择，严格模式则提供所有方言和版本。
 
-程序只按 IBM、Micro Focus、GnuCOBOL 或 COBOL 85 标准的规则执行，参见[下文](execution.md#执行程序)。对 Micro Focus，63 条规则中已知 60 条。依赖其余规则的程序会被拒绝（报错），规则文件可以[补充这些规则](../../execution/semantic-rules.md#运行时规则)。
+程序只按 IBM、Micro Focus、Hitachi COBOL2002、GnuCOBOL 或 COBOL 85 标准的规则执行，参见[下文](execution.md#执行程序)。对 Micro Focus，63 条规则中已知 60 条。依赖其余规则的程序会被拒绝（报错），规则文件可以[补充这些规则](../../execution/semantic-rules.md#运行时规则)。Hitachi COBOL2002 有[运行时规则](../../execution/semantic-rules.md#hitachi-cobol2002)中的规则，规则没有值时按名称拒绝；带文件的程序在文件规则有值之前被拒绝。
 
 ### 作为 CALL 实参的数值字面量
 
@@ -569,7 +569,7 @@ GnuCOBOL 是自由软件，可以与之比较，也可以使用其选项 `-std=i
 
 ### COBOL2002 中作为 CALL 实参的常量
 
-日立 COBOL2002 在 `BY CONTENT` 和 `BY VALUE` 中接受常量，在 `BY REFERENCE` 中不接受。Cobaltite 按手册检查它们，并按下表传递。日立的程序目前还不执行，因为不知道日立如何执行程序（`HITACHI-run.toml`）。
+日立 COBOL2002 在 `BY CONTENT` 和 `BY VALUE` 中接受常量，在 `BY REFERENCE` 中不接受。Cobaltite 按手册检查它们，并按下表传递。日立的程序按已有值的规则执行；带文件的程序在文件规则有值之前被拒绝。`NULL BY VALUE` 仍不执行，因为日立没有 `run.by-value` 的规则。
 
 - 以 25.4.5 语法规则 1 为理由拒绝：`BY REFERENCE` 或不带短语的任何常量；带小数点或超过 9 位的数值常量；`ZERO` 和 `NULL` 以外的表意常量；其他常量，例如国家常量；以及 `BY VALUE` 以外的 `NULL`。
 - `BY CONTENT` 时，形参与所传递的内容比较：4 字节的二进制数、`COMP-2`，或与字母数字常量等长的字节。

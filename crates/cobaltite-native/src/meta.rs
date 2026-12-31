@@ -154,6 +154,9 @@ pub struct ProgramMeta {
     pub configuration_edition: cobaltite_runtime::configuration::Edition,
     /// DECIMAL-POINT IS COMMA.
     pub comma_is_point: bool,
+    /// See `Program::first_value_untold` in cobaltite-ir.
+    #[serde(default)]
+    pub first_value_untold: bool,
     /// See `Program::unused_half` in cobaltite-ir.
     pub unused_half: cobaltite_runtime::UnusedHalf,
     /// Its data and literals are EBCDIC, as `cobaltite_ir::Program::ebcdic`.

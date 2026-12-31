@@ -225,10 +225,20 @@ const NO_PLATFORM: Status = *b"!P";
 /// Not a status either: OPEN of a file whose name is only spaces, where the statuses are not
 /// those of GnuCOBOL. cobc 3.2 gives 31 then, for any file and mode.
 const NO_NAME: Status = *b"!N";
+/// Not a status either: OPEN of a file whose name as written is empty, which ends at the first
+/// space or X'00' (3021-3-602-50, p. 124).
+const EMPTY_NAME: Status = *b"!A";
 
-/// What OPEN gives for a file whose name is only spaces, before it looks at anything else.
+/// What OPEN gives for a file whose name is only spaces, or whose name as written is empty, before it looks at
+/// anything else.
 pub fn without_name(rules: &FileRules) -> Status {
-    if rules.has_gnucobol_statuses { *b"31" } else { NO_NAME }
+    if rules.names_as_written {
+        EMPTY_NAME
+    } else if rules.has_gnucobol_statuses {
+        *b"31"
+    } else {
+        NO_NAME
+    }
 }
 
 /// What the compiler does is not known for that "status", which is none: the program has to end.
@@ -244,6 +254,7 @@ pub fn not_known(status: Status) -> Option<&'static str> {
              `rules = [...]` in cobaltite.toml",
         ),
         NO_NAME => Some("as its name is only spaces, and it is not known what the compiler does then"),
+        EMPTY_NAME => Some("as its name is empty: it ends at the first space or X'00' (3021-3-602-50, p. 124)"),
         _ => None,
     }
 }
@@ -476,6 +487,9 @@ pub struct FileRules {
     /// such lines are neither read nor written: the program ends, as not known.
     #[serde(default)]
     pub windows: Option<bool>,
+    /// The name as written, cut at the first space or X'00' (`Mapping::AsWritten`, 3021-3-602-50, pp. 124 and 129).
+    #[serde(default)]
+    pub names_as_written: bool,
 }
 
 /// A file of a program.
@@ -2814,7 +2828,7 @@ mod tests {
         let bytes_of = |c: char| cobaltite_core::util::encode_with(&c.to_string(), Some("Shift_JIS")).ok();
         let shown = |b: &[u8]| cobaltite_core::util::decode_strict_with(b, Some("Shift_JIS")).unwrap_or_else(|_| format!("{b:X?}"));
         let policy = cobaltite_rules::unspecified::Policy::default();
-        let names = SystemNames { starts: &starts, bytes_of: &bytes_of, shown: &shown, policy: &policy };
+        let names = SystemNames { starts: &starts, bytes_of: &bytes_of, shown: &shown, policy: &policy, whose: "the file F" };
         let plain = crate::configuration::Configuration::default();
         let mapper = crate::configuration::Configuration { mapper: true, ..Default::default() };
         let values = |all: Vec<(Vec<u8>, Vec<u8>)>| move |n: &[u8]| all.iter().find(|(k, _)| k == n).map(|(_, v)| v.clone());
@@ -2871,7 +2885,7 @@ mod tests {
         let bytes_of = |c: char| cobaltite_core::util::encode_with(&c.to_string(), Some("ISO-2022-JP")).ok();
         let shown = |b: &[u8]| cobaltite_core::util::decode_strict_with(b, Some("ISO-2022-JP")).unwrap_or_else(|_| format!("{b:X?}"));
         let policy = cobaltite_rules::unspecified::Policy::default();
-        let names = SystemNames { starts: &starts, bytes_of: &bytes_of, shown: &shown, policy: &policy };
+        let names = SystemNames { starts: &starts, bytes_of: &bytes_of, shown: &shown, policy: &policy, whose: "the file F" };
         let values = |all: Vec<(Vec<u8>, Vec<u8>)>| move |n: &[u8]| all.iter().find(|(k, _)| k == n).map(|(_, v)| v.clone());
         let mapping = Mapping::MicroFocus { external: true, windows: Some(false), item: false, version: MappingVersion::EveryElement, subpaths: false };
         let plain = crate::configuration::Configuration::default();
@@ -3068,7 +3082,7 @@ mod tests {
         let readable_of = |files: &'static [&'static str]| move |p: &Path| files.iter().any(|f| Path::new(f) == p);
         let on = |name: &str, external: bool, version: MappingVersion, env: Env, files: &'static [&'static str], c: &crate::configuration::Configuration| {
             let mapping = Mapping::MicroFocus { external, windows: Some(false), item: false, version, subpaths: false };
-            assigned_path_in(name, mapping, &in_env(env), c, &|ch: char| ch.to_string(), &|_: &Path| None, &readable_of(files), &Search { searched: true, present: &readable_of(files) })
+            assigned_path_in(name, mapping, &in_env(env), c, &|ch: char| ch.to_string(), &|_: &Path| None, &readable_of(files), &Search { searched: true, present: &readable_of(files) }, "the file F")
         };
         let at = |name: &str, env: Env| on(name, false, V::Cobol32, env, &[], &c);
         let ok = |p: &str| -> Result<PathBuf, Unlocated> { Ok(p.into()) };
@@ -3136,7 +3150,7 @@ mod tests {
         // UNIX only.
         let elsewhere = |windows| {
             let mapping = Mapping::MicroFocus { external: false, windows, item: false, version: V::Cobol32, subpaths: false };
-            assigned_path_in("f", mapping, &in_env(&[]), &c, &|ch: char| ch.to_string(), &|_: &Path| None, &|_: &Path| false, &Search { searched: true, present: &|_: &Path| false })
+            assigned_path_in("f", mapping, &in_env(&[]), &c, &|ch: char| ch.to_string(), &|_: &Path| None, &|_: &Path| false, &Search { searched: true, present: &|_: &Path| false }, "the file F")
         };
         refused(elsewhere(Some(true)), "that of UNIX");
         refused(elsewhere(None), cobaltite_rules::Platform::HOW_TO_SET);
@@ -3150,6 +3164,35 @@ mod tests {
         assert_eq!(ten("dir/f", &[("dd_dir", "d")]), ok("d/f"));
         refused(ten("dir/f", &[("dd_dir", "a:b")]), "name the product, as MF:COBOL-3.2 or MF:OC-4.1");
         refused(ten("$x", &[]), "name the product, as MF:COBOL-3.2 or MF:OC-4.1");
+    }
+
+    /// A name as written is cut at the first space or X'00', and an empty name stops at OPEN with EMPTY_NAME; the standard
+    /// files stdin, stdout and stderr are refused with the word, and no environment variable is read (3021-3-602-50,
+    /// pp. 124, 125 and 129).
+    #[test]
+    fn names_as_written_3021_3_602_50_p_124() {
+        assert_eq!(name_as_written(b"f.dat rest"), b"f.dat");
+        assert_eq!(name_as_written(b"f.dat\0rest"), b"f.dat");
+        assert_eq!(name_as_written(b" e.dat"), b"");
+        let hitachi = FileRules { names_as_written: true, ..Default::default() };
+        assert_eq!(without_name(&hitachi), EMPTY_NAME);
+        assert_eq!(not_known(EMPTY_NAME), Some("as its name is empty: it ends at the first space or X'00' (3021-3-602-50, p. 124)"));
+        assert_eq!(without_name(&FileRules { has_gnucobol_statuses: true, ..Default::default() }), *b"31");
+        assert_eq!(without_name(&FileRules::default()), NO_NAME);
+        let c = crate::configuration::Configuration::default();
+        let env = |name: &str| (name == "DD_f.dat").then(|| std::ffi::OsString::from("/elsewhere"));
+        let at = |name: &str| {
+            assigned_path_in(name, Mapping::AsWritten, &env, &c, &|ch: char| ch.to_string(), &|_: &std::path::Path| None, &|_: &std::path::Path| false, &Search { searched: true, present: &|_: &std::path::Path| false }, "the file F")
+        };
+        assert_eq!(at("f.dat rest"), Ok("f.dat".into()));
+        assert_eq!(at("f.dat\0rest"), Ok("f.dat".into()));
+        assert_eq!(at(" e.dat"), Ok(std::path::PathBuf::new()));
+        assert_eq!(at("STDOUT"), Ok("STDOUT".into()));
+        assert_eq!(at("./stdout"), Ok("./stdout".into()));
+        for word in ["stdin", "stdout", "stderr"] {
+            let expected = format!("not supported: the file F is assigned to {word}, which is a standard file of the process (3021-3-602-50, p. 125) and not done yet");
+            assert_eq!(at(word), Err(Unlocated::Refused(expected)), "{word}");
+        }
     }
 
     /// Device names of Micro Focus (device_name_detection, HRRTRHRTCF1S; デバイス名の割り当て, BKFHFHNAMES011; Table
@@ -3487,6 +3530,15 @@ pub enum Mapping {
     /// Focus has, see [`MappingVersion`]. `subpaths`: the program is compiled with DIALECT"ACU", so that a name with
     /// a sub-path is looked for in the locations of COBDATA too (HRENRHENVV01), see [`with_cobdata`].
     MicroFocus { external: bool, windows: Option<bool>, item: bool, version: MappingVersion, subpaths: bool },
+    /// The name as written, cut at the first space or X'00' (3021-3-602-50, pp. 124 and 129), which is the path:
+    /// no environment variable is read.
+    AsWritten,
+}
+
+/// A name as written, cut at the first X'20' or X'00' (3021-3-602-50, pp. 124 and 129).
+pub fn name_as_written(name: &[u8]) -> &[u8] {
+    let end = name.iter().position(|&b| b == b' ' || b == 0).unwrap_or(name.len());
+    &name[..end]
 }
 
 /// Why a file cannot be found: the status of OPEN, or what is not supported.
@@ -3647,7 +3699,7 @@ pub fn assigned_path(
     let read = |p: &std::path::Path| std::fs::read_to_string(p).ok();
     let readable = |p: &std::path::Path| std::fs::File::open(p).is_ok();
     let search = Search { searched: true, present: &is_present };
-    assigned_path_in(assigned, mapping, &value, &crate::configuration::current(), &|ch: char| ch.to_string(), &read, &readable, &search)
+    assigned_path_in(assigned, mapping, &value, &crate::configuration::current(), &|ch: char| ch.to_string(), &read, &readable, &search, "the file")
 }
 
 /// Whether a file is at `path` as the search of a path list sees it: only "file not found" moves on to the next path
@@ -3687,6 +3739,8 @@ pub struct SystemNames<'a> {
     pub shown: &'a dyn Fn(&[u8]) -> String,
     /// The policy for behaviour no manual settles of the program which opens the file (UFI015).
     pub policy: &'a cobaltite_rules::unspecified::Policy,
+    /// What the name is the name of, for the refusal of the standard files: `the file F`.
+    pub whose: &'a str,
 }
 
 /// [`assigned_path`] for a name of the bytes which the system has, as a program gives them: on UNIX the bytes of the
@@ -3732,7 +3786,7 @@ fn assigned_os_path_on(
     let present = |p: &std::path::Path| os(p).is_some_and(|p| is_present(&current_folder::at(&p)));
     let search = Search { searched, present: &present };
     let configured = |ch: char| (names.bytes_of)(ch).map_or_else(|| ch.to_string(), |b| text(&b));
-    match assigned_path_in(&text(assigned), mapping, &found, c, &configured, &read, &readable, &search) {
+    match assigned_path_in(&text(assigned), mapping, &found, c, &configured, &read, &readable, &search, names.whose) {
         // A character of ISO-2022-JP can have the byte X'2F' (渥 is ESC $ B 0/ ESC ( B, WHATWG Encoding Standard 12.2.1),
         // which the mapping takes as part of the character but UNIX as the separator of folders: the name would be
         // another file. No page tells how such a name is given to UNIX: the point UFI015, decided with the policy of the
@@ -3835,14 +3889,29 @@ fn assigned_path_in(
     read: &dyn Fn(&std::path::Path) -> Option<String>,
     readable: &dyn Fn(&std::path::Path) -> bool,
     search: &Search,
+    whose: &str,
 ) -> Result<std::path::PathBuf, Unlocated> {
     let found = |name: &str| value(name).filter(|v| !v.is_empty());
+    if mapping == Mapping::AsWritten {
+        // The name ends at the first space or X'00' (3021-3-602-50, pp. 124 and 129); no environment variable is read.
+        let cut = &assigned[..assigned.find([' ', '\0']).unwrap_or(assigned.len())];
+        if cut.is_empty() {
+            return Ok(std::path::PathBuf::new());
+        }
+        if matches!(cut, "stdin" | "stdout" | "stderr") {
+            return Err(Unlocated::Refused(format!(
+                "not supported: {whose} is assigned to {cut}, which is a standard file of the process (3021-3-602-50, p. 125) and not done yet"
+            )));
+        }
+        return Ok(cut.into());
+    }
     let allocated = match mapping {
         Mapping::MicroFocus { external, windows, item, version, subpaths } => {
             return micro_focus_path_on(assigned, external, windows, item, version, subpaths, c, configured, &found, read, readable, search)
         },
         Mapping::ByName => None,
         Mapping::Allocated(kind) => Some(kind),
+        Mapping::AsWritten => unreachable!("handled above"),
     };
     let is_name = !assigned.is_empty() && !assigned.contains(['/', '\\', '=', '\0']);
     if !is_name {

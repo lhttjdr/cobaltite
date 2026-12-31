@@ -23,7 +23,7 @@ fn lowered(dialect: Dialect, data: &str, procedure: &str) -> Result<Vec<cobaltit
     let results = parser.parse_string(&source);
     assert!(results.valid, "{:?}\n{source}", results.errors);
     // The rules of GnuCOBOL for executing programs where the dialect has none, so that the program comes to its data:
-    // otherwise COBOL2002 is refused as a whole (HITACHI-run.toml).
+    // otherwise those of NetCOBOL and RM/COBOL are refused as a whole (FUJITSU-run.toml, RM-run.toml).
     let mut rules = (*Rules::of(dialect)).clone();
     rules.run = rules.run.or(&Rules::of(Dialect::GnuCobol).run);
     let options = cobaltite_semantics::Options { rules: rules.into(), ..cobaltite_semantics::Options::of(dialect) };

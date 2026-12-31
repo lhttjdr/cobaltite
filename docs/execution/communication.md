@@ -14,7 +14,7 @@ Hitachi and Fujitsu do not have the communication module either: `run.communicat
 
 - Hitachi: `CD`, `SEND`, `RECEIVE`, `ENABLE` and `DISABLE`, with `COMMIT` and `ROLLBACK`, are the data communication function, whose meaning OpenTP1 defines; the compiler only parses them (COBOL2002 言語 拡張仕様編 3021-3-605-60, chapter 8). In OpenTP1 they are the DML, after CODASYL COBOL 1981, with TP1/Server Base only (OpenTP1 V7 プログラム作成リファレンス COBOL 言語編 3000-3-D55-A0, chapter 3, p. 419). The DML is not executed yet.
 - Fujitsu: the ten modules of NetCOBOL have none for communication (NetCOBOL V11.1 Language Reference B1WD-3304-05ENZ0, chapter 2).
-- The other rules for executing programs of these dialects are not known, so `cobaltite run` still refuses their programs as a whole, naming the missing rules.
+- Hitachi COBOL2002 programs execute by the rules of `HITACHI-run.toml`, so a `CD` is refused with `this compiler does not have the communication module of COBOL 85, by the rule run.communication`; Fujitsu has no rules for executing programs, so `cobaltite run` still refuses its programs as a whole, naming the missing rules.
 
 Micro Focus has the module up to level 12 (`--dialect MF:LEVEL-12` and lower, or `syntax = "MF:LEVEL-12"` in the rules):
 

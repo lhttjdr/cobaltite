@@ -265,6 +265,7 @@ pub unsafe extern "C" fn cbl_start(meta: *const u8, length: usize) -> *mut Ctx {
     // [GC] What `.` and `,` are in characters which are moved to a number.
     cobaltite_runtime::set_commas(meta.programs.iter().map(|p| p.comma_is_point).collect());
     cobaltite_runtime::set_signs_of_zero(meta.programs.iter().map(|p| p.rules.sign_of_zero).collect());
+    cobaltite_runtime::set_first_value_untold(meta.programs.iter().map(|p| p.first_value_untold).collect());
     // [MF] What reading an item of COMP"UNPACKED" with other bytes says (UDI016), as `cobaltite run` decides it.
     cobaltite_runtime::set_unspecified(meta.programs.iter().map(|p| p.unspecified.clone()).collect());
     // [MF] The digits of characters.
@@ -1892,7 +1893,7 @@ impl Ctx {
         let bytes_of = |c: char| cobaltite_core::util::encode_with(&c.to_string(), system).ok();
         let shown = |b: &[u8]| self.shown_os_name(b);
         let policy = &self.meta.programs[self.running()].unspecified;
-        let names = files::SystemNames { starts: &starts, bytes_of: &bytes_of, shown: &shown, policy };
+        let names = files::SystemNames { starts: &starts, bytes_of: &bytes_of, shown: &shown, policy, whose };
         let located = files::assigned_os_path(&cobaltite_runtime::outside::os_name(bytes, &name), mapping, &value, &names, creating);
         if let Some(why) = refused.into_inner() {
             self.fail(&why);
@@ -1995,7 +1996,12 @@ impl Ctx {
         let name = cobaltite_runtime::charset::to_ascii_bytes(name);
         let if_blank = self.meta.files[file as usize].if_blank.as_deref().map(|b| cobaltite_runtime::charset::to_ascii_bytes(b).to_vec());
         let name = cobaltite_runtime::outside::named_or(&name, if_blank.as_deref());
-        let name = cobaltite_runtime::outside::trimmed_name(name).to_vec();
+        let cut = if self.meta.files[file as usize].mapping == files::Mapping::AsWritten {
+            files::name_as_written(name)
+        } else {
+            cobaltite_runtime::outside::trimmed_name(name)
+        };
+        let name = cut.to_vec();
         let characters = self.decoded_name(&name, |c| format!("the name to which the file {} is assigned", c.meta.files[file as usize].name));
         (name, characters)
     }
