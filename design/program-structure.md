@@ -123,7 +123,7 @@ The words of these do not count:
 
 ## A header behind the program name
 
-**A header which stands behind `PROGRAM-ID. A.` is a header, on the same line or on the next one in area B, as in free format; what else stands there is a comment, and a comment which has swallowed a header is told.** For every dialect which runs. Not yet in the code; the rows are STR-371 to STR-410.
+**A header which stands behind `PROGRAM-ID. A.` is a header, on the same line or on the next one in area B, as in free format; what else stands there is a comment, and a comment which has swallowed a header is told.** For every dialect which runs. Not yet in the code; the rows are STR-371 to STR-416.
 
 Pages:
 
@@ -165,7 +165,7 @@ private def headerAfterProgramName =
 end
 ```
 
-- `headerBehindName` is a native rule of `base.rs`, which takes nothing: in fixed and variable format, whether the next word of the program stands behind column 11 and begins a header by the two rules above. In area A it says no, as nothing is a comment there. In free format it says no too: `programIdComment` has its own rule there, which stays.
+- `headerBehindName` is a native rule of `base.rs`, which takes nothing: in every format but free, whether the next word of the program stands behind column 11 and begins a header by the two rules above. In area A it says no, as nothing is a comment there. In free format it says no too: `programIdComment` has its own rule there, which stays.
 - **`hasNoProgramIdComment`, native too, takes nothing and is true unless PROGID-COMMENT is on.** With it on, the words stay a comment (STR-387). `%only(PROGIDCOMMENT)` and `%except` cannot decide this: the parser takes marked syntax in every dialect, and the marks are looked at when the parse is over (head of `dialects.rs`; only words which the source declares as names stop it). So the parse is told: `Parse::with_comments(Comments)`, beside `with_placeholders`, set in both places which build a parse, `cobaltite-parser/src/parser.rs` and `cobaltite-backend/src/parser.rs`, from `Dialect::comments(source)`: `with_directives` of the source, as `Dialect::names` does it, and then `behind_program_name` is `word_directives.progid_comment`. Both are false without a dialect. `Kept` has it too and `keeping` compares it, or an edit of `$SET` in the editor would keep the old tree.
 - The rule is asked at both places of the comment, behind the period and before it. `PROGRAM-ID. A` without a period and then a header runs too (STR-372), as the period can be left out (`paragraphPeriod`).
 - A header further back in the comment, `PROGRAM-ID. A. THIS PROGRAM. PROCEDURE DIVISION.`, does not end it: only what stands directly behind the name is looked at. It is told, see below.
@@ -189,7 +189,7 @@ takes nothing, as `omittedDataDivision` and its like. `words()` gets the ending 
 
 ### Where a comment-entry ends
 
-In fixed and variable format, by the page of each dialect; in free format at the end of its line, as today.
+In fixed, variable and TANDEM format by the page of each dialect. In free format there is no area A: the entry ends with its line, in every dialect (HRLHLHPDFX01; cobc 3.2 with `-free`). What the columns are says "By source format" below.
 
 | The comment-entry ends | Who | Pages |
 | --- | --- | --- |
@@ -207,21 +207,52 @@ In fixed and variable format, by the page of each dialect; in free format at the
 - The parse is told by `Parse::with_comments(Comments { behind_program_name, in_area_a })`, which takes the place of the one bool named above. `Dialect::comments` sets `in_area_a` for the last two rows of the table: `word_directives.osvs || word_directives.dosvs`, or a name of these dialects. In `Dialect::comments` each name is written out, so that a new dialect gets its row only with its page.
 - With the list as it is today, `PROGRAM-ID. A. AUTHOR. ME.` with `WORKING-STORAGE SECTION.` on the next line, which runs, would be one comment. That is why the end is by area and not by more words.
 
-**Text in area A which is no header is refused with its reason, by every command.** The tail of `metadata` in `Cobol.kg` skips today to the next header without a mark. It becomes
+**Text behind a comment-entry which is no header is refused with its reason, by every command.** The tail of `metadata` in `Cobol.kg` skips today to the next header without a mark. It becomes
 
 ```
-[(%not (anyPart | copyStatement | replaceStatement)) textInAreaA]
-private def anyPart = ( paragraphStart | sectionStart | divisionStart | typeBodyStart | PROGRAM-ID | eof ) end
-def textInAreaA = --> (%at anyPart) end
+[(%not (anyPart | copyStatement | replaceStatement)) textBehindComment]
+private def anyPart = (%not lowerLevel) ( paragraphStart | sectionStart | divisionStart | typeBodyStart | PROGRAM-ID | eof ) end
+def textBehindComment = --> (%at anyPart) end
 ```
 
-so the parse goes on behind it and the tree has the node `textInAreaA`. `cobaltite-semantics` gives for each one an issue, `Certainty::Sure`, with the new ID `check.syntax.comment-in-area-a` (`SYNTAX_COMMENT_IN_AREA_A`) at its first word, in `source_units::check`; `collect_not_understood` leaves the node out, so it is told once. A `Sure` issue is refused by the lowering, and is a problem of check, lint and the editor; the ID goes into `TOLD` for `analyze`. The text, of `area_a_text(paragraph, dialect)`:
+so the parse goes on behind it and the tree has the node `textBehindComment`. `cobaltite-semantics` gives for each one an issue, `Certainty::Sure`, with the new ID `check.syntax.text-behind-comment` (`SYNTAX_TEXT_BEHIND_COMMENT`) at its first word, in `source_units::check`; `collect_not_understood` leaves the node out, so it is told once. A `Sure` issue is refused by the lowering, and is a problem of check, lint and the editor; the ID goes into `TOLD` for `analyze`. The text, of `text_behind_comment(paragraph, format, dialect)`:
 
 ```
 this line begins in area A, so it ends the comment-entry of AUTHOR, and it is no header (HRLHLHPDFX01); begin it in column 12, or make it a comment line with * in column 7
 ```
 
-The page is that of the dialect: `(HRLHLHPDFX01)`, `(Enterprise COBOL 6.4 Language Reference, p. 117)`, `(X3.23-1985, IV-43)`, `(RM/COBOL Language Reference 12, PDF p. 69)`; GnuCOBOL has none. Several lines up to the next header are one node and one message. COPY and REPLACE as whole statements there are done or told as missing, as everywhere; a line which begins with a level number is read as an item, and `END PROGRAM A.` ends the program: each has its own message.
+In free format, where the entry has ended with its line:
+
+```
+in free format the comment-entry of AUTHOR ends with its line, and this line is no header (HRLHLHPDFX01); write *> before it
+```
+
+In TANDEM format it is the first text with `column 6` and `column 1`. The words for free format are used where the first word of the text or the word AUTHOR stands in a line of free format, by their tags; else the columns are those of the format of the text.
+
+**Where the header of the statements is in that comment, the way out is another one**: `AUTHOR. ME. PROCEDURE DIVISION.` with `DISPLAY "RAN".` below, in free format, or with a paragraph in area A. If `lost_header` finds a header in the entry before the text, the end of both messages, from the semicolon on, is `; PROCEDURE DIVISION stands in that comment: begin it on a line of its own`, and for fixed, variable and TANDEM format `in area A`. The lost header is not told once more (STR-412).
+
+The page is that of the dialect: `(HRLHLHPDFX01)`, `(Enterprise COBOL 6.4 Language Reference, p. 117)`, `(X3.23-1985, IV-43)`, `(RM/COBOL Language Reference 12, PDF p. 69)`; GnuCOBOL has none. Several lines up to the next header are one node and one message. COPY and REPLACE as whole statements there are done or told as missing, as everywhere; `END PROGRAM A.` ends the program, with its own message.
+
+**A number is no item because it is a level number.** A division without its header begins with level 01, 77 or 78, so only these are parts there: `12 HIGH STREET, LONDON.` is text, and told as above (STR-413). `anyPart` starts with `(%not lowerLevel)`, a native rule which takes nothing and is true for a level number other than 01, 1, 77 and 78. A line as `1 MAIN STREET.` is still read as an item, and its message is that of the item.
+
+### By source format
+
+Each rule asks the format of the word which it looks at (`SourceFormat::for_token`), not that of the first word of the comment, as `commentEntry` and `programIdComment` do today: a directive can change the format in the middle. One function has the columns, `area_a(token) -> Option<RangeInclusive<i32>>` in `cobaltite-grammars/src/base.rs`:
+
+| Format | Area A | Header behind the program name | Comment behind it ends | Comment-entry of AUTHOR ends |
+| --- | --- | --- | --- | --- |
+| fixed, and no format given | 8 to 11 | on the same line, or behind column 11 | at a word in area A | by the table above |
+| variable | 8 to 11 | the same | the same | the same |
+| free | none | as today: a header, COPY, REPLACE, OPTIONS and END end the comment; it ends with its line | with its line | with its line |
+| TANDEM (NonStop, indicator in column 1; COBOL Manual for TNS/E and TNS/X, PDF p. 39, figure 1) | 2 to 5 | behind column 11; before that column nothing is a comment, as today | at a word up to column 11, as today | at a line in columns 2 to 5; at a header or one of the nine words up to column 10 too, as today |
+
+- **TANDEM keeps what runs**: a header in column 6 behind `AUTHOR. ME.` runs today, though area B begins there, and runs on. Only text in columns 2 to 5 is refused, by COBOL Manual for TNS/E and TNS/X, PDF p. 97: "area A of those lines contains space characters only".
+- **A line of free format behind an entry which began in fixed format ends it**, as each line there does: `>>SOURCE FORMAT IS FREE` or `$SET SOURCEFORMAT"FREE"` behind `AUTHOR. ME.` Today it goes on up to a word of the list in columns 1 to 10; a header further right is lost (STR-415). Text there is refused, with the words for free format; cobc 3.2 refuses it too.
+- **A line of fixed format behind an entry which began in free format** is not in the entry: that has ended with its line. Text there, also in area B, is refused, as today, with `in free format the comment-entry of AUTHOR ends with its line`: as the word AUTHOR stands in free format (STR-415).
+- **The formats which are not read stay refused** before all this: SOURCEFORMAT"TERMINAL", "CRT", "XOPEN" and the others (HRCDRHCDIR63).
+- In free format the form of a header is not asked, and its division is not looked for later: `PROGRAM-ID. A. DATA DIVISION. SEE THE BOOK.` is refused there today, and stays so.
+- `lost_header` works in each format; its way out names area A only where there is one: `begin it on a line of its own` in free format, `in area A, columns 2 to 5` in TANDEM format.
+- A copybook can have a format of its own; its words have their own tags, so the same holds.
 
 ### What is told
 
@@ -260,7 +291,7 @@ Runs now, or gives another result:
 | --- | --- | --- |
 | 1. A header of a section of the Data Division behind the program name, whose entries were read as WORKING-STORAGE and are none for that section: LINKAGE, used without `USING`; FILE, REPORT and COMMUNICATION with entries without FD, RD and CD; SCREEN where the dialect has none here, and with Micro Focus and GnuCOBOL `DISPLAY` of such an item, which then needs a screen (STR-379, 407) | LINKAGE: HRLHLHPDF307; IBM, PDF p. 193, "storage within the program is not reserved"; X3.23-1985, X-13. FILE: HRLHLHPDF302; IBM, PDF p. 212; X3.23-1985, VII-21; COMMUNICATION: XIV-2. The header: as above. For cobc 3.2 the program is one to be called: it ends without a word | write `WORKING-STORAGE SECTION`, or `USING` |
 | 2. A comment behind the program name in the form of a header, where the program has no such division, section or paragraph below in area A: `DATA DIVISION. SEE THE BOOK.`, `WORKING-STORAGE SECTION. SEE THE BOOK.`, `SPECIAL-NAMES. NONE.` (STR-376, 386) | no dialect has a comment there: HRLHLHPDFX02; IBM, PDF p. 129; X3.23-1985, X-10; cobc 3.2 refuses each | a comment line, `*` in column 7; for Micro Focus also PROGID-COMMENT |
-| 3. A line of the comment-entry of AUTHOR and its like which begins in area A and is no header which fits there: `THIS IS A COMMENT.`, a statement, COPY, `END PROGRAM`, a paragraph; in column 11 also a word of the old list (STR-389, 403, 409) | the next line in area A is no comment: HRLHLHPDFX01; IBM, p. 117; X3.23-1985, IV-42 and IV-43; RM/COBOL 12, PDF p. 69; cobc 3.2 refuses each. Not with OSVS, DOSVS and for Hitachi | the message says it: begin the line in column 12, or make it a comment line |
+| 3. A line of the comment-entry of AUTHOR and its like which begins in area A, or in free format where the entry began in another one, and is no header which fits there: `THIS IS A COMMENT.`, a statement, COPY, `END PROGRAM`, a paragraph; in column 11 also a word of the old list (STR-389, 403, 409) | the next line in area A is no comment: HRLHLHPDFX01; IBM, p. 117; X3.23-1985, IV-42 and IV-43; RM/COBOL 12, PDF p. 69; cobc 3.2 refuses each. Not with OSVS, DOSVS and for Hitachi | the message says it: begin the line in column 12, or make it a comment line |
 
 **That it is only these was tried, not listed**: 72 kinds of line (each division, section and paragraph, with its text, with a comment and with entries below; statements, items, own paragraphs and sections; comments; COPY, REPLACE, EXEC, END PROGRAM), behind `PROGRAM-ID. A.`, `PROGRAM-ID. A. AUTHOR. ME.` and `AUTHOR. ME.` on its line, each on the same line, in area B, in column 11 and at the start of area A, with Micro Focus, IBM, GnuCOBOL and ISO 1985. Behind `PROGRAM-ID. A. AUTHOR. ME.`, and in area B behind `AUTHOR. ME.`, none stops which ran. None of the three kinds is in NIST or `testdata`.
 
@@ -352,6 +383,5 @@ The page says `COPY "cblproto.cpy".` stands before the Identification Division o
 - Definitions of classes, interfaces, delegates, enumerations and value types, their constraints and attributes, XML-SCHEMA, and qualified names of screens and reports are on the list of open forms.
 - `$SET` and other directives look for AUTHOR and its like only at the start of a line (`Entries` in `compiler_directives.rs`), so behind the program name a line of its comment can be taken for a directive.
 - `END PROGRAM A.` behind the program name on its line is a comment in fixed format, so the program goes on to the next one; the warning on the missing END PROGRAM tells it. Data entries there without a header are a comment too.
-- Free format: `AUTHOR. ME. PROCEDURE DIVISION.` is a comment to the end of the line, and the statements behind it are refused lines later, with a message which does not name it.
 - With OSVS and DOSVS, and for Hitachi, REPLACE in area A of a comment-entry is done, though it is a word of the comment: `Places` ends the entry at every line in area A. A COPY is done there by the page.
 - With PROGID-COMMENT and `--preprocess`, COPY and REPLACE in the comment behind the program name are done, though a comment can stand there (HRLHLHCOMP02): `Places` does not know that comment.
