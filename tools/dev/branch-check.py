@@ -7,6 +7,7 @@ which the tasks of the ledger name whose state is one of <states> (doing,running
   conflict  <branch>  <file>, …            the merge stops there
   together  <branch>  <crate>, …           it merges, but both sides changed Rust of these crates: the result may not compile
   broken    <branch>  <first error>        (--compile) and it does not: cargo check of the merged tree, on a machine of the pool
+  unknown   <branch>  no result: <why>     (--compile) the machine failed, not the tree: asked again the next time
   pair      <branch> <branch>  <file>, …   (--pairs) two branches in work which conflict with each other, and not with main in these files
 
 --compile checks only the branches told as `together`, each result once: it is kept by the two commits in ~/.cobaltite/branch-check.json.
@@ -61,12 +62,22 @@ def in_work(tasks, states):
     return [b for b in named if b in known], [b for b in named if b not in known]
 
 
+# What a machine says of itself and not of the tree.
+OF_MACHINE = re.compile(r"No space left|Cannot allocate memory|out of memory|\(signal: |Killed|pool-run: |Connection (?:closed|reset)|sccache: (?:error|caused)", re.I)
+OF_TREE = re.compile(r"(^|: )error\[E\d+\]|error: could not compile|lock file .* needs to be updated|error: failed to (?:parse|load) manifest")
+
+
 def first_error(output, code):
-    """What cargo check says first; None if it compiles."""
+    """What cargo check says first; None if it compiles, and `no result: …` if the machine failed and not the tree."""
     if code == 0:
         return None
-    lines = [line for line in output.splitlines() if re.search(r"(^|: )error(\[|:)", line)]
-    return lines[0].strip() if lines else f"no result: exit {code}, {output.strip().splitlines()[-1] if output.strip() else 'no output'}"
+    lines = output.splitlines()
+    own = [line for line in lines if not line.startswith("pool-run: ") or "error" in line]
+    if machine := next((line for line in own if OF_MACHINE.search(line)), None):
+        return f"no result: {machine.strip()}"
+    if not OF_TREE.search(output):
+        return f"no result: exit {code}, {lines[-1] if lines else 'no output'}"
+    return next(line for line in lines if re.search(r"(^|: )error(\[|:)", line)).strip()
 
 
 def compiles(tree, parents, machine):
@@ -128,7 +139,9 @@ def main():
                     KEPT.write_text(json.dumps(dict(list(kept.items())[-500:]), indent=0))
             else:
                 error = kept[key]
-            if error:
+            if (error or "").startswith("no result"):
+                print("unknown", branch, error, sep="\t", flush=True)
+            elif error:
                 red += 1
                 print("broken", branch, error, sep="\t", flush=True)
     if o.pairs:

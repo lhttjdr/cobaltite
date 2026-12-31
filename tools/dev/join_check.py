@@ -13,16 +13,19 @@ What tests-for.py names comes last, and no binary of it starts after <n> minutes
 nearly everything, which the full test has. What did not start is told by name, and the last line says how many.
 
 --gate: only QUICK, with the messages of clippy in <folder>/clippy.json: what pool-merge.sh asks for before it starts its other machines.
-The last line is `join_check=ok`, `join_check=ok (<n> test binaries not started)` or `join_check=red (<steps>)`; exit 0 or 1. Logs: <folder>, ~/join-check without --out.
+The last line is `join_check=ok` (exit 0), `join_check=red (<steps>)` (1), or `join_check=part (<n> test binaries not started)` (4): what ran is
+green, but it was not all. Logs: <folder>; without --out join-check in the folder of the task on that machine ($POOL_TASK).
 """
 import argparse
 import json
 import os
 import re
 import shutil
+import signal
 import subprocess
 import sys
 import time
+import traceback
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
@@ -57,8 +60,14 @@ FREE_GB = {"build": 8, "tests": 2}
 CARGO = ["--locked", "--workspace", "--exclude", "cobaltite-gui"]
 
 
+# Seconds for each step of cargo.
+STEP_LIMIT = {"check": 900, "build": 1500, "clippy": 900}
+NOT_ALL = 4  # an exit code which pool-run.sh does not have
+
+
 def matches(name, target):
-    return name == "*" or name == target or name.endswith("*") and target.startswith(name[:-1])
+    # `--lib` of tests-for.py is the unit tests of a crate, wherever they are: cobaltite-cli has a library and a program.
+    return name == "*" or name == "--lib" and target.startswith("--bin ") or name == target or name.endswith("*") and target.startswith(name[:-1])
 
 
 def chosen(wanted, binaries):
@@ -86,10 +95,46 @@ def without_a_test(ran):
     return out + ([] if tables >= 15 else [f"the comparisons of the tables ({tables} files)"])
 
 
+def nothing_ran(wanted, tests, not_started=()):
+    """The selections by name of which no test ran: a name which nothing has ends with 0. `tests`: {(crate, target): names of the tests which ran};
+    `not_started`: (crate, target, ids), which are told elsewhere. Those for all files of a crate are patterns."""
+    out = []
+    for crate, name, functions, *ids in wanted:
+        def is_of(c, t):
+            return c == crate and matches(name, t)
+        waits = any(is_of(c, t) and i == (ids[0] if ids else "") for c, t, i in not_started)
+        files = [names for (c, t), names in tests.items() if is_of(c, t)]
+        if functions and "*" not in name and files and not waits and not any(f in n for names in files for n in names for f in functions):
+            out.append(f"{crate} {name}: {' '.join(functions)}")
+    return list(dict.fromkeys(out))
+
+
 def planned(text):
     """The lines of `tests-for.py --plan`: (crate, target, functions, ids), and what it leaves out."""
     rows = [line.split("\t") for line in text.splitlines() if line and not line.startswith("#")]
     return [(c, t, tuple(f.split()), "" if ids == "-" else ids) for c, t, ids, f in rows], [line[2:] for line in text.splitlines() if line.startswith("#")]
+
+
+def names_of(log):
+    """The tests which ran, in the output of a test binary."""
+    return re.findall(r"^test (\S+)(?: - .*)? \.\.\. (?:ok|FAILED)$", log, re.M)
+
+
+def unit(target):
+    """The name of a test binary: its file, `--lib`, or `--bin <name>`."""
+    kind = target["kind"][0]
+    return target["name"] if kind == "test" else f"--bin {target['name']}" if kind == "bin" else "--lib"
+
+
+def run_for(seconds, command, **options):
+    """The exit code of a command, or None if it did not end in time: then all which it started is ended too."""
+    process = subprocess.Popen(command, start_new_session=True, **options)
+    try:
+        return process.wait(seconds)
+    except subprocess.TimeoutExpired:
+        os.killpg(process.pid, signal.SIGKILL)
+        process.wait()
+        return None
 
 
 def told(log, code):
@@ -117,49 +162,51 @@ class Check:
             self.say(f"disk: red, {free:.1f} GB free, {FREE_GB[step]} are needed: this says nothing of the tree")
         return free >= FREE_GB[step]
 
-    def cargo(self, name, *arguments, stdout=subprocess.STDOUT):
+    def cargo(self, name, *arguments, stdout=None):
+        """The exit code; None, and a line which says so, if the step did not end in its time."""
         with open(self.out / f"{name}.log", "wb") as log:
-            return subprocess.run(["cargo", *arguments], stdout=stdout if stdout != subprocess.STDOUT else log, stderr=log, env=self.env)
+            code = run_for(STEP_LIMIT[name], ["cargo", *arguments], stdout=stdout or log, stderr=log, env=self.env)
+        if code is None:
+            self.say(f"{name}: did not end in {STEP_LIMIT[name]} s")
+        return code
 
     def check(self):
-        code = self.cargo("check", "check", "--locked", "--workspace", "--tests", "--message-format=short").returncode
+        code = self.cargo("check", "check", "--locked", "--workspace", "--tests", "--message-format=short")
         lines = (self.out / "check.log").read_text(errors="replace").splitlines()
         wrong = [line for line in lines if re.search(r"(: |^)(warning|error)(\[|:)", line)]
-        for line in wrong[:40] or (lines[-10:] if code else []):
+        for line in wrong[:40] or (lines[-10:] if code != 0 else []):
             print("  " + line)
-        self.say(f"check: {'ok' if not code and not wrong else 'red'}")
-        return not code and not wrong
+        self.say(f"check: {'ok' if code == 0 and not wrong else 'red'}")
+        return code == 0 and not wrong
 
     def build(self):
-        made = self.cargo("build", "test", *CARGO, "--no-run", "--message-format=json", stdout=subprocess.PIPE)
+        with open(self.out / "build.json", "wb") as f:
+            code = self.cargo("build", "test", *CARGO, "--no-run", "--message-format=json", stdout=f)
         self.binaries = {}
-        for line in made.stdout.decode(errors="replace").splitlines():
+        for line in (self.out / "build.json").read_text(errors="replace").splitlines():
             m = json.loads(line) if line.startswith("{") else {}
             if m.get("reason") == "compiler-artifact" and m.get("executable") and m["profile"]["test"]:
                 folder = Path(m["manifest_path"]).parent
-                is_file = "test" in m["target"]["kind"]
-                self.binaries[folder.name, m["target"]["name"] if is_file else "--lib"] = (m["executable"], folder)
-        self.say(f"build: {'red' if made.returncode else 'ok'}, {len(self.binaries)} test binaries")
-        if made.returncode:
+                self.binaries[folder.name, unit(m["target"])] = (m["executable"], folder)
+        self.say(f"build: {'ok' if code == 0 else 'red'}, {len(self.binaries)} test binaries")
+        if code != 0:
             print(*(self.out / "build.log").read_text(errors="replace").splitlines()[-30:], sep="\n")
-        return not made.returncode
+        return code == 0
 
     def run(self, item):
         (crate, target, ids), functions = item
         if (crate, target, ids) not in self.first and time.time() - self.start > self.options.minutes * 60:
             return None
         path, folder = self.binaries[crate, target]
-        began, name = time.time(), f"{crate}-{target.strip('-')}" + (f"-{functions[0]}" if ids else "")
+        began, name = time.time(), f"{crate}-{target.strip('-').replace(' ', '-')}" + (f"-{functions[0]}" if ids else "")
         env = {**self.env, "CARGO_MANIFEST_DIR": str(folder), "RUST_TEST_THREADS": "8", **({"COBALTITE_CASES": ids} if ids else {})}
         if ids:
             env.pop("COBALTITE_GOLDEN", None)
         log = self.out / f"{name}.log"
         with open(log, "wb") as f:
-            try:
-                code = subprocess.run([path, *functions], cwd=folder, env=env, stdin=subprocess.DEVNULL, stdout=f, stderr=subprocess.STDOUT, timeout=LIMIT).returncode
-            except subprocess.TimeoutExpired:
-                code = f"none after {LIMIT} s"
-        return name, told(log.read_text(errors="replace"), code), time.time() - began, log
+            code = run_for(LIMIT, [path, *functions], cwd=folder, env=env, stdin=subprocess.DEVNULL, stdout=f, stderr=subprocess.STDOUT)
+        text = log.read_text(errors="replace")
+        return name, told(text, f"none after {LIMIT} s" if code is None else code), time.time() - began, log, names_of(text)
 
     def tests(self):
         wanted = list(QUICK) + ([] if self.options.gate else SUITES)
@@ -167,27 +214,29 @@ class Check:
             plan = subprocess.run([sys.executable, HERE / "tests-for.py", "--plan", self.options.base], stdout=subprocess.PIPE, text=True, check=True).stdout
             more, left = planned(plan)
             wanted += [m for m in more if m[:2] not in FULL_TEST]
+            left += [f"{c} {t}: left to the full test" for c, t in sorted({m[:2] for m in more} & FULL_TEST)]
             for line in left:
                 self.say(f"not run here: {line}")
         run, missing = chosen(wanted, self.binaries)
         self.first = set(chosen(list(QUICK) + SUITES, self.binaries)[0])
         for name in missing:
             print(f"  there is no test binary for {name}")
-        ran, red = {}, bool(missing)
+        ran, tests, red = {}, {}, bool(missing)
         # The gate has its machine alone; the join check shares it with other tasks.
         with ThreadPoolExecutor(max(4, (os.cpu_count() or 4) // (2 if self.options.gate else 4))) as pool:
             for key, result in zip(run, pool.map(self.run, run.items())):
                 if result is None:
-                    self.not_started.append(f"{key[0]}:{key[1]}")
+                    self.not_started.append(key)
                     continue
-                name, (ok, failed, wrong), secs, log = result
+                name, (ok, failed, wrong), secs, log, names = result
+                tests.setdefault(key[:2], []).extend(names)
                 ran[key] = ok
                 if failed or wrong:
                     red = True
                     print(f"  {name}: {', '.join([*failed[:20], *wrong])} ({secs:.0f} s, {log})")
         if self.not_started:
-            self.say(f"not started, as the time was over: {' '.join(self.not_started)}")
-        for name in without_a_test(ran):
+            self.say(f"not started, as the time was over: {' '.join(f'{c}:{t}' for c, t, _ in self.not_started)}")
+        for name in without_a_test(ran) + nothing_ran(wanted, tests, self.not_started):
             red = True
             print(f"  no test ran of {name}")
         passed = sum(ran.values())
@@ -197,9 +246,9 @@ class Check:
     def clippy(self):
         with open(self.out / "clippy.json", "wb") as f:
             code = self.cargo("clippy", "clippy", "--locked", "--workspace", "--message-format=json", "--", "-A", "clippy::all", "-W", "clippy::correctness",
-                              "-W", "clippy::suspicious", "-W", "clippy::wildcard_enum_match_arm", stdout=f).returncode
-        self.say(f"clippy: {'red' if code else 'ended; precheck.py clippy judges it'}")
-        return not code
+                              "-W", "clippy::suspicious", "-W", "clippy::wildcard_enum_match_arm", stdout=f)
+        self.say(f"clippy: {'ended; precheck.py clippy judges it' if code == 0 else 'red'}")
+        return code == 0
 
     def all(self):
         if not self.check():
@@ -220,13 +269,20 @@ def main():
     parser.add_argument("--gate", action="store_true")
     parser.add_argument("--base")
     parser.add_argument("--minutes", type=float, default=15)
-    parser.add_argument("--out", default="~/join-check")
+    parser.add_argument("--out", default=f"{os.environ.get('POOL_TASK') or '~'}/join-check")
     check = Check(parser.parse_args())
     os.chdir(HERE.parent.parent)
-    red = check.all()
+    try:
+        red = check.all()
+    except Exception:  # whoever reads the last line has to find one
+        traceback.print_exc(file=sys.stdout)
+        red = ["join_check.py itself failed"]
     check.say("ended")
-    print(f"join_check=red ({', '.join(red)})" if red else "join_check=ok" + (f" ({len(check.not_started)} test binaries not started)" if check.not_started else ""))
-    sys.exit(bool(red))
+    if red:
+        print(f"join_check=red ({', '.join(red)})")
+    else:
+        print(f"join_check=part ({len(check.not_started)} test binaries not started)" if check.not_started else "join_check=ok")
+    sys.exit(1 if red else NOT_ALL if check.not_started else 0)
 
 
 if __name__ == "__main__":

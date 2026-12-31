@@ -8,7 +8,7 @@ import unittest
 from pathlib import Path
 
 sys.dont_write_bytecode = True
-spec = importlib.util.spec_from_file_location("branch_check", Path(__file__).resolve().parent / "branch-check.py")
+spec = importlib.util.spec_from_file_location("branch_check", os.environ.get("BRANCH_CHECK", Path(__file__).resolve().parent / "branch-check.py"))
 b = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(b)
 
@@ -59,7 +59,12 @@ class Words(unittest.TestCase):
 
     def test_the_first_error(self):
         self.assertIsNone(b.first_error("warning: x", 0))
-        self.assertEqual(b.first_error("warning: x\nsrc/a.rs:1:2: error[E0061]: takes 3 arguments\nerror: could not compile", 101), "src/a.rs:1:2: error[E0061]: takes 3 arguments")
+        for output in ("src/a.rs:1:2: error[E0061]: takes 3 arguments\nerror: could not write output: No space left on device (os error 28)\nerror: could not compile `x`",
+                       "error: could not compile `x` (lib)\nCaused by: process didn't exit successfully (signal: 9, SIGKILL: kill)",
+                       "pool-run: error: only 3 GB free on the machine, 8 are needed", "error: something of rustup", ""):
+            self.assertTrue(b.first_error(output, 101).startswith("no result: "), output)
+        self.assertTrue(b.first_error("error: the lock file /x/Cargo.lock needs to be updated but --locked was passed", 101).startswith("error: the lock file"))
+        self.assertEqual(b.first_error("pool-run: starts from the build of none\nwarning: x\nsrc/a.rs:1:2: error[E0061]: takes 3 arguments\nerror: could not compile `x`", 101), "src/a.rs:1:2: error[E0061]: takes 3 arguments")
         # A machine which went away says nothing of the tree.
         self.assertTrue(b.first_error("pool-run: the machine went away", 75).startswith("no result: exit 75"))
 
