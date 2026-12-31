@@ -39,7 +39,7 @@ sub/orders.cbl:0:0: the program needs CICS, but there is no `cics` in the descri
 - IBM：手册有此要求（Enterprise COBOL 6.4 Language Reference 第 474 页）。
 - Micro Focus：如果每个程序都把磁盘上的文件描述为[固定格式的记录](files.md#同时有带和不带-advancing-的-write-的报表)，就会写入。不带该短语的 `WRITE` 只写记录区（HRLHLHPDFC0E）。对这种文件不再询问 `UFI052`，`cobaltite run` 也同样改变：
   - 没有设置时，以前生成的程序在该处停止；现在会写入文件；
-  - 设置了 `UFI052=unguaranteed` 时，以前每条不带该短语的记录另起一行，相当于 `AFTER ADVANCING 1 LINE`，并给出警告；现在它紧接在已有内容之后，没有警告。要保留各行，请在这些 `WRITE` 中都写上 `AFTER ADVANCING 1 LINE`。
+  - 设置了 `UFI052=unguaranteed` 时，以前每条不带该短语的记录另起一行，相当于 `AFTER ADVANCING 1 LINE`，并给出警告；现在它紧接在已有内容之后，没有警告。要保留各行，请在这些 `WRITE` 中都写上 `AFTER ADVANCING 1 LINE`。如果这些程序在同一个源文件中，`check` 和 `lint` 会用 [`FIL003`](files.md#是哪个-write) 指出它们。
 - Micro Focus，某个程序中为可变格式的文件，以及设备或进程：没有页面说明会写入什么，所以默认拒绝（`UFI052`）。
   - 使用 `ASSIGN TO PRINTER` 的文件不受影响：在那里，没有该短语的 `WRITE` 相当于 `AFTER ADVANCING 1 LINE`（HRLHLHPDFC0E）。
 

@@ -2210,7 +2210,8 @@ fn dev_stdout_is_a_device_however_it_is_redirected() {
 }
 
 /// `docs/using/files.md`: a report of Micro Focus with a heading AFTER ADVANCING PAGE and lines without the phrase has the bytes which the page
-/// shows (HRLHLHPDFC0E; system-reference-2-54 of COBOL for UNIX 5.0), and each of its two remedies those which it shows for it.
+/// shows (HRLHLHPDFC0E; system-reference-2-54 of COBOL for UNIX 5.0), and each of its two remedies those which it shows for it. `check` tells the
+/// two lines of FIL003 which the page shows for the program, and `lint` the same as warnings, and nothing for the remedies.
 #[test]
 fn a_report_with_both_kinds_of_write_as_the_guide_tells_hrlhlhpdfc0e() {
     let pages = ["", "zh/", "ja/"].map(|l| fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join(format!("../../docs/{l}using/files.md"))).unwrap().replace("\r\n", "\n"));
@@ -2230,8 +2231,17 @@ fn a_report_with_both_kinds_of_write_as_the_guide_tells_hrlhlhpdfc0e() {
         (&with_phrase, "`<FF>Heading <LF>line 1  <LF>line 2  <LF>`", b"\x0cHeading \nline 1  \nline 2  \n"),
         (&on_printer, "`<CR><FF>Heading<CR><LF>line 1<CR><LF>line 2<CR>`", b"\r\x0cHeading\r\nline 1\r\nline 2\r"),
     ];
+    let shown_by_check = pages[0].split("```text\n").skip(1).map(|t| t.split("```").next().unwrap()).find(|t| t.contains("[FIL003]")).unwrap();
+    assert!(shown_by_check.lines().count() == 2 && pages.iter().all(|p| p.contains(shown_by_check)));
     for (source, told, expected) in bytes {
         assert!(pages.iter().all(|p| p.contains(program) && p.contains(told)), "{told}");
+        fs::write(work.join("mixed.cbl"), source).unwrap();
+        let lines = if source == program { shown_by_check } else { "" };
+        for (command, lines, status) in [("check", lines.to_string(), 0), ("lint", lines.replace(": remark: ", ": warning: "), i32::from(source == program))] {
+            let o = Command::new(env!("CARGO_BIN_EXE_cobaltite")).args([command, "--dialect", "MF", "mixed.cbl"]).current_dir(&work).output().unwrap();
+            let ours: String = format!("{}{}", String::from_utf8_lossy(&o.stdout), String::from_utf8_lossy(&o.stderr)).lines().filter(|l| l.contains("[FIL003]")).map(|l| format!("mixed.cbl:{}\n", l.split_once("mixed.cbl:").unwrap().1)).collect();
+            assert!(ours == lines && o.status.code() == Some(status), "{command} {}\n{lines}", shown(&o));
+        }
         for (o, files) in in_the_ways(&work.join("p"), "mixed.cbl", source, &args, &[]) {
             assert!(o.status.success() && o.stdout.is_empty() && files.get("report.txt").is_some_and(|f| f == expected), "{} {files:?}", shown(&o));
         }

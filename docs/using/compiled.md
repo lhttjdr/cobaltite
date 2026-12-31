@@ -39,7 +39,7 @@ sub/orders.cbl:0:0: the program needs CICS, but there is no `cics` in the descri
 - IBM: the manual asks for it (Enterprise COBOL 6.4 Language Reference, p. 474).
 - Micro Focus: a file on disk is written if every program describes it with [records of fixed format](files.md#a-report-which-has-write-with-and-without-advancing). A `WRITE` without the phrase writes the record area alone (HRLHLHPDFC0E). `UFI052` is not asked for such a file. `cobaltite run` has changed in the same way:
   - without a setting, earlier programs stopped there; now they write the file;
-  - with `UFI052=unguaranteed`, each record without the phrase was on a new line, as with `AFTER ADVANCING 1 LINE`, with a warning; now it follows what is there, without a warning. Write `AFTER ADVANCING 1 LINE` in each of these `WRITE`s to keep the lines.
+  - with `UFI052=unguaranteed`, each record without the phrase was on a new line, as with `AFTER ADVANCING 1 LINE`, with a warning; now it follows what is there, without a warning. Write `AFTER ADVANCING 1 LINE` in each of these `WRITE`s to keep the lines. `check` and `lint` name them with [`FIL003`](files.md#which-write-it-is) where the programs are in one source file.
 - Micro Focus, a file of variable format in one of the programs, a device or a process: no page tells what is written, so it is refused by default (`UFI052`).
   - A file with `ASSIGN TO PRINTER` is not affected: a `WRITE` without the phrase is as `AFTER ADVANCING 1 LINE` there (HRLHLHPDFC0E).
 

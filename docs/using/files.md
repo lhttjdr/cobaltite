@@ -305,7 +305,7 @@ rules = { UFI067 = "unguaranteed" }
 
 **In a record sequential file on disk, a `WRITE` without `ADVANCING` writes the record area and nothing else, also where other `WRITE`s of the file have the phrase.** Only for a printer is it as `AFTER ADVANCING 1 LINE` (HRLHLHPDFC0E); in another file there are no control characters but those of `ADVANCING` (system-reference-2-54 of COBOL for UNIX 5.0).
 
-- Affected: programs with a Micro Focus dialect which write a file with both kinds of `WRITE`, such as a heading with `AFTER ADVANCING PAGE` and lines without the phrase. The file is on disk and has records of fixed format; it is not `LINE SEQUENTIAL`, has no `LINAGE`, and is not assigned to `PRINTER` or `LINE ADVANCING FILE`. No message tells it.
+- Affected: programs with a Micro Focus dialect which write a file with both kinds of `WRITE`, such as a heading with `AFTER ADVANCING PAGE` and lines without the phrase. The file is on disk and has records of fixed format; it is not `LINE SEQUENTIAL`, has no `LINAGE`, and is not assigned to `PRINTER` or `LINE ADVANCING FILE`. `check` and `lint` name each such `WRITE` with [`FIL003`](#which-write-it-is).
 - Affected too: a file whose `WRITE` with the phrase is never executed. It has only its records.
 - Not affected: files in which every `WRITE` has the phrase, or none; files of variable format (`RECORDING MODE V`, `RECORD VARYING`, `RECMODE` other than `"F"`, `OCCURS DEPENDING ON` without `RECORDING MODE F`); EBCDIC data; devices, processes, `LPT1` and `LPT2`; the other dialects.
 
@@ -343,9 +343,23 @@ rules = { UFI067 = "unguaranteed" }
 - No manual tells the bytes of the phrase one by one, nor the `<LF>` at `CLOSE` after a last `AFTER`. They are as in older versions.
 - A record written with the phrase keeps its own length, as in older versions, although "the entire record area is written to the file" where records have fixed length (HRLHLHPDFC0E). This is our choice for now, not yet changed. Where such a record is shorter than the record area, the file has records of two lengths.
 
+### Which WRITE it is
+
+**`cobaltite check` names each `WRITE` without the phrase in such a file with a remark, and `cobaltite lint` with a warning, [`FIL003`](lint.md#rules).** `check` keeps its exit code; `lint` ends with 1. `check --dialect MF mixed.cbl` gives for the program above:
+
+```text
+mixed.cbl:17:12: remark: WRITE of r without ADVANCING, while other WRITEs of the file F have it: if the file is on disk, the record area is written alone, without a new line (HRLHLHPDFC0E, system-reference-2-54); to keep the lines apart, write the phrase in every WRITE of the file, all with AFTER or all with BEFORE, as AFTER ADVANCING 1 LINE; for a file which is printed, LINE ADVANCING FILE before the name in ASSIGN gives other bytes (docs/using/files.md) [FIL003]
+mixed.cbl:19:12: remark: WRITE of r without ADVANCING, while other WRITEs of the file F have it: if the file is on disk, the record area is written alone, without a new line (HRLHLHPDFC0E, system-reference-2-54); to keep the lines apart, write the phrase in every WRITE of the file, all with AFTER or all with BEFORE, as AFTER ADVANCING 1 LINE; for a file which is printed, LINE ADVANCING FILE before the name in ASSIGN gives other bytes (docs/using/files.md) [FIL003]
+```
+
+- A name which is known only when the program runs, as one in an item or one which `dd_` maps, is taken as that of a file on disk. A name which the source shows to be a device, `LPT1`, `LPT2` or a process is not told.
+- Not told: an `EXTERNAL` file whose `WRITE`s with and without the phrase are in different source files. `check` and `lint` look at one source at a time.
+- For the same reason it is told, although nothing has changed, for an `EXTERNAL` file which a program in another source file describes with variable format, such as `RECORDING MODE V`: there each record without the phrase is still on a new line where the run writes it (`UFI052`).
+- If the records are to follow one another, turn it off in `lint`: with the comment `*> cobaltite-lint: allow-next FIL003` before the `WRITE`, `allow-file FIL003`, or `--rule FIL003=off`.
+
 **What to do**, if each record is to be on a line of its own:
 
-- Write the phrase in every `WRITE`. The file is then as older versions wrote it, `<FF>Heading <LF>line 1  <LF>line 2  <LF>`:
+- Write the phrase in every `WRITE`, in all of them `AFTER` or in all `BEFORE`: `AFTER ADVANCING 1 LINE` beside `BEFORE ADVANCING 1 LINE` puts two records on one line. The file is then as older versions wrote it, `<FF>Heading <LF>line 1  <LF>line 2  <LF>`:
 
 ```cobol
            write r after advancing 1 line

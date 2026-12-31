@@ -8,6 +8,7 @@
 
 pub mod cobsql;
 mod common_directives;
+pub mod device_names;
 pub mod directive_files;
 pub mod directive_sets;
 pub mod directives;

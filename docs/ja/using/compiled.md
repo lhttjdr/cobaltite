@@ -39,7 +39,7 @@ sub/orders.cbl:0:0: the program needs CICS, but there is no `cics` in the descri
 - IBM：マニュアルがそう求めています（Enterprise COBOL 6.4 Language Reference の 474 ページ）。
 - Micro Focus：すべてのプログラムがディスク上のファイルを[固定形式のレコード](files.md#advancing-のある-write-とない-write-が混在する帳票)で記述していれば、書きます。句のない `WRITE` はレコード領域だけを書きます（HRLHLHPDFC0E）。このファイルでは `UFI052` を問いません。`cobaltite run` も同じように変わりました：
   - 設定がないとき、以前に作ったプログラムはそこで止まりました。現在はファイルに書きます。
-  - `UFI052=unguaranteed` を設定していたとき、以前は句のないレコードが `AFTER ADVANCING 1 LINE` と同じく新しい行に入り、警告が出ました。現在はすでにある内容のすぐ後に入り、警告は出ません。行を保つには、これらの `WRITE` すべてに `AFTER ADVANCING 1 LINE` と書いてください。
+  - `UFI052=unguaranteed` を設定していたとき、以前は句のないレコードが `AFTER ADVANCING 1 LINE` と同じく新しい行に入り、警告が出ました。現在はすでにある内容のすぐ後に入り、警告は出ません。行を保つには、これらの `WRITE` すべてに `AFTER ADVANCING 1 LINE` と書いてください。プログラムが一つのソース ファイルにあれば、`check` と `lint` が [`FIL003`](files.md#どの-write-か) で示します。
 - Micro Focus で、あるプログラムで可変形式のファイル、または装置やプロセス：何が書かれるかを述べたページがないので、既定では拒否します（`UFI052`）。
   - `ASSIGN TO PRINTER` のファイルには影響しません。そこでは句のない `WRITE` は `AFTER ADVANCING 1 LINE` と同じです（HRLHLHPDFC0E）。
 

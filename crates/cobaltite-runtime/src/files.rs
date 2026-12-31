@@ -6,12 +6,14 @@ use std::io::{self, BufRead, BufReader, BufWriter, ErrorKind, Read, Seek, SeekFr
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
 
+use cobaltite_rules::device_names::{is_below_dev, is_detected, is_printer_on_unix, starts_process};
+
 use crate::charset;
 use crate::current_folder;
 use crate::headed::{Headed, FILE_HEADER};
 use crate::keyed::Stopped;
 use crate::one_path::LockedBy;
-use crate::pipes::{self, Pipe, Process, Way};
+use crate::pipes::{Pipe, Process, Way};
 use crate::record_locks::{Doubt, ReadLock, RecordLocks, Table};
 use crate::run_records::{Area, Pause, RunRecords, Turn};
 
@@ -696,7 +698,8 @@ impl SequentialFile {
             Handle::Shared { .. } | Handle::Device { .. } | Handle::Process(_) => false,
         };
         let is_printer = is_printer_on_unix(assigned) || path.file_name().is_some_and(|n| is_printer_on_unix(n.as_encoded_bytes()));
-        *area_alone = is_whole && is_regular && !is_printer && !is_below_dev(path);
+        let whole = std::path::absolute(path).unwrap_or_else(|_| path.into());
+        *area_alone = is_whole && is_regular && !is_printer && !is_below_dev(whole.as_os_str().as_encoded_bytes());
     }
 
     /// [MF] Whether a WRITE without ADVANCING writes the whole record area and nothing else now: [`PlainRecord::WholeArea`], and a file on disk is
@@ -2587,17 +2590,6 @@ mod tests {
         });
     }
 
-    /// Which names are printers and which paths are below /dev/ for a WRITE without ADVANCING of Micro Focus.
-    #[test]
-    fn places_which_are_no_files_on_disk() {
-        assert!([&b"LPT1"[..], b"lpt2"].iter().all(|n| is_printer_on_unix(n)));
-        assert!([&b"LPT3"[..], b"LPT1.txt", b"xLPT1", b""].iter().all(|n| !is_printer_on_unix(n)));
-        if cfg!(unix) {
-            assert!(["/dev/stdout", "/dev/./fd/1", "//dev/stdout", "/tmp/../dev/stdout"].iter().all(|p| is_below_dev(Path::new(p))));
-            assert!(["/device/a", "/tmp/dev/a", "dev/a", "/dev/../tmp/a"].iter().all(|p| !is_below_dev(Path::new(p))));
-        }
-    }
-
     #[test]
     fn printing_reports() {
         let print = |path: &Path, whole: bool| {
@@ -3594,19 +3586,6 @@ pub enum Unlocated {
     Device(Device),
 }
 
-/// The names which `device_name_detection` makes devices (HRRTRHRTCF1S), besides COM<n> and LPT<n>.
-const DETECTED: &[&str] =
-    &[":BB", ":CE", ":CI", ":CO", ":LP", "AUX", "CON", "ERR", "LPT", "LST", "NUL", "PRN", "PUN", "RDR", "STDERR", "STDIN", "STDOUT"];
-
-/// Whether `name`, in any case, is one of [`DETECTED`], or COM or LPT with a number.
-fn is_detected(name: &str) -> bool {
-    let upper = name.to_ascii_uppercase();
-    let numbered = |prefix: &str| {
-        upper.strip_prefix(prefix).is_some_and(|n| !n.is_empty() && n.bytes().all(|b| b.is_ascii_digit()))
-    };
-    DETECTED.contains(&upper.as_str()) || numbered("COM") || numbered("LPT")
-}
-
 /// The device of Micro Focus which a file of this name, after the filename mapping, is on, with `device_name_detection`
 /// on, its default (HRRTRHRTCF1S); `None` for a file. Device names come from the static, the dynamic or the external
 /// assignment of names (デバイス名の割り当て, BKFHFHNAMES011), so the name is the one which the mapping gives. Where
@@ -3640,25 +3619,6 @@ pub fn micro_focus_device(name: &str, windows: Option<bool>) -> Result<Option<De
             on_windows
         }
     }
-}
-
-/// Whether it is the name of a printer which is a file on UNIX (15.2.3 of prdevc, Server Express 4.0 SP2), in letters of any case.
-fn is_printer_on_unix(name: &[u8]) -> bool {
-    [b"LPT1", b"LPT2"].iter().any(|p| name.eq_ignore_ascii_case(*p))
-}
-
-/// Whether the path is below /dev/, however it is written.
-fn is_below_dev(path: &Path) -> bool {
-    let mut place = PathBuf::new();
-    for part in std::path::absolute(path).unwrap_or_else(|_| path.into()).components() {
-        match part {
-            std::path::Component::ParentDir => {
-                place.pop();
-            }
-            part => place.push(part),
-        }
-    }
-    place.starts_with("/dev")
 }
 
 fn device_on_unix(name: &str) -> Result<Option<Device>, String> {
@@ -4040,7 +4000,7 @@ fn later_path(
     let refused = |why: String| Unlocated::Refused(format!("not supported: the file {name}, {why}"));
     // A name which starts a process is a command whole: none of its elements is mapped.
     // In Object COBOL 4.1 only an environment variable starts one (2.3.6.1 of fhname).
-    if pipes::is_pipe(name) && version != MappingVersion::ObjectCobol {
+    if starts_process(name) && version != MappingVersion::ObjectCobol {
         return Err(pipe_of(name, name, windows, version));
     }
     let mapper = match c.mapper {
@@ -5023,7 +4983,7 @@ fn mapped_by(
                 .or_else(|| (external || dollar).then(|| found(&variable)).flatten())
         };
         match value {
-            Some(v) if pipes::is_pipe(&v.to_string_lossy()) => {
+            Some(v) if starts_process(&v.to_string_lossy()) => {
                 // Those of Object COBOL 4.1 (2.3.6.1 of fhname), which later pages do not take back.
                 if elements.len() > 1 || dollar {
                     return refused(format!(
