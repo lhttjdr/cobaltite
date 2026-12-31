@@ -310,6 +310,30 @@ fn contained_cases() {
     all_ways("contained_cases.txt", 90);
 }
 
+/// What Java tells of a receiver of SET is what it tells where that is the only one: the number which holds the sender has more room than the
+/// item, and is none of the program (SHS-229; HRLHLHPDFC03).
+#[test]
+fn notes_of_a_set_are_those_of_what_it_sends_hrlhlhpdfc03() {
+    let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("notes-of-set-{}", std::process::id()));
+    fs::create_dir_all(&work).unwrap();
+    for (sent, is_told) in [("USAGE INDEX", false), ("PIC 9(20)", true)] {
+        for (receivers, names) in [("IA IB", vec!["IA", "IB"]), ("IA", vec!["IA"])] {
+            let source = format!(
+                "IDENTIFICATION DIVISION.\nPROGRAM-ID. M.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 T. 05 E PIC X OCCURS 9 INDEXED BY IA IB.\n01 NT. 05 N {sent} OCCURS 5.\n\
+                 PROCEDURE DIVISION.\nSET IA TO 1\nSET {receivers} TO N(IA)\nGOBACK.\n"
+            );
+            fs::write(work.join("m.cbl"), source).unwrap();
+            let o = Command::new(env!("CARGO_BIN_EXE_cobaltite")).args(["java", "--dialect", "MF", "--format", "FREE", "m.cbl", "-o", "j"]).current_dir(&work).output().unwrap();
+            let told = String::from_utf8_lossy(&o.stderr);
+            assert!(o.status.success(), "{}", shown(&o));
+            for name in names {
+                assert_eq!(told.contains(&format!("{name} can lose the first digits")), is_told, "{sent}, {receivers}: {told}");
+            }
+        }
+    }
+    fs::remove_dir_all(&work).unwrap();
+}
+
 /// Each case of a file, of which there are more than `least`, in each way.
 fn all_ways(file: &str, least: usize) {
     let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("{}-{}", file.trim_end_matches(".txt"), std::process::id()));
