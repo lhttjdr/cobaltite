@@ -1433,7 +1433,7 @@ async fn test_machines_by_their_addresses() {
             .unwrap()
             .as_secs() as i64
     };
-    let machine = |id: &str, load: f64| json!({ "id": id, "size": 32, "state": "running", "since": now() - 3600, "answers": true, "processor": 50.0, "load": load, "disk_free_gb": 90.0, "disk_percent": 40.0, "memory_free_gb": 40.0, "seeded": true });
+    let machine = |id: &str, load: f64| json!({ "id": id, "size": 32, "state": "running", "since": now() - 3600, "answers": true, "processor": 50.0, "load": load, "disk_free_gb": 90.0, "disk_percent": 40.0, "memory_free_gb": 40.0, "ready": true });
     let report = json!({ "at": now(), "spent": 3.5, "machines": [machine("i-1", 120.0), machine("i-2", 8.0)] });
     let ask = |request: &str, name: &str| json!({ "request": request, "worktree": format!("/w/koopa-rs-{name}"), "command": "x" });
     let pm = token(

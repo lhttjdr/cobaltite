@@ -112,8 +112,9 @@ pub struct Sample {
     pub disk_free_gb: Option<f64>,
     #[serde(default)]
     pub disk_percent: Option<f64>,
-    #[serde(default)]
-    pub seeded: bool,
+    /// Its tools and databases are there. `seeded`: as reports before called it, which waited for a build nobody makes any more.
+    #[serde(default, alias = "seeded")]
+    pub ready: bool,
     /// `<worktree> <program>`, busy for a long time without a pause.
     #[serde(default)]
     pub stuck: Vec<String>,

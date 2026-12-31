@@ -26,7 +26,7 @@ for w; do case $w in HostKeyAlias=*) m=${w#*=} ;; -N) echo "$m" >> "$FAKE/kept";
 cat "$FAKE/$m"
 """
 TIDY = '#!/bin/sh\necho "$1" >> "$FAKE/tidied"\n'
-SAID = "cpu  100 0 100 {idle} 0 0 0 0 0 0\nload 12.50 9 9 3/900 77\ndisk 102400M {disk}%\nmemory 51200\nseeded\nstuck t1213-x three_ways-0a\n"
+SAID = "cpu  100 0 100 {idle} 0 0 0 0 0 0\nload 12.50 9 9 3/900 77\ndisk 102400M {disk}%\nmemory 51200\nready\nstuck t1213-x three_ways-0a\n"
 START = "2026-12-31T10:00:00+00:00"
 
 
@@ -85,7 +85,7 @@ class Reports(unittest.TestCase):
         self.assertEqual((path, token, body), ("/api/machines/samples", "Bearer secret", report))
         since = 1798711200
         self.assertEqual(report["machines"], [
-            {"id": "i-1", "size": 32, "state": "running", "since": since, "answers": True, "load": 12.5, "memory_free_gb": 50.0, "seeded": True,
+            {"id": "i-1", "size": 32, "state": "running", "since": since, "answers": True, "load": 12.5, "memory_free_gb": 50.0, "ready": True,
              "disk_free_gb": 100.0, "disk_percent": 40.0, "stuck": ["t1213-x three_ways-0a"], "processor": None},
             {"id": "i-2", "size": 16, "state": "running", "since": since, "answers": False, "banner": False},
             {"id": "i-3", "size": 8, "state": "pending", "since": since, "answers": False},

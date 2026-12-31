@@ -33,7 +33,7 @@ fn machine(id: &str) -> Sample {
         memory_free_gb: Some(50.0),
         disk_free_gb: Some(100.0),
         disk_percent: Some(40.0),
-        seeded: true,
+        ready: true,
         ..Sample::default()
     }
 }
@@ -224,7 +224,7 @@ fn the_machine_which_a_run_takes() {
         ..machine(id)
     };
     let starting = |id: &str, minutes: i64| Sample {
-        seeded: false,
+        ready: false,
         since: NOW - minutes * MIN,
         ..machine(id)
     };
@@ -309,14 +309,14 @@ fn the_machine_which_a_run_takes() {
             Ok("b"),
         ),
         (
-            "without a seed for 9 minutes",
+            "without its tools for 9 minutes",
             vec![starting("a", 9)],
             &[],
             "",
             Err("1 machine starting"),
         ),
         (
-            "without a seed for 10 minutes",
+            "without its tools for 10 minutes",
             vec![starting("a", 10)],
             &[],
             "",
@@ -395,6 +395,34 @@ fn the_machine_which_a_run_takes() {
         match expected {
             Ok(id) => assert_eq!(takes(&turn), id, "{what}: {turn:?}"),
             Err(why) => assert_eq!(waits(&turn), (1, why), "{what}"),
+        }
+    }
+}
+
+/// A machine which came up two minutes ago and answers with its tools gets runs at once, as the reporter of now sends it and as
+/// one of before did.
+#[test]
+fn a_new_machine_with_its_tools_is_ready() {
+    for (name, there, taken) in [
+        ("ready", true, true),
+        ("seeded", true, true),
+        ("ready", false, false),
+    ] {
+        let mut report = json!({
+            "at": NOW, "spent": 20.0, "machines": [{
+                "id": "new", "size": 32, "state": "running", "since": NOW - 2 * MIN, "answers": true, "processor": null, "load": 0.1,
+                "memory_free_gb": 58.0, "disk_free_gb": 60.0, "disk_percent": 37.0, "stuck": [],
+            }],
+        });
+        report["machines"][0][name] = json!(there);
+        let report: Report = serde_json::from_value(report).unwrap();
+        let mut pool = Pool::new();
+        pool.machines.report(&report, NOW).unwrap();
+        let turn = pool.ask("t1");
+        if taken {
+            assert_eq!(takes(&turn), "new", "{name}");
+        } else {
+            assert_eq!(waits(&turn), (1, "1 machine starting"));
         }
     }
 }
@@ -897,7 +925,7 @@ fn what_is_no_problem() {
     starting.reports(
         9,
         &[Sample {
-            seeded: false,
+            ready: false,
             since: NOW,
             ..quiet()
         }],
