@@ -3501,3 +3501,165 @@ END PROGRAM S.
 
 --- told
 not supported: P, ANY LENGTH, passed to a section, which Cobaltite does not take yet: MOVE it to an item with a length and pass that
+=== ANL-136 a parameter with ANY LENGTH outside of a statement (ours: the gate, as ASSIGN TO P)
+--- status stops run yes compiled yes java yes check yes graph n/a
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 REC.
+ 05 A PIC X(3) VALUE "ABC".
+ 05 B PIC X(7) VALUE "1234567".
+PROCEDURE DIVISION.
+CALL "S" USING A
+DISPLAY REC
+STOP RUN.
+END PROGRAM M.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. S.
+ENVIRONMENT DIVISION.
+INPUT-OUTPUT SECTION.
+FILE-CONTROL.
+    SELECT F ASSIGN TO P.
+DATA DIVISION.
+FILE SECTION.
+FD F.
+01 R PIC X.
+WORKING-STORAGE SECTION.
+01 K PIC 9(4).
+LINKAGE SECTION.
+01 P PIC X ANY LENGTH.
+PROCEDURE DIVISION USING P.
+OPEN OUTPUT F
+CLOSE F
+GOBACK.
+END PROGRAM S.
+--- out
+--- told
+not supported: P, ANY LENGTH, outside of a statement, which Cobaltite does not take yet
+=== ANL-137 an argument whose length is not told (ours: NotTold by untold_length, a pointer without a platform)
+--- status stops run yes compiled yes java no check yes graph n/a
+--- not yet (java) not supported in Java: P, whose length is that of the argument (ANY LENGTH); run and compile have it
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 PT USAGE POINTER.
+PROCEDURE DIVISION.
+CALL "S" USING PT
+STOP RUN.
+END PROGRAM M.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. S.
+DATA DIVISION.
+LINKAGE SECTION.
+01 P PIC X ANY LENGTH.
+PROCEDURE DIVISION USING P.
+DISPLAY P
+GOBACK.
+END PROGRAM S.
+--- out
+--- told
+not supported: PT as the argument for P of S, which has ANY LENGTH: the length of PT, as addresses and RETURN-CODE have 8 bytes with P64, the default on 64-bit UNIX, and 4 with NOP64, the default on Windows (HRCDRHCDIR92, HRCDRHCDIR5S), and the platform is not known: give NOP64 for 4 bytes, or set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml; MOVE it to an item of your own and pass that
+=== ANL-138 the point UDT060 asked as unguaranteed: no level accepts it (HRLHLHPDF60H (ED 2.1 en); ours: no level accepts UDT060)
+--- options --unspecified UDT060=unguaranteed
+--- status 3 run yes compiled yes java no check no graph yes
+--- not yet (java) not supported in Java: P, whose length is that of the argument (ANY LENGTH); run and compile have it
+$SET SSRANGE"3"
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 REC.
+ 05 A PIC X(3) VALUE "ABC".
+ 05 B PIC X(7) VALUE "1234567".
+01 N PIC 9 VALUE 0.
+PROCEDURE DIVISION.
+CALL "S" USING A CALL "S" USING A (1:N)
+STOP RUN.
+END PROGRAM M.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. S.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 K PIC 9(4).
+LINKAGE SECTION.
+01 P PIC X ANY LENGTH.
+PROCEDURE DIVISION USING P.
+IF P IS ALPHABETIC DISPLAY "AL" ELSE DISPLAY "NA" END-IF
+GOBACK.
+END PROGRAM S.
+--- out
+AL
+--- told
+a class condition for P, a group which has the length 0 (UDT060
+--- items
+REC
+=== ANL-139 the point URR061 accepted as unguaranteed with ANY LENGTH (HRLHLHPDF403 (ED 7.0 en); ours: --unspecified URR061=unguaranteed)
+--- options --unspecified URR061=unguaranteed
+--- status 0 run yes compiled yes java no check no graph yes
+--- not yet (java) not supported in Java: P, whose length is that of the argument (ANY LENGTH); run and compile have it
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 REC.
+ 05 A PIC X(3) VALUE "ABC".
+ 05 B PIC X(7) VALUE "1234567".
+PROCEDURE DIVISION.
+CALL "S" USING A A
+STOP RUN.
+END PROGRAM M.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. S.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 K PIC 9(4).
+LINKAGE SECTION.
+01 P PIC X ANY LENGTH.
+01 Q PIC X ANY LENGTH.
+PROCEDURE DIVISION USING P Q.
+MOVE LENGTH OF P TO K DISPLAY K P MOVE LENGTH OF Q TO K DISPLAY K Q
+MOVE P TO Q DISPLAY "NOT HERE"
+GOBACK.
+END PROGRAM S.
+--- out
+0003ABC
+0003ABC
+NOT HERE
+--- items
+REC
+=== ANL-140 URR061 accepted as unguaranteed with overlapping ANY LENGTH arguments (HRLHLHPDF403 (ED 7.0 en); ours: --unspecified URR061=unguaranteed)
+--- options --unspecified URR061=unguaranteed
+--- status 0 run yes compiled yes java no check no graph yes
+--- not yet (java) not supported in Java: P, whose length is that of the argument (ANY LENGTH); run and compile have it
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 REC.
+ 05 A PIC X(3) VALUE "ABC".
+ 05 B PIC X(7) VALUE "1234567".
+PROCEDURE DIVISION.
+CALL "S" USING A REC
+STOP RUN.
+END PROGRAM M.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. S.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 K PIC 9(4).
+LINKAGE SECTION.
+01 P PIC X ANY LENGTH.
+01 Q PIC X ANY LENGTH.
+PROCEDURE DIVISION USING P Q.
+MOVE LENGTH OF P TO K DISPLAY K P MOVE LENGTH OF Q TO K DISPLAY K Q
+MOVE P TO Q DISPLAY "NOT HERE"
+GOBACK.
+END PROGRAM S.
+--- out
+0003ABC
+0010ABC1234567
+NOT HERE
+--- items
+REC

@@ -789,9 +789,8 @@ Micro Focus 中没有语句的 `ELSE` 或 `WHEN OTHER` 当作 `CONTINUE`，位�
 | 对另一个 66 层使用 `RENAMES` | Server Express 从 2.2 起（其手册从 2.0.11 SP1 起允许，2.0 禁止），以及从级别 12 起的所有版本 | HRLHLHPDF40L |
 | 用 `FROM` 和 `TO` 给表的元素指定 `VALUE` | 从级别 12 起 | HRLHLHPDF40R |
 | 程序中的 `THREAD-LOCAL-STORAGE SECTION`，与 `WORKING-STORAGE` 相同 | 有该节的版本 | HRLHLHPDF304 |
-| 程序的 `PIC X` 形参带 `ANY LENGTH` | 内部程序从 2.1 到 4.0；最外层程序从 5.0 起 | HRLHLHPDF403；Net Express 4.0 的 lrpdf4 |
 
-尚不支持：外部浮点数据项。消息会指出子句或用法。
+尚不支持：外部浮点数据项。消息会指出子句或用法。程序的 `PIC X` 形参带 `ANY LENGTH` 时，`run` 和编译后的程序支持它，Java 不支持：内部程序从 2.1 到 4.0，最外层程序从 5.0 起（HRLHLHPDF403；Net Express 4.0 的 lrpdf4；[说明](../../using/any-length.md)）。
 
 ### Micro Focus 的程序结构
 

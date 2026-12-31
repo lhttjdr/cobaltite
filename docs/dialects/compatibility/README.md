@@ -995,9 +995,8 @@ These forms are taken by `check`, `run`, compiled programs and Java:
 | `RENAMES` of another level 66 | Server Express from 2.2 on (its book has it from 2.0.11 SP1 on; 2.0 forbids it), and all from level 12 on | HRLHLHPDF40L |
 | `VALUE` with `FROM` and `TO` for the elements of a table | from level 12 on | HRLHLHPDF40R |
 | `THREAD-LOCAL-STORAGE SECTION`, as `WORKING-STORAGE`, in a program | those which have the section | HRLHLHPDF304 |
-| `ANY LENGTH` as a parameter `PIC X` of a program | contained programs from 2.1 to 4.0; outermost programs from 5.0 on | HRLHLHPDF403; lrpdf4 of Net Express 4.0 |
 
-Not yet: external floating-point items. The message names the clause or the usage.
+Not yet: external floating-point items. The message names the clause or the usage. `ANY LENGTH` as a parameter `PIC X` of a program is taken by `run` and compiled programs, not by Java: contained programs from 2.1 to 4.0, outermost programs from 5.0 on (HRLHLHPDF403; lrpdf4 of Net Express 4.0; [guide](../../using/any-length.md)).
 
 ### Structure of a program of Micro Focus
 

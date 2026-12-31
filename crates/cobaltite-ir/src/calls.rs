@@ -1366,6 +1366,11 @@ impl Lowerer<'_> {
         // The program gets the bytes of the address, also of the special register, which is no item of this program.
         self.uses_unsettled("run.byte-order");
         let below_01 = matches!(&at, Address::In(p) if p.item.is_some_and(|i| self.owner(p).program.items[i].parent.is_some()));
+        // Its length is not told under rules without a platform (a pointer or an address whose size is not known).
+        let length = match &at {
+            Address::In(p) | Address::Of(p) => self.argument_length(p, !by_reference),
+            _ => ArgumentLength::OfPlace,
+        };
         let place = match (&at, by_reference) {
             (Address::In(p), true) => p.clone(),
             // The program gets the special register, and can change it.
@@ -1373,11 +1378,11 @@ impl Lowerer<'_> {
             // For cobc it does not.
             (Address::In(_) | Address::Of(_), _) => {
                 let place = self.passed_address(node, at, s)?;
-                return Ok(Argument { length: ArgumentLength::OfPlace, end: self.end_of(&place), place, passing: Passing::Reference, is_copy: true, null: false, below_01: false });
+                return Ok(Argument { length, end: self.end_of(&place), place, passing: Passing::Reference, is_copy: true, null: false, below_01: false });
             }
             _ => return unsupported(node),
         };
-        Ok(Argument { length: ArgumentLength::OfPlace, end: self.end_of(&place), place, passing: Passing::Reference, is_copy: false, null: false, below_01  })
+        Ok(Argument { length, end: self.end_of(&place), place, passing: Passing::Reference, is_copy: false, null: false, below_01 })
     }
 
     /// A numeric literal or the length of an item, as the number which a program gets: for

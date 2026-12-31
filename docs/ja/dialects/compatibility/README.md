@@ -789,9 +789,8 @@ Micro Focus の文のない `ELSE` または `WHEN OTHER` は、`END-IF`、`END-
 | 別のレベル 66 の `RENAMES` | Server Express は 2.2 以降（マニュアルでは 2.0.11 SP1 から可能で、2.0 は禁止）、すべての版でレベル 12 以降 | HRLHLHPDF40L |
 | 表の要素に `FROM` と `TO` で与える `VALUE` | レベル 12 以降 | HRLHLHPDF40R |
 | プログラムの `THREAD-LOCAL-STORAGE SECTION`。`WORKING-STORAGE` と同じ | この節がある版 | HRLHLHPDF304 |
-| プログラムの `PIC X` 仮引数の `ANY LENGTH` | 内部プログラムは 2.1 から 4.0、最外部プログラムは 5.0 から | HRLHLHPDF403；Net Express 4.0 の lrpdf4 |
 
-まだ対応していないもの：外部浮動小数点項目。メッセージは句または用途を示します。
+まだ対応していないもの：外部浮動小数点項目。メッセージは句または用途を示します。プログラムの `PIC X` 仮引数の `ANY LENGTH` は、`run` とコンパイル済みプログラムが対応し、Java は対応しません：内部プログラムは 2.1 から 4.0、最外部プログラムは 5.0 から（HRLHLHPDF403；Net Express 4.0 の lrpdf4；[説明](../../using/any-length.md)）。
 
 ### Micro Focus のプログラムの構造
 
