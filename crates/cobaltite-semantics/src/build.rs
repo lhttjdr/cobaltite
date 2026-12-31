@@ -4,6 +4,7 @@ use std::collections::HashMap;
 use std::rc::Rc;
 
 use cobaltite_core::trees::Tree;
+use cobaltite_parser::preprocessing::debugging::{self, DebuggingLines};
 
 use cobaltite_rules::of_dialect::CurrencySign;
 use cobaltite_rules::ImplicitItems;
@@ -18,7 +19,13 @@ pub(crate) fn programs(tree: &Rc<Tree>, model: &mut Model, rules: &Arc<Rules>, d
     let mut options = OptionsSoFar::new(rules, directives, byte_order_mark, tree, model.pro_cobol);
     let bytes = model.source_bytes.clone();
     let encodings = FileEncodings { read: &bytes, text: encoding };
-    units(tree, None, &mut Vec::new(), model, &mut options, &encodings);
+    let first = model.programs.len();
+    let dialect = rules.read_as.as_deref().or(rules.syntax.as_deref()).and_then(cobaltite_parser::Dialect::from_name);
+    let lines = DebuggingLines::of(tree, dialect);
+    let debugging_as_run = debugging::reach_of(dialect) == debugging::DebuggingReach::Unsettled;
+    units(tree, None, &mut Vec::new(), model, &mut options, &encodings, &lines);
+    model.programs.iter_mut().for_each(|p| p.debugging_as_run = debugging_as_run);
+    name_files(tree, &mut model.programs[first..]);
     if let Some(last) = model.programs.iter_mut().rfind(|p| p.parent.is_none()) {
         last.refused.extend(options.refused());
     }
@@ -34,7 +41,7 @@ pub(crate) fn programs(tree: &Rc<Tree>, model: &mut Model, rules: &Arc<Rules>, d
         for text in options.passed_over() {
             first.issue(Certainty::Remark, remarks::COBOL_DIR_REJECTED, tree, text.clone());
         }
-        // A directive of the source whose page has "$SET: No" (HRCDRHCDIR3T, HRCDRHCDIR1A): lint PRT003.
+        // A directive of the source whose page has "$SET: No" (HRCDRHCDIR0X), such as INT and INTLEVEL: lint PRT003.
         for (at, text) in options.not_in_set() {
             first.issue(Certainty::Remark, remarks::NOT_IN_SET, at, text.clone());
         }
@@ -43,7 +50,7 @@ pub(crate) fn programs(tree: &Rc<Tree>, model: &mut Model, rules: &Arc<Rules>, d
 }
 
 /// `directives`: those which define constants, in this program or before it.
-fn units(tree: &Rc<Tree>, parent: Option<ProgramId>, directives: &mut Vec<Rc<Tree>>, model: &mut Model, options: &mut OptionsSoFar, encodings: &FileEncodings) {
+fn units(tree: &Rc<Tree>, parent: Option<ProgramId>, directives: &mut Vec<Rc<Tree>>, model: &mut Model, options: &mut OptionsSoFar, encodings: &FileEncodings, lines: &DebuggingLines) {
     for c in tree.children() {
         if c.is_node_named("directive") && parent.is_none() {
             options.saw(&c);
@@ -72,7 +79,7 @@ fn units(tree: &Rc<Tree>, parent: Option<ProgramId>, directives: &mut Vec<Rc<Tre
                     (settings, Rc::new(assigned), Rc::new(spaces_zero), Rc::new(dbcs_space_turned), Rc::new(boolean_literals), Rc::new(normal_order), Rc::new(turned))
                 }
             };
-            let mut p = program(&c, parent, if parent.is_none() { directives } else { &[] }, &model.programs, settings, turned, assigned, normal_order, encodings, Precompiler { open_esql: model.open_esql, pro_cobol: model.pro_cobol });
+            let mut p = program(&c, parent, if parent.is_none() { directives } else { &[] }, &model.programs, settings, turned, assigned, normal_order, encodings, Precompiler { open_esql: model.open_esql, pro_cobol: model.pro_cobol }, lines);
             p.spaces_zero = spaces_zero;
             p.dbcs_space_turned = dbcs_space_turned;
             p.boolean_literals = boolean_literals;
@@ -110,9 +117,9 @@ fn units(tree: &Rc<Tree>, parent: Option<ProgramId>, directives: &mut Vec<Rc<Tre
                 }
             }
             model.programs.push(p);
-            units(&c, Some(id), directives, model, options, encodings);
+            units(&c, Some(id), directives, model, options, encodings, lines);
         } else {
-            units(&c, parent, directives, model, options, encodings);
+            units(&c, parent, directives, model, options, encodings, lines);
         }
     }
 }
@@ -144,11 +151,38 @@ fn name_by_file(unit: &Rc<Tree>, rules: &Rules) -> Option<String> {
     Some(base_of_file(unit)?.to_uppercase())
 }
 
+/// [MF] Gives the first program of a source, `programs`, the name of the file: a CALL has "the Program-ID, the entry point name, or the basename of
+/// the source file" (prcall of Server Express 2.0). A source with several programs has the first one in the executable file of its
+/// own name, and each later one in that of its PROGRAM-ID (cycomp there, 6.3). Not one without PROGRAM-ID, whose name that is already.
+///
+/// The file is the one given to the command, also where COPY brings the program: what is before the text of a copybook is of that file.
+fn name_files(tree: &Rc<Tree>, programs: &mut [Program]) {
+    // A prototype is never executed (HRLHLHPDF601).
+    let Some(p) = programs.iter_mut().find(|p| p.parent.is_none() && !p.is_prototype()) else { return };
+    if p.settings.rules.programs_named_by_file != Some(true) || !p.node.has_child("programDefinition") || part(&p.node, "programIdParagraph").is_none() {
+        return;
+    }
+    let base = tree.raw_start().and_then(|at| base_of(at.resource_name()?));
+    p.file_name = base.filter(|base| is_executable_of_source(&p.settings, base) && !base.contains(['.', '/', '\\', '$']));
+}
+
+/// [MF] Whether the executable file has the name of the source: PROGID-INT-NAME takes it from PROGRAM-ID (HRCDRHCDIR9H), and INT, GNT and OBJ can
+/// name another one. With a folder alone, as `INT"lib/"`, it keeps that of the source (HRCDRHCDIR3R).
+fn is_executable_of_source(settings: &Settings, base: &str) -> bool {
+    let is_base = |file: &str| {
+        let name = file.rsplit(['/', '\\']).next().unwrap_or_default();
+        name.is_empty() || name.rsplit_once('.').map_or(name, |(name, _)| name) == base
+    };
+    !settings.executable_has_program_id && settings.executable_files.iter().all(|(_, file)| is_base(file))
+}
+
+fn base_of(file: &str) -> Option<String> {
+    Some(std::path::Path::new(file).file_stem()?.to_str()?.to_string())
+}
+
 /// The basename of the file of a unit, with the letters which the file has.
 fn base_of_file(unit: &Rc<Tree>) -> Option<String> {
-    let start = unit.start_position()?;
-    let base = std::path::Path::new(start.resource_name()?).file_stem()?;
-    Some(base.to_str()?.to_string())
+    base_of(unit.start_position()?.resource_name()?)
 }
 
 /// [MF] The name of such a program as the file has it: with CASE names outside are not converted (HRCDRHCDIR1R).
@@ -176,6 +210,7 @@ fn program(
     normal_order: Rc<std::collections::HashSet<usize>>,
     encodings: &FileEncodings,
     precompiler: Precompiler,
+    lines: &DebuggingLines,
 ) -> Program {
     let precompiler = Precompiler { open_esql: precompiler.open_esql || settings.open_esql.is_some(), ..precompiler };
     let rules = &settings.rules.clone();
@@ -197,6 +232,7 @@ fn program(
         node: unit.clone(),
         is_object,
         is_text: false,
+        file_name: None,
         is_initial: settings.is_initial || part(unit, "programIdParagraph").is_some_and(|i| says(&i, "INITIAL")),
         all_intrinsic: false,
         // The configuration section applies to contained programs.
@@ -240,6 +276,9 @@ fn program(
         from_outside: Vec::new(),
         untold: Vec::new(),
         issues: Vec::new(),
+        debugging: None,
+        debugging_as_run: false,
+        unread_clause: None,
         gaps: Vec::new(),
         utf32_alphabets: Vec::new(),
         names: HashMap::new(),
@@ -253,6 +292,7 @@ fn program(
         p.gaps.extend(inherited.cloned());
         p.gaps.extend(crate::syntax::replaces_before(&around.node, unit));
     }
+    p.debugging_lines(lines, parent.map(|p| &before[p]));
     for d in directives {
         let Some((name_node, value)) = constant_of_directive(d) else { continue };
         let name = name_node.all_text().trim().to_uppercase();
@@ -403,6 +443,19 @@ fn pictures(settings: &Settings) -> PictureSettings {
 }
 
 impl Program {
+    /// Debugging lines which were read wrongly, or of which it is not known what they are: a name which is not defined can be on one.
+    /// The lines of an OBJECT or FACTORY are those of its class.
+    fn debugging_lines(&mut self, lines: &DebuggingLines, around: Option<&Program>) {
+        let is_unit = self.node.is_node_named("sourceUnit") || self.node.is_node_named("methodDefinition");
+        self.debugging = if is_unit { lines.misread(&self.node) } else { around.and_then(|a| a.debugging.clone()) };
+        let unknown = self.debugging.as_ref().map(|m| m.node.clone());
+        let unknown = unknown.or_else(|| lines.unread_clause(&self.node)).or_else(|| around.filter(|_| !is_unit)?.unread_clause.clone());
+        self.unread_clause = unknown.clone().filter(|_| self.debugging.is_none());
+        if let Some(node) = unknown.filter(|u| !self.gaps.iter().any(|g| Rc::ptr_eq(g, u))) {
+            self.gaps.push(node);
+        }
+    }
+
     /// The COPY and REPLACE statements left in the text which nothing above came to, as in an FD, a report, a screen or a
     /// sentence, so that no place of the grammar is forgotten: the lowering does not look at every sentence, as those of USE FOR
     /// DEBUGGING without WITH DEBUGGING MODE. After all others, as `gaps` tells what is certain by its order.
@@ -591,6 +644,7 @@ impl Program {
                 points_to: None,
                 copy_of: None,
                 keeps_constant: false,
+                has_conditions: false,
                 incomplete: false,
                 lacks_clauses: false,
                 after_gap: false,
@@ -610,7 +664,8 @@ impl Program {
         }
         for c in node.children() {
             match c.name().unwrap_or_default() {
-                "copyStatement" | "replaceStatement" => self.gaps.extend(is_left(&c).then(|| c.clone())),
+                // One in which WITH DEBUGGING MODE can be is there already.
+                "copyStatement" | "replaceStatement" => self.gaps.extend((is_left(&c) && !self.gaps.iter().any(|g| Rc::ptr_eq(g, &c))).then(|| c.clone())),
                 _ if is_skipped_text(&c) => self.gaps.push(c.clone()),
                 "decimalIsComma" => self.pictures.decimal_point_is_comma = true,
                 "numericSignIs" => {
@@ -887,6 +942,7 @@ fn add_rm_implicit_items(p: &mut Program, before: &[Program]) {
             points_to: None,
             copy_of: None,
             keeps_constant: false,
+            has_conditions: false,
             incomplete: false,
             lacks_clauses: false,
             after_gap: false,
@@ -1405,6 +1461,7 @@ impl DataBuilder<'_> {
                 points_to: None,
                 copy_of: None,
                 keeps_constant: false,
+                has_conditions: false,
                 incomplete: false,
                 lacks_clauses: false,
                 after_gap: false,
@@ -1950,6 +2007,7 @@ impl DataBuilder<'_> {
         to.utf32 = utf32;
         to.national_group = from.national_group;
         to.bit_group = from.bit_group;
+        to.has_conditions |= from.has_conditions;
         to.justified |= from.justified;
         to.blank_when_zero |= from.blank_when_zero;
         // Not for SAME AS.
@@ -2152,6 +2210,7 @@ impl DataBuilder<'_> {
             points_to: None,
             copy_of: None,
             keeps_constant: false,
+            has_conditions: false,
             incomplete: false,
             lacks_clauses: false,
             after_gap: false,
@@ -2427,6 +2486,7 @@ impl DataBuilder<'_> {
             points_to: None,
             copy_of: None,
             keeps_constant: false,
+            has_conditions: false,
             incomplete: false,
             lacks_clauses: false,
             after_gap: std::mem::take(&mut self.after_gap) && parent.is_some(),
@@ -2572,6 +2632,7 @@ impl DataBuilder<'_> {
         }
         let name = name_of(&name_node);
         let values = node.child_named("valueClause").map(|v| text_after_keyword(&v)).unwrap_or_default();
+        self.p.items[item].has_conditions = true;
         self.p.conditions.push(Condition { name: name.clone(), node: node.clone(), name_node, item, values });
         self.p.define(&name, Definition::Condition(self.p.conditions.len() - 1));
     }

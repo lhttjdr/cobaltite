@@ -855,3 +855,83 @@ entry with length	program	-INC or ++INCLUDE behind	compiled	STR-356
 entry with length	program	-INC or ++INCLUDE behind	java	STR-356
 entry with length	program	-INC or ++INCLUDE behind	editor/desktop	STR-356
 entry with length	program	-INC or ++INCLUDE behind	analyze/graph	STR-356
+entry with skipped text	program	condition without a value ($IF, >>IF, >>EVALUATE) (before)	check, check --json	STR-357; STR-358
+entry with skipped text	program	condition without a value ($IF, >>IF, >>EVALUATE) (before)	lint, lint --json	STR-357; STR-358
+entry with skipped text	program	condition without a value ($IF, >>IF, >>EVALUATE) (before)	check --for	STR-339; STR-341 (an uncertain text stands beside the refusal of the command, whatever the step)
+entry with skipped text	program	condition without a value ($IF, >>IF, >>EVALUATE) (before)	editor/desktop	STR-370; STR-338 (one tree, noted by both parsers)
+entry with skipped text	program	condition without a value ($IF, >>IF, >>EVALUATE) (before)	analyze/graph	STR-350 (the graph has the layout as unknown, certain or not)
+entry with skipped text	program	condition without a value behind the entry (behind)	check, check --json	STR-359
+entry with skipped text	program	condition without a value behind the entry (behind)	lint, lint --json	STR-359
+entry with skipped text	program	condition without a value behind the entry (behind)	check --for	STR-339; STR-341 (an uncertain text stands beside the refusal of the command, whatever the step)
+entry with skipped text	program	condition without a value behind the entry (behind)	editor/desktop	STR-370; STR-338 (one tree, noted by both parsers)
+entry with skipped text	program	condition without a value behind the entry (behind)	analyze/graph	STR-350 (the graph has the layout as unknown, certain or not)
+entry with skipped text	program	block without its end, >>ELSE alone, second $ELSE (before)	check, check --json	STR-360
+entry with skipped text	program	block without its end, >>ELSE alone, second $ELSE (before)	lint, lint --json	STR-360
+entry with skipped text	program	block without its end, >>ELSE alone, second $ELSE (before)	check --for	STR-339; STR-341 (an uncertain text stands beside the refusal of the command, whatever the step)
+entry with skipped text	program	block without its end, >>ELSE alone, second $ELSE (before)	editor/desktop	STR-370; STR-338 (one tree, noted by both parsers)
+entry with skipped text	program	block without its end, >>ELSE alone, second $ELSE (before)	analyze/graph	STR-350 (the graph has the layout as unknown, certain or not)
+entry with skipped text	program	EXEC ORACLE IFDEF of an unknown symbol, or without Pro*COBOL (before)	check, check --json	STR-360
+entry with skipped text	program	EXEC ORACLE IFDEF of an unknown symbol, or without Pro*COBOL (before)	lint, lint --json	STR-360
+entry with skipped text	program	EXEC ORACLE IFDEF of an unknown symbol, or without Pro*COBOL (before)	check --for	STR-339; STR-341 (an uncertain text stands beside the refusal of the command, whatever the step)
+entry with skipped text	program	EXEC ORACLE IFDEF of an unknown symbol, or without Pro*COBOL (before)	editor/desktop	STR-370; STR-338 (one tree, noted by both parsers)
+entry with skipped text	program	EXEC ORACLE IFDEF of an unknown symbol, or without Pro*COBOL (before)	analyze/graph	STR-350 (the graph has the layout as unknown, certain or not)
+entry with skipped text	program	indented $ line (in)	check, check --json	STR-361
+entry with skipped text	program	indented $ line (in)	lint, lint --json	STR-361
+entry with skipped text	program	indented $ line (in)	check --for	STR-339; STR-341 (an uncertain text stands beside the refusal of the command, whatever the step)
+entry with skipped text	program	indented $ line (in)	editor/desktop	STR-370; STR-338 (one tree, noted by both parsers)
+entry with skipped text	program	indented $ line (in)	analyze/graph	STR-350 (the graph has the layout as unknown, certain or not)
+entry with skipped text	program	refused directive which tells how the source is read, in the source (before)	check, check --json	STR-362; STR-363
+entry with skipped text	program	refused directive which tells how the source is read, in the source (before)	lint, lint --json	STR-362; STR-363
+entry with skipped text	program	refused directive which tells how the source is read, in the source (before)	check --for	STR-339; STR-341 (an uncertain text stands beside the refusal of the command, whatever the step)
+entry with skipped text	program	refused directive which tells how the source is read, in the source (before)	editor/desktop	STR-370; STR-338 (one tree, noted by both parsers)
+entry with skipped text	program	refused directive which tells how the source is read, in the source (before)	analyze/graph	STR-350 (the graph has the layout as unknown, certain or not)
+entry with skipped text	program	the same behind the entry (behind)	check, check --json	STR-362
+entry with skipped text	program	the same behind the entry (behind)	lint, lint --json	STR-362
+entry with skipped text	program	the same behind the entry (behind)	check --for	STR-339; STR-341 (an uncertain text stands beside the refusal of the command, whatever the step)
+entry with skipped text	program	the same behind the entry (behind)	editor/desktop	STR-370; STR-338 (one tree, noted by both parsers)
+entry with skipped text	program	the same behind the entry (behind)	analyze/graph	STR-350 (the graph has the layout as unknown, certain or not)
+entry with skipped text	program	the same from outside the source (before)	check, check --json	STR-362
+entry with skipped text	program	the same from outside the source (before)	lint, lint --json	STR-362
+entry with skipped text	program	the same from outside the source (before)	check --for	STR-339; STR-341 (an uncertain text stands beside the refusal of the command, whatever the step)
+entry with skipped text	program	the same from outside the source (before)	editor/desktop	STR-370; STR-338 (one tree, noted by both parsers)
+entry with skipped text	program	the same from outside the source (before)	analyze/graph	STR-350 (the graph has the layout as unknown, certain or not)
+entry with skipped text	program	another refused directive (before)	check, check --json	STR-362; STR-363
+entry with skipped text	program	another refused directive (before)	lint, lint --json	STR-362; STR-363
+entry with skipped text	program	another refused directive (before)	check --for	STR-339; STR-341 (an uncertain text stands beside the refusal of the command, whatever the step)
+entry with skipped text	program	another refused directive (before)	editor/desktop	STR-370; STR-338 (one tree, noted by both parsers)
+entry with skipped text	program	another refused directive (before)	analyze/graph	STR-350 (the graph has the layout as unknown, certain or not)
+entry with skipped text	program	debugging line with WITH DEBUGGING MODE (in and before)	check, check --json	STR-364
+entry with skipped text	program	debugging line with WITH DEBUGGING MODE (in and before)	lint, lint --json	STR-364
+entry with skipped text	program	debugging line with WITH DEBUGGING MODE (in and before)	check --for	STR-339; STR-341 (an uncertain text stands beside the refusal of the command, whatever the step)
+entry with skipped text	program	debugging line with WITH DEBUGGING MODE (in and before)	editor/desktop	STR-370; STR-338 (one tree, noted by both parsers)
+entry with skipped text	program	debugging line with WITH DEBUGGING MODE (in and before)	analyze/graph	STR-350 (the graph has the layout as unknown, certain or not)
+entry with skipped text	program	byte which is no character, NUL (in)	check, check --json	STR-365
+entry with skipped text	program	byte which is no character, NUL (in)	lint, lint --json	STR-365
+entry with skipped text	program	byte which is no character, NUL (in)	check --for	STR-339; STR-341 (an uncertain text stands beside the refusal of the command, whatever the step)
+entry with skipped text	program	byte which is no character, NUL (in)	editor/desktop	STR-370; STR-338 (one tree, noted by both parsers)
+entry with skipped text	program	byte which is no character, NUL (in)	analyze/graph	STR-350 (the graph has the layout as unknown, certain or not)
+entry with skipped text	program	x"1A" (in)	check, check --json	STR-366
+entry with skipped text	program	x"1A" (in)	lint, lint --json	STR-366
+entry with skipped text	program	x"1A" (in)	check --for	STR-339; STR-341 (an uncertain text stands beside the refusal of the command, whatever the step)
+entry with skipped text	program	x"1A" (in)	editor/desktop	STR-370; STR-338 (one tree, noted by both parsers)
+entry with skipped text	program	x"1A" (in)	analyze/graph	STR-350 (the graph has the layout as unknown, certain or not)
+entry with skipped text	program	character across an area (in)	check, check --json	STR-367
+entry with skipped text	program	character across an area (in)	lint, lint --json	STR-367
+entry with skipped text	program	character across an area (in)	check --for	STR-339; STR-341 (an uncertain text stands beside the refusal of the command, whatever the step)
+entry with skipped text	program	character across an area (in)	editor/desktop	STR-370; STR-338 (one tree, noted by both parsers)
+entry with skipped text	program	character across an area (in)	analyze/graph	STR-350 (the graph has the layout as unknown, certain or not)
+entry with skipped text	program	columns in UTF-16 (before)	check, check --json	STR-367
+entry with skipped text	program	columns in UTF-16 (before)	lint, lint --json	STR-367
+entry with skipped text	program	columns in UTF-16 (before)	check --for	STR-339; STR-341 (an uncertain text stands beside the refusal of the command, whatever the step)
+entry with skipped text	program	columns in UTF-16 (before)	editor/desktop	STR-370; STR-338 (one tree, noted by both parsers)
+entry with skipped text	program	columns in UTF-16 (before)	analyze/graph	STR-350 (the graph has the layout as unknown, certain or not)
+entry with skipped text	program	COPY refused by OLDCOPY (before)	check, check --json	STR-368
+entry with skipped text	program	COPY refused by OLDCOPY (before)	lint, lint --json	STR-368
+entry with skipped text	program	COPY refused by OLDCOPY (before)	check --for	STR-339; STR-341 (an uncertain text stands beside the refusal of the command, whatever the step)
+entry with skipped text	program	COPY refused by OLDCOPY (before)	editor/desktop	STR-370; STR-338 (one tree, noted by both parsers)
+entry with skipped text	program	COPY refused by OLDCOPY (before)	analyze/graph	STR-350 (the graph has the layout as unknown, certain or not)
+entry with skipped text	program	-INC, ++INCLUDE inside the entry (in)	check, check --json	STR-369
+entry with skipped text	program	-INC, ++INCLUDE inside the entry (in)	lint, lint --json	STR-369
+entry with skipped text	program	-INC, ++INCLUDE inside the entry (in)	check --for	STR-339; STR-341 (an uncertain text stands beside the refusal of the command, whatever the step)
+entry with skipped text	program	-INC, ++INCLUDE inside the entry (in)	editor/desktop	STR-370; STR-338 (one tree, noted by both parsers)
+entry with skipped text	program	-INC, ++INCLUDE inside the entry (in)	analyze/graph	STR-350 (the graph has the layout as unknown, certain or not)

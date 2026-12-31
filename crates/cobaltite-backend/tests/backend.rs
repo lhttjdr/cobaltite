@@ -501,6 +501,10 @@ const PARTS: [&str; 13] = [
     "K101A.CPY", "K1FDA.CPY", "K1P01.CPY", "K1PRC.CPY", "K1W01.CPY", "K1W02.CPY", "K1W03.CPY", "K3SML.CPY", "K5SDA.CPY", "K5SDB.CPY", "KP004.CPY", "KP009.CPY", "KP010.CPY",
 ];
 
+/// The programs of the suite which have WITH DEBUGGING MODE and debugging lines. These are text of the program here, as for `check` (X3.23-1985, VI-10), and
+/// comments in Java: the counts are those of the same text with a space for the `D`.
+const DEBUGGING: [&str; 2] = ["DB101A.CBL", "DB102A.CBL"];
+
 /// The files of the COBOL 85 test suite against the expected results: all with
 /// `COBALTITE_GOLDEN=full`, and otherwise some, as debug builds are slow.
 #[test]
@@ -515,13 +519,23 @@ fn whole_cobol85_suite() {
         let of = |severity| r.messages.iter().filter(|m| m.severity == severity).count();
         let is_part = PARTS.contains(&name.as_str());
         let got_errors = of(if is_part { Severity::Info } else { Severity::Error });
+        let (mut tokens, mut coverage) = (*tokens, *coverage);
+        if DEBUGGING.contains(&name.as_str()) {
+            let is_one = |l: &str| l.as_bytes().get(6) == Some(&b'D');
+            let blank = |l: &str| if is_one(l) { format!("{} {}", &l[..6], &l[7..]) } else { l.to_string() };
+            assert!(r.text.lines().any(is_one), "{name}");
+            let text: String = r.text.split_inclusive('\n').map(blank).collect();
+            let plain = b.parse_text(name, text, &ParserSettings::default()).unwrap();
+            (tokens, coverage) = (plain.metrics.tokens, plain.metrics.coverage);
+            b.release(plain.parse_id);
+        }
         let mut failures = Vec::new();
         if r.is_only_part != is_part || is_part && of(Severity::Error) != 0 {
             failures.push(format!("{name}: only a part {}, errors {}", r.is_only_part, of(Severity::Error)));
         }
         if r.valid_input != *valid
-            || r.metrics.tokens != *tokens
-            || (r.metrics.coverage - *coverage).abs() > 0.01
+            || r.metrics.tokens != tokens
+            || (r.metrics.coverage - coverage).abs() > 0.01
             || got_errors != *errors
         {
             failures.push(format!(

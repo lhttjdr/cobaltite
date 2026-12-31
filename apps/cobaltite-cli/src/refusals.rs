@@ -337,7 +337,7 @@ fn runs(all: &Lowered, sink: &mut Sink) -> bool {
 /// not make so. Two programs which are not in others cannot have the same name (HRLHLHCLANU008), nor can two contained ones of
 /// one compilation unit (HRLHLHPDFX02); the page on ENTRY (HRLHLHPDF902) does not tell of entry points with the same name.
 fn shared_names(all: &Lowered, mut sink: Sink) -> Sink {
-    for s in cobaltite_ir::shared_names(&all.programs, &cobaltite_interp::can_answer).iter().filter(|s| !s.is_by_as) {
+    for s in cobaltite_ir::shared_names(&all.programs, &cobaltite_interp::can_answer, &cobaltite_interp::description::services::is_routine).iter().filter(|s| !s.is_by_as) {
         let file = all.file(s.program);
         let is_micro_focus = all.programs[0].rules.pointers == cobaltite_rules::Pointers::MicroFocus;
         let why = match (s.is_of_entries, is_micro_focus) {

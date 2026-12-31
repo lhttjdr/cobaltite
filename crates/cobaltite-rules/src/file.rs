@@ -294,14 +294,14 @@ const SECTIONS: [&str; 16] = [
 ];
 
 /// Those which have one key, without the ones in `run`.
-const KEYS: [&str; 86] = [
+const KEYS: [&str; 87] = [
     "storage.placing", "storage.after-variable-table", "storage.picture-from-value", "storage.address", "storage.index", "storage.procedure-pointer", "storage.bit", "storage.comp-1", "storage.comp-2", "storage.comp", "storage.binary.signed",
     "storage.binary.unsigned", "storage.binary.given-bytes", "storage.binary.group-bytes", "storage.embedded-sign", "storage.default-sign", "storage.charset", "storage.comp-5.signed", "storage.comp-5.unsigned", "storage.comp-5.characters", "storage.comp-x.digits",
     "storage.comp-x.characters", "storage.sync.boundaries", "storage.sync.on-group", "storage.sync.groups", "storage.sync.binary", "storage.sync.comp-x", "storage.sync.address",
     "storage.sync.index", "storage.sync.procedure-pointer", "storage.sync.float", "storage.sync.double", "storage.sync.other", "storage.sync.characters", "storage.empty-groups",
     "names.length", "names.assign-to-items", "names.assign-defines-items", "names.assign-devices", "names.implicit-items", "names.keys-qualified-by-file", "names.rename-records", "names.registers", "names.file-registers",
     "names.devices", "names.call-conventions", "names.alphabets", "names.intrinsics", "names.reserved-words", "names.warn-after-constant-conditions", "types.add-to-types", "types.micro-focus", "types.compute-addresses",
-    "types.move-decimal-literals", "types.move-spaces-to-edited", "types.numbers-for-edited", "types.moved-edited-values", "types.texts-as-integers", "types.string-computational",
+    "types.move-decimal-literals", "types.move-spaces-to-edited", "types.comp-5-characters", "types.numbers-for-edited", "types.moved-edited-values", "types.texts-as-integers", "types.string-computational",
     "types.constant-logic", "types.constant-powers-and-bits", "types.hp-octal-literals", "types.odd-hexadecimal-digits", "types.empty-literal-is-space", "types.stop-run-number", "types.computed-subscripts", "types.sort-table-by-indexes", "types.sort-places", "types.sort-registers", "types.composite-subscripts", "types.initialize-phrases", "types.inspect-trailing", "types.constant-signs",
     "types.unbounded-receiver", "types.occurs-unbounded", "types.unbounded-byte-length", "types.length-of-element-alone",
     "types.sort-by-ebcdic-alphabet", "types.functions-by-repository", "types.optional-procedure-division", "types.programs-named-by-file", "types.table-values", "types.texts-in-binary-groups", "types.renames-of-renames",
@@ -540,6 +540,7 @@ pub(crate) fn set(rules: &mut Rules, key: &str, v: &Value) -> Result<(), String>
         "types.compute-addresses" => put!(rules.compute_addresses, yes_or_no),
         "types.move-decimal-literals" => put!(rules.move_decimal_literals, yes_or_no),
         "types.move-spaces-to-edited" => put!(rules.move_spaces_to_edited, yes_or_no),
+        "types.comp-5-characters" => put!(rules.comp_5_characters, |v| choice(v, &[("text", Comp5Characters::Text), ("number", Comp5Characters::Number), ("number-without-level-88", Comp5Characters::NumberWithoutLevel88)])),
         "types.numbers-for-edited" => put!(rules.numbers_for_edited, yes_or_no),
         "types.moved-edited-values" => put!(rules.moved_edited_values, yes_or_no),
         "types.texts-as-integers" => put!(rules.texts_as_integers, yes_or_no),

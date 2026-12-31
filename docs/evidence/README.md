@@ -2947,3 +2947,24 @@ Searched 2026-12-31 for: the digits and exponent of zero (and negative zero); wh
 - **Web, Yahoo! JAPAN** (English, Japanese and Chinese): "external floating-point" Micro Focus COBOL rounding; "external floating-point" COBOL overflow exponent; "external floating-point" COBOL initial value zero; "external floating-point" COBOL compare arithmetic; "external floating-point" COBOL MOVE alphanumeric; Micro Focus COBOL "external floating-point" VALUE; site:docs.rocketsoftware.com "external floating-point"; site:community.rocketsoftware.com "external floating-point"; Micro Focus COBOL 外部浮動小数点 丸め; Micro Focus COBOL 外部浮動小数点 オーバーフロー 指数; COBOL 外部浮動小数点 初期値 ゼロ; COBOL 外部浮動小数点 VALUE 指定; Micro Focus COBOL 外部浮点数 舍入 溢出; COBOL 外部浮点数 初始值 零. Hits were the known Micro Focus page `lhclan.htm` of REUZE 6.0d, the pages of IBM, Fujitsu, Hitachi and TIBCO, the COBOL Consortium pages, and the two messages COBCH0635 and COBCH1958; none tells a case above.
 - **Engines and sites without result**: Google answered an HTTP 429/JavaScript page; DuckDuckGo a captcha or empty page (not bypassed); Bing returned unrelated dictionary pages; docs.rocketsoftware.com reader pages returned only the viewer shell (JavaScript); its search API answered one GET for "external floating-point" (NATIVE-FLOATING-POINT page) and empty afterwards; POST with `q` returned unrelated documents; community.rocketsoftware.com no hit.
 - **Result**: the list above (zero; last digit/internal type; exponent beyond ±99, overflow, underflow; invalid bytes; how arithmetic, comparison, 88 test, SEARCH and ACCEPT take an external float; elementary MOVE to/from alphanumeric or edited; INITIALIZE; comma point; VALUE literal form) is settled by no page. Arithmetic pages allow floating-point items as numeric operands, but tell no precision or conversion. Under the policy these cases are refused (default `refuse`). No Micro Focus compiler was run or compared.
+
+<a id="place-of-debugging-lines"></a>
+
+## Where a debugging line can stand, for each dialect
+
+Only RM/COBOL tells what a line with `D` before the clause `WITH DEBUGGING MODE` is: a comment. The others allow such lines only behind it, or tell no place.
+
+| Dialect | Read | What it says |
+| --- | --- | --- |
+| RM/COBOL | Language Reference 12, pp. 31, 32, 61; User's Guide 12 and 12.20, D Compile Command Option | "allows debugging lines anywhere; debugging lines before the OBJECT-COMPUTER paragraph will be compiled only if the D Compile Command Option or its configuration equivalent is specified" |
+| RM/COBOL, earlier | Language Reference 7.5 (PDF page 42), 8.0 (PDF page 43), 9 (PDF page 36) | only after OBJECT-COMPUTER, or after where it would be; the sentence of 12 is not there |
+| Micro Focus | every page of `reference/micro-focus` with "debugging line" or its Japanese words, 1996 to 12.0; HRLHLHDEBU01S004 (ED 2.1 en) | only after OBJECT-COMPUTER; no other sentence on the place |
+| IBM | Language References of Enterprise COBOL 3.1 to 6.5, OS/390 & VM 2.2, VSE/ESA 1.1, OS/VS 2.4, Linux on x86 1.2, COBOL/400 V3R0M5, ILE COBOL 6.1, 7.3 and 7.5 | after OBJECT-COMPUTER |
+| ISO | X3.23-1985, VI-141; FCD 1989:2001, 6.2.7 and 6.3.4 | after OBJECT-COMPUTER; after SOURCE-COMPUTER |
+| Fujitsu | B1WD-3442-06 (PDF pages 60 to 62), B1WD-1361-06 (PDF pages 61, 62) | from OBJECT-COMPUTER on |
+| ACUCOBOL-GT | Reference Manual 8.1.3 (PDF pages 24, 26, 34, 41, 57), 9.2.5, extend 10.0 to 10.2 | nothing on the place |
+| HP NonStop | HPE COBOL for TNS/E and TNS/X, PDF pages 39, 40, 102 | nothing on the place |
+| GnuCOBOL | GnuCOBOL manual, PDF pages 14, 43, 47; OpenCOBOL Programmer's Guide, PDF pages 31, 164 | nothing on the place; measured with cobc 3.2: a comment before the clause, text from it on, before OBJECT-COMPUTER too |
+| Hitachi | 3021-3-602-50, PDF pages 751, 768, 784, 885; 3020-3-d45-q0, PDF page 428 | nothing on the place; the option decides |
+
+The web was not searched, as the page of RM/COBOL answers the question and the other dialects either have a rule or are not executed.

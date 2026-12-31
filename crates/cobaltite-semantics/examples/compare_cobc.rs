@@ -320,7 +320,8 @@ fn rules_of(options: &[String], folder: &Path) -> Result<std::sync::Arc<cobaltit
         Some("mf") => names.push("GC+MF".into()),
         // Only their layouts of records are known.
         Some("cobol85") => names.push("GC+COBOL85".into()),
-        Some("mvs" | "bs2000" | "realia") => names.push("GC+MVS".into()),
+        Some("bs2000") => names.push("GC+BS2000".into()),
+        Some("mvs" | "realia") => names.push("GC+MVS".into()),
         Some("acu") => names.push("GC+ACU".into()),
         Some("rm") => names.push("GC+RM".into()),
         Some("gcos") => names.push("GC+GCOS".into()),

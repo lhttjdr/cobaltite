@@ -274,12 +274,10 @@ fn check_tells_what_is_refused_before_the_run_hrlhlhdpfa02_hrlhlhdpf60ru031() {
     let (told, refused, texts) = check("WHN-100");
     let words = cases().into_iter().find(|c| c.id == "WHN-100").unwrap().told.unwrap();
     assert_eq!((refused, texts.iter().filter(|t| t.contains(&words)).count()), ([1, 1, 1], 1), "{told}");
-    for id in ["WHN-007", "WHN-101"] {
-        let (told, refused, texts) = check(id);
-        assert!(refused[..2] == [0, 0] && refused[2] > 0 && texts.iter().any(|t| t.contains("TRUNC\"ACU\"")), "{id}: {told}");
+    for id in ["WHN-007", "WHN-101", "WHN-010"] {
+        let (told, refused, _) = check(id);
+        assert_eq!(refused, [0, 0, 0], "{id}: {told}");
     }
-    let (told, refused, _) = check("WHN-010");
-    assert_eq!(refused, [0, 0, 0], "{told}");
 }
 
 /// `check`, `lint` and the graph read the syntax tree: nothing in their output is about an item which only the operations have (WHN-166).

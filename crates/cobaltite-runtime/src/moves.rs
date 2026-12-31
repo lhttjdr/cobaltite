@@ -916,8 +916,8 @@ fn display(kind: &Kind, bytes: &[u8]) -> Result<Vec<u8>, Fault> {
         }
         _ => {
             let value = n.get(bytes)?.value;
-            // Only those of the picture are shown, even if it has more.
-            if n.repr == Repr::WholeBinary {
+            // Only those of the picture are shown, even if it has more: [GC] cut binaries (unused half byte left out).
+            if n.repr == Repr::WholeBinary || n.repr == Repr::Binary && crate::number::unused_half_rule() == crate::UnusedHalf::LeftOut {
                 (n.last_digits(bytes)?, value < 0)
             } else {
                 let width = n.all_digits(bytes.len()) as usize;

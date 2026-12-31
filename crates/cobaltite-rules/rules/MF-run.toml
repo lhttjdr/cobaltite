@@ -107,6 +107,8 @@ size-error-bytes = "undefined"
 # The page is "ON SIZE ERROR Phrase Not Specified": with NOT ON SIZE ERROR alone the same, and a size error
 # skips that phrase (yaGIFm~isanvDJYFRzN45g).
 not-on-size-error-alone = "no-phrase"
+# Several literals in one operand are added together (the general rule; used only by GnuCOBOL).
+literals-of-add = "together"
 # (HRLHLHSEGM01U006)
 independent-segments = "initial"
 # Intermediate code ends with run-time error 163 by default: the F run-time switch, on by default,
@@ -508,6 +510,7 @@ initialize-depending = "all"
 "run.size-error-binary" = "manual"
 "run.size-error-bytes" = "manual"
 "run.not-on-size-error-alone" = "manual"
+"run.literals-of-add" = "manual"
 "run.independent-segments" = "manual"
 "run.invalid-zoned" = "manual"
 "run.zoned-moves" = "manual"

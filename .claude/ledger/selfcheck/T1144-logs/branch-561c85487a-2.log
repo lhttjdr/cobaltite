@@ -1,0 +1,103 @@
+pool-run: took i-04903a733a23e9725 (1 other runs there)
+    Finished `dev` profile [optimized] target(s) in 0.11s
+=== b01
+YES
+END
+=== b02
+trial-t1144/b02.cbl:100:8: not supported yet: the function ADDUP can change the operand X beside it; MOVE its result to an item in a statement before, and use the item
+=== b03
+ACTIVATED 0005
+NO
+END
+=== b04
+trial-t1144/b04.cbl:100:34: not supported yet: the function SHOW in the subject which an abbreviated condition leaves out, behind a part which can be left out; MOVE its result to an item in a statement before, and use the item
+=== b05
+trial-t1144/b05.cbl:100:34: not supported yet: the function SHOW in the subject which an abbreviated condition leaves out, behind a part which can be left out; MOVE its result to an item in a statement before, and use the item
+=== b06
+trial-t1144/b06.cbl:100:20: not supported yet: the function SHOW in EVALUATE; MOVE its result to an item in a statement before, and use the item
+=== b07
+END
+=== b08
+CHANGED
+YES
+END
+=== b09
+FIVE
+END
+=== b10
+CHANGED
+OLD
+END
+=== b11
+CHANGED
+OLD
+END
+=== b12
+ACTIVATED 0005
+ACTIVATED 0005
+YES
+END
+=== b13
+ACTIVATED 0005
+COUNTED 0001
+OTHER
+END
+=== b14
+OTHER
+END
+=== b15
+ACTIVATED 0005
+trial-t1144/b15.cbl:100:45: not supported yet: the function SHOW in EVALUATE; MOVE its result to an item in a statement before, and use the item
+=== b16
+ACTIVATED 0005
+YES
+END
+=== b17
+trial-t1144/b17.cbl:100:5: not supported yet: the functions SHOW and SHOW in one statement; MOVE the result of the first to an item in a statement before, and use the item
+=== b18
+trial-t1144/b18.cbl:100:48: not supported yet: the function PAIR in EVALUATE; MOVE its result to an item in a statement before, and use the item
+=== b19
+ACTIVATED 0005
+YES
+END
+=== b20
+ACTIVATED 0005
+ACTIVATED 0005
+FOUND
+END
+=== b21
+trial-t1144/b21.cbl:100:60: not supported yet: the function SHOW in EVALUATE; MOVE its result to an item in a statement before, and use the item
+=== b22
+COUNTED 0001
+ACTIVATED 0005
+OTHER
+END
+=== b23
+ACTIVATED 0005
+COUNTED 0001
+OTHER
+END
+=== b24
+CHANGED
+NEW
+END
+=== b25
+trial-t1144/b25.cbl:100:21: not supported yet: the function SHOW in EVALUATE; MOVE its result to an item in a statement before, and use the item
+src/g01.cbl: warning: /home/ubuntu/src/trial-t1144/p/src/g01.cbl: line 100: not supported: a line of free format with 264 bytes, as a source line has at most 256 bytes in UTF-8 (HRLHLHINTR01U008)
+{"type":"node","id":"statement:M//M-BEGIN#1","labels":["Statement"],"properties":{"column":5,"end_column":52,"end_line":100,"file":"src/g01.cbl","line":100,"text":"IF A = 1 AND ADDUP (X Y) = 10 DISPLAY \"A\" END-IF","unit":"src/g01.cbl","unknown":["user-functi
+{"type":"node","id":"statement:M//M-BEGIN#3","labels":["Statement"],"properties":{"column":55,"end_column":136,"end_line":100,"file":"src/g01.cbl","line":100,"text":"EVALUATE TRUE WHEN A = 1 DISPLAY \"B\" WHEN ADDUP (X Y) = 2 DISPLAY \"C\" END-EVALUATE","unit"
+{"type":"node","id":"statement:M//M-BEGIN#7","labels":["Statement"],"properties":{"column":152,"end_column":208,"end_line":100,"file":"src/g01.cbl","line":100,"text":"SEARCH T WHEN T (IX) = ADDUP (X Y) DISPLAY \"D\" END-SEARCH","unit":"src/g01.cbl","unknown":[
+{"type":"node","id":"statement:M//M-BEGIN#9","labels":["Statement"],"properties":{"column":211,"end_column":263,"end_line":100,"file":"src/g01.cbl","line":100,"text":"PERFORM UNTIL ADDUP (X Y) = 10 ADD 1 TO A END-PERFORM","unit":"src/g01.cbl","unknown":["user-
+4
+src/g01.cbl: warning: /home/ubuntu/src/trial-t1144/p/src/g01.cbl: line 100: not supported: a line of free format with 264 bytes, as a source line has at most 256 bytes in UTF-8 (HRLHLHINTR01U008)
+/home/ubuntu/src/trial-t1144/p/src/g01.cbl:9:5: info: COMPUTE is not ended by END-COMPUTE [SCP001]
+/home/ubuntu/src/trial-t1144/p/src/g01.cbl:53:5: info: ADD is not ended by END-ADD [SCP001]
+/home/ubuntu/src/trial-t1144/p/src/g01.cbl:100:242: info: ADD is not ended by END-ADD [SCP001]
+/home/ubuntu/src/trial-t1144/p/src/g01.cbl:100:55: info: EVALUATE has no WHEN OTHER [STY002]
+/home/ubuntu/src/trial-t1144/p/src/g01.cbl:85:4: info: data item B is never referenced [DAT010]
+/home/ubuntu/src/trial-t1144/p/src/g01.cbl:88:4: info: data item Z is never referenced [DAT010]
+/home/ubuntu/src/trial-t1144/p/src/g01.cbl:89:4: info: data item C is never referenced [DAT010]
+/home/ubuntu/src/trial-t1144/p/src/g01.cbl:90:4: info: data item N is never referenced [DAT010]
+/home/ubuntu/src/trial-t1144/p/src/g01.cbl:91:4: info: data item I is never referenced [DAT010]
+/home/ubuntu/src/trial-t1144/p/src/g01.cbl:92:4: info: data item FL is never referenced [DAT010]
+pool-run: sccache: Compile requests 0 Cache hits 0 Cache misses 0 Non-cacheable calls 0 

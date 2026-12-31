@@ -209,7 +209,7 @@ fn what_rm_has_of_its_own_sjz1742952238557_rdi1742952335634() {
     }
     // cobc 3.2 takes STOP RUN with a number, with each -std, and some of the device words, which is not executed here:
     // these two are not said to be measured. The other three are.
-    for with in ["GC+ACU", "GC+RM", "GC+COBOL85", "GC+MVS"] {
+    for with in ["GC+ACU", "GC+RM", "GC+COBOL85", "GC+MVS", "GC+BS2000"] {
         let r = Rules::load(&["GC".to_string(), with.to_string()], Path::new("")).unwrap();
         let how = |key: &str| r.known.get(key).unwrap_or_else(|| panic!("{with} {key}")).evidence;
         assert_eq!((how("types.stop-run-number"), how("names.assign-devices")), (None, None), "{with}");
@@ -380,7 +380,7 @@ fn rules_for_executing() {
     let sets = sets.map(|s| format!("{:#?}", f.load(s).unwrap().run.complete().unwrap()));
     let [first, others @ ..] = &sets;
     // These are for Micro Focus, the standard, Hitachi, or for options of IBM.
-    let others_have = ["has_big_endian_binaries", "shows_stop_text", "sign_of_zero", "remainder:", "all_suppressed_is_null", "external_records_have_case", "wraps_binaries", "cuts_comp_5_moves", "screens:", "surroundings", "quote_is_apostrophe", "has_lilian_dates", "lines_of_micro_focus", "missing_for_update", "size_errors", "fractional_position", "unstring_items", "numval_comma"];
+    let others_have = ["has_big_endian_binaries", "shows_stop_text", "sign_of_zero", "remainder:", "all_suppressed_is_null", "external_records_have_case", "wraps_binaries", "cuts_comp_5_moves", "screens:", "surroundings", "quote_is_apostrophe", "has_lilian_dates", "lines_of_micro_focus", "missing_for_update", "size_errors", "fractional_position", "unstring_items", "numval_comma", "literal_sums_apart"];
     let is_other = |a: &str| others_have.iter().any(|k| a.contains(k));
     let same = |(n, a): &(usize, &str)| a.contains(':') && !is_other(a) && others.iter().all(|o| o.lines().nth(*n) == Some(*a));
     let same: Vec<_> = first.lines().enumerate().filter(same).collect();
@@ -462,7 +462,7 @@ fn rules_which_a_file_of_a_user_leaves_out() {
 fn performs_which_were_left() {
     use cobaltite_rules::PerformsLeft;
     let f = Folder::new("performs-left");
-    for std in ["GC+ACU", "GC+COBOL85", "GC+GCOS", "GC+MF", "GC+RM"] {
+    for std in ["GC+ACU", "GC+COBOL85", "GC+GCOS", "GC+MF", "GC+RM", "GC+BS2000"] {
         assert_eq!(f.load(&["GC", std]).unwrap().run.performs_left, Some(PerformsLeft::StayWithOneCount), "{std}");
     }
     for std in ["GC+IBM", "GC+MVS"] {
@@ -493,7 +493,7 @@ fn whose_json_and_xml() {
         assert_eq!(Rules::of(dialect).run.markup_is_gnucobol, is_gnucobol, "{dialect:?}");
     }
     let f = Folder::new("markup");
-    for std in ["GC+ACU", "GC+COBOL85", "GC+GCOS", "GC+IBM", "GC+MF", "GC+MVS", "GC+RM"] {
+    for std in ["GC+ACU", "GC+COBOL85", "GC+GCOS", "GC+IBM", "GC+MF", "GC+MVS", "GC+RM", "GC+BS2000"] {
         assert_eq!(f.load(&["GC", std]).unwrap().run.markup_is_gnucobol, Some(true), "{std}");
     }
     f.write("x.toml", "format = 1\nname = 'x'\nextends = ['GC']\n[run]\njson-and-xml = 'ibm'\n");
@@ -751,7 +751,7 @@ fn reserved_words() {
 fn other_standards_of_cobc() {
     // What the programs of the probe could not measure (tests/probe.rs). Those which every program needs refuse them all;
     // the rest are of `SELDOM_NEEDED` and are asked only where a program depends on them. With -std=mvs all are known.
-    let not_measured: [(&str, &[&str]); 5] = [
+    let not_measured: [(&str, &[&str]); 6] = [
         (
             "GC+COBOL85",
             &[
@@ -762,6 +762,7 @@ fn other_standards_of_cobc() {
             ],
         ),
         ("GC+MVS", &[]),
+        ("GC+BS2000", &[]),
         ("GC+ACU", &[]),
         ("GC+RM", &[]),
         ("GC+GCOS", &["run.byte-order"]),

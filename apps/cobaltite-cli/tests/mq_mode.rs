@@ -171,6 +171,23 @@ fn structures_for_a_program_of_the_run_are_refused_q101870_hrcdrhcdir92() {
     assert_eq!((code, out.as_str()), (0, "BEFORE\nQ1 \n"), "{messages}");
 }
 
+/// A file MQOPEN.cbl whose PROGRAM-ID is another one is no program of the name: a CALL 'MQOPEN' with a group whose length is not told is that of the
+/// queue manager, as without the file (IBM MQ 9.4 q098100_; ours: a name of a routine is never that of a file). Run, compiled and Java.
+#[test]
+fn a_file_named_mqopen_leaves_the_call_to_the_queue_manager_q098100_() {
+    let p = Place::new("file-mqopen");
+    p.write("in.toml", MQ);
+    p.write("MQOPEN.cbl", &fixed("IDENTIFICATION DIVISION.\nPROGRAM-ID. BAR.\nPROCEDURE DIVISION.\n    DISPLAY 'BAR'\n    GOBACK.\n"));
+    p.write("main.cbl", &with_structures("CALL 'MQOPEN' USING H OD H H CC RC\n    CALL 'MQSUB' USING H B H H CC RC"));
+    let without = run_both(&p, &["main.cbl"], &[]);
+    let with = run_both(&p, &["main.cbl", "MQOPEN.cbl"], &[]);
+    assert!(with.0 != 0 && with.1.is_empty() && with.2.contains("CALL 'MQSUB' in the mode \"ibm-mq\"") && !with.2.contains(UNTOLD), "{with:?}");
+    assert_eq!(without, with);
+    let [without, with] = [&["main.cbl"][..], &["main.cbl", "MQOPEN.cbl"]].map(|files| shown(p.command(&["java", "--preprocess", "--dialect", "MF", "--input", "in.toml", "-o", "j"]).args(files).output().unwrap()));
+    assert!(!with.2.contains(UNTOLD), "{with:?}");
+    assert_eq!(without, with);
+}
+
 const HELLO: &str = "IDENTIFICATION DIVISION.\nPROGRAM-ID. H.\nPROCEDURE DIVISION.\n    DISPLAY 'HELLO'\n    STOP RUN.\n";
 
 /// Without the feature mq, `[mq]` is refused before the program runs.

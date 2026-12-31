@@ -41,3 +41,10 @@ refusal (Java): not supported in Java: ADDRESS OF B, and not supported in Java: 
 
 GC BY REFERENCE with two parameters (CALLS-1900; header refusal and A or C without storage): unchanged refusal; take B and C out of USING so that only A is a parameter -> CALLS-1885 (GC byref_a_param) runs A abcd B abcd (today.log byref_a_param gc; model CALLS-1885)
 GC BY REFERENCE of D without REDEFINES (CALLS-1897): passes a copy, output A abcd D 1234; today.log design/byref_plain_d.cbl gc; cobc.log design/byref_plain_d A abcd D 1234
+$ cobaltite run --dialect ibm remedy.cbl (/home/demo/Workspaces/koopa-rs/target/debug/cobaltite)
+C WXYZ
+status 0
+$ cobaltite run --dialect mf remedy.cbl (/home/demo/Workspaces/koopa-rs/target/debug/cobaltite)
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+C WXYZ
+status 0

@@ -15,6 +15,10 @@ impl Named for Program {
         self.name_in_capitals.as_ref()
     }
 
+    fn file_name(&self) -> Option<&str> {
+        self.file_name.as_deref()
+    }
+
     fn parent(&self) -> Option<usize> {
         self.parent
     }
@@ -69,6 +73,25 @@ pub fn can_miss(programs: &[Program], current: usize, by: By, (name, in_capitals
     findings(programs, current, &Wanted { name, in_capitals, by, is_dynamic }).contains(&Finding::Nothing)
 }
 
+/// What `cobaltite_runtime::programs::by_file` needs to know of the program with the statement.
+pub fn caller(p: &Program) -> cobaltite_runtime::programs::Caller<'_> {
+    cobaltite_runtime::programs::Caller { rules: &p.rules, library: p.library, windows: p.windows }
+}
+
+/// [MF] The same as [`findings`] for a CALL by a literal, and where that finds nothing, the program whose file has the name. `is_routine`: as for
+/// `cobaltite_runtime::programs::by_file`.
+pub fn called(programs: &[Program], current: usize, wanted: &Wanted, is_routine: &dyn Fn(&str) -> bool) -> Vec<Finding> {
+    let all = findings(programs, current, wanted);
+    if all != [Finding::Nothing] || is_extension(programs, wanted.name) {
+        return all;
+    }
+    match cobaltite_runtime::programs::by_file(programs, caller(&programs[current]), wanted.name, wanted.is_dynamic, is_routine) {
+        Ok(None) => all,
+        Ok(Some(id)) => vec![Finding::Program(id)],
+        Err(_) => vec![Finding::SeveralPrograms],
+    }
+}
+
 /// [MF] Whether a class extension of the run answers a CALL of this name.
 pub fn is_extension(programs: &[Program], name: &str) -> bool {
     let name = name.to_lowercase();
@@ -88,6 +111,10 @@ impl Named for Placed<'_> {
 
     fn name_in_capitals(&self) -> Option<&crate::InCapitals> {
         Named::name_in_capitals(self.program)
+    }
+
+    fn file_name(&self) -> Option<&str> {
+        Named::file_name(self.program)
     }
 
     fn parent(&self) -> Option<usize> {
@@ -148,11 +175,20 @@ impl Found {
     }
 }
 
+/// [MF] Why a program with STICKY-LINKAGE"2", or with "1" and an ENTRY, ends the run at a call which does not pass a
+/// parameter whose link is kept to a copy BY CONTENT of a call before (HRCDRHCDIR6S). The same text in the interpreter,
+/// compiled programs and Java.
+pub fn kept_copy(name: &str, value: &str) -> String {
+    format!("not supported: {name} is not passed, and with STICKY-LINKAGE\"{value}\" of Micro Focus it keeps the link of the call before, which passed it BY CONTENT: that copy was made for the call, and what is there after it its page does not tell (HRCDRHCDIR6S)")
+}
+
 /// [MF] The programs which can keep the link of a parameter to a copy, BY CONTENT or of a literal, which is gone after the call
 /// it was made for, each with the value of STICKY-LINKAGE (HRCDRHCDIR6S). The interpreter refuses the call which would use
-/// such a link; compiled programs and Java, which do not see it then, refuse these programs. A copy comes from a CALL of the
-/// program itself, or of one which passes on what it was called with. With "1" a CALL has to enter it by an ENTRY too, as
-/// only that keeps links.
+/// such a link; compiled programs and Java refuse these programs when their name is a program name, and refuse at the call
+/// which omits the parameter when the program is only called by the name of its file (`kept_copy`). A copy comes from a CALL
+/// of the program itself, or of one which passes on what it was called with. With "1" a CALL has to enter it by an ENTRY
+/// too, as only that keeps links. A CALL which only a file names is not counted: a description of the input (`is_described`
+/// of the interpreter) can answer before the file, and compiled programs and Java check the kept link when the call is made.
 pub fn keep_links_to_copies(programs: &[&Program]) -> Vec<(usize, &'static str)> {
     let kept: Vec<(usize, &'static str)> = programs.iter().enumerate().filter_map(|(i, p)| Some((i, p.keeps_links()?))).collect();
     if kept.is_empty() {

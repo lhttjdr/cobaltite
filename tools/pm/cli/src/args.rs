@@ -1,0 +1,505 @@
+//! The commands (DESIGN.md, 8.1).
+
+use clap::{Args, Parser, Subcommand};
+
+#[derive(Parser)]
+#[command(
+    name = "pm",
+    version,
+    about = "The tasks of this project. Without -t it only reads."
+)]
+pub struct Cli {
+    /// The token of your run, as the PM gave it. It is read from nowhere else.
+    #[arg(short = 't', global = true, value_name = "TOKEN")]
+    pub token: Option<String>,
+    /// The answer of the service as JSON.
+    #[arg(long, global = true)]
+    pub json: bool,
+    /// All lines, not only the first 40.
+    #[arg(long, global = true)]
+    pub all: bool,
+    /// Another service than the one of this machine, for a trial.
+    #[arg(
+        long,
+        global = true,
+        default_value = "127.0.0.1:8766",
+        value_name = "HOST:PORT"
+    )]
+    pub server: String,
+    /// So many seconds an answer is waited for; 30.
+    #[arg(long, global = true, value_name = "SECONDS", hide = true)]
+    pub patience: Option<u64>,
+    /// Only when a command got no answer: the key it named, so that nothing is done twice.
+    #[arg(long, global = true, hide = true)]
+    pub key: Option<String>,
+    #[command(subcommand)]
+    pub command: Command,
+}
+
+#[derive(Args)]
+pub struct Step {
+    /// T1213.3, T1213.code or T1213 code
+    #[arg(num_args = 1..=2, required = true, value_name = "STEP")]
+    pub step: Vec<String>,
+}
+
+#[derive(Subcommand)]
+pub enum Command {
+    /// All you need to know of your work: read it first
+    Brief,
+    /// Begins to work at your step
+    Start,
+    /// Adds a line to the log of your task
+    Log { text: String },
+    /// Your step cannot go on: the PM decides
+    Block { reason: String },
+    /// Hands your step over
+    Submit {
+        /// Commit, counts, logs
+        what: String,
+        /// A commit of this step; can be given several times
+        #[arg(long)]
+        commit: Vec<String>,
+        /// A point which the template asks for
+        #[arg(long)]
+        confirm: Vec<String>,
+        /// Only shows what the checks would find
+        #[arg(long = "try")]
+        only_try: bool,
+        /// By the PM, for a user whose agent has ended
+        #[arg(long = "for", value_name = "USER", requires = "step")]
+        for_user: Option<String>,
+        /// With --for: the step
+        #[arg(long)]
+        step: Option<String>,
+    },
+    /// Ends the working time; `start` goes on
+    Stop,
+    /// Writes the result of your task: `-` reads it from the standard input
+    Result {
+        text: String,
+        /// The version you read; needed to write over a text
+        #[arg(long, conflicts_with = "append")]
+        version: Option<i64>,
+        /// Adds to its end
+        #[arg(long)]
+        append: bool,
+        /// Another text than the result
+        #[arg(long, default_value = "Result", value_name = "NAME")]
+        section: String,
+        /// Of another task than your own
+        #[arg(long, value_name = "ID")]
+        item: Option<String>,
+    },
+    /// Writes where the work stands: what is done, what is not, what comes next
+    Stands { text: String },
+    /// Writes a comment, to your task or another one
+    Comment {
+        #[arg(num_args = 1..=2, required = true, value_name = "[ID] TEXT")]
+        words: Vec<String>,
+    },
+    /// Adds a file, commit, branch, page or address to your task
+    Link {
+        target: String,
+        /// file, commit, branch, page or url; guessed when it is left out
+        #[arg(long)]
+        kind: Option<String>,
+        #[arg(long)]
+        label: Option<String>,
+        #[arg(long, value_name = "ID")]
+        item: Option<String>,
+    },
+    /// Passes the step you review
+    Pass {
+        /// What you read
+        what: String,
+        #[arg(long)]
+        step: Option<String>,
+    },
+    /// Returns the step you review, or a passed earlier one
+    Return {
+        /// What is wrong
+        points: String,
+        /// Where: an earlier step, or for an integration test "T0001:code join"
+        #[arg(long)]
+        fault: Option<String>,
+        #[arg(long)]
+        step: Option<String>,
+    },
+    /// One task, step, sprint or delivery
+    Show { id: String },
+    /// Tasks: --state doing --user java-b --sprint 2027-01-01 --delivery B307
+    List {
+        #[arg(long)]
+        state: Option<String>,
+        #[arg(long)]
+        user: Option<String>,
+        #[arg(long)]
+        sprint: Option<String>,
+        #[arg(long)]
+        delivery: Option<String>,
+        /// task, step, sprint, delivery
+        #[arg(long, default_value = "task")]
+        kind: String,
+        #[arg(long)]
+        parent: Option<String>,
+    },
+    /// Tasks with these words in their title
+    Find { words: String },
+    /// What was changed and why: of an item, or by a user
+    History { of: String },
+    /// The comments of an item
+    Comments { id: String },
+    /// Who works at what
+    Team {
+        #[arg(long)]
+        role: Option<String>,
+        /// The retired too, and those of the old ledger
+        #[arg(long)]
+        retired: bool,
+    },
+    /// What waits for the PM now
+    Wake,
+    /// What comes next: at the tasks in work, and which can be begun
+    Next {
+        delivery: Option<String>,
+        /// The parts of the points
+        #[arg(long)]
+        points: bool,
+    },
+    /// Is a delivery through? With --push: would the push be refused? Ends with 1 when not
+    Check {
+        delivery: String,
+        #[arg(long)]
+        push: bool,
+        #[arg(long, requires = "push")]
+        confirm: Vec<String>,
+    },
+    /// Runs which wait for a test machine, run, or are over: --state waiting
+    Tests {
+        #[arg(long)]
+        state: Option<String>,
+    },
+    /// The test machines: how full, what runs there, what is wrong
+    Machines,
+    /// Something is done about a test machine
+    #[command(subcommand)]
+    Machine(Machine),
+    /// A new task
+    New {
+        title: String,
+        #[arg(long, default_value = "software")]
+        template: String,
+        /// Chinese, for the screens
+        #[arg(long)]
+        short: Option<String>,
+        #[arg(long)]
+        parent: Option<String>,
+        /// `-` reads it from the standard input
+        #[arg(long)]
+        brief: Option<String>,
+        #[arg(long)]
+        small: bool,
+    },
+    /// Fields: title= short= priority= size= estimate_h= small= parent= branch= worktree= role_wanted= claims= depends=
+    Set {
+        id: String,
+        #[arg(required = true, value_name = "FIELD=VALUE")]
+        fields: Vec<String>,
+        /// The version you read; without it the fields are read and written in one go
+        #[arg(long)]
+        version: Option<i64>,
+        #[arg(long)]
+        why: Option<String>,
+        /// The words of the user who named the priority
+        #[arg(long)]
+        told: Option<String>,
+    },
+    /// The first is done after the second: they change the same files
+    After { id: String, on: String },
+    /// todo, doing, blocked, merge-queue, done, dropped
+    State {
+        id: String,
+        to: String,
+        #[arg(long)]
+        why: Option<String>,
+        /// What a blocked task waits for
+        #[arg(long, value_name = "ID")]
+        until: Option<String>,
+    },
+    /// Gives a step to a user; tells the token for its agent
+    Dispatch {
+        #[command(flatten)]
+        step: Step,
+        #[arg(long)]
+        role: Option<String>,
+        #[arg(long)]
+        user: Option<String>,
+        /// author or reviewer; what the step waits for when it is left out
+        #[arg(long)]
+        duty: Option<String>,
+    },
+    /// Takes the work from a user
+    Withdraw {
+        user: String,
+        #[arg(long)]
+        why: Option<String>,
+    },
+    /// The agent of a user, to ask it to go on; with --new a token for a new one
+    Resume {
+        user: String,
+        #[arg(long)]
+        new: bool,
+    },
+    /// The common cause of the returns of a step
+    Cause {
+        #[arg(num_args = 2..=3, required = true, value_name = "STEP TEXT")]
+        words: Vec<String>,
+    },
+    /// Opens a passed step again
+    Reopen {
+        #[command(flatten)]
+        step: Step,
+        #[arg(long)]
+        why: String,
+    },
+    /// Leaves out the study of a small task; the human any step
+    Skip {
+        #[command(flatten)]
+        step: Step,
+        #[arg(long)]
+        why: String,
+    },
+    /// Exempts a task or step from a rule, such as claim_overlap
+    Waive {
+        id: String,
+        rule: String,
+        #[arg(long)]
+        why: String,
+    },
+    /// The five marks, 0 to 10, and their ground
+    Mark {
+        id: String,
+        c: i64,
+        m: i64,
+        r: i64,
+        g: i64,
+        u: i64,
+        ground: String,
+    },
+    /// Before all others, with the words of the user; with --told back into its order
+    First {
+        id: String,
+        words: Option<String>,
+        /// The words with which the user took it back
+        #[arg(long, conflicts_with = "words", required_unless_present = "words")]
+        told: Option<String>,
+    },
+    /// A task which is through was joined into `next`
+    Joined { id: String, commit: String },
+    /// Workers
+    #[command(subcommand)]
+    User(User),
+    /// Runs of agents
+    #[command(subcommand)]
+    Run(Run),
+    /// A day with one goal
+    #[command(subcommand)]
+    Sprint(Sprint),
+    /// One joining, full test and push
+    #[command(subcommand)]
+    Delivery(Delivery),
+    /// The first command of a session of the PM: pm hello pm
+    Hello {
+        who: String,
+        #[arg(long, hide = true)]
+        take_over: bool,
+    },
+    /// Files of the service
+    #[command(subcommand)]
+    Template(Template),
+}
+
+#[derive(Subcommand)]
+pub enum User {
+    /// Another worker of a role
+    Add { role: String },
+    /// Only without work
+    Retire {
+        user: String,
+        #[arg(long)]
+        why: String,
+    },
+    /// Back again
+    Activate { user: String },
+    /// Its work and its run
+    Show { user: String },
+}
+
+/// Why something is done: the problem it answers, or a reason.
+#[derive(Args)]
+pub struct Ground {
+    /// The number of the problem
+    #[arg(long, required_unless_present = "why")]
+    pub problem: Option<i64>,
+    #[arg(long)]
+    pub why: Option<String>,
+}
+
+#[derive(Subcommand)]
+pub enum Machine {
+    /// Waits for the next problem of the dispatcher and ends with it: let it run in the background
+    Watch {
+        /// Whose problems
+        #[arg(long = "for", default_value = "dispatcher", value_name = "USER")]
+        owner: String,
+        /// Ends after so many minutes without one, with 1
+        #[arg(long, value_name = "MINUTES")]
+        minutes: Option<u64>,
+    },
+    /// What is wrong and waits for somebody
+    Problems {
+        #[arg(long = "for", value_name = "USER")]
+        owner: Option<String>,
+    },
+    /// You see to a problem: nobody else is woken
+    Take { problem: i64 },
+    /// Keeps a machine for a delivery: b307
+    Hold {
+        machine: String,
+        delivery: String,
+        #[command(flatten)]
+        ground: Ground,
+    },
+    /// Gives a held machine back to all
+    Free {
+        machine: String,
+        #[command(flatten)]
+        ground: Ground,
+    },
+    /// It gets nothing new; what runs there ends by itself
+    Drain {
+        machine: String,
+        #[command(flatten)]
+        ground: Ground,
+    },
+    /// It gets runs again
+    Undrain {
+        machine: String,
+        #[command(flatten)]
+        ground: Ground,
+    },
+    /// Takes away the folders of tasks which run elsewhere now
+    Tidy {
+        machine: String,
+        #[command(flatten)]
+        ground: Ground,
+    },
+    /// Tells the PM that one more machine is needed: propose up 32
+    Propose {
+        #[arg(value_parser = ["up"])]
+        what: String,
+        /// Cores: 32, 16 or 8
+        #[arg(default_value_t = 32)]
+        size: i64,
+        #[command(flatten)]
+        ground: Ground,
+    },
+}
+
+#[derive(Subcommand)]
+pub enum Run {
+    /// Which agent of Claude Code a run is, when the service did not find it: R0412 a5cee3df765e500a6
+    Link { run: String, agent: String },
+}
+
+#[derive(Subcommand)]
+pub enum Sprint {
+    /// Writes the goal
+    Goal {
+        day: String,
+        goal: String,
+        #[arg(long)]
+        told: Option<String>,
+    },
+    /// Chooses tasks for it
+    Choose {
+        day: String,
+        #[arg(required = true)]
+        tasks: Vec<String>,
+        #[arg(long)]
+        why: Option<String>,
+    },
+    /// Takes a task out
+    Remove {
+        day: String,
+        task: String,
+        #[arg(long)]
+        why: Option<String>,
+    },
+    /// Was the goal reached? yes or no
+    Reached {
+        day: String,
+        reached: String,
+        #[arg(long)]
+        why: Option<String>,
+    },
+    /// Only as the user told
+    Cancel {
+        day: String,
+        #[arg(long)]
+        why: String,
+        #[arg(long)]
+        told: Option<String>,
+    },
+    /// Goal, tasks and figures
+    Show { day: String },
+}
+
+#[derive(Subcommand)]
+pub enum Delivery {
+    /// Without tasks: those which are through and joined
+    Open {
+        tasks: Vec<String>,
+        /// Hours until the hard stop, 4 to 6
+        #[arg(long)]
+        hours: Option<i64>,
+    },
+    /// Takes a task in
+    Add { delivery: String, task: String },
+    /// Takes out a red task
+    Remove {
+        delivery: String,
+        task: String,
+        /// What is red
+        #[arg(long, default_value = "")]
+        red: String,
+        #[arg(long, default_value = "")]
+        cause: String,
+        /// The command which shows it again
+        #[arg(long, default_value = "")]
+        repeat: String,
+    },
+    /// Records the push which was made
+    Push {
+        delivery: String,
+        #[arg(long)]
+        commit: String,
+        #[arg(long)]
+        confirm: Vec<String>,
+    },
+    /// Its tasks stay through
+    GiveUp {
+        delivery: String,
+        #[arg(long)]
+        why: String,
+    },
+    /// Steps and tasks
+    Show { delivery: String },
+}
+
+#[derive(Subcommand)]
+pub enum Template {
+    /// Takes up roles, words and templates as they are committed on main
+    Load,
+}

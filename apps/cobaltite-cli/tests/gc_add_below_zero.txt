@@ -1,0 +1,2576 @@
+=== NUM-740 
+--- dialect GC
+--- ways run right compiled right java right
+01 N1 pic 9(2) comp-5.
+01 N2 pic 9(4) comp-5.
+01 N4 pic 9(9) comp-5.
+01 N8 pic 9(18) comp-5.
+procedure division.
+move 0 to N1 subtract 1 from N1 display N1
+move 0 to N2 subtract 1 from N2 display N2
+move 0 to N4 subtract 1 from N4 display N4
+move 0 to N8 subtract 1 from N8 display N8
+--- out
+255
+65535
+4294967295
+18446744073709551615
+
+=== NUM-740 
+--- dialect GC+MF
+--- ways run right compiled right java right
+01 N1 pic 9(2) comp-5.
+01 N2 pic 9(4) comp-5.
+01 N4 pic 9(9) comp-5.
+01 N8 pic 9(18) comp-5.
+01 N3 pic 9(7) comp-5.
+01 N5 pic 9(12) comp-5.
+procedure division.
+move 0 to N1 subtract 1 from N1 display N1
+move 0 to N2 subtract 1 from N2 display N2
+move 0 to N4 subtract 1 from N4 display N4
+move 0 to N8 subtract 1 from N8 display N8
+move 0 to N3 subtract 1 from N3 display N3
+move 0 to N5 subtract 1 from N5 display N5
+--- out
+255
+65535
+4294967295
+18446744073709551615
+16777215
+1099511627775
+
+=== NUM-740 
+--- dialect GC+IBM
+--- ways run right compiled right java refused
+01 N1 pic 9(2) comp-5.
+01 N2 pic 9(4) comp-5.
+01 N4 pic 9(9) comp-5.
+01 N8 pic 9(18) comp-5.
+procedure division.
+move 0 to N1 subtract 1 from N1 display N1
+move 0 to N2 subtract 1 from N2 display N2
+move 0 to N4 subtract 1 from N4 display N4
+move 0 to N8 subtract 1 from N8 display N8
+--- out
+255
+65535
+4294967295
+18446744073709551615
+--- told
+not supported in Java
+
+=== NUM-741 
+--- dialect GC
+--- ways run right compiled right java right
+01 N pic 9(4) comp-5.
+01 M pic 9(4) comp-5.
+01 D pic 9(4) value 5.
+01 S pic s9(4) value -5.
+01 G1.
+ 05 F pic 9(4) comp-5 value 5.
+01 G2.
+ 05 F pic 9(4) comp-5 value 2.
+procedure division.
+move 1 to N add -3 to N display N
+move 1 to N add S to N display N
+move 2 to N subtract D from N display N
+move 0 to N set N down by 1 display N
+move 0 to N set N up by -2 display N
+subtract corresponding G1 from G2 display F of G2
+move 1 to F of G2 add corresponding G1 to G2 display F of G2
+--- out
+65534
+65532
+65533
+65535
+65534
+65533
+00006
+
+=== NUM-741 
+--- dialect GC+MF
+--- ways run right compiled right java right
+01 N pic 9(4) comp-5.
+01 M pic 9(4) comp-5.
+01 D pic 9(4) value 5.
+01 S pic s9(4) value -5.
+01 G1.
+ 05 F pic 9(4) comp-5 value 5.
+01 G2.
+ 05 F pic 9(4) comp-5 value 2.
+procedure division.
+move 1 to N add -3 to N display N
+move 1 to N add S to N display N
+move 2 to N subtract D from N display N
+move 0 to N set N down by 1 display N
+move 0 to N set N up by -2 display N
+subtract corresponding G1 from G2 display F of G2
+move 1 to F of G2 add corresponding G1 to G2 display F of G2
+--- out
+65534
+65532
+65533
+65535
+65534
+65533
+00006
+
+=== NUM-741 
+--- dialect GC+IBM
+--- ways run right compiled right java refused
+01 N pic 9(4) comp-5.
+01 M pic 9(4) comp-5.
+01 D pic 9(4) value 5.
+01 S pic s9(4) value -5.
+01 G1.
+ 05 F pic 9(4) comp-5 value 5.
+01 G2.
+ 05 F pic 9(4) comp-5 value 2.
+procedure division.
+move 1 to N add -3 to N display N
+move 1 to N add S to N display N
+move 2 to N subtract D from N display N
+move 0 to N set N down by 1 display N
+move 0 to N set N up by -2 display N
+subtract corresponding G1 from G2 display F of G2
+move 1 to F of G2 add corresponding G1 to G2 display F of G2
+--- out
+65534
+65532
+65533
+65535
+65534
+65533
+00006
+--- told
+not supported in Java
+
+=== NUM-742 
+--- dialect GC
+--- ways run right compiled right java right
+01 N pic 9(4) comp-5.
+01 C pic 9 value 0.
+01 D pic s9(4) value -1.
+procedure division.
+perform varying N from 2 by -1 until C = 4 display N add 1 to C end-perform
+move 0 to C
+perform varying N from 1 by D until C = 3 display N add 1 to C end-perform
+move 3 to N
+perform until N > 4
+  subtract 1 from N
+end-perform
+display N
+--- out
+00002
+00001
+00000
+65535
+00001
+00000
+65535
+65535
+
+=== NUM-742 
+--- dialect GC+MF
+--- ways run right compiled right java right
+01 N pic 9(4) comp-5.
+01 C pic 9 value 0.
+01 D pic s9(4) value -1.
+procedure division.
+perform varying N from 2 by -1 until C = 4 display N add 1 to C end-perform
+move 0 to C
+perform varying N from 1 by D until C = 3 display N add 1 to C end-perform
+move 3 to N
+perform until N > 4
+  subtract 1 from N
+end-perform
+display N
+--- out
+00002
+00001
+00000
+65535
+00001
+00000
+65535
+65535
+
+=== NUM-742 
+--- dialect GC+IBM
+--- ways run right compiled right java refused
+01 N pic 9(4) comp-5.
+01 C pic 9 value 0.
+01 D pic s9(4) value -1.
+procedure division.
+perform varying N from 2 by -1 until C = 4 display N add 1 to C end-perform
+move 0 to C
+perform varying N from 1 by D until C = 3 display N add 1 to C end-perform
+move 3 to N
+perform until N > 4
+  subtract 1 from N
+end-perform
+display N
+--- out
+00002
+00001
+00000
+65535
+00001
+00000
+65535
+65535
+--- told
+not supported in Java
+
+=== NUM-743 
+--- dialect GC
+--- ways run right compiled right java right
+01 A binary-char unsigned.
+01 B binary-short unsigned.
+01 C binary-long unsigned.
+01 E binary-double unsigned.
+procedure division.
+move 0 to A subtract 1 from A display A
+move 0 to B subtract 1 from B display B
+move 0 to C subtract 1 from C display C
+move 0 to E subtract 1 from E display E
+--- out
+255
+65535
+4294967295
+18446744073709551615
+
+=== NUM-743 
+--- dialect GC+MF
+--- ways run right compiled right java right
+01 A binary-char unsigned.
+01 B binary-short unsigned.
+01 C binary-long unsigned.
+01 E binary-double unsigned.
+procedure division.
+move 0 to A subtract 1 from A display A
+move 0 to B subtract 1 from B display B
+move 0 to C subtract 1 from C display C
+move 0 to E subtract 1 from E display E
+--- out
+255
+65535
+4294967295
+18446744073709551615
+
+=== NUM-743 
+--- dialect GC+IBM
+--- ways run right compiled right java refused
+01 A binary-char unsigned.
+01 B binary-short unsigned.
+01 C binary-long unsigned.
+01 E binary-double unsigned.
+procedure division.
+move 0 to A subtract 1 from A display A
+move 0 to B subtract 1 from B display B
+move 0 to C subtract 1 from C display C
+move 0 to E subtract 1 from E display E
+--- out
+255
+65535
+4294967295
+18446744073709551615
+--- told
+not supported in Java
+
+=== NUM-744 
+--- dialect GC
+--- ways run right compiled right java right
+01 A pic 9(4) comp.
+01 B pic 9(4) comp-4.
+01 C pic 9(4) binary.
+01 D pic 9(9) comp.
+01 E pic 9(9) comp-4.
+01 F pic 9(9) binary.
+procedure division.
+move 0 to A subtract 1 from A display A
+move 0 to B subtract 1 from B display B
+move 0 to C subtract 1 from C display C
+move 0 to D subtract 1 from D display D
+move 0 to E subtract 1 from E display E
+move 0 to F subtract 1 from F display F
+--- out
+0001
+0001
+0001
+000000001
+000000001
+000000001
+
+=== NUM-744 
+--- dialect GC+RM
+--- ways run right compiled right java refused
+01 A pic 9(4) comp.
+01 B pic 9(4) comp-4.
+01 C pic 9(4) binary.
+01 D pic 9(9) comp.
+01 E pic 9(9) comp-4.
+01 F pic 9(9) binary.
+procedure division.
+move 0 to A subtract 1 from A display A
+move 0 to B subtract 1 from B display B
+move 0 to C subtract 1 from C display C
+move 0 to D subtract 1 from D display D
+move 0 to E subtract 1 from E display E
+move 0 to F subtract 1 from F display F
+--- out
+00001
+00001
+00001
+0000000001
+0000000001
+0000000001
+--- told
+not supported in Java
+
+=== NUM-744 
+--- dialect GC+MF
+--- ways run right compiled right java refused
+01 A pic 9(4) comp.
+01 B pic 9(4) comp-4.
+01 C pic 9(4) binary.
+01 D pic 9(9) comp.
+01 E pic 9(9) comp-4.
+01 F pic 9(9) binary.
+procedure division.
+move 0 to A subtract 1 from A display A
+move 0 to B subtract 1 from B display B
+move 0 to C subtract 1 from C display C
+move 0 to D subtract 1 from D display D
+move 0 to E subtract 1 from E display E
+move 0 to F subtract 1 from F display F
+--- out
+5535
+5535
+5535
+294967295
+294967295
+294967295
+--- told
+not supported in Java
+
+=== NUM-744 
+--- dialect GC+IBM
+--- ways run right compiled right java refused
+01 A pic 9(4) comp.
+01 B pic 9(4) comp-4.
+01 C pic 9(4) binary.
+01 D pic 9(9) comp.
+01 E pic 9(9) comp-4.
+01 F pic 9(9) binary.
+procedure division.
+move 0 to A subtract 1 from A display A
+move 0 to B subtract 1 from B display B
+move 0 to C subtract 1 from C display C
+move 0 to D subtract 1 from D display D
+move 0 to E subtract 1 from E display E
+move 0 to F subtract 1 from F display F
+--- out
+65535
+65535
+65535
+4294967295
+4294967295
+4294967295
+--- told
+not supported in Java
+
+=== NUM-744 
+--- dialect GC+MVS
+--- ways run right compiled right java refused
+01 A pic 9(4) comp.
+01 B pic 9(4) comp-4.
+01 C pic 9(4) binary.
+01 D pic 9(9) comp.
+01 E pic 9(9) comp-4.
+01 F pic 9(9) binary.
+procedure division.
+move 0 to A subtract 1 from A display A
+move 0 to B subtract 1 from B display B
+move 0 to C subtract 1 from C display C
+move 0 to D subtract 1 from D display D
+move 0 to E subtract 1 from E display E
+move 0 to F subtract 1 from F display F
+--- out
+65535
+65535
+65535
+4294967295
+4294967295
+4294967295
+--- told
+not supported in Java
+
+=== NUM-744 
+--- dialect GC+ACU
+--- ways run right compiled right java right
+01 A pic 9(4) comp.
+01 B pic 9(4) comp-4.
+01 C pic 9(4) binary.
+01 D pic 9(9) comp.
+01 E pic 9(9) comp-4.
+01 F pic 9(9) binary.
+procedure division.
+move 0 to A subtract 1 from A display A upon sysout
+move 0 to B subtract 1 from B display B upon sysout
+move 0 to C subtract 1 from C display C upon sysout
+move 0 to D subtract 1 from D display D upon sysout
+move 0 to E subtract 1 from E display E upon sysout
+move 0 to F subtract 1 from F display F upon sysout
+--- out
+0001
+0001
+0001
+000000001
+000000001
+000000001
+
+=== NUM-745 
+--- dialect GC
+--- ways run right compiled right java right
+01 N pic 9(4) comp-5.
+01 A pic 9(9) value 5.
+01 B pic 9(9) comp-3 value 5.
+01 C pic 9(4) comp value 5.
+01 D pic 9(4) comp-5 value 5.
+01 E binary-long value 5.
+01 F usage index.
+01 G pic s9(4) sign leading separate value 5.
+01 H pic 9(10) value 5.
+01 I pic 9(10) comp-3 value 5.
+01 J binary-double value 5.
+01 K pic 9(4)v9 value 5.
+01 L pic 9(4)pp.
+01 M comp-1 value 5.
+01 O comp-2 value 5.
+procedure division.
+set F to 5
+move 2 to N subtract A from N display N
+move 2 to N subtract B from N display N
+move 2 to N subtract C from N display N
+move 2 to N subtract D from N display N
+move 2 to N subtract E from N display N
+move 2 to N subtract F from N display N
+move 2 to N subtract G from N display N
+move 2 to N subtract H from N display N
+move 2 to N subtract I from N display N
+move 2 to N subtract J from N display N
+move 2 to N subtract K from N display N
+move 2 to N subtract L from N display N
+move 2 to N subtract M from N display N
+move 2 to N subtract O from N display N
+--- out
+65533
+65533
+65533
+65533
+65533
+65533
+65533
+00003
+00003
+00003
+00003
+00002
+00003
+00003
+
+=== NUM-745 
+--- dialect GC+MF
+--- ways run right compiled right java refused
+01 N pic 9(4) comp-5.
+01 A pic 9(9) value 5.
+01 B pic 9(9) comp-3 value 5.
+01 C pic 9(4) comp value 5.
+01 D pic 9(4) comp-5 value 5.
+01 E binary-long value 5.
+01 F usage index.
+01 G pic s9(4) sign leading separate value 5.
+01 H pic 9(10) value 5.
+01 I pic 9(10) comp-3 value 5.
+01 J binary-double value 5.
+01 K pic 9(4)v9 value 5.
+01 L pic 9(4)pp.
+01 M comp-1 value 5.
+01 O comp-2 value 5.
+procedure division.
+set F to 5
+move 2 to N subtract A from N display N
+move 2 to N subtract B from N display N
+move 2 to N subtract C from N display N
+move 2 to N subtract D from N display N
+move 2 to N subtract E from N display N
+move 2 to N subtract F from N display N
+move 2 to N subtract G from N display N
+move 2 to N subtract H from N display N
+move 2 to N subtract I from N display N
+move 2 to N subtract J from N display N
+move 2 to N subtract K from N display N
+move 2 to N subtract L from N display N
+move 2 to N subtract M from N display N
+move 2 to N subtract O from N display N
+--- out
+65533
+65533
+65533
+65533
+65533
+65533
+65533
+00003
+00003
+00003
+00003
+00002
+00003
+00003
+--- told
+not supported in Java
+
+=== NUM-745 
+--- dialect GC+IBM
+--- ways run right compiled right java refused
+01 N pic 9(4) comp-5.
+01 A pic 9(9) value 5.
+01 B pic 9(9) comp-3 value 5.
+01 C pic 9(4) comp value 5.
+01 D pic 9(4) comp-5 value 5.
+01 E binary-long value 5.
+01 F usage index.
+01 G pic s9(4) sign leading separate value 5.
+01 H pic 9(10) value 5.
+01 I pic 9(10) comp-3 value 5.
+01 J binary-double value 5.
+01 K pic 9(4)v9 value 5.
+01 L pic 9(4)pp.
+01 M comp-1 value 5.
+01 O comp-2 value 5.
+procedure division.
+set F to 5
+move 2 to N subtract A from N display N
+move 2 to N subtract B from N display N
+move 2 to N subtract C from N display N
+move 2 to N subtract D from N display N
+move 2 to N subtract E from N display N
+move 2 to N subtract F from N display N
+move 2 to N subtract G from N display N
+move 2 to N subtract H from N display N
+move 2 to N subtract I from N display N
+move 2 to N subtract J from N display N
+move 2 to N subtract K from N display N
+move 2 to N subtract L from N display N
+move 2 to N subtract M from N display N
+move 2 to N subtract O from N display N
+--- out
+65533
+65533
+65533
+65533
+65533
+65533
+65533
+00003
+00003
+00003
+00003
+00002
+00003
+00003
+--- told
+not supported in Java
+
+=== NUM-746 
+--- dialect GC
+--- ways run right compiled right java right
+01 N pic 9(18) comp-5.
+procedure division.
+move 0 to N subtract 2147483647 from N display N
+move 0 to N add -2147483648 to N display N
+move 0 to N subtract 2147483648 from N display N
+move 0 to N subtract 5.0 from N display N
+move 0 to N subtract 2.5 from N display N
+--- out
+18446744071562067969
+18446744071562067968
+00000000002147483648
+00000000000000000005
+00000000000000000002
+
+=== NUM-746 
+--- dialect GC+MF
+--- ways run right compiled right java right
+01 N pic 9(18) comp-5.
+procedure division.
+move 0 to N subtract 2147483647 from N display N
+move 0 to N add -2147483648 to N display N
+move 0 to N subtract 2147483648 from N display N
+move 0 to N subtract 5.0 from N display N
+move 0 to N subtract 2.5 from N display N
+--- out
+18446744071562067969
+18446744071562067968
+00000000002147483648
+00000000000000000005
+00000000000000000002
+
+=== NUM-746 
+--- dialect GC+IBM
+--- ways run right compiled right java refused
+01 N pic 9(18) comp-5.
+procedure division.
+move 0 to N subtract 2147483647 from N display N
+move 0 to N add -2147483648 to N display N
+move 0 to N subtract 2147483648 from N display N
+move 0 to N subtract 5.0 from N display N
+move 0 to N subtract 2.5 from N display N
+--- out
+18446744071562067969
+18446744071562067968
+00000000002147483648
+00000000000000000005
+00000000000000000002
+--- told
+not supported in Java
+
+=== NUM-747 
+--- dialect GC
+--- ways run right compiled right java right
+78 K value 5.
+01 N pic 9(4) comp-5.
+01 D pic 9(4) value 5.
+01 X pic x(7).
+01 S pic s9(4) value -5.
+procedure division.
+move 1 to N subtract 1 2 from N display N
+move 1 to N add -1 -2 -3 to N display N
+move 1 to N subtract K from N display N
+move 0 to N subtract length of X from N display N
+move 2 to N subtract D 3 from N display N
+move 2 to N subtract function abs (S) from N display N
+--- out
+65534
+65531
+65532
+65529
+00006
+00003
+
+=== NUM-747 
+--- dialect GC+MF
+--- ways run right compiled right java right
+78 K value 5.
+01 N pic 9(4) comp-5.
+01 D pic 9(4) value 5.
+01 X pic x(7).
+01 S pic s9(4) value -5.
+procedure division.
+move 1 to N subtract 1 2 from N display N
+move 1 to N add -1 -2 -3 to N display N
+move 1 to N subtract K from N display N
+move 0 to N subtract length of X from N display N
+move 2 to N subtract D 3 from N display N
+move 2 to N subtract function abs (S) from N display N
+--- out
+65534
+65531
+65532
+65529
+00006
+00003
+
+=== NUM-747 
+--- dialect GC+IBM
+--- ways run right compiled right java refused
+78 K value 5.
+01 N pic 9(4) comp-5.
+01 D pic 9(4) value 5.
+01 X pic x(7).
+01 S pic s9(4) value -5.
+procedure division.
+move 1 to N subtract 1 2 from N display N
+move 1 to N add -1 -2 -3 to N display N
+move 1 to N subtract K from N display N
+move 0 to N subtract length of X from N display N
+move 2 to N subtract D 3 from N display N
+move 2 to N subtract function abs (S) from N display N
+--- out
+65534
+65531
+65532
+65529
+00006
+00003
+--- told
+not supported in Java
+
+=== NUM-748 
+--- dialect GC
+--- ways run right compiled right java refused
+01 N pic 9(4) comp-5.
+01 Q pic 9(4) comp-5.
+01 C pic 9(4) value 0.
+procedure division.
+move 0 to N subtract 1 from N on size error display 'se' not on size error display 'ok' end-subtract display N
+move 0 to N subtract 1 from N rounded display N
+move 0 to N subtract 1 from N rounded Q display N ' ' Q
+move 0 to N C subtract 1 from N C display N ' ' C
+--- out
+ok
+00001
+00001
+00001 65535
+65535 0001
+--- told
+not supported in Java: subtract
+
+=== NUM-748 
+--- dialect GC+MF
+--- ways run right compiled right java refused
+01 N pic 9(4) comp-5.
+01 Q pic 9(4) comp-5.
+01 C pic 9(4) value 0.
+procedure division.
+move 0 to N subtract 1 from N on size error display 'se' not on size error display 'ok' end-subtract display N
+move 0 to N subtract 1 from N rounded display N
+move 0 to N subtract 1 from N rounded Q display N ' ' Q
+move 0 to N C subtract 1 from N C display N ' ' C
+--- out
+ok
+00001
+00001
+00001 08223
+65535 0001
+--- told
+not supported in Java: subtract
+
+=== NUM-748 
+--- dialect GC+IBM
+--- ways run right compiled right java refused
+01 N pic 9(4) comp-5.
+01 Q pic 9(4) comp-5.
+01 C pic 9(4) value 0.
+procedure division.
+move 0 to N subtract 1 from N on size error display 'se' not on size error display 'ok' end-subtract display N
+move 0 to N subtract 1 from N rounded display N
+move 0 to N subtract 1 from N rounded Q display N ' ' Q
+move 0 to N C subtract 1 from N C display N ' ' C
+--- out
+ok
+00001
+00001
+00001 65535
+65535 0001
+--- told
+not supported in Java: subtract
+
+=== NUM-749 
+--- dialect GC
+--- ways run right compiled right java right
+01 N pic 9(4) comp-5.
+procedure division.
+move 2 to N compute N = N - 5 display N
+move 2 to N subtract 5 from N giving N display N
+move 2 to N multiply -3 by N display N
+move 6 to N divide -2 into N display N
+move 2 to N move -3 to N display N
+--- out
+00003
+00003
+00006
+00003
+00003
+
+=== NUM-749 
+--- dialect GC+MF
+--- ways run right compiled right java right
+01 N pic 9(4) comp-5.
+procedure division.
+move 2 to N compute N = N - 5 display N
+move 2 to N subtract 5 from N giving N display N
+move 2 to N multiply -3 by N display N
+move 6 to N divide -2 into N display N
+move 2 to N move -3 to N display N
+--- out
+00003
+00003
+00006
+00003
+00003
+
+=== NUM-749 
+--- dialect GC+IBM
+--- ways run right compiled right java refused
+01 N pic 9(4) comp-5.
+procedure division.
+move 2 to N compute N = N - 5 display N
+move 2 to N subtract 5 from N giving N display N
+move 2 to N multiply -3 by N display N
+move 6 to N divide -2 into N display N
+move 2 to N move -3 to N display N
+--- out
+00003
+00003
+00006
+00003
+00003
+--- told
+not supported in Java
+
+=== NUM-750 
+--- dialect GC
+--- ways run right compiled right java right
+01 N pic 9(18) comp-5.
+01 S pic s9(18) comp-5.
+01 B binary-double.
+01 D pic 9(9) comp-5.
+01 DR redefines D pic x(4).
+procedure division.
+move x"00286BEE" to DR
+move 5 to N subtract D from N display N
+move 5 to N add D to N display N
+move 5 to S subtract D from S display S
+move 5 to S add D to S display S
+move 5 to B subtract D from B display B
+move 5 to B add D to B display B
+--- out
+00000000000294967301
+18446744073414584325
++00000000000294967301
+-00000000000294967291
++00000000000294967301
+-00000000000294967291
+
+=== NUM-750 
+--- dialect GC+MF
+--- ways run right compiled right java right
+01 N pic 9(18) comp-5.
+01 S pic s9(18) comp-5.
+01 B binary-double.
+01 D pic 9(9) comp-5.
+01 DR redefines D pic x(4).
+procedure division.
+move x"00286BEE" to DR
+move 5 to N subtract D from N display N
+move 5 to N add D to N display N
+move 5 to S subtract D from S display S
+move 5 to S add D to S display S
+move 5 to B subtract D from B display B
+move 5 to B add D to B display B
+--- out
+00000000000294967301
+18446744073414584325
++00000000000294967301
+-00000000000294967291
++00000000000294967301
+-00000000000294967291
+
+=== NUM-750 
+--- dialect GC+IBM
+--- ways run right compiled right java refused
+01 N pic 9(18) comp-5.
+01 S pic s9(18) comp-5.
+01 B binary-double.
+01 D pic 9(9) comp-5.
+01 DR redefines D pic x(4).
+procedure division.
+move x"00286BEE" to DR
+move 5 to N subtract D from N display N
+move 5 to N add D to N display N
+move 5 to S subtract D from S display S
+move 5 to S add D to S display S
+move 5 to B subtract D from B display B
+move 5 to B add D to B display B
+--- out
+00000000000294967301
+18446744073414584325
++00000000000294967301
+-00000000000294967291
++00000000000294967301
+-00000000000294967291
+--- told
+not supported in Java
+
+=== NUM-751 
+--- dialect GC
+--- ways run right compiled right java right
+01 N pic 9(9).
+01 N12 pic 9(12).
+01 P pic 9(9) comp-3.
+01 V pic 9(9)v99.
+01 V5 pic 9(9)v99 comp-5.
+01 M comp-1.
+01 O comp-2.
+01 C pic 9(18) comp.
+01 D pic 9(9) comp-5.
+01 DR redefines D pic x(4).
+procedure division.
+move x"00286BEE" to DR
+move 5 to N subtract D from N display N
+move 5 to N add D to N display N
+move 5 to N12 subtract D from N12 display N12
+move 5 to N12 add D to N12 display N12
+move 5 to P subtract D from P display P
+move 5 to P add D to P display P
+move 5 to V subtract D from V display V
+move 5 to V add D to V display V
+move 5 to V5 subtract D from V5 display V5
+move 5 to V5 add D to V5 display V5
+move 5 to M subtract D from M display M
+move 5 to M add D to M display M
+move 5 to O subtract D from O display O
+move 5 to O add D to O display O
+move 5 to C subtract D from C display C
+move 5 to C add D to C display C
+--- out
+294967301
+294967291
+000294967301
+000294967291
+294967301
+294967291
+294967301.00
+294967291.00
+00000000029496730100
+00000000029496729100
+2.949673E+8
+-2.949673E+8
+294967301
+-294967291
+000000003999999995
+000000004000000005
+
+=== NUM-751 
+--- dialect GC+MF
+--- ways run right compiled right java refused
+01 N pic 9(9).
+01 N12 pic 9(12).
+01 P pic 9(9) comp-3.
+01 V pic 9(9)v99.
+01 V5 pic 9(9)v99 comp-5.
+01 M comp-1.
+01 O comp-2.
+01 C pic 9(18) comp.
+01 D pic 9(9) comp-5.
+01 DR redefines D pic x(4).
+procedure division.
+move x"00286BEE" to DR
+move 5 to N subtract D from N display N
+move 5 to N add D to N display N
+move 5 to N12 subtract D from N12 display N12
+move 5 to N12 add D to N12 display N12
+move 5 to P subtract D from P display P
+move 5 to P add D to P display P
+move 5 to V subtract D from V display V
+move 5 to V add D to V display V
+move 5 to V5 subtract D from V5 display V5
+move 5 to V5 add D to V5 display V5
+move 5 to M subtract D from M display M
+move 5 to M add D to M display M
+move 5 to O subtract D from O display O
+move 5 to O add D to O display O
+move 5 to C subtract D from C display C
+move 5 to C add D to C display C
+--- out
+294967301
+294967291
+000294967301
+000294967291
+294967301
+294967291
+294967301.00
+294967291.00
+0029496730100
+0029496729100
+2.949673E+8
+-2.949673E+8
+294967301
+-294967291
+000000000294967301
+446744073414584325
+--- told
+not supported in Java
+
+=== NUM-751 
+--- dialect GC+IBM
+--- ways run right compiled right java refused
+01 N pic 9(9).
+01 N12 pic 9(12).
+01 P pic 9(9) comp-3.
+01 V pic 9(9)v99.
+01 V5 pic 9(9)v99 comp-5.
+01 M comp-1.
+01 O comp-2.
+01 C pic 9(18) comp.
+01 D pic 9(9) comp-5.
+01 DR redefines D pic x(4).
+procedure division.
+move x"00286BEE" to DR
+move 5 to N subtract D from N display N
+move 5 to N add D to N display N
+move 5 to N12 subtract D from N12 display N12
+move 5 to N12 add D to N12 display N12
+move 5 to P subtract D from P display P
+move 5 to P add D to P display P
+move 5 to V subtract D from V display V
+move 5 to V add D to V display V
+move 5 to V5 subtract D from V5 display V5
+move 5 to V5 add D to V5 display V5
+move 5 to M subtract D from M display M
+move 5 to M add D to M display M
+move 5 to O subtract D from O display O
+move 5 to O add D to O display O
+move 5 to C subtract D from C display C
+move 5 to C add D to C display C
+--- out
+294967301
+294967291
+000294967301
+000294967291
+294967301
+294967291
+29496730100
+29496729100
+00000000029496730100
+00000000029496729100
+2.949673E+8
+-2.949673E+8
+294967301
+-294967291
+00000000000294967301
+18446744073414584325
+--- told
+not supported in Java
+
+=== NUM-758 
+--- dialect GC
+--- ways run right compiled right java right
+01 N pic 9(12) comp-3.
+01 S pic s9(18) comp-3.
+01 Q pic 9(12) comp-6.
+01 D pic 9(9) comp-5.
+01 DR redefines D pic x(4).
+01 ONE pic 9(9) comp-5 value 1.
+procedure division.
+move x"00286BEE" to DR
+move 5 to N subtract ONE from N display N
+move 5 to N add ONE to N display N
+move 5 to S subtract ONE from S display S
+move 5 to S add ONE to S display S
+move 5 to N subtract D from N display N
+move 5 to N add D to N display N
+move 5 to S subtract D from S display S
+move 5 to S add D to S display S
+move 5 to N subtract D from N on size error display 'se' not on size error display 'ok' end-subtract display N
+move 5 to N subtract D from N rounded display N
+move 5 to Q subtract D from Q display Q
+move 5 to Q subtract D from Q on size error display 'se' not on size error display 'ok' end-subtract display Q
+move 5 to Q subtract D from Q rounded display Q
+--- out
+000000000004
+000000000006
++000000000000000004
++000000000000000006
+003999999995
+004000000005
+-000000003999999995
++000000004000000005
+ok
+003999999995
+003999999995
+003999999995
+ok
+003999999995
+003999999995
+=== NUM-758 
+--- dialect GC+MF
+--- ways run right compiled right java right
+01 N pic 9(12) comp-3.
+01 S pic s9(18) comp-3.
+01 Q pic 9(12) comp-6.
+01 D pic 9(9) comp-5.
+01 DR redefines D pic x(4).
+01 ONE pic 9(9) comp-5 value 1.
+procedure division.
+move x"00286BEE" to DR
+move 5 to N subtract ONE from N display N
+move 5 to N add ONE to N display N
+move 5 to S subtract ONE from S display S
+move 5 to S add ONE to S display S
+move 5 to N subtract D from N display N
+move 5 to N add D to N display N
+move 5 to S subtract D from S display S
+move 5 to S add D to S display S
+move 5 to N subtract D from N on size error display 'se' not on size error display 'ok' end-subtract display N
+move 5 to N subtract D from N rounded display N
+move 5 to Q subtract D from Q display Q
+move 5 to Q subtract D from Q on size error display 'se' not on size error display 'ok' end-subtract display Q
+move 5 to Q subtract D from Q rounded display Q
+--- out
+000000000004
+000000000006
++000000000000000004
++000000000000000006
+003999999995
+004000000005
+-000000003999999995
++000000004000000005
+ok
+003999999995
+003999999995
+003999999995
+ok
+003999999995
+003999999995
+=== NUM-758 
+--- dialect GC+IBM
+--- ways run right compiled right java refused
+01 N pic 9(12) comp-3.
+01 S pic s9(18) comp-3.
+01 Q pic 9(12) comp-6.
+01 D pic 9(9) comp-5.
+01 DR redefines D pic x(4).
+01 ONE pic 9(9) comp-5 value 1.
+procedure division.
+move x"00286BEE" to DR
+move 5 to N subtract ONE from N display N
+move 5 to N add ONE to N display N
+move 5 to S subtract ONE from S display S
+move 5 to S add ONE to S display S
+move 5 to N subtract D from N display N
+move 5 to N add D to N display N
+move 5 to S subtract D from S display S
+move 5 to S add D to S display S
+move 5 to N subtract D from N on size error display 'se' not on size error display 'ok' end-subtract display N
+move 5 to N subtract D from N rounded display N
+move 5 to Q subtract D from Q display Q
+move 5 to Q subtract D from Q on size error display 'se' not on size error display 'ok' end-subtract display Q
+move 5 to Q subtract D from Q rounded display Q
+--- out
+000000000004
+000000000006
++000000000000000004
++000000000000000006
+003999999995
+004000000005
+-000000003999999995
++000000004000000005
+ok
+003999999995
+003999999995
+003999999995
+ok
+003999999995
+003999999995
+=== NUM-761 
+--- dialect GC
+--- ways run right compiled right java right
+01 N pic 9(4) comp.
+01 R redefines N pic x(2).
+01 N4 pic 9(4) comp-4.
+01 R4 redefines N4 pic x(2).
+01 NB pic 9(4) binary.
+01 RB redefines NB pic x(2).
+01 C pic 9 value 0.
+01 D pic s9(4) value -7.
+procedure division.
+perform varying N from 5 by -7 until C = 1 add 1 to C end-perform
+display function hex-of (R)
+move 0 to C
+perform varying N from 5 by D until C = 1 add 1 to C end-perform
+display function hex-of (R)
+move 0 to C
+perform varying N4 from 5 by -7 until C = 1 add 1 to C end-perform
+display function hex-of (R4)
+move 0 to C
+perform varying NB from 5 by -7 until C = 1 add 1 to C end-perform
+display function hex-of (RB)
+move 5 to N subtract 7 from N display function hex-of (R)
+move 5 to N4 subtract 7 from N4 display function hex-of (R4)
+move 5 to NB subtract 7 from NB display function hex-of (RB)
+--- out
+FFFE
+FFFE
+FFFE
+FFFE
+0002
+0002
+0002
+
+=== NUM-761 
+--- dialect GC+RM
+--- ways run right compiled right java right
+01 N pic 9(4) comp.
+01 R redefines N pic x(2).
+01 N4 pic 9(4) comp-4.
+01 R4 redefines N4 pic x(2).
+01 NB pic 9(4) binary.
+01 RB redefines NB pic x(2).
+01 C pic 9 value 0.
+01 D pic s9(4) value -7.
+procedure division.
+perform varying N from 5 by -7 until C = 1 add 1 to C end-perform
+display function hex-of (R)
+move 0 to C
+perform varying N from 5 by D until C = 1 add 1 to C end-perform
+display function hex-of (R)
+move 0 to C
+perform varying N4 from 5 by -7 until C = 1 add 1 to C end-perform
+display function hex-of (R4)
+move 0 to C
+perform varying NB from 5 by -7 until C = 1 add 1 to C end-perform
+display function hex-of (RB)
+move 5 to N subtract 7 from N display function hex-of (R)
+move 5 to N4 subtract 7 from N4 display function hex-of (R4)
+move 5 to NB subtract 7 from NB display function hex-of (RB)
+--- out
+FFFE
+FFFE
+FFFE
+FFFE
+0002
+0002
+0002
+
+=== NUM-761 
+--- dialect GC+MF
+--- ways run right compiled right java refused
+01 N pic 9(4) comp.
+01 R redefines N pic x(2).
+01 N4 pic 9(4) comp-4.
+01 R4 redefines N4 pic x(2).
+01 NB pic 9(4) binary.
+01 RB redefines NB pic x(2).
+01 C pic 9 value 0.
+01 D pic s9(4) value -7.
+procedure division.
+perform varying N from 5 by -7 until C = 1 add 1 to C end-perform
+display function hex-of (R)
+move 0 to C
+perform varying N from 5 by D until C = 1 add 1 to C end-perform
+display function hex-of (R)
+move 0 to C
+perform varying N4 from 5 by -7 until C = 1 add 1 to C end-perform
+display function hex-of (R4)
+move 0 to C
+perform varying NB from 5 by -7 until C = 1 add 1 to C end-perform
+display function hex-of (RB)
+move 5 to N subtract 7 from N display function hex-of (R)
+move 5 to N4 subtract 7 from N4 display function hex-of (R4)
+move 5 to NB subtract 7 from NB display function hex-of (RB)
+--- out
+FFFE
+FFFE
+FFFE
+FFFE
+FFFE
+FFFE
+FFFE
+--- told
+not supported in Java
+
+=== NUM-761 
+--- dialect GC+IBM
+--- ways run right compiled right java refused
+01 N pic 9(4) comp.
+01 R redefines N pic x(2).
+01 N4 pic 9(4) comp-4.
+01 R4 redefines N4 pic x(2).
+01 NB pic 9(4) binary.
+01 RB redefines NB pic x(2).
+01 C pic 9 value 0.
+01 D pic s9(4) value -7.
+procedure division.
+perform varying N from 5 by -7 until C = 1 add 1 to C end-perform
+display function hex-of (R)
+move 0 to C
+perform varying N from 5 by D until C = 1 add 1 to C end-perform
+display function hex-of (R)
+move 0 to C
+perform varying N4 from 5 by -7 until C = 1 add 1 to C end-perform
+display function hex-of (R4)
+move 0 to C
+perform varying NB from 5 by -7 until C = 1 add 1 to C end-perform
+display function hex-of (RB)
+move 5 to N subtract 7 from N display function hex-of (R)
+move 5 to N4 subtract 7 from N4 display function hex-of (R4)
+move 5 to NB subtract 7 from NB display function hex-of (RB)
+--- out
+FFFE
+FFFE
+FFFE
+FFFE
+FFFE
+FFFE
+FFFE
+--- told
+not supported in Java
+
+=== NUM-761 
+--- dialect GC+MVS
+--- ways run right compiled right java refused
+01 N pic 9(4) comp.
+01 R redefines N pic x(2).
+01 N4 pic 9(4) comp-4.
+01 R4 redefines N4 pic x(2).
+01 NB pic 9(4) binary.
+01 RB redefines NB pic x(2).
+01 C pic 9 value 0.
+01 D pic s9(4) value -7.
+procedure division.
+perform varying N from 5 by -7 until C = 1 add 1 to C end-perform
+display function hex-of (R)
+move 0 to C
+perform varying N from 5 by D until C = 1 add 1 to C end-perform
+display function hex-of (R)
+move 0 to C
+perform varying N4 from 5 by -7 until C = 1 add 1 to C end-perform
+display function hex-of (R4)
+move 0 to C
+perform varying NB from 5 by -7 until C = 1 add 1 to C end-perform
+display function hex-of (RB)
+move 5 to N subtract 7 from N display function hex-of (R)
+move 5 to N4 subtract 7 from N4 display function hex-of (R4)
+move 5 to NB subtract 7 from NB display function hex-of (RB)
+--- out
+FFFE
+FFFE
+FFFE
+FFFE
+FFFE
+FFFE
+FFFE
+--- told
+not supported in Java
+
+=== NUM-761 
+--- dialect GC+ACU
+--- ways run right compiled right java right
+01 N pic 9(4) comp.
+01 R redefines N pic x(2).
+01 N4 pic 9(4) comp-4.
+01 R4 redefines N4 pic x(2).
+01 NB pic 9(4) binary.
+01 RB redefines NB pic x(2).
+01 C pic 9 value 0.
+01 D pic s9(4) value -7.
+procedure division.
+perform varying N from 5 by -7 until C = 1 add 1 to C end-perform
+display function hex-of (R) upon sysout
+move 0 to C
+perform varying N from 5 by D until C = 1 add 1 to C end-perform
+display function hex-of (R) upon sysout
+move 0 to C
+perform varying N4 from 5 by -7 until C = 1 add 1 to C end-perform
+display function hex-of (R4) upon sysout
+move 0 to C
+perform varying NB from 5 by -7 until C = 1 add 1 to C end-perform
+display function hex-of (RB) upon sysout
+move 5 to N subtract 7 from N display function hex-of (R) upon sysout
+move 5 to N4 subtract 7 from N4 display function hex-of (R4) upon sysout
+move 5 to NB subtract 7 from NB display function hex-of (RB) upon sysout
+--- out
+FFFE
+FFFE
+FFFE
+FFFE
+0002
+0002
+0002
+
+=== NUM-762 
+--- dialect GC
+--- ways run right compiled right java right
+01 N pic 9(4) comp-5.
+01 D pic 9(4) value 7.
+01 X7 pic x(7).
+procedure division.
+move 5 to N subtract function byte-length (X7) from N display N
+move 5 to N subtract length of X7 from N display N
+move 5 to N subtract D 0 from N display N
+move 5 to N subtract 0 D from N display N
+move 5 to N subtract D zero from N display N
+move 5 to N subtract function max (D 1) from N display N
+--- out
+65534
+65534
+65534
+00002
+00002
+00002
+
+=== NUM-762 
+--- dialect GC+MF
+--- ways run right compiled right java right
+01 N pic 9(4) comp-5.
+01 D pic 9(4) value 7.
+01 X7 pic x(7).
+procedure division.
+move 5 to N subtract function byte-length (X7) from N display N
+move 5 to N subtract length of X7 from N display N
+move 5 to N subtract D 0 from N display N
+move 5 to N subtract 0 D from N display N
+move 5 to N subtract D zero from N display N
+move 5 to N subtract function max (D 1) from N display N
+--- out
+65534
+65534
+65534
+00002
+00002
+00002
+
+=== NUM-762 
+--- dialect GC+IBM
+--- ways run right compiled right java refused
+01 N pic 9(4) comp-5.
+01 D pic 9(4) value 7.
+01 X7 pic x(7).
+procedure division.
+move 5 to N subtract function byte-length (X7) from N display N
+move 5 to N subtract length of X7 from N display N
+move 5 to N subtract D 0 from N display N
+move 5 to N subtract 0 D from N display N
+move 5 to N subtract D zero from N display N
+move 5 to N subtract function max (D 1) from N display N
+--- out
+65534
+65534
+65534
+00002
+00002
+00002
+--- told
+not supported in Java
+
+=== NUM-763 
+--- dialect GC+ACU
+--- ways run right compiled right java right
+01 N pic 9(4) comp-5.
+01 D pic 9(4) value 7.
+procedure division.
+move 5 to N subtract 4 3 from N display N upon sysout
+move 5 to N subtract D 0 from N display N upon sysout
+move 5 to N subtract 7 from N display N upon sysout
+--- out
+00002
+00002
+65534
+
+=== NUM-764 cobc unchanged, ours changed
+--- dialect GC+IBM
+--- ways run wrong compiled wrong java wrong
+01 N pic s9(9)v99 value 5.
+01 D pic 9(4) value 7.
+procedure division.
+subtract 0 D from N if N = 5 display 'unchanged' else display 'changed' end-if
+move 5 to N
+subtract D zero from N if N = 5 display 'unchanged' else display 'changed' end-if
+move 5 to N
+add 0 D to N if N = 5 display 'unchanged' else display 'changed' end-if
+move 5 to N
+add D zero to N if N = 5 display 'unchanged' else display 'changed' end-if
+--- out
+unchanged
+unchanged
+unchanged
+unchanged
+
+=== NUM-764 cobc unchanged, ours changed
+--- dialect GC+MVS
+--- ways run wrong compiled wrong java wrong
+01 N pic s9(9)v99 value 5.
+01 D pic 9(4) value 7.
+procedure division.
+subtract 0 D from N if N = 5 display 'unchanged' else display 'changed' end-if
+move 5 to N
+subtract D zero from N if N = 5 display 'unchanged' else display 'changed' end-if
+move 5 to N
+add 0 D to N if N = 5 display 'unchanged' else display 'changed' end-if
+move 5 to N
+add D zero to N if N = 5 display 'unchanged' else display 'changed' end-if
+--- out
+unchanged
+unchanged
+unchanged
+unchanged
+
+=== NUM-752 
+--- dialect GC
+--- ways run right compiled right java right
+identification division.
+program-id. MAIN.
+data division.
+working-storage section.
+01 I pic 9 value 2.
+01 T.
+ 05 N pic 9(4) comp-5 occurs 3.
+01 U.
+ 05 filler pic x.
+ 05 N2 pic 9(4) comp-5.
+01 E pic 9(4) comp-5 external.
+procedure division.
+move 0 to N (I) subtract 1 from N (I) display N (I)
+move 0 to N2 subtract 1 from N2 display N2
+move 0 to E subtract 1 from E display E
+call 'S' using E
+display E
+stop run.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 L pic 9(4) comp-5.
+procedure division using L.
+subtract 1 from L
+goback.
+end program S.
+end program MAIN.
+--- out
+65535
+65535
+65535
+65534
+
+=== NUM-752 
+--- dialect GC+MF
+--- ways run right compiled right java right
+identification division.
+program-id. MAIN.
+data division.
+working-storage section.
+01 I pic 9 value 2.
+01 T.
+ 05 N pic 9(4) comp-5 occurs 3.
+01 U.
+ 05 filler pic x.
+ 05 N2 pic 9(4) comp-5.
+01 E pic 9(4) comp-5 external.
+procedure division.
+move 0 to N (I) subtract 1 from N (I) display N (I)
+move 0 to N2 subtract 1 from N2 display N2
+move 0 to E subtract 1 from E display E
+call 'S' using E
+display E
+stop run.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 L pic 9(4) comp-5.
+procedure division using L.
+subtract 1 from L
+goback.
+end program S.
+end program MAIN.
+--- out
+65535
+65535
+65535
+65534
+
+=== NUM-752 
+--- dialect GC+IBM
+--- ways run right compiled right java refused
+identification division.
+program-id. MAIN.
+data division.
+working-storage section.
+01 I pic 9 value 2.
+01 T.
+ 05 N pic 9(4) comp-5 occurs 3.
+01 U.
+ 05 filler pic x.
+ 05 N2 pic 9(4) comp-5.
+01 E pic 9(4) comp-5 external.
+procedure division.
+move 0 to N (I) subtract 1 from N (I) display N (I)
+move 0 to N2 subtract 1 from N2 display N2
+move 0 to E subtract 1 from E display E
+call 'S' using E
+display E
+stop run.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 L pic 9(4) comp-5.
+procedure division using L.
+subtract 1 from L
+goback.
+end program S.
+end program MAIN.
+--- out
+65535
+65535
+65535
+65534
+--- told
+not supported in Java
+
+=== NUM-753 
+--- dialect GC
+--- ways run right compiled right java refused
+01 G.
+ 05 N pic 9(4) comp-5.
+01 X pic x(2).
+01 J pic x(16).
+01 D pic 9(4).
+01 T.
+ 05 E occurs 2 ascending key K indexed I.
+  10 K pic 9(4) comp-5.
+procedure division.
+move 0 to N subtract 1 from N
+evaluate N when 65535 display 'a' when other display 'o' end-evaluate
+json generate J from G display J
+move G to X display function hex-of (X)
+move N to D display D
+move 1 to K (1) move 0 to K (2) subtract 1 from K (2)
+search all E when K (I) = 65535 display 'found' end-search
+sort E descending key K display K (1)
+--- out
+a
+{"G":{"N":5535}}
+FFFF
+5535
+found
+65535
+--- told
+not supported in Java
+
+=== NUM-753 
+--- dialect GC+MF
+--- ways run right compiled right java refused
+01 G.
+ 05 N pic 9(4) comp-5.
+01 X pic x(2).
+01 J pic x(16).
+01 D pic 9(4).
+01 T.
+ 05 E occurs 2 ascending key K indexed I.
+  10 K pic 9(4) comp-5.
+procedure division.
+move 0 to N subtract 1 from N
+evaluate N when 65535 display 'a' when other display 'o' end-evaluate
+json generate J from G display J
+move G to X display function hex-of (X)
+move N to D display D
+move 1 to K (1) move 0 to K (2) subtract 1 from K (2)
+search all E when K (I) = 65535 display 'found' end-search
+sort E descending key K display K (1)
+--- out
+a
+{"G":{"N":5535}}
+FFFF
+5535
+found
+65535
+--- told
+not supported in Java
+
+=== NUM-753 
+--- dialect GC+IBM
+--- ways run right compiled right java refused
+01 G.
+ 05 N pic 9(4) comp-5.
+01 X pic x(2).
+01 J pic x(16).
+01 D pic 9(4).
+01 T.
+ 05 E occurs 2 ascending key K indexed I.
+  10 K pic 9(4) comp-5.
+procedure division.
+move 0 to N subtract 1 from N
+evaluate N when 65535 display 'a' when other display 'o' end-evaluate
+json generate J from G display J
+move G to X display function hex-of (X)
+move N to D display D
+move 1 to K (1) move 0 to K (2) subtract 1 from K (2)
+search all E when K (I) = 65535 display 'found' end-search
+sort E descending key K display K (1)
+--- out
+a
+{"G":{"N":5535}}
+FFFF
+5535
+found
+65535
+--- told
+not supported in Java
+
+=== NUM-754 
+--- dialect GC
+--- ways run wrong compiled wrong java wrong
+01 T.
+ 05 N pic 9(4) comp-5.
+66 R renames N.
+procedure division.
+move 0 to N
+subtract 1 from R
+display N
+--- out
+12592
+
+=== NUM-754 
+--- dialect GC+MF
+--- ways run wrong compiled wrong java wrong
+01 T.
+ 05 N pic 9(4) comp-5.
+66 R renames N.
+procedure division.
+move 0 to N
+subtract 1 from R
+display N
+--- out
+12592
+
+=== NUM-754 
+--- dialect GC+IBM
+--- ways run wrong compiled wrong java refused
+01 T.
+ 05 N pic 9(4) comp-5.
+66 R renames N.
+procedure division.
+move 0 to N
+subtract 1 from R
+display N
+--- out
+12592
+--- told
+not supported in Java
+
+=== NUM-755 
+--- dialect MF
+--- ways run right compiled right java right
+01 A pic 9(4) comp-5.
+01 B pic 9(4) comp.
+procedure division.
+move 0 to A subtract 1 from A display A
+move 0 to B subtract 1 from B display B
+--- out
+65535
+0001
+
+=== NUM-755 
+--- dialect IBM
+--- ways run right compiled right java right
+01 A pic 9(4) comp-5.
+01 B pic 9(4) comp.
+procedure division.
+move 0 to A subtract 1 from A display A
+move 0 to B subtract 1 from B display B
+--- out
+00001
+0001
+
+=== NUM-755 
+--- dialect RM
+--- ways run refused compiled refused java refused
+01 A pic 9(4) comp-5.
+procedure division.
+move 0 to A subtract 1 from A display A
+--- out
+
+--- told
+no rule for run.comp-5
+
+=== NUM-755 
+--- dialect RM
+--- ways run refused compiled refused java refused
+01 B pic 9(4) comp.
+procedure division.
+move 0 to B subtract 1 from B display B
+--- out
+
+--- told
+no rule for run.display-numbers
+
+=== NUM-755 
+--- dialect ISO:1985
+--- ways run right compiled right java right
+01 A pic 9(4) comp-5.
+01 B pic 9(4) comp.
+procedure division.
+move 0 to A subtract 1 from A display A
+move 0 to B subtract 1 from B display B
+--- out
+00001
+0001
+=== NUM-756 
+--- dialect GC
+--- ways run right compiled right java right
+01 N pic 9(4) comp-3.
+procedure division.
+move 2 to N add -2147483648 to N display N
+--- out
+3646
+
+=== NUM-756 
+--- dialect GC+MF
+--- ways run right compiled right java right
+01 N pic 9(4) comp-3.
+procedure division.
+move 2 to N add -2147483648 to N display N
+--- out
+3646
+
+=== NUM-756 
+--- dialect GC+IBM
+--- ways run right compiled right java refused
+01 N pic 9(4) comp-3.
+procedure division.
+move 2 to N add -2147483648 to N display N
+--- out
+3646
+--- told
+not supported in Java: DISPLAY
+
+=== NUM-757 
+--- dialect GC
+--- ways run n/a compiled right java n/a
+01 N pic 9(4) comp-5.
+01 M pic 9(4) comp-5.
+01 O.
+ 05 filler pic x.
+ 05 P pic 9(4) comp-5.
+01 S pic s9(4) comp-5.
+01 C pic 9 value 0.
+procedure division.
+perform until C = 1
+  subtract 1 from N
+  subtract 1 from P
+  subtract 1 from S
+  add 1 to C
+end-perform
+display N ' ' P ' ' S
+--- out
+65535 65535 -00001
+
+=== NUM-757 
+--- dialect GC+MF
+--- ways run n/a compiled right java n/a
+01 N pic 9(4) comp-5.
+01 M pic 9(4) comp-5.
+01 O.
+ 05 filler pic x.
+ 05 P pic 9(4) comp-5.
+01 S pic s9(4) comp-5.
+01 C pic 9 value 0.
+procedure division.
+perform until C = 1
+  subtract 1 from N
+  subtract 1 from P
+  subtract 1 from S
+  add 1 to C
+end-perform
+display N ' ' P ' ' S
+--- out
+08223 08223 +08223
+
+=== NUM-757 
+--- dialect GC+IBM
+--- ways run n/a compiled right java n/a
+01 N pic 9(4) comp-5.
+01 M pic 9(4) comp-5.
+01 O.
+ 05 filler pic x.
+ 05 P pic 9(4) comp-5.
+01 S pic s9(4) comp-5.
+01 C pic 9 value 0.
+procedure division.
+perform until C = 1
+  subtract 1 from N
+  subtract 1 from P
+  subtract 1 from S
+  add 1 to C
+end-perform
+display N ' ' P ' ' S
+--- out
+65535 65535 -00001
+
+=== NUM-759 
+--- dialect GC
+--- ways run wrong compiled wrong java refused
+01 N pic 9(4) comp.
+01 M pic 9(4) comp-4.
+01 B pic 9(4) binary.
+01 U pic 9(4) comp-5.
+procedure division.
+move 0 to N subtract 1 from N not on size error display 'ok' end-subtract display N
+move 0 to M subtract 1 from M not on size error display 'ok' end-subtract display M
+move 0 to B subtract 1 from B not on size error display 'ok' end-subtract display B
+move 0 to U subtract 1 from U not on size error display 'ok' end-subtract display U
+--- out
+ok
+0001
+ok
+0001
+ok
+0001
+ok
+65535
+--- told
+not supported in Java
+
+=== NUM-759 
+--- dialect GC+MF
+--- ways run wrong compiled wrong java refused
+01 N pic 9(4) comp.
+01 M pic 9(4) comp-4.
+01 B pic 9(4) binary.
+01 U pic 9(4) comp-5.
+procedure division.
+move 0 to N subtract 1 from N not on size error display 'ok' end-subtract display N
+move 0 to M subtract 1 from M not on size error display 'ok' end-subtract display M
+move 0 to B subtract 1 from B not on size error display 'ok' end-subtract display B
+move 0 to U subtract 1 from U not on size error display 'ok' end-subtract display U
+--- out
+ok
+0001
+ok
+0001
+ok
+0001
+ok
+65535
+--- told
+not supported in Java
+
+=== NUM-759 
+--- dialect GC+IBM
+--- ways run wrong compiled wrong java refused
+01 N pic 9(4) comp.
+01 M pic 9(4) comp-4.
+01 B pic 9(4) binary.
+01 U pic 9(4) comp-5.
+procedure division.
+move 0 to N subtract 1 from N not on size error display 'ok' end-subtract display N
+move 0 to M subtract 1 from M not on size error display 'ok' end-subtract display M
+move 0 to B subtract 1 from B not on size error display 'ok' end-subtract display B
+move 0 to U subtract 1 from U not on size error display 'ok' end-subtract display U
+--- out
+ok
+00001
+ok
+00001
+ok
+00001
+ok
+65535
+--- told
+not supported in Java
+
+=== NUM-759 
+--- dialect GC+MVS
+--- ways run wrong compiled wrong java refused
+01 N pic 9(4) comp.
+01 M pic 9(4) comp-4.
+01 B pic 9(4) binary.
+01 U pic 9(4) comp-5.
+procedure division.
+move 0 to N subtract 1 from N not on size error display 'ok' end-subtract display N
+move 0 to M subtract 1 from M not on size error display 'ok' end-subtract display M
+move 0 to B subtract 1 from B not on size error display 'ok' end-subtract display B
+move 0 to U subtract 1 from U not on size error display 'ok' end-subtract display U
+--- out
+ok
+00001
+ok
+00001
+ok
+00001
+ok
+65535
+--- told
+not supported in Java
+
+=== NUM-765 
+--- dialect GC
+--- ways run right compiled right java right
+01 NN pic 99 comp.
+01 KK pic 9(4) comp.
+01 BB pic 9(4) binary.
+01 LL pic 9(6).
+01 CC pic 9(6) value 0.
+procedure division.
+perform varying NN from 1 by 1 until NN > 99 add 1 to CC end-perform
+move NN to LL display CC ' ' NN ' ' LL
+move 0 to CC
+perform varying KK from 1 by 1 until KK > 9999 add 1 to CC end-perform
+move KK to LL display CC ' ' KK ' ' LL
+move 0 to CC
+perform varying BB from 1 by 1 until BB > 9999 add 1 to CC end-perform
+move BB to LL display CC ' ' BB ' ' LL
+--- out
+000099 00 000100
+009999 0000 010000
+009999 0000 010000
+
+=== NUM-765 
+--- dialect GC+ACU
+--- ways run right compiled right java right
+01 NN pic 99 comp.
+01 KK pic 9(4) comp.
+01 BB pic 9(4) binary.
+01 LL pic 9(6).
+01 CC pic 9(6) value 0.
+procedure division.
+perform varying NN from 1 by 1 until NN > 99 add 1 to CC end-perform
+move NN to LL display CC ' ' NN ' ' LL upon sysout
+move 0 to CC
+perform varying KK from 1 by 1 until KK > 9999 add 1 to CC end-perform
+move KK to LL display CC ' ' KK ' ' LL upon sysout
+move 0 to CC
+perform varying BB from 1 by 1 until BB > 9999 add 1 to CC end-perform
+move BB to LL display CC ' ' BB ' ' LL upon sysout
+--- out
+000099 00 000100
+009999 0000 010000
+009999 0000 010000
+
+=== NUM-765 
+--- dialect GC+RM
+--- ways run right compiled right java refused
+01 NN pic 99 comp.
+01 KK pic 9(4) comp.
+01 BB pic 9(4) binary.
+01 LL pic 9(6).
+01 CC pic 9(6) value 0.
+procedure division.
+perform varying NN from 1 by 1 until NN > 99 add 1 to CC end-perform
+move NN to LL display CC ' ' NN ' ' LL
+move 0 to CC
+perform varying KK from 1 by 1 until KK > 9999 add 1 to CC end-perform
+move KK to LL display CC ' ' KK ' ' LL
+move 0 to CC
+perform varying BB from 1 by 1 until BB > 9999 add 1 to CC end-perform
+move BB to LL display CC ' ' BB ' ' LL
+--- out
+000099 00100 000100
+009999 10000 010000
+009999 10000 010000
+--- told
+not supported in Java: DISPLAY
+
+=== NUM-765 
+--- dialect GC+BS2000
+--- ways run right compiled right java refused
+01 NN pic 99 comp.
+01 KK pic 9(4) comp.
+01 BB pic 9(4) binary.
+01 LL pic 9(6).
+01 CC pic 9(6) value 0.
+procedure division.
+perform varying NN from 1 by 1 until NN > 99 add 1 to CC end-perform
+move NN to LL display CC ' ' NN ' ' LL
+move 0 to CC
+perform varying KK from 1 by 1 until KK > 9999 add 1 to CC end-perform
+move KK to LL display CC ' ' KK ' ' LL
+move 0 to CC
+perform varying BB from 1 by 1 until BB > 9999 add 1 to CC end-perform
+move BB to LL display CC ' ' BB ' ' LL
+--- out
+000099 00100 000100
+009999 10000 010000
+009999 10000 010000
+--- told
+not supported in Java: DISPLAY
+
+=== NUM-765 
+--- dialect GC+MF
+--- ways run right compiled right java refused
+01 NN pic 99 comp.
+01 KK pic 9(4) comp.
+01 BB pic 9(4) binary.
+01 LL pic 9(6).
+01 CC pic 9(6) value 0.
+procedure division.
+perform varying NN from 1 by 1 until NN > 99 add 1 to CC end-perform
+move NN to LL display CC ' ' NN ' ' LL
+move 0 to CC
+perform varying KK from 1 by 1 until KK > 9999 add 1 to CC end-perform
+move KK to LL display CC ' ' KK ' ' LL
+move 0 to CC
+perform varying BB from 1 by 1 until BB > 9999 add 1 to CC end-perform
+move BB to LL display CC ' ' BB ' ' LL
+--- out
+000099 00 000100
+009999 0000 010000
+009999 0000 010000
+--- told
+not supported in Java:
+
+=== NUM-765 
+--- dialect GC+IBM
+--- ways run right compiled right java refused
+01 NN pic 99 comp.
+01 KK pic 9(4) comp.
+01 BB pic 9(4) binary.
+01 LL pic 9(6).
+01 CC pic 9(6) value 0.
+procedure division.
+perform varying NN from 1 by 1 until NN > 99 add 1 to CC end-perform
+move NN to LL display CC ' ' NN ' ' LL
+move 0 to CC
+perform varying KK from 1 by 1 until KK > 9999 add 1 to CC end-perform
+move KK to LL display CC ' ' KK ' ' LL
+move 0 to CC
+perform varying BB from 1 by 1 until BB > 9999 add 1 to CC end-perform
+move BB to LL display CC ' ' BB ' ' LL
+--- out
+000099 00100 000100
+009999 10000 010000
+009999 10000 010000
+--- told
+not supported in Java:
+
+=== NUM-765 
+--- dialect GC+MVS
+--- ways run right compiled right java refused
+01 NN pic 99 comp.
+01 KK pic 9(4) comp.
+01 BB pic 9(4) binary.
+01 LL pic 9(6).
+01 CC pic 9(6) value 0.
+procedure division.
+perform varying NN from 1 by 1 until NN > 99 add 1 to CC end-perform
+move NN to LL display CC ' ' NN ' ' LL
+move 0 to CC
+perform varying KK from 1 by 1 until KK > 9999 add 1 to CC end-perform
+move KK to LL display CC ' ' KK ' ' LL
+move 0 to CC
+perform varying BB from 1 by 1 until BB > 9999 add 1 to CC end-perform
+move BB to LL display CC ' ' BB ' ' LL
+--- out
+000099 00100 000100
+009999 10000 010000
+009999 10000 010000
+--- told
+not supported in Java:
+
+=== NUM-766 
+--- dialect GC+BS2000
+--- ways run right compiled right java refused
+01 AA pic 9(4) comp.
+01 SS pic s9(4) comp-4.
+01 BB pic 9(4) binary.
+01 L1 pic 9 comp.
+01 L3 pic 9(3) comp.
+01 L5 pic 9(5) comp.
+01 L9 pic 9(9) comp.
+01 LA pic 9(10) comp.
+procedure division.
+move 123456 to AA display AA
+compute AA = 99999 display AA
+compute SS = 99999 display SS
+move 0 to AA BB subtract 1 from AA BB display AA BB
+move 0 to AA add 40007 to AA on size error display 'se' not on size error display 'no' end-add display AA
+display length of L1 ' ' length of L3 ' ' length of L5 ' ' length of L9 ' ' length of LA
+--- out
+03456
+09999
++09999
+0000100001
+se
+00000
+2 2 4 4 8
+--- told
+not supported in Java: DISPLAY
+
+=== NUM-766 
+--- dialect GC+MVS
+--- ways run right compiled right java refused
+01 AA pic 9(4) comp.
+01 SS pic s9(4) comp-4.
+01 BB pic 9(4) binary.
+01 L1 pic 9 comp.
+01 L3 pic 9(3) comp.
+01 L5 pic 9(5) comp.
+01 L9 pic 9(9) comp.
+01 LA pic 9(10) comp.
+procedure division.
+move 123456 to AA display AA
+compute AA = 99999 display AA
+compute SS = 99999 display SS
+move 0 to AA BB subtract 1 from AA BB display AA BB
+move 0 to AA add 40007 to AA on size error display 'se' not on size error display 'no' end-add display AA
+display length of L1 ' ' length of L3 ' ' length of L5 ' ' length of L9 ' ' length of LA
+--- out
+57920
+34463
+-31073
+6553565535
+no
+40007
+2 2 4 4 8
+--- told
+not supported in Java:
+
+=== NUM-767 
+--- dialect GC+BS2000
+--- ways run right compiled right java right
+01 XX pic 9 value 0.
+procedure division.
+M1.
+perform A1 thru B1.
+display 'x'.
+stop run.
+A1.
+display 'a'.
+if XX = 0 move 1 to XX perform C1 thru C1.
+B1.
+display 'b'.
+C1.
+display 'c'.
+if XX = 1 move 2 to XX go to B1.
+--- out
+a
+c
+b
+c
+
+=== NUM-767 
+--- dialect GC+MVS
+--- ways run right compiled right java right
+01 XX pic 9 value 0.
+procedure division.
+M1.
+perform A1 thru B1.
+display 'x'.
+stop run.
+A1.
+display 'a'.
+if XX = 0 move 1 to XX perform C1 thru C1.
+B1.
+display 'b'.
+C1.
+display 'c'.
+if XX = 1 move 2 to XX go to B1.
+--- out
+a
+c
+b
+x
+
+=== NUM-768 
+--- dialect GC+BS2000
+--- ways run right compiled right java refused
+01 N1 pic 9(4).
+01 N2 pic s9(4) comp.
+01 N3 pic 9(4) comp-3.
+01 N4 pic 9(4) comp-5.
+01 N5 pic 9(4)v99.
+01 X pic x(10) value spaces.
+01 I pic 9(4) comp value 5.
+procedure division.
+move 0 to N1 N2 N3 N4 N5
+display N1 '/' N2 '/' N3 '/' N4 '/' N5
+initialize N1 N2 N3 N4 N5
+display N1 '/' N2 '/' N3 '/' N4 '/' N5
+string 'ab' delimited by size into X with pointer I end-string
+display X
+--- out
+0000/+00000/0000/00000/000000
+0000/+00000/0000/00000/000000
+    ab    
+--- told
+not supported in Java:
+
+=== NUM-768 
+--- dialect GC+MVS
+--- ways run right compiled right java refused
+01 N1 pic 9(4).
+01 N2 pic s9(4) comp.
+01 N3 pic 9(4) comp-3.
+01 N4 pic 9(4) comp-5.
+01 N5 pic 9(4)v99.
+01 X pic x(10) value spaces.
+01 I pic 9(4) comp value 5.
+procedure division.
+move 0 to N1 N2 N3 N4 N5
+display N1 '/' N2 '/' N3 '/' N4 '/' N5
+initialize N1 N2 N3 N4 N5
+display N1 '/' N2 '/' N3 '/' N4 '/' N5
+string 'ab' delimited by size into X with pointer I end-string
+display X
+--- out
+0000/+00000/0000/00000/000000
+0000/+00000/0000/00000/000000
+    ab    
+--- told
+not supported in Java:
+
+=== NUM-768 
+--- dialect GC+BS2000
+--- ways run refused compiled refused java refused
+01 X pic x(10).
+01 N5 pic 9(4)v99.
+procedure division.
+move 1.5 to N5
+move N5 to X
+display X
+--- out
+
+--- told
+X cannot receive a number with decimals
+
+=== NUM-768 
+--- dialect GC+MVS
+--- ways run refused compiled refused java refused
+01 X pic x(10).
+01 N5 pic 9(4)v99.
+procedure division.
+move 1.5 to N5
+move N5 to X
+display X
+--- out
+
+--- told
+X cannot receive a number with decimals
+=== NUM-769 PERFORM VARYING N FROM 1 BY 1 UNTIL N > 99, N S9(2) COMP (cut to its picture): the bits of the receiver keep 100 (rule 1a), also compiled
+--- dialect GC
+--- ways run right compiled right java right
+01 N pic s9(2) comp.
+01 C pic 9(4) value 0.
+procedure division.
+perform varying N from 1 by 1 until N > 99
+  add 1 to C
+end-perform
+display C " " N
+--- out
+0099 +00
+
+=== NUM-769 PERFORM VARYING N FROM 1 BY 1 UNTIL N > 99, N S9(2) COMP (cut to its picture): the bits of the receiver keep 100 (rule 1a), also compiled
+--- dialect GC+ACU
+--- ways run right compiled right java right
+01 N pic s9(2) comp.
+01 C pic 9(4) value 0.
+procedure division.
+perform varying N from 1 by 1 until N > 99
+  add 1 to C
+end-perform
+display C " " N upon sysout
+--- out
+0099 +00
+
+=== NUM-769 PERFORM VARYING N FROM 1 BY 1 UNTIL N > 99, N S9(2) COMP (cut to its picture): the bits of the receiver keep 100 (rule 1a), also compiled
+--- dialect GC+RM
+--- ways run right compiled right java refused
+01 N pic s9(2) comp.
+01 C pic 9(4) value 0.
+procedure division.
+perform varying N from 1 by 1 until N > 99
+  add 1 to C
+end-perform
+display C " " N
+--- out
+0099 +00100
+--- told java
+not supported in Java: DISPLAY
+
+=== NUM-769 PERFORM VARYING N FROM 1 BY 1 UNTIL N > 99, N S9(2) COMP (cut to its picture): the bits of the receiver keep 100 (rule 1a), also compiled
+--- dialect GC+BS2000
+--- ways run right compiled right java refused
+01 N pic s9(2) comp.
+01 C pic 9(4) value 0.
+procedure division.
+perform varying N from 1 by 1 until N > 99
+  add 1 to C
+end-perform
+display C " " N
+--- out
+0099 +00100
+--- told java
+not supported in Java: DISPLAY
+
+=== NUM-770 [GC] SET M UP BY D and PERFORM VARYING M ... BY D, M COMP-1, D 9(9) COMP-5 4000000000: D counts as a signed number of 32 bits in Java too (rule 2)
+--- dialect GC
+--- ways run right compiled right java right
+01 D pic 9(9) comp-5 value 4000000000.
+01 M comp-1.
+01 C pic 9 value 0.
+procedure division.
+move 5 to M
+set M up by D
+display M
+move 0 to C
+perform varying M from 5 by D until C > 0
+  add 1 to C
+end-perform
+display C " " M
+--- out
+-2.949673E+8
+1 -2.949673E+8
+
+=== NUM-771 [GC] JSON GENERATE and XML GENERATE of a binary item whose bytes hold more than its picture (N 9(4) COMP-5 with 65535): 5535, in Java too
+--- dialect GC
+--- ways run right compiled right java right
+01 G.
+ 05 N pic 9(4) comp-5.
+01 J pic x(16).
+01 X pic x(18).
+procedure division.
+move 0 to N
+subtract 1 from N
+json generate J from G
+display J
+xml generate X from G
+display X
+--- out
+{"G":{"N":5535}}
+<G><N>5535</N></G>
+
+=== NUM-771 [IBM] JSON GENERATE and XML GENERATE of a binary item whose bytes hold more than its picture (N 9(4) COMP-5 with 65535): 5535, in Java too
+--- dialect IBM
+--- ways run right compiled right java right
+01 G.
+ 05 N pic 9(4) comp-5.
+01 J pic x(16).
+01 X pic x(18).
+procedure division.
+move 0 to N
+move 65535 to N
+json generate J from G
+display J
+xml generate X from G
+display X
+--- out
+{"G":{"N":5535}}
+<G><N>5535</N></G>
+
+=== NUM-772 [GC] ADD, SUBTRACT and SET UP BY ZERO to a packed receiver with a digit in its unused half byte: ZERO counts as the literal 0 alone; without a phrase it stays; with ON SIZE ERROR a size error keeps it and NOT ON SIZE ERROR skips its phrase
+--- dialect GC
+--- ways run right compiled right java right
+01 G.
+ 05 N pic 9(4) comp-3.
+01 V redefines G pic 9(5) comp-3.
+procedure division.
+move x"12345F" to G
+add zero to N
+display V
+move x"12345F" to G
+subtract zero from N
+display V
+move x"12345F" to G
+set N up by zero
+display V
+move x"12345F" to G
+add zero to N on size error display "size" end-add
+display V
+move x"12345F" to G
+add 0 to N on size error display "size" end-add
+display V
+move x"12345F" to G
+add zero to N not on size error display "no size" end-add
+display V
+--- out
+12345
+12345
+12345
+size
+12345
+size
+12345
+12345
+
+=== NUM-773 [GC] SUBTRACT and ADD L FROM/TO A B, A 9(4) COMP-3 and B 9(4) COMP-5, L 9(4)PP: the P operand counts as one integer for the packed receiver only
+--- dialect GC
+--- ways run right compiled right java right
+01 A pic 9(4) comp-3.
+01 B pic 9(4) comp-5.
+01 L pic 9(4)pp value 100.
+procedure division.
+move 0 to A B
+subtract L from A B
+display A " " B
+move 0 to A B
+add L to A B
+display A " " B
+--- out
+0100 00100
+0100 00100
+
+=== NUM-774 DISPLAY of a cut BINARY item whose bytes hold more than its picture shows the digits of its picture, as cobc 3.2
+--- dialect GC
+--- ways run right compiled right java right
+01 N pic 9(4) comp.
+procedure division.
+move 123456 to N
+display N
+move 65535 to N
+display N
+move 4000000000 to N
+display N
+--- out
+3456
+5535
+0000
+
+=== NUM-753 GC+MF: N below zero, and then EVALUATE N WHEN 65535, SEARCH ALL, JSON GENERATE, MOVE of its group, MOVE N TO 9(4), without SORT (Java runs it)
+--- dialect GC+MF
+--- ways run right compiled right java right
+01 G.
+ 05 N pic 9(4) comp-5.
+01 X pic x(2).
+01 J pic x(16).
+01 D pic 9(4).
+01 T.
+ 05 E occurs 2 ascending key K indexed I.
+  10 K pic 9(4) comp-5.
+procedure division.
+move 0 to N subtract 1 from N
+evaluate N when 65535 display 'a' when other display 'o' end-evaluate
+json generate J from G display J
+move G to X display function hex-of (X)
+move N to D display D
+move 1 to K (1) move 0 to K (2) subtract 1 from K (2)
+search all E when K (I) = 65535 display 'found' end-search
+--- out
+a
+{"G":{"N":5535}}
+FFFF
+5535
+found
+=== NUM-775 [GC] ADD A TO A C, A 9(2)PP COMP-3 VALUE 1200, C 9(8) COMP-5 VALUE 0: the value is computed once and both targets are stored in order
+--- dialect GC
+--- ways run right compiled right java right
+01 A pic 9(2)pp comp-3 value 1200.
+01 C pic 9(8) comp-5 value 0.
+procedure division.
+add A to A C
+display A " " C
+--- out
+2400 0000001200
+
+=== NUM-776 ISO 1985: DISPLAY of COMP-1 with 123456789: the exponent without a leading zero, as GnuCOBOL
+--- dialect ISO:1985
+--- ways run right compiled right java right
+01 F comp-1.
+procedure division.
+move 123456789 to F
+display F
+--- out
+1.2345679E+8
+
+=== NUM-771 [ISO 1985] JSON GENERATE and XML GENERATE of a binary item whose bytes hold more than its picture (N 9(4) COMP-5 with 65535): 5535
+--- dialect ISO:1985
+--- ways run right compiled right java right
+01 G.
+ 05 N pic 9(4) comp-5.
+01 J pic x(16).
+01 X pic x(18).
+procedure division.
+move 65535 to N
+json generate J from G
+display J
+xml generate X from G
+display X
+--- out
+{"G":{"N":5535}}
+<G><N>5535</N></G>
+

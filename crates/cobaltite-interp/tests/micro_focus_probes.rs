@@ -240,6 +240,7 @@ const OTHERS: &[(&str, &str, &str, &str)] = &[
     ("run.binary-byte-order", "micro_focus", "binary_with_bytes", "HRLHLHPDF40Q; HRLHLHCLANU943: BINARY has the highest byte first"),
     ("run.sign-of-zero", "../../../apps/cobaltite-cli/tests/hitachi_cases", "hitachi_cases", "HRLHLHDPF60RS005 (ED 2.1 en): MOVE keeps the sign of a number which is cut to zero (HIT-035a, HIT-185a, HIT-185d)"),
     ("run.stop-with-text", "../../../apps/cobaltite-cli/tests/hitachi_cases", "hitachi_cases", "HIT-068: STOP with a literal shows it on the standard output, and the program goes on; no page of Micro Focus tells it"),
+    ("run.literals-of-add", "gnucobol", "literals_of_add", "used only by GnuCOBOL: design/move-arithmetic.md, docs/using/other-results.md; GC+ACU apart (cobc 3.2, measured)"),
 ];
 
 /// The keys of MF-run.toml, with those which its header lists as not known.

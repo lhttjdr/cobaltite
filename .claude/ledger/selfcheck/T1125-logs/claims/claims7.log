@@ -1,0 +1,71 @@
+pool-run: took i-051e9a4f7e9256f68 (2 other runs there)
+    Finished `dev` profile [optimized] target(s) in 13.61s
+bin /home/ubuntu/t/debug/cobaltite /home/ubuntu/t/debug/libcobaltite_native.a
+7b384b8d4 T1125: one list of the checks of an operation for run, compiled programs and Java
+=== accept-screen.mf
+-- run
+m.cbl:9:1: the description of the input does not tell what the environment variable NOPE_X is: give its text in `environment`, or `false` for one which is not set, as `environment = { "NOPE_X" = false
+in.toml: not used: 2 of the 2 values of keys
+-- compiled
+in
+m.cbl:11:1: this needs a screen: a terminal, or `keys` in a description of the input
+-- java
+/tmp/tmp.hLh7cSPnSu/m.cbl:9:1: not supported in Java: the arguments, the command line and the values of environment variables (ACCEPT FROM ARGUMENT-VALUE, ENVIRONMENT and the like)
+/tmp/tmp.hLh7cSPnSu/m.cbl:11:1: not supported in Java: ACCEPT on the screen
+=== display-screen.mf
+-- run
+m.cbl:8:1: the description of the input does not tell what the environment variable NOPE_X is: give its text in `environment`, or `false` for one which is not set, as `environment = { "NOPE_X" = false
+in.toml: not used: 2 of the 2 values of keys
+-- compiled
+in
+m.cbl:10:1: this needs a screen: a terminal, or `keys` in a description of the input
+-- java
+/tmp/tmp.MbmQnsUhdb/m.cbl:8:1: not supported in Java: the arguments, the command line and the values of environment variables (ACCEPT FROM ARGUMENT-VALUE, ENVIRONMENT and the like)
+/tmp/tmp.MbmQnsUhdb/m.cbl:10:1: not supported in Java: DISPLAY on the screen
+=== merge.mf
+-- run
+in
+[----]
+-- compiled
+in
+[----]
+-- java
+/tmp/tmp.Xzwwoob92q/m.cbl:26:1: not supported in Java: the arguments, the command line and the values of environment variables (ACCEPT FROM ARGUMENT-VALUE, ENVIRONMENT and the like)
+=== perform.mf
+-- run
+m.cbl: error: 18:2: Incomplete parse. Last successful match: copyStatementBody < copyStatement < recordDescriptionEntry < linkageSection < body < dataDivision < programDefinition < programDefinition <
+Could not parse m.cbl
+-- compiled
+m.cbl: error: 18:2: Incomplete parse. Last successful match: copyStatementBody < copyStatement < recordDescriptionEntry < linkageSection < body < dataDivision < programDefinition < programDefinition <
+Could not parse m.cbl
+-- java
+../m.cbl: error: 18:2: Incomplete parse. Last successful match: copyStatementBody < copyStatement < recordDescriptionEntry < linkageSection < body < dataDivision < programDefinition < programDefinitio
+Could not parse ../m.cbl
+=== report.mf
+-- run
+in
+[----]
+-- compiled
+in
+[----]
+-- java
+/tmp/tmp.MLSDEUjTsn/m.cbl:18:1: not supported in Java: the arguments, the command line and the values of environment variables (ACCEPT FROM ARGUMENT-VALUE, ENVIRONMENT and the like)
+=== return.mf
+-- run
+in
+[----]
+-- compiled
+in
+[----]
+-- java
+/tmp/tmp.ofnXRfGIr0/m.cbl:26:1: not supported in Java: the arguments, the command line and the values of environment variables (ACCEPT FROM ARGUMENT-VALUE, ENVIRONMENT and the like)
+=== sort-file.mf
+-- run
+in
+[----]
+-- compiled
+in
+[----]
+-- java
+/tmp/tmp.1469Kv5Nx4/m.cbl:22:1: not supported in Java: the arguments, the command line and the values of environment variables (ACCEPT FROM ARGUMENT-VALUE, ENVIRONMENT and the like)
+pool-run: sccache: Compile requests 3 Cache hits 2 Cache misses 0 Non-cacheable calls 1 

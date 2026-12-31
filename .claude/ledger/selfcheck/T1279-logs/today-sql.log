@@ -1,0 +1,60 @@
+MF, --sql oracle --preprocess, with a description
+SQS run 0 | 
+SQS compiled 0 | 
+SQS java 0 | 
+SQA run 3 | SQA.cbl:12:8: L is used, but the program was called without it
+SQA compiled 3 | SQA.cbl:12:8: L is used, but the program was called without it
+SQA java 3 | SQA.cbl:12:8: L is used, but the program was called without it
+SQN run 3 | SQN.cbl:11:8: the description of the input has no answer for insert into x values (:w)
+SQN compiled 3 | SQN.cbl:11:8: the description of the input has no answer for insert into x values (:w)
+SQN java 3 | the description of the input has no answer for insert into x values (:w)
+       identification division.
+       program-id. SQS.
+       data division.
+       working-storage section.
+           exec sql include sqlca end-exec.
+       01 t.
+          03 e pic x(4) occurs 3.
+       01 i pic s9(4) comp value 5.
+       procedure division.
+       display "A"
+       exec sql execute
+           begin p(:e(i)); end;
+           end-exec
+       display "B"
+       stop run.
+       identification division.
+       program-id. SQA.
+       data division.
+       working-storage section.
+           exec sql include sqlca end-exec.
+       01 t.
+          03 e pic x(4) occurs 3.
+       linkage section.
+       01 l pic x(4).
+       procedure division using l.
+       display "A"
+       exec sql insert into x values (:l) end-exec
+       display "B"
+       stop run.
+       identification division.
+       program-id. SQN.
+       data division.
+       working-storage section.
+           exec sql include sqlca end-exec.
+       01 t.
+          03 e pic x(4) occurs 3.
+       01 w pic x(4).
+       procedure division.
+       display "A"
+       exec sql insert into x values (:w) end-exec
+       display "B"
+       stop run.
+format = 1
+[[sql]]
+statement = "execute begin p(:e(i)); end"
+sqlcode = 0
+format = 1
+[[sql]]
+statement = "insert into x values (:l)"
+sqlcode = 0

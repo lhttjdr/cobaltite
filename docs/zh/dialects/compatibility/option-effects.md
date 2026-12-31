@@ -90,7 +90,7 @@
 - Micro Focus 的 `CHECKDIV"ACOS"`（HRCDRHCDIR1U；只有 Visual COBOL 11.0 的页面提到它，Server Express 2.0 和 ReUZE 6.0 的页面没有，网上也没有找到更多内容）：在没有 `ON SIZE ERROR` 的 `DIVIDE` 中，除数为零时商和余数都取被除数的值；没有 `GIVING` 的 `DIVIDE ... INTO` 保持其目标（即被除数）不变（规则 `run.division-by-zero = "dividend"`）。有 `ON SIZE ERROR` 时照常是尺寸错误。其他语句（如 `COMPUTE` 或条件）中没有 `ON SIZE ERROR`、除数又不是非零字面量的除法被拒绝，因为页面只说了商和余数。
 - 12.0 新增的 `CHECKDIV"ILZERO"` 被拒绝：12.0 的 `CHECKDIV` 页面（Z6vC1BSsRIsd7rmAXRBZ4A）和其发行说明都只说它用于“编译为 JVM COBOL 代码时”（没有 `ON SIZE ERROR` 时除以零的结果为 0）。8.0 和 11.0 的 `CHECKDIV`（HRCDRHCDIR1U）和 `TRUNC`（HRCDRHCDIR73）页面既没有它，也没有 `TRUNC"ACU"`。
 - `TRUNC"ACU"` 只出现在 `DIALECT"ACU"` 和 `ACU` 设定的指令中（8.0 的 GUID-338E190E、11.0 的 GUID-04C1CFF2），以及 12.0 的说明中：从 12.0 起，`MOVE` 到 `COMP-5` 项时按十进制截断（累积变更第 23 页）。
-  - 它设定 `run.comp-5-moves = "picture"`：`MOVE`（也包括 `MOVE CORRESPONDING` 和函数的 `MOVE`）把数截断到 `COMP-5` 项图形的位数；算术运算不截断。`cobaltite java` 还不能翻译这样的 `MOVE`，消息会指出数据项和规则的名称。
+  - 它设定 `run.comp-5-moves = "picture"`：`MOVE`（也包括 `MOVE CORRESPONDING`、函数的 `MOVE`、`READ` 和 `RETURN` 的 `INTO`，以及 `WRITE`、`REWRITE` 和 `RELEASE` 的 `FROM`）把数截断到 `COMP-5` 项图形的位数，在 Java 中也一样；算术运算不截断。组项按字节传送。
   - 对于 `COMP`、`BINARY` 和 `COMP-4`，Micro Focus 没有页面说明它做什么。不带截断选项的 ACUCOBOL-GT 采用“full ANSI COBOL rules”，每个数据项只容纳到其图形为止的数（extend 9.2.5、10.0.1 和 10.5.1 的 Truncation Options，BKUSUSCOMPUS2.2.10.1；Visual COBOL 3.0 和 6.0 的 GUID-FEFEB219 列出了这些选项，但没有默认值），所以它设定 `run.binary = "picture"`，与 `TRUNC"ANSI"` 相同。
   - 这两条规则都标为 open：前者在 12.0 之前并非如此，而 12.0 与 11.0 的级别相同；后者只是取自 ACUCOBOL-GT。
   - `MOVE` 到这样的数据项、同时又到同一记录中的其他数据项时会被拒绝，因为该项在其他项之后才得到它的数。
@@ -220,7 +220,7 @@
   - `FILETYPE"21"`（HRCDRHCDIR37）从 2.2 Update 2 起接受（[execution.md](execution.md#micro-focus-的文件处理器配置)）。测试：`filetype_sets_idxformat_hrcdrhcdir37_nip1742952235334`（options.rs）、`filetype_21_leaves_other_than_indexed_files_guid_8f9acee9_guid_d5474b13`、`filetype_21_for_the_open_of_an_indexed_file_nip1742952235334_hrcdrhcdir37`、`file_status_with_filetype_21_bkcgcgrmscs003_uxs1742952241456` 和 `filetype_in_a_program_hrcdrhcdir37`（cobaltite-interp）、`filetype_21_guid_8f9acee9_nip1742952235334_bkcgcgrmscs003`（cobaltite-java），以及 `filetype_21_when_compiling_as_run_does_nip1742952235334_bkcgcgrmscs003`、`filetype-21-mf` 和 `filetype-0-extfh-mf`（cobaltite-cli 编译测试）。
 - Visual COBOL 11.0 指令字母顺序列表（HRCDRHCDIR0W）中其余的 111 个指令，此前没有理由就被拒绝，现已逐个按其页面处理（options.rs 中的测试 `micro_focus_rest_of_the_list` 固定了每一个，其默认值都接受）：
   - 已实现的有 `OLDNEXTSENTENCE`（HRCDRHCDIR4Q），使设置它的 `$SET` 之后的 `NEXT SENTENCE` 与 `CONTINUE` 相同；`ALPHASTART"0"`（HRCDRHCDIR15），使 `ALPHABET` 子句中的数字从 0 开始数字符，66 即 `B`（255 以内的任何数都接受，见 [options.md](options.md)）；`OLDBLANKLINE`（HRCDRHCDIR4O），使屏幕节的 `BLANK LINE` 像 `ERASE EOL` 一样只清除该项右边的部分。
-  - 不起作用而接受的有：页面说只用于 .NET 或 JVM COBOL 的指令（`ILGEN` 及其他 `IL` 指令、`JVMGEN`、`JVMCLASSPATH`、`JVMDECIMAL`、`JVMTARGET`、`MANAGED-FNC-PARAM-BY`）的 `NO` 形式，不带 `NO` 时拒绝，因为这里的程序不编译为这种代码；用于目标代码、中间代码或供 Java 调用程序的类的 `FASTLINK`、`FIXOPT`、`INTLEVEL`（位数除外，见上文）、`LOCALCOUNT`、`PROGID-INT-NAME` 和 `JAVA-CALLABLE`；让多个线程写 `OUTDD` 的文件的 `SHARE-OUTDD`（HRCDRHCDIR82）：这里的程序只有一个线程，而另一个同时写该文件的运行，无论有没有它都得到状态 9/065；以及只对本来就拒绝的功能起作用的 `NLS-CURRENCY-LENGTH`（`NLS`）、`OLDSTRMIX`（国家字符项）和 `DATA`（`AMODE`）。
+  - 不起作用而接受的有：页面说只用于 .NET 或 JVM COBOL 的指令（`ILGEN` 及其他 `IL` 指令、`JVMGEN`、`JVMCLASSPATH`、`JVMDECIMAL`、`JVMTARGET`、`MANAGED-FNC-PARAM-BY`）的 `NO` 形式，不带 `NO` 时拒绝，因为这里的程序不编译为这种代码；用于目标代码、中间代码或供 Java 调用程序的类的 `FASTLINK`、`FIXOPT`、`INTLEVEL`（位数除外，见上文）、`LOCALCOUNT` 和 `JAVA-CALLABLE`；让多个线程写 `OUTDD` 的文件的 `SHARE-OUTDD`（HRCDRHCDIR82）：这里的程序只有一个线程，而另一个同时写该文件的运行，无论有没有它都得到状态 9/065；以及只对本来就拒绝的功能起作用的 `NLS-CURRENCY-LENGTH`（`NLS`）、`OLDSTRMIX`（国家字符项）和 `DATA`（`AMODE`）。`PROGID-INT-NAME`（HRCDRHCDIR9H）使程序没有自己的文件名，因此按源文件名 `CALL` 或 `CANCEL` 找不到它（见[程序名](../../using/program-names.md#a-program-called-by-the-name-of-its-file)）。
   - 拒绝并给出理由的有：页面不允许写在源程序中的 `WB`、`WB2`、`WB3` 和 `LNKALIGN`；从文件读取指令的 `USE`；`"EXTSM"` 以外的 `CALLSORT`；`"0"` 以外的 `DATACOMPRESS` 和 `KEYCOMPRESS`，不带值和 `"2"` 的 `IDXFORMAT`（`"0"`、`"8"` 和 `"21"` 以外的值在打开索引文件处被拒绝，见 [execution.md](execution.md#micro-focus-的文件处理器配置)），以及 `IXNLSKEY`、`IXNUMKEY`、`LOCKTYPE"1"` 和 `"2"`、`FCDREG`，因为这里文件不以这些形式或带这些块保存；`ACTUAL-PARAMS`、`NCHAR"1"` 和 `JAPANESE"1"`，因为这里不这样读源程序（`LIBRARIAN`、`PANVALET` 以及 `DIRECTIVES-IN-COMMENTS` 被接受，见上文）；不带数或大于 255 的 `SYMBSTART`（其他数被接受）；年份为四位的 `CURRENT-DATE`，因为只有 Server Express 2.0 至 5.1 有它；用于 CICS 的 `CALL-RECOVERY` 和 `DATA-CONTEXT`；以及页面说明不足或其行为这里没有实现的 `CMPR2`、`"0"` 和 `"1024"` 以外的 `DEFAULTCALLS`、`FASTCALL`、`INITCALL`、`INITIAL"2"`、`"ALL"` 以外的 `LINKALIAS`、大于 `"4"` 或地址为 8 字节时的 `LITVAL-SIZE`、`NLS`、`NUMPROC`、`OLDREADINTO`、`PROTECT-LINKAGE` 和 `SIGN-FIXUP`（`RWHARDPAGE` 被接受）。
 - `HOSTARITHMETIC` 在任何位置被接受，`NATIVE-FLOATING-POINT` 在第一个程序之前被接受。
   - `HOSTARITHMETIC`（Visual COBOL 8.0 和 11.0 的 HRCDRHCDIR8C；Server Express 4.0 SP2 的 cyadir，文字相同）设定规则 `run.size-error-decimal = "host-arithmetic"`。没有 `ON SIZE ERROR` 时，对 `DISPLAY` 或 `COMP-3` 目标过大的结果丢掉高位数字；有它时目标不变。
@@ -239,7 +239,7 @@
 - Micro Focus 的 `ADV` "has no effect unless FILETYPE"11" is set"（Visual COBOL 8.0 和 11.0 的 HRCDRHCDIR7J；Object
   COBOL 4.1、Server Express 1.0 和 2.0 的 cyadir），而 `FILETYPE"11"` 被拒绝，所以它按不起作用处理。
 - Micro Focus 的 `AREACHECK`（HRCDRHCDIR8F；Server Express 2.0 的 cyadir）：过程部中在 A 区开始一行的词，不论前面是什么，都被当作段落或节的名称。那里的其他词被拒绝；在没有句号的句子之后的这种名称也被拒绝，因为页面只说明消息的严重程度较低。不带它时，句子也可以从 A 区开始。
-- Micro Focus 的 `HOST-NUMMOVE` 和 `HOST-NUMCOMPARE`（HRCDRHCDIR8U、8T）：从 `USAGE DISPLAY` 的数字数据项进行的 `MOVE`，以及与这种数据项的比较，在其字符不是有效数字时使程序停止。页面只说明它们对这类传送和比较的"一部分"与大型机相同，并非"100%"，并且同时说它们避免运行时错误 163，又说在大型机出现 S0C7 之处给出该错误。有效数字的传送和比较与不带它们时相同。比较中算术表达式里的数据项也算在内，函数实参中的则不算。Java 与 `run` 相同：有效数字按不带它们时传送和比较，其他字符以相同的消息使程序停止。它们的值（Object COBOL 4.1 和 Server Express 1.0 至 2.2 SP1 的 cyadir；从 Server Express 4.0 SP2 起页面上没有值）：
+- Micro Focus 的 `HOST-NUMMOVE` 和 `HOST-NUMCOMPARE`（HRCDRHCDIR8U、8T）：从 `USAGE DISPLAY` 的数字数据项进行的 `MOVE`（包括 `READ`、`RETURN` 的 `INTO` 和 `WRITE`、`REWRITE`、`RELEASE` 的 `FROM`），以及与这种数据项的比较，在其字符不是有效数字时使程序停止。页面只说明它们对这类传送和比较的"一部分"与大型机相同，并非"100%"，并且同时说它们避免运行时错误 163，又说在大型机出现 S0C7 之处给出该错误。有效数字的传送和比较与不带它们时相同。比较中算术表达式里的数据项也算在内，函数实参中的则不算。Java 与 `run` 相同：有效数字按不带它们时传送和比较，其他字符以相同的消息使程序停止。它们的值（Object COBOL 4.1 和 Server Express 1.0 至 2.2 SP1 的 cyadir；从 Server Express 4.0 SP2 起页面上没有值）：
   - `"2"` 按不带值的形式处理：cyadir 对它的说明与后来的页面对该形式的说明相同。
   - `"1"` 也同样处理。它只在字符不是有效数字时与 `"2"` 不同，而那时无论哪个值程序都会停止。
   - `HOST-NUMMOVE"1"`：对这样的字符不出现错误 163，结果也与大型机不同；没有手册说明结果是什么。在 Server Express 2.0、2.0.11 SP1 和 2.2 SP1 中，不带值的 `HOST-NUMMOVE` 就是 `"1"`。
@@ -293,7 +293,8 @@
   | `RDW`（HRCDRHCDIR95） | 其后的 `FD` 条目 |
   | `KEYCHECK`（HRCDRHCDIR3Z） | 其后的 `SELECT` 子句。打开文件的语句与其 `SELECT` 的设置不同时被拒绝，因为没有页面说明以哪一个为准 |
   | `RETRYLOCK`（HRCDRHCDIR5P） | 其后的 `READ` 语句。同一文件既有带它的又有不带它的 `READ` 时被拒绝：尚未支持 |
-  | `SWITCH-TYPE`（HRCDRHCDIR6V）、`REMAINDER`（HRCDRHCDIR96） | 整个程序，如果它在第一条语句之前；在其后则被拒绝：尚未支持 |
+  | `REMAINDER`（HRCDRHCDIR96） | 其后的 `DIVIDE` 语句。在 Server Express 中只能在第一行代码之前（cyadir） |
+  | `SWITCH-TYPE`（HRCDRHCDIR6V） | 其后的语句。改成另一个值而前后都有语句使用开关的程序被拒绝：尚未支持 |
 
   `CASE`（HRCDRHCDIR1R）、`FLAG`（HRCDRHCDIR39）、`FLAGAS`（HRCDRHCDIR3A）、`SAA`（HRCDRHCDIR97）、`OOCTRL`（HRCDRHCDIR4U）和 `P64`（HRCDRHCDIR92）也可以在任何位置，但在程序之内被拒绝：尚未支持，因为这里它们各自对整个程序或整个源文件只有一个值。
 

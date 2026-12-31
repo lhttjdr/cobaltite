@@ -157,6 +157,75 @@ impl Lowerer<'_> {
         Ok((name, arguments, side))
     }
 
+    /// [GC] The digits of the picture of a COMP-5 number without a sign and decimals, those DISPLAY shows, and its byte order.
+    fn native_item_digits(&self, p: &Place) -> Option<(u32, u32, bool)> {
+        if p.part.is_some() || !self.item_is_native_number(p) {
+            return None;
+        }
+        let id = p.item?;
+        let item = &self.owner(p).program.items[id];
+        let picture = item.picture.as_ref()?;
+        let digits = if picture.category == cobaltite_semantics::Category::Alphanumeric {
+            Number::digits_of_alphanumeric(picture.positions as usize)?
+        } else {
+            picture.digits
+        };
+        let display = Number::digits_of_bytes(p.size) - u32::from(picture.signed && p.size >= 8);
+        Some((digits, display, self.rules.is_little_endian))
+    }
+
+    /// [GC] The place of an argument of MAX, MIN, ORD-MAX or ORD-MIN which is a COMP-5 number without a sign and decimals
+    /// which stays a number.
+    fn native_argument_place(&self, argument: &Rc<Tree>) -> Option<Place> {
+        let every = self.every(argument).and_then(Result::ok).map(|e| Value::Operand(Operand::Item(e.place)));
+        match every.map_or_else(|| self.value(argument), Ok) {
+            Ok(Value::Operand(Operand::Item(p))) if p.part.is_none() && self.is_native_number(&p) => Some(p),
+            _ => None,
+        }
+    }
+
+    /// [GC] Whether an argument of MAX, MIN, ORD-MAX or ORD-MIN is a COMP-5 number without a sign and decimals which stays a number.
+    fn is_native_number_argument(&self, argument: &Rc<Tree>) -> bool {
+        self.native_argument_place(argument).is_some()
+    }
+
+    /// [GC] For MAX and MIN with characters: a native item counts as its m digits (design/gc-comp5-characters.md).
+    fn max_min_argument(&self, argument: &Rc<Tree>) -> Result<Operand> {
+        if let Some(p) = self.native_argument_place(argument) {
+            let (digits, _, is_little) = self.native_item_digits(&p).expect("is a native number");
+            return Ok(Operand::Function(Box::new(TextCall {
+                function: TextFunction::NativeDigits { digits, truncate: true, is_little },
+                arguments: vec![Given::One(Operand::Item(self.bytes_of_native(&p)))],
+                numbers: Vec::new(),
+                part: None,
+                is_national: false,
+            })));
+        }
+        self.characters_with_national(argument)
+    }
+
+    /// [GC] For a function UPPER-CASE, LOWER-CASE, REVERSE or TRIM of a COMP-5 number without a sign and decimals: the digits of
+    /// its picture, those DISPLAY shows, and the byte order. `Reading` beside the text of the function (design/gc-comp5-characters.md).
+    pub(crate) fn native_function_item(&self, call: &TextCall) -> Option<(u32, u32, bool)> {
+        if !matches!(call.function, TextFunction::UpperCase | TextFunction::LowerCase | TextFunction::Reverse | TextFunction::Trim { .. }) {
+            return None;
+        }
+        let [Given::One(Operand::Item(p))] = call.arguments.as_slice() else { return None };
+        self.native_item_digits(p)
+    }
+
+    /// [GC] The function wrapped so that its bytes are read as these digits (as characters or as a number by a MOVE).
+    pub(crate) fn wrapped_native_function(&self, call: &TextCall, width: u32, truncate: bool) -> Option<Operand> {
+        let (_, _, is_little) = self.native_function_item(call)?;
+        Some(Operand::Function(Box::new(TextCall {
+            function: TextFunction::NativeDigits { digits: width, truncate, is_little },
+            arguments: vec![Given::One(Operand::Function(Box::new(call.clone())))],
+            numbers: Vec::new(),
+            part: None,
+            is_national: false,
+        })))
+    }
+
     pub fn function_value(&self, node: &Rc<Tree>) -> Option<Result<Value>> {
         function_in(node).or_else(|| self.function_without_word(node)).map(|f| self.function(&f))
     }
@@ -257,8 +326,20 @@ impl Lowerer<'_> {
                             }
                             Given::Every(every)
                         }
-                        None if takes_national => Given::One(self.characters_with_national(a)?),
-                        None => Given::One(self.characters(a)?),
+                        None if takes_national => {
+                            if matches!(function, TextFunction::Maximum | TextFunction::Minimum) {
+                                Given::One(self.max_min_argument(a)?)
+                            } else {
+                                Given::One(self.characters_with_national(a)?)
+                            }
+                        }
+                        None => {
+                            let operand = self.characters(a)?;
+                            if function == TextFunction::OfHexadecimal {
+                                self.refuse_native_characters(a, &operand)?;
+                            }
+                            Given::One(operand)
+                        }
                     });
                 }
             }
@@ -467,8 +548,8 @@ impl Lowerer<'_> {
             "ORD-MIN" => Some((TextFunction::Minimum, Some(NumberFunction::PlaceOfMinimum))),
             _ => None,
         };
-        if let Some((function, place)) = of_texts.filter(|_| arguments.first().is_some_and(|a| self.is_text(a))) {
-            if let Some(a) = arguments.iter().find(|a| !self.is_text(a)) {
+        if let Some((function, place)) = of_texts.filter(|_| arguments.iter().any(|a| self.is_text(a))) {
+            if let Some(a) = arguments.iter().find(|a| !self.is_text(a) && !self.is_native_number_argument(a)) {
                 return error(a, format!("the arguments of {name} have to be all numbers or all characters"));
             }
             let Value::Operand(Operand::Function(call)) = text(function)? else { unreachable!("gives characters") };
@@ -764,6 +845,7 @@ impl Lowerer<'_> {
                 Ok(Operand::Text(format!("{:0width$}", n.value, width = digits as usize).into_bytes()))
             }
             Operand::Number(..) | Operand::Figurative(_) => unsupported(node),
+            Operand::Item(p) if self.is_native_number(&p) => Ok(Operand::Item(self.bytes_of_native(&p))),
             operand => Ok(operand),
         }
     }

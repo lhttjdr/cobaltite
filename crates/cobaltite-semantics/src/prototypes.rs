@@ -29,7 +29,7 @@ use cobaltite_rules::options::{call_convention_of_micro_focus, PrototypeCheck, P
 use cobaltite_rules::unspecified::{registry, Decision, Policy};
 
 use crate::calls::{self, Passing};
-use crate::syntax::{all_below, first_below, is_copied, is_unit, name_of, text_of};
+use crate::syntax::{all_below, first_below, is_copied, is_unit, name_of, own_below, own_part, text_of};
 use crate::{Access, Category, DataItem, Definition, ItemId, Model, Picture, Program, ProgramId, Sign, Target, Usage};
 
 mod called_as;
@@ -946,23 +946,22 @@ impl Checker<'_> {
             item.picture.as_ref().is_some_and(|p| matches!(p.category, Category::Dbcs | Category::National | Category::NationalEdited))
         };
         let width = if is_wide { 2 } else { 1 };
-        let text = text_of(part);
-        let inside = text.trim().strip_prefix('(').and_then(|t| t.strip_suffix(')')).and_then(|t| t.split_once(':'));
-        let (start, length) = inside.map_or(("", None), |(start, length)| (start.trim(), Some(length.trim()).filter(|l| !l.is_empty())));
-        let start = self.known_number(part, start);
-        let length = length.map(|l| self.known_number(part, l));
+        let bounds = part.children_named("arithmeticExpression");
+        let start = bounds.first().and_then(|e| self.known_number(e));
+        let length = bounds.get(1).map(|e| self.known_number(e));
         let (characters, is_exact) = length_of_part(start, length, (whole.map(|w| w / width), is_exact));
         (characters.map(|n| n * width), is_exact)
     }
 
     /// The value of an integer or of a constant of level 78, which stands for one, in a reference modification.
-    fn known_number(&self, part: &Rc<Tree>, text: &str) -> Option<u64> {
+    fn known_number(&self, expression: &Rc<Tree>) -> Option<u64> {
+        let text = text_of(expression);
+        let text = text.trim();
         if let Ok(n) = text.parse() {
             return Some(n);
         }
         // Only where the name is the whole of the expression.
-        let expression = all_below(part, "arithmeticExpression").into_iter().find(|e| text_of(e).trim() == text)?;
-        match calls::named(&self.targets, &expression)? {
+        match calls::named(&self.targets, expression)? {
             (_, Target { program, definition: Definition::Constant(i) }) => {
                 let constant = &self.model.programs[program].constants[i];
                 constant.value.trim().parse().ok().filter(|_| constant.name.eq_ignore_ascii_case(text))
@@ -994,14 +993,14 @@ impl Checker<'_> {
         }
         let Some(identifier) = node.child_named("identifier") else { return Given::Unknown };
         const COMPUTED: [&str; 6] = ["function", "functionWithoutKeyword", "pointerDereference", "pointedAt", "addressOf", "lengthOf"];
-        if COMPUTED.iter().any(|n| first_below(&identifier, n).is_some()) {
+        if own_below(&identifier, &COMPUTED).is_some() {
             return Given::Unknown;
         }
         match calls::named(&self.targets, &identifier) {
             Some((_, Target { program, definition: Definition::Item(i) })) => {
                 let p = &self.model.programs[program];
                 let whole = (least_length(p, i, first_below(&identifier, "subscript").is_some()), !calls::varies(p, i));
-                let part = first_below(&identifier, "referenceModifier").map(|part| self.length_of_part(&part, &p.items[i], whole));
+                let part = own_part(&identifier).map(|part| self.length_of_part(&part, &p.items[i], whole));
                 let (least, is_exact) = part.unwrap_or(whole);
                 Given::Item { program, item: i, least, is_exact, is_part: part.is_some() }
             }

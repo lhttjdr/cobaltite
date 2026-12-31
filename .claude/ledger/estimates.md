@@ -1059,3 +1059,28 @@ Median of |factor - 1|: 0.19. Passed at the first review: design 0 of 3, code 0 
 - From the green full test (17:36) to the push (18:01): 25 minutes, all for a precheck begun after the full test and lost twice (Spot, full disk). For 307 the precheck of the joined tree ends before the full test starts, and the PM takes only what comes after it (results.tsv, docs) as reason for another run.
 - A finding of the text check was called harmless by the PM and by the test review, and was real (one sentence of three languages). A finding of a check is read to its end in all three languages.
 - The Windows run on GitHub had failed at the checkout since 305 (a file named con.cbl) and nobody read it: the run is read after each push, and precheck knows the names now.
+
+
+### Batch 307, pushed 2026-12-31 21:00 (29a360b0dc; 9 tasks and T1304)
+
+| Task | Estimate h | Actual min | Factor | Returns |
+| --- | --- | --- | --- | --- |
+| T1182 | 4.5 | 320 | 1.19 | design 2, code 2 |
+| T1195 | 5 | n/a | n/a | design 3, code 2 |
+| T1203 | 2.5 | 211 | 1.41 | design 1, code 3, unit 1 |
+| T1213 | 2 | 271 | 2.26 | design 3, code 3, unit 1 |
+| T1223 | 7 | 155 | 0.37 | design 1, code 2, unit 1 |
+| T1242 | 3 | 268 | 1.49 | design 1, code 1 |
+| T1253 | 2 | 298 | 2.48 | design 2, code 2 |
+| T1270 | 3 | 391 | 2.17 | study 1, code 3 |
+| T1254 | 5 | n/a | n/a | design 1, code 2, unit 1 |
+| T1304 | 4 | n/a | n/a | none |
+
+## Retrospective of batch 307 (2026-12-31 21:05)
+
+- Median distance of the factor from 1 (7 tasks with numbers): 0.63. Without any return: 1 of 10.
+- From the push of 306 (18:01) to that of 307: 3 h. The gate stopped the first tree after 5 minutes on one machine (4 reds) and passed the second; 306 had needed two whole tests for the same.
+- The full test ran on 3 places in place of 4, so the debug lane was on one machine: load 1200, two false reds. 4 places are free before the start.
+- One real red (Java random) had been red in the join check of 19:22, behind a compiler warning; the warning was corrected and the test not run again. A corrected red is run again until it is green, before the full test.
+- The reruns after the corrections took 45 minutes: three heavy tests of three_ways under one lock on a machine shared with another rerun, and a wrong test name (design_cases is in cobaltite-rules) which stopped the rest of three commands. For 308: the list of rerun commands is tried with `--no-run` first; three_ways alone on its machine.
+- Times told to the user: 21:00, 21:30, 20:30, 22:00, 21:00 to 21:20; pushed 21:00. A time with a second one for one more round was right.

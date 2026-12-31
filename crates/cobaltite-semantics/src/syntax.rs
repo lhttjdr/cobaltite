@@ -451,15 +451,6 @@ pub fn own_name(node: &Rc<Tree>) -> Option<Rc<Tree>> {
     node.children().iter().find_map(own_name)
 }
 
-/// Whether an operand has a reference modification of its own, not one in a subscript or in an argument of a function.
-pub(crate) fn has_part(node: &Rc<Tree>) -> bool {
-    node.children().iter().any(|c| match c.name() {
-        Some("referenceModifier") => true,
-        Some("subscript" | "qualifiedSubscript" | "plainSubscript" | "managedArguments" | "function" | "functionWithoutKeyword") => false,
-        _ => c.is_node() && has_part(c),
-    })
-}
-
 /// What stands in an operand with a value of its own: its subscripts, the arguments of a function or method, and what is in its reference
 /// modification. What is in one of these belongs to an operand there, and not to the one around it (HRLHLHCLANU045F005).
 const WITHIN: [&str; 6] = ["subscript", "qualifiedSubscript", "plainSubscript", "argument", "managedArguments", "referenceModifier"];
@@ -487,6 +478,11 @@ pub(crate) fn own_below(node: &Rc<Tree>, names: &[&str]) -> Option<Rc<Tree>> {
 /// `functionWithoutKeyword`.
 pub(crate) fn own_part(node: &Rc<Tree>) -> Option<Rc<Tree>> {
     own_below(node, &["referenceModifier"])
+}
+
+/// Whether an operand has a reference modification of its own.
+pub(crate) fn has_part(node: &Rc<Tree>) -> bool {
+    own_part(node).is_some()
 }
 
 pub(crate) fn first_below(node: &Rc<Tree>, name: &str) -> Option<Rc<Tree>> {
@@ -679,4 +675,69 @@ pub fn at_pointer(at: &Tree) -> Option<Rc<Tree>> {
     let [name] = own(&qualified).try_into().ok()?;
     let plain = identifier.is_node_named("identifier") && format2.is_node_named("identifier_format2") && qualified.is_node_named("qualifiedDataName");
     plain.then_some(name).filter(|n| n.is_node_named("dataName"))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use cobaltite_core::data::{Data, NodeName};
+    use cobaltite_parser::{CobolParser, ParserConfig, SourceFormat};
+
+    /// OWP-057 (HRLHLHCLANU045F005): the reference modification which is the operand's own, for each form of an operand. A part in a subscript,
+    /// in an argument or in the own part itself is not one of the operand.
+    #[test]
+    fn the_own_part_of_each_form_hrlhlhclanu045f005() {
+        let parser = CobolParser::new(ParserConfig { format: SourceFormat::FREE, ..Default::default() }).unwrap();
+        // The part of what stands between the first word (or USING) and TO.
+        let part = |statement: &str, operand: &str| {
+            let source = format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. M.\nPROCEDURE DIVISION.\n{statement}.\n");
+            let results = parser.parse_string(&source);
+            assert!(results.valid, "{:?}\n{source}", results.errors);
+            let node = first_below(&results.tree.unwrap(), operand).unwrap_or_else(|| panic!("no {operand} in {statement}"));
+            let own = own_part(&node);
+            assert_eq!(has_part(&node), own.is_some(), "{statement}");
+            own.map(|p| text_of(&p).replace(' ', ""))
+        };
+        let within = "FUNCTION NUMVAL (P (1:1))";
+        for (operand, expected) in [
+            ("T (@)", None),
+            ("T (I) (1:2)", Some("(1:2)")),
+            ("T (@) (1:2)", Some("(1:2)")),
+            ("A (I (1):1)", Some("(I(1):1)")),
+            ("N OF G (1:2)", Some("(1:2)")),
+            ("N OF G (@)", None),
+            ("FUNCTION TRIM (A) (1:3)", Some("(1:3)")),
+            ("FUNCTION TRIM (A (1:3))", None),
+            ("FUNCTION TRIM (A (1:3)) (2:1)", Some("(2:1)")),
+            ("UPPER-CASE (\"abc\") (1:2)", Some("(1:2)")),
+            ("TRIM (A (1:3))", None),
+            ("G::N (1:2)", Some("(1:2)")),
+            ("A (1)::B (1:2)", Some("(1:2)")),
+            ("GX::X (@)", None),
+            ("GX::X (@) (1:2)", Some("(1:2)")),
+        ] {
+            assert_eq!(part(&format!("MOVE {} TO Z", operand.replace('@', within)), "sending").as_deref(), expected, "{operand}");
+        }
+        for (operand, expected) in [("ADDRESS OF P (1:2)", Some("(1:2)")), ("LENGTH OF T (@)", None), ("LENGTH OF T (@) (1:2)", Some("(1:2)"))] {
+            assert_eq!(part(&format!("CALL \"S\" USING {}", operand.replace('@', within)), "arg").as_deref(), expected, "{operand}");
+        }
+    }
+
+    /// Each node with an operand of its own ends the search, but a name which is asked for is found before that. What is asked for can be
+    /// a function too: that of the operand itself, not one in its part.
+    #[test]
+    fn what_is_within_an_operand_is_not_its_own() {
+        let node = |name: &str, children: &[Rc<Tree>]| {
+            let out = Tree::new(Data::Start(NodeName::new("", name)));
+            children.iter().for_each(|c| out.add_child(c.clone()));
+            out
+        };
+        for name in WITHIN {
+            let inner = node("identifier", &[node(name, &[node("function", &[]), node("referenceModifier", &[])])]);
+            assert!(own_below(&inner, &["function"]).is_none(), "{name}");
+            assert_eq!(has_part(&inner), name == "referenceModifier", "{name}");
+        }
+        let whole = node("identifier", &[node("function", &[node("argument", &[node("referenceModifier", &[])])]), node("referenceModifier", &[])]);
+        assert!(own_below(&whole, &["function"]).is_some() && has_part(&whole));
+    }
 }

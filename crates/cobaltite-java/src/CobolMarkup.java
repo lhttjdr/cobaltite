@@ -520,7 +520,7 @@ final class CobolMarkup {
     /** `Number::generated`: at least one digit before the point, and all decimals. */
     private static String generated(CobolDescription.NumberKind n, byte[] bytes, char point) {
         BigInteger value = n.get(bytes).unscaledValue();
-        if (n.repr.equals("Binary")) {
+        if (n.repr.equals("Binary") || n.repr.equals("Native") || n.repr.equals("Integer")) {
             value = value.remainder(BigInteger.TEN.pow(n.digits));
         }
         int decimals = Math.max(n.scale, 0);

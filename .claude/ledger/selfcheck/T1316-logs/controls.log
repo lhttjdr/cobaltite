@@ -1,0 +1,70 @@
+pool-run: took i-0642e5c8a49b7d09c (2 other runs there)
+    Finished `test` profile [optimized] target(s) in 59.60s
+  Executable tests/copied_text.rs (/home/ubuntu/t/debug/build/cobaltite-cli/ca723c08d6ee8551/out/copied_text-ca723c08d6ee8551)
+  Executable tests/coverage.rs (/home/ubuntu/t/debug/build/cobaltite-cli/921284429704dcbb/out/coverage-921284429704dcbb)
+== MUT=none
+test counts_of_an_older_file has been running for over 60 seconds
+test counts_of_an_older_file ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 26 filtered out; finished in 78.47s
+== MUT=1
+thread 'counts_of_an_older_file' (1393918) panicked at apps/cobaltite-cli/tests/coverage.rs:538:13:
+assertion `left == right` failed: statement: run.json
+  left: 1
+test counts_of_an_older_file ... FAILED
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 26 filtered out; finished in 0.57s
+== MUT=L0
+thread 'counts_of_an_older_file' (1394817) panicked at apps/cobaltite-cli/tests/coverage.rs:538:13:
+assertion `left == right` failed: header: run.json
+  left: 1
+test counts_of_an_older_file ... FAILED
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 26 filtered out; finished in 2.14s
+== MUT=L1
+thread 'counts_of_an_older_file' (1396904) panicked at apps/cobaltite-cli/tests/coverage.rs:538:13:
+assertion `left == right` failed: statement: run.json
+  left: 1
+test counts_of_an_older_file ... FAILED
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 26 filtered out; finished in 0.57s
+== MUT=L2
+thread 'counts_of_an_older_file' (1397746) panicked at apps/cobaltite-cli/tests/coverage.rs:538:13:
+assertion `left == right` failed: other: run.json
+  left: 1
+test counts_of_an_older_file ... FAILED
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 26 filtered out; finished in 4.88s
+== MUT=L3
+thread 'counts_of_an_older_file' (1401995) panicked at apps/cobaltite-cli/tests/coverage.rs:538:13:
+assertion `left == right` failed: condition: run.json
+  left: 1
+test counts_of_an_older_file ... FAILED
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 26 filtered out; finished in 5.73s
+== MUT=D
+test counts_of_an_older_file ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 26 filtered out; finished in 9.79s
+== MUT=6
+thread 'counts_of_an_older_file' (1410839) panicked at apps/cobaltite-cli/tests/coverage.rs:538:13:
+assertion `left == right` failed: condition: run.json
+  left: 1
+test counts_of_an_older_file ... FAILED
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 26 filtered out; finished in 5.40s
+== MUT=7
+test counts_of_an_older_file ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 26 filtered out; finished in 9.55s
+== MUT=8
+test counts_of_an_older_file ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 26 filtered out; finished in 9.76s
+== MUT=9
+test counts_of_an_older_file ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 26 filtered out; finished in 9.06s
+== MUT=10
+test counts_of_an_older_file ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 26 filtered out; finished in 8.43s
+== MUT=none
+test places_of_the_graph ... ok
+test places_of_run ... ok
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 6 filtered out; finished in 5.48s
+== MUT=10
+test places_of_the_graph ... ok
+test places_of_run ... FAILED
+thread 'places_of_run' (1435520) panicked at apps/cobaltite-cli/tests/copied_text.rs:206:9:
+assertion `left == right` failed: UNDTWICE
+test result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured; 6 filtered out; finished in 5.33s
+pool-run: sccache: Compile requests 18 Cache hits 0 Cache misses 15 Non-cacheable calls 3 

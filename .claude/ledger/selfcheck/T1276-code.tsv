@@ -1,0 +1,30 @@
+reader	P1, P2: who writes the first bytes: cleared (now as far as the longest description), then initial_values, then put_bit_values, in program(); nothing afterwards	../../../koopa-rs-t1276/crates/cobaltite-ir/src/lower.rs
+reader	P7: who reads them: interpreter, compiled programs, Java areas (declare_area copies them, no rule of its own any more) and fields	../../../koopa-rs-t1276/crates/cobaltite-interp/src/lib.rs ../../../koopa-rs-t1276/crates/cobaltite-llvm/src/emit.rs ../../../koopa-rs-t1276/crates/cobaltite-java/src/areas.rs ../../../koopa-rs-t1276/crates/cobaltite-java/src/data.rs
+reader	find_reaching of Java: untouched, it has other uses (numbers with any characters, size of the area)	../../../koopa-rs-t1276/crates/cobaltite-java/src/areas.rs
+reader	check, lint, graph, formatter read neither the first bytes nor the rule	none: grep "first_value|data-without-value|.memory" in cobaltite-lint, cobaltite-graph, apps/cobaltite-cli/src has no hit
+reader	who refuses VALUE in a redefinition: is_for leaves out ACU and the data of classes and objects, so a VALUE can be there	../../../koopa-rs-t1276/crates/cobaltite-semantics/src/forbidden.rs
+valid	P5, P8, P10: inner redefinition, parameter of a caller, EXTERNAL (shs-188-external), record area of a file, IBM, GC, LOCAL-STORAGE, INIT-BY-TYPE, CHARSET"EBCDIC", method, object, class, function: each a case; Java refuses EBCDIC data, functions of the user, RM/COBOL, screen, bits, and the case has the words	selfcheck/T1276-logs/cases.log
+valid	54601 programs of the tests with run: 4 have another result, all meant	selfcheck/T1276-logs/results.log
+refusal	none is added, moved or removed; the words which cases pin are existing ones	selfcheck/T1276-logs/cases.log
+claim	P9: an earlier Cobaltite showed LOW-VALUES for BEHIND in run and in Java; Java with GC+MF, GC+ACU, GC+RM had spaces where both records are named: run on main 928382ae6	selfcheck/T1276-logs/base.log selfcheck/T1276-logs/base-java-gcmf.txt
+claim	the null byte of COMP-6"1" in a redefinition in a group had the byte of DEFAULTBYTE: run with the binary of 2026-12-30	selfcheck/T1276-logs/base-comp6.txt
+claim	P3: GnuCOBOL has X"00" there with five -std: measured	../../../koopa-rs-t1276/design/probes/shared-storage/behind-3.2.txt
+claim	P4: no exception for a subscript which leads there: no page has one, HRCDRHCDIR2L says each undefined byte; D1 withdrawn	studies/T1276.md selfcheck/T1276-logs/cases.log
+claim	P6: a number there stops with error 163; remedy and DEFAULTBYTE"0" show LOW-VALUES in the three ways	selfcheck/T1276-logs/cases.log ../../../koopa-rs-t1276/apps/cobaltite-cli/tests/arithmetic_cases.rs
+claim	P12: precheck on the last commit, no new warnings	selfcheck/T1276-logs/precheck.log
+when	P3: rule of one byte, and not GnuCOBOL: SHS-150, 177 to 180, 184	selfcheck/T1276-logs/cases.log
+when	P4: NOBOUND and NOBOUNDOPT or not, sliding table, screen statement: the same, SHS-181 to 183, 187, 189	selfcheck/T1276-logs/cases.log
+when	COMP-6"1", 11 digits and more, behind what is redefined, at level 01 and in a group: shs-185-comp6, comp6in; compatibility-guide-32	selfcheck/T1276-logs/cases.log
+told	P9, P11: other-results.md (table and BEHIND), compatibility README in en, zh, ja; the sentence that X"00" stays with NOBOUND is gone	../../../koopa-rs-t1276/docs/using/other-results.md ../../../koopa-rs-t1276/docs/zh/using/other-results.md ../../../koopa-rs-t1276/docs/ja/using/other-results.md ../../../koopa-rs-t1276/docs/dialects/compatibility/README.md
+told	P10: design section rewritten, rows SHS-150 and 171 to 190, matrix renewed (old answers for bits, SHS-177, 183; new cells for ODOSLIDE, ACU, class data, screen, storages)	../../../koopa-rs-t1276/design/shared-storage.md ../../../koopa-rs-t1276/design/cases/shared-storage.tsv selfcheck/T1276-matrix.tsv
+control	fill as far as the longest description, dropped alone: red in 32 cases, shs-150-mf first	selfcheck/T1276-logs/controls.log
+control	GnuCOBOL left out, dropped alone: red in shs-178-gcmf, 179-gcacu, 180-gcrm, 184-gcmf	selfcheck/T1276-logs/controls.log
+control	own storage only (condition as before), dropped alone: red in shs-150-param-called, 188-external, 190-param	selfcheck/T1276-logs/controls.log
+control	no record of a file (as before), dropped alone: red in shs-190-param	selfcheck/T1276-logs/controls.log
+control	only what redefines nothing (as before), dropped alone: red in shs-178 to 180, 184	selfcheck/T1276-logs/controls.log
+control	null byte in a redefinition, dropped alone: red in shs-185-comp6, comp6in	selfcheck/T1276-logs/controls.log
+control	null byte only behind what is redefined, dropped alone: red in shs-185-comp6in	selfcheck/T1276-logs/controls.log
+question	a rule of the directive itself, 0 and another byte; a storage of each kind of unit; Java with the settings of the dialect	SHS-171 to 173, 175, 177, 188: selfcheck/T1276-logs/cases.log
+question	an exception which the storage had is looked up on a page before it is kept	studies/T1276.md (line 16: no page), rows SHS-181 to 183 selfcheck/T1276-logs/cases.log
+cause	an exception was kept because the storage had it and not because a page has it (D1), and "refused by delivery 306" was taken for all of Micro Focus. Searched for others in the rows of the task: file records of GC+MF and of a rule file (SHS-190) stay out as another task, EXTERNAL of rules with spaces is D3	../../../koopa-rs-t1276/design/cases/shared-storage.tsv
+cause	the first form of the code solved one question at two places (storage and Java); one place answers it now	../../../koopa-rs-t1276/crates/cobaltite-ir/src/lower.rs ../../../koopa-rs-t1276/crates/cobaltite-java/src/areas.rs

@@ -75,6 +75,5 @@ Nothing is written when a step refuses.
 ## 7. Known limits
 
 - A section used as a function in FROM, BY or UNTIL of a PERFORM is in the flow right behind the start of the statement, whatever phrase has it: before each round, but `WITH TEST AFTER` in line only once, before the first one; and the item of VARYING gets its FROM after it. The page evaluates each phrase at its own time (HRLHLHPDFB01). `run` refuses such programs, so only check, lint, `flow` and the graph have this order.
-- `check`, `lint` and `analyze` read debugging lines as comments, also `WITH DEBUGGING MODE`, where `run` takes them as text (OLC-082).
 - The translator of CICS gives a program without `USING` exactly two parameters, but they are taken as not known. So `CAL002` does not report a `CALL` of it with more than two arguments, nor one with arguments of another size.
 - Level numbers below 01 are not indented by their depth: all begin at the same column.
