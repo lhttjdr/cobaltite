@@ -41,6 +41,11 @@ Found by grep in T1196 (list in its task file), none tried. Table: each place x 
 
 - 2026-12-31 13:02 runtime-engineer: resume code loop; commit staged tree, merge origin/main 118f80ca7 (contains 7422a14af), run tests in pool.
 
+## Where it stands
+- committed: 988dba0fb code; e085c37f8 merge origin/main 118f80ca7; worktree clean.
+- docs tests green locally; pool tests running (own_part, semantics, lint, graph, manual_pages).
+- next: fix failures, precheck, proof, gate, Result.
+
 ## Result
 
 Staged in the worktree (24 files), not committed: no test has run with the change. Self-check: `selfcheck/T1242-code.tsv`.

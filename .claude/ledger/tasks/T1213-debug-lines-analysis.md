@@ -10,7 +10,7 @@ depends: []
 claims: []
 progress: 75
 batch: 303
-updated: 2026-12-30 17:54
+updated: 2026-12-31 13:05
 branch: t1213-debugging
 worktree: koopa-rs-t1213-debugging
 ---
@@ -27,6 +27,7 @@ OLC-082. A valid program gets 'problem: X is not defined', and the graph lacks t
 - 2026-12-30 16:51 → 16:59 feasibility-checker as internal-designer, round 3 (both tasks)
 - 2026-12-30 17:07 → 17:36 parser-engineer (code)
 - 2026-12-30 17:44 → 17:54 parser-engineer (code, round 2)
+- 2026-12-31 13:05 → (open) runtime-engineer (code, after review round 2: words, merge main, tests, precheck)
 
 ## Log
 
@@ -46,3 +47,4 @@ OLC-082. A valid program gets 'problem: X is not defined', and the graph lacks t
 - 2026-12-30 17:40: designer on G1 to G4, design files changed in the worktree, unstaged. G1: a line is of the unit of the last word of program text before it (DBL-048, 049, 091 to 093). G2: W4 names both causes, without the words of one kind (DBL-094; 044, 045, 054, 062). G3: methodDefinition is a unit too (DBL-095). G4: T3 for a copybook with Hitachi (DBL-096), T2 says "source". Programs: selfcheck/T1213-programs-2.txt. The coder's three changes are right.
 - 2026-12-30 17:54: code round 2, staged, NOT committed, nothing of the changed program has run. G1 to G4 as designed; review points 1 to 6. The stage counts a line when the next one is asked for, and COPY, -INC/++INCLUDE and EXEC SQL INCLUDE take the rest of their line out before the copybook (comes_again, before_copybook). DebuggingLines is made once for a file, so nothing is walked per method. Rows DBL-097 to 108 are mine (097 SQL comment in column 8; 098 to 101 rest of the line; 102, 103 comment-entry; 104 W4 behind END PROGRAM without a name; 105 to 108 $IF, >>IF); design lines: step 3, DebuggingLines, the list of changes. 92 programs in debugging_lines_cases.txt. cargo check --tests of 8 crates: no error, no warning; docs tests 11/11. Time of main: selfcheck/T1213-logs/time-main.log; that of the branch comes with the pool script (T1213-time.sh). Patch and pool script renewed.
 - 2026-12-30 17:57: words of code review 2 corrected (Hitachi in the guide in en, zh, ja and in the design; what DebuggingLines::of does); docs tests run again (docs-code.log); patch renewed, staged, not committed.
+- 2026-12-31 13:05: merged origin/main 118f80ca7 (not next: next d1f24ca23 is an ancestor of main) into t1213-debugging; conflicts resolved keeping both sides (micro-focus evidence, other-results guides en/zh/ja, graph-export en/zh/ja, semantics/lib.rs); docs tests green locally (11/11). Pool run started on i-0b8cc9d134862b408 (waiting for a slot); round 2 words already corrected at 17:57. Remaining: timing figure in design, commit, precheck, submit.

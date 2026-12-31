@@ -11,9 +11,9 @@ worktree: /home/demo/Workspaces/koopa-rs-t1047
 branch: t1047
 depends: [T0966]
 claims: [function calls in crates/cobaltite-interp, crates/cobaltite-llvm, crates/cobaltite-java]
-progress: 15
-actual_min: 10
-updated: 2026-12-31 13:01
+progress: 20
+actual_min: 18
+updated: 2026-12-31 13:09
 ---
 
 ## Brief
@@ -25,9 +25,12 @@ Outline in tasks/T0966-*.md and design/mf-user-functions.md (branch t0997-mf-res
 - 2026-12-31 12:55 task-investigator: trials /tmp/t1047 with main binary (12-30 12:41): self-naming function refused "refers to itself"; function with LOCAL-STORAGE refused; plain function runs 00042 in run, Java refuses "user function MYADD in Java"; recursive program with LOCAL-STORAGE runs the same in run and Java; ALTER is not reset per activation in recursive programs (run and Java); LOCAL-STORAGE without VALUE prints blanks (run and Java).
 - 2026-12-31 12:58 task-investigator: slices 2 and 3 are NOT built (T1142/T1143 built 1b/1c/1d only): rows 151, 152, 159, 164, 173, 176, 179, 180 need T1200/T1201/T1144; rows 220-222 are prototypes (T1048); recursion bullets and rows 150-180/220-222 exist only in b0567461e on t0997-mf-research.
 - 2026-12-31 13:00 task-investigator: studies/T1047.md written (81 lines, 8 sections); estimate 5 h too low, revised 13-16 h in three slices S1-S3 plus roots; origin/main moved to 7422a14af (batch 305) while worktree stays 1b73754d4.
+- 2026-12-31 13:05 feasibility-checker: re-cut worktree t1047 1b73754d4 -> origin/main 118f80ca7 (fast-forward, 0 commits ahead; batch 305 and two ledger commits; brief's 7422a14af is an ancestor). Read code on 118f80ca7 and checked pages in reference/ (laz1742952179288, lyz1742953030681, HRLHLHPDF40F, HRCDRHCDIR9I).
+- 2026-12-31 13:08 feasibility-checker: RETURN study. Proved A1, A2, A5 (with A3 fix), A6 (T1120 merged, call_cases lines 11893-11945; compiled/Java function depth unrun), A8 (data_of EXTERNAL/GLOBAL, calls.rs:556 USING LS, linkage_item RETURNING). Refuted: A3 (activations.rs:92 argument copy and :102 result temp never call for_the_call; recursion via expression arg F(N-1) and returning item after self-reference are wrong with shared hidden storage); A7 5-6 h for Java (End::Activate has no Java codegen; sharing graph only End::Call; model/lowered order mismatch through lowered_order vs lib.rs:366,380/nest.rs:166; has_program_object/starts/nesting filter assume Program; hidden temps and altered fields not in Java frame). A4 extends to LLVM/native (@alt globals emit.rs:2456,3506, reset at 4391 before every call, never restored; ~2-3 h). Missing: MUF-167 index locality (lower.rs:1999 never adds index counter to local; Java fields not per-call); S1 run-only breaks user_function_cases differs (run and compiled share one expectation; 084/085/103/104 compiled change with semantics/IR); stale 12-30 binary trial "has CALL" (CALL in function built by T1142 slice 1b on main; code TAKEN_IN_FUNCTION includes callStatement); evidence/rows only in b0567461e. Open: MUF-170 no browser/Playwright/WebSearch here; claims not paths. Estimate 15 h -> 20-27 h; recommend S1+S2 one slice, S3 own task, MUF-170 deferred, claims fixed.
 
 ## Time
 - 2026-12-31 12:49 → 13:01 task-investigator (12 min)
+- 2026-12-31 13:01 → 13:09 feasibility-checker (8 min)
 
 ## Result
 
@@ -38,6 +41,16 @@ Loop 0 study submitted: studies/T1047.md (81 lines).
 - Affected: refused-today run; MUF-157 and ALTER fixes change programs that run today; check --for java changes.
 - Assumptions A1-A9 for feasibility-checker; size 13-16 h (estimate 5 h too low); cut S1 run ~3 h, S2 compiled ~2 h, S3 Java ~5-6 h, roots ALTER ~1.5 h, marks ~1.5 h, graph ~2 h, MUF-170 ~1 h; deferred rows listed.
 - Decisions D1-D8: scope on slice-1 base; order with T1144 (T1144 first recommended); MUF-157 root; ALTER root; MUF-170 browser search; depth policy; MUF-173 graph; row split + worktree re-cut to origin/main 7422a14af.
+
+## Feasibility check (loop 0) — RETURN
+
+Worktree re-cut: t1047 fast-forwarded 1b73754d4 -> origin/main 118f80ca7 (0 commits ahead; includes batch 305). Read on 118f80ca7; pages checked in `reference/`.
+
+- **Proved.** A1: `laz1742952179288` "always recursive", `lyz1742953030681`; code: `lower.rs:623-625` `is_recursive` and `objects.rs:427-444` must stop refusing MF functions. A2: program recursion machinery exists in interp (`is_called_again` lib.rs:965-1000, `activation` 990-1006, `enter_program_at` 1429), native (`cbl_activation`/`cbl_local`/`cbl_enter` programs.rs:530-570), Java (`saveFrame`/`restoreFrame`, `startLocalStorage`, `Cobol.nesting` 512 MB stack); `cbl_activates` (programs.rs:487-493) must take `cbl_called_again` checks for functions. A5: `place_returning` / `parameters[last] = result` (lib.rs:1399,1318-1321) works directly and via CALL when caller is active once; needs A3 fix for returning item used after self-reference (MUF-160). A6: T1120 merged; interp/native limits name the unit (`call_cases.txt` 11893-11945 for programs); 10000 fits (`size_of::<Frame>()` few hundred bytes vs `MOST_FOR_CALLS` 1 GiB); compiled and Java function depth not run (open until pool). A8: MUF-171 refusals exist: EXTERNAL/GLOBAL `user_functions.rs:811,813` (covers LS once LS allowed); LS in USING `ir/calls.rs:556` via `copied_parameter`; RETURNING LS via `linkage_item` calls.rs:579-583. A9 MUF-157: marks (`cobaltite-runtime/src/undefined.rs`, `native cbl_no_value`, Java `undefined.rs`) exist; next UCA code is UCA083 (UCA082 is letters CASE).
+- **Refuted.** A3: `activations.rs:92` (argument by content copy) and `:102` (result temp) use `temporary()` without `for_the_call`; with shared hidden storage recursion through an expression argument (`F(N-1)`, MUF-150/163) and returning item after self-reference (MUF-160) collide across activations; fix: call `for_the_call` on both (works once `is_recursive` is true). A4: missing in LLVM/native too (`@alt{program}.{paragraph}` globals emit.rs:2456,3506; `activate` resets them at 4391-4393 before every call, never restores; interp `Loaded.altered` 445,1322; Java altered fields not in `saveFrame`). A7 cost: Java S3 is not 5-6 h: `End::Activate` has no codegen (only successors calls.rs:3652, executed.rs:195, nest.rs:359); sharing graph only `End::Call` (sharing.rs:243,481,557,568,691); `behind_programs` order vs model order in lib.rs:366,380, nest.rs:166, lib.rs:456-463; `has_program_object`/`starts`/`nesting` list assume Program (calls.rs:631,328-337, procedures.rs:1362); hidden temps and altered fields not in Java frames (recursion.rs). S1 run-only cut: `user_function_cases.rs::differs` checks run and compiled against one result; S1 changes compiled outcomes of 084/085/103/104 without S2; S1+S2 must be one slice or harness gains per-way expectations.
+- **Missing.** MUF-167 index locality is not implemented: `lower.rs:1999` never puts index counters in `local`; Java index fields live in `data.rs:920-940` not per call; also affects recursive programs with an LS index. Study trials with the 12-30 12:41 binary are stale for slice 1b-1d: CALL in a function now works (`TAKEN_IN_FUNCTION` has `callStatement`; MUF-078/103/104 tests on main), so rows 153-155 are not blocked. Recursion evidence/rows only in b0567461e, not main. `claims` is not a path list and omits semantics/ir/native/runtime/tests/design/docs.
+- **Open.** MUF-170: no browser/Playwright/WebSearch here, so the browser evidence-search cannot run and the point cannot be registered; defer the row out of T1047. Compiled/Java function depth >=10000 and Java message name unrun.
+- **Cut / size.** Total 20-27 h, not 15: S1+S2 (run+compiled) ~8-11 h, S3 Java ~8-12 h (own task or re-estimated), MUF-157 marks ~2-3 h, ALTER root ~2-3 h. T1144 first stands; design edits the same design/docs files, base it on T1144's state; T1203 (review) claims `ir/calls.rs`.
 
 ## Notes for others
 

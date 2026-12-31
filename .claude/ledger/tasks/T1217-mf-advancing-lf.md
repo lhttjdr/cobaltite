@@ -8,11 +8,11 @@ size: S
 estimate_h: 2
 depends: []
 claims: []
-progress: 70
+progress: 75
 batch: 303
 branch: t1217-plain-write
 worktree: koopa-rs-t1217-plain-write
-updated: 2026-12-31 13:03
+updated: 2026-12-31 13:15
 ---
 
 ## Brief
@@ -29,6 +29,12 @@ studies/points-web/files-screens.md, item 5 (UFI052): the page has that only for
 - 2026-12-30 17:09 → 17:44 coder, slices 1 and 2
 - 2026-12-30 17:45 → 17:55 coder, words of review round 1
 - 2026-12-31 13:03 → (open) runtime-engineer: code loop unit test (pool run, controls, commit, precheck)
+
+## Where it stands
+
+- Committed: 5c769b695 code of slices 1 and 2, then cadcec251 merge of origin/main (118f80ca7) into t1217-plain-write; conflicts resolved by union (file_cases.txt, files.tsv, design/files.md, README en/zh/ja, other-results en/zh/ja, evidence, probes, ir files.rs import without IntoWithVarying).
+- Pool tests started on i-0b8cc9d134862b408: selfcheck/T1217-logs/pool.sh tests → tests-1.log.
+- Next: controls, Changed-results lines from results_of_run into commit message, precheck against 118f80ca7, gate.py submit code, report with exact bytes change.
 
 ## Log
 
@@ -51,3 +57,4 @@ studies/points-web/files-screens.md, item 5 (UFI052): the page has that only for
 - 2026-12-30 17:44: hand-over to the code review. Local: `check --tests` of runtime, ir, interp, native, llvm, java, cli without warning or error; all tests of cobaltite-rules green (docs, design cases, pages, and the hashes of the options, two lines renewed). No program has run with the new code. Patch: `selfcheck/T1217-logs/code-written.patch`, staged on ba452c219. After the pass: pool.sh tests, controls, commit with the Changed-results lines, precheck.
 - 2026-12-30 17:55: code review round 1 answered (points 1 to 6, P35, P36): words in compiled.md, unspecified-behaviour.md, compatibility README (en, zh, ja), files.toml with Unspecified.java; the guide test of compile.rs runs the example with --dialect MF. With `ASSIGN TO OUTF` as it stands the example stops at UFI027 for Micro Focus, so the page says to write "OUTF". Rows FILES-1234 to 1236. FILES-1235, compiled writes 4 bytes for 8: not one line, marked `wrong`, needs a task. The Java finding is T1258. No product code changed. Patch renewed, docs and rules tests green, check of cli clean; still nothing run.
 - 2026-12-30 17:57: passed by reading; the half sentence on FILES-1206 is in the compatibility README (en, zh, ja), patch renewed.
+- 2026-12-31 13:10: committed staged code 5c769b695; merged origin/main 118f80ca7 as cadcec251 (conflicts: union of file_cases.txt blocks, files.tsv rows, design/files.md sections, README/other-results en zh ja, evidence micro-focus.md; probes PROBE35 from main + PROBE36 same-line; ir files.rs import without IntoWithVarying). Local docs tests green (docs_contents, manual_pages, design_cases). Pool tests running.
