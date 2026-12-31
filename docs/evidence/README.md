@@ -3093,3 +3093,16 @@ Result: Micro Focus ends the name of a file with a space, on the pages about its
 - GnuCOBOL, measured with cobc 3.2: `"o.dat  "`, `z"o.dat"` and `"o.dat" & x"00"` open `o.dat`, `"myf "` finds the variable `DD_myf`, and a literal of spaces gives status 31.
 - Searched: all HTML and text of `reference/` for trailing, terminating and following spaces, blanks and nulls near the name of a file, a path or an external name, in English and Japanese, and the text of five PDF manuals. The examples of `ASSIGN` on these pages have no literal with a space at its end.
 - No web search: no search tool or browser was there.
+
+<a id="micro-focus-the-default-of-case-by-level-and-platform"></a>
+
+## Micro Focus: the default of CASE by level and platform
+
+Question: which default `CASE` has by level and platform, and what it does in the phase Generate and in `.int` code.
+
+Result: the pages give `NOCASE` up to level 14 (cyadir of Object COBOL 4.1 and Server Express 2.0 to 5.1; `rhcdir1r` in `reference/micro-focus/reuze-developer-6.0d/t0424/rhcdir1r.htm` for level 14), `CASE` naming no platform at levels 16 and 17 (HRCDRHCDIR1R of Enterprise Developer 2.1 to 2.2 Update 1, Japanese), and `NOCASE` on Windows and `CASE` on UNIX from level 18 (HRCDRHCDIR1R of 2.2 Update 2 to 11.0 and Visual COBOL 2.3 Update 2 to 11.0). No page of `CASE` was read for levels 13 and 15, and none says what `CASE` does in the phase Generate or for `.int`.
+
+- **Levels 13 and 15:** no page of `CASE` in `reference/micro-focus`; the release notes of Studio Enterprise Edition 6.0 and Visual COBOL 2010 R4 Update 1 and the other PDFs of `reference/micro-focus` were searched for the default of `CASE` (record in `docs/evidence/micro-focus.md`, "Release notes and lists of changes searched for all nine rules"), none changes it.
+- **Level 14:** REUZE Developer 6.0d `rhcdir1r.htm` in `reference/micro-focus/reuze-developer-6.0d/t0424/`, Default `NOCASE`, Phase Generate.
+- **Phase Generate and `.int`:** a community answer, Old KB# 3791, Rocket Forum, Rocket Net Express/Server Express, by Dominique Sacre, posted 2013-02-15 10:40 PM UTC, address `https://community.rocketsoftware.com/forums/thread/why-does-int-give-a-163-errror-and-gnt-does-not-3272` (saved as `reference/micro-focus/community/why-does-int-give-a-163-errror-and-gnt-does-not-3272.html`). It tells that `.int` code is not created for speed, that .gnt code does fewer checks by default, and that "there are quite a few directives that affect the behavior, size and speed of the .gnt code, these directives only affect to the generation phase, so they have no effect in .int code"; its example is `CHECKNUM` (Phase Generate). It is a community answer, not a manual, and it names neither `CASE` nor program names. The guide says that `run` takes the names of the generated code, citing this answer only and claiming no page.
+- **Not found:** an example with a result or a note of the change of the default at a version whose default is `CASE`; what `CASE` does in phase Generate.

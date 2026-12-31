@@ -233,7 +233,7 @@
 | `check.cics.commarea-size` | COMMAREA 与 DFHCOMMAREA 长度不同 |
 | `check.sql.sqlca-not-filled` | 整体移动或传递的 SQLCA，其中有的字段不填写或值可能未知（[SQL](input/sql.md#整个-sqlca)） |
 | `check.unsupported.feature` | Cobaltite 不支持的，或规则没有说明的 |
-| `run.program.letters` | 使用 CASE 时，只按不带引号的名字的一种读法才能找到程序的 CALL、CANCEL、SET ... TO ENTRY 或 ADDRESS OF PROGRAM |
+| `run.program.letters` | 同时使用 `NOCASE` 和 `FOLD-CALL-NAME"LOWER"` 时，`SET ... TO ENTRY` 或 `ADDRESS OF PROGRAM` 中带大写字母的名字，可能使运行以 `UCA082` 结束 |
 | `run.program.shared-name` | 使用了多个程序或入口点共有的名字的 CALL、CANCEL、SET ... TO ENTRY 或 ADDRESS OF PROGRAM |
 | `run.program.not-executable` | 源程序里无法执行的内容 |
 | `run.program.inherited-data` | 无法继承的类的数据 |
@@ -328,7 +328,7 @@ cobaltite check --json --dialect mf --for run,compile,java P.cbl
 - 策略接受的点是警告，与 `run` 给出的相同，不算拒绝。
 - 对 Cobaltite 没有的[编译器库例程](library-routines.md)的 `CALL` 不算拒绝，因为运行只在到达它时结束。使用 `--for` 时，提示 `CAL003` 的严重程度是 `[lint]` 中该规则的严重程度，默认为 `warning`；警告或错误时退出码为 1。
 - `CALL`、`CANCEL`、`SET ... TO ENTRY` 或 `ADDRESS OF PROGRAM` 使用多个程序或入口点共有的名字时，也是警告（`run.program.shared-name`），没有 `refused_by`：只有运行到该处才会结束（[program-names.md](program-names.md#as-with-the-name-of-another-program)）。
-- 使用 Micro Focus 的指令 `CASE` 时，如果 `CALL`、`CANCEL`、`SET ... TO ENTRY` 或 `ADDRESS OF PROGRAM` 的结果取决于不带引号的程序名的大小写，也是警告（`run.program.letters`），没有 `refused_by`：运行到该处可能以 `UCA082` 结束，但之前的 `CALL` 可能已经确定了名字（[program-names.md](program-names.md#small-letters-with-case)）。策略接受该点时没有警告，名字在数据项中时也没有。没有输入描述时，`check` 不知道其中的 `[[calls]]` 应答哪些名字：对这种名字的 `CALL` 也可能使运行结束。
+- 同时使用 `NOCASE` 和 `FOLD-CALL-NAME"LOWER"` 时，名字中有大写字母的 `SET ... TO ENTRY` 或 `ADDRESS OF PROGRAM` 是警告（`run.program.letters`），没有 `refused_by`：运行到该处可能以 `UCA082` 结束（[program-names.md](program-names.md#small-letters-with-case)）。策略接受该点时没有警告，名字在数据项中时也没有。使用 `CASE` 的 `CALL`、`CANCEL` 或 `SET` 不会有这样的警告：使用 `CASE` 时名字按原样。输入描述的 `[[calls]]` 中的名字按程序的规则比较字母：在 UNIX 上从级别 16 起和只写 `MF` 时 `CASE` 为默认值，字母不同的名字不再有答复；使用 `NOCASE` 或写出相同的字母即可恢复（[程序名](program-names.md#the-default-on-unix)）。
 
 对象 `for` 为每个写出的命令各有一项：
 

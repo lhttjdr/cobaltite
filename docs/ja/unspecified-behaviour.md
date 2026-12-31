@@ -889,10 +889,9 @@ unspecified = { rules = { UOO = "unguaranteed" } }
   - `UCA079`：関数の名前に対する `CALL` または `CANCEL`（HRLHLHPDF804、HRLHLHPDFX08）。リテラルなら実行の前に、項目ならその文で拒否します。受け入れるレベルはありません。
   - `UCA080`：1 つのソースにある、同じ名前のプログラムと関数（HRLHLHPDFX08、HRLHLHPDF206）。実行の前に拒否します。受け入れるレベルはありません。
   - `UCA081`：この呼び出しで何も値を与えていない関数の返却項目を見ること（HRLHLHDPF602、HRLHLHCPRO01U052）。`unguaranteed`：数字項目はゼロ、ほかは空白です。コンパイルしたプログラムも同じです。Java はユーザー関数に対応していません。
-- `UCA082`（MF）：`CASE` を使うときのプログラム名の大文字と小文字。対処は[小文字を含む名前](using/program-names.md#small-letters-with-case)にあります。検索の記録は[証拠](../evidence/micro-focus.md#mf-case-default)にあります。
-  - `CALL`、`CANCEL`、`SET ... TO ENTRY`、`ADDRESS OF PROGRAM` の結果が、引用符のない `PROGRAM-ID. sub.` が `sub`（HRCDRHCDIR1R）か `SUB`（HRLHLHCLANU005）かで変わるとき、その文で判定します。`ON EXCEPTION` のない `CALL` が一方の読み方でだけ先へ進めるときは、その実行全体の読み方が決まり、その後は判定しません。
-  - `NOCASE` と `FOLD-CALL-NAME"LOWER"` では、名前に大文字がある `SET ... TO ENTRY` と `ADDRESS OF PROGRAM` でも判定します。この指令はその名前に影響しません（HRCDRHCDIR3F）。
-  - `unguaranteed`：名前は書いたとおりです。Java はこの点で止まり、この水準を拒否します。
+- `UCA082`（MF）：`NOCASE` と `FOLD-CALL-NAME"LOWER"` を使うときの、大文字を含む `SET ... TO ENTRY` または `ADDRESS OF PROGRAM` の名前。対処は[小文字を含む名前](using/program-names.md#small-letters-with-case)にあります。検索の記録は[証拠](../evidence/micro-focus.md#mf-case-default)にあります。
+  - `NOCASE` と `FOLD-CALL-NAME"LOWER"` で、名前に大文字がある `SET ... TO ENTRY` と `ADDRESS OF PROGRAM` で判定します。この指令はその名前に影響せず（HRCDRHCDIR3F）、そのとき `NOCASE` がどう働くかを述べたページはありません（HRCDRHCDIR1R）。名前が小文字だけなら明らかです。
+  - `unguaranteed`：名前は書いたとおりです。そのような文がある場合、Java はこの点で止まり、この水準を拒否します。
 - `UCA083`（MF）：一つのプログラムを自分の名前とファイルの名前の両方で呼び出す場合。対処は[ファイルの名前で呼び出すプログラム](using/program-names.md#a-program-called-by-the-name-of-its-file)にあります。検索の記録は[証拠](../evidence/micro-focus.md#mf-file-names-of-programs)にあります。
 - `UCI001` から `UCI054` と `UCI056`（CICS）：受け入れるレベルはありません。CICS には許可された実測元がなく、記録された選択もないためです。`UCI053` と `UCI054` の調査記録は [evidence.md](../evidence/cics-mq.md#cics-key-length-after-zero) に、`UCI056` のものは[別の節](../evidence/cics-mq.md#cics-browse-after-notfnd)に、ほかの各点のものは[共通の節](evidence/cics-mq.md#cics-and-dli-points-no-manual-settles)にあります。
   - `UCI053`、`UCI054`、`UCI056` はブラウズについてのものです：[影響を受けるプログラムと代わりの書き方](execution/cics.md#browses-which-changed)。

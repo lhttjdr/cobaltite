@@ -143,7 +143,7 @@ unsigned = { 4 = 2, 9 = 4, 18 = 8 }
 | 规则 | 何时列出 | 手册已说明，不列出 |
 | --- | --- | --- |
 | `run.byte-order` | 程序有 `COMP-5`、`BINARY-LONG` 之类、指针或 `USAGE INDEX`；用到作为 `COMP-5` 的 `RETURN-CODE`（`RTNCODE-TYPE"COMP5"`）；以 `ADDRESS OF` 作为 `CALL` 的实参；有 `BY VALUE` 实参或形参；有 `CALL`、过程部头部、`GOBACK`、`EXIT PROGRAM` 或 `STOP RUN` 的 `GIVING` 或 `RETURNING`；有类和对象（哈希值，以及传给类库方法的数）；或者有自带长度字段或二进制字段的 SQL：`VARCHAR` 类型的 `EXEC SQL VAR`、SQLDA、`ALLOCATE DESCRIPTOR`、`SQL TYPE`、`GEN-SQLCA`。机器被当作 x86 或 x86-64 | 在这些机器上的值，Windows 和 Linux 都一样：Object COBOL 4.1 的 `prenvi`、wsr1742952511382。其他机器可能不同（bhx1742953021833） |
-| `run.program-names` | 程序有 `CALL`、`CHAIN`、`CANCEL`、`SET ... TO ENTRY`、`ADDRESS OF PROGRAM`、`LINK`、`XCTL`、`WHENEVER ... DO CALL` 或类 `entryCallback`：不区分大小写，即 `NOCASE` | 设置了 `platform = "windows"`、写了指令 `CASE` 或 `NOCASE`，以及级别 15 及以前（HRCDRHCDIR1R、cyadir）。2.1 至 2.2 Update 1 不在此列：其页面写的是 `CASE`，且没有指明平台 |
+| `run.program-names` | 程序有 `CALL`、`CHAIN`、`CANCEL`、`SET ... TO ENTRY`、`ADDRESS OF PROGRAM`、`LINK`、`XCTL`、`WHENEVER ... DO CALL` 或类 `entryCallback`：不区分大小写，即 `NOCASE` | 设置了 `platform = "windows"`、在 UNIX 上从级别 16 起和只写 `MF` 时（默认值 `CASE` 与页面一致）、写了指令 `CASE` 或 `NOCASE`，以及级别 15 及以前（cyadir；页面在所有平台上都给 `NOCASE`）。Windows 的级别 16 和 17（其页面没有指明平台）以及没有平台时的级别 16 以上和只写 `MF` 不在此列（HRCDRHCDIR1R，[证据](../../evidence/micro-focus.md#mf-case-default)） |
 | `run.display-comp-5` | `DISPLAY` 或 `EXHIBIT` 无符号、带小数，或位数不是 4 也不是 9 的 `COMP-5`、`BINARY-LONG` 之类；以及多于一个字节或带小数的 `COMP-X` | `S9(4)` 和 `S9(9)`：Object COBOL 4.1 的 `prh2cp`、kft1742952402734、vlkfnvUf_D5mIsajCK~khA。`PIC X COMP-X`：mzy1742953323607 |
 | `run.display-numbers` | `DISPLAY` 或 `EXHIBIT` 其他用法的数：`COMP`、`BINARY`、`COMP-3`、`COMP-6`、`COMP-1`、`COMP-2`，或 `RETURN-CODE` 等特殊寄存器；11.0 之前还包括带符号但不是 `SEPARATE` 的 `USAGE DISPLAY`，但 3.0 使用大型机方言时除外 | 其余的 `USAGE DISPLAY`：11.0 的发行说明（第 9 页）、gwe1742953112886_2、HRLHLHPDF80D；`LENGTH OF`，它是 `9(9)`（HRLHLHCLANU020） |
 
@@ -159,7 +159,7 @@ platform = "windows"
 byte-order = "little-endian"
 ```
 
-其他机器见 [Solaris 上的 Micro Focus COBOL 3.2J](#solaris-上的-micro-focus-cobol-32j)。设置 `platform = "unix"` 时，名字仍按 `NOCASE` 处理；从 2.2 Update 2 起，页面在 UNIX 上的默认值是 `CASE`，所以如果程序是用它编译的，请写上指令 `CASE`。
+其他机器见 [Solaris 上的 Micro Focus COBOL 3.2J](#solaris-上的-micro-focus-cobol-32j)。设置 `platform = "unix"` 时，名称从级别 16 起和只写 `MF` 时按 `CASE` 处理，与页面一致；级别 15 及以前、Windows 上和没有平台时按 `NOCASE` 处理（[UNIX 上的默认值](../../using/program-names.md#the-default-on-unix)）。
 
 ### 缺少规则时
 

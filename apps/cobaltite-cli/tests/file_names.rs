@@ -495,13 +495,14 @@ fn windows_two_names_which_differ_by_letters_kb_4108() {
     }
 }
 
-/// CALLS-1564 (prcall of Server Express 2.0; HRCDRHCDIR1R): with CASE, SUB.cbl with PROGRAM-ID sub and CALL "SUB" with a phrase is not yet: UCA082.
+/// CALLS-1564 (prcall of Server Express 2.0; HRCDRHCDIR1R): with CASE the name is as written, so CALL "SUB" with a phrase finds no program `sub`
+/// and takes SUB.cbl by the name of its file: `sub` is called.
 #[test]
-fn a_phrase_with_two_readings_of_the_name_prcall() {
+fn a_phrase_finds_the_program_by_its_file_prcall() {
     let f = Folder::with("two-readings", &[("m.cbl", &main("$set case\n", &call("SUB"))), ("SUB.cbl", &bar("$set case\n").replace("program-id. bar", "program-id. sub"))]);
     for (way, done) in [("run", Some(f.run(&[], &["m.cbl", "SUB.cbl"]))), ("compiled", f.compiled(&[], None, &["m.cbl", "SUB.cbl"])), ("java", Some(f.java(&[], &["m.cbl", "SUB.cbl"], "M")))] {
         if let Some((ended, out, errors)) = done {
-            assert!(!ended && out.is_empty() && errors.contains("UCA082"), "{way}: {ended} {out:?} {errors}");
+            assert!(ended && out == "bar1\n" && !errors.contains("UCA082"), "{way}: {ended} {out:?} {errors}");
         }
     }
 }

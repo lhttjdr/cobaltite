@@ -1933,7 +1933,7 @@ fn rm_files_as_the_guide_tells_bkcgcgrmscs003_guid_d5474b13() {
     let both = external("m", "", " file status s", "display \"start\" call \"s1\"") + &external("s1", "$set filetype\"21\"\n", "", "open output f close f").replace("       $set", "      $set");
     fs::write(work.join("both.cbl"), &both).unwrap();
     for (command, told) in [
-        ("run", "not supported: the option FILETYPE\"21\", by which the statuses are those of RM/COBOL is not the same for the EXTERNAL file F in M and in S1"),
+        ("run", "not supported: the option FILETYPE\"21\", by which the statuses are those of RM/COBOL is not the same for the EXTERNAL file F in m and in s1"),
         ("java", "not supported in Java: the EXTERNAL file F, as its description is not the same in all programs"),
     ] {
         let o = Command::new(env!("CARGO_BIN_EXE_cobaltite")).arg(command).args(plain).arg("both.cbl").current_dir(&work).stdin(Stdio::null()).output().unwrap();

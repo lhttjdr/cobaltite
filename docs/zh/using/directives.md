@@ -57,7 +57,7 @@ Cobaltite 因某个指令、因所设版本的指令没有某个值，因缺少�
 | `not supported: opening …, an indexed file, whose SELECT has KEYCHECK and this statement NOKEYCHECK …` | `KEYCHECK` 或 `NOKEYCHECK` 位于 `SELECT` 和打开文件的语句之间 | [在 `SELECT` 之前设置](#程序中间的指令) |
 | `not supported: … with SWITCH-TYPE"2", as … is used with SWITCH-TYPE"1": a program has one kind of switches here …` | `SWITCH-TYPE` 改成另一个值，而它前后都有语句使用开关；这里一个程序只有一种开关 | [放到第一条这种语句之前，或最后一条之后](#程序中间的指令) |
 | `not supported: the option …, which is not before the first line of COBOL code …` | 该指令必须写在 `IDENTIFICATION DIVISION` 之前，即使它不改变任何结果 | [移动该行，或删除](#程序中间的指令) |
-| `not supported: the option …, which is not before a program: its page lets it be in any $SET …` | 这里 `CASE`、`FLAG`、`FLAGAS`、`SAA`、`OOCTRL` 和 `P64` 对整个程序只有一个值 | 如果它是给整个程序的，[在程序之前设置](#程序中间的指令) |
+| `not supported: the option …, which is not before a program: its page lets it be in any $SET …` | 这里 `CASE`、`FLAG`、`FLAGAS`、`SAA`、`OOCTRL` 和 `P64` 对整个程序只有一个值。不改变设置的指令会被接受，例如在 `CASE` 为默认值（UNIX 上从级别 16 起，[程序名](program-names.md#the-default-on-unix)）的程序内写 `$SET CASE` | 如果它是给整个程序的，[在程序之前设置](#程序中间的指令)。在 UNIX 上从级别 16 起 `CASE` 为默认值时，程序之前或程序之外设置的 `NOCASE` 胜过默认值 |
 | `not supported: …, a COMP-6 item of 11 digits or more with COMP-6"1" …` | 这样的数据项之前有一个空字节，而没有页面说明它在表中、文件记录中或该数据项重定义另一种数据项时是否计入 | 如果数据是压缩十进制，去掉 `COMP-6"1"`；否则把数据项放进一个组：`05 T OCCURS 2.`，其中 `10 A PIC 9(11) COMP-6.` |
 | `not supported: …, with SYNCHRONIZED and MFSYNC"4", as its page has only the boundaries of items of 2, 4 and 8 bytes …` | 带 `SYNC` 的数据项是别的大小，例如 3 个字节 | 让该项为 2、4 或 8 个字节，或去掉 `SYNC`：`NOMFSYNC` 对所有项有同样的作用 |
 | `not supported: …, with SYNCHRONIZED and ACUSYNC, … (UDI081 …` | 使用 `ACUSYNC` 时，没有页面说明超过 8 字节的项的边界，也没有说明 `MFSYNC` 的值更小时、或所重定义的项不在该边界上时的边界 | [写 `MFSYNC"8"`，或把填充写成一个项](#使用-acusync-时的-sync) |
@@ -720,7 +720,7 @@ not supported: opening ORDERS, an indexed file, whose SELECT has IDXFORMAT"0" an
 ```
 
 - **`KEYCHECK` 影响谁：** 在索引文件的 `SELECT` 和 `OPEN` 之间有 `$SET NOKEYCHECK` 或 `KEYCHECK` 的程序。它在 `OPEN` 处停止；把指令移到 `SELECT` 之前。
-- **在程序之内尚未支持：** `CASE`、`FLAG`、`FLAGAS`、`SAA`、`OOCTRL` 和 `P64`；位于两条使用开关的语句之间的 `SWITCH-TYPE`，以及位于同一文件的两条 `READ` 语句之间的 `RETRYLOCK`。
+- **在程序之内尚未支持：** `CASE`、`FLAG`、`FLAGAS`、`SAA`、`OOCTRL` 和 `P64`；位于两条使用开关的语句之间的 `SWITCH-TYPE`，以及位于同一文件的两条 `READ` 语句之间的 `RETRYLOCK`。写在程序内但不改变设置的指令会被接受，例如在 `CASE` 为默认值（UNIX 上从级别 16 起，[程序名](program-names.md#the-default-on-unix)）时写 `$SET CASE`；在那里写 `$SET NOCASE` 会改变默认值并被拒绝：请在程序之前或在程序之外设置 `NOCASE`，例如在 `cobol.dir`、`cobaltite.toml` 或 `--directives` 中。
 
 **`REMAINDER` 和 `SWITCH-TYPE` 与其他指令一样，从其 `$SET` 处起生效**（HRCDRHCDIR96、HRCDRHCDIR6V）：每条 `DIVIDE` 按源程序中它之前的最后一个 `REMAINDER` 计算。程序把这两个指令之一写在第一条语句之后，以前会被拒绝，现在可以运行。`SWITCH-TYPE` 改成另一个值，而它前后都有语句使用开关时，仍然拒绝。请把 `$SET` 放到第一条这种语句之前，或最后一条之后。同一个文件的两条 `READ` 语句之间的 `RETRYLOCK` 仍然被拒绝。
 
@@ -1218,6 +1218,8 @@ ibmcomp
 | `platform = "windows"` | 4 字节 |
 | 没有 `platform` | 4 字节，大小会显现的程序被拒绝 |
 | 指令 `P64`、`NOP64` 或 `RTNCODE-SIZE`，由 `DIALECT` 设置的也算（`DIALECT"MF"` 设置 `RTNCODE-SIZE"4"`） | 按指令 |
+
+`platform = "unix"` 还会使程序名从级别 16 起和只写 `MF` 时默认采用 `CASE`（[UNIX 上的默认值](program-names.md#the-default-on-unix)）。
 
 大小会在这些地方显现：指针或 `RETURN-CODE` 的 `LENGTH OF`；含有指针的组被显示、移动、比较、写出或传递；重定义指针的数据项；`BY VALUE` 的 5 至 8 字节；作为 `CALL` 实参的 `RETURN-CODE`；`RETURN-CODE` 与组之间的 `MOVE`；超出 4 字节的 `RETURN-CODE`。下面的程序被拒绝，消息为 `not supported: NODE, whose length or contents depend on the size of a pointer, as addresses and RETURN-CODE have 8 bytes with P64, …`
 
