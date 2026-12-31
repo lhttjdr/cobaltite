@@ -1073,3 +1073,4 @@ batch	task	first review	cause of each return
 304	T1268	return	design design-reviewer-d: two of the new statements do not parse and were counted as tried; the control ran against another state than the one it names
 306	T1298	return	design design-reviewer: a remedy which does not work for DISK FROM; a log with exit code 2 read as silent
 303	T1213	return	unit test-reviewer: a line of differences.tsv with a false reason; ten rows without the words of the refusal
+303	T0702	return	code rules-reviewer: guide does not tell files with records of several lengths; six rows wider than their tests

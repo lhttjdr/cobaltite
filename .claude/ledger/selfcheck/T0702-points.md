@@ -46,3 +46,8 @@ Found in review 4 of the design (9267cb9ba), for the code and its guide text:
 
 P25 Guide, "If one of the two is shorter, add `02 FILLER PIC X(4)`" (T0702-guide-texts.md, en, zh, ja): shorter than the record of the data file, not than the other SELECT. In a file made with 8, with G 12, the FILLER in F gives the loss of P22; there G is to be cut.
 P26 The advice of FBR-212 while F is still open: H described as G beside F INPUT has 00, in the three ways (the log has it only with F closed: FI0 39).
+
+Found in review 5 of the code (daa745487), could have been named before:
+
+P27 Indexed file, IBM and ISO:1985, both described with several lengths (two record descriptions, up to 8 and up to 12), both only read: whole records with 00 on main, 39 now (FBR-220). Which row of the guide says so?
+P28 Each form and size a row names is in its test: two record descriptions beside RECORD VARYING (FBR-209, 220), the size with which G alone gets 00 (FBR-215), each pair of modes for 2 of 12 and for 2 of 8 (FBR-210, 223), the file read by both names (FBR-214).
