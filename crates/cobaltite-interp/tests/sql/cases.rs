@@ -19475,7 +19475,7 @@ fn host_tables_through_odbc_hrdbrhesql0k() {
         ("WHERE K <= 2 ORDER BY K", "+0000000001 21000 [WW] +0000000001 +0001\n"),
         ("WHERE K > 100", "+0000000100 02000 [  ] +0000000000 +0000\n"),
     ] {
-        let procedure = format!("{table} SQL{{SELECT K INTO :ONE-NUM FROM CBL_ODBC_T {where_}}} {one_show} SQL{{ROLLBACK}} SQL{{CONNECT RESET}}.");
+        let procedure = format!("{table} MOVE 0 TO ONE-NUM(1). SQL{{SELECT K INTO :ONE-NUM FROM CBL_ODBC_T {where_}}} {one_show} SQL{{ROLLBACK}} SQL{{CONNECT RESET}}.");
         assert_eq!(odbc_with_data("SQL", "01 ONE. 05 ONE-NUM PIC S9(4) COMP OCCURS 1.", &toml, &procedure), (expected.into(), Ok(0)), "{where_}");
     }
     // FOR m < n and FOR larger than the tables.
