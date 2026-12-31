@@ -3,6 +3,7 @@ import { type BacklogFilter, BacklogPage } from "./backlog";
 import { type BoardFilter, BoardPage } from "./board";
 import { CostPage } from "./cost";
 import { Frame } from "./frame";
+import { HomePage } from "./home";
 import { IssuePage, TaskPage } from "./issue";
 import { PoolPage } from "./pool";
 import { Soon } from "./soon";
@@ -24,7 +25,7 @@ const home = createRoute({
   getParentRoute: () => root,
   path: "/",
   beforeLoad: () => {
-    throw redirect({ to: "/board" });
+    throw redirect({ to: "/home" });
   },
 });
 const board = createRoute({
@@ -41,7 +42,7 @@ const backlog = createRoute({
 });
 const issue = createRoute({ getParentRoute: () => root, path: "/issue/$id", component: IssuePage });
 const task = createRoute({ getParentRoute: () => root, path: "/task/$id", component: TaskPage });
-const start = createRoute({ getParentRoute: () => root, path: "/home", component: () => <Soon title="首页" /> });
+const start = createRoute({ getParentRoute: () => root, path: "/home", component: HomePage });
 const time = createRoute({ getParentRoute: () => root, path: "/time", validateSearch: (s: Record<string, unknown>): { view?: string } => ({ view: word(s.view) }), component: TimePage });
 const cost = createRoute({ getParentRoute: () => root, path: "/cost", validateSearch: (s: Record<string, unknown>): { day?: string } => ({ day: word(s.day) }), component: CostPage });
 const pool = createRoute({ getParentRoute: () => root, path: "/pool", component: PoolPage });

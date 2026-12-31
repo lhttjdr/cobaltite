@@ -6,7 +6,7 @@ import { beforeEach, expect, test } from "vitest";
 import type { Cost, Pool, Run, Times } from "../api/more";
 import type { TransitionRow, WorkflowAnswer } from "../api/types";
 import { routeTree } from "../routes";
-import { head, workflow } from "./fixture";
+import { backlog, board, head, workflow } from "./fixture";
 
 let answers: Record<string, unknown>;
 beforeEach(() => {
@@ -166,4 +166,16 @@ test("the forecast says that it is the shortest time, and which issues decide it
   expect(screen.getByRole("region", { name: "T0005" }).querySelector(".bar")!.className).toBe("bar planned");
   expect(document.body.textContent).toMatch(/还有 3 个，估计 6h.*由关键路径上的 2 个事项决定/);
   expect(screen.getByText(/这是最短时间/)).toBeTruthy();
+});
+
+test("the first page says who works at what, what waits for the user, and the money of today", async () => {
+  const [a, ...others] = backlog.backlog.issues;
+  const asks = { ...a!, id: "T0009", title: "Windows 测试", flag: { since: now - 7200, reason: "等您给 GitHub 授权", for: [], of_issue: true } };
+  Object.assign(answers, { "/api/board": board, "/api/backlog": { ...backlog, backlog: { ...backlog.backlog, issues: [asks, ...others] } }, "/api/pool": pool, "/api/cost": cost });
+  open("/");
+  expect((await screen.findByRole("region", { name: "正在做" })).textContent).toMatch(/T0001-2设计 文件名设计师/);
+  expect(await within(screen.getByRole("region", { name: "等您处理" })).findByText("等您给 GitHub 授权")).toBeTruthy();
+  expect(screen.getByRole("region", { name: "等您处理" }).textContent).not.toContain("T0002");
+  await within(screen.getByRole("region", { name: "今天的成本" })).findByText("9.20");
+  expect(screen.getByRole("region", { name: "交付" }).textContent).toMatch(/没有正在准备的交付/);
 });
