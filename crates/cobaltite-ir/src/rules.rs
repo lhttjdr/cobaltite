@@ -199,7 +199,8 @@ fn one_writer(f: &crate::File, rules: &Rules) -> Option<cobaltite_runtime::conne
         Mapping::MicroFocus { .. } => return None,
         _ if rules.has_gnucobol_statuses => Some(*b"61"),
         Mapping::Allocated(_) => Some(*b"93"),
-        Mapping::ByName => None,
+        // `AsWritten` only with rules of a user: relative and indexed files of Hitachi are refused before.
+        Mapping::ByName | Mapping::AsWritten => None,
     };
     Some(cobaltite_runtime::connection::OneWriter { refused, has_one_store: !rules.has_gnucobol_statuses })
 }

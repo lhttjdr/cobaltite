@@ -106,9 +106,9 @@ A relative or indexed file which one run has open I-O, OUTPUT or EXTEND is opene
 | --- | --- | --- |
 | `has_gnucobol_statuses` (`GC` and every `GC+…`) | 61 | cobc 3.2, relative files: 61 for 15 of the 16 pairs, 00 for INPUT beside INPUT. An indexed file of cobc with BDB has 00 for all 16, and an update is lost: it gets 61 here too, so that none is |
 | `Mapping::Allocated` (`IBM`) | 93 | SHAREOPTIONS 1: any number of VSAM control blocks for read, or one for read and write (SC23-6855-02, p. 199); 93 "Resource unavailable" for all files but QSAM (Enterprise COBOL 6.5 Language Reference, p. 312) |
-| Neither, and not `Mapping::MicroFocus` (`ISO1985`, and rules of a user) | the run ends | 9x "is defined by the implementor" (X3.23-1985, VIII-5, IX-6); ours: no number of our own |
+| Neither, and not `Mapping::MicroFocus` (`Mapping::ByName` and `Mapping::AsWritten`: `ISO1985`, and rules of a user) | the run ends | 9x "is defined by the implementor" (X3.23-1985, VIII-5, IX-6); ours: no number of our own |
 
-`Mapping::MicroFocus` wins over all three: its files have `one_path` and not this. RM/COBOL, ACUCOBOL, Fujitsu and Hitachi run no program with a file by their own rules; by `--rules` a program has what these rules have.
+`Mapping::MicroFocus` wins over all three: its files have `one_path` and not this. RM/COBOL, ACUCOBOL and Fujitsu run no program with a file by their own rules, and Hitachi only one with sequential files (`Mapping::AsWritten`); by `--rules` a program has what these rules have.
 
 ### The parts
 
