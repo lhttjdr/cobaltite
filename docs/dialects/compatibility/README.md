@@ -1007,7 +1007,7 @@ These forms are taken by `check`, `run`, compiled programs and Java:
 - An intrinsic function without the word `FUNCTION`, where the `REPOSITORY` paragraph has it with `INTRINSIC`, or has `FUNCTION ALL INTRINSIC` (HRLHLHPDF206), from Net Express 3.1 and Server Express 2.0 on. A program which gives one of its own names that of a function of the version set is refused.
 - A qualified name in `CURSOR IS` and `CRT STATUS IS` (HRLHLHPDF205).
 
-Functions of the user have [a page of their own](../../using/functions.md). Not yet: `CHAIN` with `CHAINING`, `EXEC` of a text-name.
+Functions of the user have [a page of their own](../../using/functions.md). `CHAIN` with `CHAINING` runs in `cobaltite run` and compiled programs for Micro Focus (CHAIN USING identifiers BY REFERENCE); Java and the other forms of USING are not yet done. Not yet: `EXEC` of a text-name.
 
 ### TYPEDEF at level 77 of Micro Focus
 

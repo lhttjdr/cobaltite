@@ -91,6 +91,15 @@ enum Outcome {
 type Connector = Connection<Option<Work>>;
 
 /// What a run of compiled programs has.
+/// [MF] What `cbl_chain` asks `main` to start: the program and the pointers to the values of its parameters, which are
+/// in the globals `@chainarg` of the compiled program.
+#[derive(Clone)]
+pub(crate) struct ChainNext {
+    pub(crate) program: usize,
+    pub(crate) args: Vec<*const u8>,
+    pub(crate) lens: Vec<u64>,
+}
+
 pub struct Ctx {
     meta: Meta,
     /// The name which `cbl_called` gives, of a program which is only described, in the encoding of
@@ -157,6 +166,13 @@ pub struct Ctx {
     end_of_stack: Option<usize>,
     /// The programs which called those which have not come back yet, the last first.
     callers: Vec<u32>,
+    /// [MF] CHAIN: what `main` starts next, with the pointers to the values of its parameters; and the arguments of
+    /// the main program which runs now, the program at the start of the run (0), and the last one which ran.
+    pub(crate) chain_next: Option<ChainNext>,
+    pub(crate) current_args: Vec<*const u8>,
+    pub(crate) current_lens: Vec<u64>,
+    pub(crate) main_program: usize,
+    pub(crate) last_program: usize,
     called: Vec<bool>,
     /// For each program, of each call which came before the program came back: the storage of
     /// what each call has of its own, which the first call has in the program's memory.
@@ -349,6 +365,11 @@ pub unsafe extern "C" fn cbl_start(meta: *const u8, length: usize) -> *mut Ctx {
         active: (0..count).map(|i| (i == 0) as u32).collect(),
         end_of_stack: end_of_stack(&length as *const usize as usize),
         callers: Vec::new(),
+        chain_next: None,
+        current_args: Vec::new(),
+        current_lens: Vec::new(),
+        main_program: 0,
+        last_program: 0,
         called: vec![false; count],
         activations: (0..count).map(|_| Vec::new()).collect(),
         has_given_code: vec![false; count],
@@ -454,7 +475,8 @@ impl Ctx {
     /// The policy of behaviour no manual settles which a point reached while running takes: that of the source file of
     /// the statement, as `policy` of the interpreter.
     pub(crate) fn policy(&self) -> &cobaltite_rules::unspecified::Policy {
-        &self.meta.programs[self.running()].unspecified
+        let program = self.stacks.last().map_or(self.last_program, |&s| unsafe { (*s).program as usize });
+        &self.meta.programs[program].unspecified
     }
 
     /// Ends the run as the interpreter does when a program goes wrong.

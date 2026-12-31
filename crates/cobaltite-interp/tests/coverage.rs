@@ -238,3 +238,12 @@ fn branches_of_files() {
     expected.sort();
     assert_eq!(found, expected);
 }
+
+/// [MF] CHAIN with ON EXCEPTION counts the `exception` edge of its phrase, and a CHAIN without a phrase has none.
+#[test]
+fn chain_has_the_exception_case_only_with_a_phrase() {
+    let (_, lines) = counted("IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nPROCEDURE DIVISION.\n    CHAIN 'NOPE' ON EXCEPTION DISPLAY 'e' END-CHAIN\n    STOP RUN.\n");
+    assert_eq!(branches(&lines), ["chainStatement@4 exception 1"], "{lines:?}");
+    let (_, lines) = counted("IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nPROCEDURE DIVISION.\n    CHAIN 'NOPE'\n    STOP RUN.\n");
+    assert_eq!(branches(&lines), Vec::<&str>::new(), "{lines:?}");
+}

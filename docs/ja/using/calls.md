@@ -644,8 +644,56 @@ B も使う場合、最初の `CALL` を `IF ADDRESS OF A = NULL` で調べる�
 
 | 方言 | 理由 | メッセージ |
 | --- | --- | --- |
-| Micro Focus | この書き方は Data General Interactive COBOL のもので、指令 `DG` が必要です（HRLHLHDDGI01U914、HRCDRHCDIR2O）。`DG` があれば `CHAIN` で、`CHAIN` は実行しません | `PROGRAM after CALL is syntax of Data General Interactive COBOL` |
+| Micro Focus | この書き方は Data General Interactive COBOL のもので、指令 `DG` が必要です（HRLHLHDDGI01U914、HRCDRHCDIR2O）。`DG` があれば `CHAIN` で、`CALL PROGRAM` はどの方言でも拒否されたままで，`CHAIN` 自体は Micro Focus の run とコンパイル済みプログラムで実行されます（CHAIN を参照）が，Java はまだ `CHAIN` を実行しません | `PROGRAM after CALL is syntax of Data General Interactive COBOL` |
 | IBM | `CALL` の形式にこの語はありません（Enterprise COBOL 6.4 Language Reference、p. 318） | `the CALL statement does not have PROGRAM` |
 | GnuCOBOL | cobc 3.2 が拒否します | `cobc 3.2 does not take PROGRAM after CALL` |
 
 影響がないもの：`CALL C0 "SUB"` のように、プログラム名の前にある呼び出し規則の呼び名。`REMOVE"PROGRAM"` を使うときの、`PROGRAM` という名前の項目。
+
+<a id="chain"></a>
+## CHAIN 文
+
+**Micro Focus の `CHAIN` は `cobaltite run` とコンパイル済みプログラムで実行されます。**ある実行のうちの別のプログラムに制御を渡し、新しい実行単位のメインプログラムとして走らせ、戻りません。Java は `CHAIN` を含むプログラムを拒否します（`not supported in Java: CHAIN is not executed yet`）。他の方言では `not supported: chain …` のままです。この文は Micro Focus だけのものです。
+
+- **対象**は、独立した `PROGRAM-ID` の名前を値とする字面または英数字項目です。`CHAIN` を実行するプログラム自身、別のプログラムの中にあるプログラム、`ENTRY` 点の名前への `CHAIN` は拒否されます（`HRLHLHPDF806`）。項目の中の名前は文の実行時に、`CALL` と同じく `CASE`、`FOLD-CALL-NAME`、`MAPNAME`、`TRUNCCALLNAME` の規則で探します。
+- **`USING` は値を移します（D1）。**`CHAIN "S" USING X` は、`CHAIN` を実行するプログラムの COBOL の `MOVE` の規則で、各識別子の値を `S` のヘッダの対応する仮引数へ移します。PICTURE と USAGE による変換、切り捨て、埋め字を行います。マニュアルのページは矛盾しています。`HRLHLHPDF806` は操作が値を移すと述べ、`HRLHLHPDF804` は `BY REFERENCE` で記憶域を共有すると述べます。文のページである `HRLHLHPDF806` が優先します。値は新しい実行単位の記憶域に入り、`CHAIN` を実行したプログラムやその呼び出し元の記憶域には入らないので、それらを後で呼び直しても変わりません。
+- **すべてのプログラムが取り消されます。**`CHAIN` を実行するプログラムと、それが呼んだすべてのプログラムが取り消されます（`HRLHLHPDF805`、`HRLHLHPDF806`）。ファイルは閉じられ、`CBL_ALLOC_MEM` の記憶域は解放され、プログラムが再び走るときデータは初期値です。`CANCEL` と違い、活動中のプログラムも取り消されます。
+- **`EXIT PROGRAM` は新しいメインプログラムで効力を持ちません。**その後の文から続き、`GOBACK` またはプログラムの終わりが、その `RETURN-CODE` または `GOBACK GIVING` の項目で実行を終えます。
+- **`ON EXCEPTION` と `ON OVERFLOW`** は、その名前のプログラムがないときに句を実行し、`END-CHAIN` の後から続けます。このとき何も取り消されません。句がなければ実行は `CHAIN: there is no program NAME` で止まります。句があっても、他の拒否は実行を終えます。
+- **`PROCEDURE DIVISION CHAINING`** は `USING` と同じです（`HRLHLHDPF602`）。Micro Focus だけで受け付けます（規則 `chain`）。
+
+まだ実行せず、実行前または文のところで拒否するもの：識別子の `BY REFERENCE` 以外の `USING` の形（BY CONTENT、BY VALUE、字面、`OMITTED`、`ADDRESS OF`、ポインタ項目）、項目の中の名前と `USING` の併用、ヘッダの仮引数と違う個数のオペランド、`RETURNING` のある対象、CICS 用のプログラムでの `CHAIN`、`EXTERNAL` のレコードやファイルまたは `EXEC SQL` を含む実行での `CHAIN`、`cobaltite test` での `CHAIN`、別のプログラムの中のプログラムでの `CHAIN`。
+
+次の例は `cobaltite run --dialect MF --format FREE chain.cbl` で、コンパイルしたプログラムでも同じく `M ABC after` を表示します：
+
+```cobol
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 X PIC X(5) VALUE "ABCDE".
+PROCEDURE DIVISION.
+DISPLAY "M " NO ADVANCING
+CHAIN "S" USING X
+DISPLAY "not run"
+END PROGRAM M.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. S.
+DATA DIVISION.
+LINKAGE SECTION.
+01 P PIC X(3).
+PROCEDURE DIVISION USING P.
+DISPLAY P NO ADVANCING
+EXIT PROGRAM.
+DISPLAY " after"
+GOBACK.
+END PROGRAM S.
+```
+
+拒否のメッセージ（実行が表示するとおり）：
+
+- プログラム `M` の `CHAIN "M"`：`not supported: CHAIN of M: the program which CHAIN passes control to can be any program except itself (HRLHLHPDF806)`。
+- `CHAIN "S" USING BY CONTENT X`：`not supported: CHAIN USING BY CONTENT is not yet executed: CHAIN USING takes identifiers BY REFERENCE here`。
+- `CHAIN N USING X`（`N` は項目）：`not supported: CHAIN of a name in an item with USING is not yet executed`。
+- `EXTERNAL` のレコードかファイルがある実行：`not supported: CHAIN in a run with EXTERNAL data or files is not yet executed: HRLHLHPDF805 and HRLHLHPDF806 do not tell whether EXTERNAL data is kept and EXTERNAL files stay open`。
+- Java：`not supported in Java: CHAIN is not executed yet`。

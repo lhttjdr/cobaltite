@@ -273,6 +273,20 @@ fn test_suites_which_are_refused() {
     assert_eq!(p.test(&["-outdir:.", "sub/one.cbl"]).0, 0);
     assert!(p.has("one-report.txt"));
     assert_eq!(p.test(&["-report:noprintfile", "sub/one.cbl"]).0, 0);
+    // [MF] CHAIN is not executed in a test run of `cobaltite test` in this slice (D3): the run stops at the statement.
+    let message = "not supported: CHAIN in a test run of cobaltite test is not yet executed: no page tells what the MFUnit runner does with CHAIN";
+    p.write("chain.cbl", &suite("entry MFU-TC-PREFIX & \"One\".\nchain \"X\".\ngoback returning MFU-PASS-RETURN-CODE."));
+    let (code, _, err) = p.test(&["-report:noprintfile", "chain.cbl"]);
+    assert_eq!(code, 42);
+    assert!(err.contains(message), "{err}");
+    if let Ok(options) = native::options() {
+        let mut args = vec!["--compiled", "-report:noprintfile"];
+        args.extend(options.iter().map(String::as_str));
+        args.push("chain.cbl");
+        let (code, _, err) = p.test(&args);
+        assert_eq!(code, 42, "{err}");
+        assert!(err.contains(message), "{err}");
+    }
 }
 
 /// `cobaltite test --compiled`: the test suite is compiled, and each test case runs as a process of

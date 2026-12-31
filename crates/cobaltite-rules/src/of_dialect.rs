@@ -148,6 +148,15 @@ named! {
     }
 }
 named! {
+    /// Whose rules the CHAIN statement and the CHAINING header of PROCEDURE DIVISION have.
+    Chain {
+        /// CHAIN is not executed.
+        Refused = "refused",
+        /// CHAIN passes control to another program as the main program of a new run unit.
+        MicroFocus = "micro-focus",
+    }
+}
+named! {
     /// Why CALL PROGRAM is refused.
     CallProgram {
         /// It is CHAIN, which is not executed.
@@ -242,6 +251,7 @@ of_dialect! {
     repeated_parameters: RepeatedParameters = "repeated-parameters", RepeatedParameters::read;
     most_parameters: Option<u32> = "most-parameters", most;
     call_program: CallProgram = "call-program", CallProgram::read;
+    chain: Chain = "chain", Chain::read;
     user_functions: bool = "user-functions", yes_or_no;
     user_functions_with_entcobol: bool = "user-functions-with-entcobol", yes_or_no;
     ssrange_2_checks_parts: bool = "ssrange-2-checks-parts", yes_or_no;

@@ -289,6 +289,10 @@ impl Lowerer<'_> {
                 let then = edge(self, n, then);
                 End::Call { program, arguments, returning, convention, then, otherwise, letters }
             }
+            (End::Chain { program, arguments, otherwise: Some(otherwise) }, Cases::Two(y, _)) => {
+                let otherwise = Some(edge(self, y, otherwise));
+                End::Chain { program, arguments, otherwise }
+            }
             (end, _) => end,
         }
     }
@@ -604,6 +608,7 @@ impl Lowerer<'_> {
             "releaseStatement" => self.release(&s),
             "returnStatement" => self.return_statement(&s, context),
             "callStatement" => self.call(&s, context),
+            "chainStatement" => self.chain(&s, context),
             "invokeStatement" => self.invoke(&s, context),
             "cancelStatement" => self.cancel(&s),
             "receiveStatement" => self.receive(&s, context),

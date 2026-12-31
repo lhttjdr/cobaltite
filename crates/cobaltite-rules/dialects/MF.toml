@@ -64,6 +64,8 @@ repeated-parameters = "point"
 most-parameters = 62
 # HRLHLHDDGI01U914, HRCDRHCDIR2O.
 call-program = "data-general"
+# HRLHLHPDF806, HRLHLHDPF602.
+chain = "micro-focus"
 # HRLHLHPDFX08, HRLHLHPDF206.
 user-functions = true
 

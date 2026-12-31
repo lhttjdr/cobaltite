@@ -155,6 +155,15 @@ declare void @cbl_unit_routine(ptr, i32)
 declare void @cbl_unit_fail(ptr, i32, ptr, i64, ptr, i64, i32, ptr, i64)
 declare void @cbl_unit_fail_z(ptr, i32, ptr, i64, ptr, i64)
 declare void @cbl_no_program(ptr, ptr, i64) noreturn
+declare void @cbl_chain_unit_check(ptr)
+declare i32 @cbl_chain_item(ptr, i32, ptr, i64, i1, i1)
+declare void @cbl_chain_no_program_check(ptr, i32, ptr, i64)
+declare void @cbl_no_chain_program(ptr, i32, ptr, i64) noreturn
+declare void @cbl_chain_target(ptr, i32, i32, i64)
+declare void @cbl_chain(ptr, i32, i64, ptr, ptr)
+declare i32 @cbl_chain_main(ptr)
+declare i64 @cbl_chain_arguments(ptr, ptr, ptr)
+declare i32 @cbl_chain_last(ptr)
 declare i64 @cbl_parameters(ptr)
 declare ptr @cbl_parameter_addresses(ptr)
 declare ptr @cbl_parameter_lengths(ptr)
@@ -315,8 +324,10 @@ pub(crate) struct Gen<'a> {
     declaratives: HashMap<(usize, FileId), u32>,
     /// Programs which can be made anew, as they are INITIAL or in one which is.
     renewed: Vec<bool>,
-    /// There is a CANCEL, so that any program can be made anew.
+    /// There is a CANCEL, or a CHAIN: any program can be made anew.
     cancels: bool,
+    /// [MF] Some block ends with CHAIN: `main` starts the next main program in a loop, and a CALL can make the programs leave.
+    has_chain: bool,
     /// There is LINK or XCTL of CICS: any program can be made anew in a link level, and the
     /// programs which called one can leave, see `cobaltite_native::cics`. Or START: another
     /// program can start a task, at link level 0.
@@ -435,6 +446,7 @@ struct Named<'a> {
 impl<'a> Gen<'a> {
     pub fn new(programs: &'a [Program], sources: &'a [String]) -> Gen<'a> {
         let renewed = (0..programs.len()).map(|i| (0..programs.len()).any(|a| programs[a].is_initial && is_within(programs, i, a))).collect();
+        let has_chain = programs.iter().flat_map(|p| &p.blocks).any(|b| matches!(b.end, End::Chain { .. }));
         let pointers = programs.iter().any(|p| p.uses_pointers || p.holds_host_variables || !p.based.is_empty());
         let has_cics = |commands: &[CicsCommand]| programs.iter().flat_map(|p| &p.blocks).any(|b| matches!(&b.end, End::Cics { command, .. } if commands.contains(&command.command)));
         Gen {
@@ -453,10 +465,11 @@ impl<'a> Gen<'a> {
             files: HashMap::new(),
             declaratives: HashMap::new(),
             renewed,
-            cancels: programs.iter().flat_map(|p| &p.blocks).flat_map(|b| &b.operations).any(|(o, _)| matches!(o, Operation::Cancel { .. })),
+            cancels: has_chain || programs.iter().flat_map(|p| &p.blocks).flat_map(|b| &b.operations).any(|(o, _)| matches!(o, Operation::Cancel { .. })),
+            has_chain,
             // SEND PAGE: the chain request of CSPG starts a transaction, as START does.
             levels: has_cics(&[CicsCommand::Link, CicsCommand::Xctl, CicsCommand::Start, CicsCommand::SendPage]),
-            unwinds: has_cics(&[CicsCommand::Link, CicsCommand::Xctl, CicsCommand::HandleAbend, CicsCommand::Start, CicsCommand::SendPage]),
+            unwinds: has_chain || has_cics(&[CicsCommand::Link, CicsCommand::Xctl, CicsCommand::HandleAbend, CicsCommand::Start, CicsCommand::SendPage]),
             starts: has_cics(&[CicsCommand::Start, CicsCommand::SendPage]),
             labels: BTreeSet::new(),
             pointers,
@@ -627,6 +640,16 @@ impl<'a> Gen<'a> {
             self.refuse(text);
             (self.program, self.position) = (before, at);
         }
+        // [MF] CHAIN in a run with CICS, EXTERNAL data or files, or EXEC SQL (D2).
+        for (program, position, text) in cobaltite_ir::chains::refused(programs) {
+            let (before, at) = (self.program, self.position.clone());
+            (self.program, self.position) = (program, position);
+            self.refuse(text.strip_prefix("not supported: ").unwrap_or(&text));
+            (self.program, self.position) = (before, at);
+        }
+        if self.levels && self.has_chain {
+            self.refuse("CHAIN in a program for CICS");
+        }
         if let Some(r) = programs[0].returned_by_header().filter(|_| self.first_starts) {
             self.refuse(format_args!("{} gives back {r} with RETURNING, so it has to be called by another program", programs[0].name));
         }
@@ -696,6 +719,8 @@ impl<'a> Gen<'a> {
                 name_mapping: Some(p.name_mapping),
                 cds,
                 parameters: p.parameters.clone(),
+                parameter_sizes: p.parameter_sizes.iter().map(|s| s.map(|n| n as u64)).collect(),
+                returning: p.returned_by_header().map(str::to_string),
                 eib_parameters: p.eib_parameters.clone(),
                 by_value: p.by_value.iter().map(Option::is_some).collect(),
                 command_line_linkage: p.command_line_linkage,
@@ -958,6 +983,26 @@ impl<'a> Gen<'a> {
         let _ = writeln!(self.globals, "@m{i} = internal global {memory}, align 16");
         if self.has_first(i) {
             let _ = writeln!(self.globals, "@first{i} = private unnamed_addr constant {memory}, align 16");
+        }
+        // [MF] CHAIN: the storage of the new run unit for the parameter `n` of the program, which `@main` passes to it.
+        if !p.parameters.is_empty() {
+            let mut ptrs = Vec::new();
+            let mut lens = Vec::new();
+            for (n, size) in p.parameter_sizes.iter().enumerate() {
+                match size {
+                    Some(size) => {
+                        let _ = writeln!(self.globals, "@chainarg{i}.{n} = internal global [{size} x i8] zeroinitializer, align 16");
+                        ptrs.push(format!("ptr @chainarg{i}.{n}"));
+                        lens.push(format!("i64 {size}"));
+                    }
+                    None => {
+                        ptrs.push("ptr null".to_string());
+                        lens.push("i64 0".to_string());
+                    }
+                }
+            }
+            let _ = writeln!(self.globals, "@chainptrs{i} = private unnamed_addr constant [{} x ptr] [{}]", ptrs.len(), ptrs.join(", "));
+            let _ = writeln!(self.globals, "@chainlens{i} = private unnamed_addr constant [{} x i64] [{}]", lens.len(), lens.join(", "));
         }
         if has_area(p) {
             // It has the size of an address (HRLHLHPDF804).
@@ -3519,6 +3564,7 @@ impl<'a> Gen<'a> {
             End::Call { program: called, arguments, returning, convention, then, otherwise, letters } => {
                 self.call_program(called, arguments, returning.as_ref(), *convention, *then, *otherwise, letters.as_deref())
             }
+            End::Chain { program, arguments, otherwise } => self.chain_program(program, arguments, *otherwise),
             End::Activate { function, arguments, result, then } => self.activate(function, arguments, result, *then),
             End::Leave { or, given } => {
                 if let Some(or) = or {
@@ -3723,6 +3769,7 @@ impl<'a> Gen<'a> {
                 let which = self.t.meta.letters.len();
                 self.t.meta.letters.push(LettersMeta {
                     is_dynamic,
+                    by: By::Call,
                     has_phrase: otherwise.is_some(),
                     in_capitals: in_capitals.cloned(),
                     prototype: prototype.map(|p| (p.counts, p.name.clone(), p.in_capitals.clone())),
@@ -3828,6 +3875,159 @@ impl<'a> Gen<'a> {
             }
             _ => self.unsupported("CALL of a program whose name is in an item which is not alphanumeric"),
         }
+    }
+
+    /// [MF] CHAIN of program `program` with the values of `arguments`: the target is found, the values are moved into the
+    /// storage of the new run unit, all programs are cancelled and `main` starts the target (design/calls.md, "CHAIN and the
+    /// CHAINING header").
+    fn chain_program(&mut self, program: &Operand, arguments: &[cobaltite_ir::Argument], otherwise: Option<BlockId>) {
+        let programs = self.programs;
+        let caller = self.program;
+        self.line("call void @cbl_chain_unit_check(ptr %ctx)");
+        match program {
+            Operand::Text(bytes) => {
+                let (name, source) = match self.literal_name(bytes) {
+                    Ok(found) => found,
+                    Err(text) => return self.fail(&text),
+                };
+                let is_dynamic = !programs[caller].calls_statically;
+                let wanted = Wanted { name: &name, in_capitals: None, by: By::Chain, is_dynamic };
+                let found = cobaltite_ir::programs::findings(programs, caller, &wanted);
+                if let [one] = &found[..] {
+                    return self.chain_finding(one, &name, source, arguments, otherwise);
+                }
+                // [MF] The readings of a name without quotation marks do not agree: which one counts, the run tells (UCA082).
+                let which = self.t.meta.letters.len();
+                self.t.meta.letters.push(LettersMeta {
+                    is_dynamic,
+                    by: By::Chain,
+                    has_phrase: otherwise.is_some(),
+                    in_capitals: None,
+                    prototype: None,
+                });
+                let (g, length) = self.name_global(source);
+                let reading = self.call("i32", "cbl_letters", &format!("ptr %ctx, i32 {caller}, ptr {g}, i64 {length}, i32 {which}"));
+                let (written, capitals) = (self.label(), self.label());
+                self.line(format!("switch i32 {reading}, label %{written} [ i32 2, label %{capitals} ]"));
+                for (label, reading) in [(written, letters::Reading::AsWritten), (capitals, letters::Reading::InCapitals)] {
+                    self.start(&label);
+                    let finding = letters::find_by(programs, &programs[caller].rules, caller, &wanted, reading, Way::First);
+                    let own = wanted.name_by(reading);
+                    let source = if own == name { source.to_vec() } else { own.as_bytes().to_vec() };
+                    self.chain_finding(&finding, own, &source, arguments, otherwise);
+                }
+            }
+            Operand::Item(p) if matches!(&*p.kind, Kind::Text) => {
+                // As the interpreter: the target is found when the CHAIN is executed.
+                let name = self.place(p);
+                let id = self.call(
+                    "i32",
+                    "cbl_chain_item",
+                    &format!("ptr %ctx, i32 {caller}, ptr {}, i64 {}, i1 true, i1 {}", name.ptr, name.len, otherwise.is_some()),
+                );
+                let none = self.label();
+                let cases: Vec<(usize, String)> = (0..programs.len()).map(|i| (i, self.label())).collect();
+                let all: String = cases.iter().map(|(i, l)| format!(" i32 {i}, label %{l}")).collect();
+                self.line(format!("switch i32 {id}, label %{none} [{all} ]"));
+                for (i, label) in cases {
+                    self.start(&label);
+                    self.chain_to(i, arguments, otherwise);
+                }
+                self.start(&none);
+                match otherwise {
+                    Some(o) => {
+                        let o = self.to(o);
+                        self.line(format!("br label %{o}"));
+                    }
+                    None => {
+                        self.line(format!("call void @cbl_no_chain_program(ptr %ctx, i32 {caller}, ptr {}, i64 {})", name.ptr, name.len));
+                        self.line("unreachable");
+                    }
+                }
+            }
+            _ => self.unsupported("CHAIN of a program whose name is in an item which is not alphanumeric"),
+        }
+    }
+
+    /// What `main` does for a CHAIN whose name finds `finding`.
+    fn chain_finding(&mut self, finding: &Finding, name: &str, source: &[u8], arguments: &[cobaltite_ir::Argument], otherwise: Option<BlockId>) {
+        match *finding {
+            Finding::Program(id) => self.chain_to(id, arguments, otherwise),
+            Finding::Entry(id, _) => {
+                let text = cobaltite_runtime::statements::chain_entry(name, &self.programs[id].name);
+                self.fail(&text);
+            }
+            Finding::SeveralEntries => self.fail(&several_entries(name)),
+            Finding::SeveralPrograms => self.fail(&several_programs(name)),
+            Finding::Nothing => {
+                let caller = self.program;
+                let (g, length) = self.name_global(source);
+                self.line(format!("call void @cbl_chain_no_program_check(ptr %ctx, i32 {caller}, ptr {g}, i64 {length})"));
+                match otherwise {
+                    Some(o) => {
+                        let o = self.to(o);
+                        self.line(format!("br label %{o}"));
+                    }
+                    None => {
+                        self.line(format!("call void @cbl_no_chain_program(ptr %ctx, i32 {caller}, ptr {g}, i64 {length})"));
+                        self.line("unreachable");
+                    }
+                }
+            }
+        }
+    }
+
+    /// A CHAIN which passes control to program `id` of `self.programs`: the checks of the target, the values moved into its
+    /// globals `@chainarg`, the cancel-all of `cbl_chain` and the end of this program.
+    fn chain_to(&mut self, id: usize, arguments: &[cobaltite_ir::Argument], _otherwise: Option<BlockId>) {
+        let programs = self.programs;
+        let caller = self.program;
+        let target = &programs[id];
+        let name = target.name.clone();
+        if id == caller {
+            let text = cobaltite_runtime::statements::chain_self(&name);
+            return self.fail(&text);
+        }
+        if target.parent.is_some() {
+            let text = cobaltite_runtime::statements::chain_contained(&name);
+            return self.fail(&text);
+        }
+        if arguments.len() != target.parameters.len() {
+            let text = cobaltite_runtime::statements::chain_count(&name, arguments.len(), target.parameters.len());
+            return self.fail(&text);
+        }
+        if let Some(given) = target.returned_by_header() {
+            let text = cobaltite_runtime::statements::chain_returning(&name, given);
+            return self.fail(&text);
+        }
+        let rule = programs[caller].rules.by_value;
+        for (i, a) in arguments.iter().enumerate() {
+            let size = target.parameter_sizes.get(i).copied().flatten();
+            let place = target.parameter_places.get(i).and_then(|p| p.as_ref());
+            if size.is_none() || place.is_none() {
+                let text = cobaltite_runtime::statements::chain_unknown_parameter(target.parameter_name(i), &name);
+                return self.fail(&text);
+            }
+            if let Err(text) = cobaltite_ir::passed(rule, target, &target.by_value, i, a, true) {
+                return self.fail(&text);
+            }
+        }
+        self.line(format!("call void @cbl_chain_target(ptr %ctx, i32 {caller}, i32 {id}, i64 {})", arguments.len()));
+        for (i, a) in arguments.iter().enumerate() {
+            let target_kind = target.parameter_places[i].as_ref().expect("checked").kind.clone();
+            let size = target.parameter_sizes[i].expect("checked");
+            let (tag, kind_id, ptr, len, name_of) = self.source(&Operand::Item(a.place.clone()));
+            self.line(format!("call void @cbl_move_from(ptr %ctx, i32 {tag}, i32 {kind_id}, ptr {ptr}, i64 {len}, i32 {name_of})"));
+            self.line("call void @cbl_move_rewrites(ptr %ctx, i1 true)");
+            let kind = self.t.kind(&target_kind);
+            self.line(format!("call void @cbl_move_to(ptr %ctx, i32 {kind}, ptr @chainarg{id}.{i}, i64 {size})"));
+        }
+        if arguments.is_empty() {
+            self.line(format!("call void @cbl_chain(ptr %ctx, i32 {id}, i64 0, ptr null, ptr null)"));
+        } else {
+            self.line(format!("call void @cbl_chain(ptr %ctx, i32 {id}, i64 {}, ptr @chainptrs{id}, ptr @chainlens{id})", arguments.len()));
+        }
+        self.leave_function();
     }
 
     /// A CALL by a literal with the name `name`, `source` in the bytes of the source, which finds this. `letters`: [MF] the name and the number of
@@ -5023,6 +5223,21 @@ impl<'a> Gen<'a> {
             None => ("@m0", programs[0].return_code.clone()),
         };
         let kind = self.t.kind(&rc.kind);
+        // [MF] With CHAIN the run ends with the RETURN-CODE or system area of the last main program.
+        let stop_areas: Vec<(String, u64, u32, u64)> = if self.has_chain {
+            (0..programs.len())
+                .map(|id| {
+                    let (global, area) = match area_of(&programs[id]).filter(|_| gives(&programs[id])) {
+                        Some(given) => (format!("@sa{id}"), Place { address: 0, ..given }),
+                        None => (format!("@m{id}"), programs[id].return_code.clone()),
+                    };
+                    let kind = self.t.kind(&area.kind);
+                    (global, area.address as u64, kind, area.size as u64)
+                })
+                .collect()
+        } else {
+            Vec::new()
+        };
         let meta = postcard::to_allocvec(&self.t.meta).expect("can be written");
         let mut out = String::new();
         let _ = writeln!(out, "; Compiled by cobaltite from COBOL. The runtime is cobaltite-native.\n");
@@ -5074,17 +5289,80 @@ impl<'a> Gen<'a> {
         out.push_str(&self.functions);
         let unit_levels = if self.levels { self.main_levels() } else { String::new() };
         out.push_str(&self.unit_enter(unit_levels));
-        let _ = writeln!(
-            out,
-            "define i32 @main(i32 %argc, ptr %argv) {{\n  %ctx = call ptr @cbl_start(ptr @meta, i64 {})\n  call void @cbl_memories(ptr %ctx, ptr @memories, ptr {externals}, i64 {})\n{alters}{}  %rc = getelementptr i8, ptr {area}, i64 {}\n  call void @cbl_unit_test(ptr %ctx, ptr @unit_enter, i32 {kind}, ptr %rc, i64 {})\n  %n = call i64 @cbl_parameters(ptr %ctx)\n  %pa = call ptr @cbl_parameter_addresses(ptr %ctx)\n  %pl = call ptr @cbl_parameter_lengths(ptr %ctx)\n  call void @p0(ptr %ctx, ptr %pa, ptr %pl, i64 %n, i1 true, i32 -1)\n{levels}  call void @cbl_stop(ptr %ctx, i32 {kind}, ptr %rc, i64 {})\n  unreachable\n}}",
-            meta.len(),
-            self.external_count,
-            self.initial_cds(0, true, "%cd"),
-            rc.address,
-            rc.size,
-            rc.size
-        );
+        if self.has_chain {
+            let main = self.chain_main(meta.len(), self.external_count, area, rc.address, rc.size, kind, &alters, &stop_areas);
+            out.push_str(&main);
+        } else {
+            let _ = writeln!(
+                out,
+                "define i32 @main(i32 %argc, ptr %argv) {{\n  %ctx = call ptr @cbl_start(ptr @meta, i64 {})\n  call void @cbl_memories(ptr %ctx, ptr @memories, ptr {externals}, i64 {})\n{alters}{}  %rc = getelementptr i8, ptr {area}, i64 {}\n  call void @cbl_unit_test(ptr %ctx, ptr @unit_enter, i32 {kind}, ptr %rc, i64 {})\n  %n = call i64 @cbl_parameters(ptr %ctx)\n  %pa = call ptr @cbl_parameter_addresses(ptr %ctx)\n  %pl = call ptr @cbl_parameter_lengths(ptr %ctx)\n  call void @p0(ptr %ctx, ptr %pa, ptr %pl, i64 %n, i1 true, i32 -1)\n{levels}  call void @cbl_stop(ptr %ctx, i32 {kind}, ptr %rc, i64 {})\n  unreachable\n}}",
+                meta.len(),
+                self.external_count,
+                self.initial_cds(0, true, "%cd"),
+                rc.address,
+                rc.size,
+                rc.size
+            );
+        }
         out
+    }
+
+    /// [MF] `main` for a run with CHAIN: the first program runs, then the loop which starts each program that CHAIN makes
+    /// the main program of a new run unit, and at the end the RETURN-CODE or system area of the last one.
+    #[allow(clippy::too_many_arguments)]
+    fn chain_main(&mut self, meta_len: usize, external_count: usize, area0: &str, rc_address: usize, rc_size: usize, kind0: u32, alters: &str, stop_areas: &[(String, u64, u32, u64)]) -> String {
+        let programs = self.programs;
+        self.body.clear();
+        self.allocas.clear();
+        self.next = 0;
+        let initial_cds = self.initial_cds(0, true, "%cd");
+        let ca = self.alloca("ptr");
+        let cl = self.alloca("ptr");
+        self.start("dispatch");
+        let k = self.call("i32", "cbl_chain_main", "ptr %ctx");
+        let cases: String = (0..programs.len()).map(|i| format!(" i32 {i}, label %m{i}")).collect();
+        self.line(format!("switch i32 {k}, label %end [{cases} ]"));
+        let saved_program = self.program;
+        for id in 0..programs.len() {
+            self.start(&format!("m{id}"));
+            self.program = id;
+            self.enter_program(id);
+            let c = self.call("i64", "cbl_chain_arguments", &format!("ptr %ctx, ptr {ca}, ptr {cl}"));
+            let a = self.value();
+            self.line(format!("{a} = load ptr, ptr {ca}"));
+            let l = self.value();
+            self.line(format!("{l} = load ptr, ptr {cl}"));
+            self.line(format!("call void @p{id}(ptr %ctx, ptr {a}, ptr {l}, i64 {c}, i1 true, i32 -1)"));
+            self.line(format!("call void @cbl_came_back(ptr %ctx, i32 {id})"));
+            self.line("br label %dispatch");
+        }
+        self.program = saved_program;
+        self.start("end");
+        let last = self.call("i32", "cbl_chain_last", "ptr %ctx");
+        let stop_cases: String = (0..programs.len()).map(|i| format!(" i32 {i}, label %stop{i}")).collect();
+        self.line(format!("switch i32 {last}, label %bad [{stop_cases} ]"));
+        for (id, (global, address, kind, size)) in stop_areas.iter().enumerate() {
+            self.start(&format!("stop{id}"));
+            let ptr = if global.starts_with("@sa") {
+                global.clone()
+            } else if *address == 0 {
+                global.clone()
+            } else {
+                let v = self.value();
+                self.line(format!("{v} = getelementptr i8, ptr {global}, i64 {address}"));
+                v
+            };
+            self.line(format!("call void @cbl_stop(ptr %ctx, i32 {kind}, ptr {ptr}, i64 {size})"));
+            self.line("unreachable");
+        }
+        self.start("bad");
+        self.line("unreachable");
+        let body = std::mem::take(&mut self.body);
+        let allocas = std::mem::take(&mut self.allocas);
+        format!(
+            "define i32 @main(i32 %argc, ptr %argv) {{\n  %ctx = call ptr @cbl_start(ptr @meta, i64 {meta_len})\n  call void @cbl_memories(ptr %ctx, ptr @memories, ptr {externals}, i64 {external_count})\n{alters}{initial_cds}  %rc = getelementptr i8, ptr {area0}, i64 {rc_address}\n  call void @cbl_unit_test(ptr %ctx, ptr @unit_enter, i32 {kind0}, ptr %rc, i64 {rc_size})\n  %n = call i64 @cbl_parameters(ptr %ctx)\n  %pa = call ptr @cbl_parameter_addresses(ptr %ctx)\n  %pl = call ptr @cbl_parameter_lengths(ptr %ctx)\n  call void @p0(ptr %ctx, ptr %pa, ptr %pl, i64 %n, i1 true, i32 -1)\n  call void @cbl_came_back(ptr %ctx, i32 0)\n  br label %dispatch\n{allocas}{body}}}\n",
+            externals = if self.external_count == 0 { "null".to_string() } else { "@externals".to_string() },
+        )
     }
 }
 

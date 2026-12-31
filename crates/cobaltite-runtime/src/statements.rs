@@ -582,6 +582,81 @@ pub fn no_program(name: &str) -> String {
     format!("there is no program {}", cobaltite_rules::libraries::shown(name))
 }
 
+/// Why a CHAIN with a literal cannot find its program.
+pub fn chain_no_program(name: &str) -> String {
+    format!("CHAIN: there is no program {name}")
+}
+
+/// Why a CHAIN passes control to itself.
+pub fn chain_self(name: &str) -> String {
+    format!("CHAIN of {name}: the program which CHAIN passes control to can be any program except itself (HRLHLHPDF806)")
+}
+
+/// Why a CHAIN passes control to a program in another one.
+pub fn chain_contained(name: &str) -> String {
+    format!("CHAIN of {name}: the program which CHAIN passes control to must not be a program in another (HRLHLHPDF806)")
+}
+
+/// Why a CHAIN names an entry point of a program.
+pub fn chain_entry(name: &str, program: &str) -> String {
+    format!("CHAIN of {name}: {name} is an entry point of {program}, and the name of a chained program is that of its PROGRAM-ID paragraph (HRLHLHPDF806)")
+}
+
+/// Why a CHAIN cannot give a value to a parameter of the target.
+pub fn chain_unknown_parameter(name: &str, program: &str) -> String {
+    format!("not supported: CHAIN cannot give a value to parameter {name} of {program}, whose kind and fixed length are not known (HRLHLHPDF620S007, HRLHLHPDF40F)")
+}
+
+/// Why a CHAIN cannot pass control to a program which gives back a value with RETURNING in its header.
+pub fn chain_returning(name: &str, given: &str) -> String {
+    format!("{name} gives back {given} with RETURNING, so it has to be called by another program")
+}
+
+/// Why a CHAIN has a different number of operands than the header of the target has parameters.
+pub fn chain_count(name: &str, operands: usize, parameters: usize) -> String {
+    format!("not supported: CHAIN to {name} has {operands} operands after USING, but its header has {parameters} parameters: a different number is not yet executed")
+}
+
+/// Why a CHAIN USING form is not executed in this slice.
+pub fn chain_using(form: &str) -> String {
+    format!("not supported: CHAIN USING {form} is not yet executed: CHAIN USING takes identifiers BY REFERENCE here")
+}
+
+/// Why a pointer item in CHAIN USING is not executed.
+pub fn chain_using_pointer(name: &str) -> String {
+    format!("not supported: CHAIN USING {name}, a pointer item, is not yet executed: HRLHLHPDF806 forbids a pointer operand which represents an address derived from a COBOL item")
+}
+
+/// Why a name in an item with USING is not executed in this slice.
+pub fn chain_item_using() -> String {
+    "not supported: CHAIN of a name in an item with USING is not yet executed".to_string()
+}
+
+/// Why a CHAIN in a run with a program for CICS is not executed in this slice.
+pub fn chain_cics() -> String {
+    "not supported: CHAIN in a program for CICS is not yet executed: no page tells what CHAIN does under CICS".to_string()
+}
+
+/// Why a CHAIN in a run with EXTERNAL data or files is not executed in this slice.
+pub fn chain_external() -> String {
+    "not supported: CHAIN in a run with EXTERNAL data or files is not yet executed: HRLHLHPDF805 and HRLHLHPDF806 do not tell whether EXTERNAL data is kept and EXTERNAL files stay open".to_string()
+}
+
+/// Why a CHAIN in a run with EXEC SQL is not executed in this slice.
+pub fn chain_sql() -> String {
+    "not supported: CHAIN in a run with EXEC SQL is not yet executed: no page tells what CHAIN does with an open connection or transaction".to_string()
+}
+
+/// Why a CHAIN in a test run of `cobaltite test` is not executed in this slice.
+pub fn chain_unit_test() -> String {
+    "not supported: CHAIN in a test run of cobaltite test is not yet executed: no page tells what the MFUnit runner does with CHAIN".to_string()
+}
+
+/// Why a CHAIN in a program inside another is not executed in this slice.
+pub fn chain_nested() -> String {
+    "not supported: CHAIN in a program inside another is not yet executed: no page tells what a contained program does by CHAIN".to_string()
+}
+
 /// Adds records of `record` characters to the first one, which ACCEPT got, until there are so
 /// many characters, or there are no more.
 pub fn more_records(input: &mut dyn std::io::BufRead, text: &mut Vec<u8>, wanted: usize, record: usize) -> std::io::Result<()> {

@@ -3041,7 +3041,8 @@ end program S.
 --- out
 E
 === calls-145 ch-basic: CHAIN: no return, EXIT PROGRAM has no effect, the value is moved (HRLHLHPDF806)
---- status 0 dialect MF run wrong compiled wrong java wrong
+--- status 0 dialect MF run yes compiled yes java no
+--- not yet (java) not supported in Java: CHAIN is not executed yet
 identification division.
 program-id. M.
 data division.
@@ -3060,8 +3061,10 @@ display a " " no advancing exit program. B. display "after" goback.
 end program S.
 --- out
 abc after
+
 === calls-146 ch-cancels: CHAIN cancels the programs called before (HRLHLHPDF806)
---- status 0 dialect MF run wrong compiled wrong java wrong
+--- status 0 dialect MF run yes compiled yes java no
+--- not yet (java) not supported in Java: CHAIN is not executed yet
 identification division.
 program-id. M.
 data division.
@@ -3086,8 +3089,10 @@ call "S" stop run.
 end program T.
 --- out
 1 1
+
 === calls-147 ch-missing: CHAIN of a missing program: a fatal error (HRLHLHPDF806)
---- status stops dialect MF run wrong compiled wrong java wrong
+--- status stops dialect MF run yes compiled yes java no
+--- not yet (java) not supported in Java: CHAIN is not executed yet
 identification division.
 program-id. M.
 data division.
@@ -3096,6 +3101,9 @@ display "a" chain "NOPE" .
 end program M.
 --- out
 a
+--- told
+CHAIN: there is no program NOPE
+
 === calls-148 ja-table-and-element: A table and an element of it as two arguments (HRLHLHPDF804)
 --- status 0 dialect MF compiled yes java yes
 identification division.
@@ -22684,3 +22692,1242 @@ S
 05ww
 --- told
 LG is used, but it has no address
+=== calls-1793 ch-literal: CHAIN of a literal program without parameters and without USING: GOBACK ends the run, the chaining program's code after CHAIN is not run
+--- status 0 dialect MF run yes compiled yes java no
+--- not yet (java) not supported in Java: CHAIN is not executed yet
+identification division.
+program-id. M.
+data division.
+procedure division.
+display "a" no advancing
+chain "S"
+display "x"
+end program M.
+identification division.
+program-id. S.
+data division.
+procedure division.
+display "c"
+goback.
+end program S.
+--- out
+ac
+
+=== calls-1794 ch-move-trunc: CHAIN USING two identifiers: X(5) into X(3) and X(2) into X(5): the value is moved with truncation and space padding (D1)
+--- status 0 dialect MF run yes compiled yes java no
+--- not yet (java) not supported in Java: CHAIN is not executed yet
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(5) value "abcde".
+01 y pic x(2) value "ab".
+procedure division.
+chain "S" using x y.
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 a pic x(3).
+01 b pic x(5).
+procedure division using a b.
+display "[" a "][" b "]" goback.
+end program S.
+--- out
+[abc][ab   ]
+
+=== calls-1795 ch-move-numeric: CHAIN USING numeric items: 9(3)V99 12.34 into 9(3) and 9 7 into 9(5): a COBOL MOVE converts and truncates
+--- status 0 dialect MF run yes compiled yes java no
+--- not yet (java) not supported in Java: CHAIN is not executed yet
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x pic 9(3)v99 value 12.34.
+01 y pic 9 value 7.
+procedure division.
+chain "S" using x y.
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 a pic 9(3).
+01 b pic 9(5).
+procedure division using a b.
+display a " " b goback.
+end program S.
+--- out
+012 00007
+
+=== calls-1796 ch-linkage-copy: CHAIN USING a LINKAGE parameter: the value is copied into the new run unit, not shared with the cancelled chaining program (D1)
+--- status 0 dialect MF run yes compiled yes java no
+--- not yet (java) not supported in Java: CHAIN is not executed yet
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(4) value "mQQQ".
+procedure division.
+call "P" using x goback.
+end program M.
+identification division.
+program-id. P.
+data division.
+linkage section.
+01 p pic x(4).
+procedure division using p.
+if p = "mZZZ"
+  goback
+end-if
+chain "T" using p.
+end program P.
+identification division.
+program-id. T.
+data division.
+linkage section.
+01 a pic x(4).
+procedure division using a.
+move "mZZZ" to a
+call "P" using a
+display a goback.
+end program T.
+--- out
+mZZZ
+
+=== calls-1797 ch-group-part-table: CHAIN USING a group, a reference-modified item and a subscripted element of a table
+--- status 0 dialect MF run yes compiled yes java no
+--- not yet (java) not supported in Java: CHAIN is not executed yet
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 g.
+ 05 g1 pic x(2) value "wx".
+ 05 g2 pic x(2) value "yz".
+01 r pic x(3) value "ac3".
+01 t.
+ 05 e pic x(2) occurs 3.
+procedure division.
+move "a1" to e(1)
+move "b2" to e(2)
+move "c3" to e(3)
+chain "S" using g r(2:2) e(2).
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 a pic x(4).
+01 b pic x(2).
+01 c pic x(2).
+procedure division using a b c.
+display "[" a "][" b "][" c "]" goback.
+end program S.
+--- out
+[wxyz][c3][b2]
+
+=== calls-1798 ch-chaining-numeric: CHAIN USING into a WORKING-STORAGE parameter of the target declared with PROCEDURE DIVISION CHAINING: numeric 1234 into 9(3)
+--- status 0 dialect MF run yes compiled yes java no
+--- not yet (java) not supported in Java: CHAIN is not executed yet
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x pic 9(4) value 1234.
+procedure division.
+chain "S" using x.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 a pic 9(3).
+procedure division chaining a.
+display a goback.
+end program S.
+--- out
+234
+
+=== calls-1799 ch-missing-phrases: CHAIN of a missing program with ON EXCEPTION, and another with ON OVERFLOW: the phrase runs, then execution continues after END-CHAIN
+--- status 0 dialect MF run yes compiled yes java no
+--- not yet (java) not supported in Java: CHAIN is not executed yet
+identification division.
+program-id. M.
+data division.
+procedure division.
+display "a" no advancing
+chain "NOPE" on exception display "e" end-chain
+chain "NOPE2" on overflow display "oo" end-chain
+goback.
+end program M.
+--- out
+aeoo
+
+=== calls-1800 ch-missing-keeps: CHAIN of a missing program with ON EXCEPTION does not cancel a program called before: its data is kept
+--- status 0 dialect MF run yes compiled yes java no
+--- not yet (java) not supported in Java: CHAIN is not executed yet
+identification division.
+program-id. M.
+data division.
+procedure division.
+call "S"
+chain "NOPE" on exception display "ex" end-chain
+call "S"
+goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display n no advancing
+goback.
+end program S.
+--- out
+1ex2
+
+=== calls-1801 ch-from-called: CHAIN from a program called by CALL, with USING: the called program passes its value to the target, and the caller does not continue after the CALL
+--- status 0 dialect MF run yes compiled yes java no
+--- not yet (java) not supported in Java: CHAIN is not executed yet
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(3) value "xyz".
+procedure division.
+display "mp" no advancing
+call "S" using x
+display "after"
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 a pic x(3).
+procedure division using a.
+chain "T" using a.
+end program S.
+identification division.
+program-id. T.
+data division.
+linkage section.
+01 b pic x(3).
+procedure division using b.
+display b goback.
+end program T.
+--- out
+mpxyz
+
+=== calls-1802 ch-again: the chained program CHAINs again to a third program: both run as the main program of a run unit
+--- status 0 dialect MF run yes compiled yes java no
+--- not yet (java) not supported in Java: CHAIN is not executed yet
+identification division.
+program-id. M.
+data division.
+procedure division.
+chain "S".
+end program M.
+identification division.
+program-id. S.
+data division.
+procedure division.
+display "s" no advancing
+chain "T".
+end program S.
+identification division.
+program-id. T.
+data division.
+procedure division.
+display "t" goback.
+end program T.
+--- out
+st
+
+=== calls-1803 ch-back: the chained program CHAINs back to the former chaining program: allowed (only itself is forbidden), and that program starts anew with its first values
+--- status 0 dialect MF run yes compiled yes java no
+--- not yet (java) not supported in Java: CHAIN is not executed yet
+identification division.
+program-id. M.
+data division.
+linkage section.
+01 p pic x(4).
+procedure division using p.
+if p omitted
+  display "m" no advancing
+  chain "S"
+end-if
+display p goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 q pic x(4) value "back".
+procedure division.
+display "t" no advancing
+chain "M" using q.
+end program S.
+--- out
+mtback
+
+=== calls-1804 ch-status: CHAIN of a target which sets RETURN-CODE 7 and ends with GOBACK: the status of the run is the target's RETURN-CODE
+--- status 7 dialect MF run yes compiled yes java no
+--- not yet (java) not supported in Java: CHAIN is not executed yet
+identification division.
+program-id. M.
+data division.
+procedure division.
+display "m" no advancing
+chain "S".
+end program M.
+identification division.
+program-id. S.
+data division.
+procedure division.
+move 7 to return-code
+goback.
+end program S.
+--- out
+m
+
+=== calls-1805 ch-status-size: CHAIN of a target with RTNCODE-SIZE"4" which sets RETURN-CODE 5: the status comes from the last program and its own RETURN-CODE kind and size
+--- status 5 dialect MF run yes compiled yes java no
+--- not yet (java) not supported in Java: CHAIN is not executed yet
+$set rtncode-size"4"
+identification division.
+program-id. M.
+data division.
+procedure division.
+display "m" no advancing
+chain "S".
+end program M.
+identification division.
+program-id. S.
+data division.
+procedure division.
+move 5 to return-code
+goback.
+end program S.
+--- out
+m
+
+=== calls-1806 ch-status-giving: CHAIN of a target which ends with GOBACK GIVING 6: the system area of the last program is the status of the run
+--- status 6 dialect MF run yes compiled yes java no
+--- not yet (java) not supported in Java: CHAIN is not executed yet
+identification division.
+program-id. M.
+data division.
+procedure division.
+display "m" no advancing
+chain "S".
+end program M.
+identification division.
+program-id. S.
+data division.
+procedure division.
+goback giving 6.
+end program S.
+--- out
+m
+
+=== calls-1807 ch-closes-file: CHAIN closes the files of the chaining program (cancel, no options): the target opens the same file and reads what was written
+--- status 0 dialect MF run yes compiled yes java no
+--- not yet (java) not supported in Java: CHAIN is not executed yet
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat" organization line sequential file status fs.
+data division.
+file section.
+fd f.
+01 r pic x(2).
+working-storage section.
+01 fs pic xx.
+procedure division.
+open output f
+move "hi" to r
+write r
+chain "S".
+end program M.
+identification division.
+program-id. S.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat" organization line sequential file status fs.
+data division.
+file section.
+fd f.
+01 r pic x(2).
+working-storage section.
+01 fs pic xx.
+procedure division.
+open input f
+read f
+display r
+close f
+goback.
+end program S.
+--- out
+hi
+
+=== calls-1808 ch-cancels-contained: CHAIN cancels the programs it called and the contained programs in them: a contained program called again starts at its first values
+--- status 0 dialect MF run yes compiled yes java no
+--- not yet (java) not supported in Java: CHAIN is not executed yet
+identification division.
+program-id. M.
+data division.
+procedure division.
+call "S"
+display " t " no advancing
+chain "S".
+end program M.
+identification division.
+program-id. S.
+data division.
+procedure division.
+call "C"
+call "C"
+goback.
+identification division.
+program-id. C.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display n no advancing
+goback.
+end program C.
+end program S.
+--- out
+12 t 12
+
+=== calls-1809 ch-chaining-two-groups: PROCEDURE DIVISION CHAINING with two parameters, one BY REFERENCE and one BY VALUE (several groups of the header): the program is CALLed with them and displays both
+--- status 0 dialect MF run yes compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(3) value "abc".
+01 n pic 9(3) value 123.
+procedure division.
+call "S" using x by value n goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 p pic x(3).
+01 q pic 9(3).
+procedure division chaining p by value q.
+display p " " q goback.
+end program S.
+--- out
+abc 123
+
+=== calls-1810 ch-chaining-alone: PROCEDURE DIVISION CHAINING in a program run alone, which uses its parameter: as USING run alone
+--- status 3 dialect MF run yes compiled yes java yes
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 a pic x(3).
+procedure division chaining a.
+display a goback.
+end program S.
+--- out
+
+--- told
+A is used, but the program was called without it
+
+=== calls-1825 ch-self-literal: CHAIN of itself by a literal: refused before the run
+--- status stops dialect MF run yes compiled yes java yes
+identification division.
+program-id. M.
+data division.
+procedure division.
+chain "M".
+end program M.
+--- out
+
+--- told
+CHAIN of M: the program which CHAIN passes control to can be any program except itself (HRLHLHPDF806)
+
+=== calls-1826 ch-self-item: CHAIN of itself by a name in an item, with ON EXCEPTION written: refused at the CHAIN statement, the phrase is not taken (nothing shown)
+--- status stops dialect MF run yes compiled yes java no
+--- not yet (java) not supported in Java: CHAIN is not executed yet
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic x(4) value "M".
+procedure division.
+chain n on exception display "E" end-chain
+goback.
+end program M.
+--- out
+
+--- told
+CHAIN of M: the program which CHAIN passes control to can be any program except itself (HRLHLHPDF806)
+
+=== calls-1827 ch-contained-literal: CHAIN of a contained program by a literal: refused before the run
+--- status stops dialect MF run yes compiled yes java yes
+identification division.
+program-id. M.
+data division.
+procedure division.
+chain "C".
+identification division.
+program-id. C.
+data division.
+procedure division.
+goback.
+end program C.
+end program M.
+--- out
+
+--- told
+CHAIN of C: the program which CHAIN passes control to must not be a program in another (HRLHLHPDF806)
+
+=== calls-1828 ch-contained-item: CHAIN of a contained program by a name in an item: refused at the CHAIN statement
+--- status stops dialect MF run yes compiled yes java no
+--- not yet (java) not supported in Java: CHAIN is not executed yet
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic x(4) value "C".
+procedure division.
+chain n.
+identification division.
+program-id. C.
+data division.
+procedure division.
+goback.
+end program C.
+end program M.
+--- out
+
+--- told
+CHAIN of C: the program which CHAIN passes control to must not be a program in another (HRLHLHPDF806)
+
+=== calls-1829 ch-entry-literal: CHAIN of an ENTRY point name by a literal: not a program name, refused before the run
+--- status stops dialect MF run yes compiled yes java yes
+identification division.
+program-id. M.
+data division.
+procedure division.
+chain "E1".
+end program M.
+identification division.
+program-id. S.
+data division.
+procedure division.
+goback.
+entry "E1".
+goback.
+end program S.
+--- out
+
+--- told
+CHAIN of E1: E1 is an entry point of S, and the name of a chained program is that of its PROGRAM-ID paragraph (HRLHLHPDF806)
+
+=== calls-1830 ch-item-target: CHAIN of a program named by a name in an item (no USING): the target is looked up when the statement runs and runs as the new main program
+--- status 0 dialect MF run yes compiled yes java no
+--- not yet (java) not supported in Java: CHAIN is not executed yet
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic x(4) value "S".
+procedure division.
+chain n.
+end program M.
+identification division.
+program-id. S.
+data division.
+procedure division.
+display "s" goback.
+end program S.
+--- out
+s
+
+=== calls-1831 ch-routine-item: CHAIN of a routine of the library by a name in an item: refused with the message of a CHAIN of a routine which Cobaltite does not have, ON EXCEPTION not taken
+--- status stops dialect MF run yes compiled yes java no
+--- not yet (java) not supported in Java: CHAIN is not executed yet
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic x(20) value "PC_PRINT_FILE".
+procedure division.
+chain n on exception display "E" end-chain
+goback.
+end program M.
+--- out
+
+--- told
+not supported: CHAIN "PC_PRINT_FILE", a routine of the Micro Focus library (HRCLRHCALL5R, Enterprise Developer 11.0), which Cobaltite does not have. It is not known whether the system of the program has it, so ON EXCEPTION is not taken. A given program of that name takes its place.
+
+=== calls-1832 ch-using-content: CHAIN USING BY CONTENT: refused before the run, naming the form
+--- status stops dialect MF run yes compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(3) value "abc".
+procedure division.
+chain "S" using by content x.
+goback.
+end program M.
+--- out
+
+--- told
+not supported: CHAIN USING BY CONTENT is not yet executed: CHAIN USING takes identifiers BY REFERENCE here
+
+=== calls-1833 ch-using-value: CHAIN USING BY VALUE: refused before the run, naming the form
+--- status stops dialect MF run yes compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(3) value "abc".
+procedure division.
+chain "S" using by value x.
+goback.
+end program M.
+--- out
+
+--- told
+not supported: CHAIN USING BY VALUE is not yet executed: CHAIN USING takes identifiers BY REFERENCE here
+
+=== calls-1834 ch-using-literal: CHAIN USING a literal: refused before the run, naming the form
+--- status stops dialect MF run yes compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(3) value "abc".
+procedure division.
+chain "S" using "abc".
+goback.
+end program M.
+--- out
+
+--- told
+not supported: CHAIN USING a literal is not yet executed: CHAIN USING takes identifiers BY REFERENCE here
+
+=== calls-1835 ch-using-omitted: CHAIN USING OMITTED: refused before the run, naming the form
+--- status stops dialect MF run yes compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(3) value "abc".
+procedure division.
+chain "S" using omitted.
+goback.
+end program M.
+--- out
+
+--- told
+not supported: CHAIN USING OMITTED is not yet executed: CHAIN USING takes identifiers BY REFERENCE here
+
+=== calls-1836 ch-using-address: CHAIN USING ADDRESS OF: refused before the run, naming the form
+--- status stops dialect MF run yes compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(3) value "abc".
+procedure division.
+chain "S" using address of x.
+goback.
+end program M.
+--- out
+
+--- told
+not supported: CHAIN USING ADDRESS OF is not yet executed: CHAIN USING takes identifiers BY REFERENCE here
+
+=== calls-1837 ch-using-pointer: CHAIN USING a POINTER item: refused before the run, naming the pointer operand
+--- status stops dialect MF run yes compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 p usage pointer.
+procedure division.
+chain "S" using p.
+goback.
+end program M.
+--- out
+
+--- told
+not supported: CHAIN USING P, a pointer item, is not yet executed: HRLHLHPDF806 forbids a pointer operand which represents an address derived from a COBOL item
+
+=== calls-1838 ch-item-using: CHAIN of a name in an item together with USING: refused before the run
+--- status stops dialect MF run yes compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic x(4) value "S".
+01 x pic x(3) value "abc".
+procedure division.
+chain n using x.
+goback.
+end program M.
+--- out
+
+--- told
+not supported: CHAIN of a name in an item with USING is not yet executed
+
+=== calls-1839 ch-count-zero: CHAIN with no USING to a target whose header has parameters: refused at the statement before side effects
+--- status stops dialect MF run yes compiled yes java no
+--- not yet (java) not supported in Java: CHAIN is not executed yet
+identification division.
+program-id. M.
+data division.
+procedure division.
+chain "S".
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 a pic x.
+procedure division using a.
+display a goback.
+end program S.
+--- out
+
+--- told
+not supported: CHAIN to S has 0 operands after USING, but its header has 1 parameters: a different number is not yet executed
+
+=== calls-1841 ch-count-more: CHAIN with more USING operands than the target header has parameters: refused at the statement before side effects
+--- status stops dialect MF run yes compiled yes java no
+--- not yet (java) not supported in Java: CHAIN is not executed yet
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x pic x value "a".
+01 y pic x value "b".
+procedure division.
+chain "S" using x y.
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 a pic x.
+procedure division using a.
+display a goback.
+end program S.
+--- out
+
+--- told
+not supported: CHAIN to S has 2 operands after USING, but its header has 1 parameters: a different number is not yet executed
+=== calls-1842 ch-external: CHAIN in a run which has an EXTERNAL record and an EXTERNAL file: refused before the run
+--- status stops dialect MF run yes compiled yes java yes
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat" organization line sequential file status fs.
+data division.
+file section.
+fd f external.
+01 fr pic x.
+working-storage section.
+01 fs pic xx.
+01 e pic x external.
+procedure division.
+chain "S".
+end program M.
+identification division.
+program-id. S.
+data division.
+procedure division.
+display "s" goback.
+end program S.
+--- out
+
+--- told
+not supported: CHAIN in a run with EXTERNAL data or files is not yet executed: HRLHLHPDF805 and HRLHLHPDF806 do not tell whether EXTERNAL data is kept and EXTERNAL files stay open
+
+=== calls-1843 ch-nested: CHAIN in a contained program: refused before the run
+--- status stops dialect MF run yes compiled yes java yes
+identification division.
+program-id. M.
+data division.
+procedure division.
+goback.
+identification division.
+program-id. C.
+data division.
+procedure division.
+chain "S".
+end program C.
+end program M.
+--- out
+
+--- told
+not supported: CHAIN in a program inside another is not yet executed: no page tells what a contained program does by CHAIN
+
+=== calls-1844 ch-sql: CHAIN in a run which has EXEC SQL: refused before the run
+--- status stops dialect MF run yes compiled yes java yes
+identification division.
+program-id. M.
+data division.
+procedure division.
+display "a"
+exec sql update t set c = 1 end-exec
+chain "S".
+end program M.
+identification division.
+program-id. S.
+data division.
+procedure division.
+goback.
+end program S.
+--- out
+
+--- told
+not supported: CHAIN in a run with EXEC SQL is not yet executed: no page tells what CHAIN does with an open connection or transaction
+
+=== calls-1845 ch-cics: CHAIN in a program for CICS which has EXEC CICS: refused before the run
+--- status stops dialect MF run yes compiled yes java yes
+identification division.
+program-id. M.
+data division.
+procedure division.
+display "a"
+exec cics return end-exec
+chain "S".
+end program M.
+identification division.
+program-id. S.
+data division.
+procedure division.
+goback.
+end program S.
+--- out
+
+--- told
+not supported: CHAIN in a program for CICS is not yet executed: no page tells what CHAIN does under CICS
+
+=== calls-1846 ch-entry-item: CHAIN of an ENTRY point name by a name in an item: not a program name
+--- status stops dialect MF run yes compiled yes java no
+--- not yet (java) not supported in Java: CHAIN is not executed yet
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic x(2) value "E1".
+procedure division.
+chain n.
+end program M.
+identification division.
+program-id. S.
+data division.
+procedure division.
+goback.
+entry "E1".
+goback.
+end program S.
+--- out
+
+--- told
+CHAIN of E1: E1 is an entry point of S, and the name of a chained program is that of its PROGRAM-ID paragraph (HRLHLHPDF806)
+
+=== calls-1847 ch-entry-literal-other: CHAIN of an ENTRY point name by a literal, the program with the ENTRY in another source file: not a program name
+--- status stops dialect MF run yes compiled yes java no
+--- not yet (java) not supported in Java: CHAIN is not executed yet
+identification division.
+program-id. M.
+data division.
+procedure division.
+chain "E1".
+end program M.
+*>file s.cbl
+identification division.
+program-id. S.
+data division.
+procedure division.
+goback.
+entry "E1".
+goback.
+end program S.
+--- out
+
+--- told
+CHAIN of E1: E1 is an entry point of S, and the name of a chained program is that of its PROGRAM-ID paragraph (HRLHLHPDF806)
+
+=== calls-1848 ch-literal-other: CHAIN of a literal naming a program in another source file: found at run (compiled: findings over all programs) and runs as the new main
+--- status 0 dialect MF run yes compiled yes java no
+--- not yet (java) not supported in Java: CHAIN is not executed yet
+identification division.
+program-id. M.
+data division.
+procedure division.
+chain "S".
+end program M.
+*>file s.cbl
+identification division.
+program-id. S.
+data division.
+procedure division.
+display "s" goback.
+end program S.
+--- out
+s
+
+=== calls-1849 ch-missing-item: CHAIN of a missing program by a name in an item, with ON EXCEPTION: the phrase runs and execution continues after END-CHAIN
+--- status 0 dialect MF run yes compiled yes java no
+--- not yet (java) not supported in Java: CHAIN is not executed yet
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic x(4) value "NOPE".
+procedure division.
+display "a" no advancing
+chain n on exception display "e" no advancing end-chain
+display "b" goback.
+end program M.
+--- out
+aeb
+
+=== calls-1850 ch-external-other: CHAIN in one source file, an EXTERNAL record in another source file: refused before the run
+--- status stops dialect MF run yes compiled no java no
+--- not yet (compiled) not supported when compiling: CHAIN in a run with EXTERNAL data or files is not yet executed
+--- not yet (java) not supported in Java: CHAIN is not executed yet
+identification division.
+program-id. M.
+data division.
+procedure division.
+chain "S".
+end program M.
+*>file s.cbl
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 e pic x external.
+procedure division.
+display "s" goback.
+end program S.
+--- out
+
+--- told
+not supported: CHAIN in a run with EXTERNAL data or files is not yet executed: HRLHLHPDF805 and HRLHLHPDF806 do not tell whether EXTERNAL data is kept and EXTERNAL files stay open
+
+=== calls-1851 ch-cics-other: CHAIN from a program without CICS, in a source which has another program for CICS: refused before the run
+--- status stops dialect MF run yes compiled yes java yes
+identification division.
+program-id. M.
+data division.
+procedure division.
+chain "S".
+end program M.
+identification division.
+program-id. S.
+data division.
+procedure division.
+exec cics return end-exec
+goback.
+end program S.
+--- out
+
+--- told
+not supported: CHAIN in a program for CICS is not yet executed: no page tells what CHAIN does under CICS
+
+=== calls-1852 ch-target-returning: CHAIN of a target whose header has RETURNING: refused at the CHAIN statement before side effects
+--- status stops dialect MF run yes compiled yes java no
+--- not yet (java) not supported in Java: CHAIN is not executed yet
+identification division.
+program-id. M.
+data division.
+procedure division.
+display "a"
+chain "S".
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 r pic s9(9) comp-5.
+procedure division returning r.
+move 8 to r goback.
+end program S.
+--- out
+a
+--- told
+S gives back R with RETURNING, so it has to be called by another program
+
+=== calls-1853 ch-case-small: MF, CASE: PROGRAM-ID sub without quotation marks; CHAIN "sub" without a phrase finds sub by one reading
+--- status 0 dialect MF run yes compiled yes java no
+--- not yet (java) not supported in Java: CHAIN is not executed yet
+$set case
+program-id. M.
+data division.
+procedure division.
+chain "sub".
+end program M.
+program-id. sub.
+data division.
+procedure division.
+display "sub" goback.
+end program sub.
+--- out
+sub
+
+=== calls-1854 ch-fold-upper: MF, CASE FOLDCALLNAME"UPPER": PROGRAM-ID sub; CHAIN "sub" finds sub by the folded name
+--- status 0 dialect MF run yes compiled yes java no
+--- not yet (java) not supported in Java: CHAIN is not executed yet
+$set case foldcallname"UPPER"
+program-id. M.
+data division.
+procedure division.
+chain "sub".
+end program M.
+program-id. sub.
+data division.
+procedure division.
+display "sub" goback.
+end program sub.
+--- out
+sub
+
+=== calls-1855 ch-case-capitals: MF, CASE: PROGRAM-ID sub without quotation marks; CHAIN "SUB" without a phrase: the point UCA082, one reading lets the run go on
+--- status 0 dialect MF run yes compiled yes java no
+--- not yet (java) not supported in Java: CHAIN is not executed yet
+$set case
+program-id. M.
+data division.
+procedure division.
+chain "SUB".
+end program M.
+program-id. sub.
+data division.
+procedure division.
+display "sub" goback.
+end program sub.
+--- out
+sub
+
+=== calls-1856 ch-mapname: MF, CASE MAPNAME: PROGRAM-ID sub-1; CHAIN "sub-1" without a phrase finds it as CALL does (names sub01 and SUB01)
+--- status 0 dialect MF run yes compiled yes java no
+--- not yet (java) not supported in Java: CHAIN is not executed yet
+$set case mapname
+program-id. M.
+data division.
+procedure division.
+chain "sub-1".
+end program M.
+program-id. sub-1.
+data division.
+procedure division.
+display "sub-1" goback.
+end program sub-1.
+--- out
+sub-1
+
+=== calls-1857 ch-trunc: MF, CASE TRUNCCALLNAME"8": PROGRAM-ID abcdefghij; CHAIN "abcdefghij": refused before the run as a CALL of the cut name
+--- status stops dialect MF run yes compiled yes java yes
+$set case trunccallname"8"
+program-id. M.
+data division.
+procedure division.
+chain "abcdefghij".
+end program M.
+program-id. abcdefghij.
+data division.
+procedure division.
+display "s" goback.
+end program abcdefghij.
+--- out
+
+--- told
+CHAIN of abcdefgh, which is the name of abcdefghij cut to 8 characters
+
+=== calls-1858 ch-comp-overflow: CHAIN USING a number which does not fit the binary parameter of the target, with COMP without a value: in run the D1 MOVE applies the rule of the chaining program as a MOVE; compiled refuses any program with the directive, Java refuses CHAIN
+--- status stops dialect MF run yes compiled no java no
+--- not yet (compiled) with the directive COMP without a value
+--- not yet (java) not supported in Java: CHAIN is not executed yet
+$set comp
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x pic 9(4) value 9999.
+procedure division.
+chain "S" using x.
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 a pic s9(3) comp-5.
+procedure division using a.
+display a goback.
+end program S.
+--- out
+
+--- told
+not supported: a number which does not fit A, a binary item, with the directive COMP without a value of Micro Focus
+
+=== calls-1859 ch-unbounded: CHAIN USING a value for a target parameter with OCCURS UNBOUNDED: refused at the statement before side effects
+--- status stops dialect MF run yes compiled yes java no
+--- not yet (java) not supported in Java: CHAIN is not executed yet
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x pic x value "x".
+procedure division.
+chain "S" using x.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 i pic 9 value 1.
+linkage section.
+01 a.
+ 05 t pic x occurs 1 to unbounded depending on i.
+procedure division using a.
+goback.
+end program S.
+--- out
+
+--- told
+not supported: CHAIN cannot give a value to parameter A of S, whose kind and fixed length are not known (HRLHLHPDF620S007, HRLHLHPDF40F)
+
+=== calls-1860 ch-giving-header: CHAIN of a target whose header has plain GIVING: refused before the run as today, with GIVING alone and after USING
+--- status stops dialect MF run yes compiled yes java yes
+identification division.
+program-id. M.
+data division.
+procedure division.
+chain "S1".
+chain "S2".
+end program M.
+identification division.
+program-id. S1.
+data division.
+linkage section.
+01 a pic s9(4).
+procedure division giving a.
+goback.
+end program S1.
+identification division.
+program-id. S2.
+data division.
+linkage section.
+01 x pic s9(4).
+01 a pic s9(4).
+procedure division using x giving a.
+goback.
+end program S2.
+--- out
+
+--- told
+not supported: giving a
+
+=== calls-1861 ch-ebcdic-routine: MF CHARSET"EBCDIC": CHAIN of an item whose byte is both the letter j and the routine number X"91": refused at the statement with the CHAIN routine message and the EBCDIC letter sentence, ON EXCEPTION not taken
+--- status stops dialect MF run yes compiled yes java no
+--- not yet (java) not supported in Java: CHAIN is not executed yet
+$set charset"ebcdic"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 j pic x value x"91".
+procedure division.
+chain j on exception display "E" end-chain
+goback.
+end program M.
+--- out
+
+--- told
+not supported: CHAIN "X\"91\"", a routine of the Micro Focus library (prcblr, Object COBOL 4.1), which Cobaltite does not have. It is not known whether the system of the program has it, so ON EXCEPTION is not taken. A given program of that name takes its place. In an item with EBCDIC data the byte is also the letter j.
+
+=== calls-1862 ch-returning-item-other: CHAIN of a target with RETURNING named by a name in an item, the target in another source file: refused at the CHAIN statement before side effects
+--- status stops dialect MF run yes compiled yes java no
+--- not yet (java) not supported in Java: CHAIN is not executed yet
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic x value "S".
+procedure division.
+display "a"
+chain n.
+end program M.
+*>file s.cbl
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 r pic x(3).
+procedure division returning r.
+move "abc" to r goback.
+end program S.
+--- out
+a
+--- told
+S gives back R with RETURNING, so it has to be called by another program
+
+=== calls-1863 ch-by-value-target: CHAIN USING an identifier BY REFERENCE to a target parameter declared BY VALUE: refused at the CHAIN statement as a CALL would
+--- status stops dialect MF run yes compiled yes java no
+--- not yet (java) not supported in Java: CHAIN is not executed yet
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(3) value "abc".
+procedure division.
+display "a"
+chain "S" using x.
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 a pic x(3).
+procedure division using by value a.
+display a goback.
+end program S.
+--- out
+a
+--- told
+X is passed BY REFERENCE or BY CONTENT, but S has the parameter A BY VALUE
+
+=== calls-1864 ch-case-item: MF, CASE: PROGRAM-ID sub without quotation marks; CHAIN of an item whose value is "sub": the letters of the item are looked up at run as CALL would
+--- status 0 dialect MF run yes compiled yes java no
+--- not yet (java) not supported in Java: CHAIN is not executed yet
+$set case
+program-id. M.
+data division.
+working-storage section.
+01 n pic x(3) value "sub".
+procedure division.
+chain n.
+end program M.
+program-id. sub.
+data division.
+procedure division.
+display "sub" goback.
+end program sub.
+--- out
+sub

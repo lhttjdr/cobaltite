@@ -210,6 +210,21 @@ pub fn refused_routines(programs: &[Program]) -> Vec<RefusedRoutine> {
                 out.push(RefusedRoutine { program: i, position: b.end_position.clone(), name, text });
             }
         }
+        for b in &p.blocks {
+            let End::Chain { program: Operand::Text(bytes), .. } = &b.end else { continue };
+            let Ok(name) = p.called_name(bytes) else { continue };
+            if cobaltite_rules::libraries::what(p.library, &name).is_none() {
+                continue;
+            }
+            let is_dynamic = !p.calls_statically;
+            if can_find(programs, i, By::Chain, (&name, None), is_dynamic) {
+                continue;
+            }
+            let is_given = crate::programs::is_given(programs, &name);
+            if let Some(text) = cobaltite_rules::libraries::chain_refused(p.library, &name, is_given) {
+                out.push(RefusedRoutine { program: i, position: b.end_position.clone(), name, text });
+            }
+        }
     }
     out
 }

@@ -632,8 +632,56 @@ Not affected:
 
 | Dialect | Why | Message |
 | --- | --- | --- |
-| Micro Focus | The form is of Data General Interactive COBOL and needs the directive `DG` (HRLHLHDDGI01U914, HRCDRHCDIR2O). With `DG` it is `CHAIN`, which is not executed | `PROGRAM after CALL is syntax of Data General Interactive COBOL` |
+| Micro Focus | The form is of Data General Interactive COBOL and needs the directive `DG` (HRLHLHDDGI01U914, HRCDRHCDIR2O). With `DG` it is `CHAIN`: `CALL PROGRAM` is still refused in every dialect, and `CHAIN` itself executes in run and compiled programs for Micro Focus (see CHAIN); Java does not execute `CHAIN` yet | `PROGRAM after CALL is syntax of Data General Interactive COBOL` |
 | IBM | The format of `CALL` does not have the word (Enterprise COBOL 6.4 Language Reference, p. 318) | `the CALL statement does not have PROGRAM` |
 | GnuCOBOL | cobc 3.2 refuses it | `cobc 3.2 does not take PROGRAM after CALL` |
 
 Not affected: a mnemonic name of a call convention before the name of the program, as in `CALL C0 "SUB"`, and, with `REMOVE"PROGRAM"`, an item which is called `PROGRAM`.
+
+<a id="chain"></a>
+## CHAIN
+
+**Micro Focus executes `CHAIN` in `cobaltite run` and compiled programs.** It passes control to another program of the run as the main program of a new run unit, without return. Java refuses a program with `CHAIN` (`not supported in Java: CHAIN is not executed yet`); other dialects keep `not supported: chain …`. The statement is Micro Focus only.
+
+- **The target** is a literal or an alphanumeric item with the name of a separate `PROGRAM-ID`. A chain to the chaining program itself, to a program inside another, or to the name of an `ENTRY` point is refused (`HRLHLHPDF806`). A name in an item is looked up when the statement runs, with the rules of `CASE`, `FOLD-CALL-NAME`, `MAPNAME` and `TRUNCCALLNAME` as for `CALL`.
+- **`USING` moves the values (D1).** `CHAIN "S" USING X` moves the value of each identifier to the corresponding parameter of the header of `S` with the rules of a COBOL `MOVE` of the chaining program: conversion by picture and usage, truncation and padding. The pages disagree: `HRLHLHPDF806` says the operation moves the value, and `HRLHLHPDF804` shares storage `BY REFERENCE`; `HRLHLHPDF806`, the page of the statement, governs. The value goes into storage of the new run unit, not into that of the program which chained or of its caller, so a later call of that program does not change it.
+- **All programs are cancelled.** The chaining program and every program it called are cancelled (`HRLHLHPDF805`, `HRLHLHPDF806`): files are closed, `CBL_ALLOC_MEM` storage is freed, and data is at its first values when a program runs again. Unlike `CANCEL`, an active program is cancelled too.
+- **`EXIT PROGRAM` has no effect** in the new main program: it continues after it, and `GOBACK` or the end of the program ends the run with its `RETURN-CODE` or the item of `GOBACK GIVING`.
+- **`ON EXCEPTION` and `ON OVERFLOW`** run their phrase when no program has the name, and execution continues after `END-CHAIN`; nothing is cancelled then. Without the phrase the run stops with `CHAIN: there is no program NAME`. Every other refusal ends the run even with the phrase written.
+- **`PROCEDURE DIVISION CHAINING`** is equivalent to `USING` (`HRLHLHDPF602`) and is accepted only for Micro Focus (the rule `chain`).
+
+Not yet executed, refused before the run or at the statement: `USING` forms other than identifiers `BY REFERENCE` (BY CONTENT, BY VALUE, literals, `OMITTED`, `ADDRESS OF`, pointer items), a name in an item together with `USING`, a number of operands different from the parameters of the header, a target with `RETURNING`, `CHAIN` in a program for CICS, in a run with `EXTERNAL` records or files or `EXEC SQL`, in `cobaltite test`, and in a program inside another.
+
+The example displays `M ABC after` with `cobaltite run --dialect MF --format FREE chain.cbl`, and also as a compiled program:
+
+```cobol
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 X PIC X(5) VALUE "ABCDE".
+PROCEDURE DIVISION.
+DISPLAY "M " NO ADVANCING
+CHAIN "S" USING X
+DISPLAY "not run"
+END PROGRAM M.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. S.
+DATA DIVISION.
+LINKAGE SECTION.
+01 P PIC X(3).
+PROCEDURE DIVISION USING P.
+DISPLAY P NO ADVANCING
+EXIT PROGRAM.
+DISPLAY " after"
+GOBACK.
+END PROGRAM S.
+```
+
+Refusals, with the words which the run prints:
+
+- `CHAIN "M"` in program `M`: `not supported: CHAIN of M: the program which CHAIN passes control to can be any program except itself (HRLHLHPDF806)`.
+- `CHAIN "S" USING BY CONTENT X`: `not supported: CHAIN USING BY CONTENT is not yet executed: CHAIN USING takes identifiers BY REFERENCE here`.
+- `CHAIN N USING X`, where `N` is an item: `not supported: CHAIN of a name in an item with USING is not yet executed`.
+- a run with an `EXTERNAL` record or file: `not supported: CHAIN in a run with EXTERNAL data or files is not yet executed: HRLHLHPDF805 and HRLHLHPDF806 do not tell whether EXTERNAL data is kept and EXTERNAL files stay open`.
+- Java: `not supported in Java: CHAIN is not executed yet`.

@@ -22,6 +22,7 @@ mod bits;
 mod bitwise;
 mod booleans;
 mod calls;
+pub mod chains;
 mod conventions;
 mod cics;
 mod dli;
@@ -227,6 +228,8 @@ pub struct Program {
     /// For each of these, how many bytes it describes at most, with all records which redefine it and all occurrences of its tables. `None`:
     /// there is no most, as with OCCURS UNBOUNDED. See [`undefined::reach_behind`].
     pub parameter_sizes: Vec<Option<usize>>,
+    /// For each of these, the place which describes it, if it has a layout: what a CHAIN USING moves into.
+    pub parameter_places: Vec<Option<Place>>,
     /// For each name after USING of the header, which can be there twice: its parameter.
     pub takes: Takes,
     /// [MF] The parameters which only ENTRY statements name (HRLHLHPDF902). The first has the number after that of
@@ -982,6 +985,10 @@ pub enum End {
     /// Goes to `then` when the program comes back, and to `otherwise` if it
     /// cannot be called. Without that it is an error. `convention`: [MF] see [`returning_first`].
     Call { program: Operand, arguments: Vec<Argument>, returning: Option<Returning>, convention: Convention, then: BlockId, otherwise: Option<BlockId>, letters: Option<Box<CallLetters>> },
+    /// [MF] CHAIN: passes control to another program as the main program of a new run unit, without return. The values of
+    /// `arguments` are moved into the storage of the new run unit, and every program of the run is cancelled first. A target
+    /// which is not found goes to `otherwise` if it is there, and ends the run otherwise (HRLHLHPDF806).
+    Chain { program: Operand, arguments: Vec<Argument>, otherwise: Option<BlockId> },
     /// [MF] A reference to a function of the user ([`Unit::Function`], by its name): goes to `then` when the function comes back, whose
     /// returning item is `result`. An end of its own, as nothing of what a CALL can reach, as a library or a name in an item, is for it
     /// (HRLHLHCLANU045F004).

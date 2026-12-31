@@ -104,6 +104,7 @@ fn successors(end: &End) -> Option<Vec<BlockId>> {
         End::Declare { then, otherwise, .. } => vec![*then, *otherwise],
         End::StopSort { next, .. } => vec![*next],
         End::Call { then, otherwise, .. } => std::iter::once(*then).chain(*otherwise).collect(),
+        End::Chain { otherwise, .. } => otherwise.iter().copied().collect(),
         End::Cics { then, .. } | End::Dli { then, .. } | End::Activate { then, .. } => vec![*then],
         End::Leave { or, .. } => or.iter().copied().collect(),
         End::Stop { .. } => Vec::new(),
