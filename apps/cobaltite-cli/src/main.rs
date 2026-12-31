@@ -110,8 +110,8 @@ Commands:
                                    all this comes from a file, and what
                                    EXEC SQL gives. The rules are
                                    those of --dialect, which can be IBM, MF, GC,
-                                   ISO:1985 for the standard, or RM, of which
-                                   only some rules are known,
+                                   ISO:1985 for the standard, or RM, HITACHI or
+                                   HITACHI64, of which only some rules are known,
                                    except that characters are not EBCDIC.
                                    Whatever is not supported is reported, and
                                    nothing is executed then. Gives the

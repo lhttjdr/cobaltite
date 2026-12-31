@@ -196,9 +196,11 @@ fn shown(o: &Output) -> String {
 fn fits(case: &Case, o: &Output) -> bool {
     let out = String::from_utf8_lossy(&o.stdout).replace("\r\n", "\n");
     let is_out = out.trim_end_matches('\n') == case.out.as_deref().unwrap_or("");
+    // Without the folder of the program, whose name has a number which the words of a case can be a part of, as "048".
+    let errors: String = String::from_utf8_lossy(&o.stderr).lines().map(|l| format!("{}\n", l.find("m.cbl:").map_or(l, |at| &l[at..]))).collect();
     let is_told = match &case.told {
         // A crash is no refusal: it has no status of its own.
-        Some(told) => o.status.code().is_some_and(|c| c != 0) && String::from_utf8_lossy(&o.stderr).contains(told.as_str()),
+        Some(told) => o.status.code().is_some_and(|c| c != 0) && errors.contains(told.as_str()),
         None => o.status.success(),
     };
     let is_told = is_told && case.warned.as_ref().is_none_or(|w| String::from_utf8_lossy(&o.stderr).matches(w.as_str()).count() == 1);

@@ -160,6 +160,7 @@
 | `check.data.currency-case` | 大文字小文字だけが違う 2 つの通貨記号 |
 | `check.data.bwz-star` | NOBWZSTAR での、PICTURE に * がある項目の BLANK WHEN ZERO |
 | `check.data.blank-when-zero` | 集団項目（Micro Focus の画面の集団項目を除く）の BLANK WHEN ZERO、または USAGE DISPLAY の符号なし数字項目でも数字編集項目でもない項目の BLANK WHEN ZERO |
+| `check.data.justified` | 外部浮動小数点項目の JUSTIFIED |
 | `check.data.external-name` | 一つのプログラムの二つの EXTERNAL の記述が同じ外部名を持つ |
 | `check.types.typedef-level` | レベル 01 でも 77 でもない項目の TYPEDEF |
 | `check.types.typedef-filler` | 名前のない TYPEDEF |

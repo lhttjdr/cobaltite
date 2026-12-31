@@ -5,6 +5,8 @@
 use std::path::PathBuf;
 use std::process::{Command, Output};
 
+mod native;
+
 const PAGES: [(&str, &str); 3] = [
     ("english", include_str!("../../../docs/using/calls.md")),
     ("chinese", include_str!("../../../docs/zh/using/calls.md")),
@@ -89,10 +91,22 @@ fn the_example_of_the_page() {
     std::fs::write(dir.join("chain.cbl"), &examples[0]).unwrap();
     let run = cobaltite(&["run", "--dialect", "MF", "--format", "FREE", "chain.cbl"], &dir);
     assert_eq!((run.status.code(), String::from_utf8_lossy(&run.stdout).replace("\r\n", "\n")), (Some(0), "M ABC after\n".into()), "{}", String::from_utf8_lossy(&run.stderr));
-    let made = cobaltite(&["compile", "--dialect", "MF", "--format", "FREE", "chain.cbl", "-o", "program"], &dir);
-    assert!(made.status.success(), "{}", String::from_utf8_lossy(&made.stderr));
-    let compiled = Command::new(dir.join("program")).current_dir(&dir).output().unwrap();
-    assert_eq!((compiled.status.code(), String::from_utf8_lossy(&compiled.stdout).replace("\r\n", "\n")), (Some(0), "M ABC after\n".into()), "{}", String::from_utf8_lossy(&compiled.stderr));
+    // Builds the runtime of compiled programs, which `cargo test` does not.
+    let options = native::options();
+    if let Err(why) = options {
+        eprintln!("Skipped: compiled programs: {why}.");
+    }
+    let compile = |source: &str, program: &str| {
+        let mut args = vec!["compile", "--dialect", "MF", "--format", "FREE"];
+        args.extend(options.ok()?.iter().map(String::as_str));
+        args.extend([source, "-o", program]);
+        Some(cobaltite(&args, &dir))
+    };
+    if let Some(made) = compile("chain.cbl", "program") {
+        assert!(made.status.success(), "{}", String::from_utf8_lossy(&made.stderr));
+        let compiled = Command::new(dir.join("program")).current_dir(&dir).output().unwrap();
+        assert_eq!((compiled.status.code(), String::from_utf8_lossy(&compiled.stdout).replace("\r\n", "\n")), (Some(0), "M ABC after\n".into()), "{}", String::from_utf8_lossy(&compiled.stderr));
+    }
     for q in &QUOTED {
         std::fs::write(dir.join("q.cbl"), q.source).unwrap();
         if matches!(q.kind, Refusal::Java) {
@@ -104,7 +118,7 @@ fn the_example_of_the_page() {
         }
         let run = cobaltite(&["run", "--dialect", "MF", "--format", "FREE", "q.cbl"], &dir);
         assert!(failed_with(&run, q.message), "run: {} {}", String::from_utf8_lossy(&run.stdout), String::from_utf8_lossy(&run.stderr));
-        let made = cobaltite(&["compile", "--dialect", "MF", "--format", "FREE", "q.cbl", "-o", "qprog"], &dir);
+        let Some(made) = compile("q.cbl", "qprog") else { continue };
         match q.kind {
             Refusal::Lowering => assert!(failed_with(&made, q.message), "compile: {}", String::from_utf8_lossy(&made.stderr)),
             Refusal::Stops => {

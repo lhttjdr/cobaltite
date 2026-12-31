@@ -982,7 +982,7 @@ platform = 'unix'
 --- out
 8
 --- items
-T=?
+T=8
 === THR-033c LENGTH OF a THREAD-POINTER item without a platform (ours: THREAD-POINTER is as long as an address, as mtwrit of Server Express 4.0 SP2 passes it BY VALUE to CBL_THREAD_IDDATA_GET HRCLRHCALL4N (ED 7.0 en); HRLHLHPDF40Q (ED 2.1 en))
 --- options --rules ../plain.toml
 --- status stops run no compiled no java no check no graph yes
