@@ -19,7 +19,9 @@ echo "$*" >> "$FAKE/asked"
 case $1 in
   start|restart) echo on > "$FAKE/run.$2"
     suffix=${2#pm}; suffix=${suffix%-server}; pm=$HOME/.cobaltite$suffix/pm
-    case $2 in pm*-server) if grep -q new "$pm/bin/pm-server"; then mv "$pm/pm.db" "$pm/pm-steps.db"; "$FAKE/bin/fill" "$pm/pm.db" new $(cat "$FAKE/filled" 2>/dev/null || echo 3); fi ;; esac
+    case $2 in pm*-server) if grep -q new "$pm/bin/pm-server" && ! grep -aqs "made by new" "$pm/pm.db"; then mv "$pm/pm.db" "$pm/pm-steps.db"; "$FAKE/bin/fill" "$pm/pm.db" "made by new" $(cat "$FAKE/filled" 2>/dev/null || echo 3); fi ;; esac
+    # An old program refuses the database of a new one.
+    case $2 in pm*-server) if ! grep -q new "$pm/bin/pm-server" && grep -aqs "made by new" "$pm/pm.db"; then echo off > "$FAKE/run.$2"; fi ;; esac
     if [ -e "$FAKE/kill" ] && [ "$1" = start ]; then how=$(cat "$FAKE/kill"); rm "$FAKE/kill"; kill $how $PPID; fi
     if [ -e "$FAKE/fills" ]; then mv "$FAKE/fills" "$FAKE/full"; fi ;;
   stop) echo off > "$FAKE/run.$2" ;;
@@ -35,13 +37,15 @@ exec /bin/$(basename "$0") "$@"
 """
 MISE = r"""#!/bin/sh
 mkdir -p "$CARGO_TARGET_DIR/release"
-for p in pm pm-server; do printf '#!/bin/sh\necho %s 1\n%s' $p "$(cat "$FAKE/more" 2>/dev/null)" > "$CARGO_TARGET_DIR/release/$p"; chmod +x "$CARGO_TARGET_DIR/release/$p"; done
+# pm says whether the server answers.
+echo '[ "$1" = --version ] || [ $# = 0 ] || grep -qs on "$FAKE/run.pm$PM_SUFFIX-server"' > "$FAKE/asks"
+for p in pm pm-server; do printf '#!/bin/sh\necho %s 1\n%s\n%s\n' $p "$(cat "$FAKE/more" 2>/dev/null)" "$([ $p = pm-server ] || cat "$FAKE/asks")" > "$CARGO_TARGET_DIR/release/$p"; chmod +x "$CARGO_TARGET_DIR/release/$p"; done
 """
 # <database> <whose> <issues>
 FILL = f"""#!{sys.executable}
 import sqlite3, sys
 database = sqlite3.connect(sys.argv[1])
-database.executescript("CREATE TABLE item (id TEXT, title TEXT); CREATE TABLE setting (name TEXT, version INTEGER, text TEXT)")
+database.executescript("CREATE TABLE item (id TEXT, title TEXT); CREATE TABLE setting (name TEXT, version INTEGER, text TEXT); CREATE TABLE change (at INTEGER, user TEXT)")
 rows = [f"T{{n:04}}" for n in range(int(sys.argv[3]))] + ["T0001-1", "T0001.2", "B001"]
 database.executemany("INSERT INTO item VALUES (?, ?)", [(i, sys.argv[2]) for i in rows])
 database.commit()
@@ -154,7 +158,7 @@ class Ways(unittest.TestCase):
         code, said, asked = self.goes_over("# new\n")
         self.assertEqual(code, 0, said)
         self.assertEqual(asked, ["stop pm-server", "daemon-reload", "start pm-server", "restart pm-pool-report"])
-        self.assertEqual((self.whose(self.database), self.whose(self.pool / "pm/pm-steps.db")), ("new", "old"))
+        self.assertEqual((self.whose(self.database), self.whose(self.pool / "pm/pm-steps.db")), ("made by new", "old"))
         self.assertIn("pm hello pm", said)
         self.assertEqual(self.whose(self.pool / "pm/before-install/databases/pm.db"), "old")
         self.assertTrue((self.pool / "pm/usage").is_dir(), "usage.py ran")
@@ -231,7 +235,7 @@ class Ways(unittest.TestCase):
         self.in_use()
         self.fill(self.pool / "pm/pm.db", "old")
         self.env["PM_INSTALL_WAIT"] = "1"
-        for more, whose in (("# new\nexit 3\n", "old"), ("# new\n", "new")):
+        for more, whose in (("# new\nexit 3\n", "old"), ("# new\n", "made by new")):
             with self.subTest(whose):
                 (self.top / "more").write_text(more)
                 words = f"set -o pipefail; '{HERE / 'install.sh'}' 2>&1 | grep -m1 'installed in'; echo ${{PIPESTATUS[0]}}"
@@ -241,32 +245,132 @@ class Ways(unittest.TestCase):
                 self.assertFalse((self.pool / "pm/before-install/going").exists())
                 self.assertIn("pm-server", self.running())
 
-    def test_killed_outright_the_next_one_repairs_it(self):
+    def enter(self, words, at=None):
+        """Somebody writes into the database which is in use."""
+        database = sqlite3.connect(self.pool / "pm/pm.db")
+        database.execute("INSERT INTO item VALUES ('B900', ?)", (words,))
+        database.execute("INSERT INTO change VALUES (?, 'human')", (int(at or time.time() + 2),))
+        database.commit()
+        database.close()
+
+    def has(self, words):
+        database = sqlite3.connect(f"file:{self.pool / 'pm/pm.db'}?mode=ro", uri=True)
+        self.addCleanup(database.close)
+        return database.execute("SELECT count(*) FROM item WHERE title = ?", (words,)).fetchone()[0] == 1
+
+    ALL = ["pm-compare.timer", "pm-pool-report", "pm-server"]
+
+    def killed_while_it_waits(self, more="# new\n"):
         self.in_use()
-        self.database = self.pool / "pm/pm.db"
-        self.fill(self.database, "old")
-        (self.top / "more").write_text("# new\n")
+        self.fill(self.pool / "pm/pm.db", "old")
+        (self.top / "more").write_text(more)
         (self.top / "kill").write_text("-9")
         self.env["PM_INSTALL_WAIT"] = "1"
         self.assertEqual(self.script("install.sh")[0], -9)
-        self.assertEqual(self.whose(self.database), "new")
-        # The next one is no better: what is there in the end is the one of before all this.
-        (self.top / "more").write_text("# new\nexit 3\n")
-        code, said = self.script("install.sh")
-        self.assertEqual(code, 1, said)
-        self.assertIn("the last install.sh was killed on its way", said)
-        self.assertEqual((self.whose(self.database), self.running()), ("old", ["pm-compare.timer", "pm-pool-report", "pm-server"]))
-        self.assertNotIn("new", (self.pool / "pm/bin/pm").read_text())
-        # Killed after the stop, before the new one is there.
-        subprocess.run([self.top / "bin/systemctl", "--user", "stop", "pm-server"], env=self.env, check=True)
-        before = self.pool / "pm/before-install"
-        shutil.rmtree(before)
-        before.mkdir()
-        (before / "going").touch()
-        (self.top / "more").write_text("# new\n")
+        self.assertEqual(self.whose(self.pool / "pm/pm.db"), "made by new")
+
+    def test_killed_while_it_waits_a_server_in_use_stays(self):
+        self.killed_while_it_waits()
+        self.enter("entered since")
         code, said = self.script("install.sh")
         self.assertEqual(code, 0, said)
-        self.assertEqual((self.whose(self.database), self.running()), ("new", ["pm-compare.timer", "pm-pool-report", "pm-server"]))
+        self.assertIn("it stays, and nothing is put back", said)
+        self.assertEqual((self.has("entered since"), self.running()), (True, self.ALL))
+        self.assertFalse((self.pool / "pm/before-install/going").exists())
+
+    def test_killed_and_not_running_it_is_started_and_stays(self):
+        self.killed_while_it_waits()
+        self.enter("entered since")
+        (self.top / "run.pm-server").write_text("off\n")
+        code, said = self.script("install.sh")
+        self.assertEqual((code, self.has("entered since"), self.running()), (0, True, self.ALL), said)
+
+    def test_killed_and_it_does_not_answer(self):
+        # Nobody has entered anything: the one of before is put back.
+        self.killed_while_it_waits("# new\nexit 3\n")
+        code, said = self.script("install.sh")
+        self.assertEqual(code, 1, said)
+        self.assertIn("first what was there before is put back", said)
+        self.assertEqual((self.whose(self.pool / "pm/pm.db"), self.running()), ("old", self.ALL))
+
+    def test_killed_and_it_does_not_answer_with_something_entered(self):
+        self.killed_while_it_waits("# new\nexit 3\n")
+        self.enter("entered since")
+        code, said = self.script("install.sh")
+        self.assertEqual(code, 1, said)
+        self.assertIn("PM_PUT_BACK=yes", said)
+        self.assertTrue(self.has("entered since"))
+        self.assertEqual(self.script("install.sh")[0], 1, "it asks again")
+        self.assertTrue(self.has("entered since"))
+        self.env["PM_PUT_BACK"] = "yes"
+        self.script("install.sh")
+        self.assertEqual((self.whose(self.pool / "pm/pm.db"), self.running()), ("old", self.ALL))
+
+    def test_a_kill_at_each_step_loses_nothing(self):
+        """Killed before the n-th program which it calls, for each n: the next one ends well, and what was entered in between is there."""
+        for name in ("cp", "mv", "mkdir", "touch", "install", "rm", "chmod", "stat", "systemctl", "flock", "du", "df"):
+            path = self.top / "bin" / name
+            own = path.exists() and name == "systemctl"
+            if own:
+                path.rename(path.with_suffix(".own"))
+            real = path.with_suffix(".own") if own else shutil.which(name, path="/usr/bin:/bin")
+            path.write_text(f"""#!/bin/sh
+if [ -e "$FAKE/step" ]; then
+  n=$(($(cat "$FAKE/step") - 1)); echo $n > "$FAKE/step"
+  if [ $n = 0 ]; then rm "$FAKE/step"; echo "{name} $*" > "$FAKE/killed"; kill -9 "$(cat "$FAKE/pid")"; exit 1; fi
+fi
+exec {real} "$@"
+""")
+            path.chmod(0o755)
+        self.env["PM_INSTALL_WAIT"] = "1"
+        self.in_use()
+        self.end_all()
+        self.fill(self.pool / "pm/pm.db", "old")
+        was = Path(tempfile.mkdtemp(dir=self.top.parent))
+        self.addCleanup(shutil.rmtree, was)
+        shutil.copytree(self.top, was / "home", symlinks=True)
+
+        def killed(n, more):
+            """What it was about to do; None: it came to its end."""
+            shutil.rmtree(self.top)
+            shutil.copytree(was / "home", self.top, symlinks=True)
+            (self.top / "more").write_text(more)
+            (self.top / "step").write_text(str(n))
+            script = f"echo $$ > '{self.top}/pid'; exec bash '{HERE / 'install.sh'}'"
+            subprocess.run(["bash", "-c", script], env=self.env, capture_output=True, timeout=60)
+            at = self.top / "killed"
+            (self.top / "step").unlink(missing_ok=True)
+            return at.read_text().replace(str(self.top), "~").strip() if at.exists() else None
+
+        # Before it marks its way nothing is another than before. The way of a good version is the same up to its start.
+        steps, first, begun = [], None, None
+        for more in ("# new\nexit 3\n", "# new\n"):
+            n = begun or 1
+            while at := killed(n, more):
+                marked = (self.pool / "pm/before-install/going").exists() or bool(first)
+                first = first or marked and n
+                if "start pm-server" in at and not begun:
+                    begun = n
+                n += 1
+                if not marked:
+                    continue
+                steps.append(at)
+                with self.subTest(more=more, step=n - 1, killed_before=at):
+                    answers = subprocess.run([self.pool / "pm/bin/pm", "wake"], env=self.env, capture_output=True).returncode == 0
+                    if answers:
+                        self.enter("entered since")
+                    # The next version is a good one.
+                    (self.top / "more").write_text("# new\n")
+                    code, said = self.script("install.sh")
+                    self.assertEqual((code, self.running()), (0, self.ALL), said)
+                    self.assertEqual(self.whose(self.pool / "pm/pm.db"), "made by new")
+                    if answers:
+                        kept = [self.pool / "pm" / d for d in ("pm.db", "pm-steps.db")]
+                        self.assertTrue(any(b"entered since" in d.read_bytes() for d in kept if d.exists()), said)
+        self.assertGreater(len(steps), 35, steps)
+        words = " ".join(steps)
+        for step in ("stop pm-server", "start pm-server", "databases.new", "daemon-reload", "failed-install", "databases.back", "going"):
+            self.assertIn(step, words)
 
     def test_without_an_answer_of_systemd_nothing_is_replaced(self):
         self.in_use()
@@ -358,7 +462,7 @@ class Ways(unittest.TestCase):
         self.assertIn(f"COBALTITE_HOME={own}\n", (units / "pm-try-pool-report.service").read_text())
         subprocess.run([self.top / "bin/systemctl", "--user", "enable", "--now", "pm-try-server", "pm-try-pool-report"], env=self.env, check=True)
         self.fill(own / "pm/pm.db", "old")
-        for more, code, whose in (("# new\nexit 3\n", 1, "old"), ("# new\n", 0, "new")):
+        for more, code, whose in (("# new\nexit 3\n", 1, "old"), ("# new\n", 0, "made by new")):
             (self.top / "more").write_text(more)
             (self.top / "asked").unlink()
             done, said = self.script("install.sh")

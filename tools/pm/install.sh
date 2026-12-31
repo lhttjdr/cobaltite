@@ -4,7 +4,10 @@
 # The first time it starts nothing; the last lines say how. Where pm-server runs, it goes over to the new one, in this order: the token
 # counts, the server, and when that answers the reporter of the machines, whose words an old server refuses. When the new server does
 # not answer within a minute, or answers without the issues of before, or when this script is ended in the middle, programs, units and
-# databases are put back and the old one is started; it ends with 1. After a `kill -9` the next start of this script does that first.
+# databases are put back and the old one is started; it ends with 1.
+# After a `kill -9` or a loss of power the next start of this script looks first what became of it: a new server which answers with all
+# issues is in use, and stays; else what was there before is put back. When it does not answer and somebody has entered something since, it
+# asks: PM_PUT_BACK=yes install.sh puts back all the same, and what was entered stands in failed-install.
 # What it takes the place of stays in ~/.cobaltite/pm/before-install until the next time.
 #
 # PM_SUFFIX=-try PM_PORT=8798 install.sh: the same as a rehearsal beside the service in use: the units pm-try-server and
@@ -124,9 +127,27 @@ space() { # is there room for the copies and for what the new one makes?
   free=$(($(df --output=avail -k "$home" | tail -1) / 1024))
   [ "$free" -ge "$need" ] || { echo "install: $free MB are free on the disk of $home, and it needs $need. Nothing was changed." >&2; return 1; }
 }
+entered() { # was anything entered into the database since the copy, not by the service itself?
+  python3 -I - "$home/pm.db" "$(stat -c %Y "$before/databases")" <<'PY'
+import sqlite3, sys
+sql = "SELECT count(*) FROM change WHERE at > ? AND user NOT IN ('server', 'pool')"
+sys.exit(sqlite3.connect(f"file:{sys.argv[1]}?mode=ro", uri=True).execute(sql, [int(sys.argv[2])]).fetchone()[0] == 0)
+PY
+}
 if [ -e "$before/going" ]; then
-  echo "install: the last install.sh was killed on its way: first what was there before is put back" >&2
-  (set +e; restore) || { echo "install: the one of before does not answer: look at it by hand; what is not back yet is in $before" >&2; exit 1; }
+  echo "install: the last install.sh was killed on its way" >&2
+  # With a whole copy the new one may have been started, and be in use since.
+  if [ -d "$before/databases" ] && { is_up "$server" || systemctl --user start "$server"; } && answers && filled; then
+    rm "$before/going"
+    echo "install: the server answers and has all issues: it stays, and nothing is put back" >&2
+    if is_up "$reporter"; then systemctl --user restart "$reporter"; fi
+  elif [ -d "$before/databases" ] && [ "${PM_PUT_BACK:-}" != yes ] && entered 2> /dev/null; then
+    echo "install: its new version does not answer, and something was entered since. Look at journalctl --user -u $server; PM_PUT_BACK=yes $0 puts back what was there before (then what was entered stands only in $home/failed-install). Nothing was done." >&2
+    exit 1
+  else
+    echo "install: first what was there before is put back" >&2
+    (set +e; restore) || { echo "install: the one of before does not answer: look at it by hand; what is not back yet is in $before" >&2; exit 1; }
+  fi
 fi
 (cd "$here" && CARGO_TARGET_DIR=$target nice -n 10 mise exec -- cargo build --locked --release -j 2 -p pm-server -p pm-cli) 9>&-
 # All that can go wrong with them goes wrong here, before anything is replaced.
