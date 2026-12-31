@@ -366,7 +366,9 @@ pub(crate) fn is_through(tx: &Tx<'_>, issue: &str) -> Result<bool> {
         FROM item WHERE parent = ?1 AND kind = 'task'";
     let tasks = tx.query(sql, &[&issue])?.pop().unwrap_or_default();
     let number = |name: &str| tasks[name].as_i64().unwrap_or(0);
-    if number("done") == 0 || number("over") < number("n") {
+    let by_tasks = number("done") > 0 && number("over") == number("n");
+    // The word of the PM counts where no pass is on record (11.1).
+    if !by_tasks && !through_by_the_word(tx, issue)? {
         return Ok(false);
     }
     if crate::workflow::Workflows::of(tx.connection())?.done_before_push {
@@ -374,6 +376,12 @@ pub(crate) fn is_through(tx: &Tx<'_>, issue: &str) -> Result<bool> {
     }
     let place = crate::work::Place::of_owner(tx, issue)?;
     Ok(place.template.finish == crate::templates::Finish::Direct)
+}
+
+fn through_by_the_word(tx: &Tx<'_>, issue: &str) -> Result<bool> {
+    let sql = "SELECT 1 AS x FROM item i WHERE i.id = ?1 AND i.state = 'merge-queue' AND NOT EXISTS
+        (SELECT 1 FROM review r JOIN item t ON t.id = r.item WHERE t.parent = i.id AND r.kind = 'task' AND r.verdict = 'pass')";
+    Ok(!tx.query(sql, &[&issue])?.is_empty())
 }
 
 /// Taken out of a delivery with its red, and not joined again: it waits for its repair, whatever its tasks say.

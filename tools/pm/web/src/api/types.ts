@@ -370,6 +370,10 @@ counts: boolean,
  */
 confirm: Array<Named>, 
 /**
+ * To be read before it is done; nothing hangs on it.
+ */
+hint: string | null, 
+/**
  * `mirror`: nothing is changed here yet. Null: it can be done.
  */
 refused: Need | null, };

@@ -45,6 +45,34 @@ pub const SPRINT: &str = include_str!("../../../templates/sprint.toml");
 pub const WORKFLOW: &str = include_str!("../../../workflow.toml");
 pub const ROLES: &str = include_str!("../../../roles.toml");
 
+/// `workflow.toml` with 待测 between 进行中 and 评审中, which only the workflow knows: for a row it is `doing`.
+pub fn with_to_test() -> String {
+    let state =
+        "[[state]]\nid = \"totest\"\nlabel = \"待测\"\ncategory = \"doing\"\ncolumn = \"待测\"\n\n";
+    let at = WORKFLOW.find("[[state]]\nid = \"review\"").unwrap();
+    let mut text = format!("{}{state}{}", &WORKFLOW[..at], &WORKFLOW[at..]);
+    let flow = text.find("name = \"default\"").unwrap();
+    let states = flow + text[flow..].find("states = [").unwrap() + "states = [".len();
+    text.insert_str(states, "\"totest\", ");
+    let way = |id: &str, label: &str, from: &str, to: &str, needs: &str| {
+        format!(
+            "[[workflow.transition]]\nid = \"{id}\"\nlabel = \"{label}\"\nfrom = [\"{from}\"]\nto = \"{to}\"\nroles = [\"human\", \"authors\"]\nneeds = [{needs}]\n\n"
+        )
+    };
+    let ways = way("built", "可以测了", "doing", "totest", "\"own\"")
+        + &way(
+            "tested",
+            "测完送审",
+            "totest",
+            "review",
+            "\"own\", \"summary\"",
+        )
+        + &way("back", "接着做", "totest", "doing", "\"own\"");
+    let first = flow + text[flow..].find("[[workflow.transition]]").unwrap();
+    text.insert_str(first, &ways);
+    text
+}
+
 pub struct Test {
     pub store: Store,
     pub path: PathBuf,
@@ -277,6 +305,17 @@ impl Test {
         self.done(&user, start(task));
         self.done(&user, submit(task));
         user
+    }
+
+    /// Those which the workflow names kinds of.
+    pub fn all_types(&mut self) {
+        for text in [
+            OPS,
+            include_str!("../../../templates/audit.toml"),
+            include_str!("../../../templates/tool.toml"),
+        ] {
+            self.done("server", Request::LoadTemplate { text: text.into() });
+        }
     }
 
     /// Dispatches the review of a task and passes it; gives the reviewer.

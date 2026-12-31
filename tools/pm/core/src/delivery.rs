@@ -395,26 +395,13 @@ fn plan_is_over(tx: &mut Tx<'_>, id: &str) -> Result<()> {
     Ok(())
 }
 
-/// `user`: who pushed.
 /// What was cut from the issues of a delivery, at any depth.
 #[derive(Default)]
 pub(crate) struct Parts {
     /// 完成, 未推送 and in no delivery: pushed with their parent.
     pub along: Vec<String>,
-    /// Not 完成: they stop the push.
-    open: Vec<String>,
-}
-
-impl Parts {
-    pub fn refusal(&self, delivery: &str) -> Option<Refusal> {
-        let words = self.open.join("、");
-        (!self.open.is_empty()).then(|| {
-            Refusal::new(
-                Code::OpenParts,
-                format!("{delivery} 还不能推送：拆分出的 {words} 还没有完成。"),
-            )
-        })
-    }
+    /// Not 完成: issues of their own, which stop nothing.
+    pub open: Vec<String>,
 }
 
 pub(crate) fn parts_of(tx: &Tx<'_>, delivery: &str) -> Result<Parts> {
@@ -457,6 +444,7 @@ fn put_along(tx: &mut Tx<'_>, delivery: &str, part: &str) -> Result<()> {
     Ok(())
 }
 
+/// `user`: who pushed.
 pub(crate) fn push(
     tx: &mut Tx<'_>,
     id: &str,
@@ -495,9 +483,6 @@ pub(crate) fn push(
         );
     }
     let parts = parts_of(tx, id)?;
-    if let Some(refusal) = parts.refusal(id) {
-        return Err(refusal);
-    }
     confirm(tx, id, &place.template.confirm, confirmed)?;
     not_empty("commit", commit)?;
     tx.set_item(

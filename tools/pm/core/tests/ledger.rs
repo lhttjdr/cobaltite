@@ -1664,6 +1664,12 @@ fn work_of_every_kind(test: &mut Test) {
         .unwrap()
         .to_owned();
     test.done(&coder, start(&task));
+    // In a state which only the workflow knows.
+    test.all_types();
+    let text = with_to_test();
+    test.done("server", Request::LoadWorkflow { text });
+    let by = from(json!({ "transition": "built" }));
+    test.done(&coder, Request::Move { task, by });
     assert!([designer, author].iter().all(|u| !u.is_empty()));
 }
 
@@ -2452,4 +2458,54 @@ impl Test {
             },
         );
     }
+}
+
+/// What the user does on the board stands in `gates.tsv` as what an agent does with its verbs.
+#[test]
+fn a_move_on_the_board_stands_in_the_files() {
+    let ledger = Ledger::new();
+    let mut test = ledger.switched();
+    std::fs::write(ledger.path().join("selfcheck/T0101-code.tsv"), "").unwrap();
+    // It waited for this one.
+    test.done(
+        "human",
+        state("T0102", IssueState::Dropped, Some("not needed")),
+    );
+    let role = "runtime-engineer".to_owned();
+    let user = test.done("human", Request::NewUser { role }).id;
+    let step = |task: &str, by: serde_json::Value| Request::Move {
+        task: task.into(),
+        by: from(by),
+    };
+    for by in [
+        json!({ "transition": "start", "user": user }),
+        json!({ "transition": "submit", "what": "all rows" }),
+        json!({ "transition": "return", "why": "row 3" }),
+        json!({ "transition": "submit", "what": "row 3 too" }),
+        json!({ "transition": "pass" }),
+        json!({ "transition": "reopen", "why": "a page" }),
+    ] {
+        test.done("human", step("T0101-3", by));
+    }
+    let left_out = json!({ "transition": "leave_out", "why": "by hand" });
+    test.done("human", step("T0101-4", left_out));
+    test.store.export().unwrap();
+    let file = ledger.read("gates.tsv");
+    let new: Vec<_> = file.strip_prefix(GATES).unwrap().lines().collect();
+    let words: Vec<_> = new
+        .iter()
+        .map(|l| l.split_once("\tT0101\t").unwrap().1.replace(&user, "x"))
+        .collect();
+    assert_eq!(
+        words,
+        [
+            "submit\tcode\tx\tall rows\t",
+            "return\tcode\thuman\trow 3\t",
+            "submit\tcode\tx\trow 3 too\t",
+            "pass\tcode\thuman\t\t",
+            // Only a return of the last gate opens a passed one, by gate.py.
+            "return\tunit\thuman\topened again: a page\tcode",
+            "pass\tunit\thuman\tleft out: by hand\t",
+        ]
+    );
 }

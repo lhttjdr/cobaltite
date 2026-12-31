@@ -4,7 +4,7 @@
 //! issues and tasks, with the states of `workflow.toml`, is worked out here. What the files do not say is a notice, never a guess.
 
 use crate::agents::{Agents, AtWork};
-use crate::change::shown;
+use crate::change::{shown, state_of};
 use crate::facts::{Facts, is_being_joined, of_the_pm, told};
 use crate::names::{owner_of, parts_of};
 use crate::points;
@@ -294,7 +294,7 @@ impl<'r> Desk<'r> {
         let lines = self.lines()?;
         let mut steps: HashMap<String, Vec<Fields>> = HashMap::new();
         for row in self.rows(
-            "SELECT i.id, i.version, i.state, i.parent, s.key, s.skipped_reason FROM item i JOIN task s ON s.item = i.id ORDER BY i.position",
+            "SELECT i.id, i.version, i.state, i.field_versions, i.parent, s.key, s.skipped_reason, s.workflow_state FROM item i JOIN task s ON s.item = i.id ORDER BY i.position",
             &[],
         )? {
             let owner = text(&row, "parent").to_owned();
@@ -486,6 +486,13 @@ impl<'r> Desk<'r> {
             }
             _ => (&flow.start, None, Source::None),
         };
+        let exact = state_of(flow, step);
+        let (state, since) = if word(step, "workflow_state").as_deref() == Some(exact) {
+            let since = set_at(self.reader.connection(), step, "workflow_state");
+            (exact, since.ok())
+        } else {
+            (state.as_str(), since)
+        };
         if let Some(why) = word(step, "skipped_reason") {
             whole.left_out.insert(id.to_owned(), why);
         }
@@ -494,7 +501,7 @@ impl<'r> Desk<'r> {
             id: id.to_owned(),
             version: number(step, "version"),
             kind: named(key, label),
-            state: state.clone(),
+            state: state.to_owned(),
             category: self.category(state),
             since: since.filter(|at| *at > 0),
             returned: mine.iter().filter(|l| l.verb == "return").count() as i64,
@@ -520,7 +527,7 @@ impl<'r> Desk<'r> {
     /// The PM says that it waits for the merge, and `gates.tsv` has no pass of it at all: it went another way, with the work of
     /// another issue or as a tool. The word of the PM counts, and is told.
     fn by_the_word(&self, whole: &mut Whole, own: &[Line]) {
-        if !self.mirror || whole.file != "merge-queue" || own.iter().any(|l| l.verb == "pass") {
+        if whole.file != "merge-queue" || own.iter().any(|l| l.verb == "pass") {
             return;
         }
         for task in whole.tasks.iter_mut().filter(|t| is_open(t)) {
@@ -765,7 +772,7 @@ impl<'r> Desk<'r> {
             if !wanted(id, state == "open" || pushed.is_some_and(|at| at > since)) {
                 continue;
             }
-            let steps = self.rows("SELECT i.id, i.version, i.state, s.key, s.skipped_reason FROM item i JOIN task s ON s.item = i.id WHERE i.parent = ?1 ORDER BY i.position", &[&id])?;
+            let steps = self.rows("SELECT i.id, i.version, i.state, i.field_versions, s.key, s.skipped_reason, s.workflow_state FROM item i JOIN task s ON s.item = i.id WHERE i.parent = ?1 ORDER BY i.position", &[&id])?;
             let own = lines.get(id).map(Vec::as_slice).unwrap_or_default();
             let mut whole = self.delivery(id, state, pushed, &steps, own, &flags);
             whole.version = number(&row, "version");

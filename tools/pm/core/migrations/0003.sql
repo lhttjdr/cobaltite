@@ -125,7 +125,8 @@ CREATE TABLE task (
   key TEXT NOT NULL,
   round INTEGER NOT NULL DEFAULT 1,
   submitted_by TEXT REFERENCES user (id),
-  skipped_reason TEXT
+  skipped_reason TEXT,
+  workflow_state TEXT -- of workflow.toml, when it says more than the state of the item: 待测 for doing
 ) STRICT;
 
 CREATE TABLE assignment (
