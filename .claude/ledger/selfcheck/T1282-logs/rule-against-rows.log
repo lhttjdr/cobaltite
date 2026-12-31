@@ -200,3 +200,8 @@ test result: ok. 110 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; fi
 error: 1 target failed:
 test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 8.21s
 pool-run: sccache: Compile requests 207 Cache hits 132 Cache misses 21 Non-cacheable calls 47 
+
+# second round: only the USE of the describing program counts. x-649-remedy, mdr-649 and mdr-651d above are of the first rule; with one setting the new rule is that of main, so main shows the result:
+mdr-649	run	AS EXPECTED	3	'A\n'	M.cbl:41:1: not supported: READ of a record of the file G: another file of the same run unit has locked it, and with RETRYLOCK, which RM sets too, the READ is repeated until it is free, so for ever (HRCDRHCDIR5	
+mdr-649b	run	AS EXPECTED	3	'A\n'	M.cbl:28:1: not supported: READ of a record of the file G: another file of the same run unit has locked it, and with RETRYLOCK, which RM sets too, the READ is repeated until it is free, so for ever (HRCDRHCDIR5	
+mdr-651d	run	AS EXPECTED	3	'A\n'	M.cbl:41:1: not supported: READ of a record of the file G: another file of the same run unit has locked it, and with RETRYLOCK, which RM sets too, the READ is repeated until it is free, so for ever (HRCDRHCDIR5	

@@ -25,6 +25,7 @@ Slice 3 of studies/T1272.md.
 - 2026-12-31 23:19 internal-designer: design 86401539dd in t1369 (design/calls.md "The values of CHAIN USING", design/move-arithmetic.md), rows CALLS-2010 to 2042; 572 pairs of kinds as CHAIN and as MOVE; found beside the study: the table of kinds (PIC A), the length of OCCURS DEPENDING ON, a called program which chains back is wrong in compiled too
 - 2026-12-31 23:34 internal-designer: design again, f68173cae3: each stop held against the table of HRLHLHPDFA02 (NotInMove goes on), level 66 a group for MOVE too but not GnuCOBOL (cobc 3.2 measured), remedies with sign, decimals, group; new rows CALLS-2043 to 2045, NUM-786 to 789
 - 2026-12-31 23:39 internal-designer: 61b93b0ec8: remedy by type (CALLS-2024), also X(8) COMP-X over 9(20) (CALLS-2025); each type with its largest and smallest value in run and compiled; P18 to P20 answered
+- 2027-01-01 00:14 runtime-engineer: batch308 merged (e3a0f9e6bc); code, 151 case programs, guide in en, zh, ja written, first run green but for faults of my test programs; waiting for a place in the pool. For T1272: moved.rs has `is_comp_5(item, kind)` and `packed_number(n)`, `check_moved` keeps its name
 
 ## Time
 

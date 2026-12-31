@@ -1,0 +1,325 @@
+pool-run: waiting, place 15: 1 machine full, 1 machine held for b308; before it: t1277, t1268-2, t1276, t1135, t1265-code, fc1328, koopa-rs, t1334, t1265-2, t1318, t1314, t1316, t1369, t1331
+pool-run: waiting, place 15: 1 machine held for b308, 1 machine with a full disk; before it: t1277, t1268-2, t1276, t1135, t1265-code, fc1328, koopa-rs, t1334, t1265-2, t1318, t1314, t1316, t1369, t1331
+pool-run: waiting, place 15: 1 machine held for b308, 1 machine starting, 1 machine with a full disk; before it: t1277, t1268-2, t1276, t1135, t1265-code, fc1328, koopa-rs, t1334, t1265-2, t1318, t1314, t1316, t1369, t1331
+pool-run: waiting, place 15: 1 machine held for b308, 2 machines starting, 1 machine with a full disk; before it: t1277, t1268-2, t1276, t1135, t1265-code, fc1328, koopa-rs, t1334, t1265-2, t1318, t1314, t1316, t1369, t1331
+pool-run: waiting, place 10: 1 machine full, 1 machine held for b308, 1 machine starting, 1 machine with a full disk; before it: fc1328, koopa-rs, t1334, t1265-2, t1318, t1314, t1316, t1369, t1331
+pool-run: waiting, place 10: 2 machines full, 1 machine held for b308, 1 machine starting; before it: fc1328, koopa-rs, t1334, t1265-2, t1318, t1314, t1316, t1369, t1331
+pool-run: waiting, place 10: 2 machines full, 1 machine held for b308, 1 machine under a full test; before it: fc1328, koopa-rs, t1334, t1265-2, t1318, t1314, t1316, t1369, t1331
+pool-run: waiting, place 9: 2 machines full, 1 machine held for b308, 1 machine under a full test; before it: koopa-rs, t1334, t1265-2, t1318, t1314, t1316, t1369, t1331
+pool-run: waiting, place 6: 2 machines full, 1 machine held for b308, 1 machine starting, 1 machine under a full test; before it: t1318, t1314, t1316, t1369, t1331
+pool-run: waiting, place 5: 2 machines full, 1 machine held for b308, 1 machine starting, 1 machine under a full test; before it: t1314, t1316, t1369, t1331
+pool-run: waiting, place 3: 2 machines full, 1 machine held for b308, 3 machines starting, 1 machine under a full test; before it: t1369, t1331
+pool-run: waiting, place 2: 2 machines full, 1 machine held for b308, 2 machines starting, 2 machines under a full test; before it: t1331
+pool-run: waiting, place 1: 2 machines full, 1 machine held for b308, 4 machines under a full test
+pool-run: took i-0121b1d0f9d482502: emptiest of 1: load 55 of 96, 4 runs
+pool-run: feas1338 starts from the build of none
+    Finished `dev` profile [optimized] target(s) in 1m 09s
+MUF-277-01	compiled	00005	
+MUF-277-01	run	00005	
+MUF-277-02	compiled		MUF-277-02.cbl:38:22: not supported yet: the function ONE in an argument of ONE; MOVE its result to an item in a statement before, and use the item
+MUF-277-02	run		MUF-277-02.cbl:38:22: not supported yet: the function ONE in an argument of ONE; MOVE its result to an item in a statement before, and use the item
+MUF-278-01	compiled		MUF-278-01.cbl:39:17: not supported yet: the function FC can change the operand X beside it; MOVE its result to an item in a statement before, and use the item
+MUF-278-01	run		MUF-278-01.cbl:39:17: not supported yet: the function FC can change the operand X beside it; MOVE its result to an item in a statement before, and use the item
+MUF-278-02	compiled		MUF-278-02.cbl:39:17: not supported yet: the function FC can change the operand V beside it; MOVE its result to an item in a statement before, and use the item
+MUF-278-02	run		MUF-278-02.cbl:39:17: not supported yet: the function FC can change the operand V beside it; MOVE its result to an item in a statement before, and use the item
+MUF-278-03	compiled		MUF-278-03.cbl:39:17: not supported yet: the function FC can change the operand T (J) beside it; MOVE its result to an item in a statement before, and use the item
+MUF-278-03	run		MUF-278-03.cbl:39:17: not supported yet: the function FC can change the operand T (J) beside it; MOVE its result to an item in a statement before, and use the item
+MUF-279-01	compiled		MUF-279-01.cbl:39:19: not supported yet: the function FC can change the receiver X, which is an operand too; MOVE its result to an item in a statement before, and use the item
+MUF-279-01	run		MUF-279-01.cbl:39:19: not supported yet: the function FC can change the receiver X, which is an operand too; MOVE its result to an item in a statement before, and use the item
+MUF-279-02	compiled		MUF-279-02.cbl:39:20: not supported yet: the function FC can change I, which tells where the receiver T (I) is; MOVE its result to an item in a statement before, and use the item
+MUF-279-02	run		MUF-279-02.cbl:39:20: not supported yet: the function FC can change I, which tells where the receiver T (I) is; MOVE its result to an item in a statement before, and use the item
+MUF-283-01	compiled		MUF-283-01.cbl:38:9: not supported yet: the function ONE in a statement with ON SIZE ERROR; MOVE its result to an item in a statement before, and use the item
+MUF-283-01	run		MUF-283-01.cbl:38:9: not supported yet: the function ONE in a statement with ON SIZE ERROR; MOVE its result to an item in a statement before, and use the item
+MUF-446-01	compiled	00054	
+MUF-446-01	run	00054	
+MUF-446-02	compiled	00054	
+MUF-446-02	run	00054	
+MUF-446-03	compiled	00054	
+MUF-446-03	run	00054	
+MUF-446-04	compiled	00033	
+MUF-446-04	run	00033	
+MUF-446-05	compiled	00084	
+MUF-446-05	run	00084	
+MUF-446-06	compiled	00030	
+MUF-446-06	run	00030	
+MUF-446-07	compiled	00504	
+MUF-446-07	run	00504	
+MUF-446-08	compiled	00003	
+MUF-446-08	run	00003	
+MUF-446-09	compiled	00038	
+MUF-446-09	run	00038	
+MUF-446-10	compiled	0012ABCD	
+MUF-446-10	run	0012ABCD	
+MUF-446-11	compiled	WXYZWXYZ	
+MUF-446-11	run	WXYZWXYZ	
+MUF-446-12	compiled	B	
+MUF-446-12	run	B	
+MUF-446-13	compiled		MUF-446-13.cbl:39:23: not supported yet: the function CTXT can change the operand J beside it; MOVE its result to an item in a statement before, and use the item
+MUF-446-13	run		MUF-446-13.cbl:39:23: not supported yet: the function CTXT can change the operand J beside it; MOVE its result to an item in a statement before, and use the item
+MUF-447-01	compiled	0054	
+MUF-447-01	run	0054	
+MUF-447-02	compiled	0010	
+MUF-447-02	run	0010	
+MUF-447-03	compiled	0025 0043	
+MUF-447-03	run	0025 0043	
+MUF-447-04	compiled	0002	
+MUF-447-04	run	0002	
+MUF-447-05	compiled	0004 0000	
+MUF-447-05	run	0004 0000	
+MUF-447-06	compiled	0025 0025	
+MUF-447-06	run	0025 0025	
+MUF-447-07	compiled	00020002000300040005	
+MUF-447-07	run	00020002000300040005	
+MUF-447-08	compiled	00020002000300040005	
+MUF-447-08	run	00020002000300040005	
+MUF-447-09	compiled	00020002000300040005	
+MUF-447-09	run	00020002000300040005	
+MUF-447-10	compiled	WAYZ	
+MUF-447-10	run	WAYZ	
+MUF-447-11	compiled	00010002000300040005	
+MUF-447-11	run	00010002000300040005	
+MUF-447-12	compiled	00000002000300040005	
+MUF-447-12	run	00000002000300040005	
+MUF-448-01	compiled	00043	
+MUF-448-01	run	00043	
+MUF-448-02	compiled	00018	
+MUF-448-02	run	00018	
+MUF-448-03	compiled	0012 0061	
+MUF-448-03	run	0012 0061	
+MUF-448-04	compiled		MUF-448-04.cbl:51:5: not supported: COMPUTE with LB and LA, which share storage, as the manual calls the result undefined (URR061 unspecified.run.overlapping-operands, undefined: a statement which reads one operand and changes another one that shares storage w
+MUF-448-04	run		MUF-448-04.cbl:51:5: not supported: COMPUTE with LB and LA, which share storage, as the manual calls the result undefined (URR061 unspecified.run.overlapping-operands, undefined: a statement which reads one operand and changes another one that shares storage w
+MUF-448-05	compiled	0060 0060	
+MUF-448-05	run	0060 0060	
+MUF-448-06	compiled		MUF-448-06.cbl:52:17: not supported yet: the function CHANGE can change the operand LA beside it; MOVE its result to an item in a statement before, and use the item
+MUF-448-06	run		MUF-448-06.cbl:52:17: not supported yet: the function CHANGE can change the operand LA beside it; MOVE its result to an item in a statement before, and use the item
+MUF-448-07	compiled	00056	
+MUF-448-07	run	00056	
+MUF-448-08	compiled	00025	
+MUF-448-08	run	00025	
+MUF-448-09	compiled		MUF-448-09.cbl:41:52: not supported yet: the function CHANGE can change the operand LC beside it; MOVE its result to an item in a statement before, and use the item
+MUF-448-09	run		MUF-448-09.cbl:41:52: not supported yet: the function CHANGE can change the operand LC beside it; MOVE its result to an item in a statement before, and use the item
+MUF-449-01	compiled	00005	
+MUF-449-01	run	00005	
+MUF-449-02	compiled	00020	
+MUF-449-02	run	00020	
+MUF-449-03	compiled	00198	
+MUF-449-03	run	00198	
+MUF-449-04	compiled	WXYZABCDWXYZ	
+MUF-449-04	run	WXYZABCDWXYZ	
+MUF-449-05	compiled	0056 0074	
+MUF-449-05	run	0056 0074	
+MUF-449-06	compiled	00010002000300040005	
+MUF-449-06	run	00010002000300040005	
+MUF-449-07	compiled	00026	
+MUF-449-07	run	00026	
+MUF-450-01	compiled	ACTIVATED 0012/00043	
+MUF-450-01	run	ACTIVATED 0012/00043	
+MUF-450-02	compiled	ACTIVATED 0012/00074	
+MUF-450-02	run	ACTIVATED 0012/00074	
+MUF-450-03	compiled	ACTIVATED 0012/00074	
+MUF-450-03	run	ACTIVATED 0012/00074	
+MUF-450-04	compiled		MUF-450-04.cbl:53:43: not supported yet: the function SHOW can change the operand X beside it; MOVE its result to an item in a statement before, and use the item
+MUF-450-04	run		MUF-450-04.cbl:53:43: not supported yet: the function SHOW can change the operand X beside it; MOVE its result to an item in a statement before, and use the item
+MUF-450-05	compiled		MUF-450-05.cbl:53:22: not supported yet: the function CHANGE can change the operand X beside it; MOVE its result to an item in a statement before, and use the item
+MUF-450-05	run		MUF-450-05.cbl:53:22: not supported yet: the function CHANGE can change the operand X beside it; MOVE its result to an item in a statement before, and use the item
+MUF-450-06	compiled	ACTIVATED 0012/ACTIVATED 0030/00047	
+MUF-450-06	run	ACTIVATED 0012/ACTIVATED 0030/00047	
+MUF-450-07	compiled	ACTIVATED 0012/ACTIVATED 0030/00047	
+MUF-450-07	run	ACTIVATED 0012/ACTIVATED 0030/00047	
+MUF-450-08	compiled	ACTIVATED 0012/ACTIVATED 0030/00047	
+MUF-450-08	run	ACTIVATED 0012/ACTIVATED 0030/00047	
+MUF-450-09	compiled	00044	
+MUF-450-09	run	00044	
+MUF-450-10	compiled	00044	
+MUF-450-10	run	00044	
+MUF-450-11	compiled		MUF-450-11.cbl:43:17: not supported yet: the function LOOP can change the operand X beside it; MOVE its result to an item in a statement before, and use the item
+MUF-450-11	run		MUF-450-11.cbl:43:17: not supported yet: the function LOOP can change the operand X beside it; MOVE its result to an item in a statement before, and use the item
+MUF-450-12	compiled	00025	
+MUF-450-12	run	00025	
+MUF-450-13	compiled		MUF-450-13.cbl:55:22: not supported yet: the function TEMP can change the operand X beside it; MOVE its result to an item in a statement before, and use the item
+MUF-450-13	run		MUF-450-13.cbl:55:22: not supported yet: the function TEMP can change the operand X beside it; MOVE its result to an item in a statement before, and use the item
+MUF-450-14	compiled	ACTIVATED 0012/ACTIVATED 0030/00042	
+MUF-450-14	run	ACTIVATED 0012/ACTIVATED 0030/00042	
+MUF-451-01	compiled	YES	
+MUF-451-01	run	YES	
+MUF-451-02	compiled	NO	
+MUF-451-02	run	NO	
+MUF-451-03	compiled	YES	
+MUF-451-03	run	YES	
+MUF-451-04	compiled	NO	
+MUF-451-04	run	NO	
+MUF-451-05	compiled	YES	
+MUF-451-05	run	YES	
+MUF-451-06	compiled	YES	
+MUF-451-06	run	YES	
+MUF-451-07	compiled	ACTIVATED 0012/ACTIVATED 0012/YES	
+MUF-451-07	run	ACTIVATED 0012/ACTIVATED 0012/YES	
+MUF-451-08	compiled	ACTIVATED 0012/ACTIVATED 0012/ACTIVATED 0030/NO	
+MUF-451-08	run	ACTIVATED 0012/ACTIVATED 0012/ACTIVATED 0030/NO	
+MUF-451-09	compiled		MUF-451-09.cbl:53:13: not supported yet: the function CHANGE can change the operand X beside it; MOVE its result to an item in a statement before, and use the item
+MUF-451-09	run		MUF-451-09.cbl:53:13: not supported yet: the function CHANGE can change the operand X beside it; MOVE its result to an item in a statement before, and use the item
+MUF-451-10	compiled	YES	
+MUF-451-10	run	YES	
+MUF-451-11	compiled	ACTIVATED 0012/ACTIVATED 0030/YES	
+MUF-451-11	run	ACTIVATED 0012/ACTIVATED 0030/YES	
+MUF-451-12	compiled	YES	
+MUF-451-12	run	YES	
+MUF-451-13	compiled	0004	
+MUF-451-13	run	0004	
+MUF-451-14	compiled	FOUND	
+MUF-451-14	run	FOUND	
+MUF-451-15	compiled	YES	
+MUF-451-15	run	YES	
+MUF-452-01	compiled	B	
+MUF-452-01	run	B	
+MUF-452-02	compiled	B	
+MUF-452-02	run	B	
+MUF-452-03	compiled	A	
+MUF-452-03	run	A	
+MUF-452-04	compiled	B	
+MUF-452-04	run	B	
+MUF-452-05	compiled	ACTIVATED 0004/B	
+MUF-452-05	run	ACTIVATED 0004/B	
+MUF-452-06	compiled	ACTIVATED 0004/A	
+MUF-452-06	run	ACTIVATED 0004/A	
+MUF-452-07	compiled	ACTIVATED 0004	MUF-452-07.cbl:53:52: not supported yet: the function SHOW in EVALUATE; MOVE its result to an item in a statement before, and use the item
+MUF-452-07	run	ACTIVATED 0004	MUF-452-07.cbl:53:52: not supported yet: the function SHOW in EVALUATE; MOVE its result to an item in a statement before, and use the item
+MUF-452-08	compiled	ACTIVATED 0030/ACTIVATED 0004	
+MUF-452-08	run	ACTIVATED 0030/ACTIVATED 0004	
+MUF-452-09	compiled	A	
+MUF-452-09	run	A	
+MUF-452-10	compiled		MUF-452-10.cbl:53:29: not supported yet: the function CHANGE can change the operand X beside it; MOVE its result to an item in a statement before, and use the item
+MUF-452-10	run		MUF-452-10.cbl:53:29: not supported yet: the function CHANGE can change the operand X beside it; MOVE its result to an item in a statement before, and use the item
+MUF-452-11	compiled	A	
+MUF-452-11	run	A	
+MUF-453-01	compiled		MUF-453-01.cbl:56:17: not supported yet: the function CHANGE can change K, which PUREF keeps from a reference before with STICKY-LINKAGE"2"; MOVE its result to an item in a statement before, and use the item
+MUF-453-01	run		MUF-453-01.cbl:56:17: not supported yet: the function CHANGE can change K, which PUREF keeps from a reference before with STICKY-LINKAGE"2"; MOVE its result to an item in a statement before, and use the item
+MUF-453-02	compiled	00023	
+MUF-453-02	run	00023	
+MUF-453-03	compiled	00020	
+MUF-453-03	run	00020	
+MUF-453-04	compiled	00016	
+MUF-453-04	run	00016	
+MUF-453-05	compiled	00050	
+MUF-453-05	run	00050	
+MUF-453-06	compiled	00096	
+MUF-453-06	run	00096	
+MUF-453-07	compiled	00096	
+MUF-453-07	run	00096	
+MUF-453-08	compiled	00142	
+MUF-453-08	run	00142	
+MUF-453-09	compiled	00053	
+MUF-453-09	run	00053	
+MUF-453-10	compiled	00096	
+MUF-453-10	run	00096	
+MUF-453-11	compiled	00047	
+MUF-453-11	run	00047	
+MUF-453-12	compiled	NO	
+MUF-453-12	run	NO	
+MUF-453-13	compiled	YES	
+MUF-453-13	run	YES	
+MUF-453-14	compiled	NO	
+MUF-453-14	run	NO	
+MUF-453-15	compiled		MUF-453-15.cbl:56:8: not supported yet: the function CHANGE can change K, which PUREF keeps from a reference before with STICKY-LINKAGE"2"; MOVE its result to an item in a statement before, and use the item
+MUF-453-15	run		MUF-453-15.cbl:56:8: not supported yet: the function CHANGE can change K, which PUREF keeps from a reference before with STICKY-LINKAGE"2"; MOVE its result to an item in a statement before, and use the item
+MUF-453-16	compiled	B	
+MUF-453-16	run	B	
+MUF-453-17	compiled	00096	
+MUF-453-17	run	00096	
+MUF-453-18	compiled	00022	
+MUF-453-18	run	00022	
+MUF-453-19	compiled	00142	
+MUF-453-19	run	00142	
+MUF-453-20	compiled	00096/00062	
+MUF-453-20	run	00096/00062	
+MUF-453-21	compiled	00050/00016	
+MUF-453-21	run	00050/00016	
+MUF-453-22	compiled	00074/00062	
+MUF-453-22	run	00074/00062	
+MUF-453-23	compiled	A/00016/00016	
+MUF-453-23	run	A/00016/00016	
+MUF-453-24	compiled	B/00016/00016	
+MUF-453-24	run	B/00016/00016	
+MUF-453-25	compiled	B/00016/00016	
+MUF-453-25	run	B/00016/00016	
+MUF-453-26	compiled	C/00016/00062	
+MUF-453-26	run	C/00016/00062	
+MUF-453-27	compiled	YES/00016/00062	
+MUF-453-27	run	YES/00016/00062	
+MUF-454-01	compiled	00111	
+MUF-454-01	run	00111	
+MUF-454-02	compiled	00184	
+MUF-454-02	run	00184	
+MUF-454-03	compiled	00330	
+MUF-454-03	run	00330	
+MUF-454-04	compiled	00106	
+MUF-454-04	run	00106	
+MUF-454-05	compiled	00138	
+MUF-454-05	run	00138	
+MUF-454-06	compiled	00111	
+MUF-454-06	run	00111	
+MUF-454-07	compiled	00130	
+MUF-454-07	run	00130	
+MUF-454-08	compiled	00234	
+MUF-454-08	run	00234	
+MUF-454-09	compiled	00131	
+MUF-454-09	run	00131	
+MUF-454-10	compiled	00035	
+MUF-454-10	run	00035	
+MUF-454-11	compiled	00081	
+MUF-454-11	run	00081	
+MUF-454-12	compiled	00007	
+MUF-454-12	run	00007	
+MUF-454-13	compiled	00031	
+MUF-454-13	run	00031	
+MUF-454-14	compiled	00007	
+MUF-454-14	run	00007	
+MUF-454-15	compiled	00400/00112	
+MUF-454-15	run	00400/00112	
+MUF-455-01	compiled	00096/0054/NO	
+MUF-455-01	run	00096/0054/NO	
+MUF-656-01	compiled	00044	
+MUF-656-01	run	00044	
+MUF-656-02	compiled	00010013000300040005	
+MUF-656-02	run	00010013000300040005	
+MUF-656-03	compiled		MUF-656-03.cbl:39:22: not supported yet: the function ONE beside T (J), whose subscript is not checked with NOBOUNDOPT; give BOUND
+MUF-656-03	run		MUF-656-03.cbl:39:22: not supported yet: the function ONE beside T (J), whose subscript is not checked with NOBOUNDOPT; give BOUND
+MUF-656-04	compiled	00044	
+MUF-656-04	run	00044	
+MUF-656-05	compiled	NO	
+MUF-656-05	run	NO	
+MUF-656-06	compiled	00044	
+MUF-656-06	run	00044	
+MUF-657-01	compiled	ACTIVATED 0012	MUF-657-01.cbl:11:5: not supported: division by zero without ON SIZE ERROR, whose result is undefined with this CHECKDIV or NOCHECKDIV of Micro Focus (Z6vC1BSsRIsd7rmAXRBZ4A, HRCDRHCDIR1U)
+MUF-657-01	run	ACTIVATED 0012	MUF-657-01.cbl:11:5: not supported: division by zero without ON SIZE ERROR, whose result is undefined with this CHECKDIV or NOCHECKDIV of Micro Focus (Z6vC1BSsRIsd7rmAXRBZ4A, HRCDRHCDIR1U)
+X-again-01	compiled		X-again-01.cbl:60:9: not supported yet: the function AGAIN in EVALUATE; MOVE its result to an item in a statement before, and use the item
+X-again-01	run		X-again-01.cbl:60:9: not supported yet: the function AGAIN in EVALUATE; MOVE its result to an item in a statement before, and use the item
+MUF-455-01	graph	3 user-function,       3 "unknown":["user-function"] 
+MUF-455-01	check	--for is only for check --json./
+MUF-455-01	lint	0
+MUF-455-01	java	MUF-455-01.cbl:2:1: not supported yet: the user function ADDUP in Java/
+MUF-446-01	graph	1 user-function,       1 "unknown":["user-function"] 
+MUF-446-01	check	--for is only for check --json./
+MUF-446-01	lint	0
+MUF-446-01	java	MUF-446-01.cbl:2:1: not supported yet: the user function ADDUP in Java/
+MUF-447-01	graph	1 user-function,       1 "unknown":["user-function"] 
+MUF-447-01	check	--for is only for check --json./
+MUF-447-01	lint	0
+MUF-447-01	java	MUF-447-01.cbl:2:1: not supported yet: the user function ADDUP in Java/
+MUF-449-01	graph	1 user-function,       1 "unknown":["user-function"] 
+MUF-449-01	check	--for is only for check --json./
+MUF-449-01	lint	0
+MUF-449-01	java	MUF-449-01.cbl:2:1: not supported yet: the user function ONE in Java/
+MUF-450-02	graph	1 user-function,       1 "unknown":["user-function"] 
+MUF-450-02	check	--for is only for check --json./
+MUF-450-02	lint	0
+MUF-450-02	java	MUF-450-02.cbl:2:1: not supported yet: the user function ONE in Java/MUF-450-02.cbl:15:1: not supported yet: the user function SHOW in Java/
+MUF-450-06	graph	1 user-function,       1 "unknown":["user-function"] 
+MUF-450-06	check	--for is only for check --json./
+MUF-450-06	lint	0
+MUF-450-06	java	MUF-450-06.cbl:2:1: not supported yet: the user function ONE in Java/MUF-450-06.cbl:15:1: not supported yet: the user function SHOW in Java/
+MUF-453-07	graph	2 user-function,       2 "unknown":["user-function"] 
+MUF-453-07	check	--for is only for check --json./
+MUF-453-07	lint	0
+MUF-453-07	java	MUF-453-07.cbl:3:1: not supported yet: the user function PUREF in Java/
+pool-run: sccache: Compile requests 150 Cache hits 107 Cache misses 5 Non-cacheable calls 33 

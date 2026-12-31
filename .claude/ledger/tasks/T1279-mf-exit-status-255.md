@@ -11,7 +11,7 @@ depends: []
 claims: []
 progress: 85
 actual_min: 12
-updated: 2026-12-31 21:18
+updated: 2027-01-01 00:31
 kind: code
 phases: [study, design, code, unit]
 ---
@@ -58,3 +58,4 @@ KB 14751, RC 9583: 'the return code is always 255' (studies/points-web/arithmeti
 Study `studies/T1279.md`. Base `7a03fae4f`; no code changed. Pages: SE 2.0 `emrunt.htm` §4.2.6, SE 4.0 SP2 ja `classic/emrunt.htm`, RC 9583. Open: D1 (which failures count), D2 (host vs rules platform), D4 (Windows 32), D5 (`run --json` exit), row ids and points file for design.
 - 2026-12-31 16:02 pm: decisions on the study: D1 (b): each failure of the executing program which is a run-time error gets 255; what stops before the run, and a `not supported` in the middle of it, keep 3 (they are ours, no page has them). D2: the platform of the rules where it is given, else that of the host. D3: Micro Focus only. D4: 32 on Windows by SE 2.0 and 4.0, 4.2.6. D5: `run --json` shows the exit status the process has. D6: every row and page which says 3, who is affected (scripts which ask $?), Changed-results. D7: rows EXS 001 to 060; points file with the design. Next: design. Not given out now: more than 5 tasks wait for their push (README, Convergence).
 - 2027-01-01 00:04 pm: seen: its tests waited for the pool since about 22:10; large machine since 00:03.
+- 2027-01-01 00:31 pm: its tests run in the pool.

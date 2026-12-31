@@ -13,3 +13,11 @@ P10 The tests of MUF-277, 278, 279 use F, which only computes (user_function_cas
 P11 An error inside: `SHOW (A) + ONE (0)` with a division by zero: is it told as a known limit in design and guide, in en, zh and ja?
 P12 The modifier behind a reference, `F (I) (I:1)`, runs for a computing function and is refused for one which changes I; ON SIZE ERROR (T1346) and a function in an argument (T1348) stay refused with their own words.
 P13 A function with a counter in WORKING-STORAGE or PERFORM VARYING does not count as computing: does the guide say so with an example, so that the refusal is understood?
+
+## Added by the review of the design (round 1, 2027-01-01)
+
+P14 (return, missed in P7) Two links on one item of a third unit: U (or a called program S) gives its own W to PUREF for Q and to BUMP for Q; then `PUREF (X) + BUMP (Y)` in M. BUMP changes W, PUREF reads it, and neither gives a link. By MOVE 143 or 144, by the order. Programs and the model with U: `~/.cobaltite/scratch-moved/T1339-review/` (uab, uba, usum; sab, sba, ssum; model.py). The same with the function inside a function (VIA, VIAB).
+P15 (return) Conditions and EVALUATE which run on the base and stop, but are not in "Programs which run today and stop": `IF VIA (X) = 1 OR CHANGE (K)`, `IF GIVER (X) = 1 OR PUREF (Y)`, `IF PUREF (X) = 1 OR CALLER (Y)` with PUREF (W W) in S, and `IF PUREF (X) = 1 OR PUREF (Y K)` where K was given before (right today). Each with the MOVE tried.
+P16 (return) What T1341 takes: a computing function which reads behind its parameter, `RDR (A) + CHANGE (B)` with B behind A: rule 2 rests on "reads only its arguments" too.
+P17 (for the coder) T1348: `PUREF (PUREF (X K))`: the inner one is first by the page, so rules 2 and 3 must not be asked of a reference and one in its own argument.
+P18 (for the coder) `object_fail` asks only whether a link is given: where every reference of the source gives the same item for it, the link is the same in both readings; `check_links_beside` lets that pass for two which give. One answer for both, or the reason in the page.

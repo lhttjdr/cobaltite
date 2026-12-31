@@ -3,6 +3,7 @@ id: T1316
 title: Java refuses a program which includes the same member twice; wrong or empty copy of INCLUDE text in run --json
 short: Java：同一成员 INCLUDE 两次被误拒；run 的位置缺 copy
 state: doing
+updated: 2027-01-01 00:31
 priority: high
 size: S
 estimate_h: 3
@@ -54,3 +55,4 @@ Affected: docs/using/other-results.md, "A file which EXEC SQL INCLUDE copies in"
 
 - Join: the branch has fd36a476ee, the first round of the design of T1306: bring T1316 as one commit and take design/graph-inclusions.md and its table from 0be8ea259c (the passed one).
 - 2027-01-01 00:04 pm: seen: its tests waited for the pool since about 22:10; large machine since 00:03.
+- 2027-01-01 00:31 pm: its tests run in the pool.

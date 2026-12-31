@@ -1,11 +1,11 @@
 ---
 id: T1328
 title: SET ADDRESS OF an item whose storage is a RETURNING item or a parameter of a method
-short: SET ADDRESS OF：RETURNING 项和方法参数的重定义
-state: todo
+short: "IBM 方法：用到传值参数的地址时改写了别的数据"
+state: doing
 priority: high
 size: M
-estimate_h: 7.8
+estimate_h: 1.5
 owner: -
 worktree:
 branch:
@@ -26,14 +26,16 @@ Then Java for methods (cut out of T1135): the matrix STICKY-LINKAGE (none, "1", 
 ## Log
 
 - 2026-12-31 22:49 task-investigator: studies/T1328.md written. S1 (IBM, wrong data, 0.8 h) can be done alone now; S2 methods by the rules of programs, S3 Java, S4 RETURNING, together 7.8 h. Trials: ~/.cobaltite/scratch-moved/T1328/.
+- 2027-01-01 00:10 feasibility-checker: PASS for S1 (base batch308, with the IBM half of one_storage.rs) and S2 (after T1135 too, else Java gives classes which do not compile). studies/T1328.md section 9; selfcheck/T1328-points.md P1-P15; trial ~/.cobaltite/scratch-moved/T1328fc.
 
 ## Time
 
 - 2026-12-31 22:26 → 22:49 task-investigator, loop 0 study
-- 2026-12-31 22:49 → (open) feasibility-checker
+- 2026-12-31 22:49 → 2027-01-01 00:10 feasibility-checker, loop 0 study (about 65 min of it waiting for a machine)
 
 ## Result
 
 ## Notes for others
 - 2026-12-31 22:17 pm: also S2 of studies/T1321.md: IBM method with SET ADDRESS OF a BY VALUE parameter writes over another item, status 0 (wrong data, first).
 - 2026-12-31 22:49 pm: D1 yes (UCA078 in methods too), D2 yes (STICKY-LINKAGE for methods as for programs), D3 refuse by default until searched. S1 (IBM, 0.8 h) first and alone; S2 after T1140; S3 after T1135; S4 later. T1325 closes with T1135.
+- 2027-01-01 00:11 pm: this task is S1 now (IBM, run; 1.5 h with rows and guide), on delivery 308; S2 is T1383, S3 and S4 are T1384.

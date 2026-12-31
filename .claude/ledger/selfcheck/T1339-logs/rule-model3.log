@@ -1,0 +1,24 @@
+== second design: rule 3 turned round (rule3.py)
+25000 programs, seed 1: 6098 taken, 0 whose orders differ; refused, orders differ {'operand': 926, 'alone': 1070, 'two': 1499, 'writes': 77}; refused, no order differs {'alone': 8652, 'writes': 97, 'two': 4893, 'operand': 1688}
+25000 programs, seed 2: 6064 taken, 0 whose orders differ; refused, orders differ {'operand': 934, 'two': 1431, 'alone': 1140, 'writes': 63}; refused, no order differs {'operand': 1635, 'alone': 8787, 'two': 4844, 'writes': 102}
+25000 programs, seed 3: 6192 taken, 0 whose orders differ; refused, orders differ {'two': 1393, 'operand': 957, 'alone': 1134, 'writes': 65}; refused, no order differs {'alone': 8617, 'operand': 1732, 'two': 4792, 'writes': 118}
+25000 programs, seed 4: 6165 taken, 0 whose orders differ; refused, orders differ {'two': 1482, 'operand': 898, 'alone': 1155, 'writes': 57}; refused, no order differs {'operand': 1695, 'alone': 8591, 'two': 4845, 'writes': 112}
+-- controls: one condition left out each time, FAULT is expected
+[without: two]
+FAULT [[('CALLS', ('K',)), ('ONE', ('K2',))], ['U'], [('SHOW', ('K',)), ('SHOW', ('X',))], ['K', ('SHOW', ('Y',))]]
+6000 programs, seed 2: 1622 taken, 6 whose orders differ; refused, orders differ {'operand': 401, 'alone': 466, 'writes': 18}; refused, no order differs {'operand': 546, 'alone': 2912, 'writes': 35}
+[without: operand]
+FAULT [['K2', ('CALLS', ('X',))], [('BUMP', ('Y', 'X')), ('IDLE', ('X', 'K2'))], [('VIA', ('K',))], ['S']]
+6000 programs, seed 2: 1858 taken, 121 whose orders differ; refused, orders differ {'alone': 340, 'two': 407, 'writes': 23}; refused, no order differs {'alone': 2158, 'two': 1183, 'writes': 31}
+[without: alone]
+FAULT [[('GIVER', ('K',)), 'Y', ('PUREF', ('Y',))], ['Y', ('BUMP', ('K', 'K2'))], ['R'], ['S']]
+6000 programs, seed 2: 2699 taken, 138 whose orders differ; refused, orders differ {'operand': 330, 'two': 397, 'writes': 26}; refused, no order differs {'operand': 1125, 'two': 1376, 'writes': 47}
+[without: inner]
+FAULT [['U'], [('SHOW', ('K',))], [('GIVER', ('X',)), ('VIA', ('K',))], ['Y']]
+6000 programs, seed 2: 2437 taken, 104 whose orders differ; refused, orders differ {'operand': 310, 'two': 387, 'alone': 88, 'writes': 2}; refused, no order differs {'operand': 958, 'two': 1326, 'alone': 485, 'writes': 7}
+[without: called]
+FAULT [[('PUREF', ('X', 'K')), 'X', ('CHANGE', ('K2',))], [('SHOW', ('K',)), 'Y', 'Y'], [('BUMP', ('K2', 'K'))], [('CALLR', ('X',)), 'K']]
+6000 programs, seed 2: 1646 taken, 5 whose orders differ; refused, orders differ {'operand': 254, 'two': 351, 'alone': 276, 'writes': 5}; refused, no order differs {'operand': 588, 'alone': 1664, 'two': 1192, 'writes': 24}
+[without: writes]
+FAULT [[('CALLS', ('X',))], [('CALLS', ('Y',)), 'K', ('GIVER', ('K',))], ['K2'], [('VIA', ('K',))]]
+6000 programs, seed 2: 1473 taken, 1 whose orders differ; refused, orders differ {'operand': 249, 'two': 349, 'alone': 292}; refused, no order differs {'operand': 417, 'alone': 2075, 'two': 1145}

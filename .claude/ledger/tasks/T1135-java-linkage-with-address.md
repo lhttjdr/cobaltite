@@ -15,7 +15,7 @@ depends: [T1009, T1017]
 claims: []
 commits: [a2a67ebdd3, b3d01b43e]
 progress: 95
-updated: 2026-12-31 21:31
+updated: 2027-01-01 00:31
 kind: code
 phases: [study, design, code, unit]
 ---
@@ -88,3 +88,4 @@ Study note (second feasibility pass, 2026-12-31): S1 alone runs 12 of the 13 ref
 - 2026-12-31 15:47 pm: blocked: code paused on purpose: carry-over of 303/304 has the machines first (user). Goes on when delivery 306 is pushed, on main, not on next; the changes so far are in its worktree.
 - 2026-12-31 21:42 pm: third design return. Cause: the scope took in methods, whose storage lives by other rules (STICKY-LINKAGE, a new object for each INVOKE), and each round met another combination. Decision: T1135 is for called programs and entries only; for methods Java does exactly what main does (same refusals, same words, same programs run). Methods and the stop of `run` go to T1328. Delivery 309, not 308.
 - 2027-01-01 00:04 pm: seen: its tests waited for the pool since about 22:10; large machine since 00:03.
+- 2027-01-01 00:31 pm: its tests run in the pool.

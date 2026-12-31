@@ -2,7 +2,8 @@
 id: T1276
 title: "Micro Focus, level 01 with a longer redefinition: run has X'00' behind the first description where DEFAULTBYTE asks for spaces"
 short: "Micro Focus：较长的重定义尾部填成 X"00" 而不是空格"
-state: doing
+state: merge-queue
+batch: 309
 priority: high
 size: S
 estimate_h: 2
@@ -10,8 +11,8 @@ actual_min: 367
 sprint: 306
 depends: [T1257]
 claims: []
-progress: 95
-updated: 2026-12-31 23:27
+progress: 100
+updated: 2027-01-01 00:22
 kind: code
 phases: [study, design, code, unit]
 ---

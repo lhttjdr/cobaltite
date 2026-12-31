@@ -8,7 +8,7 @@ size: S
 estimate_h: 3
 depends: [T1195]
 claims: []
-progress: 0
+progress: 45
 updated: 2026-12-31 21:20
 parent: T1195
 kind: code
@@ -29,3 +29,5 @@ The design of T1195 put lets_retry into RecordLocks of every file; that record i
 - 2026-12-31 23:03 feasibility-checker: passes: B1, B2, B4, B5, GLOBAL and MDR-604 proved; B3 refuted for a USE without GLOBAL: decision 3 for the PM. studies/T1282.md "Checked"
 - 2026-12-31 23:04 pm: study passed; decision 3: (a), a USE that names the file in the program describing it, GLOBAL or not, or one the reading program sees.
 - 2027-01-01 00:07 internal-designer: design in branch t1272: mf-directives.md "RETRYLOCK: the READ has the rule"; rows MDR-490, 600 to 606, 645 to 658; tried three ways, two runs in 54 combinations. New: a USE in the contained program alone changes a program with one setting (MDR-649).
+- 2027-01-01 00:15 pm: decision 3 narrowed: only the USE in the program that describes the file counts (today's rule).
+- 2027-01-01 00:28 internal-designer: return answered (81e9f26926): only the USE of the describing program counts; no program with one setting changes

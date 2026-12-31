@@ -29,6 +29,7 @@ Found by T0048 slice 1 (task file, Notes for others). Undefined bytes are then s
 - 2026-12-31 23:38 internal-designer: later tasks build on it. T1340: marks made in LOCAL-STORAGE at each entry go with forget(gone) and with the frame; Java has to add marks to Area.saved and restore. T1263: marks made at RETURN stay until the next RETURN defines the record; made after that define. T1273: WRITE after INITIALIZE of a record with FILLER stops (CHK-193) until its warning takes the place of the stop.
 - 2026-12-31 23:48 internal-designer: after return 1 (495aa13ae4): P15: what finds an item of a screen statement is asked where it is found, by one list (`finds`) for all statements; CHK-203 to 208.
 - 2026-12-31 23:51 runtime-engineer: code begun; batch308 joined into t1228 (61b6111022), clean
+- 2027-01-01 00:25 runtime-engineer: code, guide (en, zh, ja) and 64 case programs written, not committed. First pool run: 55 of 70 programs right, the rest were the programs themselves but for one: Java shows the rest of a shorter record in a line of a report (CHK-172b, c), as the operations of a report stand at no statement; corrected with one helper for sections and reports. Two rows of the design cannot be reached and are changed: OCCURS DEPENDING ON and a subscripted CURSOR are refused for the screen before the run (CHK-203, 205). Second run (interp, java, results_of_run, cli) begun. Progress 70: steps code, cases, guide done; open: suites, results, precheck, self-check.
 
 ## Time
 - 2026-12-31 23:50 → (open) runtime-engineer

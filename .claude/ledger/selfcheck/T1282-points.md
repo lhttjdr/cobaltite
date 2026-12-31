@@ -15,3 +15,12 @@ P10 A READ inside a declarative, in PERFORM and in an IF gets the setting of its
 P11 START, REWRITE, DELETE (MDR-606) and SORT USING do not wait. For SORT the reason is the page (OPEN WITH LOCK, HRLHLHPDFC04).
 P12 The refusal of mixed READs and `reads_below` are gone, with every place that tells it: `directives.md:721, 723`, `option-effects.md:871`, `input/README.md:1150, 1159`, `design/mf-directives.md:110, 121`, MDR-490 and 600 to 606, the words of `programs_differ` in Rust and Java; en, zh, ja.
 P13 The guide says whose program changes: a contained program with another RETRYLOCK than the outer one waits, or no longer waits; old and new, what to set, with a tested example.
+
+Added by the design review (2027-01-01):
+
+P14 (return) A program with one setting for the whole source waits where it waits today: MDR-649 (VC-2.3) and the fourth program of MDR-651 (RM). No page tells whose USE counts for a GLOBAL file. The USE in the program which describes the file counts (today's rule), one in the contained program alone does not.
+P15 For the coder: the rule for GLOBAL is "ours", with the search record, as for EXTERNAL; the rows 648 to 651 say so.
+P16 For the coder: the third line of "who is affected" goes in the design, `T1282-guide.md` and `other-results.md`; en, zh, ja.
+P17 For the coder: `waits()` for IGNORE LOCK behind RETRYLOCK: `waiting_possible` of `keyed.rs` asks it too, also for an indexed file (MDR-656d is relative).
+
+Second round (81e9f26926): P14 to P16 answered. For the coder: MDR-649 and the fourth program of 651 have the result of main (run) in the log, not one of the new rule; run them compiled and in Java too.

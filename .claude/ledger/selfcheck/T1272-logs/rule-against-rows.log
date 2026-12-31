@@ -163,3 +163,18 @@ test result: ok. 110 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; fi
 error: 1 target failed:
 test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 8.21s
 pool-run: sccache: Compile requests 207 Cache hits 132 Cache misses 21 Non-cacheable calls 47 
+
+# second round: the guard once for each sender. Model of the rule in IR (r1/model.py), result and number of asks; then the Java written by hand (guards-once.log). Compiled programs: not built again, the operations are those of the first round with fewer guards.
+MDR-711 ('stops', 1)
+MDR-714 ('runs', 1) ('stops', 1)
+MDR-715 ('runs', 1) ('stops', 1) ('stops', 2)
+MDR-716 ('runs', 1)
+MDR-726, 727b ('runs', 2)
+MDR-727 ('runs', 1)
+MDR-728 ('stops', 2)
+own two senders 1200 once for each sender: compiles, shows 001200120007
+linkage two senders 1200 once for each sender: compiles, shows 00120007|0012
+linkage one sender 2500 once: compiles, shows 00120007|0012
+two parameters, two senders, 1400 groups, once for each sender: compiles, shows 0012
+one item twice, asked again: (3, '', 'not supported: moving S with HOST-NUMMOVE, as its characters are not a valid number\n')
+  today: (0, '0012abcdabcd\n', '')

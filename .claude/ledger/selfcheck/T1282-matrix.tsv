@@ -25,10 +25,10 @@ GLOBAL, READ in the contained program	at the top	STATUS and USE outside without 
 GLOBAL, READ in the contained program	at the top	STATUS and USE GLOBAL outside	VC-2.3	locked	run, compiled, Java	9/068	MDR-648
 GLOBAL, READ in the contained program	at the top	STATUS and USE in the contained program	VC-2.3	locked, there and outside	run, compiled, Java	waits, both	MDR-649
 GLOBAL, READ in the contained program	at the top	STATUS and USE in a program between	VC-2.3	locked	run, compiled, Java	waits	MDR-650
-GLOBAL, READ in the contained program	at the top	RM, STATUS, USE outside	latest	locked	run, compiled, Java	9/068; waits; waits; waits	MDR-651
-GLOBAL, READ in the contained program	at the top	RM, STATUS	latest	locked	run, compiled, Java	9/068; waits; waits; waits	MDR-651
-GLOBAL, READ in the contained program	at the top	RETRYLOCK, STATUS, USE outside	latest	locked	run, compiled, Java	9/068; waits; waits; waits	MDR-651
-GLOBAL, READ in the contained program	at the top	RM, STATUS, USE in the contained program	latest	locked	run, compiled, Java	9/068; waits; waits; waits	MDR-651
+GLOBAL, READ in the contained program	at the top	RM, STATUS, USE outside	latest	locked	run, compiled, Java	9/068 with USE outside, else waits, as after the change	MDR-651
+GLOBAL, READ in the contained program	at the top	RM, STATUS	latest	locked	run, compiled, Java	9/068 with USE outside, else waits, as after the change	MDR-651
+GLOBAL, READ in the contained program	at the top	RETRYLOCK, STATUS, USE outside	latest	locked	run, compiled, Java	9/068 with USE outside, else waits, as after the change	MDR-651
+GLOBAL, READ in the contained program	at the top	RM, STATUS, USE in the contained program	latest	locked	run, compiled, Java	9/068 with USE outside, else waits, as after the change	MDR-651
 EXTERNAL, two programs	before the second	STATUS in both	latest	no other file	run, compiled, Java	runs	MDR-652
 EXTERNAL, two programs	before the second; for the first alone	STATUS in both	latest	locked by a second file	run, compiled, Java	refused at the CALL	MDR-653
 EXTERNAL, two programs	for both	STATUS in the first alone	latest	locked	run, compiled; Java refuses FILE STATUS in one	waits	MDR-654

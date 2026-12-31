@@ -120,6 +120,7 @@ MUF-454-13	not by the model: a called program
 MUF-454-14	not by the model: a called program
 MUF-448-08	not by the model: an address, one storage by CALL
 MUF-448-09	not by the model: an address, one storage by CALL
+MUF-448-10	not by the model: an address, one storage by CALL
 MUF-277-01	as the row	two	COMPUTE Z = FC (1) + FC (2)	wanted: !the functions FC and FC in one statement
 MUF-278-01	as the row	operand	COMPUTE Z = X + FC (X)	wanted: !the function FC can change the operand X beside it
 MUF-278-02	as the row	operand	COMPUTE Z = V + FC (X)	wanted: !the function FC can change the operand V beside it

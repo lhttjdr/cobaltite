@@ -32,3 +32,4 @@ Found by the design of T1279 (selfcheck/T1279-logs/today-fatal.log): MF emrunt 2
 
 ## Notes for others
 - 2026-12-31 22:08 pm: Micro Focus and IBM keep CONTINUE (HRLHLHPDF909). Only RM/COBOL stops (LR 12 PDF p. 345, error 209). ISO 1985 and Hitachi unchanged; no point without a search. Error 214 of Micro Focus is noted in the guide only if it helps.
+- 2027-01-01 00:31 pm: design given out.

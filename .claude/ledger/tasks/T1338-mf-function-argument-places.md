@@ -12,7 +12,7 @@ worktree:
 branch:
 parent: T1143
 depends: [T1144]
-after: []
+after: [T1339]
 claims:
   - crates/cobaltite-semantics/src/user_functions.rs
   - crates/cobaltite-ir/src/activations.rs

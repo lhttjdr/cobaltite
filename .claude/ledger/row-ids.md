@@ -344,7 +344,7 @@
 | DAT | 940 to 979 | T1309 |
 | GRF | 170 to 174 | T1309 |
 | MDR | 645 to 658 | T1282 |
-| MDR | 700 to 725 | T1272 |
+| MDR | 700 to 728 | T1272 |
 | SCR | 300 to 306 | T1272 |
 | CHK | 169 to 208 | T1228 |
 | MQI | 001 to 051 (new table mqi) | T1207 |

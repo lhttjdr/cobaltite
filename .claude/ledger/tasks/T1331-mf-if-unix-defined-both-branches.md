@@ -27,6 +27,7 @@ Found by T1178, on main: with MF and no platform given, run executes both branch
 - 2026-12-31 23:40 internal-designer: 5c07a12132: the message says which platform was read (MIF-084); the second reading only where a source asks for the names (MIF-085). To review: this commit.
 - 2026-12-31 23:41 internal-designer: 85e90cb71a: round 3, the note in the graph too (MIF-082, 084). Cause of the second return: submitted before the condition of the PM was written in.
 - 2026-12-31 23:54 grammar-engineer: batch308 merged (2 conflicts, both unions; not committed until it compiles). Code, 77 programs of MIF-049 to 084, the other tests and the docs written; docs tests green; nothing compiled but cobaltite-cobol. Design step 4 names Session::parse_file_as_check among those which read one platform; it is called by the graph alone, whose rows want both branches. It is Session::checking; corrected in the design.
+- 2027-01-01 00:24 grammar-engineer: first run in the pool: all 77 programs right with run, compiled and in Java. Red: 5 faults of my tests (paths, two graph rows with a second unit, a block without its end tells two things, an example of the guide which another test matched by its first line), and STR-364 of T1178, which batch308 changed: check reads debugging lines by the clause now, so the entry is whole and nothing is told. STR-364 is corrected in the join.
 
 ## Time
 

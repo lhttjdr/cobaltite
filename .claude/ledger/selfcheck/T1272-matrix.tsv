@@ -52,6 +52,10 @@ INITIALIZE two phrases	S in the group: S gets a number before it is sent	X(4)	HO
 INITIALIZE two phrases	S in the group: S is sent before	X(4)	HOST-NUMMOVE	run, compiled, Java	moved	MDR-715
 INITIALIZE two phrases	S in the group: an item which S redefines gets letters between two receivers	X(4)	HOST-NUMMOVE	run, compiled, Java	moved	MDR-715
 INITIALIZE ALPHANUMERIC BY	S valid	table of 3000	HOST-NUMMOVE	run, compiled, Java	runs; 3000 MOVE with a guard each: javac "code too large"	MDR-716
+INITIALIZE two phrases	two valid senders in turn	1200 groups of WORKING-STORAGE	HOST-NUMMOVE	run, compiled, Java	runs	MDR-726
+INITIALIZE ALPHANUMERIC BY	S of WORKING-STORAGE	2500 items of a parameter	HOST-NUMMOVE	run, compiled, Java	runs	MDR-727
+INITIALIZE two phrases	two parameters in turn	1400 groups of a parameter	HOST-NUMMOVE	run, compiled, Java	runs	MDR-727
+INITIALIZE two phrases	a parameter which is an item of the group by the CALL	X(4), A(4)	HOST-NUMMOVE	run, compiled, Java	letters are moved	MDR-728
 SOURCE	S with 1a2b, spaces	X(6)	HOST-NUMMOVE before the clause	run, compiled, Java	X: printed; 9 and Z: error 163	MDR-717
 SOURCE	S with 1a2b, spaces	9(4)	HOST-NUMMOVE before the clause	run, compiled, Java	X: printed; 9 and Z: error 163	MDR-717
 SOURCE	S with 1a2b, spaces	ZZZ9	HOST-NUMMOVE before the clause	run, compiled, Java	X: printed; 9 and Z: error 163	MDR-717

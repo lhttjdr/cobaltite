@@ -19,3 +19,4 @@ P11 STICKY-LINKAGE "1" and "2", A set and B used: UCA078 at the default stops M_
 P12 Without STICKY-LINKAGE: S_nullset_0 (`IF ADDRESS OF A = NULL SET ADDRESS OF A TO Q`, B the parameter) shows the argument, not the target: another result with status 0. S_guard_0 and S_guardb_0 ran and are refused before the run. All three under Affected and in the guide with an example.
 P13 Is each cell of the method compared with the same source as a program (T_ and P_ of the trials), in run and compiled, and do the rows say so?
 P14 The two pages on STICKY-LINKAGE speak of programs only: does the guide say that, and is the search in docs/evidence/README.md?
+P15 Java with S2: CALLS-1923-mf, 1927-mf and 1927-b-mf are translated once the refusal is gone, and the class does not compile ("cannot find symbol", T1325). Is T1135 in the base, or does Java refuse them with words and a row? CALLS-1932 is refused before the run now, in each way.

@@ -6,13 +6,13 @@ state: doing
 updated: 2026-12-31 21:55
 priority: high
 size: M
-estimate_h: 3
+estimate_h: 4.5
 owner: -
 worktree: koopa-rs-t1339
 branch: t1339
 parent: T1144
 depends: [T1144]
-after: [T1338]
+after: []
 claims:
   - crates/cobaltite-semantics/src/user_functions.rs
   - crates/cobaltite-ir/src/activations.rs
@@ -48,11 +48,20 @@ Named limit of T1144 (MUF-277, 278, 279). `COMPUTE Z = X + ADDUP (X Y)`, `ADD AD
 - 2026-12-31 23:02 Model of the three rules (`rule.py`), each statement run in every order: 240000 programs, no accepted one differs; with one condition left out it finds some, for each of the six.
 - 2026-12-31 23:11 Found beside the study: with STICKY-LINKAGE"2" the link itself is storage. `PUREF (X) + PUREF (Y K2)` depends on the order though both only compute, and so do links read or written by a function inside a function, or by a program which is called. Rule 3 of the design. Runs today without a word: `K + VIAB (X)` 106 (other order 105), `K + CALLER (X)` 7 (6).
 - 2026-12-31 23:19 internal-designer: design committed (22b226fc14); base t1144-sticky (6c8240be46), which is batch308 and the STICKY rule. Programs, generator, scripts: `~/.cobaltite/scratch-moved/T1339/`; logs `selfcheck/T1339-logs/`.
+- 2027-01-01 00:13 internal-designer: design handed over, 16e51dd149 on t1339. Tried: 140 programs, run and compiled, on the base (today.log) and on the checker's tree with the gates open (open.log): both ways the same in all, 0 of the rows wrong (rule-against-rows.log); one program (MUF-448-10) only in the form which the check of the study ran. Docs tests 11/11.
+- 2027-01-01 00:13 For the code: the list is in the page, "What changes in the code", 1 to 11, and "Tests". `statements.rs` is needed too (EVALUATE, item 10), the study said no.
 
 ## Time
 
-- 2026-12-31 22:49 → (open) internal-designer
+- 2026-12-31 22:49 → 00:13 (next day) internal-designer (84 min, about 45 of them waiting for the pool)
 
 ## Result
 
+Design (sub-task design) at 16e51dd149: design/mf-user-functions.md, "Functions beside operands and each other (slice 2a)"; rows MUF-446 to 455, 656, 657, and 277 to 279, 246 changed.
+
 ## Notes for others
+
+- T1338: rule 1 is one condition in `is_reached`; `kept_links` takes its links from `links` (new, semantics) and T1338 adds only places. T1341: a function which can go beyond its returning item loses `computes_only`. T1352: `computes_only` of a function which refers to itself, a set of seen functions in `links`, results and copies of each activation. T1348: the loop of `emit_leaf` and rule 2. All in the page, "Who relies on this".
+- The front matter has `after: [T1338]`, but the PM decided the other order.
+- 2027-01-01 00:14 pm: (a) the seven forms with STICKY-LINKAGE"2" stay for this task; delivery 308 names them in the guide as not told yet. (b) T1339 before T1338. Estimate 4.5 h with rule 3.
+- 2027-01-01 00:17 pm: return 1: rule 3 turned round: a reference that reads a link (STICKY-LINKAGE"2", argument left out, transitive) stands alone in its unit; owners are not asked.

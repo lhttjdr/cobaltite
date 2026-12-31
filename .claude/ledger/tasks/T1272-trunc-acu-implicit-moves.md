@@ -8,7 +8,7 @@ size: M
 estimate_h: 3.5
 depends: [T1254]
 claims: []
-progress: 0
+progress: 45
 updated: 2026-12-31 21:20
 kind: code
 phases: [study, design, code, unit]
@@ -21,6 +21,7 @@ found.md, 2026-12-30 T1254: 234567 for 034567. Use the one function which T1254 
 ## Time
 - 2026-12-31 21:18 → 2026-12-31 22:06 task-investigator (48 min)
 - 2026-12-31 23:05 → 2027-01-01 00:07 internal-designer (T1272 and T1282 together; about 40 min were waiting for the pool)
+- 2027-01-01 00:15 → 2027-01-01 00:28 internal-designer (return, both designs)
 
 ## Log
 - 2026-12-31 22:06 task-investigator: study written: 8 statements, 7.5 h in 3 slices; PERFORM VARYING is a decision; trials with main of 21:52 (30 min were waiting for that build). studies/T1272.md
@@ -28,3 +29,4 @@ found.md, 2026-12-30 T1254: 234567 for 034567. Use the one function which T1254 
 - 2026-12-31 23:03 feasibility-checker: slice 1 passes: A1, A2, A6, A7 proved by a trial in three ways; a literal after BY is cut in `initial`, not by moves; only alphanumeric receivers stop anew, no test of the repo does. studies/T1272.md "Checked"
 - 2026-12-31 23:04 pm: study passed for slice 1; the literal after BY is cut in `initial`; first find out why 11 IBM programs with COPY went from refused to stopped (P13).
 - 2027-01-01 00:07 internal-designer: design in branch t1272 (e8995bf03d, d4be2e38fe): move-arithmetic.md "Moves which another statement makes"; rows MDR-700 to 725, SCR-300 to 306; all tried three ways with a throwaway patch. New: the guard is asked once for a run of moves, as Java cannot compile 3000 of them; the 11 IBM programs are 0 changed on main and end before lowering (P13).
+- 2027-01-01 00:28 internal-designer: return answered (81e9f26926): the guard once for each sender, both programs of the reviewer compile, MDR-726 to 728; page of the cut corrected

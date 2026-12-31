@@ -1,4 +1,4 @@
-=== mdr-700 TRUNC"ACU": INITIALIZE REPLACING NUMERIC BY an item, of an item and of a group with tables beside MOVE to each (HRLHLHPDF90B, GUID-04C1CFF2)
+=== mdr-700 TRUNC"ACU": INITIALIZE REPLACING NUMERIC BY an item, of an item and of a group with tables beside MOVE to each (HRLHLHPDF90B, qeb1742953133537)
 --- status 0 run yes compiled yes java yes
 $set trunc"acu"
 identification division.
@@ -47,7 +47,7 @@ goback.
        567.80
 same
          0.00
-=== mdr-701 the same BY a literal, with a sign and decimals (HRLHLHPDF90B, GUID-04C1CFF2)
+=== mdr-701 the same BY a literal, with a sign and decimals (HRLHLHPDF90B, qeb1742953133537)
 --- status 0 run yes compiled yes java yes
 $set trunc"acu"
 identification division.
@@ -91,7 +91,7 @@ goback.
     -34567.00
       -567.80
 same
-=== mdr-702 TRUNC"ACU": INITIALIZE BY a literal of a group with OCCURS DEPENDING ON (HRLHLHPDF90B, GUID-04C1CFF2)
+=== mdr-702 TRUNC"ACU": INITIALIZE BY a literal of a group with OCCURS DEPENDING ON (HRLHLHPDF90B, qeb1742953133537)
 --- status 0 run yes compiled yes java yes
 $set trunc"acu"
 identification division.
@@ -108,7 +108,7 @@ display a space t(1) space t(2)
 goback.
 --- out
 +034567 +0567 +0567
-=== mdr-703 TRUNC"ACU": INITIALIZE BY "1234567", ZERO, and a number beside an item (HRLHLHPDF90B, GUID-04C1CFF2)
+=== mdr-703 TRUNC"ACU": INITIALIZE BY "1234567", ZERO, and a number beside an item (HRLHLHPDF90B, qeb1742953133537)
 --- status 0 run yes compiled yes java yes
 $set trunc"acu"
 identification division.
@@ -132,7 +132,7 @@ goback.
      34567.00
          0.00
      54321.00abc
-=== mdr-704 TRUNC"ACU": INITIALIZE of an element and BY an element, with a subscript in the group which is set (HRLHLHPDF90B, GUID-04C1CFF2)
+=== mdr-704 TRUNC"ACU": INITIALIZE of an element and BY an element, with a subscript in the group which is set (HRLHLHPDF90B, qeb1742953133537)
 --- status 0 run yes compiled yes java yes
 $set trunc"acu"
 identification division.
@@ -176,7 +176,7 @@ goback.
 --- out
 A
 --- told URR061
-=== mdr-706 TRUNC"ACU": INITIALIZE of a parameter BY an item and of a GLOBAL item BY a literal (HRLHLHPDF90B, GUID-04C1CFF2)
+=== mdr-706 TRUNC"ACU": INITIALIZE of a parameter BY an item and of a GLOBAL item BY a literal (HRLHLHPDF90B, qeb1742953133537)
 --- status 0 run yes compiled yes java yes
 $set trunc"acu"
 identification division.
@@ -210,7 +210,7 @@ end program M.
 --- out
      34567.00
      54321.00
-=== mdr-707 TRUNC"ACU": ACCEPT FROM DATE YYYYMMDD, DATE, DAY YYYYDDD, DAY, DAY-OF-WEEK to S9(5) COMP-5 as MOVE of the date from 9(8) (HRLHLHPDF801, GUID-04C1CFF2)
+=== mdr-707 TRUNC"ACU": ACCEPT FROM DATE YYYYMMDD, DATE, DAY YYYYDDD, DAY, DAY-OF-WEEK to S9(5) COMP-5 as MOVE of the date from 9(8) (HRLHLHPDF801, qeb1742953133537)
 --- status 0 run yes compiled yes java yes
 $set trunc"acu"
 identification division.
@@ -268,7 +268,7 @@ same
 same
 same
 same
-=== mdr-708 TRUNC"ACU": the same to an element of a table (HRLHLHPDF801, GUID-04C1CFF2)
+=== mdr-708 TRUNC"ACU": the same to an element of a table (HRLHLHPDF801, qeb1742953133537)
 --- status 0 run yes compiled yes java yes
 $set trunc"acu"
 identification division.
@@ -330,7 +330,7 @@ same
 same
 same
 kept
-=== mdr-709 TRUNC"ACU": ACCEPT FROM TIME to 9(4) COMP-5 has no more than its four digits; to COMP and 9(8) COMP-5 as without the directive (HRLHLHPDF801, GUID-04C1CFF2)
+=== mdr-709 TRUNC"ACU": ACCEPT FROM TIME to 9(4) COMP-5 has no more than its four digits; to COMP and 9(8) COMP-5 as without the directive (HRLHLHPDF801, qeb1742953133537)
 --- status 0 run yes compiled yes java yes
 $set trunc"acu"
 identification division.
@@ -1167,3 +1167,138 @@ goback.
 --- directives TRUNC"ACU"
 --- out
   1234567
+=== mdr-726 HOST-NUMMOVE: INITIALIZE of 1200 groups BY two senders in turn (HRLHLHPDF90B, HRCDRHCDIR8U)
+--- status 0 run yes compiled yes java yes
+$set host-nummove
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 sg.
+03 s pic 9(4) value 12.
+01 ng.
+03 n pic 9(4) value 7.
+01 g.
+03 t occurs 1200.
+05 x pic x(4).
+05 z pic 9(4).
+procedure division.
+initialize g replacing alphanumeric data by s numeric data by n
+display x(1200) z(1200)
+goback.
+--- out
+00120007
+=== mdr-727 HOST-NUMMOVE: INITIALIZE of 2500 items of a parameter BY S of WORKING-STORAGE (HRLHLHPDF90B, HRCDRHCDIR8U)
+--- status 0 run yes compiled yes java yes
+$set host-nummove
+identification division.
+program-id. M.
+data division.
+working-storage section.
+
+01 g.
+03 x pic x(4) occurs 2500.
+procedure division.
+call "SUB1" using g
+display x(2500)
+goback.
+end program M.
+identification division.
+program-id. SUB1.
+data division.
+working-storage section.
+01 unused pic x.
+01 sg.
+03 s pic 9(4) value 12.
+01 ng.
+03 n pic 9(4) value 7.
+linkage section.
+01 g.
+03 x pic x(4) occurs 2500.
+
+procedure division using g.
+initialize g replacing alphanumeric data by s
+exit program.
+end program SUB1.
+--- out
+0012
+=== mdr-727b the same of 1400 groups BY two senders which are parameters (HRLHLHPDF90B, HRCDRHCDIR8U)
+--- status 0 run yes compiled yes java yes
+$set host-nummove
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 sg.
+03 s pic 9(4) value 12.
+01 ng.
+03 n pic 9(4) value 7.
+01 g.
+03 t occurs 1400.
+05 x pic x(4).
+05 z pic 9(4).
+procedure division.
+call "SUB1" using g sg ng
+display x(1400) z(1400)
+goback.
+end program M.
+identification division.
+program-id. SUB1.
+data division.
+working-storage section.
+01 unused pic x.
+
+linkage section.
+01 g.
+03 t occurs 1400.
+05 x pic x(4).
+05 z pic 9(4).
+01 sg.
+03 s pic 9(4).
+01 ng.
+03 n pic 9(4).
+procedure division using g sg ng.
+initialize g replacing alphanumeric data by s numeric data by n
+exit program.
+end program SUB1.
+--- out
+00120007
+=== mdr-728 HOST-NUMMOVE: the CALL gives an item of G as S too, and it gets letters before S is sent again (HRLHLHPDF90B, HRCDRHCDIR8U)
+--- status stops run yes compiled yes java yes
+$set host-nummove
+identification division.
+program-id. M.
+data division.
+working-storage section.
+
+01 g.
+03 x pic x(4).
+03 a pic a(4).
+03 y pic x(4).
+procedure division.
+move "wxyz0012pqrs" to g
+display "A"
+call "SUB1" using g a
+display g
+goback.
+end program M.
+identification division.
+program-id. SUB1.
+data division.
+working-storage section.
+01 unused pic x.
+
+linkage section.
+01 g.
+03 x pic x(4).
+03 a pic a(4).
+03 y pic x(4).
+01 sp.
+03 s pic 9(4).
+procedure division using g sp.
+initialize g replacing alphanumeric data by s alphabetic data by "abcd"
+exit program.
+end program SUB1.
+--- out
+A
+--- told moving S with HOST-NUMMOVE, as its characters are not a valid number

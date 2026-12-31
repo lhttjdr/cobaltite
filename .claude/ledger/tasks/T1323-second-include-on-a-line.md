@@ -26,6 +26,7 @@ Found by the design of T1306. Pro*COBOL and OpenESQL: two EXEC SQL INCLUDE ... E
 - 2026-12-31 23:38 internal-designer: 1d13c9f7da: round 2, points 1 to 5 of the return, P15, P16; rows RPL-059, 060, 069, 070, 072 changed, RPL-090 to 093 new; Hitachi search recorded.
 - 2026-12-31 23:42 grammar-engineer: batch308 merged (01ad274d5d); a gap of the design found, see Notes for others.
 - 2026-12-31 23:50 grammar-engineer: code, 92 programs of 37 rows, check and graph tests, guide in en, zh, ja written, nothing compiled yet (pool full, first run queued). cobc 3.2 run on all programs of RPL and CPR: 59 as the row, 19 other, each as its row says.
+- 2027-01-01 00:16 grammar-engineer: first run in the pool: source_cases (92 new programs, also compiled and Java for RPL-059, 060, 069, 070), copy_left, debugging_lines green; 4 tests of mine red by their own faults, corrected, run again. The gap is confirmed with the new build: g1 and g2 give `zzzz` with MF, IBM and GC; g1 was right with IBM and GC before.
 
 ## Time
 
