@@ -8333,7 +8333,7 @@ goback.
 --- out
 A
 === mdr-490 RETRYLOCK within a program: READ statements for one file before and after it (HRCDRHCDIR5P)
---- status stops run yes compiled yes java yes
+--- status 0 run yes compiled yes java yes
 identification division.
 program-id. M.
 environment division.
@@ -8347,15 +8347,21 @@ fd f.
 working-storage section.
 01 s pic xx.
 procedure division.
-display "A"
+open output f
+move "a" to r write r
+move "b" to r write r
+close f
 open i-o f
 read f
+display s r
 $set retrylock
 read f
+display s r
 close f
 goback.
 --- out
---- told READ statements for F both with RETRYLOCK and with NORETRYLOCK in one program
+00a
+00b
 === mdr-491 CASE within a program, at level 12 where NOCASE is the default (HRCDRHCDIR1R)
 --- status stops run yes compiled yes java yes
 identification division.
@@ -20081,6 +20087,2119 @@ display o(i)
 goback.
 --- out
 Y
+=== mdr-600 RETRYLOCK between two READ of one file, relative, no other lock (HRCDRHCDIR5P, HHBUCHCOMP08)
+--- status 0 run yes compiled yes java yes
+*> x
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign "o" organization relative access sequential lock mode is automatic file status is s1.
+select g assign "o" organization relative access sequential lock mode is automatic file status is s2.
+data division.
+file section.
+fd f.
+01 fr.
+03 fk pic x.
+03 fv pic xx.
+fd g.
+01 gr.
+03 gk pic x.
+03 gv pic xx.
+working-storage section.
+01 s1 pic xx.
+01 s2.
+03 s2a pic x.
+03 s2b pic 99 comp-x.
+01 one pic 9 value 1.
+procedure division.
+open output f
+move "aaa" to fr write fr
+move "bbb" to fr write fr
+move "ccc" to fr write fr
+close f
+open i-o f
+open i-o g
+continue
+read g next
+display "1 " s2a s2b space gr
+continue
+$set retrylock
+read g next
+display "2 " s2a s2b space gr
+close g
+goback.
+--- out
+1 0048 aaa
+2 0048 bbb
+=== mdr-601 relative: the first READ meets the lock of another file of the run, RETRYLOCK behind it, the second reads a free record (HRCDRHCDIR5P, HHBUCHCOMP08)
+--- status 0 run yes compiled yes java yes
+$set noretrylock
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign "o" organization relative access sequential lock mode is automatic file status is s1.
+select g assign "o" organization relative access sequential lock mode is automatic file status is s2.
+data division.
+file section.
+fd f.
+01 fr.
+03 fk pic x.
+03 fv pic xx.
+fd g.
+01 gr.
+03 gk pic x.
+03 gv pic xx.
+working-storage section.
+01 s1 pic xx.
+01 s2.
+03 s2a pic x.
+03 s2b pic 99 comp-x.
+01 one pic 9 value 1.
+procedure division.
+open output f
+move "aaa" to fr write fr
+move "bbb" to fr write fr
+move "ccc" to fr write fr
+close f
+open i-o f
+open i-o g
+read f next
+read g next
+display "1 " s2a s2b space gr
+close f
+$set retrylock
+read g next
+display "2 " s2a s2b space gr
+close g
+goback.
+--- out
+1 9068 aaa
+2 0048 aaa
+=== mdr-602 relative: RETRYLOCK, a READ of a free record, NORETRYLOCK, a READ of the locked one (HRCDRHCDIR5P, HHBUCHCOMP08)
+--- status 0 run yes compiled yes java yes
+$set retrylock
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign "o" organization relative access sequential lock mode is automatic file status is s1.
+select g assign "o" organization relative access sequential lock mode is automatic file status is s2.
+data division.
+file section.
+fd f.
+01 fr.
+03 fk pic x.
+03 fv pic xx.
+fd g.
+01 gr.
+03 gk pic x.
+03 gv pic xx.
+working-storage section.
+01 s1 pic xx.
+01 s2.
+03 s2a pic x.
+03 s2b pic 99 comp-x.
+01 one pic 9 value 1.
+procedure division.
+open output f
+move "aaa" to fr write fr
+move "bbb" to fr write fr
+move "ccc" to fr write fr
+close f
+open i-o f
+open i-o g
+read f next read f next
+read g next
+display "1 " s2a s2b space gr
+continue
+$set noretrylock
+read g next
+display "2 " s2a s2b space gr
+close g
+goback.
+--- out
+1 0048 aaa
+2 9068 bbb
+=== mdr-603 relative: a READ behind RETRYLOCK meets the lock of a file of the same run (HRCDRHCDIR5P, HHBUCHCOMP08)
+--- status stops run yes compiled yes java yes
+$set noretrylock
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign "o" organization relative access sequential lock mode is automatic file status is s1.
+select g assign "o" organization relative access sequential lock mode is automatic file status is s2.
+data division.
+file section.
+fd f.
+01 fr.
+03 fk pic x.
+03 fv pic xx.
+fd g.
+01 gr.
+03 gk pic x.
+03 gv pic xx.
+working-storage section.
+01 s1 pic xx.
+01 s2.
+03 s2a pic x.
+03 s2b pic 99 comp-x.
+01 one pic 9 value 1.
+procedure division.
+open output f
+move "aaa" to fr write fr
+move "bbb" to fr write fr
+move "ccc" to fr write fr
+close f
+open i-o f
+open i-o g
+read f next
+read g next
+display "1 " s2a s2b space gr
+continue
+$set retrylock
+read g next
+display "2 " s2a s2b space gr
+close g
+goback.
+--- out
+1 9068 aaa
+--- told another file of the same run unit has locked it, and with RETRYLOCK, which RM sets too, the READ is repeated until it is free, so for ever
+=== mdr-600b RETRYLOCK between two READ of one file, indexed, no other lock (HRCDRHCDIR5P, HHBUCHCOMP08)
+--- status 0 run yes compiled yes java yes
+*> x
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign "o" organization indexed access sequential record key is fk lock mode is automatic file status is s1.
+select g assign "o" organization indexed access sequential record key is gk lock mode is automatic file status is s2.
+data division.
+file section.
+fd f.
+01 fr.
+03 fk pic x.
+03 fv pic xx.
+fd g.
+01 gr.
+03 gk pic x.
+03 gv pic xx.
+working-storage section.
+01 s1 pic xx.
+01 s2.
+03 s2a pic x.
+03 s2b pic 99 comp-x.
+01 one pic 9 value 1.
+procedure division.
+open output f
+move "aaa" to fr write fr
+move "bbb" to fr write fr
+move "ccc" to fr write fr
+close f
+open i-o f
+open i-o g
+continue
+read g next
+display "1 " s2a s2b space gr
+continue
+$set retrylock
+read g next
+display "2 " s2a s2b space gr
+close g
+goback.
+--- out
+1 0048 aaa
+2 0048 bbb
+=== mdr-601b indexed: the first READ meets the lock of another file of the run, RETRYLOCK behind it, the second reads a free record (HRCDRHCDIR5P, HHBUCHCOMP08)
+--- status 0 run yes compiled yes java yes
+$set noretrylock
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign "o" organization indexed access sequential record key is fk lock mode is automatic file status is s1.
+select g assign "o" organization indexed access sequential record key is gk lock mode is automatic file status is s2.
+data division.
+file section.
+fd f.
+01 fr.
+03 fk pic x.
+03 fv pic xx.
+fd g.
+01 gr.
+03 gk pic x.
+03 gv pic xx.
+working-storage section.
+01 s1 pic xx.
+01 s2.
+03 s2a pic x.
+03 s2b pic 99 comp-x.
+01 one pic 9 value 1.
+procedure division.
+open output f
+move "aaa" to fr write fr
+move "bbb" to fr write fr
+move "ccc" to fr write fr
+close f
+open i-o f
+open i-o g
+read f next
+read g next
+display "1 " s2a s2b space gr
+close f
+$set retrylock
+read g next
+display "2 " s2a s2b space gr
+close g
+goback.
+--- out
+1 9068 aaa
+2 0048 aaa
+=== mdr-602b indexed: RETRYLOCK, a READ of a free record, NORETRYLOCK, a READ of the locked one (HRCDRHCDIR5P, HHBUCHCOMP08)
+--- status 0 run yes compiled yes java yes
+$set retrylock
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign "o" organization indexed access sequential record key is fk lock mode is automatic file status is s1.
+select g assign "o" organization indexed access sequential record key is gk lock mode is automatic file status is s2.
+data division.
+file section.
+fd f.
+01 fr.
+03 fk pic x.
+03 fv pic xx.
+fd g.
+01 gr.
+03 gk pic x.
+03 gv pic xx.
+working-storage section.
+01 s1 pic xx.
+01 s2.
+03 s2a pic x.
+03 s2b pic 99 comp-x.
+01 one pic 9 value 1.
+procedure division.
+open output f
+move "aaa" to fr write fr
+move "bbb" to fr write fr
+move "ccc" to fr write fr
+close f
+open i-o f
+open i-o g
+read f next read f next
+read g next
+display "1 " s2a s2b space gr
+continue
+$set noretrylock
+read g next
+display "2 " s2a s2b space gr
+close g
+goback.
+--- out
+1 0048 aaa
+2 9068 bbb
+=== mdr-603b indexed: a READ behind RETRYLOCK meets the lock of a file of the same run (HRCDRHCDIR5P, HHBUCHCOMP08)
+--- status stops run yes compiled yes java yes
+$set noretrylock
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign "o" organization indexed access sequential record key is fk lock mode is automatic file status is s1.
+select g assign "o" organization indexed access sequential record key is gk lock mode is automatic file status is s2.
+data division.
+file section.
+fd f.
+01 fr.
+03 fk pic x.
+03 fv pic xx.
+fd g.
+01 gr.
+03 gk pic x.
+03 gv pic xx.
+working-storage section.
+01 s1 pic xx.
+01 s2.
+03 s2a pic x.
+03 s2b pic 99 comp-x.
+01 one pic 9 value 1.
+procedure division.
+open output f
+move "aaa" to fr write fr
+move "bbb" to fr write fr
+move "ccc" to fr write fr
+close f
+open i-o f
+open i-o g
+read f next
+read g next
+display "1 " s2a s2b space gr
+continue
+$set retrylock
+read g next
+display "2 " s2a s2b space gr
+close g
+goback.
+--- out
+1 9068 aaa
+--- told another file of the same run unit has locked it, and with RETRYLOCK, which RM sets too, the READ is repeated until it is free, so for ever
+=== mdr-600c RETRYLOCK between two READ of one file, record sequential, no other lock (HRCDRHCDIR5P, HHBUCHCOMP08)
+--- status 0 run yes compiled yes java yes
+*> x
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign "o" organization sequential lock mode is automatic file status is s1.
+select g assign "o" organization sequential lock mode is automatic file status is s2.
+data division.
+file section.
+fd f.
+01 fr.
+03 fk pic x.
+03 fv pic xx.
+fd g.
+01 gr.
+03 gk pic x.
+03 gv pic xx.
+working-storage section.
+01 s1 pic xx.
+01 s2.
+03 s2a pic x.
+03 s2b pic 99 comp-x.
+01 one pic 9 value 1.
+procedure division.
+open output f
+move "aaa" to fr write fr
+move "bbb" to fr write fr
+move "ccc" to fr write fr
+close f
+open i-o f
+open i-o g
+continue
+read g next
+display "1 " s2a s2b space gr
+continue
+$set retrylock
+read g next
+display "2 " s2a s2b space gr
+close g
+goback.
+--- out
+1 0048 aaa
+2 0048 bbb
+=== mdr-601c record sequential: the first READ meets the lock of another file of the run, RETRYLOCK behind it, the second reads a free record (HRCDRHCDIR5P, HHBUCHCOMP08)
+--- status 0 run yes compiled yes java yes
+$set noretrylock
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign "o" organization sequential lock mode is automatic file status is s1.
+select g assign "o" organization sequential lock mode is automatic file status is s2.
+data division.
+file section.
+fd f.
+01 fr.
+03 fk pic x.
+03 fv pic xx.
+fd g.
+01 gr.
+03 gk pic x.
+03 gv pic xx.
+working-storage section.
+01 s1 pic xx.
+01 s2.
+03 s2a pic x.
+03 s2b pic 99 comp-x.
+01 one pic 9 value 1.
+procedure division.
+open output f
+move "aaa" to fr write fr
+move "bbb" to fr write fr
+move "ccc" to fr write fr
+close f
+open i-o f
+open i-o g
+read f next
+read g next
+display "1 " s2a s2b space gr
+close f
+$set retrylock
+read g next
+display "2 " s2a s2b space gr
+close g
+goback.
+--- out
+1 9068 aaa
+2 0048 aaa
+=== mdr-602c record sequential: RETRYLOCK, a READ of a free record, NORETRYLOCK, a READ of the locked one (HRCDRHCDIR5P, HHBUCHCOMP08)
+--- status 0 run yes compiled yes java yes
+$set retrylock
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign "o" organization sequential lock mode is automatic file status is s1.
+select g assign "o" organization sequential lock mode is automatic file status is s2.
+data division.
+file section.
+fd f.
+01 fr.
+03 fk pic x.
+03 fv pic xx.
+fd g.
+01 gr.
+03 gk pic x.
+03 gv pic xx.
+working-storage section.
+01 s1 pic xx.
+01 s2.
+03 s2a pic x.
+03 s2b pic 99 comp-x.
+01 one pic 9 value 1.
+procedure division.
+open output f
+move "aaa" to fr write fr
+move "bbb" to fr write fr
+move "ccc" to fr write fr
+close f
+open i-o f
+open i-o g
+read f next read f next
+read g next
+display "1 " s2a s2b space gr
+continue
+$set noretrylock
+read g next
+display "2 " s2a s2b space gr
+close g
+goback.
+--- out
+1 0048 aaa
+2 9068 bbb
+=== mdr-603c record sequential: a READ behind RETRYLOCK meets the lock of a file of the same run (HRCDRHCDIR5P, HHBUCHCOMP08)
+--- status stops run yes compiled yes java yes
+$set noretrylock
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign "o" organization sequential lock mode is automatic file status is s1.
+select g assign "o" organization sequential lock mode is automatic file status is s2.
+data division.
+file section.
+fd f.
+01 fr.
+03 fk pic x.
+03 fv pic xx.
+fd g.
+01 gr.
+03 gk pic x.
+03 gv pic xx.
+working-storage section.
+01 s1 pic xx.
+01 s2.
+03 s2a pic x.
+03 s2b pic 99 comp-x.
+01 one pic 9 value 1.
+procedure division.
+open output f
+move "aaa" to fr write fr
+move "bbb" to fr write fr
+move "ccc" to fr write fr
+close f
+open i-o f
+open i-o g
+read f next
+read g next
+display "1 " s2a s2b space gr
+continue
+$set retrylock
+read g next
+display "2 " s2a s2b space gr
+close g
+goback.
+--- out
+1 9068 aaa
+--- told another file of the same run unit has locked it, and with RETRYLOCK, which RM sets too, the READ is repeated until it is free, so for ever
+=== mdr-605 RM with FILE STATUS and a USE which names the file, RETRYLOCK before the second READ: neither waits (HRCDRHCDIR5P, HHBUCHCOMP08)
+--- status 0 run yes compiled yes java yes
+$set rm"ansi" noretrylock sequential"record"
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign "o" organization relative access sequential lock mode is automatic file status is s1.
+select g assign "o" organization relative access sequential lock mode is automatic file status is s2.
+data division.
+file section.
+fd f.
+01 fr.
+03 fk pic x.
+03 fv pic xx.
+fd g.
+01 gr.
+03 gk pic x.
+03 gv pic xx.
+working-storage section.
+01 s1 pic xx.
+01 s2.
+03 s2a pic x.
+03 s2b pic 99 comp-x.
+01 one pic 9 value 1.
+procedure division.
+declaratives.
+d1 section. use after error procedure on g.
+d2. display "USE".
+end declaratives.
+m1 section.
+m2.
+open output f
+move "aaa" to fr write fr
+move "bbb" to fr write fr
+move "ccc" to fr write fr
+close f
+open i-o f
+open i-o g
+read f next
+read g next
+display "1 " s2a s2b space gr
+continue
+$set retrylock
+read g next
+display "2 " s2a s2b space gr
+close g
+goback.
+--- out
+USE
+1 9068 aaa
+USE
+2 9068 aaa
+=== mdr-606 START, REWRITE and DELETE of a locked record behind RETRYLOCK: 9/068 without a wait, START 00 (HRCDRHCDIR5P, HHBUCHCOMP08)
+--- status 0 run yes compiled yes java yes
+$set retrylock
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign "o" organization relative access sequential lock mode is automatic file status is s1.
+select g assign "o" organization relative access dynamic relative key is k lock mode is automatic file status is s2.
+data division.
+file section.
+fd f.
+01 fr.
+03 fk pic x.
+03 fv pic xx.
+fd g.
+01 gr.
+03 gk pic x.
+03 gv pic xx.
+working-storage section.
+01 s1 pic xx.
+01 s2.
+03 s2a pic x.
+03 s2b pic 99 comp-x.
+01 k pic 9(4) value 1.
+procedure division.
+open output f
+move "aaa" to fr write fr
+move "bbb" to fr write fr
+move "ccc" to fr write fr
+close f
+open i-o f
+open i-o g
+read f next
+move 1 to k start g key is equal to k display "S " s2a s2b
+rewrite gr from "new" display "R " s2a s2b
+delete g display "D " s2a s2b
+display "1 " s2a s2b space gr
+continue
+*> x
+continue
+display "2 " s2a s2b space gr
+close g
+goback.
+--- out
+S 0048
+R 9068
+D 9068
+1 9068 new
+2 9068 new
+=== mdr-645 a GLOBAL file, RETRYLOCK behind the program around: the READ of the contained program waits (HRCDRHCDIR5P, HHBUCHCOMP08)
+--- status stops run yes compiled yes java yes
+*> x
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign "o" organization relative access sequential lock mode is automatic file status is s1.
+select g assign "o" organization relative access sequential lock mode is automatic file status is s2.
+data division.
+file section.
+fd f.
+01 fr pic x(3).
+fd g global.
+01 gr pic x(3).
+working-storage section.
+01 s1 pic xx.
+01 s2 global.
+03 s2a pic x.
+03 s2b pic 99 comp-x.
+procedure division.
+open output f
+move "aaa" to fr write fr
+close f
+open i-o f
+open i-o g
+read f next
+display "A"
+call "IN1"
+display "B"
+goback.
+$set retrylock
+identification division.
+program-id. IN1.
+procedure division.
+read g next
+display "I " s2a s2b
+exit program.
+end program IN1.
+end program M.
+--- out
+A
+--- told another file of the same run unit has locked it, and with RETRYLOCK, which RM sets too, the READ is repeated until it is free, so for ever
+=== mdr-645b the same with RETRYLOCK at the top and nothing before the contained program (HRCDRHCDIR5P, HHBUCHCOMP08)
+--- status stops run yes compiled yes java yes
+$set retrylock
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign "o" organization relative access sequential lock mode is automatic file status is s1.
+select g assign "o" organization relative access sequential lock mode is automatic file status is s2.
+data division.
+file section.
+fd f.
+01 fr pic x(3).
+fd g global.
+01 gr pic x(3).
+working-storage section.
+01 s1 pic xx.
+01 s2 global.
+03 s2a pic x.
+03 s2b pic 99 comp-x.
+procedure division.
+open output f
+move "aaa" to fr write fr
+close f
+open i-o f
+open i-o g
+read f next
+display "A"
+call "IN1"
+display "B"
+goback.
+*> x
+identification division.
+program-id. IN1.
+procedure division.
+read g next
+display "I " s2a s2b
+exit program.
+end program IN1.
+end program M.
+--- out
+A
+--- told another file of the same run unit has locked it, and with RETRYLOCK, which RM sets too, the READ is repeated until it is free, so for ever
+=== mdr-646 a GLOBAL file, RETRYLOCK outside and NORETRYLOCK before the contained program: its READ does not wait (HRCDRHCDIR5P, HHBUCHCOMP08)
+--- status 0 run yes compiled yes java yes
+$set retrylock
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign "o" organization relative access sequential lock mode is automatic file status is s1.
+select g assign "o" organization relative access sequential lock mode is automatic file status is s2.
+data division.
+file section.
+fd f.
+01 fr pic x(3).
+fd g global.
+01 gr pic x(3).
+working-storage section.
+01 s1 pic xx.
+01 s2 global.
+03 s2a pic x.
+03 s2b pic 99 comp-x.
+procedure division.
+open output f
+move "aaa" to fr write fr
+close f
+open i-o f
+open i-o g
+read f next
+display "A"
+call "IN1"
+display "B"
+goback.
+$set noretrylock
+identification division.
+program-id. IN1.
+procedure division.
+read g next
+display "I " s2a s2b
+exit program.
+end program IN1.
+end program M.
+--- out
+A
+I 9068
+B
+=== mdr-647 VC 2.3: a GLOBAL file whose FILE STATUS only the program around has: the READ of the contained one waits; without FILE STATUS it does not and the run ends (HRCDRHCDIR5P, HHBUCHCOMP08)
+--- status stops run yes compiled yes java yes
+$set retrylock
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign "o" organization relative access sequential lock mode is automatic file status is s1.
+select g assign "o" organization relative access sequential lock mode is automatic file status is s2.
+data division.
+file section.
+fd f.
+01 fr pic x(3).
+fd g global.
+01 gr pic x(3).
+working-storage section.
+01 s1 pic xx.
+01 s2 global.
+03 s2a pic x.
+03 s2b pic 99 comp-x.
+procedure division.
+open output f
+move "aaa" to fr write fr
+close f
+open i-o f
+open i-o g
+read f next
+display "A"
+call "IN1"
+display "B"
+goback.
+*> x
+identification division.
+program-id. IN1.
+procedure division.
+read g next
+display "I " s2a s2b
+exit program.
+end program IN1.
+end program M.
+--- release VC-2.3
+--- out
+A
+--- told another file of the same run unit has locked it, and with RETRYLOCK, which RM sets too, the READ is repeated until it is free, so for ever
+=== mdr-647b VC 2.3: the same without FILE STATUS (HRCDRHCDIR5P, HHBUCHCOMP08)
+--- status stops run yes compiled yes java yes
+$set retrylock
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign "o" organization relative access sequential lock mode is automatic file status is s1.
+select g assign "o" organization relative access sequential lock mode is automatic .
+data division.
+file section.
+fd f.
+01 fr pic x(3).
+fd g global.
+01 gr pic x(3).
+working-storage section.
+01 s1 pic xx.
+01 s2 global.
+03 s2a pic x.
+03 s2b pic 99 comp-x.
+procedure division.
+open output f
+move "aaa" to fr write fr
+close f
+open i-o f
+open i-o g
+read f next
+display "A"
+call "IN1"
+display "B"
+goback.
+*> x
+identification division.
+program-id. IN1.
+procedure division.
+read g next
+display "I " s2a s2b
+exit program.
+end program IN1.
+end program M.
+--- release VC-2.3
+--- out
+A
+--- told failed with the status 9/068
+=== mdr-648 VC 2.3: USE for the GLOBAL file outside, without GLOBAL: it is "specifically for that file", and the READ of the contained program does not wait (HRCDRHCDIR5P, HHBUCHCOMP08)
+--- status 0 run yes compiled yes java yes
+$set retrylock
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign "o" organization relative access sequential lock mode is automatic file status is s1.
+select g assign "o" organization relative access sequential lock mode is automatic file status is s2.
+data division.
+file section.
+fd f.
+01 fr pic x(3).
+fd g global.
+01 gr pic x(3).
+working-storage section.
+01 s1 pic xx.
+01 s2 global.
+03 s2a pic x.
+03 s2b pic 99 comp-x.
+procedure division.
+declaratives.
+d1 section. use after error procedure on g.
+d2. display "USE out".
+end declaratives.
+m1 section.
+m2.
+open output f
+move "aaa" to fr write fr
+close f
+open i-o f
+open i-o g
+read f next
+display "A"
+call "IN1"
+display "B"
+goback.
+*> x
+identification division.
+program-id. IN1.
+procedure division.
+read g next
+display "I " s2a s2b
+exit program.
+end program IN1.
+end program M.
+--- release VC-2.3
+--- out
+A
+I 9068
+B
+=== mdr-648b VC 2.3: the same with USE GLOBAL (HRCDRHCDIR5P, HHBUCHCOMP08)
+--- status 0 run yes compiled yes java yes
+$set retrylock
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign "o" organization relative access sequential lock mode is automatic file status is s1.
+select g assign "o" organization relative access sequential lock mode is automatic file status is s2.
+data division.
+file section.
+fd f.
+01 fr pic x(3).
+fd g global.
+01 gr pic x(3).
+working-storage section.
+01 s1 pic xx.
+01 s2 global.
+03 s2a pic x.
+03 s2b pic 99 comp-x.
+procedure division.
+declaratives.
+d1 section. use global after error procedure on g.
+d2. display "USE out".
+end declaratives.
+m1 section.
+m2.
+open output f
+move "aaa" to fr write fr
+close f
+open i-o f
+open i-o g
+read f next
+display "A"
+call "IN1"
+display "B"
+goback.
+*> x
+identification division.
+program-id. IN1.
+procedure division.
+read g next
+display "I " s2a s2b
+exit program.
+end program IN1.
+end program M.
+--- release VC-2.3
+--- out
+A
+USE out
+I 9068
+B
+=== mdr-649 VC 2.3: a USE for the file in the contained program alone does not count: its READ waits (HRCDRHCDIR5P, HHBUCHCOMP08)
+--- status stops run yes compiled yes java yes
+$set retrylock
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign "o" organization relative access sequential lock mode is automatic file status is s1.
+select g assign "o" organization relative access sequential lock mode is automatic file status is s2.
+data division.
+file section.
+fd f.
+01 fr pic x(3).
+fd g global.
+01 gr pic x(3).
+working-storage section.
+01 s1 pic xx.
+01 s2 global.
+03 s2a pic x.
+03 s2b pic 99 comp-x.
+procedure division.
+open output f
+move "aaa" to fr write fr
+close f
+open i-o f
+open i-o g
+read f next
+display "A"
+call "IN1"
+display "B"
+goback.
+*> x
+identification division.
+program-id. IN1.
+procedure division.
+declaratives.
+d1 section. use after error procedure on g.
+d2. display "USE in".
+end declaratives.
+m1 section.
+m2.
+read g next
+display "I " s2a s2b
+exit program.
+end program IN1.
+end program M.
+--- release VC-2.3
+--- out
+A
+--- told another file of the same run unit has locked it, and with RETRYLOCK, which RM sets too, the READ is repeated until it is free, so for ever
+=== mdr-649b VC 2.3: the same, and the READ of the program around, which does not see that USE, waits (HRCDRHCDIR5P, HHBUCHCOMP08)
+--- status stops run yes compiled yes java yes
+$set retrylock
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign "o" organization relative access sequential lock mode is automatic file status is s1.
+select g assign "o" organization relative access sequential lock mode is automatic file status is s2.
+data division.
+file section.
+fd f.
+01 fr pic x(3).
+fd g global.
+01 gr pic x(3).
+working-storage section.
+01 s1 pic xx.
+01 s2 global.
+03 s2a pic x.
+03 s2b pic 99 comp-x.
+procedure division.
+open output f
+move "aaa" to fr write fr
+close f
+open i-o f
+open i-o g
+read f next
+display "A"
+read g next
+call "IN1"
+display "B"
+goback.
+*> x
+identification division.
+program-id. IN1.
+procedure division.
+declaratives.
+d1 section. use after error procedure on g.
+d2. display "USE in".
+end declaratives.
+m1 section.
+m2.
+read g next
+display "I " s2a s2b
+exit program.
+end program IN1.
+end program M.
+--- release VC-2.3
+--- out
+A
+--- told another file of the same run unit has locked it, and with RETRYLOCK, which RM sets too, the READ is repeated until it is free, so for ever
+=== mdr-650 VC 2.3: a USE without GLOBAL in a program between the two does not count, and the READ waits (HRCDRHCDIR5P, HHBUCHCOMP08)
+--- status stops run yes compiled yes java yes
+$set retrylock
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign "o" organization relative access sequential lock mode is automatic file status is s1.
+select g assign "o" organization relative access sequential lock mode is automatic file status is s2.
+data division.
+file section.
+fd f.
+01 fr pic x(3).
+fd g global.
+01 gr pic x(3).
+working-storage section.
+01 s1 pic xx.
+01 s2 global.
+03 s2a pic x.
+03 s2b pic 99 comp-x.
+procedure division.
+open output f
+move "aaa" to fr write fr
+close f
+open i-o f
+open i-o g
+read f next
+display "A"
+call "MID1"
+display "B"
+goback.
+identification division.
+program-id. MID1.
+procedure division.
+declaratives.
+d1 section. use after error procedure on g.
+d2. display "USE mid".
+end declaratives.
+m1 section.
+m2.
+call "IN1"
+exit program.
+*> x
+identification division.
+program-id. IN1.
+procedure division.
+read g next
+display "I " s2a s2b
+exit program.
+end program IN1.
+end program MID1.
+end program M.
+--- release VC-2.3
+--- out
+A
+--- told another file of the same run unit has locked it, and with RETRYLOCK, which RM sets too, the READ is repeated until it is free, so for ever
+=== mdr-651 RM, FILE STATUS and a USE without GLOBAL outside, all three: the READ of the contained program does not wait (HRCDRHCDIR5P, HHBUCHCOMP08)
+--- status 0 run yes compiled yes java yes
+$set rm"ansi" sequential"record"
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign "o" organization relative access sequential lock mode is automatic file status is s1.
+select g assign "o" organization relative access sequential lock mode is automatic file status is s2.
+data division.
+file section.
+fd f.
+01 fr pic x(3).
+fd g global.
+01 gr pic x(3).
+working-storage section.
+01 s1 pic xx.
+01 s2 global.
+03 s2a pic x.
+03 s2b pic 99 comp-x.
+procedure division.
+declaratives.
+d1 section. use after error procedure on g.
+d2. display "USE out".
+end declaratives.
+m1 section.
+m2.
+open output f
+move "aaa" to fr write fr
+close f
+open i-o f
+open i-o g
+read f next
+display "A"
+call "IN1"
+display "B"
+goback.
+*> x
+identification division.
+program-id. IN1.
+procedure division.
+read g next
+display "I " s2a s2b
+exit program.
+end program IN1.
+end program M.
+--- out
+A
+I 9068
+B
+=== mdr-651b the same without the USE: it waits (HRCDRHCDIR5P, HHBUCHCOMP08)
+--- status stops run yes compiled yes java yes
+$set rm"ansi" sequential"record"
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign "o" organization relative access sequential lock mode is automatic file status is s1.
+select g assign "o" organization relative access sequential lock mode is automatic file status is s2.
+data division.
+file section.
+fd f.
+01 fr pic x(3).
+fd g global.
+01 gr pic x(3).
+working-storage section.
+01 s1 pic xx.
+01 s2 global.
+03 s2a pic x.
+03 s2b pic 99 comp-x.
+procedure division.
+open output f
+move "aaa" to fr write fr
+close f
+open i-o f
+open i-o g
+read f next
+display "A"
+call "IN1"
+display "B"
+goback.
+*> x
+identification division.
+program-id. IN1.
+procedure division.
+read g next
+display "I " s2a s2b
+exit program.
+end program IN1.
+end program M.
+--- out
+A
+--- told another file of the same run unit has locked it, and with RETRYLOCK, which RM sets too, the READ is repeated until it is free, so for ever
+=== mdr-651c without RM, with FILE STATUS and the USE: it waits (HRCDRHCDIR5P, HHBUCHCOMP08)
+--- status stops run yes compiled yes java yes
+$set retrylock
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign "o" organization relative access sequential lock mode is automatic file status is s1.
+select g assign "o" organization relative access sequential lock mode is automatic file status is s2.
+data division.
+file section.
+fd f.
+01 fr pic x(3).
+fd g global.
+01 gr pic x(3).
+working-storage section.
+01 s1 pic xx.
+01 s2 global.
+03 s2a pic x.
+03 s2b pic 99 comp-x.
+procedure division.
+declaratives.
+d1 section. use after error procedure on g.
+d2. display "USE out".
+end declaratives.
+m1 section.
+m2.
+open output f
+move "aaa" to fr write fr
+close f
+open i-o f
+open i-o g
+read f next
+display "A"
+call "IN1"
+display "B"
+goback.
+*> x
+identification division.
+program-id. IN1.
+procedure division.
+read g next
+display "I " s2a s2b
+exit program.
+end program IN1.
+end program M.
+--- out
+A
+--- told another file of the same run unit has locked it, and with RETRYLOCK, which RM sets too, the READ is repeated until it is free, so for ever
+=== mdr-651d RM, FILE STATUS and a USE in the contained program alone: its READ waits (HRCDRHCDIR5P, HHBUCHCOMP08)
+--- status stops run yes compiled yes java yes
+$set rm"ansi" sequential"record"
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign "o" organization relative access sequential lock mode is automatic file status is s1.
+select g assign "o" organization relative access sequential lock mode is automatic file status is s2.
+data division.
+file section.
+fd f.
+01 fr pic x(3).
+fd g global.
+01 gr pic x(3).
+working-storage section.
+01 s1 pic xx.
+01 s2 global.
+03 s2a pic x.
+03 s2b pic 99 comp-x.
+procedure division.
+open output f
+move "aaa" to fr write fr
+close f
+open i-o f
+open i-o g
+read f next
+display "A"
+call "IN1"
+display "B"
+goback.
+*> x
+identification division.
+program-id. IN1.
+procedure division.
+declaratives.
+d1 section. use after error procedure on g.
+d2. display "USE in".
+end declaratives.
+m1 section.
+m2.
+read g next
+display "I " s2a s2b
+exit program.
+end program IN1.
+end program M.
+--- out
+A
+--- told another file of the same run unit has locked it, and with RETRYLOCK, which RM sets too, the READ is repeated until it is free, so for ever
+=== mdr-652 an EXTERNAL file of two programs, RETRYLOCK before the second, no other file on the path: runs (HRCDRHCDIR5P, HHBUCHCOMP08)
+--- status 0 run yes compiled yes java yes
+*> x
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign "o" organization relative access sequential lock mode is automatic file status is s1.
+
+data division.
+file section.
+fd f external.
+01 fr pic x(3).
+
+
+working-storage section.
+01 s1 pic xx.
+01 s2.
+03 s2a pic x.
+03 s2b pic 99 comp-x.
+procedure division.
+open output f
+move "aaa" to fr write fr
+move "bbb" to fr write fr
+close f
+open i-o f
+
+
+display "A"
+call "SUB1"
+display "B"
+goback.
+end program M.
+$set retrylock
+identification division.
+program-id. SUB1.
+environment division.
+input-output section.
+file-control.
+select f assign "o" organization relative access sequential lock mode is automatic file status is s3.
+data division.
+file section.
+fd f external.
+01 fr pic x(3).
+working-storage section.
+01 s3.
+03 s3a pic x.
+03 s3b pic 99 comp-x.
+procedure division.
+read f next
+display "S " s3a s3b space fr
+exit program.
+end program SUB1.
+--- out
+A
+S 0048 aaa
+B
+=== mdr-653 the same with a second file which has the record: the READ of the second program waits (HRCDRHCDIR5P, HHBUCHCOMP08)
+--- status stops run yes compiled yes java yes
+*> x
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign "o" organization relative access sequential lock mode is automatic file status is s1.
+select g assign "o" organization relative access sequential lock mode is automatic file status is s2.
+data division.
+file section.
+fd f external.
+01 fr pic x(3).
+fd g.
+01 gr pic x(3).
+working-storage section.
+01 s1 pic xx.
+01 s2.
+03 s2a pic x.
+03 s2b pic 99 comp-x.
+procedure division.
+open output f
+move "aaa" to fr write fr
+move "bbb" to fr write fr
+close f
+open i-o f
+open i-o g
+read g next
+display "A"
+call "SUB1"
+display "B"
+goback.
+end program M.
+$set retrylock
+identification division.
+program-id. SUB1.
+environment division.
+input-output section.
+file-control.
+select f assign "o" organization relative access sequential lock mode is automatic file status is s3.
+data division.
+file section.
+fd f external.
+01 fr pic x(3).
+working-storage section.
+01 s3.
+03 s3a pic x.
+03 s3b pic 99 comp-x.
+procedure division.
+read f next
+display "S " s3a s3b space fr
+exit program.
+end program SUB1.
+--- out
+A
+--- told another file of the same run unit has locked it, and with RETRYLOCK, which RM sets too, the READ is repeated until it is free, so for ever
+=== mdr-653b the reverse: RETRYLOCK for the first program alone: the READ of the second has 9/068, that of the first waits (HRCDRHCDIR5P, HHBUCHCOMP08)
+--- status stops run yes compiled yes java yes
+$set retrylock
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign "o" organization relative access sequential lock mode is automatic file status is s1.
+select g assign "o" organization relative access sequential lock mode is automatic file status is s2.
+data division.
+file section.
+fd f external.
+01 fr pic x(3).
+fd g.
+01 gr pic x(3).
+working-storage section.
+01 s1 pic xx.
+01 s2.
+03 s2a pic x.
+03 s2b pic 99 comp-x.
+procedure division.
+open output f
+move "aaa" to fr write fr
+move "bbb" to fr write fr
+close f
+open i-o f
+open i-o g
+read g next
+display "A"
+call "SUB1"
+display "B"
+read f next
+display "C"
+goback.
+end program M.
+$set noretrylock
+identification division.
+program-id. SUB1.
+environment division.
+input-output section.
+file-control.
+select f assign "o" organization relative access sequential lock mode is automatic file status is s3.
+data division.
+file section.
+fd f external.
+01 fr pic x(3).
+working-storage section.
+01 s3.
+03 s3a pic x.
+03 s3b pic 99 comp-x.
+procedure division.
+read f next
+display "S " s3a s3b space fr
+exit program.
+end program SUB1.
+--- out
+A
+S 9068 aaa
+B
+--- told another file of the same run unit has locked it, and with RETRYLOCK, which RM sets too, the READ is repeated until it is free, so for ever
+=== mdr-654 an EXTERNAL file with FILE STATUS in the first program alone, RETRYLOCK for both: the READ of the second waits (HRCDRHCDIR5P, HHBUCHCOMP08)
+--- status stops run yes compiled yes java no
+--- not yet not supported in Java: the EXTERNAL file F, as whether it has a FILE STATUS is not the same in all programs
+$set retrylock
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign "o" organization relative access sequential lock mode is automatic file status is s1.
+select g assign "o" organization relative access sequential lock mode is automatic file status is s2.
+data division.
+file section.
+fd f external.
+01 fr pic x(3).
+fd g.
+01 gr pic x(3).
+working-storage section.
+01 s1 pic xx.
+01 s2.
+03 s2a pic x.
+03 s2b pic 99 comp-x.
+procedure division.
+open output f
+move "aaa" to fr write fr
+move "bbb" to fr write fr
+close f
+open i-o f
+open i-o g
+read g next
+display "A"
+call "SUB1"
+display "B"
+goback.
+end program M.
+*> x
+identification division.
+program-id. SUB1.
+environment division.
+input-output section.
+file-control.
+select f assign "o" organization relative access sequential lock mode is automatic .
+data division.
+file section.
+fd f external.
+01 fr pic x(3).
+working-storage section.
+01 s3.
+03 s3a pic x.
+03 s3b pic 99 comp-x.
+procedure division.
+read f next
+display "S " fr
+exit program.
+end program SUB1.
+--- out
+A
+--- told another file of the same run unit has locked it, and with RETRYLOCK, which RM sets too, the READ is repeated until it is free, so for ever
+=== mdr-654b VC 2.3: the same: the READ of the second program does not wait, as this program has no FILE STATUS (HRCDRHCDIR5P, HHBUCHCOMP08)
+--- status stops run yes compiled yes java no
+--- not yet not supported in Java: the EXTERNAL file F, as whether it has a FILE STATUS is not the same in all programs
+$set retrylock
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign "o" organization relative access sequential lock mode is automatic file status is s1.
+select g assign "o" organization relative access sequential lock mode is automatic file status is s2.
+data division.
+file section.
+fd f external.
+01 fr pic x(3).
+fd g.
+01 gr pic x(3).
+working-storage section.
+01 s1 pic xx.
+01 s2.
+03 s2a pic x.
+03 s2b pic 99 comp-x.
+procedure division.
+open output f
+move "aaa" to fr write fr
+move "bbb" to fr write fr
+close f
+open i-o f
+open i-o g
+read g next
+display "A"
+call "SUB1"
+display "B"
+goback.
+end program M.
+*> x
+identification division.
+program-id. SUB1.
+environment division.
+input-output section.
+file-control.
+select f assign "o" organization relative access sequential lock mode is automatic .
+data division.
+file section.
+fd f external.
+01 fr pic x(3).
+working-storage section.
+01 s3.
+03 s3a pic x.
+03 s3b pic 99 comp-x.
+procedure division.
+read f next
+display "S " fr
+exit program.
+end program SUB1.
+--- release VC-2.3
+--- out
+A
+--- told failed with the status 9/068
+=== mdr-655 the READ in IF, in a paragraph which PERFORM executes, and in a declarative, each by the $SET before it (HRCDRHCDIR5P, HHBUCHCOMP08)
+--- status 0 run yes compiled yes java yes
+$set noretrylock
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign "o" organization relative access sequential lock mode is automatic file status is s1.
+select g assign "o" organization relative access sequential lock mode is automatic file status is s2.
+data division.
+file section.
+fd f.
+01 fr.
+03 fk pic x.
+03 fv pic xx.
+fd g.
+01 gr.
+03 gk pic x.
+03 gv pic xx.
+working-storage section.
+01 s1 pic xx.
+01 s2.
+03 s2a pic x.
+03 s2b pic 99 comp-x.
+01 one pic 9 value 1.
+procedure division.
+open output f
+move "aaa" to fr write fr
+move "bbb" to fr write fr
+move "ccc" to fr write fr
+close f
+open i-o f
+open i-o g
+continue
+if one = 1
+$set retrylock
+read g next end-if
+display "1 " s2a s2b space gr
+continue
+*> x
+continue
+display "2 " s2a s2b space gr
+close g
+goback.
+--- out
+1 0048 aaa
+2 0048 aaa
+=== mdr-655b the same where the record is locked: PERFORM of a paragraph behind RETRYLOCK waits, executed from before it (HRCDRHCDIR5P, HHBUCHCOMP08)
+--- status stops run yes compiled yes java yes
+$set noretrylock
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign "o" organization relative access sequential lock mode is automatic file status is s1.
+select g assign "o" organization relative access sequential lock mode is automatic file status is s2.
+data division.
+file section.
+fd f.
+01 fr.
+03 fk pic x.
+03 fv pic xx.
+fd g.
+01 gr.
+03 gk pic x.
+03 gv pic xx.
+working-storage section.
+01 s1 pic xx.
+01 s2.
+03 s2a pic x.
+03 s2b pic 99 comp-x.
+01 one pic 9 value 1.
+procedure division.
+p1.
+open output f
+move "aaa" to fr write fr
+move "bbb" to fr write fr
+move "ccc" to fr write fr
+close f
+open i-o f
+open i-o g
+read f next
+read g next
+display "1 " s2a s2b space gr
+perform p9 goback.
+$set retrylock
+p9.
+read g next display "C".
+p8.
+continue
+display "2 " s2a s2b space gr
+close g
+goback.
+--- out
+1 9068 aaa
+--- told another file of the same run unit has locked it, and with RETRYLOCK, which RM sets too, the READ is repeated until it is free, so for ever
+=== mdr-655c the READ in a declarative behind RETRYLOCK, for a USE of another file; the READ in the program is behind NORETRYLOCK (HRCDRHCDIR5P, HHBUCHCOMP08)
+--- status stops run yes compiled yes java yes
+*> x
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign "o" organization relative access sequential lock mode is automatic file status is s1.
+select g assign "o" organization relative access sequential lock mode is automatic file status is s2.
+select h assign "none" organization sequential file status is s3.
+data division.
+file section.
+fd f.
+01 fr.
+03 fk pic x.
+03 fv pic xx.
+fd h.
+01 hr pic x.
+fd g.
+01 gr.
+03 gk pic x.
+03 gv pic xx.
+working-storage section.
+01 s1 pic xx.
+01 s2.
+03 s2a pic x.
+03 s2b pic 99 comp-x.
+01 s3 pic xx.
+01 one pic 9 value 1.
+procedure division.
+declaratives.
+d1 section. use after error procedure on h.
+d2.
+$set retrylock
+read g next.
+end declaratives.
+$set noretrylock
+m1 section.
+m2.
+open output f
+move "aaa" to fr write fr
+move "bbb" to fr write fr
+move "ccc" to fr write fr
+close f
+open i-o f
+open i-o g
+read f next
+read g next
+display "1 " s2a s2b space gr
+open input h
+$set noretrylock
+continue
+display "2 " s2a s2b space gr
+close g
+goback.
+--- out
+1 9068 aaa
+--- told another file of the same run unit has locked it, and with RETRYLOCK, which RM sets too, the READ is repeated until it is free, so for ever
+=== mdr-656 READ WITH NO LOCK behind RETRYLOCK waits (HRCDRHCDIR5P, HHBUCHCOMP08)
+--- status stops run yes compiled yes java yes
+$set retrylock
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign "o" organization relative access sequential lock mode is automatic file status is s1.
+select g assign "o" organization relative access sequential lock mode is automatic file status is s2.
+data division.
+file section.
+fd f.
+01 fr.
+03 fk pic x.
+03 fv pic xx.
+fd g.
+01 gr.
+03 gk pic x.
+03 gv pic xx.
+working-storage section.
+01 s1 pic xx.
+01 s2.
+03 s2a pic x.
+03 s2b pic 99 comp-x.
+01 one pic 9 value 1.
+procedure division.
+open output f
+move "aaa" to fr write fr
+move "bbb" to fr write fr
+move "ccc" to fr write fr
+close f
+open i-o f
+open i-o g
+read f next
+read g next with no lock
+display "1 " s2a s2b space gr
+close f
+*> x
+read g next
+display "2 " s2a s2b space gr
+close g
+goback.
+--- out
+--- told another file of the same run unit has locked it, and with RETRYLOCK, which RM sets too, the READ is repeated until it is free, so for ever
+=== mdr-656b READ WITH LOCK of a file with LOCK MODE IS MANUAL behind RETRYLOCK waits (HRCDRHCDIR5P, HHBUCHCOMP08)
+--- status stops run yes compiled yes java yes
+$set retrylock
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign "o" organization relative access sequential lock mode is automatic file status is s1.
+select g assign "o" organization relative access sequential lock mode is manual file status is s2.
+data division.
+file section.
+fd f.
+01 fr.
+03 fk pic x.
+03 fv pic xx.
+fd g.
+01 gr.
+03 gk pic x.
+03 gv pic xx.
+working-storage section.
+01 s1 pic xx.
+01 s2.
+03 s2a pic x.
+03 s2b pic 99 comp-x.
+01 one pic 9 value 1.
+procedure division.
+open output f
+move "aaa" to fr write fr
+move "bbb" to fr write fr
+move "ccc" to fr write fr
+close f
+open i-o f
+open i-o g
+read f next
+read g next with lock
+display "1 " s2a s2b space gr
+close f
+*> x
+read g next
+display "2 " s2a s2b space gr
+close g
+goback.
+--- out
+--- told another file of the same run unit has locked it, and with RETRYLOCK, which RM sets too, the READ is repeated until it is free, so for ever
+=== mdr-656c READ WITH WAIT behind NORETRYLOCK: its own words (HRLHLHPDFB03)
+--- status stops run yes compiled yes java yes
+$set noretrylock
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign "o" organization relative access sequential lock mode is automatic file status is s1.
+select g assign "o" organization relative access sequential lock mode is automatic file status is s2.
+data division.
+file section.
+fd f.
+01 fr.
+03 fk pic x.
+03 fv pic xx.
+fd g.
+01 gr.
+03 gk pic x.
+03 gv pic xx.
+working-storage section.
+01 s1 pic xx.
+01 s2.
+03 s2a pic x.
+03 s2b pic 99 comp-x.
+01 one pic 9 value 1.
+procedure division.
+open output f
+move "aaa" to fr write fr
+move "bbb" to fr write fr
+move "ccc" to fr write fr
+close f
+open i-o f
+open i-o g
+read f next
+read g next with wait
+display "1 " s2a s2b space gr
+close f
+*> x
+read g next
+display "2 " s2a s2b space gr
+close g
+goback.
+--- out
+--- told READ of a record of the file G WITH WAIT: another file of the same run unit has locked it
+=== mdr-656d READ WITH IGNORE LOCK behind RETRYLOCK reads the locked record (HRLHLHPDFB03, HRCDRHCDIR5P)
+--- status 0 run yes compiled yes java yes
+$set retrylock
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign "o" organization relative access sequential lock mode is automatic file status is s1.
+select g assign "o" organization relative access sequential lock mode is automatic file status is s2.
+data division.
+file section.
+fd f.
+01 fr.
+03 fk pic x.
+03 fv pic xx.
+fd g.
+01 gr.
+03 gk pic x.
+03 gv pic xx.
+working-storage section.
+01 s1 pic xx.
+01 s2.
+03 s2a pic x.
+03 s2b pic 99 comp-x.
+01 one pic 9 value 1.
+procedure division.
+open output f
+move "aaa" to fr write fr
+move "bbb" to fr write fr
+move "ccc" to fr write fr
+close f
+open i-o f
+open input g
+read f next
+read g next with ignore lock
+display "1 " s2a s2b space gr
+close f
+*> x
+continue
+display "2 " s2a s2b space gr
+close g
+goback.
+--- out
+1 0048 aaa
+2 0048 aaa
+=== mdr-656e the same, indexed: READ WITH IGNORE LOCK behind RETRYLOCK reads the locked record (HRLHLHPDFB03, HRCDRHCDIR5P)
+--- status 0 run yes compiled yes java yes
+$set retrylock
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign "o" organization indexed access sequential record key is fk lock mode is automatic file status is s1.
+select g assign "o" organization indexed access sequential record key is gk lock mode is automatic file status is s2.
+data division.
+file section.
+fd f.
+01 fr.
+03 fk pic x.
+03 fv pic xx.
+fd g.
+01 gr.
+03 gk pic x.
+03 gv pic xx.
+working-storage section.
+01 s1 pic xx.
+01 s2.
+03 s2a pic x.
+03 s2b pic 99 comp-x.
+01 one pic 9 value 1.
+procedure division.
+open output f
+move "aaa" to fr write fr
+move "bbb" to fr write fr
+move "ccc" to fr write fr
+close f
+open i-o f
+open input g
+read f next
+read g next with ignore lock
+display "1 " s2a s2b space gr
+close f
+*> x
+continue
+display "2 " s2a s2b space gr
+close g
+goback.
+--- out
+1 0048 aaa
+2 0048 aaa
+=== mdr-657 SORT USING a file with LOCK MODE behind RETRYLOCK, sorted as without it: the SORT has the file alone (HRLHLHPDFC04, HRCDRHCDIR5P)
+--- status 0 run yes compiled yes java yes
+$set retrylock
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign "o" organization relative access sequential lock mode is automatic file status is s1.
+select g assign "q" organization relative access sequential lock mode is automatic file status is s2.
+select u assign "u" organization sequential.
+select w assign "w".
+data division.
+file section.
+fd f.
+01 fr pic x(3).
+fd g.
+01 gr pic x(3).
+fd u.
+01 ur pic x(3).
+sd w.
+01 wr pic x(3).
+working-storage section.
+01 s1 pic xx.
+01 s2.
+03 s2a pic x.
+03 s2b pic 99 comp-x.
+procedure division.
+open output g
+move "bbb" to gr write gr
+move "aaa" to gr write gr
+close g
+sort w on ascending key wr using g giving u
+display "S " s2a s2b
+open input u read u display ur close u
+goback.
+--- out
+S 0048
+aaa
+=== mdr-658 EXTERNAL file whose programs differ in LOCK MODE: refused as before, the words do not name RETRYLOCK (HRLHLHPDF409, HRLHLHPDF209)
+--- status stops run yes compiled yes java yes
+*> x
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign "o" organization relative access sequential lock mode is automatic file status is s1.
+select g assign "o" organization relative access sequential lock mode is automatic file status is s2.
+data division.
+file section.
+fd f external.
+01 fr pic x(3).
+fd g.
+01 gr pic x(3).
+working-storage section.
+01 s1 pic xx.
+01 s2.
+03 s2a pic x.
+03 s2b pic 99 comp-x.
+procedure division.
+open output f
+move "aaa" to fr write fr
+move "bbb" to fr write fr
+close f
+open i-o f
+open i-o g
+read g next
+display "A"
+call "SUB1"
+display "B"
+goback.
+end program M.
+*> x
+identification division.
+program-id. SUB1.
+environment division.
+input-output section.
+file-control.
+select f assign "o" organization relative access sequential lock mode is manual file status is s3.
+data division.
+file section.
+fd f external.
+01 fr pic x(3).
+working-storage section.
+01 s3.
+03 s3a pic x.
+03 s3b pic 99 comp-x.
+procedure division.
+read f next
+display "S " s3a s3b space fr
+exit program.
+end program SUB1.
+--- out
+A
+--- told AUTOLOCK, FILESHARE, RM, MS, WRITELOCK, DETECTLOCK or the LOCKING or LOCK MODE clause is not the same in the programs
 === mdr-629a LEVEL-12, platform UNIX: NOCASE, CALL "s" of S finds it (cyadir)
 --- status 0 run yes compiled yes java yes
 identification division.

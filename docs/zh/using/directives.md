@@ -720,9 +720,68 @@ not supported: opening ORDERS, an indexed file, whose SELECT has IDXFORMAT"0" an
 ```
 
 - **`KEYCHECK` 影响谁：** 在索引文件的 `SELECT` 和 `OPEN` 之间有 `$SET NOKEYCHECK` 或 `KEYCHECK` 的程序。它在 `OPEN` 处停止；把指令移到 `SELECT` 之前。
-- **在程序之内尚未支持：** `CASE`、`FLAG`、`FLAGAS`、`SAA`、`OOCTRL` 和 `P64`；位于两条使用开关的语句之间的 `SWITCH-TYPE`，以及位于同一文件的两条 `READ` 语句之间的 `RETRYLOCK`。写在程序内但不改变设置的指令会被接受，例如在 `CASE` 为默认值（UNIX 上从级别 16 起，[程序名](program-names.md#the-default-on-unix)）时写 `$SET CASE`；在那里写 `$SET NOCASE` 会改变默认值并被拒绝：请在程序之前或在程序之外设置 `NOCASE`，例如在 `cobol.dir`、`cobaltite.toml` 或 `--directives` 中。
+- **在程序之内尚未支持：** `CASE`、`FLAG`、`FLAGAS`、`SAA`、`OOCTRL` 和 `P64`；位于两条使用开关的语句之间的 `SWITCH-TYPE`。写在程序内但不改变设置的指令会被接受，例如在 `CASE` 为默认值（UNIX 上从级别 16 起，[程序名](program-names.md#the-default-on-unix)）时写 `$SET CASE`；在那里写 `$SET NOCASE` 会改变默认值并被拒绝：请在程序之前或在程序之外设置 `NOCASE`，例如在 `cobol.dir`、`cobaltite.toml` 或 `--directives` 中。
 
-**`REMAINDER` 和 `SWITCH-TYPE` 与其他指令一样，从其 `$SET` 处起生效**（HRCDRHCDIR96、HRCDRHCDIR6V）：每条 `DIVIDE` 按源程序中它之前的最后一个 `REMAINDER` 计算。程序把这两个指令之一写在第一条语句之后，以前会被拒绝，现在可以运行。`SWITCH-TYPE` 改成另一个值，而它前后都有语句使用开关时，仍然拒绝。请把 `$SET` 放到第一条这种语句之前，或最后一条之后。同一个文件的两条 `READ` 语句之间的 `RETRYLOCK` 仍然被拒绝。
+**`REMAINDER` 和 `SWITCH-TYPE` 与其他指令一样，从其 `$SET` 处起生效**（HRCDRHCDIR96、HRCDRHCDIR6V）：每条 `DIVIDE` 按源程序中它之前的最后一个 `REMAINDER` 计算。程序把这两个指令之一写在第一条语句之后，以前会被拒绝，现在可以运行。`SWITCH-TYPE` 改成另一个值，而它前后都有语句使用开关时，仍然拒绝。请把 `$SET` 放到第一条这种语句之前，或最后一条之后。
+
+**每条 `READ` 按它之前的最后一个 `RETRYLOCK` 或 `NORETRYLOCK` 执行**（HRCDRHCDIR5P）；被包含的程序读取外层程序所描述的 `GLOBAL` 文件时，其中的 `READ` 也是如此。整个源程序只有一种设定的程序不受影响。记录已被另一个文件锁定时，受影响的是：
+
+| 程序 | 早期 Cobaltite | 现在 | 怎么做 |
+| --- | --- | --- | --- |
+| 同一文件的两条 `READ` 语句之间有 `RETRYLOCK`；各程序的 `RETRYLOCK` 设定不同的 `EXTERNAL` 文件，且同一路径上还打开了第二个文件 | 在运行之前或在 `CALL` 处被拒绝 | 可以运行，每条 `READ` 按自己的设定 | 无需处理 |
+| 被包含的程序读取 `GLOBAL` 文件；`RETRYLOCK` 写在被包含的程序之前，而外层程序之前没有 | `READ` 得到 9/068 | 它会等待；如果持有锁的是同一个运行中的文件，运行停止 | 在被包含的程序之前写 `$SET NORETRYLOCK` |
+| 相反的情况：`RETRYLOCK` 在最前面，`NORETRYLOCK` 在被包含的程序之前 | `READ` 等待，或运行停止 | 9/068 | 在被包含的程序之前写 `$SET RETRYLOCK` |
+
+下面 `SHOWS` 中的 `READ` 等待的记录由这个运行自己锁定，所以运行停止：
+
+```cobol
+      $SET RETRYLOCK
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. STOCK.
+       ENVIRONMENT DIVISION.
+       INPUT-OUTPUT SECTION.
+       FILE-CONTROL.
+           SELECT CHANGES ASSIGN "stock.dat" ORGANIZATION SEQUENTIAL
+               LOCK MODE IS AUTOMATIC FILE STATUS IS S1.
+           SELECT LISTING ASSIGN "stock.dat" ORGANIZATION SEQUENTIAL
+               LOCK MODE IS AUTOMATIC FILE STATUS IS S2.
+       DATA DIVISION.
+       FILE SECTION.
+       FD CHANGES.
+       01 CHANGED PIC X(3).
+       FD LISTING GLOBAL.
+       01 LISTED PIC X(3).
+       WORKING-STORAGE SECTION.
+       01 S1 PIC XX.
+       01 S2 PIC XX GLOBAL.
+       PROCEDURE DIVISION.
+           OPEN OUTPUT CHANGES
+           MOVE "nut" TO CHANGED
+           WRITE CHANGED
+           CLOSE CHANGES
+           OPEN I-O CHANGES LISTING
+           READ CHANGES
+           CALL "SHOWS"
+           STOP RUN.
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. SHOWS.
+       PROCEDURE DIVISION.
+           READ LISTING
+           IF S2 = X"3944" DISPLAY "in use" END-IF
+           EXIT PROGRAM.
+       END PROGRAM SHOWS.
+       END PROGRAM STOCK.
+```
+
+```
+cobaltite run --dialect MF STOCK.cbl
+```
+
+```
+READ of a record of the file LISTING: another file of the same run unit has locked it, and with RETRYLOCK, which RM sets too, the READ is repeated until it is free, so for ever (HRCDRHCDIR5P); with NORETRYLOCK its status is 9/068
+```
+
+在 `SHOWS` 的 `IDENTIFICATION DIVISION` 之前写 `$SET NORETRYLOCK`，程序就会显示 `in use`。
 
 **必须写在最前面的指令，放在第一行代码之后会被拒绝，即使它不改变任何结果**（HRCDRHCDIR0X、HHBUCHCOMP08）。下列写法以前在那里无提示地通过，现在会使程序停止：
 

@@ -718,9 +718,68 @@ not supported: opening ORDERS, an indexed file, whose SELECT has IDXFORMAT"0" an
 ```
 
 - **Who is affected by `KEYCHECK`:** a program with `$SET NOKEYCHECK` or `KEYCHECK` between the `SELECT` of an indexed file and its `OPEN`. It stops at the `OPEN`; move the directive before the `SELECT`.
-- **Not yet within a program:** `CASE`, `FLAG`, `FLAGAS`, `SAA`, `OOCTRL` and `P64`; `SWITCH-TYPE` between two statements which use a switch, and `RETRYLOCK` between two `READ` statements for one file. A directive there which changes nothing is accepted, as `$SET CASE` where `CASE` is the default (UNIX from level 16, [program names](program-names.md#the-default-on-unix)); `$SET NOCASE` there changes the default and is refused: set `NOCASE` before the program or outside it, in `cobol.dir`, `cobaltite.toml` or `--directives`.
+- **Not yet within a program:** `CASE`, `FLAG`, `FLAGAS`, `SAA`, `OOCTRL` and `P64`; `SWITCH-TYPE` between two statements which use a switch. A directive there which changes nothing is accepted, as `$SET CASE` where `CASE` is the default (UNIX from level 16, [program names](program-names.md#the-default-on-unix)); `$SET NOCASE` there changes the default and is refused: set `NOCASE` before the program or outside it, in `cobol.dir`, `cobaltite.toml` or `--directives`.
 
-**`REMAINDER` and `SWITCH-TYPE` count from their `$SET` on, as the others** (HRCDRHCDIR96, HRCDRHCDIR6V): each `DIVIDE` goes by the last `REMAINDER` before it in the source. A program with one of them behind its first statement was refused; it runs now. It is still refused where statements before and behind a `SWITCH-TYPE` with another value use a switch: write the `$SET` before the first of them or behind the last. `RETRYLOCK` between two `READ` statements for one file stays refused.
+**`REMAINDER` and `SWITCH-TYPE` count from their `$SET` on, as the others** (HRCDRHCDIR96, HRCDRHCDIR6V): each `DIVIDE` goes by the last `REMAINDER` before it in the source. A program with one of them behind its first statement was refused; it runs now. It is still refused where statements before and behind a `SWITCH-TYPE` with another value use a switch: write the `$SET` before the first of them or behind the last.
+
+**Each `READ` goes by the last `RETRYLOCK` or `NORETRYLOCK` before it** (HRCDRHCDIR5P), also a `READ` in a contained program of a `GLOBAL` file which the program around it describes. A program with one setting for the whole source is not affected. Who is, for a record which another file has locked:
+
+| Program | An earlier Cobaltite | Now | What to do |
+| --- | --- | --- | --- |
+| Two `READ` statements of one file, with `RETRYLOCK` between them; an `EXTERNAL` file whose programs differ in `RETRYLOCK`, with a second file open on its path | Refused, before the run or at the `CALL` | Runs, each `READ` by its own setting | Nothing |
+| A contained program reads a `GLOBAL` file; `RETRYLOCK` stands before the contained program and not before the outer one | The `READ` had 9/068 | It waits; if a file of the same run has the lock, the run stops | `$SET NORETRYLOCK` before the contained program |
+| The reverse: `RETRYLOCK` at the top, `NORETRYLOCK` before the contained program | The `READ` waited, or the run stopped | 9/068 | `$SET RETRYLOCK` before the contained program |
+
+This `READ` of `SHOWS` waits for a record which the run itself has locked, so the run stops:
+
+```cobol
+      $SET RETRYLOCK
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. STOCK.
+       ENVIRONMENT DIVISION.
+       INPUT-OUTPUT SECTION.
+       FILE-CONTROL.
+           SELECT CHANGES ASSIGN "stock.dat" ORGANIZATION SEQUENTIAL
+               LOCK MODE IS AUTOMATIC FILE STATUS IS S1.
+           SELECT LISTING ASSIGN "stock.dat" ORGANIZATION SEQUENTIAL
+               LOCK MODE IS AUTOMATIC FILE STATUS IS S2.
+       DATA DIVISION.
+       FILE SECTION.
+       FD CHANGES.
+       01 CHANGED PIC X(3).
+       FD LISTING GLOBAL.
+       01 LISTED PIC X(3).
+       WORKING-STORAGE SECTION.
+       01 S1 PIC XX.
+       01 S2 PIC XX GLOBAL.
+       PROCEDURE DIVISION.
+           OPEN OUTPUT CHANGES
+           MOVE "nut" TO CHANGED
+           WRITE CHANGED
+           CLOSE CHANGES
+           OPEN I-O CHANGES LISTING
+           READ CHANGES
+           CALL "SHOWS"
+           STOP RUN.
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. SHOWS.
+       PROCEDURE DIVISION.
+           READ LISTING
+           IF S2 = X"3944" DISPLAY "in use" END-IF
+           EXIT PROGRAM.
+       END PROGRAM SHOWS.
+       END PROGRAM STOCK.
+```
+
+```
+cobaltite run --dialect MF STOCK.cbl
+```
+
+```
+READ of a record of the file LISTING: another file of the same run unit has locked it, and with RETRYLOCK, which RM sets too, the READ is repeated until it is free, so for ever (HRCDRHCDIR5P); with NORETRYLOCK its status is 9/068
+```
+
+Write `$SET NORETRYLOCK` before the `IDENTIFICATION DIVISION` of `SHOWS`: the program then shows `in use`.
 
 **A directive which has to stand first is refused behind the first line of code, also where it changes nothing** (HRCDRHCDIR0X, HHBUCHCOMP08). These ran there without a word, and stop the program now:
 

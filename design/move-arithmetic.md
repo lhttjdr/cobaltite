@@ -61,12 +61,77 @@ A rule changed in `cobaltite-runtime` therefore has to be changed in `Cobol.java
 4. A text literal, or `ALL` with one, to a number or an edited item becomes a number in the lowering (`number_of_literal`), so the three ways share it. What it is decides `text_as_number` of `cobaltite-semantics` (`texts_as_numbers.rs`), which `check` asks too for `MOVE` and `INITIALIZE … REPLACING`, and `Settings::texts_are_integers` whether the rule holds (not with RM). A literal which is no integer becomes zero, and the error of the page goes into `Program::reported`, which `run`, `compile` and `java` tell as a warning.
 5. With `TRUNC"ACU"` a `COMP-5` receiver gets its number through a packed temporary, which cuts it to the picture (`cut_numbers`). **The receiver behind the temporary is the one that `URR061` asks for**: `cut_numbers` keeps which place each temporary stands for, and `check_shared` of `ir/src/shared.rs` puts that place into the operation before it makes the pairs, so the sender is held against it as without the directive (`MOVE S2 TO S` with S2 REDEFINES S is refused, FILES-1267). The move from the temporary to the item has no pair. An item moved to itself stays allowed, as the two are one item of one kind. `MOVE`, `MOVE CORRESPONDING`, `INTO` and `FROM` have the one function, so all four are asked.
    - **A group is not cut.** A group on either side makes it a move of bytes (3), so `cut_comp_5` and `cut_numbers` get the sender and leave its receivers as they are (`is_group_of`). Through the packed number its characters would be no number, and the run would stop (FILES-1340).
-   - **One entry for other implicit moves**: `move_checked(from, to, s)` in `ir/src/statements.rs` is `check_moved`, then `move_to_all`: the guard of `HOST-NUMMOVE`, the cut and `URR061`. The end of `move_one` and `move_into` of `files.rs` call it. A statement which stores by the rules of `MOVE` and has a place and an operand calls it in place of `move_to`; it does not ask the table of kinds, which is `can_move` of the check.
+   - **One entry for other implicit moves**: `move_checked(from, to, s)` in `ir/src/statements.rs` is `check_moved`, then `move_to_all`: the guard of `HOST-NUMMOVE`, the cut and `URR061`. The end of `move_one` and `move_into` of `files.rs` call it. A statement which stores by the rules of `MOVE` and has a place and an operand calls it in place of `move_to`; it does not ask the table of kinds, which is `can_move` of the check. Which statements do, and what is special in each: [below](#moves-which-another-statement-makes).
    - **Java has the packed number as a local variable.** `declare_number_for_return_code` of `java/src/sections.rs` takes the places of the cut too: no item, storage of the program, packed, and the rule `run.comp-5-moves = "picture"`. One predicate says it, `is_cut_number` of `Translator` (`java/src/sections.rs`). `declare_temporaries` declares it before the `Move` or `Compute` which fills it, with the type for `storage(n)`: the digits alone where the picture has `P`, for which `field_type` has none. `stored` cuts to the digits, with the decimals of the picture, and keeps the sign. The `Move` behind it reads the variable as any packed number; its value fits the bytes of the item, so `storing a large number in …, which is COMP-5` is not reached.
      - `move_statement`, `moves_of_into` and `write` of `java/src/files.rs` each declare before the operation. An operation is written in its place, so a loop and a branch have a declaration of their own, and a second statement gets another name (`names.add`).
      - Receivers in turn need nothing more: the lowering gives one operation for each. No variable is read in a lambda: those ask where a sender or receiver lies (`numberIfThere`, `ifThere`), and it lies nowhere.
      - The refusal in `places.rs` and its part in `refuse_unheld` go. None of the kinds is refused in its place.
      - Tried without a build: 14 pictures by 18 senders through a written `COMP-3` item gave in Java the bytes of `run` with the directive (238 pairs; the 14 with a group stop in both), and receivers in turn, `CORRESPONDING`, functions, a loop and branches with the fields made local variables by hand.
+
+### Moves which another statement makes
+
+Cases: MDR-700 to MDR-728 of [cases/mf-directives.tsv](cases/mf-directives.tsv), SCR-300 to SCR-306 of [cases/screens.tsv](cases/screens.tsv).
+
+**A statement whose page has it store by `MOVE` asks what a written `MOVE` asks: the guard of `HOST-NUMMOVE` and the cut of `TRUNC"ACU"`.** Neither page of the two directives names a statement but `MOVE` (HRCDRHCDIR8U; qeb1742953133537 of VC 12.0: "Truncate in decimal when the target of a MOVE operation is a COMP-5 field"), so the page of the statement decides:
+
+| Statement | Its page | Guard | Cut | How |
+| --- | --- | --- | --- | --- |
+| `READ`, `RETURN INTO`; `WRITE`, `REWRITE`, `RELEASE FROM` | [files.md](files.md) | yes | yes | `move_checked` |
+| `INITIALIZE … REPLACING … BY` an item | "the implicit statement is: MOVE sending-operand TO receiving-operand", HRLHLHPDF90B | yes, once for each sender, below | yes | `Step::Move` in `add_steps` |
+| `INITIALIZE … REPLACING … BY` a literal alone | the same | a literal has no characters to ask | yes, when the program is lowered | `initial` |
+| `SOURCE` and a sum counter of a report | "the implicit MOVE statement that the RWCS executes", HRLHLHRWRI0Z | yes | a printable item has `USAGE DISPLAY` (HRLHLHRWRI12) | `move_checked` in `print_line` |
+| Screen `FROM` and `USING`, at `DISPLAY`, and at `ACCEPT` with `ACCEPTREFRESH` | "moves data from the associated data item to the screen item", HRLHLHPDF50C; for `USING` with `ACCEPTREFRESH` an implicit `MOVE`, HRCDRHCDIR10 | yes | an item of the screen has `USAGE DISPLAY` or `DISPLAY-1` (HRLHLHPDF50V) | `check_moved` in `move_to_screen` |
+| `ACCEPT … FROM DATE`, `DAY`, `DAY-OF-WEEK`, `TIME` | "according to the rules of the MOVE statement", HRLHLHPDF801 | the date is always a number | yes | an `Accept` into the packed number, and a move |
+| `STOP RUN`, `EXIT PROGRAM GIVING` an item | "as if a MOVE statement had been executed", HRLHLHPDFC06 | yes | `RETURN-CODE` is not `COMP-5` here | `check_moved` |
+| `PERFORM VARYING`, `AFTER`: `FROM` | "is set to literal-1 or the current value of the data item", HRLHLHPDFB01; no `MOVE` | no | no | `assign`, as it is (MDR-710) |
+| `ACCEPT … FROM ARGUMENT-NUMBER` | "receives the number of arguments", HRLHLHPDF801; no `MOVE` | no | no | `Outside::CountArguments`, as it is |
+| `UNSTRING INTO`, screen `TO` and `USING` at the end of `ACCEPT`, `CHAIN USING` | HRLHLHPDFC0B, HRLHLHPDF50T, HRLHLHPDF806: each a move | not yet | not yet | they have no operand and place in the lowering |
+
+One rule, without exceptions by statement: who calls `move_to` for a move which a page calls one, calls `move_checked`. What has no operand of the program calls `cut_comp_5` alone. Without the two directives nothing changes: `check_moved` and `cut_comp_5` then add no operation.
+
+**1. `INITIALIZE` with an item after `BY`.** `add_steps` of `ir/src/initialize.rs`, the arm of `Step::Move`:
+
+- It calls `check_moved(&from, s)` and `move_to_all(from, [(to, node)], s)` in place of `move_to`. Subscripts are held before, as today, so the guard asks the element which is sent (MDR-714). `URR061` is asked for the item behind the packed number (`check_shared`), so `BY` an item which redefines the receiver is refused as without the directive (MDR-705).
+- **The guard is asked once for each sender of the statement, and again only where something else of it can have changed the sender.** `asked` has the nodes after `BY` (`Rc::ptr_eq`) whose guard was written. `check_moved` is called for a step whose node is not in it. A step takes a sender out of `asked` if one of its receivers can be the storage of that sender (`held::can_share`), unless it is a move of that sender itself. So an item of the group which gets a number first makes the sender valid (MDR-715), and one which gets letters makes it invalid (MDR-715, the third program), also where only the `CALL` gives both as one (MDR-728).
+- A sender's own receiver does not count: if the two are one storage, `URR061` is asked right before that move and ends the run. Accepted with `unguaranteed`, the result is not guaranteed.
+- The reason: Java writes a method for each paragraph, with one line for each item of a table, and a method has at most 65535 bytes. Tables of 3000 `PIC X(4)`, 1200 groups with two senders, and 2500 items or 1400 such groups in the `LINKAGE SECTION` are translated and run. With a guard before each move `javac` ends with `code too large` (MDR-716, 726, 727).
+- A literal beside an item after another `BY` comes here too, as a number, and is cut by `move_to_all` (MDR-703).
+
+**2. `INITIALIZE` with only literals after `BY`.** `initial` of `ir/src/strings.rs` makes the bytes when the program is lowered. It must not become `initialize_by_moves`: that refuses a group of variable length and more than 100000 items, and Java then refuses `FASTINIT`, all of which run today (MDR-702).
+
+- For `Given::Replacing` alone: where `cuts_comp_5_moves` holds and `moved::is_comp_5(item, &kind)`, `cut = moved::packed_number(n)` of the number `n` in `kind`. Then `number_of_literal` and `check_move` get `Kind::Number(cut)` and its size, `digits / 2 + 1`, in place of the kind and size of the item, as `MOVE` gives them the temporary. Then the runtime moves the value into bytes of that kind, and from there, as `Source::Item`, to the item. `Given::Value` and `Given::Default` stay: `VALUE` has to be in the range of the picture (HRLHLHPDF40R), and the default is zero.
+- The result is that of `MOVE` of the literal, with sign and decimals, also in a table (MDR-701), and `COMP`, `COMP-X` and all without the rule stay.
+
+**3. The two questions of the cut** are free functions of `moved.rs` of `cobaltite-ir`, because `initial` has a `DataItem` and no `Place`:
+
+- `is_comp_5(item: &DataItem, kind: &Kind) -> bool`: `USAGE COMP-5`, a numeric picture, and `Kind::Number`.
+- `packed_number(n: &Number) -> Number`: packed, with the digits and scale of `n`, signed if `n` is or if it wraps, `Signs::Ascii`.
+- `is_cut_comp_5` and `cut_numbers` of `statements.rs` call them and lose their own copy, so there is one place which makes the packed number. Whoever asks for a pair of places, as `cut_number` for `CHAIN USING`, asks these two.
+
+**4. `SOURCE`.** `print_line` of `ir/src/reports.rs` calls `move_checked` with the node of the clause. So the `$SET` which counts is the last one before the clause, not before `GENERATE` (MDR-720). With `GROUP INDICATE` the guard is inside the condition, and an item which is not printed is not asked (MDR-719). The lines before it are in the file.
+
+**5. The screen.** `move_to_screen` of `ir/src/screens.rs` calls `check_moved(&from, s)` first for each item, with the statement `DISPLAY` or `ACCEPT`; so here the last `$SET` before the statement counts (SCR-302, SCR-303). All moves come before the operation which shows the screen: nothing of it is shown. The bare `Operation::Move` stays, as `move_to` has rules for pairs which are not asked for the screen today.
+
+**6. `ACCEPT FROM DATE` and the others.** At the end of `accept` in `ir/src/functions.rs`, for `from.clock().is_some()` alone: `cut_comp_5(None, [(to, target)], s)`; `Accept` goes into the place which comes back, and `move_to` moves each packed number to its item. `check_move` before it stays, and so do a typed line, `INDD` and all other sources. The clock is read once.
+
+**7. Java.**
+
+- `initialize` of `java/src/statements.rs`: an `Operation::Fail` whose text is `no_valid_number` of the sender of a `Move` of the statement is the guard, and is left out; the next `Move` then gets `host_num_move_guard` as a line before it. **Java leaves out a guard which the IR asks again only because two places in different areas could be one**, where no `CALL` of the run makes them one: it keeps the same `asked` by the operations, and there a receiver takes a sender out if `can_share` holds and the areas are the same or `world.has_aliases(self.id, sender)`. So a sender in `WORKING-STORAGE` or in a parameter of its own is asked once. Any other `Fail` is refused as today. Before each `Move` stands `declare_number_for_return_code`, which declares the packed number. The guard and the declaration come before both ways to write the move, that for an element (`element_of`) and `operation`.
+- Not reached by the rule: a statement with several senders in turn, whose sender is a parameter which a `CALL` of the run gives together with the group, has one guard for each move, beside a look for `URR061` which it has today. A table a few items below the limit of `javac` can pass it then. HRLHLHPDF90B calls the result undefined where the sender is storage of the group.
+- `accept` of `java/src/strings.rs` takes `[Accept, Move]` beside `[Accept]`: the declaration, the line of the clock, the move. `declare_number_for_return_code` and `declare_temporaries` of `java/src/sections.rs` get an arm for `Accept`.
+- `routine_block` of `java/src/reports.rs` sets `self.method.lines.current` to the place of each operation, and to that of the end of the block. Without it the guard of a report stops in Java without a position, where `run` tells that of the clause.
+- Nothing for the screen: Java refuses it.
+
+**Tests.** Each `MDR` row is one or more programs of `directive_cases.txt`, which runs the three ways. The `SCR` rows need a test function of their own in `screen_cases.rs`, for `run` and compiled programs: `STOPS` of `screen_cases.txt` is for the points of the screen alone, and three of the programs have no `ACCEPT`.
+
+**What stops, and when.** The words are those of `MOVE`: `not supported: moving S with HOST-NUMMOVE, as its characters are not a valid number`, when the statement is executed, before the receiver changes. With `SPZERO` spaces have the second text of `check_moved`; `run` alone, as the others refuse `SPZERO` (MDR-723, SCR-306). A `SOURCE` clause is no statement, and `SPZERO` is not asked for it: spaces have the first text there (MDR-725). Asked is an elementary number of `USAGE DISPLAY` as a whole; a part, a group, a counter and a number of another usage are not.
+
+| Who is affected | Before | Now | Remedy, tried |
+| --- | --- | --- | --- |
+| `HOST-NUMMOVE`, also by `DIALECT"ENTCOBOL"`, `"OS390"` and `"COBOL370"`: a `PIC 9` item with spaces or letters after `BY`, in `SOURCE` or in `FROM` of the screen, to an **alphanumeric** item | the characters | the run stops | the group around the item, or a part of it such as `S(1:4)`, as sender; or `NOHOST-NUMMOVE` behind the dialect (MDR-713, MDR-718, MDR-722) |
+| the same to a number or an edited item | the run stopped with error 163 | it stops with the words of `MOVE` | valid digits |
+| `TRUNC"ACU"`, also by `DIALECT"ACU"`: a number with more digits than the picture of the `COMP-5` item, by `INITIALIZE … BY` or `ACCEPT … FROM DATE` and the others | all of it, or what the bytes hold: 1234567, and -0617 for 1234567 in `S9(3)` | the digits of the picture: 34567, 567 | a picture with room |
+| Java with `TRUNC"ACU"`: these statements with a number of more digits | refused | run | nothing |
 
 ### A comparison of a number with characters
 

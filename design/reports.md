@@ -73,6 +73,7 @@ For each item with `SUM`: its counter, and what is added to it, each with the gr
 | `SOURCE` of a sum counter of another report, `CONTROL` of any, for Micro Focus and COBOL 85 | `field` and `describe_report` there | none |
 | IBM: `SUM` and `UPON` of another report, not yet | `describe_sum` there | none |
 | Java, IBM: a sum counter as a control, not yet | `path` in `crates/cobaltite-java/src/places.rs` | none |
+| Micro Focus with `HOST-NUMMOVE`: `SOURCE` of a number of `USAGE DISPLAY` whose characters are no number ([moves which another statement makes](move-arithmetic.md#moves-which-another-statement-makes)) | `print_line` there, when the line is printed; the lines before it are in the file | none |
 | GnuCOBOL: a sum counter in a statement or `SOURCE`, also with the name of its group | `sum_counter` there | none |
 
 ## Known limits

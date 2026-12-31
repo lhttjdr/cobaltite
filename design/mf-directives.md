@@ -46,7 +46,7 @@ Each directive which changes what a program does, with each of its values: what 
 - `CURRENT-DATE` is taken at each `MOVE` by the last directive before it. The register is lowered as a function without arguments (`DateRegister`), so `run`, compiled code and Java read the clock when the `MOVE` is executed.
 - `MFSYNC` is a setting and not a rule of the storage, so that `IBMCOMP` and `NOIBMCOMP` before or after it do not take it back.
 
-## REMAINDER and SWITCH-TYPE between statements
+## REMAINDER, SWITCH-TYPE and RETRYLOCK between statements
 
 **Each statement goes by the last directive before it in the source** (HHBUCHCOMP08: a directive in a `$SET` behind the first ones holds for what is compiled after it; `$SET: Any` on both pages). `of_unit` of `semantics/src/options.rs` has no rule for them: `turned` gets the settings after each directive, and the lowering asks `settings_at` with the node of the statement. A contained program and the next program of the source start with what holds there, as for each directive of `COUNTS_BY_PLACE`, which has the two names.
 
@@ -70,6 +70,49 @@ Each directive which changes what a program does, with each of its values: what 
 - **On one side of the directive all uses have one kind, so the program runs**, also with the directive behind them, before them, or without any use. That is what the page says for each of them.
 - **On both sides it is refused, not yet**, before anything runs, in run, compiled programs and Java, and told by `check --for`: `not supported: ON1 with SWITCH-TYPE"2", as S1 in line 8 is used with SWITCH-TYPE"1": a program has one kind of switches here (HRCDRHCDIR6V, HHBUCHCOMP08); write the $SET before the first statement which uses a switch, or behind the last`. By the pages each statement would have the kind of its place, so it is no point of unspecified behaviour. `SWITCH-TYPE` without its value names the default, `"1"`.
 - Each program asks for itself: a contained or called program can have the other kind (MDR-092, MDR-093).
+
+### RETRYLOCK: the READ has the rule
+
+Cases: MDR-404, MDR-490, MDR-600 to MDR-606, MDR-645 to MDR-658. "When a READ statement finds that a record is locked, the READ operation is to be retried repeatedly" (HRCDRHCDIR5P, `$SET: Any`). So the wait is one of the statement, and the condition, for which files the directive counts, is one of the file.
+
+**`Operation::Read` tells whether this `READ` waits; the description of the file no longer does.**
+
+- `ReadLocking { phrase: ReadLock, retries: bool }` of `runtime/src/record_locks.rs` (`Copy`, `Default`: no phrase, no wait) takes the place of `ReadLock` as `lock` of `Operation::Read`, in `read_locking` and `with_locking` of `connection.rs`, `files.rs` and `keyed.rs`, and in the field of the open file. The two are one value, so what clears the phrase behind a `READ` clears the other too.
+- **`ReadLocking::waits() -> Option<bool>`** is the only question: `Some(true)` for `WITH WAIT`, `Some(false)` for `RETRYLOCK`, else `None`. The four places ask it: `after_reading` of `files.rs`; `waiting_possible` and the two arms of `give` in `keyed.rs`. `by_read` and `looks` get the phrase as before, so `WITH IGNORE LOCK` does not look and never waits (MDR-656d).
+- **`RecordLocks` loses `retries`.** It is compared as a whole between the programs with one `EXTERNAL` file, and `RETRYLOCK` is no longer in it: such programs run, each `READ` by its own program (MDR-652, 653). `programs_differ` loses the word `RETRYLOCK`, in Rust and Java. It is in the meta of compiled programs: `VERSION` goes up by one.
+
+**Where it is set.** `read` of `ir/src/files.rs`, behind `phrase_for_locks`: `retries = record_locks.is_some() && settings_at(s).repeats_reads(status.is_some(), has_declarative_for(file))`. `s` is the `READ`, so one in `IF`, in a paragraph or in a declarative goes by the `$SET` before its own place, wherever it is executed from (MDR-655). `FILE STATUS` and the declaratives are known there: `assign_declaratives` runs before the statements are lowered, those of the declaratives too.
+
+**Which `USE` counts: `Lowerer::has_declarative_for(file)`** of `declaratives.rs`: one which names the file in the program which describes it, with `GLOBAL` or without. `by_file` of that program of `outwards()` has it; one for a mode names no file.
+
+- Ours: the page has "no declarative specifically for that file" (HRCDRHCDIR5P, ED 2.1 to 2.3) and does not name `GLOBAL`. This is the rule which holds for a file with one setting, so no program with one `RETRYLOCK` for the whole source changes.
+- A `USE` in the contained program with the `READ`, or in one between the two, does not count: the `READ` waits (MDR-649, MDR-650, and the fourth program of MDR-651).
+- `file.declaratives` of the program with the `READ` must not be asked: a contained program sees only `GLOBAL` ones, and its `READ` would wait where it has 9/068 (MDR-648).
+
+**An `EXTERNAL` file goes by the description in the program with the `READ`**: its `FILE STATUS`, its `USE`, its `$SET`. Ours: no page tells whose count where they differ. Looked up: every page of `reference/micro-focus` with the word (cyadir, HRCDRHCDIR5P, `READ`, `RM`, the file handler, its configuration) and the web in three languages. The reason: a directive is compiled with its program, and the description which a program hands to the file handler with an operation has both, "User Status" and "RETRYLOCK directive enabled" (fhexfh of Object COBOL 4.1.20).
+
+| Reader | What it does |
+| --- | --- |
+| `interp/src/lib.rs`, `interp/src/files.rs` | hand `lock` on |
+| `llvm/src/emit.rs`, `cbl_read` of `native/src/lib.rs` | a last argument `i1 retries` behind `i32 lock`; the number is that of the phrase, as before |
+| `java/src/files.rs`, `locking_read` | `reading(CobolFile.ReadLock.<phrase or NONE>, true).` where it waits; else the text of before, so that other programs keep their Java. `.locksRecords(...)` has four arguments |
+| `CobolFile.java`, `KeyedFile.java` | a field `retries` beside `phrase`; `reading(lock)` is `reading(lock, false)`. `meetsLock`, `afterReading` and the wait of `KeyedFile` ask the field. `read()` clears both by `reading(NONE)` in its `finally`, and `endPhrase` of `KeyedFile` does so already. A refused `READ` ends the run, so nothing is left behind |
+| `ir/src/checks.rs`, and each match which names the fields of `Read` | unchanged, as the field keeps its name; `show.rs` shows neither the phrase nor this |
+| `reads_below`, the check for two settings and `locks.retries = …` in `assign_declaratives` | go |
+
+What does not wait: `START`, `REWRITE` and `DELETE` (MDR-606), as the page names `READ`; and `SORT` and `MERGE USING`, which read without a phrase: their files are open `WITH LOCK` (HRLHLHPDFC04), so no other one has a lock there (MDR-657).
+
+**Tests.** The rows are programs of `directive_cases.txt`; MDR-604 needs two runs at once and belongs into `two_runs.rs`: each organization, both orders of the two `READ`s, and each way beside each. That the reader waits is shown by asking whether it still runs before the holder goes on, not by its end alone.
+
+A wait inside one run stays the refusal "so for ever", when the `READ` is executed; with another run it waits as before ([files-between-runs.md](files-between-runs.md)).
+
+**What changes for programs which run:**
+
+| Program | Before | Now | Remedy, tried |
+| --- | --- | --- | --- |
+| a `GLOBAL` file read by a contained program which has `RETRYLOCK` before it, and the program around has not (MDR-645) | 9/068 | the `READ` waits; for a record locked in the same run the run stops | `$SET NORETRYLOCK` before the contained program (MDR-646) |
+| the reverse (MDR-646) | it waited, or the run stopped | 9/068 | `$SET RETRYLOCK` before the contained program (MDR-645b) |
+| `READ`s of one file with and without it; an `EXTERNAL` file whose programs differ only in it, with a second file on the path | refused | runs | nothing |
 
 ## Where a directive can stand
 
@@ -107,7 +150,6 @@ Each directive which changes what a program does, with each of its values: what 
 | `DISPLAY"CRT"` without a screen, `NOANS85`, letters in a number with `HOST-NUMMOVE`, a line longer than `REPORT-LINE`, and a second call of a program which is not `RECURSIVE` | cobaltite-ir, and when it is executed |
 | a directive behind the place which its page has; `CASE`, `FLAG`, `FLAGAS`, `SAA`, `OOCTRL` and `P64` within a program | `options/settings.rs` of cobaltite-rules |
 | statements which use a switch on both sides of a `SWITCH-TYPE` with another value: not yet | `switch_kind` of cobaltite-ir |
-| `READ` statements for one file with `RETRYLOCK` and with `NORETRYLOCK`: not yet, as the lock of a file has one value for all of them | `assign_declaratives` of cobaltite-ir |
 | `OPEN`, `SORT` and `MERGE` of an indexed file with another format, or `KEYCHECK` in place of `NOKEYCHECK`, than at its `SELECT`, and `FILE STATUS` with `FILETYPE"21"` after the `SELECT` | `files.rs` of cobaltite-ir |
 | `COMP-6"1"` with more than 18 digits, or from 11 digits on with `OCCURS`, as the record of a file, or as a redefinition of another kind of item, and a group which starts with such an item and redefines one alone; `COMP-6"3"` with `S`; `MFSYNC` with an item not of 1, 2, 4 or 8 bytes, or `"2"` and `"4"` with `IBMCOMP`; with `ACUSYNC`, an item with `SYNC` of more than 8 bytes or above the value of `MFSYNC`, or beside `OCCURS DEPENDING ON`, or which redefines an item that is not on its boundary (`UDI081`) | `layout.rs` of cobaltite-semantics, `lower.rs` of cobaltite-ir |
 | subscript 0 with `RDW` where no length is before the table, as the file has none or the table is not at the start of the record; pointers which go up or down with `RDW` | `lower.rs`, `pointers.rs` of cobaltite-ir |
@@ -118,7 +160,7 @@ Each directive which changes what a program does, with each of its values: what 
 
 ## Known limits
 
-- What a page gives a result for and is refused here is a `defect` in the table: `ODOOSVS`; and within a program `CASE`, `FLAG`, `FLAGAS`, `SAA`, `OOCTRL`, `SWITCH-TYPE` between two uses of a switch, and `RETRYLOCK` between two `READ`s of one file.
+- What a page gives a result for and is refused here is a `defect` in the table: `ODOOSVS`; and within a program `CASE`, `FLAG`, `FLAGAS`, `SAA`, `OOCTRL`, and `SWITCH-TYPE` between two uses of a switch.
 - `RETURN-CODE` has 4 bytes without `RTNCODE-SIZE`, as with `NOP64`. With `platform = "unix"` `P64` is the default ([mf-p64.md](mf-p64.md)).
 - The rows with the state `defect` are what differs from the page.
 - The message of a division by zero does not have the error number 048 of `CHECKDIV`, and that of a record used before `OPEN` with `HOSTFD` names both numbers of its page, 203 and 114.

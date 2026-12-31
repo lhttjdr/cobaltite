@@ -621,8 +621,8 @@ final class KeyedFile extends CobolFile {
     }
 
     @Override
-    KeyedFile locksRecords(Locks by, boolean isMultiple, boolean onWrite, boolean detects, boolean retries) {
-        super.locksRecords(by, isMultiple, onWrite, detects, retries);
+    KeyedFile locksRecords(Locks by, boolean isMultiple, boolean onWrite, boolean detects) {
+        super.locksRecords(by, isMultiple, onWrite, detects);
         return this;
     }
 
@@ -2178,7 +2178,12 @@ final class KeyedFile extends CobolFile {
 
     @Override
     KeyedFile reading(ReadLock lock) {
-        super.reading(lock);
+        return reading(lock, false);
+    }
+
+    @Override
+    KeyedFile reading(ReadLock lock, boolean isRepeated) {
+        super.reading(lock, isRepeated);
         return this;
     }
 
@@ -2224,7 +2229,7 @@ final class KeyedFile extends CobolFile {
                 throw refusedRecord("READ", " WITH WAIT: another file of the same run unit has locked it, which cannot free it while the READ waits, so it would wait"
                         + " for ever (HRLHLHPDFB03)");
             }
-            if (locks.retries()) {
+            if (retries) {
                 throw refusedRecord("READ", ": another file of the same run unit has locked it, and with RETRYLOCK, which RM sets too, the READ is repeated until it is"
                         + " free, so for ever (HRCDRHCDIR5P); with NORETRYLOCK its status is 9/068");
             }
@@ -2234,12 +2239,12 @@ final class KeyedFile extends CobolFile {
                 throw refusedRecord("READ", " WITH WAIT: another file of the same run unit has locked it, which cannot free it while the READ waits, so it would wait"
                         + " for ever (HRLHLHPDFB03)");
             }
-            if (locks.retries()) {
+            if (retries) {
                 throw refusedRecord("READ", ": another file of the same run unit has locked it, and with RETRYLOCK, which RM sets too, the READ is repeated until it is"
                         + " free, so for ever (HRCDRHCDIR5P); with NORETRYLOCK its status is 9/068");
             }
         } else {
-            isWaitingKeyed = phrase == ReadLock.WAIT || locks.retries();
+            isWaitingKeyed = phrase == ReadLock.WAIT || retries;
         }
         if (!isWaitingKeyed && relativeKey != null && !isNumber(relativeKey, Long.parseLong(first))) {
             if (followedKey != null) {

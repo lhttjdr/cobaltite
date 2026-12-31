@@ -1102,7 +1102,7 @@ Micro Focus 的程序打开另一个运行正打开着的文件时，`OPEN` 得�
 | `LOCK MODE IS AUTOMATIC` | 00 | 相同。带 `LOCK ON MULTIPLE RECORDS` 时为读取过的所有记录，直到 `UNLOCK`、`COMMIT`、`ROLLBACK` 或 `CLOSE` |
 | `LOCK MODE IS MANUAL` | 00 | 只有用 `WITH LOCK` 或 `WITH KEPT LOCK` 读取的记录 |
 | `WRITELOCK`，`FILESHARE` 也会设定它 | 与没有它时相同 | 写入的记录也锁定，但只在有 `LOCK ON MULTIPLE RECORDS` 时 |
-| `RETRYLOCK`，`RM` 也会设定它 | 与没有它时相同 | 相同；`READ` 会等待已锁定的记录，这会结束运行，见下文 |
+| `RETRYLOCK`，`RM` 也会设定它 | 与没有它时相同 | 相同；其后的 `READ` 会等待已锁定的记录，这会结束运行，见下文 |
 
 另一个文件遇到已锁定的记录时，`READ`、`REWRITE` 和 `DELETE` 的状态为 9/068，不写入任何内容。没有 `FILE STATUS` 的程序以 `failed with the status 9/068` 结束。**只判断 `AT END` 的 `READ NEXT` 循环永远不会结束**：9/068 不是文件结尾，下一个 `READ NEXT` 又到达同一条记录。
 
@@ -1111,7 +1111,7 @@ Micro Focus 的程序打开另一个运行正打开着的文件时，`OPEN` 得�
 - **只读取的文件**。用 `INPUT` 打开，用 `WITH IGNORE LOCK` 读取：这样也能读取已锁定的记录。它适用于索引文件，以及按顺序读取的相对文件。如果不想改动语句，请用 `NODETECTLOCK` 编译程序：这时每个不锁定记录的 `READ` 都能读取已锁定的记录。
 - **要修改记录的文件**。设置 `LOCK MODE IS MANUAL`，用 `WITH LOCK` 读取，并判断 `X"3944"`，如下例。在一个运行之内重试没有用：锁会一直保留到另一个文件执行它的下一条语句。`REWRITE` 会释放记录。
 - **要独占文件**。设置 `LOCK MODE IS EXCLUSIVE`，或去掉子句和指令（`NOAUTOLOCK`、`NOFILESHARE`）。这时第二个 `OPEN` 为 9/065，不会有 `READ` 得到 9/068。
-- **使用 `RETRYLOCK` 或 `RM` 时**。在它后面加上 `NORETRYLOCK`。如果程序有 `FILE STATUS`，并且有指名该文件的 `USE`，那么在两种情况下不需要这样做，因为它的 `READ` 不会等待：从 3.0（级别 19）起使用 `RM` 时，以及到 2.3 为止使用 `RETRYLOCK` 时。到级别 18 为止，`FILE STATUS` 与 `RM` 一起使用会被拒绝。
+- **使用 `RETRYLOCK` 或 `RM` 时**。在它后面加上 `NORETRYLOCK`。如果程序有 `FILE STATUS`，并且有指名该文件的 `USE`，那么在两种情况下不需要这样做，因为它的 `READ` 不会等待：从 3.0（级别 19）起使用 `RM` 时，以及到 2.3 为止使用 `RETRYLOCK` 时。到级别 18 为止，`FILE STATUS` 与 `RM` 一起使用会被拒绝。每条 `READ` 按它之前的最后一个指令执行：[只对部分 `READ` 使用 `RETRYLOCK`](../directives.md#程序中间的指令)。
 
 ```cobol
        SELECT CUSTOMERS ASSIGN TO "customers.dat"

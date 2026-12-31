@@ -105,7 +105,7 @@ declare i32 @cbl_stop_sort(ptr, ptr, i32, ptr, i1 zeroext)
 declare void @cbl_close(ptr, i32, ptr, i32)
 declare void @cbl_delete_file(ptr, i32, ptr)
 declare i64 @cbl_key_size(ptr, i32, i32, i32, i32)
-declare void @cbl_read(ptr, i32, ptr, i32, i32, i1 zeroext, i32)
+declare void @cbl_read(ptr, i32, ptr, i32, i32, i1 zeroext, i32, i1 zeroext)
 declare void @cbl_free_record_locks(ptr)
 declare void @cbl_write_begin(ptr, i32, i32, i32, i1 zeroext, i32, i32)
 declare void @cbl_write(ptr, i32, ptr, ptr, i64, i1 zeroext)
@@ -2684,9 +2684,9 @@ impl<'a> Gen<'a> {
                     Reading::Key(k) => (cobaltite_native::BY_KEY, *k),
                 };
                 let Some((index, areas)) = self.file_areas(*file) else { return };
-                let lock = *lock as u32;
+                let (lock, retries) = (lock.phrase as u32, lock.retries);
                 self.unnamed_key(*file, &index, is_unnamed);
-                self.line(format!("call void @cbl_read(ptr %ctx, i32 {index}, ptr {areas}, i32 {by}, i32 {key}, i1 {handled}, i32 {lock})"));
+                self.line(format!("call void @cbl_read(ptr %ctx, i32 {index}, ptr {areas}, i32 {by}, i32 {key}, i1 {handled}, i32 {lock}, i1 {retries})"));
             }
             Operation::Write { file, record, advance, before, handled } => {
                 let (kind, lines) = match advance {

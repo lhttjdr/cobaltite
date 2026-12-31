@@ -1188,6 +1188,33 @@ fn directives_behind_the_first_line_hrcdrhcdir0x_hrcdrhcdir22_hrcdrhcdir6v_hrcdr
     assert_eq!(has(lint_command.trim(), time_warning.trim()), (Some(1), true));
 }
 
+/// Each READ goes by the last RETRYLOCK or NORETRYLOCK before it (HRCDRHCDIR5P): the program of the guide stops as it is told there and goes on with its
+/// remedy, the reverse has the other one, and one file can have a READ of each kind.
+#[test]
+fn retrylock_for_some_reads_of_the_guide_hrcdrhcdir5p() {
+    let f = Folder::new("retrylock");
+    let (retry, no_retry) = ("      $SET RETRYLOCK\n", "      $SET NORETRYLOCK\n");
+    let program = starting("      $SET RETRYLOCK\n       IDENTIFICATION DIVISION.\n       PROGRAM-ID. STOCK.");
+    let (command, message) = (starting("cobaltite run --dialect MF STOCK.cbl"), starting("READ of a record of the file LISTING"));
+    let contained = "       IDENTIFICATION DIVISION.\n       PROGRAM-ID. SHOWS.\n";
+    let before_contained = |text: &str, set: &str| changed(text, contained, &format!("{set}{contained}"));
+    let plain = program.strip_prefix(retry).unwrap();
+    // The two programs which wait, and what the table tells for each.
+    for (waits, remedy) in [(program.clone(), before_contained(&program, no_retry)), (before_contained(plain, retry), before_contained(plain, no_retry))] {
+        f.write("STOCK.cbl", &waits);
+        f.tells(&command, message.trim());
+        f.write("STOCK.cbl", &remedy);
+        f.shows(&command, "in use");
+    }
+    // What the reverse has to set to wait as before.
+    f.write("STOCK.cbl", &before_contained(&program, retry));
+    f.tells(&command, message.trim());
+    // Two READ of one file.
+    let read = "           READ CHANGES\n";
+    f.write("STOCK.cbl", &before_contained(&changed(&program, read, &format!("{read}{no_retry}           READ LISTING\n           IF S2 = X\"3944\" DISPLAY \"in use\" END-IF\n")), no_retry));
+    f.shows(&command, "in use\nin use");
+}
+
 /// COMP-6"1" (HRCDRHCDIR21) and MFSYNC with an item of 3 bytes (HRCDRHCDIR83): the messages of the table, and the program with what
 /// it advises.
 #[test]

@@ -1541,6 +1541,9 @@ What the other file gets for a locked record:
 - A `READ` which would wait is refused, as the file which has the lock is in the same run and could never free it: `WITH WAIT` (HRLHLHPDFB03), and with `RETRYLOCK`, which `RM` sets, each `READ` (HRCDRHCDIR5P). `RETRYLOCK` has no effect for these files, whose `READ` has 9/068 as without it; a `USE` for a mode, such as `ON INPUT`, does not name the file:
   - From 2.3 Update 1 on: a file with `FILE STATUS` and a `USE` which names it, in a program with `RM`. All three are needed. Up to level 18 `FILE STATUS` with `RM` is refused, so only programs from 3.0 (level 19) on can have them.
   - In Server Express and up to 2.3: a file without `FILE STATUS`, or with a `USE` which names it.
+- Each `READ` goes by the last `RETRYLOCK` or `NORETRYLOCK` before it in the source (HRCDRHCDIR5P, HHBUCHCOMP08). Whose `FILE STATUS` and `USE` count where two programs have the file is ours, as no page tells it ([evidence](../../evidence/README.md)):
+  - `GLOBAL`: a `USE` counts if it stands in the program which describes the file, with `GLOBAL` or without. One in a contained program does not count.
+  - `EXTERNAL`: `FILE STATUS`, `USE` and the directive of the program with the `READ` count.
 - With `MS`, `WAIT` is documentary (HRLHLHDMSO01U915).
 - The second byte of the status is the number 68, X"44". Without `FILE STATUS` and a declarative the run ends with `failed with the status 9/068`.
 
