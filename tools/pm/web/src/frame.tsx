@@ -8,6 +8,7 @@ const MENU = [
   { to: "/board", label: "Sprint 看板", icon: "M4 4h4v16H4zM10 4h4v11h-4zM16 4h4v7h-4z" },
   { to: "/time", label: "时间线", icon: "M3 6h9M8 12h9M13 18h8" },
   { label: "报表", icon: "M4 20V10M10 20V4M16 20v-7M21 20H3" },
+  { to: "/burn", label: "燃尽图" },
   { to: "/cost", label: "成本" },
   { to: "/pool", label: "测试机" },
   { to: "/people", label: "成员", icon: "M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M2 21v-1a6 6 0 0 1 6-6h2a6 6 0 0 1 6 6v1M16 3.5a4 4 0 0 1 0 7M18.5 14.5A6 6 0 0 1 22 20v1" },

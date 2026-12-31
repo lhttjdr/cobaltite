@@ -415,8 +415,8 @@ class Server(ThreadingHTTPServer):
 
 if __name__ == "__main__":
     look()
-    KNOWLEDGE.answer("/api/spaces", {})  # these two read many files the first time
-    ledger_more.answer("/api/cost", data, answer, ROLES, A.ledger, TYPES)
+    KNOWLEDGE.answer("/api/spaces", {})  # these read many files the first time
+    for path in ("/api/cost", "/api/burn"): ledger_more.answer(path, data, answer, ROLES, A.ledger, TYPES)
     threading.Thread(target=keep_looking, daemon=True).start()
     print(f"http://127.0.0.1:{A.port}/", flush=True)
     Server(("127.0.0.1", A.port), Handler).serve_forever()

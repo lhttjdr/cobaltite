@@ -1,4 +1,5 @@
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import type { Burn } from "./charts";
 import type { Cost, Pool, Times } from "./more";
 import type { Backlog, Board, Issue, WorkflowAnswer } from "./types";
 
@@ -72,3 +73,5 @@ export const useCost = (day?: string) => {
   return useQuery({ ...live(path, () => get<Cost>(path)), refetchInterval: 30_000, placeholderData: keepPreviousData });
 };
 export const useTimes = () => useQuery(live("/api/time", () => get<Times>("/api/time")));
+/** The past of the ledger: it changes by the hour. */
+export const useBurn = () => useQuery({ ...live("/api/burn", () => get<Burn>("/api/burn")), refetchInterval: 60_000 });

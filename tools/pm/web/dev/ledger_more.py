@@ -5,6 +5,7 @@ recorded is null, never 0. No machine is started, ended or asked here, and no co
 import collections, glob, json, os, re, sqlite3, time, tomllib
 from datetime import datetime
 from urllib.parse import parse_qs, urlsplit
+import ledger_charts
 
 HOME = os.path.expanduser("~/.cobaltite")
 LIMITS = tomllib.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../machines.toml"), "rb"))
@@ -204,10 +205,12 @@ def past(d, templates, roles):
 
 
 def answer(url, data, base, roles, ledger, templates):
+    ledger_charts.warm(ledger)
     u = urlsplit(url); q = {k: v[0] for k, v in parse_qs(u.query).items()}
     if u.path == "/api/pool": found = pool(data()[0]["issues"])
     elif u.path == "/api/cost": found = cost(q.get("day"), data()[0]["issues"], roles)
     elif u.path == "/api/time": found = dict(issues=past(data()[0], templates, roles), forecast=forecast(ledger, data()[0]["issues"]))
+    elif u.path == "/api/burn": found = ledger_charts.burn(ledger)
     else: return None
     found["from"] = found.pop("from_", None)
     d, change = data()
