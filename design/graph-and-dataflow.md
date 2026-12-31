@@ -26,7 +26,7 @@ How the flow of control and the uses of data are found in a program, how `cobalt
 | `…/src/index_cache.rs` | `key_of`, `unchanged_since`; also the index kept by `export` and `find` |
 | `…/src/unit_file.rs` | The binary unit file `.cgu` |
 
-The chain `copy` of a place is that of [copied-text.md](copied-text.md).
+The chain `copy` of a place is that of [copied-text.md](copied-text.md); which program copies which book is on [graph-inclusions.md](graph-inclusions.md).
 
 Two modules have "data flow" in their name and answer different questions: `dataflow.rs` of the semantics tells what goes in and out of the program by paragraph, `data.rs` of the graph tells which statement gives a value to which.
 

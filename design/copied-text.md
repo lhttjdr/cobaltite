@@ -5,7 +5,7 @@
 For a place in the text of a program: by which statements that text was copied in, the outermost first. The graph, `run --json`, coverage, the flow trace, `check`, `lint` and the translation to Java all tell or use it, and all ask one function.
 
 - **Every statement which puts the text of a file in its place counts alike**: `COPY`, `EXEC SQL INCLUDE`, `-INC` and `++INCLUDE`. "Each EXEC SQL INCLUDE statement is replaced by a copy of the file named in the statement" (Pro\*COBOL Programmer's Guide 26, p. 54); OpenESQL has it "the same as the COPY function" (HRDBRHESQL0J, our translation); for `-INC` and `++INCLUDE` see HRLHLHCOMP0H and HRLHLHCOMP0I, for `COPY` HRLHLHCOMP02.
-- Not here: which file a statement takes ([copy-replace.md](copy-replace.md)); which books a program copies, the vertices `Copybook` and edges `COPIES` ([graph-and-dataflow.md](graph-and-dataflow.md)); `find copybooks` and `find copies`, which have lists of their own.
+- Not here: which file a statement takes ([copy-replace.md](copy-replace.md)); which books a program copies, the vertices `Copybook` and edges `COPIES` ([graph-inclusions.md](graph-inclusions.md)); `find copybooks` and `find copies`, which have lists of their own.
 - Users read [the positions in JSON](../docs/using/json.md) (row `copy`) and [the positions of the graph](../docs/ai/graph-export/README.md) (row `copy`).
 - Cases: [cases/copied-text.tsv](cases/copied-text.tsv).
 
