@@ -126,14 +126,15 @@ pub fn check_called_by_system(called: &Program, what: &str, policy: &Policy) -> 
     Err(crate::syntax::refused_point(registry().decide("UCA021", policy), &place))
 }
 
-/// A CALL, CANCEL or SET ... TO ENTRY with a literal which several programs or entry points have for a name.
+/// A CALL, CHAIN, CANCEL or SET ... TO ENTRY with a literal which several programs or entry points have for a name.
 pub struct SharedName {
     /// The index of the program which has the statement.
     pub program: usize,
     pub position: Position,
     /// What the run ends with where the statement is executed.
     pub text: String,
-    /// AS gives one program the name of another one (HRLHLHPDFX02): refused before the run, see [`refused_calls`].
+    /// AS gives one program the name of another one (HRLHLHPDFX02): refused before the run, see [`refused_calls`]. Not of a CHAIN, which ends
+    /// only a run that gets to it.
     pub is_by_as: bool,
     /// Entry points of ENTRY statements have it, and no program.
     pub is_of_entries: bool,
@@ -177,7 +178,7 @@ pub fn shared_names(programs: &[Program], answers: &dyn Fn(&Program, &str) -> bo
             let is_of_entries = by != By::Cancel && matches!(found, Ok(None));
             let text = if is_of_entries { find_entry(programs, i, by, name, is_dynamic).err() } else { found.err() };
             if let Some(text) = text {
-                let is_by_as = is_shared_by_as(programs, i, by, name, is_dynamic);
+                let is_by_as = by != By::Chain && is_shared_by_as(programs, i, by, name, is_dynamic);
                 let is_contained = programs_named(programs, i, by, name, is_dynamic).iter().any(|&j| programs[j].parent.is_some());
                 out.push(SharedName { program: i, position: position.clone(), text, is_by_as, is_of_entries, is_contained });
             }
@@ -194,6 +195,9 @@ pub fn shared_names(programs: &[Program], answers: &dyn Fn(&Program, &str) -> bo
             }
             if let End::Call { program: Operand::Text(bytes), otherwise, .. } = &b.end {
                 check(bytes, &b.end_position, !p.calls_statically, By::Call, otherwise.is_some());
+            }
+            if let End::Chain { program: Operand::Text(bytes), otherwise, .. } = &b.end {
+                check(bytes, &b.end_position, !p.calls_statically, By::Chain, otherwise.is_some());
             }
         }
         for (address, position) in program_addresses(p) {

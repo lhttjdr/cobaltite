@@ -1641,15 +1641,15 @@ fn compared_with_literals(lowerer: &Lowerer, (a, a_dbcs): (Value, DbcsLiteral), 
         // [MF] With SPZERO too: no page tells which of the two counts for spaces (HRCDRHCDIR8T, HRCDRHCDIR64).
         if lowerer.spaces_zero == Some(true) {
             let text = format!("not supported: comparing {} with spaces in it, with HOST-NUMCOMPARE and SPZERO of Micro Focus, as no page tells which of the two counts then (HRCDRHCDIR8T, HRCDRHCDIR64)", p.name);
-            c = and(or(Condition::Not(Box::new(has_space(lowerer, &p))), Condition::Fail(text)), c);
+            c = and(or(Condition::Not(Box::new(has_space(lowerer.is_ebcdic(), &p))), Condition::Fail(text)), c);
         }
     }
     Ok(c)
 }
 
 /// [MF] SPZERO: whether a numeric item of USAGE DISPLAY has a space in it, in the characters of the program.
-pub(crate) fn has_space(lowerer: &Lowerer, p: &Place) -> Condition {
-    let space = if lowerer.is_ebcdic() { 0x40 } else { b' ' };
+pub(crate) fn has_space(is_ebcdic: bool, p: &Place) -> Condition {
+    let space = if is_ebcdic { 0x40 } else { b' ' };
     let others: Vec<u8> = (0..=255u8).filter(|b| *b != space).collect();
     Condition::Not(Box::new(Condition::Characters(p.clone(), others.into())))
 }
@@ -1839,6 +1839,7 @@ fn compared_as_is(lowerer: &Lowerer, (a, a_dbcs): (Value, DbcsLiteral), relation
     if a.dbcs_space().is_some() || b.dbcs_space().is_some() || a_dbcs.is() || b_dbcs.is() {
         lowerer.check_micro_focus_dbcs(&a, a_dbcs, &b, b_dbcs, node)?;
     } else if a.is_national() || b.is_national() || a.is_dbcs() || b.is_dbcs() {
+        lowerer.needs_plain_groups(&a, &b, node)?;
         let is_group = |o: &Operand| matches!(o, Operand::Item(p) if lowerer.is_plain_group(p));
         if is_group(&a) || is_group(&b) {
             (a, b) = (as_bytes(a), as_bytes(b));
@@ -1903,6 +1904,7 @@ impl Lowerer<'_> {
                  not known: give the encoding of the source, Shift_JIS or EUC-JP (HRCDRHCDIR2J)",
             );
         };
+        self.needs_plain_groups(&a, &b, node)?;
         let is_alphanumeric = |p: &Place| {
             let item = p.item.map(|i| &self.owner(p).program.items[i]);
             // What a function gives is a data item, elementary or a group (HRLHLHCLANU045F004, vka1742953022502).

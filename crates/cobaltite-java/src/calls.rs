@@ -1534,7 +1534,7 @@ impl<'a> Translator<'a> {
                 let area = moved.expect("it is there");
                 // A group is moved by its bytes, which are COMP-5.
                 let group = match &from {
-                    Operand::Item(p) if p.part.is_none() && p.item.is_some_and(|i| self.program.items[i].is_group() || self.program.items[i].renames.is_some_and(|(first, last)| first != last)) => Some(p),
+                    Operand::Item(p) if p.part.is_none() && p.item.is_some_and(|i| self.program.items[i].is_group() || self.program.items[i].renames.is_some_and(|(first, last)| first != last || self.program.items[first].is_group())) => Some(p),
                     _ => None,
                 };
                 if let Some(p) = group {

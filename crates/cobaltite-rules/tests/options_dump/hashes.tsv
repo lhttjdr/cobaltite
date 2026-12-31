@@ -1006,6 +1006,9 @@ mf	(none) rules.known.run.recursion.value	0612ccea9fcf111c	-	-
 mf	(none) rules.known.run.remainder.evidence	4c024a0bae0403fc	-	-
 mf	(none) rules.known.run.remainder.file	f8c74b0ca95fb734	-	-
 mf	(none) rules.known.run.remainder.value	65fc94f25b98db4c	-	-
+mf	(none) rules.known.run.renames-moves.evidence	4c024a0bae0403fc	-	-
+mf	(none) rules.known.run.renames-moves.file	f8c74b0ca95fb734	-	-
+mf	(none) rules.known.run.renames-moves.value	7a4a0b5b41d9cf3c	-	-
 mf	(none) rules.known.run.reports.evidence	4c024a0bae0403fc	-	-
 mf	(none) rules.known.run.reports.file	f8c74b0ca95fb734	-	-
 mf	(none) rules.known.run.reports.value	0612ccea9fcf111c	-	-
@@ -1442,6 +1445,7 @@ mf	(none) rules.run.record_header	5c459ab8b17e8f70	-	-
 mf	(none) rules.run.record_lengths	75594fe1b31b7d2c	-	-
 mf	(none) rules.run.recursion	5c459ab8b17e8f70	-	-
 mf	(none) rules.run.remainder	b5958286e041c04c	-	-
+mf	(none) rules.run.renames_move_as_groups	b2f32228ac65b3f8	-	-
 mf	(none) rules.run.renews_segments	b2f32228ac65b3f8	-	-
 mf	(none) rules.run.reports	5c459ab8b17e8f70	-	-
 mf	(none) rules.run.rest_of_area	df0576ee7531a04e	-	-
@@ -6210,6 +6214,9 @@ ibm	(none) rules.known.run.recursion.value	a300bbb7a4741085	-	-
 ibm	(none) rules.known.run.remainder.evidence	b18f9bf8edf63ea5	-	-
 ibm	(none) rules.known.run.remainder.file	7faa22d3e8191f2d	-	-
 ibm	(none) rules.known.run.remainder.value	480c54885526f1f5	-	-
+ibm	(none) rules.known.run.renames-moves.evidence	b223499543dc03b5	-	-
+ibm	(none) rules.known.run.renames-moves.file	7faa22d3e8191f2d	-	-
+ibm	(none) rules.known.run.renames-moves.value	e70e55e1db6592e5	-	-
 ibm	(none) rules.known.run.reports.evidence	9c4837a4e989bbb5	-	-
 ibm	(none) rules.known.run.reports.file	7faa22d3e8191f2d	-	-
 ibm	(none) rules.known.run.reports.value	b40e84495ecd2d85	-	-
@@ -6592,6 +6599,7 @@ ibm	(none) rules.run.record_header	a4c229ed55ba4e9d	-	-
 ibm	(none) rules.run.record_lengths	a88d14048b359bed	-	-
 ibm	(none) rules.run.recursion	6a0d60b41567ef65	-	-
 ibm	(none) rules.run.remainder	5dd4792a730a6865	-	-
+ibm	(none) rules.run.renames_move_as_groups	1b619d6bb5fd4a6d	-	-
 ibm	(none) rules.run.renews_segments	1b619d6bb5fd4a6d	-	-
 ibm	(none) rules.run.reports	cc9c41a6b8387945	-	-
 ibm	(none) rules.run.rest_of_area	a87d5591ed7da58d	-	-
@@ -9149,6 +9157,9 @@ gc	(none) rules.known.run.recursion.value	5092a8446b515f11	-	-
 gc	(none) rules.known.run.remainder.evidence	70751e5e44b458e0	-	-
 gc	(none) rules.known.run.remainder.file	0af894c3679013af	-	-
 gc	(none) rules.known.run.remainder.value	4b658329f686e51a	-	-
+gc	(none) rules.known.run.renames-moves.evidence	70751e5e44b458e0	-	-
+gc	(none) rules.known.run.renames-moves.file	0af894c3679013af	-	-
+gc	(none) rules.known.run.renames-moves.value	0ab3a1e5967095c6	-	-
 gc	(none) rules.known.run.reports.evidence	70751e5e44b458e0	-	-
 gc	(none) rules.known.run.reports.file	0af894c3679013af	-	-
 gc	(none) rules.known.run.reports.value	3d1fbfb748cc3166	-	-
@@ -9552,6 +9563,7 @@ gc	(none) rules.run.record_header	92d0c15a763de2d1	-	-
 gc	(none) rules.run.record_lengths	5e7b5c47f706ad34	-	-
 gc	(none) rules.run.recursion	838ebca25ce7defa	-	-
 gc	(none) rules.run.remainder	07602b76d9073ae4	-	-
+gc	(none) rules.run.renames_move_as_groups	9697c4fe52570ad1	-	-
 gc	(none) rules.run.renews_segments	9697c4fe52570ad1	-	-
 gc	(none) rules.run.reports	e2fd15258594951b	-	-
 gc	(none) rules.run.rest_of_area	4f5115df938ceaac	-	-
@@ -10980,6 +10992,9 @@ iso	(none) rules.known.run.recursion.value	45cff19caffae6e9	-	-
 iso	(none) rules.known.run.remainder.evidence	47a84aa10136c641	-	-
 iso	(none) rules.known.run.remainder.file	46ac724f2072994d	-	-
 iso	(none) rules.known.run.remainder.value	3049ad4eaab1cfbd	-	-
+iso	(none) rules.known.run.renames-moves.evidence	47a84aa10136c641	-	-
+iso	(none) rules.known.run.renames-moves.file	46ac724f2072994d	-	-
+iso	(none) rules.known.run.renames-moves.value	ee6da940277774e5	-	-
 iso	(none) rules.known.run.reports.evidence	47a84aa10136c641	-	-
 iso	(none) rules.known.run.reports.file	46ac724f2072994d	-	-
 iso	(none) rules.known.run.reports.value	175d1a0be0b8d49d	-	-
@@ -11383,6 +11398,7 @@ iso	(none) rules.run.record_header	b07e904cd10bd2c5	-	-
 iso	(none) rules.run.record_lengths	c63944fdc56bf08d	-	-
 iso	(none) rules.run.recursion	24c921276df37751	-	-
 iso	(none) rules.run.remainder	5038cc6f142ecc31	-	-
+iso	(none) rules.run.renames_move_as_groups	0072fde69a35dad5	-	-
 iso	(none) rules.run.renews_segments	0072fde69a35dad5	-	-
 iso	(none) rules.run.reports	50933b9361d4588d	-	-
 iso	(none) rules.run.rest_of_area	bbf20f59fd99cb45	-	-

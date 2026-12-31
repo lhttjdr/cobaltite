@@ -27366,3 +27366,65 @@ end program S.
 wxyzwxyz
 1
 wxyz
+=== calls-2046 giving-level-66: EXIT PROGRAM GIVING a level 66 of a group of 2 bytes: refused as the group is (HRLHLHPDF40L HRLHLHPDF907)
+--- status stops dialect MF compiled yes java yes
+identification division.
+program-id. M.
+procedure division.
+display "M"
+call "S"
+stop run.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 r.
+ 05 g.
+  10 b pic x(2) value "12".
+66 k renames g.
+procedure division.
+exit program giving k.
+end program S.
+--- out
+--- told
+K after GIVING has to have the 4 bytes of the system area
+=== calls-2047 status-level-66: STOP RUN GIVING a level 66 of a group: its bytes, as the group (HRLHLHPDF40L)
+--- status 48 windows 842084400 unspecified UCA041 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 r.
+ 05 g.
+  10 b pic x(2) value "00".
+  10 c pic x(2) value "12".
+66 k renames g.
+procedure division.
+stop run giving k.
+end program M.
+--- out
+=== calls-2048 giving-level-66-of-4: EXIT PROGRAM GIVING a level 66 of a group of 4 bytes: characters for the caller, as the group (HRLHLHPDF40L HRLHLHPDF907)
+--- status stops dialect MF compiled yes java yes
+identification division.
+program-id. M.
+procedure division.
+call "S"
+display return-code
+move 0 to return-code
+stop run.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 r.
+ 05 g.
+  10 b pic x(4) value x"0C000000".
+66 k renames g.
+procedure division.
+exit program giving k.
+end program S.
+--- out
+--- told
+does not have a valid number in it, but X"0C000000"

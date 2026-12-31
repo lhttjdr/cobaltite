@@ -878,7 +878,7 @@ the size of the system area of STOCK is not known, as that of addresses is not
 **Micro Focus executes `CHAIN` in `cobaltite run` and compiled programs.** It passes control to another program of the run as the main program of a new run unit, without return. Java refuses a program with `CHAIN` (`not supported in Java: CHAIN is not executed yet`); other dialects keep `not supported: chain …`. The statement is Micro Focus only.
 
 - **The target** is a literal or an alphanumeric item with the name of a separate `PROGRAM-ID`. A chain to the chaining program itself, to a program inside another, or to the name of an `ENTRY` point is refused (`HRLHLHPDF806`). A name in an item is looked up when the statement runs, with the rules of `CASE`, `FOLD-CALL-NAME`, `MAPNAME` and `TRUNCCALLNAME` as for `CALL`.
-- **`USING` moves the values.** `CHAIN "S" USING X` moves the value of each identifier to the corresponding parameter of the header of `S` with the rules of a COBOL `MOVE` of the chaining program: conversion by picture and usage, truncation and padding. The pages disagree: `HRLHLHPDF806` says the operation moves the value, and `HRLHLHPDF804` shares storage `BY REFERENCE`; `HRLHLHPDF806`, the page of the statement, governs. The value goes into storage of the new run unit, not into that of the program which chained or of its caller, so a later call of that program does not change it.
+- **`USING` moves the values.** `CHAIN "S" USING X` moves the value of each identifier to the corresponding parameter of the header of `S` with the rules of a COBOL `MOVE` of the chaining program: conversion by picture and usage, truncation and padding, and the bytes where one of the two is a group. [What `MOVE` cannot do stops the run](#programs-whose-chain-using-stops-or-gives-another-value). The pages disagree: `HRLHLHPDF806` says the operation moves the value, and `HRLHLHPDF804` shares storage `BY REFERENCE`; `HRLHLHPDF806`, the page of the statement, governs. The value goes into storage of the new run unit, not into that of the program which chained or of its caller, so a later call of that program does not change it.
 - **All programs are cancelled.** The chaining program and every program it called are cancelled (`HRLHLHPDF805`, `HRLHLHPDF806`): files are closed, `CBL_ALLOC_MEM` storage is freed, and data is at its first values when a program runs again. Unlike `CANCEL`, an active program is cancelled too.
 - **`EXIT PROGRAM` has no effect** in the new main program: it continues after it, and `GOBACK` or the end of the program ends the run with its `RETURN-CODE` or the item of `GOBACK GIVING`.
 - **`ON EXCEPTION` and `ON OVERFLOW`** run their phrase when no program has the name, and execution continues after `END-CHAIN`; nothing is cancelled then. Without the phrase the run stops with `CHAIN: there is no program NAME`. A `CHAIN` by [the name of the file](program-names.md#a-program-called-by-the-name-of-its-file) of a program, which `HRLHLHPDF806` allows, is refused, not yet, also with the phrase: `CHAIN of FOO, the file name of the program BAR, is not yet executed`. Write the name of its `PROGRAM-ID`. Every other refusal ends the run even with the phrase written.
@@ -921,3 +921,84 @@ Refusals, with the words which the run prints:
 - a run with `[opentp1]` in the description of the input ([OpenTP1](input/README.md#opentp1)): `not supported: CHAIN in a run with [opentp1] is not yet executed: no page tells what CHAIN does with the open RPC, transaction and files of the OpenTP1 process`.
 - `CHAIN "S"` where the header of `S` has `RETURNING`: `S gives back R with RETURNING, so it has to be called by another program`.
 - Java: `not supported in Java: CHAIN is not executed yet`.
+
+### Programs whose CHAIN USING stops or gives another value
+
+**`CHAIN USING` does what `MOVE` from the item to the parameter does.** What the page of `MOVE` (`HRLHLHPDFA02`) forbids stops the run at the `CHAIN`, with the message of `MOVE`, before a value is moved; what the program displayed before stays. A group on either side gives the bytes. The directives of the chaining program count, not those of the program chained to: `HOST-NUMMOVE`, `RM`, `TRUNC"ACU"`, `DE-EDIT"1"` and `SIGNDISCARD`. Micro Focus only, `run` and compiled programs. [`check --json --for run,compile`](json.md#what-run-compile-and-java-refuse) tells each `CHAIN` which is certain to stop, `check.calls.chain`; what depends on the value it does not tell.
+
+These stop:
+
+| Operand and parameter | An earlier Cobaltite | Message | What to do |
+| --- | --- | --- | --- |
+| A number with decimals to `PIC X`, `JUSTIFIED` or an alphanumeric-edited item | Its digits without the point | `P cannot receive a number with decimals` | `MOVE` it to an item such as `-(4)9.99` and give that; or give a `PIC X` item which redefines it, for its digits |
+| A number or a numeric-edited item to `PIC A` | Its characters | `A is numeric, so it cannot be moved to P, which is alphabetic` | `MOVE` it to an item `PIC X` and give that |
+| `PIC A` or an alphanumeric-edited item to a number, a numeric-edited item, `COMP-1` or `COMP-2` | The number, if it had digits | `A is alphabetic, so it cannot be moved to P, which is numeric` | `MOVE` it to an item `PIC X` and give that |
+| `BINARY-CHAR`, `BINARY-SHORT`, `BINARY-LONG` or `BINARY-DOUBLE` to `PIC X`, an alphanumeric-edited item or a group | Its digits | `A cannot be moved to P: an item of BINARY-CHAR, BINARY-SHORT, BINARY-LONG or BINARY-DOUBLE can only be moved to a numeric or numeric-edited item (HRLHLHPDFA02)` | To characters: `MOVE` it to an item with all digits of the type (below). To a group: make the operand an item of a group |
+| `PIC X(8) COMP-X` or `COMP-5` to characters, from Visual COBOL 4.0 on | 18 digits | `not supported: A, PIC X(8) COMP-X or COMP-5, moved to characters, …` with `UAR021` | `MOVE` it to `PIC 9(20)` and give that; `PIC 9(18)` shows 18 digits as before and loses the first two of a larger number. Or accept the point: `--unspecified UAR021=unguaranteed` |
+| `COMP-1` or `COMP-2` to `PIC X` | An internal error | `not supported: this MOVE to P, as only numbers are moved to and from floating point` | `MOVE` it to a number or a numeric-edited item and give that |
+| An object reference to `PIC X` | Ran | `A is an object reference, which is set with SET, not moved` | None: there is no value |
+| A DBCS item to a longer `PIC X` | Ran | `not supported: moving A to P, which would be padded: …` | A parameter of the same length |
+| A number to a DBCS item | Ran | `this cannot be moved to P, which is of class DBCS: …` | A parameter `PIC X` |
+| `RM`: characters to `COMP`, `COMP-3` or `COMP-5` | The number | `not supported: moving characters to P with RM, as it is not of USAGE DISPLAY` | `MOVE FUNCTION NUMVAL(A)` to a number and give that |
+| `DE-EDIT"1"`: a numeric-edited item with a space, a point or a sign to a number | The number | `not supported: moving A with DE-EDIT"1", …` with `UDI033` | `MOVE FUNCTION NUMVAL(A)` to a number and give that |
+| `HOST-NUMMOVE`, also by `DIALECT"OS390"`: a number of `USAGE DISPLAY` with other characters in it | Its characters, or error 163 | `not supported: moving A with HOST-NUMMOVE, as its characters are not a valid number` | Ask `IF A IS NOT NUMERIC` first, or give the item a value |
+
+These go on with another value:
+
+| Operand and parameter | An earlier Cobaltite | Now | What to do |
+| --- | --- | --- | --- |
+| A number to a group | Its digits, and the sign was lost | Its bytes | Give the item of the group as the parameter if the number is meant |
+| A group, or a level 66 of several items or of a group, to a number or an edited item | The number, or error 163 | Its bytes | Give the item of the group |
+| `COMP-1`, `COMP-2` or an external floating-point item to a group | An internal error, or refused | Its bytes | Nothing |
+| A group with `OCCURS DEPENDING ON` to a `JUSTIFIED` or edited parameter | With spaces for all occurrences | The occurrences which there are | Nothing |
+| `RM`: characters to `PIC 9` of `USAGE DISPLAY` | `0012` | `  12`, as `MOVE` | `FUNCTION NUMVAL` |
+| `TRUNC"ACU"`: a number with too many digits to `COMP-5` | All digits | Cut to the picture | A parameter with more digits |
+| A chained program which chains on with its parameters in another order, or whose called program chains back to it | One value twice | Each parameter its own | Nothing |
+
+For the binary types, the item which has all digits: `PIC S9(3)` for `BINARY-CHAR`, `S9(5)` for `BINARY-SHORT`, `S9(10)` for `BINARY-LONG`, `S9(19)` for `BINARY-DOUBLE`; with `UNSIGNED` `9(3)`, `9(5)`, `9(10)` and `9(20)`. The parameter has to be at least as long.
+
+This stops with `A cannot be moved to P: an item of BINARY-CHAR, BINARY-SHORT, BINARY-LONG or BINARY-DOUBLE can only be moved to a numeric or numeric-edited item (HRLHLHPDFA02)`:
+
+```cobol
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 A BINARY-LONG VALUE -12.
+PROCEDURE DIVISION.
+CHAIN "S" USING A.
+END PROGRAM M.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. S.
+DATA DIVISION.
+LINKAGE SECTION.
+01 P PIC X(12).
+PROCEDURE DIVISION USING P.
+DISPLAY "[" P "]"
+GOBACK.
+END PROGRAM S.
+```
+
+With an item between it shows `[0000000012  ]`:
+
+```cobol
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 A BINARY-LONG VALUE -12.
+01 E PIC S9(10).
+PROCEDURE DIVISION.
+MOVE A TO E
+CHAIN "S" USING E.
+END PROGRAM M.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. S.
+DATA DIVISION.
+LINKAGE SECTION.
+01 P PIC X(12).
+PROCEDURE DIVISION USING P.
+DISPLAY "[" P "]"
+GOBACK.
+END PROGRAM S.
+```

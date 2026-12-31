@@ -1,9 +1,12 @@
 //! [MF] Refusals of CHAIN before anything runs (D2): a run with a program for CICS, with an EXTERNAL record or
 //! file, or with EXEC SQL, which no page settles for CHAIN. And a CHAIN by the name of a file, not yet.
+//!
+//! And [`values`]: what a CHAIN gives the parameters of the program which it found, or why it cannot.
 
 use cobaltite_runtime::letters::{Finding, Wanted};
 use cobaltite_runtime::programs::By;
-use crate::{End, Operand, Operation, Position, Program};
+use crate::moved::{self, Seen, Value};
+use crate::{Argument, ChainMoves, End, Operand, Operation, Position, Program};
 
 /// Whether any program of the run is for CICS.
 pub fn has_cics(programs: &[Program]) -> bool {
@@ -117,6 +120,63 @@ pub fn lowering_refused(programs: &[Program]) -> Vec<(usize, Position, String)> 
             }
             if let Some(text) = text {
                 out.push((i, b.end_position.clone(), text));
+            }
+        }
+    }
+    out
+}
+
+/// How the operands of a CHAIN in the program `caller` are moved to the parameters of the program `id`, or why the run ends there: what the program
+/// is, the number of its parameters and what they are, then the MOVE of each operand (HRLHLHPDF806). It looks at no value.
+pub fn values(programs: &[Program], caller: usize, id: usize, arguments: &[Argument], moves: &ChainMoves) -> Result<Vec<Value>, String> {
+    use cobaltite_runtime::statements;
+    let (chaining, target) = (&programs[caller], &programs[id]);
+    if id == caller {
+        return Err(statements::chain_self(&target.name));
+    }
+    if target.parent.is_some() {
+        return Err(statements::chain_contained(&target.name));
+    }
+    if arguments.len() != target.parameters.len() {
+        return Err(statements::chain_count(&target.name, arguments.len(), target.parameters.len()));
+    }
+    if let Some(given) = target.returned_by_header() {
+        return Err(statements::chain_returning(&target.name, given));
+    }
+    let mut parameters = Vec::new();
+    for (i, a) in arguments.iter().enumerate() {
+        let described = target.parameter_places.get(i).and_then(|p| p.as_ref()).filter(|_| target.chain_parameter_size(i).is_some());
+        let Some(described) = described else {
+            return Err(statements::chain_unknown_parameter(target.parameter_name(i), &target.name));
+        };
+        crate::passed(chaining.rules.by_value, target, &target.by_value, i, a, true)?;
+        parameters.push(described);
+    }
+    let pairs = arguments.iter().zip(&moves.senders).zip(parameters);
+    pairs.map(|((a, traits), to)| moved::of_chain(Seen { place: &a.place, traits }, to.seen(), &moves.rules, &chaining.unspecified)).collect()
+}
+
+/// [MF] Each CHAIN by a literal which is certain, with these programs, to end a run that gets to it, whatever its operands hold: the index of the
+/// program, the position and why, in the words of the run. Nothing of a name which finds no program, several (`shared_names`), or not the same by
+/// its two readings with CASE, nor of a CHAIN which is refused before the run ([`refused`]).
+pub fn certain(programs: &[Program]) -> Vec<(usize, Position, String)> {
+    let before = refused(programs);
+    let mut out = Vec::new();
+    for (i, p) in programs.iter().enumerate() {
+        for b in &p.blocks {
+            let End::Chain { program: Operand::Text(bytes), arguments, moves, .. } = &b.end else { continue };
+            let Ok(name) = p.called_name(bytes) else { continue };
+            let wanted = Wanted { name: &name, in_capitals: None, by: By::Chain, is_dynamic: !p.calls_statically };
+            let text = match crate::programs::findings(programs, i, &wanted)[..] {
+                [Finding::Program(id)] => values(programs, i, id, arguments, moves).err(),
+                [Finding::Entry(id, _)] => Some(cobaltite_runtime::statements::chain_entry(&name, &programs[id].name)),
+                _ => None,
+            };
+            let Some(text) = text else { continue };
+            let found = (i, b.end_position.clone(), text);
+            // A statement can be lowered into two blocks.
+            if !out.contains(&found) && !before.iter().any(|(j, at, _)| (*j, at) == (i, &found.1)) {
+                out.push(found);
             }
         }
     }

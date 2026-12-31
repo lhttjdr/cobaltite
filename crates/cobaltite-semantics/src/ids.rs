@@ -164,6 +164,7 @@ ids! {
     CALLS_NUMBERS = "check.calls.numbers", "an argument whose number differs in form, decimals or byte order from the parameter";
     CALLS_ROUTINE = "check.calls.routine", "a call of a routine of the library of the compiler which its page does not allow";
     CALLS_LITERAL = "check.calls.literal", "a constant as an argument which the compiler does not take or pass so";
+    CALLS_CHAIN = "check.calls.chain", "a CHAIN whose program or parameters the statement cannot have, which ends a run that gets there";
 
     // Functions of the user, of Micro Focus.
     FUNCTIONS_NAME = "check.functions.name", "a function of the source which REPOSITORY does not name, or which is defined behind its reference";

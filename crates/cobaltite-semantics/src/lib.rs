@@ -50,6 +50,7 @@ pub mod hirdb;
 pub mod ids;
 mod layout;
 pub mod letters;
+pub mod moves;
 mod never;
 mod no_rewind;
 mod number_clauses;

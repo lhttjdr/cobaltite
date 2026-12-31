@@ -4,7 +4,7 @@
 //!
 //! `linkage_part_cases.txt` has those of `design/cases/mf-linkage-parts.tsv` in the same form: parts of items of LINKAGE which go
 //! beyond their end. `address_cases.txt` has more programs of the rows on the address of an item which a parameter redefines: `calls-1114-group`
-//! is one of CALLS-1114, whose first one is in `call_cases.txt`. `shared_storage_cases.txt` has those of `design/cases/shared-storage.tsv`,
+//! is one of CALLS-1114, whose first one is in `call_cases.txt`; `calls-1824-display` is one of CALLS-1824, on a record of LINKAGE without an address. `shared_storage_cases.txt` has those of `design/cases/shared-storage.tsv`,
 //! each for Micro Focus and IBM; `-reached` is the same program where the statement comes to the operand which is not there.
 //! `own_part_cases.txt` has those of `design/cases/own-part.tsv`: `owp-001-ibm` is OWP-001 for IBM.
 //! `string_turn_cases.txt` has those on operands of STRING and UNSTRING which are not there: `calls-1720-mf` is CALLS-1720 for Micro Focus.
@@ -12,28 +12,8 @@
 //! `mixed_dialects_cases.txt` has those with programs of two dialects: `called IBM` behind the dialect is that of the files in `sub`, which a
 //! program of Micro Focus can name only by a call prototype or a prototype with AS (HRLHLHPDF804). `contained_cases.txt` has those of
 //! `design/cases/calls.tsv` on programs within another one. `prototype_cases.txt` has those on CALL beside a program prototype (`IS PROTOTYPE`).
-//!
-//! A case starts with `=== <id> <what it is> (<page>)`; `calls-012` is the row CALLS-012 of the table. The line after it has the status (`stops`: any but that of a program which ended
-//! well; with `windows` behind it that of Windows, which takes all of the number, where the others keep its low 8 bits), the dialect, and for compiled programs and Java `yes`, `no` (refused there, not yet, with the words of `--- not yet`: `not_yet/mod.rs`) or `wrong` (a known defect,
-//! `defect` in the table: what the case has is what the page tells, and the test fails when that way does it; who corrects it writes `yes`)
-//! `stops` is such a defect whose run stops, with the words of `--- not yet (<way>)`,
-//! or `open` (`unsettled` in the table: not run here). `run` can have them too, and is `yes` without. `unspecified URR061` is a point of
-//! `docs/unspecified-behaviour.md` which stops the program by default: each way is run so first, and then with the point accepted,
-//! which is what the case has; with several, as `UCA078,UCA067`, the first one stops it by default, and all are accepted then. A line `*>file <name>` starts another file, given to the command after the first.
-
-//! CALL, parameters, return values, state, ENTRY, EXTERNAL, scope and recursion of Micro Focus: the rows of `design/cases/calls.tsv`
-//! which are right, each a program in `call_cases.txt` with the page it rests on. `run`, the compiled program and Java have to
-//! show the same, end with the same status of the process, and tell the same where the run stops.
-//!
-//! `linkage_part_cases.txt` has those of `design/cases/mf-linkage-parts.tsv` in the same form: parts of items of LINKAGE which go
-//! beyond their end. `address_cases.txt` has more programs of the rows on the address of an item which a parameter redefines: `calls-1114-group`
-//! is one of CALLS-1114, whose first one is in `call_cases.txt`; `calls-1824-display` is one of CALLS-1824, on a record of LINKAGE without an address. `shared_storage_cases.txt` has those of `design/cases/shared-storage.tsv`,
-//! each for Micro Focus and IBM; `-reached` is the same program where the statement comes to the operand which is not there.
-//! `own_part_cases.txt` has those of `design/cases/own-part.tsv`: `owp-001-ibm` is OWP-001 for IBM.
-//! `string_turn_cases.txt` has those on operands of STRING and UNSTRING which are not there: `calls-1720-mf` is CALLS-1720 for Micro Focus.
-//! `mixed_dialects_cases.txt` has those with programs of two dialects: `called IBM` behind the dialect is that of the files in `sub`, which a
-//! program of Micro Focus can name only by a call prototype or a prototype with AS (HRLHLHPDF804). `contained_cases.txt` has those of
-//! `design/cases/calls.tsv` on programs within another one.
+//! `chain_values_cases.txt` has those on the values of CHAIN USING, and `level_66_cases.txt` those of `design/cases/move-arithmetic.tsv` on MOVE of a
+//! level 66 in several dialects.
 //!
 //! A case starts with `=== <id> <what it is> (<page>)`; `calls-012` is the row CALLS-012 of the table. The line after it has the status (`stops`: any but that of a program which ended
 //! well; with `windows` behind it that of Windows, which takes all of the number, where the others keep its low 8 bits), the dialect, and for compiled programs and Java `yes`, `no` (refused there, not yet, with the words of `--- not yet`: `not_yet/mod.rs`) or `wrong` (a known defect,
@@ -63,7 +43,10 @@ struct Case {
     status: Option<i32>,
     /// Both statuses as the row tells them, where that of Windows is another one: `status 7 (Windows: 263)`.
     on_both: Option<String>,
+    /// `GC+IBM` is GC with `--rules GC,GC+IBM`, and with a name which ends in `.toml` it has that rule file of this folder.
     dialect: String,
+    /// The encoding of the source, where it is not UTF-8.
+    encoding: Option<String>,
     /// The dialect of the files in `sub`, where that is another one.
     called: Option<String>,
     /// The platform of the rules of Micro Focus: `unix` where the case tells none, `windows`, or `host` for rules which have none.
@@ -107,6 +90,7 @@ fn cases(file: &str) -> Vec<Case> {
             },
             on_both: facts.contains(&"windows").then(|| format!("status {} (Windows: {})", fact("status"), fact("windows"))),
             dialect: fact("dialect"),
+            encoding: facts.contains(&"encoding").then(|| fact("encoding")),
             called: facts.contains(&"called").then(|| fact("called")),
             platform: if facts.contains(&"platform") { fact("platform") } else { "unix".to_string() },
             rules: facts.contains(&"rules").then(|| fact("rules")),
@@ -545,6 +529,32 @@ fn exit_status_cases() {
     all_ways("exit_status_cases.txt", 50);
 }
 
+/// [MF] CHAIN USING does what MOVE from the item to the parameter does, by the directives of the chaining program (HRLHLHPDF806, HRLHLHPDFA02):
+/// `calls-2010-packed` is one of CALLS-2010. Each belongs to a row which names this test.
+#[test]
+fn chain_values_cases() {
+    each_has_its_row("chain_values_cases.txt", "call_cases.rs::chain_values_cases");
+    // The guide has the messages with which it stops, up to what a point adds and to the reasons.
+    let all: String = cases("chain_values_cases.txt").iter().filter_map(|c| c.told.clone()).collect::<Vec<_>>().join("\n");
+    for page in [include_str!("../../../docs/using/calls.md"), include_str!("../../../docs/zh/using/calls.md"), include_str!("../../../docs/ja/using/calls.md")] {
+        let table = page.split_once("(`HRLHLHPDFA02`)").or(page.split_once("（`HRLHLHPDFA02`）")).unwrap().1.split("\n\n").find(|p| p.starts_with("| ")).unwrap();
+        let rows: Vec<&str> = table.lines().skip(2).map(|l| l.split(" | ").nth(2).unwrap().split('`').nth(1).unwrap().trim_end_matches(['…', ' '])).collect();
+        assert_eq!(rows.len(), 12);
+        for message in rows {
+            assert!(all.contains(message), "{message}");
+        }
+    }
+    all_ways("chain_values_cases.txt", 120);
+}
+
+/// A level 66 of several items, or of a group, is a group for MOVE (HRLHLHPDF40L; Enterprise COBOL 6.4 Language Reference, PDF p. 257; X3.23-1985,
+/// FIPS 21-2 PDF p. 271), but not for GnuCOBOL (cobc 3.2, measured): `num-786-ibm` is one of NUM-786. Each belongs to a row which names this test.
+#[test]
+fn level_66_cases() {
+    rows_are_those_of("level_66_cases.txt", "move-arithmetic.tsv", "call_cases.rs::level_66_cases");
+    all_ways("level_66_cases.txt", 15);
+}
+
 /// Each case of a file, of which there are more than `least`, in each way.
 fn all_ways(file: &str, least: usize) {
     let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("{}-{}", file.trim_end_matches(".txt"), std::process::id()));
@@ -578,8 +588,16 @@ fn all_ways(file: &str, least: usize) {
         c.arg(command);
         match case.called {
             Some(_) => c.args(["--project", ".."]),
-            None => c.args(["--format", "FREE", "--dialect"]).arg(&case.dialect),
+            None => c.args(["--format", "FREE", "--dialect"]).arg(case.dialect.split('+').next().unwrap()),
         };
+        match case.dialect.split_once('+') {
+            Some((_, file)) if file.ends_with(".toml") => drop(c.arg("--rules").arg(Path::new(env!("CARGO_MANIFEST_DIR")).join("tests").join(file))),
+            Some((dialect, _)) => drop(c.args(["--rules", &format!("{dialect},{}", case.dialect)])),
+            None => {}
+        }
+        if let Some(encoding) = &case.encoding {
+            c.args(["--encoding", encoding]);
+        }
         // A release, as MF:SX-2.2, whose storage pages were not read runs only with storage rules given.
         if case.called.is_none() && (case.dialect == "MF" || case.dialect.starts_with("MF:")) {
             c.arg("--rules").arg(work.join(format!("{}-mf.toml", case.platform)));
@@ -688,16 +706,17 @@ fn all_ways(file: &str, least: usize) {
     fs::remove_dir_all(&work).unwrap();
 }
 
-/// The programs of docs/using/move.md are the cases CALLS-605, CALLS-617 and CALLS-615, which `call_cases` runs in the three ways, in each
-/// language, and the page has what they show (measured with cobc 3.2).
+/// The programs of docs/using/move.md are the cases CALLS-605, CALLS-617 and CALLS-615, which `call_cases` runs in the three ways, and `num-786-guide-mf`
+/// of `level_66_cases`, in each language, and the page has what they show (the first three measured with cobc 3.2).
 #[test]
 fn the_guide_on_move_measured() {
     let cases = cases("call_cases.txt");
-    let case = |id: &str| cases.iter().find(|c| c.title.starts_with(&format!("{id} "))).unwrap();
+    let of_level_66 = self::cases("level_66_cases.txt");
+    let case = |id: &str| cases.iter().chain(&of_level_66).find(|c| c.title.starts_with(&format!("{id} "))).unwrap();
     for page in [include_str!("../../../docs/using/move.md"), include_str!("../../../docs/zh/using/move.md"), include_str!("../../../docs/ja/using/move.md")] {
         let page = page.replace("\r\n", "\n");
         let programs: Vec<&str> = page.split("```cobol\n").skip(1).map(|b| b.split("```").next().unwrap()).collect();
-        let expected = [case("calls-605"), case("calls-617"), case("calls-615")];
+        let expected = [case("calls-605"), case("calls-617"), case("calls-615"), case("num-786-guide-mf")];
         assert_eq!(programs, expected.map(|c| c.source.as_str()));
         assert!(expected.iter().flat_map(|c| c.out.lines()).all(|line| page.contains(&format!("`{line}`"))));
     }

@@ -16,6 +16,7 @@ use cobaltite_core::trees::Tree;
 use cobaltite_rules::{ItemKind, StringOperands, UsageSize};
 
 use crate::calls::{varies, Form, Passing};
+use crate::moves::InTable;
 use crate::picture::Category;
 use crate::syntax::*;
 use crate::texts_as_numbers::{characters_of, not_an_integer, refusal, text_as_number, Receiver, TextAsNumber, SIGNED_EDITED_VALUE};
@@ -204,6 +205,11 @@ impl Kind {
             Kind::Pointer => "a pointer",
             Kind::Index => "an index",
         }
+    }
+
+    /// For the table of MOVE.
+    fn in_table(&self) -> InTable {
+        InTable { kind: self.in_rules(), name: self.name(), sent: described(self) }
     }
 
     fn is_number(&self) -> bool {
@@ -2076,6 +2082,12 @@ fn length(p: &Program, i: ItemId, kind: &Kind) -> Option<u64> {
         return item.picture.as_ref().map(|p| p.positions as u64);
     }
     item.layout.map(|l| l.size).filter(|_| !item.children.iter().any(|&c| varies(p, c)))
+}
+
+/// See [`crate::moves::in_table`]. A part is alphanumeric, as in [`Checker::operand`].
+pub(crate) fn in_table(p: &Program, item: ItemId, has_part: bool) -> Option<InTable> {
+    let kind = kind(&p.items[item], p.stays_characters(item))?;
+    Some(if has_part && kind != Kind::National { Kind::Alphanumeric } else { kind }.in_table())
 }
 
 /// How many characters an item has of which reference modification takes a part, if that is always the same.
