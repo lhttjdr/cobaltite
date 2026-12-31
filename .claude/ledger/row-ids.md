@@ -263,6 +263,7 @@
 | SHS | 151 to 170 | T1287 T1156 slice 2a |
 | SHS | 171 to 190 | T1276 |
 | PHV | 443 to 460 | T1277 |
+| PHV | 461 to 463 | T1277 |
 | DFL | 1080 to 1100 | T1262 |
 | CALLS | 1870 to 1900 | T1140 |
 | CALLS | 1901 to 1903 | delivery 306, messages of CHAIN USING |
@@ -321,3 +322,19 @@
 | MUF | 636 to 645 | T1363 |
 | MUF | 646 to 655 | T1364 |
 | ANL | 190 to 199 | T1365 |
+| CALLS | 1940 to 1973 | T1265 slice 1 |
+| CALLS | 1974, 1975 | T1278 |
+| CALLS | 1980 to 2006 | T1278 |
+| GRF | 157 | T1265 slice 1 |
+| RPL | 059 to 089 | T1323 |
+| CPR | 091 | T1323 |
+| PCS | 020 to 024 | T1323 |
+| MIF | 049 to 075 | T1331 |
+| CALLS | 2010 to 2042 | T1369 |
+| CALLS | 2080 to 2090 | T1305 |
+| MUF | 656 to 657 | T1339 (446 to 455 all taken) |
+| FILES | 1500 to 1509 | T1334 |
+| FILES | 1510 to 1529 | T1336 |
+| HIT | 380 to 389 | T1291 |
+| MDN | 080 to 089 | T1291 |
+| NUM | 778 to 785 | T1291 |

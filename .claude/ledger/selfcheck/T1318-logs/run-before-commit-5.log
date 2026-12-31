@@ -1,0 +1,26 @@
+pool-run: waiting, place 3: 1 machine drained, 1 machine full, 1 machine held for b308; before it: t1178, t1276
+pool-run: waiting, place 2: 1 machine drained, 1 machine full, 1 machine held for b308; before it: t1276
+pool-run: waiting, place 1: 1 machine drained, 1 machine full, 1 machine held for b308
+pool-run: took i-00c948de407cf26f3: emptiest of 1: load 67 of 96, 4 runs
+   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `test` profile [optimized] target(s) in 7.02s
+  Executable tests/three_ways.rs (/home/ubuntu/t/debug/build/cobaltite-cli/8b98146370ada413/out/three_ways-8b98146370ada413)
+    Finished `test` profile [optimized] target(s) in 0.18s
+     Running tests/three_ways.rs (/home/ubuntu/t/debug/build/cobaltite-cli/8b98146370ada413/out/three_ways-8b98146370ada413)
+
+running 1 test
+    Finished `dev` profile [optimized] target(s) in 0.16s
+test three_ways has been running for over 60 seconds
+three_ways: 878 of 61217 programs of the tests, in 65 s
+three_ways: 0 generated: 0 sources of 20 of them, 0 run alone
+three_ways: 878 programs: 112 refused by run too, 748 compiled, 748 in Java, 0 differ, in 65 s
+three_ways: 18 not compared: a version whose storage rules are not known
+three_ways: 38 tests followed only in part, as they have too many steps
+three_ways: 1254 tests in which no program is found
+three_ways: 878 of 71112 programs, not a whole run (COBALTITE_THREE_WAYS)
+three_ways: the programs of each kind are in /home/ubuntu/t/tmp/three-ways-summary.txt
+test three_ways ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 32 filtered out; finished in 65.40s
+
+pool-run: sccache: Compile requests 1 Cache hits 0 Cache misses 0 Non-cacheable calls 1 

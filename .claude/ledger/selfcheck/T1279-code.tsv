@@ -1,6 +1,7 @@
 reader	P3, P19: every place in Rust which makes one of these texts: grep of the words of section 3 in crates/*/src; each user of the functions followed to the exit	crates/cobaltite-runtime/src/statements.rs:14 crates/cobaltite-runtime/src/performs.rs:36 crates/cobaltite-runtime/src/files.rs:3592 crates/cobaltite-runtime/src/sorting.rs:199 crates/cobaltite-runtime/src/pointer.rs:250 ; EXS-051
 reader	P3: the same words in the Java runtime and in translated programs; found beside the design: CobolSql.occurrence, two in CobolMarkup.java, `is used up to byte` (three_ways/messages.tsv tells it is `goes up to byte`), checkNotCalledAgain, positionOfPart, has more than, no digit of a decimal number	crates/cobaltite-java/src/Cobol.java crates/cobaltite-java/src/CobolSql.java crates/cobaltite-java/src/CobolMarkup.java crates/cobaltite-java/src/calls.rs ; EXS-057, EXS-065
 reader	P4, P19: every io::Error and Fault which becomes a String in interp and native: grep of to_string() there; what is left is the file of results of the runner (unit.rs:49), whose status nobody reads	crates/cobaltite-native/src/lib.rs crates/cobaltite-interp/src/lib.rs ; EXS-037, 038, 072
+reader	three_ways runs the interpreter in process and had 3 written in it for every failure: now Failure::status; found by `results_of_run`, which told no change	apps/cobaltite-cli/tests/three_ways/ways.rs ; design/exit-status.md section 6
 reader	P4: every exit of the native runtime: grep of exit( ; three keep 3: a wrong COBALTITE_UNIT_RESULTS, end_before, not_given, all before the first program	crates/cobaltite-native/src/lib.rs:439 crates/cobaltite-native/src/lib.rs:474 crates/cobaltite-native/src/described.rs:257
 reader	places in Java which make a new error of an old one: grep of getMessage() in new and wrong( ; four could lose the mark and keep it by Cobol.as: closeAll twice, CobolMarkup generated and parsed	crates/cobaltite-java/src/CobolFile.java crates/cobaltite-java/src/CobolMarkup.java ; EXS-073
 valid	P8: STOP RUN GIVING 3, RETURN-CODE -1, ON EXCEPTION, ON SIZE ERROR, FILE STATUS: as before in the three ways	EXS-006, 010, 015, 016, 017 ; selfcheck/T1279-logs/tests.log
@@ -24,3 +25,14 @@ question	State of Java beside run: the line in main stands before copied_paramet
 question	A rule for one dialect in shared code: the same program with the others	EXS-004, 035, 040
 question	A second start in the same process: begins() clears the list and the number	end_of_run.rs::a_run_time_error_has_the_number_of_micro_focus_emrunt, last part
 question	A remark or message gets new words: none does, so the patterns of the desktop application stay	no text in the diff
+control	Micro Focus alone (surroundings of the first program): without it IBM, GnuCOBOL, RM/COBOL and Hitachi give 255	EXS-004, EXS-035, EXS-040 ; named by reading
+control	the platform of the rules, and that of the host without one	EXS-002 (32 on Linux), EXS-003, EXS-051 ; named by reading
+control	the number is set where the first program is entered and not at the start: RETURNING and ANY LENGTH in the first program have no word of ours	EXS-032 ; and before copied_parameters in Java: CALLS-1810
+control	io_text: only an error of the system (raw_os_error): UFI020 comes as an io::Error too	EXS-042, EXS-060 ; end_of_run.rs others()
+control	fault_text: NotNumeric and DivisionByZero alone	end_of_run.rs others(): TooLarge, NoPower, UndefinedDivision, OutOfRange ; EXS-019, EXS-056, EXS-067
+control	status: the first line of a text of several, not any line	end_of_run.rs: `F could not be written` before and behind a refusal ; EXS-043
+control	Reach::Record is no run-time error	EXS-025
+control	Java: an index is one of the program: in its code (isOfProgram), at a statement (lineOf), and not with RDW	EXS-057, exs-008-returning ; the two RDW cases of directive_cases.txt (`what else RDW lets it reach`, java stops with 3) ; selfcheck/T1279-logs/tests.log
+control	Java: a CALL of a pointer without a program is none	PGA-132, 137, 157 in program_address_cases (status 3 in Java)
+claim	the changed results of `run`: 2604 programs, each of Micro Focus, each from 3 to 255, and nothing else of any of them (output, messages, files)	/home/demo/.cobaltite/scratch-moved/t1279/logs/third.log ; Changed-results lines by file in the commit
+reader	Fault to String inside cobaltite-runtime itself (calls.rs remainder of MOD and REM, sorting.rs, why_not_read): the design had searched interp and native only; exs-068-mod was red with 3 in run and compiled	crates/cobaltite-runtime/src/calls.rs:718 ; EXS-068

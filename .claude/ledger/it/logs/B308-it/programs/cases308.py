@@ -51,8 +51,8 @@ case('343-plain', c343(False), exp=ok('END\n', files={'f.dat': 'AA  CC  '}), way
 W344 = '01 A PIC S9(3)V99 COMP-3 VALUE 12.34.\n01 X PIC X(3) VALUE "005".\n'
 def c344(ph): return F(P('M', W344, '    OPEN OUTPUT F\n    MOVE ALL "z" TO RL\n    WRITE R FROM A\n    MOVE ALL "y" TO RL\n    WRITE R FROM 7' + ph + '\n    MOVE ALL "x" TO RL\n    WRITE R FROM X\n    CLOSE F\n    DISPLAY "END"\n    GOBACK.\n', env=SEL, fs='FD F.\n01 R PIC 9(4).\n01 RL PIC X(8).\n'))
 S344 = c344(' AFTER 1')
-case('344-mixed', S344, exp=ok('END\n', files={'f.dat': '0012zzzz\n00070005xxxx\n'}), J=ok('END\n', files={'f.dat': '0012zzzz\n00070005xxxx\n'}, err='note: R has no sign, so a negative number loses it here'), ways='rcJk', k=fil(line(S344, 'WRITE R FROM A'), line(S344, 'WRITE R FROM X')))
-case('344-plain', c344(''), exp=ok('END\n', files={'f.dat': '0012zzzz0007yyyy0005xxxx'}), J=ok('END\n', files={'f.dat': '0012zzzz0007yyyy0005xxxx'}, err='note: R has no sign, so a negative number loses it here'), ways='rcJk', k=fil())
+case('344-mixed', S344, exp=ok('END\n', files={'f.dat': '0012zzzz\n00070005xxxx\n'}), J=ok('END\n', files={'f.dat': '0012zzzz\n00070005xxxx\n'}), notes='R-', ways='rcJk', k=fil(line(S344, 'WRITE R FROM A'), line(S344, 'WRITE R FROM X')))
+case('344-plain', c344(''), exp=ok('END\n', files={'f.dat': '0012zzzz0007yyyy0005xxxx'}), J=ok('END\n', files={'f.dat': '0012zzzz0007yyyy0005xxxx'}), notes='R-', ways='rcJk', k=fil())
 # ---- 345 T1217 x T1223 (307): an EXTERNAL file; the program with the phrase is found by the name of its file; two sources, so nothing is told
 FE = 'FD F IS EXTERNAL{}.\n01 R PIC X(4).\n'
 def c345(mode=''): return {'M.cbl': F(P('M', '', '    OPEN OUTPUT F\n    MOVE "AA" TO R WRITE R\n    CALL "ORDERS"\n    MOVE "CC" TO R WRITE R\n    CLOSE F\n    DISPLAY "END"\n    GOBACK.\n', env=SEL, fs=FE.format(''))), 'ORDERS.cbl': F(P('TAKE-ORDER', '', '    MOVE "BB" TO R\n    WRITE R AFTER 1\n    GOBACK.\n', env=SEL, fs=FE.format(mode)))}
@@ -176,7 +176,7 @@ M368 = P('M', '01 I PIC 9.\n01 TT.\n   05 TN PIC X(6) OCCURS 3.\n01 PRICE PIC 9(
 PR = P('PRICE-OF', '01 W1 PIC X(8) VALUE "01200080".\n01 W2 PIC X(8) VALUE "0300".\n', '    EVALUATE TRUE\n        WHEN I < 3 SET ADDRESS OF PB TO ADDRESS OF W1\n            MOVE PE(I) TO OUT-P\n        WHEN OTHER SET ADDRESS OF PB TO ADDRESS OF W2\n            MOVE PE(I - 2) TO OUT-P\n    END-EVALUATE\n    GOBACK.\n', link='01 PA PIC X(8).\n01 PB REDEFINES PA.\n   05 PE PIC 9(4) OCCURS 2.\n01 I PIC 9.\n01 OUT-P PIC 9(4).\n', using=' USING I OUT-P')
 J368 = ok('0500\n', files={'list.txt': '\f売上      りんご0120梨    0080桃    0300\n計    0500\n'.encode('cp932').decode('latin1')})
 S368 = {'M.cbl': F(M368).encode('cp932'), 'PRICES.cbl': F(PR).encode('cp932')}
-case('368', S368, SITE + ' --rules unix-mf.toml', files=UX, exp=J368, J=linked(J368), assumed='run.program-names', ways='rcJKk', K=linkedK(), k=fil(line(F(M368), 'WRITE LR', 2)))
+case('368', S368, SITE + ' --rules unix-mf.toml', files=UX, exp=J368, J=linked(J368), assumed='run.program-names', notes='I+ TOTAL+', ways='rcJKk', K=linkedK(), k=fil(line(F(M368), 'WRITE LR', 2)))
 # ---- 369 T0702 T1209, IBM, a night's update: the master is changed by the main program and by two others, one of which only reads it; one leaves it open
 DEL = '    SELECT {0} ASSIGN TO MASTER ORGANIZATION INDEXED\n        ACCESS DYNAMIC RECORD KEY {0}K FILE STATUS S.\n'
 def sub369(n, b): return P(n, '01 S PIC XX.\n', b, env=DEL.format('G'), fs=fd('G'))
@@ -190,9 +190,9 @@ if 'T1125' in HAS:
     PTR = '01 PT POINTER.\n01 RC PIC 9(9) COMP-5.\n01 K PIC 9 VALUE 1.\n'
     # ---- 380 T1125 T1135 x T1140: a called program puts what redefines a record of LINKAGE on new memory; the next CALL finds no address
     def c380(b): return F(P('M', '01 N PIC 9 VALUE 1.\n', '    CALL "S" USING N\n    MOVE 2 TO N\n    CALL "S" USING N\n    GOBACK.\n') + P('S', PTR, '    IF N = 1\n' + ALLOC + '        SET ADDRESS OF B TO PT\n        MOVE 5 TO TN(1)\n    END-IF\n    DISPLAY "at " TN(1)\n' + b + '    GOBACK.\n', link='01 A PIC X(6).\n01 B REDEFINES A.\n   05 TN PIC 9(4) COMP-5 OCCURS 3.\n01 N PIC 9.\n', using=' USING N'))
-    case('380-turn', c380('    ADD 1 TO K TN(K)\n    DISPLAY K " " TN(2)\n'), exp=stop('TN is used, but what is in it is not known', out='at 00005\n'), J=linked(stop('TN is used, but what is in it is not known', out='at 00005\n')), assumed='run.byte-order, run.program-names', ways='rcJ')
+    case('380-turn', c380('    ADD 1 TO K TN(K)\n    DISPLAY K " " TN(2)\n'), exp=stop('TN is used, but what is in it is not known', out='at 00005\n'), J=linked(stop('TN is used, but what is in it is not known', out='at 00005\n')), assumed='run.byte-order, run.display-comp-5, run.program-names', notes='K+ TN+', ways='rcJ')
     A380 = stop('B is used, but it has no address', out='at 00005\n2 00001\n')
-    case('380-again', c380('    MOVE 0 TO TN(2)\n    ADD 1 TO K TN(K)\n    DISPLAY K " " TN(2)\n'), exp=A380, J=linked(A380), assumed='run.byte-order, run.program-names', ways='rcJ')
+    case('380-again', c380('    MOVE 0 TO TN(2)\n    ADD 1 TO K TN(K)\n    DISPLAY K " " TN(2)\n'), exp=A380, J=linked(A380), assumed='run.byte-order, run.display-comp-5, run.program-names', notes='K+ TN+', ways='rcJ')
     # ---- 381 T1125 x T1140: SET ADDRESS OF B moves D, which has the subscript of the next receiver
     def c381(s): return F(P('M', PTR + '01 OLD.\n   05 OT PIC 9(4) COMP-5 OCCURS 3 VALUE 0.\n01 PG.\n   05 E POINTER OCCURS 3.\n', ALLOC + '    SET ADDRESS OF D TO ADDRESS OF OLD\n' + s + '    DISPLAY "after"\n    IF E(1) = PT DISPLAY "E(1)" END-IF\n    GOBACK.\n', link='01 A PIC X(6).\n01 B REDEFINES A PIC X(6).\n01 D REDEFINES A.\n   05 TN PIC 9(4) COMP-5 OCCURS 3.\n'))
     case('381-one', c381('    SET ADDRESS OF B E(TN(1) + 1) TO PT\n'), exp=stop('TN is used, but what is in it is not known'), assumed='run.byte-order, run.program-names', ways='rcJ')
@@ -206,12 +206,12 @@ if 'T1125' in HAS:
     V383 = '    SELECT {0} ASSIGN TO "v.dat" ORGANIZATION INDEXED\n        ACCESS DYNAMIC RECORD KEY {0}K FILE STATUS S.\n'
     def fv(f): return f'FD {f} RECORD VARYING FROM 3 TO 7 DEPENDING ON UL.\n01 {f}S.\n   05 {f}K PIC X.\n   05 {f}1 PIC 9(4) COMP.\n01 {f}L.\n   05 FILLER PIC X.\n   05 {f}N PIC 9(4) COMP OCCURS 3.\n'
     def c383(n): return F(P('M', '01 S PIC XX.\n01 UL PIC 9(4) COMP VALUE 3.\n01 K PIC 9 VALUE 0.\n', f'    OPEN OUTPUT F\n    MOVE "1" TO FK MOVE 5 TO F1 WRITE FS\n    CLOSE F\n    OPEN I-O F\n    OPEN I-O G\n    MOVE {n * 2 + 1} TO UL\n    MOVE "2" TO FK MOVE 6 TO FN(1) FN(2) FN(3)\n    IF UL = 3 WRITE FS ELSE WRITE FL END-IF\n    MOVE "2" TO GK\n    READ G\n    DISPLAY S " " UL\n    ADD 1 TO K GN(K)\n    ADD 1 TO K GN(K)\n    DISPLAY K " " GN(1) " " GN(2)\n    CLOSE F\n    CLOSE G\n    GOBACK.\n', env=V383.format('F') + V383.format('G'), fs=fv('F') + fv('G')))
-    case('383-short', c383(1), IBM, exp=stop('GN is used, but READ left it undefined', out='00 0003\n'), ways='rcJ')
-    case('383-long', c383(3), IBM, exp=ok('00 0007\n2 0007 0007\n'), ways='rcJ')
+    case('383-short', c383(1), IBM, exp=stop('GN is used, but READ left it undefined', out='00 0003\n'), notes='UL+ K+ GN+ K+ GN+', ways='rcJ')
+    case('383-long', c383(3), IBM, exp=ok('00 0007\n2 0007 0007\n'), notes='UL+ K+ GN+ K+ GN+', ways='rcJ')
     # ---- 384 T1125 x T1195 (307) x T1280: the remainder is stored at the element which the quotient gives, by the rule of the place, while bytes are not known
     B384 = '    DIVIDE -7 BY 2 GIVING K REMAINDER TN(K)\n    DISPLAY K " " TN(3)\n'
     def c384(d): return F(P('M', PTR + '01 C PIC 9(3) VALUE 0.\n01 Z PIC 9 VALUE 0.\n01 EE VALUE "123".\n   05 E PIC 9 OCCURS 3.\n', ALLOC + '    SET ADDRESS OF T TO PT\n' + B384 + '$SET REMAINDER"2"\n' + B384 + '    COMPUTE C = 1 / Z + E(Z)\n        ON SIZE ERROR DISPLAY "size"\n    END-COMPUTE\n    GOBACK.\n', head='$SET ' + d + '\n', link='01 T.\n   05 TN PIC S9(4) COMP-5 OCCURS 3.\n'))
-    for d, n in (('NOBOUND NOBOUNDOPT SSRANGE"1"', 'checked'), ('SSRANGE"1" NOBOUND NOBOUNDOPT', 'unchecked')): case('384-' + n, c384(d), assumed='run.byte-order, run.program-names', exp=ok('3 -00013\n3 -00001\nsize\n'), ways='rcJ')
+    for d, n in (('NOBOUND NOBOUNDOPT SSRANGE"1"', 'checked'), ('SSRANGE"1" NOBOUND NOBOUNDOPT', 'unchecked')): case('384-' + n, c384(d), notes='K- K- C-', assumed='run.byte-order, run.program-names', exp=ok('3 -00013\n3 -00001\nsize\n'), ways='rcJ')
 # ==== only with T1135: a LINKAGE record at an address in Java ====
 if 'T1135' in HAS:
     # ---- 385 T1135 x T1140 x T1203 (307): RETURNING ADDRESS OF what redefines another record; the pointer comes from a contained program

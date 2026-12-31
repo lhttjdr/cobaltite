@@ -1,16 +1,16 @@
 the group	JUST at the text	use in SQL	release or precompiler	today (main)	with the rule, in run, compiled and Java; check and lint tell the same refusal	rows
 01 A of two items of level 49, VARCHAR=YES	own entry	INTO of SELECT, FETCH	1.8, 12.1, 26, no version	not supported: A	runs as without the clause	PHV-443
-01 A of two items of level 49, VARCHAR=YES	own entry	INTO of SELECT, FETCH	8.0.5 to 11.2	not supported: A	PCB-00214, A-T OF A, MOVE A	PHV-447
+01 A of two items of level 49, VARCHAR=YES	own entry	INTO of SELECT, FETCH	8.0.5 to 11.2	not supported: A	PCB-00214, the storage a second time	PHV-447
 01 A of two items of level 49, VARCHAR=YES	own entry	WHERE, VALUES, USING, PREPARE FROM	1.8, 12.1, 26, no version	not supported: A	runs as without the clause	PHV-444
-01 A of two items of level 49, VARCHAR=YES	own entry	WHERE, VALUES, USING, PREPARE FROM	8.0.5 to 11.2	not supported: A	PCB-00214, A-T OF A, MOVE A	PHV-448
+01 A of two items of level 49, VARCHAR=YES	own entry	WHERE, VALUES, USING, PREPARE FROM	8.0.5 to 11.2	not supported: A	PCB-00214, the storage a second time	PHV-448
 01 A of two items of level 49, VARCHAR=YES	own entry	query of a cursor	1.8, 12.1, 26, no version	not supported: A	runs as without the clause	PHV-444
-01 A of two items of level 49, VARCHAR=YES	own entry	query of a cursor	8.0.5 to 11.2	not supported: A	PCB-00214, A-T OF A, MOVE A	PHV-448
+01 A of two items of level 49, VARCHAR=YES	own entry	query of a cursor	8.0.5 to 11.2	not supported: A	PCB-00214, the storage a second time	PHV-448
 01 A of two items of level 49, VARCHAR=YES	own entry	block, CALL	1.8, 12.1, 26, no version	not supported: A	runs as without the clause	PHV-444
-01 A of two items of level 49, VARCHAR=YES	own entry	block, CALL	8.0.5 to 11.2	not supported: A	PCB-00214, A-T OF A, MOVE A	PHV-448
+01 A of two items of level 49, VARCHAR=YES	own entry	block, CALL	8.0.5 to 11.2	not supported: A	PCB-00214, the storage a second time	PHV-448
 the same with OCCURS	own entry	INTO	12.1	not supported: A	runs	PHV-445
-the same with OCCURS	own entry	INTO	11.2	not supported: A	PCB-00214, MOVE T	PHV-448
+the same with OCCURS	own entry	INTO	11.2	not supported: A	PCB-00214, the storage a second time	PHV-448
 the same in a group G	own entry	INTO, VALUES :G	12.1	not supported: G	runs	PHV-446
-the same in a group G	own entry	INTO, VALUES :G	11.2	not supported: G	PCB-00214, A-T OF A, MOVE G	PHV-449
+the same in a group G	own entry	INTO, VALUES :G	11.2	not supported: G	PCB-00214, the storage a second time	PHV-449
 the same	own entry	:A.A-T	11.2	PCB-00214, an item of its own	the same	PHV-450
 the same	own entry	:A.A-T	12.1	runs	runs	PHV-450
 the same	own entry	none, or :A.A-L	11.2	runs	runs: the entry is not used	PHV-426
@@ -18,15 +18,27 @@ A USAGE T, A SAME AS B	of the type	INTO	11.2, 12.1	not supported: A	runs	PHV-451
 the same, VAR A IS CHARF(7)	own entry	:A, :G around it	11.2, 12.1	not supported	the same	PHV-452
 the same, VAR A IS VARCHAR(5)	own entry	:A	11.2, 12.1	USQ054	the same	PHV-452
 G holds it, VAR G IS CHARF(10)	own entry	:G	11.2, 12.1	runs, one value	the same	PHV-452
-two items of level 49, no VARCHAR=YES	own entry	INTO	11.2	PCB-00214, A-T OF A, a second group	the same	PHV-429
+two items of level 49, no VARCHAR=YES	own entry	INTO	11.2	PCB-00214, A-T OF A, a second group	PCB-00214, the storage a second time	PHV-429
 two items of level 49, no VARCHAR=YES	own entry	WHERE	12.1	PCB-00204, write the items	PCB-00204, VARCHAR=YES	PHV-455
 PIC X(5) VARYING	own entry	INTO	11.2; 12.1	PCB-00214, A; runs	the same	PHV-429, PHV-421
 two items of level 49, VARCHAR=YES	none	INTO	11.2	runs	the same	PHV-429
-the same, text PIC N or PIC G	own entry	INTO	11.2, 12.1	not supported: PIC N or PIC G	the same	PHV-454
+the same, text PIC N or PIC G	own entry	INTO	IBM, 11.2 and 12.1	not supported: a VARCHAR of PIC N; the item PIC G JUST itself	the same	PHV-454
+the same, text PIC N	own entry	INTO	MF without a platform, GC	the item itself is refused	the same	none: no program comes to the host variable (today.log 454-n); MF with DBCS set is as IBM
 the same, text PIC A	own entry	INTO	12.1	not supported: A	runs as PIC X	PHV-454
 two items of level 49	own entry	INTO	OpenESQL, Db2, HiRDB	not supported: A	the same	PHV-453
 the same	in a copybook of COPY, by REPLACE	INTO	11.2	one message, COPY or USR013	the same	PHV-457
-a second group without the clause	none	INTO, WHERE, cursor, block, :G, a table	8.0.5, 11.2, 26	runs	runs: the remedy	PHV-456
+01 A OCCURS 3; 05 A OCCURS 3 in 01 FILLER	own entry	INTO	11.2	not supported: A	PCB-00214, the storage a second time	PHV-448
+in G beside an item with JUST	both own entries	INTO :G	11.2	PCB-00214 for the item only	PCB-00214 for both, the same words	PHV-449
+in G beside an item with JUST	both own entries	INTO :G	12.1	not supported: G	runs	PHV-446
+an item with JUST in G, no VARCHAR	own entry	INTO, VALUES :G	11.2	PCB-00214, a second group	PCB-00214, the storage a second time	PHV-425
+length PIC X(2), S9(3)V9 COMP	own entry at the text	INTO	11.2, 12.1	not supported: A	the same	PHV-454
+length PIC X(2) COMP-5	own entry at the text	INTO	MF, 11.2; 12.1	not supported: A	PCB-00214; runs	PHV-454
+length PIC 9(4), BINARY-SHORT	none	INTO	11.2	runs	the same; with JUST as S9(4) COMP: is_number, scale 0	PHV-447: the same branch
+what to do: a group without OCCURS, 01, with VALUE, GLOBAL, EXTERNAL, LINKAGE, which redefines another	none	INTO, VALUES, WHERE, cursor, block	8.0.5, 11.2, 26; IBM p. 225, 226, HRLHLHPDF40K	runs	REDEFINES of the group: runs, as 12.1	PHV-456
+what to do: a group without OCCURS with an item with JUST, a number without a value, FILLER; inner group; two items of level 49	none	INTO, VALUES	8.0.5, 11.2, 26; the same pages	runs	REDEFINES of the group: runs, as 12.1	PHV-460
+what to do: a group with OCCURS, a table of groups, INDEXED BY	none	INTO	11.2, 26; IBM p. 225 forbids REDEFINES of it	runs	REDEFINES of the group around it: runs	PHV-461
+what to do: a record of level 01 of the FILE SECTION, a table in it, an inner group	none	INTO	11.2; IBM p. 226 forbids REDEFINES of it	runs	a second record; the inner group by REDEFINES: runs	PHV-462
+what to do: a table of level 01, or in 01 FILLER	none	INTO	11.2; IBM p. 201 forbids OCCURS at 01	runs	the table in a group with a name, then PHV-461: runs	PHV-463
 the same	own entry	INTO	graph, 11.2 and 12.1	the same graph	the same	PHV-458
 the same	own entry	INSERT, SELECT INTO	Oracle Database, no version	not supported: A	runs	PHV-459
 the same with a third item, or of level 48	own entry	INTO	11.2; 12.1	two or three items: PCB-00214; runs	the same	PHV-425, PHV-032

@@ -5,18 +5,30 @@
 #   docs     docs_contents, manual_pages and design_cases: after a change of docs, design pages or case tables alone (seconds)
 #   rules    all tests of cobaltite-rules
 #   check    cargo check --tests of one crate, to see errors and warnings
+# With a load of 8 or more, or less than 12 GB of free disk, `rules` and `check` go to the pool by themselves.
 # Everything with the program itself (cobaltite-cli, Java, compiled programs, databases) goes to the pool: a build of it takes
 # about nine minutes here.
 set -euo pipefail
-usage() { sed -n '2,9p' "$0" | cut -c3-; exit 2; }
+usage() { sed -n '2,10p' "$0" | cut -c3-; exit 2; }
 [ $# -ge 2 ] || usage
 cd "$1"; what=$2; shift 2
+if [ "$what" != docs ] && { [ "$(cut -d. -f1 /proc/loadavg)" -ge "${COBALTITE_LOCAL_LOAD:-8}" ] || [ "$(df --output=avail -BG "$HOME" | tail -1 | tr -dc 0-9)" -lt 12 ]; }; then
+    case $what in
+    rules) c="cargo test --locked --no-fail-fast -p cobaltite-rules" ;;
+    check) [ $# -ge 1 ] || usage; c="cargo check --locked --tests -p" ;;
+    *) usage ;;
+    esac
+    echo "local-run: this machine is busy or its disk is full; to the pool" >&2
+    exec env -u TMPDIR bash "$(dirname "$(readlink -f "$0")")/pool-run.sh" any "$PWD" "$c$([ $# -eq 0 ] || printf ' %q' "$@")"
+fi
 # Each worktree has a build folder of its own: cargo gives the crates of all worktrees the same names and compares times only, so in a
 # common folder the library of another worktree was linked. A new one is a copy of the base which shares its blocks (btrfs), without
 # our own crates. Two runs at a time.
 B=$HOME/.cobaltite/local-targets; mkdir -p "$B"; T=$B/$(basename "$PWD")
 if [ ! -d "$T" ]; then
     find "$B" -mindepth 1 -maxdepth 1 -mtime +2 -not -name base -exec rm -rf {} +
+    # Those whose worktree is gone.
+    for d in "$B"/koopa-rs*; do [ ! -d "$d" ] || [ -e "$HOME/Workspaces/$(basename "$d")" ] || rm -rf "$d"; done
     if [ -d "$B/base" ]; then cp -a --reflink=auto "$B/base" "$T.$$"; else mkdir -p "$T.$$"; fi
     mv -T "$T.$$" "$T"
 fi

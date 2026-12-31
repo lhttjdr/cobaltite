@@ -2,7 +2,8 @@
 id: T1125
 title: Root 1: one list of checks for each operation in ir, matched without _ by run, compiled and Java
 short: 根源：Java 的检查靠手写重复
-state: doing
+state: merge-queue
+batch: 308
 priority: high
 size: L
 estimate_h: 7
@@ -13,8 +14,8 @@ sprint: 306
 from_sprint: 303
 depends: [T1122, T0941, T0942]
 claims: []
-updated: 2026-12-31 17:17
-progress: 80
+updated: 2026-12-31 23:16
+progress: 100
 kind: code
 phases: [study, design, code, unit]
 ---
@@ -208,3 +209,4 @@ Guide: en, zh and ja agree. Note: "stops at each statement which uses" is too wi
 - 2026-12-31 19:00 runtime-engineer: code return 2 answered; commit 7b384b8d4 on 5d88baf43; every old/new sentence run on base and commit (selfcheck/T1125-logs/claims/); INVOKE fixed too (CHK-162).
 - 2026-12-31 19:50 runtime-engineer: code return 3 answered (compiled INVOKE marks what the runtime gave; Java at the end of invoke; guide list; comment); commit 2c7f9f1ce on 5d88baf43.
 - 2026-12-31 21:15 runtime-engineer: unit return answered (stale texts: guide, UKC-128, design line, the_guide_on_a_call... returning case, told lines); put on main 307 as one commit; of_stored named in checks.rs and when.rs; targeted tests green (selfcheck/T1125-logs/tests.log).
+- 2026-12-31 22:27 runtime-engineer: unit return answered (stale differences line, CHK-057 words); commit 29859199e; selection and design_cases green.

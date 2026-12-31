@@ -1,0 +1,24 @@
+cobc -std=default -fsyntax-only -Wall of the entries (cobc 3.2); the two last are ways which were ruled out
+456-into exit 0 | no message on REDEFINES
+456-first exit 0 | no message on REDEFINES
+456-read exit 0 | no message on REDEFINES
+460-mixed exit 0 | no message on REDEFINES
+461-table exit 0 | no message on REDEFINES
+461-table-of-groups exit 0 | no message on REDEFINES
+460-inner-group exit 0 | no message on REDEFINES
+460-two-items exit 0 | no message on REDEFINES
+460-filler exit 0 | no message on REDEFINES
+456-linkage exit 0 | no message on REDEFINES
+456-guide exit 0 | no message on REDEFINES
+456-global exit 0 | no message on REDEFINES
+456-external exit 0 | no message on REDEFINES
+456-redefines exit 0 | no message on REDEFINES
+456-values exit 0 | no message on REDEFINES
+461-indexed exit 0 | no message on REDEFINES
+463-level-01 exit 0 | no message on REDEFINES
+463-filler exit 0 | no message on REDEFINES
+462-record exit 0 | no message on REDEFINES
+462-table exit 0 | no message on REDEFINES
+462-inner exit 0 | no message on REDEFINES
+R-01-occurs exit 0 | p.cob:8: warning: the original definition 'A' should not have an OCCURS clause [-Wothers] /     8 >        01 A-SQL REDEFINES A OCCURS 3.
+R-05-occurs exit 0 | p.cob:9: warning: the original definition 'A' should not have an OCCURS clause [-Wothers] /     9 >          05 A-SQL REDEFINES A OCCURS 3.

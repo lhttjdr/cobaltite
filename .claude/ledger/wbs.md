@@ -228,32 +228,32 @@ Micro Focus data descriptions, storage, layouts and numeric item rules (ANY LENG
 | T1146 | Micro Focus: external floating-point items (valid, refused today) | code | doing | 6 h | — | — |
 | T1147 | Data descriptions valid in run, refused compiled or in Java (STR-088, 134, 201, DAT-284, 310 and rows … | code | todo | 4 h | — | — |
 | T1162 | Micro Focus: a CONSTANT passed BY REFERENCE | code | todo | 4 h | T1063 | parent T1063 |
-| T1338 | Micro Focus ANY LENGTH: the item after ENTRY, and an argument with OCCURS DEPENDING ON | code | todo | 3.5 h | — | parent T1145 |
-| T1339 | Micro Focus ANY LENGTH: the item after ENTRY, and an argument with OCCURS DEPENDING ON | code | todo | 3.5 h | — | parent T1145 |
-| T1340 | Micro Focus ANY LENGTH: the item after ENTRY, and an argument with OCCURS DEPENDING ON | code | todo | 3.5 h | — | parent T1145 |
-| T1341 | Micro Focus ANY LENGTH: the item after ENTRY, and an argument with OCCURS DEPENDING ON | code | todo | 3.5 h | — | parent T1145 |
-| T1342 | Micro Focus ANY LENGTH: the item after ENTRY, and an argument with OCCURS DEPENDING ON | code | todo | 3.5 h | — | parent T1145 |
-| T1344 | Micro Focus ANY LENGTH: the item after ENTRY, and an argument with OCCURS DEPENDING ON | code | todo | 3.5 h | — | parent T1145 |
-| T1345 | Micro Focus ANY LENGTH: the item after ENTRY, and an argument with OCCURS DEPENDING ON | code | todo | 3.5 h | — | parent T1145 |
-| T1346 | Micro Focus ANY LENGTH: the item after ENTRY, and an argument with OCCURS DEPENDING ON | code | todo | 3.5 h | — | parent T1145 |
-| T1347 | Micro Focus ANY LENGTH: the item after ENTRY, and an argument with OCCURS DEPENDING ON | code | todo | 3.5 h | — | parent T1145 |
-| T1348 | Micro Focus ANY LENGTH: the item after ENTRY, and an argument with OCCURS DEPENDING ON | code | todo | 3.5 h | — | parent T1145 |
-| T1349 | Micro Focus ANY LENGTH: the item after ENTRY, and an argument with OCCURS DEPENDING ON | code | todo | 3.5 h | — | parent T1145 |
-| T1350 | Micro Focus ANY LENGTH: the item after ENTRY, and an argument with OCCURS DEPENDING ON | code | todo | 3.5 h | — | parent T1145 |
-| T1351 | Micro Focus ANY LENGTH: the item after ENTRY, and an argument with OCCURS DEPENDING ON | code | todo | 3.5 h | — | parent T1145 |
-| T1352 | Micro Focus ANY LENGTH: the item after ENTRY, and an argument with OCCURS DEPENDING ON | code | todo | 3.5 h | — | parent T1145 |
-| T1353 | Micro Focus ANY LENGTH: the item after ENTRY, and an argument with OCCURS DEPENDING ON | code | todo | 3.5 h | — | parent T1145 |
-| T1354 | Micro Focus ANY LENGTH: the item after ENTRY, and an argument with OCCURS DEPENDING ON | code | todo | 3.5 h | — | parent T1145 |
-| T1355 | Micro Focus ANY LENGTH: the item after ENTRY, and an argument with OCCURS DEPENDING ON | code | todo | 3.5 h | — | parent T1145 |
-| T1356 | Micro Focus ANY LENGTH: the item after ENTRY, and an argument with OCCURS DEPENDING ON | code | todo | 3.5 h | — | parent T1145 |
-| T1357 | Micro Focus ANY LENGTH: the item after ENTRY, and an argument with OCCURS DEPENDING ON | code | todo | 3.5 h | — | parent T1145 |
-| T1358 | Micro Focus ANY LENGTH: the item after ENTRY, and an argument with OCCURS DEPENDING ON | code | todo | 3.5 h | — | parent T1145 |
-| T1359 | Micro Focus ANY LENGTH: the item after ENTRY, and an argument with OCCURS DEPENDING ON | code | todo | 3.5 h | — | parent T1145 |
-| T1360 | Micro Focus ANY LENGTH: the item after ENTRY, and an argument with OCCURS DEPENDING ON | code | todo | 3.5 h | — | parent T1145 |
-| T1361 | Micro Focus ANY LENGTH: the item after ENTRY, and an argument with OCCURS DEPENDING ON | code | todo | 3.5 h | — | parent T1145 |
-| T1362 | Micro Focus ANY LENGTH: the item after ENTRY, and an argument with OCCURS DEPENDING ON | code | todo | 3.5 h | — | parent T1145 |
-| T1363 | Micro Focus ANY LENGTH: the item after ENTRY, and an argument with OCCURS DEPENDING ON | code | todo | 3.5 h | — | parent T1145 |
-| T1364 | Micro Focus ANY LENGTH: the item after ENTRY, and an argument with OCCURS DEPENDING ON | code | todo | 3.5 h | — | parent T1145 |
+| T1338 | MF user functions: arguments from LINKAGE, FILE SECTION, EXTERNAL and GLOBAL items, and groups as parameters and arguments | code | todo | 4.5 h | — | parent T1145 |
+| T1339 | MF user functions: a function which only computes, beside operands, receivers and other functions | code | todo | 3 h | — | parent T1145 |
+| T1340 | Micro Focus: an item of LOCAL-STORAGE without VALUE is shown as blanks without a word | code | todo | 4 h | — | parent T1145 |
+| T1341 | MF user functions: P (1:N), a longer redefinition and an unchecked table on a parameter; two parameters with one storage | code | todo | 3 h | — | parent T1145 |
+| T1342 | MF user functions: in a program with SORT, in DECLARATIVES, in cobaltite test and with coverage | code | todo | 4 h | — | parent T1145 |
+| T1344 | MF user functions: a function with a LOCAL-STORAGE SECTION, not recursive | code | todo | 3 h | — | parent T1145 |
+| T1345 | MF user functions: as sender in STRING, UNSTRING, INSPECT and WRITE, REWRITE, RELEASE FROM | code | todo | 3 h | — | parent T1145 |
+| T1346 | MF user functions: the receiver takes its value and place after the function; ON SIZE ERROR | code | todo | 4 h | — | parent T1145 |
+| T1347 | MF user functions: call edges, data flow, find callers and lint | code | todo | 4 h | — | parent T1145 |
+| T1348 | MF user functions: functions in arguments, from left to right | code | todo | 3.5 h | — | parent T1145 |
+| T1349 | MF user functions: in a subscript, a reference modifier and an argument of an intrinsic function | code | todo | 3 h | — | parent T1145 |
+| T1350 | Micro Focus: the index of a table in LOCAL-STORAGE or LINKAGE is shared by the activations of a recursive program | code | todo | 3 h | — | parent T1145 |
+| T1351 | Micro Focus: ALTER of an outer activation is seen in the inner one of a recursive program | code | todo | 4 h | — | parent T1145 |
+| T1352 | MF user functions: recursion, in run and compiled programs | code | todo | 5.5 h | — | parent T1145 |
+| T1353 | MF user functions: a part as argument, more arguments than parameters, BY VALUE | code | todo | 4.5 h | — | parent T1145 |
+| T1354 | MF user functions: files and EXTERNAL items in a function | code | todo | 4 h | — | parent T1145 |
+| T1355 | MF user functions: ACCEPT, STOP RUN n, CANCEL, DISPLAY UPON, GLOBAL items and DECLARATIVES in a function | code | todo | 4 h | — | parent T1145 |
+| T1356 | Micro Focus ANY LENGTH: what the pages forbid is told by check; lint and graph | code | todo | 4 h | — | parent T1145 |
+| T1357 | Micro Focus ANY LENGTH in Java | code | todo | 4 h | — | parent T1145 |
+| T1358 | MF user functions: edited, national, SIGN, JUSTIFIED, COMP-1 and COMP-2 parameters and results | code | todo | 3.5 h | — | parent T1145 |
+| T1359 | MF user functions: names and REPOSITORY; what the pages forbid is an error with its page | code | todo | 4.5 h | — | parent T1145 |
+| T1360 | Micro Focus ANY LENGTH: PIC N, and the returning item of a contained program | code | todo | 4 h | — | parent T1145 |
+| T1361 | MF user functions: an operand which the function can reach is compared in the run | code | todo | 4 h | — | parent T1145 |
+| T1362 | MF user functions: RETURN-CODE in and after a function | code | todo | 3.5 h | — | parent T1145 |
+| T1363 | MF user functions: two functions in one expression which keep or share items | code | todo | 3.5 h | — | parent T1145 |
+| T1364 | MF user functions: two functions in one expression with input or output | code | todo | 3.5 h | — | parent T1145 |
 | T1365 | Micro Focus ANY LENGTH: the item after ENTRY, and an argument with OCCURS DEPENDING ON | code | todo | 3.5 h | — | parent T1145 |
 | T1219 | Micro Focus: PIC 9P VALUE 10 compared with a literal gives the opposite of a published run | code | todo | 1 h | — | — |
 | T1240 | Micro Focus: forbidden data forms, slices 5 to 17 | code | todo | 15.5 h | T1158 | parent T1158; container: slice before dispatch |
@@ -267,7 +267,7 @@ Micro Focus FUNCTION-ID user functions: recursion, conditions, EVALUATE, forms, 
 | --- | --- | --- | --- | --- | --- | --- |
 | T1048 | Micro Focus user functions, part c: prototypes, functions in other sources, AS in REPOSITORY, OPTIONAL… | code | todo | 5 h | T1352 | — |
 | T1144 | MF user functions: conditions and EVALUATE without points (T1144 slices 1+2) | code | doing | 4.5 h | T0966, T1126 | — |
-| T1343 | Micro Focus ANY LENGTH: the item after ENTRY, and an argument with OCCURS DEPENDING ON | code | todo | 3.5 h | — | parent T1145 |
+| T1343 | MF user functions: a parameter with ANY LENGTH | code | todo | 3 h | — | parent T1145 |
 | T1292 | MF user functions: EVALUATE and MOVE/arithmetic receivers (T1144 slices 5+6) | code | todo | 4 h | T1144 | parent T1144 |
 | T1293 | MF user functions: EVALUATE subject frequency and matching WHEN objects (row 287 point) | code | todo | 2.5 h | T1144 | parent T1144 |
 

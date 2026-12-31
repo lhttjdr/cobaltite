@@ -1,0 +1,18 @@
+# T1228 review points: a mark goes only where and when a value is stored (from studies/T1228.md with its section "Checked", before design and code)
+
+Programs: `~/.cobaltite/scratch-moved/T1228-fc/trial`; `switch.patch` there is the root alone, without the stores.
+
+P1 `stored_into`: does each of the 22 variants tell its places, without `_`, and has `forget_own` (run, compiled) and `Cobol.forget` (Java) no caller left and is gone? Wrong for: `i_cancel`, `i_sortproc`, `i_merge`, `i_free`, `m_report`.
+P2 `end_forgotten`: do only `XmlEvent` and `StopSort` change? CALL, INVOKE, a function of the user, LINK and XCTL have to stay `None`, else `carries_marks` lets programs with a CALL carry marks: `groups_as_results` MUF-139 and MUF-237, `ibm_rest_of_area_forgetting` with CALL, `mlm-147` go on where they have to stop. Which test holds it?
+P3 RETURN, compiled (`cbl_return_record`, lib.rs:3295): does the record of the SD lose its marks, with SAME RECORD AREA (`i_same`) and without it, after `MOVE R TO SR` (`j_carrysd2`)? At the end, where RETURN gives no record, the marks stay.
+P4 ACCEPT at a position, compiled (`put_first`, `put_bytes` of native/screens.rs): only the bytes which are put lose their marks; `n_acceptat` goes on in run and compiled.
+P5 RestoreFrame, run and compiled: are both kinds of marks kept by SaveFrame and given back with the bytes? Both directions: `n_framev` goes on, `n_framew` stops at DISPLAY H. A section within itself three deep; a PERFORM which did not come back; the hidden count of PERFORM ... TIMES has no marks.
+P6 DISPLAY of an undefined item at a position (`n_showmarked`): what did the PM decide, and do design, code and guide say the same? If it asks: also a number, a figurative ALL, FROM of a screen item, LINE and COLUMN in an item; ACCEPT which shows the old contents is told apart.
+P7 Java: `q_cancel` (HOSTFD, UNSAFE_NULL=YES, a NULL, CANCEL) stops as run does, and the same with SORT and FREE in place of CANCEL. Is `taken` still empty after a statement which ended with an error?
+P8 Programs which now carry (SORT, CANCEL, FREE, reports, no CALL): `i_carry` stops at the use and not at the MOVE, in the three ways. RELEASE FROM (`j_from`): Java names R, run SR; one name, or a line in `differences.tsv`. The comments of `carries_in` (java/undefined.rs) and `carries_marks` are corrected.
+P9 INITIALIZE (slice B): only what a piece fills loses its marks: FILLER; items of characters with REPLACING NUMERIC (`j_initrep`); a table with fewer occurrences; MF `WITH FILLER` fills all. INITIALIZE of a record and then WRITE of it: does a program with FILLER stop, and does the guide name the way out?
+P10 `flow_trace.rs:261, 280` reads `stored_into` as "written": which rows of `design/cases/flow-trace.tsv` change for RETURN, FREE, ACCEPT on the screen, and are they right?
+P11 FREE and ALLOCATE again (`n_based`): in this task or a task of its own? If here: `forget(gone)` in run and compiled takes undefined and not known alike.
+P12 The rows which are `defect` today turn round (CHK-152, 153, 154), and `results_of_run` with the real change: each program which newly stops is told by name, with the page (LR p. 429, HRLHLHPDF801). None which ran may stop without having undefined bytes.
+P13 Told: "Not yet so" of `other-results.md`, `unknown-contents.md:280` (ON SIZE ERROR), sections 5 and 9 of `checks-of-operations.md`, in en, zh, ja where they exist; what stays silent (P6, GLOBAL and OCCURS DEPENDING ON in T1184) stays told.
+P14 A store of a CD and SORT-RETURN: `defines` without a row, with the reason (no dialect which marks has a CD; SORT-RETURN is a number). No row may claim to test it.

@@ -1,0 +1,491 @@
+T1336: rows FILES-1510 to 1527 against the rule. 'rule' is the Java of main changed by hand (patch36.py): the stop is gone, over(...) at each READ where the record has a field with text() from its set(), lastArea (here 'kept') elsewhere, also set by write and rewrite.
+'f over ...' / 'f keeps': which of the two ways. p2 needs the third part of the design (one area for SAME RECORD AREA): the last block has it.
+Programs: ~/.cobaltite/scratch-moved/T1334/des/{v,s,q}. Different from cobc on purpose: wa, qd (what cobc reads after a refused REWRITE), q9, qa (after CANCEL and for INITIAL cobc keeps the area).
+== w1 GC
+cobc  00AB|CDE|FGH|~00ij|kDE|FGH|~END 10ij|kDE|FGH|~
+run   00AB|CDE|FGH|~00ij|kDE|FGH|~END 10ij|kDE|FGH|~
+f over r
+rule  00AB|CDE|FGH|~00ij|kDE|FGH|~END 10ij|kDE|FGH|~
+== w2 GC
+cobc  00ij|kDE| zz|zz|~ijkDE zz|~
+run   00ij|kDE| zz|zz|~ijkDE zz|~
+f over r
+rule  00ij|kDE| zz|zz|~ijkDE zz|~
+== w3 GC
+cobc  00FGH|~
+run   00FGH|~
+f over r
+rule  00FGH|~
+== w4 GC
+cobc  00ABCDEFGH|~00ijkDEFGH|~
+run   00ABCDEFGH|~00ijkDEFGH|~
+f keeps
+rule  00ABCDEFGH|~00ijkDEFGH|~
+== w5 GC
+cobc  00AB|EF|GH|ABCDEFGH~00ij|EF|GH|ijkDEFGH~10GH~
+run   00AB|EF|GH|ABCDEFGH~00ij|EF|GH|ijkDEFGH~10GH~
+f over r
+rule  00AB|EF|GH|ABCDEFGH~00ij|EF|GH|ijkDEFGH~10GH~
+== w6 GC
+cobc  00abc|~low~
+run   00abc|~low~
+f keeps
+rule  00abc|~low~
+== w7 GC
+cobc  00ab|~low~
+run   00ab|~low~
+f over r
+rule  00ab|~low~
+== w8 GC
+cobc  00A+012 +123 +0007~00B+345 +993 +0007~+994~
+run   00A+012 +123 +0007~00B+345 +993 +0007~+994~
+f over rArea
+rule  00A+012 +123 +0007~00B+345 +993 +0007~+994~
+== w9 GC
+cobc  00ijkTUVWX|~
+run   00ijkTUVWX|~
+f over r
+rule  00ijkTUVWX|~
+== wa GC
+cobc  00ijkDEFGH|~44~00DEFDEFGH|~
+run   00ijkDEFGH|~44~00ijkDEFGH|~
+f over r
+rule  00ijkDEFGH|~44~00ijkDEFGH|~
+== wb GC
+cobc  2~
+run   2~
+f keeps
+rule  2~
+== y1 GC
+cobc  00~00ijkTUVWX|~
+run   00~00ijkTUVWX|~
+f keeps
+rule  00~00ijkTUVWX|~
+== y2 GC
+cobc  00ij|kDE|###|~
+run   00ij|kDE|###|~
+f over r
+rule  00ij|kDE|###|~
+== y3 GC
+cobc  00ij|kDE|FGH|~
+run   00ij|kDE|FGH|~
+f over rArea
+rule  00ij|kDE|FGH|~
+== p1 GC
+cobc  00ijkDEFGH|~
+run   00ijkDEFGH|~
+f over rArea
+rule  00ijkDEFGH|~
+== p2 GC
+cobc  0012345678|~00ijk45678|~
+run   0012345678|~00ijk45678|~
+f keeps; g keeps
+rule  0012345678|~00ijkDEFGH|~
+== p3 GC
+cobc  00ijkD|~ijkDEFGH~
+run   00ijkD|~ijkDEFGH~
+f over rArea
+rule  00ijkD|~ijkDEFGH~
+== p4 GC
+cobc  00ijkD|~
+run   00ijkD|~
+f over r
+rule  00ijkD|~
+== p6 GC
+cobc  00ijkDEFGH|~
+run   00ijkDEFGH|~
+f keeps
+error: file not found: *.java
+Usage: javac <options> <source files>
+use --help for a list of possible options
+rule  00ijkDEFGH|~
+== p7 GC
+cobc  00ijkDEFGH|~
+run   00ijkDEFGH|~
+f keeps
+rule  00ijkDEFGH|~
+== p8 GC
+cobc  00j|~
+run   00j|~
+f over r
+rule  00j|~
+== p9 GC
+cobc  00EFGH|~
+run   00EFGH|~
+f over r
+rule  00EFGH|~
+== pa GC
+cobc  00iFGH|~
+run   00iFGH|~
+f over r
+rule  00iFGH|~
+== pb GC
+cobc  00ijkDEFGH|~
+run   00ijkDEFGH|~
+f keeps
+rule  00ijkDEFGH|~
+== pc GC
+cobc  00ijkDEFGH|~
+run   00ijkDEFGH|~
+f keeps
+rule  00ijkDEFGH|~
+== pe GC
+cobc  00yes~
+run   00yes~
+f over r.text()
+rule  00yes~
+== pf GC
+cobc  
+run   
+f over Cobol.pad(r, SIZE); o keeps
+rule  
+== pg GC
+cobc  00ABCDEFGH|~00ijkQRSTU|~00VWXQRSTU|~
+run   00ABCDEFGH|~00ijkQRSTU|~00VWXQRSTU|~
+f keeps
+rule  00ABCDEFGH|~00ijkQRSTU|~00VWXQRSTU|~
+== ph GC
+cobc  48~00ijkDEFGH|~
+run   48~00ijkDEFGH|~
+f keeps
+rule  48~00ijkDEFGH|~
+== pi GC
+cobc  00ijkDEFGH|~END 10ijkDEFGH~ABCDEFGH~
+run   00ijkDEFGH|~END 10ijkDEFGH~ABCDEFGH~
+f keeps
+rule  00ijkDEFGH|~END 10ijkDEFGH~ABCDEFGH~
+== pk GC
+cobc  00ijkpqrst|~
+run   00ijkpqrst|~
+f over Cobol.pad(r, SIZE)
+rule  00ijkpqrst|~
+== pl GC
+cobc  00ijkpqrst|ijkpqrst~
+run   00ijkpqrst|ijkpqrst~
+f over Cobol.pad(r, SIZE)
+rule  00ijkpqrst|ijkpqrst~
+== q1 GC
+cobc  48~00abcTUVWX|~ [s.dat=abc]
+run   48~00abcTUVWX|~ [s.dat=abc]
+f keeps
+rule  48~00abcTUVWX|~ [s.dat=abc]
+== q2 GC
+cobc  00~00abc     |~ [s.dat=abc     ]
+run   00~00abc     |~ [s.dat=abc     ]
+f keeps
+rule  00~00abc     |~ [s.dat=abc     ]
+== q3 GC
+cobc  00ijkDEFGH|~DECL 10~10~ [s.dat=abc]
+run   00ijkDEFGH|~10~ [s.dat=abc]
+f over r.text()
+rule  00ijkDEFGH|~10~ [s.dat=abc]
+== q4 GC
+cobc  ijkDEFGH|~ [s.dat=abc]
+run   ijkDEFGH|~ [s.dat=abc]
+f keeps
+rule  ijkDEFGH|~ [s.dat=abc]
+== q5 GC
+cobc  00ABCDEFGH|~ [s.dat=abc]
+run   q5.cob:18:1: not supported: OPEN INPUT F REVERSED~ [s.dat=abc]
+q5.cob:18:1: not supported: OPEN INPUT F REVERSED
+== q6 GC
+cobc  ijkDEFGH|~ [s.dat=abc]
+run   ijkDEFGH|~ [s.dat=abc]
+f keeps
+rule  ijkDEFGH|~ [s.dat=abc]
+== q7 GC
+cobc  47....|~ [s.dat=abc]
+run   47....|~ [s.dat=abc]
+
+rule  47....|~ [s.dat=abc]
+== q8 GC
+cobc  47wxyzwxyz|~ [s.dat=abc]
+run   47wxyzwxyz|~ [s.dat=abc]
+
+rule  47wxyzwxyz|~ [s.dat=abc]
+== q9 GC
+cobc  ABCDEFGH|~abcDEFGH|~abcDEFGH|~ [s.dat=abc]
+run   ABCDEFGH|~abcDEFGH|~abc.....|~ [s.dat=abc]
+f keeps; f keeps
+rule  ABCDEFGH|~abcDEFGH|~abc.....|~ [s.dat=abc]
+== qa GC
+cobc  ABCDEFGH|~abcDEFGH|~abcDEFGH|~ [s.dat=abc]
+run   ABCDEFGH|~abc.....|~abc.....|~ [s.dat=abc]
+f keeps; f keeps
+rule  ABCDEFGH|~abc.....|~abc.....|~ [s.dat=abc]
+== qb GC
+cobc  00ijkQRSTU|~00VWXQRSTU|~ [s.dat=abc]
+run   00ijkQRSTU|~00VWXQRSTU|~ [s.dat=abc]
+f keeps
+rule  00ijkQRSTU|~00VWXQRSTU|~ [s.dat=abc]
+== qc GC
+cobc  00ijDE|GH|~ [s.dat=abc]
+run   00ijDE|GH|~ [s.dat=abc]
+f over r.text()
+rule  00ijDE|GH|~ [s.dat=abc]
+== qd GC
+cobc  00~00ijkTUVWX|~44~QRStuvwx~TUVtuvwx~ [s.dat=abc]
+run   00~00ijkTUVWX|~44~QRSTUVWX~ijkTUVWX~ [s.dat=abc]
+f keeps
+rule  00~00ijkTUVWX|~44~QRSTUVWX~ijkTUVWX~ [s.dat=abc]
+== qe GC
+cobc  00imnop|~no num~ [s.dat=abc]
+run   00imnop|~no num~ [s.dat=abc]
+f over rArea.text()
+rule  00imnop|~no num~ [s.dat=abc]
+== qf GC
+cobc  END 10~END 10wxyzwxyz~ [s.dat=abc]
+run   END 10~END 10wxyzwxyz~ [s.dat=abc]
+f keeps
+rule  END 10~END 10wxyzwxyz~ [s.dat=abc]
+== ql GC
+cobc  00ijkDEFGH|~
+run   00ijkDEFGH|~
+f over r.text()
+rule  00ijkDEFGH|~
+== qm GC
+cobc  00ijk4mnop|ijk4~
+run   00ijk4mnop|ijk4~
+f over rArea.text(); g over rArea.text()
+rule  00ijk4mnop|ijk4~
+-- q3 again, without the comment line
+== q3 GC
+cobc  00ijkDEFGH|~DECL 10~10~
+run   00ijkDEFGH|~DECL 10~10~
+f over r.text()
+rule  00ijkDEFGH|~DECL 10~10~
+== q3 ISO:1985
+run   04ijkDEFGH|~DECL 10~10~
+f over r.text()
+rule  04ijkDEFGH|~DECL 10~10~
+-- ISO:1985
+== w1 ISO:1985
+run   00AB|CDE|FGH|~04ij|kDE|FGH|~END 10ij|kDE|FGH|~
+f over r.text()
+rule  00AB|CDE|FGH|~04ij|kDE|FGH|~END 10ij|kDE|FGH|~
+== w2 ISO:1985
+run   04ij|kDE| zz|zz|~ijkDE zz|~
+f over r.text()
+rule  04ij|kDE| zz|zz|~ijkDE zz|~
+== w4 ISO:1985
+run   00ABCDEFGH|~04ijkDEFGH|~
+f keeps
+rule  00ABCDEFGH|~04ijkDEFGH|~
+== w5 ISO:1985
+run   00AB|EF|GH|ABCDEFGH~04ij|EF|GH|ijkDEFGH~10GH~
+f over r.text()
+rule  00AB|EF|GH|ABCDEFGH~04ij|EF|GH|ijkDEFGH~10GH~
+== w6 ISO:1985
+run   04abc|~low~
+f keeps
+rule  04abc|~low~
+== w7 ISO:1985
+run   04ab|~low~
+f over r.text()
+rule  04ab|~low~
+== w8 ISO:1985
+run   00A+012 +123 +0007~04B+345 +993 +0007~+994~
+f over rArea.text()
+rule  00A+012 +123 +0007~04B+345 +993 +0007~+994~
+== wa ISO:1985
+run   04ijkDEFGH|~44~04ijkDEFGH|~
+f over r.text()
+rule  04ijkDEFGH|~44~04ijkDEFGH|~
+== y1 ISO:1985
+run   00~04ijkTUVWX|~
+f keeps
+rule  00~04ijkTUVWX|~
+== y2 ISO:1985
+run   04ij|kDE|###|~
+f over r.text()
+rule  04ij|kDE|###|~
+== y3 ISO:1985
+run   04ij|kDE|FGH|~
+f over rArea.text()
+rule  04ij|kDE|FGH|~
+== p1 ISO:1985
+run   04ijkDEFGH|~
+f over rArea.text()
+rule  04ijkDEFGH|~
+== p3 ISO:1985
+run   04ijkD|~ijkDEFGH~
+f over rArea.text()
+rule  04ijkD|~ijkDEFGH~
+== p7 ISO:1985
+run   04ijkDEFGH|~
+f keeps
+rule  04ijkDEFGH|~
+== pb ISO:1985
+run   04ijkDEFGH|~
+f over Cobol.pad(r, SIZE)
+rule  04ijkDEFGH|~
+== pg ISO:1985
+run   00ABCDEFGH|~00ijkQRSTU|~04VWXQRSTU|~
+f keeps
+rule  00ABCDEFGH|~00ijkQRSTU|~04VWXQRSTU|~
+== pk ISO:1985
+run   04ijkpqrst|~
+f over Cobol.pad(r, SIZE)
+rule  04ijkpqrst|~
+== pl ISO:1985
+run   04ijkpqrst|ijkpqrst~
+f over Cobol.pad(r, SIZE)
+rule  04ijkpqrst|ijkpqrst~
+== q1 ISO:1985
+run   48~04abcTUVWX|~ [s.dat=abc]
+f keeps
+rule  48~04abcTUVWX|~ [s.dat=abc]
+== q2 ISO:1985
+run   00~00abc     |~ [s.dat=abc     ]
+f keeps
+rule  00~00abc     |~ [s.dat=abc     ]
+== q3 ISO:1985
+run   04ijkDEFGH|~10~ [s.dat=abc]
+f over r.text()
+rule  04ijkDEFGH|~10~ [s.dat=abc]
+== q4 ISO:1985
+run   ijkDEFGH|~ [s.dat=abc]
+f keeps
+rule  ijkDEFGH|~ [s.dat=abc]
+== q5 ISO:1985
+run   q5.cob:18:1: not supported: OPEN INPUT F REVERSED~ [s.dat=abc]
+q5.cob:18:1: not supported: OPEN INPUT F REVERSED
+== q6 ISO:1985
+run   ijkDEFGH|~ [s.dat=abc]
+f keeps
+rule  ijkDEFGH|~ [s.dat=abc]
+== q7 ISO:1985
+run   04ijkD|~ [s.dat=abc]
+f over rArea.text()
+rule  04ijkD|~ [s.dat=abc]
+== q8 ISO:1985
+run   04ijkDEFGH|~ [s.dat=abc]
+f over rArea.text()
+rule  04ijkDEFGH|~ [s.dat=abc]
+== q9 ISO:1985
+run   ABCDEFGH|~abcDEFGH|~abc.....|~ [s.dat=abc]
+f keeps; f keeps
+rule  ABCDEFGH|~abcDEFGH|~abc.....|~ [s.dat=abc]
+== qa ISO:1985
+run   ABCDEFGH|~abc.....|~abc.....|~ [s.dat=abc]
+f keeps; f keeps
+rule  ABCDEFGH|~abc.....|~abc.....|~ [s.dat=abc]
+== qb ISO:1985
+run   00ijkQRSTU|~04VWXQRSTU|~ [s.dat=abc]
+f keeps
+rule  00ijkQRSTU|~04VWXQRSTU|~ [s.dat=abc]
+== qd ISO:1985
+run   00~04ijkTUVWX|~44~QRSTUVWX~ijkTUVWX~ [s.dat=abc]
+f keeps
+rule  00~04ijkTUVWX|~44~QRSTUVWX~ijkTUVWX~ [s.dat=abc]
+== qe ISO:1985
+run   04imnop|~no num~ [s.dat=abc]
+f over rArea.text()
+rule  04imnop|~no num~ [s.dat=abc]
+-- IBM, Micro Focus: nothing changes
+IBM w1: onlyWhole/over in the source of W1: 0
+MF w1: onlyWhole/over in the source of W1: 0
+== w1 IBM
+run   00AB|CDE|FGH|~04ij|k  |   |~END 10ij|k  |   |~
+
+rule  00AB|CDE|FGH|~04ij|k  |   |~END 10ij|k  |   |~
+== w4 IBM
+run   00ABCDEFGH|~04ijk     |~
+
+rule  00ABCDEFGH|~04ijk     |~
+== w1 MF
+run   00AB|CDE|FGH|~9AB|CDE|FGH|~
+
+rule  00AB|CDE|FGH|~9AB|CDE|FGH|~
+== w4 MF
+run   00ABCDEFGH|~9wxyzwxyz|~
+
+rule  00ABCDEFGH|~9wxyzwxyz|~
+-- SAME RECORD AREA with the third part
+== p2 GC, one area for F and G
+run   0012345678|~00ijk45678|~
+rule  0012345678|~00ijk45678|~
+== p2 ISO:1985, one area for F and G
+run   0012345678|~04ijk45678|~
+rule  0012345678|~04ijk45678|~
+-- ISO:1985, the others; p6 in both dialects again (its class of the first run was one for GC)
+== p4 ISO:1985
+run   04ijkD|~
+f over r.text()
+rule  04ijkD|~
+== p6 ISO:1985
+run   04ijkDEFGH|~
+f over Cobol.pad(r, SIZE)
+error: file not found: *.java
+Usage: javac <options> <source files>
+use --help for a list of possible options
+rule  00ijkDEFGH|~
+== p8 ISO:1985
+run   04j|~
+f over r.text()
+rule  04j|~
+== p9 ISO:1985
+run   04EFGH|~
+f over r.text()
+rule  04EFGH|~
+== pa ISO:1985
+run   04iFGH|~
+f over r.text()
+rule  04iFGH|~
+== pc ISO:1985
+run   04ijkDEFGH|~
+f over rArea.text()
+rule  04ijkDEFGH|~
+== pf ISO:1985
+run   
+f over Cobol.pad(r, SIZE); o keeps
+rule  
+== qc ISO:1985
+run   04ijDE|GH|~
+f over r.text()
+rule  04ijDE|GH|~
+== qm ISO:1985
+run   04ijk4mnop|ijk4~
+g over rArea.text(); f over rArea.text()
+rule  04ijk4mnop|ijk4~
+== qf ISO:1985
+run   END 10~END 10wxyzwxyz~
+f keeps
+rule  END 10~END 10wxyzwxyz~
+== w3 ISO:1985
+run   04FGH|~
+f over r.text()
+rule  04FGH|~
+== w9 ISO:1985
+run   04ijkTUVWX|~
+f over r.text()
+rule  04ijkTUVWX|~
+== wb ISO:1985
+run   2~
+f keeps
+rule  2~
+== p6 ISO:1985
+run   04ijkDEFGH|~
+f over Cobol.pad(r, SIZE)
+error: file not found: *.java
+Usage: javac <options> <source files>
+use --help for a list of possible options
+rule  00ijkDEFGH|~
+== p6 GC
+cobc  00ijkDEFGH|~
+run   00ijkDEFGH|~
+f over Cobol.pad(r, SIZE)
+error: file not found: *.java
+Usage: javac <options> <source files>
+use --help for a list of possible options
+rule  00ijkDEFGH|~
+-- p6 without that class
+== p6 ISO:1985
+run   04ijkDEFGH|~
+f over Cobol.pad(r, SIZE)
+rule  04ijkDEFGH|~
+== p6 GC
+cobc  00ijkDEFGH|~
+run   00ijkDEFGH|~
+f over Cobol.pad(r, SIZE)
+rule  00ijkDEFGH|~
