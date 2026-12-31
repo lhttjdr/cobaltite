@@ -45,7 +45,7 @@ class Records(unittest.TestCase):
         return subprocess.run(["git", *words], cwd=at or self.tree, check=True, capture_output=True, text=True).stdout.strip()
 
     def environment(self, **more):
-        return {**os.environ, "FAKE": str(self.top), "COBALTITE_POOL": str(self.top / "keys"), "COBALTITE_POOL_LOCKS": str(self.top),
+        return {**os.environ, "FAKE": str(self.top), "COBALTITE_POOL": str(self.top / "keys"), "COBALTITE_POOL_LOCKS": str(self.top), "COBALTITE_POOL_LOAD": str(self.top / "load.tsv"),
                 "PATH": f"{self.top / 'bin'}:{os.environ['PATH']}", "COBALTITE_PM_SPOOL": str(self.spool), **more}
 
     def run_it(self, *words, before=(), **more):
@@ -78,6 +78,12 @@ class Records(unittest.TestCase):
             path.unlink()
         self.assertEqual(self.run_it("i-2", str(self.tree), COMMAND)[0], 0)
         self.assertEqual(self.records()["ended"]["machine"], "i-1")
+
+    def test_the_measured_load_counts(self):
+        self.two_machines()
+        (self.top / "load.tsv").write_text("2026-12-31 19:00:00\ni-1 2026-12-31T10:00:00+00:00 99 225.11 56 20\ni-2 2026-12-31T10:00:00+00:00 40 12.00 56 20\n")
+        self.assertEqual(self.run_it("any", str(self.tree), COMMAND)[0], 0)
+        self.assertEqual(self.records()["ended"]["machine"], "i-2")
 
     def test_a_reserved_machine_is_for_its_delivery(self):
         self.two_machines()

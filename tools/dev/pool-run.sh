@@ -107,11 +107,19 @@ locks=${COBALTITE_POOL_LOCKS:-/tmp} last=${COBALTITE_POOL_LOCKS:-/tmp}/pool-run-
 exec 9>"$locks/pool-run-$name.lock"
 flock -n 9 || { echo "pool-run: another run of $name is under way; waiting" >&2; flock 9; }
 # At most so many runs at once on a machine as `machines` tells for its size: more only make every one of them slower. POOL_FIRST=1 (the batch's own run) does not wait.
+# How full a machine is by its load, 10 for three times its cores (5 places are 32 cores), as pool-watch.sh measured it in the last 3 minutes: five
+# small runs are less than one large one.
+measured() {
+  local file=${COBALTITE_POOL_LOAD:-$HOME/.cobaltite/pool-load.tsv}
+  [ -n "$(find "$file" -mmin -3 2>/dev/null)" ] || return 0
+  awk -v m="$1" -v most="$2" '$1 == m && $4 + 0 > 0 {printf "%d", $4 * 10 / (most * 6.4 * 3)}' "$file"
+}
 by_load() { # the machines of $up: first the one of the last run unless it is half full, then the emptiest
-  local machine ip most i runs before; before=${wish:-$(cat "$last" 2>/dev/null || true)}
+  local machine ip most i runs before full weight; before=${wish:-$(cat "$last" 2>/dev/null || true)}
   while read -r machine ip most; do
     runs=0; for ((i = 1; i <= most; i++)); do flock -n "$locks/pool-run-place-$machine-$i.lock" true || runs=$((runs + 1)); done
-    echo "$([ "$machine" = "$before" ] && [ "$runs" -lt $((most / 2 + 1)) ] && echo 0 || echo 1) $((runs * 10 / most)) $runs $machine $ip $most"
+    full=$((runs * 10 / most)) weight=$(measured "$machine" "$most"); [ "${weight:-0}" -le "$full" ] || full=$weight
+    echo "$([ "$machine" = "$before" ] && [ "$full" -le 5 ] && echo 0 || echo 1) $full $runs $machine $ip $most"
   done <<< "$up" | sort -k1,1n -k2,2n -k6,6nr
 }
 if [ "$mode" = run ]; then
