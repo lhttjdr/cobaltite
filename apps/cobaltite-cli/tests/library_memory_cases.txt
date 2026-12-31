@@ -10496,7 +10496,7 @@ Hello!
 --- told
 CALL-AREA is used, but its address is not that of any storage, or of storage which is gone
 === mlm-181 a record put on allocated memory has no address in the next CALL (HRCLRHCALL1B HRCDRHCDIR6S)
---- status 3 dialect MF compiled yes java yes
+--- status 255 dialect MF compiled yes java yes
 identification division.
 program-id. M.
 data division.

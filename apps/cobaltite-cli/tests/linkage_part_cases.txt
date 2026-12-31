@@ -3141,7 +3141,7 @@ end program sub2.
 --- out
 Contents of new area: Hello!                                                          
 === lkp-206 a BASED record outside LINKAGE which never gets an address (HRLHLHPDF40K HRLHLHPDFC03)
---- status 3 dialect MF compiled yes java yes
+--- status 255 dialect MF compiled yes java yes
 identification division.
 program-id. M.
 data division.

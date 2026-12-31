@@ -7226,7 +7226,7 @@ end program S.
 abcd
 2
 === calls-1823-b a condition on the data of a record without an address (HRCDRHCDIR6S HRLHLHPDF804)
---- status 3 dialect MF compiled yes java yes
+--- status 255 dialect MF compiled yes java yes
 identification division.
 program-id. M.
 data division.
@@ -7255,7 +7255,7 @@ before
 --- told
 L is used, but it has no address
 === calls-1824-display display of a record without an address (HRLHLHPDF804 HRLHLHPDF40K)
---- status 3 dialect MF compiled yes java yes
+--- status 255 dialect MF compiled yes java yes
 identification division.
 program-id. M.
 data division.
@@ -7284,7 +7284,7 @@ before
 --- told
 L is used, but it has no address
 === calls-1824-move-from move-from of a record without an address (HRLHLHPDF804 HRLHLHPDF40K)
---- status 3 dialect MF compiled yes java yes
+--- status 255 dialect MF compiled yes java yes
 identification division.
 program-id. M.
 data division.
@@ -7313,7 +7313,7 @@ before
 --- told
 L is used, but it has no address
 === calls-1824-move-to move-to of a record without an address (HRLHLHPDF804 HRLHLHPDF40K)
---- status 3 dialect MF compiled yes java yes
+--- status 255 dialect MF compiled yes java yes
 identification division.
 program-id. M.
 data division.
@@ -7342,7 +7342,7 @@ before
 --- told
 L is used, but it has no address
 === calls-1824-string string of a record without an address (HRLHLHPDF804 HRLHLHPDF40K)
---- status 3 dialect MF compiled yes java yes
+--- status 255 dialect MF compiled yes java yes
 identification division.
 program-id. M.
 data division.
@@ -7372,7 +7372,7 @@ before
 --- told
 L is used, but it has no address
 === calls-1824-unstring unstring of a record without an address (HRLHLHPDF804 HRLHLHPDF40K)
---- status 3 dialect MF compiled yes java yes
+--- status 255 dialect MF compiled yes java yes
 identification division.
 program-id. M.
 data division.
@@ -7402,7 +7402,7 @@ before
 --- told
 L is used, but it has no address
 === calls-1824-compute compute of a record without an address (HRLHLHPDF804 HRLHLHPDF40K)
---- status 3 dialect MF compiled yes java yes
+--- status 255 dialect MF compiled yes java yes
 identification division.
 program-id. M.
 data division.
@@ -7432,7 +7432,7 @@ before
 --- told
 L is used, but it has no address
 === calls-1824-call call of a record without an address (HRLHLHPDF804 HRLHLHPDF40K)
---- status 3 dialect MF compiled yes java yes
+--- status 255 dialect MF compiled yes java yes
 identification division.
 program-id. M.
 data division.
@@ -7470,7 +7470,7 @@ before
 --- told
 L is used, but it has no address
 === calls-1824-routine routine of a record without an address (HRLHLHPDF804 HRLHLHPDF40K)
---- status 3 dialect MF compiled yes java yes
+--- status 255 dialect MF compiled yes java yes
 identification division.
 program-id. M.
 data division.
@@ -7500,7 +7500,7 @@ before
 --- told
 L is used, but it has no address
 === calls-1824-read READ INTO a record without an address (HRLHLHPDF804 HRLHLHPDF40K)
---- status 3 dialect MF compiled yes java yes
+--- status 255 dialect MF compiled yes java yes
 identification division.
 program-id. M.
 data division.
@@ -7539,7 +7539,7 @@ before
 --- told
 L is used, but it has no address
 === calls-1824-move-two MOVE of one record without an address to another names the sender (HRLHLHPDF804)
---- status 3 dialect MF compiled yes java yes
+--- status 255 dialect MF compiled yes java yes
 identification division.
 program-id. M.
 data division.
@@ -7567,7 +7567,7 @@ before
 --- told
 L is used, but it has no address
 === calls-1824-move-groups the same with groups (HRLHLHPDF804)
---- status 3 dialect MF compiled yes java yes
+--- status 255 dialect MF compiled yes java yes
 identification division.
 program-id. M.
 data division.
@@ -7597,7 +7597,7 @@ before
 --- told
 L is used, but it has no address
 === calls-1824-move-receiver the sender has an address and the receiver none (HRLHLHPDF804)
---- status 3 dialect MF compiled yes java yes
+--- status 255 dialect MF compiled yes java yes
 identification division.
 program-id. M.
 data division.
@@ -7626,7 +7626,7 @@ before
 --- told
 M is used, but it has no address
 === calls-1824-move-part MOVE from a part of a record to a part which starts within it, without an address (HRLHLHPDF804 HRCDRHCDIR8G)
---- status 3 dialect MF compiled yes java yes
+--- status 255 dialect MF compiled yes java yes
 identification division.
 program-id. M.
 data division.
@@ -7654,7 +7654,7 @@ before
 --- told
 L is used, but it has no address
 === calls-1824-accept ACCEPT into a record without an address, at the end of the input (HRLHLHPDF804)
---- status 3 dialect MF compiled yes java yes
+--- status 255 dialect MF compiled yes java yes
 identification division.
 program-id. M.
 data division.
@@ -7682,7 +7682,7 @@ before
 --- told
 L is used, but it has no address
 === calls-1824-move-parameter MOVE of a parameter whose address was set to NULL (HRLHLHPDF804 HRLHLHPDFC03)
---- status 3 dialect MF compiled yes java yes
+--- status 255 dialect MF compiled yes java yes
 identification division.
 program-id. M.
 data division.
@@ -7712,7 +7712,7 @@ before
 --- told
 P is used, but it has no address
 === calls-1811-entry an ENTRY without USING finds the record without an address (HRCDRHCDIR6S HRLHLHPDF902)
---- status 3 dialect MF compiled yes java yes
+--- status 255 dialect MF compiled yes java yes
 identification division.
 program-id. M.
 data division.

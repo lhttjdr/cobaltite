@@ -20284,7 +20284,7 @@ end program sub.
 --- out
 sub N=1
 === calls-1282 plain-capitals: CASE: CALL "SUB" of sub without a phrase (HRCDRHCDIR1R, HRLHLHCLANU005)
---- status 3 dialect MF compiled yes java yes
+--- status 255 dialect MF compiled yes java yes
 $set case
 program-id. M.
 data division.
@@ -20508,7 +20508,7 @@ end program sub.
 --- told
 there was no program "SUB" when SET gave it the address
 === calls-1292 item: CASE: CALL of an item with SUB (HRCDRHCDIR1R, HRLHLHCLANU005)
---- status 3 dialect MF compiled yes java yes
+--- status 255 dialect MF compiled yes java yes
 $set case
 program-id. M.
 data division.
@@ -20640,7 +20640,7 @@ end program SUB.
 --- out
 SUB N=1
 === calls-1297 two-small: CASE: sub beside Sub, CALL "SUB" (HRCDRHCDIR1R, HRLHLHCLANU005, HRLHLHCLANU008)
---- status 3 dialect MF compiled yes java yes
+--- status 255 dialect MF compiled yes java yes
 $set case
 program-id. M.
 data division.
@@ -20758,7 +20758,7 @@ end program sub-1.
 --- out
 sub-1 N=1
 === calls-1303 mapname-capitals: CASE MAPNAME: CALL "SUB-1" of sub-1 (HRCDRHCDIR1R, HRLHLHCLANU005, HRCDRHCDIR8X)
---- status 3 dialect MF compiled yes java no
+--- status 255 dialect MF compiled yes java no
 --- not yet not supported in Java: MAPNAME, which Micro Focus has for native COBOL only
 $set case mapname
 program-id. M.
@@ -20780,7 +20780,7 @@ end program sub-1.
 --- told
 there is no program "SUB01"
 === calls-1304 nocase-caller: a file with NOCASE calls sub of a file with CASE (HRCDRHCDIR1R, HRLHLHCLANU005)
---- status 3 dialect MF compiled yes java yes
+--- status 255 dialect MF compiled yes java yes
 $set nocase
 program-id. M.
 data division.
@@ -21156,7 +21156,7 @@ end program "F".
 --- out
 M zz
 === calls-1345 prototype-word-settled: CASE: the run has settled that call prototype f does not count (HRLHLHDPF602, HRLHLHPDFX02, HRCDRHCDIR1R)
---- status 3 dialect MF compiled yes java no
+--- status 255 dialect MF compiled yes java no
 --- not yet not supported in Java yet: a copy which the call prototype of a CALL asks for
 $set case
 program-id. f is external.
@@ -26708,7 +26708,7 @@ end program sub.
 none
 none
 === calls-1787 sub-SUB-end: CASE: PROGRAM-ID sub unquoted; CALL "sub", then CALL of item "SUB" ends the run
---- status 3 dialect MF compiled yes java yes
+--- status 255 dialect MF compiled yes java yes
 $set case
 program-id. M.
 data division.
@@ -26844,7 +26844,7 @@ M ab
 F
 M ab
 === calls-1811 a record which is no parameter has no address again in the next CALL (HRCDRHCDIR6S)
---- status 3 dialect MF compiled yes java yes
+--- status 255 dialect MF compiled yes java yes
 identification division.
 program-id. M.
 data division.
@@ -26921,7 +26921,7 @@ set abc
 abc
 2
 === calls-1813 a parameter which redefines has no address in a CALL which leaves it out (HRCDRHCDIR6S HRLHLHPDF40K)
---- status 3 dialect MF compiled yes java yes
+--- status 255 dialect MF compiled yes java yes
 identification division.
 program-id. M.
 data division.
@@ -26982,7 +26982,7 @@ end program S.
 abcd
 1234
 === calls-1815 CANCEL: the next CALL finds the record without an address (HRCDRHCDIR6S)
---- status 3 dialect MF compiled yes java yes
+--- status 255 dialect MF compiled yes java yes
 identification division.
 program-id. M.
 data division.
@@ -27022,7 +27022,7 @@ set abc
 --- told
 L is used, but it has no address
 === calls-1816 an INITIAL program has no link again, also with STICKY-LINKAGE"2" (HRCDRHCDIR6S)
---- status 3 dialect MF compiled yes java yes
+--- status 255 dialect MF compiled yes java yes
 $set sticky-linkage"2"
 identification division.
 program-id. M.
@@ -27062,7 +27062,7 @@ set abc
 --- told
 L is used, but it has no address
 === calls-1817 each invoke of an entryCallback unlinks the record (HRCDRHCDIR6S HRLHLHPDF805)
---- status 3 dialect MF compiled yes java yes
+--- status 255 dialect MF compiled yes java yes
 identification division.
 program-id. M.
 environment division.
@@ -27102,7 +27102,7 @@ first abc
 --- told
 L is used, but it has no address
 === calls-1818 RETURNING ADDRESS OF gets NULL (HRLHLHPDF804)
---- status 3 dialect MF compiled yes java yes
+--- status 255 dialect MF compiled yes java yes
 identification division.
 program-id. m.
 data division.
@@ -27152,7 +27152,7 @@ end program s.
 --- out
 WXYZ
 === calls-1820 the same where the program never sets what it returns (HRLHLHDPF602 HRLHLHPDF804)
---- status 3 dialect MF compiled yes java yes
+--- status 255 dialect MF compiled yes java yes
 identification division.
 program-id. m.
 data division.
@@ -27302,7 +27302,7 @@ null
 null again
 wxyz
 === calls-1934 a second CALL finds two items which redefine one record without an address (HRCDRHCDIR6S HRLHLHPDF40K)
---- status 3 dialect MF compiled yes java yes
+--- status 255 dialect MF compiled yes java yes
 identification division.
 program-id. M.
 data division.

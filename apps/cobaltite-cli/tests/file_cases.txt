@@ -35893,7 +35893,7 @@ goback.
 00000
 --- file o.dat ABCD
 === FILES-1480a the message has the name without the space at its end (as run)
---- status 3 dialect MF run yes compiled yes java yes
+--- status 255 dialect MF run yes compiled yes java yes
 --- source
 identification division.
 program-id. M.

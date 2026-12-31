@@ -1388,11 +1388,11 @@ fn a_chain_which_is_not_certain_or_refused_before_hrlhlhpdf806() {
     for (name, source, status, refused) in [
         ("right", chaining("", x, "chain \"S\" using a") + &s, 0, 0),
         ("no-using", chaining("", x, "chain \"S\"") + &plain, 0, 0),
-        ("missing", chaining("", x, "chain \"NOPE\" using a"), 3, 0),
+        ("missing", chaining("", x, "chain \"NOPE\" using a"), 255, 0),
         ("phrase", chaining("", x, "chain \"NOPE\" using a on exception display \"no\" end-chain"), 0, 0),
         ("item", chaining("", "01 a pic x(4) value \"S\".", "chain a") + &s, 3, 0),
         ("float", chaining("", "01 a pic +9.99E+99.", "move 1.25 to a\nchain \"S\" using a") + &chained("S", "01 p pic +9.9E+99.", " using p"), 3, 0),
-        ("case", chaining("$set CASE\n", x, "chain \"SUB\" using a a") + &chained("sub", "01 p pic x.", " using p"), 3, 0),
+        ("case", chaining("$set CASE\n", x, "chain \"SUB\" using a a") + &chained("sub", "01 p pic x.", " using p"), 255, 0),
         ("external", chaining("", "01 a pic x value \"x\".\n01 e pic x external.", "chain \"S\" using a a") + &s, 1, 1),
         ("itself", chaining("", x, "chain \"M\" using a a"), 1, 1),
         ("entry", chaining("", x, "chain \"EE\" using a a") + &s.replace("stop run.", "stop run.\nentry \"EE\" using p.\ngoback."), 1, 1),
