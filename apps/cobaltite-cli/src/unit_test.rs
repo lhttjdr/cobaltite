@@ -625,7 +625,9 @@ impl Compiled {
         crate::java::write(&classes, &compiled.folder, false).map_err(|_| Stop(CANNOT_CREATE))?;
         let mut files: Vec<String> = classes.iter().map(|c| format!("{}.java", c.name)).collect();
         files.extend(cobaltite_java::runtime(&classes).into_iter().map(|(name, _)| format!("{name}.java")));
-        let made = std::process::Command::new("javac").args(["-J-XX:-UsePerfData", "-encoding", "UTF-8", "-nowarn"]).args(&files).current_dir(&compiled.folder).status();
+        let mut made = std::process::Command::new("javac");
+        crate::java::without_javaagent(&mut made);
+        let made = made.args(["-J-XX:-UsePerfData", "-encoding", "UTF-8", "-nowarn"]).args(&files).current_dir(&compiled.folder).status();
         match made {
             Ok(s) if s.success() => {
                 // The lines of COBOL in the classes, for JaCoCo and debuggers.

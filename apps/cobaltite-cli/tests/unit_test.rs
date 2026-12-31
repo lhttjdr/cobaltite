@@ -605,6 +605,34 @@ fn counted(file: &str) -> Vec<String> {
     shown
 }
 
+/// COV-044: with the agent of JaCoCo and `-Dcobaltite.record` each test case of a suite in Java leaves a whole record, also one which fails by a
+/// run-time error, as the driver of the suite gives its errors to the record. The folder of the classes is gone after the suite, and what
+/// `classdumpdir` keeps has no text, so only what was executed is told.
+#[test]
+fn records_of_test_cases_in_java() {
+    let lib = std::env::var_os("JACOCO_LIB").map(PathBuf::from).or_else(|| std::env::var_os("HOME").map(|h| PathBuf::from(h).join("jacoco/lib")));
+    let Some(lib) = lib.filter(|l| l.join("jacocoagent.jar").is_file()) else { return eprintln!("Skipped: jacocoagent.jar is not in JACOCO_LIB or ~/jacoco/lib.") };
+    let p = Place::new("java-record");
+    let bad = "\nentry MFU-TC-PREFIX & \"Bad\".\ncall \"NoSuchProgram\"\ngoback.";
+    p.write("suite.cbl", &suite(&format!("{PASSING}{bad}")));
+    let agent = format!("-javaagent:{}=destfile={},classdumpdir={}", lib.join("jacocoagent.jar").display(), p.0.join("j.exec").display(), p.0.join("dumped").display());
+    let options = format!("{agent} -Dcobaltite.record={}", p.0.join("r.txt").display());
+    let out = Command::new(env!("CARGO_BIN_EXE_cobaltite")).env_remove("ORACLE_HOME").env("JAVA_TOOL_OPTIONS", options).args(["test", "--java", "-report:noprintfile", "suite.cbl"]).current_dir(&p.0).output().unwrap();
+    assert_eq!(out.status.code(), Some(1), "{}", String::from_utf8_lossy(&out.stderr));
+    let record = p.read("r.txt");
+    let runs: Vec<&str> = record.lines().filter(|l| l.starts_with("run ")).collect();
+    // javac is a JVM with these options too, but does not load the runtime.
+    assert_eq!(runs.len(), 3, "{record}");
+    assert!(runs.iter().all(|r| r.split(' ').nth(2) == Some("whole")), "{record}");
+    let report = Command::new("java").arg("-XX:-UsePerfData").arg("-jar").arg(lib.join("jacococli.jar")).args(["report", "j.exec", "--classfiles", "dumped", "--xml", "j.xml"]).current_dir(&p.0).output().unwrap();
+    assert!(report.status.success(), "{}", String::from_utf8_lossy(&report.stderr));
+    let told = Command::new(env!("CARGO_BIN_EXE_cobaltite")).args(["coverage", "jacoco", "j.xml", "dumped", "--record", "r.txt", "-o", "java.json", "--dialect", "MF", "--preprocess", "suite.cbl"]).current_dir(&p.0).output().unwrap();
+    let said = String::from_utf8_lossy(&told.stderr);
+    assert!(told.status.success() && said.contains(".java, as cobaltite java --classes writes it, is not beside"), "{said}");
+    let counts: Vec<u64> = p.read("java.json").lines().filter_map(|l| l.trim().strip_prefix("\"count\": ")?.trim_end_matches(',').parse().ok()).collect();
+    assert!(!counts.is_empty() && counts.iter().all(|n| *n == 1), "{counts:?}");
+}
+
 /// `cobaltite test --coverage[=<file>]` and `COBALTITE_COVERAGE`, Cobaltite's own (docs/execution/coverage.md,
 /// "Unit tests"): each test case is counted alone, in the session of its name, as each runs as if
 /// in a process of its own (-process:separate and -isolate:true, GUID-E3D17BF8); the program and

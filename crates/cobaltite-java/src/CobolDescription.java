@@ -891,12 +891,13 @@ final class CobolDescription {
     }
 
     /** Why something of a description cannot be used, and the line, 0 if not known. */
-    static final class Problem extends RuntimeException {
+    static final class Problem extends RuntimeException implements Cobol.Noted {
         private static final long serialVersionUID = 1L;
         final int line;
 
         Problem(String message, int line) {
             super(message, null, false, false);
+            Cobol.Left.here();
             this.line = line;
         }
     }
@@ -2313,11 +2314,12 @@ final class CobolDescription {
     }
 
     /** The bytes of an item are not what its kind is: `Wrong::Fault` of the Rust, with the text of its `Fault`. */
-    static final class Fault extends RuntimeException {
+    static final class Fault extends RuntimeException implements Cobol.Noted {
         private static final long serialVersionUID = 1L;
 
         Fault(String text) {
             super(text, null, false, false);
+            Cobol.Left.here();
         }
     }
 

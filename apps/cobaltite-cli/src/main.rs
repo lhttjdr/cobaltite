@@ -8,6 +8,7 @@ mod compile;
 mod coverage;
 mod coverage_java;
 mod coverage_report;
+mod jacoco_lines;
 mod detect;
 mod flow_trace;
 mod index_cache;
@@ -154,7 +155,9 @@ Commands:
                                    or COBALTITE_COVERAGE: text, LCOV, JaCoCo
                                    XML, Cobertura and HTML; jacoco maps the
                                    JaCoCo report of the Java translation to
-                                   the COBOL. See docs/execution/coverage.md.
+                                   the COBOL, with --record <file> also what
+                                   was not executed.
+                                   See docs/execution/coverage.md.
   java <source>... [-o <folder>]   Translate programs to Java which is meant to
                                    be read and maintained. Writes a class for
                                    each, and the classes which they need, such

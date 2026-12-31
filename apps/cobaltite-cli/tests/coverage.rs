@@ -848,12 +848,12 @@ fn jacoco_report_maps_to_the_cobol() {
     let shown = run(&["run", "--free-format", "--coverage=run.json", "shop.cbl"]);
     run(&["java", "--free-format", "--classes", "-o", "classes", "shop.cbl"]);
     let agent = format!("-javaagent:{}=destfile=jacoco.exec", lib.join("jacocoagent.jar").display());
-    let java = Command::new("java").arg("-XX:-UsePerfData").current_dir(&folder).args([agent.as_str(), "-Xss64m", "-cp", "classes", "Shop"]).output().unwrap();
+    let java = Command::new("java").arg("-XX:-UsePerfData").current_dir(&folder).args([agent.as_str(), "-Dcobaltite.record=left.txt", "-Xss64m", "-cp", "classes", "Shop"]).output().unwrap();
     assert_eq!(String::from_utf8_lossy(&java.stdout), shown, "{}", String::from_utf8_lossy(&java.stderr));
     let cli = lib.join("jacococli.jar");
     let report = Command::new("java").arg("-XX:-UsePerfData").current_dir(&folder).arg("-jar").arg(&cli).args(["report", "jacoco.exec", "--classfiles", "classes", "--xml", "jacoco.xml"]).output().unwrap();
     assert!(report.status.success(), "{}", String::from_utf8_lossy(&report.stderr));
-    run(&["coverage", "jacoco", "jacoco.xml", "classes", "-o", "java.json", "--free-format", "shop.cbl"]);
+    run(&["coverage", "jacoco", "jacoco.xml", "classes", "--record", "left.txt", "-o", "java.json", "--free-format", "shop.cbl"]);
     let read = |name: &str| -> Value { serde_json::from_str(&std::fs::read_to_string(folder.join(name)).unwrap()).unwrap() };
     let (interpreted, translated) = (read("run.json"), read("java.json"));
     let java_source = std::fs::read_to_string(folder.join("classes/Shop.java")).unwrap();
@@ -871,8 +871,8 @@ fn jacoco_report_maps_to_the_cobol() {
     };
     assert_eq!(entries(t, "procedures"), entries(i, "procedures"));
     // Each statement with Java code of its own is there, as in the interpreter. Those without, here
-    // the CONTINUE of WHEN OTHER and the STOP RUN at the end of the method, may only be known
-    // through their groups.
+    // the CONTINUE of WHEN OTHER, the STOP RUN at the end of the method and the EVALUATE, whose WHEN tells of it, are not known,
+    // or by their phrases.
     let has_code = |id: &str| {
         let s = i["statements"].as_array().unwrap().iter().find(|s| s["id"] == id).unwrap();
         java_source.contains(&format!("{}:{}:{}\\n", s["position"]["file"].as_str().unwrap(), s["position"]["line"], s["position"]["column"]))
@@ -912,7 +912,7 @@ fn counted_by_both(name: &str, program: &str, files: &[(&str, &str)], options: &
     run(&[&["java"], options, &["--free-format", "--preprocess", "-I", ".", "--classes", "-o", "classes", source]].concat());
     let class = format!("{}{}", name[..1].to_uppercase(), &name[1..]);
     let agent = format!("-javaagent:{}=destfile=jacoco.exec", lib.join("jacocoagent.jar").display());
-    let java = Command::new("java").arg("-XX:-UsePerfData").current_dir(&folder).args([agent.as_str(), "-Xss64m", "-cp", "classes", &class]).output().unwrap();
+    let java = Command::new("java").arg("-XX:-UsePerfData").current_dir(&folder).args([agent.as_str(), "-Dcobaltite.record=left.txt", "-Xss64m", "-cp", "classes", &class]).output().unwrap();
     assert_eq!(String::from_utf8_lossy(&java.stdout), shown, "{}", String::from_utf8_lossy(&java.stderr));
     // The translation tells what the run tells of the calculation, as often.
     let ran = Command::new(env!("CARGO_BIN_EXE_cobaltite")).current_dir(&folder).arg("run").args(options).args(["--free-format", "--preprocess", "-I", ".", source]).output().unwrap();
@@ -921,7 +921,7 @@ fn counted_by_both(name: &str, program: &str, files: &[(&str, &str)], options: &
     let report = ["report", "jacoco.exec", "--classfiles", "classes", "--xml", "jacoco.xml"];
     let report = Command::new("java").arg("-XX:-UsePerfData").current_dir(&folder).arg("-jar").arg(lib.join("jacococli.jar")).args(report).output().unwrap();
     assert!(report.status.success(), "{}", String::from_utf8_lossy(&report.stderr));
-    run(&[&["coverage", "jacoco", "jacoco.xml", "classes", "-o", "java.json"], options, &["--free-format", "--preprocess", "-I", ".", source]].concat());
+    run(&[&["coverage", "jacoco", "jacoco.xml", "classes", "--record", "left.txt", "-o", "java.json"], options, &["--free-format", "--preprocess", "-I", ".", source]].concat());
     let read = |name: &str| -> Value { serde_json::from_str(&std::fs::read_to_string(folder.join(name)).unwrap()).unwrap() };
     let out = (read("run.json"), read("java.json"), std::fs::read_to_string(folder.join(format!("classes/{class}.java"))).unwrap());
     let _ = std::fs::remove_dir_all(&folder);
