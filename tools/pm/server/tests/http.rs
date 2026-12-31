@@ -80,7 +80,7 @@ impl Client {
             spool: folder.path().join("spool"),
             revision: "main".into(),
         };
-        let service = Service::open(paths).unwrap();
+        let service = Service::start(paths).unwrap();
         service.load(&server()).unwrap();
         Client { service, folder }
     }
@@ -332,7 +332,10 @@ async fn each_address_changes_and_reads() {
     }
     assert_eq!(
         client.get("/api/health").await,
-        (200, json!({ "version": "0.1.0", "change": first + count }))
+        (
+            200,
+            json!({ "version": "0.1.0", "change": first + count, "zone": client.get("/api/health").await.1["zone"] })
+        )
     );
     let (status, task) = client
         .get("/api/items/T0001?with=sections,log,steps,users")
@@ -1254,6 +1257,25 @@ async fn agents_are_linked_to_their_runs() {
 }
 
 /// The service follows a ledger, takes over from it, writes it, and says in `wake` what is wrong with files and backups.
+#[actix_web::test]
+async fn token_counts_are_kept_beside_the_database() {
+    let client = Client::new();
+    let folder = client.folder.path();
+    let recorders = folder.join("repository/tools/pm/recorders");
+    std::fs::create_dir_all(&recorders).unwrap();
+    let refused = client.service.keep_usage().unwrap_err();
+    assert!(refused.message.contains("usage.py"), "{refused}");
+    let own = Path::new(env!("CARGO_MANIFEST_DIR")).join("../recorders/usage.py");
+    std::fs::copy(own, recorders.join("usage.py")).unwrap();
+    let agents = folder.join("projects/-home-demo-Workspaces-koopa-rs/s1/subagents");
+    std::fs::create_dir_all(&agents).unwrap();
+    let answer = json!({ "type": "assistant", "timestamp": "2026-12-31T10:00:00Z", "message": { "id": "m1", "model": "x", "content": [], "usage": { "input_tokens": 7 } } });
+    std::fs::write(agents.join("agent-a1.jsonl"), format!("{answer}\n")).unwrap();
+    client.service.keep_usage().unwrap();
+    let kept = std::fs::read_to_string(folder.join("usage/a1.jsonl")).unwrap();
+    assert!(kept.contains("\"input\": 7"), "{kept}");
+}
+
 #[actix_web::test]
 async fn the_ledger_is_followed_and_then_written() {
     let client = Client::new();

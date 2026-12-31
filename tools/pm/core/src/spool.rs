@@ -13,7 +13,7 @@ pub struct Spool(pub PathBuf);
 /// Older ones are not looked at.
 const LOOKED_AT: i64 = 24 * 3600;
 
-/// The last request for a machine of a task.
+/// The last request for a machine of a task, for each worktree.
 #[derive(Clone, Debug, PartialEq)]
 pub struct LastRun {
     pub worktree: String,
@@ -21,6 +21,8 @@ pub struct LastRun {
     pub machine: Option<String>,
     pub asked: i64,
     pub ended: bool,
+    pub exit_code: Option<i64>,
+
     /// Its process is there. One which is not there and wrote no end was killed.
     pub alive: bool,
 }
@@ -79,6 +81,8 @@ impl Spool {
                 machine: word("machine"),
                 asked: run["asked"].as_f64().unwrap_or(0.0) as i64,
                 ended,
+                exit_code: run["exit_code"].as_i64(),
+
                 alive: !ended && run["pid"].as_i64().is_some_and(lives),
             };
             last.insert((task, worktree), run); // the later request of a worktree takes the place of the earlier

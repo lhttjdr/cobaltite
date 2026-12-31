@@ -10,6 +10,9 @@ use std::collections::HashMap;
 use std::path::Path;
 use std::time::Duration;
 
+/// The section in which each author says where the work stands.
+pub const STANDS: &str = "Where it stands";
+
 /// The most rows of one answer; `next` says where the rest begins.
 const MOST: i64 = 200;
 
@@ -22,6 +25,11 @@ pub struct ItemFilter {
     pub parent: Option<String>,
     /// Words in the title.
     pub q: Option<String>,
+    /// Who has a step of it now.
+    pub user: Option<String>,
+    pub sprint: Option<String>,
+    pub delivery: Option<String>,
+
     /// The `next` of the answer before.
     pub after: Option<String>,
 }
@@ -41,6 +49,17 @@ impl Reader {
 
     pub fn connection(&self) -> &Connection {
         &self.0
+    }
+
+    /// The zone of the machine: seconds which its clocks are ahead of UTC now.
+    pub fn zone(&self) -> Result<i64> {
+        self.0
+            .query_row(
+                "SELECT unixepoch('now', 'localtime') - unixepoch('now')",
+                [],
+                |r| r.get(0),
+            )
+            .map_err(internal)
     }
 
     /// Number of the last change.
@@ -162,24 +181,132 @@ impl Reader {
         ))
     }
 
+    /// Whose token it is and what it has to do: user, run, duty, step, task; None in the last three when it has no work.
+    pub fn me(&self, user: &str, run: Option<&str>) -> Result<Value> {
+        let sql = "SELECT u.id AS user, u.name, u.role, a.step, a.duty, a.since, i.parent AS task, i.state, s.key, s.round
+            FROM user u LEFT JOIN assignment a ON a.user = u.id AND a.until IS NULL LEFT JOIN item i ON i.id = a.step LEFT JOIN step s ON s.item = a.step
+            WHERE u.id = ?1 ORDER BY a.number LIMIT 1";
+        let mut me = query(&self.0, sql, &[&user])?
+            .pop()
+            .ok_or_else(|| Refusal::new(Code::NotFound, format!("There is no user {user}.")))?;
+        me.insert("run".into(), json!(run));
+        Ok(Value::Object(me))
+    }
+
+    /// All that a new run has to know of the work of a user (DESIGN.md, 2.3), but for what git and the disk say.
+    pub fn brief(&self, user: &str, run: Option<&str>) -> Result<Value> {
+        let _moment = self.0.unchecked_transaction().map_err(internal)?;
+        let mut brief = self.me(user, run)?;
+        let Some(task) = brief["task"].as_str().map(str::to_owned) else {
+            return Ok(brief);
+        };
+        let step = brief["step"].as_str().unwrap_or_default().to_owned();
+        let rows = |sql: &str, of: &str| query(&self.0, sql, &[&of]);
+        let mut item = query(&self.0, "SELECT * FROM item WHERE id = ?1", &[&task])?
+            .pop()
+            .unwrap_or_default();
+        self.complete(&mut item)?;
+        let text = |name: &str| -> Result<Value> {
+            let sql = "SELECT text, version FROM section WHERE item = ?1 AND name = ?2 ORDER BY position LIMIT 1";
+            Ok(query(&self.0, sql, &[&task, &name])?
+                .pop()
+                .map_or(Value::Null, Value::Object))
+        };
+        let last_return = "SELECT user, text, cause, fault, at FROM review WHERE verdict = 'return' AND kind = 'step' AND coalesce(fault_step, item) = ?1 ORDER BY number DESC LIMIT 1";
+        let parts = [
+            ("item", Value::Object(item)),
+            ("brief", text("Brief")?),
+            ("stands", text(STANDS)?),
+            (
+                "last_return",
+                rows(last_return, &step)?
+                    .pop()
+                    .map_or(Value::Null, Value::Object),
+            ),
+            (
+                "claims",
+                json!(rows(
+                    "SELECT pattern FROM claim WHERE task = ?1 ORDER BY pattern",
+                    &task
+                )?),
+            ),
+            (
+                "links",
+                json!(rows(
+                    "SELECT kind, target, label FROM link WHERE item = ?1 OR item IN (SELECT id FROM item WHERE parent = ?1 AND kind = 'step') ORDER BY kind, target",
+                    &task
+                )?),
+            ),
+            // The last ones, the oldest of them first.
+            (
+                "comments",
+                json!(rows(
+                    "SELECT * FROM (SELECT * FROM entry WHERE kind = 'comment' AND user IS NOT NULL AND (item = ?1 OR item IN (SELECT id FROM item WHERE parent = ?1 AND kind = 'step')) ORDER BY number DESC LIMIT 5) ORDER BY number",
+                    &task
+                )?),
+            ),
+            (
+                "log",
+                json!(rows(
+                    "SELECT * FROM (SELECT * FROM entry WHERE kind = 'log' AND (item = ?1 OR item IN (SELECT id FROM item WHERE parent = ?1 AND kind = 'step')) ORDER BY number DESC LIMIT 10) ORDER BY number",
+                    &task
+                )?),
+            ),
+        ];
+        for (name, value) in parts {
+            brief[name] = value;
+        }
+        Ok(brief)
+    }
+
     /// `{items, next}` in the order of the numbers.
     pub fn items(&self, filter: &ItemFilter) -> Result<Value> {
         let sql = "SELECT * FROM item WHERE (?1 IS NULL OR kind = ?1) AND (?2 IS NULL OR state = ?2) AND (?3 IS NULL OR parent = ?3)
             AND (?4 IS NULL OR instr(lower(title), lower(?4)) > 0 OR instr(lower(coalesce(short, '')), lower(?4)) > 0)
-            AND (?5 IS NULL OR (length(id), id) > (length(?5), ?5)) ORDER BY length(id), id LIMIT ?6";
+            AND (?5 IS NULL OR (length(id), id) > (length(?5), ?5)) AND (?7 IS NULL OR EXISTS (SELECT 1 FROM assignment a JOIN item s ON s.id = a.step WHERE a.user = ?7 AND a.until IS NULL AND item.id IN (s.id, s.parent)))
+            AND (?8 IS NULL OR id IN (SELECT task FROM sprint_task WHERE sprint = ?8))
+            AND (?9 IS NULL OR id IN (SELECT task FROM delivery_task WHERE delivery = ?9)) ORDER BY length(id), id LIMIT ?6";
         let _moment = self.0.unchecked_transaction().map_err(internal)?;
         let ItemFilter {
             kind,
             state,
             parent,
             q,
+            user,
+            sprint,
+            delivery,
             after,
         } = filter;
-        let parameters: [&dyn ToSql; 6] = [kind, state, parent, q, after, &(MOST + 1)];
+        let parameters: [&dyn ToSql; 9] = [
+            kind,
+            state,
+            parent,
+            q,
+            after,
+            &(MOST + 1),
+            user,
+            sprint,
+            delivery,
+        ];
         let mut items = query(&self.0, sql, &parameters)?;
         let next = cut(&mut items, "id");
         items.iter_mut().try_for_each(|i| self.complete(i))?;
         Ok(json!({ "items": items, "next": next }))
+    }
+
+    /// `{changes}`: the last ones, the oldest of them first.
+    pub fn last_changes(
+        &self,
+        item: Option<&str>,
+        user: Option<&str>,
+        count: i64,
+    ) -> Result<Value> {
+        let sql = "SELECT * FROM (SELECT seq, at, user, run, for_user, item, verb, reason, fields FROM change
+            WHERE fields <> '[]' AND (?2 IS NULL OR user = ?2)
+            AND (?1 IS NULL OR instr(items, ' ' || ?1 || ' ') > 0 OR instr(items, ' ' || ?1 || '.') > 0) ORDER BY seq DESC LIMIT ?3) ORDER BY seq";
+        let mut changes = query(&self.0, sql, &[&item, &user, &count.clamp(1, MOST)])?;
+        changes.iter_mut().try_for_each(with_fields)?;
+        Ok(json!({ "changes": changes }))
     }
 
     /// `{changes, next}`, oldest first. Those of a task are also those of its steps.
@@ -189,16 +316,7 @@ impl Reader {
             AND (?1 IS NULL OR instr(items, ' ' || ?1 || ' ') > 0 OR instr(items, ' ' || ?1 || '.') > 0) ORDER BY seq LIMIT ?4";
         let mut changes = query(&self.0, sql, &[&item, &user, &since, &(MOST + 1)])?;
         let next = cut(&mut changes, "seq");
-        for change in &mut changes {
-            let mut fields: Value = serde_json::from_str(change["fields"].as_str().unwrap_or("[]"))
-                .map_err(internal)?;
-            fields
-                .as_array_mut()
-                .into_iter()
-                .flatten()
-                .for_each(without_hash);
-            change.insert("fields".into(), fields);
-        }
+        changes.iter_mut().try_for_each(with_fields)?;
         Ok(json!({ "changes": changes, "next": next }))
     }
 
@@ -290,6 +408,19 @@ fn cut(rows: &mut Vec<Fields>, key: &str) -> Option<Value> {
     }
     rows.truncate(MOST as usize);
     rows.last().map(|r| r[key].clone())
+}
+
+/// The rows of a change as JSON, without the hashes of tokens.
+fn with_fields(change: &mut Fields) -> Result<()> {
+    let mut fields: Value =
+        serde_json::from_str(change["fields"].as_str().unwrap_or("[]")).map_err(internal)?;
+    fields
+        .as_array_mut()
+        .into_iter()
+        .flatten()
+        .for_each(without_hash);
+    change.insert("fields".into(), fields);
+    Ok(())
 }
 
 /// The hash of a token is nobody's business.

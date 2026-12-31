@@ -99,7 +99,7 @@ async fn main() -> Result<()> {
         );
         return Ok(());
     }
-    let service = Service::open(paths).map_err(refused)?;
+    let service = Service::start(paths).map_err(refused)?;
     // With a fault in a file on main the service goes on with what it has.
     match service.load(&server()) {
         Ok(loaded) => eprintln!("pm-server: loaded: {}", loaded.join(", ")),
@@ -172,6 +172,9 @@ async fn main() -> Result<()> {
                         .back_up((daily && !away.is_empty()).then_some(&away))
                         .map(drop),
                 );
+            }
+            if round % (PER_HOUR / 4) == 2 {
+                say("usage", looking.keep_usage());
             }
             let followed = looking
                 .follow_the_files(false)

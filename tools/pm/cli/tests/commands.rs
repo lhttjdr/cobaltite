@@ -1,0 +1,522 @@
+//! The program itself against a service of its own: what each command prints, what it refuses, and what it does without an
+//! answer (DESIGN.md, 8 and 12).
+
+use pm_server::{Paths, Service, routes, server};
+use serde_json::{Value, json};
+use std::collections::{BTreeMap, BTreeSet};
+use std::io::{Read, Write};
+use std::net::TcpListener;
+use std::path::{Path, PathBuf};
+use std::process::{Command, Stdio};
+use std::time::Duration;
+
+/// A service on a free port, with a repository whose `main` has the files of this folder.
+struct World {
+    folder: tempfile::TempDir,
+    service: Service,
+    address: String,
+}
+
+fn git(at: &Path, words: &[&str]) {
+    let done = Command::new("git")
+        .arg("-C")
+        .arg(at)
+        .args(["-c", "user.name=t", "-c", "user.email=t@example.com"])
+        .args(words)
+        .output()
+        .unwrap();
+    assert!(done.status.success(), "{words:?}: {done:?}");
+}
+
+/// Answers at this socket until the test is over.
+fn serve(socket: TcpListener, service: Service) {
+    std::thread::spawn(move || {
+        let app = move || actix_web::App::new().configure(routes(service.clone()));
+        let running = actix_web::HttpServer::new(app)
+            .workers(1)
+            .disable_signals()
+            .listen(socket)
+            .unwrap()
+            .run();
+        actix_web::rt::System::new().block_on(running)
+    });
+}
+
+impl World {
+    /// Nothing answers yet.
+    fn silent() -> World {
+        let folder = tempfile::tempdir().unwrap();
+        let own = Path::new(env!("CARGO_MANIFEST_DIR")).join("..");
+        let repository = folder.path().join("repository");
+        for sub in ["templates", "checks", "."] {
+            let to = repository.join("tools/pm").join(sub);
+            std::fs::create_dir_all(&to).unwrap();
+            for file in std::fs::read_dir(own.join(sub)).unwrap().flatten() {
+                if file.path().is_file() {
+                    std::fs::copy(file.path(), to.join(file.file_name())).unwrap();
+                }
+            }
+        }
+        std::fs::create_dir_all(repository.join(".claude/ledger/selfcheck")).unwrap();
+        git(folder.path(), &["init", "-q", "-b", "main", "repository"]);
+        git(&repository, &["add", "."]);
+        git(&repository, &["commit", "-qm", "The first commit"]);
+        let service = Service::start(Paths {
+            database: folder.path().join("pm.db"),
+            transcripts: folder.path().join("projects"),
+            spool: folder.path().join("spool"),
+            revision: "main".into(),
+            repository,
+        })
+        .unwrap();
+        service.load(&server()).unwrap();
+        World {
+            folder,
+            service,
+            address: String::new(),
+        }
+    }
+
+    fn new() -> World {
+        let mut world = World::silent();
+        let socket = TcpListener::bind("127.0.0.1:0").unwrap();
+        world.address = socket.local_addr().unwrap().to_string();
+        serve(socket, world.service.clone());
+        world
+    }
+
+    fn command(&self, words: &[String]) -> Command {
+        let mut command = Command::new(env!("CARGO_BIN_EXE_pm"));
+        command
+            .args(["--server", &self.address])
+            .args(words)
+            .current_dir(self.folder.path())
+            .env("HOME", self.folder.path());
+        command
+    }
+
+    /// Exit code, output, messages.
+    fn pm(&self, words: &[String], input: &str) -> (i32, String, String) {
+        self.run(self.command(words), input)
+    }
+
+    fn run(&self, mut command: Command, input: &str) -> (i32, String, String) {
+        let mut child = command
+            .stdin(Stdio::piped())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::piped())
+            .spawn()
+            .unwrap();
+        // A command that is refused before it reads closes its end.
+        let _ = child.stdin.take().unwrap().write_all(input.as_bytes());
+        let done = child.wait_with_output().unwrap();
+        let words = |b: Vec<u8>| String::from_utf8(b).unwrap();
+        (
+            done.status.code().unwrap(),
+            words(done.stdout),
+            words(done.stderr),
+        )
+    }
+
+    /// One that has to succeed.
+    fn done(&self, line: &str) -> String {
+        let (code, out, err) = self.pm(&split(line), "");
+        assert_eq!(code, 0, "{line}: {out}{err}");
+        out
+    }
+
+    /// Number of the last change.
+    fn last_change(&self) -> i64 {
+        let answer = self.human("GET", "/api/health", json!({}));
+        answer["change"].as_i64().unwrap()
+    }
+
+    /// The human leaves out all steps of a task.
+    fn through(&self, task: &str) {
+        for n in 1..=3 {
+            self.human(
+                "POST",
+                &format!("/api/steps/{task}.{n}/skip"),
+                json!({ "why": "a" }),
+            );
+        }
+        for to in ["doing", "merge-queue"] {
+            self.human(
+                "POST",
+                &format!("/api/items/{task}/state"),
+                json!({ "to": to }),
+            );
+        }
+    }
+
+    /// As `pool-run.sh` writes it.
+    fn test_run(&self, task: &str, command: &str) {
+        let folder = self.folder.path().join("spool");
+        std::fs::create_dir_all(&folder).unwrap();
+        let now = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap();
+        let run = json!({ "event": "ended", "task": task, "worktree": "x", "command": command, "machine": "i-1", "asked": now.as_secs(), "exit_code": 101, "pid": 1 });
+        let name = format!("{}-1-ended.json", now.as_micros());
+        std::fs::write(folder.join(name), run.to_string()).unwrap();
+    }
+
+    /// As the page sends it.
+    fn human(&self, method: &str, path: &str, body: Value) -> Value {
+        let (body, host) = (body.to_string(), &self.address);
+        let mut stream = std::net::TcpStream::connect(host).unwrap();
+        let head = format!(
+            "{method} {path} HTTP/1.1\r\nHost: {host}\r\nOrigin: http://{host}\r\nX-PM-Request: 1\r\nConnection: close\r\nContent-Length: {}\r\n\r\n{body}",
+            body.len()
+        );
+        stream.write_all(head.as_bytes()).unwrap();
+        let mut answer = String::new();
+        stream.read_to_string(&mut answer).unwrap();
+        let (head, body) = answer.split_once("\r\n\r\n").unwrap();
+        assert!(head.starts_with("HTTP/1.1 2"), "{path}: {answer}");
+        serde_json::from_str(body).unwrap()
+    }
+}
+
+/// Words of a line; `"…"` is one word, `\n` in it a new line.
+fn split(line: &str) -> Vec<String> {
+    let (mut words, mut word, mut inside, mut begun) = (Vec::new(), String::new(), false, false);
+    for c in line.chars() {
+        match c {
+            '"' => (inside, begun) = (!inside, true),
+            ' ' if !inside => {
+                if begun {
+                    words.push(std::mem::take(&mut word));
+                }
+                begun = false;
+            }
+            c => {
+                word.push(c);
+                begun = true;
+            }
+        }
+    }
+    if begun {
+        words.push(word);
+    }
+    words.iter().map(|w| w.replace("\\n", "\n")).collect()
+}
+
+/// Every command of the program, as its help names them: `start`, `user add`.
+fn all_commands(world: &World) -> BTreeSet<String> {
+    let named = |words: &str| -> Vec<String> {
+        let help = world.done(&format!("{words} --help"));
+        let list = help.split_once("Commands:\n").unwrap().1.to_owned();
+        list.lines()
+            .take_while(|l| !l.is_empty())
+            .filter(|l| l.starts_with("  ") && !l.starts_with("   "))
+            .map(|l| l.split_whitespace().next().unwrap().to_owned())
+            .filter(|n| n != "help")
+            .collect()
+    };
+    let groups = ["user", "run", "sprint", "delivery", "template"];
+    let mut all = BTreeSet::new();
+    for name in named("") {
+        if groups.contains(&name.as_str()) {
+            all.extend(named(&name).iter().map(|sub| format!("{name} {sub}")));
+        } else {
+            all.insert(name);
+        }
+    }
+    all
+}
+
+/// Those which only read, and the one with which a session of the PM begins.
+const WITHOUT_TOKEN: [&str; 15] = [
+    "check",
+    "comments",
+    "delivery show",
+    "find",
+    "hello",
+    "history",
+    "list",
+    "next",
+    "show",
+    "sprint show",
+    "team",
+    "user show",
+    "wake",
+    "brief",
+    "resume",
+];
+
+/// Times, tokens and folders are different each time.
+fn same_each_time(text: &str, folder: &Path) -> String {
+    let commit = Command::new("git")
+        .arg("-C")
+        .arg(folder.join("repository"))
+        .args(["log", "-1", "--format=%h"])
+        .output()
+        .unwrap();
+    let commit = String::from_utf8(commit.stdout).unwrap();
+    let text = text
+        .replace(&folder.display().to_string(), "{folder}")
+        .replace(commit.trim(), "<commit>");
+    let chars: Vec<char> = text.chars().collect();
+    let form = |at: usize, form: &str| {
+        let fits = |(n, f): (usize, char)| {
+            chars.get(at + n).is_some_and(|c| match f {
+                '0' => c.is_ascii_digit(),
+                'a' => c.is_ascii_alphanumeric(),
+                f => *c == f,
+            })
+        };
+        form.chars().enumerate().all(fits)
+    };
+    let (mut out, mut at) = (String::new(), 0);
+    while at < chars.len() {
+        let (length, words) = if form(at, "00-00 00:00") {
+            (11, "<day>".to_owned())
+        } else if form(at, "00:00") {
+            (5, "<time>".into())
+        } else if form(at, &format!("R0000.{}", "a".repeat(24))) {
+            (30, chars[at..at + 6].iter().collect::<String>() + "…")
+        } else {
+            (1, chars[at].to_string())
+        };
+        out.push_str(&words);
+        at += length;
+    }
+    out
+}
+
+/// `commands.txt` is a session: each command with what it prints. `{R0002}` stands for the token of this run, `<<<` gives
+/// the standard input, `human T0004 through` is what the human does on the screen, `[1]` is the exit code when it is not 0. `# run <task> <command>` leaves the report of a test run
+/// which ended with 101.
+///
+/// Each command with a token is given without it first, where tokens lie about: it changes nothing.
+#[test]
+fn a_session_of_each_command() {
+    let world = World::new();
+    let file = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/commands.txt");
+    let session = std::fs::read_to_string(&file).unwrap();
+    let mut tokens: BTreeMap<String, String> = BTreeMap::new();
+    let (mut seen, mut refused) = (BTreeSet::new(), BTreeSet::new());
+    let mut got = String::new();
+    for line in session.lines() {
+        if line.starts_with("# ") || line.is_empty() {
+            got.push_str(&format!("{line}\n"));
+            if let Some((task, command)) =
+                line.strip_prefix("# run ").and_then(|l| l.split_once(' '))
+            {
+                world.test_run(task, command);
+            }
+            continue;
+        }
+        let Some(line) = line.strip_prefix("$ pm ") else {
+            continue; // what was printed the last time
+        };
+        got.push_str(&format!("$ pm {line}\n"));
+        if let Some(task) = line
+            .strip_prefix("human ")
+            .and_then(|l| l.strip_suffix(" through"))
+        {
+            world.through(task);
+            continue;
+        }
+        let (words, input) = line.split_once(" <<< ").unwrap_or((line, ""));
+        let mut words = split(words);
+        let mut name = words.clone();
+        if let Some(run) = words
+            .first()
+            .filter(|w| *w == "-t")
+            .map(|_| words[1].clone())
+        {
+            name.drain(..2);
+            words[1] = tokens
+                .get(&run)
+                .unwrap_or_else(|| panic!("no token {run}: {line}"))
+                .clone();
+        }
+        let groups = ["user", "run", "sprint", "delivery", "template"];
+        let name = name[..if groups.contains(&name[0].as_str()) {
+            2
+        } else {
+            1
+        }]
+            .join(" ");
+        if words[0] == "-t" {
+            let before = world.last_change();
+            for place in [".pm-token", "pm.token", ".pm/token", ".config/pm/token"] {
+                let place: PathBuf = world.folder.path().join(place);
+                std::fs::create_dir_all(place.parent().unwrap()).unwrap();
+                std::fs::write(place, &words[1]).unwrap();
+            }
+            let mut without = world.command(&words[2..]);
+            for variable in ["PM_TOKEN", "TOKEN", "PM_RUN", "CLAUDE_PM_TOKEN"] {
+                without.env(variable, &words[1]);
+            }
+            let (code, out, err) = world.run(without, input);
+            assert_eq!(
+                before,
+                world.last_change(),
+                "{line}: changed without a token"
+            );
+            if code == 1 && err.starts_with("No user: ") {
+                refused.insert(name.clone());
+            } else {
+                // Wrong use is told before anything is sent.
+                assert!(
+                    code == 2 || WITHOUT_TOKEN.contains(&name.as_str()),
+                    "{line}: {code} {out}{err}"
+                );
+            }
+        }
+        seen.insert(name);
+        let (code, out, err) = world.pm(&words, &input.replace("\\n", "\n"));
+        for word in out
+            .split_whitespace()
+            .filter(|w| w.len() == 30 && w.starts_with('R'))
+        {
+            tokens.insert(format!("{{{}}}", &word[..5]), word.to_owned());
+        }
+        got.push_str(&same_each_time(&format!("{out}{err}"), world.folder.path()));
+        if code != 0 {
+            got.push_str(&format!("[{code}]\n"));
+        }
+    }
+    let all = all_commands(&world);
+    assert_eq!(seen, all, "each command has to be in {}", file.display());
+    let changing: BTreeSet<_> = all
+        .into_iter()
+        .filter(|n| !WITHOUT_TOKEN.contains(&n.as_str()))
+        .collect();
+    assert_eq!(
+        changing.difference(&refused).collect::<Vec<_>>(),
+        Vec::<&String>::new()
+    );
+    if std::env::var_os("PM_WRITE_SESSION").is_some() {
+        std::fs::write(&file, got).unwrap();
+        return;
+    }
+    for (n, (is, was)) in got.lines().zip(session.lines()).enumerate() {
+        assert_eq!(is, was, "line {}", n + 1);
+    }
+    assert_eq!(got.lines().count(), session.lines().count());
+}
+
+#[test]
+fn a_check_refuses_what_a_push_would_and_only_that() {
+    let world = World::new();
+    let hello = world.done("hello pm");
+    let pm = hello.split_whitespace().last().unwrap();
+    let skip = |step: &str| {
+        world.human(
+            "POST",
+            &format!("/api/steps/{step}/skip"),
+            json!({ "why": "a" }),
+        )
+    };
+    for task in ["T0001", "T0002"] {
+        world.done(&format!("-t {pm} new Threads --template tool --brief a"));
+        world.through(task);
+        world.done(&format!("-t {pm} joined {task} abc"));
+    }
+    // The same answer: refused for the same reasons, or not at all.
+    let both = |confirm: &str, refused: &str| {
+        let (checked, out, _) = world.pm(&split(&format!("check B001 --push {confirm}")), "");
+        let before = world.last_change();
+        let (pushed, done, err) = world.pm(
+            &split(&format!(
+                "-t {pm} delivery push B001 --commit def {confirm}"
+            )),
+            "",
+        );
+        assert_eq!(
+            (checked, pushed),
+            if refused.is_empty() { (0, 0) } else { (1, 1) },
+            "{refused}: {out}{done}{err}"
+        );
+        if refused.is_empty() {
+            assert_eq!(
+                (out.as_str(), done.as_str()),
+                ("B001 can be pushed.\n", "B001 is pushed, done: T0002\n")
+            );
+        } else {
+            assert!(err.contains(refused), "{refused}: {err}");
+            // A delivery which is not there cannot be checked either: it says so itself.
+            assert!(out.is_empty() == (refused == "There is no"), "{out}");
+            assert!(
+                out.is_empty() || out == format!("The push would be refused: {err}"),
+                "{out}{err}"
+            );
+            assert_eq!(before, world.last_change());
+        }
+    };
+    let points = "--confirm docs-read --confirm precheck-clean";
+    both(points, "There is no");
+    world.done(&format!("-t {pm} delivery open"));
+    both(points, "B001.1 itdesign is todo");
+    skip("B001.1");
+    both(points, "B001.2 it is todo");
+    skip("B001.2");
+    both("", "docs-read");
+    both("--confirm docs-read", "precheck-clean");
+    // A part which was cut from a task and is still open.
+    world.done(&format!("-t {pm} new Rest --template tool --parent T0001"));
+    both(points, "T0001 has open parts: T0003");
+    world.done(&format!("-t {pm} state T0003 dropped --why a"));
+    world.done(&format!(
+        "-t {pm} delivery remove B001 T0001 --red a --cause b --repeat c"
+    ));
+    both(points, "");
+    both(points, "B001 is pushed");
+}
+
+#[test]
+fn without_an_answer_it_ends_with_3() {
+    let mut world = World::silent();
+    let socket = TcpListener::bind("127.0.0.1:0").unwrap();
+    world.address = socket.local_addr().unwrap().to_string();
+    drop(socket);
+    for line in ["wake", "-t R0001.x log a", "list --json"] {
+        let (code, out, err) = world.pm(&split(&format!("--patience 0 {line}")), "");
+        assert_eq!((code, out.as_str()), (3, ""), "{line}");
+        assert!(
+            err.starts_with("The service does not answer (") && err.lines().count() == 1,
+            "{err}"
+        );
+    }
+    // It comes back while a command waits: the change is made, once.
+    let child = world
+        .command(&split("hello pm"))
+        .stdout(Stdio::piped())
+        .spawn()
+        .unwrap();
+    std::thread::sleep(Duration::from_millis(700));
+    serve(
+        TcpListener::bind(&world.address).unwrap(),
+        world.service.clone(),
+    );
+    assert!(child.wait_with_output().unwrap().status.success());
+    let history = world.done("history pm");
+    assert_eq!(
+        history.lines().filter(|l| l.contains(" hello ")).count(),
+        1,
+        "{history}"
+    );
+}
+
+#[test]
+fn wrong_use_ends_with_2() {
+    let world = World::new();
+    let token = world.done("hello pm");
+    let token = token.split_whitespace().last().unwrap();
+    for line in [
+        "",
+        "nothing",
+        "log",
+        "hello java-a",
+        "set T0001 size",
+        "skip T0001 --why a",
+        "sprint reached 2100-01-01 perhaps",
+    ] {
+        let (code, _, err) = world.pm(&split(&format!("-t {token} {line}")), "");
+        assert_eq!((code, err.is_empty()), (2, false), "{line}: {err}");
+    }
+}

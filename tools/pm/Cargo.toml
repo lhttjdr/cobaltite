@@ -1,6 +1,6 @@
 # The PM service: DESIGN.md. A workspace of its own, not part of the one above.
 [workspace]
-members = ["api", "core", "server"]
+members = ["api", "cli", "core", "server"]
 resolver = "3"
 
 [workspace.package]
@@ -12,7 +12,9 @@ publish = false
 [workspace.dependencies]
 pm-api = { path = "api" }
 pm-core = { path = "core" }
+pm-server = { path = "server" }
 actix-web = { version = "4.25", default-features = false, features = ["macros"] }
+clap = { version = "4.6", features = ["derive"] }
 getrandom = "0.4"
 rusqlite = { version = "0.44", features = ["bundled"] }
 serde = { version = "1", features = ["derive"] }

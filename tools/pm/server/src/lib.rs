@@ -49,7 +49,7 @@ pub struct Paths {
 }
 
 impl Service {
-    pub fn open(paths: Paths) -> pm_core::Result<Service> {
+    pub fn start(paths: Paths) -> pm_core::Result<Service> {
         let lock = Arc::new(backup::lock(&paths.database)?);
         let programs = paths.database.with_file_name("checks");
         let places = Places {
@@ -98,6 +98,27 @@ impl Service {
             send(&self.store, &server(), None, &request)?;
         }
         Ok(found.len())
+    }
+
+    /// Keeps the token counts of the agents beside the database, before Claude Code deletes their transcripts (6.4).
+    pub fn keep_usage(&self) -> pm_core::Result<()> {
+        let out = std::process::Command::new("python3")
+            .arg("-I")
+            .arg(
+                self.config
+                    .places
+                    .repository
+                    .join("tools/pm/recorders/usage.py"),
+            )
+            .arg(&self.config.agents.0)
+            .arg(self.path.with_file_name("usage"))
+            .output()
+            .map_err(|e| bad(format!("python3: {e}")))?;
+        if out.status.success() {
+            return Ok(());
+        }
+        let words = String::from_utf8_lossy(&out.stderr);
+        Err(bad(words.lines().last().unwrap_or("usage.py failed")))
     }
 
     /// Ends and begins sprints when it is time.
@@ -223,6 +244,20 @@ impl Service {
         Err(refused())
     }
 
+    /// The user of a token whose run is still open: for questions which only it may ask of itself.
+    fn open(&self, http: &HttpRequest) -> pm_core::Result<Actor> {
+        let who = self.who(http)?;
+        let run = who.run.clone().unwrap_or_default();
+        let open = Reader::open(&self.path)?
+            .open_run(&who.user)
+            .is_ok_and(|r| r["run"] == json!(run));
+        if open || who.run.is_none() {
+            Ok(who)
+        } else {
+            Err(Refusal::new(Code::NoUser, NO_USER))
+        }
+    }
+
     async fn read(
         &self,
         what: impl FnOnce(Reader) -> pm_core::Result<Value> + Send + 'static,
@@ -323,6 +358,9 @@ fn question<T: DeserializeOwned>(http: &HttpRequest) -> Result<T, Refusal> {
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct ItemsQuestion {
+    user: Option<String>,
+    sprint: Option<String>,
+    delivery: Option<String>,
     kind: Option<String>,
     state: Option<String>,
     parent: Option<String>,
@@ -342,6 +380,8 @@ struct ItemQuestion {
 struct ChangesQuestion {
     item: Option<String>,
     user: Option<String>,
+    /// So many of the last ones, in place of those from `since` on.
+    last: Option<i64>,
     #[serde(default)]
     since: i64,
 }
@@ -354,12 +394,15 @@ struct UsersQuestion {
 
 async fn health(service: Data<Service>) -> Answered {
     service
-        .read(|r| Ok(json!({ "version": env!("CARGO_PKG_VERSION"), "change": r.last_change()? })))
+        .read(|r| Ok(json!({ "version": env!("CARGO_PKG_VERSION"), "change": r.last_change()?, "zone": r.zone()? })))
         .await
 }
 
 async fn items(service: Data<Service>, http: HttpRequest) -> Answered {
     let ItemsQuestion {
+        user,
+        sprint,
+        delivery,
         kind,
         state,
         parent,
@@ -369,6 +412,9 @@ async fn items(service: Data<Service>, http: HttpRequest) -> Answered {
     service
         .read(move |r| {
             r.items(&ItemFilter {
+                user,
+                sprint,
+                delivery,
                 kind,
                 state,
                 parent,
@@ -395,9 +441,17 @@ async fn item(service: Data<Service>, http: HttpRequest, id: Path<String>) -> An
 }
 
 async fn changes(service: Data<Service>, http: HttpRequest) -> Answered {
-    let ChangesQuestion { item, user, since } = question(&http)?;
+    let ChangesQuestion {
+        item,
+        user,
+        last,
+        since,
+    } = question(&http)?;
     service
-        .read(move |r| r.changes(item.as_deref(), user.as_deref(), since))
+        .read(move |r| match last {
+            Some(count) => r.last_changes(item.as_deref(), user.as_deref(), count),
+            None => r.changes(item.as_deref(), user.as_deref(), since),
+        })
         .await
 }
 
@@ -783,6 +837,67 @@ fn outside(service: &Service) -> (std::collections::HashMap<String, i64>, i64) {
     (store.seen(), store.now())
 }
 
+/// Whose token this is, and what it has to do.
+async fn me(service: Data<Service>, http: HttpRequest) -> Answered {
+    let who = service.open(&http)?;
+    service
+        .read(move |r| r.me(&who.user, who.run.as_deref()))
+        .await
+}
+
+/// What a new run needs to know: from the database, from git and from the report files of its tests.
+async fn brief(service: Data<Service>, http: HttpRequest) -> Answered {
+    let who = service.open(&http)?;
+    let (repository, spool, now) = (
+        service.config.places.repository.clone(),
+        service.spool.clone(),
+        service.lock().now(),
+    );
+    service
+        .read(move |r| {
+            let mut brief = r.brief(&who.user, who.run.as_deref())?;
+            brief["tree"] = worktree(&repository, brief["item"]["worktree"].as_str().unwrap_or_default());
+            let task = brief["task"].as_str().unwrap_or_default().to_owned();
+            let runs = spool.last_runs(now).remove(&task).unwrap_or_default();
+            let words = |run: &pm_core::LastRun| if run.ended { "ended" } else if run.goes_on() { "goes on" } else { "was killed" };
+            brief["tests"] = runs.iter().map(|t| json!({ "asked": t.asked, "machine": t.machine, "command": t.command, "state": words(t), "exit_code": t.exit_code })).collect();
+            Ok(brief)
+        })
+        .await
+}
+
+/// What git says of a worktree now. The old names stand beside the main checkout: `../koopa-rs-x`, `koopa-rs-x`.
+fn worktree(repository: &std::path::Path, name: &str) -> Value {
+    if name.is_empty() {
+        return Value::Null;
+    }
+    let beside = repository
+        .parent()
+        .unwrap_or(repository)
+        .join(name.trim_start_matches("../"));
+    let folder = if std::path::Path::new(name).is_absolute() {
+        PathBuf::from(name)
+    } else {
+        beside
+    };
+    let git = |words: &[&str]| {
+        let out = std::process::Command::new("git")
+            .arg("--no-optional-locks")
+            .arg("-C")
+            .arg(&folder)
+            .args(words)
+            .output()
+            .ok()?;
+        out.status
+            .success()
+            .then(|| String::from_utf8_lossy(&out.stdout).trim_end().to_owned())
+    };
+    json!({
+        "folder": folder, "there": folder.is_dir(), "branch": git(&["branch", "--show-current"]), "commit": git(&["log", "-1", "--format=%h %s"]),
+        "uncommitted": git(&["status", "--porcelain"]).map(|s| s.lines().count()),
+    })
+}
+
 async fn wake(service: Data<Service>) -> Answered {
     let (seen, now) = outside(&service);
     let (config, spool) = (service.config.clone(), service.spool.clone());
@@ -991,6 +1106,8 @@ pub fn routes(service: Service) -> impl FnOnce(&mut web::ServiceConfig) {
             .route("/dispatch", web::post().to(dispatch))
             .route("/steps/{id}/submit/try", web::post().to(try_submit))
             .route("/steps/{id}/{verb}", web::post().to(step_verb))
+            .route("/me", web::get().to(me))
+            .route("/brief", web::get().to(brief))
             .route("/wake", web::get().to(wake))
             .route("/next", web::get().to(next))
             .route("/sprints/{day}", web::get().to(sprint))

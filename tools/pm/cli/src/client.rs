@@ -1,0 +1,171 @@
+//! Requests to the service. It is on this machine and speaks plain HTTP, so a socket is all that is needed.
+
+use pm_api::Refusal;
+use serde_json::Value;
+use std::io::{Error, Read, Result, Write};
+use std::net::TcpStream;
+use std::time::{Duration, Instant};
+
+/// So long it is tried again when the service does not answer.
+const PATIENCE: Duration = Duration::from_secs(30);
+/// A check of a hand-over may take 30 seconds for each program.
+const LONGEST_ANSWER: Duration = Duration::from_secs(180);
+
+pub enum Failed {
+    /// The service said no.
+    Refused(Box<Refusal>),
+    /// It did not answer.
+    Away(String),
+}
+
+pub struct Client {
+    /// `127.0.0.1:8766`
+    pub server: String,
+    pub token: Option<String>,
+    pub patience: Duration,
+}
+
+impl Client {
+    pub fn new(server: String, token: Option<String>, patience: Option<u64>) -> Client {
+        Client {
+            server,
+            token,
+            patience: patience.map_or(PATIENCE, Duration::from_secs),
+        }
+    }
+
+    pub fn get(&self, path: &str) -> std::result::Result<Value, Failed> {
+        self.send("GET", path, None)
+    }
+
+    /// A change has a key of its own: sent again after a lost answer, it is not done twice.
+    pub fn send(
+        &self,
+        method: &str,
+        path: &str,
+        body: Option<Value>,
+    ) -> std::result::Result<Value, Failed> {
+        let mut head = format!(
+            "{method} {path} HTTP/1.1\r\nHost: {}\r\nConnection: close\r\n",
+            self.server
+        );
+        if let Some(token) = &self.token {
+            if token.contains(char::is_control) {
+                return Err(Failed::Away("the token has a line break in it".into()));
+            }
+            head.push_str(&format!("Authorization: Bearer {token}\r\n"));
+        }
+        let body = body.map(|b| b.to_string()).unwrap_or_default();
+        if method != "GET" {
+            let mut random = [0_u8; 16];
+            getrandom::fill(&mut random).map_err(|e| Failed::Away(e.to_string()))?;
+            let key: String = random.iter().map(|b| format!("{b:02x}")).collect();
+            head.push_str(&format!("Idempotency-Key: {key}\r\nContent-Type: application/json\r\nContent-Length: {}\r\n", body.len()));
+        }
+        let request = format!("{head}\r\n{body}");
+        let begun = Instant::now();
+        loop {
+            match self.once(&request) {
+                Ok((status, answer)) if status < 400 => return Ok(answer),
+                Ok((status, answer)) => {
+                    let words = format!("the service answered {status}: {answer}");
+                    return Err(serde_json::from_value(answer)
+                        .map_or_else(|_| Failed::Away(words), |r| Failed::Refused(Box::new(r))));
+                }
+                Err(error) if begun.elapsed() >= self.patience => {
+                    return Err(Failed::Away(error.to_string()));
+                }
+                Err(_) => std::thread::sleep(Duration::from_millis(300)),
+            }
+        }
+    }
+
+    fn once(&self, request: &str) -> Result<(u16, Value)> {
+        let mut stream = TcpStream::connect(&self.server)?;
+        stream.set_read_timeout(Some(LONGEST_ANSWER))?;
+        stream.write_all(request.as_bytes())?;
+        let mut answer = Vec::new();
+        stream.read_to_end(&mut answer)?;
+        read(&answer)
+    }
+}
+
+/// Status and body of an answer. Half an answer is none: it is asked again.
+fn read(answer: &[u8]) -> Result<(u16, Value)> {
+    let end = answer
+        .windows(4)
+        .position(|w| w == b"\r\n\r\n")
+        .ok_or_else(half)?;
+    let head = String::from_utf8_lossy(&answer[..end]).to_lowercase();
+    let status = head
+        .split(' ')
+        .nth(1)
+        .and_then(|s| s.parse().ok())
+        .ok_or_else(half)?;
+    let mut body = answer[end + 4..].to_vec();
+    if head.contains("transfer-encoding: chunked") {
+        body = unchunked(&body)?;
+    }
+    let length = head
+        .lines()
+        .find_map(|l| l.strip_prefix("content-length: "))
+        .and_then(|l| l.trim().parse::<usize>().ok());
+    if length.is_some_and(|l| l != body.len()) {
+        return Err(half());
+    }
+    Ok((status, serde_json::from_slice(&body)?))
+}
+
+fn half() -> Error {
+    Error::other("half an answer")
+}
+
+fn unchunked(mut body: &[u8]) -> Result<Vec<u8>> {
+    let mut whole = Vec::new();
+    loop {
+        let end = body
+            .windows(2)
+            .position(|w| w == b"\r\n")
+            .ok_or_else(half)?;
+        let length = std::str::from_utf8(&body[..end])
+            .ok()
+            .and_then(|l| usize::from_str_radix(l.trim(), 16).ok())
+            .ok_or_else(half)?;
+        body = &body[end + 2..];
+        if length == 0 {
+            return Ok(whole);
+        }
+        whole.extend(body.get(..length).ok_or_else(half)?);
+        body = body.get(length + 2..).ok_or_else(half)?;
+    }
+}
+
+/// A part of an address, with every character that has a meaning there in another form.
+pub fn part(text: &str) -> String {
+    let one = |b: u8| {
+        if b.is_ascii_alphanumeric() || b"-_.~".contains(&b) {
+            char::from(b).to_string()
+        } else {
+            format!("%{b:02X}")
+        }
+    };
+    text.bytes().map(one).collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn parts_and_answers() {
+        assert_eq!(
+            part("Where it stands/表"),
+            "Where%20it%20stands%2F%E8%A1%A8"
+        );
+        let whole = b"HTTP/1.1 200 OK\r\nContent-Length: 2\r\n\r\n{}";
+        assert_eq!(read(whole).unwrap().0, 200);
+        assert!(read(&whole[..whole.len() - 1]).is_err() && read(b"HTTP/1.1 200").is_err());
+        assert_eq!(read(b"HTTP/1.1 422 X\r\nTransfer-Encoding: chunked\r\n\r\n1\r\n[\r\n2\r\n1]\r\n0\r\n\r\n").unwrap().1, serde_json::json!([1]));
+        assert!(unchunked(b"3\r\nab").is_err());
+    }
+}

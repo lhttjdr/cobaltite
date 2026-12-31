@@ -765,7 +765,7 @@ Equal parts are a rule, not a measurement: what a run used of the processor is n
 | Which step | By the time of each answer and the assignment the run had then. A run asked again after a return is thereby split correctly |
 | The PM's own session | `pm hello` tells its session id. Its tokens are "PM" of the day and the running sprint, not laid on tasks. Those of the coach are the sprint's in the same way |
 
-- **Saved from slice 1 on, before transcripts are deleted**: the small script `tools/pm/recorders/usage.py` runs every 15 minutes beside `pm wake`. For each agent it keeps one file in `~/.cobaltite/pm/usage`, with one line for each answer: time, message id, model, the four counts, tool uses. No text of a transcript is copied. Slice 2b reads these files into the database and goes on from there itself.
+- **Saved from slice 1 on, before transcripts are deleted**: the small script `tools/pm/recorders/usage.py` runs every 15 minutes, by the server. For each agent it keeps one file in `~/.cobaltite/pm/usage`, with one line for each answer: time, message id, model, the four counts, tool uses. No text of a transcript is copied. Slice 2b reads these files into the database and goes on from there itself.
 - The form of a transcript is not a documented interface. What cannot be read is "unknown" and a warning, never 0.
 - **Tokens are kept as counts.** Money is shown only for models for which somebody entered a price (`pm price`, with the date from which it holds); without one the screen shows tokens. Nothing is assumed about a subscription.
 
@@ -839,9 +839,10 @@ JSON over HTTP under `/api`. Fields have the names of section 3.
 | `GET /api/cost?by=task,step,delivery,sprint,day,role&from=…`, `POST /api/prices` | Machines and tokens; prices |
 | `GET /api/users?role=…&free=1`, `POST /api/users`, `POST /api/users/java-b/{resume,retire,activate}`, `GET /api/users/java-b/{brief,runs,record}` | The team |
 | `POST /api/hello` | Registers a PM session |
-| `GET /api/changes?item=T1213&user=…&since=…` | History |
+| `GET /api/me`, `/api/brief` | Only with a token: whose it is, its duty, step and task; and all a new run has to know (2.3), with what git and the report files of tests say now |
+| `GET /api/changes?item=T1213&user=…&since=…` | History from a number on; `last=40` gives the last ones |
 | `GET /api/events?since=48213` | Live events |
-| `GET /api/health` | Version, mode, number of the last change |
+| `GET /api/health` | Version, number of the last change, `zone`: seconds which the clock of the machine is ahead of UTC |
 
 ### 7.2 Examples
 
@@ -944,6 +945,9 @@ This is the whole; which commands slice 1 has stands in section 13.
 
 - Output: one line for a change, a short table for a list, at most 40 lines (`pm brief`: 80); `--all` gives everything, `--json` the answer of the API.
 - `-` as a text reads it from the standard input, so that long texts need no quoting.
+- A step is named `T1213.3`, `T1213.code` or `T1213 code`. A token is taken only from `-t`, never from a file or a variable.
+- `tools/pm/pm` is a small script, which begins the program installed in `~/.cobaltite/pm/bin`: a merge or another branch in the main checkout never replaces a program in use.
+- `set` takes `claims=` and `depends=` too: the whole list, as it should be then.
 - Exit code: 0 done; 1 refused, with the message; 2 wrong use; 3 the server does not answer. It tries for 30 seconds, then fails. It never writes to a file instead. Without `-t` only the reading commands work.
 
 ```
@@ -982,19 +986,19 @@ $ pm tests
 
 | For | Command |
 | --- | --- |
-| Every specialist; the token knows user, task and step | `brief`, `start`, `log <text>`, `block <reason>`, `submit <what>`, `stop [--end]` |
-| | `result - [--version n or --append]`, `stands -`, `comment [<id>] "<text with @names>"`, `comment --edit <number>`, `read`, `finding …`, `link <file or commit>` |
+| Every specialist; the token knows user, task and step | `brief`, `start`, `log <text>`, `block <reason>`, `submit <what> [--commit … --confirm … --try]`, `stop` |
+| | `result - [--version n or --append] [--section <name>]`, `stands -`, `comment [<id>] "<text with @names>"`, `comment --edit <number>`, `read`, `finding …`, `link <file or commit>` |
 | Reviewer | `pass <what was read>`, `return <points> [--fault <step>]` |
 | Reading | `show <id>`, `list [filters]`, `tree [id]`, `find <words>`, `history <id or user>`, `comments <id>`, `team`, `tests`, `machines`, `cost [--by task,delivery,sprint,day]`, `load` |
-| PM: work | `new`, `set <id> field=value …`, `after <id> <id>`, `state <id> <state> [--why]`, `dispatch`, `withdraw`, `resume`, `cause`, `waive` |
-| PM: team | `user add/retire/activate/show`, `run link/end` |
+| PM: work | `new`, `set <id> field=value …`, `after <id> <id>`, `state <id> <state> [--why]`, `dispatch`, `withdraw <user>`, `resume <user> [--new]`, `cause`, `reopen`, `skip`, `waive`, `mark`, `first`, `joined <id> <commit>`; `submit --for <user> --step <step>` for a user whose agent ended |
+| PM: team | `user add/retire/activate/show`, `run link` |
 | PM: overview | `wake`, `next`, `check <delivery>`, `report`, `path`, `stats burn/flow/estimates/returns` |
-| PM: sprint | `sprint goal/choose/remove/show`; `sprint cancel --told` |
+| PM: sprint | `sprint goal/choose/remove/reached/show`; `sprint cancel --told` |
 | PM: delivery | `delivery open/add/remove/push/give-up/show` |
 | Coach | `propose`, `proposal check <id> --helped yes/no`; PM: `proposal take/refuse <id>` |
-| PM: other records | `mark`, `range take/free/list`, `ask`, `answer --told`, `tests move`, `machine reserve`, `price` |
+| PM: other records | `range take/free/list`, `ask`, `answer --told`, `tests move`, `machine reserve`, `price` |
 | PM: first command of a session | `hello pm [--take-over]` |
-| Operation | `import`, `export`, `switch [--map, --back]`, `backup`, `restore`, `template load` |
+| Operation | `template load`. Those which work on the database while no server does are commands of `pm-server`: `mirror`, `figures`, `export --to`, `backup`, `restore --from`; `switch [--map, --back]` comes with slice 1e |
 
 ### 8.2 What each present script becomes
 
@@ -1521,8 +1525,8 @@ All run on the development machine. The slice in which each begins is behind it.
 | Mirror | Two passes over the same files give the same tables and ids; team and mapping survive a pass; a goal written between two passes is still there after them, also when a task of that sprint was added or taken away in the files; every other change is refused | 1c |
 | There and back | Import, work of every kind, export, import again: every column of every table is the same, or stands with its reason in a list; a column which the work leaves empty fails the test. The old `gate.py json`, `score.py`, `wake.py`, `network.js` give the same output on the export as on the original; the present board runs on it | 1c |
 | Backup | Restore of an hourly file; the server starts and has the last change. A restore of a file that is older than the export: the next task, delivery and run get a number above the highest of the export | 1c |
-| Warnings | The three counts of `pm wake` against `gate.py list`; each figure of 6.2 just below and at its threshold; nothing is refused | 1d, 2a |
-| Commands | The output of each command, with the refusal, the version of a text, and the server away. `pm check --push` refuses in each case in which `pm delivery push` would, and only then | 1d |
+| Warnings | The three counts of `pm wake` against the files and `gate.py list` (`compare.py`); each figure of 6.2 just below and at its threshold; nothing is refused | 1d, 2a |
+| Commands | A session with each command and what it prints (`cli/tests/commands.txt`), with the refusal and the version of a text; the server away. A command which is not in the session fails the test. `pm check --push` refuses in each case in which `pm delivery push` would, and only then | 1d |
 | Reports of tests | `pool-run.sh` with a false `pool.sh` and `ssh`: with a full disk at the spool, without the folder, killed in the middle. The exit code and output of the test are the same each time; the files are complete, or the end is missing | 1d |
 | Switch | On a copy of the repository, with three programs that go on writing, in `tasks/` and in the top folder: one appends, one replaces files (`os.replace`, `sed -i`), one gives itself the permission first. Each of their lines is in the database, was refused to the program, or is shown as `FOREIGN` within a minute | 1e |
 | Merge after the switch | On the same copy: a `git merge` of a branch that changes `README.md` of the ledger, and a fast-forward of `main` to a tested tree with export commits, both go through and leave a clean tree | 1e |

@@ -30,9 +30,9 @@ pub use checks::{Checks, Places, Proof};
 pub use history::{Tables, dump, replay};
 pub use ledger::{Export, Pass, Snapshot};
 pub use permissions::{Permission, Roles, Scope};
-pub use read::{ItemFilter, Reader};
+pub use read::{ItemFilter, Reader, STANDS};
 pub use schema::{TABLES, Table};
-pub use spool::Spool;
+pub use spool::{LastRun, Spool};
 pub use store::{Config, Store, send};
 pub use templates::{Finish, Template};
 

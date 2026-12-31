@@ -2,7 +2,7 @@
 """compare.py <pm-server> <database> [<repository>] [-- more words for pm-server]: the ledger of files against the database.
 
 Follows the ledger once, then puts side by side what its scripts say and what the service says: tasks by state and
-priority, the gates of each open task (gate.py), points and order (score.py), and the lines of wake.py. Each difference
+priority, the gates of each open task (gate.py), points and order (score.py), the counts of work (gate.py list), and the lines of wake.py. Each difference
 is printed with its cause when the design names one, and as UNEXPLAINED when not. Reads only; ends with 1 when something
 is unexplained. When the ledger changes meanwhile, it begins again."""
 import collections
@@ -133,6 +133,17 @@ def compare(ledger, db, figures):
         if mine["points"] is not None and task not in scored:
             differ("points", task, None, mine["points"])
     counts["points"] = (len(scored), same)
+
+    # The three counts at the head of `pm wake`, against the states of the files and the list of gate.py.
+    load, state_of = figures["wake"]["load"], lambda t: STATES.get(files[t]["get"]("state"), files[t]["get"]("state"))
+    in_state = lambda *states: sum(state_of(t) in states for t in files)
+    listed = [line.split()[0] for line in script(ledger, "gate.py", "list").splitlines() if "| PM: get the " in line]
+    waits = [t for t in listed if state_of(t) in ("doing", "blocked", "merge-queue")]
+    waits += [b for b, gates in said["batches"].items() for state in gates.values() if state == "submitted"]
+    counts["load"] = {"in_work": (in_state("doing", "blocked"), load["in_work"]), "through": (in_state("merge-queue"), load["through"]), "reviews": (len(waits), sum(load["reviews"].values()))}
+    for name, (theirs, mine) in counts["load"].items():
+        if theirs != mine:
+            differ("load", name, theirs, mine)
 
     # Wake.
     lines = collections.defaultdict(set)
