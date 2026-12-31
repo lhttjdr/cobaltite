@@ -43,7 +43,7 @@ What a debugging line before the clause is, each manual tells for itself. `Diale
 
 ### RM/COBOL is read as `run` reads it
 
-`run`, compiled programs and Java give for RM/COBOL what they gave: no program gets another result or another refusal. `check`, lint, the editor and `analyze` read the lines as `run` does. `DebuggingReach::Unsettled` stands for this, and nothing but it asks for RM/COBOL:
+`run`, compiled programs and Java give for RM/COBOL what they gave: no program gets another result or another refusal. Java translates no RM/COBOL program, as it does not have its signs in digits. `check`, lint, the editor and `analyze` read the lines as `run` does. `DebuggingReach::Unsettled` stands for this, and nothing but it asks for RM/COBOL:
 
 - The stage finds the clause word by word: `MODE` behind `DEBUGGING` behind `SOURCE-COMPUTER`, in comment-entries and pseudo-text too, and is on to the end of the file. That is `look_for_clause` as it was; no name, end or `comes_again` is looked at.
 - `misread` gives nothing, so there is no W1 to W4. In their place the lowering keeps the first arm of `check_debugging_lines` with its function `debugging_lines` and its words, where it stood (`lower.rs`): `not supported: debugging lines in a program WITH DEBUGGING MODE`, if the clause is in the tree and the first of these lines is a comment. `check --for run` tells it; plain `check` does not, as before.

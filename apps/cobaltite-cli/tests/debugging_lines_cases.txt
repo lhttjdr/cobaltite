@@ -2371,6 +2371,7 @@ a.cbl:the debugging line in line 4 stands before WITH DEBUGGING MODE of its prog
 
 === DBL-126 a debugging line with COPY of a comment, an ordinary REPLACE, and OBJECT-COMPUTER behind it (RM/COBOL 12 Language Reference, pp. 31, 48, 61: the same by each reading of the line)
 --- dialects RM
+--- not yet (java) not supported in Java: signs in digits
 --- options --preprocess
 --- status 0
        PROGRAM-ID. M.
@@ -2394,6 +2395,7 @@ D
 
 === DBL-127 the same with an ordinary COPY between (RM/COBOL 12 Language Reference, pp. 31, 48, 61: the same by each reading of the line)
 --- dialects RM
+--- not yet (java) not supported in Java: signs in digits
 --- options --preprocess
 --- status 0
        PROGRAM-ID. M.
@@ -2417,6 +2419,7 @@ D
 
 === DBL-128 SPECIAL-NAMES between the line and OBJECT-COMPUTER (RM/COBOL 12 Language Reference, pp. 31, 48, 61: the same by each reading of the line)
 --- dialects RM
+--- not yet (java) not supported in Java: signs in digits
 --- options --preprocess
 --- status 0
        PROGRAM-ID. M.
@@ -2441,6 +2444,7 @@ D
 
 === DBL-129 OBJECT-COMPUTER in a copybook which the copybook of the debugging line copies (RM/COBOL 12 Language Reference, pp. 31, 48, 61: the same by each reading of the line)
 --- dialects RM
+--- not yet (java) not supported in Java: signs in digits
 --- options --preprocess
 --- status 0
        PROGRAM-ID. M.
@@ -2464,6 +2468,7 @@ D
 
 === DBL-130 REPLACE takes OBJECT-COMPUTER away behind the line (RM/COBOL 12 Language Reference, pp. 31, 48, 61: the same by each reading of the line)
 --- dialects RM
+--- not yet (java) not supported in Java: signs in digits
 --- options --preprocess
 --- status 0
        REPLACE ==OBJECT-COMPUTER. PC.== BY == ==.
@@ -2505,6 +2510,7 @@ not supported: debugging lines in a program WITH DEBUGGING MODE
 
 === DBL-132 DBL-062, REPLACE makes PROGRAM-ID of the program with the clause (RM/COBOL 12 Language Reference, p. 61)
 --- dialects RM
+--- not yet (java) not supported in Java: signs in digits
 --- options --preprocess
 --- status 0
        REPLACE ==PID== BY ==PROGRAM-ID==.
@@ -2530,6 +2536,7 @@ D1
 
 === DBL-134 DBL-102, the clause in the comment-entry behind AUTHOR: it counts, as before (ours: a comment-entry is no text of the program)
 --- dialects RM
+--- not yet (java) not supported in Java: signs in digits
 --- options --preprocess
 --- status 0
        IDENTIFICATION DIVISION.
@@ -2549,6 +2556,7 @@ M
 
 === DBL-135 DBL-048, REPLACE makes the clause, the only debugging line is behind the last statement of a program without END PROGRAM: a comment, as before (ours: RM/COBOL as before; no page of it tells whether such a clause counts)
 --- dialects RM
+--- not yet (java) not supported in Java: signs in digits
 --- options --preprocess
 --- status 0
        REPLACE ==XM== BY ==WITH DEBUGGING MODE==.
@@ -2565,6 +2573,7 @@ M
 
 === DBL-136 DBL-064, REPLACE takes the clause away: the line is text, as before (ours: RM/COBOL as before; no page of it tells whether such a clause counts)
 --- dialects RM
+--- not yet (java) not supported in Java: signs in digits
 --- options --preprocess
 --- status 0
        REPLACE ==WITH DEBUGGING MODE== BY == ==.
@@ -2605,6 +2614,7 @@ not understood: (
 
 === DBL-138 DBL-036, the clause in pseudo-text behind SOURCE-COMPUTER: it counts, as before (ours: as DBL-030)
 --- dialects RM
+--- not yet (java) not supported in Java: signs in digits
 --- options --preprocess
 --- status 0
        PROGRAM-ID. M.
@@ -2788,3 +2798,27 @@ C
 B
 --- check
 --- statements 1 of the copybook 7 9 11
+=== DBL-146 DBL-062 with GnuCOBOL: the clause holds to the end of the file, so the name which REPLACE makes does not matter (GnuCOBOL: measured: design/debugging-lines.md, cobc 3.2)
+--- dialects GC
+--- options --preprocess
+--- status 0
+       REPLACE ==PID== BY ==PROGRAM-ID==.
+       PID. M.
+       ENVIRONMENT DIVISION.
+       CONFIGURATION SECTION.
+       SOURCE-COMPUTER. PC WITH DEBUGGING MODE.
+       PROCEDURE DIVISION.
+      D    DISPLAY "D1"
+           DISPLAY "1"
+           STOP RUN.
+       END PROGRAM M.
+       PROGRAM-ID. S.
+       PROCEDURE DIVISION.
+      D    DISPLAY "D2"
+           STOP RUN.
+       END PROGRAM S.
+--- out
+D1
+1
+--- check
+--- statements 7 8 9 13 14
