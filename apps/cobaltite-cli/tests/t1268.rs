@@ -99,14 +99,18 @@ fn run_analyze(dialect: &str, syntax: Option<&str>, directives: &[String], sourc
 }
 
 fn check(spec: &str, source: &str, command: &str) -> String {
+    check_status(spec, source, command).1
+}
+
+fn check_status(spec: &str, source: &str, command: &str) -> (Option<i32>, String) {
     let (dialect, syntax, directives) = project_dialect(spec);
     let docs: Vec<String> = directives.clone();
     let docs: Vec<&str> = docs.iter().map(String::as_str).collect();
     let dir = folder(&format!("{}", command));
     write_project(&dir, &dialect, syntax.as_deref(), &docs, &[("C.cbl", source)]);
-    let done = Command::new(env!("CARGO_BIN_EXE_cobaltite")).args([command, "--project"]).arg(&dir).arg(dir.join("src")).output().unwrap();
+    let done = Command::new(env!("CARGO_BIN_EXE_cobaltite")).args([command, "--project"]).arg(&dir).arg(dir.join("src")).current_dir(&dir).output().unwrap();
     let _ = std::fs::remove_dir_all(&dir);
-    format!("{}{}", String::from_utf8_lossy(&done.stdout), String::from_utf8_lossy(&done.stderr))
+    (done.status.code(), format!("{}{}", String::from_utf8_lossy(&done.stdout), String::from_utf8_lossy(&done.stderr)))
 }
 
 fn line_of(source: &str, needle: &str) -> u32 {
@@ -1097,10 +1101,46 @@ fn dfl_1116_implicit_writes_of_sort_refuse_no_constant() {
         "01 RK CONSTANT PIC 9(4) VALUE 1.",
     );
     let accept = simple("01 A PIC X(4). 01 M CONSTANT PIC 9(4) VALUE 1.", "ACCEPT A LINE 1 ON EXCEPTION M CONTINUE.");
-    for src in [&lengths, &keys, &accept] {
+    // MERGE writes the same length.
+    let merge = lengths.replace("SORT S ASCENDING KEY SR USING U GIVING V.", "MERGE S ASCENDING KEY SR USING U U2 GIVING V.")
+        .replace("SELECT V ASSIGN", "SELECT U2 ASSIGN TO \"u2\". SELECT V ASSIGN")
+        .replace("FD V.", "FD U2.\n01 RU2 PIC X(4).\nFD V.")
+        .replace("    CLOSE U.\n", "    CLOSE U.\n    OPEN OUTPUT U2.\n    CLOSE U2.\n");
+    // The sorts and the merge run to their end.
+    for src in [&lengths, &keys, &merge] {
+        let out = check_status("MF", src, "run");
+        assert!(out.0 == Some(0) && out.1.contains("done"), "{:?}\n{src}", out);
+    }
+    for src in [&lengths, &keys, &merge, &accept] {
         for command in ["check", "run"] {
             let out = check("MF", src, command);
             assert!(!out.contains("cannot be given a value"), "{command}: {out}\n{src}");
         }
     }
+}
+
+#[test]
+fn dfl_1117_opened_places_tell_no_read_without_a_value() {
+    let data = "01 A PIC X(4) VALUE \"a\". 01 M PIC 9(4).";
+    let file = "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\nSELECT F2 ASSIGN TO \"f2\" ORGANIZATION INDEXED RECORD KEY K2.\nDATA DIVISION.\nFILE SECTION.\nFD F2.\n01 R2. 05 K2 PIC X(4).\nWORKING-STORAGE SECTION.\n01 M PIC 9(4).\nPROCEDURE DIVISION.\nMAIN.\nSTART F2 KEY = K2 ROLLING LINES M THRU M UP M LINES.\nSTOP RUN.\n";
+    let cases = [
+        ("MF", "DISPLAY A AT 0101 WITH TIME-OUT M."),
+        ("MF", "ACCEPT A FROM ENVIRONMENT \"X\" ON EXCEPTION M CONTINUE."),
+        ("RM", "DISPLAY A LINE 1 CURSOR M."),
+        ("HITACHI", "DISPLAY A UPON WINDOW FIRST FIELD IS M."),
+        ("ILE", "START F2 KEY = K2 ROLLING LINES M THRU M UP M LINES."),
+    ];
+    for (spec, stmt) in cases {
+        let src = if spec == "ILE" { file.to_string() } else { simple(data, stmt) };
+        // The statement is read, and its place is open.
+        let g = analyze(spec, &src);
+        assert!(unknown(&g, &src, stmt).contains(&"form".to_string()), "{spec} {stmt}: {:?}", unknown(&g, &src, stmt));
+        let out = check(spec, &src, "check");
+        assert!(!out.contains("M is used, but never given a value"), "{spec} {stmt}: {out}");
+    }
+    // From the screen the name is written: it is told as a value which nothing reads.
+    let src = simple(data, "ACCEPT A LINE 1 ON EXCEPTION M CONTINUE.");
+    let out = check("RM", &src, "check");
+    assert!(!out.contains("M is used, but never given a value"), "{out}");
+    assert!(out.contains("M is given a value, but it is never used"), "{out}");
 }
