@@ -9,7 +9,7 @@ use cobaltite_rules::oracle::{Mode, OracleOptions};
 pub(crate) use cobaltite_rules::pro_cobol_text::{Change, How, SourceStatements, Unread, AGAINST_REPLACE_OF_COPYBOOK};
 use cobaltite_rules::unspecified::{registry, Decision};
 
-use crate::storage::Usage;
+use crate::storage::{SqlPseudo, Usage};
 use crate::syntax::all_below;
 use crate::{Category, Certainty, Definition, ItemId, Model, Outcome, Program};
 
@@ -224,16 +224,19 @@ fn implicit_varchar(items: &[crate::DataItem], group: ItemId, options: &OracleOp
     }
 }
 
-/// The text of an [`implicit_varchar`] which the lowering takes as one but for JUSTIFIED: a length which is an integer, and a text of
-/// `PIC X` or `PIC A` which is no number, neither with OCCURS. Another is refused in every release, and so would be the group which the
+/// The text of an [`implicit_varchar`] which the lowering takes as one but for JUSTIFIED: a length which is an integer, also USAGE INDEX and
+/// SQL-CONTEXT, which are none for [`Program::is_number`], and a text of `PIC X` or `PIC A` which is no number, neither with OCCURS. Another is refused in every release, and so would be the group which the
 /// message of PCB-00214 says to write.
 fn text_of_varchar(program: &Program, group: ItemId, options: &OracleOptions) -> Option<ItemId> {
     let (length, text) = implicit_varchar(&program.items, group, options)?;
     let (l, t) = (&program.items[length], &program.items[text]);
-    let is_integer = program.is_number(length)
-        && !matches!(l.usage, Usage::Float | Usage::Double)
-        && !l.blank_when_zero
-        && l.picture.as_ref().is_none_or(|p| p.category != Category::ExternalFloat && p.scale == 0);
+    // The two usages of which `kind_with_any_characters` of the lowering makes an integer without asking `is_number`.
+    let is_kept_as_integer = l.usage == Usage::Index || l.usage.sql_pseudo() == Some(SqlPseudo::Context);
+    let is_integer = is_kept_as_integer
+        || program.is_number(length)
+            && !matches!(l.usage, Usage::Float | Usage::Double)
+            && !l.blank_when_zero
+            && l.picture.as_ref().is_none_or(|p| p.category != Category::ExternalFloat && p.scale == 0);
     let is_text = t.picture.as_ref().is_some_and(|p| matches!(p.category, Category::Alphanumeric | Category::Alphabetic)) && !program.is_number(text);
     (is_integer && is_text && l.occurs.is_none() && t.occurs.is_none()).then_some(text)
 }

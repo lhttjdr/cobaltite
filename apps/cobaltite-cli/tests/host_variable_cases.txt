@@ -3302,6 +3302,116 @@ statement = """SELECT ENAME INTO :A FROM EMP"""
 rows = [["AB"]]
 --- out
 [AB   ]     2
+=== phv-454-len-index a length USAGE INDEX, 11.2 (Database Error Messages 11.2, PCB-00214)
+--- sql oracle:11.2 dialects MF,IBM,GC options --precompiler-option VARCHAR=YES
+       01 A.
+           49 A-L USAGE INDEX.
+           49 A-T PIC X(5) JUST.
+       PROCEDURE DIVISION.
+           DISPLAY "BEFORE".
+           EXEC SQL SELECT ENAME INTO :A FROM EMP END-EXEC.
+           STOP RUN.
+--- input
+[[sql]]
+statement = """SELECT ENAME INTO :A FROM EMP"""
+rows = [["AB"]]
+--- told
+1 A-T OF A cannot be a host variable of Pro*COBOL {version} in SELECT, as it is described with JUSTIFIED (PCB-00214, {book}; allowed from 12.1 on): describe the storage of A a second time without JUSTIFIED (REDEFINES; for a table or a record of a file see docs/using/input/sqlca.md#justified-groups), and use that group in the SQL statement
+1 PCB-00214
+=== phv-454-len-index-12-1 a length USAGE INDEX, 12.1 (release notes of 12.1, bug 9266470)
+--- sql oracle:12.1 dialects MF,IBM,GC options --precompiler-option VARCHAR=YES
+       01 A.
+           49 A-L USAGE INDEX.
+           49 A-T PIC X(5) JUST.
+       PROCEDURE DIVISION.
+           EXEC SQL SELECT ENAME INTO :A FROM EMP END-EXEC.
+           DISPLAY "[" A-T "]".
+           STOP RUN.
+--- input
+[[sql]]
+statement = """SELECT ENAME INTO :A FROM EMP"""
+rows = [["AB"]]
+--- out
+[AB   ]
+=== phv-454-len-context a length SQL-CONTEXT, 11.2 (Database Error Messages 11.2, PCB-00214)
+--- sql oracle:11.2 dialects MF,IBM,GC options --precompiler-option VARCHAR=YES
+       01 A.
+           49 A-L SQL-CONTEXT.
+           49 A-T PIC X(5) JUST.
+       PROCEDURE DIVISION.
+           DISPLAY "BEFORE".
+           EXEC SQL SELECT ENAME INTO :A FROM EMP END-EXEC.
+           STOP RUN.
+--- input
+[[sql]]
+statement = """SELECT ENAME INTO :A FROM EMP"""
+rows = [["AB"]]
+--- told
+1 A-T OF A cannot be a host variable of Pro*COBOL {version} in SELECT, as it is described with JUSTIFIED (PCB-00214, {book}; allowed from 12.1 on): describe the storage of A a second time without JUSTIFIED (REDEFINES; for a table or a record of a file see docs/using/input/sqlca.md#justified-groups), and use that group in the SQL statement
+1 PCB-00214
+=== phv-454-len-context-12-1 a length SQL-CONTEXT, 12.1 (release notes of 12.1, bug 9266470)
+--- sql oracle:12.1 dialects MF,IBM,GC options --precompiler-option VARCHAR=YES
+       01 A.
+           49 A-L SQL-CONTEXT.
+           49 A-T PIC X(5) JUST.
+       PROCEDURE DIVISION.
+           EXEC SQL SELECT ENAME INTO :A FROM EMP END-EXEC.
+           DISPLAY "[" A-T "]".
+           STOP RUN.
+--- input
+[[sql]]
+statement = """SELECT ENAME INTO :A FROM EMP"""
+rows = [["AB"]]
+--- out
+[AB   ]
+=== phv-454-len-short a length BINARY-SHORT, which has no picture, 11.2 (Database Error Messages 11.2, PCB-00214)
+--- sql oracle:11.2 dialects MF,IBM,GC options --precompiler-option VARCHAR=YES
+       01 A.
+           49 A-L BINARY-SHORT.
+           49 A-T PIC X(5) JUST.
+       PROCEDURE DIVISION.
+           DISPLAY "BEFORE".
+           EXEC SQL SELECT ENAME INTO :A FROM EMP END-EXEC.
+           STOP RUN.
+--- input
+[[sql]]
+statement = """SELECT ENAME INTO :A FROM EMP"""
+rows = [["AB"]]
+--- told
+1 A-T OF A cannot be a host variable of Pro*COBOL {version} in SELECT, as it is described with JUSTIFIED (PCB-00214, {book}; allowed from 12.1 on): describe the storage of A a second time without JUSTIFIED (REDEFINES; for a table or a record of a file see docs/using/input/sqlca.md#justified-groups), and use that group in the SQL statement
+1 PCB-00214
+=== phv-454-len-short-12-1 a length BINARY-SHORT, which has no picture, 12.1 (release notes of 12.1, bug 9266470)
+--- sql oracle:12.1 dialects MF,IBM,GC options --precompiler-option VARCHAR=YES
+       01 A.
+           49 A-L BINARY-SHORT.
+           49 A-T PIC X(5) JUST.
+       PROCEDURE DIVISION.
+           EXEC SQL SELECT ENAME INTO :A FROM EMP END-EXEC.
+           MOVE A-L TO CODE-SHOWN.
+           DISPLAY "[" A-T "]" CODE-SHOWN.
+           STOP RUN.
+--- input
+[[sql]]
+statement = """SELECT ENAME INTO :A FROM EMP"""
+rows = [["AB"]]
+--- out
+[AB   ]     2
+=== phv-454-a-11-2 a text PIC A(5), 11.2 (Database Error Messages 11.2, PCB-00214)
+--- sql oracle:11.2 dialects MF,IBM,GC options --precompiler-option VARCHAR=YES
+       01 A.
+           49 A-L PIC S9(4) COMP.
+           49 A-T PIC A(5) JUST.
+       PROCEDURE DIVISION.
+           DISPLAY "BEFORE".
+           EXEC SQL SELECT ENAME INTO :A FROM EMP END-EXEC.
+           STOP RUN.
+--- input
+[[sql]]
+statement = """SELECT ENAME INTO :A FROM EMP"""
+rows = [["AB"]]
+--- told
+1 A-T OF A cannot be a host variable of Pro*COBOL {version} in SELECT, as it is described with JUSTIFIED (PCB-00214, {book}; allowed from 12.1 on): describe the storage of A a second time without JUSTIFIED (REDEFINES; for a table or a record of a file see docs/using/input/sqlca.md#justified-groups), and use that group in the SQL statement
+1 PCB-00214
 === phv-454-text-comp5 a text PIC X(5) COMP-5, which is a number, makes no VARCHAR (Programmer's Guide 10.2, 4-21)
 --- sql oracle:11.2,oracle:12.1 dialects MF options --precompiler-option VARCHAR=YES
        01 A.
