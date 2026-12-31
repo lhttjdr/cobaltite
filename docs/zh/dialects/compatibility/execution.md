@@ -148,6 +148,7 @@ IBM 与 GnuCOBOL 的不同之处列于 [run.rs](../../../../crates/cobaltite-rul
 **带字面量的 `CALL` 也按同名的程序原型（`PROGRAM-ID. X IS PROTOTYPE.`，HRLHLHPDFX02）检查。** 编译器就是这样做的（Rocket 社区文章 27962，Visual COBOL，附源程序和消息）。每条消息的处理方法见[调用指南](../../using/calls.md#a-call-beside-a-program-prototype)。
 
 - 名称是 `PROGRAM-ID` 中 `AS` 之后的字面量，没有时是它自己的名称（HRLHLHPDFX02）。用数据项的 `CALL` 不检查（HRLHLHPDF804），到达被包含程序的 `CALL` 也不检查。
+- 执行不到的 `CALL` 也在运行任何内容之前检查。
 - 起作用的是 `LINKAGE SECTION` 和过程部头，而不是 `ENTRY`（HRLHLHPDF101）。没有 `PROCEDURE DIVISION` 时不作比较。
 - 同名的调用原型优先（HRLHLHPDFX02，格式 3）；此时与程序原型不符之处由 `check` 和 `lint` 报告。
 - `CALL` 不从程序原型取得任何内容：页面只对调用原型这样说明（HRLHLHDPF602）。有了原型就会成为另一种 `CALL` 的情况是 `UCA037`；过程部头含有 `DELIMITED`、`ANY` 或 `REPEATED` 时也是。

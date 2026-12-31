@@ -669,8 +669,8 @@ pub(crate) fn check(model: &mut Model) {
                 let (prototyped, judged) = each.swap_remove(0);
                 told.extend(judged.told);
                 if let (true, Some(takes)) = (judged.refused.is_empty(), judged.takes) {
-                    match (registry().decide("UCA037", policy).noted(), takes.not_supported) {
-                        (Err(r), _) => refused.push((call.clone(), r.with(&taken_from_a_program_prototype(&name, &takes.what, takes.can_be_said)))),
+                    match (registry().decide("UCA037", policy).noted(), &takes.not_supported) {
+                        (Err(r), _) => refused.push((call.clone(), r.with(&taken_from_a_program_prototype(&name, &takes)))),
                         (Ok(_), Some(why)) => refused.push((call.clone(), format!("not supported: {why}"))),
                         (Ok(_), None) => drop(taken.insert(Rc::as_ptr(&call) as usize, prototyped)),
                     }
@@ -1249,12 +1249,15 @@ fn does_not_fit(name: &str, kind: &str) -> String {
 }
 
 /// UCA037 of a CALL which would be another one without the program prototype.
-fn taken_from_a_program_prototype(name: &str, what: &str, can_be_said: bool) -> String {
-    let say = if can_be_said { "say it in the CALL, or " } else { "" };
-    format!(
-        "CALL of {name}, which takes {what} from its program prototype (IS PROTOTYPE): that a CALL does so, a page tells only of a call prototype (HRLHLHDPF602); \
-         {say}describe {name} by PROGRAM-ID. {name} IS EXTERNAL"
-    )
+fn taken_from_a_program_prototype(name: &str, takes: &Taken) -> String {
+    let external = format!("describe {name} by PROGRAM-ID. {name} IS EXTERNAL");
+    let remedy = match takes {
+        // Neither the CALL can name it then, nor does IS EXTERNAL help.
+        Taken { not_supported: Some(_), .. } => format!("it is not supported: take its mnemonic name out of the Procedure Division header of the prototype, if {name} has the standard convention"),
+        Taken { can_be_said: true, .. } => format!("say it in the CALL, or {external}"),
+        _ => external,
+    };
+    format!("CALL of {name}, which takes {} from its program prototype (IS PROTOTYPE): that a CALL does so, a page tells only of a call prototype (HRLHLHDPF602); {remedy}", takes.what)
 }
 
 /// UCA037 of a CALL whose program prototypes have DELIMITED, ANY or REPEATED.

@@ -4316,3 +4316,302 @@ end program P1.
 --- out
 --- told
 CALL of P1, which takes BY VALUE for num from its program prototype (IS PROTOTYPE)
+=== calls-2007-taken the convention 8 of the prototype, which is not supported, and a CALL which names none (HRLHLHDPF602)
+--- status stops dialect MF compiled yes java yes
+program-id. P1 is prototype.
+environment division.
+configuration section.
+special-names.
+call-convention 8 is cc.
+data division.
+linkage section.
+01 x pic x(10).
+01 n binary-long.
+procedure division cc using x returning n.
+end program P1.
+program-id. M.
+data division.
+working-storage section.
+01 x10 pic x(10) value "abcdefghij".
+01 results binary-long value 0.
+procedure division.
+display "start"
+call "P1" using x10 returning results
+display results
+goback.
+end program M.
+*>file p1.cbl
+program-id. P1.
+data division.
+linkage section.
+01 x pic x(10).
+01 n binary-long.
+procedure division using x returning n.
+display x
+move 7 to n
+goback.
+end program P1.
+--- out
+--- told
+CALL of P1, which takes the call convention 8 (CC) from its program prototype (IS PROTOTYPE): that a CALL does so, a page tells only of a call prototype (HRLHLHDPF602); it is not supported: take its mnemonic name out of the Procedure Division header of the prototype, if P1 has the standard convention
+=== calls-2007-remedy the header of the prototype without the mnemonic name (HRLHLHDPF602)
+--- status 0 dialect MF compiled yes java yes
+program-id. P1 is prototype.
+environment division.
+configuration section.
+special-names.
+call-convention 8 is cc.
+data division.
+linkage section.
+01 x pic x(10).
+01 n binary-long.
+procedure division using x returning n.
+end program P1.
+program-id. M.
+data division.
+working-storage section.
+01 x10 pic x(10) value "abcdefghij".
+01 results binary-long value 0.
+procedure division.
+display "start"
+call "P1" using x10 returning results
+display results
+goback.
+end program M.
+*>file p1.cbl
+program-id. P1.
+data division.
+linkage section.
+01 x pic x(10).
+01 n binary-long.
+procedure division using x returning n.
+display x
+move 7 to n
+goback.
+end program P1.
+--- out
+start
+abcdefghij
++0000000007
+=== calls-2007-named the CALL names the convention 0 (HRLHLHDPF602)
+--- status stops dialect MF compiled yes java yes
+program-id. P1 is prototype.
+environment division.
+configuration section.
+special-names.
+call-convention 8 is cc.
+data division.
+linkage section.
+01 x pic x(10).
+01 n binary-long.
+procedure division cc using x returning n.
+end program P1.
+program-id. M.
+environment division.
+configuration section.
+special-names.
+call-convention 0 is std.
+data division.
+working-storage section.
+01 x10 pic x(10) value "abcdefghij".
+01 results binary-long value 0.
+procedure division.
+display "start"
+call std "P1" using x10 returning results
+display results
+goback.
+end program M.
+*>file p1.cbl
+program-id. P1.
+data division.
+linkage section.
+01 x pic x(10).
+01 n binary-long.
+procedure division using x returning n.
+display x
+move 7 to n
+goback.
+end program P1.
+--- out
+--- told
+the CALL of P1 does not fit its program prototype: its call convention is STD, but that of its prototype is 8 (CC) (COBCH1056, HRLHLHDPF602)
+=== calls-2008-content a CALL which is never reached: refused before anything runs (HRLHLHDPF602)
+--- status stops dialect MF compiled yes java yes
+program-id. P1 is prototype.
+data division.
+linkage section.
+01 v pic s9(9) comp-5.
+procedure division using by value v.
+end program P1.
+program-id. M.
+data division.
+working-storage section.
+01 num pic s9(9) comp-5 value 5.
+procedure division.
+display "start"
+if num = 6
+  call "P1" using by content num
+end-if
+display "end"
+goback.
+end program M.
+program-id. P1.
+data division.
+linkage section.
+01 v pic s9(9) comp-5.
+procedure division using by value v.
+display v
+goback.
+end program P1.
+--- out
+--- told
+the CALL of P1 does not fit its program prototype: num is passed BY CONTENT, but the parameter V of its prototype is BY VALUE (COBCH1057, HRLHLHDPF602)
+=== calls-2008-content-accepted the same with UCA030 accepted: the program runs to its end (HRLHLHDPF602)
+--- status 0 dialect MF compiled yes java yes unspecified UCA030
+program-id. P1 is prototype.
+data division.
+linkage section.
+01 v pic s9(9) comp-5.
+procedure division using by value v.
+end program P1.
+program-id. M.
+data division.
+working-storage section.
+01 num pic s9(9) comp-5 value 5.
+procedure division.
+display "start"
+if num = 6
+  call "P1" using by content num
+end-if
+display "end"
+goback.
+end program M.
+program-id. P1.
+data division.
+linkage section.
+01 v pic s9(9) comp-5.
+procedure division using by value v.
+display v
+goback.
+end program P1.
+--- out
+start
+end
+=== calls-2008-taken a CALL which is never reached: refused before anything runs (HRLHLHDPF602)
+--- status stops dialect MF compiled yes java yes
+program-id. P1 is prototype.
+data division.
+linkage section.
+01 v pic s9(9) comp-5.
+procedure division using by value v.
+end program P1.
+program-id. M.
+data division.
+working-storage section.
+01 num pic s9(9) comp-5 value 5.
+procedure division.
+display "start"
+if num = 6
+  call "P1" using num
+end-if
+display "end"
+goback.
+end program M.
+program-id. P1.
+data division.
+linkage section.
+01 v pic s9(9) comp-5.
+procedure division using by value v.
+display v
+goback.
+end program P1.
+--- out
+--- told
+CALL of P1, which takes BY VALUE for num from its program prototype (IS PROTOTYPE)
+=== calls-2008-taken-accepted the same with UCA037 accepted: the program runs to its end (HRLHLHDPF602)
+--- status 0 dialect MF compiled yes java yes unspecified UCA037
+program-id. P1 is prototype.
+data division.
+linkage section.
+01 v pic s9(9) comp-5.
+procedure division using by value v.
+end program P1.
+program-id. M.
+data division.
+working-storage section.
+01 num pic s9(9) comp-5 value 5.
+procedure division.
+display "start"
+if num = 6
+  call "P1" using num
+end-if
+display "end"
+goback.
+end program M.
+program-id. P1.
+data division.
+linkage section.
+01 v pic s9(9) comp-5.
+procedure division using by value v.
+display v
+goback.
+end program P1.
+--- out
+start
+end
+=== calls-2009-pointer a pointer for PIC X(10), in the same source (community.rocketsoftware.com, article 27962)
+--- status stops dialect MF compiled yes java yes
+program-id. P1 is prototype.
+data division.
+linkage section.
+01 v pic x(10).
+procedure division using v.
+end program P1.
+program-id. M.
+data division.
+working-storage section.
+01 ptr usage pointer.
+procedure division.
+display "start"
+call "P1" using ptr
+goback.
+end program M.
+program-id. P1.
+data division.
+linkage section.
+01 v pic x(10).
+procedure division using v.
+display "called"
+goback.
+end program P1.
+--- out
+--- told
+the CALL of P1 does not fit its program prototype: ptr is not described as the parameter V of its prototype: it is not of class alphanumeric (COBCH1059, HRLHLHDPF602)
+=== calls-2009-pointer-accepted the same with UCA030 accepted: as without the check (HRLHLHDPF602)
+--- status 0 dialect MF compiled yes java yes unspecified UCA030
+program-id. P1 is prototype.
+data division.
+linkage section.
+01 v pic x(10).
+procedure division using v.
+end program P1.
+program-id. M.
+data division.
+working-storage section.
+01 ptr usage pointer.
+procedure division.
+display "start"
+call "P1" using ptr
+goback.
+end program M.
+program-id. P1.
+data division.
+linkage section.
+01 v pic x(10).
+procedure division using v.
+display "called"
+goback.
+end program P1.
+--- out
+start
+called

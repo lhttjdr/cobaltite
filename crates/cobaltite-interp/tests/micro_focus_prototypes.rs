@@ -785,7 +785,10 @@ fn an_unknown_convention_of_a_program_prototype_hrlhlhdpf602_hrlhlhpdf205() {
     };
     let program = "IDENTIFICATION DIVISION.\nPROGRAM-ID. PX.\nDATA DIVISION.\nLINKAGE SECTION.\n01 L PIC XX.\nPROCEDURE DIVISION USING L.\n    DISPLAY L\n    GOBACK.\nEND PROGRAM PX.\n";
     let taken = source("8 IS RMC", "");
-    refused_at(&[&taken, program], "", "CALL of PX, which takes the call convention 8 (RMC) from its program prototype (IS PROTOTYPE)", "UCA037");
+    refused_at(&[&taken, program], "", "CALL of PX, which takes the call convention 8 (RMC) from its program prototype (IS PROTOTYPE): that a CALL does so, a page tells only of a call prototype (HRLHLHDPF602); it is not supported: take its mnemonic name out of the Procedure Division header of the prototype, if PX has the standard convention", "UCA037");
+    // The remedy; naming it in the CALL and IS EXTERNAL are none, as the convention is not supported there either.
+    assert_eq!(shown(lowered(&[&taken.replacen("DIVISION RMC USING", "DIVISION USING", 1), program], &[])), "start\nab\n");
+    unsupported(&[&taken.replacen("IS PROTOTYPE", "IS EXTERNAL", 1), program], "CALL-CONVENTION 8 IS RMC of the call prototype of PX");
     let errors = lowered(&[&taken, program], &["UCA037=unguaranteed"]).map(|_| ()).unwrap_err();
     let why = "CALL-CONVENTION 8 IS RMC of the program prototype of PX, as of the call conventions only 0 and 1024 are supported here";
     assert!(errors.iter().any(|e| e.starts_with("not supported: ") && e.contains(why)), "{errors:?}");

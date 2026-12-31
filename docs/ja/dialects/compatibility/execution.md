@@ -148,6 +148,7 @@ Micro Focus の呼び出し規則 1024 では、`CALL` の `RETURNING` または
 **定数の `CALL` は、その名前のプログラム プロトタイプ（`PROGRAM-ID. X IS PROTOTYPE.`、HRLHLHPDFX02）に対しても検査します。** コンパイラもそうします（Rocket コミュニティの記事 27962、Visual COBOL、ソースとメッセージつき）。メッセージごとの対処は[呼び出しの手引き](../../using/calls.md#a-call-beside-a-program-prototype)にあります。
 
 - 名前は `PROGRAM-ID` の `AS` の後の定数で、なければ自身の名前です（HRLHLHPDFX02）。項目による `CALL` は検査しません（HRLHLHPDF804）。中に含まれるプログラムに届く `CALL` も検査しません。
+- 制御が来ない `CALL` も、何も実行する前に検査します。
 - 数えるのは `LINKAGE SECTION` と手続き部の見出しで、`ENTRY` は数えません（HRLHLHPDF101）。`PROCEDURE DIVISION` がなければ何も比べません。
 - 同じ名前の呼び出しプロトタイプがあれば、それが決めます（HRLHLHPDFX02、書き方 3）。そのときプログラム プロトタイプに合わないことは `check` と `lint` が知らせます。
 - `CALL` はプログラム プロトタイプから何も取りません。ページがそう述べているのは呼び出しプロトタイプについてだけです（HRLHLHDPF602）。プロトタイプによって別の `CALL` になるものは `UCA037` で、見出しに `DELIMITED`、`ANY`、`REPEATED` があるときも同じです。

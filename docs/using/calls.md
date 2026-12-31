@@ -188,12 +188,14 @@ the CALL of P1 does not fit its program prototype: it has 2 arguments, but its p
 
 Affected is a source which has `IS PROTOTYPE` and a `CALL` with a literal of that name. A `CALL` which fits runs, also where the program is in another file.
 
+**Whatever does not fit is refused before anything runs, whether the `CALL` is ever reached or not.** Before, such a program ran to its end if it did not come to the `CALL`, or if the difference did not matter there. The kinds in the table are examples.
+
 | The CALL beside `IS PROTOTYPE` | Before | Now | What to do |
 | --- | --- | --- | --- |
 | It fits, and the program is in another file | refused, `UCA037` | runs | nothing |
-| Too many or too few arguments; no `RETURNING` on one side; an item which is too short; a number for text, text for a number, or a number with another picture | with the program in the same source it ran, or ended at the `CALL` | `UCA030`, before anything runs | make the `CALL` fit, or accept `UCA030`: it then does what it did |
+| It does not fit, as with too many or too few arguments; `RETURNING` on one side only; another phrase, as `BY CONTENT` for a parameter `BY VALUE`; an item which is too short; a number or a pointer for text, text for a number, or a number with another picture | with the program in the same source it ran, or ended at the `CALL` if it was reached | `UCA030` | make the `CALL` fit, or accept `UCA030`: it then does what it did |
 | An argument which is described otherwise than a parameter of another class, as `PIC X(4)` for `PIC A(4)` | the same | `UCA034` | describe both alike, or accept `UCA034`: it then does what it did |
-| The prototype has a parameter `BY VALUE`, the call convention 1024 or a number of another size, and the `CALL` does not say so | refused, or ended at the `CALL` | `UCA037` | write it in the `CALL`: `BY VALUE NUM`, `SIZE 2`, the name of the call convention. Describe an item as the prototype has it. Or write `IS EXTERNAL` |
+| The prototype has a parameter `BY VALUE`, the call convention 1024 or a number of another size, and the `CALL` does not say so | refused; with the program in the same source it ran, or ended at the `CALL` if it was reached | `UCA037` | write it in the `CALL`: `BY VALUE NUM`, `SIZE 2`, the name of the call convention. A convention other than 0 and 1024 is not supported: take its name out of the header of the prototype. Describe an item as the prototype has it. Or write `IS EXTERNAL` |
 | The header of the prototype has `DELIMITED` | with the program in the same source it ran, as without the word | `UCA037` | take the word out of the prototype, and the `CALL` does what it did. `IS EXTERNAL`, or `UCA037` accepted, puts x"00" behind the copy of the argument |
 | It has `ANY` | the same | `UCA037` | name the parameter as the program describes it. For an argument of another class that is `UCA030`: write `IS EXTERNAL` |
 | It has `REPEATED` | the same | `UCA037` | take the word out of the prototype. For a `CALL` with more or fewer arguments that is `UCA030`: write `IS EXTERNAL`, with which as many arguments fit as `REPEATED` allows |

@@ -187,9 +187,10 @@ The directive `PROTOTYPE` (HRCDRHCDIR7K) sets how strict the check is:
 
 `REQUIRED`, `OPTIONAL` and the severity are taken from Visual COBOL and Enterprise Developer 6.0 (level 21) on, as the pages before have the level alone.
 
-**A `CALL` with a literal is checked against the program prototype (`PROGRAM-ID. X IS PROTOTYPE.`, HRLHLHPDFX02) of that name too.** The compiler does so (article 27962 of the Rocket community,, Visual COBOL, with its sources and messages). What to do about each message is in [the guide on calls](../../using/calls.md#a-call-beside-a-program-prototype).
+**A `CALL` with a literal is checked against the program prototype (`PROGRAM-ID. X IS PROTOTYPE.`, HRLHLHPDFX02) of that name too.** The compiler does so (article 27962 of the Rocket community, Visual COBOL, with its sources and messages). What to do about each message is in [the guide on calls](../../using/calls.md#a-call-beside-a-program-prototype).
 
 - The name is the literal after `AS` in the `PROGRAM-ID`, else its own name (HRLHLHPDFX02). A `CALL` of an item is not checked (HRLHLHPDF804), nor one which reaches a contained program.
+- A `CALL` which is never reached is checked too, before anything runs.
 - What counts is the `LINKAGE SECTION` and the header, not an `ENTRY` (HRLHLHPDF101). Without a `PROCEDURE DIVISION` nothing is compared.
 - A call prototype of the same name decides (HRLHLHPDFX02, format 3); what does not fit the program prototype is then told by `check` and `lint`.
 - The `CALL` takes nothing from a program prototype: a page tells that only of a call prototype (HRLHLHDPF602). One which would be another `CALL` with it is `UCA037`, and so is a header with `DELIMITED`, `ANY` or `REPEATED`.

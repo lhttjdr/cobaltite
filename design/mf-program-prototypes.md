@@ -1,6 +1,6 @@
 # Micro Focus: CALL with a literal beside a program prototype
 
-Cases: [cases/calls.tsv](cases/calls.tsv), CALLS-1974, CALLS-1975 and CALLS-1980 to CALLS-2007; `STR-043` of [cases/program-structure.tsv](cases/program-structure.tsv). `CALL … AS` and `CALL X` of a name of the REPOSITORY paragraph are not changed: `prototypes/called_as.rs`.
+Cases: [cases/calls.tsv](cases/calls.tsv), CALLS-1974, CALLS-1975 and CALLS-1980 to CALLS-2009; `STR-043` of [cases/program-structure.tsv](cases/program-structure.tsv). `CALL … AS` and `CALL X` of a name of the REPOSITORY paragraph are not changed: `prototypes/called_as.rs`.
 
 ## Purpose and limits
 
@@ -72,7 +72,7 @@ All is decided in `crates/cobaltite-semantics/src/prototypes.rs`, before anythin
 
 | The CALL | `what` | How to say it in the CALL |
 | --- | --- | --- |
-| names no convention, and that of the prototype is another one than it has without it | `the call convention 1024 (CC)`, of `Convention::text` | the mnemonic name |
+| names no convention, and that of the prototype is another one than it has without it | `the call convention 1024 (CC)`, of `Convention::text` | the mnemonic name; one which is not supported cannot be said, see below |
 | has an argument whose passing `argument` changes | `BY VALUE for NUM`, `BY REFERENCE for X10` | the phrase |
 | has a numeric literal or LENGTH OF, BY VALUE, whose size differs from that without the prototype: LITVAL-SIZE, else that of an address (`without_prototype`) | `the size of 5` | `SIZE 2` |
 | has a binary item BY VALUE of another size or usage (`RELAXED`) | `the size and usage of SM` | describe the item alike |
@@ -80,7 +80,7 @@ All is decided in `crates/cobaltite-semantics/src/prototypes.rs`, before anythin
 
 - An argument whose own phrase is another one than that of the parameter takes nothing: it says how it is passed. That is a mismatch, which only `PROTOTYPE"WARNING"` and `"INFO"` let run.
 - An item of the same size and usage and another picture takes nothing: all of its bytes are passed (HRCDRHCDIR7K).
-- A convention of the prototype which is not supported is another one than that of the CALL: UCA037. Accepted, the CALL is refused as not supported, as beside a call prototype, since it would take it.
+- A convention of the prototype which is not supported is another one than that of the CALL: UCA037. Accepted, the CALL is refused as not supported, as beside a call prototype, since it would take it. Its text ends otherwise, as the CALL cannot name it and IS EXTERNAL does not help: `it is not supported: take its mnemonic name out of the Procedure Division header of the prototype, if P1 has the standard convention`.
 
 With `PROTOTYPE"STRICT"` the arguments take nothing, so each of them which would is a mismatch (UCA030), as with a call prototype. That a CALL names no convention is no mismatch there: `convention` asks it of a call prototype alone, whose page it is.
 
@@ -142,15 +142,17 @@ UCA030, UCA032 and UCA034 say "call prototype" in `what`: it becomes "call proto
 
 ## Which programs stop, and which run
 
+Whatever does not fit, and whatever would be taken, is refused before anything runs, whether the CALL is reached or not (CALLS-2008). The kinds in the table are examples.
+
 | Program | Before | After |
 | --- | --- | --- |
 | The program in another file, the CALL fits | UCA037 | runs |
 | The program in another file, the CALL does not fit, UCA037 accepted | ran, or ended at the CALL | UCA030 |
-| The program in the same source, the CALL does not fit: too many arguments; too few, where the program does not use the missing one; no RETURNING or a short item | ran for the first two, ended at the CALL for the others | UCA030, before anything runs; accepted, it does what it did |
+| The program in the same source, the CALL does not fit: too many arguments; too few, where the program does not use the missing one; no RETURNING or a short item; another phrase, as BY CONTENT for a parameter BY VALUE | ran for the first two, ended at the CALL for the others; each ran where the CALL was not reached | UCA030, before anything runs; accepted, it does what it did |
 | The program in the same source, a parameter of a class which the rules do not name, as PIC A(4), and an argument described otherwise, as PIC X(4) | ran | UCA034; accepted, it does what it did |
-| The program in the same source, a numeric parameter and an argument described otherwise: a group, PIC X(4), PIC 9(9) for PIC S9(9); or a number for PIC X(4) | ran | UCA030 with COBCH1059; accepted, it does what it did |
+| The program in the same source, a numeric parameter and an argument described otherwise: a group, PIC X(4), PIC 9(9) for PIC S9(9); or a number for PIC X(4), or a pointer for PIC X(10) (CALLS-2009) | ran | UCA030 with COBCH1059; accepted, it does what it did |
 | The program in the same source, and the program prototype has DELIMITED, ANY or REPEATED | ran, as without the phrase | UCA037. A CALL which fits the prototype without the phrase does what it did once the phrase is out. For ANY with an argument of another class, and for REPEATED with more or fewer arguments, that is UCA030: with `IS EXTERNAL`, or accepted, it does what it did. DELIMITED puts x"00" behind the copy with `IS EXTERNAL` or accepted |
-| The program in the same source, the CALL takes something else, as BY VALUE for an item | ended at the CALL: `NUM is passed BY REFERENCE or BY CONTENT, but P1 has the parameter V BY VALUE` | UCA037, before anything runs |
+| The program in the same source, the CALL takes something else, as BY VALUE for an item | ended at the CALL: `NUM is passed BY REFERENCE or BY CONTENT, but P1 has the parameter V BY VALUE`; ran where the CALL was not reached | UCA037, before anything runs |
 | The program in the same source, a numeric literal for a number BY REFERENCE; an argument whose length only the run knows; OPTIONAL in the header; PROTOTYPE"WARNING" or "INFO" and a CALL which does not fit | ran | runs, and `check` and `lint` tell it (CAL002) |
 | `IS EXTERNAL` and `IS PROTOTYPE` of one name which differ | ran by `IS EXTERNAL` | the same; what does not fit the program prototype is told |
 | `CALL "P9"` of `P9 AS "P1"` | UCA037 | a CALL without a prototype |
