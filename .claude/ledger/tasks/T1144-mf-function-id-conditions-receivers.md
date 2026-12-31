@@ -5,7 +5,7 @@ short: MF 自定义函数：条件与接收方下标
 state: running
 priority: high
 size: S
-estimate_h: 4
+estimate_h: 10
 owner: runtime-engineer
 worktree: /home/demo/Workspaces/koopa-rs-t1144
 branch: t1144
@@ -45,3 +45,4 @@ Study: see studies/T1144.md (full study, 108 lines). Summary:
 - Worktree 1b73754d4 is behind origin/main 7422a14af (batch 305 changed files T1144 touches); re-cut before design.
 
 ## Notes for others
+- 2026-12-31 13:00 pm: study PM decisions: slices 1,2,5,6 now (~6 h) + 287; slices 3 (points) and 4 (coverage 248) deferred (3 needs browser search/ruling; 4 separate task); row 293 waits T1200 items 2,8; T1144 before T1047; estimate 4 -> 10 h.

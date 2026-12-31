@@ -33,4 +33,4 @@ Loop 0 study submitted (studies/T1152.md): HRLHLHPDF905 format 2 (CALL "text-nam
 
 ## Notes for others
 - For the PM: send manual-researcher first (browser, en/ja/zh) for spaces in literals, buffer end/length, comments/continuations, case; register row ids (STR 289+); create a task for the format-1 fallback (EXEC SQL/CICS/DLI without directive); decide D1-D6.
-
+- 2026-12-31 13:00 pm: study PM decisions: full search (manual-researcher) first; space-collapse candidate pending search; buffer = compressed text, fix Java constant-shorter argument; MF only; format-1 fallback a later task; rows STR 289-330 registered; estimate 3 h (+1-2 if a registered point is needed).

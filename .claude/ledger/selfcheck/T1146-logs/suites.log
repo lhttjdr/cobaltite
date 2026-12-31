@@ -4,3 +4,4 @@ local run rules: 27 binaries, 426 passed, 0 failed, 0 ignored
 precheck text step against 4b88f8613: ok
 precheck of 9b1dec5a7 against 4b88f8613: commit ok, text ok, check ok, clippy ok, rules ok (46 passed, 7 binaries), results ok, tests ok (766 s)
 precheck of b5ad29a49 against 9b1dec5a7: commit ok, text ok, check ok, clippy ok, rules ok (46 passed, 7 binaries), tests ok (95 s)
+precheck of 05411d8c2 against b5ad29a49: commit ok, text ok, check ok, clippy ok, rules ok (46 passed, 7 binaries), results ok, tests ok (797 s)

@@ -1,20 +1,7 @@
-# T1146 slice 1a return 1 tests of commit 9b1dec5a7 and DAT-151 fix b5ad29a49, pool runs (i-0b8/i-0508) and precheck.
-# cargo test --locked -p cobaltite-cli --test arithmetic_cases -- --nocapture external_float_refusals
-test external_float_refusals ... ok
-test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 20 filtered out; finished in 20.61s
-# cargo test --locked -p cobaltite-cli --test arithmetic_cases -- --nocapture floating
-test floating_moves ... ok
-test the_guide_on_floating_moves_hrlhlhpdfa02 ... ok
-test the_guide_on_external_floating ... ok
-test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 18 filtered out; finished in 33.14s
-# cargo test --locked -p cobaltite-cli --test arithmetic_cases -- --nocapture check_and_graph_external_float_slice1a
-test check_and_graph_external_float_slice1a ... ok
-test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 20 filtered out; finished in 0.94s
-# cargo test --locked -p cobaltite-cli --test data_cases -- --nocapture --exact rows_and_programs && --exact data_cases (on b5ad29a49)
-test rows_and_programs ... ok
-test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 39 filtered out; finished in 0.02s
-test data_cases ... ok
-test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 39 filtered out; finished in 120.38s
-# Precheck of 9b1dec5a7 against 4b88f8613 (766 s, pool i-0508): commit ok, text ok, check ok, clippy ok, rules ok, results ok, tests ok.
-# rules: 46 passed, 0 failed, 0 ignored (7 binaries). results: 52439 programs, 1441 changed, no new Changed-results line.
-# Precheck of b5ad29a49 against 9b1dec5a7 (95 s, pool i-0b8): commit ok, text ok, check ok, clippy ok, rules ok, tests ok.
+# T1146 slice 1a tests of the handed commit 05411d8c2 (return 2 fixes), pool runs and precheck.
+# Pool float run (worktree before commit, same code): external_float_refusals 77 cases ok, floating_moves ok, the_guide_on_floating_moves_hrlhlhpdfa02 ok, the_guide_on_external_floating ok.
+# check_and_graph_external_float_slice1a ok (pool, 1.97 s; includes IBM/GC comma checks and plain check text).
+# Precheck of 05411d8c2 against b5ad29a49 (797 s, pool i-0b8): commit ok, text ok, check ok, clippy ok, rules ok, results ok, tests ok.
+# cargo test -p cobaltite-cli --test arithmetic_cases: 21 passed, 0 failed, 0 ignored (1 binaries)
+# cargo test -p cobaltite-rules --test dialect_questions --test docs_contents --test manual_pages --test unspecified --test old_names --test design_cases --test every_form: 46 passed, 0 failed, 0 ignored (7 binaries)
+# run results: 52446 programs, 49535 in the list, 1441 changed, 1 vary by the list; no new Changed-results line.

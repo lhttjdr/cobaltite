@@ -258,3 +258,4 @@
 | CALLS | 1825 to 1845 | T1134 CHAIN extra rows |
 | LKP | 209 to 222 | T1139 S1 new rows |
 | CALLS | 1846 to 1869 | T1134 CHAIN rows (design review and code review) |
+| STR | 289 to 330 | T1152 EXEC text name |

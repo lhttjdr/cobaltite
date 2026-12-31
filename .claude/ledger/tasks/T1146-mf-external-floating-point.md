@@ -2,7 +2,7 @@
 id: T1146
 title: Micro Focus: external floating-point items (valid, refused today)
 short: MF：外部浮点数据
-state: running
+state: review
 priority: high
 size: S
 estimate_h: 6
@@ -30,7 +30,7 @@ claims:
   - docs/zh/dialects/compatibility
   - docs/ja/dialects/compatibility
   - design
-actual_min: 318
+actual_min: 340
 progress: 100
 updated: 2026-12-31 12:41
 ---
@@ -40,10 +40,10 @@ updated: 2026-12-31 12:41
 Cause E of studies/T1108.md (DAT-152, 153).
 
 ## Where it stands
-- Committed: b5ad29a49 on t1146 (parent 9b1dec5a7; base 4b88f8613): slice 1a code, tests, docs, design; return 1 fixes compile refusals, DECIMAL-POINT IS COMMA, Java overflow/plain labels, MFL-051 row correction, guide/compatibility/design updates; DAT-151 graph mark yes with item A=10.
+- Committed: 05411d8c2 on t1146 (parent b5ad29a49; base 4b88f8613): slice 1a code, tests, docs, design; return 1 fixes and return 2 fixes (comma_point gated on Micro Focus surroundings so IBM/GC keep has-picture; semantics/types.rs integer() reverted so plain check keeps "A is floating point, but has to be an integer"; START WITH SIZE keeps C05 refusal in design; guide/compatibility MF qualifier; IBM XEF-076 and GC XEF-077 cases; check test).
 - Uncommitted: none (worktree clean).
-- Done tests: external_float_refusals 75/75, floating_moves, both guide tests, check/lint/graph test, DAT-151 rows_and_programs and data_cases green on the code; precheck of 9b1dec5a7 against 4b88f8613 ok (766 s) and of b5ad29a49 against 9b1dec5a7 ok (95 s); local docs 5+3+3 and rules green.
-- Next: gate code submit (resubmission after return 1).
+- Done tests: precheck of 05411d8c2 against b5ad29a49 ok (797 s: commit/text/check/clippy/rules 46/results 52446 programs no new Changed-results/tests 345 s including arithmetic_cases 21, lib 24+10+294+45); earlier prechecks 9b1dec5a7 vs 4b88f8613 766 s and b5ad29a49 vs 9b1dec5a7 95 s; local docs 5+3+3 green; logs renewed; proof whole with cause line.
+- Next: gate code resubmit (return 2 fixes).
 - Blocked: none.
 
 ## Log
@@ -75,7 +75,7 @@ Cause E of studies/T1108.md (DAT-152, 153).
 
 ## Time
 - 2026-12-31 08:36 → 11:38 runtime-engineer (182 min)
-- 2026-12-31 11:38 → 12:37 runtime-engineer (59 min)
+- 2026-12-31 11:38 → 12:59 runtime-engineer (81 min)
 - 2026-12-31 08:05 → 08:22 internal-designer (17 min)
 - 2026-12-31 07:19 → 07:32 task-investigator (13 min)
 - 2026-12-31 07:33 → 07:45 feasibility-checker (12 min)
@@ -110,6 +110,14 @@ Commit 9b1dec5a7 on t1146 (base 4b88f8613) addresses the code review return and 
 Tests: pool external_float_refusals 75 cases green (20.61 s), floating_moves and the two guide tests 3 passed (33.14 s), check_and_graph_external_float_slice1a passed, rows_and_programs 1 passed and data_cases 1 passed (120.38 s) after b5ad29a49; local docs 5+3+3 and rules 426 passed; precheck of 9b1dec5a7 against 4b88f8613 ok (766 s: rules 46/results 52439 programs no new Changed-results/tests lib 24+10+294+45) and of b5ad29a49 against 9b1dec5a7 ok (95 s); logs renewed.
 Affected: programs using an external floating-point item in PERFORM n TIMES, GO TO ... DEPENDING ON, SET UP BY, WRITE/SEND ADVANCING, pointer UP BY, ALLOCATE size or LINAGE now stop at compile with the old `not supported: A has the picture ...` (guide section and compatibility tables); programs with DECIMAL-POINT IS COMMA and an external floating-point item with an actual point now stop at compile with `not yet: A is an external floating-point item with an actual decimal point, and the program has DECIMAL-POINT IS COMMA: no page tells whether its point byte is a comma (HRLHLHPDF40G)` (assumed point runs); Java external-to-COMP-1 overflow now stops with the run message instead of Infinity; refusal labels of COMP-1/2 values use plain decimal.
 Open: slice 1b (INSPECT/SORT/MERGE keys/ItemKind) and slice 2 numeric use remain later tasks; formal picture in a call prototype has no program (claim removed from MFL-054/design).
+
+## Result after code return 2 (commit 05411d8c2)
+- `lower.rs:3298` comma_point check is gated on `rules.surroundings == MicroFocus`; IBM and GnuCOBOL with DECIMAL-POINT IS COMMA and an actual-point picture now refuse with the old `not supported: A has the picture +9,9(3)E+99` (XEF-076 IBM, XEF-077 GC; check test checks IBM and GC too).
+- `crates/cobaltite-semantics/src/types.rs::integer()` reverted to the original message `A is floating point, but has to be an integer`; plain check keeps it (assertion in check_and_graph_external_float_slice1a on PERFORM A TIMES), while run/compile/java refuse through IR number_of/integer_of (XEF-062..069). Claim on types.rs removed; check/lint mapping unchanged (slice 1b).
+- Design lines 30, step 4 and the Refusals row no longer list START WITH SIZE under the has-picture refusal; files.rs:2167 keeps its existing HRLHLHPDFC05 not-elementary-integer refusal first. Design semantics section and audit row updated; guide/compatibility en/zh/ja say the comma-point refusal is Micro Focus only and IBM/GnuCOBOL keep their picture refusal.
+- Tests: check_and_graph_external_float_slice1a ok including the plain check text, IBM/GC comma checks; external_float_refusals 77 cases ok; floating_moves and guide tests ok; precheck of 05411d8c2 against b5ad29a49 ok (797 s): commit/text/check/clippy/rules 46/results 52446 programs no new Changed-results/tests 345 s (arithmetic_cases 21, lib ir 24, java 10, runtime 294, semantics 45); logs renewed; proof whole with cause line for the second return.
+Affected: unchanged from return 1; IBM and GnuCOBOL keep their old picture refusal with DECIMAL-POINT IS COMMA, and plain check keeps its old "is floating point, but has to be an integer" text for external float in integer contexts.
+Open: slice 1b and slice 2 as before; formal call prototype has no program.
 
 ## Notes for others
 - Design defect found during coding: `design/cases/mf-move-floating.tsv` MFL-051 expects `MOVE A(2:3)` (A bytes ` 1.250E 02`, refmod text `1.2`) to PIC 9(4) to give `0012` at status 0. Under HRLHLHPDFA02 an elementary alphanumeric MOVE to a number treats the characters as an unsigned numeric integer; `1.2` is not one, and existing NUM-220 pins the same MOVE of `1.5` as stopping with error 163 (both run/compiled and Java differ in wording). The program in floating_moves.txt shows `[ 1.250E 02]`, `1.2` and then stops with error 163; row expected text needs a design correction (or a different receiver; no page gives 0012).
