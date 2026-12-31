@@ -1,7 +1,7 @@
 reader	P1 who reads `checked`: only storage_checked (git grep "storage_checked\|storage_unknown\|storage-unchecked" over crates, apps, design, docs): the callers are main.rs:621, rules.rs:124, project lib.rs:939, ways.rs:674, options/dump.rs:391. All in the table "Who asks" of the page	../../../koopa-rs-t1402/crates/cobaltite-rules/src/lib.rs:764
 reader	P6 who shows the refusal: main.rs:1635 to 1649, run.rs:123, 140, 192, reading.rs:241, backend lib.rs:291, 360, 785, lsp analysis.rs:90, graph lib.rs:247, 412. Their tests refuse at 3.0, which stays refused	../../../koopa-rs-t1402/crates/cobaltite-graph/src/lib.rs:412
 reader	ir, interp, llvm, java and lint do not ask: no hit of the same search in their crates; they get the rules of who called them	../../../koopa-rs-t1402/apps/cobaltite-cli/src/main.rs:621
-valid	P4 kinds, linkp, initodo, procptr at 8.0, 9.0, 9.0-PU3, 10.0, LEVEL-22, LEVEL-23 with the entries and without --rules: the same as with --rules MF in run, compiled, Java, layout and check	selfcheck/T1402-logs/rule-against-rows.log
+valid	P4 kinds (Java refuses its PIC N, so DAT-979 has X(4): today-m.log of --rules MF, and Java by hand, today-kinds-java.log), linkp, initodo, procptr at 8.0, 9.0, 9.0-PU3, 10.0, LEVEL-22, LEVEL-23 with the entries and without --rules: the same as with --rules MF in run, compiled, Java, layout and check	selfcheck/T1402-logs/rule-against-rows.log
 valid	P9 359 programs of the tests at these releases in the three ways with the entries: one difference has no line, compiled_as_native_code#d11dbe0c, $IF __native in Java; not_yet.tsv and messages.tsv need nothing	selfcheck/T1402-logs/rule-against-rows.log
 valid	31,830 programs at 8.0 to 12.0 with run, 2,044 in three ways: no other result (study)	studies/T1401.md
 refusal	P5 3.0 to 7.0 and LEVEL-19 to 21: words and list in the order of releases/MF.toml; the remedy --rules MF was tried at 7.0 and LEVEL-21	selfcheck/T1402-logs/rule-against-rows.log
@@ -14,6 +14,7 @@ claim	today the rows with --rules MF give the results of the rows	selfcheck/T140
 claim	P8 analyze --base: both units in changed, deleted by unit, new id show(G5)	selfcheck/T1402-logs/rule-against-rows.log
 claim	P8 the key of a unit has the hash of the executable, so an index of another Cobaltite is written anew	../../../koopa-rs-t1402/docs/ai/graph-export/units.md:37
 claim	P9 a program which was left out is new in results.tsv and not changed: `changed` returns nothing for a key which is not in the list	../../../koopa-rs-t1402/apps/cobaltite-cli/tests/three_ways/results.rs:52
+valid	P3 with the entries: guide_strict, rules, user_rules, conditions, copybooks, guide_directives, user_function_cases and detect are green, help is red as told	selfcheck/T1402-logs/rule-against-rows.log
 claim	P3 the hashes change in one line, mf (none) storage_checked()	selfcheck/T1402-logs/rule-against-rows.log
 when	without --rules or rules; Micro Focus alone; IBM and Fujitsu keep their lists: RAD-076	../../../koopa-rs-t1402/design/cases/rules-as-data.tsv
 when	LEVEL-22 is VC-9.0 and LEVEL-23 VC-10.0 by stands-for; an entry at a level is an error of the file (releases.rs:205)	../../../koopa-rs-t1402/crates/cobaltite-rules/releases/MF.toml:405

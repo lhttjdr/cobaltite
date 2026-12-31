@@ -1,0 +1,76 @@
+# T1340: words for the guide and the places in the code
+
+## docs/using/other-results.md: a line in the table of the page, and a part of its own behind "Undefined bytes after SORT, ..."
+
+Anchor `local-storage-without-a-value`. Line of the table (en; zh and ja alike from the first paragraph): `| Micro Focus: a program with a LOCAL-STORAGE SECTION which [uses an item before it has a value](#local-storage-without-a-value) | The program went on without a word | The same result, and a warning |`
+
+### en
+
+**LOCAL-STORAGE without a value.** An item of the `LOCAL-STORAGE SECTION` without a `VALUE` is undefined each time the program is called, until a statement stores something there (HRLHLHCPRO01U052, HRLHLHPDF306). A program of Micro Focus which uses such bytes goes on, with the output and the exit status it had, and `run` and a compiled program tell it at the end of the messages.
+
+Who is affected: each program of Micro Focus with this section, compiled or with `run`, which uses an item, or a group with one byte, which has no value yet. For example a counter which is only added to, a switch which is tested before it is set, or a print line with a `FILLER`. Java does not tell it yet. Functions of the user and methods are not looked at.
+
+This program shows `[     TOTAL]` and `+08225`, with `cobaltite run --dialect MF TOTALS.cbl`: (program `T1340-logs/TOTALS.cbl`)
+
+It tells this for `LINE-OUT`, whose `FILLER` nothing sets, and for `COUNTER`:
+
+`warning: COUNTER is used, with bytes of the LOCAL-STORAGE SECTION which have no value: no VALUE clause gives them one, and no statement has stored one since the program was called, so they are undefined (HRLHLHCPRO01U052, HRLHLHPDF306; docs/using/other-results.md)`
+
+What to do, any of these:
+
+- Give the item a `VALUE`: `05 FILLER PIC X(5) VALUE SPACES.` and `01 COUNTER PIC S9(4) COMP-5 VALUE 0.` The program then shows `+00001`.
+- Store into it first. `INITIALIZE LINE-OUT` leaves the `FILLER` as it was; `INITIALIZE LINE-OUT WITH FILLER` and `MOVE SPACES TO LINE-OUT` do not.
+
+What else to know:
+
+- The directive `DEFAULTBYTE` does not apply to the section by its page. The bytes which Cobaltite has there are still those of `DEFAULTBYTE`; no program can count on them.
+- The warning is told once for the same bytes in each call of the program, and the number behind it says how often.
+- Passing the item `BY REFERENCE` is no use, and after that nothing is told of it. A program which reads its parameter is not told either. `BY CONTENT` and `BY VALUE` are uses.
+- Not looked at: a `GLOBAL` record, and one whose address the program takes.
+- A `DISPLAY` or `COMP-3` number stops the run at a calculation as before, with the error 163.
+- Compiled programs with the section take up to 3 % more instructions, more where a short program is called very often (`T1340-logs/speed.log`). Items which the first statements of the program set cost nothing.
+
+### zh
+
+**没有值的 LOCAL-STORAGE。** `LOCAL-STORAGE SECTION` 中没有 `VALUE` 的项，在程序每次被调用时内容未定义，直到有语句存入内容为止（HRLHLHCPRO01U052、HRLHLHPDF306）。使用这种字节的 Micro Focus 程序会继续运行，输出和退出状态与原来相同；`run` 和编译后的程序会在消息末尾给出警告。
+
+受影响的是：带有这个节、编译后运行或用 `run` 运行，并且使用了还没有值的项（或含有一个这种字节的组）的每个 Micro Focus 程序。例如只做加法而从未赋值的计数器、设置之前就被检查的开关、带有 `FILLER` 的打印行。Java 目前还不给出警告。用户函数和方法不检查。
+
+处理方法，任选其一：给该项加上 `VALUE`；或先存入内容。`INITIALIZE LINE-OUT` 不改变 `FILLER`；`INITIALIZE LINE-OUT WITH FILLER` 和 `MOVE SPACES TO LINE-OUT` 会改变。
+
+其他说明：
+
+- 按其页面，指令 `DEFAULTBYTE` 不适用于这个节。Cobaltite 在那里放的仍是 `DEFAULTBYTE` 的字节；程序不能依赖它们。
+- 在程序的每次调用中，同样的字节只警告一次，后面的数字表示次数。
+- `BY REFERENCE` 传递该项不算使用，之后也不再警告。读取参数的程序也没有警告。`BY CONTENT` 和 `BY VALUE` 算使用。
+- 不检查：`GLOBAL` 记录，以及程序取了地址的记录。
+- `DISPLAY` 或 `COMP-3` 数字在计算时仍像以前一样以错误 163 停止。
+- 带有这个节的编译程序最多多执行约 3 % 的指令，很短的程序被频繁调用时更多。程序最初的语句所赋值的项没有开销。
+
+### ja
+
+**値のない LOCAL-STORAGE。** `LOCAL-STORAGE SECTION` の `VALUE` のない項目は、プログラムが呼ばれるたびに、文が何かを入れるまで不定です（HRLHLHCPRO01U052、HRLHLHPDF306）。そのようなバイトを使う Micro Focus のプログラムは、これまでと同じ出力と終了状態で続きます。`run` とコンパイルしたプログラムは、メッセージの最後に警告を出します。
+
+影響を受けるのは、この節があり、コンパイルして、または `run` で動かし、まだ値のない項目（またはそのようなバイトを一つでも含む集団）を使う、すべての Micro Focus のプログラムです。例えば、加算だけされるカウンター、設定の前に調べられるスイッチ、`FILLER` のある印刷行です。Java はまだ警告しません。ユーザー関数とメソッドは調べません。
+
+対処は次のどれかです：項目に `VALUE` を付ける。または先に値を入れる。`INITIALIZE LINE-OUT` は `FILLER` を変えません。`INITIALIZE LINE-OUT WITH FILLER` と `MOVE SPACES TO LINE-OUT` は変えます。
+
+ほかに知っておくこと：
+
+- 指令 `DEFAULTBYTE` は、そのページによればこの節には適用されません。Cobaltite がそこに置くのは今も `DEFAULTBYTE` のバイトですが、プログラムはそれに頼れません。
+- 同じバイトの警告は、プログラムの呼び出しごとに一度だけで、後ろの数が回数を示します。
+- 項目を `BY REFERENCE` で渡すことは使用ではなく、その後は警告しません。パラメーターを読むプログラムも警告されません。`BY CONTENT` と `BY VALUE` は使用です。
+- 調べないもの：`GLOBAL` のレコードと、プログラムがアドレスを取るレコード。
+- `DISPLAY` と `COMP-3` の数は、計算でこれまでどおりエラー 163 で止まります。
+- この節のあるコンパイル済みプログラムは、命令が最大で約 3 % 増えます。とても短いプログラムが頻繁に呼ばれるときはもっと増えます。プログラムの最初の文が値を入れる項目には費用がかかりません。
+
+## Other places
+
+| Where | What |
+| --- | --- |
+| `docs/using/json.md:252` (en, zh, ja), `crates/cobaltite-semantics/src/ids.rs`, `RUN_UNDEFINED_BYTES` | "..., or of `LOCAL-STORAGE` which has no value in this call" |
+| `docs/evidence/README.md` | nothing: the pages settle that the bytes are undefined, and nothing is refused |
+| `design/unknown-contents.md`, table of the kinds and "Data and states" | one line each, with the link to `mf-local-storage.md` (in this commit) |
+| `docs/dialects/compatibility/execution.md`, the line of `LOCAL-STORAGE` | link to the part of the guide |
+| `apps/cobaltite-cli/tests/three_ways/differences.tsv` | `java errors` for each program which is told now: "not yet in Java: LOCAL-STORAGE without a value is not told" |
+| commit message | `Changed-results:` for the programs which `results_of_run` names (`T1340-logs/results.log`) |

@@ -1,33 +1,18 @@
-pool-run: waiting, place 1: 2 machines full, 1 machine held for b310, 1 machine starting, 1 machine with a full disk
-pool-run: took i-02bb2d3df670dd040: emptiest of 1: load 92 of 96, 4 runs
+pool-run: took i-05d8e7c61401a68db: emptiest of 2: load 59 of 96, 1 runs
 pool-run: b309des starts from the build of none
    Compiling cobaltite-cli v0.1.0 (/home/ubuntu/t/w310/apps/cobaltite-cli)
-    Finished `dev` profile [optimized] target(s) in 28.78s
-warning: `cobaltite-java` (lib) generated 1 warning (run `cargo fix --lib -p cobaltite-java` to apply 1 suggestion)
-    Finished `dev` profile [optimized] target(s) in 1m 57s
-total 172576
-drwxr-xr-x   2 ubuntu ubuntu      4096 Dec 31 23:23 .
-drwxrwxrwt 262 root   root       36864 Dec 31 23:23 ..
--rwxr-xr-x   1 ubuntu ubuntu  72875128 Dec 31 23:23 cobaltite
--rw-r-----   1 ubuntu ubuntu 104006490 Dec 31 23:23 libcobaltite_native.a
+    Finished `dev` profile [optimized] target(s) in 12.22s
+   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/t/w311/apps/cobaltite-cli)
+    Finished `dev` profile [optimized] target(s) in 14.27s
+total 172564
+drwxr-xr-x   2 ubuntu ubuntu      4096 Dec 31 23:29 .
+drwxrwxrwt 104 root   root       24576 Dec 31 23:29 ..
+-rwxr-xr-x   1 ubuntu ubuntu  72875128 Dec 31 23:29 cobaltite
+-rw-r-----   1 ubuntu ubuntu 104006490 Dec 31 23:29 libcobaltite_native.a
 6445da55d Join delivery 309 at 02df8d5eb8, with main, into delivery 310
-total 173332
-drwxr-xr-x   2 ubuntu ubuntu      4096 Dec 31 23:23 .
-drwxrwxrwt 263 root   root       36864 Dec 31 23:23 ..
--rwxr-xr-x   1 ubuntu ubuntu  73282176 Dec 31 23:23 cobaltite
--rw-r-----   1 ubuntu ubuntu 104374134 Dec 31 23:23 libcobaltite_native.a
+total 173320
+drwxr-xr-x   2 ubuntu ubuntu      4096 Dec 31 23:29 .
+drwxrwxrwt 105 root   root       24576 Dec 31 23:29 ..
+-rwxr-xr-x   1 ubuntu ubuntu  73282176 Dec 31 23:29 cobaltite
+-rw-r-----   1 ubuntu ubuntu 104374134 Dec 31 23:29 libcobaltite_native.a
 f5ddf0bfe Trial tree: a bracket of file_cases.rs
-check big.cbl: NOT MEASURED (1, '') (1, '')
-analyze big.cbl: NOT MEASURED (1, '') (1, '')
-run PLAIN: NOT MEASURED (1, '') (1, '')
-compiled PLAIN: NOT MEASURED (1, '') (1, '')
-run NEW: NOT MEASURED (1, '') (1, '')
-compiled NEW: NOT MEASURED (1, '') (1, '')
-run SHORTS: NOT MEASURED (1, '') (1, '')
-compiled SHORTS: NOT MEASURED (1, '') (1, '')
-run FUNCS: NOT MEASURED (1, '') (1, '')
-compiled FUNCS: NOT MEASURED (1, '') (1, '')
-COUNTS: 10 to be looked at
-== counts 1
-== speed 1
-pool-run: sccache: Compile requests 300 Cache hits 189 Cache misses 35 Non-cacheable calls 66 

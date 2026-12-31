@@ -5,7 +5,7 @@ import os, re, shutil, subprocess, sys, tempfile
 V = {"310": os.path.abspath(sys.argv[1]), "311": os.path.abspath(sys.argv[2])}; ONLY = sys.argv[3:]; D = tempfile.mkdtemp(prefix="count311-")
 VG = os.path.expanduser("~/vg/usr/bin/valgrind"); VG = VG if os.access(VG, os.X_OK) else shutil.which("valgrind"); CLANG = shutil.which("clang")
 if not VG: sys.exit("no valgrind on this machine: nothing was measured")
-os.environ.setdefault("VALGRIND_LIB", os.path.expanduser("~/vg/usr/libexec/valgrind"))
+if "/vg/" in VG: os.environ["VALGRIND_LIB"] = os.path.expanduser("~/vg/usr/libexec/valgrind")  # only for that one: the one of the system has its own
 b = "".join(f"           MOVE {i%10} TO N{i%500}\n           IF N{i%500} = {i%7} ADD 1 TO N{(i+1)%500} END-IF\n           DISPLAY \"LINE {i}\" N{i%500}.\n" for i in range(2500))
 w = "".join(f"       01 N{i} PIC 9.\n" for i in range(500))
 open(D + "/big.cbl", "w").write("       PROGRAM-ID. BIG.\n       DATA DIVISION.\n       WORKING-STORAGE SECTION.\n" + w + "       PROCEDURE DIVISION.\n" + b + "           STOP RUN.\n")

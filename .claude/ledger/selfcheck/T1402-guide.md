@@ -34,6 +34,8 @@ Nothing for LEVEL-22 and LEVEL-23 (an entry there is an error of the file: "L st
 | GRF-175 | `apps/cobaltite-cli/tests/graph.rs`, new: `known_storage_rules_give_the_units_new_ids` | the project of the test above with MF:VC-7.0, `analyze`; then `dialect = "MF:VC-9.0"`, `analyze --base`; it reads changes.json, delete.jsonl and the upsert |
 | DAT-979 to 981 | `apps/cobaltite-cli/tests/data_cases.rs::data_cases`, programs in `data_cases.txt` | DAT-979a, b, c and 980a, b, c: `--- options --dialect MF:VC-8.0`, `9.0`, `10.0`; DAT-981a at 2.3-U2, b, c, d at the three. No `--rules`. `run yes compiled yes java yes check yes graph yes`, `--- items` with the lengths of the row |
 
+In DAT-979 the record is that of `kinds.cbl` in the scratch folder, where `J` is X(4): Java refuses PIC N. N(2) is in RAD-085 (`procptr2.cbl`).
+
 The programs are in the scratch folder `~/.cobaltite/scratch-moved/T1402-design/m/`: `kinds`, `linkp`, `initodo`, `procptr`, `usagesize`, `later`.
 
 `three_ways` (RAD-088): 359 programs of the tests at 8.0, 9.0, 10.0, LEVEL-22 and LEVEL-23, which were left out, are compared from now on. With the entries one of them needs a line in `apps/cobaltite-cli/tests/three_ways/differences.tsv`, behind that of the same program at `MF`; without it the full test of the batch is red:
