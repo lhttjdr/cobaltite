@@ -1,9 +1,9 @@
 # T1391 design, design/calls.md "A parameter which a longer record redefines", branch t1391 on 57e68d966d. Programs: selfcheck/T1391-logs (binary of 2026-12-31, before T1369)
-reader	who takes chain_parameter_size: interp lib.rs:1379, ir chains.rs:148, llvm emit.rs:742, 1019, 4096 (git grep chain_parameter_size): all change with the one function; meta parameter_sizes of native programs.rs:898 asks only whether it is there	crates/cobaltite-ir/src/lib.rs
+reader	who takes chain_parameter_size: interp lib.rs:1379 and llvm emit.rs:4096 change to the size of Value; ir chains.rs:148 and native programs.rs:898 ask only whether it is known; llvm emit.rs:742 and 1019 for the room of the globals: unchanged	crates/cobaltite-ir/src/lib.rs
 reader	who takes parameter_sizes besides: undefined.rs:563 (reach_behind, for a CALL): needs the longest record, unchanged	crates/cobaltite-ir/src/undefined.rs
 reader	every other writer of a parameter: the table of the section; tried: [[parameters]], CALL by reference, content and value, ENTRY, user function; read: parm, COMMAND-LINE-LINKAGE, PCB, COMMAREA (interp described.rs, cics.rs), converted_argument (ir prototypes.rs:171)	selfcheck/T1391-logs/places.txt, selfcheck/T1391-logs/others.txt
 valid	a parameter without a longer record, a shorter one over it, DEPENDING ON, WORKING-STORAGE: as today (probe.txt, others.txt)	selfcheck/T1391-logs/probe.txt, selfcheck/T1391-logs/others.txt
-valid	programs which run today and would stop: Q used beyond P where P holds characters: told in the guide, with the remedy	selfcheck/T1391-logs/others.txt
+valid	P1: programs which run today and stop: the rule, for every kind of P, with examples of a number and of characters; the remedy of each tried (p1-rem, rem-swap); P redefining Q is none for a number (p1-rem-swap: 000)	selfcheck/T1391-logs/points.txt, selfcheck/T1391-logs/others.txt
 refusal	none is new: the words and the place are those of an argument which is too short (runtime statements.rs:597); page HRLHLHDPF602 "unpredictable results can occur"; remedy: name the longer record in the header, tried (rem-swap, rem-long)	selfcheck/T1391-logs/others.txt
 claim	7 of 19 wrong, 5 internal errors, 2 right by chance, 5 right in P	selfcheck/T1391-logs/probe.txt
 claim	[[parameters]] and CALL stop at Q in the three ways with these words	selfcheck/T1391-logs/places.txt
@@ -11,3 +11,10 @@ when	Micro Focus alone has CHAIN; the words for CALL and the first program are o
 told	calls.md (two tables), other-results.md, en, zh, ja, with the code; design/calls.md "Data and states" changed now	docs/using/calls.md
 control	size of the item replaced by parameter_sizes: CALLS-2049 red; None no longer kept: CALLS-1859 red	design/cases/calls.tsv
 question	two errors in one statement and the second parameter: CALLS-2051; an item passed on: CALLS-2053; the remedy with a longer operand: CALLS-2054	design/cases/calls.tsv
+valid	P2: an operand as long as Q goes on (p2-x, p2-grp): the storage is as long as what was passed where characters are copied; CALLS-2060, 2061. Where the MOVE makes another value nothing tells what is behind P: ours, CALLS-2062	selfcheck/T1391-logs/points.txt
+reader	P3: INVOKE has its line in the table; no row, as it is the storage of the argument like CALLS-2058	design/calls.md
+refusal	P4: None stays None: CALLS-1859 (UNBOUNDED), CALLS-2064 (01 OCCURS, SET ADDRESS; both refused today in these words)	selfcheck/T1391-logs/points.txt
+control	P5: each use asks range, also writes: MOVE CALLS-2050, STRING, INITIALIZE, INSPECT CALLS-2063; tried on the first program with two parameters, whose storages lie side by side too (p5d)	selfcheck/T1391-logs/points.txt
+told	P6: the guide has the rule, the message and both remedies; the code adds a test which runs them from the pages	docs/using/calls.md
+when	P7: Java refuses CHAIN; CALLS-2057 is not touched: described.rs of the interpreter and of native, Java and given.rs do not change	selfcheck/T1391-logs/places.txt
+question	cases.md, Common, line 3: who stops is told as a rule with examples, not as a list; a program which never comes to the use runs	design/calls.md

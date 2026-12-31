@@ -28,15 +28,15 @@ told	docs searched for "in one statement", "beside", "Two references", "Not told
 told	design: the slice table, Neighbours, sent operand, receiver, row 269 corrected; rows 446 to 457 have their test and state	design/mf-user-functions.md, design/cases/mf-user-functions.tsv; design_cases green
 control	MUT=1: changes_nothing in is_reached	selfcheck/T1339-logs/controls.txt; rows 446, 447, 448
 control	MUT=2: only those which do more in one_in_each_unit	selfcheck/T1339-logs/controls.txt; rows 449
-control	MUT=3: two which do more in a left out subject and its object	selfcheck/T1339-logs/controls.txt; rows 451, 414
-control	MUT=4: another reference beside one which reads a link	selfcheck/T1339-logs/controls.txt; rows 453
+control	MUT=3: two which do more in a left out subject and its object	selfcheck/T1339-logs/controls.txt; rows 451, 414, 429
+control	MUT=4: another reference beside one which reads a link	selfcheck/T1339-logs/controls.txt; rows 431, 453, 454
 control	MUT=5: items only for a function which does more	selfcheck/T1339-logs/controls.txt; rows 453
-control	MUT=6: the walk for items	selfcheck/T1339-logs/controls.txt; rows 454
-control	MUT=7: the other one reads a link	selfcheck/T1339-logs/controls.txt; rows 453, 454
+control	MUT=6: the walk for items	selfcheck/T1339-logs/controls.txt; rows 358, 454
+control	MUT=7: the other one reads a link	selfcheck/T1339-logs/controls.txt; rows 432
 control	MUT=8: two which give one argument	selfcheck/T1339-logs/controls.txt; rows 453
 control	MUT=9: only if some reference leaves it out	selfcheck/T1339-logs/controls.txt; rows 453: 96 without a later PUREF (X)
 control	MUT=10: EVALUATE and an argument which may not be given	selfcheck/T1339-logs/controls.txt; rows 453
-control	MUT=11: no function has the directive	selfcheck/T1339-logs/controls.txt; rows equal by design: a shorter way only
+control	MUT=11: no function has the directive	selfcheck/T1339-logs/controls.txt; rows 454, and 344 to 369: without the directive nothing is asked
 control	MUT=12: a CALL reads a link	selfcheck/T1339-logs/controls.txt; rows 454
 control	MUT=13: references inside the function	selfcheck/T1339-logs/controls.txt; rows 454
 control	MUT=14: a receiver which is only stored into	selfcheck/T1339-logs/controls.txt; rows 454

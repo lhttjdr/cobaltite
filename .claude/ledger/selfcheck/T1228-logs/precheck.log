@@ -1,16 +1,16 @@
-pool-run: took i-0ef38328fb203593d: it ran there last, and it is at most half full: load 41 of 96, 0 runs
+pool-run: took i-03a1711c58be1ad10: it ran there last, and it is at most half full: load 12 of 96, 2 runs
 commit   ok        0 s
-text     ok        5 s
-check    ok       29 s
-clippy   ok       26 s
-rules    ok       18 s
+text     ok        3 s
+check    ok       26 s
+clippy   ok       27 s
+rules    ok       20 s
 results  ok      167 s
-tests    ok      536 s
+tests    ok      112 s
 
-precheck of 12b66aa70 against e7adb9f6d: ok (786 s)
+precheck of a695bba1b against c06ab1767: ok (357 s)
   commit ok, text ok, check ok, clippy ok, rules ok, results ok, tests ok
   cargo test -p cobaltite-rules --test dialect_questions --test docs_contents --test manual_pages --test unspecified --test old_names --test design_cases --test every_form: 46 passed, 0 failed, 0 ignored (7 binaries)
-  run results: 59711 programs, 59599 of them in the list, 7 changed, 1 vary by the list, in 148 s
+  run results: 59737 programs, 59599 of them in the list, 7 changed, 1 vary by the list, in 143 s
   run results: left out, EXEC SQL, CICS or DL/I, which needs a description of the input: 78 GC, 3 HITACHI, 1 HITACHI64, 3859 IBM, 9 ISO:1985, 1163 MF, 2 MF:LEVEL-18, 1 MF:VC-12.0, 3 MF:VC-2.1, 2 MF:VC-2.3-U1, 5 MF:VC-2.3-U2, 9 RM
   run results: left out, a dialect which is not known: 1 IBM:6.5, 7 MF:, 1 MF:2.4, 3 MF:COBOL-3.2 on Windows, 8 MF:LEVEL-, 3 MF:NE-3.1 on Windows, 28 MF:VC-2., 2 MF:VC-2.1, MF:VC-2.2, 1 MF:VC-2.3 --rules MF, 1 MF:VC-2.3-U2-HF07, 2 MF:VC-2.3-U2-HF07 is a patch which is not listed: it is taken as MF:VC-2.3-U2, the release before it., 1 MF:VC-4.0 --rules MF, 1 MF:VC-5.0 --rules MF
   run results: left out, a dialect without rules: 170 ISO, 325 ISO:2002, 74 ISO:2014, 16 ISO:2023
@@ -23,19 +23,25 @@ precheck of 12b66aa70 against e7adb9f6d: ok (786 s)
   run results: apps/cobaltite-cli/tests/java_names.rs::the_guide_on_names_of_classes: 1 gone, 1 new, 2 programs before and 2 now: other texts
   run results: 16 gone which are in no test of the tree of the list: generated ones, or the list is older than its commit
   run results: 6 lines on what is gone and new, by test, are in /home/ubuntu/t/tmp/run-results-by-test.txt
-  run gives another result, as told: 1 programs of crates/cobaltite-interp/tests/options.rs::ibm_rest_of_area_released (5e29308fb)
-  run gives another result, as told: 3 programs of crates/cobaltite-java/tests/files_and_calls.rs::undefined_passed_and_released (5e29308fb)
-  run gives another result, as told: 1 programs of apps/cobaltite-cli/tests/checks_cases.txt::CHK-152 (50afee04b)
-  run gives another result, as told: 1 programs of apps/cobaltite-cli/tests/checks_cases.txt::CHK-153 (50afee04b)
-  run gives another result, as told: 1 programs of apps/cobaltite-cli/tests/checks_cases.txt::CHK-154 (50afee04b)
-  cargo test -p cobaltite-cli --lib --test compile --test file_cases --test mq_mode: 133 passed, 0 failed, 0 ignored (4 binaries)
-  cargo test -p cobaltite-description --lib --test mq: 135 passed, 0 failed, 0 ignored (2 binaries)
-  cargo test -p cobaltite-interp --lib --test options: 43 passed, 0 failed, 0 ignored (2 binaries)
+  run gives another result, as told: 1 programs of crates/cobaltite-interp/tests/options.rs::ibm_rest_of_area_released (5e29308fb, before this branch)
+    crates/cobaltite-interp/tests/options.rs::ibm_rest_of_area_released (IBM)
+  run gives another result, as told: 3 programs of crates/cobaltite-java/tests/files_and_calls.rs::undefined_passed_and_released (5e29308fb, before this branch)
+    crates/cobaltite-java/tests/files_and_calls.rs::undefined_passed_and_released (IBM), 3 programs
+  run gives another result, as told: 1 programs of apps/cobaltite-cli/tests/checks_cases.txt::CHK-152 (50afee04b, before this branch)
+    apps/cobaltite-cli/tests/checks_cases.txt::CHK-152 (IBM)
+  run gives another result, as told: 1 programs of apps/cobaltite-cli/tests/checks_cases.txt::CHK-153 (50afee04b, before this branch)
+    apps/cobaltite-cli/tests/checks_cases.txt::CHK-153 (MF)
+  run gives another result, as told: 1 programs of apps/cobaltite-cli/tests/checks_cases.txt::CHK-154 (50afee04b, before this branch)
+    apps/cobaltite-cli/tests/checks_cases.txt::CHK-154 (IBM)
+  cargo test -p cobaltite-description --lib --test mq: 136 passed, 0 failed, 0 ignored (2 binaries)
+  cargo test -p cobaltite-interp --lib: 2 passed, 0 failed, 0 ignored (1 binaries)
   cargo test -p cobaltite-ir --lib: 27 passed, 0 failed, 0 ignored (1 binaries)
-  cargo test -p cobaltite-java --lib --test files_and_calls: 56 passed, 0 failed, 0 ignored (2 binaries)
-  cargo test -p cobaltite-llvm --lib: 2 passed, 0 failed, 0 ignored (1 binaries)
+  cargo test -p cobaltite-java --lib: 10 passed, 0 failed, 0 ignored (1 binaries)
   cargo test -p cobaltite-native --lib: 1 passed, 0 failed, 0 ignored (1 binaries)
-  cargo test -p cobaltite-runtime --lib: 306 passed, 0 failed, 0 ignored (1 binaries)
-  cargo test -p cobaltite-semantics --lib: 48 passed, 0 failed, 0 ignored (1 binaries)
-  cargo test -p cobaltite-java --test descriptions -- java_refuses_mq_q101640_: 1 passed, 0 failed, 0 ignored (1 binaries)
-pool-run: sccache: Compile requests 1002 Cache hits 446 Cache misses 15 Non-cacheable calls 530 
+  cargo test -p cobaltite-runtime --lib: 307 passed, 0 failed, 0 ignored (1 binaries)
+  cargo test -p cobaltite-cli --test file_cases -- rows_of_checks_have_their_programs: 1 passed, 0 failed, 0 ignored (1 binaries)
+  cargo test -p cobaltite-cli --test mq_mode -- rows_of_the_mqi_have_their_programs: 1 passed, 0 failed, 0 ignored (1 binaries)
+  cargo test -p cobaltite-cli --test file_cases -- file_cases: 1 passed, 0 failed, 0 ignored (1 binaries)
+  cargo test -p cobaltite-cli --test file_cases -- rows_of_checks_have_their_programs: 1 passed, 0 failed, 0 ignored (1 binaries)
+  cargo test -p cobaltite-cli --test mq_mode -- calls_ask_only_for_the_bytes_which_they_use_p339_p391_p444_p464_p689_p846_: 0 passed, 0 failed, 0 ignored (1 binaries)
+pool-run: sccache: Compile requests 999 Cache hits 451 Cache misses 11 Non-cacheable calls 527 

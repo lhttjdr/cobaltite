@@ -9,3 +9,9 @@ P4 `chain_parameter_size` stays `None` where it is today: OCCURS UNBOUNDED (CALL
 P5 In `run` the slots of two parameters lie one behind the other: is every use of Q beyond P asked for, not only DISPLAY (CALLS-2051)? One more with a write (MOVE, STRING or INITIALIZE of Q), after which R is unchanged.
 P6 The message of the stop is quoted in the guide with the remedy, and a test runs both (CALLS-2054 for characters, that of P1 for a number).
 P7 Java refuses CHAIN; CALLS-2057 stays unchanged in the three ways.
+
+Second reading (cf2238c69f, passed), for the coder:
+
+P8 The guide has the number row with an operand of 3 digits. Say there that it holds for a longer operand too, and run it: 9(5) with 12345 to P 9(3), Q 9(5) shows Q `00345` today, and `MOVE P TO N` (9(5)) shows the same `00345` (tried by the reviewer, run and compiled). Who wants all of `12345` names Q in the header and moves Q to an item 9(3): `345` and `12345` (tried). For JUSTIFIED the remedy is that of characters, `USING Q`: run it once with X(10).
+P9 A numeric operand to P PIC X: what is copied are its digits, not its bytes, so "behind P stand the characters of the operand" is not whole. SIGN SEPARATE (6 bytes, 5 digits) leaves a blank at the end of the storage; COMP (2 bytes, 4 digits) ends the storage before the digits do. One program of each in CALLS-2062, run and compiled the same.
+P10 `@chainlens` is written at run time: a CHAIN on to the same program with another length of `A(1:N)`, longer and then shorter, gives the length of now (the slot is used again).

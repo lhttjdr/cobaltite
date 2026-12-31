@@ -1,6 +1,29 @@
 # B309: results before the full test
 
-Tip cff06291ed (batch309, `/home/demo/Workspaces/koopa-rs-b309`), 2027-01-01 03:10. **No full test has run.** Logs: `it/logs/B309-it/tip/`, each named by the commit it ran on.
+<!-- full -->
+## Full test pm-20270101-034203: state at 04:24
+
+Tree d4d4ac57ce (4a837c29aa, with 11a1bf9f16). Ended 04:21: `pm_green=no`, for `own_grammar`, for machine 4, which got no Spot machine (its lane ran beside it on i-0c481a7f32b22decf, log `~/.cobaltite/logs/b309-lane4`), and for the 4 CHK results which no commit told.
+
+| Lane | Result |
+| --- | --- |
+| Gate | green, 715 tests |
+| debug 1/2 (machine 1) | 119 of 119 binaries and the doctests ended, none killed. **1 red: `own_grammar`**, T1268: marks of a user's grammar have no effect (41bffc8aba) |
+| debug 2/2 (beside it) | 250 of 250 binaries started, 4288 tests passed, 0 failed, **8 killed after 900 s at a load of 610**: `into_moves`, `from_moves`, `call_cases`, `file_cases`, `mf_record_locks`, `usage_bytes`, `descriptions`, `sql` of the Java crate. They have no result yet |
+| three_ways whole (machine 3) | green, 67633 programs, 34 tests |
+| Oracle, PL/SQL, settings, SJIS | green on both machines |
+| Golden full | green, 510 + 459 + 2 files, 0 differ |
+| NIST | Java 386, 387, 384 the same, 0 different; compiled green |
+| MQ | green, 20 + 8 |
+| Coverage of Java (machine 2) | green |
+
+- **Running since 04:20 on i-0c481a7f32b22decf:** `forms` alone, for its time (816 s on machine 1, of these 787 s CPU, so probably over 5 minutes alone too), then the 8 killed ones, two at a time, limit 1800 s.
+- **Joined behind the full test:** 9ccbcf715c, tip 80143dfc48, 0 warnings. Its message has the `Changed-results` line for CHK-139, 140, 143a, 143b; with it all 286 changed results are told.
+- **Then on the same machine, on 80143dfc48:** file_cases, call_cases, compile, three_ways whole, NIST compiled, the crates llvm and native.
+- **Waits for T1268's correction** (branch t1268-own-grammar, no commit yet): own_grammar, uses, forms, graph cases.
+<!-- /full -->
+
+Tip cff06291ed (batch309, `/home/demo/Workspaces/koopa-rs-b309`), 2027-01-01 03:10. Logs: `it/logs/B309-it/tip/`, each named by the commit it ran on.
 
 Behind 68ceb17f0b no product code changed: docs and design (89e3fa0ec4), the Java option in `t1268.rs` (f0d4be5df6), three cases of CALLS-1855 (5b6f5456da), files of `hostbehind` (cff06291ed).
 

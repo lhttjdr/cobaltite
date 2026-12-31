@@ -88,3 +88,17 @@ ENTRY	9(3)	X(10)	P	run, compiled	right	none: it is the storage of the argument, 
 user function	9(3)	X(10)		run, compiled, Java	refused	none: refused before anything runs, "Q, which is longer than the parameter P"
 CHAIN USING	any	any		Java	refused	none: Java refuses CHAIN (CALLS-145)
 CHAIN USING	any	any		check, lint, graph	nothing told	none: a use of Q is told only at run time, as after a CALL; check.calls.chain is for the CHAIN alone
+CHAIN USING 9(3), as long as P	9(3)	9(10)	P and Q	run, compiled	Q 0000000123	CALLS-2059
+CHAIN USING 9(4), P 9(4) COMP-5	9(4) COMP-5	9(9) COMP-5	P and Q	run, compiled	Q right	CALLS-2059
+CHAIN USING X(10), longer than P, as Q	X(3)	X(10)	P and Q	run, compiled	Q abcdefghij	CALLS-2060
+CHAIN USING group X(10)	X(3)	X(10)	P and Q	run, compiled	Q abcdefghij	CALLS-2060
+CHAIN USING group X(10)	9(3)	X(10)	P and Q	run, compiled	000	CALLS-2060
+CHAIN USING X(5), between	X(3)	X(10)	P and Q	run, compiled	Q abcde and blanks	CALLS-2061
+CHAIN USING A(1:N), length of now	X(3)	X(10)	P and Q	run, compiled	abcdef and blanks	CALLS-2061
+CHAIN USING DEPENDING ON, length of now	X(3)	X(10)	P and Q	run, compiled	ababa and blanks	CALLS-2061
+CHAIN USING 9(5), another value	9(3)	9(5)	P and Q	run, compiled	P 001	CALLS-2062
+CHAIN USING X(10), another value	X(3) JUSTIFIED	X(10)	P and Q	run, compiled	P abc	CALLS-2062
+CHAIN USING S9(5), to characters	X(3)	X(5)	P and Q	run, compiled	P 000, Q 00012	CALLS-2062
+CHAIN USING X(3)	X(3)	X(10)	P and Q	run, compiled	STRING, INITIALIZE, INSPECT of Q run	CALLS-2063
+CHAIN USING X(3)	OCCURS at 01; SET ADDRESS	X(10)	P and Q	run, compiled	refused	CALLS-2064
+INVOKE by reference and content	9(3)	X(10)	P, Q	run, compiled	P right, Q stops	none: it is the storage of the argument, as CALLS-2058

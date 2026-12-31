@@ -348,6 +348,8 @@
 | MDR | 700 to 728 | T1272 |
 | SCR | 300 to 306 | T1272 |
 | CHK | 169 to 208 | T1228 |
+| CHK | 254 to 262 | T1228 |
+| MQI | 052, 053 | T1228 (mq.rs of T1207) |
 | MQI | 001 to 051 (new table mqi) | T1207 |
 | CTL | 338 to 357 | T1333 |
 | CTL | 365 to 372 | T1385 |

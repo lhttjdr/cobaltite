@@ -27,6 +27,8 @@ claims: [crates/cobaltite-llvm/, crates/cobaltite-native/]
 - 2027-01-01 03:40 pm: the user: "修好": delivery 308 is pushed only with this
 
 - 2027-01-01 04:05 9ccbcf715c (passed review). Freed i-0f5d20661764f06d5: my own timing run there overlapped the merger's measurement (it308/time308.py, started 19:01:19 UTC) until 19:04:25 UTC, one single-threaded process beside it; repeat check / PLAIN run rows if they are near the bound.
+- 2027-01-01 04:19 Release builds of 526ab1dd0a and 9ccbcf715c and time308.py (all rows, nine rounds) starting on i-0ea782059215011b4.
+- 2027-01-01 04:23 Release builds done (19:22:58 UTC); time308.py is running.
 
 ## Time
 

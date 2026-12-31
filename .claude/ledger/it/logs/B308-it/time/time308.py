@@ -91,9 +91,10 @@ def measure(title, cmds):
     if out["307"] != out["308"]: print("    DIFFERENT RESULTS")
     print(f"    load after it {os.getloadavg()[0]:.2f}", flush=True)     # one process at a time: about 1; more is another run beside it
 print("load", os.getloadavg(), "clang", CLANG, "rounds", ROUNDS, flush=True)
-measure("check big.cbl (45,505 lines)", {v: ([V[v] + "/cobaltite", "check", D + "/big.cbl", "--dialect", "MF"], D) for v in V})
+if "ONLY" not in os.environ: measure("check big.cbl (45,505 lines)", {v: ([V[v] + "/cobaltite", "check", D + "/big.cbl", "--dialect", "MF"], D) for v in V})
 for name, text in (("PLAIN", PLAIN), ("NEWMEM", NEW)):
     for way in ("run", "compiled", "java"):
+        if os.environ.get("ONLY", f"{name} {way}") != f"{name} {way}": continue      # ONLY="NEWMEM compiled": this row alone
         n = 20
         while True:                                          # so many rounds that the old version needs about 3 s
             s, p = cpu(*made(name, text, way, n, "307"))
