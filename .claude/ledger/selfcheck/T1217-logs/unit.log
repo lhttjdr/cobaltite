@@ -1838,3 +1838,93 @@ test result: ok. 45 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; fin
 
 running 4 tests
      Running tests/recursion.rs (/home/ubuntu/t/debug/build/cobaltite-java/b4bb0c278853ab6c/out/recursion-b4bb0c278853ab6c)
+test recursive ... ok
+test programs_which_call_each_other ... ok
+test recursive_program_with_parameterized_sections ... ok
+test recursive_program_with_others_in_it ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 8.89s
+
+     Running tests/run_records.rs (/home/ubuntu/t/debug/build/cobaltite-java/17d9bf1aee07b1a2/out/run_records-17d9bf1aee07b1a2)
+
+running 3 tests
+test a_file_made_anew_is_another_one_without_numbers_of_files_hrlhlhcpro01u019_hrlhlhpdfa07 ... ok
+test a_run_in_java_and_another_one_see_the_same_locks_bkfhfhshafs012 ... ok
+test a_file_which_is_not_known_is_not_taken_for_the_open_one_hrlhlhcpro01u019_hrlhlhpdfa07 ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 9.64s
+
+     Running tests/unspecified.rs (/home/ubuntu/t/debug/build/cobaltite-java/e8e0734f929a3904/out/unspecified-e8e0734f929a3904)
+
+running 2 tests
+test unspecified_java_is_generated_from_the_registry ... ok
+test java_decides_as_rust_does ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.50s
+
++ cargo test --locked --no-fail-fast -p cobaltite-cli --test three_ways -- ids_of_coverage_are_those_of_the_graph long_lines_of_programs_are_parted_hrlhlhintr01u008 ids_of_the_graphs_of_the_case_tables a_panic_is_always_a_difference what_does_not_end_or_is_not_the_same_twice_is_a_difference a_way_which_shows_nothing_before_its_error_is_silent the_real_commands_decide programs_of_the_case_tables what_a_case_tells_is_no_finding
+    Finished `test` profile [optimized] target(s) in 0.23s
+     Running tests/three_ways.rs (/home/ubuntu/t/debug/build/cobaltite-cli/e45b2300d6536730/out/three_ways-e45b2300d6536730)
+
+running 9 tests
+test ways::tests::a_way_which_shows_nothing_before_its_error_is_silent ... ok
+test ways::tests::the_real_commands_decide ... ok
+test ways::tests::a_panic_is_always_a_difference ... ok
+test selection::what_a_case_tells_is_no_finding ... ok
+test ways::tests::what_does_not_end_or_is_not_the_same_twice_is_a_difference ... ok
+test selection::programs_of_the_case_tables ... ok
+    Finished `dev` profile [optimized] target(s) in 0.57s
+test long_lines_of_programs_are_parted_hrlhlhintr01u008 ... ok
+test ids_of_the_graphs_of_the_case_tables ... ok
+test ids_of_coverage_are_those_of_the_graph ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 22 filtered out; finished in 44.96s
+
++ cargo test --locked --no-fail-fast -p cobaltite-parser --test diagrams
+   Compiling cobaltite-parser v0.1.0 (/home/ubuntu/src/crates/cobaltite-parser)
+    Finished `test` profile [optimized] target(s) in 5.41s
+  Executable tests/diagrams.rs (/home/ubuntu/t/debug/build/cobaltite-parser/c73c256a7944b1be/out/diagrams-c73c256a7944b1be)
+    Finished `test` profile [optimized] target(s) in 0.29s
+     Running tests/diagrams.rs (/home/ubuntu/t/debug/build/cobaltite-parser/c73c256a7944b1be/out/diagrams-c73c256a7944b1be)
+
+running 14 tests
+test before_accepted_from_must_precede_the_spec - should panic ... ok
+test sentences_cover_each_part ... ok
+test hitachi_syntax_by_edition_gd450576_gd450588 ... ok
+test acucobol_10_1_1_and_10_2_1_add_no_syntax_ecn_4483_4540 ... ok
+test diagrams_of_micro_focus_level_12 ... ok
+test diagrams_of_open_esql ... ok
+test syntax_diagram_overview_is_current ... ok
+test diagrams_of_hitachi ... ok
+test diagrams_of_rm ... ok
+test diagrams_of_acucobol ... ok
+test diagrams_of_micro_focus_levels_11_and_12_by_the_readings ... ok
+test diagrams_of_fujitsu ... ok
+test diagrams_of_ibm ... ok
+test diagrams_of_micro_focus has been running for over 60 seconds
+test diagrams_of_micro_focus ... ok
+
+test result: ok. 14 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 78.46s
+
++ cargo test --locked --no-fail-fast -p cobaltite-cli --test arithmetic_cases -- the_guide_on_unknown_parameters the_guide_on_filler_which_initialize the_guide_on_a_call_with_a_part
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+    Finished `test` profile [optimized] target(s) in 0.28s
+     Running tests/arithmetic_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/67a87cf462c25163/out/arithmetic_cases-67a87cf462c25163)
+
+running 3 tests
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+    Finished `dev` profile [optimized] target(s) in 0.20s
+test the_guide_on_filler_which_initialize_leaves_hrlhlhpdf90b ... ok
+test the_guide_on_unknown_parameters ... ok
+test the_guide_on_a_call_with_a_part_of_a_shorter_record ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 15 filtered out; finished in 18.74s
+
++ cargo test --locked --no-fail-fast -p cobaltite-cli --test data_cases -- a_sum_in_a_copybook_is_named a_rule_file_without_group_bytes guide_on_the_number_of_a_group
+    Finished `test` profile [optimized] target(s) in 0.19s
+     Running tests/data_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/6de4ef186afec299/out/data_cases-6de4ef186afec299)
+
+running 3 tests
+    Finished `dev` profile [optimized] target(s) in 0.18s

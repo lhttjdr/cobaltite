@@ -276,3 +276,79 @@ STR-347-ora-p [MF --sql oracle --preprocess] today check=0 run=0 -> after check=
 1 files, 0 failed to parse; 0 of 20 words not understood (0.000%), in 0 places
 1 files, 0 failed to parse; 0 of 20 words not understood (0.000%), in 0 places
 1 files, 0 failed to parse; 0 of 20 words not understood (0.000%), in 0 places
+# STR-351 to STR-356: model3 (comment text, IGNOREEXEC, -INC and ++INCLUDE)
+STR-351-remarks [MF ] today check=0 run=1 -> after check=1; expected c got c
+   certain: t.cbl:7:27: not understood: "A"
+   today: t.cbl:7:8: uncertain: the length of N is not known: part of this entry was not understood
+STR-351-name [MF ] today check=0 run=1 -> after check=1; expected c got c
+   certain: t.cbl:5:27: not understood: "A"
+   today: t.cbl:5:8: uncertain: the length of N is not known: part of this entry was not understood
+STR-351-note [MF ] today check=0 run=1 -> after check=1; expected c got c
+   certain: t.cbl:11:27: not understood: "A"
+   today: t.cbl:11:8: uncertain: the length of N is not known: part of this entry was not understood
+STR-352 [MF ] today check=0 run=1 -> after check=1; expected c got c
+   certain: t.cbl:16:27: not understood: "A"
+   today: t.cbl:16:8: uncertain: the length of N is not known: part of this entry was not understood
+STR-351-remarks-p [MF --preprocess] today check=0 run=1 -> after check=1; expected c got c
+   certain: t.cbl:7:27: not understood: "A"
+   today: t.cbl:7:8: uncertain: the length of N is not known: part of this entry was not understood
+STR-351-name-p [MF --preprocess] today check=0 run=1 -> after check=1; expected c got c
+   certain: t.cbl:5:27: not understood: "A"
+   today: t.cbl:5:8: uncertain: the length of N is not known: part of this entry was not understood
+   today: t.cbl: preprocessing: Could not parse REPLACE THE OLD.
+STR-351-note-p [MF --preprocess] today check=0 run=1 -> after check=1; expected c got c
+   certain: t.cbl:11:27: not understood: "A"
+   today: t.cbl:11:8: uncertain: the length of N is not known: part of this entry was not understood
+   today: t.cbl: preprocessing: Could not parse REPLACE THE OLD.
+STR-352-p [MF --preprocess] today check=0 run=1 -> after check=1; expected c got c
+   certain: t.cbl:16:27: not understood: "A"
+   today: t.cbl:16:8: uncertain: the length of N is not known: part of this entry was not understood
+   today: t.cbl: preprocessing: Could not parse COPY REPLACE END-EXEC.
+   today: t.cbl: preprocessing: Could not parse REPLACE END-EXEC.
+STR-353-inc [MF ] today check=0 run=1 -> after check=0; expected u got u
+   uncertain: t.cbl:7:27: not understood: "A"
+   today: t.cbl:7:8: uncertain: the length of N is not known: part of this entry was not understood
+   today: t.cbl:6:1: uncertain: not supported: -INC K, as its file was not included (HRLHLHCOMP0H, 0I; HRCDRHCDIR8W, 93)
+STR-353-inc-missing-p [MF --preprocess] today check=0 run=1 -> after check=0; expected u got u
+   uncertain: t.cbl:7:27: not understood: "A"
+   today: t.cbl:7:8: uncertain: the length of N is not known: part of this entry was not understood
+   today: t.cbl:6:1: uncertain: not supported: -INC K, as its file was not included (HRLHLHCOMP0H, 0I; HRCDRHCDIR8W, 93)
+   today: t.cbl: preprocessing: Missing copybook K of -INC
+STR-353-inc-no-directive [MF ] today check=0 run=1 -> after check=0; expected u got u
+   uncertain: t.cbl:6:27: not understood: "A"
+   today: t.cbl:6:8: uncertain: the length of N is not known: part of this entry was not understood
+   today: t.cbl:5:1: uncertain: not supported: -INC K, as its file was not included (HRLHLHCOMP0H, 0I; HRCDRHCDIR8W, 93)
+STR-354-line [MF ] today check=0 run=1 -> after check=0; expected u got u
+   uncertain: t.cbl:7:27: not understood: "A"
+   today: t.cbl:7:8: uncertain: the length of N is not known: part of this entry was not understood
+   today: t.cbl:6:8: uncertain: not supported: ++INCLUDE K, as its file was not included (HRLHLHCOMP0H, 0I; HRCDRHCDIR8W, 93)
+STR-354-comment [MF ] today check=0 run=1 -> after check=0; expected u got u
+   uncertain: t.cbl:7:27: not understood: "A"
+   today: t.cbl:7:8: uncertain: the length of N is not known: part of this entry was not understood
+   today: t.cbl: uncertain: not supported: ++INCLUDE K, as its file was not included (HRLHLHCOMP0H, 0I; HRCDRHCDIR8W, 93)
+STR-354-comment-missing-p [MF --preprocess] today check=0 run=1 -> after check=0; expected u got u
+   uncertain: t.cbl:7:27: not understood: "A"
+   today: t.cbl:7:8: uncertain: the length of N is not known: part of this entry was not understood
+   today: t.cbl: uncertain: not supported: ++INCLUDE K, as its file was not included (HRLHLHCOMP0H, 0I; HRCDRHCDIR8W, 93)
+   today: t.cbl: preprocessing: Missing copybook K of ++INCLUDE
+STR-355-inc-done [MF --preprocess] today check=0 run=1 -> after check=1; expected c got c
+   certain: t.cbl:7:27: not understood: "A"
+   today: t.cbl:7:8: uncertain: the length of N is not known: part of this entry was not understood
+STR-355-pp-done [MF --preprocess] today check=0 run=1 -> after check=1; expected c got c
+   certain: t.cbl:7:27: not understood: "A"
+   today: t.cbl:7:8: uncertain: the length of N is not known: part of this entry was not understood
+STR-355-level1-p [MF --preprocess] today check=0 run=1 -> after check=1; expected c got c
+   certain: t.cbl:7:27: not understood: "A"
+   today: t.cbl:7:8: uncertain: the length of N is not known: part of this entry was not understood
+STR-355-level1 [MF ] today check=0 run=1 -> after check=0; expected u got u
+   uncertain: t.cbl:7:27: not understood: "A"
+   today: t.cbl:7:8: uncertain: the length of N is not known: part of this entry was not understood
+   today: t.cbl:6:1: uncertain: not supported: -INC K, as its file was not included (HRLHLHCOMP0H, 0I; HRCDRHCDIR8W, 93)
+STR-356-inc-behind [MF ] today check=0 run=1 -> after check=1; expected c got c
+   certain: t.cbl:6:27: not understood: "A"
+   today: t.cbl:6:8: uncertain: the length of N is not known: part of this entry was not understood
+   today: t.cbl:7:1: uncertain: not supported: -INC K, as its file was not included (HRLHLHCOMP0H, 0I; HRCDRHCDIR8W, 93)
+STR-356-pp-behind [MF ] today check=0 run=1 -> after check=1; expected c got c
+   certain: t.cbl:6:27: not understood: "A"
+   today: t.cbl:6:8: uncertain: the length of N is not known: part of this entry was not understood
+   today: t.cbl:7:8: uncertain: not supported: ++INCLUDE K, as its file was not included (HRLHLHCOMP0H, 0I; HRCDRHCDIR8W, 93)
