@@ -342,7 +342,7 @@ DECLARE Q1 NUMBER := :i1; Q2 VARCHAR2(8191 CHAR) := :i2; BEGIN <ブロック、:
 - **入れ子のプログラム**は内部クラスで、それを囲むプログラムの中に一つのオブジェクトを持ちます。そのため、囲むプログラムと同じように GLOBAL データをフィールドとして使います。ソース単位の中で同じ名前を二度使うことはありません。ただし `run` と `closeFiles` は除きます。
 - **LOCAL-STORAGE** は、`run()` が最初に `startLocalStorage()` で設定するフィールドです。
 - **再帰的なプログラム**もオブジェクトは一つです。
-  - まだ対応していないもの：自分自身を呼び出し、ほかのどのプログラムも呼び出さないプログラムから実行を始めること。そのクラスには `main` がなく、`cobaltite java` は `DEEP calls itself, so its class has no main and cannot start a run; start it by a program which calls it` と知らせます。
+  - まだ対応していないもの：どのクラスにも `main` がない実行。最初のプログラムが実行内のプログラム（自分自身を含む）から呼び出され、ほかのプログラムもすべて呼び出される場合です。`cobaltite java` は `DEEP is called by a program of the run, so no class has a main and none can start a run; start it by a program which calls it` と知らせます。
   - 実行中でありうるプログラムの `CALL` は、実行中の呼び出しが自分のものとして持つものを `saveFrame()` で保持します：LOCAL-STORAGE と、`DECLARE` およびパラメータ付きの節の項目（`startLocalStorage()` が作ったオブジェクト）、パラメータと RETURNING の後の項目（集団項目や領域はその文字）、LINKAGE のレコードの場所、ループのカウンタです。
   - 呼び出しの後、返されたものをローカル変数に取り、`restoreFrame()` でフレームを戻してから、呼び出し側の項目に格納します。それがフレームの項目である場合があるからです（`recursion.rs`）。
   - 中のプログラムはそれぞれオブジェクトを一つ持ちます。インタプリタがそれらに記憶域を一つしか持たないためです。
