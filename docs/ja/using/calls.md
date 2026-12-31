@@ -694,7 +694,7 @@ A 1234 B 1234
 **記憶域に、設定できる固有のアドレスがない場合は拒否されます：**
 
 - 見出しの `RETURNING` の後の項目：`not supported yet: setting the address of B, as it redefines A, which is after RETURNING`
-- メソッドのパラメーター：`not supported yet: setting the address of B, as it redefines A, which is a parameter of a method`。Micro Focus では `SET ADDRESS OF A` を書くと B も移ります。IBM ではパラメーターでない `LINKAGE SECTION` のレコードを使います。
+- メソッドのパラメーター：`not supported yet: setting the address of B, as it redefines A, which is a parameter of a method`。Micro Focus では `SET ADDRESS OF A` を書くと B も移ります（Java ではまだできません。下記参照）。IBM ではパラメーターでない `LINKAGE SECTION` のレコードを使います。
 - 記憶域が、それ自身に `REDEFINES` があるメソッドのパラメーターのものである項目：`not supported yet: setting the address of D, as it redefines A, and the parameter B of the method has the same storage`。`REDEFINES` がなく、パラメーターでもない `LINKAGE SECTION` のレコードを使います。
 
 **Java では**、上のプログラムは `run` と同じように実行できます。次のものは `run` とコンパイルしたプログラムは実行しますが、Java は拒否します：
@@ -702,6 +702,8 @@ A 1234 B 1234
 - `BY REFERENCE ADDRESS OF B`（`ADDRESS OF B`）
 - `CALL ... RETURNING` または `GIVING ADDRESS OF B`（`ADDRESS OF B`）と `EXEC CICS ... SET(ADDRESS OF B)`（`EXEC CICS`）
 - Micro Focus で、パラメーターでなく記憶域にもパラメーターがない `LINKAGE SECTION` の項目がアドレスを得るプログラム：`records of the LINKAGE SECTION which are not parameters and get an address, which each call of Micro Focus unlinks without STICKY-LINKAGE`
+
+Java ではまだできず、変換時にも知らされないもの：Micro Focus のメソッドが、パラメーター A への `SET ADDRESS OF A` のように、それ自身の項目のアドレスを設定または参照する場合です。書き出された Java のクラスはコンパイルできません（`cannot find symbol`、`forgetStorage()`）。`run` またはコンパイルしたプログラムを使います。
 
 **`LINKAGE SECTION` の外の項目では、メッセージが変わります。** B が `WORKING-STORAGE` または `LOCAL-STORAGE` で `REDEFINES` を持つとき、`SET ADDRESS OF B` は `the address of B cannot be set: it has to be a whole record, one of the LINKAGE SECTION`（GnuCOBOL：`... a BASED one or one of the LINKAGE SECTION`）で拒否されます。以前のメッセージは `not supported: setting the address of B, as it has REDEFINES` でした。従属する項目や `LINKAGE SECTION` の全体のレコードでない項目も同じメッセージです。従属する項目では、全体のレコード B のアドレスを設定します。`LINKAGE SECTION` の外の項目では、`LINKAGE SECTION` の 01 級の項目として記述するか、`ADDRESS OF B` を送り側のオペランドにします。
 

@@ -6712,15 +6712,15 @@ method-id. "m1".
 data division.
 local-storage section.
 01 w pic s9(9) binary value 42.
+01 w2 pic s9(9) binary value 43.
 linkage section.
 01 a pic s9(9) binary.
 01 b redefines a pic s9(9) binary.
 01 d redefines a pic s9(9) binary.
 procedure division.
 set address of b to address of w
-set address of d to address of w
-move 5 to b
-if d = 5 display "one" else display "two" end-if
+set address of d to address of w2
+if b = 43 and d = 43 display "one" else display "two" end-if
 goback.
 end method "m1".
 end object.
@@ -6961,3 +6961,140 @@ end program S.
 
 --- told
 D is used, but it has no address
+=== calls-1930-both STICKY-LINKAGE"1": the same with D and E: one address, which both keep (HRCDRHCDIR6S)
+--- status 0 dialect MF compiled yes java yes
+$SET STICKY-LINKAGE"1"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(4) value "abcd".
+01 y pic x(4) value "1234".
+procedure division.
+call "S" using x y call "S" using x y
+goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 w pic x(4) value "WXYZ".
+01 v pic x(4) value "vvvv".
+01 q usage pointer.
+01 n pic 9 value 0.
+linkage section.
+01 a pic x(4).
+01 b redefines a pic x(4).
+01 d redefines a pic x(4).
+01 e redefines a pic x(4).
+01 c pic x(4).
+procedure division using b c.
+add 1 to n if n = 1 set address of d to address of w set address of e to address of v end-if display d " " e
+goback.
+end program S.
+--- out
+vvvv vvvv
+vvvv vvvv
+=== calls-1930-two STICKY-LINKAGE"2": D, which redefines what the parameter B redefines, keeps its link, where B is not used (HRCDRHCDIR6S)
+--- status 0 dialect MF compiled yes java yes
+$SET STICKY-LINKAGE"2"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(4) value "abcd".
+01 y pic x(4) value "1234".
+procedure division.
+call "S" using x y call "S" using x y
+goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 w pic x(4) value "WXYZ".
+01 v pic x(4) value "vvvv".
+01 q usage pointer.
+01 n pic 9 value 0.
+linkage section.
+01 a pic x(4).
+01 b redefines a pic x(4).
+01 d redefines a pic x(4).
+01 e redefines a pic x(4).
+01 c pic x(4).
+procedure division using b c.
+add 1 to n if n = 1 set address of d to address of c end-if display d
+goback.
+end program S.
+--- out
+1234
+1234
+=== calls-1930-both-two STICKY-LINKAGE"2": the same with D and E: one address, which both keep (HRCDRHCDIR6S)
+--- status 0 dialect MF compiled yes java yes
+$SET STICKY-LINKAGE"2"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(4) value "abcd".
+01 y pic x(4) value "1234".
+procedure division.
+call "S" using x y call "S" using x y
+goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 w pic x(4) value "WXYZ".
+01 v pic x(4) value "vvvv".
+01 q usage pointer.
+01 n pic 9 value 0.
+linkage section.
+01 a pic x(4).
+01 b redefines a pic x(4).
+01 d redefines a pic x(4).
+01 e redefines a pic x(4).
+01 c pic x(4).
+procedure division using b c.
+add 1 to n if n = 1 set address of d to address of w set address of e to address of v end-if display d " " e
+goback.
+end program S.
+--- out
+vvvv vvvv
+vvvv vvvv
+=== calls-1931-two STICKY-LINKAGE"2": D is given an address, and D and the parameter B are used (HRCDRHCDIR6S HRLHLHPDF40K)
+--- status stops dialect MF compiled yes java yes
+$SET STICKY-LINKAGE"2"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(4) value "abcd".
+01 y pic x(4) value "1234".
+procedure division.
+call "S" using x y call "S" using x y
+goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 w pic x(4) value "WXYZ".
+01 v pic x(4) value "vvvv".
+01 q usage pointer.
+01 n pic 9 value 0.
+linkage section.
+01 a pic x(4).
+01 b redefines a pic x(4).
+01 d redefines a pic x(4).
+01 e redefines a pic x(4).
+01 c pic x(4).
+procedure division using b c.
+display "no" add 1 to n if n = 1 set address of d to address of c end-if display d b
+goback.
+end program S.
+--- out
+
+--- told
+not supported: the address of D, as the parameter B has the same storage by REDEFINES and STICKY-LINKAGE keeps the link of D apart from that of B: no page tells where each of them is then
