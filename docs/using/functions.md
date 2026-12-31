@@ -613,6 +613,8 @@ END PROGRAM MAIN.
 
 Give all arguments, or use two statements. An item which was given for another parameter runs.
 
+**What another function beside it keeps counts as an operand too.** After `PUREF (X K)`, `IF PUREF (X) = 1 OR CHANGE (K)` and `EVALUATE PUREF (X) WHEN CHANGE (K)` are refused before the run: `not supported yet: the function CHANGE can change K, which PUREF keeps from a reference before with STICKY-LINKAGE"2"; MOVE its result to an item in a statement before, and use the item`.
+
 ## Conditions and `EVALUATE`
 
 A condition is evaluated from left to right and stops once its value is known, so a function after a part which decides is not activated. A function in an `IF`, `PERFORM UNTIL`, `SEARCH WHEN` or `EVALUATE` condition is activated where it stands; the second `WHEN` of a matching first one is not evaluated.

@@ -2245,7 +2245,7 @@ fn guide_on_functions() {
     all_hold("priced", at_both("MUF-355", priced, || Runs("0100\n0250")).into());
     // What the page says of the points and of Java.
     for page in pages {
-        for word in ["UCA079", "UCA080", "UCA081=unguaranteed", "SSRANGE\"2\"", "not supported yet: the function", "in Java", "Incomplete parse", "not understood", "FUNCTION SEVEN ()", "the function F can change the operand E beside it", "can change the receiver E, which is an operand too", "can change E, which tells where the receiver T (E) is", "not supported yet: the function F is activated again by S before it came back; write it as a loop", "has P (1:N), which can go beyond P", "has ADDRESS OF", "uses RETURN-CODE", "PIC S9(18) COMP-5", "not supported yet: the function COUNT in SEARCH ALL, as the number of its tests is not told", "not supported yet: the function COUNT in EVALUATE; MOVE its result to an item in a statement before, and use the item", "not supported yet: the function NEXT in the subscript of a receiver", "not supported yet: the function CHANGE can change the operand X beside it", "not supported yet: the functions COUNT and COUNT in one statement", "in the reference modification of a receiver"] {
+        for word in ["UCA079", "UCA080", "UCA081=unguaranteed", "SSRANGE\"2\"", "not supported yet: the function", "in Java", "Incomplete parse", "not understood", "FUNCTION SEVEN ()", "the function F can change the operand E beside it", "can change the receiver E, which is an operand too", "can change E, which tells where the receiver T (E) is", "not supported yet: the function F is activated again by S before it came back; write it as a loop", "has P (1:N), which can go beyond P", "has ADDRESS OF", "uses RETURN-CODE", "PIC S9(18) COMP-5", "not supported yet: the function COUNT in SEARCH ALL, as the number of its tests is not told", "not supported yet: the function COUNT in EVALUATE; MOVE its result to an item in a statement before, and use the item", "not supported yet: the function NEXT in the subscript of a receiver", "not supported yet: the function CHANGE can change the operand X beside it", "not supported yet: the functions COUNT and COUNT in one statement", "in the reference modification of a receiver", "not supported yet: the function CHANGE can change K, which PUREF keeps from a reference before with STICKY-LINKAGE\"2\"; MOVE its result to an item in a statement before, and use the item"] {
             assert!(page.contains(word), "{word}");
         }
     }
@@ -2294,6 +2294,20 @@ fn cond_program(functions: &str, repo: &[&str], items: &str, statements: &str) -
     format!(
         "{functions}IDENTIFICATION DIVISION.\nPROGRAM-ID. M.\nENVIRONMENT DIVISION.\nCONFIGURATION SECTION.\nREPOSITORY.\n{repo}DATA DIVISION.\nWORKING-STORAGE SECTION.\n{items}PROCEDURE DIVISION.\nM-BEGIN.\n{statements}    STOP RUN.\nEND PROGRAM M.\n"
     )
+}
+
+/// After PUREF (X K) and BUMP (X K) with STICKY-LINKAGE"2", which keep K for Q (HRCDRHCDIR6S); K is 5 then. `statement`, then K.
+fn kept_program(statement: &str) -> String {
+    let two = "01 P PIC 9(4).\n01 Q PIC 9(4).\n01 R PIC 9(5).\n";
+    let functions = fn_def("PUREF", "", two, "P Q", "    COMPUTE R = P + Q.\n") + &fn_def("BUMP", "", two, "P Q", "    ADD 1 TO Q.\n    MOVE P TO R.\n") + &numeric_fn("CHANGE", "PIC 9(4)", "    MOVE 3 TO P.\n    MOVE 7 TO R.\n");
+    let items = "01 X PIC 9(4) VALUE 5.\n01 Y PIC 9(4) VALUE 6.\n01 K PIC 9(4) VALUE 4.\n01 Z PIC 9(5) VALUE 0.\n";
+    let program = cond_program(&functions, &["PUREF", "BUMP", "CHANGE"], items, &format!("    MOVE PUREF (X K) TO Z.\n    MOVE BUMP (X K) TO Z.\n    {statement}.\n    DISPLAY K.\n"));
+    format!("$SET STICKY-LINKAGE\"2\"\n{program}")
+}
+
+/// The refusal of `kept_program`: `name` can change what PUREF keeps.
+fn kept_refused(name: &str) -> Ends {
+    Refused(leaked(format!("not supported yet: the function {name} can change K, which PUREF keeps from a reference before with STICKY-LINKAGE\"2\"; MOVE its result to an item in a statement before, and use the item")))
 }
 
 #[test]
@@ -2405,6 +2419,18 @@ fn conditions_and_order() {
     cases.push(yes("MUF-414", &if_yes("X = 1 OR CHANGE (X)"), Refused(beside("CHANGE"))));
     cases.push(yes("MUF-414", &if_yes("ADDUP (X X) = 1 OR SHOW (Y)"), Runs("ACTIVATED 0005\nNO")));
     cases.push(yes("MUF-414", &format!("MOVE SHOW (X) TO Z.\n    {}", if_yes("Z = 1 OR SHOW (Y)")), Runs(twice)));
+    // MUF-431 (HRCDRHCDIR6S): what a function in the inserted subject keeps from a reference before is an operand beside the other one.
+    let kept = |condition: &str, ends| case("MUF-431", kept_program(&if_yes(condition)), ends);
+    cases.push(kept("PUREF (X) = 1 OR CHANGE (K)", kept_refused("CHANGE")));
+    cases.push(kept("CHANGE (K) = 1 OR PUREF (X)", kept_refused("CHANGE")));
+    cases.push(kept("PUREF (X) = 1 OR BUMP (Y)", kept_refused("BUMP")));
+    cases.push(kept("PUREF (X K) = 1 OR CHANGE (K)", Refused("the function CHANGE can change the operand K beside it")));
+    cases.push(kept("PUREF (X) = 1 OR CHANGE (Y)", Runs("NO\n0005")));
+    cases.push(kept("PUREF (X) = 1 OR PUREF (Y)", Runs("NO\n0005")));
+    cases.push(kept("PUREF (X) = 1 OR CHANGE (K) = 7", Runs("YES\n0003")));
+    cases.push(case("MUF-431", kept_program(&format!("MOVE CHANGE (K) TO Z.\n    {}", if_yes("PUREF (X) = 8 OR Z"))), Runs("YES\n0003")));
+    let unkept = kept_program(&if_yes("PUREF (X) = 1 OR CHANGE (K)")).replace("$SET STICKY-LINKAGE\"2\"\n", "").replace("COMPUTE R = P + Q", "MOVE P TO R");
+    cases.push(case("MUF-431", unkept, Runs("NO\n0003")));
     // MUF-415 (fti1742953047321): a complete simple condition has no subject which is left out.
     let complete = format!("{items}01 F PIC 9 VALUE 1.\n   88 F-ON VALUE 1.\n");
     for condition in ["X = 5 AND CHANGE (X) IS POSITIVE", "A = 2 AND SHOW (X) = 1 OR B IS NUMERIC", "A = 2 AND SHOW (X) = 1 OR F-ON"] {
@@ -2601,6 +2627,15 @@ fn evaluate_without_points() {
     cases.push(case("MUF-423", cond_program(&pair, &["PAIR"], zero, "    EVALUATE PAIR (X) WHEN \"1111\" DISPLAY \"A\" WHEN \"0507\" DISPLAY \"YES\" END-EVALUATE.\n"), Runs("YES")));
     // MUF-421 (HRLHLHPDF903): ANY is no partial expression, so a subject beside it is not evaluated by each condition.
     cases.push(on("MUF-421", items, &evaluate("SHOW (X) WHEN = 1 DISPLAY \"A\" WHEN ANY DISPLAY \"B\""), Refused(fail("SHOW"))));
+    // MUF-432 (HRCDRHCDIR6S): the same of the subject and an object.
+    let kept = |parts: &str, ends| case("MUF-432", kept_program(&format!("EVALUATE {parts} END-EVALUATE")), ends);
+    let numbers = "WHEN 10 DISPLAY \"TEN\" WHEN 8 DISPLAY \"EIGHT\" WHEN OTHER DISPLAY \"OTHER\"";
+    cases.push(kept(&format!("PUREF (X) WHEN CHANGE (K) DISPLAY \"A\" {numbers}"), kept_refused("CHANGE")));
+    cases.push(kept("CHANGE (K) WHEN PUREF (X) DISPLAY \"A\"", kept_refused("CHANGE")));
+    cases.push(kept("PUREF (X) ALSO TRUE WHEN 10 ALSO CHANGE (K) = 7 DISPLAY \"A\" WHEN 8 ALSO TRUE DISPLAY \"B\"", kept_refused("CHANGE")));
+    cases.push(kept(&format!("PUREF (X) WHEN CHANGE (Y) DISPLAY \"A\" {numbers}"), Runs("TEN\n0005")));
+    cases.push(kept("PUREF (X) ALSO TRUE WHEN 10 ALSO CHANGE (K) = 7 DISPLAY \"A\"", Runs("A\n0003")));
+    cases.push(case("MUF-432", kept_program(&format!("MOVE CHANGE (K) TO Z.\n    EVALUATE PUREF (X) WHEN Z DISPLAY \"A\" {numbers} END-EVALUATE")), Runs("EIGHT\n0003")));
     // MUF-417 (vir1742952952903): a switch is what a program which the function calls can set.
     let caller = fn_def("CALLER", "", "01 P PIC 9(4).\n01 R PIC 9(4).\n", "P", "    CALL \"S\".\n    MOVE P TO R.\n");
     let switched = cond_program(&caller, &["CALLER"], items, "    EVALUATE SW1-ON WHEN CALLER (X) = 5 DISPLAY \"A\" WHEN TRUE DISPLAY \"B\" END-EVALUATE.\n")
