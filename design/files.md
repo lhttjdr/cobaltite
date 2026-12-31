@@ -253,7 +253,7 @@ Rows `FILES-1360` to `FILES-1380`. **`check` (remark, exit code as without it) a
 3. it is no sort file and has a SELECT; ORGANIZATION is not INDEXED or RELATIVE; `no_rewind::is_line_sequential` is false. That function is asked as it is, by FIL002 too;
 4. `Program::device` of its ASSIGN is none of
    - `Printer` and `LineAdvancing`;
-   - `Console` (KEYBOARD, DISPLAY) where `mf_console_devices_disagree()`: by `UFI029` the file is line sequential where that is accepted, else refused. The level of the point is not asked;
+   - `Console` (KEYBOARD, DISPLAY) where `mf_console_devices_disagree()`: by `UFI029` the file is line sequential where that is accepted, else refused. The level of the point is not asked, here and in the next point: `lint` takes no `--unspecified`, and has a level only from `[unspecified]` of a project;
 5. not `sequential_advancing` with an ORGANIZATION which says neither RECORD nor BINARY, or with none. BINARY SEQUENTIAL with it is `UFI054`: record sequential where accepted, so it is told, whatever the level is;
 6. the description has no `linageClause` or `reportClause`, no `recordingMode` V or VARIABLE, and no `recordClause` with a `recordIsVaryingClause`. RECORD CONTAINS n TO m stays fixed;
 7. `has_fixed_format(file)`.
@@ -268,7 +268,7 @@ Rows `FILES-1360` to `FILES-1380`. **`check` (remark, exit code as without it) a
 **`remark`**
 
 1. End at once if no program has the settings of point 1.
-2. Walk each program, not into units in it (`is_unit`), and take each `writeStatement`. Unlike `no_rewind::closes`, go on into the statement: a WRITE stands in `END-OF-PAGE` of another one too. The file is that of the record: `calls::resolved(p)`, with `texts::target_in` for the `recordName`, gives a `Definition::Item`; `record_of` and `Item::file` of the program of the target give the file, so GLOBAL files and `R OF F` are right. A name which is not resolved has its own error and is left out.
+2. Walk each program, not into units in it (`is_unit`), and take each `writeStatement`. Unlike `no_rewind::closes`, go on into the statement: a WRITE stands in `END-OF-PAGE` of another one too. The file is that of the record: `calls::resolved(p)`, with `texts::target_in` for the `recordName`, gives a `Definition::Item`; `record_of` and `Item::file` of the program of the target give the file, so GLOBAL files, `R OF F` and the file of a method are right. A name which is not resolved has its own error and is left out.
 3. The statement has the phrase if `assigned::parts(statement)` has the word BEFORE or AFTER. Only its own words are there: not an item `R-AFTER`, nor `TEST AFTER` in a statement of `END-OF-PAGE`. POSITIONING, TAB and FORMFEED are phrases as well; `run` refuses the program for them, and what is told stays right.
 4. The files which are the same: the file itself; if its description has an `externalClause`, all files of the model with one whose SELECT has the same name, by `run.external_files_have_case`.
 5. A statement without the phrase is told if a WRITE of one of these files has it, and `writes_area_alone` and the name hold for all of them, each by the settings of the program which describes it. It does not matter whether a WRITE is reached, nor in which order they stand.
@@ -280,7 +280,10 @@ Rows `FILES-1360` to `FILES-1380`. **`check` (remark, exit code as without it) a
 WRITE of R without ADVANCING, while other WRITEs of the file F have it: if the file is on disk, the record area is written alone, without a new line (HRLHLHPDFC0E, system-reference-2-54); to keep the lines apart, write the phrase in every WRITE of the file, all with AFTER or all with BEFORE, as AFTER ADVANCING 1 LINE; for a file which is printed, LINE ADVANCING FILE before the name in ASSIGN gives other bytes (docs/using/files.md)
 ```
 
-- The part from `; for a file which is printed` to `other bytes` stands only where the source takes it: `device` is `None` and the file is not EXTERNAL. LINE ADVANCING FILE does not stand behind DISK, FILE or KEYBOARD, nor without a name; after EXTERNAL and DYNAMIC, before a literal and an item it does. In an EXTERNAL file every program would have to change.
+- The part from `; for a file which is printed` to `other bytes` stands only where the source takes it. All three have to hold:
+  - `assigned_to` of the ASSIGN clause is `Named` with a node which is no `diskClause`, `External`, `Dynamic` or `Qualified`: a literal, a word or an item, also after EXTERNAL or DYNAMIC. So it is not said for `DiskFrom` (DISK FROM an item), nor for a clause without a name;
+  - `device` is `None`: no DISK, FILE, KEYBOARD or DISPLAY before the name. This alone is not enough, as it is `None` for DISK FROM too, where LINE ADVANCING FILE is not understood before, behind or in place of DISK;
+  - the file is not EXTERNAL: every program with it would have to change.
 - "all with AFTER or all with BEFORE": AFTER 1 beside BEFORE 1 joins two lines, `<LF>AA  BB  <LF><LF>CC  <LF>`.
 - Nothing is said of older versions: a run with an EXTERNAL file of two programs stopped there with `UFI052`.
 
@@ -291,7 +294,9 @@ WRITE of R without ADVANCING, while other WRITEs of the file F have it: if the f
 
 **Known limits**
 
-- An EXTERNAL file whose WRITEs are in several source files is not told: `check` and `lint` look at one source at a time.
+- `check` and `lint` look at one source at a time, so for an EXTERNAL file with programs in several source files
+  - WRITEs with and without the phrase in different sources are not told;
+  - WRITEs of both kinds in one source are told also where a program of another source describes the file with variable format. The bytes are then as with AFTER ADVANCING 1 LINE, by `externals::agreed`: a false alarm.
 - The mapping of names and `device_name_detection=FALSE` are known at run time only: a file on disk can be silent (a file named `NUL`), and a device can be told (`dd_REP=LPT1`).
 - The desktop application shows the text in English in each language, as that of FIL002.
 
@@ -301,16 +306,16 @@ WRITE of R without ADVANCING, while other WRITEs of the file F have it: if the f
 
 | Test | Rows |
 | --- | --- |
-| `who_is_told_hrlhlhpdfc0e` in a new file `plain_write.rs` of the tests of cobaltite-cli, with `plain_write_cases.txt`: `check` and `lint` of each program, the lines with FIL003 compared with those of the case, none in the others | 1360 to 1377 |
-| `the_remedies_of_the_message`, there: the text whole, with and without its last part; each remedy as it says it, run with its bytes, and nothing is told then | 1378 |
-| `check_and_lint_tell_it_in_text_and_json`, there: kind, severity, `id`, `name`, `group`, `source`, position, exit codes; `allow-next`, `allow-file`, `--rule FIL003=off`; a WRITE in a copybook; `run`, a compiled program and Java print none of it | 1379 |
+| `who_is_told_hrlhlhpdfc0e` in a new file `plain_write.rs` of the tests of cobaltite-cli, with `plain_write_cases.txt`: `check` and `lint` of each program, the lines with FIL003 compared with those of the case, none in the others. The exit code is asserted with them: 0 for `check`, 1 for `lint` where a line is told; an exit code 2 fails the test, as a program which was not looked at tells nothing. Versions of Micro Focus get the rules `extends = ['MF']` by `--rules`. A case with a level (UFI029, UFI054) runs in a project, `--project .` with `[source] dialect`, `format`, `rules` and `[unspecified] rules = { UFI054 = "unguaranteed" }`, once so and once with `refuse`: the same lines at both | 1360 to 1377 |
+| `the_remedies_of_the_message`, there: the text whole, with and without its last part; each remedy as it says it with `run`, compiled and in Java (`in_the_ways` of `file_cases.rs` does this), the bytes compared, and `check` and `lint` tell nothing then | 1378 |
+| `check_and_lint_tell_it_in_text_and_json`, there: kind, severity, `id`, `name`, `group`, `source`, position, exit codes; `allow-next`, `allow-file`, `--rule FIL003=off`; a WRITE in a copybook. The program which is told goes through `run`, `compile` and the compiled program, `java` and the translated program: the standard output and error of each of the five has no `FIL003` and no `without ADVANCING`, the exit code is 0, and the file has the same bytes | FML-148, 1379 |
 | `semantics_and_ir_agree_on_plain_write` in a new file `mf_plain_write.rs` of the tests of cobaltite-interp | 1380 |
 | `apps/cobaltite-cli/tests/file_cases.rs::a_report_with_both_kinds_of_write_as_the_guide_tells_hrlhlhpdfc0e`, extended: `check` of the program of the guide gives the two lines which the page shows, and none for its two remedies | 1378 |
 | `the_docs_have_the_rules`, `codes_and_sources`, unchanged; the unit tests of `device_names.rs`, with `/dev/./fd/1` and `CON:` | |
 
 `semantics_and_ir_agree_on_plain_write` parses, analyses and lowers in the process, as `lowered_in` of `mf_assign_printer.rs` does. For each file of each program, paired by the names of program and file, it compares `writes_area_alone` with `plain_write == WholeArea`; sort files are left out, as no WRITE can name one.
 
-- Its own table has a program for each line of the two lists above and each ORGANIZATION beside SEQUENTIAL"LINE", RM, RM"ANSI" and SEQUENTIAL"ADVANCING", with the expected value, so that two equal mistakes are found. The programs are those of rows 1360 to 1370, with every WRITE with the phrase left out where the kind of file does not take it; UFI029 and UFI054 are at `unguaranteed`. Each has to lower.
+- Its own table has a program for each line of the two lists above and each ORGANIZATION beside SEQUENTIAL"LINE", RM, RM"ANSI" and SEQUENTIAL"ADVANCING", with the expected value, so that two equal mistakes are found. It has a file in a method of a class, of fixed and of variable format, too: the program is the method. The programs are those of rows 1360 to 1370, with every WRITE with the phrase left out where the kind of file does not take it; UFI029 and UFI054 are at `unguaranteed`. Each has to lower.
 - Then the programs of `file_cases.txt` with the dialect MF and without `--- args`. One whose status is 0 and whose run is `yes` has to lower; the others are left out if ir refuses them.
 - It prints and asserts how many files were compared, and how many of them are `WholeArea`: at least one of each kind in the table, and at least the number of the MF rows FILES-1170 to 1203 in the second part.
 
