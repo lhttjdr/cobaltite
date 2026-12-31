@@ -682,10 +682,10 @@ Fujitsu にはそのような規則はありません。Hitachi COBOL2002 には
   - `"any-case"`：一つのレコードです（ほかの方言）。
   - 規則ファイルにこれがないときは、そのような定数のある `EXTERNAL` のレコードだけを拒否します。ファイルには `files.external-names` があります。
 - `literals-of-add`：GnuCOBOL で算術文の 1 オペランドに複数のリテラルがある場合の扱い。`"together"` はその和を 1 つの整数とし、項目の後にリテラル 0 が続くものはその項目とする。`"apart"`（GnuCOBOL の `-std=acu`）は 2 オペランドで、結果は絶対値（実測；[ガイド](../using/other-results.md#gnucobol-の-2-進項目に整数を一つ加える)）。
-- `renames-moves`：複数の項目または集団を改名するレベル 66 が `MOVE` で何になるか（[ガイド](../using/move.md#複数の項目または集団のレベル-66)）。
+- `renames-moves`：複数の項目または集団を改名するレベル 66 が `MOVE` で何になるか。集団だけを改名するものについては、各国語項目との比較や `GIVING` の後など、集団かどうかで変わるすべての場所でもこれで決まります（[ガイド](../using/move.md#複数の項目または集団のレベル-66)）。
   - `"group"`：集団項目で、バイトを移します（GnuCOBOL 以外のすべての方言。HRLHLHPDF40L）。
   - `"alphanumeric"`：英数字項目です（GnuCOBOL。cobc 3.2 で実測）。
-  - 規則ファイルにこれがないときは、このようなレベル 66 と文字以外の項目との間の転記と、`CHAIN USING` に渡すものだけを拒否します。
+  - 規則ファイルにこれがないときは、このようなレベル 66 と文字とビットデータ項目以外の項目との間の転記、`CHAIN USING` に渡すもの、集団だけを改名するレベル 66 をビットデータ項目との間で移すもの、各国語、DBCS、ビットデータ項目と比較するもの、`DBSPACE"MIXED"` で文字と比較するもの、`REPLACING BOOLEAN BY` の後に書くもの、`STOP RUN`、`EXIT PROGRAM`、`GOBACK` の `GIVING` の後に書くものだけを拒否します。
 - `string-operands = "checked"`：次のものはエラーです：`STRING` の送り先の集団項目、テキストの長さが入らない `POINTER`、`DELIMITED BY` のない `DELIMITER IN` と `COUNT IN`、`REVERSE`、`UPPER-CASE`、`LOWER-CASE`、`TRIM` の引数の数字（HRLHLHPDFC07、HRLHLHPDFC0B、HRLHLHPDF71A）。[何を直すか](../using/strings-functions.md)を参照。
 - `fractional-position = "cut-or-rounded"`：部分参照の開始位置や長さが整数でないとき、固定小数点では切り捨て、浮動小数点では四捨五入します（HRLHLHCLANU045F005）。`"not-supported"` では実行がそこで止まります。
 - `unstring = "any-usage"`：`UNSTRING` の各部分は、浮動小数点以外のどの `USAGE` の数字項目にも、編集項目にも、`MOVE` と同じように入ります（HRLHLHPDFC0B）。`"display-only"` では項目は `USAGE DISPLAY` でなければなりません。

@@ -1881,6 +1881,9 @@ impl Lowerer<'_> {
         let is_gnucobol = self.rules.surroundings == cobaltite_rules::Surroundings::GnuCobol;
         let is_characters = is_gnucobol && !one.as_ref().is_some_and(|p| p.kind.is_national());
         let is_number = matches!(&*to.kind, Kind::Number(_) | Kind::Floating(_)) || to.kind.numeric_editing().is_some();
+        if one.as_ref().is_some_and(|p| !matches!(&*p.kind, Kind::Text | Kind::RightText)) && !(is_group_move || is_characters) {
+            self.needs_renames(&to, &node)?;
+        }
         let sent = self.sent_by_into(&f, one.as_ref(), &to, is_group_move || is_characters);
         let to = if is_group_move { as_group(to) } else { to };
         let (yes, next) = (self.block(), self.block());
@@ -2067,7 +2070,7 @@ impl Lowerer<'_> {
             };
         }
         let is_number = matches!(&*to.kind, Kind::Number(_) | Kind::Floating(_)) || to.kind.numeric_editing().is_some();
-        let to_group = to.part.is_none() && to.item.is_some_and(|i| self.owner(to).program.items[i].is_group());
+        let to_group = self.traits(to).is_group;
         // Its bytes are its characters: an unsigned integer of USAGE DISPLAY without P, and an edited one.
         let has_characters = match &*item.kind {
             Kind::Number(n) => matches!(n.repr, Repr::Zoned(_)) && !n.signed && n.scale == 0,

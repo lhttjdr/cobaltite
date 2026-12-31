@@ -77,6 +77,7 @@ move x to keep. move keep to b y. display y '/' x. stop run.
 
 - Moved to a number or an edited item, it gave the number of its characters in an older version, or stopped with error 163.
 - A number moved to it gave its digits; now it gives its bytes, such as those of `COMP-3`, or its digits with the sign in the last one.
+- A level 66 of a group has all attributes of the group, not only for `MOVE`. [What else changes](#where-else-a-level-66-of-a-group-counts-as-the-group) is below.
 - A level 66 which renames one elementary item is as that item, as before. With GnuCOBOL nothing changes: cobc 3.2 takes a level 66 as an alphanumeric item (measured).
 
 To have the number, move an item `PIC X` which redefines the same storage. This shows `[123  ]` and `[00123]`:
@@ -100,9 +101,23 @@ display "[" n "]"
 goback.
 ```
 
+### Where else a level 66 of a group counts as the group
+
+**A level 66 `K` which renames the group `G` alone does in these statements what `G` does; an older version took it for an elementary item.** One which renames several items did so before.
+
+| Statement | An older version | Now | What to do |
+| --- | --- | --- | --- |
+| IBM: `IF K = N`, with a national item `N` | The characters of `K` were converted: `"ab  "` was equal to `N"ab"` | The bytes are compared: not equal | Compare an item `PIC X` which redefines `G` |
+| Micro Focus: `IF K = D`, with an item of class DBCS | Refused | The bytes are compared | Nothing |
+| Micro Focus with `DBSPACE"MIXED"`: `IF K = SPACES`, or `K` with an item of another length | Stopped where the DBCS spaces decide | Compared as the page tells of a data item | Nothing |
+| Micro Focus: `MOVE` between `K` and a bit data item | The characters `0` and `1` | The bytes | Move an item `PIC X` which redefines `G` |
+| Micro Focus: `INITIALIZE … REPLACING BOOLEAN BY K` | The characters `0` and `1` | Refused (`UDT056`) | Name an item `PIC X` which redefines `G` |
+| Micro Focus: `EXIT PROGRAM GIVING K`, or `GOBACK GIVING K` in a called program, with fewer than 4 bytes | Ran up to the `CALL`, whose `RETURN-CODE` was then not known | Refused before the run: `K after GIVING has to have the 4 bytes of the system area` | Give an item `PIC S9(9) COMP-5` |
+| Micro Focus: `STOP RUN GIVING K` with `UCA041=unguaranteed` | The number of the characters: `"0012"` gave 12 | The bytes, as `COMP-5`: 48 | Give an item `PIC S9(9) COMP-5` |
+
 ### A rule file without renames-moves
 
-**A rule file which extends no dialect needs `renames-moves` for a program which moves such a level 66 to or from anything but characters, or gives it to `CHAIN USING`.** Such programs ran before; now they are refused before the run. All other programs run without the rule. The message has:
+**A rule file which extends no dialect needs `renames-moves` for a program which moves such a level 66 to or from anything but characters and bit data items, or gives it to `CHAIN USING`, and for one with a level 66 of a group in [one of the statements above](#where-else-a-level-66-of-a-group-counts-as-the-group).** They are refused before the run, also where they ran before. All other programs run without the rule. The message has:
 
 ```
 there is no rule for run.renames-moves

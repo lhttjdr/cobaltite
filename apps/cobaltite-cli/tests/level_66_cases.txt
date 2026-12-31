@@ -473,6 +473,210 @@ stop run.
 [00123]
 ne
 gt
+=== num-790 a level 66 of a group compared with a national item: the bytes, as of the group (Enterprise COBOL 6.4 Language Reference, PDF p. 257)
+--- status 0 dialect IBM compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 r.
+ 05 g.
+  10 b pic x(2) value "ab".
+  10 c pic x(2) value "  ".
+66 k renames g.
+66 a renames b thru c.
+01 nn pic n(4) usage national value n"ab".
+01 nb redefines nn pic x(8).
+procedure division.
+if g = nn display "g equal" else display "g not" end-if
+if k = nn display "k equal" else display "k not" end-if
+if a = nn display "a equal" else display "a not" end-if
+move spaces to g
+move nb to g
+if k = nn display "bytes" else display "not" end-if
+stop run.
+--- out
+g not
+k not
+a not
+not
+=== num-791 the same with an item of class DBCS (HRLHLHPDF40L, HRLHLHDBCS0ZU902)
+--- status 0 dialect MF encoding shift_jis compiled yes java no
+--- not yet (java) not supported in Java: D, which has DBCS characters
+$set DBCS"3"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 r.
+ 05 g.
+  10 b pic x(2) value "ab".
+  10 c pic x(2) value "  ".
+66 k renames g.
+66 a renames b thru c.
+01 d pic g(2) usage display-1.
+procedure division.
+move spaces to d
+move d to g
+if g = d display "g equal" else display "g not" end-if
+if k = d display "k equal" else display "k not" end-if
+if a = d display "a equal" else display "a not" end-if
+stop run.
+--- out
+g equal
+k equal
+a equal
+=== num-792 the same with SPACE and DBSPACE"MIXED" (HRLHLHPDF40L, HRCDRHCDIR2J)
+--- status 0 dialect MF encoding shift_jis compiled yes java yes
+$set DBCS"3" DBSPACE"MIXED"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 r.
+ 05 g.
+  10 b pic x(2) value "ab".
+  10 c pic x(2) value "  ".
+66 k renames g.
+66 a renames b thru c.
+
+procedure division.
+move x"8140" to b
+move x"8140" to c
+if g = spaces display "g equal" else display "g not" end-if
+if k = spaces display "k equal" else display "k not" end-if
+if a = spaces display "a equal" else display "a not" end-if
+stop run.
+--- out
+g equal
+k equal
+a equal
+=== num-793 a bit data item moved to a level 66 of a group and from it: the bytes (HRLHLHPDF40L, HRLHLHPDFA02)
+--- status 0 dialect MF compiled no java no
+--- not yet (compiled) not supported when compiling: T has USAGE BIT (HRLHLHPDF40Q)
+--- not yet (java) not supported in Java yet: T has USAGE BIT (HRLHLHPDF40Q)
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 r.
+ 05 g.
+  10 b pic x(2) value "ab".
+  10 c pic x(2) value "  ".
+66 k renames g.
+66 a renames b thru c.
+01 t pic 1(16) usage bit.
+01 u redefines t pic x(2).
+procedure division.
+move k to t
+display "[" u "]"
+move b"0100000101000010" to t
+move t to k
+display "[" g "]"
+stop run.
+--- out
+[ab]
+[AB  ]
+=== num-794 a level 66 of a group compared with a bit data item: refused as the group (HRLHLHPDF40L)
+--- status stops dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 r.
+ 05 g.
+  10 b pic x(2) value "ab".
+  10 c pic x(2) value "  ".
+66 k renames g.
+66 a renames b thru c.
+01 t pic 1(16) usage bit.
+procedure division.
+if k = t display "eq" end-if
+stop run.
+--- out
+--- told
+not supported: T with an alphanumeric group: comparing it with K (UDT056 
+=== num-795 INITIALIZE REPLACING BOOLEAN BY a level 66 of a group: refused as the group (HRLHLHPDF40L)
+--- status stops dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 r.
+ 05 g.
+  10 b pic x value "1".
+  10 c pic x value "0".
+66 k renames g.
+01 h.
+ 05 t pic 1(2) usage bit.
+procedure division.
+initialize h replacing boolean by k
+stop run.
+--- out
+--- told
+not supported: T with an alphanumeric group: a MOVE of a group to it (UDT056 
+=== num-796-k READ INTO a level 66 of a group from a record which is a number: its bytes (Enterprise COBOL 6.4 Language Reference, PDF p. 257)
+--- status 0 dialect IBM compiled yes java yes
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "l.dat".
+data division.
+file section.
+fd f.
+01 rec pic s9(5).
+working-storage section.
+01 r.
+ 05 g.
+  10 b pic x(3) value "zzz".
+  10 c pic x(3) value "zzz".
+66 k renames g.
+66 a renames b thru c.
+procedure division.
+open output f
+move -12345 to rec
+write rec
+close f
+open input f
+read f into k
+if c not = "45 " display "bytes" else display "digits" end-if
+close f
+stop run.
+--- out
+bytes
+=== num-796-a READ INTO a level 66 of several items from a record which is a number: its bytes (Enterprise COBOL 6.4 Language Reference, PDF p. 257)
+--- status 0 dialect IBM compiled yes java yes
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "l.dat".
+data division.
+file section.
+fd f.
+01 rec pic s9(5).
+working-storage section.
+01 r.
+ 05 g.
+  10 b pic x(3) value "zzz".
+  10 c pic x(3) value "zzz".
+66 k renames g.
+66 a renames b thru c.
+procedure division.
+open output f
+move -12345 to rec
+write rec
+close f
+open input f
+read f into a
+if c not = "45 " display "bytes" else display "digits" end-if
+close f
+stop run.
+--- out
+bytes
 === num-786-guide-mf the example of the guide, with its remedy (HRLHLHPDF40L, HRLHLHPDFA02)
 --- status 0 dialect MF compiled yes java yes
 identification division.

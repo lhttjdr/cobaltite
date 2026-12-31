@@ -3581,7 +3581,7 @@ impl Lowerer<'_> {
             return error(given, self.de_edit_refusal(&format!("not supported: {name} after GIVING with DE-EDIT\"1\", as it is an edited item")));
         }
         // A group is moved by its bytes (`from` below), and has to have those of the area.
-        self.needs_renames(&p, given)?;
+        self.needs_plain_group(&p, given)?;
         let sizes = self.status_sizes(area.size, roles);
         let is_comp_5 = crate::is_of_type(&p.kind, &area.kind, self.rules.is_little_endian) && p.part.is_none();
         // Decimals and P in the PICTURE make it another type than the integer which the area is.

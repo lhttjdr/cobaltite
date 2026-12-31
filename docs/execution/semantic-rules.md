@@ -867,10 +867,10 @@ These rules have values which are only for Micro Focus:
 - `literals-of-add`: what several literals in one operand of an arithmetic statement are for GnuCOBOL. `"together"`: their sum,
   one integer, and an item with the literal 0 behind it is the item; `"apart"` (GnuCOBOL with `-std=acu`): two operands, and
   the result is the absolute value (measured; [guide](../using/other-results.md#a-single-integer-added-to-a-binary-item-of-gnucobol)).
-- `renames-moves`: what a level 66 which renames several items, or a group, is for `MOVE` ([guide](../using/move.md#a-level-66-of-several-items-or-of-a-group)).
+- `renames-moves`: what a level 66 which renames several items, or a group, is for `MOVE`, and one of a group alone wherever a group counts, as in a comparison with a national item or after `GIVING` ([guide](../using/move.md#a-level-66-of-several-items-or-of-a-group)).
   - `"group"`: a group, whose bytes are moved (all dialects but GnuCOBOL; HRLHLHPDF40L).
   - `"alphanumeric"`: an alphanumeric item (GnuCOBOL; measured with cobc 3.2).
-  - A rule file which does not have it is refused only where such a level 66 is moved to or from anything but characters, or given to `CHAIN USING`.
+  - A rule file which does not have it is refused only where such a level 66 is moved to or from anything but characters and bit data items, or given to `CHAIN USING`, and where one of a group alone is moved to or from a bit data item, compared with a national, DBCS or bit data item, or with characters by `DBSPACE"MIXED"`, stands after `REPLACING BOOLEAN BY`, or after `GIVING` of `STOP RUN`, `EXIT PROGRAM` or `GOBACK`.
 - `string-operands = "checked"`: a group as the target of `STRING`, a `POINTER` too small for the text, `DELIMITER IN` and
   `COUNT IN` without `DELIMITED BY`, and a number as the argument of `REVERSE`, `UPPER-CASE`, `LOWER-CASE` or `TRIM` are errors
   (HRLHLHPDFC07, HRLHLHPDFC0B, HRLHLHPDF71A). See [what to change](../using/strings-functions.md).

@@ -79,6 +79,7 @@ move x to keep. move keep to b y. display y '/' x. stop run.
 
 - 移到数或编辑项时，旧版把它的字符当作数，或以错误 163 停止。
 - 数移到它时，旧版给出数字；现在给出字节，例如 `COMP-3` 的字节或带符号的字节。
+- 重命名一个组的级别 66 具有该组的全部属性，不只是对 `MOVE`。[其他改变](#重命名一个组的级别-66-在哪些地方也按组处理)见下文。
 - 只重命名一个基本项的级别 66 与该项相同，和以前一样。GnuCOBOL 没有变化：cobc 3.2 把级别 66 当作字母数字项（实测）。
 
 需要数时，移动一个重定义同一存储的 `PIC X` 项。下面的程序显示 `[123  ]` 和 `[00123]`：
@@ -102,9 +103,23 @@ display "[" n "]"
 goback.
 ```
 
+### 重命名一个组的级别 66 在哪些地方也按组处理
+
+**只重命名组 `G` 的级别 66 `K`，在下列语句中与 `G` 相同；旧版把它当作基本项。** 重命名多个项的级别 66 以前就是这样。
+
+| 语句 | 旧版 | 现在 | 怎么做 |
+| --- | --- | --- | --- |
+| IBM：`IF K = N`，`N` 是国家字符项 | 转换 `K` 的字符：`"ab  "` 等于 `N"ab"` | 比较字节：不相等 | 用重定义 `G` 的 `PIC X` 项比较 |
+| Micro Focus：`IF K = D`，`D` 是 DBCS 类的项 | 拒绝 | 比较字节 | 无需处理 |
+| 使用 `DBSPACE"MIXED"` 的 Micro Focus：`IF K = SPACES`，或 `K` 与另一长度的项比较 | 由 DBCS 空格决定结果时停止 | 按页面对数据项的说明比较 | 无需处理 |
+| Micro Focus：`K` 与位数据项之间的 `MOVE` | 字符 `0` 和 `1` | 字节 | 移动重定义 `G` 的 `PIC X` 项 |
+| Micro Focus：`INITIALIZE … REPLACING BOOLEAN BY K` | 字符 `0` 和 `1` | 拒绝（`UDT056`） | 写重定义 `G` 的 `PIC X` 项 |
+| Micro Focus：`EXIT PROGRAM GIVING K`，或被调用程序中的 `GOBACK GIVING K`，不足 4 字节 | 运行到 `CALL` 为止，之后其 `RETURN-CODE` 未知 | 运行前拒绝：`K after GIVING has to have the 4 bytes of the system area` | 使用 `PIC S9(9) COMP-5` 的项 |
+| Micro Focus：使用 `UCA041=unguaranteed` 的 `STOP RUN GIVING K` | 字符所表示的数：`"0012"` 得到 12 | 字节，按 `COMP-5`：48 | 使用 `PIC S9(9) COMP-5` 的项 |
+
 ### 缺少 renames-moves 的规则文件
 
-**不继承任何方言的规则文件，如果程序在这样的级别 66 与字符以外的项之间 `MOVE`，或把它传给 `CHAIN USING`，就需要 `renames-moves`。** 这样的程序以前能运行，现在在运行前被拒绝。其他程序没有这条规则也能运行。消息中有：
+**不继承任何方言的规则文件，如果程序在这样的级别 66 与字符和位数据项以外的项之间 `MOVE`，或把它传给 `CHAIN USING`，或者在[上面的语句](#重命名一个组的级别-66-在哪些地方也按组处理)中使用重命名一个组的级别 66，就需要 `renames-moves`。** 这样的程序在运行前被拒绝，以前能运行的也一样。其他程序没有这条规则也能运行。消息中有：
 
 ```
 there is no rule for run.renames-moves

@@ -401,10 +401,25 @@ impl Lowerer<'_> {
     pub(crate) fn needs_renames(&self, p: &Place, node: &Tree) -> Result<()> {
         let program = self.owner(p).program;
         let decides = |i: sem::ItemId| program.items[i].renames.is_some() && is_group_item(program, i, true);
-        match p.part.is_none() && p.item.is_some_and(decides) {
+        match p.part.is_none() && *p.kind == Kind::Text && p.item.is_some_and(decides) {
             true => self.needs("run.renames-moves", node),
             false => Ok(()),
         }
+    }
+
+    /// The same where [`Lowerer::is_plain_group`] or [`Lowerer::is_group_of`] is asked for anything but a MOVE. There a level 66 of several items is a
+    /// group by both values, so that the rule decides only for one of a single group.
+    pub(crate) fn needs_plain_group(&self, p: &Place, node: &Tree) -> Result<()> {
+        let items = &self.owner(p).program.items;
+        match p.item.is_some_and(|i| items[i].renames.is_some_and(|(first, last)| first == last)) {
+            true => self.needs_renames(p, node),
+            false => Ok(()),
+        }
+    }
+
+    /// The same for both operands of a comparison.
+    pub(crate) fn needs_plain_groups(&self, a: &Operand, b: &Operand, node: &Tree) -> Result<()> {
+        [a, b].into_iter().try_for_each(|o| if let Operand::Item(p) = o { self.needs_plain_group(p, node) } else { Ok(()) })
     }
 
     /// The same for a move of `from` to `to`. Between characters both values of the rule move the same.

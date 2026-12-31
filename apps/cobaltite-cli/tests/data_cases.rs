@@ -386,6 +386,23 @@ fn a_rule_file_without_renames_moves_hrlhlhpdf40l() {
         assert!(!without.status.success() && without.stdout.is_empty() && String::from_utf8_lossy(&without.stderr).contains(told.trim()), "{statements}: {}", self::shown(&without));
         assert_eq!(String::from_utf8_lossy(&with.stdout), shown, "{statements}: {}", self::shown(&with));
     }
+    // Where a group counts besides, the rule decides for a level 66 of a group alone, and not for one of several items.
+    let more = format!("{items}\n01 NN PIC N(4) USAGE NATIONAL VALUE N\"12 3\".\n01 T PIC 1(32) USAGE BIT.\n01 D PIC G(2) USAGE DISPLAY-1.");
+    let only = |has: &str| more.lines().filter(|l| ["01 NN", "01 T ", "01 D "].iter().all(|x| !l.starts_with(x)) || l.starts_with(has)).collect::<Vec<_>>().join("\n");
+    let (sixteen, mixed) = ("$SET DBCS\"3\"\n", "$SET DBCS\"3\" DBSPACE\"MIXED\"\n");
+    for (dialect, set, item, statement) in [
+        ("IBM", "", "01 NN", "IF ~ = NN DISPLAY \"eq\" END-IF"),
+        ("MF", sixteen, "01 D ", "IF ~ = D DISPLAY \"eq\" END-IF"),
+        ("MF", mixed, "-", "IF ~ = SPACES DISPLAY \"eq\" END-IF"),
+        ("MF", "", "01 T ", "IF ~ = T DISPLAY \"eq\" END-IF"),
+        ("MF", "", "01 T ", "INITIALIZE T REPLACING BOOLEAN BY ~"),
+    ] {
+        let of = |name: &str| {
+            let source = set.to_string() + &with_items(&only(item), &statement.replace('~', name));
+            without_and_with_the_rule_in("rule-renames", &source, dialect, "renames-moves", &line, "shift_jis").map(|o| String::from_utf8_lossy(&o.stderr).contains(told.trim()))
+        };
+        assert_eq!((of("K"), of("A")), ([true, false], [false, false]), "{statement}");
+    }
     // As the status of the run it is refused with the rule too, as a group is (UCA041).
     let [without, with] = without_and_with_the_rule("rule-renames", &with_items(items, "STOP RUN GIVING K"), "MF", "renames-moves", &line);
     let [without, with] = [without, with].map(|o| String::from_utf8_lossy(&o.stderr).into_owned());
@@ -404,12 +421,17 @@ fn a_rule_file_without_renames_moves_hrlhlhpdf40l() {
 /// What `run` gives for a source in free format with rules which are those of a dialect without one of them, as in a rule file of a user
 /// which was written before the rule, and then with `line` too, the lines which the guide has for it.
 fn without_and_with_the_rule(name: &str, source: &str, dialect: &str, key: &str, line: &str) -> [Output; 2] {
+    without_and_with_the_rule_in(name, source, dialect, key, line, "utf-8")
+}
+
+/// The same for a source in this encoding.
+fn without_and_with_the_rule_in(name: &str, source: &str, dialect: &str, key: &str, line: &str, encoding: &str) -> [Output; 2] {
     let folder = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("{name}-{}", std::process::id()));
     fs::create_dir_all(&folder).unwrap();
     fs::write(folder.join("M.cbl"), source).unwrap();
     fs::write(folder.join("without.toml"), format!("format = 1\nname = 'without'\nextends = ['{dialect}']\n[run]\n{key} = 'unknown'\n")).unwrap();
     fs::write(folder.join("with.toml"), format!("format = 1\nname = 'with'\n{line}")).unwrap();
-    let run = |rules: &[&str]| Command::new(env!("CARGO_BIN_EXE_cobaltite")).args(["run", "--format", "FREE", "--dialect", dialect]).args(rules).arg("M.cbl").current_dir(&folder).stdin(Stdio::null()).output().unwrap();
+    let run = |rules: &[&str]| Command::new(env!("CARGO_BIN_EXE_cobaltite")).args(["run", "--format", "FREE", "--encoding", encoding, "--dialect", dialect]).args(rules).arg("M.cbl").current_dir(&folder).stdin(Stdio::null()).output().unwrap();
     let all = [run(&["--rules", "without.toml"]), run(&["--rules", "without.toml", "--rules", "with.toml"])];
     fs::remove_dir_all(&folder).unwrap();
     all

@@ -1839,6 +1839,7 @@ fn compared_as_is(lowerer: &Lowerer, (a, a_dbcs): (Value, DbcsLiteral), relation
     if a.dbcs_space().is_some() || b.dbcs_space().is_some() || a_dbcs.is() || b_dbcs.is() {
         lowerer.check_micro_focus_dbcs(&a, a_dbcs, &b, b_dbcs, node)?;
     } else if a.is_national() || b.is_national() || a.is_dbcs() || b.is_dbcs() {
+        lowerer.needs_plain_groups(&a, &b, node)?;
         let is_group = |o: &Operand| matches!(o, Operand::Item(p) if lowerer.is_plain_group(p));
         if is_group(&a) || is_group(&b) {
             (a, b) = (as_bytes(a), as_bytes(b));
@@ -1903,6 +1904,7 @@ impl Lowerer<'_> {
                  not known: give the encoding of the source, Shift_JIS or EUC-JP (HRCDRHCDIR2J)",
             );
         };
+        self.needs_plain_groups(&a, &b, node)?;
         let is_alphanumeric = |p: &Place| {
             let item = p.item.map(|i| &self.owner(p).program.items[i]);
             // What a function gives is a data item, elementary or a group (HRLHLHCLANU045F004, vka1742953022502).

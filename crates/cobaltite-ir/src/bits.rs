@@ -381,8 +381,14 @@ impl Lowerer<'_> {
         let is_literal = is_literal || is_boolean_call(&from);
         let has_bits = |p: &Place| matches!(&*p.kind, Kind::Bits(_));
         let as_bytes = |p: Place| Place { kind: Rc::new(Kind::Text), ..p };
+        // Between others `move_to` asks.
         for (place, node) in &to {
-            self.needs_renames_between(&from, place, node)?;
+            match &from {
+                _ if is_literal => self.needs_plain_group(place, node)?,
+                Operand::Item(p) if has_bits(p) => self.needs_plain_group(place, node)?,
+                Operand::Item(p) if has_bits(place) => self.needs_plain_group(p, node)?,
+                _ => {}
+            }
         }
         if !is_literal && !matches!(&from, Operand::Item(p) if has_bits(p)) {
             let from_group = matches!(&from, Operand::Item(p) if self.is_group_of(p));
@@ -459,6 +465,7 @@ impl Lowerer<'_> {
 
     /// Whether REPLACING BOOLEAN can give it to bit data items, whichever these are.
     pub(crate) fn can_replace_bits(&self, from: &Operand, node: &Tree) -> Result<()> {
+        self.needs_plain_groups(from, from, node)?;
         match from {
             Operand::Item(p) if matches!(&*p.kind, Kind::Bits(_)) || self.is_group_of(p) => Ok(()),
             _ => self.can_be_bits(from, "an item of the category BOOLEAN", node),
@@ -512,6 +519,7 @@ impl Lowerer<'_> {
         }
         for (one, other) in [(a, b), (b, a)] {
             if let Value::Operand(Operand::Item(group)) = &one.0 {
+                self.needs_plain_group(group, node)?;
                 if self.is_group_of(group) {
                     let name = match &other.0 {
                         Value::Operand(Operand::Item(p)) => p.name.as_str(),
