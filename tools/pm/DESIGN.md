@@ -183,9 +183,10 @@ The instructions of the role come from the agent file, which Claude Code loads b
 | --- | --- |
 | Another member | An entry in `people.toml`, the page 成员 or `pm person add`, with a reason. Never by a dispatch |
 | New file in `.claude/agents/` | The role is listed and has no permissions until `roles.toml` names it |
+| A role without a member (`ec2-runner`, `dispatcher` now) | Nobody of it is dispatched: `nobody_free`. An entry changes that |
 | Built-in agents (`general-purpose`) | Work as a member of the role `helper` |
 | Process coach | The one member of the role `process-coach`. The PM dispatches it for the retrospective of a sprint, or when the flow is stuck |
-| Screens in TypeScript | Role `web-engineer`, with an agent file of its own, and a member |
+| Screens in TypeScript | Role `web-engineer`, with an agent file of its own; its member is 童画 |
 | **Retire** | `pm person retire ye-qing --why "…"`, the page, or `active = false`; only without an assignment. The token is void, the member cannot be assigned or named with @ any more |
 | What stays of a retired member | Everything: name, issues, reviews, comments, changes. The name is shown with "已退役" and is never given to another. "Not the own work" still counts what it did |
 | Back again | The same member is made active; the history goes on |
@@ -644,7 +645,7 @@ An issue done while it is in no sprint is shown in the running one as "done, not
 
 Taken up: it is chosen for a sprint. Refused: 不做 with the reason. The user sees both and can decide otherwise.
 
-**Questions** (slice 2a) are comments which ask (3.2a). Every user of the team may ask, `pm ask --for pm "…"` or `--for user "…"`. Whatever needs the user is a comment with `asks = user`: an answer, or an approval such as an entry in the settings. The text is Chinese, with `--options` and `--recommend`. **One which an agent asks goes to the PM first**: it is `asked` and stands in `pm wake` as `NEEDS`. The PM passes it on (`pm ask --pass #5120`, with better words if needed), answers it from what is decided already (it is then one which asked `pm`), or withdraws it with a reason. Passed on, or asked by the PM, it is `open`. The first screen has its list "等您处理" from the open ones and from nowhere else, so nothing has to be put there by hand. Three things see to it that none is missed:
+**Questions** (slice 2a) are comments which ask (3.2a). Every user of the team may ask, `pm ask --for pm "…"` or `--for user "…"`. Whatever needs the user is a comment with `asks = user`: an answer, or an approval such as an entry in the settings. The text is Chinese, with `--options` and `--recommend`. **One which an agent asks goes to the PM first**: it is `asked` and stands in `pm wake` as `NEEDS`. The PM passes it on (`pm ask --pass #5120`, with better words if needed), answers it from what is decided already (it is then one which asked `pm`), or withdraws it with a reason. Passed on, or asked by the PM, it is `open`. The first screen has its list "等您处理" from the open ones and from what names him (4.7), and from nowhere else, so nothing has to be put there by hand. Three things see to it that none is missed:
 
 - an issue or task which waits for the user can be flagged only with the number of the question (4.1); one which is only `asked` will do;
 - a report whose `Needs` is not "none" stands in `pm wake` as `NEEDS` until the PM has made a question of it (`pm ask --from D0412`) or says that it needs none, with a reason;
@@ -663,7 +664,7 @@ Four kinds of dated text are kept and shown apart: the **log** (what an author d
 | A member who is idle, or whose agent has ended | `MENTION` in `pm wake` at once, with the command which calls it (`pm resume lin-zhou`, or a dispatch); it reads it in `pm brief` |
 | A role | The PM, at once: `MENTION … for a Java 工程师`. **The PM gives it to a member**: `pm give #5120 ye-qing`, first of all a free one; from then on it is a mention of that member, and the comment shows to whom it went |
 | 项目经理 | `MENTION` in `pm wake`, at once |
-| The user | 首页, at once, under "提到您", until he has opened it. One which asks him stands in 等您处理, by 4.6 |
+| The user | 首页, in **等您处理**, marked 提到您, until he has opened it; one which asks him, until it is answered. **Only the PM names him**: an `@user` of an agent goes to the PM first (`NEEDS`), who passes it on or answers it himself (4.6) |
 | An item | Its page shows the comment as "named in"; the member who holds the issue sees it like a mention of its own |
 
 - **The user's word.** A comment written on the page is of the human and counts as an instruction of the user. It is marked "用户" everywhere, stands first in `pm brief`, and is in `pm wake` as `USER` until the PM has answered or acted, also when it names nobody. A comment of an agent is a remark, whatever it says and whomever it quotes: it gives no permission, changes no order and replaces no decision. Only the PM's `--told` enters what the user said elsewhere, and is shown as such.
@@ -1790,7 +1791,7 @@ Purpose: who is there, who does what now, who is free, and where work piles up. 
  运行时工程师     待写 5 (31 h)   ⚠ 没有人空闲，2 个任务在等
    ◔ 周牧   T1213-3 实装   等审查 9 分钟        擅长 Micro Focus
    ◌ 陈砺   T1146-3 实装   在等测试机，约 15:31
- 前端工程师       还没有成员 [添加]
+ 测试机操作员     还没有成员 [添加]
 ```
 
 - **添加, 改, 离开, 回来** open a small form: name, id (proposed from the name, fixed once it is stored), role, 擅长, and the reason, which is asked for. 离开 is grey while the member has a task, and says which.
@@ -2223,7 +2224,7 @@ All run on the development machine. The slice in which each begins is behind it.
 | Not the own work | Each pair of duties of each template with the same and with two users of one role; after a retirement; after a new run; the integration test with the author of one issue of the delivery | 1b |
 | Sprint | A clock that is moved over 09:00: with and without a goal, with issues in each state, with an open delivery, after a server that was off at 09:00. State, tasks and users of the issues are the same after it | 1b |
 | Comments | Written and read on each kind of item, with user, run and time; many at once | 1b |
-| Mentions | A member at work, idle, ended and gone, a role, 项目经理, the user, an issue, an unknown name: where each is told and when, until when; a role given to a member; `@林舟` and `@Java 工程师` typed by hand; edited: earlier text in the history, unread again. The words "the user says" in a comment of an agent give no `USER` line and no permission | 2a |
+| Mentions | A member at work, idle, ended and gone, a role, 项目经理, an issue, an unknown name; the user by the PM (in 等您处理 until opened) and by an agent (to the PM, then passed on); a question to him, opened and not answered (stays): where each is told and when, until when; a role given to a member; `@林舟` and `@Java 工程师` typed by hand; edited: earlier text in the history, unread again. The words "the user says" in a comment of an agent give no `USER` line and no permission | 2a |
 | Blocked | Without a reason, without `--for`, with "user" instead of a question, with an unknown item: refused, state unchanged; each kind of `--for` as it is shown; from before: an imported one with a reason, one with `--until`, one with a reason only (who is "未记录"), one with nothing; **what the refusal for "user" says is done word for word with the token of a specialist, and then the block goes** | 2a |
 | 要点 | `submit`, `pass`, `return` without, with 4 lines, with English only: refused, together with a missing log in one answer; a line of 200 characters whole; there and back through the export; of a report after each of the three, after `block`, and of an old one ("没有要点"); a page changed after its summary | 2a, 7c |
 | Board | A card for each state of each workflow; two states in one column; a flag at the task, at the issue, at both; a holder quiet for 29, 30, 119 and 120 minutes; with a sprint, an empty sprint, none; 完成 and not pushed with the line `true` and `false` | board |
@@ -2508,7 +2509,7 @@ The head of all screens gets 首页, 知识 and the search, which opens with `/`
  最近改动的页面   研究：OBJECT 段里的文件                              PM：未记录
 ```
 
-- **等您处理** is the list of open comments with `asks = user` (4.6), the oldest first, those on which something waits before the others. Answers and mentions for him stand below, apart: nothing depends on them.
+- **等您处理** is the list of open comments with `asks = user` (4.6), the oldest first, those on which something waits before the others; then the comments which name him, marked 提到您, until he has opened them. Answers to his own comments stand below, apart.
 - **正在评审**: tasks in 评审中 with their reviewer and how long; the user can open one and give the verdict.
 - **The sprint shown is the one which runs**, by its date and not as "today": between midnight and 09:00 that is the one of the day before. Below it stands the plan of the next one. When none runs, the result of the last one stands in its place. When the server changes over at 09:00 the screen follows.
 - The box 交付 has the issues of this type which are not pushed, each with its first open task.
