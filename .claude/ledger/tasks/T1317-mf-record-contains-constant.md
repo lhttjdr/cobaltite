@@ -12,7 +12,7 @@ worktree: /home/demo/Workspaces/koopa-rs-t1317
 branch: t1317
 depends: []
 claims: []
-progress: 0
+progress: 80
 batch: -
 ---
 
@@ -21,6 +21,8 @@ batch: -
 Found by FILES-1380 of T1298 (branch t1298). RECORD CONTAINS L with 78 L VALUE 4: record_lengths (crates/cobaltite-ir/src/files.rs:128) reads numbers only, so the file gets variable length with headers: 144 bytes in place of 8 (FILES-1090, HRLHLHPDFB02). Look at every clause which takes a number and may name a constant (BLOCK CONTAINS, RECORD VARYING, OCCURS, LINAGE, and constant-names of ISO 2002 and GnuCOBOL), in run, compiled, Java, lint FIL003 (KNOWN of mf_plain_write.rs).
 
 ## Log
+
+- 2027-01-01 07:42 runtime-engineer: code handed over, 7eec5e7bda on t1317 (batch310 e438ac095a joined, 681e216f0a). precheck of c8ad3b6052 against batch310 ok but for one rule (two questions for the dialect), corrected in 7eec5e7bda, whose precheck is ok. The rows GRF-147 to 155 of T1318 slice 2 and their page are not taken along: they are in 98a56b9719.
 
 - 2026-12-31 20:50 design, after return 2: 98a56b9719, submitted. RENEW looks at the whole old.dat before it writes and refuses a right, empty or broken file in each dialect; the guide says first which files are not converted. The open point (OPEN notices an old file), agent time without reviews: Micro Focus about 1.5 h (page search 0.5, design and rows 0.3, Rust and Java 0.3, pool 0.4); a warning for IBM and ISO 1985 about 1.5 h more, and it reads the whole file at OPEN.
 
@@ -39,12 +41,20 @@ Found by FILES-1380 of T1298 (branch t1298). RECORD CONTAINS L with 78 L VALUE 4
 
 ## Time
 
-- 2027-01-01 06:31 → (open) runtime-engineer (code)
+- 2027-01-01 06:31 → 07:42 runtime-engineer (code)
 - 2026-12-31 18:21 → 2026-12-31 18:40 task-investigator, study of T1317 and T1318 together
 - 2026-12-31 19:25 → 2026-12-31 20:18 internal-designer, design of T1317 and T1318 together
 - 2026-12-31 20:22 → 2026-12-31 20:44 internal-designer, corrections after return 1 of both
 
 ## Result
+
+Code at 7eec5e7bda: record_numbers (ir/src/files.rs) is the one reader of the clause, integer_in_clause (operands.rs) and integer_value (semantics) serve T1320 without a change. FILES-1400 to 1459, 1490, 1491 have their tests: 228 cases, each with the bytes of its files worked out from the rules of the formats; RENEW of the guide with 59 programs in the three ways; check with 37; USE FOR DEBUGGING with 8. FILES-1090 is out of KNOWN.
+
+Affected: docs/using/other-results.md (en, zh, ja), "A constant in the RECORD clause".
+
+Changed against the design, for its reviewer: (1) RENEW tells a record which cannot be written and stops: with VARYING TO alone a record shorter than those described got 44 and was lost without a word; the text says to describe the shortest one. (2) DEBUG-CONTENTS of GnuCOBOL had x"00" behind the record, with a number too: spaces now, measured with cobc 3.2.
+
+Found in batch310 and corrected here, as rows 1448 g to i need it: javac refused a program with an indexed or relative file of GnuCOBOL or ISO 1985 whose record it never uses (KeyedFile had no keepsRecord of its own, T1336). It is in 310 as long as this branch is not.
 
 ## Notes for others
 - T1298 joined: the commit of T1317 takes FILES-1090 out of KNOWN in mf_plain_write.rs, or that test is red.

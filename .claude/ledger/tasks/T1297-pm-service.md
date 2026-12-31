@@ -208,6 +208,7 @@ User 2026-12-31: a service like Jira for the PM to manage tasks, with screens an
 - 2027-01-01 07:31 code-reviewer: install.sh, e6e371f4b8: **PASS**, round 3. Killed while it waits: the server in use stays with what was entered; when it does not answer and something was entered, it asks. The test kills it before each program which it calls, also on the way back. Tests 26 of 26.
 - 2027-01-01 07:31 code-reviewer: SWITCH.md, 2091719f09: **PASS**, round 2. Each block but the first (install.sh) and 1.3 given as it stands, each in a new shell, on a copy (own home, systemctl which pretends, port 18776, debug build of this commit): table, a refusal, the switch, unit, texts merged, a way back refused by a file changed by hand, the way back, the revert and the commit. A log line before and one after the refusal and a comment are there at the end, files open, gate.py works, skills as before. Tests of the switch 10 of 10. Notes: the block of the unit given twice writes the option twice, and then the way back ends before the server is started (the files rule already; start it by hand): let sed leave a line which has it; `There is no user …` is missing in the table of refusals.
 - 2027-01-01 07:31 code-reviewer: texts, ff3adb62f6: **RETURN**, one sentence. `task-work/SKILL.md` line 115: "The state of the task (todo, doing, blocked, merge-queue, done) is … the PM's; a specialist moves only its step" says the opposite of pm-service in the new words, where the state of the issue is the PM's and a specialist moves its task; "WBS sub-tasks" in it are the tasks. Beside it `pm.md` line 50, "records each step". Every command named in the changed lines is there, `person …` and `nobody_free` only with f8dea453c5 (members), which has to be merged before these texts.
+- 2027-01-01 07:41 general-purpose (board, author of A): on t1297-board: rename and joins (66b2b98cbd to c6ba6ae7e6); deliveries as rows, several under way (47b3acf2b4); exact state of a task (7b5cde3c92); api2 and install.sh (7407aaa0ff); one table for all links (fd22edf55c); closing issue of a sprint, b3 joined (27cca1b687); members (f8dea453c5, e0df041e43); speed (e77f86fc87, ac2aebff83); page to people.toml (1db73ba41b, 2549447e91). Tests 267 of 267 in the pool. In work: 2a, part 1 (mentions, `pm give`, `pm read`) on t1297-2a, not committed yet.
 
 ## Time
 
@@ -231,6 +232,7 @@ User 2026-12-31: a service like Jira for the PM to manage tasks, with screens an
 - 2027-01-01 01:47 → 02:24 general-purpose (board: workflow.toml, read API)
 - 2027-01-01 02:22 → 03:23 runtime-engineer, code of slice 7a
 - 2027-01-01 03:24 → 04:59 runtime-engineer, code of slice 1g-1, the points of 7a, links to files
+- 2027-01-01 02:24 → 07:41 general-purpose (board, author of A; about 4 h 20 min of work: stopped by the usage limit from about 04:57 to 05:51)
 
 ## Result
 

@@ -1524,3 +1524,187 @@ test behind_the_first_description_hrcdrhcdir2l ... ok
 test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 8.32s
 
    Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `test` profile [optimized] target(s) in 4.95s
+  Executable tests/arithmetic_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/d5495c28e204fdd9/out/arithmetic_cases-d5495c28e204fdd9)
+  Executable tests/call_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/257ec50385bf2e49/out/call_cases-257ec50385bf2e49)
+  Executable tests/control_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/4f87bddb916f47cc/out/control_cases-4f87bddb916f47cc)
+  Executable tests/jacoco.rs (/home/ubuntu/t/debug/build/cobaltite-cli/ef488333ee98224a/out/jacoco-ef488333ee98224a)
+  Executable tests/java_names.rs (/home/ubuntu/t/debug/build/cobaltite-cli/3353c9624b74527f/out/java_names-3353c9624b74527f)
+  Executable tests/library_routines_java.rs (/home/ubuntu/t/debug/build/cobaltite-cli/7a6a3533383b0dc5/out/library_routines_java-7a6a3533383b0dc5)
+  Executable tests/strings_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/d822d87a3ff2ddc1/out/strings_cases-d822d87a3ff2ddc1)
+  Executable tests/table_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/284a52164dd6fdec/out/table_cases-284a52164dd6fdec)
+    Finished `test` profile [optimized] target(s) in 0.15s
+
+running 25 tests
+     Running tests/arithmetic_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/d5495c28e204fdd9/out/arithmetic_cases-d5495c28e204fdd9)
+test selection::selection_for_several_tables ... ok
+test selection::selection_of_cases ... ok
+test not_yet::what_is_shown_before_a_stop_is_the_beginning_of_the_output ... ok
+test the_table_has_the_cases ... ok
+test selection::ids_of_the_tables_of_the_repository ... ok
+    Finished `dev` profile [optimized] target(s) in 0.19s
+test edited_quotients_with_p_accepted_uar025_uar026 ... ok
+test check_and_graph_external_float_slice1a ... ok
+test eight_bytes_by_version_hrlhlhpdf40q ... ok
+test check_tells_what_run_does_hrlhlhpdfa02_hrlhlhpdf40r ... ok
+test the_guide_on_below_zero_of_gnucobol ... ok
+test binary_types_are_only_moved_to_numbers_hrlhlhpdfa02 ... ok
+test floating_moves ... ok
+test external_float_refusals ... ok
+test the_guide_on_filler_which_initialize_leaves_hrlhlhpdf90b ... ok
+test the_guide_on_floating_moves_hrlhlhpdfa02 ... ok
+test data_inaccuracies_prwrit ... ok
+test the_guide_on_unknown_parameters ... ok
+test the_guide_on_external_floating ... ok
+test a_parameter_which_is_no_record_in_the_program_which_is_started ... ok
+test the_guide_on_a_call_with_a_part_of_a_shorter_record ... ok
+test arithmetic_cases has been running for over 60 seconds
+test the_guide_on_bitwise_operators_hrlhlpdf603s002 has been running for over 60 seconds
+test the_guide_on_numbers_hrlhlhpdfa02 has been running for over 60 seconds
+test the_guide_on_other_results has been running for over 60 seconds
+test the_guide_on_overlapping_operands_hrlhlhdpf60ru031 has been running for over 60 seconds
+test the_guide_on_bitwise_operators_hrlhlpdf603s002 ... ok
+test the_guide_on_overlapping_operands_hrlhlhdpf60ru031 ... ok
+test arithmetic_cases ... ok
+test the_guide_on_other_results ... ok
+test the_guide_on_numbers_hrlhlhpdfa02 ... ok
+
+test result: ok. 25 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 222.89s
+
+
+running 25 tests
+     Running tests/call_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/257ec50385bf2e49/out/call_cases-257ec50385bf2e49)
+test not_yet::what_is_shown_before_a_stop_is_the_beginning_of_the_output ... ok
+test selection::selection_for_several_tables ... ok
+test selection::selection_of_cases ... ok
+test the_guide_on_move_measured ... ok
+test selection::ids_of_the_tables_of_the_repository ... ok
+    Finished `dev` profile [optimized] target(s) in 0.15s
+test table_and_cases ... ok
+test notes_of_a_set_are_those_of_what_it_sends_hrlhlhpdfc03 ... ok
+test the_guide_on_return_code_of_another_dialect ... ok
+test a_program_called_does_nothing_without_an_address_for_returning_hrlhlhdpf602 has been running for over 60 seconds
+test address_cases has been running for over 60 seconds
+test call_cases has been running for over 60 seconds
+test chain_values_cases has been running for over 60 seconds
+test contained_cases has been running for over 60 seconds
+test exit_status_cases has been running for over 60 seconds
+test file_name_cases has been running for over 60 seconds
+test level_66_cases has been running for over 60 seconds
+test linkage_part_cases has been running for over 60 seconds
+test mixed_dialects_cases has been running for over 60 seconds
+test name_letters_cases has been running for over 60 seconds
+test own_part_cases has been running for over 60 seconds
+test program_prototype_cases has been running for over 60 seconds
+test program_prototypes_in_check_lint_and_graph has been running for over 60 seconds
+test shared_storage_cases has been running for over 60 seconds
+test short_record_cases has been running for over 60 seconds
+test string_turn_cases has been running for over 60 seconds
+test level_66_cases ... ok
+test a_program_called_does_nothing_without_an_address_for_returning_hrlhlhdpf602 ... ok
+test chain_values_cases ... ok
+test short_record_cases ... ok
+test mixed_dialects_cases ... ok
+test exit_status_cases ... ok
+test contained_cases ... ok
+test own_part_cases ... ok
+test program_prototype_cases ... ok
+test program_prototypes_in_check_lint_and_graph ... ok
+test linkage_part_cases ... ok
+test string_turn_cases ... ok
+test name_letters_cases ... ok
+test address_cases ... ok
+test file_name_cases ... ok
+test shared_storage_cases ... ok
+test call_cases ... ok
+
+test result: ok. 25 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 314.52s
+
+
+running 8 tests
+     Running tests/control_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/4f87bddb916f47cc/out/control_cases-4f87bddb916f47cc)
+test selection::selection_for_several_tables ... ok
+test not_yet::what_is_shown_before_a_stop_is_the_beginning_of_the_output ... ok
+test selection::selection_of_cases ... ok
+test guide_on_after ... ok
+test rows_and_programs ... ok
+test selection::ids_of_the_tables_of_the_repository ... ok
+test guide_on_value ... ok
+    Finished `dev` profile [optimized] target(s) in 0.08s
+test control_cases ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 25.04s
+
+     Running tests/jacoco.rs (/home/ubuntu/t/debug/build/cobaltite-cli/ef488333ee98224a/out/jacoco-ef488333ee98224a)
+
+running 17 tests
+test a_record_which_is_none ... ok
+test a_class_with_a_suffix_keeps_its_missing_text ... ok
+test copybooks_which_are_copied_several_times ... ok
+test a_run_which_comes_to_its_end ... ok
+test counts_dumped_while_the_program_runs ... ok
+test edges_by_their_statement ... ok
+test runs_which_are_ended_from_outside ... ok
+test parameterized_sections_enter_their_section ... ok
+test a_size_error_which_the_statement_takes ... ok
+test the_example_of_the_guide ... ok
+test sections_and_paragraphs ... ok
+test a_class_with_a_static_block_starts_itself ... ok
+test the_paragraph_which_was_left ... ok
+test several_runs_in_one_report ... ok
+test what_leaves_a_paragraph ... ok
+test classes_which_a_run_did_not_measure ... ok
+test records_which_are_not_whole ... ok
+
+test result: ok. 17 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 46.22s
+
+
+running 2 tests
+     Running tests/java_names.rs (/home/ubuntu/t/debug/build/cobaltite-cli/3353c9624b74527f/out/java_names-3353c9624b74527f)
+test the_guide_on_names_of_classes ... ok
+    Finished `dev` profile [optimized] target(s) in 0.08s
+test programs_and_groups_named_as_classes_of_java ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.61s
+
+
+running 7 tests
+test selection::selection_for_several_tables ... ok
+test selection::selection_of_cases ... ok
+     Running tests/library_routines_java.rs (/home/ubuntu/t/debug/build/cobaltite-cli/7a6a3533383b0dc5/out/library_routines_java-7a6a3533383b0dc5)
+test selection::ids_of_the_tables_of_the_repository ... ok
+test test_of_a_suite_in_java ... ok
+test cancel_frees_the_memory_with_each_cancel_mode_in_java_qdb1742951686781 ... ok
+test examples_of_the_guide_in_java ... ok
+test library_cases_in_java has been running for over 60 seconds
+test library_cases_in_java ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 64.96s
+
+     Running tests/strings_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/d822d87a3ff2ddc1/out/strings_cases-d822d87a3ff2ddc1)
+
+running 8 tests
+test not_yet::what_is_shown_before_a_stop_is_the_beginning_of_the_output ... ok
+test selection::selection_for_several_tables ... ok
+test selection::selection_of_cases ... ok
+test the_table_has_the_cases ... ok
+test selection::ids_of_the_tables_of_the_repository ... ok
+    Finished `dev` profile [optimized] target(s) in 0.13s
+test the_guide_on_approximate_functions_uar012_pzm1742953020927_hrlhlhclanu038 ... ok
+test the_guide_on_strings_and_functions_guid_5166b535_hrlhlhpdfc07_hrlhlhpdfc0b_hrlhlhpdf71a ... ok
+test strings_cases ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 53.80s
+
+     Running tests/table_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/284a52164dd6fdec/out/table_cases-284a52164dd6fdec)
+
+running 8 tests
+test not_yet::what_is_shown_before_a_stop_is_the_beginning_of_the_output ... ok
+test graph_items::the_graph_is_compared_with_items ... ok
+test selection::selection_for_several_tables ... ok
+test selection::selection_of_cases ... ok
+test graph_has_items ... ok
+test rows_have_the_marks_of_the_graph ... ok
+test selection::ids_of_the_tables_of_the_repository ... ok
+    Finished `dev` profile [optimized] target(s) in 0.13s
+test table_cases has been running for over 60 seconds

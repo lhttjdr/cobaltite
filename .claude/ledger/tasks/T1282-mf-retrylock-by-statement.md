@@ -37,6 +37,8 @@ The design of T1195 put lets_retry into RecordLocks of every file; that record i
 - 2027-01-01 00:28 internal-designer: return answered (81e9f26926): only the USE of the describing program counts; no program with one setting changes
 - 2027-01-01 06:52 runtime-engineer: found changes saved in ~/.cobaltite/patches/t1272-found.patch, read against the design, completed (MDR-656e indexed, EXTERNAL in the table of the guide, the pinned version of the runtime); the two-run test waited for output which its program had not written yet, corrected. Code 29fcc9f4ad on aff7a00123, precheck ok. Progress 85%
 
+- 2027-01-01 07:45 runtime-engineer: join with e2476ef2b1 committed (299d04eff2); its suites 4351 passed, 0 failed; unit submitted. Progress 95%
+
 ## Result
 
 - The wait of RETRYLOCK belongs to the READ (`ReadLocking`), in run, compiled programs and Java; `RecordLocks` has it no more. MDR-490, 600 to 606, 645 to 658.

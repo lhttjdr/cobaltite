@@ -41,6 +41,41 @@ Source and answers: `T1379-logs/PRICE.cbl`, `T1379-logs/answers.toml`.
 
 6. "Tests": the names of the new tests; `a_fetch_of_open_esql_which_gets_null_without_an_indicator_wyi1742952484157` stays there, turned round.
 
+## The exit status and other places where the runtime reads (slice C)
+
+1. `docs/using/input/openesql.md`, "Who is affected", one row more behind the two of point 3:
+
+- en: `| Ends the first program with `GOBACK RETURNING` or `GIVING` of an item which got such a NULL, with `run` | The value which the item had before was the exit status, without a word | The run ends there with "is used, but what is in it is not known", and the status 3 | Move a value to the item where `SQLSTATE` is `22002`, or add an indicator |`
+- zh: `| 用 `run` 时，第一个程序以 `GOBACK RETURNING` 或 `GIVING` 结束，而该项取到了这样的 NULL | 退出状态是该项之前的值，没有任何提示 | 运行在那里结束，消息为 "is used, but what is in it is not known"，状态为 3 | `SQLSTATE` 为 `22002` 时给该项赋值，或加上指示变量 |`
+- ja: `| `run` で、最初のプログラムが、そのような NULL を受け取った項目の `GOBACK RETURNING` か `GIVING` で終わる | 項目の前の値が終了状態になり、何も表示されない | そこで実行が終わり、メッセージは "is used, but what is in it is not known"、状態は 3 | `SQLSTATE` が `22002` のときに項目へ値を入れるか、標識変数を加える |`
+
+2. `docs/using/input/sqlca.md`, "Programs whose numbers and texts change" (Pro\*COBOL), three rows behind the one of UNSAFE_NULL (en line 337):
+
+- en: `| ends the first program with `GOBACK RETURNING` or `GIVING` of an item which got a NULL without an indicator with UNSAFE_NULL=YES, with `run` | the exit status was the value which the item had before | the run ends there with a message, and the status is 3 | Use an indicator, or `NVL` in the query, or give the item a value |`
+- en: `| is compiled, and has such an item, or an SQLERRD which is not known, as LINE, COLUMN, SIZE, colour or TIME-OUT of the screen | the old value was used | it ends there | The same |`
+- en: `| passes RETURN-CODE by reference to a program which gets such a NULL into it, and then looks at RETURN-CODE, with `run` | it stopped | RETURN-CODE has the code of the program called, as it is given back after the CALL | Nothing |`
+- zh: `| 用 `run` 时，第一个程序以 `GOBACK RETURNING` 或 `GIVING` 结束，而该项在 UNSAFE_NULL=YES 时取到了没有指示变量的 NULL | 退出状态是该项之前的值 | 运行在那里结束并给出消息，状态为 3 | 使用指示变量，或在查询中使用 `NVL`，或给该项赋值 |`
+- zh: `| 已编译，并把这样的项或内容未知的 SQLERRD 用作屏幕的 LINE、COLUMN、SIZE、颜色或 TIME-OUT | 使用了旧值 | 在那里结束 | 同上 |`
+- zh: `| 用 `run` 时，把 RETURN-CODE 按引用传给一个把这样的 NULL 取入其中的程序，然后查看 RETURN-CODE | 运行停止 | RETURN-CODE 是被调用程序的返回码，因为它在 CALL 之后返回 | 无 |`
+- ja: `| `run` で、UNSAFE_NULL=YES のとき標識変数なしに NULL を受け取った項目の `GOBACK RETURNING` か `GIVING` で最初のプログラムが終わる | 項目の前の値が終了状態になった | そこでメッセージとともに実行が終わり、状態は 3 | 標識変数か、問い合わせの `NVL` を使う。または項目に値を入れる |`
+- ja: `| コンパイルして、そのような項目か、内容の分からない SQLERRD を、画面の LINE、COLUMN、SIZE、色、TIME-OUT に使う | 古い値が使われた | そこで終わる | 同じ |`
+- ja: `| `run` で、そのような NULL を受け取るプログラムに RETURN-CODE を参照で渡し、その後 RETURN-CODE を見る | 実行が止まった | RETURN-CODE は、CALL の後に戻される、呼び出されたプログラムのコード | なし |`
+
+3. `docs/using/status.md`, one line at the end of its list "Not affected" (en, zh, ja): an item which is not known, as after a NULL without an indicator, ends the run with status 3 where it is given back.
+
+### Code
+
+| File | Change |
+| --- | --- |
+| `crates/cobaltite-interp/src/lib.rs`, end of `run_at` | behind the `match self.given`, before `self.number(&area)`: `self.check_known(&[&area]).map_err(\|p\| p.at(id, &ended_at))?`. One look for both arms; `check_all` in the arm of RETURN-CODE stays, as it asks for undefined bytes only |
+| the same, `given_back`, behind `if let Some(given)` | `self.check_known(&[return_code])?` |
+| the same, where a program came back: the two arms `None` of `match left.returning` | `self.defines(&range)` in place of `self.undefined.defines(range.clone())` |
+| `crates/cobaltite-llvm/src/emit.rs`, `End::Leave`, `has_area`, `given` is `None`, before `self.source(...)` | `self.check_known(&[&programs[program].return_code])` |
+| the same, behind the `memmove` of RETURN-CODE for a CALL without RETURNING (`is_same_number`) | `self.knows(&at, &from.size.to_string())` |
+| `crates/cobaltite-llvm/src/emit/cics.rs`, `cics_locator` | `Entry::Number`: `self.check_known(&unknown::expression_uses(n))` first. `Entry::Place`, if not `with_numbers`: `check_known` of `place_uses(p)` without its last |
+
+`T1379-logs/trial2.patch` is the tree with which the rows ran; its `MUT` switches are for the controls and do not go into the code.
+
 ## docs/using/input/sql.md, table "These fields can be not known" (en, zh, ja)
 
 One row more: OpenESQL, `SQLERRD(3)`, -19425: a NULL without an indicator in a `FETCH` with `ANSI92ENTRY`. And one: OpenESQL, `SQLERRMC`, `SQLERRML`, -19519: a `FETCH` of a cursor which is not open, with `ANSI92ENTRY`.

@@ -162,3 +162,75 @@ emitted code: FETCH without / with indicators, by SQLDA, none, SELECT INTO, CALL
 any	-	-	check	ONI-032
 any	-	-	lint	ONI-032
 any	-	-	graph	ONI-032
+OpenESQL, item or number NULL	no	what the runtime reads by itself: exit status by GOBACK RETURNING, GIVING	run	ONI-038 ONI-040
+OpenESQL, item or number NULL	no	what the runtime reads by itself: exit status by GOBACK RETURNING, GIVING	compiled	ONI-038 ONI-040
+OpenESQL, item or number NULL	no	what the runtime reads by itself: exit status by GOBACK RETURNING, GIVING	java	ONI-038 ONI-040
+OpenESQL, item or number NULL	no	what the runtime reads by itself: exit status by STOP RUN GIVING	run	ONI-039
+OpenESQL, item or number NULL	no	what the runtime reads by itself: exit status by STOP RUN GIVING	compiled	ONI-039
+OpenESQL, item or number NULL	no	what the runtime reads by itself: exit status by STOP RUN GIVING	java	ONI-039
+OpenESQL, item or number NULL	no	what the runtime reads by itself: item given back by a called program	run	ONI-041
+OpenESQL, item or number NULL	no	what the runtime reads by itself: item given back by a called program	compiled	ONI-041
+OpenESQL, item or number NULL	no	what the runtime reads by itself: item given back by a called program	java	ONI-041
+OpenESQL, item or number NULL	no	what the runtime reads by itself: RETURN-CODE, CALL with RETURNING	run	ONI-042
+OpenESQL, item or number NULL	no	what the runtime reads by itself: RETURN-CODE, CALL with RETURNING	compiled	ONI-042
+OpenESQL, item or number NULL	no	what the runtime reads by itself: RETURN-CODE, CALL with RETURNING	java	ONI-042
+OpenESQL, item or number NULL	no	what the runtime reads by itself: RETURN-CODE, CALL without RETURNING	run	ONI-043
+OpenESQL, item or number NULL	no	what the runtime reads by itself: RETURN-CODE, CALL without RETURNING	compiled	ONI-043
+OpenESQL, item or number NULL	no	what the runtime reads by itself: RETURN-CODE, CALL without RETURNING	java	ONI-043
+OpenESQL, item or number NULL	no	what the runtime reads by itself: special registers	run	ONI-040 ONI-054
+OpenESQL, item or number NULL	no	what the runtime reads by itself: special registers	compiled	ONI-040 ONI-054
+OpenESQL, item or number NULL	no	what the runtime reads by itself: special registers	java	ONI-040 ONI-054
+OpenESQL, item or number NULL	no	what the runtime reads by itself: keys of files, START SIZE	run	ONI-046
+OpenESQL, item or number NULL	no	what the runtime reads by itself: keys of files, START SIZE	compiled	ONI-046
+OpenESQL, item or number NULL	no	what the runtime reads by itself: keys of files, START SIZE	java	ONI-046
+OpenESQL, item or number NULL	no	what the runtime reads by itself: record lengths, ADVANCING, LINAGE, ASSIGN	run	ONI-047
+OpenESQL, item or number NULL	no	what the runtime reads by itself: record lengths, ADVANCING, LINAGE, ASSIGN	compiled	ONI-047
+OpenESQL, item or number NULL	no	what the runtime reads by itself: record lengths, ADVANCING, LINAGE, ASSIGN	java	ONI-047
+OpenESQL, item or number NULL	no	what the runtime reads by itself: name for CALL, CANCEL; argument of an answer	run	ONI-048
+OpenESQL, item or number NULL	no	what the runtime reads by itself: name for CALL, CANCEL; argument of an answer	compiled	ONI-048
+OpenESQL, item or number NULL	no	what the runtime reads by itself: name for CALL, CANCEL; argument of an answer	java	ONI-048
+OpenESQL, item or number NULL	no	what the runtime reads by itself: host variables sent, AT, FOR, ABSOLUTE	run	ONI-049
+OpenESQL, item or number NULL	no	what the runtime reads by itself: host variables sent, AT, FOR, ABSOLUTE	compiled	ONI-049
+OpenESQL, item or number NULL	no	what the runtime reads by itself: host variables sent, AT, FOR, ABSOLUTE	java	ONI-049
+OpenESQL, item or number NULL	no	what the runtime reads by itself: text of PREPARE, EXECUTE IMMEDIATE	run	ONI-050
+OpenESQL, item or number NULL	no	what the runtime reads by itself: text of PREPARE, EXECUTE IMMEDIATE	compiled	ONI-050
+OpenESQL, item or number NULL	no	what the runtime reads by itself: text of PREPARE, EXECUTE IMMEDIATE	java	ONI-050
+OpenESQL, item or number NULL	no	what the runtime reads by itself: contents on the screen	run	ONI-051
+OpenESQL, item or number NULL	no	what the runtime reads by itself: contents on the screen	compiled	ONI-051
+OpenESQL, item or number NULL	no	what the runtime reads by itself: contents on the screen	java	ONI-051
+OpenESQL, item or number NULL	no	what the runtime reads by itself: numbers of the screen	run	ONI-052
+OpenESQL, item or number NULL	no	what the runtime reads by itself: numbers of the screen	compiled	ONI-052
+OpenESQL, item or number NULL	no	what the runtime reads by itself: numbers of the screen	java	ONI-052
+OpenESQL, item or number NULL	no	what the runtime reads by itself: subscripts on the screen	run	ONI-053
+OpenESQL, item or number NULL	no	what the runtime reads by itself: subscripts on the screen	compiled	ONI-053
+OpenESQL, item or number NULL	no	what the runtime reads by itself: subscripts on the screen	java	ONI-053
+OpenESQL, item or number NULL	no	what the runtime reads by itself: keys of SORT	run	ONI-054 ONI-055
+OpenESQL, item or number NULL	no	what the runtime reads by itself: keys of SORT	compiled	ONI-054 ONI-055
+OpenESQL, item or number NULL	no	what the runtime reads by itself: keys of SORT	java	ONI-054 ONI-055
+OpenESQL, item or number NULL	no	what the runtime reads by itself: UNSTRING, ODO, GO TO DEPENDING, edited, JUSTIFIED	run	ONI-056
+OpenESQL, item or number NULL	no	what the runtime reads by itself: UNSTRING, ODO, GO TO DEPENDING, edited, JUSTIFIED	compiled	ONI-056
+OpenESQL, item or number NULL	no	what the runtime reads by itself: UNSTRING, ODO, GO TO DEPENDING, edited, JUSTIFIED	java	ONI-056
+OpenESQL, item or number NULL	no	what the runtime reads by itself: level 88, address, CORRESPONDING, INITIALIZE	run	ONI-057
+OpenESQL, item or number NULL	no	what the runtime reads by itself: level 88, address, CORRESPONDING, INITIALIZE	compiled	ONI-057
+OpenESQL, item or number NULL	no	what the runtime reads by itself: level 88, address, CORRESPONDING, INITIALIZE	java	ONI-057
+OpenESQL, item or number NULL	no	what the runtime reads by itself: report writer	run	ONI-058
+OpenESQL, item or number NULL	no	what the runtime reads by itself: report writer	compiled	ONI-058
+OpenESQL, item or number NULL	no	what the runtime reads by itself: report writer	java	ONI-058
+OpenESQL, item or number NULL	no	what the runtime reads by itself: names, pointers, indexes, routines, ALLOCATE, XML, JSON	run	ONI-059
+OpenESQL, item or number NULL	no	what the runtime reads by itself: names, pointers, indexes, routines, ALLOCATE, XML, JSON	compiled	ONI-059
+OpenESQL, item or number NULL	no	what the runtime reads by itself: names, pointers, indexes, routines, ALLOCATE, XML, JSON	java	ONI-059
+OpenESQL, item or number NULL	yes	what the runtime reads by itself: all of them	run	none: the mark is the same one and is set before ANSI92ENTRY is asked; the uses of ONI-006 to 011 were tried with both
+OpenESQL, item or number NULL	yes	what the runtime reads by itself: all of them	compiled	none: the mark is the same one and is set before ANSI92ENTRY is asked; the uses of ONI-006 to 011 were tried with both
+OpenESQL, item or number NULL	yes	what the runtime reads by itself: all of them	java	none: the mark is the same one and is set before ANSI92ENTRY is asked; the uses of ONI-006 to 011 were tried with both
+Pro*COBOL with UNSAFE_NULL=YES	-	what the runtime reads by itself: exit status, STOP RUN GIVING, called program	run	ONI-045
+Pro*COBOL with UNSAFE_NULL=YES	-	what the runtime reads by itself: exit status, STOP RUN GIVING, called program	compiled	ONI-045
+Pro*COBOL with UNSAFE_NULL=YES	-	what the runtime reads by itself: exit status, STOP RUN GIVING, called program	java	ONI-045
+Pro*COBOL with UNSAFE_NULL=YES	-	what the runtime reads by itself: RETURN-CODE by reference, IBM	run	ONI-044
+Pro*COBOL with UNSAFE_NULL=YES	-	what the runtime reads by itself: RETURN-CODE by reference, IBM	compiled	ONI-044
+Pro*COBOL with UNSAFE_NULL=YES	-	what the runtime reads by itself: RETURN-CODE by reference, IBM	java	ONI-044
+Pro*COBOL with UNSAFE_NULL=YES	-	what the runtime reads by itself: the others	run	none: the marks and the looks are the same code (host_not_known, checks.rs, cics_locator)
+Pro*COBOL with UNSAFE_NULL=YES	-	what the runtime reads by itself: the others	compiled	none: the marks and the looks are the same code (host_not_known, checks.rs, cics_locator)
+Pro*COBOL with UNSAFE_NULL=YES	-	what the runtime reads by itself: the others	java	none: the marks and the looks are the same code (host_not_known, checks.rs, cics_locator)
+messages of a CD, INVOKE, EXEC CICS, EXEC DLI with OpenESQL	no	names, numbers, areas	run	none: read, not tried: known_range_at and end_places (design/openesql-null.md)
+messages of a CD, INVOKE, EXEC CICS, EXEC DLI with OpenESQL	no	names, numbers, areas	compiled	none: read, not tried: known_range_at and end_places (design/openesql-null.md)
+messages of a CD, INVOKE, EXEC CICS, EXEC DLI with OpenESQL	no	names, numbers, areas	java	none: read, not tried: known_range_at and end_places (design/openesql-null.md)
