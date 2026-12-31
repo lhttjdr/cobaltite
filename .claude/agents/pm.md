@@ -12,6 +12,7 @@ Dispatch with the Agent tool, one task per agent, independent tasks in parallel 
 | Agent | For |
 | --- | --- |
 | `manual-researcher` | What the manuals say, page IDs. Always before implementing or refusing a feature |
+| `wbs-planner` | WBS owner (PL): decomposes the remaining work into deliverables and work packages, decides each work package's sub-tasks by its content (code: 调查/设计/实装/测试; docs: 研究/撰写/审校; ops: 计划/执行/验证), estimates, dependencies, gaps, next-window order |
 | `task-investigator` | Loop 0: facts, places in the code, affected programs, assumptions, size and cut |
 | `feasibility-checker` | Loop 0: proves or refutes the assumptions before a design rests on them |
 | `internal-designer` | Loop 1: internal design and case table, no code |
