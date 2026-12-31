@@ -6,6 +6,8 @@ import { Meter, OfWork, usd } from "./pool";
 import { Loaded, when } from "./ui";
 
 export const tokens = (n: number) => (n >= 1e5 ? `${(n / 1e6).toFixed(1)}M` : n >= 1000 ? `${Math.round(n / 1000)}k` : String(n));
+/** What was not done by an agent. */
+const SESSIONS: Record<string, string> = { pm: "项目经理", session: "其他会话" };
 const dayName = (day: string) => day.slice(5);
 
 /** One bar for each day; a day without a record has none. A click opens the day. */
@@ -93,7 +95,7 @@ function Body({ c }: { c: Cost }) {
             <tbody>
               {shown.map((i) => (
                 <tr key={i.id}>
-                  <td>{i.id === "pm" ? "项目经理" : i.id ? <OfWork of={i} /> : <span className="muted">没有写事项的成员</span>}</td>
+                  <td>{SESSIONS[i.id] ?? (i.id ? <OfWork of={i} /> : <span className="muted">没有写事项的成员</span>)}</td>
                   <td className="nowrap">
                     {i.hours != null && (
                       <span className="share">
@@ -147,7 +149,7 @@ function Body({ c }: { c: Cost }) {
               <tbody>
                 {c.roles.map((r) => (
                   <tr key={r.id}>
-                    <td>{r.label ?? (r.id === "general-purpose" ? "没有指定角色" : r.id)}</td>
+                    <td>{r.label ?? SESSIONS[r.id] ?? (r.id === "general-purpose" ? "没有指定角色" : r.id)}</td>
                     <td className="num">{r.agents}</td>
                     <td className="num">{tokens(r.output)}</td>
                   </tr>
@@ -158,6 +160,7 @@ function Body({ c }: { c: Cost }) {
           <div className="muted notes">
             <p>每个事项的美元按运行时间分摊，不是账单。</p>
             <p>AI 只有数量，没有单价，不换算成钱。一个成员做几个事项时，数量平均分。</p>
+            {c.roles.some((r) => r.id === "session") && <p>「其他会话」没有标明是谁的，其中可能有项目经理的。</p>}
             {!c.pm && <p>不含项目经理自己的用量，那里没有记录。</p>}
             {money.length > 0 && <p>测试机的美元从 {dayName(money[0]!.day)} 开始有记录。</p>}
             {c.unknown > 0 && <p>有 {c.unknown} 个数量没有记录，合计里没有它们。</p>}

@@ -112,7 +112,7 @@ const cost: Cost = {
     { id: "pm", issue: null, title: null, hours: null, usd: null, output: 500_000, cache_read: 10, tool_uses: 1 },
     { id: "", issue: null, title: null, hours: null, usd: null, output: 5000, cache_read: 10, tool_uses: 1 },
   ],
-  roles: [{ id: "java-engineer", label: "Java 工程师", agents: 3, output: 131_198, cache_read: 1, tool_uses: 1 }],
+  roles: [{ id: "session", label: null, agents: 1, output: 9, cache_read: 1, tool_uses: 1 }, { id: "java-engineer", label: "Java 工程师", agents: 3, output: 131_198, cache_read: 1, tool_uses: 1 }],
 };
 
 test("the cost of a day stands by issue; what is not recorded is no zero", async () => {
@@ -128,6 +128,8 @@ test("the cost of a day stands by issue; what is not recorded is no zero", async
   expect(screen.getByText(/有 2 个数量没有记录/)).toBeTruthy();
   expect(rows).toContainEqual(["项目经理", "", "", "0.5M", "10", "1"]);
   expect(screen.queryByText(/不含项目经理/)).toBeNull();
+  expect(within(screen.getByRole("region", { name: "按角色" })).getByText("其他会话")).toBeTruthy();
+  expect(screen.getByText(/「其他会话」没有标明是谁的/)).toBeTruthy();
 });
 
 const times: Times = {

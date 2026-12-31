@@ -131,11 +131,11 @@ def cost(day, issues, roles):
     for h, by in use:
         n = by.get(day)
         if not n or not any(n): continue
-        role = h.get("role") or "unknown"; unknown += n[5]; agents += role != "pm"; pm |= role == "pm"
+        role = h.get("role") or "unknown"; unknown += n[5]; agents += role not in ("pm", "session"); pm |= role == "pm"
         r = by_role.setdefault(role, dict(id=role, label=roles.get(role), agents=0, output=0, cache_read=0, tool_uses=0))
         for k, v in dict(agents=1, output=n[1], cache_read=n[2], tool_uses=n[4]).items(): r[k] += v
         for i in range(5): total[i] += n[i]
-        names = ["pm"] if role == "pm" else h.get("tasks") or [""]
+        names = [role] if role in ("pm", "session") else h.get("tasks") or [""]
         for t in names:
             x = items.setdefault(t, [0, 0, 0])
             for i, k in enumerate((1, 2, 4)): x[i] += n[k] / len(names)

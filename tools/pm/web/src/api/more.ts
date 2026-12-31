@@ -130,7 +130,8 @@ usd: number | null, hours: number | null, agents: number, input: number, output:
  */
 unknown: number, 
 /**
- * The session of the PM is in the sums, as the item and the role `pm`. Else nothing is recorded of it on this day.
+ * The sessions of the PM are in the sums, as the item and the role `pm`. Else nothing is recorded of them on this day. Those
+ * which were not begun as the PM are the item and the role `session`.
  */
 pm: boolean, items: Array<CostItem>, roles: Array<CostRole>, };
 
