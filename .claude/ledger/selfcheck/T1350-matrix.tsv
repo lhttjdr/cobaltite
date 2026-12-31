@@ -650,4 +650,4 @@ index of an EXTERNAL table, EXTINDEX	GOBACK	program MF	run, compiled	none: uncha
 any place	CANCEL of the program itself	program MF	run, compiled, Java	none: refused as today, F_wself in selfcheck/T1350-logs/sweep.tsv
 copies and result of a function of the user	recursion of the function	function MF	run, compiled, Java	none: refused as today, a function has one activation (T1352)
 any place with pointers	called again	program MF, IBM	run, compiled, Java	none: refused as today, F_secc in selfcheck/T1350-logs/sweep.tsv
-index of LINKAGE with THREAD	called again after it came back	program IBM	run, compiled, Java	CTL-402: not yet
+index of LINKAGE with THREAD	called again after it came back	program IBM	run, compiled, Java	none: a program with THREAD needs RECURSIVE (Enterprise COBOL 6.4 Language Reference, p. 103), CTL-376

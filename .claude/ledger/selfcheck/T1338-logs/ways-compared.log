@@ -1,0 +1,354 @@
+#### initialize
+  same name                          open: 44 400000000                    00|
+  REDEFINES                          open: 44 400000000                    00|
+  group and item in it               open: 44 400000000                    00|
+  RENAMES                            open: 44 400000000                    00|
+  two records of an FD               open: 44 400000000                    00|
+  SAME RECORD AREA                   open: 44 400000000                    00|
+  SAME AREA                          open: 44 400000000                    00|
+  two records of an SD               open: 44 400000000                    00|
+  EXTERNAL described twice           base: 44 000400000                    00| || open: 44 400000000                    00|
+  EXTERNAL file described twice      base: 44 000400000                    00| || open: 44 400000000                    00| JAVA:' ' is not a number (error 163, COBRT163: the characters of 
+  GLOBAL and its redefinition, in a  open: 44 400000000                    00|
+  GLOBAL and a parameter which got i open: 44 400000000                    00|
+  EXTERNAL and a parameter which got open: 44 400000000                    00|
+  two parameters which got one item  open: 44 400000000                    00|
+  a parameter and its redefinition   open: 44 400000000                    00|
+  SAME RECORD AREA, LINKAGE with the open: 44 400000000                    00|
+  SAME AREA, LINKAGE with the addres open: 44 400000000                    00|
+  an item and LINKAGE with its addre open: 44 400000000                    00|
+#### move
+  same name                          open: 33 003000000                    00|
+  REDEFINES                          open: 33 003000000                    00|
+  group and item in it               open: 33 003000000                    00|
+  RENAMES                            open: 33 003000000                    00|
+  two records of an FD               open: 33 003000000                    00|
+  SAME RECORD AREA                   open: 33 003000000                    00|
+  SAME AREA                          open: 33 003000000                    00|
+  two records of an SD               open: 33 003000000                    00|
+  EXTERNAL described twice           open: 33 003000000                    00|
+  EXTERNAL file described twice      open: 33 003000000                    00| JAVA:' ' is not a number (error 163, COBRT163: the characters of 
+  GLOBAL and its redefinition, in a  open: 33 003000000                    00|
+  GLOBAL and a parameter which got i open: 33 003000000                    00|
+  EXTERNAL and a parameter which got open: 33 003000000                    00|
+  two parameters which got one item  open: 33 003000000                    00|
+  a parameter and its redefinition   open: 33 003000000                    00|
+  SAME RECORD AREA, LINKAGE with the open: 33 003000000                    00|
+  SAME AREA, LINKAGE with the addres open: 33 003000000                    00|
+  an item and LINKAGE with its addre open: 33 003000000                    00|
+#### add
+  same name                          open: 33 002000000                    00|
+  REDEFINES                          open: 33 002000000                    00|
+  group and item in it               open: 33 002000000                    00|
+  RENAMES                            open: 33 002000000                    00|
+  two records of an FD               open: 33 002000000                    00|
+  SAME RECORD AREA                   open: 33 002000000                    00|
+  SAME AREA                          open: 33 002000000                    00|
+  two records of an SD               open: 33 002000000                    00|
+  EXTERNAL described twice           open: 33 002000000                    00|
+  EXTERNAL file described twice      open: 33 002000000                    00| JAVA:' ' is not a number (error 163, COBRT163: the characters of 
+  GLOBAL and its redefinition, in a  open: 33 002000000                    00|
+  GLOBAL and a parameter which got i open: 33 002000000                    00|
+  EXTERNAL and a parameter which got open: 33 002000000                    00|
+  two parameters which got one item  open: 33 002000000                    00|
+  a parameter and its redefinition   open: 33 002000000                    00|
+  SAME RECORD AREA, LINKAGE with the open: 33 002000000                    00|
+  SAME AREA, LINKAGE with the addres open: 33 002000000                    00|
+  an item and LINKAGE with its addre open: 33 002000000                    00|
+#### compute
+  same name                          open: 55 000050000                    00|
+  REDEFINES                          open: 55 000050000                    00|
+  group and item in it               open: 55 000050000                    00|
+  RENAMES                            open: 55 000050000                    00|
+  two records of an FD               open: 55 000050000                    00|
+  SAME RECORD AREA                   open: 55 000050000                    00|
+  SAME AREA                          open: 55 000050000                    00|
+  two records of an SD               open: 55 000050000                    00|
+  EXTERNAL described twice           open: 55 000050000                    00|
+  EXTERNAL file described twice      open: 55 000050000                    00| JAVA:' ' is not a number (error 163, COBRT163: the characters of 
+  GLOBAL and its redefinition, in a  open: 55 000050000                    00|
+  GLOBAL and a parameter which got i open: 55 000050000                    00|
+  EXTERNAL and a parameter which got open: 55 000050000                    00|
+  two parameters which got one item  open: 55 000050000                    00|
+  a parameter and its redefinition   open: 55 000050000                    00|
+  SAME RECORD AREA, LINKAGE with the open: 55 000050000                    00|
+  SAME AREA, LINKAGE with the addres open: 55 000050000                    00|
+  an item and LINKAGE with its addre open: 55 000050000                    00|
+#### divide
+  same name                          open: 33 001000000                    00|
+  REDEFINES                          open: 33 001000000                    00|
+  group and item in it               open: 33 001000000                    00|
+  RENAMES                            open: 33 001000000                    00|
+  two records of an FD               open: 33 001000000                    00|
+  SAME RECORD AREA                   open: 33 001000000                    00|
+  SAME AREA                          open: 33 001000000                    00|
+  two records of an SD               open: 33 001000000                    00|
+  EXTERNAL described twice           open: 33 001000000                    00|
+  EXTERNAL file described twice      open: 33 001000000                    00| JAVA:' ' is not a number (error 163, COBRT163: the characters of 
+  GLOBAL and its redefinition, in a  open: 33 001000000                    00|
+  GLOBAL and a parameter which got i open: 33 001000000                    00|
+  EXTERNAL and a parameter which got open: 33 001000000                    00|
+  two parameters which got one item  open: 33 001000000                    00|
+  a parameter and its redefinition   open: 33 001000000                    00|
+  SAME RECORD AREA, LINKAGE with the open: 33 001000000                    00|
+  SAME AREA, LINKAGE with the addres open: 33 001000000                    00|
+  an item and LINKAGE with its addre open: 33 001000000                    00|
+#### unstring
+  same name                          open: 33 400000000                    00|
+  REDEFINES                          open: 33 400000000                    00|
+  group and item in it               open: 33 400000000                    00|
+  RENAMES                            open: 33 400000000                    00|
+  two records of an FD               open: 33 400000000                    00|
+  SAME RECORD AREA                   open: 33 400000000                    00|
+  SAME AREA                          open: 33 400000000                    00|
+  two records of an SD               open: 33 400000000                    00|
+  EXTERNAL described twice           base: 33 004000000                    00| || open: 33 400000000                    00|
+  EXTERNAL file described twice      base: 33 004000000                    00| || open: 33 400000000                    00| JAVA:' ' is not a number (error 163, COBRT163: the characters of 
+  GLOBAL and its redefinition, in a  open: 33 400000000                    00|
+  GLOBAL and a parameter which got i open: 33 400000000                    00|
+  EXTERNAL and a parameter which got open: 33 400000000                    00|
+  two parameters which got one item  open: 33 400000000                    00|
+  a parameter and its redefinition   open: 33 400000000                    00|
+  SAME RECORD AREA, LINKAGE with the open: 33 400000000                    00|
+  SAME AREA, LINKAGE with the addres open: 33 400000000                    00|
+  an item and LINKAGE with its addre open: 33 400000000                    00|
+#### string
+  same name                          open: 44 000000000           abx      00|
+  REDEFINES                          open: 44 000000000           abx      00|
+  group and item in it               open: 44 000000000           abx      00|
+  RENAMES                            open: 44 000000000           abx      00|
+  two records of an FD               open: 44 000000000           abx      00|
+  SAME RECORD AREA                   open: 44 000000000           abx      00|
+  SAME AREA                          open: 44 000000000           abx      00|
+  two records of an SD               open: 44 000000000           abx      00|
+  EXTERNAL described twice           open: 44 000000000           abx      00|
+  EXTERNAL file described twice      open: 44 000000000           abx      00| JAVA:' ' is not a number (error 163, COBRT163: the characters of 
+  GLOBAL and its redefinition, in a  open: 44 000000000           abx      00|
+  GLOBAL and a parameter which got i open: 44 000000000           abx      00|
+  EXTERNAL and a parameter which got open: 44 000000000           abx      00|
+  two parameters which got one item  open: 44 000000000           abx      00|
+  a parameter and its redefinition   open: 44 000000000           abx      00|
+  SAME RECORD AREA, LINKAGE with the open: 44 000000000           abx      00|
+  SAME AREA, LINKAGE with the addres open: 44 000000000           abx      00|
+  an item and LINKAGE with its addre open: 44 000000000           abx      00|
+#### inspect
+  same name                          open: 55 000000000                    00|
+  REDEFINES                          open: 55 000000000                    00|
+  group and item in it               open: 55 000000000                    00|
+  RENAMES                            open: 55 000000000                    00|
+  two records of an FD               open: 55 000000000                    00|
+  SAME RECORD AREA                   open: 55 000000000                    00|
+  SAME AREA                          open: 55 000000000                    00|
+  two records of an SD               open: 55 000000000                    00|
+  EXTERNAL described twice           open: 55 000000000                    00|
+  EXTERNAL file described twice      open: 55 000000000                    00| JAVA:' ' is not a number (error 163, COBRT163: the characters of 
+  GLOBAL and its redefinition, in a  open: 55 000000000                    00|
+  GLOBAL and a parameter which got i open: 55 000000000                    00|
+  EXTERNAL and a parameter which got open: 55 000000000                    00|
+  two parameters which got one item  open: 55 000000000                    00|
+  a parameter and its redefinition   open: 55 000000000                    00|
+  SAME RECORD AREA, LINKAGE with the open: 55 000000000                    00|
+  SAME AREA, LINKAGE with the addres open: 55 000000000                    00|
+  an item and LINKAGE with its addre open: 55 000000000                    00|
+#### refmod
+  same name                          open: 33 000000000   3                00|
+  REDEFINES                          open: 33 000000000   3                00|
+  group and item in it               open: 33 000000000   3                00|
+  RENAMES                            open: 33 000000000   3                00|
+  two records of an FD               open: 33 000000000   3                00|
+  SAME RECORD AREA                   open: 33 000000000   3                00|
+  SAME AREA                          open: 33 000000000   3                00|
+  two records of an SD               open: 33 000000000   3                00|
+  EXTERNAL described twice           open: 33 000000000   3                00|
+  EXTERNAL file described twice      open: 33 000000000   3                00| JAVA:' ' is not a number (error 163, COBRT163: the characters of 
+  GLOBAL and its redefinition, in a  open: 33 000000000   3                00|
+  GLOBAL and a parameter which got i open: 33 000000000   3                00|
+  EXTERNAL and a parameter which got open: 33 000000000   3                00|
+  two parameters which got one item  open: 33 000000000   3                00|
+  a parameter and its redefinition   open: 33 000000000   3                00|
+  SAME RECORD AREA, LINKAGE with the open: 33 000000000   3                00|
+  SAME AREA, LINKAGE with the addres open: 33 000000000   3                00|
+  an item and LINKAGE with its addre open: 33 000000000   3                00|
+#### sum
+  same name                          open: 22 000000000                    00|
+  REDEFINES                          open: not supported: COMPUTE with B and A, which share storage, as the manual calls the result undefi check "id":"check.storage.shared" 
+  group and item in it               open: not supported: COMPUTE with B1 and A, which share storage, as the manual calls the result undef check "id":"check.storage.shared" 
+  RENAMES                            open: not supported: COMPUTE with B and A, which share storage, as the manual calls the result undefi check "id":"check.storage.shared" 
+  two records of an FD               open: not supported: COMPUTE with RB and RA, which share storage, as the manual calls the result unde check "id":"check.storage.shared" 
+  SAME RECORD AREA                   open: not supported: COMPUTE with RC and RA, which share storage, as the manual calls the result unde check "id":"check.storage.shared" 
+  SAME AREA                          base: not supported: COMPUTE with RC and RA, which share storage, as the manual calls the result unde || open: not supported: COMPUTE with RC and RA, which share storage, as the manual calls the result unde CHECK ->"id":"check.storage.shared" 
+  two records of an SD               open: not supported: COMPUTE with RB and RA, which share storage, as the manual calls the result unde check "id":"check.storage.shared" 
+  EXTERNAL described twice           base: 22 000000000                    00| || open: not supported: COMPUTE with B and A, which share storage, as the manual calls the result undefi
+  EXTERNAL file described twice      base: 22 000000000                    00| || open: not supported: COMPUTE with B and A, which share storage, as the manual calls the result undefi
+  GLOBAL and its redefinition, in a  open: not supported: COMPUTE with B and A, which share storage, as the manual calls the result undefi
+  GLOBAL and a parameter which got i open: not supported: COMPUTE with B and A, which share storage, as the manual calls the result undefi
+  EXTERNAL and a parameter which got open: not supported: COMPUTE with B and A, which share storage, as the manual calls the result undefi
+  two parameters which got one item  open: not supported: COMPUTE with B and A, which share storage, as the manual calls the result undefi
+  a parameter and its redefinition   open: not supported: COMPUTE with B and A, which share storage, as the manual calls the result undefi check "id":"check.storage.shared" 
+  SAME RECORD AREA, LINKAGE with the open: not supported: COMPUTE with B and RA, which share storage, as the manual calls the result undef
+  SAME AREA, LINKAGE with the addres open: not supported: COMPUTE with B and RA, which share storage, as the manual calls the result undef
+  an item and LINKAGE with its addre open: not supported: COMPUTE with B and A, which share storage, as the manual calls the result undefi
+#### function
+  same name                          open: not supported yet: the function CHANGE can change the operand A beside it; MOVE its result to a
+  REDEFINES                          open: not supported yet: the function CHANGE can change the operand B beside it; MOVE its result to a
+  group and item in it               open: not supported yet: the function CHANGE can change the operand B1 beside it; MOVE its result to 
+  RENAMES                            open: not supported yet: the function CHANGE can change the operand B beside it; MOVE its result to a
+  two records of an FD               base: not supported yet: the function CHANGE with RA as argument, which is not in WORKING-STORAGE but || open: not supported yet: the function CHANGE can change the operand RB beside it; MOVE its result to  CHECK "id":"check.unsupported.feature" ->
+  SAME RECORD AREA                   base: not supported yet: the function CHANGE with RA as argument, which is not in WORKING-STORAGE but || open: not supported yet: the function CHANGE can change the operand RC beside it; MOVE its result to  CHECK "id":"check.unsupported.feature" ->
+  SAME AREA                          base: not supported yet: the function CHANGE with RA as argument, which is not in WORKING-STORAGE but || open: not supported yet: the function CHANGE can change the operand RC beside it; MOVE its result to  CHECK "id":"check.unsupported.feature" ->
+  EXTERNAL described twice           base: not supported yet: the function CHANGE with A as argument, which is not in WORKING-STORAGE but  || open: not supported yet: the function CHANGE can change the operand B beside it; MOVE its result to a CHECK "id":"check.unsupported.feature" ->
+  EXTERNAL file described twice      base: not supported yet: the function CHANGE with A as argument, which is not in WORKING-STORAGE of t || open: not supported yet: the function CHANGE can change the operand B beside it; MOVE its result to a CHECK "id":"check.unsupported.feature" ->
+  GLOBAL and its redefinition, in a  base: not supported yet: the function CHANGE with A as argument, which is not in WORKING-STORAGE of t || open: not supported yet: the function CHANGE can change the operand B beside it; MOVE its result to a CHECK "id":"check.unsupported.feature" ->
+  GLOBAL and a parameter which got i base: not supported yet: the function CHANGE with A as argument, which is not in WORKING-STORAGE of t || open: not supported yet: the function CHANGE can change the operand B beside it; MOVE its result to a CHECK "id":"check.unsupported.feature" ->
+  EXTERNAL and a parameter which got base: not supported yet: the function CHANGE with A as argument, which is not in WORKING-STORAGE but  || open: not supported yet: the function CHANGE can change the operand B beside it; MOVE its result to a CHECK "id":"check.unsupported.feature" ->
+  two parameters which got one item  base: not supported yet: the function CHANGE with A as argument, which is not in WORKING-STORAGE but  || open: not supported yet: the function CHANGE can change the operand B beside it; MOVE its result to a CHECK "id":"check.unsupported.feature" ->
+  a parameter and its redefinition   base: not supported yet: the function CHANGE with A as argument, which is not in WORKING-STORAGE but  || open: not supported yet: the function CHANGE can change the operand B beside it; MOVE its result to a CHECK "id":"check.unsupported.feature" ->
+  SAME RECORD AREA, LINKAGE with the base: not supported yet: the function CHANGE with RA as argument, which is not in WORKING-STORAGE but || open: not supported yet: the function CHANGE can change the operand B beside it; MOVE its result to a CHECK "id":"check.unsupported.feature" ->
+  SAME AREA, LINKAGE with the addres base: not supported yet: the function CHANGE with RA as argument, which is not in WORKING-STORAGE but || open: not supported yet: the function CHANGE can change the operand B beside it; MOVE its result to a CHECK "id":"check.unsupported.feature" ->
+  an item and LINKAGE with its addre open: not supported yet: the function CHANGE can change the operand B beside it; MOVE its result to a
+#### functionpass
+  same name                          open: not supported yet: the function CHANGE can change the receiver A, which is an operand too; MOVE
+  REDEFINES                          open: not supported yet: the function CHANGE can change the receiver B, which is an operand too; MOVE
+  group and item in it               open: not supported yet: the function CHANGE can change the receiver B1, which is an operand too; MOV
+  RENAMES                            open: not supported yet: the function CHANGE can change the receiver B, which is an operand too; MOVE
+  two records of an FD               base: not supported yet: the function CHANGE with RA as argument, which is not in WORKING-STORAGE but || open: not supported yet: the function CHANGE can change the receiver RB, which is an operand too; MOV CHECK "id":"check.unsupported.feature" ->
+  SAME RECORD AREA                   base: not supported yet: the function CHANGE with RA as argument, which is not in WORKING-STORAGE but || open: not supported yet: the function CHANGE can change the receiver RC, which is an operand too; MOV CHECK "id":"check.unsupported.feature" ->
+  SAME AREA                          base: not supported yet: the function CHANGE with RA as argument, which is not in WORKING-STORAGE but || open: not supported yet: the function CHANGE can change the receiver RC, which is an operand too; MOV CHECK "id":"check.unsupported.feature" ->
+  EXTERNAL described twice           base: not supported yet: the function CHANGE with A as argument, which is not in WORKING-STORAGE but  || open: not supported yet: the function CHANGE can change the receiver B, which is an operand too; MOVE CHECK "id":"check.unsupported.feature" ->
+  EXTERNAL file described twice      base: not supported yet: the function CHANGE with A as argument, which is not in WORKING-STORAGE of t || open: not supported yet: the function CHANGE can change the receiver B, which is an operand too; MOVE CHECK "id":"check.unsupported.feature" ->
+  GLOBAL and its redefinition, in a  base: not supported yet: the function CHANGE with A as argument, which is not in WORKING-STORAGE of t || open: not supported yet: the function CHANGE can change the receiver B, which is an operand too; MOVE CHECK "id":"check.unsupported.feature" ->
+  GLOBAL and a parameter which got i base: not supported yet: the function CHANGE with A as argument, which is not in WORKING-STORAGE of t || open: not supported yet: the function CHANGE can change the receiver B, which is an operand too; MOVE CHECK "id":"check.unsupported.feature" ->
+  EXTERNAL and a parameter which got base: not supported yet: the function CHANGE with A as argument, which is not in WORKING-STORAGE but  || open: not supported yet: the function CHANGE can change the receiver B, which is an operand too; MOVE CHECK "id":"check.unsupported.feature" ->
+  two parameters which got one item  base: not supported yet: the function CHANGE with A as argument, which is not in WORKING-STORAGE but  || open: not supported yet: the function CHANGE can change the receiver B, which is an operand too; MOVE CHECK "id":"check.unsupported.feature" ->
+  a parameter and its redefinition   base: not supported yet: the function CHANGE with A as argument, which is not in WORKING-STORAGE but  || open: not supported yet: the function CHANGE can change the receiver B, which is an operand too; MOVE CHECK "id":"check.unsupported.feature" ->
+  SAME RECORD AREA, LINKAGE with the base: not supported yet: the function CHANGE with RA as argument, which is not in WORKING-STORAGE but || open: not supported yet: the function CHANGE can change the receiver B, which is an operand too; MOVE CHECK "id":"check.unsupported.feature" ->
+  SAME AREA, LINKAGE with the addres base: not supported yet: the function CHANGE with RA as argument, which is not in WORKING-STORAGE but || open: not supported yet: the function CHANGE can change the receiver B, which is an operand too; MOVE CHECK "id":"check.unsupported.feature" ->
+  an item and LINKAGE with its addre open: not supported yet: the function CHANGE can change the receiver B, which is an operand too; MOVE
+#### subscriptfn
+  same name                          open: not supported yet: the function CHANGE can change A, which tells where the receiver T (A) is; M
+  REDEFINES                          open: not supported yet: the function CHANGE can change B, which tells where the receiver T (B) is; M
+  group and item in it               open: not supported yet: the function CHANGE can change B1, which tells where the receiver T (B1) is;
+  RENAMES                            open: not supported yet: the function CHANGE can change B, which tells where the receiver T (B) is; M
+  two records of an FD               base: not supported yet: the function CHANGE with RA as argument, which is not in WORKING-STORAGE but || open: not supported yet: the function CHANGE can change RB, which tells where the receiver T (RB) is; CHECK "id":"check.unsupported.feature" ->
+  SAME RECORD AREA                   base: not supported yet: the function CHANGE with RA as argument, which is not in WORKING-STORAGE but || open: not supported yet: the function CHANGE can change RC, which tells where the receiver T (RC) is; CHECK "id":"check.unsupported.feature" ->
+  SAME AREA                          base: not supported yet: the function CHANGE with RA as argument, which is not in WORKING-STORAGE but || open: not supported yet: the function CHANGE can change RC, which tells where the receiver T (RC) is; CHECK "id":"check.unsupported.feature" ->
+  EXTERNAL described twice           base: not supported yet: the function CHANGE with A as argument, which is not in WORKING-STORAGE but  || open: not supported yet: the function CHANGE can change B, which tells where the receiver T (B) is; M CHECK "id":"check.unsupported.feature" ->
+  EXTERNAL file described twice      base: not supported yet: the function CHANGE with A as argument, which is not in WORKING-STORAGE of t || open: not supported yet: the function CHANGE can change B, which tells where the receiver T (B) is; M CHECK "id":"check.unsupported.feature" ->
+  GLOBAL and its redefinition, in a  base: not supported yet: the function CHANGE with A as argument, which is not in WORKING-STORAGE of t || open: not supported yet: the function CHANGE can change B, which tells where the receiver T (B) is; M CHECK "id":"check.unsupported.feature" ->
+  GLOBAL and a parameter which got i base: not supported yet: the function CHANGE with A as argument, which is not in WORKING-STORAGE of t || open: not supported yet: the function CHANGE can change B, which tells where the receiver T (B) is; M CHECK "id":"check.unsupported.feature" ->
+  EXTERNAL and a parameter which got base: not supported yet: the function CHANGE with A as argument, which is not in WORKING-STORAGE but  || open: not supported yet: the function CHANGE can change B, which tells where the receiver T (B) is; M CHECK "id":"check.unsupported.feature" ->
+  two parameters which got one item  base: not supported yet: the function CHANGE with A as argument, which is not in WORKING-STORAGE but  || open: not supported yet: the function CHANGE can change B, which tells where the receiver T (B) is; M CHECK "id":"check.unsupported.feature" ->
+  a parameter and its redefinition   base: not supported yet: the function CHANGE with A as argument, which is not in WORKING-STORAGE but  || open: not supported yet: the function CHANGE can change B, which tells where the receiver T (B) is; M CHECK "id":"check.unsupported.feature" ->
+  SAME RECORD AREA, LINKAGE with the base: not supported yet: the function CHANGE with RA as argument, which is not in WORKING-STORAGE but || open: not supported yet: the function CHANGE can change B, which tells where the receiver T (B) is; M CHECK "id":"check.unsupported.feature" ->
+  SAME AREA, LINKAGE with the addres base: not supported yet: the function CHANGE with RA as argument, which is not in WORKING-STORAGE but || open: not supported yet: the function CHANGE can change B, which tells where the receiver T (B) is; M CHECK "id":"check.unsupported.feature" ->
+  an item and LINKAGE with its addre open: not supported yet: the function CHANGE can change B, which tells where the receiver T (B) is; M
+#### multiply
+  same name                          open: 22 000000000                    00|
+  REDEFINES                          open: 22 000000000                    00|
+  group and item in it               open: 22 000000000                    00|
+  RENAMES                            open: 22 000000000                    00|
+  two records of an FD               open: 22 000000000                    00|
+  SAME RECORD AREA                   open: 22 000000000                    00|
+  SAME AREA                          open: 22 000000000                    00|
+  two records of an SD               open: 22 000000000                    00|
+  EXTERNAL described twice           open: 22 000000000                    00|
+  EXTERNAL file described twice      open: 22 000000000                    00| JAVA:' ' is not a number (error 163, COBRT163: the characters of 
+  GLOBAL and its redefinition, in a  open: 22 000000000                    00|
+  GLOBAL and a parameter which got i open: 22 000000000                    00|
+  EXTERNAL and a parameter which got open: 22 000000000                    00|
+  two parameters which got one item  open: 22 000000000                    00|
+  a parameter and its redefinition   open: 22 000000000                    00|
+  SAME RECORD AREA, LINKAGE with the open: 22 000000000                    00|
+  SAME AREA, LINKAGE with the addres open: 22 000000000                    00|
+  an item and LINKAGE with its addre open: 22 000000000                    00|
+#### sum2
+  same name                          open: 11 000000000                    00|
+  REDEFINES                          open: not supported: MOVE with B and A, which share storage, as the manual calls the result undefined check "id":"check.storage.shared" 
+  group and item in it               open: not supported: MOVE with B1 and A, which share storage, as the manual calls the result undefine check "id":"check.storage.shared" 
+  RENAMES                            open: not supported: MOVE with B and A, which share storage, as the manual calls the result undefined check "id":"check.storage.shared" 
+  two records of an FD               open: not supported: MOVE with RB and RA, which share storage, as the manual calls the result undefin check "id":"check.storage.shared" 
+  SAME RECORD AREA                   open: not supported: MOVE with RC and RA, which share storage, as the manual calls the result undefin check "id":"check.storage.shared" 
+  SAME AREA                          base: not supported: MOVE with RC and RA, which share storage, as the manual calls the result undefin || open: not supported: MOVE with RC and RA, which share storage, as the manual calls the result undefin CHECK ->"id":"check.storage.shared" 
+  two records of an SD               open: not supported: MOVE with RB and RA, which share storage, as the manual calls the result undefin check "id":"check.storage.shared" 
+  EXTERNAL described twice           base: 11 000000000                    00| || open: not supported: MOVE with B and A, which share storage, as the manual calls the result undefined
+  EXTERNAL file described twice      base: 11 000000000                    00| || open: not supported: MOVE with B and A, which share storage, as the manual calls the result undefined
+  GLOBAL and its redefinition, in a  open: not supported: MOVE with B and A, which share storage, as the manual calls the result undefined
+  GLOBAL and a parameter which got i open: not supported: MOVE with B and A, which share storage, as the manual calls the result undefined
+  EXTERNAL and a parameter which got open: not supported: MOVE with B and A, which share storage, as the manual calls the result undefined
+  two parameters which got one item  open: not supported: MOVE with B and A, which share storage, as the manual calls the result undefined
+  a parameter and its redefinition   open: not supported: MOVE with B and A, which share storage, as the manual calls the result undefined check "id":"check.storage.shared" 
+  SAME RECORD AREA, LINKAGE with the open: not supported: MOVE with B and RA, which share storage, as the manual calls the result undefine
+  SAME AREA, LINKAGE with the addres open: not supported: MOVE with B and RA, which share storage, as the manual calls the result undefine
+  an item and LINKAGE with its addre open: not supported: MOVE with B and A, which share storage, as the manual calls the result undefined
+#### stringinto
+  same name                          open: 44 000000000           abx      00|
+  REDEFINES                          open: 44 000000000           abx      00|
+  group and item in it               open: 44 000000000           abx      00|
+  RENAMES                            open: 44 000000000           abx      00|
+  two records of an FD               open: 44 000000000           abx      00|
+  SAME RECORD AREA                   open: 44 000000000           abx      00|
+  SAME AREA                          open: 44 000000000           abx      00|
+  two records of an SD               open: 44 000000000           abx      00|
+  EXTERNAL described twice           open: 44 000000000           abx      00|
+  EXTERNAL file described twice      open: 44 000000000           abx      00| JAVA:' ' is not a number (error 163, COBRT163: the characters of 
+  GLOBAL and its redefinition, in a  open: 44 000000000           abx      00|
+  GLOBAL and a parameter which got i open: 44 000000000           abx      00|
+  EXTERNAL and a parameter which got open: 44 000000000           abx      00|
+  two parameters which got one item  open: 44 000000000           abx      00|
+  a parameter and its redefinition   open: 44 000000000           abx      00|
+  SAME RECORD AREA, LINKAGE with the open: 44 000000000           abx      00|
+  SAME AREA, LINKAGE with the addres open: 44 000000000           abx      00|
+  an item and LINKAGE with its addre open: 44 000000000           abx      00|
+#### movearg
+  same name                          open: 11 100000000                    00|
+  REDEFINES                          open: 11 100000000                    00|
+  group and item in it               open: 11 100000000                    00|
+  RENAMES                            open: 11 100000000                    00|
+  two records of an FD               open: 11 100000000                    00|
+  SAME RECORD AREA                   open: 11 100000000                    00|
+  SAME AREA                          open: 11 100000000                    00|
+  two records of an SD               open: 11 100000000                    00|
+  EXTERNAL described twice           open: 11 100000000                    00|
+  EXTERNAL file described twice      open: 11 100000000                    00| JAVA:' ' is not a number (error 163, COBRT163: the characters of 
+  GLOBAL and its redefinition, in a  open: 11 100000000                    00|
+  GLOBAL and a parameter which got i open: 11 100000000                    00|
+  EXTERNAL and a parameter which got open: 11 100000000                    00|
+  two parameters which got one item  open: 11 100000000                    00|
+  a parameter and its redefinition   open: 11 100000000                    00|
+  SAME RECORD AREA, LINKAGE with the open: 11 100000000                    00|
+  SAME AREA, LINKAGE with the addres open: 11 100000000                    00|
+  an item and LINKAGE with its addre open: 11 100000000                    00|
+#### initfn
+  same name                          open: 44 400000000                    00|
+  REDEFINES                          open: 44 400000000                    00|
+  group and item in it               open: 44 400000000                    00|
+  RENAMES                            open: 44 400000000                    00|
+  two records of an FD               open: 44 400000000                    00|
+  SAME RECORD AREA                   open: 44 400000000                    00|
+  SAME AREA                          open: 44 400000000                    00|
+  two records of an SD               open: 44 400000000                    00|
+  EXTERNAL described twice           open: 44 400000000                    00|
+  EXTERNAL file described twice      open: 44 400000000                    00| JAVA:' ' is not a number (error 163, COBRT163: the characters of 
+  GLOBAL and its redefinition, in a  open: 44 400000000                    00|
+  GLOBAL and a parameter which got i open: 44 400000000                    00|
+  EXTERNAL and a parameter which got open: 44 400000000                    00|
+  two parameters which got one item  open: 44 400000000                    00|
+  a parameter and its redefinition   open: 44 400000000                    00|
+  SAME RECORD AREA, LINKAGE with the open: 44 400000000                    00|
+  SAME AREA, LINKAGE with the addres open: 44 400000000                    00|
+  an item and LINKAGE with its addre open: 44 400000000                    00|
+#### given_one
+  two records of an FD               open: not supported yet: the function CHC can change the operand RB beside it; MOVE its result to an 
+  SAME RECORD AREA                   open: not supported yet: the function CHC can change the operand RC beside it; MOVE its result to an 
+  SAME AREA                          base: 08| || open: not supported yet: the function CHC can change the operand RC beside it; MOVE its result to an 
+  two files, no clause               open: 07| JAVA:not supported yet: the user function CHC in Java|
+#### given_mvop
+  two records of an FD               open: 07| JAVA:not supported yet: the user function CHC in Java|
+  SAME RECORD AREA                   open: 07| JAVA:not supported yet: the user function CHC in Java|
+  SAME AREA                          open: 07| JAVA:not supported yet: the user function CHC in Java|
+  two files, no clause               open: 07| JAVA:not supported yet: the user function CHC in Java|
+#### given_mvfn
+  two records of an FD               open: 08| JAVA:not supported yet: the user function CHC in Java|
+  SAME RECORD AREA                   open: 08| JAVA:not supported yet: the user function CHC in Java|
+  SAME AREA                          open: 08| JAVA:not supported yet: the user function CHC in Java|
+  two files, no clause               open: 07| JAVA:not supported yet: the user function CHC in Java|

@@ -1794,3 +1794,148 @@ test the_guide_on_reports_in_copybooks_hrlhlhrwri10 ... ok
     Finished `dev` profile [optimized] target(s) in 0.14s
 test the_guide_on_as_with_a_typedef_orn0qz4xgkl2etab_kfgiw ... ok
 test the_guide_on_clauses_of_a_screen_group_hrlhlhpdf501 ... ok
+test a_sum_in_a_copybook_is_named_hrlhlhrwri10 ... ok
+test the_guide_on_first_values_in_java_hrlhlhpdf40r ... ok
+test a_rule_file_without_group_bytes_hrlhlhpdf40q ... ok
+test guide_on_the_number_of_a_group_lrm_p141_hrlhlhdrmf01u909 ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 52 filtered out; finished in 16.28s
+
+   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `test` profile [optimized] target(s) in 2.06s
+  Executable tests/debugging_lines.rs (/home/ubuntu/t/debug/build/cobaltite-cli/adfedd7b26d0fef3/out/debugging_lines-adfedd7b26d0fef3)
+    Finished `test` profile [optimized] target(s) in 0.13s
+
+running 1 test
+     Running tests/debugging_lines.rs (/home/ubuntu/t/debug/build/cobaltite-cli/adfedd7b26d0fef3/out/debugging_lines-adfedd7b26d0fef3)
+test guide_on_debugging_lines_hrlhlhpdf203 ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 18 filtered out; finished in 1.36s
+
+   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `test` profile [optimized] target(s) in 5.71s
+  Executable tests/file_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/9b901ab8096d4d0b/out/file_cases-9b901ab8096d4d0b)
+    Finished `test` profile [optimized] target(s) in 0.11s
+
+running 3 tests
+test the_page_of_other_results_has_the_message_of_files_1030 ... ok
+     Running tests/file_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/9b901ab8096d4d0b/out/file_cases-9b901ab8096d4d0b)
+    Finished `dev` profile [optimized] target(s) in 0.11s
+test spaces_at_the_end_of_a_file_name_as_the_guide_tells ... ok
+test the_guide_on_the_end_of_a_short_record_hrlhlhpdfc0e ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 42 filtered out; finished in 12.87s
+
+   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `test` profile [optimized] target(s) in 0.69s
+  Executable tests/files_of_objects.rs (/home/ubuntu/t/debug/build/cobaltite-cli/546ede74ddd52ccb/out/files_of_objects-546ede74ddd52ccb)
+    Finished `test` profile [optimized] target(s) in 0.10s
+
+running 1 test
+     Running tests/files_of_objects.rs (/home/ubuntu/t/debug/build/cobaltite-cli/546ede74ddd52ccb/out/files_of_objects-546ede74ddd52ccb)
+    Finished `dev` profile [optimized] target(s) in 0.10s
+test the_guide_on_files_of_objects_opclap ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 3 filtered out; finished in 2.50s
+
+   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `test` profile [optimized] target(s) in 1.49s
+
+running 2 tests
+  Executable tests/gc_comp5_characters.rs (/home/ubuntu/t/debug/build/cobaltite-cli/0c7d6ae6c7ce4ce0/out/gc_comp5_characters-0c7d6ae6c7ce4ce0)
+    Finished `test` profile [optimized] target(s) in 0.14s
+     Running tests/gc_comp5_characters.rs (/home/ubuntu/t/debug/build/cobaltite-cli/0c7d6ae6c7ce4ce0/out/gc_comp5_characters-0c7d6ae6c7ce4ce0)
+    Finished `dev` profile [optimized] target(s) in 0.09s
+test the_guide_on_gc_xn_comp5_refusals ... ok
+test the_guide_on_gc_xn_comp5 ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 6 filtered out; finished in 4.24s
+
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `test` profile [optimized] target(s) in 0.69s
+  Executable tests/gc_tabs.rs (/home/ubuntu/t/debug/build/cobaltite-cli/b6c2c7deba8646d7/out/gc_tabs-b6c2c7deba8646d7)
+    Finished `test` profile [optimized] target(s) in 0.10s
+     Running tests/gc_tabs.rs (/home/ubuntu/t/debug/build/cobaltite-cli/b6c2c7deba8646d7/out/gc_tabs-b6c2c7deba8646d7)
+
+running 1 test
+    Finished `dev` profile [optimized] target(s) in 0.08s
+test the_guide_on_a_tab_in_a_literal ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 8 filtered out; finished in 3.96s
+
+   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `test` profile [optimized] target(s) in 1.86s
+  Executable tests/hitachi_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/0effe31322121870/out/hitachi_cases-0effe31322121870)
+    Finished `test` profile [optimized] target(s) in 0.13s
+     Running tests/hitachi_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/0effe31322121870/out/hitachi_cases-0effe31322121870)
+
+running 1 test
+    Finished `dev` profile [optimized] target(s) in 0.10s
+test the_sign_of_zero_in_a_run_of_two_dialects ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 9 filtered out; finished in 4.63s
+
+   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `test` profile [optimized] target(s) in 2.03s
+  Executable tests/lint.rs (/home/ubuntu/t/debug/build/cobaltite-cli/a7d784652cee79bf/out/lint-a7d784652cee79bf)
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+    Finished `test` profile [optimized] target(s) in 0.21s
+
+running 2 tests
+     Running tests/lint.rs (/home/ubuntu/t/debug/build/cobaltite-cli/a7d784652cee79bf/out/lint-a7d784652cee79bf)
+test the_guide_on_a_part_in_a_subscript_when_run ... ok
+test the_guide_on_a_parameter_of_the_container ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 23 filtered out; finished in 0.92s
+
+   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `test` profile [optimized] target(s) in 12.53s
+  Executable tests/two_runs.rs (/home/ubuntu/t/debug/build/cobaltite-cli/7ca033a84b298608/out/two_runs-7ca033a84b298608)
+    Finished `test` profile [optimized] target(s) in 0.16s
+     Running tests/two_runs.rs (/home/ubuntu/t/debug/build/cobaltite-cli/7ca033a84b298608/out/two_runs-7ca033a84b298608)
+
+running 3 tests
+    Finished `dev` profile [optimized] target(s) in 0.15s
+test dialects::one_store::the_program_of_the_guide_for_two_selects ... ok
+test dialects::one_store::the_program_of_the_guide_for_other_record_lengths ... ok
+test dialects::the_program_of_the_guide_for_a_file_of_another_run ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 167 filtered out; finished in 17.95s
+
+   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `test` profile [optimized] target(s) in 2.39s
+  Executable tests/usage_bytes.rs (/home/ubuntu/t/debug/build/cobaltite-cli/a90a5d4dfc190da5/out/usage_bytes-a90a5d4dfc190da5)
+    Finished `test` profile [optimized] target(s) in 0.15s
+
+running 1 test
+     Running tests/usage_bytes.rs (/home/ubuntu/t/debug/build/cobaltite-cli/a90a5d4dfc190da5/out/usage_bytes-a90a5d4dfc190da5)
+    Blocking waiting for file lock on package cache
+    Finished `dev` profile [optimized] target(s) in 0.20s
+test guide_on_a_number_of_bytes_wsr1742952511382_guid_5ebbe48c_afs1742953264826 ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 23 filtered out; finished in 14.77s
+
+   Compiling cobaltite-interp v0.1.0 (/home/ubuntu/src/crates/cobaltite-interp)
+    Finished `test` profile [optimized] target(s) in 1.15s
+  Executable tests/micro_focus_probes.rs (/home/ubuntu/t/debug/build/cobaltite-interp/36641a4c6983fee6/out/micro_focus_probes-36641a4c6983fee6)
+    Finished `test` profile [optimized] target(s) in 0.13s
+     Running tests/micro_focus_probes.rs (/home/ubuntu/t/debug/build/cobaltite-interp/36641a4c6983fee6/out/micro_focus_probes-36641a4c6983fee6)
+
+running 1 test
+test every_rule_of_micro_focus_is_tested ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.03s
+
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+   Compiling cobaltite-java v0.1.0 (/home/ubuntu/src/crates/cobaltite-java)
+    Finished `test` profile [optimized] target(s) in 2.40s
+  Executable tests/looks.rs (/home/ubuntu/t/debug/build/cobaltite-java/79e63d555d4274ba/out/looks-79e63d555d4274ba)
+    Finished `test` profile [optimized] target(s) in 0.13s
+     Running tests/looks.rs (/home/ubuntu/t/debug/build/cobaltite-java/79e63d555d4274ba/out/looks-79e63d555d4274ba)
+
+running 1 test

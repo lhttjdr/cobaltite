@@ -32,12 +32,14 @@ Then Java for methods (cut out of T1135): the matrix STICKY-LINKAGE (none, "1", 
 - 2027-01-01 00:10 feasibility-checker: PASS for S1 (base batch308, with the IBM half of one_storage.rs) and S2 (after T1135 too, else Java gives classes which do not compile). studies/T1328.md section 9; selfcheck/T1328-points.md P1-P15; trial ~/.cobaltite/scratch-moved/T1328fc.
 - 2027-01-01 06:40 internal-designer: design of S1 8e14659f8a in t1328, on batch310. design/calls.md "The address of a parameter of an IBM method", rows CALLS-2100 to 2118. Sweep of 528 programs with the rule built in the pool: selfcheck/T1328-logs/sweep.tsv. The code step also takes selfcheck/T1328-guide.md, and calls-1923-ibm, 1927-ibm, 1927-b-ibm out of address_cases.txt.
 - 2027-01-01 07:23 runtime-engineer: code of S1 begun, paused for T1228. In koopa-rs-t1328, not committed, type-checks, not yet run: the three parts of the design (ir lower.rs, objects.rs, one_storage.rs; interp objects.rs) and the remedy in the message (P16; also cli refusals.rs). Next: the cases of CALLS-2100 to 2118 into address_cases.txt with P17 and P18, rows, guide, the sweep against ~/.cobaltite/scratch-moved/T1328sw/sweep.tsv.
+- 2027-01-01 07:50 runtime-engineer: the programs of CALLS-2100 to 2120 and the remedy in programs are in address_cases.txt and calls.tsv; address_cases green in the pool. Not committed. Next: guide with its test, design (the words, P17, P18), sweep, Changed-results, precheck.
 
 ## Time
 
 - 2026-12-31 22:26 → 22:49 task-investigator, loop 0 study
 - 2026-12-31 22:49 → 2027-01-01 00:10 feasibility-checker, loop 0 study (about 65 min of it waiting for a machine)
 - 2027-01-01 06:43 → 06:48 runtime-engineer, loop 2 code
+- 2027-01-01 07:23 → 07:28 runtime-engineer, loop 2 code
 - 2027-01-01 06:21 → 2027-01-01 06:40 internal-designer, loop 1 design (goes on from a colleague's unfinished page)
 
 ## Result
