@@ -62,15 +62,19 @@ function kanban(T, S, ui) {
   const cols = new Set(ui.collapsed || []), opened = new Set(ui.opened || []);
   const batches = [...new Set(T.map(t => t.batch || ''))].sort((a, b) => (a === '') - (b === '') || Number(b) - Number(a));
   const newest = batches.find(b => b !== '') || '';
-  return batches.map(b => {
+  const group = b => {
     const L = T.filter(t => (t.batch || '') === b), key = b ? 'batch:' + b : 'backlog';
     const shut = cols.has(key) ? true : (opened.has(key) ? false : b !== newest);
-    const name = b ? `第 ${b} 批` : 'Backlog（未分配批次）';
+    const name = b ? `Sprint ${b}（第 ${b} 批）` : 'Backlog（未分配）';
     const counts = ['doing', 'blocked', 'merge'].map(k => [k, L.filter(t => columnOf(t) === k).length]).filter(([, n]) => n > 0)
       .map(([k, n]) => `${k === 'doing' ? '进行中' : k === 'blocked' ? '卡住' : '确认中'} ${n}`).join(' · ');
-    return `<section class="batch-group"><h3><button class="tw" data-toggle="${esc(key)}" title="${shut ? '展开' : '折叠'}">${shut ? '▸' : '▾'}</button>${esc(name)} <small>${L.length} 个${counts ? ' · ' + counts : ''}</small></h3>` +
+    return `<section class="batch-group"><h4><button class="tw" data-toggle="${esc(key)}" title="${shut ? '展开' : '折叠'}">${shut ? '▸' : '▾'}</button>${esc(name)} <small>${L.length} 个${counts ? ' · ' + counts : ''}</small></h4>` +
       (shut ? '' : kanbanCols(L, S, ui, key)) + '</section>';
-  }).join('');
+  };
+  const sprints = batches.filter(b => b !== ''), back = batches.includes('') ? T.filter(t => !t.batch) : [];
+  return `<section class="layer"><h2>冲刺（Sprint / 批次）<small>${sprints.reduce((a, b) => a + T.filter(t => t.batch === b).length, 0)} 个</small></h2>` +
+    (sprints.length ? sprints.map(group).join('') : '<p class="note">没有批次</p>') + '</section>' +
+    `<section class="layer layer-backlog"><h2>Backlog（未进冲刺）<small>${back.length} 个</small></h2>` + (back.length ? group('') : '<p class="note">没有未分配的任务</p>') + '</section>';
 }
 
 // What a task did when: a part for each hand-in and each review; before the first record of a loop only "in work" is known.

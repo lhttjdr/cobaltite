@@ -56,7 +56,7 @@ Found by grep in T1196 (list in its task file), none tried. Table: each place x 
 Code loop done, in review. Merged base: origin/main 118f80ca7 (contains 7422a14af; origin/next d1f24ca23 is older, an ancestor of main).
 
 - Code: `own_below`, `own_part`, `has_part`, `is_within_operand` in `syntax.rs`; places in types, prototypes, calls, given, uses, texts, resolve; `length_of_part` reads the two `arithmeticExpression` children.
-- Tests: `own_part_cases.txt` (128 cases, three ways), `own_part_checks.txt` (74, check and lint, analyze for OWP-047/048), `own_part_pairs.tsv` (3,939 pairs), `own_part_in_the_text_of_dynamic_sql`, two unit tests in `syntax.rs`, three guide tests.
+- Tests: `own_part_cases.txt` (128 cases, three ways), `own_part_checks.txt` (84, check and lint, analyze for OWP-047/048), `own_part_pairs.tsv` (3,939 pairs), `own_part_in_the_text_of_dynamic_sql`, two unit tests in `syntax.rs`, three guide tests.
 - Docs: `design/own-part.md`, `design/cases/own-part.tsv`, `docs/{,zh/,ja/}using/other-results.md` and `lint.md` sections and rows. Compatibility tables unchanged (these forms are not rows there).
 - Precheck 77f9f00a6 against 118f80ca7: ok; check/clippy clean, rules 46, results 53,984 programs and all 1,642 changed as told, tests 65+103 passed. Logs: `selfcheck/T1242-logs/precheck.log`, `tests.log`, `unit.log`. Proof: `selfcheck/T1242-code.tsv` (whole).
 
