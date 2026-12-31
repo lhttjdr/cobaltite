@@ -35,6 +35,7 @@
 | Java で Micro Focus、IBM、ISO 1985：すべてのレコードが同じ長さでプリンター ファイル（`LINAGE`、`REPORT`、`WRITE … ADVANCING`。Micro Focus の[両方の `WRITE` があるファイル](files.md#advancing-のある-write-とない-write-が混在する帳票)はそちらを参照）でないファイルへの、[`OCCURS DEPENDING ON` で短くなったレコードの `WRITE` や `REWRITE`](#java-での短いレコードの終わり) | 短いレコードの後ろは空白 | レコード領域のその位置の内容。多くは前のレコードの終わりの部分。`run` と同じ | 変換し直す。空白が必要なら、各レコードを埋める前に空白を転記する |
 | Java：`DISPLAY … UPON ENVIRONMENT-VALUE` や `ENVIRONMENT-NAME` の [`ON EXCEPTION` と `NOT ON EXCEPTION`](#environment-value-の例外) | Micro Focus：どちらも実行しない。GnuCOBOL：拒否 | `run` と同じく実行 | 変換し直す |
 | Java：[`PIC N` の項目](#java-での各国文字)と `ZERO` や `SPACE` の比較、字類条件、部分参照、`STRING`、`UNSTRING`、`INSPECT` | バイトを文字として扱う | 各国文字 1 つが 1 つの位置。`run` と同じ | 変換し直す |
+| Java：`AFTER` の `FROM` が演算子のある式である [`PERFORM … VARYING … AFTER`](#java-での-from-が式の-after)。例：`AFTER J FROM M + 1` | `J` の増分が誤っていた：ループが終わらないか、繰り返しが誤っていた | `J` は自分の `BY` だけ増える。`run` と同じ | 変換し直す |
 | Java、IBM、ISO 1985、Micro Focus、GnuCOBOL：[`STRING` や `UNSTRING` が、存在しない作用対象に達しない場合](string-subscripts.md#存在しない作用対象)。`K` が 0 のときの、あふれの後の `E(K)` など | 実行が止まった：`a subscript of E is 0, and has to be from 1 to 3` | `run` と同じく続く | 変換し直す |
 | Java：商の `PICTURE` に `P` がある [`DIVIDE … REMAINDER`](#商に-p-があるときの剰余) | 違う剰余 | 商が実際に持つ値による剰余 | 変換し直す |
 | Java：全体として使う集団の中で、[数字項目を別の項目が再定義し](#java-での集団の最初の値)、プログラムがどちらの名前も使わない場合 | 集団のその位置がゼロだった | 集団の `VALUE` の文字。`VALUE` がなければ `VALUE` のないデータのバイト。`run` と同じ | 変換し直す |
@@ -2251,6 +2252,27 @@ goback.
 ```
 
 **まだそうならないもの：** `GC` では、`STRING` や `UNSTRING` のオペランドの添字が正しくないと、文がそこに達しなくても、`run` とコンパイルしたプログラムは止まります。文の前に `IF` で添字を調べてください。また、一部の文はメッセージなしでプログラムのすべてのバイトに値があるものとみなします。ファイルの `SORT` と `MERGE`、`RETURN`、表の `SORT`、`FREE`、`CANCEL`、`XML PARSE`、`INITIATE` や `GENERATE` などの報告書の文、画面への `DISPLAY`、パラメーターのある節の `PERFORM` です。画面の `ACCEPT` と `CALL`、メッセージの文も同じ扱いです。そのような文の後は、短いレコードの残りを使わないか、先に値を入れてください。また、`READ` や `ACCEPT` が未定義のバイトを残した後、集団の `INITIALIZE` は `FILLER` の印も消しますが、`FILLER` の中身はそのままです。先に値を入れない限り、その `FILLER` を使わないでください。
+
+## Java での FROM が式の AFTER
+
+**Java では、`FROM` が演算子のある式でも、`AFTER` の項目は自分の `BY` だけ増えます。** 以前の Cobaltite は `FROM` の値をもう一度項目に入れていたため、中の文がループを抜けるか `FROM` の項目を変えない限り、ループは終わりませんでした。
+
+- 影響あり：すべての方言の Java。`WITH TEST BEFORE` と `AFTER` の両方で、`BY` が何であっても同じです。
+- 影響なし：`FROM` が定数、項目、表の要素、関数のどれか一つだけの場合、`VARYING` 自体の項目、`run` とコンパイルしたプログラム。
+
+`M` と `O` が 1 で、段落 `P` が `I`、`J`、`K` を表示する場合：
+
+```cobol
+PERFORM P VARYING I FROM M + 1 BY O + 1 UNTIL I > 4
+AFTER J FROM M + O BY O + 1 UNTIL J > 3
+AFTER K FROM J + 1 BY O + 2 UNTIL K > 6
+```
+
+```text
+223 226 423 426
+```
+
+以前の Java は `223` を繰り返し表示しました。マニュアルでは、`AFTER` の項目は `FROM` の値を得て、条件が真になるまで `BY` だけ増えます（HRLHLHPDFB01）。
 
 ## Java でのファイル名の末尾の空白
 

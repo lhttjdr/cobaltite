@@ -33,6 +33,7 @@ Related: [semantic rules](../execution/semantic-rules.md) · [Java translation](
 | Java with Micro Focus, IBM or ISO 1985: [`WRITE` or `REWRITE` of a record which `OCCURS DEPENDING ON` makes shorter](#the-end-of-a-short-record-in-java), in a file whose records all have one length and which is not a printer file (`LINAGE`, `REPORT` or `WRITE … ADVANCING`; but see [Micro Focus files with both kinds of `WRITE`](files.md#a-report-which-has-write-with-and-without-advancing)) | Spaces behind the short record | What the record area has there, often the end of an earlier record, as with `run` | Translate again; where you want spaces, move them to the record before each one is filled |
 | Java: [`ON EXCEPTION` and `NOT ON EXCEPTION`](#exceptions-of-environment-value) of `DISPLAY … UPON ENVIRONMENT-VALUE` or `ENVIRONMENT-NAME` | Micro Focus: neither was executed; GnuCOBOL: refused | Executed, as with `run` | Translate again |
 | Java: [`PIC N` items](#national-characters-in-java) compared with `ZERO` or `SPACE`, in class conditions, reference modification, `STRING`, `UNSTRING` and `INSPECT` | Bytes were taken for characters | Each national character is one position, as with `run` | Translate again |
+| Java: [`PERFORM … VARYING … AFTER`](#after-with-an-expression-in-from-in-java) whose `AFTER` has an expression with an operator in `FROM`, as `AFTER J FROM M + 1` | `J` got the wrong step: the loop never ended, or had wrong rounds | `J` takes the step of its `BY`, as with `run` | Translate again |
 | Java with IBM, ISO 1985, Micro Focus and GnuCOBOL: [`STRING` or `UNSTRING` which does not come to an operand that is not there](string-subscripts.md#an-operand-which-is-not-there), as `E(K)` with 0 in `K` behind an overflow | The run stopped: `a subscript of E is 0, and has to be from 1 to 3` | Goes on, as with `run` | Translate again |
 | Java: [`DIVIDE … REMAINDER` with `P` in the `PICTURE` of the quotient](#a-remainder-after-a-quotient-with-p) | Another remainder | That of what the quotient has | Translate again |
 | Java: a group used as a whole, in which [a number is redefined by another item](#the-first-value-of-a-group-in-java) and the program names neither of the two | The group had zeros in their place | It has the characters of its `VALUE`, or without one the bytes of data without a `VALUE`, as with `run` | Translate again |
@@ -2248,6 +2249,27 @@ goback.
 ```
 
 **Not yet so:** with `GC`, `run` and compiled programs still stop for an operand of `STRING` or `UNSTRING` with a subscript which is not valid, also if the statement does not come to it. Test the subscript with `IF` before the statement. And some statements still take all bytes of the program as given, without a message: `SORT` and `MERGE` of a file, `RETURN`, `SORT` of a table, `FREE`, `CANCEL`, `XML PARSE`, the statements of a report as `INITIATE` and `GENERATE`, `DISPLAY` on the screen, and a `PERFORM` of a section with parameters. `ACCEPT` and `CALL` for the screen and the statements for messages are treated in the same way. Do not use the rest of a shorter record after such a statement, or give it a value first. And after `READ` or `ACCEPT` left bytes undefined, `INITIALIZE` of a group takes the mark of its `FILLER` too, which it leaves as it was: do not use the `FILLER` after it without giving it a value.
+
+## AFTER with an expression in FROM in Java
+
+**In Java the item of `AFTER` takes the step of its own `BY`, also where its `FROM` is an expression with an operator.** An earlier Cobaltite set the item to a value of `FROM` again instead, so the loop never ended, unless its statements left it or changed the items of `FROM`.
+
+- Affected: Java with every dialect, `WITH TEST BEFORE` and `AFTER`, whatever the `BY`.
+- Not affected: a literal, an item, an element of a table or a function alone in `FROM`; the item of `VARYING` itself; `run` and compiled programs.
+
+With 1 in `M` and `O`, and a paragraph `P` which shows `I`, `J` and `K`:
+
+```cobol
+PERFORM P VARYING I FROM M + 1 BY O + 1 UNTIL I > 4
+AFTER J FROM M + O BY O + 1 UNTIL J > 3
+AFTER K FROM J + 1 BY O + 2 UNTIL K > 6
+```
+
+```text
+223 226 423 426
+```
+
+Java showed `223` again and again. By the page, the item of `AFTER` gets the value of `FROM` and is then augmented by `BY` until its condition is true (HRLHLHPDFB01).
 
 ## Spaces at the end of a file name in Java
 
