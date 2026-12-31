@@ -11,7 +11,7 @@ const MIGRATIONS: [&str; 2] = [
 ];
 /// The number of the first of them. The forms before it had steps in the place of tasks: such a database is not converted but filled
 /// anew (DESIGN.md, 11.4).
-const FIRST: usize = 3;
+pub(crate) const FIRST: usize = 3;
 
 /// A table whose rows the history has.
 pub struct Table {

@@ -39,6 +39,7 @@ task = [
 ]
 "#;
 pub const DOCS: &str = include_str!("../../../templates/docs.toml");
+pub const OPS: &str = include_str!("../../../templates/ops.toml");
 pub const DELIVERY: &str = include_str!("../../../templates/delivery.toml");
 pub const SPRINT: &str = include_str!("../../../templates/sprint.toml");
 pub const WORKFLOW: &str = include_str!("../../../workflow.toml");

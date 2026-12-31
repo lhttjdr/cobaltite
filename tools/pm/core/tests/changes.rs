@@ -54,6 +54,8 @@ fn every_request() -> Vec<(&'static str, Request)> {
                 text: TEMPLATE.into(),
             },
         ),
+        ("server", Request::LoadTemplate { text: DOCS.into() }),
+        ("server", Request::LoadTemplate { text: OPS.into() }),
         (
             "server",
             Request::LoadWorkflow {

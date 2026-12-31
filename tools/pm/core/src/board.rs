@@ -96,6 +96,7 @@ pub(crate) fn named(id: &str, label: &str) -> Named {
 #[derive(Clone, Debug, Default)]
 pub(crate) struct Whole {
     pub id: String,
+    pub version: Option<i64>,
     pub kind: String,
     /// A push ends it.
     pub by_push: bool,
@@ -174,6 +175,8 @@ pub(crate) struct Desk<'r> {
     /// Who has which task, when this service rules.
     assigned: HashMap<(String, String), Fields>,
     pub facts: Facts,
+    /// Issue -> its type and the version of it.
+    types: HashMap<String, (String, i64)>,
 }
 
 pub(crate) fn number(row: &Fields, name: &str) -> Option<i64> {
@@ -226,6 +229,13 @@ impl<'r> Desk<'r> {
             reader,
             around,
             facts: Facts::default(),
+            types: rows("SELECT item, template, template_version FROM issue")?
+                .iter()
+                .filter_map(|r| {
+                    let of = (word(r, "template")?, number(r, "template_version")?);
+                    Some((text(r, "item").to_owned(), of))
+                })
+                .collect(),
         };
         if mirror {
             desk.facts = reader.facts(desk.newest("delivery"))?;
@@ -237,8 +247,13 @@ impl<'r> Desk<'r> {
         query(self.reader.connection(), sql, parameters)
     }
 
-    pub fn head(&self, notices: Vec<Notice>) -> Result<Head> {
+    /// `issues`: all which are open.
+    pub fn head(&self, issues: &[Whole]) -> Result<Head> {
+        let of_files = self.facts.notices.iter();
+        let notices = of_files.chain(issues.iter().flat_map(|i| &i.notices));
+        let notices = notices.cloned().collect();
         Ok(Head {
+            not_pushed: issues.iter().filter(|i| i.not_pushed).count() as i64,
             change: self.reader.last_change()?,
             mode: if self.mirror { "mirror" } else { "service" }.into(),
             read_at: self.around.now,
@@ -287,7 +302,7 @@ impl<'r> Desk<'r> {
         let lines = self.lines()?;
         let mut steps: HashMap<String, Vec<Fields>> = HashMap::new();
         for row in self.rows(
-            "SELECT i.id, i.state, i.parent, s.key, s.skipped_reason FROM item i JOIN task s ON s.item = i.id ORDER BY i.position",
+            "SELECT i.id, i.version, i.state, i.parent, s.key, s.skipped_reason FROM item i JOIN task s ON s.item = i.id ORDER BY i.position",
             &[],
         )? {
             let owner = text(&row, "parent").to_owned();
@@ -355,6 +370,7 @@ impl<'r> Desk<'r> {
                 sprint: word(&row, "sprint"),
                 came_from: back.get(&id).cloned(),
                 id: id.clone(),
+                version: number(&row, "version"),
                 ..Whole::default()
             };
             let own = lines.get(&id).map(Vec::as_slice).unwrap_or_default();
@@ -483,6 +499,8 @@ impl<'r> Desk<'r> {
         let handed = mine.iter().rev().find(|l| l.verb == "submit");
         TaskRow {
             id: id.to_owned(),
+            // A delivery of the files alone has none.
+            version: step.get("version").and_then(|v| v.as_i64()),
             kind: named(key, label),
             state: state.clone(),
             category: self.category(state),
@@ -494,11 +512,13 @@ impl<'r> Desk<'r> {
         }
     }
 
-    /// Is this the own work of the role? Only issues of the type `software` have lines in `gates.tsv`.
-    fn is_author(&self, role: &str, step: &str) -> bool {
-        let n = parts_of(step).map(|p| p.1);
-        n.and_then(|n| self.newest("software")?.task.get(n.checked_sub(1)?))
-            .is_some_and(|s| s.author.iter().any(|a| a == role))
+    /// Is this the own work of the role, in the type of its issue?
+    fn is_author(&self, role: &str, task: &str) -> bool {
+        let of = parts_of(task).and_then(|(issue, n)| {
+            let template = self.templates.get(self.types.get(issue)?)?;
+            template.task.get(n.checked_sub(1)?)
+        });
+        of.is_some_and(|k| k.author.iter().any(|a| a == role))
     }
 
     fn at_work(&self, agent: &AtWork) -> bool {
@@ -699,6 +719,10 @@ impl<'r> Desk<'r> {
                     NoticeCode::FileBehind,
                     "各任务都已通过，文件还写着进行中".into(),
                 )),
+                "blocked" if whole.not_pushed => Some((
+                    NoticeCode::FileBehind,
+                    "各任务都已通过，文件还写着受阻".into(),
+                )),
                 "doing" if begun.is_empty() && !whole.tasks.is_empty() => Some((
                     NoticeCode::NoTaskBegun,
                     "文件写着进行中，没有哪个任务有开始的记录".into(),
@@ -721,7 +745,7 @@ impl<'r> Desk<'r> {
         let wanted = |id: &str, open: bool| among.map_or(open, |a| a.contains(&id));
         let lines = self.lines()?;
         let mut found = Vec::new();
-        let sql = "SELECT i.id, i.state, d.pushed FROM item i JOIN delivery d ON d.item = i.id";
+        let sql = "SELECT i.id, i.version, i.state, d.pushed FROM item i JOIN delivery d ON d.item = i.id";
         for row in self.rows(sql, &[])? {
             let (id, state) = (text(&row, "id"), text(&row, "state"));
             let pushed = number(&row, "pushed").filter(|_| state == "pushed");
@@ -729,10 +753,12 @@ impl<'r> Desk<'r> {
                 continue;
             }
             let known = Unknown {
-                steps: self.rows("SELECT i.id, i.state, s.key, s.skipped_reason FROM item i JOIN task s ON s.item = i.id WHERE i.parent = ?1", &[&id])?,
+                steps: self.rows("SELECT i.id, i.version, i.state, s.key, s.skipped_reason FROM item i JOIN task s ON s.item = i.id WHERE i.parent = ?1", &[&id])?,
                 lines: lines.get(id).cloned().unwrap_or_default(),
             };
-            found.push(self.delivery(id, state, pushed, &known));
+            let mut whole = self.delivery(id, state, pushed, &known);
+            whole.version = number(&row, "version");
+            found.push(whole);
         }
         for (id, known) in &self.facts.unknown {
             if wanted(id, true) {

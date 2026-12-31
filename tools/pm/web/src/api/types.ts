@@ -23,7 +23,7 @@ export type Source = "gates" | "agent" | "pushed" | "exception" | "service" | "n
 /**
  * What does not fit in the files, or cannot be told from them. It is told, not repaired and not guessed.
  */
-export type NoticeCode = "file_ahead" | "file_behind" | "no_task_begun" | "out_of_order" | "unknown_kind" | "no_pass" | "no_epic" | "not_recorded";
+export type NoticeCode = "file_ahead" | "file_behind" | "no_task_begun" | "out_of_order" | "unknown_kind" | "no_pass" | "no_epic" | "unknown_state" | "unreadable" | "not_recorded";
 
 /**
  * What a transition needs.
@@ -49,7 +49,11 @@ workflow: number,
 /**
  * What is wrong with a newer one, which is not in force.
  */
-workflow_fault: string | null, notices: Array<Notice>, };
+workflow_fault: string | null, 
+/**
+ * So many issues are done and not pushed.
+ */
+not_pushed: number, notices: Array<Notice>, };
 
 export type Notice = { item: string, code: NoticeCode, text: string, };
 
@@ -103,7 +107,11 @@ export type Card = {
 /**
  * `T1268-3`, or `T1268`.
  */
-id: string, issue: string, 
+id: string, 
+/**
+ * Of the task or issue: a change names it, and is refused when somebody was faster. Null: it has no row yet.
+ */
+version: number | null, issue: string, 
 /**
  * Of the issue: the Chinese one when it has one.
  */
@@ -203,7 +211,7 @@ alive: boolean, seen: number | null, };
 /**
  * A task within its issue.
  */
-export type TaskRow = { id: string, kind: Named, state: string, category: Category, since: number | null, returned: number, 
+export type TaskRow = { id: string, version: number | null, kind: Named, state: string, category: Category, since: number | null, returned: number, 
 /**
  * Its own, else that of the issue.
  */
@@ -231,7 +239,7 @@ export type Sprint = {
 /**
  * `2027-01-01`
  */
-id: string, 
+id: string, version: number | null, 
 /**
  * running, next, planned, closed, cancelled
  */
@@ -249,9 +257,13 @@ export type BacklogList = { count: number, issues: Array<IssueRow>,
 /**
  * `?after=` for the next ones; null: these were the last.
  */
-after: string | null, };
+after: string | null, 
+/**
+ * Done and not pushed, or blocked with everything passed: 未推送. Not in `count`.
+ */
+not_pushed: Array<IssueRow>, };
 
-export type IssueRow = { id: string, type: string, epic: Named | null, title: string, state: string, category: Category, 
+export type IssueRow = { id: string, version: number | null, type: string, epic: Named | null, title: string, state: string, category: Category, 
 /**
  * The word of the file: todo, running, ready-to-merge …
  */
@@ -261,7 +273,7 @@ file_state: string, not_pushed: boolean, priority: string | null, points: number
  */
 came_from: string | null, tasks: Array<TaskRow>, notices: Array<Notice>, };
 
-export type Issue = { head: Head, id: string, type: string, epic: Named | null, labels: Array<string>, due: number | null, pushed: number | null, title: string, 
+export type Issue = { head: Head, id: string, version: number | null, type: string, epic: Named | null, labels: Array<string>, due: number | null, pushed: number | null, title: string, 
 /**
  * As the file has it, when `title` is the Chinese one.
  */
@@ -312,7 +324,7 @@ events: Array<Event>,
 /**
  * Those from the state in which it is. A screen draws its buttons from them.
  */
-transitions: Array<Transition>, id: string, kind: Named, state: string, category: Category, since: number | null, returned: number, 
+transitions: Array<Transition>, id: string, version: number | null, kind: Named, state: string, category: Category, since: number | null, returned: number, 
 /**
  * Its own, else that of the issue.
  */

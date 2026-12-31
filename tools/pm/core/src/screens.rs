@@ -60,6 +60,7 @@ fn is(wanted: &Option<String>, have: Option<&str>) -> bool {
 fn row_of(whole: Whole) -> IssueRow {
     IssueRow {
         id: whole.id,
+        version: whole.version,
         r#type: whole.kind,
         epic: whole.epic,
         title: whole.title,
@@ -81,6 +82,7 @@ fn row_of(whole: Whole) -> IssueRow {
 fn card_of_issue(whole: &Whole) -> Card {
     Card {
         id: whole.id.clone(),
+        version: whole.version,
         issue: whole.id.clone(),
         title: whole.title.clone(),
         r#type: whole.kind.clone(),
@@ -106,6 +108,7 @@ fn card_of_task(whole: &Whole, task: &TaskRow) -> Card {
     let about = |n: &&Notice| n.item == task.id || n.item == whole.id;
     Card {
         id: task.id.clone(),
+        version: task.version,
         kind: Some(task.kind.clone()),
         state: task.state.clone(),
         category: task.category,
@@ -140,10 +143,18 @@ fn cards_of(issues: &[Whole], by_issue: bool, all: bool, since: i64, scope: &mut
             continue;
         }
         let mut waits = false;
+        let done = issue.tasks.iter().filter(|t| t.category == Category::Done);
+        let last = done
+            .max_by_key(|t| t.since)
+            .filter(|_| issue.not_pushed)
+            .map(|t| &t.id);
         for task in &issue.tasks {
             match task.category {
                 Category::Out => continue,
-                Category::Done if !recent(task.since) => continue,
+                // Of an issue which waits for its push the last one stays.
+                Category::Done if !recent(task.since) && last.is_none_or(|l| *l != task.id) => {
+                    continue;
+                }
                 Category::Todo if waits && !of_sprint && !all => {
                     *found.behind.entry(task.state.clone()).or_default() += 1;
                     continue;
@@ -151,10 +162,21 @@ fn cards_of(issues: &[Whole], by_issue: bool, all: bool, since: i64, scope: &mut
                 _ => {}
             }
             waits |= task.category != Category::Done;
-            found.cards.push(card_of_task(issue, task));
+            let mut card = card_of_task(issue, task);
+            if last == Some(&task.id) {
+                card.flag = card.flag.or_else(|| issue.flag.clone());
+            }
+            found.cards.push(card);
         }
     }
     found
+}
+
+/// The list has changed since the part before: from the front again would give what is there already.
+fn gone(after: &str) -> Refusal {
+    bad(format!(
+        "{after} is not in this list any more: ask for it from the beginning."
+    ))
 }
 
 #[derive(Default)]
@@ -185,6 +207,7 @@ impl Reader {
             Some(other) => return Err(bad(format!("show={other} is not known: tasks or issues."))),
         };
         let (mut scope, mut issues) = self.in_scope(asked, &desk)?;
+        let head = desk.head(&issues)?;
         issues.retain(|i| {
             is(&asked.r#type, Some(&i.kind)) && is(&asked.priority, i.priority.as_deref())
         });
@@ -200,7 +223,7 @@ impl Reader {
         });
 
         let mut answer = Board {
-            head: desk.head(issues.iter().flat_map(|i| i.notices.clone()).collect())?,
+            head,
             scope,
             ..Board::default()
         };
@@ -224,8 +247,12 @@ impl Reader {
             let wanted = asked.column.is_none_or(|c| c == n);
             let after = asked.after.as_ref().filter(|_| asked.column == Some(n));
             let from = after
-                .and_then(|a| own.iter().position(|c| c.id == *a))
-                .map_or(0, |p| p + 1);
+                .map(|a| {
+                    let at = own.iter().position(|c| c.id == *a);
+                    at.map(|p| p + 1).ok_or_else(|| gone(a))
+                })
+                .transpose()?
+                .unwrap_or(0);
             let most = if (first || last) && !by_issue {
                 CARDS
             } else {
@@ -267,7 +294,7 @@ impl Reader {
             Some(day) => Some(day.to_owned()),
         };
         if let Some(day) = day {
-            let issues = desk.issues(
+            let mut issues = desk.issues(
                 "i.id IN (SELECT issue FROM sprint_issue WHERE sprint = ?1 AND chosen <> 'not')",
                 &[&day],
             )?;
@@ -284,6 +311,8 @@ impl Reader {
                     (scope.from, scope.to) = (number(&row, "from"), number(&row, "to"));
                 }
                 scope.sprint = Some(day);
+                // The deliveries under way are nobody's choice for a sprint, and belong to its day.
+                issues.extend(desk.deliveries(None, desk.around.now - DAY)?);
                 return Ok((scope, issues));
             }
             scope.why = Some(format!("Sprint {day} 没有事项：显示所有未完成的事项"));
@@ -305,7 +334,7 @@ impl Reader {
             .map_err(internal)?;
         let desk = Desk::new(self, around)?;
         let mut open = desk.issues("i.state NOT IN ('done', 'dropped')", &[])?;
-        let notices: Vec<_> = open.iter().flat_map(|i| i.notices.clone()).collect();
+        let head = desk.head(&open)?;
         let words = asked.q.as_deref().unwrap_or_default().to_lowercase();
         let has = |i: &Whole| {
             let texts = [Some(&i.title), i.long_title.as_ref(), Some(&i.id)];
@@ -318,7 +347,7 @@ impl Reader {
         let mut sprints = Vec::new();
         for (day, state, exists) in self.days(&desk, asked.closed.unwrap_or(0))? {
             let bounds = "SELECT unixepoch(?1 || ' 09:00', 'utc') AS a, unixepoch(date(?1, '+1 day') || ' 09:00', 'utc') AS b,
-                (SELECT goal FROM sprint WHERE item = ?1) AS goal";
+                (SELECT goal FROM sprint WHERE item = ?1) AS goal, (SELECT version FROM item WHERE id = ?1) AS version";
             let row = desk.rows(bounds, &[&day])?.pop().unwrap_or_default();
             let own = desk.issues(
                 "i.id IN (SELECT issue FROM sprint_issue WHERE sprint = ?1 AND chosen <> 'not')",
@@ -329,6 +358,7 @@ impl Reader {
             }
             let done = own.iter().filter(|i| i.category == Category::Done);
             sprints.push(Sprint {
+                version: number(&row, "version"),
                 state: state.into(),
                 exists,
                 from: number(&row, "a").unwrap_or(0),
@@ -344,16 +374,24 @@ impl Reader {
             has(i)
                 && is(&asked.r#type, Some(&i.kind))
                 && is(&asked.priority, i.priority.as_deref())
-                && i.category != Category::Done
                 && !placed.contains(&i.id)
         });
         open.sort_by_key(|i| (i.category == Category::Todo, i.place, i.id.clone()));
+        let (over, open): (Vec<_>, Vec<_>) = open.into_iter().partition(|i| i.not_pushed);
+        let open: Vec<_> = open
+            .into_iter()
+            .filter(|i| i.category != Category::Done)
+            .collect();
         let count = open.len();
         let from = asked
             .after
             .as_ref()
-            .and_then(|a| open.iter().position(|i| i.id == *a))
-            .map_or(0, |p| p + 1);
+            .map(|a| {
+                let at = open.iter().position(|i| i.id == *a);
+                at.map(|p| p + 1).ok_or_else(|| gone(a))
+            })
+            .transpose()?
+            .unwrap_or(0);
         let issues: Vec<_> = open
             .into_iter()
             .skip(from)
@@ -362,9 +400,10 @@ impl Reader {
             .collect();
         let more = from + issues.len() < count;
         Ok(Backlog {
-            head: desk.head(notices)?,
+            head,
             sprints,
             backlog: BacklogList {
+                not_pushed: over.into_iter().map(row_of).collect(),
                 count: count as i64,
                 after: issues.last().filter(|_| more).map(|i| i.id.clone()),
                 issues,
@@ -527,7 +566,7 @@ impl Reader {
             text: text(s, "text").into(),
         };
         Ok(Issue {
-            head: desk.head(notices.clone())?,
+            head: desk.head(std::slice::from_ref(&whole))?,
             links: self.links_of(&desk, id)?,
             references: desk.rows(links, &[&id])?.iter().map(reference).collect(),
             claims: desk
@@ -544,6 +583,7 @@ impl Reader {
             worktree: get("worktree"),
             worked_h,
             id: whole.id,
+            version: whole.version,
             r#type: whole.kind,
             epic: whole.epic,
             pushed: whole.pushed,
@@ -662,7 +702,7 @@ impl Reader {
             own.map(|c| c.column)
         };
         Ok(WorkflowAnswer {
-            head: desk.head(Vec::new())?,
+            head: desk.head(&[])?,
             states: desk
                 .flows
                 .states

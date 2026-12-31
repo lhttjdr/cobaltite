@@ -236,6 +236,7 @@ async fn run() -> Result<()> {
                 .map(|p| p.iter().for_each(|p| tell(p, false)));
             for (what, done) in [
                 ("ledger", followed),
+                ("main", looking.look_at_main()),
                 ("agents", looking.link_agents().map(drop)),
                 ("clock", looking.look_at_the_clock()),
                 ("machines", looking.look_at_the_machines()),

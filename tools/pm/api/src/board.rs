@@ -75,6 +75,10 @@ words! {
         NoPass,
         /// An open issue without a 大目标.
         NoEpic,
+        /// A state in the file which nobody knows: the issue counts as 待办, and its tasks tell more.
+        UnknownState,
+        /// A task file, or a line of a table, which cannot be read: what it says is missing here.
+        Unreadable,
         /// The files do not have it.
         NotRecorded }
     /// What a transition needs.
@@ -95,6 +99,8 @@ types! {
         workflow: i64,
         /// What is wrong with a newer one, which is not in force.
         workflow_fault: Option<String>,
+        /// So many issues are done and not pushed.
+        not_pushed: i64,
         notices: Vec<Notice>,
     }
     Notice { item: String, code: NoticeCode, text: String }
@@ -136,6 +142,8 @@ types! {
     Card {
         /// `T1268-3`, or `T1268`.
         id: String,
+        /// Of the task or issue: a change names it, and is refused when somebody was faster. Null: it has no row yet.
+        version: Option<i64>,
         issue: String,
         /// Of the issue: the Chinese one when it has one.
         title: String,
@@ -205,6 +213,7 @@ types! {
     /// A task within its issue.
     TaskRow {
         id: String,
+        version: Option<i64>,
         kind: Named,
         state: String,
         category: Category,
@@ -231,6 +240,7 @@ types! {
     Sprint {
         /// `2027-01-01`
         id: String,
+        version: Option<i64>,
         /// running, next, planned, closed, cancelled
         state: String,
         /// False: nothing is stored of it yet.
@@ -248,9 +258,12 @@ types! {
         issues: Vec<IssueRow>,
         /// `?after=` for the next ones; null: these were the last.
         after: Option<String>,
+        /// Done and not pushed, or blocked with everything passed: 未推送. Not in `count`.
+        not_pushed: Vec<IssueRow>,
     }
     IssueRow {
         id: String,
+        version: Option<i64>,
         r#type: String,
         epic: Option<Named>,
         title: String,
@@ -273,6 +286,7 @@ types! {
     Issue {
         head: Head,
         id: String,
+        version: Option<i64>,
         r#type: String,
         epic: Option<Named>,
         labels: Vec<String>,
