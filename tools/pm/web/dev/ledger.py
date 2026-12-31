@@ -5,6 +5,8 @@ It answers the reading requests from the files of the ledger by the rules of 11.
 It writes nothing and refuses every request but GET. It goes when /api/board of the service is there."""
 import argparse, calendar, collections, glob, json, os, re, subprocess, threading, time, tomllib
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from urllib.parse import parse_qs, unquote
+from knowledge import Knowledge
 import ledger_more
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -299,6 +301,12 @@ def answer(path):
     return None
 
 
+def known():
+    d = data()[0]
+    return {i: dict(title=x["title"], state="done" if x["state"] == "ready" else x["state"], category=CATEGORY["done" if x["state"] == "ready" else x["state"]], tasks=x["tasks"], extra=d["extra"].get(i, {})) for i, x in d["issues"].items()}
+
+
+KNOWLEDGE = Knowledge(A.ledger, PM, known, lambda i: (EPIC.get(i) or {}).get("label"))
 MIME = dict(html="text/html; charset=utf-8", js="text/javascript", css="text/css", svg="image/svg+xml", woff2="font/woff2")
 
 
@@ -315,7 +323,7 @@ class Handler(BaseHTTPRequestHandler):
         path = self.path.split("?")[0]
         if self.headers.get("Host", "").rsplit(":", 1)[0] not in ("127.0.0.1", "localhost"): return self.json(403, dict(error="not_allowed", message="Only for this machine."))
         if path.startswith("/api/"):
-            try: a = ledger_more.answer(self.path, data, answer, ROLES, A.ledger, TYPES) or answer(path)
+            try: a = KNOWLEDGE.answer(unquote(path), parse_qs(self.path.partition("?")[2])) or ledger_more.answer(self.path, data, answer, ROLES, A.ledger, TYPES) or answer(path)
             except Exception as e: return self.json(500, dict(error="internal", message=f"{type(e).__name__}: {e}"))
             return self.json(200, a) if a else self.json(404, dict(error="not_found", message=f"没有 {path.rsplit('/', 1)[-1]}。"))
         dist = os.path.join(os.path.dirname(HERE), "dist"); f = os.path.realpath(dist + path)

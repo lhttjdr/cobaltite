@@ -11,7 +11,7 @@ export class ApiError extends Error {
   }
 }
 
-async function get<T>(path: string): Promise<T> {
+export async function get<T>(path: string): Promise<T> {
   let answer: Response;
   try {
     answer = await fetch(path);
@@ -52,6 +52,10 @@ export const useIssue = (id: string) => {
   const path = `/api/issues/${encodeURIComponent(id)}`;
   return useQuery(live(path, () => get<Issue>(path)));
 };
+
+/** GET /api/users. The types of the server do not have it yet. */
+export type User = { id: string; name: string; role: string; free: boolean };
+export const useUsers = () => useQuery({ ...live("/api/users", () => get<{ users: User[] }>("/api/users")), refetchInterval: false });
 
 export const usePool = () => useQuery(live("/api/pool", () => get<Pool>("/api/pool")));
 export const useCost = (day?: string) => {

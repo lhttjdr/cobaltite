@@ -98,7 +98,7 @@ test("the filter stands in the address", async () => {
 
 test("the backlog shows an empty sprint, unfolds an issue and filters by words", async () => {
   const router = open("/backlog");
-  expect((await screen.findByRole("region", { name: "Sprint 2027-01-01" })).textContent).toContain("还没有选事项");
+  expect((await screen.findByRole("region", { name: "Sprint 2027-01-01" })).textContent).toContain("还没有事项");
   const list = screen.getByRole("region", { name: "待办" });
   fireEvent.click(within(list).getByRole("button", { name: "展开 T0001" }));
   expect(within(list).getByRole("link", { name: "T0001-2" })).toBeTruthy();

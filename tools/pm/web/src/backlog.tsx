@@ -1,8 +1,11 @@
-import { Badge, Button, Group, Select, TextInput, Tooltip } from "@mantine/core";
+import { Badge, Button, Group, Menu, Select, TextInput, Tooltip } from "@mantine/core";
 import { getRouteApi } from "@tanstack/react-router";
 import { type ReactNode, useState } from "react";
+import { canWrite } from "./api/change";
 import { useBacklog } from "./api/client";
-import type { Backlog, IssueRow } from "./api/types";
+import type { Backlog, IssueRow, Sprint } from "./api/types";
+import { Drag, Drop } from "./drag";
+import { EndSprint, GoalButton, MoveIssue, type Place, StartSprint } from "./sprint";
 import { Blocked, choices, Delivery, Epic, hours, IdLink, Loaded, Person, PRIORITIES, PRIORITY, READ_ONLY, ReadOnly, State, useLabels, when } from "./ui";
 
 const route = getRouteApi("/backlog");
@@ -12,11 +15,13 @@ const PART = 50;
 const fits = (i: IssueRow, f: BacklogFilter) =>
   (!f.q || `${i.id} ${i.title}`.toLowerCase().includes(f.q.toLowerCase())) && (!f.epic || i.epic?.id === f.epic) && (!f.priority || i.priority === f.priority) && (!f.state || i.state === f.state);
 
-function Row({ issue }: { issue: IssueRow }) {
+type Moves = { places: Place[]; here: string; write: boolean; move: (issue: string, to: string) => void };
+
+function Row({ issue, places, here, write, move }: { issue: IssueRow } & Moves) {
   const [open, setOpen] = useState(false);
   return (
     <>
-      <div className="row" data-issue={issue.id}>
+      <Drag kind="issue" id={issue.id} on={write} className="row" data-issue={issue.id}>
         <button type="button" className="fold" aria-expanded={open} aria-label={`${open ? "折叠" : "展开"} ${issue.id}`} onClick={() => setOpen(!open)} />
         <IdLink id={issue.id} />
         <span className="name" title={issue.title}>
@@ -28,7 +33,23 @@ function Row({ issue }: { issue: IssueRow }) {
         <State id={issue.state} category={issue.category} notPushed={issue.not_pushed} />
         <span className="muted">{issue.priority && `优先级${PRIORITY[issue.priority] ?? issue.priority}`}</span>
         <span className="num">{hours(issue.estimate_h)}</span>
-      </div>
+        <Menu position="bottom-end">
+          <Menu.Target>
+            <Button size="compact-xs" variant="subtle" color="gray" disabled={!write} title={write ? undefined : READ_ONLY} aria-label={`移动 ${issue.id}`}>
+              移动
+            </Button>
+          </Menu.Target>
+          <Menu.Dropdown>
+            {places
+              .filter((p) => p.id !== here)
+              .map((p) => (
+                <Menu.Item key={p.id} onClick={() => move(issue.id, p.id)}>
+                  {p.label}
+                </Menu.Item>
+              ))}
+          </Menu.Dropdown>
+        </Menu>
+      </Drag>
       {open &&
         issue.tasks.map((t) => (
           <div className="row sub" key={t.id}>
@@ -44,11 +65,11 @@ function Row({ issue }: { issue: IssueRow }) {
   );
 }
 
-function Block({ title, note, issues, action, empty }: { title: string; note?: string; issues: IssueRow[]; action?: ReactNode; empty: string }) {
+function Block({ title, note, issues, action, empty, ...at }: { title: string; note?: string; issues: IssueRow[]; action?: ReactNode; empty: string } & Moves) {
   const [limit, setLimit] = useState(PART);
   const left = issues.length - limit;
   return (
-    <section className="block" aria-label={title}>
+    <Drop as="section" kind="issue" takes={() => at.write} drop={(id) => at.move(id, at.here)} className="block" aria-label={title}>
       <div className="head">
         <h2>{title}</h2>
         {note && <span className="muted">{note}</span>}
@@ -61,7 +82,7 @@ function Block({ title, note, issues, action, empty }: { title: string; note?: s
         </span>
       </div>
       <div className="rows">
-        {issues.slice(0, limit).map((i) => <Row key={i.id} issue={i} />)}
+        {issues.slice(0, limit).map((i) => <Row key={i.id} issue={i} {...at} />)}
         {!issues.length && <p className="none">{empty}</p>}
       </div>
       {left > 0 && (
@@ -69,7 +90,17 @@ function Block({ title, note, issues, action, empty }: { title: string; note?: s
           再显示 {Math.min(PART, left)} 个，还有 {left} 个
         </Button>
       )}
-    </section>
+    </Drop>
+  );
+}
+
+function SprintButtons({ sprint, data, running }: { sprint: Sprint; data: Backlog; running: Sprint | undefined }) {
+  if (sprint === running) return <EndSprint head={data.head} sprint={sprint.id} />;
+  return (
+    <>
+      <GoalButton head={data.head} sprint={sprint} />
+      <StartSprint head={data.head} sprint={sprint} running={running?.id ?? null} />
+    </>
   );
 }
 
@@ -77,6 +108,17 @@ const SPRINT: Record<string, string> = { running: "进行中", next: "下一个"
 
 export function BacklogView({ data, filter, set }: { data: Backlog; filter: BacklogFilter; set: (f: BacklogFilter) => void }) {
   const { state } = useLabels();
+  const [moving, setMoving] = useState<{ issue: string; from: Place; to: Place } | null>(null);
+  const write = canWrite(data.head);
+  const backlog: Place = { id: "", label: "待办", sprint: null };
+  const places: Place[] = [...data.sprints.map((s) => ({ id: s.id, label: `Sprint ${s.id}`, sprint: s })), backlog];
+  const move = (issue: string, to: string) => {
+    const from = places.find((p) => p.sprint?.issues.some((i) => i.id === issue)) ?? backlog;
+    const target = places.find((p) => p.id === to);
+    if (target && from.id !== to) setMoving({ issue, from, to: target });
+  };
+  const at = { places, write, move };
+  const running = data.sprints.find((s) => s.state === "running" && s.exists);
   const fit = (l: IssueRow[]) => l.filter((i) => fits(i, filter));
   const all = [...data.sprints.flatMap((s) => s.issues), ...data.backlog.issues];
   return (
@@ -97,19 +139,16 @@ export function BacklogView({ data, filter, set }: { data: Backlog; filter: Back
           title={`Sprint ${s.id}`}
           note={[SPRINT[s.state] ?? s.state, `${when(s.from)} 到 ${when(s.to)}`, s.goal && `目标：${s.goal}`].filter(Boolean).join("，")}
           issues={fit(s.issues)}
-          empty={s.issues.length ? "没有符合条件的事项。" : data.head.mode === "mirror" ? "还没有选事项。切换之后，可以从下面拖进来。" : "还没有选事项。"}
+          empty={s.issues.length ? "没有符合条件的事项。" : write ? "还没有事项。把下面的拖上来。" : "还没有事项。切换后可以从下面拖进来。"}
+          here={s.id}
+          {...at}
           action={
-            <Tooltip label={READ_ONLY}>
-              <span>
-                <Button size="xs" variant="default" disabled>
-                  {s.goal ? "改目标" : "写目标"}
-                </Button>
-              </span>
-            </Tooltip>
+            <SprintButtons sprint={s} data={data} running={running} />
           }
         />
       ))}
-      <Block title="待办" issues={fit(data.backlog.issues)} empty="没有符合条件的事项。" />
+      <Block title="待办" issues={fit(data.backlog.issues)} empty="没有符合条件的事项。" here="" {...at} />
+      {moving && <MoveIssue {...moving} close={() => setMoving(null)} />}
     </main>
   );
 }

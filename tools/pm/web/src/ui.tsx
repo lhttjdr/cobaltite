@@ -7,7 +7,7 @@ import type { Category, Flag, Head, Named, TaskRow } from "./api/types";
 
 export const PRIORITY: Record<string, string> = { high: "高", medium: "中", low: "低" };
 export const PRIORITIES = Object.entries(PRIORITY).map(([value, label]) => ({ value, label }));
-export const READ_ONLY = "切换之前只能看：现在以台账文件为准";
+export const READ_ONLY = "现在以台账文件为准，切换后可用";
 const COLOR: Record<Category, string> = { todo: "gray", doing: "blue", review: "violet", done: "green", out: "gray" };
 
 const find = (list: Named[] | undefined, id: string) => list?.find((x) => x.id === id)?.label ?? id;
