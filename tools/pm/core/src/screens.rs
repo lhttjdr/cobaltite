@@ -545,6 +545,15 @@ impl Reader {
                     other => Some(other?),
                 };
             }
+            let mut transitions = transitions(&desk, &task.kind.id, &task.state, stops);
+            if !desk.mirror {
+                // Where the checks of the type run, its confirmations are asked for.
+                let confirm = crate::change::confirms(self.connection(), &task.id)?;
+                let checked = |t: &&mut Transition| t.needs.contains(&Need::Checks);
+                for way in transitions.iter_mut().filter(checked) {
+                    way.confirm.clone_from(&confirm);
+                }
+            }
             tasks.push(Task {
                 worked_h: match worked.get(&task.kind.id) {
                     Some(minutes) => Some(*minutes as f64 / 60.0),
@@ -555,7 +564,7 @@ impl Reader {
                 },
                 left_out: whole.left_out.get(&task.id).cloned(),
                 events,
-                transitions: transitions(&desk, &task.kind.id, &task.state, stops),
+                transitions,
                 row: task.clone(),
             });
         }
@@ -810,6 +819,7 @@ fn transitions(
             roles: t.roles.iter().cloned().collect(),
             needs: t.needs.clone(),
             counts: t.counts,
+            confirm: Vec::new(),
             refused: if desk.mirror {
                 Some(Need::Mirror)
             } else {

@@ -778,7 +778,10 @@ fn the_push_takes_the_commit_or_the_tip_of_main() {
             },
         );
         std::fs::write(test.folder.path().join("ledger/it/B001.md"), "").unwrap();
-        let push = shift("B001-5", json!({ "transition": "push", "commit": given }));
+        let push = shift(
+            "B001-5",
+            json!({ "transition": "push", "commit": given, "confirm": ["docs-read", "precheck-clean"] }),
+        );
         assert_eq!(
             test.no(push.clone()),
             (
@@ -892,4 +895,159 @@ fn the_first_sprint_begun_and_ended_before_its_day_brings_no_other() {
         test.sprints(),
         ["2027-01-02 next", "2027-01-02 planned"][..1]
     );
+}
+
+#[test]
+fn a_verdict_is_that_of_the_reviewer_who_was_given_it() {
+    let mut test = Test::with_issue();
+    let other = test.add_issue(json!({ "title": "B" }));
+    test.write("T0001-1", "task-investigator");
+    test.write(&format!("{other}-1"), "task-investigator");
+    // A checker, but of the other issue.
+    let checker = test.done("pm", dispatch(&format!("{other}-1"))).more["user"]
+        .as_str()
+        .unwrap()
+        .to_owned();
+    for asked in [step("T0001-1", "pass"), why("T0001-1", "return")] {
+        assert_eq!(test.refused(&checker, asked).error, Code::NotAssigned);
+    }
+    test.done(&checker, step(&format!("{other}-1"), "pass"));
+    // The user was given none, and may.
+    test.done("human", step("T0001-1", "pass"));
+}
+
+#[test]
+fn a_task_taken_back_puts_its_issue_into_work_again() {
+    for pushed in [false, true] {
+        let mut test = Test::with_issue();
+        test.done("human", why("T0001-1", "leave_out"));
+        for (n, role) in [
+            (2, "internal-designer"),
+            (3, "java-engineer"),
+            (4, "java-engineer"),
+        ] {
+            test.write(&format!("T0001-{n}"), role);
+            test.review(&format!("T0001-{n}"));
+        }
+        test.done("pm", state("T0001", IssueState::MergeQueue, None));
+        let join = Request::Join {
+            issue: "T0001".into(),
+            commit: "abc".into(),
+        };
+        test.done("pm", join);
+        if pushed {
+            delivery_of_all(&mut test);
+            test.done("human", push(None, &["docs-read", "precheck-clean"]));
+            assert_eq!(test.item("T0001", &[])["state"], "done");
+        }
+        test.done("human", why("T0001-1", "take_back"));
+        let issue = test.item("T0001", &[]);
+        assert_eq!(
+            (&issue["state"], &issue["joined_commit"], &issue["finished"]),
+            (&json!("doing"), &Value::Null, &Value::Null)
+        );
+        assert_eq!(test.page("T0001").state, "doing");
+    }
+}
+
+/// B001 with every issue which is through; its own tasks are left out.
+fn delivery_of_all(test: &mut Test) {
+    repository(test);
+    let open = OpenDelivery::default();
+    test.done("pm", Request::OpenDelivery { open });
+    for task in ["B001-1", "B001-3"] {
+        test.done("human", why(task, "leave_out"));
+    }
+}
+
+fn push(commit: Option<&str>, confirm: &[&str]) -> Request {
+    let by = json!({ "transition": "push", "commit": commit, "confirm": confirm });
+    shift("B001-5", by)
+}
+
+#[test]
+fn a_push_needs_its_confirmations_and_no_blocked_issue() {
+    let mut test = Test::with_issue();
+    test.ready("T0001");
+    delivery_of_all(&mut test);
+    let page = test.page("B001");
+    let way = &page.tasks[4].transitions[0];
+    let asked: Vec<_> = way.confirm.iter().map(|c| c.id.as_str()).collect();
+    assert_eq!(asked, ["docs-read", "precheck-clean"]);
+    let refused = test.refused("human", push(None, &["docs-read"]));
+    assert_eq!(
+        (refused.error, refused.message.as_str(), refused.details),
+        (
+            Code::ConfirmMissing,
+            "要先确认：推送前的检查没有问题。",
+            vec!["precheck-clean".to_owned()]
+        )
+    );
+    let all = ["docs-read", "precheck-clean"];
+    for (item, words) in [
+        ("T0001", "B001 还不能推送：T0001 受阻（结果不对）。"),
+        ("B001", "B001 还不能推送：B001 受阻（结果不对）。"),
+    ] {
+        test.done("human", flag(item, "结果不对", None));
+        assert_eq!(test.no(push(None, &all)), (Code::Flagged, words.into()));
+        let by_command = Request::PushDelivery {
+            delivery: "B001".into(),
+            commit: "abc".into(),
+            confirm: all.map(Into::into).to_vec(),
+        };
+        assert_eq!(test.refused("pm", by_command).error, Code::Flagged);
+        let page = test.page("B001");
+        assert_eq!(page.tasks[4].transitions[0].refused, Some(Need::Free));
+        test.done("human", unflag(item));
+    }
+    test.done("human", push(None, &all));
+    let kept = test.item("B001", &[])["confirmed"].clone();
+    assert_eq!(kept, json!(json!(all).to_string()));
+}
+
+#[test]
+fn a_blocked_issue_makes_the_integration_test_due_again() {
+    let mut test = Test::with_issue();
+    test.ready("T0001");
+    test.done(
+        "pm",
+        Request::OpenDelivery {
+            open: OpenDelivery::default(),
+        },
+    );
+    std::fs::write(test.folder.path().join("ledger/it/B001.md"), "").unwrap();
+    test.write("B001-1", "integration-designer");
+    test.review("B001-1");
+    let page = test.page("B001");
+    assert_eq!(page.tasks[2].transitions[0].confirm, []);
+    let tester = test.agent("merge-tester");
+    test.done("human", begin("B001-3", &tester));
+    let page = test.page("B001");
+    let submit = page.tasks[2].transitions.iter().find(|t| t.id == "submit");
+    let asked: Vec<_> = submit
+        .unwrap()
+        .confirm
+        .iter()
+        .map(|c| c.id.clone())
+        .collect();
+    assert_eq!(asked.len(), 4);
+    // The row of it has another number yet.
+    let mut handed: Submit = from(json!({ "what": "all green" }));
+    handed.confirm = asked;
+    test.done("human", why("B001-3", "put_back"));
+    let tester = test.done("pm", dispatch("B001-2")).more["user"].clone();
+    let tester = tester.as_str().unwrap();
+    test.done(tester, start("B001-2"));
+    handed.for_user = None;
+    test.done(
+        tester,
+        Request::Submit {
+            task: "B001-2".into(),
+            submit: handed,
+        },
+    );
+    test.done("human", step("B001-3", "pass"));
+    assert_eq!(test.states("B001"), "done done");
+    test.done("human", flag("T0001", "结果不对", None));
+    assert_eq!(test.states("B001"), "done todo");
 }
