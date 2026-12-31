@@ -865,3 +865,46 @@ move 125 to a
 goback.
 --- out
 
+=== XEF-078 an external floating-point item as the pattern of TALLYING in INSPECT is refused before the run (HRLHLHPDF90C)
+--- run refused compiled refused java refused
+--- not yet INSPECT with the external floating-point item A: the page allows it (HRLHLHPDF90C)
+01 a pic +9.9(3)E+99.
+01 x pic x(20).
+01 c pic 9(4).
+procedure division.
+inspect x tallying c for all a
+goback.
+--- out
+
+=== XEF-079 an external floating-point item as BEFORE of TALLYING in INSPECT is refused before the run (HRLHLHPDF90C)
+--- run refused compiled refused java refused
+--- not yet INSPECT with the external floating-point item A: the page allows it (HRLHLHPDF90C)
+01 a pic +9.9(3)E+99.
+01 x pic x(20).
+01 c pic 9(4).
+procedure division.
+inspect x tallying c for characters before a
+goback.
+--- out
+
+=== XEF-080 an external floating-point item as BY of REPLACING in INSPECT is refused before the run (HRLHLHPDF90C)
+--- run refused compiled refused java refused
+--- not yet INSPECT with the external floating-point item A: the page allows it (HRLHLHPDF90C)
+01 a pic +9.9(3)E+99.
+01 x pic x(20).
+01 c pic 9(4).
+procedure division.
+inspect x replacing all "0123456789" by a
+goback.
+--- out
+
+=== XEF-081 an external floating-point item as the characters of CONVERTING in INSPECT is refused before the run (HRLHLHPDF90C)
+--- run refused compiled refused java refused
+--- not yet INSPECT with the external floating-point item A: the page allows it (HRLHLHPDF90C)
+01 a pic +9.9(3)E+99.
+01 x pic x(20).
+01 c pic 9(4).
+procedure division.
+inspect x converting a to "0123456789"
+goback.
+--- out

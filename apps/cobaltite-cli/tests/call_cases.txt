@@ -24110,3 +24110,75 @@ end program Q.
 --- out
 --- told
 CHAIN of E: E is an entry point of Q, and the name of a chained program is that of its PROGRAM-ID paragraph (HRLHLHPDF806)
+=== calls-1870 ch-float-to: CHAIN USING text to a parameter which is an external floating-point item: refused at the statement, with the name of the parameter
+--- status stops dialect MF run yes compiled yes java no
+--- not yet (java) not supported in Java: CHAIN is not executed yet
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic x(10) value "+1.250E+02".
+procedure division.
+display "a"
+chain "S" using a.
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 p pic +9.9(3)E+99.
+procedure division using p.
+display p goback.
+end program S.
+--- out
+a
+--- told
+not yet: this MOVE to P, as moving alphanumeric or alphanumeric-edited data to an external floating-point item is not yet done (HRLHLHPDFA02)
+=== calls-1871 ch-float-from: CHAIN USING an external floating-point item to a PIC X parameter: refused at the statement, with the name of the item
+--- status stops dialect MF run yes compiled yes java no
+--- not yet (java) not supported in Java: CHAIN is not executed yet
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic +9.9(3)E+99 value "+1.250E+02".
+procedure division.
+display "a"
+chain "S" using a.
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 p pic x(10).
+procedure division using p.
+display p goback.
+end program S.
+--- out
+a
+--- told
+not yet: this MOVE from A, as moving an external floating-point item to alphanumeric or alphanumeric-edited data is not yet done (HRLHLHPDFA02)
+=== calls-1872 ch-float-cut: CHAIN USING an external floating-point item to one with fewer digits, where cutting and rounding differ: refused at the statement, with the name of the parameter
+--- status stops dialect MF run yes compiled yes java no
+--- not yet (java) not supported in Java: CHAIN is not executed yet
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic +9.9(3)E+99 value "+1.250E+02".
+procedure division.
+display "a"
+chain "S" using a.
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 p pic +9.9E+99.
+procedure division using p.
+display p goback.
+end program S.
+--- out
+a
+--- told
+not yet: MOVE of a value to P, which has 2 digit positions: the last digit would be cut or rounded, and no page tells which
