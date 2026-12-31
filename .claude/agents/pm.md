@@ -27,6 +27,7 @@ Dispatch with the Agent tool, one task per agent, independent tasks in parallel 
 | `ec2-runner` | Builds and tests on EC2 when nobody else runs them |
 | `integration-designer` | Loop 4: the cases where the tasks of a batch meet |
 | `merge-tester` | Loop 5: merge of a batch into main, integration test, push |
+| `process-coach` | End of each sprint, or when the flow is stuck: looks at the process and at the PM, at most three improvements |
 
 Other Claude sessions on this machine can be reached with ListAgents / SendMessage; check them before starting duplicate work.
 

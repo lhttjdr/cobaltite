@@ -87,14 +87,14 @@ The whole text is in [references/scrum-guide-2020.md](references/scrum-guide-202
 
 | Guide | Here |
 | --- | --- |
-| A sprint has a fixed length, is planned at its start, and has one Sprint Goal | Differs, no reason written yet: our sprint is a merge window, filled with tasks which are through already, without a goal |
-| Several increments in one sprint; an increment may be delivered before its end | A merge window with its push is an increment in this sense |
-| An item which is not done returns to the Product Backlog and is ordered again; no automatic carry-over | Same task id; carried over in score order, up to half of the next sprint |
+| A sprint has a fixed length, is planned at its start, and has one Sprint Goal | Same: one day, one goal, chosen at its start (ledger README, "Convergence") |
+| Several increments in one sprint; an increment may be delivered before its end | A delivery (B###) is an increment; a sprint has several |
+| An item which is not done returns to the Product Backlog and is ordered again; no automatic carry-over | Same, under the same task id with `from_sprint` |
 | An item can be done in one sprint; work is cut to a day or less | Tasks over 2 h with several fronts are cut |
 | Definition of Done: only what meets it counts | Four loops passed, integration test green, docs checked, pushed. No part marks |
 | Product Owner is one person and may delegate the work, not the accountability; only he cancels a sprint | The user. The PM orders the backlog for him by `score.py` |
 | Scrum Master: removes impediments, sees that the events take place | The PM |
 | Developers choose the items, their plan and who does what | Differs on purpose: agents have no memory between runs, so the PM assigns |
 | Daily Scrum, 15 minutes | `wake.py` every 15 minutes, report every 30 |
-| Review with stakeholders; retrospective whose best improvement is taken up at once | Report after each batch; retrospective in `estimates.md` |
+| Review with stakeholders; retrospective whose best improvement is taken up at once | Report at the end of the sprint; retrospective by `process-coach`, who is not the PM |
 | Typically 10 people or fewer, else several teams with one backlog | No limit (user, 2026-12-31); what waits for review and tests is the limit |

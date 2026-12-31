@@ -1056,3 +1056,4 @@ batch	task	first review	cause of each return
 303	T1213	return	code rules-reviewer (fault design): RM/COBOL allows debugging lines before OBJECT-COMPUTER as comments (pp. 31-32), the design refuses them; untrue yes cells; guide says RM lines were executed, they were not
 303	T1217	return	code rules-reviewer: 25e0e5ecc removed the only Java test of UFI052=unguaranteed with an untrue reason; other-results.md contradicts the change; "no page tells" although the page does
 304	T1254	return	code rules-reviewer: guide contradicts its own table and rows; level-78 constant read as identifier in check; strict refusal of FROM SPACES/ZERO without test or word
+303	T1213	return	design design-reviewer round 4: RM place rule refuses valid programs which run on main; ISO 1985 order of COPY/REPLACE; RM and ISO parts cut out (T1300, T1301)
