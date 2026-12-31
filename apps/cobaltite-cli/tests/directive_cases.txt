@@ -20517,6 +20517,93 @@ goback.
 --- out
 none
 +012
+=== mdn-089-leading no dialect: digits and sign are spaces, which are shown, and the run goes on (GUID-D16C5A95, HRLHLHPDF40M)
+--- status 0 run yes compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(4) value spaces.
+01 n redefines x pic s9(3) sign leading separate.
+procedure division.
+display 'before'
+display n '|'
+display 'after'
+goback.
+--- out
+before
+    |
+after
+=== mdn-089-trailing no dialect, SIGN TRAILING SEPARATE: digits and sign are spaces, which are shown, and the run goes on (GUID-D16C5A95, HRLHLHPDF40M)
+--- status 0 run yes compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(4) value spaces.
+01 n redefines x pic s9(3) sign trailing separate.
+procedure division.
+display 'before'
+display n '|'
+display 'after'
+goback.
+--- out
+before
+    |
+after
+=== mdn-089-sep DISPSIGN"SEP": digits and sign are spaces, which are shown, and the run goes on (GUID-D16C5A95, HRLHLHPDF40M)
+--- status 0 run yes compiled yes java yes
+$set dialect"entcobol" charset"ascii" nomapname trunc arithmetic"vsc2" sourceformat"free" nooutdd dispsign"sep"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(4) value spaces.
+01 n redefines x pic s9(3) sign leading separate.
+procedure division.
+display 'before'
+display n '|'
+display 'after'
+goback.
+--- out
+before
+    |
+after
+=== mdn-089-longer no dialect, a number behind the end of what it redefines, which nothing set: digits and sign are spaces, which are shown, and the run goes on (GUID-D16C5A95, HRLHLHPDF40M)
+--- status 0 run yes compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x pic x.
+01 n redefines x pic s9(3) sign leading separate.
+procedure division.
+display 'before'
+display n '|'
+display 'after'
+goback.
+--- out
+before
+    |
+after
+=== mdn-089-group no dialect, spaces moved to the group of the number: digits and sign are spaces, which are shown, and the run goes on (GUID-D16C5A95, HRLHLHPDF40M)
+--- status 0 run yes compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 g.
+ 05 n pic s9(3) sign leading separate.
+procedure division.
+display 'before'
+move spaces to g
+display n '|'
+display 'after'
+goback.
+--- out
+before
+    |
+after
 === mdr-643 STICKY-LINKAGE"2": the link stays for the next CALL and goes with CANCEL (HRCDRHCDIR6S)
 --- status stops run yes compiled yes java yes
 $set sticky-linkage"2"

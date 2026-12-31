@@ -123,7 +123,7 @@ So the form of `COMPAT` for `COMP-3` never comes out of Java: with `SIGN"ASCII"`
 
 ## Known limits
 
-- Java: a number in a group whose characters are no number, put there through a `REDEFINES` of the group, ends the run at `DISPLAY`, where `run` shows them (MDN-086). It is so with every style. An item which itself has the `REDEFINES` is shown (MDN-084).
+- Java: a number in a group whose characters are no number, put there through a `REDEFINES` of the group, ends the run at `DISPLAY`, where `run` shows them (MDN-086). It is so with every style. An item which itself has the `REDEFINES` is shown (MDN-084). So is one with a separate sign whose sign and digits are all spaces, in a group too (MDN-089).
 - `DISPSIGN` without a dialect of the mainframe does nothing. The page up to 11.0 says so (GUID-D16C5A95); that of 12.0 leaves the sentence out and has a default for the dialect `ROCKET`. With `SIGN LEADING` both readings of `"SEP"` show the same.
 - Bytes which are no number: no page tells what `DISPLAY` shows. The run of Server Express 4.x above stopped with error 163 at an `S9(05)` of `USAGE DISPLAY` with spaces, and built with `cob -u` it showed `[00000+]`; here the characters are shown.
 - With `VSC2` and its like alone at 3.0 and later, `USAGE DISPLAY` has the separate sign: the release notes of 3.0 speak of a dialect.
