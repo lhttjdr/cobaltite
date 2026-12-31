@@ -20,6 +20,8 @@ phases: [study, design, code, unit]
 Slice B of studies/T1141.md (section 3): MQINQ by its selectors, output-only fields left out. Test with the stub libmqic_r.so (~/.cobaltite/scratch-moved/T1141/stub), first a trial in the pool with feature mq.
 
 ## Log
+
+- 2027-01-01 02:01 pm: goes with T1228 (one engineer, a124c27096026e2df); T1228 slice B follows the decision P16 first
 - 2026-12-31 22:15 task-investigator: study written: studies/T1207.md (same mechanism as DL/I, not as CICS; T1141 section 3 checked against the pages, selection fields of MQGET corrected; P4 of the points disagrees with the brief). Read only: no build with the feature mq here.
 - 2026-12-31 22:15 pm: decisions: output-only fields stay out (P4 of T1207-points.md: input field); selection fields only with their match option; PutApplName is output; 3.5 h, one task.
 - 2026-12-31 23:12 feasibility-checker: study passed, see "Checked" in studies/T1207.md

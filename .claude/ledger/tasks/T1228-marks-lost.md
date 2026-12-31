@@ -21,6 +21,8 @@ Found by T0048 slice 1 (task file, Notes for others). Undefined bytes are then s
 - Also (T1125, review 6): XML PARSE (End::XmlEvent; XP.cbl) and PERFORM of a section with parameters (SaveFrame, RestoreFrame; PS1.cbl) let all marks go; programs in ~/.cobaltite/scratch-moved/T1125.
 
 ## Log
+
+- 2027-01-01 02:01 pm: engineer at work; decision P16 and the passed design 0b93facde6 (t1273) sent at 01:58
 - 2026-12-31 22:15 task-investigator: study written: studies/T1228.md (after T1125: RETURNING and SET UP BY done; open are 22 operations and 2 ends which forget all marks, INITIALIZE with FILLER, and Java which forgets unknown bytes too: wrong result with Pro*COBOL and HOSTFD, q_cancel). GLOBAL and OCCURS DEPENDING ON proposed for T1184. Programs in ~/.cobaltite/scratch-moved/T1228/p.
 - 2026-12-31 22:15 pm: decisions: refusals of GLOBAL and OCCURS DEPENDING ON go to T1184; the loss in Java (Pro*COBOL, EXEC SQL marks after CANCEL) in slice A; slice B in this task; 4 h, after T1125, before T1263 and T1340.
 - 2026-12-31 23:12 feasibility-checker: study passed, see "Checked" in studies/T1228.md
