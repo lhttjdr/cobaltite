@@ -1592,7 +1592,11 @@ fn work_of_every_kind(test: &mut Test) {
             why: None,
         },
     );
-    test.done("pm", start("2027-01-01.1"));
+    // The report is a task of the issue which was made at the end.
+    let closing =
+        "SELECT \"from\" FROM issue_link WHERE \"to\" = '2027-01-01' AND kind = 'relates'";
+    let closing = table(test, closing).remove(0);
+    test.done("pm", start(&format!("{closing}-1")));
     test.done(
         "pm",
         Request::AppendSection {

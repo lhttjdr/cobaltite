@@ -80,8 +80,7 @@ CREATE TABLE sprint (
   "from" INTEGER NOT NULL,
   "to" INTEGER NOT NULL,
   reached INTEGER CHECK (reached IN (0, 1)),
-  reason TEXT,
-  template_version INTEGER
+  reason TEXT
 ) STRICT;
 
 CREATE TABLE delivery (

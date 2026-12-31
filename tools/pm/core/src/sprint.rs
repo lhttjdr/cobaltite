@@ -377,7 +377,7 @@ pub(crate) fn is_through(tx: &Tx<'_>, issue: &str) -> Result<bool> {
 }
 
 /// Taken out of a delivery with its red, and not joined again: it waits for its repair, whatever its tasks say.
-fn is_red(tx: &Tx<'_>, issue: &str) -> Result<bool> {
+pub(crate) fn is_red(tx: &Tx<'_>, issue: &str) -> Result<bool> {
     let sql = "SELECT 1 AS x FROM issue_link d JOIN issue i ON i.item = d.\"to\"
         WHERE d.\"to\" = ?1 AND d.kind = 'contains' AND d.until IS NOT NULL AND d.red <> '' AND d.repeat <> '' AND i.joined_commit IS NULL";
     Ok(!tx.query(sql, &[&issue])?.is_empty())
@@ -410,24 +410,40 @@ fn end(tx: &mut Tx<'_>, roles: &Roles, sprint: &Fields, state: &str) -> Result<(
             tx.set_item(issue, json!({ "sprint": null }))?;
         }
     }
-    let mut new = crate::rows::fields(json!({ "state": state }));
-    // The report by the PM, then the retrospective by the coach.
-    if let Ok((template, version)) = Template::newest(tx, "sprint") {
-        new.insert("template_version".into(), json!(version));
-        crate::requests::add_tasks(tx, &day, &template, false)?;
-        let own = template
-            .task
-            .first()
-            .and_then(|s| s.author.first())
-            .and_then(|role| roles.role.get(role).filter(|r| r.many && r.single));
-        if let Some(role) = own
-            && tx.row("user", json!({ "id": role.short }))?.is_some()
-        {
-            let number = tx.next_number("assignment")?;
-            tx.insert("assignment", json!({ "number": number, "user": role.short, "task": format!("{day}.1"), "duty": "author", "since": tx.now }))?;
-        }
+    tx.set_item(&day, json!({ "state": state }))?;
+    close(tx, roles, &day)
+}
+
+/// Report and retrospective are the work of an issue of their own: the sprint has no tasks.
+fn close(tx: &mut Tx<'_>, roles: &Roles, day: &str) -> Result<()> {
+    let Ok((template, _)) = Template::newest(tx, "sprint") else {
+        return Ok(()); // before `main` has given the types
+    };
+    let title = format!("Sprint {} 收尾", day.get(5..).unwrap_or(day));
+    let issue = pm_api::NewIssue {
+        title,
+        template: template.name.clone(),
+        ..Default::default()
+    };
+    let id = crate::requests::new_issue(tx, &issue)?.id;
+    tx.set_item(
+        &id,
+        json!({ "state": "doing", "started": tx.now, "size": "S", "estimate_h": 1 }),
+    )?;
+    crate::work::link(tx, "server", &id, day, "relates")?;
+    // The report is the PM's own, without a dispatch; the coach follows.
+    let own = template
+        .task
+        .first()
+        .and_then(|s| s.author.first())
+        .and_then(|role| roles.role.get(role).filter(|r| r.many && r.single));
+    if let Some(role) = own
+        && tx.row("user", json!({ "id": role.short }))?.is_some()
+    {
+        let number = tx.next_number("assignment")?;
+        let task = crate::names::task_id(&id, 1);
+        tx.insert("assignment", json!({ "number": number, "user": role.short, "task": task, "duty": "author", "since": tx.now }))?;
     }
-    tx.set_item(&day, new.into())?;
     Ok(())
 }
 

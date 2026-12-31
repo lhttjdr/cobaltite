@@ -77,7 +77,9 @@ pub(crate) fn is_as_read(tx: &Tx<'_>, id: &str, field: &str, read: Option<i64>) 
         Some(task) if field == "state" => {
             let flows = Workflows::of(tx.connection())?;
             let flow = flows.for_kind(text(&task, "key"));
-            Some(json!(shown(flow, text(&item, "state"))))
+            let mut row = item.clone();
+            row.extend(task);
+            Some(json!(state_of(flow, &row)))
         }
         _ => now,
     };
@@ -157,6 +159,7 @@ fn push_of(tx: &Tx<'_>, task: &str) -> Result<Option<String>> {
 /// 受阻 at a delivery, at an issue which it carries or at a task of one: it is not pushed.
 fn blocked_in(tx: &Tx<'_>, of: &str) -> Result<Option<Refusal>> {
     let mut inside = delivery::issues(tx, of)?;
+    inside.extend(delivery::parts_of(tx, of)?.along);
     inside.push(of.to_owned());
     let flags = open_flags(tx.connection())?;
     let mut found: Vec<_> = flags
@@ -203,6 +206,28 @@ pub(crate) fn confirms(connection: &Connection, task: &str) -> Result<Vec<pm_api
     Ok(ids.iter().map(one).collect())
 }
 
+/// Said with a push, and no reason against it: what was cut from its issues and is not done is work of its own.
+pub(crate) fn hint(connection: &Connection, task: &str) -> Result<Option<String>> {
+    let outside = Outside::default();
+    let tx = Tx::look(connection, &outside, 0)?;
+    let Some(of) = push_of(&tx, task)? else {
+        return Ok(None);
+    };
+    let parts = delivery::parts_of(&tx, &of)?;
+    let words: Vec<_> = [
+        ("还没有完成的拆分", parts.open),
+        (
+            "完成了但没有合入 next、不会一起推送的拆分",
+            parts.not_joined,
+        ),
+    ]
+    .into_iter()
+    .filter(|(_, ids)| !ids.is_empty())
+    .map(|(what, ids)| format!("{what}：{}", ids.join("、")))
+    .collect();
+    Ok((!words.is_empty()).then(|| words.join("；")))
+}
+
 /// Refuses while one of them was not said.
 fn all_confirmed(asked: &[String], given: &[String]) -> Result<()> {
     let missing: Vec<_> = asked.iter().filter(|a| !given.contains(a)).collect();
@@ -235,16 +260,15 @@ fn stops_push(tx: &Tx<'_>, of: &str) -> Result<Option<(Need, Refusal)>> {
         let refusal = Refusal::new(Code::DeliveryUnfinished, words);
         return Ok(Some((Need::BeforeDone, refusal)));
     }
-    Ok(delivery::all_through(tx, of).err().map(|r| {
+    if let Err(refusal) = delivery::all_through(tx, of) {
         let words = format!("{of} 还不能推送：包含的事项还没有完成，或还没有并入 next。");
-        (
-            Need::CarriedDone,
-            Refusal {
-                message: words,
-                ..r
-            },
-        )
-    }))
+        let refusal = Refusal {
+            message: words,
+            ..refusal
+        };
+        return Ok(Some((Need::CarriedDone, refusal)));
+    }
+    Ok(None)
 }
 
 /// 推送 of a delivery: with its commit, or with the tip of `main`.
@@ -521,8 +545,17 @@ pub(crate) fn shift(
     let number = task;
     let task = desk.row();
     is_as_read(tx, task, "state", by.version)?;
-    let way = desk.judge(tx, by)?;
     let place = &desk.place;
+    if place.is("delivery") && text(&place.issue, "state") != "open" {
+        return refuse(
+            Code::BadTransition,
+            format!(
+                "{} 已经推送或已经放弃，它的任务不能再改。",
+                place.issue_id()
+            ),
+        );
+    }
+    let way = desk.judge(tx, by)?;
     if place.is("issue") && place.issue["state"] == json!("dropped") {
         return refuse(
             Code::BadTransition,

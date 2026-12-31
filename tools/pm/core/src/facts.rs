@@ -225,6 +225,17 @@ pub(crate) fn only_told(tx: &Tx<'_>, ledger: &Path) -> Result<Vec<(String, &'sta
     Ok(taken)
 }
 
+/// The open tasks of issues which wait for the merge by the word of the PM alone, without any pass in the files (11.1): when this
+/// service begins to rule they are done, so that such an issue is joined, delivered and opened again like any other.
+pub(crate) fn done_by_the_word(tx: &Tx<'_>) -> Result<Vec<String>> {
+    let sql = "SELECT t.id FROM item t JOIN item i ON i.id = t.parent
+        WHERE i.kind = 'issue' AND i.state = 'merge-queue' AND t.kind = 'task' AND t.state NOT IN ('done', 'skipped')
+            AND NOT EXISTS (SELECT 1 FROM review r JOIN item o ON o.id = r.item WHERE o.parent = i.id AND r.kind = 'task' AND r.verdict = 'pass')
+        ORDER BY t.id";
+    let rows = tx.query(sql, &[])?;
+    Ok(rows.iter().map(|r| text(r, "id").to_owned()).collect())
+}
+
 /// A local time of the files as UTC seconds.
 fn utc(connection: &Connection, local: &str) -> i64 {
     let sql = "SELECT unixepoch(?1, 'utc') AS at";

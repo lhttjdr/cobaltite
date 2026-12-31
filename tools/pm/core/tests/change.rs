@@ -1099,6 +1099,80 @@ fn a_whole_delivery_by_the_numbers_of_the_board() {
     test.tables();
 }
 
+/// A part which is 完成 goes with its parent; an open one is work of its own, and only named.
+#[test]
+fn the_parts_of_what_is_pushed() {
+    let mut test = Test::with_issue();
+    test.ready("T0001");
+    let parent = |of: &str| json!({ "title": "B", "parent": of });
+    let done = test.add_issue(parent("T0001-3"));
+    let below = test.add_issue(parent(&done));
+    let open = test.add_issue(parent("T0001"));
+    let blocked = test.add_issue(parent(&open));
+    done_by_the_user(&mut test, &done);
+    done_by_the_user(&mut test, &below);
+    // 完成, and never joined into next: it stays.
+    let alone = test.add_issue(parent("T0001"));
+    done_by_the_user(&mut test, &alone);
+    let join = |issue: &str| Request::Join {
+        issue: issue.into(),
+        commit: "abc".into(),
+    };
+    test.done("human", join(&done));
+    test.done("human", join(&below));
+    test.done("human", flag(&blocked, "等机器", None));
+    delivery_of_all(&mut test);
+    let page = test.page("B001");
+    let way = page.tasks[4].transitions[0].clone();
+    let hint = format!(
+        "还没有完成的拆分：{open}、{blocked}；完成了但没有合入 next、不会一起推送的拆分：{alone}"
+    );
+    assert_eq!((way.id.as_str(), way.refused), ("push", None));
+    assert_eq!(way.hint, Some(hint));
+
+    let all = ["docs-read", "precheck-clean"];
+    // It would be pushed as well, so its 受阻 counts.
+    test.done("human", flag(&done, "结果不对", None));
+    assert_eq!(test.no(push(None, &all)).0, Code::Flagged);
+    test.done("human", unflag(&done));
+    let pushed = test.done("human", push(None, &all));
+    assert_eq!(pushed.more["parts"], json!([done, below]));
+    for issue in ["T0001", &done, &below] {
+        let page = test.page(issue);
+        assert_eq!((page.not_pushed, page.pushed.is_some()), (false, true));
+        assert_eq!(page.delivery.as_deref(), Some("B001"), "{issue}");
+    }
+    for issue in [&open, &blocked] {
+        assert_eq!(test.item(issue, &[])["state"], "todo");
+        assert_eq!(test.page(issue).delivery, None);
+    }
+    let page = test.page(&alone);
+    assert_eq!(
+        (page.not_pushed, page.pushed, page.delivery),
+        (true, None, None)
+    );
+    test.tables();
+}
+
+/// An old page or a request by hand gets no further than the board, which has no button there.
+#[test]
+fn the_tasks_of_a_pushed_delivery_stay_as_they_are() {
+    for given_up in [false, true] {
+        let mut test = Test::with_issue();
+        test.ready("T0001");
+        delivery_of_all(&mut test);
+        if given_up {
+            test.done("human", why("B001-5", "leave_out"));
+        } else {
+            test.done("human", push(None, &["docs-read", "precheck-clean"]));
+        }
+        let words = "B001 已经推送或已经放弃，它的任务不能再改。";
+        for asked in [why("B001-3", "take_back"), step("B001-3", "start")] {
+            assert_eq!(test.no(asked), (Code::BadTransition, words.into()));
+        }
+    }
+}
+
 /// The types which the workflow names kinds of.
 fn with_all_types() -> Test {
     let mut test = Test::with_issue();

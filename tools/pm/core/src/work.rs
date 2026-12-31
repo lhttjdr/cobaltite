@@ -37,7 +37,7 @@ pub(crate) const OVER: [&str; 8] = [
     "cancelled",
 ];
 
-/// A task with the issue, delivery or sprint it belongs to, the other tasks and the template.
+/// A task with the issue or delivery it belongs to, the other tasks and the template.
 pub(crate) struct Place {
     pub issue: Fields,
     pub tasks: Vec<Fields>,
@@ -74,13 +74,13 @@ impl Place {
     pub fn of_owner(tx: &Tx<'_>, id: &str) -> Result<Place> {
         let mut issue = the_item(tx, id)?;
         let kind = text(&issue, "kind").to_owned();
-        if !matches!(kind.as_str(), "issue" | "delivery" | "sprint") {
+        if !matches!(kind.as_str(), "issue" | "delivery") {
             return Err(bad(format!("{id} is a {kind} and has no tasks.")));
         }
         issue.extend(tx.row(&kind, json!({ "item": id }))?.unwrap_or_default());
         let sql = "SELECT i.*, s.* FROM item i JOIN task s ON s.item = i.id WHERE i.parent = ?1 ORDER BY i.position";
         let tasks = tx.query(sql, &[&id])?;
-        // The template of a delivery or sprint is called like it.
+        // The template of a delivery is called like it.
         let name = if kind == "issue" {
             text(&issue, "template")
         } else {
@@ -108,7 +108,7 @@ impl Place {
     fn in_work(&self) -> bool {
         matches!(
             (text(&self.issue, "kind"), text(&self.issue, "state")),
-            ("issue", "doing") | ("delivery", "open") | ("sprint", "closed" | "cancelled")
+            ("issue", "doing") | ("delivery", "open")
         )
     }
 
