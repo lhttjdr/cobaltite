@@ -17,8 +17,9 @@ use std::collections::{BTreeMap, HashMap, HashSet};
 
 /// 待办 and 完成 give so many cards at first; the columns between them all.
 const CARDS: usize = 50;
-/// The backlog gives so many issues at a time.
+/// The backlog gives so many issues at a time, or as many as are asked for.
 const ISSUES: usize = 100;
+const MOST_ISSUES: usize = 1000;
 
 /// The issues of a sprint. One which was taken out is in it no more; after the end it stands there with what became of it.
 const OF_SPRINT: &str = "i.id IN (SELECT s.issue FROM sprint_issue s JOIN item d ON d.id = s.sprint
@@ -49,6 +50,8 @@ pub struct BacklogQuestion {
     pub r#type: Option<String>,
     pub priority: Option<String>,
     pub after: Option<String>,
+    /// 1 to 1000 issues in one answer.
+    pub most: Option<usize>,
     /// So many sprints of before.
     pub closed: Option<usize>,
 }
@@ -405,7 +408,7 @@ impl Reader {
         let issues: Vec<_> = open
             .into_iter()
             .skip(from)
-            .take(ISSUES)
+            .take(asked.most.unwrap_or(ISSUES).clamp(1, MOST_ISSUES))
             .map(row_of)
             .collect();
         let more = from + issues.len() < count;

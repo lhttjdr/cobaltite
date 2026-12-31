@@ -23,6 +23,7 @@ use std::collections::BTreeMap;
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
+use std::time::SystemTime;
 
 const NO_USER: &str = "No user: give your token (pm -t …). Without it you can only read. The token of an ended run is void; ask the PM.";
 /// Long texts are whole requests; the largest of the old ledger has less than 1 MB.
@@ -46,6 +47,8 @@ pub struct Service {
     goes_away: Arc<AtomicBool>,
     epics: Arc<Mutex<Arc<pm_core::board::Epics>>>,
     usage: Arc<pm_core::reports::Usage>,
+    /// Another start can be another program, whose answers have another form.
+    started: SystemTime,
     /// The folder `tools/pm` of `main` as it was taken up last.
     loaded: Arc<Mutex<Option<String>>>,
     /// Held as long as this service lives: no other one works with the same database.
@@ -116,6 +119,7 @@ impl Service {
             copied: Arc::default(),
             goes_away: Arc::default(),
             epics: Arc::default(),
+            started: SystemTime::now(),
             loaded: Arc::default(),
             _lock: lock,
         })

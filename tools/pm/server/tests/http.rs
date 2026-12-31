@@ -213,6 +213,87 @@ async fn a_faulty_workflow_on_main() {
     assert_eq!(told().await, Vec::<String>::new());
 }
 
+/// A page which has the answer already gets 304, until something changed; and the whole backlog comes in one answer.
+#[actix_web::test]
+async fn an_answer_which_is_there_already() {
+    let client = Client::new();
+    for title in ["A", "B", "C"] {
+        let body = json!({ "title": title, "template": "software" });
+        client.send(Method::POST, "/api/items", body).await;
+    }
+    let app = test::init_service(App::new().configure(routes(client.service.clone()))).await;
+    let ask = async |path: &str, tag: Option<&str>| {
+        let mut asked = test::TestRequest::get()
+            .uri(path)
+            .insert_header(("Host", HOST));
+        if let Some(tag) = tag {
+            asked = asked.insert_header(("If-None-Match", tag));
+        }
+        let answer = test::call_service(&app, asked.to_request()).await;
+        let tag = answer.headers().get("ETag").unwrap();
+        let tag = tag.to_str().unwrap().to_owned();
+        assert_eq!(answer.headers().get("Cache-Control").unwrap(), "no-cache");
+        let status = answer.status().as_u16();
+        (status, tag, test::read_body(answer).await)
+    };
+    for path in [
+        "/api/board?sprint=all",
+        "/api/backlog",
+        "/api/issues/T0001",
+        "/api/people",
+        "/api/workflow",
+    ] {
+        // The minute can end between two questions: then it is asked again.
+        let mut same = false;
+        for _ in 0..3 {
+            let (status, tag, body) = ask(path, None).await;
+            assert_eq!((status, body.is_empty()), (200, false), "{path}");
+            let (status, again, body) = ask(path, Some(&tag)).await;
+            if status == 304 {
+                assert_eq!((again == tag, body.len()), (true, 0), "{path}");
+                same = true;
+                break;
+            }
+        }
+        assert!(same, "{path}");
+    }
+    let (_, tag, _) = ask("/api/backlog", None).await;
+    let (status, other, _) = ask("/api/backlog?most=1000", Some(&tag)).await;
+    assert_eq!((status, other == tag), (200, false), "another question");
+    client
+        .send(
+            Method::POST,
+            "/api/items/T0001/comments",
+            json!({ "text": "a" }),
+        )
+        .await;
+    assert_eq!(
+        ask("/api/backlog", Some(&tag)).await.0,
+        200,
+        "after a change"
+    );
+    let (_, tag, _) = ask("/api/backlog", None).await;
+    let it = client.folder.path().join("repository/.claude/ledger/it");
+    std::fs::create_dir_all(&it).unwrap();
+    std::fs::write(it.join("B309.md"), "## Tasks\n").unwrap();
+    assert_eq!(
+        ask("/api/backlog", Some(&tag)).await.0,
+        200,
+        "after a line of the PM"
+    );
+
+    let count = async |ask: &str| {
+        let list = client.get(&format!("/api/backlog?most={ask}")).await.1;
+        let list = &list["backlog"];
+        (
+            list["issues"].as_array().unwrap().len(),
+            list["after"].clone(),
+        )
+    };
+    assert_eq!(count("2").await, (2, json!("T0002")));
+    assert_eq!(count("5000").await, (3, Value::Null));
+}
+
 /// The page 成员, before the switch and by its questions.
 #[actix_web::test]
 async fn the_members_by_their_addresses() {
