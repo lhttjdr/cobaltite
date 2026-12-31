@@ -1,0 +1,1171 @@
+=== mdr-700 TRUNC"ACU": INITIALIZE REPLACING NUMERIC BY an item, of an item and of a group with tables beside MOVE to each (HRLHLHPDF90B, GUID-04C1CFF2)
+--- status 0 run yes compiled yes java yes
+$set trunc"acu"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 g.
+03 a pic x(2).
+03 t pic s9(5) comp-5.
+03 u occurs 2.
+05 v pic s9(3)v9 comp-5.
+05 w pic 9(5) comp-5 occurs 2.
+03 c pic s9(5) comp.
+03 b pic 9(4) comp-x.
+01 h.
+03 a pic x(2).
+03 t pic s9(5) comp-5.
+03 u occurs 2.
+05 v pic s9(3)v9 comp-5.
+05 w pic 9(5) comp-5 occurs 2.
+03 c pic s9(5) comp.
+03 b pic 9(4) comp-x.
+01 e pic -(9)9.99.
+01 n pic s9(7)v99 value 1234567.89.
+procedure division.
+move low-values to g h
+move n to t of g
+move n to v of g(1)
+move n to v of g(2)
+move n to w of g(1 1)
+move n to w of g(1 2)
+move n to w of g(2 1)
+move n to w of g(2 2)
+move n to c of g
+move n to b of g
+initialize h replacing numeric data by n
+move t of h to e display e
+move v of h(2) to e display e
+if g = h display "same" else display "other" end-if
+move 0 to n
+initialize t of g replacing numeric data by n
+move t of g to e display e
+goback.
+--- out
+     34567.00
+       567.80
+same
+         0.00
+=== mdr-701 the same BY a literal, with a sign and decimals (HRLHLHPDF90B, GUID-04C1CFF2)
+--- status 0 run yes compiled yes java yes
+$set trunc"acu"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 g.
+03 a pic x(2).
+03 t pic s9(5) comp-5.
+03 u occurs 2.
+05 v pic s9(3)v9 comp-5.
+05 w pic 9(5) comp-5 occurs 2.
+03 c pic s9(5) comp.
+03 b pic 9(4) comp-x.
+01 h.
+03 a pic x(2).
+03 t pic s9(5) comp-5.
+03 u occurs 2.
+05 v pic s9(3)v9 comp-5.
+05 w pic 9(5) comp-5 occurs 2.
+03 c pic s9(5) comp.
+03 b pic 9(4) comp-x.
+01 e pic -(9)9.99.
+procedure division.
+move low-values to g h
+move -1234567.89 to t of g
+move -1234567.89 to v of g(1)
+move -1234567.89 to v of g(2)
+move -1234567.89 to w of g(1 1)
+move -1234567.89 to w of g(1 2)
+move -1234567.89 to w of g(2 1)
+move -1234567.89 to w of g(2 2)
+move -1234567.89 to c of g
+move -1234567.89 to b of g
+initialize h replacing numeric data by -1234567.89
+move t of h to e display e
+move v of h(2) to e display e
+if g = h display "same" else display "other" end-if
+goback.
+--- out
+    -34567.00
+      -567.80
+same
+=== mdr-702 TRUNC"ACU": INITIALIZE BY a literal of a group with OCCURS DEPENDING ON (HRLHLHPDF90B, GUID-04C1CFF2)
+--- status 0 run yes compiled yes java yes
+$set trunc"acu"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic 9 value 2.
+01 g.
+03 a pic s9(5) comp-5.
+03 t pic s9(3) comp-5 occurs 1 to 4 depending on n.
+procedure division.
+initialize g replacing numeric data by 1234567
+display a space t(1) space t(2)
+goback.
+--- out
++034567 +0567 +0567
+=== mdr-703 TRUNC"ACU": INITIALIZE BY "1234567", ZERO, and a number beside an item (HRLHLHPDF90B, GUID-04C1CFF2)
+--- status 0 run yes compiled yes java yes
+$set trunc"acu"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 g.
+03 t pic s9(5) comp-5.
+03 x pic x(3).
+01 y pic x(3) value "abc".
+01 e pic -(9)9.99.
+procedure division.
+initialize g replacing numeric data by "1234567"
+move t to e display e
+initialize g replacing numeric data by zero
+move t to e display e
+initialize g replacing numeric data by 7654321 alphanumeric data by y
+move t to e display e x
+goback.
+--- out
+     34567.00
+         0.00
+     54321.00abc
+=== mdr-704 TRUNC"ACU": INITIALIZE of an element and BY an element, with a subscript in the group which is set (HRLHLHPDF90B, GUID-04C1CFF2)
+--- status 0 run yes compiled yes java yes
+$set trunc"acu"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 k.
+03 s pic 9(7) occurs 3.
+01 g.
+03 i pic s9 comp-5.
+03 t pic s9(5) comp-5 occurs 3.
+01 e pic -(9)9.99.
+procedure division.
+move 1111111 to s(1) move 2222222 to s(2) move 3333333 to s(3)
+move 2 to i
+initialize g replacing numeric data by s(i)
+move t(1) to e display e move t(3) to e display e
+move 0 to t(1) move 0 to t(3) move 3 to i
+initialize t(i) replacing numeric data by 7654321
+move t(1) to e display e move t(3) to e display e
+goback.
+--- out
+     22222.00
+     22222.00
+         0.00
+     54321.00
+=== mdr-705 TRUNC"ACU": INITIALIZE of an item BY one which REDEFINES it: as without the directive (HRLHLHPDF90B)
+--- status stops run yes compiled yes java yes
+$set trunc"acu"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 t pic s9(5) comp-5 value 1.
+01 s2 redefines t pic s9(4) comp-5.
+procedure division.
+display "A"
+initialize t replacing numeric data by s2
+display "B"
+goback.
+--- out
+A
+--- told URR061
+=== mdr-706 TRUNC"ACU": INITIALIZE of a parameter BY an item and of a GLOBAL item BY a literal (HRLHLHPDF90B, GUID-04C1CFF2)
+--- status 0 run yes compiled yes java yes
+$set trunc"acu"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 p.
+03 t pic s9(5) comp-5.
+01 q is global.
+03 r pic s9(5) comp-5.
+01 e pic -(9)9.99 is global.
+procedure division.
+call "INNER" using p
+move t to e display e
+move r to e display e
+goback.
+identification division.
+program-id. INNER.
+data division.
+working-storage section.
+01 n pic 9(7) value 1234567.
+linkage section.
+01 p.
+03 t pic s9(5) comp-5.
+procedure division using p.
+initialize p replacing numeric data by n
+initialize q replacing numeric data by 7654321
+exit program.
+end program INNER.
+end program M.
+--- out
+     34567.00
+     54321.00
+=== mdr-707 TRUNC"ACU": ACCEPT FROM DATE YYYYMMDD, DATE, DAY YYYYDDD, DAY, DAY-OF-WEEK to S9(5) COMP-5 as MOVE of the date from 9(8) (HRLHLHPDF801, GUID-04C1CFF2)
+--- status 0 run yes compiled yes java yes
+$set trunc"acu"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 d1 pic 9(8).
+01 d2 pic 9(8).
+01 w pic 9(8).
+01 m0 pic s9(5) comp-5.
+01 s0 pic s9(9).
+01 m1 pic s9(5) comp-5.
+01 s1 pic s9(9).
+01 m2 pic s9(5) comp-5.
+01 s2 pic s9(9).
+01 m3 pic s9(5) comp-5.
+01 s3 pic s9(9).
+01 m4 pic s9(5) comp-5.
+01 s4 pic s9(9).
+01 t pic s9(5) comp-5.
+procedure division.
+perform with test after until d1 = d2
+accept d1 from date yyyymmdd
+accept w from date yyyymmdd
+move w to m0
+accept t from date yyyymmdd
+move t to s0
+accept w from date
+move w to m1
+accept t from date
+move t to s1
+accept w from day yyyyddd
+move w to m2
+accept t from day yyyyddd
+move t to s2
+accept w from day
+move w to m3
+accept t from day
+move t to s3
+accept w from day-of-week
+move w to m4
+accept t from day-of-week
+move t to s4
+accept d2 from date yyyymmdd
+end-perform
+if m0 = s0 display "same" else display "other" end-if
+if m1 = s1 display "same" else display "other" end-if
+if m2 = s2 display "same" else display "other" end-if
+if m3 = s3 display "same" else display "other" end-if
+if m4 = s4 display "same" else display "other" end-if
+goback.
+--- out
+same
+same
+same
+same
+same
+=== mdr-708 TRUNC"ACU": the same to an element of a table (HRLHLHPDF801, GUID-04C1CFF2)
+--- status 0 run yes compiled yes java yes
+$set trunc"acu"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 d1 pic 9(8).
+01 d2 pic 9(8).
+01 w pic 9(8).
+01 m0 pic s9(5) comp-5.
+01 s0 pic s9(9).
+01 m1 pic s9(5) comp-5.
+01 s1 pic s9(9).
+01 m2 pic s9(5) comp-5.
+01 s2 pic s9(9).
+01 m3 pic s9(5) comp-5.
+01 s3 pic s9(9).
+01 m4 pic s9(5) comp-5.
+01 s4 pic s9(9).
+01 g.
+03 i pic s9 comp-5 value 2.
+03 t pic s9(5) comp-5 occurs 3 value 0.
+procedure division.
+perform with test after until d1 = d2
+accept d1 from date yyyymmdd
+accept w from date yyyymmdd
+move w to m0
+accept t(i) from date yyyymmdd
+move t(i) to s0
+accept w from date
+move w to m1
+accept t(i) from date
+move t(i) to s1
+accept w from day yyyyddd
+move w to m2
+accept t(i) from day yyyyddd
+move t(i) to s2
+accept w from day
+move w to m3
+accept t(i) from day
+move t(i) to s3
+accept w from day-of-week
+move w to m4
+accept t(i) from day-of-week
+move t(i) to s4
+accept d2 from date yyyymmdd
+end-perform
+if m0 = s0 display "same" else display "other" end-if
+if m1 = s1 display "same" else display "other" end-if
+if m2 = s2 display "same" else display "other" end-if
+if m3 = s3 display "same" else display "other" end-if
+if m4 = s4 display "same" else display "other" end-if
+if t(1) = 0 and t(3) = 0 display "kept" end-if
+goback.
+--- out
+same
+same
+same
+same
+same
+kept
+=== mdr-709 TRUNC"ACU": ACCEPT FROM TIME to 9(4) COMP-5 has no more than its four digits; to COMP and 9(8) COMP-5 as without the directive (HRLHLHPDF801, GUID-04C1CFF2)
+--- status 0 run yes compiled yes java yes
+$set trunc"acu"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 t pic 9(4) comp-5.
+01 f pic 9(8) comp-5.
+01 av pic 9(8).
+01 a redefines av.
+03 a1 pic 9(4).
+03 a2 pic 9(4).
+01 bv pic 9(8).
+01 b redefines bv.
+03 b1 pic 9(4).
+03 b2 pic 9(4).
+procedure division.
+perform with test after until av(1:6) = bv(1:6)
+accept av from time
+accept t from time
+accept f from time
+accept bv from time
+end-perform
+if t >= a2 and t <= b2 display "four" else display "more" end-if
+if f >= av and f <= bv display "whole" else display "cut" end-if
+goback.
+--- out
+four
+whole
+=== mdr-710 TRUNC"ACU": PERFORM VARYING FROM and AFTER FROM are no MOVE and are not cut (HRLHLHPDFB01)
+--- status 0 run yes compiled yes java no
+--- not yet not supported in Java: storing a large number in T, which is COMP-5
+$set trunc"acu"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic 9(7) value 1234567.
+01 t pic s9(5) comp-5.
+01 u pic s9(5) comp-5.
+01 e pic -(9)9.99.
+procedure division.
+perform varying t from n by 1 until t > 0 after u from n by 1 until u > 0
+continue
+end-perform
+move t to e display e
+move u to e display e
+goback.
+--- out
+   1234567.00
+   1234567.00
+=== mdr-711 HOST-NUMMOVE: INITIALIZE of X(6) and of a group BY S with 1a2b: nothing behind it runs (HRLHLHPDF90B, HRCDRHCDIR8U)
+--- status stops run yes compiled yes java yes
+$set host-nummove
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 s pic 9(4).
+01 sx redefines s pic x(4).
+01 x pic x(6).
+procedure division.
+move "1a2b" to sx
+display "A"
+initialize x replacing alphanumeric data by s
+display x
+goback.
+--- out
+A
+--- told moving S with HOST-NUMMOVE, as its characters are not a valid number
+=== mdr-711b the same with a group with a table and S of spaces (HRLHLHPDF90B, HRCDRHCDIR8U)
+--- status stops run yes compiled yes java yes
+$set host-nummove
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 s pic 9(4).
+01 sx redefines s pic x(4).
+01 g.
+03 y pic 9(4) comp.
+03 x pic x(4) occurs 3.
+procedure division.
+move "    " to sx
+display "A"
+initialize g replacing alphanumeric data by s
+display x(1)
+goback.
+--- out
+A
+--- told moving S with HOST-NUMMOVE, as its characters are not a valid number
+=== mdr-711c the same with S of X"00" (HRLHLHPDF90B, HRCDRHCDIR8U)
+--- status stops run yes compiled yes java yes
+$set host-nummove
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 s pic 9(4).
+01 sx redefines s pic x(4).
+01 x pic x(6).
+procedure division.
+move low-values to sx
+display "A"
+initialize x replacing alphanumeric data by s
+display x
+goback.
+--- out
+A
+--- told moving S with HOST-NUMMOVE, as its characters are not a valid number
+=== mdr-712 HOST-NUMMOVE: INITIALIZE BY S to 9(4), and to ZZZ9, with 1a2b: the words of MOVE (HRLHLHPDF90B, HRCDRHCDIR8U)
+--- status stops run yes compiled yes java yes
+$set host-nummove
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 s pic 9(4).
+01 sx redefines s pic x(4).
+01 x pic 9(4).
+procedure division.
+move "1a2b" to sx
+display "A"
+initialize x replacing numeric data by s
+display x
+goback.
+--- out
+A
+--- told moving S with HOST-NUMMOVE, as its characters are not a valid number
+=== mdr-712b the same to ZZZ9 (HRLHLHPDF90B, HRCDRHCDIR8U)
+--- status stops run yes compiled yes java yes
+$set host-nummove
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 s pic 9(4).
+01 sx redefines s pic x(4).
+01 x pic zzz9.
+procedure division.
+move "1a2b" to sx
+display "A"
+initialize x replacing numeric-edited data by s
+display x
+goback.
+--- out
+A
+--- told moving S with HOST-NUMMOVE, as its characters are not a valid number
+=== mdr-713 HOST-NUMMOVE: INITIALIZE BY valid numbers, a part of one with 1a2b, the group around it (HRLHLHPDF90B, HRCDRHCDIR8U)
+--- status 0 run yes compiled yes java yes
+$set host-nummove
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 z.
+03 s pic 9(4).
+03 sx redefines s pic x(4).
+01 n pic s9(3) value -12.
+01 g.
+03 x pic x(4) occurs 2.
+procedure division.
+move "0123" to sx
+initialize g replacing alphanumeric data by s
+display g
+initialize g replacing alphanumeric data by n
+display g
+move "1a2b" to sx
+initialize g replacing alphanumeric data by s(1:2)
+display g
+initialize g replacing alphanumeric data by s(1:4)
+display g
+initialize g replacing alphanumeric data by z
+display g
+goback.
+--- out
+01230123
+012 012 
+1a  1a  
+1a2b1a2b
+1a2b1a2b
+=== mdr-714 HOST-NUMMOVE: INITIALIZE of an element BY an element: the one which is sent is asked (HRLHLHPDF90B, HRCDRHCDIR8U)
+--- status stops run yes compiled yes java yes
+$set host-nummove
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 i pic 9 value 2.
+01 k.
+03 s pic 9(4) occurs 3.
+01 g.
+03 x pic x(4) occurs 2.
+procedure division.
+move "00011a2b0003" to k
+initialize x(i) replacing alphanumeric data by s(1)
+display x(2)
+initialize x(1) replacing alphanumeric data by s(i)
+display "B"
+goback.
+--- out
+0001
+--- told moving S with HOST-NUMMOVE, as its characters are not a valid number
+=== mdr-715 HOST-NUMMOVE: INITIALIZE G BY S, where S is an item of G: asked with what it has when its turn comes (HRLHLHPDF90B, HRCDRHCDIR8U)
+--- status 0 run yes compiled yes java yes
+$set host-nummove
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 g.
+03 s pic 9(4).
+03 sx redefines s pic x(4).
+03 x pic x(4).
+procedure division.
+move "1a2b" to sx
+initialize g replacing numeric data by 5 alphanumeric data by s
+display g
+goback.
+--- out
+00050005
+=== mdr-715b the same with a receiver before S (HRLHLHPDF90B, HRCDRHCDIR8U)
+--- status stops run yes compiled yes java yes
+$set host-nummove
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 g.
+03 x pic x(4).
+03 s pic 9(4).
+03 sx redefines s pic x(4).
+03 y pic x(4).
+procedure division.
+move "1a2b" to sx
+display "A"
+initialize g replacing numeric data by 5 alphanumeric data by s
+display g
+goback.
+--- out
+A
+--- told moving S with HOST-NUMMOVE, as its characters are not a valid number
+=== mdr-715c the same: between two receivers of S an item gets a literal which S redefines (HRLHLHPDF90B, HRCDRHCDIR8U)
+--- status stops run yes compiled yes java yes
+$set host-nummove
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 g.
+03 x pic x(4).
+03 a pic a(4).
+03 s redefines a pic 9(4).
+03 y pic x(4).
+procedure division.
+move 12 to s
+display "A"
+initialize g replacing alphanumeric data by s alphabetic data by "abcd"
+display g
+goback.
+--- out
+A
+--- told moving S with HOST-NUMMOVE, as its characters are not a valid number
+=== mdr-716 HOST-NUMMOVE: INITIALIZE of a table of 3000 items BY S (HRLHLHPDF90B, HRCDRHCDIR8U)
+--- status 0 run yes compiled yes java yes
+$set host-nummove
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 s pic 9(4) value 12.
+01 g.
+03 x pic x(4) occurs 3000.
+procedure division.
+initialize g replacing alphanumeric data by s
+display x(1) x(3000)
+goback.
+--- out
+00120012
+=== mdr-717 HOST-NUMMOVE: SOURCE of S with 1a2b in the second detail, to X(6): the first line is in the file (HRLHLHRWRI0Z, HRCDRHCDIR8U)
+--- status stops run yes compiled yes java yes
+$set host-nummove
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select p assign "o" organization line sequential.
+data division.
+file section.
+fd p report is r.
+working-storage section.
+01 s pic 9(4).
+01 sx redefines s pic x(4).
+report section.
+rd r.
+01 d type detail line plus 1.
+03 column 1 pic x(2) value "V=".
+03 column 4 pic x(6) source s.
+procedure division.
+open output p
+initiate r
+move 12 to s
+generate d
+display "A"
+move "1a2b" to sx
+generate d
+terminate r
+close p
+display "B"
+goback.
+--- out
+A
+--- told moving S with HOST-NUMMOVE, as its characters are not a valid number
+=== mdr-717b the same to 9(4) (HRLHLHRWRI0Z, HRCDRHCDIR8U)
+--- status stops run yes compiled yes java yes
+$set host-nummove
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select p assign "o" organization line sequential.
+data division.
+file section.
+fd p report is r.
+working-storage section.
+01 s pic 9(4).
+01 sx redefines s pic x(4).
+report section.
+rd r.
+01 d type detail line plus 1.
+03 column 1 pic x(2) value "V=".
+03 column 4 pic 9(4) source s.
+procedure division.
+open output p
+initiate r
+display "A"
+move "1a2b" to sx
+generate d
+terminate r
+close p
+display "B"
+goback.
+--- out
+A
+--- told moving S with HOST-NUMMOVE, as its characters are not a valid number
+=== mdr-717c the same to ZZZ9, S of spaces (HRLHLHRWRI0Z, HRCDRHCDIR8U)
+--- status stops run yes compiled yes java yes
+$set host-nummove
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select p assign "o" organization line sequential.
+data division.
+file section.
+fd p report is r.
+working-storage section.
+01 s pic 9(4).
+01 sx redefines s pic x(4).
+report section.
+rd r.
+01 d type detail line plus 1.
+03 column 1 pic x(2) value "V=".
+03 column 4 pic zzz9 source s.
+procedure division.
+open output p
+initiate r
+display "A"
+move spaces to sx
+generate d
+terminate r
+close p
+display "B"
+goback.
+--- out
+A
+--- told moving S with HOST-NUMMOVE, as its characters are not a valid number
+=== mdr-718 HOST-NUMMOVE: SOURCE of a part of S with 1a2b, and of its group; valid numbers (HRLHLHRWRI0Z, HRCDRHCDIR8U)
+--- status 0 run yes compiled yes java yes
+$set host-nummove
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select p assign "o" organization line sequential.
+data division.
+file section.
+fd p report is r.
+working-storage section.
+01 z.
+03 s pic 9(4).
+03 sx redefines s pic x(4).
+01 n pic s9(3).
+report section.
+rd r.
+01 d type detail line plus 1.
+03 column 1 pic x(2) value "V=".
+03 column 12 pic x(4) source z.
+03 column 20 pic x(4) source n.
+03 column 4 pic x(6) source s(1:2).
+procedure division.
+open output p
+initiate r
+move "1a2b" to sx
+move -7 to n
+generate d
+terminate r
+close p
+display "B"
+goback.
+--- out
+B
+--- wrote o V= 1a      1a2b    007\n
+=== mdr-719 HOST-NUMMOVE: PAGE-COUNTER, a sum counter, a control item in its footing, and GROUP INDICATE of S with 1a2b where it is not printed (HRLHLHRWRI0Z, HRCDRHCDIR8U)
+--- status 0 run yes compiled yes java yes
+$set host-nummove
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select p assign "o" organization line sequential.
+data division.
+file section.
+fd p report is r.
+working-storage section.
+01 s pic 9(4).
+01 sx redefines s pic x(4).
+01 k pic 99 value 1.
+01 n pic 9(3) value 5.
+report section.
+rd r controls are final k page limit 20 lines heading 1 first detail 3 last detail 15 footing 18.
+01 type page heading.
+02 line 1. 03 column 1 pic zz9 source page-counter. 03 column 6 pic x(4) source k.
+01 d type detail line plus 1.
+03 column 1 group indicate pic x(4) source s.
+03 column 8 pic x(4) source n.
+01 type control footing k line plus 1.
+03 column 1 pic x(4) source k.
+03 column 8 pic zzz9 sum n.
+procedure division.
+move "0123" to sx
+open output p
+initiate r
+generate d
+move "1a2b" to sx
+generate d
+move 2 to k
+move "0456" to sx
+generate d
+terminate r
+close p
+display "B"
+goback.
+--- out
+B
+--- wrote o   1  01\n\n0123   005\n       005\n01       10\n0456   005\n02        5\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n
+=== mdr-720 $SET HOST-NUMMOVE behind the REPORT SECTION is not for its SOURCE (HRLHLHRWRI0Z, HRCDRHCDIR8U, HHBUCHCOMP08)
+--- status 0 run yes compiled yes java yes
+*> none
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select p assign "o" organization line sequential.
+data division.
+file section.
+fd p report is r.
+working-storage section.
+01 s pic 9(4).
+01 sx redefines s pic x(4).
+report section.
+rd r.
+01 d type detail line plus 1.
+03 column 1 pic x(2) value "V=".
+03 column 4 pic x(6) source s.
+$set host-nummove
+procedure division.
+open output p
+initiate r
+move "1a2b" to sx
+generate d
+terminate r
+close p
+display "B"
+goback.
+--- out
+B
+--- wrote o V= 1a2b\n
+=== mdr-720b $SET NOHOST-NUMMOVE behind the REPORT SECTION is not for its SOURCE (HRLHLHRWRI0Z, HRCDRHCDIR8U, HHBUCHCOMP08)
+--- status stops run yes compiled yes java yes
+$set host-nummove
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select p assign "o" organization line sequential.
+data division.
+file section.
+fd p report is r.
+working-storage section.
+01 s pic 9(4).
+01 sx redefines s pic x(4).
+report section.
+rd r.
+01 d type detail line plus 1.
+03 column 1 pic x(2) value "V=".
+03 column 4 pic x(6) source s.
+$set nohost-nummove
+procedure division.
+open output p
+initiate r
+display "A"
+move "1a2b" to sx
+generate d
+terminate r
+close p
+display "B"
+goback.
+--- out
+A
+--- told moving S with HOST-NUMMOVE, as its characters are not a valid number
+=== mdr-721 DIALECT"ENTCOBOL" sets HOST-NUMMOVE: INITIALIZE BY S with 1a2b (HRLHLHPDF90B, HRCDRHCDIR8U, HRCDRHCDIR2P)
+--- status stops run yes compiled yes java yes
+$set dialect"entcobol" sourceformat"free" nooutdd
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 s pic 9(4).
+01 sx redefines s pic x(4).
+01 x pic x(6).
+procedure division.
+move "1a2b" to sx
+display "A"
+initialize x replacing alphanumeric data by s
+display x
+goback.
+--- out
+A
+--- told moving S with HOST-NUMMOVE, as its characters are not a valid number
+=== mdr-721b DIALECT"OS390" sets HOST-NUMMOVE: INITIALIZE BY S with 1a2b (HRLHLHPDF90B, HRCDRHCDIR8U, HRCDRHCDIR2P)
+--- status stops run yes compiled yes java yes
+$set dialect"os390" sourceformat"free" nooutdd
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 s pic 9(4).
+01 sx redefines s pic x(4).
+01 x pic x(6).
+procedure division.
+move "1a2b" to sx
+display "A"
+initialize x replacing alphanumeric data by s
+display x
+goback.
+--- out
+A
+--- told moving S with HOST-NUMMOVE, as its characters are not a valid number
+=== mdr-721c DIALECT"COBOL370" sets HOST-NUMMOVE: INITIALIZE BY S with 1a2b (HRLHLHPDF90B, HRCDRHCDIR8U, HRCDRHCDIR2P)
+--- status stops run yes compiled yes java yes
+$set dialect"cobol370" sourceformat"free" nooutdd
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 s pic 9(4).
+01 sx redefines s pic x(4).
+01 x pic x(6).
+procedure division.
+move "1a2b" to sx
+display "A"
+initialize x replacing alphanumeric data by s
+display x
+goback.
+--- out
+A
+--- told moving S with HOST-NUMMOVE, as its characters are not a valid number
+=== mdr-722 DIALECT"ENTCOBOL" NOHOST-NUMMOVE: INITIALIZE and SOURCE of S with 1a2b run: the way out (HRLHLHPDF90B, HRLHLHRWRI0Z, HRCDRHCDIR8U)
+--- status 0 run yes compiled yes java yes
+$set dialect"entcobol" nohost-nummove sourceformat"free" nooutdd
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select p assign "o" organization line sequential.
+data division.
+file section.
+fd p report is r.
+working-storage section.
+01 s pic 9(4).
+01 sx redefines s pic x(4).
+01 x pic x(6).
+report section.
+rd r.
+01 d type detail line plus 1.
+03 column 1 pic x(2) value "V=".
+03 column 4 pic x(6) source s.
+procedure division.
+open output p
+initiate r
+move "1a2b" to sx
+initialize x replacing alphanumeric data by s
+display x
+generate d
+terminate r
+close p
+display "B"
+goback.
+--- out
+1a2b  
+B
+--- wrote o V= 1a2b\n
+=== mdr-723 HOST-NUMMOVE and SPZERO: INITIALIZE BY S with "1  2" (HRLHLHPDF90B, HRCDRHCDIR8U, HRCDRHCDIR64)
+--- status stops run yes compiled no java no
+--- not yet SPZERO
+$set host-nummove spzero
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 s pic 9(4).
+01 sx redefines s pic x(4).
+01 x pic x(6).
+procedure division.
+move "1  2" to sx
+display "A"
+initialize x replacing alphanumeric data by s
+display x
+goback.
+--- out
+A
+--- told moving S with spaces in it, with HOST-NUMMOVE and SPZERO
+=== mdr-723b the same with SOURCE (HRLHLHRWRI0Z, HRCDRHCDIR8U, HRCDRHCDIR64)
+--- status stops run yes compiled no java no
+--- not yet SPZERO
+$set host-nummove spzero
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select p assign "o" organization line sequential.
+data division.
+file section.
+fd p report is r.
+working-storage section.
+01 s pic 9(4).
+01 sx redefines s pic x(4).
+report section.
+rd r.
+01 d type detail line plus 1.
+03 column 1 pic x(2) value "V=".
+03 column 4 pic x(6) source s.
+procedure division.
+open output p
+initiate r
+display "A"
+move "1  2" to sx
+generate d
+terminate r
+close p
+display "B"
+goback.
+--- out
+A
+--- told moving S with spaces in it, with HOST-NUMMOVE and SPZERO
+=== mdr-724 $SET HOST-NUMMOVE between two INITIALIZE: the one before it is not asked (HRLHLHPDF90B, HRCDRHCDIR8U, HHBUCHCOMP08)
+--- status stops run yes compiled yes java yes
+*> none
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 s pic 9(4).
+01 sx redefines s pic x(4).
+01 x pic x(6).
+procedure division.
+move "1a2b" to sx
+initialize x replacing alphanumeric data by s
+display x
+$set host-nummove
+initialize x replacing alphanumeric data by s
+display "B"
+goback.
+--- out
+1a2b  
+--- told moving S with HOST-NUMMOVE, as its characters are not a valid number
+=== x-debug INITIALIZE BY S with HOST-NUMMOVE and ACCEPT with TRUNC"ACU" beside USE FOR DEBUGGING
+--- status 0 run yes compiled yes java no
+--- not yet x
+$set host-nummove trunc"acu"
+identification division.
+program-id. M.
+environment division.
+configuration section.
+source-computer. x with debugging mode.
+data division.
+working-storage section.
+01 s pic 9(4) value 12.
+01 g.
+03 x pic x(4) occurs 2.
+01 t pic s9(5) comp-5.
+procedure division.
+declaratives.
+d1 section. use for debugging on all references of s.
+d2. display "D " debug-name(1:1).
+d3 section. use for debugging on all references of t.
+d4. display "E " debug-name(1:1).
+end declaratives.
+m1 section.
+m2.
+initialize g replacing alphanumeric data by s
+display g
+accept t from day-of-week
+display "B"
+goback.
+--- out
+D S
+00120012
+E T
+B
+=== x-rm REPLACING NUMERIC BY 1234567 with a DISPLAY COMP-5 in FASTINIT
+--- status 0 run yes compiled yes java yes
+$set trunc"acu" fastinit
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 g.
+03 r occurs 2.
+05 filler pic x value "f".
+05 t pic s9(3) comp-5.
+01 e pic -(9)9.
+procedure division.
+initialize g replacing numeric data by 1234567
+move t(2) to e display e
+goback.
+--- out
+       567
+=== x-guide1 the example of the guide
+--- status stops run yes compiled yes java yes
+       identification division.
+       program-id. cleared.
+       data division.
+       working-storage section.
+       01 code-x.
+       05 code-n        pic 9(4).
+       01 r             pic x(6).
+       procedure division.
+       main-paragraph.
+           move "1a2b" to code-x.
+           initialize r replacing alphanumeric data by code-n.
+           display r.
+           stop run.
+--- directives HOST-NUMMOVE
+--- out
+--- told not supported: moving CODE-N with HOST-NUMMOVE, as its characters are not a valid number
+=== x-guide2 its first remedy: the group
+--- status 0 run yes compiled yes java yes
+       identification division.
+       program-id. cleared.
+       data division.
+       working-storage section.
+       01 code-x.
+       05 code-n        pic 9(4).
+       01 r             pic x(6).
+       procedure division.
+       main-paragraph.
+           move "1a2b" to code-x.
+           initialize r replacing alphanumeric data by code-x.
+           display r.
+           stop run.
+--- directives HOST-NUMMOVE
+--- out
+1a2b  
+=== x-guide3 its second remedy: NOHOST-NUMMOVE behind the dialect
+--- status 0 run yes compiled yes java yes
+       identification division.
+       program-id. cleared.
+       data division.
+       working-storage section.
+       01 code-x.
+       05 code-n        pic 9(4).
+       01 r             pic x(6).
+       procedure division.
+       main-paragraph.
+           move "1a2b" to code-x.
+           initialize r replacing alphanumeric data by code-n.
+           display r.
+           stop run.
+--- directives DIALECT"ENTCOBOL" NOHOST-NUMMOVE NOOUTDD SOURCEFORMAT"FREE"
+--- out
+1a2b  
+=== x-guide4 the example for TRUNC"ACU"
+--- status 0 run yes compiled yes java yes
+       identification division.
+       program-id. cut.
+       data division.
+       working-storage section.
+       01 n             pic 9(7) value 1234567.
+       01 t             pic s9(5) comp-5.
+       01 shown         pic z(8)9.
+       procedure division.
+       main-paragraph.
+           initialize t replacing numeric data by n.
+           move t to shown.
+           display shown.
+           stop run.
+--- directives TRUNC"ACU"
+--- out
+    34567
+=== x-guide5 its remedy: a picture with room
+--- status 0 run yes compiled yes java yes
+       identification division.
+       program-id. cut.
+       data division.
+       working-storage section.
+       01 n             pic 9(7) value 1234567.
+       01 t             pic s9(7) comp-5.
+       01 shown         pic z(8)9.
+       procedure division.
+       main-paragraph.
+           initialize t replacing numeric data by n.
+           move t to shown.
+           display shown.
+           stop run.
+--- directives TRUNC"ACU"
+--- out
+  1234567

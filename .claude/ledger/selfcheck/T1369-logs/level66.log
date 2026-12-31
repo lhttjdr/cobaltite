@@ -1,0 +1,64 @@
+# Level 66: g.py (today in MF, IBM, GC, the real group beside), cobc 3.2, and model.py: m1 to m3 the rule by redefining items, t1 and t2 today; run, compiled, Java.
+thru n | MF 3  thru-n.cbl:18:1: A does not have a valid number in it, but X"372020" (error 163, COBRT163: the characters of a numeric item do not | IBM 3  thru-n.cbl:18:1: A does not have a valid number in it, but X"372020" | GC 0 [00007] 
+thru e | MF 3  thru-e.cbl:18:1: A does not have a valid number in it, but X"372020" (error 163, COBRT163: the characters of a numeric item do not | IBM 3  thru-e.cbl:18:1: A does not have a valid number in it, but X"372020" | GC 0 [  7.0] 
+thru s | MF 0 [012]  | IBM 0 [012]  | GC 0 [012] 
+thru q | MF 0 [000]  | IBM 0 [000]  | GC 0 [000] 
+thru cmp | MF 0 ne  | IBM 0 ne  | GC 0 ne 
+thru cmpx | MF 0 gt  | IBM 0 gt  | GC 0 gt 
+grp n | MF 3  grp-n.cbl:18:1: A does not have a valid number in it, but X"372020" (error 163, COBRT163: the characters of a numeric item do not  | IBM 3  grp-n.cbl:18:1: A does not have a valid number in it, but X"372020" | GC 0 [00007] 
+grp e | MF 3  grp-e.cbl:18:1: A does not have a valid number in it, but X"372020" (error 163, COBRT163: the characters of a numeric item do not  | IBM 3  grp-e.cbl:18:1: A does not have a valid number in it, but X"372020" | GC 0 [  7.0] 
+grp s | MF 0 [012]  | IBM 0 [012]  | GC 0 [012] 
+grp q | MF 0 [000]  | IBM 0 [000]  | GC 0 [000] 
+grp cmp | MF 0 ne  | IBM 0 ne  | GC 0 ne 
+grp cmpx | MF 0 gt  | IBM 0 gt  | GC 0 gt 
+group n | MF 0 [7    ]  | IBM 0 [7    ]  | GC 0 [7    ] 
+group e | MF 0 [7    ]  | IBM 0 [7    ]  | GC 0 [7    ] 
+group s | MF 0 [01r]  | IBM 0 [01r]  | GC 0 [01r] 
+group q | MF 0 [\x00\x01,]  | IBM 0 [\x00\x01,]  | GC 0 [\x00\x01,] 
+group cmp | MF 0 ne  | IBM 0 ne  | GC 0 ne 
+group cmpx | MF 0 gt  | IBM 0 gt  | GC 0 gt 
+
+thru n: 00000000: 5b30 3030 3037 5d0a                                          [00007].
+thru e: 00000000: 5b20 2037 2e30 5d0a                                          [  7.0].
+thru s: 00000000: 5b30 3132 5d0a                                               [012].
+thru q: 00000000: 5b30 3030 5d0a                                               [000].
+thru cmp: 00000000: 6e65 0a                                                      ne.
+thru cmpx: 00000000: 6774 0a                                                      gt.
+grp n: 00000000: 5b30 3030 3037 5d0a                                          [00007].
+grp e: 00000000: 5b20 2037 2e30 5d0a                                          [  7.0].
+grp s: 00000000: 5b30 3132 5d0a                                               [012].
+grp q: 00000000: 5b30 3030 5d0a                                               [000].
+grp cmp: 00000000: 6e65 0a                                                      ne.
+grp cmpx: 00000000: 6774 0a                                                      gt.
+group n: 00000000: 5b37 2020 2020 5d0a                                          [7    ].
+group e: 00000000: 5b37 2020 2020 5d0a                                          [7    ].
+group s: 00000000: 5b30 3172 5d0a                                               [01r].
+group q: 00000000: 5b00 012c 5d0a                                               [..,].
+group cmp: 00000000: 6e65 0a                                                      ne.
+group cmpx: 00000000: 6774 0a                                                      gt.
+ibm thru-n [00007]
+ibm thru-s [012]
+mf thru-n [00007]
+mf thru-s [012]
+cobol85 thru-n refused
+cobol85 thru-s refused
+rm thru-n [00007]
+rm thru-s [012]
+m1 | MF 0 [7    ]  | IBM 0 [7    ]  | compiled 0 [7    ]  | java 0 [7    ] 
+m2 | MF 0 [01r]  | IBM 0 [01r]  | compiled 0 [01r]  | java 0 [01r] 
+m3 | MF 0 ok~[ ]  | IBM 0 ok~[ ]  | compiled 0 ok~[ ]  | java 0 ok~[ ] 
+t1 | MF 3  t1.cbl:16:1: A does not have a valid number in it, but X"372020" (error 163, COBRT163: the characters of a numeric item do not agree with its picture) | IBM 3  t1.cbl:16:1: A does not have a valid number in it, but X"372020" | compiled 3  t1.cbl:16:1: A does not have a valid number in it, but X"372020" (error 163, COBRT163: the characters of a numeric item do not agree with its picture) | java 3  t1.cbl:16:1: '7  ' is not a number (error 163, COBRT163: the characters of a numeric item do not agree with its picture)
+t2 | MF 0 [012]  | IBM 0 [012]  | compiled 0 [012]  | java 0 [012] 
+# Other dialects, run
+RM t1 t1.cbl:16:1: A does not have a valid number in it, but X"372020"
+RM m1 [7    ]
+RM t2 [012]
+RM m2 [01K]
+FUJITSU t1 t1.cbl:0:0: it is not known how FUJITSU executes programs: there are no rules for run.division-by-zero, run.remainder and 35 other
+FUJITSU m1 m1.cbl:0:0: it is not known how FUJITSU executes programs: there are no rules for run.division-by-zero, run.remainder and 35 other
+FUJITSU t2 t2.cbl:0:0: it is not known how FUJITSU executes programs: there are no rules for run.division-by-zero, run.remainder and 35 other
+FUJITSU m2 m2.cbl:0:0: it is not known how FUJITSU executes programs: there are no rules for run.division-by-zero, run.remainder and 35 other
+HITACHI t1 t1.cbl:13:1: it is not known how HITACHI executes this: there is no rule for run.binary-byte-order (on Linux and Windows BINARY, C
+HITACHI m1 m1.cbl:13:1: it is not known how HITACHI executes this: there is no rule for run.binary-byte-order (on Linux and Windows BINARY, C
+HITACHI t2 t2.cbl:13:1: it is not known how HITACHI executes this: there is no rule for run.binary-byte-order (on Linux and Windows BINARY, C
+HITACHI m2 m2.cbl:13:1: it is not known how HITACHI executes this: there is no rule for run.binary-byte-order (on Linux and Windows BINARY, C

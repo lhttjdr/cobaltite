@@ -17,8 +17,8 @@ def model(files):
         if name[0] not in '"\'': out.append('none (name in an item)'); continue
         name=name.strip('"\''); hits=[x for x in units if x.upper()==name.upper()]; ent=len(re.findall(r'(?i)ENTRY +"%s"'%name,s))
         if '$SET CASE' in u and name not in units: out.append('none (two readings)'); continue
-        if len(hits)>1: out.append('several programs'); continue
-        if not hits: out.append('several entries' if ent>1 else 'entry' if ent else 'none (no program)'); continue
+        if len(hits)>1: out.append('WARNING several programs'); continue
+        if not hits: out.append('WARNING several entries' if ent>1 else 'entry' if ent else 'none (no program)'); continue
         body=re.search(r'PROGRAM-ID\. *%s\b(.*?)END PROGRAM'%hits[0],s,re.S|re.I)[1]; me=s[:m.start()].upper().rfind('PROGRAM-ID. %s'%name.upper()); 
         if me>s[:m.start()].upper().rfind('END PROGRAM'): out.append('none (itself: refused before the run)'); continue
         h=re.search(r'(?i)PROCEDURE DIVISION([^.]*)\.',body)[1]; par=[w for w in re.sub(r'(?i)USING|BY|VALUE|REFERENCE|CHAINING|RETURNING +\w+','',h).split()]

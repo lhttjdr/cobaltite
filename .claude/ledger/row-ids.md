@@ -326,15 +326,25 @@
 | CALLS | 1974, 1975 | T1278 |
 | CALLS | 1980 to 2006 | T1278 |
 | GRF | 157 | T1265 slice 1 |
-| RPL | 059 to 089 | T1323 |
+| RPL | 059 to 093 | T1323 |
 | CPR | 091 | T1323 |
 | PCS | 020 to 024 | T1323 |
-| MIF | 049 to 075 | T1331 |
-| CALLS | 2010 to 2042 | T1369 |
-| CALLS | 2080 to 2090 | T1305 |
+| MIF | 049 to 085 | T1331 |
+| CALLS | 2010 to 2045 | T1369 |
+| CALLS | 2080 to 2091 | T1305 |
 | MUF | 656 to 657 | T1339 (446 to 455 all taken) |
 | FILES | 1500 to 1509 | T1334 |
 | FILES | 1510 to 1529 | T1336 |
 | HIT | 380 to 389 | T1291 |
 | MDN | 080 to 089 | T1291 |
 | NUM | 778 to 785 | T1291 |
+| NUM | 786 to 789 | T1369 |
+| FILES | 1530 to 1564 | T1310 |
+| MFC | 048 to 053 | T1310 |
+| DAT | 940 to 979 | T1309 |
+| GRF | 170 to 174 | T1309 |
+| MDR | 645 to 658 | T1282 |
+| MDR | 700 to 724 | T1272 |
+| SCR | 300 to 306 | T1272 |
+| CHK | 169 to 202 | T1228 |
+| MQI | 001 to 045 (new table mqi) | T1207 |

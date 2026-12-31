@@ -102,3 +102,6 @@ any	every	check, lint, graph	-	-	-	-	none: nothing reads the status or the rest 
 a record of which Java has no text()	GC, ISO	refused today	-	runs	refused as today	-	none: parts_of refuses it for set() already (p5: a part only by REDEFINES)
 lines, printer, relative, several lengths	GC, ISO	as today	-	-	-	-	none: not Organization::Fixed; keeps_rest as before (sr/SF, xr of the study)
 RETURN INTO	GC, ISO	SD	-	-	-	-	none: can_leave_rest is false for a file of SORT
+g1, g2: A only by FROM, B 9(8) or JUSTIFIED with a field	GC, ISO:1985	the field of both, as A does not pass	00ijkTUVWX	00 or 04, ijkTUVWX	the same (first design: ijkDEFGH)	yes	FILES-1528
+g3, g4: B described first and named nowhere, A only by FROM	GC, ISO:1985	the file keeps it	00ijkTUVWX	00 or 04, ijkTUVWX	the same	yes	FILES-1528
+g5: B a group with a table, which passes too	GC, ISO:1985	the file keeps it	00ijkTUVWX	00 or 04, ijkTUVWX	the same	yes	FILES-1528

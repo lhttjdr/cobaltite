@@ -136,18 +136,18 @@ level 66 THRU	X(5) JUSTIFIED	none	Micro Focus	runs today	runs	CALLS-2042
 level 66 THRU	A(5)	none	Micro Focus	runs today	runs	CALLS-2042
 level 66 THRU	group	none	Micro Focus	runs today	runs	CALLS-1797
 level 66 THRU	group with COMP-5	none	Micro Focus	runs today	runs	CALLS-1797
-level 66 THRU	9(5)	none	Micro Focus	runs today	runs	CALLS-2042
-level 66 THRU	S9(2)	none	Micro Focus	runs today	runs	CALLS-2042
-level 66 THRU	9(3)V9	none	Micro Focus	runs today	runs	CALLS-2042
-level 66 THRU	COMP-3	none	Micro Focus	runs today	runs	CALLS-2042
-level 66 THRU	COMP-5	none	Micro Focus	runs today	runs	CALLS-2042
-level 66 THRU	X(4) COMP-X	none	Micro Focus	runs today	runs	CALLS-2042
-level 66 THRU	BINARY-LONG	none	Micro Focus	runs today	runs	CALLS-2042
-level 66 THRU	COMP-1	none	Micro Focus	runs today	refused	CALLS-2023
-level 66 THRU	COMP-2	none	Micro Focus	runs today	refused	CALLS-2023
-level 66 THRU	ZZ9.9	none	Micro Focus	runs today	runs	CALLS-2042
-level 66 THRU	XBXBX	none	Micro Focus	runs today	runs	CALLS-2042
-level 66 THRU	external float	none	Micro Focus	stops today	refused	CALLS-1901
+level 66 THRU	9(5)	none	Micro Focus	runs today	runs	CALLS-2043
+level 66 THRU	S9(2)	none	Micro Focus	runs today	runs	CALLS-2043
+level 66 THRU	9(3)V9	none	Micro Focus	runs today	runs	CALLS-2043
+level 66 THRU	COMP-3	none	Micro Focus	runs today	runs	CALLS-2043
+level 66 THRU	COMP-5	none	Micro Focus	runs today	runs	CALLS-2043
+level 66 THRU	X(4) COMP-X	none	Micro Focus	runs today	runs	CALLS-2043
+level 66 THRU	BINARY-LONG	none	Micro Focus	runs today	runs	CALLS-2043
+level 66 THRU	COMP-1	none	Micro Focus	runs today	refused	CALLS-2043
+level 66 THRU	COMP-2	none	Micro Focus	runs today	refused	CALLS-2043
+level 66 THRU	ZZ9.9	none	Micro Focus	runs today	runs	CALLS-2043
+level 66 THRU	XBXBX	none	Micro Focus	runs today	runs	CALLS-2043
+level 66 THRU	external float	none	Micro Focus	stops today	refused	CALLS-2043
 level 66 THRU	N(5)	none	Micro Focus	refused before the run today	refused	none: refused in the lowering of the chained program (HRCDRHCDIR2I); with DBCS CALLS-2029
 level 66 THRU	national group	none	Micro Focus	refused before the run today	refused	none: refused in the lowering of the chained program (HRCDRHCDIR2I); with DBCS CALLS-2029
 level 66 THRU	POINTER	none	Micro Focus	stops today	refused	CALLS-2028
@@ -495,8 +495,8 @@ XBX	COMP-3	none	Micro Focus	stops today	refused	CALLS-2022
 XBX	COMP-5	none	Micro Focus	stops today	refused	CALLS-2022
 XBX	X(4) COMP-X	none	Micro Focus	stops today	refused	CALLS-2022
 XBX	BINARY-LONG	none	Micro Focus	stops today	refused	CALLS-2022
-XBX	COMP-1	none	Micro Focus	stops today	refused	CALLS-2023
-XBX	COMP-2	none	Micro Focus	stops today	refused	CALLS-2023
+XBX	COMP-1	none	Micro Focus	stops today	refused	CALLS-2022
+XBX	COMP-2	none	Micro Focus	stops today	refused	CALLS-2022
 XBX	ZZ9.9	none	Micro Focus	stops today	refused	CALLS-2022
 XBX	XBXBX	none	Micro Focus	runs today	runs	CALLS-2042
 XBX	external float	none	Micro Focus	stops today	refused	CALLS-1901
@@ -592,6 +592,15 @@ parameters by reference	the program they are of	from a called program	Micro Focu
 LINKAGE item	group	from a called program	Micro Focus	both		CALLS-2041
 COMP-3	group in WORKING-STORAGE	CHAINING	Micro Focus	both		CALLS-2015
 S9(3)	group, X(3)	two source files	Micro Focus	both		CALLS-2016
+X(5)	group with ODO, number outside	another parameter before or behind, WORKING-STORAGE	Micro Focus	both	the occurrences by the number	CALLS-2044
+X(8), X(7)	group with an item behind the table	number inside, outside; ODOSLIDE	Micro Focus	both	as the MOVE	CALLS-2045
+level 66 of a group	9(3)	none	Micro Focus	both	bytes	CALLS-2043
+object with a value	OBJECT REFERENCE	used in the chained program	Micro Focus	both	stops at the use	CALLS-2027
+ZZ9	COMP-2	DE-EDIT"1"	Micro Focus	both	the number	CALLS-2023
+level 66 THRU, level 66 of a group	number, edited	MOVE itself	MF, IBM and others	run, compiled, Java		NUM-786
+number	level 66 THRU, of a group	MOVE itself	MF, IBM and others	run, compiled, Java		NUM-787
+both	both	MOVE itself	GnuCOBOL, each -std	run, compiled, Java		NUM-788
+level 66 of one item; in a comparison	number	MOVE itself	MF, IBM	run, compiled, Java		NUM-789
 any	any	ON EXCEPTION	Micro Focus	both		CALLS-2038
 9V9	X(3)	not reached	Micro Focus	both		CALLS-2039
 two operands		which refusal first	Micro Focus	both		CALLS-2040

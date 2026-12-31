@@ -633,7 +633,7 @@ The run R0002 of designer-a is not open; ask the PM.
 [1]
 $ pm wake
 wake <time>: 4 lines · in work 2 · through, not pushed 1 · reviews waiting: none
-MACHINE                                   1: dispatcher proposes ~/.cobaltite/ec2/pool.sh up 32, then the seed: 2 machines of 7 up; 3.5 spent + 3.2 still to come + 2.4 for this one = 9.1 of 45 USD; within the limits
+MACHINE                                   1: dispatcher proposes ~/.cobaltite/ec2/pool.sh up 32: 2 machines of 7 up; 3.5 spent + 3.2 still to come + 2.4 for this one = 9.1 of 45 USD; within the limits
 RETURNED  T0001.1 design     <day>  2 returns, nobody at it; was designer-a
 REPORT    2100-01-01.1 report <day>  yours: pm start 2100-01-01.1, then the text and pm submit
 PAUSED    T0002              <day>  later; waits for T0001 (doing)
@@ -669,7 +669,7 @@ pm, run R0009. Give this with every command:
 $ pm wake
 wake <time>: 5 lines · in work 2 · through, not pushed 1 · reviews waiting: none
 TAKEOVER                     <day>  a session became the PM in the place of R0001, which was at work; last act <time>. Was it you? If not, tell the user
-MACHINE                                   1: dispatcher proposes ~/.cobaltite/ec2/pool.sh up 32, then the seed: 2 machines of 7 up; 3.5 spent + 3.2 still to come + 2.4 for this one = 9.1 of 45 USD; within the limits
+MACHINE                                   1: dispatcher proposes ~/.cobaltite/ec2/pool.sh up 32: 2 machines of 7 up; 3.5 spent + 3.2 still to come + 2.4 for this one = 9.1 of 45 USD; within the limits
 RETURNED  T0001.1 design     <day>  2 returns, nobody at it; was designer-a
 REPORT    2100-01-01.1 report <day>  yours: pm start 2100-01-01.1, then the text and pm submit
 PAUSED    T0002              <day>  later; waits for T0001 (doing)

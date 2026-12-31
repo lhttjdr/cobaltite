@@ -13,3 +13,4 @@ P10 Hitachi: COMP and COMP-5 are refused by run too; does a row claim them?
 P11 Tests which expect the refusal are turned into runs, not deleted: `programs.rs:721`, `micro_focus.rs:4147, 4165, 4167`, `display_numbers.rs:183`, `hitachi_cases.rs:405, 419`.
 P12 Told in en, zh, ja: `docs/using/hitachi.md:64`, `docs/using/directives.md:591` (it says SEP is not translated), `option-effects.md:1210` (ARITH(EXTEND) stays refused); design: `mf-display-numbers.md:105`, `hitachi-execution.md:254, 427, 429`; rows HIT-057, HIT-181, MDN-062, MDN-073, MDN-079; `not_yet.tsv:146`.
 P13 SIGN LEADING or TRAILING SEPARATE whose sign byte is neither + nor -: run stops; does Java stop too, or show a sign it made up?
+P14 (for the coder) SPZERO with a space as the separate sign: run stops with words of its own (number.rs:539, SpacesWithSpzero), fromZoned with "is not a number": does Java refuse SPZERO before, or does messages.tsv need a line?

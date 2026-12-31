@@ -14,3 +14,4 @@ P11 Java: still its one refusal "CHAIN is not executed yet", and `check_for.rs::
 P12 `[lint]`, suppressions and the list of IDs (`json.md`, `ids`, tests which hold the list): has the new ID its place in each, in en, zh and ja?
 P13 Is `docs/using/calls.md:767` (what is refused at the statement) true after it, and does it say that check tells it before the run?
 P14 (design-reviewer, missed before) A folder with two programs, or two entry points, of one name and a CHAIN to it: no error, as a run may be given only one of them; the warning which CALL has?
+P15 (design-reviewer, round 2, for the coder) `docs/using/json.md`, `run.program.shared-name` (the table of IDs and "What run, compile and java refuse", en, zh, ja) lists CALL, CANCEL, SET ... TO ENTRY and ADDRESS OF PROGRAM: CHAIN belongs there too, also in the comment of `shared_names`.
