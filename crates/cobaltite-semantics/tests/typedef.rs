@@ -613,21 +613,23 @@ fn move_of_a_pointer_by_the_rules_hrlhlhpdfa02() {
     assert_eq!(ids, ["lint.portability.not-all-compilers"]);
 }
 
-/// DAT-977: MOVE of a pointer to one which shares storage with it does what SET does, of which `check` tells nothing (HRLHLHPDFA02 of Enterprise
-/// Developer 2.1). A MOVE of numbers in the same storage is told as before (HRLHLHDPF60RU031).
+/// DAT-977: MOVE of a pointer to one which shares storage with it does what SET does (HRLHLHPDFA02 of Enterprise Developer 2.1), so `check` tells
+/// both of the point URR061 (HRLHLHDPF60RU031), and neither of one pointer on both sides.
 #[test]
 fn move_of_a_pointer_to_its_own_storage_hrlhlhpdfa02() {
     let told = |statement: &str| {
         let source = format!(
             "IDENTIFICATION DIVISION.\nPROGRAM-ID. M.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 PO POINTER.\n01 PX REDEFINES PO POINTER.\n\
-             01 HO PROGRAM-POINTER.\n01 HX REDEFINES HO PROGRAM-POINTER.\n01 N1 PIC 9(4).\n01 N2 REDEFINES N1 PIC 99.\nPROCEDURE DIVISION.\n{statement}\nSTOP RUN.\n"
+             01 HO PROGRAM-POINTER.\n01 HX REDEFINES HO PROGRAM-POINTER.\nPROCEDURE DIVISION.\n{statement}\nSTOP RUN.\n"
         );
         let parser = CobolParser::new(ParserConfig { format: SourceFormat::FREE, ..Default::default() }).unwrap();
         let m = analyze(&parser.parse_string(&source).tree.unwrap(), Options { initialized: true, ..Options::of(Dialect::MicroFocus) });
         m.programs[0].issues.iter().filter(|i| i.id == "check.storage.shared").count()
     };
     for statement in ["SET PX TO PO", "MOVE PO TO PX", "MOVE PX TO PO", "SET HX TO HO", "MOVE HO TO HX"] {
+        assert_eq!(told(statement), 1, "{statement}");
+    }
+    for statement in ["SET PO TO PO", "MOVE PO TO PO", "SET PX TO ADDRESS OF PO", "MOVE ADDRESS OF PO TO PX"] {
         assert_eq!(told(statement), 0, "{statement}");
     }
-    assert_eq!(told("MOVE N1 TO N2"), 1);
 }

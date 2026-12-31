@@ -57,7 +57,7 @@
 | `not supported: opening …, an indexed file, whose SELECT has KEYCHECK and this statement NOKEYCHECK …` | `KEYCHECK` か `NOKEYCHECK` が `SELECT` とファイルを開く文の間にある | [`SELECT` の前で設定する](#プログラムの途中の指令) |
 | `not supported: … with SWITCH-TYPE"2", as … is used with SWITCH-TYPE"1": a program has one kind of switches here …` | 別の値の `SWITCH-TYPE` の前と後ろの両方にスイッチを使う文がある。ここではプログラムのスイッチは一種類 | [そのような最初の文より前か、最後の文より後ろに置く](#プログラムの途中の指令) |
 | `not supported: the option …, which is not before the first line of COBOL code …` | その指令は、何も変えないものでも、`IDENTIFICATION DIVISION` の前に書く必要がある | [行を移すか、削除する](#プログラムの途中の指令) |
-| `not supported: the option …, which is not before a program: its page lets it be in any $SET …` | ここでは `CASE`、`FLAG`、`FLAGAS`、`SAA`、`OOCTRL`、`P64` はプログラム全体で一つの値 | プログラム全体のためのものなら、[プログラムの前で設定する](#プログラムの途中の指令) |
+| `not supported: the option …, which is not before a program: its page lets it be in any $SET …` | ここでは `CASE`、`FLAG`、`FLAGAS`、`SAA`、`OOCTRL`、`P64` はプログラム全体で一つの値。設定を変えない指令は受け入れられ、例えば `CASE` が既定（UNIX でレベル 16 以降、[プログラム名](program-names.md#the-default-on-unix)）のプログラム内の `$SET CASE` | プログラム全体のためのものなら、[プログラムの前で設定する](#プログラムの途中の指令)。UNIX でレベル 16 以降に `CASE` が既定のときは、プログラムの前か外で設定した `NOCASE` が既定より優先される |
 | `not supported: …, a COMP-6 item of 11 digits or more with COMP-6"1" …` | そのような項目の前には空のバイトがあり、表やファイルのレコードで、またはその項目がほかの種類の項目を再定義するときに、それを数えるかを述べるページがない | データがパック 10 進数なら `COMP-6"1"` を外す。そうでなければ項目を集団に入れる：`05 T OCCURS 2.` とその中の `10 A PIC 9(11) COMP-6.` |
 | `not supported: …, with SYNCHRONIZED and MFSYNC"4", as its page has only the boundaries of items of 2, 4 and 8 bytes …` | `SYNC` のある項目が 3 バイトなど別の大きさである | 項目を 2、4、8 バイトにするか、`SYNC` を外す。`NOMFSYNC` はすべての項目に同じ効果がある |
 | `not supported: …, with SYNCHRONIZED and ACUSYNC, … (UDI081 …` | `ACUSYNC` では、8 バイトを超える項目の境界も、`MFSYNC` の値がより小さいときの境界も、その境界の上にない項目を再定義するときの場所も、述べるページがない | [`MFSYNC"8"` を書くか、埋め草を項目として書く](#acusync-での-sync) |
@@ -720,7 +720,7 @@ not supported: opening ORDERS, an indexed file, whose SELECT has IDXFORMAT"0" an
 ```
 
 - **`KEYCHECK` で影響を受けるもの：** 索引ファイルの `SELECT` と `OPEN` の間に `$SET NOKEYCHECK` か `KEYCHECK` があるプログラム。`OPEN` で止まるので、指令を `SELECT` の前に移します。
-- **プログラムの中ではまだ対応していないもの：** `CASE`、`FLAG`、`FLAGAS`、`SAA`、`OOCTRL`、`P64`、スイッチを使う二つの文の間の `SWITCH-TYPE`、および一つのファイルの二つの `READ` 文の間の `RETRYLOCK`。
+- **プログラムの中ではまだ対応していないもの：** `CASE`、`FLAG`、`FLAGAS`、`SAA`、`OOCTRL`、`P64`、スイッチを使う二つの文の間の `SWITCH-TYPE`、および一つのファイルの二つの `READ` 文の間の `RETRYLOCK`。設定を変えない指令は受け入れられ、例えば `CASE` が既定（UNIX でレベル 16 以降、[プログラム名](program-names.md#the-default-on-unix)）のときの `$SET CASE` です。そこでの `$SET NOCASE` は既定を変えるので拒否されます：`NOCASE` はプログラムの前か外（`cobol.dir`、`cobaltite.toml`、`--directives`）で設定してください。
 
 **`REMAINDER` と `SWITCH-TYPE` は、ほかの指令と同じく、その `$SET` から後ろに効きます**（HRCDRHCDIR96、HRCDRHCDIR6V）。どの `DIVIDE` も、ソースでその前にある最後の `REMAINDER` に従います。この二つのどちらかが最初の文より後ろにあるプログラムは拒否されていましたが、今は動きます。別の値の `SWITCH-TYPE` の前と後ろの両方にスイッチを使う文がある場合は、今も拒否します。そのような最初の文より前か、最後の文より後ろに `$SET` を置いてください。1 つのファイルの 2 つの `READ` 文の間の `RETRYLOCK` は拒否されたままです。
 
@@ -1218,6 +1218,8 @@ ibmcomp
 | `platform = "windows"` | 4 バイト |
 | `platform` なし | 4 バイト。大きさが現れるプログラムは拒否 |
 | 指令 `P64`、`NOP64`、`RTNCODE-SIZE`（`DIALECT` が設定するものも含む。`DIALECT"MF"` は `RTNCODE-SIZE"4"` を設定する） | 指令のとおり |
+
+`platform = "unix"` はまた、レベル 16 以降と `MF` だけのときにプログラム名の既定を `CASE` にします（[UNIX での既定](program-names.md#the-default-on-unix)）。
 
 大きさが現れるのは、ポインターや `RETURN-CODE` の `LENGTH OF`、ポインターを含む集団項目の表示・転記・比較・書き出し・受け渡し、ポインターを再定義する項目、`BY VALUE` の 5 から 8 バイト、`CALL` の引数としての `RETURN-CODE`、`RETURN-CODE` と集団項目の間の転記、4 バイトを超える `RETURN-CODE` です。次のプログラムは `not supported: NODE, whose length or contents depend on the size of a pointer, as addresses and RETURN-CODE have 8 bytes with P64, …` というメッセージで拒否されます。
 

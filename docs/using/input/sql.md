@@ -468,7 +468,7 @@ A block of PL/SQL, or `CALL`, which gives back NULL has `{ null = true }` in `se
 - With an indicator the host variable is left as it is and the indicator gets -1, as a value sets it to 0 (G 6-2, 6-9).
 - Without one it is ORA-01405 with SQLSTATE 22002, whatever UNSAFE_NULL is, as the option "has no effect on host variables in an embedded PL/SQL block" (14-30). The host variable is left. As the manual does not tell what the other host variables of the block get then, none is set, and a program which uses one of them before it is given a value ends there.
 
-Pro*COBOL treats a group of two items at level 49 as a VARCHAR only with `VARCHAR=YES`; with the default `VARCHAR=NO` it is a group of two host variables. A VARCHAR of `PIC N` or `PIC G` is refused (G 4-21, 14-31).
+Pro*COBOL treats a group of two items at level 49 as a VARCHAR only with `VARCHAR=YES`; with the default `VARCHAR=NO` it is a group of two host variables. Its text can have `JUSTIFIED` from 12.1 on ([before that](sqlca.md#justified-host-variables)). A VARCHAR of `PIC N` or `PIC G` is refused (G 4-21, 14-31).
 
 `EXPLAIN PLAN`, `AUDIT`, `NOAUDIT`, `ANALYZE` and `COMMENT ON` are parsed. AUDIT, NOAUDIT, ANALYZE and COMMENT are data definition statements, which commit before and after themselves as the other data definition statements do (SQL Language Reference 23, chapter 10).
 

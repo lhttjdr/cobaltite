@@ -107,6 +107,7 @@ cobaltite rules --rules our.toml --dialect MF:VC-2.3-U2-OURS --why run.quote
 - 根拠の種類は値に付きます。ファイルの `[evidence]` は、そのファイル自身の値と、継承しただけの規則がどう分かったかを示します。組み込みのファイルの値は自分の根拠を保ちます。
 - キーは規則（`run.quote`）、節（`storage`）、Micro Focus の指令（`CHECKDIV`）のどれかです。
 - `--json` は同じ内容を [JSON](json.md) で出します。プロジェクトではファイルごとに規則が違いうるので、`--project` とは一緒に使えません。
+- `cobaltite rules` は規則ファイルだけを示し、プラットフォームとレベルによって実行時に加わる既定値は示しません。そのため UNIX でレベル 16 以降と `MF` だけのときも `run.program-names` は `any-case` のままですが、実行では `CASE` を使います（[UNIX での既定](program-names.md#the-default-on-unix)）。
 
 ## 仮定にすぎない規則
 

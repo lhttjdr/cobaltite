@@ -18,7 +18,8 @@
 //! `stops` is such a defect whose run stops, with the words of `--- not yet (<way>)`,
 //! or `open` (`unsettled` in the table: not run here). `run` can have them too, and is `yes` without. `unspecified URR061` is a point of
 //! `docs/unspecified-behaviour.md` which stops the program by default: each way is run so first, and then with the point accepted,
-//! which is what the case has; with several, as `UCA078,UCA067`, the first one stops it by default, and all are accepted then. A line `*>file <name>` starts another file, given to the command after the first.
+//! which is what the case has; with several, as `UCA078,UCA067`, the first one stops it by default, and all are accepted then; `behind 1`
+//! is the number of lines which the program shows before it stops so. `today second` is what a defect shows now in each way. A line `*>file <name>` starts another file, given to the command after the first.
 
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -40,8 +41,9 @@ struct Case {
     /// Both statuses as the row tells them, where that of Windows is another one: `status 7 (Windows: 263)`.
     on_both: Option<String>,
     dialect: String,
-    /// The dialect of the files in `sub`, where that is another one, and their rule file.
+    /// The dialect of the files in `sub`, where that is another one.
     called: Option<String>,
+    /// The rule files of `sub`, or without it those of the program: `GC,GC+MF`.
     rules: Option<String>,
     run: String,
     compiled: String,
@@ -53,6 +55,10 @@ struct Case {
     told: Option<String>,
     /// The codes of points, of which the first one stops the program by default: the case is what it does where all are accepted.
     unspecified: Vec<String>,
+    /// How many lines of `out` are shown before that point stops the program.
+    behind: usize,
+    /// What a program which is `wrong` in each way shows now.
+    today: Option<String>,
 }
 
 fn cases(file: &str) -> Vec<Case> {
@@ -86,6 +92,8 @@ fn cases(file: &str) -> Vec<Case> {
             out: out.trim_end_matches('\n').to_string(),
             told,
             unspecified: facts.iter().position(|f| *f == "unspecified").map_or(Vec::new(), |at| facts[at + 1].split(',').map(str::to_string).collect()),
+            behind: if facts.contains(&"behind") { fact("behind").parse().unwrap() } else { 0 },
+            today: facts.contains(&"today").then(|| fact("today")),
         });
     }
     all
@@ -144,6 +152,9 @@ fn table_and_cases() {
 fn compared(case: &Case, how: &str, mark: &str, o: &Output, accepts: bool) -> Option<String> {
     match (mark, fits(case, how, o, accepts)) {
         ("wrong" | "stops", true) => Some(format!("{how}: right now; write `yes` in the case and change its row in the table")),
+        ("wrong", false) if case.today.as_ref().is_some_and(|t| !o.status.success() || String::from_utf8_lossy(&o.stdout).trim_end() != t) => {
+            Some(format!("{how}, which shows {} by the case: {}", case.today.as_deref().unwrap_or_default(), shown(o)))
+        }
         ("wrong" | "stops", false) | (_, true) => None,
         (_, false) => Some(format!("{how}: {}", shown(o))),
     }
@@ -158,7 +169,8 @@ fn shown(o: &Output) -> String {
 /// `way`: `run`, `compiled` or `java`. `accepts`: with the point accepted which stops it by default.
 fn fits(case: &Case, way: &str, o: &Output, accepts: bool) -> bool {
     if let (Some(code), false) = (case.unspecified.first(), accepts) {
-        return !o.status.success() && o.stdout.is_empty() && String::from_utf8_lossy(&o.stderr).contains(&format!("({code} "));
+        let before: Vec<&str> = case.out.lines().take(case.behind).collect();
+        return !o.status.success() && String::from_utf8_lossy(&o.stdout).lines().eq(before) && String::from_utf8_lossy(&o.stderr).contains(&format!("({code} "));
     }
     let is_status = match case.status {
         Some(status) => o.status.code() == Some(status),
@@ -213,7 +225,7 @@ fn shared_storage_cases() {
     let rows: Vec<String> = cases("shared_storage_cases.txt").iter().map(|c| c.title[..7].to_uppercase()).collect();
     let wrong: Vec<&str> = rows.iter().map(String::as_str).filter(|r| !named.contains(r)).chain(named.iter().copied().filter(|n| !rows.iter().any(|r| r == n))).collect();
     assert!(wrong.is_empty(), "only in the cases or only in the table: {wrong:?}");
-    all_ways("shared_storage_cases.txt", 50);
+    all_ways("shared_storage_cases.txt", 400);
 }
 
 /// [IBM, MF] More programs on the address of an item which a parameter redefines (Enterprise COBOL 6.4 Language Reference, pp. 261,
@@ -298,6 +310,30 @@ fn contained_cases() {
     all_ways("contained_cases.txt", 90);
 }
 
+/// What Java tells of a receiver of SET is what it tells where that is the only one: the number which holds the sender has more room than the
+/// item, and is none of the program (SHS-229; HRLHLHPDFC03).
+#[test]
+fn notes_of_a_set_are_those_of_what_it_sends_hrlhlhpdfc03() {
+    let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("notes-of-set-{}", std::process::id()));
+    fs::create_dir_all(&work).unwrap();
+    for (sent, is_told) in [("USAGE INDEX", false), ("PIC 9(20)", true)] {
+        for (receivers, names) in [("IA IB", vec!["IA", "IB"]), ("IA", vec!["IA"])] {
+            let source = format!(
+                "IDENTIFICATION DIVISION.\nPROGRAM-ID. M.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 T. 05 E PIC X OCCURS 9 INDEXED BY IA IB.\n01 NT. 05 N {sent} OCCURS 5.\n\
+                 PROCEDURE DIVISION.\nSET IA TO 1\nSET {receivers} TO N(IA)\nGOBACK.\n"
+            );
+            fs::write(work.join("m.cbl"), source).unwrap();
+            let o = Command::new(env!("CARGO_BIN_EXE_cobaltite")).args(["java", "--dialect", "MF", "--format", "FREE", "m.cbl", "-o", "j"]).current_dir(&work).output().unwrap();
+            let told = String::from_utf8_lossy(&o.stderr);
+            assert!(o.status.success(), "{}", shown(&o));
+            for name in names {
+                assert_eq!(told.contains(&format!("{name} can lose the first digits")), is_told, "{sent}, {receivers}: {told}");
+            }
+        }
+    }
+    fs::remove_dir_all(&work).unwrap();
+}
+
 /// Each case of a file, of which there are more than `least`, in each way.
 fn all_ways(file: &str, least: usize) {
     let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("{}-{}", file.trim_end_matches(".txt"), std::process::id()));
@@ -334,6 +370,10 @@ fn all_ways(file: &str, least: usize) {
         // A release, as MF:SX-2.2, whose storage pages were not read runs only with storage rules given.
         if case.called.is_none() && (case.dialect == "MF" || case.dialect.starts_with("MF:")) {
             c.arg("--rules").arg(&rules);
+        }
+        // Those of `sub` are in the project file.
+        if let Some(rules) = case.rules.as_ref().filter(|_| case.called.is_none()) {
+            c.arg("--rules").arg(rules);
         }
         for code in case.unspecified.iter().filter(|_| accepts) {
             c.args(["--unspecified", &format!("{code}=unguaranteed")]);

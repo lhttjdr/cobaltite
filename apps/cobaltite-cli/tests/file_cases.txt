@@ -34998,6 +34998,1142 @@ end program X.
 00
 --- told UFI052
 --- file f.dat \nAA  \nBB  \nCC  \n
+=== FILES-1460a two spaces at the end of the literal are not in the name of the file (hul1742952286914, BKFHFHEXFHS007, compatibility-guide-12)
+--- status 0 dialect MF run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "o.dat  " organization sequential.
+select g assign to "o.dat" organization sequential.
+data division.
+file section.
+fd f.
+01 r pic x(4).
+fd g.
+01 q pic x(4).
+procedure division.
+open output f move 'ABCD' to r write r close f
+open input g read g end-read display q close g
+goback.
+--- out
+ABCD
+--- file o.dat ABCD
+--- missing o.dat\x20\x20
+=== FILES-1460b two spaces at the end of the literal are not in the name of the file (as run)
+--- status 0 dialect IBM run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "o.dat  " organization sequential.
+select g assign to "o.dat" organization sequential.
+data division.
+file section.
+fd f.
+01 r pic x(4).
+fd g.
+01 q pic x(4).
+procedure division.
+open output f move 'ABCD' to r write r close f
+open input g read g end-read display q close g
+goback.
+--- out
+ABCD
+--- file o.dat ABCD
+--- missing o.dat\x20\x20
+=== FILES-1460c two spaces at the end of the literal are not in the name of the file (as run)
+--- status 0 dialect ISO:1985 run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "o.dat  " organization sequential.
+select g assign to "o.dat" organization sequential.
+data division.
+file section.
+fd f.
+01 r pic x(4).
+fd g.
+01 q pic x(4).
+procedure division.
+open output f move 'ABCD' to r write r close f
+open input g read g end-read display q close g
+goback.
+--- out
+ABCD
+--- file o.dat ABCD
+--- missing o.dat\x20\x20
+=== FILES-1460d two spaces at the end of the literal are not in the name of the file (cobc 3.2)
+--- status 0 dialect GC run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "o.dat  " organization sequential.
+select g assign to "o.dat" organization sequential.
+data division.
+file section.
+fd f.
+01 r pic x(4).
+fd g.
+01 q pic x(4).
+procedure division.
+open output f move 'ABCD' to r write r close f
+open input g read g end-read display q close g
+goback.
+--- out
+ABCD
+--- file o.dat ABCD
+--- missing o.dat\x20\x20
+=== FILES-1461a x"00" at the end of the literal is not in the name: z"o0.dat" (hul1742952286914, BKFHFHEXFHS007, compatibility-guide-12)
+--- status 0 dialect MF run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to z"o0.dat" organization sequential.
+data division.
+file section.
+fd f.
+01 r pic x(4).
+procedure division.
+open output f move 'ABCD' to r write r close f
+goback.
+--- out
+--- file o0.dat ABCD
+=== FILES-1461b x"00" at the end of the literal is not in the name: x"6F312E646174200020" (hul1742952286914, BKFHFHEXFHS007, compatibility-guide-12)
+--- status 0 dialect MF run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to x"6F312E646174200020" organization sequential.
+data division.
+file section.
+fd f.
+01 r pic x(4).
+procedure division.
+open output f move 'ABCD' to r write r close f
+goback.
+--- out
+--- file o1.dat ABCD
+=== FILES-1461c x"00" at the end of the literal is not in the name: "o2.dat" & x"00" (hul1742952286914, BKFHFHEXFHS007, compatibility-guide-12)
+--- status 0 dialect MF run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "o2.dat" & x"00" organization sequential.
+data division.
+file section.
+fd f.
+01 r pic x(4).
+procedure division.
+open output f move 'ABCD' to r write r close f
+goback.
+--- out
+--- file o2.dat ABCD
+=== FILES-1462a "stdout " is the standard output (prdevc, hul1742952286914, BKFHFHEXFHS007, compatibility-guide-12)
+--- status 0 dialect MF run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "stdout " organization sequential.
+data division.
+file section.
+fd f.
+01 r pic x(4).
+procedure division.
+open output f move 'ABCD' to r write r close f
+goback.
+--- out
+ABCD
+--- missing stdout
+--- missing stdout\x20
+--- missing :CO:
+--- missing :CO:\x20
+=== FILES-1462b z"stdout" is the standard output (prdevc, hul1742952286914, BKFHFHEXFHS007, compatibility-guide-12)
+--- status 0 dialect MF run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to z"stdout" organization sequential.
+data division.
+file section.
+fd f.
+01 r pic x(4).
+procedure division.
+open output f move 'ABCD' to r write r close f
+goback.
+--- out
+ABCD
+--- missing stdout
+--- missing stdout\x20
+--- missing :CO:
+--- missing :CO:\x20
+=== FILES-1462c ":CO: " is the standard output (prdevc, hul1742952286914, BKFHFHEXFHS007, compatibility-guide-12)
+--- status 0 dialect MF run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to ":CO: " organization sequential.
+data division.
+file section.
+fd f.
+01 r pic x(4).
+procedure division.
+open output f move 'ABCD' to r write r close f
+goback.
+--- out
+ABCD
+--- missing stdout
+--- missing stdout\x20
+--- missing :CO:
+--- missing :CO:\x20
+=== FILES-1463a the variable dd_myf names the file of "myf " (BKFHFHNAMES005, cobc 3.2)
+--- status 0 dialect MF run yes compiled yes java yes
+--- env dd_myf mapped.dat
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "myf " organization sequential.
+data division.
+file section.
+fd f.
+01 r pic x(4).
+procedure division.
+open output f move 'ABCD' to r write r close f
+goback.
+--- out
+--- file mapped.dat ABCD
+--- missing myf
+--- missing myf\x20
+=== FILES-1463b the variable DD_myf names the file of "myf " (BKFHFHNAMES005, cobc 3.2)
+--- status 0 dialect MF run yes compiled yes java yes
+--- env DD_myf mapped.dat
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "myf " organization sequential.
+data division.
+file section.
+fd f.
+01 r pic x(4).
+procedure division.
+open output f move 'ABCD' to r write r close f
+goback.
+--- out
+--- file mapped.dat ABCD
+--- missing myf
+--- missing myf\x20
+=== FILES-1463c the variable DD_myf names the file of "myf " (BKFHFHNAMES005, cobc 3.2)
+--- status 0 dialect GC run yes compiled yes java yes
+--- env DD_myf mapped.dat
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "myf " organization sequential.
+data division.
+file section.
+fd f.
+01 r pic x(4).
+procedure division.
+open output f move 'ABCD' to r write r close f
+goback.
+--- out
+--- file mapped.dat ABCD
+--- missing myf
+--- missing myf\x20
+=== FILES-1463d the variable DD_MYF names the file of "MYF " (BKFHFHNAMES005, cobc 3.2)
+--- status 0 dialect IBM run yes compiled yes java yes
+--- env DD_MYF mapped.dat
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "MYF " organization sequential.
+data division.
+file section.
+fd f.
+01 r pic x(4).
+procedure division.
+open output f move 'ABCD' to r write r close f
+goback.
+--- out
+--- file mapped.dat ABCD
+--- missing MYF
+--- missing MYF\x20
+=== FILES-1464 quotation marks and a space in the literal (BKFHFHNAMES005)
+--- status 0 dialect MF run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to '"o.dat" ' organization sequential.
+data division.
+file section.
+fd f.
+01 r pic x(4).
+procedure division.
+open output f move 'ABCD' to r write r close f
+goback.
+--- out
+--- file o.dat ABCD
+=== FILES-1465a a name of only spaces: OPEN OUTPUT with FILE STATUS (no page tells it)
+--- status 3 dialect MF run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "  " organization sequential file status s.
+data division.
+file section.
+fd f.
+01 r pic x(4).
+working-storage section.
+01 s pic xx.
+procedure division.
+open output f display s write r display s close f display s
+goback.
+--- out
+--- told not supported: opening F, as its name is only spaces, and it is not known what the compiler does then
+--- missing \x20\x20
+=== FILES-1465b a name of only spaces: OPEN INPUT with FILE STATUS (no page tells it)
+--- status 3 dialect MF run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "  " organization sequential file status s.
+data division.
+file section.
+fd f.
+01 r pic x(4).
+working-storage section.
+01 s pic xx.
+procedure division.
+open input f display s close f display s
+goback.
+--- out
+--- told not supported: opening F, as its name is only spaces, and it is not known what the compiler does then
+--- missing \x20\x20
+=== FILES-1465c a name of only spaces: OPEN OUTPUT without FILE STATUS (no page tells it)
+--- status 3 dialect MF run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "  " organization sequential.
+data division.
+file section.
+fd f.
+01 r pic x(4).
+procedure division.
+open output f move 'ABCD' to r write r close f
+goback.
+--- out
+--- told not supported: opening F, as its name is only spaces, and it is not known what the compiler does then
+--- missing \x20\x20
+=== FILES-1465d a name of only spaces: OPEN OUTPUT with FILE STATUS (no page tells it)
+--- status 3 dialect IBM run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "  " organization sequential file status s.
+data division.
+file section.
+fd f.
+01 r pic x(4).
+working-storage section.
+01 s pic xx.
+procedure division.
+open output f display s write r display s close f display s
+goback.
+--- out
+--- told not supported: opening F, as its name is only spaces, and it is not known what the compiler does then
+--- missing \x20\x20
+=== FILES-1465e a name of only spaces: OPEN INPUT with FILE STATUS (no page tells it)
+--- status 3 dialect IBM run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "  " organization sequential file status s.
+data division.
+file section.
+fd f.
+01 r pic x(4).
+working-storage section.
+01 s pic xx.
+procedure division.
+open input f display s close f display s
+goback.
+--- out
+--- told not supported: opening F, as its name is only spaces, and it is not known what the compiler does then
+--- missing \x20\x20
+=== FILES-1465f a name of only spaces: OPEN OUTPUT without FILE STATUS (no page tells it)
+--- status 3 dialect IBM run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "  " organization sequential.
+data division.
+file section.
+fd f.
+01 r pic x(4).
+procedure division.
+open output f move 'ABCD' to r write r close f
+goback.
+--- out
+--- told not supported: opening F, as its name is only spaces, and it is not known what the compiler does then
+--- missing \x20\x20
+=== FILES-1465g a name of only spaces: OPEN OUTPUT with FILE STATUS (no page tells it)
+--- status 3 dialect ISO:1985 run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "  " organization sequential file status s.
+data division.
+file section.
+fd f.
+01 r pic x(4).
+working-storage section.
+01 s pic xx.
+procedure division.
+open output f display s write r display s close f display s
+goback.
+--- out
+--- told not supported: opening F, as its name is only spaces, and it is not known what the compiler does then
+--- missing \x20\x20
+=== FILES-1465h a name of only spaces: OPEN INPUT with FILE STATUS (no page tells it)
+--- status 3 dialect ISO:1985 run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "  " organization sequential file status s.
+data division.
+file section.
+fd f.
+01 r pic x(4).
+working-storage section.
+01 s pic xx.
+procedure division.
+open input f display s close f display s
+goback.
+--- out
+--- told not supported: opening F, as its name is only spaces, and it is not known what the compiler does then
+--- missing \x20\x20
+=== FILES-1465i a name of only spaces: OPEN OUTPUT without FILE STATUS (no page tells it)
+--- status 3 dialect ISO:1985 run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "  " organization sequential.
+data division.
+file section.
+fd f.
+01 r pic x(4).
+procedure division.
+open output f move 'ABCD' to r write r close f
+goback.
+--- out
+--- told not supported: opening F, as its name is only spaces, and it is not known what the compiler does then
+--- missing \x20\x20
+=== FILES-1467a a name of only spaces: DELETE FILE (no page tells it)
+--- status 3 dialect MF run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "  " organization sequential.
+data division.
+file section.
+fd f.
+01 r pic x(4).
+procedure division.
+delete file f display 'after'
+goback.
+--- out
+--- told not supported: deleting F, as its name is only spaces, and it is not known what the compiler does then
+--- missing \x20\x20
+=== FILES-1467b a name of only spaces and x"00": OPEN OUTPUT (no page tells it)
+--- status 3 dialect MF run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to z"  " organization sequential.
+data division.
+file section.
+fd f.
+01 r pic x(4).
+procedure division.
+open output f move 'ABCD' to r write r close f
+goback.
+--- out
+--- told not supported: opening F, as its name is only spaces, and it is not known what the compiler does then
+--- missing \x20\x20
+=== FILES-1470a a name of only spaces: OPEN OUTPUT, WRITE and CLOSE (cobc 3.2)
+--- status 0 dialect GC run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "  " organization sequential file status s.
+data division.
+file section.
+fd f.
+01 r pic x(4).
+working-storage section.
+01 s pic xx.
+procedure division.
+open output f display s write r display s close f display s
+goback.
+--- out
+31
+48
+42
+--- missing \x20\x20
+=== FILES-1470b a name of only spaces: OPEN INPUT and CLOSE (cobc 3.2)
+--- status 0 dialect GC run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "  " organization sequential file status s.
+data division.
+file section.
+fd f.
+01 r pic x(4).
+working-storage section.
+01 s pic xx.
+procedure division.
+open input f display s close f display s
+goback.
+--- out
+31
+42
+--- missing \x20\x20
+=== FILES-1470c a name of only spaces: OPEN OUTPUT without FILE STATUS (cobc 3.2)
+--- status 3 dialect GC run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "  " organization sequential.
+data division.
+file section.
+fd f.
+01 r pic x(4).
+procedure division.
+open output f move 'ABCD' to r write r close f
+goback.
+--- out
+--- told opening F () failed with the status 31
+--- missing \x20\x20
+=== FILES-1472a a space before the name stays (BKFHFHNAMES005)
+--- status 0 dialect MF run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to " o.dat " organization sequential.
+data division.
+file section.
+fd f.
+01 r pic x(4).
+procedure division.
+open output f move 'ABCD' to r write r close f
+goback.
+--- out
+--- file \x20o.dat ABCD
+--- missing \x20o.dat\x20
+--- missing o.dat
+=== FILES-1472b a space in the name stays (BKFHFHNAMES005)
+--- status 0 dialect MF run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "a b " organization sequential.
+data division.
+file section.
+fd f.
+01 r pic x(4).
+procedure division.
+open output f move 'ABCD' to r write r close f
+goback.
+--- out
+--- file a\x20b ABCD
+--- missing a\x20b\x20
+--- missing a
+=== FILES-1472c a space in the name stays (cobc 3.2)
+--- status 0 dialect GC run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "a b " organization sequential.
+data division.
+file section.
+fd f.
+01 r pic x(4).
+procedure division.
+open output f move 'ABCD' to r write r close f
+goback.
+--- out
+--- file a\x20b ABCD
+--- missing a\x20b\x20
+--- missing a
+=== FILES-1473 VALUE OF FILE-ID with a space at the end of the literal (HRLHLHPDF40S)
+--- status 0 dialect MF run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "x.dat" organization sequential.
+data division.
+file section.
+fd f value of file-id "o.dat ".
+01 r pic x(4).
+procedure division.
+open output f move 'ABCD' to r write r close f
+goback.
+--- out
+--- file o.dat ABCD
+--- missing o.dat\x20
+--- missing x.dat
+=== FILES-1474a a space at the end of the literal: disk "o.dat " (HRLHLHPDF209)
+--- status 0 dialect MF run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to disk "o.dat " organization sequential.
+data division.
+file section.
+fd f.
+01 r pic x(4).
+procedure division.
+open output f move 'ABCD' to r write r close f
+goback.
+--- out
+--- file o.dat ABCD
+--- missing o.dat\x20
+=== FILES-1474b a space at the end of the literal: printer "o.dat " (HRLHLHPDF209)
+--- status 0 dialect MF run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to printer "o.dat " organization sequential.
+data division.
+file section.
+fd f.
+01 r pic x(4).
+procedure division.
+open output f move 'ABCD' to r write r close f
+goback.
+--- out
+--- file o.dat \r\nABCD\r
+--- missing o.dat\x20
+=== FILES-1474c a space at the end of the literal: line advancing file "o.dat " (HRLHLHPDF209)
+--- status 0 dialect MF run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to line advancing file "o.dat " organization sequential.
+data division.
+file section.
+fd f.
+01 r pic x(4).
+procedure division.
+open output f move 'ABCD' to r write r close f
+goback.
+--- out
+--- file o.dat \r\nABCD\r
+--- missing o.dat\x20
+=== FILES-1474d a space at the end of the literal: "o.dat " organization line sequential (HRLHLHPDF209)
+--- status 0 dialect MF run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "o.dat " organization line sequential.
+data division.
+file section.
+fd f.
+01 r pic x(4).
+procedure division.
+open output f move 'ABCD' to r write r close f
+goback.
+--- out
+--- file o.dat ABCD\n
+--- missing o.dat\x20
+=== FILES-1475a an indexed file with a space at the end of the literal (hul1742952286914, BKFHFHEXFHS007, compatibility-guide-12)
+--- status 0 dialect MF run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "o.dat " organization indexed record key r.
+select g assign to "o.dat" organization indexed record key q.
+data division.
+file section.
+fd f.
+01 r pic x(4).
+fd g.
+01 q pic x(4).
+procedure division.
+open output f move 'ABCD' to r write r close f
+open input g read g end-read display q close g
+goback.
+--- out
+ABCD
+--- missing o.dat\x20
+=== FILES-1475b a relative file with a space at the end of the literal (hul1742952286914, BKFHFHEXFHS007, compatibility-guide-12)
+--- status 0 dialect MF run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "o.dat " organization relative.
+data division.
+file section.
+fd f.
+01 r pic x(4).
+procedure division.
+open output f move 'ABCD' to r write r close f
+goback.
+--- out
+--- file o.dat \x04\0\0\0\0\0\0\0ABCD
+--- missing o.dat\x20
+=== FILES-1475c an EXTERNAL file with a space at the end of the literal (hul1742952286914, BKFHFHEXFHS007, compatibility-guide-12)
+--- status 0 dialect MF run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "o.dat " organization sequential.
+data division.
+file section.
+fd f external.
+01 r pic x(4).
+procedure division.
+open output f move 'ABCD' to r write r close f
+goback.
+--- out
+--- file o.dat ABCD
+--- missing o.dat\x20
+=== FILES-1477 DELETE FILE with a space at the end of the literal (hul1742952286914, BKFHFHEXFHS007, compatibility-guide-12)
+--- status 0 dialect MF run yes compiled yes java yes
+--- in o.dat ABCD
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "o.dat " organization sequential file status s.
+data division.
+file section.
+fd f.
+01 r pic x(4).
+working-storage section.
+01 s pic xx.
+procedure division.
+delete file f display s
+goback.
+--- out
+00
+--- missing o.dat
+=== FILES-1478 SORT USING and GIVING with a space at the end of the literals (hul1742952286914, BKFHFHEXFHS007, compatibility-guide-12)
+--- status 0 dialect MF run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "o.dat " organization sequential.
+select g assign to "g.dat " organization sequential.
+select sf assign to "s.tmp ".
+data division.
+file section.
+fd f.
+01 r pic x(4).
+fd g.
+01 q pic x(4).
+sd sf.
+01 sr pic x(4).
+procedure division.
+open output f move 'DDDD' to r write r move 'AAAA' to r write r close f
+sort sf ascending key sr using f giving g
+goback.
+--- out
+--- file o.dat DDDDAAAA
+--- file g.dat AAAADDDD
+--- missing o.dat\x20
+--- missing g.dat\x20
+=== FILES-1479 CBL_CHECK_FILE_EXIST finds the file by the same literal (HRCLRHCALL0A)
+--- status 0 dialect MF run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "o.dat " organization sequential.
+data division.
+file section.
+fd f.
+01 r pic x(4).
+working-storage section.
+01 d pic x(64).
+01 rc pic 9(4) comp-5.
+procedure division.
+open output f move 'ABCD' to r write r close f
+call 'CBL_CHECK_FILE_EXIST' using 'o.dat ' d returning rc
+display rc
+goback.
+--- out
+00000
+--- file o.dat ABCD
+=== FILES-1480a the message has the name without the space at its end (as run)
+--- status 3 dialect MF run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "no.dat " organization sequential.
+data division.
+file section.
+fd f.
+01 r pic x(4).
+procedure division.
+open input f display 'after'
+goback.
+--- out
+--- told opening F (no.dat) failed with the status 35
+=== FILES-1480b the message has the name without the space at its end (as run)
+--- status 3 dialect IBM run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "no.dat " organization sequential.
+data division.
+file section.
+fd f.
+01 r pic x(4).
+procedure division.
+open input f display 'after'
+goback.
+--- out
+--- told opening F (no.dat) failed with the status 35
+=== FILES-1480c the message has the name without the space at its end (as run)
+--- status 3 dialect ISO:1985 run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "no.dat " organization sequential.
+data division.
+file section.
+fd f.
+01 r pic x(4).
+procedure division.
+open input f display 'after'
+goback.
+--- out
+--- told opening F (no.dat) failed with the status 35
+=== FILES-1480d the message has the name without the space at its end (as run)
+--- status 3 dialect GC run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "no.dat " organization sequential.
+data division.
+file section.
+fd f.
+01 r pic x(4).
+procedure division.
+open input f display 'after'
+goback.
+--- out
+--- told opening F (no.dat) failed with the status 35
+=== FILES-1484a a literal beyond ASCII with a space at its end (HRLHLHPDF209)
+--- status 0 dialect MF run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "日本.dat " organization sequential.
+data division.
+file section.
+fd f.
+01 r pic x(4).
+procedure division.
+open output f move 'ABCD' to r write r close f
+goback.
+--- out
+--- file 日本.dat ABCD
+--- missing 日本.dat\x20
+=== FILES-1484b DISK FROM an item of spaces: the name after SELECT (HRLHLHPDF209)
+--- status 0 dialect MF run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to disk from n organization sequential.
+data division.
+file section.
+fd f.
+01 r pic x(4).
+working-storage section.
+01 n pic x(8) value spaces.
+procedure division.
+open output f move 'ABCD' to r write r close f
+goback.
+--- out
+--- file f ABCD
+=== FILES-1486 an EXTERNAL file, with a space at the end of the literal in one of its two programs (HRLHLHPDF409)
+--- status 0 dialect MF run stops compiled stops java no
+--- not yet not supported: what it is assigned to is not the same for the EXTERNAL file F
+--- not yet (java) not supported in Java: the EXTERNAL file F, as its description is not the same
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "o.dat " organization sequential.
+data division.
+file section.
+fd f external.
+01 r pic x(4).
+procedure division.
+open output f move 'ABCD' to r write r call 'S1' close f
+goback.
+end program M.
+identification division.
+program-id. S1.
+environment division.
+input-output section.
+file-control.
+select f assign to "o.dat" organization sequential.
+data division.
+file section.
+fd f external.
+01 r pic x(4).
+procedure division.
+move 'EFGH' to r write r
+goback.
+end program S1.
+--- out
+--- file o.dat ABCDEFGH
+=== FILES-1488a the name ends at the space at the end of the literal (3021-3-602-50, pp. 124 and 129)
+--- status 0 dialect HITACHI64 run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "o.dat " organization sequential.
+data division.
+file section.
+fd f.
+01 r pic x(4).
+procedure division.
+open output f move 'ABCD' to r write r close f
+goback.
+--- out
+--- file o.dat ABCD
+--- missing o.dat\x20
+=== FILES-1488b the name ends at the first space of the literal (3021-3-602-50, pp. 124 and 129)
+--- status 0 dialect HITACHI64 run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "a b" organization sequential.
+data division.
+file section.
+fd f.
+01 r pic x(4).
+procedure division.
+open output f move 'ABCD' to r write r close f
+goback.
+--- out
+--- file a ABCD
+--- missing a\x20b
+=== FILES-1488c a space before the name leaves it empty (3021-3-602-50, pp. 124 and 129)
+--- status 3 dialect HITACHI64 run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to " e.dat" organization sequential.
+data division.
+file section.
+fd f.
+01 r pic x(4).
+procedure division.
+open output f move 'ABCD' to r write r close f
+goback.
+--- out
+--- told not supported: opening F, as its name is empty: it ends at the first space or X'00' (3021-3-602-50, p. 124)
+--- missing e.dat
+--- missing \x20e.dat
+=== FILES-1489a "LPT1 " is a file on UNIX, printed as a list device (prdevc 15.2.3, HRLHLHPDFC0E)
+--- status 0 dialect MF run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "LPT1 " organization sequential.
+data division.
+file section.
+fd f.
+01 r pic x(4).
+procedure division.
+open output f move 'ABCD' to r write r after advancing 1 line write r close f
+goback.
+--- out
+--- file LPT1 \nABCD\nABCD\n
+--- missing LPT1\x20
+=== FILES-1489b "LPT1" is a file on UNIX, printed as a list device (prdevc 15.2.3, HRLHLHPDFC0E)
+--- status 0 dialect MF run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "LPT1" organization sequential.
+data division.
+file section.
+fd f.
+01 r pic x(4).
+procedure division.
+open output f move 'ABCD' to r write r after advancing 1 line write r close f
+goback.
+--- out
+--- file LPT1 \nABCD\nABCD\n
+--- missing LPT1\x20
 === FILES-1530 own-connectors: files of objects: two objects with a file each, open at once (opclap of Server Express 4.0 SP2)
 --- status 0 dialect MF run yes compiled yes java yes
 --- source

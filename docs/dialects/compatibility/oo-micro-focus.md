@@ -1060,7 +1060,7 @@ Also executed:
 - `getReceiver` (clcalb04), `getParameter` (clentr07);
 - `equal`, by the receiver and the message, which have no case, or by the entry-point (clcalb02, clentr04);
 - `active`, whether the method for the receiver or the program is executing (clentr01);
-- with `CASE` and a `PROGRAM-ID` without quotation marks, `active` and `finalize` of an entryCallback are refused with `UCA082` where the answer depends on the letters of the name, see [small letters with CASE](../../using/program-names.md#small-letters-with-case);
+- with `CASE` (also the default on UNIX from level 16 and with `MF` alone), `active` and `finalize` of an entryCallback ask by the name as it is written: `active` of `sub` is true for `"sub"`, false for `"SUB"`, see [small letters with CASE](../../using/program-names.md#small-letters-with-case);
 - `finalize` (clcalb03, clentr05).
 
 The methods for dependents are those of Dependent, as for the collections.

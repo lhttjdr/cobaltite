@@ -219,11 +219,12 @@ pub fn table_cases(root: &Path, folder: &Path) -> Vec<TableCase> {
 }
 
 /// The rules with which the own test of a case runs it: `call_cases.rs` has addresses of 4 bytes, `file_cases.rs` and `table_cases.rs` say what
-/// RM/COBOL leaves to a user, and `arithmetic_cases.rs` and `data_cases.rs` give none.
+/// RM/COBOL leaves to a user, `file_cases.rs` what Hitachi does, and `arithmetic_cases.rs` and `data_cases.rs` give none.
 fn rules_of(file: &str, dialect: &str) -> Option<&'static str> {
     match (file.rsplit('/').next().unwrap(), dialect) {
         ("call_cases.txt" | "linkage_part_cases.txt" | "address_cases.txt" | "contained_cases.txt" | "name_letters_cases.txt" | "own_part_cases.txt" | "shared_storage_cases.txt", "MF") => Some(ways::ADDRESS_4),
         ("file_cases.txt" | "table_cases.txt", "RM") => Some(ways::FILES_OF_RM),
+        ("file_cases.txt", "HITACHI64") => Some(ways::FILES_OF_HITACHI),
         ("arithmetic_cases.txt" | "data_cases.txt", "MF") => Some(ways::NO_RULES),
         _ => None,
     }

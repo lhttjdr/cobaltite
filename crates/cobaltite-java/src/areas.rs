@@ -820,7 +820,7 @@ impl Translator<'_> {
     /// The field for an area.
     fn declare_area(&mut self, id: usize, indent: &str, access: &str) -> Result<String> {
         let area = &self.fields.areas.all[id];
-        let (first, size, name, area_members) = (area.first, area.size, area.name.clone(), area.members.clone());
+        let (first, size, name) = (area.first, area.size, area.name.clone());
         if let Some(e) = self.external_of(first) {
             let key = cobaltite_ir::externals::key(self.world.all.iter().map(|a| a.1), self.ir, e);
             let (shorter, program) = (self.ir.rules.externals_can_be_shorter, crate::encoded::quoted_text(&self.ir.name));
@@ -835,25 +835,6 @@ impl Translator<'_> {
         }
         let places = self.places_of(first, self.fields.base_of(record));
         let end = self.program.items[first].layout.map_or(0, |l| (l.size * l.occurrences) as usize);
-        // Where data without a VALUE has one byte (`run.data-without-value`), what is behind the first description of a record of
-        // data has that byte: HRCDRHCDIR2L fills "each undefined byte" with the character given (spaces, or the byte of
-        // DEFAULTBYTE; 64 is named for the space of EBCDIC). That is so for Micro Focus, RM/COBOL and GnuCOBOL with GC+MF,
-        // GC+ACU or GC+RM; for IBM it is X"00", as the storage has. The storage of `run` and compiled programs has X"00" there,
-        // not yet corrected (SHS-150), so Java follows the page. Not in the record area of a file, which has the byte in all of
-        // it, nor where a subscript can reach (`find_reaching`). The bytes which a VALUE puts there stay (GC+MF, GC+RM).
-        let record_of_data = self.program.items[first].parent.is_none() && self.program.items[first].file.is_none();
-        let is_reached = area_members.iter().any(|m| self.fields.areas.reaching.contains(m));
-        let default_byte = self.ir.rules.first_value.byte(|b| b);
-        let keeps_default = record_of_data && !is_reached && default_byte.is_some();
-        let valued: Vec<std::ops::Range<usize>> = if keeps_default {
-            let first_root = first_of(self.program, record);
-            (0..self.program.items.len())
-                .filter(|&i| self.program.items[i].value.is_some() && first_of(self.program, self.fields.chain(self.program, i)[0]) == first_root)
-                .map(|i| self.all_occurrences(i, 0))
-                .collect()
-        } else {
-            Vec::new()
-        };
         let mut all = Vec::new();
         for (start, _) in &places {
             let mut bytes = vec![b' '; size];
@@ -869,13 +850,6 @@ impl Translator<'_> {
                     return error(&self.program.items[first].node, text);
                 };
                 bytes[end..].copy_from_slice(there);
-                if let Some(byte) = default_byte.filter(|_| keeps_default) {
-                    for (at, b) in bytes.iter_mut().enumerate().skip(end) {
-                        if !valued.iter().any(|r| r.contains(&at)) {
-                            *b = byte;
-                        }
-                    }
-                }
             }
             all.push(characters(&bytes));
         }

@@ -613,6 +613,16 @@ END PROGRAM MAIN.
 
 Give all arguments, or use two statements. An item which was given for another parameter runs.
 
+**What another function beside it keeps counts as an operand too.** After `PUREF (X K)`, `IF PUREF (X) = 1 OR CHANGE (K)` and `EVALUATE PUREF (X) WHEN CHANGE (K)` are refused before the run: `not supported yet: the function CHANGE can change K, which PUREF keeps from a reference before with STICKY-LINKAGE"2"; MOVE its result to an item in a statement before, and use the item`.
+
+**Not told yet: where an argument is left out, some statements run and give a value which depends on an order that no page tells.** After a reference which gave `K`:
+
+- `K + VIAB (X)`, where `VIAB` refers to another function without the argument, and that one changes `K`; the same through a program which the function calls;
+- `IF PUREF (X) = 1 OR PUREF (Y K2)` and `EVALUATE PUREF (X) WHEN PUREF (Y K2)`: the first `PUREF` can have `K` or `K2`;
+- a `PUREF (X)` behind an `EVALUATE` with `PUREF (Y K2)` in a `WHEN` which may not be reached.
+
+Give the argument in each reference, also inside the functions and the programs which they call. The statement then runs with that argument, or is refused with a message above.
+
 ## Conditions and `EVALUATE`
 
 A condition is evaluated from left to right and stops once its value is known, so a function after a part which decides is not activated. A function in an `IF`, `PERFORM UNTIL`, `SEARCH WHEN` or `EVALUATE` condition is activated where it stands; a `WHEN` behind one which matched is not evaluated.

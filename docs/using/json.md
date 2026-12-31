@@ -110,6 +110,7 @@ not by the text.
 | `check.syntax.unparsable` | the file could not be parsed |
 | `check.syntax.copybook-part` | a copybook which cannot be read alone, as it is a part of an entry or a statement, or has a mistake |
 | `check.syntax.skipped` | a clause which the grammar does not know, and skips |
+| `check.syntax.not-understood` | text of a data entry which the grammar does not know, and skips |
 | `check.preprocessing.problem` | a problem of the preprocessor, such as a missing copybook, or `COPY`, `REPLACE` and `EXEC SQL INCLUDE` statements which were not read |
 | `check.encoding.bytes` | bytes of a source, copybook or member which are no character of its encoding |
 | `check.source.lone-cr` | a CR which ends no line, with text after it on its line |
@@ -238,7 +239,7 @@ not by the text.
 | `check.cics.commarea-size` | a COMMAREA of another length than DFHCOMMAREA |
 | `check.sql.sqlca-not-filled` | the SQLCA moved as a whole or passed on, in which fields are not filled or can be not known ([SQL](input/sql.md#the-sqlca-as-a-whole)) |
 | `check.unsupported.feature` | what Cobaltite does not support, or the rules do not tell |
-| `run.program.letters` | a CALL, CANCEL, SET ... TO ENTRY or ADDRESS OF PROGRAM which finds a program only by one reading of a name without quotation marks, with CASE |
+| `run.program.letters` | a `SET ... TO ENTRY` or `ADDRESS OF PROGRAM` with a capital letter, with `NOCASE` and `FOLD-CALL-NAME"LOWER"`, which can end the run with `UCA082` |
 | `run.program.shared-name` | a CALL, CANCEL, SET ... TO ENTRY or ADDRESS OF PROGRAM of a name which several programs or entry points have |
 | `run.program.not-executable` | what the sources have which cannot be executed |
 | `run.program.inherited-data` | data of a class which cannot be inherited |
@@ -275,7 +276,7 @@ The code travels in the text of the error, which the resolver wrote. The interpr
 
 `check --json --for run,compile,java` also tells everything which these commands refuse before anything is executed. Any of the three can be named alone. Nothing is executed, and neither clang nor javac is needed.
 
-- Without `--for`, check only analyses: what cannot be executed does not change its result or its exit code.
+- Without `--for`, check only analyses: what cannot be executed does not change its result or its exit code, unless check finds it itself, as [text of a data entry which it does not understand](source-units.md#a-copybook-which-is-a-part-of-an-entry).
 - With `--for`, a refusal is an `error` and gives exit code 1. An agent fixes all of them, or sets the policy ([unspecified-behaviour.md](../unspecified-behaviour.md)), before it runs the program.
 - `--for` needs `--json`.
 
@@ -333,7 +334,7 @@ The parts of the document which matter here, with the texts cut:
 - A point which the policy accepts is a warning, as `run` gives it, and refuses nothing.
 - A `CALL` of a [routine of the compiler's library](library-routines.md) which Cobaltite does not have refuses nothing, as the run ends only where it is reached. With `--for` its remark `CAL003` has the severity of the rule in `[lint]`, by default `warning`, and a warning or an error gives the exit code 1.
 - A `CALL`, `CANCEL`, `SET ... TO ENTRY` or `ADDRESS OF PROGRAM` with the name of several programs or entry points is a warning too (`run.program.shared-name`), without `refused_by`: the run ends only if it gets there ([program-names.md](program-names.md#as-with-the-name-of-another-program)).
-- A `CALL`, `CANCEL`, `SET ... TO ENTRY` or `ADDRESS OF PROGRAM` whose result depends on the letters of a program name without quotation marks, with the directive `CASE` of Micro Focus, is a warning (`run.program.letters`), without `refused_by`: a run which gets there can end with `UCA082`, but a `CALL` before it can have settled the name ([program-names.md](program-names.md#small-letters-with-case)). There is none where the policy accepts the point, nor for a name in an item. Without the description of the input `check` does not know which names its `[[calls]]` answers: a `CALL` of such a name can end the run too.
+- A `SET ... TO ENTRY` or `ADDRESS OF PROGRAM` whose name has a capital letter, with `NOCASE` and `FOLD-CALL-NAME"LOWER"`, is a warning (`run.program.letters`), without `refused_by`: a run which gets there can end with `UCA082` ([program-names.md](program-names.md#small-letters-with-case)). There is none where the policy accepts the point, nor for a name in an item. No `CALL`, `CANCEL` or `SET` with `CASE` has this warning: with `CASE` the name is as it is written. A name in `[[calls]]` of the description of the input follows the letters of the program's rules: under the default `CASE` on UNIX from level 16 and with `MF` alone, a name in other letters no longer answers, and `NOCASE` or the same letters restores it ([program names](program-names.md#the-default-on-unix)).
 
 The object `for` has an entry for each command which was named:
 
@@ -367,7 +368,7 @@ The sources are read once for all commands which are named, on as many threads a
 | `file` | the file of the text: relative to the project (`--project`), else to the current folder, with `/`. When the text is in a copybook, it is the copybook. A file outside that folder keeps its full path |
 | `line`, `column` | where the text starts. Both count from 1. The column is that of the character in the physical line, counted in characters (not UTF-8 bytes): in fixed form, area A starts at column 8 |
 | `end_line`, `end_column` | the last character, included. Left out when it is not known, or when the text ends in another copybook |
-| `copy` | the COPY statements (and EXEC SQL INCLUDE statements) which the text came through, the one in the program first. Each is `{"file", "line", "column"}` of the statement. `[]` when the text is not from a copybook |
+| `copy` | the statements which copied the text in, the one in the program first: `COPY`, `EXEC SQL INCLUDE`, `-INC` and `++INCLUDE`. Each is `{"file", "line", "column"}` of the statement. `[]` when the text is not from a copybook |
 
 The COPY chain needs `--preprocess`. Without it, copybooks are not read, and their text is not
 checked.

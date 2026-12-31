@@ -81,6 +81,9 @@ cobaltite run --dialect MF --preprocess STATE.cbl
 | a name which is not defined | uncertain: it may be in the copybook |
 | a mistake in the order of the entries, such as a level 05 without a level 01, before the `COPY` | problem, exit status 1 |
 | the same behind the `COPY` | uncertain |
+| text of a data entry which is not understood ([source-units.md](source-units.md#a-copybook-which-is-a-part-of-an-entry)), in front of the `COPY` | problem, exit status 1 |
+| the same in the entry of the `COPY` or behind it | uncertain, with the same words |
+| the same behind a `REPLACE` which was not done, whether it stands alone before the entry or in an entry | uncertain, with the same words |
 | a `PICTURE` of a group, or an item without a length, before or behind a `COPY` of the DATA DIVISION | uncertain |
 | an item which is never used (`DAT010`), and others which need the whole program | not told |
 | the program's `PROGRAM-ID` directly behind the `COPY`, without `IDENTIFICATION DIVISION` | not told: it is the program's name, also in `analyze` and `export`. Not after another division (as `ENVIRONMENT DIVISION` before it), and not for a prototype (`IS EXTERNAL`, `IS PROTOTYPE`), which keeps the result it had |
@@ -185,7 +188,7 @@ platform = "unix"
 
 Name it with `rules = ["unix.toml"]` under `[source]`, or with `--rules unix.toml`. For programs for Windows write `platform = "windows"`.
 
-Set the system for which the programs are compiled, not the one which makes the message go away: it also decides other things, such as the ends of lines in files ([all of them](../execution/semantic-rules.md)).
+Set the system for which the programs are compiled, not the one which makes the message go away: it also decides other things, such as the ends of lines in files ([all of them](../execution/semantic-rules.md)). `platform = "unix"` also makes `CASE` the default for program names from level 16 and with `MF` alone ([the default on UNIX](program-names.md#the-default-on-unix)).
 
 ## Folders
 

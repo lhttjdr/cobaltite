@@ -336,7 +336,7 @@ pub unsafe extern "C" fn cbl_accept_escape_key(ctx: *mut Ctx, kind: u32, ptr: *m
         ctx.fail(&text);
     }
     let number = ctx.escape_key();
-    ctx.undefined.knows(ptr, len);
+    ctx.undefined.defines(ptr, len);
     if let Err(fault) = move_to(ctx.kind(kind), bytes_mut(ptr, len), cobaltite_runtime::Source::Literal(Decimal::new(number, 0), 4)) {
         ctx.fault(fault);
     }

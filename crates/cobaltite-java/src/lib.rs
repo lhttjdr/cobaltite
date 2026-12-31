@@ -840,7 +840,7 @@ fn switches_class(given: &[bool], highest: u8) -> Class {
 }
 
 /// Identifies a [`Position`].
-/// A place in the source: its file, line and column, and those of each COPY statement which brought it in,
+/// A place in the source: its file, line and column, and those of each statement which copied it in,
 /// so that each copy of a copybook is a place of its own.
 type At = (Option<Rc<str>>, i32, i32, Vec<(Option<Rc<str>>, i32, i32)>);
 
@@ -920,6 +920,8 @@ struct Translator<'a> {
     /// The local variables for the places without an item which a PERFORM of a parameterized
     /// section sets, by their addresses: see `sections.rs`.
     temporaries: HashMap<usize, String>,
+    /// Those of them which are numbers that a SET has held, with the range of the item from which they were taken (`held.rs`).
+    numbers_sent: HashMap<usize, numbers::Num>,
     /// What a CALL gives is read into local variables first, as the program which is called can be this one: see `calls.rs`.
     keeps_given: bool,
     /// The operations which compute the arguments of parameterized sections, by the addresses
@@ -1084,6 +1086,7 @@ impl<'a> Translator<'a> {
             nests: false,
             markup_registers: BTreeSet::new(),
             temporaries: HashMap::new(),
+            numbers_sent: HashMap::new(),
             keeps_given: false,
             temporary_writes,
             counters: Vec::new(),

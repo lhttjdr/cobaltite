@@ -446,6 +446,7 @@
   - テスト：`micro_focus_levels_hrcdrhcdir4e_hrcdrhcdir2j`、`micro_focus_without_a_level_cyadir_hrcdrhcdir4e`、`micro_focus_pointers_by_level_hrlhlhpdf90b_guid_71314ec2`（cobaltite-rules）、`levels_of_micro_focus_hrcdrhcdir4e`（cobaltite-interp、cobaltite-java）。設定のしかた：[input](../../using/input/README.md#レベルlanglevelmflevelmf)。
 - Micro Focus の `FOLD-CALL-NAME"UPPER"`（HRCDRHCDIR3F）：`CALL` と `CANCEL` が使う名前は大文字になります。`CASE` がない場合にもそうなるからです。`FOLD-CALL-NAME"LOWER"` は `CALL`、`CANCEL`、`ENTRY`、`PROGRAM-ID` の名前を小文字にします（規則 `run.program-names = "lower-case"`）。そのため、これがあるプログラムとないプログラムは、ファイル名が大文字と小文字を区別するシステムと同じく、名前で互いを見つけられません。
 - Micro Focus の `CASE`（HRCDRHCDIR1R）：ほかのプログラムの中にないプログラムの名前と `ENTRY` の名前は、大文字と小文字を区別します（`run.program-names = "same-case-outside"`）。内部プログラムの名前は区別しません（Enterprise Developer 2.1 の HRLHLHPDFX02）。
+  - `platform = "unix"` では、レベル 16 以降と `MF` だけのときにこれが既定です。ほかの場合の既定は `NOCASE` です（[何が変わるか](../../using/program-names.md#the-default-on-unix)）。
   - `FOLD-CALL-NAME` と一緒に使うと、`CALL`、`CANCEL`、`ENTRY`、`PROGRAM-ID` の名前は `CASE` がないときと同じように変換されます。`SET … TO ENTRY` の名前は書いたとおりのままで（HRCDRHCDIR3F）、変換後の名前と比べます（`"upper-case-but-set"`、`"lower-case-but-set"`）。
   - 名前は文のあるファイルの指令に従います。`ENTRY` の名前も同じです。
 - Micro Focus の `MFCOMMENT` と `NOMFCOMMENT`（HRCDRHCDIR4F）はどこにでも指定できます：そこ以降、1 桁目が `*` の行はコメント行になるか、ならないかが変わります。`SOURCEFORMAT"FREE"` は `NOMFCOMMENT` を設定します。1 桁目が空白より小さい制御文字の行もコメント行です（Visual COBOL 8.0 の HRLHLHINTR01U905 と HRLHLHCPRO01U979 の一連番号、および Net Express 3.0 から 4.0 と Server Express 2.0 の `lrintr` と `lrcpro`）。ほかの方言は変わりません（テスト `control_characters_by_sequence_numbers`）。

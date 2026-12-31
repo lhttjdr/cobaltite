@@ -7,11 +7,11 @@ priority: high
 size: S
 estimate_h: 1.5
 owner: -
-worktree: /home/demo/Workspaces/koopa-rs-t1317
-branch: t1317
+worktree: /home/demo/Workspaces/koopa-rs-t1318
+branch: t1318
 depends: []
 claims: []
-progress: 0
+progress: 70
 batch: -
 ---
 
@@ -20,6 +20,10 @@ batch: -
 Found by T1298 (FILES-1371q, 1371u, branch t1298). ASSIGN to a literal or item 'stdout ' becomes a file of that name and z'stdout' stops at OPEN in Java, where run writes to the standard output. Look at every place where Java takes a file name (OPEN, DELETE FILE, CBL_ routines, SORT).
 
 ## Log
+
+- 2026-12-31 22:03 code of slice b: 288f72a7ee, precheck ok (808 s: 46, 73, 56 passed). Where it stands: slice b submitted for review; slice c (graph) and T1317 not begun. At the join with 308: union of the ends of file_cases.txt, files.tsv and evidence README; then selfcheck/T1318-logs/after-t1298.patch (the cut for LPT1). Trial of that in koopa-rs-t1318-on308.
+
+- 2026-12-31 21:16 code of slice b in koopa-rs-t1318 (main with 307): constructor, 55 programs of FILES-1460 to 1489, guide, evidence, design written; the cut of LPT1 is only in t1298 (308), not on this tree.
 
 - 2026-12-31 20:44 design, after return 1: 8db33565f2, submitted: mv -n, the rule of Hitachi in the graph (GRF-154, tried on the tree of main), no N literal in GRF-148, the probe names FILES-1460. Slice b is unchanged. Guide: selfcheck/T1318-logs/guide.patch and guide-graph.patch.
 
@@ -39,6 +43,11 @@ Found by T1298 (FILES-1371q, 1371u, branch t1298). ASSIGN to a literal or item '
 - 2026-12-31 18:21 → 2026-12-31 18:40 task-investigator, study of T1317 and T1318 together
 - 2026-12-31 19:25 → 2026-12-31 20:18 internal-designer, design of T1317 and T1318 together
 
+- 2026-12-31 21:16 → 2026-12-31 22:03 java engineer, code of slice b (47 min, much of it waiting for machines)
+
 ## Result
+
+Slice b: one cut in the private constructor of CobolFile (`Cobol.trimmedEnd`). FILES-1460 to 1489 (55 programs) run in run, compiled and Java; FILES-1486 stays a defect, refused. T1210 is closed by FILES-1465, 1467, 1470.
+Affected: translated Java programs with spaces or x"00" at the end of a literal in ASSIGN or VALUE OF FILE-ID; docs/using/other-results.md, "Spaces at the end of a file name in Java".
 
 ## Notes for others

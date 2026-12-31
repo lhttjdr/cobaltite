@@ -1059,7 +1059,7 @@ Callback（`Callback is class "callback"`、clcalb00）と entryCallback（`entr
 - `getReceiver`（clcalb04）、`getParameter`（clentr07）。
 - `equal`（受け手と大文字小文字を区別しないメッセージ名、またはエントリポイントで比べます、clcalb02、clentr04）。
 - `active`（受け手のメソッドかそのプログラムが実行中か、clentr01）。
-- `CASE` があり `PROGRAM-ID` に引用符がない場合、entryCallback の `active` と `finalize` の結果が名前の大文字と小文字で変わるときは、`UCA082` として拒否します。[CASE を使うときの小文字](../../using/program-names.md#small-letters-with-case)を参照してください。
+- `CASE`（UNIX でレベル 16 以降と `MF` だけのときは既定でもあります）では、entryCallback の `active` と `finalize` は書いたとおりの名前で探します：`sub` の `active` は `"sub"` で真、`"SUB"` で偽です。[CASE を使うときの小文字](../../using/program-names.md#small-letters-with-case)を参照してください。
 - `finalize`（clcalb03、clentr05）。
 
 依存物のメソッドはコレクションと同じく Dependent のものです。

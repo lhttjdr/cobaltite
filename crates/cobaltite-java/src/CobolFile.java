@@ -302,10 +302,14 @@ class CobolFile {
     /** The `points` of the program whose OPEN started the command of the pipe. */
     private String[][] pipePoints;
 
+    /**
+     * `assigned` is the literal as the program has it. Spaces and x"00" at its end are not in the name of the file, as `trimmed_name` of
+     * cobaltite-runtime has it. A name in an item comes to {@link #named} without them.
+     */
     private CobolFile(Kind kind, String name, String assigned, int size) {
         this.kind = kind;
         this.name = name;
-        this.assigned = assigned;
+        this.assigned = Cobol.trimmedEnd(assigned);
         this.size = size;
         this.smallest = size;
     }
@@ -7250,7 +7254,7 @@ class CobolFile {
      * is behind such a name, and by no name LPT1 or LPT2, the printers which are files on UNIX (15.2.3 of prdevc, Server Express 4.0 SP2).
      */
     private boolean isOnDisk(Path path) {
-        return Files.isRegularFile(path) && !path.toAbsolutePath().normalize().startsWith("/dev") && !isPrinterOnUnix(Cobol.trimmedEnd(assigned))
+        return Files.isRegularFile(path) && !path.toAbsolutePath().normalize().startsWith("/dev") && !isPrinterOnUnix(assigned)
                 && !isPrinterOnUnix(path.getFileName().toString());
     }
 

@@ -79,7 +79,7 @@ JaCoCo 只统计字节码的分支，所以 C2 和 MC/DC 比它更进一步。�
 
 ## 合并和报告
 
-- `cobaltite coverage merge -o <out> <files>` 把覆盖率文件相加：同一程序（同一 id、文件、hash 和会话）的计数相加，其余保留。
+- `cobaltite coverage merge -o <out> <files>` 把覆盖率文件相加：同一程序（同一 id、文件、hash 和会话，且文本由同样的语句复制进来，见[文件](#文件)）的计数相加，其余保留。
 - `cobaltite coverage report [--format text|lcov|jacoco|cobertura|html] [-o <path>] [--session <name>] <files>` 写出报告（不给文件时为 `cobaltite-coverage.json`）：
   - `text`（默认）：每个文件的行、分支和函数；
   - `lcov`：`SF`、`FN`/`FNDA`、`BRDA`、`DA`、`LF`/`LH`、`BRF`/`BRH`、`end_of_record`，供 VS Code 等显示 LCOV 的编辑器使用；
@@ -230,11 +230,11 @@ JSON，使用 JSON 输出和 CFG/DFD 导出共用的 ID 和位置写法（docs/a
 - `branches`：`statement`、`case`、`position` 和 `count`；
 - `decisions`：`statement`、`position`、`conditions`（每个有 `position`、`within`、`true`、`false`、`not_evaluated` 和 `mcdc`）和 `vectors`（`values` 写作 `TF-`、`outcome` 和 `count`），按向量累加。
 
-位置是 `{file, line, column, copy}`：文件相对于当前文件夹，用 `/` 分隔；行和列从 1 起；`copy` 是把这段文本引入的 `COPY` 语句，最外层在前。copybook 里的语句以 copybook 为文件。
+位置是 `{file, line, column, copy}`：文件相对于当前文件夹，用 `/` 分隔；行和列从 1 起；`copy` 是把这段文本复制进来的语句（`COPY`、`EXEC SQL INCLUDE`、`-INC` 和 `++INCLUDE`），最外层在前。copybook 里的语句以 copybook 为文件。
 
-一次运行的计数累加到文件中同一程序（同一 id、文件和 hash）的计数上。源码改了的程序 hash 不同，与旧的并列保存。每个计数加到 ID 和位置都相同的那一项上；其中一个文件缺少某些项时也是如此，例如 `coverage jacoco` 写的文件。
+一次运行的计数累加到文件中同一程序的计数上：id、文件和 hash 相同，而且文本由同样的语句复制进来。源码改了的程序 hash 不同，与旧的并列保存。每个计数加到 ID 和位置都相同的那一项上；其中一个文件缺少某些项时也是如此，例如 `coverage jacoco` 写的文件。
 
-文件不记录 ID 的格式：旧版本用别的 ID 写的计数会留在新的旁边，所以请重新开始一个文件。ID 不同的有：
+文件不记录 ID 和位置的格式：旧版本用别的 ID 或位置写的计数会留在新的旁边，所以请重新开始一个文件，并重新编译用 `--coverage` 编译的程序。旧版本编译的程序按那个版本的规则累加计数，加到现在的文件上时，可能把同一位置写两次。ID 不同的有：
 
 - 方法（[程序的名字](../ai/graph-export/README.md#程序的名字)，格式 19）；
 - 带 `AT END` 的 `SEARCH` 之内及其后的语句：旧版本中 `WHEN` 的编号在 `AT END` 之前；
@@ -245,6 +245,8 @@ JSON，使用 JSON 输出和 CFG/DFD 导出共用的 ID 和位置写法（docs/a
 - 节中第一个段落之前的语句：旧版本为 `statement:SHOP/MAIN#1`，`#` 之前没有 `/`；
 - 同一段落中第二次复制同一 copybook 之后的语句。
 
+`copy` 不同的是由 `EXEC SQL INCLUDE`、`-INC` 和 `++INCLUDE`（包括注释行中的 `++INCLUDE`）复制进来的文本：旧版本不给出 `copy`，或者给出同一文件的某条 `COPY`。
+
 图的 ID 在两个版本中相同。
 
-测试：apps/cobaltite-cli/tests/coverage.rs 的 `ids_are_those_of_the_graph` 和 `counts_are_added_by_their_statements`，以及 apps/cobaltite-cli/tests/three_ways.rs 的 `ids_of_coverage_are_those_of_the_graph`（使用所有测试的程序）。
+测试：apps/cobaltite-cli/tests/coverage.rs 的 `ids_are_those_of_the_graph`、`counts_are_added_by_their_statements` 和 `counts_of_an_older_file`，以及 apps/cobaltite-cli/tests/three_ways.rs 的 `ids_of_coverage_are_those_of_the_graph`（使用所有测试的程序）。

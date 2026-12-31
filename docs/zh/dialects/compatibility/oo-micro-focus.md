@@ -1059,7 +1059,7 @@ Callback（`Callback is class "callback"`，clcalb00）和 entryCallback（`entr
 - `getReceiver`（clcalb04）、`getParameter`（clentr07）；
 - `equal`（按接收者和不区分大小写的消息名，或按入口点比较，clcalb02、clentr04）；
 - `active`（接收者的方法或那个程序是否正在执行，clentr01）；
-- 有 `CASE` 且 `PROGRAM-ID` 不带引号时，如果 entryCallback 的 `active` 和 `finalize` 的结果取决于名字的大小写，则以 `UCA082` 拒绝，见[使用 CASE 时的小写字母](../../using/program-names.md#small-letters-with-case)；
+- 有 `CASE`（在 UNIX 上从级别 16 起和只写 `MF` 时也是默认值）时，entryCallback 的 `active` 和 `finalize` 按原样的名字查找：`sub` 的 `active` 对 `"sub"` 为真，对 `"SUB"` 为假，见[使用 CASE 时的小写字母](../../using/program-names.md#small-letters-with-case)；
 - `finalize`（clcalb03、clentr05）。
 
 依赖者的方法与集合一样，是 Dependent 的方法。

@@ -301,6 +301,13 @@ impl Lowerer<'_> {
             }
             return Ok(());
         }
+        // What another function still has from a reference before is its operand here, though nothing names it (HRCDRHCDIR6S).
+        if let Some(other) = self.prepared.get(&Rc::as_ptr(node)) {
+            if let Some(kept) = other.reached.kept().iter().find(|k| self.is_reached(k, reached)) {
+                let what = format!("can change {}, which {} keeps from a reference before with STICKY-LINKAGE\"2\"", kept.name, other.a.name);
+                return error(node, not_yet(&a.name, &what, REMEDY));
+            }
+        }
         for c in node.children().iter().filter(|c| c.is_node()) {
             if Rc::ptr_eq(c, &a.node) {
                 for m in c.children_named("referenceModifier") {

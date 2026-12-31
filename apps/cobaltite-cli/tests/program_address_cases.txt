@@ -1496,7 +1496,7 @@ END PROGRAM S.
 --- out
 --- told
 not supported: ADDRESS OF PROGRAM "S"
-=== PGA-071 CASE, PROGRAM-ID S: SET P TO ADDRESS OF PROGRAM "s" IF P = NULL (HRCDRHCDIR1R (ED 2.1 ja), HRLHLHCLANU005 (ED 2.1 en))
+=== PGA-071 CASE, PROGRAM-ID S: SET P TO ADDRESS OF PROGRAM "s" IF P = NULL (HRCDRHCDIR1R (ED 2.1 ja); HRLHLHCLANU045F012 (ED 2.1 en))
 --- status 0 run yes compiled yes java yes check yes graph yes
 --- warned ADDRESS OF PROGRAM "s": no separate program of that name was given, so its value is NULL (HRLHLHCLANU045F012)
 $SET CASE
@@ -1534,8 +1534,8 @@ END PROGRAM M.
 --- out
 --- told
 not supported: ADDRESS OF PROGRAM X"91", a routine of the Micro Focus library
-=== PGA-073 CASE, PROGRAM-ID sub without quotation marks: SET P TO ADDRESS OF PROGRAM "sub" IF P = NULL (ours: the pages stand against each other: HRCDRHCDIR1R (ED 2.1 ja) against HRLHLHCLANU005 (ED 2.1 en))
---- status stops run yes compiled yes java yes check n/a graph n/a
+=== PGA-073 CASE, PROGRAM-ID sub without quotation marks: SET P TO ADDRESS OF PROGRAM "sub" IF P = NULL (HRCDRHCDIR1R (ED 2.1 ja); HRLHLHCLANU045F012 (ED 2.1 en))
+--- status 0 run yes compiled yes java yes check yes graph yes
 $SET CASE
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
@@ -1553,10 +1553,12 @@ DISPLAY "sub"
 GOBACK.
 END PROGRAM sub.
 --- out
---- told
-ADDRESS OF PROGRAM sub, which finds the program sub only if its name is sub and not SUB
-=== PGA-074 The same with "SUB" (ours: the pages stand against each other: HRCDRHCDIR1R (ED 2.1 ja) against HRLHLHCLANU005 (ED 2.1 en))
---- status stops run yes compiled yes java yes check n/a graph n/a
+F
+--- items
+program:M data:M/P=? program:SUB
+=== PGA-074 The same with "SUB" (HRCDRHCDIR1R (ED 2.1 ja); HRLHLHCLANU045F012 (ED 2.1 en))
+--- status 0 run yes compiled yes java yes check yes graph yes
+--- warned ADDRESS OF PROGRAM "SUB": no separate program of that name was given, so its value is NULL (HRLHLHCLANU045F012)
 $SET CASE
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
@@ -1574,10 +1576,12 @@ DISPLAY "sub"
 GOBACK.
 END PROGRAM sub.
 --- out
---- told
-ADDRESS OF PROGRAM SUB, which finds the program sub only if its name is SUB and not sub
-=== PGA-075 The same with the name "SUB" in an item (ours: the pages stand against each other: HRCDRHCDIR1R (ED 2.1 ja) against HRLHLHCLANU005 (ED 2.1 en))
---- status stops run yes compiled yes java yes check n/a graph n/a
+T
+--- items
+program:M data:M/P=? program:SUB
+=== PGA-075 The same with the name "SUB" in an item (HRCDRHCDIR1R (ED 2.1 ja); HRLHLHCLANU045F012 (ED 2.1 en))
+--- status 0 run yes compiled yes java yes check yes graph yes
+--- warned ADDRESS OF PROGRAM N: no separate program "SUB" was given, so its value is NULL (HRLHLHCLANU045F012)
 $SET CASE
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
@@ -1596,11 +1600,11 @@ DISPLAY "sub"
 GOBACK.
 END PROGRAM sub.
 --- out
---- told
-ADDRESS OF PROGRAM SUB, which finds the program sub only if its name is SUB and not sub
-=== PGA-076 The same in a condition which is reached, and in one which is not: IF I = 1 AND P = ADDRESS OF PROGRAM "sub", with I = 0, then IF P = ADDRESS OF PROGRAM "sub" (ours: the pages stand against each other: HRCDRHCDIR1R (ED 2.1 ja) against HRLHLHCLANU005 (ED 2.1 en))
---- status 3 run yes compiled yes java no check no graph yes
---- not yet (java) not supported in Java: ADDRESS OF PROGRAM sub in a condition
+T
+--- items
+program:M data:M/P=? program:SUB
+=== PGA-076 The same in a condition which is reached, and in one which is not: IF I = 1 AND P = ADDRESS OF PROGRAM "sub", with I = 0, then IF P = ADDRESS OF PROGRAM "sub" (HRCDRHCDIR1R (ED 2.1 ja); HRLHLHCLANU045F012 (ED 2.1 en))
+--- status 0 run yes compiled yes java yes check yes graph yes
 $SET CASE
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
@@ -1621,11 +1625,10 @@ GOBACK.
 END PROGRAM sub.
 --- out
 F
---- told
-ADDRESS OF PROGRAM sub, which finds the program sub only if its name is sub and not SUB
+F
 --- items
 program:M data:M/P=? data:M/I=1 program:SUB
-=== PGA-077 CASE, PROGRAM-ID sub: CALL "sub" without a phrase, then SET P TO ADDRESS OF PROGRAM "sub" CALL P (ours: only one of the two readings lets the run go on: HRCDRHCDIR1R (ED 2.1 ja) against HRLHLHCLANU005 (ED 2.1 en))
+=== PGA-077 CASE, PROGRAM-ID sub: CALL "sub" without a phrase, then SET P TO ADDRESS OF PROGRAM "sub" CALL P (HRCDRHCDIR1R (ED 2.1 ja); HRLHLHCLANU045F012 (ED 2.1 en))
 --- status 0 run yes compiled yes java yes check yes graph yes
 $SET CASE
 IDENTIFICATION DIVISION.
@@ -2221,9 +2224,9 @@ END PROGRAM S.
 --- out
 --- told
 not supported: ADDRESS OF PROGRAM "S" at level 11 of Micro Focus
-=== PGA-102 CASE, PROGRAM-ID sub: CALL "sub" without a phrase, then SET P TO ADDRESS OF PROGRAM "SUB" IF P = NULL (ours: the pages stand against each other: HRCDRHCDIR1R (ED 2.1 ja) against HRLHLHCLANU005 (ED 2.1 en))
+=== PGA-102 CASE, PROGRAM-ID sub: CALL "sub" without a phrase, then SET P TO ADDRESS OF PROGRAM "SUB" IF P = NULL (HRCDRHCDIR1R (ED 2.1 ja); HRLHLHCLANU045F012 (ED 2.1 en))
 --- status 0 run yes compiled yes java yes check yes graph yes
---- warned ADDRESS OF PROGRAM "SUB": no separate program of that name was given, so its value is NULL (HRLHLHCLANU045F012) (reached 1 times)
+--- warned ADDRESS OF PROGRAM "SUB": no separate program of that name was given, so its value is NULL (HRLHLHCLANU045F012)
 $SET CASE
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
@@ -2287,7 +2290,7 @@ END PROGRAM sub.
 sub
 --- items
 program:M data:M/P=? program:SUB
-=== PGA-107 FOLDCALLNAME"LOWER" without CASE, PROGRAM-ID sub: SET P TO ADDRESS OF PROGRAM "SUB" IF P = NULL (ours: which letters are certain is told by mf-names-of-programs.md, as for SET ... TO ENTRY in CALLS-1335, 1353 and 1354; HRCDRHCDIR3F (VC 11.0 ja) does not name this form; HRLHLHCLANU005 (ED 2.1 en))
+=== PGA-107 FOLDCALLNAME"LOWER" without CASE, PROGRAM-ID sub: SET P TO ADDRESS OF PROGRAM "SUB" IF P = NULL (HRCDRHCDIR3F (VC 11.0 ja); HRCDRHCDIR1R (VC 11.0 ja); HRLHLHCLANU045F012 (ED 2.1 en))
 --- status stops run yes compiled yes java yes check n/a graph n/a
 $SET FOLDCALLNAME"LOWER"
 IDENTIFICATION DIVISION.
@@ -2350,8 +2353,8 @@ END PROGRAM S.
 --- out
 --- told
 ADDRESS OF PROGRAM K gets no value: it can only be read
-=== PGA-110 CASE, M contains SUB, and sub without quotation marks is separate: CALL "sub", then SET P TO ADDRESS OF PROGRAM "sub" (HRLHLHPDFX02, HRLHLHCLANU045F012 (ED 2.1 en); HRCDRHCDIR1R (ED 2.1 ja) against HRLHLHCLANU005 (ED 2.1 en))
---- status 3 run yes compiled yes java yes check yes graph yes
+=== PGA-110 CASE, M contains SUB, and sub without quotation marks is separate: CALL "sub", then SET P TO ADDRESS OF PROGRAM "sub" (HRLHLHPDFX02, HRLHLHCLANU045F012 (ED 2.1 en); HRCDRHCDIR1R (ED 2.1 ja))
+--- status 0 run yes compiled yes java yes check yes graph yes
 $SET CASE
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
@@ -2376,8 +2379,7 @@ GOBACK.
 END PROGRAM sub.
 --- out
 inner
---- told
-ADDRESS OF PROGRAM sub, which finds the program sub only if its name is sub and not SUB
+outer
 --- items
 program:M data:M/P=? program:M/SUB program:SUB
 === PGA-111 The same with FOLDCALLNAME"UPPER" and ADDRESS OF PROGRAM "SUB" (HRLHLHPDFX02, HRLHLHCLANU045F012 (ED 2.1 en); HRCDRHCDIR3F (VC 11.0 ja))
@@ -3290,8 +3292,8 @@ a
 P is called, but there was no program "NOWHERE" when SET gave it the address (HRLHLHPDFC03)
 --- items
 program:M data:M/P=?
-=== PGA-158 CASE, PROGRAM-ID mqconn without quotation marks: SET P TO ENTRY "mqconn" (ours: the pages stand against each other: HRCDRHCDIR1R (ED 2.1 ja) against HRLHLHCLANU005 (ED 2.1 en))
---- status stops run yes compiled yes java yes check n/a graph n/a
+=== PGA-158 CASE, PROGRAM-ID mqconn without quotation marks: SET P TO ENTRY "mqconn" (HRCDRHCDIR1R (ED 2.1 ja); HRLHLHPDFC03 (ED 2.1 en))
+--- status 0 run yes compiled yes java yes check yes graph yes
 $SET CASE
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
@@ -3309,8 +3311,9 @@ DISPLAY "own"
 GOBACK.
 END PROGRAM mqconn.
 --- out
---- told
-SET ... TO ENTRY mqconn, which finds the program mqconn only if its name is mqconn and not MQCONN
+no
+--- items
+program:M data:M/P=? program:MQCONN
 === PGA-159 CHARSET"EBCDIC": SET P TO ENTRY N with "MQCONN" in N (ours: what we do not have is told and never guessed; the SET goes on, as HRLHLHPDFC03 (ED 2.1 en) has it for a name which is not there)
 --- status 3 run yes compiled yes java no check no graph yes
 --- not yet (java) not supported in Java: EBCDIC data

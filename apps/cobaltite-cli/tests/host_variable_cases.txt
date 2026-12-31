@@ -573,7 +573,7 @@ sqlcode = 0
 statement = """SELECT ENO, ENAME INTO :G FROM EMP"""
 rows = [["007", "AB"]]
 --- told
-1 A OF G cannot be a host variable of Pro*COBOL {version} in SELECT, as it is described with JUSTIFIED (PCB-00214, {book}; allowed from 12.1 on): use a second group, whose item in the place of A has no clause, in the SQL statement; MOVE A to it before a statement which reads it, and after one which fills it MOVE its text to A, if there is a row and no NULL (docs/using/input/sqlca.md#justified-host-variables)
+1 A OF G cannot be a host variable of Pro*COBOL {version} in SELECT, as it is described with JUSTIFIED (PCB-00214, {book}; allowed from 12.1 on): describe the storage of G a second time without JUSTIFIED (REDEFINES; for a table or a record of a file see docs/using/input/sqlca.md#justified-groups), and use that group in the SQL statement
 1 PCB-00214
 === phv-425-values the group in VALUES (Database Error Messages 11.2, PCB-00214; Programmer's Guide 11.2, 4-17)
 --- sql oracle:11.2 dialects MF,IBM,GC
@@ -591,7 +591,7 @@ rows = [["007", "AB"]]
 statement = """INSERT INTO EMP VALUES (:G)"""
 sqlcode = 0
 --- told
-1 A OF G cannot be a host variable of Pro*COBOL {version} in INSERT, as it is described with JUSTIFIED (PCB-00214, {book}; allowed from 12.1 on): use a second group, whose item in the place of A has no clause, in the SQL statement; MOVE A to it before a statement which reads it, and after one which fills it MOVE its text to A, if there is a row and no NULL (docs/using/input/sqlca.md#justified-host-variables)
+1 A OF G cannot be a host variable of Pro*COBOL {version} in INSERT, as it is described with JUSTIFIED (PCB-00214, {book}; allowed from 12.1 on): describe the storage of G a second time without JUSTIFIED (REDEFINES; for a table or a record of a file see docs/using/input/sqlca.md#justified-groups), and use that group in the SQL statement
 1 PCB-00214
 === phv-425-item :G.A (Database Error Messages 11.2, PCB-00214; Programmer's Guide 11.2, 4-17)
 --- sql oracle:11.2 dialects MF,IBM,GC
@@ -625,7 +625,7 @@ rows = [["AB"]]
 statement = """SELECT ENO, ENAME INTO :G FROM EMP"""
 rows = [["007", "AB"]]
 --- told
-1 FILLER OF G cannot be a host variable of Pro*COBOL {version} in SELECT, as it is described with JUSTIFIED (PCB-00214, {book}; allowed from 12.1 on): use a second group, whose item in the place of FILLER has no clause, in the SQL statement; MOVE FILLER to it before a statement which reads it, and after one which fills it MOVE its text to FILLER, if there is a row and no NULL (docs/using/input/sqlca.md#justified-host-variables)
+1 FILLER OF G cannot be a host variable of Pro*COBOL {version} in SELECT, as it is described with JUSTIFIED (PCB-00214, {book}; allowed from 12.1 on): describe the storage of G a second time without JUSTIFIED (REDEFINES; for a table or a record of a file see docs/using/input/sqlca.md#justified-groups), and use that group in the SQL statement
 1 PCB-00214
 === phv-426-unused an item which no SQL uses (ours: PCB-00214 speaks of the variable declared with the clause; Programmer's Guide 11.2, 2-13, 4-17)
 --- sql oracle:11.2 dialects MF,IBM,GC
@@ -969,24 +969,6 @@ rows = [["AB"]]
 --- told
 1 A cannot be a host variable of Pro*COBOL {version} in SELECT, as it is described with JUSTIFIED (PCB-00214, {book}; allowed from 12.1 on): use an item of its own without the clause in the SQL statement; MOVE A to it before a statement which reads it, and after one which fills it MOVE its text to A, if there is a row and no NULL (docs/using/input/sqlca.md#justified-host-variables)
 1 PCB-00214
-=== phv-429-level-49 level 49 with VARCHAR=YES and JUST: not yet, in every release (ours)
---- sql oracle:11.2,oracle:12.1 dialects MF,IBM,GC options --precompiler-option VARCHAR=YES
-       01 A.
-         49 A-L PIC S9(4) COMP.
-         49 A-T PIC X(5) JUST.
-       PROCEDURE DIVISION.
-           DISPLAY "BEFORE".
-           EXEC SQL SELECT ENAME INTO :A FROM EMP END-EXEC.
-           STOP RUN.
---- input
-[[sql]]
-statement = """SELECT ENAME INTO :A FROM EMP"""
-rows = [["AB"]]
---- check
-tells nothing
---- told
-1 not supported: A
-0 PCB-00214
 === phv-429-two-items level 49 with JUST, without VARCHAR=YES: two items (Database Error Messages 11.2, PCB-00214)
 --- sql oracle:11.2 dialects MF,IBM,GC
        01 A.
@@ -1001,7 +983,7 @@ tells nothing
 statement = """SELECT L, ENAME INTO :A FROM EMP"""
 rows = [[2, "AB"]]
 --- told
-1 A-T OF A cannot be a host variable of Pro*COBOL {version} in SELECT, as it is described with JUSTIFIED (PCB-00214, {book}; allowed from 12.1 on): use a second group, whose item in the place of A-T has no clause, in the SQL statement; MOVE A-T to it before a statement which reads it, and after one which fills it MOVE its text to A-T, if there is a row and no NULL (docs/using/input/sqlca.md#justified-host-variables)
+1 A-T OF A cannot be a host variable of Pro*COBOL {version} in SELECT, as it is described with JUSTIFIED (PCB-00214, {book}; allowed from 12.1 on): describe the storage of A a second time without JUSTIFIED (REDEFINES; for a table or a record of a file see docs/using/input/sqlca.md#justified-groups), and use that group in the SQL statement
 1 PCB-00214
 === phv-429-without level 49 with VARCHAR=YES, without JUST (Database Error Messages 11.2, PCB-00214)
 --- sql oracle:11.2 dialects MF,IBM,GC options --precompiler-option VARCHAR=YES
@@ -1119,7 +1101,7 @@ statement = """SELECT ENO, ENAME INTO :G FROM EMP"""
 rows = [["007", "AB"]]
 --- told
 1 which Pro*COBOL does not read
-1 A OF G cannot be a host variable of Pro*COBOL {version} in SELECT, as it is described with JUSTIFIED (PCB-00214, {book}; allowed from 12.1 on): use a second group, whose item in the place of A has no clause, in the SQL statement; MOVE A to it before a statement which reads it, and after one which fills it MOVE its text to A, if there is a row and no NULL (docs/using/input/sqlca.md#justified-host-variables)
+1 A OF G cannot be a host variable of Pro*COBOL {version} in SELECT, as it is described with JUSTIFIED (PCB-00214, {book}; allowed from 12.1 on): describe the storage of G a second time without JUSTIFIED (REDEFINES; for a table or a record of a file see docs/using/input/sqlca.md#justified-groups), and use that group in the SQL statement
 1 PCB-00214
 === phv-432-var EXEC SQL VAR alone (ours: it uses no value of A)
 --- sql oracle:11.2 dialects MF,IBM,GC
@@ -1279,7 +1261,7 @@ rows = [["CDEFGHIJ"]]
 statement = """SELECT ENO, ENAME INTO :G FROM EMP"""
 rows = [["007", "AB"]]
 --- told
-1 A OF G cannot be a host variable of Pro*COBOL {version} in SELECT, as it is described with JUSTIFIED (PCB-00214, {book}; allowed from 12.1 on): use a second group, whose item in the place of A has no clause, in the SQL statement; MOVE A to it before a statement which reads it, and after one which fills it MOVE its text to A, if there is a row and no NULL (docs/using/input/sqlca.md#justified-host-variables)
+1 A OF G cannot be a host variable of Pro*COBOL {version} in SELECT, as it is described with JUSTIFIED (PCB-00214, {book}; allowed from 12.1 on): describe the storage of G a second time without JUSTIFIED (REDEFINES; for a table or a record of a file see docs/using/input/sqlca.md#justified-groups), and use that group in the SQL statement
 1 PCB-00214
 === phv-440-type-of-an-item VAR with a type for one item of the group: G is two items (Database Error Messages 11.2, PCB-00214)
 --- sql oracle:11.2 dialects MF,IBM,GC
@@ -1296,7 +1278,7 @@ rows = [["007", "AB"]]
 statement = """SELECT ENO, ENAME INTO :G FROM EMP"""
 rows = [["007", "AB"]]
 --- told
-1 A OF G cannot be a host variable of Pro*COBOL {version} in SELECT, as it is described with JUSTIFIED (PCB-00214, {book}; allowed from 12.1 on): use a second group, whose item in the place of A has no clause, in the SQL statement; MOVE A to it before a statement which reads it, and after one which fills it MOVE its text to A, if there is a row and no NULL (docs/using/input/sqlca.md#justified-host-variables)
+1 A OF G cannot be a host variable of Pro*COBOL {version} in SELECT, as it is described with JUSTIFIED (PCB-00214, {book}; allowed from 12.1 on): describe the storage of G a second time without JUSTIFIED (REDEFINES; for a table or a record of a file see docs/using/input/sqlca.md#justified-groups), and use that group in the SQL statement
 1 PCB-00214
 === phv-440-convbufsz VAR with CONVBUFSZ alone gives no type: G is two items (Database Error Messages 11.2, PCB-00214)
 --- sql oracle:11.2 dialects MF,IBM,GC
@@ -1313,7 +1295,7 @@ rows = [["007", "AB"]]
 statement = """SELECT ENO, ENAME INTO :G FROM EMP"""
 rows = [["007", "AB"]]
 --- told
-1 A OF G cannot be a host variable of Pro*COBOL {version} in SELECT, as it is described with JUSTIFIED (PCB-00214, {book}; allowed from 12.1 on): use a second group, whose item in the place of A has no clause, in the SQL statement; MOVE A to it before a statement which reads it, and after one which fills it MOVE its text to A, if there is a row and no NULL (docs/using/input/sqlca.md#justified-host-variables)
+1 A OF G cannot be a host variable of Pro*COBOL {version} in SELECT, as it is described with JUSTIFIED (PCB-00214, {book}; allowed from 12.1 on): describe the storage of G a second time without JUSTIFIED (REDEFINES; for a table or a record of a file see docs/using/input/sqlca.md#justified-groups), and use that group in the SQL statement
 1 PCB-00214
 === phv-434-text what the guide says for VALUES: text (Programmer's Guide 11.2, 4-18, 4-23, 4-24)
 --- sql oracle:11.2 dialects MF,IBM,GC
@@ -2495,3 +2477,1622 @@ statement = """SELECT ENAME INTO :A-SQL FROM EMP"""
 rows = [[{ null = true }]]
 --- out
 [ZZZZZ] -1405
+=== phv-443-text a VARCHAR of level 49 with JUSTIFIED at its text, in INTO (release notes of 12.1, bug 9266470; Programmer's Guide 12.1, 4-22, 4-25)
+--- sql oracle:12.1,oracle:26,oracle,oracle:1.8 dialects MF,IBM,GC options --precompiler-option VARCHAR=YES
+       01 A.
+         49 A-L PIC S9(4) COMP.
+         49 A-T PIC X(5) JUST.
+       PROCEDURE DIVISION.
+           MOVE 5 TO A-L.
+           MOVE "ZZZZZ" TO A-T.
+           EXEC SQL SELECT ENAME INTO :A FROM EMP END-EXEC.
+           PERFORM SHOW-IT.
+           EXEC SQL SELECT ENAME INTO :A FROM EMP2 END-EXEC.
+           PERFORM SHOW-IT.
+           STOP RUN.
+       SHOW-IT.
+           MOVE SQLCODE TO CODE-SHOWN.
+           DISPLAY "[" A-T "]" CODE-SHOWN.
+           MOVE A-L TO CODE-SHOWN.
+           DISPLAY CODE-SHOWN.
+--- input
+[[sql]]
+statement = """SELECT ENAME INTO :A FROM EMP"""
+rows = [["AB"]]
+[[sql]]
+statement = """SELECT ENAME INTO :A FROM EMP2"""
+rows = [["ABCDE"]]
+--- out
+[AB   ]     0
+     2
+[ABCDE]     0
+     5
+=== phv-443-null no row, an error, NULL without and with an indicator (release notes of 12.1, bug 9266470; Programmer's Guide 12.1, 4-22, 4-25)
+--- sql oracle:12.1,oracle:26,oracle,oracle:1.8 dialects MF,IBM,GC options --precompiler-option VARCHAR=YES
+       01 A.
+         49 A-L PIC S9(4) COMP.
+         49 A-T PIC X(5) JUST.
+       01 A-IND PIC S9(4) COMP.
+       PROCEDURE DIVISION.
+           MOVE 3 TO A-L.
+           MOVE "ZZZZZ" TO A-T.
+           EXEC SQL SELECT ENAME INTO :A FROM E1 END-EXEC.
+           PERFORM SHOW-IT.
+           EXEC SQL SELECT ENAME INTO :A FROM E2 END-EXEC.
+           PERFORM SHOW-IT.
+           EXEC SQL SELECT ENAME INTO :A FROM E3 END-EXEC.
+           PERFORM SHOW-IT.
+           EXEC SQL SELECT ENAME INTO :A:A-IND FROM E4 END-EXEC.
+           PERFORM SHOW-IT.
+           MOVE A-IND TO CODE-SHOWN.
+           DISPLAY CODE-SHOWN.
+           STOP RUN.
+       SHOW-IT.
+           MOVE SQLCODE TO CODE-SHOWN.
+           DISPLAY "[" A-T "]" CODE-SHOWN.
+           MOVE A-L TO CODE-SHOWN.
+           DISPLAY CODE-SHOWN.
+--- input
+[[sql]]
+statement = """SELECT ENAME INTO :A FROM E1"""
+sqlcode = 1403
+[[sql]]
+statement = """SELECT ENAME INTO :A FROM E2"""
+sqlcode = -942
+[[sql]]
+statement = """SELECT ENAME INTO :A FROM E3"""
+rows = [[{ null = true }]]
+[[sql]]
+statement = """SELECT ENAME INTO :A:A-IND FROM E4"""
+rows = [[{ null = true }]]
+--- out
+[ZZZZZ]  1403
+     3
+[ZZZZZ]  -942
+     3
+[ZZZZZ] -1405
+     3
+[ZZZZZ]     0
+     3
+    -1
+=== phv-443-cut a longer text, with an indicator (release notes of 12.1, bug 9266470; Programmer's Guide 12.1, 4-22, 4-25)
+--- sql oracle:12.1 dialects MF,IBM,GC options --precompiler-option VARCHAR=YES
+       01 A.
+         49 A-L PIC S9(4) COMP.
+         49 A-T PIC X(5) JUST.
+       01 A-IND PIC S9(4) COMP.
+       PROCEDURE DIVISION.
+           EXEC SQL SELECT ENAME INTO :A:A-IND FROM EMP END-EXEC.
+           MOVE A-L TO CODE-SHOWN.
+           DISPLAY "[" A-T "]" CODE-SHOWN.
+           MOVE A-IND TO CODE-SHOWN.
+           DISPLAY CODE-SHOWN.
+           STOP RUN.
+--- input
+[[sql]]
+statement = """SELECT ENAME INTO :A:A-IND FROM EMP"""
+rows = [["ABCDEFG"]]
+--- out
+[ABCDE]     5
+     7
+=== phv-443-fetch FETCH, a shorter text behind a longer one (release notes of 12.1, bug 9266470; Programmer's Guide 12.1, 4-22, 4-25)
+--- sql oracle:12.1 dialects MF,IBM,GC options --precompiler-option VARCHAR=YES
+       01 A.
+         49 A-L PIC S9(4) COMP.
+         49 A-T PIC X(5) JUST.
+       PROCEDURE DIVISION.
+           EXEC SQL DECLARE C CURSOR FOR SELECT ENAME FROM EMP
+               END-EXEC.
+           EXEC SQL OPEN C END-EXEC.
+           PERFORM 2 TIMES
+               EXEC SQL FETCH C INTO :A END-EXEC
+               MOVE A-L TO CODE-SHOWN
+               DISPLAY "[" A-T "]" CODE-SHOWN
+           END-PERFORM.
+           STOP RUN.
+--- input
+[[sql]]
+statement = """SELECT ENAME FROM EMP"""
+rows = [["ABCD"], ["C"]]
+--- out
+[ABCD ]     4
+[C    ]     1
+=== phv-444-where the blanks in front are sent, as many characters as the length says (release notes of 12.1, bug 9266470; Programmer's Guide 12.1, 4-25: counting any spaces)
+--- sql oracle:12.1 dialects MF,IBM,GC options --precompiler-option VARCHAR=YES
+       01 A.
+         49 A-L PIC S9(4) COMP.
+         49 A-T PIC X(5) JUST.
+       01 N PIC X.
+       PROCEDURE DIVISION.
+           MOVE "AB" TO A-T.
+           MOVE 5 TO A-L.
+           EXEC SQL SELECT ENO INTO :N FROM EMP
+               WHERE ENAME = :A END-EXEC.
+           DISPLAY N.
+           MOVE 4 TO A-L.
+           EXEC SQL SELECT ENO INTO :N FROM EMP2
+               WHERE ENAME = :A END-EXEC.
+           DISPLAY N "[" A-T "]".
+           STOP RUN.
+--- input
+[[sql]]
+statement = """SELECT ENO INTO :N FROM EMP WHERE ENAME = :A"""
+with = { A = "   AB" }
+rows = [["X"]]
+[[sql]]
+statement = """SELECT ENO INTO :N FROM EMP2 WHERE ENAME = :A"""
+with = { A = "   A" }
+rows = [["Y"]]
+--- out
+X
+Y[   AB]
+=== phv-444-values PREPARE FROM, EXECUTE USING, VALUES and the query of a cursor (release notes of 12.1, bug 9266470; Programmer's Guide 12.1, 4-25: counting any spaces)
+--- sql oracle:12.1 dialects MF,IBM,GC options --precompiler-option VARCHAR=YES
+       01 A.
+         49 A-L PIC S9(4) COMP.
+         49 A-T PIC X(28) JUST.
+       01 N PIC X.
+       PROCEDURE DIVISION.
+           MOVE "DELETE FROM EMP WHERE E = :1" TO A-T.
+           MOVE 28 TO A-L.
+           EXEC SQL PREPARE S FROM :A END-EXEC.
+           MOVE "XY" TO A-T(1:2).
+           MOVE 2 TO A-L.
+           EXEC SQL EXECUTE S USING :A END-EXEC.
+           EXEC SQL INSERT INTO EMP VALUES (:A) END-EXEC.
+           EXEC SQL DECLARE C CURSOR FOR SELECT ENO FROM EMP
+               WHERE ENAME = :A END-EXEC.
+           EXEC SQL OPEN C END-EXEC.
+           EXEC SQL FETCH C INTO :N END-EXEC.
+           DISPLAY N.
+           STOP RUN.
+--- input
+[[sql]]
+statement = """PREPARE S FROM :A"""
+sqlcode = 0
+[[sql]]
+statement = """EXECUTE S USING :A"""
+with = { A = "XY" }
+sqlcode = 0
+[[sql]]
+statement = """INSERT INTO EMP VALUES (:A)"""
+with = { A = "XY" }
+sqlcode = 0
+[[sql]]
+statement = """SELECT ENO FROM EMP WHERE ENAME = :A"""
+with = { A = "XY" }
+rows = [["X"]]
+--- out
+X
+=== phv-444-block an IN OUT parameter of a block, and CALL (release notes of 12.1, bug 9266470; Programmer's Guide 12.1, 4-25: counting any spaces)
+--- sql oracle:12.1 dialects MF,IBM,GC options --precompiler-option VARCHAR=YES
+       01 A.
+         49 A-L PIC S9(4) COMP.
+         49 A-T PIC X(5) JUST.
+       PROCEDURE DIVISION.
+           MOVE "AB" TO A-T.
+           MOVE 5 TO A-L.
+           EXEC SQL EXECUTE
+           BEGIN PR(:A); END;
+           END-EXEC.
+           MOVE A-L TO CODE-SHOWN.
+           DISPLAY "[" A-T "]" CODE-SHOWN.
+           MOVE 5 TO A-L.
+           EXEC SQL CALL P(:A) END-EXEC.
+           MOVE A-L TO CODE-SHOWN.
+           DISPLAY "[" A-T "]" CODE-SHOWN.
+           STOP RUN.
+--- input
+[[sql]]
+statement = """EXECUTE BEGIN PR(:A); END"""
+with = { A = "   AB" }
+sqlcode = 0
+sets = { A = "CD" }
+[[sql]]
+statement = """CALL P(:A)"""
+sqlcode = 0
+sets = { A = "E" }
+--- out
+[CD   ]     2
+[E    ]     1
+=== phv-445-table a table of three (release notes of 12.1, bug 9266470; Programmer's Guide 11.2, 7-4)
+--- sql oracle:12.1 dialects MF,IBM,GC options --precompiler-option VARCHAR=YES
+       01 T.
+         05 A OCCURS 3.
+           49 A-L PIC S9(4) COMP.
+           49 A-T PIC X(5) JUST.
+       PROCEDURE DIVISION.
+           EXEC SQL SELECT ENAME INTO :A FROM EMP END-EXEC.
+           MOVE A-L (2) TO CODE-SHOWN.
+           DISPLAY "[" A-T (1) "][" A-T (2) "]" CODE-SHOWN.
+           STOP RUN.
+--- input
+[[sql]]
+statement = """SELECT ENAME INTO :A FROM EMP"""
+rows = [["AB"], ["CDE"], ["F"]]
+--- out
+[AB   ][CDE  ]     3
+=== phv-446-group one value of a group, in INTO and VALUES (release notes of 12.1, bug 9266470; Programmer's Guide 11.2, 4-17, 4-21)
+--- sql oracle:12.1 dialects MF,IBM,GC options --precompiler-option VARCHAR=YES
+       01 G.
+         05 N PIC X(3).
+         05 A.
+           49 A-L PIC S9(4) COMP.
+           49 A-T PIC X(5) JUST.
+       PROCEDURE DIVISION.
+           EXEC SQL SELECT ENO, ENAME INTO :G FROM EMP END-EXEC.
+           MOVE A-L TO CODE-SHOWN.
+           DISPLAY N "[" A-T "]" CODE-SHOWN.
+           EXEC SQL INSERT INTO EMP VALUES (:G) END-EXEC.
+           STOP RUN.
+--- input
+[[sql]]
+statement = """SELECT ENO, ENAME INTO :G FROM EMP"""
+rows = [["007", "AB"]]
+[[sql]]
+statement = """INSERT INTO EMP VALUES (:G)"""
+with = { "G.N" = "007", "G.A" = "AB" }
+sqlcode = 0
+--- out
+007[AB   ]     2
+=== phv-446-mixed the same behind an item with JUST (release notes of 12.1, bug 9266470; Programmer's Guide 11.2, 4-17, 4-21)
+--- sql oracle:12.1 dialects MF,IBM,GC options --precompiler-option VARCHAR=YES
+       01 G.
+         05 N PIC X(3)  JUST.
+         05 A.
+           49 A-L PIC S9(4) COMP.
+           49 A-T PIC X(5) JUST.
+       PROCEDURE DIVISION.
+           EXEC SQL SELECT ENO, ENAME INTO :G FROM EMP END-EXEC.
+           MOVE A-L TO CODE-SHOWN.
+           DISPLAY N "[" A-T "]" CODE-SHOWN.
+           EXEC SQL INSERT INTO EMP VALUES (:G) END-EXEC.
+           STOP RUN.
+--- input
+[[sql]]
+statement = """SELECT ENO, ENAME INTO :G FROM EMP"""
+rows = [["007", "AB"]]
+[[sql]]
+statement = """INSERT INTO EMP VALUES (:G)"""
+with = { "G.N" = "007", "G.A" = "AB" }
+sqlcode = 0
+--- out
+007[AB   ]     2
+=== phv-447-into INTO :A, each release which refuses it (Database Error Messages 8.0.5 to 11.2, PCB-00214; 10.1 and 11.1 inferred)
+--- sql oracle:8.0.5,oracle:8.1.5,oracle:8.1.6,oracle:8.1.7,oracle:9.0,oracle:9.2,oracle:10.1,oracle:10.2,oracle:11.1,oracle:11.2 dialects MF,IBM,GC options --precompiler-option VARCHAR=YES
+       01 A.
+         49 A-L PIC S9(4) COMP.
+         49 A-T PIC X(5) JUST.
+       PROCEDURE DIVISION.
+           DISPLAY "BEFORE".
+           EXEC SQL SELECT ENAME INTO :A FROM EMP END-EXEC.
+           MOVE A-L TO CODE-SHOWN.
+           DISPLAY "[" A-T "]" CODE-SHOWN.
+           STOP RUN.
+--- input
+[[sql]]
+statement = """SELECT ENAME INTO :A FROM EMP"""
+rows = [["AB"]]
+--- told
+1 A-T OF A cannot be a host variable of Pro*COBOL {version} in SELECT, as it is described with JUSTIFIED (PCB-00214, {book}; allowed from 12.1 on): describe the storage of A a second time without JUSTIFIED (REDEFINES; for a table or a record of a file see docs/using/input/sqlca.md#justified-groups), and use that group in the SQL statement
+1 PCB-00214
+=== phv-448-cursor the query of a cursor and VALUES: once, with the word of the first (Database Error Messages 11.2, PCB-00214)
+--- sql oracle:11.2 dialects MF,IBM,GC options --precompiler-option VARCHAR=YES
+       01 A.
+         49 A-L PIC S9(4) COMP.
+         49 A-T PIC X(5) JUST.
+       01 N PIC X.
+       PROCEDURE DIVISION.
+           DISPLAY "BEFORE".
+           EXEC SQL DECLARE C CURSOR FOR SELECT ENO FROM EMP
+               WHERE ENAME = :A END-EXEC.
+           EXEC SQL OPEN C END-EXEC.
+           EXEC SQL INSERT INTO EMP VALUES (:A) END-EXEC.
+           STOP RUN.
+--- input
+[[sql]]
+statement = """SELECT ENO FROM EMP WHERE ENAME = :A"""
+rows = [["A"]]
+--- told
+1 A-T OF A cannot be a host variable of Pro*COBOL {version} in DECLARE, as it is described with JUSTIFIED (PCB-00214, {book}; allowed from 12.1 on): describe the storage of A a second time without JUSTIFIED (REDEFINES; for a table or a record of a file see docs/using/input/sqlca.md#justified-groups), and use that group in the SQL statement
+1 PCB-00214
+=== phv-448-where WHERE (Database Error Messages 11.2, PCB-00214)
+--- sql oracle:11.2 dialects MF,IBM,GC options --precompiler-option VARCHAR=YES
+       01 A.
+         49 A-L PIC S9(4) COMP.
+         49 A-T PIC X(5) JUST.
+       01 N PIC X.
+       PROCEDURE DIVISION.
+           DISPLAY "BEFORE".
+           EXEC SQL SELECT ENO INTO :N FROM EMP
+               WHERE ENAME = :A END-EXEC.
+           STOP RUN.
+--- input
+[[sql]]
+statement = """SELECT ENO INTO :N FROM EMP WHERE ENAME = :A"""
+rows = [["A"]]
+--- told
+1 A-T OF A cannot be a host variable of Pro*COBOL {version} in SELECT, as it is described with JUSTIFIED (PCB-00214, {book}; allowed from 12.1 on): describe the storage of A a second time without JUSTIFIED (REDEFINES; for a table or a record of a file see docs/using/input/sqlca.md#justified-groups), and use that group in the SQL statement
+1 PCB-00214
+=== phv-448-block a block (Database Error Messages 11.2, PCB-00214)
+--- sql oracle:11.2 dialects MF,IBM,GC options --precompiler-option VARCHAR=YES
+       01 A.
+         49 A-L PIC S9(4) COMP.
+         49 A-T PIC X(5) JUST.
+       PROCEDURE DIVISION.
+           DISPLAY "BEFORE".
+           EXEC SQL EXECUTE
+           BEGIN PR(:A); END;
+           END-EXEC.
+           STOP RUN.
+--- input
+[[sql]]
+statement = """EXECUTE BEGIN PR(:A); END"""
+sqlcode = 0
+--- told
+1 A-T OF A cannot be a host variable of Pro*COBOL {version} in EXECUTE, as it is described with JUSTIFIED (PCB-00214, {book}; allowed from 12.1 on): describe the storage of A a second time without JUSTIFIED (REDEFINES; for a table or a record of a file see docs/using/input/sqlca.md#justified-groups), and use that group in the SQL statement
+1 PCB-00214
+=== phv-448-table a table in a group (Database Error Messages 11.2, PCB-00214)
+--- sql oracle:11.2 dialects MF,IBM,GC options --precompiler-option VARCHAR=YES
+       01 T.
+         05 A OCCURS 3.
+           49 A-L PIC S9(4) COMP.
+           49 A-T PIC X(5) JUST.
+       PROCEDURE DIVISION.
+           DISPLAY "BEFORE".
+           EXEC SQL SELECT ENAME INTO :A FROM EMP END-EXEC.
+           STOP RUN.
+--- input
+[[sql]]
+statement = """SELECT ENAME INTO :A FROM EMP"""
+rows = [["AB"]]
+--- told
+1 A-T OF A cannot be a host variable of Pro*COBOL {version} in SELECT, as it is described with JUSTIFIED (PCB-00214, {book}; allowed from 12.1 on): describe the storage of A a second time without JUSTIFIED (REDEFINES; for a table or a record of a file see docs/using/input/sqlca.md#justified-groups), and use that group in the SQL statement
+1 PCB-00214
+=== phv-448-01-occurs a table of level 01 (Database Error Messages 11.2, PCB-00214)
+--- sql oracle:11.2 dialects MF,IBM,GC options --precompiler-option VARCHAR=YES
+       01 A OCCURS 3.
+           49 A-L PIC S9(4) COMP.
+           49 A-T PIC X(5) JUST.
+       PROCEDURE DIVISION.
+           DISPLAY "BEFORE".
+           EXEC SQL SELECT ENAME INTO :A FROM EMP END-EXEC.
+           STOP RUN.
+--- input
+[[sql]]
+statement = """SELECT ENAME INTO :A FROM EMP"""
+rows = [["AB"]]
+--- told
+1 A-T OF A cannot be a host variable of Pro*COBOL {version} in SELECT, as it is described with JUSTIFIED (PCB-00214, {book}; allowed from 12.1 on): describe the storage of A a second time without JUSTIFIED (REDEFINES; for a table or a record of a file see docs/using/input/sqlca.md#justified-groups), and use that group in the SQL statement
+1 PCB-00214
+=== phv-448-filler a table in a group without a name (Database Error Messages 11.2, PCB-00214)
+--- sql oracle:11.2 dialects MF,IBM,GC options --precompiler-option VARCHAR=YES
+       01 FILLER.
+         05 A OCCURS 3.
+           49 A-L PIC S9(4) COMP.
+           49 A-T PIC X(5) JUST.
+       PROCEDURE DIVISION.
+           DISPLAY "BEFORE".
+           EXEC SQL SELECT ENAME INTO :A FROM EMP END-EXEC.
+           STOP RUN.
+--- input
+[[sql]]
+statement = """SELECT ENAME INTO :A FROM EMP"""
+rows = [["AB"]]
+--- told
+1 A-T OF A cannot be a host variable of Pro*COBOL {version} in SELECT, as it is described with JUSTIFIED (PCB-00214, {book}; allowed from 12.1 on): describe the storage of A a second time without JUSTIFIED (REDEFINES; for a table or a record of a file see docs/using/input/sqlca.md#justified-groups), and use that group in the SQL statement
+1 PCB-00214
+=== phv-449-group INTO :G, which holds the VARCHAR (Database Error Messages 11.2, PCB-00214; Programmer's Guide 11.2, 4-17)
+--- sql oracle:11.2 dialects MF,IBM,GC options --precompiler-option VARCHAR=YES
+       01 G.
+         05 N PIC X(3).
+         05 A.
+           49 A-L PIC S9(4) COMP.
+           49 A-T PIC X(5) JUST.
+       PROCEDURE DIVISION.
+           DISPLAY "BEFORE".
+           EXEC SQL SELECT ENO, ENAME INTO :G FROM EMP END-EXEC.
+           STOP RUN.
+--- input
+[[sql]]
+statement = """SELECT ENO, ENAME INTO :G FROM EMP"""
+rows = [["007", "AB"]]
+--- told
+1 A-T OF A cannot be a host variable of Pro*COBOL {version} in SELECT, as it is described with JUSTIFIED (PCB-00214, {book}; allowed from 12.1 on): describe the storage of G a second time without JUSTIFIED (REDEFINES; for a table or a record of a file see docs/using/input/sqlca.md#justified-groups), and use that group in the SQL statement
+1 PCB-00214
+=== phv-449-values the same in VALUES (Database Error Messages 11.2, PCB-00214; Programmer's Guide 11.2, 4-17)
+--- sql oracle:11.2 dialects MF,IBM,GC options --precompiler-option VARCHAR=YES
+       01 G.
+         05 N PIC X(3).
+         05 A.
+           49 A-L PIC S9(4) COMP.
+           49 A-T PIC X(5) JUST.
+       PROCEDURE DIVISION.
+           DISPLAY "BEFORE".
+           EXEC SQL INSERT INTO EMP VALUES (:G) END-EXEC.
+           STOP RUN.
+--- input
+[[sql]]
+statement = """INSERT INTO EMP VALUES (:G)"""
+sqlcode = 0
+--- told
+1 A-T OF A cannot be a host variable of Pro*COBOL {version} in INSERT, as it is described with JUSTIFIED (PCB-00214, {book}; allowed from 12.1 on): describe the storage of G a second time without JUSTIFIED (REDEFINES; for a table or a record of a file see docs/using/input/sqlca.md#justified-groups), and use that group in the SQL statement
+1 PCB-00214
+=== phv-449-mixed INTO :G behind an item with JUST: both are told, with the same words (Database Error Messages 11.2, PCB-00214; Programmer's Guide 11.2, 4-17)
+--- sql oracle:11.2 dialects MF,IBM,GC options --precompiler-option VARCHAR=YES
+       01 G.
+         05 N PIC X(3) JUST.
+         05 A.
+           49 A-L PIC S9(4) COMP.
+           49 A-T PIC X(5) JUST.
+       PROCEDURE DIVISION.
+           DISPLAY "BEFORE".
+           EXEC SQL SELECT ENO, ENAME INTO :G FROM EMP END-EXEC.
+           STOP RUN.
+--- input
+[[sql]]
+statement = """SELECT ENO, ENAME INTO :G FROM EMP"""
+rows = [["7", "AB"]]
+--- told
+1 N OF G cannot be a host variable of Pro*COBOL {version} in SELECT, as it is described with JUSTIFIED (PCB-00214, {book}; allowed from 12.1 on): describe the storage of G a second time without JUSTIFIED (REDEFINES; for a table or a record of a file see docs/using/input/sqlca.md#justified-groups), and use that group in the SQL statement
+1 A-T OF A cannot be a host variable of Pro*COBOL {version} in SELECT, as it is described with JUSTIFIED (PCB-00214, {book}; allowed from 12.1 on): describe the storage of G a second time without JUSTIFIED (REDEFINES; for a table or a record of a file see docs/using/input/sqlca.md#justified-groups), and use that group in the SQL statement
+2 PCB-00214
+=== phv-450-item INTO :A.A-T, 11.2: the text is an item of its own (Database Error Messages 11.2, PCB-00214)
+--- sql oracle:11.2 dialects MF,IBM,GC options --precompiler-option VARCHAR=YES
+       01 A.
+         49 A-L PIC S9(4) COMP.
+         49 A-T PIC X(5) JUST.
+       PROCEDURE DIVISION.
+           EXEC SQL SELECT ENAME INTO :A.A-T FROM EMP END-EXEC.
+           DISPLAY "[" A-T "]".
+           STOP RUN.
+--- input
+[[sql]]
+statement = """SELECT ENAME INTO :A.A-T FROM EMP"""
+rows = [["AB"]]
+--- told
+1 A-T OF A cannot be a host variable of Pro*COBOL {version} in SELECT, as it is described with JUSTIFIED (PCB-00214, {book}; allowed from 12.1 on): use an item of its own without the clause in the SQL statement; MOVE A-T to it
+1 PCB-00214
+=== phv-450-item-12-1 the same from 12.1 on: the length stays as it was (release notes of 12.1, bug 9266470)
+--- sql oracle:12.1 dialects MF,IBM,GC options --precompiler-option VARCHAR=YES
+       01 A.
+         49 A-L PIC S9(4) COMP.
+         49 A-T PIC X(5) JUST.
+       PROCEDURE DIVISION.
+           MOVE 3 TO A-L.
+           EXEC SQL SELECT ENAME INTO :A.A-T FROM EMP END-EXEC.
+           MOVE A-L TO CODE-SHOWN.
+           DISPLAY "[" A-T "]" CODE-SHOWN.
+           STOP RUN.
+--- input
+[[sql]]
+statement = """SELECT ENAME INTO :A.A-T FROM EMP"""
+rows = [["AB"]]
+--- out
+[AB   ]     3
+=== phv-451-type A has a type with such a text (ours: PCB-00214 speaks of the variable declared with the clause)
+--- sql oracle:11.2,oracle:12.1 dialects MF,GC options --precompiler-option VARCHAR=YES
+       01 T TYPEDEF.
+         49 A-L PIC S9(4) COMP.
+         49 A-T PIC X(5) JUST.
+       01 A USAGE T.
+       PROCEDURE DIVISION.
+           EXEC SQL SELECT ENAME INTO :A FROM EMP END-EXEC.
+           DISPLAY "[" A-T OF A "]".
+           STOP RUN.
+--- input
+[[sql]]
+statement = """SELECT ENAME INTO :A FROM EMP"""
+rows = [["AB"]]
+--- out
+[AB   ]
+=== phv-451-same-as A SAME AS B, which has such a text (ours: PCB-00214 speaks of the variable declared with the clause)
+--- sql oracle:11.2,oracle:12.1 dialects MF,GC options --precompiler-option VARCHAR=YES
+       01 B.
+         49 A-L PIC S9(4) COMP.
+         49 A-T PIC X(5) JUST.
+       01 A SAME AS B.
+       PROCEDURE DIVISION.
+           EXEC SQL SELECT ENAME INTO :A FROM EMP END-EXEC.
+           DISPLAY "[" A-T OF A "]".
+           STOP RUN.
+--- input
+[[sql]]
+statement = """SELECT ENAME INTO :A FROM EMP"""
+rows = [["AB"]]
+--- out
+[AB   ]
+=== phv-452-charf EXEC SQL VAR A IS CHARF(7): not yet (Programmer's Guide 11.2, 4-35; ours)
+--- sql oracle:11.2,oracle:12.1 dialects MF,IBM,GC options --precompiler-option VARCHAR=YES
+       01 A.
+         49 A-L PIC S9(4) COMP.
+         49 A-T PIC X(5) JUST.
+           EXEC SQL VAR A IS CHARF(7) END-EXEC.
+       PROCEDURE DIVISION.
+           EXEC SQL SELECT ENAME INTO :A FROM EMP END-EXEC.
+           DISPLAY "[" A "]".
+           STOP RUN.
+--- input
+[[sql]]
+statement = """SELECT ENAME INTO :A FROM EMP"""
+rows = [["ABCDEFG"]]
+--- check
+tells nothing
+--- told
+1 not supported: A
+0 PCB-00214
+=== phv-452-charf-in-group the same A in :G: not yet (Programmer's Guide 11.2, 4-35; ours)
+--- sql oracle:11.2,oracle:12.1 dialects MF,IBM,GC options --precompiler-option VARCHAR=YES
+       01 G.
+         05 N PIC X(3).
+         05 A.
+           49 A-L PIC S9(4) COMP.
+           49 A-T PIC X(5) JUST.
+           EXEC SQL VAR A IS CHARF(7) END-EXEC.
+       PROCEDURE DIVISION.
+           EXEC SQL SELECT ENO, ENAME INTO :G FROM EMP END-EXEC.
+           DISPLAY N "[" A "]".
+           STOP RUN.
+--- input
+[[sql]]
+statement = """SELECT ENO, ENAME INTO :G FROM EMP"""
+rows = [["007", "ABCDEFG"]]
+--- check
+tells nothing
+--- told
+1 not supported: G
+0 PCB-00214
+=== phv-452-varchar EXEC SQL VAR A IS VARCHAR(5): the point USQ054 (Programmer's Guide 11.2, 4-35; ours)
+--- sql oracle:11.2,oracle:12.1 dialects MF,IBM,GC options --precompiler-option VARCHAR=YES
+       01 A.
+         49 A-L PIC S9(4) COMP-5.
+         49 A-T PIC X(5) JUST.
+           EXEC SQL VAR A IS VARCHAR(5) END-EXEC.
+       PROCEDURE DIVISION.
+           EXEC SQL SELECT ENAME INTO :A FROM EMP END-EXEC.
+           DISPLAY "[" A-T "]".
+           STOP RUN.
+--- input
+[[sql]]
+statement = """SELECT ENAME INTO :A FROM EMP"""
+rows = [["AB"]]
+--- check
+tells nothing
+--- told
+1 not supported: :A, as VAR gives it VARCHAR
+0 PCB-00214
+=== phv-452-whole EXEC SQL VAR G IS CHARF(10), G holds the VARCHAR: one value (Programmer's Guide 11.2, 4-35; ours)
+--- sql oracle:11.2,oracle:12.1 dialects MF,IBM,GC options --precompiler-option VARCHAR=YES
+       01 G.
+         05 N PIC X(3).
+         05 A.
+           49 A-L PIC S9(4) COMP.
+           49 A-T PIC X(5) JUST.
+           EXEC SQL VAR G IS CHARF(10) END-EXEC.
+       PROCEDURE DIVISION.
+           EXEC SQL SELECT ENAME INTO :G FROM EMP END-EXEC.
+           DISPLAY "[" G "]".
+           STOP RUN.
+--- input
+[[sql]]
+statement = """SELECT ENAME INTO :G FROM EMP"""
+rows = [["ABCDEFGHIJ"]]
+--- out
+[ABCDEFGHIJ]
+=== phv-453-db2 Db2 (ours: PCB-00214 is of Pro*COBOL)
+--- sql db2 dialects IBM
+       01 A.
+         49 A-L PIC S9(4) COMP.
+         49 A-T PIC X(5) JUST.
+       PROCEDURE DIVISION.
+           EXEC SQL SELECT ENAME INTO :A FROM EMP END-EXEC.
+           STOP RUN.
+--- input
+[[sql]]
+statement = """SELECT ENAME INTO :A FROM EMP"""
+rows = [["AB"]]
+--- check
+tells nothing
+--- told
+1 not supported: A
+0 PCB-00214
+=== phv-453-mf OpenESQL and HiRDB (ours: PCB-00214 is of Pro*COBOL)
+--- sql openesql,hirdb dialects MF
+       01 A.
+         49 A-L PIC S9(4) COMP.
+         49 A-T PIC X(5) JUST.
+       PROCEDURE DIVISION.
+           EXEC SQL SELECT ENAME INTO :A FROM EMP END-EXEC.
+           STOP RUN.
+--- input
+[[sql]]
+statement = """SELECT ENAME INTO :A FROM EMP"""
+rows = [["AB"]]
+--- check
+tells nothing
+--- told
+1 not supported: A
+0 PCB-00214
+=== phv-454-n PIC N: a VARCHAR of it is not yet (Programmer's Guide 10.2, 4-21)
+--- sql oracle:11.2,oracle:12.1 dialects IBM options --precompiler-option VARCHAR=YES
+       01 A.
+         49 A-L PIC S9(4) COMP.
+         49 A-T PIC N(5) JUST.
+       PROCEDURE DIVISION.
+           EXEC SQL SELECT ENAME INTO :A FROM EMP END-EXEC.
+           STOP RUN.
+--- input
+[[sql]]
+statement = """SELECT ENAME INTO :A FROM EMP"""
+rows = [["AB"]]
+--- check
+tells nothing
+--- told
+1 not supported: A, as a VARCHAR of PIC N or PIC G
+0 PCB-00214
+=== phv-454-g PIC G: not yet (Programmer's Guide 10.2, 4-21)
+--- sql oracle:11.2,oracle:12.1 dialects IBM options --precompiler-option VARCHAR=YES
+       01 A.
+         49 A-L PIC S9(4) COMP.
+         49 A-T PIC G(5) DISPLAY-1 JUST.
+       PROCEDURE DIVISION.
+           EXEC SQL SELECT ENAME INTO :A FROM EMP END-EXEC.
+           STOP RUN.
+--- input
+[[sql]]
+statement = """SELECT ENAME INTO :A FROM EMP"""
+rows = [["AB"]]
+--- check
+tells nothing
+--- told
+1 not supported: A-T has USAGE DISPLAY-1, and is justified or edited
+0 PCB-00214
+=== phv-454-a PIC A (release notes of 12.1, bug 9266470; Programmer's Guide 10.2, 4-21)
+--- sql oracle:12.1 dialects MF,IBM,GC options --precompiler-option VARCHAR=YES
+       01 A.
+         49 A-L PIC S9(4) COMP.
+         49 A-T PIC A(5) JUST.
+       PROCEDURE DIVISION.
+           EXEC SQL SELECT ENAME INTO :A FROM EMP END-EXEC.
+           DISPLAY "[" A-T "]".
+           STOP RUN.
+--- input
+[[sql]]
+statement = """SELECT ENAME INTO :A FROM EMP"""
+rows = [["AB"]]
+--- out
+[AB   ]
+=== phv-454-len-x2 a length PIC X(2) makes no VARCHAR (Programmer's Guide 10.2, 4-21)
+--- sql oracle:11.2,oracle:12.1 dialects MF,IBM options --precompiler-option VARCHAR=YES
+       01 A.
+           49 A-L PIC X(2).
+           49 A-T PIC X(5) JUST.
+       PROCEDURE DIVISION.
+           DISPLAY "BEFORE".
+           EXEC SQL SELECT ENAME INTO :A FROM EMP END-EXEC.
+           STOP RUN.
+--- input
+[[sql]]
+statement = """SELECT ENAME INTO :A FROM EMP"""
+rows = [["AB"]]
+--- check
+tells nothing
+--- told
+1 not supported: A
+0 PCB-00214
+=== phv-454-len-float a length COMP-2 makes no VARCHAR (Programmer's Guide 10.2, 4-21)
+--- sql oracle:11.2,oracle:12.1 dialects MF,IBM options --precompiler-option VARCHAR=YES
+       01 A.
+           49 A-L COMP-2.
+           49 A-T PIC X(5) JUST.
+       PROCEDURE DIVISION.
+           DISPLAY "BEFORE".
+           EXEC SQL SELECT ENAME INTO :A FROM EMP END-EXEC.
+           STOP RUN.
+--- input
+[[sql]]
+statement = """SELECT ENAME INTO :A FROM EMP"""
+rows = [["AB"]]
+--- check
+tells nothing
+--- told
+1 not supported: A
+0 PCB-00214
+=== phv-454-len-blank a length with BLANK WHEN ZERO makes no VARCHAR (Programmer's Guide 10.2, 4-21)
+--- sql oracle:11.2,oracle:12.1 dialects MF,IBM options --precompiler-option VARCHAR=YES
+       01 A.
+           49 A-L PIC 9(4) BLANK WHEN ZERO.
+           49 A-T PIC X(5) JUST.
+       PROCEDURE DIVISION.
+           DISPLAY "BEFORE".
+           EXEC SQL SELECT ENAME INTO :A FROM EMP END-EXEC.
+           STOP RUN.
+--- input
+[[sql]]
+statement = """SELECT ENAME INTO :A FROM EMP"""
+rows = [["AB"]]
+--- check
+tells nothing
+--- told
+1 not supported: A
+0 PCB-00214
+=== phv-454-len-external a length with an exponent makes no VARCHAR (Programmer's Guide 10.2, 4-21)
+--- sql oracle:11.2,oracle:12.1 dialects MF options --precompiler-option VARCHAR=YES
+       01 A.
+           49 A-L PIC +9.E+99.
+           49 A-T PIC X(5) JUST.
+       PROCEDURE DIVISION.
+           DISPLAY "BEFORE".
+           EXEC SQL SELECT ENAME INTO :A FROM EMP END-EXEC.
+           STOP RUN.
+--- input
+[[sql]]
+statement = """SELECT ENAME INTO :A FROM EMP"""
+rows = [["AB"]]
+--- check
+tells nothing
+--- told
+1 not yet: EXEC SQL with the external floating-point host variable A-L
+0 PCB-00214
+=== phv-454-len-occurs a length with OCCURS makes no VARCHAR (Programmer's Guide 10.2, 4-21)
+--- sql oracle:11.2,oracle:12.1 dialects MF,IBM options --precompiler-option VARCHAR=YES
+       01 A.
+           49 A-L PIC S9(4) COMP OCCURS 2.
+           49 A-T PIC X(5) JUST.
+       PROCEDURE DIVISION.
+           DISPLAY "BEFORE".
+           EXEC SQL SELECT ENAME INTO :A FROM EMP END-EXEC.
+           STOP RUN.
+--- input
+[[sql]]
+statement = """SELECT ENAME INTO :A FROM EMP"""
+rows = [["AB"]]
+--- check
+tells nothing
+--- told
+1 A needs 1 subscripts, not 0
+0 PCB-00214
+=== phv-454-len-dec a length with decimals makes no VARCHAR (Programmer's Guide 10.2, 4-21)
+--- sql oracle:11.2,oracle:12.1 dialects MF,IBM options --precompiler-option VARCHAR=YES
+       01 A.
+           49 A-L PIC S9(3)V9 COMP.
+           49 A-T PIC X(5) JUST.
+       PROCEDURE DIVISION.
+           DISPLAY "BEFORE".
+           EXEC SQL SELECT ENAME INTO :A FROM EMP END-EXEC.
+           STOP RUN.
+--- input
+[[sql]]
+statement = """SELECT ENAME INTO :A FROM EMP"""
+rows = [["AB"]]
+--- check
+tells nothing
+--- told
+1 not supported: A
+0 PCB-00214
+=== phv-454-len-comp5 a length PIC X(2) COMP-5, 11.2 (Database Error Messages 11.2, PCB-00214)
+--- sql oracle:11.2 dialects MF options --precompiler-option VARCHAR=YES
+       01 A.
+           49 A-L PIC X(2) COMP-5.
+           49 A-T PIC X(5) JUST.
+       PROCEDURE DIVISION.
+           DISPLAY "BEFORE".
+           EXEC SQL SELECT ENAME INTO :A FROM EMP END-EXEC.
+           STOP RUN.
+--- input
+[[sql]]
+statement = """SELECT ENAME INTO :A FROM EMP"""
+rows = [["AB"]]
+--- told
+1 A-T OF A cannot be a host variable of Pro*COBOL {version} in SELECT, as it is described with JUSTIFIED (PCB-00214, {book}; allowed from 12.1 on): describe the storage of A a second time without JUSTIFIED (REDEFINES; for a table or a record of a file see docs/using/input/sqlca.md#justified-groups), and use that group in the SQL statement
+1 PCB-00214
+=== phv-454-len-comp5-12-1 a length PIC X(2) COMP-5, 12.1 (release notes of 12.1, bug 9266470)
+--- sql oracle:12.1 dialects MF options --precompiler-option VARCHAR=YES
+       01 A.
+           49 A-L PIC X(2) COMP-5.
+           49 A-T PIC X(5) JUST.
+       PROCEDURE DIVISION.
+           EXEC SQL SELECT ENAME INTO :A FROM EMP END-EXEC.
+           MOVE A-L TO CODE-SHOWN.
+           DISPLAY "[" A-T "]" CODE-SHOWN.
+           STOP RUN.
+--- input
+[[sql]]
+statement = """SELECT ENAME INTO :A FROM EMP"""
+rows = [["AB"]]
+--- out
+[AB   ]     2
+=== phv-454-len-index a length USAGE INDEX, 11.2 (Database Error Messages 11.2, PCB-00214)
+--- sql oracle:11.2 dialects MF,IBM,GC options --precompiler-option VARCHAR=YES
+       01 A.
+           49 A-L USAGE INDEX.
+           49 A-T PIC X(5) JUST.
+       PROCEDURE DIVISION.
+           DISPLAY "BEFORE".
+           EXEC SQL SELECT ENAME INTO :A FROM EMP END-EXEC.
+           STOP RUN.
+--- input
+[[sql]]
+statement = """SELECT ENAME INTO :A FROM EMP"""
+rows = [["AB"]]
+--- told
+1 A-T OF A cannot be a host variable of Pro*COBOL {version} in SELECT, as it is described with JUSTIFIED (PCB-00214, {book}; allowed from 12.1 on): describe the storage of A a second time without JUSTIFIED (REDEFINES; for a table or a record of a file see docs/using/input/sqlca.md#justified-groups), and use that group in the SQL statement
+1 PCB-00214
+=== phv-454-len-index-12-1 a length USAGE INDEX, 12.1 (release notes of 12.1, bug 9266470)
+--- sql oracle:12.1 dialects MF,IBM,GC options --precompiler-option VARCHAR=YES
+       01 A.
+           49 A-L USAGE INDEX.
+           49 A-T PIC X(5) JUST.
+       PROCEDURE DIVISION.
+           EXEC SQL SELECT ENAME INTO :A FROM EMP END-EXEC.
+           DISPLAY "[" A-T "]".
+           STOP RUN.
+--- input
+[[sql]]
+statement = """SELECT ENAME INTO :A FROM EMP"""
+rows = [["AB"]]
+--- out
+[AB   ]
+=== phv-454-len-context a length SQL-CONTEXT, 11.2 (Database Error Messages 11.2, PCB-00214)
+--- sql oracle:11.2 dialects MF,IBM,GC options --precompiler-option VARCHAR=YES
+       01 A.
+           49 A-L SQL-CONTEXT.
+           49 A-T PIC X(5) JUST.
+       PROCEDURE DIVISION.
+           DISPLAY "BEFORE".
+           EXEC SQL SELECT ENAME INTO :A FROM EMP END-EXEC.
+           STOP RUN.
+--- input
+[[sql]]
+statement = """SELECT ENAME INTO :A FROM EMP"""
+rows = [["AB"]]
+--- told
+1 A-T OF A cannot be a host variable of Pro*COBOL {version} in SELECT, as it is described with JUSTIFIED (PCB-00214, {book}; allowed from 12.1 on): describe the storage of A a second time without JUSTIFIED (REDEFINES; for a table or a record of a file see docs/using/input/sqlca.md#justified-groups), and use that group in the SQL statement
+1 PCB-00214
+=== phv-454-len-context-12-1 a length SQL-CONTEXT, 12.1 (release notes of 12.1, bug 9266470)
+--- sql oracle:12.1 dialects MF,IBM,GC options --precompiler-option VARCHAR=YES
+       01 A.
+           49 A-L SQL-CONTEXT.
+           49 A-T PIC X(5) JUST.
+       PROCEDURE DIVISION.
+           EXEC SQL SELECT ENAME INTO :A FROM EMP END-EXEC.
+           DISPLAY "[" A-T "]".
+           STOP RUN.
+--- input
+[[sql]]
+statement = """SELECT ENAME INTO :A FROM EMP"""
+rows = [["AB"]]
+--- out
+[AB   ]
+=== phv-454-len-short a length BINARY-SHORT, which has no picture, 11.2 (Database Error Messages 11.2, PCB-00214)
+--- sql oracle:11.2 dialects MF,IBM,GC options --precompiler-option VARCHAR=YES
+       01 A.
+           49 A-L BINARY-SHORT.
+           49 A-T PIC X(5) JUST.
+       PROCEDURE DIVISION.
+           DISPLAY "BEFORE".
+           EXEC SQL SELECT ENAME INTO :A FROM EMP END-EXEC.
+           STOP RUN.
+--- input
+[[sql]]
+statement = """SELECT ENAME INTO :A FROM EMP"""
+rows = [["AB"]]
+--- told
+1 A-T OF A cannot be a host variable of Pro*COBOL {version} in SELECT, as it is described with JUSTIFIED (PCB-00214, {book}; allowed from 12.1 on): describe the storage of A a second time without JUSTIFIED (REDEFINES; for a table or a record of a file see docs/using/input/sqlca.md#justified-groups), and use that group in the SQL statement
+1 PCB-00214
+=== phv-454-len-short-12-1 a length BINARY-SHORT, which has no picture, 12.1 (release notes of 12.1, bug 9266470)
+--- sql oracle:12.1 dialects MF,IBM,GC options --precompiler-option VARCHAR=YES
+       01 A.
+           49 A-L BINARY-SHORT.
+           49 A-T PIC X(5) JUST.
+       PROCEDURE DIVISION.
+           EXEC SQL SELECT ENAME INTO :A FROM EMP END-EXEC.
+           MOVE A-L TO CODE-SHOWN.
+           DISPLAY "[" A-T "]" CODE-SHOWN.
+           STOP RUN.
+--- input
+[[sql]]
+statement = """SELECT ENAME INTO :A FROM EMP"""
+rows = [["AB"]]
+--- out
+[AB   ]     2
+=== phv-454-a-11-2 a text PIC A(5), 11.2 (Database Error Messages 11.2, PCB-00214)
+--- sql oracle:11.2 dialects MF,IBM,GC options --precompiler-option VARCHAR=YES
+       01 A.
+           49 A-L PIC S9(4) COMP.
+           49 A-T PIC A(5) JUST.
+       PROCEDURE DIVISION.
+           DISPLAY "BEFORE".
+           EXEC SQL SELECT ENAME INTO :A FROM EMP END-EXEC.
+           STOP RUN.
+--- input
+[[sql]]
+statement = """SELECT ENAME INTO :A FROM EMP"""
+rows = [["AB"]]
+--- told
+1 A-T OF A cannot be a host variable of Pro*COBOL {version} in SELECT, as it is described with JUSTIFIED (PCB-00214, {book}; allowed from 12.1 on): describe the storage of A a second time without JUSTIFIED (REDEFINES; for a table or a record of a file see docs/using/input/sqlca.md#justified-groups), and use that group in the SQL statement
+1 PCB-00214
+=== phv-454-text-comp5 a text PIC X(5) COMP-5, which is a number, makes no VARCHAR (Programmer's Guide 10.2, 4-21)
+--- sql oracle:11.2,oracle:12.1 dialects MF options --precompiler-option VARCHAR=YES
+       01 A.
+           49 A-L PIC S9(4) COMP.
+           49 A-T PIC X(5) COMP-5 JUST.
+       PROCEDURE DIVISION.
+           DISPLAY "BEFORE".
+           EXEC SQL SELECT ENAME INTO :A FROM EMP END-EXEC.
+           STOP RUN.
+--- input
+[[sql]]
+statement = """SELECT ENAME INTO :A FROM EMP"""
+rows = [["AB"]]
+--- check
+tells nothing
+--- told
+1 not supported: A
+0 PCB-00214
+=== phv-454-occurs a text with OCCURS makes no VARCHAR (Programmer's Guide 10.2, 4-21)
+--- sql oracle:11.2,oracle:12.1 dialects MF,IBM options --precompiler-option VARCHAR=YES
+       01 A.
+           49 A-L PIC S9(4) COMP.
+           49 A-T PIC X(5) JUST OCCURS 2.
+       PROCEDURE DIVISION.
+           DISPLAY "BEFORE".
+           EXEC SQL SELECT ENAME INTO :A FROM EMP END-EXEC.
+           STOP RUN.
+--- input
+[[sql]]
+statement = """SELECT ENAME INTO :A FROM EMP"""
+rows = [["AB"]]
+--- check
+tells nothing
+--- told
+1 A needs 1 subscripts, not 0
+0 PCB-00214
+=== phv-455-no without VARCHAR=YES in WHERE, 12.1: with the option as what to do (Programmer's Guide 10.2, 4-17, 4-21, 14-31; Database Error Messages 10.2, PCB-00204)
+--- sql oracle:12.1 dialects MF,IBM,GC
+       01 A.
+         49 A-L PIC S9(4) COMP.
+         49 A-T PIC X(5) JUST.
+       01 N PIC X.
+       PROCEDURE DIVISION.
+           MOVE 1 TO A-L.
+           EXEC SQL SELECT ENO INTO :N FROM EMP
+               WHERE ENAME = :A END-EXEC.
+           STOP RUN.
+--- input
+[[sql]]
+statement = """SELECT ENO INTO :N FROM EMP WHERE ENAME = :A"""
+rows = [["A"]]
+--- check
+tells nothing
+--- told
+1 PCB-00204
+1 with the precompiler option VARCHAR=YES it is one VARCHAR
+0 PCB-00214
+=== phv-456-into the storage described again: INTO: no row, an error, NULL without and with an indicator, a text, an empty text (Programmer's Guide 11.2, 2-13, 4-21, 4-25)
+--- sql oracle:8.0.5,oracle:11.2,oracle:26 dialects MF,IBM,GC options --precompiler-option VARCHAR=YES
+       01 A.
+           49 A-L PIC S9(4) COMP.
+           49 A-T PIC X(5) JUST.
+       01 A-SQL REDEFINES A.
+           49 S-L PIC S9(4) COMP.
+           49 S-T PIC X(5).
+       01 I PIC S9(4) COMP.
+       PROCEDURE DIVISION.
+           MOVE 3 TO A-L.
+           MOVE "ZZZZZ" TO A-T.
+           EXEC SQL SELECT ENAME INTO :A-SQL
+               FROM E1 END-EXEC.
+           MOVE SQLCODE TO CODE-SHOWN.
+           DISPLAY "[" A-T "]" CODE-SHOWN.
+           MOVE A-L TO CODE-SHOWN.
+           DISPLAY CODE-SHOWN.
+           EXEC SQL SELECT ENAME INTO :A-SQL
+               FROM E2 END-EXEC.
+           MOVE SQLCODE TO CODE-SHOWN.
+           DISPLAY "[" A-T "]" CODE-SHOWN.
+           MOVE A-L TO CODE-SHOWN.
+           DISPLAY CODE-SHOWN.
+           EXEC SQL SELECT ENAME INTO :A-SQL
+               FROM E3 END-EXEC.
+           MOVE SQLCODE TO CODE-SHOWN.
+           DISPLAY "[" A-T "]" CODE-SHOWN.
+           MOVE A-L TO CODE-SHOWN.
+           DISPLAY CODE-SHOWN.
+           EXEC SQL SELECT ENAME INTO :A-SQL:I
+               FROM E4 END-EXEC.
+           MOVE SQLCODE TO CODE-SHOWN.
+           DISPLAY "[" A-T "]" CODE-SHOWN.
+           MOVE A-L TO CODE-SHOWN.
+           DISPLAY CODE-SHOWN.
+           EXEC SQL SELECT ENAME INTO :A-SQL
+               FROM E5 END-EXEC.
+           MOVE SQLCODE TO CODE-SHOWN.
+           DISPLAY "[" A-T "]" CODE-SHOWN.
+           MOVE A-L TO CODE-SHOWN.
+           DISPLAY CODE-SHOWN.
+           EXEC SQL SELECT ENAME INTO :A-SQL:I
+               FROM E6 END-EXEC.
+           MOVE SQLCODE TO CODE-SHOWN.
+           DISPLAY "[" A-T "]" CODE-SHOWN.
+           MOVE A-L TO CODE-SHOWN.
+           DISPLAY CODE-SHOWN.
+           STOP RUN.
+--- input
+[[sql]]
+statement = """SELECT ENAME INTO :A-SQL FROM E1"""
+sqlcode = 1403
+[[sql]]
+statement = """SELECT ENAME INTO :A-SQL FROM E2"""
+sqlcode = -942
+[[sql]]
+statement = """SELECT ENAME INTO :A-SQL FROM E3"""
+rows = [[{ null = true }]]
+[[sql]]
+statement = """SELECT ENAME INTO :A-SQL:I FROM E4"""
+rows = [[{ null = true }]]
+[[sql]]
+statement = """SELECT ENAME INTO :A-SQL FROM E5"""
+rows = [["AB"]]
+[[sql]]
+statement = """SELECT ENAME INTO :A-SQL:I FROM E6"""
+rows = [[""]]
+--- out
+[ZZZZZ]  1403
+     3
+[ZZZZZ]  -942
+     3
+[ZZZZZ] -1405
+     3
+[ZZZZZ]     0
+     3
+[AB   ]     0
+     2
+[     ]     0
+     0
+=== phv-456-first the storage described again: the first statement of the program (Programmer's Guide 11.2, 2-13, 4-21, 4-25)
+--- sql oracle:11.2 dialects MF,IBM,GC options --precompiler-option VARCHAR=YES
+       01 A.
+           49 A-L PIC S9(4) COMP.
+           49 A-T PIC X(5) JUST.
+       01 A-SQL REDEFINES A.
+           49 S-L PIC S9(4) COMP.
+           49 S-T PIC X(5).
+       PROCEDURE DIVISION.
+           EXEC SQL SELECT ENAME INTO :A-SQL FROM EMP END-EXEC.
+           MOVE A-L TO CODE-SHOWN.
+           DISPLAY "[" A-T "]" CODE-SHOWN.
+           STOP RUN.
+--- input
+[[sql]]
+statement = """SELECT ENAME INTO :A-SQL FROM EMP"""
+rows = [["AB"]]
+--- out
+[AB   ]     2
+=== phv-456-read the storage described again: WHERE, a cursor and a block (Programmer's Guide 11.2, 2-13, 4-21, 4-25)
+--- sql oracle:8.0.5,oracle:11.2,oracle:26 dialects MF,IBM,GC options --precompiler-option VARCHAR=YES
+       01 A.
+           49 A-L PIC S9(4) COMP.
+           49 A-T PIC X(5) JUST.
+       01 A-SQL REDEFINES A.
+           49 S-L PIC S9(4) COMP.
+           49 S-T PIC X(5).
+       01 N PIC X.
+       PROCEDURE DIVISION.
+           MOVE "AB" TO A-T.
+           MOVE 5 TO A-L.
+           EXEC SQL SELECT ENO INTO :N FROM EMP
+               WHERE ENAME = :A-SQL END-EXEC.
+           DISPLAY N.
+           MOVE 4 TO A-L.
+           EXEC SQL DECLARE C CURSOR FOR SELECT ENO FROM EMP
+               WHERE ENAME = :A-SQL END-EXEC.
+           EXEC SQL OPEN C END-EXEC.
+           EXEC SQL FETCH C INTO :N END-EXEC.
+           DISPLAY N.
+           EXEC SQL EXECUTE
+           BEGIN PR(:A-SQL); END;
+           END-EXEC.
+           MOVE A-L TO CODE-SHOWN.
+           DISPLAY "[" A-T "]" CODE-SHOWN.
+           STOP RUN.
+--- input
+[[sql]]
+statement = """SELECT ENO INTO :N FROM EMP WHERE ENAME = :A-SQL"""
+with = { A-SQL = "   AB" }
+rows = [["X"]]
+[[sql]]
+statement = """SELECT ENO FROM EMP WHERE ENAME = :A-SQL"""
+with = { A-SQL = "   A" }
+rows = [["Y"]]
+[[sql]]
+statement = """EXECUTE BEGIN PR(:A-SQL); END"""
+with = { A-SQL = "   A" }
+sqlcode = 0
+sets = { A-SQL = "CD" }
+--- out
+X
+Y
+[CD   ]     2
+=== phv-456-values the storage described again: VALUES of an item with VALUE (Programmer's Guide 11.2, 2-13, 4-21, 4-25)
+--- sql oracle:11.2 dialects MF,IBM,GC options --precompiler-option VARCHAR=YES
+       01 A.
+         49 A-L PIC S9(4) COMP VALUE 5.
+         49 A-T PIC X(5) JUST VALUE "   XY".
+       01 A-SQL REDEFINES A.
+           49 S-L PIC S9(4) COMP.
+           49 S-T PIC X(5).
+       PROCEDURE DIVISION.
+           EXEC SQL INSERT INTO EMP VALUES (:A-SQL) END-EXEC.
+           DISPLAY "[" A-T "]".
+           STOP RUN.
+--- input
+[[sql]]
+statement = """INSERT INTO EMP VALUES (:A-SQL)"""
+with = { A-SQL = "   XY" }
+sqlcode = 0
+--- out
+[   XY]
+=== phv-456-global the storage described again: GLOBAL is written for each (Programmer's Guide 11.2, 2-13, 4-21, 4-25)
+--- sql oracle:11.2 dialects MF,IBM,GC options --precompiler-option VARCHAR=YES
+       01 A GLOBAL.
+           49 A-L PIC S9(4) COMP.
+           49 A-T PIC X(5) JUST.
+       01 A-SQL REDEFINES A GLOBAL.
+           49 S-L PIC S9(4) COMP.
+           49 S-T PIC X(5).
+       PROCEDURE DIVISION.
+           EXEC SQL SELECT ENAME INTO :A-SQL FROM EMP END-EXEC.
+           DISPLAY "[" A-T "]".
+           STOP RUN.
+--- input
+[[sql]]
+statement = """SELECT ENAME INTO :A-SQL FROM EMP"""
+rows = [["AB"]]
+--- out
+[AB   ]
+=== phv-456-external the storage described again: EXTERNAL stays with the first (Programmer's Guide 11.2, 2-13, 4-21, 4-25)
+--- sql oracle:11.2 dialects MF,IBM,GC options --precompiler-option VARCHAR=YES
+       01 A EXTERNAL.
+           49 A-L PIC S9(4) COMP.
+           49 A-T PIC X(5) JUST.
+       01 A-SQL REDEFINES A.
+           49 S-L PIC S9(4) COMP.
+           49 S-T PIC X(5).
+       PROCEDURE DIVISION.
+           EXEC SQL SELECT ENAME INTO :A-SQL FROM EMP END-EXEC.
+           MOVE A-L TO CODE-SHOWN.
+           DISPLAY "[" A-T "]" CODE-SHOWN.
+           STOP RUN.
+--- input
+[[sql]]
+statement = """SELECT ENAME INTO :A-SQL FROM EMP"""
+rows = [["AB"]]
+--- out
+[AB   ]     2
+=== phv-456-redefines the storage described again: an A which redefines X itself (Programmer's Guide 11.2, 2-13, 4-21, 4-25)
+--- sql oracle:11.2 dialects MF,IBM,GC options --precompiler-option VARCHAR=YES
+       01 X PIC X(7) VALUE SPACES.
+       01 A REDEFINES X.
+           49 A-L PIC S9(4) COMP.
+           49 A-T PIC X(5) JUST.
+       01 A-SQL REDEFINES X.
+           49 S-L PIC S9(4) COMP.
+           49 S-T PIC X(5).
+       PROCEDURE DIVISION.
+           EXEC SQL SELECT ENAME INTO :A-SQL FROM EMP END-EXEC.
+           MOVE A-L TO CODE-SHOWN.
+           DISPLAY "[" A-T "]" CODE-SHOWN.
+           STOP RUN.
+--- input
+[[sql]]
+statement = """SELECT ENAME INTO :A-SQL FROM EMP"""
+rows = [["AB"]]
+--- out
+[AB   ]     2
+=== phv-456-linkage the storage described again: LINKAGE SECTION (Programmer's Guide 11.2, 2-13, 4-21, 4-25)
+--- sql oracle:11.2 dialects MF,IBM,GC options --precompiler-option VARCHAR=YES
+       01 X PIC X(7) VALUE LOW-VALUES.
+       LINKAGE SECTION.
+       01 A.
+           49 A-L PIC S9(4) COMP.
+           49 A-T PIC X(5) JUST.
+       01 A-SQL REDEFINES A.
+           49 S-L PIC S9(4) COMP.
+           49 S-T PIC X(5).
+       PROCEDURE DIVISION.
+           SET ADDRESS OF A TO ADDRESS OF X.
+           EXEC SQL SELECT ENAME INTO :A-SQL FROM EMP END-EXEC.
+           MOVE A-L TO CODE-SHOWN.
+           DISPLAY "[" A-T "]" CODE-SHOWN.
+           STOP RUN.
+--- input
+[[sql]]
+statement = """SELECT ENAME INTO :A-SQL FROM EMP"""
+rows = [["AB"]]
+--- out
+[AB   ]     2
+=== phv-456-guide the example of the guide (Programmer's Guide 11.2, 2-13, 4-21, 4-25)
+--- sql oracle:11.2 dialects MF,IBM,GC options --precompiler-option VARCHAR=YES
+@varchar.data
+       PROCEDURE DIVISION.
+@varchar.code
+           MOVE A-LEN TO CODE-SHOWN.
+           DISPLAY NUM "[" A-TXT "]" CODE-SHOWN.
+           STOP RUN.
+--- input
+[[sql]]
+statement = """SELECT ENO, ENAME INTO :G-SQL FROM EMP"""
+rows = [["007", "AB"]]
+--- out
+007[AB   ]     2
+=== phv-457-copy A in a copybook of COPY, 11.2 (design/procobol-copybooks.md)
+--- sql oracle:11.2 dialects MF,IBM,GC options --precompiler-option VARCHAR=YES
+           COPY TJ.
+       PROCEDURE DIVISION.
+           EXEC SQL SELECT ENAME INTO :A FROM EMP END-EXEC.
+           STOP RUN.
+--- file TJ.cpy
+       01 A.
+         49 A-L PIC S9(4) COMP.
+         49 A-T PIC X(5) JUST.
+--- input
+[[sql]]
+statement = """SELECT ENAME INTO :A FROM EMP"""
+rows = [["AB"]]
+--- told
+1 the host variable A, declared in a copybook of COPY
+0 PCB-00214
+=== phv-457-replace REPLACE writes the clause, 11.2 (design/procobol-copybooks.md)
+--- sql oracle:11.2 dialects MF,IBM,GC options --precompiler-option VARCHAR=YES
+           REPLACE ==XJ== BY ==JUST==.
+       01 A.
+         49 A-L PIC S9(4) COMP.
+         49 A-T PIC X(5) XJ.
+           REPLACE OFF.
+       PROCEDURE DIVISION.
+           EXEC SQL SELECT ENAME INTO :A FROM EMP END-EXEC.
+           STOP RUN.
+--- input
+[[sql]]
+statement = """SELECT ENAME INTO :A FROM EMP"""
+rows = [["AB"]]
+--- told
+1 no page tells whether Pro*COBOL reads it before or after that
+0 PCB-00214
+=== phv-460-mixed the storage described again: a group with an item with JUST, a number without a value and a VARCHAR (Programmer's Guide 11.2, 2-13, 4-17)
+--- sql oracle:8.0.5,oracle:11.2,oracle:26 dialects MF,IBM,GC options --precompiler-option VARCHAR=YES
+       01 G.
+         05 N PIC X(3) JUST.
+         05 M PIC S9(5) COMP-3.
+         05 A.
+           49 A-L PIC S9(4) COMP.
+           49 A-T PIC X(5) JUST.
+       01 G-SQL REDEFINES G.
+         05 N2 PIC X(3).
+         05 M2 PIC S9(5) COMP-3.
+         05 A2.
+           49 S-L PIC S9(4) COMP.
+           49 S-T PIC X(5).
+       PROCEDURE DIVISION.
+           EXEC SQL SELECT ENO, M, ENAME INTO :G-SQL FROM EMP
+               END-EXEC.
+           MOVE M TO CODE-SHOWN.
+           DISPLAY "[" N "]" CODE-SHOWN.
+           MOVE A-L TO CODE-SHOWN.
+           DISPLAY "[" A-T "]" CODE-SHOWN.
+           MOVE "9" TO N.
+           MOVE 5 TO A-L.
+           MOVE "CD" TO A-T.
+           EXEC SQL INSERT INTO EMP VALUES (:G-SQL) END-EXEC.
+           STOP RUN.
+--- input
+[[sql]]
+statement = """SELECT ENO, M, ENAME INTO :G-SQL FROM EMP"""
+rows = [["7", 8, "AB"]]
+[[sql]]
+statement = """INSERT INTO EMP VALUES (:G-SQL)"""
+with = { "G-SQL.N2" = "  9", "G-SQL.A2" = "   CD" }
+sqlcode = 0
+--- out
+[7  ]     8
+[AB   ]     2
+=== phv-460-inner-group the storage described again: a group of level 05: what is behind it stays (Programmer's Guide 11.2, 2-13, 4-17)
+--- sql oracle:8.0.5,oracle:11.2,oracle:26 dialects MF,IBM,GC
+       01 R.
+         05 G.
+           10 N PIC X(3) JUST.
+           10 B PIC X.
+         05 G-SQL REDEFINES G.
+           10 N2 PIC X(3).
+           10 B2 PIC X.
+         05 Z PIC X VALUE "Z".
+       PROCEDURE DIVISION.
+           EXEC SQL SELECT ENO, B INTO :G-SQL FROM EMP END-EXEC.
+           DISPLAY N B Z.
+           STOP RUN.
+--- input
+[[sql]]
+statement = """SELECT ENO, B INTO :G-SQL FROM EMP"""
+rows = [["7", "Y"]]
+--- out
+7  YZ
+=== phv-460-filler the storage described again: an item without a name (Programmer's Guide 11.2, 2-13, 4-17)
+--- sql oracle:8.0.5,oracle:11.2,oracle:26 dialects MF,IBM,GC
+       01 G.
+         05 FILLER PIC X(3) JUST.
+         05 B PIC X.
+       01 G-SQL REDEFINES G.
+         05 FILLER PIC X(3).
+         05 B2 PIC X.
+       PROCEDURE DIVISION.
+           EXEC SQL SELECT ENO, B INTO :G-SQL FROM EMP END-EXEC.
+           DISPLAY G.
+           STOP RUN.
+--- input
+[[sql]]
+statement = """SELECT ENO, B INTO :G-SQL FROM EMP"""
+rows = [["7", "Y"]]
+--- out
+7  Y
+=== phv-460-two-items the storage described again: two items of level 49 without VARCHAR=YES (Programmer's Guide 11.2, 2-13, 4-17, 4-21)
+--- sql oracle:8.0.5,oracle:11.2,oracle:26 dialects MF,IBM,GC
+       01 A.
+           49 A-L PIC S9(4) COMP.
+           49 A-T PIC X(5) JUST.
+       01 A-SQL REDEFINES A.
+           49 S-L PIC S9(4) COMP.
+           49 S-T PIC X(5).
+       PROCEDURE DIVISION.
+           EXEC SQL SELECT L, ENAME INTO :A-SQL FROM EMP END-EXEC.
+           MOVE A-L TO CODE-SHOWN.
+           DISPLAY "[" A-T "]" CODE-SHOWN.
+           STOP RUN.
+--- input
+[[sql]]
+statement = """SELECT L, ENAME INTO :A-SQL FROM EMP"""
+rows = [[2, "AB"]]
+--- out
+[AB   ]     2
+=== phv-461-table the storage described again: a table: the group around it (Programmer's Guide 11.2, 2-13, 7-15; Enterprise COBOL 6.4 Language Reference, p. 225; HRLHLHPDF40K)
+--- sql oracle:8.0.5,oracle:11.2,oracle:26 dialects MF,IBM,GC options --precompiler-option VARCHAR=YES
+       01 T.
+         05 A OCCURS 3.
+           49 A-L PIC S9(4) COMP.
+           49 A-T PIC X(5) JUST.
+       01 T-SQL REDEFINES T.
+         05 A-SQL OCCURS 3.
+           49 S-L PIC S9(4) COMP.
+           49 S-T PIC X(5).
+       PROCEDURE DIVISION.
+           EXEC SQL SELECT ENAME INTO :A-SQL FROM EMP END-EXEC.
+           MOVE A-L (2) TO CODE-SHOWN.
+           DISPLAY "[" A-T (1) "][" A-T (2) "]" CODE-SHOWN.
+           STOP RUN.
+--- input
+[[sql]]
+statement = """SELECT ENAME INTO :A-SQL FROM EMP"""
+rows = [["AB"], ["CDE"], ["F"]]
+--- out
+[AB   ][CDE  ]     3
+=== phv-461-indexed the storage described again: the same with INDEXED BY at A alone (Programmer's Guide 11.2, 2-13, 7-15; HRLHLHPDF40K)
+--- sql oracle:11.2 dialects MF,IBM,GC options --precompiler-option VARCHAR=YES
+       01 T.
+         05 A OCCURS 3 INDEXED BY X.
+           49 A-L PIC S9(4) COMP.
+           49 A-T PIC X(5) JUST.
+       01 T-SQL REDEFINES T.
+         05 A-SQL OCCURS 3.
+           49 S-L PIC S9(4) COMP.
+           49 S-T PIC X(5).
+       PROCEDURE DIVISION.
+           EXEC SQL SELECT ENAME INTO :A-SQL FROM EMP END-EXEC.
+           SET X TO 2.
+           MOVE A-L (X) TO CODE-SHOWN.
+           DISPLAY "[" A-T (1) "][" A-T (X) "]" CODE-SHOWN.
+           STOP RUN.
+--- input
+[[sql]]
+statement = """SELECT ENAME INTO :A-SQL FROM EMP"""
+rows = [["AB"], ["CDE"], ["F"]]
+--- out
+[AB   ][CDE  ]     3
+=== phv-461-table-of-groups the storage described again: a table of groups (Programmer's Guide 11.2, 2-13, 7-15; Enterprise COBOL 6.4 Language Reference, p. 225)
+--- sql oracle:8.1.7,oracle:11.2,oracle:26 dialects MF,IBM,GC options --precompiler-option VARCHAR=YES
+       01 T.
+         05 G OCCURS 3.
+          10 N PIC X(3) JUST.
+          10 A.
+           49 A-L PIC S9(4) COMP.
+           49 A-T PIC X(5) JUST.
+       01 T-SQL REDEFINES T.
+         05 G-SQL OCCURS 3.
+          10 N2 PIC X(3).
+          10 A2.
+           49 S-L PIC S9(4) COMP.
+           49 S-T PIC X(5).
+       PROCEDURE DIVISION.
+           EXEC SQL SELECT ENO, ENAME INTO :G-SQL FROM EMP
+               END-EXEC.
+           MOVE A-L (2) TO CODE-SHOWN.
+           DISPLAY N (1) "[" A-T (1) "][" A-T (2) "]" CODE-SHOWN.
+           STOP RUN.
+--- input
+[[sql]]
+statement = """SELECT ENO, ENAME INTO :G-SQL FROM EMP"""
+rows = [["7", "AB"], ["8", "CDE"], ["9", "F"]]
+--- out
+7  [AB   ][CDE  ]     3
+=== phv-462-record the storage described again: a second record of a file, without REDEFINES (Enterprise COBOL 6.4 Language Reference, p. 226; HRLHLHPDF40K)
+--- sql oracle:11.2 dialects MF,IBM,GC options --precompiler-option VARCHAR=YES
+       PROCEDURE DIVISION.
+           CALL "F".
+           STOP RUN.
+       END PROGRAM J.
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. F.
+       ENVIRONMENT DIVISION.
+       INPUT-OUTPUT SECTION.
+       FILE-CONTROL.
+           SELECT OUT-FILE ASSIGN TO "o.dat".
+       DATA DIVISION.
+       FILE SECTION.
+       FD OUT-FILE.
+       01 A.
+           49 A-L PIC S9(4) COMP.
+           49 A-T PIC X(5) JUST.
+       01 A-SQL.
+           49 S-L PIC S9(4) COMP.
+           49 S-T PIC X(5).
+       WORKING-STORAGE SECTION.
+           EXEC SQL INCLUDE SQLCA END-EXEC.
+       01 CODE-SHOWN PIC -(5)9.
+       PROCEDURE DIVISION.
+           OPEN OUTPUT OUT-FILE.
+           EXEC SQL SELECT ENAME INTO :A-SQL FROM EMP END-EXEC.
+           MOVE A-L TO CODE-SHOWN.
+           DISPLAY "[" A-T "]" CODE-SHOWN.
+           WRITE A.
+           CLOSE OUT-FILE.
+           GOBACK.
+       END PROGRAM F.
+--- input
+[files]
+"o.dat" = "o.dat"
+[[sql]]
+statement = """SELECT ENAME INTO :A-SQL FROM EMP"""
+rows = [["AB"]]
+--- out
+[AB   ]     2
+=== phv-462-table the storage described again: a table in a record of a file (Enterprise COBOL 6.4 Language Reference, p. 226; HRLHLHPDF40K)
+--- sql oracle:11.2 dialects MF,IBM,GC options --precompiler-option VARCHAR=YES
+       PROCEDURE DIVISION.
+           CALL "F".
+           STOP RUN.
+       END PROGRAM J.
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. F.
+       ENVIRONMENT DIVISION.
+       INPUT-OUTPUT SECTION.
+       FILE-CONTROL.
+           SELECT OUT-FILE ASSIGN TO "o.dat".
+       DATA DIVISION.
+       FILE SECTION.
+       FD OUT-FILE.
+       01 T.
+         05 A OCCURS 3.
+           49 A-L PIC S9(4) COMP.
+           49 A-T PIC X(5) JUST.
+       01 T-SQL.
+         05 A-SQL OCCURS 3.
+           49 S-L PIC S9(4) COMP.
+           49 S-T PIC X(5).
+       WORKING-STORAGE SECTION.
+           EXEC SQL INCLUDE SQLCA END-EXEC.
+       01 CODE-SHOWN PIC -(5)9.
+       PROCEDURE DIVISION.
+           OPEN OUTPUT OUT-FILE.
+           EXEC SQL SELECT ENAME INTO :A-SQL FROM EMP END-EXEC.
+           MOVE A-L (2) TO CODE-SHOWN.
+           DISPLAY "[" A-T (1) "][" A-T (2) "]" CODE-SHOWN.
+           WRITE T.
+           CLOSE OUT-FILE.
+           GOBACK.
+       END PROGRAM F.
+--- input
+[files]
+"o.dat" = "o.dat"
+[[sql]]
+statement = """SELECT ENAME INTO :A-SQL FROM EMP"""
+rows = [["AB"], ["CDE"], ["F"]]
+--- out
+[AB   ][CDE  ]     3
+=== phv-462-inner the storage described again: an item of a record of a file, with REDEFINES (Enterprise COBOL 6.4 Language Reference, p. 226; HRLHLHPDF40K)
+--- sql oracle:11.2 dialects MF,IBM,GC options --precompiler-option VARCHAR=YES
+       PROCEDURE DIVISION.
+           CALL "F".
+           STOP RUN.
+       END PROGRAM J.
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. F.
+       ENVIRONMENT DIVISION.
+       INPUT-OUTPUT SECTION.
+       FILE-CONTROL.
+           SELECT OUT-FILE ASSIGN TO "o.dat".
+       DATA DIVISION.
+       FILE SECTION.
+       FD OUT-FILE.
+       01 R.
+         05 N PIC X.
+         05 A.
+           49 A-L PIC S9(4) COMP.
+           49 A-T PIC X(5) JUST.
+         05 A-SQL REDEFINES A.
+           49 S-L PIC S9(4) COMP.
+           49 S-T PIC X(5).
+       WORKING-STORAGE SECTION.
+           EXEC SQL INCLUDE SQLCA END-EXEC.
+       01 CODE-SHOWN PIC -(5)9.
+       PROCEDURE DIVISION.
+           OPEN OUTPUT OUT-FILE.
+           EXEC SQL SELECT ENAME INTO :A-SQL FROM EMP END-EXEC.
+           MOVE A-L TO CODE-SHOWN.
+           DISPLAY "[" A-T "]" CODE-SHOWN.
+           WRITE R.
+           CLOSE OUT-FILE.
+           GOBACK.
+       END PROGRAM F.
+--- input
+[files]
+"o.dat" = "o.dat"
+[[sql]]
+statement = """SELECT ENAME INTO :A-SQL FROM EMP"""
+rows = [["AB"]]
+--- out
+[AB   ]     2
+=== phv-463-level-01 the storage described again: a table of level 01 is put into a group (Enterprise COBOL 6.4 Language Reference, p. 201, 225; HRLHLHPDF40F, HRLHLHPDF40K)
+--- sql oracle:11.2 dialects MF,IBM,GC options --precompiler-option VARCHAR=YES
+       01 T.
+         05 A OCCURS 3.
+           49 A-L PIC S9(4) COMP.
+           49 A-T PIC X(5) JUST.
+       01 T-SQL REDEFINES T.
+         05 A-SQL OCCURS 3.
+           49 S-L PIC S9(4) COMP.
+           49 S-T PIC X(5).
+       PROCEDURE DIVISION.
+           EXEC SQL SELECT ENAME INTO :A-SQL FROM EMP END-EXEC.
+           MOVE A-L (2) TO CODE-SHOWN.
+           DISPLAY "[" A-T (1) "][" A-T (2) "]" CODE-SHOWN.
+           STOP RUN.
+--- input
+[[sql]]
+statement = """SELECT ENAME INTO :A-SQL FROM EMP"""
+rows = [["AB"], ["CDE"], ["F"]]
+--- out
+[AB   ][CDE  ]     3
+=== phv-463-filler the storage described again: a table in a group without a name (Enterprise COBOL 6.4 Language Reference, p. 201, 225; HRLHLHPDF40K)
+--- sql oracle:11.2 dialects MF,IBM,GC options --precompiler-option VARCHAR=YES
+       01 T.
+         05 B PIC X VALUE "B".
+         05 A OCCURS 3.
+           49 A-L PIC S9(4) COMP.
+           49 A-T PIC X(5) JUST.
+       01 T-SQL REDEFINES T.
+         05 B-SQL PIC X.
+         05 A-SQL OCCURS 3.
+           49 S-L PIC S9(4) COMP.
+           49 S-T PIC X(5).
+       PROCEDURE DIVISION.
+           EXEC SQL SELECT ENAME INTO :A-SQL FROM EMP END-EXEC.
+           MOVE A-L (2) TO CODE-SHOWN.
+           DISPLAY "[" A-T (1) "][" A-T (2) "]" CODE-SHOWN.
+           DISPLAY B.
+           STOP RUN.
+--- input
+[[sql]]
+statement = """SELECT ENAME INTO :A-SQL FROM EMP"""
+rows = [["AB"], ["CDE"], ["F"]]
+--- out
+[AB   ][CDE  ]     3
+B

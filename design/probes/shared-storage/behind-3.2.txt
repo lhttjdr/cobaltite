@@ -1,0 +1,6 @@
+cobc 3.2: what behind.cbl displays with each -std (UNSET: data without a VALUE)
+-std=default: R zeros, S zeros, T zeros, UNSET spaces
+-std=mf: R zeros, S zeros, T zeros, UNSET spaces
+-std=acu: R zeros, S zeros, T zeros, UNSET spaces
+-std=rm: R zeros, S zeros, T zeros, UNSET spaces
+-std=ibm: R zeros, S zeros, T zeros, UNSET zeros

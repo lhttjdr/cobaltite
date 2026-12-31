@@ -1,12 +1,11 @@
 //! Statements which read one item and change another one that shares storage with it by its description: Micro Focus
-//! (HRLHLHDPF60RU031) and IBM (pp. 326 and 327 of the Language Reference of Enterprise COBOL 6.4) call the result undefined, which is
+//! (HRLHLHDPF60RU031) and IBM (pp. 326, 327 and, for SET, 468 of the Language Reference of Enterprise COBOL 6.4) call the result undefined, which is
 //! the point URR061 when the statement runs (`cobaltite_ir::shared`). On IBM only, also `INSPECT TALLYING` whose inspected item
 //! shares storage with a text after `BEFORE` or `AFTER` (identifier-4), even though neither is changed (Enterprise COBOL 6.4
 //! Language Reference, PDF p. 387).
 //!
 //! Told is only what is certain by the descriptions of whole items. Nothing is told of an item with a subscript or a reference
-//! modification, of storage at an address, of a MOVE of Micro Focus from a pointer to a pointer, which does what SET does
-//! (HRLHLHPDFA02 of Enterprise Developer 2.1) and moves no characters, of a MOVE of IBM which may fill an item with one character, or of one between the
+//! modification, of storage at an address, of a MOVE of IBM which may fill an item with one character, or of one between the
 //! same items: that is only known when the statement runs. Two items which UNSTRING changes are not compared here either.
 
 use std::collections::BTreeMap;
@@ -21,10 +20,10 @@ use crate::uses::{Access, Use};
 use crate::{ids, Category, Certainty, ItemId, Model, Program, Usage};
 
 /// What tells a statement which the rule is about, by its name in the grammar.
-const STATEMENTS: [&str; 15] = [
+const STATEMENTS: [&str; 16] = [
     "moveStatement", "addStatement", "subtractStatement", "multiplyStatement", "divideStatement", "computeStatement", "stringStatement",
     "unstringStatement", "inspectStatement", "initializeStatement", "readStatement", "returnStatement", "writeStatement", "rewriteStatement",
-    "releaseStatement",
+    "releaseStatement", "setStatement",
 ];
 
 pub(crate) fn check(model: &mut Model) {
@@ -77,8 +76,9 @@ fn shared(p: &Program, family: Overlapping, statement: &str, node: &Rc<Tree>, us
             (within(from.as_ref()), within(node.child_named("recordName").as_ref()))
         }
         // Two counters of INSPECT are no pair, nor for Micro Focus two items which get the result of an arithmetic statement
-        // (HRLHLHDPF60RU032). For IBM all operands of that are (p. 326).
-        "inspectStatement" => (of(&[Access::Read]), of(&[Access::Write, Access::Update, Access::ReadWrite])),
+        // (HRLHLHDPF60RU032). For IBM all operands of that are (p. 326). Two receivers of SET are none (IBM p. 468: "the sending and
+        // receiving fields").
+        "inspectStatement" | "setStatement" => (of(&[Access::Read]), of(&[Access::Write, Access::Update, Access::ReadWrite])),
         s if is_arithmetic(s) && family == Overlapping::MicroFocus => (of(&[Access::Read]), of(&[Access::Write, Access::Update, Access::ReadWrite])),
         s if is_arithmetic(s) => (named.clone(), of(&[Access::Write, Access::Update, Access::ReadWrite])),
         _ => (of(&[Access::Read, Access::Update, Access::ReadWrite]), of(&[Access::Write, Access::Update, Access::ReadWrite])),
@@ -99,11 +99,8 @@ fn shared(p: &Program, family: Overlapping, statement: &str, node: &Rc<Tree>, us
             if record != other || x.0 >= y.1 || y.0 >= x.1 {
                 continue;
             }
-            let is_address = || [a, b].iter().all(|u| p.items[u.item].usage.is_pointer());
             let is_allowed = statement == "moveStatement"
                 && match family {
-                    // As SET, of which nothing is told.
-                    Overlapping::MicroFocus if crate::pointer_coercion::moves_as_set(&p.settings) && is_address() => true,
                     // With BYTE-MODE-MOVE; without it the run stops for another reason.
                     Overlapping::MicroFocus => is_text(p, a.item) && is_text(p, b.item) && x.0 < y.0,
                     Overlapping::Ibm if p.items[b.item].justified => false,

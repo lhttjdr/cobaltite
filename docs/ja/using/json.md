@@ -104,6 +104,7 @@
 | `check.syntax.unparsable` | ファイルを解析できない |
 | `check.syntax.copybook-part` | 単独で読めない copybook：記述項や文の一部であるか、誤りがある |
 | `check.syntax.skipped` | 文法が知らず、読み飛ばす句 |
+| `check.syntax.not-understood` | 記述項の中の、文法が知らず読み飛ばすテキスト |
 | `check.preprocessing.problem` | 前処理の問題。copybook が見つからない、`COPY`、`REPLACE`、`EXEC SQL INCLUDE` 文を読んでいないなど |
 | `check.encoding.bytes` | ソース、copybook またはメンバーの中で、その符号化の文字でないバイト |
 | `check.source.lone-cr` | 行を終えない CR で、同じ行のその後に文字があるもの |
@@ -232,7 +233,7 @@
 | `check.cics.commarea-size` | DFHCOMMAREA と長さの違う COMMAREA |
 | `check.sql.sqlca-not-filled` | 全体を転記するか渡す SQLCA。設定しないフィールドや値が不明になりうるフィールドがある（[SQL](input/sql.md#sqlca-全体)） |
 | `check.unsupported.feature` | Cobaltite が対応していない、または規則が示さないもの |
-| `run.program.letters` | CASE で、引用符のない名前の一方の読み方でだけプログラムが見つかる CALL、CANCEL、SET ... TO ENTRY、ADDRESS OF PROGRAM |
+| `run.program.letters` | `NOCASE` と `FOLD-CALL-NAME"LOWER"` で、大文字を含む `SET ... TO ENTRY` または `ADDRESS OF PROGRAM` の名前。実行が `UCA082` で終わることがある |
 | `run.program.shared-name` | 複数のプログラムまたは入口点が持つ名前の CALL、CANCEL、SET ... TO ENTRY、ADDRESS OF PROGRAM |
 | `run.program.not-executable` | ソースにある、実行できないもの |
 | `run.program.inherited-data` | 継承できないクラスのデータ |
@@ -269,7 +270,7 @@
 
 `check --json --for run,compile,java` は、この 3 つのコマンドが実行の前に拒否するものもすべて報告します。一部のコマンドだけを書くこともできます。何も実行されず、clang も javac も要りません。
 
-- `--for` がなければ、check は解析だけをします。実行できないものがあっても、結果と終了コードは変わりません。
+- `--for` がなければ check は解析だけをします。実行できない内容は結果と終了コードを変えません。ただし check 自身が見つけるもの（[理解できない記述項のテキスト](source-units.md#a-copybook-which-is-a-part-of-an-entry)など）は別です。
 - `--for` があれば、拒否は `error` で、終了コードは 1 です。エージェントは、プログラムを実行する前にすべてを直すか、ポリシーを設定できます（[unspecified-behaviour.md](../unspecified-behaviour.md)）。
 - `--for` には `--json` が必要です。
 
@@ -327,7 +328,7 @@ cobaltite check --json --dialect mf --for run,compile,java P.cbl
 - ポリシーが受け入れた点は、`run` が示すのと同じ警告で、拒否ではありません。
 - Cobaltite にない[コンパイラのライブラリのルーチン](library-routines.md)の `CALL` は拒否ではありません。実行はそこに達したときだけ終わるからです。`--for` があるとき、注意 `CAL003` の重大度は `[lint]` のそのルールの重大度で、既定は `warning` です。警告かエラーなら終了コードは 1 です。
 - 複数のプログラムまたは入口点が持つ名前の `CALL`、`CANCEL`、`SET ... TO ENTRY`、`ADDRESS OF PROGRAM` も警告で（`run.program.shared-name`）、`refused_by` は付きません。実行はそこに来たときにだけ終わります（[program-names.md](program-names.md#as-with-the-name-of-another-program)）。
-- Micro Focus の指令 `CASE` で、`CALL`、`CANCEL`、`SET ... TO ENTRY`、`ADDRESS OF PROGRAM` の結果が引用符のないプログラム名の大文字と小文字で変わるときも警告で（`run.program.letters`）、`refused_by` は付きません。実行がそこに来ると `UCA082` で終わることがありますが、その前の `CALL` で名前が決まっていることもあります（[program-names.md](program-names.md#small-letters-with-case)）。ポリシーがその点を受け入れるときと、名前が項目にあるときは出ません。入力の記述がないと、`check` はその `[[calls]]` がどの名前に応答するかを知りません。そのような名前の `CALL` でも実行が終わることがあります。
+- `NOCASE` と `FOLD-CALL-NAME"LOWER"` で、名前に大文字がある `SET ... TO ENTRY` または `ADDRESS OF PROGRAM` は警告で（`run.program.letters`）、`refused_by` は付きません。実行がそこに来ると `UCA082` で終わることがあります（[program-names.md](program-names.md#small-letters-with-case)）。ポリシーがその点を受け入れるときと、名前が項目にあるときは出ません。`CASE` の `CALL`、`CANCEL`、`SET` にはこの警告は出ません。`CASE` では名前は書いたとおりだからです。入力の記述の `[[calls]]` の名前は、プログラムの規則の大文字と小文字の区別に従います：UNIX でレベル 16 以降と `MF` だけのときは `CASE` が既定なので、大文字と小文字の違う名前にはもう応答しません。`NOCASE` か同じ大文字と小文字で書くと回復します（[プログラム名](program-names.md#the-default-on-unix)）。
 
 オブジェクト `for` には、書いたコマンドごとに項目があります。
 
@@ -361,7 +362,7 @@ cobaltite check --json --dialect mf --for run,compile,java P.cbl
 | `file` | テキストのあるファイル。プロジェクト（`--project`）からの、なければ現在のフォルダーからの相対パスで、区切りは `/`。テキストが copybook にあるときはその copybook。そのフォルダーの外のファイルは完全なパスのまま |
 | `line`、`column` | テキストの始まり。どちらも 1 から数えます。column は物理行の中の文字の位置で、文字単位（UTF-8 のバイト単位ではない）で数えます。固定形式では A 領域は 8 桁目から始まります |
 | `end_line`、`end_column` | 最後の文字（含む）。分からないとき、またはテキストが別の copybook で終わるときは省略 |
-| `copy` | テキストが経由した COPY 文（と EXEC SQL INCLUDE 文）。プログラムにあるものが先です。各要素はその文の `{"file", "line", "column"}`。テキストが copybook から来ていなければ `[]` |
+| `copy` | テキストを取り込んだ文。プログラムにあるものが先です。`COPY`、`EXEC SQL INCLUDE`、`-INC`、`++INCLUDE` のどれも含みます。各要素はその文の `{"file", "line", "column"}`。テキストが copybook から来ていなければ `[]` |
 
 COPY の連鎖には `--preprocess` が必要です。これがないと copybook は読まれず、その中のテキストは検査されません。
 

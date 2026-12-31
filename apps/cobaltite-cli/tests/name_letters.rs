@@ -1,7 +1,7 @@
-//! [MF] The point UCA082, the letters of a program name without quotation marks with CASE (HRCDRHCDIR1R against HRLHLHCLANU005 of Enterprise
-//! Developer 2.1), where the other cases of `call_cases.txt` cannot show it: its levels, the description of the input, and what `check` tells
-//! (design/mf-names-of-programs.md, CALLS-1301, 1308 to 1310, 1332, 1333, 1352). Each is `run` and the compiled program; Java refuses a level which
-//! accepts the point, and a description with answers.
+//! [MF] The letters of a program name with CASE (HRCDRHCDIR1R), and the point UCA082 only for a capital letter in `SET ... TO ENTRY` or
+//! `ADDRESS OF PROGRAM` with `NOCASE` and `FOLD-CALL-NAME"LOWER"`, where the other cases of `call_cases.txt` cannot show it: its levels, the
+//! description of the input, and what `check` tells (design/mf-names-of-programs.md, CALLS-1301, 1308 to 1310, 1332, 1333, 1352, 1403, 1404).
+//! Each is `run` and the compiled program; Java refuses an accepted level only where such a statement exists.
 
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
@@ -84,21 +84,40 @@ impl Drop for Folder {
 
 const ACCEPTED: &[&str] = &["--unspecified", "UCA082=unguaranteed"];
 
-/// CALLS-1308, 1309: accepted, the name is as it is written, with one warning for the run; settled by a CALL, nothing is left to accept.
+/// CALLS-1308, 1309: the name in a SET ... TO ENTRY with NOCASE and FOLD-CALL-NAME"LOWER" is the point UCA082: accepted, the name is as it is
+/// written, with one warning for the run, and the missing address ends the run at CALL P (HRLHLHPDFC03). Java refuses the accepted level.
 #[test]
 fn accepted_names_are_as_they_are_written_hrcdrhcdir1r() {
-    let f = Folder::with("accepted", &["second.cbl", "plain-then-other.cbl"]);
-    let (ended, out, errors) = f.both(ACCEPTED, "second.cbl");
-    assert_eq!((ended, out.as_str()), (true, "sub N=1\nsub N=2\nnone\n"), "{errors}");
-    assert_eq!(errors.lines().filter(|l| l.contains("UCA082")).count(), 1, "{errors}");
-    f.java_refuses("second.cbl");
-    let (ended, out, errors) = f.both(ACCEPTED, "plain-then-other.cbl");
-    assert_eq!((ended, out.as_str()), (true, "sub N=1\nnone\n"), "{errors}");
-    assert!(!errors.contains("UCA082"), "{errors}");
-    f.java_refuses("plain-then-other.cbl");
+    let f = Folder::with("accepted", &["fold-lower-set-capitals.cbl", "fold-lower-set-phrase.cbl"]);
+    for program in ["fold-lower-set-capitals.cbl", "fold-lower-set-phrase.cbl"] {
+        let (ended, out, errors) = f.both(ACCEPTED, program);
+        assert!(!ended && out.is_empty(), "{program}: {out} {errors}");
+        assert_eq!(errors.lines().filter(|l| l.contains("UCA082")).count(), 1, "{program}: {errors}");
+        assert!(errors.contains("there was no program \"SUB\" when SET gave it the address"), "{program}: {errors}");
+        if program == "fold-lower-set-capitals.cbl" {
+            f.java_refuses(program);
+        }
+    }
+    // With CASE no level of UCA082 changes a CALL, CANCEL, SET or ADDRESS, warns or stops Java.
+    let f = Folder::with("case-levels", &["second.cbl", "plain-then-other.cbl", "set.cbl"]);
+    for (program, out) in [("second.cbl", "sub N=1\nsub N=2\nnone\n"), ("plain-then-other.cbl", "sub N=1\nnone\n"), ("set.cbl", "sub N=1\n")] {
+        for options in [&[][..], ACCEPTED, &["--unspecified", "UCA082=measured"]] {
+            let (ended, shown, errors) = f.both(options, program);
+            assert_eq!((ended, shown.as_str()), (true, out), "{program} {options:?}: {errors}");
+            assert!(!errors.contains("UCA082"), "{program} {options:?}: {errors}");
+        }
+        let made = f.cobaltite(&["java", "--dialect", "MF", "--unspecified", "UCA082=unguaranteed", "-o", "java", program]);
+        assert!(made.status.success(), "{program}: {}", String::from_utf8_lossy(&made.stderr));
+        let folder = f.0.join("java");
+        let files: Vec<String> = std::fs::read_dir(&folder).unwrap().flatten().filter_map(|e| e.file_name().into_string().ok()).filter(|n| n.ends_with(".java")).collect();
+        let built = Command::new("javac").args(["-J-XX:TieredStopAtLevel=1", "-J-XX:+UseSerialGC", "-J-XX:-UsePerfData", "-encoding", "UTF-8", "-nowarn"]).args(files).current_dir(&folder).output().expect("javac has to be on the PATH");
+        assert!(built.status.success(), "{program}: {}", String::from_utf8_lossy(&built.stderr));
+        let o = Command::new("java").args(["-XX:TieredStopAtLevel=1", "-XX:+UseSerialGC", "-XX:-UsePerfData", "-cp", "java", "M"]).current_dir(&f.0).output().unwrap();
+        assert_eq!((o.status.success(), String::from_utf8_lossy(&o.stdout).replace('\r', "").as_ref()), (true, out), "{program} java: {}", String::from_utf8_lossy(&o.stderr));
+    }
 }
 
-/// "active" of an entryCallback with the point accepted: the name is as it is written, so no program is SUB (clentr01 of Server Express 4.0 SP2).
+/// "active" of an entryCallback with CASE: the name is as written, so no program is executing under "SUB" (clentr01 of Server Express 4.0 SP2).
 #[test]
 fn active_with_the_point_accepted_clentr01() {
     let f = Folder::with("active", &[]);
@@ -106,35 +125,69 @@ fn active_with_the_point_accepted_clentr01() {
     std::fs::write(f.0.join("active.cbl"), source).unwrap();
     let (ended, out, errors) = f.both(ACCEPTED, "active.cbl");
     assert_eq!((ended, out.as_str()), (true, "000\n"), "{errors}");
-    assert_eq!(errors.lines().filter(|l| l.contains("UCA082")).count(), 1, "{errors}");
+    assert!(!errors.contains("UCA082"), "{errors}");
 }
 
-/// CALLS-1310: Micro Focus has no source which may be measured.
+/// CALLS-1310: Micro Focus has no source which may be measured: the name in the SET with FOLD-CALL-NAME"LOWER" stops the run.
 #[test]
 fn measured_has_no_source_hrlhlhclanu005() {
-    let f = Folder::with("measured", &["second.cbl"]);
-    let (ended, out, errors) = f.both(&["--unspecified", "UCA082=measured"], "second.cbl");
+    let f = Folder::with("measured", &["fold-lower-set-capitals.cbl"]);
+    let (ended, out, errors) = f.both(&["--unspecified", "UCA082=measured"], "fold-lower-set-capitals.cbl");
     assert!(!ended && out.is_empty() && errors.contains("UCA082") && errors.contains("measured"), "{errors}");
 }
 
-/// CALLS-1352: the program which the accepted value finds is checked as any other (UCA019, HRLHLHPDF804 of Visual COBOL 11.0).
+/// CALLS-1352: PROGRAM-ID sub and PROGRAM-ID "SUB" with the call convention 1024, CALL "SUB": with CASE the names are as written, so the program
+/// "SUB" is found and the call convention is refused (UCA019, HRLHLHPDF804 of Visual COBOL 11.0), with no UCA082.
 #[test]
 fn accepted_and_then_checked_hrlhlhpdf804() {
     let f = Folder::with("checked", &["two-conventions.cbl"]);
-    let (ended, out, errors) = f.both(&[], "two-conventions.cbl");
-    assert!(!ended && out.is_empty() && errors.contains("UCA082") && !errors.contains("UCA019"), "{errors}");
-    let (ended, out, errors) = f.both(ACCEPTED, "two-conventions.cbl");
-    assert!(!ended && out.is_empty() && errors.contains("UCA082") && errors.contains("UCA019"), "{errors}");
+    let of = |o: &std::process::Output| format!("{}{}", String::from_utf8_lossy(&o.stdout), String::from_utf8_lossy(&o.stderr));
+    for options in [&[][..], ACCEPTED] {
+        let o = f.cobaltite(&[&["run", "--dialect", "MF"], options, &["two-conventions.cbl"]].concat());
+        let said = of(&o);
+        assert!(!o.status.success() && o.stdout.is_empty() && said.contains("UCA019") && !said.contains("UCA082"), "run {options:?}: {said}");
+        match native::options() {
+            Err(why) => eprintln!("Skipped: compiled programs: {why}."),
+            Ok(native) => {
+                let native: Vec<&str> = native.iter().map(String::as_str).collect();
+                let o = f.cobaltite(&[&["compile", "--dialect", "MF"], options, &native[..], &["-o", "program", "two-conventions.cbl"]].concat());
+                let said = of(&o);
+                assert!(!o.status.success() && said.contains("UCA019") && !said.contains("UCA082"), "compile {options:?}: {said}");
+            }
+        }
+    }
     // Java refuses the call convention 1024 itself.
     assert!(!f.cobaltite(&["java", "--dialect", "MF", "-o", "out", "two-conventions.cbl"]).status.success());
 }
 
-/// CALLS-1301: a description of the input which answers the name makes a CALL without a phrase go on, so the CALL is the point.
+/// CALLS-1301: a description of the input which answers the name: with CASE the name is as revealed, the description answers SUB and the run goes on.
 #[test]
 fn description_which_answers_the_name_hrcdrhcdir1r() {
     let f = Folder::with("described", &["plain-capitals.cbl", "answers.toml"]);
     let (ended, out, errors) = f.both(&["--input=answers.toml"], "plain-capitals.cbl");
-    assert!(!ended && out.is_empty() && errors.contains("CALL of SUB, which finds the program sub only if its name is SUB and not sub") && errors.contains("UCA082"), "{errors}");
+    assert!(ended && out.is_empty() && !errors.contains("UCA082"), "{out} {errors}");
+    // CALLS-1783: with the default CASE on UNIX (HRCDRHCDIR1R), a description which answers "SUB" no longer answers CALL "sub";
+    // one which answers "sub" does. The program is described by the input only, with no program of that name in the source.
+    let g = Folder::with("described-default", &[]);
+    std::fs::write(g.0.join("unix.toml"), "format = 1\nname = 'unix'\nextends = ['MF']\nplatform = 'unix'\n").unwrap();
+    std::fs::write(g.0.join("capital.toml"), "format = 1\n\n[[calls]]\nprogram = \"SUB\"\n").unwrap();
+    std::fs::write(g.0.join("small.toml"), "format = 1\n\n[[calls]]\nprogram = \"sub\"\n").unwrap();
+    std::fs::write(g.0.join("plain.cbl"), "       identification division.\n       program-id. M.\n       procedure division.\n           call \"sub\"\n           stop run.\n       end program M.\n").unwrap();
+    std::fs::write(g.0.join("phrase.cbl"), "       identification division.\n       program-id. M.\n       procedure division.\n           call \"sub\" on exception display \"none\" end-call\n           stop run.\n       end program M.\n").unwrap();
+    let (ended, out, errors) = g.both(&["--rules", "unix.toml", "--input=capital.toml"], "plain.cbl");
+    assert!(!ended && out.is_empty() && errors.contains("there is no program \"sub\"") && !errors.contains("UCA082"), "SUB answers: {out} {errors}");
+    let (ended, out, errors) = g.both(&["--rules", "unix.toml", "--input=capital.toml"], "phrase.cbl");
+    assert!(!ended && out.is_empty() && errors.contains("there is no program \"sub\"") && !errors.contains("UCA082"), "SUB answers, with a phrase: {out} {errors}");
+    let (ended, out, errors) = g.both(&["--rules", "unix.toml", "--input=small.toml"], "plain.cbl");
+    assert!(ended && out.is_empty(), "sub answers: {out} {errors}");
+}
+
+/// CALLS-1292: `CALL` of an item with `"SUB"` of `PROGRAM-ID sub.` without a phrase ends the run: `there is no program "SUB"`, status 3.
+#[test]
+fn item_name_of_another_case_hrcdrhcdir1r() {
+    let f = Folder::with("item-missing", &["item.cbl"]);
+    let (ended, out, errors) = f.both(&[], "item.cbl");
+    assert!(!ended && out.is_empty() && errors.contains("there is no program \"SUB\""), "{errors}");
 }
 
 /// CALLS-1358: with a description of the input which does not tell of the name, a CALL with ON EXCEPTION which finds no program ends the run: so only one
@@ -149,15 +202,42 @@ fn description_without_the_name_and_a_phrase_hrcdrhcdir1r() {
     }
 }
 
-/// CALLS-1332: a warning for each statement which can end the run, none for a CALL which settles the name, and none where the policy accepts it.
-/// CALLS-1333: the check of sizes takes either name.
+/// CASE and UCA082 accepted: Java refuses only where a statement of `Doubt::NameOfSet` exists. A name in an item is that only in
+/// `SET ... TO ENTRY` or `ADDRESS OF PROGRAM` of a program whose rules are lower-case (`NOCASE` with `FOLD-CALL-NAME"LOWER"`), not for
+/// `CALL` or `CANCEL` (HRCDRHCDIR3F, HRCDRHCDIR1R).
+#[test]
+fn java_refuses_an_accepted_name_in_an_item_only_for_a_lower_case_set_hrcdrhcdir3f() {
+    let f = Folder::with("java-set-item", &[]);
+    let lower = "      $set foldcallname\"LOWER\"\n       program-id. M.\n       data division.\n       working-storage section.\n       01 n pic x(8) value \"SUB\".\n       01 p procedure-pointer.\n       procedure division.\n";
+    let end = "       stop run.\n       end program M.\n       program-id. sub.\n       procedure division.\n       display \"sub\"\n       goback.\n       end program sub.\n";
+    for (k, statement) in ["call n\n", "cancel n\n"].into_iter().enumerate() {
+        std::fs::write(f.0.join("p.cbl"), format!("{lower}           {statement}{end}")).unwrap();
+        let out = format!("out{k}");
+        let o = f.cobaltite(&["java", "--dialect", "MF", "--unspecified", "UCA082=unguaranteed", "-o", &out, "p.cbl"]);
+        assert!(o.status.success(), "{statement}: {}", String::from_utf8_lossy(&o.stderr));
+        let folder = f.0.join(&out);
+        let files: Vec<String> = std::fs::read_dir(&folder).unwrap().flatten().filter_map(|e| e.file_name().into_string().ok()).filter(|n| n.ends_with(".java")).collect();
+        let built = Command::new("javac").args(["-J-XX:TieredStopAtLevel=1", "-J-XX:+UseSerialGC", "-J-XX:-UsePerfData", "-encoding", "UTF-8", "-nowarn"]).args(files).current_dir(&folder).output().expect("javac has to be on the PATH");
+        assert!(built.status.success(), "{statement}: {}", String::from_utf8_lossy(&built.stderr));
+        let o = Command::new("java").args(["-XX:TieredStopAtLevel=1", "-XX:+UseSerialGC", "-XX:-UsePerfData", "-cp", &out, "M"]).current_dir(&f.0).output().unwrap();
+        assert!(o.status.success(), "{statement}: {}", String::from_utf8_lossy(&o.stderr));
+    }
+    for (k, statement) in ["set p to entry n\n", "set p to address of program n\n"].into_iter().enumerate() {
+        std::fs::write(f.0.join("p.cbl"), format!("{lower}           {statement}{end}")).unwrap();
+        let out = format!("refused{k}");
+        let o = f.cobaltite(&["java", "--dialect", "MF", "--unspecified", "UCA082=unguaranteed", "-o", &out, "p.cbl"]);
+        let errors = String::from_utf8_lossy(&o.stderr);
+        assert!(!o.status.success() && errors.contains("UCA082 is accepted, which Java does not follow"), "{statement}: {errors}");
+        assert!(!f.0.join(&out).exists() || std::fs::read_dir(f.0.join(&out)).unwrap().next().is_none(), "{statement}: nothing is written");
+    }
+}
+
+/// CALLS-1332, 1333: `check --json --for run,compile` warns with `run.program.letters` only for a name with a capital letter in
+/// `SET ... TO ENTRY` or `ADDRESS OF PROGRAM` with `NOCASE` and `FOLD-CALL-NAME"LOWER"` (`Doubt::NameOfSet`), none for a CALL, CANCEL or
+/// SET with CASE; and `CALL "SUB"` of `PROGRAM-ID sub.` finds no program, so check has no `check.calls.size`.
 #[test]
 fn check_tells_before_the_run_hrcdrhcdir1r_hrlhlhclanu005() {
-    let f = Folder::with("check", &["second.cbl", "set.cbl", "plain-then-other.cbl", "plain-small.cbl", "cancel-first.cbl", "short-argument.cbl", "prototype-word-program-quoted.cbl", "fold-lower-set-capitals.cbl", "fold-lower-set-small.cbl", "unreached.cbl"]);
-    let two = |phrase: &str| format!("       program-id. M.\n       procedure division.\n           call \"sub\"{phrase}\n           stop run.\n       end program M.\n{0}{0}", "       program-id. sub.\n       procedure division.\n           goback.\n       end program sub.\n");
-    std::fs::write(f.0.join("two.cbl"), format!("      $set case\n{}", two(""))).unwrap();
-    std::fs::write(f.0.join("two-phrase.cbl"), format!("      $set case\n{}", two(" on exception display \"none\" end-call"))).unwrap();
-    std::fs::write(f.0.join("cancel-only.cbl"), "      $set case\n       program-id. M.\n       procedure division.\n           cancel \"sub\"\n           stop run.\n       end program M.\n       program-id. sub.\n       procedure division.\n           goback.\n       end program sub.\n").unwrap();
+    let f = Folder::with("check", &["second.cbl", "set.cbl", "plain-then-other.cbl", "plain-small.cbl", "cancel-first.cbl", "short-argument.cbl", "fold-lower-set-capitals.cbl", "fold-lower-set-small.cbl", "unreached.cbl"]);
     let of = |id: &str, options: &[&str], program: &str| {
         let o = f.cobaltite(&[&["check", "--json", "--for", "run,compile", "--dialect", "MF"], options, &[program]].concat());
         let document: serde_json::Value = serde_json::from_slice(&o.stdout).unwrap_or_else(|e| panic!("{e}: {}", String::from_utf8_lossy(&o.stderr)));
@@ -165,26 +245,19 @@ fn check_tells_before_the_run_hrcdrhcdir1r_hrlhlhclanu005() {
         all.collect::<Vec<_>>()
     };
     let told = |options: &[&str], program: &str| of("run.program.letters", options, program);
-    let lines = |all: &[serde_json::Value]| all.iter().map(|d| d["position"]["line"].as_u64().unwrap()).collect::<Vec<_>>();
-    // Its CALLs and its CANCEL.
-    let all = told(&[], "second.cbl");
-    assert_eq!(lines(&all), [5, 6, 7, 8], "{all:?}");
-    for d in &all {
-        assert!(d["severity"] == "warning" && d.get("refused_by").is_none() && d["text"].as_str().unwrap().ends_with(", so a run which gets to this statement can end there"), "{d}");
-    }
-    assert_eq!(told(ACCEPTED, "second.cbl").len(), 0);
-    // Only the second CALL, though a run goes on there, as the first settles the name.
-    assert_eq!(told(&[], "plain-then-other.cbl").len(), 1);
-    for (program, count) in [("set.cbl", 1), ("plain-small.cbl", 0), ("prototype-word-program-quoted.cbl", 1), ("fold-lower-set-capitals.cbl", 1), ("fold-lower-set-small.cbl", 0), ("unreached.cbl", 1)] {
-        assert_eq!(told(&[], program).len(), count, "{program}");
-    }
-    // A CALL without a phrase of a name which two programs have ends the run by both readings: it is told as a shared name. With the phrase it is
-    // the point.
-    for (program, shared, letters) in [("two.cbl", 1, 0), ("two-phrase.cbl", 0, 1), ("cancel-only.cbl", 0, 0), ("cancel-first.cbl", 0, 1)] {
-        assert_eq!((of("run.program.shared-name", &[], program).len(), told(&[], program).len()), (shared, letters), "{program}");
+    let all = told(&[], "fold-lower-set-capitals.cbl");
+    assert_eq!(all.len(), 1, "{all:?}");
+    assert_eq!(all[0]["position"]["line"], 7, "{all:?}");
+    assert!(all[0]["severity"] == "warning" && all[0].get("refused_by").is_none() && all[0]["text"].as_str().unwrap().ends_with(", so a run which gets to this statement can end there"), "{all:?}");
+    assert_eq!(told(ACCEPTED, "fold-lower-set-capitals.cbl").len(), 0);
+    // No CASE statement is the point, whatever the level of UCA082.
+    for program in ["fold-lower-set-small.cbl", "second.cbl", "set.cbl", "plain-small.cbl", "plain-then-other.cbl", "cancel-first.cbl", "unreached.cbl", "short-argument.cbl"] {
+        for options in [&[][..], ACCEPTED] {
+            assert_eq!(told(options, program).len(), 0, "{program} {options:?}");
+        }
     }
     let o = f.cobaltite(&["check", "--json", "--dialect", "MF", "short-argument.cbl"]);
-    assert!(String::from_utf8_lossy(&o.stdout).contains("check.calls.size"), "{}", String::from_utf8_lossy(&o.stdout));
+    assert!(!String::from_utf8_lossy(&o.stdout).contains("check.calls.size"), "{}", String::from_utf8_lossy(&o.stdout));
 }
 
 /// A program in fixed format with these statements, and one with the name `own`, whose PROGRAM-ID has no quotation marks.
@@ -197,45 +270,44 @@ fn program(own: &str) -> String {
     format!("       program-id. {own}.\n       procedure division.\n           display \"called\"\n           goback.\n       end program {own}.\n")
 }
 
-/// What else can answer the name is the same for `check` as for the run: a routine of SQLLIB in Pro*COBOL, and a call of IBM MQ, DL/I or OpenTP1,
-/// which a description of the input can have. Another name is settled by the CALL (HRCDRHCDIR1R, HRLHLHCLANU005; CALLS-1299).
+/// With CASE no level of UCA082 applies to a CALL: `check` warns of no `run.program.letters` for a CALL whose name is also a routine or an answer
+/// of the description, and the run calls the program of that name (HRCDRHCDIR1R).
 #[test]
 fn check_knows_what_answers_a_name_hrcdrhcdir1r() {
     let f = Folder::with("answered", &[]);
-    for (name, options, told) in [("sqlglm", &["--sql", "oracle"][..], 1), ("sqlglm", &[], 0), ("mqopen", &[], 1), ("cbltdli", &[], 1), ("cbldcrpc", &[], 1), ("cbl_or", &[], 1), ("other", &[], 0)] {
+    for (name, options) in [("sqlglm", &["--sql", "oracle"][..]), ("sqlglm", &[]), ("mqopen", &[]), ("cbltdli", &[]), ("cbldcrpc", &[]), ("cbl_or", &[]), ("other", &[])] {
         std::fs::write(f.0.join("p.cbl"), with_program(&format!("call \"{name}\""), name)).unwrap();
         let o = f.cobaltite(&[&["check", "--json", "--for", "run,compile", "--dialect", "MF"], options, &["p.cbl"]].concat());
         let text = String::from_utf8_lossy(&o.stdout);
-        assert_eq!(text.matches("\"run.program.letters\"").count(), told, "{name} {options:?}: {text}");
+        assert_eq!(text.matches("\"run.program.letters\"").count(), 0, "{name} {options:?}: {text}");
     }
-    // The run stops where the routine answers by the other reading.
     std::fs::write(f.0.join("p.cbl"), with_program("display \"start\"\ncall \"sqlglm\"", "sqlglm")).unwrap();
-    let (ended, out, errors) = f.both(&["--sql", "oracle"], "p.cbl");
-    assert!(!ended && out == "start\n" && errors.contains("UCA082"), "{out}{errors}");
-    let (ended, out, errors) = f.both(&[], "p.cbl");
-    assert_eq!((ended, out.as_str()), (true, "start\ncalled\n"), "{errors}");
+    for options in [&["--sql", "oracle"][..], &[][..]] {
+        let (ended, out, errors) = f.both(options, "p.cbl");
+        assert_eq!((ended, out.as_str()), (true, "start\ncalled\n"), "{options:?}: {errors}");
+    }
 }
 
-/// Two programs without quotation marks and with an answer of the routine are not one name of several (HRLHLHCLANU008): the CALL is the point.
+/// With CASE the program of the name is found by the CALL even where a routine of the library has that name (HRCDRHCDIR1R): check has no shared
+/// name and no point, and the run calls the program.
 #[test]
 fn two_programs_and_a_routine_hrlhlhclanu008() {
     let f = Folder::with("two-and-routine", &[]);
-    std::fs::write(f.0.join("p.cbl"), with_program("call \"sqlglm\"", "sqlglm") + &program("sqlglm")).unwrap();
+    std::fs::write(f.0.join("p.cbl"), with_program("call \"sqlglm\"", "sqlglm")).unwrap();
     let o = f.cobaltite(&["check", "--json", "--for", "run", "--dialect", "MF", "--sql", "oracle", "p.cbl"]);
     let text = String::from_utf8_lossy(&o.stdout);
-    assert_eq!((text.matches("run.program.letters").count(), text.matches("run.program.shared-name").count()), (1, 0), "{text}");
-    let (ended, _, errors) = f.both(&["--sql", "oracle"], "p.cbl");
-    assert!(!ended && errors.contains("UCA082"), "{errors}");
+    assert_eq!((text.matches("run.program.letters").count(), text.matches("run.program.shared-name").count()), (0, 0), "{text}");
+    let (ended, out, errors) = f.both(&["--sql", "oracle"], "p.cbl");
+    assert_eq!((ended, out.as_str()), (true, "called\n"), "{errors}");
 }
 
-/// A program of another file which the CALL finds by one reading is there: `java` warns of no missing routine, as `run` does not; one whose name is
-/// certain in other letters is not found (HRLHLHCLANU005).
+/// A program of another file is found by its name as written: `run` and `java` warn of the routine only where no program has the name (HRCDRHCDIR1R).
 #[test]
 fn java_finds_the_programs_of_all_files_hrlhlhclanu005() {
     let f = Folder::with("other-file", &[]);
     let call = with_program("call \"CBL_THREAD_CREATE\"", "other");
     std::fs::write(f.0.join("m.cbl"), call).unwrap();
-    for (own, warned) in [("cbl_thread_create", false), ("\"cbl_thread_create\"", true), ("CBL_THREAD_CREATE", false)] {
+    for (own, warned) in [("cbl_thread_create", true), ("\"cbl_thread_create\"", true), ("CBL_THREAD_CREATE", false)] {
         std::fs::write(f.0.join("s.cbl"), format!("      $set case\n{}", program(own))).unwrap();
         for command in [&["run", "--dialect", "MF"][..], &["java", "--dialect", "MF", "-o", "out"]] {
             let o = f.cobaltite(&[command, &["m.cbl", "s.cbl"]].concat());
@@ -245,31 +317,31 @@ fn java_finds_the_programs_of_all_files_hrlhlhclanu005() {
     }
 }
 
-/// The second name of `CALL pp`: once a CALL has settled that names are in capitals it is PP, which the program `"pp"` has not, but an answer of the
-/// description has, with an item which it sets (HRLHLHPDFX02, HRCDRHCDIR1R).
+/// CALLS-1350 (HRLHLHPDF804, HRLHLHPDFX02, HRCDRHCDIR1R): `CALL pp` of a program prototype whose word is pp without quotation marks
+/// finds PROGRAM-ID "pp": the prototype and the program have one name, as written.
 #[test]
-fn description_answers_the_second_name_of_a_prototype_hrlhlhpdfx02() {
-    let f = Folder::with("second-name", &[]);
-    let source = "      $set case\n       program-id. pp is prototype.\n       data division.\n       linkage section.\n       01 a pic x(4).\n       procedure division using a.\n       end program pp.\n       program-id. M.\n       environment division.\n       configuration section.\n       repository.\n           program pp.\n       data division.\n       working-storage section.\n       01 x pic x(4) value \"none\".\n       procedure division.\n           call \"OTH\"\n           call pp using x\n           display x\n           stop run.\n       end program M.\n";
-    std::fs::write(f.0.join("p.cbl"), format!("{source}{}       program-id. \"pp\".\n       data division.\n       linkage section.\n       01 a pic x(4).\n       procedure division using a.\n           display \"no\"\n           goback.\n       end program \"pp\".\n", program("oth"))).unwrap();
-    std::fs::write(f.0.join("in.toml"), "format = 1\n[[calls]]\nprogram = \"PP\"\n[calls.sets]\nX = \"k\"\n").unwrap();
-    let (ended, out, errors) = f.both(&["--input=in.toml"], "p.cbl");
-    assert_eq!((ended, out.trim_end()), (true, "called\nk"), "{errors}");
+fn program_prototype_without_as_calls_its_word_hrlhlhpdf804() {
+    let f = Folder::with("prototype-word", &[]);
+    let source = "      $set case\n       program-id. pp is prototype.\n       data division.\n       linkage section.\n       01 a pic x(4).\n       procedure division using a.\n       end program pp.\n       program-id. M.\n       environment division.\n       configuration section.\n       repository.\n           program pp.\n       data division.\n       working-storage section.\n       01 x pic x(4) value \"none\".\n       procedure division.\n           call pp using x\n           display x\n           stop run.\n       end program M.\n       program-id. \"pp\".\n       data division.\n       linkage section.\n       01 a pic x(4).\n       procedure division using a.\n           display \"pp\"\n           goback.\n       end program \"pp\".\n";
+    std::fs::write(f.0.join("p.cbl"), source).unwrap();
+    let (ended, out, errors) = f.both(&[], "p.cbl");
+    assert_eq!((ended, out.trim_end()), (true, "pp\nnone"), "{errors}");
 }
 
-/// CALLS-1403, 1404: of two programs whose names differ by the letters one has two parameters with one storage (UCA067, HRLHLHDPF602): `check` and `run`
-/// name the point of the CALL, the letters where either can be meant, and the storage where only that program has the name.
+/// CALLS-1403, 1404: with CASE the names are as written. CALL "SUB" finds PROGRAM-ID "SUB", whose parameters have separate storages, and runs it;
+/// CALL "sub" finds PROGRAM-ID sub, whose parameters share one storage by REDEFINES, and is refused before the run with UCA067.
 #[test]
 fn check_names_the_point_of_the_program_which_is_found_hrcdrhcdir1r_hrlhlhdpf602() {
     let f = Folder::with("two-storages", &[]);
-    for (source, point, other) in [(r#"$set case
+    for (call, refused, run_out) in [("SUB", false, "SUB xxxxyyyy"), ("sub", true, "")] {
+        let source = format!(r#"$set case
 program-id. M.
 data division.
 working-storage section.
 01 x pic x(4) value "xxxx".
 01 y pic x(4) value "yyyy".
 procedure division.
-call "SUB" using x y
+call "{call}" using x y
 stop run.
 end program M.
 program-id. sub.
@@ -290,42 +362,18 @@ procedure division using a b.
 display "SUB " a b
 exit program.
 end program "SUB".
-"#, "UCA082", "UCA067"), (r#"$set case
-program-id. M.
-data division.
-working-storage section.
-01 x pic x(4) value "xxxx".
-01 y pic x(4) value "yyyy".
-procedure division.
-call "sub" using x y
-stop run.
-end program M.
-program-id. sub.
-data division.
-linkage section.
-01 a pic x(4).
-01 b redefines a pic x(4).
-procedure division using a b.
-display "sub " a b
-exit program.
-end program sub.
-program-id. "SUB".
-data division.
-linkage section.
-01 a pic x(4).
-01 b pic x(4).
-procedure division using a b.
-display "SUB " a b
-exit program.
-end program "SUB".
-"#, "UCA067", "UCA082")] {
+"#);
         std::fs::write(f.0.join("m.cbl"), source).unwrap();
+        let o = f.cobaltite(&["run", "--format", "free", "--dialect", "MF", "m.cbl"]);
+        let (out, errors) = (String::from_utf8_lossy(&o.stdout).trim_end().to_string(), String::from_utf8_lossy(&o.stderr).to_string());
+        assert_eq!((!o.status.success(), out.as_str()), (refused, run_out), "CALL \"{call}\": {errors}");
+        assert_eq!(errors.contains("UCA067"), refused, "CALL \"{call}\": {errors}");
+        assert!(!errors.contains("UCA082"), "CALL \"{call}\": {errors}");
         for way in [&["run"][..], &["check", "--json", "--for", "run,compile"]] {
             let o = f.cobaltite(&[way, &["--format", "free", "--dialect", "MF", "m.cbl"]].concat());
             let told = format!("{}{}", String::from_utf8_lossy(&o.stdout), String::from_utf8_lossy(&o.stderr));
-            // check has the letters under a name of their own.
-            let is_told = told.contains(point) || way[0] == "check" && point == "UCA082" && told.contains("run.program.letters");
-            assert!(is_told && !told.contains(other) && !told.contains("xxxx"), "{way:?}: {told}");
+            assert_eq!(told.contains("UCA067"), refused, "{way:?} CALL \"{call}\": {told}");
+            assert!(!told.contains("UCA082"), "{way:?} CALL \"{call}\": {told}");
         }
     }
 }
@@ -372,11 +420,11 @@ fn check_joins_what_the_run_calls_hrcdrhcdir1r_hrlhlhclanu005_hrcdrhcdir3f() {
         ("1410", "case", "\"sub\"", quoted("case"), "sub", "SUB"),
         ("1411", "case", "\"sub\"", both.clone(), "sub", "sub"),
         ("1411", "case", "\"SUB\"", both, "SUB", ""),
-        ("1412", "case", "\"sub\"", word("sub"), "UCA082", "SUB"),
-        ("1412", "case", "\"SUB\"", word("sub"), "UCA082", "SUB"),
+        ("1412", "case", "\"sub\"", word("sub"), "sub", "SUB"),
+        ("1412", "case", "\"SUB\"", word("sub"), "none", ""),
         ("1412", "case", "\"sUb\"", word("Sub"), "none", ""),
-        ("1413", "case", "\"SUB\"", open_and_capitals.clone(), "UCA082", ""),
-        ("1413", "case", "\"sub\"", open_and_capitals, "UCA082", "sub"),
+        ("1413", "case", "\"SUB\"", open_and_capitals.clone(), "SUB", "SUB"),
+        ("1413", "case", "\"sub\"", open_and_capitals, "sub", "sub"),
         ("1414", "case", "\"E\"", entry.clone(), "none", ""),
         ("1414", "case", "\"e\"", entry, "e", "E"),
         ("1415", "nocase", "\"sub\"", quoted("case"), "none", ""),
@@ -567,7 +615,7 @@ fn lint_of_a_call_which_finds_no_program_hrcdrhcdir1r() {
     for (statement, name, count) in [
         ("call \"CBL_THREAD_CREATE\"", "\"cbl_thread_create\"", 1),
         ("call \"CBL_THREAD_CREATE\"", "\"CBL_THREAD_CREATE\"", 0),
-        ("call \"CBL_THREAD_CREATE\"", "cbl_thread_create", 0),
+        ("call \"CBL_THREAD_CREATE\"", "cbl_thread_create", 1),
         ("set p to entry \"CBL_THREAD_CREATE\"", "\"cbl_thread_create\"", 1),
         ("set p to entry \"cbl_thread_create\"", "\"cbl_thread_create\"", 0),
     ] {

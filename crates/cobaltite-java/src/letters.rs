@@ -19,7 +19,7 @@ pub(crate) fn refused(programs: &[ir::Program]) -> Vec<(usize, Position, String)
                     let is_dynamic = by == By::Cancel || !p.calls_statically;
                     findings(programs, &p.rules, i, &Wanted { name: &name, in_capitals, by, is_dynamic }).len() > 1
                 }),
-                Operand::Item(item) if matches!(&*item.kind, cobaltite_runtime::Kind::Text) => cobaltite_runtime::letters::has_open_names(programs),
+                Operand::Item(item) if matches!(&*item.kind, cobaltite_runtime::Kind::Text) => matches!(by, By::Entry | By::Address) && p.rules.program_names == cobaltite_rules::ProgramNames::LowerCase,
                 _ => false,
             };
             if is_doubt || letters.is_some_and(|l| l.prototype.is_some()) {

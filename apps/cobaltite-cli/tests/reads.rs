@@ -113,14 +113,26 @@ fn the_graph_has_what_the_lowered_programs_use() {
         let (file, errors) = if CASES.contains(folder) { of_case(folder, name, &work) } else { running::recorded(&format!("{TESTS}/{folder}"), name, &work, VARIABLE) };
         let compared = flow::compare(&file);
         let parts = if matches!(compared, Err(Unusable::Missing)) { BTreeSet::new() } else { undecided(&file) };
-        (compared, parts, errors)
+        let forms: Vec<String> = fs::read_to_string(&file)
+            .map(|all| {
+                all.lines()
+                    .filter_map(|l| serde_json::from_str::<Value>(l).ok())
+                    .filter(|v| v["labels"][0] == "Statement" && v["properties"]["unknown"].as_array().is_some_and(|u| u.iter().any(|r| r == "form")))
+                    .map(|v| v["id"].as_str().unwrap_or_default().to_string())
+                    .collect()
+            })
+            .unwrap_or_default();
+        (compared, parts, errors, forms)
     });
     let not_lowered = rows(NOT_LOWERED, 2);
     let (mut found, mut total, mut parts, mut wrong) = (flow::Found::new(), flow::Counts::default(), BTreeMap::new(), Vec::new());
     let mut without_items = 0;
-    for ((folder, name), (compared, own, errors)) in all.iter().zip(results) {
+    for ((folder, name), (compared, own, errors, forms)) in all.iter().zip(results) {
         let id = if CASES.contains(folder) { format!("{folder}/{name}") } else { name.clone() };
         let refused = not_lowered.iter().find(|l| l[0] == id);
+        if !forms.is_empty() {
+            wrong.push(format!("form in unknown of a statement of {id}: {:?}", forms));
+        }
         match compared {
             Err(Unusable::Missing) => match refused {
                 Some(l) if errors.contains(l[1]) => {}

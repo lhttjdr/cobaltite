@@ -82,12 +82,9 @@ fn each_report(models: &[(PathBuf, Model)], mut each: impl FnMut(usize, cobaltit
         let order = cobaltite_ir::activations::lowered_order(model);
         let index = |id: usize| order.iter().position(|&i| i == id).map(|at| before + at);
         let reports = cobaltite_semantics::report_facts(model);
-        if let (Some(first), false) = (model.programs.first(), reports.is_empty()) {
-            let copies = cobaltite_ir::copies(&first.node.root());
-            for r in reports {
-                let Some(program) = index(r.program) else { continue };
-                each(program, r, &index, &|node| cobaltite_ir::source_place(node, &copies));
-            }
+        for r in reports {
+            let Some(program) = index(r.program) else { continue };
+            each(program, r, &index, &|node| cobaltite_ir::source_place(node));
         }
         before += order.len();
     }
@@ -258,7 +255,7 @@ fn of_operation(p: &Program, o: &Operation) -> Vec<Used> {
         _ => p.files.iter().any(|f| matches!(&f.assigned, Operand::Item(name) if std::ptr::eq(name, x))),
     };
     reads.retain(|r| !unused(r));
-    let changes = undefined::forgotten(p, o).unwrap_or_default();
+    let changes = undefined::stored_into(p, o).unwrap_or_default();
     let is_in = |all: &[&Place], one: &Place| all.iter().any(|a| std::ptr::eq(*a, one));
     // Those of `places` which are neither: for a file the areas and keys, which the statement gives to the file or gets.
     let all = unknown::places(o, Some(p)).unwrap_or_default();
@@ -268,7 +265,7 @@ fn of_operation(p: &Program, o: &Operation) -> Vec<Used> {
         Operation::Compute { stores, .. } => stores.iter().map(|s| &s.to).collect(),
         Operation::Divide { quotient, remainder, .. } => vec![&quotient.to, remainder],
         Operation::Fill { to, .. } | Operation::Receive { into: to, .. } => vec![to],
-        // `forgotten` has the others which it knows.
+        // `stored_into` has the others which it knows.
         _ => changes.clone(),
     };
     let reads = reads.iter().map(|r| (*r, How::Read));

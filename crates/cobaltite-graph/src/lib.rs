@@ -34,7 +34,7 @@ use control::{control, Cfg};
 
 /// The version of the format, part of the key of a unit. It rises when a shape or a value is new, not when a result is
 /// corrected: the key has the hash of the executable too.
-pub const FORMAT: u32 = 28;
+pub const FORMAT: u32 = 29;
 
 /// How the path of a copybook which comes with cobaltite begins, as `<builtin>/oracle/SQLCA.cpy`.
 const BUILT_IN: &str = "<builtin>";
@@ -149,7 +149,7 @@ pub struct Warning {
     pub column: Option<u32>,
     /// The line and column of its end, where it is about a word.
     pub end: Option<(u32, u32)>,
-    /// The COPY statements which the word came through, the outermost first: file, line and column.
+    /// The statements which copied the word in, the outermost first: file, line and column.
     pub copy: Vec<(String, u32, u32)>,
     /// As `check --json` names it: the code of the point (`USR001`), the ID of the warning
     /// (`check.source.lone-cr`), `check.preprocessing.problem`, or that of a message of the parser.
@@ -420,7 +420,7 @@ fn program(g: &mut Graph, places: &Places, model: &Model, index: usize, (prog, o
     }
     let sets_return_code: HashSet<*const Tree> = p.return_code.calls.iter().map(Rc::as_ptr).collect();
     let mut unknown = calls::unknowns(p);
-    for (node, reasons) in cics::unknowns(p).into_iter().chain(sql::unknowns(p, source.parse_sql)).chain(mq::unknowns(p)).chain(data::files_unknown(&model.programs, index)).chain(data::subscripts_unknown(&model.programs, index)).chain(data::storage_unknown(&model.programs, index)).chain(data::return_code_unknown(p)).chain(control::use_global_unknown(&model.programs, index)).chain(shared.aliases(model, calls, index)).chain(shared::twice(model, (shared, addresses), calls, index)).chain(addresses.unknowns(model, index)).chain(calls::beyond_linkage(&model.programs, index)).chain(calls::inherited_unknown(p)).chain(again::members_unknown(model, index)) {
+    for (node, reasons) in cics::unknowns(p).into_iter().chain(sql::unknowns(p, source.parse_sql)).chain(mq::unknowns(p)).chain(data::files_unknown(&model.programs, index)).chain(data::forms_unknown(p)).chain(data::subscripts_unknown(&model.programs, index)).chain(data::storage_unknown(&model.programs, index)).chain(data::return_code_unknown(p)).chain(control::use_global_unknown(&model.programs, index)).chain(shared.aliases(model, calls, index)).chain(shared::twice(model, (shared, addresses), calls, index)).chain(addresses.unknowns(model, index)).chain(calls::beyond_linkage(&model.programs, index)).chain(calls::inherited_unknown(p)).chain(again::members_unknown(model, index)) {
         let all = unknown.entry(node).or_default();
         for reason in reasons {
             if !all.contains(&reason) {
@@ -772,23 +772,15 @@ struct Places<'a> {
     /// The codes of the characters which the encoding of their file has more than one code for.
     codes: &'a SourceBytes,
     order: HashMap<*const Tree, usize>,
-    /// The COPY statements which brought text in, in the order of the text: where they are, and
-    /// the copybook, relative to the project.
-    copies: Vec<(usize, String, Position)>,
 }
 
 impl<'a> Places<'a> {
     fn new(tree: &Rc<Tree>, source: &'a Source<'a>, codes: &'a SourceBytes) -> Places<'a> {
-        let mut places = Places { source, codes, order: HashMap::new(), copies: Vec::new() };
+        let mut places = Places { source, codes, order: HashMap::new() };
         let mut stack = vec![tree.clone()];
         while let Some(t) = stack.pop() {
             let n = places.order.len();
             places.order.insert(Rc::as_ptr(&t), n);
-            if t.is_node_named("copyStatement") && (t.is_applied() || t.has_child("copyResource")) {
-                if let (Some(book), Some(at)) = (t.copybook(), t.start_position()) {
-                    places.copies.push((n, places.relative(book), at));
-                }
-            }
             let children = t.children();
             stack.extend(children.into_iter().rev());
         }
@@ -849,22 +841,14 @@ impl<'a> Places<'a> {
             m.insert("end_line".into(), json!(end.linenumber));
             m.insert("end_column".into(), json!(end.position_in_line));
         }
-        m.insert("copy".into(), json!(self.chain(self.order(t), file)));
+        m.insert("copy".into(), json!(self.copy(t)));
         m
     }
 
-    /// The COPY statements which brought in text of `file` at `at`, outermost first.
-    fn chain(&self, mut at: usize, mut file: String) -> Vec<String> {
-        let mut out = Vec::new();
-        while file != self.source.unit {
-            let Some((n, _, p)) = self.copies.iter().rev().find(|(n, book, _)| *n < at && *book == file) else { break };
-            let outer = self.file_of(p);
-            out.push(format!("{outer}:{}:{}", p.linenumber, p.position_in_line));
-            if out.len() > 64 {
-                break;
-            }
-            (at, file) = (*n, outer);
-        }
+    /// The statements by which the first word of a node was copied in, the outermost first.
+    fn copy(&self, t: &Tree) -> Vec<String> {
+        let first = t.start_token();
+        let mut out: Vec<String> = first.iter().flat_map(|t| t.inclusions()).map(|r| format!("{}:{}:{}", self.file_of(&r.start), r.start.linenumber, r.start.position_in_line)).collect();
         out.reverse();
         out
     }

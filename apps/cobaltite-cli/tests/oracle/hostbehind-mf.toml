@@ -1,0 +1,8 @@
+format = 1
+# What Oracle Database Free gave to hostbehind-mf.cbl, as answers: it does the same with them. The end of the item which nothing
+# has set goes into the table: spaces for Micro Focus (HRCDRHCDIR2L).
+other-sql = { sqlcode = 0, row-count = 1 }
+
+[[sql]]
+statement = "SELECT RAWTOHEX(UTL_RAW.CAST_TO_RAW(V)) INTO :HEX FROM CBL_BEHIND"
+rows = [["414231322020"]]

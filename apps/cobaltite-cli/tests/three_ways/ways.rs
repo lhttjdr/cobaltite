@@ -21,9 +21,11 @@ const UNIX: &str = "format = 1\nname = 'unix-mf'\nextends = ['MF']\nplatform = '
 pub const NO_RULES: &str = "none";
 pub const ADDRESS_4: &str = "address-4";
 pub const FILES_OF_RM: &str = "files-rm";
-const OF_CASES: [(&str, &str); 2] = [
+pub const FILES_OF_HITACHI: &str = "files-hitachi";
+const OF_CASES: [(&str, &str); 3] = [
     (ADDRESS_4, "format = 1\nname = 'unix-mf'\nextends = ['MF']\nplatform = 'unix'\n[storage]\naddress = 4\n"),
     (FILES_OF_RM, "format = 1\nname = 'files-rm'\nextends = ['RM']\nplatform = 'unix'\n[run.files]\nassigned-name = 'item-or-name'\nlength-of-record = 'micro-focus'\nrest-of-area = 'spaces'\nstatus = 'ibm'\nrecord-contains = 'fixed'\n"),
+    (FILES_OF_HITACHI, include_str!("../hitachi-rules.toml")),
 ];
 
 /// What ACCEPT gets, the same as in the tests of cobaltite-java.
@@ -657,14 +659,23 @@ fn base_of(dialect: &str, syntax: &str) -> Option<cobaltite_semantics::Dialect> 
 
 /// The syntax and the rules which `--dialect` gives, with those of UNIX for Micro Focus; or why there are none.
 fn settings(kit: &Kit, case: &Case) -> Result<(cobaltite_parser::Dialect, std::sync::Arc<cobaltite_rules::Rules>), String> {
-    let dialect = case.dialect.as_str();
+    of_dialect(&case.dialect, kit.rules_of(case).map(|file| file.display().to_string()))
+}
+
+/// The rules which the commands take for this dialect.
+pub fn rules_of_dialect(dialect: &str) -> Result<(cobaltite_parser::Dialect, std::sync::Arc<cobaltite_rules::Rules>), String> {
+    of_dialect(dialect, None)
+}
+
+/// `file`: rules of the case's own.
+fn of_dialect(dialect: &str, file: Option<String>) -> Result<(cobaltite_parser::Dialect, std::sync::Arc<cobaltite_rules::Rules>), String> {
     let syntax = cobaltite_parser::Dialect::from_name(dialect.strip_suffix("64").unwrap_or(dialect)).ok_or("a dialect which is not known")?;
     let base = base_of(dialect, syntax.name).ok_or("a dialect without rules")?;
     if base.name() != dialect && dialect != "ISO:1985" && !cobaltite_rules::storage_checked(&syntax.full_name()) {
         return Err("a version whose storage rules are not known".into());
     }
-    let rules = match kit.rules_of(case) {
-        Some(file) => std::sync::Arc::new(cobaltite_rules::Rules::load(&[file.display().to_string()], Path::new("")).unwrap()),
+    let rules = match file {
+        Some(file) => std::sync::Arc::new(cobaltite_rules::Rules::load(&[file], Path::new("")).unwrap()),
         None => cobaltite_rules::Rules::of(base),
     };
     let syntax = syntax.with_rules(&rules).map_err(|e| format!("a dialect whose rules do not load: {e}"))?;

@@ -305,6 +305,13 @@ pub(crate) fn p64_by_platform(given: &Rules) -> bool {
     !matches!(level_of_micro_focus(given), Some(0..=15))
 }
 
+/// [MF] Whether CASE is the default of run.program-names for the level of the rules: from level 16 on, and without a level
+/// (HRCDRHCDIR1R of Enterprise Developer 2.1 to 11.0 and Visual COBOL 2.3 Update 2 to 11.0; up to level 15, and for `MF` alone,
+/// docs/evidence/micro-focus.md#mf-case-default). Before level 16 the page gives NOCASE.
+pub(crate) fn case_is_default(given: &Rules) -> bool {
+    !matches!(level_of_micro_focus(given), Some(0..=15))
+}
+
 /// Whether a rule has the value of the built-in rule files, not one of a file of the user or of a directive.
 pub(crate) fn is_built_in(given: &Rules, key: &str) -> bool {
     given.known.get(key).is_none_or(|k| crate::built_in().any(|(name, _)| k.file.trim_end_matches(".toml") == name))

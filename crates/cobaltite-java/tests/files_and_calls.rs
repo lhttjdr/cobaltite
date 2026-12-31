@@ -792,7 +792,7 @@ fn undefined_rest_of_area() {
         ("DINIT", "INITIALIZE G. DISPLAY G '|'."),
         // Characters truncated on the right are not used (pp. 403, 405 of the Language Reference of 6.4).
         ("DSHORT", "MOVE R TO S G1. DISPLAY S '|' G1 '|'. MOVE G TO S. DISPLAY S '|'."),
-        // ACCEPT forgets only the marks of its item (`cobaltite_ir::undefined::forgotten`). STRING,
+        // ACCEPT forgets only the marks of its item (`cobaltite_ir::undefined::stored_into`). STRING,
         // UNSTRING and INSPECT check all they use, and a program with them carries no marks (p. 461
         // of the Language Reference of 6.4). No marks are carried into EXTERNAL or GLOBAL items.
         ("UACCEPT", "ACCEPT S FROM DATE. DISPLAY R(4:3) '|'."),
@@ -1078,7 +1078,8 @@ fn files_which_the_description_places_docs_using_input() {
     let not_placed = |name: &str| format!("the description of the input does not tell where the file {name} is");
     let placed = "[files]\nCUSTIN = \"data/cust.dat\"\n";
     // The description, the dialect, what is displayed, and the message of the refusal.
-    let cases: [(&str, &str, Dialect, &str, Option<String>); 6] = [
+    let cases: [(&str, &str, Dialect, &str, Option<String>); 7] = [
+        ("space-in-literal", placed, Dialect::MicroFocus, "ONE  \nBEFORE\n", Some(not_placed("absentg.txt"))),
         ("placed", "[files]\nCUSTIN = \"data/cust.dat\"\n\"absentg.txt\" = \"data/absent.txt\"\n", Dialect::MicroFocus, "ONE  \nBEFORE\n35\nAFTER\n", None),
         ("placed-default", "[files]\ncustin = \"data/cust.dat\"\n\"absentg.txt\" = \"data/absent.txt\"\n", Dialect::default(), "ONE  \nBEFORE\n35\nAFTER\n", None),
         ("not-placed", placed, Dialect::MicroFocus, "ONE  \nBEFORE\n", Some(not_placed("absentg.txt"))),
@@ -1090,6 +1091,8 @@ fn files_which_the_description_places_docs_using_input() {
         let path = folder.join(format!("{what}.toml"));
         let toml = format!("format = 1\n{toml}");
         std::fs::write(&path, &toml).unwrap();
+        // Spaces at the end of the literal are not in the name (design/files.md), so the description places it, and the message has none.
+        let program = if what == "space-in-literal" { program.replace("'custin'", "'custin '").replace("'absentg.txt'", "'absentg.txt '") } else { program.clone() };
         let (ours, failure) = interpreted_with_description(&program, dialect, &toml, &path);
         assert_eq!(ours, out, "{what}: the interpreter, which ends with {failure:?}");
         assert_eq!(failure.is_some(), refused.is_some(), "{what}: the interpreter ends with {failure:?}");

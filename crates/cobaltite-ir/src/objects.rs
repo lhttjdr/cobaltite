@@ -889,7 +889,7 @@ impl<'a> Lowerer<'a> {
             return error(o, format!("{} is not an object reference, so it cannot be set together with one", upper(o)));
         }
         let class_value = self.class_value(value)?;
-        let from = match value.name().unwrap_or_default() {
+        let mut from = match value.name().unwrap_or_default() {
             "null" => None,
             _ if self.is_nil(value) => None,
             _ if class_value.is_some() => {
@@ -908,7 +908,16 @@ impl<'a> Lowerer<'a> {
                 None => return error(value, format!("{} is not an object reference, NULL or SELF", upper(value))),
             },
         };
-        for (place, node) in to {
+        // Subscripts are found once, as the first step: the page of SET has no other rule for object references (Enterprise COBOL 6.4
+        // Language Reference, PDF p. 95; ANSI X3.23-1985, IV-18; ISO/IEC FCD 1989:2001, PDF p. 417).
+        let (mut places, nodes): (Vec<Place>, Vec<Rc<Tree>>) = to.into_iter().unzip();
+        if self.finds_set_once() {
+            if let Some((from, _)) = &mut from {
+                self.hold_place(from, &places[..places.len() - 1], s)?;
+            }
+            self.hold_receivers(&mut places, s)?;
+        }
+        for (place, node) in places.into_iter().zip(nodes) {
             let class = match self.java_of(&place, &node)? {
                 Some(Java::Class(c)) => Some(c),
                 _ => None,

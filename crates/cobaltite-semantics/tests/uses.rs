@@ -787,11 +787,10 @@ fn start_of_a_thread_writes_its_status_and_handle_fku0q6e4gsbdnxs7loaihg() {
         uses.sort();
         assert_eq!(uses, expected, "{phrases}");
     }
-    // THR-007 (defect): WAIT has no role in uses today, so T is shown without one; HRLHLHPDFC0D has WAIT read and
-    // invalidate the thread handle (T Read once corrected).
+    // THR-007: WAIT reads the thread handle (HRLHLHPDFC0D).
     let source = "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 T USAGE THREAD-POINTER.\nPROCEDURE DIVISION.\n    WAIT T.\n    STOP RUN.\n";
     let uses = uses_of(source, Some("MF"), Options::of(Dialect::MicroFocus), &["T"]);
-    assert!(uses.is_empty(), "THR-007: WAIT has no role yet, and HRLHLHPDFC0D reads T: {uses:?}");
+    assert_eq!(uses, ["T Read"]);
 }
 
 /// The run-time library of Pro*COBOL reads the flags of the ORACA at each SQL statement which runs, not at a declaration
@@ -875,6 +874,43 @@ fn operands_which_share_storage_hrlhlhdpf60ru031() {
         }
         assert!(told(Dialect::GnuCobol, statement).is_empty(), "{statement}");
     }
+    // SET (SHS-084, 085 and 212; HRLHLHPDFC03; Enterprise COBOL 6.4 Language Reference, PDF p. 468): the programs of design/probes. What is
+    // between items by their descriptions is told, and nothing where the operands are one item, where two only get something (stz), or
+    // which only the run knows: a subscript, a parameter, an address.
+    let of_probe = |dialect: Dialect, name: &str| -> String {
+        let source = std::fs::read_to_string(format!("{}/../../design/probes/shared-storage/{name}.cbl", env!("CARGO_MANIFEST_DIR"))).unwrap();
+        let results = CobolParser::new(ParserConfig { format: SourceFormat::FIXED, ..Default::default() }).unwrap().parse_string(&source);
+        assert!(results.valid, "{name}: {:?}", results.errors);
+        let m = analyze(&results.tree.unwrap(), Options::of(dialect));
+        let shared: Vec<_> = m.programs.iter().flat_map(|p| &p.issues).filter(|i| i.id == "check.storage.shared").collect();
+        assert!(shared.iter().all(|i| i.certainty == Certainty::Unsure), "{name}");
+        shared.iter().map(|i| i.text.split(',').next().unwrap()).collect::<Vec<_>>().join("; ")
+    };
+    for (name, expected) in [
+        ("set1", "SET with P1 and P2"),
+        ("sei", "SET with I1 and I2"),
+        ("seq", "SET with Q1 and Q2"),
+        ("sem", "SET with Q1 and Q2"),
+        ("stx", "SET with IA and IB"),
+        ("ste", "SET with P1 and P2"),
+        ("stn", "SET with NM and P1"),
+        ("sto", "SET with O1 and O2"),
+        ("stu", "SET with IA and IB"),
+        // Told too where the record may have no address then (SHS-210).
+        ("str", "SET with A and B"),
+    ] {
+        assert_eq!([mf, ibm].map(|d| of_probe(d, name)), [expected; 2], "{name}");
+        assert_eq!(of_probe(Dialect::GnuCobol, name), "", "{name}");
+    }
+    for name in [
+        "ses", "sea", "stv", "st2", "stl", "stm", "stp", "stj", "sty", "stw", "stc", "sta", "sod", "svn", "svo", "svk", "svq", "svr", "stt", "sqa", "sqb", "sdk", "soe",
+    ] {
+        assert_eq!([mf, ibm].map(|d| of_probe(d, name)), [""; 2], "{name}");
+    }
+    for name in ["sek", "stq", "sub", "stz"] {
+        assert_eq!(of_probe(mf, name), "", "{name}");
+    }
+    assert_eq!(of_probe(mf, "seu"), "SET with QN and Q1");
 }
 
 /// Of the statements for files only the record with FROM or INTO is a pair (HRLHLHPDFB02, HRLHLHPDFB04, HRLHLHPDFC0E, HRLHLHPDFB03,

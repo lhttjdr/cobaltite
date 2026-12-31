@@ -50,10 +50,10 @@ pub(crate) fn errors(p: &sem::Program) -> Vec<Error> {
     for i in p.issues.iter().filter(|i| i.certainty == Certainty::Sure && i.id != sem::ids::MOVES_NOT_INTEGER) {
         fail(position(&i.node), i.text.clone());
     }
-    let copies = crate::syntax::copies(&p.node.root());
+    let copied_lines = crate::syntax::copied_lines(&p.node.root());
     for e in &mut out {
         if e.position.copied_at.is_none() {
-            e.position.copied_at = copies.at(&e.position);
+            e.position.copied_at = copied_lines.at(&e.position);
         }
     }
     out

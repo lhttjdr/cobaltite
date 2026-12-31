@@ -2679,17 +2679,10 @@ pub fn letters_of_name(p: &Program) -> String {
     letters_in(p, &text).unwrap_or_else(|| text.trim().chars().take(p.name.chars().count()).collect())
 }
 
-/// The name in capitals of a program or a prototype whose name for the system no page settles with CASE, the point UCA082: that of one which
-/// is not in another program, given by a word with a small letter, without AS.
-pub fn open_capitals(p: &Program) -> Option<String> {
-    let has_case = p.settings.rules.run.program_names == Some(cobaltite_rules::ProgramNames::OuterCase);
-    let paragraph = ["programIdParagraph", "programPrototypeIdParagraph", "callPrototypeIdParagraph"].iter().find_map(|n| crate::build::part(&p.node, n));
-    let paragraph = paragraph.filter(|_| has_case && p.parent.is_none())?;
-    let name = paragraph.child_named("programName").or_else(|| paragraph.child_named("name"))?;
-    let is_word = letters_in(p, &text_of(&name)).is_none() && first_below(&name, "alphanumericLiteral").is_none() && !paragraph.has_child("literal");
-    let letters = letters_of_name(p);
-    let capitals = letters.to_ascii_uppercase();
-    (is_word && capitals != letters).then_some(capitals)
+/// Whether a program or a prototype has a second name in capitals: `None` for every program. With CASE a separate program or prototype has
+/// one name, as it is written (HRCDRHCDIR1R): its name by [`cobaltite_rules::ProgramNames::defined`] of the rules of its file.
+pub fn open_capitals(_p: &Program) -> Option<String> {
+    None
 }
 
 /// The name of a program or a prototype for the system (HRLHLHPDFX02), with its letters: the literal after AS, or its own.

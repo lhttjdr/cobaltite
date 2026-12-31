@@ -1373,6 +1373,37 @@ fn data_flow_of_a_call_by_its_letters_hrcdrhcdir1r_hrlhlhclanu005() {
     assert_eq!(of("CASE", "SUB"), (Some((false, true)), vec![2]));
     assert_eq!(of("CASE", "Sub"), (None, vec![]));
     assert_eq!(of("NOCASE", "sub"), (None, vec![]));
+    // The default CASE on UNIX from level 16 and with MF alone (HRCDRHCDIR1R; GRF-146): PROGRAM-ID sub unquoted, CALL "sub" and "SUB",
+    // and an item with "sub" and "SUB".
+    let default = || {
+        let mut rules = (*Rules::of(Dialect::MicroFocus)).clone();
+        rules.platform = Some(cobaltite_rules::Platform::Unix);
+        Options { rules: std::sync::Arc::new(rules), ..Options::of(Dialect::MicroFocus) }
+    };
+    let at = |name: &str| {
+        let main = program("'MAIN'", "01 L PIC X.", "", &format!("CALL '{name}' USING A."));
+        let small = program("sub", P, " USING P", "DISPLAY P.");
+        let units = |source: &str| summarize(&model_with(source, default())).iter().map(|u| u.at(&|_| ())).collect::<Vec<_>>();
+        let m = model_with(&main, default());
+        let settled = calls::link_all(&[units(&main), units(&small)]).1;
+        let done = calls::passed(&m, &settled)[0][0].arguments[0];
+        let one = model_with(&format!("{main}END PROGRAM 'MAIN'.\n{small}END PROGRAM sub.\n"), default());
+        let to: Vec<usize> = calls::within(&one)[0][0].to.iter().map(|t| t.0).collect();
+        (done.map(|d| (d.reads, d.writes)), to)
+    };
+    assert_eq!(at("sub"), (Some((true, false)), vec![1]));
+    assert_eq!(at("SUB"), (None, vec![]));
+    let item = |value: &str| {
+        let main = program("'MAIN'", "01 L PIC X.", "", &format!("MOVE '{value}' TO W. CALL W USING A.")).replace("VALUE 'SUB'", "VALUE SPACES");
+        let small = program("sub", P, " USING P", "DISPLAY P.");
+        let units = |source: &str| summarize(&model_with(source, default())).iter().map(|u| u.at(&|_| ())).collect::<Vec<_>>();
+        let m = model_with(&main, default());
+        let settled = calls::link_all(&[units(&main), units(&small)]).1;
+        let done = calls::passed(&m, &settled)[0][0].arguments[0];
+        done.map(|d| (d.reads, d.writes))
+    };
+    assert_eq!(item("sub"), Some((true, false)));
+    assert_eq!(item("SUB"), None);
 }
 
 /// RIF-095 (Enterprise COBOL 6.4 Language Reference SC27-8713-03, p. 263; design/returning-item-flow.md, B1): the item after

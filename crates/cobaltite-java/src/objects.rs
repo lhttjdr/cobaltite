@@ -665,6 +665,12 @@ impl<'a> Translator<'a> {
         if !first {
             self.method.line("}");
         }
+        // The item of RETURNING has its value now, from a method of the program or of the class library
+        // (`undefined::call_forgotten_before`). No program reaches this today: of the items which can have undefined bytes, Java refuses
+        // ACCEPT ... FROM ENVIRONMENT, and INVOKE refuses one of a record area of HOSTFD.
+        if let (Returning::Item(to), true) = (&returned, self.tracks_undefined()) {
+            self.defines(to, crate::looks::Form::There)?;
+        }
         Ok(Reach::Yes)
     }
 

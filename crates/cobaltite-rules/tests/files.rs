@@ -2,7 +2,8 @@
 
 use std::path::{Path, PathBuf};
 
-use cobaltite_rules::{built_in, AssignDevices, Boundaries, Dialect, Evidence, GivenBytes, GroupBytes, ImplicitItems, ItemKind, Platform, Rules, SignOfZero, Sizes, Shown, Word};
+use cobaltite_rules::options::Settings;
+use cobaltite_rules::{built_in, AssignDevices, Boundaries, Dialect, Evidence, GivenBytes, GroupBytes, ImplicitItems, ItemKind, Platform, ProgramNames, Rules, SignOfZero, Sizes, Shown, Word};
 
 struct Folder(PathBuf);
 
@@ -623,33 +624,73 @@ fn evidence_of_the_run_rules_of_micro_focus() {
 }
 
 /// The default of CASE by version and platform (HRCDRHCDIR1R; cyadir of Object COBOL 4.1 and Server Express 5.1; rhcdir1r of Reuze
-/// Developer 6.0d): where the page has NOCASE, the rule `run.program-names` is not called assumed. A value of a user's file is as it says.
+/// Developer 6.0d; docs/evidence/micro-focus.md#mf-case-default): on UNIX from level 16 and with MF alone it is CASE, set by
+/// `Settings::new`; on Windows, without a platform and up to level 15 it stays NOCASE. Where the page has NOCASE, the rule
+/// `run.program-names` is not called assumed. A value of a user's file is as it says. Rows MDR-629 to MDR-637 and MDR-641.
 #[test]
 fn case_by_platform_hrcdrhcdir1r() {
     let f = Folder::new("case-by-platform");
     f.write("plain.toml", "format = 1\nname = 'plain'\nextends = ['MF']\n");
     f.write("windows.toml", "format = 1\nname = 'windows'\nextends = ['MF']\nplatform = 'windows'\n");
     f.write("unix.toml", "format = 1\nname = 'unix'\nextends = ['MF']\nplatform = 'unix'\n");
-    f.write("own.toml", "format = 1\nname = 'own'\nextends = ['MF']\nplatform = 'windows'\n[run]\nprogram-names = 'any-case'\n[evidence]\n'run.program-names' = 'assumed'\n");
-    for (file, syntax, is_assumed) in [
-        ("plain", "MF", true),
-        ("windows", "MF", false),
-        ("unix", "MF", true),
-        ("own", "MF", true),
-        ("unix", "MF:OC-4.1", false),
-        ("plain", "MF:SX-5.0", false),
-        ("plain", "MF:LEVEL-15", false),
-        ("windows", "MF:VC-2.1", true),
-        ("windows", "MF:VC-2.2-U1", true),
-        ("windows", "MF:VC-2.2-U2", false),
-        ("unix", "MF:VC-2.2-U2", true),
-        ("unix", "MF:VC-11.0", true),
+    f.write("own.toml", "format = 1\nname = 'own'\nextends = ['MF']\nplatform = 'unix'\n[run]\nprogram-names = 'any-case'\n[evidence]\n'run.program-names' = 'assumed'\n");
+    f.write("iso.toml", "format = 1\nname = 'iso'\nextends = ['ISO1985']\nplatform = 'unix'\n");
+    // (rule file, syntax, value after Settings::new, assumed)
+    for (file, syntax, value, is_assumed) in [
+        // UNIX up to level 15, and its pages, stays NOCASE and is not assumed: MDR-629, MDR-630.
+        ("unix", "MF:OC-4.1", "any-case", false),
+        ("unix", "MF:LEVEL-12", "any-case", false),
+        ("unix", "MF:LEVEL-13", "any-case", false),
+        ("unix", "MF:LEVEL-14", "any-case", false),
+        ("unix", "MF:LEVEL-15", "any-case", false),
+        // UNIX from level 16 and MF alone: the default CASE, not assumed: MDR-631 to MDR-635.
+        ("unix", "MF:VC-2.1", "same-case-outside", false),
+        ("unix", "MF:VC-2.2", "same-case-outside", false),
+        ("unix", "MF:VC-2.2-U1", "same-case-outside", false),
+        ("unix", "MF:VC-2.2-U2", "same-case-outside", false),
+        ("unix", "MF:LEVEL-24", "same-case-outside", false),
+        ("unix", "MF", "same-case-outside", false),
+        // A rule file which names run.program-names keeps its value (MDR-641); one without it has the default.
+        ("own", "MF:LEVEL-16", "any-case", true),
+        // Windows: NOCASE at every level; assumed at 16 and 17 whose page names no platform: MDR-636.
+        ("windows", "MF:LEVEL-12", "any-case", false),
+        ("windows", "MF:LEVEL-15", "any-case", false),
+        ("windows", "MF:VC-2.1", "any-case", true),
+        ("windows", "MF:VC-2.2-U1", "any-case", true),
+        ("windows", "MF:VC-2.2-U2", "any-case", false),
+        ("windows", "MF:LEVEL-24", "any-case", false),
+        ("windows", "MF", "any-case", false),
+        // No platform: NOCASE at every level; not assumed where the pages give it (up to level 15), else assumed: MDR-637.
+        ("plain", "MF:OC-4.1", "any-case", false),
+        ("plain", "MF:SX-5.0", "any-case", false),
+        ("plain", "MF:LEVEL-15", "any-case", false),
+        ("plain", "MF:VC-2.1", "any-case", true),
+        ("plain", "MF:VC-2.2-U1", "any-case", true),
+        ("plain", "MF:VC-2.2-U2", "any-case", true),
+        ("plain", "MF:LEVEL-24", "any-case", true),
+        ("plain", "MF", "any-case", true),
+        // Other families with platform unix are not Micro Focus and keep their own value: MDR-638.
+        ("iso", "ISO:1985", "any-case", false),
     ] {
         let rules = std::sync::Arc::new(f.load(&[&format!("{file}.toml")]).unwrap()).with_syntax(syntax);
-        assert_eq!(rules.assumed().any(|k| k == "run.program-names"), is_assumed, "{file} {syntax}");
-        // The value is the same in each.
-        assert_eq!(rules.known["run.program-names"].value.trim_matches(['"', '\'']), "any-case", "{file} {syntax}");
+        let settings = Settings::new(rules);
+        let expected = if value == "same-case-outside" { ProgramNames::OuterCase } else { ProgramNames::AnyCase };
+        assert_eq!(settings.rules.run.program_names, Some(expected), "{file} {syntax}");
+        assert_eq!(settings.rules.known["run.program-names"].value.trim_matches(['"', '\'']), value, "{file} {syntax}");
+        assert_eq!(settings.rules.assumed().any(|k| k == "run.program-names"), is_assumed, "{file} {syntax}");
+        if value == "same-case-outside" {
+            // Set by the default, with the evidence of a written CASE: the run does not tell it as assumed.
+            let known = &settings.rules.known["run.program-names"];
+            assert_eq!((known.evidence, known.file.as_str()), (Some(Evidence::Manual), "CASE"), "{file} {syntax}");
+        }
     }
+    // The default is not applied to a rule whose value is not any-case even where the entry of the built-in file is there (MDR-641).
+    let mut rules = (*Rules::of(Dialect::MicroFocus)).clone();
+    rules.platform = Some(Platform::Unix);
+    rules.run.program_names = Some(ProgramNames::SameCase);
+    let settings = Settings::new(std::sync::Arc::new(rules));
+    assert_eq!(settings.rules.run.program_names, Some(ProgramNames::SameCase));
+    assert_eq!(settings.rules.known["run.program-names"].file, "MF-run");
 }
 
 /// Of the rules which are only assumed or open for Micro Focus, none changes what the semantic

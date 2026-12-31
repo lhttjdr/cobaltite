@@ -549,15 +549,9 @@ fn point(p: &cobaltite_core::data::Position) -> (u32, u32) {
     (p.linenumber.max(0) as u32, p.position_in_line.max(0) as u32)
 }
 
-/// The COPY statements which a word came through, the outermost first: file, line and column.
+/// The statements which copied a word in, the outermost first: file, line and column.
 fn copied_through(token: &cobaltite_core::data::TokenRef, main: &convert::MainFile) -> Vec<(String, u32, u32)> {
-    let mut copy = Vec::new();
-    let mut at = token.replaced();
-    while let Some(r) = at {
-        let (line, column) = point(&r.start);
-        copy.push((main.name_at(&r.start).to_string(), line, column));
-        at = r.context.as_ref();
-    }
+    let mut copy: Vec<(String, u32, u32)> = token.inclusions().map(|r| (main.name_at(&r.start).to_string(), point(&r.start))).map(|(file, (line, column))| (file, line, column)).collect();
     copy.reverse();
     copy
 }

@@ -10,6 +10,7 @@ mod left;
 mod old_copy;
 mod replace;
 pub mod replacing;
+mod reports;
 mod sql_include;
 mod statement;
 
@@ -19,6 +20,7 @@ pub use includes_in_comments::IncludesInComments;
 pub use left::statements_not_read;
 pub use old_copy::OldCopy;
 pub use replace::Replace;
+pub use reports::Reported;
 pub use sql_include::SqlInclude;
 
 use cobaltite_core::data::{Position, TokenRef};
@@ -53,11 +55,13 @@ pub struct Problem {
     /// The place of the statement or token it is about; `None` for a problem which no place of the
     /// source tells, such as a warning of directives from outside it.
     pub place: Option<ProblemPlace>,
+    /// The text which is missing is known without it: the items of SQLCA and SQLDA.
+    pub is_known: bool,
 }
 
 impl Problem {
     pub fn new(text: impl Into<String>, place: Option<ProblemPlace>) -> Problem {
-        Problem { text: text.into(), place }
+        Problem { text: text.into(), place, is_known: false }
     }
 
     /// The place of the first token of a tree node.

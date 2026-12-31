@@ -401,6 +401,108 @@ pub(crate) fn files_unknown(programs: &[Program], q: usize) -> HashMap<*const Tr
     files_by_step(programs, q).into_iter().filter_map(of_statement).collect()
 }
 
+/// Whether `node` is inside the statement `wrapper`, not in a statement nested in it.
+fn inside_statement(node: &Rc<Tree>, wrapper: &Rc<Tree>) -> bool {
+    let mut at = node.parent();
+    while let Some(n) = at {
+        if Rc::ptr_eq(&n, wrapper) {
+            return true;
+        }
+        if n.is_node_named("statement") {
+            return false;
+        }
+        at = n.parent();
+    }
+    false
+}
+
+/// Whether a node is inside an embedded statement, whose reasons are its own.
+fn inside_embedded(node: &Rc<Tree>, wrapper: &Rc<Tree>) -> bool {
+    let mut at = Some(node.clone());
+    while let Some(n) = at {
+        if Rc::ptr_eq(&n, wrapper) {
+            return false;
+        }
+        if ["execSQLStatement", "execCICSStatement", "execHTMLStatement"].iter().any(|e| n.is_node_named(e)) {
+            return true;
+        }
+        at = n.parent();
+    }
+    false
+}
+
+/// Whether the grammar skipped text with a word or a number in the node: a node `unknown` which has one.
+/// An empty group has none.
+fn skipped_with_text(node: &Rc<Tree>) -> bool {
+    for c in node.children() {
+        if c.is_node_named("statement")
+            || ["execSQLStatement", "execCICSStatement", "execHTMLStatement"].iter().any(|e| c.is_node_named(e))
+        {
+            continue;
+        }
+        if c.is_node_named("unknown") {
+            if c.tokens().iter().any(|t| t.text().chars().any(|ch| ch.is_alphanumeric())) {
+                return true;
+            }
+        } else if c.is_node() && skipped_with_text(&c) {
+            return true;
+        }
+    }
+    false
+}
+
+/// The statements with a name no place has decided, with skipped text, or a WRITE or REWRITE FILE
+/// whose record the name of the file does not tell: `form` in `unknown` (design/reads.md, "`form`").
+pub(crate) fn forms_unknown(p: &Program) -> HashMap<*const Tree, Vec<&'static str>> {
+    let mut out = HashMap::new();
+    for s in &p.flow.steps {
+        let StepKind::Statement(t) = &s.kind else { continue };
+        // The kind of the statement is the node inside the `statement` wrapper.
+        let Some(kind) = t.children().into_iter().find(|c| c.is_node()) else { continue };
+        let kname = kind.name().unwrap_or_default().to_string();
+        if ["execSQLStatement", "execCICSStatement", "execHTMLStatement"].contains(&kname.as_str()) {
+            continue;
+        }
+        let mut form = false;
+        for r in &p.references {
+            if !inside_statement(&r.node, t) || inside_embedded(&r.node, t) {
+                continue;
+            }
+            // A name which is no place of the grammar (a file, a screen, a communication
+            // description) is not one which the walk asks `by_place` for.
+            let is_place = std::iter::successors(Some(r.node.clone()), |n| n.parent())
+                .take_while(|n| !Rc::ptr_eq(n, t))
+                .any(|n| n.name().is_some_and(cobaltite_semantics::is_name_kind));
+            if !is_place {
+                continue;
+            }
+            if cobaltite_semantics::by_place(&cobaltite_semantics::place(&r.node)).is_none() {
+                form = true;
+                break;
+            }
+        }
+        if !form && skipped_with_text(&kind) {
+            form = true;
+        }
+        if !form
+            && matches!(kname.as_str(), "writeStatement" | "rewriteStatement")
+            && kind.children().iter().any(|c| c.token().is_some_and(|t| counts_graph(&t) && t.text().eq_ignore_ascii_case("FILE")))
+        {
+            form = true;
+        }
+        if form {
+            out.insert(Rc::as_ptr(t), vec!["form"]);
+        }
+    }
+    out
+}
+
+/// Whether a token is text of the source, not skippable whitespace or a comment.
+fn counts_graph(t: &cobaltite_core::data::TokenRef) -> bool {
+    use cobaltite_core::data::Tag;
+    t.has_tag(Tag::PROGRAM_TEXT_AREA) && !t.has_any_tag(&[Tag::COMMENT, Tag::SKIPPED]) && (t.has_tag(Tag::STRING) || !t.text().trim().is_empty())
+}
+
 /// The statements with a subscript which can lead outside its table (`leaves_its_table`): they can use another item of its record.
 pub(crate) fn subscripts_unknown(programs: &[Program], q: usize) -> HashMap<*const Tree, Vec<&'static str>> {
     let uses = programs.iter().flat_map(|p| p.uses.iter().filter(|u| u.program == q && leaves_its_table(p, u)));
@@ -605,6 +707,8 @@ fn always_stores(statement: &Rc<Tree>) -> bool {
     let Some(inner) = statement.children().into_iter().find(|c| c.is_node()) else { return false };
     match inner.name().unwrap_or_default() {
         "moveStatement" | "initializeStatement" | "setStatement" => true,
+        // WAIT: STATUS always gets a value; RETURNING may keep it (may_keep of its use, DFL-1014, DFL-1052).
+        "waitStatement" => true,
         // What it writes are the items which it varies, FROM, before its test.
         "performStatement" => inner.has_child("varying"),
         // The index of the table, whose value from before is ignored (HRLHLHPDFC01).

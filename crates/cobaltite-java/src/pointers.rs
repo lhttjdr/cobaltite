@@ -414,12 +414,16 @@ impl<'a> Translator<'a> {
             false => address,
         };
         for (n, t) in to.iter().enumerate() {
-            self.look_late(n)?;
+            self.shares_late(n)?;
             if let Some(record) = self.based_at(t) {
                 self.check_not_parameter(record)?;
                 let area = self.area_name(record)?;
                 self.method.line(format!("{area}.pointTo({value});"));
             } else if self.is_pointer_item(t) {
+                // Before it, where the item is: the address can change its own subscript.
+                if self.tracks_undefined() {
+                    self.defines(t, crate::looks::Form::There)?;
+                }
                 self.put_pointer(t, &value)?;
             } else {
                 return self.no(format!("SET of {}", t.name));
@@ -488,6 +492,7 @@ impl<'a> Translator<'a> {
         if !self.is_pointer_item(pointer) {
             return self.no(format!("SET UP BY of {}", pointer.name));
         }
+        self.shares_late(0)?;
         let n = self.number(by)?;
         if n.scale != 0 {
             return self.no(format!("SET {} UP BY a number with decimals", pointer.name));

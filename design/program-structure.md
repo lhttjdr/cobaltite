@@ -59,7 +59,7 @@ In Micro Focus each part of a program can be left out: the Identification Divisi
   - Whether the file is a copybook is asked at one place for all readers (`is_copybook` in `crates/cobaltite-backend/src/session.rs`): by its extension, or in a folder in which COPY of the dialect looks (`-I`, `paths`, and `Dialect::copy_later`: COBCPY as given or as COBOPT sets it, COPYPATH, COPYDIR), without PROGRAM-ID. An empty folder is the current one, as for COPY; a dialect which does not read COBCPY has no copybook by it.
   - In `analyze` the unit stays `incomplete`, as its lines are not all of the file, so that an upper layer keeps what the base has. A copybook which is a unit, can be read and has no program is not told `check.program.none`, as in `check`.
   - All dialects take this path. The page is one of Micro Focus; for the others it is a choice of ours, as the program which completes the text is not known there either.
-  - A mistake cannot be told from a part. In the program which copies the text (`--preprocess`, `--project`) one in a statement is an error. One in an entry is only uncertain in `check`, at the entry of the program, with status 0; `run` refuses it at its place in the copybook.
+  - A mistake cannot be told from a part. In the program which copies the text (`--preprocess`, `--project`) one in a statement is an error. One in a data entry is an error too ([Text skipped in a data entry](#text-skipped-in-a-data-entry)).
   - `run`, `compile`, `java` and `check --for` are given sources, and `layout`, `flow` and `uses` have nothing to show: they refuse the file.
   - `format`, `unknown` and `detect` name the copybook and end with 0 (`is_part` in `apps/cobaltite-cli/src/reading.rs`). The language server and the desktop application get it from `Session::parse` as a message of `Severity::Info`, with `ParseResult::is_only_part`, by which the file has no error in the overview; the application counts no information as a problem (`isProblem` in `apps/cobaltite-gui/src/project.ts`).
   - `parse`, `query`, `dialects` and `batch` are asked for the tree of each file, or for numbers of it, and have none: they refuse the copybook as before, or count it as failed, with status 1.
@@ -71,6 +71,55 @@ In Micro Focus each part of a program can be left out: the Identification Divisi
 - **Another dialect with `--rules MF`** is treated as Micro Focus, but no message has a page of it (`Rules::read_as`).
 - **The remedy is one sentence**: the text goes behind the PROGRAM-ID, each part into its division, and each division is there once (HRLHLHPDF101). It names no division, as only the author knows where the text ends.
 - `check --for` gives the refusal of the commands in place of the warning.
+
+## Text skipped in a data entry
+
+A data description entry or a constant entry with text which the grammar skips (`PIC X(20) VALU "A"`, `PIX X(20)`, `78 G ?.`) is told by `check`, `lint` and their `--json` with the words and the place of `run`: `PART.cpy:1:16: problem: not understood: "A"`. It is an error, with status 1. It is uncertain, with the same words and status 0, where the reading of the source found anything up to the end of the entry, as the program can then have another one. HRLHLHCOMP02 makes copied text part of the program; the words, the place and that the other dialects do the same are choices of ours.
+
+`skipped_entries` in `crates/cobaltite-semantics/src/lib.rs`, called from `analyze_by` directly behind `skipped_clauses`, so that its lines stand before those of the layout and count in `doubt`; `settle_skipped_entries` gives the certainty at the end of `analyze_by`, once all is reported. For each `not_understood` of the tree:
+
+1. **In a data entry:** `within`, or a node above it, is `dataDescriptionEntry` or `constantEntry`. Nothing else: statements, screen and report entries, and what `skipped_clauses` tells stay as they are.
+2. **The program** is the nearest node above `within` which is the node of one of `model.programs`. Without one (a copybook alone) nothing is told.
+3. **The certainty:** `Certainty::Sure` where the last token of the entry stands before the first place where the reading found something, and each token of the entry is known, else `Certainty::Unsure`.
+4. **The issue:** `ids::SYNTAX_NOT_UNDERSTOOD` (`check.syntax.not-understood`, "text of a data entry which the grammar does not know, and skips", directly behind `check.syntax.skipped` in `ids.rs`), at the leaf `within.find(&tokens[0])`, not at `within`, which is the entry in the program; text `format!("not understood: {}{}", n.text(), n.advice())`.
+5. **Once for a source:** one place of one file (file, line, column) with one text is told at the first time only, as a copybook copied twice has it twice. The first is the most certain.
+
+**The first place which was not done** is found once for the tree, in the order of its tokens, by `first_not_done` beside `skipped_entries`. The grammar can leave such a statement anywhere: as a node, as skipped text (in SPECIAL-NAMES, inside an entry) or as tokens of no node of their own (a REPLACE before FD), so neither `gaps` nor the skipped runs are asked. It is the earliest of:
+
+- a token or directive where the reading found something ([below](#what-the-reading-reported));
+- a node for which `is_left` holds (`cobaltite_core::trees`: COPY, REPLACE, COPY in a block of EXEC);
+- an EXEC SQL INCLUDE which was not applied, other than of SQLCA and SQLDA: `is_include` in `trees.rs`, which `statements_not_read` of `cobaltite-parser/src/preprocessing/left.rs` asks too;
+- among the other tokens of program text which are no comment, in any letters: `REPLACE` with no `OFF` behind it (HRLHLHCOMP03: it changes the text behind it); `COPY` with a name (a word or a literal, not `RESOURCE`) behind it; `EXEC` or `EXECUTE`, `SQL`, `INCLUDE` and a name other than SQLCA and SQLDA.
+
+The words of these do not count:
+
+- **Comment text**, which has no tag of a comment: `commentEntry`, `commentEntryAfterProgramName`, `noteText` and `paragraphNote`, as `REMARKS. TO REPLACE THE OLD PROGRAM.`. The list is `is_comment_text` in `number_signs.rs`, which `is_other` there asks too; the rest of `is_other` is program text for this rule.
+- **EXEC statements which IGNOREEXEC makes comments** (GUID-BD48A3B0) are not in the tree: the parser takes them out (`Dialect::drop_ignored_exec`, the list which `statements_not_read` asks as `ignored_exec`).
+- **An applied COPY or REPLACE statement** (the nodes in it are looked at), and **a block from EXEC to END-EXEC which is a node of its own**, where only the first two points count: `REPLACE` is a function of SQL there.
+
+`COPY` alone, `INCLUDE` alone, `COPY-X`, `MY_COPY T1`, `REPLACE_A` and `"COPY"` count for nothing: `_` and `#` are tokens of their own, so the words beside one are parts of another word.
+
+<a id="what-the-reading-reported"></a>
+**What the reading found** is asked as one question, without its kind: was anything refused, unclear, missing or not done up to the end of the entry? Most of it `check` tells too, not all. A valid program told as wrong is worse than a mistake told as uncertain, and a list of kinds is never whole. A mistake in a source of which nothing is found is certain, in a copybook too.
+
+- **The parser** tells each thing as a message, a `Problem` of the preprocessing or a `Report` (`cobaltite-core/src/data.rs`), which has its line. `Reported::note` (`preprocessing/reports.rs`), which `CobolParser` and `GrammarParser` of the backend call, notes the lines at the tokens of the tree (`Tree::set_reported`): all of them, whatever they say. One without a line, or whose line is not in the tree, counts for the whole source, so a new message which gives no line makes too much uncertain and never too little. Each token is set anew, as the editor keeps parts of the tree before.
+- **The options and directives** tell theirs as issues at the directive, or at the tree for what comes from outside the source; what is refused (`Program::refused`) is one at the end of `analyze_by`. All count from their node on. What the settings of the command tell, as which of two encodings counts, is no report: the source is read by it.
+- **The ends of the lines** (`line_endings::decide`): a file whose lines do not end alike, and a CR which ends no line, from their line on. In Micro Focus `check` refuses such a source before it tells anything else.
+- **What no message tells** counts too (`CompilerDirectives::lines_not_told`): a condition without a value, as `>>IF __unix DEFINED` where the platform is not known, and lines which Pro*COBOL reads otherwise by its FORMAT and IRECLEN, which only `run` tells.
+- **Statements which were not done** are looked for in the tree and among its words, as above, since not each of them is told.
+- **Three things do not count from their line on:**
+  - A byte which is no character of the encoding (U+FFFD): only its entry is open. In a comment it changes nothing.
+  - A missing member SQLCA or SQLDA (`Problem::is_known`): its items are known without it, and most programs with `EXEC SQL` have it.
+  - A directive of `cobol.dir` which the release rejects and passes over (`remarks::COBOL_DIR_REJECTED`): the compiler goes on without it (HHBUCHCOMP09 of Enterprise Developer 2.1 to 2.3; 10.2.6.2.1 of cycobc, Server Express 4.0 SP2), so it reads the same text. One which is refused there counts for the whole source.
+- **A debugging line** is no report: `check` reads it as `run` does, as text behind `WITH DEBUGGING MODE` and else as a comment ([debugging-lines.md](debugging-lines.md)), so an entry with such a line is certain as any other. A `COPY`, `REPLACE` or `INCLUDE` on it which was not done counts as on any line. Where it is not known what the lines are, or one was read wrongly, the preprocessing tells it as a `Problem`, which counts from its line on.
+
+- **The words and the place are those of the lowering** (`lower.rs`, `prototypes.rs`): `check --for` merges an error with that of the command by place and text, and the lowering, which also gives each certain issue of the model, tells it once. An uncertain one is not merged: `--for` has it beside the error of the command.
+- **A name with `#`** (`01 Y# PIC X.`) is told by `number_signs::check` alone: the `retain` there takes `SYNTAX_NOT_UNDERSTOOD` away where the entry around the issue's node has one of the `#` signs of the word. The entry, not the leaf: the skipped text can begin elsewhere than at the sign (`01 A?B# PIC X.`).
+- **The line of the layout stays** (`the length of N is not known: part of this entry was not understood`, uncertain). A constant, a condition name and level 66 have none: there this line alone tells of the entry, certain or not.
+- **`check --for`:** the error gets `refused_by`, and the other refusals of the commands in that source are withheld, as in any source with an error of `check`. For an item used in two statements each command has `refused` 1 and `withheld` 3.
+- **The editor and the desktop application** have it through `semantics::messages`, for a copybook at the COPY with a link. No translation in `apps/cobaltite-gui/src/i18n`, as for `run`.
+- **`run`, `compile`, `java` and `test`** print what they did. They gain the line only where the lowering stops at messages on user functions (`of_functions`), which gives the certain issues of the model and no skipped text.
+- **A unit without PROGRAM-ID which is not the first of its file** has the error from `check` like any other program. The commands refuse the unit at its first word and tell nothing of its entries, so `--for` has the error without `refused_by`.
 
 ## A COPY before the program which was not read
 
@@ -131,10 +180,14 @@ The page says `COPY "cblproto.cpy".` stands before the Identification Division o
 | An alphabet with a character twice, or with a number outside 1 to 256; signs which a currency string or a PICTURE SYMBOL cannot have | `check` and the three ways |
 | Text before a program, which is one of its own without a name and a Procedure Division | `check` and `lint`; the three ways in the source which starts the run, at the text (HRLHLHPDF101) |
 | A program without PROGRAM-ID which is not the first of its file | `run`, compiled and Java, at its first word (HRLHLHPDFX01) |
+| Text of a data entry which the grammar skips | `check` and `lint` ([above](#text-skipped-in-a-data-entry)); the three ways in the lowering |
 | A name which is not unique, a wrong qualifier, a name of another program | where it is used |
 
 ## Known limits
 
+- An entry in a form which the grammar does not have yet (`TYPE "System.DateTime"` of managed COBOL, `SPECIAL-NAMES CHART STATUS` of ACUCOBOL-GT) is an error of `check`, as `run` refuses it.
+- Behind anything which the reading found every skipped text of an entry is uncertain, also in another program of the source, and where it cannot change the entry.
+- Text skipped in a statement (`MOVE 1 TO N B 5 C.`) is told by `run` alone.
 - Unsettled: whether a RECURSIVE program without a Local-Storage Section can call itself. HRLHLHPDFX02 allows it, and HRLHLHPDF306 of version 11.0 does not. Such a program is refused.
 - RECURSIVE where HRLHLHPDFX02 forbids it is executed, if the program has a Local-Storage Section: in a contained program, in a program which contains another, and in an INITIAL one.
 - PROGRAM-ID with AS: the outside name is not found, and the inside one is, against HRLHLHPDFX02.

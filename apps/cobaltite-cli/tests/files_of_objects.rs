@@ -138,11 +138,13 @@ fn the_guide_on_files_of_objects_opclap() {
         let section = p.split_once("<a id=\"files-of-objects\"></a>").expect("the section").1.split("\n## ").nth(1).unwrap();
         section.split("```").skip(1).step_by(2).map(str::to_string).collect::<Vec<_>>()
     });
-    assert!(blocks[0].len() == 3 && blocks.iter().all(|b| *b == blocks[0]), "{blocks:?}");
-    let [program, shown, external] = [0, 1, 2].map(|n| blocks[0][n].split_once('\n').unwrap());
-    assert_eq!([program.0, shown.0, external.0], ["cobol", "text", "cobol"]);
-    let options = ["--dialect", "MF", "--format", "FREE", "--rules", "unix.toml"];
+    assert!(blocks[0].len() == 5 && blocks.iter().all(|b| *b == blocks[0]), "{blocks:?}");
+    let [program, rules, command, shown, external] = [0, 1, 2, 3, 4].map(|n| blocks[0][n].split_once('\n').unwrap());
+    assert_eq!([program.0, rules.0, command.0, shown.0, external.0], ["cobol", "toml", "sh", "text", "cobol"]);
+    // The command of the page, whose rule file names the platform.
+    let options: Vec<&str> = command.1.trim().strip_prefix("cobaltite run ").unwrap().strip_suffix(" twofiles.cbl").unwrap().split(' ').collect();
     let dir = folder("guide", program.1);
+    std::fs::write(dir.join("unix.toml"), rules.1).unwrap();
     does(&dir, &options, Some("Twofiles"), shown.1.trim_end(), &[("one.dat", "first\n"), ("two.dat", "second\n")]);
     let fd = external.1.trim_end();
     let of_all = program.1.replace("FD G.", fd).replace("ASSIGN TO G-NAME", "ASSIGN TO \"one.dat\"");

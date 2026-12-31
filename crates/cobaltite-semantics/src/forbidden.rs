@@ -715,7 +715,7 @@ pub(crate) fn check_uses(model: &mut Model) {
     let mut found: Vec<Told> = Vec::new();
     for (p, of) in model.programs.iter().zip(&constants).filter(|(_, c)| !c.is_empty()) {
         for u in p.uses.iter().filter(|u| gives_value(model, p, u)) {
-            found.extend(changed(p, of, u).map(|f| (u.program, !p.gaps.is_empty(), f)));
+            found.extend(changed(model, p, of, u).map(|f| (u.program, !p.gaps.is_empty(), f)));
         }
     }
     addresses(model, &constants, &mut found);
@@ -724,8 +724,70 @@ pub(crate) fn check_uses(model: &mut Model) {
     }
 }
 
+/// Whether `node` is inside `ancestor`.
+fn inside(node: &Rc<Tree>, ancestor: &Rc<Tree>) -> bool {
+    std::iter::successors(Some(node.clone()), |n| n.parent()).any(|n| Rc::ptr_eq(&n, ancestor))
+}
+
+/// The items which SUPPRESS of JSON PARSE names: the direct identifier children of the SUPPRESS
+/// phrase, not the ON EXCEPTION phrase behind it and not a subscript of a name.
+fn suppressed_by_json_parse(model: &Model, p: &Program, statement: &Rc<Tree>) -> std::collections::HashSet<ItemId> {
+    let mut out = std::collections::HashSet::new();
+    if !statement.is_node_named("jsonParseStatement") {
+        return out;
+    }
+    let pid = model.programs.iter().position(|x| std::ptr::eq(x, p)).unwrap_or(0);
+    let in_subscript = |node: &Rc<Tree>, ancestor: &Rc<Tree>| {
+        let mut at = Some(node.clone());
+        while let Some(n) = at.filter(|n| !Rc::ptr_eq(n, ancestor)) {
+            if n.is_node_named("subscript") || n.is_node_named("referenceModifier") {
+                return true;
+            }
+            at = n.parent();
+        }
+        false
+    };
+    let mut on = false;
+    for c in statement.children() {
+        if c.token().is_some_and(|t| t.text().eq_ignore_ascii_case("SUPPRESS")) {
+            on = true;
+            continue;
+        }
+        if !on {
+            continue;
+        }
+        if let Some(t) = c.token() {
+            if counts(&t) && t.text().chars().any(|ch| ch.is_alphabetic()) {
+                break;
+            }
+            continue;
+        }
+        if !c.is_node_named("identifier") {
+            break;
+        }
+        for r in p.references.iter().filter(|r| inside(&r.node, &c) && !in_subscript(&r.node, &c)) {
+            match &r.outcome {
+                Outcome::Resolved(t) if t.program == pid => {
+                    if let Definition::Item(i) = t.definition {
+                        out.insert(i);
+                    }
+                }
+                Outcome::Ambiguous(ts) => {
+                    for t in ts.iter().filter(|t| t.program == pid) {
+                        if let Definition::Item(i) = t.definition {
+                            out.insert(i);
+                        }
+                    }
+                }
+                _ => {}
+            }
+        }
+    }
+    out
+}
+
 fn gives_value(model: &Model, p: &Program, u: &Use) -> bool {
-    if is_filled_record(model, p, u) || is_left_by_initialize(u) {
+    if u.told_only || is_filled_record(model, p, u) || is_left_by_initialize(u) {
         return false;
     }
     match u.access {
@@ -784,7 +846,7 @@ fn initialized_in_group(p: &Program, u: &Use) -> Option<Vec<ItemId>> {
 }
 
 /// What is told of a constant which gets a value at `u`: the first which holds.
-fn changed(p: &Program, constants: &Constants, u: &Use) -> Option<Found> {
+fn changed(model: &Model, p: &Program, constants: &Constants, u: &Use) -> Option<Found> {
     const PAGE: &str = "HRLHLHPDF40Q";
     let (item, name) = (u.item, name_of_item(&p.items[u.item]));
     let record = p.record_of(item);
@@ -798,18 +860,28 @@ fn changed(p: &Program, constants: &Constants, u: &Use) -> Option<Found> {
     if constants.by_type.is_empty() {
         return None;
     }
+    // The items which SUPPRESS of JSON PARSE leaves out of the assignment (SC27-8713-03, p. 389):
+    // the group's write does not count them.
+    let suppressed = path(&u.node).into_iter().next().map(|s| suppressed_by_json_parse(model, p, &s)).unwrap_or_default();
+    let is_suppressed = |i: ItemId| suppressed.contains(&i) || suppressed.iter().any(|&g| below(p, g).contains(&i));
+    if is_suppressed(item) {
+        return None;
+    }
     // The items whose storage changes, and those in `item` which change with it.
-    let (targets, inside) = match initialized_in_group(p, u) {
+    let (mut targets, mut inside) = match initialized_in_group(p, u) {
         Some(all) => {
             let inside = all.iter().flat_map(|&i| with_groups(p, i).take_while(|&g| g != item)).collect();
             (all, inside)
         }
         None => (vec![item], if is_part(u) { Vec::new() } else { below(p, item) }),
     };
+    targets.retain(|i| !is_suppressed(*i));
+    inside.retain(|i| !is_suppressed(*i));
     let own: Vec<_> = if is_whole(p, u) { targets.iter().filter_map(|&i| bytes(p, i)).collect() } else { Vec::new() };
     // By REDEFINES or a level 66, and not as records of one file, or of files with SAME RECORD AREA: no page calls that a change of the item.
     let described = |i: ItemId| std::iter::successors(Some(p.record_of(i)), |&r| p.items[r].redefines).last();
     let shares = |other: ItemId| {
+        if is_suppressed(other) { return false; }
         let Some((its, b)) = bytes(p, other) else { return false };
         other != item && described(other) == described(item) && own.iter().any(|(storage, a)| *storage == its && a.0 < b.1 && b.0 < a.1)
     };

@@ -1780,7 +1780,7 @@ final class CobolSql {
             if (why != null) {
                 throw wrong(Cobol.unknownText(p.name, why));
             }
-            // What SQL reads of storage, as an input host variable, must not be undefined (`undefined::forgotten`).
+            // What SQL reads of storage, as an input host variable, must not be undefined (`undefined::stored_into`).
             Cobol.used(a, p.name);
             return bytesOf(a.text());
         }

@@ -104,6 +104,7 @@
 | `check.syntax.unparsable` | 文件无法解析 |
 | `check.syntax.copybook-part` | 无法单独读取的 copybook：它是描述项或语句的一部分，或者有错误 |
 | `check.syntax.skipped` | 语法不认识、被跳过的子句 |
+| `check.syntax.not-understood` | 描述项中语法不认识、被跳过的文本 |
 | `check.preprocessing.problem` | 预处理的问题，例如找不到 copybook，或者没有读取 `COPY`、`REPLACE` 和 `EXEC SQL INCLUDE` 语句 |
 | `check.encoding.bytes` | 源程序、copybook 或成员中不是其编码字符的字节 |
 | `check.source.lone-cr` | 不结束行的 CR，其后同一行还有文字 |
@@ -232,7 +233,7 @@
 | `check.cics.commarea-size` | COMMAREA 与 DFHCOMMAREA 长度不同 |
 | `check.sql.sqlca-not-filled` | 整体移动或传递的 SQLCA，其中有的字段不填写或值可能未知（[SQL](input/sql.md#整个-sqlca)） |
 | `check.unsupported.feature` | Cobaltite 不支持的，或规则没有说明的 |
-| `run.program.letters` | 使用 CASE 时，只按不带引号的名字的一种读法才能找到程序的 CALL、CANCEL、SET ... TO ENTRY 或 ADDRESS OF PROGRAM |
+| `run.program.letters` | 同时使用 `NOCASE` 和 `FOLD-CALL-NAME"LOWER"` 时，`SET ... TO ENTRY` 或 `ADDRESS OF PROGRAM` 中带大写字母的名字，可能使运行以 `UCA082` 结束 |
 | `run.program.shared-name` | 使用了多个程序或入口点共有的名字的 CALL、CANCEL、SET ... TO ENTRY 或 ADDRESS OF PROGRAM |
 | `run.program.not-executable` | 源程序里无法执行的内容 |
 | `run.program.inherited-data` | 无法继承的类的数据 |
@@ -269,7 +270,7 @@
 
 `check --json --for run,compile,java` 还会报告这三个命令在执行之前拒绝的全部内容。三个命令可以只写其中几个。什么都不会执行，也不需要 clang 和 javac。
 
-- 不加 `--for` 时，check 只做分析：不能执行的内容不影响它的结果和退出码。
+- 不加 `--for` 时，check 只做分析：不能执行的内容不影响它的结果和退出码，除非 check 自己就能发现，例如[它不认识的描述项文本](source-units.md#a-copybook-which-is-a-part-of-an-entry)。
 - 加了 `--for` 时，每个拒绝都是 `error`，退出码为 1。代理可以在运行程序之前把它们全部改好，或者设置策略（[unspecified-behaviour.md](../unspecified-behaviour.md)）。
 - `--for` 必须和 `--json` 一起用。
 
@@ -327,7 +328,7 @@ cobaltite check --json --dialect mf --for run,compile,java P.cbl
 - 策略接受的点是警告，与 `run` 给出的相同，不算拒绝。
 - 对 Cobaltite 没有的[编译器库例程](library-routines.md)的 `CALL` 不算拒绝，因为运行只在到达它时结束。使用 `--for` 时，提示 `CAL003` 的严重程度是 `[lint]` 中该规则的严重程度，默认为 `warning`；警告或错误时退出码为 1。
 - `CALL`、`CANCEL`、`SET ... TO ENTRY` 或 `ADDRESS OF PROGRAM` 使用多个程序或入口点共有的名字时，也是警告（`run.program.shared-name`），没有 `refused_by`：只有运行到该处才会结束（[program-names.md](program-names.md#as-with-the-name-of-another-program)）。
-- 使用 Micro Focus 的指令 `CASE` 时，如果 `CALL`、`CANCEL`、`SET ... TO ENTRY` 或 `ADDRESS OF PROGRAM` 的结果取决于不带引号的程序名的大小写，也是警告（`run.program.letters`），没有 `refused_by`：运行到该处可能以 `UCA082` 结束，但之前的 `CALL` 可能已经确定了名字（[program-names.md](program-names.md#small-letters-with-case)）。策略接受该点时没有警告，名字在数据项中时也没有。没有输入描述时，`check` 不知道其中的 `[[calls]]` 应答哪些名字：对这种名字的 `CALL` 也可能使运行结束。
+- 同时使用 `NOCASE` 和 `FOLD-CALL-NAME"LOWER"` 时，名字中有大写字母的 `SET ... TO ENTRY` 或 `ADDRESS OF PROGRAM` 是警告（`run.program.letters`），没有 `refused_by`：运行到该处可能以 `UCA082` 结束（[program-names.md](program-names.md#small-letters-with-case)）。策略接受该点时没有警告，名字在数据项中时也没有。使用 `CASE` 的 `CALL`、`CANCEL` 或 `SET` 不会有这样的警告：使用 `CASE` 时名字按原样。输入描述的 `[[calls]]` 中的名字按程序的规则区分大小写：在 UNIX 上从级别 16 起和只写 `MF` 时 `CASE` 为默认值，大小写不同的名字不再有答复；使用 `NOCASE` 或写出相同的大小写即可恢复（[程序名](program-names.md#the-default-on-unix)）。
 
 对象 `for` 为每个写出的命令各有一项：
 
@@ -361,7 +362,7 @@ cobaltite check --json --dialect mf --for run,compile,java P.cbl
 | `file` | 文本所在的文件：相对项目（`--project`），否则相对当前目录，用 `/` 分隔。文本在 copybook 里时就是那个 copybook。不在该目录下的文件保留完整路径 |
 | `line`、`column` | 文本开始处，都从 1 起算。column 是该字符在物理行里的位置，按字符计（不按 UTF-8 字节）：固定格式下 A 区从第 8 列开始 |
 | `end_line`、`end_column` | 最后一个字符，包含在内。不知道时，或文本结束在另一个 copybook 里时省略 |
-| `copy` | 文本经过的 COPY 语句（以及 EXEC SQL INCLUDE 语句），程序里的那条在前。每项是该语句的 `{"file", "line", "column"}`。文本不来自 copybook 时为 `[]` |
+| `copy` | 把文本复制进来的语句，程序里的那条在前：`COPY`、`EXEC SQL INCLUDE`、`-INC` 和 `++INCLUDE`。每项是该语句的 `{"file", "line", "column"}`。文本不来自 copybook 时为 `[]` |
 
 COPY 链需要 `--preprocess`。没有它就不读 copybook，其中的文本也不检查。
 

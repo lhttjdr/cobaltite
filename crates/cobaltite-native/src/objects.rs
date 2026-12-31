@@ -1118,7 +1118,7 @@ pub unsafe extern "C" fn cbl_set_object(ctx: &mut Ctx, to: *mut u8, to_len: u64,
             ctx.fail(&text);
         }
     }
-    ctx.undefined.knows(to, to_len);
+    ctx.undefined.defines(to, to_len);
     put(to, to_len, object);
 }
 
@@ -1130,7 +1130,7 @@ pub unsafe extern "C" fn cbl_set_class(ctx: &mut Ctx, to: *mut u8, to_len: u64, 
         Some(c) => ctx.class_object(c),
         None => library::class_object(ctx, &name).unwrap_or_else(|text| ctx.fail(&text)),
     };
-    ctx.undefined.knows(to, to_len);
+    ctx.undefined.defines(to, to_len);
     put(to, to_len, Some(object));
 }
 
