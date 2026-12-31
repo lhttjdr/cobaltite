@@ -227,7 +227,7 @@ fn stops_push(tx: &Tx<'_>, of: &str) -> Result<Option<(Need, Refusal)>> {
         return Ok(Some((Need::BeforeDone, refusal)));
     }
     Ok(delivery::all_through(tx, of).err().map(|r| {
-        let words = format!("{of} 还不能推送：包含的事项还没有完成。");
+        let words = format!("{of} 还不能推送：包含的事项还没有完成，或还没有并入 next。");
         (
             Need::CarriedDone,
             Refusal {
