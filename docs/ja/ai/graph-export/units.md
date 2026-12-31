@@ -114,7 +114,7 @@
 
 ### 辺のない取り込み文
 
-**単位の項目の `unplaced_copies` は、copybook を取り込む文（`COPY`、`EXEC SQL INCLUDE`、`-INC`、`++INCLUDE`）のうち、どのプログラムのものか推測になるため `COPIES` の辺がないものを挙げる。** なければ省く。辺と合わせると、ソースのこの種の文がすべてそろう。どの `--level` でも同じである。
+**単位の項目の `unplaced_copies` は、copybook を取り込む文（`COPY`、`EXEC SQL INCLUDE`、`-INC`、`++INCLUDE`）のうち、どのプログラムのものか推測になるため `COPIES` の辺がないものを挙げる。** なければ省く。辺と合わせると、ソースのこの種の文がすべてそろう。どの `--level` でも、また `expand = false` でも同じである。そのときは注記項の中の文だけを注記として扱う。
 
 ```json
 {"form": "COPY", "book": "copybook:copy/PAR.cpy", "position": {"file": "src/BRK.cbl", "line": 17, "column": 12, "end_line": 17, "end_column": 20, "copy": []}}

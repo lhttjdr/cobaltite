@@ -976,8 +976,8 @@ fn ids_of_coverage(models: &[cobaltite_semantics::Model], names: &[String]) -> O
         };
         let Some(first) = model.programs.first() else { continue };
         let file = Path::new(name);
-        // Nothing here looks at COPIES: no inclusions.
-        let source = cobaltite_graph::Source { unit: "m.cbl", root: Path::new(".."), file, parse_sql: &|_| None, shared_names: &[], storage_unknown: None, is_broken: false, inclusions: Some(&[]) };
+        // Nothing here looks at COPIES, so those which are not in the tree are left out.
+        let source = cobaltite_graph::Source { unit: "m.cbl", root: Path::new(".."), file, parse_sql: &|_| None, shared_names: &[], storage_unknown: None, is_broken: false, inclusions: &cobaltite_core::trees::Inclusions::default() };
         let graph = cobaltite_graph::build_with(&first.node.root(), model, &source, false);
         let of_graph: BTreeMap<String, (i64, i64)> = graph
             .lines()

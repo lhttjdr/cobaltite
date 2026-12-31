@@ -344,7 +344,7 @@ impl CobaltiteBackend {
                 // Where the storage rules of the version are not known, the graph tells no offsets, lengths or sizes
                 // either, and says why (T0436), as names and semantics_with do ([`withhold_storage`]).
                 let storage = cobaltite_project::storage_unknown(&job.settings);
-                let source = cobaltite_graph::Source { unit: &unit, root: &root, file: Path::new(&job.file), parse_sql: &parse_sql, shared_names: &shared_names, storage_unknown: storage.as_deref(), is_broken, inclusions: retained.inclusions.as_deref() };
+                let source = cobaltite_graph::Source { unit: &unit, root: &root, file: Path::new(&job.file), parse_sql: &parse_sql, shared_names: &shared_names, storage_unknown: storage.as_deref(), is_broken, inclusions: &retained.inclusions };
                 let mut graph = match &retained.tree {
                     Some(tree) => cobaltite_graph::unit_with(tree, &model, &source, with_reaches),
                     None => cobaltite_graph::unit_without_tree(&source),

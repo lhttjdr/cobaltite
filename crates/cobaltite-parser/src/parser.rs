@@ -12,11 +12,11 @@ use cobaltite_core::grammar::Grammars;
 use cobaltite_core::parse::{Kept, Parse};
 use cobaltite_core::targets::{Target, TokenTracker};
 use cobaltite_core::data::{DialectUse, Report};
-use cobaltite_core::trees::{Tree, TreeBuilder};
+use cobaltite_core::trees::{Inclusions, Tree, TreeBuilder};
 use cobaltite_core::{Data, Position, Tag, TokenRef};
 use cobaltite_grammars::dialects::{CodeTarget, Dialect};
 
-use crate::preprocessing::{debugging, statements_not_read, BasisFindings, CopyInclude, OldCopy, Problem, ProblemPlace, Replace, Reported, SqlInclude};
+use crate::preprocessing::{debugging, statements_not_read, statements_without_tree, BasisFindings, CopyInclude, OldCopy, Problem, ProblemPlace, Replace, Reported, SqlInclude};
 use crate::tokens::{cobol_tokens_with_codes, columns_for, Reading};
 use cobaltite_core::sources::{LineSplitter, SourceBytes};
 use cobaltite_core::util::ReadBytes;
@@ -202,9 +202,9 @@ pub struct ParseResults {
     pub preprocessed_directives: usize,
     /// Number of EXEC SQL INCLUDE statements handled by preprocessing.
     pub sql_includes: usize,
-    /// The statements which bring in the text of a file, done or not ([`Tree::is_applied`]), as the preprocessor parsed them: COPY, `-INC`
-    /// and `++INCLUDE`, then EXEC SQL INCLUDE, each in the order of the text. `None` without preprocessing.
-    pub inclusions: Option<Vec<Rc<Tree>>>,
+    /// The statements which bring in the text of a file. Without preprocessing those behind an error are known only where the tokens are kept
+    /// ([`ParserConfig::keep_tokens`]).
+    pub inclusions: Inclusions,
     /// Problems met while preprocessing (e.g. missing copybooks). These do
     /// not affect the outcome; Java only logged them.
     pub preprocessing_problems: Vec<String>,
@@ -939,13 +939,19 @@ impl CobolParser {
             let messages = parse.messages();
             reported.note(tree, messages.errors.iter().chain(&messages.warnings), &preprocessing, &not_told);
         }
-        if let (Some(tree), Some(dialect)) = (&tree, self.dialect) {
-            dialect.drop_ignored_exec(tree);
-        }
         let (tokens, token_trees) = match parse.take_target::<TokenTracker>() {
             Some(t) => (Some(t.tokens), t.trees),
             None => (None, Vec::new()),
         };
+        let inclusions = match (inclusions, &tokens) {
+            (Some(all), _) => Inclusions::Preprocessed(all),
+            // Before what IGNOREEXEC makes comments leaves the tree.
+            (None, Some(tokens)) if !accepts => statements_without_tree(tree.as_ref(), tokens, &token_trees),
+            (None, _) => Inclusions::default(),
+        };
+        if let (Some(tree), Some(dialect)) = (&tree, self.dialect) {
+            dialect.drop_ignored_exec(tree);
+        }
         let (errors, warnings) = {
             let mut m = parse.messages();
             let to_messages = |v: &mut Vec<(Option<TokenRef>, String)>| {

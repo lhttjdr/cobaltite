@@ -3,8 +3,8 @@
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::rc::Rc;
 
-use cobaltite_core::data::{Position, Token, TokenRef};
-use cobaltite_core::trees::{copies_left_in_block, included_by_sql, is_block, left_as_words, library_include, Left, LeftKind, Tree};
+use cobaltite_core::data::{Position, Tag, Token, TokenRef};
+use cobaltite_core::trees::{copies_left_in_block, included_by_sql, is_block, left_as_words, library_include, Inclusions as Read, Left, LeftKind, Tree};
 use cobaltite_semantics::Model;
 use serde_json::{json, Map, Value};
 
@@ -167,36 +167,81 @@ fn missing(book: &str, library: Option<&str>) -> Option<Book> {
     Some((id, props))
 }
 
-/// The tokens of a tree in their order, each with the innermost program around it, and the statements which have a node, each with the
-/// number of tokens before it.
+/// A token of the tree.
+struct Placed {
+    token: TokenRef,
+    /// The innermost program around it.
+    program: Option<usize>,
+    /// A word of the program text which is of no statement which copies a book, of no REPLACE and of no directive.
+    is_own: bool,
+}
+
+/// The tokens of a tree in their order, and the statements which have a node, each with the number of tokens before it.
 #[derive(Default)]
 struct Walk {
-    tokens: Vec<(TokenRef, Option<usize>)>,
-    statements: Vec<(usize, Option<usize>, Statement)>,
+    tokens: Vec<Placed>,
+    statements: Vec<(usize, Statement)>,
     /// Those of blocks, without preprocessing.
     in_blocks: Vec<Left>,
+    /// The number of tokens before each program.
+    begins: HashMap<usize, usize>,
 }
 
 impl Walk {
     fn of(tree: &Rc<Tree>, model: &Model, places: &Places, preprocessed: bool) -> Walk {
         let programs: HashMap<*const Tree, usize> = model.programs.iter().enumerate().map(|(i, p)| (Rc::as_ptr(&p.node), i)).collect();
+        let is_word = |t: &Token| t.has_tag(Tag::PROGRAM_TEXT_AREA) && !t.has_any_tag(&[Tag::COMMENT, Tag::SKIPPED]) && !matches!(t.text().trim(), "" | ".");
         let mut walk = Walk::default();
-        let mut stack = vec![(tree.clone(), None)];
-        while let Some((node, around)) = stack.pop() {
+        let mut stack = vec![(tree.clone(), None, true)];
+        while let Some((node, around, is_own)) = stack.pop() {
             if let Some(t) = node.token() {
-                walk.tokens.push((t.clone(), around));
+                walk.tokens.push(Placed { token: t.clone(), program: around, is_own: is_own && is_word(t) });
                 continue;
             }
-            let program = programs.get(&Rc::as_ptr(&node)).copied().or(around);
-            if let Some(s) = Statement::of_node(&node, places) {
-                walk.statements.push((walk.tokens.len(), program, s));
+            let mut program = around;
+            if let Some(&p) = programs.get(&Rc::as_ptr(&node)) {
+                walk.begins.insert(p, walk.tokens.len());
+                program = Some(p);
             }
+            let statement = Statement::of_node(&node, places);
+            let is_own = is_own && statement.is_none() && !matches!(node.name(), Some("copyStatement" | "replaceStatement" | "directive"));
+            walk.statements.extend(statement.map(|s| (walk.tokens.len(), s)));
             if !preprocessed && is_block(&node) {
                 walk.in_blocks.extend(copies_left_in_block(&node));
             }
-            stack.extend(node.children().into_iter().rev().map(|c| (c, program)));
+            stack.extend(node.children().into_iter().rev().map(|c| (c, program, is_own)));
         }
         walk
+    }
+
+    /// The words of a statement which was not done and has no node, from the token at which it begins.
+    fn take_words(&mut self, at: usize, statement: &Statement) {
+        let same = |a: &Token, b: &Token| place(a.start()) == place(b.start());
+        if !same(&self.tokens[at].token, &statement.start) {
+            return;
+        }
+        if let Some(last) = self.tokens[at..].iter().position(|t| same(&t.token, &statement.end)) {
+            self.tokens[at..=at + last].iter_mut().for_each(|t| t.is_own = false);
+        }
+    }
+
+    /// A statement whose book is missing stays in the text, so the parser takes one before the heading of a program into that program, and makes
+    /// a program of its own of one which no heading follows. It stands in none of them: these tokens go to the program around.
+    fn leave_programs(&mut self, model: &Model) {
+        let is_heading = |t: &Token| {
+            let word = t.text().to_uppercase();
+            word.ends_with("-ID") || matches!(&*word, "IDENTIFICATION" | "ID" | "FACTORY" | "OBJECT")
+        };
+        let with_words: HashSet<usize> = self.tokens.iter().filter(|t| t.is_own).filter_map(|t| t.program).collect();
+        for (p, program) in model.programs.iter().enumerate() {
+            let Some(&from) = self.begins.get(&p) else { continue };
+            let end = match self.tokens[from..].iter().position(|t| t.is_own) {
+                _ if !with_words.contains(&p) => self.tokens.len(),
+                Some(n) if is_heading(&self.tokens[from + n].token) => from + n,
+                _ => continue,
+            };
+            self.tokens[from..end].iter_mut().filter(|t| t.program == Some(p)).for_each(|t| t.program = program.parent);
+        }
     }
 }
 
@@ -208,12 +253,12 @@ struct Search {
 }
 
 impl Search {
-    fn next(&mut self, tokens: &[(TokenRef, Option<usize>)], statement: &Token) -> Option<usize> {
+    fn next(&mut self, tokens: &[Placed], statement: &Token) -> Option<usize> {
         // From the outside: where the statement is, and the end of each one by which it was copied in.
         let mut steps: Vec<(&Position, Option<&Position>)> = std::iter::once((statement.start(), None)).chain(statement.inclusions().map(|r| (&r.start, Some(&r.end)))).collect();
         steps.reverse();
         let mut around = Vec::new();
-        while let Some((t, _)) = tokens.get(self.from) {
+        while let Some(Placed { token: t, .. }) = tokens.get(self.from) {
             around.clear();
             around.extend(t.inclusions().map(|r| &r.start));
             around.reverse();
@@ -248,40 +293,46 @@ fn is_reached(token: &[&Position], statement: &[(&Position, Option<&Position>)])
 
 impl Inclusions {
     pub fn of(tree: &Rc<Tree>, model: &Model, source: &Source, places: &Places) -> Inclusions {
-        let Walk { tokens, statements, in_blocks } = Walk::of(tree, model, places, source.inclusions.is_some());
-        let with_node: HashSet<Path> = statements.iter().map(|(_, _, s)| path(&s.start)).collect();
+        let mut walk = Walk::of(tree, model, places, matches!(source.inclusions, Read::Preprocessed(_)));
+        let with_node: HashSet<Path> = walk.statements.iter().map(|(_, s)| path(&s.start)).collect();
         let has_node = |s: &Statement| with_node.contains(&path(&s.start));
-        // Each with the token at or behind it, and the program of that one; those without a node before one which begins there.
-        let mut all: Vec<(Option<usize>, Option<usize>, Statement)> = Vec::new();
+        // Each with the token at or behind it; those without a node before one which begins there.
+        let mut all: Vec<(Option<usize>, Statement)> = Vec::new();
         match source.inclusions {
-            Some(parsed) => {
+            Read::Preprocessed(parsed) => {
                 let (mut of_copy, mut of_sql) = (Search::default(), Search::default());
                 for s in parsed.iter().filter_map(|t| Statement::of_stage(t, places)).filter(|s| !has_node(s)) {
                     let search = if s.form == INCLUDE { &mut of_sql } else { &mut of_copy };
-                    let at = search.next(&tokens, &s.start);
-                    all.push((at, at.and_then(|i| tokens[i].1), s));
+                    all.push((search.next(&walk.tokens, &s.start), s));
                 }
             }
-            None => {
-                let index: HashMap<*const Token, usize> = tokens.iter().enumerate().map(|(i, (t, _))| (Rc::as_ptr(t), i)).collect();
-                for s in in_blocks.into_iter().chain(left_as_words(tree)).filter_map(Statement::of_words).filter(|s| !has_node(s)) {
-                    let at = index.get(&Rc::as_ptr(&s.start)).copied();
-                    all.push((at, at.and_then(|i| tokens[i].1), s));
-                }
+            Read::AsWritten { words, library } => {
+                let index: HashMap<*const Token, usize> = walk.tokens.iter().enumerate().map(|(i, t)| (Rc::as_ptr(&t.token), i)).collect();
+                let in_tree = std::mem::take(&mut walk.in_blocks).into_iter().chain(left_as_words(tree)).filter_map(Statement::of_words);
+                all.extend(in_tree.map(|s| (index.get(&Rc::as_ptr(&s.start)).copied(), s)));
+                all.extend(as_written(words, library, places).map(|s| (None, s)));
+                all.retain(|(_, s)| !has_node(s));
             }
         }
-        all.extend(statements.into_iter().map(|(at, program, s)| (Some(at), program, s)));
-        all.sort_by_key(|(at, ..)| at.unwrap_or(usize::MAX));
+        all.iter().for_each(|(at, s)| at.iter().for_each(|&at| walk.take_words(at, s)));
+        walk.leave_programs(model);
+        let Walk { tokens, statements, .. } = walk;
+        all.extend(statements.into_iter().map(|(at, s)| (Some(at), s)));
+        all.sort_by_key(|(at, _)| at.unwrap_or(usize::MAX));
         // The program of the first token with one from each token on.
         let mut following = vec![None; tokens.len() + 1];
-        for (i, (_, program)) in tokens.iter().enumerate().rev() {
-            following[i] = program.or(following[i + 1]);
+        for (i, t) in tokens.iter().enumerate().rev() {
+            following[i] = t.program.or(following[i + 1]);
         }
-        let last = model.programs.iter().rposition(|p| p.parent.is_none()).filter(|_| !source.is_broken);
+        // Behind the last program; where the source has no other one, that which the parser made of the statement.
+        let stands: HashSet<usize> = tokens.iter().filter_map(|t| t.program).collect();
+        let last = |is: &dyn Fn(usize) -> bool| model.programs.iter().enumerate().rposition(|(i, p)| p.parent.is_none() && is(i));
+        let last = last(&|i| stands.contains(&i)).or_else(|| last(&|_| true)).filter(|_| !source.is_broken);
         let mut of_program: Vec<Vec<Inclusion>> = model.programs.iter().map(|_| Vec::new()).collect();
         let mut seen = HashSet::new();
         let mut left = Vec::new();
-        for (at, within, s) in all {
+        for (at, s) in all {
+            let within = at.and_then(|i| tokens.get(i)).and_then(|t| t.program);
             let program = within.or_else(|| following[at?]).or(last);
             // REPLACE can write one statement in two places: it stands once in the source.
             if !seen.insert((program, path(&s.start))) {
@@ -296,9 +347,18 @@ impl Inclusions {
     }
 }
 
+/// Those which are not in the tree, without preprocessing.
+fn as_written<'a>(words: &'a [Left], library: &'a [Rc<Tree>], places: &'a Places) -> impl Iterator<Item = Statement> + 'a {
+    library.iter().filter_map(|t| Statement::of_library(t, places)).chain(words.iter().cloned().filter_map(Statement::of_words))
+}
+
 /// The inclusions of a source which gives no tree.
 pub(crate) fn without_tree(source: &Source, places: &Places) -> Vec<Value> {
-    unplaced_of(source.inclusions.unwrap_or_default().iter().filter_map(|t| Statement::of_stage(t, places)).collect(), places)
+    let all = match source.inclusions {
+        Read::Preprocessed(parsed) => parsed.iter().filter_map(|t| Statement::of_stage(t, places)).collect(),
+        Read::AsWritten { words, library } => as_written(words, library, places).collect(),
+    };
+    unplaced_of(all, places)
 }
 
 fn unplaced_of(mut statements: Vec<Statement>, places: &Places) -> Vec<Value> {

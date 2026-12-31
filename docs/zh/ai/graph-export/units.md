@@ -114,7 +114,7 @@
 
 ### 没有边的复制语句
 
-**单元条目的 `unplaced_copies` 列出复制 copybook（`COPY`、`EXEC SQL INCLUDE`、`-INC`、`++INCLUDE`）却没有 `COPIES` 边的语句，因为它们属于哪个程序只能靠猜。** 没有这种语句时不写这一项。它和边合起来包含源文件里的每一条这种语句，各个 `--level` 都一样。
+**单元条目的 `unplaced_copies` 列出复制 copybook（`COPY`、`EXEC SQL INCLUDE`、`-INC`、`++INCLUDE`）却没有 `COPIES` 边的语句，因为它们属于哪个程序只能靠猜。** 没有这种语句时不写这一项。它和边合起来包含源文件里的每一条这种语句，各个 `--level` 都一样，用 `expand = false` 时也一样：那时只有注释项里的语句当作注释。
 
 ```json
 {"form": "COPY", "book": "copybook:copy/PAR.cpy", "position": {"file": "src/BRK.cbl", "line": 17, "column": 12, "end_line": 17, "end_column": 20, "copy": []}}

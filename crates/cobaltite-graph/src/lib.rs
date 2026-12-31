@@ -225,9 +225,9 @@ pub struct Source<'a> {
     /// `cobaltite_project::storage_unknown`): the data items then have no `offset` or `length`, a group
     /// parameter of a method no size in its id, and each program has this as `storage_unknown`.
     pub storage_unknown: Option<&'a str>,
-    /// The statements which bring in the text of a file, done or not, as the preprocessor parsed them. `None` without preprocessing: then
-    /// those which have no node are looked for among the words of the tree.
-    pub inclusions: Option<&'a [Rc<Tree>]>,
+    /// The statements which bring in the text of a file. Without preprocessing those which have no node are looked for among the words of the
+    /// tree too.
+    pub inclusions: &'a cobaltite_core::trees::Inclusions,
     /// The source could not be parsed to its end: the programs which the text read does not end are cut ([`cut_programs`]).
     pub is_broken: bool,
 }

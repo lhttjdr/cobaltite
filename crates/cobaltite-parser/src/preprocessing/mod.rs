@@ -17,7 +17,7 @@ mod statement;
 pub use basis::BasisFindings;
 pub use copy_include::CopyInclude;
 pub use includes_in_comments::IncludesInComments;
-pub use left::statements_not_read;
+pub use left::{statements_not_read, statements_without_tree};
 pub use old_copy::OldCopy;
 pub use replace::Replace;
 pub use reports::Reported;

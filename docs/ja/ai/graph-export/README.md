@@ -673,18 +673,18 @@ MQI の CALL は MQI の呼び出しとして示す：その文は `mqi` を持�
 | --- | --- | --- |
 | `EXEC SQL INCLUDE`、`-INC`（LIBRARIAN）、`++INCLUDE`（PANVALET）。`SQLCA`、`ORACA`、`SQLDA` も同じ | 何も示さない | `Copybook` の頂点と、`form` のある `COPIES` の辺 |
 | プログラムの中の `COPY` | `form` のない `COPIES` | `form` が `COPY` の `COPIES` |
-| これらの文が最初のプログラムの前、プログラムの間、最後のプログラムの後ろにある | 何も示さない | `outside: true` のある `COPIES` |
+| これらの文が最初のプログラムの前、プログラムの間、最後のプログラムの後ろにある。copybook が見つかるかどうかによらない | 何も示さないか、パーサーが文を入れたプログラムからの辺 | `outside: true` のある `COPIES` |
 | copybook が見つからない文が、EXEC SQL や EXEC CICS の中、または `88 X COPY M.` のように理解できないテキストの中にある | マニフェストの警告だけ | `found: false` の `Copybook` への `COPIES` |
 | ソースを読めなくなった場所より後ろの文、またはプログラムのないソースの文 | 何も示さない | その単位の [`unplaced_copies`](units.md#辺のない取り込み文) の 1 項目 |
 | 別の copybook を取り込む copybook を、プログラムが 2 回取り込む | 1 つの id を持つ 2 本の辺。ArcadeDB の一意索引が拒否する | それぞれの id |
 | プログラムの同じ copybook への 2 つ目の文が示されるようになった | id の中は `COPIES` | `COPIES[file:line:column]` |
 
 - `COPY` 文だけが要るときは `form = 'COPY'` の辺を取る。Pro\*COBOL は INCLUDE のテキストを読み、COPY のテキストは読まない（Programmer's Guide 26、2.2.8、GUID-0499C071）。そのためホスト変数は前者では有効で、後者では有効でない。
-- `outside: true` の文は、辺の始点のプログラムのテキストではない。
+- `outside: true` の文は、辺の始点のプログラムのテキストではない。どのプログラムにも属さない文の copybook が見つからないと、見出しのない `Program`（名前は `PROGRAM`）ができることがある。ソースに別のプログラムがあれば、それにこの種の辺はない。次のプログラムがその中に入り、id が `program:PROGRAM/PB` になることもある。copybook が見つかれば消える。
 - `file`、`line`、`copy` は id からではなくプロパティから読むこと。2 回取り込まれた copybook の中の文のように、同じ copybook への 2 つの文の `file:line:column` が同じときは、それらを取り込んだ文が id の中でその前に付く：`COPIES[src/P.cbl:5:12>copy/NEST.cpy:1:12]`。
-- どのプログラムもその copybook を取り込まないと結論する前に、`unplaced_copies` も見ること。辺と合わせると、ソースのこの種の文がすべてそろう。
+- どのプログラムもその copybook を取り込まないと結論する前に、`unplaced_copies` も見ること。辺と合わせると、ソースのこの種の文がすべてそろう。ただし `expand = false` では注記項の中の文を除く。
 - LIBRARIAN と PANVALET のレベル 1 はその文を無視する（HRCDRHCDIR8W、HRCDRHCDIR93）ので、グラフにはない。ACUCOBOL-GT の `COPY RESOURCE` と BASIS 文はテキストを取り込まないので、これらもない。
-- `expand = false` では copybook を探さないので、どの文も `found: false` になる。注記項の中の文は、PROGRAM-ID の直後のものも含めて、このときは注記として扱う。
+- `expand = false` では copybook を探さないので、どの文も `found: false` になる。レベル 1 が無視する文も同じである。注記項の中の文は、PROGRAM-ID の直後のものも含めて、このときは注記として扱う。
 
 ### 形式 29 以前
 

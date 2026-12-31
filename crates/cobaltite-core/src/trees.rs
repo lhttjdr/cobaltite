@@ -701,6 +701,23 @@ pub struct Left {
     pub end: TokenRef,
 }
 
+/// The statements of a source which bring in the text of a file: COPY, EXEC SQL INCLUDE, `-INC` and `++INCLUDE`.
+#[derive(Debug)]
+pub enum Inclusions {
+    /// As the preprocessor parsed them, done or not ([`Tree::is_applied`]): COPY, `-INC` and `++INCLUDE`, then EXEC SQL INCLUDE, each in the
+    /// order of the text.
+    Preprocessed(Vec<Rc<Tree>>),
+    /// Without preprocessing they are in the tree, and here are those which are not: behind the place where the source could not be parsed,
+    /// or all of one which gives no tree.
+    AsWritten { words: Vec<Left>, library: Vec<Rc<Tree>> },
+}
+
+impl Default for Inclusions {
+    fn default() -> Inclusions {
+        Inclusions::AsWritten { words: Vec::new(), library: Vec::new() }
+    }
+}
+
 /// Tokens with nothing between them, as they are read: `MY-COPY`, `NOPE.` and `M.cpy.` are one.
 struct Glued {
     text: String,
@@ -781,8 +798,11 @@ fn joined(words: &[Glued]) -> String {
 /// it, at once or after a phrase of COPY. COPY is a word of the block else, as in LOB COPY or for a table of this name. A COPY in the
 /// REPLACING of another one is none.
 pub fn copies_left_in_block(block: &Tree) -> Vec<Left> {
+    copies_in(&glued(block.tokens_after_preprocessing()))
+}
+
+fn copies_in(words: &[Glued]) -> Vec<Left> {
     const PHRASES: [&str; 8] = ["OF", "IN", "SUPPRESS", "REPLACING", "PREFIXING", "SUFFIXING", "JOINING", "DISJOINING"];
-    let words = glued(block.tokens_after_preprocessing());
     let mut out = Vec::new();
     let mut i = 0;
     while i < words.len() {
@@ -791,12 +811,12 @@ pub fn copies_left_in_block(block: &Tree) -> Vec<Left> {
             match words.get(i + 2) {
                 _ if name.text.ends_with('.') => Some(i + 1),
                 Some(w) if w.text == "." => Some(i + 2),
-                Some(w) if PHRASES.iter().any(|p| w.is(p)) => period_from(&words, i + 3),
+                Some(w) if PHRASES.iter().any(|p| w.is(p)) => period_from(words, i + 3),
                 _ => None,
             }
         };
         if let Some(last) = words[i].is("COPY").then(end).flatten() {
-            let (left, last) = copy_at(&words, i, last);
+            let (left, last) = copy_at(words, i, last);
             out.push(left);
             i = last;
         }
@@ -830,6 +850,12 @@ pub fn left_as_words(tree: &Rc<Tree>) -> Vec<Left> {
     }
     let mut tokens = Vec::new();
     collect(tree, &mut tokens);
+    left_in_text(tokens)
+}
+
+/// The same in text of which there is no tree, as behind the place where a source could not be parsed: also in its blocks from EXEC to
+/// END-EXEC. Comment text has the tag of a comment.
+pub fn left_in_text(tokens: impl IntoIterator<Item = TokenRef>) -> Vec<Left> {
     let words = glued(tokens);
     let is = |i: usize, all: &[&str]| words.get(i).is_some_and(|w| all.iter().any(|a| w.is(a)));
     let mut out = Vec::new();
@@ -842,6 +868,11 @@ pub fn left_as_words(tree: &Rc<Tree>) -> Vec<Left> {
         } else if is(i, &["EXEC", "EXECUTE"]) && is(i + 1, &["SQL"]) && is(i + 2, &["INCLUDE"]) && words.get(i + 3).is_some_and(Glued::is_name) {
             let last = (i + 4..words.len()).find(|&k| words[k].is("END-EXEC") || words[k].is("END-EXEC.")).unwrap_or(i + 3);
             out.push(Left { kind: LeftKind::Include, text: joined(&words[i..=last]), name: words[i + 3].name(), library: None, start: words[i].start.clone(), end: words[last].end.clone() });
+            i = last;
+        } else if is(i, &["EXEC", "EXECUTE"]) && is(i + 1, &["SQL", "CICS", "DLI", "ORACLE", "TOOLS", "IAF", "HTML"]) {
+            // COPY and REPLACE are words of its own language.
+            let last = (i + 2..words.len()).find(|&k| words[k].is("END-EXEC") || words[k].is("END-EXEC.")).unwrap_or(i + 1);
+            out.extend(copies_in(&words[i..=last]));
             i = last;
         } else if is(i, &["REPLACE"]) && !is(i + 1, &["OFF", "OFF."]) {
             // Its operands are text, in which a COPY is none.

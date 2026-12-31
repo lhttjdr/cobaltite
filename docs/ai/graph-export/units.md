@@ -151,7 +151,7 @@ The base folder:
 
 ### Copies without an edge
 
-**`unplaced_copies` of a unit entry lists the statements which copy a book (`COPY`, `EXEC SQL INCLUDE`, `-INC`, `++INCLUDE`) and have no `COPIES` edge, as their program would be a guess.** It is left out where there is none. With the edges it has every such statement of the source, at each `--level`.
+**`unplaced_copies` of a unit entry lists the statements which copy a book (`COPY`, `EXEC SQL INCLUDE`, `-INC`, `++INCLUDE`) and have no `COPIES` edge, as their program would be a guess.** It is left out where there is none. With the edges it has every such statement of the source, at each `--level`, also with `expand = false`: there only one in a comment-entry is taken as comment.
 
 ```json
 {"form": "COPY", "book": "copybook:copy/PAR.cpy", "position": {"file": "src/BRK.cbl", "line": 17, "column": 12, "end_line": 17, "end_column": 20, "copy": []}}

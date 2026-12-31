@@ -4,10 +4,12 @@
 use std::rc::Rc;
 
 use cobaltite_core::data::Position;
-use cobaltite_core::trees::{copies_left_in_block, is_block, is_include, is_left, is_sql_area, left_as_words, Left, LeftKind, Tree};
-use cobaltite_grammars::dialects::Dialect;
+use cobaltite_core::trees::{copies_left_in_block, is_block, is_include, is_left, is_sql_area, left_as_words, left_in_text, library_include, Inclusions, Left, LeftKind, Tree};
+use cobaltite_core::{Tag, TokenRef};
+use cobaltite_grammars::dialects::{as_directive, Dialect};
 
 use super::{Problem, ProblemPlace};
+use cobaltite_cobol::sources::Places;
 
 /// The words of a statement with a space between them.
 fn words_of(node: &Tree) -> Vec<String> {
@@ -56,4 +58,22 @@ pub fn statements_not_read(tree: &Rc<Tree>, dialect: Option<Dialect>) -> Option<
         format!("{short}{dots} in line {line}{more} {was} not read, so what {brings} in is not known here: give --preprocess, or in a project remove expand = false"),
         start.as_ref().and_then(ProblemPlace::of),
     ))
+}
+
+/// The statements of a source read without preprocessing which are not in its tree: what stands behind the last token of the tree, or all where
+/// there is none. `tokens` are those of the whole source, and `trees` the directives among them. Comment-entries are comments, as in the tree.
+pub fn statements_without_tree(tree: Option<&Rc<Tree>>, tokens: &[TokenRef], trees: &[(usize, Rc<Tree>)]) -> Inclusions {
+    let place = |t: &TokenRef| tokens.iter().rposition(|other| Rc::ptr_eq(other, t));
+    let from = tree.and_then(|t| t.tokens().iter().rev().find_map(place)).map_or(0, |last| last + 1);
+    let mut places = Places::default();
+    let mut behind = Vec::new();
+    for (i, t) in tokens.iter().enumerate() {
+        let in_entry = places.in_comment_entry(t);
+        places.see(t);
+        if i >= from {
+            behind.push(if in_entry { t.with_tags(&[Tag::COMMENT]) } else { t.clone() });
+        }
+    }
+    let library = trees.iter().filter(|(at, _)| *at >= from).filter_map(|(_, t)| library_include(&as_directive(t)?)).collect();
+    Inclusions::AsWritten { words: left_in_text(behind), library }
 }

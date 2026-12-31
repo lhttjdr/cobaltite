@@ -52,7 +52,7 @@ pub struct Retained {
     /// tells them in the warnings of the unit.
     pub preprocessing: Vec<cobaltite_parser::Problem>,
     /// The statements which bring in the text of a file ([`cobaltite_parser::ParseResults::inclusions`]), for the graph.
-    pub inclusions: Option<Vec<Rc<Tree>>>,
+    pub inclusions: cobaltite_core::trees::Inclusions,
     /// The encoding of the file, for its text where it was not read (from an editor), as [`program_encoding`] gives
     /// it: that of an `[[override]]` of the project for the file, else that of the sources, UTF-8 where it begins with
     /// the byte order mark of UTF-8 (GUID-8D8BB85B). Always given: see `cobaltite_semantics::Options::encoding`.

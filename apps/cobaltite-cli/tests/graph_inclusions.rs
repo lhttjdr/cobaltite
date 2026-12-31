@@ -402,6 +402,86 @@ fn an_include_at_the_end_of_the_file() {
     rows.done();
 }
 
+/// GRI-052: a book which is missing outside every program. The parser makes a program of the statement, as it stays in the text.
+#[test]
+fn missing_books_outside_every_program() {
+    let mut rows = Rows::default();
+    // One which is found and one which is missing, by COPY and by INCLUDE.
+    let four = [copy("EMPTY"), copy("NOPE"), include("NOPF"), include("EMPTY")].concat();
+    let between = [&procedure("PA", ""), &end("PA"), &four, &procedure("PB", ""), &end("PB")].map(String::as_str).concat();
+    let behind = [&procedure("PA", ""), &end("PA"), &four].map(String::as_str).concat();
+    for (test, copybooks) in [("outside-missing", ""), ("outside-written", "expand = false\n")] {
+        let p = Project::with(test, ORACLE, copybooks);
+        p.source("BTW", &between);
+        p.source("BEH", &behind);
+        p.source("ONE", &[procedure("PA", ""), end("PA"), copy("NOPE"), procedure("PB", ""), end("PB")].concat());
+        p.source("FIRST", &[copy("NOPE"), procedure("PA", ""), end("PA")].concat());
+        // Before the heading of a program in another one: it stands in the outer one.
+        let inner = data("PI", &copy("NOPF"));
+        p.source("NEST", &[procedure("PO", ""), copy("NOPE"), inner, end("PI"), end("PO")].concat());
+        p.source("ALONE", &copy("NOPE"));
+        // A program without a heading is one, as it has a statement of its own.
+        p.source("OWN", &[procedure("PA", ""), end("PA"), copy("NOPE"), PD.to_string(), STOP.to_string()].concat());
+        let g = p.analyze("out", &[]);
+        let empty = if copybooks.is_empty() { "copy/EMPTY.cpy" } else { "?EMPTY" };
+        let expected = |program: &str| [format!("{program} COPY 9:12 {empty} outside #"), format!("{program} COPY 10:12 ?NOPE outside"), format!("{program} INCLUDE 11:12 ?NOPF outside"), format!("{program} INCLUDE 12:12 {empty} outside #")];
+        // The parser puts PB in the program which it makes of the statements before it.
+        for (unit, program) in [("BTW", "PROGRAM/PB"), ("BEH", "PA")] {
+            let expected = expected(program);
+            rows.same(&format!("GRI-052 {test} {unit}"), g.edges(unit), &expected.iter().map(String::as_str).collect::<Vec<_>>());
+            rows.same(&format!("GRI-052 {test} {unit} unplaced"), g.unplaced(unit), &[]);
+        }
+        rows.same(&format!("GRI-052 {test} ONE"), g.edges("ONE"), &["PB COPY 9:12 ?NOPE outside"]);
+        rows.same(&format!("GRI-052 {test} FIRST"), g.edges("FIRST"), &["PA COPY 1:12 ?NOPE outside"]);
+        rows.same(&format!("GRI-053 {test}"), g.edges("NEST"), &["PO COPY 8:12 ?NOPE", "PO/PI COPY 13:12 ?NOPF"]);
+        rows.same(&format!("GRI-052 {test} ALONE"), g.edges("ALONE"), &["ALONE COPY 1:12 ?NOPE outside"]);
+        rows.same(&format!("GRI-052 {test} OWN"), g.edges("OWN"), &["PROGRAM COPY 9:12 ?NOPE"]);
+    }
+    rows.done();
+}
+
+/// GRI-055: without preprocessing the statements behind an error are found by their words.
+#[test]
+fn unplaced_as_written() {
+    let mut rows = Rows::default();
+    let p = Project::with("unplaced-written", &format!("{ORACLE}directives = [\"LIBRARIAN\\\"2\\\"\", \"PANVALET\\\"2\\\"\"]\n"), "expand = false\n");
+    let last = [
+        copy("PAR").as_str(),
+        &include("NOPF"),
+        "           EXEC SQL DELETE FROM COPY WHERE A = 1\n           COPY NOPA OF LIBX.\n           END-EXEC.\n",
+        "-INC CV the rest\n       ++INCLUDE HV\n      *++INCLUDE CV\n",
+        "      * COPY NOPB.\n           DISPLAY 'COPY NOPC.'.\n",
+        "           COPY NOPD REPLACING ==A== BY ==COPY NOPE==.\n",
+        &include("SQLCA"),
+        "       END PROGRAM ZZ ZZ (.\n       IDENTIFICATION DIVISION.\n       PROGRAM-ID. RC.\n       AUTHOR. COPY NOPG.\n",
+        WS,
+        &copy("CV"),
+    ]
+    .concat();
+    p.source("BRK", &[procedure("RA", "").as_str(), &end("RA"), &head("RB"), WS, &copy("CV"), &include("HV"), BROKEN, &last].concat());
+    p.source("NOTREE", &[include("EMPTY"), copy("CV"), procedure("NOTREE", "")].concat());
+    let g = p.analyze("out", &[]);
+    rows.same("GRI-055", g.edges("BRK"), &["RB COPY 13:12 ?CV", "RB INCLUDE 14:12 ?HV"]);
+    rows.same(
+        "GRI-055 unplaced",
+        g.unplaced("BRK"),
+        &[
+            "COPY 17:12 ?PAR",
+            "INCLUDE 18:12 ?NOPF",
+            "COPY 20:12 ?LIBX/NOPA",
+            "-INC 22:1 ?CV",
+            "++INCLUDE 23:8 ?HV",
+            "++INCLUDE 24:8 ?CV",
+            "COPY 27:12 ?NOPD",
+            "INCLUDE 28:12 ?SQLCA",
+            "COPY 35:12 ?CV",
+        ],
+    );
+    let all = [g.edges("NOTREE"), g.unplaced("NOTREE")].concat();
+    rows.same("GRI-056", all, &["INCLUDE 1:12 ?EMPTY", "COPY 2:12 ?CV"]);
+    rows.done();
+}
+
 /// The programs of GRI-035 and 036: statements where the grammar has no place for them.
 fn without_a_place(p: &Project) {
     let block = |name: &str, begin: &str, copies: &str| p.source(name, &procedure(name, &format!("           {begin}\n{copies}           END-EXEC.\n")));
@@ -485,7 +565,13 @@ fn books_which_are_missing() {
     p.source("X1", &data("X1", &six));
     p.source("ENTRY", &[&head("ENTRY"), &include("NOPE"), WS, &item("W"), PD, STOP].concat());
     without_a_place(&p);
+    let replace = "       REPLACE ==A== BY ==B==.\n";
+    let file = "       ENVIRONMENT DIVISION.\n       INPUT-OUTPUT SECTION.\n       FILE-CONTROL.\n           SELECT F ASSIGN TO 'F'.\n       DATA DIVISION.\n       FILE SECTION.\n";
+    p.source("REPF", &[&head("REPF"), file, replace, "       FD F.\n       01 R PIC X.\n           88 Y REPLACE ==C== BY ==D==.\n           88 X COPY NOPE.\n", PD, STOP].concat());
     let g = p.analyze("out", &[]);
+    // GRI-046: the one warning does not count a REPLACE before an FD or in text which is not understood.
+    let warnings = g.manifest["units"]["src/REPF.cbl"]["warnings"].to_string();
+    assert!(warnings.contains("COPY NOPE. in line 13 was not read"), "{warnings}");
     rows.same("GRI-032", g.edges("X1"), &["X1 INCLUDE 5:12 ?CV #", "X1 COPY 6:12 ?CV #", "X1 INCLUDE 7:12 ?SQLCA #", "X1 COPY 8:12 ?SQLCA #", "X1 INCLUDE 9:12 ?SQLDA"]);
     // The items of SQLCA and SQLDA are known without an INCLUDE of them, so the warning counts the two of CV and the COPY.
     let warnings = g.manifest["units"]["src/X1.cbl"]["warnings"].to_string();
@@ -523,6 +609,10 @@ fn library_statements() {
     let (_p, g) = project("libraries-none", "dialect = \"mf\"\n");
     rows.same("GRI-042", g.edges("LB"), &["LB -INC 5:1 ?CV", "LB -INC 6:1 ?NOLIB", "LB ++INCLUDE 7:8 ?HV", "LB ++INCLUDE 8:8 ?NOPAN"]);
     let (_p, g) = project("libraries-1", &LIBRARIES.replace("\\\"2", "\\\"1"));
+    // As they are written: also what level 1 ignores.
+    let p = Project::with("libraries-written", &LIBRARIES.replace("\\\"2", "\\\"1"), "expand = false\n");
+    p.source("LB", &data("LB", text));
+    rows.same("GRI-045", p.analyze("out", &[]).edges("LB"), &["LB -INC 5:1 ?CV", "LB -INC 6:1 ?NOLIB", "LB ++INCLUDE 7:8 ?HV", "LB ++INCLUDE 8:8 ?NOPAN"]);
     rows.same("GRI-043", [g.edges("LB"), g.edges("LO"), g.unplaced("LB"), g.unplaced("LO")].concat(), &[]);
     rows.done();
 }
