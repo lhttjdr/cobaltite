@@ -10,9 +10,9 @@ use serde::Deserialize;
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct Chosen {
-    #[serde(alias = "task")] // as `pm sprint choose` sends it
     issue: String,
     why: Option<String>,
+    version: Option<i64>,
 }
 
 #[derive(Deserialize)]
@@ -23,13 +23,16 @@ struct Reason {
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
-struct Nothing {}
+struct Begun {
+    version: Option<i64>,
+}
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct Ended {
     reached: bool,
     why: Option<String>,
+    version: Option<i64>,
 }
 
 type Asked = (Data<Service>, HttpRequest, Path<String>, Bytes);
@@ -54,26 +57,68 @@ async fn unflag((service, http, id, bytes): Asked) -> Answered {
 }
 
 async fn choose((service, http, id, bytes): Asked) -> Answered {
-    let (sprint, Chosen { issue: task, why }) = (id.into_inner(), body(&bytes)?);
-    send(service, http, Request::ChooseTask { sprint, task, why }).await
+    let (
+        sprint,
+        Chosen {
+            issue,
+            why,
+            version,
+        },
+    ) = (id.into_inner(), body(&bytes)?);
+    send(
+        service,
+        http,
+        Request::ChooseIssue {
+            sprint,
+            issue,
+            why,
+            version,
+        },
+    )
+    .await
 }
 
 async fn remove((service, http, id, bytes): Asked) -> Answered {
-    let (sprint, Chosen { issue: task, why }) = (id.into_inner(), body(&bytes)?);
-    send(service, http, Request::UnchooseTask { sprint, task, why }).await
+    let (
+        sprint,
+        Chosen {
+            issue,
+            why,
+            version,
+        },
+    ) = (id.into_inner(), body(&bytes)?);
+    send(
+        service,
+        http,
+        Request::UnchooseIssue {
+            sprint,
+            issue,
+            why,
+            version,
+        },
+    )
+    .await
 }
 
 async fn start((service, http, id, bytes): Asked) -> Answered {
-    let (sprint, Nothing {}) = (id.into_inner(), body(&bytes)?);
-    send(service, http, Request::StartSprint { sprint }).await
+    let (sprint, Begun { version }) = (id.into_inner(), body(&bytes)?);
+    send(service, http, Request::StartSprint { sprint, version }).await
 }
 
 async fn end((service, http, id, bytes): Asked) -> Answered {
-    let (sprint, Ended { reached, why }) = (id.into_inner(), body(&bytes)?);
+    let (
+        sprint,
+        Ended {
+            reached,
+            why,
+            version,
+        },
+    ) = (id.into_inner(), body(&bytes)?);
     let request = Request::EndSprint {
         sprint,
         reached,
         why,
+        version,
     };
     send(service, http, request).await
 }

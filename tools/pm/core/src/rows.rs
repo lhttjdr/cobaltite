@@ -195,6 +195,8 @@ pub(crate) struct Outside {
     /// Run -> its last call, also one which only read.
     pub seen: HashMap<String, i64>,
     pub agents: Agents,
+    /// The main checkout.
+    pub repository: std::path::PathBuf,
 }
 
 /// Where a change is written, or only looked at.
@@ -299,6 +301,17 @@ impl<'a> Tx<'a> {
         self.outside.seen.get(run).copied().unwrap_or(0)
     }
 
+    /// The commit at which `main` is now.
+    pub fn tip_of_main(&self) -> Option<String> {
+        let mut git = std::process::Command::new("git");
+        git.arg("-C").arg(&self.outside.repository);
+        git.args(["rev-parse", "--verify", "--quiet", "main^{commit}"]);
+        let longest = std::time::Duration::from_secs(10);
+        let out = crate::programs::output(&mut git, b"", longest).ok()?;
+        let commit = String::from_utf8(out.stdout).ok()?.trim().to_owned();
+        (out.status.success() && !commit.is_empty()).then_some(commit)
+    }
+
     pub fn agent_ended(&self, agent: &str) -> bool {
         self.outside.agents.find(agent).is_some_and(|a| a.finished)
     }
@@ -360,9 +373,9 @@ impl<'a> Tx<'a> {
         Ok(())
     }
 
-    /// False when everything was so already. Items, tasks and steps go through `set_item`, which counts their version.
+    /// False when everything was so already. Items, issues and tasks go through `set_item`, which counts their version.
     pub fn update(&mut self, table: &str, key: Value, new: Value) -> Result<bool> {
-        if matches!(table, "item" | "task" | "step" | "sprint" | "delivery") {
+        if matches!(table, "item" | "issue" | "task" | "sprint" | "delivery") {
             return Err(internal(format!("{table} is changed without its version")));
         }
         self.write_changed(schema::find(table)?, fields(key), fields(new))
@@ -435,22 +448,36 @@ impl<'a> Tx<'a> {
         }
         if changed {
             let after = current(self)?;
-            let mut version = item["version"].as_i64().unwrap_or(0);
-            if self.raised.insert(id.to_owned()) {
-                version += 1;
-            }
-            let mut versions = field_versions(&item)?;
-            for name in names.into_iter().filter(|n| before.get(n) != after.get(n)) {
-                versions.insert(name, json!([version, self.seq]));
-            }
-            let counted = json!({ "version": version, "field_versions": Value::Object(versions).to_string() });
-            self.write_changed(
-                schema::find("item")?,
-                fields(json!({ "id": id })),
-                fields(counted),
-            )?;
+            let changed = names.into_iter().filter(|n| before.get(n) != after.get(n));
+            self.raise(&item, changed.collect())?;
         }
         Ok(changed)
+    }
+
+    /// Counts the version of an item up, once for each change, and notes the fields which it is of.
+    fn raise(&mut self, item: &Fields, names: Vec<String>) -> Result<()> {
+        let id = item["id"].as_str().unwrap_or_default();
+        let mut version = item["version"].as_i64().unwrap_or(0);
+        if self.raised.insert(id.to_owned()) {
+            version += 1;
+        }
+        let mut versions = field_versions(item)?;
+        for name in names {
+            versions.insert(name, json!([version, self.seq]));
+        }
+        let counted =
+            json!({ "version": version, "field_versions": Value::Object(versions).to_string() });
+        let key = fields(json!({ "id": id }));
+        self.write_changed(schema::find("item")?, key, fields(counted))?;
+        Ok(())
+    }
+
+    /// A change which stands in another table, and is one of this item as well.
+    pub fn count(&mut self, id: &str, name: &str) -> Result<()> {
+        let item = self
+            .row("item", json!({ "id": id }))?
+            .ok_or_else(|| internal(format!("no item {id}")))?;
+        self.raise(&item, vec![name.to_owned()])
     }
 
     pub fn delete(&mut self, table: &str, key: Value) -> Result<()> {
@@ -617,14 +644,14 @@ mod tests {
             ("delivery", json!({ "item": "B291" })),
             (
                 "item",
-                json!({ "id": "T0862", "kind": "task", "position": 1, "title": "x", "state": "done" }),
+                json!({ "id": "T0862", "kind": "issue", "position": 1, "title": "x", "state": "done" }),
             ),
-            ("task", json!({ "item": "T0862" })),
+            ("issue", json!({ "item": "T0862" })),
             (
-                "delivery_task",
-                json!({ "delivery": "B291", "task": "T0862", "outcome": "delivered" }),
+                "delivery_issue",
+                json!({ "delivery": "B291", "issue": "T0862", "outcome": "delivered" }),
             ),
-            // returns.tsv: no time, no round, and the task has no steps.
+            // returns.tsv: no time, no round, and the issue has no tasks.
             (
                 "review",
                 json!({ "number": 1, "kind": "first", "item": "T0862", "delivery": "B291", "verdict": "return", "text": "case missed" }),
@@ -633,12 +660,12 @@ mod tests {
                 "review",
                 json!({ "number": 2, "kind": "first", "item": "T0862", "delivery": "B291", "verdict": "pass", "text": "" }),
             ),
-            // A closed task with gate lines, one of whose steps has no pass.
+            // A closed issue with gate lines, one of whose tasks has no pass.
             (
                 "item",
-                json!({ "id": "T0862.1", "kind": "step", "parent": "T0862", "position": 1, "title": "x", "state": "unrecorded" }),
+                json!({ "id": "T0862-1", "kind": "task", "parent": "T0862", "position": 1, "title": "x", "state": "unrecorded" }),
             ),
-            ("step", json!({ "item": "T0862.1", "key": "design" })),
+            ("task", json!({ "item": "T0862-1", "key": "design" })),
             // scores.tsv: no time. The mark of a finding.
             (
                 "mark",
@@ -651,8 +678,8 @@ mod tests {
                 .unwrap_or_else(|e| panic!("{table} {row}: {e}"));
         }
         // What this service writes itself has all of it.
-        let step = json!({ "number": 3, "item": "T0862.1", "verdict": "pass", "text": "" });
-        assert!(tx.insert("review", step).is_err());
+        let task = json!({ "number": 3, "item": "T0862-1", "verdict": "pass", "text": "" });
+        assert!(tx.insert("review", task).is_err());
         assert!(tx.insert("mark", json!({ "number": 3 })).is_err());
         tx.commit(change()).unwrap();
         let copy = crate::replay(store.connection()).unwrap();

@@ -111,6 +111,8 @@ types! {
     Scope {
         /// The day; null: all open issues.
         sprint: Option<String>,
+        /// Of the sprint: its end names it.
+        version: Option<i64>,
         /// Why it is not what was asked for.
         why: Option<String>,
         goal: Option<String>,

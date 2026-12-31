@@ -182,7 +182,8 @@ impl Agents {
             for word in words.split(|c: char| !c.is_ascii_alphanumeric()) {
                 let digits = word.strip_prefix('B').unwrap_or_default();
                 let delivery = digits.len() == 3 && digits.bytes().all(|b| b.is_ascii_digit());
-                if (crate::ledger::is_task(word) || delivery) && !issues.iter().any(|i| i == word) {
+                if (crate::ledger::is_issue(word) || delivery) && !issues.iter().any(|i| i == word)
+                {
                     issues.push(word.to_owned());
                 }
             }
@@ -235,7 +236,7 @@ fn first_token(path: &Path) -> Option<String> {
 pub enum Sign {
     /// It ended before its hand-over, or was never started.
     Lost,
-    /// The step was returned, and nobody told the agent.
+    /// The task was returned, and nobody told the agent.
     Returned,
     Quiet,
     Stale,
@@ -252,9 +253,9 @@ impl Sign {
     }
 }
 
-/// `since`: when the user got its work or the step last changed; `heard`: its last call, 0 when there was none.
+/// `since`: when the user got its work or the task last changed; `heard`: its last call, 0 when there was none.
 pub fn sign(
-    step_state: &str,
+    task_state: &str,
     duty: &str,
     linked: bool,
     agent: Option<Agent>,
@@ -263,9 +264,9 @@ pub fn sign(
     now: i64,
 ) -> Option<Sign> {
     let its_turn = if duty == "reviewer" {
-        step_state == "review"
+        task_state == "review"
     } else {
-        matches!(step_state, "todo" | "doing" | "returned")
+        matches!(task_state, "todo" | "doing" | "returned")
     };
     if !its_turn {
         return None;
@@ -275,7 +276,7 @@ pub fn sign(
     }
     let last = agent.map_or(0, |a| a.last_write).max(heard).max(since);
     if agent.is_some_and(|a| a.finished) {
-        return Some(if step_state == "returned" {
+        return Some(if task_state == "returned" {
             Sign::Returned
         } else {
             Sign::Lost

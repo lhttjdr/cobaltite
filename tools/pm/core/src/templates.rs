@@ -1,4 +1,4 @@
-//! Templates of tasks: `templates/*.toml` (DESIGN.md, section 5).
+//! Templates of issues: `templates/*.toml` (DESIGN.md, section 5).
 
 use crate::rows::Tx;
 use crate::{Result, bad, internal};
@@ -12,7 +12,7 @@ use std::collections::HashSet;
 pub enum Finish {
     /// By the push of a delivery.
     Push,
-    /// When all steps have passed.
+    /// When all tasks have passed.
     Direct,
 }
 
@@ -36,25 +36,25 @@ pub struct Check {
 
 #[derive(Clone, Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
-pub struct Step {
+pub struct Kind {
     pub key: String,
     pub label: String,
-    /// None: the pass of the reviewer closes the step.
+    /// None: the pass of the reviewer closes the task.
     #[serde(default)]
     pub author: Vec<String>,
-    /// None: the step is done when it is submitted.
+    /// None: the task is done when it is submitted.
     #[serde(default)]
     pub reviewer: Vec<String>,
-    /// Of the task, in %, when this step is done.
+    /// Of the issue, in %, when this task is done.
     pub progress: i64,
     #[serde(default)]
     pub skip_if_small: bool,
-    /// Where a return may be sent; empty: only to the step itself.
+    /// Where a return may be sent; empty: only to the task itself.
     #[serde(default)]
     pub fault: Vec<String>,
     #[serde(default)]
     pub fault_required: bool,
-    /// Whoever has a later step may return it after its pass.
+    /// Whoever has a later task may return it after its pass.
     #[serde(default)]
     pub reopen: bool,
     /// From here on the work counts as written.
@@ -65,28 +65,28 @@ pub struct Step {
     /// Points which the hand-over has to confirm.
     #[serde(default)]
     pub confirm: Vec<String>,
-    // Of a delivery only: they look into its tasks.
-    /// Handed over only when every task has passed its steps.
+    // Of a delivery only: they look into its issues.
+    /// Handed over only when every issue has passed its tasks.
     #[serde(default)]
-    pub needs_tasks_passed: bool,
-    /// A return names tasks and these steps of them, or `join`.
+    pub needs_issues_passed: bool,
+    /// A return names issues and these tasks of them, or `join`.
     #[serde(default)]
-    pub fault_in_tasks: Vec<String>,
-    /// Who had one of these duties in a task of the delivery is refused, or only told.
+    pub fault_in_issues: Vec<String>,
+    /// Who had one of these duties in an issue of the delivery is refused, or only told.
     #[serde(default)]
-    pub apart_in_tasks: InTasks,
+    pub apart_in_issues: InIssues,
     #[serde(default)]
-    pub warn_in_tasks: InTasks,
+    pub warn_in_issues: InIssues,
 }
 
 #[derive(Clone, Debug, Default, Deserialize)]
 #[serde(deny_unknown_fields, default)]
-pub struct InTasks {
+pub struct InIssues {
     pub author: Vec<String>,
     pub reviewer: Vec<String>,
 }
 
-impl InTasks {
+impl InIssues {
     pub fn of(&self, duty: Duty) -> &[String] {
         match duty {
             Duty::Author => &self.author,
@@ -95,7 +95,7 @@ impl InTasks {
     }
 }
 
-impl Step {
+impl Kind {
     pub fn roles(&self, duty: Duty) -> &[String] {
         match duty {
             Duty::Author => &self.author,
@@ -123,7 +123,7 @@ pub struct Template {
     /// Points which the push has to confirm.
     #[serde(default)]
     pub confirm: Vec<String>,
-    pub step: Vec<Step>,
+    pub task: Vec<Kind>,
     #[serde(default)]
     pub apart: Vec<Apart>,
 }
@@ -132,7 +132,7 @@ impl Template {
     pub fn parse(text: &str) -> Result<Template> {
         let template: Template = toml::from_str(text)
             .map_err(|e| bad(format!("The template is not well formed: {e}")))?;
-        // With the line of the field which has the wrong word; the last one, as a second step of a name is the wrong one.
+        // With the line of the field which has the wrong word; the last one, as a second task of a name is the wrong one.
         let fault = |field: &str, word: &str, what: String| {
             let quoted = format!("\"{word}\"");
             let lines = || {
@@ -151,32 +151,32 @@ impl Template {
             )))
         };
         let mut keys: HashSet<&str> = HashSet::new();
-        for step in &template.step {
-            if !keys.insert(&step.key) {
+        for task in &template.task {
+            if !keys.insert(&task.key) {
                 return fault(
                     "key",
-                    &step.key,
-                    format!("two steps are called {}.", step.key),
+                    &task.key,
+                    format!("two tasks are called {}.", task.key),
                 );
             }
-            if step.author.is_empty() && step.reviewer.is_empty() {
+            if task.author.is_empty() && task.reviewer.is_empty() {
                 return fault(
                     "key",
-                    &step.key,
-                    format!("the step {} has no author and no reviewer.", step.key),
+                    &task.key,
+                    format!("the task {} has no author and no reviewer.", task.key),
                 );
             }
-            if let Some(unknown) = step.fault.iter().find(|f| !keys.contains(f.as_str())) {
+            if let Some(unknown) = task.fault.iter().find(|f| !keys.contains(f.as_str())) {
                 return fault(
                     "fault",
                     unknown,
                     format!(
-                        "fault of {} names {unknown}, which is no step before it.",
-                        step.key
+                        "fault of {} names {unknown}, which is no task before it.",
+                        task.key
                     ),
                 );
             }
-            if let Some(check) = step
+            if let Some(check) = task
                 .check
                 .iter()
                 .find(|c| c.file.is_some() != c.run.is_empty())
@@ -185,13 +185,13 @@ impl Template {
                     .file
                     .as_deref()
                     .or(check.run.first().map(String::as_str))
-                    .unwrap_or(&step.key);
+                    .unwrap_or(&task.key);
                 return fault(
                     "",
                     word,
                     format!(
                         "a check of {} has a file or a program, one of them.",
-                        step.key
+                        task.key
                     ),
                 );
             }
@@ -204,7 +204,7 @@ impl Template {
             return fault(
                 "change_files",
                 unknown,
-                format!("change_files names {unknown}, which is no step."),
+                format!("change_files names {unknown}, which is no task."),
             );
         }
         for duty in template.apart.iter().flat_map(|a| &a.duties) {
@@ -215,7 +215,7 @@ impl Template {
                 return fault(
                     "duties",
                     duty,
-                    format!("{duty} is no duty: write <step>:author or <step>:reviewer."),
+                    format!("{duty} is no duty: write <task>:author or <task>:reviewer."),
                 );
             }
         }
@@ -257,22 +257,22 @@ impl Template {
         ))
     }
 
-    pub fn step(&self, key: &str) -> Option<&Step> {
-        self.step.iter().find(|s| s.key == key)
+    pub fn task(&self, key: &str) -> Option<&Kind> {
+        self.task.iter().find(|s| s.key == key)
     }
 }
 
-/// Progress of a task in %: that of the last step which is done; 100 when the task is.
+/// Progress of an issue in %: that of the last task which is done; 100 when the issue is.
 pub(crate) fn progress(
     template: Option<&Template>,
-    task_state: &str,
-    steps: impl Iterator<Item = (String, String)>,
+    issue_state: &str,
+    tasks: impl Iterator<Item = (String, String)>,
 ) -> i64 {
-    if task_state == "done" {
+    if issue_state == "done" {
         return 100;
     }
-    let done = steps
+    let done = tasks
         .filter(|(_, state)| state == "done")
-        .filter_map(|(key, _)| Some(template?.step(&key)?.progress));
+        .filter_map(|(key, _)| Some(template?.task(&key)?.progress));
     done.max().unwrap_or(0)
 }

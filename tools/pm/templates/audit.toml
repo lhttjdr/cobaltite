@@ -2,14 +2,14 @@ name = "audit"
 label = "审计"
 finish = "direct"
 
-[[step]]
+[[task]]
 key = "study"
 label = "调查"
 author = ["task-investigator", "runtime-engineer", "grammar-engineer", "java-engineer", "procobol-engineer", "web-engineer"]
 reviewer = ["feasibility-checker"]
 progress = 60
 
-[[step]]
+[[task]]
 key = "report"
 label = "报告"
 author = ["task-investigator", "runtime-engineer", "grammar-engineer", "java-engineer", "procobol-engineer", "web-engineer"]

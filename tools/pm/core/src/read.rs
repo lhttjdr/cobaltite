@@ -25,7 +25,7 @@ pub struct ItemFilter {
     pub parent: Option<String>,
     /// Words in the title.
     pub q: Option<String>,
-    /// Who has a step of it now.
+    /// Who has a task of it now.
     pub user: Option<String>,
     pub sprint: Option<String>,
     pub delivery: Option<String>,
@@ -70,7 +70,7 @@ impl Reader {
             "SELECT id FROM item WHERE kind = 'delivery' AND state IN ('pushed', 'given_up')",
         )?;
         let users = words(
-            "SELECT i.parent AS task, a.user FROM assignment a JOIN item i ON i.id = a.step WHERE a.until IS NULL ORDER BY a.duty DESC",
+            "SELECT i.parent AS issue, a.user FROM assignment a JOIN item i ON i.id = a.task WHERE a.until IS NULL ORDER BY a.duty DESC",
         )?;
         let mode =
             words("SELECT text FROM setting WHERE name = 'mode' ORDER BY version DESC LIMIT 1")?;
@@ -78,7 +78,7 @@ impl Reader {
             over: over.iter().map(|r| word(r, "id").to_lowercase()).collect(),
             users: users
                 .iter()
-                .map(|r| (word(r, "task"), word(r, "user")))
+                .map(|r| (word(r, "issue"), word(r, "user")))
                 .collect(),
             mirror: mode.first().is_some_and(|r| r["text"] == "mirror"),
         })
@@ -97,7 +97,7 @@ impl Reader {
             .map_err(internal)
     }
 
-    /// An item with the parts asked for: `sections`, `log`, `comments`, `steps`, `links`, `reviews`,
+    /// An item with the parts asked for: `sections`, `log`, `comments`, `tasks`, `links`, `reviews`,
     /// `users`, `sessions`, `depends`, `claims`, `waivers`, `changes`.
     pub fn item(&self, id: &str, with: &[&str]) -> Result<Value> {
         // One moment for all parts, also while others write.
@@ -122,14 +122,14 @@ impl Reader {
                     "SELECT kind, target, label FROM link WHERE item = ?1 ORDER BY kind, target"
                 )?),
                 "reviews" => json!(rows(
-                    "SELECT * FROM review WHERE item = ?1 OR item IN (SELECT id FROM item WHERE parent = ?1 AND kind = 'step') ORDER BY number"
+                    "SELECT * FROM review WHERE item = ?1 OR item IN (SELECT id FROM item WHERE parent = ?1 AND kind = 'task') ORDER BY number"
                 )?),
-                "steps" => {
-                    let mut steps = rows(
-                        "SELECT * FROM item WHERE parent = ?1 AND kind = 'step' ORDER BY position",
+                "tasks" => {
+                    let mut tasks = rows(
+                        "SELECT * FROM item WHERE parent = ?1 AND kind = 'task' ORDER BY position",
                     )?;
-                    steps.iter_mut().try_for_each(|s| self.complete(s))?;
-                    json!(steps)
+                    tasks.iter_mut().try_for_each(|s| self.complete(s))?;
+                    json!(tasks)
                 }
                 "changes" => {
                     let mut found = self.changes(Some(id), None, 0)?;
@@ -137,23 +137,23 @@ impl Reader {
                     found["changes"].take()
                 }
                 "users" => json!(rows(
-                    "SELECT a.user, a.step, a.duty, a.since, a.until, a.end_reason FROM assignment a JOIN item i ON i.id = a.step WHERE a.step = ?1 OR i.parent = ?1 ORDER BY a.number"
+                    "SELECT a.user, a.task, a.duty, a.since, a.until, a.end_reason FROM assignment a JOIN item i ON i.id = a.task WHERE a.task = ?1 OR i.parent = ?1 ORDER BY a.number"
                 )?),
                 "sessions" => json!(rows(
-                    "SELECT s.* FROM session s JOIN item i ON i.id = s.step WHERE s.step = ?1 OR i.parent = ?1 ORDER BY s.number"
+                    "SELECT s.* FROM session s JOIN item i ON i.id = s.task WHERE s.task = ?1 OR i.parent = ?1 ORDER BY s.number"
                 )?),
                 "depends" => json!(rows(
                     "SELECT on_item, kind FROM depends WHERE item = ?1 ORDER BY on_item"
                 )?),
                 "claims" => json!(rows(
-                    "SELECT pattern FROM claim WHERE task = ?1 ORDER BY pattern"
+                    "SELECT pattern FROM claim WHERE issue = ?1 ORDER BY pattern"
                 )?),
                 "waivers" => json!(rows(
-                    "SELECT * FROM waiver WHERE item = ?1 OR item IN (SELECT id FROM item WHERE parent = ?1 AND kind = 'step') ORDER BY number"
+                    "SELECT * FROM waiver WHERE item = ?1 OR item IN (SELECT id FROM item WHERE parent = ?1 AND kind = 'task') ORDER BY number"
                 )?),
                 other => {
                     return Err(bad(format!(
-                        "with={other} is not known. These are: sections, log, comments, steps, links, reviews, users, sessions, depends, claims, waivers, changes."
+                        "with={other} is not known. These are: sections, log, comments, tasks, links, reviews, users, sessions, depends, claims, waivers, changes."
                     )));
                 }
             };
@@ -162,11 +162,11 @@ impl Reader {
         Ok(Value::Object(item))
     }
 
-    /// Adds the fields of the task or step.
+    /// Adds the fields of the issue or task.
     fn complete(&self, item: &mut Fields) -> Result<()> {
         item.remove("field_versions");
         let sql = match item["kind"].as_str() {
-            Some(kind @ ("task" | "step" | "sprint" | "delivery")) => {
+            Some(kind @ ("issue" | "task" | "sprint" | "delivery")) => {
                 format!("SELECT * FROM {kind} WHERE item = ?1")
             }
             _ => return Ok(()),
@@ -176,43 +176,43 @@ impl Reader {
             .unwrap_or_default();
         own.remove("item");
         item.extend(own);
-        if item["kind"] == json!("task") {
+        if item["kind"] == json!("issue") {
             item.insert("progress".into(), json!(self.progress(item)?));
         }
         Ok(())
     }
 
-    fn progress(&self, task: &Fields) -> Result<i64> {
-        let id = task["id"].as_str().unwrap_or_default();
+    fn progress(&self, issue: &Fields) -> Result<i64> {
+        let id = issue["id"].as_str().unwrap_or_default();
         let template = query(
             &self.0,
             "SELECT text FROM template WHERE name = ?1 AND version = ?2",
             &[
-                &task["template"].as_str(),
-                &task["template_version"].as_i64(),
+                &issue["template"].as_str(),
+                &issue["template_version"].as_i64(),
             ],
         )?
         .pop();
         let template = template
             .map(|t| Template::parse(t["text"].as_str().unwrap_or_default()))
             .transpose()?;
-        let steps = query(
+        let tasks = query(
             &self.0,
-            "SELECT s.key, i.state FROM step s JOIN item i ON i.id = s.item WHERE i.parent = ?1",
+            "SELECT s.key, i.state FROM task s JOIN item i ON i.id = s.item WHERE i.parent = ?1",
             &[&id],
         )?;
         let text = |v: &Value| v.as_str().unwrap_or_default().to_owned();
         Ok(progress(
             template.as_ref(),
-            task["state"].as_str().unwrap_or_default(),
-            steps.iter().map(|s| (text(&s["key"]), text(&s["state"]))),
+            issue["state"].as_str().unwrap_or_default(),
+            tasks.iter().map(|s| (text(&s["key"]), text(&s["state"]))),
         ))
     }
 
-    /// Whose token it is and what it has to do: user, run, duty, step, task; None in the last three when it has no work.
+    /// Whose token it is and what it has to do: user, run, duty, task, issue; None in the last three when it has no work.
     pub fn me(&self, user: &str, run: Option<&str>) -> Result<Value> {
-        let sql = "SELECT u.id AS user, u.name, u.role, a.step, a.duty, a.since, i.parent AS task, i.state, s.key, s.round
-            FROM user u LEFT JOIN assignment a ON a.user = u.id AND a.until IS NULL LEFT JOIN item i ON i.id = a.step LEFT JOIN step s ON s.item = a.step
+        let sql = "SELECT u.id AS user, u.name, u.role, a.task, a.duty, a.since, i.parent AS issue, i.state, s.key, s.round
+            FROM user u LEFT JOIN assignment a ON a.user = u.id AND a.until IS NULL LEFT JOIN item i ON i.id = a.task LEFT JOIN task s ON s.item = a.task
             WHERE u.id = ?1 ORDER BY a.number LIMIT 1";
         let mut me = query(&self.0, sql, &[&user])?
             .pop()
@@ -225,58 +225,58 @@ impl Reader {
     pub fn brief(&self, user: &str, run: Option<&str>, all: bool) -> Result<Value> {
         let _moment = self.0.unchecked_transaction().map_err(internal)?;
         let mut brief = self.me(user, run)?;
-        let Some(task) = brief["task"].as_str().map(str::to_owned) else {
+        let Some(issue) = brief["issue"].as_str().map(str::to_owned) else {
             return Ok(brief);
         };
-        let step = brief["step"].as_str().unwrap_or_default().to_owned();
+        let task = brief["task"].as_str().unwrap_or_default().to_owned();
         let rows = |sql: &str, of: &str| query(&self.0, sql, &[&of]);
-        let mut item = query(&self.0, "SELECT * FROM item WHERE id = ?1", &[&task])?
+        let mut item = query(&self.0, "SELECT * FROM item WHERE id = ?1", &[&issue])?
             .pop()
             .unwrap_or_default();
         self.complete(&mut item)?;
         let text = |name: &str| -> Result<Value> {
             let sql = "SELECT text, version FROM section WHERE item = ?1 AND name = ?2 ORDER BY position LIMIT 1";
-            Ok(query(&self.0, sql, &[&task, &name])?
+            Ok(query(&self.0, sql, &[&issue, &name])?
                 .pop()
                 .map_or(Value::Null, Value::Object))
         };
-        let last_return = "SELECT user, text, cause, fault, at FROM review WHERE verdict = 'return' AND kind = 'step' AND coalesce(fault_step, item) = ?1 ORDER BY number DESC LIMIT 1";
+        let last_return = "SELECT user, text, cause, fault, at FROM review WHERE verdict = 'return' AND kind = 'task' AND coalesce(fault_task, item) = ?1 ORDER BY number DESC LIMIT 1";
         let parts = [
             ("item", Value::Object(item)),
             ("brief", text("Brief")?),
             ("stands", text(STANDS)?),
             (
                 "last_return",
-                rows(last_return, &step)?
+                rows(last_return, &task)?
                     .pop()
                     .map_or(Value::Null, Value::Object),
             ),
             (
                 "claims",
                 json!(rows(
-                    "SELECT pattern FROM claim WHERE task = ?1 ORDER BY pattern",
-                    &task
+                    "SELECT pattern FROM claim WHERE issue = ?1 ORDER BY pattern",
+                    &issue
                 )?),
             ),
             (
                 "links",
                 json!(rows(
-                    "SELECT kind, target, label FROM link WHERE item = ?1 OR item IN (SELECT id FROM item WHERE parent = ?1 AND kind = 'step') ORDER BY kind, target",
-                    &task
+                    "SELECT kind, target, label FROM link WHERE item = ?1 OR item IN (SELECT id FROM item WHERE parent = ?1 AND kind = 'task') ORDER BY kind, target",
+                    &issue
                 )?),
             ),
             (
                 "comments",
                 json!(rows(
-                    "SELECT * FROM entry WHERE kind = 'comment' AND user IS NOT NULL AND (item = ?1 OR item IN (SELECT id FROM item WHERE parent = ?1 AND kind = 'step')) ORDER BY number",
-                    &task
+                    "SELECT * FROM entry WHERE kind = 'comment' AND user IS NOT NULL AND (item = ?1 OR item IN (SELECT id FROM item WHERE parent = ?1 AND kind = 'task')) ORDER BY number",
+                    &issue
                 )?),
             ),
             (
                 "log",
                 json!(rows(
-                    "SELECT * FROM entry WHERE kind = 'log' AND (item = ?1 OR item IN (SELECT id FROM item WHERE parent = ?1 AND kind = 'step')) ORDER BY number",
-                    &task
+                    "SELECT * FROM entry WHERE kind = 'log' AND (item = ?1 OR item IN (SELECT id FROM item WHERE parent = ?1 AND kind = 'task')) ORDER BY number",
+                    &issue
                 )?),
             ),
         ];
@@ -307,9 +307,9 @@ impl Reader {
     pub fn items(&self, filter: &ItemFilter) -> Result<Value> {
         let sql = "SELECT * FROM item WHERE (?1 IS NULL OR kind = ?1) AND (?2 IS NULL OR state = ?2) AND (?3 IS NULL OR parent = ?3)
             AND (?4 IS NULL OR instr(lower(title), lower(?4)) > 0 OR instr(lower(coalesce(short, '')), lower(?4)) > 0)
-            AND (?5 IS NULL OR (length(id), id) > (length(?5), ?5)) AND (?7 IS NULL OR EXISTS (SELECT 1 FROM assignment a JOIN item s ON s.id = a.step WHERE a.user = ?7 AND a.until IS NULL AND item.id IN (s.id, s.parent)))
-            AND (?8 IS NULL OR id IN (SELECT task FROM sprint_task WHERE sprint = ?8))
-            AND (?9 IS NULL OR id IN (SELECT task FROM delivery_task WHERE delivery = ?9 AND outcome IS NOT 'taken_out')) ORDER BY length(id), id LIMIT ?6";
+            AND (?5 IS NULL OR (length(id), id) > (length(?5), ?5)) AND (?7 IS NULL OR EXISTS (SELECT 1 FROM assignment a JOIN item s ON s.id = a.task WHERE a.user = ?7 AND a.until IS NULL AND item.id IN (s.id, s.parent)))
+            AND (?8 IS NULL OR id IN (SELECT issue FROM sprint_issue WHERE sprint = ?8))
+            AND (?9 IS NULL OR id IN (SELECT issue FROM delivery_issue WHERE delivery = ?9 AND outcome IS NOT 'taken_out')) ORDER BY length(id), id LIMIT ?6";
         let _moment = self.0.unchecked_transaction().map_err(internal)?;
         let ItemFilter {
             kind,
@@ -347,24 +347,24 @@ impl Reader {
     ) -> Result<Value> {
         let sql = "SELECT * FROM (SELECT seq, at, user, run, for_user, item, verb, reason, fields FROM change
             WHERE fields <> '[]' AND (?2 IS NULL OR user = ?2)
-            AND (?1 IS NULL OR instr(items, ' ' || ?1 || ' ') > 0 OR instr(items, ' ' || ?1 || '.') > 0) ORDER BY seq DESC LIMIT ?3) ORDER BY seq";
+            AND (?1 IS NULL OR instr(items, ' ' || ?1 || ' ') > 0 OR instr(items, ' ' || ?1 || '-') > 0 OR instr(items, ' ' || ?1 || '.') > 0) ORDER BY seq DESC LIMIT ?3) ORDER BY seq";
         let mut changes = query(&self.0, sql, &[&item, &user, &count.clamp(1, MOST)])?;
         changes.iter_mut().try_for_each(with_fields)?;
         Ok(json!({ "changes": changes }))
     }
 
-    /// `{changes, next}`, oldest first. Those of a task are also those of its steps.
+    /// `{changes, next}`, oldest first. Those of an issue are also those of its tasks.
     pub fn changes(&self, item: Option<&str>, user: Option<&str>, since: i64) -> Result<Value> {
         let sql = "SELECT seq, at, user, run, for_user, item, verb, reason, fields FROM change
             WHERE fields <> '[]' AND seq > ?3 AND (?2 IS NULL OR user = ?2)
-            AND (?1 IS NULL OR instr(items, ' ' || ?1 || ' ') > 0 OR instr(items, ' ' || ?1 || '.') > 0) ORDER BY seq LIMIT ?4";
+            AND (?1 IS NULL OR instr(items, ' ' || ?1 || ' ') > 0 OR instr(items, ' ' || ?1 || '-') > 0 OR instr(items, ' ' || ?1 || '.') > 0) ORDER BY seq LIMIT ?4";
         let mut changes = query(&self.0, sql, &[&item, &user, &since, &(MOST + 1)])?;
         let next = cut(&mut changes, "seq");
         changes.iter_mut().try_for_each(with_fields)?;
         Ok(json!({ "changes": changes, "next": next }))
     }
 
-    /// The users with what each has to do: `state` is `free`, `working`, `waiting` (its step is reviewed) or `retired`.
+    /// The users with what each has to do: `state` is `free`, `working`, `waiting` (its task is reviewed) or `retired`.
     /// `seen`: the last calls of the runs; `agents`: what the disk tells of the agents.
     pub fn team(
         &self,
@@ -373,11 +373,11 @@ impl Reader {
         agents: &Agents,
         now: i64,
     ) -> Result<Value> {
-        let sql = "SELECT u.id, u.kind, u.name, u.role, u.active, u.created, u.retired, u.retire_reason, a.step, a.duty, a.since, i.state AS step_state,
+        let sql = "SELECT u.id, u.kind, u.name, u.role, u.active, u.created, u.retired, u.retire_reason, a.task, a.duty, a.since, i.state AS task_state,
                 r.id AS run, r.agent_id, r.started AS run_started, CASE WHEN r.id IS NULL THEN 0 ELSE coalesce((SELECT max(at) FROM change WHERE run = r.id), 0) END AS changed,
-                CASE WHEN a.step IS NULL THEN NULL ELSE (SELECT max(at) FROM change WHERE instr(items, ' ' || a.step || ' ') > 0) END AS step_changed,
+                CASE WHEN a.task IS NULL THEN NULL ELSE (SELECT max(at) FROM change WHERE instr(items, ' ' || a.task || ' ') > 0) END AS task_changed,
                 (SELECT max(until) FROM assignment WHERE user = u.id) AS free_since
-            FROM user u LEFT JOIN assignment a ON a.user = u.id AND a.until IS NULL LEFT JOIN item i ON i.id = a.step
+            FROM user u LEFT JOIN assignment a ON a.user = u.id AND a.until IS NULL LEFT JOIN item i ON i.id = a.task
             LEFT JOIN run r ON r.user = u.id AND r.ended IS NULL
             WHERE ?1 IS NULL OR u.role = ?1 ORDER BY u.created, u.rowid, a.number";
         let mut users = query(&self.0, sql, &[&role])?;
@@ -391,10 +391,10 @@ impl Reader {
                 .copied()
                 .unwrap_or(0)
                 .max(number(user, "changed"));
-            let (step_state, duty) = (text(user, "step_state"), text(user, "duty"));
+            let (task_state, duty) = (text(user, "task_state"), text(user, "duty"));
             let state = match (
                 user["active"] == json!(1),
-                step_state.as_str(),
+                task_state.as_str(),
                 duty.as_str(),
             ) {
                 (false, ..) => "retired",
@@ -409,10 +409,10 @@ impl Reader {
                 None
             };
             let since = number(user, "since")
-                .max(number(user, "step_changed"))
+                .max(number(user, "task_changed"))
                 .max(number(user, "run_started"));
             let sign = if state == "working" {
-                sign(&step_state, &duty, linked, agent, since, heard, now)
+                sign(&task_state, &duty, linked, agent, since, heard, now)
             } else {
                 None
             };
@@ -428,7 +428,7 @@ impl Reader {
             user.insert("sign".into(), json!(sign.map(|s| s.name())));
             user.insert("last_activity".into(), json!((last > 0).then_some(last)));
             user.insert("agent_finished".into(), json!(agent.map(|a| a.finished)));
-            for name in ["changed", "step_changed", "run_started"] {
+            for name in ["changed", "task_changed", "run_started"] {
                 user.remove(name);
             }
         }
@@ -437,7 +437,7 @@ impl Reader {
 
     /// The open run of a user, whose agent can be asked to go on.
     pub fn open_run(&self, user: &str) -> Result<Value> {
-        let sql = "SELECT r.id AS run, r.user, r.agent_id, r.started, a.step FROM run r LEFT JOIN assignment a ON a.user = r.user AND a.until IS NULL WHERE r.user = ?1 AND r.ended IS NULL";
+        let sql = "SELECT r.id AS run, r.user, r.agent_id, r.started, a.task FROM run r LEFT JOIN assignment a ON a.user = r.user AND a.until IS NULL WHERE r.user = ?1 AND r.ended IS NULL";
         let run = query(&self.0, sql, &[&user])?.into_iter().next();
         run.map(Value::Object).ok_or_else(|| {
             Refusal::new(

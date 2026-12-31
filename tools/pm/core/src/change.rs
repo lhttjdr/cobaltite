@@ -4,6 +4,7 @@
 //! `workflow.toml` says which transitions there are and what each needs. What follows from one (who is free again, which later
 //! tasks begin anew, what becomes of a delivery) is the matter of `work.rs`, as when an agent does it.
 
+use crate::board::OF_DELIVERY;
 use crate::permissions::Roles;
 use crate::requests::{Done, entry, of_item, the_item};
 use crate::rows::{Fields, Outside, Tx, field_versions, fields, query};
@@ -28,8 +29,8 @@ pub(crate) fn is_of_the_files(tx: &Tx<'_>, who: &Actor, request: &Request) -> Re
         | Request::EndSprint { .. } => true,
         Request::SetGoal { .. }
         | Request::SetReached { .. }
-        | Request::ChooseTask { .. }
-        | Request::UnchooseTask { .. }
+        | Request::ChooseIssue { .. }
+        | Request::UnchooseIssue { .. }
         | Request::Comment { .. } => who.user == HUMAN,
         _ => false,
     };
@@ -57,9 +58,20 @@ pub(crate) fn is_as_read(tx: &Tx<'_>, id: &str, field: &str, read: Option<i64>) 
     }
     let sql = "SELECT u.name, strftime('%H:%M', c.at, 'unixepoch', 'localtime') AS at FROM change c JOIN user u ON u.id = c.user WHERE c.seq = ?1";
     let by = tx.query(sql, &[&last(1)])?.pop().unwrap_or_default();
-    let what = if field == "goal" { "目标" } else { "状态" };
-    let of_sprint = tx.row("sprint", json!({ "item": id }))?;
-    let now = of_sprint.and_then(|s| s.get(field).cloned());
+    let what = match field {
+        "goal" => "目标",
+        "sprint" => "Sprint",
+        _ => "状态",
+    };
+    let now = if field == "sprint" {
+        let sql = "SELECT t.sprint FROM sprint_issue t JOIN item i ON i.id = t.sprint
+            WHERE t.issue = ?1 AND t.outcome IS NULL AND i.state IN ('active', 'planned') ORDER BY i.state LIMIT 1";
+        let row = tx.query(sql, &[&id])?.pop();
+        Some(row.map_or(Value::Null, |r| r["sprint"].clone()))
+    } else {
+        let row = tx.row("sprint", json!({ "item": id }))?;
+        row.and_then(|s| s.get(field).cloned())
+    };
     let mut current = fields(json!({ "version": have }));
     current.insert(field.into(), now.unwrap_or_else(|| item[field].clone()));
     Err(Refusal {
@@ -75,10 +87,14 @@ pub(crate) fn is_as_read(tx: &Tx<'_>, id: &str, field: &str, read: Option<i64>) 
     })
 }
 
+const PUSH: &str = "push";
+
 // A task and its workflow
 
 /// A task with all that its transitions ask for.
 struct Desk {
+    /// Its number on the board, for the messages.
+    shown: String,
     place: Place,
     flows: Workflows,
     /// The state by the workflow.
@@ -106,30 +122,151 @@ fn shown<'w>(flow: &'w Workflow, row: &str) -> &'w str {
     }
 }
 
-fn place_of(tx: &Tx<'_>, task: &str) -> Result<Place> {
-    let row = tx.row("item", json!({ "id": task }))?;
-    if row.is_none_or(|r| r["kind"] != json!("step")) {
-        return refuse(Code::NotFound, format!("没有任务 {task}。"));
+/// The row of a task. The board gives the tasks of a delivery the numbers of their kinds; there are rows for some of them only.
+fn row_of(tx: &Tx<'_>, task: &str) -> Result<Option<String>> {
+    let found = |sql: &str, key: &str, of: &str| -> Result<Option<String>> {
+        let row = tx.query(sql, &[&of, &key])?.pop();
+        Ok(row.map(|r| text(&r, "id").to_owned()))
+    };
+    match crate::names::parts_of(task).filter(|_| task.starts_with('B')) {
+        None => found(
+            "SELECT id FROM item WHERE id = ?1 AND kind = ?2",
+            "task",
+            task,
+        ),
+        Some((of, n)) => {
+            let key = n
+                .checked_sub(1)
+                .and_then(|n| OF_DELIVERY.get(n))
+                .map_or("", |k| k.0);
+            let sql = "SELECT i.id FROM item i JOIN task t ON t.item = i.id WHERE i.parent = ?1 AND t.key = ?2";
+            found(sql, key, of)
+        }
     }
-    Place::of(tx, task)
+}
+
+fn place_of(tx: &Tx<'_>, task: &str) -> Result<Place> {
+    match row_of(tx, task)? {
+        Some(row) => Place::of(tx, &row),
+        None => refuse(Code::NotFound, format!("没有任务 {task}。")),
+    }
+}
+
+/// The delivery whose 推送 this is, while that task has no row of its own.
+fn push_of<'t>(tx: &Tx<'_>, task: &'t str) -> Result<Option<&'t str>> {
+    let is_push = |p: &(&str, usize)| {
+        let kind = p.1.checked_sub(1).and_then(|n| OF_DELIVERY.get(n));
+        task.starts_with('B') && kind.is_some_and(|k| k.0 == PUSH)
+    };
+    let Some((of, _)) = crate::names::parts_of(task).filter(is_push) else {
+        return Ok(None);
+    };
+    let there = tx.row("item", json!({ "id": of }))?.is_some();
+    Ok((there && row_of(tx, task)?.is_none()).then_some(of))
+}
+
+/// What keeps a delivery from its push.
+fn stops_push(tx: &Tx<'_>, of: &str) -> Result<Option<(Need, Refusal)>> {
+    let place = Place::of_owner(tx, of)?;
+    if let Some(flag) = open_flags(tx.connection())?.get(of) {
+        let why = flag.reason.as_deref().unwrap_or_default();
+        let words = format!("{of} 受阻（{why}），不能推送。");
+        return Ok(Some((Need::Free, Refusal::new(Code::Flagged, words))));
+    }
+    let is_open = |t: &&Fields| !matches!(text(t, "state"), "done" | "skipped" | "unrecorded");
+    let open: Vec<_> = place.tasks.iter().filter(is_open).collect();
+    if !open.is_empty() {
+        let open: Vec<_> = open.iter().map(|t| text(t, "title")).collect();
+        let words = format!("{of} 还不能推送：{}还没有完成。", open.join("、"));
+        let refusal = Refusal::new(Code::DeliveryUnfinished, words);
+        return Ok(Some((Need::BeforeDone, refusal)));
+    }
+    Ok(delivery::all_through(tx, of).err().map(|r| {
+        let words = format!("{of} 还不能推送：包含的事项还没有完成。");
+        (
+            Need::CarriedDone,
+            Refusal {
+                message: words,
+                ..r
+            },
+        )
+    }))
+}
+
+/// 推送 of a delivery: with its commit, or with the tip of `main`.
+fn push(tx: &mut Tx<'_>, roles: &Roles, user: &Fields, of: &str, by: &Move) -> Result<Done> {
+    let flows = Workflows::of(tx.connection())?;
+    let place = Place::of_owner(tx, of)?;
+    if text(&place.issue, "state") != "open" {
+        return refuse(Code::BadTransition, format!("{of} 已经推送或已经放弃。"));
+    }
+    let way = flows
+        .for_kind(PUSH)
+        .transitions
+        .iter()
+        .find(|t| t.id == by.transition);
+    let to = |c: Category| way.is_some_and(|t| flows.state(&t.to).is_some_and(|s| s.category == c));
+    let Some(way) = way.filter(|_| to(Category::Done) || to(Category::Out)) else {
+        return Err(bad(format!("{of} 的推送不能“{}”。", by.transition)));
+    };
+    let role = text(user, "role");
+    if user["kind"] != json!("human") && !way.roles.contains(role) {
+        return refuse(
+            Code::NotAllowed,
+            format!("{role} 不能对 {of} 的推送做“{}”。", way.label),
+        );
+    }
+    if to(Category::Out) {
+        // Without its push a delivery is given up.
+        let why = by.why.as_deref().unwrap_or_default().trim();
+        if why.is_empty() {
+            return refuse(Code::ReasonMissing, format!("“{}”要写原因。", way.label));
+        }
+        return delivery::give_up(tx, roles, of, why);
+    }
+    if let Some((_, refusal)) = stops_push(tx, of)? {
+        return Err(refusal);
+    }
+    let given = by
+        .commit
+        .as_deref()
+        .map(str::trim)
+        .filter(|c| !c.is_empty());
+    let commit = match given.map(str::to_owned).or_else(|| tx.tip_of_main()) {
+        Some(commit) => commit,
+        None => {
+            return refuse(
+                Code::SummaryMissing,
+                "读不到 main 的最新提交：请写上推送的提交号。".into(),
+            );
+        }
+    };
+    let mut done = delivery::push(tx, of, &commit, &place.template.confirm)?;
+    done.reason = Some(commit.clone());
+    done.more.insert("commit".into(), json!(commit));
+    done.more.insert("transition".into(), json!(way.id));
+    done.more.insert("label".into(), json!(way.label));
+    done.more.insert("state".into(), json!(way.to));
+    Ok(done)
 }
 
 impl Desk {
     fn of(tx: &Tx<'_>, user: &Fields, task: &str) -> Result<Desk> {
-        let place = place_of(tx, task)?;
+        let (number, place) = (task.to_owned(), place_of(tx, task)?);
+        let task = text(&place.tasks[place.at], "id");
         let flows = Workflows::of(tx.connection())?;
         let state = shown(flows.for_kind(place.key()), place.state()).to_owned();
         let me = text(user, "id");
         let human = user["kind"] == json!("human");
         let duty = |at: &Fields| -> Result<bool> {
             let sql =
-                "SELECT 1 AS x FROM assignment WHERE user = ?1 AND step = ?2 AND until IS NULL";
+                "SELECT 1 AS x FROM assignment WHERE user = ?1 AND task = ?2 AND until IS NULL";
             Ok(!tx.query(sql, &[&me, &text(at, "id")])?.is_empty())
         };
         // The human is bound to no task, and so has none which comes later.
         let mut later = human;
-        for step in &place.steps[place.at + 1..] {
-            later |= duty(step)?;
+        for after in &place.tasks[place.at + 1..] {
+            later |= duty(after)?;
         }
         let author = work::open_assignment(tx, task, Duty::Author)?;
         let ended = match &author {
@@ -138,17 +275,19 @@ impl Desk {
         };
         let parts = "SELECT id, state FROM item WHERE parent = ?1";
         let parts = tx.query(parts, &[&task])?;
+        let worked = work::had_duty(tx, task, Duty::Author, me)?;
         let over = |p: &Fields| OVER.contains(&text(p, "state"));
         Ok(Desk {
             flags: flags_at(tx.connection(), &place)?,
             role: if human { HUMAN } else { text(user, "role") }.to_owned(),
-            own: duty(&place.steps[place.at])?,
-            worked: work::had_duty(tx, task, Duty::Author, me)?,
+            own: duty(&place.tasks[place.at])?,
+            worked,
+            shown: number,
             later,
             ended,
             parts_open: !parts.iter().all(over),
             carried_open: place.is("delivery")
-                && delivery::all_through(tx, place.task_id()).is_err(),
+                && delivery::all_through(tx, place.issue_id()).is_err(),
             place,
             flows,
             state,
@@ -190,13 +329,14 @@ impl Desk {
             .map_or(Category::Todo, |s| s.category)
     }
 
-    fn id(&self) -> &str {
-        text(&self.place.steps[self.place.at], "id")
+    /// The id of its row.
+    fn row(&self) -> &str {
+        text(&self.place.tasks[self.place.at], "id")
     }
 
     /// The transition which is asked for, when the user may do it now.
     fn judge(&self, tx: &Tx<'_>, by: &Move) -> Result<Transition> {
-        let (id, state) = (self.id(), self.label(&self.state));
+        let (id, state) = (&self.shown, self.label(&self.state));
         let flow = self.flow();
         let from_here = |t: &&Transition| t.from.contains(&self.state);
         let Some(found) = flow
@@ -256,7 +396,7 @@ impl Desk {
             Need::Free => {
                 let flags = open_flags(tx.connection())?;
                 let of = |item: &str| flags.get(item).map(|f| (item.to_owned(), f.clone()));
-                let flag = of(self.id()).or_else(|| of(self.place.task_id()));
+                let flag = of(self.row()).or_else(|| of(self.place.issue_id()));
                 let words = flag
                     .map(|(item, f)| format!("{item} 受阻（{}）", f.reason.unwrap_or_default()));
                 (Code::Flagged, words.unwrap_or_else(|| "受阻".into()))
@@ -268,7 +408,7 @@ impl Desk {
                     let state = self.label(shown(flow, text(s, "state")));
                     format!("前面的 {} {} 是“{state}”", text(s, "id"), text(s, "title"))
                 });
-                (Code::StepOrder, words.unwrap_or_default())
+                (Code::TaskOrder, words.unwrap_or_default())
             }
             Need::PartsDone => (Code::OpenParts, "从它拆分出的事项还没有完成".into()),
             Need::CarriedDone => (Code::DeliveryUnfinished, "包含的事项还没有完成".into()),
@@ -288,6 +428,11 @@ pub(crate) fn stops(
     let Some(user) = tx.row("user", json!({ "id": HUMAN }))? else {
         return Ok(HashMap::new());
     };
+    if let Some(of) = push_of(&tx, task)? {
+        let need = stops_push(&tx, of)?.map(|n| n.0);
+        let way = need.map(|n| (PUSH.to_owned(), n));
+        return Ok(way.into_iter().collect());
+    }
     let desk = Desk::of(&tx, &user, task)?;
     let first = |t: &Transition| Some((t.id.clone(), *desk.missing(t).first()?));
     Ok(desk.flow().transitions.iter().filter_map(first).collect())
@@ -295,6 +440,9 @@ pub(crate) fn stops(
 
 /// Does this transition need the checks of the type? They run before the change.
 pub(crate) fn needs_checks(tx: &Tx<'_>, task: &str, by: &Move) -> Result<bool> {
+    if push_of(tx, task)?.is_some() {
+        return Ok(false); // the push looks at itself
+    }
     let place = place_of(tx, task)?;
     let flows = Workflows::of(tx.connection())?;
     let mut all = flows.for_kind(place.key()).transitions.iter();
@@ -310,14 +458,20 @@ pub(crate) fn shift(
     task: &str,
     by: &Move,
 ) -> Result<Done> {
-    is_as_read(tx, task, "state", by.version)?;
+    if let Some(of) = push_of(tx, task)? {
+        is_as_read(tx, of, "state", by.version)?;
+        return push(tx, roles, user, of, by);
+    }
     let desk = Desk::of(tx, user, task)?;
+    let number = task;
+    let task = desk.row();
+    is_as_read(tx, task, "state", by.version)?;
     let way = desk.judge(tx, by)?;
     let place = &desk.place;
-    if place.is("task") && place.task["state"] == json!("dropped") {
+    if place.is("issue") && place.issue["state"] == json!("dropped") {
         return refuse(
             Code::BadTransition,
-            format!("{} 是“不做”，先恢复事项。", place.task_id()),
+            format!("{} 是“不做”，先恢复事项。", place.issue_id()),
         );
     }
     let why = by.why.as_deref().unwrap_or_default().trim();
@@ -327,7 +481,7 @@ pub(crate) fn shift(
         (C::Todo, to @ (C::Doing | C::Review)) => begin(tx, roles, user, who, &desk, by, to)?,
         (C::Doing, to @ (C::Review | C::Done)) => hand_over(tx, roles, &desk, who, what, to)?,
         (C::Review, C::Done) => {
-            work::add_review(tx, &place.steps[place.at], who, "pass", what, None)?;
+            work::add_review(tx, &place.tasks[place.at], who, "pass", what, None)?;
             work::release_all(tx, roles, task, "passed")?;
             tx.set_item(task, json!({ "state": "done" }))?;
             of_item(task, None)
@@ -358,16 +512,6 @@ pub(crate) fn shift(
             tx.set_item(task, json!({ "state": "todo", "skipped_reason": null }))?;
             of_item(task, None)
         }
-        (C::Todo, C::Done) if place.is("delivery") => {
-            // The commit is known to whoever pushed: nothing is made up here.
-            if what.is_empty() {
-                return refuse(
-                    Code::SummaryMissing,
-                    "推送要写提交号：pm delivery push … --commit。".into(),
-                );
-            }
-            delivery::push(tx, place.task_id(), what, &place.template.confirm)?
-        }
         _ => {
             return Err(bad(format!(
                 "“{}”从“{}”到“{}”，服务还不会做这种流转。",
@@ -377,7 +521,7 @@ pub(crate) fn shift(
             )));
         }
     };
-    done.id = task.into();
+    done.id = number.into();
     done.item = Some(task.into());
     done.reason = [why, what]
         .into_iter()
@@ -400,7 +544,7 @@ fn begin(
     by: &Move,
     to: Category,
 ) -> Result<Done> {
-    let (place, task) = (&desk.place, desk.id());
+    let (place, task) = (&desk.place, desk.row());
     let duty = if to == Category::Review {
         Duty::Reviewer
     } else {
@@ -418,7 +562,7 @@ fn begin(
     match (taken, named) {
         (Some(has), Some(new)) if has != new => {
             return refuse(
-                Code::StepTaken,
+                Code::TaskTaken,
                 format!("{task} 已经交给 {}，先退回待办。", name_of(tx, has)?),
             );
         }
@@ -428,13 +572,13 @@ fn begin(
             let found = work::named(tx, place, duty, new, None);
             let found = found.map_err(|r| in_chinese(tx, roles, desk, duty, new, r))?;
             let number = tx.next_number("assignment")?;
-            tx.insert("assignment", json!({ "number": number, "user": found["id"], "step": task, "duty": duty.name(), "since": tx.now }))?;
+            tx.insert("assignment", json!({ "number": number, "user": found["id"], "task": task, "duty": duty.name(), "since": tx.now }))?;
         }
     }
-    if place.is("task") && place.task["state"] == json!("todo") {
-        let started = place.task["started"].as_i64().unwrap_or(tx.now);
+    if place.is("issue") && place.issue["state"] == json!("todo") {
+        let started = place.issue["started"].as_i64().unwrap_or(tx.now);
         tx.set_item(
-            place.task_id(),
+            place.issue_id(),
             json!({ "state": "doing", "started": started }),
         )?;
     }
@@ -455,7 +599,7 @@ fn begin(
 
 /// The issue waits for another one, which is not done.
 fn waits_for_nothing(tx: &Tx<'_>, place: &Place) -> Result<()> {
-    let id = place.task_id();
+    let id = place.issue_id();
     if crate::permissions::waived(tx, id, Code::DependsOpen)? {
         return Ok(());
     }
@@ -484,14 +628,14 @@ fn hand_over(
     what: &str,
     to: Category,
 ) -> Result<Done> {
-    let (place, task) = (&desk.place, desk.id());
+    let (place, task) = (&desk.place, desk.row());
     let author = work::open_assignment(tx, task, Duty::Author)?;
     let author = author.as_ref().map(|a| text(a, "user").to_owned());
     let definition = place.definition(place.at)?;
-    if definition.needs_tasks_passed && desk.carried_open {
+    if definition.needs_issues_passed && desk.carried_open {
         return refuse(
             Code::NotThrough,
-            format!("{} 包含的事项还没有完成。", place.task_id()),
+            format!("{} 包含的事项还没有完成。", place.issue_id()),
         );
     }
     if place.is("delivery") {
@@ -506,7 +650,7 @@ fn hand_over(
                 ),
             );
         }
-        delivery::confirm(tx, place.task_id(), &definition.confirm, &given)?;
+        delivery::confirm(tx, place.issue_id(), &definition.confirm, &given)?;
     }
     if let Some(author) = &author {
         work::end_session(tx, author, *author != who.user)?;
@@ -519,10 +663,10 @@ fn hand_over(
     // Without an author it is not known who did the work: the one who moves the card did not say that it was he.
     tx.set_item(task, json!({ "state": state, "submitted_by": author }))?;
     work::open_after(tx, roles, place, place.at)?;
-    delivery::task_changed(tx, roles, place)?;
+    delivery::issue_changed(tx, roles, place)?;
     entry(tx, who, task, "log", &format!("Submitted: {what}"))?;
     if to == Category::Done {
-        work::release_all(tx, roles, task, "the step is done")?;
+        work::release_all(tx, roles, task, "the task is done")?;
     }
     Ok(Done {
         for_user: author.filter(|a| *a != who.user),
@@ -545,7 +689,7 @@ fn in_chinese(
     refusal: Refusal,
 ) -> Refusal {
     let name = name_of(tx, user).unwrap_or_else(|_| user.to_owned());
-    let kind = text(&desk.place.steps[desk.place.at], "title");
+    let kind = text(&desk.place.tasks[desk.place.at], "title");
     let words = match refusal.error {
         Code::NotFound | Code::BadRequest => format!("没有成员 {user}。"),
         Code::UserRetired => format!("{name} 已经离队。"),
@@ -596,12 +740,12 @@ pub(crate) fn open_flags(connection: &Connection) -> Result<HashMap<String, Flag
 
 /// The ids of the flags at a task and at its issue.
 fn flags_at(connection: &Connection, place: &Place) -> Result<Vec<String>> {
-    let task = text(&place.steps[place.at], "id");
+    let task = text(&place.tasks[place.at], "id");
     let sql = "SELECT flag FROM flag WHERE until IS NULL AND item IN (?1, ?2)";
-    let rows = query(connection, sql, &[&task, &place.task_id()])?;
+    let rows = query(connection, sql, &[&task, &place.issue_id()])?;
     let mut found: Vec<_> = rows.iter().map(|r| text(r, "flag").to_owned()).collect();
     // As the ledger said it: a state of the issue, not a flag yet.
-    if text(&place.task, "state") == "blocked" || place.state() == "blocked" {
+    if text(&place.issue, "state") == "blocked" || place.state() == "blocked" {
         found.push("blocked".into());
     }
     Ok(found)
@@ -641,7 +785,7 @@ fn may_flag(
             format!("{role} 不能标记或取消“{}”。", flag.label),
         );
     }
-    let own = "SELECT 1 AS x FROM assignment a JOIN item i ON i.id = a.step WHERE a.user = ?1 AND a.until IS NULL AND (a.step = ?2 OR i.parent = ?2)";
+    let own = "SELECT 1 AS x FROM assignment a JOIN item i ON i.id = a.task WHERE a.user = ?1 AND a.until IS NULL AND (a.task = ?2 OR i.parent = ?2)";
     if !roles.many(role) && tx.query(own, &[&text(user, "id"), &item])?.is_empty() {
         return Err(crate::permissions::not_assigned(
             tx,
@@ -662,7 +806,7 @@ fn the_flag(tx: &Tx<'_>) -> Result<crate::workflow::Flag> {
 
 fn issue_or_task(tx: &Tx<'_>, id: &str) -> Result<Fields> {
     match tx.row("item", json!({ "id": id }))? {
-        Some(item) if matches!(text(&item, "kind"), "task" | "step" | "delivery") => Ok(item),
+        Some(item) if matches!(text(&item, "kind"), "issue" | "task" | "delivery") => Ok(item),
         _ => refuse(Code::NotFound, format!("没有事项或任务 {id}。")),
     }
 }
@@ -671,9 +815,7 @@ fn issue_or_task(tx: &Tx<'_>, id: &str) -> Result<Fields> {
 fn waits_on(tx: &Tx<'_>, item: &str, words: &str) -> Result<(&'static str, Value)> {
     let is_id = words.starts_with(['T', 'B'])
         && words.len() > 3
-        && words[1..]
-            .bytes()
-            .all(|b| b.is_ascii_digit() || b"-.".contains(&b));
+        && words[1..].bytes().all(|b| b.is_ascii_digit() || b == b'-');
     if is_id {
         if words == item {
             return Err(bad(format!("{item} 不能等自己。")));
@@ -766,8 +908,8 @@ pub(crate) fn take_flag(
     let mut there = end_flag(tx, item, &flag.id, why.unwrap_or_default())?;
     // As the ledger said it: a state.
     if text(&at, "state") == "blocked" {
-        if text(&at, "kind") == "task" {
-            work::set_state(tx, roles, who, item, pm_api::TaskState::Doing, why, None)?;
+        if text(&at, "kind") == "issue" {
+            work::set_state(tx, roles, who, item, pm_api::IssueState::Doing, why, None)?;
         } else {
             tx.set_item(item, json!({ "state": "doing" }))?;
         }
@@ -809,8 +951,8 @@ pub(crate) fn choose(
     issue: &str,
     why: Option<&str>,
 ) -> Result<Done> {
-    let others = "SELECT t.sprint FROM sprint_task t JOIN item i ON i.id = t.sprint
-        WHERE t.task = ?1 AND t.sprint <> ?2 AND t.outcome IS NULL AND i.state IN ('active', 'planned')";
+    let others = "SELECT t.sprint FROM sprint_issue t JOIN item i ON i.id = t.sprint
+        WHERE t.issue = ?1 AND t.sprint <> ?2 AND t.outcome IS NULL AND i.state IN ('active', 'planned')";
     let others = if who.user == HUMAN {
         tx.query(others, &[&issue, &day])?
     } else {
@@ -820,11 +962,16 @@ pub(crate) fn choose(
         unchoose(tx, who, text(&other, "sprint"), issue, why)?;
     }
     let there =
-        "SELECT 1 AS x FROM sprint_task WHERE sprint = ?1 AND task = ?2 AND outcome IS NULL";
+        "SELECT 1 AS x FROM sprint_issue WHERE sprint = ?1 AND issue = ?2 AND outcome IS NULL";
     if tx.query(there, &[&day, &issue])?.is_empty() {
         reason_for(tx, who, day, why)?;
     }
-    sprint::choose(tx, who, day, issue, why)
+    let new = tx.query(there, &[&day, &issue])?.is_empty();
+    let done = sprint::choose(tx, who, day, issue, why)?;
+    if new {
+        tx.count(issue, "sprint")?;
+    }
+    Ok(done)
 }
 
 pub(crate) fn unchoose(
@@ -835,20 +982,31 @@ pub(crate) fn unchoose(
     why: Option<&str>,
 ) -> Result<Done> {
     let there =
-        "SELECT 1 AS x FROM sprint_task WHERE sprint = ?1 AND task = ?2 AND outcome IS NULL";
+        "SELECT 1 AS x FROM sprint_issue WHERE sprint = ?1 AND issue = ?2 AND outcome IS NULL";
     if !tx.query(there, &[&day, &issue])?.is_empty() {
         reason_for(tx, who, day, why)?;
     }
-    sprint::unchoose(tx, day, issue, why)
+    let done = sprint::unchoose(tx, day, issue, why)?;
+    // A plan stands in no field of the issue; whoever read it before must see that it was moved.
+    tx.count(issue, "sprint")?;
+    Ok(done)
 }
 
 // What the screens show of it
 
 /// Who has a task now, by task and duty: user, role and agent.
 pub(crate) fn assigned(connection: &Connection) -> Result<HashMap<(String, String), Fields>> {
-    let sql = "SELECT a.step AS of, a.duty, u.name, u.role, r.agent_id FROM assignment a JOIN user u ON u.id = a.user
-        LEFT JOIN run r ON r.user = u.id AND r.ended IS NULL WHERE a.until IS NULL";
-    let one = |r: Fields| ((text(&r, "of").to_owned(), text(&r, "duty").to_owned()), r);
+    // By the number on the board.
+    let shown = |r: &Fields| {
+        let n = OF_DELIVERY.iter().position(|k| k.0 == text(r, "key"));
+        match n.filter(|_| text(r, "of").starts_with('B')) {
+            Some(n) => crate::names::task_id(text(r, "parent"), n + 1),
+            None => text(r, "of").to_owned(),
+        }
+    };
+    let sql = "SELECT a.task AS of, t.key, i.parent, a.duty, u.name, u.role, r.agent_id FROM assignment a JOIN user u ON u.id = a.user
+        JOIN task t ON t.item = a.task JOIN item i ON i.id = a.task LEFT JOIN run r ON r.user = u.id AND r.ended IS NULL WHERE a.until IS NULL";
+    let one = |r: Fields| ((shown(&r), text(&r, "duty").to_owned()), r);
     Ok(query(connection, sql, &[])?.into_iter().map(one).collect())
 }
 
@@ -866,8 +1024,10 @@ pub(crate) fn events(
         let needs = [Need::Summary, Need::OtherUser, Need::Later];
         way.is_some_and(|t| t.needs.iter().any(|n| needs.contains(n)))
     };
+    let outside = Outside::default();
+    let row = row_of(&Tx::look(connection, &outside, 0)?, task)?;
     let mut found = Vec::new();
-    for row in query(connection, sql, &[&task])? {
+    for row in query(connection, sql, &[&row])? {
         let answer: Value = serde_json::from_str(text(&row, "answer")).unwrap_or_default();
         if recorded(answer["transition"].as_str().unwrap_or_default()) {
             continue;

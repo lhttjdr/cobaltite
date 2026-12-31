@@ -10,7 +10,7 @@ use std::os::unix::fs::PermissionsExt;
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
-/// Told after each step which stays when the program is killed: the tests stop there.
+/// Told after each task which stays when the program is killed: the tests stop there.
 type At<'a> = &'a dyn Fn(&'static str);
 
 /// While this file is there the writing scripts of the ledger refuse and name `pm`. It is made first and taken away last: as
@@ -44,7 +44,7 @@ fn permit(path: &Path, writable: bool) -> Result<()> {
     fs::set_permissions(path, fs::Permissions::from_mode(new)).map_err(|e| failed(path, e))
 }
 
-/// Takes the write permission from what this service exports, or gives it back: files and folders of the tasks. The files alone
+/// Takes the write permission from what this service exports, or gives it back: files and folders of the issues. The files alone
 /// are not enough, since `sed -i` and `os.replace` put a new one in their place.
 fn guard(ledger: &Path, on: bool, at: At) -> Result<()> {
     if !on {
@@ -100,11 +100,11 @@ impl Service {
     /// Everything as it is told in 11.5, step 5. When something does not fit, the files are as before and nothing is changed.
     /// Killed on the way, `switch_back` puts it right.
     pub fn switch(&self, table: &str, next: &str) -> Result<Vec<Given>> {
-        self.switch_by_steps(table, next, &|_| {})
+        self.switch_by_tasks(table, next, &|_| {})
     }
 
     #[doc(hidden)]
-    pub fn switch_by_steps(&self, table: &str, next: &str, at: At) -> Result<Vec<Given>> {
+    pub fn switch_by_tasks(&self, table: &str, next: &str, at: At) -> Result<Vec<Given>> {
         let in_next = |commit: &str| self.is_in(next, commit);
         self.follow_the_files(false)?;
         // First only a look: most often the table is older than the files.
@@ -218,11 +218,11 @@ impl Service {
     /// and in `pm/`.
     /// Gives false when only a switch was undone which had been killed.
     pub fn switch_back(&self) -> Result<bool> {
-        self.switch_back_by_steps(&|_| {})
+        self.switch_back_by_tasks(&|_| {})
     }
 
     #[doc(hidden)]
-    pub fn switch_back_by_steps(&self, at: At) -> Result<bool> {
+    pub fn switch_back_by_tasks(&self, at: At) -> Result<bool> {
         if self.is_half_switched()? {
             self.unguard(&self.ledger(), at)?;
             self.follow_the_files(false)?;
@@ -257,6 +257,6 @@ impl Service {
 
     /// The agents get these with the first message after the switch.
     pub fn told(given: &[Given]) -> Vec<String> {
-        given.iter().map(|g| json!({ "user": g.user, "step": g.step, "duty": g.duty, "run": g.run, "token": g.token }).to_string()).collect()
+        given.iter().map(|g| json!({ "user": g.user, "task": g.task, "duty": g.duty, "run": g.run, "token": g.token }).to_string()).collect()
     }
 }

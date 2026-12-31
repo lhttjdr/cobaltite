@@ -5,9 +5,10 @@
 
 use crate::agents::{Agents, AtWork};
 use crate::facts::{Facts, Unknown, is_being_joined, told};
+use crate::names::{owner_of, parts_of};
 use crate::points;
 use crate::rows::{Fields, query};
-use crate::templates::{Finish, Step, Template};
+use crate::templates::{Finish, Kind, Template};
 use crate::wake::set_at;
 use crate::work::text;
 use crate::workflow::Workflows;
@@ -175,19 +176,6 @@ pub(crate) struct Desk<'r> {
     pub facts: Facts,
 }
 
-/// `T1268-3` for the step `T1268.3`.
-pub(crate) fn task_id(step: &str) -> String {
-    step.replacen('.', "-", 1)
-}
-
-pub(crate) fn step_id(task: &str) -> String {
-    task.replacen('-', ".", 1)
-}
-
-pub(crate) fn issue_of(step: &str) -> &str {
-    step.split('.').next().unwrap_or(step)
-}
-
 pub(crate) fn number(row: &Fields, name: &str) -> Option<i64> {
     row[name].as_i64()
 }
@@ -293,13 +281,13 @@ impl<'r> Desk<'r> {
     pub fn issues(&self, which: &str, parameters: &[&dyn ToSql]) -> Result<Vec<Whole>> {
         let sql = format!(
             "SELECT i.*, t.template, t.template_version, t.priority, t.estimate_h, t.sprint, t.finished
-            FROM item i JOIN task t ON t.item = i.id WHERE {which} ORDER BY i.id"
+            FROM item i JOIN issue t ON t.item = i.id WHERE {which} ORDER BY i.id"
         );
         let rows = self.rows(&sql, parameters)?;
         let lines = self.lines()?;
         let mut steps: HashMap<String, Vec<Fields>> = HashMap::new();
         for row in self.rows(
-            "SELECT i.id, i.state, i.parent, s.key, s.skipped_reason FROM item i JOIN step s ON s.item = i.id ORDER BY i.position",
+            "SELECT i.id, i.state, i.parent, s.key, s.skipped_reason FROM item i JOIN task s ON s.item = i.id ORDER BY i.position",
             &[],
         )? {
             let owner = text(&row, "parent").to_owned();
@@ -320,16 +308,16 @@ impl<'r> Desk<'r> {
             .collect();
         let pairs = |sql: &str| -> Result<HashMap<String, String>> {
             let rows = self.rows(sql, &[])?;
-            let pair = |r: &Fields| (text(r, "task").to_owned(), text(r, "of").to_owned());
+            let pair = |r: &Fields| (text(r, "issue").to_owned(), text(r, "of").to_owned());
             Ok(rows.iter().map(pair).collect())
         };
         // The later one counts.
         let carried = pairs(
-            "SELECT d.task, d.delivery AS of FROM delivery_task d JOIN item i ON i.id = d.delivery
+            "SELECT d.issue, d.delivery AS of FROM delivery_issue d JOIN item i ON i.id = d.delivery
             WHERE d.outcome IS NOT 'taken_out' AND i.state <> 'given_up' ORDER BY length(d.delivery), d.delivery",
         )?;
         let back = pairs(
-            "SELECT task, sprint AS of FROM sprint_task WHERE outcome = 'back' ORDER BY sprint",
+            "SELECT issue, sprint AS of FROM sprint_issue WHERE outcome = 'back' ORDER BY sprint",
         )?;
         let order: HashMap<String, (usize, Option<f64>)> = points::of(self.reader.connection())?
             .into_iter()
@@ -380,7 +368,7 @@ impl<'r> Desk<'r> {
                 });
             }
             for step in steps.remove(&id).unwrap_or_default() {
-                let definition = template.and_then(|t| t.step(text(&step, "key")));
+                let definition = template.and_then(|t| t.task(text(&step, "key")));
                 let mut task = self.task(&step, definition, own, &mut whole);
                 task.flag = flags.get(text(&step, "id")).cloned();
                 whole.tasks.push(task);
@@ -398,17 +386,17 @@ impl<'r> Desk<'r> {
 
     /// What was handed over, passed and returned, by issue.
     pub fn lines(&self) -> Result<HashMap<String, Vec<Line>>> {
-        let sql = "SELECT r.at, r.verdict AS verb, r.item AS step, r.fault_step, u.role, r.user, r.round, r.text, r.cause, r.number AS n, 1 AS later
-                FROM review r LEFT JOIN user u ON u.id = r.user WHERE r.kind = 'step'
+        let sql = "SELECT r.at, r.verdict AS verb, r.item AS task, r.fault_task, u.role, r.user, r.round, r.text, r.cause, r.number AS n, 1 AS later
+                FROM review r LEFT JOIN user u ON u.id = r.user WHERE r.kind = 'task'
             UNION ALL SELECT e.at, 'submit', e.item, NULL, u.role, e.user, NULL, e.text, NULL, e.number, 0
-                FROM entry e JOIN step s ON s.item = e.item LEFT JOIN user u ON u.id = e.user WHERE e.kind = 'log' AND e.text LIKE 'Submitted: %'
+                FROM entry e JOIN task s ON s.item = e.item LEFT JOIN user u ON u.id = e.user WHERE e.kind = 'log' AND e.text LIKE 'Submitted: %'
             ORDER BY 1, 11, 10";
         let mut found: HashMap<String, Vec<Line>> = HashMap::new();
         for row in self.rows(sql, &[])? {
-            let step = text(&row, "step").to_owned();
+            let step = text(&row, "task").to_owned();
             let by = word(&row, "user");
             found
-                .entry(issue_of(&step).to_owned())
+                .entry(owner_of(&step).to_owned())
                 .or_default()
                 .push(Line {
                     at: number(&row, "at").unwrap_or(0),
@@ -417,7 +405,7 @@ impl<'r> Desk<'r> {
                         "return" => "return",
                         _ => "submit",
                     },
-                    to: word(&row, "fault_step").filter(|f| *f != step),
+                    to: word(&row, "fault_task").filter(|f| *f != step),
                     step,
                     role: text(&row, "role").into(),
                     // `runtime-engineer@T1268`: a name of the files.
@@ -459,7 +447,7 @@ impl<'r> Desk<'r> {
     fn task(
         &self,
         step: &Fields,
-        definition: Option<&Step>,
+        definition: Option<&Kind>,
         lines: &[Line],
         whole: &mut Whole,
     ) -> TaskRow {
@@ -481,7 +469,7 @@ impl<'r> Desk<'r> {
             "skipped" => (&flow.gates.left_out, None, Source::Exception),
             "unrecorded" => {
                 whole.notices.push(Notice {
-                    item: task_id(id),
+                    item: id.to_owned(),
                     code: NoticeCode::NoPass,
                     text: format!("事项已关闭，{label}没有通过的记录"),
                 });
@@ -490,11 +478,11 @@ impl<'r> Desk<'r> {
             _ => (&flow.start, None, Source::None),
         };
         if let Some(why) = word(step, "skipped_reason") {
-            whole.left_out.insert(task_id(id), why);
+            whole.left_out.insert(id.to_owned(), why);
         }
         let handed = mine.iter().rev().find(|l| l.verb == "submit");
         TaskRow {
-            id: task_id(id),
+            id: id.to_owned(),
             kind: named(key, label),
             state: state.clone(),
             category: self.category(state),
@@ -508,8 +496,8 @@ impl<'r> Desk<'r> {
 
     /// Is this the own work of the role? Only issues of the type `software` have lines in `gates.tsv`.
     fn is_author(&self, role: &str, step: &str) -> bool {
-        let n = step.split_once('.').and_then(|s| s.1.parse::<usize>().ok());
-        n.and_then(|n| self.newest("software")?.step.get(n.checked_sub(1)?))
+        let n = parts_of(step).map(|p| p.1);
+        n.and_then(|n| self.newest("software")?.task.get(n.checked_sub(1)?))
             .is_some_and(|s| s.author.iter().any(|a| a == role))
     }
 
@@ -563,7 +551,7 @@ impl<'r> Desk<'r> {
             let is_its_own = |t: &TaskRow| {
                 is_open(t)
                     && template
-                        .step(&t.kind.id)
+                        .task(&t.kind.id)
                         .is_some_and(|s| s.author.contains(&agent.role))
             };
             let Some(at) = whole.tasks.iter().position(is_its_own) else {
@@ -605,7 +593,7 @@ impl<'r> Desk<'r> {
         } else {
             "author"
         };
-        let row = self.assigned.get(&(step_id(&task.id), duty.to_owned()))?;
+        let row = self.assigned.get(&(task.id.clone(), duty.to_owned()))?;
         let agent = word(row, "agent_id");
         let at_work = self
             .working
@@ -624,7 +612,7 @@ impl<'r> Desk<'r> {
     /// Who is at the tasks in work now.
     fn holders(&self, whole: &mut Whole, template: &Template) {
         for task in &mut whole.tasks {
-            let Some(step) = template.step(&task.kind.id) else {
+            let Some(step) = template.task(&task.kind.id) else {
                 continue;
             };
             let roles = match task.category {
@@ -741,7 +729,7 @@ impl<'r> Desk<'r> {
                 continue;
             }
             let known = Unknown {
-                steps: self.rows("SELECT i.id, i.state, s.key, s.skipped_reason FROM item i JOIN step s ON s.item = i.id WHERE i.parent = ?1", &[&id])?,
+                steps: self.rows("SELECT i.id, i.state, s.key, s.skipped_reason FROM item i JOIN task s ON s.item = i.id WHERE i.parent = ?1", &[&id])?,
                 lines: lines.get(id).cloned().unwrap_or_default(),
             };
             found.push(self.delivery(id, state, pushed, &known));

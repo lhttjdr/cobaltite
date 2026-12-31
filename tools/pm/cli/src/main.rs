@@ -6,7 +6,7 @@ mod args;
 mod client;
 mod show;
 
-use args::{Cli, Command, Delivery, Ground, Machine, Run, Sprint, Step, Template, User};
+use args::{Cli, Command, Delivery, Ground, Machine, Run, Sprint, Task, Template, User};
 use clap::Parser;
 use client::{Client, Failed, part};
 use serde_json::{Map, Value, json};
@@ -233,53 +233,58 @@ impl Pm {
         )
     }
 
-    /// `T1213.3` for `T1213.3`, `T1213.code` and `T1213 code`.
-    fn step(&self, words: &[String]) -> Done<String> {
-        let (task, key) = match words {
-            [one] => match one.split_once(['.', ' ']) {
-                Some((task, key)) => (task, key),
+    /// `T1213-3` for `T1213-3`, `T1213.code` and `T1213 code`.
+    fn task(&self, words: &[String]) -> Done<String> {
+        let (issue, key) = match words {
+            [one] => match one.rsplit_once(['-', '.', ' ']) {
+                Some((issue, key)) => (issue, key),
                 None => {
                     return Err(End::Wrong(format!(
-                        "Which step of {one}? {one}.1, or {one} code."
+                        "Which task of {one}? {one}-1, or {one} code."
                     )));
                 }
             },
-            [task, key] => (task.as_str(), key.as_str()),
-            _ => return Err(End::Wrong("Name one step.".into())),
+            [issue, key] => (issue.as_str(), key.as_str()),
+            _ => return Err(End::Wrong("Name one task.".into())),
         };
         if key.bytes().all(|b| b.is_ascii_digit()) {
-            return Ok(format!("{}.{key}", part(task)));
+            let dot = issue.starts_with(|c: char| c.is_ascii_digit());
+            return Ok(format!(
+                "{}{}{key}",
+                part(issue),
+                if dot { '.' } else { '-' }
+            ));
         }
         let item = self
             .client
-            .get(&format!("/api/items/{}?with=steps", part(task)))?;
-        let steps = item["steps"]
+            .get(&format!("/api/items/{}?with=tasks", part(issue)))?;
+        let tasks = item["tasks"]
             .as_array()
             .map(Vec::as_slice)
             .unwrap_or_default();
-        let found = steps
+        let found = tasks
             .iter()
             .find(|s| word(s, "key") == key)
             .map(|s| word(s, "id").to_owned());
-        let keys: Vec<_> = steps.iter().map(|s| word(s, "key")).collect();
+        let keys: Vec<_> = tasks.iter().map(|s| word(s, "key")).collect();
         found.ok_or_else(|| {
             End::Wrong(format!(
-                "{task} has no step {key}. Its steps: {}.",
+                "{issue} has no task {key}. Its tasks: {}.",
                 keys.join(", ")
             ))
         })
     }
 
-    /// The step of this token, or the one that was named.
-    fn my_step(&self, named: Option<String>) -> Done<String> {
+    /// The task of this token, or the one that was named.
+    fn my_task(&self, named: Option<String>) -> Done<String> {
         match named {
-            Some(step) => self.step(&[step]),
-            None => self.mine("step", "Name the step: --step"),
+            Some(task) => self.task(&[task]),
+            None => self.mine("task", "Name the task: --task"),
         }
     }
 
-    fn my_task(&self, named: Option<String>) -> Done<String> {
-        named.map_or_else(|| self.mine("task", "Name the task"), Ok)
+    fn my_issue(&self, named: Option<String>) -> Done<String> {
+        named.map_or_else(|| self.mine("issue", "Name the issue"), Ok)
     }
 
     /// What the token stands for. Without a token this is refused, as a change is.
@@ -299,42 +304,42 @@ impl Pm {
                 self.read(path, usize::MAX, &format!("-t {token} brief"), |b, clock, cut| show::brief(b, clock, token, cut)).map(drop)
             },
             Command::Start => {
-                let step = self.my_step(None)?;
+                let task = self.my_task(None)?;
                 let me = self.client.get("/api/me")?;
                 let (clock, token) = (self.clock()?, self.client.token.as_deref().unwrap_or_default());
-                self.post(&format!("/api/steps/{step}/start"), json!({}), |_| {
-                    let head = [word(&me, "name").into(), format!("{step} {}", word(&me, "key")), word(&me, "duty").into(), format!("round {}", me["round"]), format!("since {}", clock.time(&me["since"]))];
+                self.post(&format!("/api/tasks/{task}/start"), json!({}), |_| {
+                    let head = [word(&me, "name").into(), format!("{task} {}", word(&me, "key")), word(&me, "duty").into(), format!("round {}", me["round"]), format!("since {}", clock.time(&me["since"]))];
                     format!("{}\nRead: {PATH} -t {token} brief", head.join(" · "))
                 })
             }
             Command::Log { text: words } => {
-                let task = self.my_task(None)?;
-                self.post(&format!("/api/items/{task}/log"), json!({ "text": text(words)? }), |a| format!("{task}: log {}", a["number"]))
+                let issue = self.my_issue(None)?;
+                self.post(&format!("/api/items/{issue}/log"), json!({ "text": text(words)? }), |a| format!("{issue}: log {}", a["number"]))
             }
             Command::Block { reason } => {
-                let step = self.my_step(None)?;
-                self.post(&format!("/api/steps/{step}/block"), json!({ "why": text(reason)? }), |_| format!("{step} is blocked. The PM decides; you keep it."))
+                let task = self.my_task(None)?;
+                self.post(&format!("/api/tasks/{task}/block"), json!({ "why": text(reason)? }), |_| format!("{task} is blocked. The PM decides; you keep it."))
             }
-            Command::Submit { what, commit, confirm, only_try, for_user, step } => {
-                let step = self.my_step(step)?;
+            Command::Submit { what, commit, confirm, only_try, for_user, task } => {
+                let task = self.my_task(task)?;
                 let body = json!({ "what": text(what)?, "commits": commit, "confirm": confirm, "for_user": for_user });
                 if only_try {
-                    return self.would_submit(&step, body);
+                    return self.would_submit(&task, body);
                 }
-                self.post(&format!("/api/steps/{step}/submit"), body, |a| {
-                    let after = if a["state"] == "done" { "It needs no review: you are free." } else { "You keep the task until the review is over." };
-                    format!("{step} submitted (round {}). {after}", a["round"])
+                self.post(&format!("/api/tasks/{task}/submit"), body, |a| {
+                    let after = if a["state"] == "done" { "It needs no review: you are free." } else { "You keep the issue until the review is over." };
+                    format!("{task} submitted (round {}). {after}", a["round"])
                 })
             }
             Command::Stop => {
-                let step = self.my_step(None)?;
-                self.post(&format!("/api/steps/{step}/stop"), json!({}), |_| format!("{step}: the time is ended; pm start goes on"))
+                let task = self.my_task(None)?;
+                self.post(&format!("/api/tasks/{task}/stop"), json!({}), |_| format!("{task}: the time is ended; pm start goes on"))
             }
             Command::Result { text: words, version, append, section, item } => {
-                let task = self.my_task(item)?;
-                let path = format!("/api/items/{}/sections/{}", part(&task), part(&section));
+                let issue = self.my_issue(item)?;
+                let path = format!("/api/items/{}/sections/{}", part(&issue), part(&section));
                 let words = text(words)?;
-                let line = |a: &Value| format!("{section} of {task}: version {}", a["version"]);
+                let line = |a: &Value| format!("{section} of {issue}: version {}", a["version"]);
                 if append {
                     self.post(&format!("{path}/append"), json!({ "text": words }), line)
                 } else {
@@ -343,39 +348,39 @@ impl Pm {
             }
             Command::Stands { text: words } => {
                 // The own text of the author: read and written in one go.
-                let (task, words, name) = (self.my_task(None)?, text(words)?, "Where it stands");
-                let item = self.client.get(&format!("/api/items/{task}?with=sections"))?;
+                let (issue, words, name) = (self.my_issue(None)?, text(words)?, "Where it stands");
+                let item = self.client.get(&format!("/api/items/{issue}?with=sections"))?;
                 let old = item["sections"].as_array().into_iter().flatten().find(|s| s["name"] == name);
                 let body = json!({ "text": words, "version": old.map(|s| s["version"].clone()) });
-                self.change("PUT", &format!("/api/items/{task}/sections/{}", part(name)), body, |a| format!("{task}: where it stands, version {}", a["version"]))
+                self.change("PUT", &format!("/api/items/{issue}/sections/{}", part(name)), body, |a| format!("{issue}: where it stands, version {}", a["version"]))
             }
             Command::Comment { mut words } => {
                 let said = text(words.pop().unwrap_or_default())?;
-                let item = self.my_task(words.pop())?;
+                let item = self.my_issue(words.pop())?;
                 self.post(&format!("/api/items/{}/comments", part(&item)), json!({ "text": said }), |a| format!("{item}: comment {}", a["number"]))
             }
             Command::Link { target, kind, label, item } => {
-                let task = self.my_task(item)?;
+                let issue = self.my_issue(item)?;
                 let hex = (7..=40).contains(&target.len()) && target.bytes().all(|b| b.is_ascii_hexdigit());
                 let kind = kind.unwrap_or_else(|| if hex { "commit" } else if target.contains("://") { "url" } else { "file" }.into());
-                self.post(&format!("/api/items/{}/links", part(&task)), json!({ "kind": kind, "target": target, "label": label }), |_| format!("{task}: {kind} {target}"))
+                self.post(&format!("/api/items/{}/links", part(&issue)), json!({ "kind": kind, "target": target, "label": label }), |_| format!("{issue}: {kind} {target}"))
             }
-            Command::Pass { what, step } => {
-                let step = self.my_step(step)?;
-                self.post(&format!("/api/steps/{step}/pass"), json!({ "what": text(what)? }), |a| format!("{step} passed (round {}). Your run is over.", a["round"]))
+            Command::Pass { what, task } => {
+                let task = self.my_task(task)?;
+                self.post(&format!("/api/tasks/{task}/pass"), json!({ "what": text(what)? }), |a| format!("{task} passed (round {}). Your run is over.", a["round"]))
             }
-            Command::Return { points, fault, step } => {
-                let step = self.my_step(step)?;
-                self.post(&format!("/api/steps/{step}/return"), json!({ "points": text(points)?, "fault": fault }), |a| {
+            Command::Return { points, fault, task } => {
+                let task = self.my_task(task)?;
+                self.post(&format!("/api/tasks/{task}/return"), json!({ "points": text(points)?, "fault": fault }), |a| {
                     let next = a["goes_on"].as_str().map_or("nobody has it: the PM dispatches it".into(), |u| format!("{u} goes on with it"));
-                    format!("{step} returned, round {}. Open again: {}; {next}.", a["round"], strings(a, "reopened").join(", "))
+                    format!("{task} returned, round {}. Open again: {}; {next}.", a["round"], strings(a, "reopened").join(", "))
                 })
             }
             Command::Show { id } => self.show(&id),
             Command::List { state, user, sprint, delivery, kind, parent } => {
                 self.list(&[("state", state), ("user", user), ("sprint", sprint), ("delivery", delivery), ("kind", Some(kind)), ("parent", parent)])
             }
-            Command::Find { words } => self.list(&[("q", Some(words)), ("kind", Some("task".into()))]),
+            Command::Find { words } => self.list(&[("q", Some(words)), ("kind", Some("issue".into()))]),
             Command::History { of } => self.history(&of),
             Command::Comments { id } => self.read(&format!("/api/items/{}?with=comments", part(&id)), 40, &format!("comments {id}"), |i, clock, _| show::comments(i, clock)).map(drop),
             Command::Team { role, retired } => {
@@ -405,42 +410,42 @@ impl Pm {
             Command::State { id, to, why, until } => {
                 self.post(&format!("/api/items/{}/state", part(&id)), json!({ "to": to, "why": why, "until": until }), |a| format!("{id} is {to}{}", tested_again(a)))
             }
-            Command::Dispatch { step: Step { step }, role, user, duty } => {
-                let step = self.step(&step)?;
-                self.post("/api/dispatch", json!({ "step": step, "role": role, "user": user, "duty": duty }), |a| {
+            Command::Dispatch { task: Task { task }, role, user, duty } => {
+                let task = self.task(&task)?;
+                self.post("/api/dispatch", json!({ "task": task, "role": role, "user": user, "duty": duty }), |a| {
                     let new = if a["user_is_new"] == true { ", new" } else { "" };
                     let who = format!("{} {} ({}{new}: {})", word(a, "user"), word(a, "name"), word(a, "duty"), word(a, "why_this_user"));
-                    format!("{step} → {who}, run {}\n{}", word(a, "run"), first_line(a, word(a, "user")))
+                    format!("{task} → {who}, run {}\n{}", word(a, "run"), first_line(a, word(a, "user")))
                 })
             }
             Command::Withdraw { user, why } => {
                 let found = self.user_named(&user)?;
-                let Some(step) = found["step"].as_str() else { return Err(End::Wrong(format!("{user} has no work."))) };
-                self.post(&format!("/api/steps/{step}/withdraw"), json!({ "user": user, "why": why }), |_| format!("{user} has {step} no more"))
+                let Some(task) = found["task"].as_str() else { return Err(End::Wrong(format!("{user} has no work."))) };
+                self.post(&format!("/api/tasks/{task}/withdraw"), json!({ "user": user, "why": why }), |_| format!("{user} has {task} no more"))
             }
             Command::Resume { user, new } => self.post(&format!("/api/users/{}/resume", part(&user)), json!({ "new": new }), |a| {
                 let run = word(a, "run");
                 if new {
                     return format!("{user}: run {run}, the one before is over\n{}", first_line(a, &user));
                 }
-                let step = a["step"].as_str().unwrap_or("no step");
+                let task = a["task"].as_str().unwrap_or("no task");
                 match a["agent_id"].as_str() {
-                    Some(agent) => format!("{user} ({step}): agent {agent}, run {run}: send it a message"),
-                    None => format!("{user} ({step}): no agent has taken up run {run}; pm resume {user} --new gives a token for a new one"),
+                    Some(agent) => format!("{user} ({task}): agent {agent}, run {run}: send it a message"),
+                    None => format!("{user} ({task}): no agent has taken up run {run}; pm resume {user} --new gives a token for a new one"),
                 }
             }),
             Command::Cause { mut words } => {
                 let said = text(words.pop().unwrap_or_default())?;
-                let step = self.step(&words)?;
-                self.post(&format!("/api/steps/{step}/cause"), json!({ "text": said }), |_| format!("{step}: the cause is written, the next round can begin"))
+                let task = self.task(&words)?;
+                self.post(&format!("/api/tasks/{task}/cause"), json!({ "text": said }), |_| format!("{task}: the cause is written, the next round can begin"))
             }
-            Command::Reopen { step: Step { step }, why } => {
-                let step = self.step(&step)?;
-                self.post(&format!("/api/steps/{step}/reopen"), json!({ "why": why }), |a| format!("{step} is open again, round {}: dispatch it{}", a["round"], tested_again(a)))
+            Command::Reopen { task: Task { task }, why } => {
+                let task = self.task(&task)?;
+                self.post(&format!("/api/tasks/{task}/reopen"), json!({ "why": why }), |a| format!("{task} is open again, round {}: dispatch it{}", a["round"], tested_again(a)))
             }
-            Command::Skip { step: Step { step }, why } => {
-                let step = self.step(&step)?;
-                self.post(&format!("/api/steps/{step}/skip"), json!({ "why": why }), |_| format!("{step} is left out"))
+            Command::Skip { task: Task { task }, why } => {
+                let task = self.task(&task)?;
+                self.post(&format!("/api/tasks/{task}/skip"), json!({ "why": why }), |_| format!("{task} is left out"))
             }
             Command::Waive { id, rule, why } => self.post(&format!("/api/items/{}/waivers", part(&id)), json!({ "rule": rule, "why": why }), |_| format!("{id} is exempted from {rule}")),
             Command::Mark { id, c, m, r, g, u, ground } => {
@@ -481,10 +486,10 @@ impl Pm {
         }
     }
 
-    fn would_submit(&self, step: &str, body: Value) -> Done {
+    fn would_submit(&self, task: &str, body: Value) -> Done {
         let answer = self.client.send(
             "POST",
-            &format!("/api/steps/{step}/submit/try"),
+            &format!("/api/tasks/{task}/submit/try"),
             given(body),
         )?;
         let missing = strings(&answer, "missing");
@@ -492,10 +497,10 @@ impl Pm {
             show::out(&answer.to_string());
         } else if missing.is_empty() {
             show::out(&format!(
-                "{step}: the checks find nothing. It is not handed over yet."
+                "{task}: the checks find nothing. It is not handed over yet."
             ));
         } else {
-            show::out(&format!("{step} would not be handed over:"));
+            show::out(&format!("{task} would not be handed over:"));
             missing.iter().for_each(|m| show::out(&format!("  {m}")));
         }
         if missing.is_empty() {
@@ -517,7 +522,7 @@ impl Pm {
                 )
                 .map(drop);
         }
-        if id.starts_with('B') && !id.contains('.') {
+        if id.starts_with('B') && !id.contains('-') {
             return self
                 .read(
                     &format!("/api/deliveries/{}", part(id)),
@@ -528,7 +533,7 @@ impl Pm {
                 .map(drop);
         }
         let path = format!(
-            "/api/items/{}?with=sections,steps,users,depends,claims,links,log,comments,reviews,waivers",
+            "/api/items/{}?with=sections,tasks,users,depends,claims,links,log,comments,reviews,waivers",
             part(id)
         );
         self.read(&path, 40, &format!("show {id}"), show::item)
@@ -867,17 +872,17 @@ impl Pm {
                 json!({ "goal": text(goal)?, "told": told }),
                 |_| format!("{day}: the goal is written"),
             ),
-            Sprint::Choose { day, tasks, why } => tasks.iter().try_for_each(|task| {
+            Sprint::Choose { day, issues, why } => issues.iter().try_for_each(|issue| {
                 self.post(
                     &format!("{}/choose", path(&day)),
-                    json!({ "task": task, "why": why }),
-                    |_| format!("{day}: with {task}"),
+                    json!({ "issue": issue, "why": why }),
+                    |_| format!("{day}: with {issue}"),
                 )
             }),
-            Sprint::Remove { day, task, why } => self.post(
+            Sprint::Remove { day, issue, why } => self.post(
                 &format!("{}/remove", path(&day)),
-                json!({ "task": task, "why": why }),
-                |_| format!("{day}: without {task}"),
+                json!({ "issue": issue, "why": why }),
+                |_| format!("{day}: without {issue}"),
             ),
             Sprint::Reached { day, reached, why } => {
                 let yes = match reached.as_str() {
@@ -904,7 +909,7 @@ impl Pm {
             Sprint::Cancel { day, why, told } => self.post(
                 &format!("{}/cancel", path(&day)),
                 json!({ "why": why, "told": told }),
-                |_| format!("{day} is cancelled, its tasks are back in the backlog"),
+                |_| format!("{day} is cancelled, its issues are back in the backlog"),
             ),
             Sprint::Show { day } => self.show(&day),
         }
@@ -913,32 +918,32 @@ impl Pm {
     fn delivery(&self, delivery: Delivery) -> Done {
         let path = |id: &str| format!("/api/deliveries/{}", part(id));
         match delivery {
-            Delivery::Open { tasks, hours } => self.post(
+            Delivery::Open { issues, hours } => self.post(
                 "/api/deliveries",
-                json!({ "tasks": tasks, "hours": hours }),
+                json!({ "issues": issues, "hours": hours }),
                 |a| {
                     format!(
                         "{} is open: {}",
                         word(a, "id"),
-                        strings(a, "tasks").join(" ")
+                        strings(a, "issues").join(" ")
                     )
                 },
             ),
-            Delivery::Add { delivery, task } => self.post(
+            Delivery::Add { delivery, issue } => self.post(
                 &format!("{}/add", path(&delivery)),
-                json!({ "task": task }),
-                |_| format!("{delivery}: with {task}"),
+                json!({ "issue": issue }),
+                |_| format!("{delivery}: with {issue}"),
             ),
             Delivery::Remove {
                 delivery,
-                task,
+                issue,
                 red,
                 cause,
                 repeat,
             } => {
-                let body = json!({ "task": task, "red": red, "cause": cause, "repeat": repeat });
+                let body = json!({ "issue": issue, "red": red, "cause": cause, "repeat": repeat });
                 self.post(&format!("{}/remove", path(&delivery)), body, |_| {
-                    format!("{delivery}: without {task}, which keeps its red")
+                    format!("{delivery}: without {issue}, which keeps its red")
                 })
             }
             Delivery::Push {
@@ -951,14 +956,14 @@ impl Pm {
                 |a| {
                     format!(
                         "{delivery} is pushed, done: {}",
-                        strings(a, "tasks").join(" ")
+                        strings(a, "issues").join(" ")
                     )
                 },
             ),
             Delivery::GiveUp { delivery, why } => self.post(
                 &format!("{}/give-up", path(&delivery)),
                 json!({ "why": why }),
-                |_| format!("{delivery} is given up, its tasks stay through"),
+                |_| format!("{delivery} is given up, its issues stay through"),
             ),
             Delivery::Show { delivery } => self.show(&delivery),
         }

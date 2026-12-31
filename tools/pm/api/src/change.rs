@@ -14,6 +14,8 @@ pub struct Move {
     pub why: Option<String>,
     /// 要点: what was done.
     pub what: Option<String>,
+    /// Of a push: the commit which was pushed. Left out it is the tip of `main`.
+    pub commit: Option<String>,
     /// That of the task when it was read. Its state was changed since: refused.
     pub version: Option<i64>,
 }

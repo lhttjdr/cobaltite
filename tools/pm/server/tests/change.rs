@@ -81,7 +81,7 @@ fn all(day: &str) -> Vec<(Method, String, Value)> {
     let post = |path: String, body: Value| (Method::POST, path, body);
     vec![
         post(
-            "/api/tasks/T0001.1/move".into(),
+            "/api/tasks/T0001-1/move".into(),
             json!({ "transition": "leave_out", "why": "a" }),
         ),
         post(
@@ -108,7 +108,7 @@ fn all(day: &str) -> Vec<(Method, String, Value)> {
         ),
         post(
             format!("/api/sprints/{day}/choose"),
-            json!({ "issue": "T0001" }),
+            json!({ "issue": "T0001", "version": null }),
         ),
         post(format!("/api/sprints/{day}/start"), json!({})),
         post(
@@ -173,31 +173,31 @@ async fn a_body_with_another_word_is_refused_and_a_refusal_has_its_status() {
     let day = today();
     for (path, body, status, error) in [
         (
-            "/api/tasks/T0001.1/move".to_owned(),
+            "/api/tasks/T0001-1/move".to_owned(),
             json!({}),
             400,
             "bad_request",
         ),
         (
-            "/api/tasks/T0001.1/move".into(),
+            "/api/tasks/T0001-1/move".into(),
             json!({ "transition": "start", "who": "a" }),
             400,
             "bad_request",
         ),
         (
-            "/api/tasks/T0001.1/move".into(),
+            "/api/tasks/T0001-1/move".into(),
             json!({ "transition": "leave_out" }),
             422,
             "reason_missing",
         ),
         (
-            "/api/tasks/T0001.1/move".into(),
+            "/api/tasks/T0001-1/move".into(),
             json!({ "transition": "pass" }),
             409,
             "bad_transition",
         ),
         (
-            "/api/tasks/T0009.1/move".into(),
+            "/api/tasks/T0009-1/move".into(),
             json!({ "transition": "start" }),
             404,
             "not_found",
@@ -231,7 +231,7 @@ async fn a_body_with_another_word_is_refused_and_a_refusal_has_its_status() {
     // Another page has neither the header nor the origin.
     let app = test::init_service(App::new().configure(routes(page.service.clone()))).await;
     let foreign = test::TestRequest::post()
-        .uri("/api/tasks/T0001.1/move")
+        .uri("/api/tasks/T0001-1/move")
         .insert_header(("Host", "127.0.0.1:8766"))
         .set_payload(r#"{"transition":"leave_out","why":"a"}"#);
     let answer = test::call_service(&app, foreign.to_request()).await;

@@ -29,15 +29,15 @@ pub struct Places {
 pub struct Checks {
     at: Stamp,
     checks: Vec<Check>,
-    task: String,
+    issue: String,
     input: Value,
     places: Places,
 }
 
-/// The step as it was when it was checked.
+/// The task as it was when it was checked.
 #[derive(Clone, Debug, PartialEq, Eq)]
 struct Stamp {
-    step: String,
+    task: String,
     version: i64,
     pass: bool,
 }
@@ -51,8 +51,8 @@ pub struct Proof {
 
 fn asked<'r>(tx: &Tx<'_>, request: &'r Request) -> Result<Option<(&'r str, At)>> {
     Ok(match request {
-        Request::Submit { step, .. } => Some((step, At::Submit)),
-        Request::Pass { step, .. } => Some((step, At::Pass)),
+        Request::Submit { task, .. } => Some((task, At::Submit)),
+        Request::Pass { task, .. } => Some((task, At::Pass)),
         Request::Move { task, by } if crate::change::needs_checks(tx, task, by)? => {
             Some((task, At::Submit))
         }
@@ -62,38 +62,38 @@ fn asked<'r>(tx: &Tx<'_>, request: &'r Request) -> Result<Option<(&'r str, At)>>
 
 /// The checks which a request needs; none for most.
 pub(crate) fn of(tx: &Tx<'_>, request: &Request, places: &Places) -> Result<Option<Checks>> {
-    let Some((step, at)) = asked(tx, request)? else {
+    let Some((task, at)) = asked(tx, request)? else {
         return Ok(None);
     };
-    let place = Place::of(tx, step)?;
-    let row = &place.steps[place.at];
+    let place = Place::of(tx, task)?;
+    let row = &place.tasks[place.at];
     let checks: Vec<_> = place
         .template
-        .step(place.key())
+        .task(place.key())
         .map(|s| s.check.iter().filter(|c| c.at == at).cloned().collect())
         .unwrap_or_default();
-    if checks.is_empty() || waived(tx, step, Code::CheckFailed)? {
+    if checks.is_empty() || waived(tx, task, Code::CheckFailed)? {
         return Ok(None);
     }
-    let task = row["parent"].as_str().unwrap_or_default().to_owned();
+    let issue = row["parent"].as_str().unwrap_or_default().to_owned();
     let shared = tx.query(
-        "SELECT 1 AS x FROM task t JOIN item i ON i.id = t.item WHERE t.branch = ?1 AND i.id <> ?2 AND i.state NOT IN ('done', 'dropped')",
-        &[&place.task.get("branch").and_then(Value::as_str), &task],
+        "SELECT 1 AS x FROM issue t JOIN item i ON i.id = t.item WHERE t.branch = ?1 AND i.id <> ?2 AND i.state NOT IN ('done', 'dropped')",
+        &[&place.issue.get("branch").and_then(Value::as_str), &issue],
     )?;
     let input = json!({
-        "task": task, "step": step, "key": row["key"], "round": row["round"], "returns": returns_of(tx, step)?.len(),
-        "small": place.task.get("small") == Some(&json!(1)), "branch": place.task.get("branch"), "branch_shared": !shared.is_empty(),
-        "worktree": place.task.get("worktree"), "ledger": places.ledger, "repository": places.repository,
+        "issue": issue, "task": task, "key": row["key"], "round": row["round"], "returns": returns_of(tx, task)?.len(),
+        "small": place.issue.get("small") == Some(&json!(1)), "branch": place.issue.get("branch"), "branch_shared": !shared.is_empty(),
+        "worktree": place.issue.get("worktree"), "ledger": places.ledger, "repository": places.repository,
     });
     let at = Stamp {
-        step: step.into(),
+        task: task.into(),
         version: row["version"].as_i64().unwrap_or(0),
         pass: at == At::Pass,
     };
     Ok(Some(Checks {
         at,
         checks,
-        task,
+        issue,
         input,
         places: places.clone(),
     }))
@@ -112,8 +112,8 @@ impl Checks {
     fn one(&self, check: &Check) -> Vec<String> {
         if let Some(file) = &check.file {
             let file = file
-                .replace("{task}", &self.task)
-                .replace("{delivery}", &self.task);
+                .replace("{issue}", &self.issue)
+                .replace("{delivery}", &self.issue);
             if self.places.ledger.join(&file).is_file() {
                 return Vec::new();
             }
@@ -220,10 +220,10 @@ impl Proof {
     }
 }
 
-/// Refuses when a check found something, was not run, or saw another state of the step.
+/// Refuses when a check found something, was not run, or saw another state of the task.
 pub(crate) fn hold(needed: Option<&Checks>, proof: Option<&Proof>) -> Result<()> {
     let Some(needed) = needed else { return Ok(()) };
-    let step = &needed.at.step;
+    let task = &needed.at.task;
     let refuse = |message: String, details: Vec<String>| {
         Err(Refusal {
             details,
@@ -231,14 +231,14 @@ pub(crate) fn hold(needed: Option<&Checks>, proof: Option<&Proof>) -> Result<()>
         })
     };
     match proof {
-        None => refuse(format!("The checks of {step} were not run."), Vec::new()),
+        None => refuse(format!("The checks of {task} were not run."), Vec::new()),
         Some(proof) if proof.at != needed.at => refuse(
-            format!("{step} was changed while it was checked: try again."),
+            format!("{task} was changed while it was checked: try again."),
             Vec::new(),
         ),
         Some(proof) if !proof.missing.is_empty() => refuse(
             format!(
-                "{step} is not {}:",
+                "{task} is not {}:",
                 if needed.at.pass {
                     "passed"
                 } else {

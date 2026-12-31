@@ -14,7 +14,7 @@ pub enum Permission {
     Create,
     State,
     Assign,
-    /// Goal and tasks of a sprint; deliveries.
+    /// Goal and issues of a sprint; deliveries.
     Plan,
     CancelSprint,
     Submit,
@@ -127,7 +127,7 @@ impl Roles {
             .is_some_and(|s| s.not_waive.contains(&rule))
     }
 
-    /// Not bound to one task.
+    /// Not bound to one issue.
     pub(crate) fn many(&self, role: &str) -> bool {
         self.role.get(role).is_some_and(|r| r.many)
     }
@@ -159,7 +159,7 @@ pub(crate) fn needed(request: &Request) -> Option<Permission> {
         | Request::LinkRun { .. }
         | Request::Dispatch { .. }
         | Request::Withdraw { .. } => Permission::Assign,
-        Request::NewTask { .. }
+        Request::NewIssue { .. }
         | Request::SetFields { .. }
         | Request::AddDepend { .. }
         | Request::RemoveDepend { .. }
@@ -172,7 +172,7 @@ pub(crate) fn needed(request: &Request) -> Option<Permission> {
         Request::Waive { .. } => Permission::Waive,
         Request::Submit { .. } => Permission::Submit,
         Request::Pass { .. } => Permission::Verdict,
-        // A verdict on the own review, or the return of an earlier step: decided where the step is known.
+        // A verdict on the own review, or the return of an earlier task: decided where the task is known.
         Request::Return { .. } => return None,
         // The brief is the PM's; the author writes the other texts.
         Request::WriteSection { name, .. } | Request::AppendSection { name, .. }
@@ -197,8 +197,8 @@ pub(crate) fn needed(request: &Request) -> Option<Permission> {
         | Request::SetReached { .. }
         | Request::StartSprint { .. }
         | Request::EndSprint { .. }
-        | Request::ChooseTask { .. }
-        | Request::UnchooseTask { .. }
+        | Request::ChooseIssue { .. }
+        | Request::UnchooseIssue { .. }
         | Request::Join { .. }
         | Request::OpenDelivery { .. }
         | Request::AddToDelivery { .. }
@@ -212,22 +212,22 @@ pub(crate) fn needed(request: &Request) -> Option<Permission> {
 fn words(permission: Permission) -> (&'static str, &'static str) {
     match permission {
         Permission::Create => (
-            "create tasks or change their fields, dependencies, claims or brief",
+            "create issues or change their fields, dependencies, claims or brief",
             "the PM does. Write what is needed: pm comment \"…\"",
         ),
         Permission::State => (
-            "change the state of a task",
+            "change the state of an issue",
             "the PM does. Use: pm block \"<reason>\"",
         ),
         Permission::Assign => ("assign, withdraw, add or retire users", "the PM does"),
         Permission::Plan => ("plan a sprint or a delivery", "the PM does"),
         Permission::CancelSprint => ("cancel a sprint", "the user does"),
-        Permission::First => ("put a task before all others", "the user does"),
-        Permission::Submit => ("submit a step", "its author does"),
-        Permission::Verdict => ("pass or return a step", "its reviewer does"),
+        Permission::First => ("put an issue before all others", "the user does"),
+        Permission::Submit => ("submit a task", "its author does"),
+        Permission::Verdict => ("pass or return a task", "its reviewer does"),
         Permission::ReturnEarlier => (
-            "return an earlier step",
-            "the author or reviewer of a later step does",
+            "return an earlier task",
+            "the author or reviewer of a later task does",
         ),
         Permission::Write => ("write here", "use: pm comment \"…\""),
         Permission::Comment => ("comment", "ask the PM"),
@@ -304,7 +304,7 @@ fn told(request: &Request) -> bool {
 
 fn item_of(request: &Request) -> Option<&str> {
     match request {
-        Request::Submit { step, .. } | Request::Pass { step, .. } => Some(step),
+        Request::Submit { task, .. } | Request::Pass { task, .. } => Some(task),
         Request::WriteSection { item, .. }
         | Request::AppendSection { item, .. }
         | Request::Log { item, .. }
@@ -314,10 +314,10 @@ fn item_of(request: &Request) -> Option<&str> {
     }
 }
 
-/// Own: the user has the assignment at the step, or, for the task itself, at one of its steps.
+/// Own: the user has the assignment at the task, or, for the issue itself, at one of its tasks.
 fn assigned(tx: &Tx<'_>, user: &Fields, item: &str) -> Result<()> {
     let id = user["id"].as_str().unwrap_or_default();
-    let sql = "SELECT 1 AS x FROM assignment a JOIN item i ON i.id = a.step WHERE a.user = ?1 AND a.until IS NULL AND (a.step = ?2 OR i.parent = ?2)";
+    let sql = "SELECT 1 AS x FROM assignment a JOIN item i ON i.id = a.task WHERE a.user = ?1 AND a.until IS NULL AND (a.task = ?2 OR i.parent = ?2)";
     if tx.query(sql, &[&id, &item])?.is_empty() {
         Err(not_assigned(tx, id, item)?)
     } else {
@@ -325,12 +325,12 @@ fn assigned(tx: &Tx<'_>, user: &Fields, item: &str) -> Result<()> {
     }
 }
 
-/// `java-b has no assignment at T1213.3 (author: runtime-a).`
+/// `java-b has no assignment at T1213-3 (author: runtime-a).`
 pub(crate) fn not_assigned(tx: &Tx<'_>, user: &str, item: &str) -> Result<Refusal> {
     if tx.row("item", json!({ "id": item }))?.is_none() {
         return Ok(Refusal::new(Code::NotFound, format!("There is no {item}.")));
     }
-    let sql = "SELECT duty, user FROM assignment WHERE step = ?1 AND until IS NULL ORDER BY duty";
+    let sql = "SELECT duty, user FROM assignment WHERE task = ?1 AND until IS NULL ORDER BY duty";
     let have: Vec<_> = tx
         .query(sql, &[&item])?
         .iter()
@@ -353,9 +353,9 @@ pub(crate) fn not_assigned(tx: &Tx<'_>, user: &str, item: &str) -> Result<Refusa
     ))
 }
 
-/// Exempted by a waiver, for the item or its task?
+/// Exempted by a waiver, for the item or its issue?
 pub(crate) fn waived(tx: &Tx<'_>, item: &str, rule: Code) -> Result<bool> {
-    let sql = "SELECT 1 AS x FROM waiver WHERE rule = ?2 AND item IN (?1, (SELECT parent FROM item WHERE id = ?1 AND kind = 'step'))";
+    let sql = "SELECT 1 AS x FROM waiver WHERE rule = ?2 AND item IN (?1, (SELECT parent FROM item WHERE id = ?1 AND kind = 'task'))";
     Ok(!tx.query(sql, &[&item, &rule.name()])?.is_empty())
 }
 

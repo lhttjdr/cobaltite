@@ -7,7 +7,7 @@
 //!   backup    writes a copy of the database beside it
 //!   restore   puts the backup `--from` in the place of the database
 //!   switch-table  writes who worked at what into the file `--to`, for the PM to fill (DESIGN.md, 11.2)
-//!   switch    takes over from the files, with the table `--from`; `--next`: the branch in which joined tasks are
+//!   switch    takes over from the files, with the table `--from`; `--next`: the branch in which joined issues are
 //!   switch-back   gives the ledger back to the files
 //!
 //! `--write-ledger yes`: a server which has taken over from the files also writes them, and commits them each hour.
@@ -113,7 +113,7 @@ async fn run() -> Result<()> {
                 .map_or("nothing".into(), |p| p.display().to_string())
         );
         println!(
-            "tasks whose file is newer: {}",
+            "issues whose file is newer: {}",
             if done.newer.is_empty() {
                 "none".into()
             } else {
@@ -165,7 +165,7 @@ async fn run() -> Result<()> {
             let to = to.ok_or_else(|| Error::other("where to? --to <file>"))?;
             std::fs::write(&to, service.switch_table().map_err(refused)?)?;
             println!(
-                "{}: fill the column user (a user, nobody or former), and commit for the tasks which are joined",
+                "{}: fill the column user (a user, nobody or former), and commit for the issues which are joined",
                 to.display()
             );
             return Ok(());

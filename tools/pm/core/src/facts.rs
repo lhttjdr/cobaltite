@@ -3,7 +3,7 @@
 //! Read from the copies which the mirror keeps, and `it/B###.md` from the disk. After the switch none of it is asked for.
 
 use crate::board::{Line, number, rounds};
-use crate::ledger::{TaskFile, gates};
+use crate::ledger::{IssueFile, gates};
 use crate::rows::{Fields, fields, query};
 use crate::templates::Template;
 use crate::work::text;
@@ -187,7 +187,7 @@ impl Reader {
         let sql = "SELECT path, CAST(content AS TEXT) AS text FROM import_file WHERE path GLOB 'tasks/T*.md'";
         for row in query(self.connection(), sql, &[])? {
             let words = text(&row, "text");
-            let Some(file) = TaskFile::parse(words) else {
+            let Some(file) = IssueFile::parse(words) else {
                 continue;
             };
             let state = file.get("state").unwrap_or_default();
@@ -220,7 +220,7 @@ impl Reader {
         let named = facts.heads.values().filter_map(|h| h.delivery.clone());
         let of_lines = lines.keys().filter_map(|k| delivery_id(k));
         let keys: Vec<String> = of_delivery
-            .map(|t| t.step.iter().map(|s| s.key.clone()).collect())
+            .map(|t| t.task.iter().map(|s| s.key.clone()).collect())
             .unwrap_or_default();
         for id in named.chain(of_lines).collect::<Vec<_>>() {
             if known.contains(&id) || facts.unknown.contains_key(&id) {
@@ -233,7 +233,7 @@ impl Reader {
                 .unwrap_or_default();
             let step_of = |key: &str| {
                 let at = keys.iter().position(|k| k == key).map_or(0, |n| n + 1);
-                format!("{id}.{at}")
+                crate::names::task_id(&id, at)
             };
             let states = gates::states(&id, own, own.len(), &keys);
             let mut said: Vec<Line> = own
