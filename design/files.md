@@ -487,14 +487,20 @@ The same holds for a report. With `VARYING FROM 2` the line was compared with 2,
 
 **Only a file which an earlier Cobaltite wrote is "old" here.** One of the product, of another program or of Cobaltite with a number in the clause is right, and the new version is the first which reads it rightly. The guide says so before all else, and tells the two apart by their first bytes. Then it says that the old ones are converted before the first run of the new version, and that every program which uses them is compiled and translated again with it.
 
-**RENEW, the program of the guide**, has these properties, each with its reason:
+**RENEW, the program of the guide**, is run on the only data of a user. So nothing which is not complete ends with 0, and nothing is written before all of `old.dat` was read. Its properties, each with its reason:
 
-- It refuses a file which has not the form of an old one, before it writes (`FILES-1454`, `1459`, `1490`, `1491`). With Micro Focus the `OPEN` with `RECORD VARYING` gives 39 for a file without a header. In the other dialects `OPEN` does not tell it, so the program reads the file first as single bytes and follows the lengths: IBM and ISO 1985 want one before every record, up to the last byte, and not longer than the longest record; GnuCOBOL wants a file which has not that, and whose size is a multiple of the record. `OPEN` and `READ` alone gave an empty new file with IBM and the lengths as data with GnuCOBOL.
-- It cannot tell who wrote a file: a right file of a program with `RECORD VARYING` has the same headers. The guide says that too.
-- It reads `old.dat` and writes the name which the programs use, and does nothing when that is there (`FILES-1451`). It cannot tell a new file from an old one: given its own GnuCOBOL file with lengths it would write the lengths as data. So the old file is moved away first, and a second run finds the new one.
+- It writes `new.dat`, not the name which the programs use. The user gives the name when the program has said `is complete`. So no program meets a part of a file.
+- **Before it writes, it looks at each byte and then at each record** (`FILES-1454`, `1459`, `1490`, `1491`).
+  - The bytes: IBM and ISO 1985 want a length before every record, up to the last byte, and not longer than the longest record. GnuCOBOL wants a file which has not that, whose size is a multiple of the record, and which does not begin as one of Micro Focus. Micro Focus wants the first bytes of a header, `30 7e 00 00`, or `30 00 00 7c` where a record can have 4095 characters or more. An indexed file of Micro Focus cannot be opened so: 39 there leaves it to the second look.
+  - The records: only the status 10 is the end. The bytes which they take in the file, with their headers and the spaces behind them, are as many as the file has; so records which are left out, as system records of Micro Focus, are noticed. An indexed file of Micro Focus is asked for its status alone: `OPEN` gives 9/041 for one which is damaged, and 39 where the `SELECT` entries do not say `INDEXED`.
+- `DIALECT` begins with spaces, and nothing is done without one of the four values. Where it is not that of the compiler, the two looks do not agree, or `OPEN` gives 39.
+- Every status of `new.dat` is asked, that of `CLOSE` too, as a full disk is often told there. Then `new.dat` is read and its records are counted.
+- One constant, `LONGEST`, is the length of both records, so that none is cut by the other.
+- It cannot tell who wrote a file: a right file of a program with `RECORD VARYING` has the same headers. Nor can it tell the length of a record of GnuCOBOL. The guide says both.
+- It does nothing when `new.dat` is there or `old.dat` is not (`FILES-1451`), or where one may not be read or written.
 - It moves only `OLD-RECORD (1:OLD-LENGTH)`. `WRITE ... FROM OLD-RECORD` gives bytes of the record before behind a short one with ISO 1985 (`FILES-1452`).
 - A short record gets spaces up to the length of the new one: the new file has one length.
-- For a new file of variable format the clause gets `DEPENDING ON OLD-LENGTH`, so that the lengths stay (`FILES-1453`). `TO` alone has no least length, so the shortest record has to be described as well; one which is shorter than all gets 44, and the program says so and stops, as a record would be lost without a word.
+- For a new file of variable format the clause gets `DEPENDING ON OLD-LENGTH`, so that the lengths stay (`FILES-1453`). `TO` alone has no least length, so the shortest record has to be described as well; one which is shorter than all gets 44, and `new.dat` is told as not complete.
 - A GnuCOBOL file with records of several lengths needs nothing, as its bytes do not change.
 
 **Programs.**

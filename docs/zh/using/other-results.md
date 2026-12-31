@@ -2579,7 +2579,7 @@ W IS A
 
 1. 用新版本重新编译和翻译使用该文件的所有程序。新旧程序不能共用同一个文件。
 2. 把旧文件移走并保留：`mv -n data.dat old.dat`。如果之后 `data.dat` 还在，说明已经有一个 `old.dat`。
-3. 在下面的程序中，用 `DIALECT` 设置方言，并在两条记录、`LONGEST` 和 `REC-LEN` 中写上你的记录长度。用与你的程序相同的选项编译，然后运行一次。它用 `RECORD VARYING` 描述旧文件，这样会读取头部；新文件则按你的程序中的写法描述：
+3. 在下面的程序中，用 `DIALECT` 设置方言，用 `LONGEST` 设置最长记录的长度，用 `REC-LEN` 设置你的子句中的数字。用与你的程序相同的选项编译，然后运行一次。它先把 `old.dat` 读到末尾，然后才开始写，生成 `new.dat`：
 
 ```cobol
        IDENTIFICATION DIVISION.
@@ -2589,99 +2589,108 @@ W IS A
        FILE-CONTROL.
            SELECT RAW-FILE ASSIGN TO "old.dat" FILE STATUS RAW-STATUS.
            SELECT OLD-FILE ASSIGN TO "old.dat" FILE STATUS OLD-STATUS.
-           SELECT NEW-FILE ASSIGN TO "data.dat" FILE STATUS NEW-STATUS.
+           SELECT NEW-FILE ASSIGN TO "new.dat" FILE STATUS NEW-STATUS.
        DATA DIVISION.
        FILE SECTION.
        FD RAW-FILE RECORD CONTAINS 1.
        01 RAW-BYTE PIC X.
-       FD OLD-FILE RECORD VARYING DEPENDING ON OLD-LENGTH.
-       01 OLD-RECORD PIC X(4).
+      * The length of your longest record, and that of the clause.
+       78 LONGEST VALUE 4.
        78 REC-LEN VALUE 4.
+       FD OLD-FILE RECORD VARYING DEPENDING ON OLD-LENGTH.
+       01 OLD-RECORD PIC X(LONGEST).
        FD NEW-FILE RECORD CONTAINS REC-LEN.
-       01 NEW-RECORD PIC X(4).
+       01 NEW-RECORD PIC X(LONGEST).
        WORKING-STORAGE SECTION.
-      * The dialect: MF, IBM, ISO or GC.
-       01 DIALECT PIC X(3) VALUE "MF".
-      * The length of OLD-RECORD.
-       01 LONGEST PIC 9(5) VALUE 4.
-       01 RAW-STATUS PIC XX.
-       01 OLD-STATUS PIC XX.
-       01 NEW-STATUS PIC XX.
-       01 OLD-LENGTH PIC 9(5).
+      * The dialect: MF, IBM, ISO or GC. Without it nothing is done.
+       01 DIALECT PIC X(3) VALUE SPACES.
+       01 RAW-STATUS PIC XX VALUE SPACES.
+       01 OLD-STATUS PIC XX VALUE SPACES.
+       01 NEW-STATUS PIC XX VALUE SPACES.
+       01 OLD-LENGTH PIC 9(5) VALUE 0.
+       01 IS-SUCH-A-FILE PIC X VALUE "Y".
        01 HAS-LENGTHS PIC X VALUE "Y".
+       01 IS-INDEXED PIC X VALUE "N".
        01 FILE-SIZE PIC 9(15) VALUE 0.
-       01 WHOLE-RECORDS PIC 9(15).
-       01 ODD-BYTES PIC 9(5).
+       01 BYTES-READ PIC 9(15) VALUE 0.
+       01 RECORDS-READ PIC 9(8) VALUE 0.
+       01 RECORDS-MADE PIC 9(8) VALUE 0.
+       01 RECORDS-THERE PIC 9(8) VALUE 0.
+       01 WHOLE-PARTS PIC 9(15) VALUE 0.
+       01 ODD-BYTES PIC 9(5) VALUE 0.
+       01 BLOCK-SIZE PIC 9(8) VALUE 0.
        01 DATA-LEFT PIC 9(8) VALUE 0.
        01 PLACE PIC 9 VALUE 0.
-       01 PREFIX PIC X(4).
+       01 PREFIX PIC X(4) VALUE SPACES.
+       01 FIRST-BYTES PIC X(4) VALUE SPACES.
        01 NUMBER-BYTES PIC X(4).
        01 PREFIX-NUMBER REDEFINES NUMBER-BYTES PIC 9(8) COMP.
        PROCEDURE DIVISION.
        MAIN-PART.
+           IF DIALECT NOT = "MF" AND DIALECT NOT = "IBM"
+                 AND DIALECT NOT = "ISO" AND DIALECT NOT = "GC"
+              DISPLAY "set DIALECT to MF, IBM, ISO or GC, "
+                 "nothing is done"
+              PERFORM GIVE-UP
+           END-IF
            OPEN INPUT NEW-FILE
            IF NEW-STATUS NOT = "35"
-              DISPLAY "data.dat is there already, nothing is done"
-              STOP RUN
+              DISPLAY "new.dat is there already, nothing is done"
+              PERFORM GIVE-UP
            END-IF
-           IF DIALECT NOT = "MF"
-              PERFORM LOOK-AT-FILE
-           END-IF
-           OPEN INPUT OLD-FILE
-           IF OLD-STATUS NOT = "00"
-              DISPLAY "old.dat: status " OLD-STATUS
-                 ", nothing is done"
-              STOP RUN
-           END-IF
-           OPEN OUTPUT NEW-FILE
-           PERFORM UNTIL OLD-STATUS (1:1) NOT = "0"
-              READ OLD-FILE NEXT
-                 AT END CONTINUE
-                 NOT AT END
-                    MOVE OLD-RECORD (1:OLD-LENGTH) TO NEW-RECORD
-                    WRITE NEW-RECORD
-                    IF NEW-STATUS (1:1) NOT = "0"
-                       DISPLAY "data.dat: status " NEW-STATUS
-                          ", not complete, delete it"
-                       STOP RUN
-                    END-IF
-              END-READ
-           END-PERFORM
-           CLOSE OLD-FILE NEW-FILE
+           PERFORM LOOK-AT-BYTES
+           PERFORM LOOK-AT-RECORDS
+           PERFORM MAKE-NEW-FILE
+           DISPLAY "new.dat is complete, records: " RECORDS-MADE
            STOP RUN.
-      * Are there lengths before all records? OPEN tells it for MF.
-       LOOK-AT-FILE.
+      * Each byte: how many there are, and the lengths before records.
+       LOOK-AT-BYTES.
            OPEN INPUT RAW-FILE
-           IF RAW-STATUS NOT = "00"
-              DISPLAY "old.dat: status " RAW-STATUS
-                 ", nothing is done"
-              STOP RUN
-           END-IF
-           PERFORM UNTIL RAW-STATUS NOT = "00"
+           PERFORM UNTIL RAW-STATUS (1:1) NOT = "0"
               READ RAW-FILE
                  AT END CONTINUE
                  NOT AT END PERFORM LOOK-AT-BYTE
               END-READ
            END-PERFORM
-           CLOSE RAW-FILE
+           IF DIALECT = "MF" AND RAW-STATUS = "39"
+      * An indexed file: it is looked at in LOOK-AT-RECORDS.
+              MOVE "Y" TO IS-INDEXED
+           ELSE
+              IF RAW-STATUS NOT = "10"
+                 DISPLAY "old.dat: status " RAW-STATUS
+                    ", nothing is done"
+                 PERFORM GIVE-UP
+              END-IF
+              CLOSE RAW-FILE
+           END-IF
            IF DATA-LEFT > 0 OR PLACE > 0 OR FILE-SIZE = 0
               MOVE "N" TO HAS-LENGTHS
            END-IF
-           DIVIDE FILE-SIZE BY LONGEST GIVING WHOLE-RECORDS
+           DIVIDE FILE-SIZE BY LONGEST GIVING WHOLE-PARTS
               REMAINDER ODD-BYTES
-           IF DIALECT = "GC" AND HAS-LENGTHS = "N"
-                 AND ODD-BYTES = 0 AND FILE-SIZE > 0
-              CONTINUE
-           ELSE
-              IF DIALECT = "GC" OR HAS-LENGTHS = "N"
-                 DISPLAY "old.dat is not such a file, "
-                    "nothing is done"
-                 STOP RUN
-              END-IF
-           END-IF.
+           EVALUATE DIALECT
+              WHEN "MF"
+                 IF FIRST-BYTES NOT = X"307E0000"
+                       AND FIRST-BYTES NOT = X"3000007C"
+                       AND IS-INDEXED = "N"
+                    MOVE "N" TO IS-SUCH-A-FILE
+                 END-IF
+              WHEN "GC"
+                 IF HAS-LENGTHS = "Y" OR ODD-BYTES > 0
+                       OR FIRST-BYTES = X"307E0000"
+                       OR FIRST-BYTES = X"3000007C"
+                    MOVE "N" TO IS-SUCH-A-FILE
+                 END-IF
+              WHEN OTHER
+                 MOVE HAS-LENGTHS TO IS-SUCH-A-FILE
+           END-EVALUATE
+           PERFORM REFUSE-OTHER-FILES.
        LOOK-AT-BYTE.
            ADD 1 TO FILE-SIZE
-           IF HAS-LENGTHS = "Y"
+           IF FILE-SIZE < 5
+              MOVE RAW-BYTE TO FIRST-BYTES (FILE-SIZE:1)
+           END-IF
+           IF HAS-LENGTHS = "Y" AND DIALECT NOT = "MF"
               IF DATA-LEFT > 0
                  SUBTRACT 1 FROM DATA-LEFT
               ELSE
@@ -2704,15 +2713,122 @@ W IS A
                  OR DATA-LEFT > LONGEST
               MOVE "N" TO HAS-LENGTHS
            END-IF.
+      * Each record, to the end, before anything is written.
+       LOOK-AT-RECORDS.
+           IF DIALECT = "MF"
+              MOVE 128 TO BYTES-READ
+           END-IF
+           OPEN INPUT OLD-FILE
+           PERFORM UNTIL OLD-STATUS (1:1) NOT = "0"
+              READ OLD-FILE NEXT
+                 AT END CONTINUE
+                 NOT AT END PERFORM LOOK-AT-RECORD
+              END-READ
+           END-PERFORM
+           IF OLD-STATUS NOT = "10"
+              DISPLAY "old.dat: status " OLD-STATUS
+                 " behind record " RECORDS-READ ", nothing is done"
+              PERFORM GIVE-UP
+           END-IF
+           CLOSE OLD-FILE
+           IF BYTES-READ NOT = FILE-SIZE AND IS-INDEXED = "N"
+              MOVE "N" TO IS-SUCH-A-FILE
+           END-IF
+           PERFORM REFUSE-OTHER-FILES
+           IF RECORDS-READ = 0
+              DISPLAY "old.dat has no record, nothing is done"
+              PERFORM GIVE-UP
+           END-IF.
+       LOOK-AT-RECORD.
+           ADD 1 TO RECORDS-READ
+           IF OLD-LENGTH = 0 OR OLD-LENGTH > LONGEST
+              MOVE "N" TO IS-SUCH-A-FILE
+           END-IF
+           EVALUATE DIALECT
+              WHEN "MF"
+                 ADD 2 OLD-LENGTH GIVING BLOCK-SIZE
+                 IF LONGEST > 4094
+                    ADD 2 TO BLOCK-SIZE
+                 END-IF
+                 DIVIDE BLOCK-SIZE BY 4 GIVING WHOLE-PARTS
+                    REMAINDER ODD-BYTES
+                 IF ODD-BYTES > 0
+                    COMPUTE BLOCK-SIZE = BLOCK-SIZE + 4 - ODD-BYTES
+                 END-IF
+                 IF BLOCK-SIZE < 8
+                    MOVE 8 TO BLOCK-SIZE
+                 END-IF
+              WHEN "GC"
+                 MOVE OLD-LENGTH TO BLOCK-SIZE
+              WHEN OTHER
+                 ADD 4 OLD-LENGTH GIVING BLOCK-SIZE
+           END-EVALUATE
+           ADD BLOCK-SIZE TO BYTES-READ.
+       REFUSE-OTHER-FILES.
+           IF IS-SUCH-A-FILE = "N"
+              DISPLAY "old.dat is not such a file, "
+                 "nothing is done"
+              PERFORM GIVE-UP
+           END-IF.
+       MAKE-NEW-FILE.
+           OPEN INPUT OLD-FILE
+           OPEN OUTPUT NEW-FILE
+           PERFORM CHECK-NEW-STATUS
+           PERFORM UNTIL OLD-STATUS (1:1) NOT = "0"
+              READ OLD-FILE NEXT
+                 AT END CONTINUE
+                 NOT AT END
+                    MOVE OLD-RECORD (1:OLD-LENGTH) TO NEW-RECORD
+                    WRITE NEW-RECORD
+                    PERFORM CHECK-NEW-STATUS
+                    ADD 1 TO RECORDS-MADE
+              END-READ
+           END-PERFORM
+           CLOSE OLD-FILE
+           CLOSE NEW-FILE
+           PERFORM CHECK-NEW-STATUS
+      * What is there now is read and counted.
+           OPEN INPUT NEW-FILE
+           PERFORM UNTIL NEW-STATUS (1:1) NOT = "0"
+              READ NEW-FILE NEXT
+                 AT END CONTINUE
+                 NOT AT END ADD 1 TO RECORDS-THERE
+              END-READ
+           END-PERFORM
+           IF NEW-STATUS NOT = "10" OR RECORDS-MADE NOT = RECORDS-READ
+                 OR RECORDS-THERE NOT = RECORDS-READ
+              PERFORM NOT-COMPLETE
+           END-IF
+           CLOSE NEW-FILE.
+       CHECK-NEW-STATUS.
+           IF NEW-STATUS (1:1) NOT = "0"
+              PERFORM NOT-COMPLETE
+           END-IF.
+       NOT-COMPLETE.
+           DISPLAY "new.dat: status " NEW-STATUS
+              ", not complete, delete it"
+           PERFORM GIVE-UP.
+       GIVE-UP.
+           MOVE 1 TO RETURN-CODE
+           STOP RUN.
 ```
 
-- 带头部的两条记录 `ABCD` 和 `EFGH` 变成 8 个字节 `ABCDEFGH`。
-- 它在写出之前会先检查整个 `old.dat`。如果文件不是表中所说的那一种，会显示 `old.dat is not such a file, nothing is done`，Micro Focus 则显示 `old.dat: status 39, nothing is done`。它无法判断文件是谁写的：写了 `RECORD VARYING` 的程序正确写出的文件也有同样的头部。
-- 如果 `data.dat` 已经存在，它什么也不做：新文件不能再这样复制一次。
-- 较短的记录用空格补足到 `NEW-RECORD` 的长度。
-- 索引文件请在两个 `SELECT` 中都写 `ORGANIZATION INDEXED ACCESS DYNAMIC` 和你的程序中的全部键。
+4. 只有当它显示 `new.dat is complete, records: ` 并且记录数正确时，才给新文件改名：`mv -n new.dat data.dat`。其他情况下它都以退出状态 1 结束，并说明遇到了什么；`old.dat` 从不改变。在你的程序用过新文件之前，请保留 `old.dat`。
+
+| 显示的内容 | 处理方法 |
+| --- | --- |
+| `set DIALECT to MF, IBM, ISO or GC, nothing is done` | 设置它。必须与编译这个程序时用的方言相同 |
+| `new.dat is there already, nothing is done` | 查看以前运行留下的 `new.dat`，不需要就删除 |
+| `old.dat: status 35, nothing is done`，或 `37` | 文件不存在，或没有读取权限 |
+| `old.dat is not such a file, nothing is done` | 文件本来就是正确的、属于另一种方言、是空的、有比 `LONGEST` 更长的记录，或者已损坏。请把开头的字节与表格对照 |
+| `old.dat: status 30 behind record 00000003, nothing is done`，或其他状态 | 无法读到末尾：文件被截断，或者新版本的程序用 `OPEN EXTEND` 追加过记录。请使用在那之前的副本。`39 behind record 00000000` 与上一行相同，或者它是索引文件，而 `SELECT` 中没有写明。`9)` 即 9/041：索引文件已损坏 |
+| `old.dat has no record, nothing is done` | 删除它，让你的程序生成新文件 |
+| `new.dat: status 34, not complete, delete it`，或其他状态 | 无法写入：磁盘已满，或文件夹没有写入权限（`37`），或者某条记录比所描述的记录都短（`44`）。删除 `new.dat`，排除原因后再运行一次 |
+
+- 带头部的两条记录 `ABCD` 和 `EFGH` 变成 8 个字节 `ABCDEFGH`。较短的记录用空格补足到 `NEW-RECORD` 的长度。
+- 它无法判断文件是谁写的：写了 `RECORD VARYING` 的程序正确写出的文件也有同样的头部。另外，旧的 GnuCOBOL 文件中没有任何内容能说明记录长度：如果 `LONGEST` 只写了一半，每条记录就会变成两条。请核对记录数。
+- 索引文件请在 `OLD-FILE` 和 `NEW-FILE` 的 `SELECT` 中都写 `ORGANIZATION INDEXED ACCESS DYNAMIC` 和你的程序中的全部键。
 - 如果你的程序写的是 `RECORD VARYING FROM 2 TO KK` 或 `TO KK`，请给 `NEW-FILE` 写这个子句，并在后面加上 `DEPENDING ON OLD-LENGTH`，这样记录会保持原来的长度。使用 `TO KK` 时，还要为 `NEW-FILE` 描述你最短的记录，例如在 `NEW-RECORD` 之后写 `01 NEW-SHORT PIC X(2).`：该子句没有最小长度，比所描述的记录更短的记录不会写入。
-- 如果某条记录无法写入，它显示 `data.dat: status 44, not complete, delete it` 并停止。请改正程序，删除 `data.dat`，再运行一次。
 
 **不是整数的写法在运行前就被拒绝。** 以前它们同样被忽略：
 

@@ -196,7 +196,6 @@ pub(crate) fn letters_by_file(p: &Program) -> Option<String> {
     base_of_file(&p.node).filter(|base| !has_paragraph && base.to_uppercase() == p.name)
 }
 
-/// [MF] The word of PROGRAM-ID as it is written, where IDENTIFIERLEN has cut it (GUID-E0DE015B).
 /// The integer from 0 on which is the value of a constant-name, as every clause takes it that wants an integer (HRLHLHCLANU014F005): digits,
 /// with + or not, or H"nn". `settings`: those of the program which describes the constant. GnuCOBOL has H"nn" in such a value too (cobc 3.2,
 /// design/probes/record-clause/cobc-3.2.txt).
@@ -218,6 +217,7 @@ fn hexadecimal(text: &str) -> Option<u64> {
     u64::from_str_radix(digits, 16).ok().filter(|_| even)
 }
 
+/// [MF] The word of PROGRAM-ID as it is written, where IDENTIFIERLEN has cut it (GUID-E0DE015B).
 pub fn whole_program_name(p: &Program) -> Option<String> {
     let name = part(&p.node, "identificationDivision").and_then(|d| first_below(&d, "programName").or_else(|| first_below(&d, "name")))?;
     crate::syntax::whole_word_of(&name)
