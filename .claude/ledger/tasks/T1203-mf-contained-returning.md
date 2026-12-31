@@ -6,13 +6,14 @@ state: doing
 priority: high
 size: S
 estimate_h: 2.5
+actual_min: 163
 depends: []
 claims: [crates/cobaltite-semantics/src/{calls,uses,prototypes}.rs, crates/cobaltite-graph/src/again.rs, crates/cobaltite-ir/src/calls.rs, crates/cobaltite-java/tests/micro_focus.rs, design/calls.md, design/cases/calls.tsv]
 branch: t1203-returning
 worktree: ../koopa-rs-t1203-returning
-progress: 65
+progress: 80
 batch: 303
-updated: 2026-12-31 13:20
+updated: 2026-12-31 13:58
 ---
 
 ## Brief
@@ -31,11 +32,12 @@ Valid code refused: crates/cobaltite-ir/src/calls.rs:572; HRLHLHDPF602, HRLHLHPD
 
 - 2026-12-31 13:20 runtime-engineer: merged origin/main (7422a14af, batch 305) into t1203-returning; conflicts resolved (main already has most of the patch via join/T1187, kept main's newer code, our diffs left in graph/calls.rs args loop, ir, uses, ids, tests, docs); c1925dea6.
 - 2026-12-30 18:06 runtime-engineer: review 1 answered: words of `parameter`, RETURNING of an item below level 01 (CALLS-1551), the graph of one program. Patch against the state merged into b303try: ~/.cobaltite/scratch-moved/T1203/code/round1.patch. cargo check without warning, docs tests green, no test run.
+- 2026-12-31 13:58 runtime-engineer: precheck ok (1489 s): commit/text/check/clippy/rules/results/tests; tests: call_cases graph lint three_ways 195 passed, java micro_focus 166, semantics lib 46, graph lib 44, ir lib 24, rules 46. Self-check: selfcheck/T1203-code.tsv; logs selfcheck/T1203-logs/. Submitted code at gate.
 - 2026-12-31 13:32 runtime-engineer: squashed branch onto 118f80ca7 (merge of origin/main at 7422a14af/118f80ca7 into t1203): one commit 794f0fb42. Tests in pool: contained_cases 96 programs ok, cobaltite-java (micro_focus, files_and_calls, nested_and_shared, recursion) ok, cobaltite-semantics ok, interp prototypes/conventions ok, cli lib analyze ok, lint/graph/graph_cases/graph_warnings/analyze_output/analyze_sources/semantics/check_for/library_routines/json ok; lint parameters_which_are_items_of_another_program fixed for main's check --json --for run and green in run 2. Precheck on 794f0fb42 against 118f80ca7: commit/text/check/clippy/rules/results ok; tests step (full three_ways, triggered by selection.rs) running.
 
 ## Where it stands
 - Committed 794f0fb42 on t1203-returning (base 118f80ca7); working tree clean.
-- Tests green (tests.log); precheck tests step running; then precheck.log, Result, gate.py submit code.
+- Tests and precheck green (selfcheck/T1203-logs/); code submitted at the gate; waiting for code review.
 
 ## Time
 - 2026-12-30 14:35 → 2026-12-30 15:08 task-investigator (T1203 and T1242 together)
@@ -43,25 +45,18 @@ Valid code refused: crates/cobaltite-ir/src/calls.rs:572; HRLHLHDPF602, HRLHLHPD
 - 2026-12-30 16:27 → 2026-12-30 16:56 internal-designer (T1242 and T1203 together)
 - 2026-12-30 17:30 → 2026-12-30 17:52 runtime-engineer
 - 2026-12-30 17:59 → 2026-12-30 18:06 runtime-engineer (T1242 and T1203 together)
-- 2026-12-31 13:10 → (open) runtime-engineer
+- 2026-12-31 13:10 → 2026-12-31 13:58 runtime-engineer
 
 ## Result
 
-Staged in the worktree, not committed: no test has run with the change. Self-check: `selfcheck/T1203-code.tsv`.
+Committed 794f0fb42 on t1203-returning, one commit on 118f80ca7 (batch 305 + ledger; origin/main 7422a14af merged in the work). Self-check: `selfcheck/T1203-code.tsv`; logs `selfcheck/T1203-logs/{tests,suites,unit,precheck}.log`.
 
-- Code: `headers (p, id)`, `parameters_of_others` and `check.calls.parameter` (semantics); `header_definition`, `returned_by_header` (ir); `returns_elsewhere`, `result`, `unknown_parameters`, FORMAT 27 (graph, analyze.rs).
-- Tests: `contained_cases.txt` (96 programs, three ways), three in `lint.rs`, two in `graph.rs`, the program RHOUT turned round in `micro_focus.rs`.
-- Expected values: from the rows; the separate form gives them on main in run, compiled and Java (52 programs), cobc 3.2 those of CALLS-1510.
-- New rows CALLS-1548 to 1550 for B1 and B3 (ids to be entered in `row-ids.md`); a caller of `headers` which the design did not have, `calls::within`, is on the page.
-- Java, CALLS-1537: marked `wrong` until T1215 is merged; then the test says to write `yes`, and the row becomes `ok`.
-
-Command for tomorrow (then commit, then `tools/dev/precheck.sh 041bf5e0a` once):
-
-```
-/home/demo/Workspaces/koopa-rs/tools/dev/pool-run.sh any /home/demo/Workspaces/koopa-rs-t1203-returning 'cargo test --locked --no-fail-fast -p cobaltite-cli --test call_cases -- --exact contained_cases; cargo test --locked --no-fail-fast -p cobaltite-java --test micro_focus --test files_and_calls --test nested_and_shared --test recursion; cargo test --locked --no-fail-fast -p cobaltite-semantics; cargo test --locked --no-fail-fast -p cobaltite-interp --test micro_focus_prototypes --test micro_focus_conventions; cargo test --locked --no-fail-fast -p cobaltite-cli --lib -- analyze::; cargo test --locked --no-fail-fast -p cobaltite-cli --test lint --test graph --test graph_cases --test graph_warnings --test analyze_output --test analyze_sources --test semantics --test check_for --test library_routines --test json'
-```
+- Code: `header_definition` and `returned_by_header` (crates/cobaltite-ir/src/calls.rs): an item of the container in USING, RETURNING, GIVING or CHAINING of a contained program is refused before the run with what to do; RETURNING in the header is refused for IBM (pp. 263-264, "Nested programs") and runs for Micro Focus. `parameters_of_others` and `check.calls.parameter` (crates/cobaltite-semantics/src/{uses,ids}.rs): check and lint tell once that what is done with the argument is not known. `unknown_parameters` for an item argument whose parameter is null (crates/cobaltite-graph/src/calls.rs). The crash fix, `returns_elsewhere`, `gives`, `unknown_parameters` in the graph and analyze, and the value `parameter` were already on main (T1187/join) and are kept.
+- Tests: `contained_cases.txt` (96 programs, run/compiled/Java, CALLS-1520 to 1547), three in `lint.rs`, two in `graph.rs` (CALLS-1501 to 1516, 1545, 1548 to 1551), RHOUT turned round in `cobaltite-java/tests/micro_focus.rs`. CALLS-1537 is Java yes and ok (T1215 in main); CALLS-1551 names MF, IBM, GC, RM.
+- Docs: design/calls.md, design/cases/calls.tsv (CALLS-1500 to 1551), docs/using/other-results.md, docs/using/json.md, docs/dialects/compatibility/README.md, docs/ai/graph-export/units.md, docs/evidence/micro-focus.md (web in English, Japanese and Chinese), en, zh, ja.
+- Precheck on 794f0fb42 against 118f80ca7: ok (1489 s); commit ok, text ok, check ok, clippy ok, rules ok, results ok, tests ok; call_cases graph lint three_ways 195 passed 0 failed (3 ignored), java micro_focus 166, semantics lib 46, graph lib 44, ir lib 24, rules 46. No Changed-results.
+- Notes: B5 done (ja/zh search recorded); the old note about no PASSES for RETURNING/GIVING of RM, GC, IBM is resolved on main by T1187.
 
 ## Notes for others
 
-- Finding: the graph has no `PASSES` for `RETURNING` or `GIVING` of a `CALL` with RM/COBOL, GnuCOBOL and IBM, also where the item is one of the program called, and tells nothing of it.
-- The web search for B5 was in English only; evidence.md asks for Japanese and Chinese too.
+- none open. Row ids CALLS-1500 to 1547 entered in `row-ids.md` (1548 to 1551 were there).

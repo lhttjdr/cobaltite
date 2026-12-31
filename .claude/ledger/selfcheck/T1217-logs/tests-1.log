@@ -2819,3 +2819,51 @@ test what_is_not_understood_is_refused ... ok
 test two_code_characters_of_shift_jis_keep_their_codes ... ok
 test the_command ... ok
 test the_command_with_a_project ... ok
+test null_outside_a_literal_guid_4b78f3d5 ... ok
+test the_programs_of_the_compile_tests_run_the_same ... ok
+test text_behind_the_end_of_the_source_stays_guid_f58a04c3 ... ok
+test free_lines_stay_out_of_column_1_xxevoswdq2d60fsqs5d3mw ... ok
+test a_tab_in_an_exec_block_stays_as_written ... ok
+test escaped_characters_stay_guid_4b78f3d5 ... ok
+test renumbered_blocks_with_tabs_stay_as_written_hrcdrhcdirce ... ok
+test copies_and_parts_with_tabs_stay_as_written_hrlhlhcomp02 ... ok
+test double_byte_spaces_and_form_feeds_are_no_layout ... ok
+test cobol85 ... ok
+test cobol85_case ... ok
+test kept_lines_run_the_same ... ok
+
+test result: ok. 63 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 7.76s
+
+     Running tests/graph_warnings.rs (/home/ubuntu/t/debug/build/cobaltite-cli/3a5e8e9b2d2c8301/out/graph_warnings-3a5e8e9b2d2c8301)
+
+running 12 tests
+test selection::selection_of_cases ... ok
+2 of 691 cases (COBALTITE_CASES)
+test strict_mode_is_told_at_its_word_in_a_copybook_too ... ok
+test bad_bytes_are_told_once ... ok
+test accepted_point_is_told_for_its_own_file_hhpfchperf1k ... ok
+test manifest_tells_what_check_tells_of_every_program ... ok
+test error_in_a_program_marks_it_as_cut ... ok
+test two_incomplete_units_in_one_run ... ok
+test source_which_cannot_be_parsed_is_an_error_of_its_unit ... ok
+test changed_warning_changes_its_unit ... ok
+test program_cut_in_an_upper_layer_stays_whole ... ok
+test line_which_is_not_supported_is_told_guid_4b78f3d5 ... ok
+test programs_missing_in_an_incomplete_unit_stay_in_an_upper_layer ... ok
+
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.01s
+
++ COBALTITE_THREE_WAYS=apps/cobaltite-cli/tests/file_cases.txt,apps/cobaltite-cli/tests/compile/external-advancing-mf.cbl,apps/cobaltite-cli/tests/file_cases.rs
++ cargo test --locked --no-fail-fast -p cobaltite-cli --test three_ways -- three_ways --nocapture
+   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `test` profile [optimized] target(s) in 8.29s
+  Executable tests/three_ways.rs (/home/ubuntu/t/debug/build/cobaltite-cli/e45b2300d6536730/out/three_ways-e45b2300d6536730)
+    Finished `test` profile [optimized] target(s) in 0.13s
+     Running tests/three_ways.rs (/home/ubuntu/t/debug/build/cobaltite-cli/e45b2300d6536730/out/three_ways-e45b2300d6536730)
+
+running 2 tests
+test three_ways_worker ... ignored, a process of three_ways
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+    Finished `dev` profile [optimized] target(s) in 0.34s

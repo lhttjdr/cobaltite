@@ -8,10 +8,10 @@ size: S
 estimate_h: 1
 depends: [T1269, T1236]
 claims: []
-progress: 15
-actual_min: 12
+progress: 20
+actual_min: 40
 started: 2026-12-31 13:18
-updated: 2026-12-31 13:30
+updated: 2026-12-31 13:58
 ---
 
 ## Brief
@@ -21,15 +21,17 @@ semantics/src/calls.rs:2424; P14 of T1269: the MOVE before the CALL still reache
 ## Time
 
 - 2026-12-31 13:18 → 13:30 task-investigator (12 min, study)
+- 2026-12-31 13:30 → 13:58 feasibility-checker (28 min, study feasibility check, PASS with corrections)
 
 ## Log
 
 - 2026-12-31 13:18 task-investigator: started study in koopa-rs-t1285 (bf24e61ef).
 - 2026-12-31 13:30 task-investigator: study written (studies/T1285.md, 70 lines); tried with the existing binary: graph CALL X"80" gives USES BUF write and DEFINES_INTO to the MOVE's set; check gives [] for VALUE-less BUF after the CALL, DAT002 before it; BY CONTENT BUF X"80" gives a false CAL002; BY CONTENT OFF X"80" misses CAL002; level-78 constant `VALUE X"80"` asks size at run (OFF=5) but static sees an item; `VALUE 128` numeric is ordinary read (OFF=0). Estimate 1 h S holds (slice 1 1 h; D1/D2 extras 0.3-0.5 h). No build made; 4 decisions for the PM (scope of literal, BY CONTENT remark, new DAT003 info, claims conflict T1268/T1203/T1242 on calls.rs and data.rs). Progress 15% (study loop only).
+- 2026-12-31 13:58 feasibility-checker: base t1285 bf24e61ef (origin/main f96520568 only ledger; nothing to resolve). No build trial (both named machines no free place 20 min; killed). Proved by reading + main-binary trials on the byte-count argument (already `Does::default()` under `asks_size`): A1 (readers; extra ProgramFlow dataflow transfer becomes Way::None; `uses` CLI still shows CALL line as set or used), A2 check/graph outputs as written (DAT003 at DISPLAY, DISPLAY before CALL -> DAT003 only, DAT001 at MOVE, DAT003 for A through SUB, no USES/DEFINES_INTO from CALL, MOVE REACHES stays), A3, A4, A5, A6, A7 (BY CONTENT outputs today), A8. A2 refuted for PASSES: graph PASSES back edge is structural (graph/calls.rs:720-735) and stays; only USES SUB/P and CALL DEFINES_INTO disappear. Claims correction: T1268 does not claim design/cases or docs broadly; design/rows/guide library-routines.md free, only calls.rs waits (D4). Cut PASS; 1-1.5 h holds (1.5 realistic). Checked in studies/T1285.md §9; points in selfcheck/T1285-points.md.
 
 ## Result
 
-Study handed over: `studies/T1285.md`. Page IDs: HRCLRHCALL3K (ED 7.0 / VC 12.0), HRLHLHPDF804 (VC 11.0 ja); buffer settled by published results recorded in docs/evidence/micro-focus.md:2542-2545; no new search. Cut: slice 1 `of_routine` (`crates/cobaltite-semantics/src/calls.rs:2946-2977`) with tests, rows MLM-136/MLB-020, design pages and guide en/zh/ja (1 h); optional 1b `misused` BY CONTENT remark (D2, 0.3 h), optional 1c level-78 constant X"80" (D1, 0.5 h).
+Feasibility-checker loop 0: PASS with corrections (study §9 Checked): A1-A8 proved by reading and existing-binary trials on the byte-count analogue; A2's PASSES-back prediction refuted (edge stays); direct post-fix build open (pool full), not needed; claims narrower than §4 (design/docs can start, calls.rs waits per D4); 1-1.5 h holds. Review points: `selfcheck/T1285-points.md` (P1-P14). Study handed over: `studies/T1285.md`. Page IDs: HRCLRHCALL3K (ED 7.0 / VC 12.0), HRLHLHPDF804 (VC 11.0 ja); buffer settled by published results recorded in docs/evidence/micro-focus.md:2542-2545; no new search. Cut: slice 1 `of_routine` (`crates/cobaltite-semantics/src/calls.rs:2946-2977`) with tests, rows MLM-136/MLB-020, design pages and guide en/zh/ja (1 h); optional 1b `misused` BY CONTENT remark (D2, 0.3 h), optional 1c level-78 constant X"80" (D1, 0.5 h).
 
 ## Notes for others
 

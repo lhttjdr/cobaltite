@@ -12,10 +12,10 @@ branch: t1150
 parent: T1223
 depends: [T0997, T1149, T1223]
 claims: []
-commits: [eded90289, 528331864]
-progress: 45
-actual_min: 29
-updated: 2026-12-31 13:47
+commits: [eded90289, 528331864, af394082b]
+progress: 48
+actual_min: 33
+updated: 2026-12-31 13:58
 ---
 
 ## Brief
@@ -31,6 +31,7 @@ Slice 3 of studies/T0997.md: affected programs, tests and guide pages are listed
 ## Time
 - 2026-12-31 13:04 → 13:24 internal-designer (20 min)
 - 2026-12-31 13:41 → 13:47 internal-designer (6 min)
+- 2026-12-31 13:54 → 13:58 internal-designer (4 min)
 - 2026-12-31 06:06 → 06:08 task-investigator (2 min)
 - 2026-12-31 06:20 → 06:21 task-investigator (1 min)
 
@@ -49,3 +50,4 @@ D1: levels 16 and 17 with CASE and no platform named: a point of the policy, not
 ## Design Result (loop 1)
 Design committed e9629fba6 on t1150: design/mf-case-default.md (rule in Settings::new over p64_by_platform edges and platform unix, default before all directives with Evidence::Manual file CASE, does_same, FOLD/DIALECT/NOFOLD, readers, options dump, rules --why D-A, levels 13/15 D-B, Windows/no platform slices, guide pages en/zh/ja and evidence, Programs which change and remedies, Known limits); design/cases rows MDR-629 to MDR-642 (row-ids.md has CALLS 1767-1769 T1193, so CALLS 1770-1784 here), CALLS-1770 to 1784, GRF-143 to 146, RAD-073 updated, CALLS-251, 1335, 1337, 1353, 1354 and MDR-095 changed to ok; design/mf-names-of-programs.md line 10/331 told. Base: main e4677d6ce (origin/main 118f80ca7 after batch 305); the design rests on the CASE names design (t1286) and the post-304 slices read from t1223-files/t1195-set, not merged because their joins conflict. Selfcheck/T1150-matrix.tsv and T1150-design.tsv proof whole; logs today.log and rule-against-rows.log. Open: design review.
 - 2026-12-31 13:47 internal-designer: design returned (9 groups, gates 13:41), round 2 fixed and committed 528331864 on t1150 (rebased onto origin/main 9b6e60ca7 with eded90289): rhcdir1r of REUZE Developer 6.0d in reference for level 14 and release notes searched for 13/15; CALLS-251 ok, MDR-095 in Cases; CALLS-1780/1784 fixed; Programs which change unquoted sub before/now and remedies; ISO 1985 family guard + value guard (MDR-638, MDR-641); levels 13/14, Windows/no-platform 12..24, forms WHENEVER DO CALL/prototypes/AS/MAPNAME/TRUNC/entryCallback in rows, matrix (352 lines) and guide; CASE names design conflicts named and which side wins; ProgramNames::OuterCase.value() syntax; D-A rule-files.md, P9 guide sentence, URR031 exact text, doc line numbers, set-platform pages, evidence README KB 3791; MF alone on saved level 24 pages. docs local-run 5+3+3 green; proof whole; rule log appended ISO/levels. Resubmitted gate.
+- 2026-12-31 13:58 internal-designer: round 3 commit af394082b on t1150: proof family control line corrected (ISO 1985, duplicate removed), told refs updated; MAPNAME Before/Now fixed (both CALLs found before; CALL "SUB-1" SUB01 not found now) + TRUNC row; CALLS-1770 WHENEVER DO CALL interp only (new platform-unix no-$SET CASE case in interp test, compiled/java read); matrix new-form check/lint/graph cells none with reasons, ACU none, level cells MDR-629..635, CALLS-251 only MF alone; URR031 exact text level 16 ED 2.1 no platform / level 18 ED 2.2 U2 / VC 2.3 U2; KB 3791 post date 2013-02-15; proof reader/valid/log entries for new forms and ISO 1985 added; docs 5+3+3 green; proof whole; resubmitted.
