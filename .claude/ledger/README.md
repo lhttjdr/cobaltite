@@ -18,7 +18,7 @@ This folder, `/home/demo/Workspaces/koopa-rs/.claude/ledger/`, keeps what is sti
 
 1. `pm brief`, then `pm start`, with the token of your brief. Work only on that task, in its worktree.
 2. A path outside your claims which another task claims is not edited: `pm comment` on that task, and `pm block`.
-3. `pm log` each step: evidence, commit, test run with its numbers, problem. `pm stands` is always current.
+3. `pm log` what is done: evidence, commit, test run with its numbers, problem. `pm stands` is always current.
 4. At the end: `pm result`, then `pm submit`, or `pm block` with the reason. Nothing is handed over while its tests are red or its docs are missing.
 5. Time is counted from `start` to `stop` or the hand-over. Waiting for tests while you watch them is work; waiting for the user, a dependency or a manual is not: `pm stop`.
 6. If the size is clearly wrong, say so at once with your new estimate of the hours left: `pm comment`.
@@ -74,7 +74,7 @@ Four loops for each task, in this order, and then two for its batch. The PM owns
 - Loop 0 is not for small tasks (`small:`) and not for tasks whose design had begun by 2026-12-29 23:36.
 - The roles are separate people (user, 2026-12-29): the designer does not write the code, the reviewer of the design does not review the code, nobody reviews the own work. The service refuses it, by user. What the implementer has to ask is a gap of the design: the answer goes into the design, not into a message.
 - Only a small task (tests, a line without a change of behaviour) may keep one author: `pm set T#### small=yes`, by the PM; the reviewers still differ.
-- Two reviewers of one kind on one task are two users. Never to pass one's own work or both study and design.
+- Two reviewers of one kind on one task are two members. Never to pass one's own work or both study and design.
 - A row added by the task never says `not looked at`: it says how check, lint and graph go there. For a group of rows one tested statement in the design is enough ("the graph does not depend on the length"), and the rows point to it.
 - "Go with changes" is a return: the changed work is read again. The next round reads the points and all that changed.
 - The PM passes none of them.
@@ -99,7 +99,7 @@ Four loops for each task, in this order, and then two for its batch. The PM owns
   - **Not done at the end of the sprint**: the task goes back to the backlog under the same id, with `from_sprint`, its red and its cause, and is ordered again. It is not carried over by itself; begun work usually stands high in `pm next` and is chosen again. A second return to the backlog is a finding for the coach.
   - **End of a sprint**: report to the user (goal reached or not, done of chosen, what goes back), then the retrospective by the agent `process-coach`, which the PM does not write itself. At least one of its proposals is taken up in the next sprint, or the user hears why not.
 
-**When a delivery ends**: its set is fixed at its start (tasks through loops 0 to 3); the integration cases for that set passed their review (step `itdesign` of the delivery); the merged tree is committed clean, a compile check of Rust and of the generated Java was green before the full test was started; README and docs were read as one, `precheck.sh --no-tests main` is clean; the full test printed `pm_green=yes` and its output was read; every review of its tasks passed; main was fast-forwarded and pushed `pm check B### --push` having ended with 0; `pm delivery push` records it and closes its tasks. A task whose red result cannot be repaired in the delivery is taken out at once (its gates stay as they are); the delivery goes on without it.
+**When a delivery ends**: its set is fixed at its start (tasks through loops 0 to 3); the integration cases for that set passed their review (`B###-1` 集成用例 of the delivery); the merged tree is committed clean, a compile check of Rust and of the generated Java was green before the full test was started; README and docs were read as one, `precheck.sh --no-tests main` is clean; the full test printed `pm_green=yes` and its output was read; every review of its tasks passed; main was fast-forwarded and pushed `pm check B### --push` having ended with 0; `pm delivery push` records it and closes its tasks. A task whose red result cannot be repaired in the delivery is taken out at once (its gates stay as they are); the delivery goes on without it.
 **How the PM judges "cannot be repaired in this delivery"** (user, 2026-12-31), decided when the red report lands, in five questions; one "no" takes the task out:
 1. Is the owner of the red known, and the cause clear after one look (not "still searching")?
 2. Is the repair one commit of that task alone, under about an hour for its owner: a test expectation, a sentence, a missing test, a small code fault, with no design loop back?

@@ -45,7 +45,7 @@ At every dispatch round and progress report run `$PM wake`; a cron fires it ever
 | `TAKEOVER` | Was it not you: tell the user |
 | `MACHINE` | Its action, or the start which the dispatcher proposes |
 | `BLOCKED`, `RESUME` | A decision, an owner or a drop; `RESUME`: what it waited for is over |
-| `LOST`, `DEAD-RUN`, `STALE` | `$PM resume <user>` and write to the agent; look at worktree and commits first. Gone: `resume --new`, or `withdraw` and another one |
+| `LOST`, `DEAD-RUN`, `STALE` | `$PM resume <member>` and write to the agent; look at worktree and commits first. Gone: `resume --new`, or `withdraw` and another one |
 | `RETURNED`, `NOBODY` | Dispatch the author; the line says what the dispatch would refuse |
 | `CAUSE` | Find the common cause of the returns, `$PM cause`, then dispatch |
 | `REVIEW` | Dispatch the reviewer |
