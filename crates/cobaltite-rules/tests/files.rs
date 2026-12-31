@@ -783,7 +783,8 @@ fn other_standards_of_cobc() {
 /// whose meaning OpenTP1 defines (COBOL2002 言語 拡張仕様編 3021-3-605-60, chapter 8; OpenTP1 V7
 /// プログラム作成リファレンス COBOL 言語編 3000-3-D55-A0, chapter 3, p. 419), and the ten modules of
 /// NetCOBOL have none for communication (NetCOBOL V11.1 Language Reference B1WD-3304-05ENZ0,
-/// chapter 2). The other rules for executing their programs stay unknown.
+/// chapter 2). Hitachi COBOL2002 has the values of section 3 of design/hitachi-execution.md, each with
+/// the evidence kind that section names; what still has no value is refused where a program depends on it.
 #[test]
 fn hitachi_and_fujitsu_have_no_communication_module() {
     for d in [Dialect::Hitachi, Dialect::Hitachi64, Dialect::Fujitsu, Dialect::Fujitsu64] {
@@ -793,4 +794,33 @@ fn hitachi_and_fujitsu_have_no_communication_module() {
         let missing = rules.run.complete().unwrap_err();
         assert!(!missing.contains(&"run.communication") && missing.contains(&"run.arithmetic"), "{}: {missing:?}", d.name());
     }
+    // HIT-001 (3021-3-602-50, p. 317; 3021-3-605-60, p. 455): the 49 keys of the first slice, with the kind of evidence of
+    // section 3, the seven keys for files not shipped, and the only assumed rule named by `run`.
+    let rules = Rules::of(Dialect::Hitachi64);
+    let kind = |key: &str| rules.known.get(key).and_then(|k| k.evidence);
+    let mut expected = Vec::new();
+    for key in ["storage.embedded-sign", "storage.after-variable-table", "run.division-by-zero", "run.remainder", "run.max-digits", "run.return-code", "run.binary", "run.comp-5-moves", "run.size-error-decimal", "run.size-error-binary", "run.size-error-bytes", "run.not-on-size-error-alone", "run.independent-segments", "run.inspect", "run.occurs-count", "run.external-records", "run.byte-order", "run.quote", "run.screens", "run.sign-of-zero", "run.files.variable-contents", "run.files.missing-for-update", "run.files.too-large-length", "run.sort.missing-files", "run.sort.file-status", "run.sort.return-after-end", "run.abbreviated-not"] {
+        expected.push((key, Evidence::Manual));
+    }
+    for key in ["run.invalid-zoned", "run.whole-groups", "run.search-varying", "run.set-condition", "run.collating-sequence", "run.fractional-position", "run.unstring", "run.numval-comma", "run.string-operands", "run.string-subscripts", "run.ord-and-char", "run.initialize-depending", "run.integer-dates", "run.files.external-after-cancel", "run.sort.records", "run.sort.tables"] {
+        expected.push((key, Evidence::Standard));
+    }
+    for key in ["run.separate-signs-without-value", "run.zoned-moves", "run.length-digits", "run.performs-left", "run.configuration"] {
+        expected.push((key, Evidence::Open));
+    }
+    expected.push(("run.data-without-value", Evidence::Assumed));
+    assert_eq!(expected.len(), 49);
+    for (key, evidence) in expected {
+        assert!(rules.known.contains_key(key), "{key}");
+        assert_eq!(kind(key), Some(evidence), "{key}");
+    }
+    for key in ["declaratives-after-close", "first-declarative", "same-area", "assigned-name", "rest-of-area", "record-contains", "status"] {
+        let key = format!("run.files.{key}");
+        assert!(!rules.known.contains_key(&key), "{key}");
+    }
+    let decided = rules.for_programs().unwrap();
+    for key in ["run.files.declaratives-after-close", "run.files.first-declarative", "run.files.same-area", "run.files.assigned-name", "run.files.rest-of-area", "run.files.record-contains", "run.files.status", "run.files.length-of-record"] {
+        assert!(decided.unknown.contains(&key), "{key}: {:?}", decided.unknown);
+    }
+    assert_eq!(rules.assumed().collect::<Vec<_>>(), ["run.data-without-value"]);
 }

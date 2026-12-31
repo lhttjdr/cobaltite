@@ -138,8 +138,7 @@ impl<'a> World<'a> {
     pub fn of(all: Vec<(&'a Program, &'a ir::Program)>) -> std::result::Result<World<'a>, Vec<(usize, Error)>> {
         let mut errors = Vec::new();
         let mut out = World { parents: all.iter().map(|(p, _)| p.parent).collect(), allocates: ir::library::can_allocate(all.iter().map(|(_, l)| *l)), ..World::default() };
-        let mut classes = names::Scope::with(&["Cobol", "CobolFile", "KeyedFile", "CobolSort", "CobolSwitches", "CobolUnit", "CobaltiteUnitTest", "HexFloat", "Functions", "CobolSql", "CobolMarkup", "CobolDescription", "CobolDatabase", "CobolLibrary", "CobolByteFiles", "CobolWholeFiles", "Unspecified", "Factory", "Instance"]);
-        names::JAVA_LANG.iter().chain(&names::IMPORTED).for_each(|n| classes.reserve(n));
+        let mut classes = names::program_scope();
         for (i, (p, lowered)) in all.iter().enumerate() {
             let name = lowered.name.clone();
             // Programs with the same name are refused only where a literal names them, or end the run there (`names_shared`).
@@ -738,7 +737,7 @@ impl<'a> Translator<'a> {
                 format!("Cobol.Letters.cancel({key}, {shown}, java.util.Map.ofEntries({}){groups})", classes.collect::<Vec<_>>().join(", "))
             }
             By::Entry | By::Address => format!("Cobol.Letters.find({key}, {shown}, true{groups})"),
-            By::Call => format!("Cobol.Letters.find({key}, {shown}, {}{groups})", goes_on(false, has_phrase)),
+            By::Call | By::Chain => format!("Cobol.Letters.find({key}, {shown}, {}{groups})", goes_on(false, has_phrase)),
         };
         (key, is_apart)
     }
@@ -2587,6 +2586,8 @@ impl<'a> Translator<'a> {
                 // Characters are an unsigned integer, and the bytes of an address are taken as characters.
                 Kind::Text | Kind::RightText | Kind::Pointer(_) | Kind::Edited(_) | Kind::Dbcs(..) => Some(format!("Cobol.number({bytes}, 38)")),
                 Kind::National | Kind::RightNational | Kind::NationalEdited(_) | Kind::Bits(_) | Kind::Object => None,
+                // [MF] An external floating-point item gives no number in the system area yet (slice 2).
+                Kind::ExternalFloat(_) => None,
             };
             // `give_back` refuses an object reference, and only that program is told of. The IR refuses national items, bits and
             // hexadecimal floating point for Micro Focus, the only one with a system area.
@@ -3585,6 +3586,7 @@ pub(crate) fn area_kind(kind: &Kind, is_little_endian: bool) -> String {
         Kind::Text | Kind::RightText => "text".into(),
         Kind::National | Kind::RightNational => "national-text".into(),
         Kind::Floating(f) => format!("{f:?}"),
+        Kind::ExternalFloat(e) => format!("external-{}-{}-{}-{}-{}", e.digits, e.before, e.point as u8, e.sign as u8, e.exponent_sign as u8),
         Kind::Pointer(p) => format!("pointer-{}", p.of_program),
         other => format!("{:?}", std::mem::discriminant(other)),
     }
@@ -3648,6 +3650,7 @@ fn is_told_apart(program: &ir::Program, n: usize) -> bool {
             End::Perform { first, .. } => vec![*first],
             End::Return { procedure, next } => after.get(procedure).into_iter().flatten().copied().chain([*next]).collect(),
             End::Call { then, otherwise, .. } => otherwise.iter().copied().chain([*then]).collect(),
+            End::Chain { otherwise, .. } => otherwise.iter().copied().collect(),
             // Refused before.
             End::Activate { then, .. } => vec![*then],
             End::Invoke(i) => i.otherwise.iter().copied().chain([i.then]).collect(),

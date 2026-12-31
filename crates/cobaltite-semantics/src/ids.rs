@@ -85,6 +85,7 @@ ids! {
     DATA_CURRENCY_CASE = "check.data.currency-case", "two currency symbols which differ only in case";
     DATA_BWZ_STAR = "check.data.bwz-star", "BLANK WHEN ZERO of a picture with * under NOBWZSTAR";
     DATA_BLANK_WHEN_ZERO = "check.data.blank-when-zero", "BLANK WHEN ZERO of a group, but not of one on the screen of Micro Focus, or of an item which is not an unsigned number of USAGE DISPLAY nor numeric-edited";
+    DATA_JUSTIFIED = "check.data.justified", "JUSTIFIED of an external floating-point item (HRLHLHPDF40B, HRLHLHPDF40G)";
     DATA_EXTERNAL_NAME = "check.data.external-name", "two EXTERNAL entries of a program with the same external name";
 
     // Types: TYPEDEF, USAGE and TYPE with a type, SAME AS.
@@ -121,7 +122,7 @@ ids! {
     MOVES_DECIMALS = "check.moves.decimals", "a number with decimals moved where decimals are not taken";
 
     // Any statement with a sender and a receiver.
-    STORAGE_SHARED = "check.storage.shared", "a statement which reads one item and changes another one that shares storage with it";
+    STORAGE_SHARED = "check.storage.shared", "a statement which reads one operand and changes another one that shares storage with it; on IBM only, also `INSPECT TALLYING` whose inspected item shares storage with a text after `BEFORE` or `AFTER` (identifier-4), even though neither is changed (Enterprise COBOL 6.4 Language Reference, PDF p. 387)";
 
     // Arithmetic, comparisons, STRING, INSPECT.
     ARITHMETIC_NOT_NUMERIC = "check.arithmetic.not-numeric", "what is not a number in arithmetic";

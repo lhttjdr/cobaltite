@@ -7,6 +7,10 @@ extends = ["common", "HITACHI-run"]
 
 [storage]
 placing = "slack-before-group"
+# 7n for negative digits: SORT manual NTSO0086, NTSO0442; EY430072.
+embedded-sign = "ascii"
+# COBOL2002 言語 拡張仕様編, 3021-3-605-60, p. 496.
+after-variable-table = "moves"
 address = 4
 index = 4
 procedure-pointer = 4
@@ -54,3 +58,5 @@ null-arguments = "pointer-by-value"
 [evidence]
 "calls.numeric-literals" = "manual"
 "calls.null-arguments" = "manual"
+"storage.embedded-sign" = "manual"
+"storage.after-variable-table" = "manual"

@@ -35,7 +35,7 @@
 - [move](using/move.md)：GnuCOBOL 中对多个项的 `MOVE` 为什么与旧版的值不同，以及该怎么做。
 - [类的 `PROCEDURE DIVISION`](using/class-initialization.md)：Micro Focus 中初始化类的语句为什么现在可以执行，以及哪些方法不能再使用类的 `LOCAL-STORAGE`。
 - [numbers](using/numbers.md)：Micro Focus 的程序在数字的 `MOVE` 或比较处停止、在运行之前被拒绝或得到零时，应该修改或设置什么，以及 `DISPLAY` 如何显示数字；对所有方言，还有未使用的半字节不为零的 `COMP-3` 或 `COMP-6` 项，以及被拒绝的 `BLANK WHEN ZERO`。
-- [overlapping-operands](using/overlapping-operands.md)：一条语句读取并改变同一存储时（包括自己的数据项作为形参返回时），应该修改或设置什么（Micro Focus、IBM）。
+- [overlapping-operands](using/overlapping-operands.md)：一条语句的两个操作数共用存储时（包括自己的数据项作为形参返回时），以及在 IBM 上 `INSPECT TALLYING` 中被检查的数据项与 `BEFORE` 或 `AFTER` 后的文本共用存储时，应该修改或设置什么（Micro Focus、IBM）。
 - [floating-moves](using/floating-moves.md)：Micro Focus 的 `COMP-1` 或 `COMP-2` 项的 `MOVE` 为什么把 8.7 变成 8.6，以及应该怎样写。
 - [literals](using/literals.md)：Micro Focus 的程序因数据项 `O` 紧挨着字面量而停止时，应该修改什么。
 - [位运算符](using/bitwise.md)：Micro Focus 的 `B-AND`、`B-OR`、`B-XOR` 或 `B-NOT` 的操作数被拒绝时，应该修改什么。
@@ -61,6 +61,7 @@
 - [对含 `OCCURS DEPENDING ON` 的组项执行 `INITIALIZE`](using/initialize-depending.md)：哪些方言拒绝它、其他方言设置多少次出现，以及应写什么或设置什么。
 - [程序在带 `OCCURS DEPENDING ON` 的表处停止](using/occurs-count.md)：每种方言允许哪些出现次数、含该表的组项有多长，以及应写什么或设置什么。
 - [没有最大次数的表，`OCCURS UNBOUNDED`](using/occurs-unbounded.md)：哪些方言有它、怎样给它存储区，以及被拒绝时应写什么。
+- [`ANY LENGTH`：长度取实参的形参](using/any-length.md)：谁可以使用、哪些被拒绝，以及应改写为什么。
 - [程序在对文件的 `SORT` 或 `MERGE` 处停止](using/sort-files.md)：它们不能写在哪里、`USING` 或 `GIVING` 的文件出错时会怎样，以及应写什么。
 - [Micro Focus：下标超出表的范围](using/table-bounds.md)：`BOUND`、`NOBOUND` 和 `BOUNDOPT` 的作用，以及哪些程序现在会继续执行。
 - [翻译成 Java 的程序中的 `GO TO`](using/java-go-to.md)：为什么翻译后的程序会在旧版 Java 代码结束的地方继续执行。

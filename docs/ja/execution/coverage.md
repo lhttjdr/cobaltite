@@ -102,15 +102,108 @@ JaCoCo は翻訳した Java を数えます。`cobaltite coverage jacoco` はそ
 
 - `cobaltite java --classes -o <folder>` は翻訳した Java を javac でコンパイルし、各クラスに JSR-45 の SMAP（`SourceDebugExtension`）を付けます。COBOL の各行とそのために書いた Java の行をデバッガのために持ち、ベンダーセクション `cobaltite` には Java の各行の文の位置 `file:line:column` を持ちます。`cobaltite test --java` もテストスイートのクラスに付けます。
 - JaCoCo（0.8.16）は SMAP を読みません。レポートは Java のファイルと行を示します。
-- `cobaltite coverage jacoco <report.xml> <classes> [-o <file>] [options] <sources>` は JaCoCo の XML レポート（`java -jar jacococli.jar report <exec> --classfiles <classes> --xml <report.xml>`）とクラスの SMAP を読み、プログラムの手続き、文、分岐をファイル（`-o` がなければ `cobaltite-coverage.json`）に加えます。id、位置、ハッシュは `run` と同じです。ソースとオプションは `cobaltite java` に与えたものです。
-- JaCoCo がある位置の Java の行のどれかで命令を実行済みとしたら、その位置は実行済みです。その行に命令があり、どれも実行されていなければ未実行です。
-- 自分の位置に Java のコードがある文は、その位置と同じく実行済みか未実行かが決まります。
-- `UNTIL`、`VARYING`、`AFTER`、`WHEN` と `SORT` のファイルは、SMAP に自分の位置を持ちます。エラーのメッセージが示す位置です。そのどれか、または文の中の文が実行済みなら、その文は実行済みで、どれも実行されておらず、その句が最初に実行されるものなら、未実行です。次のときはファイルに入れません。その文について分かるのが `TEST AFTER` の判定だけで、それが実行されていないとき。その行が copybook にあり、ほかのループやプログラムもそれを複写しているとき（位置はどの複写かを示しません）。
-- IR の一つのブロックのプローブは一緒に実行され、あるブロックがそこからしか来ないブロックへ進むなら、その両方のプローブも一緒です。そのようなグループは、ほかのグループにない位置のどれかが実行済みか、そのグループだけで数えられる文が実行済みなら実行済みで、制御が未実行のグループからしか来ないか、そのグループで数える文が未実行なら未実行です。
-- それでもグループが分からない手続き、たとえば `PERFORM VARYING` で始まり最初のブロックがループ変数を初期化するだけの手続きは、その文のどれかが実行済みなら入ったとします。
-- JaCoCo は実行したかどうかを示し、回数は示しません。計数は 1 か 0 です。以上のどれでも決まらないものはファイルに入れません。`CONTINUE` やメソッドの終わりの `STOP RUN` のように Java のコードがない文と、実行された判定の後の辺、たとえば `ELSE` のない `IF` の `false` です。条件（C2）と MC/DC は JaCoCo のレポートになく、ファイルにも decisions はありません。
+- `cobaltite coverage jacoco <report.xml> <classes> [--record <file>] [-o <file>] [options] <sources>` は JaCoCo の XML レポート（`java -jar jacococli.jar report <exec> --classfiles <classes> --xml <report.xml>`）とクラスの SMAP を読み、プログラムの手続き、文、分岐をファイル（`-o` がなければ `cobaltite-coverage.json`）に加えます。id、位置、ハッシュは `run` と同じです。ソースとオプションは `cobaltite java` に与えたものです。
+- JaCoCo は実行したかどうかを示し、回数は示しません。計数は 1 か 0 です。条件（C2）と MC/DC は JaCoCo のレポートになく、ファイルにも decisions はありません。
 
-テスト：apps/cobaltite-cli/tests/coverage.rs の `java_classes_carry_the_cobol_lines` と `jacoco_report_maps_to_the_cobol`（同じプログラムをインタプリタと JaCoCo のエージェント付きの Java で動かし、文ごとに比べる）、および `jacoco_report_maps_phrases_to_their_statements` と `jacoco_report_tells_nothing_false_of_loops_in_copybooks`。後の 3 つには `JACOCO_LIB` か `~/jacoco/lib` に JaCoCo の `jacocoagent.jar` と `jacococli.jar` が必要です。
+### 記録を付けて実行する
+
+**JaCoCo がカバーしていない行も、実行されていることがあります。** `STOP RUN`、呼ばれたプログラムの `GOBACK`、実行時エラーは、例外で翻訳後のプログラムを抜けます。JaCoCo は例外が抜けた行をカバーしたとみなしません。実行がその中で終わった `PERFORM` や `CALL` と、そのすぐ前にあるものです。指定すれば、Java のランタイムがこれらの行を書き出します：
+
+1. 実行に、JaCoCo のエージェントとともにプロパティ `-Dcobaltite.record=<file>` を付けます。JaCoCo が自分のファイルに足すのと同じく、実行ごとにファイルに足します。
+2. そのファイルをコマンドに渡します：`coverage jacoco … --record <file>`。
+3. `.java` ファイルは、`cobaltite java --classes` が書いたまま、クラスの横に置いておきます。
+
+記録がなければ、カバーされたものだけを示します。**それ以外はすべて不明**で、ファイルに入れません。
+
+影響を受けるのは次のとおりです：
+
+- `--record` なしで `coverage jacoco` を呼ぶスクリプト：ファイルに 0 がなくなります。プロパティとオプションを加えてください。
+- そのファイルの割合を読む人：割合は分かっているものについてのものです。`run --coverage` はすべてを正確に数えます。
+- プログラムに影響はありません。プロパティがなければ、ランタイムは何もしません。
+
+次のプログラムは 2 つ目の `PERFORM` の中で終わります：
+
+```cobol
+IDENTIFICATION DIVISION.
+PROGRAM-ID. ends.
+PROCEDURE DIVISION.
+MAIN.
+    PERFORM SAVES.
+    PERFORM LEAVES.
+    DISPLAY "never".
+SAVES.
+    DISPLAY "saved".
+LEAVES.
+    DISPLAY "bye".
+    STOP RUN.
+UNUSED.
+    DISPLAY "unused".
+```
+
+```sh
+cobaltite java --free-format --classes -o classes ends.cbl
+java -Dcobaltite.record=ends.record -javaagent:jacocoagent.jar=destfile=ends.exec -cp classes Ends
+java -jar jacococli.jar report ends.exec --classfiles classes --xml ends.xml
+cobaltite coverage jacoco ends.xml classes --record ends.record -o ends.json --free-format ends.cbl
+```
+
+最後のコマンドは、分からないものを標準エラーに示します：
+
+```text
+ENDS: not known: 1 statement. An exception left their paragraph.
+```
+
+| | `run --coverage` | `--record` あり | なし |
+| --- | --- | --- | --- |
+| `PERFORM SAVES` | 1 | 1 | 1 |
+| `PERFORM LEAVES` | 1 | 1 | 不明 |
+| `DISPLAY "never"` | 0 | 不明 | 不明 |
+| `UNUSED` とその `DISPLAY` | 0 | 0 | 不明 |
+
+`--record ends.record` がなければ、メッセージは次のとおりです：
+
+```text
+ENDS: not known: 3 statements, 1 section or paragraph. The report does not tell what an exception left. Run it with -Dcobaltite.record=<file> beside the agent of JaCoCo, and give --record <file>.
+```
+
+### 何を示すか
+
+| | 1 | 0 |
+| --- | --- | --- |
+| 文 | その行のどれか、またはその句（`UNTIL`、`VARYING`、`WHEN`、`SORT` のファイル）の行がカバーされているか記録にある。または中の文が実行済み | どれもなく、その段落を例外が抜けていない |
+| `IF` と `EVALUATE` の辺 | その先の文が実行済み、またはほかの辺を通ったはずがない | その先の最初の文が未実行、または `IF`、`EVALUATE` が未実行 |
+| ほかの文の辺 | その先の文が実行済み。`TEST AFTER` のときは除く | その文が未実行 |
+| 段落 | 中の文が実行済み | 最初の文が未実行 |
+| 節 | 最初の段落より前の文が実行済み、またはその節の `PERFORM` か `GO TO` が実行済み | 中のどれも未実行 |
+
+それ以外はすべて不明です：
+
+- 例外が抜けた段落のほかの行。上の `DISPLAY "never"` など。
+- Java のコードがない文。`CONTINUE` や、プログラムの終わりの `STOP RUN` など。
+- `true` も通ったときの、`ELSE` のない `IF` の `false`。`READ` やループの、自分の行がない辺。
+- 複数のプログラムが複写する、または一つのプログラムが何度も複写する copybook。行はどの複写かを示しません。
+- `ENTRY` 文のある段落と、中の段落だけが実行された節。
+- `cobaltite test --java` のスイートでは、カバーされていないものすべて。このコマンドは `.java` ファイルを残さず、エージェントの `classdumpdir` が残すのはクラスだけです。
+
+### 記録が使えないとき
+
+カバーされていないものはすべて不明になります。メッセージは、どの実行かと、どうすればよいかを示します：
+
+| その実行 | どうするか |
+| --- | --- |
+| 記録がない | プロパティを付けて実行する。古い cobaltite のランタイムはこれを知らないので、プログラムを翻訳し直す。その後 `jacoco.exec` と記録を作り直す |
+| 自分の `main` やテストフレームワークから始めた | プログラム自身のクラスで始める |
+| プログラムの実行中に外から終わらせた | 自分で終わらせる |
+| 1024 段より深い呼び出しの中でエラーになった | `-XX:MaxJavaStackTraceDepth=1000000` |
+| Java がトレースを付けないエラーになった | `-XX:-OmitStackTraceInFastThrow`。`-XX:-StackTraceInThrowable` は付けない |
+| JVM のスタックかメモリを使い切った | `cobaltite run --coverage` で数える |
+| JaCoCo が終わりに一度だけ書いたのではない | `-javaagent` と `output=file` で実行する。`jmx=true` は付けず、前もって計装したクラスも使わない |
+| 別の実行と同じ `sessionid` を持つ | それぞれ別のものにするか、付けない |
+| クラスを測定しなかった、または別のテキストのクラスを実行した | そのクラスを測定し、翻訳のたびに `jacoco.exec` と記録を作り直す。ほかのクラスは示します |
+
+レポートの `--classfiles` には、`coverage jacoco` に渡すのと同じフォルダを指定してください。別のビルドのクラスでは、JaCoCo はすべてをカバーされていないとし、コマンドはそれに気づけません。
+
+テスト：apps/cobaltite-cli/tests/coverage.rs の `java_classes_carry_the_cobol_lines` と `jacoco_report_maps_to_the_cobol`（同じプログラムをインタプリタと JaCoCo のエージェント付きの Java で動かし、文ごとに比べる）、および `jacoco_report_maps_phrases_to_their_statements` と `jacoco_report_tells_nothing_false_of_loops_in_copybooks`。さらに、この例とすべてのテストのプログラムを含む apps/cobaltite-cli/tests/jacoco.rs のテスト。最初のもの以外には `JACOCO_LIB` か `~/jacoco/lib` に JaCoCo の `jacocoagent.jar` と `jacococli.jar` が必要です。
 
 ## 単体テスト
 

@@ -10,7 +10,8 @@
 
 - IBM と Micro Focus の規則はそれぞれのマニュアルによるもので、GnuCOBOL の規則は cobc 3.2 が既定の構成で行うものです。規格については[前述](README.md#方言とバージョン)の ¹¹ を参照してください。
 - `--dialect RM` には RM/COBOL の記憶の規則と、実行の規則 63 のうちマニュアルによる 36 があります（[RM-run.toml](../../../../crates/cobaltite-rules/rules/RM-run.toml)）。中間結果が何桁を保つかなど、残りはマニュアルにないため、そのプログラムはこれらの規則の名前とともに拒否されます。
-- `--dialect HITACHI` と `--dialect FUJITSU` には、それぞれマニュアルによる実行の規則 `run.communication` が 1 つあります（[HITACHI-run.toml](../../../../crates/cobaltite-rules/rules/HITACHI-run.toml)、[FUJITSU-run.toml](../../../../crates/cobaltite-rules/rules/FUJITSU-run.toml)）。どちらにも標準の通信モジュールはありません。Hitachi の `CD`、`SEND`、`RECEIVE` は OpenTP1 のもので、OpenTP1 のうち実行するのは `CALL` インタフェースだけです（[input.md](../../using/input/README.md#opentp1)）。これらの文は実行しません。ほかの規則はまだ分からないため、そのプログラムはこれらの規則の名前とともに拒否されます。
+- `--dialect HITACHI` には、マニュアルとそのマニュアルが挙げる規格による実行の規則があります（[HITACHI-run.toml](../../../../crates/cobaltite-rules/rules/HITACHI-run.toml)、[HITACHI.toml](../../../../crates/cobaltite-rules/rules/HITACHI.toml)）：プログラムは値のある規則で実行します。ファイルはまだ実装しておらず、ファイルを持つプログラムはファイルの規則に値があるまで拒否されます。値のない規則に依存するものは、名とページとともに拒否されます。`run.communication` は `"none"` です：Hitachi の `CD`、`SEND`、`RECEIVE` は OpenTP1 のもので、OpenTP1 のうち実行するのは `CALL` インタフェースだけです（[input.md](../../using/input/README.md#opentp1)）。これらの文は実行しません。
+- `--dialect FUJITSU` にはマニュアルによる `run.communication` だけがあります（[FUJITSU-run.toml](../../../../crates/cobaltite-rules/rules/FUJITSU-run.toml)）：標準の通信モジュールはありません。ほかの規則はまだ分からないため、そのプログラムはこれらの規則の名前とともに拒否されます。
 
 IBM と GnuCOBOL が異なる点は [run.rs](../../../../crates/cobaltite-rules/src/run.rs) に一覧があります。無効な数値と範囲外の添字は、どちらでもエラーでプログラムを終了させます。`USING` または `GIVING` のファイルが読み書きできない場合も、そのファイルの `USE` 手続きがなければ同様です（GnuCOBOL を除く。[sort-files.md](../../using/sort-files.md) を参照）。開けない場合に限り、GnuCOBOL はそのファイルを除外し、`SORT-RETURN` に 16 を入れます。
 
@@ -272,9 +273,9 @@ GnuCOBOL ではこれらすべてが拒否されます：cobc 3.2 はその国�
 
 ### 他の方言の国別項目と DBCS 項目
 
-NetCOBOL と COBOL2002 のマニュアルは、国別項目がどのエンコードをとるかを述べています：翻訳オプションが Shift_JIS と UTF-16（NetCOBOL では UTF-32 も）から選ぶので、プログラムだけではわかりません。Cobaltite はどれも実行しません：`cobaltite run` は NetCOBOL と COBOL2002 のプログラムを丸ごと拒否し（`FUJITSU-run.toml`、`HITACHI-run.toml`）、ACUCOBOL-GT、RM/COBOL、1985 年の規格には国別項目がありません。探した記録は [evidence.md](../../evidence/README.md#national-items-of-other-dialects) にあります。
+NetCOBOL と COBOL2002 のマニュアルは、国別項目がどのエンコードをとるかを述べています：翻訳オプションが Shift_JIS と UTF-16（NetCOBOL では UTF-32 も）から選ぶので、プログラムだけではわかりません。Cobaltite はこれらの国別項目をどれも実行しません：`cobaltite run` は NetCOBOL のプログラムを丸ごと拒否し（`FUJITSU-run.toml`）、COBOL2002 のプログラムはその規則で実行しますが、国別項目は項目のところで拒否されます（`-UniObjGen`）。ACUCOBOL-GT、RM/COBOL、1985 年の規格には国別項目がありません。探した記録は [evidence.md](../../evidence/README.md#national-items-of-other-dialects) にあります。
 
-これらの方言のプログラムが、規則ファイルでプログラム実行の規則を補ったために国別項目や DBCS 項目まで進んだときは、拒否のメッセージがその方言のどの規則が欠けているかを述べます（`crates/cobaltite-ir/src/national.rs`、テストは `crates/cobaltite-interp/tests/national.rs`）：
+プログラムが国別項目や DBCS 項目まで進んだときは——COBOL2002 は自分の規則で、ほかの方言は規則ファイルが実行の規則を補ったときに——拒否のメッセージがその方言のどの規則が欠けているかを述べます（`crates/cobaltite-ir/src/national.rs`、テストは `crates/cobaltite-interp/tests/national.rs`）：
 
 - NetCOBOL：`ENCODING` 句またはオプション `ENCODE`、およびその既定値を決めるプラットフォーム。Cobaltite の規則にはどちらもありません。
 - COBOL2002：オプション `-UniObjGen`（と `-UniEndian`）。指定しないときの国別の空白は例でしかわかりません。
@@ -730,14 +731,16 @@ Object COBOL 4.1（`MF:OC-4.1`）には独自の手順があります（その f
 
 - 最初の要素だけを、`.` を `_` として `dd_` または `DD_` でマップし、`ASSIGN TO EXTERNAL` では要素そのものでもマップします。
 - 区切り文字、`-` または数字で始まる名前はマップしません。
-- EXTERNAL の名前は最後のハイフンより後の部分でマップします（"only the last element of the filename following the final hyphen is significant"、2.3.2）。`UT-S-MASTER` は `dd_MASTER` です。
-- 拒否するもの：ページが何も述べない `$`。どの変数もマップしないハイフン付きの EXTERNAL の名前（そのときどのファイルかをページが述べません）。`dd_` と `DD_` が両方とも異なるパスに設定されている場合。
+- 先頭の `$` はマッピングを強制します（2.3.5）。`"$file1"` は `dd_file1` か `DD_file1`、次に `$file1` の場所で、どれもなければ OPEN は 35 になり、ファイルは作りません。先頭の `$` だけが特別で、`x/$y` は `x` だけをマップします。
+- `dd_` の値が `;` を含むとパスのリストです（2.3.1）。そのファイルがある最初のパス、なければ最初のパスを選び、OPEN I-O、OUTPUT、EXTEND でも同様で、どこにもないファイルは最初のディレクトリに作ります。COBDATA は区切り文字を含むパスには働きません。
+- EXTERNAL の名前は最後のハイフンより後の部分でマップします（"only the last element of the filename following the final hyphen is significant"、2.3.2）。`dd_` か `DD_`、次にその `$` の変数、次に変数そのものを探すので、`UT-S-MASTER` は `dd_MASTER` です。
+- 拒否するもの：`$` の値にリスト（`;`）、パイプ、`&` がある場合（2.3.5 の文を付けます）。`file1` だけがある `$file1`（ページは `file1` を探さないが、後のページは探します）。`$` だけ、または `$dir/file1`。リストの最後以外の空の要素、または `;` で終わりファイルがその要素を除いた名前にある場合。COBDATA があるときのリスト中の区切りのないパス。どの変数もマップしないハイフン付きの EXTERNAL の名前。`dd_` と `DD_` が両方とも異なるパスに設定されている場合。
 
 COBOL 3.2（`MF:COBOL-3.2`）にも UNIX での独自の手順があります。Micro Focus COBOL System Reference 第 1 巻（HP B2433-90044、Issue 2 April 1994。COBOL 3.2.20 の `main.1` が挙げる本）第 11 章 External File-name Mapping の "Operation"、51 ページで、COBDATA は第 2 巻（B2433-90046）の 72 ページにもあります。実質は Object COBOL 4.1 の手順で、違いは次のとおりです。
 
 - 値の中の複数のパスは `:` で区切り、順に探します。先頭の `:` はカレントディレクトリです。どこにもないファイルは最初のパスで開くか作ります（"it will be created in the first directory in the search sequence"、"If no file is found, the first directory is used if a file is to be created"、72 ページ）。EXTEND を含め、どの開き方でも同じように探します。72 ページは開き方を区別せず、51 ページは複数のパスを "for files OPENed for INPUT or I/O" とするものの、次の文で OUTPUT にも使っています。
-- `ASSIGN TO EXTERNAL`：変数は最後のハイフンより後の部分です（`a-b-c-defg` は `dd_defg`、次に `defg`）。
-- 先頭の `$` はマッピングを強制します。`"$file1"` は `dd_file1` か `DD_file1` で、どちらもなければ OPEN は 35（"file not found"）になります。ページがマップされない名前は探さないと述べるためです。
+- `ASSIGN TO EXTERNAL`：変数は最後のハイフンより後の部分です（`a-b-c-defg` は `dd_defg`、次に `$defg`、次に `defg`）。
+- 先頭の `$` はマッピングを強制します。`"$file1"` は `dd_file1` か `DD_file1`、次に `$file1` で、どれもなければ OPEN は 35（"file not found"）になります。ページがマップされない名前は探さないと述べるためです。値は一つのファイル名でなければならず、`:` のリスト、パイプ、`&` は 51 ページの文を付けて拒否します。
 - 空の変数はマップしません（"the contents of this are not set"）。
 - COBDATA（`:directory:directory...`）は、名前をマップする変数がないときだけ使います（"The full mapping order for files is: 1. Any dd_ or cobcap environment mappings 2. Any ASSIGN TO EXTERNAL mappings 3. Any COBDATA environment mappings"、72 ページ）。`/` を含む名前にも使います。`/` か `-` で始まる名前は、COBDATA があってもそのままです。
 - 数字で始まる名前は `dd_` ではマップしませんが、ページが `/` と `-` しか挙げない COBDATA はマップします。
@@ -747,19 +750,19 @@ COBOL 3.2（`MF:COBOL-3.2`）にも UNIX での独自の手順があります。
 
 - UNIX 以外のプラットフォーム、またはわからないプラットフォーム：本は UNIX のものです。
 - `dd_` と `DD_` が両方とも異なるパスに設定されている場合。
-- パスのリストへの `$`、`/` を含む名前の前の `$`（"supported only when mapping is to a file-name"）。`dd_file1` がなく `$file1` か `file1` がある場合（ページは "$file1" を挙げますが、その中身を述べません）。
-- どの変数もマップしないハイフン付きの EXTERNAL の名前と、その `$` の変数がある名前（"$filename environment variables"、意味をページが述べません）。
+- パスのリストへの `$`、その値にパイプか `&` がある `$`、`/` を含む名前の前の `$`（"supported only when mapping is to a file-name"）。`dd_file1`、`DD_file1`、`$file1` がなく `file1` がある場合（ページは `file1` を探さないが、後のページは探します）。
+- どの変数もマップしないハイフン付きの EXTERNAL の名前。
 - 1 要素の名前に対するパスのリスト中の空のパス。COBDATA があるときのパスのリスト。
 - `dd_` がマップした相対パスがカレントディレクトリになく COBDATA の別のディレクトリにある場合（72 ページは COBDATA がそれにも働くかを述べません）。`:` で始まらない COBDATA（"the search will not work"）。
 - ここでは行わない `%NLS%`、値の先頭の `&`（索引とデータを別にする）、パイプ（`<`、`>`、`|`）。
 - 外部ファイルマッパー（`environment_mapper`、HRRTRHRTCF06）。3.2 のどのページも述べません。
 - 実行時構成ファイルの `setenv` が環境と異なる値を与えた変数：その値は "override values already set in the environment"（第 2 巻 19 ページ）ですが、マッピングは cobconfig の変数より先に `dd_` の環境変数を見ます。
 
-水準 10（`MF:LEVEL-10`）だけのときは COBOL 3.2 か Object COBOL 4.1 です。両方の手順が同じファイルを与えるときだけ名前を開き、そうでなければ製品（`MF:COBOL-3.2` か `MF:OC-4.1`）を求めて拒否します。
+水準 10（`MF:LEVEL-10`）だけのときは COBOL 3.2 か Object COBOL 4.1 です。両方の手順が同じファイルを与えるとき（変数がない `$` でどちらも状態 35 になるときを含む）だけ名前を開き、そうでなければ製品（`MF:COBOL-3.2` か `MF:OC-4.1`）を求めて拒否します。
 
 Java にはまだ 3.2 の手順がありません。`MF:COBOL-3.2` や水準 10 だけのファイルは、プログラムを翻訳するときに拒否します。
 
-テスト：`cobaltite-runtime` の `mapping_of_cobol_3_2_bb243390044_15145_51`、`cobaltite-interp` の `micro_focus_3_2_files` のプログラム、`cobaltite-java` の `filename_mapping_of_cobol_3_2_is_not_translated_bb243390044_15145_51`。
+テスト：`cobaltite-runtime` の `mapping_of_cobol_3_2_bb243390044_15145_51` と `mapping_by_version`、`cobaltite-interp` の `micro_focus_3_2_files` のプログラム、`cobaltite-java` の `filename_mapping_of_cobol_3_2_is_not_translated_bb243390044_15145_51`、`path_lists_bkfhfhnames009`、`external_names_of_object_cobol_4_1`、`cobaltite-cli` の `files_as_the_guide_tells` のプログラム。
 
 水準 11（`MF:LEVEL-11`）だけのときは、Windows では Net Express 3.0、3.1、UNIX では Server Express 2.0、2.2 で、規則のプラットフォームが決めます。
 
@@ -1296,7 +1299,7 @@ JVM への翻訳は、ファイル ハンドラー構成ファイルのうち、
 | `IF`、`EVALUATE`、`PERFORM`、`GO TO`、`EXIT`、`CONTINUE`、`STOP RUN`、定数付きの `STOP`、`GOBACK` | ✔ |
 | `MOVE`、`ADD`、`SUBTRACT` の `CORRESPONDING` | ✔ 項目のどれかが複数存在する名前を持つ場合、または転記のどれかが認められない場合は不可 |
 | `ALTER` | ✔ `DEPENDING ON` を持つ `GO TO` のものは不可（cobc 3.2 は許す）。IBM と規格では、50 以降の節は、別の番号の節から制御が来るたびに最初の状態になる。ただしそれらの中の `PERFORM` から戻ってくる場合を除く。GnuCOBOL ではそれまでの状態のまま |
-| `STRING`、`UNSTRING`、`INSPECT` | ✔ IBM、ISO 1985、Micro Focus では、`STRING` と `UNSTRING` は添字、部分参照、長さ、関数を最初に一度だけ評価します。GnuCOBOL では cobc 3.2 と同じです。`INSPECT TALLYING` も同様で、RM/COBOL は IBM と同じです（[ガイド](../../using/string-subscripts.md)）。`INSPECT TALLYING` の項目は関数でもかまいません。`TRAILING` のある `INSPECT` は、Micro Focus のレベル 16 以降（HRLHLHPDF90C、書き方 5）と GnuCOBOL で使えます。`BEFORE` と `AFTER` を末尾から数える RM/COBOL 12 のものは使えません。Micro Focus では、マニュアルが禁じる書き方は受け付けない：集団項目への `STRING`、テキストに対して小さすぎる `POINTER`、`DELIMITED BY` のない `DELIMITER IN` と `COUNT IN`。IBM、ISO 1985、RM/COBOL では、それぞれのページが禁じる書き方は受け付けない。ISO 1985 と RM/COBOL では、項目の一部を `STRING` の受け取り側や `UNSTRING` の送り出し側にできない（[直し方](../../using/strings-functions.md)）。関数の `UNSTRING` は Micro Focus、IBM、ISO 1985、GnuCOBOL、どの `USAGE` の数への `UNSTRING` も Micro Focus と GnuCOBOL で使える。Micro Focus と IBM では、記憶域を共有する作用対象をデフォルトで拒否する。マニュアルが結果は定義されないとしているため（`URR061`、HRLHLHDPF60RU031。`MOVE`、算術、`INITIALIZE`、`INTO`、`FROM` も同じ。[続くもの](../../using/overlapping-operands.md)） |
+| `STRING`、`UNSTRING`、`INSPECT` | ✔ IBM、ISO 1985、Micro Focus では、`STRING` と `UNSTRING` は添字、部分参照、長さ、関数を最初に一度だけ評価します。GnuCOBOL では cobc 3.2 と同じです。`INSPECT TALLYING` も同様で、RM/COBOL は IBM と同じです（[ガイド](../../using/string-subscripts.md)）。`INSPECT TALLYING` の項目は関数でもかまいません。`TRAILING` のある `INSPECT` は、Micro Focus のレベル 16 以降（HRLHLHPDF90C、書き方 5）と GnuCOBOL で使えます。`BEFORE` と `AFTER` を末尾から数える RM/COBOL 12 のものは使えません。Micro Focus では、マニュアルが禁じる書き方は受け付けない：集団項目への `STRING`、テキストに対して小さすぎる `POINTER`、`DELIMITED BY` のない `DELIMITER IN` と `COUNT IN`。IBM、ISO 1985、RM/COBOL では、それぞれのページが禁じる書き方は受け付けない。ISO 1985 と RM/COBOL では、項目の一部を `STRING` の受け取り側や `UNSTRING` の送り出し側にできない（[直し方](../../using/strings-functions.md)）。関数の `UNSTRING` は Micro Focus、IBM、ISO 1985、GnuCOBOL、どの `USAGE` の数への `UNSTRING` も Micro Focus と GnuCOBOL で使える。Micro Focus と IBM では、記憶域を共有する作用対象をデフォルトで拒否する。マニュアルが結果は定義されないとしているため（`URR061`、HRLHLHDPF60RU031。`MOVE`、算術、`INITIALIZE`、`INTO`、`FROM` も同じ。IBM のみ、どちらも変えない `INSPECT TALLYING` の被検査項目が `BEFORE` または `AFTER` の後ろのテキスト（identifier-4）と記憶域を共有する場合も対象です（Enterprise COBOL 6.4 Language Reference の 387 ページ）。[続くもの](../../using/overlapping-operands.md)） |
 | `SEARCH`、`SEARCH ALL` | ✔ 文のない `WHEN`、および出現数を持つ項目を `VARYING` するものは不可 |
 | `DISPLAY` | ✔ Micro Focus では、符号付きの `COMP-X` は不可。[メインフレームの指令と、4.0 より前のその方言](../../using/numbers.md#メインフレームの指令と-comp-3)では、符号付きの `COMP-3` も不可（`UDT078`） |
 | `CALL`、`CANCEL`、入れ子プログラム、`LOCAL-STORAGE` | ✔ 与えられたソース間で。その他は `--input` の記述どおり |

@@ -46,6 +46,19 @@ impl Place {
         let arguments: Vec<&str> = RUN[..1].iter().chain(options).chain(&RUN[1..]).copied().chain(names.iter().map(String::as_str)).collect();
         shown(self.command(&arguments).output().unwrap())
     }
+
+    /// [`Place::run_x`] and the same program compiled; compares as `run_both_programs`.
+    pub(super) fn run_x_both(&self, options: &[&str], description: &str, procedure: &str, others: &[String]) -> (i32, String, String) {
+        let interpreted = self.run_x(options, description, procedure, others);
+        let names: Vec<String> = (0..others.len()).map(|i| format!("p{i}.cbl")).collect();
+        let mut files = vec!["main.cbl"];
+        files.extend(names.iter().map(String::as_str));
+        let Some(_binary) = self.compile_both(options, &files) else { return interpreted };
+        let compiled = self.run_compiled();
+        assert_eq!((interpreted.0, &interpreted.1), (compiled.0, &compiled.1), "run: {}\ncompiled: {}", interpreted.2, compiled.2);
+        assert_eq!(self.without_assumed(&interpreted.2), self.without_assumed(&compiled.2), "run: {}\ncompiled: {}", interpreted.2, compiled.2);
+        interpreted
+    }
 }
 
 /// A call of TX with the status only; displays the program and TX-STATUS.
@@ -151,11 +164,9 @@ const RECORD: &str = "[[opentp1.records]]\nsubtype = \"acct\"\nlength = 10\n";
 /// the end of a transaction begins the next one; 2 gives TX-EINVAL (PCBL0188). TXSETCOMMITRET takes 0; 1 gives
 /// TX-NOT-SUPPORTED, 2 TX-EINVAL (PCBL0186). TXSETTIMEOUT takes 0 and more (PCBL0187). TXOPEN can be repeated (PCBL0184).
 /// CBLDCLCK locks in such a transaction (PCBL0069).
-#[test]
-fn tx_calls_pcbl0179_to_pcbl0188_prog0196_prog0197() {
-    let p = Place::new("tx");
+pub(super) fn tx_calls_procedure() -> String {
     let get = || lck("GET", "LCK-GET", "GET");
-    let procedure = [
+    [
         tx("TXOPEN"),
         rpc1("OPEN", "OPEN"),
         inform(),
@@ -199,8 +210,13 @@ fn tx_calls_pcbl0179_to_pcbl0188_prog0196_prog0197() {
         tx("TXROLLBACK"),
         rpc1("CLOSE", "CLOSE"),
     ]
-    .concat();
-    let (code, out, messages) = p.run_x(&[], TRANSACTIONS, &procedure, &[]);
+    .concat()
+}
+
+#[test]
+fn tx_calls_pcbl0179_to_pcbl0188_prog0196_prog0197() {
+    let p = Place::new("tx");
+    let (code, out, messages) = p.run_x(&[], TRANSACTIONS, &tx_calls_procedure(), &[]);
     let expected = "TXOPEN -006\nOPEN 00000\nTXINFORM +000 -001 +000 +000 0\nTXCOMMIT -005\nTXROLLBACK -005\nTXBEGIN +000\nTXBEGIN -005\nTXCLOSE -005\nGET 00000\n\
                     TXINFORM +001 +000 +000 +000 0\n+016 +016 00000000000000010000000000000001 .\nTXCOMMIT +000\nGET 00455\n\
                     TXSETTRANCTL 1 +000\nTXSETTRANCTL 2 -008\nTXINFORM +000 -001 +001 +000 0\nTXBEGIN +000\nTXCOMMIT +000\nTXINFORM +001 +000 +001 +000 0\n0000000000000003\n\
@@ -247,9 +263,7 @@ fn txopen_without_the_attribute_prog0196_prog0060_pcbl0187_pcbl0048() {
 /// OTPTYPE-REC and a negative LEN give TPEINVAL. A type which the service does not take gives TPESYSTEM (note 4), also a type of
 /// X_C_TYPE, or one which is LOW-VALUES or has a space before it: only SPACES is no type. A service with `void` takes no type, and X_OCTET also with LEN 0 (PCBL0017). With TPNOCHANGE another
 /// type gives TPEOTYPE.
-#[test]
-fn tpcall_answered_by_the_description_pcbl0168_pcbl0165_pcbl0017() {
-    let p = Place::new("tpcall");
+pub(super) fn tpcall_case() -> (String, String) {
     let status = |s: &str| format!("accepts = [\"ALL\"]\nstatus = \"{s}\"");
     let statuses = ["TPENOENT", "TPEOS", "TPEPROTO", "TPESVCERR", "TPETIME"].map(|s| (s, status(s)));
     let mut all: Vec<(&str, &str)> = vec![
@@ -303,6 +317,13 @@ fn tpcall_answered_by_the_description_pcbl0168_pcbl0165_pcbl0017() {
         tpcall("VOID", "LEN 0 TO VOID"),
     ]
     .concat();
+    (description, procedure)
+}
+
+#[test]
+fn tpcall_answered_by_the_description_pcbl0168_pcbl0165_pcbl0017() {
+    let p = Place::new("tpcall");
+    let (description, procedure) = tpcall_case();
     let (code, out, messages) = p.run_x(&[], &description, &procedure, &[]);
     let octet = "X_OCTET     ";
     let greeted = |label: &str| format!("{label} +000 +007 +005 0 [HELLO-----] {octet}\n");

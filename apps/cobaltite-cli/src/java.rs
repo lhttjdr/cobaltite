@@ -15,6 +15,23 @@ pub fn cmd_java(o: &Options) -> ExitCode {
     java(o).unwrap_or_else(|code| code)
 }
 
+/// Takes the options of a Java agent (`-javaagent:`) out of `JAVA_TOOL_OPTIONS` and `_JAVA_OPTIONS` of a `javac` which cobaltite starts:
+/// the agent is that of the programs which the user measures, not of cobaltite's compiler.
+pub(crate) fn without_javaagent(command: &mut std::process::Command) {
+    for variable in ["JAVA_TOOL_OPTIONS", "_JAVA_OPTIONS"] {
+        let Ok(value) = std::env::var(variable) else { continue };
+        let kept: Vec<&str> = value.split_whitespace().filter(|o| !o.starts_with("-javaagent:")).collect();
+        if kept.len() == value.split_whitespace().count() {
+            continue;
+        }
+        if kept.is_empty() {
+            command.env_remove(variable);
+        } else {
+            command.env(variable, kept.join(" "));
+        }
+    }
+}
+
 fn java(o: &Options) -> Result<ExitCode, ExitCode> {
     let classes = translated(o, false).map_err(|(code, _)| code)?;
     let Some(folder) = &o.output else {
@@ -26,7 +43,9 @@ fn java(o: &Options) -> Result<ExitCode, ExitCode> {
         // javac compiles them, and each class gets the lines of COBOL in it (SMAP of JSR-45).
         let mut files: Vec<String> = classes.iter().map(|c| format!("{}.java", c.name)).collect();
         files.extend(cobaltite_java::runtime(&classes).into_iter().map(|(name, _)| format!("{name}.java")));
-        let made = std::process::Command::new("javac").args(["-J-XX:-UsePerfData", "-encoding", "UTF-8", "-nowarn", "-d", "."]).args(&files).current_dir(folder).output();
+        let mut made = std::process::Command::new("javac");
+        without_javaagent(&mut made);
+        let made = made.args(["-J-XX:-UsePerfData", "-encoding", "UTF-8", "-nowarn", "-d", "."]).args(&files).current_dir(folder).output();
         match made {
             Ok(out) if out.status.success() => {}
             Ok(out) => {

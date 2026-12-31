@@ -46,7 +46,7 @@ All the docs are listed by chapter in [docs/README.md](docs/README.md): using Co
 - Calls between programs: whether the arguments of `CALL` fit the `USING` of the
   program, the `COMMAREA` of `EXEC CICS LINK` and `XCTL` its `DFHCOMMAREA`, and what
   it does with them.
-- Executes programs (`cobaltite run`), by the rules of IBM, Micro Focus, GnuCOBOL or the COBOL 85
+- Executes programs (`cobaltite run`), by the rules of IBM, Micro Focus, Hitachi COBOL2002, GnuCOBOL or the COBOL 85
   standard (`--dialect ISO:1985`), and those which are known of RM/COBOL (`--dialect RM`), with ASCII
   instead of EBCDIC characters: arithmetic, `STRING`, `UNSTRING`, `INSPECT`,
   `ACCEPT`, common intrinsic functions, tables of variable length, sequential,
@@ -62,7 +62,7 @@ All the docs are listed by chapter in [docs/README.md](docs/README.md): using Co
 - Translates programs to Java (`cobaltite java`) which is meant to be read and
   maintained: paragraphs become methods, groups classes, and comments are kept.
   This is for calculations, conditions, loops, paragraphs, files, `SORT`, reports,
-  `CALL` and `EXEC SQL`, by the rules of IBM, Micro Focus, GnuCOBOL or the COBOL 85 standard;
+  `CALL` and `EXEC SQL`, by the rules of IBM, Micro Focus, Hitachi COBOL2002, GnuCOBOL or the COBOL 85 standard;
   [what is supported](docs/dialects/compatibility/README.md#translating-to-java).
   Notes tell where the program can lose digits.
 - Compiles programs to native programs with LLVM (`cobaltite compile`), which do what
@@ -166,6 +166,9 @@ matters for strict mode and for record layouts:
 | HP NonStop COBOL | `TANDEM` | yes | yes | no |
 | ISO standard COBOL | `ISO` | yes | yes, up to 2014 | `ISO:1985`: as GnuCOBOL |
 
+Hitachi COBOL2002 programs execute by the rules given for it; a program with a file is refused until its file rules
+have values.
+
 - **Strict mode** objects only to syntax which is known to be missing from a
   dialect, so no warning does not prove that a program compiles. Little is known
   of what only RM/COBOL and ACUCOBOL-GT have or lack.
@@ -215,7 +218,7 @@ Many more are in `crates/cobaltite-semantics/tests/understood`.
 | Micro Focus OpenESQL | `EXEC SQL` with the statements of OpenESQL; copybook `SQLCA` | `sql = "openesql"` |
 | IBM MQ | copybooks `CMQV`, `CMQMD`, `CMQOD`, `CMQGMO`, `CMQPMO` and others; [calls to a real queue manager](docs/execution/communication.md#ibm-mq-the-mode-ibm-mq) | none for the copybooks; `[mq]` in the description of the input |
 | Language Environment, COBOL run-time | copybooks `CEEIGZCT`, `IGZIGZCT` | none needed |
-| OpenTP1 | copybooks of XATMI and TX, such as `TPSTATUS` and `TXINFDEF`; its [`CALL` interface](docs/using/input/README.md#opentp1) in `cobaltite run` | none for the copybooks; `[opentp1]` in the description of the input |
+| OpenTP1 | copybooks of XATMI and TX, such as `TPSTATUS` and `TXINFDEF`; its [`CALL` interface](docs/using/input/README.md#opentp1) in `cobaltite run` and compiled programs | none for the copybooks; `[opentp1]` in the description of the input |
 | Micro Focus Dialog System | copybooks `DS-CNTRL.MF` and, for character mode, `DS-CNTRL.ANS`. Its screens are not executed. | none needed, or `dialog-system` |
 | Micro Focus Unit Testing Framework | copybook `mfunit.cpy`, for `cobaltite test` ([mfunit.md](docs/execution/mfunit.md)) | none needed |
 

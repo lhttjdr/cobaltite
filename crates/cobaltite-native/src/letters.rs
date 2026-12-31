@@ -109,7 +109,7 @@ pub unsafe extern "C" fn cbl_letters(ctx: &mut Ctx, caller: u32, name: *const u8
     let library = ctx.meta.programs[caller as usize].library;
     let name = ctx.name_as_in_item(bytes(name, len), library, |_| "the name of the program".to_string());
     let of = ctx.meta.letters[which as usize].clone();
-    ctx.settles(caller, &Wanted { name: &name, in_capitals: of.in_capitals.as_ref(), by: By::Call, is_dynamic: of.is_dynamic }, of.has_phrase);
+    ctx.settles(caller, &Wanted { name: &name, in_capitals: of.in_capitals.as_ref(), by: of.by, is_dynamic: of.is_dynamic }, of.has_phrase);
     match ctx.reading() {
         Reading::AsWritten => 1,
         Reading::InCapitals => 2,

@@ -158,6 +158,10 @@ const NOT_YET: &[(&str, &str)] = &[
         "the SQLCA which GEN-SQLCA of OpenESQL adds (GUID-F3AFCCF2) is storage of the program without items, which the lowering gives as places of its own, while the translation declares fields only for items; it refuses the program (`gen_sqlca_is_refused_in_java_guid_f3afccf2`)",
     ),
     (
+        "examples_of_host_tables_of_the_guide_ahi1742952516498",
+        "the example of the guide uses GEN-SQLCA of OpenESQL, which the translation refuses (`gen_sqlca_is_refused_in_java_guid_f3afccf2`)",
+    ),
+    (
         "gen_sqlca_own_sqlcode_copied_after_each_statement_bkdbdbesqls015",
         "GEN-SQLCA of OpenESQL, with SQLCODE and SQLSTATE of the program's own (BKDBDBESQLS015): the translation refuses GEN-SQLCA (`gen_sqlca_is_refused_in_java_guid_f3afccf2`)",
     ),

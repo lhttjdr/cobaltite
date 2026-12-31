@@ -570,6 +570,7 @@ impl<'a> Translator<'a> {
                 Mapping::Allocated(Allocated::LineSequential) => ".allocatedAs(CobolFile.Allocated.LINE_SEQUENTIAL)".to_string(),
                 Mapping::Allocated(Allocated::Vsam) => ".allocatedAs(CobolFile.Allocated.VSAM)".to_string(),
                 Mapping::ByName => String::new(),
+                Mapping::AsWritten => ".asWritten()".to_string(),
                 Mapping::MicroFocus { external, windows, item, version, subpaths } => {
                     let windows = windows.map_or("null".to_string(), |w| format!("Boolean.{}", if w { "TRUE" } else { "FALSE" }));
                     let version = format!("{version:?}");

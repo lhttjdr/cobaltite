@@ -301,7 +301,7 @@ impl Lowerer<'_> {
                     device = self.program.device(&c).map(|(device, _)| device);
                     let (to, externally) = match self.program.named_by_file_id(file) {
                         Some(id) => (self.file_id(&id, name)?, false),
-                        None => self.assigned(&c, select)?,
+                        None => self.assigned(&c, select, name, file.is_sort_file)?,
                     };
                     (assigned, assigned_externally) = (Some(to), externally);
                 }
@@ -769,6 +769,7 @@ impl Lowerer<'_> {
                 _ => cobaltite_runtime::files::Allocated::Qsam,
             }),
             VariableContents::MicroFocus => self.mapping_of_micro_focus(assigned_externally, matches!(assigned, Operand::Item(_))),
+            VariableContents::NotUsed => Mapping::AsWritten,
         };
         let if_blank = self.name_if_blank(select, file.is_sort_file, description)?;
         let name = name.clone();
@@ -1006,6 +1007,9 @@ impl Lowerer<'_> {
 
     fn number_of_bytes(&self, name: &Rc<Tree>) -> Result<Place> {
         let place = self.place_in(self.resolved(name)?, name, Vec::new(), Length::Sent)?;
+        if crate::external_float::place_external_float(&place) {
+            return error(name, crate::external_float::has_picture_refusal(self, &place));
+        }
         match &*place.kind {
             Kind::Number(n) if n.scale == 0 => Ok(place),
             _ => error(name, format!("{} is not an integer", place.name)),
@@ -1039,7 +1043,7 @@ impl Lowerer<'_> {
     /// name is as without the word. DISK and FILE before a name are not underlined there, so they are optional.
     ///
     /// ASSIGN TO PRINTER of Micro Focus: see [`Lowerer::assigned_to_printer`]. `select`: the SELECT of the clause.
-    fn assigned(&self, clause: &Rc<Tree>, select: &Rc<Tree>) -> Result<(Operand, bool)> {
+    fn assigned(&self, clause: &Rc<Tree>, select: &Rc<Tree>, file: &str, is_for_sort: bool) -> Result<(Operand, bool)> {
         match self.program.assigned_to(clause) {
             AssignedTo::Printer(printer) => self.assigned_to_printer(clause, &printer, select),
             // [RM] A device without the name of a file: the file has the name of its SELECT when no other file access name
@@ -1053,7 +1057,7 @@ impl Lowerer<'_> {
                 let word = if self.dialect().file_forms_of_micro_focus { upper(&name) } else { text_of(&name) };
                 Ok((Operand::Text(self.alphanumeric_bytes_of(&word, &name)?), false))
             }
-            AssignedTo::Named(name) => self.assigned_name(clause, &name),
+            AssignedTo::Named(name) => self.assigned_name(clause, &name, file, is_for_sort),
             AssignedTo::Dynamic(name) => {
                 let word = upper(&name);
                 match name.name().unwrap_or_default() {
@@ -1142,7 +1146,7 @@ impl Lowerer<'_> {
     }
 
     /// What `name` in `clause` is, a literal or a word, without EXTERNAL or DYNAMIC: see [`Lowerer::assigned`].
-    fn assigned_name(&self, clause: &Rc<Tree>, name: &Rc<Tree>) -> Result<(Operand, bool)> {
+    fn assigned_name(&self, clause: &Rc<Tree>, name: &Rc<Tree>, file: &str, is_for_sort: bool) -> Result<(Operand, bool)> {
         // In the characters of the program, as literals and items are (8.11.1 of prnals).
         let text = |t: &str| -> Result<Operand> { Ok(Operand::Text(self.alphanumeric_bytes_of(t, name)?)) };
         let whole = self.maps_whole_words();
@@ -1179,6 +1183,20 @@ impl Lowerer<'_> {
                 None if self.rules.variable_contents == VariableContents::MicroFocus && !self.program.assigns_own_name(clause, name) => {
                     let word = upper(name);
                     return error(name, format!("{word} is not a data item, which has the name of a file (HRLHLHPDF209)"));
+                }
+                // [HI] A word which is no item, and not of an SD, is the name of a device, whose path the environment
+                // variable CBL_<word> has (3021-3-602-50, p. 126).
+                None if self.rules.variable_contents == VariableContents::NotUsed && !is_for_sort => {
+                    let word = upper(name);
+                    let variable = format!("CBL_{}", word.replace('-', "_"));
+                    return error(
+                        name,
+                        format!(
+                            "not supported: the file {file} is assigned to the device {word}, whose path is in the environment variable \
+                             {variable} (3021-3-602-50, p. 126), which is not done yet: write the path as a literal, or move it to a data item \
+                             and assign the file to that"
+                        ),
+                    );
                 }
                 None => text(&text_of(name)),
             },

@@ -186,7 +186,7 @@
 | `check.moves.literal` | 不能传送给该项的字面量 |
 | `check.moves.not-integer` | 不表示整数的文字常量传送到数字项，得到零 |
 | `check.moves.decimals` | 带小数的数传送到不接受小数的地方 |
-| `check.storage.shared` | 一条语句读取一个数据项，又改变另一个与它共用存储的数据项，用于 Micro Focus 和 IBM（[共用存储的操作数](overlapping-operands.md)） |
+| `check.storage.shared` | 一条语句读取一个数据项，又改变另一个与它共用存储的数据项；仅 IBM：`INSPECT TALLYING` 中被检查的数据项与 `BEFORE` 或 `AFTER` 后的文本（identifier-4）共用存储，即使两者都没有改变（Enterprise COBOL 6.4 Language Reference 第 387 页）；用于 Micro Focus 和 IBM（[共用存储的操作数](overlapping-operands.md)） |
 | `check.arithmetic.not-numeric` | 算术运算里不是数的东西 |
 | `check.arithmetic.not-integer` | 需要整数的地方不是整数 |
 | `check.compare.kinds` | 不能互相比较的两种数据项的比较 |

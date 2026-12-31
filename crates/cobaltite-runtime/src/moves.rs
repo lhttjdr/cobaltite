@@ -135,6 +135,10 @@ pub fn comp_overflows_by_move(kind: &Kind, target: &[u8], source: Source) -> Res
             let (value, rounded) = f.fixed(bytes)?;
             comp_overflows(kind, target, value, rounded)
         }
+        Source::Item(Kind::ExternalFloat(ef), bytes) => {
+            let value = ef.parse(bytes, &crate::external_float::source_name())?;
+            comp_overflows(kind, target, Exact::from(value), false)
+        }
         _ => comp_overflows(kind, target, source.number()?, false),
     })
 }
@@ -149,6 +153,9 @@ pub fn comp_overflow_text(name: &str) -> String {
 
 /// `MOVE source TO target`
 pub fn move_to(kind: &Kind, target: &mut [u8], source: Source) -> Result<(), Fault> {
+    if matches!(kind, Kind::ExternalFloat(_)) || matches!(source, Source::Item(Kind::ExternalFloat(_), _)) {
+        return crate::external_float::move_external_float(kind, target, source);
+    }
     if let Source::Item(Kind::Floating(f), bytes) = source {
         let (value, rounded) = f.fixed(bytes)?;
         match kind {
@@ -314,6 +321,8 @@ pub fn move_to(kind: &Kind, target: &mut [u8], source: Source) -> Result<(), Fau
             Source::Item(Kind::Object, bytes) if bytes.len() == target.len() => target.copy_from_slice(bytes),
             _ => return Err(Fault::NotObject),
         },
+        // Handled above.
+        Kind::ExternalFloat(_) => unreachable!("an external float is moved by move_external_float"),
     }
     Ok(())
 }
@@ -652,7 +661,7 @@ pub fn mixed_equal(a: Source, b: Source, collation: Option<&Collation>, space: [
     let bytes = |s: &Source<'_>| -> Option<(Vec<u8>, bool)> {
         match *s {
             Source::Item(Kind::Dbcs(..), t) => Some((t.to_vec(), true)),
-            Source::Item(k, t) if !k.is_national() && !matches!(k, Kind::Number(_) | Kind::Floating(_) | Kind::Pointer(_) | Kind::Object) => {
+            Source::Item(k, t) if !k.is_national() && !matches!(k, Kind::Number(_) | Kind::Floating(_) | Kind::ExternalFloat(_) | Kind::Pointer(_) | Kind::Object) => {
                 Some((t.to_vec(), false))
             }
             Source::Text(t) => Some((t.to_vec(), false)),
@@ -765,6 +774,8 @@ fn viewed(kind: &Kind, bytes: &[u8]) -> Vec<u8> {
     let is_characters = match kind {
         Kind::Number(n) => matches!(n.repr, Repr::Zoned(_)),
         Kind::Floating(_) | Kind::Bits(_) | Kind::Pointer(_) | Kind::Object => false,
+        // An external floating-point item is characters (HRLHLHPDF40G).
+        Kind::ExternalFloat(_) => true,
         _ => true,
     };
     if is_characters { charset::ascii_view(bytes) } else { bytes.to_vec() }
@@ -781,6 +792,8 @@ pub fn display_as(style: Style, kind: &Kind, bytes: &[u8]) -> Result<Vec<u8>, Fa
         Kind::Pointer(p) if p.is_little => return Ok(format!("0x{:016x}", p.get(bytes)).into_bytes()),
         Kind::Pointer(p) => return Ok(format!("{:010}", p.get(bytes)).into_bytes()),
         Kind::Floating(f) if style.follows_micro_focus() => return f.display_with_exponent(bytes).map(String::into_bytes),
+        // An external floating-point item shows its stored bytes (HRLHLHPDF40G).
+        Kind::ExternalFloat(_) => return Ok(bytes.to_vec()),
         _ => return display(kind, bytes),
     };
     // As it is stored, as all national characters.

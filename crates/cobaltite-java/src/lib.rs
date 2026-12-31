@@ -236,6 +236,11 @@ pub const DATABASE: &str = include_str!("CobolDatabase.java");
 /// `tests/unspecified.rs`, which keeps them equal to those of Rust.
 pub const UNSPECIFIED: &str = include_str!("Unspecified.java");
 
+/// The name of the Java class which the translation gives a program called `name`, before a suffix for a name already taken.
+pub fn class_name(name: &str) -> String {
+    names::class_name(name)
+}
+
 /// The names and sources of the classes which these ones need.
 pub fn runtime(classes: &[Class]) -> Vec<(&'static str, &'static str)> {
     let uses = |f: fn(&Class) -> bool| classes.iter().any(f);
@@ -338,6 +343,33 @@ pub fn lowered(model: &sem::Model, utf8: bool, encoding: Option<&SourceEncoding>
 
 /// As [`translate_noting`], with what [`lowered`] gave for each model.
 pub fn translate_lowered(models: &[&sem::Model], lowered: Vec<Lowering>, options: Options) -> (Result<Vec<Class>, Vec<Error>>, Vec<Accepted>) {
+    // [MF] CHAIN is not executed in Java yet (D7): a program which was lowered with CHAIN gets only this message, before
+    // the other refusals of Java. Lowering errors of the other sources are still told, each in its file.
+    let mut by_file: Vec<Vec<Error>> = Vec::new();
+    let mut has_chain = false;
+    for (k, (_, lowering)) in models.iter().zip(&lowered).enumerate() {
+        let mut errors = Vec::new();
+        match lowering {
+            Err(e) => {
+                errors.extend(e.clone());
+                in_file(&mut errors, options.files.get(k));
+            }
+            Ok(programs) => {
+                for l in programs {
+                    if let Some(b) = l.blocks.iter().find(|b| matches!(b.end, ir::End::Chain { .. })) {
+                        has_chain = true;
+                        let mut error = [Error { position: b.end_position.clone(), text: "not supported in Java: CHAIN is not executed yet".into() }];
+                        in_file(&mut error, options.files.get(k));
+                        errors.extend(error);
+                    }
+                }
+            }
+        }
+        by_file.push(errors);
+    }
+    if has_chain {
+        return (Err(by_file.into_iter().flatten().collect()), Vec::new());
+    }
     let mut accepted = Vec::new();
     let made = translate_into(models, lowered, options, &mut accepted);
     (made, accepted)
@@ -384,6 +416,14 @@ fn translate_into(models: &[&sem::Model], lowerings: Vec<Lowering>, options: Opt
                     let has_table = program.items.iter().any(|i| i.occurs.is_some_and(|o| o.unbounded));
                     if has_table && (matches!(l.unit, ir::Unit::Method(_)) || l.blocks.iter().any(invokes)) {
                         errors.extend(syntax::error::<()>(&program.node, "not supported in Java: OCCURS UNBOUNDED in a method, or in a group which INVOKE passes; run and compile have it").err());
+                    }
+                }
+                // [MF] A parameter `ANY LENGTH` takes the length of its argument at each CALL, which Java does not have.
+                for (program, l) in m.programs.iter().filter(|p| !p.is_prototype()).zip(&programs) {
+                    for a in &l.any_lengths {
+                        let name = l.parameter_name(a.number);
+                        let text = format!("not supported in Java: {name}, whose length is that of the argument (ANY LENGTH); run and compile have it");
+                        errors.extend(syntax::error::<()>(&program.items[a.item].node, text).err());
                     }
                 }
                 lowered.push(programs);
@@ -1239,4 +1279,20 @@ fn without_gaps(body: Vec<String>) -> Vec<String> {
         out.remove(i);
     }
     out
+}
+
+/// The Java class names of these programs, in their order, with the suffix which a name already taken gets.
+pub fn class_names(programs: &[ir::Program]) -> Vec<String> {
+    let mut classes = names::program_scope();
+    programs
+        .iter()
+        .map(|p| match p.unit {
+            ir::Unit::Factory => "Factory".into(),
+            ir::Unit::Object => "Instance".into(),
+            _ => {
+                let outside = p.name_without_as.as_ref().map(|_| &p.name);
+                classes.add(&names::class_name(outside.unwrap_or(&p.written_name)))
+            }
+        })
+        .collect()
 }

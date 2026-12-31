@@ -545,7 +545,7 @@ impl Lowerer<'_> {
                 out.extend(changed_by(o).into_iter().filter(is_it).cloned());
             }
             match &b.end {
-                End::Call { arguments, .. } | End::Activate { arguments, .. } if b.end_position == at => out.extend(arguments.iter().map(|a| &a.place).filter(is_it).cloned()),
+                End::Call { arguments, .. } | End::Activate { arguments, .. } | End::Chain { arguments, .. } if b.end_position == at => out.extend(arguments.iter().map(|a| &a.place).filter(is_it).cloned()),
                 _ => {}
             }
         }

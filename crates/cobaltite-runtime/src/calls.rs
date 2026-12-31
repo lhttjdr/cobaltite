@@ -14,7 +14,7 @@ use crate::functions::{self, Now};
 use crate::statements::Wrong;
 use crate::{
     change_case, characters_of_national, compare, display_as, display_computed, national, reverse, Arithmetic, Collation,
-    DateTimeFormat, Decimal, Elementary, Exact, Fault, Floating, Form, Kind, Source, Style, MAX_DIGITS,
+    DateTimeFormat, Decimal, Elementary, Exact, Fault, Floating, Form, Forty, Kind, Source, Style, MAX_DIGITS,
 };
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -157,6 +157,53 @@ impl NumberFunction {
             self,
             Elementary(_) | Pi | Mean | Median | Midrange | Variance | StandardDeviation | Annuity | PresentValue | Random
                 | NumvalFloat { .. }
+        )
+    }
+
+    /// The thirteen functions which give a decimal result of 39 digits with ARITHMETIC"MF"
+    /// (HRLHLHCLANU038, pzm1742953020927): the five elementary functions which are not trigonometric, MEAN,
+    /// MEDIAN, MIDRANGE, VARIANCE, STANDARD-DEVIATION, ANNUITY, PRESENT-VALUE and RANDOM.
+    pub fn is_approximate_decimal(self) -> bool {
+        use NumberFunction::*;
+        matches!(
+            self,
+            Elementary(
+                crate::Elementary::SquareRoot
+                    | crate::Elementary::Exponential
+                    | crate::Elementary::PowerOfTen
+                    | crate::Elementary::Logarithm
+                    | crate::Elementary::DecimalLogarithm
+            ) | Mean
+                | Median
+                | Midrange
+                | Variance
+                | StandardDeviation
+                | Annuity
+                | PresentValue
+                | Random
+        )
+    }
+
+    /// Those of them whose accuracy or numbers no page tells: the point UAR012 (the other three are MEAN,
+    /// MEDIAN and MIDRANGE, which their pages define).
+    pub fn is_untold_approximation(self) -> bool {
+        self.is_approximate_decimal()
+            && !matches!(self, NumberFunction::Mean | NumberFunction::Median | NumberFunction::Midrange)
+    }
+
+    /// The six whose result for Micro Focus is COMP-2 (HRLHLHCLANU038, pzm1742953020927).
+    pub fn is_trigonometric(self) -> bool {
+        use NumberFunction::*;
+        matches!(
+            self,
+            Elementary(
+                crate::Elementary::Sine
+                    | crate::Elementary::Cosine
+                    | crate::Elementary::Tangent
+                    | crate::Elementary::ArcSine
+                    | crate::Elementary::ArcCosine
+                    | crate::Elementary::ArcTangent
+            )
         )
     }
 
@@ -615,11 +662,13 @@ pub fn number_function<N: Arithmetic>(s: &dyn Surroundings, function: NumberFunc
 }
 
 fn number_function_of<N: Arithmetic>(s: &dyn Surroundings, function: NumberFunction, form: Form, a: NumberArguments<N>) -> Result<N, Wrong> {
-    // [MF] The point UAR012: computed with all digits, and the result cut to 40 of them.
-    if s.rules().precision == Precision::Forty && function.is_approximate() && !matches!(function, NumberFunction::NumvalFloat { .. }) {
-        let numbers = a.numbers.iter().map(N::exact).collect();
-        let exact = computed_function::<Exact>(s, function, form, NumberArguments { numbers, ..NumberArguments::default() })?;
-        return N::of_exact(exact).ok_or(Wrong::Fault(Fault::TooLarge));
+    // [MF] ARITHMETIC"MF": a numeric function result has 39 digits, computed in the register of 40 digits
+    // (HRLHLHCLANU038, pzm1742953020927; HRLHLPDF603S005, zqh1742953045959): each intermediate result is cut
+    // to 40 digits, and the result to 39.
+    if s.rules().precision == Precision::Forty && function.is_approximate_decimal() {
+        let numbers = a.numbers.iter().map(|n| Forty::of_exact(n.exact()).expect("Forty takes any number")).collect();
+        let result = computed_function::<Forty>(s, function, form, NumberArguments { numbers, ..NumberArguments::default() })?;
+        return N::of_exact(result.result().exact()).ok_or(Wrong::Fault(Fault::TooLarge));
     }
     computed_function(s, function, form, a)
 }

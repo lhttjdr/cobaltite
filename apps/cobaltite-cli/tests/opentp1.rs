@@ -220,11 +220,9 @@ const TRANSACTIONS: &str = "format = 1\n[opentp1]\natomic-update = true\n";
 /// status, C = 3, an empty service or group name, I = 0 or a request code which is none 00301
 /// (PCBL0114); COMPLETE with Z not 0 gives 01831, and once the start was reported complete 01833
 /// (PCBL0034); CLOSE 00000 (PCBL0115).
-#[test]
-fn rpc_and_complete_pcbl0114_pcbl0124_pcbl0115_pcbl0034() {
-    let p = Place::new("rpc");
+fn rpc_and_complete_procedure() -> String {
     let answer = "    MOVE OUT-LEN TO SHOW-LEN\n    DISPLAY 'ANSWER ' SHOW-LEN ' [' OUT-DATA ']'\n";
-    let procedure = [
+    [
         rpc("CALL", "BEFORE OPEN"),
         rpc1("OPEN", "OPEN"),
         rpc1("OPEN", "OPEN AGAIN"),
@@ -260,8 +258,13 @@ fn rpc_and_complete_pcbl0114_pcbl0124_pcbl0115_pcbl0034() {
         rpc("XX", "WRONG CODE"),
         rpc1("CLOSE", "CLOSE"),
     ]
-    .concat();
-    let (code, out, messages) = p.run(SERVICES, &procedure);
+    .concat()
+}
+
+#[test]
+fn rpc_and_complete_pcbl0114_pcbl0124_pcbl0115_pcbl0034() {
+    let p = Place::new("rpc");
+    let (code, out, messages) = p.run(SERVICES, &rpc_and_complete_procedure());
     let expected = "BEFORE OPEN 00302\nOPEN 00000\nOPEN AGAIN 00302\nOPEN WITH C 1 00301\nCOMPLETE WITH Z 1 01831\nCOMPLETE 00000\nCOMPLETE AGAIN 01833\n\
                     SYNCHRONOUS 00000\nANSWER 0005 [HELLO     ]\nCHAINED NO TRANSACTION 00000\nANSWER 0005 [HELLO     ]\n\
                     NO ANSWER 00000\nANSWER 0010 [          ]\nTOO LONG 00309\nANSWER 0003 [          ]\nSTATUS 00307\nC 3 00301\nNO NAME 00301\nNO GROUP 00301\nI 0 00301\nWRONG CODE 00301\nCLOSE 00000\n";
@@ -300,9 +303,7 @@ fn close_after_a_failed_open_pcbl0115_pcbl0124() {
 /// the transaction attribute (`atomic-update = false`, PROG0061 of 3000-3-D51-A0). The
 /// end of the transaction ends the chain, and so does a synchronous CALL (C = 0) to the group
 /// (2.1.11 (1)(b) of プログラム作成の手引 3000-3-D51-A0, PROG0043).
-#[test]
-fn chained_rpc_and_a_call_without_the_transaction_pcbl0114() {
-    let p = Place::new("chained");
+fn chained_rpc_case() -> (String, String) {
     let call = |c: u32, label: &str| format!("    MOVE {c} TO RPC-C\n    MOVE 10 TO OUT-LEN\n{}", rpc("CALL", label));
     let description = format!("{}[[opentp1.services]]\ngroup = \"OTHER\"\nname = \"GREET\"\nanswer = \"HI\"\natomic-update = false\n", with_attribute());
     let procedure = [
@@ -333,6 +334,13 @@ fn chained_rpc_and_a_call_without_the_transaction_pcbl0114() {
         call(36, "AFTER U-ROLL 36"),
     ]
     .concat();
+    (description, procedure)
+}
+
+#[test]
+fn chained_rpc_and_a_call_without_the_transaction_pcbl0114() {
+    let p = Place::new("chained");
+    let (description, procedure) = chained_rpc_case();
     let (code, out, messages) = p.run(&description, &procedure);
     let expected = "OPEN 00000\nOUTSIDE 4 00000\nBEGIN 00000\nINSIDE 36 00000\nINSIDE 36 AGAIN 00000\nINSIDE 4 00000\nTHEN 36 00367\nTHEN 32 00367\n\
                     THEN 33 00367\nTHEN 4 00000\nOTHER GROUP 36 00000\nOTHER GROUP 4 00000\nOTHER GROUP THEN 36 00000\n\
@@ -347,9 +355,7 @@ fn chained_rpc_and_a_call_without_the_transaction_pcbl0114() {
 /// nor outside a transaction, nor for another code (00307), nor for a service without the
 /// transaction attribute (PROG0061 of 3000-3-D51-A0). A service whose answer has no byte, or
 /// more than 1 MB, gives 00319, "1から…の範囲にありません"; one longer than I gives 00326 in a transaction, else 00309.
-#[test]
-fn transactions_which_only_roll_back_pcbl0114_pcbl0140_pcbl0144_pcbl0141_pcbl0145() {
-    let p = Place::new("rollback");
+fn rollback_case() -> (String, String, String) {
     let service = |group: &str, name: &str, rest: &str| format!("[[opentp1.services]]\ngroup = \"{group}\"\nname = \"{name}\"\n{rest}\n");
     let mut description = with_attribute();
     let rolls_back = ["00311", "00317", "00319", "00323", "00324", "00325", "00326"];
@@ -389,6 +395,13 @@ fn transactions_which_only_roll_back_pcbl0114_pcbl0140_pcbl0144_pcbl0141_pcbl014
     step(call("PLAIN", "S00319", 0, 10, "PLAIN") + &call("PLAIN", "GREET", 0, 3, "PLAIN TOO LONG"), "PLAIN 00319\nPLAIN TOO LONG 00309\n");
     step(call("SVGRP", "SLOW", 0, 10, "SLOW") + &trn("C-COMMIT", "C-COMMIT"), "SLOW 00307\nC-COMMIT 00000\n");
     step(trn("U-COMMIT", "U-COMMIT"), "U-COMMIT 00000\n");
+    (description, procedure, expected)
+}
+
+#[test]
+fn transactions_which_only_roll_back_pcbl0114_pcbl0140_pcbl0144_pcbl0141_pcbl0145() {
+    let p = Place::new("rollback");
+    let (description, procedure, expected) = rollback_case();
     let (code, out, messages) = p.run(&description, &procedure);
     assert_eq!((code, out.as_str()), (0, expected.as_str()), "{messages}");
 }
@@ -400,10 +413,8 @@ fn transactions_which_only_roll_back_pcbl0114_pcbl0140_pcbl0144_pcbl0141_pcbl014
 /// (PCBL0070). GET, RELALL and RELNAME outside a transaction give 00455, a wrong value 00401 (PCBL0069); a test does
 /// not lock; RELNAME of a name not locked and RELALL with nothing locked give 00456 (PCBL0070,
 /// PCBL0071). A request code which is none gives 00908 for CBLDCTRN and 00401 for CBLDCLCK.
-#[test]
-fn transactions_and_locks_pcbl0139_pcbl0142_pcbl0069_pcbl0070() {
-    let p = Place::new("transactions");
-    let procedure = [
+fn transactions_and_locks_procedure() -> String {
+    [
         rpc1("OPEN", "OPEN"),
         trn("INFO", "INFO OUTSIDE"),
         trn("U-COMMIT", "U-COMMIT OUTSIDE"),
@@ -439,8 +450,13 @@ fn transactions_and_locks_pcbl0139_pcbl0142_pcbl0069_pcbl0070() {
         lck("XX", "LCK-ALL", "LCK WRONG CODE"),
         rpc1("CLOSE", "CLOSE"),
     ]
-    .concat();
-    let (code, out, messages) = p.run(TRANSACTIONS, &procedure);
+    .concat()
+}
+
+#[test]
+fn transactions_and_locks_pcbl0139_pcbl0142_pcbl0069_pcbl0070() {
+    let p = Place::new("transactions");
+    let (code, out, messages) = p.run(TRANSACTIONS, &transactions_and_locks_procedure());
     let expected = "OPEN 00000\nINFO OUTSIDE 00000\nU-COMMIT OUTSIDE 00905\nC-ROLL OUTSIDE 00905\nGET OUTSIDE 00455\nRELALL OUTSIDE 00455\nRELNAME OUTSIDE 00455\nBEGIN 00000\nBEGIN AGAIN 00905\n\
                     INFO INSIDE 00001\nGET 00000\nGET WRONG MODE 00401\nRELNAME R2 00456\nRELNAME R1 00000\nRELALL NONE 00456\nGET TEST 00000\n\
                     RELALL AFTER TEST 00456\nGET AGAIN 00000\nC-COMMIT 00000\nRELALL AFTER COMMIT 00456\nINFO AFTER C-COMMIT 00001\nC-ROLL 00000\n\
@@ -451,11 +467,9 @@ fn transactions_and_locks_pcbl0139_pcbl0142_pcbl0069_pcbl0070() {
 /// CBLDCLOG('PRINT   ') (PCBL0073): 01901 before CBLDCRPC('OPEN    '); the message ID, the program
 /// ID and the text up to its length or a NUL go to the messages of the run; a wrong message ID or
 /// program ID, Z or H not 0, or a length F below 1 gives 01900.
-#[test]
-fn message_log_pcbl0073() {
-    let p = Place::new("log");
+fn message_log_procedure() -> String {
     let show = "    DISPLAY 'LOG ' LOG-STATUS\n";
-    let procedure = [
+    [
         LOG,
         show,
         &rpc1("OPEN", "OPEN"),
@@ -480,8 +494,13 @@ fn message_log_pcbl0073() {
         LOG,
         show,
     ]
-    .concat();
-    let (code, out, messages) = p.run(TRANSACTIONS, &procedure);
+    .concat()
+}
+
+#[test]
+fn message_log_pcbl0073() {
+    let p = Place::new("log");
+    let (code, out, messages) = p.run(TRANSACTIONS, &message_log_procedure());
     assert_eq!((code, out.as_str()), (0, "LOG 01901\nOPEN 00000\nLOG 00000\nLOG 00000\nLOG 01900\nLOG 01900\nLOG 01900\nLOG 01900\nLOG 01900\n"), "{messages}");
     assert_eq!(messages.lines().filter(|l| l.starts_with("KFCA")).collect::<Vec<_>>(), ["KFCA05201-I S1: HELLO", "KFCA05201-I S1: AB"], "{messages}");
 }
@@ -493,13 +512,11 @@ const UJPUT: &str = "    CALL 'CBLDCJNL' USING JNL-AREA JNL-REC\n    DISPLAY 'UJ
 /// which is rolled back, which does not take it back. A request code which is none, Z = 2 or a UJ code of 256
 /// gives 01101, the length 0 gives 01102, and one above `jnl_max_datasize` - 8 gives 01103: 31992 where nothing says it
 /// (32000, システム定義 3000-3-D52-E0), else what `jnl-max-datasize` of the description says.
-#[test]
-fn user_journal_pcbl0063_pcbl0062() {
-    let p = Place::new("journal");
+fn user_journal_procedure() -> String {
     let length = |n: u32| format!("    MOVE {n} TO JNL-LEN\n{UJPUT}");
     let uj = |n: u32| format!("    MOVE {n} TO JNL-UJ\n{UJPUT}");
     let z = |n: u32| format!("    MOVE {n} TO JNL-Z\n{UJPUT}");
-    let procedure = [
+    [
         UJPUT.into(),
         rpc1("OPEN", "OPEN"),
         UJPUT.into(),
@@ -519,8 +536,13 @@ fn user_journal_pcbl0063_pcbl0062() {
         length(31993),
         length(31992),
     ]
-    .concat();
-    let (code, out, messages) = p.run(TRANSACTIONS, &procedure);
+    .concat()
+}
+
+#[test]
+fn user_journal_pcbl0063_pcbl0062() {
+    let p = Place::new("journal");
+    let (code, out, messages) = p.run(TRANSACTIONS, &user_journal_procedure());
     let expected = "UJ 01105\nOPEN 00000\nUJ 00000\nBEGIN 00000\nUJ 00000\nU-ROLL 00000\nUJ 00000\nUJ 00000\nUJ 01101\nUJ 01101\nUJ 01101\nUJ 01102\nUJ 01103\nUJ 00000\n";
     assert_eq!((code, out.as_str()), (0, expected), "{messages}");
     let journal: Vec<&str> = messages.lines().filter_map(|l| l.strip_prefix("OpenTP1: user journal, UJ code ")).collect();
@@ -533,6 +555,7 @@ fn user_journal_pcbl0063_pcbl0062() {
     assert_eq!((code, document["output"].as_str(), document["errors"].as_str()), (0, Some("OPEN 00000\nUJ 00000\n"), Some("OpenTP1: user journal, UJ code 1, 5 bytes: HELLO\n")), "{messages}");
 
     let more = format!("{TRANSACTIONS}jnl-max-datasize = 32010\n");
+    let length = |n: u32| format!("    MOVE {n} TO JNL-LEN\n{UJPUT}");
     let (code, out, messages) = p.run(&more, &[rpc1("OPEN", "OPEN"), length(32003), length(32002)].concat());
     assert_eq!((code, out.as_str()), (0, "OPEN 00000\nUJ 01103\nUJ 00000\n"), "{messages}");
     for wrong in ["31999", "4000001"] {
@@ -632,13 +655,11 @@ fn refused_request_codes_pcbl0033_pcbl0035_pcbl0116_pcbl0128_pcbl0143_pcbl0041_p
 /// a description which does not tell the transaction attribute (PCBL0139); the end of a
 /// transaction in a run with EXEC SQL; a text of the message log of more than 222 bytes
 /// (PCBL0073); no binary item where the page has PIC S9(9) COMP (PCBL0027).
-#[test]
-fn refused_at_the_call_pcbl0125_pcbl0114_pcbl0139_pcbl0073_pcbl0027_pcbl0080() {
-    let p = Place::new("calls");
+fn refused_at_the_call_cases() -> Vec<(&'static str, String, String, &'static str)> {
     let open = rpc1("OPEN", "OPEN");
     let begin = trn("BEGIN", "BEGIN");
     let service = "    MOVE 'GREET' TO RPC-SERVICE\n    MOVE 'SVGRP' TO RPC-GROUP\n";
-    let cases: Vec<(&str, String, String, &str)> = vec![
+    vec![
         (
             SERVICES,
             open.clone(),
@@ -654,8 +675,15 @@ fn refused_at_the_call_pcbl0125_pcbl0114_pcbl0139_pcbl0073_pcbl0027_pcbl0080() {
         (SERVICES, open.clone(), begin.clone(), "which the description of the input does not tell: atomic-update in [opentp1] (PCBL0139)"),
         (TRANSACTIONS, format!("{open}    MOVE 223 TO LOG-LEN\n"), LOG.into(), "with a text of 223 bytes, more than the 222 bytes which OpenTP1 takes on OSs other than Linux"),
         (TRANSACTIONS, String::new(), "    MOVE 'OPEN' TO LG-NAME\n    CALL 'CBLDCRPC' USING LCK-GET\n".into(), "no binary item of 4 bytes is declared at byte 16 of LCK-GET"),
-    ];
-    for (description, first, call, text) in cases {
+    ]
+}
+
+#[test]
+fn refused_at_the_call_pcbl0125_pcbl0114_pcbl0139_pcbl0073_pcbl0027_pcbl0080() {
+    let p = Place::new("calls");
+    let open = rpc1("OPEN", "OPEN");
+    let begin = trn("BEGIN", "BEGIN");
+    for (description, first, call, text) in refused_at_the_call_cases() {
         let (code, out, messages) = p.run(description, &format!("{first}    DISPLAY 'BEFORE'\n{call}    DISPLAY 'AFTER'\n"));
         assert!(code != 0 && out.ends_with("BEFORE\n") && messages.contains(text), "{text}:\n{code} {out}\n{messages}");
     }
@@ -679,9 +707,7 @@ fn refused_at_the_call_pcbl0125_pcbl0114_pcbl0139_pcbl0073_pcbl0027_pcbl0080() {
 ///   page tells;
 /// - UTP005: a parameter shorter than the data names of its page (PCBL0027), also a data name J
 ///   shorter than the answer with a larger I (PCBL0114).
-#[test]
-fn points_no_page_settles_are_refused_at_every_level_utp001_to_utp005_pcbl0124_pcbl0115_pcbl0139_pcbl0140_pcbl0142_pcbl0027_pcbl0114() {
-    let p = Place::new("points");
+fn point_cases() -> Vec<(&'static str, String, String, String, String)> {
     let open = rpc1("OPEN", "OPEN");
     let begin = trn("BEGIN", "BEGIN");
     let complete = "    CALL 'CBLDCADM' USING ADM-AREA\n";
@@ -693,35 +719,40 @@ fn points_no_page_settles_are_refused_at_every_level_utp001_to_utp005_pcbl0124_p
     let after = |program: &str, code: &str| format!("CALL '{program}' with the request code '{code}' after CBLDCRPC('CLOSE   ') (PCBL0115)");
     let from = "from a UAP without the transaction attribute, which the page asks for (atomic-update = false in [opentp1]; PCBL0139)";
     let what = |program: &str, code: &str, page: &str, text: &str| format!("CALL '{program}' with the request code '{code}' ({page}) {text}");
-    let cases: Vec<(&str, &str, &str, String, String)> = vec![
-        ("UTP001", TRANSACTIONS, "", begin.clone(), what("CBLDCTRN", "BEGIN", "PCBL0139", without)),
-        ("UTP001", TRANSACTIONS, "", lck("GET", "LCK-GET", "GET"), what("CBLDCLCK", "GET", "PCBL0069", without)),
-        ("UTP001", TRANSACTIONS, "", complete.into(), what("CBLDCADM", "COMPLETE", "PCBL0034", without)),
-        ("UTP001", TRANSACTIONS, "", rpc1("CLOSE", "CLOSE"), what("CBLDCRPC", "CLOSE", "PCBL0115", without)),
-        ("UTP001", TRANSACTIONS, &failed, begin.clone(), what("CBLDCTRN", "BEGIN", "PCBL0139", without)),
-        ("UTP001", TRANSACTIONS, &failed, rpc("CALL", "CALL"), what("CBLDCRPC", "CALL", "PCBL0114", without)),
-        ("UTP001", TRANSACTIONS, &failed, LOG.into(), what("CBLDCLOG", "PRINT", "PCBL0073", without)),
-        ("UTP001", TRANSACTIONS, &failed, UJPUT.into(), what("CBLDCJNL", "UJPUT", "PCBL0063", without)),
-        ("UTP001", TRANSACTIONS, &failed, MAINLOOP.into(), what("CBLDCRSV", "MAINLOOP", "PCBL0129", without)),
-        ("UTP002", TRANSACTIONS, &closed, begin.clone(), after("CBLDCTRN", "BEGIN")),
-        ("UTP002", TRANSACTIONS, &closed, open.clone(), after("CBLDCRPC", "OPEN")),
-        ("UTP002", TRANSACTIONS, &closed, rpc1("CLOSE", "CLOSE"), after("CBLDCRPC", "CLOSE")),
-        ("UTP002", TRANSACTIONS, &closed, rpc1("XX", "XX"), after("CBLDCRPC", "XX")),
-        ("UTP002", TRANSACTIONS, &closed, rpc1("POLLANYR", "POLLANYR"), after("CBLDCRPC", "POLLANYR")),
-        ("UTP002", TRANSACTIONS, &closed, UJPUT.into(), after("CBLDCJNL", "UJPUT")),
-        ("UTP003", no_attribute, &open, begin.clone(), what("CBLDCTRN", "BEGIN", "PCBL0139", from)),
-        ("UTP003", no_attribute, &open, trn("C-COMMIT", "C-COMMIT"), what("CBLDCTRN", "C-COMMIT", "PCBL0140", from)),
-        ("UTP003", no_attribute, &open, trn("INFO", "INFO"), what("CBLDCTRN", "INFO", "PCBL0142", from)),
-        ("UTP004", TRANSACTIONS, "", "    MOVE 'OPEN' TO RPC-CODE\n    CALL 'CBLDCRPC' USING RPC-AREA RPC-IN\n".into(), what("CBLDCRPC", "OPEN", "PCBL0124", "with 2 arguments, where its page has 1")),
-        ("UTP004", TRANSACTIONS, &open, "    MOVE 'GET' TO LCK-CODE\n    CALL 'CBLDCLCK' USING LCK-AREA OMITTED\n".into(), what("CBLDCLCK", "GET", "PCBL0069", "with 1 arguments, where its page has 2")),
-        ("UTP004", TRANSACTIONS, "", "    CALL 'CBLDCRPC'\n".into(), "CALL 'CBLDCRPC' without its first parameter, with the request code and the status code (3000-3-D55-A0 PCBL0027)".into()),
-        ("UTP005", TRANSACTIONS, "", "    CALL 'CBLDCRPC' USING SHORT\n".into(), "SHORT has 4 bytes, but the request code and the status code of CALL 'CBLDCRPC' (PCBL0027) needs 13".into()),
-        ("UTP005", TRANSACTIONS, &open, "    MOVE 'GET' TO LCK-CODE\n    CALL 'CBLDCLCK' USING LCK-AREA SHORT\n".into(), "SHORT has 4 bytes, but the layout of its page up to byte 48 needs 48".into()),
-        ("UTP005", TRANSACTIONS, "", "    MOVE 'OPEN' TO TRN-CODE\n    CALL 'CBLDCRPC' USING TRN-AREA\n".into(), "TRN-AREA has 16 bytes, but the PIC S9(9) COMP at byte 16 needs 20".into()),
-        ("UTP005", TRANSACTIONS, &open, "    MOVE 5 TO SO-LEN\n    CALL 'CBLDCJNL' USING JNL-AREA SHORT-OUT\n".into(), "SHORT-OUT has 6 bytes, but the PIC S9(9) COMP at byte 4 needs 8".into()),
-        ("UTP005", SERVICES, &open, format!("{service}    CALL 'CBLDCRPC' USING RPC-AREA RPC-IN SHORT-OUT\n"), "SHORT-OUT has 6 bytes, but the answer of the service with its length (data names I and J) needs 9".into()),
-    ];
-    for (code, description, first, call, place) in &cases {
+    vec![
+        ("UTP001", TRANSACTIONS.to_string(), String::new(), begin.clone(), what("CBLDCTRN", "BEGIN", "PCBL0139", without)),
+        ("UTP001", TRANSACTIONS.to_string(), String::new(), lck("GET", "LCK-GET", "GET"), what("CBLDCLCK", "GET", "PCBL0069", without)),
+        ("UTP001", TRANSACTIONS.to_string(), String::new(), complete.into(), what("CBLDCADM", "COMPLETE", "PCBL0034", without)),
+        ("UTP001", TRANSACTIONS.to_string(), String::new(), rpc1("CLOSE", "CLOSE"), what("CBLDCRPC", "CLOSE", "PCBL0115", without)),
+        ("UTP001", TRANSACTIONS.to_string(), failed.clone(), begin.clone(), what("CBLDCTRN", "BEGIN", "PCBL0139", without)),
+        ("UTP001", TRANSACTIONS.to_string(), failed.clone(), rpc("CALL", "CALL"), what("CBLDCRPC", "CALL", "PCBL0114", without)),
+        ("UTP001", TRANSACTIONS.to_string(), failed.clone(), LOG.into(), what("CBLDCLOG", "PRINT", "PCBL0073", without)),
+        ("UTP001", TRANSACTIONS.to_string(), failed.clone(), UJPUT.into(), what("CBLDCJNL", "UJPUT", "PCBL0063", without)),
+        ("UTP001", TRANSACTIONS.to_string(), failed.clone(), MAINLOOP.into(), what("CBLDCRSV", "MAINLOOP", "PCBL0129", without)),
+        ("UTP002", TRANSACTIONS.to_string(), closed.clone(), begin.clone(), after("CBLDCTRN", "BEGIN")),
+        ("UTP002", TRANSACTIONS.to_string(), closed.clone(), open.clone(), after("CBLDCRPC", "OPEN")),
+        ("UTP002", TRANSACTIONS.to_string(), closed.clone(), rpc1("CLOSE", "CLOSE"), after("CBLDCRPC", "CLOSE")),
+        ("UTP002", TRANSACTIONS.to_string(), closed.clone(), rpc1("XX", "XX"), after("CBLDCRPC", "XX")),
+        ("UTP002", TRANSACTIONS.to_string(), closed.clone(), rpc1("POLLANYR", "POLLANYR"), after("CBLDCRPC", "POLLANYR")),
+        ("UTP002", TRANSACTIONS.to_string(), closed.clone(), UJPUT.into(), after("CBLDCJNL", "UJPUT")),
+        ("UTP003", no_attribute.to_string(), open.clone(), begin.clone(), what("CBLDCTRN", "BEGIN", "PCBL0139", from)),
+        ("UTP003", no_attribute.to_string(), open.clone(), trn("C-COMMIT", "C-COMMIT"), what("CBLDCTRN", "C-COMMIT", "PCBL0140", from)),
+        ("UTP003", no_attribute.to_string(), open.clone(), trn("INFO", "INFO"), what("CBLDCTRN", "INFO", "PCBL0142", from)),
+        ("UTP004", TRANSACTIONS.to_string(), String::new(), "    MOVE 'OPEN' TO RPC-CODE\n    CALL 'CBLDCRPC' USING RPC-AREA RPC-IN\n".into(), what("CBLDCRPC", "OPEN", "PCBL0124", "with 2 arguments, where its page has 1")),
+        ("UTP004", TRANSACTIONS.to_string(), open.clone(), "    MOVE 'GET' TO LCK-CODE\n    CALL 'CBLDCLCK' USING LCK-AREA OMITTED\n".into(), what("CBLDCLCK", "GET", "PCBL0069", "with 1 arguments, where its page has 2")),
+        ("UTP004", TRANSACTIONS.to_string(), String::new(), "    CALL 'CBLDCRPC'\n".into(), "CALL 'CBLDCRPC' without its first parameter, with the request code and the status code (3000-3-D55-A0 PCBL0027)".into()),
+        ("UTP005", TRANSACTIONS.to_string(), String::new(), "    CALL 'CBLDCRPC' USING SHORT\n".into(), "SHORT has 4 bytes, but the request code and the status code of CALL 'CBLDCRPC' (PCBL0027) needs 13".into()),
+        ("UTP005", TRANSACTIONS.to_string(), open.clone(), "    MOVE 'GET' TO LCK-CODE\n    CALL 'CBLDCLCK' USING LCK-AREA SHORT\n".into(), "SHORT has 4 bytes, but the layout of its page up to byte 48 needs 48".into()),
+        ("UTP005", TRANSACTIONS.to_string(), String::new(), "    MOVE 'OPEN' TO TRN-CODE\n    CALL 'CBLDCRPC' USING TRN-AREA\n".into(), "TRN-AREA has 16 bytes, but the PIC S9(9) COMP at byte 16 needs 20".into()),
+        ("UTP005", TRANSACTIONS.to_string(), open.clone(), "    MOVE 5 TO SO-LEN\n    CALL 'CBLDCJNL' USING JNL-AREA SHORT-OUT\n".into(), "SHORT-OUT has 6 bytes, but the PIC S9(9) COMP at byte 4 needs 8".into()),
+        ("UTP005", SERVICES.to_string(), open.clone(), format!("{service}    CALL 'CBLDCRPC' USING RPC-AREA RPC-IN SHORT-OUT\n"), "SHORT-OUT has 6 bytes, but the answer of the service with its length (data names I and J) needs 9".into()),
+    ]
+}
+
+#[test]
+fn points_no_page_settles_are_refused_at_every_level_utp001_to_utp005_pcbl0124_pcbl0115_pcbl0139_pcbl0140_pcbl0142_pcbl0027_pcbl0114() {
+    let p = Place::new("points");
+    for (code, description, first, call, place) in &point_cases() {
         let point = cobaltite_rules::unspecified::registry().point(code).unwrap();
         for (level, asked) in [("", ""), ("unguaranteed", "; unguaranteed was asked, but no choice is recorded"), ("measured", "; measured was asked, but no source may be measured for OPENTP1")] {
             let rule = format!("{code}={level}");
@@ -819,6 +850,85 @@ impl Place {
         self.write("main.cbl", &program(procedure));
         let arguments: Vec<&str> = RUN[..1].iter().chain(options).chain(&RUN[1..]).copied().chain(names.iter().map(String::as_str)).collect();
         shown(self.command(&arguments).output().unwrap())
+    }
+
+    /// Compiles the programs `files` with `options` to `h`, or `None` where programs cannot be
+    /// compiled here.
+    fn compile_both(&self, options: &[&str], files: &[&str]) -> Option<PathBuf> {
+        let args: Vec<&str> = ["compile", "--preprocess", "--dialect", "MF"].iter().copied().chain(options.iter().copied()).chain(files.iter().copied()).collect();
+        self.compile_cmd(&args)
+    }
+
+    /// Compiles with the full arguments `args` (after `cobaltite`) to `h`, or `None` where programs
+    /// cannot be compiled here.
+    fn compile_cmd(&self, args: &[&str]) -> Option<PathBuf> {
+        let native_options = match native::options() {
+            Ok(o) => o,
+            Err(why) => {
+                eprintln!("Skipped: {why}.");
+                return None;
+            }
+        };
+        let all: Vec<&str> = args.iter().copied().chain(["-o", "h"]).collect();
+        let compiled = self.command(&all).args(native_options).output().unwrap();
+        assert!(compiled.status.success(), "{}", String::from_utf8_lossy(&compiled.stderr));
+        Some(self.0.join("h"))
+    }
+
+    /// Runs the compiled `h` with `in.toml` and gives its exit status, output and messages.
+    fn run_compiled(&self) -> (i32, String, String) {
+        let mut compiled = Command::new(self.0.join("h"));
+        compiled.env("COBALTITE_INPUT", self.0.join("in.toml")).current_dir(&self.0).stdin(Stdio::null());
+        shown(compiled.output().unwrap())
+    }
+
+    /// The messages `m` after leaving out the line `cobaltite run` prints of the rules which are
+    /// only assumed, and without the folder prefix; `file:line:column` stays.
+    fn without_assumed(&self, m: &str) -> Vec<String> {
+        let folder = format!("{}{}", self.0.display(), std::path::MAIN_SEPARATOR);
+        m.lines().filter(|l| !l.starts_with("What the program does may depend on rules which are only assumed")).map(|l| l.replace(&folder, "")).collect()
+    }
+
+    /// Runs `source` (in `main.cbl`) with `cobaltite run` and compiled, and checks that both do the
+    /// same as [`Place::run_both_programs`] does.
+    fn run_both_source(&self, options: &[&str], description: &str, source: &str) -> (i32, String, String) {
+        self.write("in.toml", description);
+        self.write("main.cbl", source);
+        let arguments: Vec<&str> = RUN[..1].iter().chain(options).chain(&RUN[1..]).copied().collect();
+        let interpreted = shown(self.command(&arguments).output().unwrap());
+        let Some(program) = self.compile_both(options, &["main.cbl"]) else { return interpreted };
+        let _ = program;
+        let compiled = self.run_compiled();
+        assert_eq!((interpreted.0, &interpreted.1), (compiled.0, &compiled.1), "run: {}\ncompiled: {}", interpreted.2, compiled.2);
+        assert_eq!(self.without_assumed(&interpreted.2), self.without_assumed(&compiled.2), "run: {}\ncompiled: {}", interpreted.2, compiled.2);
+        interpreted
+    }
+
+    /// [`Place::run_both_programs`] with no other program.
+    fn run_both(&self, description: &str, procedure: &str) -> (i32, String, String) {
+        self.run_both_with(&[], description, procedure)
+    }
+
+    /// [`Place::run_with`] and the same program compiled, as [`Place::run_both_programs`].
+    fn run_both_with(&self, options: &[&str], description: &str, procedure: &str) -> (i32, String, String) {
+        self.run_both_programs(options, description, procedure, &[])
+    }
+
+    /// [`Place::run_programs`] and the same programs compiled: the exit status and what is displayed
+    /// are equal, and the messages equal after leaving out the line `cobaltite run` prints of the
+    /// rules which are only assumed; the folder prefix is left out, `file:line:column` stays.
+    fn run_both_programs(&self, options: &[&str], description: &str, procedure: &str, others: &[String]) -> (i32, String, String) {
+        let interpreted = self.run_programs(options, description, procedure, others);
+        let names: Vec<String> = (0..others.len()).map(|i| format!("p{i}.cbl")).collect();
+        let mut files = vec!["main.cbl"];
+        files.extend(names.iter().map(String::as_str));
+        let Some(program) = self.compile_both(options, &files) else { return interpreted };
+        let mut compiled = Command::new(program);
+        compiled.env("COBALTITE_INPUT", self.0.join("in.toml")).current_dir(&self.0).stdin(Stdio::null());
+        let compiled = shown(compiled.output().unwrap());
+        assert_eq!((interpreted.0, &interpreted.1), (compiled.0, &compiled.1), "run: {}\ncompiled: {}", interpreted.2, compiled.2);
+        assert_eq!(self.without_assumed(&interpreted.2), self.without_assumed(&compiled.2), "run: {}\ncompiled: {}", interpreted.2, compiled.2);
+        interpreted
     }
 }
 
@@ -1762,29 +1872,23 @@ fn the_description_of_service_programs_pcbl0114_pcbl0029() {
     assert!(!messages.contains("mq with the program"), "{messages}");
 }
 
-/// A compiled program does not execute the programs of OpenTP1 yet: with `[opentp1]` it does not
-/// start, while `cobaltite run` runs the same program (PCBL0124).
+/// A compiled program with an S1 `[opentp1]` description does what `cobaltite run` does (PCBL0124),
+/// and one with a description outside S1 does not start; Java refuses `[opentp1]` (OTP-001, OTP-107).
 #[test]
 fn compiled_programs_refuse_opentp1_pcbl0124() {
     let p = Place::new("compiled");
-    let (code, out, messages) = p.run(TRANSACTIONS, &rpc1("OPEN", "OPEN"));
+    let procedure = rpc1("OPEN", "OPEN");
+    let (code, out, messages) = p.run_both(TRANSACTIONS, &procedure);
     assert_eq!((code, out.as_str()), (0, "OPEN 00000\n"), "{messages}");
-    let options = match native::options() {
-        Ok(o) => o,
-        Err(why) => {
-            eprintln!("Skipped: {why}.");
-            return;
-        }
-    };
-    let compiled = p.command(&["compile", "--preprocess", "--dialect", "MF"]).args(options).args(["main.cbl", "-o", "h"]).output().unwrap();
-    assert!(compiled.status.success(), "{}", String::from_utf8_lossy(&compiled.stderr));
-    // The same with a service program and service requests (PCBL0030, PCBL0129).
+    p.write("main.cbl", &program(&procedure));
+    let Some(_binary) = p.compile_both(&[], &["main.cbl"]) else { return };
+    // The same with service requests and a service program (PCBL0029, PCBL0030, PCBL0129).
     let served = format!("{}[[opentp1.requests]]\ngroup = \"G\"\nname = \"S\"\ninput = \"A\"\nanswer-length = 1\n", programs(&[("G", "S", "SVPGM")]));
-    for description in [TRANSACTIONS, &served] {
-        std::fs::write(p.0.join("in.toml"), description).unwrap();
-        let run = Command::new(p.0.join("h")).env("COBALTITE_INPUT", p.0.join("in.toml")).current_dir(&p.0).stdin(Stdio::null()).output().unwrap();
-        let (code, out, messages) = shown(run);
-        assert!(code != 0 && out.is_empty() && messages.contains("not supported: [opentp1] in the description of a compiled program"), "{code} {out}\n{messages}");
+    for description in [served.as_str(), "format = 1\n[opentp1]\nrequests = []\n"] {
+        p.write("in.toml", description);
+        let (code, out, messages) = p.run_compiled();
+        assert_eq!((code, out.as_str()), (3, ""), "{code} {out}\n{messages}");
+        assert_eq!(messages.trim_end(), NOT_SINGLE, "{messages}");
     }
 }
 
@@ -3308,4 +3412,443 @@ fn descriptions_of_dam_and_tam_defi0107_defi0109_oper0423_oper0586_pcbl0046_prog
     let selects = fixed("IDENTIFICATION DIVISION.\nPROGRAM-ID. READS.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n    SELECT F ASSIGN TO 'ONE.tam' ORGANIZATION SEQUENTIAL.\nDATA DIVISION.\nFILE SECTION.\nFD F.\n01 R PIC X(10).\nPROCEDURE DIVISION.\n    OPEN INPUT F\n    CLOSE F\n    EXIT PROGRAM.\n");
     let (code, out, messages) = p.run_programs(&[], &(files() + "[files]\n\"ONE.tam\" = \"ONE.tam\"\n"), "    DISPLAY 'BEFORE'\n    CALL 'READS'\n", &[selects]);
     assert!(code != 0 && out == "BEFORE\n" && messages.contains("not supported: opening F (") && messages.contains("which is the TAM table ONE of [[opentp1.tam]]"), "{code} {out}\n{messages}");
+}
+
+// -- compiled programs: the single-process base (S1) ---------------------------
+
+/// A program with another PROGRAM-ID than MAIN, and the areas of [`AREAS`].
+fn program_named(id: &str, procedure: &str) -> String {
+    fixed(&format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. {id}.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n{AREAS}PROCEDURE DIVISION.\n{procedure}    EXIT PROGRAM.\n"))
+}
+
+/// The refusal of a description outside the single-process base (D2).
+const NOT_SINGLE: &str = "not supported: [opentp1] in the description of a compiled program: it has requests, a service program of RPC or XATMI, MCF, or DAM/TAM files, which compiled programs do not execute yet; nothing was executed";
+
+/// OTP-107, OTP-001, OTP-109, OTP-110, OTP-121: what is refused before a compiled program starts
+/// (non-S1 descriptions, EBCDIC, literal CALL of refused programs, description errors).
+#[test]
+fn compiled_opentp1_refuses_before_the_run_pcbl0027_pcbl0036_pcbl0166() {
+    compiled_non_s1_refuses_whole();
+    compiled_ebcdic_file_0_0();
+    compiled_refused_programs_before_the_run();
+    compiled_description_errors();
+}
+
+/// OTP-107, OTP-001: a compiled program with a description outside S1 refuses whole before the start,
+/// exit 3, no output; EBCDIC or a literal refused CALL gives that refusal, not the S1 pre-run check.
+fn compiled_non_s1_refuses_whole() {
+    let p = Place::new("compiled-non-s1");
+    let open = program(&rpc1("OPEN", "OPEN"));
+    p.write("main.cbl", &open);
+    let Some(_binary) = p.compile_both(&[], &["main.cbl"]) else { return };
+    let cases = [
+        "requests = []\n",
+        "mcf-messages = []\n",
+        "mcf-events = []\n",
+        "[[opentp1.mcf-applications]]\nname = \"APP\"\nprogram = \"P\"\ntype = \"noans\"\n",
+        "[[opentp1.services]]\ngroup = \"G\"\nname = \"S\"\nprogram = \"P\"\n",
+        "[[opentp1.xatmi-services]]\ngroup = \"XG\"\nname = \"S\"\naccepts = [\"ALL\"]\nprogram = \"SVPGM\"\n",
+        "[[opentp1.dam]]\nname = \"A\"\nfile = \"NONE.dam\"\nblock-length = 504\n",
+        "[[opentp1.tam]]\nname = \"T\"\nfile = \"NONE.tam\"\nrecord-length = 10\nkey-length = 4\nkey-offset = 0\nrecords = 1\nindex = \"tree\"\n",
+    ];
+    for rest in cases {
+        p.write("in.toml", &format!("format = 1\n[opentp1]\natomic-update = true\n{rest}"));
+        let (code, out, messages) = p.run_compiled();
+        assert_eq!((code, out.as_str()), (3, ""), "{rest}: {messages}");
+        assert_eq!(messages.trim_end(), NOT_SINGLE, "{rest}: {messages}");
+    }
+    // A non-S1 description does not run the S1 checks first: EBCDIC and a literal refused CALL give D2.
+    let ebcdic = format!("      $SET CHARSET\"EBCDIC\"\n{}", program(&format!("{}{}", rpc1("OPEN", "OPEN"), "    CALL 'CBLDCADT' USING RPC-AREA\n")));
+    p.write("main.cbl", &ebcdic);
+    let Some(_b) = p.compile_both(&[], &["main.cbl"]) else { return };
+    p.write("in.toml", "format = 1\n[opentp1]\natomic-update = true\nrequests = []\n");
+    let (code, out, messages) = p.run_compiled();
+    assert_eq!((code, out.as_str()), (3, ""), "{messages}");
+    assert_eq!(messages.trim_end(), NOT_SINGLE, "{messages}");
+    // A description with no [opentp1] is not refused: the program runs.
+    p.write("main.cbl", &program("    DISPLAY 'OK'\n"));
+    let Some(_b) = p.compile_both(&[], &["main.cbl"]) else { return };
+    p.write("in.toml", "format = 1\n");
+    let (code, out, messages) = p.run_compiled();
+    assert_eq!((code, out.as_str()), (0, "OK\n"), "{messages}");
+}
+
+/// OTP-121: description read/check errors of `[opentp1]` are exit 2 on both sides, with the message
+/// alone and no output.
+fn compiled_description_errors() {
+    let p = Place::new("compiled-description");
+    p.write("main.cbl", &program(&rpc1("OPEN", "OPEN")));
+    let Some(_b) = p.compile_both(&[], &["main.cbl"]) else { return };
+    for (rest, text) in [
+        ("hosts = 1\n", "hosts is not something which opentp1 has"),
+        ("jnl-max-datasize = 31999\n", "jnl-max-datasize must be 32000 to 4000000"),
+        ("atomic-update = 1\n", "atomic-update must be true or false"),
+        ("[[opentp1.services]]\ngroup = \"G\"\nname = \"S\"\nstatus = \"00000\"\n", "status 00000 is not a status code of CBLDCRPC('CALL    ') other than 00000 (PCBL0114)"),
+        ("[[opentp1.services]]\ngroup = \"G\"\nname = \"S\"\n", "the service S of the group G needs answer, answer-hex, status or program"),
+    ] {
+        p.write("in.toml", &format!("format = 1\n[opentp1]\n{rest}"));
+        let (code, out, messages) = p.run_compiled();
+        assert_eq!((code, out.as_str()), (2, ""), "{text}: {messages}");
+        assert!(messages.contains(text), "{text}: {messages}");
+        let input = p.0.join("in.toml");
+        let run = p.command(&["run", "--preprocess", "--dialect", "MF", "--input", input.to_str().unwrap(), "main.cbl"]).output().unwrap();
+        let (r_code, r_out, r_messages) = shown(run);
+        assert_eq!((r_code, &r_out, &r_messages), (code, &out, &messages), "{text} differs from run");
+    }
+}
+
+/// OTP-109: S1 `[opentp1]` with EBCDIC data does not start compiled: the EBCDIC text at `file:0:0`,
+/// exit 3, no output, as `run`; EBCDIC comes before a literal CALL of a refused program.
+fn compiled_ebcdic_file_0_0() {
+    let p = Place::new("compiled-ebcdic");
+    let text = "not supported: [opentp1] in a run unit whose data are EBCDIC (CHARSET\"EBCDIC\"): the run reads and sets the request and status codes of OpenTP1 (3000-3-D55-A0 PCBL0027) as characters of ASCII only; nothing was executed";
+    for (procedure, other) in [
+        (rpc1("OPEN", "OPEN"), "there is no program"),
+        // EBCDIC is checked before the literal refused CALL.
+        ("    DISPLAY 'BEFORE'\n    CALL 'CBLDCADT' USING RPC-AREA\n".to_string(), "CBLDCADT"),
+    ] {
+        let source = format!("      $SET CHARSET\"EBCDIC\"\n{}", program(&procedure));
+        p.write("eb.cbl", &source);
+        p.write("in.toml", TRANSACTIONS);
+        let run = shown(p.command(&["run", "--preprocess", "--dialect", "MF", "--input", "in.toml", "eb.cbl"]).output().unwrap());
+        let Some(_binary) = p.compile_both(&[], &["eb.cbl"]) else { return };
+        let mut compiled = Command::new(p.0.join("h"));
+        compiled.env("COBALTITE_INPUT", p.0.join("in.toml")).current_dir(&p.0).stdin(Stdio::null());
+        let compiled = shown(compiled.output().unwrap());
+        assert_eq!((run.0, run.1.as_str()), (3, ""), "{}", run.2);
+        assert_eq!((compiled.0, compiled.1.as_str()), (3, ""), "{}", compiled.2);
+        assert!(p.without_assumed(&run.2).iter().any(|l| l == &format!("eb.cbl:0:0: {text}")), "run: {}", run.2);
+        assert!(p.without_assumed(&compiled.2).iter().any(|l| l == &format!("eb.cbl:0:0: {text}")), "compiled: {}", compiled.2);
+        assert!(!run.2.contains(other) && !compiled.2.contains(other), "EBCDIC first, not {other}: run {} / compiled {}", run.2, compiled.2);
+        assert_eq!(p.without_assumed(&run.2), p.without_assumed(&compiled.2));
+    }
+}
+
+/// OTP-110: a literal CALL of each of the 18 refused programs stops a compiled program before the
+/// run, with the page's text at the CALL's `file:line:column`, exit 3, no output, as `run`.
+fn compiled_refused_programs_before_the_run() {
+    use cobaltite_description::opentp1::{Does, PROGRAMS};
+    let p = Place::new("compiled-programs");
+    for refused in PROGRAMS.iter().filter(|p| matches!(p.does, Does::NotYet | Does::Refused(_))) {
+        let procedure = format!("    DISPLAY 'BEFORE'\n    CALL '{}' USING RPC-AREA\n", refused.name);
+        let source = program(&procedure);
+        let (code, out, messages) = p.run_both_source(&[], TRANSACTIONS, &source);
+        let text = format!("not supported: CALL '{}' of OpenTP1 (3000-3-D55-A0 {})", refused.name, refused.page);
+        assert_eq!((code, out.as_str()), (3, ""), "{}: {messages}", refused.name);
+        let line = source.lines().position(|l| l.contains(&format!("CALL '{}'", refused.name))).unwrap() + 1;
+        assert!(messages.contains(&format!("main.cbl:{line}:12: {text}")), "{}: {messages}", refused.name);
+    }
+    // A name which [[calls]] answers is not refused before the run, and runs.
+    let source = program("    CALL 'CBLDCADT' USING RPC-AREA\n    DISPLAY 'DONE'\n");
+    let description = format!("{TRANSACTIONS}[[calls]]\nprogram = \"CBLDCADT\"\nreturn-code = 0\n");
+    let (code, out, messages) = p.run_both_source(&[], &description, &source);
+    assert_eq!((code, out.as_str()), (0, "DONE\n"), "{messages}");
+}
+
+/// OTP-111, OTP-112: a CALL by an item of a refused program stops at the call with the refused text
+/// and the CALL's position, before RETURNING is checked; without `[opentp1]` there is no program.
+#[test]
+fn compiled_opentp1_call_by_item_and_without_opentp1_pcbl0125_pcbl0114_pcbl0036() {
+    let p = Place::new("compiled-item");
+    let text = "not supported: CALL 'CBLDCADT' of OpenTP1 (3000-3-D55-A0 PCBL0036): the audit log is not written by a run; nothing was executed";
+    let mut source = program("    MOVE 'CBLDCADT' TO WS-NAME\n    CALL WS-NAME USING RPC-AREA\n    DISPLAY 'AFTER'\n");
+    let (code, out, messages) = p.run_both_source(&[], TRANSACTIONS, &source);
+    assert_eq!((code, out.as_str()), (3, ""), "{messages}");
+    let line = source.lines().position(|l| l.contains("CALL WS-NAME")).unwrap() + 1;
+    assert!(messages.contains(&format!("main.cbl:{line}:12: {text}")), "{messages}");
+    // With RETURNING, the refused program comes before the UCA040 check of the API.
+    source = program("    MOVE 'CBLDCADT' TO WS-NAME\n    CALL WS-NAME USING RPC-AREA RETURNING WS-RET\n    DISPLAY 'AFTER'\n")
+        .replace("       01 WS-NAME PIC X(8) VALUE SPACES.\n", "       01 WS-NAME PIC X(8) VALUE SPACES.\n       01 WS-RET PIC X(2) VALUE SPACES.\n");
+    let (code, out, messages) = p.run_both_source(&[], TRANSACTIONS, &source);
+    assert_eq!((code, out.as_str()), (3, ""), "{messages}");
+    assert!(messages.contains(text) && !messages.contains("UCA040") && !messages.contains("RETURNING"), "{messages}");
+    // Without [opentp1] the CALL is unknown, as today.
+    let source = program("    CALL 'CBLDCRPC' USING RPC-AREA\n    DISPLAY 'AFTER'\n");
+    let (code, out, messages) = p.run_both_source(&[], "format = 1\n", &source);
+    assert_eq!((code, out.as_str()), (3, ""), "{messages}");
+    assert!(messages.contains("there is no program \"CBLDCRPC\"") || messages.contains("no program"), "{messages}");
+}
+
+/// OTP-113: before the run, mq refused comes first, then opentp1 refused (EBCDIC, then literals),
+/// then `Files::new` (no file in S1), then the mq client open, then text checks; for non-S1 the D2
+/// refusal follows the mq refusal or open and precedes the EBCDIC text check, and no file is read.
+#[test]
+fn compiled_opentp1_pre_run_order_mq_pcbl0027() {
+    let p = Place::new("compiled-order");
+    let mq = "format = 1\n[mq]\nmode = \"ibm-mq\"\n";
+    let both = format!("{mq}[opentp1]\natomic-update = true\n");
+    let mqsub = "    CALL 'MQSUB' USING RPC-AREA\n";
+    // mq refused before opentp1 EBCDIC.
+    let source = format!("      $SET CHARSET\"EBCDIC\"\n{}", program(mqsub));
+    let (code, out, messages) = p.run_both_source(&[], &both, &source);
+    assert_eq!((code, out.as_str()), (3, ""), "{messages}");
+    assert!(messages.contains("CALL 'MQSUB'") && !messages.contains("EBCDIC"), "{messages}");
+    // mq refused before an opentp1 literal refused call.
+    let source = program(&format!("{mqsub}    CALL 'CBLDCADT' USING RPC-AREA\n"));
+    let (code, out, messages) = p.run_both_source(&[], &both, &source);
+    assert_eq!((code, out.as_str()), (3, ""), "{messages}");
+    assert!(messages.contains("CALL 'MQSUB'") && !messages.contains("CBLDCADT"), "{messages}");
+    // opentp1 EBCDIC after no mq refusal, before the mq client open.
+    let source = format!("      $SET CHARSET\"EBCDIC\"\n{}", program(&rpc1("OPEN", "OPEN")));
+    let (code, out, messages) = p.run_both_source(&[], &both, &source);
+    assert_eq!((code, out.as_str()), (3, ""), "{messages}");
+    assert!(messages.contains("in a run unit whose data are EBCDIC"), "{messages}");
+    // opentp1 literal refused after no mq refusal, before the mq client open.
+    let source = program("    CALL 'CBLDCADT' USING RPC-AREA\n");
+    let (code, out, messages) = p.run_both_source(&[], &both, &source);
+    assert_eq!((code, out.as_str()), (3, ""), "{messages}");
+    assert!(messages.contains("CALL 'CBLDCADT' of OpenTP1"), "{messages}");
+    // A non-S1 description with an mq refused call: mq refused comes before D2.
+    let source = program(mqsub);
+    let description = format!("{mq}[opentp1]\nrequests = []\n");
+    let (code, out, messages) = p.run_both_source(&[], &description, &source);
+    assert_eq!((code, out.as_str()), (3, ""), "{messages}");
+    assert!(messages.contains("CALL 'MQSUB'"), "{messages}");
+    // A non-S1 description with a valid [mq]: the mq client open comes before D2 (or fails first).
+    p.write("main.cbl", &program(&rpc1("OPEN", "OPEN")));
+    let Some(_b) = p.compile_both(&[], &["main.cbl"]) else { return };
+    p.write("in.toml", &description);
+    let (code, out, messages) = p.run_compiled();
+    assert_eq!((code, out.as_str()), (3, ""), "{messages}");
+    let is_d2 = messages.contains(NOT_SINGLE);
+    let is_mq = messages.contains("the mode \"ibm-mq\" of [mq]");
+    assert!(is_d2 || is_mq, "{messages}");
+    assert!(!messages.contains("EBCDIC") && !messages.contains("CBLDCADT"), "{messages}");
+    // A non-S1 description with a DAM or TAM file which is missing: D2, not a file error, and no read.
+    for file in [
+        "[[opentp1.dam]]\nname = \"A\"\nfile = \"NONE.dam\"\nblock-length = 504\n",
+        "[[opentp1.tam]]\nname = \"T\"\nfile = \"NONE.tam\"\nrecord-length = 10\nkey-length = 4\nkey-offset = 0\nrecords = 1\nindex = \"tree\"\n",
+    ] {
+        p.write("in.toml", &format!("format = 1\n[opentp1]\natomic-update = true\n{file}"));
+        let (code, out, messages) = p.run_compiled();
+        assert_eq!((code, out.as_str()), (3, ""), "{messages}");
+        assert!(messages.contains(NOT_SINGLE) && !messages.contains("cannot read"), "{messages}");
+    }
+    // D2 precedes texts_in_ebcdic: EBCDIC program, non-S1 description with a `parm` which is not ASCII.
+    let source = format!("      $SET CHARSET\"EBCDIC\"\n{}", program(&rpc1("OPEN", "OPEN")));
+    p.write("main.cbl", &source);
+    let Some(_b) = p.compile_both(&[], &["main.cbl"]) else { return };
+    p.write("in.toml", "format = 1\nparm = \"Ä\"\n[opentp1]\nrequests = []\n");
+    let (code, out, messages) = p.run_compiled();
+    assert_eq!((code, out.as_str()), (3, ""), "{messages}");
+    assert!(messages.contains(NOT_SINGLE) && !messages.contains("only ASCII is converted"), "{messages}");
+}
+
+/// OTP-114, OTP-120, OTP-115: the single-process procedures of the run tests run both ways, with
+/// equal output, messages, exit status and CALL position; the points UTP001-005 at every level.
+#[test]
+fn compiled_opentp1_matches_run_pcbl0114_pcbl0124_pcbl0034_pcbl0139_pcbl0069_pcbl0073_pcbl0063() {
+    let p = Place::new("compiled-matches");
+    let (description, procedure) = chained_rpc_case();
+    let (code, out, messages) = p.run_both(&description, &procedure);
+    assert_eq!(code, 0, "{messages}");
+    assert!(!out.is_empty());
+    let (description, procedure, expected) = rollback_case();
+    let (code, out, messages) = p.run_both(&description, &procedure);
+    assert_eq!((code, out.as_str()), (0, expected.as_str()), "{messages}");
+    for (description, procedure) in [
+        (SERVICES, rpc_and_complete_procedure()),
+        (TRANSACTIONS, transactions_and_locks_procedure()),
+        (TRANSACTIONS, message_log_procedure()),
+        (TRANSACTIONS, user_journal_procedure()),
+    ] {
+        let (code, out, messages) = p.run_both(description, &procedure);
+        assert_eq!(code, 0, "{messages}");
+        assert!(!out.is_empty());
+    }
+    // The message log and the user journal go to stderr in the same bytes and order as run writes them.
+    let (_, _, messages) = p.run_both(TRANSACTIONS, &message_log_procedure());
+    assert_eq!(messages.lines().filter(|l| l.starts_with("KFCA")).collect::<Vec<_>>(), ["KFCA05201-I S1: HELLO", "KFCA05201-I S1: AB"], "{messages}");
+    let (_, _, messages) = p.run_both(TRANSACTIONS, &user_journal_procedure());
+    let journal: Vec<&str> = messages.lines().filter_map(|l| l.strip_prefix("OpenTP1: user journal, UJ code ")).collect();
+    assert_eq!(journal.len(), 5, "{messages}");
+    // Refusals at the call, UTP001-005 at the default and at both other levels.
+    for (description, first, call, text) in refused_at_the_call_cases() {
+        let (code, out, messages) = p.run_both(&description, &format!("{first}    DISPLAY 'BEFORE'\n{call}    DISPLAY 'AFTER'\n"));
+        assert!(code != 0 && out.ends_with("BEFORE\n") && messages.contains(text), "{text}:\n{code} {out} {messages}");
+    }
+    for (code_name, description, first, call, place) in point_cases() {
+        let point = cobaltite_rules::unspecified::registry().point(&code_name).unwrap();
+        for (level, asked) in [("", ""), ("unguaranteed", "; unguaranteed was asked, but no choice is recorded"), ("measured", "; measured was asked, but no source may be measured for OPENTP1")] {
+            let rule = format!("{code_name}={level}");
+            let options: Vec<&str> = if level.is_empty() { vec![] } else { vec!["--unspecified", rule.as_str()] };
+            let (exit, out, messages) = p.run_both_with(&options, &description, &format!("{first}    DISPLAY 'BEFORE'\n{call}    DISPLAY 'AFTER'\n"));
+            assert!(exit != 0 && out.ends_with("BEFORE\n"), "{place} {level}:\n{exit} {out}\n{messages}");
+            assert!(messages.contains(&format!("{place} ({code_name} {}, {}: ", point.name, point.class)) && messages.contains(&format!("web searches){asked}; no level accepts it")), "{place} {level}:\n{messages}");
+        }
+    }
+}
+
+/// OTP-116: the policy of the points is that of the calling program's file, not program 0's, with
+/// a project override of the level and `--unspecified`.
+#[test]
+fn compiled_opentp1_policy_is_the_callers_utp001_utp005_utp024_utp025() {
+    let p = Place::new("compiled-policy");
+    // The code, what the program does before the call (`open`: CBLDCRPC('OPEN    ')), and the call.
+    let cases: [(&str, &str, String); 4] = [
+        ("UTP001", "", trn("BEGIN", "BEGIN")),
+        ("UTP005", "", "    CALL 'CBLDCRPC' USING SHORT\n".into()),
+        ("UTP024", "    MOVE 'OPEN    ' TO RPC-CODE\n    CALL 'CBLDCRPC' USING RPC-AREA\n", format!("{}{}", trn("INFO", "INFO"), xopen::tx("TXOPEN"))),
+        ("UTP025", "    MOVE 'OPEN    ' TO RPC-CODE\n    CALL 'CBLDCRPC' USING RPC-AREA\n", format!("{}{}", xopen::tx("TXBEGIN"), xopen::tx("TXOPEN"))),
+    ];
+    let clear = xopen::CLEAR;
+    for (code, before, call) in cases {
+        for (first, below) in [("refuse", "unguaranteed"), ("unguaranteed", "refuse")] {
+            for is_main in [true, false] {
+                let (main_proc, sub_proc) = match is_main {
+                    true => (format!("{clear}{before}{call}    DISPLAY 'AFTER'\n"), "    CONTINUE.\n".to_string()),
+                    false => (format!("{clear}{before}    CALL 'SUB'\n    DISPLAY 'AFTER'\n"), format!("{clear}{call}    CONTINUE.\n")),
+                };
+                p.write("in.toml", TRANSACTIONS);
+                p.write("main.cbl", &xopen::with_x_areas(program(&main_proc)));
+                p.write("service.cbl", &xopen::with_x_areas(program_named("SUB", &sub_proc)));
+                p.write("cobaltite.toml", &levels_of_two_files(code, first, below));
+                let run = shown(p.command(&["run", "--project", ".", "--input", "in.toml", "main.cbl", "service.cbl"]).output().unwrap());
+                let Some(_binary) = p.compile_cmd(&["compile", "--project", ".", "main.cbl", "service.cbl"]) else { return };
+                let compiled = p.run_compiled();
+                let what = format!("{code} {first}/{below} {}", if is_main { "main" } else { "sub" });
+                assert_eq!((run.0, &run.1), (compiled.0, &compiled.1), "{what}: run {}\ncompiled {}", run.2, compiled.2);
+                assert_eq!(p.without_assumed(&run.2), p.without_assumed(&compiled.2), "{what}: run {}\ncompiled {}", run.2, compiled.2);
+                assert!(run.0 != 0 && run.2.contains(&format!("({code} ")), "{what}: {}", run.2);
+                let caller = if is_main { first } else { below };
+                assert_eq!(run.2.contains("unguaranteed was asked"), caller == "unguaranteed", "{what}: {}", run.2);
+            }
+        }
+    }
+    // UTP024 and UTP025 at the default level and at --unspecified measured/unguaranteed: no level accepts them.
+    p.write("in.toml", TRANSACTIONS);
+    for (code_name, call, expected) in [
+        ("UTP024", format!("{}{}", trn("INFO", "INFO"), xopen::tx("TXOPEN")), "OPEN 00000\nINFO 00000\n"),
+        ("UTP025", format!("{}{}", xopen::tx("TXBEGIN"), xopen::tx("TXOPEN")), "OPEN 00000\nTXBEGIN +000\n"),
+    ] {
+        let source = xopen::with_x_areas(program(&format!("{clear}{}{call}    DISPLAY 'AFTER'\n", rpc1("OPEN", "OPEN"))));
+        let point = cobaltite_rules::unspecified::registry().point(code_name).unwrap();
+        for (level, asked) in [("", ""), ("unguaranteed", "; unguaranteed was asked, but no choice is recorded"), ("measured", "; measured was asked, but no source may be measured for OPENTP1")] {
+            let rule = format!("{code_name}={level}");
+            let options: Vec<&str> = if level.is_empty() { vec![] } else { vec!["--unspecified", rule.as_str()] };
+            let (exit, out, messages) = p.run_both_source(&options, TRANSACTIONS, &source);
+            assert!(exit != 0 && out == expected, "{code_name} {level}: {exit} {out}\n{messages}");
+            assert!(messages.contains(&format!("({code_name} {}, {}: ", point.name, point.class)) && messages.contains(&format!("web searches){asked}; no level accepts it")), "{code_name} {level}:\n{messages}");
+        }
+    }
+}
+
+/// OTP-118, OTP-119, OTP-125: S1 without files of the host: missing `dam`/`tam`/`mcf-messages`/
+/// `requests` keys, `dam = []`/`tam = []`, CBLDCMCF OPEN/CLOSE statuses, TX without the attribute
+/// and described TPCALL with TPTRAN and TPNOTRAN, equal to `run`.
+#[test]
+fn compiled_opentp1_no_file_calls_match_run_pcbl0039_pcbl0132_pcbl0077_pcbl0081_pcbl0129() {
+    let p = Place::new("compiled-nofile");
+    let area = "       01 MCF-CALL.\n       02 MC-CODE PIC X(8) VALUE SPACES.\n       02 MC-STATUS PIC X(5) VALUE SPACES.\n       02 FILLER PIC X(3) VALUE SPACES.\n       02 MC-C PIC S9(9) COMP VALUE ZERO.\n       02 MC-D PIC X(12) VALUE LOW-VALUE.\n";
+    // Missing keys: refused at the call, as run.
+    for (call, text) in [
+        (dam("OPEN", "BN", &[], "DAM OPEN"), "needs the DAM files of the system, which the description of the input does not tell: [[opentp1.dam]], or dam = []"),
+        (get("FCHR", "", "K001", "TAM"), "needs the TAM tables of the system, which the description of the input does not tell: [[opentp1.tam]], or tam = []"),
+    ] {
+        let (code, out, messages) = p.run_both(TRANSACTIONS, &format!("{}    DISPLAY 'BEFORE'\n{call}", rpc1("OPEN", "OPEN")));
+        assert!(code != 0 && out.ends_with("OPEN 00000\nBEFORE\n"), "{text}:\n{code} {out} {messages}");
+        assert!(messages.contains(text), "{text}:\n{messages}");
+    }
+    // CBLDCMCF('MAINLOOP') without mcf-messages, and CBLDCRSV('MAINLOOP') without requests.
+    let source = program("    DISPLAY 'BEFORE'\n    MOVE 'OPEN    ' TO RPC-CODE\n    CALL 'CBLDCRPC' USING RPC-AREA\n    MOVE 'OPEN    ' TO MC-CODE\n    CALL 'CBLDCMCF' USING MCF-CALL\n    MOVE 'MAINLOOP' TO MC-CODE\n    CALL 'CBLDCMCF' USING MCF-CALL\n")
+        .replace("       PROCEDURE DIVISION.\n", &format!("{area}       PROCEDURE DIVISION.\n"));
+    let (code, out, messages) = p.run_both_source(&[], TRANSACTIONS, &source);
+    assert!(code != 0 && out == "BEFORE\n", "{code} {out}\n{messages}");
+    assert!(messages.contains("CALL 'CBLDCMCF' with the request code 'MAINLOOP' (PCBL0081) gets the messages of [[opentp1.mcf-messages]]"), "{messages}");
+    let (code, out, messages) = p.run_both(TRANSACTIONS, &format!("{}    DISPLAY 'BEFORE'\n{MAINLOOP}", rpc1("OPEN", "OPEN")));
+    assert!(code != 0 && out == "OPEN 00000\nBEFORE\n", "{code} {out}\n{messages}");
+    assert!(messages.contains("CALL 'CBLDCRSV' with the request code 'MAINLOOP' (PCBL0129) gets the service requests of [[opentp1.requests]]"), "{messages}");
+    // dam = [] and tam = []: the calls run with run's statuses, no host file.
+    let procedure = [rpc1("OPEN", "OPEN"), dam("OPEN", "BN", &[], "DAM OPEN"), get("FCHR", "", "K001", "TAM")].concat();
+    let (code, out, messages) = p.run_both(&format!("{TRANSACTIONS}dam = []\ntam = []\n"), &procedure);
+    assert_eq!((code, out.as_str()), (0, "OPEN 00000\nDAM OPEN 01601\nTAM 01710 [          ]\n"), "{messages}");
+    // The other keys which touch no file of the host leave the description single-process (OTP-108).
+    let options = format!(
+        "{TRANSACTIONS}dam = []\ntam = []\njnl-max-datasize = 32010\ndam-update-block = 4\ndam-update-block-over = \"flush\"\ndam-transaction-access = \"global\"\ntam-cbl-level = 1\nall-linked = false\n"
+    );
+    let (code, out, messages) = p.run_both(&options, &rpc1("OPEN", "OPEN"));
+    assert_eq!((code, out.as_str()), (0, "OPEN 00000\n"), "{messages}");
+    // CBLDCMCF OPEN, OPEN again, data name D not LOW-VALUE, CLOSE, and CLOSE again (UTP030), without MCF keys.
+    let procedure = [
+        rpc1("OPEN", "OPEN"),
+        "    MOVE 'OPEN    ' TO MC-CODE\n    CALL 'CBLDCMCF' USING MCF-CALL\n    DISPLAY 'MCF OPEN ' MC-STATUS\n".into(),
+        "    CALL 'CBLDCMCF' USING MCF-CALL\n    DISPLAY 'MCF OPEN AGAIN ' MC-STATUS\n".into(),
+        "    MOVE 1 TO MC-C\n".into(),
+        "    CALL 'CBLDCMCF' USING MCF-CALL\n    DISPLAY 'MCF C ' MC-STATUS\n".into(),
+        "    MOVE 0 TO MC-C\n    MOVE 'X' TO MC-D(1:1)\n".into(),
+        "    CALL 'CBLDCMCF' USING MCF-CALL\n    DISPLAY 'MCF D ' MC-STATUS\n".into(),
+        "    MOVE LOW-VALUE TO MC-D\n    MOVE 'XX' TO MC-CODE\n".into(),
+        "    CALL 'CBLDCMCF' USING MCF-CALL\n    DISPLAY 'MCF CODE ' MC-STATUS\n".into(),
+        "    MOVE 'CLOSE   ' TO MC-CODE\n".into(),
+        "    CALL 'CBLDCMCF' USING MCF-CALL\n    DISPLAY 'MCF CLOSE ' MC-STATUS\n".into(),
+        "    CALL 'CBLDCMCF' USING MCF-CALL\n    DISPLAY 'MCF CLOSE AGAIN ' MC-STATUS\n".into(),
+    ]
+    .concat();
+    let source = program(&procedure).replace("       PROCEDURE DIVISION.\n", &format!("{area}       PROCEDURE DIVISION.\n"));
+    let (code, out, messages) = p.run_both_source(&[], TRANSACTIONS, &source);
+    assert!(code != 0 && out == "OPEN 00000\nMCF OPEN 00000\nMCF OPEN AGAIN 70901\nMCF C 70900\nMCF D 72016\nMCF CODE 72028\nMCF CLOSE 00000\n", "{code} {out}\n{messages}");
+    assert!(messages.contains("UTP030"), "{messages}");
+}
+
+/// OTP-125, OTP-087, OTP-084, OTP-085: the calls of TX and the described TPCALL of the S1 base
+/// run compiled as `run` does.
+#[test]
+fn compiled_opentp1_xatmi_tx_matches_run_pcbl0168_pcbl0179_pcbl0182_pcbl0183() {
+    let p = Place::new("compiled-xatmi");
+    let (code, out, messages) = p.run_x_both(&[], TRANSACTIONS, &xopen::tx_calls_procedure(), &[]);
+    assert_eq!(code, 0, "{messages}");
+    assert!(out.contains("TXBEGIN +000") && out.contains("TXCOMMIT +000"), "{out}\n{messages}");
+    let (description, procedure) = xopen::tpcall_case();
+    let (code, out, messages) = p.run_x_both(&[], &description, &procedure, &[]);
+    assert_eq!(code, 0, "{messages}");
+    assert!(out.contains("GREET +000 +007 +005 0 [HELLO-----]"), "{out}\n{messages}");
+    // TX without the attribute, and described TPCALL with TPTRAN to a group without it, and TPNOTRAN.
+    let description = "format = 1\n[opentp1]\natomic-update = false\ntrn-expiration-time = 180\n\
+        [[opentp1.xatmi-services]]\ngroup = \"XG\"\nname = \"NOATTR\"\naccepts = [\"ALL\"]\nanswer = \"OK\"\natomic-update = false\n";
+    let procedure = [
+        xopen::tx("TXOPEN"),
+        rpc1("OPEN", "OPEN"),
+        xopen::tx("TXBEGIN"),
+        xopen::tx("TXOPEN"),
+        xopen::inform(),
+        xopen::tx("TXBEGIN"),
+        xopen::tx("TXCOMMIT"),
+        xopen::tx("TXROLLBACK"),
+        xopen::tx("TXBEGIN"),
+        xopen::send("X_OCTET", "", 5),
+        xopen::tpcall("NOATTR", "NOATTR"),
+        "    MOVE 1 TO TPTRAN-FLAG\n".into(),
+        xopen::tpcall("NOATTR", "NOATTR NOTRAN"),
+        "    MOVE 0 TO TPTRAN-FLAG\n".into(),
+        xopen::inform(),
+        xopen::tx("TXCLOSE"),
+        rpc1("CLOSE", "CLOSE"),
+    ]
+    .concat();
+    let (code, out, messages) = p.run_x_both(&[], description, &procedure, &[]);
+    assert_eq!(code, 0, "{messages}");
+    assert!(out.contains("NOATTR +014"), "{out}\n{messages}");
+    assert!(out.contains("NOATTR NOTRAN +000"), "{out}\n{messages}");
+    assert!(out.contains("TXINFORM +000 -001 +000 +180 0"), "{out}\n{messages}");
+    // EXEC SQL in the run (not executed) makes the database a resource manager of the transaction.
+    let sql = format!("{}{}    DISPLAY 'BEFORE'\n{}    IF RPC-C = 9\n        EXEC SQL COMMIT END-EXEC\n    END-IF\n", rpc1("OPEN", "OPEN"), trn("BEGIN", "BEGIN"), trn("C-COMMIT", "C-COMMIT"));
+    let (code, out, messages) = p.run_both(TRANSACTIONS, &sql);
+    let text = "not supported: CALL 'CBLDCTRN' with the request code 'C-COMMIT' (PCBL0140) in a run with EXEC SQL, whose database would be a resource manager of the transaction";
+    assert!(code != 0 && out.ends_with("BEFORE\n") && messages.contains(text), "{code} {out}\n{messages}");
+}
+
+/// ANL-065: a service program of OpenTP1 whose parameter has ANY LENGTH is refused where the service would start.
+#[test]
+fn any_length_service_program_refused() {
+    let p = Place::new("any-length-service");
+    let svc = fixed(
+        "IDENTIFICATION DIVISION.\nPROGRAM-ID. S.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 K PIC 9(4).\nLINKAGE SECTION.\n\
+         01 L-IN PIC X(20).\n01 L-LEN PIC S9(9) COMP.\n01 P PIC X ANY LENGTH.\n01 L-ROOM PIC S9(9) COMP.\n\
+         PROCEDURE DIVISION USING L-IN L-LEN P L-ROOM.\n    DISPLAY 'IN'\n    GOBACK.\n",
+    );
+    let description = programs(&[("G", "SV", "S")]);
+    let procedure = format!("    MOVE 'SV' TO RPC-SERVICE\n    MOVE 'G' TO RPC-GROUP\n{}    {}", rpc1("OPEN", "OPEN"), rpc("CALL", "CALL"));
+    let (code, out, messages) = p.run_programs(&[], &description, &procedure, &[svc]);
+    assert!(code != 0 && !out.contains("CALL") && !out.contains("IN"), "{code} {out}\n{messages}");
+    assert!(messages.contains("calls S, whose parameter P has ANY LENGTH, which is only for a CALL from COBOL (HRLHLHPDF403)"), "{messages}");
 }

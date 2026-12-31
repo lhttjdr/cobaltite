@@ -102,7 +102,7 @@ pub use report_groups::{facts as report_facts, Facts as ReportFacts};
 pub use storage::{given_binary_size, Sign, SqlPseudo, Usage};
 pub use uses::{correspond, first_there, is_of_old_contents, leaves_its_table, measures, share_storage, undecided, Access, Use};
 pub use cobaltite_core::trees::is_left;
-pub use syntax::{is_program_address, at_pointer, operator_symbol, control_literal, control_literal_refused, EMPTY_LITERAL, hexadecimal_bytes, high_low_modifier, high_low_names, is_member_called, member_names, is_copied, screen_at, not_understood, octal_literal, octal_literal_refused, own_name, qualifier_names, NotUnderstood, OddDigits, text_of, text_with_places, word_count, whole_word_of, without_passwords};
+pub use syntax::{is_program_address, at_pointer, operator_symbol, control_literal, control_literal_refused, EMPTY_LITERAL, hexadecimal_bytes, high_low_modifier, high_low_names, is_member_called, member_names, is_copied, screen_at, not_understood, octal_literal, octal_literal_refused, own_name, qualifier_names, sql_calls_without_parentheses, NotUnderstood, OddDigits, text_of, text_with_places, word_count, whole_word_of, without_passwords};
 
 #[derive(Clone, Debug)]
 pub struct Options {
@@ -532,6 +532,9 @@ pub struct DataItem {
     /// What is in such an item is a copy, with the same nodes as this one:
     /// where it is written in the source.
     pub copy_of: Option<(ProgramId, ItemId)>,
+    /// [MF] Its elementary type is described with CONSTANT, so INITIALIZE of a group around it leaves it out: the item is no valid
+    /// receiving operand of a MOVE (HRLHLHPDF90B, HRLHLHPDF40Q). Not for an item of a group type, which is the point UDT075.
+    pub keeps_constant: bool,
     /// Something may be missing inside of it (see [`Program::gaps`]).
     pub incomplete: bool,
     /// Clauses may be missing in its own entry, or in that of its type: a COPY in it was not done.
@@ -1286,6 +1289,7 @@ fn analyze_by(tree: &Rc<Tree>, options: &Options) -> Model {
         pro_cobol::warn_of_mixed_values(&mut model);
         pro_cobol::warn_of_literals_in_for(&mut model, options.oracle.release);
     }
+    forbidden::mark_constants(&mut model);
     uses::analyze(&mut model, options);
     forbidden::check_uses(&mut model);
     overlaps::check(&mut model);

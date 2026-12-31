@@ -86,10 +86,32 @@ fn is_constant(item: &DataItem) -> bool {
     if !item.node.is_node_named("dataDescriptionEntry") {
         return false;
     }
-    let is_word = |c: &Rc<Tree>| c.token().is_some_and(|t| t.text().eq_ignore_ascii_case("CONSTANT"));
-    let mut words = item.node.children().into_iter().filter(|c| c.is_node() || c.token().is_some_and(counts)).filter(|c| !c.is_node_named("levelNumber")).peekable();
-    let names = usize::from(words.peek().is_some_and(is_word));
-    words.filter(is_word).count() > names
+    behind_level_number(item).filter(is_word_constant).count() > usize::from(has_constant_for_a_name(item))
+}
+
+/// The entry has CONSTANT right behind its level-number.
+fn has_constant_for_a_name(item: &DataItem) -> bool {
+    item.node.is_node_named("dataDescriptionEntry") && behind_level_number(item).next().as_ref().is_some_and(is_word_constant)
+}
+
+fn is_word_constant(c: &Rc<Tree>) -> bool {
+    c.token().is_some_and(|t| t.text().eq_ignore_ascii_case("CONSTANT"))
+}
+
+fn behind_level_number(item: &DataItem) -> impl Iterator<Item = Rc<Tree>> {
+    item.node.children().into_iter().filter(|c| c.is_node() || c.token().is_some_and(counts)).filter(|c| !c.is_node_named("levelNumber"))
+}
+
+/// [MF] Why an item with the name CONSTANT is not found: the tables of reserved words of Visual COBOL 10.0 to 12.0 have the word from
+/// level 21 on (fac1742952204520), so its entry has no name, and the clause.
+pub(crate) fn why_no_name_constant(p: &Program, name: &str) -> Option<String> {
+    let rules = &p.settings.rules;
+    let is_reserved = rules.mf_constant_is_reserved();
+    let item = p.items.iter().find(|i| i.copy_of.is_none() && has_constant_for_a_name(i)).filter(|_| is_reserved && name == "CONSTANT")?;
+    Some(format!(
+        "the word is reserved from level 21 on (fac1742952204520), so {:02} CONSTANT is an item without a name: give the item another name, or write $SET REMOVE\"CONSTANT\" before the program",
+        item.level
+    ))
 }
 
 /// All items in a group in the order of the source, without level 66 and what Pro*COBOL makes of VARYING.
@@ -670,6 +692,16 @@ fn constant_type<'m>(model: &'m Model, item: &DataItem) -> Option<&'m DataItem> 
     std::iter::successors(first.and_then(of), |t| t.type_of.and_then(of)).find(|t| t.is_type() && is_constant(t))
 }
 
+/// Marks the items which INITIALIZE of a group leaves out, as their elementary type has CONSTANT ([`DataItem::keeps_constant`]).
+pub(crate) fn mark_constants(model: &mut Model) {
+    let constants: Vec<Constants> = model.programs.iter().map(|p| Constants::of(model, p)).collect();
+    for (p, of) in model.programs.iter_mut().zip(constants) {
+        for t in of.by_type.iter().filter(|t| !t.is_group) {
+            p.items[t.item].keeps_constant = true;
+        }
+    }
+}
+
 /// In which program something is told, and whether that of the item has a gap.
 type Told = (ProgramId, bool, Found);
 
@@ -682,7 +714,7 @@ pub(crate) fn check_uses(model: &mut Model) {
     let mut found: Vec<Told> = Vec::new();
     for (p, of) in model.programs.iter().zip(&constants).filter(|(_, c)| !c.is_empty()) {
         for u in p.uses.iter().filter(|u| gives_value(model, p, u)) {
-            found.extend(changed(model, p, of, u).map(|f| (u.program, !p.gaps.is_empty(), f)));
+            found.extend(changed(p, of, u).map(|f| (u.program, !p.gaps.is_empty(), f)));
         }
     }
     addresses(model, &constants, &mut found);
@@ -743,15 +775,15 @@ fn is_part(u: &Use) -> bool {
     std::iter::successors(u.node.parent(), |n| n.parent()).take_while(|n| !n.is_node_named("statement")).any(|n| n.has_child("referenceModifier"))
 }
 
-/// For INITIALIZE of a group: the items in it which surely get a value. FILLER, redefinitions and index data items keep theirs
-/// (HRLHLHPDF90B). With a phrase which chooses by category `uses` has the items themselves.
+/// For INITIALIZE of a group: the items in it which surely get a value. FILLER, redefinitions, index data items and those of a type
+/// with CONSTANT keep theirs (HRLHLHPDF90B). With a phrase which chooses by category `uses` has the items themselves.
 fn initialized_in_group(p: &Program, u: &Use) -> Option<Vec<ItemId>> {
     let statement = path(&u.node).into_iter().next().filter(|s| s.is_node_named("initializeStatement") && p.items[u.item].is_group())?;
     Some(crate::initialize::initialized(p, u.item, &statement).into_iter().filter(|(_, is_sure)| *is_sure).map(|(i, _)| i).collect())
 }
 
 /// What is told of a constant which gets a value at `u`: the first which holds.
-fn changed(model: &Model, p: &Program, constants: &Constants, u: &Use) -> Option<Found> {
+fn changed(p: &Program, constants: &Constants, u: &Use) -> Option<Found> {
     const PAGE: &str = "HRLHLHPDF40Q";
     let (item, name) = (u.item, name_of_item(&p.items[u.item]));
     let record = p.record_of(item);
@@ -787,9 +819,6 @@ fn changed(model: &Model, p: &Program, constants: &Constants, u: &Use) -> Option
                 let what = if t.item == item { "it is an item of" } else { "it is in an item of" };
                 return Some(of_group_type(u, &format!("{name} is given a value, and {what}"), &t.name));
             }
-            if let Some(group) = group_of_initialize(model, p, u) {
-                return sure(kept_by_initialize(group, name, &t.name));
-            }
             return sure(format!(
                 "{name} cannot be given a value, as its type {} is described with CONSTANT ({PAGE}): leave CONSTANT out of the type, or move {name} to another item and change that",
                 t.name
@@ -800,9 +829,6 @@ fn changed(model: &Model, p: &Program, constants: &Constants, u: &Use) -> Option
         let other = name_of_item(&p.items[t.item]);
         if is_group {
             return Some(of_group_type(u, &format!("{name} is given a value, and {other}, which would change, is an item of"), &t.name));
-        }
-        if within.is_some() && path(&u.node).first().is_some_and(|s| s.is_node_named("initializeStatement")) {
-            return sure(kept_by_initialize(name, other, &t.name));
         }
         let (where_it_is, remedy) = match within {
             Some(_) => ("in it, whose", format!("change the other items of {name}")),
@@ -815,20 +841,6 @@ fn changed(model: &Model, p: &Program, constants: &Constants, u: &Use) -> Option
         ));
     }
     None
-}
-
-/// The group which INITIALIZE names, where the use is one of an item in it: with a phrase which chooses by category.
-fn group_of_initialize<'p>(model: &Model, p: &'p Program, u: &Use) -> Option<&'p str> {
-    path(&u.node).first().filter(|s| s.is_node_named("initializeStatement"))?;
-    let outcome = model.programs[u.program].references.iter().find(|r| Rc::ptr_eq(&r.node, &u.node)).map(|r| &r.outcome);
-    let Some(Outcome::Resolved(Target { definition: Definition::Item(named), .. })) = outcome else { return None };
-    (*named != u.item).then(|| name_of_item(&p.items[*named]))
-}
-
-/// INITIALIZE leaves out what is no valid receiving operand of a MOVE (HRLHLHPDF90B), and so a constant in the group; it is not carried out
-/// so, and would change it.
-fn kept_by_initialize(group: &str, item: &str, name: &str) -> String {
-    format!("not yet: INITIALIZE of {group}, in which {item} would have to keep its value, as its type {name} is described with CONSTANT (HRLHLHPDF90B, HRLHLHPDF40Q): initialize the other items of {group}")
 }
 
 /// The point UDT075: whether the item of a group type has the CONSTANT of the type.

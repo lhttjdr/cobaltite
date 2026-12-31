@@ -35,7 +35,7 @@ Related: [README](../README.md) · [compatibility](dialects/compatibility/README
 - [move](using/move.md): why a `MOVE` to several items of GnuCOBOL gives another value than in older versions, and what to do.
 - [The `PROCEDURE DIVISION` of a class](using/class-initialization.md): why the statements which initialize a class of Micro Focus run now, and which methods can no longer use the `LOCAL-STORAGE` of the class.
 - [numbers](using/numbers.md): what to change or set when a `MOVE` or a comparison of a number stops a program of Micro Focus, is refused before the run, or gives zero, and what `DISPLAY` shows of numbers; for every dialect, a `COMP-3` or `COMP-6` item whose unused half byte is not zero, and `BLANK WHEN ZERO` which is refused.
-- [overlapping-operands](using/overlapping-operands.md): what to change or set when a statement reads and changes the same storage, also an own item which comes back as a parameter (Micro Focus, IBM).
+- [overlapping-operands](using/overlapping-operands.md): what to change or set when two operands of a statement share storage, also an own item which comes back as a parameter, and on IBM `INSPECT TALLYING` when the inspected item shares storage with a text after `BEFORE` or `AFTER` (Micro Focus, IBM).
 - [floating-moves](using/floating-moves.md): why a `MOVE` of a `COMP-1` or `COMP-2` item of Micro Focus gives 8.6 for 8.7, and what to write instead.
 - [literals](using/literals.md): what to change when a data item `O` right before a literal stops a program of Micro Focus.
 - [bitwise operators](using/bitwise.md): what to change when an operand of `B-AND`, `B-OR`, `B-XOR` or `B-NOT` of Micro Focus is refused.
@@ -61,6 +61,7 @@ Related: [README](../README.md) · [compatibility](dialects/compatibility/README
 - [`INITIALIZE` of a group with `OCCURS DEPENDING ON`](using/initialize-depending.md): which dialects refuse it, how many occurrences the others set, and what to write or set.
 - [A run which stops at a table with `OCCURS DEPENDING ON`](using/occurs-count.md): which numbers of occurrences each dialect allows, how long the group of the table is, and what to write or set.
 - [Tables without a greatest number, `OCCURS UNBOUNDED`](using/occurs-unbounded.md): which dialects have them, how to give them storage, and what to write where one is refused.
+- [`ANY LENGTH`: a parameter whose length is that of the argument](using/any-length.md): who can use it, what is refused, and what to write instead.
 - [A program which stops at `SORT` or `MERGE` of files](using/sort-files.md): where they cannot be, what an error in a file of `USING` or `GIVING` does, and what to write.
 - [A subscript outside its table, for Micro Focus](using/table-bounds.md): what `BOUND`, `NOBOUND` and `BOUNDOPT` do, and which programs go on now.
 - [`GO TO` in programs translated to Java](using/java-go-to.md): why a translated program goes on where the Java code of older versions ended.

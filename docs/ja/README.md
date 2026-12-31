@@ -35,7 +35,7 @@
 - [move](using/move.md)：GnuCOBOL で複数の項目への `MOVE` が古い版と違う値になる理由と、すること。
 - [クラスの `PROCEDURE DIVISION`](using/class-initialization.md)：Micro Focus のクラスを初期化する文が実行されるようになった理由と、クラスの `LOCAL-STORAGE` を使えなくなったメソッド。
 - [numbers](using/numbers.md)：Micro Focus のプログラムが数の `MOVE` や比較で止まるとき、実行前に拒否されるとき、ゼロになるとき、何を直し、何を設定するか、また `DISPLAY` が数をどう表示するか。すべての方言について、使わない半バイトがゼロでない `COMP-3` や `COMP-6` の項目と、拒否される `BLANK WHEN ZERO` も。
-- [overlapping-operands](using/overlapping-operands.md)：1 つの文が同じ記憶域を読んで変えるとき（自分の項目がパラメータとして戻る場合も）、何を直し、何を設定するか（Micro Focus、IBM）。
+- [overlapping-operands](using/overlapping-operands.md)：文の 2 つの作用対象が記憶域を共有するとき（自分の項目がパラメータとして戻る場合も）、および IBM のみ `INSPECT TALLYING` の被検査項目が `BEFORE` または `AFTER` の後ろのテキストと記憶域を共有するとき、何を直し、何を設定するか（Micro Focus、IBM）。
 - [floating-moves](using/floating-moves.md)：Micro Focus の `COMP-1` や `COMP-2` の項目の `MOVE` で 8.7 が 8.6 になる理由と、代わりに何を書くか。
 - [literals](using/literals.md)：定数のすぐ前のデータ項目 `O` で Micro Focus のプログラムが止まるとき、何を直すか。
 - [ビット演算子](using/bitwise.md)：Micro Focus の `B-AND`、`B-OR`、`B-XOR`、`B-NOT` の作用対象が拒否されるとき、何を直すか。
@@ -61,6 +61,7 @@
 - [`OCCURS DEPENDING ON` のある集団項目の `INITIALIZE`](using/initialize-depending.md)：どの方言が拒否するか、ほかの方言がいくつの反復を設定するか、書き方や設定。
 - [`OCCURS DEPENDING ON` のある表でプログラムが止まる場合](using/occurs-count.md)：各方言がどの回数を許すか、表を持つ集団項目の長さ、書き方や設定。
 - [最大回数のない表 `OCCURS UNBOUNDED`](using/occurs-unbounded.md)：使える方言、記憶域の与え方、拒否されたときの書き方。
+- [`ANY LENGTH`：長さが引数の長さになる仮引数](using/any-length.md)：使える人、拒否されるもの、書き換え方。
 - [ファイルの `SORT` や `MERGE` でプログラムが止まる場合](using/sort-files.md)：どこに書けないか、`USING` や `GIVING` のファイルのエラーで何が起きるか、書き方。
 - [Micro Focus：添え字が表の外にある場合](using/table-bounds.md)：`BOUND`、`NOBOUND`、`BOUNDOPT` の働きと、先へ進むようになるプログラム。
 - [Java に変換したプログラムの `GO TO`](using/java-go-to.md)：古い版の Java コードが終わっていた所で、変換したプログラムが先へ進む理由。

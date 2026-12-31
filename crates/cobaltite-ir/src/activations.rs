@@ -94,7 +94,7 @@ impl Lowerer<'_> {
                     (copy, true)
                 }
             };
-            arguments.push(Argument { end: self.end_of(&place), place, passing: Passing::Reference, is_copy, null: false, below_01: false });
+            arguments.push(Argument { length: crate::ArgumentLength::OfPlace, end: self.end_of(&place), place, passing: Passing::Reference, is_copy, null: false, below_01: false  });
         }
         let Some(returning) = callee.returning else { return unsupported(&a.node) };
         let is_group = callee.program.items[returning].is_group();

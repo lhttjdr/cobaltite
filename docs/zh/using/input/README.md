@@ -955,7 +955,7 @@ LEFT 0088
 - **在调用处**，运行无法确切做到的：有 `EXEC SQL` 的运行中用 CBLDCTRN 或 TX 结束事务，其数据库会是事务的资源管理器；描述中没有 `requests` 时的 CBLDCRSV('MAINLOOP')；超过 222 字节的消息日志文本，因为 OpenTP1 在 Linux 上接受 444 字节，在其他 OS 上接受 222 字节（PCBL0073）；对于 MCF，事务中的 `CBLDCMCF('MAINLOOP')`，使用 `'RTRY'` 或 `'NRTN'` 的 `ROLLBACK`，SPP 服务程序的事务中调用 `SEND`；MHP 服务函数中的 CBLDCTRN 被拒绝（`UTP007`，PROG0112 of 3000-3-D51-A0）。
 - **在第一次改动处**：有 `EXEC SQL` 的运行中，对可恢复的 DAM 文件（带 'U' 的 REWT、WRIT）或 TAM 表（MFY、MFYS、STR、ERS、ERSR 及其长记录形式）的改动，因为它的事务怎样结束都无法执行。一次调用是否改动了什么，到那时才知道，运行之前不知道。运行在此之前所做的都保留：`EXEC SQL` 已提交的行、输出、文件，以及 `recoverable = false` 的 DAM 文件的块。这样的运行中可以读取、取消，也可以使用这类 DAM 文件。
 
-编译的程序和翻译成 Java 的程序在开始之前拒绝 `[opentp1]`，作为尚未支持。方言 HITACHI 的程序在其执行规则明确之前被 `cobaltite run` 整体拒绝（HITACHI-run.toml），所以这些调用要用其他方言的规则运行，例如 `--dialect MF`。
+编译后的程序执行 `[opentp1]` 的单进程部分：描述中没有 `requests`、RPC 或 XATMI 的服务程序、MCF 或 `[[opentp1.dam]]`/`[[opentp1.tam]]` 文件时（CBLDCRPC 的 OPEN、CLOSE 以及对描述回答的服务的 CALL，CBLDCADM 的 COMPLETE，CBLDCTRN，CBLDCLCK，CBLDCLOG 的 PRINT，CBLDCJNL 的 UJPUT，无需主机文件或 MCF 表的 CBLDCDAM、CBLDCTAM 和 CBLDCMCF 调用，描述回答的 TPCALL，以及 TX 的所有调用），输出、消息、位置和退出状态与 `cobaltite run` 相同。超出这一范围的描述在编译后的程序开始前整体拒绝，消息为 `not supported: [opentp1] in the description of a compiled program: it has requests, a service program of RPC or XATMI, MCF, or DAM/TAM files, which compiled programs do not execute yet; nothing was executed`。翻译成 Java 的程序在开始之前拒绝 `[opentp1]`，作为尚未支持。方言 HITACHI 的程序按 `HITACHI-run.toml` 的规则执行，但 `run.program-names` 和 `run.by-value` 仍没有值，所以这些调用仍要用其他方言的规则运行，例如 `--dialect MF`。
 
 下面是手册对整个接口所说的内容，供其余部分的实现使用：
 

@@ -289,7 +289,8 @@ fn of_open_esql(s: &Rc<Tree>) -> Option<String> {
         _ if s.has_child("atDatabase") && name != "connectStatement" => clause("AT after FOR"),
         _ if s.has_child("arrayRows") && ["selectStatement", "callStatement", "executeImmediateStatement"].contains(&name) => clause("FOR before SELECT, CALL or EXECUTE IMMEDIATE"),
         _ if s.has_child("callResult") => clause("the result of CALL before it"),
-        _ if s.children_named("callArgument").iter().any(|a| a.has_child("argumentKeyword") || a.has_child("argumentMode")) => {
+        // Those without parentheses go as they are written, and with a host variable are not understood.
+        _ if s.children_named("callArgument").iter().any(|a| a.has_child("argumentKeyword") || a.has_child("argumentMode")) && cobaltite_semantics::sql_calls_without_parentheses(s).is_empty() => {
             clause("a parameter of CALL with a name or a direction")
         }
         _ if s.has_child("openEsqlSetting") => clause(&format!("SET {}", s.child_named("openEsqlSetting").map(|c| upper(&c)).unwrap_or_default().split_whitespace().next().unwrap_or_default())),
@@ -1247,7 +1248,7 @@ impl Lowerer<'_> {
         for a in call.children_named("bareHostParameterName") {
             let (node, target) = self.host_item(&a)?;
             let place = self.place_in(Some(target), &node, Vec::new(), Length::Sent)?;
-            arguments.push(Argument { end: self.end_of(&place), place, passing: Passing::Reference, is_copy: false, null: false, below_01: false });
+            arguments.push(Argument { length: ArgumentLength::OfPlace, end: self.end_of(&place), place, passing: Passing::Reference, is_copy: false, null: false, below_01: false  });
         }
         // [MF] The precompiler writes a CALL without a call convention, which gets that of DEFAULTCALLS (HRCDRHCDIR2M).
         let convention = Convention { returning_is_first: self.has_returning_first(None, call)?, end: None };
@@ -2187,6 +2188,7 @@ impl Lowerer<'_> {
                     Some(v) => v,
                     None => {
                         let place = self.place_in(Some(item), &name, Vec::new(), Length::Sent)?;
+                        external_float_host(&host_name(&name), &place, n)?;
                         if let (Some(_), Definition::Item(id), Some((_, l))) = (self.oracle, item.definition, self.around(item.program)) {
                             let own = &l.program.items[id];
                             if own.is_group() && self.external_for(item.program, id).is_none() {
@@ -2958,8 +2960,9 @@ impl Lowerer<'_> {
     /// ... in static SQL"); no page has it behind a parameter of EXECSP.
     fn no_unread_way(&self, call: &Rc<Tree>, argument: &Rc<Tree>) -> Result<()> {
         let Some(host) = argument_host(argument).filter(|_| self.open_esql.is_some()) else { return Ok(()) };
-        // What EXECSP has behind its last parameter is not read as a part of it.
-        let is_last = call.is_node_named("execspStatement") && nodes(call).iter().rfind(|n| n.is_node_named("execspArgument")).is_some_and(|n| Rc::ptr_eq(n, argument));
+        // What stands behind the last parameter of EXECSP, or of a CALL without parentheses, is not read as a part of it.
+        let is_open = call.is_node_named("execspStatement") || !cobaltite_semantics::sql_calls_without_parentheses(call).is_empty();
+        let is_last = is_open && nodes(call).iter().rfind(|n| n.name() == argument.name()).is_some_and(|n| Rc::ptr_eq(n, argument));
         let unread = argument.child_named("unknown").or_else(|| call.child_named("unknown").filter(|_| is_last));
         let word = unread.map(|u| text_of(&u).trim().to_string()).unwrap_or_default();
         let words = upper(argument.child_named("argumentMode").as_ref().unwrap_or(argument));
@@ -3386,6 +3389,21 @@ impl Lowerer<'_> {
         let Definition::Item(id) = target.definition else { unreachable!("is an item") };
         let (_, l) = self.around(target.program).expect("it is this one or around it");
         let items = &l.program.items;
+        // [MF] A host variable which is an external floating-point item, or a group or table with one, is refused for every
+        // precompiler, before a Host is built (slice 2).
+        {
+            let host_is_table = items[id].occurs.is_some();
+            let mut stack = vec![id];
+            while let Some(i) = stack.pop() {
+                if items[i].picture.as_ref().is_some_and(|p| p.category == Category::ExternalFloat) {
+                    let name = items[i].name.clone().unwrap_or_else(|| "FILLER".to_string());
+                    let is_table = host_is_table || items[i].occurs.is_some();
+                    let place = self.place_in(Some(Target { definition: Definition::Item(i), ..target }), node, first(is_table), Length::Sent)?;
+                    external_float_host(&name, &place, spec)?;
+                }
+                stack.extend(items[i].children.iter().copied().filter(|&c| items[c].redefines.is_none()));
+            }
+        }
         let occurs = |i: ItemId| match items[i].occurs {
             Some(o) if o.variable => error(spec, format!("not supported: {written}, as it is a table of variable length")),
             Some(_) => Ok(l.tables(i)?.last().map(|t| t.2)),
@@ -4078,6 +4096,15 @@ struct Expanded {
     form: Option<SqlForm>,
     /// It is an item of a group which stands for its items.
     of_group: bool,
+}
+
+/// [MF] The guard of every EXEC SQL host variable which is an external floating-point item, for every precompiler
+/// (Oracle, OpenESQL, DB2, HiRDB or none): slice 2. It is not `no_host_variable`, which runs only under Oracle and names no item.
+fn external_float_host(name: &str, place: &Place, node: &Tree) -> Result<()> {
+    if crate::external_float::place_external_float(place) {
+        return error(node, format!("not yet: EXEC SQL with the external floating-point host variable {name} (slice 2)"));
+    }
+    Ok(())
 }
 
 /// Pro*COBOL: why an item is no host variable, if it is none. EXEC SQL VAR does not change that, as the declaration "cannot be
