@@ -25,6 +25,8 @@ The page names MOVE beside SET for pointer coercion (USAGE, orn0QZ4XgkL2ETAB_kfG
 - 2026-12-31 23:42 internal-designer: design 045fdd7c62 in t1310: one tree and two functions for SET and MOVE, types_match, rows run as SET (no build of MOVE); a fifth reader found: the check of missing arguments; texts of the guide in selfcheck/T1309-logs/with-the-code.md
 - 2026-12-31 23:53 internal-designer: design handed in again after the first return, e7f334e409
 
+- 2027-01-01 00:51 runtime-engineer: code, tests, guide written in the scratch worktree koopa-rs-t1309c (on top of T1310), not committed in t1310; first step DAT-940 to 945: MOVE is as SET in run, compiled and Java
+
 ## Time
 
 - 2026-12-31 21:16 → 2026-12-31 22:01 task-investigator (T1309 and T1310 together, 36 min of it waiting for the build of main)

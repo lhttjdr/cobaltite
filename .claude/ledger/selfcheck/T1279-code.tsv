@@ -8,14 +8,14 @@ valid	P8: STOP RUN GIVING 3, RETURN-CODE -1, ON EXCEPTION, ON SIZE ERROR, FILE S
 valid	P6: the called program is of another dialect, both ways; CHAIN too	EXS-034, 035, 036, 061 ; selfcheck/T1279-logs/tests.log
 refusal	none: no program is refused which was not, and no text of a message changes	git diff of crates/*/src: only the constructor around the texts
 claim	P1: what stops before the first program keeps 3 and shows nothing, by the place where the number is set	EXS-028 to 033 ; crates/cobaltite-interp/src/lib.rs crates/cobaltite-native/src/described.rs crates/cobaltite-java/src/procedures.rs
-claim	P2, P18: what is ours keeps 3, a row for each kind; no list of prefixes in the code	EXS-018 to 027, 045, 048, 063, 064, 066
-claim	P5: UFI020 keeps 3 with every RETURN-CODE, at CANCEL and with STOP RUN GIVING; an error before it decides	policy_of_file.rs::a_pipe_left_open_ufi020 ; EXS-042, 043, 060
-claim	P7: RETURN-CODE before the error does not count	EXS-014, CALLS-314 ; design/calls.md:354
-claim	P10: exit of run --json is that of the process, for error, input and output	EXS-044, 045, 046
-claim	P11, P17: cobaltite test: exit 1 and a document with 1 passed and 2 errored, also --compiled; --java 1 and 1	EXS-047, 053
-claim	P15: a file or data with the words of our refusals: 255 in the three ways	EXS-007, 054, 055
-claim	P16: a new text without the constructor keeps 3; a new error number without it is red	EXS-065
-claim	P20: 048 and 166 give 255; the other fatal errors are limits, each with a row	EXS-067, 068, 069
+claim	P2, P18: what is ours keeps 3, a row for each kind; no list of prefixes in the code	EXS-018 to 027, 045, 048, 063, 064, 066 ; selfcheck/T1279-logs/tests.log
+claim	P5: UFI020 keeps 3 with every RETURN-CODE, at CANCEL and with STOP RUN GIVING; an error before it decides	policy_of_file.rs::a_pipe_left_open_ufi020 ; EXS-042, 043, 060 ; selfcheck/T1279-logs/tests.log ; /home/demo/.cobaltite/scratch-moved/t1279/logs/wide.log ; selfcheck/T1279-logs/precheck-whole-5a82cd920-red.log
+claim	P7: RETURN-CODE before the error does not count	EXS-014, CALLS-314 ; design/calls.md:354 ; /home/demo/.cobaltite/scratch-moved/t1279/logs/wide.log ; selfcheck/T1279-logs/precheck-whole-5a82cd920-red.log
+claim	P10: exit of run --json is that of the process, for error, input and output	EXS-044, 045, 046 ; selfcheck/T1279-logs/tests.log
+claim	P11, P17: cobaltite test: exit 1 and a document with 1 passed and 2 errored, also --compiled; --java 1 and 1	EXS-047, 053 ; selfcheck/T1279-logs/tests.log
+claim	P15: a file or data with the words of our refusals: 255 in the three ways	EXS-007, 054, 055 ; selfcheck/T1279-logs/tests.log
+claim	P16: a new text without the constructor keeps 3; a new error number without it is red	EXS-065 ; selfcheck/T1279-logs/tests.log
+claim	P20: 048 and 166 give 255; the other fatal errors are limits, each with a row	EXS-067, 068, 069 ; selfcheck/T1279-logs/tests.log
 when	P9: platform = windows 32 on Linux, unix 255, none that of the host; Java asks os.name	EXS-002, 003, 057 (entersFirst null)
 when	another dialect first: 3, with GnuCOBOL, IBM, RM/COBOL and Hitachi; 3 before the first program is entered	EXS-004, 035, 040, 051
 told	P7, P14: search of `status 3`, `exit code 3`, `with 3` in docs (en, zh, ja), design and design/cases: json.md, input/README.md, other-results.md, java.md, native.md, execution.md, status.md, calls.md, calls.tsv, mf-any-length.tsv corrected; UCA041 and refusals stay	git diff --stat docs design
@@ -34,5 +34,5 @@ control	status: the first line of a text of several, not any line	end_of_run.rs:
 control	Reach::Record is no run-time error	EXS-025
 control	Java: an index is one of the program: in its code (isOfProgram), at a statement (lineOf), and not with RDW	EXS-057, exs-008-returning ; the two RDW cases of directive_cases.txt (`what else RDW lets it reach`, java stops with 3) ; selfcheck/T1279-logs/tests.log
 control	Java: a CALL of a pointer without a program is none	PGA-132, 137, 157 in program_address_cases (status 3 in Java)
-claim	the changed results of `run`: 2604 programs, each of Micro Focus, each from 3 to 255, and nothing else of any of them (output, messages, files)	/home/demo/.cobaltite/scratch-moved/t1279/logs/third.log ; Changed-results lines by file in the commit
+claim	the changed results of `run`: 2604 programs, each of Micro Focus, each from 3 to 255, and nothing else of any of them (output, messages, files)	selfcheck/T1279-logs/changed-results-of-third-run.log ; Changed-results lines by file in the commit
 reader	Fault to String inside cobaltite-runtime itself (calls.rs remainder of MOD and REM, sorting.rs, why_not_read): the design had searched interp and native only; exs-068-mod was red with 3 in run and compiled	crates/cobaltite-runtime/src/calls.rs:718 ; EXS-068

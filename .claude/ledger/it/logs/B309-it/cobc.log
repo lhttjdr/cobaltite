@@ -1,0 +1,6 @@
+EQUAL 387-GC B exit=0 out='END\n'
+EQUAL 388-GC B exit=0 out='00\n00 new\nnew\nNEW\n'
+EQUAL 397-GC B exit=0 out='2\n'
+EQUAL 397-remedy-GC B exit=0 out='2\n'
+EQUAL 399-GC B exit=0 out='LOW-VALUES\n'
+TOTAL 5 runs, judged 5, equal 5, different 0

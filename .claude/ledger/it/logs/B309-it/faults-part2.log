@@ -1,0 +1,115 @@
+pool-run: took i-0803bfba8d499862e: it ran there last, and it is at most half full: load 16 of 96, 2 runs
+SOUND  without a fault: go.sh 407 430 431 432 433 434 435 436 ends with 0
+        TOTAL 63 runs, judged 63, equal 63, different 0
+        GO: all equal
+RED    (T1316) copy names no statement: go.sh 431 ends with 1
+        DIFF  431 G exit=0
+              ! copy of MOVE A: lines [[], [], []], expected [[10], [11], [12]]
+        TOTAL 2 runs, judged 2, equal 1, different 1
+        GO: FAILED
+RED    (T1316) copy of the second INCLUDE is that of the first: go.sh 431 ends with 1
+        DIFF  431 G exit=0
+              ! copy of SET L TO: lines [[10], [10], [10]], expected [[10], [11], [12]]
+        TOTAL 2 runs, judged 2, equal 1, different 1
+        GO: FAILED
+RED    (T1316) copy of an error of check is empty: go.sh 430 ends with 1
+        DIFF  430-include K exit=1
+              ! copy of the errors: lines [[]], expected [[5]]
+        DIFF  430-copy K exit=1
+              ! copy of the errors: lines [[]], expected [[5]]
+        TOTAL 10 runs, judged 10, equal 8, different 2
+        GO: FAILED
+RED    (T1178) the mistake is told for each INCLUDE: go.sh 430 ends with 1
+        DIFF  430-include k exit=1
+              ! told 2 times: problem: not understood
+        DIFF  430-copy k exit=1
+              ! told 2 times: problem: not understood
+        TOTAL 10 runs, judged 10, equal 8, different 2
+        GO: FAILED
+RED    (T1316) the second WHEN takes the wrong branch: go.sh 436 ends with 1
+        DIFF  436 r exit=3 out='-----\n-----\nW IS A\nV IS A\n'
+              ! output '-----\n-----\nW IS A\nV IS A\n', expected '-----\n-----\nW IS A\n'
+        TOTAL 3 runs, judged 3, equal 2, different 1
+        GO: FAILED
+RED    (T1316) Java refuses the text which is copied in twice: go.sh 434 ends with 1
+        DIFF  434-MF J exit=1 out=''
+              ! exit 1, expected 0
+        DIFF  434-IBM J exit=1 out=''
+              ! exit 1, expected 0
+        TOTAL 6 runs, judged 6, equal 4, different 2
+        GO: FAILED
+RED    (T1277) 11.2 takes the item with JUSTIFIED: go.sh 407 ends with 1
+        DIFF  407-11.2-MF r exit=0 out='[AB   ]0002\n'
+              ! exit 0, expected 1
+        DIFF  407-11.2-IBM r exit=0 out='[AB   ]0002\n'
+              ! exit 0, expected 1
+        TOTAL 24 runs, judged 24, equal 22, different 2
+        GO: FAILED
+RED    (T1156) the second text has the sender of the first: go.sh 434 ends with 1
+        DIFF  434-MF r exit=0 out='2\n2\n'
+              ! output '2\n2\n', expected '2\n3\n'
+        DIFF  434-IBM r exit=0 out='2\n2\n'
+              ! output '2\n2\n', expected '2\n3\n'
+        TOTAL 6 runs, judged 6, equal 4, different 2
+        GO: FAILED
+FAULTS: all red
+SOUND  without a fault: go.sh 402 403 404 405 ends with 0
+        TOTAL 14 runs, judged 14, equal 14, different 0
+        GO: all equal
+RED    (uses) the graph does not tell length:A: go.sh 402 ends with 1
+        DIFF  402 G exit=0
+              ! uses of SET N TO: ['write:N'], expected ['length:A', 'write:N']
+        TOTAL 1 runs, judged 1, equal 0, different 1
+        GO: FAILED
+RED    (uses) the graph tells read for length: go.sh 402 ends with 1
+        DIFF  402 G exit=0
+              ! uses of SET N TO: ['read:A', 'write:N'], expected ['length:A', 'write:N']
+        TOTAL 1 runs, judged 1, equal 0, different 1
+        GO: FAILED
+RED    (form) the graph does not say form: go.sh 404 ends with 1
+        DIFF  404 G exit=0
+              ! unknown of MOVE A: [None], expected ['form']
+        TOTAL 2 runs, judged 2, equal 1, different 1
+        GO: FAILED
+RED    (form) the graph says another word beside form: go.sh 404 ends with 1
+        DIFF  404 G exit=0
+              ! unknown of MOVE A: [['form', 'user-function']], expected ['form']
+        TOTAL 2 runs, judged 2, equal 1, different 1
+        GO: FAILED
+RED    (old base) a base of format 28 is taken and a layer is written: go.sh 403 ends with 1
+        DIFF  403 I exit=0
+              ! told, but should not be: GRAPH WRITTEN
+        TOTAL 1 runs, judged 1, equal 0, different 1
+        GO: FAILED
+RED    (old base) the refusal ends with 0: go.sh 403 ends with 1
+        DIFF  403 I exit=0
+              ! exit 0, expected 3
+        TOTAL 1 runs, judged 1, equal 0, different 1
+        GO: FAILED
+RED    (edges) a CALLS too many, to the name in other letters: go.sh 405-graph ends with 1
+        DIFF  405-graph G exit=0
+              ! CALLS ['M//#1 > SUB', 'M//#3 > SUB', 'M//#5 > SUB', 'M//#8 > SUB', 'M//#9 > RATE-OF'], expected ['M//#1 > SUB', 'M//#3 > SUB', 'M//#8 > SUB', 'M//#9 > RATE-OF']
+        TOTAL 1 runs, judged 1, equal 0, different 1
+        GO: FAILED
+RED    (edges) a CALLS is lost: go.sh 405-graph ends with 1
+        DIFF  405-graph G exit=0
+              ! CALLS ['M//#3 > SUB', 'M//#8 > SUB', 'M//#9 > RATE-OF'], expected ['M//#1 > SUB', 'M//#3 > SUB', 'M//#8 > SUB', 'M//#9 > RATE-OF']
+        TOTAL 1 runs, judged 1, equal 0, different 1
+        GO: FAILED
+RED    (notes) ! for ?: the program which is not given is told as always there: go.sh 405-level ends with 1
+        DIFF  405-level J exit=0 out='sub 1\nsub 2\nnone\nsub 1\nrates\nnone\n'
+              ! notes ['note: CANCEL of SUB is left out, as it is not among the given programs', 'note: what to do if sub cannot be called is left out, as it is always there', 'note: what to do if SUB cannot be called is left out, as it is always there', 'note: what t
+        TOTAL 3 runs, judged 3, equal 2, different 1
+        GO: FAILED
+RED    (notes) ~ is lost: go.sh 405-level ends with 1
+        DIFF  405-level J exit=0 out='sub 1\nsub 2\nnone\nsub 1\nrates\nnone\n'
+              ! notes ['note: what to do if sub cannot be called is left out, as it is always there', 'note: CALL of SUB, which is not among the given programs, does what cobaltite run does without a description of the input which tells of it', 'note: what to do if ra
+        TOTAL 3 runs, judged 3, equal 2, different 1
+        GO: FAILED
+RED    (notes) the letters of a name in a note: go.sh 405-level ends with 1
+        DIFF  405-level J exit=0 out='sub 1\nsub 2\nnone\nsub 1\nrates\nnone\n'
+              ! notes ['note: CANCEL of SUB is left out, as it is not among the given programs', 'note: what to do if SUB cannot be called is left out, as it is always there', 'note: CALL of SUB, which is not among the given programs, does what cobaltite run does with
+        TOTAL 3 runs, judged 3, equal 2, different 1
+        GO: FAILED
+FAULTS: all red
+pool-run: sccache: Compile requests 0 Cache hits 0 Cache misses 0 Non-cacheable calls 0 

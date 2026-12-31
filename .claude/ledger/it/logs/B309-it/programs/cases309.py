@@ -32,6 +32,7 @@ IDX = '    SELECT {0} ASSIGN TO "{1}" ORGANIZATION INDEXED\n        ACCESS {2} R
 def fd(f, n=3): return f'FD {f}.\n01 {f}R.\n   02 {f}K PIC X.\n   02 {f}V PIC X({n}).\n'
 def shares(a, b): return f'not supported: SET with {a} and {b}, which share storage, as the manual calls the result undefined'
 PN, BO = 'run.program-names', 'run.byte-order'
+HELD = ''  # Java's notes on SET JX IX TO TI(JX), for 392, 396, 397 and 434 alike: 'JX+ IX+' on a tree without t1156-java (9b7eb56224)
 LONG = '01 PRODUCT PIC X(4) VALUE "AB12".\n01 LONGER REDEFINES PRODUCT PIC X(6).\n'
 ALLOC = '    CALL "CBL_ALLOC_MEM" USING PT BY VALUE 40 0\n        RETURNING RC\n'
 PTR = '01 PT POINTER.\n01 RC PIC 9(9) COMP-5.\n'
@@ -47,7 +48,7 @@ case('387-byte', c387(), MF + ' --directives DEFAULTBYTE"0"', exp=ok('END\n', fi
 # ---- 388 T1318 x T0702 T1209 (308): "rel.dat " and "rel.dat" are one file: two SELECTs have it open at once
 REL = '    SELECT {0} ASSIGN TO "{1}" ORGANIZATION RELATIVE\n        ACCESS DYNAMIC RELATIVE KEY {0}K FILE STATUS S.\n'
 S388 = F(P('M', '01 S PIC XX.\n01 FK PIC 9(4) VALUE 1.\n01 GK PIC 9(4) VALUE 1.\n', '    OPEN OUTPUT F\n    MOVE "one" TO FR WRITE FR\n    MOVE 2 TO FK\n    MOVE "two" TO FR WRITE FR\n    CLOSE F\n    OPEN I-O F\n    OPEN I-O G\n    IF S(1:1) = "9" DISPLAY "BUSY" CLOSE F GOBACK END-IF\n    DISPLAY S\n    MOVE 1 TO FK\n    MOVE "new" TO FR REWRITE FR\n    READ G\n    DISPLAY S " " GR\n    MOVE 2 TO GK\n    MOVE "NEW" TO GR REWRITE GR\n    CLOSE F\n    CLOSE G\n    OPEN INPUT F\n    READ F NEXT DISPLAY FR\n    READ F NEXT DISPLAY FR\n    CLOSE F\n    GOBACK.\n', env=REL.format('F', 'rel.dat ') + REL.format('G', 'rel.dat'), fs='FD F.\n01 FR PIC X(3).\nFD G.\n01 GR PIC X(3).\n'))
-case('388-MF', S388, exp=ok('BUSY\n', absent=['rel.dat ']), ways='rcJ')
+case('388-MF', swapped(swapped(S388, '       01 S PIC XX.\n', '       01 S PIC XX.\n       01 SB REDEFINES S.\n          05 S1 PIC X.\n          05 S2 PIC X COMP-X.\n'), 'DISPLAY "BUSY"', 'DISPLAY "BUSY " S1 S2'), exp=ok('BUSY 9065\n', absent=['rel.dat ']), ways='rcJ')
 for o, n in ((IBM, 'IBM'), (GC, 'GC')): case('388-' + n, S388, o, exp=ok('00\n00 new\nnew\nNEW\n', absent=['rel.dat ']), ways='rcJ' + ('B' if n == 'GC' else ''))
 # ---- 389 T1156 x T1276: pointers and object references in what lies behind the first description
 S389 = F(P('M', '01 X PIC X(4) VALUE "ABCD".\n01 A.\n   05 P1 USAGE POINTER.\n01 R REDEFINES A.\n   05 Q1 USAGE POINTER.\n   05 Q2 USAGE POINTER.\n', '    SET P1 TO ADDRESS OF X\n    SET Q2 TO P1\n    SET ADDRESS OF L TO Q2\n    DISPLAY L\n    SET Q1 TO P1\n    DISPLAY "after"\n    GOBACK.\n', link='01 L PIC X(4).\n'))
@@ -66,7 +67,7 @@ for o, n in ((MF, 'MF'), (IBM, 'IBM')):
 S391 = {'M.cbl': F(P('M', '01 N\n    COPY PART.\n01 X PIC X(6) VALUE "abc".\n', '    CALL "S" USING X\n    MOVE X TO N\n    DISPLAY N\n    GOBACK.\n')), 'S.cbl': F(P('S', '', '    MOVE "new" TO L\n    GOBACK.\n', link='01 L PIC X(6).\n', using=' USING L'))}
 for o, n in ((MF, 'MF'), (IBM, 'IBM')): case('391-' + n, S391, o + ' --preprocess', files={'PART.cpy': F('PIC X(6) VALU "A".')}, after={'../PART.cpy': F('PIC X(6).')}, ways='I', I=dict(told('SAME AS WHOLE'), calls=['M//#1 > S']))
 # ---- 392 T1156 x T1125 (308): the sender is taken once, so the element which has no value is not looked at; when it is the sender, the run stops
-case('392', F(P('M', PTR + '01 N PIC 9.\n01 T.\n   05 E PIC X OCCURS 9 INDEXED BY IX.\n', ALLOC + '    SET ADDRESS OF TT TO PT\n    SET JX TO 2\n    SET TI(1) TO JX\n    SET JX TO 1\n    SET JX IX TO TI(JX)\n    SET N TO IX\n    DISPLAY N\n    SET JX IX TO TI(JX)\n    DISPLAY "after"\n    GOBACK.\n', link='01 TT.\n   05 TI USAGE INDEX OCCURS 3 INDEXED BY JX.\n')), exp=stop('TI is used, but what is in it is not known', out='2\n'), assumed=BO + ', ' + PN, ways='rcJ')
+case('392', F(P('M', PTR + '01 N PIC 9.\n01 T.\n   05 E PIC X OCCURS 9 INDEXED BY IX.\n', ALLOC + '    SET ADDRESS OF TT TO PT\n    SET JX TO 2\n    SET TI(1) TO JX\n    SET JX TO 1\n    SET JX IX TO TI(JX)\n    SET N TO IX\n    DISPLAY N\n    SET JX IX TO TI(JX)\n    DISPLAY "after"\n    GOBACK.\n', link='01 TT.\n   05 TI USAGE INDEX OCCURS 3 INDEXED BY JX.\n')), exp=stop('TI is used, but what is in it is not known', out='2\n'), assumed=BO + ', ' + PN, notes=f'{HELD} N- N+ {HELD}', ways='rcJ')
 # ---- 393 T1156 x T1140 (308): SET ADDRESS OF NODE moves D, which redefines it, and D has the subscript of the next receiver
 def c393(s): return F(P('M', '01 R1.\n   05 K1 PIC 9 VALUE 1.\n01 R2.\n   05 K2 PIC 9 VALUE 2.\n01 Q USAGE POINTER.\n01 G.\n   05 QE USAGE POINTER OCCURS 2.\n', '    SET QE(1) QE(2) TO NULL\n    SET ADDRESS OF NODE TO ADDRESS OF R1\n    SET Q TO ADDRESS OF R2\n' + s + '    IF QE(1) = Q DISPLAY "first" END-IF\n    IF QE(2) = Q DISPLAY "second" END-IF\n    DISPLAY KD\n    GOBACK.\n', link='01 NODE PIC X.\n01 D REDEFINES NODE.\n   05 KD PIC 9.\n'))
 case('393-MF', c393('    SET ADDRESS OF NODE QE(KD) TO Q\n'), exp=ok('second\n2\n'), assumed=BO, ways='rcJ')
@@ -77,15 +78,15 @@ case('394', F(P('M', LONG, '    MOVE ALL "x" TO LONGER\n    CHAIN "S".\n') + P('
 SITE = '--dialect MF:VC-2.3-U2 --encoding Shift_JIS --directives NOTRUNC --rules unix-mf.toml --preprocess'
 M396 = P('M', '    COPY GOODS.\n01 T.\n   05 E PIC X OCCURS 9 INDEXED BY IX.\n01 TT.\n   05 TI USAGE INDEX OCCURS 3 INDEXED BY JX.\n01 N PIC 9.\n', '    SET JX TO 3\n    SET TI(1) TO JX\n    SET JX TO 2\n    SET TI(3) TO JX\n    SET JX TO 1\n    SET JX IX TO TI(JX)\n    SET N TO IX\n    OPEN OUTPUT L\n    WRITE LR FROM LINE-1\n    CALL "PRICES" USING PRICE\n    WRITE LR FROM LINE-1\n    CLOSE L\n    DISPLAY N\n    STOP RUN.\n', env='    SELECT L ASSIGN TO "list.dat ".\n', fs='FD L.\n01 LR PIC X(10).\n')
 S396 = {'M.cbl': F(M396).encode('cp932'), 'PRICES.cbl': F(P('PRICE-OF', '', '    MOVE 120 TO P\n    GOBACK.\n', link='01 P PIC 9(4).\n', using=' USING P')).encode('cp932')}
-case('396', S396, SITE, files={**UX, 'GOODS.cpy': F('01 GOODS PIC X(6) VALUE "りんご".\n01 LINE-1 REDEFINES GOODS.\n   05 LN PIC X(6).\n   05 PRICE PIC 9(4).').encode('cp932')}, exp=ok('3\n', files={'list.dat': 'りんご    りんご0120'.encode('cp932').decode('latin1')}, absent=['list.dat ']), assumed=BO + ', ' + PN, ways='rcJk', k=told(no=['problem: ', 'uncertain: ']))
+case('396', S396, SITE, files={**UX, 'GOODS.cpy': F('01 GOODS PIC X(6) VALUE "りんご".\n01 LINE-1 REDEFINES GOODS.\n   05 LN PIC X(6).\n   05 PRICE PIC 9(4).').encode('cp932')}, exp=ok('3\n', files={'list.dat': 'りんご    りんご0120'.encode('cp932').decode('latin1')}, absent=['list.dat ']), assumed=BO if 'T1150' in HAS else BO + ', ' + PN, notes=HELD + ' N- N+', ways='rcJk', k=told(no=['problem: ', 'uncertain: ']))
 # ==== the examples of the guide, as they stand on the pages ====
 # ---- 397 move-subscripts.md, SET: shows 3, GC 2; the remedy shows 2 with every dialect
 STT = guide('move-subscripts.md', 'PROGRAM-ID. STT.')
 TWO = swapped(STT, '           SET JX IX TO TI(JX)\n', guide('move-subscripts.md', 'SET IX TO TI(JX)\n'))
 for o, n, w in ((MF, 'MF', 'rcJ'), (IBM, 'IBM', 'rcJ'), ('--dialect ISO:1985', 'ISO', 'rcJ'), ('--dialect RM', 'RM', 'rc'), ('--dialect HITACHI --unspecified URR070=unguaranteed', 'HIT', 'rcJ'), (GC, 'GC', 'rcJB')):
     e = dict(err='URR070') if n == 'HIT' else {}; a = {'MF': BO, 'RM': BO, 'HIT': 'run.data-without-value'}.get(n, '')
-    case('397-' + n, STT, o, exp=ok('2\n' if n == 'GC' else '3\n', **e), assumed=a, ways=w)
-    case('397-remedy-' + n, TWO, o, exp=ok('2\n', **e), assumed=a, ways=w)
+    case('397-' + n, STT, o, exp=ok('2\n' if n == 'GC' else '3\n', **e), assumed=a, notes='N- N+' if n == 'GC' else HELD + ' N- N+', ways=w)
+    case('397-remedy-' + n, TWO, o, exp=ok('2\n', **e), assumed=a, notes='N- N+', ways=w)
 # ---- 398 overlapping-operands.md, SET: stops; with a storage of its own and with the point accepted it shows ABCDEFGH
 T1, T2 = guide('overlapping-operands.md', 'PROGRAM-ID. TWO-NAMES.'), guide('overlapping-operands.md', 'PROGRAM-ID. TWO-NAMES.', 1)
 M398 = guide('overlapping-operands.md', 'SET with WHERE-IT-IS').strip('\n')
@@ -106,40 +107,39 @@ for o, n in ((MF, 'MF'), (IBM, 'IBM'), (GC, 'GC')):
     case('400-both-' + n, S400, o, files={'o.dat ': 'ABCD', 'o.dat': 'WXYZ'}, pre=MV, exp=ok('00\nWXYZ\n', files={'o.dat': 'WXYZ', 'o.dat ': 'ABCD'}), ways='rJ')
 # ---- 401 T1178 x T1144 (308): one copybook with a mistake, copied by a function of the user and by the program: told once
 S401 = SHOW.replace('01 P PIC 9(4).', '01 P\n    COPY PART.') + P('M', '01 X\n    COPY PART.\n01 Y PIC 9(4).\n', '    MOVE 5 TO X\n    MOVE SHOW (X) TO Y\n    DISPLAY Y\n    STOP RUN.\n', repo='SHOW')
-case('401-mistake', F(S401), MF + ' --preprocess', files={'PART.cpy': F('PIC 9(4) VALU 1.')}, exp=bad('PART.cpy:1:22: not understood: 1'), k=dict(told('PART.cpy:1:22: problem: not understood: 1'), code=1, once='problem: not understood'), ways='rcJk')
+case('401-mistake', F(S401), MF + ' --preprocess', files={'PART.cpy': F('PIC 9(4) VALU 1.')}, exp=bad(['PART.cpy:1:22: not understood: 1', 'the length of P is not known: part of this entry was not understood', 'the length of X is not known: part of this entry was not understood', 'P, as it does not have storage of its own, nor is it a parameter', 'X, as it does not have storage of its own, nor is it a parameter']), k=dict(told('PART.cpy:1:22: problem: not understood: 1'), code=1, once='problem: not understood'), ways='rcJk')
 case('401-right', F(S401), MF + ' --preprocess', files={'PART.cpy': F('PIC 9(4).')}, exp=ok('ACTIVATED 0005\n0005\n'), J=bad(NOJ('SHOW')), assumed=BO, ways='rcJ')
 
 # ==== the expected ones: each group is asked only with WITH ====
 # ---- 402 T1268 x T1156, graph of format 29: what a statement does with its items (docs/ai/graph-export/README.md, the table of format 29)
 case('402', F(P('M', '01 A PIC X(6) VALUE "abc".\n01 N PIC 9(4).\n01 T.\n   05 E PIC X OCCURS 9 INDEXED BY IX.\n01 TT.\n   05 TI USAGE INDEX OCCURS 3 INDEXED BY JX.\n', '    SET N TO LENGTH OF A\n    DISPLAY N\n    SET JX TO 1\n    SET TI(1) TO JX\n    SET JX IX TO TI(JX)\n    GOBACK.\n')), needs='T1268', ways='G', G=graph(uses={'SET N TO': ['length:A', 'write:N']}))
 # ---- 403 T1268: a base layer of format 28 is refused, and no upper layer is written
-case('403', S391, IBM + ' --preprocess', needs='T1268', files={'PART.cpy': F('PIC X(6).')}, ways='I', I=dict(bad('base manifest is format 28, this cobaltite writes format 29: write a new base layer with analyze -o', no=['GRAPH WRITTEN']), old_base=28))
+case('403', S391, IBM + ' --preprocess', needs='T1268', files={'PART.cpy': F('PIC X(6).')}, ways='I', I=dict(bad('base manifest is format 28, this cobaltite writes format 29: write a new base layer with analyze -o', no=['GRAPH WRITTEN'], code=3), old_base=28))
 # ---- 404 T1268 x T1178: text which is skipped in a statement is told by the graph as form, and that in a data entry by check; neither takes the place of the other
 S404 = F(P('M', '01 A PIC X(4) VALUE "ab".\n01 N PIC X(4).\n01 B PIC X(4).\n', '    MOVE A TO N B 5 B.\n    GOBACK.\n'))
 case('404', S404, needs='T1268', ways='kG', k=told(no='not understood'), G=graph(unknown={'MOVE A': ['form']}))
 # ---- 405 T1150 T1286 x T1223 (307) x CANCEL: on UNIX the names count as they are written, by default, for a program and for one which is found by its file
 KEEPS = P('sub', '01 C PIC 9 VALUE 0.\n', '    ADD 1 TO C\n    DISPLAY "sub " C\n    GOBACK.\n')
-S405 = {'M.cbl': F(P('M', '', '    CALL "sub"\n    CANCEL "SUB"\n    CALL "sub" ON EXCEPTION DISPLAY "none" END-CALL\n    CALL "SUB" ON EXCEPTION DISPLAY "none" END-CALL\n    CANCEL "sub"\n    CALL "sub"\n    CALL "Rates"\n    CALL "RATES" ON EXCEPTION DISPLAY "none" END-CALL\n    STOP RUN.\n') + KEEPS), 'Rates.cbl': F(P('rate-of', '', '    DISPLAY "rates"\n    GOBACK.\n'))}
+S405 = {'M.cbl': F(P('M', '', '    CALL "sub"\n    CANCEL "SUB"\n    CALL "sub" ON EXCEPTION DISPLAY "none" END-CALL\n    CALL "SUB" ON EXCEPTION DISPLAY "none" END-CALL\n    CANCEL "sub"\n    CALL "sub"\n    CALL "Rates" ON EXCEPTION DISPLAY "none" END-CALL\n    CALL "RATES" ON EXCEPTION DISPLAY "none" END-CALL\n    STOP RUN.\n') + KEEPS), 'Rates.cbl': F(P('rate-of', '', '    DISPLAY "rates"\n    GOBACK.\n'))}
 E405 = 'sub 1\nsub 2\nnone\nsub 1\nrates\nnone\n'
-case('405', S405, MU, needs='T1150', files=UX, exp=ok(E405), ways='rcJ')
-case('405-level', S405, '--dialect MF:VC-2.3-U2 --rules unix-mf.toml', needs='T1150', files=UX, exp=ok(E405), ways='rcJ')
-case('405-nocase', S405, MU + ' --directives NOCASE', needs='T1150', files=UX, exp=ok('sub 1\nsub 1\nsub 2\nsub 1\nrates\nrates\n'), ways='rcJ')
-case('405-graph', {**S405, 'M.cbl': S405['M.cbl'].replace('       IDENT', '      $SET CASE\n       IDENT', 1), 'Rates.cbl': S405['Rates.cbl'].replace('       IDENT', '      $SET CASE\n       IDENT', 1)}, needs='T1150', ways='G', G=graph('M//#1 > sub', 'M//#3 > sub', 'M//#8 > sub', 'M//#9 > rate-of'))
+case('405', S405, MU, needs='T1150', files=UX, exp=ok(E405), notes='SUB~ sub! SUB? rate-of! RATES? C+', ways='rcJ')
+case('405-level', S405, '--dialect MF:VC-2.3-U2 --rules unix-mf.toml', needs='T1150', files=UX, exp=ok(E405), notes='SUB~ sub! SUB? rate-of! RATES? C+', ways='rcJ')
+case('405-nocase', S405, MU + ' --directives NOCASE', needs='T1150', files=UX, exp=ok('sub 1\nsub 1\nsub 2\nsub 1\nnone\nnone\n'), notes='SUB! SUB! Rates? RATES? C+', ways='rcJ')
+case('405-graph', {**S405, 'M.cbl': S405['M.cbl'].replace('       IDENT', '      $SET CASE\n       IDENT', 1), 'Rates.cbl': S405['Rates.cbl'].replace('       IDENT', '      $SET CASE\n       IDENT', 1)}, needs='T1150', ways='G', G=graph('M//#1 > SUB', 'M//#3 > SUB', 'M//#8 > SUB', 'M//#9 > RATE-OF'))
 # ---- 406 T1150, the guide: SMALL and CAPITALS
-case('406-small', guide('program-names.md', 'CALL "SUB" ON EXCEPTION DISPLAY "none"') if 'T1150' in HAS else '', needs='T1150', exp=ok('sub\nnone\n'), ways='rcJ')
+case('406-small', guide('program-names.md', 'CALL "SUB" ON EXCEPTION DISPLAY "none"') if 'T1150' in HAS else '', needs='T1150', exp=ok('sub\nnone\n'), notes='sub! SUB?', ways='rcJ')
 DEFT = guide('program-names.md', 'CALL "s" ON EXCEPTION DISPLAY "NONE"') if 'T1150' in HAS else ''
-for f, e in (('unix', 'NONE\nDONE\n'), ('windows', 'IN S\nDONE\n')): case('406-default-' + f, DEFT, MF + f' --rules {f}.toml', needs='T1150', files={f + '.toml': guide('program-names.md', f'platform = "{f}"')} if 'T1150' in HAS else {}, exp=ok(e), ways='rcJ')
-# ---- 407 T1277 x T1178: a VARCHAR of level 49 with JUSTIFIED, whose two items are in a copybook: refused up to 11.2, taken from 12.1 on; the REDEFINES of the guide
-def c407(remedy): return F(P('M', 'EXEC SQL INCLUDE SQLCA END-EXEC.\n01 A.\n   COPY TEXT49.\n' + ('01 A-SQL REDEFINES A.\n   49 A-SQL-LEN PIC S9(4) COMP.\n   49 A-SQL-TXT PIC X(5).\n' if remedy else '') + '01 L PIC 9(4).\n', '    MOVE ALL "Z" TO A-TXT\n    EXEC SQL SELECT ENAME INTO :' + ('A-SQL' if remedy else 'A') + ' FROM EMP\n        END-EXEC\n    MOVE A-LEN TO L\n    DISPLAY "[" A-TXT "]" L\n    GOBACK.\n'))
-V49 = F('49 A-LEN PIC S9(4) COMP.\n49 A-TXT PIC X(5) JUSTIFIED RIGHT.')
+for f, e, nn in (('unix', 'NONE\nDONE\n', 's?'), ('windows', 'IN S\nDONE\n', 'S!')): case('406-default-' + f, DEFT, MF + f' --rules {f}.toml', needs='T1150', files={f + '.toml': guide('program-names.md', f'platform = "{f}"')} if 'T1150' in HAS else {}, exp=ok(e), notes=nn, ways='rcJ')
+# ---- 407 T1277 x T1178: a VARCHAR of level 49 with JUSTIFIED, which comes with EXEC SQL INCLUDE (Pro*COBOL does not read COPY): refused up to 11.2, taken from 12.1 on; the REDEFINES of the guide
+def c407(remedy): return F(P('M', 'EXEC SQL INCLUDE SQLCA END-EXEC.\nEXEC SQL INCLUDE TEXT49 END-EXEC.\n' + ('01 A-SQL REDEFINES A.\n   49 A-SQL-LEN PIC S9(4) COMP.\n   49 A-SQL-TXT PIC X(5).\n' if remedy else '') + '01 L PIC 9(4).\n', '    MOVE ALL "Z" TO A-TXT\n    EXEC SQL SELECT ENAME INTO :' + ('A-SQL' if remedy else 'A') + ' FROM EMP\n        END-EXEC\n    MOVE A-LEN TO L\n    DISPLAY "[" A-TXT "]" L\n    GOBACK.\n'))
+V49 = F('01 A.\n   49 A-LEN PIC S9(4) COMP.\n   49 A-TXT PIC X(5) JUSTIFIED RIGHT.')
 def t407(n): return f'format = 1\n[[sql]]\nstatement = "SELECT ENAME INTO :{n} FROM EMP"\nrows = [["AB"]]\n'
 O49 = ' --preprocess --precompiler-option VARCHAR=YES --sql oracle:'
 PCB = 'A-TXT OF A cannot be a host variable of Pro*COBOL 11.2 in SELECT, as it is described with JUSTIFIED (PCB-00214, Database Error Messages 11.2; allowed from 12.1 on)'
 for o, n in ((MF, 'MF'), (IBM, 'IBM')):
-    a = ''
     case('407-11.2-' + n, c407(False), o + O49 + '11.2', needs='T1277', files={'TEXT49.cpy': V49}, toml=t407('A'), exp=bad(PCB), K=dict(bad(PCB), by=['compile', 'java', 'run']), ways='rcJK')
-    case('407-remedy-' + n, c407(True), o + O49 + '11.2', needs='T1277', files={'TEXT49.cpy': V49}, toml=t407('A-SQL'), exp=ok('[AB   ]0002\n'), assumed=a, K=ok(), ways='rcJK')
-    case('407-12.1-' + n, c407(False), o + O49 + '12.1', needs='T1277', files={'TEXT49.cpy': V49}, toml=t407('A'), exp=ok('[AB   ]0002\n'), assumed=a, K=ok(), ways='rcJK')
+    case('407-remedy-' + n, c407(True), o + O49 + '11.2', needs='T1277', files={'TEXT49.cpy': V49}, toml=t407('A-SQL'), exp=ok('[AB   ]0002\n'), notes='L- L+', K=ok(), ways='rcJK')
+    case('407-12.1-' + n, c407(False), o + O49 + '12.1', needs='T1277', files={'TEXT49.cpy': V49}, toml=t407('A'), exp=ok('[AB   ]0002\n'), notes='L-', K=ok(), ways='rcJK')
 # ---- 409 T1265: the guide: a program and its copy with one PROGRAM-ID; the order of the files does not matter; then the copy first, and the CANCEL of the remedy
 if 'T1265' in HAS:
     ST, RA = guide('program-names.md', 'PROGRAM-ID. START-RATES.'), guide('program-names.md', 'DISPLAY "rates"')
@@ -218,10 +218,46 @@ case('423', F(P('M', LONG, '    CHAIN "S" USING LONGER.\n') + P('S', '', '    DI
 if 'T1369' in HAS:
     C1, C2 = guide('calls.md', '01 A BINARY-LONG VALUE -12.\nPROCEDURE'), guide('calls.md', '01 A BINARY-LONG VALUE -12.\n01 E')
     BL = 'A cannot be moved to P: an item of BINARY-CHAR, BINARY-SHORT, BINARY-LONG or BINARY-DOUBLE can only be moved to a numeric or numeric-edited item (HRLHLHPDFA02)'
-    case('423-binary', C1, MF, fmt='FREE', needs='T1369', exp=stop(BL), J=CHJ, assumed=BO + ', ' + PN, ways='rcJ'); case('423-remedy', C2, MF, fmt='FREE', needs='T1369', exp=ok('[0000000012  ]\n'), J=CHJ, assumed=PN, ways='rcJ')
+    case('423-binary', C1, MF, fmt='FREE', needs='T1369', exp=stop(BL), J=CHJ, assumed=BO + ', ' + PN, ways='rcJ'); case('423-remedy', C2, MF, fmt='FREE', needs='T1369', exp=ok('[0000000012  ]\n'), J=CHJ, assumed=BO + ', ' + PN, ways='rcJ')
 # ---- 424 T1369: move.md: a level 66 of several items is a group; GnuCOBOL takes it as alphanumeric
     L66 = guide('move.md', '66 a renames b thru c.')
     for o, n in ((MF, 'MF'), (IBM, 'IBM'), ('--dialect ISO:1985', 'ISO')): case('424-' + n, L66, o, fmt='FREE', needs='T1369', exp=ok('[123  ]\n[00123]\n'), ways='rcJ')
     case('424-GC', L66, GC, fmt='FREE', needs='T1369', exp=ok('[00123]\n[00123]\n'), ways='rcJB')
 # ---- 425 T1369 x T1150: CHAIN finds the program by the letters which are written, on UNIX
 case('425', F(P('M', '01 A PIC X(3) VALUE "abc".\n', '    CHAIN "next-one" USING A.\n') + P('next-one', '', '    DISPLAY "[" P "]"\n    GOBACK.\n', link='01 P PIC X(5).\n', using=' USING P')), MU, needs='T1150 T1369', files=UX, exp=ok('[abc  ]\n'), J=CHJ, ways='rcJ')
+
+# ==== part 2: T1316 (and T1277: 407 above): text which EXEC SQL INCLUDE copies in ====
+INC = lambda n: f'    EXEC SQL INCLUDE {n} END-EXEC.\n'
+SQ = ' --preprocess --sql oracle'
+# ---- 430 T1316 x T1178: one member with a mistake for two programs of a source: told once, and `copy` names the statement which brought it first, COPY or INCLUDE
+def c430(first): return F(P('M', first + '\n', '    MOVE "ab" TO N\n    CALL "S"\n    STOP RUN.\n') + P('S', 'EXEC SQL INCLUDE ENTRYN END-EXEC.\n', '    MOVE "cd" TO N\n    DISPLAY N\n    GOBACK.\n'))
+for n, first in (('include', 'EXEC SQL INCLUDE ENTRYN END-EXEC.'), ('copy', 'COPY ENTRYN.')):
+    case('430-' + n, c430(first), MF + SQ, needs='T1316', files={'ENTRYN.cpy': F('01 N PIC X(4) VALU "A".')}, exp=bad(['ENTRYN.cpy:1:27: not understood: "A"', 'the length of N is not known: part of this entry was not understood', 'N, as it does not have storage of its own, nor is it a parameter']), k=dict(told('ENTRYN.cpy:1:27: problem: not understood: "A"'), code=1, once='problem: not understood'), K=dict(bad('not understood: "A"'), by=['compile', 'java', 'run'], copied=[line(c430(first), first)]), ways='rcJkK')
+# ---- 431 T1316 x T1268: the graph of format 29: a statement of a member which is copied in twice: each has `form` and the line of its own INCLUDE; the member is changed, and --base is the whole graph
+S431 = F(P('M', '01 A PIC X(4) VALUE "ab".\n01 N PIC X(4).\n01 B PIC X(4).\n01 L PIC 9(4).\n', '    COPY TWOS.\n' + INC('TWOS') + INC('TWOS') + '    GOBACK.\n'))
+L431 = [[line(S431, 'COPY TWOS')], [line(S431, 'INCLUDE TWOS')], [line(S431, 'INCLUDE TWOS', 2)]]
+TWOS = F('    MOVE A TO N B 5 B.\n    SET L TO LENGTH OF A.')
+case('431', S431, MF + ' --preprocess', needs='T1268 T1316', files={'TWOS.cpy': TWOS}, after={'../TWOS.cpy': F('    MOVE A TO N B.\n    SET L TO LENGTH OF A.')}, ways='GI', I=dict(told('SAME AS WHOLE'), calls=[]), G=graph(unknown={'MOVE A': ['form']}, uses={'SET L TO': ['length:A', 'write:L']}, copies={'MOVE A': L431, 'SET L TO': L431}))
+# ---- 432 T1316 x T1277: the VARCHAR with JUSTIFIED is in one member, the SELECT in another which is copied in twice
+S432 = F(P('M', 'EXEC SQL INCLUDE SQLCA END-EXEC.\nEXEC SQL INCLUDE TEXT49 END-EXEC.\n', '    MOVE ALL "Z" TO A-TXT\n    DISPLAY "M".\n' + INC('GETIT') + '    MOVE ALL "Y" TO A-TXT.\n' + INC('GETIT') + '    GOBACK.\n'))
+G432 = F('    EXEC SQL SELECT ENAME INTO :A FROM EMP END-EXEC.\n    DISPLAY "[" A-TXT "]".')
+T432 = t407('A') + t407('A').replace('format = 1\n', '')
+F432 = {'TEXT49.cpy': V49, 'GETIT.cpy': G432}
+case('432-12.1', S432, MF + O49 + '12.1', needs='T1277 T1316', files=F432, toml=T432, exp=ok('M\n[AB   ]\n[AB   ]\n'), K=ok(), ways='rcJK')
+case('432-11.2', S432, MF + O49 + '11.2', needs='T1277 T1316', files=F432, toml=T432, exp=bad('GETIT.cpy:1:'), K=dict(bad(PCB), by=['compile', 'java', 'run'], copied=[line(S432, 'INCLUDE GETIT')]), ways='rcJK')
+# ---- 433 T1316 x T1150: CALLs in a member which is copied in three times: the names count as they are written there
+CALLS = {'CALLS.cpy': F('    CALL "sub".\n    CALL "SUB" ON EXCEPTION DISPLAY "none" END-CALL.')}
+def c433(h=''): return F(h + P('M', '', '    COPY CALLS.\n' + INC('CALLS') + INC('CALLS') + '    STOP RUN.\n') + KEEPS)
+case('433', c433(), MU + SQ, needs='T1150 T1316', files={**UX, **CALLS}, exp=ok('sub 1\nnone\nsub 2\nnone\nsub 3\nnone\n'), notes='SUB? SUB? SUB? C+', ways='rcJ')
+case('433-graph', c433('$SET CASE\n'), needs='T1150 T1316', files=CALLS, ways='G', G=graph('M//#1 > SUB', 'M//#4 > SUB', 'M//#7 > SUB', copies={'CALL "SUB"': [[line(c433('$SET CASE\n'), 'COPY CALLS')], [line(c433('$SET CASE\n'), 'INCLUDE CALLS')], [line(c433('$SET CASE\n'), 'INCLUDE CALLS', 2)]]}))
+# ---- 434 T1316 x T1156: a SET which keeps its sender is copied in twice: each keeps its own
+ADV = {'ADV.cpy': F('    SET JX IX TO TI(JX).\n    SET N TO IX.\n    DISPLAY N.')}
+S434 = F(P('M', '01 T.\n   05 E PIC X OCCURS 9 INDEXED BY IX.\n01 TT.\n   05 TI USAGE INDEX OCCURS 3 INDEXED BY JX.\n01 N PIC 9.\n', '    SET JX TO 2\n    SET TI(1) TO JX\n    SET JX TO 3\n    SET TI(2) TO JX\n    SET JX TO 1.\n' + INC('ADV') + INC('ADV') + '    GOBACK.\n'))
+for o, n in ((MF, 'MF'), (IBM, 'IBM')): case('434-' + n, S434, o + SQ, needs='T1316', files=ADV, exp=ok('2\n3\n'), assumed=BO if n == 'MF' else '', notes=f'{HELD} {HELD} N- N+ N- N+', ways='rcJ')
+# ---- 435 T1316 x T1276 T1318: a WRITE FROM the longer item is copied in by COPY and by INCLUDE
+S435 = F(P('M', LONG, '    OPEN OUTPUT F.\n    COPY PUTIT.\n' + INC('PUTIT') + '    CLOSE F.\n    DISPLAY "END".\n    GOBACK.\n', env='    SELECT F ASSIGN TO "o.dat ".\n', fs='FD F.\n01 R PIC X(6).\n'))
+for o, n, tail in ((MF, 'MF', '  '), (IBM, 'IBM', '\0\0')): case('435-' + n, S435, o + SQ, needs='T1316', files={'PUTIT.cpy': F('    WRITE R FROM LONGER.')}, exp=ok('END\n', files={'o.dat': ('AB12' + tail) * 2}, absent=['o.dat ']), ways='rcJ')
+# ---- 436 T1316, the guide: other-results.md, CHOICES with its three files
+if 'T1316' in HAS:
+    BK = {n + '.cpy': guide('other-results.md', t) for n, t in (('LINE1', 'DISPLAY "-----".'), ('ISA', '               WHEN "A"\n'), ('LAST1', 'CALL "NOWHERE".'))}
+    case('436', guide('other-results.md', 'PROGRAM-ID. CHOICES.'), MF + SQ, needs='T1316', files=BK, exp=stop('there is no program "NOWHERE"', out=guide('other-results.md', '-----\n-----\nW IS A')), assumed=PN, notes='NOWHERE?', ways='rcJ')

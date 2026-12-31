@@ -1,0 +1,39 @@
+# the rule as a model (model.py): GO TO. gets a target of its own which ends the run with 3; run and Java by today's binary; compiled not run by the model: it has the blocks of run
+a	run	as the row	A STOPS	3	wanted A STOPS	
+a	java	as the row	A STOPS	3	wanted A STOPS	
+b	run	as the row	A STOPS	3	wanted A STOPS	
+b	java	as the row	A STOPS	3	wanted A STOPS	
+c	run	as the row	A STOPS	3	wanted A STOPS	
+c	java	as the row	A STOPS	3	wanted A STOPS	
+d	run	as the row	A STOPS	3	wanted A STOPS	
+d	java	as the row	A STOPS	3	wanted A STOPS	
+e	run	as the row	A STOPS	3	wanted A STOPS	
+e	java	as the row	A STOPS	3	wanted A STOPS	
+s	run	as the row	A3 STOPS	3	wanted A3 STOPS	
+s	java	as the row	A3 STOPS	3	wanted A3 STOPS	
+never	run	as the row	A	0	wanted A	
+never	java	as the row	A	0	wanted A	
+notalt	run	as the row	A B	0	wanted A B	
+notalt	java	as the row	A B	0	wanted A B	
+altered	run	as the row	C	0	wanted C	
+altered	java	as the row	C	0	wanted C	
+inif	run	as the row	A STOPS	3	wanted A STOPS	
+inif	java	as the row	A STOPS	3	wanted A STOPS	
+inev	run	as the row	A STOPS	3	wanted A STOPS	
+inev	java	as the row	A STOPS	3	wanted A STOPS	
+seg	run	as the row	B3 STOPS	3	wanted B3 STOPS	
+seg	java	as the row	B3 STOPS	3	wanted B3 STOPS	
+seg0	run	as the row	B3 B3 END	0	wanted B3 B3 END	
+seg0	java	as the row	B3 B3 END	0	wanted B3 B3 END	
+alt2	run	as the row	A C B	0	wanted A C B	
+alt2	java	as the row	A C B	0	wanted A C B	
+decl	run	DIFFERS		1	wanted A STOPS	files.assigned-name, run.files.length-of-record, run.files.rest-of-area, run.files.status and run.files.record-contains
+
+decl java not translated F: there are no rules for run.files.assigned-name, run.files.length-of-record, run.files.rest-of-area, run.files.status and run.files.record-contains
+
+differ: 2
+remedy r1: A B 
+remedy r2: A B 
+decl: no row: RM refuses every file, so no declarative of RM can run
+CTL-349 to 352: as today.log
+FML-149, 150: not by the model: a check of the edge; the text for a paragraph behind STOP RUN with RM is that of fall.cob: 'paragraph P2 is never executed [FLW001]'

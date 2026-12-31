@@ -13,9 +13,9 @@ branch: t1135-2
 sprint: 306
 depends: [T1009, T1017]
 claims: []
-commits: [a2a67ebdd3, b3d01b43e]
+commits: [730acdc3a5]
 progress: 95
-updated: 2027-01-01 00:31
+updated: 2027-01-01 01:11
 kind: code
 phases: [study, design, code, unit]
 ---
@@ -25,7 +25,7 @@ phases: [study, design, code, unit]
 Java refuses every called program of Micro Focus with a LINKAGE record that gets an address (crates/cobaltite-java/src/lib.rs, 'each call of Micro Focus unlinks'), so the example HRLHLHEXAM04 does not run there. Run and compiled carry it out. Case table first; the rows on Java of design/cases/mf-library-memory.tsv (T1009) name the programs. Done: these programs run in Java as with run, or are refused with a reason; guide in three languages.
 
 Study note (second feasibility pass, 2026-12-31): S1 alone runs 12 of the 13 refused cases (`CALLS-077, 079, 195, 196, 240, 279, 293, 294, 295, 296`, `CALLS-1160-as-1122/-as-1124`); `calls-1160-as-1151` stays refused in Java by the unrelated omitted-parameter refusal (`calls.rs:3722`, `HRLHLHPDF60L`, general rule 1c; rows `CALLS-1047..1049`), keep `java no` with those words. `MDR-089` stops after S1; `LKP-001`/`MLM-003` need S2; `mlm-055` runs after S1. Details studies/T1135.md §3/§5/§6/§8.5.
-- 2026-12-31 21:40 → (open) java-engineer (design return round)
+- 2026-12-31 21:40 → 2027-01-01 01:11 java-engineer (design return round 2; with pool queue, without the stop at the usage limit about 00:35 to 00:52)
 
 ## Log
 
@@ -67,8 +67,11 @@ Study note (second feasibility pass, 2026-12-31): S1 alone runs 12 of the 13 ref
 - 2026-12-31 20:36 java-engineer: round-1 points and T1140 join coded (t1135-2 4799298a21: a2a67ebdd3 T1135 reworded trailer + merge of t1140-2 402d5aaa53); return cases green in pool except where listed; T1325 taken in (filter in pointers.rs forgetting); method with a redefining parameter refused; precheck running.
 - 2026-12-31 21:31 java-engineer: round 1 done at b3d01b43e; raw suites (selfcheck/T1135-logs/suites.log) 1424/0, three_ways 2287 programs 0 differ, precheck ok; design submitted 21:31. The code gate refuses until the design has passed: then `gate.py submit T1135 code java-engineer`. Main moved to delivery 307 (bea9978514): merge-tree shows conflicts in directive_cases.txt, names.rs, calls.tsv, mf-directives.tsv, zh compatibility README.
 - 2026-12-31 21:40 java-engineer: design returned 21:38; PM: T1135 is for called programs and entries, methods as main (T1328). Round 2 starts: merge main bea9978514 first.
+- 2027-01-01 00:52 java-engineer: resumed after the usage limit; main bea9978514 merged; method programs 38/38 same as with main's Java crate (selfcheck/T1135-logs/cmp.log); precheck found CALLS-1199 (row taken from batch308 3249868d48) and contained calls-1536 (RETURNING ADDRESS OF now runs, java yes); amended, precheck running.
+- 2027-01-01 01:11 java-engineer: precheck ok on 730acdc3a (CALLS-1199 from batch308; contained calls-1536 now java yes); design submitted 01:11. Code gate after the design pass. Main has delivery 308: merge-tree shows conflicts in directive_cases.txt, calls.tsv, mf-directives.tsv.
 
 ## Result
+- Round 2 (730acdc3a, t1135-2; goes with delivery 309): T1135 is for called programs and entries; methods as before (38 method programs: same translation, message, javac and run result as with main's Java crate, selfcheck/T1135-logs/cmp.log). T1325 filter out (it changed more than CALLS-1923 first/both): T1325 is still open. New rows CALLS-1937 (runs), 1938 (refused), CALLS-1934/1935.
 - Round 1 (b3d01b43e, t1135-2 = a2a67ebdd3 T1135 on main cfbcded96 + merge of t1140-2 402d5aaa53): points 1-6 and P14-P17 done; T1325 taken in (pointers.rs forgetting names only contained programs; CALLS-1923 first/both run). New refusal, not yet: a method with a parameter which redefines a record whose address is set (CALLS-1927-a, 1932). CALLS-1910-global-mf stays java no ("the address of V", as its IBM twin).
 - Affected (round 1): Java only. CALLS-1184, 1195, 1898 and the other T1140 MF forms run; a method with a redefining parameter and an address is refused before anything is written (on main javac refused the class). Messages of a record without an address name it in MOVE of two records and ACCEPT too.
 - Code (Loop 2): commit a0b8ef2b5 (branch t1135-2, one commit on main). S1 unlink in run()/enterAt; MF checked Cobol.Area subclass naming the record (names::AREA has checkAddress); S2 address_given for system area and take_back, give_returning branch for header RETURNING; refusal removed. Cases CALLS-1811..1824, LKP-205..207, MDR-643/644, MLM-180/181 written; further programs of CALLS-1812/1813/1823/1824 are in address_cases.txt. MLM-003 case renamed its program to M (Java harness starts M).

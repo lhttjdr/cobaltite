@@ -3,6 +3,7 @@ id: T1150
 title: Micro Focus CASE: the default by level and platform, with the guide
 short: MF CASE：按级别与平台的默认值
 state: doing
+batch: 309
 priority: high
 size: S
 estimate_h: 3
@@ -35,6 +36,8 @@ Slice 3 of studies/T0997.md: affected programs, tests and guide pages are listed
 - 2026-12-31 14:30 runtime-engineer: core rule in OptionsSettings::new and mf::case_is_default, unit tests files.rs case_by_platform/MDR-641 guard and options.rs case_is_default_on_unix (local rules green); options_dump hashes regenerated (33 rows changed); docs en/zh/ja: program-names new sections, directives, json, input README, copybooks, status, rule-files, semantic-rules, compatibility 173-174, oo-micro-focus, evidence README+micro-focus, inventory URR031, MF-run/MF.toml comments; tests written: directive_cases MDR-629..642, call_cases/name_letters_cases CALLS-1771..1784 and 251/1335/1337/1353/1354 updates, sql WHENEVER platform unix, semantics data flow, name_letters description, guide_program_names default examples+GRF-143/144; docs local-run 5+3+3 green; check compiling on pool i-0093dd7053ef96046; t1286 still uncommitted in its worktree (41 dirty files), not merged yet; progress 60%
 - 2026-12-31 21:15 runtime-engineer: rebased on main 526ab1dd0 (delivery 307 with T1223) as branch t1150-2 (4f2751ee39 + CHAIN rows 9fb63c4820; old t1150 kept; next not merged); includes T1286 code 1bb6a5627; CHAIN with CASE now takes the name as written (CALLS-1855 changes); precheck vs main running
 - 2026-12-31 22:10 runtime-engineer: joined tree t1150-2 is one commit fd83f2977 on main (branches t1150, t1150-2-steps kept); found by precheck+binaries and fixed: T1286 had dropped "=== " of calls-001; T1223 file-name cases and MDR-491 assumed NOCASE default; CALLS-1564 now calls sub by file name (no UCA082), CHAIN "SUB" ends the run; precheck test step fails on a selection across call_cases tables (tools defect); precheck --no-tests and workspace tests running
+- 2027-01-01 00:53 runtime-engineer: workspace run of fd83f2977 (4 red targets: DIALECT programs not behind column 7, guide examples of levels without storage rules, WHENEVER sql test in Java, CALLS-1429 unquoted name) corrected; rebased on batch308 e7adb9f6de as one commit 07dd626e59 (old: t1150-2-before308); precheck against batch308 and the red tests running
+- 2027-01-01 01:14 runtime-engineer: on batch308: precheck of 07dd626e5 ok; sql (interp, java), given_away, name_letters, file_names, directive_cases green; corrected $SET column in CALLS-1782 programs, the cobol.dir example (NOCASE without $SET) and the zh/ja program-names fences; amended, precheck and the two targets running
 ## Time
 - 2026-12-31 14:00 → (open) runtime-engineer
 - 2026-12-31 13:04 → 13:24 internal-designer (20 min)

@@ -80,45 +80,12 @@ MUF-452-08	EVALUATE X WHEN SHOW (Y) + SHOW (K) DISPLAY "A" END-EVALUATE	wanted: 
 MUF-452-09	EVALUATE ONE (X) + ONE (I) WHEN = 1 OR ONE (X) + 2 DISPLAY "A" WHEN > ONE (X) DISPLAY "B" END-EVALUATE	wanted: A	open: A	as wanted	today: not supported yet: the functions ONE and ONE in one statement; MOVE the result of the first to an item in a statement before, and use the item
 MUF-452-10	EVALUATE ONE (Y) + ONE (X) WHEN CHANGE (X) DISPLAY "A" END-EVALUATE	wanted: !the function CHANGE can change the operand X beside it	open: not supported yet: the function CHANGE can change the operand X beside it; MOVE its result to an item in a statement before, and use the item	refused as wanted	today: not supported yet: the functions ONE and ONE in one statement; MOVE the result of the first to an item in a statement before, and use the item
 MUF-452-11	EVALUATE TRUE WHEN ONE (X) + ONE (I) = X + 3 DISPLAY "A" END-EVALUATE	wanted: A	open: A	as wanted	today: not supported yet: the functions ONE and ONE in one statement; MOVE the result of the first to an item in a statement before, and use the item
-MUF-453-01	MOVE PUREF (X K) TO Z.     COMPUTE Z = PUREF (X) + CHANGE (K)	wanted: !the function CHANGE can change K, which PUREF keeps from a reference before with STICKY-LINKAGE"2"	open: not supported yet: the function CHANGE can change K, which PUREF keeps from a reference before with STICKY-LINKAGE"2"; MOVE its result to an item in a	refused as wanted	today: not supported yet: the functions PUREF and CHANGE in one statement; MOVE the result of the first to an item in a statement before, and use the item
-MUF-453-02	MOVE PUREF (X K) TO Z.     COMPUTE Z = PUREF (X) + CHANGE (Y)	wanted: 00023	open: 00023	as wanted	today: not supported yet: the functions PUREF and CHANGE in one statement; MOVE the result of the first to an item in a statement before, and use the item
-MUF-453-03	MOVE PUREF (X K) TO Z.     COMPUTE Z = PUREF (X) + K	wanted: 00020	open: 00020	as wanted	today: not supported yet: the function PUREF can change the operand K beside it; MOVE its result to an item in a statement before, and use the item
-MUF-453-04	MOVE PUREF (X K) TO Z.     COMPUTE K = PUREF (X)	wanted: 00016	open: 00016	as wanted	today: 00016
-MUF-453-05	MOVE PUREF (X K) TO Z.     COMPUTE Z = PUREF (X) + PUREF (Y)	wanted: 00050	open: 00050	as wanted	today: not supported yet: the functions PUREF and PUREF in one statement; MOVE the result of the first to an item in a statement before, and use the item
-MUF-453-06	MOVE PUREF (X K) TO Z.     COMPUTE Z = PUREF (X K) + PUREF (Y K2)	wanted: 00096	open: 00096	as wanted	today: not supported yet: the functions PUREF and PUREF in one statement; MOVE the result of the first to an item in a statement before, and use the item
-MUF-453-07	MOVE PUREF (X K) TO Z.     COMPUTE Z = PUREF (X) + PUREF (Y K2)	wanted: !the function PUREF gives the parameter Q of PUREF, which PUREF beside it keeps from a reference before with STICKY-LINKAGE"2"	open: 00096	the open tree has not this rule: the model and the page	today: not supported yet: the functions PUREF and PUREF in one statement; MOVE the result of the first to an item in a statement before, and use the item
-MUF-453-08	MOVE PUREF (X K) TO Z.     COMPUTE Z = PUREF (Y K2) + PUREF (X)	wanted: !the function PUREF gives the parameter Q of PUREF, which PUREF beside it keeps from a reference before with STICKY-LINKAGE"2"	open: 00142	the open tree has not this rule: the model and the page	today: not supported yet: the functions PUREF and PUREF in one statement; MOVE the result of the first to an item in a statement before, and use the item
-MUF-453-09	MOVE PUREF (X K) TO Z.     COMPUTE Z = PUREF (X) + PUREF (Y 7)	wanted: !the function PUREF gives the parameter Q of PUREF, which PUREF beside it keeps from a reference before with STICKY-LINKAGE"2"	open: 00053	the open tree has not this rule: the model and the page	today: not supported yet: the functions PUREF and PUREF in one statement; MOVE the result of the first to an item in a statement before, and use the item
-MUF-453-10	MOVE PUREF (X K) TO Z.     MOVE PUREF (X) TO Z. COMPUTE Z = Z + PUREF (Y K2)	wanted: 00096	open: 00096	as wanted	today: 00096
-MUF-453-11	MOVE PUREF (X K) TO Z.     COMPUTE Z = PUREF (X) + ONE (Y)	wanted: 00047	open: 00047	as wanted	today: not supported yet: the functions PUREF and ONE in one statement; MOVE the result of the first to an item in a statement before, and use the item
-MUF-453-12	MOVE PUREF (X K) TO Z.     IF PUREF (X) = 1 OR PUREF (Y K2) DISPLAY "YES" ELSE DISPLAY "NO" END-IF	wanted: !the function PUREF gives the parameter Q of PUREF, which PUREF beside it keeps from a reference before with STICKY-LINKAGE"2"	open: NO	the open tree has not this rule: the model and the page	today: NO
-MUF-453-13	MOVE PUREF (X K) TO Z.     IF PUREF (X) = 1 OR PUREF (Y K2) = 80 DISPLAY "YES" ELSE DISPLAY "NO" END-IF	wanted: YES	open: YES	as wanted	today: YES
-MUF-453-14	MOVE PUREF (X K) TO Z.     IF PUREF (X) + CHANGE (Y) = 1 OR 3 DISPLAY "YES" ELSE DISPLAY "NO" END-IF	wanted: NO	open: NO	as wanted	today: not supported yet: the functions PUREF and CHANGE in one statement; MOVE the result of the first to an item in a statement before, and use the item
-MUF-453-15	MOVE PUREF (X K) TO Z.     IF PUREF (X) + CHANGE (K) = 1 DISPLAY "YES" ELSE DISPLAY "NO" END-IF	wanted: !the function CHANGE can change K, which PUREF keeps from a reference before with STICKY-LINKAGE"2"	open: not supported yet: the function CHANGE can change K, which PUREF keeps from a reference before with STICKY-LINKAGE"2"; MOVE its result to an item in a	refused as wanted	today: not supported yet: the functions PUREF and CHANGE in one statement; MOVE the result of the first to an item in a statement before, and use the item
-MUF-453-16	MOVE PUREF (X K) TO Z.     EVALUATE PUREF (X) WHEN PUREF (Y K2) DISPLAY "A" WHEN 16 DISPLAY "B" WHEN 62 DISPLAY "C" END-EVALUATE	wanted: !the function PUREF gives the parameter Q of PUREF, which PUREF beside it keeps from a reference before with STICKY-LINKAGE"2"	open: B	the open tree has not this rule: the model and the page	today: B
-MUF-453-17	without the directive: COMPUTE Z = PUREF (X K) + PUREF (Y K2)	wanted: 00096	open: 00096	as wanted	today: not supported yet: the functions PUREF and PUREF in one statement; MOVE the result of the first to an item in a statement before, and use the item
-MUF-454-01	MOVE PUREF (X K) TO Z.     COMPUTE Z = VIA (X) + CHANGE (K)	wanted: !the function CHANGE can change K, which VIA keeps from a reference before with STICKY-LINKAGE"2"	open: 00111	the open tree has not this rule: the model and the page	today: not supported yet: the functions VIA and CHANGE in one statement; MOVE the result of the first to an item in a statement before, and use the item
-MUF-454-02	MOVE PUREF (X K) TO Z.     COMPUTE Z = VIA (X) + PUREF (Y K2)	wanted: !the function PUREF gives the parameter Q of PUREF, which VIA beside it keeps from a reference before with STICKY-LINKAGE"2"	open: 00184	the open tree has not this rule: the model and the page	today: not supported yet: the functions VIA and PUREF in one statement; MOVE the result of the first to an item in a statement before, and use the item
-MUF-454-03	MOVE PUREF (X K) TO Z.     COMPUTE Z = GIVER (X) + PUREF (Y)	wanted: !the function GIVER gives the parameter Q of PUREF, which PUREF beside it keeps from a reference before with STICKY-LINKAGE"2"	open: 00330	the open tree has not this rule: the model and the page	today: not supported yet: the functions GIVER and PUREF in one statement; MOVE the result of the first to an item in a statement before, and use the item
-MUF-454-04	MOVE BUMP (X K) TO Z.     COMPUTE Z = K + VIAB (X)	wanted: !the function VIAB can change the operand K beside it	open: 00106	the open tree has not this rule: the model and the page	today: 00106
-MUF-454-05	MOVE PUREF (X K) TO Z.     COMPUTE Z = VIA (X) + PUREF (Y)	wanted: 00138	open: 00138	as wanted	today: not supported yet: the functions VIA and PUREF in one statement; MOVE the result of the first to an item in a statement before, and use the item
-MUF-454-06	MOVE PUREF (X K) TO Z.     COMPUTE Z = VIA (X) + CHANGE (Y)	wanted: 00111	open: 00111	as wanted	today: not supported yet: the functions VIA and CHANGE in one statement; MOVE the result of the first to an item in a statement before, and use the item
-MUF-454-07	MOVE BUMP (X K) TO Z.     COMPUTE Z = Y + VIAB (X)	wanted: 00130	open: 00130	as wanted	today: 00130
-MUF-454-08	MOVE PUREF (X K) TO Z.     COMPUTE Z = GIVER (X) + PUREF (Y K)	wanted: 00234	open: 00234	as wanted	today: not supported yet: the functions GIVER and PUREF in one statement; MOVE the result of the first to an item in a statement before, and use the item
-MUF-454-09	MOVE PUREF (X K) TO Z.     COMPUTE Z = CALLER (X) + PUREF (Y)	wanted: !the function CALLER gives the parameter Q of PUREF, which PUREF beside it keeps from a reference before with STICKY-LINKAGE"2"	open: 00131	the open tree has not this rule: the model and the page	today: not supported yet: the functions CALLER and PUREF in one statement; MOVE the result of the first to an item in a statement before, and use the item
-MUF-454-10	MOVE PUREF (X K) TO Z.     COMPUTE Z = CALLER (X) + PUREF (Y)	wanted: 00035	open: 00035	as wanted	today: not supported yet: the functions CALLER and PUREF in one statement; MOVE the result of the first to an item in a statement before, and use the item
-MUF-454-11	MOVE PUREF (X K) TO Z.     COMPUTE Z = CALLER (X) + PUREF (Y K2)	wanted: 00081	open: 00081	as wanted	today: not supported yet: the functions CALLER and PUREF in one statement; MOVE the result of the first to an item in a statement before, and use the item
 MUF-656-01	COMPUTE Z = T (J) + ADDUP (X Y)	wanted: !the function ADDUP beside T (J), whose subscript is not checked with NOBOUNDOPT; give BOUND	open: 00044	the open tree has not this rule: the model and the page	today: not supported yet: the function ADDUP beside T (J), whose subscript is not checked with NOBOUNDOPT; give BOUND
 MUF-656-02	MOVE ONE (X) TO T (J)	wanted: !the function ONE beside T (J), whose subscript is not checked with NOBOUNDOPT; give BOUND	open: 00010013000300040005	the open tree has not this rule: the model and the page	today: not supported yet: the function ONE beside T (J), whose subscript is not checked with NOBOUNDOPT; give BOUND
 MUF-656-03	COMPUTE Z = ONE (T (J)) + ONE (X)	wanted: !the function ONE 	open: not supported yet: the function ONE beside T (J), whose subscript is not checked with NOBOUNDOPT; give BOUND	refused as wanted	today: not supported yet: the functions ONE and ONE in one statement; MOVE the result of the first to an item in a statement before, and use the item
 MUF-656-04	COMPUTE Z = T (2) + ADDUP (X Y)	wanted: 00044	open: 00044	as wanted	today: 00044
 MUF-656-05	IF T (J) = 1 OR ADDUP (X Y) DISPLAY "YES" ELSE DISPLAY "NO" END-IF	wanted: NO	open: NO	as wanted	today: NO
 MUF-656-06	COMPUTE Z = T (J) + ADDUP (X Y)	wanted: 00044	open: 00044	as wanted	today: 00044
-MUF-453-18	MOVE PUREF (X K) TO Z.     MOVE CHANGE (K) TO K2. COMPUTE Z = PUREF (X) + K2	wanted: 00022	open: 00022	as wanted	today: 00022
-MUF-453-19	MOVE PUREF (X K) TO Z.     MOVE PUREF (Y K2) TO J. COMPUTE Z = PUREF (X) + J	wanted: 00142	open: 00142	as wanted	today: 00142
-MUF-454-12	MOVE BUMP (X K) TO Z.     COMPUTE Z = K + CALLER (X)	wanted: !the function CALLER can change the operand K beside it	open: 00007	the open tree has not this rule: the model and the page	today: 00007
-MUF-454-13	MOVE BUMP (X K) TO Z.     COMPUTE Z = Y + CALLER (X)	wanted: 00031	open: 00031	as wanted	today: 00031
-MUF-454-14	MOVE BUMP (X K) TO Z.     MOVE CALLER (X) TO Z. COMPUTE Z = K + Z	wanted: 00007	open: 00007	as wanted	today: 00007
 MUF-448-08	SET ADDRESS OF LC TO ADDRESS OF X. COMPUTE Z = LC + ONE (X)	wanted: 00025	open: 00025	as wanted	today: not supported yet: the function ONE can change the operand LC beside it; MOVE its result to an item in a statement before, and use the item
 MUF-448-09	SET ADDRESS OF LC TO ADDRESS OF X. COMPUTE Z = LC + CHANGE (X)	wanted: !the function CHANGE can change the operand LC beside it	open: not supported yet: the function CHANGE can change the operand LC beside it; MOVE its result to an item in a statement before, and use the item	refused as wanted	today: not supported yet: the function CHANGE can change the operand LC beside it; MOVE its result to an item in a statement before, and use the item
 MUF-448-10	COMPUTE LA LB = LB + ONE (LA + 0) (T1 T2)	wanted: 0043 0043	not run in this form: the pool was full; the same statement with LA in the place of LA + 0 and two storages is zlink_two of the check of the study: 0126 0126 from 54 and 72, run and compiled
@@ -130,15 +97,6 @@ MUF-279-01	ADD FC (X) TO X	wanted: !the function FC can change the receiver X, w
 MUF-279-02	MOVE FC (I) TO T (I)	wanted: !the function FC can change I, which tells where the receiver T (I) is	open: not supported yet: the function FC can change I, which tells where the receiver T (I) is; MOVE its result to an item in a statement before, and use th	refused as wanted	today: not supported yet: the function FC can change I, which tells where the receiver T (I) is; MOVE its result to an item in a statement before, and use th
 MUF-277-02	COMPUTE Z = ONE (ONE (1))	wanted: !the function ONE in an argument of ONE	open: not supported yet: the function ONE in an argument of ONE; MOVE its result to an item in a statement before, and use the item	refused as wanted	today: not supported yet: the function ONE in an argument of ONE; MOVE its result to an item in a statement before, and use the item
 MUF-283-01	ADD ONE (X) TO X ON SIZE ERROR CONTINUE END-ADD	wanted: !the function ONE in a statement with ON SIZE ERROR	open: not supported yet: the function ONE in a statement with ON SIZE ERROR; MOVE its result to an item in a statement before, and use the item	refused as wanted	today: not supported yet: the function ONE in a statement with ON SIZE ERROR; MOVE its result to an item in a statement before, and use the item
-MUF-453-20	COMPUTE Z = PUREF (X K) + PUREF (Y K2); then PUREF (X)	wanted: !the functions PUREF and PUREF in one statement	open: 00096/00062	the open tree has not this rule: the model and the page	today: not supported yet: the functions PUREF and PUREF in one statement; MOVE the result of the first to an item in a statement before, and use the item
-MUF-453-21	COMPUTE Z = PUREF (X K) + PUREF (Y K); then PUREF (X)	wanted: 00050/00016	open: 00050/00016	as wanted	today: not supported yet: the functions PUREF and PUREF in one statement; MOVE the result of the first to an item in a statement before, and use the item
-MUF-453-22	COMPUTE Z = X + PUREF (X K2); then PUREF (X)	wanted: 00074/00062	open: 00074/00062	as wanted	today: not supported yet: the function PUREF can change the operand X beside it; MOVE its result to an item in a statement before, and use the item
-MUF-453-23	EVALUATE 16 WHEN 16 DISPLAY "A" WHEN PUREF (Y K2) DISPLAY "B" END-EVALUATE; then PUREF (X)	wanted: !the function PUREF in EVALUATE	open: A/00016/00016	the open tree has not this rule: the model and the page	today: A/00016/00016
-MUF-453-24	EVALUATE X ALSO 80 WHEN 1 ALSO PUREF (Y K2) DISPLAY "A" WHEN OTHER DISPLAY "B" END-EVALUATE; then PUREF (X)	wanted: !the function PUREF in EVALUATE	open: B/00016/00016	the open tree has not this rule: the model and the page	today: B/00016/00016
-MUF-453-25	EVALUATE PUREF (X K) WHEN 1 DISPLAY "A" WHEN 16 DISPLAY "B" END-EVALUATE; then PUREF (X)	wanted: B/00016/00016	open: B/00016/00016	as wanted	today: B/00016/00016
-MUF-453-26	EVALUATE PUREF (X K) WHEN 1 DISPLAY "A" WHEN PUREF (Y K2) DISPLAY "B" WHEN 16 DISPLAY "C" END-EVALUATE; then PUREF (X)	wanted: !the functions PUREF and PUREF in one statement	open: C/00016/00062	the open tree has not this rule: the model and the page	today: C/00016/00062
-MUF-453-27	IF PUREF (X K) = 1 OR PUREF (Y K2) = 80 DISPLAY "YES" END-IF; then PUREF (X)	wanted: YES/00016/00062	open: YES/00016/00062	as wanted	today: YES/00016/00062
-MUF-454-15	MOVE PUREF (X K) TO Z.     COMPUTE Z = GIVER (X) + GIVER (Y). DISPLAY Z. MOVE PUREF (X) TO Z	wanted: 00400/00112	open: 00400/00112	as wanted	today: not supported yet: the functions GIVER and GIVER in one statement; MOVE the result of the first to an item in a statement before, and use the item
 X-again-01	EVALUATE ONE (L + 0) ... WHEN AGAIN (X), M entered again	wanted: !the function AGAIN in EVALUATE	open: not supported yet: the function AGAIN in EVALUATE; MOVE its result to an item in a statement before, and use the item	refused as wanted	today: not supported yet: the function AGAIN in EVALUATE; MOVE its result to an item in a statement before, and use the item
 93 forms which are to run, 47 which are to be refused, 22 of these refused by the open tree too; 0 wrong
 
@@ -224,45 +182,12 @@ MUF-452-08	as the row	two	EVALUATE X WHEN SHOW (Y) + SHOW (K) DISPLAY "A" END-EV
 MUF-452-09	as the row	runs	EVALUATE ONE (X) + ONE (I) WHEN = 1 OR ONE (X) + 2 DISPLAY "A" WHEN > ONE (X) DISPLAY "B" END-EVALUATE	wanted: A
 MUF-452-10	as the row	operand	EVALUATE ONE (Y) + ONE (X) WHEN CHANGE (X) DISPLAY "A" END-EVALUATE	wanted: !the function CHANGE can change the operand X beside it
 MUF-452-11	as the row	runs	EVALUATE TRUE WHEN ONE (X) + ONE (I) = X + 3 DISPLAY "A" END-EVALUATE	wanted: A
-MUF-453-01	as the row	kept	MOVE PUREF (X K) TO Z.     COMPUTE Z = PUREF (X) + CHANGE (K)	wanted: !the function CHANGE can change K, which PUREF keeps from a reference before with STICKY-LINKAGE"2"
-MUF-453-02	as the row	runs	MOVE PUREF (X K) TO Z.     COMPUTE Z = PUREF (X) + CHANGE (Y)	wanted: 00023
-MUF-453-03	as the row	runs	MOVE PUREF (X K) TO Z.     COMPUTE Z = PUREF (X) + K	wanted: 00020
-MUF-453-04	as the row	runs	MOVE PUREF (X K) TO Z.     COMPUTE K = PUREF (X)	wanted: 00016
-MUF-453-05	as the row	runs	MOVE PUREF (X K) TO Z.     COMPUTE Z = PUREF (X) + PUREF (Y)	wanted: 00050
-MUF-453-06	as the row	runs	MOVE PUREF (X K) TO Z.     COMPUTE Z = PUREF (X K) + PUREF (Y K2)	wanted: 00096
-MUF-453-07	as the row	link	MOVE PUREF (X K) TO Z.     COMPUTE Z = PUREF (X) + PUREF (Y K2)	wanted: !the function PUREF gives the parameter Q of PUREF, which PUREF beside it keeps from a reference before with S
-MUF-453-08	as the row	link	MOVE PUREF (X K) TO Z.     COMPUTE Z = PUREF (Y K2) + PUREF (X)	wanted: !the function PUREF gives the parameter Q of PUREF, which PUREF beside it keeps from a reference before with S
-MUF-453-09	as the row	link	MOVE PUREF (X K) TO Z.     COMPUTE Z = PUREF (X) + PUREF (Y 7)	wanted: !the function PUREF gives the parameter Q of PUREF, which PUREF beside it keeps from a reference before with S
-MUF-453-10	as the row	runs	MOVE PUREF (X K) TO Z.     MOVE PUREF (X) TO Z. COMPUTE Z = Z + PUREF (Y K2)	wanted: 00096
-MUF-453-11	as the row	runs	MOVE PUREF (X K) TO Z.     COMPUTE Z = PUREF (X) + ONE (Y)	wanted: 00047
-MUF-453-12	as the row	link	MOVE PUREF (X K) TO Z.     IF PUREF (X) = 1 OR PUREF (Y K2) DISPLAY "YES" ELSE DISPLAY "NO" END-IF	wanted: !the function PUREF gives the parameter Q of PUREF, which PUREF beside it keeps from a reference before with S
-MUF-453-13	as the row	runs	MOVE PUREF (X K) TO Z.     IF PUREF (X) = 1 OR PUREF (Y K2) = 80 DISPLAY "YES" ELSE DISPLAY "NO" END-IF	wanted: YES
-MUF-453-14	as the row	runs	MOVE PUREF (X K) TO Z.     IF PUREF (X) + CHANGE (Y) = 1 OR 3 DISPLAY "YES" ELSE DISPLAY "NO" END-IF	wanted: NO
-MUF-453-15	as the row	kept	MOVE PUREF (X K) TO Z.     IF PUREF (X) + CHANGE (K) = 1 DISPLAY "YES" ELSE DISPLAY "NO" END-IF	wanted: !the function CHANGE can change K, which PUREF keeps from a reference before with STICKY-LINKAGE"2"
-MUF-453-16	as the row	link	MOVE PUREF (X K) TO Z.     EVALUATE PUREF (X) WHEN PUREF (Y K2) DISPLAY "A" WHEN 16 DISPLAY "B" WHEN 62 DISPLAY "C" END-EVALUATE	wanted: !the function PUREF gives the parameter Q of PUREF, which PUREF beside it keeps from a reference before with S
-MUF-453-17	as the row	runs	without the directive: COMPUTE Z = PUREF (X K) + PUREF (Y K2)	wanted: 00096
-MUF-454-01	as the row	kept	MOVE PUREF (X K) TO Z.     COMPUTE Z = VIA (X) + CHANGE (K)	wanted: !the function CHANGE can change K, which VIA keeps from a reference before with STICKY-LINKAGE"2"
-MUF-454-02	as the row	link	MOVE PUREF (X K) TO Z.     COMPUTE Z = VIA (X) + PUREF (Y K2)	wanted: !the function PUREF gives the parameter Q of PUREF, which VIA beside it keeps from a reference before with STI
-MUF-454-03	as the row	link	MOVE PUREF (X K) TO Z.     COMPUTE Z = GIVER (X) + PUREF (Y)	wanted: !the function GIVER gives the parameter Q of PUREF, which PUREF beside it keeps from a reference before with S
-MUF-454-04	as the row	operand	MOVE BUMP (X K) TO Z.     COMPUTE Z = K + VIAB (X)	wanted: !the function VIAB can change the operand K beside it
-MUF-454-05	as the row	runs	MOVE PUREF (X K) TO Z.     COMPUTE Z = VIA (X) + PUREF (Y)	wanted: 00138
-MUF-454-06	as the row	runs	MOVE PUREF (X K) TO Z.     COMPUTE Z = VIA (X) + CHANGE (Y)	wanted: 00111
-MUF-454-07	as the row	runs	MOVE BUMP (X K) TO Z.     COMPUTE Z = Y + VIAB (X)	wanted: 00130
-MUF-454-08	as the row	runs	MOVE PUREF (X K) TO Z.     COMPUTE Z = GIVER (X) + PUREF (Y K)	wanted: 00234
-MUF-454-09	not by the model: a called program
-MUF-454-10	not by the model: a called program
-MUF-454-11	not by the model: a called program
 MUF-656-01	not by the model: unchecked subscripts
 MUF-656-02	not by the model: unchecked subscripts
 MUF-656-03	not by the model: unchecked subscripts
 MUF-656-04	not by the model: unchecked subscripts
 MUF-656-05	not by the model: unchecked subscripts
 MUF-656-06	not by the model: unchecked subscripts
-MUF-453-18	as the row	runs	MOVE PUREF (X K) TO Z.     MOVE CHANGE (K) TO K2. COMPUTE Z = PUREF (X) + K2	wanted: 00022
-MUF-453-19	as the row	runs	MOVE PUREF (X K) TO Z.     MOVE PUREF (Y K2) TO J. COMPUTE Z = PUREF (X) + J	wanted: 00142
-MUF-454-12	not by the model: a called program
-MUF-454-13	not by the model: a called program
-MUF-454-14	not by the model: a called program
 MUF-448-08	not by the model: an address, one storage by CALL
 MUF-448-09	not by the model: an address, one storage by CALL
 MUF-448-10	not by the model: an address, one storage by CALL
@@ -274,14 +199,81 @@ MUF-279-01	not by the model: a receiver
 MUF-279-02	not by the model: a receiver
 MUF-277-02	not by the model: an argument
 MUF-283-01	not by the model: its place
-MUF-453-20	as the row	two links	COMPUTE Z = PUREF (X K) + PUREF (Y K2); then PUREF (X)	wanted: !the functions PUREF and PUREF in one statement
-MUF-453-21	as the row	runs	COMPUTE Z = PUREF (X K) + PUREF (Y K); then PUREF (X)	wanted: 00050/00016
-MUF-453-22	as the row	runs	COMPUTE Z = X + PUREF (X K2); then PUREF (X)	wanted: 00074/00062
-MUF-453-23	not by the model: a stop at the run, not a refusal
-MUF-453-24	not by the model: a stop at the run, not a refusal
-MUF-453-25	as the row	runs	EVALUATE PUREF (X K) WHEN 1 DISPLAY "A" WHEN 16 DISPLAY "B" END-EVALUATE; then PUREF (X)	wanted: B/00016/00016
-MUF-453-26	as the row	two links	EVALUATE PUREF (X K) WHEN 1 DISPLAY "A" WHEN PUREF (Y K2) DISPLAY "B" WHEN 16 DISPLAY "C" END-EVALUATE; then PUREF (X)	wanted: !the functions PUREF and PUREF in one statement
-MUF-453-27	as the row	runs	IF PUREF (X K) = 1 OR PUREF (Y K2) = 80 DISPLAY "YES" END-IF; then PUREF (X)	wanted: YES/00016/00062
-MUF-454-15	as the row	runs	MOVE PUREF (X K) TO Z.     COMPUTE Z = GIVER (X) + GIVER (Y). DISPLAY Z. MOVE PUREF (X) TO Z	wanted: 00400/00112
 X-again-01	not by the model: no row
 94 statements of rows by the model, 0 other than the row
+
+== rows 453 and 454 of the second design: values on the base (today3.log); refusals and forms which stay by the model rule3.py
+owner-sab |  | 00143  
+owner-sba |  | 00144  
+owner-ssum |  |  owner-ssum.cbl:53:5: not supported yet: the functions PUREF and BUMP in one statement; MOVE the result of the first to an item in a statement before, and use the item 
+owner-uab |  | 00143  
+owner-uba |  | 00144  
+owner-usum |  |  owner-usum.cbl:73:5: not supported yet: the functions PUREF and BUMP in one statement; MOVE the result of the first to an item in a statement before, and use the item 
+stays-01 | MOVE PUREF (X K) TO Z. COMPUTE Z = PUREF (X) | 00016 0004  
+stays-02 | MOVE PUREF (X K) TO Z. COMPUTE Z = PUREF (X) * 2 + 1 | 00033 0004  
+stays-03 | MOVE PUREF (X K) TO Z. COMPUTE K = PUREF (X) | 00016 0016  
+stays-04 | MOVE PUREF (X K) TO Z. MOVE PUREF (X) TO T (2) | 00016 0004  
+stays-05 | MOVE PUREF (X K) TO Z. MOVE PUREF (X) TO J Z | 00016 0004  
+stays-06 | MOVE PUREF (X K) TO Z. IF PUREF (X) = 1 OR 16 DISPLAY "YES" ELSE DISPLAY "NO" END-IF | YES/00016 0004  
+stays-07 | MOVE PUREF (X K) TO Z. IF PUREF (X) = 1 OR PUREF (Y K2) = 80 DISPLAY "YES" ELSE DISPLAY "NO" END-IF | YES/00016 0004  
+stays-08 | MOVE PUREF (X K) TO Z. IF PUREF (X) = 1 OR CHANGE (K) = 7 DISPLAY "YES" ELSE DISPLAY "NO" END-IF | YES/00016 0003  
+stays-09 | MOVE PUREF (X K) TO Z. IF PUREF (X) = 16 AND Y = 30 DISPLAY "YES" ELSE DISPLAY "NO" END-IF | YES/00016 0004  
+stays-10 | MOVE PUREF (X K) TO Z. EVALUATE PUREF (X) WHEN 1 DISPLAY "A" WHEN 16 DISPLAY "B" END-EVALUATE | B/00016 0004  
+stays-11 | MOVE PUREF (X K) TO Z. EVALUATE TRUE WHEN PUREF (X) = 1 DISPLAY "A" WHEN PUREF (Y) = 34 DISPLAY "B" END-EVALUATE | B/00016 0004  
+stays-12 | MOVE PUREF (X K) TO Z. COMPUTE Z = Y + IDLE (X) | 00043 0004  
+stays-13 | MOVE PUREF (X K) TO Z. COMPUTE Z = Y + CALLER (X) | 00031 0004  
+stays-14 | MOVE PUREF (X K) TO Z. COMPUTE Z = Y + CITEM (X) | 00031 0004  
+stops-01 | MOVE PUREF (X K) TO Z. IF VIA (X) = 1 OR CHANGE (K) DISPLAY "YES" ELSE DISPLAY "NO" END-IF | NO/00016 0003  
+stops-02 | MOVE PUREF (X K) TO Z. IF GIVER (X) = 1 OR PUREF (Y) DISPLAY "YES" ELSE DISPLAY "NO" END-IF | NO/00016 0004  
+stops-03 | MOVE PUREF (X K) TO Z. IF PUREF (X) = 1 OR CALLER (Y) DISPLAY "YES" ELSE DISPLAY "NO" END-IF | NO/00016 0004  
+stops-04 | MOVE PUREF (X K) TO Z. IF PUREF (X) = 1 OR PUREF (Y K) DISPLAY "YES" ELSE DISPLAY "NO" END-IF | NO/00016 0004  
+stops-05 | MOVE PUREF (X K) TO Z. IF PUREF (X) = 1 OR PUREF (Y) DISPLAY "YES" ELSE DISPLAY "NO" END-IF | NO/00016 0004  
+stops-06 | MOVE PUREF (X K) TO Z. IF PUREF (X) = 1 OR CHANGE (Y) DISPLAY "YES" ELSE DISPLAY "NO" END-IF | NO/00016 0004  
+stops-07 | MOVE PUREF (X K) TO Z. IF PUREF (X) = Y DISPLAY "YES" ELSE DISPLAY "NO" END-IF | NO/00016 0004  
+stops-08 | MOVE PUREF (X K) TO Z. IF PUREF (X) = 1 OR Y DISPLAY "YES" ELSE DISPLAY "NO" END-IF | NO/00016 0004  
+stops-09 | MOVE PUREF (X K) TO Z. COMPUTE Z = Y + PUREF (X) | 00046 0004  
+stops-10 | MOVE PUREF (X K) TO Z. MOVE PUREF (X) TO T (J) | 00016 0004  
+stops-11 | MOVE PUREF (X K) TO Z. EVALUATE Y WHEN PUREF (X) DISPLAY "A" WHEN OTHER DISPLAY "B" END-EVALUATE | B/00016 0004  
+stops-12 | MOVE PUREF (X K) TO Z. EVALUATE PUREF (X) WHEN Y DISPLAY "A" WHEN 16 DISPLAY "B" END-EVALUATE | B/00016 0004  
+stops-13 | MOVE PUREF (X K) TO Z. EVALUATE PUREF (X) WHEN CHANGE (Y) DISPLAY "A" WHEN 16 DISPLAY "B" END-EVALUATE | B/00016 0004  
+stops-14 | MOVE PUREF (X K) TO Z. IF PUREF (X K) = 1 OR PUREF (Y K) DISPLAY "YES" ELSE DISPLAY "NO" END-IF. MOVE PUREF (X) TO Z | NO/00016 0004  
+stops-15 | MOVE BUMP (X K) TO Z. COMPUTE Z = Y + BUMP (X) | 00042 0006  
+stops-16 | MOVE BUMP (X K) TO Z. COMPUTE Z = Y + VIAB (X) | 00130 0006  
+stops-17 | MOVE BUMP (X K) TO Z. COMPUTE Z = Y + CALLER (X) | 00031 0006  
+stops-18 | MOVE BUMP (X K) TO Z. COMPUTE Z = Y + CITEM (X) | 00031 0006  
+way-01 | MOVE PUREF (X K) TO Z. MOVE VIA (X) TO J. IF J = 1 OR CHANGE (K) DISPLAY "YES" ELSE DISPLAY "NO" END-IF | NO/00016 0003  
+way-02 | MOVE PUREF (X K) TO Z. MOVE GIVER (X) TO J. IF J = 1 OR PUREF (Y) DISPLAY "YES" ELSE DISPLAY "NO" END-IF | NO/00016 0004  
+way-03 | MOVE PUREF (X K) TO Z. MOVE PUREF (X) TO J. IF J = 1 OR CALLER (Y) DISPLAY "YES" ELSE DISPLAY "NO" END-IF | NO/00016 0004  
+way-04 | MOVE PUREF (X K) TO Z. MOVE PUREF (X) TO J. IF J = 1 OR PUREF (Y K) DISPLAY "YES" ELSE DISPLAY "NO" END-IF | NO/00016 0004  
+way-05 | MOVE PUREF (X K) TO Z. IF PUREF (X K) = 1 OR PUREF (Y K) DISPLAY "YES" ELSE DISPLAY "NO" END-IF | NO/00016 0004  
+way-06 | MOVE PUREF (X K) TO Z. IF PUREF (X K) = 1 OR CHANGE (Y) DISPLAY "YES" ELSE DISPLAY "NO" END-IF | NO/00016 0004  
+way-07 | MOVE PUREF (X K) TO Z. IF PUREF (X K) = Y DISPLAY "YES" ELSE DISPLAY "NO" END-IF | NO/00016 0004  
+way-08 | MOVE PUREF (X K) TO Z. COMPUTE Z = Y + PUREF (X K) | 00046 0004  
+way-09 | MOVE PUREF (X K) TO Z. MOVE PUREF (X) TO J. COMPUTE Z = Y + J | 00046 0004  
+way-10 | MOVE PUREF (X K) TO Z. MOVE PUREF (X K) TO T (J) | 00016 0004  
+way-11 | MOVE PUREF (X K) TO Z. EVALUATE Y WHEN PUREF (X K) DISPLAY "A" WHEN OTHER DISPLAY "B" END-EVALUATE | B/00016 0004  
+way-12 | MOVE BUMP (X K) TO Z. MOVE VIAB (X) TO J. COMPUTE Z = K + J | 00106 0006  
+way-13 | MOVE BUMP (X K) TO Z. MOVE CALLER (X) TO J. COMPUTE Z = K + J | 00007 0006  
+51
+
+== third design: today4.log
+cond-ab |  | 00137  
+cond-ba |  | 00127  
+inv-move |  | 00001 0006  
+inv-sum |  | 00007 0006  
+new-01 | MOVE COND (X Y) TO Z. IF COND (X) = 1 OR CHANGE (Y) DISPLAY "YES" ELSE DISPLAY "NO" END-IF |  new-01.cbl:58:8: not supported yet: the function CHANGE can change Y, which COND keeps from a reference before with STICKY-LINKAGE"2"; MOVE its result to an item in a sta 
+new-02 | MOVE COND (X Y) TO Z. COMPUTE Z = COND (X) + CHANGE (Y) |  new-02.cbl:58:5: not supported yet: the functions COND and CHANGE in one statement; MOVE the result of the first to an item in a statement before, and use the item 
+new-03 | MOVE COND (X Y) TO Z. COMPUTE Z = K + COND (X) | 00116 0004 0030  
+new-04 | MOVE PUREF (X K) TO Z. COMPUTE Z = Y + CALLER (X) | 00031 0004 0030  
+new-05 | MOVE PUREF (X K) TO Z. COMPUTE Z = Y + CITEM (X) | 00031 0004 0030  
+new-06 | MOVE PUREF (X K) TO Z. IF CALLER (X) = Y DISPLAY "YES" ELSE DISPLAY "NO" END-IF | NO/00016 0004 0030  
+stays-01 | MOVE 0 TO Z. COMPUTE Z = Y + CALLER (X) | 00031 0004 0030  
+stays-02 | MOVE PUREF (X K) TO Z. COMPUTE Z = CALLER (X) + 1 | 00002 0004 0030  
+stays-03 | MOVE PUREF (X K) TO Z. IF CALLER (X) = 1 OR 2 DISPLAY "YES" ELSE DISPLAY "NO" END-IF | YES/00016 0004 0030  
+stays-04 | MOVE PUREF (X K) TO Z. COMPUTE Z = Y + IDLE (X) | 00043 0004 0030  
+stays-05 | MOVE PUREF (X K) TO Z. COMPUTE K = CALLER (X) | 00016 0001 0030  
+way-01 | MOVE COND (X Y) TO Z. MOVE COND (X) TO J. IF J = 1 OR CHANGE (Y) DISPLAY "YES" ELSE DISPLAY "NO" END-IF | NO/00112 0004 0003  
+way-02 | MOVE PUREF (X K) TO Z. MOVE CALLER (X) TO J. COMPUTE Z = Y + J | 00031 0004 0030  
+way-03 | MOVE COND (X Y) TO Z. IF COND (X Y) = 1 OR CHANGE (K) DISPLAY "YES" ELSE DISPLAY "NO" END-IF | NO/00112 0003 0030  
+way-04 | MOVE COND (X Y) TO Z. MOVE COND (X) TO J. COMPUTE Z = J + CHANGE (Y) | 00119 0004 0003  
+19

@@ -11,7 +11,7 @@ worktree: /home/demo/Workspaces/koopa-rs-t1323
 branch: t1323
 depends: []
 claims: []
-progress: 65
+progress: 80
 batch: -
 ---
 
@@ -27,15 +27,20 @@ Found by the design of T1306. Pro*COBOL and OpenESQL: two EXEC SQL INCLUDE ... E
 - 2026-12-31 23:42 grammar-engineer: batch308 merged (01ad274d5d); a gap of the design found, see Notes for others.
 - 2026-12-31 23:50 grammar-engineer: code, 92 programs of 37 rows, check and graph tests, guide in en, zh, ja written, nothing compiled yet (pool full, first run queued). cobc 3.2 run on all programs of RPL and CPR: 59 as the row, 19 other, each as its row says.
 - 2027-01-01 00:16 grammar-engineer: first run in the pool: source_cases (92 new programs, also compiled and Java for RPL-059, 060, 069, 070), copy_left, debugging_lines green; 4 tests of mine red by their own faults, corrected, run again. The gap is confirmed with the new build: g1 and g2 give `zzzz` with MF, IBM and GC; g1 was right with IBM and GC before.
+- 2027-01-01 01:07 grammar-engineer: d512986c0a: code, rows, tests, guide. Green: source_cases, copy_left, debugging_lines (run1), guide_replace, all of parser, cobol, grammars, semantics, interp, docs tests (run2), conditions 15/15, design_cases 5/5 (run3); check of the workspace without warnings. Not submitted: the gap has no design.
+- 2027-01-01 01:12 grammar-engineer: 1bad1e687d (difference to d512986c0a): `Places::begins_line` also ends an open comment-entry; design step 1, RPL-094 (g1) and RPL-095 (g2) in MF, IBM, GC, guide in en, zh, ja. Rows RPL-*, PCS-02x, guide_replace, conditions, docs tests green (run4.log). Design submitted; golden full, semantics, interp, results_of_run under way.
 
 ## Time
 
 - 2026-12-31 21:17 → 2026-12-31 22:15 task-investigator (58 min for both tasks together, about 40 of them waiting for the build and a loaded machine)
 - 2026-12-31 22:24 → 2026-12-31 23:18 internal-designer (T1323 and T1331 together)
 - 2026-12-31 23:24 → 2026-12-31 23:38 internal-designer (T1323 and T1331 together)
-- 2026-12-31 23:40 → (open) grammar-engineer (code)
+- 2026-12-31 23:40 → 2027-01-01 00:36 grammar-engineer (code; 56 min, most of it waiting for a machine; then stopped by the usage limit)
+- 2027-01-01 01:07 → (open) grammar-engineer (code)
 
 ## Result
+
+Where it stands (2027-01-01 01:12): 1bad1e687d on t1323 is complete; the design difference waits for its pass. Next: golden full, results_of_run with Changed-results, precheck, selfcheck/T1323-code.tsv, gate.py submit code after the pass.
 
 ## Notes for others
 - 2026-12-31 22:15 pm: D1: the task is now: a second REPLACE (or REPLACE OFF) on a line is refused though valid (Micro Focus, IBM, GnuCOBOL), and INCLUDE behind one which was not done is lost. D2: text behind END-EXEC stays as it is.

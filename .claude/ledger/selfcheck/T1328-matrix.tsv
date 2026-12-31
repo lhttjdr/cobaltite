@@ -122,7 +122,7 @@ BY VALUE	A the parameter, B redefines A, B	asked, and the record used as data be
 BY REFERENCE	any	any	any	any	run	none: a method of IBM has BY VALUE only (LR 6.4 pp. 262, 364); the header is refused as today, crates/cobaltite-interp/tests/objects.rs:395
 BY VALUE	any	any	any	any	compiled	none: refuses classes of IBM; each row has its words
 BY VALUE	any	any	any	any	Java	none: refuses classes of IBM; each row has its words
-BY VALUE	any	any	any	any	check, lint, graph	none: they tell nothing of addresses in methods; tried before and after, selfcheck/T1328-logs/rule-against-rows.log
+BY VALUE	any	any	any	any	check, lint, graph	none: check --for run tells the refusals of CALLS-2106 and 2115, by the lowering; the rest tells nothing of addresses in methods; tried before and after, selfcheck/T1328-logs/rule-against-rows.log
 BY VALUE	two parameters of 4 and 8 bytes, both set	used	LOCAL-STORAGE	first	run	CALLS-2102
 BY VALUE	two parameters with one storage	used	LOCAL-STORAGE	first	run	CALLS-2112
 BY VALUE	a longer record on the storage	used	LOCAL-STORAGE	first	run	CALLS-2107

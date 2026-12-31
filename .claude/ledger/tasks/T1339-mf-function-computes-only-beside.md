@@ -50,10 +50,14 @@ Named limit of T1144 (MUF-277, 278, 279). `COMPUTE Z = X + ADDUP (X Y)`, `ADD AD
 - 2026-12-31 23:19 internal-designer: design committed (22b226fc14); base t1144-sticky (6c8240be46), which is batch308 and the STICKY rule. Programs, generator, scripts: `~/.cobaltite/scratch-moved/T1339/`; logs `selfcheck/T1339-logs/`.
 - 2027-01-01 00:13 internal-designer: design handed over, 16e51dd149 on t1339. Tried: 140 programs, run and compiled, on the base (today.log) and on the checker's tree with the gates open (open.log): both ways the same in all, 0 of the rows wrong (rule-against-rows.log); one program (MUF-448-10) only in the form which the check of the study ran. Docs tests 11/11.
 - 2027-01-01 00:13 For the code: the list is in the page, "What changes in the code", 1 to 11, and "Tests". `statements.rs` is needed too (EVALUATE, item 10), the study said no.
+- 2027-01-01 00:34 internal-designer: second design 11475a0013 after the return (P14 to P18) and the PM decision: rule 3 turned round, no owners. Added to the decision, as the model needs it: two references which write one link stay refused if a reference of the source reads it. Base tried anew: 18 forms which stop, 13 ways out, 14 which stay (today3.log).
+- 2027-01-01 01:06 internal-designer: third design eccc42a9f8 after return 2 (P19 to P21): "reads a link" is the default, proven not to by all arguments given and no `can_call`. The item rule is in the commit. Base tried anew (today4.log, 19 programs, run and compiled).
 
 ## Time
 
 - 2026-12-31 22:49 → 00:13 (next day) internal-designer (84 min, about 45 of them waiting for the pool)
+- 2027-01-01 00:18 → 00:34 internal-designer (after the return)
+- 2027-01-01 01:03 → 01:06 internal-designer (after return 2, a pause by the usage limit in it)
 
 ## Result
 
@@ -61,7 +65,9 @@ Design (sub-task design) at 16e51dd149: design/mf-user-functions.md, "Functions 
 
 ## Notes for others
 
-- T1338: rule 1 is one condition in `is_reached`; `kept_links` takes its links from `links` (new, semantics) and T1338 adds only places. T1341: a function which can go beyond its returning item loses `computes_only`. T1352: `computes_only` of a function which refers to itself, a set of seen functions in `links`, results and copies of each activation. T1348: the loop of `emit_leaf` and rule 2. All in the page, "Who relies on this".
+- T1338: rule 1 is one condition in `is_reached`; `kept_links` goes, so T1338 has nothing to add for links. T1341: a function which can go beyond its returning item loses `computes_only`. T1352: `computes_only` of a function which refers to itself, a set of seen functions in `links`, results and copies of each activation. T1348: the loop of `emit_leaf` and rule 2. All in the page, "Who relies on this".
 - The front matter has `after: [T1338]`, but the PM decided the other order.
 - 2027-01-01 00:14 pm: (a) the seven forms with STICKY-LINKAGE"2" stay for this task; delivery 308 names them in the guide as not told yet. (b) T1339 before T1338. Estimate 4.5 h with rule 3.
 - 2027-01-01 00:17 pm: return 1: rule 3 turned round: a reference that reads a link (STICKY-LINKAGE"2", argument left out, transitive) stands alone in its unit; owners are not asked.
+- 2027-01-01 01:03 pm: cause of return 2: a list of what counts as reading a link; default turned round: reads a link unless proven not (all arguments given, no CALL, INVOKE, CHAIN inside).
+- 2027-01-01 01:07 pm: design passed (eccc42a9f8); code follows when an agent is free (P22, P23 for the coder).

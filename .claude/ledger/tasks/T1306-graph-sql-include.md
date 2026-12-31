@@ -2,16 +2,17 @@
 id: T1306
 title: Graph: EXEC SQL INCLUDE makes no Copybook node and no COPIES edge
 short: 流程图缺少 EXEC SQL INCLUDE 引入的 copybook
-state: blocked
+state: doing
+updated: 2027-01-01 01:07
 priority: high
 size: M
 estimate_h: 6
-owner: task-investigator
+owner: runtime-engineer
 worktree: /home/demo/Workspaces/koopa-rs-t1306
 branch: t1306
 depends: [T1213, T1178, T1316]
 claims: []
-progress: 0
+progress: 45
 ---
 
 ## Brief
@@ -55,3 +56,4 @@ Study: studies/T1306.md. Trials: /home/demo/.cobaltite/scratch-moved/T1306/trial
 Design: 5eaca8d4a3, fd36a476ee on t1306. Generators of the trials: ~/.cobaltite/scratch-moved/T1306/design.
 
 ## Notes for others
+- 2027-01-01 01:07 pm: T1316 and T1178 have passed: code given out, for delivery 310.

@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
 """T1339, second design: rule 3 turned round. No owner of an item is asked. Statements are executed in EVERY order; the items, the links, the
 lines and all later statements count. U and S are programs of the source with items of their own, which M or a function calls.
-Usage: [MUT=<condition left out>] rule3.py <n> <seed>. MUT: two operand alone inner called writes"""
+Usage: [MUT=<condition left out>] rule3.py <n> <seed>. MUT: two operand alone item inner called 'left out' writes"""
 import itertools, os, random, sys
 MUT=os.environ.get('MUT',''); ITEMS=['X','Y','K','K2']
 # name: (parameters, those which it uses, steps). Steps: compute; set i; show; inner f args; call program
 F={'ONE':(1,{0},[('compute',)]),'PUREF':(2,{0,1},[('compute',)]),'BUMP':(2,{0,1},[('compute',),('set',1)]),'CHANGE':(1,{0},[('set',0),('compute',)]),'SHOW':(1,{0},[('show',),('compute',)]),
  'IDLE':(2,{0},[('compute',)]),'VIA':(1,{0},[('inner','PUREF',['VIA.W'])]),'VIAB':(1,{0},[('inner','BUMP',['VIAB.W'])]),'GIVER':(1,{0},[('inner','PUREF',['G.W','G.W'])]),
- 'CALLS':(1,{0},[('call','S'),('compute',)]),'CALLR':(1,{0},[('call','R'),('compute',)])}
-P={'U':[('inner','PUREF',['U.V','U.W']),('inner','BUMP',['U.V','U.W'])],'S':[('inner','PUREF',['U.V','S.W'])],'R':[('inner','BUMP',['U.V'])]}
+ 'COND':(2,{0,1},[('compute',)]),'CALLS':(1,{0},[('call','S'),('compute',)]),'CALLR':(1,{0},[('call','R'),('compute',)]),'CALLN':(1,{0},[('call','N'),('compute',)])}
+P={'U':[('inner','PUREF',['U.V','U.W']),('inner','BUMP',['U.V','U.W'])],'S':[('inner','PUREF',['U.V','S.W'])],'R':[('inner','BUMP',['U.V'])],'N':[('call','R')]}
 def steps(name): return P[name] if name in P else F[name][2]
 def only(f): return all(s[0]=='compute' or s[0]=='inner' and only(s[1]) for s in steps(f))
 def inside(name):
@@ -16,15 +16,16 @@ def inside(name):
     r,w=False,set()
     for s in steps(name):
         if s[0]=='inner' and MUT!='inner': a,b=of(s[1],s[2]); r|=a; w|=b
-        if s[0]=='call' and MUT!='called': a,b=inside(s[1]); r|=a; w|=b
     return r,w
+def calls(f): return any(s[0]=='call' or s[0]=='inner' and calls(s[1]) for s in steps(f))
 def of(f,args):
     n,uses,_=F[f]; r,w=inside(f)
-    left={q for q in range(len(args),n) if q in uses}
-    return r or bool(left), w|{(f,q) for q in range(len(args)) if q in uses}
+    # The default: it reads a link unless it gives every argument, calls nothing, and the same holds for each function inside.
+    reads=(len(args)<n and MUT!='left out') or (calls(f) and MUT!='called') or r
+    return reads, w|{(f,q) for q in range(len(args))}
 def read_anywhere(program):
     out=set()
-    def see(f,args): out.update((f,q) for q in range(len(args),F[f][0]) if q in F[f][1]); walk(f)
+    def see(f,args): out.update((f,q) for q in range(len(args),F[f][0])); walk(f)
     def walk(n):
         for s in steps(n): see(s[1],s[2]) if s[0]=='inner' else walk(s[1]) if s[0]=='call' else None
     for st in program:
@@ -34,7 +35,9 @@ def refused(st,program):
     if st[0] in P: return None
     refs=[o for o in st if isinstance(o,tuple)]
     if sum(not only(f) for f,_ in refs)>1 and MUT!='two': return 'two'
-    if len(st)>1 and any(of(*r)[0] for r in refs) and MUT!='alone': return 'alone'
+    readers=[r for r in refs if of(*r)[0]]
+    if len(refs)>1 and readers and MUT!='alone': return 'alone'
+    if len(st)>1 and any(not only(f) for f,_ in readers) and MUT!='item': return 'item'   # one which only computes may stand beside items
     for i,o in enumerate(st):
         if isinstance(o,tuple) and not only(o[0]) and MUT!='operand':
             for j,p in enumerate(st):

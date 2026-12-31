@@ -30,3 +30,5 @@ when	P15 every name of DIALECTS: MF, IBM, FUJITSU, RM, ACU, TANDEM, ISO before 2
 valid	P16 au1 runs today and must stay: Places::begins_line, RPL-092; au1_m, AUTHOR on the next line, is wrong today (cobc abcd): RPL-093	selfcheck/T1323-logs/rule-against-rows.log
 claim	N4561, PDF page 61; NonStop p. 533; Hitachi 3021-3-602-50, PDF page 807; the book of its REPLACE is not here: recorded	docs/evidence/README.md
 told	NonStop forbids REPLACE on the line of an SQL statement: known limit, as is ILE	design/copy-replace.md
+reader	P17 begins_line is called on both Places, of Replace and of its Block, done and refused alike (replace.rs, end of the loop of nxt1); it also closes a comment-entry; RPL-090, 091 are tested by where_replace_ends_by_dialect, 092 and 093 by source_cases	selfcheck/T1323-logs/run4.log
+control	begins_line without comment_entry = No: RPL-094 and 095 give zzzz (run1.log, "== gap", the build before)	selfcheck/T1323-logs/run1.log

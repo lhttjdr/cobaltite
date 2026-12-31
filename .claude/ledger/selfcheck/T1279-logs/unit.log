@@ -1,0 +1,43 @@
+==== unit
+   Compiling cobaltite-runtime v0.1.0 (/home/ubuntu/src/crates/cobaltite-runtime)
+    Finished `test` profile [optimized] target(s) in 14.44s
+  Executable unittests src/lib.rs (/home/ubuntu/t/debug/build/cobaltite-runtime/e18dc67d9ac414b8/out/cobaltite_runtime-e18dc67d9ac414b8)
+    Finished `test` profile [optimized] target(s) in 0.09s
+     Running unittests src/lib.rs (/home/ubuntu/t/debug/build/cobaltite-runtime/e18dc67d9ac414b8/out/cobaltite_runtime-e18dc67d9ac414b8)
+
+running 3 tests
+test end_of_run::tests::a_run_time_error_has_the_number_of_micro_focus_emrunt ... ok
+test end_of_run::tests::the_last_errors_are_kept ... ok
+test end_of_run::tests::each_error_number_in_the_sources_is_that_of_a_run_time_error ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 298 filtered out; finished in 0.04s
+
+    Finished `test` profile [optimized] target(s) in 0.09s
+     Running unittests src/lib.rs (/home/ubuntu/t/debug/build/cobaltite-native/4ce655ce6b818d89/out/cobaltite_native-4ce655ce6b818d89)
+
+running 1 test
+test tests::old_meta_version_is_refused ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Compiling serde_json v1.0.157
+   Compiling cobaltite-grammars v0.1.0 (/home/ubuntu/src/crates/cobaltite-grammars)
+   Compiling cobaltite-runtime v0.1.0 (/home/ubuntu/src/crates/cobaltite-runtime)
+   Compiling cobaltite-parser v0.1.0 (/home/ubuntu/src/crates/cobaltite-parser)
+   Compiling cobaltite-semantics v0.1.0 (/home/ubuntu/src/crates/cobaltite-semantics)
+   Compiling cobaltite-mcs v0.1.0 (/home/ubuntu/src/crates/cobaltite-mcs)
+   Compiling cobaltite-ir v0.1.0 (/home/ubuntu/src/crates/cobaltite-ir)
+   Compiling cobaltite-description v0.1.0 (/home/ubuntu/src/crates/cobaltite-description)
+   Compiling cobaltite-interp v0.1.0 (/home/ubuntu/src/crates/cobaltite-interp)
+   Compiling cobaltite-java v0.1.0 (/home/ubuntu/src/crates/cobaltite-java)
+    Finished `test` profile [optimized] target(s) in 3.03s
+  Executable tests/descriptions.rs (/home/ubuntu/t/debug/build/cobaltite-java/bb3dfcca8bd10006/out/descriptions-bb3dfcca8bd10006)
+    Finished `test` profile [optimized] target(s) in 0.09s
+     Running tests/descriptions.rs (/home/ubuntu/t/debug/build/cobaltite-java/bb3dfcca8bd10006/out/descriptions-bb3dfcca8bd10006)
+
+running 1 test
+test the_status_of_an_error_of_java_emrunt ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 9 filtered out; finished in 3.47s
+
+pool-run: sccache: Compile requests 1191 Cache hits 612 Cache misses 0 Non-cacheable calls 562 

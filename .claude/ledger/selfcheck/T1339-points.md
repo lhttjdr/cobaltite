@@ -21,3 +21,15 @@ P15 (return) Conditions and EVALUATE which run on the base and stop, but are not
 P16 (return) What T1341 takes: a computing function which reads behind its parameter, `RDR (A) + CHANGE (B)` with B behind A: rule 2 rests on "reads only its arguments" too.
 P17 (for the coder) T1348: `PUREF (PUREF (X K))`: the inner one is first by the page, so rules 2 and 3 must not be asked of a reference and one in its own argument.
 P18 (for the coder) `object_fail` asks only whether a link is given: where every reference of the source gives the same item for it, the link is the same in both readings; `check_links_beside` lets that pass for two which give. One answer for both, or the reason in the page.
+
+## Added in round 2 (11475a0013, 2027-01-01). P14 to P18 are answered
+
+P19 (return) Item 3, what a parameter which is left out is "used" by: `88 QBIG` below Q and `IF QBIG` in the function is `Definition::Condition`, neither the parameter nor an item. COND (X) after COND (X Y), beside CHANGE (Y): 137 or 127 by the order (cond-ab, cond-ba). Also an item below a record which redefines Q, and DEPENDING ON Q. Default: every left out parameter is used, unless no name of its storage of any kind stands in the function.
+P20 (return) Item 3 goes down by references and CALL only. A program called by a literal can enter a unit with INVOKE too: CALLER calls S, S has INVOKE Acc "go", the method has BUMP (W): `K + CALLER (X)` gives 7 today, 6 by the other order (inv-sum, inv-move). Take the ways of `others_given` / `gives_away` (given.rs); any but a CALL by a literal stands for every unit of the source, methods too.
+P21 (return) The commit refuses `Y + PUREF (X)`, `MOVE PUREF (X) TO T (J)`, `IF PUREF (X) = Y` and others which run right today and have no order to see. The item rule is only in the two uncommitted files; read there it is right (rows 431, 432, 453 too). The INDEX of that worktree holds the text of 16e51dd149: `git add` both files before the commit, else it puts the first design back.
+Programs: `~/.cobaltite/scratch-moved/T1339-review/` (gen2.py, gen3.py).
+
+## Round 3 (eccc42a9f8, 2027-01-01): pass. P19 to P21 are answered
+
+P22 (for the coder) The guide's list of what stops names a function which calls beside another function too, not only beside an item: `IF ONE (X) = 1 OR CALLER (Y)` with the directive runs on the base; try it and its MOVE with the rows of MUF-454. The same for `IF IDLE (X) = 1 OR CHANGE (Y)`, IDLE not using the parameter left out.
+P23 (for the coder) A row or unit test that nothing of rule 3 is asked without the directive and with STICKY-LINKAGE"1": `Y + CALLER (X)` and `ONE (X) + CALLER (Y)` run.

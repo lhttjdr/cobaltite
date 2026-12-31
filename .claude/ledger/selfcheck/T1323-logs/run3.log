@@ -1,0 +1,39 @@
+pool-run: took i-03a3b5b95f3c747e7: emptiest of 1: load 35 of 96, 4 runs
+   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `test` profile [optimized] target(s) in 1.60s
+  Executable tests/conditions.rs (/home/ubuntu/t/debug/build/cobaltite-cli/6c7d472b084f276c/out/conditions-6c7d472b084f276c)
+    Finished `test` profile [optimized] target(s) in 0.19s
+     Running tests/conditions.rs (/home/ubuntu/t/debug/build/cobaltite-cli/6c7d472b084f276c/out/conditions-6c7d472b084f276c)
+
+running 15 tests
+test the_text_of_display_hrlhlhcomp0k ... ok
+test a_condition_not_worked_out_is_refused_in_other_dialects ... ok
+test a_block_behind_a_replace_on_its_line_rpl_074 ... ok
+test a_hexadecimal_literal_with_spaces_hrlhlhcpro01u070 ... ok
+test parts_of_words_with_colons_of_rm ... ok
+test else_and_end_without_if_are_ignored_ngz1742953186086 ... ok
+test a_second_else_usr011_hrlhlhcomp0l ... ok
+test a_boolean_condition_by_release_yg_klqcp4_rj44fxtt1gug ... ok
+test parts_of_a_block_hrlhlhcomp0m_guid_fa468bc8_guid_6af0f900 ... ok
+test check_tells_what_run_refuses ... ok
+test an_odd_hexadecimal_literal_hrlhlhclanu014f001_icfmdn2pcnidsx2dqfx_6w ... ok
+test text_words_of_gnucobol_and_ibm_measured ... ok
+test a_quotient_which_is_no_integer_usr014_guid_1b6133f8 ... ok
+test check_and_graph_of_what_stands_behind_a_statement_hrlhlhcomp03 ... ok
+test where_replace_ends_by_dialect_hrlhlhcomp03 ... ok
+
+test result: ok. 15 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 10.25s
+
+    Finished `test` profile [optimized] target(s) in 0.14s
+     Running tests/design_cases.rs (/home/ubuntu/t/debug/build/cobaltite-rules/717b02df795f241d/out/design_cases-717b02df795f241d)
+
+running 5 tests
+test faults_of_a_design_page_are_found ... ok
+test faults_of_a_case_table_are_found ... ok
+test defects_of_host_variables_have_their_programs ... ok
+test design_pages_name_what_is_there_and_no_tasks ... ok
+test case_tables_name_tests_which_are_there ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 10.79s
+
+pool-run: sccache: Compile requests 1 Cache hits 0 Cache misses 0 Non-cacheable calls 1 

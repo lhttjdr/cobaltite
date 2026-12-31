@@ -3,6 +3,7 @@ id: T1268
 title: "Graph: every place of the grammar without an answer is told as unknown: form (slice 4 of T1187)"
 short: "流程图：没分析到的位置一律标明未知"
 state: review
+batch: 309
 priority: high
 size: L
 estimate_h: 7
@@ -137,3 +138,5 @@ studies/T1187.md, sections 3, 4 and 12; the list by statement: selfcheck/T1268-l
 - 2026-12-31 23:20 P38: texts in 88e1a43cf2, design submitted; docs tests 11/11; the program check of the guide line not run (pool queue at place 16)
 - 2026-12-31 23:21 design-reviewer-d: design PASSED at 88e1a43cf2 (texts only on 41bffc8ab). That DAT003 is gone in the 15 places was not run: P39 names the programs for the unit review.
 - 2026-12-31 23:22 pm: code review of 41bffc8ab: PASS by reading (report of 23:24, recorded at the gate after P39); for the unit test: r4b.py, r5.py in scratch-moved/T1268-review, a case for MERGE.
+
+- 2027-01-01 01:05 unit run on the tree with delivery 308 green, c05509b1f9; code submit refused to runtime-engineer (gate.py: the designer does not write the code, as I submitted the design words), so unit cannot be submitted; SET TO LENGTH OF programs run now (told in unused-values)

@@ -1,0 +1,24 @@
+pool-run: took i-0121b1d0f9d482502: it ran there last, and it is at most half full: load 8 of 96, 1 runs
+    Finished `dev` profile [optimized] target(s) in 0.10s
+a3fb8d615 Trial join of t1156-java
+== a
+What the program does may depend on rules which are only assumed: run.byte-order, run.program-names
+it309/java-held/a.cbl:21:12: note: N has no sign, so a negative number loses it here
+it309/java-held/a.cbl:21:12: note: N can lose the first digits of a large number here
+exit 0
+== one
+What the program does may depend on rules which are only assumed: run.byte-order, run.program-names
+it309/java-held/one.cbl:21:12: note: N has no sign, so a negative number loses it here
+it309/java-held/one.cbl:21:12: note: N can lose the first digits of a large number here
+exit 0
+== sep
+What the program does may depend on rules which are only assumed: run.byte-order, run.program-names
+it309/java-held/sep.cbl:22:12: note: N has no sign, so a negative number loses it here
+it309/java-held/sep.cbl:22:12: note: N can lose the first digits of a large number here
+exit 0
+== noalloc
+What the program does may depend on rules which are only assumed: run.byte-order
+it309/java-held/noalloc.cbl:21:12: note: N has no sign, so a negative number loses it here
+it309/java-held/noalloc.cbl:21:12: note: N can lose the first digits of a large number here
+exit 0
+pool-run: sccache: Compile requests 0 Cache hits 0 Cache misses 0 Non-cacheable calls 0 

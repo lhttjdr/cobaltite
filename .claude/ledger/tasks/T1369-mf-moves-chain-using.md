@@ -26,6 +26,9 @@ Slice 3 of studies/T1272.md.
 - 2026-12-31 23:34 internal-designer: design again, f68173cae3: each stop held against the table of HRLHLHPDFA02 (NotInMove goes on), level 66 a group for MOVE too but not GnuCOBOL (cobc 3.2 measured), remedies with sign, decimals, group; new rows CALLS-2043 to 2045, NUM-786 to 789
 - 2026-12-31 23:39 internal-designer: 61b93b0ec8: remedy by type (CALLS-2024), also X(8) COMP-X over 9(20) (CALLS-2025); each type with its largest and smallest value in run and compiled; P18 to P20 answered
 - 2027-01-01 00:14 runtime-engineer: batch308 merged (e3a0f9e6bc); code, 151 case programs, guide in en, zh, ja written, first run green but for faults of my test programs; waiting for a place in the pool. For T1272: moved.rs has `is_comp_5(item, kind)` and `packed_number(n)`, `check_moved` keeps its name
+- 2027-01-01 00:34 runtime-engineer: 15a69725aa: code and tests; precheck red in three points: moved.rs without a line in tests-for.tsv, the test of move.md, GnuCOBOL's level 66 asked as a dialect and not a rule. results: 11 changed, all told before this branch, none by it
+- 2027-01-01 00:56 runtime-engineer: for T1272: 15a69725aa has moved.rs with `is_comp_5(item, kind)`, `packed_number(n)`, `cut_number(sends_group, to, cuts)`, and `check_moved`, which calls `stops`; signatures final. New rule `run.renames-moves` ("group", GC "alphanumeric") in place of the question
+- 2027-01-01 00:56 runtime-engineer: changed in the design (to be looked at in the code review): CALLS-2015 shows -012, not 012-, as DISPLAY of COMP-3 has the sign in front; two object references are `Moves`; edited to COMP-2 with DE-EDIT"1" and a point in the picture is UDI033; cases in files of their own
 
 ## Time
 

@@ -9,7 +9,7 @@ from concurrent.futures import ThreadPoolExecutor
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 ONLY_COBC = sys.argv[1] == '-'
 BIN, LIB, OUT = [os.path.abspath(a) for a in sys.argv[1:4]]
-TASKS = ['T1150', 'T1228', 'T1265', 'T1268', 'T1277', 'T1278', 'T1309', 'T1323', 'T1331', 'T1334', 'T1369']  # the name of a group: T1150 with T1286, T1228 with T1207, T1309 with T1310, T1334 with T1291 and T1336, T1369 with T1305
+TASKS = ['T1150', 'T1228', 'T1265', 'T1268', 'T1277', 'T1278', 'T1309', 'T1316', 'T1323', 'T1331', 'T1334', 'T1369']  # the name of a group: T1150 with T1286, T1228 with T1207, T1309 with T1310, T1334 with T1291 and T1336, T1369 with T1305
 HAS = set(filter(None, os.environ.get('WITH', '').split(',')))
 if HAS == {'all'}: HAS = set(TASKS)
 ONLY = set(sys.argv[4:])
@@ -17,7 +17,11 @@ CLANG = shutil.which('clang')
 SOME = 'B' if ONLY_COBC else os.environ.get('IT_WAYS', 'rcJKkLGFIB')  # IT_WAYS: only some ways, for a try; it never ends with 0
 J = os.path.expanduser('~/jacoco/lib')
 # The ways of each number and group, written down here and not counted: a case or a way which is lost is seen by it. The key has the tasks which the cases need.
-NUMBER = {}  # NUMBERS
+NUMBER = {(387, ''): 16, (388, ''): 10, (389, ''): 14, (390, ''): 20, (391, ''): 2, (392, ''): 3, (393, ''): 9, (394, ''): 3, (396, ''): 4, (397, ''): 36,
+          (398, ''): 18, (399, ''): 16, (400, ''): 21, (401, ''): 7, (402, 'T1268'): 1, (403, 'T1268'): 1, (404, 'T1268'): 2, (405, 'T1150'): 10, (406, 'T1150'): 9,
+          (407, 'T1277'): 24, (409, 'T1265'): 13, (410, 'T1278'): 7, (411, 'T1334'): 7, (412, 'T1334'): 10, (413, 'T1334'): 9, (414, 'T1323'): 20, (415, 'T1323'): 13,
+          (416, 'T1331'): 15, (417, 'T1150 T1331'): 6, (418, 'T1228'): 12, (419, 'T1228'): 6, (421, 'T1309'): 6, (422, 'T1309'): 7, (423, 'T1369'): 9, (424, 'T1369'): 13, (425, 'T1150 T1369'): 3,
+          (430, 'T1316'): 10, (431, 'T1268 T1316'): 2, (432, 'T1277 T1316'): 8, (433, 'T1150 T1316'): 4, (434, 'T1316'): 6, (435, 'T1316'): 6, (436, 'T1316'): 3}
 FAULTS = []
 assert HAS <= set(TASKS), HAS - set(TASKS)
 PAGES = {}
@@ -28,8 +32,8 @@ def guide(page, text, n=0):
         p = f'docs/{l}using/{page}'
         if p not in PAGES: PAGES[p] = re.findall(r'(?ms)^```[a-z]*\n(.*?)^```$', open(p, encoding='utf8').read()) if os.path.exists(p) else []
         b = [x for x in PAGES[p] if text in x]; got.append(b[n] if len(b) > n else None)
-    if None in got: FAULTS.append(f'guide {page}: no block {n} with {text!r} in {[l for l, g in zip(("en", "zh", "ja"), got) if g is None]}')
-    elif len(set(got)) != 1: FAULTS.append(f'guide {page}: the block {n} with {text!r} is not the same in en, zh and ja')
+    if None in got: FAULTS.append([None, f'guide {page}: no block {n} with {text!r} in {[l for l, g in zip(("en", "zh", "ja"), got) if g is None]}'])
+    elif len(set(got)) != 1: FAULTS.append([None, f'guide {page}: the block {n} with {text!r} is not the same in en, zh and ja'])
     return got[0] or 'NOT ON THE PAGE\n'
 def ok(out=None, err=(), no=(), files=None, absent=()): return dict(ok=True, code=0, out=out, err=err, no=no, files=files or {}, absent=absent)
 def bad(err=(), out='', no=(), files=None, absent=(), code=1): return dict(ok=False, out=out, err=err if isinstance(err, (list, tuple)) else [err], no=no, files=files or {}, absent=absent, code=code)
@@ -39,8 +43,9 @@ ASSUMED = 'What the program does may depend on rules which are only assumed: '
 def case(id, src, opts='--dialect MF', ways='rcJ', exp=None, env=None, toml=None, files=None, note='', fmt='FIXED', after=None, proj=None, needs=None, assumed='', notes='', pre='', **over):
     """exp: for each way; over: r= c= J= K= L= G=. proj: a cobaltite.toml in place of opts. needs: the tasks without which the case is left out. pre: a shell line which is done in the folder before each way.
     assumed: the rules which the line about assumed rules has to name in each way which is not refused before the run (docs/using/rule-files.md, Rules which are only assumed).
-    notes: what the translation to Java says of a number which a statement can cut: K+ the first digits of K, K- its sign, in the order of the source."""
+    notes: what the translation to Java says of a number which a statement can cut: K+ the first digits of K, K- its sign, S! that S is always there, S? and S~ that a CALL and a CANCEL find no S, in the order of the source."""
     if needs and not set(needs.split()) <= HAS: return
+    for f in FAULTS: f[0] = f[0] or re.match(r'\d+', id).group()  # a fault of a page is that of the case which is made of it: the next one
     files = dict(files or {})
     srcs = src if isinstance(src, dict) else {'M.cbl': src}
     files.update(srcs)
@@ -58,7 +63,7 @@ def way(c, w):
     for n, t in c['files'].items():
         p = os.path.join(d, n); os.makedirs(os.path.dirname(p), exist_ok=True)
         open(p, 'wb').write(t if isinstance(t, bytes) else t.encode())
-    if c['pre']: subprocess.run(['bash', '-euc', c['pre']], cwd=d, check=True)
+    if c['pre']: subprocess.run(['bash', '-uc', c['pre']], cwd=d, stderr=subprocess.DEVNULL)  # mv -n ends with 1 or 0 where it keeps the file, by the version of coreutils; the files are judged
     env = dict(c['env'])
     if c['toml'] is not None: open(os.path.join(d, 'in.toml'), 'w').write(c['toml'])
     o, s = c['opts'], c['srcs']
@@ -159,6 +164,13 @@ def one(c):
                 got = sorted({v['properties'].get('access', '') + ':' + v['end']['id'].split('/')[-1].split(':')[-1] for v in all_u if v.get('label') == 'USES' and v['start']['id'] in ids})
                 if not ids: why.append(f'no statement with {text}')
                 if got != sorted(want): why.append(f'uses of {text}: {got}, expected {sorted(want)}')
+            for text, want in (x.get('copies') or {}).items():  # the statements with this text, each with the lines of the statements which copied it in, the outermost first
+                got = [[int(p.rsplit(':', 2)[1]) for p in v['properties'].get('copy', [])] for v in map(json.loads, filter(None, out.split('\n'))) if v.get('labels') == ['Statement'] and text in v['properties'].get('text', '')]
+                if sorted(got) != sorted(want): why.append(f'copy of {text}: lines {got}, expected {want}')
+            if 'copied' in x:  # the same for the one error of `check --json`
+                try: got = [[g['line'] for g in d['position']['copy']] for d in json.loads(out)['diagnostics'] if d.get('severity') == 'error']
+                except Exception as e: got = repr(e)
+                if got != [x['copied']]: why.append(f"copy of the errors: lines {got}, expected {[x['copied']]}")
             if 'fil003' in x:  # the lines with FIL003, no more and no fewer
                 got = sorted({(m[1], int(m[2])) for m in re.finditer(r'(?m)^(?:\S*/)?([\w.-]+?):(\d+):\d+: .*\[FIL003\]', out + err)})
                 if got != sorted(x['fil003']): why.append(f"FIL003 at {got}, expected {sorted(x['fil003'])}")
@@ -182,12 +194,12 @@ def one(c):
             if w == 'F' and out: why.append(out[:1500])
             lines = [l for l in err.replace('[compile] ', '').replace('[java] ', '').split('\n') if l.strip()]
             wanted = [x['err']] if isinstance(x['err'], str) else list(x['err'])
-            if w not in 'rcJB': wanted = ['1 files, 1 changed, 0 not formatted'] if w == 'F' else []  # these tell on the standard output
+            if w not in 'rcJB': wanted = ['1 files, 1 changed, 0 not formatted'] if w == 'F' else wanted if x.get('old_base') else []  # these tell on the standard output
             if w in 'rcJ' and x['code'] != 1:
                 want = [ASSUMED + c['assumed']] if c['assumed'] else []; got = [l for l in lines if l.startswith(ASSUMED)]
                 if got != want: why.append(f'assumed rules {got}, expected {want}')
                 lines = [l for l in lines if not l.startswith(ASSUMED)]
-                want = [{'+': f'note: {n[:-1]} can lose the first digits of a large number here', '-': f'note: {n[:-1]} has no sign, so a negative number loses it here'}[n[-1]] for n in c['notes']] if w == 'J' else []
+                want = [{'+': f'note: {n[:-1]} can lose the first digits of a large number here', '-': f'note: {n[:-1]} has no sign, so a negative number loses it here', '!': f'note: what to do if {n[:-1]} cannot be called is left out, as it is always there', '?': f'note: CALL of {n[:-1]}, which is not among the given programs, does what cobaltite run does without a description of the input which tells of it', '~': f'note: CANCEL of {n[:-1]} is left out, as it is not among the given programs'}[n[-1]] for n in c['notes']] if w == 'J' else []
                 got = [l.split(': ', 1)[1] for l in lines if ': note: ' in l]
                 if got != want: why.append(f'notes {got}, expected {want}')
                 lines = [l for l in lines if ': note: ' not in l]
@@ -215,7 +227,7 @@ def main():
     import cases309  # noqa: it registers through case()
     todo = [c for c in CASES if not ONLY or re.match(r'\d+', c['id']).group() in ONLY or c['id'] in ONLY]
     faults = [f'{i}: no such case in a tree with {sorted(HAS)}' for i in sorted(ONLY) if not any(i in (c['id'], re.match(r'\d+', c['id']).group()) for c in CASES)]
-    faults += FAULTS
+    asked = {re.match(r'\d+', c['id']).group() for c in todo}; faults += [t for n, t in FAULTS if n is None or n in asked or not todo]
     if not ONLY_COBC:
         there = {}
         for c in todo: k = (int(re.match(r'\d+', c['id']).group()), c['needs']); there[k] = there.get(k, 0) + len(c['ways'])

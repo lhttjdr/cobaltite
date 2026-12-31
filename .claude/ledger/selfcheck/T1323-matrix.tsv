@@ -98,3 +98,4 @@ any	any	any	check	RPL-059, 069, 070, 072, 074, 090, 091, PCS-020 to 022
 any	any	any	lint	none: reads the tree of check, no rule of its own on REPLACE
 any	any	any	graph	PCS-020 to 022
 any	any	any	format	none: reads the source without preprocessing (Reading::as_written), so no stage of these is there
+REPLACE in area A which ends a comment-entry	REPLACE OFF on its line; REPLACE OFF in area B of the next line	MF, IBM, GC	run (compiled, Java, check, graph read the same tree)	RPL-095; RPL-094

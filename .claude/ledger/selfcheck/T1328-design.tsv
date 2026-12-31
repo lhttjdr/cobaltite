@@ -2,7 +2,7 @@ reader	P2: who reads Program::by_value: grep by_value in crates/*/src. interp ob
 reader	P3: who reads Frame::parameters: grep .parameters in crates/cobaltite-interp/src: tell_addresses (pointers.rs:128), Area::Parameter and Area::Based (lib.rs:935, 945, 1042), the end of a parameter (lib.rs:3040), storage which is gone (pointers.rs:96), a declarative (lib.rs:2348); an IBM method has no Area::Parameter	crates/cobaltite-interp/src/pointers.rs:128 crates/cobaltite-interp/src/lib.rs:3040
 reader	P1: is_method() is asked in one_storage.rs at four places (231, 323, 357, 390), all four named in the design; the other uses stay	crates/cobaltite-ir/src/one_storage.rs:231 crates/cobaltite-ir/src/one_storage.rs:390
 reader	T1321 S1 makes Based::unlinked true for IBM methods: tell_addresses looks at the parameter number first, so the address of a parameter is set whatever unlinked says; the design says so (P9)	crates/cobaltite-interp/src/pointers.rs:127
-reader	check, lint, graph: the same output before and after on six of the programs	selfcheck/T1328-logs/rule-against-rows.log
+reader	check, lint, graph: the same output before and after on six of the programs; check --for run follows the lowering	selfcheck/T1328-logs/rule-against-rows.log
 valid	P2: two parameters, WORKING-STORAGE, FACTORY, each kind of parameter: CALLS-2100, 2102, 2108	selfcheck/T1328-logs/rule-against-rows.log
 valid	P7: a longer record before and behind the parameter: CALLS-2107	selfcheck/T1328-logs/rule-against-rows.log
 valid	P8: COMP-5 with a BINARY argument, COMP-2: CALLS-2108	selfcheck/T1328-logs/rule-against-rows.log

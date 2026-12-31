@@ -2,8 +2,8 @@
 id: T1338
 title: "MF user functions: arguments from LINKAGE, FILE SECTION, EXTERNAL and GLOBAL items, and groups as parameters and arguments"
 short: "MF 自定义函数：参数可取自 LINKAGE、文件记录等，也可是组项"
-state: doing
-updated: 2026-12-31 21:55
+state: blocked
+updated: 2027-01-01 01:01
 priority: high
 size: L
 estimate_h: 6
@@ -48,3 +48,4 @@ Slices 3 and 4 of studies/T1143.md, which no task had. `F (X)` is refused today 
 - 2026-12-31 22:26 pm: argument BY REFERENCE with OCCURS DEPENDING ON: the greatest length counts (docs/evidence/README.md#mf-argument-depending-length in evid-1231), for CALL ... AS too. Replaces the earlier decision.
 - 2026-12-31 22:49 pm: LOCAL-STORAGE of the caller comes along: yes. CALL with a prototype (prototypes.rs:834) stays as it is until its page is read.
 - 2026-12-31 22:51 pm: study passed. The gap through a nested function (K + WRAP (X), WRAP contains KEEP (W), STICKY-LINKAGE"2"; on main since 307) is corrected in slice a, not in 308; LOCAL-STORAGE decision 3: yes.
+- 2027-01-01 01:01 pm: blocked: study passed; its design begins when T1339's has passed (same page and rules).

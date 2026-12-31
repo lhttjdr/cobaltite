@@ -1,0 +1,33 @@
+pool-run: took i-03a3b5b95f3c747e7: emptiest of 5: load 35 of 96, 3 runs
+   Compiling cobaltite-description v0.1.0 (/home/ubuntu/src/crates/cobaltite-description)
+   Compiling cobaltite-semantics v0.1.0 (/home/ubuntu/src/crates/cobaltite-semantics)
+   Compiling cobaltite-native v0.1.0 (/home/ubuntu/src/crates/cobaltite-native)
+   Compiling cobaltite-ir v0.1.0 (/home/ubuntu/src/crates/cobaltite-ir)
+   Compiling cobaltite-graph v0.1.0 (/home/ubuntu/src/crates/cobaltite-graph)
+   Compiling cobaltite-lint v0.1.0 (/home/ubuntu/src/crates/cobaltite-lint)
+   Compiling cobaltite-backend v0.1.0 (/home/ubuntu/src/crates/cobaltite-backend)
+   Compiling cobaltite-java v0.1.0 (/home/ubuntu/src/crates/cobaltite-java)
+   Compiling cobaltite-llvm v0.1.0 (/home/ubuntu/src/crates/cobaltite-llvm)
+   Compiling cobaltite-interp v0.1.0 (/home/ubuntu/src/crates/cobaltite-interp)
+   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `test` profile [optimized] target(s) in 1m 26s
+  Executable tests/host_variable_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/030e2f0d4174edca/out/host_variable_cases-030e2f0d4174edca)
+    Finished `test` profile [optimized] target(s) in 0.12s
+     Running tests/host_variable_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/030e2f0d4174edca/out/host_variable_cases-030e2f0d4174edca)
+
+running 6 tests
+test selection::selection_of_cases ... ok
+test the_guide_in_three_languages_pcb_00214 ... ok
+test every_row_has_its_case ... ok
+   Compiling cobaltite-description v0.1.0 (/home/ubuntu/src/crates/cobaltite-description)
+   Compiling cobaltite-native v0.1.0 (/home/ubuntu/src/crates/cobaltite-native)
+    Finished `dev` profile [optimized] target(s) in 1.52s
+test the_graph_is_that_of_12_1_pcb_00214 ... ok
+20 of 204 cases (COBALTITE_CASES)
+test the_version_of_a_project_pcb_00214 ... ok
+20 cases, 58 runs
+test host_variable_cases ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 9.09s
+
+pool-run: sccache: Compile requests 15 Cache hits 4 Cache misses 9 Non-cacheable calls 2 

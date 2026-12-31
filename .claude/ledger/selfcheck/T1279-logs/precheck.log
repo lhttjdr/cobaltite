@@ -1,0 +1,92 @@
+pool-run: took i-060d1ca7c3b963893: emptiest of 5: load 17 of 48, 1 runs
+pool-run: t1279 starts from the build of none
+commit   ok        1 s
+text     ok        3 s
+check    ok       26 s
+clippy   ok       29 s
+rules    ok       21 s
+tests    ok       56 s
+
+precheck of 3a93d671c against 5a82cd920: ok (136 s)
+  commit ok, text ok, check ok, clippy ok, rules ok, tests ok
+  cargo test -p cobaltite-rules --test dialect_questions --test docs_contents --test manual_pages --test unspecified --test old_names --test design_cases --test every_form: 46 passed, 0 failed, 0 ignored (7 binaries)
+  cargo test -p cobaltite-cli --test exit_status: 16 passed, 0 failed, 0 ignored (1 binaries)
+  cargo test -p cobaltite-native --lib: 1 passed, 0 failed, 0 ignored (1 binaries)
+  cargo test -p cobaltite-cli --test call_cases -- exit_status_cases: 1 passed, 0 failed, 0 ignored (1 binaries)
+==== suites
+    Finished `test` profile [optimized] target(s) in 0.11s
+     Running tests/exit_status.rs (/home/ubuntu/t/debug/build/cobaltite-cli/7111b47a4ed4b47d/out/exit_status-7111b47a4ed4b47d)
+
+running 16 tests
+test a_run_with_coverage_has_the_status_too_emrunt ... ok
+    Finished `dev` profile [optimized] target(s) in 0.10s
+test cobaltite_sql_has_its_own_status ... ok
+test a_class_which_is_not_executed_keeps_3 ... ok
+test exec_dli_without_a_description_keeps_3 ... ok
+test run_json_has_the_status_of_the_process_emrunt ... ok
+test the_guide_on_the_status_of_a_run_time_error_emrunt ... ok
+test what_is_not_yet_done_keeps_3 ... ok
+test a_full_disk_without_file_status_emrunt_007 ... ok
+test output_which_cannot_be_written_is_a_run_time_error_emrunt ... ok
+test text_left_for_a_full_file_of_outdd_emrunt_hrcdrhcdir4z ... ok
+test a_host_variable_without_storage_is_a_run_time_error_emrunt ... ok
+test cobaltite_test_has_its_own_status ... ok
+test what_is_not_known_or_not_described_keeps_3 ... ok
+test files_left_open_which_cannot_be_closed_emrunt_hrlhlhpdfc06 ... ok
+test what_stops_before_the_first_program_keeps_3 ... ok
+test the_longest_wait_for_a_pipe_keeps_3 ... ok
+
+test result: ok. 16 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 10.71s
+
+    Finished `test` profile [optimized] target(s) in 0.11s
+     Running tests/call_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/1c60ec1b02eda486/out/call_cases-1c60ec1b02eda486)
+
+running 1 test
+    Finished `dev` profile [optimized] target(s) in 0.09s
+test exit_status_cases ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 16 filtered out; finished in 10.99s
+
+==== unit
+   Compiling cobaltite-runtime v0.1.0 (/home/ubuntu/src/crates/cobaltite-runtime)
+    Finished `test` profile [optimized] target(s) in 14.44s
+  Executable unittests src/lib.rs (/home/ubuntu/t/debug/build/cobaltite-runtime/e18dc67d9ac414b8/out/cobaltite_runtime-e18dc67d9ac414b8)
+    Finished `test` profile [optimized] target(s) in 0.09s
+     Running unittests src/lib.rs (/home/ubuntu/t/debug/build/cobaltite-runtime/e18dc67d9ac414b8/out/cobaltite_runtime-e18dc67d9ac414b8)
+
+running 3 tests
+test end_of_run::tests::a_run_time_error_has_the_number_of_micro_focus_emrunt ... ok
+test end_of_run::tests::the_last_errors_are_kept ... ok
+test end_of_run::tests::each_error_number_in_the_sources_is_that_of_a_run_time_error ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 298 filtered out; finished in 0.04s
+
+    Finished `test` profile [optimized] target(s) in 0.09s
+     Running unittests src/lib.rs (/home/ubuntu/t/debug/build/cobaltite-native/4ce655ce6b818d89/out/cobaltite_native-4ce655ce6b818d89)
+
+running 1 test
+test tests::old_meta_version_is_refused ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Compiling serde_json v1.0.157
+   Compiling cobaltite-grammars v0.1.0 (/home/ubuntu/src/crates/cobaltite-grammars)
+   Compiling cobaltite-runtime v0.1.0 (/home/ubuntu/src/crates/cobaltite-runtime)
+   Compiling cobaltite-parser v0.1.0 (/home/ubuntu/src/crates/cobaltite-parser)
+   Compiling cobaltite-semantics v0.1.0 (/home/ubuntu/src/crates/cobaltite-semantics)
+   Compiling cobaltite-mcs v0.1.0 (/home/ubuntu/src/crates/cobaltite-mcs)
+   Compiling cobaltite-ir v0.1.0 (/home/ubuntu/src/crates/cobaltite-ir)
+   Compiling cobaltite-description v0.1.0 (/home/ubuntu/src/crates/cobaltite-description)
+   Compiling cobaltite-interp v0.1.0 (/home/ubuntu/src/crates/cobaltite-interp)
+   Compiling cobaltite-java v0.1.0 (/home/ubuntu/src/crates/cobaltite-java)
+    Finished `test` profile [optimized] target(s) in 3.03s
+  Executable tests/descriptions.rs (/home/ubuntu/t/debug/build/cobaltite-java/bb3dfcca8bd10006/out/descriptions-bb3dfcca8bd10006)
+    Finished `test` profile [optimized] target(s) in 0.09s
+     Running tests/descriptions.rs (/home/ubuntu/t/debug/build/cobaltite-java/bb3dfcca8bd10006/out/descriptions-bb3dfcca8bd10006)
+
+running 1 test
+test the_status_of_an_error_of_java_emrunt ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 9 filtered out; finished in 3.47s
+
+pool-run: sccache: Compile requests 1191 Cache hits 612 Cache misses 0 Non-cacheable calls 562 
