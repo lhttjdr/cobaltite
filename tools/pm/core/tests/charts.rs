@@ -1,0 +1,721 @@
+//! 燃尽图, 新增与完成 and 累积流量图 (DESIGN.md, 7.8): a small ledger with a history.
+
+mod support;
+
+use pm_api::charts::{Ages, Estimates, Load, Path, Returns, Wbs};
+use pm_api::charts::{Burn, Sums};
+use pm_core::board::{Around, Epics};
+use pm_core::charts::History;
+use pm_core::{Agents, Config, Places, Store};
+use std::path::PathBuf;
+use std::process::Command;
+use std::sync::atomic::Ordering;
+use support::*;
+
+struct World {
+    test: Test,
+    ledger: PathBuf,
+    history: History,
+}
+
+impl World {
+    fn new() -> World {
+        let test = Test::new();
+        let ledger = test.folder.path().join("ledger");
+        std::fs::create_dir_all(ledger.join("tasks/done")).unwrap();
+        let world = World {
+            history: History::new(ledger.clone()),
+            test,
+            ledger,
+        };
+        world.git(&["init", "-q", "-b", "main"], None);
+        world
+    }
+
+    fn git(&self, words: &[&str], at: Option<&str>) {
+        let mut git = Command::new("git");
+        git.arg("-C")
+            .arg(&self.ledger)
+            .args(["-c", "user.name=t", "-c", "user.email=t@example.com"])
+            .args(words);
+        if let Some(at) = at {
+            git.env("GIT_COMMITTER_DATE", at).env("GIT_AUTHOR_DATE", at);
+        }
+        assert!(git.status().unwrap().success(), "{words:?}");
+    }
+
+    /// `T0001 todo 4 50 high`, the last ones may be left out; `-`: no estimate. Then more lines of the head.
+    fn file(&self, words: &str, more: &str) {
+        let w: Vec<&str> = words.split(' ').collect();
+        let get = |n: usize, or: &'static str| w.get(n).copied().unwrap_or(or).replace('-', "");
+        let depends = if more.contains("depends:") {
+            ""
+        } else {
+            "depends: []\n"
+        };
+        let text = format!(
+            "---\nid: {}\ntitle: Title\n{depends}claims: []\nstate: {}   # x\npriority: {}\nestimate_h: {}\nprogress: {}\n{more}---\nstate: of the text\n",
+            w[0],
+            w[1].replace('_', "-"),
+            get(4, "high"),
+            get(2, "-"),
+            get(3, "0")
+        );
+        std::fs::write(self.ledger.join(format!("tasks/{}-a.md", w[0])), text).unwrap();
+    }
+
+    fn commit(&self, at: i64) {
+        self.git(&["add", "-A"], None);
+        self.git(&["commit", "-qm", "a"], Some(&format!("{at} +0000")));
+    }
+
+    fn local(&self, at: &str) -> i64 {
+        let reader = self.test.store.reader().unwrap();
+        let sql = "SELECT unixepoch(?1, 'utc')";
+        reader
+            .connection()
+            .query_row(sql, [at], |r| r.get(0))
+            .unwrap()
+    }
+
+    /// The service follows these files. `gates`: `10:20 T0001 submit design internal-designer words_of_it`, all of 2026-12-31.
+    fn mirror(&mut self, now: i64, gates: &[&str]) {
+        let line = |l: &&str| {
+            let words: Vec<_> = l.splitn(6, ' ').collect();
+            format!("2026-12-31 {}\t\n", words.join("\t").replace('_', " "))
+        };
+        let lines: String = gates.iter().map(line).collect();
+        for (name, text) in [
+            (
+                "gates.tsv",
+                format!("time\ttask\tverb\tgate\twho\twhat\tback to\n{lines}"),
+            ),
+            ("returns.tsv", "batch\ttask\tfirst review\tcause\n".into()),
+            ("scores.tsv", "task\tC\tM\tR\tG\tU\tground\n".into()),
+            ("batches.tsv", "task\tbatch\tground\n".into()),
+        ] {
+            std::fs::write(self.ledger.join(name), text).unwrap();
+        }
+        self.test.now.store(now, Ordering::SeqCst);
+        let clock = self.test.now.clone();
+        let config = Config {
+            places: Places {
+                ledger: self.ledger.clone(),
+                repository: self.ledger.clone(),
+                programs: self.test.folder.path().join("checks"),
+            },
+            agents: Agents::default(),
+        };
+        let clock = Box::new(move || clock.load(Ordering::SeqCst));
+        self.test.store = Store::open_with_clock(&self.test.path, clock)
+            .unwrap()
+            .with(config);
+        self.test.store.mirror().unwrap().unwrap();
+    }
+
+    fn ask<T>(
+        &self,
+        now: i64,
+        what: impl FnOnce(&pm_core::Reader, &Around<'_>) -> pm_core::Result<T>,
+    ) -> T {
+        let agents = Agents(self.test.folder.path().join("projects"));
+        let epics = Epics::default();
+        let around = Around {
+            agents: &agents,
+            epics: &epics,
+            workflow_fault: None,
+            ledger: &self.ledger,
+            repository: &self.ledger,
+            tests: Default::default(),
+            now,
+        };
+        what(&self.test.store.reader().unwrap(), &around).unwrap()
+    }
+
+    fn burn(&self, now: i64) -> Burn {
+        self.ask(now, |r, around| r.burn(&self.history, around))
+    }
+
+    fn ages(&self, now: i64) -> Ages {
+        self.ask(now, |r, around| r.ages(&self.history, around))
+    }
+
+    fn path(&self, now: i64) -> Path {
+        self.ask(now, |r, around| r.path(&self.history, around))
+    }
+
+    fn wbs(&self, now: i64) -> Wbs {
+        self.ask(now, |r, around| r.wbs(&self.history, around))
+    }
+
+    fn estimates(&self, now: i64) -> Estimates {
+        self.ask(now, |r, around| r.estimates(&self.history, around))
+    }
+
+    fn load(&self, now: i64, waits: &[(i64, Option<i64>)]) -> Load {
+        self.ask(now, |r, around| r.load(&self.history, waits, around))
+    }
+
+    /// An agent which was started for an issue and wrote something just now.
+    fn agent(&self, role: &str, issue: &str, begun: &str, now: i64) {
+        let folder = "projects/-home-demo-Workspaces-koopa-rs/s1/subagents";
+        let folder = self.test.folder.path().join(folder);
+        std::fs::create_dir_all(&folder).unwrap();
+        let brief = serde_json::json!({ "type": "user", "timestamp": begun });
+        let path = folder.join(format!("agent-{issue}.jsonl"));
+        std::fs::write(&path, format!("{brief}\n")).unwrap();
+        let meta = serde_json::json!({ "agentType": role, "description": issue });
+        std::fs::write(
+            folder.join(format!("agent-{issue}.meta.json")),
+            meta.to_string(),
+        )
+        .unwrap();
+        let seen = std::time::UNIX_EPOCH + std::time::Duration::from_secs(now as u64);
+        let file = std::fs::File::options().write(true).open(&path).unwrap();
+        file.set_modified(seen).unwrap();
+    }
+
+    fn returns(&self, now: i64) -> Returns {
+        self.ask(now, |r, around| r.returns(around))
+    }
+}
+
+fn row(s: &Sums) -> [f64; 4] {
+    [s.left, s.added, s.done, s.dropped]
+}
+
+#[test]
+fn left_is_what_was_added_less_what_is_over() {
+    let w = World::new();
+    let at = w.local("2026-12-23 10:05");
+    w.file("T0001 todo 4", "");
+    w.file("T0002 running 2 50", "");
+    w.file("T0003 planned - 0 low", "");
+    w.commit(at);
+    // Not the last one of its hour.
+    w.file("T0009 todo 99", "");
+    w.commit(at + 3600);
+    std::fs::remove_file(w.ledger.join("tasks/T0009-a.md")).unwrap();
+    w.file("T0001 todo 6 50", "");
+    w.file("T0002 merged 2 100", "");
+    w.file("T0004 todo 3", "");
+    w.commit(at + 3600 + 1800);
+    // Not committed.
+    w.file("T0001 dropped 6 50", "");
+    w.file("T0003 blocked 5 0 low", "");
+    w.file("T0005 merge_queue 1 90 low", "");
+    let burn = w.burn(at + 7200);
+    let times: Vec<_> = burn.points.iter().map(|p| p.at).collect();
+    assert_eq!(times, [at, at + 5400, at + 7200]);
+    let count: Vec<_> = burn.points.iter().map(|p| row(&p.all.count)).collect();
+    assert_eq!(
+        count,
+        [
+            [3.0, 0.0, 0.0, 0.0],
+            [3.0, 1.0, 1.0, 0.0],
+            [3.0, 2.0, 1.0, 1.0]
+        ]
+    );
+    // 4 to 6 is 2 more, and half of 6 is done; the hour which was left of T0002; 3 new. Then 3 are left out, 5 were not known, 1 is new.
+    let hours: Vec<_> = burn.points.iter().map(|p| row(&p.all.hours)).collect();
+    assert_eq!(
+        hours,
+        [
+            [5.0, 0.0, 0.0, 0.0],
+            [6.0, 5.0, 4.0, 0.0],
+            [8.1, 11.0, 4.9, 3.0]
+        ]
+    );
+    let high: Vec<_> = burn.points.iter().map(|p| p.high.count.left).collect();
+    assert_eq!(high, [2.0, 2.0, 1.0]);
+    let s = &burn.points[2].all.states;
+    assert_eq!(
+        [s.todo, s.doing, s.review, s.ready, s.done, s.dropped],
+        [2, 0, 0, 1, 1, 1]
+    );
+    assert_eq!(
+        (burn.without_estimate.all, burn.without_estimate.high),
+        (0, 0)
+    );
+
+    // The answer holds for a minute; then the files are looked at again.
+    w.file("T0006 todo -", "");
+    assert_eq!(w.burn(at + 7230).points[2].all.count.left, 3.0);
+    let later = w.burn(at + 7260);
+    assert_eq!(
+        (later.points[2].all.count.left, later.without_estimate.high),
+        (4.0, 1)
+    );
+}
+
+#[test]
+fn another_priority_is_added_or_goes_and_what_is_opened_again_is_new() {
+    let w = World::new();
+    let at = w.local("2026-12-23 10:05");
+    w.file("T0001 todo 4 0 low", "");
+    w.file("T0002 done 2 100", "");
+    w.commit(at);
+    w.file("T0001 todo 4", "");
+    w.file("T0002 todo 2", "");
+    w.commit(at + 3600);
+    w.file("T0001 todo 4 0 low", "");
+    let high: Vec<_> = w
+        .burn(at + 7200)
+        .points
+        .iter()
+        .map(|p| row(&p.high.count))
+        .collect();
+    assert_eq!(high, [[0.0; 4], [2.0, 2.0, 0.0, 0.0], [1.0, 1.0, 0.0, 0.0]]);
+}
+
+#[test]
+fn a_sprint_begins_at_nine_with_what_was_chosen_for_it() {
+    let w = World::new();
+    let at = |hour: &str| w.local(&format!("2027-01-04 {hour}"));
+    let day = "sprint: 2027-01-04\n";
+    w.file("T0001 todo 4", "");
+    w.file("T0002 todo 2", "sprint: 306\n");
+    w.file("T0003 todo 9", "");
+    w.commit(at("08:00"));
+    w.file("T0001 todo 4", day);
+    w.file("T0002 todo 2", day);
+    w.commit(at("10:00"));
+    w.file("T0001 done 4 100", day);
+    w.file("T0002 doing 2 50", day);
+    w.file("T0003 todo -", day);
+    let sprint = w.burn(at("12:00")).sprint;
+    assert_eq!(
+        (sprint.id.as_str(), sprint.begin, sprint.end),
+        ("2027-01-04", at("09:00"), at("09:00") + 86400)
+    );
+    assert_eq!(
+        (sprint.issues, sprint.without_estimate, sprint.goal),
+        (3, 1, None)
+    );
+    let points: Vec<_> = sprint
+        .points
+        .iter()
+        .map(|p| (p.at, p.count, p.hours))
+        .collect();
+    assert_eq!(
+        points,
+        [
+            (at("09:00"), 2, 6.0),
+            (at("10:00"), 2, 6.0),
+            (at("12:00"), 2, 1.0)
+        ]
+    );
+
+    std::fs::create_dir(w.ledger.join("sprints")).unwrap();
+    for text in [
+        "---\ngoal: \"推送 309\"\n---\n",
+        "# Sprint\n\n## 目标\n\n推送 309\n",
+    ] {
+        std::fs::write(w.ledger.join("sprints/2027-01-04.md"), text).unwrap();
+        assert_eq!(w.burn(at("12:00")).sprint.goal.as_deref(), Some("推送 309"));
+    }
+    // It goes on until nine; the first of all had none before it.
+    assert_eq!(w.burn(at("08:30") + 86400).sprint.id, "2027-01-04");
+    let first = w.burn(w.local("2027-01-01 05:00")).sprint;
+    assert_eq!((first.id.as_str(), first.points.len()), ("2027-01-01", 0));
+}
+
+#[test]
+fn the_issues_of_a_sprint_of_the_service_go_before_those_of_the_files() {
+    let w = World::new();
+    let at = |hour: &str| w.local(&format!("2027-01-04 {hour}"));
+    w.file("T0001 todo 4", "");
+    w.file("T0002 todo 2", "sprint: 2027-01-04\n");
+    w.commit(at("08:00"));
+    let own = rusqlite::Connection::open(&w.test.path).unwrap();
+    own.execute_batch("PRAGMA foreign_keys = OFF; INSERT INTO sprint (item, goal, \"from\", \"to\") VALUES ('2027-01-04', '推送 310', 0, 1); INSERT INTO sprint_issue (sprint, issue, chosen) VALUES ('2027-01-04', 'T0001', 'start'), ('2027-01-04', 'T0003', 'not');").unwrap();
+    let sprint = w.burn(at("12:00")).sprint;
+    assert_eq!(
+        (sprint.issues, sprint.goal.as_deref()),
+        (1, Some("推送 310"))
+    );
+    assert_eq!(
+        sprint.points.iter().map(|p| p.hours).collect::<Vec<_>>(),
+        [4.0, 4.0]
+    );
+}
+
+#[test]
+fn a_ledger_which_cannot_be_read_is_told() {
+    let w = World::new(); // no commit, so there is no main
+    let refused = w.history.warm(0).unwrap_err();
+    assert!(
+        refused.message.contains("the history of the ledger"),
+        "{refused}"
+    );
+}
+
+#[test]
+fn how_long_an_issue_stands_and_what_the_finished_ones_took() {
+    let mut w = World::new();
+    let at = |w: &World, hour: i64| w.local("2026-12-31 08:00") + hour * 3600;
+    w.file("T0001 blocked 1", "wait_reason: 等手册\n");
+    w.file("T0002 todo 1", "");
+    w.file("T0003 todo 1", "");
+    let all: Vec<String> = (11..=16).map(|n| format!("T00{n}")).collect();
+    for id in &all {
+        w.file(&format!("{id} todo 1"), "");
+    }
+    w.commit(at(&w, 0));
+    w.file("T0002 doing 1", "");
+    for id in &all {
+        w.file(&format!("{id} doing 1"), "");
+    }
+    w.commit(at(&w, 1));
+    for (n, id) in (1..).zip(&all) {
+        w.file(&format!("{id} done 1"), "");
+        if n == 3 {
+            w.file("T0002 blocked 1", "");
+        }
+        w.commit(at(&w, 1 + n));
+    }
+    let now = at(&w, 9);
+    // The file of T0003 still says todo.
+    w.mirror(now, &["12:00 T0003 submit study task-investigator s"]);
+    let ages = w.ages(now);
+    let took = ages.took.unwrap();
+    assert_eq!((took.count, took.median, took.most), (6, 3.5, 6.0));
+    assert_eq!(ages.begin, at(&w, 0));
+    let found: Vec<_> = ages
+        .items
+        .iter()
+        .map(|i| {
+            (
+                i.id.as_str(),
+                i.state.as_str(),
+                i.since,
+                i.at_least,
+                i.reason.as_deref(),
+            )
+        })
+        .collect();
+    assert_eq!(
+        found[0],
+        ("T0001", "blocked", at(&w, 0), true, Some("等手册"))
+    );
+    assert_eq!(
+        (found[1].0, found[1].1, found[1].2, found[1].3),
+        ("T0002", "blocked", at(&w, 4), false)
+    );
+    assert_eq!(found[2], ("T0003", "doing", at(&w, 4), false, None));
+    let task = ages.items[2].task.as_ref().unwrap();
+    assert_eq!(
+        (
+            task.id.as_str(),
+            task.kind.as_str(),
+            task.state.as_str(),
+            task.held
+        ),
+        ("T0003-1", "Study", "review", false)
+    );
+    assert_eq!(
+        (ages.items[1].begun, ages.items.len()),
+        (Some(at(&w, 1)), 3)
+    );
+}
+
+#[test]
+fn too_few_finished_issues_say_nothing() {
+    let mut w = World::new();
+    let at = w.local("2026-12-31 08:00");
+    w.file("T0001 doing 1", "");
+    w.commit(at);
+    w.file("T0001 done 1", "");
+    w.commit(at + 3600);
+    w.mirror(at + 7200, &[]);
+    let ages = w.ages(at + 7200);
+    assert_eq!((ages.took, ages.items.len()), (None, 0));
+}
+
+#[test]
+fn verdicts_and_what_the_returns_speak_of() {
+    let mut w = World::new();
+    let at = |w: &World, hour: &str| w.local(&format!("2026-12-31 {hour}"));
+    w.file("T0001 doing 1", "short: 文件名\n");
+    w.file("T0002 doing 1", "");
+    w.commit(at(&w, "09:00"));
+    let now = at(&w, "15:00");
+    w.mirror(
+        now,
+        &[
+            "10:00 T0001 submit design internal-designer s",
+            "10:05 T0001 return design design-reviewer 1)_Row_missing;_the_guide",
+            "10:08 T0001 submit design internal-designer s",
+            "10:10 T0001 pass design design-reviewer ok",
+            "11:00 T0002 submit design internal-designer s",
+            "11:05 T0002 pass design design-reviewer ok",
+            "12:00 T0002 submit code runtime-engineer s",
+            "12:05 T0002 return code rules-reviewer strange",
+        ],
+    );
+    let r = w.returns(now);
+    assert_eq!(r.begin, Some(at(&w, "10:00")));
+    let kinds: Vec<_> = r
+        .kinds
+        .iter()
+        .map(|k| (k.label.as_str(), k.reviewed, k.first, k.returned))
+        .collect();
+    assert_eq!(kinds, [("Design", 2, 1, 1), ("Code", 1, 0, 1)]);
+    let days: Vec<_> = r
+        .days
+        .iter()
+        .map(|d| (d.day.as_str(), d.reviewed, d.first, d.returned))
+        .collect();
+    assert_eq!(days, [("2026-12-31", 3, 1, 2)]);
+    let items: Vec<_> = r
+        .items
+        .iter()
+        .map(|i| (i.task.as_deref(), i.title.as_deref(), i.causes.clone()))
+        .collect();
+    assert_eq!(
+        items,
+        [
+            (Some("T0002-3"), Some("Title"), vec![]),
+            (
+                Some("T0001-2"),
+                Some("文件名"),
+                vec!["case".to_owned(), "docs".to_owned()]
+            ),
+        ]
+    );
+    let found: Vec<_> = r
+        .causes
+        .iter()
+        .filter(|c| c.count > 0)
+        .map(|c| c.id.as_str())
+        .collect();
+    assert_eq!((r.unnamed, found), (1, vec!["case", "docs"]));
+}
+
+#[test]
+fn estimates_need_both_figures() {
+    let mut w = World::new();
+    let at = w.local("2026-12-31 08:00");
+    w.file(
+        "T0001 merged 2 100",
+        "owner: java-engineer\nsize: S\nactual_min: 90\nshort: 文件名\n",
+    );
+    w.file("T0002 merged 2 100", "actual_min: 0\n");
+    w.file("T0003 merged - 100", "actual_min: 30\n");
+    w.file("T0004 dropped 1", "actual_min: 60\n");
+    w.file("T0005 todo 1", "actual_min: 60\n");
+    w.commit(at);
+    w.mirror(at + 3600, &[]);
+    let e = w.estimates(at + 3600);
+    assert_eq!(
+        (e.finished, e.without_estimate, e.without_hours, e.begin),
+        (3, 1, 1, at)
+    );
+    let one = &e.items[0];
+    assert_eq!(
+        (e.items.len(), one.id.as_str(), one.title.as_deref()),
+        (1, "T0001", Some("文件名"))
+    );
+    let role = one.role.as_ref().map(|r| r.id.as_str());
+    assert_eq!(
+        (role, one.size.as_deref()),
+        (Some("java-engineer"), Some("S"))
+    );
+    assert_eq!((one.estimate, one.worked, one.over), (2.0, 1.5, at));
+}
+
+#[test]
+fn where_the_issues_wait_and_for_whom() {
+    let mut w = World::new();
+    let at = |w: &World, hour: &str| w.local(&format!("2026-12-31 {hour}"));
+    w.file("T0001 doing 1", "");
+    w.file("T0002 doing 1", "owner: java-engineer\n");
+    w.file("T0003 blocked 1", "wait_reason: 等您回答\n");
+    w.file("T0004 merge_queue 1", "");
+    w.file("T0005 merge_queue 1", "");
+    w.file("T0006 todo 1 0 low", "");
+    w.commit(at(&w, "09:00"));
+    w.file("T0005 merged 1", "");
+    w.commit(at(&w, "11:00"));
+    let now = at(&w, "15:00");
+    w.mirror(
+        now,
+        &[
+            "10:00 T0001 submit study task-investigator s",
+            "11:00 T0001 return study feasibility-checker x",
+            "13:00 T0001 submit study task-investigator s",
+            "10:00 T0002 submit study task-investigator s",
+            "10:30 T0002 pass study feasibility-checker s",
+            "11:00 T0002 submit design internal-designer s",
+            "11:30 T0002 pass design design-reviewer s",
+        ],
+    );
+    let load = w.load(now, &[(now - 7200, Some(now - 3600)), (now - 1800, None)]);
+    let station = |id: &str| {
+        let s = load.stations.iter().find(|s| s.id == id).unwrap();
+        (s.hours, s.now)
+    };
+    // T0004 waits since 09:00, T0005 did until 11:00.
+    assert_eq!(station("push"), (8.0, 1));
+    assert_eq!(load.stations[0].id, "push");
+    assert_eq!(station("review:feasibility-checker"), (3.5, 1));
+    assert_eq!(station("review:design-reviewer"), (0.5, 0));
+    assert_eq!(station("machine"), (1.5, 1));
+    let row = |load: &Load, id: &str| {
+        let r = load.roles.iter().find(|r| r.id == id);
+        r.map(|r| {
+            let ids =
+                |t: &[pm_api::charts::TaskRef]| t.iter().map(|t| t.id.clone()).collect::<Vec<_>>();
+            (ids(&r.at_work), r.write, r.write_high, ids(&r.review))
+        })
+    };
+    assert_eq!(
+        row(&load, "feasibility-checker"),
+        Some((vec![], 0, 0, vec!["T0001-1".into()]))
+    );
+    // T0006 is not begun, and T0003 is blocked. The code of T0002 is for the engineer whom the issue names.
+    assert_eq!(
+        row(&load, "task-investigator"),
+        Some((vec![], 1, 0, vec![]))
+    );
+    assert_eq!(row(&load, "java-engineer"), Some((vec![], 1, 1, vec![])));
+
+    w.agent("java-engineer", "T0002", "2026-12-31T03:00:00.000Z", now);
+    let load = w.load(now, &[]);
+    assert_eq!(
+        row(&load, "java-engineer"),
+        Some((vec!["T0002-3".into()], 0, 0, vec![]))
+    );
+}
+
+#[test]
+fn the_critical_path() {
+    let mut w = World::new();
+    let now = w.local("2026-12-31 15:00");
+    w.file("T0001 todo 2", "depends: [T0003]\n");
+    w.file("T0002 todo 8 50", "after: [T0001]\n");
+    w.file("T0003 todo 1 0 low", "");
+    w.file("T0004 todo 9 0 low", "");
+    w.file("T0005 todo -", "depends: [T0003]\n");
+    w.commit(now - 3600);
+    w.mirror(now, &[]);
+    let path = w.path(now);
+    // T0004 is neither high nor waited for.
+    let rows: Vec<_> = path
+        .items
+        .iter()
+        .map(|i| (i.id.as_str(), i.begin, i.end, i.slack, i.critical, i.level))
+        .collect();
+    assert_eq!(
+        rows,
+        [
+            ("T0003", 0.0, 1.0, 0.0, true, 0),
+            ("T0001", 1.0, 3.0, 0.0, true, 1),
+            ("T0002", 3.0, 7.0, 0.0, true, 2),
+            ("T0005", 1.0, 1.0, 6.0, false, 1),
+        ]
+    );
+    assert_eq!((path.hours, path.left), (Some(7.0), 7.0));
+    assert_eq!(
+        (&path.items[1].waits, &path.items[2].after),
+        (&vec!["T0003".to_owned()], &vec!["T0001".to_owned()])
+    );
+    assert!(path.items[3].without_estimate);
+
+    // One which waits for itself by others.
+    let mut w = World::new();
+    w.file("T0001 todo 2", "after: [T0002]\n");
+    w.file("T0002 todo 2", "after: [T0001]\n");
+    w.commit(now - 3600);
+    w.mirror(now, &[]);
+    let path = w.path(now);
+    assert_eq!(
+        (path.hours, path.items.len(), path.circle),
+        (None, 0, vec!["T0001".into(), "T0002".into()])
+    );
+}
+
+#[test]
+fn an_issue_which_has_passed_waits_for_the_push_on_the_path() {
+    let mut w = World::new();
+    let now = w.local("2026-12-31 15:00");
+    w.file("T0001 merge_queue 2 100", "");
+    w.commit(now - 3600);
+    let mut gates = Vec::new();
+    for (gate, who, judge) in [
+        ("study", "task-investigator", "feasibility-checker"),
+        ("design", "internal-designer", "design-reviewer"),
+        ("code", "java-engineer", "rules-reviewer"),
+        ("unit", "java-engineer", "test-reviewer"),
+    ] {
+        gates.push(format!("10:00 T0001 submit {gate} {who} s"));
+        gates.push(format!("10:00 T0001 pass {gate} {judge} s"));
+    }
+    w.mirror(now, &gates.iter().map(String::as_str).collect::<Vec<_>>());
+    let one = &w.path(now).items[0];
+    assert_eq!((one.state.as_str(), one.left), ("ready", 0.0));
+}
+
+#[test]
+fn the_tree_of_the_work() {
+    let mut w = World::new();
+    let now = w.local("2026-12-31 15:00");
+    w.file("T0001 todo 4 50", "");
+    w.file("T0002 done 1", "");
+    w.file("T0003 todo -", "parent: T0001\n");
+    w.commit(now - 3600);
+    w.mirror(now, &[]);
+    let none = w.wbs(now);
+    assert_eq!(
+        (none.made, none.groups.len(), none.items.len()),
+        (None, 0, 2)
+    );
+
+    let text = "# WBS (PL, 2026-12-31 14:06)\n\n## 2. x\n\n| T0003 | x |\n\n## 3. The tree\n\n### Notes\n\n### D. Execution\n\n#### D.3 Files & record I/O\n\n| WP | x |\n| T0001 | a |\n| T0002 | b |\n\n## 4. y\n\n| T0003 | c |\n";
+    std::fs::write(w.ledger.join("wbs.md"), text).unwrap();
+    let wbs = w.wbs(now);
+    assert_eq!(wbs.made, Some(w.local("2026-12-31 14:06")));
+    let groups: Vec<_> = wbs
+        .groups
+        .iter()
+        .map(|g| {
+            (
+                g.id.as_str(),
+                g.title.as_str(),
+                g.parent.as_deref(),
+                g.listed,
+                g.finished,
+            )
+        })
+        .collect();
+    assert_eq!(
+        groups,
+        [
+            ("D", "Execution", None, 0, 0),
+            ("D.3", "Files & record I/O", Some("D"), 2, 1)
+        ]
+    );
+    let items: Vec<_> = wbs
+        .items
+        .iter()
+        .map(|i| {
+            (
+                i.id.as_str(),
+                i.group.as_deref(),
+                i.parent.as_deref(),
+                i.left,
+            )
+        })
+        .collect();
+    assert_eq!(
+        items,
+        [
+            ("T0001", Some("D.3"), None, Some(2.0)),
+            ("T0003", None, Some("T0001"), None)
+        ]
+    );
+    assert_eq!(
+        (wbs.items[0].tasks.len(), wbs.items[0].tasks[0].id.as_str()),
+        (4, "T0001-1")
+    );
+}

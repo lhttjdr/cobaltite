@@ -261,7 +261,7 @@ impl Reader {
         Ok((desk.head(&open)?, Names(names)))
     }
 
-    fn day_of(&self, number: i64) -> Result<String> {
+    pub(crate) fn day_of(&self, number: i64) -> Result<String> {
         let sql = "SELECT date(?1 * 86400, 'unixepoch') AS day";
         let row = query(self.connection(), sql, &[&number])?.pop();
         Ok(row.map(|r| text(&r, "day").to_owned()).unwrap_or_default())

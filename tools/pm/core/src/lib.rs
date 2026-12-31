@@ -8,6 +8,7 @@ pub mod backup;
 pub mod board;
 mod carry;
 mod change;
+pub mod charts;
 mod checks;
 mod claims;
 mod delivery;

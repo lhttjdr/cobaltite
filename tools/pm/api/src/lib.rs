@@ -2,6 +2,7 @@
 
 pub mod board;
 pub mod change;
+pub mod charts;
 pub mod people;
 pub mod reports;
 

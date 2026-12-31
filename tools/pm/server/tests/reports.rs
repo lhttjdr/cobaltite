@@ -2,6 +2,7 @@
 
 use actix_web::http::StatusCode;
 use actix_web::{App, test};
+use pm_api::charts::{Ages, Burn, Estimates, Load, Returns};
 use pm_api::reports::{Cost, Pool, Times};
 use pm_server::{Paths, Service, routes, server};
 use serde_json::{Value, json};
@@ -90,11 +91,51 @@ async fn the_answers_of_the_reports() {
     let times: Times = serde_json::from_value(times).unwrap();
     assert_eq!((times.issues.len(), times.forecast), (0, None));
 
+    let (status, burn) = ask(&service, here, "/api/burn").await;
+    assert_eq!(status, StatusCode::OK, "{burn}");
+    let burn: Burn = serde_json::from_value(burn).unwrap();
+    // No task files: only the point of now, with nothing in it.
+    assert_eq!((burn.points.len(), burn.points[0].all.count.left), (1, 0.0));
+
+    let (status, ages) = ask(&service, here, "/api/ages").await;
+    assert_eq!(status, StatusCode::OK, "{ages}");
+    let ages: Ages = serde_json::from_value(ages).unwrap();
+    assert_eq!((ages.items.len(), ages.took), (0, None));
+    let (status, returns) = ask(&service, here, "/api/returns").await;
+    assert_eq!(status, StatusCode::OK, "{returns}");
+    let returns: Returns = serde_json::from_value(returns).unwrap();
+    assert_eq!((returns.begin, returns.items.len()), (None, 0));
+
+    let (status, estimates) = ask(&service, here, "/api/estimates").await;
+    assert_eq!(status, StatusCode::OK, "{estimates}");
+    let estimates: Estimates = serde_json::from_value(estimates).unwrap();
+    assert_eq!((estimates.items.len(), estimates.finished), (0, 0));
+    let (status, load) = ask(&service, here, "/api/load").await;
+    assert_eq!(status, StatusCode::OK, "{load}");
+    let load: Load = serde_json::from_value(load).unwrap();
+    assert_eq!((load.roles.len(), load.stations.len()), (0, 3));
+
+    let (status, path) = ask(&service, here, "/api/path").await;
+    assert_eq!(status, StatusCode::OK, "{path}");
+    let path: pm_api::charts::Path = serde_json::from_value(path).unwrap();
+    assert_eq!((path.items.len(), path.hours), (0, Some(0.0)));
+    let (status, wbs) = ask(&service, here, "/api/wbs").await;
+    assert_eq!(status, StatusCode::OK, "{wbs}");
+    let wbs: pm_api::charts::Wbs = serde_json::from_value(wbs).unwrap();
+    assert_eq!((wbs.items.len(), wbs.made), (0, None));
+
     for wrong in [
         "/api/cost?day=today",
         "/api/cost?month=1",
         "/api/pool?x=1",
         "/api/time?x=1",
+        "/api/burn?x=1",
+        "/api/ages?x=1",
+        "/api/path?x=1",
+        "/api/wbs?x=1",
+        "/api/estimates?x=1",
+        "/api/load?x=1",
+        "/api/returns?x=1",
     ] {
         assert_eq!(
             ask(&service, here, wrong).await.0,
