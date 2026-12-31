@@ -30,24 +30,19 @@ function wbsLine(t) {
     return `<span class="${c}" title="${LOOPS[k][0]}"><b>${n}</b> ${m}</span>`;
   }).join('') + '</div>';
 }
+// The board badge is the generic flow state only (the PM's vocabulary). What a development task is doing inside
+// — its WBS sub-tasks 调查/设计/实装/测试 — belongs to the development skill and is shown in the WBS and gantt views.
 function badge(t) {
   if (closed(t)) return t.state === 'dropped' ? ['不做', ''] : ['✓ 已合并', 'good'];
   if (t.state === 'blocked') return ['■ 卡住', 'bad'];
-  if (t.state === 'merge-queue' || t.state === 'ready-to-merge') return ['✓ 待合并进下一窗口', 'good'];
+  if (t.state === 'merge-queue' || t.state === 'ready-to-merge') return ['✓ 待合并', 'good'];
   if (!inWork(t)) return ['', ''];
-  const at = t.gates?.[t.loop];
-  const step = STEPS[t.loop] || '';
-  if (at === 'submitted') return [`◔ 等审查${step ? '（' + step + '）' : ''}`, 'warn'];
-  if (at === 'returned') return [`↩ 退回修改${step ? '（' + step + '）' : ''}`, 'bad'];
-  if (t.loop === 'unit' && t.gates?.code === 'passed') return ['◷ 等机器做测试', 'warn'];
-  if (t.loop === 'batch') return ['✓ 等集成测试', 'good'];
-  return [step ? `● 进行中（${step}）` : '● 进行中', ''];
+  return ['● 进行中', ''];
 }
 function card(t) {
   const [b, kind] = badge(t), n = t.returns?.[t.loop] || 0;
   return `<button class="card" data-id="${esc(t.id)}"><div>${esc(t.short)}</div>` +
-    wbsLine(t) +
-    (b ? `<div class="badge ${kind}">${b}${n ? `，已退回 ${n} 次` : ''}</div>` : '') +
+    (b ? `<div class="badge ${kind}">${b}${n && !inWork(t) ? '' : ''}</div>` : '') +
     (!closed(t) && inWork(t) && t.progress != null ? `<div class="prog" data-p="${t.progress}" role="progressbar" aria-valuenow="${t.progress}"><i style="width:${t.progress}%"></i></div>` : '') +
     `<div class="meta"><span>${esc(t.id)}</span>${t.batch ? `<span>第 ${esc(t.batch)} 批</span>` : ''}<span>${PRIO[t.priority] || ''}</span>${t.points != null ? `<span>${t.points} 分</span>` : ''}${t.est ? `<span>${t.est} h</span>` : ''}</div></button>`;
 }
