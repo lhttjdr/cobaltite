@@ -38,13 +38,13 @@ def sample():
         return dict(id=id, type="software", epic=dict(id="mf", label="Micro Focus"), title=title, state=state, category=state, file_state="", not_pushed=False, priority="high", points=60, estimate_h=4, flag=None, delivery=None,
                     came_from=None, notices=[], tasks=tasks)
 
-    flow = [T("start", "开始", "todo", "doing", ["runtime-engineer", "pm"], ["own", "before_done", "free"]), T("put_back", "退回待办", "doing", "todo", ["human", "pm"], ["reason"]),
+    flow = [T("start", "开始", "todo", "doing", ["runtime-engineer", "java-engineer", "pm"], ["own", "before_done", "free"]), T("put_back", "退回待办", "doing", "todo", ["human", "pm"], ["reason"]),
             T("submit", "提交评审", "doing", "review", ["runtime-engineer"], ["own", "summary"]), T("pass", "通过", "review", "done", ["human"], ["other_user", "free"]),
             T("return", "退回修改", "review", "doing", ["human"], ["other_user", "reason"]), T("reopen", "重新打开", "done", "doing", ["human", "pm"], ["reason"])]
     head = dict(change=1, mode="service", read_at=now(), workflow=1, workflow_fault=None, notices=[])
     workflow = dict(head=head, states=[dict(id=a, label=b, category=c, column=d) for a, b, c, d in STATES], columns=[dict(column=d, label=b, states=[a]) for a, b, c, d in STATES if d],
                     types=[dict(id="software", label="软件开发")], kinds=[dict(id=a, label=b) for a, b in kinds], flags=[dict(id="blocked", label="受阻")], text="",
-                    roles=[dict(id="human", label="用户"), dict(id="pm", label="项目经理"), dict(id="runtime-engineer", label="运行时工程师")],
+                    roles=[dict(id="human", label="用户"), dict(id="pm", label="项目经理"), dict(id="runtime-engineer", label="运行时工程师"), dict(id="java-engineer", label="Java 工程师")],
                     workflows=[dict(name="default", label="默认", kinds=[], start="todo", states=[s[0] for s in STATES], transitions=flow)])
     issues = [issue("T0001", "文件名末尾的空格", ["done", "review", "todo", "todo"]), issue("T0002", "索引文件丢更新", ["done", "done", "doing", "todo"]), issue("T0003", "还没有开始", ["todo"] * 4, "todo")]
     t = time.localtime()
