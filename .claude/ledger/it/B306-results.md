@@ -1,11 +1,66 @@
 # B306: results of the integration cases
 
-Under way.
+Tree 7dddcfa81, worktree `/home/demo/Workspaces/koopa-rs-b306it` (detached; only the folder `it306/` with the programs of the cases is added), 2026-12-31. Corrections of the tree after 7dddcfa81 are not in these results.
+
+## Runs beside the full test
+
+| Run | Command | Result |
+| --- | --- | --- |
+| ODBC suite | `bash tools/odbc-test.sh --no-fail-fast` on i-001216566d0cecb48 | exit 0; 37 (description) + 99 (interp) passed, 0 failed, nothing skipped |
+| Cost test | `cargo test --locked --release -p cobaltite-cli --test graph_cases -- --ignored --nocapture cost_of_items_which_a_count_moves` | COSTLINE |
+| Precheck | `tools/dev/precheck.sh main` on i-055ba96c4ac00b4df, worktree `koopa-rs-b306it-pre` | PRELINE |
+| Programs of the cases | `python3 it306/ways.py`, `cov.py`, `odbc.py` | COUNTLINE |
+
+## Cases
+
+| Case | Result |
+| --- | --- |
+| 261, 262, 263 | after the correction |
+| 264 | run, compiled, Java equal; `check --for` different |
+| 266 | different: name missing in a message of run; `check --for` |
+| 276 | (b) different: another message |
+| 265, 267, 268, 270 to 275, 277 to 285, 287 to 290, 293 to 298 | equal; the cases 275, 277, 278, 279, 283, 294, 298 have a point which is wrong or not settled in the case itself (see there) |
+| 269, 281 (three_ways), 286, 291, 292, 299, 300 | driven by suites, see below |
+
+## Cases which a suite drives
+
+Read in `~/.cobaltite/logs/pm-20261231-154522` at 16:06; machines 3 and 4 were not finished.
+
+| Case | Test | State |
+| --- | --- | --- |
+| 263 | `docs_contents`, `manual_pages`, `design_cases` | green (3, 3, 5), but they do not see the stale text: `execution.md` line 574 still says that the pages of `CBL_EVENT_OPEN` are not among those we have; after the correction |
+| 269 | `cobaltite-interp --test sql` | 515 passed; `cobaltite-java --test sql` not finished |
+| 281, 286 | `three_ways`, `coverage_of_java_is_that_of_run` | not finished |
+| 287 | `select_into_host_tables_*`, `examples_of_host_tables_of_the_guide_ahi1742952516498` | green in interp; ODBC green above; Java not finished |
+| 288 | `the_guide_on_approximate_functions_uar012_pzm1742953020927_hrlhlhclanu038`, `jacoco` (17) | green |
+| 291 | `library_routines` (20) | green; `library_routines_java` not finished |
+| 292 | `data_cases` | **red**: `thread_cases` THR-033b (graph gives 8, the case says untold), `rows_and_programs` STR-189; the other 7 tables green |
+| 299 | docs tests, `the_guide_on_hitachi`, `the_guide_on_external_floating`, `the_guide_on_floating_moves_hrlhlhpdfa02`, `copy_before_program` (4) | green; **red** `guide_chains` (no `libcobaltite_native.a` on the machine); `file_cases` and `opentp1` not finished |
+| 300 | the full test | other reds so far: `old_names_of_retired_points_are_told` (9 names, the test says 8), `arithmetic_cases` NUM-139, `dialects_of_run`, `ids_in_the_docs`, `the_graph_has_what_the_runs_show` (SQLWARN of the host tables), `pointer_dereferencing`, `programs_with_a_copy_left` CPL-016 |
+
+## Coverage and ODBC runs
+
+`run --coverage` against `coverage jacoco --record`, and what both show:
+
+| Program | Told of all | Wrong | Output and exit as run |
+| --- | --- | --- | --- |
+| 287, USQ086=unguaranteed and default | 9 of 10, 8 of 10 | 0 | yes |
+| 288 AVERAGE, ROOT at unguaranteed | 2 of 3 each | 0 | yes |
+| 288 ROOT at the default, SINE | no class: refused with the words of the guide | | |
+| 289 guide example | 30 of 35 | 0 | yes |
+| 289 `$F` with only F set, `$` alone, bare path with COBDATA | 2 of 5 each | 0 | yes, stopped at OPEN |
+| 290; with a name in an item | 16 of 18; no class: `not supported in Java: ADDRESS OF PROGRAM with a name in an item, in a condition` | 0 | yes |
+
+Through ODBC (`cobaltite` built with `--features odbc`, PostgreSQL), `cobaltite run`: 268, 268-ung, 270-select, 270-execsp, 270-table, 271: all 6 equal.
+
+## Programs
+
+Each program lies in `it306/cases_b306.py`, `cases2.py`, `cases3.py` under its id. Command of a row: `cobaltite run|compile|java|check --json --for run,compile,java|lint|format <options of the program> --format FREE M.cbl`; the graph with `cobaltite analyze --compress none --project . -o out`. "shown": the case gives no expected text. The rows of a program with `g` or `f` in front of its number are its graph and `format`.
 
 
 ### 261
 
-
+**After the correction.** MF equals the expected text; Java refuses `[opentp1]`. HITACHI and HITACHI64 are refused for `run.binary-byte-order` and `run.program-names`; with the byte order given in a rule file (261c) only `run.program-names` is left. The programs are to be run again when the guides or the code are corrected.
 
 | Program | Way | Exit | Output | Told | Equal |
 | --- | --- | --- | --- | --- | --- |
@@ -33,7 +88,7 @@ Under way.
 
 ### 262
 
-
+**After the correction.** In this tree `CHAIN` runs after `OPEN`, in a transaction and to a program which uses OpenTP1 (exit 0); expected is a refusal. Java refuses `CHAIN`.
 
 | Program | Way | Exit | Output | Told | Equal |
 | --- | --- | --- | --- | --- | --- |
@@ -50,22 +105,22 @@ Under way.
 
 ### 264
 
-
+run, compiled and Java equal. **Different:** `check --for run,compile,java` tells only the refusal of Java; the case expects that `check --for compile` shows that of `CHAIN USING` too.
 
 | Program | Way | Exit | Output | Told | Equal |
 | --- | --- | --- | --- | --- | --- |
 | 264a | run | 3 |  | M.cbl:8:1: not supported: CHAIN cannot give a value to parameter P of S, whose kind and fixed length are not known (HRLHLHPDF620S007, HRLHLHPDF40F) | yes |
 | 264a | compiled | 3 |  | M.cbl:8:1: not supported: CHAIN cannot give a value to parameter P of S, whose kind and fixed length are not known (HRLHLHPDF620S007, HRLHLHPDF40F) | yes |
 | 264a | Java | 1 |  | [java] M.cbl:8:1: not supported in Java: CHAIN is not executed yet | yes |
-| 264a | check --for | 1 |  | run.program.not-executable: not supported in Java: CHAIN is not executed yet | shown |
+| 264a | check --for | 1 |  | run.program.not-executable: not supported in Java: CHAIN is not executed yet | no: check --for tells only the refusal of Java, not that of run and compile |
 | 264b | run | 3 |  | M.cbl:8:1: not supported: CHAIN cannot give a value to parameter P of S, whose kind and fixed length are not known (HRLHLHPDF620S007, HRLHLHPDF40F) | yes |
 | 264b | compiled | 3 |  | M.cbl:8:1: not supported: CHAIN cannot give a value to parameter P of S, whose kind and fixed length are not known (HRLHLHPDF620S007, HRLHLHPDF40F) | yes |
 | 264b | Java | 1 |  | [java] M.cbl:8:1: not supported in Java: CHAIN is not executed yet | yes |
-| 264b | check --for | 1 |  | run.program.not-executable: not supported in Java: CHAIN is not executed yet | shown |
+| 264b | check --for | 1 |  | run.program.not-executable: not supported in Java: CHAIN is not executed yet | no: check --for tells only the refusal of Java, not that of run and compile |
 
 ### 265
 
-
+Equal, also (a), where pattern and counter are of the same phrase; the overlap which only the call makes is seen. Lint tells nothing of the pair, and the graph has all items.
 
 | Program | Way | Exit | Output | Told | Equal |
 | --- | --- | --- | --- | --- | --- |
@@ -96,7 +151,7 @@ Under way.
 
 ### 266
 
-
+(a), (c) equal. (b), (d) stop at the `CHAIN`, before a program is cancelled or started. **Different:** 1. `cobaltite run` leaves the name of the item out: `not yet: this MOVE to , as moving alphanumeric …` and `this MOVE from , as …`; the compiled program says `to P` and `from A`. 2. `check --for` does not tell (b) and (d) for run and compile.
 
 | Program | Way | Exit | Output | Told | Equal |
 | --- | --- | --- | --- | --- | --- |
@@ -104,10 +159,10 @@ Under way.
 | 266a | compiled | 0 | M / [0125] / |  | yes |
 | 266a | Java | 1 |  | [java] M.cbl:8:1: not supported in Java: CHAIN is not executed yet | yes |
 | 266a | check --for | 1 |  | run.program.not-executable: not supported in Java: CHAIN is not executed yet | shown |
-| 266b | run | 3 | M / | M.cbl:8:1: not yet: this MOVE to , as moving alphanumeric or alphanumeric-edited data to an external floating-point item is not yet done (HRLHLHPDFA02) | no: output 'M\n', expected '' |
-| 266b | compiled | 3 | M / | M.cbl:8:1: not yet: this MOVE to P, as moving alphanumeric or alphanumeric-edited data to an external floating-point item is not yet done (HRLHLHPDFA02) | no: output 'M\n', expected '' |
+| 266b | run | 3 | M / | M.cbl:8:1: not yet: this MOVE to , as moving alphanumeric or alphanumeric-edited data to an external floating-point item is not yet done (HRLHLHPDFA02) | no: the message has no name of the item: "this MOVE to ,", "this MOVE from ,"; compiled names P and A |
+| 266b | compiled | 3 | M / | M.cbl:8:1: not yet: this MOVE to P, as moving alphanumeric or alphanumeric-edited data to an external floating-point item is not yet done (HRLHLHPDFA02) | yes |
 | 266b | Java | 1 |  | [java] M.cbl:8:1: not supported in Java: CHAIN is not executed yet | yes |
-| 266b | check --for | 1 |  | run.program.not-executable: not supported in Java: CHAIN is not executed yet | shown |
+| 266b | check --for | 1 |  | run.program.not-executable: not supported in Java: CHAIN is not executed yet | no: check --for tells only the refusal of Java, not that of run and compile |
 | 266c | run | 0 | M / [+1.25E+02] / |  | yes |
 | 266c | compiled | 0 | M / [+1.25E+02] / |  | yes |
 | 266c | Java | 1 |  | [java] M.cbl:8:1: not supported in Java: CHAIN is not executed yet | yes |
@@ -118,16 +173,16 @@ Under way.
 | 266c-sign | run | 0 | M / [ 125E 02] / |  | yes |
 | 266c-sign | compiled | 0 | M / [ 125E 02] / |  | yes |
 | 266c-sign | Java | 1 |  | [java] M.cbl:8:1: not supported in Java: CHAIN is not executed yet | yes |
-| 266d | run | 3 | M / | M.cbl:8:1: not yet: this MOVE from , as moving an external floating-point item to alphanumeric or alphanumeric-edited data is not yet done (HRLHLHPDFA02) | no: output 'M\n', expected '' |
-| 266d | compiled | 3 | M / | M.cbl:8:1: not yet: this MOVE from A, as moving an external floating-point item to alphanumeric or alphanumeric-edited data is not yet done (HRLHLHPDFA02) | no: output 'M\n', expected '' |
+| 266d | run | 3 | M / | M.cbl:8:1: not yet: this MOVE from , as moving an external floating-point item to alphanumeric or alphanumeric-edited data is not yet done (HRLHLHPDFA02) | no: the message has no name of the item: "this MOVE to ,", "this MOVE from ,"; compiled names P and A |
+| 266d | compiled | 3 | M / | M.cbl:8:1: not yet: this MOVE from A, as moving an external floating-point item to alphanumeric or alphanumeric-edited data is not yet done (HRLHLHPDFA02) | yes |
 | 266d | Java | 1 |  | [java] M.cbl:8:1: not supported in Java: CHAIN is not executed yet | yes |
-| 266d | check --for | 1 |  | run.program.not-executable: not supported in Java: CHAIN is not executed yet | shown |
+| 266d | check --for | 1 |  | run.program.not-executable: not supported in Java: CHAIN is not executed yet | no: check --for tells only the refusal of Java, not that of run and compile |
 | 266x-lit | run | 0 | M / [1234] / |  | yes |
 | 266x-lit | compiled | 0 | M / [1234] / |  | yes |
 
 ### 267
 
-
+Equal.
 
 | Program | Way | Exit | Output | Told | Equal |
 | --- | --- | --- | --- | --- | --- |
@@ -183,7 +238,7 @@ Under way.
 
 ### 268
 
-
+Equal, with the answers of a description and through ODBC (PostgreSQL, programs 268 and 268-ung of the ODBC table).
 
 | Program | Way | Exit | Output | Told | Equal |
 | --- | --- | --- | --- | --- | --- |
@@ -197,7 +252,7 @@ Under way.
 
 ### 270
 
-
+Equal, also through ODBC: refused before the driver is asked.
 
 | Program | Way | Exit | Output | Told | Equal |
 | --- | --- | --- | --- | --- | --- |
@@ -232,7 +287,7 @@ Under way.
 
 ### 271
 
-
+Equal, also through ODBC.
 
 | Program | Way | Exit | Output | Told | Equal |
 | --- | --- | --- | --- | --- | --- |
@@ -284,7 +339,7 @@ Under way.
 
 ### 272
 
-
+Equal.
 
 | Program | Way | Exit | Output | Told | Equal |
 | --- | --- | --- | --- | --- | --- |
@@ -318,7 +373,7 @@ Under way.
 
 ### 273
 
-
+Equal.
 
 | Program | Way | Exit | Output | Told | Equal |
 | --- | --- | --- | --- | --- | --- |
@@ -348,7 +403,7 @@ Under way.
 
 ### 274
 
-
+Equal.
 
 | Program | Way | Exit | Output | Told | Equal |
 | --- | --- | --- | --- | --- | --- |
@@ -394,7 +449,7 @@ Under way.
 
 ### 275
 
-
+Equal for the picture. The case is wrong in one point: a `COMP-1` item which is only described is not refused; one which is used is (275x), as `run.floating-point`.
 
 | Program | Way | Exit | Output | Told | Equal |
 | --- | --- | --- | --- | --- | --- |
@@ -414,12 +469,12 @@ Under way.
 | 275-IBM | compiled | 1 |  | [compile] M.cbl:5:1: not supported: RATE has the picture +9.9(3)E+99 | yes |
 | 275-IBM | Java | 1 |  | [java] M.cbl:5:1: not supported: RATE has the picture +9.9(3)E+99 | yes |
 | 275-IBM | check --for | 1 |  | run.program.not-executable: not supported: RATE has the picture +9.9(3)E+99 | shown |
-| 275-comp1-HITACHI | run | 0 | a / |  | no: exit 0, expected not 0; output 'a\n', expected ''; not told: run.floating-point |
-| 275-comp1-HITACHI | compiled | 0 | a / |  | no: exit 0, expected not 0; output 'a\n', expected ''; not told: run.floating-point |
-| 275-comp1-HITACHI | Java | 0 | a / |  | no: exit 0, expected not 0; output 'a\n', expected ''; not told: run.floating-point |
-| 275-comp1-HITACHI64 | run | 0 | a / |  | no: exit 0, expected not 0; output 'a\n', expected ''; not told: run.floating-point |
-| 275-comp1-HITACHI64 | compiled | 0 | a / |  | no: exit 0, expected not 0; output 'a\n', expected ''; not told: run.floating-point |
-| 275-comp1-HITACHI64 | Java | 0 | a / |  | no: exit 0, expected not 0; output 'a\n', expected ''; not told: run.floating-point |
+| 275-comp1-HITACHI | run | 0 | a / |  | the case is wrong: exit 0, expected not 0; output 'a\n', expected ''; not told: run.floating-point |
+| 275-comp1-HITACHI | compiled | 0 | a / |  | the case is wrong: exit 0, expected not 0; output 'a\n', expected ''; not told: run.floating-point |
+| 275-comp1-HITACHI | Java | 0 | a / |  | the case is wrong: exit 0, expected not 0; output 'a\n', expected ''; not told: run.floating-point |
+| 275-comp1-HITACHI64 | run | 0 | a / |  | the case is wrong: exit 0, expected not 0; output 'a\n', expected ''; not told: run.floating-point |
+| 275-comp1-HITACHI64 | compiled | 0 | a / |  | the case is wrong: exit 0, expected not 0; output 'a\n', expected ''; not told: run.floating-point |
+| 275-comp1-HITACHI64 | Java | 0 | a / |  | the case is wrong: exit 0, expected not 0; output 'a\n', expected ''; not told: run.floating-point |
 | 275-file | run | 1 |  | M.cbl:10:1: not supported: R has the picture +9.9(3)E+99 | yes |
 | 275-file | compiled | 1 |  | [compile] M.cbl:10:1: not supported: R has the picture +9.9(3)E+99 | yes |
 | 275-file | Java | 1 |  | [java] M.cbl:10:1: not supported: R has the picture +9.9(3)E+99 | yes |
@@ -435,7 +490,7 @@ Under way.
 
 ### 276
 
-
+(a), (c) equal. **Different:** (b), the float as pattern, is refused before the run in all ways, not as URR061, but with `not yet: the external floating-point item A used as characters: no Micro Focus page tells it` and not with the text for `INSPECT` of design/mf-external-floating.md, line 252 (MFL-053), which cites the page that allows it (HRLHLHPDF90C). The words come from `crates/cobaltite-ir/src/strings.rs:88`.
 
 | Program | Way | Exit | Output | Told | Equal |
 | --- | --- | --- | --- | --- | --- |
@@ -486,7 +541,7 @@ Under way.
 
 ### 277
 
-
+Equal with sequential files in Hitachi and with the guide example in MF. The case is wrong in one point: `ORGANIZATION LINE SEQUENTIAL` is not done for Hitachi (`run.files.line-sequential`, design/hitachi-execution.md, lines 131 and 323), so those programs are refused; no file and no variable is touched.
 
 | Program | Way | Exit | Output | Told | Equal |
 | --- | --- | --- | --- | --- | --- |
@@ -496,39 +551,39 @@ Under way.
 | 277a-dollar-seq | run | 0 | 00 / |  | yes |
 | 277a-dollar-seq | compiled | 0 | 00 / |  | yes |
 | 277a-dollar-seq | Java | 0 | 00 / |  | yes |
-| 277a-dollar-line | run | 1 |  | M.cbl:6:29: it is not known how hitachi-rules executes this: there is no rule for run.files.line-sequential (text files, 3021-3-602-50, pp. 145 and 146, which are not don | no: exit 1, expected 0; output '', expected '00\n'; file $FILE1: None, expected 'NEW\n' |
-| 277a-dollar-line | compiled | 1 |  | [compile] M.cbl:6:29: it is not known how hitachi-rules executes this: there is no rule for run.files.line-sequential (text files, 3021-3-602-50, pp. 145 and 146, which a | no: exit 1, expected 0; output '', expected '00\n'; file $FILE1: None, expected 'NEW\n' |
-| 277a-dollar-line | Java | 1 |  | [java] M.cbl:6:29: it is not known how hitachi-rules executes this: there is no rule for run.files.line-sequential (text files, 3021-3-602-50, pp. 145 and 146, which are  | no: exit 1, expected 0; output '', expected '00\n'; file $FILE1: None, expected 'NEW\n' |
+| 277a-dollar-line | run | 1 |  | M.cbl:6:29: it is not known how hitachi-rules executes this: there is no rule for run.files.line-sequential (text files, 3021-3-602-50, pp. 145 and 146, which are not don | the case is wrong: exit 1, expected 0; output '', expected '00\n'; file $FILE1: None, expected 'NEW\n' |
+| 277a-dollar-line | compiled | 1 |  | [compile] M.cbl:6:29: it is not known how hitachi-rules executes this: there is no rule for run.files.line-sequential (text files, 3021-3-602-50, pp. 145 and 146, which a | the case is wrong: exit 1, expected 0; output '', expected '00\n'; file $FILE1: None, expected 'NEW\n' |
+| 277a-dollar-line | Java | 1 |  | [java] M.cbl:6:29: it is not known how hitachi-rules executes this: there is no rule for run.files.line-sequential (text files, 3021-3-602-50, pp. 145 and 146, which are  | the case is wrong: exit 1, expected 0; output '', expected '00\n'; file $FILE1: None, expected 'NEW\n' |
 | 277a-space-seq | run | 0 | 00 / |  | yes |
 | 277a-space-seq | compiled | 0 | 00 / |  | yes |
 | 277a-space-seq | Java | 0 | 00 / |  | yes |
-| 277a-space-line | run | 1 |  | M.cbl:6:33: it is not known how hitachi-rules executes this: there is no rule for run.files.line-sequential (text files, 3021-3-602-50, pp. 145 and 146, which are not don | no: exit 1, expected 0; output '', expected '00\n'; file f.dat: None, expected 'NEW\n' |
-| 277a-space-line | compiled | 1 |  | [compile] M.cbl:6:33: it is not known how hitachi-rules executes this: there is no rule for run.files.line-sequential (text files, 3021-3-602-50, pp. 145 and 146, which a | no: exit 1, expected 0; output '', expected '00\n'; file f.dat: None, expected 'NEW\n' |
-| 277a-space-line | Java | 1 |  | [java] M.cbl:6:33: it is not known how hitachi-rules executes this: there is no rule for run.files.line-sequential (text files, 3021-3-602-50, pp. 145 and 146, which are  | no: exit 1, expected 0; output '', expected '00\n'; file f.dat: None, expected 'NEW\n' |
+| 277a-space-line | run | 1 |  | M.cbl:6:33: it is not known how hitachi-rules executes this: there is no rule for run.files.line-sequential (text files, 3021-3-602-50, pp. 145 and 146, which are not don | the case is wrong: exit 1, expected 0; output '', expected '00\n'; file f.dat: None, expected 'NEW\n' |
+| 277a-space-line | compiled | 1 |  | [compile] M.cbl:6:33: it is not known how hitachi-rules executes this: there is no rule for run.files.line-sequential (text files, 3021-3-602-50, pp. 145 and 146, which a | the case is wrong: exit 1, expected 0; output '', expected '00\n'; file f.dat: None, expected 'NEW\n' |
+| 277a-space-line | Java | 1 |  | [java] M.cbl:6:33: it is not known how hitachi-rules executes this: there is no rule for run.files.line-sequential (text files, 3021-3-602-50, pp. 145 and 146, which are  | the case is wrong: exit 1, expected 0; output '', expected '00\n'; file f.dat: None, expected 'NEW\n' |
 | 277a-item-seq | run | 0 | 00 / |  | yes |
 | 277a-item-seq | compiled | 0 | 00 / |  | yes |
 | 277a-item-seq | Java | 0 | 00 / |  | yes |
-| 277a-item-line | run | 1 |  | M.cbl:6:23: it is not known how hitachi-rules executes this: there is no rule for run.files.line-sequential (text files, 3021-3-602-50, pp. 145 and 146, which are not don | no: exit 1, expected 0; output '', expected '00\n'; file f.dat: None, expected 'NEW\n' |
-| 277a-item-line | compiled | 1 |  | [compile] M.cbl:6:23: it is not known how hitachi-rules executes this: there is no rule for run.files.line-sequential (text files, 3021-3-602-50, pp. 145 and 146, which a | no: exit 1, expected 0; output '', expected '00\n'; file f.dat: None, expected 'NEW\n' |
-| 277a-item-line | Java | 1 |  | [java] M.cbl:6:23: it is not known how hitachi-rules executes this: there is no rule for run.files.line-sequential (text files, 3021-3-602-50, pp. 145 and 146, which are  | no: exit 1, expected 0; output '', expected '00\n'; file f.dat: None, expected 'NEW\n' |
+| 277a-item-line | run | 1 |  | M.cbl:6:23: it is not known how hitachi-rules executes this: there is no rule for run.files.line-sequential (text files, 3021-3-602-50, pp. 145 and 146, which are not don | the case is wrong: exit 1, expected 0; output '', expected '00\n'; file f.dat: None, expected 'NEW\n' |
+| 277a-item-line | compiled | 1 |  | [compile] M.cbl:6:23: it is not known how hitachi-rules executes this: there is no rule for run.files.line-sequential (text files, 3021-3-602-50, pp. 145 and 146, which a | the case is wrong: exit 1, expected 0; output '', expected '00\n'; file f.dat: None, expected 'NEW\n' |
+| 277a-item-line | Java | 1 |  | [java] M.cbl:6:23: it is not known how hitachi-rules executes this: there is no rule for run.files.line-sequential (text files, 3021-3-602-50, pp. 145 and 146, which are  | the case is wrong: exit 1, expected 0; output '', expected '00\n'; file f.dat: None, expected 'NEW\n' |
 | 277a-nul-seq | run | 0 | 00 / |  | yes |
 | 277a-nul-seq | compiled | 0 | 00 / |  | yes |
 | 277a-nul-seq | Java | 0 | 00 / |  | yes |
-| 277a-nul-line | run | 1 |  | M.cbl:6:23: it is not known how hitachi-rules executes this: there is no rule for run.files.line-sequential (text files, 3021-3-602-50, pp. 145 and 146, which are not don | no: exit 1, expected 0; output '', expected '00\n'; file f.dat: None, expected 'NEW\n' |
-| 277a-nul-line | compiled | 1 |  | [compile] M.cbl:6:23: it is not known how hitachi-rules executes this: there is no rule for run.files.line-sequential (text files, 3021-3-602-50, pp. 145 and 146, which a | no: exit 1, expected 0; output '', expected '00\n'; file f.dat: None, expected 'NEW\n' |
-| 277a-nul-line | Java | 1 |  | [java] M.cbl:6:23: it is not known how hitachi-rules executes this: there is no rule for run.files.line-sequential (text files, 3021-3-602-50, pp. 145 and 146, which are  | no: exit 1, expected 0; output '', expected '00\n'; file f.dat: None, expected 'NEW\n' |
+| 277a-nul-line | run | 1 |  | M.cbl:6:23: it is not known how hitachi-rules executes this: there is no rule for run.files.line-sequential (text files, 3021-3-602-50, pp. 145 and 146, which are not don | the case is wrong: exit 1, expected 0; output '', expected '00\n'; file f.dat: None, expected 'NEW\n' |
+| 277a-nul-line | compiled | 1 |  | [compile] M.cbl:6:23: it is not known how hitachi-rules executes this: there is no rule for run.files.line-sequential (text files, 3021-3-602-50, pp. 145 and 146, which a | the case is wrong: exit 1, expected 0; output '', expected '00\n'; file f.dat: None, expected 'NEW\n' |
+| 277a-nul-line | Java | 1 |  | [java] M.cbl:6:23: it is not known how hitachi-rules executes this: there is no rule for run.files.line-sequential (text files, 3021-3-602-50, pp. 145 and 146, which are  | the case is wrong: exit 1, expected 0; output '', expected '00\n'; file f.dat: None, expected 'NEW\n' |
 | 277a-STDOUT-seq | run | 0 | 00 / |  | yes |
 | 277a-STDOUT-seq | compiled | 0 | 00 / |  | yes |
 | 277a-STDOUT-seq | Java | 0 | 00 / |  | yes |
-| 277a-STDOUT-line | run | 1 |  | M.cbl:6:29: it is not known how hitachi-rules executes this: there is no rule for run.files.line-sequential (text files, 3021-3-602-50, pp. 145 and 146, which are not don | no: exit 1, expected 0; output '', expected '00\n'; file STDOUT: None, expected 'NEW\n' |
-| 277a-STDOUT-line | compiled | 1 |  | [compile] M.cbl:6:29: it is not known how hitachi-rules executes this: there is no rule for run.files.line-sequential (text files, 3021-3-602-50, pp. 145 and 146, which a | no: exit 1, expected 0; output '', expected '00\n'; file STDOUT: None, expected 'NEW\n' |
-| 277a-STDOUT-line | Java | 1 |  | [java] M.cbl:6:29: it is not known how hitachi-rules executes this: there is no rule for run.files.line-sequential (text files, 3021-3-602-50, pp. 145 and 146, which are  | no: exit 1, expected 0; output '', expected '00\n'; file STDOUT: None, expected 'NEW\n' |
+| 277a-STDOUT-line | run | 1 |  | M.cbl:6:29: it is not known how hitachi-rules executes this: there is no rule for run.files.line-sequential (text files, 3021-3-602-50, pp. 145 and 146, which are not don | the case is wrong: exit 1, expected 0; output '', expected '00\n'; file STDOUT: None, expected 'NEW\n' |
+| 277a-STDOUT-line | compiled | 1 |  | [compile] M.cbl:6:29: it is not known how hitachi-rules executes this: there is no rule for run.files.line-sequential (text files, 3021-3-602-50, pp. 145 and 146, which a | the case is wrong: exit 1, expected 0; output '', expected '00\n'; file STDOUT: None, expected 'NEW\n' |
+| 277a-STDOUT-line | Java | 1 |  | [java] M.cbl:6:29: it is not known how hitachi-rules executes this: there is no rule for run.files.line-sequential (text files, 3021-3-602-50, pp. 145 and 146, which are  | the case is wrong: exit 1, expected 0; output '', expected '00\n'; file STDOUT: None, expected 'NEW\n' |
 | 277a-stdout-seq | run | 0 | 00 / |  | yes |
 | 277a-stdout-seq | compiled | 0 | 00 / |  | yes |
 | 277a-stdout-seq | Java | 0 | 00 / |  | yes |
-| 277a-stdout-line | run | 1 |  | M.cbl:6:31: it is not known how hitachi-rules executes this: there is no rule for run.files.line-sequential (text files, 3021-3-602-50, pp. 145 and 146, which are not don | no: exit 1, expected 0; output '', expected '00\n'; file stdout: None, expected 'NEW\n' |
-| 277a-stdout-line | compiled | 1 |  | [compile] M.cbl:6:31: it is not known how hitachi-rules executes this: there is no rule for run.files.line-sequential (text files, 3021-3-602-50, pp. 145 and 146, which a | no: exit 1, expected 0; output '', expected '00\n'; file stdout: None, expected 'NEW\n' |
-| 277a-stdout-line | Java | 1 |  | [java] M.cbl:6:31: it is not known how hitachi-rules executes this: there is no rule for run.files.line-sequential (text files, 3021-3-602-50, pp. 145 and 146, which are  | no: exit 1, expected 0; output '', expected '00\n'; file stdout: None, expected 'NEW\n' |
+| 277a-stdout-line | run | 1 |  | M.cbl:6:31: it is not known how hitachi-rules executes this: there is no rule for run.files.line-sequential (text files, 3021-3-602-50, pp. 145 and 146, which are not don | the case is wrong: exit 1, expected 0; output '', expected '00\n'; file stdout: None, expected 'NEW\n' |
+| 277a-stdout-line | compiled | 1 |  | [compile] M.cbl:6:31: it is not known how hitachi-rules executes this: there is no rule for run.files.line-sequential (text files, 3021-3-602-50, pp. 145 and 146, which a | the case is wrong: exit 1, expected 0; output '', expected '00\n'; file stdout: None, expected 'NEW\n' |
+| 277a-stdout-line | Java | 1 |  | [java] M.cbl:6:31: it is not known how hitachi-rules executes this: there is no rule for run.files.line-sequential (text files, 3021-3-602-50, pp. 145 and 146, which are  | the case is wrong: exit 1, expected 0; output '', expected '00\n'; file stdout: None, expected 'NEW\n' |
 | 277a-ext | run | 1 |  | M.cbl:6:34: it is not known how hitachi-rules executes this: there is no rule for run.files.line-sequential (text files, 3021-3-602-50, pp. 145 and 146, which are not don | shown |
 | 277a-ext | compiled | 1 |  | [compile] M.cbl:6:34: it is not known how hitachi-rules executes this: there is no rule for run.files.line-sequential (text files, 3021-3-602-50, pp. 145 and 146, which a | shown |
 | 277a-ext | Java | 1 |  | [java] M.cbl:6:34: it is not known how hitachi-rules executes this: there is no rule for run.files.line-sequential (text files, 3021-3-602-50, pp. 145 and 146, which are  | shown |
@@ -538,7 +593,7 @@ Under way.
 
 ### 278
 
-
+Equal. `MF:VC-4.0` and `VC-5.0` need `--rules MF`, which the case does not name; without it both are refused for their storage rules (exit 2).
 
 | Program | Way | Exit | Output | Told | Equal |
 | --- | --- | --- | --- | --- | --- |
@@ -580,18 +635,6 @@ Under way.
 | 278b-HITACHI | compiled | 0 | not >= is the operator / not <> is logical / |  | yes |
 | 278b-HITACHI | Java | 0 | not >= is the operator / not <> is logical / |  | yes |
 | 278b-HITACHI | check --for | 0 |  | nothing told | shown |
-| 278c-VC-4.0 | run | 2 |  | The storage rules of Micro Focus Visual COBOL and Enterprise Developer 4.0 (MFLEVEL 19) are not known: give them with --rules, as a rule file or the built-in rules of a d | no: not told: P cannot have ANY LENGTH: S is not in another program, where Micro Focus has it from Visual COBOL and Enterprise Developer 5.0 on (HRLHLHPDF403); describe P with its length, as PIC X(n) |
-| 278c-VC-4.0 | compiled | 2 |  | [compile] The storage rules of Micro Focus Visual COBOL and Enterprise Developer 4.0 (MFLEVEL 19) are not known: give them with --rules, as a rule file or the built-in ru | no: not told: P cannot have ANY LENGTH: S is not in another program, where Micro Focus has it from Visual COBOL and Enterprise Developer 5.0 on (HRLHLHPDF403); describe P with its length, as PIC X(n) |
-| 278c-VC-4.0 | Java | 2 |  | [java] The storage rules of Micro Focus Visual COBOL and Enterprise Developer 4.0 (MFLEVEL 19) are not known: give them with --rules, as a rule file or the built-in rules | yes |
-| 278c-VC-4.0 | check --for | 2 |  | The storage rules of Micro Focus Visual COBOL and Enterprise Developer 4.0 (MFLEVEL 19) are not known: give them with --rules, as a rule file or the built-in rules of a d | shown |
-| 278c-VC-5.0 | run | 2 |  | The storage rules of Micro Focus Visual COBOL and Enterprise Developer 5.0 (MFLEVEL 20) are not known: give them with --rules, as a rule file or the built-in rules of a d | no: exit 2, expected 0; output '', expected '[abc]\n' |
-| 278c-VC-5.0 | compiled | 2 |  | [compile] The storage rules of Micro Focus Visual COBOL and Enterprise Developer 5.0 (MFLEVEL 20) are not known: give them with --rules, as a rule file or the built-in ru | no: exit 2, expected 0; output '', expected '[abc]\n' |
-| 278c-VC-5.0 | Java | 2 |  | [java] The storage rules of Micro Focus Visual COBOL and Enterprise Developer 5.0 (MFLEVEL 20) are not known: give them with --rules, as a rule file or the built-in rules | no: not told: not supported in Java: P, whose length is that of the argument (ANY LENGTH); run and compile have it |
-| 278c-VC-5.0 | check --for | 2 |  | The storage rules of Micro Focus Visual COBOL and Enterprise Developer 5.0 (MFLEVEL 20) are not known: give them with --rules, as a rule file or the built-in rules of a d | shown |
-| 278c-VC-4.0-contained | run | 2 |  | The storage rules of Micro Focus Visual COBOL and Enterprise Developer 4.0 (MFLEVEL 19) are not known: give them with --rules, as a rule file or the built-in rules of a d | no: exit 2, expected 0; output '', expected '[abc]\n' |
-| 278c-VC-4.0-contained | compiled | 2 |  | [compile] The storage rules of Micro Focus Visual COBOL and Enterprise Developer 4.0 (MFLEVEL 19) are not known: give them with --rules, as a rule file or the built-in ru | no: exit 2, expected 0; output '', expected '[abc]\n' |
-| 278c-VC-4.0-contained | Java | 2 |  | [java] The storage rules of Micro Focus Visual COBOL and Enterprise Developer 4.0 (MFLEVEL 19) are not known: give them with --rules, as a rule file or the built-in rules | no: not told: not supported in Java: P, whose length is that of the argument (ANY LENGTH); run and compile have it |
-| 278c-VC-4.0-contained | check --for | 2 |  | The storage rules of Micro Focus Visual COBOL and Enterprise Developer 4.0 (MFLEVEL 19) are not known: give them with --rules, as a rule file or the built-in rules of a d | shown |
 | g278a-MF-USING | graph | 0 |  | graph of 23 lines | shown |
 | g278a-HITACHI-USING | graph | 0 |  | graph of 23 lines | shown |
 | 278x-VC-4.0 | run | 1 |  | M.cbl:14:1: P cannot have ANY LENGTH: S is not in another program, where Micro Focus has it from Visual COBOL and Enterprise Developer 5.0 on (HRLHLHPDF403); describe P w | yes |
@@ -609,22 +652,22 @@ Under way.
 
 ### 279
 
-
+Equal with the condition of the guide (`NOT >= 7 AND 3`). The condition of the case, `IF C0 NOT >= 7` with C0 = 5, is true with both readings, so it shows `wrong` rightly: the case is wrong. `format` keeps all words.
 
 | Program | Way | Exit | Output | Told | Equal |
 | --- | --- | --- | --- | --- | --- |
-| 279-HITACHI-as-written | run | 0 | wrong / not <> is logical / xPROGFUNCPROC / |  | no: output 'wrong\nnot <> is logical\nxPROGFUNCPROC\n', expected 'not >= is the operator\nnot <> is logical\nxPROGFUNCPROC\n' |
-| 279-HITACHI-as-written | compiled | 0 | wrong / not <> is logical / xPROGFUNCPROC / |  | no: output 'wrong\nnot <> is logical\nxPROGFUNCPROC\n', expected 'not >= is the operator\nnot <> is logical\nxPROGFUNCPROC\n' |
-| 279-HITACHI-as-written | Java | 0 | wrong / not <> is logical / xPROGFUNCPROC / |  | no: output 'wrong\nnot <> is logical\nxPROGFUNCPROC\n', expected 'not >= is the operator\nnot <> is logical\nxPROGFUNCPROC\n' |
+| 279-HITACHI-as-written | run | 0 | wrong / not <> is logical / xPROGFUNCPROC / |  | the case is wrong: output 'wrong\nnot <> is logical\nxPROGFUNCPROC\n', expected 'not >= is the operator\nnot <> is logical\nxPROGFUNCPROC\n' |
+| 279-HITACHI-as-written | compiled | 0 | wrong / not <> is logical / xPROGFUNCPROC / |  | the case is wrong: output 'wrong\nnot <> is logical\nxPROGFUNCPROC\n', expected 'not >= is the operator\nnot <> is logical\nxPROGFUNCPROC\n' |
+| 279-HITACHI-as-written | Java | 0 | wrong / not <> is logical / xPROGFUNCPROC / |  | the case is wrong: output 'wrong\nnot <> is logical\nxPROGFUNCPROC\n', expected 'not >= is the operator\nnot <> is logical\nxPROGFUNCPROC\n' |
 | 279-HITACHI | run | 0 | not >= is the operator / not <> is logical / xPROGFUNCPROC / |  | yes |
 | 279-HITACHI | compiled | 0 | not >= is the operator / not <> is logical / xPROGFUNCPROC / |  | yes |
 | 279-HITACHI | Java | 0 | not >= is the operator / not <> is logical / xPROGFUNCPROC / |  | yes |
 | 279-HITACHI | check --for | 0 |  | nothing told | shown |
 | 279-HITACHI | check | 0 |  |  | yes |
 | 279-HITACHI | lint | 0 |  |  | shown |
-| 279-HITACHI64-as-written | run | 0 | wrong / not <> is logical / xPROGFUNCPROC / |  | no: output 'wrong\nnot <> is logical\nxPROGFUNCPROC\n', expected 'not >= is the operator\nnot <> is logical\nxPROGFUNCPROC\n' |
-| 279-HITACHI64-as-written | compiled | 0 | wrong / not <> is logical / xPROGFUNCPROC / |  | no: output 'wrong\nnot <> is logical\nxPROGFUNCPROC\n', expected 'not >= is the operator\nnot <> is logical\nxPROGFUNCPROC\n' |
-| 279-HITACHI64-as-written | Java | 0 | wrong / not <> is logical / xPROGFUNCPROC / |  | no: output 'wrong\nnot <> is logical\nxPROGFUNCPROC\n', expected 'not >= is the operator\nnot <> is logical\nxPROGFUNCPROC\n' |
+| 279-HITACHI64-as-written | run | 0 | wrong / not <> is logical / xPROGFUNCPROC / |  | the case is wrong: output 'wrong\nnot <> is logical\nxPROGFUNCPROC\n', expected 'not >= is the operator\nnot <> is logical\nxPROGFUNCPROC\n' |
+| 279-HITACHI64-as-written | compiled | 0 | wrong / not <> is logical / xPROGFUNCPROC / |  | the case is wrong: output 'wrong\nnot <> is logical\nxPROGFUNCPROC\n', expected 'not >= is the operator\nnot <> is logical\nxPROGFUNCPROC\n' |
+| 279-HITACHI64-as-written | Java | 0 | wrong / not <> is logical / xPROGFUNCPROC / |  | the case is wrong: output 'wrong\nnot <> is logical\nxPROGFUNCPROC\n', expected 'not >= is the operator\nnot <> is logical\nxPROGFUNCPROC\n' |
 | 279-HITACHI64 | run | 0 | not >= is the operator / not <> is logical / xPROGFUNCPROC / |  | yes |
 | 279-HITACHI64 | compiled | 0 | not >= is the operator / not <> is logical / xPROGFUNCPROC / |  | yes |
 | 279-HITACHI64 | Java | 0 | not >= is the operator / not <> is logical / xPROGFUNCPROC / |  | yes |
@@ -639,12 +682,12 @@ Under way.
 | 279-entry | lint | 0 |  |  | shown |
 | g279-HITACHI | graph | 0 |  | graph of 50 lines | shown |
 | g279-entry | graph | 0 |  | graph of 79 lines | shown |
-| f279-HITACHI | format | 0 | TOKENS SAME | 1 files, 1 changed, 0 not formatted | shown |
-| f279-HITACHI64 | format | 0 | TOKENS SAME | 1 files, 1 changed, 0 not formatted | shown |
+| f279-HITACHI | format | 0 | TOKENS SAME | 1 files, 1 changed, 0 not formatted | yes |
+| f279-HITACHI64 | format | 0 | TOKENS SAME | 1 files, 1 changed, 0 not formatted | yes |
 
 ### 280
 
-
+Equal.
 
 | Program | Way | Exit | Output | Told | Equal |
 | --- | --- | --- | --- | --- | --- |
@@ -678,7 +721,7 @@ Under way.
 
 ### 281
 
-
+Equal. The part of `three_ways` is read in the full test (below).
 
 | Program | Way | Exit | Output | Told | Equal |
 | --- | --- | --- | --- | --- | --- |
@@ -696,7 +739,7 @@ Under way.
 
 ### 282
 
-
+Equal: the notice of UAR012 stands beside the refusal of `CHAIN` in run and check, and Java tells both errors of (b).
 
 | Program | Way | Exit | Output | Told | Equal |
 | --- | --- | --- | --- | --- | --- |
@@ -727,7 +770,7 @@ Under way.
 
 ### 283
 
-
+Equal with a copybook which holds a comment. A copybook with `01 X.` (the case writes "copybook present with `01 X`") puts a data item before `IDENTIFICATION DIVISION`: Incomplete parse in all ways; the case does not say what is expected of it. `format` needs no change. The graph is of a project without expansion of COPY, so it warns of the copybook.
 
 | Program | Way | Exit | Output | Told | Equal |
 | --- | --- | --- | --- | --- | --- |
@@ -759,7 +802,7 @@ Under way.
 | 283-contained | check --for | 1 |  | run.program.not-executable: CHAIN of C: the program which CHAIN passes control to must not be a program in another (HRLHLHPDF806) | shown |
 | g283-present | graph | 0 |  | graph of 30 lines | shown |
 | g283-missing | graph | 0 |  | graph of 30 lines | shown |
-| f283-present | format | 0 | TOKENS DIFFER | 1 files, 0 changed, 0 not formatted | shown |
+| f283-present | format | 0 | TOKENS SAME (0 changed) | 1 files, 0 changed, 0 not formatted | yes |
 | 283x-comment | run | 0 | M ABC after / |  | yes |
 | 283x-comment | compiled | 0 | M ABC after / |  | yes |
 | 283x-comment | Java | 1 |  | [java] M.cbl:9:1: not supported in Java: CHAIN is not executed yet | yes |
@@ -768,7 +811,7 @@ Under way.
 
 ### 284
 
-
+Equal.
 
 | Program | Way | Exit | Output | Told | Equal |
 | --- | --- | --- | --- | --- | --- |
@@ -798,12 +841,12 @@ Under way.
 | 284-entry-none | Java | 0 | S / E / F / G / |  | yes |
 | g284-names | graph | 0 |  | graph of 105 lines | shown |
 | g284-entry | graph | 0 |  | graph of 81 lines | shown |
-| f284-names | format | 0 | TOKENS SAME | 1 files, 1 changed, 0 not formatted | shown |
-| f284-entry | format | 0 | TOKENS SAME | 1 files, 1 changed, 0 not formatted | shown |
+| f284-names | format | 0 | TOKENS SAME | 1 files, 1 changed, 0 not formatted | yes |
+| f284-entry | format | 0 | TOKENS SAME | 1 files, 1 changed, 0 not formatted | yes |
 
 ### 285
 
-
+Equal.
 
 | Program | Way | Exit | Output | Told | Equal |
 | --- | --- | --- | --- | --- | --- |
@@ -830,7 +873,7 @@ Under way.
 
 ### 289
 
-
+Equal; coverage below.
 
 | Program | Way | Exit | Output | Told | Equal |
 | --- | --- | --- | --- | --- | --- |
@@ -852,7 +895,7 @@ Under way.
 
 ### 290
 
-
+Equal; the graph has no write of V1; coverage below.
 
 | Program | Way | Exit | Output | Told | Equal |
 | --- | --- | --- | --- | --- | --- |
@@ -864,7 +907,7 @@ Under way.
 
 ### 293
 
-
+Equal. `DISPLAY` of a number is refused for Hitachi by URR070, so the program moves the counters to edited items, or runs with `URR070=unguaranteed`.
 
 | Program | Way | Exit | Output | Told | Equal |
 | --- | --- | --- | --- | --- | --- |
@@ -920,7 +963,7 @@ Under way.
 
 ### 294
 
-
+Equal with the areas of the pages. `CALL "CBLDCRPC" USING` the float itself (294-item, the literal text of the case) is refused as too short (UTP005): 10 bytes instead of 13.
 
 | Program | Way | Exit | Output | Told | Equal |
 | --- | --- | --- | --- | --- | --- |
@@ -937,7 +980,7 @@ Under way.
 
 ### 295
 
-
+Equal.
 
 | Program | Way | Exit | Output | Told | Equal |
 | --- | --- | --- | --- | --- | --- |
@@ -957,7 +1000,7 @@ Under way.
 
 ### 296
 
-
+Equal. `ADDRESS OF PROGRAM "CBLDCRPC"` (no expected text in the case) stops the run: a routine of the run-time system has no address here.
 
 | Program | Way | Exit | Output | Told | Equal |
 | --- | --- | --- | --- | --- | --- |
@@ -975,7 +1018,7 @@ Under way.
 
 ### 297
 
-
+Equal.
 
 | Program | Way | Exit | Output | Told | Equal |
 | --- | --- | --- | --- | --- | --- |
@@ -995,7 +1038,7 @@ Under way.
 
 ### 298
 
-
+Equal with `--dialect MF`. With `MF:OC-4.1`, as the case writes, ANY LENGTH is refused, as Object COBOL 4.1 does not have it.
 
 | Program | Way | Exit | Output | Told | Equal |
 | --- | --- | --- | --- | --- | --- |

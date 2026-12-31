@@ -9,9 +9,9 @@ estimate_h: 2
 sprint: 306
 depends: [T1171]
 claims: []
-progress: 30
-actual_min: 42
-updated: 2026-12-31 14:45
+progress: 45
+actual_min: 63
+updated: 2026-12-31 16:03
 kind: code
 phases: [study, design, code, unit]
 ---
@@ -27,6 +27,8 @@ Evidence: studies/T1171-points-1.md, point 3.
 
 - 2026-12-31 14:02 → 14:36 task-investigator (34 min)
 - 2026-12-31 14:37 → 14:45 feasibility-checker (8 min)
+- 2026-12-31 14:46 → 14:51 internal-designer (5 min)
+- 2026-12-31 15:47 → 16:03 internal-designer (16 min)
 
 ## Log
 
@@ -39,6 +41,7 @@ Evidence: studies/T1171-points-1.md, point 3.
 - 2026-12-31 14:38 feasibility-checker: merged origin/main 5655ba7df into t1178 (fast-forward; code in crates/ and apps/ identical to 46a18a489, only ledger/board). Read syntax.rs not_understood/text/advice, lib.rs doubt/skipped_clauses, layout.rs:216-219 and LAYOUT_LENGTH branches, lower.rs:1594-1606 + unread_subscript, prototypes.rs:39-49, sql.rs:247-253, trees.rs find/start_position, json.rs Paths::node/copy, refusals.rs take/follows, semantic.rs, lint.rs, main.rs, backend semantics.rs/convert.rs; trials with target/debug/cobaltite on /tmp/T1178/p1 and /tmp/T1178/fc.
 - 2026-12-31 14:41 feasibility-checker: trials: check --for run,compile,java today = refused 2, withheld 2 each (study said withheld 0); after change by code reading = refused 1, withheld 3 each (study said 1/1); check --json today one warning exit 0; constantEntry unknown `78 G ?.` -> within constantEntry, text `G ?` at 5:4, check silent today; `88 F ?.` silent today; `66 C ?.` level 66 line only; `05 A ?.` level + uncertain line; parse tree confirms unknown direct child of dataDescriptionEntry; run's lowering also emits every Sure issue (lower.rs:1604) at position(node), fail dedups by position+text.
 - 2026-12-31 14:43 feasibility-checker: appended §9 Checked to studies/T1178.md (assumptions 1-5,7,8,10 proved; 6 measured/open for other code; 9 refuted in counts, conclusion holds; extra place backend semantics.messages and constantEntry/88 consequence gap; cut 1 slice 2 h PASS); wrote selfcheck/T1178-points.md P1-P12; gate submit study feasibility-checker + pass feasibility-checker-b.
+- 2026-12-31 16:03 internal-designer: design committed c263c8bb4 on t1178 (base main e36e5fc33, delivery 306 not in main yet); matrix, proof whole, docs tests 11/0 (selfcheck/T1178-logs). Code commit also takes selfcheck/T1178-docs.md (guide and ID table texts, test names). Beyond PM decision 5: nothing is told where the skipped words hold COPY/REPLACE/INCLUDE (else copy_left CPL-014 would turn red) or with an unread REPLACE.
 
 ## Result
 

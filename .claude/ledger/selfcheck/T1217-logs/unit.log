@@ -370,3 +370,101 @@ test name_letters_cases ... ok
 test linkage_part_cases ... ok
 test string_turn_cases ... ok
 test shared_storage_cases ... ok
+test call_cases ... ok
+
+test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 327.30s
+
+     Running tests/directive_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/e9ff3c4296cb908d/out/directive_cases-e9ff3c4296cb908d)
+
+running 4 tests
+test not_yet::what_is_shown_before_a_stop_is_the_beginning_of_the_output ... ok
+test selection::selection_of_cases ... ok
+    Finished `dev` profile [optimized] target(s) in 0.22s
+test directive_cases has been running for over 60 seconds
+test the_guide_on_results_hrcdrhcdir5s_guid_a34a0ad2_guid_fc6ffd2f_hrcdrhcdir6s has been running for over 60 seconds
+test the_guide_on_results_hrcdrhcdir5s_guid_a34a0ad2_guid_fc6ffd2f_hrcdrhcdir6s ... ok
+test directive_cases ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 213.29s
+
+
+running 48 tests
+     Running tests/flow_trace.rs (/home/ubuntu/t/debug/build/cobaltite-cli/4eef935733bad5a8/out/flow_trace-4eef935733bad5a8)
+test a_rule_which_nothing_needs_is_found ... ok
+test selection::selection_of_cases ... ok
+test a_known_defect_which_is_gone_is_found ... ok
+test a_run_does_not_record_flow_and_coverage ... ok
+test a_lost_read_of_a_count_is_found ... ok
+test the_commarea_of_xctl_is_a_copy ... ok
+test a_generate_does_not_reach_itself ... ok
+test a_record_behind_a_cd_is_not_the_cd ... ok
+test an_edge_taken_out_is_found ... ok
+test a_global_item_is_asked_for_below_the_call ... ok
+test each_destination_of_a_cd_is_asked_for ... ok
+test a_lost_argument_is_found ... ok
+test index_names_are_compared ... ok
+test an_address_is_covered_by_no_rule ... ok
+test a_read_without_a_check_is_found ... ok
+test only_the_excused_side_of_a_pair_is_replaced ... ok
+test an_external_item_by_its_global_name_is_asked_for ... ok
+test a_record_with_nothing_to_compare_is_found ... ok
+test through_a_use_global_procedure_no_edge_is_asked_for ... ok
+test a_reset_tells_only_what_has_no_way ... ok
+test through_a_use_before_reporting_procedure_no_edge_is_asked_for ... ok
+test an_exit_program_which_is_entered_again_is_told ... ok
+test two_reports_are_told_apart ... ok
+test a_call_with_the_item_as_a_subscript_does_not_count ... ok
+test a_flow_to_the_next_call_is_that_of_the_calls ... ok
+test use_reporting_at_another_report_tells_nothing ... ok
+test what_is_not_compared_is_counted ... ok
+test a_line_clause_is_in_its_entry ... ok
+test what_the_graph_tells_is_counted_as_told ... ok
+test use_reporting_respects_the_report_after_of ... ok
+test two_sources_of_one_name_are_told_apart ... ok
+test an_index_name_is_of_its_name_and_program ... ok
+test use_reporting_is_of_the_program_of_the_report ... ok
+test only_a_later_pair_of_a_parameter_is_that_of_the_calls ... ok
+test only_a_control_is_put_back_at_the_first_entry ... ok
+test use_global_is_of_a_program_around ... ok
+test an_entry_of_a_report_is_asked_for_at_its_statement ... ok
+test what_lies_at_the_addresses_of_an_sqlda_is_told ... ok
+test only_the_area_of_the_cd_is_asked_for_by_its_fields ... ok
+test a_global_name_without_an_item_is_asked_for_below_the_call ... ok
+test the_record_has_the_way_to_the_statement ... ok
+test the_record_has_what_is_passed ... ok
+test the_recorder_does_not_change_the_run ... ok
+test each_field_of_a_cd_is_asked_for ... ok
+test an_external_item_is_excused_only_where_it_is_not_passed ... ok
+test a_call_which_passes_the_item_on_is_asked ... ok
+test the_innermost_statement_with_the_name_is_asked ... ok
+test the_graph_has_what_the_runs_show ... ok
+
+test result: ok. 48 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 12.78s
+
+
+running 2 tests
+     Running tests/java_names.rs (/home/ubuntu/t/debug/build/cobaltite-cli/15297a3b15e27fcd/out/java_names-15297a3b15e27fcd)
+test the_guide_on_names_of_classes ... ok
+    Finished `dev` profile [optimized] target(s) in 0.21s
+test programs_and_groups_named_as_classes_of_java ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 15.18s
+
+     Running tests/policy_of_file.rs (/home/ubuntu/t/debug/build/cobaltite-cli/f7b33e827c024e34/out/policy_of_file-f7b33e827c024e34)
+
+running 32 tests
+test the_caller_again_after_a_call_uca001 ... ok
+    Finished `dev` profile [optimized] target(s) in 0.81s
+test returning_from_a_routine_in_java_uca040_a_2 ... ok
+test null_address_is_omitted_uca002 ... ok
+test letters_of_a_name_in_a_constant_beside_another_point_uca082_udt074 ... ok
+test points_which_a_project_can_name ... ok
+test returning_from_a_routine_uca040_hrclrhcall6w ... ok
+test entry_callback_with_1024_uca021_clentr08 ... ok
+test run_time_configuration_takes_the_policy_of_the_first_program_urr047_hrrtrhrtcf1t ... ok
+test the_caller_again_after_a_call_udi016_zms1742952256573 ... ok
+test bytes_of_comp_unpacked_udi016_zms1742952256573 ... ok
+test file_name_with_the_separator_in_a_kanji_ufi015_bkfhfhnameu002 ... ok
+test class_library_in_a_program_and_a_method_uoo060 ... ok
+test convention_1024_uca018_uca021_hhmxchmixl19 ... ok
+test omitted_parameter_passed_on_uca001 ... ok
