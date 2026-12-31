@@ -175,13 +175,6 @@ function batches(T, S) {
   });
   return `<p>共 ${rows.length} 批。点一行看这一批的任务。</p><div class="chart" style="padding:0"><table><thead><tr><th>批次</th><th>状态</th><th class="n">任务</th><th class="n">合并</th><th class="n">不做</th><th class="n">未完成</th><th class="n">估计 h</th><th class="n">审查退回</th><th>合并时间</th></tr></thead><tbody>${rows.join('')}</tbody></table></div><p class="note">较早的任务文件没有写批次，这里按任务记录和合并时间推出；第 187 批以前没有账本记录，审查退回从第 291 批开始记。</p>`;
 }
-// WBS table: the deliverable decomposition tree (parent -> child tasks) with the development phases as COLUMNS per row
-// (WBS x phase matrix). Phases are not nodes: a slice cut during a phase is just a child deliverable.
-function phaseCell(t, k) {
-  const st = (t.gates || {})[k] || 'open', [m, c] = MARKS[st] || MARKS.open, back = (t.returns || {})[k] || 0;
-  const text = st === 'passed' ? '已完成' : st === 'submitted' ? '等审查' : st === 'returned' ? '退回修改' : (t.gates && t.gates[k] === undefined && !t.events.length ? '' : '待办');
-  return `<td class="${c}" title="${LOOPS[k][0]}">${t.events.length || st !== 'open' ? `${m} ${text}${back ? ` ×${back}` : ''}` : '○'}</td>`;
-}
 function wbs(T, S, ui) {
   const All = [...T, ...(S.archive || [])], byId = new Map(All.map(t => [t.id, t])), openIds = new Set(T.map(t => t.id));
   const kids = new Map();
@@ -190,24 +183,34 @@ function wbs(T, S, ui) {
     if (p) { if (!kids.has(p)) kids.set(p, []); kids.get(p).push(t); }
   }
   for (const L of kids.values()) L.sort(byPoints);
-  const roots = T.filter(t => !(t.parent && openIds.has(t.parent))).sort((a, b) => (kids.has(b.id) ? 1 : 0) - (kids.has(a.id) ? 1 : 0) || byPoints(a, b));
+  const roots = T.filter(t => !(t.parent && openIds.has(t.parent))).sort(byPoints);
   const collapsed = new Set(ui.collapsed || []);
+  // A task's children are its four process sub-tasks (调查/设计/实装/测试). A slice cut out of a task B is placed under
+  // the sub-task where it was cut (the task file's split_at:; default design), so no slice stands beside the four steps.
   const row = (t, depth) => {
     const [b, kind] = badge(t), n = kids.get(t.id) || [];
     const sum = n.reduce((a, c) => a + (c.est || 0), 0);
+    const g = t.gates || {}, r = t.returns || {};
     const shut = collapsed.has(t.id);
-    const mark = n.length ? `<button class="tw" data-toggle="${esc(t.id)}" title="${shut ? '展开' : '折叠'}">${shut ? '▸' : '▾'}</button>` : (depth ? '└ ' : '');
-    return `<tr data-id="${esc(t.id)}"><td style="padding-left:${10 + depth * 18}px">${mark}${esc(t.id)}</td>` +
-      `<td>${esc(t.short)}${n.length ? ` <small>（${n.length} 个下级）</small>` : ''}</td>` +
+    const mark = `<button class="tw" data-toggle="${esc(t.id)}" title="${shut ? '展开' : '折叠'}">${shut ? '▸' : '▾'}</button>`;
+    let out = `<tr data-id="${esc(t.id)}"><td style="padding-left:${10 + depth * 18}px">${mark}${esc(t.id)}</td>` +
+      `<td>${esc(t.short)}${n.length ? ` <small>（拆出 ${n.length} 个切片）</small>` : ''}</td>` +
       `<td>${b ? `<span class="${kind}">${b}</span>` : ''}</td>` +
       `<td class="n">${t.est ? t.est + ' h' : ''}</td>` +
       `<td class="n">${n.length ? sum.toFixed(1) + ' h' : ''}</td>` +
-      Object.keys(STEPS).map(k => phaseCell(t, k)).join('') +
-      `<td>${esc(t.deps.join(' '))}</td></tr>` +
-      (shut ? '' : n.map(c => row(c, depth + 1)).join(''));
+      `<td>${esc(t.deps.join(' '))}</td></tr>`;
+    if (shut) return out;
+    for (const [k, name] of Object.entries(STEPS)) {
+      const st = g[k] || 'open', [m, c] = MARKS[st] || MARKS.open, back = r[k] || 0;
+      const text = st === 'passed' ? '已完成' : st === 'submitted' ? '等审查' : st === 'returned' ? '退回修改' : '待办';
+      out += `<tr class="sub" data-id="${esc(t.id)}"><td style="padding-left:${10 + (depth + 1) * 18}px">└ ${name}</td>` +
+        `<td>工序子任务（${k}）</td><td class="${c}">${m} ${text}${back ? `，退回 ${back} 次` : ''}</td><td></td><td></td><td></td></tr>`;
+      for (const ch of n.filter(x => (x.split_at || 'design') === k)) out += row(ch, depth + 2);
+    }
+    return out;
   };
-  const head = '<thead><tr><th>编号</th><th>交付物（WBS 拆分）</th><th>流程</th><th class="n">估算</th><th class="n">下级合计</th><th>调查</th><th>设计</th><th>实装</th><th>测试</th><th>依赖</th></tr></thead>';
-  return `<p class="note">WBS = 交付物拆分树（父 → 子交付物，自上而下）；方针/阶段（调查、设计、实装、测试）是每个交付物自己的进度列，不是树节点。可逐级折叠。共 ${T.length} 个打开任务。</p>` +
+  const head = '<thead><tr><th>编号</th><th>内容</th><th>流程状态</th><th class="n">估算</th><th class="n">子项合计</th><th>依赖</th></tr></thead>';
+  return `<p class="note">任务拆分树：每个任务的子节点是它的四道工序子任务（调查/设计/实装/测试）；在某道工序里拆出来的切片（任务文件的 parent: 与 split_at:，默认 design）挂在那道工序下面，不与四道工序并列。可逐级折叠。共 ${T.length} 个打开任务。</p>` +
     `<div class="chart" style="padding:0"><table>${head}<tbody>${roots.map(t => row(t, 0)).join('')}</tbody></table></div>`;
 }
 const MAKE = {kanban, wbs, gantt, burn, table, batches, done, aoe: () => network('aoe'), aov: () => network('aov')};

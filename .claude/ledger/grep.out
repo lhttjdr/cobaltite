@@ -1,0 +1,20 @@
+crates/cobaltite-backend/tests/backend.rs:829:/// the file. Row SRL-020 of `design/cases/source-characters.tsv`. SRL-023, a defect not corrected yet: Hitachi has spaces up to the next stop
+crates/cobaltite-interp/tests/cics.rs:400:/// SC34-7402-00, p. 315; Application Programming Guide, SC34-7401-00, p. 372). Cases: design/cases/cics-handle-abend.tsv.
+crates/cobaltite-interp/tests/cics.rs:584:/// [MF] CBL_FREE_MEM of what GETMAIN gave (MLM-104 of design/cases/mf-library-memory.tsv): its page has "returned when the memory
+crates/cobaltite-interp/tests/gnucobol.rs:941:    // The refusal whose program is CTL-229 of design/cases/control-flow.tsv.
+crates/cobaltite-interp/tests/count_items.rs:3://! design/cases/tables-and-linkage.tsv.
+crates/cobaltite-interp/tests/micro_focus.rs:6657:/// design/cases/move-arithmetic.tsv runs.
+crates/cobaltite-interp/tests/micro_focus.rs:6748:/// design/cases/control-flow.tsv have the same for compiled programs and Java.
+crates/cobaltite-interp/tests/micro_focus_p64.rs:2://! (HRCDRHCDIR92, HRCDRHCDIR5S; jgl1742953118159 and sfv1742952353399 of Visual COBOL 12.0). Cases: design/cases/mf-p64.tsv.
+crates/cobaltite-interp/tests/micro_focus_probes.rs:174:        "COMP-3 with a sign: in front, by printed runs (docs/evidence/micro-focus.md#mf-display-signs); HRLHLHPDF80D has a separate sign. The rest: design/cases/mf-display-numbers.tsv and micro_focus.rs binary_numbers_shown, zoned_numbers_shown, unknown_rules"),
+crates/cobaltite-interp/tests/screens_time_out.rs:2://! Units and Time-out Reset Control in uiadis of Server Express 4.0 SP2). Cases: design/cases/accept-time-out.tsv.
+crates/cobaltite-ir/src/length.rs:4://! [`Length`], as the dialects have another length for each use. The rows of `design/cases/tables-sort.tsv` have the pages.
+crates/cobaltite-ir/src/lib.rs:345:    /// (measured with cobc 3.2: CTL-248 of design/cases/control-flow.tsv).
+crates/cobaltite-ir/src/lib.rs:1272:    /// modification, as measured with cobc 3.2 (CALLS-603 to 605 of design/cases/calls.tsv). Where it is and how long, which an
+crates/cobaltite-interp/tests/sql/cases.rs:521:/// count while it is executed again (HRLHLHPDFB01). CTL-186 of design/cases/control-flow.tsv.
+crates/cobaltite-interp/tests/sql/cases.rs:534:/// design/cases/calls.tsv.
+crates/cobaltite-interp/tests/sql/cases.rs:1652:/// that of messages and answers. So too the query of a cursor at OPEN (5-10). PHV-402, PHV-403 and PHV-406 of design/cases/procobol-host-variables.tsv.
+crates/cobaltite-interp/tests/sql/cases.rs:9216:/// design/cases/procobol-host-variables.tsv; with a database tests/oracle/sqlrows.cbl of cobaltite-cli.
+crates/cobaltite-interp/tests/sql/cases.rs:14402:    // PHV-407 of design/cases/procobol-host-variables.tsv.
+crates/cobaltite-interp/tests/sql/cases.rs:16602:/// design/cases/openesql-sqlda.tsv): a COMP-5 item with 500, 496 and 492, and a COMP one with 8192 (cck1742952470485 of Visual COBOL 12.0),
+crates/cobaltite-interp/tests/sql/cases.rs:22081:// -- a prepared CALL, and host variables which a block only reads: design/cases/procobol-calls-and-nulls.tsv --------------------
