@@ -123,12 +123,12 @@ The words of these do not count:
 
 ## A header behind the program name
 
-**A header which stands behind `PROGRAM-ID. A.` is a header, on the same line or on the next one in area B, as in free format; what else stands there is a comment, and a comment which has swallowed a header is told.** For every dialect which runs. Not yet in the code; the rows are STR-371 to STR-407.
+**A header which stands behind `PROGRAM-ID. A.` is a header, on the same line or on the next one in area B, as in free format; what else stands there is a comment, and a comment which has swallowed a header is told.** For every dialect which runs. Not yet in the code; the rows are STR-371 to STR-410.
 
 Pages:
 
 - Micro Focus: a division header "must start in area A. It may start in area B" (HRLHLHCPRO01U984), and so section headers (HRLHLHCPRO01U985) and paragraph headers (HRLHLHCPRO01U986). A comment behind the program name is only in format 1 of PROGRAM-ID, which PROGID-COMMENT selects (HRLHLHPDFX02, HRCDRHCDIR94); the default is NOPROGID-COMMENT.
-- The comment-entry of AUTHOR and its like is all of area B; "the next line commencing in area A begins the next non-comment entry" (HRLHLHPDFX01; Enterprise COBOL 6.4 Language Reference, p. 117; X3.23-1985, VI-6; cobc 3.2). So behind `AUTHOR. ME.` the words `PROCEDURE DIVISION.` are a comment. **Only with OSVS** may the comment stand in area A too, up to one of the words PROGRAM-ID, AUTHOR, INSTALLATION, DATE-WRITTEN, DATE-COMPILED, SECURITY, ENVIRONMENT, DATA or PROCEDURE there.
+- The comment-entry of AUTHOR and its like stands in area B; where it may go on in area A too, the table "Where a comment-entry ends" has. So behind `AUTHOR. ME.` the words `PROCEDURE DIVISION.` in area B are a comment in every dialect.
 - No other dialect has a comment behind the program name: format 2 of PROGRAM-ID (HRLHLHPDFX02); IBM, PDF p. 129; X3.23-1985, X-10. cobc 3.2 refuses it.
 - IBM (p. 55) and the standard of 1985 (IV-43) want headers in area A. They run here all the same, as each other header in area B does, and strict mode tells it. cobc 3.2 runs them, and refuses them with `-std=cobol85`.
 - The Procedure Division is optional for Micro Focus (HRLHLHPDF601), so a program which has lost its header is a valid one which does nothing. That is why it has to be told.
@@ -169,23 +169,59 @@ end
 - **`hasNoProgramIdComment`, native too, takes nothing and is true unless PROGID-COMMENT is on.** With it on, the words stay a comment (STR-387). `%only(PROGIDCOMMENT)` and `%except` cannot decide this: the parser takes marked syntax in every dialect, and the marks are looked at when the parse is over (head of `dialects.rs`; only words which the source declares as names stop it). So the parse is told: `Parse::with_comments(Comments)`, beside `with_placeholders`, set in both places which build a parse, `cobaltite-parser/src/parser.rs` and `cobaltite-backend/src/parser.rs`, from `Dialect::comments(source)`: `with_directives` of the source, as `Dialect::names` does it, and then `behind_program_name` is `word_directives.progid_comment`. Both are false without a dialect. `Kept` has it too and `keeping` compares it, or an edit of `$SET` in the editor would keep the old tree.
 - The rule is asked at both places of the comment, behind the period and before it. `PROGRAM-ID. A` without a period and then a header runs too (STR-372), as the period can be left out (`paragraphPeriod`).
 - A header further back in the comment, `PROGRAM-ID. A. THIS PROGRAM. PROCEDURE DIVISION.`, does not end it: only what stands directly behind the name is looked at. It is told, see below.
-- **`commentEntry` ends at each line which begins in area A**, columns 8 to 11, whatever word it is, as the page says, and as `programIdComment` and `Places` do already. Its list of words in columns 8 to 10 was the rule of OSVS, for every dialect. It stays for a source with OSVS, with column 11 (STR-389, 403 to 406). This takes the cause away why a header can be lost in area A: with the list, `PROGRAM-ID. A. AUTHOR. ME.` and `WORKING-STORAGE SECTION.` on the next line, which runs today, would be one comment, as it is today where AUTHOR has a line of its own.
-  - OSVS is told to the parse beside PROGID-COMMENT: `Parse::with_comments(Comments { behind_program_name, in_area_a })` takes the place of the one bool named above; `in_area_a` is `word_directives.osvs`.
-  - Behind the entry `[metadata]` goes on as today: headers, level numbers and PROGRAM-ID are taken; what is none of them is skipped up to the next header, and told as `not understood`.
+- `commentEntry` ends by the next part.
 
 What is found is then parsed by the rules which are there: `[replaceStatement]`, `[metadata]` and the divisions of `programDefinition`. A COPY is left as a gap, which tells the missing copybook.
 
-**`Places` (`cobaltite-cobol/src/sources/places.rs`) has to know the same AUTHOR.** COPY and REPLACE in a comment-entry are words of the comment, for Micro Focus, IBM, GnuCOBOL and the standard of 1985 alike (HRLHLHCOMP02, HRLHLHCOMP03; Enterprise COBOL 6.4 Language Reference, PDF pp. 720 and 728, printed pp. 692 and 700; X3.23-1985, XII-2 and XII-6; cobc 3.2). Only Micro Focus with OSVS does a COPY there. Which dialects have the rule for COPY says `Dialect::has_no_copy_in_comment_entries`, and `Places` says where the comment is: it takes AUTHOR only as the first word of a line. It takes it behind a period too: `first || self.last.0 == "."`, still only in the Identification Division. So in `PROGRAM-ID. A. AUTHOR. ME.` with `COPY THE BOOK.` in area B of the next line nothing is copied and nothing told (STR-382). RPL-092, 096 and 097 stay.
+**`Places` (`cobaltite-cobol/src/sources/places.rs`) has to know the same AUTHOR.** It says where a comment-entry is, and takes AUTHOR only as the first word of a line. It takes it behind a period too: `first || self.last.0 == "."`, still only in the Identification Division. So in `PROGRAM-ID. A. AUTHOR. ME.` with `COPY THE BOOK.` in area B of the next line nothing is copied and nothing told (STR-382). RPL-092, 096 and 097 stay.
+
+**What COPY and REPLACE are in a comment-entry is not decided here.** REPLACE is a word of the comment in every dialect ([copy-replace.md](copy-replace.md)). COPY is one for Micro Focus, IBM, GnuCOBOL and the standard of 1985 (HRLHLHCOMP02; Enterprise COBOL 6.4 Language Reference, printed p. 692; X3.23-1985, XII-2; cobc 3.2); with OSVS, and so with DOSVS (HRLHLHDDVS01), Micro Focus does it. The place is `Dialect::has_no_copy_in_comment_entries`, which is true for Micro Focus alone here and asks OSVS alone. The task which gives it the other dialects comes first; this one only tests it, so STR-382 with IBM, GnuCOBOL and ISO:1985 needs that change.
 
 With `--preprocess` COPY and REPLACE are gone before the grammar comes, as trees which it passes over, and the rest of their line keeps its columns ([copy-replace.md](copy-replace.md#what-stands-behind-a-statement-on-its-line)). So `PROCEDURE DIVISION.` behind them is the next word behind the name, and a header (STR-380, 381). Where the copybook ends in a comment-entry, as `AUTHOR. ME.`, the words behind the COPY are in that comment, and are told.
 
 **Strict mode**: `programIdParagraph` ends with `[commentEntryAfterProgramName] [headerOutsideAreaA]`, and
 
 ```
-private def headerOutsideAreaA = %except(IBM ISO<2002) %at headerBehindName end
+private def headerOutsideAreaA = %except(IBM ISO<2002 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONISO2002 ICONMF) %at headerBehindName end
 ```
 
-takes nothing, as `omittedDataDivision` and its like. `words()` gets the ending `OutsideAreaA`, as it has `WithoutWith`, so it says `PROCEDURE: ISO standard COBOL does not have this header outside area A.` (STR-397). Micro Focus and GnuCOBOL say nothing. Only a header directly behind the name is told: the others in area B, also one behind a REPLACE, need a check of their own. The mark `PROGIDCOMMENT` stays on the comment, and so does what `FLAG` says of it.
+takes nothing, as `omittedDataDivision` and its like. `words()` gets the ending `OutsideAreaA`, as it has `WithoutWith`, so it says `PROCEDURE: ISO standard COBOL does not have this header outside area A.` (STR-397). Micro Focus and GnuCOBOL say nothing. The sentence "It may start in area B" has the icons ISO2002 and MF (HRLHLHCPRO01U984), so `FLAG` with OSVS, DOSVS or VSC2 reports it, as each other syntax with these icons. Only a header directly behind the name is told: the others in area B, also one behind a REPLACE, need a check of their own. The mark `PROGIDCOMMENT` stays on the comment, and so does what `FLAG` says of it.
+
+### Where a comment-entry ends
+
+In fixed and variable format, by the page of each dialect; in free format at the end of its line, as today.
+
+| The comment-entry ends | Who | Pages |
+| --- | --- | --- |
+| at each line which begins in area A, columns 8 to 11 | Micro Focus without OSVS and DOSVS | HRLHLHPDFX01, "restricted to area B of those lines; the next line commencing in area A begins the next non-comment entry"; HRLHLHPDFX09 for DATE-COMPILED; HRLHLHGLOS01 (VC 11.0 ja) and `lrglos` of Net Express 3.0, "or encountering any character in area A", with the icon MF |
+| | IBM, ILE | Enterprise COBOL 6.4 Language Reference, p. 117, "must not be written in Area A"; ILE COBOL 7.5, PDF p. 98 |
+| | the standard of 1985 | X3.23-1985, IV-42 and IV-43: an entry goes on "in area B of the next nonblank line" |
+| | GnuCOBOL | cobc 3.2, measured with each `-std` |
+| | RM/COBOL, ACUCOBOL-GT, NonStop | RM/COBOL 12 Language Reference, PDF p. 69; ACUCOBOL-GT 8.1.3 Reference Manual, PDF p. 23; COBOL Manual for TNS/E and TNS/X, PDF pp. 97 and 100 |
+| at a header in area A, or at one of the nine words PROGRAM-ID, AUTHOR, INSTALLATION, DATE-WRITTEN, DATE-COMPILED, SECURITY, ENVIRONMENT, DATA, PROCEDURE there; other text in area A is comment | Micro Focus with OSVS or DOSVS | HRLHLHPDFX01, the part with the icon OSVS; HRLHLHCLANU919, "a division, section or paragraph name that is a reserved word"; DOS/VS COBOL is as OS/VS COBOL but for what HRLHLHDDVS01 lists |
+| the same | Hitachi, Fujitsu, a source without a dialect | no page read tells it (Hitachi: 3021-3-602-50, PDF pp. 806 to 808, has these paragraphs with `-Compati85,IDParag` and no word on areas), so nothing which runs is stopped |
+
+- **VSC2 changes nothing here**: its icon in HRLHLHPDFX01 is on SKIP1, SKIP2, SKIP3, EJECT and TITLE, which may stand alone on a line in the comment and do not end it. They are trees before the grammar comes, which `commentEntry` passes over in every dialect, also in area A (STR-408). MS, DG and RM have no page on comment-entries; the pages of BS2000 (HRLHLHDSNI01U915, U916) have none on areas.
+- HRLHLHCLANU919 has the icon OSVS on "or encountering any character", against HRLHLHPDFX01 and the glossary, which has MF there. The page of the paragraphs counts: with the icon as it stands OSVS would be the stricter one, and HRLHLHPDFX01 lets just that one use area A.
+- **In the last two rows a header is what `header_at` takes**, so `WORKING-STORAGE SECTION.` or `LINKAGE SECTION.` ends the comment with OSVS too. The nine words, and REMARKS and DATE-MODIFIED as today, count alone in columns 8 to 10, as today; in column 11 a header is needed: `DATA IS SMALL.` there is comment today, and stays comment.
+- The parse is told by `Parse::with_comments(Comments { behind_program_name, in_area_a })`, which takes the place of the one bool named above. `Dialect::comments` sets `in_area_a` for the last two rows of the table: `word_directives.osvs || word_directives.dosvs`, or a name of these dialects. In `Dialect::comments` each name is written out, so that a new dialect gets its row only with its page.
+- With the list as it is today, `PROGRAM-ID. A. AUTHOR. ME.` with `WORKING-STORAGE SECTION.` on the next line, which runs, would be one comment. That is why the end is by area and not by more words.
+
+**Text in area A which is no header is refused with its reason, by every command.** The tail of `metadata` in `Cobol.kg` skips today to the next header without a mark. It becomes
+
+```
+[(%not (anyPart | copyStatement | replaceStatement)) textInAreaA]
+private def anyPart = ( paragraphStart | sectionStart | divisionStart | typeBodyStart | PROGRAM-ID | eof ) end
+def textInAreaA = --> (%at anyPart) end
+```
+
+so the parse goes on behind it and the tree has the node `textInAreaA`. `cobaltite-semantics` gives for each one an issue, `Certainty::Sure`, with the new ID `check.syntax.comment-in-area-a` (`SYNTAX_COMMENT_IN_AREA_A`) at its first word, in `source_units::check`; `collect_not_understood` leaves the node out, so it is told once. A `Sure` issue is refused by the lowering, and is a problem of check, lint and the editor; the ID goes into `TOLD` for `analyze`. The text, of `area_a_text(paragraph, dialect)`:
+
+```
+this line begins in area A, so it ends the comment-entry of AUTHOR, and it is no header (HRLHLHPDFX01); begin it in column 12, or make it a comment line with * in column 7
+```
+
+The page is that of the dialect: `(HRLHLHPDFX01)`, `(Enterprise COBOL 6.4 Language Reference, p. 117)`, `(X3.23-1985, IV-43)`, `(RM/COBOL Language Reference 12, PDF p. 69)`; GnuCOBOL has none. Several lines up to the next header are one node and one message. COPY and REPLACE as whole statements there are done or told as missing, as everywhere; a line which begins with a level number is read as an item, and `END PROGRAM A.` ends the program: each has its own message.
 
 ### What is told
 
@@ -224,11 +260,13 @@ Runs now, or gives another result:
 | --- | --- | --- |
 | 1. A header of a section of the Data Division behind the program name, whose entries were read as WORKING-STORAGE and are none for that section: LINKAGE, used without `USING`; FILE, REPORT and COMMUNICATION with entries without FD, RD and CD; SCREEN where the dialect has none here, and with Micro Focus and GnuCOBOL `DISPLAY` of such an item, which then needs a screen (STR-379, 407) | LINKAGE: HRLHLHPDF307; IBM, PDF p. 193, "storage within the program is not reserved"; X3.23-1985, X-13. FILE: HRLHLHPDF302; IBM, PDF p. 212; X3.23-1985, VII-21; COMMUNICATION: XIV-2. The header: as above. For cobc 3.2 the program is one to be called: it ends without a word | write `WORKING-STORAGE SECTION`, or `USING` |
 | 2. A comment behind the program name in the form of a header, where the program has no such division, section or paragraph below in area A: `DATA DIVISION. SEE THE BOOK.`, `WORKING-STORAGE SECTION. SEE THE BOOK.`, `SPECIAL-NAMES. NONE.` (STR-376, 386) | no dialect has a comment there: HRLHLHPDFX02; IBM, PDF p. 129; X3.23-1985, X-10; cobc 3.2 refuses each | a comment line, `*` in column 7; for Micro Focus also PROGID-COMMENT |
-| 3. A line of the comment-entry of AUTHOR and its like which begins in area A and is no header which fits there: `THIS IS A COMMENT.`, a statement, COPY, `END PROGRAM`, a paragraph; in column 11 also a word of the old list (STR-389, 403) | the next line in area A is no comment: HRLHLHPDFX01; IBM, p. 117; X3.23-1985, VI-6; cobc 3.2 refuses each | begin the line in column 12, or make it a comment line |
+| 3. A line of the comment-entry of AUTHOR and its like which begins in area A and is no header which fits there: `THIS IS A COMMENT.`, a statement, COPY, `END PROGRAM`, a paragraph; in column 11 also a word of the old list (STR-389, 403, 409) | the next line in area A is no comment: HRLHLHPDFX01; IBM, p. 117; X3.23-1985, IV-42 and IV-43; RM/COBOL 12, PDF p. 69; cobc 3.2 refuses each. Not with OSVS, DOSVS and for Hitachi | the message says it: begin the line in column 12, or make it a comment line |
 
 **That it is only these was tried, not listed**: 72 kinds of line (each division, section and paragraph, with its text, with a comment and with entries below; statements, items, own paragraphs and sections; comments; COPY, REPLACE, EXEC, END PROGRAM), behind `PROGRAM-ID. A.`, `PROGRAM-ID. A. AUTHOR. ME.` and `AUTHOR. ME.` on its line, each on the same line, in area B, in column 11 and at the start of area A, with Micro Focus, IBM, GnuCOBOL and ISO 1985. Behind `PROGRAM-ID. A. AUTHOR. ME.`, and in area B behind `AUTHOR. ME.`, none stops which ran. None of the three kinds is in NIST or `testdata`.
 
-**What the user is told.** [source-units.md](../docs/using/source-units.md) (en, zh, ja) gets three lines in its first table (runs now; is told; stops now, with the three kinds) and a part "A header behind the program name or in a comment" with these programs, each with its message and its way out. `json.md` gets the ID. `options.md` and `option-effects.md` say of the comment behind the program name that without PROGID-COMMENT a header there is a header. `docs/evidence/README.md` records what was read for the end of the comment with PROGID-COMMENT, which no page tells, and that the web was not searched.
+RM/COBOL is as these four, and Hitachi too, but for kind 3 (STR-410).
+
+**What the user is told.** [source-units.md](../docs/using/source-units.md) (en, zh, ja) gets three lines in its first table (runs now; is told; stops now, with the three kinds) and a part "A header behind the program name or in a comment" with these programs, each with its message and its way out. `json.md` gets the two IDs. `options.md` and `option-effects.md` say of the comment behind the program name that without PROGID-COMMENT a header there is a header. `docs/evidence/README.md` records what was read for the end of the comment with PROGID-COMMENT, which no page tells, and that the web was not searched.
 
 **Tests of today which are touched:** `flags_of_micro_focus_on_comment_after_program_name` keeps all its lines. About 440 programs in tests have a header behind the name; those seen begin in column 1, so free format, which does not change. No program of NIST has a line in area A in such a comment. One run has to show it, and golden in full, as the grammar changes. A diagram names neither rule.
 
@@ -315,5 +353,5 @@ The page says `COPY "cblproto.cpy".` stands before the Identification Division o
 - `$SET` and other directives look for AUTHOR and its like only at the start of a line (`Entries` in `compiler_directives.rs`), so behind the program name a line of its comment can be taken for a directive.
 - `END PROGRAM A.` behind the program name on its line is a comment in fixed format, so the program goes on to the next one; the warning on the missing END PROGRAM tells it. Data entries there without a header are a comment too.
 - Free format: `AUTHOR. ME. PROCEDURE DIVISION.` is a comment to the end of the line, and the statements behind it are refused lines later, with a message which does not name it.
-- With OSVS, REPLACE in area A of a comment-entry is done, though it is a word of the comment: `Places` ends the entry at every line in area A. A COPY is done there by the page.
+- With OSVS and DOSVS, and for Hitachi, REPLACE in area A of a comment-entry is done, though it is a word of the comment: `Places` ends the entry at every line in area A. A COPY is done there by the page.
 - With PROGID-COMMENT and `--preprocess`, COPY and REPLACE in the comment behind the program name are done, though a comment can stand there (HRLHLHCOMP02): `Places` does not know that comment.
