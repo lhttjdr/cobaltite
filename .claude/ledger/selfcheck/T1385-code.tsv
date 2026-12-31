@@ -26,3 +26,4 @@ refusal	P10 a last operation which is no Binary ends the translation by unsuppor
 claim	P11 it is T1392; the guide and the design claim nothing on elements outside their table	docs/using/other-results.md
 told	P12 other-results.md en, zh, ja: a row and a section with the first loop of CTL-366, compared by guide_on_after; run is unchanged, so no Changed-results line	docs/using/other-results.md
 control	P13 each of CTL-365 to 372 by itself with Java of main: red, ended by the counter with NO END, not hanging	selfcheck/T1385-logs/control-main.log
+told	P14 CTL-365 to 372 say `ours:` for the form in the source column, and the design line too; the steps are those of the pages	design/cases/control-flow.tsv

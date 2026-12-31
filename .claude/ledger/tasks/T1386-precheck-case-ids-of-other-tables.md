@@ -2,7 +2,7 @@
 id: T1386
 title: Tool: precheck and tests-for give the changed case ids to every table; a table without one of them ends red
 short: 工具：precheck 把用例编号发给没有它们的表，误报红
-state: review
+state: ready-to-merge
 priority: high
 size: S
 estimate_h: 1
@@ -11,10 +11,10 @@ worktree: ../koopa-rs-t1386
 branch: t1386
 depends: []
 claims: [tools/dev/precheck.sh, tools/dev/tests-for.py, apps/cobaltite-cli/tests/selection/mod.rs]
-progress: 90
-commits: [5d6985896b]
-actual_min: 16
-batch: -
+progress: 100
+commits: [5d6985896b, 8e376a2594]
+actual_min: 28
+batch: 310
 ---
 
 ## Brief
@@ -27,10 +27,12 @@ Met by T1150 and T1135 (2026-12-31, 2027-01-01). tests-for.py:627, apps/cobaltit
 
 - 2027-01-01 01:43 runtime-engineer: cause: a shared helper (`all_ways` reads call_cases.txt too) and a row which names several tests give one list to all; and a cell `compile.rs::…[x.cbl]` gave the id of the row, not x. Plan: the table decides at run time; precheck asks that each id ran somewhere.
 - 2027-01-01 01:59 runtime-engineer: 5d6985896b committed; precheck against e7adb9f6de in selfcheck/T1386-logs/precheck.log. Trial with a real change of call_cases.txt, address_cases.txt and rows CALLS-1160/1194 green (trial-two-tables.log; the commit was dropped).
+- 2027-01-01 02:15 runtime-engineer: return answered, 8e376a2594; precheck ok against 5d6985896b (precheck-2.log); trial with rows CHK-046, SHS-146, RKL-001 (trial-rows.log; commit dropped). Over all rows: 517 dropped before, 290 now, all named.
 
 ## Time
 
 - 2027-01-01 01:43 → 2027-01-01 01:59 runtime-engineer (16 min)
+- 2027-01-01 02:03 → 2027-01-01 02:15 runtime-engineer (12 min)
 
 ## Result
 
@@ -39,6 +41,7 @@ Met by T1150 and T1135 (2026-12-31, 2027-01-01). tests-for.py:627, apps/cobaltit
 - tests-for.py: `compile.rs::…[x.cbl]` gives `x`, not the id of the row, which compile never had.
 - format.rs: no failure when none of the ids is a program (its folder was removed without being made).
 - Changed outside the claims: precheck.py, precheck_test.py, tests_for_test.py, format.rs, design/README.md.
+- precheck.py `asked_of`: parts (CHK-046a) belong to the id, as `is_of` in selection/mod.rs; ids without a program, and ids whose tests said no number of cases, stand under "look at again" (not red: 1334 rows have only tests which run whole and say none).
 - Affected: none, only tests and tools.
 
 ## Notes for others

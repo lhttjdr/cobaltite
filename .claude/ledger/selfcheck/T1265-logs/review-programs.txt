@@ -888,3 +888,186 @@ display "new"
 goback.
 --- out
 GUESS
+=== ri-old probe (ours)
+--- status 0 dialect MF compiled yes java yes
+program-id. M.
+procedure division.
+call "SUB"
+display "end"
+stop run.
+*>file SUB.cbl
+program-id. SUB.
+data division.
+working-storage section.
+01 x pic x(12) value "THIRD".
+procedure division.
+call x
+goback.
+*>file THIRD.cbl
+program-id. THIRD.
+procedure division.
+display "third"
+goback.
+*>file OLD.cbl
+program-id. OLD.
+procedure division.
+call "SUB"
+goback.
+*>file NEW.cbl
+program-id. OLD.
+procedure division.
+display "new"
+goback.
+--- out
+GUESS
+=== ri-new probe (ours)
+--- status 0 dialect MF compiled yes java yes
+program-id. M.
+procedure division.
+call "SUB"
+display "end"
+stop run.
+*>file SUB.cbl
+program-id. SUB.
+data division.
+working-storage section.
+01 x pic x(12) value "THIRD".
+procedure division.
+call x
+goback.
+*>file THIRD.cbl
+program-id. THIRD.
+procedure division.
+display "third"
+goback.
+*>file OLD.cbl
+program-id. OLD.
+procedure division.
+display "new"
+goback.
+*>file NEW.cbl
+program-id. OLD.
+procedure division.
+call "SUB"
+goback.
+--- out
+GUESS
+=== ri-tpl probe (ours)
+--- status 0 dialect MF compiled yes java yes
+program-id. M.
+procedure division.
+call "SUB"
+display "end"
+stop run.
+*>file SUB.cbl
+program-id. SUB.
+data division.
+working-storage section.
+01 x pic x(12) value "THIRD".
+procedure division.
+call x
+goback.
+*>file THIRD.cbl
+program-id. THIRD.
+procedure division.
+display "third"
+goback.
+*>file A.cbl
+program-id. TPL.
+procedure division.
+call "SUB"
+goback.
+*>file B.cbl
+program-id. TPL.
+procedure division.
+display "new"
+goback.
+--- out
+GUESS
+=== ri-main probe (ours)
+--- status 0 dialect MF compiled yes java yes
+program-id. M.
+procedure division.
+call "SUB"
+display "end"
+stop run.
+*>file SUB.cbl
+program-id. SUB.
+data division.
+working-storage section.
+01 x pic x(12) value "THIRD".
+procedure division.
+call x
+goback.
+*>file THIRD.cbl
+program-id. THIRD.
+procedure division.
+display "third"
+goback.
+*>file N.cbl
+program-id. M.
+procedure division.
+call "SUB"
+goback.
+--- out
+GUESS
+=== ri-alone probe (ours)
+--- status 0 dialect MF compiled yes java yes
+program-id. M.
+procedure division.
+call "SUB"
+display "end"
+stop run.
+*>file SUB.cbl
+program-id. SUB.
+data division.
+working-storage section.
+01 x pic x(12) value "THIRD".
+procedure division.
+call x
+goback.
+*>file THIRD.cbl
+program-id. THIRD.
+procedure division.
+display "third"
+goback.
+*>file OLD.cbl
+program-id. OLD.
+procedure division.
+call "SUB"
+goback.
+--- out
+GUESS
+=== ri-can probe (ours)
+--- status 0 dialect MF compiled yes java yes
+program-id. M.
+procedure division.
+call "SUB"
+display "end"
+stop run.
+*>file SUB.cbl
+program-id. SUB.
+data division.
+working-storage section.
+01 x pic x(12) value "THIRD".
+procedure division.
+cancel x
+display "sub"
+goback.
+*>file THIRD.cbl
+program-id. THIRD.
+procedure division.
+display "third"
+goback.
+*>file A.cbl
+program-id. TPL.
+procedure division.
+call "SUB"
+goback.
+*>file B.cbl
+program-id. TPL.
+procedure division.
+display "new"
+goback.
+--- out
+GUESS

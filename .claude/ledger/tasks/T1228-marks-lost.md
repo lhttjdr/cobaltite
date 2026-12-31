@@ -9,7 +9,7 @@ estimate_h: 4.5
 depends: [T0048]
 claims: []
 progress: 45
-updated: 2026-12-31 23:52
+updated: 2027-01-01 02:16
 kind: code
 phases: [study, design, code, unit]
 ---
@@ -21,6 +21,8 @@ Found by T0048 slice 1 (task file, Notes for others). Undefined bytes are then s
 - Also (T1125, review 6): XML PARSE (End::XmlEvent; XP.cbl) and PERFORM of a section with parameters (SaveFrame, RestoreFrame; PS1.cbl) let all marks go; programs in ~/.cobaltite/scratch-moved/T1125.
 
 ## Log
+
+- 2027-01-01 02:16 pm: at work (agent and precheck in the pool seen at 02:01); final design 0b93facde6 of t1273 sent
 
 - 2027-01-01 02:01 pm: engineer at work; decision P16 and the passed design 0b93facde6 (t1273) sent at 01:58
 - 2026-12-31 22:15 task-investigator: study written: studies/T1228.md (after T1125: RETURNING and SET UP BY done; open are 22 operations and 2 ends which forget all marks, INITIALIZE with FILLER, and Java which forgets unknown bytes too: wrong result with Pro*COBOL and HOSTFD, q_cancel). GLOBAL and OCCURS DEPENDING ON proposed for T1184. Programs in ~/.cobaltite/scratch-moved/T1228/p.

@@ -3,3 +3,4 @@ claim	two tables of one binary with one list, and a row which names compile.rs::
 control	an id no table has fails	selection_for_several_tables, selection_of_cases; selfcheck/T1386-logs/control-mistyped-id.log
 control	an id which exists but which no table asked ran fails in precheck	precheck_test.py test_a_case_which_no_table_ran
 told	design/README.md, Running single cases	corrected
+cause	a changed case unrun without a word: ids dropped by asked_of, and tests which print no number of cases	precheck_test.py test_the_parts_of_a_row_are_its_programs, test_a_row_without_a_program_of_its_id_is_told, test_an_id_of_which_no_test_says_anything; selfcheck/T1386-logs/trial-rows.log

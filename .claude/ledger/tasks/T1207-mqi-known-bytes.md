@@ -9,7 +9,7 @@ estimate_h: 3.5
 depends: [T1141]
 claims: []
 progress: 45
-updated: 2026-12-31 23:52
+updated: 2027-01-01 02:16
 parent: T1141
 kind: code
 phases: [study, design, code, unit]
@@ -20,6 +20,8 @@ phases: [study, design, code, unit]
 Slice B of studies/T1141.md (section 3): MQINQ by its selectors, output-only fields left out. Test with the stub libmqic_r.so (~/.cobaltite/scratch-moved/T1141/stub), first a trial in the pool with feature mq.
 
 ## Log
+
+- 2027-01-01 02:16 pm: at work (agent and precheck in the pool seen at 02:01); final design 0b93facde6 of t1273 sent
 
 - 2027-01-01 02:01 pm: goes with T1228 (one engineer, a124c27096026e2df); T1228 slice B follows the decision P16 first
 - 2026-12-31 22:15 task-investigator: study written: studies/T1207.md (same mechanism as DL/I, not as CICS; T1141 section 3 checked against the pages, selection fields of MQGET corrected; P4 of the points disagrees with the brief). Read only: no build with the feature mq here.

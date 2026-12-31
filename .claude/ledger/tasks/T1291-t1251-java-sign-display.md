@@ -2,7 +2,8 @@
 id: T1291
 title: T1251 S1j: Java signed DISPLAY sign-in-front under URR070
 short: Java：URR070 带符号 DISPLAY 符号在前
-state: doing
+state: ready-to-merge
+batch: 310
 updated: 2027-01-01 01:33
 priority: high
 size: S
@@ -13,7 +14,7 @@ branch: t1334
 parent: T1251
 depends: [T1251]
 claims: []
-progress: 95
+progress: 100
 kind: code
 phases: [study, design, code, unit]
 ---
