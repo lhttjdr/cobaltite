@@ -37,6 +37,7 @@ PASS	CALLS-1860	refused	not supported: procedure division giving a.
 PASS	CALLS-1861	stops	not supported: CHAIN "X\"91\"", a routine of the Micro Focus library, which Cobaltite does not have. In an item with EBCDIC data the byte is also the letter j	
 PASS	CALLS-1862	stops	S gives back R with RETURNING, so it has to be called by another program	
 PASS	CALLS-1863	stops	X is passed BY REFERENCE or BY CONTENT, but S has the parameter A BY VALUE	
+PASS	CALLS-1864	ok	0	sub
 PASS	CALLS-1853	ok	0	sub
 PASS	CALLS-1854	ok	0	sub
 PASS	CALLS-1855	ok	0	sub
@@ -59,4 +60,4 @@ PASS	CALLS-1843	refused	not supported: CHAIN in a program inside another is not 
 PASS	CALLS-1844	refused	not supported: CHAIN in a run with EXEC SQL is not yet executed: no page tells what CHAIN does with an open connection or transaction	
 PASS	CALLS-1845	refused	not supported: CHAIN in a program for CICS is not yet executed: no page tells what CHAIN does under CICS	
 
-60 of 60 rows agree with the model of the S1 rule
+61 of 61 rows agree with the model of the S1 rule

@@ -49,3 +49,6 @@ rc=1
 === giving_hdr.cbl run --dialect MF --format FREE (today: PROCEDURE DIVISION GIVING refused by header lowering)
 giving_hdr.cbl:6:1: not supported: procedure division giving a.
 rc=1
+=== giving_hdr2.cbl run --dialect MF --format FREE (today: USING X GIVING A refused at giving node)
+giving_hdr2.cbl:7:28: not supported: giving a
+rc=1
