@@ -1983,12 +1983,7 @@ final class KeyedFile extends CobolFile {
             return "39";
         }
         // An indexed file which begins with the changes needs the order of the data file for that.
-        boolean failed = other == null ? !(isRelative ? takeNumbered(content) : takeRecords(content, size))
-                : joins != Joins.AS_IT_IS && !isRelative && !takeRecords(content, size);
-        if (failed && other == null && !isRelative && takeRecordsOfOpen(content, newMode)) {
-            failed = false;
-        }
-        if (failed) {
+        if (other == null ? !(isRelative ? takeNumbered(content) : takeRecords(content)) : joins != Joins.AS_IT_IS && !isRelative && !takeRecords(content)) {
             if (recorded == null && hasOneLength(content)) {
                 System.err.println("warning: " + placeOrName() + " is an indexed file whose records all have " + size
                         + " characters, not one with records of several lengths. Older versions of the Java runtime wrote such files:"
@@ -2302,43 +2297,8 @@ final class KeyedFile extends CobolFile {
         return left > 0 && !hasHeader && left % size == 0;
     }
 
-    /** The records of a fixed indexed file read with the record length of another SELECT of this run which has the file open, where this description is longer and
-     * only reads (or is GnuCOBOL): each reads by its own description (X3.23-1985, IX-33). */
-    private boolean takeRecordsOfOpen(String content, Mode newMode) {
-        if (microFocus || isRelative || newMode == Mode.OUTPUT || isVarying || isHeaded) {
-            return false;
-        }
-        List<KeyedFile> siblings = new ArrayList<>();
-        for (CobolFile file : OPEN) {
-            if (file instanceof KeyedFile other && other != this && !other.microFocus && !other.isRelative && !other.isVarying && !other.isHeaded
-                    && other.size != size && other.size > 0 && content.length() % other.size == 0 && isSame(other.path)) {
-                siblings.add(other);
-            }
-        }
-        for (KeyedFile other : siblings) {
-            resetRecords();
-            if (takeRecords(content, other.size)) {
-                return true;
-            }
-        }
-        return false;
-    }
-
-    /** After a parse which did not fit: no record is kept from it. */
-    private void resetRecords() {
-        records.clear();
-        lengths.clear();
-        orders.clear();
-        for (int i = 0; i < Math.max(1, keys.size()); i++) {
-            orders.add(new TreeMap<>());
-        }
-        kept.entries = 0;
-        dataOrder.clear();
-        keysDiffer = false;
-    }
-
     /** False if this is not an indexed file with these keys. */
-    private boolean takeRecords(String content, int fixed) {
+    private boolean takeRecords(String content) {
         if (content.startsWith("b1\5\0", 12)) {
             // A file of Berkeley DB, which GnuCOBOL uses.
             return false;
@@ -2371,7 +2331,7 @@ final class KeyedFile extends CobolFile {
             at += FILE_HEADER;
         }
         while (at < content.length()) {
-            int length = fixed;
+            int length = size;
             int after = 0;
             if (isHeaded) {
                 int behind = at + (isWide ? 4 : 2);

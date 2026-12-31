@@ -533,9 +533,6 @@ thread_local! {
     /// it, and what the file was when it was last written by it. The file itself does not tell its keys, and what it has in front for records with equal
     /// values ([`ORDERS`]) is in that order.
     static MADE: RefCell<HashMap<PathBuf, (Vec<Key>, Option<Stamp>)>> = RefCell::default();
-    /// The indexed files which this run has open: id, path, longest record and whether Micro Focus. Another SELECT of the file which only reads takes the record length
-    /// of the file from them where its own description is longer.
-    static OPEN_FILES: RefCell<Vec<(u64, PathBuf, usize, bool)>> = RefCell::default();
 }
 
 /// Whether this warning, without its reason, is the first of its kind in the run.
@@ -625,7 +622,6 @@ impl Open {
 /// After CLOSE, or when the program which has it open is gone.
 impl Drop for Open {
     fn drop(&mut self) {
-        let _ = OPEN_FILES.try_with(|all| all.borrow_mut().retain(|e| e.0 != self.id));
         self.lend();
         if let Some(store) = self.store.take() {
             store.locks.borrow_mut().free_all(self.id);
@@ -2067,7 +2063,7 @@ impl KeyedFile {
             }
         }
         let state_of_data = data_state(&content);
-        if is_by_another && self.records_in(&content, false, self.largest).is_none() {
+        if is_by_another && self.records_in(&content, false).is_none() {
             return DOES_NOT_FIT;
         }
         let is_joined_relative = store.is_some() && self.keys.is_empty();
@@ -2104,7 +2100,7 @@ impl KeyedFile {
         };
         // [MF] With NOKEYCHECK a program can name only some of the alternate keys of the file (mgfile of Server Express
         // 4.0 SP2), whose orders are then not read here: see `without_key_check`.
-        let Some((places, records)) = self.records_in(content, orders, self.largest).or_else(|| self.records_in_as_open(content, orders, mode, path)) else {
+        let Some((places, records)) = self.records_in(content, orders) else {
             self.keys_differ = orders && self.recorded.is_none();
             if self.recorded.is_none() && self.has_one_length(content, orders) {
                 eprintln!("{}", one_length_text(&path.display().to_string(), self.largest));
@@ -2194,7 +2190,6 @@ impl KeyedFile {
             open.positions[0] = open.records.keys().next().cloned();
         }
         open.lend();
-        OPEN_FILES.with_borrow_mut(|all| all.push((open.id, open.path.clone(), self.largest, self.rules.has_micro_focus_statuses)));
         self.open = Some(open);
         if was_missing { WAS_MISSING } else { OK }
     }
@@ -2240,32 +2235,10 @@ impl KeyedFile {
         self.organization == Organization::Headed && !self.keys.is_empty() && !rest.is_empty() && !has_header && rest.len() % self.largest == 0
     }
 
-    /// The records of a fixed indexed file, read with the record length of another SELECT of this run which has the file open, where this description is longer
-    /// and only reads (or is GnuCOBOL): each reads by its own description (X3.23-1985, IX-33). `None` where that does not fit or no such SELECT is open.
-    #[allow(clippy::type_complexity)]
-    fn records_in_as_open(&self, content: &[u8], orders: bool, mode: OpenMode, path: &Path) -> Option<(Vec<Vec<u64>>, Vec<(Vec<u8>, Record)>)> {
-        if self.rules.has_micro_focus_statuses || self.keys.is_empty() || self.organization != Organization::Fixed || mode == OpenMode::Output {
-            return None;
-        }
-        let all: Vec<(PathBuf, usize, bool)> = OPEN_FILES.with_borrow(|all| all.iter().map(|e| (e.1.clone(), e.2, e.3)).collect());
-        for (other_path, other_largest, other_mf) in all {
-            if other_mf || other_largest == self.largest || other_largest == 0 || content.len() % other_largest != 0 {
-                continue;
-            }
-            if other_path != path && crate::one_path::is_same(&other_path, path) != Some(true) {
-                continue;
-            }
-            if let Some(records) = self.records_in(content, orders, other_largest) {
-                return Some(records);
-            }
-        }
-        None
-    }
-
     /// The records with their keys, and for each alternate key their places if
     /// the content has `orders`. `None` if this is not such a file.
     #[allow(clippy::type_complexity)]
-    fn records_in(&self, content: &[u8], orders: bool, fixed: usize) -> Option<(Vec<Vec<u64>>, Vec<(Vec<u8>, Record)>)> {
+    fn records_in(&self, content: &[u8], orders: bool) -> Option<(Vec<Vec<u64>>, Vec<(Vec<u8>, Record)>)> {
         let mut out = Vec::new();
         if self.keys.is_empty() {
             let slots = content.chunks(8 + self.largest);
@@ -2313,7 +2286,7 @@ impl KeyedFile {
         }
         while !rest.is_empty() {
             let (length, header) = match self.organization {
-                Organization::Fixed => (fixed, 0),
+                Organization::Fixed => (self.largest, 0),
                 Organization::Headed => (headed.length(rest.get(..headed.header_size())?)?, headed.header_size()),
                 _ => {
                     let (h, _) = rest.split_first_chunk::<4>()?;

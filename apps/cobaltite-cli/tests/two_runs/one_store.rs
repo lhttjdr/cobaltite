@@ -288,7 +288,8 @@ fn a_hard_link_to_write_beside_another_reader() {
 }
 
 /// FBR-202. Each pair of INPUT, I-O and OUTPUT of F and then G in one run, with the same description and another one, by one name and by two hard links: 39 only for an indexed file of IBM
-/// and ISO 1985 with other keys or another record length where one of the two can write, and not for OUTPUT beside one which only reads.
+/// and ISO 1985 with other keys or another record length where one of the two can write, and not for OUTPUT beside one which only reads. A longer record does not fit the
+/// records of an indexed file which has records of one length, so G has 39 for it as alone, unless one of the two empties the file.
 #[cfg(unix)]
 #[test]
 fn every_pair_of_opens_in_one_run_ix_11_xvii_75() {
@@ -319,11 +320,17 @@ fn every_pair_of_opens_in_one_run_ix_11_xvii_75() {
             let folder = place.data(&what.replace([',', ' ', ':'], "-"), Some(b""));
             fs::hard_link(folder.join("data"), folder.join("hard")).unwrap();
             let mut session = Session::new(&program, &folder);
+            let is_longer = *name == "indexed-longer";
+            if is_longer {
+                // G alone, on a file with records.
+                assert_eq!(session.all("FO FW1one FW2two FC GI GC"), "00, 00, 00, 00, 39, 42", "{what}");
+            }
             for f in ["I", "U", "O"] {
                 for g in ["I", "U", "O"] {
                     assert_eq!(session.all("FO FW1one FW2two FC"), "00, 00, 00, 00", "{what}");
                     let is_conflict = *is_other && *org == Org::Indexed && *dialect != "GC" && (f, g) != ("I", "I") && (f, g) != ("I", "O");
-                    let expected = if is_conflict { "00, 39, 00, 42" } else { "00, 00, 00, 00" };
+                    let is_unfit = is_longer && f != "O" && g != "O";
+                    let expected = if is_conflict || is_unfit { "00, 39, 00, 42" } else { "00, 00, 00, 00" };
                     assert_eq!(session.all(&format!("F{f} G{g} FC GC")), expected, "{what}: {f} and {g}");
                 }
             }

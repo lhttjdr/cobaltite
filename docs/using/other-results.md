@@ -1187,7 +1187,7 @@ One control block structure for one data set is the default of VSAM (SC23-6855-0
 | --- | --- | --- |
 | Both write a record with one key | 00 for both | 22 for the second |
 | The two describe the file with other alternate keys or another record length, and one of them can write | 00 for both | 39 for the `OPEN` of the second (Enterprise COBOL 6.5 Programming Guide, p. 207; X3.23-1985, IX-11, XVII-75) |
-| The same, while both are open `INPUT`, or one is closed | 00 | 00 |
+| The same, while both are open `INPUT`, or one is closed | 00 | 00; 39 where the description does not fit the records, as a longer record of an indexed file with records of one length, which a run with this `SELECT` alone gets too |
 | The same, one is open `INPUT` and the other one `OPEN OUTPUT`: a program which converts the file | 00 | 00: the reader keeps the records which it had |
 | `OPEN OUTPUT` of one while the other one is open `I-O`, `OUTPUT` or `EXTEND` | The `CLOSE` of the other one put its old records back | The file is emptied for both |
 | `OPEN OUTPUT` of one while the other one is open `INPUT` | The reader keeps the records which it had | The same: a program can read the file by one `SELECT` and write it anew by the other |
