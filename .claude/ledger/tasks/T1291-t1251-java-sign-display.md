@@ -23,8 +23,11 @@ From T1251 S1 (Hitachi execution rules lines 7+8): Java puts the sign in front f
 
 ## Log
 
+- 2026-12-31 22:14 task-investigator: study in studies/T1291.md: Java refuses, it shows nothing wrong; one branch (texts.rs:1245) for Hitachi URR070, IBM DISPSIGN(SEP) and Micro Focus DISPSIGN"SEP".
+
 ## Time
 
 ## Result
 
 ## Notes for others
+- 2026-12-31 22:15 pm: decisions: root (Z) is T1371 (cobc's rule in all ways); T1291 for Hitachi, IBM and Micro Focus; (K), T1336 and T1291 on one branch with three commits; the random tests take new first numbers for each delivery (COBALTITE_SEED), noted in the delivery's it file.

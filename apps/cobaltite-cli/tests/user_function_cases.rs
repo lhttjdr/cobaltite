@@ -233,6 +233,28 @@ fn differs(here: &Path, case: &Case) -> Vec<String> {
     out
 }
 
+/// `run` and the compiled program, for what [`differs`] cannot give: a switch which both get when they are executed, or a file which
+/// must not be there afterwards.
+fn run_and_compiled(name: &str, id: &str, source: &str, switches: &[&str], shows: &str, no_file: &str) {
+    let here = folder(name);
+    fs::write(here.join("m.cbl"), source).unwrap();
+    let options = ["--format", "FREE", "--dialect", "MF"];
+    let is_right = |o: &Output, way: &str| assert!(o.status.success() && shown(o) == shows && !here.join(no_file).exists(), "{id}, {way}: {}", told(o));
+    is_right(&cobaltite(&here, &[&["run"][..], &options, switches, &["m.cbl"]].concat()), "run");
+    match native::options() {
+        Ok(native) => {
+            let native: Vec<&str> = native.iter().map(String::as_str).collect();
+            let made = cobaltite(&here, &[&["compile"][..], &options, &native, &["-o", "program", "m.cbl"]].concat());
+            assert!(made.status.success(), "{id}: {}", told(&made));
+            // A compiled program takes the switch for USE FOR DEBUGGING from its environment.
+            let debugging = switches.contains(&"--debugging").then_some(("COBALTITE_DEBUGGING", "1"));
+            is_right(&Command::new(here.join("program")).envs(debugging).current_dir(&here).stdin(Stdio::null()).output().unwrap(), "the compiled program");
+        }
+        Err(why) => eprintln!("Skipped: compiled programs: {why}."),
+    }
+    fs::remove_dir_all(&here).unwrap();
+}
+
 fn all_hold(name: &str, cases: Vec<Case>) {
     if let Err(why) = native::options() {
         eprintln!("Skipped: compiled programs: {why}.");
@@ -1720,13 +1742,9 @@ fn places_not_yet() {
     let mut all = Vec::new();
     for (id, statement, told) in [
         ("MUF-129", "INITIALIZE Z REPLACING NUMERIC DATA BY F (X)", "not supported yet: the function F in INITIALIZE"),
-        ("MUF-251", "IF F (X) = 2 AND Z = 0 DISPLAY \"A\" END-IF", "not supported yet: the function F in a condition of more than one part; MOVE its result to an item in a statement before"),
-        ("MUF-251", "IF F (X) = 2 OR Z = 0 DISPLAY \"A\" END-IF", "not supported yet: the function F in a condition of more than one part"),
-        ("MUF-251", "IF NOT F (X) = 2 DISPLAY \"A\" END-IF", "not supported yet: the function F in a condition of more than one part"),
-        ("MUF-251", "IF Z = 1 AND T (F (1)) = 3 DISPLAY \"A\" END-IF", "not supported yet: the function F in a condition of more than one part"),
-        ("MUF-251", "PERFORM UNTIL F (X) = 2 ADD 1 TO Z END-PERFORM", "not supported yet: the function F in UNTIL"),
-        ("MUF-251", "EVALUATE F (X) WHEN 2 DISPLAY \"A\" END-EVALUATE", "not supported yet: the function F in EVALUATE"),
-        ("MUF-251", "EVALUATE Z WHEN F (X) DISPLAY \"A\" END-EVALUATE", "not supported yet: the function F in EVALUATE"),
+        ("MUF-251", "IF Z = 1 AND T (F (1)) = 3 DISPLAY \"A\" END-IF", "not supported yet: the function F in a subscript; MOVE its result to an item in a statement before, and use the item"),
+        ("MUF-251", "IF A = 1 AND T (F (1)) = 3 DISPLAY \"A\" END-IF", "not supported yet: the function F in a subscript"),
+        ("MUF-251", "IF A = 1 AND A (F (X):2) = \"x\" DISPLAY \"A\" END-IF", "not supported yet: the function F in a reference modification"),
         ("MUF-129", "MOVE CORRESPONDING F (X) TO TS", "not supported yet: the function F in MOVE CORRESPONDING"),
         ("MUF-271", "MOVE 1 TO T (F (I))", "not supported yet: the function F in the subscript of a receiver; MOVE its result to an item in a statement before"),
         ("MUF-271", "MOVE \"1\" TO A (F (I):1)", "not supported yet: the function F in the reference modification of a receiver"),
@@ -1748,6 +1766,8 @@ fn places_not_yet() {
         ("MUF-283", "CALL \"S\" USING BY CONTENT F (X)", "not supported yet: the function F in CALL USING"),
         ("MUF-283", "PERFORM F (X) TIMES ADD 1 TO Z END-PERFORM", "not supported yet: the function F in PERFORM TIMES"),
         ("MUF-283", "PERFORM VARYING I FROM F (X) BY 1 UNTIL I > 3 ADD 1 TO Z END-PERFORM", "not supported yet: the function F in PERFORM VARYING FROM"),
+        ("MUF-283", "PERFORM VARYING I FROM 1 BY F (X) UNTIL I > 3 ADD 1 TO Z END-PERFORM", "not supported yet: the function F in PERFORM VARYING FROM"),
+        ("MUF-283", "PERFORM VARYING F (X) FROM 1 BY 1 UNTIL I > 3 ADD 1 TO Z END-PERFORM", "not supported yet: the function F in PERFORM VARYING FROM"),
         ("MUF-283", "GOBACK RETURNING F (X)", "not supported yet: the function F in GOBACK RETURNING"),
         ("MUF-283", "STOP RUN RETURNING F (X)", "not supported yet: the function F in STOP RUN RETURNING"),
         ("MUF-283", "COMPUTE Z = F (X) ON SIZE ERROR DISPLAY \"A\" END-COMPUTE", "not supported yet: the function F in a statement with ON SIZE ERROR"),
@@ -1777,9 +1797,9 @@ fn places_not_yet() {
     ] {
         all.push(case("MUF-277", and_g(statement), Refused(told)));
     }
-    // SEARCH needs an index.
-    let search = with(&place("SEARCH T WHEN T (IX) = F (X) DISPLAY \"A\" END-SEARCH"), &[("OCCURS 5 VALUE 1.", "OCCURS 5 INDEXED BY IX.")]);
-    all.push(case("MUF-251", search, Refused("not supported yet: the function F in SEARCH")));
+    // SEARCH ALL needs an index and a key; a reference in its WHEN is refused as not yet.
+    let search_all = with(&place("SEARCH ALL T WHEN T (IX) = F (X) DISPLAY \"A\" END-SEARCH"), &[("OCCURS 5 VALUE 1.", "OCCURS 5 ASCENDING KEY IS T INDEXED BY IX.")]);
+    all.push(case("MUF-119", search_all, Refused("not supported yet: the function F in SEARCH ALL, as the number of its tests is not told; MOVE its result to an item in a statement before, and use the item")));
     let redefined = with(&place("MOVE F (J2) TO T (I)"), &[("01 J PIC 9(4) VALUE 1.\n", "01 J2 REDEFINES I PIC 9(4).\n")]);
     all.push(case("MUF-279", redefined, Refused("not supported yet: the function F can change I, which tells where the receiver T (I) is")));
     let linkage = with(&place("COMPUTE Z = L + F (X)"), &[("01 C PIC X(9).\n", "01 C PIC X(9).\nLINKAGE SECTION.\n01 L PIC 9(4).\n"), ("PROCEDURE DIVISION.\nM-BEGIN", "PROCEDURE DIVISION USING L.\nM-BEGIN")]);
@@ -1977,20 +1997,24 @@ fn unknown_bytes_of_an_argument() {
 #[test]
 fn dialects_and_releases() {
     let here = folder("dialects");
-    fs::write(here.join("m.cbl"), ADDUP).unwrap();
-    for (dialect, told_there) in [
-        ("IBM", "not supported: ADDUP is not a program"),
-        ("GC", "not supported: ADDUP is not a program"),
-        ("ISO:1985", "not supported: ADDUP is not a program"),
-        ("FUJITSU", "it is not known how FUJITSU executes programs"),
-        ("ISO", "The storage rules of ISO standard COBOL 2023 are not known"),
-    ] {
-        for command in [&["run"][..], &["java", "-o", "j"], &["compile", "-o", "program"]] {
-            // Without clang nothing is compiled, but the refusal comes first.
-            let o = cobaltite(&here, &[command, &["--format", "FREE", "--dialect", dialect, "m.cbl"]].concat());
-            assert!(!o.status.success() && o.stdout.is_empty() && errors(&o).contains(told_there), "MUF-095, {dialect}, {command:?}: {}", told(&o));
+    let new_form = with(ADDUP, &[("COMPUTE Z = addup (X Y).\n", "IF A = 1 AND addup (X Y) = 42 DISPLAY \"YES\" END-IF.\n"), ("01 X PIC 9(4) VALUE 12.\n", "01 A PIC 9 VALUE 1.\n01 X PIC 9(4) VALUE 12.\n")]);
+    for source in [ADDUP.to_string(), new_form] {
+        fs::write(here.join("m.cbl"), &source).unwrap();
+        for (dialect, told_there) in [
+            ("IBM", "not supported: ADDUP is not a program"),
+            ("GC", "not supported: ADDUP is not a program"),
+            ("ISO:1985", "not supported: ADDUP is not a program"),
+            ("FUJITSU", "it is not known how FUJITSU executes programs"),
+            ("ISO", "The storage rules of ISO standard COBOL 2023 are not known"),
+        ] {
+            for command in [&["run"][..], &["java", "-o", "j"], &["compile", "-o", "program"]] {
+                // Without clang nothing is compiled, but the refusal comes first.
+                let o = cobaltite(&here, &[command, &["--format", "FREE", "--dialect", dialect, "m.cbl"]].concat());
+                assert!(!o.status.success() && o.stdout.is_empty() && errors(&o).contains(told_there), "MUF-095, {dialect}, {command:?}: {}", told(&o));
+            }
         }
     }
+    fs::write(here.join("m.cbl"), ADDUP).unwrap();
     for (release, is_there) in [("MF:NE-3.1", true), ("MF:SX-2.0", true), ("MF:NE-3.0", false), ("MF:OC-4.1", false)] {
         let o = cobaltite(&here, &["check", "--strict", "--format", "FREE", "--dialect", release, "m.cbl"]);
         let text = told(&o);
@@ -2034,6 +2058,21 @@ fn java_refuses_functions() {
         let o = cobaltite(&here, &["run", "--format", "FREE", "--dialect", "MF", "m.cbl"]);
         assert_eq!((shown(&o).as_str(), o.status.code()), ("00042", Some(0)), "{id}: {}", told(&o));
     }
+    // A form which the gate takes now is still refused by Java at the line of FUNCTION-ID.
+    let new_form = uses(ITEMS, "    IF A = 1 AND F (X) = 6 DISPLAY \"Y\" END-IF.\n").replace(ITEMS, "01 A PIC 9 VALUE 1.\n01 X PIC 9(4) VALUE 5.\n01 Z PIC 9(4) VALUE 0.\n");
+    fs::write(here.join("m.cbl"), &new_form).unwrap();
+    let o = cobaltite(&here, &["java", "--format", "FREE", "--dialect", "MF", "-o", "j", "m.cbl"]);
+    assert!(!o.status.success() && errors(&o).contains("m.cbl:2:") && errors(&o).contains("not supported yet: the user function F in Java"), "MUF-147: {}", told(&o));
+    let o = cobaltite(&here, &["check", "--json", "--format", "FREE", "--dialect", "MF", "--for", "java", "m.cbl"]);
+    let document: Value = serde_json::from_slice(&o.stdout).unwrap();
+    let refused: Vec<Value> = document["diagnostics"].as_array().unwrap().iter().filter(|d| !d["refused_by"].is_null()).cloned().collect();
+    assert_eq!(refused.len(), 1, "MUF-147: {refused:?}");
+    assert!(has_text(&refused, "not supported yet: the user function F in Java") && refused[0]["position"]["line"] == 2, "MUF-147: {refused:?}");
+    let o = cobaltite(&here, &["check", "--json", "--format", "FREE", "--dialect", "MF", "--for", "run,compile", "m.cbl"]);
+    let document: Value = serde_json::from_slice(&o.stdout).unwrap();
+    assert!(document["diagnostics"].as_array().unwrap().iter().all(|d| d["refused_by"].is_null()), "MUF-147: {document}");
+    let o = cobaltite(&here, &["run", "--format", "FREE", "--dialect", "MF", "m.cbl"]);
+    assert_eq!((shown(&o).as_str(), o.status.code()), ("Y", Some(0)), "MUF-147: {}", told(&o));
     fs::remove_dir_all(&here).unwrap();
 }
 
@@ -2090,6 +2129,15 @@ fn unit_test_and_coverage() {
     fs::write(here.join("m.cbl"), F).unwrap();
     let o = cobaltite(&here, &["run", "--format", "FREE", "--dialect", "MF", "--coverage=cov.json", "m.cbl"]);
     assert!(!o.status.success() && o.stdout.is_empty() && errors(&o).contains("not supported yet: the function F with coverage; run it without coverage"), "MUF-284: {}", told(&o));
+    let condition = uses(ITEMS, "    IF Z = 1 AND F (X) = 2 DISPLAY \"A\" END-IF.\n");
+    fs::write(here.join("m.cbl"), &condition).unwrap();
+    let o = cobaltite(&here, &["run", "--format", "FREE", "--dialect", "MF", "--coverage=cov.json", "m.cbl"]);
+    assert!(!o.status.success() && o.stdout.is_empty() && errors(&o).contains("not supported yet: the function F with coverage; run it without coverage"), "MUF-248: {}", told(&o));
+    let evaluate = uses(ITEMS, "    EVALUATE TRUE WHEN Z = 1 WHEN F (X) = 2 DISPLAY \"A\" END-EVALUATE.\n");
+    fs::write(here.join("m.cbl"), &evaluate).unwrap();
+    let o = cobaltite(&here, &["run", "--format", "FREE", "--dialect", "MF", "--coverage=cov.json", "m.cbl"]);
+    assert!(!o.status.success() && o.stdout.is_empty() && errors(&o).contains("not supported yet: the function F with coverage; run it without coverage"), "MUF-248: {}", told(&o));
+    fs::write(here.join("m.cbl"), F).unwrap();
     let (function, program) = F.split_at(F.find(PROGRAM).unwrap());
     let suite = with(program, &[("M-BEGIN.\n", "    GOBACK.\n    ENTRY \"MFUT_One\".\n"), ("    STOP RUN.\n", "    GOBACK.\n")]);
     fs::write(here.join("suite.cbl"), format!("{function}{suite}")).unwrap();
@@ -2112,6 +2160,7 @@ fn graph_and_lint() {
     let lines: Vec<Value> = fs::read_to_string(here.join("out/graph.ndjson")).unwrap().lines().map(|l| serde_json::from_str(l).unwrap()).collect();
     let marked: Vec<&Value> = lines.iter().filter(|l| l["properties"]["unknown"].to_string().contains("user-function")).collect();
     assert_eq!(marked.len(), 1, "MUF-285: {marked:?}");
+    assert_eq!(marked[0]["properties"]["unknown"], serde_json::json!(["user-function"]), "MUF-285");
     let statement = marked[0]["id"].as_str().unwrap();
     let edges: Vec<&Value> = lines.iter().filter(|l| l["from"] == *statement || l["start"]["id"] == *statement).collect();
     assert!(!edges.iter().any(|e| e["label"] == "CALLS"), "MUF-285: {edges:?}");
@@ -2119,6 +2168,24 @@ fn graph_and_lint() {
     assert!(used("X") && used("Y"), "MUF-285: {edges:?}");
     let o = cobaltite(&here, &["lint", "--format", "FREE", "--dialect", "MF", "src/m.cbl"]);
     assert!(!told(&o).to_uppercase().contains("ADDUP"), "MUF-285: {}", told(&o));
+    // MUF-425: each statement with a reference in a condition has the reason and no other, no edge CALLS, and nothing is found.
+    let conditions = with(ADDUP, &[
+        ("01 Z PIC 9(5) VALUE 0.\n", "01 Z PIC 9(5) VALUE 0.\n01 A PIC 9 VALUE 1.\n01 TS.\n   05 T PIC 9(5) OCCURS 3 INDEXED BY IX VALUE 42.\n"),
+        ("    COMPUTE Z = addup (X Y).\n    DISPLAY Z.\n", "    IF A = 1 AND addup (X Y) = 10 DISPLAY \"A\" END-IF.\n    EVALUATE TRUE WHEN A = 1 DISPLAY \"B\" WHEN addup (X Y) = 2 DISPLAY \"C\" END-EVALUATE.\n    SET IX TO 1.\n    SEARCH T WHEN T (IX) = addup (X Y) DISPLAY \"D\" END-SEARCH.\n    PERFORM UNTIL addup (X Y) = 42\n        CONTINUE\n    END-PERFORM.\n"),
+    ]);
+    fs::write(here.join("src/m.cbl"), &conditions).unwrap();
+    let o = cobaltite(&here, &["analyze", "--compress", "none", "--project", ".", "-o", "out2"]);
+    assert!(o.status.success(), "MUF-425: {}", told(&o));
+    let lines: Vec<Value> = fs::read_to_string(here.join("out2/graph.ndjson")).unwrap().lines().map(|l| serde_json::from_str(l).unwrap()).collect();
+    let unknown: Vec<&Value> = lines.iter().map(|l| &l["properties"]["unknown"]).filter(|u| !u.is_null()).collect();
+    assert_eq!(unknown.len(), 4, "MUF-425: {unknown:?}");
+    assert!(unknown.iter().all(|u| **u == serde_json::json!(["user-function"])), "MUF-425: {unknown:?}");
+    assert!(!lines.iter().any(|l| l["label"] == "CALLS" && l["properties"]["via"] == "function"), "MUF-425");
+    let o = cobaltite(&here, &["lint", "--format", "FREE", "--dialect", "MF", "src/m.cbl"]);
+    assert!(!told(&o).to_uppercase().contains("ADDUP"), "MUF-425: {}", told(&o));
+    let o = cobaltite(&here, &["check", "--json", "--format", "FREE", "--dialect", "MF", "--for", "run,compile", "src/m.cbl"]);
+    let document: Value = serde_json::from_slice(&o.stdout).unwrap();
+    assert!(document["diagnostics"].as_array().unwrap().iter().all(|d| d["refused_by"].is_null()), "MUF-425: {document}");
     fs::remove_dir_all(&here).unwrap();
 }
 
@@ -2172,17 +2239,409 @@ fn guide_on_functions() {
         }
         programs += 1;
     }
-    assert_eq!(programs, 13);
+    assert_eq!(programs, 17);
     // The function which calls a program runs at the oldest release and at the newest one, also as a compiled program (MUF-355).
     let priced = english.iter().find(|(kind, source)| kind == "cobol" && source.contains("CALL \"TARIFF\" USING KIND R")).unwrap().1.clone();
     all_hold("priced", at_both("MUF-355", priced, || Runs("0100\n0250")).into());
     // What the page says of the points and of Java.
     for page in pages {
-        for word in ["UCA079", "UCA080", "UCA081=unguaranteed", "SSRANGE\"2\"", "not supported yet: the function", "in Java", "Incomplete parse", "not understood", "FUNCTION SEVEN ()", "the function F can change the operand E beside it", "can change the receiver E, which is an operand too", "can change E, which tells where the receiver T (E) is", "not supported yet: the function F is activated again by S before it came back; write it as a loop", "has P (1:N), which can go beyond P", "has ADDRESS OF", "uses RETURN-CODE", "PIC S9(18) COMP-5"] {
+        for word in ["UCA079", "UCA080", "UCA081=unguaranteed", "SSRANGE\"2\"", "not supported yet: the function", "in Java", "Incomplete parse", "not understood", "FUNCTION SEVEN ()", "the function F can change the operand E beside it", "can change the receiver E, which is an operand too", "can change E, which tells where the receiver T (E) is", "not supported yet: the function F is activated again by S before it came back; write it as a loop", "has P (1:N), which can go beyond P", "has ADDRESS OF", "uses RETURN-CODE", "PIC S9(18) COMP-5", "not supported yet: the function COUNT in SEARCH ALL, as the number of its tests is not told", "not supported yet: the function COUNT in EVALUATE; MOVE its result to an item in a statement before, and use the item", "not supported yet: the function NEXT in the subscript of a receiver", "not supported yet: the function CHANGE can change the operand X beside it", "not supported yet: the functions COUNT and COUNT in one statement", "in the reference modification of a receiver", "not supported yet: the function CHANGE can change K, which PUREF keeps from a reference before with STICKY-LINKAGE\"2\"; MOVE its result to an item in a statement before, and use the item"] {
             assert!(page.contains(word), "{word}");
         }
     }
     fs::remove_dir_all(&here).unwrap();
+}
+
+/// A function of the user with one RETURNING item R, for the conditions and `EVALUATE` cases.
+fn fn_def(name: &str, data: &str, linkage: &str, using: &str, body: &str) -> String {
+    let header = if using.is_empty() { "RETURNING R".to_string() } else { format!("USING {using} RETURNING R") };
+    format!("IDENTIFICATION DIVISION.\nFUNCTION-ID. {name}.\nDATA DIVISION.\n{data}LINKAGE SECTION.\n{linkage}PROCEDURE DIVISION {header}.\n{body}    GOBACK.\nEND FUNCTION {name}.\n")
+}
+
+fn numeric_fn(name: &str, result: &str, body: &str) -> String {
+    fn_def(name, "", &format!("01 P PIC 9(4).\n01 R {result}.\n"), "P", body)
+}
+
+fn two_numeric_fn(name: &str, result: &str, data: &str, body: &str) -> String {
+    fn_def(name, data, &format!("01 P1 PIC 9(4).\n01 P2 PIC 9(4).\n01 R {result}.\n"), "P1 P2", body)
+}
+
+/// The functions of the conditions and `EVALUATE` cases.
+fn cond_functions() -> String {
+    let mut out = String::new();
+    out += &two_numeric_fn("ADDUP", "PIC 9(5)", "", "    COMPUTE R = P1 + P2.\n");
+    out += &numeric_fn("SHOW", "PIC 9(4)", "    DISPLAY \"ACTIVATED \" P.\n    MOVE P TO R.\n");
+    out += &numeric_fn("SAME", "PIC 9(4)", "    MOVE P TO R.\n");
+    out += &numeric_fn("CHANGE", "PIC 9(4)", "    MOVE 3 TO P.\n    MOVE 7 TO R.\n");
+    out += &numeric_fn("CHG", "PIC 9(4)", "    ADD 1 TO P.\n    MOVE P TO R.\n");
+    out += &numeric_fn("ONE_R", "PIC 9(4)", "    MOVE 1 TO R.\n");
+    out += &numeric_fn("PLUS1", "PIC 9(4)", "    COMPUTE R = P + 1.\n");
+    out += &numeric_fn("PURE2", "PIC 9(4)", "    INITIALIZE R.\n    COMPUTE R = P + 1.\n");
+    out += &fn_def("PURE3", "", "01 P PIC 9(4).\n01 R PIC 9(4).\n", "P", "    PERFORM CALC.\n    GOBACK.\nCALC.\n    COMPUTE R = P + 1.\n");
+    out += &fn_def("NARROW", "WORKING-STORAGE SECTION.\n01 W PIC 9(4) VALUE 0.\n", "01 P PIC 9(4).\n01 R PIC 9(4).\n", "P", "    MOVE P TO W.\n    COMPUTE R = W + 1.\n");
+    out += &fn_def("COUNT", "WORKING-STORAGE SECTION.\n01 W PIC 9(4) VALUE 0.\n", "01 R PIC 9(4).\n", "", "    ADD 1 TO W.\n    MOVE W TO R.\n");
+    out += &fn_def("G", "", "01 P PIC 9(4).\n01 R PIC 9(4).\n", "P", "    DISPLAY \"G-ACTIVATED \" P.\n    MOVE 1 TO R.\n");
+    out += &fn_def("TXTB", "", "01 R PIC X(4).\n", "", "    MOVE \"0005\" TO R.\n");
+    out += &fn_def("TXTF", "", "01 P PIC 9(4).\n01 R PIC X(4).\n", "P", "    MOVE P TO R.\n");
+    out += &fn_def("TXT12", "", "01 R PIC X(4).\n", "", "    MOVE \"12\" TO R.\n");
+    out += &fn_def("GRP", "", "01 P PIC 9(4).\n01 R.\n   05 RA PIC X(2).\n   05 RB PIC X(2).\n", "P", "    MOVE \"ABCD\" TO R.\n");
+    out
+}
+
+/// A main program of the conditions and `EVALUATE` cases, with the functions in front of it.
+fn cond_program(functions: &str, repo: &[&str], items: &str, statements: &str) -> String {
+    let repo: String = repo.iter().map(|r| format!("    FUNCTION {r}.\n")).collect();
+    format!(
+        "{functions}IDENTIFICATION DIVISION.\nPROGRAM-ID. M.\nENVIRONMENT DIVISION.\nCONFIGURATION SECTION.\nREPOSITORY.\n{repo}DATA DIVISION.\nWORKING-STORAGE SECTION.\n{items}PROCEDURE DIVISION.\nM-BEGIN.\n{statements}    STOP RUN.\nEND PROGRAM M.\n"
+    )
+}
+
+/// After PUREF (X K) and BUMP (X K) with STICKY-LINKAGE"2", which keep K for Q (HRCDRHCDIR6S); K is 5 then. `statement`, then K.
+fn kept_program(statement: &str) -> String {
+    let two = "01 P PIC 9(4).\n01 Q PIC 9(4).\n01 R PIC 9(5).\n";
+    let functions = fn_def("PUREF", "", two, "P Q", "    COMPUTE R = P + Q.\n") + &fn_def("BUMP", "", two, "P Q", "    ADD 1 TO Q.\n    MOVE P TO R.\n") + &numeric_fn("CHANGE", "PIC 9(4)", "    MOVE 3 TO P.\n    MOVE 7 TO R.\n");
+    let items = "01 X PIC 9(4) VALUE 5.\n01 Y PIC 9(4) VALUE 6.\n01 K PIC 9(4) VALUE 4.\n01 Z PIC 9(5) VALUE 0.\n";
+    let program = cond_program(&functions, &["PUREF", "BUMP", "CHANGE"], items, &format!("    MOVE PUREF (X K) TO Z.\n    MOVE BUMP (X K) TO Z.\n    {statement}.\n    DISPLAY K.\n"));
+    format!("$SET STICKY-LINKAGE\"2\"\n{program}")
+}
+
+/// The refusal of `kept_program`: `name` can change what PUREF keeps.
+fn kept_refused(name: &str) -> Ends {
+    Refused(leaked(format!("not supported yet: the function {name} can change K, which PUREF keeps from a reference before with STICKY-LINKAGE\"2\"; MOVE its result to an item in a statement before, and use the item")))
+}
+
+#[test]
+fn conditions_and_order() {
+    let functions = cond_functions();
+    let all = || vec!["ADDUP", "SHOW", "SAME", "CHANGE", "CHG", "ONE_R", "PLUS1", "PURE2", "PURE3", "NARROW", "COUNT", "G", "TXTB", "TXTF", "TXT12", "GRP"];
+    let program = |repo: &[&str], items: &str, statements: &str| cond_program(&functions, repo, items, statements);
+    let items = "01 A PIC 9 VALUE 0.\n01 B PIC 9 VALUE 0.\n01 X PIC 9(4) VALUE 5.\n01 Y PIC 9(4) VALUE 5.\n01 Z PIC 9(5) VALUE 0.\n";
+    let mut cases = Vec::new();
+    // MUF-080 (vir1742952952903, pbj1742953047391, HHPFCHPERF0H): a condition which decides before the function does not activate it.
+    cases.push(case("MUF-080", program(&all(), items, "    IF A = 1 AND SHOW (X) = 5 DISPLAY \"NO\" END-IF.\n    DISPLAY \"END\".\n"), Runs("END")));
+    cases.push(case("MUF-080", program(&all(), items, "    IF A = 0 OR SHOW (X) = 5 DISPLAY \"YES\" END-IF.\n"), Runs("YES")));
+    let unchanged = program(&all(), items, "    IF A = 1 AND CHANGE (X) = 7 DISPLAY \"NO\" END-IF.\n    DISPLAY X.\n");
+    cases.push(case("MUF-080", unchanged, Runs("0005")));
+    cases.push(case("MUF-080", program(&all(), items, "    IF A = 1 AND COUNT = 2 DISPLAY \"NO\" END-IF.\n    COMPUTE Z = COUNT.\n    DISPLAY Z.\n"), Runs("00001")));
+    cases.push(case("MUF-080", program(&all(), items, "    IF A = 0 OR COUNT = 2 DISPLAY \"YES\" END-IF.\n    COMPUTE Z = COUNT.\n    DISPLAY Z.\n"), Runs("YES\n00001")));
+    // MUF-080: a file written in the branch which the condition does not take.
+    let file_program = format!(
+        "{functions}IDENTIFICATION DIVISION.\nPROGRAM-ID. M.\nENVIRONMENT DIVISION.\nCONFIGURATION SECTION.\nREPOSITORY.\n    FUNCTION SHOW.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n    SELECT FL ASSIGN TO \"f.dat\".\nDATA DIVISION.\nFILE SECTION.\nFD FL.\n01 REC PIC X(4).\nWORKING-STORAGE SECTION.\n01 A PIC 9 VALUE 0.\n01 X PIC 9(4) VALUE 5.\nPROCEDURE DIVISION.\n    IF A = 1 AND SHOW (X) = 5\n        OPEN OUTPUT FL\n        MOVE \"ABC\" TO REC\n        WRITE REC\n        CLOSE FL\n    END-IF.\n    DISPLAY \"END\".\n    STOP RUN.\nEND PROGRAM M.\n"
+    );
+    // MUF-110 (vir1742952952903): OR is decided by A, AND by B; the look-alike activates it once.
+    cases.push(case("MUF-110", program(&all(), items, "    MOVE 1 TO A.\n    IF A = 1 OR B = 1 AND SHOW (X) = 5 DISPLAY \"YES\" ELSE DISPLAY \"NO\" END-IF.\n"), Runs("YES")));
+    cases.push(case("MUF-110", program(&all(), items, "    IF A = 1 OR B = 1 AND SHOW (X) = 5 DISPLAY \"YES\" ELSE DISPLAY \"NO\" END-IF.\n"), Runs("NO")));
+    cases.push(case("MUF-110", program(&all(), items, "    MOVE 1 TO B.\n    IF A = 1 OR B = 1 AND SHOW (X) = 5 DISPLAY \"YES\" ELSE DISPLAY \"NO\" END-IF.\n"), Runs("ACTIVATED 0005\nYES")));
+    // MUF-111 (pbj1742953047391, fti1742953047321): NOT and an abbreviated condition.
+    cases.push(case("MUF-111", program(&all(), items, "    IF NOT (A = 1 AND SHOW (X) = 5) DISPLAY \"YES\" ELSE DISPLAY \"NO\" END-IF.\n"), Runs("YES")));
+    cases.push(case("MUF-111", program(&all(), items, "    MOVE 1 TO A.\n    IF NOT (A = 1 AND SHOW (X) = 5) DISPLAY \"YES\" ELSE DISPLAY \"NO\" END-IF.\n"), Runs("ACTIVATED 0005\nNO")));
+    cases.push(case("MUF-111", program(&all(), items, "    MOVE 1 TO X.\n    IF X = 1 OR SHOW (Y) DISPLAY \"YES\" ELSE DISPLAY \"NO\" END-IF.\n"), Runs("YES")));
+    cases.push(case("MUF-111", program(&all(), items, "    MOVE 5 TO X.\n    IF X = 1 OR SHOW (Y) DISPLAY \"YES\" ELSE DISPLAY \"NO\" END-IF.\n"), Runs("ACTIVATED 0005\nYES")));
+    // MUF-234 (vir1742952952903): an item of another simple condition is evaluated before the function; within one simple condition it is refused.
+    let both = program(&all(), items, "    MOVE 1 TO X.\n    IF X = 1 AND CHANGE (X) = 7 DISPLAY \"YES\" ELSE DISPLAY \"NO\" END-IF.\n    IF CHANGE (X) = 7 AND X = 1 DISPLAY \"YES\" ELSE DISPLAY \"NO\" END-IF.\n");
+    cases.extend(at_both("MUF-234", both, || Runs("YES\nNO")));
+    cases.push(case("MUF-234", program(&all(), items, "    MOVE 1 TO X.\n    IF CHANGE (X) + X = 1 DISPLAY \"YES\" END-IF.\n"), Refused("not supported yet: the function CHANGE can change the operand X beside it; MOVE its result to an item in a statement before, and use the item")));
+    cases.push(case("MUF-234", program(&all(), items, "    MOVE 1 TO X.\n    IF X = 1 OR CHANGE (X) DISPLAY \"YES\" END-IF.\n"), Refused("not supported yet: the function CHANGE can change the operand X beside it")));
+    // MUF-235 (vir1742952952903, compatibility-guide-97): a condition-name, a class and a sign condition in front.
+    let name_false = format!("{items}01 F PIC 9 VALUE 0.\n   88 F-ON VALUE 1.\n");
+    let name_true = format!("{items}01 F PIC 9 VALUE 1.\n   88 F-ON VALUE 1.\n");
+    cases.push(case("MUF-235", program(&all(), &name_false, "    IF F-ON AND SHOW (X) = 5 DISPLAY \"YES\" ELSE DISPLAY \"NO\" END-IF.\n"), Runs("NO")));
+    cases.push(case("MUF-235", program(&all(), &name_true, "    IF F-ON AND SHOW (X) = 5 DISPLAY \"YES\" ELSE DISPLAY \"NO\" END-IF.\n"), Runs("ACTIVATED 0005\nYES")));
+    let text_items = format!("{items}01 S PIC X(4) VALUE \"abcd\".\n");
+    cases.push(case("MUF-235", program(&all(), &text_items, "    IF S IS NUMERIC AND SHOW (X) = 5 DISPLAY \"YES\" ELSE DISPLAY \"NO\" END-IF.\n"), Runs("NO")));
+    let signed_items = format!("{items}01 N PIC S9(4) VALUE 5.\n");
+    cases.push(case("MUF-235", program(&all(), &signed_items, "    IF N IS NEGATIVE AND SHOW (X) = 5 DISPLAY \"YES\" ELSE DISPLAY \"NO\" END-IF.\n"), Runs("NO")));
+    cases.push(case("MUF-235", program(&all(), &signed_items, "    IF N IS POSITIVE AND SHOW (X) = 5 DISPLAY \"YES\" ELSE DISPLAY \"NO\" END-IF.\n"), Runs("ACTIVATED 0005\nYES")));
+    // MUF-071 (pbj1742953047391): PERFORM UNTIL and PERFORM VARYING ... UNTIL, TEST BEFORE and WITH TEST AFTER, short-circuit in each test.
+    let loop_items = format!("{items}01 I PIC 9(4) VALUE 1.\n");
+    cases.push(case("MUF-071", program(&all(), &loop_items, "    PERFORM UNTIL SHOW (I) = 3\n        DISPLAY I\n        ADD 1 TO I\n    END-PERFORM.\n"), Runs("ACTIVATED 0001\n0001\nACTIVATED 0002\n0002\nACTIVATED 0003")));
+    cases.push(case("MUF-071", program(&all(), &loop_items, "    PERFORM UNTIL I > 2 OR SHOW (I) = 5\n        DISPLAY I\n        ADD 1 TO I\n    END-PERFORM.\n"), Runs("ACTIVATED 0001\n0001\nACTIVATED 0002\n0002")));
+    cases.push(case("MUF-071", program(&all(), &loop_items, "    PERFORM UNTIL NOT (I = 1 AND SHOW (I) = 5)\n        DISPLAY \"IN\"\n        ADD 1 TO I\n    END-PERFORM.\n"), Runs("ACTIVATED 0001")));
+    cases.push(case("MUF-071", program(&all(), &loop_items, "    PERFORM VARYING I FROM 1 BY 1 UNTIL I > 2 OR SHOW (I) = 5\n        DISPLAY I\n    END-PERFORM.\n"), Runs("ACTIVATED 0001\n0001\nACTIVATED 0002\n0002")));
+    cases.push(case("MUF-071", program(&all(), &loop_items, "    PERFORM WITH TEST AFTER VARYING I FROM 1 BY 1 UNTIL I > 2 OR SHOW (I) = 5\n        DISPLAY I\n    END-PERFORM.\n"), Runs("0001\nACTIVATED 0001\n0002\nACTIVATED 0002\n0003")));
+    // MUF-108/109 (vir1742952952903): a condition without a reference.
+    let table_items = format!("{items}01 N PIC 9 VALUE 2.\n01 I PIC 9(4) VALUE 1.\n01 TS.\n   05 T PIC 9(4) OCCURS 5 VALUE 1.\n");
+    cases.push(case("MUF-108", program(&all(), &table_items, "    IF N = 1 AND T (N + 9) = 1 DISPLAY \"A\" ELSE DISPLAY \"B\" END-IF.\n"), Runs("B")));
+    cases.push(case("MUF-108", program(&all(), &table_items, "    PERFORM VARYING I FROM 1 BY 1 UNTIL I > 5 OR T (I) = 9\n        CONTINUE\n    END-PERFORM.\n    DISPLAY I.\n"), Runs("0006")));
+    cases.push(case("MUF-109", program(&all(), &table_items, "    IF T (N + 9) = 1 AND N = 1 DISPLAY \"A\" ELSE DISPLAY \"B\" END-IF.\n"), Stops("", "a subscript of T is 11, and has to be from 1 to 5")));
+    // MUF-119 (qte1742953054580): SEARCH tests each WHEN; SEARCH ALL AT END with a function runs.
+    let search_items = format!("{items}01 TS.\n   05 T PIC 9(4) OCCURS 5 INDEXED BY IX.\n");
+    let search_program = program(&all(), &search_items, "    MOVE 1 TO T (1).\n    MOVE 2 TO T (2).\n    MOVE 5 TO T (3).\n    MOVE 4 TO T (4).\n    MOVE 5 TO T (5).\n    SET IX TO 1.\n    SEARCH T WHEN T (IX) = 5 OR SHOW (X) = 99\n        DISPLAY \"FOUND\"\n        DISPLAY T (IX)\n    END-SEARCH.\n");
+    cases.push(case("MUF-119", search_program, Runs("ACTIVATED 0005\nACTIVATED 0005\nFOUND\n0005")));
+    let search_neg = program(&all(), &search_items, "    MOVE 5 TO T (1).\n    MOVE 0 TO T (2).\n    SET IX TO 1.\n    SEARCH T WHEN NOT (T (IX) = 5) AND SHOW (X) = 5\n        DISPLAY \"FOUND\"\n    END-SEARCH.\n");
+    cases.push(case("MUF-119", search_neg, Runs("ACTIVATED 0005\nFOUND")));
+    let search_all_items = format!("{items}01 W PIC 9(4) VALUE 0.\n01 TS.\n   05 T PIC 9(4) OCCURS 5 ASCENDING KEY IS T INDEXED BY IX.\n");
+    let search_all = program(&all(), &search_all_items, "    MOVE 1 TO T (1).\n    MOVE 2 TO T (2).\n    MOVE 3 TO T (3).\n    MOVE 4 TO T (4).\n    MOVE 5 TO T (5).\n    SEARCH ALL T AT END\n        MOVE SHOW (X) TO W\n        DISPLAY W\n    WHEN T (IX) = 9\n        DISPLAY \"FOUND\"\n    END-SEARCH.\n");
+    cases.push(case("MUF-119", search_all, Runs("ACTIVATED 0005\n0005")));
+    // MUF-251 (HRLHLHCLANU045F004): a reference in a subscript or a reference modification of a condition.
+    cases.push(case("MUF-251", program(&all(), &table_items, "    IF Z = 1 AND T (SAME (1)) = 3 DISPLAY \"A\" END-IF.\n"), Refused("not supported yet: the function SAME in a subscript; MOVE its result to an item in a statement before, and use the item")));
+    let char_items = format!("{items}01 C PIC X(4) VALUE \"1234\".\n");
+    cases.push(case("MUF-251", program(&all(), &char_items, "    IF C = \"1234\" AND C (SAME (2):2) = \"xx\" DISPLAY \"A\" END-IF.\n"), Refused("not supported yet: the function SAME in a reference modification")));
+    // MUF-277 (ifj1742953045882): two functions in one simple condition are refused; in separate simple conditions they run.
+    cases.push(case("MUF-277", program(&all(), items, "    IF ADDUP (1 2) + ADDUP (3 4) = 10 DISPLAY \"YES\" END-IF.\n"), Refused("not supported yet: the functions ADDUP and ADDUP in one statement; MOVE the result of the first to an item in a statement before, and use the item")));
+    cases.push(case("MUF-277", program(&all(), items, "    IF SHOW (X) = 5 AND SHOW (X) = 5 DISPLAY \"YES\" END-IF.\n"), Runs("ACTIVATED 0005\nACTIVATED 0005\nYES")));
+    // MUF-283 (HRLHLHCLANU045F004): PERFORM VARYING target, FROM and BY are still refused; its UNTIL runs.
+    cases.push(case("MUF-283", program(&all(), &loop_items, "    PERFORM VARYING I FROM 1 BY 1 UNTIL SHOW (I) = 3\n        DISPLAY I\n    END-PERFORM.\n"), Runs("ACTIVATED 0001\n0001\nACTIVATED 0002\n0002\nACTIVATED 0003")));
+    cases.push(case("MUF-283", program(&all(), &loop_items, "    PERFORM VARYING I FROM SAME (1) BY 1 UNTIL I > 3\n        DISPLAY I\n    END-PERFORM.\n"), Refused("not supported yet: the function SAME in PERFORM VARYING FROM; MOVE its result to an item in a statement before, and use the item")));
+    cases.push(case("MUF-283", program(&all(), &loop_items, "    PERFORM VARYING I FROM 1 BY SAME (1) UNTIL I > 3\n        DISPLAY I\n    END-PERFORM.\n"), Refused("not supported yet: the function SAME in PERFORM VARYING FROM")));
+    cases.push(case("MUF-283", program(&all(), &loop_items, "    PERFORM VARYING SAME (1) FROM 1 BY 1 UNTIL I > 3\n        DISPLAY I\n    END-PERFORM.\n"), Refused("not supported yet: the function SAME in PERFORM VARYING FROM")));
+    // MUF-251 (HRLHLHCLANU045F004): a function alone is a value and no condition, also behind the combinators of a condition.
+    let alone = "not supported yet: the function SHOW as the name of a condition; MOVE its result to an item in a statement before, and use the item";
+    cases.push(case("MUF-251", program(&all(), items, "    IF SHOW (X) DISPLAY \"A\" END-IF.\n"), Refused(alone)));
+    cases.push(case("MUF-251", program(&all(), items, "    PERFORM UNTIL SHOW (X) OR A = 1\n        ADD 1 TO A\n    END-PERFORM.\n"), Refused(alone)));
+    cases.push(case("MUF-251", program(&all(), items, "    EVALUATE SHOW (X) AND A = 0 WHEN TRUE DISPLAY \"A\" END-EVALUATE.\n"), Refused(alone)));
+    // The way out of the two refusals (qte1742953054580, ifj1742953045882): the results go to items first.
+    cases.push(case("MUF-119", program(&all(), &search_all_items, "    MOVE 1 TO T (1).\n    MOVE 2 TO T (2).\n    MOVE 3 TO T (3).\n    MOVE 4 TO T (4).\n    MOVE 5 TO T (5).\n    MOVE SAME (X) TO W.\n    SET IX TO 1.\n    SEARCH ALL T WHEN T (IX) = W\n        DISPLAY \"FOUND\"\n    END-SEARCH.\n"), Runs("FOUND")));
+    cases.push(case("MUF-277", program(&all(), items, "    MOVE ADDUP (1 2) TO Z.\n    IF Z + ADDUP (3 4) = 10 DISPLAY \"YES\" END-IF.\n"), Runs("YES")));
+    // MUF-410 (fti1742953047321, pbj1742953047391): the subject which is left out is inserted, and activated again.
+    let twice = "ACTIVATED 0005\nACTIVATED 0005\nYES";
+    let yes = |id, statement: &str, ends| case(id, program(&all(), items, &format!("    {statement}.\n")), ends);
+    let if_yes = |condition: &str| format!("IF {condition} DISPLAY \"YES\" ELSE DISPLAY \"NO\" END-IF");
+    cases.push(yes("MUF-410", &if_yes("SHOW (X) = 1 OR 5"), Runs(twice)));
+    cases.push(yes("MUF-410", &if_yes("SHOW (X) = 5 OR 1"), Runs("ACTIVATED 0005\nYES")));
+    cases.push(yes("MUF-410", &if_yes("NOT SHOW (X) = 5 OR 5"), Runs(twice)));
+    // MUF-411 (pbj1742953047391): behind a part which is left out, the last part activates the function by itself; and the loop.
+    cases.push(yes("MUF-411", &if_yes("A = 1 AND SHOW (X) = 1 OR 5"), Runs("ACTIVATED 0005\nYES")));
+    cases.push(yes("MUF-411", &format!("MOVE 1 TO A.\n    {}", if_yes("A = 1 AND SHOW (X) = 1 OR 5")), Runs(twice)));
+    cases.push(case("MUF-411", program(&all(), &format!("{items}01 I PIC 9(4) VALUE 1.\n"), "    PERFORM UNTIL SHOW (I) = 2 OR 3\n        ADD 1 TO I\n    END-PERFORM.\n"), Runs("ACTIVATED 0001\nACTIVATED 0001\nACTIVATED 0002")));
+    cases.push(yes("MUF-411", &format!("MOVE SHOW (X) TO Z.\n    {}", if_yes("A = 1 AND Z = 1 OR 5")), Runs("ACTIVATED 0005\nYES")));
+    // MUF-412 (fti1742953047321): a function which only computes cannot change the inserted subject.
+    cases.push(yes("MUF-412", &if_yes("ADDUP (X Y) = 1 OR 10"), Runs("YES")));
+    cases.push(yes("MUF-412", &if_yes("X = 1 OR ADDUP (X Y)"), Runs("NO")));
+    // MUF-413 (fti1742953047321): parentheses change nothing at the insertion.
+    cases.push(yes("MUF-413", &if_yes("SHOW (X) (= 1 OR > 4)"), Runs(twice)));
+    cases.push(yes("MUF-413", &if_yes("SHOW (X) = (1 OR 5)"), Runs(twice)));
+    // MUF-414 (pbj1742953047391): within one relation no page tells the order.
+    let beside = |name: &str| leaked(format!("not supported yet: the function {name} can change the operand X beside it; MOVE its result to an item in a statement before, and use the item"));
+    let two = |a: &str, b: &str| leaked(format!("not supported yet: the functions {a} and {b} in one statement; MOVE the result of the first to an item in a statement before, and use the item"));
+    cases.push(yes("MUF-414", &if_yes("SHOW (X) = 1 OR SHOW (Y)"), Refused(two("SHOW", "SHOW"))));
+    cases.push(yes("MUF-414", &if_yes("SHOW (X) = 1 OR X"), Refused(beside("SHOW"))));
+    cases.push(yes("MUF-414", &if_yes("X = 1 OR CHANGE (X)"), Refused(beside("CHANGE"))));
+    cases.push(yes("MUF-414", &if_yes("ADDUP (X X) = 1 OR SHOW (Y)"), Runs("ACTIVATED 0005\nNO")));
+    cases.push(yes("MUF-414", &format!("MOVE SHOW (X) TO Z.\n    {}", if_yes("Z = 1 OR SHOW (Y)")), Runs(twice)));
+    // MUF-431 (HRCDRHCDIR6S): what a function in the inserted subject keeps from a reference before is an operand beside the other one.
+    let kept = |condition: &str, ends| case("MUF-431", kept_program(&if_yes(condition)), ends);
+    cases.push(kept("PUREF (X) = 1 OR CHANGE (K)", kept_refused("CHANGE")));
+    cases.push(kept("CHANGE (K) = 1 OR PUREF (X)", kept_refused("CHANGE")));
+    cases.push(kept("PUREF (X) = 1 OR BUMP (Y)", kept_refused("BUMP")));
+    cases.push(kept("PUREF (X K) = 1 OR CHANGE (K)", Refused("the function CHANGE can change the operand K beside it")));
+    cases.push(kept("PUREF (X) = 1 OR CHANGE (Y)", Runs("NO\n0005")));
+    cases.push(kept("PUREF (X) = 1 OR PUREF (Y)", Runs("NO\n0005")));
+    cases.push(kept("PUREF (X) = 1 OR CHANGE (K) = 7", Runs("YES\n0003")));
+    cases.push(case("MUF-431", kept_program(&format!("MOVE CHANGE (K) TO Z.\n    {}", if_yes("PUREF (X) = 8 OR Z"))), Runs("YES\n0003")));
+    let unkept = kept_program(&if_yes("PUREF (X) = 1 OR CHANGE (K)")).replace("$SET STICKY-LINKAGE\"2\"\n", "").replace("COMPUTE R = P + Q", "MOVE P TO R");
+    cases.push(case("MUF-431", unkept, Runs("NO\n0003")));
+    // MUF-415 (fti1742953047321): a complete simple condition has no subject which is left out.
+    let complete = format!("{items}01 F PIC 9 VALUE 1.\n   88 F-ON VALUE 1.\n");
+    for condition in ["X = 5 AND CHANGE (X) IS POSITIVE", "A = 2 AND SHOW (X) = 1 OR B IS NUMERIC", "A = 2 AND SHOW (X) = 1 OR F-ON"] {
+        cases.push(case("MUF-415", program(&all(), &complete, &format!("    {}.\n", if_yes(condition))), Runs("YES")));
+    }
+    // MUF-424 (fti1742953047321): the same in a WHEN and in SEARCH.
+    cases.push(yes("MUF-424", "EVALUATE TRUE WHEN SHOW (X) = 1 OR 5 DISPLAY \"YES\" END-EVALUATE", Runs(twice)));
+    cases.push(case("MUF-424", program(&all(), &format!("{items}01 TS.\n   05 T PIC 9(4) OCCURS 5 INDEXED BY IX.\n"), "    MOVE 9 TO T (1).\n    MOVE 5 TO T (2).\n    SET IX TO 1.\n    SEARCH T WHEN SHOW (X) = 1 OR T (IX)\n        DISPLAY \"FOUND\"\n    END-SEARCH.\n"), Runs("ACTIVATED 0005\nACTIVATED 0005\nACTIVATED 0005\nACTIVATED 0005\nFOUND")));
+    // MUF-426 (qte1742953054580): each WHEN of SEARCH activates its own function for each element which is tested.
+    let table = "01 X PIC 9(4) VALUE 9.\n01 Y PIC 9(4) VALUE 2.\n01 TS.\n   05 T PIC 9(4) OCCURS 3 INDEXED BY IX.\n";
+    let fill = "    MOVE 1 TO T (1).\n    MOVE 2 TO T (2).\n    MOVE 3 TO T (3).\n    SET IX TO 1.\n";
+    cases.push(case("MUF-426", program(&all(), table, &format!("{fill}    SEARCH T\n        WHEN T (IX) = SHOW (X) DISPLAY \"X\"\n        WHEN T (IX) = SHOW (Y) DISPLAY \"Y\"\n    END-SEARCH.\n")), Runs("ACTIVATED 0009\nACTIVATED 0002\nACTIVATED 0009\nACTIVATED 0002\nY")));
+    // MUF-427 (pbj1742953047391): VARYING with AFTER, a function in each UNTIL.
+    let counters = "01 I PIC 9(4).\n01 J PIC 9(4).\n";
+    let nested = "    PERFORM VARYING I FROM 1 BY 1 UNTIL SHOW (I) = 3\n            AFTER J FROM 1 BY 1 UNTIL SHOW (J) = 2\n        DISPLAY I J\n    END-PERFORM.\n";
+    cases.push(case("MUF-427", program(&all(), counters, nested), Runs("ACTIVATED 0001\nACTIVATED 0001\n00010001\nACTIVATED 0002\nACTIVATED 0002\nACTIVATED 0001\n00020001\nACTIVATED 0002\nACTIVATED 0003")));
+    // MUF-429 (fti1742953047321): the first object in parentheses has the subject which is left out.
+    cases.push(yes("MUF-429", &if_yes("SHOW (X) (= SHOW (Y) OR 5)"), Refused(two("SHOW", "SHOW"))));
+    cases.push(yes("MUF-429", &if_yes("ADDUP (X X) (= SHOW (Y) OR 10)"), Runs("ACTIVATED 0005\nYES")));
+    // MUF-430 (HRLHLHPDF903, general rule 4; HRLHLHPDF60H): a class-name alone is a partial expression, so each WHEN activates the subject.
+    let lettered = fn_def("SHOWX", "", "01 P PIC 9(4).\n01 R PIC X(4).\n", "P", "    DISPLAY \"ACTIVATED \" P.\n    MOVE P TO R.\n");
+    let classes = cond_program(&lettered, &["SHOWX"], items, "    EVALUATE SHOWX (X) WHEN LETTERS DISPLAY \"NO\" WHEN DIGITS DISPLAY \"YES\" END-EVALUATE.\n")
+        .replace("REPOSITORY.\n", "SPECIAL-NAMES.\n    CLASS LETTERS IS \"A\" THRU \"Z\"\n    CLASS DIGITS IS \"0\" THRU \"9\".\nREPOSITORY.\n");
+    cases.push(case("MUF-430", classes, Runs("ACTIVATED 0005\nACTIVATED 0005\nYES")));
+    all_hold("conditions", cases);
+    // MUF-080: the file of the branch which is not taken is not written.
+    // MUF-428 (vir1742952952903): with USE FOR DEBUGGING of an item of the condition, a split UNTIL runs the section after each test.
+    let debugged = format!(
+        "{}IDENTIFICATION DIVISION.\nPROGRAM-ID. M.\nENVIRONMENT DIVISION.\nCONFIGURATION SECTION.\nSOURCE-COMPUTER. PC WITH DEBUGGING MODE.\nREPOSITORY.\n    FUNCTION SHOW.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 I PIC 9(4) VALUE 1.\nPROCEDURE DIVISION.\nDECLARATIVES.\nDBG SECTION.\n    USE FOR DEBUGGING ON ALL REFERENCES OF I.\nDBG-P.\n    DISPLAY \"DEBUG\".\nEND DECLARATIVES.\nM SECTION.\nM-P.\n    PERFORM UNTIL I = 3 OR SHOW (I) = 9\n        ADD 1 TO I\n    END-PERFORM.\n    STOP RUN.\nEND PROGRAM M.\n",
+        numeric_fn("SHOW", "PIC 9(4)", "    DISPLAY \"ACTIVATED \" P.\n    MOVE P TO R.\n")
+    );
+    run_and_compiled("conditions-debugging", "MUF-428", &debugged, &["--debugging"], "ACTIVATED 0001\nDEBUG\nDEBUG\nACTIVATED 0002\nDEBUG\nDEBUG\nDEBUG", "f.dat");
+    run_and_compiled("conditions-file", "MUF-080", &file_program, &[], "END", "f.dat");
+}
+
+#[test]
+fn evaluate_without_points() {
+    let functions = cond_functions();
+    let all = ["ADDUP", "SHOW", "SAME", "CHANGE", "CHG", "ONE_R", "PLUS1", "PURE2", "PURE3", "NARROW", "COUNT", "G", "TXTB", "TXTF", "TXT12", "GRP"];
+    let program = |items: &str, statements: &str| cond_program(&functions, &all, items, statements);
+    let items = "01 A PIC 9 VALUE 1.\n01 X PIC 9(4) VALUE 5.\n01 Y PIC 9(4) VALUE 5.\n01 Z PIC 9(5) VALUE 0.\n";
+    let fail = |name: &str| leaked(format!("not supported yet: the function {name} in EVALUATE; MOVE its result to an item in a statement before, and use the item"));
+    let mut cases = Vec::new();
+    // MUF-249 (HRLHLHPDF903, vir1742952952903): a WHEN condition behind a matching WHEN is not activated.
+    cases.push(case("MUF-249", program(items, "    EVALUATE TRUE WHEN A = 1 DISPLAY \"ONE\" WHEN SHOW (X) = 5 DISPLAY \"NO\" END-EVALUATE.\n"), Runs("ONE")));
+    cases.push(case("MUF-249", program(items, "    MOVE 2 TO A.\n    EVALUATE TRUE WHEN A = 1 DISPLAY \"ONE\" WHEN SHOW (X) = 5 DISPLAY \"TWO\" END-EVALUATE.\n"), Runs("ACTIVATED 0005\nTWO")));
+    cases.push(case("MUF-249", program(items, "    EVALUATE TRUE WHEN FALSE DISPLAY \"NO\" WHEN TRUE DISPLAY \"YES\" WHEN SHOW (X) = 5 DISPLAY \"NO\" END-EVALUATE.\n"), Runs("YES")));
+    cases.push(case("MUF-249", program(items, "    EVALUATE FALSE WHEN TRUE DISPLAY \"NO\" WHEN FALSE DISPLAY \"YES\" WHEN SHOW (X) = 5 DISPLAY \"NO\" END-EVALUATE.\n"), Runs("YES")));
+    cases.push(case("MUF-249", program(items, "    EVALUATE TRUE WHEN ANY DISPLAY \"YES\" WHEN SHOW (X) = 5 DISPLAY \"NO\" END-EVALUATE.\n"), Runs("YES")));
+    cases.push(case("MUF-249", program(items, "    EVALUATE FALSE WHEN ANY DISPLAY \"YES\" WHEN SHOW (X) = 5 DISPLAY \"NO\" END-EVALUATE.\n"), Runs("YES")));
+    cases.push(case("MUF-249", program(items, "    EVALUATE (A = 1) WHEN ANY DISPLAY \"YES\" WHEN SHOW (X) = 5 DISPLAY \"NO\" END-EVALUATE.\n"), Runs("YES")));
+    cases.push(case("MUF-249", program(items, "    EVALUATE FALSE WHEN SHOW (X) = 99 DISPLAY \"NO\" WHEN TRUE DISPLAY \"YES\" END-EVALUATE.\n"), Runs("ACTIVATED 0005\nNO")));
+    cases.push(case("MUF-249", program(items, "    EVALUATE FALSE WHEN SHOW (X) = 5 DISPLAY \"YES\" WHEN OTHER DISPLAY \"OTHER\" END-EVALUATE.\n"), Runs("ACTIVATED 0005\nOTHER")));
+    cases.push(case("MUF-249", program(items, "    EVALUATE TRUE WHEN = 1 DISPLAY \"A\" END-EVALUATE.\n"), Refused("a value cannot be compared with a condition")));
+    cases.push(case("MUF-249", program(items, "    EVALUATE FALSE WHEN = 1 DISPLAY \"A\" END-EVALUATE.\n"), Refused("a value cannot be compared with a condition")));
+    cases.push(case("MUF-249", program(items, "    EVALUATE (A = 1) WHEN = SHOW (X) DISPLAY \"A\" END-EVALUATE.\n"), Refused("a value cannot be compared with a condition")));
+    cases.push(case("MUF-249", program(items, "    EVALUATE TRUE WHEN NUMERIC DISPLAY \"A\" END-EVALUATE.\n"), Refused("a value cannot be compared with a condition")));
+    cases.push(case("MUF-249", program(items, "    MOVE 2 TO A.\n    EVALUATE TRUE WHEN SHOW (X) = 1 WHEN A = 2 WHEN SHOW (X) = 5 DISPLAY \"HIT\" WHEN OTHER DISPLAY \"OTHER\" END-EVALUATE.\n"), Runs("ACTIVATED 0005\nHIT")));
+    cases.push(case("MUF-249", program(items, "    MOVE 0 TO A.\n    EVALUATE TRUE WHEN A = 1 WHEN SHOW (X) = 5 WHEN OTHER DISPLAY \"OTHER\" END-EVALUATE.\n"), Runs("ACTIVATED 0005\nOTHER")));
+    cases.push(case("MUF-249", program(items, "    MOVE 1 TO A.\n    EVALUATE TRUE WHEN A = 1 WHEN SHOW (X) = 5 WHEN OTHER DISPLAY \"OTHER\" END-EVALUATE.\n"), Runs("OTHER")));
+    cases.push(case("MUF-249", program(items, "    EVALUATE TRUE WHEN SHOW (X) = 5 WHEN A = 1 END-EVALUATE.\n"), Refused("the last WHEN has no statements")));
+    cases.push(case("MUF-249", program(items, "    EVALUATE TRUE WHEN SHOW (X) = 5 WHEN OTHER END-EVALUATE.\n"), Runs("ACTIVATED 0005")));
+    cases.push(case("MUF-249", program(items, "    MOVE 12 TO X.\n    EVALUATE A = 1 AND SHOW (X) = 12 WHEN TRUE DISPLAY \"YES\" WHEN OTHER DISPLAY \"NO\" END-EVALUATE.\n"), Runs("ACTIVATED 0012\nYES")));
+    cases.push(case("MUF-083", program(items, "    MOVE 12 TO X.\n    EVALUATE A = 1 AND SHOW (X) = 12 WHEN FALSE DISPLAY \"NO\" WHEN TRUE DISPLAY \"YES\" END-EVALUATE.\n"), Stops("ACTIVATED 0012", fail("SHOW"))));
+    cases.push(case("MUF-269", program(items, "    EVALUATE SHOW (X) = 5 AND COUNT = 1 WHEN TRUE DISPLAY \"YES\" WHEN OTHER DISPLAY \"NO\" END-EVALUATE.\n"), Runs("ACTIVATED 0005\nYES")));
+    cases.push(case("MUF-277", program(items, "    EVALUATE SHOW (X) + SHOW (X) = 10 WHEN TRUE DISPLAY \"YES\" END-EVALUATE.\n"), Refused("not supported yet: the functions SHOW and SHOW in one statement; MOVE the result of the first to an item in a statement before, and use the item")));
+    // MUF-249/MUF-250 (HRLHLHPDF903): partial-expression objects of a value subject are split at AND/OR/NOT.
+    cases.push(case("MUF-249", program(items, "    EVALUATE A WHEN = 1 OR SHOW (X) DISPLAY \"ONE\" WHEN OTHER DISPLAY \"OTHER\" END-EVALUATE.\n"), Runs("ONE")));
+    cases.push(case("MUF-250", program(items, "    MOVE 0 TO A.\n    EVALUATE A WHEN = 1 OR SHOW (X) DISPLAY \"ONE\" WHEN OTHER DISPLAY \"OTHER\" END-EVALUATE.\n"), Runs("ACTIVATED 0005\nOTHER")));
+    let text_items = format!("{items}01 T PIC X(2) VALUE \"AB\".\n");
+    cases.push(case("MUF-249", program(&text_items, "    EVALUATE T WHEN IS NUMERIC DISPLAY \"NUM\" WHEN TXTF (X) DISPLAY \"NO\" WHEN OTHER DISPLAY \"ALPHA\" END-EVALUATE.\n"), Runs("ALPHA")));
+    let sign_items = format!("{items}01 N PIC S9(4) VALUE -5.\n");
+    cases.push(case("MUF-249", program(&sign_items, "    EVALUATE N WHEN POSITIVE DISPLAY \"POS\" WHEN PLUS1 (X) DISPLAY \"NO\" WHEN OTHER DISPLAY \"OTHER\" END-EVALUATE.\n"), Runs("OTHER")));
+    cases.push(case("MUF-249", program(&text_items, "    EVALUATE T WHEN NOT NUMERIC DISPLAY \"NOTNUM\" WHEN TXTF (X) DISPLAY \"NO\" END-EVALUATE.\n"), Runs("NOTNUM")));
+    // MUF-250 (HRLHLHPDF903, vir1742952952903): pure functions; every subject held once; text and group results.
+    let sum_items = "01 A PIC 9 VALUE 1.\n01 X PIC 9(4) VALUE 12.\n01 Y PIC 9(4) VALUE 30.\n01 Z PIC 9(5) VALUE 0.\n";
+    cases.extend(at_both("MUF-250", program(sum_items, "    EVALUATE ADDUP (X Y) WHEN 41 DISPLAY \"NO\" WHEN 42 DISPLAY \"YES\" END-EVALUATE.\n"), || Runs("YES")));
+    cases.extend(at_both("MUF-250", program(sum_items, "    EVALUATE 42 WHEN 41 DISPLAY \"NO\" WHEN ADDUP (X Y) DISPLAY \"YES\" END-EVALUATE.\n"), || Runs("YES")));
+    cases.push(case("MUF-250", program(sum_items, "    EVALUATE ADDUP (X Y) WHEN 41 DISPLAY \"NO\" WHEN ANY DISPLAY \"YES\" END-EVALUATE.\n"), Runs("YES")));
+    cases.push(case("MUF-250", program(items, "    EVALUATE PURE2 (X) WHEN 6 DISPLAY \"YES\" WHEN 7 DISPLAY \"NO\" END-EVALUATE.\n"), Runs("YES")));
+    cases.push(case("MUF-250", program(items, "    EVALUATE 6 WHEN PURE3 (X) DISPLAY \"YES\" WHEN OTHER DISPLAY \"NO\" END-EVALUATE.\n"), Runs("YES")));
+    cases.push(case("MUF-250", program(sum_items, "    EVALUATE Y + ADDUP (X X) WHEN 54 DISPLAY \"YES\" WHEN OTHER DISPLAY \"NO\" END-EVALUATE.\n"), Runs("YES")));
+    let part_items = format!("{items}01 C PIC X(4) VALUE \"1234\".\n");
+    cases.push(case("MUF-250", program(&part_items, "    EVALUATE C (1:2) WHEN TXT12 DISPLAY \"YES\" WHEN OTHER DISPLAY \"NO\" END-EVALUATE.\n"), Runs("YES")));
+    cases.push(case("MUF-250", program(items, "    EVALUATE TXTF (X) WHEN \"0005\" DISPLAY \"YES\" WHEN OTHER DISPLAY \"NO\" END-EVALUATE.\n"), Runs("YES")));
+    cases.push(case("MUF-250", program(items, "    EVALUATE \"0005\" WHEN TXTF (X) DISPLAY \"YES\" WHEN OTHER DISPLAY \"NO\" END-EVALUATE.\n"), Runs("YES")));
+    cases.push(case("MUF-250", program(items, "    EVALUATE GRP (X) WHEN \"ABCD\" DISPLAY \"YES\" WHEN OTHER DISPLAY \"NO\" END-EVALUATE.\n"), Runs("YES")));
+    cases.push(case("MUF-250", program(items, "    EVALUATE \"ABCD\" WHEN GRP (X) DISPLAY \"YES\" WHEN OTHER DISPLAY \"NO\" END-EVALUATE.\n"), Runs("YES")));
+    // MUF-269 (HRLHLHPDF903): ALSO objects evaluated left to right; an object behind one which does not match is not activated.
+    let also_items = "01 A PIC 9 VALUE 0.\n01 X PIC 9(4) VALUE 5.\n01 Y PIC 9(4) VALUE 5.\n01 Z PIC 9(5) VALUE 0.\n";
+    let also = "    EVALUATE A ALSO TRUE WHEN 1 THRU SHOW (X) ALSO G (X) = 1 DISPLAY \"ONE\" WHEN 2 ALSO TRUE DISPLAY \"TWO\" WHEN 3 ALSO ANY DISPLAY \"THREE\" END-EVALUATE.\n";
+    cases.push(case("MUF-269", program(also_items, also), Runs("ACTIVATED 0005")));
+    cases.push(case("MUF-269", program(&format!("{also_items}"), &format!("    MOVE 2 TO A.\n{also}")), Runs("ACTIVATED 0005\nG-ACTIVATED 0005\nONE")));
+    // MUF-270 (vir1742952952903): one activation when the first WHEN matches or there is one WHEN only.
+    cases.push(case("MUF-270", program(items, "    EVALUATE COUNT WHEN 1 DISPLAY \"ONE\" WHEN 2 DISPLAY \"TWO\" END-EVALUATE.\n"), Runs("ONE")));
+    cases.push(case("MUF-270", program(items, "    EVALUATE COUNT WHEN 1 DISPLAY \"ONE\" END-EVALUATE.\n"), Runs("ONE")));
+    cases.push(case("MUF-270", program(items, "    EVALUATE COUNT WHEN 1 COMPUTE Z = COUNT DISPLAY Z END-EVALUATE.\n"), Runs("00002")));
+    cases.push(case("MUF-270", program(items, "    EVALUATE SHOW (X) WHEN 5 DISPLAY \"ONE\" END-EVALUATE.\n"), Runs("ACTIVATED 0005\nONE")));
+    // MUF-083 (HRLHLHPDF903, vir1742952952903): the pages differ when the second WHEN is reached.
+    cases.push(case("MUF-083", program(items, "    EVALUATE COUNT WHEN 5 DISPLAY \"NO\" WHEN 2 DISPLAY \"YES\" END-EVALUATE.\n"), Stops("", &fail("COUNT"))));
+    cases.push(case("MUF-083", program(items, "    EVALUATE NARROW (X) WHEN 5 DISPLAY \"NO\" WHEN 6 DISPLAY \"YES\" END-EVALUATE.\n"), Stops("", &fail("NARROW"))));
+    cases.push(case("MUF-083", program(items, "    MOVE COUNT TO Z.\n    EVALUATE Z WHEN 5 DISPLAY \"NO\" WHEN 1 DISPLAY \"YES\" END-EVALUATE.\n"), Runs("YES")));
+    // MUF-287 (HRLHLHPDF903, vir1742952952903): an object behind a matching WHEN; pure functions run, one which stores a temporary stops.
+    cases.push(case("MUF-287", program(items, "    EVALUATE A WHEN 1 DISPLAY \"ONE\" WHEN SHOW (X) DISPLAY \"NO\" END-EVALUATE.\n"), Stops("", &fail("SHOW"))));
+    cases.push(case("MUF-287", program(items, "    EVALUATE A WHEN 1 DISPLAY \"ONE\" WHEN ADDUP (X Y) DISPLAY \"NO\" END-EVALUATE.\n"), Runs("ONE")));
+    cases.push(case("MUF-287", program(items, "    EVALUATE A WHEN 1 DISPLAY \"ONE\" WHEN PURE2 (X) DISPLAY \"NO\" END-EVALUATE.\n"), Runs("ONE")));
+    cases.push(case("MUF-287", program(items, "    EVALUATE A WHEN 1 DISPLAY \"ONE\" WHEN PURE3 (X) DISPLAY \"NO\" END-EVALUATE.\n"), Runs("ONE")));
+    cases.push(case("MUF-287", program(items, "    EVALUATE A WHEN 1 DISPLAY \"ONE\" WHEN NARROW (X) DISPLAY \"NO\" END-EVALUATE.\n"), Stops("", &fail("NARROW"))));
+    // MUF-293 (HRLHLHPDF903): a function which changes its argument behind a matching WHEN stops; EXTERNAL and RETURN-CODE are refused in the function.
+    let xt = fn_def("XT", "WORKING-STORAGE SECTION.\n01 E PIC 9(4) EXTERNAL.\n", "01 P PIC 9(4).\n01 R PIC 9(4).\n", "P", "    MOVE P TO R.\n");
+    cases.push(case("MUF-293", cond_program(&xt, &["XT"], items, "    EVALUATE XT (X) WHEN 1 DISPLAY \"YES\" END-EVALUATE.\n"), Refused("not supported yet: the function XT has the EXTERNAL item E; pass it as an argument")));
+    let rt = fn_def("RT", "", "01 P PIC 9(4).\n01 R PIC 9(4).\n", "P", "    MOVE 1 TO RETURN-CODE.\n    MOVE P TO R.\n");
+    cases.push(case("MUF-293", cond_program(&rt, &["RT"], items, "    EVALUATE RT (X) WHEN 1 DISPLAY \"YES\" END-EVALUATE.\n"), Refused("not supported yet: the function RT uses RETURN-CODE")));
+    // MUF-083 (vir1742952952903): a function which reads a volatile name does more than compute.
+    let random = fn_def("RND", "", "01 P PIC 9(4).\n01 R PIC 9(8).\n", "P", "    MOVE FUNCTION CURRENT-DATE (1:8) TO R.\n");
+    cases.push(case("MUF-287", cond_program(&random, &["RND"], items, "    EVALUATE A WHEN 1 DISPLAY \"ONE\" WHEN RND (X) DISPLAY \"NO\" END-EVALUATE.\n"), Stops("", fail("RND"))));
+    // MUF-287 (HRLHLHPDF903): a PERFORM VARYING writes its control item.
+    let varying = fn_def("VAR", "WORKING-STORAGE SECTION.\n01 I PIC 9.\n", "01 P PIC 9(4).\n01 R PIC 9(4).\n", "P", "    PERFORM VARYING I FROM 1 BY 1 UNTIL I > 2\n        MOVE P TO R\n    END-PERFORM.\n");
+    cases.push(case("MUF-083", cond_program(&varying, &["VAR"], items, "    EVALUATE A WHEN 1 DISPLAY \"ONE\" WHEN VAR (X) DISPLAY \"NO\" END-EVALUATE.\n"), Stops("", fail("VAR"))));
+    cases.push(case("MUF-083", program(items, "    MOVE 0 TO A.\n    MOVE 12 TO X.\n    EVALUATE A = 1 AND SHOW (X) = 12 WHEN TRUE DISPLAY \"NO\" WHEN FALSE DISPLAY \"YES\" END-EVALUATE.\n"), Stops("", fail("SHOW"))));
+    cases.push(case("MUF-293", program(items, "    EVALUATE A WHEN 1 DISPLAY \"ONE\" WHEN CHANGE (X) DISPLAY \"NO\" END-EVALUATE.\n"), Stops("", fail("CHANGE"))));
+    let on = |id, items: &str, statements: &str, ends| case(id, program(items, &format!("    {statements}.\n")), ends);
+    let evaluate = |parts: &str| format!("EVALUATE {parts} END-EVALUATE");
+    // MUF-416 (HRLHLHPDF903, general rule 1): nothing is copied, so a subject is compared as without a function.
+    let wide = format!("{items}01 N PIC 9(12) VALUE 2.\n01 C PIC X(4) VALUE \"abcd\".\n01 K PIC 9 VALUE 2.\n01 GV.\n   05 E PIC X OCCURS 1 TO 4 DEPENDING ON K VALUE \"a\".\n01 PT USAGE POINTER VALUE NULL.\n");
+    for (parts, shows) in [
+        ("X / 2 WHEN 2 DISPLAY \"TWO\" WHEN SHOW (Y) DISPLAY \"NO\" WHEN 2.5 DISPLAY \"HALF\"", "ACTIVATED 0005\nHALF"),
+        ("X / 2 WHEN 2.5 DISPLAY \"HALF\" WHEN ADDUP (X Y) DISPLAY \"NO\"", "HALF"),
+        ("X ** 2 WHEN 25 DISPLAY \"YES\" WHEN ADDUP (X Y) DISPLAY \"NO\"", "YES"),
+        ("N * N * N WHEN 8 DISPLAY \"EIGHT\" WHEN ADDUP (X Y) DISPLAY \"NO\"", "EIGHT"),
+        ("FUNCTION UPPER-CASE (C) WHEN TXTF (X) DISPLAY \"NO\" WHEN \"ABCD\" DISPLAY \"UP\"", "UP"),
+        ("GV WHEN TXTF (X) DISPLAY \"NO\" WHEN \"aa\" DISPLAY \"GROUP\"", "GROUP"),
+        ("PT ALSO SHOW (X) WHEN NULL ALSO 5 DISPLAY \"YES\"", "ACTIVATED 0005\nYES"),
+    ] {
+        cases.push(on("MUF-416", &wide, &evaluate(parts), Runs(shows)));
+    }
+    let beside = |name: &str, operand: &str| leaked(format!("not supported yet: the function {name} can change the operand {operand} beside it; MOVE its result to an item in a statement before, and use the item"));
+    let two = |a: &str, b: &str| leaked(format!("not supported yet: the functions {a} and {b} in one statement; MOVE the result of the first to an item in a statement before, and use the item"));
+    let moved = |function: &str, parts: &str| format!("MOVE {function} TO Z.\n    {}", evaluate(parts));
+    // MUF-417 (HRLHLHPDF903, vir1742952952903): an item which a subject reads and an object's function changes (the pages differ).
+    let named = format!("{items}01 G4 PIC 9(4) VALUE 5.\n   88 G-ON VALUE 5.\n");
+    for (parts, operand) in [
+        ("X WHEN CHANGE (X) DISPLAY \"A\" WHEN 3 DISPLAY \"B\" WHEN 5 DISPLAY \"C\"", "X"),
+        ("X + 1 WHEN CHANGE (X) DISPLAY \"A\"", "X"),
+        ("ADDUP (X Y) WHEN CHANGE (X) DISPLAY \"A\" WHEN 8 DISPLAY \"B\" WHEN 10 DISPLAY \"C\"", "X"),
+        ("X = 5 WHEN CHANGE (X) = 1 DISPLAY \"A\" WHEN TRUE DISPLAY \"B\"", "X"),
+        ("TRUE ALSO X WHEN CHANGE (X) = 7 ALSO 5 DISPLAY \"A\"", "X"),
+    ] {
+        cases.push(on("MUF-417", items, &evaluate(parts), Refused(beside("CHANGE", operand))));
+    }
+    cases.push(on("MUF-417", &named, &evaluate("G-ON WHEN CHANGE (G4) = 1 DISPLAY \"A\" WHEN TRUE DISPLAY \"B\""), Refused(beside("CHANGE", "G-ON"))));
+    cases.push(on("MUF-417", items, &evaluate("X ALSO TRUE WHEN 5 ALSO CHANGE (X) = 7 DISPLAY \"YES\""), Runs("YES")));
+    cases.push(on("MUF-417", items, &evaluate("X WHEN ADDUP (X Y) DISPLAY \"A\" WHEN 5 DISPLAY \"FIVE\""), Runs("FIVE")));
+    cases.push(on("MUF-417", items, &moved("CHANGE (X)", "X WHEN Z DISPLAY \"A\" WHEN 3 DISPLAY \"THREE\""), Runs("THREE")));
+    // MUF-418 (HRLHLHPDF903, vir1742952952903).
+    cases.push(on("MUF-418", items, &evaluate("X ALSO CHANGE (X) WHEN 5 ALSO 7 DISPLAY \"A\""), Refused(beside("CHANGE", "X"))));
+    cases.push(on("MUF-418", items, &evaluate("CHANGE (X) WHEN X + 2 DISPLAY \"A\""), Refused(beside("CHANGE", "X"))));
+    cases.push(on("MUF-418", items, &evaluate("CHANGE (X) ALSO X WHEN 7 ALSO 3 DISPLAY \"YES\""), Runs("YES")));
+    cases.push(on("MUF-418", items, &moved("CHANGE (X)", "X ALSO Z WHEN 3 ALSO 7 DISPLAY \"YES\""), Runs("YES")));
+    cases.push(on("MUF-418", items, &moved("CHANGE (X)", "Z WHEN X + 4 DISPLAY \"YES\""), Runs("YES")));
+    // MUF-419 (HRLHLHPDF903, vir1742952952903): two functions of a subject and an object which no page orders.
+    cases.push(on("MUF-419", items, &evaluate("COUNT WHEN COUNT - 1 DISPLAY \"A\""), Refused(two("COUNT", "COUNT"))));
+    cases.push(on("MUF-419", items, &evaluate("A ALSO SHOW (X) WHEN COUNT ALSO 5 DISPLAY \"A\""), Refused(two("SHOW", "COUNT"))));
+    cases.push(on("MUF-419", items, &evaluate("SHOW (X) ALSO 5 WHEN 5 ALSO SHOW (Y) DISPLAY \"YES\""), Runs("ACTIVATED 0005\nACTIVATED 0005\nYES")));
+    cases.push(on("MUF-419", items, &evaluate("ADDUP (X X) WHEN SHOW (Y) DISPLAY \"A\" WHEN OTHER DISPLAY \"OTHER\""), Runs("ACTIVATED 0005\nOTHER")));
+    cases.push(on("MUF-419", items, &moved("COUNT", "Z WHEN COUNT - 1 DISPLAY \"YES\""), Runs("YES")));
+    // MUF-420 (HRLHLHPDF903, vir1742952952903): behind an object which does not match, one page has evaluated it and the other has not.
+    let zero = "01 A PIC 9 VALUE 0.\n01 B PIC 9 VALUE 0.\n01 X PIC 9(4) VALUE 5.\n01 Y PIC 9(4) VALUE 5.\n01 Z PIC 9(5) VALUE 0.\n";
+    cases.push(on("MUF-420", zero, &evaluate("A ALSO B WHEN 1 ALSO SHOW (X) DISPLAY \"A\" WHEN OTHER DISPLAY \"OTHER\""), Stops("", fail("SHOW"))));
+    cases.push(on("MUF-420", zero, &evaluate("A ALSO SHOW (X) WHEN 1 ALSO 5 DISPLAY \"A\" WHEN OTHER DISPLAY \"OTHER\""), Stops("ACTIVATED 0005", fail("SHOW"))));
+    cases.push(on("MUF-420", zero, &evaluate("A ALSO B WHEN 1 ALSO ADDUP (X Y) DISPLAY \"A\" WHEN OTHER DISPLAY \"OTHER\""), Runs("OTHER")));
+    cases.push(on("MUF-420", zero, &evaluate("A ALSO ADDUP (X Y) WHEN 1 ALSO 5 DISPLAY \"A\" WHEN OTHER DISPLAY \"OTHER\""), Runs("OTHER")));
+    cases.push(on("MUF-420", zero, &evaluate("A ALSO SHOW (X) WHEN 0 ALSO 5 DISPLAY \"YES\""), Runs("ACTIVATED 0005\nYES")));
+    cases.push(on("MUF-420", zero, &moved("SHOW (X)", "A ALSO B WHEN 1 ALSO Z DISPLAY \"A\" WHEN OTHER DISPLAY \"OTHER\""), Runs("ACTIVATED 0005\nOTHER")));
+    // MUF-421 (HRLHLHPDF903, general rule 4): each partial expression is a condition of the subject and itself.
+    cases.push(on("MUF-421", items, &evaluate("SHOW (X) WHEN = 1 OR = 5 DISPLAY \"YES\""), Runs("ACTIVATED 0005\nACTIVATED 0005\nYES")));
+    cases.push(on("MUF-421", items, &evaluate("SHOW (X) WHEN = 1 DISPLAY \"A\" WHEN = 5 DISPLAY \"YES\""), Runs("ACTIVATED 0005\nACTIVATED 0005\nYES")));
+    cases.push(on("MUF-421", items, &evaluate("SHOW (X) WHEN POSITIVE DISPLAY \"YES\""), Runs("ACTIVATED 0005\nYES")));
+    cases.push(on("MUF-421", items, &evaluate("SHOW (X) WHEN = 1 DISPLAY \"A\" WHEN 5 DISPLAY \"B\""), Refused(fail("SHOW"))));
+    cases.push(on("MUF-421", items, &evaluate("SHOW (X) WHEN 5 DISPLAY \"YES\" WHEN = 1 DISPLAY \"A\""), Runs("ACTIVATED 0005\nYES")));
+    cases.push(on("MUF-421", items, &moved("SHOW (X)", "Z WHEN = 1 DISPLAY \"A\" WHEN 5 DISPLAY \"YES\""), Runs("ACTIVATED 0005\nYES")));
+    // MUF-422 (pbj1742953047391): a partial expression which is left out is a condition which is left out, also in parentheses; two of them are two units.
+    for object in ["= SHOW (X)", "= 0 OR SHOW (X)", "(= 0 OR SHOW (X))", "((= 0 OR SHOW (X)))"] {
+        let parts = match object {
+            "= SHOW (X)" => format!("A WHEN 0 DISPLAY \"YES\" WHEN {object} DISPLAY \"A\""),
+            _ => format!("A WHEN {object} DISPLAY \"YES\""),
+        };
+        cases.push(on("MUF-422", zero, &evaluate(&parts), Runs("YES")));
+    }
+    cases.push(on("MUF-422", zero, &evaluate("A WHEN = SHOW (X) DISPLAY \"A\" WHEN = SHOW (Y) DISPLAY \"B\" WHEN OTHER DISPLAY \"OTHER\""), Runs("ACTIVATED 0005\nACTIVATED 0005\nOTHER")));
+    // MUF-423 (HRLHLHPDF903): a function which fills its group through the items below it only computes.
+    let pair = fn_def("PAIR", "", "01 P PIC 9(4).\n01 R.\n   05 RA PIC 99.\n   05 RB PIC 99.\n", "P", "    MOVE P TO RA.\n    MOVE 7 TO RB.\n");
+    cases.push(case("MUF-423", cond_program(&pair, &["PAIR"], zero, "    EVALUATE A WHEN 0 DISPLAY \"YES\" WHEN PAIR (X) DISPLAY \"A\" END-EVALUATE.\n"), Runs("YES")));
+    cases.push(case("MUF-423", cond_program(&pair, &["PAIR"], zero, "    EVALUATE PAIR (X) WHEN \"1111\" DISPLAY \"A\" WHEN \"0507\" DISPLAY \"YES\" END-EVALUATE.\n"), Runs("YES")));
+    // MUF-421 (HRLHLHPDF903): ANY is no partial expression, so a subject beside it is not evaluated by each condition.
+    cases.push(on("MUF-421", items, &evaluate("SHOW (X) WHEN = 1 DISPLAY \"A\" WHEN ANY DISPLAY \"B\""), Refused(fail("SHOW"))));
+    // MUF-432 (HRCDRHCDIR6S): the same of the subject and an object.
+    let kept = |parts: &str, ends| case("MUF-432", kept_program(&format!("EVALUATE {parts} END-EVALUATE")), ends);
+    let numbers = "WHEN 10 DISPLAY \"TEN\" WHEN 8 DISPLAY \"EIGHT\" WHEN OTHER DISPLAY \"OTHER\"";
+    cases.push(kept(&format!("PUREF (X) WHEN CHANGE (K) DISPLAY \"A\" {numbers}"), kept_refused("CHANGE")));
+    cases.push(kept("CHANGE (K) WHEN PUREF (X) DISPLAY \"A\"", kept_refused("CHANGE")));
+    cases.push(kept("PUREF (X) ALSO TRUE WHEN 10 ALSO CHANGE (K) = 7 DISPLAY \"A\" WHEN 8 ALSO TRUE DISPLAY \"B\"", kept_refused("CHANGE")));
+    cases.push(kept(&format!("PUREF (X) WHEN CHANGE (Y) DISPLAY \"A\" {numbers}"), Runs("TEN\n0005")));
+    cases.push(kept("PUREF (X) ALSO TRUE WHEN 10 ALSO CHANGE (K) = 7 DISPLAY \"A\"", Runs("A\n0003")));
+    cases.push(case("MUF-432", kept_program(&format!("MOVE CHANGE (K) TO Z.\n    EVALUATE PUREF (X) WHEN Z DISPLAY \"A\" {numbers} END-EVALUATE")), Runs("EIGHT\n0003")));
+    // MUF-417 (vir1742952952903): a switch is what a program which the function calls can set.
+    let caller = fn_def("CALLER", "", "01 P PIC 9(4).\n01 R PIC 9(4).\n", "P", "    CALL \"S\".\n    MOVE P TO R.\n");
+    let switched = cond_program(&caller, &["CALLER"], items, "    EVALUATE SW1-ON WHEN CALLER (X) = 5 DISPLAY \"A\" WHEN TRUE DISPLAY \"B\" END-EVALUATE.\n")
+        .replace("REPOSITORY.\n", "SPECIAL-NAMES.\n    SWITCH-1 IS SW1 ON STATUS IS SW1-ON.\nREPOSITORY.\n");
+    cases.push(case("MUF-417", format!("{switched}{}", called("S", "", "    CONTINUE.\n")), Refused(beside("CALLER", "SW1-ON"))));
+    all_hold("evaluate", cases);
 }
 
 /// Each row whose test is in this file is named here, and each id here has such a row.

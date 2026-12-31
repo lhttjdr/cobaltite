@@ -29,7 +29,7 @@
 | 使用 `URR061=unguaranteed` 的 IBM：向多个数据项的 [`MOVE`](overlapping-operands.md#按步骤的顺序继续运行)，其中一个已经改变了发送项，后面的一个从发送项内部开始 | 后面的接收项得到语句已经放在那里的内容 | 得到语句执行前的发送项 | 无需处理，或先把发送项送入单独的数据项 |
 | GnuCOBOL：[由带小数的数或除法算出的位置](strings-functions.md)，如 `A(W + W:1)` | 对总和截去小数 | 每个操作数和每个商都截去小数，与 cobc 3.2 相同 | 先把位置算到整数项中 |
 | Java：文件已打开，且记录有多种长度，`OCCURS DEPENDING ON` 使 `WRITE` 或 `REWRITE` 的记录比最短的记录还短 | 写出记录，状态 00 | 不写出，状态 44，与 `run` 相同；[Micro Focus 和 IBM 会停止运行](occurs-count.md) | 重新翻译，并重新生成文件 |
-| Java，Micro Focus、IBM 或 ISO 1985：对所有记录长度相同且不是打印文件（`LINAGE`、`REPORT` 或 `WRITE … ADVANCING`）的文件，[`WRITE` 或 `REWRITE` 被 `OCCURS DEPENDING ON` 缩短的记录](#java-中短记录的末尾) | 短记录后面是空格 | 是记录区中该处的内容，常常是前一个记录的末尾，与 `run` 相同 | 重新翻译；需要空格时，在填写每个记录之前先传送空格 |
+| Java，Micro Focus、IBM 或 ISO 1985：对所有记录长度相同且不是打印文件（`LINAGE`、`REPORT` 或 `WRITE … ADVANCING`；Micro Focus 中[两种 `WRITE` 并用的文件](files.md#同时有带和不带-advancing-的-write-的报表)另见该处）的文件，[`WRITE` 或 `REWRITE` 被 `OCCURS DEPENDING ON` 缩短的记录](#java-中短记录的末尾) | 短记录后面是空格 | 是记录区中该处的内容，常常是前一个记录的末尾，与 `run` 相同 | 重新翻译；需要空格时，在填写每个记录之前先传送空格 |
 | Java：`DISPLAY … UPON ENVIRONMENT-VALUE` 或 `ENVIRONMENT-NAME` 的 [`ON EXCEPTION` 和 `NOT ON EXCEPTION`](#environment-value-的异常) | Micro Focus：两者都不执行；GnuCOBOL：拒绝 | 执行，与 `run` 相同 | 重新翻译 |
 | Java：[`PIC N` 项](#java-中的国家字符)与 `ZERO` 或 `SPACE` 的比较、类别条件、引用修改、`STRING`、`UNSTRING` 和 `INSPECT` | 把字节当作字符 | 每个国家字符是一个位置，与 `run` 相同 | 重新翻译 |
 | Java，IBM、ISO 1985、Micro Focus 和 GnuCOBOL：[`STRING` 或 `UNSTRING` 执行不到某个不存在的操作数](string-subscripts.md#不存在的操作数)，例如 `K` 为 0 时溢出之后的 `E(K)` | 运行停止：`a subscript of E is 0, and has to be from 1 to 3` | 继续运行，与 `run` 相同 | 重新翻译 |
@@ -61,7 +61,7 @@
 | Java：IBM 大型机方言，读入较短的记录后 [`MOVE` 到记录区的一部分](#记录区的其余部分) | 其余部分当作已有定义 | 使用其余部分时运行停止，与 `run` 相同 | 只读取记录中有的内容，或填满整个记录区 |
 | IBM 大型机方言：在指针比较、`ADVANCING`、`LINAGE`、`JSON GENERATE`、`XML GENERATE` 中，或作为 `RELATIVE KEY`、`LINK` 与 `XCTL` 的程序名，使用[较短的记录留下的未定义数据项](#较短的记录留下的未定义数据项) | 用这些字节里原有的内容继续运行 | 运行在该处停止 | 先检查记录的长度 |
 | IBM 大型机方言，`run` 和编译后的程序：以 `BY REFERENCE` [用 `CALL` 传递较短记录的一部分](#用-call-传递较短记录的一部分) | 运行在每个这样的 `CALL` 处停止，消息为 `F is used` | 继续运行，只有形式参数比实际参数长并且包含未定义字节时才停止 | 无需处理，或使形式参数与实际参数等长 |
-| IBM 大型机方言，`run` 和编译后的程序：`RETURNING` 之后的数据项因记录较短而未定义，并[在 `ON EXCEPTION`](#用-call-传递较短记录的一部分) 或 `ON OVERFLOW` 中使用 | 用这些字节里原有的内容继续运行 | 运行在使用该数据项处停止 | 先在该短语中向数据项写入值 |
+| IBM 大型机方言：`RETURNING` 之后的数据项因记录较短而未定义，并[在 `ON EXCEPTION`](#用-call-传递较短记录的一部分) 或 `ON OVERFLOW` 中使用 | 用这些字节里原有的内容继续运行 | 运行在使用该数据项处停止 | 先在该短语中向数据项写入值 |
 | Java，且[输入描述](input/README.md)没有说明参数的全部内容：`GO TO … DEPENDING ON` 的数字或 `CALL` 的名称[在没有说明的部分中](#描述没有说明的数字和名称) | `GO TO` 继续执行下一条语句；`CALL` 停止，消息中没有可读的程序名 | 运行在该处停止，与 `run` 相同 | 在描述中给该数据项一个值，并重新翻译 |
 | `run`，且[输入描述](input/README.md)没有说明参数的全部内容：对该部分中[含有 `FILLER` 的组执行 `INITIALIZE`](#initialize-不改变的-filler)，然后使用整个组 | 用没有人给出的字节继续运行 | 运行在该处停止，与 Java 相同 | 在 `INITIALIZE` 之前向该组传送内容，或在描述中给出其余部分 |
 | `run`，且有这样的描述：对该部分中的指针执行 `SET`，或对其中的数据项执行 `ACCEPT`，然后使用它 | 运行停止，因为该数据项未知 | 运行继续，因为该数据项已有值 | 无需处理 |
@@ -78,9 +78,16 @@
 | Micro Focus：[一个程序中是 `EXTERNAL AS "rec"`，另一个中是 `AS "REC"`](calls.md#external-as-中的大小写)，或 `01 REC EXTERNAL.` 和 `AS "rec"` | 一个记录 | 两个记录，各有自己的内容；没有任何提示 | 在所有程序中用相同的大小写写该文字 |
 | `EXEC CICS`：[浏览、按输入顺序的文件和相对文件的 `READ`、`EIBRCODE`，以及 `START` 的 `EIBRSRCE`](../execution/cics.md#browses-which-changed) | 通用键浏览漏掉或重复给出记录；没有记录的地址或号码给出下一条；浏览中 `NOTFND` 之后继续运行 | 按 CICS 页面的说明；页面没有定下是哪条记录时停止（`UCI053`、`UCI054`、`UCI056`） | 见那里的表，每种停止都有例子 |
 | DL/I：[其他调用之后的 `REPL` 和 `DLET`、新段的位置和父子关系](../execution/dli.md#calls-which-changed) | 第二个 `REPL` 为 `DJ`；没有使用 `ISRT` 的命令代码；别处 `ISRT` 之后 `GNP` 继续 | 按 IMS 页面的说明；`F` 与 `L` 并用而没有页面决定时停止（`UDL005`） | 见那里的表和例子 |
+| GnuCOBOL、IBM 和 ISO 1985：[两个运行同时使用一个相对文件或索引文件](#另一个运行打开着的相对文件或索引文件)，其中一个写入 | 双方的状态都是 00，修改可能无提示地丢失 | 第二个 `OPEN` 的状态为 61（GnuCOBOL）或 93（IBM）；ISO 1985 的第二个运行停止 | 依次运行，或检查状态，稍后再运行 |
+| Micro Focus：[`OPEN` 相对文件或索引文件](#调用方是其他方言程序时的文件)，而调用它的 GnuCOBOL、IBM 或 ISO 1985 程序打开着该文件，使用 `run` 或编译 | 状态 00 | 9/065，除非双方都是 `INPUT`；Java 以前就是如此 | 在 `CALL` 之前 `CLOSE` 该文件 |
+| Micro Focus：一个运行正以 deny-mode 3 读某文件，再次用 [`CBL_OPEN_FILE`](library-routines.md) 打开它来写，而另一个运行也在读它 | `run` 和编译后的程序：每种情况下运行都停止。Java：每种情况下都是 14657 | 另一个运行拒绝写入时为 14657。双方都可以使用该文件时运行停止，Java 也是如此，因为这里不支持 | 先在另一个运行中关闭该文件，或检查 `RETURN-CODE` 是否为 14657，稍后再试 |
+| Micro Focus：用 `CBL_OPEN_FILE` 读取另一个运行正在读的文件，而那个运行用来写的句柄未能打开或已经关闭 | 被拒绝，或运行停止 | 可以打开 | 无需改动 |
+| IBM 和 ISO 1985：同时打开着的[同一运行的两个 `SELECT` 使用一个索引文件](#一个索引文件的两个-select)，其中一个写入 | 先关闭的一方的修改无提示地丢失，另一方读到旧记录 | 两项修改都保留，各自能读到对方写入的内容。两者的键或记录长度不同时，第二个得到 39 | 两者使用相同的键和记录长度 |
+| GnuCOBOL、IBM 和 ISO 1985：[同一运行的两个 `SELECT` 以不同的记录长度使用一个相对文件或索引文件](#记录长度不同的两个-select) | 双方都只读取时为 00；否则为 00 而文件可能损坏，或者按文件大小为 39 | 第二个为 39；使用 GnuCOBOL 时运行停止，双方都只读取时也是如此 | 两者都使用建立文件时的记录 |
 | IBM 和 Micro Focus：[自己的数据项与程序重新得到它的形参或地址之间的语句](overlapping-operands.md#自己的数据项作为形参返回)，例如 `CALL "AGAIN" USING KEPT` 之后的 `MOVE GIVEN(3:6) TO KEPT(1:6)` | 没有消息地运行，`KEPT` 为 `CDEFGHGH` | 运行在该处停止（`URR061`） | 先把形参移到单独的项；`--unspecified URR061=unguaranteed` 保留原来的结果，并给出警告 |
 | IBM 和 Micro Focus：[没有地址或下标超出范围、而语句不会用到的操作数](overlapping-operands.md#不存在的操作数)，例如除以零的 `DIVIDE` 的 `REMAINDER` | 如果另一个操作数可能与它共用存储，运行在该语句之前停止 | 继续运行；语句有别的错误时，报告先遇到的那个 | 无需处理 |
 | Micro Focus、IBM 和 GnuCOBOL：[语句中的表元素，其下标里有部分引用](#下标中的部分引用)，例如 `T(FUNCTION NUMVAL(P(1:1)))` | 算术等使用数字的语句被拒绝；少数不接受这种数据项的语句却能运行 | 与 `T(2)` 相同：前者运行，后者在运行前被拒绝 | 前者无需处理；后者把数据项描述为 `PIC X`，或经过这样的数据项移动 |
+| Micro Focus：[磁盘上同时有带和不带 `ADVANCING` 的 `WRITE` 的记录顺序文件](files.md#同时有带和不带-advancing-的-write-的报表)，例如标题用 `AFTER ADVANCING PAGE` 的报表 | 不带该短语的记录另起一行 | 紧接在已有内容之后，长度与记录区相同 | 在每个 `WRITE` 中写 `AFTER ADVANCING 1 LINE`，或把文件指定给 `LINE ADVANCING FILE`。`check` 和 `lint` 指出每一处（`FIL003`） |
 | Micro Focus：比较 `run` 或 `compile` 的错误输出，或 `--json` 中 `run.rules.assumed` 信息的脚本 | 每次运行都有 "What the program does may depend on rules which are only assumed"，并列出同样的七条规则 | 只列出[程序用到的规则](../execution/semantic-rules.md#micro-focus-的假定规则)中手册没有说明的，没有时就没有这条消息 | 比较时去掉这一行 |
 | Micro Focus 3.0（`MF:VC-3.0`）使用 IBM 大型机的 `DIALECT`：[`DISPLAY` 带 `S` 而没有 `SEPARATE` 的 `USAGE DISPLAY` 数字](numbers.md#30-版与大型机方言) | -12 显示为 `012-` | `01K`，即存储的字符；使用 `CHARSET"ASCII"` 时为 `01r` | 写 `SIGN TRAILING SEPARATE`，或显示编辑项 |
 | `java`，IBM 和 Micro Focus 的方言：依赖于[仅为假定的规则](rule-files.md#仅为假定的规则)的程序 | 没有消息 | 翻译时在错误输出上有一行；Java 代码和退出状态不变 | 请检查退出状态，而不是错误输出 |
@@ -127,6 +134,10 @@
 | Micro Focus、IBM 和 ISO 1985：[`WITH DEBUGGING MODE` 被 `REPLACE` 或 `COPY REPLACING` 去掉](#调试行)，且调试行只有 `COPY`、`REPLACE` 或 `EXEC SQL INCLUDE` | 执行了这些语句，也没有任何报告 | 运行前拒绝 | 从源程序或副本文件中删除子句本身 |
 | GnuCOBOL：[`WITH DEBUGGING MODE` 在注释项中](#不起作用的调试行)，例如 `AUTHOR` 或 `REMARKS` 之后的 B 区，且有调试行 | 执行了这些行 | 它们是注释，与 cobc 3.2 相同 | 让 `ENVIRONMENT DIVISION` 从 A 区开始 |
 | GnuCOBOL：[`WITH DEBUGGING MODE` 只在 `SOURCE-COMPUTER` 之后的 `REPLACE` 的伪文本中](#不起作用的调试行)，且有调试行 | 执行了这些行 | 它们是注释 | 把该子句写在 `SOURCE-COMPUTER` 中 |
+| `run` 和编译后的程序，[有字节内容未知](#receivers-and-subscripts-while-bytes-are-not-known)时：语句执行不到的、或由前一个接收项改变的无效下标或没有值的数据项 | 运行停止 | 继续运行，与 Java 相同 | 无需处理 |
+| 同上：[下标中的数据项之后的二进制接收项](#receivers-and-subscripts-while-bytes-are-not-known)，如 `ADD 1 TO K TN(K)`；Micro Focus 还有 `SET ADDRESS OF NM E(TN(1)) TO PT`，后者在 Java 中也是如此 | 用字节中已有的内容继续运行 | 停止：`TN is used, but what is in it is not known`，或 `READ left it undefined` | 在该语句之前给数据项赋值；对于 `SET ADDRESS OF`，请写成三条语句 |
+| IBM 大型机方言读到较短记录之后，以及带 `HOSTFD` 的 Micro Focus 读到较短记录之后或变量不存在的 `ACCEPT ... FROM ENVIRONMENT` 之后：[`SET` 指针且其中一个移动另一个，或 `RETURNING` 的数据项没有得到任何值的 `CALL` 或 `INVOKE`](#receivers-and-subscripts-while-bytes-are-not-known)，之后使用这些字节 | 其中某些情况下按字节中的内容继续运行 | 在之后使用处停止 | 在使用之前给这些字节赋值 |
+| Micro Focus：[程序中有指针的 `SET ... UP BY` 或 `DOWN BY`](#receivers-and-subscripts-while-bytes-are-not-known) | 变量不存在的 `ACCEPT ... FROM ENVIRONMENT` 之后，`SET` 后面的使用继续运行。带 `HOSTFD` 时，对较短记录留下的未定义字节执行 `MOVE` 会停止 | 使用处停止。多数程序中 `MOVE` 继续运行，在使用它所填入内容的地方停止 | 见该节的两个示例 |
 | Java：[`EXEC SQL INCLUDE` 两次取入含有语句的同一文件](#由-exec-sql-include-复制进来的文件)，或先 `COPY` 再 `EXEC SQL INCLUDE` | 被拒绝：`two statements at the same place of the source` | 与 `run` 相同，可以翻译 | 无 |
 | Java：[同样的情况，文件含有 `WHEN`，用在两个 `EVALUATE` 中](#由-exec-sql-include-复制进来的文件) | 第二个 `EVALUATE` 判断了第一个的主体，走错分支，没有消息 | 与 `run` 的分支相同 | 重新翻译 |
 | `run --json`、`run --coverage` 和图：[由 `EXEC SQL INCLUDE`、`-INC` 和 `++INCLUDE` 复制进来的文本](#由-exec-sql-include-复制进来的文件) | `copy` 为空，或是前面同一文件的 `COPY` | `copy` 含有该语句及其外层的语句 | 重新开始一个覆盖率文件，并重新编译用 `--coverage` 编译的程序。图不需要处理，[`kept` 中的程序](#由-exec-sql-include-复制进来的文件)除外 |
@@ -305,7 +316,7 @@ ISO 由实现者决定，IBM 和 Micro Focus 的手册没有说明。所以在�
 
 ## Java 中短记录的末尾
 
-**对所有记录长度相同且不是打印文件（`LINAGE`、`REPORT` 或 `WRITE … ADVANCING`）的文件，Java 中的 `WRITE` 和 `REWRITE` 把整个记录区写入文件，与 `run` 和编译的程序相同。** "When the file contains fixed-length records, the entire record area is written to the file"（HRLHLHPDFC0E）。以前 Java 写出短记录和空格。
+**对所有记录长度相同且不是打印文件（`LINAGE`、`REPORT` 或 `WRITE … ADVANCING`；Micro Focus 见下文）的文件，Java 中的 `WRITE` 和 `REWRITE` 把整个记录区写入文件，与 `run` 和编译的程序相同。** "When the file contains fixed-length records, the entire record area is written to the file"（HRLHLHPDFC0E）。以前 Java 写出短记录和空格。
 
 以下各项都成立时，您的文件受影响：
 
@@ -313,7 +324,7 @@ ISO 由实现者决定，IBM 和 Micro Focus 的手册没有说明。所以在�
 - 文件的某个记录以带 `OCCURS DEPENDING ON` 的表结尾，并且写出时出现次数少于最大次数。
 - 所有记录长度相同：写有 `RECORD CONTAINS n` 或 `RECORDING MODE F`；对 Micro Focus，还可以没有任何关于长度的子句，或写有范围 `RECORD CONTAINS n TO m`（如 `1 TO 8`）。对 IBM 和 ISO 1985，范围使记录有几种长度，这样的文件不受影响。
 
-可变格式的文件、`LINE SEQUENTIAL` 文件、打印文件（`LINAGE`、`REPORT` 或 `WRITE … ADVANCING`）和 GnuCOBOL 不受影响。在记录有多种长度的文件中，比最短的记录还短的记录是另一种情况：不写出，状态 44。
+可变格式的文件、`LINE SEQUENTIAL` 文件、打印文件（`LINAGE`、`REPORT` 或 `WRITE … ADVANCING`）和 GnuCOBOL 不受影响。`WRITE … ADVANCING` 中有一种情况受影响：Micro Focus 的磁盘固定格式记录顺序文件中，不带该短语的 `WRITE` [写入记录区](files.md#同时有带和不带-advancing-的-write-的报表)，Java 也是如此。在记录有多种长度的文件中，比最短的记录还短的记录是另一种情况：不写出，状态 44。
 
 **短记录后面常常是前一个记录的末尾。** 在 `SECRET12` 之后，记录 `AA` 在文件中是 `AACRET12`。把这样的文件交给别人时，也就交出了这些内容。需要空格时，请在填写每个记录之前（而不是只做一次）以最大的出现次数把空格传送到记录：
 
@@ -823,11 +834,10 @@ what is after K in its record is used by SHOWALL, whose parameter B is longer, b
 - **`RETURNING` 与不存在的程序：** 该数据项 "is not changed"（第 323 页），因此在 `ON EXCEPTION` 中 `N` 仍是未定义的，`DISPLAY N` 使运行在该处停止。请先写入值，例如在该短语中写 `MOVE SPACES TO N`。
 - **由输入描述中的 `[[calls]]` 或 MQ** 代替程序时：只要参数之后有未定义的内容，运行就停止，消息中有 `which is no program of the run`。请在 `READ` 之后填充其余部分。
 - **DL/I**（描述中有 `ims` 时的 `CALL 'CBLTDLI'` 或 `CALL 'AIBTDLI'`）只要求它的手册页规定程序填写的字节有值：[只填了一部分的 I/O 区](input/README.md#只填了一部分的-io-区)。
-- **在 Java 中**，以上各点都尚未实现：
+- **在 Java 中**，参数尚未如此：
   - 凡是 `CALL` 传递这类记录的一部分，运行都在该处停止，长度一致时也一样：`F is used, but READ left it undefined`。请在 `READ` 之后填充其余部分。
   - 形式参数更长，并且用字面量指定程序：如果被调用程序使用该形式参数，在翻译程序时就被拒绝：`CALL with K, which is shorter than B`。如果不使用，`CALL` 与长度一致时相同。
   - 形式参数更长，并且用数据项中的名字或指针指定程序：运行在 `CALL` 处停止，消息中有 `cannot be called here`，填充了其余部分也一样。请使形式参数与实际参数等长。
-  - `ON EXCEPTION` 中的 `DISPLAY N` 显示未定义字节中的内容，不会停止。
 
 ## PICTURE 后面的逗号
 
@@ -1083,6 +1093,218 @@ not supported: ERASE EOS at the screen group STOCK-FORM, as it is allowed only w
 - 请在每个带 `S` 的基本项上写 `SIGN LEADING SEPARATE` 或 `SIGN TRAILING SEPARATE`。没有 `SEPARATE` 的 `SIGN` 在那里也不支持。
 - `--unspecified USC051=unguaranteed` 在显示组项本身时执行一次该子句，并给出警告。`--unspecified USC052=unguaranteed` 忽略 `SIGN`。
 - 对其他方言的源代码使用 Micro Focus 的规则时，例如 `--dialect ACU --rules MF`，只有 `CONTROL` 中 `NO` 的那一行适用。除此之外，这样的程序显示的内容与以前相同。
+
+## 另一个运行打开着的相对文件或索引文件
+
+**一个运行正在写的相对文件或索引文件，其他运行都不能打开；一个运行正在读的文件，其他运行只能以 `INPUT` 打开。** 早期 Cobaltite 让双方都以状态 00 打开，最后关闭文件的运行会抵消另一个运行写入的内容。这适用于 GnuCOBOL、IBM 大型机的各方言和 ISO 1985，`run`、编译后的程序和 Java 都是如此，彼此同时运行时也一样。它们的顺序文件仍像以前一样打开。Micro Focus 有[自己的规则](input/README.md#另一个运行打开着的文件micro-focus)。
+
+| 方言 | 失败的 `OPEN` | 依据 |
+| --- | --- | --- |
+| GnuCOBOL | 61 | cobc 3.2 对相对文件给出此状态。使用 Berkeley DB 的索引文件在那里双方都能打开，并丢失一项修改；这里同样是 61 |
+| IBM | 93 | 除 QSAM 以外的所有文件："Resource unavailable"（Enterprise COBOL 6.5 Language Reference，第 312 页）。一个运行写，或几个运行读，与 `SHAREOPTIONS(1)` 相同（SC23-6855-02，第 199 页） |
+| ISO 1985 | 没有状态：运行以退出码 3 停止 | 标准把编号留给实现者（VIII-5、IX-6），这里没有定义 |
+
+失败的 `OPEN` 不作任何改动，`OPEN OUTPUT` 也不清空文件。程序可以检查状态：
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. BUSY.
+       ENVIRONMENT DIVISION.
+       INPUT-OUTPUT SECTION.
+       FILE-CONTROL.
+           SELECT STOCK ASSIGN TO "stock.dat"
+               ORGANIZATION IS RELATIVE
+               ACCESS MODE IS DYNAMIC
+               RELATIVE KEY IS STOCK-NUMBER
+               FILE STATUS IS FILE-STATE.
+       DATA DIVISION.
+       FILE SECTION.
+       FD STOCK.
+       01 STOCK-RECORD PIC X(6).
+       WORKING-STORAGE SECTION.
+       01 FILE-STATE PIC XX.
+       01 STOCK-NUMBER PIC 9(4) VALUE 1.
+       PROCEDURE DIVISION.
+           OPEN I-O STOCK.
+           IF FILE-STATE = "61" OR "93"
+               DISPLAY "STOCK is in use, start this program again later"
+               STOP RUN
+           END-IF.
+           READ STOCK.
+           DISPLAY FILE-STATE " " STOCK-RECORD.
+           CLOSE STOCK.
+           STOP RUN.
+```
+
+使用 `--dialect GC` 或 `IBM` 时，如果另一个运行打开着该文件，显示如下内容，否则显示记录：
+
+```text
+STOCK is in use, start this program again later
+```
+
+使用 `--dialect ISO:1985` 时，无论程序有没有 `FILE STATUS` 或 `USE` 过程，运行都以下面的消息停止：
+
+`not supported: OPEN I-O of the file STOCK (stock.dat), which another run has open: X3.23-1985 leaves the status for that to the implementor (9x, VIII-5, IX-6), and there is none here; the file was not opened. Start this run again when the other one has closed it`
+
+- **没有 `FILE STATUS` 和 `USE` 过程时**，运行以退出码 3 停止，消息为 `opening STOCK (stock.dat) failed with the status 61` 或 `93`。请加上 `FILE STATUS`，或依次启动各个运行。
+- **只读取的程序**，例如清单或报表，在另一个运行写文件时也不能打开它。请在另一个运行关闭文件之后再启动，或使用副本。
+- **`SORT` 的 `USING` 或 `GIVING`** 使用这样的文件时：GnuCOBOL 的 `SORT-RETURN` 为 16，不进行排序；ISO 1985 的运行停止。IBM 的运行也停止，消息为 `opening STOCK (stock.dat) failed with the status 93`；如果该文件有 `USE` 过程，则先执行它，它把 16 放入 `SORT-RETURN` 时程序继续运行。
+- **用两个 `SELECT` 同时读和写该文件的运行**，在写入的一方关闭之前不让其他运行打开它。之后只有读取的一方打开着时，其他运行也可以读取。
+- **GnuCOBOL 中有关共享的子句不起作用**，与 cobc 3.2 相同：`LOCK MODE`、`SHARING` 和 `WITH LOCK`。IBM 的 `SHAREOPTIONS` 2 至 4 和 `DISP` 不在程序中，无法指定。
+- **运行不能在文件夹中创建文件时**，运行像以前一样继续，写文件的运行给出警告 `other runs are not kept from the file`。请让运行有权在该文件夹中创建文件：锁是数据旁边的空文件 `stock.dat.cobaltite-lock`。
+- **被强制结束的运行**不会妨碍其他运行：系统会释放它的锁。
+- **在 Windows 上没有试过。** 系统可能在运行结束后短时间内仍保留它的锁；要写文件的 `OPEN` 在失败之前会重试 0.2 秒。
+
+## 调用方是其他方言程序时的文件
+
+**Micro Focus 程序打开同一运行中另一个程序打开着的相对文件或索引文件时，无论那个程序是哪种方言，状态都是 9/065，除非双方都是 `INPUT`。** `OPEN` 的表适用于每个文件连接符（HRLHLHPDFA07）。以前使用 `run` 和编译后的程序时，`OPEN` 的状态为 00，而对索引文件的两项修改会丢失一项。请在 `CALL` 之前 `CLOSE` 该文件。
+
+- 对这样的文件，Micro Focus 程序的 `CBL_COPY_FILE`、`CBL_OPEN_FILE` 和 `DELETE FILE` 会停止运行（`UCA060`、`UCA056`、`UFI069`），与 Micro Focus 的文件相同。请先 `CLOSE`。
+- COBOL 3.2、Object COBOL 4.1 和级别 10 及以下不检查自己运行单元中的文件。这些版本的程序在 `OPEN` 处以 `UFI024` 停止，除非双方都是 `INPUT`；以前状态为 00。请在 `CALL` 之前 `CLOSE` 该文件，或用 `--unspecified UFI024=unguaranteed` 接受双方同时打开：这时索引文件的内容由最后的 `CLOSE` 决定。
+- 反过来，GnuCOBOL、IBM 或 ISO 1985 程序打开 Micro Focus 程序在该运行中没有关闭的文件时，状态与以前一样为 00。如果那个程序共享该文件（例如使用 `LOCK MODE IS AUTOMATIC`）并修改了记录，`OPEN` 会被拒绝，消息含 `has changes of Micro Focus programs which are not in the data file yet`，这也与以前一样：请先在 Micro Focus 程序中 `CLOSE` 该文件。
+
+## 一个索引文件的两个 SELECT
+
+**使用 IBM 和 ISO 1985 时，一个运行中打开同一索引文件的两个文件共用它的记录。** 各自立即看到对方写入的内容，无论按什么次序关闭，都不会丢失修改。两者在同一个程序中，还是在互相调用的程序中，都一样。相对文件以前就是如此。
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. TWICE.
+       ENVIRONMENT DIVISION.
+       INPUT-OUTPUT SECTION.
+       FILE-CONTROL.
+           SELECT F ASSIGN TO "twice.dat" ORGANIZATION IS INDEXED
+               ACCESS MODE IS DYNAMIC RECORD KEY IS F-KEY
+               FILE STATUS IS S.
+           SELECT G ASSIGN TO "twice.dat" ORGANIZATION IS INDEXED
+               ACCESS MODE IS DYNAMIC RECORD KEY IS G-KEY
+               FILE STATUS IS S.
+       DATA DIVISION.
+       FILE SECTION.
+       FD F.
+       01 F-RECORD.
+          02 F-KEY PIC X.
+          02 F-TEXT PIC X(4).
+       FD G.
+       01 G-RECORD.
+          02 G-KEY PIC X.
+          02 G-TEXT PIC X(4).
+       WORKING-STORAGE SECTION.
+       01 S PIC XX.
+       PROCEDURE DIVISION.
+           OPEN OUTPUT F.
+           MOVE "1 old" TO F-RECORD. WRITE F-RECORD.
+           MOVE "2 old" TO F-RECORD. WRITE F-RECORD.
+           CLOSE F.
+           OPEN I-O F.
+           OPEN I-O G.
+           MOVE "1 new" TO F-RECORD. REWRITE F-RECORD.
+           MOVE "2 new" TO G-RECORD. REWRITE G-RECORD.
+           CLOSE F.
+           CLOSE G.
+           OPEN INPUT F.
+           READ F NEXT RECORD. DISPLAY F-RECORD.
+           READ F NEXT RECORD. DISPLAY F-RECORD.
+           CLOSE F.
+           STOP RUN.
+```
+
+使用 `--dialect IBM` 或 `ISO:1985` 时，显示两项修改。早期 Cobaltite 显示 `1 old`：
+
+```text
+1 new
+2 new
+```
+
+一个数据集使用一套控制块结构是 VSAM 的默认方式（SC23-6855-02，第 194 页），`REWRITE` 替换文件中的记录（X3.23-1985，IX-33）。
+
+| 程序中 | 早期 Cobaltite | 现在 |
+| --- | --- | --- |
+| 双方都写入同一个键的记录 | 双方都是 00 | 第二个为 22 |
+| 两者对文件的描述有不同的备用键，且其中一个可以写 | 双方都是 00 | 第二个的 `OPEN` 为 39（Enterprise COBOL 6.5 Programming Guide，第 207 页；X3.23-1985，IX-11、XVII-76） |
+| 同上，但双方都以 `INPUT` 打开，或其中一个已关闭 | 00 | 00：各自按自己的键读取记录 |
+| 两者对文件的描述有不同的记录长度，无论以何种方式打开 | 双方都是 00，或者按文件大小为 39 | 第二个的 `OPEN` 为 39，见[下文](#记录长度不同的两个-select) |
+| 同上，或记录长度不同，但一个以 `INPUT` 打开，另一个 `OPEN OUTPUT`：转换文件的程序 | 00 | 00：读取方保留它原有的记录 |
+| 一方 `OPEN OUTPUT`，而另一方以 `I-O`、`OUTPUT` 或 `EXTEND` 打开着 | 另一方的 `CLOSE` 把旧记录写回 | 文件对双方都清空 |
+| 一方 `OPEN OUTPUT`，而另一方以 `INPUT` 打开着 | 读取方保留它原有的记录 | 相同：程序可以用一个 `SELECT` 读文件，用另一个重新写入 |
+| 对另一方在 `READ` 之后删除的记录进行顺序存取的 `REWRITE` 或 `DELETE` | 00，修改丢失 | 运行停止（[`UFI028`](input/README.md#被本运行的另一个文件删除的记录)） |
+
+- **备用键的次序和 `WITH DUPLICATES` 可以不同**：这不算不同的描述。每个 `WRITE` 依照它所用的 `SELECT`。
+- **同一文件的两个名称算作一个文件**，符号链接和硬链接都是如此。有些网络驱动器不说明一个名称指向哪个文件：在那里两个硬链接各有自己的记录，最后的 `CLOSE` 生效。在 Windows 上，`CLOSE` 修改过的文件之后也是如此：`CLOSE` 为该名称建立新文件，另一个硬链接保留旧记录。请在两者中使用同一个名称。
+- **39 总是给第二个 `OPEN`，即使错的是第一个。** 数据文件不说明自己的键。键不同的 `SELECT` 单独打开时像以前一样得到 00，此时正确的那个得到 39。请在两者中写相同的键和相同的记录长度。
+- **GnuCOBOL 保持不变**，与使用 Berkeley DB 的 cobc 3.2 相同：各自使用 `OPEN` 时的文件内容，最后的 `CLOSE` 生效。请在第二个写入之前 `CLOSE` 第一个。记录长度不同时运行停止，见[下文](#记录长度不同的两个-select)。
+
+## 记录长度不同的两个 SELECT
+
+**运行已经打开的相对文件或索引文件，不会再由记录长度不同的 `SELECT` 打开第二次。** 使用 IBM 和 ISO 1985 时，第二个 `OPEN` 为 39（Enterprise COBOL 6.5 Programming Guide，第 207 页；X3.23-1985，XVII-75）。使用 GnuCOBOL 时，运行以退出码 3 停止。文件保持原样。
+
+```text
+not supported: OPEN I-O of the file G (stock.dat) with a longest record of 12 characters, while the run has it open by the file F with a longest record of 8 characters: cobc 3.2 opens it too, and each of the two then reads and writes parts of the records of the other one. The file was not opened. Give both files the longest record with which the data file was made. To use another one, copy the records into a new file first
+```
+
+| 同一运行中的程序 | 早期 Cobaltite | 现在 |
+| --- | --- | --- |
+| 相对文件，双方都只读取，或者只有记录与文件相符的一方写入 | 运行正确（IBM：用较长的描述 `READ` 较短的记录时为 04） | 第二个为 39；GnuCOBOL：运行停止。请让双方都使用该文件的记录长度 |
+| 相对文件，另一方写入，或双方都写入 | 00，`CLOSE` 之后其中一个或两个都无法再打开文件 | 相同 |
+| 记录为一种长度的索引文件，IBM 和 ISO 1985 | 第二个按文件大小为 39 或 00；为 00 时读到的是两条记录的片段 | 总是 39 |
+| 双方的记录都有多种长度（`RECORD VARYING`，或长度不同的多个记录描述）而最长记录不同的索引文件，IBM 和 ISO 1985 | 第二个为 00；双方都只读取时，各自读到完整的记录（例如最长 8 个和 12 个字符） | 第二个为 39。在两个 `SELECT` 中都写建立数据文件时的最长记录 |
+| 索引文件，GnuCOBOL | 相同 | 运行停止，即使程序在 `FILE STATUS` 中检查 39 |
+
+- **让两个文件都使用建立数据文件时的记录**，而不只是彼此相同：双方都用错误的长度时，索引文件可能以 00 打开并丢失记录。以 `OPEN OUTPUT` 建立文件的程序中有正确的记录。比数据文件中记录短的记录描述，在末尾加上例如 `02 FILLER PIC X(4)`；比它长的要截短到相同长度。
+- **要加长文件的记录，请把记录复制到新文件**，如下面的程序所示。不要一边读取一边重新写入相对文件：`OPEN OUTPUT` 对读取方也会清空它。
+- **消息中的 `made anew by the file G`**：本运行在另一个文件读取时，由 `G` 以 `OUTPUT` 打开了该文件。从那时起文件中是 `G` 的记录，因此请用与 `G` 相同的描述打开它。
+- **一种长度的记录和多种长度的记录**（`RECORD VARYING`，或长度不同的多个记录描述）对索引文件是两种类型，即使最长的记录相同。在 GnuCOBOL 中，两个都有多种长度的描述可以同时打开，与 cobc 3.2 相同。
+- **文件只被读取时，允许同时 `OPEN OUTPUT`**：它会重新建立文件。索引文件的读取方保留它原有的记录。
+- **以下情况没有区别：** 用两个硬链接指定文件，或者两者在同一运行的两个程序中。
+- **单独打开的 `SELECT` 不做这项检查。** 更长或更短的记录可能得到 00，之后的 `REWRITE` 会损坏文件。
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. LENGTHEN.
+       ENVIRONMENT DIVISION.
+       INPUT-OUTPUT SECTION.
+       FILE-CONTROL.
+           SELECT SHORT-FILE ASSIGN TO "stock.dat"
+               ORGANIZATION IS RELATIVE ACCESS MODE IS SEQUENTIAL
+               RELATIVE KEY IS RECORD-NUMBER FILE STATUS IS OLD-STATE.
+           SELECT LONG-FILE ASSIGN TO "stock.new"
+               ORGANIZATION IS RELATIVE ACCESS MODE IS RANDOM
+               RELATIVE KEY IS RECORD-NUMBER FILE STATUS IS NEW-STATE.
+       DATA DIVISION.
+       FILE SECTION.
+       FD SHORT-FILE.
+       01 OLD-RECORD.
+          02 OLD-KEY PIC 9(4).
+          02 OLD-TEXT PIC X(4).
+       FD LONG-FILE.
+       01 NEW-RECORD.
+          02 NEW-KEY PIC 9(4).
+          02 NEW-TEXT PIC X(8).
+       WORKING-STORAGE SECTION.
+       01 RECORD-NUMBER PIC 9(4).
+       01 OLD-STATE PIC XX.
+       01 NEW-STATE PIC XX.
+       PROCEDURE DIVISION.
+           OPEN INPUT SHORT-FILE.
+           OPEN OUTPUT LONG-FILE.
+           IF OLD-STATE NOT = "00" OR NEW-STATE NOT = "00"
+               DISPLAY "NOT OPENED " OLD-STATE " " NEW-STATE
+               STOP RUN.
+           READ SHORT-FILE NEXT RECORD.
+           PERFORM UNTIL OLD-STATE NOT = "00"
+               MOVE OLD-KEY TO NEW-KEY
+               MOVE OLD-TEXT TO NEW-TEXT
+               WRITE NEW-RECORD
+               IF NEW-STATE NOT = "00"
+                   DISPLAY "NOT WRITTEN " NEW-KEY " " NEW-STATE
+               END-IF
+               READ SHORT-FILE NEXT RECORD
+           END-PERFORM.
+           DISPLAY "END " OLD-STATE.
+           CLOSE SHORT-FILE.
+           CLOSE LONG-FILE.
+           STOP RUN.
+```
 
 ## GnuCOBOL 字面量中的制表符
 
@@ -1816,6 +2038,181 @@ done
 - 尚未完成：带字符参数的 `MAX`、`MIN`、`ORD-MAX` 和 `ORD-MIN` 按该数的 m 位数字比较，但该数胜出时结果按其数字读取（DISPLAY 宽度和 LENGTH 与数据项不同）；`FUNCTION LENGTH (N (1:1))` 为 1，`FUNCTION MEAN (N)` 有 9 位。
 
 紧接其下的 88 级数据项使数据项保持字符，这些拒绝都不适用。
+
+<a id="receivers-and-subscripts-while-bytes-are-not-known"></a>
+## 有字节内容未知时的接收项和下标
+
+**语句使用到这样的字节之前，其行为与没有这样的字节时相同。** 存储中有些字节可能没有已知的值：
+
+- `CBL_ALLOC_MEM` 新分配的内存（Micro Focus），直到全部有值或被释放；
+- 读入较短记录之后记录区的其余部分（IBM 大型机的方言，以及使用 `HOSTFD` 的 Micro Focus）；
+- 变量不存在时 `ACCEPT ... FROM ENVIRONMENT` 的数据项（Micro Focus）；
+- [输入描述](input/README.md)中带有 `rest = "unknown"` 的参数；
+- SQLCA 的副本、以异常结束的 PL/SQL 块的目标，以及 `UNSAFE_NULL=YES` 时的 NULL。
+
+在这样的运行中，`run` 和编译后的程序以前在语句开始之前，就按原来的下标检查它的每个数据项。现在，位置会被前一个接收项改变的接收项，轮到它时才检查；找不到的数据项只在语句执行到它时才报告。除 `SET ADDRESS OF` 之外，Java 以前就是这样。对于找不到的数据项，以前只有这些情况会停止：新内存、输入描述或 SQL 来源时的任何数据项；较短记录之后和 `ACCEPT` 之后，只有本身位于该存储中的数据项（记录区，或 `ACCEPT` 的数据项及重定义它的项）。
+
+没有另外说明时 `K` 为 0，`E` 是有值的表，`TN` 是位于这种字节中的表：
+
+| 语句 | 早先的 Cobaltite | 现在 |
+| --- | --- | --- |
+| `ADD 1 TO K E(K)`，`SUBTRACT`、`MULTIPLY` 和 `DIVIDE ... INTO` 也是如此 | `a subscript of E is 0, and has to be from 1 to 3` | 使用 `E(1)` 继续运行 |
+| `COMPUTE C = 1 / K + E(K) ON SIZE ERROR ...` | `a subscript of E is 0, and has to be from 1 to 3` | 执行 `ON SIZE ERROR` 的语句 |
+| 同上，没有 `ON SIZE ERROR` | `a subscript of E is 0, and has to be from 1 to 3` | `division by zero` |
+| `CALL "NOSUCH" USING E(K) ON EXCEPTION ...` | `a subscript of E is 0, and has to be from 1 to 3` | 执行 `ON EXCEPTION` 的语句 |
+| `STRING "abcdef" E(K) DELIMITED BY SIZE INTO A`，`A` 有 3 个字符；GnuCOBOL 除外 | `a subscript of E is 0, and has to be from 1 to 3` | 溢出，继续运行 |
+| `SUBTRACT 1 FROM K TN(K)`，`K` 为 2，只有 `TN(1)` 有值 | `TN is used, but what is in it is not known` | 使用 `TN(1)` 继续运行 |
+| `MOVE 2 TO TN(1) E(TN(1))` | `TN is used, but what is in it is not known` | 继续运行：查找 `E` 时 `TN(1)` 为 2 |
+| **`ADD 1 TO K TN(K)`，`K` 为 1，`TN(2)` 没有值，二进制** | 用字节中已有的内容继续运行 | `TN is used, but what is in it is not known` |
+| **其中一个指针移动另一个的 `SET`（例如 `N` 位于 `Q1` 存储中的 `SET Q1 TP(N + 1) TO NULL`），或没有给数据项任何值的 `CALL` 或 `INVOKE ... RETURNING ... ON EXCEPTION`，之后使用没有值的字节** | 其中某些情况下按字节中的内容继续运行 | 在之后使用处：`... is used, but READ left it undefined`，或 `but ACCEPT ... FROM ENVIRONMENT left it undefined` |
+| **Micro Focus：`SET ADDRESS OF NM E(TN(1) + 1) TO PT`，`TN` 在 `NM` 中，`PT` 指向新内存** | 如果 `NM` 以前有地址，则继续运行 | `TN is used, but what is in it is not known` |
+| **Micro Focus：程序中有指针的 `SET ... UP BY` 或 `DOWN BY`，在该 `SET` 之后使用 `ACCEPT ... FROM ENVIRONMENT` 留下的没有值的字节** | 按字节中的内容继续运行 | `... is used, but ACCEPT ... FROM ENVIRONMENT left it undefined` |
+| 带 `HOSTFD` 的 Micro Focus：同一程序对较短记录留下的未定义字节执行 `MOVE`，发送项是字符项或组，接收项是本程序自身存储中的字符项或组 | 在 `MOVE` 处停止 | 继续运行并把这种状态一起带过去：使用由这些字节填入的内容时停止。如果程序中有 `CALL`、`INSPECT`、`STRING`、`UNSTRING`、`ACCEPT ... FROM ENVIRONMENT`、`JSON GENERATE` 或 `XML GENERATE`，仍和以前一样在 `MOVE` 处停止 |
+
+读到较短记录之后，消息是 `TN is used, but READ left it undefined`；变量不存在的 `ACCEPT` 之后是 `TN is used, but ACCEPT ... FROM ENVIRONMENT left it undefined`。
+
+**只有粗体的语句会使原来继续运行的程序停止。** `ADD` 和 `SET ADDRESS OF` 在该语句处给出消息，`CALL`、`SET Q1` 和 `SET ... UP BY` 在之后使用这些字节的地方给出。下面的程序用 `cobaltite run --dialect MF --format FREE TURN.cbl` 运行时，以前显示 `2 00001`，现在停在 `ADD`：
+
+```cobol
+identification division.
+program-id. TURN.
+data division.
+working-storage section.
+01 p pointer.
+01 rc pic 9(9) comp-5.
+01 k pic 9 value 1.
+linkage section.
+01 t.
+   02 tn pic 9(4) comp-5 occurs 3.
+procedure division.
+call "CBL_ALLOC_MEM" using p by value 6 0 returning rc
+set address of t to p
+move 5 to tn(1)
+add 1 to k tn(k)
+display k " " tn(2)
+goback.
+```
+
+- **处理方法：** 在该语句之前给数据项赋值：在 `add` 之前写上 `move 0 to tn(2)`，就显示 `2 00001`。
+- **对于 `SET ADDRESS OF NM E(TN(1) + 1) TO PT`，在该语句之前赋值没有用**：值会放入 `NM` 原来所在的存储。下面的程序停在最后一个 `SET`：
+
+```cobol
+identification division.
+program-id. MOVED.
+data division.
+working-storage section.
+01 pt pointer.
+01 rc pic 9(9) comp-5.
+01 old.
+   02 ot pic 9(4) comp-5 occurs 3 value 0.
+01 pg.
+   02 e pointer occurs 3.
+linkage section.
+01 nm.
+   02 tn pic 9(4) comp-5 occurs 3.
+procedure division.
+call "CBL_ALLOC_MEM" using pt by value 6 0 returning rc
+set address of nm to address of old
+set address of nm e(tn(1) + 1) to pt
+display "after"
+goback.
+```
+
+  请改写成三条语句：
+
+```cobol
+set address of nm to pt
+move 0 to tn(1)
+set e(tn(1) + 1) to pt
+```
+- 对 `CBL_ALLOC_MEM` 的内存，`--unspecified UCA072=unguaranteed` 把这些字节当作 x"00"，并给出警告。
+
+**下面的程序现在继续运行**，命令是 `cobaltite run --dialect MF --format FREE --input input.toml LOOKS.cbl`。它显示 `size error` 和 `after`，与翻译后的程序相同：
+
+```cobol
+identification division.
+program-id. LOOKS.
+data division.
+working-storage section.
+01 k pic 9 value 0.
+01 c pic 9(3) value 0.
+01 e-table value "123".
+   02 e pic 9 occurs 3.
+linkage section.
+01 t.
+   02 tn pic 9 occurs 3.
+procedure division using t.
+compute c = 1 / k + e(k)
+  on size error display "size error"
+end-compute
+display "after"
+goback.
+```
+
+```toml
+format = 1
+[[parameters]]
+name = "T"
+rest = "unknown"
+[parameters.values]
+"TN(1)" = 1
+```
+
+**两个带 `SET ... UP BY` 的 Micro Focus 程序**，用 `cobaltite run --dialect MF --format FREE` 运行。下面这个以前继续运行，显示 `g` 的 4 个字节；现在在 `DISPLAY` 处停止，消息是 `G is used, but ACCEPT ... FROM ENVIRONMENT left it undefined`。**处理方法：**先给数据项赋值，在 `display` 之前加 `move spaces to g`。
+
+```cobol
+identification division.
+program-id. KEPT.
+data division.
+working-storage section.
+01 vn pic x(8) value "NOPE_X".
+01 g pic x(4).
+01 w pic x(8) value "abcd".
+01 pt pointer.
+procedure division.
+accept g from environment vn
+set pt to address of w
+set pt up by 1
+display g
+goback.
+```
+
+下一个以前在 `MOVE` 处停止，消息是 `UR is used, but READ left it undefined`；现在显示 `AB`，并在 `display h(3:2)` 处停止，消息是 `H is used, but READ left it undefined`。**处理方法：**只使用读到的部分，或只移动这部分：改为 `move ur(1:ul) to h` 后显示 `AB` 和两个空格。
+
+```cobol
+$set hostfd
+identification division.
+program-id. CARRIED.
+environment division.
+input-output section.
+file-control.
+select uf assign to "kept.dat".
+data division.
+file section.
+fd uf record varying from 2 to 8 depending on ul.
+01 us pic x(2).
+01 ur pic x(8).
+working-storage section.
+01 ul pic 9(4) comp value 2.
+01 h pic x(8).
+01 w pic x(8).
+01 pt pointer.
+procedure division.
+open output uf
+move "AB" to us
+write us
+close uf
+open input uf
+read uf
+set pt to address of w
+set pt up by 1
+move ur to h
+display h(1:2)
+display h(3:2)
+goback.
+```
+
+**尚未如此：** 使用 `GC` 时，如果 `STRING` 或 `UNSTRING` 的某个操作数下标无效，即使语句执行不到它，`run` 和编译出的程序仍然停止。请在该语句之前用 `IF` 检查下标。另外，有些语句仍会把程序的所有字节当作已有值且不给出消息：文件的 `SORT` 和 `MERGE`、`RETURN`、表的 `SORT`、`FREE`、`CANCEL`、`XML PARSE`、`INITIATE` 和 `GENERATE` 等报表语句、屏幕上的 `DISPLAY`，以及带参数的节的 `PERFORM`。屏幕的 `ACCEPT` 和 `CALL` 以及消息语句也按同样方式处理。在这类语句之后请不要使用较短记录的其余部分，或先给它赋值。另外，在 `READ` 或 `ACCEPT` 留下未定义字节之后，对组执行 `INITIALIZE` 也会去掉其 `FILLER` 的标记，而 `FILLER` 的内容保持不变：之后请不要使用该 `FILLER`，除非先给它赋值。
 
 ## 由 EXEC SQL INCLUDE 复制进来的文件
 

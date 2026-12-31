@@ -588,13 +588,13 @@ $ pm machines
 i-1                  32 cores  125 % full  load   120  disk  90 GB free <n> min left  
 i-2                  32 cores  101 % full  load    97  disk  90 GB free <n> min left  
 problems 1
-  1 delivery   <time>  b307 asks for runs and has no machine of its own → pm machine hold i-2 b307
+  1 delivery   <time>  b307 asks for runs and has no machine of its own → pm machine propose up 32
 $ pm tests --state waiting
 no test in the last day
 $ pm machine problems
-1 delivery   <time>  b307 asks for runs and has no machine of its own → pm machine hold i-2 b307
+1 delivery   <time>  b307 asks for runs and has no machine of its own → pm machine propose up 32
 $ pm machine watch
-1 delivery   <time>  b307 asks for runs and has no machine of its own → pm machine hold i-2 b307
+1 delivery   <time>  b307 asks for runs and has no machine of its own → pm machine propose up 32
 $ pm -t {R0001} resume dispatcher --new
 dispatcher: run R0008, the one before is over
 first line for its agent: /home/demo/Workspaces/koopa-rs/tools/pm/pm -t R0008.… brief
@@ -613,7 +613,7 @@ $ pm machines
 i-1                  32 cores  125 % full  load   120  disk  90 GB free <n> min left  drained
 i-2                  32 cores  101 % full  load    97  disk  90 GB free <n> min left  held for b307
 problems 1
-  1 delivery   <time>  b307 asks for runs and has no machine of its own (with dispatcher) → pm machine hold i-2 b307
+  1 delivery   <time>  b307 asks for runs and has no machine of its own (with dispatcher) → pm machine propose up 32
 $ pm -t {R0008} machine undrain i-1 --why "it is no more"
 i-1 gets runs again
 $ pm -t {R0008} machine free i-2 --why "a trial"

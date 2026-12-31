@@ -10,3 +10,13 @@ text     ok        8 s
 check    ok       34 s
 clippy   ok       39 s
 rules    ok       28 s
+tests    ok      695 s
+
+precheck of 288f72a7e against bea997851: ok (808 s)
+  commit ok, text ok, check ok, clippy ok, rules ok, tests ok
+  cargo test -p cobaltite-rules --test dialect_questions --test docs_contents --test manual_pages --test unspecified --test old_names --test design_cases --test every_form: 46 passed, 0 failed, 0 ignored (7 binaries)
+  cargo test -p cobaltite-cli --test file_cases --test three_ways: 73 passed, 0 failed, 1 ignored (2 binaries)
+  cargo test -p cobaltite-java --lib --test files_and_calls: 56 passed, 0 failed, 0 ignored (2 binaries)
+look at again:
+  apps/cobaltite-cli/tests/three_ways/ways.rs:28: reads a file of the repository, and the test searches for \n: a checkout on Windows has CR LF, so take replace("\r\n", "\n") of it
+pool-run: sccache: Compile requests 1 Cache hits 0 Cache misses 0 Non-cacheable calls 1 

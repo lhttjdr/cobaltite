@@ -1,4 +1,6 @@
-pool-run: took i-0836dfa850d0363d1: held for it: load 16 of 96, 2 runs
+pool-run: another run of b308des is under way; waiting
+pool-run: waiting, place 1: 1 machine drained, 1 machine full, 1 machine starting
+pool-run: took i-0836dfa850d0363d1 (1 other runs there)
     Finished `dev` profile [optimized] target(s) in 0.20s
 EQUAL 343-debug r exit=0 out='END\n'
 EQUAL 343-debug c exit=0 out='END\n'
@@ -7,7 +9,8 @@ EQUAL 343-debug K exit=0
 EQUAL 343-debug k exit=0
 EQUAL 343-debug L exit=1
 EQUAL 343-debug G exit=0
-EQUAL 343-debug F exit=0
+EQUAL 343-format r exit=0 out='END\n'
+EQUAL 343-format F exit=0
 EQUAL 343-plain r exit=0 out='END\n'
 EQUAL 343-plain c exit=0 out='END\n'
 EQUAL 343-plain J exit=0 out='END\n'
@@ -167,7 +170,8 @@ EQUAL 361-debug J exit=1 out=''
 EQUAL 361-debug K exit=1
 EQUAL 361-debug L exit=0
 EQUAL 361-debug G exit=0
-EQUAL 361-debug F exit=0
+EQUAL 361-format r exit=0 out='M\nACTIVATED 0005\nACTIVATED 0005\nYES\n'
+EQUAL 361-format F exit=0
 EQUAL 361-plain r exit=0 out='M\n'
 EQUAL 361-plain c exit=0 out='M\n'
 EQUAL 361-plain J exit=1 out=''
@@ -243,8 +247,8 @@ EQUAL 385 K exit=0
 EQUAL 386 r exit=0 out=''
 EQUAL 386 c exit=0 out=''
 EQUAL 386 J exit=0 out=''
-TOTAL 243 runs, judged 243, equal 243, different 0
-RUNS 370: EQUAL 216 runs beside 9, 0 wrong
+TOTAL 245 runs, judged 245, equal 245, different 0
+RUNS 370: EQUAL 216 runs beside 9, 216 different ones, expected 216, 0 wrong
 COV 343-debug: debugging lines as expected; EQUAL told 9 of 10, executed 9, wrong [], exits 0 0; 'M: not known: 1 statement. They have no Java code.\n'
 COV 343-plain: debugging lines as expected; EQUAL told 7 of 8, executed 7, wrong [], exits 0 0; 'M: not known: 1 statement. They have no Java code.\n'
 COV 344-mixed: debugging lines as expected; EQUAL told 9 of 10, executed 9, wrong [], exits 0 0; 'M: not known: 1 statement. They have no Java code.\n'
@@ -260,5 +264,7 @@ COV 353: debugging lines as expected; EQUAL told 7 of 10, executed 7, wrong [], 
 COV 386: debugging lines as expected; EQUAL told 10 of 12, executed 10, wrong [], exits 0 0; 'M: not known: 1 statement. They have no Java code.\nS: not known: 1 statement. They have no Java code.\n'
 COV 361-debug: EQUAL 1 '' M.cbl:24:15: not supported yet: the function SHOW with coverage; run it without coverage
 
+COV TOTAL 14 of 14 equal
 LSP 372: EQUAL with the clause [15, 18], expected [15, 18]; without []; again [15, 18]; all with ADVANCING []
-pool-run: sccache: Compile requests 0 Cache hits 0 Cache misses 0 Non-cacheable calls 0 
+GO: all equal
+EXIT=0

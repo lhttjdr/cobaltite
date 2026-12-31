@@ -23,15 +23,16 @@ def bad(err=(), out='', no=(), files=None, absent=(), code=1): return dict(ok=Fa
 def stop(*a, **k): return bad(*a, code=3, **k)  # the run began, and ends there
 CASES = []
 ASSUMED = 'What the program does may depend on rules which are only assumed: '
-def case(id, src, opts='--dialect MF', ways='rcJ', exp=None, env=None, toml=None, files=None, note='', fmt='FIXED', after=None, proj=None, needs=None, assumed='', **over):
+def case(id, src, opts='--dialect MF', ways='rcJ', exp=None, env=None, toml=None, files=None, note='', fmt='FIXED', after=None, proj=None, needs=None, assumed='', notes='', **over):
     """exp: for each way; over: r= c= J= K= L= G=. proj: a cobaltite.toml in place of opts. needs: the task without which the case is left out.
-    assumed: the rules which the line about assumed rules has to name in each way which is not refused before the run (docs/using/rule-files.md, Rules which are only assumed)."""
+    assumed: the rules which the line about assumed rules has to name in each way which is not refused before the run (docs/using/rule-files.md, Rules which are only assumed).
+    notes: what the translation to Java says of a number which a statement can cut: K+ the first digits of K, K- its sign, in the order of the source."""
     if needs and needs not in HAS: return
     files = dict(files or {})
     srcs = src if isinstance(src, dict) else {'M.cbl': src}
     files.update(srcs)
     if proj: files['cobaltite.toml'] = proj; opts = '--project .'; fmt = ''
-    CASES.append(dict(id=id, srcs=list(srcs), files=files, opts=opts.split() + (['--format', fmt] if fmt else []), ways=ways, exp=exp, over=over, env=env or {}, toml=toml, note=note, fmt=fmt, after=after, assumed=assumed))
+    CASES.append(dict(id=id, srcs=list(srcs), files=files, opts=opts.split() + (['--format', fmt] if fmt else []), ways=ways, exp=exp, over=over, env=env or {}, toml=toml, note=note, fmt=fmt, after=after, assumed=assumed, notes=notes.split()))
 def sh(cmd, cwd, env):
     e = dict(os.environ); e.update(env)
     try:
@@ -163,6 +164,10 @@ def one(c):
                 want = [ASSUMED + c['assumed']] if c['assumed'] else []; got = [l for l in lines if l.startswith(ASSUMED)]
                 if got != want: why.append(f'assumed rules {got}, expected {want}')
                 lines = [l for l in lines if not l.startswith(ASSUMED)]
+                want = [{'+': f'note: {n[:-1]} can lose the first digits of a large number here', '-': f'note: {n[:-1]} has no sign, so a negative number loses it here'}[n[-1]] for n in c['notes']] if w == 'J' else []
+                got = [l.split(': ', 1)[1] for l in lines if ': note: ' in l]
+                if got != want: why.append(f'notes {got}, expected {want}')
+                lines = [l for l in lines if ': note: ' not in l]
             for l in lines:
                 if not any(e in l for e in wanted): why.append(f'told besides on the standard error: {l}')
             if w == 'K':  # no error but the one which is expected

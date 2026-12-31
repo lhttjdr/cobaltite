@@ -8,6 +8,7 @@
 
 pub mod cobsql;
 mod common_directives;
+pub mod device_names;
 pub mod directive_files;
 pub mod directive_sets;
 pub mod directives;
@@ -1049,6 +1050,15 @@ impl Rules {
         let Some(version) = self.syntax.as_deref().and_then(|s| s.strip_prefix("MF:")) else { return true };
         let all = releases::micro_focus();
         all.meant(version).is_none_or(|r| all.descends(r.name, "OC-4.1"))
+    }
+
+    /// [MF] Whether RECORDING MODE S is documentary only, as U is: "The "U" and "S" options are documentary only" (language-reference-37 of COBOL for
+    /// UNIX 5.0, which is for COBOL 3.2). The release notes of Object COBOL 4.1 (dun) take S out of that rule, and no later page has it (HRLHLHPDF40J). No
+    /// page is there for the versions before 3.2, which are taken as 3.2.
+    pub fn mf_recording_mode_s_is_documentary(&self) -> bool {
+        let Some(version) = self.syntax.as_deref().and_then(|s| s.strip_prefix("MF:")) else { return false };
+        let all = releases::micro_focus();
+        all.meant(version).is_some_and(|r| !all.descends(r.name, "OC-4.1"))
     }
 
     /// [MF] Whether an alternate key can be sparse, by SUPPRESS of ALTERNATE RECORD KEY (HRLHLHPDF209, fhmisc). No page of another product tells what its

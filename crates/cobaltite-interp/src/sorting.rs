@@ -310,7 +310,7 @@ impl<'a> Machine<'a> {
 
     pub(crate) fn release(&mut self, id: FileId, record: &Place) -> Result1<()> {
         if self.description(id).length.is_some() {
-            return match self.record_bytes(id, record, false)? {
+            return match self.record_bytes(id, record, false, false)? {
                 Some(bytes) => self.add(id, bytes),
                 None => wrong(sorting::no_length_text(&self.description(id).name)),
             };

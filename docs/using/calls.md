@@ -23,6 +23,8 @@ Related: [what is checked, with the evidence](../dialects/compatibility/executio
 | `… is more than once after USING of …, and the CALL gives them two storages` (`UCA066`), or `… and …, which have the same storage, are both after USING of …` (`UCA067`) | One parameter gets two arguments | [Give each argument a name of its own](#a-parameter-with-two-arguments), or accept the point |
 | `the address of …, as the parameters … and … have one storage by REDEFINES` (`UCA078`), or `… are parameters with one storage: …` | `SET` or `ADDRESS OF` beside two parameters with one storage | [Take one of them out of `USING`](#address-beside-redefined-parameters), or accept the point |
 | `CALL PROGRAM: PROGRAM after CALL is syntax of Data General Interactive COBOL` | The word `PROGRAM` after `CALL` | [Take the word away](#the-word-program-after-call): `CALL "SUB"` |
+| `the address of … cannot be set: it has to be a whole record, one of the LINKAGE SECTION` | `SET ADDRESS OF` an item with `REDEFINES` outside the LINKAGE SECTION, a subordinate item, or an item which is not level 01 or 77 | [Set the address of the whole record](#setting-the-address-of-a-redefining-item); for an item outside the LINKAGE SECTION, describe a level 01 item there first |
+| `not supported yet: setting the address of …, as it redefines …, which is after RETURNING`, `…, which is a parameter of a method`, or `…, and the parameter … of the method has the same storage` | `SET ADDRESS OF` an item whose storage is that of an item which has no address of its own | [Describe a level 01 item without `REDEFINES`](#setting-the-address-of-a-redefining-item) in the LINKAGE SECTION and set its address |
 | `… names after USING, of which there can be at most 62` | More names than the Language Reference allows (HRLHLHDPF602) | Pass several items as one group |
 
 ## The item after RETURNING is of another class
@@ -228,7 +230,23 @@ SHORT-NAME cannot be passed for the parameter T in a CALL of SHOWNAME by its hea
 
 ## Translated programs which stop where run stops
 
-**A program translated with `cobaltite java` stops at the same statement and for the same reason as with `cobaltite run`, but for the cases under [Where run stops and Java goes on](#where-run-stops-and-java-goes-on).** If a statement has two errors, both name the one which comes first, as the subscript in `MOVE E(I) TO T`. For a subscript the words are the same, `a subscript of E is 0, and has to be from 1 to 3`. They can differ elsewhere: for `LINAGE` Java says that the characters are not a number, without the item or the place.
+**A program translated with `cobaltite java` stops at the same statement and for the same reason as with `cobaltite run`, but for a few kinds which are not yet right:**
+
+- Micro Focus: in `COMPUTE C = E(K) + 1 / K ON SIZE ERROR ...` with 0 in `K`, `run` stops for the subscript, and Java does the statements of `ON SIZE ERROR`. For `CALL "SUB" USING E(K)` with 0 in `K` Java stops with `Index -1 out of bounds for length 3`. Test `K` with `IF` before the statement.
+- Java goes on where `run` stops at `FUNCTION LENGTH` of a part which is not within its item, and at `DIVIDE ... BY 0 ... ON SIZE ERROR` with an item which is not there.
+- Where a subscript divides by zero under `ON SIZE ERROR`, as `E(5 / J)` with 0 in `J`, `run` does the statements of `ON SIZE ERROR`, and Java and compiled programs end with `division by zero`.
+
+**While some bytes are not known,** all ways go on or stop as [Receivers and subscripts while bytes are not known](other-results.md#receivers-and-subscripts-while-bytes-are-not-known) tells, but for these:
+
+- After a shorter record Java stops at `CALL "NOSUCH" USING E(K) ON EXCEPTION` with 0 in `K`, as it asks for the whole record before the `CALL`.
+- A compiled program stops at `COMPUTE C = 1 / K + Q ON SIZE ERROR` with 0 in `K`, where `Q` is a record without an address.
+- A compiled program does not take a description of the input with `rest = "unknown"`: it ends at its start with `not supported in compiled programs: ` and `rest = "unknown"` for the parameter.
+
+**The words of the message:**
+
+- If a statement has two errors, both name the one which comes first, as the subscript in `MOVE E(I) TO T`.
+- For a subscript the words are otherwise the same, `a subscript of E is 0, and has to be from 1 to 3`. Where one line of the translation has the subscripts of two tables, Java can name both, as in `a subscript of TN or E is 0`.
+- They can differ elsewhere: for `LINAGE` Java says that the characters are not a number, without the item or the place.
 
 **Where `STRING` or `UNSTRING` does not come to an item which is not there, Java goes on as `run` does.** With 0 in `K` this is so for `E(K)` in `STRING 'abcdef' E(K) DELIMITED BY SIZE INTO A`, where `A` has 3 characters. A program translated earlier stopped there: translate it again ([which operands, with an example](string-subscripts.md#an-operand-which-is-not-there)).
 
@@ -242,7 +260,7 @@ In Java these programs went on, or had another message, with an earlier build:
 | the same, where the parameter is used in `STRING`, `UNSTRING`, a division, `READ ... INTO` or a contained program | went on with an empty item, or stopped before the first statement with `not supported in Java: T, which the program was called without, is used where …` | the same message where the statement gets to the parameter. It runs on where it does not, as at `T(K)` in `K > 0 AND T(K) = "x"` with 0 in `K`, at an item of `STRING` after an overflow, a receiver of `UNSTRING` without a piece, what comes after a division by zero with `ON SIZE ERROR`, or `INTO` at the end of the file | the same |
 | the same, and it only takes the address of the parameter, as `SET P TO ADDRESS OF T` | ended with `a record is used, but it has no address` | the address is `NULL`, as with `cobaltite run` | nothing |
 | the same, and the [description of the input](input/README.md) gives that parameter | ended before the first statement with `a record is used, but it has no address` | runs, as with `cobaltite run` | nothing |
-| the same, and the description gives the parameter, with a subscript or a part which is not valid, or beyond the bytes given, in what the statement does not get to, as `T(K)` in `K > 0 AND T(K) = "x"` | ended with the message for that subscript, part or byte | runs on, as with `cobaltite run`; with `rest = "unknown"` `run` can stop [where Java goes on](#where-run-stops-and-java-goes-on) | nothing |
+| the same, and the description gives the parameter, with a subscript or a part which is not valid, or beyond the bytes given, in what the statement does not get to, as `T(K)` in `K > 0 AND T(K) = "x"` | ended with the message for that subscript, part or byte | runs on, as with `cobaltite run` | nothing |
 | the same, and `ADD`, `SUBTRACT`, `MULTIPLY`, `DIVIDE`, `COMPUTE` or `SET` changes an item which is a subscript of a later receiver, as `ADD 1 TO K SN(K)` with 0 in `K`, or `DIVIDE 7 BY 2 GIVING Q REMAINDER SN(Q)` | looked at the receiver with the old subscript: `a subscript of SN is 0, and has to be from 1 to 9`, or changed what is beyond the bytes given | the receiver of the new subscript, as with `cobaltite run`; the run ends if that is beyond the bytes given | Give enough bytes in the description |
 | the same with `rest = "unknown"`, and `SET` changes such a subscript, as `SET K TN(K) UP BY 1` | asked whether the item of the old subscript is known, and not that of the new one | asks about the item of the new subscript, as `cobaltite run`: `TN is used, but what is in it is not known` | Give the bytes in the description |
 | the same with `GC`, and `MOVE`, `ADD` or `SUBTRACT CORRESPONDING` changes a subscript of its own group | changed what is beyond the bytes given | `Y goes up to byte 6, but the program was called with something of 4 bytes` | Give enough bytes in the description |
@@ -262,55 +280,6 @@ In Java these programs went on, or had another message, with an earlier build:
   - The first program is called too, by itself or by one which comes after it: `run` starts it without its parameters, but its class gets no `main`. Put the program which calls it first, or start it with `cobaltite run`.
   - The first program uses a parameter, and the class library can call programs, as with `entryCallback`: the class stops before the first statement with `not supported in Java: T, which the program was called without, is used, and the class library can call programs too`. Start a program which calls it.
 - **Whoever translates called programs one by one** gets the same classes as before for them: only their `main` is without parameters. Java code or a translated program which calls the class gives them.
-
-### Where run stops and Java goes on
-
-**With bytes that are not known, `run` can stop where Java goes on, or stop with another message. This is not yet corrected: Java is right. A compiled program does not take such a description: it ends at its start with `not supported in compiled programs: ` and `rest = "unknown"` for the parameter.** Bytes are not known with `rest = "unknown"` in the [description of the input](input/README.md), and in new memory of `CBL_ALLOC_MEM` (`MF`). `run` then looks for all places of a computation before it begins, also for one to which control does not come, and for a receiver with the subscript of before. `SET` with several items is done item by item, so there an item is looked for after the one before it is set. So is `INITIALIZE` with `GC`; with the other dialects its subscripts are found before the first item is set. Without such bytes `run` and Java do the same.
-
-`K` is 0, `X` is `PIC 9` and has the character `z`, only `TN(1)` is known, and `U` is a parameter which is not given:
-
-| Statement | `run` | Java | What to do |
-| --- | --- | --- | --- |
-| `COMPUTE C = 1 / K + E(K) ON SIZE ERROR ...` | `a subscript of E is 0, and has to be from 1 to 3` | the statements of `ON SIZE ERROR` | Test `K` with `IF` before the statement |
-| `COMPUTE C = 1 / K + TN(X) ON SIZE ERROR ...` | `MF`, `IBM`: `X does not have a valid number in it`; `GC`: `a subscript of TN is 10, and has to be from 1 to 3` | the statements of `ON SIZE ERROR` | Give `X` a number |
-| `COMPUTE C = X + TN(K)` | `MF`, `IBM`: `a subscript of TN is 0, and has to be from 1 to 3` | `MF`, `IBM`: `'z' is not a number` | Give `X` a number, and test `K` |
-| `ADD 1 TO K TN(K)` | `a subscript of TN is 0, and has to be from 1 to 3` | `K` is 1, and `TN(1)` gets 1 more | Write two statements: `ADD 1 TO K`, then `ADD 1 TO TN(K)` |
-| the same with 1 in `K` | `MF`, `IBM`: `TN does not have a valid number in it`; `GC` goes on | `TN is used, but what is in it is not known` | Give `TN(2)` in the description |
-| `SUBTRACT 1 FROM K TN(K)` with 2 in `K` | `TN is used, but what is in it is not known` | `K` is 1, and `TN(1)` gets 1 less | Write two statements, or give `TN(2)` |
-| `COMPUTE K E(TN(K)) = 2` with 1 in `K` | `MF`, `IBM`: `TN does not have a valid number in it`; `GC`: `a subscript of E is 0, and has to be from 1 to 3` | `TN is used, but what is in it is not known` | Give `TN(2)` in the description |
-
-**Or give all bytes in the description**, with `rest = "spaces"` or a value for each item. This program, with `cobaltite run --dialect MF --format FREE --input input.toml LOOKS.cbl`, stops at the `COMPUTE` with `a subscript of E is 0, and has to be from 1 to 3`. Its translation shows `size error` and `after`:
-
-```cobol
-identification division.
-program-id. LOOKS.
-data division.
-working-storage section.
-01 k pic 9 value 0.
-01 c pic 9(3) value 0.
-01 e-table value "123".
-   02 e pic 9 occurs 3.
-linkage section.
-01 t.
-   02 tn pic 9 occurs 3.
-procedure division using t.
-compute c = 1 / k + e(k)
-  on size error display "size error"
-end-compute
-display "after"
-goback.
-```
-
-```toml
-format = 1
-[[parameters]]
-name = "T"
-rest = "unknown"
-[parameters.values]
-"TN(1)" = 1
-```
-
-With `rest = "spaces"` both show `size error` and `after`.
 
 <a id="a-program-with-a-name-after-as"></a>
 ## A program with a name after AS
@@ -624,6 +593,74 @@ Not affected:
 - **One parameter:** `SET ADDRESS OF` an item which it redefines moves both (Enterprise COBOL 6.4 Language Reference, pp. 225 and 264; HRLHLHPDF40K, HRLHLHPDFC03). `ADDRESS OF` that item is the address of the argument.
 - **The other parameter is only named after `USING`,** or only its length is used.
 - **`FUNCTION LENGTH(ADDRESS OF A)`,** which uses no address.
+- **An item which redefines a parameter:** `SET ADDRESS OF` it moves the parameter and every item which redefines it too (`SET ADDRESS OF B`, [below](#setting-the-address-of-a-redefining-item)).
+
+<a id="setting-the-address-of-a-redefining-item"></a>
+### Setting the address of an item which REDEFINES another
+
+**`SET ADDRESS OF B` runs where B is a whole level-01 or level-77 item of the LINKAGE SECTION which has `REDEFINES`** (Enterprise COBOL 6.4 Language Reference, p. 443; HRLHLHPDFC03, ED 2.1 en).
+
+**The address belongs to the storage, not to one item.** A and every item which redefines it have one address (Enterprise COBOL 6.4 Language Reference, p. 225; HRLHLHPDF40K). `SET ADDRESS OF B` moves them all, and `SET ADDRESS OF B` followed by `SET ADDRESS OF D` leaves both B and D at the address of the second one. The same holds for `ALLOCATE B`, `BY REFERENCE ADDRESS OF B`, `CALL ... RETURNING` or `GIVING ADDRESS OF B` (Micro Focus) and `EXEC CICS ... SET(ADDRESS OF B)`.
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. MAIN.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 X PIC X(4) VALUE "abcd".
+       01 Y PIC X(4) VALUE "1234".
+       PROCEDURE DIVISION.
+           CALL "SHOW" USING X Y
+           GOBACK.
+       END PROGRAM MAIN.
+
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. SHOW.
+       DATA DIVISION.
+       LINKAGE SECTION.
+       01 A PIC X(4).
+       01 B REDEFINES A PIC X(4).
+       01 C PIC X(4).
+       PROCEDURE DIVISION USING A C.
+           SET ADDRESS OF B TO ADDRESS OF C
+           DISPLAY "A " A " B " B
+           GOBACK.
+       END PROGRAM SHOW.
+```
+
+`cobaltite run --dialect IBM P.cbl`, the compiled program and Java show:
+
+```text
+A 1234 B 1234
+```
+
+**For IBM and Micro Focus, not every item of the storage can be used as data** (Enterprise COBOL 6.4 Language Reference, p. 264; HRLHLHPDF307, ED 2.1 en). An item can be used if it is after `USING`, or a statement gives it an address (`SET ADDRESS OF`, `ALLOCATE`, `BY REFERENCE ADDRESS OF`, `EXEC CICS ... SET(ADDRESS OF ...)`, and for Micro Focus `CALL ... RETURNING` or `GIVING ADDRESS OF`), or it redefines such an item. With B and D redefining A, and only B set, A and D cannot be used: `not supported: A, as it does not have storage of its own, nor is it a parameter`. Set their address too, or use B. Reading `ADDRESS OF D` is possible and gives the address of B.
+
+**For GnuCOBOL every item of the storage can be used** (measured with cobc 3.2). A parameter cannot have `REDEFINES`: `B after USING has REDEFINES, which a parameter cannot have (measured with cobc 3.2)`. `ALLOCATE B` is refused with `B has to be BASED for ALLOCATE`; write `SET ADDRESS OF B` instead. A run-time message names the first item of the storage: where only `ADDRESS OF B` is asked for and B is then used, it says `A is used, but it has no address`.
+
+**At the next CALL** a parameter is at its argument again. For an item which is no parameter:
+
+- IBM keeps its address, in a program which is neither INITIAL nor RECURSIVE nor compiled with THREAD (Enterprise COBOL 6.4 Language Reference, p. 18). With INITIAL it has none, nor after CANCEL of a program which was called dynamically (`DYNAM`, or the name in an item). CANCEL does nothing to a program which was called statically (p. 327), so the address stays. With RECURSIVE, THREAD and in a method the Language Reference gives it none either, but Cobaltite still keeps it: do not rely on it.
+- GnuCOBOL keeps its address; with INITIAL and after CANCEL Cobaltite has none, where cobc 3.2 keeps it.
+- Micro Focus without STICKY-LINKAGE has none, and using it ends the run (HRCDRHCDIR6S).
+
+**With several parameters on one storage** each has the address of its own argument. Where a statement sets an address and another of these parameters is used, the program is refused with the point `UCA078` ([above](#address-beside-redefined-parameters)).
+
+**Refused where the storage has no address of its own which could be set:**
+
+- after `RETURNING` of the header: `not supported yet: setting the address of B, as it redefines A, which is after RETURNING`;
+- a parameter of a method: `not supported yet: setting the address of B, as it redefines A, which is a parameter of a method`. With Micro Focus write `SET ADDRESS OF A`, and B follows (not in Java yet, see below); with IBM use a LINKAGE record which is no parameter;
+- an item whose storage is a parameter of a method which itself has `REDEFINES`: `not supported yet: setting the address of D, as it redefines A, and the parameter B of the method has the same storage`. Use a LINKAGE record without `REDEFINES` which is no parameter.
+
+**In Java** the program above runs as with `run`. Java refuses these, which `run` and compiled programs carry out:
+
+- `BY REFERENCE ADDRESS OF B` (`ADDRESS OF B`);
+- `CALL ... RETURNING` or `GIVING ADDRESS OF B` (`ADDRESS OF B`) and `EXEC CICS ... SET(ADDRESS OF B)` (`EXEC CICS`);
+- for Micro Focus, a program in which an item of the LINKAGE SECTION which is no parameter, and has none on its storage, gets an address: `records of the LINKAGE SECTION which are not parameters and get an address, which each call of Micro Focus unlinks without STICKY-LINKAGE`.
+
+Not yet in Java, and not told by the translation: a Micro Focus method which sets or reads the address of an item of its own, as `SET ADDRESS OF A` for its parameter A. The Java class which is written does not compile (`cannot find symbol`, `forgetStorage()`). Use `run` or a compiled program.
+
+**Changed message for an item outside the LINKAGE SECTION.** `SET ADDRESS OF B` where B has `REDEFINES` in WORKING-STORAGE or LOCAL-STORAGE is refused with `the address of B cannot be set: it has to be a whole record, one of the LINKAGE SECTION` (GnuCOBOL: `... a BASED one or one of the LINKAGE SECTION`); an earlier Cobaltite said `not supported: setting the address of B, as it has REDEFINES`. A subordinate item, and any item which is not a whole record of the LINKAGE SECTION, gets the same message. For a subordinate item, set the address of its whole record B; for an item outside the LINKAGE SECTION, describe it at level 01 of the LINKAGE SECTION; or write `ADDRESS OF B` as the sending operand.
 
 <a id="the-word-program-after-call"></a>
 ## The word PROGRAM after CALL

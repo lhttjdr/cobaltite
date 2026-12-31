@@ -79,6 +79,7 @@ T1144 = slices 1+2 of studies/T1144.md: condition split (one End::Branch per sim
   - Not for the verdict, wording: "Known limits", computes_only still says "only the RETURNING item"; step 5 and MUF-423 have the items below it too. The rule is clear, the sentence follows with the code.
 - 2026-12-31 20:03 runtime-engineer: code to design round 4 (7be64ee9c0), points 1 to 7 of the designer and 1, 2, 3, 6, 7 of the code review; rows 410 to 425 tested run and compiled (425 graph); one commit 98d4c3d572 on main cfbcded96c (t1144-2; unsquashed history in t1144-2-history).
 - 2026-12-31 20:18 runtime-engineer: the five points after 98d4c3d572 done: guide tells the two EVALUATE refusals before the run; file program of MUF-080 compiled too; MUF-425 program = 10; comments; rows MUF-426 to 430 (run and compiled). Commit dd2ec637d0; unit.log: 40/40, design_cases 5/5, docs 6/6, check clean (one red run of design_cases in it: page edition of MUF-430, corrected, rerun).
+- 2026-12-31 23:04 code-reviewer: b6114650b7 (t1144-sticky, for 308): RETURN on one point: rows MUF-431 and 432 cite HRCDRHCDIR6S (ED 7.0 en), which is not in reference/; "ja" is right and stands uncommitted in the worktree. No fault found in code, tests and guide by reading; nothing was run. With exactly that correction committed the review holds.
 
 ## Time
 - 2026-12-31 12:50 → 12:57 task-investigator (7 min)
@@ -134,3 +135,4 @@ Feasibility check (2026-12-31 13:09): RETURN on study/cut; all technical assumpt
 - 2026-12-31 13:00 pm: study PM decisions: slices 1,2,5,6 now (~6 h) + 287; slices 3 (points) and 4 (coverage 248) deferred (3 needs browser search/ruling; 4 separate task); row 293 waits T1200 items 2,8; T1144 before T1047; estimate 4 -> 10 h.
 - 2026-12-31 13:13 feasibility-checker: study PASSED (slices 1+2). Before design/code edits the PM must narrow the claims of T1146 (running: crates/cobaltite-ir/src, apps/cobaltite-cli/tests, docs/using, docs/zh/using, docs/ja/using, design) and T1268 (code returned: design/cases/, docs/), since together they cover every T1144 claim; or wait for their merges. Task size M with estimate 4.5 h: by estimates.md 4.5 h is L; title/short still say slices 4 and 5 and receivers.
 - 2026-12-31 15:47 pm: blocked: code paused on purpose: carry-over of 303/304 has the machines first (user). Goes on when delivery 306 is pushed, on main, not on next; the changes so far are in its worktree.
+- 2026-12-31 22:48 pm: the gap with STICKY-LINKAGE"2" and two functions in one condition is real; refusal on branch t1144-sticky for delivery 308.
