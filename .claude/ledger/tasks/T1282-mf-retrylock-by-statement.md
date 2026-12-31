@@ -6,6 +6,7 @@ state: running
 priority: high
 size: S
 estimate_h: 3
+batch: 311
 depends: [T1195]
 worktree: koopa-rs-t1272
 claims: []

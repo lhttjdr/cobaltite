@@ -7,6 +7,7 @@ priority: high
 size: S
 estimate_h: 1
 sprint: 306
+batch: 311
 depends: [T1269, T1236]
 claims: []
 progress: 40

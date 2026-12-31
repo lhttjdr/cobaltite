@@ -1090,3 +1090,4 @@ batch	task	first review	cause of each return
 312	T1317	return	code rules-reviewer: the conversion program of the guide loses records without a word when the old file cannot be read to its end; its default dialect gives a wrong file
 311	T1282	return	unit test-reviewer: one program shows the same whether or not the rule holds; code right
 312	T1338	return	design design-reviewer: a warning told as an error; other dialects with the same setting not named for the graph
+311	T1306	return	unit test-reviewer: two rules without a test that turns red without them; the control line of the self-check named the wrong row

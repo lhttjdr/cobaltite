@@ -360,5 +360,5 @@
 | ONI (openesql-null.tsv, new) | 001 to 062 | T1379; T1398 goes on from 070 |
 | CTL | 373 to 401 | T1350 |
 | CTL | 402 to 414 | T1351 |
-| MUF | 658 | T1338 (436 to 445 all taken) |
-| SHS | 241 to 247 | T1338 |
+| MUF | 658 | T1406 (T1338: 436 to 445 all taken) |
+| SHS | 241 to 249 | T1406 |

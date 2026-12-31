@@ -1,0 +1,32 @@
+pool-run: waiting, place 3: 3 machines full, 1 machine held for b310, 2 machines under a full test; before it: t1379, t1272-controls
+pool-run: waiting, place 2: 3 machines full, 1 machine held for b310, 2 machines under a full test; before it: t1272-controls
+pool-run: waiting, place 3: 3 machines full, 1 machine held for b310, 2 machines under a full test; before it: b309des, b309des2
+pool-run: took i-02bb2d3df670dd040: emptiest of 1: load 63 of 96, 4 runs
+pool-run: t1232ctl starts from the build of none
+f0f3e8be6 Java: a CALL after a shorter record in a loop over a table (UKC-157)
+ crates/cobaltite-java/src/recursion.rs |  2 +-
+ crates/cobaltite-java/src/undefined.rs | 10 ++++++++--
+ 2 files changed, 9 insertions(+), 3 deletions(-)
+    Finished `dev` profile [optimized] target(s) in 50.26s
+##MUT=none
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 24 filtered out; finished in 23.52s
+
+##MUT=check
+13 of 45 cases differ:
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 24 filtered out; finished in 15.00s
+error: test failed, to rerun pass `-p cobaltite-cli --test call_cases`
+error: 1 target failed:
+ukc-135 ukc-139 ukc-141 ukc-142-short ukc-143 ukc-152 ukc-154 ukc-157-loop ukc-157-short ukc-158-short ukc-159-short ukc-160 ukc-164-short 
+##MUT=whole
+6 of 45 cases differ:
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 24 filtered out; finished in 16.91s
+error: test failed, to rerun pass `-p cobaltite-cli --test call_cases`
+error: 1 target failed:
+ukc-138 ukc-157-literal ukc-157-loop ukc-157-there ukc-158-there ukc-159-there 
+##MUT=old
+17 of 45 cases differ:
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 24 filtered out; finished in 17.30s
+error: test failed, to rerun pass `-p cobaltite-cli --test call_cases`
+error: 1 target failed:
+ukc-135 ukc-138 ukc-139 ukc-141 ukc-142-short ukc-143 ukc-154 ukc-157-literal ukc-157-loop ukc-157-short ukc-157-there ukc-158-short ukc-158-there ukc-159-short ukc-159-there ukc-160 ukc-164-short 
+##MUT=toend

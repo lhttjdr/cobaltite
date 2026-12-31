@@ -7,7 +7,7 @@ updated: 2027-01-01 08:06
 priority: high
 size: L
 estimate_h: 5
-actual_min: 115
+actual_min: 120
 owner: internal-designer
 worktree: koopa-rs-t1338
 branch: t1338
@@ -40,11 +40,13 @@ Slices 3 and 4 of studies/T1143.md, which no task had. `F (X)` is refused today 
 - Ground: main with T1144 (delivery 308). Run, compiled, check, guide in three languages; Java refuses a source with a function until T1294.
 
 ## Log
+- 2027-01-01 08:06 internal-designer: P15, P16 corrected and the cut to T1406 made. The common answer is T1406 (its claims are those under "More claims" in the Result); this task needs it first.
 - 2027-01-01 07:56 internal-designer: P13, P14 corrected at their source, 7e6d75225d (design/shared-storage.md, "One storage, one answer"). More code, about 2 h: 7 h in all. The sweep found besides: UNSTRING has the gap of INITIALIZE, IBM both; Java ends with COBRT163 where a contained program describes the record of a GLOBAL EXTERNAL file again (SHS-247, on main too, stays defect).
 - 2027-01-01 06:57 internal-designer: design submitted, 5b3fbeeb8c. Links need nothing (rule 3 of T1339), so slices a and b are one design, 5 h of code. Found while trying: an EXTERNAL record which a contained unit describes again has another area number, and can_share says "not the same" (9 or 10 without a word); solved in is_reached, the other callers of can_share in held.rs not looked at. Found on t1339 already, not in this task: data of a class object beside a function which calls a program that enters another method by INVOKE, `OI + CALLER (ZX)`, 16 or 15 by the order (programs/ob_calls*.cbl). CALL ... AS BY CONTENT with DEPENDING ON to a JUSTIFIED parameter as long as the least length runs today and shows the first characters whatever the count is: left as it is (cj_2).
 - 2027-01-01 06:01 internal-designer: read study, points, page and code of T1339 at 897ee3514. Rule 3 of T1339 has no owners any more, so traps 2 and 6 of the study fall away (nothing of kept_links is left). Throwaway tree for trials in ~/.cobaltite/scratch-moved/t1338-design.
 
 ## Time
+- 2027-01-01 08:01 → 2027-01-01 08:06 internal-designer (5 min, with T1406)
 - 2027-01-01 07:01 → 2027-01-01 07:56 internal-designer (55 min)
 - 2027-01-01 05:57 → 2027-01-01 06:57 internal-designer (60 min)
 

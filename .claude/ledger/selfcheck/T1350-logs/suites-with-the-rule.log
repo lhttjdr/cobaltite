@@ -1,0 +1,41 @@
+# tree 23a408fc8c with the trial of the design (trial.py, thrown away), FEAS=0 without and FEAS=ITSFMOPJW with the rule
+-- 0
+test result: ok. 24 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 435.84s
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 18.10s
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 85.02s
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 156.71s
+test results ... ok
+test result: ok. 42 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 55.60s
+test results_of_run has been running for over 60 seconds
+test results_of_run ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 35 filtered out; finished in 279.98s
+-- ITSFMOPJW
+test result: ok. 24 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 512.48s
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 9.32s
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 48.50s
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 106.29s
+test results ... ok
+test result: ok. 42 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 52.46s
+test results_of_run has been running for over 60 seconds
+test results_of_run ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 35 filtered out; finished in 217.01s
+1,4c1
+<    Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+<     Finished `test` profile [optimized] target(s) in 8.15s
+<   Executable tests/three_ways.rs (/home/ubuntu/t/debug/build/cobaltite-cli/a7fb709f3b91c639/out/three_ways-a7fb709f3b91c639)
+<     Finished `test` profile [optimized] target(s) in 0.18s
+---
+>     Finished `test` profile [optimized] target(s) in 0.13s
+8c5
+<     Finished `dev` profile [optimized] target(s) in 0.19s
+---
+>     Finished `dev` profile [optimized] target(s) in 0.17s
+3431c3428
+< run results: 64874 programs, 59338 of them in the list, 3420 changed, 1 vary by the list, in 258 s
+---
+> run results: 64874 programs, 59338 of them in the list, 3420 changed, 1 vary by the list, in 187 s
+3481c3478
+< test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 35 filtered out; finished in 279.98s
+---
+> test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 35 filtered out; finished in 217.01s
+== SUITES END

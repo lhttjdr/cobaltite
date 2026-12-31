@@ -9,6 +9,7 @@ branch: t1390
 priority: high
 size: S
 estimate_h: 5
+batch: 311
 depends: [T1323, T1306]
 claims: [crates/cobaltite-cobol/, crates/cobaltite-semantics/]
 ---

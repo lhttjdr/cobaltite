@@ -7,6 +7,7 @@ wait_reason: "代码已通过；同一分支的 T1228 代码通过后一起做�
 priority: high
 size: S
 estimate_h: 3.5
+batch: 311
 depends: [T1141]
 claims: []
 progress: 45

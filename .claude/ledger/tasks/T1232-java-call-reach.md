@@ -9,6 +9,7 @@ estimate_h: 3
 owner: java-engineer
 worktree: koopa-rs-t1232
 sprint: 306
+batch: 311
 depends: [T0048]
 claims: []
 progress: 90
