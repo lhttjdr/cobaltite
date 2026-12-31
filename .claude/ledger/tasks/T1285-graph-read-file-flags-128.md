@@ -34,3 +34,4 @@ Study handed over: `studies/T1285.md`. Page IDs: HRCLRHCALL3K (ED 7.0 / VC 12.0)
 ## Notes for others
 
 - Claims: T1268 (doing) claims `crates/cobaltite-semantics/src/`, `crates/cobaltite-graph/src/data.rs`, `design/cases/`, `docs/`; T1203 and T1242 (doing) claim `crates/cobaltite-semantics/src/calls.rs` (other functions). T1285 cannot edit those paths until the PM sequences it after them or narrows the claims.
+- 2026-12-31 13:36 pm: study PM decisions: D1 keep X"80"/first-byte literals only (no level-78); D2 include both (buffer reminder removed, file-offset remark added for X"80"); D3 accept new DAT003 warnings and document in docs/using/library-routines.md en/zh/ja; D4 code waits T1268 merge into next and T1203/T1242 done; estimate 1 -> keep 1-1.5 h after check.
