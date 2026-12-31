@@ -2,7 +2,7 @@
 id: T1139
 title: Lint and graph follow storage given away (CALL, PERFORM, INVOKE, ADDRESS OF) exactly
 short: 分析：交出去的存储跟踪到底
-state: review
+state: blocked
 priority: high
 size: M
 estimate_h: 6
@@ -15,7 +15,7 @@ progress: 32
 actual_min: 38
 commits: [6f592a8d1, 06c392011, 706362118]
 started: 2026-12-31 08:09
-updated: 2026-12-31 09:05
+updated: 2026-12-31 13:05
 ---
 
 ## Brief
@@ -57,3 +57,4 @@ Loop 0 study: studies/T1139.md (77 lines), after PM decisions. T1139 = S1 (walk 
 - 2026-12-31 08:48 loop 1 design submitted: exact walk + lint words for S1; 5-6 h M; graph/run unchanged; rows LKP-114-221; gate design submitted.
 - 2026-12-31 09:02 loop 1 design resubmitted after return 1 (10 points fixed); commit 06c392011.
 - 2026-12-31 09:05 loop 1 design resubmitted after return 2; commit 706362118.
+- 2026-12-31 13:05 pm: wake.py: design passed; code waits for T1268 to merge into next (claims overlap on uses.rs/resolve.rs).

@@ -2,7 +2,7 @@
 id: T1125
 title: Root 1: one list of checks for each operation in ir, matched without _ by run, compiled and Java
 short: 根源：Java 的检查靠手写重复
-state: running
+state: blocked
 priority: high
 size: L
 estimate_h: 7
@@ -172,3 +172,4 @@ Guide: en, zh and ja agree. Note: "stops at each statement which uses" is too wi
 - 2026-12-30 14:45 internal-designer: design submitted a third time: 4669ba7e7 (review 2). GnuCOBOL in-turn statements out (T1246; their text is in 977fceced), passes_over false for what moves an operand in another way, defects CHK-127, 132 to 135 told. Matrix 108 cells with the moving operand. Docs tests 11/11.
 - 2026-12-30 14:51 internal-designer: design submitted a fourth time: a90f9427a (P20: the CALLs of the MQI and OpenTP1 ask only while some byte is undefined or not known; CHK-136, 137, log design-round4.log). Docs tests 11/11.
 - PM 2026-12-30 16:42: a receiver which is not there passes over its own place only, the other marks stay (design section 5).
+- 2026-12-31 13:05 pm: wake.py: design passed round 4; code review 2 patch on fc9b49957 not applied since 12-29; resume when pool free.

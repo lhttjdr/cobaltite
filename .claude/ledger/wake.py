@@ -73,7 +73,9 @@ for p, f in tasks:
         if recent and NOW - recent > STALE_MIN * 60:
             mins = int((NOW - recent) / 60)
             out.append(f"STALE          {t} {name} state={st} no activity {mins} min :: {f('short')[:60]}")
-    if {'study', 'design', 'code', 'unit'} <= passed.get(t, set()) and st not in merged_states:
+    if st == 'ready-to-merge':
+        pass
+    elif {'study', 'design', 'code', 'unit'} <= passed.get(t, set()) and st not in merged_states:
         out.append(f"READY-TO-CLOSE {t} {name} state={st} all four loops passed")
     if st in merged_states:
         out.append(f"MOVE-TO-DONE   {t} {name} state={st}")

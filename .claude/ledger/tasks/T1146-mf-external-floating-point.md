@@ -2,7 +2,7 @@
 id: T1146
 title: Micro Focus: external floating-point items (valid, refused today)
 short: MF：外部浮点数据
-state: review
+state: running
 priority: high
 size: S
 estimate_h: 6
@@ -76,6 +76,7 @@ Cause E of studies/T1108.md (DAT-152, 153).
 ## Time
 - 2026-12-31 08:36 → 11:38 runtime-engineer (182 min)
 - 2026-12-31 11:38 → 12:59 runtime-engineer (81 min)
+- 2026-12-31 13:00 → (open) runtime-engineer
 - 2026-12-31 08:05 → 08:22 internal-designer (17 min)
 - 2026-12-31 07:19 → 07:32 task-investigator (13 min)
 - 2026-12-31 07:33 → 07:45 feasibility-checker (12 min)
