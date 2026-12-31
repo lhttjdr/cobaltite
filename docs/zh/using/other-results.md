@@ -1232,19 +1232,19 @@ not supported: OPEN I-O of the file G (stock.dat) with a longest record of 12 ch
        ENVIRONMENT DIVISION.
        INPUT-OUTPUT SECTION.
        FILE-CONTROL.
-           SELECT OLD-FILE ASSIGN TO "stock.dat"
+           SELECT SHORT-FILE ASSIGN TO "stock.dat"
                ORGANIZATION IS RELATIVE ACCESS MODE IS SEQUENTIAL
                RELATIVE KEY IS RECORD-NUMBER FILE STATUS IS OLD-STATE.
-           SELECT NEW-FILE ASSIGN TO "stock.new"
+           SELECT LONG-FILE ASSIGN TO "stock.new"
                ORGANIZATION IS RELATIVE ACCESS MODE IS RANDOM
                RELATIVE KEY IS RECORD-NUMBER FILE STATUS IS NEW-STATE.
        DATA DIVISION.
        FILE SECTION.
-       FD OLD-FILE.
+       FD SHORT-FILE.
        01 OLD-RECORD.
           02 OLD-KEY PIC 9(4).
           02 OLD-TEXT PIC X(4).
-       FD NEW-FILE.
+       FD LONG-FILE.
        01 NEW-RECORD.
           02 NEW-KEY PIC 9(4).
           02 NEW-TEXT PIC X(8).
@@ -1253,12 +1253,12 @@ not supported: OPEN I-O of the file G (stock.dat) with a longest record of 12 ch
        01 OLD-STATE PIC XX.
        01 NEW-STATE PIC XX.
        PROCEDURE DIVISION.
-           OPEN INPUT OLD-FILE.
-           OPEN OUTPUT NEW-FILE.
+           OPEN INPUT SHORT-FILE.
+           OPEN OUTPUT LONG-FILE.
            IF OLD-STATE NOT = "00" OR NEW-STATE NOT = "00"
                DISPLAY "NOT OPENED " OLD-STATE " " NEW-STATE
                STOP RUN.
-           READ OLD-FILE NEXT RECORD.
+           READ SHORT-FILE NEXT RECORD.
            PERFORM UNTIL OLD-STATE NOT = "00"
                MOVE OLD-KEY TO NEW-KEY
                MOVE OLD-TEXT TO NEW-TEXT
@@ -1266,11 +1266,11 @@ not supported: OPEN I-O of the file G (stock.dat) with a longest record of 12 ch
                IF NEW-STATE NOT = "00"
                    DISPLAY "NOT WRITTEN " NEW-KEY " " NEW-STATE
                END-IF
-               READ OLD-FILE NEXT RECORD
+               READ SHORT-FILE NEXT RECORD
            END-PERFORM.
            DISPLAY "END " OLD-STATE.
-           CLOSE OLD-FILE.
-           CLOSE NEW-FILE.
+           CLOSE SHORT-FILE.
+           CLOSE LONG-FILE.
            STOP RUN.
 ```
 
