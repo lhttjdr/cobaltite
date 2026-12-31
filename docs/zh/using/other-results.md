@@ -28,6 +28,11 @@
 | IBM（Enterprise COBOL 6.4 第 470 页）、ISO 1985（ANSI X3.23-1985 VI-128）、Micro Focus（HRLHLHPDFC03）、RM/COBOL（RM/COBOL 12 第 195、423 页）和 Hitachi（ISO/IEC FCD 1989:2001 第 549 页）：[对多个索引名或索引数据项的 `SET`](move-subscripts.md#set)，或 `UP BY`、`DOWN BY`，其中前面的接收项改变了发送项或其下标，例如 `SET JX IX TO TI(JX)` | 后面的接收项得到改变后的下标所指的值 | 全部得到语句执行前的值 | 需要改变后的值时，为每个接收项各写一条 `SET` |
 | IBM：[对多个指针的 `SET`](move-subscripts.md#set)；IBM 和 Micro Focus：对多个对象引用的 `SET`，其中前面的一个位于后面接收项的下标的存储中 | 后面的接收项用改变后的下标确定 | 用语句执行前的下标确定 | 同上 |
 | IBM 和 Micro Focus：[共用存储的两个数据项之间的 `SET`](overlapping-operands.md#set-共用存储时)，例如把指针设到重定义它的指针 | 继续运行 | 运行停止，规则点为 `URR061` | 给其中一个单独的存储，或接受该规则点 |
+| IBM 和 Micro Focus：内含程序[再次描述外围程序的 `EXTERNAL` 记录或文件](#同一存储的两个名称)，而 `INITIALIZE … REPLACING` 或 `UNSTRING` 的第一个接收项用另一个名称充当下一个接收项的下标 | 设置新下标的元素 `T (4)` | 设置语句之前的下标的元素 `T (1)`，与只用一个名称时相同 | 无需处理。如果需要另一个元素，请写成两条语句 |
+| 同样的程序：[用一个名称读取该项、用另一个名称改变它](#同一存储的两个名称)的语句，例如 `MOVE K TO N` | 可以运行 | 运行停止，规则点为 `URR061` | 在两者之间使用单独的项，或接受该规则点 |
+| Micro Focus：[`SAME AREA`](#同一存储的两个名称) 中某个文件的记录曾传给 `CALL`，而该子句中另一个文件的记录与会调用程序的函数并列 | 可以运行，值取决于求值次序 | 运行前拒绝 | 先 `MOVE` 函数的结果 |
+| 使用 `SAME AREA` 的 Micro Focus，以及对索引或相对文件使用 `SAME AREA` 的 IBM：对[读取一个文件的记录并改变另一个文件的记录的语句](#同一存储的两个名称)执行 `check` 和 `lint` | 不作提示，尽管运行在该处停止 | 警告 `check.storage.shared`；退出状态仍为 0 | 在两者之间使用单独的项 |
+| 使用 `SAME AREA` 的 Micro Focus 和 RM/COBOL，以及对索引或相对文件使用 `SAME AREA` 的 IBM：没有语句使用的项，但其字节与[另一个文件的记录](#同一存储的两个名称)中被使用的项相同，对它执行 `lint` | `DAT010`，从未引用 | 不再提示，与 `SAME RECORD AREA` 相同 | 无需处理 |
 | GnuCOBOL：`MOVE P(I) TO N G`，把带下标、符号无效（如 `12A`）的 `USAGE DISPLAY` 数字送入多个数据项 | `P(I)` 中的符号也被改为有效 | `P(I)` 保持不变，与 cobc 3.2 相同；`G` 仍得到有效的数字 | 如果要改正 `P(I)`，先写 `MOVE P(I) TO N`，再写 `MOVE P(I) TO G` |
 | 使用 `URR061=unguaranteed` 的 IBM：向多个数据项的 [`MOVE`](overlapping-operands.md#按步骤的顺序继续运行)，其中一个已经改变了发送项，后面的一个从发送项内部开始 | 后面的接收项得到语句已经放在那里的内容 | 得到语句执行前的发送项 | 无需处理，或先把发送项送入单独的数据项 |
 | GnuCOBOL：[由带小数的数或除法算出的位置](strings-functions.md)，如 `A(W + W:1)` | 对总和截去小数 | 每个操作数和每个商都截去小数，与 cobc 3.2 相同 | 先把位置算到整数项中 |
@@ -2421,6 +2426,127 @@ goback.
 | `EVALUATE 16 WHEN 16 ... WHEN PUREF (Y K2)`，而源代码别处有 `PUREF (X)` | 第一个 `WHEN` | 运行在第一个 `WHEN` 处停止 | 先 `MOVE PUREF (Y K2) TO J`，再 `WHEN J` |
 
 **处理方法：** 按消息所说修改语句。没有使用 `STICKY-LINKAGE"2"` 的程序不受影响。
+
+## 同一存储的两个名称
+
+**内含程序再次描述的 `EXTERNAL` 记录，两个名称都是同一存储（HRLHLHPDF409）；对 Micro Focus，`SAME AREA` 中各文件的记录也是如此（HRLHLHPDF20A）。** 以前的 Cobaltite 在某些语句中把两个名称当作两处存储，`run`、编译后的程序和 Java 都是如此。
+
+这里 `K` 和 `N` 是同一位数字：
+
+```cobol
+IDENTIFICATION DIVISION.
+PROGRAM-ID. MAIN.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 COUNTS EXTERNAL GLOBAL.
+   05 K PIC 9.
+PROCEDURE DIVISION.
+    MOVE 1 TO K.
+    CALL "INNER".
+    STOP RUN.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. INNER.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 COUNTS EXTERNAL.
+   05 N PIC 9.
+01 TAB VALUE "0000".
+   05 T PIC 9 OCCURS 4.
+01 S PIC X(3) VALUE "3,4".
+PROCEDURE DIVISION.
+    UNSTRING S DELIMITED BY "," INTO N T (K).
+    DISPLAY TAB.
+    MOVE "0000" TO TAB.
+    MOVE 1 TO N.
+    INITIALIZE N T (K) REPLACING NUMERIC DATA BY 4.
+    DISPLAY TAB.
+    MOVE K TO N.
+    DISPLAY "END".
+    GOBACK.
+END PROGRAM INNER.
+END PROGRAM MAIN.
+```
+
+- 对 Micro Focus 和 IBM，它显示两次 `4000`，与两处使用同一名称时相同：下标是语句之前的下标。以前的 Cobaltite 显示 `0040` 和 `0004`。
+- 然后运行在 `MOVE` 处停止，规则点为 `URR061`。以前的版本继续运行并显示 `END`：
+
+```text
+MOVE with K and N, which share storage
+```
+
+在 `INNER` 中加上 `01 W PIC 9.`，用下面的语句代替该 `MOVE`，就会显示 `END`：
+
+```cobol
+    MOVE K TO W.
+    MOVE W TO N.
+```
+
+`SAME AREA` 在 Micro Focus 和 RM/COBOL 中对所有文件都是同一存储，在 IBM 中只对 `ORGANIZATION INDEXED` 或 `RELATIVE` 的文件如此。在其他方言中它不改变任何内容。在下面的 Micro Focus 程序中，`TARIFF` 得到了 `ORDER-FEE` 的地址，因而可以改变 `BILL-FEE`：
+
+```cobol
+IDENTIFICATION DIVISION.
+FUNCTION-ID. PRICE.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 AMOUNT PIC 9(4).
+LINKAGE SECTION.
+01 QTY PIC 9(4).
+01 R PIC 9(6).
+PROCEDURE DIVISION USING QTY RETURNING R.
+    CALL "TARIFF" USING AMOUNT.
+    COMPUTE R = QTY * AMOUNT.
+    GOBACK.
+END FUNCTION PRICE.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. MAIN.
+ENVIRONMENT DIVISION.
+CONFIGURATION SECTION.
+REPOSITORY.
+    FUNCTION PRICE.
+INPUT-OUTPUT SECTION.
+FILE-CONTROL.
+    SELECT ORDERS ASSIGN TO "orders.dat".
+    SELECT BILLS ASSIGN TO "bills.dat".
+I-O-CONTROL.
+    SAME AREA FOR ORDERS BILLS.
+DATA DIVISION.
+FILE SECTION.
+FD ORDERS.
+01 ORDER-FEE PIC 9(4).
+FD BILLS.
+01 BILL-FEE PIC 9(4).
+WORKING-STORAGE SECTION.
+01 QTY PIC 9(4) VALUE 3.
+01 Z PIC 9(6).
+PROCEDURE DIVISION.
+    CALL "TARIFF" USING ORDER-FEE.
+    COMPUTE Z = BILL-FEE + PRICE (QTY).
+    DISPLAY Z.
+    STOP RUN.
+END PROGRAM MAIN.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. TARIFF.
+DATA DIVISION.
+LINKAGE SECTION.
+01 AMOUNT PIC 9(4).
+PROCEDURE DIVISION USING AMOUNT.
+    MOVE 100 TO AMOUNT.
+    GOBACK.
+END PROGRAM TARIFF.
+```
+
+现在它被拒绝，而以前的 Cobaltite 显示 `000400`：
+
+```text
+not supported yet: the function PRICE can change the operand BILL-FEE beside it; MOVE its result to an item in a statement before, and use the item
+```
+
+用下面两条语句代替 `COMPUTE`，就会显示 `000400`：
+
+```cobol
+    MOVE PRICE (QTY) TO Z.
+    COMPUTE Z = BILL-FEE + Z.
+```
 
 ## Java 中 FROM 为表达式的 AFTER
 

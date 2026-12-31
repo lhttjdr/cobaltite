@@ -241,7 +241,7 @@ impl Machine<'_> {
             let d = &self.programs[id].data[i];
             match d.area {
                 // Also one of a program around this one.
-                Area::External(n) => Ok(self.loaded[id].as_ref().expect("it and those around it were called").externals[n]),
+                Area::External(n) => Ok(self.loaded[id].as_ref().expect("it and those around it were called").externals[n.own]),
                 a => self.area_at(seen_from(a, inside), d.address).map(|a| a.0).map_err(to_wrong),
             }
         };

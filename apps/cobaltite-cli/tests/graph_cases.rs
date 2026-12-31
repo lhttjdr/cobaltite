@@ -1056,7 +1056,7 @@ fn overlapping_records_hrlhlhpdfb02_hrlhlhpdf20a() {
     let _ = std::fs::remove_dir_all(&root);
     std::fs::create_dir_all(root.join("src")).unwrap();
     std::fs::write(root.join("cobaltite.toml"), "[project]\nname = \"p\"\nsources = [\"src\"]\n\n[source]\nformat = \"free\"\ndialect = \"mf\"\n").unwrap();
-    // F1 and F2 share the record area, F3 and F4 only the area.
+    // F1 and F2 share the record area, F3 and F4 the area, which is all their storage.
     let main = "IDENTIFICATION DIVISION.\nPROGRAM-ID. MA.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n\
         SELECT F1 ASSIGN \"F1\". SELECT F2 ASSIGN \"F2\". SELECT F3 ASSIGN \"F3\". SELECT F4 ASSIGN \"F4\".\n\
         I-O-CONTROL. SAME RECORD AREA FOR F2 F1 SAME AREA FOR F3 F4.\nDATA DIVISION.\nFILE SECTION.\n\
@@ -1067,7 +1067,96 @@ fn overlapping_records_hrlhlhpdfb02_hrlhlhpdf20a() {
     let last = |v: &serde_json::Value| v.as_str().unwrap().rsplit('/').next().unwrap().to_string();
     let found: BTreeSet<String> =
         graph.iter().filter(|v| v["label"] == "OVERLAPS").map(|v| format!("{}>{}", last(&v["start"]["id"]), last(&v["end"]["id"]))).collect();
-    assert_eq!(found, ["R1B>R1", "R2>R1", "R3B>R3"].map(String::from).into());
+    assert_eq!(found, ["R1B>R1", "R2>R1", "R3B>R3", "R4>R3"].map(String::from).into());
+}
+
+/// SHS-033 to 035 and 248 to 250: whether SAME AREA makes one storage of the records of two files is a rule of the dialect, and the graph, `check`,
+/// `lint` and the run have the same answer. Micro Focus and RM/COBOL always (HRLHLHPDF20A; RM/COBOL 12 Language Reference, p. 90), IBM for files with
+/// keys (Enterprise COBOL 6.4 Language Reference, PDF p. 184), GnuCOBOL (cobc 3.2, `crates/cobaltite-interp/tests/gnucobol.rs`) and ISO 1985 never.
+#[test]
+fn same_area_by_dialect_in_graph_check_and_run_hrlhlhpdf20a() {
+    let root: PathBuf = std::env::temp_dir().join(format!("cobaltite-graph-same-area-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&root);
+    let mut wrong = Vec::new();
+    for (dialect, joined) in [("MF", [true, true, true]), ("RM", [true, true, true]), ("IBM", [false, true, false]), ("GC", [false; 3]), ("ISO:1985", [false; 3])] {
+        for (kind, is_joined) in ["sequential", "indexed", "mixed"].into_iter().zip(joined) {
+            let what = format!("{dialect}, {kind}");
+            let folder = root.join(what.replace([',', ' ', ':'], "-"));
+            std::fs::create_dir_all(folder.join("src")).unwrap();
+            std::fs::write(folder.join("cobaltite.toml"), format!("[project]\nname = \"p\"\nsources = [\"src\"]\n\n[source]\nformat = \"free\"\ndialect = \"{}\"\n", dialect.to_lowercase())).unwrap();
+            let keyed = |key: &str, has: bool| if has { format!(" ORGANIZATION INDEXED ACCESS DYNAMIC RECORD KEY {key}") } else { String::new() };
+            let source = |statement: &str| {
+                format!(
+                    "IDENTIFICATION DIVISION.\nPROGRAM-ID. MA.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\nSELECT FF ASSIGN TO \"ff\"{}.\nSELECT FG ASSIGN TO \"fg\"{}.\n\
+                     I-O-CONTROL.\nSAME AREA FOR FF FG.\nDATA DIVISION.\nFILE SECTION.\nFD FF.\n01 RA.\n05 KA PIC 9.\n05 XA PIC X.\nFD FG.\n01 RC.\n05 KC PIC 9.\n05 XC PIC X.\n\
+                     PROCEDURE DIVISION.\nMOVE 3 TO KA.\nMOVE 4 TO KC.\nDISPLAY KA.\n{statement}.\nMOVE \"1\" TO XC.\nSTOP RUN.\n",
+                    keyed("KA", kind != "sequential"),
+                    keyed("KC", kind == "indexed")
+                )
+            };
+            let file = folder.join("src/ma.cbl");
+            for statement in ["COMPUTE KC = KA + 1", "MOVE KA TO KC"] {
+                std::fs::write(&file, source(statement)).unwrap();
+                for command in ["check", "lint"] {
+                    let o = Command::new(env!("CARGO_BIN_EXE_cobaltite")).args([command, "--json", "--format", "free", "--dialect", dialect]).arg(&file).output().unwrap();
+                    let told: serde_json::Value = serde_json::from_slice(&o.stdout).unwrap();
+                    let shared: Vec<_> = told["diagnostics"].as_array().unwrap().iter().filter(|d| d["id"] == "check.storage.shared").map(|d| format!("{} {} {}", d["severity"], d["kind"], d["text"])).collect();
+                    // Only Micro Focus and IBM have the rule which is asked.
+                    let words = format!("{} with KA and KC, which share storage", statement.split(' ').next().unwrap());
+                    let is_told = shared.len() == 1 && shared[0].starts_with("\"warning\" \"uncertain\"") && shared[0].contains(&words);
+                    if is_told != (is_joined && dialect != "RM") || !is_told && !shared.is_empty() || o.status.code() != Some(0) {
+                        wrong.push(format!("{command} of {what}, {statement}: {:?} {shared:?} {}", o.status.code(), String::from_utf8_lossy(&o.stderr)));
+                    }
+                    // SHS-250: no statement names XA, but where XC is the same byte, that is used.
+                    let unused = told["diagnostics"].as_array().unwrap().iter().any(|d| d["text"] == "data item XA is never referenced");
+                    if unused != (command == "lint" && !is_joined) {
+                        wrong.push(format!("{command} of {what}: DAT010 for XA {unused}"));
+                    }
+                }
+                // The run of RM/COBOL has no rules for files yet.
+                if dialect != "RM" {
+                    let o = Command::new(env!("CARGO_BIN_EXE_cobaltite")).args(["run", "--format", "free", "--dialect", dialect]).arg(&file).current_dir(&folder).output().unwrap();
+                    let is_stopped = String::from_utf8_lossy(&o.stderr).contains("which share storage");
+                    let shows = if is_joined { "4\n" } else { "3\n" };
+                    if is_stopped != (is_joined && matches!(dialect, "MF" | "IBM")) || o.status.success() == is_stopped || String::from_utf8_lossy(&o.stdout) != shows {
+                        wrong.push(format!("run of {what}, {statement}: {:?} {} {}", o.status.code(), String::from_utf8_lossy(&o.stdout), String::from_utf8_lossy(&o.stderr)));
+                    }
+                }
+            }
+            let graph = graph_of(&folder, "same-area");
+            let last = |v: &serde_json::Value| v.as_str().unwrap().rsplit('/').next().unwrap().to_string();
+            let overlaps: Vec<String> = graph.iter().filter(|v| v["label"] == "OVERLAPS").map(|v| format!("{}>{}", last(&v["start"]["id"]), last(&v["end"]["id"]))).collect();
+            let reached = found(&graph).values().find_map(|f| f.reach.get("3:KA").cloned()).unwrap_or_default();
+            let (edges, by) = if is_joined { (vec!["RC>RA"], "2") } else { (Vec::new(), "1") };
+            if overlaps != edges || reached != BTreeSet::from([by.to_string()]) {
+                wrong.push(format!("graph of {what}: {overlaps:?}, DISPLAY KA reached by {reached:?}"));
+            }
+        }
+    }
+    let _ = std::fs::remove_dir_all(&root);
+    assert!(wrong.is_empty(), "{} wrong:\n{}", wrong.len(), wrong.join("\n"));
+}
+
+/// SHS-246: an EXTERNAL record which a contained program describes again is one storage in the graph (HRLHLHPDF409). `check` compares the items of one
+/// program and tells nothing.
+#[test]
+fn external_record_described_again_in_graph_and_check_hrlhlhpdf409() {
+    let root: PathBuf = std::env::temp_dir().join(format!("cobaltite-graph-external-again-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&root);
+    std::fs::create_dir_all(root.join("src")).unwrap();
+    std::fs::write(root.join("cobaltite.toml"), "[project]\nname = \"p\"\nsources = [\"src\"]\n\n[source]\nformat = \"free\"\ndialect = \"mf\"\n").unwrap();
+    let file = root.join("src/ma.cbl");
+    let source = "IDENTIFICATION DIVISION.\nPROGRAM-ID. MA.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 COUNTS EXTERNAL GLOBAL.\n05 K PIC 9.\nPROCEDURE DIVISION.\nCALL \"INNER\".\nSTOP RUN.\n\
+        IDENTIFICATION DIVISION.\nPROGRAM-ID. INNER.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 COUNTS EXTERNAL.\n05 N PIC 9.\nPROCEDURE DIVISION.\n\
+        MOVE 3 TO K.\nMOVE 4 TO N.\nDISPLAY K.\nMOVE K TO N.\nGOBACK.\nEND PROGRAM INNER.\nEND PROGRAM MA.\n";
+    std::fs::write(&file, source).unwrap();
+    let o = Command::new(env!("CARGO_BIN_EXE_cobaltite")).args(["check", "--json", "--for", "run", "--format", "free", "--dialect", "MF"]).arg(&file).output().unwrap();
+    let told = String::from_utf8_lossy(&o.stdout).to_string();
+    let graph = graph_of(&root, "external-again");
+    let _ = std::fs::remove_dir_all(&root);
+    assert!(o.status.success() && !told.contains("check.storage.shared"), "{told}");
+    let reached: Vec<_> = found(&graph).values().flat_map(|f| f.reach.clone()).filter(|(read, _)| read.ends_with("3:K")).collect();
+    assert!(matches!(&reached[..], [(_, by)] if by.len() == 1 && by.first().unwrap().ends_with('2')), "{reached:?}");
 }
 
 /// The organization of a file is told as its clause has it, BINARY SEQUENTIAL too (HRLHLHDRMF01U904, HRLHLHPDF206IMG).

@@ -451,7 +451,7 @@ ID の中のプログラムの名前は、その PROGRAM-ID、CLASS-ID などを
 
     書き込みが届く読み取りは `out('DEFINES_INTO').out('REACHES')`。各集合の `item` は読み取りから `in('REACHES').item`。
 - `OVERLAPS` は、記憶域が重なるがどちらも他方を含まない 2 つの項目をつなぐ：ある項目とそれが REDEFINES する項目、66 レベルの項目とそれが RENAMES する一番外側の各項目。それらの部分も重なる。
-  - 1 つのファイルの 01 レコードは記憶域を共有する（HRLHLHPDFB02）。SAME RECORD AREA のファイルのレコードも同じである（HRLHLHPDF20A）。それぞれが、その最初のレコードへの辺を持つ。RECORD のない SAME AREA からは辺ができない。
+  - 1 つのファイルの 01 レコードは記憶域を共有する（HRLHLHPDFB02）。SAME RECORD AREA のファイルのレコードも同じである（HRLHLHPDF20A）。それぞれが、その最初のレコードへの辺を持つ。RECORD のない SAME AREA は、Micro Focus と RM/COBOL では同じで、IBM では ORGANIZATION INDEXED または RELATIVE のファイルの間だけ同じである。ほかの方言では辺ができない。
 - 66 レベルの項目の ID は、COBOL の修飾と同じくレコード名を含む `data:P/REC.ALIAS` である。プログラムが定義し（DEFINES）、レコードの部分ではない。
 - 項目のレコード内の位置。`cobaltite layout` が示すものと同じで、同じ解析から取る：
   - `offset`：属する 01 または 77 レベルの項目の先頭からのバイト数。表の中の項目は最初の出現の位置

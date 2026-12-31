@@ -1445,7 +1445,8 @@ impl Lowerer<'_> {
 
     /// Where a name of the EIB is, if it is one.
     pub fn eib(&self, name: &str) -> Option<Place> {
-        let area = Area::External(self.externals.iter().position(|e| e.name == EIB)?);
+        let own = self.externals.iter().position(|e| e.name == EIB)?;
+        let area = Area::External(crate::ExternalId { own, first: own });
         let place = |address, size, kind| {
             let kind = Rc::new(kind);
             Place { name: name.into(), area, address, size, kind, subscripts: Vec::new(), cut: None, slides: None, part: None, item: None }

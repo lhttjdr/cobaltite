@@ -241,6 +241,32 @@ fn shared_storage_cases() {
     all_ways("shared_storage_cases.txt", 400);
 }
 
+/// docs/using/other-results.md, "Two names of one storage", the same in the three languages (HRLHLHPDF409, HRLHLHPDF20A): its first program, also with the
+/// remedy, is that of the cases `shs-243-mf-guide`, `shs-243-ibm-guide` and those with `-remedy`. The second one is in `user_function_cases.rs`.
+#[test]
+fn two_names_of_one_storage_as_the_guide_tells_hrlhlhpdf409() {
+    let pages = [
+        (include_str!("../../../docs/using/other-results.md"), "\n## Two names of one storage\n"),
+        (include_str!("../../../docs/zh/using/other-results.md"), "\n## 同一存储的两个名称\n"),
+        (include_str!("../../../docs/ja/using/other-results.md"), "\n## 1 つの記憶域の 2 つの名前\n"),
+    ];
+    let blocks = pages.map(|(page, title)| {
+        let page = page.replace("\r\n", "\n");
+        let section = page.split_once(title).unwrap().1.split("\n## ").next().unwrap().to_string();
+        section.split("```").skip(1).step_by(2).map(|b| b.split_once('\n').unwrap().1.to_string()).collect::<Vec<_>>()
+    });
+    assert!(blocks.iter().all(|b| *b == blocks[0]) && blocks[0].len() == 6, "{} blocks", blocks[0].len());
+    let (counts, stop, between) = (&blocks[0][0], blocks[0][1].trim(), &blocks[0][2]);
+    let all = cases("shared_storage_cases.txt");
+    let remedy = counts.replacen("    MOVE K TO N.\n", between, 1).replacen("01 S PIC X(3)", "01 W PIC 9.\n01 S PIC X(3)", 1);
+    for dialect in ["mf", "ibm"] {
+        let of = |id: String| all.iter().find(|c| c.title.starts_with(&format!("{id} "))).unwrap();
+        let (guide, right) = (of(format!("shs-243-{dialect}-guide")), of(format!("shs-243-{dialect}-remedy")));
+        assert_eq!((guide.source.trim(), guide.told.as_deref()), (counts.trim(), Some(stop)));
+        assert_eq!(right.source.trim(), remedy.trim());
+    }
+}
+
 /// [IBM, MF] More programs on the address of an item which a parameter redefines (Enterprise COBOL 6.4 Language Reference, pp. 261,
 /// 264; HRLHLHPDF40K, HRLHLHPDFC03): groups, tables, the other dialect, one argument or two. Each belongs to a row which names this test.
 #[test]

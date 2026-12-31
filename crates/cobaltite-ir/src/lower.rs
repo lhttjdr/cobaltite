@@ -1839,8 +1839,9 @@ impl<'a> Lowerer<'a> {
                     return;
                 }
                 let repr = if self.rules.cuts_binaries { Repr::Binary } else { Repr::WholeBinary };
-                let (size, parts) = crate::sql::hirdb_area(self.externals.len(), repr);
-                self.externals.push(External { name: "SQLCA".into(), external_name: "SQLCA".into(), size, of_file: false, first: 0, nulls: Vec::new() });
+                self.externals.push(External { name: "SQLCA".into(), external_name: "SQLCA".into(), size: 0, of_file: false, first: 0, nulls: Vec::new() });
+                let (size, parts) = crate::sql::hirdb_area(self.last_external(), repr);
+                self.externals.last_mut().expect("it was added").size = size;
                 self.sqlca = parts;
             }
         }
@@ -1973,7 +1974,7 @@ impl<'a> Lowerer<'a> {
                         }
                     };
                     self.externals.push(External { external_name: name.clone(), name, size, of_file: true, first: self.first_of_external(), nulls });
-                    (Area::External(self.externals.len() - 1), 0)
+                    (Area::External(self.last_external()), 0)
                 }
                 _ if item.external => match self.external(i) {
                     Ok(n) => (Area::External(n), 0),
@@ -2105,7 +2106,7 @@ impl<'a> Lowerer<'a> {
             if p.settings.external_indexes && in_external {
                 let name = format!("INDEX-NAME {}", p.indexes[i].name.to_uppercase());
                 self.externals.push(External { external_name: name.clone(), name, size: self.index_size(), of_file: false, first: self.first_of_external(), nulls: Vec::new() });
-                self.indexes.push((Area::External(self.externals.len() - 1), 0));
+                self.indexes.push((Area::External(self.last_external()), 0));
                 continue;
             }
             let address = self.counter(&p.indexes[i].name, self.index().digits).address;
@@ -2135,7 +2136,7 @@ impl<'a> Lowerer<'a> {
     }
 
     /// Adds an EXTERNAL record to [`Program::externals`].
-    fn external(&mut self, id: ItemId) -> Result<usize> {
+    fn external(&mut self, id: ItemId) -> Result<ExternalId> {
         let item = &self.program.items[id];
         let Some(name) = item.name.clone().filter(|_| item.section == Section::WorkingStorage) else {
             return error(&item.node, "not supported: EXTERNAL here");
@@ -2171,7 +2172,12 @@ impl<'a> Lowerer<'a> {
         let is_of_it = |&i: &ItemId| items[i].parent.is_none() && std::iter::successors(Some(i), |&i| items[i].redefines).last() == Some(id);
         let nulls = self.nulls_of(&(0..items.len()).filter(is_of_it).collect::<Vec<_>>())?;
         self.externals.push(External { name, external_name, size, of_file: false, first: self.first_of_external(), nulls });
-        Ok(self.externals.len() - 1)
+        Ok(self.last_external())
+    }
+
+    /// Which record the one is that was described last.
+    pub(crate) fn last_external(&self) -> ExternalId {
+        crate::externals::last(&self.rules, &self.externals)
     }
 
     /// How many bytes an EXTERNAL record has. [MF] A record which redefines it can be longer, and is storage of it then: the other programs
@@ -3815,7 +3821,7 @@ impl<'a> Lowerer<'a> {
                 Some(if is_free && !settings.cuts_subscripts {
                     let end = match area {
                         Area::Own | Area::Outer(_) => self.extents.get(&start).copied(),
-                        Area::External(n) => Some(self.externals[n].size),
+                        Area::External(n) => Some(self.externals[n.own].size),
                         // The storage which is passed or addressed can go on, and its end is checked.
                         _ => Some(i64::MAX as usize),
                     };
@@ -3915,7 +3921,7 @@ impl<'a> Lowerer<'a> {
     pub fn end_of(&self, place: &Place) -> Option<usize> {
         match place.area {
             Area::Own | Area::Outer(_) => {}
-            Area::External(n) => return Some(self.externals[n].size),
+            Area::External(n) => return Some(self.externals[n.own].size),
             Area::Parameter(_) | Area::OuterParameter(..) | Area::Based(_) | Area::OuterBased(..) | Area::Address(_) => return None,
         }
         let owner = self.owner(place);

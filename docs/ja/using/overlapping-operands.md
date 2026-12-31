@@ -10,7 +10,7 @@
 
 ## 止まるプログラム
 
-文が 1 つの作用対象を読んで別の作用対象を変え、その 2 つに共通のバイトがあるとき、プログラムは止まります。`REDEFINES`、集団とその中の項目、部分参照や添字、またはアドレスによるものです。`CALL` や `INVOKE` に同じ項目を 2 度渡すと、呼ばれるプログラムやメソッドの 2 つの名前は同じ記憶域になります。`USING` に 2 度書く場合と、`USING` と `RETURNING` の両方に書く場合です。Micro Focus は `INVOKE … USING X RETURNING X` と書かないよう注意しています（Server Express 4.0 SP2 の `opusob`）。Micro Focus と IBM は、結果は定義されないとしています。IBM のみ、`INSPECT TALLYING` では被検査項目が `BEFORE` または `AFTER` の後ろのテキスト（identifier-4）とバイトを共有するときも止まります。どちらも変えないにもかかわらずです（Enterprise COBOL 6.4 Language Reference の 387 ページ）。Micro Focus には `TALLYING` についてこの規則がありません。対象の文は次のとおりです。
+文が 1 つの作用対象を読んで別の作用対象を変え、その 2 つに共通のバイトがあるとき、プログラムは止まります。`REDEFINES`、内側のプログラムが[もう一度記述した](other-results.md#1-つの記憶域の-2-つの名前) `EXTERNAL` レコード、`SAME RECORD AREA` や `SAME AREA`、集団とその中の項目、部分参照や添字、またはアドレスによるものです。`CALL` や `INVOKE` に同じ項目を 2 度渡すと、呼ばれるプログラムやメソッドの 2 つの名前は同じ記憶域になります。`USING` に 2 度書く場合と、`USING` と `RETURNING` の両方に書く場合です。Micro Focus は `INVOKE … USING X RETURNING X` と書かないよう注意しています（Server Express 4.0 SP2 の `opusob`）。Micro Focus と IBM は、結果は定義されないとしています。IBM のみ、`INSPECT TALLYING` では被検査項目が `BEFORE` または `AFTER` の後ろのテキスト（identifier-4）とバイトを共有するときも止まります。どちらも変えないにもかかわらずです（Enterprise COBOL 6.4 Language Reference の 387 ページ）。Micro Focus には `TALLYING` についてこの規則がありません。対象の文は次のとおりです。
 
 - `MOVE`、`STRING`、`UNSTRING`、`INSPECT`、`INITIALIZE`
 - `ADD`、`SUBTRACT`、`MULTIPLY`、`DIVIDE`、`COMPUTE`

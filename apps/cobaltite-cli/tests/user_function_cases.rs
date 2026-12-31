@@ -696,6 +696,20 @@ fn a_function_calls_a_program() {
     all_hold("calls", all);
 }
 
+/// docs/using/other-results.md, "Two names of one storage": the record of another file with SAME AREA beside a function (HRLHLHPDF20A), and its remedy,
+/// MUF-658. The other program there is in `call_cases.rs`.
+#[test]
+fn same_area_beside_a_function_as_the_guide_tells_hrlhlhpdf20a() {
+    let page = include_str!("../../../docs/using/other-results.md").replace("\r\n", "\n");
+    let section = page.split_once("\n## Two names of one storage\n").unwrap().1.split("\n## ").next().unwrap().to_string();
+    let blocks: Vec<&str> = section.split("```").skip(1).step_by(2).map(|b| b.split_once('\n').unwrap().1).collect();
+    let [_, _, _, fees, refused, before] = blocks[..] else { panic!("{} blocks", blocks.len()) };
+    const REFUSED: &str = "not supported yet: the function PRICE can change the operand BILL-FEE beside it; MOVE its result to an item in a statement before, and use the item";
+    assert_eq!(refused.trim(), REFUSED);
+    let all = vec![case("MUF-658", fees.to_string(), Refused(REFUSED)), case("MUF-658", with(fees, &[("    COMPUTE Z = BILL-FEE + PRICE (QTY).\n", before)]), Runs("000400"))];
+    all_hold("same-area-beside", all);
+}
+
 /// What a program which the function calls can change of the unit with the reference, and what it cannot: HRLHLHEXAM04, HRCDRHCDIR6S, HRLHLHPDFC03,
 /// HRLHLHPDF306, wcf1742953030910.
 #[test]
@@ -724,6 +738,16 @@ fn what_a_called_program_can_change() {
         &beside(WIDE, "    COMPUTE Z = REC + F (X).\n    DISPLAY Z.\n"),
         &[("REPOSITORY.\n    FUNCTION F.\nDATA DIVISION.\n", "REPOSITORY.\n    FUNCTION F.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n    SELECT FL ASSIGN TO \"f.dat\".\nDATA DIVISION.\nFILE SECTION.\nFD FL EXTERNAL.\n01 REC PIC 9(4).\n")],
     );
+    // A program which keeps the address of FR, and adds 1 there when the function calls it; FX is another record.
+    let keeps = "IDENTIFICATION DIVISION.\nPROGRAM-ID. S.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 PT POINTER VALUE NULL.\nLINKAGE SECTION.\n01 Q PIC 9(4).\n01 V PIC 9(4).\n\
+        PROCEDURE DIVISION USING Q.\n    IF PT = NULL SET PT TO ADDRESS OF Q\n    ELSE SET ADDRESS OF V TO PT ADD 1 TO V END-IF.\n    GOBACK.\nEND PROGRAM S.\n";
+    let areas = |clause: &str, second: &str, statements: &str| {
+        let clause = if clause.is_empty() { String::new() } else { format!("I-O-CONTROL.\n    {clause} FOR FL GL.\n") };
+        let source = calling("    CALL \"S\" USING W.\n    MOVE P TO R.\n", WIDE, &format!("    MOVE 9 TO FR.\n    MOVE 2 TO FX.\n    CALL \"S\" USING FR.\n{statements}    DISPLAY Z.\n"), keeps);
+        let files = format!("    SELECT FL ASSIGN TO \"f.dat\".\n    SELECT GL ASSIGN TO \"g.dat\".\n{clause}DATA DIVISION.\nFILE SECTION.\nFD FL.\n01 FR PIC 9(4).\n{second}");
+        with(&source, &[("REPOSITORY.\n    FUNCTION F.\nDATA DIVISION.\n", &format!("REPOSITORY.\n    FUNCTION F.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n{files}"))])
+    };
+    let (of_another, of_the_same) = ("FD GL.\n01 FX PIC 9(4).\n", "01 FX PIC 9(4).\nFD GL.\n01 GR PIC 9(4).\n");
     let nested = |data: &str, first: &str, second_data: &str, second: &str| {
         with(
             &calling(CALLS, &format!("{WIDE}{data}"), "    CALL \"M1\".\n    CALL \"M2\".\n", ""),
@@ -738,6 +762,13 @@ fn what_a_called_program_can_change() {
         case("MUF-340", beside(external, "    IF E = F (X) DISPLAY \"Y\".\n"), Refused("the function F can change the operand E beside it")),
         extindex("MUF-340", beside(table, "    SET IX TO 2.\n    IF IX = F (1) DISPLAY \"Y\".\n"), Refused("the function F can change the operand IX beside it")),
         case("MUF-340", file, Refused("the function F can change the operand REC beside it")),
+        case("MUF-658", areas("SAME AREA", of_another, "    COMPUTE Z = FX + F (X).\n"), Refused("not supported yet: the function F can change the operand FX beside it; MOVE its result to an item in a statement before, and use the item")),
+        case("MUF-658", areas("SAME RECORD AREA", of_another, "    COMPUTE Z = FX + F (X).\n"), Refused("the function F can change the operand FX beside it")),
+        case("MUF-658", areas("", of_the_same, "    COMPUTE Z = FX + F (X).\n"), Refused("the function F can change the operand FX beside it")),
+        case("MUF-658", areas("", of_another, "    COMPUTE Z = FX + F (X).\n"), Runs("000007")),
+        case("MUF-658", areas("SAME AREA", of_another, "    MOVE F (X) TO Z.\n    COMPUTE Z = FX + Z.\n"), Runs("000008")),
+        case("MUF-658", areas("SAME RECORD AREA", of_another, "    MOVE F (X) TO Z.\n    COMPUTE Z = FX + Z.\n"), Runs("000008")),
+        case("MUF-658", areas("", of_the_same, "    MOVE F (X) TO Z.\n    COMPUTE Z = FX + Z.\n"), Runs("000008")),
         case("MUF-341", through_g(CALLS, "    COMPUTE R = G (P + 0).\n", external, &format!("    COMPUTE Z = E + F (X).\n{shows}"), &adds()), Refused("the function F can change the operand E beside it")),
         case("MUF-341", beside(own_table, "    MOVE F (X) TO T (E).\n"), Refused("the function F can change E, which tells where the receiver T (E) is")),
         case("MUF-341", text(beside(own_table, "    MOVE F (X) TO A (E:1).\n")), Refused("the function F can change E, which tells where the receiver A (E:1) is")),

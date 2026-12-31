@@ -163,10 +163,11 @@ impl Lowerer<'_> {
     /// EXHIBIT CHANGED: what each identifier had when the statement was executed last is in a record of the run unit, which has a
     /// name of its own, so that a CANCEL does not forget that the statement was executed.
     fn exhibit_changed(&mut self, mut all: Vec<Exhibited>, operands: &[Rc<Tree>], is_named: bool, file: Option<(FileId, usize)>, s: &Rc<Tree>) -> Result<()> {
-        let external = self.externals.len();
+        let own = self.externals.len();
         let programs: Vec<&str> = self.outwards().map(|l| l.program.name.as_str()).collect();
-        let name = format!("EXHIBIT CHANGED {external} OF {}", programs.join(" OF "));
-        let of_run = |name: &str, address: usize, size: usize| Place { area: Area::External(external), size, kind: Rc::new(Kind::Text), ..crate::lower::hidden(name, address, 4) };
+        let name = format!("EXHIBIT CHANGED {own} OF {}", programs.join(" OF "));
+        // Its name is that of no other.
+        let of_run = |name: &str, address: usize, size: usize| Place { area: Area::External(crate::ExternalId { own, first: own }), size, kind: Rc::new(Kind::Text), ..crate::lower::hidden(name, address, 4) };
         let mut size = 1;
         let mut wrong = None;
         for (x, node) in all.iter_mut().zip(operands) {

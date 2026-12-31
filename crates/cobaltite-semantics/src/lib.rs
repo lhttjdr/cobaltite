@@ -704,8 +704,19 @@ pub struct File {
     pub global: bool,
     /// Its level 01 items, which share their storage.
     pub records: Vec<ItemId>,
-    /// The first record in that storage: its own, or that of an earlier file with SAME RECORD AREA.
+    /// The first record in that storage: its own, or that of an earlier file with SAME RECORD AREA, or with SAME AREA where that does the
+    /// same.
     pub first_record: Option<ItemId>,
+    /// The first file which has its records in that storage.
+    pub area: usize,
+}
+
+impl File {
+    /// Whether ORGANIZATION is INDEXED or RELATIVE.
+    pub fn is_keyed(&self) -> bool {
+        let clause = self.select.as_ref().and_then(|s| s.child_named("organizationClause"));
+        clause.is_some_and(|c| ["INDEXED", "RELATIVE"].iter().any(|w| text_of(&c).to_uppercase().ends_with(w)))
+    }
 }
 
 /// A section or a paragraph.

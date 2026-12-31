@@ -308,7 +308,7 @@ pub fn returned_size(to: &Place) -> usize {
 pub fn end_of_returned(caller: &Program, to: &Place) -> Option<usize> {
     match to.area {
         Area::Own | Area::Outer(_) => caller.records.iter().find(|r| r.contains(&to.address)).map(|r| r.end),
-        Area::External(n) => Some(caller.externals[n].size),
+        Area::External(n) => Some(caller.externals[n.own].size),
         _ => None,
     }
 }

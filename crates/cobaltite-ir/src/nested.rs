@@ -57,7 +57,7 @@ impl<'a> Lowerer<'a> {
             Area::Own | Area::Parameter(_) | Area::Based(_) | Area::Address(_) => 0,
             Area::Outer(up) | Area::OuterParameter(up, _) | Area::OuterBased(up, _) => up,
             // Each has those of the programs around it first.
-            Area::External(n) => self.outwards().skip(1).take_while(|l| n < l.externals.len()).count(),
+            Area::External(n) => self.outwards().skip(1).take_while(|l| n.own < l.externals.len()).count(),
         };
         self.outwards().nth(up).expect("there are as many")
     }

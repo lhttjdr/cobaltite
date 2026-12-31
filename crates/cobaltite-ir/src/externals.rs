@@ -4,17 +4,24 @@
 
 use cobaltite_runtime::files::{Organization, PlainRecord};
 
-use crate::{Area, External, File, Operand, Place, Position, Program};
+use crate::{Area, External, ExternalId, File, Operand, Place, Position, Program, Rules};
 
-/// Whether `x` is the same EXTERNAL record as `e` of `program`, by the rules of that program. The record of an EXTERNAL file is another
+/// Whether `x` is the same EXTERNAL record as `e`, by the rules of the program which has `e`. The record of an EXTERNAL file is another
 /// one than a record with its name.
-pub fn is_same_record(program: &Program, e: &External, x: &External) -> bool {
+pub fn is_same_record(rules: &Rules, e: &External, x: &External) -> bool {
     x.of_file == e.of_file
         && match e.of_file {
-            true if program.rules.external_files_have_case => x.name == e.name,
-            false if program.rules.external_records_have_case => x.external_name == e.external_name,
+            true if rules.external_files_have_case => x.name == e.name,
+            false if rules.external_records_have_case => x.external_name == e.external_name,
             _ => x.name.eq_ignore_ascii_case(&e.name),
         }
+}
+
+/// The last of `externals`, those of one program behind those of the programs around it.
+pub fn last(rules: &Rules, externals: &[External]) -> ExternalId {
+    let own = externals.len() - 1;
+    let first = externals.iter().position(|x| is_same_record(rules, &externals[own], x)).expect("it is the same as itself");
+    ExternalId { own, first }
 }
 
 /// The name by which Java finds the EXTERNAL record `e` of `program`: one for all of `programs`, those of the run, which have the same.
@@ -27,7 +34,7 @@ pub fn key<'a>(programs: impl IntoIterator<Item = &'a Program>, program: &Progra
         false if program.rules.external_records_have_case => e.external_name.clone(),
         false => {
             let counting = programs.into_iter().filter(|p| p.rules.external_records_have_case);
-            let same = counting.flat_map(|p| &p.externals).find(|x| is_same_record(program, e, x));
+            let same = counting.flat_map(|p| &p.externals).find(|x| is_same_record(&program.rules, e, x));
             same.map_or_else(|| e.name.to_ascii_uppercase(), |x| x.external_name.clone())
         }
     }
@@ -41,7 +48,7 @@ pub fn refused_records(programs: &[Program]) -> Option<(usize, Position, String)
     for q in 0..programs.len() {
         for p in (0..q).filter(|&p| has_case(p) != has_case(q)) {
             for (a, b) in of_records(p).flat_map(|a| of_records(q).map(move |b| (a, b))) {
-                if is_same_record(&programs[p], a, b) != is_same_record(&programs[q], a, b) {
+                if is_same_record(&programs[p].rules, a, b) != is_same_record(&programs[q].rules, a, b) {
                     let first = programs[q].blocks.get(programs[q].entry).and_then(|b| b.operations.first());
                     let text = format!(
                         "not supported: the EXTERNAL records {} of {} and {} of {}, which are one by the rules of one of these programs and two by \
@@ -114,7 +121,7 @@ pub fn not_same_file((q, first): (&Program, &File), (p, file): (&Program, &File)
 fn difference((p, a): (&Program, &File), (q, b): (&Program, &File)) -> Option<&'static str> {
     let is_same = |x: &Place, y: &Place| match (x.area, y.area) {
         (Area::External(i), Area::External(j)) => {
-            is_same_record(p, &p.externals[i], &q.externals[j]) && (x.address, x.size, &x.kind) == (y.address, y.size, &y.kind)
+            is_same_record(&p.rules, &p.externals[i.own], &q.externals[j.own]) && (x.address, x.size, &x.kind) == (y.address, y.size, &y.kind)
         }
         _ => false,
     };

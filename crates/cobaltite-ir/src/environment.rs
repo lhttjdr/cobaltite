@@ -497,15 +497,9 @@ impl Lowerer<'_> {
         Ok(if first <= last { all.collect() } else { all.rev().collect() })
     }
 
-    /// For each file the first one which has its records at the same place.
+    /// For each file the first one which has its records at the same place: [`cobaltite_semantics::File::area`]. What stands in the way of it is refused here.
     pub fn record_areas(&self) -> Result<Vec<FileId>> {
         let files = &self.program.files;
-        let is_keyed = |f: FileId| {
-            let select = files[f].select.as_ref();
-            let organization = select.and_then(|s| s.child_named("organizationClause")).map(|o| upper(&o));
-            organization.is_some_and(|o| o.ends_with("INDEXED") || o.ends_with("RELATIVE"))
-        };
-        let mut areas: Vec<FileId> = (0..files.len()).collect();
         let mut named = vec![false; files.len()];
         let mut clauses = Vec::new();
         // [ACU] APPLY PRINT-CONTROL makes print files, and LOCK-HOLDING changes the locks (p. 4-34).
@@ -523,7 +517,6 @@ impl Lowerer<'_> {
             if says(&clause, &["SORT", "SORT-MERGE"]) || !for_records && self.rules.same_area == SameArea::NoEffect {
                 continue;
             }
-            let mut shared = Vec::new();
             for n in clause.children_named("fileName").iter() {
                 let Some(Definition::File(f)) = self.definition(n)? else {
                     return error(n, format!("{} is not a file", upper(n)));
@@ -531,16 +524,12 @@ impl Lowerer<'_> {
                 if for_records && std::mem::replace(&mut named[f], true) {
                     return error(n, format!("{} is in SAME RECORD AREA twice", files[f].name));
                 }
-                if for_records || self.rules.same_area == SameArea::Storage || is_keyed(f) {
-                    if self.external_name(f).is_some() {
-                        return error(n, format!("{} is EXTERNAL, so it cannot be in SAME AREA", files[f].name));
-                    }
-                    shared.push(areas[f]);
+                let is_joined = for_records || self.rules.same_area == SameArea::Storage || files[f].is_keyed();
+                if is_joined && self.external_name(f).is_some() {
+                    return error(n, format!("{} is EXTERNAL, so it cannot be in SAME AREA", files[f].name));
                 }
             }
-            let Some(&first) = shared.iter().min() else { continue };
-            areas.iter_mut().filter(|a| shared.contains(a)).for_each(|a| *a = first);
         }
-        Ok(areas)
+        Ok(files.iter().map(|f| f.area).collect())
     }
 }

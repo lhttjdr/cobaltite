@@ -600,7 +600,7 @@ impl<'a> Translator<'a> {
                 }
             }
             if let Area::External(n) = place.area {
-                self.fields.externals.insert(chain[0], n);
+                self.fields.externals.insert(chain[0], n.own);
             }
             used.extend(chain);
         }
@@ -640,7 +640,7 @@ impl<'a> Translator<'a> {
                 x.external && x.parent.is_none() && x.file.is_none() && x.name.as_deref().is_some_and(|m| m.to_uppercase() == d.name)
             };
             if let Some(record) = p.own_items.clone().find(is_it) {
-                self.fields.externals.entry(record).or_insert(n);
+                self.fields.externals.entry(record).or_insert(n.own);
                 bases.entry(record).or_insert(None);
                 used.insert(record);
             }
@@ -668,7 +668,7 @@ impl<'a> Translator<'a> {
                     continue;
                 }
                 let (Some(&record), Area::External(n)) = (p.files[file].records.first(), self.ir.files[file].record.area) else { continue };
-                self.fields.externals.insert(record, n);
+                self.fields.externals.insert(record, n.own);
                 bases.insert(record, None);
                 used.insert(record);
             }

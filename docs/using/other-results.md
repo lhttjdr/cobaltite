@@ -26,6 +26,11 @@ Related: [semantic rules](../execution/semantic-rules.md) · [Java translation](
 | IBM (Enterprise COBOL 6.4, PDF p. 470), ISO 1985 (ANSI X3.23-1985, VI-128), Micro Focus (HRLHLHPDFC03), RM/COBOL (RM/COBOL 12, PDF pp. 195 and 423) and Hitachi (ISO/IEC FCD 1989:2001, PDF p. 549): [`SET` of several index-names or index data items](move-subscripts.md#set), or `UP BY` or `DOWN BY`, where an earlier receiver changes the sender or its subscript, as `SET JX IX TO TI(JX)` | The later ones got what the changed subscript gave | All get the value of before the statement | One `SET` for each, where the changed one is wanted |
 | IBM: [`SET` of several pointers](move-subscripts.md#set); IBM and Micro Focus: of several object references, where an earlier one is in the storage of a subscript of a later one | The later one was found with the changed subscript | With the subscript of before the statement | The same |
 | IBM and Micro Focus: [`SET` between two items which share storage](overlapping-operands.md#when-set-shares-storage), as a pointer to one which redefines it | It ran | The run stops with `URR061` | Give one of them storage of its own, or accept the point |
+| IBM and Micro Focus: a contained program which [describes an `EXTERNAL` record or file of the program around it again](#two-names-of-one-storage), and `INITIALIZE … REPLACING` or `UNSTRING` whose first receiver is the subscript of the next one by the other name | The element of the new subscript was set, `T (4)` | The element of the subscript before the statement, `T (1)`, as with one name | Nothing. If the other element is wanted, write two statements |
+| The same programs: a statement which [reads the item by one name and changes it by the other](#two-names-of-one-storage), as `MOVE K TO N` | It ran | The run stops with `URR061` | An item of its own between the two, or accept the point |
+| Micro Focus: a file with [`SAME AREA`](#two-names-of-one-storage) whose record was given to a `CALL`, and the record of another file of the clause beside a function which calls a program | It ran, with a value which the order decides | Refused before the run | `MOVE` the result of the function first |
+| Micro Focus with `SAME AREA`, IBM with `SAME AREA` for indexed or relative files: `check` and `lint` of [a statement which reads the record of one file and changes that of another](#two-names-of-one-storage) | Told nothing, though the run stopped there | The warning `check.storage.shared`; the exit status stays 0 | An item of its own between the two |
+| Micro Focus and RM/COBOL with `SAME AREA`, IBM with `SAME AREA` for indexed or relative files: `lint` of an item which no statement names, over the bytes of a used item [in the record of another file](#two-names-of-one-storage) | `DAT010`, never referenced | Not told, as with `SAME RECORD AREA` | Nothing |
 | GnuCOBOL: `MOVE P(I) TO N G`, a number of `USAGE DISPLAY` with a subscript and a sign which is not valid, such as `12A`, to several items | The sign was made valid in `P(I)` too | `P(I)` stays as it is, as with cobc 3.2; `G` gets the valid number as before | `MOVE P(I) TO N`, then `MOVE P(I) TO G`, where `P(I)` is to be corrected |
 | IBM with `URR061=unguaranteed`: [`MOVE` to several items](overlapping-operands.md#go-on-with-the-steps-in-order), where one has changed the sender and a later one starts within it | The later one got what the statement had put there | It gets what the sender was before the statement | None, or move the sender to an item of its own |
 | GnuCOBOL: [a position such as `A(W + W:1)` which is computed from numbers with decimals, or with a division](strings-functions.md) | The sum was cut | Each operand and each quotient is cut, as cobc 3.2 does | Compute the position into an integer item first |
@@ -2418,6 +2423,127 @@ goback.
 | `EVALUATE 16 WHEN 16 ... WHEN PUREF (Y K2)`, with `PUREF (X)` elsewhere in the source | The first `WHEN` | The run stops at the first `WHEN` | `MOVE PUREF (Y K2) TO J` before, then `WHEN J` |
 
 **What to do:** change the statement as the message says. A program without `STICKY-LINKAGE"2"` is not affected.
+
+## Two names of one storage
+
+**An `EXTERNAL` record which a contained program describes again is the same storage by both names (HRLHLHPDF409), and so are the records of files with `SAME AREA` for Micro Focus (HRLHLHPDF20A).** An earlier Cobaltite took the two names for two storages in some statements, in `run`, compiled programs and Java.
+
+`K` and `N` are one digit here:
+
+```cobol
+IDENTIFICATION DIVISION.
+PROGRAM-ID. MAIN.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 COUNTS EXTERNAL GLOBAL.
+   05 K PIC 9.
+PROCEDURE DIVISION.
+    MOVE 1 TO K.
+    CALL "INNER".
+    STOP RUN.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. INNER.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 COUNTS EXTERNAL.
+   05 N PIC 9.
+01 TAB VALUE "0000".
+   05 T PIC 9 OCCURS 4.
+01 S PIC X(3) VALUE "3,4".
+PROCEDURE DIVISION.
+    UNSTRING S DELIMITED BY "," INTO N T (K).
+    DISPLAY TAB.
+    MOVE "0000" TO TAB.
+    MOVE 1 TO N.
+    INITIALIZE N T (K) REPLACING NUMERIC DATA BY 4.
+    DISPLAY TAB.
+    MOVE K TO N.
+    DISPLAY "END".
+    GOBACK.
+END PROGRAM INNER.
+END PROGRAM MAIN.
+```
+
+- With Micro Focus and IBM it shows `4000` twice, as with one name for both: the subscript is that of before the statement. An earlier Cobaltite showed `0040` and `0004`.
+- Then the run stops at the `MOVE`, with the point `URR061`. An earlier one went on and showed `END`:
+
+```text
+MOVE with K and N, which share storage
+```
+
+With `01 W PIC 9.` in `INNER`, write this instead of the `MOVE`, and it shows `END`:
+
+```cobol
+    MOVE K TO W.
+    MOVE W TO N.
+```
+
+`SAME AREA` is one storage with Micro Focus and RM/COBOL for all files, with IBM for files with `ORGANIZATION INDEXED` or `RELATIVE`. With the other dialects it changes nothing. In this program of Micro Focus, `TARIFF` can change `BILL-FEE` through `ORDER-FEE`, whose address it got:
+
+```cobol
+IDENTIFICATION DIVISION.
+FUNCTION-ID. PRICE.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 AMOUNT PIC 9(4).
+LINKAGE SECTION.
+01 QTY PIC 9(4).
+01 R PIC 9(6).
+PROCEDURE DIVISION USING QTY RETURNING R.
+    CALL "TARIFF" USING AMOUNT.
+    COMPUTE R = QTY * AMOUNT.
+    GOBACK.
+END FUNCTION PRICE.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. MAIN.
+ENVIRONMENT DIVISION.
+CONFIGURATION SECTION.
+REPOSITORY.
+    FUNCTION PRICE.
+INPUT-OUTPUT SECTION.
+FILE-CONTROL.
+    SELECT ORDERS ASSIGN TO "orders.dat".
+    SELECT BILLS ASSIGN TO "bills.dat".
+I-O-CONTROL.
+    SAME AREA FOR ORDERS BILLS.
+DATA DIVISION.
+FILE SECTION.
+FD ORDERS.
+01 ORDER-FEE PIC 9(4).
+FD BILLS.
+01 BILL-FEE PIC 9(4).
+WORKING-STORAGE SECTION.
+01 QTY PIC 9(4) VALUE 3.
+01 Z PIC 9(6).
+PROCEDURE DIVISION.
+    CALL "TARIFF" USING ORDER-FEE.
+    COMPUTE Z = BILL-FEE + PRICE (QTY).
+    DISPLAY Z.
+    STOP RUN.
+END PROGRAM MAIN.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. TARIFF.
+DATA DIVISION.
+LINKAGE SECTION.
+01 AMOUNT PIC 9(4).
+PROCEDURE DIVISION USING AMOUNT.
+    MOVE 100 TO AMOUNT.
+    GOBACK.
+END PROGRAM TARIFF.
+```
+
+It is refused now, where an earlier Cobaltite showed `000400`:
+
+```text
+not supported yet: the function PRICE can change the operand BILL-FEE beside it; MOVE its result to an item in a statement before, and use the item
+```
+
+With these two statements for the `COMPUTE` it shows `000400`:
+
+```cobol
+    MOVE PRICE (QTY) TO Z.
+    COMPUTE Z = BILL-FEE + Z.
+```
 
 ## AFTER with an expression in FROM in Java
 

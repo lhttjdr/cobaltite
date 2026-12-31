@@ -845,11 +845,14 @@ impl<'a> Finder<'a> {
     fn clears(&self, program: ProgramId, file: usize) -> Option<bool> {
         let p = &self.model.programs[program];
         let f = &p.files[file];
-        if p.files.iter().filter(|x| x.first_record.is_some() && x.first_record == f.first_record).count() > 1 {
+        // The clause is asked, not the storage: SAME AREA can join the files as well.
+        let clauses = all_below(&p.node, "sameAreaClause");
+        let named = |c: &Rc<Tree>| c.children_named("fileName").iter().map(|n| name_of(n)).collect::<Vec<_>>();
+        if clauses.iter().any(|c| says(c, "RECORD") && named(c).contains(&f.name) && named(c).iter().any(|n| *n != f.name)) {
             return Some(false);
         }
-        let names = |c: &Rc<Tree>| !says(c, "RECORD") && !says(c, "SORT") && !says(c, "SORT-MERGE") && c.children_named("fileName").iter().any(|n| name_of(n) == f.name);
-        (!all_below(&p.node, "sameAreaClause").iter().any(names)).then_some(true)
+        let is_plain = |c: &Rc<Tree>| !says(c, "RECORD") && !says(c, "SORT") && !says(c, "SORT-MERGE");
+        (!clauses.iter().any(|c| is_plain(c) && named(c).contains(&f.name))).then_some(true)
     }
 
     /// What a statement does with an item which a clause of the file names. [MF] The keys: HRLHLHPDFB02 (READ),

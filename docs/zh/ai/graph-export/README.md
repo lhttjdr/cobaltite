@@ -451,7 +451,7 @@ ID 写作 `<kind>:<name>`。kind 把不同类型的 ID 分开，例如嵌套程�
 
     一次写到达的读：`out('DEFINES_INTO').out('REACHES')`。每个集合的 `item` 从读出发是 `in('REACHES').item`。
 - `OVERLAPS` 连接存储重叠、但互不包含的两个项：一个项和它 REDEFINES 的项；66 级项和它 RENAMES 的最外层各项。它们的组成部分也相互重叠。
-  - 一个文件的各 01 记录共用存储（HRLHLHPDFB02），SAME RECORD AREA 中各文件的记录也是（HRLHLHPDF20A）：每个记录有一条边指向其中第一个。没有 RECORD 的 SAME AREA 不产生边。
+  - 一个文件的各 01 记录共用存储（HRLHLHPDFB02），SAME RECORD AREA 中各文件的记录也是（HRLHLHPDF20A）：每个记录有一条边指向其中第一个。没有 RECORD 的 SAME AREA 对 Micro Focus 和 RM/COBOL 相同，对 IBM 只在 ORGANIZATION INDEXED 或 RELATIVE 的文件之间相同，对其他方言不产生边。
 - 66 级项的 ID 带它的记录名 `data:P/REC.ALIAS`，与 COBOL 的限定方式一致；它由程序定义（DEFINES），不是记录的组成部分。
 - 项在记录里的位置，与 `cobaltite layout` 显示的相同，来自同一个分析：
   - `offset`：从所在 01 或 77 级项开头算起的字节数；表里的项为第一次出现的位置；

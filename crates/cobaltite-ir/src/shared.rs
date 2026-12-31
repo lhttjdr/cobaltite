@@ -296,7 +296,7 @@ struct Pairs {
 impl Pairs {
     /// `excepts`: [MF] two operands of one data description entry are no pair.
     fn add(&mut self, a: &Place, b: &Place, allows: Allows, excepts: bool) {
-        let is_one_entry = excepts && self.family == Overlapping::MicroFocus && a.item.is_some() && a.item == b.item && a.area == b.area;
+        let is_one_entry = excepts && self.family == Overlapping::MicroFocus && a.is_same_item(b);
         if !is_one_entry && can_share(a, b) && !(allows == Allows::ByteMode && starts_behind(a, b)) {
             self.all.push(Pair { a: a.clone(), b: b.clone(), allows, late: self.late });
         }
@@ -321,12 +321,12 @@ impl Pairs {
 /// characters go one at a time (HRLHLHDPF60RU031, HRLHLHPDFC07).
 pub fn goes_one_by_one(program: &Program, item: &Operand, into: &Place) -> bool {
     let is_micro_focus = program.byte_moves.is_some();
-    matches!(item, Operand::Item(p) if is_micro_focus && p.item.is_some() && p.item == into.item && can_share(p, into))
+    matches!(item, Operand::Item(p) if is_micro_focus && p.is_same_item(into) && can_share(p, into))
 }
 
 /// An item of the same description is an operand twice, or no overlap: where it is another occurrence.
 fn itself(a: &Place, b: &Place) -> Allows {
-    match a.item.is_some() && a.item == b.item && a.kind == b.kind {
+    match a.is_same_item(b) && a.kind == b.kind {
         true => Allows::Itself,
         false => Allows::Nothing,
     }
@@ -335,7 +335,8 @@ fn itself(a: &Place, b: &Place) -> Allows {
 /// Whether two operands are one item with the same subscripts and the same part. The name and the kind are those of its use.
 fn is_one_place(a: &Place, b: &Place) -> bool {
     let of = |p: &Place| format!("{:?}", (&p.subscripts, &p.cut, &p.slides, &p.part));
-    (a.area, a.address, a.item, a.size) == (b.area, b.address, b.item, b.size) && of(a) == of(b)
+    let is_one_entry = a.item.is_none() && b.item.is_none() || a.is_same_item(b);
+    is_one_entry && (a.area, a.address, a.size) == (b.area, b.address, b.size) && of(a) == of(b)
 }
 
 fn is_arithmetic(statement: &str) -> bool {

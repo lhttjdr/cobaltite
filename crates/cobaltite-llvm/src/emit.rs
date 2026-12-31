@@ -915,7 +915,7 @@ impl<'a> Gen<'a> {
         for d in &p.data {
             let area = match d.area {
                 Area::Own => DataArea::Own,
-                Area::External(n) => DataArea::External(self.externals[i][n] as u32),
+                Area::External(n) => DataArea::External(self.externals[i][n.own] as u32),
                 Area::Parameter(n) => DataArea::Parameter(n as u32),
                 Area::Outer(up) => DataArea::Outer(up as u32),
                 Area::OuterParameter(up, n) => DataArea::OuterParameter(up as u32, n as u32),
@@ -939,7 +939,7 @@ impl<'a> Gen<'a> {
             .map(|(i, p)| {
                 let mut own = Vec::new();
                 for e in &p.externals {
-                    let g = match first.iter().position(|&(q, n)| cobaltite_ir::externals::is_same_record(p, e, &programs[q].externals[n])) {
+                    let g = match first.iter().position(|&(q, n)| cobaltite_ir::externals::is_same_record(&p.rules, e, &programs[q].externals[n])) {
                         Some(g) => g,
                         None => {
                             first.push((i, own.len()));
@@ -1400,7 +1400,7 @@ impl<'a> Gen<'a> {
                 (self.call("ptr", "cbl_local", &format!("ptr %ctx, i32 {of}, ptr @m{of}")), None)
             }
             Area::Outer(up) => (format!("@m{}", self.outer(up)), None),
-            Area::External(n) => (format!("@x{}", self.externals[self.program][n]), None),
+            Area::External(n) => (format!("@x{}", self.externals[self.program][n.own]), None),
             Area::Parameter(n) => {
                 let (ptr, len) = self.parameter(self.program, n);
                 (ptr, Some(len))

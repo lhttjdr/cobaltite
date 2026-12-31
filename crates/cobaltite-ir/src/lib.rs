@@ -1313,15 +1313,39 @@ impl Input {
     }
 }
 
-/// What addresses count from.
+/// A description of an EXTERNAL record, by its index in [`Program::externals`]. A contained program can describe the record of one around
+/// it again ([MF] HRLHLHPDF409): two descriptions, but one storage. So two of these are equal when they are the same record, and who
+/// needs the description itself (its size, its owner, its address in the machine) takes `own`.
+#[derive(Clone, Copy, Debug)]
+pub struct ExternalId {
+    pub own: usize,
+    /// The first description of the same record there.
+    pub first: usize,
+}
+
+impl PartialEq for ExternalId {
+    fn eq(&self, other: &ExternalId) -> bool {
+        self.first == other.first
+    }
+}
+
+impl Eq for ExternalId {}
+
+impl std::hash::Hash for ExternalId {
+    fn hash<H: std::hash::Hasher>(&self, state: &mut H) {
+        self.first.hash(state);
+    }
+}
+
+/// What addresses count from. Two which are equal are one storage.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum Area {
     /// [`Program::memory`]
     Own,
     /// What the program was called with; an index into [`Program::parameters`].
     Parameter(usize),
-    /// An index into [`Program::externals`].
-    External(usize),
+    /// A record of [`Program::externals`].
+    External(ExternalId),
     /// The memory of a program around this one: so many programs further out.
     Outer(usize),
     /// What a program around this one was called with.
@@ -1346,6 +1370,15 @@ impl Operand {
 }
 
 impl Place {
+    /// Whether both have one data description entry. The number of an item counts in its own program, and one area can be described in two.
+    pub fn is_same_item(&self, other: &Place) -> bool {
+        let is_one_description = match (self.area, other.area) {
+            (Area::External(a), Area::External(b)) => a.own == b.own,
+            (a, b) => a == b,
+        };
+        self.item.is_some() && self.item == other.item && is_one_description
+    }
+
     pub fn is_float(&self) -> bool {
         matches!(&*self.kind, Kind::Floating(_))
     }
