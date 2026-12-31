@@ -3,11 +3,11 @@ id: T1339
 title: "MF user functions: a function which only computes, beside operands, receivers and other functions"
 short: "MF 自定义函数：纯计算函数可与同一数据项或另一函数同句使用"
 state: doing
-updated: 2026-12-31 21:55
+updated: 2027-01-01 03:16
 priority: high
 size: M
 estimate_h: 4.5
-owner: -
+owner: runtime-engineer
 worktree: koopa-rs-t1339
 branch: t1339
 parent: T1144
@@ -44,6 +44,8 @@ Named limit of T1144 (MUF-277, 278, 279). `COMPUTE Z = X + ADDUP (X Y)`, `ADD AD
 - Ground: main with T1144 (delivery 308). Run, compiled, check, guide in three languages; Java refuses a source with a function until T1294.
 
 ## Log
+
+- 2027-01-01 03:16 pm: code given out (the new board is usable, 8771); T1394 (forms with STICKY-LINKAGE"2" which run silently) is part of this task
 
 - 2026-12-31 23:02 Model of the three rules (`rule.py`), each statement run in every order: 240000 programs, no accepted one differs; with one condition left out it finds some, for each of the six.
 - 2026-12-31 23:11 Found beside the study: with STICKY-LINKAGE"2" the link itself is storage. `PUREF (X) + PUREF (Y K2)` depends on the order though both only compute, and so do links read or written by a function inside a function, or by a program which is called. Rule 3 of the design. Runs today without a word: `K + VIAB (X)` 106 (other order 105), `K + CALLER (X)` 7 (6).

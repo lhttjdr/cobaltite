@@ -32,6 +32,7 @@ Slice 3 of studies/T1272.md.
 - 2027-01-01 00:56 runtime-engineer: for T1272: 15a69725aa has moved.rs with `is_comp_5(item, kind)`, `packed_number(n)`, `cut_number(sends_group, to, cuts)`, and `check_moved`, which calls `stops`; signatures final. New rule `run.renames-moves` ("group", GC "alphanumeric") in place of the question
 - 2027-01-01 00:56 runtime-engineer: changed in the design (to be looked at in the code review): CALLS-2015 shows -012, not 012-, as DISPLAY of COMP-3 has the sign in front; two object references are `Moves`; edited to COMP-2 with DE-EDIT"1" and a point in the picture is UDI033; cases in files of their own
 - 2027-01-01 02:26 runtime-engineer: return 1 corrected, 982450c98d: `run.renames-moves` is asked only where it decides (`needs_renames`), guide and test; precheck ok against a053e64fe6
+- 2027-01-01 03:16 runtime-engineer: return 2 corrected, 6543d74a8: every caller of is_plain_group listed (selfcheck, lines round 2; design/calls.md, table), each asks the rule; INTO and Java's GIVING had been missed too. NUM-790 to 796, CALLS-2046 to 2048. precheck: all steps ok but tests, where the tool gave the ids of call_cases.txt to ten functions with tables of their own (as in T1135); the whole of call_cases without a selection behind it in the log: 18/18
 
 ## Time
 
@@ -40,13 +41,14 @@ Slice 3 of studies/T1272.md.
 - 2026-12-31 22:27 → 2026-12-31 23:19 internal-designer (T1369 and T1305 together)
 - 2026-12-31 23:27 → 2026-12-31 23:34 internal-designer (both, after the return)
 - 2027-01-01 02:03 → 2027-01-01 02:26 runtime-engineer (return 1 and the unit logs of T1305)
+- after return 2 → 2027-01-01 03:16 runtime-engineer (start not noted; about half of it waiting for tests)
 
 ## Result
 
-- Commits in t1369 on batch308 (6433c349e0): 15a69725aa (code, cases, guide), 1e3882fac3 (rule `run.renames-moves`), 982450c98d (asked only where it decides).
+- Commits in t1369 on batch308 (6433c349e0): 15a69725aa (code, cases, guide), 1e3882fac3 (rule `run.renames-moves`), 982450c98d (asked only where it decides), 6543d74a8 (a level 66 of a group everywhere a group counts).
 - `of_items` of moved.rs is asked by MOVE and CHAIN USING; `stops`, `cut_number`, `packed_number`, `is_comp_5`, `all_digits` beside it, without a word of CHAIN. `chains::values` has every refusal for run and compiled.
 - 133 cases of CHAIN values, 18 of level 66 (MF, IBM, ISO 1985, RM, Hitachi, four of GnuCOBOL).
-- Affected: docs/using/calls.md "Programs whose CHAIN USING stops or gives another value" (12 stops, 7 changed values, each with its remedy as a case), docs/using/move.md "A level 66 of several items or of a group", other-results.md; en, zh, ja. A rule file of a user which extends none of ours needs `run.renames-moves` for a program which moves such a level 66 (move.md).
+- Affected: docs/using/calls.md "Programs whose CHAIN USING stops or gives another value" (12 stops, 7 changed values, each with its remedy as a case), docs/using/move.md "A level 66 of several items or of a group" and "Where else a level 66 of a group counts as the group", other-results.md; en, zh, ja. A rule file of a user which extends none of ours needs `run.renames-moves` for a program which moves such a level 66 (move.md).
 - T1391, not corrected here (on main too): a parameter which is a number and which a longer record redefines (`01 P PIC 9(3). 01 Q REDEFINES P PIC X(10).`) gets its digits over the whole longer record: CHAIN USING 123 shows 000. The slot has the size of `chain_parameter_size`; the move has to go to the size of the item.
 
 ## Notes for others
