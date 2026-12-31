@@ -1,0 +1,225 @@
+diff --git a/docs/ja/using/compiled.md b/docs/ja/using/compiled.md
+index c32c0911a..84d96aab7 100644
+--- a/docs/ja/using/compiled.md
++++ b/docs/ja/using/compiled.md
+@@ -39,7 +39,7 @@ sub/orders.cbl:0:0: the program needs CICS, but there is no `cics` in the descri
+ - IBM：マニュアルがそう求めています（Enterprise COBOL 6.4 Language Reference の 474 ページ）。
+ - Micro Focus：すべてのプログラムがディスク上のファイルを[固定形式のレコード](files.md#advancing-のある-write-とない-write-が混在する帳票)で記述していれば、書きます。句のない `WRITE` はレコード領域だけを書きます（HRLHLHPDFC0E）。このファイルでは `UFI052` を問いません。`cobaltite run` も同じように変わりました：
+   - 設定がないとき、以前に作ったプログラムはそこで止まりました。現在はファイルに書きます。
+-  - `UFI052=unguaranteed` を設定していたとき、以前は句のないレコードが `AFTER ADVANCING 1 LINE` と同じく新しい行に入り、警告が出ました。現在はすでにある内容のすぐ後に入り、警告は出ません。行を保つには、これらの `WRITE` すべてに `AFTER ADVANCING 1 LINE` と書いてください。
++  - `UFI052=unguaranteed` を設定していたとき、以前は句のないレコードが `AFTER ADVANCING 1 LINE` と同じく新しい行に入り、警告が出ました。現在はすでにある内容のすぐ後に入り、警告は出ません。行を保つには、これらの `WRITE` すべてに `AFTER ADVANCING 1 LINE` と書いてください。プログラムが一つのソース ファイルにあれば、`check` と `lint` が [`FIL003`](files.md#どの-write-か) で示します。
+ - Micro Focus で、あるプログラムで可変形式のファイル、または装置やプロセス：何が書かれるかを述べたページがないので、既定では拒否します（`UFI052`）。
+   - `ASSIGN TO PRINTER` のファイルには影響しません。そこでは句のない `WRITE` は `AFTER ADVANCING 1 LINE` と同じです（HRLHLHPDFC0E）。
+ 
+diff --git a/docs/ja/using/files.md b/docs/ja/using/files.md
+index 6341cec77..e99ee85aa 100644
+--- a/docs/ja/using/files.md
++++ b/docs/ja/using/files.md
+@@ -305,7 +305,7 @@ rules = { UFI067 = "unguaranteed" }
+ 
+ **ディスク上のレコード順ファイルでは、`ADVANCING` のない `WRITE` はレコード領域だけを書きます。同じファイルのほかの `WRITE` にこの句があっても同じです。** `AFTER ADVANCING 1 LINE` と同じになるのはプリンターに対してだけです（HRLHLHPDFC0E）。ほかのファイルに入る制御文字は `ADVANCING` のものだけです（COBOL for UNIX 5.0 の system-reference-2-54）。
+ 
+-- 影響を受けるもの：Micro Focus の方言で、一つのファイルに両方の `WRITE` で書くプログラム。例えば、見出しは `AFTER ADVANCING PAGE`、明細行はこの句なしの場合です。ファイルはディスク上にあり、レコードは固定形式です。`LINE SEQUENTIAL` ではなく、`LINAGE` がなく、`PRINTER` にも `LINE ADVANCING FILE` にも割り当てられていません。メッセージは出ません。
++- 影響を受けるもの：Micro Focus の方言で、一つのファイルに両方の `WRITE` で書くプログラム。例えば、見出しは `AFTER ADVANCING PAGE`、明細行はこの句なしの場合です。ファイルはディスク上にあり、レコードは固定形式です。`LINE SEQUENTIAL` ではなく、`LINAGE` がなく、`PRINTER` にも `LINE ADVANCING FILE` にも割り当てられていません。`check` と `lint` は、該当する `WRITE` をそれぞれ [`FIL003`](#どの-write-か) で示します。
+ - これも影響を受けます：この句のある `WRITE` が一度も実行されないファイル。レコードだけが入ります。
+ - 影響を受けないもの：すべての `WRITE` にこの句があるか、どれにもないファイル。可変形式のファイル（`RECORDING MODE V`、`RECORD VARYING`、`"F"` 以外の `RECMODE`、`RECORDING MODE F` のない `OCCURS DEPENDING ON`）。EBCDIC のデータ。装置、プロセス、`LPT1` と `LPT2`。ほかの方言。
+ 
+@@ -343,9 +343,22 @@ rules = { UFI067 = "unguaranteed" }
+ - この句が書くバイトを一つずつ述べたマニュアルはなく、最後の `AFTER` の後の `CLOSE` での `<LF>` も同じです。どちらも古い版と同じです。
+ - この句を付けて書くレコードは、古い版と同じく自身の長さのままです。固定長のレコードでは "the entire record area is written to the file"（HRLHLHPDFC0E）ですが、今のところはこちらの選択であり、まだ変えていません。このレコードがレコード領域より短いと、ファイルには二つの長さのレコードができます。
+ 
++### どの WRITE か
++
++**このようなファイルで句のない `WRITE` を、`cobaltite check` は注記で、`cobaltite lint` は警告で、一つずつ [`FIL003`](lint.md#ルール) として示します。** `check` の終了コードは変わりません。`lint` は 1 で終わります。上のプログラムに対して `check --dialect MF mixed.cbl` は次を出します：
++
++```text
++mixed.cbl:17:12: remark: WRITE of r without ADVANCING, while other WRITEs of the file F have it: if the file is on disk, the record area is written alone, without a new line (HRLHLHPDFC0E, system-reference-2-54); to keep the lines apart, write the phrase in every WRITE of the file, all with AFTER or all with BEFORE, as AFTER ADVANCING 1 LINE; for a file which is printed, LINE ADVANCING FILE before the name in ASSIGN gives other bytes (docs/using/files.md) [FIL003]
++mixed.cbl:19:12: remark: WRITE of r without ADVANCING, while other WRITEs of the file F have it: if the file is on disk, the record area is written alone, without a new line (HRLHLHPDFC0E, system-reference-2-54); to keep the lines apart, write the phrase in every WRITE of the file, all with AFTER or all with BEFORE, as AFTER ADVANCING 1 LINE; for a file which is printed, LINE ADVANCING FILE before the name in ASSIGN gives other bytes (docs/using/files.md) [FIL003]
++```
++
++- 実行時にしか分からないファイル名（項目の中の名前や `dd_` が対応付ける名前など）は、ディスク上のファイルとして扱います。装置、`LPT1`、`LPT2`、プロセスだとソースから分かる名前は示しません。
++- 示さないもの：句のある `WRITE` とない `WRITE` が別々のソース ファイルにある `EXTERNAL` ファイル。`check` と `lint` は一度に一つのソースだけを見ます。
++- レコードを続けて書くつもりなら、`lint` で止めます。`WRITE` の前にコメント `*> cobaltite-lint: allow-next FIL003` を書くか、`allow-file FIL003` または `--rule FIL003=off` を使います。
++
+ **対処：** 各レコードを 1 行ずつにしたい場合：
+ 
+-- すべての `WRITE` にこの句を書きます。ファイルは古い版が書いたものと同じ `<FF>Heading <LF>line 1  <LF>line 2  <LF>` になります：
++- すべての `WRITE` にこの句を書きます。すべてを `AFTER` にするか、すべてを `BEFORE` にします。`AFTER ADVANCING 1 LINE` と `BEFORE ADVANCING 1 LINE` を混ぜると、二つのレコードが同じ行に入ります。ファイルは古い版が書いたものと同じ `<FF>Heading <LF>line 1  <LF>line 2  <LF>` になります：
+ 
+ ```cobol
+            write r after advancing 1 line
+diff --git a/docs/ja/using/lint.md b/docs/ja/using/lint.md
+index 9d5604d28..6c1db4071 100644
+--- a/docs/ja/using/lint.md
++++ b/docs/ja/using/lint.md
+@@ -74,6 +74,7 @@
+ | `DAT013` | `lint.data.empty-literal` | warning | MF | 文字のない英数字定数 `""` と `c""`。空白 1 文字です | メッセージ 1010（Server Express 4.0 SP2 の emsynt。COBCH1010、qbf1742953214218）と COBCH1178（son1742953227627） |
+ | `DAT014` | `lint.data.part-beyond-item` | warning | MF | 開始位置と長さがリテラルで、`LINKAGE SECTION` の項目の終わりを越える部分参照（`PIC X` の `L(1:10)` など）。項目の後ろにあるバイトを使います。`SSRANGE"2"` と `"3"` ではエラーです。[SSRANGE](directives.md#ssrange) を参照 | Rocket Messages 12.0 の COBCH1111（jvq1742953222662）。HRLHLHCLANU045F005。HRCDRHCDIR6Q |
+ | `FIL002` | `lint.file.close-no-rewind` | warning | MF | 行順ファイルの `CLOSE ... WITH NO REWIND`。コンパイラが受け付けるのは `DIALECT"RM"` のときだけです。この句は何もしないので、削除してください | Enterprise Developer 11.0 の HRLHLHPDF807（レコード順ファイルだけ）。sjz1742952238557（`DIALECT"RM"` がないと行順ファイルには書けない） |
++| `FIL003` | `lint.file.plain-write` | warning | MF | ディスク上のレコード順ファイルに `ADVANCING` なしで書く `WRITE`。プログラムのほかの `WRITE` は同じファイルにこの句付きで書いている。レコード領域だけが書かれ、新しい行は始まらない。プリンター、`LINAGE`、可変形式、EBCDIC のデータは除く。[ファイル](files.md#どの-write-か)を参照 | Enterprise Developer 2.1 の HRLHLHPDFC0E。COBOL for UNIX 5.0 の system-reference-2-54 |
+ | `NAM002` | `lint.names.implicit-data-name` | warning | MF | データ部で定義されていないデータ名。`DIALECT"RM"` は作業場所節に項目を仮定します | sjz1742952238557。RM/COBOL Language Reference Manual 第 2 版、69、70、78、79、81、83、88、105、107、120 ページ |
+ 
+ 抑止コメント自体もルールの結果です：
+diff --git a/docs/ja/using/other-results.md b/docs/ja/using/other-results.md
+index 3e211e56a..15205d016 100644
+--- a/docs/ja/using/other-results.md
++++ b/docs/ja/using/other-results.md
+@@ -70,7 +70,7 @@
+ | Micro Focus：[一方のプログラムが `EXTERNAL AS "rec"`、他方が `AS "REC"`](calls.md#external-as-の大文字と小文字)、または `01 REC EXTERNAL.` と `AS "rec"` | 一つのレコード | 二つのレコードで、内容は別々。何も知らせません | すべてのプログラムで定数を同じ文字で書く |
+ | IBM と Micro Focus：[自分の項目と、それが戻ってくるパラメータまたはアドレスとの間の文](overlapping-operands.md#自分の項目がパラメータとして戻る場合)。例えば `CALL "AGAIN" USING KEPT` の後の `MOVE GIVEN(3:6) TO KEPT(1:6)` | メッセージなしで続き、`KEPT` は `CDEFGHGH` になった | そこで実行が止まる（`URR061`） | 先にパラメータを別の項目へ転記する。`--unspecified URR061=unguaranteed` で、警告付きで元の結果になる |
+ | IBM と Micro Focus：[アドレスがないか添字が範囲外で、文が使わない作用対象](overlapping-operands.md#存在しない作用対象)。例えばゼロで割る `DIVIDE` の `REMAINDER` | 別の作用対象と記憶域を共有する可能性があれば、文の前で実行が止まった | 続く。文に別の誤りがあれば、先に達する方が表示される | 何もしない |
+-| Micro Focus：[`ADVANCING` のある `WRITE` とない `WRITE` が混在する、ディスク上のレコード順ファイル](files.md#advancing-のある-write-とない-write-が混在する帳票)。例：見出しが `AFTER ADVANCING PAGE` の帳票 | この句のないレコードは新しい行に入った | すでにある内容のすぐ後に、レコード領域の長さで入る | すべての `WRITE` に `AFTER ADVANCING 1 LINE` と書くか、ファイルを `LINE ADVANCING FILE` に割り当てる |
++| Micro Focus：[`ADVANCING` のある `WRITE` とない `WRITE` が混在する、ディスク上のレコード順ファイル](files.md#advancing-のある-write-とない-write-が混在する帳票)。例：見出しが `AFTER ADVANCING PAGE` の帳票 | この句のないレコードは新しい行に入った | すでにある内容のすぐ後に、レコード領域の長さで入る | すべての `WRITE` に `AFTER ADVANCING 1 LINE` と書くか、ファイルを `LINE ADVANCING FILE` に割り当てる。`check` と `lint` が該当箇所を示す（`FIL003`） |
+ | Micro Focus：`run` や `compile` のエラー出力、または `--json` の `run.rules.assumed` を比べるスクリプト | どの実行にも "What the program does may depend on rules which are only assumed" と同じ 7 つの規則が出た | マニュアルが述べていない部分を[プログラムが使う規則](../execution/semantic-rules.md#micro-focus-の仮定の規則)だけ。なければメッセージも出ない | この行を除いて比べる |
+ | Micro Focus 3.0（`MF:VC-3.0`）で IBM メインフレームの `DIALECT`：[`S` があり `SEPARATE` のない `USAGE DISPLAY` の数の `DISPLAY`](numbers.md#30-とメインフレームの方言) | -12 は `012-` | `01K`。格納されている文字のまま。`CHARSET"ASCII"` では `01r` | `SIGN TRAILING SEPARATE` と書くか、編集項目を表示する |
+ | `java`、IBM と Micro Focus の方言：[仮定にすぎない規則](rule-files.md#仮定にすぎない規則)に依存するプログラム | メッセージなし | 変換のときエラー出力に 1 行出る。Java のコードと終了状態は同じ | エラー出力ではなく終了状態を見る |
+diff --git a/docs/using/compiled.md b/docs/using/compiled.md
+index 8e119bc80..6eb732ebc 100644
+--- a/docs/using/compiled.md
++++ b/docs/using/compiled.md
+@@ -39,7 +39,7 @@ sub/orders.cbl:0:0: the program needs CICS, but there is no `cics` in the descri
+ - IBM: the manual asks for it (Enterprise COBOL 6.4 Language Reference, p. 474).
+ - Micro Focus: a file on disk is written if every program describes it with [records of fixed format](files.md#a-report-which-has-write-with-and-without-advancing). A `WRITE` without the phrase writes the record area alone (HRLHLHPDFC0E). `UFI052` is not asked for such a file. `cobaltite run` has changed in the same way:
+   - without a setting, earlier programs stopped there; now they write the file;
+-  - with `UFI052=unguaranteed`, each record without the phrase was on a new line, as with `AFTER ADVANCING 1 LINE`, with a warning; now it follows what is there, without a warning. Write `AFTER ADVANCING 1 LINE` in each of these `WRITE`s to keep the lines.
++  - with `UFI052=unguaranteed`, each record without the phrase was on a new line, as with `AFTER ADVANCING 1 LINE`, with a warning; now it follows what is there, without a warning. Write `AFTER ADVANCING 1 LINE` in each of these `WRITE`s to keep the lines. `check` and `lint` name them with [`FIL003`](files.md#which-write-it-is) where the programs are in one source file.
+ - Micro Focus, a file of variable format in one of the programs, a device or a process: no page tells what is written, so it is refused by default (`UFI052`).
+   - A file with `ASSIGN TO PRINTER` is not affected: a `WRITE` without the phrase is as `AFTER ADVANCING 1 LINE` there (HRLHLHPDFC0E).
+ 
+diff --git a/docs/using/files.md b/docs/using/files.md
+index 3fda8bc24..af813e58f 100644
+--- a/docs/using/files.md
++++ b/docs/using/files.md
+@@ -305,7 +305,7 @@ rules = { UFI067 = "unguaranteed" }
+ 
+ **In a record sequential file on disk, a `WRITE` without `ADVANCING` writes the record area and nothing else, also where other `WRITE`s of the file have the phrase.** Only for a printer is it as `AFTER ADVANCING 1 LINE` (HRLHLHPDFC0E); in another file there are no control characters but those of `ADVANCING` (system-reference-2-54 of COBOL for UNIX 5.0).
+ 
+-- Affected: programs with a Micro Focus dialect which write a file with both kinds of `WRITE`, such as a heading with `AFTER ADVANCING PAGE` and lines without the phrase. The file is on disk and has records of fixed format; it is not `LINE SEQUENTIAL`, has no `LINAGE`, and is not assigned to `PRINTER` or `LINE ADVANCING FILE`. No message tells it.
++- Affected: programs with a Micro Focus dialect which write a file with both kinds of `WRITE`, such as a heading with `AFTER ADVANCING PAGE` and lines without the phrase. The file is on disk and has records of fixed format; it is not `LINE SEQUENTIAL`, has no `LINAGE`, and is not assigned to `PRINTER` or `LINE ADVANCING FILE`. `check` and `lint` name each such `WRITE` with [`FIL003`](#which-write-it-is).
+ - Affected too: a file whose `WRITE` with the phrase is never executed. It has only its records.
+ - Not affected: files in which every `WRITE` has the phrase, or none; files of variable format (`RECORDING MODE V`, `RECORD VARYING`, `RECMODE` other than `"F"`, `OCCURS DEPENDING ON` without `RECORDING MODE F`); EBCDIC data; devices, processes, `LPT1` and `LPT2`; the other dialects.
+ 
+@@ -343,9 +343,22 @@ rules = { UFI067 = "unguaranteed" }
+ - No manual tells the bytes of the phrase one by one, nor the `<LF>` at `CLOSE` after a last `AFTER`. They are as in older versions.
+ - A record written with the phrase keeps its own length, as in older versions, although "the entire record area is written to the file" where records have fixed length (HRLHLHPDFC0E). This is our choice for now, not yet changed. Where such a record is shorter than the record area, the file has records of two lengths.
+ 
++### Which WRITE it is
++
++**`cobaltite check` names each `WRITE` without the phrase in such a file with a remark, and `cobaltite lint` with a warning, [`FIL003`](lint.md#rules).** `check` keeps its exit code; `lint` ends with 1. `check --dialect MF mixed.cbl` gives for the program above:
++
++```text
++mixed.cbl:17:12: remark: WRITE of r without ADVANCING, while other WRITEs of the file F have it: if the file is on disk, the record area is written alone, without a new line (HRLHLHPDFC0E, system-reference-2-54); to keep the lines apart, write the phrase in every WRITE of the file, all with AFTER or all with BEFORE, as AFTER ADVANCING 1 LINE; for a file which is printed, LINE ADVANCING FILE before the name in ASSIGN gives other bytes (docs/using/files.md) [FIL003]
++mixed.cbl:19:12: remark: WRITE of r without ADVANCING, while other WRITEs of the file F have it: if the file is on disk, the record area is written alone, without a new line (HRLHLHPDFC0E, system-reference-2-54); to keep the lines apart, write the phrase in every WRITE of the file, all with AFTER or all with BEFORE, as AFTER ADVANCING 1 LINE; for a file which is printed, LINE ADVANCING FILE before the name in ASSIGN gives other bytes (docs/using/files.md) [FIL003]
++```
++
++- A name which is known only when the program runs, as one in an item or one which `dd_` maps, is taken as that of a file on disk. A name which the source shows to be a device, `LPT1`, `LPT2` or a process is not told.
++- Not told: an `EXTERNAL` file whose `WRITE`s with and without the phrase are in different source files. `check` and `lint` look at one source at a time.
++- If the records are to follow one another, turn it off in `lint`: with the comment `*> cobaltite-lint: allow-next FIL003` before the `WRITE`, `allow-file FIL003`, or `--rule FIL003=off`.
++
+ **What to do**, if each record is to be on a line of its own:
+ 
+-- Write the phrase in every `WRITE`. The file is then as older versions wrote it, `<FF>Heading <LF>line 1  <LF>line 2  <LF>`:
++- Write the phrase in every `WRITE`, in all of them `AFTER` or in all `BEFORE`: `AFTER ADVANCING 1 LINE` beside `BEFORE ADVANCING 1 LINE` puts two records on one line. The file is then as older versions wrote it, `<FF>Heading <LF>line 1  <LF>line 2  <LF>`:
+ 
+ ```cobol
+            write r after advancing 1 line
+diff --git a/docs/using/lint.md b/docs/using/lint.md
+index 8a45faf97..ceecd7dfa 100644
+--- a/docs/using/lint.md
++++ b/docs/using/lint.md
+@@ -88,6 +88,7 @@ These exist; they get codes and settings. `check` prints each remark with its co
+ | `DAT013` | `lint.data.empty-literal` | warning | MF | An alphanumeric literal without a character, `""` or `c""`, which is one space | message 1010 (emsynt of Server Express 4.0 SP2; COBCH1010, qbf1742953214218) and COBCH1178 (son1742953227627) |
+ | `DAT014` | `lint.data.part-beyond-item` | warning | MF | A part with a literal start and length which goes beyond its item of the `LINKAGE SECTION`, such as `L(1:10)` of `PIC X`: it takes what stands behind the item. With `SSRANGE"2"` or `"3"` it is an error, see [SSRANGE](directives.md#ssrange) | COBCH1111 of Rocket Messages 12.0 (jvq1742953222662); HRLHLHCLANU045F005; HRCDRHCDIR6Q |
+ | `FIL002` | `lint.file.close-no-rewind` | warning | MF | `CLOSE ... WITH NO REWIND` of a line sequential file, which the compiler takes only with `DIALECT"RM"`. The phrase does nothing: leave it out | HRLHLHPDF807 of Enterprise Developer 11.0 (record sequential files only); sjz1742952238557 (not for line sequential files without `DIALECT"RM"`) |
++| `FIL003` | `lint.file.plain-write` | warning | MF | A `WRITE` without `ADVANCING` in a record sequential file on disk which other `WRITE`s of the program write with it: the record area alone, without a new line. Not for a printer, `LINAGE`, variable format or EBCDIC data; see [files](files.md#which-write-it-is) | HRLHLHPDFC0E of Enterprise Developer 2.1; system-reference-2-54 of COBOL for UNIX 5.0 |
+ | `NAM002` | `lint.names.implicit-data-name` | warning | MF | A data-name which is not defined in the Data Division, for which `DIALECT"RM"` assumes an item in the Working-Storage Section | sjz1742952238557; RM/COBOL Language Reference Manual, second edition, pp. 69, 70, 78, 79, 81, 83, 88, 105, 107, 120 |
+ 
+ The suppression comments are findings of rules too:
+diff --git a/docs/using/other-results.md b/docs/using/other-results.md
+index 2a89f8484..646ee1315 100644
+--- a/docs/using/other-results.md
++++ b/docs/using/other-results.md
+@@ -68,7 +68,7 @@ Related: [semantic rules](../execution/semantic-rules.md) · [Java translation](
+ | Micro Focus: [`EXTERNAL AS "rec"` in one program and `AS "REC"` in another](calls.md#capital-and-small-letters-in-external-as), or `01 REC EXTERNAL.` and `AS "rec"` | One record | Two records, each with its own content; nothing tells it | Write the literal with the same letters in all programs |
+ | IBM and Micro Focus: [a statement between an own item and the parameter or address by which the program gets it back](overlapping-operands.md#an-own-item-which-comes-back-as-a-parameter), as `MOVE GIVEN(3:6) TO KEPT(1:6)` after `CALL "AGAIN" USING KEPT` | It ran without a message, and `KEPT` had `CDEFGHGH` | The run stops there (`URR061`) | Move the parameter to an item of its own first; `--unspecified URR061=unguaranteed` keeps the result, with a warning |
+ | IBM and Micro Focus: [an operand without an address, or with a subscript out of range, to which the statement does not come](overlapping-operands.md#an-operand-which-is-not-there), as the `REMAINDER` of a `DIVIDE` by zero | The run stopped before the statement if another operand could share storage with it | It goes on, and if the statement has another error, the one it comes to first is told | Nothing |
+-| Micro Focus: [a record sequential file on disk which has `WRITE` with and without `ADVANCING`](files.md#a-report-which-has-write-with-and-without-advancing), as a report with a heading `AFTER ADVANCING PAGE` | A record without the phrase was on a new line | It follows what is there, as long as the record area | Write `AFTER ADVANCING 1 LINE` in every `WRITE`, or assign the file to `LINE ADVANCING FILE` |
++| Micro Focus: [a record sequential file on disk which has `WRITE` with and without `ADVANCING`](files.md#a-report-which-has-write-with-and-without-advancing), as a report with a heading `AFTER ADVANCING PAGE` | A record without the phrase was on a new line | It follows what is there, as long as the record area | Write `AFTER ADVANCING 1 LINE` in every `WRITE`, or assign the file to `LINE ADVANCING FILE`. `check` and `lint` name each place (`FIL003`) |
+ | Micro Focus: a script which compares the error output of `run` or `compile`, or the info `run.rules.assumed` of `--json` | Each run had "What the program does may depend on rules which are only assumed" with the same seven rules | Only [the rules which the program uses](../execution/semantic-rules.md#assumed-rules-of-micro-focus) where no page tells, and no message where there is none | Compare without this line |
+ | Micro Focus 3.0 (`MF:VC-3.0`) with a `DIALECT` of the IBM mainframe: [`DISPLAY` of a number of `USAGE DISPLAY` with `S`](numbers.md#release-30-with-a-dialect-of-the-mainframe) without `SEPARATE` | `012-` for -12 | `01K`, the characters which are stored; `01r` with `CHARSET"ASCII"` | Write `SIGN TRAILING SEPARATE`, or show an edited item |
+ | `java`, with the dialects of IBM and Micro Focus: a program which depends on [a rule which is only assumed](rule-files.md#rules-which-are-only-assumed) | No message | A line on the error output when it is translated; the Java code and the exit status are the same | Look at the exit status, not at the error output |
+diff --git a/docs/zh/using/compiled.md b/docs/zh/using/compiled.md
+index 19aaa9d12..486ca8cde 100644
+--- a/docs/zh/using/compiled.md
++++ b/docs/zh/using/compiled.md
+@@ -39,7 +39,7 @@ sub/orders.cbl:0:0: the program needs CICS, but there is no `cics` in the descri
+ - IBM：手册有此要求（Enterprise COBOL 6.4 Language Reference 第 474 页）。
+ - Micro Focus：如果每个程序都把磁盘上的文件描述为[固定格式的记录](files.md#同时有带和不带-advancing-的-write-的报表)，就会写入。不带该短语的 `WRITE` 只写记录区（HRLHLHPDFC0E）。对这种文件不再询问 `UFI052`，`cobaltite run` 也同样改变：
+   - 没有设置时，以前生成的程序在该处停止；现在会写入文件；
+-  - 设置了 `UFI052=unguaranteed` 时，以前每条不带该短语的记录另起一行，相当于 `AFTER ADVANCING 1 LINE`，并给出警告；现在它紧接在已有内容之后，没有警告。要保留各行，请在这些 `WRITE` 中都写上 `AFTER ADVANCING 1 LINE`。
++  - 设置了 `UFI052=unguaranteed` 时，以前每条不带该短语的记录另起一行，相当于 `AFTER ADVANCING 1 LINE`，并给出警告；现在它紧接在已有内容之后，没有警告。要保留各行，请在这些 `WRITE` 中都写上 `AFTER ADVANCING 1 LINE`。如果这些程序在同一个源文件中，`check` 和 `lint` 会用 [`FIL003`](files.md#是哪个-write) 指出它们。
+ - Micro Focus，某个程序中为可变格式的文件，以及设备或进程：没有页面说明会写入什么，所以默认拒绝（`UFI052`）。
+   - 使用 `ASSIGN TO PRINTER` 的文件不受影响：在那里，没有该短语的 `WRITE` 相当于 `AFTER ADVANCING 1 LINE`（HRLHLHPDFC0E）。
+ 
+diff --git a/docs/zh/using/files.md b/docs/zh/using/files.md
+index 049f82d29..995bae33b 100644
+--- a/docs/zh/using/files.md
++++ b/docs/zh/using/files.md
+@@ -305,7 +305,7 @@ rules = { UFI067 = "unguaranteed" }
+ 
+ **在磁盘上的记录顺序文件中，不带 `ADVANCING` 的 `WRITE` 只写记录区，不写其他内容，即使该文件的其他 `WRITE` 带有该短语。** 只有对打印机，它才相当于 `AFTER ADVANCING 1 LINE`（HRLHLHPDFC0E）；其他文件中除 `ADVANCING` 的控制字符外没有别的控制字符（COBOL for UNIX 5.0 的 system-reference-2-54）。
+ 
+-- 受影响：使用 Micro Focus 方言、用两种 `WRITE` 写同一个文件的程序，例如标题用 `AFTER ADVANCING PAGE`，各行不带该短语。该文件在磁盘上，记录为固定格式；它不是 `LINE SEQUENTIAL`，没有 `LINAGE`，也没有指定给 `PRINTER` 或 `LINE ADVANCING FILE`。没有消息提示这一点。
++- 受影响：使用 Micro Focus 方言、用两种 `WRITE` 写同一个文件的程序，例如标题用 `AFTER ADVANCING PAGE`，各行不带该短语。该文件在磁盘上，记录为固定格式；它不是 `LINE SEQUENTIAL`，没有 `LINAGE`，也没有指定给 `PRINTER` 或 `LINE ADVANCING FILE`。`check` 和 `lint` 用 [`FIL003`](#是哪个-write) 指出每个这样的 `WRITE`。
+ - 同样受影响：带该短语的 `WRITE` 从未执行的文件。其中只有记录。
+ - 不受影响：所有 `WRITE` 都带该短语或都不带的文件；可变格式的文件（`RECORDING MODE V`、`RECORD VARYING`、`"F"` 以外的 `RECMODE`、没有 `RECORDING MODE F` 的 `OCCURS DEPENDING ON`）；EBCDIC 数据；设备、进程、`LPT1` 和 `LPT2`；其他方言。
+ 
+@@ -343,9 +343,22 @@ rules = { UFI067 = "unguaranteed" }
+ - 没有手册逐个说明该短语写出的字节，也没有说明最后一个 `AFTER` 之后 `CLOSE` 时的 `<LF>`。它们与旧版相同。
+ - 带该短语写出的记录和旧版一样保持自身长度，尽管固定长度记录的文件“the entire record area is written to the file”（HRLHLHPDFC0E）。这是我们目前的选择，尚未改变。如果这样的记录比记录区短，文件中就有两种长度的记录。
+ 
++### 是哪个 WRITE
++
++**对这样的文件中每个不带该短语的 `WRITE`，`cobaltite check` 给出备注，`cobaltite lint` 给出警告，代码为 [`FIL003`](lint.md#规则)。** `check` 的退出码不变；`lint` 以 1 结束。对上面的程序，`check --dialect MF mixed.cbl` 给出：
++
++```text
++mixed.cbl:17:12: remark: WRITE of r without ADVANCING, while other WRITEs of the file F have it: if the file is on disk, the record area is written alone, without a new line (HRLHLHPDFC0E, system-reference-2-54); to keep the lines apart, write the phrase in every WRITE of the file, all with AFTER or all with BEFORE, as AFTER ADVANCING 1 LINE; for a file which is printed, LINE ADVANCING FILE before the name in ASSIGN gives other bytes (docs/using/files.md) [FIL003]
++mixed.cbl:19:12: remark: WRITE of r without ADVANCING, while other WRITEs of the file F have it: if the file is on disk, the record area is written alone, without a new line (HRLHLHPDFC0E, system-reference-2-54); to keep the lines apart, write the phrase in every WRITE of the file, all with AFTER or all with BEFORE, as AFTER ADVANCING 1 LINE; for a file which is printed, LINE ADVANCING FILE before the name in ASSIGN gives other bytes (docs/using/files.md) [FIL003]
++```
++
++- 只有运行时才知道的文件名，例如数据项中的名称或由 `dd_` 映射的名称，按磁盘上的文件处理。从源代码可以看出是设备、`LPT1`、`LPT2` 或进程的名称，不会提示。
++- 不提示：带和不带该短语的 `WRITE` 位于不同源文件中的 `EXTERNAL` 文件。`check` 和 `lint` 每次只看一个源文件。
++- 如果记录本来就应该首尾相接，请在 `lint` 中关闭它：在 `WRITE` 之前写注释 `*> cobaltite-lint: allow-next FIL003`，或用 `allow-file FIL003`，或用 `--rule FIL003=off`。
++
+ **怎么办**，如果每条记录都应独占一行：
+ 
+-- 在每个 `WRITE` 中都写上该短语。文件就与旧版写出的相同，即 `<FF>Heading <LF>line 1  <LF>line 2  <LF>`：
++- 在每个 `WRITE` 中都写上该短语，并且全部用 `AFTER` 或全部用 `BEFORE`：`AFTER ADVANCING 1 LINE` 与 `BEFORE ADVANCING 1 LINE` 并用会把两条记录放在同一行。文件就与旧版写出的相同，即 `<FF>Heading <LF>line 1  <LF>line 2  <LF>`：
+ 
+ ```cobol
+            write r after advancing 1 line
+diff --git a/docs/zh/using/lint.md b/docs/zh/using/lint.md
+index 60e7ab1fe..10e40b798 100644
+--- a/docs/zh/using/lint.md
++++ b/docs/zh/using/lint.md
+@@ -74,6 +74,7 @@
+ | `DAT013` | `lint.data.empty-literal` | warning | MF | 没有字符的字母数字字面量 `""` 或 `c""`，它是一个空格 | 消息 1010（Server Express 4.0 SP2 的 emsynt；COBCH1010，qbf1742953214218）和 COBCH1178（son1742953227627） |
+ | `DAT014` | `lint.data.part-beyond-item` | warning | MF | 起点和长度都是文字、超出 `LINKAGE SECTION` 数据项末尾的部分引用，如 `PIC X` 的 `L(1:10)`：它取用数据项之后的字节。在 `SSRANGE"2"` 或 `"3"` 下是错误，见 [SSRANGE](directives.md#ssrange) | Rocket Messages 12.0 的 COBCH1111（jvq1742953222662）；HRLHLHCLANU045F005；HRCDRHCDIR6Q |
+ | `FIL002` | `lint.file.close-no-rewind` | warning | MF | 对行顺序文件使用 `CLOSE ... WITH NO REWIND`，编译器只在 `DIALECT"RM"` 下接受。该短语不起作用，请删除 | Enterprise Developer 11.0 的 HRLHLHPDF807（只用于记录顺序文件）；sjz1742952238557（没有 `DIALECT"RM"` 时不能用于行顺序文件） |
++| `FIL003` | `lint.file.plain-write` | warning | MF | 磁盘上的记录顺序文件中不带 `ADVANCING` 的 `WRITE`，而程序的其他 `WRITE` 用该短语写同一文件：只写记录区，不另起一行。打印机、`LINAGE`、可变格式和 EBCDIC 数据除外；见[文件](files.md#是哪个-write) | Enterprise Developer 2.1 的 HRLHLHPDFC0E；COBOL for UNIX 5.0 的 system-reference-2-54 |
+ | `NAM002` | `lint.names.implicit-data-name` | warning | MF | 数据部中没有定义的数据名，`DIALECT"RM"` 为它在工作存储节假设一个数据项 | sjz1742952238557；RM/COBOL Language Reference Manual 第二版，第 69、70、78、79、81、83、88、105、107、120 页 |
+ 
+ 抑制注释本身也是规则的结果：
+diff --git a/docs/zh/using/other-results.md b/docs/zh/using/other-results.md
+index da0707742..30fc3e777 100644
+--- a/docs/zh/using/other-results.md
++++ b/docs/zh/using/other-results.md
+@@ -70,7 +70,7 @@
+ | Micro Focus：[一个程序中是 `EXTERNAL AS "rec"`，另一个中是 `AS "REC"`](calls.md#external-as-中的大小写)，或 `01 REC EXTERNAL.` 和 `AS "rec"` | 一个记录 | 两个记录，各有自己的内容；没有任何提示 | 在所有程序中用相同的大小写写该文字 |
+ | IBM 和 Micro Focus：[自己的数据项与程序重新得到它的形参或地址之间的语句](overlapping-operands.md#自己的数据项作为形参返回)，例如 `CALL "AGAIN" USING KEPT` 之后的 `MOVE GIVEN(3:6) TO KEPT(1:6)` | 没有消息地运行，`KEPT` 为 `CDEFGHGH` | 运行在该处停止（`URR061`） | 先把形参移到单独的项；`--unspecified URR061=unguaranteed` 保留原来的结果，并给出警告 |
+ | IBM 和 Micro Focus：[没有地址或下标超出范围、而语句不会用到的操作数](overlapping-operands.md#不存在的操作数)，例如除以零的 `DIVIDE` 的 `REMAINDER` | 如果另一个操作数可能与它共用存储，运行在该语句之前停止 | 继续运行；语句有别的错误时，报告先遇到的那个 | 无需处理 |
+-| Micro Focus：[磁盘上同时有带和不带 `ADVANCING` 的 `WRITE` 的记录顺序文件](files.md#同时有带和不带-advancing-的-write-的报表)，例如标题用 `AFTER ADVANCING PAGE` 的报表 | 不带该短语的记录另起一行 | 紧接在已有内容之后，长度与记录区相同 | 在每个 `WRITE` 中写 `AFTER ADVANCING 1 LINE`，或把文件指定给 `LINE ADVANCING FILE` |
++| Micro Focus：[磁盘上同时有带和不带 `ADVANCING` 的 `WRITE` 的记录顺序文件](files.md#同时有带和不带-advancing-的-write-的报表)，例如标题用 `AFTER ADVANCING PAGE` 的报表 | 不带该短语的记录另起一行 | 紧接在已有内容之后，长度与记录区相同 | 在每个 `WRITE` 中写 `AFTER ADVANCING 1 LINE`，或把文件指定给 `LINE ADVANCING FILE`。`check` 和 `lint` 指出每一处（`FIL003`） |
+ | Micro Focus：比较 `run` 或 `compile` 的错误输出，或 `--json` 中 `run.rules.assumed` 信息的脚本 | 每次运行都有 "What the program does may depend on rules which are only assumed"，并列出同样的七条规则 | 只列出[程序用到的规则](../execution/semantic-rules.md#micro-focus-的假定规则)中手册没有说明的，没有时就没有这条消息 | 比较时去掉这一行 |
+ | Micro Focus 3.0（`MF:VC-3.0`）使用 IBM 大型机的 `DIALECT`：[`DISPLAY` 带 `S` 而没有 `SEPARATE` 的 `USAGE DISPLAY` 数字](numbers.md#30-版与大型机方言) | -12 显示为 `012-` | `01K`，即存储的字符；使用 `CHARSET"ASCII"` 时为 `01r` | 写 `SIGN TRAILING SEPARATE`，或显示编辑项 |
+ | `java`，IBM 和 Micro Focus 的方言：依赖于[仅为假定的规则](rule-files.md#仅为假定的规则)的程序 | 没有消息 | 翻译时在错误输出上有一行；Java 代码和退出状态不变 | 请检查退出状态，而不是错误输出 |
