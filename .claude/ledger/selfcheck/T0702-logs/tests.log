@@ -1,3 +1,14 @@
+# Commit 461123eb7: the tests of precheck.log.
+precheck of 461123eb7 against b5e9126f3: ok (1045 s)
+  commit ok, text ok, check ok, clippy ok, rules ok, results ok, tests ok
+  cargo test -p cobaltite-rules --test dialect_questions --test docs_contents --test manual_pages --test unspecified --test old_names --test design_cases --test every_form: 46 passed, 0 failed, 0 ignored (7 binaries)
+  cargo test -p cobaltite-cli --test two_runs: 161 passed, 0 failed, 0 ignored (1 binaries)
+  cargo test -p cobaltite-interp --lib: 2 passed, 0 failed, 0 ignored (1 binaries)
+  cargo test -p cobaltite-ir --lib: 24 passed, 0 failed, 0 ignored (1 binaries)
+  cargo test -p cobaltite-java --lib --test keyed_and_sorted --test run_records: 30 passed, 0 failed, 0 ignored (3 binaries)
+  cargo test -p cobaltite-runtime --lib: 298 passed, 0 failed, 0 ignored (1 binaries)
+
+# Commit de4b73611: the wider set (java, cli guides, library and opentp1 tests). 461123eb7 changes only keyed.rs, KeyedFile.java, one_store.rs, design and docs.
 pool-run: no place for a run on i-0093dd7053ef96046; waiting
 pool-run: running now
 test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 9.11s
