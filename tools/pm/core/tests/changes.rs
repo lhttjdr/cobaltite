@@ -59,6 +59,12 @@ fn every_request() -> Vec<(&'static str, Request)> {
         (
             "server",
             Request::LoadTemplate {
+                text: SPRINT.into(),
+            },
+        ),
+        (
+            "server",
+            Request::LoadTemplate {
                 text: DELIVERY.into(),
             },
         ),
@@ -253,12 +259,6 @@ fn every_request() -> Vec<(&'static str, Request)> {
             state("T0001", IssueState::Dropped, Some("not wanted")),
         ),
         // Planning: another issue goes through, so that a delivery has something.
-        (
-            "server",
-            Request::LoadTemplate {
-                text: SPRINT.into(),
-            },
-        ),
         ("human", issue(json!({ "title": "Small" }))),
         (
             "pm",

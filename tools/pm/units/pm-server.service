@@ -11,6 +11,8 @@ ExecStart=%h/.cobaltite/pm/bin/pm-server
 Environment=PATH=%h/.local/share/mise/shims:%h/.local/bin:/usr/local/bin:/usr/bin:/bin
 Restart=always
 RestartSec=5
+# Taking up the ledger into an empty database takes most of a minute, longer on a busy machine.
+TimeoutStartSec=300
 
 [Install]
 WantedBy=default.target

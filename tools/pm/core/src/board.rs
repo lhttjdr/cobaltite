@@ -320,8 +320,8 @@ impl<'r> Desk<'r> {
         };
         // The later one counts.
         let carried = pairs(
-            "SELECT d.issue, d.delivery AS of FROM delivery_issue d JOIN item i ON i.id = d.delivery
-            WHERE d.outcome IS NOT 'taken_out' AND i.state <> 'given_up' ORDER BY length(d.delivery), d.delivery",
+            "SELECT d.\"to\" AS issue, d.\"from\" AS of FROM issue_link d JOIN item i ON i.id = d.\"from\"
+            WHERE d.kind = 'contains' AND d.until IS NULL AND i.state <> 'given_up' ORDER BY length(d.\"from\"), d.\"from\"",
         )?;
         let back = pairs(
             "SELECT issue, sprint AS of FROM sprint_issue WHERE outcome = 'back' ORDER BY sprint",
@@ -437,7 +437,7 @@ impl<'r> Desk<'r> {
             None => Some(self.reader.why_blocked(id)?).filter(|r| r != crate::wake::NO_REASON),
         };
         let since = set_at(self.reader.connection(), row, "state")?;
-        let sql = "SELECT i.id FROM depends d JOIN item i ON i.id = d.on_item WHERE d.item = ?1 AND d.kind = 'finish'
+        let sql = "SELECT i.id FROM issue_link d JOIN item i ON i.id = d.\"to\" WHERE d.\"from\" = ?1 AND d.kind = 'waits_for' AND d.until IS NULL
             AND i.state NOT IN ('done', 'dropped', 'pushed', 'given_up') ORDER BY i.id";
         let waits = self.rows(sql, &[&id])?;
         let one = |r: &Fields| WaitsFor {
@@ -527,7 +527,7 @@ impl<'r> Desk<'r> {
     /// The PM says that it waits for the merge, and `gates.tsv` has no pass of it at all: it went another way, with the work of
     /// another issue or as a tool. The word of the PM counts, and is told.
     fn by_the_word(&self, whole: &mut Whole, own: &[Line]) {
-        if whole.file != "merge-queue" || own.iter().any(|l| l.verb == "pass") {
+        if !self.mirror || whole.file != "merge-queue" || own.iter().any(|l| l.verb == "pass") {
             return;
         }
         for task in whole.tasks.iter_mut().filter(|t| is_open(t)) {
@@ -712,7 +712,10 @@ impl<'r> Desk<'r> {
 
     fn what_does_not_fit(&self, whole: &mut Whole) {
         let mut said: Vec<(NoticeCode, String)> = Vec::new();
-        if !matches!(whole.file.as_str(), "done" | "dropped") && whole.epic.is_none() {
+        if !matches!(whole.file.as_str(), "done" | "dropped") && whole.epic.is_none()
+            // Made by the server at the end of a sprint, for no aim of its own.
+            && whole.kind != "sprint"
+        {
             said.push((NoticeCode::NoEpic, "没有大目标".into()));
         }
         let labels = |of: &dyn Fn(&TaskRow) -> bool| {

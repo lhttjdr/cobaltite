@@ -30,7 +30,7 @@ const fn table(
 }
 
 /// All tables but `change`, which is the history itself. A test compares this list with the database.
-pub const TABLES: [Table; 26] = [
+pub const TABLES: [Table; 25] = [
     table("role", &["name"], None),
     table("user", &["id"], None),
     table("run", &["id"], None),
@@ -43,14 +43,13 @@ pub const TABLES: [Table; 26] = [
     table("task", &["item"], Some("item")),
     table("assignment", &["number"], Some("task")),
     table("session", &["number"], Some("task")),
-    table("depends", &["item", "on_item"], Some("item")),
     table("claim", &["issue", "pattern"], Some("issue")),
     table("section", &["item", "position"], Some("item")),
     table("entry", &["number"], Some("item")),
     table("review", &["number"], Some("item")),
     table("link", &["item", "kind", "target"], Some("item")),
     table("sprint_issue", &["sprint", "issue"], Some("issue")),
-    table("delivery_issue", &["delivery", "issue"], Some("issue")),
+    table("issue_link", &["from", "to", "kind"], Some("from")),
     table("mark", &["number"], Some("item")),
     table("waiver", &["number"], Some("item")),
     table("import_file", &["path"], None),

@@ -1111,11 +1111,22 @@ fn the_parts_of_what_is_pushed() {
     let blocked = test.add_issue(parent(&open));
     done_by_the_user(&mut test, &done);
     done_by_the_user(&mut test, &below);
+    // 完成, and never joined into next: it stays.
+    let alone = test.add_issue(parent("T0001"));
+    done_by_the_user(&mut test, &alone);
+    let join = |issue: &str| Request::Join {
+        issue: issue.into(),
+        commit: "abc".into(),
+    };
+    test.done("human", join(&done));
+    test.done("human", join(&below));
     test.done("human", flag(&blocked, "等机器", None));
     delivery_of_all(&mut test);
     let page = test.page("B001");
     let way = page.tasks[4].transitions[0].clone();
-    let hint = format!("还没有完成的拆分：{open}、{blocked}");
+    let hint = format!(
+        "还没有完成的拆分：{open}、{blocked}；完成了但没有合入 next、不会一起推送的拆分：{alone}"
+    );
     assert_eq!((way.id.as_str(), way.refused), ("push", None));
     assert_eq!(way.hint, Some(hint));
 
@@ -1135,6 +1146,11 @@ fn the_parts_of_what_is_pushed() {
         assert_eq!(test.item(issue, &[])["state"], "todo");
         assert_eq!(test.page(issue).delivery, None);
     }
+    let page = test.page(&alone);
+    assert_eq!(
+        (page.not_pushed, page.pushed, page.delivery),
+        (true, None, None)
+    );
     test.tables();
 }
 

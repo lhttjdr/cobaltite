@@ -4,6 +4,7 @@ mod board;
 mod change;
 mod load;
 mod machines;
+mod reports;
 mod switch;
 
 use actix_web::dev::{ServiceRequest, ServiceResponse};
@@ -44,6 +45,7 @@ pub struct Service {
     copied: Arc<Mutex<Option<i64>>>,
     goes_away: Arc<AtomicBool>,
     epics: Arc<Mutex<Arc<pm_core::board::Epics>>>,
+    usage: Arc<pm_core::reports::Usage>,
     /// The folder `tools/pm` of `main` as it was taken up last.
     loaded: Arc<Mutex<Option<String>>>,
     /// Held as long as this service lives: no other one works with the same database.
@@ -99,7 +101,9 @@ impl Service {
         let limits = Limits::parse(include_str!("../../machines.toml"))?; // until `load` has those of main
         let machines = Machines::open(folders, limits, store.now(), Box::new(pm_core::is_script))?;
         let pool_token: Arc<str> = pool_token(&paths.database.with_file_name("pool.token"))?.into();
+        let usage = pm_core::reports::Usage::new(paths.database.with_file_name("usage"));
         Ok(Service {
+            usage: Arc::new(usage),
             store: Arc::new(Mutex::new(store)),
             path: Arc::new(paths.database),
             config: Arc::new(config),
@@ -1280,6 +1284,7 @@ pub fn routes(service: Service) -> impl FnOnce(&mut web::ServiceConfig) {
             .route("/me", web::get().to(me))
             .configure(machines::routes)
             .configure(board::routes)
+            .configure(reports::routes)
             .route("/brief", web::get().to(brief))
             .route("/wake", web::get().to(wake))
             .route("/next", web::get().to(next))

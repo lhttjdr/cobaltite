@@ -443,20 +443,22 @@ impl Writer<'_> {
         }
         let list = |items: Vec<String>| format!("[{}]", items.join(", "));
         let depends = self.tx.query(
-            "SELECT on_item, kind FROM depends WHERE item = ?1 ORDER BY on_item",
+            "SELECT \"to\", kind FROM issue_link WHERE \"from\" = ?1 AND kind IN ('waits_for', 'after') AND until IS NULL ORDER BY \"to\"",
             &[&id],
         )?;
-        for (name, kind) in [("depends", "finish"), ("after", "order")] {
+        for (name, kind) in [("depends", "waits_for"), ("after", "after")] {
             let now: Vec<_> = depends
                 .iter()
                 .filter(|d| d["kind"] == json!(kind))
-                .map(|d| text(d, "on_item").to_owned())
+                .map(|d| text(d, "to").to_owned())
                 .collect();
             let before: Vec<_> = base
                 .depends
                 .iter()
-                .filter(|d| d["kind"] == json!(kind) && d["item"] == json!(id))
-                .map(|d| text(d, "on_item").to_owned())
+                .filter(|d| {
+                    d["kind"] == json!(kind) && d["from"] == json!(id) && d["until"].is_null()
+                })
+                .map(|d| text(d, "to").to_owned())
                 .collect();
             if now != before {
                 set.push((name, list(now)));
@@ -822,7 +824,7 @@ impl Writer<'_> {
         // Those of before are written again: a line of a table can have been added for them.
         all.extend(self.model.side.dumps.keys().cloned());
         // The deliveries and sprints in which these issues were: the old files name only the last one.
-        let of = "SELECT issue, delivery AS id FROM delivery_issue UNION SELECT issue, sprint FROM sprint_issue";
+        let of = "SELECT \"to\" AS issue, \"from\" AS id FROM issue_link WHERE kind = 'contains' UNION SELECT issue, sprint FROM sprint_issue";
         for row in self.tx.query(of, &[])? {
             if all.contains(text(&row, "issue")) {
                 all.insert(text(&row, "id").to_owned());

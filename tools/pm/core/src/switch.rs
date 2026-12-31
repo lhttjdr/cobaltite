@@ -199,6 +199,11 @@ pub(crate) fn switch(
     };
     keep_version(tx, &server, "setting", "mode", "service")?;
     end(tx, "set_mode", None, "the switch".into())?;
+    for task in crate::facts::done_by_the_word(tx)? {
+        tx.set_item(&task, json!({ "state": "done" }))?;
+        let told = "the switch: the PM says that the issue waits for the merge".into();
+        end(tx, "adopt", Some(&task), told)?;
+    }
     for (task, state) in crate::facts::only_told(tx, ledger)? {
         tx.set_item(&task, json!({ "state": state }))?;
         let told = format!("the switch: the PM says {state}");

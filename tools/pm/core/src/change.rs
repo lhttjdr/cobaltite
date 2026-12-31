@@ -213,9 +213,19 @@ pub(crate) fn hint(connection: &Connection, task: &str) -> Result<Option<String>
     let Some(of) = push_of(&tx, task)? else {
         return Ok(None);
     };
-    let open = delivery::parts_of(&tx, &of)?.open;
-    let words = format!("还没有完成的拆分：{}", open.join("、"));
-    Ok((!open.is_empty()).then_some(words))
+    let parts = delivery::parts_of(&tx, &of)?;
+    let words: Vec<_> = [
+        ("还没有完成的拆分", parts.open),
+        (
+            "完成了但没有合入 next、不会一起推送的拆分",
+            parts.not_joined,
+        ),
+    ]
+    .into_iter()
+    .filter(|(_, ids)| !ids.is_empty())
+    .map(|(what, ids)| format!("{what}：{}", ids.join("、")))
+    .collect();
+    Ok((!words.is_empty()).then(|| words.join("；")))
 }
 
 /// Refuses while one of them was not said.
@@ -700,7 +710,7 @@ fn waits_for_nothing(tx: &Tx<'_>, place: &Place) -> Result<()> {
     if crate::permissions::waived(tx, id, Code::DependsOpen)? {
         return Ok(());
     }
-    let sql = "SELECT i.id, i.state FROM depends d JOIN item i ON i.id = d.on_item WHERE d.item = ?1 AND d.kind = 'finish' ORDER BY i.id";
+    let sql = "SELECT i.id, i.state FROM issue_link d JOIN item i ON i.id = d.\"to\" WHERE d.\"from\" = ?1 AND d.kind = 'waits_for' AND d.until IS NULL ORDER BY i.id";
     let open: Vec<_> = tx
         .query(sql, &[&id])?
         .iter()

@@ -19,8 +19,6 @@ use toml::Spanned;
 pub(crate) const SETTING: &str = "workflow";
 /// In force until `main` gave one.
 pub(crate) const BUILT_IN: &str = include_str!("../../workflow.toml");
-/// Kinds of the type sprint, which its file does not have yet.
-const LATER: [&str; 2] = ["result", "retro"];
 /// Beside the roles of `roles.toml`: the user itself, who has none.
 pub(crate) const HUMAN: &str = "human";
 
@@ -678,7 +676,7 @@ impl Workflows {
 
 /// Looks a new file through, against the roles of now and the file before.
 pub(crate) fn load(tx: &Tx<'_>, new: &str) -> Result<()> {
-    let mut kinds: BTreeSet<String> = LATER.iter().map(|k| (*k).to_owned()).collect();
+    let mut kinds: BTreeSet<String> = BTreeSet::new();
     for row in tx.query("SELECT text FROM template", &[])? {
         let template = Template::parse(text(&row, "text"))?;
         kinds.extend(template.task.into_iter().map(|k| k.key));

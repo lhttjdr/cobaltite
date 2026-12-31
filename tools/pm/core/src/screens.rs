@@ -634,12 +634,10 @@ impl Reader {
 
     /// Both ends of each link, with the state of the other issue as the board has it.
     fn links_of(&self, desk: &Desk<'_>, id: &str) -> Result<Vec<IssueLink>> {
-        let sql = "SELECT 'contains' AS kind, 1 AS out, issue AS other, outcome FROM delivery_issue WHERE delivery = ?1 AND outcome IS NOT 'taken_out'
-            UNION ALL SELECT 'contains', 0, delivery, outcome FROM delivery_issue WHERE issue = ?1 AND outcome IS NOT 'taken_out'
-            UNION ALL SELECT kind, 1, on_item, NULL FROM depends WHERE item = ?1
-            UNION ALL SELECT kind, 0, item, NULL FROM depends WHERE on_item = ?1
-            UNION ALL SELECT 'part', 1, parent, NULL FROM item WHERE id = ?1 AND parent IS NOT NULL
-            UNION ALL SELECT 'part', 0, id, NULL FROM item WHERE kind = 'issue' AND (parent = ?1 OR parent LIKE ?1 || '-%')
+        let sql = "SELECT kind, 1 AS out, \"to\" AS other, planned FROM issue_link WHERE \"from\" = ?1 AND until IS NULL
+            UNION ALL SELECT kind, 0, \"from\", planned FROM issue_link WHERE \"to\" = ?1 AND until IS NULL
+            UNION ALL SELECT 'part_of', 1, parent, 0 FROM item WHERE id = ?1 AND parent IS NOT NULL
+            UNION ALL SELECT 'part_of', 0, id, 0 FROM item WHERE kind = 'issue' AND (parent = ?1 OR parent LIKE ?1 || '-%')
             ORDER BY 1, 2 DESC, 3";
         let mut rows = desk.rows(sql, &[&id])?;
         // What only the head of a file says: planned until it waits for the merge.
@@ -655,10 +653,9 @@ impl Reader {
                 continue;
             };
             let planned = !matches!(head.state.as_str(), "merge-queue" | "ready-to-merge");
-            let outcome = planned.then_some("planned");
             rows.retain(|r| text(r, "kind") != "contains" || text(r, "other") != other);
             rows.push(crate::rows::fields(
-                json!({ "kind": "contains", "out": out, "other": other, "outcome": outcome }),
+                json!({ "kind": "contains", "out": out, "other": other, "planned": i64::from(planned) }),
             ));
         }
         let mut ids: Vec<&str> = rows.iter().map(|r| owner_of(text(r, "other"))).collect();
@@ -676,15 +673,17 @@ impl Reader {
             let out = row["out"] == json!(1);
             let (kind, there, back) = match text(row, "kind") {
                 "contains" => (LinkKind::Contains, "包含", "包含于"),
-                "finish" => (LinkKind::WaitsFor, "等待", "被等待"),
-                "order" => (LinkKind::After, "排在其后", "排在其前"),
+                "waits_for" => (LinkKind::WaitsFor, "等待", "被等待"),
+                "found_in" => (LinkKind::FoundIn, "发现于", "发现了"),
+                "relates" => (LinkKind::Relates, "相关", "相关"),
+                "after" => (LinkKind::After, "排在其后", "排在其前"),
                 _ => (LinkKind::PartOf, "拆分自", "拆分出"),
             };
             found.push(IssueLink {
                 kind,
                 direction: if out { Direction::Out } else { Direction::In },
                 label: if out { there } else { back }.into(),
-                planned: row["outcome"] == json!("planned"),
+                planned: row["planned"] == json!(1),
                 issue: text(row, "other").to_owned(),
                 title: other.title.clone(),
                 state: other.state.clone(),

@@ -335,7 +335,7 @@ fn same_each_time(text: &str, folder: &Path) -> String {
 }
 
 /// `commands.txt` is a session: each command with what it prints. `{R0002}` stands for the token of this run, `<<<` gives
-/// the standard input, `human T0004 through` and
+/// the standard input, `human T0005 through` and
 /// `human says T0001 …` are what the human does on the screen, `[1]` is the exit code when it is not 0. `# run <issue> <command>` leaves the report of a test run
 /// which ended with 101; `# machines i-1:8` is a report with these loads,
 /// after which the service looks for problems.
