@@ -176,8 +176,9 @@ fn examples_of_the_guide_on_library_routines() {
     assert_eq!(all, blocks("zh/using/library-routines.md"));
     assert_eq!(all, blocks("ja/using/library-routines.md"));
     assert_eq!(all.len(), 25, "blocks of the guide");
-    let [sized, sized_command, told_of_sized] = &all[14..17] else { unreachable!() };
-    let others: Vec<String> = all[..14].iter().chain(&all[17..]).cloned().collect();
+    let at = all.iter().position(|b| b.contains("program-id. SIZE.")).expect("the block of SIZE");
+    let [sized, sized_command, told_of_sized] = &all[at..at + 3] else { unreachable!() };
+    let others: Vec<String> = all[..at].iter().chain(&all[at + 3..]).cloned().collect();
     let [program, shown_of_it, stub, answer, number, missing, texts, shown_of_texts, faulty, told_of_faulty, held, shown_of_held, bytes, shown_of_bytes, files, shown_of_files, memory, shown_of_memory, called, shown_of_called, below, told_of_below] = &others[..] else { panic!("{} blocks", all.len()) };
     let work = work("library-guide");
     let write = |name: &str, block: &str| fs::write(work.join(name), block.split_once('\n').unwrap().1).unwrap();

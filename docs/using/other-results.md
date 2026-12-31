@@ -165,6 +165,7 @@ Related: [semantic rules](../execution/semantic-rules.md) · [Java translation](
 | Java: [a file with a statement which `EXEC SQL INCLUDE` copies in twice](#a-file-which-exec-sql-include-copies-in), or `COPY` and then `EXEC SQL INCLUDE` | Refused: `two statements at the same place of the source` | Translated, as `run` does it | Nothing |
 | Java: [the same with a `WHEN`, in two `EVALUATE`](#a-file-which-exec-sql-include-copies-in) | The second `EVALUATE` asked for the subject of the first and took the wrong branch, without a message | The branch of `run` | Translate again |
 | `run --json`, `run --coverage` and the graph: [text of `EXEC SQL INCLUDE`, `-INC` and `++INCLUDE`](#a-file-which-exec-sql-include-copies-in) | `copy` was empty, or named an earlier `COPY` of the same file | `copy` has the statement, with those around it | Start a new file of coverage, and compile again what is compiled with `--coverage`. For the graph nothing, but for [`kept` programs](#a-file-which-exec-sql-include-copies-in) |
+| Micro Focus: `lint` of a program which uses the buffer of `CALL "CBL_READ_FILE"` with flags `X"80"` without having given it a value ([byte-stream files](library-routines.md)) | Exit status 0, no remark | Warning `DAT003`, exit status 1 (`check`: info, status 0) | Give the buffer a value, as `VALUE SPACES` |
 
 ## More than 30 digits on the way
 

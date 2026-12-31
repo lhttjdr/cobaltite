@@ -362,13 +362,14 @@ stop run.
     let call = |flags: &str| format!("move \"WORLD\" to buf\ncall \"CBL_READ_FILE\" using h off cnt {flags} buf\ndisplay buf");
     let items = "01 fl pic x comp-x value 0.\n01 rn pic x(13) value \"CBL_READ_FILE\".\n78 k value x\"80\".\n";
     for flags in ["x\"80\"", "x'80'", "x\"8000\"", "by content x\"80\" by reference"] {
-        let (uses, _, reaches) = edges(items, &call(flags));
-        assert_eq!((uses, reaches), (kept.clone(), 1), "{flags}");
+        // The CALL defines nothing, and the MOVE before it still reaches the DISPLAY.
+        assert_eq!(edges(items, &call(flags)), (kept.clone(), 0, 1), "{flags}");
     }
     // The item with the name of the routine is read.
     assert_eq!(edges(items, "call rn using h off cnt x\"80\" buf").0, ["H read", "OFF write", "RN read"]);
     for flags in ["x\"00\"", "128", "h\"80\"", "0", "fl", "k", "\"é\""] {
-        let uses = edges(items, &call(flags)).0;
+        let (uses, defines, _) = edges(items, &call(flags));
+        assert_eq!(defines, 1, "{flags}");
         assert!(uses.contains(&"buf write".to_string()) || uses.contains(&"BUF write".to_string()), "{flags}: {uses:?}");
     }
     // A group, a part and an element of a table as the buffer.
