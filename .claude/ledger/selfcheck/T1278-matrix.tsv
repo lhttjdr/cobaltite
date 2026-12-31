@@ -1799,3 +1799,12 @@ IS PROTOTYPE without header or USING, or with ENTRY	contained in the caller	not 
 IS PROTOTYPE without header or USING, or with ENTRY	contained in the caller	not compared and taken in one CALL	java	CALLS-1991
 IS PROTOTYPE without header or USING, or with ENTRY	contained in the caller	not compared and taken in one CALL	check, lint	CALLS-1991, CALLS-1999
 IS PROTOTYPE without header or USING, or with ENTRY	contained in the caller	not compared and taken in one CALL	graph	CALLS-1991, CALLS-1999
+IS PROTOTYPE	same source	does not fit or takes, never reached	run	CALLS-2008
+IS PROTOTYPE	same source	a pointer for text	run	CALLS-2009
+IS PROTOTYPE, convention 8	second file	names none, names 0, remedy	run	CALLS-2007
+IS PROTOTYPE	same source	does not fit or takes, never reached	compiled	CALLS-2008
+IS PROTOTYPE	same source	a pointer for text	compiled	CALLS-2009
+IS PROTOTYPE, convention 8	second file	names none, names 0, remedy	compiled	CALLS-2007
+IS PROTOTYPE	same source	does not fit or takes, never reached	java	CALLS-2008
+IS PROTOTYPE	same source	a pointer for text	java	CALLS-2009
+IS PROTOTYPE, convention 8	second file	names none, names 0, remedy	java	CALLS-2007

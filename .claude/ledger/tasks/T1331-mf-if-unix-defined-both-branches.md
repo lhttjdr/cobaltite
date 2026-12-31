@@ -33,6 +33,7 @@ Found by T1178, on main: with MF and no platform given, run executes both branch
 - 2027-01-01 01:39 grammar-engineer: 3598c1be06 committed on the join 0ec1cfb81c; precheck of the commit ok (commit, text, check, clippy, rules, results, tests).
 - 2027-01-01 01:50 grammar-engineer: P18: cause removed. A reader gets the text of one platform only if it asks (Platforms::One, AllOrOne), the default is all branches without a fallback, and first_which_parses returns Read, #[must_use]. By this list more places were found than P18 names, which read UNIX alone without a word: layout, flow, uses, rules, the index, the overview, sources of classes, a copybook by itself; and the error of a source which parses on neither platform. All corrected, rows MIF-087 to 089.
 - 2027-01-01 02:28 grammar-engineer: d768c77d34 (P18 to P20) and 6b924be391 (P21). On 6b924be391: precheck ok, 141 binaries green, golden full green, results_of_run 0 changed.
+- 2027-01-01 02:43 grammar-engineer: P22: a source read for another one is read as that one. Found beside it: the index of the editor and the desktop application read called programs with both branches and showed the same false error. Rows MIF-091 to 093.
 
 ## Time
 
@@ -42,6 +43,7 @@ Found by T1178, on main: with MF and no platform given, run executes both branch
 - 2026-12-31 23:42 → 2027-01-01 00:45 grammar-engineer (63 min; ended by the usage limit)
 - 2027-01-01 01:07 → 2027-01-01 01:42 grammar-engineer (35 min)
 - 2027-01-01 01:43 → 2027-01-01 02:29 grammar-engineer (46 min, 25 of them waiting for tests)
+- 2027-01-01 02:32 → (open) grammar-engineer
 
 ## Result
 
