@@ -5,7 +5,7 @@ short: 任务管理服务：画面和 API
 state: doing
 priority: high
 size: L
-estimate_h: 40
+estimate_h: 18
 owner: general-purpose (design)
 worktree: /home/demo/Workspaces/koopa-rs-t1297
 branch: t1297-pm-service
@@ -30,3 +30,4 @@ User 2026-12-31: a service like Jira for the PM to manage tasks, with screens an
 ## Result
 
 ## Notes for others
+- 2026-12-31 15:22 pm: answers of the user to DESIGN.md section 15: (1) no limit of the team's size, the PM adds users as needed; (2) no separate Unix account now; (3) AOE and AOV pictures go; (4) built and tested on the development machine; (5) daily database copy to the private S3 bucket. Estimate 18 h (12 to 24.5) from the design.
