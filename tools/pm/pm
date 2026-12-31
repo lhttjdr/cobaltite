@@ -1,0 +1,8 @@
+#!/bin/sh
+# The command line of the PM service (DESIGN.md, 8), called by its absolute path from every worktree.
+program="${PM_PROGRAM:-$HOME/.cobaltite/pm/bin/pm}"
+if [ ! -x "$program" ]; then
+    echo "pm is not installed: $program is not there. The PM installs it; write nothing to a file instead." >&2
+    exit 3
+fi
+exec "$program" "$@"

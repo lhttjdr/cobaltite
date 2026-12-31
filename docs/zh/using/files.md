@@ -301,6 +301,110 @@ rules = { UFI067 = "unguaranteed" }
 | `not supported: READ of the file F, which was opened REVERSED and ends with a part of a record` | 读取文件时不用 `REVERSED`，或改正文件，使它以完整的记录结尾 |
 | `not supported: DELETE FILE of the file F (f.dat), which another SELECT or another run has open` | 先在另一个 `SELECT` 或另一次运行中 `CLOSE` 该文件 |
 
+
+## Micro Focus 的文件名
+
+Micro Focus 在打开文件之前映射 `ASSIGN` 中的名字。本节讲的是 Object COBOL 4.1（`MF:OC-4.1`），以及注明之处的 COBOL 3.2（`MF:COBOL-3.2`）；之后的版本有[自己的规则](../dialects/compatibility/execution.md#文件的环境变量micro-focus)，在那里 `"$file1"` 也会找 `file1`。开头的 `$` 强制映射（Object COBOL 4.1 的 fhname 的 2.3.5，以及 COBOL 3.2 的 System Reference 第 51 页）：`"$file1"` 依次找 `dd_file1` 或 `DD_file1`，再找变量 `$file1`。都没有设置时，`OPEN` 得到状态 35，不创建文件，也不找 `file1`。只有开头的 `$` 特殊：`x/$y` 只映射 `x`。
+
+值含 `;` 的 `dd_` 变量是路径列表（Object COBOL 4.1 的 fhname 的 2.3.1）：`OPEN INPUT` 和 `OPEN I-O` 取存在该文件的第一条路径，`OPEN I-O`、`OPEN OUTPUT` 和 `OPEN EXTEND` 在哪个路径都没有该文件时在第一个目录中创建它。COBDATA 不作用于带分隔符的路径。
+
+对 `ASSIGN TO EXTERNAL UT-Z`，最后一个连字符之后的部分给出变量名：先找 `dd_`、`DD_`，再找 `$` 变量，再找变量本身（2.3.2）。同时把 `$Z` 和 `Z` 设为不同文件的程序，现在读 `$Z` 的文件，以前读 `Z` 的文件；只设置 `Z` 时不变。
+
+在 `OPEN` 时、创建文件之前，以下情况被拒绝，消息如下；只设置了 `file1` 的 `$file1`，单独的 `$` 或 `$dir/file1`，值带管道或 `&` 的 `$`（Object COBOL 4.1 里还包括 `;`），设置了 COBDATA 时列表中的裸路径，以及以 `;` 结尾而文件只在去掉该元素的名字处的列表：
+
+```text
+not supported: the file $F, with $, as F is set: 2.3.5 of fhname (Object COBOL 4.1) searches for the environment variable dd_F then "$F" and does not search for F, while later pages look for F (HHFLCHNAME06, mgfile)
+not supported: the file $, with $ before what is no one file name: 2.3.5 of fhname (Object COBOL 4.1) tells of $ before a file name, as "$file1", which 2.3 takes as one element, and no page tells what $ before a separator or alone does
+not supported: the file $F, whose environment variable dd_F is a;b: forcing the mapping with $ "is supported only when mapping is to a file-name. It is not supported to a directory path list, pipes or to split index and data-names" (2.3.5 of fhname, Object COBOL 4.1)
+not supported: the file F, whose environment variable has several paths, a;b, of which a has no separator, while COBDATA is set: the pages do not tell whether COBDATA applies to the paths of a list (2.3.1, 2.3.7 of fhname (Object COBOL 4.1); BKFHFHNAMES009, HRENRHENVV01)
+not supported: the file DIR/f.txt, which is in none of the paths a/f.txt;b/f.txt, but is f.txt: the list ends with an empty entry, as "dd_dir=/a/b;/c/d;" does, and the page does not tell whether it stands for the current directory (2.3.1 of fhname, Object COBOL 4.1; BKFHFHNAMES009)
+```
+
+Java 不翻译 COBOL 3.2：`MF:COBOL-3.2` 的文件在翻译程序时被拒绝。
+
+规则文件给出 UNIX 平台，`DIR/f.txt` 的分隔符需要它。例子中有一个 `$` 文件、一个在第二条路径的列表文件、一个在第一条路径创建的列表文件、一个没有变量的 `$` 文件和一个 EXTERNAL `$Z`。它显示 `dd: 00`、`ONE`、`list: 00`、`TWO`、`made`、`none: 35`、`ext: 00` 和 `DOL`，并创建内容为 `NEW` 的 `a/g.txt`：
+
+```cobol
+       identification division.
+       program-id. mfnames.
+       environment division.
+       input-output section.
+       file-control.
+           select from-dd assign to "$FILE1"
+               organization line sequential file status state.
+           select from-list assign to "DIR/f.txt"
+               organization line sequential file status state.
+           select made-list assign to "DIR/g.txt"
+               organization line sequential file status state.
+           select missing assign to "$NONE"
+               organization line sequential file status state.
+           select from-external assign to external ut-Z
+               organization line sequential file status state.
+       data division.
+       file section.
+       fd  from-dd.
+       01  rec-dd pic x(3).
+       fd  from-list.
+       01  rec-list pic x(3).
+       fd  made-list.
+       01  rec-made pic x(3).
+       fd  missing.
+       01  rec-missing pic x(3).
+       fd  from-external.
+       01  rec-external pic x(3).
+       working-storage section.
+       01  state pic xx.
+       procedure division.
+           open input from-dd
+           display "dd: " state
+           if state = "00"
+               read from-dd
+               display rec-dd
+               close from-dd
+           end-if
+           open input from-list
+           display "list: " state
+           if state = "00"
+               read from-list
+               display rec-list
+               close from-list
+           end-if
+           open output made-list
+           display "made"
+           if state = "00" or state = "05"
+               move "NEW" to rec-made
+               write rec-made
+               close made-list
+           end-if
+           open input missing
+           display "none: " state
+           open input from-external
+           display "ext: " state
+           if state = "00"
+               read from-external
+               display rec-external
+               close from-external
+           end-if
+           stop run.
+```
+
+```toml
+format = 1
+name = 'unix-mf'
+extends = ['MF']
+platform = 'unix'
+```
+
+```sh
+mkdir -p a b
+printf 'ONE\n' > f1.txt
+printf 'TWO\n' > b/f.txt
+printf 'DOL\n' > dol.txt
+printf 'LIT\n' > lit.txt
+env dd_FILE1=f1.txt dd_DIR='a;b;' Z=lit.txt '$Z=dol.txt' \
+    cobaltite run --rules unix-mf.toml --dialect MF:OC-4.1 mfnames.cbl
+```
+
 ## 同时有带和不带 `ADVANCING` 的 `WRITE` 的报表
 
 **在磁盘上的记录顺序文件中，不带 `ADVANCING` 的 `WRITE` 只写记录区，不写其他内容，即使该文件的其他 `WRITE` 带有该短语。** 只有对打印机，它才相当于 `AFTER ADVANCING 1 LINE`（HRLHLHPDFC0E）；其他文件中除 `ADVANCING` 的控制字符外没有别的控制字符（COBOL for UNIX 5.0 的 system-reference-2-54）。
@@ -338,7 +442,7 @@ rules = { UFI067 = "unguaranteed" }
 | 旧版 | `<FF>Heading <LF>line 1  <LF>line 2  <LF>` |
 | 现在 | `<FF>Heading line 1  line 2  <LF>` |
 
-- 比文件中最长的记录短的记录，后面跟着记录区的其余部分。如果那里有别的内容，请先把空格送入记录区。
+- 比文件中最长的记录短的记录，后面跟着记录区的其余部分。如果那里有别的内容，请先把空格送入记录区。即使没有语句给过其余部分值，也会写出；目前还没有消息指出这一点。
 - 按记录读取这种文件的程序，只有在第一个带该短语的 `WRITE` 之前才能得到完整的记录。
 - 没有手册逐个说明该短语写出的字节，也没有说明最后一个 `AFTER` 之后 `CLOSE` 时的 `<LF>`。它们与旧版相同。
 - 带该短语写出的记录和旧版一样保持自身长度，尽管固定长度记录的文件“the entire record area is written to the file”（HRLHLHPDFC0E）。这是我们目前的选择，尚未改变。如果这样的记录比记录区短，文件中就有两种长度的记录。

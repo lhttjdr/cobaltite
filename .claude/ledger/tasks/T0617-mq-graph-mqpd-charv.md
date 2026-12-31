@@ -7,11 +7,13 @@ size: S
 estimate_h: 1.5
 actual_min: 0
 progress: 0
-state: planned
+state: todo
 worktree:
 branch:
 depends: T0602
 claims: graph export MQ tables
+kind: code
+phases: [study, design, code, unit]
 ---
 
 ## Brief

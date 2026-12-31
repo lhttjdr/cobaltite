@@ -139,7 +139,7 @@ impl Reader<'_> {
                 if !o.storage_known {
                     return Err(crate::storage_unknown(o));
                 }
-                let config = crate::config_for(o, false, true, target);
+                let config = crate::config_for(o, false, crate::Purpose::Execution, target);
                 CobolParser::with_grammars(config, grammars.clone()).map(|p| Reader::Options(o, p)).map_err(|e| e.to_string())
             }
             crate::reading::Shared::Project { project, grammars, settings } => {
@@ -446,8 +446,12 @@ pub fn each_lowered(files: &[PathBuf], before: usize, coverage: bool, has_suite:
             transactions: Arc::default(),
         };
         let model = model_of(&tree, options, before + k > 0);
-        let lower = if has_suite && k == 0 { cobaltite_ir::lower_suite } else { cobaltite_ir::lower_debugging };
-        let lowering = lower(&model, cobaltite_ir::Options { utf8, coverage }, true);
+        let ir_options = cobaltite_ir::Options { utf8, coverage };
+        let (lowering, lost) = if has_suite && k == 0 {
+            cobaltite_ir::lower_suite_noting(&model, ir_options, true)
+        } else {
+            cobaltite_ir::lower_debugging_noting(&model, ir_options, true)
+        };
         tell_reached(file, sink);
         match lowering {
             // [MF] `cobaltite test` does not take the functions of the user yet.
@@ -475,6 +479,7 @@ pub fn each_lowered(files: &[PathBuf], before: usize, coverage: bool, has_suite:
                 models.push((file.clone(), model));
             }
             Err(errors) => {
+                accepted_notices(lost.iter(), file, sink);
                 warn_of_text(&model, file, sink);
                 for e in errors {
                     not_executable(&e, file, &rules.unspecified, sink);
@@ -505,7 +510,7 @@ pub fn lowered_together(each: Each, sink: &mut Sink) -> Result<Lowered, ExitCode
         for (k, (file, _)) in models.iter().enumerate() {
             accepted_notices(faults.notices.iter().filter(|(source, _)| *source == k).map(|(_, notice)| notice), file, sink);
         }
-        for (k, e) in &faults.errors {
+        for (k, e) in faults.of_run() {
             not_executable(e, &models[*k].0, &lowered[*k][0].unspecified, sink);
             code = 1;
         }
@@ -825,7 +830,7 @@ fn run(o: &Options) -> Result<ExitCode, ExitCode> {
     if o.json {
         return run_document(o, sink, Some((&all, &result, &reached)), described.as_ref(), &written, &written_errors);
     }
-    Ok(result.map_or(ExitCode::from(3), ends))
+    Ok(result.map_or_else(|f| ExitCode::from(f.status() as u8), ends))
 }
 
 /// The points of behaviour no manual settles which a run reached, with the program and the position.
@@ -852,7 +857,7 @@ fn run_document(o: &Options, sink: Sink, ran: Option<(&Lowered, &Result<i32, Fai
                 Failure::Program { text, .. } => text.clone(),
                 other => other.to_string(),
             };
-            (end, None, Some(serde_json::json!({ "text": text, "id": f.id(), "position": position })), i32::from(json::exit::IO))
+            (end, None, Some(serde_json::json!({ "text": text, "id": f.id(), "position": position })), f.status())
         }
     };
     let mut document = serde_json::Map::new();
@@ -877,7 +882,7 @@ fn run_document(o: &Options, sink: Sink, ran: Option<(&Lowered, &Result<i32, Fai
     json::written(&mut document, "errors", written_errors);
     document.insert("exit".into(), exit.into());
     json::print(&serde_json::Value::Object(document)).map_err(|_| ExitCode::from(json::exit::IO))?;
-    // The program ended with a return code, or its exit is one of json::exit.
+    // The program ended with a return code, or its exit is that of an error (`Failure::status`).
     Ok(return_code.map_or(ExitCode::from(exit as u8), ends))
 }
 

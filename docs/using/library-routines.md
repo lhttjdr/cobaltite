@@ -352,7 +352,47 @@ Hello!
 - **`CANCEL` frees the memory of the program which allocated it.** With flags 4 (bit 2) or 1 (shared memory) it stays to the end of the run. For an `INITIAL` program which has ended no page tells it: the next use ends the run (`UCA077`); flags 4 is the way out.
 - **Not settled, so the run ends at the `CALL`:** a size of 0 (`UCA069`), a reserved bit in the flags (`UCA070`), more than 64000 bytes of shared memory (`UCA071`), `CBL_FREE_MEM` of `NULL` (`UCA075`) or of an address which is not that of such memory (`UCA076`). After a status which is not 0 a pointer which was not `NULL` before is not told (`UCA073`): set it to `NULL` before the `CALL`.
 - **`FREE` does not take this memory**, and `CBL_FREE_MEM` not that of `ALLOCATE`. `malloc` and `dealloc` of the class library go with both routines.
-- **In Java** a called program cannot put a record of `LINKAGE` on the memory, not yet: it is refused before the run. The first program can.
+
+**A called program can allocate the memory, and the caller takes its address with `RETURNING ADDRESS OF`:**
+
+```cobol
+identification division.
+program-id. MEMCALL.
+data division.
+working-storage section.
+01 mem-size pic x(4) comp-5 value 64.
+linkage section.
+01 work-area pic x(64).
+procedure division.
+call "MEMSUB" using mem-size returning address of work-area
+display work-area(1:6)
+stop run.
+end program MEMCALL.
+identification division.
+program-id. MEMSUB.
+data division.
+working-storage section.
+01 mem-pointer pointer.
+01 flags pic x(4) comp-5 value 0.
+01 status-code pic x(4) comp-5.
+linkage section.
+01 mem-size pic x(4) comp-5.
+01 mem-area pic x(64).
+procedure division using mem-size.
+call "CBL_ALLOC_MEM" using mem-pointer by value mem-size flags returning status-code
+if status-code = 0
+    set address of mem-area to mem-pointer
+    move "Hello!" to mem-area
+end-if
+goback returning mem-pointer.
+end program MEMSUB.
+```
+
+```
+Hello!
+```
+
+- **`mem-area` is a record of `LINKAGE` which is no parameter, so each `CALL` of `MEMSUB` starts without its address** (HRCDRHCDIR6S): set it in each call before you use it.
 
 **The pointer has to be at level 01 or 77** ("Must be level 01", HRCLRHCALL1B). One below it is refused before the run, also in a branch which is never reached, and `check` tells it:
 

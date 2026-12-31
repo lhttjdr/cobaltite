@@ -2,16 +2,23 @@
 id: T1207
 title: "MQI: only the bytes a CALL names must be known"
 short: "MQ：只检查实际用到的字节"
-state: open
+state: doing
 priority: high
 size: S
 estimate_h: 3.5
 depends: [T1141]
 claims: []
 progress: 0
-updated: 2026-12-30 13:16
+updated: 2026-12-31 21:18
+parent: T1141
+kind: code
+phases: [study, design, code, unit]
 ---
 
 ## Brief
 
 Slice B of studies/T1141.md (section 3): MQINQ by its selectors, output-only fields left out. Test with the stub libmqic_r.so (~/.cobaltite/scratch-moved/T1141/stub), first a trial in the pool with feature mq.
+
+## Log
+- 2026-12-31 22:15 task-investigator: study written: studies/T1207.md (same mechanism as DL/I, not as CICS; T1141 section 3 checked against the pages, selection fields of MQGET corrected; P4 of the points disagrees with the brief). Read only: no build with the feature mq here.
+- 2026-12-31 22:15 pm: decisions: output-only fields stay out (P4 of T1207-points.md: input field); selection fields only with their match option; PutApplName is output; 3.5 h, one task.

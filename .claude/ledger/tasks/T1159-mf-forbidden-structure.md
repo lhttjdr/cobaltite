@@ -2,7 +2,7 @@
 id: T1159
 title: MF program structure the pages forbid but which runs: the 31 STR rows found by T0917
 short: MF 手册禁止的程序结构写法
-state: planned
+state: todo
 priority: medium
 size: S
 estimate_h: 3
@@ -12,6 +12,8 @@ branch:
 depends: []
 claims: []
 progress: 0
+kind: code
+phases: [study, design, code, unit]
 ---
 
 ## Brief

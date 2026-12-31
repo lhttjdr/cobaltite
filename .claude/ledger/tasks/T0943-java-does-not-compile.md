@@ -2,7 +2,7 @@
 id: T0943
 title: Java does not compile or stops where run goes on, names no item in messages, does not tell assumed rules
 short: Java 编译不过与消息
-state: planned
+state: todo
 priority: medium
 size: L
 estimate_h: 8
@@ -10,6 +10,8 @@ owner: java-engineer
 depends: [T0887]
 claims: []
 progress: 0
+kind: code
+phases: [study, design, code, unit]
 ---
 
 ## Brief

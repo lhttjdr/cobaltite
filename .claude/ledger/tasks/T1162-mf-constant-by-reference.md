@@ -2,7 +2,7 @@
 id: T1162
 title: Micro Focus: a CONSTANT passed BY REFERENCE
 short: 常量按引用传给子程序
-state: planned
+state: todo
 priority: medium
 size: S
 estimate_h: 4
@@ -12,6 +12,9 @@ branch:
 depends: [T1063]
 claims: []
 progress: 0
+parent: T1063
+kind: code
+phases: [study, design, code, unit]
 ---
 
 ## Brief

@@ -1,0 +1,132 @@
+### keep.cbl
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+set abc
+1
+keep.cbl:28:3: L is used, but it has no address
+exit=3
+### keep1.cbl
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+set abc
+1
+abc
+2
+exit=0
+### keep2.cbl
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+set abc
+1
+abc
+2
+exit=0
+### keepn.cbl
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+set abc
+1
+keepn.cbl:29:3: L is used, but it has no address
+exit=3
+### keepns.cbl
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+set abc
+1
+keepns.cbl:30:3: L is used, but it has no address
+exit=3
+### param.cbl
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+1234
+1
+param.cbl:22:1: B is used, but it has no address
+exit=3
+### param2.cbl
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+1234
+1
+abcd
+2
+exit=0
+### relink.cbl
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+abcd
+1234
+exit=0
+### cancel.cbl
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+set abc
+1
+cancel.cbl:32:3: L is used, but it has no address
+exit=3
+### cancel2.cbl
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+set abc
+1
+abc
+2
+cancel2.cbl:33:3: L is used, but it has no address
+exit=3
+### initial2.cbl
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+set abc
+1
+initial2.cbl:33:3: L is used, but it has no address
+exit=3
+### callback.cbl
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+first abc
+callback.cbl:31:3: L is used, but it has no address
+exit=3
+### retnull.cbl
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+null
+retnull.cbl:9:1: A is used, but it has no address
+exit=3
+### hdrret.cbl
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+WXYZ
+exit=0
+### hdrretnull.cbl
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+null
+hdrretnull.cbl:9:1: A is used, but it has no address
+exit=3
+### hdrret2.cbl
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+WXYZWXYZ
+exit=0
+### ptrret.cbl
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+www
+exit=0
+### cond.cbl
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+null
+cond.cbl:21:1: L is used, but it has no address
+exit=3
+### mlm180.cbl
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+Hello!
+mlm180.cbl:16:1: CALL-AREA is used, but its address is not that of any storage, or of storage which is gone
+exit=3
+### routine.cbl
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+routine.cbl:8:1: L is used, but it has no address
+exit=3
+### recur.cbl
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+outer before OUT1
+recur.cbl:27:3: not supported: S is called again before it came back, and it uses pointers
+exit=3
+### based.cbl
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+before
+based.cbl:8:1: E is used, but it has no address
+exit=3
+### p64ret.cbl with --rules unix-mf
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+www
+exit=0
+### invokeaddr.cbl
+invokeaddr.cbl:12:1: not supported: invoke k "m" returning address of lg
+exit=1
+### memcall.cbl --rules unix-mf
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+Hello!
+exit=0

@@ -376,6 +376,7 @@ pub fn end_files(program: &Program, end: &End) -> Vec<(FileId, String)> {
             }
         }
         End::Activate { .. } => places.extend(crate::checks::defined(crate::undefined::call_uses(program, end))),
+        End::Chain { .. } => places.extend(crate::undefined::end_uses(program, end)),
         End::Cics { .. } | End::Dli { .. } | End::Invoke(_) => places.extend(special_end_places(end).unwrap_or_default()),
         End::Leave { given, .. } | End::Stop { given } => places.extend(given.iter()),
     }
@@ -542,7 +543,7 @@ pub(crate) fn refuse_in_blocks(l: &mut Lowerer<'_>) {
                 }
             }
             End::Jump(_) | End::Altered { .. } | End::Switch { .. } | End::Perform { .. } | End::Debug { .. } | End::Return { .. } | End::Declare { .. } => {}
-            End::StopSort { .. } | End::Leave { .. } | End::Stop { .. } => {}
+            End::StopSort { .. } | End::Leave { .. } | End::Stop { .. } | End::Chain { .. } => {}
         }
     }
     for (position, text) in errors {

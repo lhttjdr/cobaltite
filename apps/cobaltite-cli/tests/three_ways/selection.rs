@@ -219,11 +219,12 @@ pub fn table_cases(root: &Path, folder: &Path) -> Vec<TableCase> {
 }
 
 /// The rules with which the own test of a case runs it: `call_cases.rs` has addresses of 4 bytes, `file_cases.rs` and `table_cases.rs` say what
-/// RM/COBOL leaves to a user, and `arithmetic_cases.rs` and `data_cases.rs` give none.
+/// RM/COBOL leaves to a user, `file_cases.rs` what Hitachi does, and `arithmetic_cases.rs` and `data_cases.rs` give none.
 fn rules_of(file: &str, dialect: &str) -> Option<&'static str> {
     match (file.rsplit('/').next().unwrap(), dialect) {
-        ("call_cases.txt" | "linkage_part_cases.txt" | "address_cases.txt" | "name_letters_cases.txt" | "shared_storage_cases.txt", "MF") => Some(ways::ADDRESS_4),
+        ("call_cases.txt" | "linkage_part_cases.txt" | "address_cases.txt" | "contained_cases.txt" | "name_letters_cases.txt" | "prototype_cases.txt" | "own_part_cases.txt" | "shared_storage_cases.txt", "MF") => Some(ways::ADDRESS_4),
         ("file_cases.txt" | "table_cases.txt", "RM") => Some(ways::FILES_OF_RM),
+        ("file_cases.txt", "HITACHI64") => Some(ways::FILES_OF_HITACHI),
         ("arithmetic_cases.txt" | "data_cases.txt", "MF") => Some(ways::NO_RULES),
         _ => None,
     }
@@ -275,20 +276,27 @@ fn of_programs(file: &str, text: &str) -> Vec<TableCase> {
 
 fn of_table(file: &str, text: &str) -> Vec<TableCase> {
     let one = |case: &str| {
-        let mut lines = case.lines();
+        let mut lines = case.lines().peekable();
         let id = lines.next().unwrap().split(' ').next().unwrap();
         // `data_cases.txt` and those like it have the options of the commands before the marks.
         let first = lines.next().unwrap();
         let has_options = first.starts_with("--- options ");
         let facts = if has_options { lines.next().unwrap() } else { first };
-        let facts: Vec<&str> = facts.strip_prefix("--- ").unwrap_or_else(|| panic!("{id}: no facts")).split(' ').collect();
+        let mut facts: Vec<&str> = facts.strip_prefix("--- ").unwrap_or_else(|| panic!("{id}: no facts")).split(' ').collect();
+        // `gc_comp5_characters.txt` and those like it have the marks of the ways in a line of their own.
+        if let Some(ways) = lines.next_if(|l| l.starts_with("--- ways ")) {
+            facts.extend(ways["--- ways ".len()..].split(' '));
+        }
+        // `debugging_lines_cases.txt`: a program in fixed format for several dialects, and lines of marks before it. Its own test compares the ways.
+        let has_dialects = facts[0] == "dialects";
+        while has_dialects && lines.next_if(|l| l.starts_with("--- ")).is_some() {}
         let fact = |name: &str| facts.iter().position(|f| *f == name).map(|i| facts[i + 1]);
         let (mut source, mut dialect, mut is_source) = (String::new(), fact("dialect").unwrap_or("MF"), true);
         // The part where a line stands: `is_refused` needs one of `told`, and none of `out`.
         let (mut part_of, mut has_words, mut has_output) = ("", false, false);
         // Where no page settles it, the words are in this part.
         let (mut is_unsettled, mut is_behind_source, mut is_told) = (false, false, false);
-        let mut needs_more = has_options || ["encoding", "format", "sql", "preprocess", "precompiler", "accept", "level", "unspecified"].iter().any(|n| facts.contains(n));
+        let mut needs_more = has_options || has_dialects || ["encoding", "format", "sql", "preprocess", "precompiler", "accept", "level", "unspecified"].iter().any(|n| facts.contains(n));
         // The words of what is not yet done (`not_yet/mod.rs`) and of a warning stand before the source, and end no part.
         for line in lines.filter(|l| !["--- not yet ", "--- warned "].iter().any(|w| l.starts_with(w))) {
             let Some(part) = line.strip_prefix("--- ") else {
@@ -470,6 +478,13 @@ fn programs_of_the_case_tables() {
     let text = "=== A-1 x (P)\n--- options --dialect ibm\n--- status stops run yes compiled yes java stops check yes graph n/a\n--- warned ADDRESS\nPROGRAM-ID. M.\n--- out\n--- told\nx y\n";
     let case = &of_table("t_cases.txt", text)[0];
     assert_eq!((case.source.as_str(), case.needs_more, case.known.is_refused), ("PROGRAM-ID. M.\n", true, true));
+    let text = "=== GCX-1 \n--- dialect GC\n--- ways run right compiled right java refused\n01 a pic 9.\nprocedure division.\nmove 1 to a\n--- out\n1\n";
+    let case = &of_table("t_cases.txt", text)[0];
+    assert_eq!((case.dialect.as_str(), case.needs_more, case.known.runs, case.known.differs.clone()), ("GC", false, true, vec!["java", "compiled errors", "java errors"]));
+    assert!(case.source.contains("move 1 to a\n"));
+    let text = "=== DBL-1 x (P)\n--- dialects MF IBM\n--- options --preprocess\n--- status 0\n       PROGRAM-ID. M.\n--- out\n--- check\n";
+    let case = &of_table("t_cases.txt", text)[0];
+    assert_eq!((case.source.as_str(), case.needs_more), ("       PROGRAM-ID. M.\n", true));
     // What a case needs besides its source and its dialect.
     let needs = |facts: &str, rest: &str| of_table("t_cases.txt", &format!("=== A-1 x (P)\n--- {facts}\n{rest}")).remove(0).needs_more;
     for (facts, rest) in [

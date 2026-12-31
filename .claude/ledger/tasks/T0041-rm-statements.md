@@ -2,7 +2,7 @@
 id: T0041
 title: "RM/COBOL: statements lowering refuses (groups A–G)"
 owner: runtime-engineer
-state: planned
+state: todo
 priority: low
 size:
 estimate_h:
@@ -19,6 +19,8 @@ claims:
 evidence: []
 commits: []
 updated: 2026-12-21
+kind: code
+phases: [study, design, code, unit]
 ---
 
 ## Brief

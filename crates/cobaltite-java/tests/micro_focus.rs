@@ -5,7 +5,7 @@ mod common;
 #[path = "../../cobaltite-interp/tests/unix_names/mod.rs"]
 mod unix_names;
 
-use common::{check_groups_by, source, translated_together, with_files};
+use common::{check_groups_by, interpreted_by, source, translated_together, with_files};
 use cobaltite_semantics::Dialect;
 
 fn check(what: &str, data: &str, procedure: &str) {
@@ -106,16 +106,17 @@ fn program(name: &str, data: &str, linkage: &str, header: &str, procedure: &str)
 }
 
 /// TRUNC"ACU", which DIALECT"ACU" sets (GUID-04C1CFF2; the notes of Visual COBOL 12.0): a MOVE to COMP-5 cuts the number to the digits of the
-/// picture, which Java does not do yet. The refusal tells the item, the rule and the directive. Without the directive the same program is translated.
+/// picture. Java does it with a local variable, one for each statement, as `run` does it with a packed number: in a MOVE, one of a function, one with
+/// CORRESPONDING, and twice in one paragraph. Without the directive the items keep the number of their bytes.
 #[test]
-fn moves_to_comp_5_with_trunc_acu_refused_guid_04c1cff2() {
+fn moves_to_comp_5_with_trunc_acu_guid_04c1cff2() {
     let data = "01 C PIC 9(3) COMP-5 VALUE 1.\n01 GA.\n  05 G1 PIC 9(3) COMP-5.\n01 HA.\n  05 G1 PIC 9(5).\n01 E PIC -9(5).";
-    for (name, statement) in [("C", "MOVE 12345 TO C"), ("C", "MOVE FUNCTION ABS(-12345) TO C"), ("G1", "MOVE CORRESPONDING HA TO GA")] {
-        let source = program("ACUMOVE", data, "", "", &format!("MOVE 345 TO G1 OF HA {statement} MOVE C TO E STOP RUN."));
-        let errors = translated_together(&[format!("$SET TRUNC\"ACU\"\n{source}")], Dialect::MicroFocus).map(|_| ()).unwrap_err();
-        let expected = format!("not supported in Java: MOVE to {name}, which is COMP-5, by the rule run.comp-5-moves = \"picture\", which TRUNC\"ACU\" sets");
-        assert!(!errors.is_empty() && errors.iter().all(|e| e.contains(&expected)), "{statement}: {errors:?}");
-        translated_together(&[source], Dialect::MicroFocus).map(|_| ()).unwrap_or_else(|e| panic!("{statement}: {e:?}"));
+    let main = "MOVE 12345 TO G1 OF HA MOVE G1 OF HA TO C MOVE C TO E DISPLAY E MOVE FUNCTION ABS(-12678) TO C MOVE C TO E DISPLAY E \
+                MOVE CORRESPONDING HA TO GA MOVE G1 OF GA TO E DISPLAY E STOP RUN.";
+    let source = program("ACUMOVE", data, "", "", main);
+    for (source, shown) in [(format!("$SET TRUNC\"ACU\"\n{source}"), " 00345\n 00678\n 00345\n"), (source, " 12345\n 12678\n 12345\n")] {
+        assert_eq!(interpreted_by(std::slice::from_ref(&source), Dialect::MicroFocus), shown);
+        check_groups_by("trunc-acu", &[vec![source]], &[], Dialect::MicroFocus);
     }
 }
 
@@ -740,11 +741,11 @@ fn the_occurrence_and_the_storage_of_returning_hrlhlhdpf602_hrlhlhpdf307() {
     let shown = common::interpreted_by(&range, Dialect::MicroFocus);
     assert!(shown.starts_with("START\n") && shown.contains("FAILED"), "{shown}");
     check_groups_by("mf-returning-range", &[range.to_vec()], &[], Dialect::MicroFocus);
-    // A program in another one, which could change a GLOBAL subscript, cannot have RETURNING at all.
+    // A program in another one changes the GLOBAL subscript: the element is that of the time of the CALL (HRLHLHDPF602).
     let inner = program("RHIN", "01 W PIC X.", "01 L PIC 9(3).", "RETURNING L", "ADD 1 TO I ADD 40 TO L GOBACK.");
-    let outer = program("RHOUT", "01 I PIC 9 VALUE 2 GLOBAL.\n01 G.\n   05 T PIC 9(3) OCCURS 3.", "", "", &format!("CALL 'RHIN' RETURNING T (I) STOP RUN.\n{inner}"));
-    let errors = translated_together(&[outer], Dialect::MicroFocus).map(|_| ()).unwrap_err();
-    assert!(errors.iter().any(|e| e.contains("a program in another one cannot have RETURNING")), "{errors:?}");
+    let outer = program("RHOUT", "01 I PIC 9 VALUE 2 GLOBAL.\n01 G VALUE ALL '0'.\n   05 T PIC 9(3) OCCURS 3.", "", "", &format!("CALL 'RHIN' RETURNING T (I) DISPLAY I G STOP RUN.\n{inner}"));
+    assert_eq!(common::interpreted_by(&[outer.clone()], Dialect::MicroFocus), "3000040000\n");
+    check_groups_by("mf-returning-contained", &[vec![outer]], &[], Dialect::MicroFocus);
 }
 
 /// A recursive program passes its own parameters on in other places (HRLHLHDPF602, HRLHLHPDFX02): its one object in Java has
@@ -1977,13 +1978,22 @@ fn path_lists_bkfhfhnames009() {
                      OPEN EXTEND G DISPLAY S WRITE RG FROM 'gee' CLOSE G \
                      OPEN INPUT X DISPLAY S READ X DISPLAY RX CLOSE X STOP RUN.";
     let there: &[(&str, &[u8])] = &[("a/keep", b""), ("b/f.txt", b"abc\n"), ("$X", b"dol\n")];
-    for syntax in ["MF:VC-2.3-U2", "MF:VC-2.1", "MF:SX-2.2"] {
+    for syntax in ["MF:VC-2.3-U2", "MF:VC-2.1", "MF:SX-2.2", "MF:OC-4.1"] {
         let group = vec![with_files("LISTS", &select.join("\n"), &files.join("\n"), "01 S PIC XX.", procedure)];
         let mut rules = (*cobaltite_semantics::Rules::of(Dialect::MicroFocus)).clone();
         rules.platform = Some(cobaltite_semantics::Platform::Unix);
         rules.syntax = Some(syntax.to_string());
         common::with_rules(rules, || check_groups_by("mf-path-lists", &[group], there, Dialect::MicroFocus));
     }
+    // Object COBOL 4.1 (2.3.1, MFN-013): OPEN I-O of a file of a list which is in none makes it in the first path.
+    let io_select = "SELECT F ASSIGN TO 'DIR/io.txt' ORGANIZATION LINE SEQUENTIAL FILE STATUS S.";
+    let io_procedure = "DISPLAY 'dd_DIR' UPON ENVIRONMENT-NAME DISPLAY '@/a;@/b;' UPON ENVIRONMENT-VALUE \
+                        OPEN I-O F DISPLAY S IF S = '00' WRITE RF FROM 'new' CLOSE F END-IF STOP RUN.";
+    let io_group = vec![with_files("LISTIO", io_select, "FD F.\n01 RF PIC X(3).", "01 S PIC XX.", io_procedure)];
+    let mut rules = (*cobaltite_semantics::Rules::of(Dialect::MicroFocus)).clone();
+    rules.platform = Some(cobaltite_semantics::Platform::Unix);
+    rules.syntax = Some("MF:OC-4.1".to_string());
+    common::with_rules(rules, || check_groups_by("mf-list-io", &[io_group], &[], Dialect::MicroFocus));
 }
 
 /// OPEN of a file whose name is only spaces, from an item which was never set or the literal of two quotes (HRRTRHRTCF11): in
@@ -2050,6 +2060,9 @@ fn path_lists_refused_bkfhfhnames009() {
     has(run("mf-list-cobdata", program("LCOBDATA", "'DIR'", "a;b"), "MF:VC-2.3-U2", unix, &[("COBDATA", "c")]), "of which a has no separator");
     // DIALECT"ACU" looks for a sub-path in COBDATA too (HRENRHENVV01).
     let acu = |name: &str| vec![format!("$SET DIALECT\"ACU\" DISPLAY\"CONSOLE\"\n$SET SIGN\"ASCII\"\n{}", program(name, "'DIR/f.txt'", "/a;/b")[0])];
+    // Object COBOL 4.1 cannot take DIALECT"ACU": it came with 2.3 Update 1 (HRCDRHCDIR2P), so the ObjectCobol branch of
+    // this refusal is reached only by a direct call with subpaths (mapping_of_cobol_3_2_bb243390044_15145_51 of
+    // cobaltite-runtime); the ACU refusal itself is tested here at VC-2.3-U2.
     has(run("mf-list-acu", acu("LACU"), "MF:VC-2.3-U2", unix, &[("COBDATA", "/c")]), "DIALECT\"ACU\"");
     // A trailing empty entry where the file is only at the name without the list (f.txt in the current folder), by
     // OPEN OUTPUT of Server Express 2.2, which looks for the file (3.3.1 of fhname), as OPEN INPUT does.
@@ -2767,6 +2780,150 @@ fn external_names_of_object_cobol_4_1() {
     };
     assert!(refusal(&ours).is_some_and(|r| r.contains("no variable of NONE41 maps it")), "{ours}");
     assert_eq!(refusal(&ours), refusal(&theirs), "{theirs}");
+    // Object COBOL 4.1 `$` (2.3.5), lists (2.3.1), EXTERNAL `$Z` (2.3.2) and status 35, MFN-006 to MFN-013.
+    let oc41 = || {
+        let mut r = (*cobaltite_semantics::Rules::of(Dialect::MicroFocus)).clone();
+        r.platform = Some(cobaltite_semantics::Platform::Unix);
+        r.syntax = Some("MF:OC-4.1".to_string());
+        r
+    };
+    let selects = [
+        "SELECT A ASSIGN TO '$F1' ORGANIZATION LINE SEQUENTIAL FILE STATUS S.",
+        "SELECT B ASSIGN TO '$F2' ORGANIZATION LINE SEQUENTIAL FILE STATUS S.",
+        "SELECT C ASSIGN TO '$NONE' ORGANIZATION LINE SEQUENTIAL FILE STATUS S.",
+        "SELECT D ASSIGN TO 'DIR/f.txt' ORGANIZATION LINE SEQUENTIAL FILE STATUS S.",
+        "SELECT E ASSIGN TO 'DIR/g.txt' ORGANIZATION LINE SEQUENTIAL FILE STATUS S.",
+        "SELECT X ASSIGN TO 'X/$y' ORGANIZATION LINE SEQUENTIAL FILE STATUS S.",
+        "SELECT W ASSIGN TO 'X$y' ORGANIZATION LINE SEQUENTIAL FILE STATUS S.",
+        "SELECT V ASSIGN TO 'Y$z' ORGANIZATION LINE SEQUENTIAL FILE STATUS S.",
+    ];
+    let files_of = "FD A.\n01 RA PIC X(3).\nFD B.\n01 RB PIC X(3).\nFD C.\n01 RC PIC X(3).\nFD D.\n01 RD PIC X(3).\nFD E.\n01 RE PIC X(3).\nFD X.\n01 RX PIC X(3).\nFD W.\n01 RW PIC X(3).\nFD V.\n01 RV PIC X(3).";
+    let procedure = "DISPLAY 'dd_F1' UPON ENVIRONMENT-NAME DISPLAY '@/f1.txt' UPON ENVIRONMENT-VALUE \
+                     DISPLAY '$F2' UPON ENVIRONMENT-NAME DISPLAY '@/f2.txt' UPON ENVIRONMENT-VALUE \
+                     DISPLAY 'dd_DIR' UPON ENVIRONMENT-NAME DISPLAY '@/a;@/b;' UPON ENVIRONMENT-VALUE \
+                     DISPLAY 'dd_X' UPON ENVIRONMENT-NAME DISPLAY '@' UPON ENVIRONMENT-VALUE \
+                     DISPLAY 'dd_X$y' UPON ENVIRONMENT-NAME DISPLAY '@/xy.txt' UPON ENVIRONMENT-VALUE \
+                     DISPLAY 'dd_Y' UPON ENVIRONMENT-NAME DISPLAY '@' UPON ENVIRONMENT-VALUE \
+                     OPEN INPUT A DISPLAY S IF S = '00' READ A DISPLAY RA CLOSE A END-IF \
+                     OPEN INPUT W DISPLAY S IF S = '00' READ W DISPLAY RW CLOSE W END-IF \
+                     OPEN INPUT V DISPLAY S \
+                     OPEN INPUT B DISPLAY S IF S = '00' READ B DISPLAY RB CLOSE B END-IF \
+                     OPEN INPUT X DISPLAY S IF S = '00' READ X DISPLAY RX CLOSE X END-IF \
+                     OPEN INPUT C DISPLAY S \
+                     OPEN I-O C DISPLAY S \
+                     OPEN OUTPUT C DISPLAY S \
+                     DELETE FILE C DISPLAY S \
+                     OPEN INPUT D DISPLAY S IF S = '00' READ D DISPLAY RD CLOSE D END-IF \
+                     OPEN OUTPUT D DISPLAY S IF S = '00' WRITE RD FROM 'out' CLOSE D END-IF \
+                     OPEN EXTEND D DISPLAY S IF S = '00' CLOSE D END-IF \
+                     OPEN I-O E DISPLAY S IF S = '00' WRITE RE FROM 'new' CLOSE E END-IF \
+                     OPEN OUTPUT E DISPLAY S IF S = '00' WRITE RE FROM 'out' CLOSE E END-IF \
+                     STOP RUN.";
+    let group = vec![with_files("OC41MAP", &selects.join("\n"), files_of, "01 S PIC XX.", procedure)];
+    let there: &[(&str, &[u8])] = &[("f1.txt", b"abc\n"), ("f2.txt", b"abc\n"), ("b/f.txt", b"abc\n"), ("$y", b"abc\n"), ("xy.txt", b"abc\n")];
+    common::with_rules(oc41(), || check_groups_by("mf-oc41-map", &[group], there, Dialect::MicroFocus));
+    // Indexed file with $ and no variable: OPEN INPUT and OUTPUT give 35, and no file is made.
+    let indexed = with_files(
+        "OC41IDX",
+        "SELECT K ASSIGN TO '$KIDX' ORGANIZATION INDEXED ACCESS DYNAMIC RECORD KEY KR FILE STATUS S.",
+        "FD K.\n01 RKR.\n   03 KR PIC XX.",
+        "01 S PIC XX.",
+        "OPEN INPUT K DISPLAY S OPEN OUTPUT K DISPLAY S STOP RUN.",
+    );
+    common::with_rules(oc41(), || check_groups_by("mf-oc41-indexed", &[vec![indexed]], &[], Dialect::MicroFocus));
+    // Refusals: the same words in Java as in the interpreter, each at its OPEN.
+    let laboured = |what_name: &str, to: &str, vars: &[(&str, &str)], expected: &str| {
+        let set: String = vars
+            .iter()
+            .map(|(n, v)| format!("DISPLAY '{n}' UPON ENVIRONMENT-NAME DISPLAY '{v}' UPON ENVIRONMENT-VALUE "))
+            .collect();
+        let source = with_files(
+            what_name.to_uppercase().replace('-', "").as_str(),
+            &format!("SELECT F ASSIGN TO {to} ORGANIZATION LINE SEQUENTIAL FILE STATUS S."),
+            "FD F.\n01 R PIC X(3).",
+            "01 S PIC XX.",
+            &format!("{set}OPEN INPUT F DISPLAY S STOP RUN."),
+        );
+        let (ours, theirs) = common::with_rules(oc41(), || {
+            (common::interpreted_failure(&[source.clone()], Dialect::MicroFocus), common::java_failures(what_name, &[vec![source.clone()]], Dialect::MicroFocus))
+        });
+        assert!(ours.contains(expected), "{what_name}: interpreter: {ours}");
+        assert!(theirs.contains(expected), "{what_name}: Java: {theirs}");
+    };
+    laboured("mf-oc41-forced-list", "'$F'", &[("dd_F", "a;b")], "whose environment variable dd_F is a;b: forcing the mapping with $ \"is supported only when mapping is to a file-name. It is not supported to a directory path list, pipes or to split index and data-names\" (2.3.5 of fhname, Object COBOL 4.1)");
+    laboured("mf-oc41-forced-pipe", "'$F'", &[("dd_F", "<ls")], "forcing the mapping with $ \"is supported only when mapping is to a file-name. It is not supported to a directory path list, pipes or to split index and data-names\"");
+    laboured("mf-oc41-forced-amp", "'$F'", &[("dd_F", "&/a&/b")], "split index and data-names\" (2.3.5 of fhname, Object COBOL 4.1)");
+    laboured("mf-oc41-only-file1", "'$F'", &[("F", "x")], "with $, as F is set: 2.3.5 of fhname (Object COBOL 4.1) searches for the environment variable dd_F then \"$F\" and does not search for F, while later pages look for F (HHFLCHNAME06, mgfile)");
+    laboured("mf-oc41-dollar-alone", "'$'", &[], "with $ before what is no one file name: 2.3.5 of fhname (Object COBOL 4.1) tells of $ before a file name, as \"$file1\", which 2.3 takes as one element, and no page tells what $ before a separator or alone does");
+    laboured("mf-oc41-dollar-path", "'$d/f'", &[], "no page tells what $ before a separator or alone does");
+    laboured("mf-oc41-empty-before-last", "'DIR/f'", &[("dd_DIR", ";/b")], "whose environment variable for DIR has several paths, ;/b, with an empty one before the last: Object COBOL 4.1 gives the current folder there (2.3.1 of fhname), which is not done here");
+    laboured("mf-oc41-cobdata-bare", "'F'", &[("dd_F", "a;b"), ("COBDATA", "/c")], "the pages do not tell whether COBDATA applies to the paths of a list (2.3.1, 2.3.7 of fhname (Object COBOL 4.1); BKFHFHNAMES009, HRENRHENVV01)");
+    // A list which ends with an empty entry where the file is only at the name without the element (MFN-035).
+    let unlisted = std::path::PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("mf-oc41-unlisted-{}", std::process::id()));
+    std::fs::create_dir_all(&unlisted).unwrap();
+    std::fs::write(unlisted.join("f.txt"), "abc\n").unwrap();
+    let source = with_files(
+        "OC41UNL",
+        "SELECT F ASSIGN TO 'DIR/f.txt' ORGANIZATION LINE SEQUENTIAL FILE STATUS S.",
+        "FD F.\n01 R PIC X(3).",
+        "01 S PIC XX.",
+        "DISPLAY 'dd_DIR' UPON ENVIRONMENT-NAME DISPLAY '@/a;@/c;' UPON ENVIRONMENT-VALUE OPEN INPUT F DISPLAY S STOP RUN.",
+    );
+    let (_, failures) = common::with_rules(oc41(), || common::java_run_with("mf-oc41-unlisted", &[vec![source]], Dialect::MicroFocus, &[]));
+    assert!(failures.contains("the list ends with an empty entry") && failures.contains("(2.3.1 of fhname, Object COBOL 4.1; BKFHFHNAMES009)"), "{failures}");
+    let _ = std::fs::remove_dir_all(&unlisted);
+    // A routine which names a file whose mapping gives status 35 (MFN-007): the refusal of both.
+    let routine = "IDENTIFICATION DIVISION.\nPROGRAM-ID. OC41ROUT.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 NM PIC X(20) VALUE '$ROUT'.\n\
+                   01 M PIC X COMP-X VALUE 1.\n01 Z PIC X COMP-X VALUE 0.\n01 H PIC X(4) COMP-5.\nPROCEDURE DIVISION.\n\
+                   CALL 'CBL_OPEN_FILE' USING NM M Z Z H\n    DISPLAY RETURN-CODE\n    STOP RUN.";
+    let (ours, theirs) = common::with_rules(oc41(), || {
+        (common::interpreted_failure(&[routine.to_string()], Dialect::MicroFocus), common::java_failures("mf-oc41-routine", &[vec![routine.to_string()]], Dialect::MicroFocus))
+    });
+    let part = "of a name which the mapping of file names gives no place, which is no file";
+    assert!(ours.contains(part) && ours.contains("HRCLRHCALL3G"), "{ours}");
+    assert!(theirs.contains(part) && theirs.contains("HRCLRHCALL3G"), "{theirs}");
+    // Levels 1 to 9 keep their rules (MFN-050 to MFN-053), compared with the interpreter.
+    let older = || {
+        let mut r = (*cobaltite_semantics::Rules::of(Dialect::MicroFocus)).clone();
+        r.platform = Some(cobaltite_semantics::Platform::Unix);
+        r.syntax = Some("MF:LEVEL-9".to_string());
+        r
+    };
+    let older_refusal = |what_name: &str, to: &str, vars: &[(&str, &str)], expected: &str| {
+        let set: String = vars
+            .iter()
+            .map(|(n, v)| format!("DISPLAY '{n}' UPON ENVIRONMENT-NAME DISPLAY '{v}' UPON ENVIRONMENT-VALUE "))
+            .collect();
+        let source = with_files(
+            "OC41OLD",
+            &format!("SELECT F ASSIGN TO {to} ORGANIZATION LINE SEQUENTIAL FILE STATUS S."),
+            "FD F.\n01 R PIC X(3).",
+            "01 S PIC XX.",
+            &format!("{set}OPEN INPUT F DISPLAY S STOP RUN."),
+        );
+        let (ours, theirs) = common::with_rules(older(), || {
+            (common::interpreted_failure(&[source.clone()], Dialect::MicroFocus), common::java_failures(what_name, &[vec![source.clone()]], Dialect::MicroFocus))
+        });
+        assert!(ours.contains(expected), "{what_name}: interpreter: {ours}");
+        assert!(theirs.contains(expected), "{what_name}: Java: {theirs}");
+    };
+    older_refusal("mf-oc41-older-dollar", "'$G'", &[("dd_G", "x")], "with $, of which the filename mapping of Object COBOL 4.1 tells nothing (2.3 of fhname)");
+    older_refusal("mf-oc41-older-dollar-path", "'x/$y'", &[("dd_x", "/a")], "with $, of which the filename mapping of Object COBOL 4.1 tells nothing (2.3 of fhname)");
+    older_refusal("mf-oc41-older-list", "'DIR/f'", &[("dd_DIR", "/a;/b;")], "whose environment variable for DIR has several paths, /a;/b; (BKFHFHNAMES009)");
+    older_refusal("mf-oc41-older-pipe", "'DIR/f'", &[("dd_DIR", "<ls")], "sets up a pipe");
+    let older_select = [
+        "SELECT F ASSIGN TO EXTERNAL UT-Z ORGANIZATION LINE SEQUENTIAL FILE STATUS S.",
+        "SELECT G ASSIGN TO EXTERNAL UT-W ORGANIZATION LINE SEQUENTIAL FILE STATUS S.",
+    ];
+    let older_files = "FD F.\n01 RF PIC X(3).\nFD G.\n01 RG PIC X(3).";
+    let older_procedure = "DISPLAY 'Z' UPON ENVIRONMENT-NAME DISPLAY '@/z.txt' UPON ENVIRONMENT-VALUE \
+                           DISPLAY '$Z' UPON ENVIRONMENT-NAME DISPLAY '@/other.txt' UPON ENVIRONMENT-VALUE \
+                           DISPLAY '$W' UPON ENVIRONMENT-NAME DISPLAY '@/w.txt' UPON ENVIRONMENT-VALUE \
+                           OPEN INPUT F DISPLAY S IF S = '00' READ F DISPLAY RF CLOSE F END-IF \
+                           OPEN INPUT G DISPLAY S IF S = '00' READ G DISPLAY RG CLOSE G END-IF STOP RUN.";
+    let older_group = vec![with_files("OC41OLDEXT", &older_select.join("\n"), older_files, "01 S PIC XX.", older_procedure)];
+    let older_there: &[(&str, &[u8])] = &[("z.txt", b"abc\n"), ("other.txt", b"xyz\n")];
+    common::with_rules(older(), || check_groups_by("mf-oc41-older-ext", &[older_group], older_there, Dialect::MicroFocus));
     let _ = std::fs::remove_dir_all(&dir);
 }
 
@@ -3950,7 +4107,8 @@ fn return_code_given_to_a_contained_program_hrlhlhpdf804_hrlhlhclanu020() {
 
 /// The dialects of the IBM mainframe (HRCDRHCDIRB3, B5, B9, BC) and the signs of DISPSIGN"COMPAT" (GUID-D16C5A95): the same in
 /// Java as in the interpreter, with the directives after DIALECT which take back what Java does not have. Without these it is
-/// refused, and so are SIGN"EBCDIC", so that a number with a sign which is not separate is not shown (UDI076), DISPSIGN"SEP" with a sign, and a DISPLAY with the file of OUTDD (HRCDRHCDIR4Z).
+/// refused, and so are SIGN"EBCDIC", so that a number with a sign which is not separate is not shown without another DISPSIGN (UDI076), and a DISPLAY with
+/// the file of OUTDD (HRCDRHCDIR4Z). With DISPSIGN"SEP" the sign is in front.
 #[test]
 fn mainframe_dialects_hrcdrhcdirb3_b5_b9_bc_guid_d16c5a95() {
     let data = "01 L PIC S9(3) SIGN LEADING SEPARATE VALUE -7.\n01 T PIC S9(3) SIGN TRAILING SEPARATE VALUE 7.\n01 B PIC 9(4) COMP VALUE 1234.\n\
@@ -3987,7 +4145,13 @@ fn mainframe_dialects_hrcdrhcdirb3_b5_b9_bc_guid_d16c5a95() {
         let set = format!("DIALECT\"{dialect}\" {of_java} NOOUTDD").replace(" TRUNC", "");
         refused(&set, "MOVE 1 TO B. STOP RUN.", "B by the rule run.binary = \"bytes\"; with TRUNC it is translated");
     }
-    refused(&format!("DIALECT\"ENTCOBOL\" DISPSIGN\"SEP\" {of_java} NOOUTDD"), "DISPLAY K. STOP RUN.", "display-numbers = \"micro-focus-sep\"");
+    // DISPSIGN"SEP": the same items, with the sign in front.
+    let signed = "01 Z PIC S9(3) VALUE -12.\n01 K PIC S9(3) COMP-3 VALUE -12.\n01 F PIC S9(3) SIGN LEADING VALUE 12.\n01 B PIC S9(4) COMP VALUE -1.\n01 N PIC S9(4) COMP-5 VALUE -1.";
+    let sep = |name: &str, set: &str| with(name, set, signed, "DISPLAY Z ' ' K ' ' F ' ' B ' ' N. STOP RUN.");
+    let shown = "-012 -012 +012 -0001 -00001\n";
+    let source_with_sep = sep("SEPS", &format!("DIALECT\"ENTCOBOL\" DISPSIGN\"SEP\" {of_java} NOOUTDD"));
+    assert_eq!(common::interpreted_by(&[source_with_sep.clone()], Dialect::MicroFocus), shown);
+    check_groups_by("mf-dispsign-sep", &[vec![source_with_sep]], &[], Dialect::MicroFocus);
     refused(&format!("DIALECT\"ENTCOBOL\" {of_java} SIGN\"EBCDIC\" NOOUTDD"), "DISPLAY Z. STOP RUN.", "signs in digits other than those of SIGN\"ASCII\"");
     for item in ["Z", "K", "B", "N"] {
         let why = format!("not supported: DISPLAY of {item} with DISPSIGN\"COMPAT\" and SIGN\"ASCII\"");
@@ -4005,9 +4169,10 @@ fn mainframe_dialects_hrcdrhcdirb3_b5_b9_bc_guid_d16c5a95() {
     let mut rules = (*cobaltite_semantics::Rules::of(Dialect::MicroFocus)).clone();
     rules.run.shown = Some(cobaltite_rules::Shown::MicroFocusSep);
     common::with_rules(rules, || {
-        refused("TRUNC", "DISPLAY K. STOP RUN.", "display-numbers = \"micro-focus-sep\"");
+        let groups = [vec![sep("SEPR", "TRUNC")], vec![sep("SEPM", &format!("DIALECT\"ENTCOBOL\" DIALECT\"MF\" {of_java}"))]];
+        assert!(groups.iter().all(|g| common::interpreted_by(g, Dialect::MicroFocus) == shown));
+        check_groups_by("mf-display-numbers-of-a-rule-file", &groups, &[], Dialect::MicroFocus);
         refused(&format!("DIALECT\"ENTCOBOL\" {of_java} NOOUTDD"), "DISPLAY K. STOP RUN.", "UDI076");
-        refused(&format!("DIALECT\"ENTCOBOL\" DIALECT\"MF\" {of_java}"), "DISPLAY K. STOP RUN.", "display-numbers = \"micro-focus-sep\"");
     });
 }
 
@@ -4360,4 +4525,14 @@ MOVE "abcab" TO T INSPECT T REPLACING ALL "b" BY "" DISPLAY "[" T "]"
 MOVE SPACES TO T STRING "x" "" "y" DELIMITED BY SIZE INTO T DISPLAY "[" T "]"
 DISPLAY K L.
 STOP RUN."#);
+}
+
+/// [MF] CHAIN is refused in Java with its message, and the lowering errors of the other sources are still told.
+#[test]
+fn chain_refusal_keeps_lowering_errors_of_other_sources() {
+    let chain = "IDENTIFICATION DIVISION.\nPROGRAM-ID. M.\nPROCEDURE DIVISION.\n    CHAIN \"S\".\nEND PROGRAM M.\n".to_string();
+    let bad = "identification division.\nprogram-id. G.\ndata division.\nlinkage section.\n01 A PIC S9(4).\nprocedure division giving A.\n    GOBACK.\nend program G.\n".to_string();
+    let errors = translated_together(&[chain, bad], Dialect::MicroFocus).unwrap_err();
+    assert!(errors.iter().any(|e| e.contains("not supported in Java: CHAIN is not executed yet")), "{errors:?}");
+    assert!(errors.iter().any(|e| e.to_lowercase().contains("not supported: procedure division giving a.")), "{errors:?}");
 }

@@ -12,11 +12,14 @@ started:
 finished:
 worktree:
 branch:
+sprint: 306
 depends: []
 claims:
 evidence: []
 commits: []
 updated: 2026-12-21
+kind: docs
+phases: [research, write, review]
 ---
 
 ## Brief

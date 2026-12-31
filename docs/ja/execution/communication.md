@@ -16,7 +16,7 @@ Hitachi と Fujitsu にも通信モジュールはありません：`--dialect H
 
 - Hitachi：`CD`、`SEND`、`RECEIVE`、`ENABLE`、`DISABLE` は、`COMMIT`、`ROLLBACK` とともにデータコミュニケーション機能で、その意味は OpenTP1 が定めます。コンパイラは構文解析だけをします（COBOL2002 言語 拡張仕様編 3021-3-605-60、8 章）。OpenTP1 ではこれらは DML で、CODASYL COBOL 1981 に基づき、TP1/Server Base でだけ使えます（OpenTP1 V7 プログラム作成リファレンス COBOL 言語編 3000-3-D55-A0、3 章、p. 419）。DML はまだ実行しません。
 - Fujitsu：NetCOBOL の十のモジュールに通信モジュールはありません（NetCOBOL V11.1 Language Reference B1WD-3304-05ENZ0、2 章）。
-- これらの方言でプログラムを実行するほかの規則はまだ分からないので、`cobaltite run` はそのプログラムを今も全体として拒否し、足りない規則の名前を挙げます。
+- Hitachi COBOL2002 のプログラムは `HITACHI-run.toml` の規則で実行するので、`CD` は `this compiler does not have the communication module of COBOL 85, by the rule run.communication` で拒否します。Fujitsu にはプログラムを実行する規則がないので、`cobaltite run` はそのプログラムを今も全体として拒否し、足りない規則の名前を挙げます。
 
 Micro Focus はレベル 12 まで（`--dialect MF:LEVEL-12` 以下、または規則の `syntax = "MF:LEVEL-12"`）このモジュールを持ちます：
 

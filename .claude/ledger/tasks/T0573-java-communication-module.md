@@ -7,11 +7,13 @@ size: M
 estimate_h: 3
 actual_min: 0
 progress: 0
-state: planned
+state: todo
 worktree:
 branch:
 depends: T0461
 claims: crates/cobaltite-java (communication section, Cobol.describe callers), docs/translation/java.md, docs/todo.md (--input item id)
+kind: code
+phases: [study, design, code, unit]
 ---
 
 ## Brief

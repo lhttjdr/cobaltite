@@ -5,7 +5,7 @@ use std::collections::{BTreeSet, HashMap, HashSet};
 use std::rc::Rc;
 
 use cobaltite_core::trees::Tree;
-use cobaltite_ir::{Area, Condition, Cut, End, Every, Expression, FileId, FirstValue, Given, Operand, Operation, Part, Phrase, Place, Region};
+use cobaltite_ir::{Area, Condition, Cut, End, Every, Expression, FileId, FirstValue, Given, Operand, Operation, Part, Phrase, Place, Pointers, Region};
 use cobaltite_runtime::{move_to, Editing, Figurative, Kind, Number, Signs, Repr, SignPlace, Source};
 use cobaltite_semantics::{Category, DataItem, Definition, ItemId, Section, Usage};
 
@@ -109,6 +109,15 @@ pub(crate) fn description_of(p: &Program, item: ItemId) -> ItemId {
     }
 }
 
+/// The bytes of an index: 4 bytes, or 2 with OLDINDEX of Micro Focus, whose digits fit those bytes (see `index` in cobaltite-ir).
+pub(crate) fn index_number(p: &Program) -> Number {
+    let native = Repr::Native { is_little: p.is_little_endian };
+    match p.index_bytes {
+        Some(2) => Number { repr: native, signed: false, ..Number::counter(4) },
+        _ => Number { repr: native, ..Number::counter(9) },
+    }
+}
+
 /// How a numeric item in fixed point is stored, if it is one which Java has a
 /// type for.
 pub(crate) fn number_of_item(p: &Program, item: ItemId) -> Option<Number> {
@@ -116,14 +125,11 @@ pub(crate) fn number_of_item(p: &Program, item: ItemId) -> Option<Number> {
     if let Some((first, _)) = i.renames.filter(|(a, b)| a == b) {
         return number_of_item(p, first);
     }
-    let native = Repr::Native { is_little: p.is_little_endian };
     // In 2 bytes with OLDINDEX of Micro Focus, see `index` in cobaltite-ir.
-    if i.usage == Usage::Index && p.index_bytes == Some(2) {
-        return Some(Number { repr: native, signed: false, ..Number::counter(4) });
-    }
     if i.usage == Usage::Index {
-        return Some(Number { repr: native, ..Number::counter(9) });
+        return Some(index_number(p));
     }
+    let native = Repr::Native { is_little: p.is_little_endian };
     // SQL-CONTEXT of Pro*COBOL: as `cobaltite-ir` has it, a handle of S9(9) COMP.
     if i.usage.sql_pseudo() == Some(cobaltite_semantics::SqlPseudo::Context) {
         return Some(Number { repr: if p.cuts_binaries { Repr::Binary } else { Repr::WholeBinary }, digits: 9, scale: 0, signed: true, signs: Signs::Ascii });
@@ -139,14 +145,23 @@ pub(crate) fn number_of_item(p: &Program, item: ItemId) -> Option<Number> {
         let repr = cobaltite_ir::binary_repr(&i.usage, p.cuts_binaries, p.wraps_binaries, p.is_little_endian)?;
         return Some(Number { repr, digits: picture.digits, scale: picture.scale, signed: picture.signed, signs: Signs::Ascii });
     }
-    if p.wraps_binaries && matches!(i.usage, Usage::NativeBinary | Usage::CompX) {
-        let repr = wrapped(i.usage == Usage::NativeBinary);
+    let comp5_number = matches!(i.usage, Usage::NativeBinary)
+        && match p.settings.rules.comp_5_characters {
+            Some(cobaltite_rules::Comp5Characters::Number) => true,
+            Some(cobaltite_rules::Comp5Characters::NumberWithoutLevel88) => !i.has_conditions,
+            _ => false,
+        };
+    let compx_number = matches!(i.usage, Usage::CompX) && p.wraps_binaries;
+    if comp5_number || compx_number {
         let picture = i.picture.as_ref().filter(|_| !i.blank_when_zero)?;
+        let repr = if p.wraps_binaries { wrapped(i.usage == Usage::NativeBinary) } else { native };
         // PIC X(2) COMP-X is a number with 2 bytes, which holds all they hold; DISPLAY shows 4 digits (Number::digits_shown).
+        // GnuCOBOL's PIC X(n) COMP-5 has the digits m of the table (2, 4, 7, 9, 12, 14, 16, 18).
         return match picture.category {
             Category::Numeric => Some(Number { repr, digits: picture.digits, scale: picture.scale, signed: picture.signed, signs: Signs::Ascii }),
             Category::Alphanumeric if (1..=16).contains(&picture.positions) => {
-                Some(Number { repr, digits: Number::digits_held(picture.positions as usize), scale: 0, signed: false, signs: Signs::Ascii })
+                let digits = if p.wraps_binaries { Number::digits_held(picture.positions as usize) } else { Number::digits_of_alphanumeric(picture.positions as usize).unwrap_or(Number::digits_held(picture.positions as usize)) };
+                Some(Number { repr, digits, scale: 0, signed: false, signs: Signs::Ascii })
             }
             _ => None,
         };
@@ -181,13 +196,16 @@ pub(crate) fn is_text(i: &DataItem) -> bool {
     let is_display = i.usage == Usage::Display
         && i.picture.as_ref().is_some_and(|p| {
             use Category::*;
-            matches!(p.category, Alphabetic | Alphanumeric | AlphanumericEdited | NumericEdited)
+            matches!(p.category, Alphabetic | Alphanumeric | AlphanumericEdited | NumericEdited | ExternalFloat)
                 || (p.category == Numeric && i.blank_when_zero)
         });
     // USAGE NCHAR and JAPANESE of Micro Focus are only their bytes: the intermediate
     // representation refuses all which uses one of them by itself, as the interpreter does not
     // know their code page, so only the groups with them are used.
-    is_display || is_national(i) || matches!(&i.usage, Usage::Other(u) if u == "NCHAR" || u == "JAPANESE")
+    // [GC] PIC X(n) COMP-5 which is no number (a level 88, or GC+GCOS) is the characters of its bytes.
+    let is_binary_text = i.usage == Usage::NativeBinary
+        && i.picture.as_ref().is_some_and(|p| p.category == Category::Alphanumeric);
+    is_display || is_national(i) || is_binary_text || matches!(&i.usage, Usage::Other(u) if u == "NCHAR" || u == "JAPANESE")
 }
 
 pub(crate) fn size_of(i: &DataItem) -> usize {
@@ -550,6 +568,13 @@ impl<'a> Translator<'a> {
         let places = own_places;
         self.fields.records.clear();
         self.find_passing_records();
+        // Where a READ can leave a rest, it is that of the field of a record: then all records of the file go through fields.
+        for (file, f) in p.files.iter().enumerate().filter(|(file, _)| self.can_leave_rest(*file)).collect::<Vec<_>>() {
+            let records = places.iter().filter_map(|q| Some(self.fields.chain(p, q.item?)[0])).filter(|r| p.items[*r].file == Some(file));
+            if records.into_iter().any(|r| !self.fields.passing.contains(&r)) {
+                self.fields.passing.retain(|r| !f.records.contains(r));
+            }
+        }
         let mut bases: HashMap<ItemId, Option<usize>> = HashMap::new();
         let mut used: HashSet<ItemId> = HashSet::new();
         for place in &places {
@@ -621,11 +646,25 @@ impl<'a> Translator<'a> {
             }
         }
         // What is read into the record of an EXTERNAL file is there for the other programs with it, also if this one does not name the record.
+        // With SAME RECORD AREA it is there for the other files, whose cut-off last record leaves the rest of it.
         for (id, l) in self.programs_below() {
             for (o, _) in l.blocks.iter().flat_map(|b| &b.operations) {
                 let Operation::Read { file, .. } = o else { continue };
                 let (owner, file) = self.home_of(id, *file);
-                if owner != self.id || self.ir.files[file].external.is_none() || p.files[file].records.iter().any(|r| used.contains(r)) {
+                if owner != self.id {
+                    continue;
+                }
+                let f = &self.ir.files[file];
+                if f.external.is_none() && f.shares_record && self.can_leave_rest(file) {
+                    let is_with = |l: &cobaltite_ir::File| l.outer.is_none() && l.shares_record && (&l.record.area, l.record.address) == (&f.record.area, f.record.address);
+                    let mut records = p.files.iter().zip(&self.ir.files).filter(|(_, l)| is_with(l)).flat_map(|(g, _)| &g.records);
+                    if let Some(&record) = p.files[file].records.first().filter(|_| !records.any(|r| used.contains(r))) {
+                        bases.insert(record, Some(f.record.address));
+                        used.insert(record);
+                    }
+                    continue;
+                }
+                if f.external.is_none() || p.files[file].records.iter().any(|r| used.contains(r)) {
                     continue;
                 }
                 let (Some(&record), Area::External(n)) = (p.files[file].records.first(), self.ir.files[file].record.area) else { continue };
@@ -671,6 +710,7 @@ impl<'a> Translator<'a> {
             self.name_item(record, "", &mut top, &mut classes);
             self.fields.top = top;
         }
+        self.name_checked_areas(&mut classes);
         self.fields.collation = self.ir.collation.as_ref().map(|_| self.fields.top.add("collation"));
         for place in places.iter().filter(|p| p.item.is_none() && p.name != "RETURN-CODE" && !matches!(p.area, Area::External(_))) {
             let key = (self.id, place.name.clone());
@@ -702,6 +742,25 @@ impl<'a> Translator<'a> {
         for i in (0..self.world.parents.len()).filter(|&i| self.world.parents[i] == Some(self.id)) {
             let name = self.fields.top.add(&camel(&self.world.all[i].1.name));
             self.fields.programs.insert(i, name);
+        }
+    }
+
+    /// [MF] The classes for the areas of the records which are where a pointer says, as `run` names each of them in its
+    /// message where it has no address (`Areas::checked`).
+    fn name_checked_areas(&mut self, classes: &mut Scope) {
+        if self.ir.rules.pointers != Pointers::MicroFocus || self.is_method() {
+            return;
+        }
+        let ir = self.ir;
+        let used = self.based_records();
+        for b in &ir.based {
+            for &record in b.records.iter().filter(|r| used.contains(r)) {
+                if self.fields.areas.with(record).is_some() && self.fields.areas.checked(record).is_none() {
+                    let cobol = self.program.items[record].name.as_deref().unwrap_or("FILLER");
+                    let class = classes.add(&format!("{}Storage", class_name(without_prefix(cobol))));
+                    self.fields.areas.check(record, class, b.name.clone());
+                }
+            }
         }
     }
 
@@ -1014,22 +1073,13 @@ impl<'a> Translator<'a> {
             // EXTERNAL ones only by some rules.
             let is_closed = |f: &&cobaltite_ir::File| f.outer.is_none() && !f.is_for_sort && (f.external.is_none() || self.ir.rules.cancel_closes_externals);
             for (id, (name, f)) in self.fields.files.iter().zip(&self.ir.files).enumerate().filter(|(_, (_, f))| is_closed(f)) {
-                fields.push(format!("        if ({name}.isOpen()) {{\n            {name}.closeLeft();\n        }}"));
-                // [MF] The lock is also for the other files of the run unit at its path.
-                if matches!(f.mapping, cobaltite_runtime::files::Mapping::MicroFocus { .. }) {
-                    fields.push(format!("        {name}.forgetLock();"));
-                }
-                // [MF] HOSTFD (HRCDRHCDIR8S): with the file closed, the marks of nothing filled since OPEN are gone.
-                if f.area_while_open {
-                    if let Some((area, _)) = self.record_area(id) {
-                        fields.push(format!("        if (!{name}.isOpen()) Cobol.closed({area});"));
-                    }
-                }
+                self.close_left(id, name, f, &mut fields);
             }
             fields.extend(closing.iter().map(|i| format!("        {}.closeFiles();", self.fields.programs[i])));
             fields.push("    }".into());
         }
         self.copy_method(&mut fields);
+        self.own_files_of_object(&mut fields);
         fields.append(&mut self.fields.areas.methods);
         for (item, _) in self.fields.records.clone() {
             self.condition_methods(item, "    ", "private ", &mut fields);
@@ -1362,6 +1412,10 @@ impl<'a> Translator<'a> {
         let mut lines = initialize_head(counted);
         for &c in &self.program.items[group].children {
             let i = &self.program.items[c];
+            // [MF] The CONSTANT of its type keeps its value (HRLHLHPDF90B).
+            if i.keeps_constant {
+                continue;
+            }
             let table = self.table_in(c).filter(|_| counted);
             if let Some(id) = self.fields.areas.at(c) {
                 if table.is_some() {

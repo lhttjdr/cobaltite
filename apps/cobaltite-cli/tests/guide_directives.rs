@@ -196,6 +196,28 @@ fn conditions_of_if_hrlhlhcomp0n() {
     f.shows(&command, starting("pc\n").trim());
 }
 
+/// A condition on the platform (HRLHLHCOMP0N, F_OHIvRdNqw_07PRG8U6Yw), which is not known: the message, and both remedies.
+#[test]
+fn conditions_on_the_platform_f_ohivrdnqw_07prg8u6yw() {
+    let f = Folder::new("platform");
+    let program = starting("       IDENTIFICATION DIVISION.\n       PROGRAM-ID. PLACE.");
+    let command = starting("cobaltite run --dialect MF PLACE.cbl");
+    f.write("PLACE.cbl", &program);
+    f.write("on-unix.toml", &starting("# on-unix.toml"));
+    f.tells(&command, starting("not supported: >>IF __unix DEFINED").trim());
+    let (_, _, errors) = f.command(&command);
+    assert!(errors.trim_end().ends_with("; read as on UNIX: the branch for Windows was not checked"), "{errors}");
+    f.shows(&starting("cobaltite run --dialect MF --rules on-unix.toml PLACE.cbl"), "unix");
+    let define = starting("cobaltite run --dialect MF --define __unix PLACE.cbl");
+    f.shows(&define, "unix");
+    f.shows(&changed(&define, "__unix", "__windows"), "windows");
+    // The rows of the table: the same on both platforms, and a name which the source defines itself.
+    f.write("PLACE.cbl", &changed(&program, "__unix DEFINED", "__unix DEFINED OR __windows DEFINED"));
+    f.shows(&command, "unix");
+    f.write("PLACE.cbl", &changed(&program, "       >>IF __unix", "       >>DEFINE __unix AS 1\n       >>IF __unix"));
+    f.shows(&command, "unix");
+}
+
 /// The last rows of the table of conditions: a boolean value alone (YG_KLQcp4_rj44fxtt1Gug, GUID-9B910ADC), the name of a symbol of
 /// Pro*COBOL (GUID-1252DB09), and the text of $DISPLAY (HRLHLHCOMP0K).
 #[test]
@@ -1042,6 +1064,11 @@ fn dialects_of_the_mainframe_hrcdrhcdirb5_hrcdrhcdir4z_hrcdrhcdir3o_guid_d16c5a9
         let (code, _, errors) = f.command(translate);
         assert!(code != Some(0) && errors.contains(why), "{gone}: {code:?} {errors}");
     }
+    // The program with its number as it is, as the guide says, with DISPSIGN"SEP".
+    f.write("BALANCE.cbl", &changed(&program, set, &changed(&of_java, "NOINDD NOOUTDD", "NOINDD NOOUTDD DISPSIGN\"SEP\"")));
+    let (code, out, errors) = f.command(translate);
+    assert_eq!(code, Some(0), "{out} {errors}");
+    f.shows(&command, sign.trim());
     // DISPSIGN before 4.0, without a value and with another one.
     for (more, dialect) in [("DISPSIGN\"SEP\"", "MF:VC-2.2"), ("DISPSIGN", "MF"), ("DISPSIGN\"ALL\"", "MF")] {
         f.write("BALANCE.cbl", &changed(&program, set, &changed(&terminal, "NOOUTDD", &format!("NOOUTDD {more}"))));
@@ -1079,13 +1106,11 @@ fn directives_in_the_middle_of_a_program_hrcdrhcdir3n_hrcdrhcdir37() {
     f.write("ORDERS.cbl", &changed(&program, set, &format!("{set}{}", starting("      $SET IDXFORMAT\"0\"\n"))));
     f.shows(&command, "done");
 
-    // KEYCHECK (HRCDRHCDIR3Z), REMAINDER (HRCDRHCDIR96) and CASE (HRCDRHCDIR1R): the messages of the table, and what it advises.
+    // KEYCHECK (HRCDRHCDIR3Z) and CASE (HRCDRHCDIR1R): the messages of the table, and what it advises.
     let (rows, plain) = (quoted(), changed(&program, set, ""));
-    let (keys, late, case) = ("      $SET NOKEYCHECK\n", "      $SET REMAINDER\"2\"\n", "      $SET CASE\n");
-    let before_stop = "           STOP RUN.\n";
+    let (keys, case) = ("      $SET NOKEYCHECK\n", "      $SET CASE\n");
     for (row, wrong, right) in [
         ("NOKEYCHECK", changed(&program, set, keys), format!("{keys}{plain}")),
-        ("behind the first statement", changed(&plain, before_stop, &format!("{late}{before_stop}")), changed(&program, set, late)),
         ("which is not before a program", changed(&program, set, case), format!("{case}{plain}")),
     ] {
         f.write("ORDERS.cbl", &wrong);
@@ -1093,6 +1118,74 @@ fn directives_in_the_middle_of_a_program_hrcdrhcdir3n_hrcdrhcdir37() {
         f.write("ORDERS.cbl", &right);
         f.shows(&command, "done");
     }
+}
+
+/// Where a directive can stand: the example with NOCOMS85 (HRCDRHCDIR22, HRCDRHCDIR0X) and its two remedies, the message of SWITCH-TYPE (HRCDRHCDIR6V)
+/// with the remedy, REMAINDER of Server Express (cyadir), and what `lint` tells of a directive which cannot be in `$SET` (INT, HRCDRHCDIR3R). The list of
+/// the forms is compared by `the_guide_names_every_late_form_which_changes_nothing_hrcdrhcdir0x` of cobaltite-rules.
+#[test]
+fn directives_behind_the_first_line_hrcdrhcdir0x_hrcdrhcdir22_hrcdrhcdir6v_hrcdrhcdir3r() {
+    let f = Folder::new("late");
+    let (program, command) = (starting("       IDENTIFICATION DIVISION.\n       PROGRAM-ID. TOTALS."), starting("cobaltite run --dialect MF TOTALS.cbl"));
+    let row = |part: &str| quoted().into_iter().find(|m| m.contains(part)).unwrap();
+    let set = "      $SET NOCOMS85\n";
+    f.write("TOTALS.cbl", &program);
+    f.tells(&command, starting("not supported: the option NOCOMS85").trim());
+    f.tells(&command, &row("which is not before the first line of COBOL code"));
+    let plain = changed(&program, set, "");
+    for right in [plain.clone(), format!("{set}{plain}")] {
+        f.write("TOTALS.cbl", &right);
+        f.shows(&command, "done");
+    }
+
+    let names = "       ENVIRONMENT DIVISION.\n       CONFIGURATION SECTION.\n       SPECIAL-NAMES.\n           SWITCH-1 IS S1 ON STATUS IS ON1.\n       PROCEDURE DIVISION.\n";
+    let with = |before: &str, between: &str, behind: &str| {
+        let uses = format!("{before}           SET S1 TO ON\n{between}           IF ON1 DISPLAY \"done\" END-IF.\n{behind}");
+        changed(&changed(&plain, "       PROCEDURE DIVISION.\n", names), "           DISPLAY \"done\".\n", &uses)
+    };
+    let two = "      $SET SWITCH-TYPE\"2\"\n";
+    f.write("TOTALS.cbl", &with("", two, ""));
+    f.tells(&command, &row("a program has one kind of switches here"));
+    for right in [with(two, "", ""), with("", "", two)] {
+        f.write("TOTALS.cbl", &right);
+        f.shows(&command, "done");
+    }
+
+    // The status of the command and whether its messages have this text.
+    let has = |command: &str, text: &str| {
+        let (code, out, errors) = f.command(command);
+        (code, format!("{out}{errors}").contains(text))
+    };
+    let one = "      $SET REMAINDER\"1\"\n";
+    let late = changed(&program, set, one);
+    for release in ["SX-4.0-SP2", "LEVEL-11"] {
+        let command = format!("cobaltite run --dialect MF:{release} --rules MF TOTALS.cbl");
+        f.write("TOTALS.cbl", &late);
+        f.tells(&command, "not supported: the option REMAINDER\"1\", which is not before the first line of COBOL code (cyadir of Server Express 1.0 to 5.1");
+        f.write("TOTALS.cbl", &format!("{one}{plain}"));
+        f.shows(&command, "done");
+    }
+    f.write("TOTALS.cbl", &late);
+    f.shows(&command, "done");
+
+    f.write("TOTALS.cbl", &changed(&program, set, "      $SET INT\"x\"\n"));
+    f.shows(&command, "done");
+    let lint = "cobaltite lint --dialect MF TOTALS.cbl";
+    assert_eq!(has(lint, "leave it out, or give it with --directives"), (Some(1), true));
+    f.write("TOTALS.cbl", &plain);
+    f.shows("cobaltite run --dialect MF --directives INT\"x\" TOTALS.cbl", "done");
+    assert_eq!(has(lint, "in the source is taken here"), (Some(0), false));
+
+    // The example with TIME (HRCDRHCDIR70): what `check` and `lint` say of a directive which its page does not let be in $SET.
+    let timed = starting("       IDENTIFICATION DIVISION.\n       PROGRAM-ID. TIMED.");
+    let lint_command = starting("cobaltite lint --dialect MF TIMED.cbl");
+    let time_warning = starting("the directive TIME in the source is taken here");
+    assert_eq!(lint_command.trim(), "cobaltite lint --dialect MF TIMED.cbl");
+    f.write("TIMED.cbl", &timed);
+    f.shows("cobaltite run --dialect MF TIMED.cbl", "done");
+    let (code, out, errors) = f.command("cobaltite check --dialect MF TIMED.cbl");
+    assert!(code == Some(0) && format!("{out}{errors}").contains(time_warning.trim()), "check: {code:?} {out}{errors}");
+    assert_eq!(has(lint_command.trim(), time_warning.trim()), (Some(1), true));
 }
 
 /// COMP-6"1" (HRCDRHCDIR21) and MFSYNC with an item of 3 bytes (HRCDRHCDIR83): the messages of the table, and the program with what

@@ -57,13 +57,13 @@ impl Machine<'_> {
         Ok(goes != Goes::Skips)
     }
 
-    /// The same for a CALL of a name, not through a pointer.
-    pub(crate) fn settles_call(&self, program: &Operand, has_phrase: bool, letters: Option<&CallLetters>) -> Result1<()> {
+    /// The same for a CALL or CHAIN of a name, not through a pointer.
+    pub(crate) fn settles_call(&self, program: &Operand, has_phrase: bool, letters: Option<&CallLetters>, by: By) -> Result1<()> {
         if !self.names_open(program, letters) {
             return Ok(());
         }
         let name = self.name_of_program(program)?;
-        self.settles(&self.wanted(&name, program, letters), has_phrase).map(|_| ())
+        self.settles(&self.wanted(&name, program, letters, by), has_phrase).map(|_| ())
     }
 
     /// Before the CALL: sets the reading which it settles or takes. Whether it ends the run with the point, before anything asks for its
@@ -73,7 +73,7 @@ impl Machine<'_> {
             return false;
         }
         let Ok(name) = self.name_of_program(program) else { return false };
-        let (goes, settled) = self.judged(&self.wanted(&name, program, letters), has_phrase);
+        let (goes, settled) = self.judged(&self.wanted(&name, program, letters, By::Call), has_phrase);
         let is_point = matches!(goes, Goes::Point(_));
         self.letters.set(if is_point { Some(Reading::AsWritten) } else { settled });
         is_point && !letters::is_accepted(self.policy())
@@ -84,8 +84,8 @@ impl Machine<'_> {
         !is_pointer && (self.has_open_names || letters.is_some())
     }
 
-    fn wanted<'n>(&self, name: &'n str, program: &Operand, letters: Option<&'n CallLetters>) -> Wanted<'n> {
-        Wanted { name, in_capitals: letters.and_then(|l| l.name_in_capitals.as_ref()), by: By::Call, is_dynamic: self.is_dynamic(program) }
+    fn wanted<'n>(&self, name: &'n str, program: &Operand, letters: Option<&'n CallLetters>, by: By) -> Wanted<'n> {
+        Wanted { name, in_capitals: letters.and_then(|l| l.name_in_capitals.as_ref()), by, is_dynamic: self.is_dynamic(program) }
     }
 
     /// Whether something else than a program answers a CALL of this name.
@@ -108,7 +108,7 @@ impl Machine<'_> {
     pub(crate) fn counts_prototype(&self, program: &Operand, letters: Option<&CallLetters>) -> Result1<()> {
         let Some(prototype) = letters.and_then(|l| l.prototype.as_ref()) else { return Ok(()) };
         let name = self.name_of_program(program)?;
-        let wanted = self.wanted(&name, program, letters);
+        let wanted = self.wanted(&name, program, letters, By::Call);
         let mut settled = self.letters.get();
         if let Ok(Some(doubt)) = letters::judge_prototype(prototype.counts, settled) {
             let rules = &self.programs[self.current.program].rules;

@@ -67,6 +67,12 @@ fn refused(dialects: &[Dialect], data: &str, statements: &str, expected: &str) {
     }
 }
 
+/// DAT-966: MOVE of IBM takes no pointer (Enterprise COBOL 6.4 Language Reference, MOVE).
+#[test]
+fn ibm_has_no_pointer_in_move() {
+    refused(&I, DATA, "MOVE P TO Q", "a pointer cannot be in a MOVE, only in SET");
+}
+
 const DATA: &str = "WORKING-STORAGE SECTION.
 01 P USAGE POINTER.
 01 Q USAGE POINTER VALUE NULL.
@@ -253,9 +259,9 @@ fn null_as_an_argument_of_call() {
 /// bytes, a floating-point one as COMP-2 (general rule 3). NULL is a constant only BY VALUE (25.4.5,
 /// syntax rule 1; 25.1.4, general rule 1 (e)), a pointer of 4 bytes on AIX(32) and Linux(x86) and
 /// of 8 on AIX(64) and Linux(x64) (使用の手引 手引編 3021-3-602-50, 17.1.3 (2), p. 345, whose
-/// table 17-1 lets index data, address data and pointer items receive it). How Hitachi executes
-/// programs is not known (HITACHI-run.toml), so they are refused whole; these use the run rules of
-/// Micro Focus, and of IBM for BY VALUE, with those of Hitachi on CALL and its addresses.
+/// table 17-1 lets index data, address data and pointer items receive it). Hitachi's rules have no
+/// names for programs (`run.program-names`, `run.finding-programs`), so CALL is refused by name; these
+/// use the run rules of Micro Focus, and of IBM for BY VALUE, with those of Hitachi on CALL and its addresses.
 #[test]
 fn constants_of_hitachi_call_25_4_5() {
     let like = |base: Dialect, hitachi: Dialect| {
@@ -271,9 +277,9 @@ fn constants_of_hitachi_call_25_4_5() {
     let main = |statements: &str| format!("{}END PROGRAM T.\n{sub}", program("T", "WORKING-STORAGE SECTION.\n01 R PIC X(4) VALUE 'ABCD'.", "", &format!("{statements}\nSTOP RUN.")));
     let calls = main("CALL 'S' USING BY CONTENT 123 1.5E1 'ABC' CALL 'S' USING BY CONTENT -7 -2.5E-1 'XYZ' CALL 'S' USING BY CONTENT ZERO 0.0E0 X'414243'");
     for hitachi in [Dialect::Hitachi, Dialect::Hitachi64] {
-        // The rules of Hitachi themselves do not tell how programs execute.
+        // The rules of Hitachi themselves do not give the names of programs.
         let whole = lowered(&calls, hitachi).unwrap_err();
-        assert!(whole.contains("it is not known how HITACHI"), "{whole}");
+        assert!(whole.contains("run.program-names") && whole.contains("calls of Hitachi programs are not done yet"), "{whole}");
         let rules = like(Dialect::MicroFocus, hitachi);
         let mut out = Vec::new();
         let programs = lowered_in(&calls, Dialect::MicroFocus, rules.clone()).unwrap_or_else(|e| panic!("{hitachi:?}: {e}"));

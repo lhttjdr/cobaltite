@@ -7,8 +7,9 @@ use std::cell::RefCell;
 use std::collections::VecDeque;
 use std::rc::Rc;
 
+use cobaltite_core::data::{Report, SourceLine};
 use cobaltite_core::sources::{Source, Unseen};
-use cobaltite_core::trees::Tree;
+use cobaltite_core::trees::{library_include, Tree};
 use cobaltite_core::{Data, Tag, TokenRef};
 use cobaltite_grammars::dialects::{as_directive, Dialect};
 use cobaltite_rules::unspecified::{registry, Decision, Policy};
@@ -193,7 +194,7 @@ pub struct OldCopy {
     queue: VecDeque<Data>,
     /// The entry which the text is in.
     entry: Sentence,
-    refused: Vec<String>,
+    refused: Vec<Report>,
 }
 
 impl OldCopy {
@@ -202,7 +203,7 @@ impl OldCopy {
     }
 
     /// The COPY statements in an entry which are not done, at most one text for each: a program with them is not executed.
-    pub fn refused(&self) -> &[String] {
+    pub fn refused(&self) -> &[Report] {
         &self.refused
     }
 
@@ -229,7 +230,7 @@ impl OldCopy {
                 if is_copy && self.ahead(0).is_some_and(|next| matches!(next.as_custom::<Mark>(), Some(Mark::Start { .. }))) {
                     let start = self.queue.pop_front().expect("it was looked at");
                     if let Some(m) = start.as_custom::<Mark>() {
-                        self.member(m);
+                        self.member(m, t.start_position().map(|at| at.line_of_file()));
                     }
                 }
                 if let Some(directive) = as_directive(t).filter(|_| self.dialect.follows_directives_in_source()) {
@@ -242,7 +243,7 @@ impl OldCopy {
     }
 
     /// The text of a member begins: if it is in an entry, the first two words of the member go.
-    fn member(&mut self, mark: &Mark) {
+    fn member(&mut self, mark: &Mark, line: Option<SourceLine>) {
         let Mark::Start { name: member, place, phrases, begin } = mark else { return };
         let Some(level) = self.entry.level().filter(|_| self.entry.section != Section::Other) else { return };
 
@@ -269,14 +270,15 @@ impl OldCopy {
         let is_entry = start.level().is_some() && start.name(&self.dialect).is_some();
 
         if let Some((why, write, is_point)) = self.refusal(&level, phrases, &begin.borrow(), &start, copied, i) {
-            let place = format!("not supported: COPY {member} with OLDCOPY, at {place}: {why}; {write}");
-            self.refused.push(match is_point {
-                false => place,
+            let text = format!("not supported: COPY {member} with OLDCOPY, at {place}: {why}; {write}");
+            let text = match is_point {
+                false => text,
                 true => match registry().decide("UDI031", &Policy::all(self.dialect.level_of_condition_point("UDI031"))) {
-                    Decision::Refuse(r) => r.with(&place),
+                    Decision::Refuse(r) => r.with(&text),
                     Decision::Accept { notice, .. } => unreachable!("{} has no value to accept", notice.code),
                 },
-            });
+            };
+            self.refused.push(Report { text, line });
         }
         if is_entry {
             words.iter().rev().for_each(|&i| _ = self.queue.remove(i));
@@ -377,7 +379,7 @@ fn statement_which_copied(d: &Data) -> Option<String> {
         return Some(text(t));
     }
     let directive = as_directive(t)?;
-    let include = directive.descendant(&["mf", "inc"]).or_else(|| directive.descendant(&["mf", "include"]))?;
+    let include = library_include(&directive)?;
     include.copybook().is_some().then(|| text(&include))
 }
 

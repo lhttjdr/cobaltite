@@ -1,0 +1,352 @@
+what	where	state	dialect/level/platform	way	rows
+CALL literal in other letters	default by level/platform	NOCASE	level 12 UNIX	run	MDR-629
+CALL literal in other letters	default by level/platform	NOCASE	level 12 UNIX	compiled	MDR-629
+CALL literal in other letters	default by level/platform	NOCASE	level 12 UNIX	java	MDR-629
+CALL literal in other letters	default by level/platform	NOCASE	level 12 UNIX	check/lint/graph	none: NOCASE there; existing rows cover NOCASE (NOCASE unchanged)
+CALL literal in other letters	default by level/platform	NOCASE	level 12 UNIX	dataflow	none: NOCASE there; existing rows cover NOCASE (NOCASE unchanged)
+CALL literal in other letters	default by level/platform	NOCASE	level 12 UNIX	find/export/SCP003/SCP004/language server	none: NOCASE there; existing rows cover NOCASE (NOCASE unchanged)
+CALL literal in other letters	default by level/platform	NOCASE	level 12 UNIX	options dump/hashes	none: regenerated on the joined tree by the dump test (design page step 5)
+CALL literal in other letters	default by level/platform	NOCASE (no page of CASE; release notes searched)	level 13 UNIX	run	MDR-630
+CALL literal in other letters	default by level/platform	NOCASE (no page of CASE; release notes searched)	level 13 UNIX	compiled	MDR-630
+CALL literal in other letters	default by level/platform	NOCASE (no page of CASE; release notes searched)	level 13 UNIX	java	MDR-630
+CALL literal in other letters	default by level/platform	NOCASE (no page of CASE; release notes searched)	level 13 UNIX	check/lint/graph	none: NOCASE there; existing rows cover NOCASE (NOCASE unchanged)
+CALL literal in other letters	default by level/platform	NOCASE (no page of CASE; release notes searched)	level 13 UNIX	dataflow	none: NOCASE there; existing rows cover NOCASE (NOCASE unchanged)
+CALL literal in other letters	default by level/platform	NOCASE (no page of CASE; release notes searched)	level 13 UNIX	find/export/SCP003/SCP004/language server	none: NOCASE there; existing rows cover NOCASE (NOCASE unchanged)
+CALL literal in other letters	default by level/platform	NOCASE (no page of CASE; release notes searched)	level 13 UNIX	options dump/hashes	none: regenerated on the joined tree by the dump test (design page step 5)
+CALL literal in other letters	default by level/platform	NOCASE (rhcdir1r, REUZE Developer 6.0d)	level 14 UNIX	run	MDR-629
+CALL literal in other letters	default by level/platform	NOCASE (rhcdir1r, REUZE Developer 6.0d)	level 14 UNIX	compiled	MDR-629
+CALL literal in other letters	default by level/platform	NOCASE (rhcdir1r, REUZE Developer 6.0d)	level 14 UNIX	java	MDR-629
+CALL literal in other letters	default by level/platform	NOCASE (rhcdir1r, REUZE Developer 6.0d)	level 14 UNIX	check/lint/graph	none: NOCASE there; existing rows cover NOCASE (NOCASE unchanged)
+CALL literal in other letters	default by level/platform	NOCASE (rhcdir1r, REUZE Developer 6.0d)	level 14 UNIX	dataflow	none: NOCASE there; existing rows cover NOCASE (NOCASE unchanged)
+CALL literal in other letters	default by level/platform	NOCASE (rhcdir1r, REUZE Developer 6.0d)	level 14 UNIX	find/export/SCP003/SCP004/language server	none: NOCASE there; existing rows cover NOCASE (NOCASE unchanged)
+CALL literal in other letters	default by level/platform	NOCASE (rhcdir1r, REUZE Developer 6.0d)	level 14 UNIX	options dump/hashes	none: regenerated on the joined tree by the dump test (design page step 5)
+CALL literal in other letters	default by level/platform	NOCASE (no page of CASE; D-B)	level 15 UNIX	run	MDR-630
+CALL literal in other letters	default by level/platform	NOCASE (no page of CASE; D-B)	level 15 UNIX	compiled	MDR-630
+CALL literal in other letters	default by level/platform	NOCASE (no page of CASE; D-B)	level 15 UNIX	java	MDR-630
+CALL literal in other letters	default by level/platform	NOCASE (no page of CASE; D-B)	level 15 UNIX	check/lint/graph	none: NOCASE there; existing rows cover NOCASE (NOCASE unchanged)
+CALL literal in other letters	default by level/platform	NOCASE (no page of CASE; D-B)	level 15 UNIX	dataflow	none: NOCASE there; existing rows cover NOCASE (NOCASE unchanged)
+CALL literal in other letters	default by level/platform	NOCASE (no page of CASE; D-B)	level 15 UNIX	find/export/SCP003/SCP004/language server	none: NOCASE there; existing rows cover NOCASE (NOCASE unchanged)
+CALL literal in other letters	default by level/platform	NOCASE (no page of CASE; D-B)	level 15 UNIX	options dump/hashes	none: regenerated on the joined tree by the dump test (design page step 5)
+CALL literal in other letters	default by level/platform	CASE	level 16 UNIX	run	MDR-631
+CALL literal in other letters	default by level/platform	CASE	level 16 UNIX	compiled	MDR-631
+CALL literal in other letters	default by level/platform	CASE	level 16 UNIX	java	MDR-631
+CALL literal in other letters	default by level/platform	CASE	level 16 UNIX	check/lint/graph	GRF-143; GRF-144
+CALL literal in other letters	default by level/platform	CASE	level 16 UNIX	dataflow	GRF-146
+CALL literal in other letters	default by level/platform	CASE	level 16 UNIX	find/export/SCP003/SCP004/language server	GRF-145
+CALL literal in other letters	default by level/platform	CASE	level 16 UNIX	options dump/hashes	none: regenerated on the joined tree by the dump test (design page step 5)
+CALL literal in other letters	default by level/platform	CASE	level 17 UNIX	run	MDR-632
+CALL literal in other letters	default by level/platform	CASE	level 17 UNIX	compiled	MDR-632
+CALL literal in other letters	default by level/platform	CASE	level 17 UNIX	java	MDR-632
+CALL literal in other letters	default by level/platform	CASE	level 17 UNIX	check/lint/graph	GRF-143; GRF-144
+CALL literal in other letters	default by level/platform	CASE	level 17 UNIX	dataflow	GRF-146
+CALL literal in other letters	default by level/platform	CASE	level 17 UNIX	find/export/SCP003/SCP004/language server	GRF-145
+CALL literal in other letters	default by level/platform	CASE	level 17 UNIX	options dump/hashes	none: regenerated on the joined tree by the dump test (design page step 5)
+CALL literal in other letters	default by level/platform	CASE	level 18 UNIX	run	MDR-633
+CALL literal in other letters	default by level/platform	CASE	level 18 UNIX	compiled	MDR-633
+CALL literal in other letters	default by level/platform	CASE	level 18 UNIX	java	MDR-633
+CALL literal in other letters	default by level/platform	CASE	level 18 UNIX	check/lint/graph	GRF-143; GRF-144
+CALL literal in other letters	default by level/platform	CASE	level 18 UNIX	dataflow	GRF-146
+CALL literal in other letters	default by level/platform	CASE	level 18 UNIX	find/export/SCP003/SCP004/language server	GRF-145
+CALL literal in other letters	default by level/platform	CASE	level 18 UNIX	options dump/hashes	none: regenerated on the joined tree by the dump test (design page step 5)
+CALL literal in other letters	default by level/platform	CASE	level 24 UNIX	run	MDR-634
+CALL literal in other letters	default by level/platform	CASE	level 24 UNIX	compiled	MDR-634
+CALL literal in other letters	default by level/platform	CASE	level 24 UNIX	java	MDR-634
+CALL literal in other letters	default by level/platform	CASE	level 24 UNIX	check/lint/graph	GRF-143; GRF-144
+CALL literal in other letters	default by level/platform	CASE	level 24 UNIX	dataflow	GRF-146
+CALL literal in other letters	default by level/platform	CASE	level 24 UNIX	find/export/SCP003/SCP004/language server	GRF-145
+CALL literal in other letters	default by level/platform	CASE	level 24 UNIX	options dump/hashes	none: regenerated on the joined tree by the dump test (design page step 5)
+CALL literal in other letters	default by level/platform	CASE	MF alone UNIX	run	MDR-635; CALLS-251
+CALL literal in other letters	default by level/platform	CASE	MF alone UNIX	compiled	MDR-635
+CALL literal in other letters	default by level/platform	CASE	MF alone UNIX	java	MDR-635
+CALL literal in other letters	default by level/platform	CASE	MF alone UNIX	check/lint/graph	GRF-143; GRF-144
+CALL literal in other letters	default by level/platform	CASE	MF alone UNIX	dataflow	GRF-146
+CALL literal in other letters	default by level/platform	CASE	MF alone UNIX	find/export/SCP003/SCP004/language server	GRF-145
+CALL literal in other letters	default by level/platform	CASE	MF alone UNIX	options dump/hashes	none: regenerated on the joined tree by the dump test (design page step 5)
+CALL literal in other letters	default by level/platform	NOCASE as today	Windows level 12	run	MDR-636
+CALL literal in other letters	default by level/platform	NOCASE as today	Windows level 12	compiled	none: read; same Settings::new, no separate test named for this way
+CALL literal in other letters	default by level/platform	NOCASE as today	Windows level 12	java	none: read; same Settings::new, no separate test named for this way
+CALL literal in other letters	default by level/platform	NOCASE as today	Windows level 12	check/lint/graph	none: NOCASE stays as before; existing rows
+CALL literal in other letters	default by level/platform	NOCASE as today	Windows level 15	run	MDR-636
+CALL literal in other letters	default by level/platform	NOCASE as today	Windows level 15	compiled	none: read; same Settings::new, no separate test named for this way
+CALL literal in other letters	default by level/platform	NOCASE as today	Windows level 15	java	none: read; same Settings::new, no separate test named for this way
+CALL literal in other letters	default by level/platform	NOCASE as today	Windows level 15	check/lint/graph	none: NOCASE stays as before; existing rows
+CALL literal in other letters	default by level/platform	NOCASE as today	Windows level 16	run	MDR-636
+CALL literal in other letters	default by level/platform	NOCASE as today	Windows level 16	compiled	none: read; same Settings::new, no separate test named for this way
+CALL literal in other letters	default by level/platform	NOCASE as today	Windows level 16	java	none: read; same Settings::new, no separate test named for this way
+CALL literal in other letters	default by level/platform	NOCASE as today	Windows level 16	check/lint/graph	none: NOCASE stays as before; existing rows
+CALL literal in other letters	default by level/platform	NOCASE as today	Windows level 17	run	MDR-636
+CALL literal in other letters	default by level/platform	NOCASE as today	Windows level 17	compiled	none: read; same Settings::new, no separate test named for this way
+CALL literal in other letters	default by level/platform	NOCASE as today	Windows level 17	java	none: read; same Settings::new, no separate test named for this way
+CALL literal in other letters	default by level/platform	NOCASE as today	Windows level 17	check/lint/graph	none: NOCASE stays as before; existing rows
+CALL literal in other letters	default by level/platform	NOCASE as today	Windows level 18	run	MDR-636
+CALL literal in other letters	default by level/platform	NOCASE as today	Windows level 18	compiled	none: read; same Settings::new, no separate test named for this way
+CALL literal in other letters	default by level/platform	NOCASE as today	Windows level 18	java	none: read; same Settings::new, no separate test named for this way
+CALL literal in other letters	default by level/platform	NOCASE as today	Windows level 18	check/lint/graph	none: NOCASE stays as before; existing rows
+CALL literal in other letters	default by level/platform	NOCASE as today	Windows level 24	run	MDR-636
+CALL literal in other letters	default by level/platform	NOCASE as today	Windows level 24	compiled	none: read; same Settings::new, no separate test named for this way
+CALL literal in other letters	default by level/platform	NOCASE as today	Windows level 24	java	none: read; same Settings::new, no separate test named for this way
+CALL literal in other letters	default by level/platform	NOCASE as today	Windows level 24	check/lint/graph	none: NOCASE stays as before; existing rows
+CALL literal in other letters	default by level/platform	NOCASE as today	Windows level MF alone	run	MDR-636
+CALL literal in other letters	default by level/platform	NOCASE as today	Windows level MF alone	compiled	none: read; same Settings::new, no separate test named for this way
+CALL literal in other letters	default by level/platform	NOCASE as today	Windows level MF alone	java	none: read; same Settings::new, no separate test named for this way
+CALL literal in other letters	default by level/platform	NOCASE as today	Windows level MF alone	check/lint/graph	none: NOCASE stays as before; existing rows
+CALL literal in other letters	default by level/platform	NOCASE as today	no platform level 12	run	MDR-637
+CALL literal in other letters	default by level/platform	NOCASE as today	no platform level 12	compiled	none: read; same Settings::new, no separate test named for this way
+CALL literal in other letters	default by level/platform	NOCASE as today	no platform level 12	java	none: read; same Settings::new, no separate test named for this way
+CALL literal in other letters	default by level/platform	NOCASE as today	no platform level 12	check/lint/graph	none: NOCASE stays as before; existing rows
+CALL literal in other letters	default by level/platform	NOCASE as today	no platform level 15	run	MDR-637
+CALL literal in other letters	default by level/platform	NOCASE as today	no platform level 15	compiled	none: read; same Settings::new, no separate test named for this way
+CALL literal in other letters	default by level/platform	NOCASE as today	no platform level 15	java	none: read; same Settings::new, no separate test named for this way
+CALL literal in other letters	default by level/platform	NOCASE as today	no platform level 15	check/lint/graph	none: NOCASE stays as before; existing rows
+CALL literal in other letters	default by level/platform	NOCASE as today	no platform level 16	run	MDR-637
+CALL literal in other letters	default by level/platform	NOCASE as today	no platform level 16	compiled	none: read; same Settings::new, no separate test named for this way
+CALL literal in other letters	default by level/platform	NOCASE as today	no platform level 16	java	none: read; same Settings::new, no separate test named for this way
+CALL literal in other letters	default by level/platform	NOCASE as today	no platform level 16	check/lint/graph	none: NOCASE stays as before; existing rows
+CALL literal in other letters	default by level/platform	NOCASE as today	no platform level 17	run	MDR-637
+CALL literal in other letters	default by level/platform	NOCASE as today	no platform level 17	compiled	none: read; same Settings::new, no separate test named for this way
+CALL literal in other letters	default by level/platform	NOCASE as today	no platform level 17	java	none: read; same Settings::new, no separate test named for this way
+CALL literal in other letters	default by level/platform	NOCASE as today	no platform level 17	check/lint/graph	none: NOCASE stays as before; existing rows
+CALL literal in other letters	default by level/platform	NOCASE as today	no platform level 18	run	MDR-637
+CALL literal in other letters	default by level/platform	NOCASE as today	no platform level 18	compiled	none: read; same Settings::new, no separate test named for this way
+CALL literal in other letters	default by level/platform	NOCASE as today	no platform level 18	java	none: read; same Settings::new, no separate test named for this way
+CALL literal in other letters	default by level/platform	NOCASE as today	no platform level 18	check/lint/graph	none: NOCASE stays as before; existing rows
+CALL literal in other letters	default by level/platform	NOCASE as today	no platform level 24	run	MDR-637
+CALL literal in other letters	default by level/platform	NOCASE as today	no platform level 24	compiled	none: read; same Settings::new, no separate test named for this way
+CALL literal in other letters	default by level/platform	NOCASE as today	no platform level 24	java	none: read; same Settings::new, no separate test named for this way
+CALL literal in other letters	default by level/platform	NOCASE as today	no platform level 24	check/lint/graph	none: NOCASE stays as before; existing rows
+CALL literal in other letters	default by level/platform	NOCASE as today	no platform level MF alone	run	MDR-637
+CALL literal in other letters	default by level/platform	NOCASE as today	no platform level MF alone	compiled	none: read; same Settings::new, no separate test named for this way
+CALL literal in other letters	default by level/platform	NOCASE as today	no platform level MF alone	java	none: read; same Settings::new, no separate test named for this way
+CALL literal in other letters	default by level/platform	NOCASE as today	no platform level MF alone	check/lint/graph	none: NOCASE stays as before; existing rows
+CALL literal in other letters	default by level/platform	family guard / other dialect	ISO 1985 (Standard) UNIX	run	MDR-638
+CALL literal in other letters	default by level/platform	family guard / other dialect	ISO 1985 (Standard) UNIX	compiled	none: read; same Settings::new, family guard
+CALL literal in other letters	default by level/platform	family guard / other dialect	ISO 1985 (Standard) UNIX	java	none: read; same Settings::new, family guard
+CALL literal in other letters	default by level/platform	family guard / other dialect	ISO 1985 (Standard) UNIX	check/lint/graph	none: its own rules (no CASE default); existing rows
+CALL literal in other letters	default by level/platform	family guard / other dialect	ISO 1985 (Standard) UNIX	dataflow	none: its own rules (no CASE default); existing rows
+CALL literal in other letters	default by level/platform	family guard / other dialect	ISO 1985 (Standard) UNIX	find/export/SCP003/SCP004/language server	none: its own rules (no CASE default); existing rows
+CALL literal in other letters	default by level/platform	family guard / other dialect	GnuCOBOL UNIX	run	MDR-638
+CALL literal in other letters	default by level/platform	family guard / other dialect	GnuCOBOL UNIX	compiled	none: read; same Settings::new, family guard
+CALL literal in other letters	default by level/platform	family guard / other dialect	GnuCOBOL UNIX	java	none: read; same Settings::new, family guard
+CALL literal in other letters	default by level/platform	family guard / other dialect	GnuCOBOL UNIX	check/lint/graph	none: its own rules; existing rows for GC/IBM
+CALL literal in other letters	default by level/platform	family guard / other dialect	GnuCOBOL UNIX	dataflow	none: its own rules; existing rows for GC/IBM
+CALL literal in other letters	default by level/platform	family guard / other dialect	GnuCOBOL UNIX	find/export/SCP003/SCP004/language server	none: its own rules; existing rows for GC/IBM
+CALL literal in other letters	default by level/platform	family guard / other dialect	IBM UNIX	run	MDR-638
+CALL literal in other letters	default by level/platform	family guard / other dialect	IBM UNIX	compiled	none: read; same Settings::new, family guard
+CALL literal in other letters	default by level/platform	family guard / other dialect	IBM UNIX	java	none: read; same Settings::new, family guard
+CALL literal in other letters	default by level/platform	family guard / other dialect	IBM UNIX	check/lint/graph	none: its own rules; existing rows for GC/IBM
+CALL literal in other letters	default by level/platform	family guard / other dialect	IBM UNIX	dataflow	none: its own rules; existing rows for GC/IBM
+CALL literal in other letters	default by level/platform	family guard / other dialect	IBM UNIX	find/export/SCP003/SCP004/language server	none: its own rules; existing rows for GC/IBM
+CALL literal in other letters	default by level/platform	family guard / other dialect	ACUCOBOL-GT with rules MF UNIX	run	MDR-638
+CALL literal in other letters	default by level/platform	family guard / other dialect	ACUCOBOL-GT with rules MF UNIX	compiled	none: read; same Settings::new, family guard
+CALL literal in other letters	default by level/platform	family guard / other dialect	ACUCOBOL-GT with rules MF UNIX	java	none: read; same Settings::new, family guard
+CALL literal in other letters	default by level/platform	family guard / other dialect	ACUCOBOL-GT with rules MF UNIX	check/lint/graph	none: no row/test of ACU under default CASE for check/lint/graph; GRF-143 is MF rules only
+CALL literal in other letters	default by level/platform	family guard / other dialect	ACUCOBOL-GT with rules MF UNIX	dataflow	GRF-146
+CALL literal in other letters	default by level/platform	family guard / other dialect	ACUCOBOL-GT with rules MF UNIX	find/export/SCP003/SCP004/language server	GRF-145
+CALL item in other letters	MF default CASE on UNIX (level 16 or MF alone)	CASE	MF:LEVEL-16 + platform unix	run	CALLS-1771
+CALL item in other letters	MF default CASE on UNIX (level 16 or MF alone)	CASE	MF:LEVEL-16 + platform unix	compiled	CALLS-1771
+CALL item in other letters	MF default CASE on UNIX (level 16 or MF alone)	CASE	MF:LEVEL-16 + platform unix	java	CALLS-1771
+CALL item in other letters	MF default CASE on UNIX (level 16 or MF alone)	CASE	MF:LEVEL-16 + platform unix	check	GRF-143; GRF-144
+CALL item in other letters	MF default CASE on UNIX (level 16 or MF alone)	CASE	MF:LEVEL-16 + platform unix	lint	GRF-144
+CALL item in other letters	MF default CASE on UNIX (level 16 or MF alone)	CASE	MF:LEVEL-16 + platform unix	graph	GRF-144
+CANCEL in other letters	MF default CASE on UNIX (level 16 or MF alone)	CASE	MF:LEVEL-16 + platform unix	run	CALLS-1772
+CANCEL in other letters	MF default CASE on UNIX (level 16 or MF alone)	CASE	MF:LEVEL-16 + platform unix	compiled	CALLS-1772
+CANCEL in other letters	MF default CASE on UNIX (level 16 or MF alone)	CASE	MF:LEVEL-16 + platform unix	java	CALLS-1772
+CANCEL in other letters	MF default CASE on UNIX (level 16 or MF alone)	CASE	MF:LEVEL-16 + platform unix	check	GRF-143
+CANCEL in other letters	MF default CASE on UNIX (level 16 or MF alone)	CASE	MF:LEVEL-16 + platform unix	lint	GRF-143
+CANCEL in other letters	MF default CASE on UNIX (level 16 or MF alone)	CASE	MF:LEVEL-16 + platform unix	graph	GRF-143
+SET ... TO ENTRY in other letters	MF default CASE on UNIX (level 16 or MF alone)	CASE	MF:LEVEL-16 + platform unix	run	CALLS-1773
+SET ... TO ENTRY in other letters	MF default CASE on UNIX (level 16 or MF alone)	CASE	MF:LEVEL-16 + platform unix	compiled	CALLS-1773
+SET ... TO ENTRY in other letters	MF default CASE on UNIX (level 16 or MF alone)	CASE	MF:LEVEL-16 + platform unix	java	CALLS-1773
+SET ... TO ENTRY in other letters	MF default CASE on UNIX (level 16 or MF alone)	CASE	MF:LEVEL-16 + platform unix	check	GRF-143
+SET ... TO ENTRY in other letters	MF default CASE on UNIX (level 16 or MF alone)	CASE	MF:LEVEL-16 + platform unix	lint	GRF-143
+SET ... TO ENTRY in other letters	MF default CASE on UNIX (level 16 or MF alone)	CASE	MF:LEVEL-16 + platform unix	graph	GRF-143
+ADDRESS OF PROGRAM in other letters	MF default CASE on UNIX (level 16 or MF alone)	CASE	MF:LEVEL-16 + platform unix	run	CALLS-1774
+ADDRESS OF PROGRAM in other letters	MF default CASE on UNIX (level 16 or MF alone)	CASE	MF:LEVEL-16 + platform unix	compiled	CALLS-1774
+ADDRESS OF PROGRAM in other letters	MF default CASE on UNIX (level 16 or MF alone)	CASE	MF:LEVEL-16 + platform unix	java	CALLS-1774
+ADDRESS OF PROGRAM in other letters	MF default CASE on UNIX (level 16 or MF alone)	CASE	MF:LEVEL-16 + platform unix	check	GRF-143
+ADDRESS OF PROGRAM in other letters	MF default CASE on UNIX (level 16 or MF alone)	CASE	MF:LEVEL-16 + platform unix	lint	GRF-143
+ADDRESS OF PROGRAM in other letters	MF default CASE on UNIX (level 16 or MF alone)	CASE	MF:LEVEL-16 + platform unix	graph	GRF-143
+ENTRY in other letters	MF default CASE on UNIX (level 16 or MF alone)	CASE	MF:LEVEL-16 + platform unix	run	CALLS-1775
+ENTRY in other letters	MF default CASE on UNIX (level 16 or MF alone)	CASE	MF:LEVEL-16 + platform unix	compiled	CALLS-1775
+ENTRY in other letters	MF default CASE on UNIX (level 16 or MF alone)	CASE	MF:LEVEL-16 + platform unix	java	CALLS-1775
+ENTRY in other letters	MF default CASE on UNIX (level 16 or MF alone)	CASE	MF:LEVEL-16 + platform unix	check	GRF-143
+ENTRY in other letters	MF default CASE on UNIX (level 16 or MF alone)	CASE	MF:LEVEL-16 + platform unix	lint	GRF-143
+ENTRY in other letters	MF default CASE on UNIX (level 16 or MF alone)	CASE	MF:LEVEL-16 + platform unix	graph	GRF-143
+contained program in other letters	MF default CASE on UNIX (level 16 or MF alone)	CASE	MF:LEVEL-16 + platform unix	run	CALLS-1775
+contained program in other letters	MF default CASE on UNIX (level 16 or MF alone)	CASE	MF:LEVEL-16 + platform unix	compiled	CALLS-1775
+contained program in other letters	MF default CASE on UNIX (level 16 or MF alone)	CASE	MF:LEVEL-16 + platform unix	java	CALLS-1775
+contained program in other letters	MF default CASE on UNIX (level 16 or MF alone)	CASE	MF:LEVEL-16 + platform unix	check	GRF-143
+contained program in other letters	MF default CASE on UNIX (level 16 or MF alone)	CASE	MF:LEVEL-16 + platform unix	lint	GRF-143
+contained program in other letters	MF default CASE on UNIX (level 16 or MF alone)	CASE	MF:LEVEL-16 + platform unix	graph	GRF-143
+entryCallback active/finalize in other letters	MF default CASE on UNIX (level 16 or MF alone)	CASE	MF:LEVEL-16 + platform unix	run	CALLS-1775
+entryCallback active/finalize in other letters	MF default CASE on UNIX (level 16 or MF alone)	CASE	MF:LEVEL-16 + platform unix	compiled	CALLS-1775
+entryCallback active/finalize in other letters	MF default CASE on UNIX (level 16 or MF alone)	CASE	MF:LEVEL-16 + platform unix	java	CALLS-1775
+entryCallback active/finalize in other letters	MF default CASE on UNIX (level 16 or MF alone)	CASE	MF:LEVEL-16 + platform unix	check	none: no row/test for this form in check/lint/graph (GRF-143/144 cover CALL sub/SUB and item only)
+entryCallback active/finalize in other letters	MF default CASE on UNIX (level 16 or MF alone)	CASE	MF:LEVEL-16 + platform unix	lint	none: no row/test for this form in check/lint/graph (GRF-143/144 cover CALL sub/SUB and item only)
+entryCallback active/finalize in other letters	MF default CASE on UNIX (level 16 or MF alone)	CASE	MF:LEVEL-16 + platform unix	graph	none: no row/test for this form in check/lint/graph (GRF-143/144 cover CALL sub/SUB and item only)
+file without PROGRAM-ID, name as written	MF default CASE on UNIX (level 16 or MF alone)	CASE	MF:LEVEL-16 + platform unix	run	CALLS-1776
+file without PROGRAM-ID, name as written	MF default CASE on UNIX (level 16 or MF alone)	CASE	MF:LEVEL-16 + platform unix	compiled	CALLS-1776
+file without PROGRAM-ID, name as written	MF default CASE on UNIX (level 16 or MF alone)	CASE	MF:LEVEL-16 + platform unix	java	CALLS-1776
+file without PROGRAM-ID, name as written	MF default CASE on UNIX (level 16 or MF alone)	CASE	MF:LEVEL-16 + platform unix	check	GRF-143
+file without PROGRAM-ID, name as written	MF default CASE on UNIX (level 16 or MF alone)	CASE	MF:LEVEL-16 + platform unix	lint	GRF-143
+file without PROGRAM-ID, name as written	MF default CASE on UNIX (level 16 or MF alone)	CASE	MF:LEVEL-16 + platform unix	graph	GRF-143
+AS name in other letters	MF default CASE on UNIX (level 16 or MF alone)	CASE	MF:LEVEL-16 + platform unix	run	CALLS-1776
+AS name in other letters	MF default CASE on UNIX (level 16 or MF alone)	CASE	MF:LEVEL-16 + platform unix	compiled	CALLS-1776
+AS name in other letters	MF default CASE on UNIX (level 16 or MF alone)	CASE	MF:LEVEL-16 + platform unix	java	CALLS-1776
+AS name in other letters	MF default CASE on UNIX (level 16 or MF alone)	CASE	MF:LEVEL-16 + platform unix	check	none: no row/test for this form in check/lint/graph (GRF-143/144 cover CALL sub/SUB and item only)
+AS name in other letters	MF default CASE on UNIX (level 16 or MF alone)	CASE	MF:LEVEL-16 + platform unix	lint	none: no row/test for this form in check/lint/graph (GRF-143/144 cover CALL sub/SUB and item only)
+AS name in other letters	MF default CASE on UNIX (level 16 or MF alone)	CASE	MF:LEVEL-16 + platform unix	graph	none: no row/test for this form in check/lint/graph (GRF-143/144 cover CALL sub/SUB and item only)
+two programs whose names differ only in letters	MF default CASE on UNIX (level 16 or MF alone)	CASE	MF:LEVEL-16 + platform unix	run	CALLS-1777
+two programs whose names differ only in letters	MF default CASE on UNIX (level 16 or MF alone)	CASE	MF:LEVEL-16 + platform unix	compiled	CALLS-1777
+two programs whose names differ only in letters	MF default CASE on UNIX (level 16 or MF alone)	CASE	MF:LEVEL-16 + platform unix	java	CALLS-1777
+two programs whose names differ only in letters	MF default CASE on UNIX (level 16 or MF alone)	CASE	MF:LEVEL-16 + platform unix	check	GRF-143
+two programs whose names differ only in letters	MF default CASE on UNIX (level 16 or MF alone)	CASE	MF:LEVEL-16 + platform unix	lint	GRF-143
+two programs whose names differ only in letters	MF default CASE on UNIX (level 16 or MF alone)	CASE	MF:LEVEL-16 + platform unix	graph	GRF-143
+MAPNAME and TRUNCCALLNAME	MF default CASE on UNIX (level 16 or MF alone)	CASE	MF:LEVEL-16 + platform unix	run	CALLS-1777; CALLS-1302; CALLS-1303; CALLS-1330; CALLS-1331
+MAPNAME and TRUNCCALLNAME	MF default CASE on UNIX (level 16 or MF alone)	CASE	MF:LEVEL-16 + platform unix	compiled	CALLS-1777; CALLS-1302; CALLS-1303; CALLS-1330; CALLS-1331
+MAPNAME and TRUNCCALLNAME	MF default CASE on UNIX (level 16 or MF alone)	CASE	MF:LEVEL-16 + platform unix	java	CALLS-1777; CALLS-1302; CALLS-1303; CALLS-1330; CALLS-1331
+MAPNAME and TRUNCCALLNAME	MF default CASE on UNIX (level 16 or MF alone)	CASE	MF:LEVEL-16 + platform unix	check	none: check/graph find MAPNAME/TRUNCCALLNAME names only where they are the same without them (CASE names design Known limits); no default-CASE row
+MAPNAME and TRUNCCALLNAME	MF default CASE on UNIX (level 16 or MF alone)	CASE	MF:LEVEL-16 + platform unix	lint	none: check/graph find MAPNAME/TRUNCCALLNAME names only where they are the same without them (CASE names design Known limits); no default-CASE row
+MAPNAME and TRUNCCALLNAME	MF default CASE on UNIX (level 16 or MF alone)	CASE	MF:LEVEL-16 + platform unix	graph	none: check/graph find MAPNAME/TRUNCCALLNAME names only where they are the same without them (CASE names design Known limits); no default-CASE row
+PROGRAM-ID sub without quotation marks, CALL sub / SUB	MF default CASE on UNIX (level 16 or MF alone)	CASE	MF:LEVEL-16 + platform unix	run	CALLS-1778
+PROGRAM-ID sub without quotation marks, CALL sub / SUB	MF default CASE on UNIX (level 16 or MF alone)	CASE	MF:LEVEL-16 + platform unix	compiled	CALLS-1778
+PROGRAM-ID sub without quotation marks, CALL sub / SUB	MF default CASE on UNIX (level 16 or MF alone)	CASE	MF:LEVEL-16 + platform unix	java	CALLS-1778
+PROGRAM-ID sub without quotation marks, CALL sub / SUB	MF default CASE on UNIX (level 16 or MF alone)	CASE	MF:LEVEL-16 + platform unix	check	GRF-143; GRF-144
+PROGRAM-ID sub without quotation marks, CALL sub / SUB	MF default CASE on UNIX (level 16 or MF alone)	CASE	MF:LEVEL-16 + platform unix	lint	GRF-143; GRF-144
+PROGRAM-ID sub without quotation marks, CALL sub / SUB	MF default CASE on UNIX (level 16 or MF alone)	CASE	MF:LEVEL-16 + platform unix	graph	GRF-143; GRF-144
+call prototype / program prototype in other letters	MF default CASE on UNIX (level 16 or MF alone)	CASE	MF:LEVEL-16 + platform unix	run	CALLS-1778
+call prototype / program prototype in other letters	MF default CASE on UNIX (level 16 or MF alone)	CASE	MF:LEVEL-16 + platform unix	compiled	CALLS-1778
+call prototype / program prototype in other letters	MF default CASE on UNIX (level 16 or MF alone)	CASE	MF:LEVEL-16 + platform unix	java	CALLS-1778
+call prototype / program prototype in other letters	MF default CASE on UNIX (level 16 or MF alone)	CASE	MF:LEVEL-16 + platform unix	check	none: no row/test for this form in check/lint/graph (GRF-143/144 cover CALL sub/SUB and item only)
+call prototype / program prototype in other letters	MF default CASE on UNIX (level 16 or MF alone)	CASE	MF:LEVEL-16 + platform unix	lint	none: no row/test for this form in check/lint/graph (GRF-143/144 cover CALL sub/SUB and item only)
+call prototype / program prototype in other letters	MF default CASE on UNIX (level 16 or MF alone)	CASE	MF:LEVEL-16 + platform unix	graph	none: no row/test for this form in check/lint/graph (GRF-143/144 cover CALL sub/SUB and item only)
+input description [[calls]] in other letters	MF default CASE on UNIX (level 16 or MF alone)	CASE	MF:LEVEL-16 + platform unix	run	CALLS-1783
+input description [[calls]] in other letters	MF default CASE on UNIX (level 16 or MF alone)	CASE	MF:LEVEL-16 + platform unix	compiled	CALLS-1783
+input description [[calls]] in other letters	MF default CASE on UNIX (level 16 or MF alone)	CASE	MF:LEVEL-16 + platform unix	java	none: Java refuses the description key calls, row CALLS-1783
+input description [[calls]] in other letters	MF default CASE on UNIX (level 16 or MF alone)	CASE	MF:LEVEL-16 + platform unix	check	none: description told in check/lint; CALLS-1783
+input description [[calls]] in other letters	MF default CASE on UNIX (level 16 or MF alone)	CASE	MF:LEVEL-16 + platform unix	lint	none: description told in check/lint; CALLS-1783
+input description [[calls]] in other letters	MF default CASE on UNIX (level 16 or MF alone)	CASE	MF:LEVEL-16 + platform unix	graph	none: description told in check/lint; CALLS-1783
+WHENEVER ... DO CALL in other letters	MF default CASE on UNIX (level 16 or MF alone)	CASE	MF:LEVEL-16 + platform unix	run	CALLS-1770
+WHENEVER ... DO CALL in other letters	MF default CASE on UNIX (level 16 or MF alone)	CASE	MF:LEVEL-16 + platform unix	compiled	none: read; interp test only for WHENEVER under default unix; call_cases cannot run Pro*COBOL
+WHENEVER ... DO CALL in other letters	MF default CASE on UNIX (level 16 or MF alone)	CASE	MF:LEVEL-16 + platform unix	java	none: read; interp test only for WHENEVER under default unix; call_cases cannot run Pro*COBOL
+WHENEVER ... DO CALL in other letters	MF default CASE on UNIX (level 16 or MF alone)	CASE	MF:LEVEL-16 + platform unix	check	none: no row/test for WHENEVER DO CALL in check/lint/graph
+WHENEVER ... DO CALL in other letters	MF default CASE on UNIX (level 16 or MF alone)	CASE	MF:LEVEL-16 + platform unix	lint	none: no row/test for WHENEVER DO CALL in check/lint/graph
+WHENEVER ... DO CALL in other letters	MF default CASE on UNIX (level 16 or MF alone)	CASE	MF:LEVEL-16 + platform unix	graph	none: no row/test for WHENEVER DO CALL in check/lint/graph
+FOLD-CALL-NAME UPPER over default	default CASE on UNIX	CASE	MF default CASE + directive	run	CALLS-1781; CALLS-1315; CALLS-1337
+FOLD-CALL-NAME UPPER over default	default CASE on UNIX	CASE	MF default CASE + directive	compiled	CALLS-1781; CALLS-1315; CALLS-1337
+FOLD-CALL-NAME UPPER over default	default CASE on UNIX	CASE	MF default CASE + directive	java	CALLS-1781; CALLS-1315; CALLS-1337
+FOLD-CALL-NAME UPPER over default	default CASE on UNIX	CASE	MF default CASE + directive	check	none: check/lint/graph join by the value of run, GRF-143
+FOLD-CALL-NAME UPPER over default	default CASE on UNIX	CASE	MF default CASE + directive	lint	none: check/lint/graph join by the value of run, GRF-143
+FOLD-CALL-NAME UPPER over default	default CASE on UNIX	CASE	MF default CASE + directive	graph	none: check/lint/graph join by the value of run, GRF-143
+FOLD-CALL-NAME LOWER over default	default CASE on UNIX	CASE	MF default CASE + directive	run	CALLS-1781; CALLS-1327; CALLS-1335; CALLS-1336; CALLS-1353; CALLS-1354
+FOLD-CALL-NAME LOWER over default	default CASE on UNIX	CASE	MF default CASE + directive	compiled	CALLS-1781; CALLS-1327; CALLS-1335; CALLS-1336; CALLS-1353; CALLS-1354
+FOLD-CALL-NAME LOWER over default	default CASE on UNIX	CASE	MF default CASE + directive	java	CALLS-1781; CALLS-1327; CALLS-1335; CALLS-1336; CALLS-1353; CALLS-1354
+FOLD-CALL-NAME LOWER over default	default CASE on UNIX	CASE	MF default CASE + directive	check	none: check/lint/graph join by the value of run, GRF-143
+FOLD-CALL-NAME LOWER over default	default CASE on UNIX	CASE	MF default CASE + directive	lint	none: check/lint/graph join by the value of run, GRF-143
+FOLD-CALL-NAME LOWER over default	default CASE on UNIX	CASE	MF default CASE + directive	graph	none: check/lint/graph join by the value of run, GRF-143
+NOFOLDCALLNAME after FOLD	default CASE on UNIX	CASE	MF default CASE + directive	run	CALLS-1782
+NOFOLDCALLNAME after FOLD	default CASE on UNIX	CASE	MF default CASE + directive	compiled	CALLS-1782
+NOFOLDCALLNAME after FOLD	default CASE on UNIX	CASE	MF default CASE + directive	java	CALLS-1782
+NOFOLDCALLNAME after FOLD	default CASE on UNIX	CASE	MF default CASE + directive	check	none: check/lint/graph join by the value of run, GRF-143
+NOFOLDCALLNAME after FOLD	default CASE on UNIX	CASE	MF default CASE + directive	lint	none: check/lint/graph join by the value of run, GRF-143
+NOFOLDCALLNAME after FOLD	default CASE on UNIX	CASE	MF default CASE + directive	graph	none: check/lint/graph join by the value of run, GRF-143
+DIALECT ENTCOBOL over default	default CASE on UNIX	CASE	MF default CASE + directive	run	CALLS-1782
+DIALECT ENTCOBOL over default	default CASE on UNIX	CASE	MF default CASE + directive	compiled	CALLS-1782
+DIALECT ENTCOBOL over default	default CASE on UNIX	CASE	MF default CASE + directive	java	CALLS-1782
+DIALECT ENTCOBOL over default	default CASE on UNIX	CASE	MF default CASE + directive	check	none: check/lint/graph join by the value of run, GRF-143
+DIALECT ENTCOBOL over default	default CASE on UNIX	CASE	MF default CASE + directive	lint	none: check/lint/graph join by the value of run, GRF-143
+DIALECT ENTCOBOL over default	default CASE on UNIX	CASE	MF default CASE + directive	graph	none: check/lint/graph join by the value of run, GRF-143
+DIALECT ANS85 over default	default CASE on UNIX	CASE	MF default CASE + directive	run	CALLS-1782
+DIALECT ANS85 over default	default CASE on UNIX	CASE	MF default CASE + directive	compiled	CALLS-1782
+DIALECT ANS85 over default	default CASE on UNIX	CASE	MF default CASE + directive	java	CALLS-1782
+DIALECT ANS85 over default	default CASE on UNIX	CASE	MF default CASE + directive	check	none: check/lint/graph join by the value of run, GRF-143
+DIALECT ANS85 over default	default CASE on UNIX	CASE	MF default CASE + directive	lint	none: check/lint/graph join by the value of run, GRF-143
+DIALECT ANS85 over default	default CASE on UNIX	CASE	MF default CASE + directive	graph	none: check/lint/graph join by the value of run, GRF-143
+DIALECT MF over default	default CASE on UNIX	CASE	MF default CASE + directive	run	CALLS-1782
+DIALECT MF over default	default CASE on UNIX	CASE	MF default CASE + directive	compiled	CALLS-1782
+DIALECT MF over default	default CASE on UNIX	CASE	MF default CASE + directive	java	CALLS-1782
+DIALECT MF over default	default CASE on UNIX	CASE	MF default CASE + directive	check	none: check/lint/graph join by the value of run, GRF-143
+DIALECT MF over default	default CASE on UNIX	CASE	MF default CASE + directive	lint	none: check/lint/graph join by the value of run, GRF-143
+DIALECT MF over default	default CASE on UNIX	CASE	MF default CASE + directive	graph	none: check/lint/graph join by the value of run, GRF-143
+NOCASE in $SET before program	over default CASE on UNIX	override / same	MF:LEVEL-16 + platform unix	run	MDR-639
+NOCASE in $SET before program	over default CASE on UNIX	override / same	MF:LEVEL-16 + platform unix	compiled	MDR-639
+NOCASE in $SET before program	over default CASE on UNIX	override / same	MF:LEVEL-16 + platform unix	java	MDR-639
+NOCASE in $SET before program	over default CASE on UNIX	override / same	MF:LEVEL-16 + platform unix	check	none: the value of run; check/lint/graph follow it, GRF-143
+NOCASE in $SET before program	over default CASE on UNIX	override / same	MF:LEVEL-16 + platform unix	lint	none: the value of run; check/lint/graph follow it, GRF-143
+NOCASE in $SET before program	over default CASE on UNIX	override / same	MF:LEVEL-16 + platform unix	graph	none: the value of run; check/lint/graph follow it, GRF-143
+NOCASE on command line	over default CASE on UNIX	override / same	MF:LEVEL-16 + platform unix	run	MDR-640
+NOCASE on command line	over default CASE on UNIX	override / same	MF:LEVEL-16 + platform unix	compiled	MDR-640
+NOCASE on command line	over default CASE on UNIX	override / same	MF:LEVEL-16 + platform unix	java	MDR-640
+NOCASE on command line	over default CASE on UNIX	override / same	MF:LEVEL-16 + platform unix	check	none: the value of run; check/lint/graph follow it, GRF-143
+NOCASE on command line	over default CASE on UNIX	override / same	MF:LEVEL-16 + platform unix	lint	none: the value of run; check/lint/graph follow it, GRF-143
+NOCASE on command line	over default CASE on UNIX	override / same	MF:LEVEL-16 + platform unix	graph	none: the value of run; check/lint/graph follow it, GRF-143
+NOCASE in cobol.dir	over default CASE on UNIX	override / same	MF:LEVEL-16 + platform unix	run	MDR-640
+NOCASE in cobol.dir	over default CASE on UNIX	override / same	MF:LEVEL-16 + platform unix	compiled	MDR-640
+NOCASE in cobol.dir	over default CASE on UNIX	override / same	MF:LEVEL-16 + platform unix	java	MDR-640
+NOCASE in cobol.dir	over default CASE on UNIX	override / same	MF:LEVEL-16 + platform unix	check	none: the value of run; check/lint/graph follow it, GRF-143
+NOCASE in cobol.dir	over default CASE on UNIX	override / same	MF:LEVEL-16 + platform unix	lint	none: the value of run; check/lint/graph follow it, GRF-143
+NOCASE in cobol.dir	over default CASE on UNIX	override / same	MF:LEVEL-16 + platform unix	graph	none: the value of run; check/lint/graph follow it, GRF-143
+NOCASE in cobaltite.toml	over default CASE on UNIX	override / same	MF:LEVEL-16 + platform unix	run	MDR-640
+NOCASE in cobaltite.toml	over default CASE on UNIX	override / same	MF:LEVEL-16 + platform unix	compiled	MDR-640
+NOCASE in cobaltite.toml	over default CASE on UNIX	override / same	MF:LEVEL-16 + platform unix	java	MDR-640
+NOCASE in cobaltite.toml	over default CASE on UNIX	override / same	MF:LEVEL-16 + platform unix	check	none: the value of run; check/lint/graph follow it, GRF-143
+NOCASE in cobaltite.toml	over default CASE on UNIX	override / same	MF:LEVEL-16 + platform unix	lint	none: the value of run; check/lint/graph follow it, GRF-143
+NOCASE in cobaltite.toml	over default CASE on UNIX	override / same	MF:LEVEL-16 + platform unix	graph	none: the value of run; check/lint/graph follow it, GRF-143
+rule file with own any-case	over default CASE on UNIX	override / same	MF:LEVEL-16 + platform unix	run	MDR-641
+rule file with own any-case	over default CASE on UNIX	override / same	MF:LEVEL-16 + platform unix	compiled	MDR-641
+rule file with own any-case	over default CASE on UNIX	override / same	MF:LEVEL-16 + platform unix	java	MDR-641
+rule file with own any-case	over default CASE on UNIX	override / same	MF:LEVEL-16 + platform unix	check	none: the value of run; check/lint/graph follow it, GRF-143
+rule file with own any-case	over default CASE on UNIX	override / same	MF:LEVEL-16 + platform unix	lint	none: the value of run; check/lint/graph follow it, GRF-143
+rule file with own any-case	over default CASE on UNIX	override / same	MF:LEVEL-16 + platform unix	graph	none: the value of run; check/lint/graph follow it, GRF-143
+rule file without run.program-names	over default CASE on UNIX	override / same	MF:LEVEL-16 + platform unix	run	MDR-641
+rule file without run.program-names	over default CASE on UNIX	override / same	MF:LEVEL-16 + platform unix	compiled	MDR-641
+rule file without run.program-names	over default CASE on UNIX	override / same	MF:LEVEL-16 + platform unix	java	MDR-641
+rule file without run.program-names	over default CASE on UNIX	override / same	MF:LEVEL-16 + platform unix	check	none: the value of run; check/lint/graph follow it, GRF-143
+rule file without run.program-names	over default CASE on UNIX	override / same	MF:LEVEL-16 + platform unix	lint	none: the value of run; check/lint/graph follow it, GRF-143
+rule file without run.program-names	over default CASE on UNIX	override / same	MF:LEVEL-16 + platform unix	graph	none: the value of run; check/lint/graph follow it, GRF-143
+$SET CASE before program	over default CASE on UNIX	override / same	MF:LEVEL-16 + platform unix	run	MDR-641
+$SET CASE before program	over default CASE on UNIX	override / same	MF:LEVEL-16 + platform unix	compiled	MDR-641
+$SET CASE before program	over default CASE on UNIX	override / same	MF:LEVEL-16 + platform unix	java	MDR-641
+$SET CASE before program	over default CASE on UNIX	override / same	MF:LEVEL-16 + platform unix	check	none: the value of run; check/lint/graph follow it, GRF-143
+$SET CASE before program	over default CASE on UNIX	override / same	MF:LEVEL-16 + platform unix	lint	none: the value of run; check/lint/graph follow it, GRF-143
+$SET CASE before program	over default CASE on UNIX	override / same	MF:LEVEL-16 + platform unix	graph	none: the value of run; check/lint/graph follow it, GRF-143
+$SET CASE inside program (does_same)	over default CASE on UNIX	override / same	MF:LEVEL-16 + platform unix	run	MDR-641
+$SET CASE inside program (does_same)	over default CASE on UNIX	override / same	MF:LEVEL-16 + platform unix	compiled	MDR-641
+$SET CASE inside program (does_same)	over default CASE on UNIX	override / same	MF:LEVEL-16 + platform unix	java	MDR-641
+$SET CASE inside program (does_same)	over default CASE on UNIX	override / same	MF:LEVEL-16 + platform unix	check	none: accepted by does_same before check/lint/graph
+$SET CASE inside program (does_same)	over default CASE on UNIX	override / same	MF:LEVEL-16 + platform unix	lint	none: accepted by does_same before check/lint/graph
+$SET CASE inside program (does_same)	over default CASE on UNIX	override / same	MF:LEVEL-16 + platform unix	graph	none: accepted by does_same before check/lint/graph
+Rules value same-case with built-in known (value guard)	over default CASE on UNIX	override / same	MF:LEVEL-16 + platform unix	run	none: unit test crates/cobaltite-rules/tests/files.rs::case_by_platform_hrcdrhcdir1r (MDR-641), no program
+Rules value same-case with built-in known (value guard)	over default CASE on UNIX	override / same	MF:LEVEL-16 + platform unix	compiled	none: unit test crates/cobaltite-rules/tests/files.rs::case_by_platform_hrcdrhcdir1r (MDR-641), no program
+Rules value same-case with built-in known (value guard)	over default CASE on UNIX	override / same	MF:LEVEL-16 + platform unix	java	none: unit test crates/cobaltite-rules/tests/files.rs::case_by_platform_hrcdrhcdir1r (MDR-641), no program
+Rules value same-case with built-in known (value guard)	over default CASE on UNIX	override / same	MF:LEVEL-16 + platform unix	check	none: unit test crates/cobaltite-rules/tests/files.rs::case_by_platform_hrcdrhcdir1r (MDR-641), no program
+Rules value same-case with built-in known (value guard)	over default CASE on UNIX	override / same	MF:LEVEL-16 + platform unix	lint	none: unit test crates/cobaltite-rules/tests/files.rs::case_by_platform_hrcdrhcdir1r (MDR-641), no program
+Rules value same-case with built-in known (value guard)	over default CASE on UNIX	override / same	MF:LEVEL-16 + platform unix	graph	none: unit test crates/cobaltite-rules/tests/files.rs::case_by_platform_hrcdrhcdir1r (MDR-641), no program
+$SET NOCASE inside program (late refusal)	over default CASE on UNIX	override / same	MF:LEVEL-16 + platform unix	run	MDR-642
+$SET NOCASE inside program (late refusal)	over default CASE on UNIX	override / same	MF:LEVEL-16 + platform unix	compiled	MDR-642
+$SET NOCASE inside program (late refusal)	over default CASE on UNIX	override / same	MF:LEVEL-16 + platform unix	java	MDR-642
+$SET NOCASE inside program (late refusal)	over default CASE on UNIX	override / same	MF:LEVEL-16 + platform unix	check	none: refusal at the directive before check/lint/graph
+$SET NOCASE inside program (late refusal)	over default CASE on UNIX	override / same	MF:LEVEL-16 + platform unix	lint	none: refusal at the directive before check/lint/graph
+$SET NOCASE inside program (late refusal)	over default CASE on UNIX	override / same	MF:LEVEL-16 + platform unix	graph	none: refusal at the directive before check/lint/graph
+remedy quotation marks in PROGRAM-ID and same letters in CALL	default CASE on UNIX	remedy	MF:LEVEL-16 + platform unix	run	CALLS-1779
+remedy quotation marks in PROGRAM-ID and same letters in CALL	default CASE on UNIX	remedy	MF:LEVEL-16 + platform unix	compiled	CALLS-1779
+remedy quotation marks in PROGRAM-ID and same letters in CALL	default CASE on UNIX	remedy	MF:LEVEL-16 + platform unix	java	CALLS-1779
+remedy quotation marks in PROGRAM-ID and same letters in CALL	default CASE on UNIX	remedy	MF:LEVEL-16 + platform unix	check	none: guide test; check/lint/graph follow the same Settings, GRF-143
+remedy quotation marks in PROGRAM-ID and same letters in CALL	default CASE on UNIX	remedy	MF:LEVEL-16 + platform unix	lint	none: guide test; check/lint/graph follow the same Settings, GRF-143
+remedy quotation marks in PROGRAM-ID and same letters in CALL	default CASE on UNIX	remedy	MF:LEVEL-16 + platform unix	graph	none: guide test; check/lint/graph follow the same Settings, GRF-143
+remedy NOCASE in all files of two	default CASE on UNIX	remedy	MF:LEVEL-16 + platform unix	run	CALLS-1780; CALLS-1784
+remedy NOCASE in all files of two	default CASE on UNIX	remedy	MF:LEVEL-16 + platform unix	compiled	CALLS-1780; CALLS-1784
+remedy NOCASE in all files of two	default CASE on UNIX	remedy	MF:LEVEL-16 + platform unix	java	CALLS-1780; CALLS-1784
+remedy NOCASE in all files of two	default CASE on UNIX	remedy	MF:LEVEL-16 + platform unix	check	none: guide test; check/lint/graph follow the same Settings, GRF-143
+remedy NOCASE in all files of two	default CASE on UNIX	remedy	MF:LEVEL-16 + platform unix	lint	none: guide test; check/lint/graph follow the same Settings, GRF-143
+remedy NOCASE in all files of two	default CASE on UNIX	remedy	MF:LEVEL-16 + platform unix	graph	none: guide test; check/lint/graph follow the same Settings, GRF-143
+setting platform in rule file, cobaltite.toml, --rules	default CASE on UNIX	remedy	MF:LEVEL-16 + platform unix	run	MDR-640; CALLS-1780
+setting platform in rule file, cobaltite.toml, --rules	default CASE on UNIX	remedy	MF:LEVEL-16 + platform unix	compiled	MDR-640; CALLS-1780
+setting platform in rule file, cobaltite.toml, --rules	default CASE on UNIX	remedy	MF:LEVEL-16 + platform unix	java	MDR-640; CALLS-1780
+setting platform in rule file, cobaltite.toml, --rules	default CASE on UNIX	remedy	MF:LEVEL-16 + platform unix	check	none: guide test; check/lint/graph follow the same Settings, GRF-143
+setting platform in rule file, cobaltite.toml, --rules	default CASE on UNIX	remedy	MF:LEVEL-16 + platform unix	lint	none: guide test; check/lint/graph follow the same Settings, GRF-143
+setting platform in rule file, cobaltite.toml, --rules	default CASE on UNIX	remedy	MF:LEVEL-16 + platform unix	graph	none: guide test; check/lint/graph follow the same Settings, GRF-143
+Options dump hashes of MF rules by platform	MF default CASE on UNIX	outside a single program	MF:LEVEL-16 + platform unix	command/dump	none: regenerated on the joined tree; design/mf-case-default.md step 5
+cobaltite rules and --why stay as rule files (D-A)	MF default CASE on UNIX	outside a single program	MF:LEVEL-16 + platform unix	command/dump	none: unchanged by the rule; MDR-641 and design/mf-case-default.md D-A (rule-files.md)
+three_ways results of MF programs (UNIX rules)	MF default CASE on UNIX	outside a single program	MF:LEVEL-16 + platform unix	command/dump	none: changed rows named by the full test; design/mf-case-default.md Programs which change
+assumed warning run.program-names	MF default CASE on UNIX	outside a single program	MF:LEVEL-16 + platform unix	command/dump	MDR-636; MDR-637; RAD-073

@@ -4232,7 +4232,7 @@ close f
 
 stop run.
 === FILES-1377a tab
---- dialect MF run n/a compiled n/a java n/a told 19 21
+--- dialect MF run refused compiled n/a java n/a told 19 21
 --- source
 
 identification division.
@@ -4259,7 +4259,7 @@ close f
 
 stop run.
 === FILES-1377b formfeed
---- dialect MF run n/a compiled n/a java n/a told 19 21
+--- dialect MF run refused compiled n/a java n/a told 19 21
 --- source
 
 identification division.
@@ -4286,7 +4286,7 @@ close f
 
 stop run.
 === FILES-1381a display without a name
---- dialect MF run n/a compiled n/a java n/a told none
+--- dialect MF run refused compiled n/a java n/a told none
 --- source
 
 identification division.
@@ -4313,7 +4313,7 @@ close f
 
 stop run.
 === FILES-1381b keyboard without a name
---- dialect MF run n/a compiled n/a java n/a told none
+--- dialect MF run refused compiled n/a java n/a told none
 --- source
 
 identification division.
@@ -4340,7 +4340,7 @@ close f
 
 stop run.
 === FILES-1381c external display without a name
---- dialect MF run n/a compiled n/a java n/a told none
+--- dialect MF run refused compiled n/a java n/a told none
 --- source
 
 identification division.
@@ -4367,7 +4367,7 @@ close f
 
 stop run.
 === FILES-1381d dynamic keyboard without a name
---- dialect MF run n/a compiled n/a java n/a told none
+--- dialect MF run refused compiled n/a java n/a told none
 --- source
 
 identification division.
@@ -4394,7 +4394,7 @@ close f
 
 stop run.
 === FILES-1381e display without a name, file-id
---- dialect MF run n/a compiled n/a java n/a told none
+--- dialect MF run refused compiled n/a java n/a told none
 --- source
 
 identification division.
@@ -4421,7 +4421,7 @@ close f
 
 stop run.
 === FILES-1381f printer? without a name
---- dialect MF run n/a compiled n/a java n/a told none
+--- dialect MF run refused compiled n/a java n/a told none
 --- source
 
 identification division.
@@ -4448,7 +4448,7 @@ close f
 
 stop run.
 === FILES-1381g printer? before a name
---- dialect MF run n/a compiled n/a java n/a told 19 21
+--- dialect MF run refused compiled n/a java n/a told 19 21
 --- source
 
 identification division.
@@ -4475,7 +4475,7 @@ close f
 
 stop run.
 === FILES-1382a recording mode u
---- dialect MF run n/a compiled n/a java n/a told 19 21
+--- dialect MF run refused compiled n/a java n/a told 19 21
 --- source
 
 identification division.
@@ -4502,7 +4502,7 @@ close f
 
 stop run.
 === FILES-1382b recording mode u, a table with depending on
---- dialect MF run n/a compiled n/a java n/a told none
+--- dialect MF run refused compiled n/a java n/a told none
 --- source
 
 identification division.
@@ -4529,7 +4529,7 @@ close f
 
 stop run.
 === FILES-1382c recording mode s, MF
---- dialect MF run n/a compiled n/a java n/a told none
+--- dialect MF run refused compiled n/a java n/a told none
 --- source
 
 identification division.
@@ -4556,7 +4556,7 @@ close f
 
 stop run.
 === FILES-1382d recording mode s, MF:OC-4.1
---- dialect MF:OC-4.1 run n/a compiled n/a java n/a told none
+--- dialect MF:OC-4.1 run refused compiled n/a java n/a told none
 --- source
 
 identification division.
@@ -4583,7 +4583,7 @@ close f
 
 stop run.
 === FILES-1382e recording mode s, MF:VC-2.3-U2
---- dialect MF:VC-2.3-U2 run n/a compiled n/a java n/a told none
+--- dialect MF:VC-2.3-U2 run refused compiled n/a java n/a told none
 --- source
 
 identification division.
@@ -4610,7 +4610,7 @@ close f
 
 stop run.
 === FILES-1382f recording mode s, MF:COBOL-3.2
---- dialect MF:COBOL-3.2 run n/a compiled n/a java n/a told 19 21
+--- dialect MF:COBOL-3.2 run refused compiled n/a java n/a told 19 21
 --- source
 
 identification division.
@@ -4637,7 +4637,7 @@ close f
 
 stop run.
 === FILES-1382g recording mode s, MF:LEVEL-9
---- dialect MF:LEVEL-9 run n/a compiled n/a java n/a told 19 21
+--- dialect MF:LEVEL-9 run refused compiled n/a java n/a told 19 21
 --- source
 
 identification division.
@@ -4664,7 +4664,7 @@ close f
 
 stop run.
 === FILES-1383a code-set of ebcdic
---- dialect MF run n/a compiled n/a java n/a told none
+--- dialect MF run refused compiled n/a java n/a told none
 --- source
 
 identification division.
@@ -4693,7 +4693,7 @@ close f
 
 stop run.
 === FILES-1383b code-set of literals
---- dialect MF run n/a compiled n/a java n/a told none
+--- dialect MF run refused compiled n/a java n/a told none
 --- source
 
 identification division.
@@ -4722,7 +4722,7 @@ close f
 
 stop run.
 === FILES-1383c code-set of standard-1
---- dialect MF run n/a compiled n/a java n/a told 21 23
+--- dialect MF run yes compiled n/a java n/a told 21 23
 --- source
 
 identification division.
@@ -4751,7 +4751,7 @@ close f
 
 stop run.
 === FILES-1383d code-set of standard-2
---- dialect MF run n/a compiled n/a java n/a told 21 23
+--- dialect MF run yes compiled n/a java n/a told 21 23
 --- source
 
 identification division.
@@ -4780,7 +4780,7 @@ close f
 
 stop run.
 === FILES-1383e code-set of native
---- dialect MF run n/a compiled n/a java n/a told 21 23
+--- dialect MF run yes compiled n/a java n/a told 21 23
 --- source
 
 identification division.
@@ -4809,7 +4809,7 @@ close f
 
 stop run.
 === FILES-1383f code-set of ascii
---- dialect MF run n/a compiled n/a java n/a told 21 23
+--- dialect MF run yes compiled n/a java n/a told 21 23
 --- source
 
 identification division.
@@ -4838,7 +4838,7 @@ close f
 
 stop run.
 === FILES-1384a organization xml
---- dialect MF run n/a compiled n/a java n/a told none
+--- dialect MF run refused compiled n/a java n/a told none
 --- source
 
 identification division.
@@ -4865,7 +4865,7 @@ close f
 
 stop run.
 === FILES-1384b address of an item
---- dialect MF run n/a compiled n/a java n/a told none
+--- dialect MF run refused compiled n/a java n/a told none
 --- source
 
 identification division.
@@ -4892,7 +4892,7 @@ close f
 
 stop run.
 === FILES-1385a assign reel "o.dat"
---- dialect MF run n/a compiled n/a java n/a told 19 21
+--- dialect MF run refused compiled n/a java n/a told 19 21
 --- source
 
 identification division.
@@ -4919,7 +4919,7 @@ close f
 
 stop run.
 === FILES-1385b assign multiple unit "o.dat"
---- dialect MF run n/a compiled n/a java n/a told 19 21
+--- dialect MF run refused compiled n/a java n/a told 19 21
 --- source
 
 identification division.
@@ -4946,7 +4946,7 @@ close f
 
 stop run.
 === FILES-1385c assign external "o.dat"
---- dialect MF run n/a compiled n/a java n/a told 19 21
+--- dialect MF run refused compiled n/a java n/a told 19 21
 --- source
 
 identification division.
@@ -4973,7 +4973,7 @@ close f
 
 stop run.
 === FILES-1385d assign dynamic "o.dat"
---- dialect MF run n/a compiled n/a java n/a told 19 21
+--- dialect MF run refused compiled n/a java n/a told 19 21
 --- source
 
 identification division.
@@ -5000,7 +5000,7 @@ close f
 
 stop run.
 === FILES-1385e assign external q of n
---- dialect MF run n/a compiled n/a java n/a told 19 21
+--- dialect MF run refused compiled n/a java n/a told 19 21
 --- source
 
 identification division.
@@ -5027,7 +5027,7 @@ close f
 
 stop run.
 === FILES-1385f assign nosuch
---- dialect MF run n/a compiled n/a java n/a told 19 21
+--- dialect MF run refused compiled n/a java n/a told 19 21
 --- source
 
 identification division.
@@ -5054,7 +5054,7 @@ close f
 
 stop run.
 === FILES-1385g access mode is random
---- dialect MF run n/a compiled n/a java n/a told 19 21
+--- dialect MF run refused compiled n/a java n/a told 19 21
 --- source
 
 identification division.
@@ -5081,7 +5081,7 @@ close f
 
 stop run.
 === FILES-1385h record key is r
---- dialect MF run n/a compiled n/a java n/a told 19 21
+--- dialect MF run refused compiled n/a java n/a told 19 21
 --- source
 
 identification division.
@@ -5108,7 +5108,7 @@ close f
 
 stop run.
 === FILES-1385i record delimiter is line-sequential
---- dialect MF run n/a compiled n/a java n/a told 19 21
+--- dialect MF run refused compiled n/a java n/a told 19 21
 --- source
 
 identification division.
@@ -5135,7 +5135,7 @@ close f
 
 stop run.
 === FILES-1385j file status is n n
---- dialect MF run n/a compiled n/a java n/a told 19 21
+--- dialect MF run refused compiled n/a java n/a told 19 21
 --- source
 
 identification division.
@@ -5162,7 +5162,7 @@ close f
 
 stop run.
 === FILES-1385k locking is exclusive
---- dialect MF run n/a compiled n/a java n/a told 19 21
+--- dialect MF run refused compiled n/a java n/a told 19 21
 --- source
 
 identification division.
@@ -5189,7 +5189,7 @@ close f
 
 stop run.
 === FILES-1385l password is w
---- dialect MF run n/a compiled n/a java n/a told 19 21
+--- dialect MF run refused compiled n/a java n/a told 19 21
 --- source
 
 identification division.
@@ -5216,7 +5216,7 @@ close f
 
 stop run.
 === FILES-1385m sort status is n
---- dialect MF run n/a compiled n/a java n/a told 19 21
+--- dialect MF run refused compiled n/a java n/a told 19 21
 --- source
 
 identification division.
@@ -5243,7 +5243,7 @@ close f
 
 stop run.
 === FILES-1385n is thread-local
---- dialect MF run n/a compiled n/a java n/a told 19 21
+--- dialect MF run refused compiled n/a java n/a told 19 21
 --- source
 
 identification division.
@@ -5270,7 +5270,7 @@ close f
 
 stop run.
 === FILES-1385o volatile
---- dialect MF run n/a compiled n/a java n/a told 19 21
+--- dialect MF run refused compiled n/a java n/a told 19 21
 --- source
 
 identification division.
@@ -5297,7 +5297,7 @@ close f
 
 stop run.
 === FILES-1385p record contains 2 characters
---- dialect MF run n/a compiled n/a java n/a told 19 21
+--- dialect MF run refused compiled n/a java n/a told 19 21
 --- source
 
 identification division.
@@ -5324,7 +5324,7 @@ close f
 
 stop run.
 === FILES-1385q write after positioning 2 lines
---- dialect MF run n/a compiled n/a java n/a told 19 21
+--- dialect MF run refused compiled n/a java n/a told 19 21
 --- source
 
 identification division.
@@ -5351,7 +5351,7 @@ close f
 
 stop run.
 === FILES-1385r write after w
---- dialect MF run n/a compiled n/a java n/a told 19 21
+--- dialect MF run refused compiled n/a java n/a told 19 21
 --- source
 
 identification division.
@@ -5378,7 +5378,7 @@ close f
 
 stop run.
 === FILES-1385s write after page end-of-page display "E" end-write
---- dialect MF run n/a compiled n/a java n/a told 19 21
+--- dialect MF run refused compiled n/a java n/a told 19 21
 --- source
 
 identification division.
@@ -5405,7 +5405,7 @@ close f
 
 stop run.
 === FILES-1385t write after 1 invalid key display "I" end-write
---- dialect MF run n/a compiled n/a java n/a told 19 21
+--- dialect MF run refused compiled n/a java n/a told 19 21
 --- source
 
 identification division.
@@ -5432,7 +5432,7 @@ close f
 
 stop run.
 === FILES-1386a filetype"4"
---- dialect MF run n/a compiled n/a java n/a told 19 21
+--- dialect MF run refused compiled n/a java n/a told 19 21
 --- source
 $set filetype"4"
 identification division.
@@ -5459,7 +5459,7 @@ close f
 
 stop run.
 === FILES-1386b filetype"6"
---- dialect MF run n/a compiled n/a java n/a told 19 21
+--- dialect MF run refused compiled n/a java n/a told 19 21
 --- source
 $set filetype"6"
 identification division.
@@ -5486,7 +5486,7 @@ close f
 
 stop run.
 === FILES-1386c dg
---- dialect MF run n/a compiled n/a java n/a told 19 21
+--- dialect MF run refused compiled n/a java n/a told 19 21
 --- source
 $set dg
 identification division.
@@ -5513,7 +5513,7 @@ close f
 
 stop run.
 === FILES-1386d noans85
---- dialect MF run n/a compiled n/a java n/a told 19 21
+--- dialect MF run refused compiled n/a java n/a told 19 21
 --- source
 $set noans85
 identification division.
@@ -5540,7 +5540,7 @@ close f
 
 stop run.
 === FILES-1386e recmode"variable"
---- dialect MF run n/a compiled n/a java n/a told 19 21
+--- dialect MF run refused compiled n/a java n/a told 19 21
 --- source
 $set recmode"variable"
 identification division.
@@ -5567,7 +5567,7 @@ close f
 
 stop run.
 === FILES-1386f usage bit
---- dialect MF run n/a compiled n/a java n/a told 19 21
+--- dialect MF run refused compiled n/a java n/a told 19 21
 --- source
 
 identification division.
@@ -5594,7 +5594,7 @@ close f
 
 stop run.
 === FILES-1386g usage national
---- dialect MF run n/a compiled n/a java n/a told 19 21
+--- dialect MF run refused compiled n/a java n/a told 19 21
 --- source
 
 identification division.
@@ -5621,7 +5621,7 @@ close f
 
 stop run.
 === FILES-1387a any length
---- dialect MF run n/a compiled n/a java n/a told none
+--- dialect MF run refused compiled n/a java n/a told none
 --- source
 
 identification division.
@@ -5648,7 +5648,7 @@ close f
 
 stop run.
 === FILES-1387b any length, recording mode f
---- dialect MF run n/a compiled n/a java n/a told none
+--- dialect MF run refused compiled n/a java n/a told none
 --- source
 
 identification division.
@@ -5675,7 +5675,7 @@ close f
 
 stop run.
 === FILES-1387c any length in the second record
---- dialect MF run n/a compiled n/a java n/a told none
+--- dialect MF run refused compiled n/a java n/a told none
 --- source
 
 identification division.

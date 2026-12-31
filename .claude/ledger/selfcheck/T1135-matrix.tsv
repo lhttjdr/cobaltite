@@ -1,0 +1,111 @@
+unit	LINKAGE item	STICKY-LINKAGE	what is done with the address	dialect	answered by
+program	no parameter	none	asked (ADDRESS OF read, data used while unset)	MF	CALLS-1811, CALLS-1817, CALLS-1823, CALLS-1824, LKP-206
+program	no parameter	none	set (SET ADDRESS OF at each call)	MF	CALLS-077, CALLS-1160, MDR-089, MLM-055
+program	no parameter	none	set at the first call only	MF	CALLS-1811, CALLS-1815, CALLS-1816, MDR-089
+program	no parameter	none	RETURNING or GIVING ADDRESS OF	MF	CALLS-096, CALLS-1818, CALLS-1819, LKP-001, LKP-207, MLM-180
+program	no parameter	"1"	asked (ADDRESS OF read, data used while unset)	MF	CALLS-1812, MDR-090, MDR-091, LKP-205
+program	no parameter	"1"	set (SET ADDRESS OF at each call)	MF	CALLS-1812, MDR-090, MDR-091, LKP-205
+program	no parameter	"1"	set at the first call only	MF	CALLS-1812, MDR-090, MDR-091, LKP-205
+program	no parameter	"1"	RETURNING or GIVING ADDRESS OF	MF	CALLS-1812, MDR-090, MDR-091, LKP-205
+program	no parameter	"2"	asked (ADDRESS OF read, data used while unset)	MF	CALLS-1812, MDR-090, MDR-091, LKP-205
+program	no parameter	"2"	set (SET ADDRESS OF at each call)	MF	CALLS-1812, MDR-090, MDR-091, LKP-205
+program	no parameter	"2"	set at the first call only	MF	CALLS-1812, MDR-090, MDR-091, LKP-205
+program	no parameter	"2"	RETURNING or GIVING ADDRESS OF	MF	CALLS-1812, MDR-090, MDR-091, LKP-205
+program	parameter	none	asked (ADDRESS OF read, data used while unset)	MF	CALLS-1814, CALLS-1813, CALLS-1824 (calls-1824-move-parameter)
+program	parameter	none	set (SET ADDRESS OF at each call)	MF	CALLS-1814, CALLS-1813, CALLS-1824 (calls-1824-move-parameter)
+program	parameter	none	set at the first call only	MF	CALLS-1814, CALLS-1813, CALLS-1824 (calls-1824-move-parameter)
+program	parameter	none	RETURNING or GIVING ADDRESS OF	MF	CALLS-097, CALLS-1819, CALLS-1822
+program	parameter	"1"	asked (ADDRESS OF read, data used while unset)	MF	CALLS-1813 (calls-1813-two), MDR-446, MDR-447
+program	parameter	"1"	set (SET ADDRESS OF at each call)	MF	CALLS-1813 (calls-1813-two), MDR-446, MDR-447
+program	parameter	"1"	set at the first call only	MF	CALLS-1813 (calls-1813-two), MDR-446, MDR-447
+program	parameter	"1"	RETURNING or GIVING ADDRESS OF	MF	CALLS-097, CALLS-1819, CALLS-1822
+program	parameter	"2"	asked (ADDRESS OF read, data used while unset)	MF	CALLS-1813 (calls-1813-two), MDR-446, MDR-447
+program	parameter	"2"	set (SET ADDRESS OF at each call)	MF	CALLS-1813 (calls-1813-two), MDR-446, MDR-447
+program	parameter	"2"	set at the first call only	MF	CALLS-1813 (calls-1813-two), MDR-446, MDR-447
+program	parameter	"2"	RETURNING or GIVING ADDRESS OF	MF	CALLS-097, CALLS-1819, CALLS-1822
+program	redefines a parameter	none	asked (ADDRESS OF read, data used while unset)	MF	CALLS-1250, CALLS-1819, CALLS-1821, CALLS-1934, CALLS-1935
+program	redefines a parameter	none	set (SET ADDRESS OF at each call)	MF	CALLS-1250, CALLS-1819, CALLS-1821, CALLS-1934, CALLS-1935
+program	redefines a parameter	none	set at the first call only	MF	CALLS-1250, CALLS-1819, CALLS-1821, CALLS-1934, CALLS-1935
+program	redefines a parameter	none	RETURNING or GIVING ADDRESS OF	MF	CALLS-1250, CALLS-1819, CALLS-1821, CALLS-1934, CALLS-1935
+program	redefines a parameter	"1"	asked (ADDRESS OF read, data used while unset)	MF	CALLS-1813, CALLS-1821
+program	redefines a parameter	"1"	set (SET ADDRESS OF at each call)	MF	CALLS-1813, CALLS-1821
+program	redefines a parameter	"1"	set at the first call only	MF	CALLS-1813, CALLS-1821
+program	redefines a parameter	"1"	RETURNING or GIVING ADDRESS OF	MF	CALLS-1813, CALLS-1821
+program	redefines a parameter	"2"	asked (ADDRESS OF read, data used while unset)	MF	CALLS-1813, CALLS-1821
+program	redefines a parameter	"2"	set (SET ADDRESS OF at each call)	MF	CALLS-1813, CALLS-1821
+program	redefines a parameter	"2"	set at the first call only	MF	CALLS-1813, CALLS-1821
+program	redefines a parameter	"2"	RETURNING or GIVING ADDRESS OF	MF	CALLS-1813, CALLS-1821
+entry	no parameter	none	asked (ADDRESS OF read, data used while unset)	MF	CALLS-1811 (calls-1811-entry), CALLS-1823, CALLS-1824
+entry	no parameter	none	set (SET ADDRESS OF at each call)	MF	CALLS-1811
+entry	no parameter	none	set at the first call only	MF	CALLS-1811 (calls-1811-entry)
+entry	no parameter	none	RETURNING or GIVING ADDRESS OF	MF	none: CALL RETURNING ADDRESS OF an item of LINKAGE in an entry is the same statement as in the program (CALLS-096)
+entry	no parameter	"1"	asked (ADDRESS OF read, data used while unset)	MF	MDR-090, MDR-091 (entry without USING)
+entry	no parameter	"1"	set (SET ADDRESS OF at each call)	MF	MDR-090, MDR-091 (entry without USING)
+entry	no parameter	"1"	set at the first call only	MF	MDR-090, MDR-091 (entry without USING)
+entry	no parameter	"1"	RETURNING or GIVING ADDRESS OF	MF	MDR-090, MDR-091 (entry without USING)
+entry	no parameter	"2"	asked (ADDRESS OF read, data used while unset)	MF	MDR-090, MDR-091 (entry without USING)
+entry	no parameter	"2"	set (SET ADDRESS OF at each call)	MF	MDR-090, MDR-091 (entry without USING)
+entry	no parameter	"2"	set at the first call only	MF	MDR-090, MDR-091 (entry without USING)
+entry	no parameter	"2"	RETURNING or GIVING ADDRESS OF	MF	MDR-090, MDR-091 (entry without USING)
+entry	parameter	none	asked (ADDRESS OF read, data used while unset)	MF	LKP-083 (ENTRY with USING is refused by Java), CALLS-1811 (entry without USING)
+entry	parameter	none	set (SET ADDRESS OF at each call)	MF	LKP-083 (ENTRY with USING is refused by Java), CALLS-1811 (entry without USING)
+entry	parameter	none	set at the first call only	MF	LKP-083 (ENTRY with USING is refused by Java), CALLS-1811 (entry without USING)
+entry	parameter	none	RETURNING or GIVING ADDRESS OF	MF	none: the same statement in an entry as in the program (CALLS-1819)
+entry	parameter	"1"	asked (ADDRESS OF read, data used while unset)	MF	LKP-083 (ENTRY with USING is refused by Java), CALLS-1811 (entry without USING)
+entry	parameter	"1"	set (SET ADDRESS OF at each call)	MF	LKP-083 (ENTRY with USING is refused by Java), CALLS-1811 (entry without USING)
+entry	parameter	"1"	set at the first call only	MF	LKP-083 (ENTRY with USING is refused by Java), CALLS-1811 (entry without USING)
+entry	parameter	"1"	RETURNING or GIVING ADDRESS OF	MF	none: the same statement in an entry as in the program (CALLS-1819)
+entry	parameter	"2"	asked (ADDRESS OF read, data used while unset)	MF	LKP-083 (ENTRY with USING is refused by Java), CALLS-1811 (entry without USING)
+entry	parameter	"2"	set (SET ADDRESS OF at each call)	MF	LKP-083 (ENTRY with USING is refused by Java), CALLS-1811 (entry without USING)
+entry	parameter	"2"	set at the first call only	MF	LKP-083 (ENTRY with USING is refused by Java), CALLS-1811 (entry without USING)
+entry	parameter	"2"	RETURNING or GIVING ADDRESS OF	MF	none: the same statement in an entry as in the program (CALLS-1819)
+entry	redefines a parameter	none	asked (ADDRESS OF read, data used while unset)	MF	none: ENTRY with USING is refused (LKP-083); without USING the redefining item is that of the program (CALLS-1821)
+entry	redefines a parameter	none	set (SET ADDRESS OF at each call)	MF	none: ENTRY with USING is refused (LKP-083); without USING the redefining item is that of the program (CALLS-1821)
+entry	redefines a parameter	none	set at the first call only	MF	none: ENTRY with USING is refused (LKP-083); without USING the redefining item is that of the program (CALLS-1821)
+entry	redefines a parameter	none	RETURNING or GIVING ADDRESS OF	MF	none: ENTRY with USING is refused (LKP-083); without USING the redefining item is that of the program (CALLS-1821)
+entry	redefines a parameter	"1"	asked (ADDRESS OF read, data used while unset)	MF	none: ENTRY with USING is refused (LKP-083); without USING the redefining item is that of the program (CALLS-1821)
+entry	redefines a parameter	"1"	set (SET ADDRESS OF at each call)	MF	none: ENTRY with USING is refused (LKP-083); without USING the redefining item is that of the program (CALLS-1821)
+entry	redefines a parameter	"1"	set at the first call only	MF	none: ENTRY with USING is refused (LKP-083); without USING the redefining item is that of the program (CALLS-1821)
+entry	redefines a parameter	"1"	RETURNING or GIVING ADDRESS OF	MF	none: ENTRY with USING is refused (LKP-083); without USING the redefining item is that of the program (CALLS-1821)
+entry	redefines a parameter	"2"	asked (ADDRESS OF read, data used while unset)	MF	none: ENTRY with USING is refused (LKP-083); without USING the redefining item is that of the program (CALLS-1821)
+entry	redefines a parameter	"2"	set (SET ADDRESS OF at each call)	MF	none: ENTRY with USING is refused (LKP-083); without USING the redefining item is that of the program (CALLS-1821)
+entry	redefines a parameter	"2"	set at the first call only	MF	none: ENTRY with USING is refused (LKP-083); without USING the redefining item is that of the program (CALLS-1821)
+entry	redefines a parameter	"2"	RETURNING or GIVING ADDRESS OF	MF	none: ENTRY with USING is refused (LKP-083); without USING the redefining item is that of the program (CALLS-1821)
+method	no parameter	none	asked (ADDRESS OF read, data used while unset)	MF	CALLS-1938 (as main: refused with the words of main before the run)
+method	no parameter	none	set (SET ADDRESS OF at each call)	MF	CALLS-1938 (as main: refused with the words of main before the run)
+method	no parameter	none	set at the first call only	MF	CALLS-1938 (as main: refused with the words of main before the run)
+method	no parameter	none	RETURNING or GIVING ADDRESS OF	MF	CALLS-1938 (as main: refused; the record is unlinked)
+method	no parameter	"1"	asked (ADDRESS OF read, data used while unset)	MF	CALLS-1937 (as main: translated as before)
+method	no parameter	"1"	set (SET ADDRESS OF at each call)	MF	CALLS-1937 (as main: translated as before)
+method	no parameter	"1"	set at the first call only	MF	CALLS-1937 (as main: translated as before; Java stops where run keeps a link at the second INVOKE, T1328)
+method	no parameter	"1"	RETURNING or GIVING ADDRESS OF	MF	CALLS-1937 (as main: translated as before)
+method	no parameter	"2"	asked (ADDRESS OF read, data used while unset)	MF	CALLS-1937 (as main: translated as before)
+method	no parameter	"2"	set (SET ADDRESS OF at each call)	MF	CALLS-1937 (as main: translated as before)
+method	no parameter	"2"	set at the first call only	MF	CALLS-1937 (as main: translated as before; Java stops where run keeps a link at the second INVOKE, T1328)
+method	no parameter	"2"	RETURNING or GIVING ADDRESS OF	MF	CALLS-1937 (as main: translated as before)
+method	parameter	none	asked (ADDRESS OF read, data used while unset)	MF	CALLS-1937 (as main: translated as before; a class whose method takes an address of its own item does not compile, as on main, T1325, CALLS-1923 first and both)
+method	parameter	none	set (SET ADDRESS OF at each call)	MF	CALLS-1937 (as main: translated as before; a class whose method takes an address of its own item does not compile, as on main, T1325, CALLS-1923 first and both)
+method	parameter	none	set at the first call only	MF	CALLS-1937 (as main: translated as before; a class whose method takes an address of its own item does not compile, as on main, T1325, CALLS-1923 first and both)
+method	parameter	none	RETURNING or GIVING ADDRESS OF	MF	none: CALL RETURNING ADDRESS OF in a method is as main (address_given and give_returning are guarded by is_method); INVOKE RETURNING ADDRESS OF is refused at lowering (objects.rs:1345)
+method	parameter	"1"	asked (ADDRESS OF read, data used while unset)	MF	CALLS-1937 (as main: translated as before; a class whose method takes an address of its own item does not compile, as on main, T1325, CALLS-1923 first and both)
+method	parameter	"1"	set (SET ADDRESS OF at each call)	MF	CALLS-1937 (as main: translated as before; a class whose method takes an address of its own item does not compile, as on main, T1325, CALLS-1923 first and both)
+method	parameter	"1"	set at the first call only	MF	CALLS-1937 (as main: translated as before; a class whose method takes an address of its own item does not compile, as on main, T1325, CALLS-1923 first and both)
+method	parameter	"1"	RETURNING or GIVING ADDRESS OF	MF	none: CALL RETURNING ADDRESS OF in a method is as main (address_given and give_returning are guarded by is_method); INVOKE RETURNING ADDRESS OF is refused at lowering (objects.rs:1345)
+method	parameter	"2"	asked (ADDRESS OF read, data used while unset)	MF	CALLS-1937 (as main: translated as before; a class whose method takes an address of its own item does not compile, as on main, T1325, CALLS-1923 first and both)
+method	parameter	"2"	set (SET ADDRESS OF at each call)	MF	CALLS-1937 (as main: translated as before; a class whose method takes an address of its own item does not compile, as on main, T1325, CALLS-1923 first and both)
+method	parameter	"2"	set at the first call only	MF	CALLS-1937 (as main: translated as before; a class whose method takes an address of its own item does not compile, as on main, T1325, CALLS-1923 first and both)
+method	parameter	"2"	RETURNING or GIVING ADDRESS OF	MF	none: CALL RETURNING ADDRESS OF in a method is as main (address_given and give_returning are guarded by is_method); INVOKE RETURNING ADDRESS OF is refused at lowering (objects.rs:1345)
+method	redefines a parameter	none	asked (ADDRESS OF read, data used while unset)	MF	CALLS-1937 (as main: translated as before; a class whose method takes an address of its own item does not compile, as on main, T1325, CALLS-1923 first and both)
+method	redefines a parameter	none	set (SET ADDRESS OF at each call)	MF	CALLS-1937 (as main: translated as before; a class whose method takes an address of its own item does not compile, as on main, T1325, CALLS-1923 first and both)
+method	redefines a parameter	none	set at the first call only	MF	CALLS-1937 (as main: translated as before; a class whose method takes an address of its own item does not compile, as on main, T1325, CALLS-1923 first and both)
+method	redefines a parameter	none	RETURNING or GIVING ADDRESS OF	MF	none: CALL RETURNING ADDRESS OF in a method is as main (address_given and give_returning are guarded by is_method); INVOKE RETURNING ADDRESS OF is refused at lowering (objects.rs:1345)
+method	redefines a parameter	"1"	asked (ADDRESS OF read, data used while unset)	MF	CALLS-1937 (as main: translated as before; a class whose method takes an address of its own item does not compile, as on main, T1325, CALLS-1923 first and both)
+method	redefines a parameter	"1"	set (SET ADDRESS OF at each call)	MF	CALLS-1937 (as main: translated as before; a class whose method takes an address of its own item does not compile, as on main, T1325, CALLS-1923 first and both)
+method	redefines a parameter	"1"	set at the first call only	MF	CALLS-1937 (as main: translated as before; a class whose method takes an address of its own item does not compile, as on main, T1325, CALLS-1923 first and both)
+method	redefines a parameter	"1"	RETURNING or GIVING ADDRESS OF	MF	none: CALL RETURNING ADDRESS OF in a method is as main (address_given and give_returning are guarded by is_method); INVOKE RETURNING ADDRESS OF is refused at lowering (objects.rs:1345)
+method	redefines a parameter	"2"	asked (ADDRESS OF read, data used while unset)	MF	CALLS-1937 (as main: translated as before; a class whose method takes an address of its own item does not compile, as on main, T1325, CALLS-1923 first and both)
+method	redefines a parameter	"2"	set (SET ADDRESS OF at each call)	MF	CALLS-1937 (as main: translated as before; a class whose method takes an address of its own item does not compile, as on main, T1325, CALLS-1923 first and both)
+method	redefines a parameter	"2"	set at the first call only	MF	CALLS-1937 (as main: translated as before; a class whose method takes an address of its own item does not compile, as on main, T1325, CALLS-1923 first and both)
+method	redefines a parameter	"2"	RETURNING or GIVING ADDRESS OF	MF	none: CALL RETURNING ADDRESS OF in a method is as main (address_given and give_returning are guarded by is_method); INVOKE RETURNING ADDRESS OF is refused at lowering (objects.rs:1345)
+program	any	n/a	any	IBM	none: keeps_links is None, nothing is unlinked and no record is checked; CALLS-1152, SHS-058-reached-ibm
+program	any	n/a	any	GnuCOBOL	none: keeps_links is None; CALLS-097 and GnuCOBOL cases of T1140 are as before

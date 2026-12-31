@@ -310,6 +310,27 @@ scope = "CICS"
 what = "an item of a record which has the address of the EIB, whose place in the EIB is not known"
 searched = "docs/evidence/cics-mq.md#cics-and-dli-points-no-manual-settles: ADDRESS EIB (dfhp4_address), the fields of the EIB (dfhp4_eib)"
 
+[UCI053]
+name = "unspecified.cics.key-length-after-zero"
+class = "unknown"
+scope = "CICS"
+what = "READNEXT in a generic browse after KEYLENGTH(0), with another first byte in RIDFLD or with KEYLENGTH(1), where a current key length of 0 and one of 1 give different records"
+searched = "docs/evidence/cics-mq.md#cics-key-length-after-zero: the API reference of CICS says zero (SC34-7402-00, pp. 459-460), the Application Programming Guide one (SC34-7401-00, pp. 595-597), in each release from CICS/ESA 4.1 to CICS TS 5.3"
+
+[UCI054]
+name = "unspecified.cics.key-length-zero-with-equal"
+class = "undefined"
+scope = "CICS"
+what = "KEYLENGTH(0) with EQUAL in STARTBR, RESETBR or READNEXT of a generic browse"
+searched = "docs/evidence/cics-mq.md#cics-key-length-after-zero: the results are unpredictable (SC34-7402-00, pp. 459, 533, 694)"
+
+[UCI056]
+name = "unspecified.cics.browse-position-after-notfnd"
+class = "unknown"
+scope = "CICS"
+what = "a browse after NOTFND of READNEXT, READPREV or RESETBR, where the next record depends on whether CICS holds the identifier, key length and options of before or those which failed; and one after ILLOGIC of RESETBR"
+searched = "docs/evidence/cics-mq.md#cics-browse-after-notfnd: READNEXT, READPREV and RESETBR (SC34-7402-00, pp. 456-468, 532-535), the Application Programming Guide (SC34-7401-00, pp. 595-598), CICS/MVS 2.1.2 (SC33-0512-1, p. 95)"
+
 [retired]
 UCI008 = "proposed by the inventory (T0356), GET CONTAINER SET when Cobaltite has no room for the copy: a limit of Cobaltite, not a point (T0368)"
 UCI011 = "proposed by the inventory (T0356), CANCEL with SYSID of a remote system: which START requests that system has, the description does not tell; not a point (T0368)"

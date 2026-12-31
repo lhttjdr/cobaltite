@@ -492,6 +492,12 @@ impl<'a> Translator<'a> {
         if calls_back && known.as_deref().is_none_or(|k| is_left(k) || asks(k)) {
             let entries = self.entries();
             self.method.line(format!("Cobol.Objects.entries = {entries};"));
+            if let Some(several) = self.several_called_back() {
+                self.method.line(format!("Cobol.Objects.several = {several};"));
+            }
+            if let Some(files) = self.files_called_back() {
+                self.method.line(format!("Cobol.Objects.files = {files};"));
+            }
         }
         let to_instance = self.world.numbers && matches!(invoke.target, Invoked::Object(_));
         let is_base = |k: &str| ["CompatibilityError", "malloc", "dealloc"].iter().any(|m| m.eq_ignore_ascii_case(k));
@@ -661,6 +667,12 @@ impl<'a> Translator<'a> {
         }
         if !first {
             self.method.line("}");
+        }
+        // The item of RETURNING has its value now, from a method of the program or of the class library
+        // (`undefined::call_forgotten_before`). No program reaches this today: of the items which can have undefined bytes, Java refuses
+        // ACCEPT ... FROM ENVIRONMENT, and INVOKE refuses one of a record area of HOSTFD.
+        if let (Returning::Item(to), true) = (&returned, self.tracks_undefined()) {
+            self.defines(to, crate::looks::Form::There)?;
         }
         Ok(Reach::Yes)
     }
@@ -879,6 +891,49 @@ impl<'a> Translator<'a> {
         out.push("        copyData(copy);".into());
         out.push("        return copy;".into());
         out.push("    }".into());
+    }
+
+    /// The statements which close a file of the program without one of its own, as CANCEL does: no USE procedure and no FILE STATUS.
+    pub(crate) fn close_left(&self, id: ir::FileId, name: &str, f: &ir::File, out: &mut Vec<String>) {
+        out.push(format!("        if ({name}.isOpen()) {{\n            {name}.closeLeft();\n        }}"));
+        // [MF] The lock is also for the other files of the run unit at its path.
+        if matches!(f.mapping, cobaltite_runtime::files::Mapping::MicroFocus { .. }) {
+            out.push(format!("        {name}.forgetLock();"));
+        }
+        // [MF] HOSTFD (HRCDRHCDIR8S): with the file closed, the marks of nothing filled since OPEN are gone.
+        if f.area_while_open {
+            if let Some((area, _)) = self.record_area(id) {
+                out.push(format!("        if (!{name}.isOpen()) Cobol.closed({area});"));
+            }
+        }
+    }
+
+    /// [MF] The internal files of an OBJECT paragraph, of which each object has its own (`opclap` of Server Express 4.0 SP2): "finalize"
+    /// closes them, and what a copy does with one which is open is decided at UOO134, as `destroy` and `shallow_copy` of the interpreter
+    /// have it. The class of a class which inherits WITH DATA has those of the other one too.
+    pub(crate) fn own_files_of_object(&self, out: &mut Vec<String>) {
+        let own: Vec<_> = self.fields.files.iter().zip(&self.ir.files).enumerate().filter(|(_, (_, f))| f.outer.is_none() && !f.is_for_sort && f.external.is_none()).collect();
+        if !matches!(self.ir.unit, ir::Unit::Object) || own.is_empty() {
+            return;
+        }
+        let mut closing = Vec::new();
+        let mut deciding = Vec::new();
+        if self.inherits_from().is_some() {
+            closing.push("        super.closeOwnFiles();".to_string());
+            deciding.push("        if (super.decideCopy()) {\n            return true;\n        }".to_string());
+        }
+        let point = self.decided_point("UOO134");
+        for (id, (name, f)) in own {
+            self.close_left(id, name, f, &mut closing);
+            let place = quoted_text(&cobaltite_runtime::objects::copy_with_open_file(&f.name));
+            deciding.push(format!("        if ({name}.isOpen()) {{\n            CobolFile.decided(new String[] {{{point}}}, {place});\n            return true;\n        }}"));
+        }
+        deciding.push("        return false;".to_string());
+        for (method, lines) in [("void closeOwnFiles", closing), ("boolean decideCopy", deciding)] {
+            out.push(format!("\n    @Override\n    {method}() {{"));
+            out.extend(lines);
+            out.push("    }".into());
+        }
     }
 
     /// For a CLASS-OBJECT or OBJECT paragraph of a class which inherits WITH DATA: that of the

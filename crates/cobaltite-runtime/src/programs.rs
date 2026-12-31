@@ -3,6 +3,7 @@
 
 use cobaltite_rules::unspecified::{registry, Policy};
 use crate::letters::{InCapitals, Reading};
+use cobaltite_rules::libraries::{self, Library};
 use cobaltite_rules::{Pointed, ProgramNames, RunRules, Surroundings};
 
 /// What finding a program by its name needs to know of one.
@@ -12,6 +13,22 @@ pub trait Named {
     /// [MF] The name which it has if names without quotation marks are in capitals with CASE, where that is another one: the point UCA082.
     fn name_in_capitals(&self) -> Option<&InCapitals> {
         None
+    }
+    /// [MF] The name of its file, see [`by_file`].
+    fn file_name(&self) -> Option<&str> {
+        None
+    }
+    /// [MF] The name of its file for [`ranked`]: that, or the one of a program without PROGRAM-ID, which [`by_file`] does not find by it.
+    fn ranked_file(&self) -> Option<&str> {
+        self.file_name()
+    }
+    /// [MF] How a CALL in it compares the name of a file, see [`file_letters`]. `None`: it finds none.
+    fn file_letters(&self) -> Option<FileLetters> {
+        None
+    }
+    /// What [`Named::name`] would be without AS in its PROGRAM-ID.
+    fn name_without_as(&self) -> &str {
+        self.name()
     }
     /// The program which contains it.
     fn parent(&self) -> Option<usize>;
@@ -39,6 +56,22 @@ impl<T: Named> Named for &T {
 
     fn name_in_capitals(&self) -> Option<&InCapitals> {
         (*self).name_in_capitals()
+    }
+
+    fn file_name(&self) -> Option<&str> {
+        (*self).file_name()
+    }
+
+    fn ranked_file(&self) -> Option<&str> {
+        (*self).ranked_file()
+    }
+
+    fn file_letters(&self) -> Option<FileLetters> {
+        (*self).file_letters()
+    }
+
+    fn name_without_as(&self) -> &str {
+        (*self).name_without_as()
     }
 
     fn parent(&self) -> Option<usize> {
@@ -71,10 +104,12 @@ impl<T: Named> Named for &T {
 }
 
 /// What names a program.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub enum By {
     Call,
     Cancel,
+    /// CHAIN, whose name is looked up as CALL's (HRLHLHPDF806, HRCDRHCDIR3F).
+    Chain,
     /// SET ... TO ENTRY, whose name FOLD-CALL-NAME of Micro Focus does not affect (HRCDRHCDIR3F).
     Entry,
     /// ADDRESS OF PROGRAM, which finds outermost programs alone (HRLHLHCLANU045F012); the page of FOLD-CALL-NAME does not name it.
@@ -85,7 +120,7 @@ impl By {
     /// The names which one in the statement is, by the rules `names` of the program with the statement.
     fn wanted(self, names: ProgramNames, name: &str, is_outer: bool, is_dynamic: bool) -> Vec<Pointed> {
         match self {
-            By::Call | By::Cancel => vec![Pointed { name: names.referenced(name, is_outer, is_dynamic), folds_program: false }],
+            By::Call | By::Cancel | By::Chain => vec![Pointed { name: names.referenced(name, is_outer, is_dynamic), folds_program: false }],
             By::Entry | By::Address => names.pointed(name, is_outer, is_dynamic),
         }
     }
@@ -207,7 +242,7 @@ pub fn find_program<P: Named>(programs: &[P], names: ProgramNames, current: usiz
 }
 
 /// All programs which a name stands for there, as [`find_program`] looks for them: more than one if they are in the same
-/// program, or in none, and have the same name.
+/// program, or in none, and have the same name, and [MF] the files do not tell which one it is ([`ranked`]).
 #[allow(clippy::too_many_arguments, reason = "each is one fact of the statement")]
 pub fn programs_named<P: Named>(programs: &[P], names: ProgramNames, current: usize, by: By, name: &str, is_dynamic: bool, reading: Reading, way: Way) -> Vec<usize> {
     let [outer, contained] = [true, false].map(|is_outer| way.of(by.wanted(names, name, is_outer, is_dynamic)));
@@ -221,7 +256,54 @@ pub fn programs_named<P: Named>(programs: &[P], names: ProgramNames, current: us
         all.map(|(j, _)| j).collect()
     };
     let around = std::iter::successors(Some(current), |&i| programs[i].parent());
-    around.map(Some).chain([None]).map(all_in).find(|found| !found.is_empty()).unwrap_or_default()
+    let found = around.map(Some).chain([None]).map(all_in).find(|found| !found.is_empty()).unwrap_or_default();
+    ranked(programs, current, by, &outer.name, found)
+}
+
+/// [MF] Of several outermost programs with one PROGRAM-ID, the one in the file of that name: a program which is loaded when it is called is
+/// identified by the name of its file (prcall 2.1.1.1 of Server Express 2.0), and they are no two programs of one run unit (HRLHLHCLANU008).
+/// `wanted`: the name of the statement, as it is compared. Else what was `found`: where the statement names no file, where one of them has no
+/// name of its file, which could be this one too, where AS gives one of them the name of another, and where not exactly one file has the name.
+fn ranked<P: Named>(programs: &[P], current: usize, by: By, wanted: &str, found: Vec<usize>) -> Vec<usize> {
+    if found.len() < 2 || !matches!(by, By::Call | By::Cancel | By::Chain) {
+        return found;
+    }
+    let Some(letters) = programs[current].file_letters() else { return found };
+    let first = programs[found[0]].name_without_as();
+    let can_be = |p: &P| p.parent().is_none() && p.ranked_file().is_some() && p.name_without_as() == first;
+    if !found.iter().all(|&i| can_be(&programs[i])) {
+        return found;
+    }
+    let has_it = |&i: &usize| programs[i].ranked_file().is_some_and(|file| has_file_name(file, wanted, letters));
+    let one: Vec<usize> = found.iter().copied().filter(has_it).collect();
+    if one.len() == 1 { one } else { found }
+}
+
+/// [MF] The other outermost programs with the name of the program `id`, which is not in another one: where a CALL finds `id` by that name, the
+/// name of its file has told which of them it is.
+pub fn namesakes<P: Named>(programs: &[P], id: usize) -> Vec<usize> {
+    let is_outer = |p: &P| p.parent().is_none() && p.is_program();
+    let others = programs.iter().enumerate().filter(|&(i, p)| i != id && is_outer(p) && p.name() == programs[id].name());
+    others.map(|(i, _)| i).filter(|_| is_outer(&programs[id])).collect()
+}
+
+/// [MF] Before a CALL or CANCEL, `verb`, of the program `id` by its own name: the run ends if another program of that name is there, by whichever
+/// name. Which of the two the name finds then needs what is loaded, and is not followed.
+pub fn no_other_copy<P: Named>(programs: &[P], id: usize, verb: &str, there: impl Fn(usize) -> bool) -> Result<(), String> {
+    match namesakes(programs, id).into_iter().find(|&other| there(other)) {
+        Some(other) => Err(other_copy(programs, id, other, verb)),
+        None => Ok(()),
+    }
+}
+
+/// [MF] The text of [`no_other_copy`]. Each of the two has a name of its file, or the name would not have found one of them.
+pub fn other_copy<P: Named>(programs: &[P], id: usize, other: usize, verb: &str) -> String {
+    let name = programs[id].name();
+    let [file, of_other] = [id, other].map(|i| programs[i].ranked_file().unwrap_or_default());
+    format!(
+        "not supported yet: {verb} of {name}, the program of the file {file}, while this run has another program {name}, that of the file {of_other}: \
+         which of the two the name finds then is not followed; give each of them a PROGRAM-ID of its own"
+    )
 }
 
 fn has_name<P: Named>(p: &P, wanted: &Pointed, reading: Reading) -> bool {
@@ -251,6 +333,90 @@ pub fn not_given(name: &str, item: Option<&str>) -> String {
 /// and is called with a literal under NODYNAM is a part of the program which calls it.
 pub fn has_names_of_ibm(names: ProgramNames) -> bool {
     matches!(names, ProgramNames::IbmCompat | ProgramNames::IbmLongUpper | ProgramNames::IbmLongMixed)
+}
+
+/// The file with a statement which names a program: its rules, its library, and whether it is for Windows.
+#[derive(Clone, Copy)]
+pub struct Caller<'a> {
+    pub rules: &'a RunRules,
+    pub library: Option<Library>,
+    pub windows: Option<bool>,
+}
+
+/// [MF] How the name of a file is compared with that of a CALL (article 10994 of the vendor's community).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum FileLetters {
+    AsWritten,
+    /// On Windows, where letters do not count.
+    Any,
+}
+
+/// The same for a program with these rules, for Windows or not. `None`: not of Micro Focus, whose pages alone have names of files.
+pub fn file_letters(rules: &RunRules, windows: Option<bool>) -> Option<FileLetters> {
+    let is_any = windows == Some(true) && !rules.program_names.has_case();
+    (rules.surroundings == Surroundings::MicroFocus).then_some(if is_any { FileLetters::Any } else { FileLetters::AsWritten })
+}
+
+fn has_file_name(file: &str, wanted: &str, letters: FileLetters) -> bool {
+    file == wanted || letters == FileLetters::Any && file.to_uppercase() == wanted.to_uppercase()
+}
+
+/// [MF] The program whose file has the name which a CALL or CANCEL gives (prcall and cycomp of Server Express 2.0): asked last, where nothing else has
+/// the name or answers it. `is_routine`: whether a name is one of a routine of the run-time system, before which no file comes; those of the
+/// library are looked for here. `Err`: several files have it.
+///
+/// The letters are those of the file, but on Windows where letters do not count (article 10994 of the vendor's community).
+pub fn by_file<P: Named>(programs: &[P], caller: Caller, name: &str, is_dynamic: bool, is_routine: impl Fn(&str) -> bool) -> Result<Option<usize>, String> {
+    let Some(letters) = file_letters(caller.rules, caller.windows).filter(|_| programs.iter().any(|p| p.file_name().is_some())) else {
+        return Ok(None);
+    };
+    let capitals = name.to_uppercase();
+    let is_of_library = |name: &str| libraries::routine(caller.library, name).is_some() || libraries::executed(caller.library, name).is_some();
+    if is_of_library(name) || is_of_library(&capitals) || is_routine(&capitals) {
+        return Ok(None);
+    }
+    let wanted = caller.rules.program_names.referenced(name, true, is_dynamic);
+    let has_name = |file: &str| has_file_name(file, &wanted, letters);
+    let mut found = programs.iter().enumerate().filter(|(_, p)| p.file_name().is_some_and(has_name)).map(|(i, _)| i);
+    match (found.next(), found.next()) {
+        (Some(_), Some(_)) => Err(several_programs(name)),
+        (one, _) => Ok(one),
+    }
+}
+
+/// [MF] Why a CHAIN by a name which no program and no entry point has is refused, if the file of a program has it (HRLHLHPDF806): not the phrase of
+/// ON EXCEPTION, as the program is there. `None`: no file has the name either.
+pub fn chain_by_file<P: Named>(programs: &[P], caller: Caller, name: &str, is_dynamic: bool) -> Option<String> {
+    match by_file(programs, caller, name, is_dynamic, |routine| libraries::RUN_TIME_ROUTINES.contains(&routine)) {
+        Ok(None) => None,
+        Ok(Some(id)) => Some(crate::statements::chain_file(name, programs[id].name())),
+        Err(text) => Some(text),
+    }
+}
+
+/// [MF] By which of its names a program is there.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ByName {
+    Own,
+    File,
+}
+
+/// [MF] Before a CALL or CANCEL, `verb`, of the program `p` by one of its names: `noted` is the one by which it is there. No page tells what the other
+/// one gives then, as that "is operating-system specific" (HRLHLHPDF804): the point UCA083, which has no value to take.
+pub fn one_name<P: Named>(p: &P, verb: &str, by: ByName, noted: Option<ByName>, policy: &Policy) -> Result<(), String> {
+    let (Some(file), Some(there)) = (p.file_name(), noted) else { return Ok(()) };
+    if there == by {
+        return Ok(());
+    }
+    let own = p.name();
+    let what = match by {
+        ByName::File => format!("{file}, the file name of the program {own}, which this run has under its own name"),
+        ByName::Own => format!("{own}, the name of a program which this run has under its file name {file}"),
+    };
+    let place = format!(
+        "not supported: {verb} of {what}: what two names for one file give depends on the operating system (HRLHLHPDF804); use one of the two names in every CALL and CANCEL"
+    );
+    registry().decide("UCA083", policy).noted().map(|_| ()).map_err(|r| r.with(&place))
 }
 
 /// How a program of IBM which is not in another one was called by its name, or found by SET.

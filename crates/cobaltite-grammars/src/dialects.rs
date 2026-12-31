@@ -43,7 +43,7 @@ use std::sync::{Arc, LazyLock, Mutex};
 
 use cobaltite_cobol::{Extensions, FirstFolder, Later, NameCase, PathsOrder};
 use std::path::PathBuf;
-use cobaltite_cobol::sources::{Characters, CompilerDirectives, ProgramArea, SourceFormat, Tabs};
+use cobaltite_cobol::sources::{Characters, CompilerDirectives, DebuggingPlace, DebuggingReach, ProgramArea, SourceFormat, Tabs};
 use cobaltite_core::data::{self, tokens, Data, DialectMark, DialectUse, Tag, TokenRef};
 use cobaltite_core::grammar::Grammars;
 use cobaltite_core::names::Names;
@@ -781,11 +781,10 @@ impl Dialect {
     /// and one for the code it compiles to, `__dotnet`, `__jvm` or `__native`, for `$IF ... DEFINED`
     /// (the pages of $IF and $DISPLAY of 9.0, HRLHLHCOMP0N and HRLHLHCOMP0K; Cumulative Changes from
     /// Server Express to Visual COBOL for Eclipse (UNIX) 12.0, p. 37, among what 9.0 added). They get
-    /// no value. The pages of 8.0 do not have them; those of 10.0 and 11.0 no longer tell of them,
-    /// but no list of changes takes them away (the list of what 10.0 does not support or
-    /// deprecates in that of Visual COBOL for Visual Studio 10.0 does not have them), so they stay.
+    /// no value. The pages of 8.0 do not have them. The English pages of 11.0 and 12.0 do
+    /// (F_OHIvRdNqw_07PRG8U6Yw, 92iUBR5~NysOsdQ2WkhOnw); only the Japanese ones of 10.0 and 11.0 do not.
     /// The platform is that of the rules, not the computer this runs on; when it is not known,
-    /// neither is defined, and a condition with them is refused (see [`Dialect::not_known`]). There
+    /// the source is read as on each, and refused where that differs (see [`Dialect::not_known`]). There
     /// is no .NET code here, so never `__dotnet`.
     pub fn predefined(&self, target: CodeTarget) -> Vec<String> {
         if !self.has_predefined() {
@@ -889,6 +888,42 @@ impl Dialect {
     /// such a line is a comment before that, unless it compiles these lines.
     pub fn replaces_in_debugging_lines(&self) -> bool {
         self.name != "GC"
+    }
+
+    /// How far WITH DEBUGGING MODE reaches: "all clauses of the Source-Computer paragraph apply to the source unit in which they are
+    /// explicitly or implicitly specified and to any source unit contained within that source unit" (HRLHLHPDF203 of Enterprise
+    /// Developer 2.1; so X3.23-1985, VI-10, and RM/COBOL 12 Language Reference, p. 61). For cobc 3.2 it is on up to the end of the file.
+    /// For Hitachi the clause is only a note, and the option -DebugLine decides (3021-3-602-50, PDF page 784).
+    pub fn debugging_reach(&self) -> DebuggingReach {
+        match self.name {
+            "GC" => DebuggingReach::File,
+            "HITACHI" => DebuggingReach::Nothing,
+            // By the page it is Program; not done yet (RM/COBOL 12 Language Reference, pp. 31, 32, 61).
+            "RM" => DebuggingReach::Unsettled,
+            _ => DebuggingReach::Program,
+        }
+    }
+
+    /// Whether REPLACE ends with the separately compiled program in which it stands, by a page of the dialect: Micro Focus (HRLHLHCOMP03),
+    /// IBM (Enterprise COBOL 6.4 Language Reference, p. 700), the standard of 1985 (X3.23-1985, XII-6), Fujitsu (B1WD-3477-04, p. 434),
+    /// RM/COBOL (8.0 Language Reference, p. 1-41), ACUCOBOL-GT (8.1.3 Reference Manual, p. 2-24), NonStop (HPE COBOL Manual for TNS/E and
+    /// TNS/X, p. 533). Otherwise it holds up to the end of the source: the standard from 2002 on (N4561, 7.2.3, rule 5) and cobc 3.2
+    /// (measured); so too where the pages contradict each other (ILE COBOL 7.5 Language Reference, pp. 18 and 562) or none is here (Hitachi).
+    pub fn replace_ends_with_unit(&self) -> bool {
+        match self.name {
+            "MF" | "IBM" | "FUJITSU" | "RM" | "ACU" | "TANDEM" => true,
+            "ISO" => self.version == Some("1985"),
+            _ => false,
+        }
+    }
+
+    /// Where a debugging line can stand: "only after the OBJECT-COMPUTER paragraph" (HRLHLHDEBU01S004 of Enterprise Developer 2.1;
+    /// Enterprise COBOL 6.5 Language Reference, PDF page 150; X3.23-1985, VI-141; B1WD-3442-06, PDF page 60), or no page tells.
+    pub fn debugging_place(&self) -> DebuggingPlace {
+        match self.name {
+            "MF" | "IBM" | "ILE" | "ISO" | "FUJITSU" => DebuggingPlace::BehindClause,
+            _ => DebuggingPlace::NotTold,
+        }
     }
 
     /// Whether `>=` is one text-word of COPY REPLACING and REPLACE, and `#` a part of one: `#` stands before a data name for Micro
@@ -1187,8 +1222,8 @@ impl Dialect {
         let expand = move |text: String| self.outside.and_then(|o| o.expand(&text).ok()).unwrap_or(text);
         cobaltite_cobol::sources::conditional_compilation::MicroFocus {
             given: self.outside.map(|o| o.outside.to_vec()).unwrap_or_default(),
-            text_of: Box::new(move |directive| set_text(directive).map(expand)),
-            is_set: Box::new(move |given, asked| is_set(given, asked, self.version)),
+            text_of: std::rc::Rc::new(move |directive| set_text(directive).map(expand)),
+            is_set: std::rc::Rc::new(move |given, asked| is_set(given, asked, self.version)),
             constants_of: |text| values(text, "CONSTANT"),
             parameters_of: |text| values(text, "DEFINE"),
             // lrcomp of Net Express 3.0 to 4.0 and Server Express 1.0 to 4.0: levels 11 and 12.
@@ -1196,7 +1231,7 @@ impl Dialect {
             binlit_of: cobaltite_rules::options::binlit_of,
             // The English page of 11.0 is the first which tells it; the Japanese ones up to 11.0 do not.
             booleans_need_binlit: self.version.is_none() || self.micro_focus_level().is_some_and(|l| l >= 24),
-            refusal: Box::new(move |code, place| {
+            refusal: std::rc::Rc::new(move |code, place| {
                 use cobaltite_rules::unspecified::{registry, Decision, Policy};
                 match registry().decide(code, &Policy::all(self.level_of_condition_point(code))) {
                     Decision::Refuse(r) => r.with(place),
@@ -3007,7 +3042,7 @@ impl Words {
             return first.clone();
         }
         let tags: Vec<Tag> = first.tags().iter().collect();
-        tokens::join(&self.tokens[from..from + length], &tags).as_replacing(first.replaced())
+        tokens::join(&self.tokens[from..from + length], &tags)
     }
 }
 

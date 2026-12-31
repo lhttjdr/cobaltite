@@ -179,7 +179,7 @@ The other differences between these drawings and the grammar are written in the 
 
 - an arithmetic expression as a subscript after a qualifier, which only a name without one could have, reported as that one is for ANS85, COBOL370, OS390 and ENTCOBOL (HRLHLHCLANU045F002, HRLHLHCLAN26IMG);
 - `OMITTED` as an argument of an inline method invocation (HRLHLHCLAN33IMG);
-- `ADDRESS OF PROGRAM` for Micro Focus, without `PROCEDURE` and `FUNCTION`, which that page does not have (HRLHLHCLAN36IMG);
+- `ADDRESS OF PROGRAM` for Micro Focus, also in `EVALUATE` and after `BY` of `INITIALIZE`, without `PROCEDURE` and `FUNCTION`, which that page does not have (HRLHLHCLAN36IMG);
 - a segment number in the header of a declarative section, and at least one operand of `USE FOR DEBUGGING` (HRLHLHDEBU04IMG, HRLHLHPDF601IMG);
 - the division header before `CLASS-OBJECT` (HRLHLHOOXT05IMG);
 - `INVOKED` needed and `AS` not, also after `OR` (HRLHLHOOXT08IMG; the grammar had it the other way round), where a signature with `FUNCTION` defines no statement;
@@ -468,7 +468,7 @@ Nothing to mark:
 - `PIC U` of 6.0 (p. 51), which is refused at every level, as items of `USAGE UTF-8` are not supported;
 - the user-defined functions of the dialect ENTCOBOL of 9.0 (p. 37), as `FUNCTION-ID` is drawn from 3.0 on (HRLHLHPDFX08);
 - the call of a Java static method of 9.0, which is a `CALL` of a literal;
-- the constants `__unix`, `__windows`, `__dotnet`, `__jvm` and `__native` of 9.0, which are names in `$IF` (from 9.0 on, `__native` is always defined, as a program which runs here is native code, test `compiled_as_native_code`; `__unix` and `__windows` follow the platform of the rules, and without one a condition with them is refused with a message which tells how to give it, test `platform_constants_not_known`, both in `crates/cobaltite-interp/tests/micro_focus.rs`; `__dotnet` is never defined).
+- the constants `__unix`, `__windows`, `__dotnet`, `__jvm` and `__native` of 9.0, which are names in `$IF` (from 9.0 on, `__native` is always defined, as a program which runs here is native code, test `compiled_as_native_code`; `__unix` and `__windows` follow the platform of the rules, and without one a condition with them whose result differs by it is refused with a message which tells how to give it, test `platform_constants_not_known`, both in `crates/cobaltite-interp/tests/micro_focus.rs`; `__dotnet` is never defined).
 
 Intrinsic functions by the same lists:
 
@@ -501,7 +501,7 @@ From level 23: pointer dereferencing (10.0, p. 32), executed by the interpreter 
 - A typed pointer: `USAGE POINTER [TO] typedef-name-1`, `TO` not underlined (USAGE, orn0QZ4XgkL2ETAB_kfGIw of 10.0); 11.0 and 12.0 box `TO` ROCKET (GUID-2A637728).
 - Format 1, `pointer-1 [AS typedef-name-1] :: {typedef-name-1 | typedef-component-1 | DATA}`, with subscripts and a reference modification after the component, as `p1::array1(2)(2:1)`. `pointer-1 :: name` has the words of qualification format 5 or of managed COBOL; the analysis tells the pointer.
 - Format 2, `{DATA | typedef-name-2 | typedef-component-2} AT pointer-2 [AS typedef-name-3]`. In DISPLAY and ACCEPT a name before `AT` is parsed as a position on the screen; the analysis takes it as dereferencing when the name after `AT` is a pointer (`display array1(2) at p1` of the examples).
-- Coercion with `AS` after a pointer or `ADDRESS OF`, as in SET. Without it the TYPEDEFs in SET must match, unless one is of PIC X.
+- Coercion with `AS` after a pointer or `ADDRESS OF`, as in SET and MOVE. Without it the TYPEDEFs in these must match, unless one is of PIC X.
 - An untyped pointer takes only `DATA` with a reference modification. Its bytes have no TYPEDEF, so the analysis refuses it.
 - The analysis reports what the parser cannot tell before level 23, and with `FLAG` of any dialect but MF (boxed MF).
 - A dereference in the condition of PERFORM is refused: the condition is tested again after the pointer may have changed. Java has one area for each TYPEDEF, so it refuses one statement with two pointers to the same TYPEDEF.

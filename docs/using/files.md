@@ -301,6 +301,110 @@ rules = { UFI067 = "unguaranteed" }
 | `not supported: READ of the file F, which was opened REVERSED and ends with a part of a record` | read the file without `REVERSED`, or correct it so that it ends with a whole record |
 | `not supported: DELETE FILE of the file F (f.dat), which another SELECT or another run has open` | `CLOSE` the file in the other `SELECT` or run first |
 
+
+## Names of files in Micro Focus
+
+Micro Focus maps the name in `ASSIGN` before a file is opened. This section is about Object COBOL 4.1 (`MF:OC-4.1`) and, where it says so, COBOL 3.2 (`MF:COBOL-3.2`); the later versions have [rules of their own](../dialects/compatibility/execution.md#environment-variables-of-files-for-micro-focus), and there `"$file1"` is also looked up in `file1`. `$` at the start forces the mapping (2.3.5 of the fhname of Object COBOL 4.1, and p. 51 of the System Reference of COBOL 3.2): `"$file1"` is looked up in `dd_file1` or `DD_file1`, then in the variable `$file1`. When none of them is set, `OPEN` gives the status 35 and makes no file; `file1` is not looked for. Only a leading `$` is special: `x/$y` maps `x` alone.
+
+A `dd_` variable whose value has `;` is a list of paths (2.3.1 of the fhname of Object COBOL 4.1): `OPEN INPUT` and `OPEN I-O` take the first path where the file is, and `OPEN I-O`, `OPEN OUTPUT` and `OPEN EXTEND` make a file which is in none of them in the first directory. COBDATA does not apply to a path which has a separator.
+
+For `ASSIGN TO EXTERNAL UT-Z`, what follows the final hyphen names the variable: `dd_`, `DD_`, then the `$` variable, then the variable itself (2.3.2). A program which sets both `$Z` and `Z` to different files now reads the file of `$Z`, where it read the file of `Z` before; with only `Z` set it is unchanged.
+
+Refused at the `OPEN`, before a file is made, with these messages; `$file1` with only `file1` set, `$` alone or `$dir/file1`, a `$` value with a pipe or `&`, or with `;` in Object COBOL 4.1, a bare path in a list while COBDATA is set, and a list ending with `;` where the file is only at the name without the element:
+
+```text
+not supported: the file $F, with $, as F is set: 2.3.5 of fhname (Object COBOL 4.1) searches for the environment variable dd_F then "$F" and does not search for F, while later pages look for F (HHFLCHNAME06, mgfile)
+not supported: the file $, with $ before what is no one file name: 2.3.5 of fhname (Object COBOL 4.1) tells of $ before a file name, as "$file1", which 2.3 takes as one element, and no page tells what $ before a separator or alone does
+not supported: the file $F, whose environment variable dd_F is a;b: forcing the mapping with $ "is supported only when mapping is to a file-name. It is not supported to a directory path list, pipes or to split index and data-names" (2.3.5 of fhname, Object COBOL 4.1)
+not supported: the file F, whose environment variable has several paths, a;b, of which a has no separator, while COBDATA is set: the pages do not tell whether COBDATA applies to the paths of a list (2.3.1, 2.3.7 of fhname (Object COBOL 4.1); BKFHFHNAMES009, HRENRHENVV01)
+not supported: the file DIR/f.txt, which is in none of the paths a/f.txt;b/f.txt, but is f.txt: the list ends with an empty entry, as "dd_dir=/a/b;/c/d;" does, and the page does not tell whether it stands for the current directory (2.3.1 of fhname, Object COBOL 4.1; BKFHFHNAMES009)
+```
+
+Java does not translate COBOL 3.2: a file of `MF:COBOL-3.2` is refused when the program is translated.
+
+The rules file gives the platform of UNIX, which the separator of `DIR/f.txt` needs. The example has a `$` file, a list file in the second path, a list file made in the first, a `$` file without a variable, and an EXTERNAL `$Z`. It shows `dd: 00`, `ONE`, `list: 00`, `TWO`, `made`, `none: 35`, `ext: 00` and `DOL`, and makes `a/g.txt` with `NEW`:
+
+```cobol
+       identification division.
+       program-id. mfnames.
+       environment division.
+       input-output section.
+       file-control.
+           select from-dd assign to "$FILE1"
+               organization line sequential file status state.
+           select from-list assign to "DIR/f.txt"
+               organization line sequential file status state.
+           select made-list assign to "DIR/g.txt"
+               organization line sequential file status state.
+           select missing assign to "$NONE"
+               organization line sequential file status state.
+           select from-external assign to external ut-Z
+               organization line sequential file status state.
+       data division.
+       file section.
+       fd  from-dd.
+       01  rec-dd pic x(3).
+       fd  from-list.
+       01  rec-list pic x(3).
+       fd  made-list.
+       01  rec-made pic x(3).
+       fd  missing.
+       01  rec-missing pic x(3).
+       fd  from-external.
+       01  rec-external pic x(3).
+       working-storage section.
+       01  state pic xx.
+       procedure division.
+           open input from-dd
+           display "dd: " state
+           if state = "00"
+               read from-dd
+               display rec-dd
+               close from-dd
+           end-if
+           open input from-list
+           display "list: " state
+           if state = "00"
+               read from-list
+               display rec-list
+               close from-list
+           end-if
+           open output made-list
+           display "made"
+           if state = "00" or state = "05"
+               move "NEW" to rec-made
+               write rec-made
+               close made-list
+           end-if
+           open input missing
+           display "none: " state
+           open input from-external
+           display "ext: " state
+           if state = "00"
+               read from-external
+               display rec-external
+               close from-external
+           end-if
+           stop run.
+```
+
+```toml
+format = 1
+name = 'unix-mf'
+extends = ['MF']
+platform = 'unix'
+```
+
+```sh
+mkdir -p a b
+printf 'ONE\n' > f1.txt
+printf 'TWO\n' > b/f.txt
+printf 'DOL\n' > dol.txt
+printf 'LIT\n' > lit.txt
+env dd_FILE1=f1.txt dd_DIR='a;b;' Z=lit.txt '$Z=dol.txt' \
+    cobaltite run --rules unix-mf.toml --dialect MF:OC-4.1 mfnames.cbl
+```
+
 ## A report which has `WRITE` with and without `ADVANCING`
 
 **In a record sequential file on disk, a `WRITE` without `ADVANCING` writes the record area and nothing else, also where other `WRITE`s of the file have the phrase.** Only for a printer is it as `AFTER ADVANCING 1 LINE` (HRLHLHPDFC0E); in another file there are no control characters but those of `ADVANCING` (system-reference-2-54 of COBOL for UNIX 5.0).
@@ -338,7 +442,7 @@ rules = { UFI067 = "unguaranteed" }
 | older versions | `<FF>Heading <LF>line 1  <LF>line 2  <LF>` |
 | now | `<FF>Heading line 1  line 2  <LF>` |
 
-- A record shorter than the longest one of the file is followed by the rest of the record area. Move spaces to the area first where that has something else in it.
+- A record shorter than the longest one of the file is followed by the rest of the record area. Move spaces to the area first where that has something else in it. It is written also where no statement has given it a value; no message tells that: not yet.
 - A program which reads such a file by its records gets them whole only up to the first `WRITE` with the phrase.
 - No manual tells the bytes of the phrase one by one, nor the `<LF>` at `CLOSE` after a last `AFTER`. They are as in older versions.
 - A record written with the phrase keeps its own length, as in older versions, although "the entire record area is written to the file" where records have fixed length (HRLHLHPDFC0E). This is our choice for now, not yet changed. Where such a record is shorter than the record area, the file has records of two lengths.

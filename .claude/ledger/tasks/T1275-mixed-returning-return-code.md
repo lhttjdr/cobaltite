@@ -2,7 +2,7 @@
 id: T1275
 title: "Calls between dialects: RETURN-CODE after a program whose header has RETURNING, called without it"
 short: "跨编译器调用：RETURNING 之后 RETURN-CODE 未知"
-state: open
+state: todo
 priority: medium
 size: M
 estimate_h: 4
@@ -10,6 +10,8 @@ depends: [T1227]
 claims: []
 progress: 0
 updated: 2026-12-30 20:01
+kind: code
+phases: [study, design, code, unit]
 ---
 
 ## Brief

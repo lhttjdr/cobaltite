@@ -79,7 +79,7 @@ JaCoCo 只统计字节码的分支，所以 C2 和 MC/DC 比它更进一步。�
 
 ## 合并和报告
 
-- `cobaltite coverage merge -o <out> <files>` 把覆盖率文件相加：同一程序（同一 id、文件、hash 和会话）的计数相加，其余保留。
+- `cobaltite coverage merge -o <out> <files>` 把覆盖率文件相加：同一程序（同一 id、文件、hash 和会话，且文本由同样的语句复制进来，见[文件](#文件)）的计数相加，其余保留。
 - `cobaltite coverage report [--format text|lcov|jacoco|cobertura|html] [-o <path>] [--session <name>] <files>` 写出报告（不给文件时为 `cobaltite-coverage.json`）：
   - `text`（默认）：每个文件的行、分支和函数；
   - `lcov`：`SF`、`FN`/`FNDA`、`BRDA`、`DA`、`LF`/`LH`、`BRF`/`BRH`、`end_of_record`，供 VS Code 等显示 LCOV 的编辑器使用；
@@ -102,15 +102,108 @@ JaCoCo 统计翻译出的 Java；`cobaltite coverage jacoco` 把它的报告映�
 
 - `cobaltite java --classes -o <folder>` 用 javac 编译翻译出的 Java，并给每个类加上 JSR-45 的 SMAP（`SourceDebugExtension`）：每行 COBOL 及为它写的 Java 行，供调试器使用；在厂商节 `cobaltite` 中还有每行 Java 所属语句的位置 `file:line:column`。`cobaltite test --java` 也给测试套件的类加上它。
 - JaCoCo（0.8.16）不读 SMAP：它的报告写的是 Java 的文件和行。
-- `cobaltite coverage jacoco <report.xml> <classes> [-o <file>] [options] <sources>` 读 JaCoCo 的 XML 报告（`java -jar jacococli.jar report <exec> --classfiles <classes> --xml <report.xml>`）和类中的 SMAP，把程序的过程、语句和分支加到文件中（不给 `-o` 时为 `cobaltite-coverage.json`），id、位置和散列与 `run` 相同。源文件和选项与给 `cobaltite java` 的相同。
-- JaCoCo 覆盖了某位置的某一 Java 行上的指令，该位置即为已执行；其各行有指令而都未被覆盖时，即为未执行。
-- 自身位置有 Java 代码的语句，与该位置一样算作已执行或未执行。
-- `UNTIL`、`VARYING`、`AFTER`、`WHEN` 和 `SORT` 的文件在 SMAP 中有自己的位置，即错误消息所指出的位置。它们之一或语句内的某条语句已执行，该语句即为已执行；都未执行且该短语最先执行时，即为未执行。以下情况不写入文件：只有 `TEST AFTER` 的判断能说明该语句，而它没有执行；或这些行在 copybook 中，而别的循环或程序也复制了它，因为位置不区分是哪一份副本。
-- IR 中同一块里的探针一起执行；一个块跳到只有它跳到的块时，两块的探针也一起执行。这样的一组中，若有一个只属于本组的位置已执行，或只在其中计数的语句已执行，该组即为已执行；若控制只能从未执行的组来到它，或其中计数的语句未执行，该组即为未执行。
-- 仍无法确定所在组的过程，例如以 `PERFORM VARYING` 开头、第一块只给循环变量赋初值的过程：若有它的语句已执行，则该过程已进入。
-- JaCoCo 只给出是否执行，不给次数：每个计数是 1 或 0。以上都无法判定的不写入文件：没有 Java 代码的语句，例如 `CONTINUE` 或方法末尾的 `STOP RUN`；以及在已执行的判断之后的边，例如没有 `ELSE` 的 `IF` 的 `false`。JaCoCo 的报告中没有条件（C2）和 MC/DC，文件中也没有 decisions。
+- `cobaltite coverage jacoco <report.xml> <classes> [--record <file>] [-o <file>] [options] <sources>` 读 JaCoCo 的 XML 报告（`java -jar jacococli.jar report <exec> --classfiles <classes> --xml <report.xml>`）和类中的 SMAP，把程序的过程、语句和分支加到文件中（不给 `-o` 时为 `cobaltite-coverage.json`），id、位置和散列与 `run` 相同。源文件和选项与给 `cobaltite java` 的相同。
+- JaCoCo 只给出是否执行，不给次数：每个计数是 1 或 0。它的报告中没有条件（C2）和 MC/DC，文件中也没有 decisions。
 
-测试：apps/cobaltite-cli/tests/coverage.rs 的 `java_classes_carry_the_cobol_lines` 和 `jacoco_report_maps_to_the_cobol`（同一程序在解释器中和在带 JaCoCo agent 的 Java 中，逐条语句对照），以及 `jacoco_report_maps_phrases_to_their_statements` 和 `jacoco_report_tells_nothing_false_of_loops_in_copybooks`。后三个需要 `JACOCO_LIB` 或 `~/jacoco/lib` 中有 JaCoCo 的 `jacocoagent.jar` 和 `jacococli.jar`。
+### 运行时写下记录
+
+**JaCoCo 未覆盖的行可能执行过。** `STOP RUN`、被调用程序的 `GOBACK` 和运行时错误以异常离开翻译后的程序，而 JaCoCo 不把异常离开的行算作覆盖：即运行在其中结束的 `PERFORM` 或 `CALL`，以及紧接在它之前的内容。只要您要求，Java 运行时就会写下这些行：
+
+1. 运行时在 JaCoCo 的 agent 之外加上属性 `-Dcobaltite.record=<file>`。每次运行都追加到该文件，与 JaCoCo 追加自己的文件一样。
+2. 把该文件交给命令：`coverage jacoco … --record <file>`。
+3. 让 `.java` 文件留在类文件旁边，即 `cobaltite java --classes` 写出的样子。
+
+没有记录时，只给出已覆盖的内容；**其余一律为未知**，不写入文件。
+
+受影响的有：
+
+- 不带 `--record` 调用 `coverage jacoco` 的脚本：文件中不再有 0。请加上该属性和选项。
+- 读取这类文件百分比的人：百分比只按已知部分计算。`run --coverage` 对全部内容准确计数。
+- 程序不受影响：没有该属性时，运行时什么也不做。
+
+下面的程序在第二个 `PERFORM` 中结束：
+
+```cobol
+IDENTIFICATION DIVISION.
+PROGRAM-ID. ends.
+PROCEDURE DIVISION.
+MAIN.
+    PERFORM SAVES.
+    PERFORM LEAVES.
+    DISPLAY "never".
+SAVES.
+    DISPLAY "saved".
+LEAVES.
+    DISPLAY "bye".
+    STOP RUN.
+UNUSED.
+    DISPLAY "unused".
+```
+
+```sh
+cobaltite java --free-format --classes -o classes ends.cbl
+java -Dcobaltite.record=ends.record -javaagent:jacocoagent.jar=destfile=ends.exec -cp classes Ends
+java -jar jacococli.jar report ends.exec --classfiles classes --xml ends.xml
+cobaltite coverage jacoco ends.xml classes --record ends.record -o ends.json --free-format ends.cbl
+```
+
+最后一条命令在标准错误上说明它不知道什么：
+
+```text
+ENDS: not known: 1 statement. An exception left their paragraph.
+```
+
+| | `run --coverage` | 带 `--record` | 不带 |
+| --- | --- | --- | --- |
+| `PERFORM SAVES` | 1 | 1 | 1 |
+| `PERFORM LEAVES` | 1 | 1 | 未知 |
+| `DISPLAY "never"` | 0 | 未知 | 未知 |
+| `UNUSED` 及其 `DISPLAY` | 0 | 0 | 未知 |
+
+不带 `--record ends.record` 时，消息为：
+
+```text
+ENDS: not known: 3 statements, 1 section or paragraph. The report does not tell what an exception left. Run it with -Dcobaltite.record=<file> beside the agent of JaCoCo, and give --record <file>.
+```
+
+### 给出什么
+
+| | 1 | 0 |
+| --- | --- | --- |
+| 语句 | 它的某一行已覆盖或在记录中，或它的短语（`UNTIL`、`VARYING`、`WHEN`、`SORT` 的文件）的某一行如此，或其中的语句已执行 | 都没有，且没有异常离开它所在的段落 |
+| `IF` 和 `EVALUATE` 的边 | 其后的语句已执行，或不可能走了别的边 | 其后的第一条语句未执行，或该 `IF`、`EVALUATE` 未执行 |
+| 其他语句的边 | 其后的语句已执行；带 `TEST AFTER` 时除外 | 该语句未执行 |
+| 段落 | 其中的语句已执行 | 它的第一条语句未执行 |
+| 节 | 第一个段落之前的语句已执行，或针对该节的 `PERFORM` 或 `GO TO` 已执行 | 其中什么都未执行 |
+
+其余均为未知：
+
+- 异常离开的段落中的其他行，例如上面的 `DISPLAY "never"`；
+- 没有 Java 代码的语句，例如 `CONTINUE`，或程序末尾的 `STOP RUN`；
+- `true` 也走过时，没有 `ELSE` 的 `IF` 的 `false`；以及 `READ` 或循环中没有自己的行的边；
+- 几个程序都复制，或一个程序多次复制的 copybook：行不说明是哪一份副本；
+- 含有 `ENTRY` 语句的段落，以及只有其中某个段落被执行过的节；
+- `cobaltite test --java` 的测试套件中所有未覆盖的内容：该命令不保留 `.java` 文件，agent 的 `classdumpdir` 只保留类文件。
+
+### 记录何时不算数
+
+此时未覆盖的内容一律为未知。消息指出是哪次运行，并说明怎么做：
+
+| 这次运行 | 怎么做 |
+| --- | --- |
+| 没有记录 | 带上该属性运行。旧版本 cobaltite 的运行时不认识它：请重新翻译程序。然后重新生成 `jacoco.exec` 和记录 |
+| 由您自己的 `main` 或测试框架启动 | 用程序自己的类启动 |
+| 程序运行时被外部终止 | 让它自行结束 |
+| 在超过 1024 层调用的深处出错 | `-XX:MaxJavaStackTraceDepth=1000000` |
+| 出错时 Java 没有给出跟踪 | `-XX:-OmitStackTraceInFastThrow`，并去掉 `-XX:-StackTraceInThrowable` |
+| 用满了 JVM 的栈或内存 | 用 `cobaltite run --coverage` 统计 |
+| JaCoCo 没有在结束时一次写出 | 用 `-javaagent` 和 `output=file` 运行，不用 `jmx=true`，也不用事先插桩的类 |
+| 与另一次运行的 `sessionid` 相同 | 各用各的，或不指定 |
+| 没有测量某个类，或运行的是它的另一份文本 | 测量该类，并在每次翻译后重新生成 `jacoco.exec` 和记录；其他类照常给出 |
+
+生成报告时，`--classfiles` 必须是交给 `coverage jacoco` 的同一个文件夹：若是另一次构建的类，JaCoCo 会把一切都报为未覆盖，而命令无法察觉。
+
+测试：apps/cobaltite-cli/tests/coverage.rs 的 `java_classes_carry_the_cobol_lines` 和 `jacoco_report_maps_to_the_cobol`（同一程序在解释器中和在带 JaCoCo agent 的 Java 中，逐条语句对照），以及 `jacoco_report_maps_phrases_to_their_statements` 和 `jacoco_report_tells_nothing_false_of_loops_in_copybooks`；还有 apps/cobaltite-cli/tests/jacoco.rs 的测试，包括本例和所有测试的程序。除第一个外都需要 `JACOCO_LIB` 或 `~/jacoco/lib` 中有 JaCoCo 的 `jacocoagent.jar` 和 `jacococli.jar`。
 
 ## 单元测试
 
@@ -137,11 +230,11 @@ JSON，使用 JSON 输出和 CFG/DFD 导出共用的 ID 和位置写法（docs/a
 - `branches`：`statement`、`case`、`position` 和 `count`；
 - `decisions`：`statement`、`position`、`conditions`（每个有 `position`、`within`、`true`、`false`、`not_evaluated` 和 `mcdc`）和 `vectors`（`values` 写作 `TF-`、`outcome` 和 `count`），按向量累加。
 
-位置是 `{file, line, column, copy}`：文件相对于当前文件夹，用 `/` 分隔；行和列从 1 起；`copy` 是把这段文本引入的 `COPY` 语句，最外层在前。copybook 里的语句以 copybook 为文件。
+位置是 `{file, line, column, copy}`：文件相对于当前文件夹，用 `/` 分隔；行和列从 1 起；`copy` 是把这段文本复制进来的语句（`COPY`、`EXEC SQL INCLUDE`、`-INC` 和 `++INCLUDE`），最外层在前。copybook 里的语句以 copybook 为文件。
 
-一次运行的计数累加到文件中同一程序（同一 id、文件和 hash）的计数上。源码改了的程序 hash 不同，与旧的并列保存。每个计数加到 ID 和位置都相同的那一项上；其中一个文件缺少某些项时也是如此，例如 `coverage jacoco` 写的文件。
+一次运行的计数累加到文件中同一程序的计数上：id、文件和 hash 相同，而且文本由同样的语句复制进来。源码改了的程序 hash 不同，与旧的并列保存。每个计数加到 ID 和位置都相同的那一项上；其中一个文件缺少某些项时也是如此，例如 `coverage jacoco` 写的文件。
 
-文件不记录 ID 的格式：旧版本用别的 ID 写的计数会留在新的旁边，所以请重新开始一个文件。ID 不同的有：
+文件不记录 ID 和位置的格式：旧版本用别的 ID 或位置写的计数会留在新的旁边，所以请重新开始一个文件，并重新编译用 `--coverage` 编译的程序。旧版本编译的程序按那个版本的规则累加计数，加到现在的文件上时，可能把同一位置写两次。ID 不同的有：
 
 - 方法（[程序的名字](../ai/graph-export/README.md#程序的名字)，格式 19）；
 - 带 `AT END` 的 `SEARCH` 之内及其后的语句：旧版本中 `WHEN` 的编号在 `AT END` 之前；
@@ -152,6 +245,8 @@ JSON，使用 JSON 输出和 CFG/DFD 导出共用的 ID 和位置写法（docs/a
 - 节中第一个段落之前的语句：旧版本为 `statement:SHOP/MAIN#1`，`#` 之前没有 `/`；
 - 同一段落中第二次复制同一 copybook 之后的语句。
 
+`copy` 不同的是由 `EXEC SQL INCLUDE`、`-INC` 和 `++INCLUDE`（包括注释行中的 `++INCLUDE`）复制进来的文本：旧版本不给出 `copy`，或者给出同一文件的某条 `COPY`。
+
 图的 ID 在两个版本中相同。
 
-测试：apps/cobaltite-cli/tests/coverage.rs 的 `ids_are_those_of_the_graph` 和 `counts_are_added_by_their_statements`，以及 apps/cobaltite-cli/tests/three_ways.rs 的 `ids_of_coverage_are_those_of_the_graph`（使用所有测试的程序）。
+测试：apps/cobaltite-cli/tests/coverage.rs 的 `ids_are_those_of_the_graph`、`counts_are_added_by_their_statements` 和 `counts_of_an_older_file`，以及 apps/cobaltite-cli/tests/three_ways.rs 的 `ids_of_coverage_are_those_of_the_graph`（使用所有测试的程序）。

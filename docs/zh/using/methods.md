@@ -16,7 +16,8 @@ Cobaltite 因 `METHOD-ID` 中的短语，或因类中有 [`OPERATOR-ID`](#operat
 **以下短语在正确的程序中不改变任何东西，所以接受：** `PUBLIC`、`PRIVATE`、`PROTECTED`、`INTERNAL`、`FINAL`、`OVERRIDE`、`SYNC`，以及 `CLASS-OBJECT` 段中的 `STATIC`。
 
 - Cobaltite 不检查程序是否遵守它们：从另一个类对 `PRIVATE` 方法的 `INVOKE` 照样执行。
-- `SYNC` 把其他线程挡在方法之外。在 Cobaltite 中程序只有一个线程：启动另一个线程的语句被拒绝。
+- `SYNC` 把其他线程挡在方法之外。在 Cobaltite 中程序只有一个线程：启动另一个线程的语句被拒绝（[线程](../dialects/compatibility/execution.md#指针)）。
+- 方法中的 `THREAD-LOCAL-STORAGE SECTION` 是合法的（HRLHLHPDF304），但尚不执行：程序在运行之前被拒绝，消息为 `not supported: V, as it does not have storage of its own, nor is it a parameter`。在程序中，该节按 `WORKING-STORAGE` 执行。
 
 ## 从消息到办法
 

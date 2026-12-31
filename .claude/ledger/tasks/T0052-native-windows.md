@@ -2,7 +2,7 @@
 id: T0052
 title: "Native on Windows: linker C runtime, .exe, NIST compiled on Windows"
 owner: ec2-runner
-state: planned
+state: todo
 priority: low
 size:
 estimate_h:
@@ -17,6 +17,8 @@ claims:
 evidence: []
 commits: []
 updated: 2026-12-21
+kind: code
+phases: [study, design, code, unit]
 ---
 
 ## Brief

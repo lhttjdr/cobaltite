@@ -1,0 +1,65 @@
+# T1285 reader search with word boundaries on base c5c3e704c (tree /home/demo/Workspaces/koopa-rs-t1285), 2026-12-31 14:48
+## grep -rnwE 'asks_size|keeps_offset|of_routine|of_executed_routine' crates apps --include='*.rs'
+crates/cobaltite-graph/src/data.rs:518:    let done = cobaltite_semantics::calls::of_executed_routine(model, u.program, argument)?;
+crates/cobaltite-semantics/tests/calls.rs:1232:        calls::of_executed_routine(&m, 0, (0, a)).map(|d| (d.reads, d.writes))
+crates/cobaltite-semantics/tests/calls.rs:1261:    assert_eq!(calls::of_executed_routine(&model(&own, Dialect::MicroFocus), 0, (0, 0)), None);
+crates/cobaltite-semantics/tests/calls.rs:1263:    assert_eq!(calls::of_executed_routine(&model(&program("MAIN", P, "", "CALL 'CBL_TOUPPER' USING W BY VALUE 8."), Dialect::GnuCobol), 0, (0, 0)), None);
+crates/cobaltite-semantics/src/calls.rs:81:    pub(crate) keeps_offset: bool,
+crates/cobaltite-semantics/src/calls.rs:84:    pub(crate) asks_size: bool,
+crates/cobaltite-semantics/src/calls.rs:374:            keeps_offset: c.keeps_offset,
+crates/cobaltite-semantics/src/calls.rs:375:            asks_size: c.asks_size,
+crates/cobaltite-semantics/src/calls.rs:478:        let (keeps_offset, asks_size) = (flags.is_some_and(|b| b != 128), flags == Some(128));
+crates/cobaltite-semantics/src/calls.rs:481:        out.push(Call { by_cics: false, is_transaction: false, parcels: Vec::new(), channel: None, passes_current: false, to, unknown: None, candidates: Vec::new(), text: text_of(&name), place: name, arguments, returned, has_returning, shared, returning_is_first: crate::prototypes::returning_is_first(model, id, &call), tells_library: true, misused, keeps_offset, asks_size, stays_in, wanted: looked_for, step });
+crates/cobaltite-semantics/src/calls.rs:659:    Some(Call { by_cics: true, stays_in: None, is_transaction, parcels: Vec::new(), channel: None, passes_current: false, to, unknown: None, candidates: Vec::new(), text: text_of(&place), place, arguments, returned: None, has_returning: false, shared: Vec::new(), returning_is_first: Some(false), tells_library: false, misused: Vec::new(), keeps_offset: false, asks_size: false, wanted: Vec::new(), step })
+crates/cobaltite-semantics/src/calls.rs:2757:pub fn of_executed_routine(model: &Model, program: ProgramId, (c, a): ArgumentId) -> Option<Done> {
+crates/cobaltite-semantics/src/calls.rs:2762:    l.of_routine(0, program, &files[0][program].calls[c], a).map(|d| Done { reads: d.reads, writes: d.writes })
+crates/cobaltite-semantics/src/calls.rs:2910:        let Some(targets) = self.targets(f, u, call) else { return self.of_routine(f, u, call, a).unwrap_or(UNKNOWN) };
+crates/cobaltite-semantics/src/calls.rs:2946:    fn of_routine(&self, f: usize, u: usize, call: &Call<P>, a: usize) -> Option<Does> {
+crates/cobaltite-semantics/src/calls.rs:2960:        if e.does == libraries::Does::ReadFile && call.asks_size {
+crates/cobaltite-semantics/src/calls.rs:2969:            libraries::Usage::Changed if e.does == libraries::Does::ReadFile && call.keeps_offset => libraries::Usage::Read,
+## grep -rnwE 'end_uses_of_routine|number_of_routine|addresses_of_routines|looks_of_routine|is_of_routine' crates apps --include='*.rs'
+crates/cobaltite-interp/src/lib.rs:1946:            self.check_all(&if is_routine { undefined::end_uses_of_routine(program, end) } else { undefined::end_uses_before_call(program, end) })?;
+crates/cobaltite-ir/src/undefined.rs:492:/// or BY CONTENT, and what else the program called could reach, is [`Check::Given`], which [`end_uses_of_routine`] leaves out. Where
+crates/cobaltite-ir/src/undefined.rs:1038:pub fn end_uses_of_routine<'a>(program: &'a Program, end: &'a End) -> Vec<&'a Place> {
+crates/cobaltite-java/src/library.rs:71:    pub(crate) fn looks_of_routine(&mut self, call: &Call<'a>) -> Result<Option<Place>> {
+crates/cobaltite-java/src/library.rs:149:        let held = self.looks_of_routine(call)?;
+crates/cobaltite-java/src/library.rs:226:        let held = self.looks_of_routine(call)?;
+crates/cobaltite-java/src/library.rs:315:        let held = self.looks_of_routine(call)?;
+crates/cobaltite-java/src/missing.rs:115:    // [MF] The CALL of a routine looks for all of its arguments itself (`Translator::looks_of_routine`).
+crates/cobaltite-java/src/missing.rs:128:            let is_of_routine = routines.contains(&key(p)) && is_copy_for_call(o);
+crates/cobaltite-java/src/missing.rs:129:            if !(is_always_used(o) && is_checked(key(p)) || passed_over.contains(&key(p)) || is_of_routine) {
+crates/cobaltite-java/src/missing.rs:266:    /// [`Translator::looks_of_routine`] asks at the CALL, in the order of the interpreter. For [`Translator::given_before`],
+crates/cobaltite-java/src/sql.rs:129:        self.looks_of_routine(&call.without_returning())?;
+crates/cobaltite-ir/src/calls.rs:704:            Operand::Text(t) if self.is_ebcdic() && cobaltite_semantics::calls::number_of_routine(&self.literal_as_written(node), self.program.library()).is_some() => Ok(Operand::Text(t)),
+crates/cobaltite-llvm/src/emit/undefined.rs:254:            self.check_used(&undefined::end_uses_of_routine(&self.programs[self.program], end));
+crates/cobaltite-ir/src/programs.rs:278:pub fn addresses_of_routines(files: &[&[Program]], is_answered: &dyn Fn(&Program, &str) -> bool, warned: &dyn Fn(&str) -> Option<String>) -> Vec<(usize, Position, String)> {
+crates/cobaltite-java/src/calls.rs:467:    /// of SQLLIB. Such a CALL has its looks in `looks_of_routine`, and none before the statement.
+crates/cobaltite-java/src/calls.rs:838:        // A routine asks for its arguments itself (`looks_of_routine`), and none of them can be omitted.
+crates/cobaltite-java/src/unit.rs:42:        self.looks_of_routine(&call.without_returning())?;
+crates/cobaltite-java/src/undefined.rs:225:            _ if self.world.calls_routine(self.id, end) => undefined::end_uses_of_routine(self.ir, end).into_iter().cloned().collect(),
+crates/cobaltite-runtime/src/pointer.rs:332:    pub fn is_of_routine(&self, address: u64) -> Result<bool, String> {
+apps/cobaltite-cli/src/java.rs:224:    let of_routines = cobaltite_ir::programs::addresses_of_routines(&all, &|_, _| false, &cobaltite_interp::description::services::warned_of_entry);
+crates/cobaltite-runtime/src/memory.rs:97:    if !addresses.is_of_routine(address)? {
+crates/cobaltite-semantics/src/calls.rs:1602:pub fn number_of_routine(text: &str, library: Option<Library>) -> Option<u8> {
+crates/cobaltite-semantics/src/calls.rs:1747:    match number_of_routine(text, p.library()).filter(|_| p.settings.rules.storage.ebcdic == Some(true)) {
+apps/cobaltite-cli/src/run.rs:277:    for (program, position, text) in addresses_of_routines(all, &is_answered) {
+apps/cobaltite-cli/src/run.rs:284:pub fn addresses_of_routines(all: &Lowered, is_answered: &dyn Fn(&Program, &str) -> bool) -> Vec<(usize, Position, String)> {
+apps/cobaltite-cli/src/run.rs:285:    cobaltite_ir::programs::addresses_of_routines(&[&all.programs], is_answered, &cobaltite_interp::description::services::warned_of_entry)
+apps/cobaltite-cli/src/refusals.rs:86:            told.warn(found, addresses_of_routines(all, sink()));
+apps/cobaltite-cli/src/refusals.rs:380:fn addresses_of_routines(all: &Lowered, mut sink: Sink) -> Sink {
+apps/cobaltite-cli/src/refusals.rs:381:    for (program, position, text) in crate::run::addresses_of_routines(all, &|_, _| false) {
+## grep -rnw 'first_byte' crates apps --include='*.rs'
+crates/cobaltite-ir/src/held.rs:64:fn first_byte(p: &Place) -> Option<usize> {
+crates/cobaltite-ir/src/held.rs:562:        let can_start_behind = match (first_byte(p), first_byte(later)) {
+crates/cobaltite-semantics/src/calls.rs:477:        let flags = arguments.as_ref().and_then(|a| a.get(3)).and_then(|flags| flags.place.child_named("literal")).and_then(|l| first_byte(&text_of(&l)));
+crates/cobaltite-semantics/src/calls.rs:488:fn first_byte(literal: &str) -> Option<u8> {
+## grep -rnw 'ReadFile' crates apps --include='*.rs'
+crates/cobaltite-rules/src/libraries.rs:65:    ReadFile,
+crates/cobaltite-rules/src/libraries.rs:311:    file("CBL_READ_FILE", "HRCLRHCALL3K", Does::ReadFile, OF_READ),
+crates/cobaltite-rules/src/libraries.rs:354:        matches!(self, Does::CreateFile | Does::OpenFile | Does::ReadFile | Does::WriteFile | Does::CloseFile | Does::FlushFile)
+crates/cobaltite-runtime/src/byte_files.rs:225:        Does::ReadFile => call.read(),
+crates/cobaltite-runtime/src/byte_files.rs:423:        let is_size = self.e.does == Does::ReadFile && flags == 128;
+crates/cobaltite-semantics/src/calls.rs:2960:        if e.does == libraries::Does::ReadFile && call.asks_size {
+crates/cobaltite-semantics/src/calls.rs:2969:            libraries::Usage::Changed if e.does == libraries::Does::ReadFile && call.keeps_offset => libraries::Usage::Read,
+## grep -rn 'flags == 128|flush|is_size' (byte_files lines)
+crates/cobaltite-runtime/src/byte_files.rs:423:        let is_size = self.e.does == Does::ReadFile && flags == 128;

@@ -2,16 +2,18 @@
 id: T1048
 title: Micro Focus user functions, part c: prototypes, functions in other sources, AS in REPOSITORY, OPTIONAL and OMITTED
 short: MF 自定义函数：原型与 REPOSITORY
-state: planned
+state: todo
 priority: high
 size: S
 estimate_h: 5
 owner: runtime-engineer
 worktree:
 branch:
-depends: [T1047]
+depends: [T1352]
 claims: [function calls in crates/cobaltite-semantics, crates/cobaltite-interp, crates/cobaltite-java]
 progress: 0
+kind: code
+phases: [study, design, code, unit]
 ---
 
 ## Brief

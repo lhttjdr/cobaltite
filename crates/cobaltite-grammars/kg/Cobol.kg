@@ -197,19 +197,47 @@ def programDefinition =
         # identification or environment division: else a program would begin at any wrong entry, or
         # at a number after a wrong statement (`ADD 1.5` with DECIMAL-POINT IS COMMA).
         [ ( identificationDivision : %notempty (
-            [ header: (%except(ICONOSVS ICONVSC2 ICONMF) ID | IDENTIFICATION) DIVISION .
-            | omittedIdentificationHeader
-            ]
+            # [MF] COPY statements before the Identification Division or PROGRAM-ID: a program behind
+            # a COPY which is not read keeps its PROGRAM-ID (HHCLCHCALL17, HRLHLHPDFX01). Not when a
+            # call, program or function prototype paragraph follows (those keep the result they had),
+            # and not when only COPY statements are there (COPY before ENVIRONMENT DIVISION plus
+            # PROGRAM-ID keeps HRLHLHPDF101).
+            ( (copyStatement)+
+              %not ( [(ID | IDENTIFICATION) DIVISION .] callPrototypeIdParagraph )
+              %not ( [(ID | IDENTIFICATION) DIVISION .] programPrototypeIdParagraph )
+              %not ( [(ID | IDENTIFICATION) DIVISION .] functionPrototypeIdParagraph )
+              %notempty (
+                  [ header: (%except(ICONOSVS ICONVSC2 ICONMF) ID | IDENTIFICATION) DIVISION .
+                  | omittedIdentificationHeader
+                  ]
 
-            # Micro Focus makes the program-id-paragraph optional, which is
-            # why we need the '%notempty' restriction above.
-            # Cfr. [MF - Compilation Groups]
-            [%only(MF) metadata (%at PROGRAM-ID)]                     # [MF] The paragraphs in any order (HRLHLHPDFX01). Only before PROGRAM-ID, so that without it the paragraphs are those after it, as ACUCOBOL-GT has them (p. 3-2 of its Reference Manual of 8.1.3).
-            [programIdParagraph | omittedProgramId]
+                  # Micro Focus makes the program-id-paragraph optional, which is
+                  # why we need the '%notempty' restriction above.
+                  # Cfr. [MF - Compilation Groups]
+                  [%only(MF) metadata (%at PROGRAM-ID)]                     # [MF] The paragraphs in any order (HRLHLHPDFX01). Only before PROGRAM-ID, so that without it the paragraphs are those after it, as ACUCOBOL-GT has them (p. 3-2 of its Reference Manual of 8.1.3).
+                  [programIdParagraph | omittedProgramId]
 
-            [replaceStatement]                       # SM208A.CBL
-            [optionsParagraph]
-            [metadata]                               # Found in the testsuite.
+                  [replaceStatement]                       # SM208A.CBL
+                  [optionsParagraph]
+                  [metadata]                               # Found in the testsuite.
+              )
+            |
+              %notempty (
+                  [ header: (%except(ICONOSVS ICONVSC2 ICONMF) ID | IDENTIFICATION) DIVISION .
+                  | omittedIdentificationHeader
+                  ]
+
+                  # Micro Focus makes the program-id-paragraph optional, which is
+                  # why we need the '%notempty' restriction above.
+                  # Cfr. [MF - Compilation Groups]
+                  [%only(MF) metadata (%at PROGRAM-ID)]                     # [MF] The paragraphs in any order (HRLHLHPDFX01). Only before PROGRAM-ID, so that without it the paragraphs are those after it, as ACUCOBOL-GT has them (p. 3-2 of its Reference Manual of 8.1.3).
+                  [programIdParagraph | omittedProgramId]
+
+                  [replaceStatement]                       # SM208A.CBL
+                  [optionsParagraph]
+                  [metadata]                               # Found in the testsuite.
+              )
+            )
           ) )
           [environmentDivision | omittedEnvironmentDivision]
           [dataDivision | headlessDataDivision | omittedDataDivision]
@@ -2938,7 +2966,9 @@ end
 private def constantEntry_level01 =
     ( levelNumber : (1 | 01) ) (++ delimited)
     ( entryName   : (FILLER | justAName) )
-    CONSTANT [globalClause]
+    # `01 T CONSTANT TYPEDEF.` describes a type, and with EXTERNAL a record: CONSTANT can stand beside
+    # both (bfc1742953038379 of Visual COBOL 12.0). They are no names.
+    CONSTANT [globalClause] (%not ([IS] (TYPEDEF | EXTERNAL) .))
     ( [AS] (LENGTH | 'BYTE-LENGTH') [OF] (identifier (%at .) | literal (%at .) | %only(GC) usageOperand (%at .))
     | [AS] (literal | identifier) (%at .)
     | [AS] arithmeticExpression                  # ISO 2002
@@ -6301,6 +6331,7 @@ def subject =
     | arithmeticExpression (%at (ALSO | WHEN))
     | condition
     | literal    (%not moreArithmeticOp)
+    | programAddress
     | identifier (%not moreArithmeticOp)
     | arithmeticExpression
     )
@@ -6366,7 +6397,8 @@ def object =
     | condition (%not moreArithmeticOp)
     
     | [NOT]
-      ( identifier (%not moreArithmeticOp)
+      ( programAddress
+      | identifier (%not moreArithmeticOp)
       | literal    (%not moreArithmeticOp)
       | arithmeticExpression
       )
@@ -6836,7 +6868,7 @@ def initializeStatement = %except(FLAGOSVS FLAGDOSVS ICONANS85 STDNUC2)
   # 1.7.2 of COBOL2002 言語 拡張仕様編 04-70, p. 48).
   where def replacing =
       [%except(IBM<6.1) THEN] REPLACING
-      ( entry: categoryName [%only(ISO>=2002 HITACHI) (categoryName)+] [DATA] BY (identifier | literal) )+
+      ( entry: categoryName [%only(ISO>=2002 HITACHI) (categoryName)+] [DATA] BY (programAddress | identifier | literal) )+
   end
 
   # [MF] Net Express 4.0 (level 12) has it, FILLER and VALUE, 3.0 and 3.1 do not (lrpdf9.htm; p. 399 of the
@@ -7484,10 +7516,11 @@ def rewriteStatement =
     # from 2.1 on, and COBCH1644 of 2.2 to 2.2 Update 2 (GUID-CE0C473B) names it the correct form,
     # though the picture of 2.1 to 2.2 Update 2 draws an identifier alone (T0531). Its KEY tells it
     # apart. It comes first, as a mark objects to what took the words; FLAG reports it as the
-    # literal of a record.
+    # literal of a record. IBM and the standard before 2002 have identifier-1 alone (Enterprise COBOL 6.5 Language
+    # Reference, p. 445; X3.23-1985 VII-48, VIII-31, IX-34).
     [FROM ( identifier
           | %except(MF<16 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) literal (%at KEY)
-          | %except(MF<20 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) literal
+          | %except(IBM ISO<2002 MF<20 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) literal
           )]
     [%only(MF>=16) KEY (literal | identifier)]      # [MF JVM COBOL] of a collection, GUID-54161CCB; from level 16, as createStatement
 
@@ -7831,8 +7864,9 @@ private def setOther =
       # Was from "setFormatSemaphoreValue"
       # Issue #57: prefer to categorize identifiers as identifiers, rather than
       # catching them as integer constants.
-      ( up:   UP    BY (identifier | integer)
-      | down: DOWN  BY (identifier | integer)
+      # [GC] ZERO as such an integer, as cobc 3.2 takes it (measured, T1270).
+      ( up:   UP    BY (identifier | integer | %only(GC) figurativeConstant)
+      | down: DOWN  BY (identifier | integer | %only(GC) figurativeConstant)
       )
     )
 
@@ -8273,8 +8307,9 @@ def writeStatement =
     ]
 
     # [MF] A literal, TAB and FORMFEED are Micro Focus, END-OF-PAGE the standard of 1985
-    # (HRLHLHPDFC0E of Enterprise Developer 11.0).
-    [ FROM (identifier | %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) literal) ]
+    # (HRLHLHPDFC0E of Enterprise Developer 11.0). IBM and the standard before 2002 have identifier-1 alone (Enterprise
+    # COBOL 6.5 Language Reference, pp. 486 and 487; X3.23-1985 VII-53, VIII-37, IX-41).
+    [ FROM (identifier | %except(IBM ISO<2002 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) literal) ]
     [%only(MF>=16) KEY (literal | identifier)]      # [MF JVM COBOL] of a dictionary, GUID-9F37A708; from level 16, as createStatement
     ilePhrases
 
@@ -10101,11 +10136,11 @@ def operand =
 end
 
 def threadPointer =
-    justAName
+    qualifiedDataName
 end
 
 def eventPointer =
-    justAName
+    qualifiedDataName
 end
 
 def conditionName =
@@ -10421,6 +10456,10 @@ def addressOf =
     | %except(ISO<2002) ADDRESS [OF | %only(RM) IN] identifier    # [RM] IN as well (SET, p. 406 of the RM/COBOL Language Reference Manual)
     )
 end
+# ADDRESS OF PROGRAM where an identifier can stand: "treated as an identifier that references" the
+# pointer (HRLHLHCLANU045F012 of Enterprise Developer 2.1). ADDRESS OF an item is an identifier there.
+private def programAddress =  (%at (ADDRESS [OF] 'PROGRAM' (literal | identifier))) addressOf  end
+
 # [MF] A literal after LENGTH OF is of the dialect MF (the LENGTH OF special register, HRLHLHCLANU020
 # of Enterprise Developer 11.0), boxed ROCKET in CALL of the English pages of Visual COBOL 12.0.
 def lengthOf     =  LENGTH      [OF | %only(RM) IN] (identifier | %only(MF RM ICONMF) literal)  end

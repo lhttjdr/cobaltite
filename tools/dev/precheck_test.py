@@ -264,6 +264,11 @@ class OnWindows(unittest.TestCase):
     def found(self, source, path="apps/a/tests/a.rs", added=frozenset(range(1, 9))):
         return [n.split(": ")[0] for n in p.on_windows(path, source, added)]
 
+    def test_a_name_which_windows_does_not_take(self):
+        wrong = ["design/con.cbl", "a/AUX/b.txt", "nul", "a/com1.tar.gz", "a/b?.txt", "a/b.", "a /b"]
+        right = ["design/content.cbl", "a/console.cbl", "a/.gitignore", "com/a.java", "a/com10.txt", "auxiliary/x"]
+        self.assertEqual([n.split(": ")[0] for n in p.names_for_windows(wrong + right + [""])], wrong)
+
     def test_a_path_in_a_message(self):
         self.assertEqual(self.found(self.path), ["apps/a/tests/a.rs:2"])
         self.assertEqual(self.found('assert!(messages.contains("d1/BOOK.cpy"));\n'), ["apps/a/tests/a.rs:1"])
@@ -464,6 +469,50 @@ class Results(unittest.TestCase):
             self.assertFalse(p.is_code(path), path)
 
 
+class Selected(unittest.TestCase):
+    """What the tables say of the ids which they were given."""
+    GIVEN = "given calls-001,adr-001 call_cases::"
+
+    def test_each_table_has_some(self):
+        lines = [self.GIVEN + "call_cases", "1 of 90 cases (COBALTITE_CASES), not in this table: adr-001\n",
+                 self.GIVEN + "address_cases", "test x ... 1 of 60 cases (COBALTITE_CASES), not in this table: calls-001\n"]
+        self.assertEqual(p.not_run(lines), ([], []))
+        # Two tables in one run, as the name of a test is the end of another's.
+        self.assertEqual(p.not_run([lines[0], lines[1], lines[3]]), ([], []))
+
+    def test_a_table_without_any_is_no_failure(self):
+        lines = [self.GIVEN + "call_cases", "2 of 90 cases (COBALTITE_CASES)\n",
+                 self.GIVEN + "address_cases", "0 of 60 cases (COBALTITE_CASES), this table has none of: calls-001, adr-001\n"]
+        self.assertEqual(p.not_run(lines), ([], []))
+
+    def test_a_case_which_no_table_ran(self):
+        lines = [self.GIVEN + "call_cases", "1 of 90 cases (COBALTITE_CASES), not in this table: adr-001\n",
+                 self.GIVEN + "own_part_cases", "0 of 60 cases (COBALTITE_CASES), this table has none of: calls-001, adr-001\n"]
+        self.assertEqual(p.not_run(lines), (["adr-001: no table which was asked has this case: call_cases::call_cases, call_cases::own_part_cases"], []))
+
+    def test_an_id_of_which_no_test_says_anything(self):
+        # compile.rs without clang is skipped before its selection, and green.
+        silent = "compile::x: said no number of cases, so it ran whole or was skipped, for the changed ids: a-1"
+        self.assertEqual(p.not_run(["given a-1 compile::x"]), ([], [silent]))
+        # Another table ran it.
+        self.assertEqual(p.not_run(["given a-1 compile::x", "given a-1 a_cases::a", "1 of 9 cases (COBALTITE_CASES)\n"]), ([], []))
+        # That of another run does not count for it.
+        self.assertEqual(p.not_run(["given b-1 a_cases::a", "1 of 9 cases (COBALTITE_CASES)\n", "given a-1 compile::x"]), ([], [silent]))
+
+    def test_the_parts_of_a_row_are_its_programs(self):
+        asked = {"a": ["CHK-046", "hit003", "CALLS-1160", "num-024", "sort"], "b": ["CHK-046"], "c": ["x-1"]}
+        programs = {"a": {"CHK-046a", "HIT-003c", "calls-1160-as-1122", "NUM-0241", "NUM-024B", "sorts"}, "b": {"CHK-047a"}, "c": None}
+        out, left = p.asked_of(asked, programs)
+        self.assertEqual(out, {"a": ["CHK-046", "hit003", "CALLS-1160"], "b": [], "c": ["x-1"]})
+        # What is run nowhere is told: a longer number, a capital behind it and another name are no parts.
+        self.assertEqual(left, {"num-024": ["a"], "sort": ["a"]})
+
+    def test_a_row_without_a_program_of_its_id_is_told(self):
+        self.assertEqual(p.without_program({"SHS-146": ["call_cases::s"], "SHS-147": ["call_cases::s"], "MFL-1": ["x::y"]}),
+                         ["call_cases::s: not run there, as its files have no program of these changed ids: SHS-146, SHS-147",
+                          "x::y: not run there, as its files have no program of these changed ids: MFL-1"])
+
+
 class Clippy(unittest.TestCase):
     source = ("fn f(o: &Operation) {\n    match o {\n        Operation::A | Operation::B | Operation::C => 1,\n"
               "        Operation::D => 2,\n        Operation::E => 3,\n        _ => 0,\n    }\n}\n")
@@ -488,48 +537,6 @@ class Clippy(unittest.TestCase):
         other = self.message("", 3, "clippy::eq_op")
         self.assertEqual(len(self.found(other, {3})), 1)
         self.assertEqual(self.found(other, {4}), [])
-
-
-class WaysOfRows(unittest.TestCase):
-    header = "id situation expected source run compiled java test state forms check graph".split()
-    source = """
-/// Not a call: java, compile.
-fn told(words: &str) { check_file(words) } // graph
-
-#[test]
-fn runs_only() {
-    run("a");
-}
-
-#[test]
-fn calls_through_a_helper() {
-    told("a");
-}
-
-#[test]
-fn everywhere() {
-    in_each_way("a");
-}
-"""
-
-    def found(self, test, **ways):
-        row = dict.fromkeys(self.header, "read") | {"id": "X-1", "run": "yes", "test": test} | ways
-        return p.not_gone([("design/cases/x.tsv", self.header, [row[h] for h in self.header])], lambda _: self.source)
-
-    def test_a_way_without_a_call(self):
-        found = self.found("a.rs::runs_only", java="yes", graph="no")
-        self.assertEqual(found, ["x.tsv X-1: java `yes`, but runs_only shows no call of it: call it, or write `read`"])
-        # What stands in a comment is no call.
-        self.assertIn("compiled, java, graph `yes`", self.found("a.rs::calls_through_a_helper", compiled="yes", java="yes", graph="yes")[0])
-
-    def test_what_is_called(self):
-        self.assertEqual(self.found("a.rs::runs_only"), [])
-        self.assertEqual(self.found("a.rs::calls_through_a_helper", check="yes"), [])
-        self.assertEqual(self.found("a.rs::everywhere", java="yes", compiled="yes"), [])
-        # The second test of the row does it; a test of a whole table is not judged, nor one which is not there.
-        self.assertEqual(self.found("a.rs::runs_only; a.rs::calls_through_a_helper", check="yes"), [])
-        self.assertEqual(self.found("a.rs::data_cases", java="yes"), [])
-        self.assertEqual(self.found("a.rs::gone", java="yes"), [])
 
 
 if __name__ == "__main__":

@@ -14,7 +14,7 @@ use crate::functions::{self, Now};
 use crate::statements::Wrong;
 use crate::{
     change_case, characters_of_national, compare, display_as, display_computed, national, reverse, Arithmetic, Collation,
-    DateTimeFormat, Decimal, Elementary, Exact, Fault, Floating, Form, Kind, Source, Style, MAX_DIGITS,
+    DateTimeFormat, Decimal, Elementary, Exact, Fault, Floating, Form, Forty, Kind, Source, Style, MAX_DIGITS,
 };
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -67,6 +67,8 @@ pub enum TextFunction {
     /// Of ACUCOBOL-GT, with a second argument: takes away the first character of it at the start and
     /// at the end (the TRIM Function, Appendix F of extend 11.0). It can leave nothing.
     TrimCharacter,
+    /// [GC] The bytes of a COMP-5 number without a sign as its digits: `digits` of them, cut when `truncate`.
+    NativeDigits { digits: u32, truncate: bool, is_little: bool },
     /// The first one of the largest, or of the smallest.
     Maximum,
     Minimum,
@@ -157,6 +159,53 @@ impl NumberFunction {
             self,
             Elementary(_) | Pi | Mean | Median | Midrange | Variance | StandardDeviation | Annuity | PresentValue | Random
                 | NumvalFloat { .. }
+        )
+    }
+
+    /// The thirteen functions which give a decimal result of 39 digits with ARITHMETIC"MF"
+    /// (HRLHLHCLANU038, pzm1742953020927): the five elementary functions which are not trigonometric, MEAN,
+    /// MEDIAN, MIDRANGE, VARIANCE, STANDARD-DEVIATION, ANNUITY, PRESENT-VALUE and RANDOM.
+    pub fn is_approximate_decimal(self) -> bool {
+        use NumberFunction::*;
+        matches!(
+            self,
+            Elementary(
+                crate::Elementary::SquareRoot
+                    | crate::Elementary::Exponential
+                    | crate::Elementary::PowerOfTen
+                    | crate::Elementary::Logarithm
+                    | crate::Elementary::DecimalLogarithm
+            ) | Mean
+                | Median
+                | Midrange
+                | Variance
+                | StandardDeviation
+                | Annuity
+                | PresentValue
+                | Random
+        )
+    }
+
+    /// Those of them whose accuracy or numbers no page tells: the point UAR012 (the other three are MEAN,
+    /// MEDIAN and MIDRANGE, which their pages define).
+    pub fn is_untold_approximation(self) -> bool {
+        self.is_approximate_decimal()
+            && !matches!(self, NumberFunction::Mean | NumberFunction::Median | NumberFunction::Midrange)
+    }
+
+    /// The six whose result for Micro Focus is COMP-2 (HRLHLHCLANU038, pzm1742953020927).
+    pub fn is_trigonometric(self) -> bool {
+        use NumberFunction::*;
+        matches!(
+            self,
+            Elementary(
+                crate::Elementary::Sine
+                    | crate::Elementary::Cosine
+                    | crate::Elementary::Tangent
+                    | crate::Elementary::ArcSine
+                    | crate::Elementary::ArcCosine
+                    | crate::Elementary::ArcTangent
+            )
         )
     }
 
@@ -538,6 +587,18 @@ fn text_function_of(s: &dyn Surroundings, function: TextFunction, is_national: b
         // It is the only one which is left.
         TextFunction::Maximum | TextFunction::Minimum => {}
         ShownNumber | ShownArgument | ShownAbsolute | TextFunction::AsStored => unreachable!("is done by the caller"),
+        TextFunction::NativeDigits { digits, truncate, is_little } => {
+            let mut value = num_bigint::BigInt::from(0u8);
+            if is_little {
+                for (i, &b) in text.iter().enumerate() { value += num_bigint::BigInt::from(b) << (8 * i); }
+            } else {
+                for &b in &text { value = (value << 8) + num_bigint::BigInt::from(b); }
+            }
+            if truncate {
+                value %= num_bigint::BigInt::from(10u8).pow(digits);
+            }
+            text = format!("{value:0>width$}", width = digits as usize).into_bytes();
+        }
         TextFunction::UpperCase => text.make_ascii_uppercase(),
         TextFunction::LowerCase => text.make_ascii_lowercase(),
         TextFunction::Reverse => text.reverse(),
@@ -615,11 +676,13 @@ pub fn number_function<N: Arithmetic>(s: &dyn Surroundings, function: NumberFunc
 }
 
 fn number_function_of<N: Arithmetic>(s: &dyn Surroundings, function: NumberFunction, form: Form, a: NumberArguments<N>) -> Result<N, Wrong> {
-    // [MF] The point UAR012: computed with all digits, and the result cut to 40 of them.
-    if s.rules().precision == Precision::Forty && function.is_approximate() && !matches!(function, NumberFunction::NumvalFloat { .. }) {
-        let numbers = a.numbers.iter().map(N::exact).collect();
-        let exact = computed_function::<Exact>(s, function, form, NumberArguments { numbers, ..NumberArguments::default() })?;
-        return N::of_exact(exact).ok_or(Wrong::Fault(Fault::TooLarge));
+    // [MF] ARITHMETIC"MF": a numeric function result has 39 digits, computed in the register of 40 digits
+    // (HRLHLHCLANU038, pzm1742953020927; HRLHLPDF603S005, zqh1742953045959): each intermediate result is cut
+    // to 40 digits, and the result to 39.
+    if s.rules().precision == Precision::Forty && function.is_approximate_decimal() {
+        let numbers = a.numbers.iter().map(|n| Forty::of_exact(n.exact()).expect("Forty takes any number")).collect();
+        let result = computed_function::<Forty>(s, function, form, NumberArguments { numbers, ..NumberArguments::default() })?;
+        return N::of_exact(result.result().exact()).ok_or(Wrong::Fault(Fault::TooLarge));
     }
     computed_function(s, function, form, a)
 }
@@ -652,7 +715,7 @@ fn computed_function<N: Arithmetic>(s: &dyn Surroundings, function: NumberFuncti
     let valid = |n: Option<i128>| n.map(of).ok_or_else(|| wrong(first()));
     // It is not a size error for GnuCOBOL.
     let remainder = |down: bool| match numbers[0].remainder(&numbers[1], down) {
-        Err(f) if !rules.is_limited() => Err(Wrong::Text(f.to_string())),
+        Err(f) if !rules.is_limited() => Err(Wrong::Text(crate::end_of_run::fault_text(&f))),
         other => other.map_err(Wrong::from),
     };
     let text = || a.text.clone().expect("has a text");
@@ -667,8 +730,11 @@ fn computed_function<N: Arithmetic>(s: &dyn Surroundings, function: NumberFuncti
         NumberFunction::NationalLength => of(text().len() as i128 / 2),
         NumberFunction::Ord => {
             let text = text();
-            let [one] = text[..] else {
-                return Err(Wrong::Text(format!("ORD needs one character, not {}", text.len())));
+            // [GC] ORD of a longer text is its first byte (design/gc-comp5-characters.md, GCX-071).
+            let one = match text.as_slice() {
+                [one] => *one,
+                [one, ..] if crate::number::unused_half_rule() == crate::UnusedHalf::LeftOut => *one,
+                _ => return Err(Wrong::Text(format!("ORD needs one character, not {}", text.len()))),
             };
             let order = s.collation().filter(|_| rules.numbers_by_collation);
             // [MF] NATIVE"EBCDIC": no page gives it one place.

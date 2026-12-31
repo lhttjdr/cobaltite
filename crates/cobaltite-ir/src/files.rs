@@ -301,7 +301,7 @@ impl Lowerer<'_> {
                     device = self.program.device(&c).map(|(device, _)| device);
                     let (to, externally) = match self.program.named_by_file_id(file) {
                         Some(id) => (self.file_id(&id, name)?, false),
-                        None => self.assigned(&c, select)?,
+                        None => self.assigned(&c, select, name, file.is_sort_file)?,
                     };
                     (assigned, assigned_externally) = (Some(to), externally);
                 }
@@ -355,6 +355,9 @@ impl Lowerer<'_> {
                     let place = self.place(&only(&c)?, Length::Sent)?;
                     if place.size != 2 {
                         return error(&c, format!("{} has to have 2 characters", place.name));
+                    }
+                    if self.item_is_native_number(&place) {
+                        return error(&c, format!("FILE STATUS {} must be USAGE DISPLAY (cobc 3.2, measured)", place.name));
                     }
                     status = Some(place);
                 }
@@ -769,6 +772,7 @@ impl Lowerer<'_> {
                 _ => cobaltite_runtime::files::Allocated::Qsam,
             }),
             VariableContents::MicroFocus => self.mapping_of_micro_focus(assigned_externally, matches!(assigned, Operand::Item(_))),
+            VariableContents::NotUsed => Mapping::AsWritten,
         };
         let if_blank = self.name_if_blank(select, file.is_sort_file, description)?;
         let name = name.clone();
@@ -1026,6 +1030,9 @@ impl Lowerer<'_> {
 
     fn number_of_bytes(&self, name: &Rc<Tree>) -> Result<Place> {
         let place = self.place_in(self.resolved(name)?, name, Vec::new(), Length::Sent)?;
+        if crate::external_float::place_external_float(&place) {
+            return error(name, crate::external_float::has_picture_refusal(self, &place));
+        }
         match &*place.kind {
             Kind::Number(n) if n.scale == 0 => Ok(place),
             _ => error(name, format!("{} is not an integer", place.name)),
@@ -1059,7 +1066,7 @@ impl Lowerer<'_> {
     /// name is as without the word. DISK and FILE before a name are not underlined there, so they are optional.
     ///
     /// ASSIGN TO PRINTER of Micro Focus: see [`Lowerer::assigned_to_printer`]. `select`: the SELECT of the clause.
-    fn assigned(&self, clause: &Rc<Tree>, select: &Rc<Tree>) -> Result<(Operand, bool)> {
+    fn assigned(&self, clause: &Rc<Tree>, select: &Rc<Tree>, file: &str, is_for_sort: bool) -> Result<(Operand, bool)> {
         match self.program.assigned_to(clause) {
             AssignedTo::Printer(printer) => self.assigned_to_printer(clause, &printer, select),
             // [RM] A device without the name of a file: the file has the name of its SELECT when no other file access name
@@ -1073,7 +1080,7 @@ impl Lowerer<'_> {
                 let word = if self.dialect().file_forms_of_micro_focus { upper(&name) } else { text_of(&name) };
                 Ok((Operand::Text(self.alphanumeric_bytes_of(&word, &name)?), false))
             }
-            AssignedTo::Named(name) => self.assigned_name(clause, &name),
+            AssignedTo::Named(name) => self.assigned_name(clause, &name, file, is_for_sort),
             AssignedTo::Dynamic(name) => {
                 let word = upper(&name);
                 match name.name().unwrap_or_default() {
@@ -1162,7 +1169,7 @@ impl Lowerer<'_> {
     }
 
     /// What `name` in `clause` is, a literal or a word, without EXTERNAL or DYNAMIC: see [`Lowerer::assigned`].
-    fn assigned_name(&self, clause: &Rc<Tree>, name: &Rc<Tree>) -> Result<(Operand, bool)> {
+    fn assigned_name(&self, clause: &Rc<Tree>, name: &Rc<Tree>, file: &str, is_for_sort: bool) -> Result<(Operand, bool)> {
         // In the characters of the program, as literals and items are (8.11.1 of prnals).
         let text = |t: &str| -> Result<Operand> { Ok(Operand::Text(self.alphanumeric_bytes_of(t, name)?)) };
         let whole = self.maps_whole_words();
@@ -1199,6 +1206,20 @@ impl Lowerer<'_> {
                 None if self.rules.variable_contents == VariableContents::MicroFocus && !self.program.assigns_own_name(clause, name) => {
                     let word = upper(name);
                     return error(name, format!("{word} is not a data item, which has the name of a file (HRLHLHPDF209)"));
+                }
+                // [HI] A word which is no item, and not of an SD, is the name of a device, whose path the environment
+                // variable CBL_<word> has (3021-3-602-50, p. 126).
+                None if self.rules.variable_contents == VariableContents::NotUsed && !is_for_sort => {
+                    let word = upper(name);
+                    let variable = format!("CBL_{}", word.replace('-', "_"));
+                    return error(
+                        name,
+                        format!(
+                            "not supported: the file {file} is assigned to the device {word}, whose path is in the environment variable \
+                             {variable} (3021-3-602-50, p. 126), which is not done yet: write the path as a literal, or move it to a data item \
+                             and assign the file to that"
+                        ),
+                    );
                 }
                 None => text(&text_of(name)),
             },
@@ -1860,6 +1881,9 @@ impl Lowerer<'_> {
         let is_gnucobol = self.rules.surroundings == cobaltite_rules::Surroundings::GnuCobol;
         let is_characters = is_gnucobol && !one.as_ref().is_some_and(|p| p.kind.is_national());
         let is_number = matches!(&*to.kind, Kind::Number(_) | Kind::Floating(_)) || to.kind.numeric_editing().is_some();
+        if one.as_ref().is_some_and(|p| !matches!(&*p.kind, Kind::Text | Kind::RightText)) && !(is_group_move || is_characters) {
+            self.needs_renames(&to, &node)?;
+        }
         let sent = self.sent_by_into(&f, one.as_ref(), &to, is_group_move || is_characters);
         let to = if is_group_move { as_group(to) } else { to };
         let (yes, next) = (self.block(), self.block());
@@ -1921,7 +1945,7 @@ impl Lowerer<'_> {
         Ok(())
     }
 
-    /// The MOVE of INTO, which is a written one: [`Self::check_moved`] and [`Self::move_to_all`]. `is_told`: what MOVE cannot do is told with what
+    /// The MOVE of INTO, which is a written one: [`Self::move_checked`]. `is_told`: what MOVE cannot do is told with what
     /// INTO is, where [`crate::statements::check_move`] says so.
     fn move_into(&mut self, from: Place, to: Place, node: &Rc<Tree>, is_number: bool, is_told: bool, s: &Rc<Tree>) -> Result<()> {
         let verb = if s.is_node_named("returnStatement") { "RETURN" } else { "READ" };
@@ -1946,7 +1970,7 @@ impl Lowerer<'_> {
             }
         }
         if matches!(&from, Operand::Item(p) if matches!(&*p.kind, Kind::Pointer(_))) {
-            if self.move_address(&Value::Operand(from.clone()), std::slice::from_ref(node), s)?.is_some() {
+            if self.move_address(|| name.clone(), &Value::Operand(from.clone()), std::slice::from_ref(node), s)?.is_some() {
                 return Ok(());
             }
         }
@@ -1966,8 +1990,7 @@ impl Lowerer<'_> {
         if matches!(&*to.kind, Kind::Pointer(_)) {
             return error(node, format!("{} is a pointer, and cannot be used here", to.name));
         }
-        self.check_moved(&from, s);
-        self.move_to_all(from, vec![(to, node.clone())], s).map_err(|e| match refused.is_some_and(|r| r.text == e.text) {
+        self.move_checked(from, vec![(to, node.clone())], s).map_err(|e| match refused.is_some_and(|r| r.text == e.text) {
             true => Error { text: e.text + &cobaltite_semantics::into::as_move(verb, &name, is_number), ..e },
             false => e,
         })
@@ -2034,7 +2057,7 @@ impl Lowerer<'_> {
         let is_dbcs = |p: &Place| matches!(&*p.kind, Kind::Dbcs(..));
         let is_value = matches!(&*item.kind, Kind::Number(_) | Kind::Floating(_) | Kind::Pointer(_) | Kind::Object | Kind::Bits(_)) || item.kind.numeric_editing().is_some();
         if !is_value && !is_dbcs(item) {
-            // MOVE to a DBCS item asks how long the sender is (`check_micro_focus_dbcs_move`): that of a whole record is known.
+            // MOVE to a DBCS item asks how long the sender is (`dbcs_move` of `moved.rs`): that of a whole record is known.
             return match f.length_read.as_ref().filter(|_| is_dbcs(to)) {
                 Some(length) => Sent::Item { item: whole(item.kind.clone(), size), bytes: Some(as_read(item.kind.clone(), size, length)) },
                 // Characters or a group whose description has an OCCURS DEPENDING ON: the shorter of the length read and the description.
@@ -2047,7 +2070,7 @@ impl Lowerer<'_> {
             };
         }
         let is_number = matches!(&*to.kind, Kind::Number(_) | Kind::Floating(_)) || to.kind.numeric_editing().is_some();
-        let to_group = to.part.is_none() && to.item.is_some_and(|i| self.owner(to).program.items[i].is_group());
+        let to_group = self.traits(to).is_group;
         // Its bytes are its characters: an unsigned integer of USAGE DISPLAY without P, and an edited one.
         let has_characters = match &*item.kind {
             Kind::Number(n) => matches!(n.repr, Repr::Zoned(_)) && !n.signed && n.scale == 0,
@@ -2228,15 +2251,21 @@ impl Lowerer<'_> {
             return error(&name, format!("{} {text}", description.name));
         }
         if let Some(from) = from {
-            let value = self.operand(&from)?;
-            // NOIOCONV of Micro Focus: WRITE FROM is a move of groups (HRCDRHCDIR3U).
             // "MOVE identifier-1 TO record-name-1" (Enterprise COBOL 6.4 Language Reference, WRITE statement; HRLHLHPDFC0E, HRLHLHPDFB05): the
             // record is a receiver, whatever number of occurrences it has until then.
-            let to = self.with_length(record.clone(), Length::Received, &name)?;
-            let moves_groups = !self.program.settings_at(s).flags.io_conv && s.is_node_named("writeStatement");
-            match value {
-                Operand::Item(p) if moves_groups => self.move_to(Operand::Item(as_group(p)), vec![(as_group(to), from)], s)?,
-                value => self.move_to(value, vec![(to, from)], s)?,
+            let to = only(&name)?;
+            // [MF] NOIOCONV: WRITE FROM an item is a move of groups, of which nothing is asked (HRCDRHCDIR3U).
+            let sent = match cobaltite_semantics::into::is_group_from(self.program, s) {
+                true => self.sent_value(&from, s)?.0,
+                false => return self.move_one(&from, vec![to], s).map(|()| (file, record)),
+            };
+            match sent {
+                Value::Operand(Operand::Item(p)) if !matches!(*p.kind, Kind::Object) => {
+                    let to = self.target(&to)?;
+                    self.move_to(Operand::Item(as_group(p)), vec![(as_group(to), from)], s)?;
+                }
+                // An object reference is refused there.
+                _ => self.move_one(&from, vec![to], s)?,
             }
         }
         Ok((file, record))
@@ -2370,7 +2399,7 @@ impl Lowerer<'_> {
         let mut bytes = vec![byte; to.size];
         // The null bytes of COMP-6"1" are as at the start, where the area has the value of DEFAULTBYTE too.
         let records = described.records.clone();
-        for at in self.around(program).map_or(&*self, |(_, l)| l).null_bytes_of(&records)? {
+        for (_, at) in self.around(program).map_or(&*self, |(_, l)| l).null_bytes_of(&records)? {
             if let Some(b) = bytes.get_mut(at) {
                 *b = 0;
             }

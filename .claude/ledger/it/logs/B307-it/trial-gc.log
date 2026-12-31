@@ -1,0 +1,45 @@
+pool-run: took i-0cf5d474bea9efec0 (2 other runs there)
+pool-run: b307gc starts from the build of none
+   Compiling cobaltite-llvm v0.1.0 (/home/ubuntu/src/crates/cobaltite-llvm)
+   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `dev` profile [optimized] target(s) in 11.83s
+EQUAL 322 r exit=0 out='65535\nI04 65535\n65534 65533\nN2 0001\n'
+EQUAL 322 c exit=0 out='65535\nI04 65535\n65534 65533\nN2 0001\n'
+EQUAL 322 J exit=0 out='65535\nI04 65535\n65534 65533\nN2 0001\n'
+EQUAL 322 K exit=0
+EQUAL 322 L exit=0
+shown 322 G exit=0
+EQUAL 322 B exit=0 out='65535\nI04 65535\n65534 65533\nN2 0001\n'
+EQUAL 325 r exit=0 out='00000 65535\n00066\nB\n65532\n03\n'
+EQUAL 325 c exit=0 out='00000 65535\n00066\nB\n65532\n03\n'
+EQUAL 325 J exit=0 out='00000 65535\n00066\nB\n65532\n03\n'
+EQUAL 325 K exit=0
+EQUAL 325 B exit=0 out='00000 65535\n00066\nB\n65532\n03\n'
+EQUAL 326-to r exit=0 out='00066\n00300\n00012\n00000\n'
+EQUAL 326-to c exit=0 out='00066\n00300\n00012\n00000\n'
+EQUAL 326-to J exit=0 out='00066\n00300\n00012\n00000\n'
+EQUAL 326-to K exit=0
+EQUAL 326-to B exit=0 out='00066\n00300\n00012\n00000\n'
+EQUAL 327-GC r exit=0 out='[065535]\n[065535]\n[010001]\n[5535  ]\n[5535  ]\n'
+EQUAL 327-GC c exit=0 out='[065535]\n[065535]\n[010001]\n[5535  ]\n[5535  ]\n'
+EQUAL 327-GC J exit=0 out='[065535]\n[065535]\n[010001]\n[5535  ]\n[5535  ]\n'
+EQUAL 327-GC B exit=0 out='[065535]\n[065535]\n[010001]\n[5535  ]\n[5535  ]\n'
+EQUAL 327-mf r exit=0 out='[065535]\n[065535]\n[010001]\n[5535  ]\n[5535  ]\n'
+EQUAL 327-mf c exit=0 out='[065535]\n[065535]\n[010001]\n[5535  ]\n[5535  ]\n'
+EQUAL 327-mf J exit=1 out=''
+EQUAL 327-mf B exit=0 out='[065535]\n[065535]\n[010001]\n[5535  ]\n[5535  ]\n'
+EQUAL 327-ibm r exit=0 out='[065535]\n[065535]\n[010001]\n[5535  ]\n[5535  ]\n'
+EQUAL 327-ibm c exit=0 out='[065535]\n[065535]\n[010001]\n[5535  ]\n[5535  ]\n'
+EQUAL 327-ibm J exit=1 out=''
+EQUAL 327-ibm B exit=0 out='[065535]\n[065535]\n[010001]\n[5535  ]\n[5535  ]\n'
+EQUAL 327-bs2000 r exit=0 out='[065535]\n[065535]\n[010001]\n[5535  ]\n[5535  ]\n'
+EQUAL 327-bs2000 c exit=0 out='[065535]\n[065535]\n[010001]\n[5535  ]\n[5535  ]\n'
+EQUAL 327-bs2000 J exit=0 out='[065535]\n[065535]\n[010001]\n[5535  ]\n[5535  ]\n'
+EQUAL 327-bs2000 B exit=0 out='[065535]\n[065535]\n[010001]\n[5535  ]\n[5535  ]\n'
+EQUAL 328-release r exit=0 out='00300\n08247\n65535\n'
+EQUAL 328-release c exit=0 out='00300\n08247\n65535\n'
+shown 328-release J exit=0 out='00300\n08247\n65535\n'
+      err: 
+EQUAL 328-release B exit=0 out='00300\n08247\n65535\n'
+TOTAL 37 runs, judged 35, equal 35, different 0
+pool-run: sccache: Compile requests 150 Cache hits 112 Cache misses 0 Non-cacheable calls 33 

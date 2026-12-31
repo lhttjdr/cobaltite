@@ -13,7 +13,7 @@ use crate::encoded::quoted_text;
 use crate::numbers::{floating_constant, is_scaled, power, shown, storage, Num, Type, PRIMARY, UNARY};
 use crate::places::{floating_of, literal, number_of};
 use crate::rules::{by_rule, has_hexadecimal_floats};
-use crate::stored::Format;
+use crate::stored::{ext_float_constructor, Format};
 use crate::syntax::Result;
 use crate::Translator;
 
@@ -29,6 +29,11 @@ pub(crate) struct Text {
     pub is_constant: bool,
     /// `full` can be shorter than `size`.
     pub varies: bool,
+}
+
+/// [MF] What the guard of HOST-NUMMOVE tells of an item (`check_moved` of cobaltite-ir).
+pub(crate) fn no_valid_number(name: &str) -> String {
+    format!("not supported: moving {name} with HOST-NUMMOVE, as its characters are not a valid number")
 }
 
 impl Text {
@@ -323,6 +328,11 @@ impl Translator<'_> {
         if matches!(&*p.kind, Kind::Pointer(_)) {
             return self.pointer_bytes(p);
         }
+        // An index moved to a group has the kind of text there, but its characters are the bytes of its number (as its item has them).
+        if p.item.is_none() && matches!(&*p.kind, Kind::Text | Kind::RightText) && self.is_index_name(p) {
+            let place = Place { kind: Rc::new(Kind::Number(crate::data::index_number(self.program))), ..p.clone() };
+            return self.bytes_of(&place);
+        }
         if let Some(n) = self.number_as_bytes(p) {
             return self.bytes_of(&Place { kind: std::rc::Rc::new(n.kind()), ..p.clone() });
         }
@@ -366,6 +376,19 @@ impl Translator<'_> {
         }
         let whole = self.whole_size(p);
         let path = self.path(p)?;
+        // [GC] PIC X(n) COMP-5 seen as the characters of its bytes (a part, or bytes_of_native): the raw bytes of its field.
+        let is_native_text = matches!(&*p.kind, Kind::Text)
+            && self.program.settings.rules.comp_5_characters == Some(cobaltite_rules::Comp5Characters::NumberWithoutLevel88)
+            && p.item.and_then(|i| crate::data::number_of_item(self.program, i)).is_some_and(|n| matches!(n.repr, Repr::Native { .. }));
+        if is_native_text {
+            let raw = match crate::areas::text_of_number(&path) {
+                Some(raw) => raw,
+                None => format!("Cobol.nativeRaw({path}, {}, {})", p.size, self.ir.rules.is_little_endian),
+            };
+            let text = Text { code: format!("Cobol.strip({raw})"), full: raw, size: whole, is_constant: false, varies: false };
+            let Some(part) = &p.part else { return Ok(text) };
+            return self.part_of(part, &text.code, whole);
+        }
         let number = number_of(p).or_else(|| crate::data::number_of_item(self.program, p.item?));
         let text = if self.is_group(p) {
             self.fields.read_as_text.insert(p.item.expect("a group"));
@@ -445,9 +468,9 @@ impl Translator<'_> {
             let of = |e: &Expression| literal(e).and_then(|n| usize::try_from(n).ok());
             let width = part.width;
             // What is not known before the run is checked there, in characters as the interpreter says it.
-            let first = self.integer(&part.start)?.code;
+            let first = self.integer_of_part(&part.start)?.code;
             let characters = match &part.length {
-                Some(e) => self.integer(e)?.code,
+                Some(e) => self.integer_of_part(e)?.code,
                 None => format!("{} - ({first})", whole / width + 1),
             };
             let checked = format!("{first}, {characters}, {}, {}, {width}", usize::from(!part.may_be_empty), whole / width);
@@ -468,10 +491,10 @@ impl Translator<'_> {
             };
             return Ok((start, length, size));
         }
-        let start = self.integer(&part.start)?.code;
+        let start = self.integer_of_part(&part.start)?.code;
         let known = |e: &Expression| literal(e).and_then(|n| usize::try_from(n).ok());
         Ok(match (&part.length, known(&part.start)) {
-            (Some(e), _) => (start, self.integer(e)?.code, known(e).unwrap_or(whole)),
+            (Some(e), _) => (start, self.integer_of_part(e)?.code, known(e).unwrap_or(whole)),
             (None, Some(n)) => {
                 let rest = (whole + 1).saturating_sub(n);
                 (start, rest.to_string(), rest)
@@ -593,11 +616,16 @@ impl Translator<'_> {
     /// valid number stops the program there, as the interpreter does; a valid number is moved as without the
     /// directive. The guard is the branch which `check_moved` of the IR puts before the MOVE, written with the MOVE
     /// here because a statement is translated from its syntax tree.
-    pub fn host_num_move_guard(&mut self, from: &Operand, s: &Tree) -> Result<Option<String>> {
+    pub fn host_num_move_guard(&mut self, from: &Operand, s: &Rc<Tree>) -> Result<Option<String>> {
         if !self.program.settings_at(s).host_num_move {
             return Ok(None);
         }
         let Operand::Item(p) = from else { return Ok(None) };
+        // The IR asks nothing of a group move, as of READ INTO and WRITE FROM with NOIOCONV.
+        let text = no_valid_number(&p.name);
+        if !self.operations(s).iter().any(|o| matches!(o, cobaltite_ir::Operation::Fail(t) if *t == text)) {
+            return Ok(None);
+        }
         // A reference modification has characters of its own, which the guard of the IR does not check.
         if p.part.is_some() {
             return Ok(None);
@@ -608,12 +636,20 @@ impl Translator<'_> {
         let Some(n) = number.filter(|n| matches!(n.repr, Repr::Zoned(_))) else { return Ok(None) };
         // An item without characters in Java (a plain field, kept as a number) can only be a valid number.
         let Some(valid) = self.is_valid(&n, p)? else { return Ok(None) };
-        let text = format!("not supported: moving {} with HOST-NUMMOVE, as its characters are not a valid number", p.name);
         Ok(Some(format!("if (!{valid}) Cobol.fail({});", crate::encoded::quoted_text(&text))))
     }
 
     /// The statement for `MOVE from TO to`.
     pub fn moved(&mut self, from: &Operand, to: &Place) -> Result<String> {
+        // [MF] An external floating-point item as the sender or the receiver (HRLHLHPDF40G, HRLHLHPDFA02).
+        if let Operand::Item(p) = from {
+            if matches!(&*p.kind, Kind::ExternalFloat(_)) {
+                return self.moved_from_external_float(from, p, to);
+            }
+        }
+        if matches!(&*to.kind, Kind::ExternalFloat(_)) {
+            return self.moved_to_external_float(from, to);
+        }
         if let Some(held) = self.sent_float(from, to)? {
             return self.moved(&held, to);
         }
@@ -706,7 +742,10 @@ impl Translator<'_> {
             return Ok(code);
         }
         if let Some(part) = &to.part {
-            if to.item.and_then(|i| crate::data::number_of_item(self.program, i)).is_some() {
+            // [GC] A part of a COMP-5 number without a sign and decimals is its bytes.
+            let is_native_bytes = self.program.settings.rules.comp_5_characters == Some(cobaltite_rules::Comp5Characters::NumberWithoutLevel88)
+                && to.item.and_then(|i| crate::data::number_of_item(self.program, i)).is_some_and(|n| matches!(n.repr, Repr::Native { .. }));
+            if to.item.and_then(|i| crate::data::number_of_item(self.program, i)).is_some() && !is_native_bytes {
                 return self.no(format!("setting some of the digits of {}", to.name));
             }
             let whole = self.whole_size(to);
@@ -740,6 +779,106 @@ impl Translator<'_> {
         }
         let text = self.text(from, to.size)?;
         self.moved_text(text, to)
+    }
+
+    /// [MF] The BigDecimal of a numeric-edited item, as `de_edited` reads it.
+    fn edited_big_decimal(&mut self, from: &Operand, p: &Place) -> Result<String> {
+        let Kind::Edited(e) = &*p.kind else { unreachable!("an edited item") };
+        let text = self.text(from, 1)?.full;
+        if e.ignores_picture() {
+            let refused = cobaltite_ir::not_all_digits(&p.name, &self.program.settings.rules.unspecified);
+            return Ok(format!("Cobol.digitsAsTheyStand({text}, {})", quoted_text(&refused)));
+        }
+        let Some(picture) = p.item.and_then(|i| self.program.items[description_of(self.program, i)].picture.as_ref()) else {
+            return self.no(format!("the PICTURE of {}", p.name));
+        };
+        let scale = picture.scale;
+        let code = format!("Cobol.{}({text}, {}, {scale})", if e.others_are_zero() { "deEditOrZero" } else { "deEdit" }, quoted(&e.codes()));
+        Ok(if scale < 0 { format!("{code}.setScale(0)") } else { code })
+    }
+
+    /// [MF] `MOVE from TO to` where `to` is an external floating-point item (HRLHLHPDFA02).
+    fn moved_to_external_float(&mut self, from: &Operand, to: &Place) -> Result<String> {
+        let Kind::ExternalFloat(ef) = &*to.kind else { unreachable!("an external floating-point item") };
+        let target = self.path(to)?;
+        let ext = ext_float_constructor(ef);
+        let to_name = quoted_text(&to.name);
+        let code = match from {
+            Operand::Item(p) => match &*p.kind {
+                Kind::Number(_) => {
+                    let n = self.number(&Expression::Item(p.clone()))?;
+                    format!("Cobol.externalFromNumber({}, {ext}, {to_name})", n.big())
+                }
+                Kind::Edited(e) if e.is_numeric => {
+                    let value = self.edited_big_decimal(from, p)?;
+                    format!("Cobol.externalFromNumber({value}, {ext}, {to_name})")
+                }
+                Kind::Floating(f) => {
+                    let path = self.path(p)?;
+                    match f {
+                        Floating::Short => format!("Cobol.externalFromFloat32({path}, {ext}, {to_name})"),
+                        Floating::Long => format!("Cobol.externalFromFloat64({path}, {ext}, {to_name})"),
+                        _ => return self.no(format!("this MOVE to {}, from a hexadecimal floating-point item", to.name)),
+                    }
+                }
+                Kind::ExternalFloat(src) => {
+                    let path = self.path(p)?;
+                    let src_ext = ext_float_constructor(src);
+                    let from_name = quoted_text(&p.name);
+                    format!("Cobol.externalFromExternal(Cobol.pad({path}, {}), {src_ext}, {ext}, {from_name}, {to_name})", p.size)
+                }
+                _ => return self.no(format!("this MOVE to {}", to.name)),
+            },
+            Operand::Number(n, _) => {
+                let value = Num::literal(*n).big();
+                format!("Cobol.externalFromNumber({value}, {ext}, {to_name})")
+            }
+            Operand::Figurative(Figurative::Zero) => format!("Cobol.externalFromNumber(BigDecimal.ZERO, {ext}, {to_name})"),
+            _ => return self.no(format!("this MOVE to {}", to.name)),
+        };
+        Ok(assigned(&target, &code))
+    }
+
+    /// [MF] `MOVE from TO to` where `from` is an external floating-point item (HRLHLHPDFA02).
+    fn moved_from_external_float(&mut self, from: &Operand, p: &Place, to: &Place) -> Result<String> {
+        let Kind::ExternalFloat(src) = &*p.kind else { unreachable!("an external floating-point item") };
+        let bytes = match self.sent_text(from, p.size)? {
+            Some(t) => t.full,
+            None => {
+                let path = self.path(p)?;
+                format!("Cobol.pad({path}, {})", p.size)
+            }
+        };
+        let src_ext = ext_float_constructor(src);
+        let from_name = quoted_text(&p.name);
+        let to_name = quoted_text(&to.name);
+        let target = self.path(to)?;
+        let code = match &*to.kind {
+            Kind::Number(_) => {
+                let code = format!("Cobol.externalToNumber({bytes}, {src_ext}, {from_name}, {to_name})");
+                let value = Num::new(code, PRIMARY, Type::Big, u128::MAX, 200, true);
+                self.stored(value, to, false)?
+            }
+            Kind::Edited(e) if e.is_numeric => {
+                let code = format!("Cobol.externalToNumber({bytes}, {src_ext}, {from_name}, {to_name})");
+                let value = Num::new(code, PRIMARY, Type::Big, u128::MAX, 0, true);
+                self.edited(value, to)
+            }
+            Kind::Floating(f) => {
+                let method = match f {
+                    Floating::Short => "externalToComp1",
+                    Floating::Long => "externalToComp2",
+                    _ => return self.no(format!("this MOVE from {}", p.name)),
+                };
+                format!("Cobol.{method}({bytes}, {src_ext}, {from_name}, {to_name})")
+            }
+            Kind::ExternalFloat(dst) => {
+                let dst_ext = ext_float_constructor(dst);
+                format!("Cobol.externalFromExternal({bytes}, {src_ext}, {dst_ext}, {from_name}, {to_name})")
+            }
+            _ => return self.no(format!("this MOVE from {}", p.name)),
+        };
+        Ok(assigned(&target, &code))
     }
 
     /// Whether an operand is national characters (`Kind::is_national`, `Operand::National`).
@@ -1107,8 +1246,6 @@ impl Translator<'_> {
         let unsupported = match style(&self.ir.rules) {
             Style::DigitsAndSign => Some("digits-and-sign"),
             s if s.follows_micro_focus() && matches!(n.repr, Repr::National(_)) => Some("micro-focus"),
-            // DISPSIGN"SEP" (GUID-D16C5A95).
-            Style::MicroFocusSep if n.signed => Some("micro-focus-sep"),
             // [MF] It is converted to USAGE DISPLAY, of the size after the conversion (HRLHLHPDF80D),
             // and P is no character of it (HRLHLHPDF40G): of a number with P only the digits which its
             // field holds, without the zeros which P stands for and without a point, as `display_as`
@@ -1120,7 +1257,6 @@ impl Translator<'_> {
             // COMP-3 with a sign as DISPSIGN"COMPAT" has it (UDT078) never comes here in a program which is translated: UDI076 refuses it with
             // SIGN"ASCII", and rules.rs the program with SIGN"EBCDIC".
             s if s.follows_micro_focus() => return self.shown_by_micro_focus(&storage(*n), p),
-            Style::SignInFront if n.signed => Some("sign-in-front"),
             _ => None,
         };
         if let Some(value) = unsupported {
@@ -1128,16 +1264,22 @@ impl Translator<'_> {
         }
         // Of a number with P its field has only the digits: that is what DISPLAY shows.
         let stored = storage(*n);
+        // [IBM] DISPSIGN(SEP), [HI] URR070: the digits are those of a number as it is stored, the sign is a character of its own.
+        let has_own_sign = n.signed && style(&self.ir.rules) == Style::SignInFront;
+        let [zoned, field_method, binary] = match has_own_sign {
+            true => ["displaySignFirst", "displaySignFirstField", "displayBinarySignFirst"],
+            false => ["display", "displayField", "displayBinary"],
+        };
         if let Some(field) = self.shown_field(&stored, p)? {
-            return Ok(field.replacen("showField", "displayField", 1));
+            return Ok(field.replacen("showField", field_method, 1));
         }
         if self.field_type_of(&stored, p).is_none() {
             return self.no(format!("the PICTURE of {}", p.name));
         }
         let path = self.path(p)?;
         Ok(match stored.repr {
-            Repr::Zoned(_) => format!("Cobol.display({path}, {})", crate::stored::picture(&stored).expect("has a type")),
-            _ => format!("Cobol.displayBinary({path}, \"{}\")", shown(&stored, p.size)),
+            Repr::Zoned(_) => format!("Cobol.{zoned}({path}, {})", crate::stored::picture(&stored).expect("has a type")),
+            _ => format!("Cobol.{binary}({path}, \"{}\")", shown(&stored, p.size)),
         })
     }
 
@@ -1165,10 +1307,15 @@ impl Translator<'_> {
 
     /// What DISPLAY shows of a number for Micro Focus (run.display-numbers = "micro-focus"):
     /// its digits, and a sign after them, or before them if it is leading or not zoned. Binary numbers
-    /// which are not cut to their picture have one digit more.
+    /// which are not cut to their picture have one digit more. With DISPSIGN"SEP" (GUID-D16C5A95, "micro-focus-sep")
+    /// the digits are the same and the sign is always in front.
     fn shown_by_micro_focus(&mut self, n: &Number, p: &Place) -> Result<String> {
+        let method = match n.signed && style(&self.ir.rules) == Style::MicroFocusSep {
+            true => "displaySignFirst",
+            false => "displayDigits",
+        };
         if let Some(field) = self.shown_field(n, p)? {
-            return Ok(field.replacen("showField", "displayDigitsField", 1));
+            return Ok(field.replacen("showField", &format!("{method}Field"), 1));
         }
         if self.field_type_of(n, p).is_none() {
             return self.no(format!("the PICTURE of {}", p.name));
@@ -1187,7 +1334,7 @@ impl Translator<'_> {
                 format!("\"{}{}{point}{}\"", if n.signed { "+" } else { "" }, nines(width.saturating_sub(scale)), nines(scale))
             }
         };
-        Ok(format!("Cobol.displayDigits({}, {picture})", self.path(p)?))
+        Ok(format!("Cobol.{method}({}, {picture})", self.path(p)?))
     }
 
     pub fn displayed(&mut self, o: &Operand) -> Result<String> {
@@ -1231,6 +1378,14 @@ impl Translator<'_> {
                     let mut picture = shown(&n, p.size);
                     if n.signed && n.repr == Repr::Zoned(SignPlace::Trailing) {
                         picture = picture.replace('S', "") + "+";
+                    }
+                    // [GC] A binary item cut to its picture shows only the digits of the picture, even when its bytes
+                    // hold more (as `display` in moves.rs of cobaltite-runtime).
+                    if n.repr == Repr::Binary && self.ir.unused_half == cobaltite_runtime::UnusedHalf::LeftOut && n.digits <= 18 && style(&self.ir.rules) == Style::Readable {
+                        let limit = power(n.digits);
+                        if limit <= i64::MAX as u128 {
+                            return Ok(format!("Cobol.showCut({}, {limit}L, \"{picture}\")", self.path(p)?));
+                        }
                     }
                     Ok(format!("Cobol.show({}, \"{picture}\")", self.path(p)?))
                 }

@@ -1,0 +1,76 @@
+# T1285 rule-against-rows: expected after the fix, argued row by row on base bed10cfb0 with main binary /home/demo/Workspaces/koopa-rs/target/debug/cobaltite (2026-12-31 14:22)
+# Rule: of_routine returns Does::default() for the buffer of CBL_READ_FILE when flags is a literal whose first byte is X"80" (first_byte), plus CAL002 by the same flags in misused.
+# Model: the byte-count argument already returns Does::default() under flags X"80" in the same binary (calls.rs:2963), the exact value the buffer will get; CNT stands for the neutral argument in check/graph/calls::passed.
+# BY CONTENT (is_changed in misused) and ProgramFlow (passed_on over settled parameters) have no model in the main binary and no build is made in the design loop; those rows are read from the code and tested in the code loop.
+
+## MLM-136 / MLB-042 graph literal and item forms (today, unchanged except buffer with X"80")
+  lit/x80: USES#2 today=[('BUF', 'write'), ('H', 'read'), ('OFF', 'write')] -> expected after: no BUF (H read, OFF write), as model gcnt
+  lit/x80sq: USES#2 today=[('BUF', 'write'), ('H', 'read'), ('OFF', 'write')] -> expected after: no BUF (H read, OFF write), as model gcnt
+  lit/x8000: USES#2 today=[('BUF', 'write'), ('H', 'read'), ('OFF', 'write')] -> expected after: no BUF (H read, OFF write), as model gcnt
+  lit/x00: USES#2 today=[('BUF', 'write'), ('CNT', 'read'), ('H', 'read'), ('OFF', 'read')] -> expected after: unchanged
+  lit/num128: USES#2 today=[('BUF', 'write'), ('CNT', 'read'), ('H', 'read'), ('OFF', 'read')] -> expected after: unchanged
+  lit/h80: USES#2 today=[('BUF', 'write'), ('CNT', 'read'), ('H', 'read'), ('OFF', 'read')] -> expected after: unchanged
+  lit/zero: USES#2 today=[('BUF', 'write'), ('CNT', 'read'), ('H', 'read'), ('OFF', 'read')] -> expected after: unchanged
+  lit/item: USES#2 today=[('BUF', 'write'), ('CNT', 'read'), ('FL', 'read'), ('H', 'read'), ('OFF', 'update')] -> expected after: unchanged
+  lit/const78: USES#2 today=[('BUF', 'write'), ('CNT', 'read'), ('H', 'read'), ('OFF', 'update')] -> expected after: unchanged
+  lit/utf8: USES#2 today=[('BUF', 'write'), ('CNT', 'read'), ('H', 'read'), ('OFF', 'update')] -> expected after: unchanged
+  extra/bcflags: today=[('BUF', 'write'), ('H', 'read'), ('OFF', 'write')] -> expected after: no BUF
+  extra/nameitem: today=[('BUF', 'write'), ('H', 'read'), ('NM', 'read'), ('OFF', 'write')] -> expected after: no BUF
+  gcnt: ('USES', 'statement:M//#1', 'data:M/CNT', 'write')
+  gcnt: ('USES', 'statement:M//#2', 'data:M/BUF', 'write')
+  gcnt: ('USES', 'statement:M//#2', 'data:M/H', 'read')
+  gcnt: ('USES', 'statement:M//#2', 'data:M/OFF', 'write')
+  gcnt: ('USES', 'statement:M//#3', 'data:M/CNT', 'read')
+  gcnt: ('DEFINES_INTO', 'statement:M//#1', 'definitions:M/CNT#9f5f8235b2f846a5', None)
+  gcnt: ('REACHES', 'definitions:M/CNT#9f5f8235b2f846a5', 'statement:M//#3', None)
+
+## MLB-081 check/lint rows, modelled by CNT (byte-count neutral; CNT->BUF in the text)
+after model cntafter: expected DAT003 at DISPLAY (check info exit 0): 0 [('DAT003', 'CNT is used, but never given a value', 11, 13)]
+  cntafter (p/src): 0 [('DAT003', 'CNT is used, but never given a value', 11, 13)]
+  cntbefore2 (DISPLAY before CALL): 0 [('DAT003', 'CNT is used, but never given a value', 10, 13)]
+  cntafter2 lint: 1 [('DAT003', 'warning', 'CNT is used, but never given a value', 12, 13)]
+  cnt_move_unused: 0 [('DAT001', 'CNT is given a value, but it is never used', 10, 15)]
+  cnt_move_display: 0 []
+  cnt_value_display: 0 []
+  cnt_noval_call_only: 0 []
+  cnt_val_call_only: 0 []
+  group/part/table buffer: no CNT model (byte-count is X(4) COMP-X); expected DAT003 at DISPLAY by same pending/calls.rs:3056 and library_direction skip by same of_routine; today group_after=[]; group_plain DAT003; code loop tests
+  uses CLI: today after.cbl shows BUF 'used: 11  set or used: 10'; unchanged: semantic.rs:214-219 reads Use Access::Any, not of_routine
+
+## MLB-082 MAIN+SUB through P, modelled by sub_cnt (P as byte-count neutral)
+  sub_cnt check: 0 [('DAT003', 'A is used, but never given a value', 8, 13)]
+  subg/cnt: USES SUB#1=[('BUF', 'write'), ('H', 'read'), ('OFF', 'write')] PASSES A<->P=[('data:MAIN/A', 'data:SUB/P', None), ('data:MAIN/A', 'data:SUB/P', None), ('data:SUB/P', 'data:MAIN/A', True), ('data:SUB/P', 'data:MAIN/A', True)]
+  subg/x80: USES SUB#1=[('H', 'read'), ('OFF', 'write'), ('P', 'write')] PASSES A<->P=[('data:MAIN/A', 'data:SUB/P', None), ('data:MAIN/A', 'data:SUB/P', None), ('data:SUB/P', 'data:MAIN/A', True), ('data:SUB/P', 'data:MAIN/A', True)]
+  subg/x00: USES SUB#1=[('CNT', 'read'), ('H', 'read'), ('OFF', 'read'), ('P', 'write')] PASSES A<->P=[('data:MAIN/A', 'data:SUB/P', None), ('data:MAIN/A', 'data:SUB/P', None), ('data:SUB/P', 'data:MAIN/A', True), ('data:SUB/P', 'data:MAIN/A', True)]
+  sub_x80 today: check [] and graph USES SUB/P write; expected after = sub_cnt model (check DAT003 at A; no USES SUB/P; PASSES both)
+
+## MLB-083 BY CONTENT CAL002: not runnable against a built rule (main binary has no is_changed on flags; no build in design loop). Today:
+  bc_buf_x80 today: 0 [('CAL002', 'CALL "CBL_READ_FILE" changes only a copy of buf, which is passed for buffer: what it gives is lost')]
+  bc_buf_x00 today: 0 [('CAL002', 'CALL "CBL_READ_FILE" changes only a copy of buf, which is passed for buffer: what it gives is lost')]
+  bc_buf_item today: 0 [('CAL002', 'CALL "CBL_READ_FILE" changes only a copy of buf, which is passed for buffer: what it gives is lost')]
+  bc_buf_128 today: 0 [('CAL002', 'CALL "CBL_READ_FILE" changes only a copy of buf, which is passed for buffer: what it gives is lost')]
+  bc_off_x80 today: 0 []
+  bc_off_x00 today: 0 []
+  bc_off_item today: 0 []
+  bc_off_n128 today: 0 []
+  expected after (read from is_changed): buffer X80/X'80'/X8000 -> none; buffer X00/128/H80/0/item/level-78 -> CAL002 buffer; file-offset X80/X'80'/X8000 -> CAL002 file-offset; file-offset X00/128/H80/0/item/level-78 -> none; file-handle -> none
+
+## MLB-042 ProgramFlow / calls::passed: no CLI for backend semantics; read from code (calls.rs passed/settle, dataflow.rs passed_on)
+  direct CALL CBL_READ_FILE X"80" BUF: calls::passed buffer Done (false,false) [model: CNT Done (false,false) under X"80" from calls.rs:2963]; ProgramFlow transfer Program CBL_READ_FILE reads=true,writes=true (H read, OFF write) before and after
+  MAIN CALL SUB USING A / SUB CALL CBL_READ_FILE ... P: settled P reads=false,writes=false [model: P=byte-count neutral in sub_cnt], calls::passed A Done (false,false); ProgramFlow transfer Program SUB reads=false,writes=false (Way::None); X"00" control today: transfer reads=true,writes=false; code loop tests dataflow.rs::programs and way_of_an_argument...
+  sql CLI: apps/cobaltite-cli/src/sql.rs:213-214 passes Passed::default(); does not call of_routine; unaffected
+
+## Controls and look-alikes (tried today, expected unchanged)
+  when/gc: check 0 [('CAL003', 'CALL "CBL_READ_FILE": a routine of the GnuCOBOL library (cobc --list-system, GnuCOBOL 3.2), which Cobaltite does not have. The run ends there if it is reached, also with ON EXCEPTION')]
+  when/ibm: check 1 [('check.layout.length', 'the length of H is not known: USAGE COMP needs a numeric picture, not X(4)'), ('check.layout.length', 'the length of OFF is not known: IBM has no COMP-X'), ('check.layout.length', 'the length of CNT is not known: IBM has no COMP-X')]
+  when/own: check 0 [('CAL002', 'CBL_READ_FILE has only 1 parameter, but gets 5 arguments')]
+  when/refused: check 1 [('check.calls.missing', 'CALL "CBL_READ_FILE" with 4 of the 5 parameters of its page: file-handle, file-offset, byte-count, flags, buffer (HRCLRHCALL3K); it is refused')]
+  ebcdic: check exit 1 check.calls.routine HRCLRHCALL04 (today); unchanged
+  X00/128/H80/0/item/level-78/UTF-8 "é": check exit 0 [] and graph as today (see today.log); unchanged after fix
+  run/compiled/Java: no runtime code changed; T1269 library_cases/library_cases_in_java carry MLB-020; no program stops
+
+## Rows which could not be run against the rule itself, and why
+  MLB-083 all (BY CONTENT CAL002): the new is_changed condition is not in main binary; design loop builds no product binary; expected from calls.rs:583-596 and :477-478; code loop test wrong_calls_of_library_routines_which_are_executed
+  MLB-042/MLB-082 ProgramFlow and calls::passed values: no CLI exposes passed/Done or backend ProgramFlow; read from calls.rs:2737-2763,2975-3010 and dataflow.rs:237-263; model by byte-count for the neutral argument; code loop tests dataflow.rs and calls.rs
+  MLB-081 group/part/table element post-fix check DAT003 and graph skip: no byte-count model for a group/part/table; read from library_direction (called per Use) and findings; code loop test graph_and_check_of_the_byte_stream_routines
+  Guide example SIZE.cbl post-fix output: rule not built; format read from cntafter (path:line:col: remark: text [DAT003]); code loop runs it with the new binary

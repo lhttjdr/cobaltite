@@ -47,6 +47,186 @@ text = "AGAIN"
 @@ end
 DISPLAY 'IO=' IOPCB(11:2) ' ALT=' ALTPCB(11:2) ' MOD=' MODPCB(11:2) ' DB=' DBPCB(11:2) '|'.
 GOBACK.
+@@ hold-items
+IDENTIFICATION DIVISION. PROGRAM-ID. M. DATA DIVISION. WORKING-STORAGE SECTION.
+01 FN PIC X(4). 01 A PIC X(24). 01 B PIC X(24). 01 W2 PIC X(2). 01 W5 PIC X(5). 01 W6 PIC X(6).
+LINKAGE SECTION.
+01 PCB1. 05 FILLER PIC X(8). 05 LEV PIC XX. 05 ST PIC XX. 05 FILLER PIC X(8). 05 SEG PIC X(8). 05 KFBL PIC 9(9) COMP. 05 FILLER PIC X(4). 05 KFB PIC X(7).
+01 PCB2. 05 FILLER PIC X(10). 05 ST2 PIC XX. 05 FILLER PIC X(24).
+PROCEDURE DIVISION USING PCB1 PCB2.
+@@ place-items
+IDENTIFICATION DIVISION. PROGRAM-ID. M. DATA DIVISION. WORKING-STORAGE SECTION.
+01 FN PIC X(4). 01 A PIC X(24). 01 B PIC X(24). 01 W2 PIC X(2). 01 W5 PIC X(5). 01 W6 PIC X(6).
+LINKAGE SECTION.
+01 PCB1. 05 FILLER PIC X(8). 05 LEV PIC XX. 05 ST PIC XX. 05 FILLER PIC X(8). 05 SEG PIC X(8). 05 KFBL PIC 9(9) COMP. 05 FILLER PIC X(4).
+01 PCB2. 05 FILLER PIC X(10). 05 ST2 PIC XX. 05 FILLER PIC X(24).
+PROCEDURE DIVISION USING PCB1 PCB2.
+@@ hold-end
+GOBACK.
+SHOW. IF FN(1:1) = 'G' AND (ST = SPACES OR ST = 'GA' OR ST = 'GK') DISPLAY FN ' [' ST '] ' A(1:12) '|' ELSE DISPLAY FN ' [' ST ']' END-IF.
+SHOW-2. IF FN(1:1) = 'G' AND (ST2 = SPACES OR ST2 = 'GA' OR ST2 = 'GK') DISPLAY 'PCB2 ' FN ' [' ST2 '] ' B(1:12) '|' ELSE DISPLAY 'PCB2 ' FN ' [' ST2 ']' END-IF.
+@@ hold-position
+POSITION-1. DISPLAY 'LEVEL ' LEV ' ' SEG ' ' KFB(1:KFBL) '|'.
+@@ place-list
+LIST-ALL. MOVE 'GU' TO FN CALL 'CBLTDLI' USING FN PCB2 B 'CUST    (CUSTNO  = 001)'. MOVE 'GNP' TO FN DISPLAY 'ALL' WITH NO ADVANCING.
+PERFORM UNTIL ST2 NOT = SPACES AND ST2 NOT = 'GA' AND ST2 NOT = 'GK' CALL 'CBLTDLI' USING FN PCB2 B
+IF ST2 = SPACES OR ST2 = 'GA' OR ST2 = 'GK' DISPLAY ' ' B(1:5) WITH NO ADVANCING END-IF END-PERFORM DISPLAY '.'.
+@@ all-roots
+LIST-ROOTS. MOVE 'GU' TO FN DISPLAY 'ROOTS' WITH NO ADVANCING CALL 'CBLTDLI' USING FN PCB2 B 'CUST     '. MOVE 'GN' TO FN
+PERFORM UNTIL ST2 NOT = SPACES DISPLAY ' ' B(1:6) WITH NO ADVANCING CALL 'CBLTDLI' USING FN PCB2 B 'CUST     ' END-PERFORM DISPLAY '.'.
+@@ equal-roots
+LIST-ROOTS. MOVE 'GU' TO FN DISPLAY 'ROOTS' WITH NO ADVANCING CALL 'CBLTDLI' USING FN PCB2 B 'CUST    (CUSTNO  = 001)'. MOVE 'GN' TO FN
+PERFORM UNTIL ST2 NOT = SPACES DISPLAY ' ' B(1:6) WITH NO ADVANCING CALL 'CBLTDLI' USING FN PCB2 B 'CUST    (CUSTNO  = 001)' END-PERFORM DISPLAY '.'.
+@@ shop
+[ims]
+[[ims.pcbs]]
+type = "db"
+name = "ONE"
+database = "SHOPDB"
+procopt = "AP"
+[[ims.pcbs]]
+type = "db"
+name = "TWO"
+database = "SHOPDB"
+procopt = "AP"
+[[ims.databases]]
+name = "SHOPDB"
+organization = "HIDAM"
+segments = [
+  { name = "CUST", length = 6, key = { name = "CUSTNO", start = 1, length = 3 } },
+  { name = "ORDER", parent = "CUST", length = 6, key = { name = "ORDNO", start = 1, length = 4 } },
+  { name = "ITEM", parent = "ORDER", length = 2 },
+  { name = "NOTE", parent = "CUST", length = 5 },
+]
+records = [
+  ["CUST", "001AAA"], ["ORDER", "0001AA"], ["ITEM", "i1"], ["ITEM", "i2"], ["ORDER", "0002BB"], ["NOTE", "NOTE1"],
+  ["CUST", "002BBB"], ["NOTE", "NOTE2"], ["CUST", "003CCC"], ["ORDER", "0003CC"],
+]
+@@ shop-without-paths
+[ims]
+[[ims.pcbs]]
+type = "db"
+name = "ONE"
+database = "SHOPDB"
+procopt = "A"
+[[ims.pcbs]]
+type = "db"
+name = "TWO"
+database = "SHOPDB"
+procopt = "A"
+[[ims.databases]]
+name = "SHOPDB"
+organization = "HIDAM"
+segments = [
+  { name = "CUST", length = 6, key = { name = "CUSTNO", start = 1, length = 3 } },
+  { name = "ORDER", parent = "CUST", length = 6, key = { name = "ORDNO", start = 1, length = 4 } },
+  { name = "ITEM", parent = "ORDER", length = 2 },
+  { name = "NOTE", parent = "CUST", length = 5 },
+]
+records = [
+  ["CUST", "001AAA"], ["ORDER", "0001AA"], ["ITEM", "i1"], ["ITEM", "i2"], ["ORDER", "0002BB"], ["NOTE", "NOTE1"],
+  ["CUST", "002BBB"], ["NOTE", "NOTE2"], ["CUST", "003CCC"], ["ORDER", "0003CC"],
+]
+@@ shop-read-only
+[ims]
+[[ims.pcbs]]
+type = "db"
+name = "ONE"
+database = "SHOPDB"
+procopt = "G"
+[[ims.pcbs]]
+type = "db"
+name = "TWO"
+database = "SHOPDB"
+procopt = "G"
+[[ims.databases]]
+name = "SHOPDB"
+organization = "HIDAM"
+segments = [
+  { name = "CUST", length = 6, key = { name = "CUSTNO", start = 1, length = 3 } },
+  { name = "ORDER", parent = "CUST", length = 6, key = { name = "ORDNO", start = 1, length = 4 } },
+  { name = "ITEM", parent = "ORDER", length = 2 },
+  { name = "NOTE", parent = "CUST", length = 5 },
+]
+records = [
+  ["CUST", "001AAA"], ["ORDER", "0001AA"], ["ITEM", "i1"], ["ITEM", "i2"], ["ORDER", "0002BB"], ["NOTE", "NOTE1"],
+  ["CUST", "002BBB"], ["NOTE", "NOTE2"], ["CUST", "003CCC"], ["ORDER", "0003CC"],
+]
+@@ shop-variable
+[ims]
+[[ims.pcbs]]
+type = "db"
+name = "ONE"
+database = "SHOPDB"
+procopt = "AP"
+[[ims.pcbs]]
+type = "db"
+name = "TWO"
+database = "SHOPDB"
+procopt = "AP"
+[[ims.databases]]
+name = "SHOPDB"
+organization = "HIDAM"
+segments = [
+  { name = "CUST", length = 6, key = { name = "CUSTNO", start = 1, length = 3 } },
+  { name = "ORDER", parent = "CUST", length = 6, key = { name = "ORDNO", start = 1, length = 4 } },
+  { name = "ITEM", parent = "ORDER", length = 2 },
+  { name = "NOTE", parent = "CUST", length = [4, 12] },
+]
+records = [
+  ["CUST", "001AAA"], ["ORDER", "0001AA"], ["ITEM", "i1"], ["ITEM", "i2"], ["ORDER", "0002BB"], ["NOTE", { hex = "0008" }, "NOTE-1"], ["NOTE", { hex = "0008" }, "NOTE-9"],
+  ["CUST", "002BBB"], ["NOTE", { hex = "0008" }, "NOTE-2"], ["CUST", "003CCC"], ["ORDER", "0003CC"],
+]
+@@ place
+[ims]
+[[ims.pcbs]]
+type = "db"
+name = "ONE"
+database = "TAGDB"
+procopt = "AP"
+[[ims.pcbs]]
+type = "db"
+name = "TWO"
+database = "TAGDB"
+procopt = "AP"
+[[ims.databases]]
+name = "TAGDB"
+organization = "HIDAM"
+records = [
+  ["CUST", "001AAA"], ["TAG", "10aaa"], ["TAG", "20bbb"], ["TAG", "20ccc"], ["TAG", "20ddd"], ["TAG", "30eee"],
+  ["NOTE", "note1"], ["NOTE", "note2"], ["NOTE", "note3"], ["CUST", "002BBB"],
+]
+@@ place-unique
+[ims]
+[[ims.pcbs]]
+type = "db"
+name = "ONE"
+database = "TAGDB"
+procopt = "AP"
+[[ims.pcbs]]
+type = "db"
+name = "TWO"
+database = "TAGDB"
+procopt = "AP"
+[[ims.databases]]
+name = "TAGDB"
+organization = "HIDAM"
+records = [["CUST", "001AAA"], ["TAG", "10aaa"], ["TAG", "30eee"], ["CUST", "002BBB"]]
+@@ roots
+[ims]
+[[ims.pcbs]]
+type = "db"
+name = "ONE"
+database = "ROOTDB"
+procopt = "AP"
+[[ims.pcbs]]
+type = "db"
+name = "TWO"
+database = "ROOTDB"
+procopt = "AP"
+[[ims.databases]]
+name = "ROOTDB"
+records = [["CUST", "001AAA"], ["CUST", "001BBB"], ["CUST", "002CCC"]]
 === dli-001-read the count in 4 known bytes (IMS 10 Application Programming Guide, SC18-9698-01, p. 47)
 --- status 0 dialect IBM compiled yes java refused
 IDENTIFICATION DIVISION. PROGRAM-ID. M. ENVIRONMENT DIVISION. INPUT-OUTPUT SECTION. FILE-CONTROL. SELECT F1 ASSIGN TO F1.
@@ -2491,7 +2671,7 @@ MOVE 'ISRT' TO FN CALL 'CBLTDLI' USING FN DBPCB A.
 --- input
 @ims
 --- out
-IO=   ALT=   MOD=   DB=AJ|
+IO=   ALT=   MOD=   DB=AH|
 --- java
 not supported in Java: CALL of CBLTDLI, which is not among the given programs
 === dli-045-memory ISRT without an SSA does not ask for the area (IMS 13 Application Programming APIs, SC19-3647-01, p. 28)
@@ -2509,7 +2689,7 @@ MOVE 'ISRT' TO FN CALL 'CBLTDLI' USING FN DBPCB A.
 --- input
 @ims
 --- out
-IO=   ALT=   MOD=   DB=AJ|
+IO=   ALT=   MOD=   DB=AH|
 --- java
 not supported in Java: passing on
 === dli-046-read ISRT with a qualified last SSA, 5 bytes known (IMS 13 Application Programming APIs, SC19-3647-01, p. 28; ours: this status is found with the area)
@@ -8299,6 +8479,2697 @@ IO=   ALT=   MOD=   DB=AK|
 (reached 1 times)
 --- java
 not supported in Java: passing on
+=== dli-120 several calls after one Get Hold (IMS/ESA 6 Messages and Codes GC26-8739-05, p. 1028; IMS 13 Application Programming APIs SC19-3647-01, p. 15)
+--- status 0 dialect IBM compiled yes java refused
+@hold-items
+MOVE 'GHU' TO FN MOVE SPACES TO A CALL 'CBLTDLI' USING FN PCB1 A 'CUST    (CUSTNO  = 001)'. PERFORM SHOW.
+MOVE 'REPL' TO FN MOVE '001XXX' TO A CALL 'CBLTDLI' USING FN PCB1 A. PERFORM SHOW.
+MOVE 'REPL' TO FN MOVE '001YYY' TO A CALL 'CBLTDLI' USING FN PCB1 A. PERFORM SHOW.
+MOVE 'GU' TO FN MOVE SPACES TO B CALL 'CBLTDLI' USING FN PCB2 B 'CUST    (CUSTNO  = 001)'. PERFORM SHOW-2.
+MOVE 'DLET' TO FN CALL 'CBLTDLI' USING FN PCB1 A. PERFORM SHOW.
+MOVE 'GU' TO FN MOVE SPACES TO B CALL 'CBLTDLI' USING FN PCB2 B 'CUST    (CUSTNO  = 001)'. PERFORM SHOW-2.
+@hold-end
+--- input
+format = 1
+@shop
+--- out
+GHU  [  ] 001AAA      |
+REPL [  ]
+REPL [  ]
+PCB2 GU   [  ] 001YYY      |
+DLET [  ]
+PCB2 GU   [GE]
+--- java
+not supported in Java: CALL of CBLTDLI, which is not among the given programs
+=== dli-121 one DLET only (IMS/ESA 6 Messages and Codes GC26-8739-05, p. 1028)
+--- status 0 dialect IBM compiled yes java refused
+@hold-items
+MOVE 'GHU' TO FN MOVE SPACES TO A CALL 'CBLTDLI' USING FN PCB1 A 'CUST    (CUSTNO  = 001)'. PERFORM SHOW.
+MOVE 'REPL' TO FN MOVE '001XXX' TO A CALL 'CBLTDLI' USING FN PCB1 A. PERFORM SHOW.
+MOVE 'DLET' TO FN CALL 'CBLTDLI' USING FN PCB1 A. PERFORM SHOW.
+MOVE 'DLET' TO FN CALL 'CBLTDLI' USING FN PCB1 A. PERFORM SHOW.
+MOVE 'GHU' TO FN MOVE SPACES TO A CALL 'CBLTDLI' USING FN PCB1 A 'CUST    (CUSTNO  = 002)'. PERFORM SHOW.
+MOVE 'DLET' TO FN CALL 'CBLTDLI' USING FN PCB1 A. PERFORM SHOW.
+MOVE 'DLET' TO FN CALL 'CBLTDLI' USING FN PCB1 A. PERFORM SHOW.
+@hold-end
+--- input
+format = 1
+@shop
+--- out
+GHU  [  ] 001AAA      |
+REPL [  ]
+DLET [  ]
+DLET [DJ]
+GHU  [  ] 002BBB      |
+DLET [  ]
+DLET [DJ]
+--- java
+not supported in Java: CALL of CBLTDLI, which is not among the given programs
+=== dli-122 a key which was changed (IMS 13 Application Programming APIs SC19-3647-01, pp. 8-9; IMS 10 Application Programming Guide SC18-9698-01, p. 89)
+--- status 0 dialect IBM compiled yes java refused
+@hold-items
+MOVE 'GHU' TO FN MOVE SPACES TO A CALL 'CBLTDLI' USING FN PCB1 A 'CUST    (CUSTNO  = 001)'. PERFORM SHOW.
+MOVE 'REPL' TO FN MOVE '009XXX' TO A CALL 'CBLTDLI' USING FN PCB1 A. PERFORM SHOW.
+MOVE 'REPL' TO FN MOVE '001ZZZ' TO A CALL 'CBLTDLI' USING FN PCB1 A. PERFORM SHOW.
+MOVE 'GU' TO FN MOVE SPACES TO B CALL 'CBLTDLI' USING FN PCB2 B 'CUST    (CUSTNO  = 001)'. PERFORM SHOW-2.
+@hold-end
+--- input
+format = 1
+@shop
+--- out
+GHU  [  ] 001AAA      |
+REPL [DA]
+REPL [  ]
+PCB2 GU   [  ] 001ZZZ      |
+--- java
+not supported in Java: CALL of CBLTDLI, which is not among the given programs
+=== dli-123 a length which was wrong (IMS 13 Application Programming APIs SC19-3647-01, pp. 8-9; IMS 10 Application Programming Guide SC18-9698-01, p. 89)
+--- status 0 dialect IBM compiled yes java refused
+@hold-items
+MOVE 'GHU' TO FN CALL 'CBLTDLI' USING FN PCB1 A 'CUST    (CUSTNO  = 001)' 'NOTE    '. DISPLAY FN ' [' ST '] ' A(3:6).
+MOVE X'0002' TO A(1:2). MOVE 'REPL' TO FN CALL 'CBLTDLI' USING FN PCB1 A. PERFORM SHOW.
+MOVE X'0006' TO A(1:2) MOVE 'NEW1' TO A(3:4). MOVE 'REPL' TO FN CALL 'CBLTDLI' USING FN PCB1 A. PERFORM SHOW.
+MOVE 'GU' TO FN MOVE SPACES TO B CALL 'CBLTDLI' USING FN PCB2 B 'CUST    (CUSTNO  = 001)' 'NOTE    '. DISPLAY FN ' [' ST2 '] ' B(3:6) '|'.
+@hold-end
+--- input
+format = 1
+@shop-variable
+--- out
+GHU  [  ] NOTE-1
+REPL [V1]
+REPL [  ]
+GU   [  ] NEW1  |
+--- java
+not supported in Java: CALL of CBLTDLI, which is not among the given programs
+=== dli-124 a search argument which was wrong (IMS 13 Application Programming APIs SC19-3647-01, pp. 8-9, 33)
+--- status 0 dialect IBM compiled yes java refused
+@hold-items
+MOVE 'GHU' TO FN MOVE SPACES TO A CALL 'CBLTDLI' USING FN PCB1 A 'CUST    (CUSTNO  = 001)'. PERFORM SHOW.
+MOVE 'REPL' TO FN MOVE '001XXX' TO A CALL 'CBLTDLI' USING FN PCB1 A 'CUST    (CUSTNO  = 001)'. PERFORM SHOW.
+MOVE 'REPL' TO FN CALL 'CBLTDLI' USING FN PCB1 A. PERFORM SHOW.
+MOVE 'GHU' TO FN MOVE SPACES TO A CALL 'CBLTDLI' USING FN PCB1 A 'CUST    (CUSTNO  = 001)'. PERFORM SHOW.
+MOVE 'REPL' TO FN MOVE '001YYY' TO A CALL 'CBLTDLI' USING FN PCB1 A 'NONE    '. PERFORM SHOW.
+MOVE 'REPL' TO FN CALL 'CBLTDLI' USING FN PCB1 A. PERFORM SHOW.
+MOVE 'GU' TO FN MOVE SPACES TO B CALL 'CBLTDLI' USING FN PCB2 B 'CUST    (CUSTNO  = 001)'. PERFORM SHOW-2.
+@hold-end
+--- input
+format = 1
+@shop
+--- out
+GHU  [  ] 001AAA      |
+REPL [AJ]
+REPL [  ]
+GHU  [  ] 001XXX      |
+REPL [AC]
+REPL [  ]
+PCB2 GU   [  ] 001YYY      |
+--- java
+not supported in Java: CALL of CBLTDLI, which is not among the given programs
+=== dli-125 a path (IMS 13 Application Programming APIs SC19-3647-01, pp. 15, 220)
+--- status 0 dialect IBM compiled yes java refused
+@hold-items
+MOVE 'GHU' TO FN MOVE SPACES TO A CALL 'CBLTDLI' USING FN PCB1 A 'CUST    *D(CUSTNO  = 001)' 'ORDER   (ORDNO   = 0001)'. PERFORM SHOW.
+MOVE 'REPL' TO FN MOVE '001XXX0001YY' TO A CALL 'CBLTDLI' USING FN PCB1 A 'CUST    *N'. PERFORM SHOW.
+MOVE 'GU' TO FN MOVE SPACES TO B CALL 'CBLTDLI' USING FN PCB2 B 'CUST    *D(CUSTNO  = 001)' 'ORDER   (ORDNO   = 0001)'. PERFORM SHOW-2.
+MOVE 'REPL' TO FN MOVE '001XXX0001ZZ' TO A CALL 'CBLTDLI' USING FN PCB1 A. PERFORM SHOW.
+MOVE 'GU' TO FN MOVE SPACES TO B CALL 'CBLTDLI' USING FN PCB2 B 'CUST    *D(CUSTNO  = 001)' 'ORDER   (ORDNO   = 0001)'. PERFORM SHOW-2.
+@hold-end
+--- input
+format = 1
+@shop
+--- out
+GHU  [  ] 001AAA0001AA|
+REPL [  ]
+PCB2 GU   [  ] 001AAA0001YY|
+REPL [  ]
+PCB2 GU   [  ] 001XXX0001ZZ|
+--- java
+not supported in Java: CALL of CBLTDLI, which is not among the given programs
+=== dli-126 other calls which end well (IMS 13 Application Programming APIs SC19-3647-01, pp. 8-9, 15)
+--- status 0 dialect IBM compiled yes java refused
+@hold-items
+MOVE 'GHU' TO FN MOVE SPACES TO A CALL 'CBLTDLI' USING FN PCB1 A 'CUST    (CUSTNO  = 001)'. PERFORM SHOW.
+MOVE 'GN' TO FN MOVE SPACES TO A CALL 'CBLTDLI' USING FN PCB1 A. PERFORM SHOW.
+MOVE 'REPL' TO FN MOVE '001XXX' TO A CALL 'CBLTDLI' USING FN PCB1 A. PERFORM SHOW.
+MOVE 'GHU' TO FN MOVE SPACES TO A CALL 'CBLTDLI' USING FN PCB1 A 'CUST    (CUSTNO  = 001)'. PERFORM SHOW.
+MOVE 'ISRT' TO FN MOVE 'NOTEX' TO A CALL 'CBLTDLI' USING FN PCB1 A 'CUST    (CUSTNO  = 001)' 'NOTE    '. PERFORM SHOW.
+MOVE 'REPL' TO FN MOVE '001XXX' TO A CALL 'CBLTDLI' USING FN PCB1 A. PERFORM SHOW.
+MOVE 'GHU' TO FN MOVE SPACES TO A CALL 'CBLTDLI' USING FN PCB1 A 'CUST    (CUSTNO  = 001)'. PERFORM SHOW.
+MOVE 'GNP' TO FN MOVE SPACES TO A CALL 'CBLTDLI' USING FN PCB1 A. PERFORM SHOW.
+MOVE 'REPL' TO FN MOVE '001XXX' TO A CALL 'CBLTDLI' USING FN PCB1 A. PERFORM SHOW.
+@hold-end
+--- input
+format = 1
+@shop
+--- out
+GHU  [  ] 001AAA      |
+GN   [  ] 0001AA      |
+REPL [DJ]
+GHU  [  ] 001AAA      |
+ISRT [  ]
+REPL [DJ]
+GHU  [  ] 001AAA      |
+GNP  [  ] 0001AA      |
+REPL [DJ]
+--- java
+not supported in Java: CALL of CBLTDLI, which is not among the given programs
+=== dli-127 calls which are rejected: AC, AH (IMS 13 Application Programming APIs SC19-3647-01, pp. 8-9, 15)
+--- status 0 dialect IBM compiled yes java refused
+@hold-items
+MOVE 'GHU' TO FN MOVE SPACES TO A CALL 'CBLTDLI' USING FN PCB1 A 'CUST    (CUSTNO  = 001)'. PERFORM SHOW.
+MOVE 'GN' TO FN MOVE SPACES TO A CALL 'CBLTDLI' USING FN PCB1 A 'NONE    '. PERFORM SHOW.
+MOVE 'REPL' TO FN MOVE '001XXX' TO A CALL 'CBLTDLI' USING FN PCB1 A. PERFORM SHOW.
+MOVE 'GHU' TO FN MOVE SPACES TO A CALL 'CBLTDLI' USING FN PCB1 A 'CUST    (CUSTNO  = 001)'. PERFORM SHOW.
+MOVE 'ISRT' TO FN MOVE '001XXX' TO A CALL 'CBLTDLI' USING FN PCB1 A. PERFORM SHOW.
+MOVE 'REPL' TO FN MOVE '001XXX' TO A CALL 'CBLTDLI' USING FN PCB1 A. PERFORM SHOW.
+@hold-end
+--- input
+format = 1
+@shop
+--- out
+GHU  [  ] 001AAA      |
+GN   [AC]
+REPL [DJ]
+GHU  [  ] 001AAA      |
+ISRT [AH]
+REPL [DJ]
+--- java
+not supported in Java: CALL of CBLTDLI, which is not among the given programs
+=== dli-127-am a call which is rejected: AM (IMS 13 Application Programming APIs SC19-3647-01, pp. 8-9, 15)
+--- status 0 dialect IBM compiled yes java refused
+@hold-items
+MOVE 'GHU' TO FN MOVE SPACES TO A CALL 'CBLTDLI' USING FN PCB1 A 'CUST    (CUSTNO  = 001)'. PERFORM SHOW.
+MOVE 'GN' TO FN MOVE SPACES TO A CALL 'CBLTDLI' USING FN PCB1 A 'CUST    *D' 'ORDER   '. PERFORM SHOW.
+MOVE 'REPL' TO FN MOVE '001XXX' TO A CALL 'CBLTDLI' USING FN PCB1 A. PERFORM SHOW.
+@hold-end
+--- input
+format = 1
+@shop-without-paths
+--- out
+GHU  [  ] 001AAA      |
+GN   [AM]
+REPL [DJ]
+--- java
+not supported in Java: CALL of CBLTDLI, which is not among the given programs
+=== dli-128 another PCB between (IMS 13 Application Programming APIs SC19-3647-01, p. 15)
+--- status 0 dialect IBM compiled yes java refused
+@hold-items
+MOVE 'GHU' TO FN MOVE SPACES TO A CALL 'CBLTDLI' USING FN PCB1 A 'CUST    (CUSTNO  = 001)'. PERFORM SHOW.
+MOVE 'GN' TO FN MOVE SPACES TO B CALL 'CBLTDLI' USING FN PCB2 B. PERFORM SHOW-2.
+MOVE 'REPL' TO FN MOVE '001XXX' TO A CALL 'CBLTDLI' USING FN PCB1 A. PERFORM SHOW.
+MOVE 'REPL' TO FN MOVE '001YYY' TO A CALL 'CBLTDLI' USING FN PCB1 A. PERFORM SHOW.
+@hold-end
+--- input
+format = 1
+@shop
+--- out
+GHU  [  ] 001AAA      |
+PCB2 GN   [  ] 001AAA      |
+REPL [  ]
+REPL [  ]
+--- java
+not supported in Java: CALL of CBLTDLI, which is not among the given programs
+=== dli-129 deleted by another PCB (IMS/ESA 6 Messages and Codes GC26-8739-05, p. 1028)
+--- status 0 dialect IBM compiled yes java refused
+@hold-items
+MOVE 'GHU' TO FN MOVE SPACES TO A CALL 'CBLTDLI' USING FN PCB1 A 'CUST    (CUSTNO  = 001)'. PERFORM SHOW.
+MOVE 'GHU' TO FN MOVE SPACES TO B CALL 'CBLTDLI' USING FN PCB2 B 'CUST    (CUSTNO  = 001)'. PERFORM SHOW-2.
+MOVE 'DLET' TO FN CALL 'CBLTDLI' USING FN PCB2 B. PERFORM SHOW-2.
+MOVE 'REPL' TO FN MOVE '001XXX' TO A CALL 'CBLTDLI' USING FN PCB1 A. PERFORM SHOW.
+@hold-end
+--- input
+format = 1
+@shop
+--- out
+GHU  [  ] 001AAA      |
+PCB2 GHU  [  ] 001AAA      |
+PCB2 DLET [  ]
+REPL [DJ]
+--- java
+not supported in Java: CALL of CBLTDLI, which is not among the given programs
+=== dli-130 no Get Hold, and one which finds nothing (IMS 13 Application Programming APIs SC19-3647-01, pp. 8-9, 33)
+--- status 0 dialect IBM compiled yes java refused
+@hold-items
+MOVE 'GU' TO FN MOVE SPACES TO A CALL 'CBLTDLI' USING FN PCB1 A 'CUST    (CUSTNO  = 001)'. PERFORM SHOW.
+MOVE 'REPL' TO FN MOVE '001XXX' TO A CALL 'CBLTDLI' USING FN PCB1 A. PERFORM SHOW.
+MOVE 'GHU' TO FN MOVE SPACES TO A CALL 'CBLTDLI' USING FN PCB1 A 'CUST    (CUSTNO  = 009)'. PERFORM SHOW.
+MOVE 'REPL' TO FN MOVE '001XXX' TO A CALL 'CBLTDLI' USING FN PCB1 A. PERFORM SHOW.
+@hold-end
+--- input
+format = 1
+@shop
+--- out
+GU   [  ] 001AAA      |
+REPL [DJ]
+GHU  [GE]
+REPL [DJ]
+--- java
+not supported in Java: CALL of CBLTDLI, which is not among the given programs
+=== dli-131 after DLET (IMS/ESA 6 Messages and Codes GC26-8739-05, p. 1028)
+--- status 0 dialect IBM compiled yes java refused
+@hold-items
+MOVE 'GHU' TO FN MOVE SPACES TO A CALL 'CBLTDLI' USING FN PCB1 A 'CUST    (CUSTNO  = 001)'. PERFORM SHOW.
+MOVE 'DLET' TO FN CALL 'CBLTDLI' USING FN PCB1 A. PERFORM SHOW.
+MOVE 'REPL' TO FN MOVE '001XXX' TO A CALL 'CBLTDLI' USING FN PCB1 A. PERFORM SHOW.
+@hold-end
+--- input
+format = 1
+@shop
+--- out
+GHU  [  ] 001AAA      |
+DLET [  ]
+REPL [DJ]
+--- java
+not supported in Java: CALL of CBLTDLI, which is not among the given programs
+=== dli-132-repl REPL twice (EXEC DLI Commands SC18-7811-02, pp. 36, 61, 62)
+--- status stops dialect IBM compiled yes java refused
+@hold-items
+MOVE SPACES TO A. EXEC DLI GU USING PCB(1) SEGMENT(CUST) WHERE(CUSTNO = '001') INTO(A) END-EXEC. DISPLAY DIBSTAT '|' A(1:6) '|'.
+MOVE '001XXX' TO W6. EXEC DLI REPL USING PCB(1) SEGMENT(CUST) FROM(W6) END-EXEC. DISPLAY 'ONE'. EXEC DLI REPL USING PCB(1) SEGMENT(CUST) FROM(W6) END-EXEC. DISPLAY 'TWO'.
+@hold-end
+--- input
+format = 1
+@shop
+--- out
+  |001AAA|
+ONE
+--- told
+the program ends with the abend U1041: the status DJ after EXEC DLI REPL USING PCB(1) SEGMENT(CUST) FROM(W6)
+--- java
+not supported in Java: EXEC DLI
+=== dli-132-dlet DLET after REPL (EXEC DLI Commands SC18-7811-02, pp. 36, 61, 62)
+--- status stops dialect IBM compiled yes java refused
+@hold-items
+MOVE SPACES TO A. EXEC DLI GU USING PCB(1) SEGMENT(CUST) WHERE(CUSTNO = '001') INTO(A) END-EXEC. DISPLAY DIBSTAT '|' A(1:6) '|'.
+MOVE '001XXX' TO W6. EXEC DLI REPL USING PCB(1) SEGMENT(CUST) FROM(W6) END-EXEC. DISPLAY 'ONE'. EXEC DLI DLET USING PCB(1) SEGMENT(CUST) FROM(W6) END-EXEC. DISPLAY 'TWO'.
+@hold-end
+--- input
+format = 1
+@shop
+--- out
+  |001AAA|
+ONE
+--- told
+the program ends with the abend U1041: the status DJ after EXEC DLI DLET USING PCB(1) SEGMENT(CUST) FROM(W6)
+--- java
+not supported in Java: EXEC DLI
+=== dli-132-isrt REPL after ISRT (EXEC DLI Commands SC18-7811-02, pp. 36, 61, 62)
+--- status stops dialect IBM compiled yes java refused
+@hold-items
+MOVE SPACES TO A. EXEC DLI GU USING PCB(1) SEGMENT(CUST) WHERE(CUSTNO = '001') INTO(A) END-EXEC. DISPLAY DIBSTAT '|' A(1:6) '|'.
+MOVE '004NEW' TO W6. EXEC DLI ISRT USING PCB(1) SEGMENT(CUST) FROM(W6) END-EXEC. DISPLAY 'ONE'. MOVE '001XXX' TO W6. EXEC DLI REPL USING PCB(1) SEGMENT(CUST) FROM(W6) END-EXEC. DISPLAY 'TWO'.
+@hold-end
+--- input
+format = 1
+@shop
+--- out
+  |001AAA|
+ONE
+--- told
+the program ends with the abend U1041: the status DJ after EXEC DLI REPL USING PCB(1) SEGMENT(CUST) FROM(W6)
+--- java
+not supported in Java: EXEC DLI
+=== dli-133-behind bytes behind the segment (IMS 13 Application Programming APIs SC19-3647-01, pp. 15, 33)
+--- status 0 dialect IBM compiled yes java refused
+IDENTIFICATION DIVISION. PROGRAM-ID. M. ENVIRONMENT DIVISION. INPUT-OUTPUT SECTION. FILE-CONTROL. SELECT F1 ASSIGN TO F1.
+DATA DIVISION. FILE SECTION. FD F1 RECORDING MODE V RECORD VARYING FROM 1 TO 40 DEPENDING L. 01 R PIC X(40).
+WORKING-STORAGE SECTION. 01 L PIC 9(4) COMP. 01 FN PIC X(4). 01 A PIC X(24). 01 B PIC X(24).
+LINKAGE SECTION. 01 PCB1. 05 FILLER PIC X(10). 05 ST PIC XX. 05 FILLER PIC X(24). 01 PCB2. 05 FILLER PIC X(10). 05 ST2 PIC XX. 05 FILLER PIC X(24).
+PROCEDURE DIVISION USING PCB1 PCB2.
+OPEN OUTPUT F1 MOVE 6 TO L MOVE '001YYY' TO R WRITE R CLOSE F1 OPEN INPUT F1 READ F1.
+MOVE 'GHU' TO FN MOVE SPACES TO A CALL 'CBLTDLI' USING FN PCB1 A 'CUST    (CUSTNO  = 001)'. PERFORM SHOW.
+MOVE 'REPL' TO FN MOVE '001XXX' TO A CALL 'CBLTDLI' USING FN PCB1 A. PERFORM SHOW.
+MOVE 'REPL' TO FN CALL 'CBLTDLI' USING FN PCB1 R. PERFORM SHOW.
+MOVE 'GU' TO FN MOVE SPACES TO B CALL 'CBLTDLI' USING FN PCB2 B 'CUST    (CUSTNO  = 001)'. PERFORM SHOW-2.
+@hold-end
+--- input
+format = 1
+files = { F1 = "a.dat" }
+@shop
+--- out
+GHU  [  ] 001AAA      |
+REPL [  ]
+REPL [  ]
+PCB2 GU   [  ] 001YYY      |
+--- java
+not supported in Java: CALL of CBLTDLI, which is not among the given programs
+=== dli-133-in bytes in the segment (IMS 13 Application Programming APIs SC19-3647-01, pp. 15, 33)
+--- status stops dialect IBM compiled yes java refused
+IDENTIFICATION DIVISION. PROGRAM-ID. M. ENVIRONMENT DIVISION. INPUT-OUTPUT SECTION. FILE-CONTROL. SELECT F1 ASSIGN TO F1.
+DATA DIVISION. FILE SECTION. FD F1 RECORDING MODE V RECORD VARYING FROM 1 TO 40 DEPENDING L. 01 R PIC X(40).
+WORKING-STORAGE SECTION. 01 L PIC 9(4) COMP. 01 FN PIC X(4). 01 A PIC X(24). 01 B PIC X(24).
+LINKAGE SECTION. 01 PCB1. 05 FILLER PIC X(10). 05 ST PIC XX. 05 FILLER PIC X(24). 01 PCB2. 05 FILLER PIC X(10). 05 ST2 PIC XX. 05 FILLER PIC X(24).
+PROCEDURE DIVISION USING PCB1 PCB2.
+OPEN OUTPUT F1 MOVE 5 TO L MOVE '001YYY' TO R WRITE R CLOSE F1 OPEN INPUT F1 READ F1.
+MOVE 'GHU' TO FN MOVE SPACES TO A CALL 'CBLTDLI' USING FN PCB1 A 'CUST    (CUSTNO  = 001)'. PERFORM SHOW.
+MOVE 'REPL' TO FN MOVE '001XXX' TO A CALL 'CBLTDLI' USING FN PCB1 A. PERFORM SHOW.
+MOVE 'REPL' TO FN CALL 'CBLTDLI' USING FN PCB1 R. PERFORM SHOW.
+MOVE 'GU' TO FN MOVE SPACES TO B CALL 'CBLTDLI' USING FN PCB2 B 'CUST    (CUSTNO  = 001)'. PERFORM SHOW-2.
+@hold-end
+--- input
+format = 1
+files = { F1 = "a.dat" }
+@shop
+--- out
+GHU  [  ] 001AAA      |
+REPL [  ]
+--- told
+R is used, but READ left it undefined
+--- java
+not supported in Java: CALL of CBLTDLI, which is not among the given programs
+=== dli-140-first insert first (IMS 13 Application Programming APIs SC19-3647-01, p. 27)
+--- status 0 dialect IBM compiled yes java refused
+@place-items
+MOVE 'ISRT' TO FN MOVE '20new' TO A CALL 'CBLTDLI' USING FN PCB1 A 'CUST    (CUSTNO  = 001)' 'TAG     '. PERFORM SHOW.
+MOVE 'ISRT' TO FN MOVE 'notex' TO A CALL 'CBLTDLI' USING FN PCB1 A 'CUST    (CUSTNO  = 001)' 'NOTE    '. PERFORM SHOW.
+PERFORM LIST-ALL.
+@hold-end
+@place-list
+--- input
+format = 1
+@place
+segments = [
+  { name = "CUST", length = 6, key = { name = "CUSTNO", start = 1, length = 3 } },
+  { name = "TAG", parent = "CUST", length = 5, key = { name = "TAGNO", start = 1, length = 2, unique = false }, insert = "first" },
+  { name = "SUB", parent = "TAG", length = 5 },
+  { name = "NOTE", parent = "CUST", length = 5, insert = "first" },
+]
+--- out
+ISRT [  ]
+ISRT [  ]
+ALL 10aaa 20new 20bbb 20ccc 20ddd 30eee notex note1 note2 note3.
+--- java
+not supported in Java: CALL of CBLTDLI, which is not among the given programs
+=== dli-140-last insert last (IMS 13 Application Programming APIs SC19-3647-01, p. 27)
+--- status 0 dialect IBM compiled yes java refused
+@place-items
+MOVE 'ISRT' TO FN MOVE '20new' TO A CALL 'CBLTDLI' USING FN PCB1 A 'CUST    (CUSTNO  = 001)' 'TAG     '. PERFORM SHOW.
+MOVE 'ISRT' TO FN MOVE 'notex' TO A CALL 'CBLTDLI' USING FN PCB1 A 'CUST    (CUSTNO  = 001)' 'NOTE    '. PERFORM SHOW.
+PERFORM LIST-ALL.
+@hold-end
+@place-list
+--- input
+format = 1
+@place
+segments = [
+  { name = "CUST", length = 6, key = { name = "CUSTNO", start = 1, length = 3 } },
+  { name = "TAG", parent = "CUST", length = 5, key = { name = "TAGNO", start = 1, length = 2, unique = false }, insert = "last" },
+  { name = "SUB", parent = "TAG", length = 5 },
+  { name = "NOTE", parent = "CUST", length = 5, insert = "last" },
+]
+--- out
+ISRT [  ]
+ISRT [  ]
+ALL 10aaa 20bbb 20ccc 20ddd 20new 30eee note1 note2 note3 notex.
+--- java
+not supported in Java: CALL of CBLTDLI, which is not among the given programs
+=== dli-141-first F with insert first (IMS 13 Application Programming APIs SC19-3647-01, pp. 27-28)
+--- status 0 dialect IBM compiled yes java refused
+@place-items
+MOVE 'ISRT' TO FN MOVE '20new' TO A CALL 'CBLTDLI' USING FN PCB1 A 'CUST    (CUSTNO  = 001)' 'TAG     *F'. PERFORM SHOW.
+MOVE 'ISRT' TO FN MOVE 'notex' TO A CALL 'CBLTDLI' USING FN PCB1 A 'CUST    (CUSTNO  = 001)' 'NOTE    *F'. PERFORM SHOW.
+PERFORM LIST-ALL.
+@hold-end
+@place-list
+--- input
+format = 1
+@place
+segments = [
+  { name = "CUST", length = 6, key = { name = "CUSTNO", start = 1, length = 3 } },
+  { name = "TAG", parent = "CUST", length = 5, key = { name = "TAGNO", start = 1, length = 2, unique = false }, insert = "first" },
+  { name = "SUB", parent = "TAG", length = 5 },
+  { name = "NOTE", parent = "CUST", length = 5, insert = "first" },
+]
+--- out
+ISRT [  ]
+ISRT [  ]
+ALL 10aaa 20new 20bbb 20ccc 20ddd 30eee notex note1 note2 note3.
+--- java
+not supported in Java: CALL of CBLTDLI, which is not among the given programs
+=== dli-141-last L with insert last (IMS 13 Application Programming APIs SC19-3647-01, pp. 27-28)
+--- status 0 dialect IBM compiled yes java refused
+@place-items
+MOVE 'ISRT' TO FN MOVE '20new' TO A CALL 'CBLTDLI' USING FN PCB1 A 'CUST    (CUSTNO  = 001)' 'TAG     *L'. PERFORM SHOW.
+MOVE 'ISRT' TO FN MOVE 'notex' TO A CALL 'CBLTDLI' USING FN PCB1 A 'CUST    (CUSTNO  = 001)' 'NOTE    *L'. PERFORM SHOW.
+PERFORM LIST-ALL.
+@hold-end
+@place-list
+--- input
+format = 1
+@place
+segments = [
+  { name = "CUST", length = 6, key = { name = "CUSTNO", start = 1, length = 3 } },
+  { name = "TAG", parent = "CUST", length = 5, key = { name = "TAGNO", start = 1, length = 2, unique = false }, insert = "last" },
+  { name = "SUB", parent = "TAG", length = 5 },
+  { name = "NOTE", parent = "CUST", length = 5, insert = "last" },
+]
+--- out
+ISRT [  ]
+ISRT [  ]
+ALL 10aaa 20bbb 20ccc 20ddd 20new 30eee note1 note2 note3 notex.
+--- java
+not supported in Java: CALL of CBLTDLI, which is not among the given programs
+=== dli-142-last F with insert last (IMS 13 Application Programming APIs SC19-3647-01, pp. 28, 232; IMS/VS 1.2 Application Programming Reference SH20-9026-4, p. 3.5)
+--- status 0 dialect IBM compiled yes java refused
+@place-items
+MOVE 'ISRT' TO FN MOVE '20new' TO A CALL 'CBLTDLI' USING FN PCB1 A 'CUST    (CUSTNO  = 001)' 'TAG     *F'. PERFORM SHOW.
+MOVE 'ISRT' TO FN MOVE 'notex' TO A CALL 'CBLTDLI' USING FN PCB1 A 'CUST    (CUSTNO  = 001)' 'NOTE    *F'. PERFORM SHOW.
+PERFORM LIST-ALL.
+@hold-end
+@place-list
+--- input
+format = 1
+@place
+segments = [
+  { name = "CUST", length = 6, key = { name = "CUSTNO", start = 1, length = 3 } },
+  { name = "TAG", parent = "CUST", length = 5, key = { name = "TAGNO", start = 1, length = 2, unique = false }, insert = "last" },
+  { name = "SUB", parent = "TAG", length = 5 },
+  { name = "NOTE", parent = "CUST", length = 5, insert = "last" },
+]
+--- out
+ISRT [  ]
+ISRT [  ]
+ALL 10aaa 20bbb 20ccc 20ddd 20new 30eee note1 note2 note3 notex.
+--- java
+not supported in Java: CALL of CBLTDLI, which is not among the given programs
+=== dli-142-default F without insert (IMS 13 Application Programming APIs SC19-3647-01, pp. 28, 232; IMS/VS 1.2 Application Programming Reference SH20-9026-4, p. 3.5)
+--- status 0 dialect IBM compiled yes java refused
+@place-items
+MOVE 'ISRT' TO FN MOVE '20new' TO A CALL 'CBLTDLI' USING FN PCB1 A 'CUST    (CUSTNO  = 001)' 'TAG     *F'. PERFORM SHOW.
+MOVE 'ISRT' TO FN MOVE 'notex' TO A CALL 'CBLTDLI' USING FN PCB1 A 'CUST    (CUSTNO  = 001)' 'NOTE    *F'. PERFORM SHOW.
+PERFORM LIST-ALL.
+@hold-end
+@place-list
+--- input
+format = 1
+@place
+segments = [
+  { name = "CUST", length = 6, key = { name = "CUSTNO", start = 1, length = 3 } },
+  { name = "TAG", parent = "CUST", length = 5, key = { name = "TAGNO", start = 1, length = 2, unique = false } },
+  { name = "SUB", parent = "TAG", length = 5 },
+  { name = "NOTE", parent = "CUST", length = 5 },
+]
+--- out
+ISRT [  ]
+ISRT [  ]
+ALL 10aaa 20bbb 20ccc 20ddd 20new 30eee note1 note2 note3 notex.
+--- java
+not supported in Java: CALL of CBLTDLI, which is not among the given programs
+=== dli-143 L with insert first (IMS 13 Application Programming APIs SC19-3647-01, pp. 28, 220)
+--- status 0 dialect IBM compiled yes java refused
+@place-items
+MOVE 'ISRT' TO FN MOVE '20new' TO A CALL 'CBLTDLI' USING FN PCB1 A 'CUST    (CUSTNO  = 001)' 'TAG     *L'. PERFORM SHOW.
+MOVE 'ISRT' TO FN MOVE 'notex' TO A CALL 'CBLTDLI' USING FN PCB1 A 'CUST    (CUSTNO  = 001)' 'NOTE    *L'. PERFORM SHOW.
+PERFORM LIST-ALL.
+@hold-end
+@place-list
+--- input
+format = 1
+@place
+segments = [
+  { name = "CUST", length = 6, key = { name = "CUSTNO", start = 1, length = 3 } },
+  { name = "TAG", parent = "CUST", length = 5, key = { name = "TAGNO", start = 1, length = 2, unique = false }, insert = "first" },
+  { name = "SUB", parent = "TAG", length = 5 },
+  { name = "NOTE", parent = "CUST", length = 5, insert = "first" },
+]
+--- out
+ISRT [  ]
+ISRT [  ]
+ALL 10aaa 20bbb 20ccc 20ddd 20new 30eee note1 note2 note3 notex.
+--- java
+not supported in Java: CALL of CBLTDLI, which is not among the given programs
+=== dli-144 F with insert here (IMS 13 Application Programming APIs SC19-3647-01, pp. 28, 218)
+--- status 0 dialect IBM compiled yes java refused
+@place-items
+MOVE 'GU' TO FN MOVE SPACES TO A CALL 'CBLTDLI' USING FN PCB1 A 'CUST    (CUSTNO  = 001)' 'TAG     (TAGNO   = 20)'. PERFORM SHOW.
+MOVE 'GN' TO FN MOVE SPACES TO A CALL 'CBLTDLI' USING FN PCB1 A 'CUST    (CUSTNO  = 001)' 'TAG     (TAGNO   = 20)'. PERFORM SHOW.
+MOVE 'ISRT' TO FN MOVE '20new' TO A CALL 'CBLTDLI' USING FN PCB1 A 'CUST    (CUSTNO  = 001)' 'TAG     *F'. PERFORM SHOW.
+MOVE 'GU' TO FN MOVE SPACES TO A CALL 'CBLTDLI' USING FN PCB1 A 'CUST    (CUSTNO  = 001)' 'NOTE    '. PERFORM SHOW.
+MOVE 'GN' TO FN MOVE SPACES TO A CALL 'CBLTDLI' USING FN PCB1 A 'CUST    (CUSTNO  = 001)' 'NOTE    '. PERFORM SHOW.
+MOVE 'ISRT' TO FN MOVE 'notex' TO A CALL 'CBLTDLI' USING FN PCB1 A 'CUST    (CUSTNO  = 001)' 'NOTE    *F'. PERFORM SHOW.
+PERFORM LIST-ALL.
+@hold-end
+@place-list
+--- input
+format = 1
+@place
+segments = [
+  { name = "CUST", length = 6, key = { name = "CUSTNO", start = 1, length = 3 } },
+  { name = "TAG", parent = "CUST", length = 5, key = { name = "TAGNO", start = 1, length = 2, unique = false }, insert = "here" },
+  { name = "SUB", parent = "TAG", length = 5 },
+  { name = "NOTE", parent = "CUST", length = 5, insert = "here" },
+]
+--- out
+GU   [  ] 20bbb       |
+GN   [  ] 20ccc       |
+ISRT [  ]
+GU   [  ] note1       |
+GN   [  ] note2       |
+ISRT [  ]
+ALL 10aaa 20new 20bbb 20ccc 20ddd 30eee notex note1 note2 note3.
+--- java
+not supported in Java: CALL of CBLTDLI, which is not among the given programs
+=== dli-145 L with insert here (IMS 13 Application Programming APIs SC19-3647-01, pp. 28, 220)
+--- status 0 dialect IBM compiled yes java refused
+@place-items
+MOVE 'GU' TO FN MOVE SPACES TO A CALL 'CBLTDLI' USING FN PCB1 A 'CUST    (CUSTNO  = 001)' 'TAG     (TAGNO   = 20)'. PERFORM SHOW.
+MOVE 'GN' TO FN MOVE SPACES TO A CALL 'CBLTDLI' USING FN PCB1 A 'CUST    (CUSTNO  = 001)' 'TAG     (TAGNO   = 20)'. PERFORM SHOW.
+MOVE 'ISRT' TO FN MOVE '20new' TO A CALL 'CBLTDLI' USING FN PCB1 A 'CUST    (CUSTNO  = 001)' 'TAG     *L'. PERFORM SHOW.
+MOVE 'GU' TO FN MOVE SPACES TO A CALL 'CBLTDLI' USING FN PCB1 A 'CUST    (CUSTNO  = 001)' 'NOTE    '. PERFORM SHOW.
+MOVE 'GN' TO FN MOVE SPACES TO A CALL 'CBLTDLI' USING FN PCB1 A 'CUST    (CUSTNO  = 001)' 'NOTE    '. PERFORM SHOW.
+MOVE 'ISRT' TO FN MOVE 'notex' TO A CALL 'CBLTDLI' USING FN PCB1 A 'CUST    (CUSTNO  = 001)' 'NOTE    *L'. PERFORM SHOW.
+PERFORM LIST-ALL.
+@hold-end
+@place-list
+--- input
+format = 1
+@place
+segments = [
+  { name = "CUST", length = 6, key = { name = "CUSTNO", start = 1, length = 3 } },
+  { name = "TAG", parent = "CUST", length = 5, key = { name = "TAGNO", start = 1, length = 2, unique = false }, insert = "here" },
+  { name = "SUB", parent = "TAG", length = 5 },
+  { name = "NOTE", parent = "CUST", length = 5, insert = "here" },
+]
+--- out
+GU   [  ] 20bbb       |
+GN   [  ] 20ccc       |
+ISRT [  ]
+GU   [  ] note1       |
+GN   [  ] note2       |
+ISRT [  ]
+ALL 10aaa 20bbb 20ccc 20ddd 20new 30eee note1 note2 note3 notex.
+--- java
+not supported in Java: CALL of CBLTDLI, which is not among the given programs
+=== dli-146-key a key which others have (IMS 13 Application Programming APIs SC19-3647-01, pp. 28, 218-220: the codes give two places, and no page tells which counts (UDL005))
+--- status stops dialect IBM compiled yes java refused
+@place-items
+MOVE 'GU' TO FN MOVE SPACES TO A CALL 'CBLTDLI' USING FN PCB1 A 'CUST    (CUSTNO  = 001)' 'TAG     (TAGNO   = 20)'. PERFORM SHOW.
+MOVE 'GN' TO FN MOVE SPACES TO A CALL 'CBLTDLI' USING FN PCB1 A 'CUST    (CUSTNO  = 001)' 'TAG     (TAGNO   = 20)'. PERFORM SHOW.
+MOVE 'ISRT' TO FN MOVE '20new' TO A CALL 'CBLTDLI' USING FN PCB1 A 'CUST    (CUSTNO  = 001)' 'TAG     *FL'. PERFORM SHOW.
+@hold-end
+--- input
+format = 1
+@place
+segments = [
+  { name = "CUST", length = 6, key = { name = "CUSTNO", start = 1, length = 3 } },
+  { name = "TAG", parent = "CUST", length = 5, key = { name = "TAGNO", start = 1, length = 2, unique = false }, insert = "here" },
+  { name = "SUB", parent = "TAG", length = 5 },
+  { name = "NOTE", parent = "CUST", length = 5, insert = "here" },
+]
+--- out
+GU   [  ] 20bbb       |
+GN   [  ] 20ccc       |
+--- told
+not supported: ISRT of TAG, which has insert = "here", with the command codes F and L together, as no manual tells which of them counts
+--- java
+not supported in Java: CALL of CBLTDLI, which is not among the given programs
+=== dli-146-no-key no key (IMS 13 Application Programming APIs SC19-3647-01, pp. 28, 218-220: the codes give two places, and no page tells which counts (UDL005))
+--- status stops dialect IBM compiled yes java refused
+@place-items
+MOVE 'ISRT' TO FN MOVE 'notex' TO A CALL 'CBLTDLI' USING FN PCB1 A 'CUST    (CUSTNO  = 001)' 'NOTE    *LF'. PERFORM SHOW.
+@hold-end
+--- input
+format = 1
+@place
+segments = [
+  { name = "CUST", length = 6, key = { name = "CUSTNO", start = 1, length = 3 } },
+  { name = "TAG", parent = "CUST", length = 5, key = { name = "TAGNO", start = 1, length = 2, unique = false }, insert = "here" },
+  { name = "SUB", parent = "TAG", length = 5 },
+  { name = "NOTE", parent = "CUST", length = 5, insert = "here" },
+]
+--- out
+--- told
+not supported: ISRT of NOTE, which has insert = "here", with the command codes F and L together, as no manual tells which of them counts
+--- java
+not supported in Java: CALL of CBLTDLI, which is not among the given programs
+=== dli-147 insert here, no code (IMS 13 Application Programming APIs SC19-3647-01, p. 27 can be read in two ways)
+--- status 0 dialect IBM compiled yes java refused
+@place-items
+MOVE 'GU' TO FN MOVE SPACES TO A CALL 'CBLTDLI' USING FN PCB1 A 'CUST    (CUSTNO  = 001)' 'TAG     (TAGNO   = 20)'. PERFORM SHOW.
+MOVE 'GN' TO FN MOVE SPACES TO A CALL 'CBLTDLI' USING FN PCB1 A 'CUST    (CUSTNO  = 001)' 'TAG     (TAGNO   = 20)'. PERFORM SHOW.
+MOVE 'ISRT' TO FN MOVE '20new' TO A CALL 'CBLTDLI' USING FN PCB1 A 'CUST    (CUSTNO  = 001)' 'TAG     '. PERFORM SHOW.
+MOVE 'GU' TO FN MOVE SPACES TO A CALL 'CBLTDLI' USING FN PCB1 A 'CUST    (CUSTNO  = 001)' 'NOTE    '. PERFORM SHOW.
+MOVE 'GN' TO FN MOVE SPACES TO A CALL 'CBLTDLI' USING FN PCB1 A 'CUST    (CUSTNO  = 001)' 'NOTE    '. PERFORM SHOW.
+MOVE 'ISRT' TO FN MOVE 'notex' TO A CALL 'CBLTDLI' USING FN PCB1 A 'CUST    (CUSTNO  = 001)' 'NOTE    '. PERFORM SHOW.
+PERFORM LIST-ALL.
+@hold-end
+@place-list
+--- input
+format = 1
+@place
+segments = [
+  { name = "CUST", length = 6, key = { name = "CUSTNO", start = 1, length = 3 } },
+  { name = "TAG", parent = "CUST", length = 5, key = { name = "TAGNO", start = 1, length = 2, unique = false }, insert = "here" },
+  { name = "SUB", parent = "TAG", length = 5 },
+  { name = "NOTE", parent = "CUST", length = 5, insert = "here" },
+]
+--- out
+GU   [  ] 20bbb       |
+GN   [  ] 20ccc       |
+ISRT [  ]
+GU   [  ] note1       |
+GN   [  ] note2       |
+ISRT [  ]
+ALL 10aaa 20bbb 20ccc 20new 20ddd 30eee note1 note2 notex note3.
+--- java
+not supported in Java: CALL of CBLTDLI, which is not among the given programs
+=== dli-148 a unique key (IMS 13 Application Programming APIs SC19-3647-01, pp. 27-28)
+--- status 0 dialect IBM compiled yes java refused
+@place-items
+MOVE 'ISRT' TO FN MOVE '20new' TO A CALL 'CBLTDLI' USING FN PCB1 A 'CUST    (CUSTNO  = 001)' 'TAG     *F'. PERFORM SHOW.
+MOVE 'ISRT' TO FN MOVE '05new' TO A CALL 'CBLTDLI' USING FN PCB1 A 'CUST    (CUSTNO  = 001)' 'TAG     *L'. PERFORM SHOW.
+PERFORM LIST-ALL.
+@hold-end
+@place-list
+--- input
+format = 1
+@place-unique
+segments = [
+  { name = "CUST", length = 6, key = { name = "CUSTNO", start = 1, length = 3 } },
+  { name = "TAG", parent = "CUST", length = 5, key = { name = "TAGNO", start = 1, length = 2 }, insert = "here" },
+  { name = "SUB", parent = "TAG", length = 5 },
+  { name = "NOTE", parent = "CUST", length = 5, insert = "here" },
+]
+--- out
+ISRT [  ]
+ISRT [  ]
+ALL 05new 10aaa 20new 30eee.
+--- java
+not supported in Java: CALL of CBLTDLI, which is not among the given programs
+=== dli-149-first D and F with insert here (IMS 13 Application Programming APIs SC19-3647-01, pp. 28, 217-218)
+--- status 0 dialect IBM compiled yes java refused
+@place-items
+MOVE 'GU' TO FN MOVE SPACES TO A CALL 'CBLTDLI' USING FN PCB1 A 'CUST    (CUSTNO  = 001)' 'TAG     (TAGNO   = 20)'. PERFORM SHOW.
+MOVE 'GN' TO FN MOVE SPACES TO A CALL 'CBLTDLI' USING FN PCB1 A 'CUST    (CUSTNO  = 001)' 'TAG     (TAGNO   = 20)'. PERFORM SHOW.
+MOVE 'ISRT' TO FN MOVE '20newsub-n' TO A CALL 'CBLTDLI' USING FN PCB1 A 'CUST    (CUSTNO  = 001)' 'TAG     *DF' 'SUB     '. PERFORM SHOW.
+PERFORM LIST-ALL.
+@hold-end
+@place-list
+--- input
+format = 1
+@place
+segments = [
+  { name = "CUST", length = 6, key = { name = "CUSTNO", start = 1, length = 3 } },
+  { name = "TAG", parent = "CUST", length = 5, key = { name = "TAGNO", start = 1, length = 2, unique = false }, insert = "here" },
+  { name = "SUB", parent = "TAG", length = 5 },
+  { name = "NOTE", parent = "CUST", length = 5, insert = "here" },
+]
+--- out
+GU   [  ] 20bbb       |
+GN   [  ] 20ccc       |
+ISRT [  ]
+ALL 10aaa 20new sub-n 20bbb 20ccc 20ddd 30eee note1 note2 note3.
+--- java
+not supported in Java: CALL of CBLTDLI, which is not among the given programs
+=== dli-149-last D and L with insert first (IMS 13 Application Programming APIs SC19-3647-01, pp. 28, 217-218)
+--- status 0 dialect IBM compiled yes java refused
+@place-items
+MOVE 'ISRT' TO FN MOVE '20newsub-n' TO A CALL 'CBLTDLI' USING FN PCB1 A 'CUST    (CUSTNO  = 001)' 'TAG     *DL' 'SUB     '. PERFORM SHOW.
+PERFORM LIST-ALL.
+@hold-end
+@place-list
+--- input
+format = 1
+@place
+segments = [
+  { name = "CUST", length = 6, key = { name = "CUSTNO", start = 1, length = 3 } },
+  { name = "TAG", parent = "CUST", length = 5, key = { name = "TAGNO", start = 1, length = 2, unique = false }, insert = "first" },
+  { name = "SUB", parent = "TAG", length = 5 },
+  { name = "NOTE", parent = "CUST", length = 5, insert = "first" },
+]
+--- out
+ISRT [  ]
+ALL 10aaa 20bbb 20ccc 20ddd 20new sub-n 30eee note1 note2 note3.
+--- java
+not supported in Java: CALL of CBLTDLI, which is not among the given programs
+=== dli-150-last L at the parent (IMS 13 Application Programming APIs SC19-3647-01, p. 219)
+--- status 0 dialect IBM compiled yes java refused
+@place-items
+MOVE 'ISRT' TO FN MOVE 'sub-n' TO A CALL 'CBLTDLI' USING FN PCB1 A 'CUST    (CUSTNO  = 001)' 'TAG     *L' 'SUB     '. PERFORM SHOW.
+PERFORM LIST-ALL.
+@hold-end
+@place-list
+--- input
+format = 1
+@place
+segments = [
+  { name = "CUST", length = 6, key = { name = "CUSTNO", start = 1, length = 3 } },
+  { name = "TAG", parent = "CUST", length = 5, key = { name = "TAGNO", start = 1, length = 2, unique = false }, insert = "last" },
+  { name = "SUB", parent = "TAG", length = 5 },
+  { name = "NOTE", parent = "CUST", length = 5, insert = "last" },
+]
+--- out
+ISRT [  ]
+ALL 10aaa 20bbb 20ccc 20ddd 30eee sub-n note1 note2 note3.
+--- java
+not supported in Java: CALL of CBLTDLI, which is not among the given programs
+=== dli-150-first F at the parent (IMS 13 Application Programming APIs SC19-3647-01, p. 219)
+--- status 0 dialect IBM compiled yes java refused
+@place-items
+MOVE 'GU' TO FN MOVE SPACES TO A CALL 'CBLTDLI' USING FN PCB1 A 'CUST    (CUSTNO  = 001)' 'TAG     (TAGNO   = 20)'. PERFORM SHOW.
+MOVE 'GN' TO FN MOVE SPACES TO A CALL 'CBLTDLI' USING FN PCB1 A 'CUST    (CUSTNO  = 001)' 'TAG     (TAGNO   = 20)'. PERFORM SHOW.
+MOVE 'ISRT' TO FN MOVE 'sub-n' TO A CALL 'CBLTDLI' USING FN PCB1 A 'CUST    (CUSTNO  = 001)' 'TAG     *F' 'SUB     '. PERFORM SHOW.
+PERFORM LIST-ALL.
+@hold-end
+@place-list
+--- input
+format = 1
+@place
+segments = [
+  { name = "CUST", length = 6, key = { name = "CUSTNO", start = 1, length = 3 } },
+  { name = "TAG", parent = "CUST", length = 5, key = { name = "TAGNO", start = 1, length = 2, unique = false }, insert = "last" },
+  { name = "SUB", parent = "TAG", length = 5 },
+  { name = "NOTE", parent = "CUST", length = 5, insert = "last" },
+]
+--- out
+GU   [  ] 20bbb       |
+GN   [  ] 20ccc       |
+ISRT [  ]
+ALL 10aaa sub-n 20bbb 20ccc 20ddd 30eee note1 note2 note3.
+--- java
+not supported in Java: CALL of CBLTDLI, which is not among the given programs
+=== dli-151-hidam-first HIDAM, L with insert first (IMS 13 Application Programming APIs SC19-3647-01, p. 28: the codes count for roots of HDAM and PHDAM only)
+--- status 0 dialect IBM compiled yes java refused
+@place-items
+MOVE 'ISRT' TO FN MOVE '001new' TO A CALL 'CBLTDLI' USING FN PCB1 A 'CUST    *L'. PERFORM SHOW.
+PERFORM LIST-ROOTS.
+@hold-end
+@all-roots
+--- input
+format = 1
+@roots
+organization = "HIDAM"
+segments = [{ name = "CUST", length = 6, key = { name = "CUSTNO", start = 1, length = 3, unique = false }, insert = "first" }]
+--- out
+ISRT [  ]
+ROOTS 001new 001AAA 001BBB 002CCC.
+--- java
+not supported in Java: CALL of CBLTDLI, which is not among the given programs
+=== dli-151-hidam-last HIDAM, F with insert last (IMS 13 Application Programming APIs SC19-3647-01, p. 28: the codes count for roots of HDAM and PHDAM only)
+--- status 0 dialect IBM compiled yes java refused
+@place-items
+MOVE 'ISRT' TO FN MOVE '001new' TO A CALL 'CBLTDLI' USING FN PCB1 A 'CUST    *F'. PERFORM SHOW.
+PERFORM LIST-ROOTS.
+@hold-end
+@all-roots
+--- input
+format = 1
+@roots
+organization = "HIDAM"
+segments = [{ name = "CUST", length = 6, key = { name = "CUSTNO", start = 1, length = 3, unique = false }, insert = "last" }]
+--- out
+ISRT [  ]
+ROOTS 001AAA 001BBB 001new 002CCC.
+--- java
+not supported in Java: CALL of CBLTDLI, which is not among the given programs
+=== dli-151-phidam-first PHIDAM, L with insert first (IMS 13 Application Programming APIs SC19-3647-01, p. 28: the codes count for roots of HDAM and PHDAM only)
+--- status 0 dialect IBM compiled yes java refused
+@place-items
+MOVE 'ISRT' TO FN MOVE '001new' TO A CALL 'CBLTDLI' USING FN PCB1 A 'CUST    *L'. PERFORM SHOW.
+PERFORM LIST-ROOTS.
+@hold-end
+@all-roots
+--- input
+format = 1
+@roots
+organization = "PHIDAM"
+segments = [{ name = "CUST", length = 6, key = { name = "CUSTNO", start = 1, length = 3, unique = false }, insert = "first" }]
+--- out
+ISRT [  ]
+ROOTS 001new 001AAA 001BBB 002CCC.
+--- java
+not supported in Java: CALL of CBLTDLI, which is not among the given programs
+=== dli-151-phidam-last PHIDAM, F with insert last (IMS 13 Application Programming APIs SC19-3647-01, p. 28: the codes count for roots of HDAM and PHDAM only)
+--- status 0 dialect IBM compiled yes java refused
+@place-items
+MOVE 'ISRT' TO FN MOVE '001new' TO A CALL 'CBLTDLI' USING FN PCB1 A 'CUST    *F'. PERFORM SHOW.
+PERFORM LIST-ROOTS.
+@hold-end
+@all-roots
+--- input
+format = 1
+@roots
+organization = "PHIDAM"
+segments = [{ name = "CUST", length = 6, key = { name = "CUSTNO", start = 1, length = 3, unique = false }, insert = "last" }]
+--- out
+ISRT [  ]
+ROOTS 001AAA 001BBB 001new 002CCC.
+--- java
+not supported in Java: CALL of CBLTDLI, which is not among the given programs
+=== dli-151-hisam-first HISAM, L with insert first (IMS 13 Application Programming APIs SC19-3647-01, p. 28: the codes count for roots of HDAM and PHDAM only)
+--- status 0 dialect IBM compiled yes java refused
+@place-items
+MOVE 'ISRT' TO FN MOVE '001new' TO A CALL 'CBLTDLI' USING FN PCB1 A 'CUST    *L'. PERFORM SHOW.
+PERFORM LIST-ROOTS.
+@hold-end
+@all-roots
+--- input
+format = 1
+@roots
+organization = "HISAM"
+segments = [{ name = "CUST", length = 6, key = { name = "CUSTNO", start = 1, length = 3, unique = false }, insert = "first" }]
+--- out
+ISRT [  ]
+ROOTS 001new 001AAA 001BBB 002CCC.
+--- java
+not supported in Java: CALL of CBLTDLI, which is not among the given programs
+=== dli-151-hisam-last HISAM, F with insert last (IMS 13 Application Programming APIs SC19-3647-01, p. 28: the codes count for roots of HDAM and PHDAM only)
+--- status 0 dialect IBM compiled yes java refused
+@place-items
+MOVE 'ISRT' TO FN MOVE '001new' TO A CALL 'CBLTDLI' USING FN PCB1 A 'CUST    *F'. PERFORM SHOW.
+PERFORM LIST-ROOTS.
+@hold-end
+@all-roots
+--- input
+format = 1
+@roots
+organization = "HISAM"
+segments = [{ name = "CUST", length = 6, key = { name = "CUSTNO", start = 1, length = 3, unique = false }, insert = "last" }]
+--- out
+ISRT [  ]
+ROOTS 001AAA 001BBB 001new 002CCC.
+--- java
+not supported in Java: CALL of CBLTDLI, which is not among the given programs
+=== dli-152-first insert first (IMS 13 Application Programming APIs SC19-3647-01, pp. 27-28)
+--- status 0 dialect IBM compiled yes java refused
+@place-items
+MOVE 'ISRT' TO FN MOVE '001new' TO A CALL 'CBLTDLI' USING FN PCB1 A 'CUST    '. PERFORM SHOW.
+PERFORM LIST-ROOTS.
+@hold-end
+@equal-roots
+--- input
+format = 1
+@roots
+organization = "HDAM"
+segments = [{ name = "CUST", length = 6, key = { name = "CUSTNO", start = 1, length = 3, unique = false }, insert = "first" }]
+--- out
+ISRT [  ]
+ROOTS 001new 001AAA 001BBB.
+--- java
+not supported in Java: CALL of CBLTDLI, which is not among the given programs
+=== dli-152-here insert here, no position (IMS 13 Application Programming APIs SC19-3647-01, pp. 27-28)
+--- status 0 dialect IBM compiled yes java refused
+@place-items
+MOVE 'ISRT' TO FN MOVE '001new' TO A CALL 'CBLTDLI' USING FN PCB1 A 'CUST    '. PERFORM SHOW.
+PERFORM LIST-ROOTS.
+@hold-end
+@equal-roots
+--- input
+format = 1
+@roots
+organization = "HDAM"
+segments = [{ name = "CUST", length = 6, key = { name = "CUSTNO", start = 1, length = 3, unique = false }, insert = "here" }]
+--- out
+ISRT [  ]
+ROOTS 001new 001AAA 001BBB.
+--- java
+not supported in Java: CALL of CBLTDLI, which is not among the given programs
+=== dli-152-code F with insert here, the position on the second one (IMS 13 Application Programming APIs SC19-3647-01, pp. 27-28)
+--- status 0 dialect IBM compiled yes java refused
+@place-items
+MOVE 'GU' TO FN MOVE SPACES TO A CALL 'CBLTDLI' USING FN PCB1 A 'CUST    (CUSTNO  = 001)'. PERFORM SHOW.
+MOVE 'GN' TO FN MOVE SPACES TO A CALL 'CBLTDLI' USING FN PCB1 A 'CUST    (CUSTNO  = 001)'. PERFORM SHOW.
+MOVE 'ISRT' TO FN MOVE '001new' TO A CALL 'CBLTDLI' USING FN PCB1 A 'CUST    *F'. PERFORM SHOW.
+PERFORM LIST-ROOTS.
+@hold-end
+@equal-roots
+--- input
+format = 1
+@roots
+organization = "HDAM"
+segments = [{ name = "CUST", length = 6, key = { name = "CUSTNO", start = 1, length = 3, unique = false }, insert = "here" }]
+--- out
+GU   [  ] 001AAA      |
+GN   [  ] 001BBB      |
+ISRT [  ]
+ROOTS 001new 001AAA 001BBB.
+--- java
+not supported in Java: CALL of CBLTDLI, which is not among the given programs
+=== dli-152-other insert here, the position at another root (IMS 13 Application Programming APIs SC19-3647-01, pp. 27-28)
+--- status 0 dialect IBM compiled yes java refused
+@place-items
+MOVE 'GHU' TO FN MOVE SPACES TO A CALL 'CBLTDLI' USING FN PCB1 A 'CUST    (CUSTNO  = 001)'. PERFORM SHOW.
+MOVE 'GHN' TO FN MOVE SPACES TO A CALL 'CBLTDLI' USING FN PCB1 A 'CUST    (CUSTNO  = 001)'. PERFORM SHOW.
+MOVE 'DLET' TO FN CALL 'CBLTDLI' USING FN PCB1 A. PERFORM SHOW.
+MOVE 'ISRT' TO FN MOVE '001new' TO A CALL 'CBLTDLI' USING FN PCB1 A 'CUST    '. PERFORM SHOW.
+PERFORM LIST-ROOTS.
+@hold-end
+@equal-roots
+--- input
+format = 1
+@roots
+organization = "HDAM"
+segments = [{ name = "CUST", length = 6, key = { name = "CUSTNO", start = 1, length = 3, unique = false }, insert = "here" }]
+--- out
+GHU  [  ] 001AAA      |
+GHN  [  ] 001BBB      |
+DLET [  ]
+ISRT [  ]
+ROOTS 001new 001AAA.
+--- java
+not supported in Java: CALL of CBLTDLI, which is not among the given programs
+=== dli-153-last insert last (IMS 13 Application Programming APIs SC19-3647-01, p. 28)
+--- status 0 dialect IBM compiled yes java refused
+@place-items
+MOVE 'ISRT' TO FN MOVE '001new' TO A CALL 'CBLTDLI' USING FN PCB1 A 'CUST    '. PERFORM SHOW.
+PERFORM LIST-ROOTS.
+@hold-end
+@equal-roots
+--- input
+format = 1
+@roots
+organization = "HDAM"
+segments = [{ name = "CUST", length = 6, key = { name = "CUSTNO", start = 1, length = 3, unique = false }, insert = "last" }]
+--- out
+ISRT [  ]
+ROOTS 001AAA 001BBB 001new.
+--- java
+not supported in Java: CALL of CBLTDLI, which is not among the given programs
+=== dli-153-code L with insert first (IMS 13 Application Programming APIs SC19-3647-01, p. 28)
+--- status 0 dialect IBM compiled yes java refused
+@place-items
+MOVE 'ISRT' TO FN MOVE '001new' TO A CALL 'CBLTDLI' USING FN PCB1 A 'CUST    *L'. PERFORM SHOW.
+PERFORM LIST-ROOTS.
+@hold-end
+@equal-roots
+--- input
+format = 1
+@roots
+organization = "HDAM"
+segments = [{ name = "CUST", length = 6, key = { name = "CUSTNO", start = 1, length = 3, unique = false }, insert = "first" }]
+--- out
+ISRT [  ]
+ROOTS 001AAA 001BBB 001new.
+--- java
+not supported in Java: CALL of CBLTDLI, which is not among the given programs
+=== dli-154 a new key (ours: the randomizing routine is not known, IMS 13 Application Programming APIs SC19-3647-01, p. 15)
+--- status stops dialect IBM compiled yes java refused
+@place-items
+MOVE 'ISRT' TO FN MOVE '005new' TO A CALL 'CBLTDLI' USING FN PCB1 A 'CUST    '. PERFORM SHOW.
+MOVE 'GU' TO FN MOVE SPACES TO A CALL 'CBLTDLI' USING FN PCB1 A 'CUST    (CUSTNO  = 001)'. PERFORM SHOW.
+MOVE 'GN' TO FN MOVE SPACES TO A CALL 'CBLTDLI' USING FN PCB1 A. PERFORM SHOW.
+@hold-end
+--- input
+format = 1
+@roots
+organization = "HDAM"
+segments = [{ name = "CUST", length = 6, key = { name = "CUSTNO", start = 1, length = 3, unique = false }, insert = "first" }]
+--- out
+ISRT [  ]
+GU   [  ] 001AAA      |
+--- told
+not supported: going on to the next root, whose order the description does not tell, as roots were inserted
+--- java
+not supported in Java: CALL of CBLTDLI, which is not among the given programs
+=== dli-155-first FIRST with insert here (EXEC DLI Commands SC18-7811-02, pp. 53-54, 57; IMS 13 Application Programming APIs SC19-3647-01, p. 28)
+--- status 0 dialect IBM compiled yes java refused
+@place-items
+MOVE SPACES TO A. EXEC DLI GU USING PCB(1) SEGMENT(CUST) WHERE(CUSTNO = '001') SEGMENT(TAG) WHERE(TAGNO = '20') INTO(A) END-EXEC. DISPLAY DIBSTAT '|' A(1:6) '|'.
+MOVE SPACES TO A. EXEC DLI GN USING PCB(1) SEGMENT(TAG) WHERE(TAGNO = '20') INTO(A) END-EXEC. DISPLAY DIBSTAT '|' A(1:6) '|'.
+MOVE '20new' TO W5. EXEC DLI ISRT USING PCB(1) SEGMENT(CUST) WHERE(CUSTNO = '001') FIRST SEGMENT(TAG) FROM(W5) END-EXEC. DISPLAY DIBSTAT '|'.
+PERFORM LIST-ALL.
+@hold-end
+@place-list
+--- input
+format = 1
+@place
+segments = [
+  { name = "CUST", length = 6, key = { name = "CUSTNO", start = 1, length = 3 } },
+  { name = "TAG", parent = "CUST", length = 5, key = { name = "TAGNO", start = 1, length = 2, unique = false }, insert = "here" },
+  { name = "SUB", parent = "TAG", length = 5 },
+  { name = "NOTE", parent = "CUST", length = 5, insert = "here" },
+]
+--- out
+  |20bbb |
+  |20ccc |
+  |
+ALL 10aaa 20new 20bbb 20ccc 20ddd 30eee note1 note2 note3.
+--- java
+not supported in Java: EXEC DLI
+=== dli-155-last LAST with insert here (EXEC DLI Commands SC18-7811-02, pp. 53-54, 57; IMS 13 Application Programming APIs SC19-3647-01, p. 28)
+--- status 0 dialect IBM compiled yes java refused
+@place-items
+MOVE SPACES TO A. EXEC DLI GU USING PCB(1) SEGMENT(CUST) WHERE(CUSTNO = '001') SEGMENT(TAG) WHERE(TAGNO = '20') INTO(A) END-EXEC. DISPLAY DIBSTAT '|' A(1:6) '|'.
+MOVE SPACES TO A. EXEC DLI GN USING PCB(1) SEGMENT(TAG) WHERE(TAGNO = '20') INTO(A) END-EXEC. DISPLAY DIBSTAT '|' A(1:6) '|'.
+MOVE '20new' TO W5. EXEC DLI ISRT USING PCB(1) SEGMENT(CUST) WHERE(CUSTNO = '001') LAST SEGMENT(TAG) FROM(W5) END-EXEC. DISPLAY DIBSTAT '|'.
+PERFORM LIST-ALL.
+@hold-end
+@place-list
+--- input
+format = 1
+@place
+segments = [
+  { name = "CUST", length = 6, key = { name = "CUSTNO", start = 1, length = 3 } },
+  { name = "TAG", parent = "CUST", length = 5, key = { name = "TAGNO", start = 1, length = 2, unique = false }, insert = "here" },
+  { name = "SUB", parent = "TAG", length = 5 },
+  { name = "NOTE", parent = "CUST", length = 5, insert = "here" },
+]
+--- out
+  |20bbb |
+  |20ccc |
+  |
+ALL 10aaa 20bbb 20ccc 20ddd 20new 30eee note1 note2 note3.
+--- java
+not supported in Java: EXEC DLI
+=== dli-155-rule LAST with insert first (EXEC DLI Commands SC18-7811-02, pp. 53-54, 57; IMS 13 Application Programming APIs SC19-3647-01, p. 28)
+--- status 0 dialect IBM compiled yes java refused
+@place-items
+MOVE SPACES TO A. EXEC DLI GU USING PCB(1) SEGMENT(CUST) WHERE(CUSTNO = '001') SEGMENT(TAG) WHERE(TAGNO = '20') INTO(A) END-EXEC. DISPLAY DIBSTAT '|' A(1:6) '|'.
+MOVE SPACES TO A. EXEC DLI GN USING PCB(1) SEGMENT(TAG) WHERE(TAGNO = '20') INTO(A) END-EXEC. DISPLAY DIBSTAT '|' A(1:6) '|'.
+MOVE '20new' TO W5. EXEC DLI ISRT USING PCB(1) SEGMENT(CUST) WHERE(CUSTNO = '001') LAST SEGMENT(TAG) FROM(W5) END-EXEC. DISPLAY DIBSTAT '|'.
+PERFORM LIST-ALL.
+@hold-end
+@place-list
+--- input
+format = 1
+@place
+segments = [
+  { name = "CUST", length = 6, key = { name = "CUSTNO", start = 1, length = 3 } },
+  { name = "TAG", parent = "CUST", length = 5, key = { name = "TAGNO", start = 1, length = 2, unique = false }, insert = "first" },
+  { name = "SUB", parent = "TAG", length = 5 },
+  { name = "NOTE", parent = "CUST", length = 5, insert = "first" },
+]
+--- out
+  |20bbb |
+  |20ccc |
+  |
+ALL 10aaa 20bbb 20ccc 20ddd 20new 30eee note1 note2 note3.
+--- java
+not supported in Java: EXEC DLI
+=== dli-156-first FIRST with insert last (EXEC DLI Commands SC18-7811-02, pp. 54, 57; IMS 13 Application Programming APIs SC19-3647-01, p. 28)
+--- status 0 dialect IBM compiled yes java refused
+@place-items
+MOVE SPACES TO A. EXEC DLI GU USING PCB(1) SEGMENT(CUST) WHERE(CUSTNO = '001') SEGMENT(TAG) WHERE(TAGNO = '20') INTO(A) END-EXEC. DISPLAY DIBSTAT '|' A(1:6) '|'.
+MOVE SPACES TO A. EXEC DLI GN USING PCB(1) SEGMENT(TAG) WHERE(TAGNO = '20') INTO(A) END-EXEC. DISPLAY DIBSTAT '|' A(1:6) '|'.
+MOVE '20new' TO W5. EXEC DLI ISRT USING PCB(1) SEGMENT(CUST) WHERE(CUSTNO = '001') FIRST SEGMENT(TAG) FROM(W5) END-EXEC. DISPLAY DIBSTAT '|'.
+PERFORM LIST-ALL.
+@hold-end
+@place-list
+--- input
+format = 1
+@place
+segments = [
+  { name = "CUST", length = 6, key = { name = "CUSTNO", start = 1, length = 3 } },
+  { name = "TAG", parent = "CUST", length = 5, key = { name = "TAGNO", start = 1, length = 2, unique = false }, insert = "last" },
+  { name = "SUB", parent = "TAG", length = 5 },
+  { name = "NOTE", parent = "CUST", length = 5, insert = "last" },
+]
+--- out
+  |20bbb |
+  |20ccc |
+  |
+ALL 10aaa 20bbb 20ccc 20ddd 20new 30eee note1 note2 note3.
+--- java
+not supported in Java: EXEC DLI
+=== dli-156-last LAST with insert last (EXEC DLI Commands SC18-7811-02, pp. 54, 57; IMS 13 Application Programming APIs SC19-3647-01, p. 28)
+--- status 0 dialect IBM compiled yes java refused
+@place-items
+MOVE SPACES TO A. EXEC DLI GU USING PCB(1) SEGMENT(CUST) WHERE(CUSTNO = '001') SEGMENT(TAG) WHERE(TAGNO = '20') INTO(A) END-EXEC. DISPLAY DIBSTAT '|' A(1:6) '|'.
+MOVE SPACES TO A. EXEC DLI GN USING PCB(1) SEGMENT(TAG) WHERE(TAGNO = '20') INTO(A) END-EXEC. DISPLAY DIBSTAT '|' A(1:6) '|'.
+MOVE '20new' TO W5. EXEC DLI ISRT USING PCB(1) SEGMENT(CUST) WHERE(CUSTNO = '001') LAST SEGMENT(TAG) FROM(W5) END-EXEC. DISPLAY DIBSTAT '|'.
+PERFORM LIST-ALL.
+@hold-end
+@place-list
+--- input
+format = 1
+@place
+segments = [
+  { name = "CUST", length = 6, key = { name = "CUSTNO", start = 1, length = 3 } },
+  { name = "TAG", parent = "CUST", length = 5, key = { name = "TAGNO", start = 1, length = 2, unique = false }, insert = "last" },
+  { name = "SUB", parent = "TAG", length = 5 },
+  { name = "NOTE", parent = "CUST", length = 5, insert = "last" },
+]
+--- out
+  |20bbb |
+  |20ccc |
+  |
+ALL 10aaa 20bbb 20ccc 20ddd 20new 30eee note1 note2 note3.
+--- java
+not supported in Java: EXEC DLI
+=== dli-200-first insert first (IMS 13 Application Programming APIs SC19-3647-01, pp. 27-28, 220)
+--- status 0 dialect IBM compiled yes java refused
+@place-items
+MOVE 'ISRT' TO FN MOVE '20new' TO A CALL 'CBLTDLI' USING FN PCB1 A 'CUST    (CUSTNO  = 001)' 'TAG     *FL'. PERFORM SHOW.
+MOVE 'ISRT' TO FN MOVE 'notex' TO A CALL 'CBLTDLI' USING FN PCB1 A 'CUST    (CUSTNO  = 001)' 'NOTE    *FL'. PERFORM SHOW.
+PERFORM LIST-ALL.
+@hold-end
+@place-list
+--- input
+format = 1
+@place
+segments = [
+  { name = "CUST", length = 6, key = { name = "CUSTNO", start = 1, length = 3 } },
+  { name = "TAG", parent = "CUST", length = 5, key = { name = "TAGNO", start = 1, length = 2, unique = false }, insert = "first" },
+  { name = "SUB", parent = "TAG", length = 5 },
+  { name = "NOTE", parent = "CUST", length = 5, insert = "first" },
+]
+--- out
+ISRT [  ]
+ISRT [  ]
+ALL 10aaa 20bbb 20ccc 20ddd 20new 30eee note1 note2 note3 notex.
+--- java
+not supported in Java: CALL of CBLTDLI, which is not among the given programs
+=== dli-200-last insert last (IMS 13 Application Programming APIs SC19-3647-01, pp. 27-28, 220)
+--- status 0 dialect IBM compiled yes java refused
+@place-items
+MOVE 'ISRT' TO FN MOVE '20new' TO A CALL 'CBLTDLI' USING FN PCB1 A 'CUST    (CUSTNO  = 001)' 'TAG     *FL'. PERFORM SHOW.
+MOVE 'ISRT' TO FN MOVE 'notex' TO A CALL 'CBLTDLI' USING FN PCB1 A 'CUST    (CUSTNO  = 001)' 'NOTE    *FL'. PERFORM SHOW.
+PERFORM LIST-ALL.
+@hold-end
+@place-list
+--- input
+format = 1
+@place
+segments = [
+  { name = "CUST", length = 6, key = { name = "CUSTNO", start = 1, length = 3 } },
+  { name = "TAG", parent = "CUST", length = 5, key = { name = "TAGNO", start = 1, length = 2, unique = false }, insert = "last" },
+  { name = "SUB", parent = "TAG", length = 5 },
+  { name = "NOTE", parent = "CUST", length = 5, insert = "last" },
+]
+--- out
+ISRT [  ]
+ISRT [  ]
+ALL 10aaa 20bbb 20ccc 20ddd 20new 30eee note1 note2 note3 notex.
+--- java
+not supported in Java: CALL of CBLTDLI, which is not among the given programs
+=== dli-200-alone insert here, none of its type there (IMS 13 Application Programming APIs SC19-3647-01, pp. 27-28, 220)
+--- status 0 dialect IBM compiled yes java refused
+@place-items
+MOVE 'ISRT' TO FN MOVE 'notex' TO A CALL 'CBLTDLI' USING FN PCB1 A 'CUST    (CUSTNO  = 002)' 'NOTE    *FL'. PERFORM SHOW.
+MOVE 'GU' TO FN MOVE SPACES TO A CALL 'CBLTDLI' USING FN PCB1 A 'CUST    (CUSTNO  = 002)' 'NOTE    '. PERFORM SHOW.
+@hold-end
+--- input
+format = 1
+@place
+segments = [
+  { name = "CUST", length = 6, key = { name = "CUSTNO", start = 1, length = 3 } },
+  { name = "TAG", parent = "CUST", length = 5, key = { name = "TAGNO", start = 1, length = 2, unique = false }, insert = "here" },
+  { name = "SUB", parent = "TAG", length = 5 },
+  { name = "NOTE", parent = "CUST", length = 5, insert = "here" },
+]
+--- out
+ISRT [  ]
+GU   [  ] notex       |
+--- java
+not supported in Java: CALL of CBLTDLI, which is not among the given programs
+=== dli-200-unique insert here, a unique key (IMS 13 Application Programming APIs SC19-3647-01, pp. 27-28, 220)
+--- status 0 dialect IBM compiled yes java refused
+@place-items
+MOVE 'ISRT' TO FN MOVE '20new' TO A CALL 'CBLTDLI' USING FN PCB1 A 'CUST    (CUSTNO  = 001)' 'TAG     *FL'. PERFORM SHOW.
+PERFORM LIST-ALL.
+@hold-end
+@place-list
+--- input
+format = 1
+@place-unique
+segments = [
+  { name = "CUST", length = 6, key = { name = "CUSTNO", start = 1, length = 3 } },
+  { name = "TAG", parent = "CUST", length = 5, key = { name = "TAGNO", start = 1, length = 2 }, insert = "here" },
+  { name = "SUB", parent = "TAG", length = 5 },
+  { name = "NOTE", parent = "CUST", length = 5, insert = "here" },
+]
+--- out
+ISRT [  ]
+ALL 10aaa 20new 30eee.
+--- java
+not supported in Java: CALL of CBLTDLI, which is not among the given programs
+=== dli-200-there insert here, a unique key which is there (IMS 13 Application Programming APIs SC19-3647-01, pp. 27-28, 220)
+--- status 0 dialect IBM compiled yes java refused
+@place-items
+MOVE 'ISRT' TO FN MOVE '10new' TO A CALL 'CBLTDLI' USING FN PCB1 A 'CUST    (CUSTNO  = 001)' 'TAG     *FL'. PERFORM SHOW.
+@hold-end
+--- input
+format = 1
+@place-unique
+segments = [
+  { name = "CUST", length = 6, key = { name = "CUSTNO", start = 1, length = 3 } },
+  { name = "TAG", parent = "CUST", length = 5, key = { name = "TAGNO", start = 1, length = 2 }, insert = "here" },
+  { name = "SUB", parent = "TAG", length = 5 },
+  { name = "NOTE", parent = "CUST", length = 5, insert = "here" },
+]
+--- out
+ISRT [II]
+--- java
+not supported in Java: CALL of CBLTDLI, which is not among the given programs
+=== dli-201-first insert first (IMS 13 Application Programming APIs SC19-3647-01, pp. 27-28)
+--- status 0 dialect IBM compiled yes java refused
+@place-items
+MOVE 'ISRT' TO FN MOVE '001new' TO A CALL 'CBLTDLI' USING FN PCB1 A 'CUST    '. PERFORM SHOW.
+PERFORM LIST-ROOTS.
+@hold-end
+@equal-roots
+--- input
+format = 1
+@roots
+organization = "DEDB"
+segments = [{ name = "CUST", length = 6, key = { name = "CUSTNO", start = 1, length = 3, unique = false }, insert = "first" }]
+--- out
+ISRT [  ]
+ROOTS 001new 001AAA 001BBB.
+--- java
+not supported in Java: CALL of CBLTDLI, which is not among the given programs
+=== dli-201-code L with insert first (IMS 13 Application Programming APIs SC19-3647-01, pp. 27-28)
+--- status 0 dialect IBM compiled yes java refused
+@place-items
+MOVE 'ISRT' TO FN MOVE '001new' TO A CALL 'CBLTDLI' USING FN PCB1 A 'CUST    *L'. PERFORM SHOW.
+PERFORM LIST-ROOTS.
+@hold-end
+@equal-roots
+--- input
+format = 1
+@roots
+organization = "DEDB"
+segments = [{ name = "CUST", length = 6, key = { name = "CUSTNO", start = 1, length = 3, unique = false }, insert = "first" }]
+--- out
+ISRT [  ]
+ROOTS 001new 001AAA 001BBB.
+--- java
+not supported in Java: CALL of CBLTDLI, which is not among the given programs
+=== dli-201-last insert last (IMS 13 Application Programming APIs SC19-3647-01, pp. 27-28)
+--- status 0 dialect IBM compiled yes java refused
+@place-items
+MOVE 'ISRT' TO FN MOVE '001new' TO A CALL 'CBLTDLI' USING FN PCB1 A 'CUST    '. PERFORM SHOW.
+PERFORM LIST-ROOTS.
+@hold-end
+@equal-roots
+--- input
+format = 1
+@roots
+organization = "DEDB"
+segments = [{ name = "CUST", length = 6, key = { name = "CUSTNO", start = 1, length = 3, unique = false }, insert = "last" }]
+--- out
+ISRT [  ]
+ROOTS 001AAA 001BBB 001new.
+--- java
+not supported in Java: CALL of CBLTDLI, which is not among the given programs
+=== dli-202-here F with insert here (IMS 13 Application Programming APIs SC19-3647-01, p. 28)
+--- status 0 dialect IBM compiled yes java refused
+@place-items
+MOVE 'ISRT' TO FN MOVE '001new' TO A CALL 'CBLTDLI' USING FN PCB1 A 'CUST    *F'. PERFORM SHOW.
+PERFORM LIST-ROOTS.
+@hold-end
+@equal-roots
+--- input
+format = 1
+@roots
+organization = "PHDAM"
+segments = [{ name = "CUST", length = 6, key = { name = "CUSTNO", start = 1, length = 3, unique = false }, insert = "here" }]
+--- out
+ISRT [  ]
+ROOTS 001new 001AAA 001BBB.
+--- java
+not supported in Java: CALL of CBLTDLI, which is not among the given programs
+=== dli-202-first L with insert first (IMS 13 Application Programming APIs SC19-3647-01, p. 28)
+--- status 0 dialect IBM compiled yes java refused
+@place-items
+MOVE 'ISRT' TO FN MOVE '001new' TO A CALL 'CBLTDLI' USING FN PCB1 A 'CUST    *L'. PERFORM SHOW.
+PERFORM LIST-ROOTS.
+@hold-end
+@equal-roots
+--- input
+format = 1
+@roots
+organization = "PHDAM"
+segments = [{ name = "CUST", length = 6, key = { name = "CUSTNO", start = 1, length = 3, unique = false }, insert = "first" }]
+--- out
+ISRT [  ]
+ROOTS 001AAA 001BBB 001new.
+--- java
+not supported in Java: CALL of CBLTDLI, which is not among the given programs
+=== dli-160 under another root (IMS 13 Application Programming APIs SC19-3647-01, p. 18)
+--- status 0 dialect IBM compiled yes java refused
+@hold-items
+MOVE 'GU' TO FN MOVE SPACES TO A CALL 'CBLTDLI' USING FN PCB1 A 'CUST    (CUSTNO  = 002)'. PERFORM SHOW.
+MOVE 'ISRT' TO FN MOVE '0009XX' TO A CALL 'CBLTDLI' USING FN PCB1 A 'CUST    (CUSTNO  = 001)' 'ORDER   '. PERFORM SHOW.
+MOVE 'GNP' TO FN MOVE SPACES TO A CALL 'CBLTDLI' USING FN PCB1 A. PERFORM SHOW.
+@hold-end
+--- input
+format = 1
+@shop
+--- out
+GU   [  ] 002BBB      |
+ISRT [  ]
+GNP  [GP]
+--- java
+not supported in Java: CALL of CBLTDLI, which is not among the given programs
+=== dli-161-one one level below the parent (IMS 13 Application Programming APIs SC19-3647-01, p. 18)
+--- status 0 dialect IBM compiled yes java refused
+@hold-items
+MOVE 'GU' TO FN MOVE SPACES TO A CALL 'CBLTDLI' USING FN PCB1 A 'CUST    (CUSTNO  = 001)'. PERFORM SHOW.
+MOVE 'ISRT' TO FN MOVE '0009XX' TO A CALL 'CBLTDLI' USING FN PCB1 A 'CUST    (CUSTNO  = 001)' 'ORDER   '. PERFORM SHOW.
+MOVE 'GNP' TO FN MOVE SPACES TO A CALL 'CBLTDLI' USING FN PCB1 A. PERFORM SHOW.
+@hold-end
+--- input
+format = 1
+@shop
+--- out
+GU   [  ] 001AAA      |
+ISRT [  ]
+GNP  [GK] NOTE1       |
+--- java
+not supported in Java: CALL of CBLTDLI, which is not among the given programs
+=== dli-161-two two levels below the parent (IMS 13 Application Programming APIs SC19-3647-01, p. 18)
+--- status 0 dialect IBM compiled yes java refused
+@hold-items
+MOVE 'GU' TO FN MOVE SPACES TO A CALL 'CBLTDLI' USING FN PCB1 A 'CUST    (CUSTNO  = 001)'. PERFORM SHOW.
+MOVE 'ISRT' TO FN MOVE 'i9' TO A CALL 'CBLTDLI' USING FN PCB1 A 'CUST    (CUSTNO  = 001)' 'ORDER   (ORDNO   = 0002)' 'ITEM    '. PERFORM SHOW.
+MOVE 'GNP' TO FN MOVE SPACES TO A CALL 'CBLTDLI' USING FN PCB1 A. PERFORM SHOW.
+@hold-end
+--- input
+format = 1
+@shop
+--- out
+GU   [  ] 001AAA      |
+ISRT [  ]
+GNP  [GA] NOTE1       |
+--- java
+not supported in Java: CALL of CBLTDLI, which is not among the given programs
+=== dli-162-twin a twin of the parent (IMS 13 Application Programming APIs SC19-3647-01, p. 18)
+--- status 0 dialect IBM compiled yes java refused
+@hold-items
+MOVE 'GU' TO FN MOVE SPACES TO A CALL 'CBLTDLI' USING FN PCB1 A 'CUST    (CUSTNO  = 001)' 'ORDER   (ORDNO   = 0001)'. PERFORM SHOW.
+MOVE 'ISRT' TO FN MOVE '0009XX' TO A CALL 'CBLTDLI' USING FN PCB1 A 'CUST    (CUSTNO  = 001)' 'ORDER   '. PERFORM SHOW.
+MOVE 'GNP' TO FN MOVE SPACES TO A CALL 'CBLTDLI' USING FN PCB1 A. PERFORM SHOW.
+@hold-end
+--- input
+format = 1
+@shop
+--- out
+GU   [  ] 0001AA      |
+ISRT [  ]
+GNP  [GP]
+--- java
+not supported in Java: CALL of CBLTDLI, which is not among the given programs
+=== dli-162-child another child of its root (IMS 13 Application Programming APIs SC19-3647-01, p. 18)
+--- status 0 dialect IBM compiled yes java refused
+@hold-items
+MOVE 'GU' TO FN MOVE SPACES TO A CALL 'CBLTDLI' USING FN PCB1 A 'CUST    (CUSTNO  = 001)' 'ORDER   (ORDNO   = 0001)'. PERFORM SHOW.
+MOVE 'ISRT' TO FN MOVE 'NOTEX' TO A CALL 'CBLTDLI' USING FN PCB1 A 'CUST    (CUSTNO  = 001)' 'NOTE    '. PERFORM SHOW.
+MOVE 'GNP' TO FN MOVE SPACES TO A CALL 'CBLTDLI' USING FN PCB1 A. PERFORM SHOW.
+@hold-end
+--- input
+format = 1
+@shop
+--- out
+GU   [  ] 0001AA      |
+ISRT [  ]
+GNP  [GP]
+--- java
+not supported in Java: CALL of CBLTDLI, which is not among the given programs
+=== dli-162-root a root with a dependent (IMS 13 Application Programming APIs SC19-3647-01, p. 18)
+--- status 0 dialect IBM compiled yes java refused
+@hold-items
+MOVE 'GU' TO FN MOVE SPACES TO A CALL 'CBLTDLI' USING FN PCB1 A 'CUST    (CUSTNO  = 001)'. PERFORM SHOW.
+MOVE 'ISRT' TO FN MOVE '004DDD0004DD' TO A CALL 'CBLTDLI' USING FN PCB1 A 'CUST    *D' 'ORDER   '. PERFORM SHOW.
+MOVE 'GNP' TO FN MOVE SPACES TO A CALL 'CBLTDLI' USING FN PCB1 A. PERFORM SHOW.
+@hold-end
+--- input
+format = 1
+@shop
+--- out
+GU   [  ] 001AAA      |
+ISRT [  ]
+GNP  [GP]
+--- java
+not supported in Java: CALL of CBLTDLI, which is not among the given programs
+=== dli-163-ii II (IMS 13 Application Programming APIs SC19-3647-01, p. 18; IMS 10 Application Programming Guide SC18-9698-01, pp. 88, 90)
+--- status 0 dialect IBM compiled yes java refused
+@hold-items
+MOVE 'GU' TO FN MOVE SPACES TO A CALL 'CBLTDLI' USING FN PCB1 A 'CUST    (CUSTNO  = 002)'. PERFORM SHOW.
+MOVE 'ISRT' TO FN MOVE '0001XX' TO A CALL 'CBLTDLI' USING FN PCB1 A 'CUST    (CUSTNO  = 001)' 'ORDER   '. PERFORM SHOW.
+MOVE 'GNP' TO FN MOVE SPACES TO A CALL 'CBLTDLI' USING FN PCB1 A. PERFORM SHOW.
+@hold-end
+--- input
+format = 1
+@shop
+--- out
+GU   [  ] 002BBB      |
+ISRT [II]
+GNP  [  ] NOTE2       |
+--- java
+not supported in Java: CALL of CBLTDLI, which is not among the given programs
+=== dli-163-ge GE (IMS 13 Application Programming APIs SC19-3647-01, p. 18; IMS 10 Application Programming Guide SC18-9698-01, pp. 88, 90)
+--- status 0 dialect IBM compiled yes java refused
+@hold-items
+MOVE 'GU' TO FN MOVE SPACES TO A CALL 'CBLTDLI' USING FN PCB1 A 'CUST    (CUSTNO  = 002)'. PERFORM SHOW.
+MOVE 'ISRT' TO FN MOVE '0001XX' TO A CALL 'CBLTDLI' USING FN PCB1 A 'CUST    (CUSTNO  = 009)' 'ORDER   '. PERFORM SHOW.
+MOVE 'GNP' TO FN MOVE SPACES TO A CALL 'CBLTDLI' USING FN PCB1 A. PERFORM SHOW.
+@hold-end
+--- input
+format = 1
+@shop
+--- out
+GU   [  ] 002BBB      |
+ISRT [GE]
+GNP  [GE]
+--- java
+not supported in Java: CALL of CBLTDLI, which is not among the given programs
+=== dli-164 P (IMS 13 Application Programming APIs SC19-3647-01, p. 222)
+--- status 0 dialect IBM compiled yes java refused
+@hold-items
+MOVE 'GU' TO FN MOVE SPACES TO A CALL 'CBLTDLI' USING FN PCB1 A 'CUST    *P(CUSTNO  = 002)'. PERFORM SHOW.
+MOVE 'ISRT' TO FN MOVE '0009XX' TO A CALL 'CBLTDLI' USING FN PCB1 A 'CUST    (CUSTNO  = 001)' 'ORDER   '. PERFORM SHOW.
+MOVE 'GNP' TO FN MOVE SPACES TO A CALL 'CBLTDLI' USING FN PCB1 A. PERFORM SHOW.
+@hold-end
+--- input
+format = 1
+@shop
+--- out
+GU   [  ] 002BBB      |
+ISRT [  ]
+GNP  [GK] NOTE2       |
+--- java
+not supported in Java: CALL of CBLTDLI, which is not among the given programs
+=== dli-164-later P, and a GNP before the ISRT (IMS 13 Application Programming APIs SC19-3647-01, p. 222)
+--- status 0 dialect IBM compiled yes java refused
+@hold-items
+MOVE 'GU' TO FN MOVE SPACES TO A CALL 'CBLTDLI' USING FN PCB1 A 'CUST    *P(CUSTNO  = 002)'. PERFORM SHOW.
+MOVE 'GNP' TO FN MOVE SPACES TO A CALL 'CBLTDLI' USING FN PCB1 A. PERFORM SHOW.
+MOVE 'ISRT' TO FN MOVE '0009XX' TO A CALL 'CBLTDLI' USING FN PCB1 A 'CUST    (CUSTNO  = 001)' 'ORDER   '. PERFORM SHOW.
+MOVE 'GNP' TO FN MOVE SPACES TO A CALL 'CBLTDLI' USING FN PCB1 A. PERFORM SHOW.
+@hold-end
+--- input
+format = 1
+@shop
+--- out
+GU   [  ] 002BBB      |
+GNP  [  ] NOTE2       |
+ISRT [  ]
+GNP  [GK] NOTE2       |
+--- java
+not supported in Java: CALL of CBLTDLI, which is not among the given programs
+=== dli-165 P and a search argument (IMS 13 Application Programming APIs SC19-3647-01, pp. 18, 222)
+--- status 0 dialect IBM compiled yes java refused
+@hold-items
+MOVE 'GU' TO FN MOVE SPACES TO A CALL 'CBLTDLI' USING FN PCB1 A 'CUST    *P(CUSTNO  = 002)'. PERFORM SHOW.
+MOVE 'ISRT' TO FN MOVE '0009XX' TO A CALL 'CBLTDLI' USING FN PCB1 A 'CUST    (CUSTNO  = 001)' 'ORDER   '. PERFORM SHOW.
+MOVE 'GNP' TO FN MOVE SPACES TO A CALL 'CBLTDLI' USING FN PCB1 A 'NOTE    '. PERFORM SHOW.
+PERFORM POSITION-1.
+@hold-end
+@hold-position
+--- input
+format = 1
+@shop
+--- out
+GU   [  ] 002BBB      |
+ISRT [  ]
+GNP  [  ] NOTE2       |
+LEVEL 02 NOTE     002|
+--- java
+not supported in Java: CALL of CBLTDLI, which is not among the given programs
+=== dli-166-before a root before (IMS 13 Application Programming APIs SC19-3647-01, p. 222; IMS 10 Application Programming Guide SC18-9698-01, p. 87)
+--- status 0 dialect IBM compiled yes java refused
+@hold-items
+MOVE 'GU' TO FN MOVE SPACES TO A CALL 'CBLTDLI' USING FN PCB1 A 'CUST    (CUSTNO  = 001)' 'ORDER   *P(ORDNO   = 0001)' 'ITEM    '. PERFORM SHOW.
+MOVE 'ISRT' TO FN MOVE '000NEW' TO A CALL 'CBLTDLI' USING FN PCB1 A 'CUST    '. PERFORM SHOW.
+MOVE 'GNP' TO FN MOVE SPACES TO A CALL 'CBLTDLI' USING FN PCB1 A 'ITEM    '. PERFORM SHOW.
+PERFORM POSITION-1.
+@hold-end
+@hold-position
+--- input
+format = 1
+@shop
+--- out
+GU   [  ] i1          |
+ISRT [  ]
+GNP  [  ] i1          |
+LEVEL 03 ITEM     0010001|
+--- java
+not supported in Java: CALL of CBLTDLI, which is not among the given programs
+=== dli-166-behind a root behind (IMS 13 Application Programming APIs SC19-3647-01, p. 222; IMS 10 Application Programming Guide SC18-9698-01, p. 87)
+--- status 0 dialect IBM compiled yes java refused
+@hold-items
+MOVE 'GU' TO FN MOVE SPACES TO A CALL 'CBLTDLI' USING FN PCB1 A 'CUST    (CUSTNO  = 001)' 'ORDER   *P(ORDNO   = 0001)' 'ITEM    '. PERFORM SHOW.
+MOVE 'ISRT' TO FN MOVE '004NEW' TO A CALL 'CBLTDLI' USING FN PCB1 A 'CUST    '. PERFORM SHOW.
+MOVE 'GNP' TO FN MOVE SPACES TO A CALL 'CBLTDLI' USING FN PCB1 A 'ITEM    '. PERFORM SHOW.
+@hold-end
+--- input
+format = 1
+@shop
+--- out
+GU   [  ] i1          |
+ISRT [  ]
+GNP  [GE]
+--- java
+not supported in Java: CALL of CBLTDLI, which is not among the given programs
+=== dli-167 another PCB (IMS 13 Application Programming APIs SC19-3647-01, p. 18)
+--- status 0 dialect IBM compiled yes java refused
+@hold-items
+MOVE 'GU' TO FN MOVE SPACES TO A CALL 'CBLTDLI' USING FN PCB1 A 'CUST    (CUSTNO  = 001)'. PERFORM SHOW.
+MOVE 'ISRT' TO FN MOVE '0009XX' TO B CALL 'CBLTDLI' USING FN PCB2 B 'CUST    (CUSTNO  = 002)' 'ORDER   '. PERFORM SHOW-2.
+MOVE 'GNP' TO FN MOVE SPACES TO A CALL 'CBLTDLI' USING FN PCB1 A. PERFORM SHOW.
+@hold-end
+--- input
+format = 1
+@shop
+--- out
+GU   [  ] 001AAA      |
+PCB2 ISRT [  ]
+GNP  [  ] 0001AA      |
+--- java
+not supported in Java: CALL of CBLTDLI, which is not among the given programs
+=== dli-168 without SETPARENT (IMS 13 Application Programming APIs SC19-3647-01, p. 18; EXEC DLI Commands SC18-7811-02, p. 46)
+--- status stops dialect IBM compiled yes java refused
+@hold-items
+MOVE SPACES TO A. EXEC DLI GU USING PCB(1) SEGMENT(CUST) WHERE(CUSTNO = '002') INTO(A) END-EXEC. DISPLAY DIBSTAT '|' A(1:6) '|'.
+MOVE '0009XX' TO W6. EXEC DLI ISRT USING PCB(1) SEGMENT(CUST) WHERE(CUSTNO = '001') SEGMENT(ORDER) FROM(W6) END-EXEC. DISPLAY DIBSTAT '|'.
+MOVE SPACES TO A. EXEC DLI GNP USING PCB(1) INTO(A) END-EXEC. DISPLAY DIBSTAT '|' A(1:6) '|'.
+@hold-end
+--- input
+format = 1
+@shop
+--- out
+  |002BBB|
+  |
+--- told
+the program ends with the abend U1041: the status GP after EXEC DLI GNP USING PCB(1) INTO(A)
+--- java
+not supported in Java: EXEC DLI
+=== dli-169 with SETPARENT (IMS 13 Application Programming APIs SC19-3647-01, p. 222; EXEC DLI Commands SC18-7811-02, p. 40)
+--- status 0 dialect IBM compiled yes java refused
+@hold-items
+MOVE SPACES TO A. EXEC DLI GU USING PCB(1) SEGMENT(CUST) WHERE(CUSTNO = '002') SETPARENT INTO(A) END-EXEC. DISPLAY DIBSTAT '|' A(1:6) '|'.
+MOVE '0009XX' TO W6. EXEC DLI ISRT USING PCB(1) SEGMENT(CUST) WHERE(CUSTNO = '001') SEGMENT(ORDER) FROM(W6) END-EXEC. DISPLAY DIBSTAT '|'.
+MOVE SPACES TO A. EXEC DLI GNP USING PCB(1) INTO(A) END-EXEC. DISPLAY DIBSTAT '|' A(1:6) '|'.
+@hold-end
+--- input
+format = 1
+@shop
+--- out
+  |002BBB|
+  |
+GK|NOTE2 |
+--- java
+not supported in Java: EXEC DLI
+=== dli-170 no search argument (IMS/ESA 6 Messages and Codes GC26-8739-05, p. 1020)
+--- status 0 dialect IBM compiled yes java refused
+@hold-items
+MOVE 'GU' TO FN MOVE SPACES TO A CALL 'CBLTDLI' USING FN PCB1 A 'CUST    (CUSTNO  = 002)'. PERFORM SHOW.
+MOVE 'ISRT' TO FN MOVE '002XXX' TO A CALL 'CBLTDLI' USING FN PCB1 A. PERFORM SHOW.
+MOVE 'GN' TO FN MOVE SPACES TO A CALL 'CBLTDLI' USING FN PCB1 A. PERFORM SHOW.
+@hold-end
+--- input
+format = 1
+@shop
+--- out
+GU   [  ] 002BBB      |
+ISRT [AH]
+GN   [  ] NOTE2       |
+--- java
+not supported in Java: CALL of CBLTDLI, which is not among the given programs
+=== dli-171 PROCOPT G (IMS/ESA 6 Messages and Codes GC26-8739-05, pp. 1020, 1022 have AH and AM and no order)
+--- status 0 dialect IBM compiled yes java refused
+@hold-items
+MOVE 'ISRT' TO FN MOVE '002XXX' TO A CALL 'CBLTDLI' USING FN PCB1 A. PERFORM SHOW.
+@hold-end
+--- input
+format = 1
+@shop-read-only
+--- out
+ISRT [AH]
+--- java
+not supported in Java: CALL of CBLTDLI, which is not among the given programs
+=== dli-172-120 hold, with Micro Focus (IMS/ESA 6 Messages and Codes GC26-8739-05, pp. 1020, 1028)
+--- status 0 dialect MF compiled yes java refused
+@hold-items
+MOVE 'GHU' TO FN MOVE SPACES TO A CALL 'CBLTDLI' USING FN PCB1 A 'CUST    (CUSTNO  = 001)'. PERFORM SHOW.
+MOVE 'REPL' TO FN MOVE '001XXX' TO A CALL 'CBLTDLI' USING FN PCB1 A. PERFORM SHOW.
+MOVE 'REPL' TO FN MOVE '001YYY' TO A CALL 'CBLTDLI' USING FN PCB1 A. PERFORM SHOW.
+MOVE 'GU' TO FN MOVE SPACES TO B CALL 'CBLTDLI' USING FN PCB2 B 'CUST    (CUSTNO  = 001)'. PERFORM SHOW-2.
+MOVE 'DLET' TO FN CALL 'CBLTDLI' USING FN PCB1 A. PERFORM SHOW.
+MOVE 'GU' TO FN MOVE SPACES TO B CALL 'CBLTDLI' USING FN PCB2 B 'CUST    (CUSTNO  = 001)'. PERFORM SHOW-2.
+@hold-end
+--- input
+format = 1
+@shop
+--- out
+GHU  [  ] 001AAA      |
+REPL [  ]
+REPL [  ]
+PCB2 GU   [  ] 001YYY      |
+DLET [  ]
+PCB2 GU   [GE]
+--- java
+not supported in Java: passing on PCB1, a formal parameter which can be omitted here
+=== dli-172-170 no search argument, with Micro Focus (IMS/ESA 6 Messages and Codes GC26-8739-05, pp. 1020, 1028)
+--- status 0 dialect MF compiled yes java refused
+@hold-items
+MOVE 'GU' TO FN MOVE SPACES TO A CALL 'CBLTDLI' USING FN PCB1 A 'CUST    (CUSTNO  = 002)'. PERFORM SHOW.
+MOVE 'ISRT' TO FN MOVE '002XXX' TO A CALL 'CBLTDLI' USING FN PCB1 A. PERFORM SHOW.
+MOVE 'GN' TO FN MOVE SPACES TO A CALL 'CBLTDLI' USING FN PCB1 A. PERFORM SHOW.
+@hold-end
+--- input
+format = 1
+@shop
+--- out
+GU   [  ] 002BBB      |
+ISRT [AH]
+GN   [  ] NOTE2       |
+--- java
+not supported in Java: passing on PCB1, a formal parameter which can be omitted here
+=== dli-173-gu GU (IMS 13 Application Programming APIs SC19-3647-01, p. 222)
+--- status 0 dialect IBM compiled yes java refused
+@hold-items
+MOVE 'GU' TO FN MOVE SPACES TO A CALL 'CBLTDLI' USING FN PCB1 A 'CUST    *P(CUSTNO  = 002)' 'ORDER   '. PERFORM SHOW.
+MOVE 'GNP' TO FN MOVE SPACES TO A CALL 'CBLTDLI' USING FN PCB1 A. PERFORM SHOW.
+@hold-end
+--- input
+format = 1
+@shop
+--- out
+GU   [GE]
+GNP  [  ] NOTE2       |
+--- java
+not supported in Java: CALL of CBLTDLI, which is not among the given programs
+=== dli-173-gn GN (IMS 13 Application Programming APIs SC19-3647-01, p. 222)
+--- status 0 dialect IBM compiled yes java refused
+@hold-items
+MOVE 'GU' TO FN MOVE SPACES TO A CALL 'CBLTDLI' USING FN PCB1 A 'CUST    (CUSTNO  = 001)'. PERFORM SHOW.
+MOVE 'GN' TO FN MOVE SPACES TO A CALL 'CBLTDLI' USING FN PCB1 A 'CUST    *P(CUSTNO  = 002)' 'ORDER   '. PERFORM SHOW.
+MOVE 'GNP' TO FN MOVE SPACES TO A CALL 'CBLTDLI' USING FN PCB1 A. PERFORM SHOW.
+@hold-end
+--- input
+format = 1
+@shop
+--- out
+GU   [  ] 001AAA      |
+GN   [GE]
+GNP  [  ] NOTE2       |
+--- java
+not supported in Java: CALL of CBLTDLI, which is not among the given programs
+=== dli-174-gu GU (IMS 13 Application Programming APIs SC19-3647-01, pp. 19, 222)
+--- status 0 dialect IBM compiled yes java refused
+@hold-items
+MOVE 'GU' TO FN MOVE SPACES TO A CALL 'CBLTDLI' USING FN PCB1 A 'CUST    (CUSTNO  = 001)' 'ORDER   *P(ORDNO   = 0002)' 'ITEM    '. PERFORM SHOW.
+MOVE 'GNP' TO FN MOVE SPACES TO A CALL 'CBLTDLI' USING FN PCB1 A. PERFORM SHOW.
+MOVE 'GNP' TO FN MOVE SPACES TO A CALL 'CBLTDLI' USING FN PCB1 A 'NOTE    '. PERFORM SHOW.
+@hold-end
+--- input
+format = 1
+@shop
+--- out
+GU   [GE]
+GNP  [GE]
+GNP  [GP]
+--- java
+not supported in Java: CALL of CBLTDLI, which is not among the given programs
+=== dli-174-gnp GNP (IMS 13 Application Programming APIs SC19-3647-01, pp. 19, 222)
+--- status 0 dialect IBM compiled yes java refused
+@hold-items
+MOVE 'GU' TO FN MOVE SPACES TO A CALL 'CBLTDLI' USING FN PCB1 A 'CUST    (CUSTNO  = 001)'. PERFORM SHOW.
+MOVE 'GNP' TO FN MOVE SPACES TO A CALL 'CBLTDLI' USING FN PCB1 A 'ORDER   *P(ORDNO   = 0002)' 'ITEM    '. PERFORM SHOW.
+MOVE 'GNP' TO FN MOVE SPACES TO A CALL 'CBLTDLI' USING FN PCB1 A. PERFORM SHOW.
+MOVE 'GNP' TO FN MOVE SPACES TO A CALL 'CBLTDLI' USING FN PCB1 A 'NOTE    '. PERFORM SHOW.
+@hold-end
+--- input
+format = 1
+@shop
+--- out
+GU   [  ] 001AAA      |
+GNP  [GE]
+GNP  [GE]
+GNP  [GP]
+--- java
+not supported in Java: CALL of CBLTDLI, which is not among the given programs
+=== dli-175-not-there P at a level which is not satisfied (IMS 13 Application Programming APIs SC19-3647-01, pp. 18, 222)
+--- status 0 dialect IBM compiled yes java refused
+@hold-items
+MOVE 'GU' TO FN MOVE SPACES TO A CALL 'CBLTDLI' USING FN PCB1 A 'CUST    *P(CUSTNO  = 009)' 'ORDER   '. PERFORM SHOW.
+MOVE 'GNP' TO FN MOVE SPACES TO A CALL 'CBLTDLI' USING FN PCB1 A. PERFORM SHOW.
+@hold-end
+--- input
+format = 1
+@shop
+--- out
+GU   [GE]
+GNP  [GP]
+--- java
+not supported in Java: CALL of CBLTDLI, which is not among the given programs
+=== dli-175-without without P (IMS 13 Application Programming APIs SC19-3647-01, pp. 18, 222)
+--- status 0 dialect IBM compiled yes java refused
+@hold-items
+MOVE 'GU' TO FN MOVE SPACES TO A CALL 'CBLTDLI' USING FN PCB1 A 'CUST    (CUSTNO  = 002)' 'ORDER   '. PERFORM SHOW.
+MOVE 'GNP' TO FN MOVE SPACES TO A CALL 'CBLTDLI' USING FN PCB1 A. PERFORM SHOW.
+@hold-end
+--- input
+format = 1
+@shop
+--- out
+GU   [GE]
+GNP  [GP]
+--- java
+not supported in Java: CALL of CBLTDLI, which is not among the given programs
+=== dli-175-other P at the level of the parent, of another type (IMS 13 Application Programming APIs SC19-3647-01, pp. 18, 222)
+--- status 0 dialect IBM compiled yes java refused
+@place-items
+MOVE 'GU' TO FN MOVE SPACES TO A CALL 'CBLTDLI' USING FN PCB1 A 'CUST    (CUSTNO  = 001)' 'NOTE    '. PERFORM SHOW.
+MOVE 'GNP' TO FN MOVE SPACES TO A CALL 'CBLTDLI' USING FN PCB1 A 'TAG     *P' 'SUB     '. PERFORM SHOW.
+MOVE 'ISRT' TO FN MOVE 'notex' TO A CALL 'CBLTDLI' USING FN PCB1 A 'CUST    (CUSTNO  = 002)' 'NOTE    '. PERFORM SHOW.
+MOVE 'GNP' TO FN MOVE SPACES TO A CALL 'CBLTDLI' USING FN PCB1 A. PERFORM SHOW.
+@hold-end
+--- input
+format = 1
+@place
+segments = [
+  { name = "CUST", length = 6, key = { name = "CUSTNO", start = 1, length = 3 } },
+  { name = "TAG", parent = "CUST", length = 5, key = { name = "TAGNO", start = 1, length = 2, unique = false }, insert = "last" },
+  { name = "SUB", parent = "TAG", length = 5 },
+  { name = "NOTE", parent = "CUST", length = 5, insert = "last" },
+]
+--- out
+GU   [  ] note1       |
+GNP  [GE]
+ISRT [  ]
+GNP  [GP]
+--- java
+not supported in Java: CALL of CBLTDLI, which is not among the given programs
+=== dli-176 SETPARENT (IMS 13 Application Programming APIs SC19-3647-01, p. 222; EXEC DLI Commands SC18-7811-02, p. 50)
+--- status 0 dialect IBM compiled yes java refused
+@hold-items
+MOVE SPACES TO A. EXEC DLI GU USING PCB(1) SEGMENT(CUST) WHERE(CUSTNO = '002') SETPARENT SEGMENT(ORDER) INTO(A) END-EXEC. DISPLAY DIBSTAT '|' A(1:6) '|'.
+MOVE SPACES TO A. EXEC DLI GNP USING PCB(1) SEGMENT(NOTE) INTO(A) END-EXEC. DISPLAY DIBSTAT '|' A(1:6) '|'.
+@hold-end
+--- input
+format = 1
+@shop
+--- out
+GE|      |
+  |NOTE2 |
+--- java
+not supported in Java: EXEC DLI
+=== dli-177 the parent in the search argument (IMS 13 Application Programming APIs SC19-3647-01, p. 19 speaks only of the levels above the parent)
+--- status 0 dialect IBM compiled yes java refused
+@hold-items
+MOVE 'GU' TO FN MOVE SPACES TO A CALL 'CBLTDLI' USING FN PCB1 A 'CUST    *P(CUSTNO  = 002)'. PERFORM SHOW.
+MOVE 'ISRT' TO FN MOVE '0009XX' TO A CALL 'CBLTDLI' USING FN PCB1 A 'CUST    (CUSTNO  = 001)' 'ORDER   '. PERFORM SHOW.
+MOVE 'GNP' TO FN MOVE SPACES TO A CALL 'CBLTDLI' USING FN PCB1 A 'CUST    (CUSTNO  = 002)' 'NOTE    '. PERFORM SHOW.
+PERFORM POSITION-1.
+MOVE 'GNP' TO FN MOVE SPACES TO A CALL 'CBLTDLI' USING FN PCB1 A 'CUST    (CUSTNO  = 001)' 'NOTE    '. PERFORM SHOW.
+PERFORM POSITION-1.
+@hold-end
+@hold-position
+--- input
+format = 1
+@shop
+--- out
+GU   [  ] 002BBB      |
+ISRT [  ]
+GNP  [GE]
+LEVEL 02 ORDER    0010009|
+GNP  [  ] NOTE2       |
+LEVEL 02 NOTE     002|
+--- java
+not supported in Java: CALL of CBLTDLI, which is not among the given programs
+=== dli-178 the parent in the search argument, no ISRT (IMS 13 Application Programming APIs SC19-3647-01, p. 19)
+--- status 0 dialect IBM compiled yes java refused
+@hold-items
+MOVE 'GU' TO FN MOVE SPACES TO A CALL 'CBLTDLI' USING FN PCB1 A 'CUST    (CUSTNO  = 001)'. PERFORM SHOW.
+MOVE 'GNP' TO FN MOVE SPACES TO A CALL 'CBLTDLI' USING FN PCB1 A 'CUST    (CUSTNO  = 001)' 'NOTE    '. PERFORM SHOW.
+MOVE 'GU' TO FN MOVE SPACES TO A CALL 'CBLTDLI' USING FN PCB1 A 'CUST    (CUSTNO  = 001)'. PERFORM SHOW.
+MOVE 'GNP' TO FN MOVE SPACES TO A CALL 'CBLTDLI' USING FN PCB1 A 'CUST    (CUSTNO  = 002)' 'NOTE    '. PERFORM SHOW.
+@hold-end
+--- input
+format = 1
+@shop
+--- out
+GU   [  ] 001AAA      |
+GNP  [  ] NOTE1       |
+GU   [  ] 001AAA      |
+GNP  [GE]
+--- java
+not supported in Java: CALL of CBLTDLI, which is not among the given programs
+=== dli-179 a level without a position (IMS 13 Application Programming APIs SC19-3647-01, p. 19; IMS 10 Application Programming Guide SC18-9698-01, p. 87)
+--- status 0 dialect IBM compiled yes java refused
+@hold-items
+MOVE 'GU' TO FN MOVE SPACES TO A CALL 'CBLTDLI' USING FN PCB1 A 'CUST    (CUSTNO  = 001)' 'ORDER   *P(ORDNO   = 0001)' 'ITEM    '. PERFORM SHOW.
+MOVE 'ISRT' TO FN MOVE '000NEW' TO A CALL 'CBLTDLI' USING FN PCB1 A 'CUST    '. PERFORM SHOW.
+MOVE 'GNP' TO FN MOVE SPACES TO A CALL 'CBLTDLI' USING FN PCB1 A 'ORDER   (ORDNO   = 0001)' 'ITEM    '. PERFORM SHOW.
+@hold-end
+--- input
+format = 1
+@shop
+--- out
+GU   [  ] i1          |
+ISRT [  ]
+GNP  [GE]
+--- java
+not supported in Java: CALL of CBLTDLI, which is not among the given programs
+=== dli-203-ac-gu GU with AC (IMS 13 Application Programming APIs SC19-3647-01, p. 18: "An unsuccessful GU or GN call cancels parentage"; IMS/ESA 6 Messages and Codes GC26-8739-05, pp. 1020 (AC), 1021 (AJ), 1022 (AK): the position is unchanged; ours: so with GL)
+--- status 0 dialect IBM compiled yes java refused
+@hold-items
+MOVE 'GU' TO FN MOVE SPACES TO A CALL 'CBLTDLI' USING FN PCB1 A 'CUST    (CUSTNO  = 001)'. PERFORM SHOW.
+MOVE 'GU' TO FN MOVE SPACES TO A CALL 'CBLTDLI' USING FN PCB1 A 'NONE    '. PERFORM SHOW.
+MOVE 'GNP' TO FN MOVE SPACES TO A CALL 'CBLTDLI' USING FN PCB1 A. PERFORM SHOW.
+MOVE 'GN' TO FN MOVE SPACES TO A CALL 'CBLTDLI' USING FN PCB1 A. PERFORM SHOW.
+@hold-end
+--- input
+format = 1
+@shop
+--- out
+GU   [  ] 001AAA      |
+GU   [AC]
+GNP  [GP]
+GN   [  ] 0001AA      |
+--- java
+not supported in Java: CALL of CBLTDLI, which is not among the given programs
+=== dli-205-ac-gu GU with AC after P (IMS 13 Application Programming APIs SC19-3647-01, pp. 18, 222: the parentage of P is canceled by a subsequent GU or GN, and P sets none in a call which is not satisfied at its level)
+--- status 0 dialect IBM compiled yes java refused
+@hold-items
+MOVE 'GU' TO FN MOVE SPACES TO A CALL 'CBLTDLI' USING FN PCB1 A 'CUST    *P(CUSTNO  = 001)'. PERFORM SHOW.
+MOVE 'GU' TO FN MOVE SPACES TO A CALL 'CBLTDLI' USING FN PCB1 A 'NONE    '. PERFORM SHOW.
+MOVE 'GNP' TO FN MOVE SPACES TO A CALL 'CBLTDLI' USING FN PCB1 A. PERFORM SHOW.
+@hold-end
+--- input
+format = 1
+@shop
+--- out
+GU   [  ] 001AAA      |
+GU   [AC]
+GNP  [GP]
+--- java
+not supported in Java: CALL of CBLTDLI, which is not among the given programs
+=== dli-203-ac-gn GN with AC (IMS 13 Application Programming APIs SC19-3647-01, p. 18: "An unsuccessful GU or GN call cancels parentage"; IMS/ESA 6 Messages and Codes GC26-8739-05, pp. 1020 (AC), 1021 (AJ), 1022 (AK): the position is unchanged; ours: so with GL)
+--- status 0 dialect IBM compiled yes java refused
+@hold-items
+MOVE 'GU' TO FN MOVE SPACES TO A CALL 'CBLTDLI' USING FN PCB1 A 'CUST    (CUSTNO  = 001)'. PERFORM SHOW.
+MOVE 'GN' TO FN MOVE SPACES TO A CALL 'CBLTDLI' USING FN PCB1 A 'NONE    '. PERFORM SHOW.
+MOVE 'GNP' TO FN MOVE SPACES TO A CALL 'CBLTDLI' USING FN PCB1 A. PERFORM SHOW.
+MOVE 'GN' TO FN MOVE SPACES TO A CALL 'CBLTDLI' USING FN PCB1 A. PERFORM SHOW.
+@hold-end
+--- input
+format = 1
+@shop
+--- out
+GU   [  ] 001AAA      |
+GN   [AC]
+GNP  [GP]
+GN   [  ] 0001AA      |
+--- java
+not supported in Java: CALL of CBLTDLI, which is not among the given programs
+=== dli-205-ac-gn GN with AC after P (IMS 13 Application Programming APIs SC19-3647-01, pp. 18, 222: the parentage of P is canceled by a subsequent GU or GN, and P sets none in a call which is not satisfied at its level)
+--- status 0 dialect IBM compiled yes java refused
+@hold-items
+MOVE 'GU' TO FN MOVE SPACES TO A CALL 'CBLTDLI' USING FN PCB1 A 'CUST    *P(CUSTNO  = 001)'. PERFORM SHOW.
+MOVE 'GN' TO FN MOVE SPACES TO A CALL 'CBLTDLI' USING FN PCB1 A 'NONE    '. PERFORM SHOW.
+MOVE 'GNP' TO FN MOVE SPACES TO A CALL 'CBLTDLI' USING FN PCB1 A. PERFORM SHOW.
+@hold-end
+--- input
+format = 1
+@shop
+--- out
+GU   [  ] 001AAA      |
+GN   [AC]
+GNP  [GP]
+--- java
+not supported in Java: CALL of CBLTDLI, which is not among the given programs
+=== dli-207-ac GNP with AC (IMS 13 Application Programming APIs SC19-3647-01, p. 18; IMS/ESA 6 Messages and Codes GC26-8739-05, pp. 1020 (AC), 1021 (AJ), 1022 (AK), 1023 (AM): the position is unchanged; ours: so with GL)
+--- status 0 dialect IBM compiled yes java refused
+@hold-items
+MOVE 'GU' TO FN MOVE SPACES TO A CALL 'CBLTDLI' USING FN PCB1 A 'CUST    (CUSTNO  = 001)'. PERFORM SHOW.
+MOVE 'GNP' TO FN MOVE SPACES TO A CALL 'CBLTDLI' USING FN PCB1 A 'NONE    '. PERFORM SHOW.
+MOVE 'GNP' TO FN MOVE SPACES TO A CALL 'CBLTDLI' USING FN PCB1 A. PERFORM SHOW.
+@hold-end
+--- input
+format = 1
+@shop
+--- out
+GU   [  ] 001AAA      |
+GNP  [AC]
+GNP  [  ] 0001AA      |
+--- java
+not supported in Java: CALL of CBLTDLI, which is not among the given programs
+=== dli-203-aj-gu GU with AJ (IMS 13 Application Programming APIs SC19-3647-01, p. 18: "An unsuccessful GU or GN call cancels parentage"; IMS/ESA 6 Messages and Codes GC26-8739-05, pp. 1020 (AC), 1021 (AJ), 1022 (AK): the position is unchanged; ours: so with GL)
+--- status 0 dialect IBM compiled yes java refused
+@hold-items
+MOVE 'GU' TO FN MOVE SPACES TO A CALL 'CBLTDLI' USING FN PCB1 A 'CUST    (CUSTNO  = 001)'. PERFORM SHOW.
+MOVE 'GU' TO FN MOVE SPACES TO A CALL 'CBLTDLI' USING FN PCB1 A 'CUST    X'. PERFORM SHOW.
+MOVE 'GNP' TO FN MOVE SPACES TO A CALL 'CBLTDLI' USING FN PCB1 A. PERFORM SHOW.
+MOVE 'GN' TO FN MOVE SPACES TO A CALL 'CBLTDLI' USING FN PCB1 A. PERFORM SHOW.
+@hold-end
+--- input
+format = 1
+@shop
+--- out
+GU   [  ] 001AAA      |
+GU   [AJ]
+GNP  [GP]
+GN   [  ] 0001AA      |
+--- java
+not supported in Java: CALL of CBLTDLI, which is not among the given programs
+=== dli-205-aj-gu GU with AJ after P (IMS 13 Application Programming APIs SC19-3647-01, pp. 18, 222: the parentage of P is canceled by a subsequent GU or GN, and P sets none in a call which is not satisfied at its level)
+--- status 0 dialect IBM compiled yes java refused
+@hold-items
+MOVE 'GU' TO FN MOVE SPACES TO A CALL 'CBLTDLI' USING FN PCB1 A 'CUST    *P(CUSTNO  = 001)'. PERFORM SHOW.
+MOVE 'GU' TO FN MOVE SPACES TO A CALL 'CBLTDLI' USING FN PCB1 A 'CUST    X'. PERFORM SHOW.
+MOVE 'GNP' TO FN MOVE SPACES TO A CALL 'CBLTDLI' USING FN PCB1 A. PERFORM SHOW.
+@hold-end
+--- input
+format = 1
+@shop
+--- out
+GU   [  ] 001AAA      |
+GU   [AJ]
+GNP  [GP]
+--- java
+not supported in Java: CALL of CBLTDLI, which is not among the given programs
+=== dli-203-aj-gn GN with AJ (IMS 13 Application Programming APIs SC19-3647-01, p. 18: "An unsuccessful GU or GN call cancels parentage"; IMS/ESA 6 Messages and Codes GC26-8739-05, pp. 1020 (AC), 1021 (AJ), 1022 (AK): the position is unchanged; ours: so with GL)
+--- status 0 dialect IBM compiled yes java refused
+@hold-items
+MOVE 'GU' TO FN MOVE SPACES TO A CALL 'CBLTDLI' USING FN PCB1 A 'CUST    (CUSTNO  = 001)'. PERFORM SHOW.
+MOVE 'GN' TO FN MOVE SPACES TO A CALL 'CBLTDLI' USING FN PCB1 A 'CUST    X'. PERFORM SHOW.
+MOVE 'GNP' TO FN MOVE SPACES TO A CALL 'CBLTDLI' USING FN PCB1 A. PERFORM SHOW.
+MOVE 'GN' TO FN MOVE SPACES TO A CALL 'CBLTDLI' USING FN PCB1 A. PERFORM SHOW.
+@hold-end
+--- input
+format = 1
+@shop
+--- out
+GU   [  ] 001AAA      |
+GN   [AJ]
+GNP  [GP]
+GN   [  ] 0001AA      |
+--- java
+not supported in Java: CALL of CBLTDLI, which is not among the given programs
+=== dli-205-aj-gn GN with AJ after P (IMS 13 Application Programming APIs SC19-3647-01, pp. 18, 222: the parentage of P is canceled by a subsequent GU or GN, and P sets none in a call which is not satisfied at its level)
+--- status 0 dialect IBM compiled yes java refused
+@hold-items
+MOVE 'GU' TO FN MOVE SPACES TO A CALL 'CBLTDLI' USING FN PCB1 A 'CUST    *P(CUSTNO  = 001)'. PERFORM SHOW.
+MOVE 'GN' TO FN MOVE SPACES TO A CALL 'CBLTDLI' USING FN PCB1 A 'CUST    X'. PERFORM SHOW.
+MOVE 'GNP' TO FN MOVE SPACES TO A CALL 'CBLTDLI' USING FN PCB1 A. PERFORM SHOW.
+@hold-end
+--- input
+format = 1
+@shop
+--- out
+GU   [  ] 001AAA      |
+GN   [AJ]
+GNP  [GP]
+--- java
+not supported in Java: CALL of CBLTDLI, which is not among the given programs
+=== dli-207-aj GNP with AJ (IMS 13 Application Programming APIs SC19-3647-01, p. 18; IMS/ESA 6 Messages and Codes GC26-8739-05, pp. 1020 (AC), 1021 (AJ), 1022 (AK), 1023 (AM): the position is unchanged; ours: so with GL)
+--- status 0 dialect IBM compiled yes java refused
+@hold-items
+MOVE 'GU' TO FN MOVE SPACES TO A CALL 'CBLTDLI' USING FN PCB1 A 'CUST    (CUSTNO  = 001)'. PERFORM SHOW.
+MOVE 'GNP' TO FN MOVE SPACES TO A CALL 'CBLTDLI' USING FN PCB1 A 'CUST    X'. PERFORM SHOW.
+MOVE 'GNP' TO FN MOVE SPACES TO A CALL 'CBLTDLI' USING FN PCB1 A. PERFORM SHOW.
+@hold-end
+--- input
+format = 1
+@shop
+--- out
+GU   [  ] 001AAA      |
+GNP  [AJ]
+GNP  [  ] 0001AA      |
+--- java
+not supported in Java: CALL of CBLTDLI, which is not among the given programs
+=== dli-203-ak-gu GU with AK (IMS 13 Application Programming APIs SC19-3647-01, p. 18: "An unsuccessful GU or GN call cancels parentage"; IMS/ESA 6 Messages and Codes GC26-8739-05, pp. 1020 (AC), 1021 (AJ), 1022 (AK): the position is unchanged; ours: so with GL)
+--- status 0 dialect IBM compiled yes java refused
+@hold-items
+MOVE 'GU' TO FN MOVE SPACES TO A CALL 'CBLTDLI' USING FN PCB1 A 'CUST    (CUSTNO  = 001)'. PERFORM SHOW.
+MOVE 'GU' TO FN MOVE SPACES TO A CALL 'CBLTDLI' USING FN PCB1 A 'CUST    (NOFIELD = 001)'. PERFORM SHOW.
+MOVE 'GNP' TO FN MOVE SPACES TO A CALL 'CBLTDLI' USING FN PCB1 A. PERFORM SHOW.
+MOVE 'GN' TO FN MOVE SPACES TO A CALL 'CBLTDLI' USING FN PCB1 A. PERFORM SHOW.
+@hold-end
+--- input
+format = 1
+@shop
+--- out
+GU   [  ] 001AAA      |
+GU   [AK]
+GNP  [GP]
+GN   [  ] 0001AA      |
+--- java
+not supported in Java: CALL of CBLTDLI, which is not among the given programs
+=== dli-205-ak-gu GU with AK after P (IMS 13 Application Programming APIs SC19-3647-01, pp. 18, 222: the parentage of P is canceled by a subsequent GU or GN, and P sets none in a call which is not satisfied at its level)
+--- status 0 dialect IBM compiled yes java refused
+@hold-items
+MOVE 'GU' TO FN MOVE SPACES TO A CALL 'CBLTDLI' USING FN PCB1 A 'CUST    *P(CUSTNO  = 001)'. PERFORM SHOW.
+MOVE 'GU' TO FN MOVE SPACES TO A CALL 'CBLTDLI' USING FN PCB1 A 'CUST    (NOFIELD = 001)'. PERFORM SHOW.
+MOVE 'GNP' TO FN MOVE SPACES TO A CALL 'CBLTDLI' USING FN PCB1 A. PERFORM SHOW.
+@hold-end
+--- input
+format = 1
+@shop
+--- out
+GU   [  ] 001AAA      |
+GU   [AK]
+GNP  [GP]
+--- java
+not supported in Java: CALL of CBLTDLI, which is not among the given programs
+=== dli-203-ak-gn GN with AK (IMS 13 Application Programming APIs SC19-3647-01, p. 18: "An unsuccessful GU or GN call cancels parentage"; IMS/ESA 6 Messages and Codes GC26-8739-05, pp. 1020 (AC), 1021 (AJ), 1022 (AK): the position is unchanged; ours: so with GL)
+--- status 0 dialect IBM compiled yes java refused
+@hold-items
+MOVE 'GU' TO FN MOVE SPACES TO A CALL 'CBLTDLI' USING FN PCB1 A 'CUST    (CUSTNO  = 001)'. PERFORM SHOW.
+MOVE 'GN' TO FN MOVE SPACES TO A CALL 'CBLTDLI' USING FN PCB1 A 'CUST    (NOFIELD = 001)'. PERFORM SHOW.
+MOVE 'GNP' TO FN MOVE SPACES TO A CALL 'CBLTDLI' USING FN PCB1 A. PERFORM SHOW.
+MOVE 'GN' TO FN MOVE SPACES TO A CALL 'CBLTDLI' USING FN PCB1 A. PERFORM SHOW.
+@hold-end
+--- input
+format = 1
+@shop
+--- out
+GU   [  ] 001AAA      |
+GN   [AK]
+GNP  [GP]
+GN   [  ] 0001AA      |
+--- java
+not supported in Java: CALL of CBLTDLI, which is not among the given programs
+=== dli-205-ak-gn GN with AK after P (IMS 13 Application Programming APIs SC19-3647-01, pp. 18, 222: the parentage of P is canceled by a subsequent GU or GN, and P sets none in a call which is not satisfied at its level)
+--- status 0 dialect IBM compiled yes java refused
+@hold-items
+MOVE 'GU' TO FN MOVE SPACES TO A CALL 'CBLTDLI' USING FN PCB1 A 'CUST    *P(CUSTNO  = 001)'. PERFORM SHOW.
+MOVE 'GN' TO FN MOVE SPACES TO A CALL 'CBLTDLI' USING FN PCB1 A 'CUST    (NOFIELD = 001)'. PERFORM SHOW.
+MOVE 'GNP' TO FN MOVE SPACES TO A CALL 'CBLTDLI' USING FN PCB1 A. PERFORM SHOW.
+@hold-end
+--- input
+format = 1
+@shop
+--- out
+GU   [  ] 001AAA      |
+GN   [AK]
+GNP  [GP]
+--- java
+not supported in Java: CALL of CBLTDLI, which is not among the given programs
+=== dli-207-ak GNP with AK (IMS 13 Application Programming APIs SC19-3647-01, p. 18; IMS/ESA 6 Messages and Codes GC26-8739-05, pp. 1020 (AC), 1021 (AJ), 1022 (AK), 1023 (AM): the position is unchanged; ours: so with GL)
+--- status 0 dialect IBM compiled yes java refused
+@hold-items
+MOVE 'GU' TO FN MOVE SPACES TO A CALL 'CBLTDLI' USING FN PCB1 A 'CUST    (CUSTNO  = 001)'. PERFORM SHOW.
+MOVE 'GNP' TO FN MOVE SPACES TO A CALL 'CBLTDLI' USING FN PCB1 A 'CUST    (NOFIELD = 001)'. PERFORM SHOW.
+MOVE 'GNP' TO FN MOVE SPACES TO A CALL 'CBLTDLI' USING FN PCB1 A. PERFORM SHOW.
+@hold-end
+--- input
+format = 1
+@shop
+--- out
+GU   [  ] 001AAA      |
+GNP  [AK]
+GNP  [  ] 0001AA      |
+--- java
+not supported in Java: CALL of CBLTDLI, which is not among the given programs
+=== dli-203-gl-gu GU with GL (IMS 13 Application Programming APIs SC19-3647-01, p. 18: "An unsuccessful GU or GN call cancels parentage"; IMS/ESA 6 Messages and Codes GC26-8739-05, pp. 1020 (AC), 1021 (AJ), 1022 (AK): the position is unchanged; ours: so with GL)
+--- status 0 dialect IBM compiled yes java refused
+@hold-items
+MOVE 'GU' TO FN MOVE SPACES TO A CALL 'CBLTDLI' USING FN PCB1 A 'CUST    (CUSTNO  = 001)'. PERFORM SHOW.
+MOVE 'GU' TO FN MOVE SPACES TO A CALL 'CBLTDLI' USING FN PCB1 A 'CUST    *QZ'. PERFORM SHOW.
+MOVE 'GNP' TO FN MOVE SPACES TO A CALL 'CBLTDLI' USING FN PCB1 A. PERFORM SHOW.
+MOVE 'GN' TO FN MOVE SPACES TO A CALL 'CBLTDLI' USING FN PCB1 A. PERFORM SHOW.
+@hold-end
+--- input
+format = 1
+@shop
+--- out
+GU   [  ] 001AAA      |
+GU   [GL]
+GNP  [GP]
+GN   [  ] 0001AA      |
+--- java
+not supported in Java: CALL of CBLTDLI, which is not among the given programs
+=== dli-205-gl-gu GU with GL after P (IMS 13 Application Programming APIs SC19-3647-01, pp. 18, 222: the parentage of P is canceled by a subsequent GU or GN, and P sets none in a call which is not satisfied at its level)
+--- status 0 dialect IBM compiled yes java refused
+@hold-items
+MOVE 'GU' TO FN MOVE SPACES TO A CALL 'CBLTDLI' USING FN PCB1 A 'CUST    *P(CUSTNO  = 001)'. PERFORM SHOW.
+MOVE 'GU' TO FN MOVE SPACES TO A CALL 'CBLTDLI' USING FN PCB1 A 'CUST    *QZ'. PERFORM SHOW.
+MOVE 'GNP' TO FN MOVE SPACES TO A CALL 'CBLTDLI' USING FN PCB1 A. PERFORM SHOW.
+@hold-end
+--- input
+format = 1
+@shop
+--- out
+GU   [  ] 001AAA      |
+GU   [GL]
+GNP  [GP]
+--- java
+not supported in Java: CALL of CBLTDLI, which is not among the given programs
+=== dli-203-gl-gn GN with GL (IMS 13 Application Programming APIs SC19-3647-01, p. 18: "An unsuccessful GU or GN call cancels parentage"; IMS/ESA 6 Messages and Codes GC26-8739-05, pp. 1020 (AC), 1021 (AJ), 1022 (AK): the position is unchanged; ours: so with GL)
+--- status 0 dialect IBM compiled yes java refused
+@hold-items
+MOVE 'GU' TO FN MOVE SPACES TO A CALL 'CBLTDLI' USING FN PCB1 A 'CUST    (CUSTNO  = 001)'. PERFORM SHOW.
+MOVE 'GN' TO FN MOVE SPACES TO A CALL 'CBLTDLI' USING FN PCB1 A 'CUST    *QZ'. PERFORM SHOW.
+MOVE 'GNP' TO FN MOVE SPACES TO A CALL 'CBLTDLI' USING FN PCB1 A. PERFORM SHOW.
+MOVE 'GN' TO FN MOVE SPACES TO A CALL 'CBLTDLI' USING FN PCB1 A. PERFORM SHOW.
+@hold-end
+--- input
+format = 1
+@shop
+--- out
+GU   [  ] 001AAA      |
+GN   [GL]
+GNP  [GP]
+GN   [  ] 0001AA      |
+--- java
+not supported in Java: CALL of CBLTDLI, which is not among the given programs
+=== dli-205-gl-gn GN with GL after P (IMS 13 Application Programming APIs SC19-3647-01, pp. 18, 222: the parentage of P is canceled by a subsequent GU or GN, and P sets none in a call which is not satisfied at its level)
+--- status 0 dialect IBM compiled yes java refused
+@hold-items
+MOVE 'GU' TO FN MOVE SPACES TO A CALL 'CBLTDLI' USING FN PCB1 A 'CUST    *P(CUSTNO  = 001)'. PERFORM SHOW.
+MOVE 'GN' TO FN MOVE SPACES TO A CALL 'CBLTDLI' USING FN PCB1 A 'CUST    *QZ'. PERFORM SHOW.
+MOVE 'GNP' TO FN MOVE SPACES TO A CALL 'CBLTDLI' USING FN PCB1 A. PERFORM SHOW.
+@hold-end
+--- input
+format = 1
+@shop
+--- out
+GU   [  ] 001AAA      |
+GN   [GL]
+GNP  [GP]
+--- java
+not supported in Java: CALL of CBLTDLI, which is not among the given programs
+=== dli-207-gl GNP with GL (IMS 13 Application Programming APIs SC19-3647-01, p. 18; IMS/ESA 6 Messages and Codes GC26-8739-05, pp. 1020 (AC), 1021 (AJ), 1022 (AK), 1023 (AM): the position is unchanged; ours: so with GL)
+--- status 0 dialect IBM compiled yes java refused
+@hold-items
+MOVE 'GU' TO FN MOVE SPACES TO A CALL 'CBLTDLI' USING FN PCB1 A 'CUST    (CUSTNO  = 001)'. PERFORM SHOW.
+MOVE 'GNP' TO FN MOVE SPACES TO A CALL 'CBLTDLI' USING FN PCB1 A 'CUST    *QZ'. PERFORM SHOW.
+MOVE 'GNP' TO FN MOVE SPACES TO A CALL 'CBLTDLI' USING FN PCB1 A. PERFORM SHOW.
+@hold-end
+--- input
+format = 1
+@shop
+--- out
+GU   [  ] 001AAA      |
+GNP  [GL]
+GNP  [  ] 0001AA      |
+--- java
+not supported in Java: CALL of CBLTDLI, which is not among the given programs
+=== dli-205-own P in the rejected call (IMS 13 Application Programming APIs SC19-3647-01, pp. 18, 222: the parentage of P is canceled by a subsequent GU or GN, and P sets none in a call which is not satisfied at its level)
+--- status 0 dialect IBM compiled yes java refused
+@hold-items
+MOVE 'GU' TO FN MOVE SPACES TO A CALL 'CBLTDLI' USING FN PCB1 A 'CUST    (CUSTNO  = 001)'. PERFORM SHOW.
+MOVE 'GU' TO FN MOVE SPACES TO A CALL 'CBLTDLI' USING FN PCB1 A 'CUST    *P(CUSTNO  = 002)' 'ORDER   (NOFIELD = 0001)'. PERFORM SHOW.
+MOVE 'GNP' TO FN MOVE SPACES TO A CALL 'CBLTDLI' USING FN PCB1 A. PERFORM SHOW.
+@hold-end
+--- input
+format = 1
+@shop
+--- out
+GU   [  ] 001AAA      |
+GU   [AK]
+GNP  [GP]
+--- java
+not supported in Java: CALL of CBLTDLI, which is not among the given programs
+=== dli-204-gu GU with AM (IMS 13 Application Programming APIs SC19-3647-01, p. 18)
+--- status 0 dialect IBM compiled yes java refused
+@hold-items
+MOVE 'GU' TO FN MOVE SPACES TO A CALL 'CBLTDLI' USING FN PCB1 A 'CUST    (CUSTNO  = 001)'. PERFORM SHOW.
+MOVE 'GU' TO FN MOVE SPACES TO A CALL 'CBLTDLI' USING FN PCB1 A 'CUST    *D' 'ORDER   '. PERFORM SHOW.
+MOVE 'GNP' TO FN MOVE SPACES TO A CALL 'CBLTDLI' USING FN PCB1 A. PERFORM SHOW.
+@hold-end
+--- input
+format = 1
+@shop-without-paths
+--- out
+GU   [  ] 001AAA      |
+GU   [AM]
+GNP  [GP]
+--- java
+not supported in Java: CALL of CBLTDLI, which is not among the given programs
+=== dli-204-gn GN with AM (IMS 13 Application Programming APIs SC19-3647-01, p. 18)
+--- status 0 dialect IBM compiled yes java refused
+@hold-items
+MOVE 'GU' TO FN MOVE SPACES TO A CALL 'CBLTDLI' USING FN PCB1 A 'CUST    (CUSTNO  = 001)'. PERFORM SHOW.
+MOVE 'GN' TO FN MOVE SPACES TO A CALL 'CBLTDLI' USING FN PCB1 A 'CUST    *D' 'ORDER   '. PERFORM SHOW.
+MOVE 'GNP' TO FN MOVE SPACES TO A CALL 'CBLTDLI' USING FN PCB1 A. PERFORM SHOW.
+@hold-end
+--- input
+format = 1
+@shop-without-paths
+--- out
+GU   [  ] 001AAA      |
+GN   [AM]
+GNP  [GP]
+--- java
+not supported in Java: CALL of CBLTDLI, which is not among the given programs
+=== dli-207-am GNP with AM (IMS 13 Application Programming APIs SC19-3647-01, p. 18; IMS/ESA 6 Messages and Codes GC26-8739-05, pp. 1020 (AC), 1021 (AJ), 1022 (AK), 1023 (AM): the position is unchanged; ours: so with GL)
+--- status 0 dialect IBM compiled yes java refused
+@hold-items
+MOVE 'GU' TO FN MOVE SPACES TO A CALL 'CBLTDLI' USING FN PCB1 A 'CUST    (CUSTNO  = 001)'. PERFORM SHOW.
+MOVE 'GNP' TO FN MOVE SPACES TO A CALL 'CBLTDLI' USING FN PCB1 A 'ORDER   *D' 'ITEM    '. PERFORM SHOW.
+MOVE 'GNP' TO FN MOVE SPACES TO A CALL 'CBLTDLI' USING FN PCB1 A. PERFORM SHOW.
+@hold-end
+--- input
+format = 1
+@shop-without-paths
+--- out
+GU   [  ] 001AAA      |
+GNP  [AM]
+GNP  [  ] 0001AA      |
+--- java
+not supported in Java: CALL of CBLTDLI, which is not among the given programs
+=== dli-206-ge GN with GE (IMS 13 Application Programming APIs SC19-3647-01, pp. 18, 222)
+--- status 0 dialect IBM compiled yes java refused
+@hold-items
+MOVE 'GU' TO FN MOVE SPACES TO A CALL 'CBLTDLI' USING FN PCB1 A 'CUST    (CUSTNO  = 001)'. PERFORM SHOW.
+MOVE 'GN' TO FN MOVE SPACES TO A CALL 'CBLTDLI' USING FN PCB1 A 'CUST    (CUSTNO  = 009)'. PERFORM SHOW.
+MOVE 'GNP' TO FN MOVE SPACES TO A CALL 'CBLTDLI' USING FN PCB1 A. PERFORM SHOW.
+@hold-end
+--- input
+format = 1
+@shop
+--- out
+GU   [  ] 001AAA      |
+GN   [GE]
+GNP  [GP]
+--- java
+not supported in Java: CALL of CBLTDLI, which is not among the given programs
+=== dli-206-gb GN with GB (IMS 13 Application Programming APIs SC19-3647-01, pp. 18, 222)
+--- status 0 dialect IBM compiled yes java refused
+@hold-items
+MOVE 'GU' TO FN MOVE SPACES TO A CALL 'CBLTDLI' USING FN PCB1 A 'CUST    (CUSTNO  = 003)'. PERFORM SHOW.
+MOVE 'GN' TO FN MOVE SPACES TO A CALL 'CBLTDLI' USING FN PCB1 A 'CUST    '. PERFORM SHOW.
+MOVE 'GNP' TO FN MOVE SPACES TO A CALL 'CBLTDLI' USING FN PCB1 A. PERFORM SHOW.
+@hold-end
+--- input
+format = 1
+@shop
+--- out
+GU   [  ] 003CCC      |
+GN   [GB]
+GNP  [GP]
+--- java
+not supported in Java: CALL of CBLTDLI, which is not among the given programs
+=== dli-206-ge-p GN with GE after P (IMS 13 Application Programming APIs SC19-3647-01, pp. 18, 222)
+--- status 0 dialect IBM compiled yes java refused
+@hold-items
+MOVE 'GU' TO FN MOVE SPACES TO A CALL 'CBLTDLI' USING FN PCB1 A 'CUST    *P(CUSTNO  = 001)'. PERFORM SHOW.
+MOVE 'GN' TO FN MOVE SPACES TO A CALL 'CBLTDLI' USING FN PCB1 A 'CUST    (CUSTNO  = 009)'. PERFORM SHOW.
+MOVE 'GNP' TO FN MOVE SPACES TO A CALL 'CBLTDLI' USING FN PCB1 A. PERFORM SHOW.
+@hold-end
+--- input
+format = 1
+@shop
+--- out
+GU   [  ] 001AAA      |
+GN   [GE]
+GNP  [GP]
+--- java
+not supported in Java: CALL of CBLTDLI, which is not among the given programs
+=== dli-206-gb-p GN with GB after P (IMS 13 Application Programming APIs SC19-3647-01, pp. 18, 222)
+--- status 0 dialect IBM compiled yes java refused
+@hold-items
+MOVE 'GU' TO FN MOVE SPACES TO A CALL 'CBLTDLI' USING FN PCB1 A 'CUST    *P(CUSTNO  = 003)'. PERFORM SHOW.
+MOVE 'GN' TO FN MOVE SPACES TO A CALL 'CBLTDLI' USING FN PCB1 A 'CUST    '. PERFORM SHOW.
+MOVE 'GNP' TO FN MOVE SPACES TO A CALL 'CBLTDLI' USING FN PCB1 A. PERFORM SHOW.
+@hold-end
+--- input
+format = 1
+@shop
+--- out
+GU   [  ] 003CCC      |
+GN   [GB]
+GNP  [GP]
+--- java
+not supported in Java: CALL of CBLTDLI, which is not among the given programs
+=== dli-206-command EXEC DLI, GN with GE after SETPARENT (IMS 13 Application Programming APIs SC19-3647-01, pp. 18, 222)
+--- status stops dialect IBM compiled yes java refused
+@hold-items
+MOVE SPACES TO A. EXEC DLI GU USING PCB(1) SEGMENT(CUST) WHERE(CUSTNO = '002') SETPARENT INTO(A) END-EXEC. DISPLAY DIBSTAT '|' A(1:6) '|'.
+MOVE SPACES TO A. EXEC DLI GN USING PCB(1) SEGMENT(CUST) WHERE(CUSTNO = '009') INTO(A) END-EXEC. DISPLAY DIBSTAT '|' A(1:6) '|'.
+MOVE SPACES TO A. EXEC DLI GNP USING PCB(1) INTO(A) END-EXEC. DISPLAY DIBSTAT '|' A(1:6) '|'.
+@hold-end
+--- input
+format = 1
+@shop
+--- out
+  |002BBB|
+GE|      |
+--- told
+the program ends with the abend U1041: the status GP after EXEC DLI GNP USING PCB(1) INTO(A)
+--- java
+not supported in Java: EXEC DLI
+=== dli-208-isrt-ac ISRT with AC (IMS 13 Application Programming APIs SC19-3647-01, p. 18; IMS/ESA 6 Messages and Codes GC26-8739-05, pp. 1020 (AC), 1021 (AH, AJ), 1022 (AK), 1023 (AM): the position is unchanged; ours: so with GL and V1)
+--- status 0 dialect IBM compiled yes java refused
+@hold-items
+MOVE 'GU' TO FN MOVE SPACES TO A CALL 'CBLTDLI' USING FN PCB1 A 'CUST    (CUSTNO  = 001)'. PERFORM SHOW.
+MOVE 'ISRT' TO FN MOVE '004NEW' TO A CALL 'CBLTDLI' USING FN PCB1 A 'NONE    '. PERFORM SHOW.
+MOVE 'GNP' TO FN MOVE SPACES TO A CALL 'CBLTDLI' USING FN PCB1 A. PERFORM SHOW.
+@hold-end
+--- input
+format = 1
+@shop
+--- out
+GU   [  ] 001AAA      |
+ISRT [AC]
+GNP  [  ] 0001AA      |
+--- java
+not supported in Java: CALL of CBLTDLI, which is not among the given programs
+=== dli-208-isrt-aj ISRT with AJ (IMS 13 Application Programming APIs SC19-3647-01, p. 18; IMS/ESA 6 Messages and Codes GC26-8739-05, pp. 1020 (AC), 1021 (AH, AJ), 1022 (AK), 1023 (AM): the position is unchanged; ours: so with GL and V1)
+--- status 0 dialect IBM compiled yes java refused
+@hold-items
+MOVE 'GU' TO FN MOVE SPACES TO A CALL 'CBLTDLI' USING FN PCB1 A 'CUST    (CUSTNO  = 001)'. PERFORM SHOW.
+MOVE 'ISRT' TO FN MOVE '004NEW' TO A CALL 'CBLTDLI' USING FN PCB1 A 'CUST    (CUSTNO  = 001)'. PERFORM SHOW.
+MOVE 'GNP' TO FN MOVE SPACES TO A CALL 'CBLTDLI' USING FN PCB1 A. PERFORM SHOW.
+@hold-end
+--- input
+format = 1
+@shop
+--- out
+GU   [  ] 001AAA      |
+ISRT [AJ]
+GNP  [  ] 0001AA      |
+--- java
+not supported in Java: CALL of CBLTDLI, which is not among the given programs
+=== dli-208-isrt-ak ISRT with AK (IMS 13 Application Programming APIs SC19-3647-01, p. 18; IMS/ESA 6 Messages and Codes GC26-8739-05, pp. 1020 (AC), 1021 (AH, AJ), 1022 (AK), 1023 (AM): the position is unchanged; ours: so with GL and V1)
+--- status 0 dialect IBM compiled yes java refused
+@hold-items
+MOVE 'GU' TO FN MOVE SPACES TO A CALL 'CBLTDLI' USING FN PCB1 A 'CUST    (CUSTNO  = 001)'. PERFORM SHOW.
+MOVE 'ISRT' TO FN MOVE '004NEW' TO A CALL 'CBLTDLI' USING FN PCB1 A 'CUST    (NOFIELD = 001)'. PERFORM SHOW.
+MOVE 'GNP' TO FN MOVE SPACES TO A CALL 'CBLTDLI' USING FN PCB1 A. PERFORM SHOW.
+@hold-end
+--- input
+format = 1
+@shop
+--- out
+GU   [  ] 001AAA      |
+ISRT [AK]
+GNP  [  ] 0001AA      |
+--- java
+not supported in Java: CALL of CBLTDLI, which is not among the given programs
+=== dli-208-isrt-gl ISRT with GL (IMS 13 Application Programming APIs SC19-3647-01, p. 18; IMS/ESA 6 Messages and Codes GC26-8739-05, pp. 1020 (AC), 1021 (AH, AJ), 1022 (AK), 1023 (AM): the position is unchanged; ours: so with GL and V1)
+--- status 0 dialect IBM compiled yes java refused
+@hold-items
+MOVE 'GU' TO FN MOVE SPACES TO A CALL 'CBLTDLI' USING FN PCB1 A 'CUST    (CUSTNO  = 001)'. PERFORM SHOW.
+MOVE 'ISRT' TO FN MOVE '004NEW' TO A CALL 'CBLTDLI' USING FN PCB1 A 'CUST    *QZ'. PERFORM SHOW.
+MOVE 'GNP' TO FN MOVE SPACES TO A CALL 'CBLTDLI' USING FN PCB1 A. PERFORM SHOW.
+@hold-end
+--- input
+format = 1
+@shop
+--- out
+GU   [  ] 001AAA      |
+ISRT [GL]
+GNP  [  ] 0001AA      |
+--- java
+not supported in Java: CALL of CBLTDLI, which is not among the given programs
+=== dli-208-isrt-ah ISRT with AH (IMS 13 Application Programming APIs SC19-3647-01, p. 18; IMS/ESA 6 Messages and Codes GC26-8739-05, pp. 1020 (AC), 1021 (AH, AJ), 1022 (AK), 1023 (AM): the position is unchanged; ours: so with GL and V1)
+--- status 0 dialect IBM compiled yes java refused
+@hold-items
+MOVE 'GU' TO FN MOVE SPACES TO A CALL 'CBLTDLI' USING FN PCB1 A 'CUST    (CUSTNO  = 001)'. PERFORM SHOW.
+MOVE 'ISRT' TO FN MOVE '004NEW' TO A CALL 'CBLTDLI' USING FN PCB1 A. PERFORM SHOW.
+MOVE 'GNP' TO FN MOVE SPACES TO A CALL 'CBLTDLI' USING FN PCB1 A. PERFORM SHOW.
+@hold-end
+--- input
+format = 1
+@shop
+--- out
+GU   [  ] 001AAA      |
+ISRT [AH]
+GNP  [  ] 0001AA      |
+--- java
+not supported in Java: CALL of CBLTDLI, which is not among the given programs
+=== dli-208-isrt-am ISRT with AM (IMS 13 Application Programming APIs SC19-3647-01, p. 18; IMS/ESA 6 Messages and Codes GC26-8739-05, pp. 1020 (AC), 1021 (AH, AJ), 1022 (AK), 1023 (AM): the position is unchanged; ours: so with GL and V1)
+--- status 0 dialect IBM compiled yes java refused
+@hold-items
+MOVE 'GU' TO FN MOVE SPACES TO A CALL 'CBLTDLI' USING FN PCB1 A 'CUST    (CUSTNO  = 001)'. PERFORM SHOW.
+MOVE 'ISRT' TO FN MOVE '004NEW' TO A CALL 'CBLTDLI' USING FN PCB1 A 'CUST    '. PERFORM SHOW.
+MOVE 'GNP' TO FN MOVE SPACES TO A CALL 'CBLTDLI' USING FN PCB1 A. PERFORM SHOW.
+@hold-end
+--- input
+format = 1
+@shop-read-only
+--- out
+GU   [  ] 001AAA      |
+ISRT [AM]
+GNP  [  ] 0001AA      |
+--- java
+not supported in Java: CALL of CBLTDLI, which is not among the given programs
+=== dli-208-isrt-v1 ISRT with V1 (IMS 13 Application Programming APIs SC19-3647-01, p. 18; IMS/ESA 6 Messages and Codes GC26-8739-05, pp. 1020 (AC), 1021 (AH, AJ), 1022 (AK), 1023 (AM): the position is unchanged; ours: so with GL and V1)
+--- status 0 dialect IBM compiled yes java refused
+@hold-items
+MOVE 'GU' TO FN MOVE SPACES TO A CALL 'CBLTDLI' USING FN PCB1 A 'CUST    (CUSTNO  = 001)'. PERFORM SHOW.
+MOVE X'0002' TO A(1:2). MOVE 'ISRT' TO FN CALL 'CBLTDLI' USING FN PCB1 A 'CUST    (CUSTNO  = 001)' 'NOTE    '. PERFORM SHOW.
+MOVE 'GNP' TO FN MOVE SPACES TO A CALL 'CBLTDLI' USING FN PCB1 A. PERFORM SHOW.
+@hold-end
+--- input
+format = 1
+@shop-variable
+--- out
+GU   [  ] 001AAA      |
+ISRT [V1]
+GNP  [  ] 0001AA      |
+--- java
+not supported in Java: CALL of CBLTDLI, which is not among the given programs
+=== dli-208-repl-ac REPL with AC (IMS 13 Application Programming APIs SC19-3647-01, p. 18; IMS/ESA 6 Messages and Codes GC26-8739-05, pp. 1020 (AC), 1021 (AH, AJ), 1022 (AK), 1023 (AM): the position is unchanged; ours: so with GL and V1)
+--- status 0 dialect IBM compiled yes java refused
+@hold-items
+MOVE 'GHU' TO FN MOVE SPACES TO A CALL 'CBLTDLI' USING FN PCB1 A 'CUST    (CUSTNO  = 001)'. PERFORM SHOW.
+MOVE 'REPL' TO FN MOVE '001XXX' TO A CALL 'CBLTDLI' USING FN PCB1 A 'NONE    '. PERFORM SHOW.
+MOVE 'GNP' TO FN MOVE SPACES TO A CALL 'CBLTDLI' USING FN PCB1 A. PERFORM SHOW.
+@hold-end
+--- input
+format = 1
+@shop
+--- out
+GHU  [  ] 001AAA      |
+REPL [AC]
+GNP  [  ] 0001AA      |
+--- java
+not supported in Java: CALL of CBLTDLI, which is not among the given programs
+=== dli-208-repl-aj REPL with AJ (IMS 13 Application Programming APIs SC19-3647-01, p. 18; IMS/ESA 6 Messages and Codes GC26-8739-05, pp. 1020 (AC), 1021 (AH, AJ), 1022 (AK), 1023 (AM): the position is unchanged; ours: so with GL and V1)
+--- status 0 dialect IBM compiled yes java refused
+@hold-items
+MOVE 'GHU' TO FN MOVE SPACES TO A CALL 'CBLTDLI' USING FN PCB1 A 'CUST    (CUSTNO  = 001)'. PERFORM SHOW.
+MOVE 'REPL' TO FN MOVE '001XXX' TO A CALL 'CBLTDLI' USING FN PCB1 A 'CUST    (CUSTNO  = 001)'. PERFORM SHOW.
+MOVE 'GNP' TO FN MOVE SPACES TO A CALL 'CBLTDLI' USING FN PCB1 A. PERFORM SHOW.
+@hold-end
+--- input
+format = 1
+@shop
+--- out
+GHU  [  ] 001AAA      |
+REPL [AJ]
+GNP  [  ] 0001AA      |
+--- java
+not supported in Java: CALL of CBLTDLI, which is not among the given programs
+=== dli-208-repl-da REPL with DA (IMS 13 Application Programming APIs SC19-3647-01, p. 18; IMS/ESA 6 Messages and Codes GC26-8739-05, pp. 1020 (AC), 1021 (AH, AJ), 1022 (AK), 1023 (AM): the position is unchanged; ours: so with GL and V1)
+--- status 0 dialect IBM compiled yes java refused
+@hold-items
+MOVE 'GHU' TO FN MOVE SPACES TO A CALL 'CBLTDLI' USING FN PCB1 A 'CUST    (CUSTNO  = 001)'. PERFORM SHOW.
+MOVE 'REPL' TO FN MOVE '009XXX' TO A CALL 'CBLTDLI' USING FN PCB1 A. PERFORM SHOW.
+MOVE 'GNP' TO FN MOVE SPACES TO A CALL 'CBLTDLI' USING FN PCB1 A. PERFORM SHOW.
+@hold-end
+--- input
+format = 1
+@shop
+--- out
+GHU  [  ] 001AAA      |
+REPL [DA]
+GNP  [  ] 0001AA      |
+--- java
+not supported in Java: CALL of CBLTDLI, which is not among the given programs
+=== dli-208-repl-dj REPL with DJ (IMS 13 Application Programming APIs SC19-3647-01, p. 18; IMS/ESA 6 Messages and Codes GC26-8739-05, pp. 1020 (AC), 1021 (AH, AJ), 1022 (AK), 1023 (AM): the position is unchanged; ours: so with GL and V1)
+--- status 0 dialect IBM compiled yes java refused
+@hold-items
+MOVE 'GU' TO FN MOVE SPACES TO A CALL 'CBLTDLI' USING FN PCB1 A 'CUST    (CUSTNO  = 001)'. PERFORM SHOW.
+MOVE 'REPL' TO FN MOVE '001XXX' TO A CALL 'CBLTDLI' USING FN PCB1 A. PERFORM SHOW.
+MOVE 'GNP' TO FN MOVE SPACES TO A CALL 'CBLTDLI' USING FN PCB1 A. PERFORM SHOW.
+@hold-end
+--- input
+format = 1
+@shop
+--- out
+GU   [  ] 001AAA      |
+REPL [DJ]
+GNP  [  ] 0001AA      |
+--- java
+not supported in Java: CALL of CBLTDLI, which is not among the given programs
+=== dli-208-dlet-ac DLET with AC (IMS 13 Application Programming APIs SC19-3647-01, p. 18; IMS/ESA 6 Messages and Codes GC26-8739-05, pp. 1020 (AC), 1021 (AH, AJ), 1022 (AK), 1023 (AM): the position is unchanged; ours: so with GL and V1)
+--- status 0 dialect IBM compiled yes java refused
+@hold-items
+MOVE 'GHU' TO FN MOVE SPACES TO A CALL 'CBLTDLI' USING FN PCB1 A 'CUST    (CUSTNO  = 001)'. PERFORM SHOW.
+MOVE 'DLET' TO FN CALL 'CBLTDLI' USING FN PCB1 A 'NONE    '. PERFORM SHOW.
+MOVE 'GNP' TO FN MOVE SPACES TO A CALL 'CBLTDLI' USING FN PCB1 A. PERFORM SHOW.
+@hold-end
+--- input
+format = 1
+@shop
+--- out
+GHU  [  ] 001AAA      |
+DLET [AC]
+GNP  [  ] 0001AA      |
+--- java
+not supported in Java: CALL of CBLTDLI, which is not among the given programs
+=== dli-208-dlet-aj DLET with AJ (IMS 13 Application Programming APIs SC19-3647-01, p. 18; IMS/ESA 6 Messages and Codes GC26-8739-05, pp. 1020 (AC), 1021 (AH, AJ), 1022 (AK), 1023 (AM): the position is unchanged; ours: so with GL and V1)
+--- status 0 dialect IBM compiled yes java refused
+@hold-items
+MOVE 'GHU' TO FN MOVE SPACES TO A CALL 'CBLTDLI' USING FN PCB1 A 'CUST    (CUSTNO  = 001)'. PERFORM SHOW.
+MOVE 'DLET' TO FN CALL 'CBLTDLI' USING FN PCB1 A 'CUST    (CUSTNO  = 001)'. PERFORM SHOW.
+MOVE 'GNP' TO FN MOVE SPACES TO A CALL 'CBLTDLI' USING FN PCB1 A. PERFORM SHOW.
+@hold-end
+--- input
+format = 1
+@shop
+--- out
+GHU  [  ] 001AAA      |
+DLET [AJ]
+GNP  [  ] 0001AA      |
+--- java
+not supported in Java: CALL of CBLTDLI, which is not among the given programs
+=== dli-208-dlet-dj DLET with DJ (IMS 13 Application Programming APIs SC19-3647-01, p. 18; IMS/ESA 6 Messages and Codes GC26-8739-05, pp. 1020 (AC), 1021 (AH, AJ), 1022 (AK), 1023 (AM): the position is unchanged; ours: so with GL and V1)
+--- status 0 dialect IBM compiled yes java refused
+@hold-items
+MOVE 'GU' TO FN MOVE SPACES TO A CALL 'CBLTDLI' USING FN PCB1 A 'CUST    (CUSTNO  = 001)'. PERFORM SHOW.
+MOVE 'DLET' TO FN CALL 'CBLTDLI' USING FN PCB1 A. PERFORM SHOW.
+MOVE 'GNP' TO FN MOVE SPACES TO A CALL 'CBLTDLI' USING FN PCB1 A. PERFORM SHOW.
+@hold-end
+--- input
+format = 1
+@shop
+--- out
+GU   [  ] 001AAA      |
+DLET [DJ]
+GNP  [  ] 0001AA      |
+--- java
+not supported in Java: CALL of CBLTDLI, which is not among the given programs
+=== dli-208-repl-ak REPL with AK (IMS 13 Application Programming APIs SC19-3647-01, p. 18; IMS/ESA 6 Messages and Codes GC26-8739-05, pp. 1020 (AC), 1021 (AH, AJ), 1022 (AK), 1023 (AM): the position is unchanged; ours: so with GL and V1)
+--- status 0 dialect IBM compiled yes java refused
+@hold-items
+MOVE 'GHU' TO FN MOVE SPACES TO A CALL 'CBLTDLI' USING FN PCB1 A 'CUST    (CUSTNO  = 001)'. PERFORM SHOW.
+MOVE 'REPL' TO FN MOVE '001XXX' TO A CALL 'CBLTDLI' USING FN PCB1 A 'CUST    (NOFIELD = 001)'. PERFORM SHOW.
+MOVE 'GNP' TO FN MOVE SPACES TO A CALL 'CBLTDLI' USING FN PCB1 A. PERFORM SHOW.
+@hold-end
+--- input
+format = 1
+@shop
+--- out
+GHU  [  ] 001AAA      |
+REPL [AK]
+GNP  [  ] 0001AA      |
+--- java
+not supported in Java: CALL of CBLTDLI, which is not among the given programs
+=== dli-208-dlet-ak DLET with AK (IMS 13 Application Programming APIs SC19-3647-01, p. 18; IMS/ESA 6 Messages and Codes GC26-8739-05, pp. 1020 (AC), 1021 (AH, AJ), 1022 (AK), 1023 (AM): the position is unchanged; ours: so with GL and V1)
+--- status 0 dialect IBM compiled yes java refused
+@hold-items
+MOVE 'GHU' TO FN MOVE SPACES TO A CALL 'CBLTDLI' USING FN PCB1 A 'CUST    (CUSTNO  = 001)'. PERFORM SHOW.
+MOVE 'DLET' TO FN CALL 'CBLTDLI' USING FN PCB1 A 'CUST    (NOFIELD = 001)'. PERFORM SHOW.
+MOVE 'GNP' TO FN MOVE SPACES TO A CALL 'CBLTDLI' USING FN PCB1 A. PERFORM SHOW.
+@hold-end
+--- input
+format = 1
+@shop
+--- out
+GHU  [  ] 001AAA      |
+DLET [AK]
+GNP  [  ] 0001AA      |
+--- java
+not supported in Java: CALL of CBLTDLI, which is not among the given programs
+=== dli-208-repl-gl REPL with GL (IMS 13 Application Programming APIs SC19-3647-01, p. 18; IMS/ESA 6 Messages and Codes GC26-8739-05, pp. 1020 (AC), 1021 (AH, AJ), 1022 (AK), 1023 (AM): the position is unchanged; ours: so with GL and V1)
+--- status 0 dialect IBM compiled yes java refused
+@hold-items
+MOVE 'GHU' TO FN MOVE SPACES TO A CALL 'CBLTDLI' USING FN PCB1 A 'CUST    (CUSTNO  = 001)'. PERFORM SHOW.
+MOVE 'REPL' TO FN MOVE '001XXX' TO A CALL 'CBLTDLI' USING FN PCB1 A 'CUST    *QZ'. PERFORM SHOW.
+MOVE 'GNP' TO FN MOVE SPACES TO A CALL 'CBLTDLI' USING FN PCB1 A. PERFORM SHOW.
+@hold-end
+--- input
+format = 1
+@shop
+--- out
+GHU  [  ] 001AAA      |
+REPL [GL]
+GNP  [  ] 0001AA      |
+--- java
+not supported in Java: CALL of CBLTDLI, which is not among the given programs
+=== dli-208-dlet-gl DLET with GL (IMS 13 Application Programming APIs SC19-3647-01, p. 18; IMS/ESA 6 Messages and Codes GC26-8739-05, pp. 1020 (AC), 1021 (AH, AJ), 1022 (AK), 1023 (AM): the position is unchanged; ours: so with GL and V1)
+--- status 0 dialect IBM compiled yes java refused
+@hold-items
+MOVE 'GHU' TO FN MOVE SPACES TO A CALL 'CBLTDLI' USING FN PCB1 A 'CUST    (CUSTNO  = 001)'. PERFORM SHOW.
+MOVE 'DLET' TO FN CALL 'CBLTDLI' USING FN PCB1 A 'CUST    *QZ'. PERFORM SHOW.
+MOVE 'GNP' TO FN MOVE SPACES TO A CALL 'CBLTDLI' USING FN PCB1 A. PERFORM SHOW.
+@hold-end
+--- input
+format = 1
+@shop
+--- out
+GHU  [  ] 001AAA      |
+DLET [GL]
+GNP  [  ] 0001AA      |
+--- java
+not supported in Java: CALL of CBLTDLI, which is not among the given programs
+=== dli-208-repl-v1 REPL with V1 (IMS 13 Application Programming APIs SC19-3647-01, p. 18; IMS/ESA 6 Messages and Codes GC26-8739-05, pp. 1020 (AC), 1021 (AH, AJ), 1022 (AK), 1023 (AM): the position is unchanged; ours: so with GL and V1)
+--- status 0 dialect IBM compiled yes java refused
+@hold-items
+MOVE 'GHU' TO FN CALL 'CBLTDLI' USING FN PCB1 A 'CUST    *P(CUSTNO  = 001)' 'NOTE    '. DISPLAY FN ' [' ST '] ' A(3:6) '|'.
+MOVE X'0002' TO A(1:2). MOVE 'REPL' TO FN CALL 'CBLTDLI' USING FN PCB1 A. PERFORM SHOW.
+MOVE 'GNP' TO FN CALL 'CBLTDLI' USING FN PCB1 A. DISPLAY FN ' [' ST '] ' A(3:6) '|'.
+@hold-end
+--- input
+format = 1
+@shop-variable
+--- out
+GHU  [  ] NOTE-1|
+REPL [V1]
+GNP  [  ] NOTE-9|
+--- java
+not supported in Java: CALL of CBLTDLI, which is not among the given programs
+=== dli-208-repl-am REPL with AM (IMS 13 Application Programming APIs SC19-3647-01, p. 18; IMS/ESA 6 Messages and Codes GC26-8739-05, pp. 1020 (AC), 1021 (AH, AJ), 1022 (AK), 1023 (AM): the position is unchanged; ours: so with GL and V1)
+--- status 0 dialect IBM compiled yes java refused
+@hold-items
+MOVE 'GHU' TO FN MOVE SPACES TO A CALL 'CBLTDLI' USING FN PCB1 A 'CUST    (CUSTNO  = 001)'. PERFORM SHOW.
+MOVE 'REPL' TO FN MOVE '001XXX' TO A CALL 'CBLTDLI' USING FN PCB1 A. PERFORM SHOW.
+MOVE 'GNP' TO FN MOVE SPACES TO A CALL 'CBLTDLI' USING FN PCB1 A. PERFORM SHOW.
+@hold-end
+--- input
+format = 1
+@shop-read-only
+--- out
+GHU  [  ] 001AAA      |
+REPL [AM]
+GNP  [  ] 0001AA      |
+--- java
+not supported in Java: CALL of CBLTDLI, which is not among the given programs
+=== dli-208-dlet-am DLET with AM (IMS 13 Application Programming APIs SC19-3647-01, p. 18; IMS/ESA 6 Messages and Codes GC26-8739-05, pp. 1020 (AC), 1021 (AH, AJ), 1022 (AK), 1023 (AM): the position is unchanged; ours: so with GL and V1)
+--- status 0 dialect IBM compiled yes java refused
+@hold-items
+MOVE 'GHU' TO FN MOVE SPACES TO A CALL 'CBLTDLI' USING FN PCB1 A 'CUST    (CUSTNO  = 001)'. PERFORM SHOW.
+MOVE 'DLET' TO FN CALL 'CBLTDLI' USING FN PCB1 A. PERFORM SHOW.
+MOVE 'GNP' TO FN MOVE SPACES TO A CALL 'CBLTDLI' USING FN PCB1 A. PERFORM SHOW.
+@hold-end
+--- input
+format = 1
+@shop-read-only
+--- out
+GHU  [  ] 001AAA      |
+DLET [AM]
+GNP  [  ] 0001AA      |
+--- java
+not supported in Java: CALL of CBLTDLI, which is not among the given programs
+=== dli-209-forced a status of the description (IMS 13 Application Programming APIs SC19-3647-01, pp. 8-9, 18; ours: the position stays after AD, as after the other rejected calls)
+--- status 0 dialect IBM compiled yes java refused
+@hold-items
+MOVE 'GHU' TO FN MOVE SPACES TO A CALL 'CBLTDLI' USING FN PCB1 A 'CUST    (CUSTNO  = 001)'. PERFORM SHOW.
+MOVE 'GN' TO FN MOVE SPACES TO A CALL 'CBLTDLI' USING FN PCB1 A. PERFORM SHOW.
+MOVE 'REPL' TO FN MOVE '001XXX' TO A CALL 'CBLTDLI' USING FN PCB1 A. PERFORM SHOW.
+MOVE 'GNP' TO FN MOVE SPACES TO A CALL 'CBLTDLI' USING FN PCB1 A. PERFORM SHOW.
+@hold-end
+--- input
+format = 1
+@shop
+[[ims.status]]
+call = "GN ..."
+status = "AO"
+--- out
+GHU  [  ] 001AAA      |
+GN   [AO]
+REPL [  ]
+GNP  [  ] 0001AA      |
+--- java
+not supported in Java: CALL of CBLTDLI, which is not among the given programs
+=== dli-209 a function of the I/O PCB (IMS 13 Application Programming APIs SC19-3647-01, pp. 8-9, 18; ours: the position stays after AD, as after the other rejected calls)
+--- status 0 dialect IBM compiled yes java refused
+@hold-items
+MOVE 'GHU' TO FN MOVE SPACES TO A CALL 'CBLTDLI' USING FN PCB1 A 'CUST    (CUSTNO  = 001)'. PERFORM SHOW.
+MOVE 'CHKP' TO FN CALL 'CBLTDLI' USING FN PCB1 A. PERFORM SHOW.
+MOVE 'REPL' TO FN MOVE '001XXX' TO A CALL 'CBLTDLI' USING FN PCB1 A. PERFORM SHOW.
+MOVE 'GNP' TO FN MOVE SPACES TO A CALL 'CBLTDLI' USING FN PCB1 A. PERFORM SHOW.
+@hold-end
+--- input
+format = 1
+@shop
+--- out
+GHU  [  ] 001AAA      |
+CHKP [AD]
+REPL [DJ]
+GNP  [  ] 0001AA      |
+--- java
+not supported in Java: CALL of CBLTDLI, which is not among the given programs
 === dli-210 the name, then a pointer to it (HRLHLHPDFC03 (ED 2.1 en); ours: docs/using/program-names.md, SET TO ENTRY of a routine)
 --- status stops dialect MF compiled yes java refused
 IDENTIFICATION DIVISION.
@@ -8415,8 +11286,8 @@ END PROGRAM "cbltdli".
 own   
 --- java
 not supported in Java: passing on
-=== dli-213 the letters of the program are not settled (HRCDRHCDIR1R (ED 2.1 ja); HRLHLHCLANU005 (ED 2.1 en))
---- status stops dialect MF compiled yes java refused
+=== dli-213 CASE, CALL "CBLTDLI" beside a program cbltdli without quotation marks (HRCDRHCDIR1R (ED 2.1 ja))
+--- status 0 dialect MF compiled yes java refused
 $SET CASE
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
@@ -8442,8 +11313,7 @@ END PROGRAM cbltdli.
 --- input
 @ims
 --- out
---- told
-CALL of CBLTDLI, which finds the program cbltdli only if its name is CBLTDLI and not cbltdli
+001AAA
 --- java
 not supported in Java: passing on
 === dli-214 areas without a VALUE (IMS 13 Application Programming APIs, SC19-3647-01, p. 113; HRLHLHPDF40R, HRLHLHPDF409 (ED 2.1 en))
@@ -8611,3 +11481,43 @@ PROCEDURE DIVISION USING IOPCB ALTPCB MODPCB DBPCB.
 002BBB  |
 --- java
 not supported in Java: passing on
+
+=== dli-217-call GHU and GHN which are rejected (IMS 13 Application Programming APIs SC19-3647-01, pp. 18, 222: "An unsuccessful GU or GN call cancels parentage", and the parentage of P is canceled by a subsequent GU, GHU, GN, or GHN)
+--- status 0 dialect IBM compiled yes java refused
+@hold-items
+MOVE 'GHU' TO FN MOVE SPACES TO A CALL 'CBLTDLI' USING FN PCB1 A 'CUST    (CUSTNO  = 001)'. PERFORM SHOW.
+MOVE 'GHU' TO FN MOVE SPACES TO A CALL 'CBLTDLI' USING FN PCB1 A 'NONE    '. PERFORM SHOW.
+MOVE 'GNP' TO FN MOVE SPACES TO A CALL 'CBLTDLI' USING FN PCB1 A. PERFORM SHOW.
+MOVE 'GHU' TO FN MOVE SPACES TO A CALL 'CBLTDLI' USING FN PCB1 A 'CUST    (CUSTNO  = 001)'. PERFORM SHOW.
+MOVE 'GHN' TO FN MOVE SPACES TO A CALL 'CBLTDLI' USING FN PCB1 A 'NONE    '. PERFORM SHOW.
+MOVE 'GNP' TO FN MOVE SPACES TO A CALL 'CBLTDLI' USING FN PCB1 A. PERFORM SHOW.
+@hold-end
+--- input
+format = 1
+@shop
+--- out
+GHU  [  ] 001AAA      |
+GHU  [AC]
+GNP  [GP]
+GHU  [  ] 001AAA      |
+GHN  [AC]
+GNP  [GP]
+--- java
+not supported in Java: CALL of CBLTDLI, which is not among the given programs
+=== dli-217-command EXEC DLI GHU with GE after SETPARENT (IMS 13 Application Programming APIs SC19-3647-01, pp. 18, 222: "An unsuccessful GU or GN call cancels parentage", and the parentage of P is canceled by a subsequent GU, GHU, GN, or GHN)
+--- status stops dialect IBM compiled yes java refused
+@hold-items
+MOVE SPACES TO A. EXEC DLI GU USING PCB(1) SEGMENT(CUST) WHERE(CUSTNO = '001') SETPARENT INTO(A) END-EXEC. DISPLAY DIBSTAT '|' A(1:6) '|'.
+MOVE SPACES TO A. EXEC DLI GHU USING PCB(1) SEGMENT(CUST) WHERE(CUSTNO = '009') INTO(A) END-EXEC. DISPLAY DIBSTAT '|' A(1:6) '|'.
+MOVE SPACES TO A. EXEC DLI GNP USING PCB(1) INTO(A) END-EXEC. DISPLAY DIBSTAT '|' A(1:6) '|'.
+@hold-end
+--- input
+format = 1
+@shop
+--- out
+  |001AAA|
+GE|      |
+--- told
+the program ends with the abend U1041: the status GP after EXEC DLI GNP USING PCB(1) INTO(A)
+--- java
+not supported in Java: EXEC DLI

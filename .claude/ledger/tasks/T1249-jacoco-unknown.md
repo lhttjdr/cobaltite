@@ -2,7 +2,7 @@
 id: T1249
 title: "coverage: unknown statements, branches and procedures in the file and all report formats"
 short: "JaCoCo 覆盖率：各报告格式写明未知"
-state: open
+state: todo
 priority: medium
 size: M
 estimate_h: 3
@@ -10,6 +10,9 @@ depends: [T1221]
 claims: []
 progress: 0
 updated: 2026-12-30 14:51
+parent: T1221
+kind: code
+phases: [study, design, code, unit]
 ---
 
 ## Brief

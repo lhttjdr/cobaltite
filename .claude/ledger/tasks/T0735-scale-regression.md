@@ -1,7 +1,7 @@
 ---
 id: T0735
 title: Time and memory on large sources: a repeatable measurement with limits
-state: planned
+state: todo
 priority: low
 owner: runtime-engineer
 size: S
@@ -9,6 +9,8 @@ estimate_h: 0.7
 actual_min: 0
 progress: 0
 depends: []
+kind: ops
+phases: [plan, do, verify]
 ---
 
 ## Brief

@@ -1,0 +1,754 @@
+pool-run: took i-01708e42b0b4ba351 (1 other runs there)
+    Finished `dev` profile [optimized] target(s) in 0.10s
+bin /home/ubuntu/t/debug/cobaltite /home/ubuntu/t/debug/libcobaltite_native.a
+5d88baf43 tests-for: lines for the new files of delivery 306
+=== s1-accept.mf
+-- run
+in
+1 223
+after
+-- compiled
+in
+1 223
+after
+-- java
+/tmp/tmp.oEzJlhgt2f/m.cbl:18:1: not supported in Java: the arguments, the command line and the values of environment variables (ACCEPT FROM ARGUMENT-VALUE, ENVIRONMENT and the like)
+=== s1-alloc.mf
+-- run
+in
+m.cbl:21:14: a subscript of E is 0, and has to be from 1 to 3
+-- compiled
+in
+m.cbl:21:14: a subscript of E is 0, and has to be from 1 to 3
+-- java
+in
+1 223
+after
+=== s1-desc.ibm
+-- run
+in
+m.cbl:19:14: a subscript of E is 0, and has to be from 1 to 3
+-- java
+in
+1 223
+after
+=== s1-desc.mf
+-- run
+in
+m.cbl:19:14: a subscript of E is 0, and has to be from 1 to 3
+-- java
+in
+1 223
+after
+=== s1-hostfd.mf
+-- run
+in
+1 223
+after
+-- compiled
+in
+1 223
+after
+-- java
+in
+1 223
+after
+=== s1-ibm.ibm
+-- run
+in
+1 223
+after
+-- compiled
+in
+1 223
+after
+-- java
+in
+1 223
+after
+=== s10-accept.mf
+-- run
+in
+exc
+  
+after
+-- compiled
+in
+exc
+  
+after
+-- java
+/tmp/tmp.VANmEo7n9G/m.cbl:18:1: not supported in Java: the arguments, the command line and the values of environment variables (ACCEPT FROM ARGUMENT-VALUE, ENVIRONMENT and the like)
+=== s10-alloc.mf
+-- run
+in
+exc
+m.cbl:21:70: UB is used, but what is in it is not known, as it comes from memory of CBL_ALLOC_MEM which nothing was put into (HRCLRHCALL1B) (UCA072 unspecified.calls.contents-of-allocated-memory-mf, u
+-- compiled
+in
+exc
+m.cbl:21:70: UB is used, but what is in it is not known, as it comes from memory of CBL_ALLOC_MEM which nothing was put into (HRCLRHCALL1B) (UCA072 unspecified.calls.contents-of-allocated-memory-mf, u
+-- java
+in
+exc
+/tmp/tmp.0RMFrvZFek/m.cbl:21:70: UB is used, but what is in it is not known, as it comes from memory of CBL_ALLOC_MEM which nothing was put into (HRCLRHCALL1B) (UCA072 unspecified.calls.contents-of-al
+=== s10-hostfd.mf
+-- run
+in
+exc
+  
+after
+-- compiled
+in
+exc
+  
+after
+-- java
+in
+exc
+  
+after
+=== s10-ibm.ibm
+-- run
+m.cbl:28:25: a part of UB cannot be after RETURNING: "identifier-5 must not be reference-modified" (Enterprise COBOL 6.4 Language Reference, p. 323)
+-- compiled
+m.cbl:28:25: a part of UB cannot be after RETURNING: "identifier-5 must not be reference-modified" (Enterprise COBOL 6.4 Language Reference, p. 323)
+-- java
+/tmp/tmp.P32j5mlTSg/m.cbl:28:25: a part of UB cannot be after RETURNING: "identifier-5 must not be reference-modified" (Enterprise COBOL 6.4 Language Reference, p. 323)
+=== s2-accept.mf
+-- run
+in
+se
+after
+-- compiled
+in
+se
+after
+-- java
+/tmp/tmp.4ef9hbiXfv/m.cbl:18:1: not supported in Java: the arguments, the command line and the values of environment variables (ACCEPT FROM ARGUMENT-VALUE, ENVIRONMENT and the like)
+=== s2-alloc.mf
+-- run
+in
+m.cbl:21:14: a subscript of E is 0, and has to be from 1 to 3
+-- compiled
+in
+m.cbl:21:14: a subscript of E is 0, and has to be from 1 to 3
+-- java
+in
+se
+after
+=== s2-desc.ibm
+-- run
+in
+m.cbl:19:14: a subscript of E is 0, and has to be from 1 to 3
+-- java
+in
+se
+after
+=== s2-desc.mf
+-- run
+in
+m.cbl:19:14: a subscript of E is 0, and has to be from 1 to 3
+-- java
+in
+se
+after
+=== s2-hostfd.mf
+-- run
+in
+se
+after
+-- compiled
+in
+se
+after
+-- java
+in
+se
+after
+=== s2-ibm.ibm
+-- run
+in
+se
+after
+-- compiled
+in
+se
+after
+-- java
+in
+se
+after
+=== s3-accept.mf
+-- run
+in
+m.cbl:20:14: not supported: division by zero without ON SIZE ERROR, whose result is undefined with this CHECKDIV or NOCHECKDIV of Micro Focus (Z6vC1BSsRIsd7rmAXRBZ4A, HRCDRHCDIR1U)
+-- compiled
+in
+m.cbl:20:14: not supported: division by zero without ON SIZE ERROR, whose result is undefined with this CHECKDIV or NOCHECKDIV of Micro Focus (Z6vC1BSsRIsd7rmAXRBZ4A, HRCDRHCDIR1U)
+-- java
+/tmp/tmp.ZMZ5HBxNbp/m.cbl:18:1: not supported in Java: the arguments, the command line and the values of environment variables (ACCEPT FROM ARGUMENT-VALUE, ENVIRONMENT and the like)
+=== s3-alloc.mf
+-- run
+in
+m.cbl:21:14: a subscript of E is 0, and has to be from 1 to 3
+-- compiled
+in
+m.cbl:21:14: a subscript of E is 0, and has to be from 1 to 3
+-- java
+in
+/tmp/tmp.S1XOB3VDwP/m.cbl:21:14: not supported: division by zero without ON SIZE ERROR, whose result is undefined with this CHECKDIV or NOCHECKDIV of Micro Focus (Z6vC1BSsRIsd7rmAXRBZ4A, HRCDRHCDIR1U)
+=== s3-desc.ibm
+-- run
+in
+m.cbl:19:14: a subscript of E is 0, and has to be from 1 to 3
+-- java
+in
+/tmp/tmp.308vuhaU2y/m.cbl:19:14: division by zero
+=== s3-desc.mf
+-- run
+in
+m.cbl:19:14: a subscript of E is 0, and has to be from 1 to 3
+-- java
+in
+/tmp/tmp.C9SkHhXD9j/m.cbl:19:14: not supported: division by zero without ON SIZE ERROR, whose result is undefined with this CHECKDIV or NOCHECKDIV of Micro Focus (Z6vC1BSsRIsd7rmAXRBZ4A, HRCDRHCDIR1U)
+=== s3-hostfd.mf
+-- run
+in
+m.cbl:29:14: not supported: division by zero without ON SIZE ERROR, whose result is undefined with this CHECKDIV or NOCHECKDIV of Micro Focus (Z6vC1BSsRIsd7rmAXRBZ4A, HRCDRHCDIR1U)
+-- compiled
+in
+m.cbl:29:14: not supported: division by zero without ON SIZE ERROR, whose result is undefined with this CHECKDIV or NOCHECKDIV of Micro Focus (Z6vC1BSsRIsd7rmAXRBZ4A, HRCDRHCDIR1U)
+-- java
+in
+/tmp/tmp.Cv3HSbo3rV/m.cbl:29:14: not supported: division by zero without ON SIZE ERROR, whose result is undefined with this CHECKDIV or NOCHECKDIV of Micro Focus (Z6vC1BSsRIsd7rmAXRBZ4A, HRCDRHCDIR1U)
+=== s3-ibm.ibm
+-- run
+in
+m.cbl:28:14: division by zero
+-- compiled
+in
+m.cbl:28:14: division by zero
+-- java
+in
+/tmp/tmp.uhWWfceAVn/m.cbl:28:14: division by zero
+=== s4-accept.mf
+-- run
+in
+exc
+after
+-- compiled
+in
+exc
+after
+-- java
+/tmp/tmp.XoXI6djeYx/m.cbl:18:1: not supported in Java: the arguments, the command line and the values of environment variables (ACCEPT FROM ARGUMENT-VALUE, ENVIRONMENT and the like)
+=== s4-alloc.mf
+-- run
+in
+m.cbl:21:14: a subscript of E is 0, and has to be from 1 to 3
+-- compiled
+in
+m.cbl:21:14: a subscript of E is 0, and has to be from 1 to 3
+-- java
+in
+exc
+after
+=== s4-desc.ibm
+-- run
+in
+m.cbl:19:14: a subscript of E is 0, and has to be from 1 to 3
+-- java
+in
+/tmp/tmp.oT5rTz4XG1/m.cbl:19:14: there is no program "NOSUCH", and nothing about it in the description of the input
+=== s4-desc.mf
+-- run
+in
+m.cbl:19:14: a subscript of E is 0, and has to be from 1 to 3
+-- java
+in
+/tmp/tmp.akL4zWVR43/m.cbl:19:14: there is no program "NOSUCH", and nothing about it in the description of the input
+=== s4-hostfd.mf
+-- run
+in
+exc
+after
+-- compiled
+in
+exc
+after
+-- java
+in
+exc
+after
+=== s4-ibm.ibm
+-- run
+in
+exc
+after
+-- compiled
+in
+exc
+after
+-- java
+in
+exc
+after
+=== s5-accept.mf
+-- run
+in
+abc
+after
+-- compiled
+in
+abc
+after
+-- java
+/tmp/tmp.n6z37VjqKE/m.cbl:18:1: not supported in Java: the arguments, the command line and the values of environment variables (ACCEPT FROM ARGUMENT-VALUE, ENVIRONMENT and the like)
+=== s5-alloc.mf
+-- run
+in
+m.cbl:21:14: a subscript of E is 0, and has to be from 1 to 3
+-- compiled
+in
+m.cbl:21:14: a subscript of E is 0, and has to be from 1 to 3
+-- java
+in
+abc
+after
+=== s5-desc.ibm
+-- run
+in
+m.cbl:19:14: a subscript of E is 0, and has to be from 1 to 3
+-- java
+in
+abc
+after
+=== s5-desc.mf
+-- run
+in
+m.cbl:19:14: a subscript of E is 0, and has to be from 1 to 3
+-- java
+in
+abc
+after
+=== s5-hostfd.mf
+-- run
+in
+abc
+after
+-- compiled
+in
+abc
+after
+-- java
+in
+abc
+after
+=== s5-ibm.ibm
+-- run
+in
+abc
+after
+-- compiled
+in
+abc
+after
+-- java
+in
+abc
+after
+=== s6-accept.mf
+-- run
+in
+m.cbl:20:31: TN is used, but ACCEPT ... FROM ENVIRONMENT left it undefined, as the environment variable was not there (HRLHLHPDF801)
+-- compiled
+in
+m.cbl:20:31: TN is used, but ACCEPT ... FROM ENVIRONMENT left it undefined, as the environment variable was not there (HRLHLHPDF801)
+-- java
+/tmp/tmp.SkAZuxOksy/m.cbl:18:1: not supported in Java: the arguments, the command line and the values of environment variables (ACCEPT FROM ARGUMENT-VALUE, ENVIRONMENT and the like)
+=== s6-alloc.mf
+-- run
+in
+m.cbl:21:31: TN is used, but what is in it is not known, as it comes from memory of CBL_ALLOC_MEM which nothing was put into (HRCLRHCALL1B) (UCA072 unspecified.calls.contents-of-allocated-memory-mf, u
+-- compiled
+in
+m.cbl:21:31: TN is used, but what is in it is not known, as it comes from memory of CBL_ALLOC_MEM which nothing was put into (HRCLRHCALL1B) (UCA072 unspecified.calls.contents-of-allocated-memory-mf, u
+-- java
+in
+1 00000
+after
+=== s6-desc.ibm
+-- run
+in
+m.cbl:19:31: TN is used, but what is in it is not known, as it comes from the parameter T, of which the description of the input does not tell all
+-- java
+in
+1 00000
+after
+=== s6-desc.mf
+-- run
+in
+m.cbl:19:31: TN is used, but what is in it is not known, as it comes from the parameter T, of which the description of the input does not tell all
+-- java
+in
+1 00000
+after
+=== s6-hostfd.mf
+-- run
+in
+m.cbl:29:31: not supported: TN is used, but READ left it undefined, as the record of UF was shorter (HOSTFD, HRLHLHPDFB02) (UFI041 unspecified.files.rest-of-area, undefined: what the record area of a 
+-- compiled
+in
+m.cbl:29:31: not supported: TN is used, but READ left it undefined, as the record of UF was shorter (HOSTFD, HRLHLHPDFB02) (UFI041 unspecified.files.rest-of-area, undefined: what the record area of a 
+-- java
+in
+1 00000
+after
+=== s6-ibm.ibm
+-- run
+in
+m.cbl:28:31: TN is used, but READ left it undefined, as the record of UF was shorter ("READ statement notes" in the Language Reference of 6.4; no IBM manual from OS/VS COBOL of 1983 to Enterprise COBO
+-- compiled
+in
+m.cbl:28:31: TN is used, but READ left it undefined, as the record of UF was shorter ("READ statement notes" in the Language Reference of 6.4; no IBM manual from OS/VS COBOL of 1983 to Enterprise COBO
+-- java
+in
+1 0000
+after
+=== s7-accept.mf
+-- run
+in
+m.cbl:20:1: TN is used, but ACCEPT ... FROM ENVIRONMENT left it undefined, as the environment variable was not there (HRLHLHPDF801)
+-- compiled
+in
+m.cbl:20:1: TN is used, but ACCEPT ... FROM ENVIRONMENT left it undefined, as the environment variable was not there (HRLHLHPDF801)
+-- java
+/tmp/tmp.92KfG9iP8h/m.cbl:18:1: not supported in Java: the arguments, the command line and the values of environment variables (ACCEPT FROM ARGUMENT-VALUE, ENVIRONMENT and the like)
+=== s7-alloc.mf
+-- run
+in
+m.cbl:21:1: TN is used, but what is in it is not known, as it comes from memory of CBL_ALLOC_MEM which nothing was put into (HRCLRHCALL1B) (UCA072 unspecified.calls.contents-of-allocated-memory-mf, un
+-- compiled
+in
+m.cbl:21:1: TN is used, but what is in it is not known, as it comes from memory of CBL_ALLOC_MEM which nothing was put into (HRCLRHCALL1B) (UCA072 unspecified.calls.contents-of-allocated-memory-mf, un
+-- java
+in
+2
+after
+=== s7-desc.ibm
+-- run
+in
+m.cbl:19:1: TN is used, but what is in it is not known, as it comes from the parameter T, of which the description of the input does not tell all
+-- java
+in
+2
+after
+=== s7-desc.mf
+-- run
+in
+m.cbl:19:1: TN is used, but what is in it is not known, as it comes from the parameter T, of which the description of the input does not tell all
+-- java
+in
+2
+after
+=== s7-hostfd.mf
+-- run
+in
+m.cbl:29:1: not supported: TN is used, but READ left it undefined, as the record of UF was shorter (HOSTFD, HRLHLHPDFB02) (UFI041 unspecified.files.rest-of-area, undefined: what the record area of a f
+-- compiled
+in
+m.cbl:29:1: not supported: TN is used, but READ left it undefined, as the record of UF was shorter (HOSTFD, HRLHLHPDFB02) (UFI041 unspecified.files.rest-of-area, undefined: what the record area of a f
+-- java
+in
+2
+after
+=== s7-ibm.ibm
+-- run
+in
+m.cbl:28:1: TN is used, but READ left it undefined, as the record of UF was shorter ("READ statement notes" in the Language Reference of 6.4; no IBM manual from OS/VS COBOL of 1983 to Enterprise COBOL
+-- compiled
+in
+m.cbl:28:1: TN is used, but READ left it undefined, as the record of UF was shorter ("READ statement notes" in the Language Reference of 6.4; no IBM manual from OS/VS COBOL of 1983 to Enterprise COBOL
+-- java
+in
+2
+after
+=== s8-accept.mf
+-- run
+in
+2
+after
+-- compiled
+in
+2
+after
+-- java
+/tmp/tmp.7sKBqobU6L/m.cbl:18:1: not supported in Java: the arguments, the command line and the values of environment variables (ACCEPT FROM ARGUMENT-VALUE, ENVIRONMENT and the like)
+=== s8-alloc.mf
+-- run
+in
+2
+after
+-- compiled
+in
+2
+after
+-- java
+in
+/tmp/tmp.VZNMuNh0i5/m.cbl:21:31: TN is used, but what is in it is not known, as it comes from memory of CBL_ALLOC_MEM which nothing was put into (HRCLRHCALL1B) (UCA072 unspecified.calls.contents-of-al
+=== s8-desc.ibm
+-- run
+in
+2
+after
+-- java
+in
+/tmp/tmp.6rhHTqFmBP/m.cbl:19:31: TN is used, but what is in it is not known, as it comes from the parameter T, of which the description of the input does not tell all
+=== s8-desc.mf
+-- run
+in
+2
+after
+-- java
+in
+/tmp/tmp.OLPaudilAV/m.cbl:19:31: TN is used, but what is in it is not known, as it comes from the parameter T, of which the description of the input does not tell all
+=== s8-hostfd.mf
+-- run
+in
+2
+after
+-- compiled
+in
+2
+after
+-- java
+in
+/tmp/tmp.PXr1NOvanU/m.cbl:29:31: not supported: TN is used, but READ left it undefined, as the record of UF was shorter (HOSTFD, HRLHLHPDFB02) (UFI041 unspecified.files.rest-of-area, undefined: what t
+=== s8-ibm.ibm
+-- run
+in
+2
+after
+-- compiled
+in
+2
+after
+-- java
+in
+/tmp/tmp.099zJ4a3mv/m.cbl:28:31: TN is used, but READ left it undefined, as the record of UF was shorter ("READ statement notes" in the Language Reference of 6.4; no IBM manual from OS/VS COBOL of 198
+=== s9-accept.mf
+-- run
+in
+exc
+m.cbl:20:80: UB is used, but ACCEPT ... FROM ENVIRONMENT left it undefined, as the environment variable was not there (HRLHLHPDF801)
+-- compiled
+in
+exc
+m.cbl:20:80: UB is used, but ACCEPT ... FROM ENVIRONMENT left it undefined, as the environment variable was not there (HRLHLHPDF801)
+-- java
+/tmp/tmp.KKs5Evx9ot/m.cbl:18:1: not supported in Java: the arguments, the command line and the values of environment variables (ACCEPT FROM ARGUMENT-VALUE, ENVIRONMENT and the like)
+=== s9-alloc.mf
+-- run
+in
+exc
+m.cbl:21:80: UB is used, but what is in it is not known, as it comes from memory of CBL_ALLOC_MEM which nothing was put into (HRCLRHCALL1B) (UCA072 unspecified.calls.contents-of-allocated-memory-mf, u
+-- compiled
+in
+exc
+m.cbl:21:80: UB is used, but what is in it is not known, as it comes from memory of CBL_ALLOC_MEM which nothing was put into (HRCLRHCALL1B) (UCA072 unspecified.calls.contents-of-allocated-memory-mf, u
+-- java
+in
+exc
+/tmp/tmp.pUPyBjLWiQ/m.cbl:21:80: UB is used, but what is in it is not known, as it comes from memory of CBL_ALLOC_MEM which nothing was put into (HRCLRHCALL1B) (UCA072 unspecified.calls.contents-of-al
+=== s9-hostfd.mf
+-- run
+in
+exc
+m.cbl:29:80: not supported: UB is used, but READ left it undefined, as the record of UF was shorter (HOSTFD, HRLHLHPDFB02) (UFI041 unspecified.files.rest-of-area, undefined: what the record area of a 
+-- compiled
+in
+exc
+m.cbl:29:80: not supported: UB is used, but READ left it undefined, as the record of UF was shorter (HOSTFD, HRLHLHPDFB02) (UFI041 unspecified.files.rest-of-area, undefined: what the record area of a 
+-- java
+in
+exc
+/tmp/tmp.yqT2DJT9bG/m.cbl:29:80: not supported: UB is used, but READ left it undefined, as the record of UF was shorter (HOSTFD, HRLHLHPDFB02) (UFI041 unspecified.files.rest-of-area, undefined: what t
+=== s9-ibm.ibm
+-- run
+in
+exc
+m.cbl:28:80: UB is used, but READ left it undefined, as the record of UF was shorter ("READ statement notes" in the Language Reference of 6.4; no IBM manual from OS/VS COBOL of 1983 to Enterprise COBO
+-- compiled
+in
+exc
+m.cbl:28:80: UB is used, but READ left it undefined, as the record of UF was shorter ("READ statement notes" in the Language Reference of 6.4; no IBM manual from OS/VS COBOL of 1983 to Enterprise COBO
+-- java
+in
+exc
+/tmp/tmp.rff9XxnTal/m.cbl:28:80: UB is used, but READ left it undefined, as the record of UF was shorter ("READ statement notes" in the Language Reference of 6.4; no IBM manual from OS/VS COBOL of 198
+=== t1use-accept.mf
+-- run
+in
+  
+after
+-- compiled
+in
+  
+after
+-- java
+/tmp/tmp.ypUiI8XRqH/m.cbl:18:1: not supported in Java: the arguments, the command line and the values of environment variables (ACCEPT FROM ARGUMENT-VALUE, ENVIRONMENT and the like)
+=== t1use-alloc.mf
+-- run
+in
+m.cbl:22:1: UB is used, but what is in it is not known, as it comes from memory of CBL_ALLOC_MEM which nothing was put into (HRCLRHCALL1B) (UCA072 unspecified.calls.contents-of-allocated-memory-mf, un
+-- compiled
+in
+m.cbl:22:1: UB is used, but what is in it is not known, as it comes from memory of CBL_ALLOC_MEM which nothing was put into (HRCLRHCALL1B) (UCA072 unspecified.calls.contents-of-allocated-memory-mf, un
+-- java
+in
+/tmp/tmp.ZCgpUfx5sL/m.cbl:22:1: UB is used, but what is in it is not known, as it comes from memory of CBL_ALLOC_MEM which nothing was put into (HRCLRHCALL1B) (UCA072 unspecified.calls.contents-of-all
+=== t1use-hostfd.mf
+-- run
+in
+m.cbl:30:1: not supported: UB is used, but READ left it undefined, as the record of UF was shorter (HOSTFD, HRLHLHPDFB02) (UFI041 unspecified.files.rest-of-area, undefined: what the record area of a f
+-- compiled
+in
+m.cbl:30:1: not supported: UB is used, but READ left it undefined, as the record of UF was shorter (HOSTFD, HRLHLHPDFB02) (UFI041 unspecified.files.rest-of-area, undefined: what the record area of a f
+-- java
+in
+/tmp/tmp.Xu9XkHQjZQ/m.cbl:30:1: not supported: UB is used, but READ left it undefined, as the record of UF was shorter (HOSTFD, HRLHLHPDFB02) (UFI041 unspecified.files.rest-of-area, undefined: what th
+=== t2elem-acceptenv.mf
+-- run
+in
+m.cbl:30:1: not supported: UB is used, but READ left it undefined, as the record of UF was shorter (HOSTFD, HRLHLHPDFB02) (UFI041 unspecified.files.rest-of-area, undefined: what the record area of a f
+-- compiled
+in
+m.cbl:30:1: not supported: UB is used, but READ left it undefined, as the record of UF was shorter (HOSTFD, HRLHLHPDFB02) (UFI041 unspecified.files.rest-of-area, undefined: what the record area of a f
+-- java
+/tmp/tmp.7BuHL4ufwL/m.cbl:33:10: not supported in Java: the arguments, the command line and the values of environment variables (ACCEPT FROM ARGUMENT-VALUE, ENVIRONMENT and the like)
+=== t2elem-call.mf
+-- run
+in
+m.cbl:30:1: not supported: UB is used, but READ left it undefined, as the record of UF was shorter (HOSTFD, HRLHLHPDFB02) (UFI041 unspecified.files.rest-of-area, undefined: what the record area of a f
+-- compiled
+in
+m.cbl:30:1: not supported: UB is used, but READ left it undefined, as the record of UF was shorter (HOSTFD, HRLHLHPDFB02) (UFI041 unspecified.files.rest-of-area, undefined: what the record area of a f
+-- java
+in
+/tmp/tmp.PDkiFUBN3m/m.cbl:30:1: not supported: UB is used, but READ left it undefined, as the record of UF was shorter (HOSTFD, HRLHLHPDFB02) (UFI041 unspecified.files.rest-of-area, undefined: what th
+=== t2elem-inspect.mf
+-- run
+in
+m.cbl:30:1: not supported: UB is used, but READ left it undefined, as the record of UF was shorter (HOSTFD, HRLHLHPDFB02) (UFI041 unspecified.files.rest-of-area, undefined: what the record area of a f
+-- compiled
+in
+m.cbl:30:1: not supported: UB is used, but READ left it undefined, as the record of UF was shorter (HOSTFD, HRLHLHPDFB02) (UFI041 unspecified.files.rest-of-area, undefined: what the record area of a f
+-- java
+in
+/tmp/tmp.esHQKdlcOO/m.cbl:30:1: not supported: UB is used, but READ left it undefined, as the record of UF was shorter (HOSTFD, HRLHLHPDFB02) (UFI041 unspecified.files.rest-of-area, undefined: what th
+=== t2elem-json.mf
+-- run
+in
+m.cbl:30:1: not supported: UB is used, but READ left it undefined, as the record of UF was shorter (HOSTFD, HRLHLHPDFB02) (UFI041 unspecified.files.rest-of-area, undefined: what the record area of a f
+-- compiled
+in
+m.cbl:30:1: not supported: UB is used, but READ left it undefined, as the record of UF was shorter (HOSTFD, HRLHLHPDFB02) (UFI041 unspecified.files.rest-of-area, undefined: what the record area of a f
+-- java
+in
+/tmp/tmp.LHTy84Gy41/m.cbl:30:1: not supported: UB is used, but READ left it undefined, as the record of UF was shorter (HOSTFD, HRLHLHPDFB02) (UFI041 unspecified.files.rest-of-area, undefined: what th
+=== t2elem-none.mf
+-- run
+in
+m.cbl:30:1: not supported: UB is used, but READ left it undefined, as the record of UF was shorter (HOSTFD, HRLHLHPDFB02) (UFI041 unspecified.files.rest-of-area, undefined: what the record area of a f
+-- compiled
+in
+m.cbl:30:1: not supported: UB is used, but READ left it undefined, as the record of UF was shorter (HOSTFD, HRLHLHPDFB02) (UFI041 unspecified.files.rest-of-area, undefined: what the record area of a f
+-- java
+in
+/tmp/tmp.Rlt22ZKTFE/m.cbl:30:1: not supported: UB is used, but READ left it undefined, as the record of UF was shorter (HOSTFD, HRLHLHPDFB02) (UFI041 unspecified.files.rest-of-area, undefined: what th
+=== t2elem-string.mf
+-- run
+in
+m.cbl:30:1: not supported: UB is used, but READ left it undefined, as the record of UF was shorter (HOSTFD, HRLHLHPDFB02) (UFI041 unspecified.files.rest-of-area, undefined: what the record area of a f
+-- compiled
+in
+m.cbl:30:1: not supported: UB is used, but READ left it undefined, as the record of UF was shorter (HOSTFD, HRLHLHPDFB02) (UFI041 unspecified.files.rest-of-area, undefined: what the record area of a f
+-- java
+in
+/tmp/tmp.sVA33sZKFZ/m.cbl:30:1: not supported: UB is used, but READ left it undefined, as the record of UF was shorter (HOSTFD, HRLHLHPDFB02) (UFI041 unspecified.files.rest-of-area, undefined: what th
+=== t2elem-unstring.mf
+-- run
+in
+m.cbl:30:1: not supported: UB is used, but READ left it undefined, as the record of UF was shorter (HOSTFD, HRLHLHPDFB02) (UFI041 unspecified.files.rest-of-area, undefined: what the record area of a f
+-- compiled
+in
+m.cbl:30:1: not supported: UB is used, but READ left it undefined, as the record of UF was shorter (HOSTFD, HRLHLHPDFB02) (UFI041 unspecified.files.rest-of-area, undefined: what the record area of a f
+-- java
+in
+/tmp/tmp.QSQ3ZJFaQS/m.cbl:30:1: not supported: UB is used, but READ left it undefined, as the record of UF was shorter (HOSTFD, HRLHLHPDFB02) (UFI041 unspecified.files.rest-of-area, undefined: what th
+=== t2elem-xml.mf
+-- run
+in
+m.cbl:30:1: not supported: UB is used, but READ left it undefined, as the record of UF was shorter (HOSTFD, HRLHLHPDFB02) (UFI041 unspecified.files.rest-of-area, undefined: what the record area of a f
+-- compiled
+in
+m.cbl:30:1: not supported: UB is used, but READ left it undefined, as the record of UF was shorter (HOSTFD, HRLHLHPDFB02) (UFI041 unspecified.files.rest-of-area, undefined: what the record area of a f
+-- java
+in
+/tmp/tmp.6SE1GwnwNf/m.cbl:30:1: not supported: UB is used, but READ left it undefined, as the record of UF was shorter (HOSTFD, HRLHLHPDFB02) (UFI041 unspecified.files.rest-of-area, undefined: what th
+=== t2group-dst.mf
+-- run
+in
+m.cbl:31:1: not supported: UB is used, but READ left it undefined, as the record of UF was shorter (HOSTFD, HRLHLHPDFB02) (UFI041 unspecified.files.rest-of-area, undefined: what the record area of a f
+-- compiled
+in
+m.cbl:31:1: not supported: UB is used, but READ left it undefined, as the record of UF was shorter (HOSTFD, HRLHLHPDFB02) (UFI041 unspecified.files.rest-of-area, undefined: what the record area of a f
+-- java
+in
+/tmp/tmp.w2j3ibQAnW/m.cbl:31:1: not supported: UB is used, but READ left it undefined, as the record of UF was shorter (HOSTFD, HRLHLHPDFB02) (UFI041 unspecified.files.rest-of-area, undefined: what th
+=== t2group-src.mf
+-- run
+in
+m.cbl:30:1: not supported: T is used, but READ left it undefined, as the record of UF was shorter (HOSTFD, HRLHLHPDFB02) (UFI041 unspecified.files.rest-of-area, undefined: what the record area of a fi
+-- compiled
+in
+m.cbl:30:1: not supported: T is used, but READ left it undefined, as the record of UF was shorter (HOSTFD, HRLHLHPDFB02) (UFI041 unspecified.files.rest-of-area, undefined: what the record area of a fi
+-- java
+in
+/tmp/tmp.TOWbpx8beq/m.cbl:30:1: not supported: T is used, but READ left it undefined, as the record of UF was shorter (HOSTFD, HRLHLHPDFB02) (UFI041 unspecified.files.rest-of-area, undefined: what the
+=== t2noset.mf
+-- run
+in
+moved
+m.cbl:31:1: not supported: H is used, but READ left it undefined, as the record of UF was shorter (HOSTFD, HRLHLHPDFB02) (UFI041 unspecified.files.rest-of-area, undefined: what the record area of a fi
+-- compiled
+in
+moved
+m.cbl:31:1: not supported: H is used, but READ left it undefined, as the record of UF was shorter (HOSTFD, HRLHLHPDFB02) (UFI041 unspecified.files.rest-of-area, undefined: what the record area of a fi
+-- java
+in
+moved
+/tmp/tmp.rqw91WC6qw/m.cbl:31:1: not supported: H is used, but READ left it undefined, as the record of UF was shorter (HOSTFD, HRLHLHPDFB02) (UFI041 unspecified.files.rest-of-area, undefined: what the
+##cases-on-base
+    Finished `test` profile [optimized] target(s) in 4.70s
+  Executable tests/file_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/2b5eb281580e002c/out/file_cases-2b5eb281580e002c)
+    Finished `test` profile [optimized] target(s) in 0.10s
+     Running tests/file_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/2b5eb281580e002c/out/file_cases-2b5eb281580e002c)
+
+running 1 test
+
+thread 'file_cases' (1011056) panicked at apps/cobaltite-cli/tests/file_cases.rs:95:9:
+CHK-091a copy-of-sqlca-mf: a copy of the SQLCA without a row count, then ADD 1 TO K E(K), K = 0 (HRLHLHDPF60RU032)
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+test file_cases ... FAILED
+
+failures:
+
+failures:
+    file_cases
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 38 filtered out; finished in 0.01s
+
+error: test failed, to rerun pass `-p cobaltite-cli --test file_cases`
+pool-run: sccache: Compile requests 10 Cache hits 7 Cache misses 0 Non-cacheable calls 2 

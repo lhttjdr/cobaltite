@@ -80,3 +80,21 @@ Each step has entry and exit criteria; what fails is reworked and looked at agai
 | Inspection | Fagan 1976, IBM Systems Journal; en.wikipedia.org | excerpts; the cost ratios differ much between sources and are not used here |
 
 A rule of this file that figures here contradict is changed here.
+
+## Scrum: the reference and where we differ
+
+The whole text is in [references/scrum-guide-2020.md](references/scrum-guide-2020.md). Read the section before a rule about sprints, backlog or "done" is made or explained; quote it, not a blog. The guide calls itself immutable: taking parts of it is allowed, but it is then not Scrum. So each difference is known and has a reason.
+
+| Guide | Here |
+| --- | --- |
+| A sprint has a fixed length, is planned at its start, and has one Sprint Goal | Same: one day, one goal, chosen at its start (ledger README, "Convergence") |
+| Several increments in one sprint; an increment may be delivered before its end | A delivery (B###) is an increment; a sprint has several |
+| An item which is not done returns to the Product Backlog and is ordered again; no automatic carry-over | Same, under the same task id with `from_sprint` |
+| An item can be done in one sprint; work is cut to a day or less | Tasks over 2 h with several fronts are cut |
+| Definition of Done: only what meets it counts | Four loops passed, integration test green, docs checked, pushed. No part marks |
+| Product Owner is one person and may delegate the work, not the accountability; only he cancels a sprint | The user. The PM orders the backlog for him by `score.py` |
+| Scrum Master: removes impediments, sees that the events take place | The PM |
+| Developers choose the items, their plan and who does what | Differs on purpose: agents have no memory between runs, so the PM assigns |
+| Daily Scrum, 15 minutes | `wake.py` every 15 minutes, report every 30 |
+| Review with stakeholders; retrospective whose best improvement is taken up at once | Report at the end of the sprint; retrospective by `process-coach`, who is not the PM |
+| Typically 10 people or fewer, else several teams with one backlog | No limit (user, 2026-12-31); what waits for review and tests is the limit |

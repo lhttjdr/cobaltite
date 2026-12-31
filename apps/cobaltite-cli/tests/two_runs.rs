@@ -10,11 +10,14 @@
 //!
 //! The first run waits for a line of its standard input while it has the file open; the other one runs meanwhile. No run is waited for
 //! longer than the limit of `limit`, so that one which waits for a lock, or for its input, fails its test.
+//! The relative and indexed files of the other dialects are in `two_runs/dialects.rs`.
 //! Compiled programs need clang, as `tests/native` tells; without it they are left out.
 //!
 //! To make a program takes far longer than to run it, and most are needed by several cases: each is made once for all tests, see `once`.
 //! All programs of a case are made before its first run has the file open, see `Held`: the limit is for what runs only, on a slow machine too.
 
+#[path = "two_runs/dialects.rs"]
+mod dialects;
 mod limit;
 mod native;
 mod parallel;
@@ -463,11 +466,20 @@ fn cancelling(waits: &str) -> String {
     within(&source("", INDEXED, &format!("OPEN I-O F PERFORM TELL {waits} {}", changing(1, "one"))), "", "CALL 'SUB' CANCEL 'SUB' DISPLAY 'AFTER'")
 }
 
-/// A file which the program left open could not be saved: the run ends with 3, and tells it, in each way.
+/// The exit status of a run-time error: 255 for Micro Focus and 32 on Windows (emrunt, 4.2.6 of Server Express 2.0), and 3 for the others.
+fn of_an_error(dialect: &str) -> Option<i32> {
+    Some(match dialect.starts_with("MF") {
+        true if cfg!(windows) => 32,
+        true => 255,
+        false => 3,
+    })
+}
+
+/// A file which the program left open could not be saved: the run ends with an error, and tells it, in each way.
 #[cfg(unix)]
-fn not_closed(ran: &(Option<i32>, String, String), what: &str) {
+fn not_closed(ran: &(Option<i32>, String, String), dialect: &str, what: &str) {
     let (code, out, errors) = ran;
-    assert_eq!((*code, out.as_str(), unsaved(errors)), (Some(3), "00\n00\n00\n", 1), "{what}: {errors}");
+    assert_eq!((*code, out.as_str(), unsaved(errors)), (of_an_error(dialect), "00\n00\n00\n", 1), "{what}: {errors}");
     assert!(errors.lines().any(|l| l == "F could not be written"), "{what}: {errors}");
 }
 
@@ -2233,7 +2245,6 @@ fn a_folder_which_cannot_be_written() {
                 (program("anew", "OUTPUT", "MOVE '003new' TO R WRITE R PERFORM TELL"), "00\n00\n00\n", 1, "003new", "old"),
                 (program("empties", "OUTPUT", "CONTINUE"), "00\n00\n", 1, "", "old"),
             ];
-            let warnings = |times: usize| if dialect == "MF" { times } else { 0 };
             mode(&folder, 0o555);
             // For the superuser it can be written.
             if fs::write(folder.join("probe"), "").is_ok() {
@@ -2271,12 +2282,12 @@ fn a_folder_which_cannot_be_written() {
             let left = Program::new("left", &source("", INDEXED, &left), dialect, way).ran_protected(&folder, &data, 1);
             let cancelled = Program::new("cancels", &cancelling("ACCEPT W"), dialect, way).ran_protected(&folder, &data, 1);
             mode(&folder, 0o755);
-            not_closed(&left, &format!("{dialect}, {way:?}, left open"));
-            not_closed(&cancelled, &format!("{dialect}, {way:?}, CANCEL"));
+            not_closed(&left, dialect, &format!("{dialect}, {way:?}, left open"));
+            not_closed(&cancelled, dialect, &format!("{dialect}, {way:?}, CANCEL"));
             for (i, ((code, out, errors), shown, times, has, has_not, bytes)) in seen.into_iter().enumerate() {
                 let what = format!("{dialect}, {way:?}, {i}");
                 assert_eq!((code, out.as_str()), (Some(0), shown), "{what}: {errors}");
-                warned(&errors, warnings(times), &what);
+                warned(&errors, times, &what);
                 assert_eq!(unsaved(&errors), usize::from(shown.contains("30\n")), "{what}: {errors}");
                 let text = String::from_utf8_lossy(&bytes);
                 assert!(text.contains(has) && !text.contains(has_not), "{what}: {text}");
@@ -2362,16 +2373,16 @@ fn a_full_disk_at_close_bkfhfhfstas008_hrerrhrerr09() {
         let (code, out, errors) = on_full("updates", &opening("", INDEXED, "I-O", &changing(1, "one")));
         assert_eq!((code, out, unsaved(&errors)), (Some(0), format!("00\n00\n00\n{}\n", full(dialect)), 1), "{what}: {errors}");
         let (code, _, errors) = on_full("without", &without_status(&source("", INDEXED, &format!("OPEN I-O F {} CLOSE F DISPLAY 'AFTER'", changing(1, "one")))));
-        assert_eq!((code, unsaved(&errors)), (Some(3), 1), "{what}, without FILE STATUS: {errors}");
+        assert_eq!((code, unsaved(&errors)), (of_an_error(dialect), 1), "{what}, without FILE STATUS: {errors}");
         assert!(errors.contains(&format!("closing F (data) failed with the status {}", full(dialect))), "{what}, without FILE STATUS: {errors}");
-        not_closed(&on_full("left", &source("", INDEXED, &format!("OPEN I-O F PERFORM TELL {}", changing(1, "one")))), &format!("{what}, left open"));
-        not_closed(&on_full("cancels", &cancelling("")), &format!("{what}, CANCEL"));
+        not_closed(&on_full("left", &source("", INDEXED, &format!("OPEN I-O F PERFORM TELL {}", changing(1, "one")))), dialect, &format!("{what}, left open"));
+        not_closed(&on_full("cancels", &cancelling("")), dialect, &format!("{what}, CANCEL"));
         assert_eq!(&fs::read(folder.join("data")).unwrap(), there, "{what}");
         if dialect == "MF" {
             let folder = place.data(&format!("giving-{way:?}"), Some(there));
             fs::write(folder.join("given"), "003new").unwrap();
             let (code, out, errors) = Program::new("gives", &gives, dialect, way).ran_on_a_full_disk(&folder);
-            assert_eq!((code, out.as_str(), unsaved(&errors)), (Some(3), "", 1), "{what}, GIVING: {errors}");
+            assert_eq!((code, out.as_str(), unsaved(&errors)), (of_an_error(dialect), "", 1), "{what}, GIVING: {errors}");
             assert!(errors.contains("closing F ") && errors.contains("failed with the status 9/007"), "{what}, GIVING: {errors}");
         }
     });
@@ -2415,7 +2426,7 @@ fn a_sequential_file_on_a_full_disk_bkfhfhfstas008_hfq1742952287070_hrflrhexfh26
         let cancels = within(&left, "", "CALL 'SUB' CANCEL 'SUB' DISPLAY 'AFTER'");
         for (name, text) in [("left", &left), ("cancels", &cancels)] {
             let (code, out, told, errors) = ran(name, text);
-            assert_eq!((code, out.as_str(), told), (Some(3), "00\n00\n", 1), "{what}, {name}: {errors}");
+            assert_eq!((code, out.as_str(), told), (of_an_error(dialect), "00\n00\n", 1), "{what}, {name}: {errors}");
             assert!(errors.lines().any(|l| l == "F could not be written"), "{what}, {name}: {errors}");
         }
         if organization == "SEQUENTIAL" {
@@ -2424,7 +2435,7 @@ fn a_sequential_file_on_a_full_disk_bkfhfhfstas008_hfq1742952287070_hrflrhexfh26
             assert_eq!((code, out, told), (Some(0), format!("00\n{}\n00\n", full(dialect)), 0), "{what}, long: {errors}");
             let without = without_status(&source("", organization, &format!("OPEN OUTPUT F {writes} DISPLAY 'AFTER'"))).replace(" 02 V PIC X(3).", " 02 V PIC X(9000).");
             let (code, _, told, errors) = ran("without", &without);
-            assert_eq!((code, told), (Some(3), 0), "{what}, without FILE STATUS: {errors}");
+            assert_eq!((code, told), (of_an_error(dialect), 0), "{what}, without FILE STATUS: {errors}");
             assert!(errors.contains(&format!("writing F (data) failed with the status {}", full(dialect))), "{what}, without FILE STATUS: {errors}");
         }
         if dialect == "MF" {
@@ -2440,7 +2451,7 @@ fn a_sequential_file_on_a_full_disk_bkfhfhfstas008_hfq1742952287070_hrflrhexfh26
             }
             fs::write(folder.join("given"), "003new").unwrap();
             let (code, out, told, errors) = ran("gives", &giving(organization));
-            assert_eq!((code, out.as_str(), told), (Some(3), "", 1), "{what}, GIVING: {errors}");
+            assert_eq!((code, out.as_str(), told), (of_an_error(dialect), "", 1), "{what}, GIVING: {errors}");
             assert!(errors.contains("closing F ") && errors.contains("failed with the status 9/007"), "{what}, GIVING: {errors}");
         }
     });
@@ -2477,7 +2488,7 @@ fn writes_through_to_a_full_disk_hrcdrhcdir7d_hrflrhexfh26() {
             fs::write(folder.join("given"), "003new").unwrap();
             let gives = giving(organization).replacen("IDENTIFICATION", &format!("{head}\nIDENTIFICATION"), 1);
             let (code, _, errors) = ran("gives", &gives);
-            assert_eq!(code, Some(3), "{what}, {organization}, GIVING: {errors}");
+            assert_eq!(code, of_an_error(dialect), "{what}, {organization}, GIVING: {errors}");
             assert!(errors.contains("closing F ") && errors.contains("failed with the status 9/007"), "{what}, {organization}, GIVING: {errors}");
         }
         // INVALID KEY does not take it, a USE procedure does. After it the record is as it was.
@@ -2751,7 +2762,7 @@ fn the_full_disk_of_the_guide_bkfhfhfstas008_hrcdrhcdir7d_hrerrhrerr09() {
         assert_eq!(Program::new("guide", &program(select, statements), "MF", way).shown(&folder), "no room for the invoice\n", "{way:?}");
         let without = program(&select.replace("\nFILE STATUS IS INVOICE-STATUS.", "."), "WRITE INVOICE");
         let (code, _, errors) = Program::new("without", &without, "MF", way).ran(&folder);
-        assert_eq!(code, Some(3), "{way:?}: {errors}");
+        assert_eq!(code, of_an_error("MF"), "{way:?}: {errors}");
         assert!(errors.contains("failed with the status 9/007"), "{way:?}: {errors}");
     });
 }
@@ -2956,26 +2967,11 @@ fn sort_using_a_file_of_another_run_hrlhlhcpro01u019() {
         let sorts = Program::new("sorts", &sorts, "MF", way);
         let holding = Program::new("first", &opening("", INDEXED, "I-O", "ACCEPT W"), "MF", way).holding(&folder);
         let (code, out, errors) = sorts.ran(&folder);
-        assert_eq!((code, out.as_str()), (Some(3), ""), "{way:?}: {errors}");
+        assert_eq!((code, out.as_str()), (of_an_error("MF"), ""), "{way:?}: {errors}");
         assert!(errors.contains("opening F ") && errors.contains("failed with the status 9/065"), "{way:?}: {errors}");
         holding.end();
         assert_eq!(sorts.shown(&folder), "SORTED\n", "{way:?}");
     });
-}
-
-/// The rule is of Micro Focus: programs of GnuCOBOL open the file as before, and make no lock.
-#[test]
-fn other_dialects_are_as_before() {
-    let place = Place::new("others");
-    let folder = place.data("data-GC", Some(&made(&place, INDEXED, "GC")));
-    for way in ways() {
-        let program = |name: &str, then: &str| Program::new(name, &opening("", INDEXED, "I-O", then), "GC", way);
-        let (first, second) = (program("first", "ACCEPT W"), program("second", "CONTINUE"));
-        let holding = first.holding(&folder);
-        assert_eq!(names(&folder), ["data"], "{way:?}");
-        assert_eq!(second.shown(&folder), "00\n00\n", "{way:?}");
-        holding.end();
-    }
 }
 
 /// CLOSE writes the file to which a symbolic link leads in every dialect, and the link stays one.
@@ -4248,6 +4244,84 @@ fn byte_stream_files_in_two_runs_hrclrhcall3g_hrflrhfsta02() {
         held.end();
         assert_eq!((fs::read(folder.join("data")).unwrap(), names(&folder)), (there.clone(), vec!["data".to_string()]), "{i}");
     });
+}
+
+/// A run which reads a byte-stream file, lets others write it, and opens it once more to write, while another run reads it: denied (14657) where that one denies writing, and not done where both could
+/// have it. That this run has the mark of those which let others write does not tell that the other one has it too.
+#[test]
+fn a_second_handle_of_a_byte_stream_file_beside_another_run_hrclrhcall3g() {
+    let place = Place::new("byte-streams-twice");
+    let ways = ways();
+    let text = |deny: u8, then: &str| {
+        format!(
+            "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 A PIC X COMP-X VALUE 1.\n01 D PIC X COMP-X VALUE {deny}.\n\
+             01 Z PIC X COMP-X VALUE 0.\n01 H PIC X(4) COMP-5.\n01 W PIC X(2).\n01 N PIC 9(5).\nPROCEDURE DIVISION.\nCALL \"CBL_OPEN_FILE\" USING \"data\" A D Z H\n{then}\nSTOP RUN.\n"
+        )
+    };
+    let again = "MOVE 3 TO A CALL \"CBL_OPEN_FILE\" USING \"data\" A D Z H MOVE RETURN-CODE TO N DISPLAY N MOVE 0 TO RETURN-CODE";
+    let program = |name: &str, text: &str| parallel::each(&ways, || (), |_, way| Program::new(name, text, "MF", *way));
+    let twice = program("twice", &text(3, again));
+    let denies = program("denies", &text(1, "DISPLAY '00' ACCEPT W"));
+    let allows = program("allows-3", &text(3, "DISPLAY '00' ACCEPT W"));
+    let there = made(&place, RELATIVE, "MF");
+    for way in 0..ways.len() {
+        for (other, is_denied) in [(&denies[0], true), (&allows[0], false)] {
+            let what = format!("{:?}, {is_denied}", ways[way]);
+            let folder = place.data(&format!("data-{way}-{is_denied}"), Some(&there));
+            let held = other.holding(&folder);
+            let (code, out, errors) = twice[way].ran(&folder);
+            match is_denied {
+                true => assert_eq!((code, out.as_str()), (Some(0), "14657\n"), "{what}: {errors}"),
+                false => assert!(code != Some(0) && out.is_empty() && errors.contains("which another run has open with a deny-mode by which both could have it"), "{what}: {out}{errors}"),
+            }
+            held.end();
+            assert_eq!(names(&folder), ["data"], "{what}");
+        }
+    }
+}
+
+/// A run which reads a byte-stream file has the lock for itself only while a second handle writes: when that one could not be opened, as the file may only be read, and when it is closed, other runs read
+/// the file again.
+#[cfg(unix)]
+#[test]
+fn a_handle_which_failed_or_is_closed_keeps_no_reader_out_hrclrhcall3g() {
+    use std::os::unix::fs::PermissionsExt;
+    let place = Place::new("byte-streams-back");
+    let ways = ways();
+    let text = |then: &str| {
+        format!(
+            "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 A PIC X COMP-X VALUE 1.\n01 D PIC X COMP-X VALUE 3.\n01 Z PIC X COMP-X VALUE 0.\n\
+             01 H PIC X(4) COMP-5.\n01 H2 PIC X(4) COMP-5.\n01 W PIC X(2).\n01 N PIC 9(5).\nPROCEDURE DIVISION.\nCALL \"CBL_OPEN_FILE\" USING \"data\" A D Z H\nMOVE RETURN-CODE TO N\n{then}\n\
+             MOVE 0 TO RETURN-CODE\nSTOP RUN.\n"
+        )
+    };
+    let second = "MOVE 3 TO A CALL \"CBL_OPEN_FILE\" USING \"data\" A D Z H2";
+    let program = |name: &str, text: &str| parallel::each(&ways, || (), |_, way| Program::new(name, text, "MF", *way));
+    let fails = program("fails", &text(&format!("{second} IF N = 0 AND RETURN-CODE NOT = 0 DISPLAY '00' ELSE DISPLAY 'opened' END-IF ACCEPT W")));
+    let closes = program(
+        "closes",
+        &text(&format!("{second} IF N = 0 AND RETURN-CODE = 0 DISPLAY '00' ELSE DISPLAY 'not opened' END-IF ACCEPT W CALL \"CBL_CLOSE_FILE\" USING H2 DISPLAY 'closed' ACCEPT W")),
+    );
+    let reads = Program::new("reads-too", &text("DISPLAY N"), "MF", Way::Run);
+    let there = made(&place, RELATIVE, "MF");
+    for (way, (fails, closes)) in ways.iter().zip(fails.iter().zip(&closes)) {
+        let folder = place.data(&format!("data-{way:?}"), Some(&there));
+        let mut held = closes.holding(&folder);
+        held.go_on();
+        held.waits_for("closed");
+        assert_eq!(reads.shown(&folder), "00000\n", "{way:?}: closed");
+        assert_eq!(held.end(), "", "{way:?}");
+        let data = folder.join("data");
+        fs::set_permissions(&data, fs::Permissions::from_mode(0o444)).unwrap();
+        if fs::OpenOptions::new().append(true).open(&data).is_ok() {
+            return eprintln!("Skipped: the user can write every file.");
+        }
+        let held = fails.holding(&folder);
+        assert_eq!(reads.shown(&folder), "00000\n", "{way:?}: failed");
+        assert_eq!(held.end(), "", "{way:?}");
+        assert_eq!(names(&folder), ["data"], "{way:?}");
+        fs::set_permissions(&data, fs::Permissions::from_mode(0o644)).unwrap();
+    }
 }
 
 /// The routines for whole files beside another run (MLF-018): a file which that one has open by a COBOL OPEN is neither deleted, renamed nor

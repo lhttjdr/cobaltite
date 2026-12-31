@@ -7,13 +7,15 @@ size: L
 estimate_h: 7.0
 actual_min: 0
 progress: 0
-state: planned
+state: todo
 worktree:
 branch:
 depends: [T0326]
 claims: [crates/cobaltite-java runtime Cobol.java knownArea, CobolSql.java notKnown, codegen of EXEC SQL programs]
 evidence: [Pro*COBOL Programmer's Guide 19, 8-20, 8-22]
 updated: 2026-12-23
+kind: code
+phases: [study, design, code, unit]
 ---
 
 ## Brief

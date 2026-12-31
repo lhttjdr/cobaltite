@@ -163,7 +163,7 @@ impl Translator<'_> {
         self.find_ranges();
     }
 
-    /// What a statement means is found by its position, with the COPY statements which brought it in.
+    /// What a statement means is found by its position, with the statements which copied it in.
     fn check_positions(&mut self, division: &Rc<Tree>) {
         let mut seen = HashSet::new();
         for s in all_named(division, &["statement"]) {
@@ -756,12 +756,16 @@ impl Translator<'_> {
             out.push(format!("        {name}();"));
             self.fields.start_local_storage = Some(name);
         }
+        out.extend(self.unlinks());
         // A program which is not in another one can be started without the main of a translated program, as by Java
         // code: it reads the description of the input before its first statement, as main does (T0461).
         if self.world.parents[self.id].is_none() {
             out.push("        Cobol.describe();".into());
             out.extend(Self::rules_without_main(self.world, self.id));
             out.extend(Self::sign_of_zero(self.ir));
+            if self.ir.first_value_untold {
+                out.push("        Cobol.firstValueUntold(true);".into());
+            }
             // [MF] The file handler configuration file too, unless another program called this one.
             if self.has_files() {
                 out.extend(crate::files::reads_handler_file(self.world, self.id, false).map(|l| format!("        {l}")));
@@ -898,6 +902,20 @@ impl Translator<'_> {
         out
     }
 
+    /// [MF] Each start of the program unlinks the records of the LINKAGE SECTION which are not parameters, unless
+    /// STICKY-LINKAGE keeps them (HRCDRHCDIR6S), as `tell_addresses` of the interpreter.
+    fn unlinks(&self) -> Vec<String> {
+        let mut areas: Vec<&str> = Vec::new();
+        for b in self.ir.based.iter().filter(|b| b.unlinked) {
+            for area in b.records.iter().filter_map(|&r| self.fields.areas.with(r)) {
+                if !areas.contains(&area.name.as_str()) {
+                    areas.push(&area.name);
+                }
+            }
+        }
+        areas.iter().map(|area| format!("        {area}.pointTo(0L);")).collect()
+    }
+
     /// [MF] The entry points of the ENTRY statements: a CALL of one goes on at the next executable
     /// statement after the ENTRY statement (HRLHLHPDF902 of Visual COBOL 11.0), and from there as
     /// control goes in the program. One can only be called after the program itself was, and not
@@ -921,6 +939,7 @@ impl Translator<'_> {
         if let Some(name) = &self.fields.start_local_storage {
             out.push(format!("        {name}();"));
         }
+        out.extend(self.unlinks());
         out.push("        try {".into());
         out.push("            switch (entry) {".into());
         for (k, goes_on) in entered {
@@ -1175,7 +1194,13 @@ impl Translator<'_> {
         }
         let mut parameters = Vec::new();
         for (n, name) in self.ir.parameters.iter().enumerate() {
-            let item = crate::sharing::parameter_of(self.program, self.ir, n)?;
+            let Some(item) = crate::sharing::parameter_of(self.program, self.ir, n) else {
+                // An item in a record has no storage as a parameter, and the program does not use it: the others keep their numbers, and
+                // a value for it is refused by its name (CALLS-1909).
+                let size = crate::sharing::item_of_no_record(self.program, self.ir, n).map_or(0, |i| crate::data::size_of(&self.program.items[i]));
+                parameters.push(format!("new CobolSql.Parameter({}, new Cobol.Area({size}), false)", crate::encoded::quoted_text(name)));
+                continue;
+            };
             // [MF] The WORKING-STORAGE of an INITIAL program keeps its first values (HRLHLHDPF602).
             let copied = self.ir.copied_parameters.iter().find(|c| c.number == n);
             let is_overwritten = copied.is_some_and(|c| c.is_overwritten);
@@ -1283,6 +1308,9 @@ impl Translator<'_> {
             out.push("        Cobol.stopsWith163 = true;".into());
         }
         out.extend(Self::rules_of_numbers(self.world, self.id));
+        if self.ir.first_value_untold {
+            out.push("        Cobol.firstValueUntold(true);".into());
+        }
         out.extend(crate::letters::start(self.world, self.id));
         if self.ir.rules.rounds_moved_floats {
             out.push("        Cobol.nearestFloats = true;".into());
@@ -1367,7 +1395,10 @@ impl Translator<'_> {
         if self.world.calls_back {
             out.push(format!("        Cobol.Objects.running({instance}, 0);"));
         }
-        if !stops && !self.uses_return_code && !has_files && !gives && parameters.is_none() && self.arguments_given.is_none() {
+        // [MF] From where the first program is entered a run-time error has another number than what was refused before (design/exit-status.md).
+        let is_micro_focus = self.ir.rules.surroundings == cobaltite_rules::Surroundings::MicroFocus;
+        let enters = is_micro_focus.then(|| format!("        Cobol.entersFirst({});", on_windows(self.ir.windows)));
+        if !stops && !self.uses_return_code && !has_files && !gives && parameters.is_none() && self.arguments_given.is_none() && enters.is_none() {
             out.push(format!("        {instance}.run();"));
             return catch_failure(out, start, nests);
         }
@@ -1378,6 +1409,9 @@ impl Translator<'_> {
                 Some(field) => out.push(format!("        program.{field} = {call};")),
                 None => out.push(format!("        {call};")),
             }
+        }
+        out.extend(enters);
+        if parameters.is_some() {
             // [MF] The program starts with a MOVE of each parameter which is not in its LINKAGE SECTION, see `ir::CopiedParameter`.
             for c in self.ir.copied_parameters.iter().filter(|c| !c.is_overwritten) {
                 if let Some(field) = self.fields.areas.field_name(c.item) {

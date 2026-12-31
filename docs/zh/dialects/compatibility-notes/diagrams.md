@@ -181,7 +181,7 @@ Enterprise Developer 11.0 的语法图（544 个，加上第五批发现的 JVM 
 
 - 限定符之后以算术表达式作下标，此前只有不带限定符的名字可以，现在与后者一样对 ANS85、COBOL370、OS390 和 ENTCOBOL 报告（HRLHLHCLANU045F002、HRLHLHCLAN26IMG）；
 - 内联方法调用的参数可以是 `OMITTED`（HRLHLHCLAN33IMG）；
-- Micro Focus 的 `ADDRESS OF PROGRAM`，不含该页没有的 `PROCEDURE` 和 `FUNCTION`（HRLHLHCLAN36IMG）；
+- Micro Focus 的 `ADDRESS OF PROGRAM`，也可用在 `EVALUATE` 中和 `INITIALIZE` 的 `BY` 之后，不含该页没有的 `PROCEDURE` 和 `FUNCTION`（HRLHLHCLAN36IMG）；
 - 声明节标题中的段号，以及 `USE FOR DEBUGGING` 至少要有一个操作数（HRLHLHDEBU04IMG、HRLHLHPDF601IMG）；
 - `CLASS-OBJECT` 之前的部标题（HRLHLHOOXT05IMG）；
 - `INVOKED` 必需而 `AS` 可省，`OR` 之后也一样（HRLHLHOOXT08IMG；语法原来正好相反），带 `FUNCTION` 的签名不定义语句；
@@ -470,7 +470,7 @@ Enterprise Developer 11.0 的语法图（544 个，加上第五批发现的 JVM 
 - 6.0 的 `PIC U`（第 51 页），它在所有级别都被拒绝，因为不支持 `USAGE UTF-8` 的项；
 - 9.0 的 ENTCOBOL 方言的用户定义函数（第 37 页），因为 3.0 起就画了 `FUNCTION-ID`（HRLHLHPDFX08）；
 - 9.0 的调用 Java 静态方法，它是对字面量的 `CALL`；
-- 9.0 的常量 `__unix`、`__windows`、`__dotnet`、`__jvm` 和 `__native`，它们是 `$IF` 中的名字（从 9.0 起，`__native` 总是有定义，因为在这里运行的程序是本机代码，测试 `compiled_as_native_code`；`__unix` 和 `__windows` 取决于规则所指的平台，没有给出平台时，含有它们的条件会被拒绝，消息说明如何给出平台，测试 `platform_constants_not_known`，两者都在 `crates/cobaltite-interp/tests/micro_focus.rs` 中；`__dotnet` 从不定义）。
+- 9.0 的常量 `__unix`、`__windows`、`__dotnet`、`__jvm` 和 `__native`，它们是 `$IF` 中的名字（从 9.0 起，`__native` 总是有定义，因为在这里运行的程序是本机代码，测试 `compiled_as_native_code`；`__unix` 和 `__windows` 取决于规则所指的平台，没有给出平台时，含有它们且结果因平台不同的条件会被拒绝，消息说明如何给出平台，测试 `platform_constants_not_known`，两者都在 `crates/cobaltite-interp/tests/micro_focus.rs` 中；`__dotnet` 从不定义）。
 
 内部函数按同样的变更列表：
 
@@ -503,7 +503,7 @@ Enterprise Developer 11.0 的语法图（544 个，加上第五批发现的 JVM 
 - 有类型的指针：`USAGE POINTER [TO] typedef-name-1`，`TO` 无下划线（USAGE，10.0 的 orn0QZ4XgkL2ETAB_kfGIw）；11.0 和 12.0 把 `TO` 标为 ROCKET（GUID-2A637728）。
 - 写法 1，`pointer-1 [AS typedef-name-1] :: {typedef-name-1 | typedef-component-1 | DATA}`，组成项后可跟下标和引用修改，如 `p1::array1(2)(2:1)`。`pointer-1 :: name` 与限定写法 5 或托管 COBOL 的词相同，由分析判断出指针。
 - 写法 2，`{DATA | typedef-name-2 | typedef-component-2} AT pointer-2 [AS typedef-name-3]`。DISPLAY 和 ACCEPT 中 `AT` 前的名字按屏幕位置解析；`AT` 后的名字是指针时，分析把它当作解引用（示例中的 `display array1(2) at p1`）。
-- 用 `AS` 强制转换：写在指针或 `ADDRESS OF` 后，如 SET 中。没有它时，SET 两边的 TYPEDEF 必须一致，除非其中一个是 PIC X。
+- 用 `AS` 强制转换：写在指针或 `ADDRESS OF` 后，如 SET 和 MOVE 中。没有它时，这两种语句两边的 TYPEDEF 必须一致，除非其中一个是 PIC X。
 - 无类型的指针只能用带引用修改的 `DATA`；那些字节没有 TYPEDEF，分析拒绝。
 - 语法分析无法判断的部分，分析在级别 23 之前报告，并在 `FLAG` 为 MF 以外的方言时报告（标为 MF）。
 - PERFORM 条件中的解引用被拒绝：指针可能改变后条件会再次判断。Java 中每个 TYPEDEF 只有一个区域，所以拒绝一条语句里用两个指向同一 TYPEDEF 的指针。

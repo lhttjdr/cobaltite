@@ -18,7 +18,7 @@ COBOL 如何翻译为 Java，面向修改 `crates/cobaltite-java` 的人。
 
 ## 各部分从哪里来
 
-结构来自语法树，含义来自 `cobaltite_ir::lower()`；两者按在源程序中的位置以及带入它们的 COPY 语句对应起来，因此多次复制到 `PROCEDURE DIVISION` 中的同一个副本文件，在每一处复制中都是各自的位置（`syntax.rs` 的 `position`，与 IR 的 `source_place` 相同）。由解释器决定什么是正确的，测试与它比较。
+结构来自语法树，含义来自 `cobaltite_ir::lower()`；两者按在源程序中的位置以及把它们复制进来的语句（`COPY`、`EXEC SQL INCLUDE`、`-INC`、`++INCLUDE`）对应起来，因此多次复制到 `PROCEDURE DIVISION` 中的同一个文件，在每一处复制中都是各自的位置（`syntax.rs` 的 `position`，与 IR 的 `source_place` 相同）。由解释器决定什么是正确的，测试与它比较。
 
 `translate()` 一次得到所有程序，因为它们可能相互调用：
 
@@ -254,7 +254,7 @@ DECLARE Q1 NUMBER := :i1; Q2 VARCHAR2(8191 CHAR) := :i2; BEGIN <块，:k 换成 
   - 对 Micro Focus，`DISPLAY` 以带指数的形式显示它们，分别有 8 位和 18 位数字，例如 `-.12500000E-01`（`Cobol.showWithExponent`）。
   - 对 Micro Focus，IR 拒绝用它们计算和比较，因为没有手册说明如何进行（[semantic-rules.md](../../execution/semantic-rules.md)），所以它们只被传送、显示以及在组项中使用。
 - **IBM 的浮点**是十六进制的，是一个 `HexFloat`（`hexadecimal.rs`）。如果表达式中某部分是浮点，或接收结果的数据项是浮点，则全部用浮点计算，与 IBM 相同。`SQRT` 等函数也是如此。数字与解释器的相同，因为两者都舍入到最近的数。IBM 出现长度溢出（size error）的地方有 `HexFloat.SizeError`，它结束程序，或为 `ON SIZE ERROR` 而被捕获。`HexFloat` 保存它由之生成的字节，因为组项的 `MOVE` 可能给它任何结果都不会有的字节。
-- **没有精确结果的函数**，例如 `SQRT`，在 `Functions.java` 中，带有解释器对 GnuCOBOL 给出的数字：最多 96 位，按 `elementary.rs` 中的方法计算。`HexFloat` 使用相同的级数，并舍入到自己的位数。
+- **没有精确结果的函数**，例如 `SQRT`，在 `Functions.java` 中，带有解释器对 GnuCOBOL 给出的数字：最多 96 位，按 `elementary.rs` 中的方法计算。`HexFloat` 使用相同的级数，并舍入到自己的位数。对 Micro Focus，十三个函数（`SQRT`、`EXP`、`EXP10`、`LOG`、`LOG10`、`MEAN`、`MEDIAN`、`MIDRANGE`、`VARIANCE`、`STANDARD-DEVIATION`、`ANNUITY`、`PRESENT-VALUE` 和 `RANDOM`）的每个结果都在 40 位寄存器中计算，在 `Functions.mfMean`、`mfMedian`、`mfMidrange`、`mfVariance`、`mfStandardDeviation`、`mfAnnuity`、`mfPresentValue` 和 `mfPresentValueOfAll` 中（用 `Cobol.forty` 和 `Cobol.fortyQuotient`），初等函数如上所述由 `Cobol.forty` 截到 40 位；十三个函数的结果都由 `Cobol.thirtyNine` 截到 39 位。其他 Micro Focus 算术仍然截到 40 位。
 - 指数不是整数字面量的**乘方**，对 GnuCOBOL 是 `Functions.power`，指数为整数时带全部数字，否则带函数的数字，与 `exact.rs` 中相同。负数的带小数的乘方是 `Functions.NoPower`，它像除以零一样被捕获。有 `ON SIZE ERROR` 时，语句在 `try` 中（`compute_parts_checked`）。零的零次方存为一，但在那里仍是长度溢出：此时 `Functions.power` 设置 `Functions.zeroPower`，语句事先把它设为 false。
 - **下标 ALL** 是所有出现的流，为函数做成数组（`functions.rs` 中的 `every`）。
   - 对 IBM，求和的每一步在小数点前的位数不超过最大位数（30）减去各实参的小数位数后所剩的位数，与解释器相同。在和或范围可能更多的地方，`HexFloat.carriedSum` 和 `HexFloat.carried` 截去最前面的位并给出警告（[影响](../using/other-results.md#中间结果超过-30-位)）。
@@ -276,7 +276,7 @@ DECLARE Q1 NUMBER := :i1; Q2 VARCHAR2(8191 CHAR) := :i2; BEGIN <块，:k 换成 
   - 在存储可能有过多数字的地方，`stored_as` 让值经过 `Cobol.undefined`（小数点前的位数）或 `Cobol.undefinedBytes`（`COMP-5`、`COMP-X`：其字节），`edited` 让值经过 `Cobol.undefined`。装不下的常量变为 `Cobol.undefinedInt`、`undefinedLong` 或 `undefinedBig`。它们抛出 `statements::Undefined` 的消息。
   - 此时存入 4 字节 `COMP-5` 数据项的和不用 `int` 计算，因为那会回绕。
 - **将数字编辑项 `MOVE` 到数字**是 `Cobol.deEdit`，移植自解释器的 `Editing::number`。它得到 `Editing::symbol_codes` 给出的图像符号，因此图像只在解释器的运行时中读一次（`de_edited`）。`Cobol.edit` 把数字放进这种项，移植自 `Editing::edit_by_symbols`，得到同样的符号代码以及图像的位数和标度（`edited`）。
-- **Micro Focus 的 `HOST-NUMMOVE` 和 `HOST-NUMCOMPARE`**（HRCDRHCDIR8U、HRCDRHCDIR8T）：对 `USAGE DISPLAY` 数字项的 `MOVE` 以及与这种项的比较，在其字符不是有效数字时使程序停止，与 `run` 相同；有效数字的传送和比较与不带指令时相同。Java 只以数值而不以字符保存的数据项（不在区域中）只能是有效数字：不为它写检查，它的 `NUMERIC` 类条件为真。IR 把这些检查降为 `MOVE` 中的 `Operation::Fail`（`check_moved`）和比较中的 `Condition::Fail`；Java 在 `MOVE` 处写出检查（`host_num_move_guard`），并把 `Condition::Fail` 翻译为 `Cobol.fail`。测试 `host_nummove_and_host_numcompare_hrcdrhcdir8u_8t` 在解释器和 Java 中运行同样的程序，并比较失败时的消息。
+- **Micro Focus 的 `HOST-NUMMOVE` 和 `HOST-NUMCOMPARE`**（HRCDRHCDIR8U、HRCDRHCDIR8T）：对 `USAGE DISPLAY` 数字项的 `MOVE`（也包括 `INTO` 和 `FROM`）以及与这种项的比较，在其字符不是有效数字时使程序停止，与 `run` 相同；有效数字的传送和比较与不带指令时相同。Java 只以数值而不以字符保存的数据项（不在区域中）只能是有效数字：不为它写检查，它的 `NUMERIC` 类条件为真。IR 把这些检查降为 `MOVE` 中的 `Operation::Fail`（`check_moved`）和比较中的 `Condition::Fail`；Java 在 `MOVE` 处写出检查（`host_num_move_guard`），并把 `Condition::Fail` 翻译为 `Cobol.fail`。测试 `host_nummove_and_host_numcompare_hrcdrhcdir8u_8t` 在解释器和 Java 中运行同样的程序，并比较失败时的消息。
 
 ### 控制流
 
@@ -293,13 +293,13 @@ DECLARE Q1 NUMBER := :i1; Q2 VARCHAR2(8191 CHAR) := :i2; BEGIN <块，:k 换成 
 - 翻译后程序的**退出码**与 `cobaltite run` 的相同：
   - `StopRun` 带有结束运行的那个程序的 RETURN-CODE，与运行从哪个程序开始无关（HRLHLHPDFC06）。`main` 取这个值，或者取第一个程序运行到末尾时交回的值，然后关闭文件并调用 `Cobol.ends`。
   - Micro Focus 的类库也能结束运行（系统异常处理程序）。它不知道 RETURN-CODE，所以由调用类库的程序或方法的 `run` 把自己的 RETURN-CODE 交给 `StopRun`（`StopRun.in`）。
-  - 运行时错误以 3 结束，不管 RETURN-CODE 是什么。
+  - Micro Focus 的运行时错误以 255 结束，在 Windows 上为 32，其他错误都以 3 结束，不管 RETURN-CODE 是什么：[规则](../using/status.md#a-run-time-error-ends-with-255)。
   - `GOBACK` 的 `GIVING` 之后的数据项不能作为状态时（`UCA041`），如果该程序最先运行，`main` 在第一条语句之前以它的消息结束（[应该改写成什么](../using/status.md)）。
   - 在 UNIX 上系统只保留低 8 位：300 变成 44。
   - 退出码不是 0 时，测试把它写在程序显示的内容之后（`tests/common/mod.rs` 的 `with_code`），所以与解释器的每次比较都会比较它。用例在 `design/cases/calls.tsv` 中。
 - **长文本** 是由多个常量组成的 `String.join`，因为 Java 的一个常量最多 65535 字节：长的 `EXEC SQL` 语句或 PL/SQL 块、`VALUE`、`DISPLAY` 或 `STRING` 的字面量，中间有数据项时也一样。测试：`statements_longer_than_a_constant_of_java_6_6`、`texts_longer_than_a_constant_of_java` 和 `literals_with_items_between_them_longer_than_a_constant_of_java`。
 - **带字面量的 STOP** 是 `Cobol.pause(text)`：与解释器一样，显示该文本并等待标准输入的一行（IBM SC27-8713-03 第 457 页：字面量传给操作员，操作员介入后程序继续）。有输入描述（`COBALTITE_INPUT`）时立即继续，与解释器中没有 `accept = "standard-input"` 的描述相同。`main` 在程序开始之前读取描述，Java 在那里拒绝该键，此时什么都还没有执行。单独翻译、不经过那个 `main` 启动的程序（例如由 Java 代码启动）在第一条语句之前读取描述（`Cobol.describe`；测试 `stop_with_a_literal`）。使用屏幕的运行中带字面量的 STOP 会被拒绝：Java 没有屏幕。
-- **运行时错误** 像解释器那样说明出错的位置，在标准错误上输出 `<文件>:<行>:<列>: <文本>`，程序以 3 结束。每个类都有字段 `COBOL_LINES`，对 Java 源码的每一行给出它所翻译自的 COBOL 语句的位置（文件名与传给 `cobaltite java` 的相同，副本文件相对于程序所在的文件夹）；`main` 捕获异常，由 `Cobol.failed` 在其中查找第一个属于翻译出的类的栈帧。类库启动的程序或方法如果在第一条语句之前失败，则说明调用类库的那条语句。除以零、下标超出表、部分引用超出数据项时，虽然由 Java 类库发现，文字仍与解释器相同：字段 `COBOL_SUBSCRIPTS` 记有每条语句中带下标的数据项。一条语句中有几个大小相同而下标不同的表时，信息列出所有这些表（`a subscript of A or B is 4`）。位数可能超过 `int` 的下标、位置或出现次数，在变成 `int` 之前先检查（`Cobol.occurrence`、`Cobol.position`），所以 4294967297 不会被当作 1。位置的信息用 Java 自己的文字。对 Micro Focus，指定 BOUND 时，嵌套表的下标可以超出自己的范围，只要仍在最外层表之内（HRCDRHCDIR1H）：记录是 `Cobol.Area` 时，`Area.reachInTable` 只看该位置。表是 Java 数组时仍为数组，运行在那里结束，尚未支持（测试 `table_cases`，TABLE-009、414 至 416、449、546 至 550、556）。指定 NOBOUND 和 NOBOUNDOPT 时，下标可以到达记录的其余部分：带这种下标的记录是一个 `Cobol.Area`，`Area.reach` 把一个位置的所有下标合起来看；含有这种表的参数就是其实参的存储区（测试 `table_cases`，TABLE-055、421 至 425、540 至 545）。
+- **运行时错误** 像解释器那样说明出错的位置，在标准错误上输出 `<文件>:<行>:<列>: <文本>`。每个类都有字段 `COBOL_LINES`，对 Java 源码的每一行给出它所翻译自的 COBOL 语句的位置（文件名与传给 `cobaltite java` 的相同，副本文件相对于程序所在的文件夹）；`main` 捕获异常，由 `Cobol.failed` 在其中查找第一个属于翻译出的类的栈帧。类库启动的程序或方法如果在第一条语句之前失败，则说明调用类库的那条语句。除以零、下标超出表、部分引用超出数据项时，虽然由 Java 类库发现，文字仍与解释器相同：字段 `COBOL_SUBSCRIPTS` 记有每条语句中带下标的数据项。一条语句中有几个大小相同而下标不同的表时，信息列出所有这些表（`a subscript of A or B is 4`）。位数可能超过 `int` 的下标、位置或出现次数，在变成 `int` 之前先检查（`Cobol.occurrence`、`Cobol.position`），所以 4294967297 不会被当作 1。位置的信息用 Java 自己的文字。对 Micro Focus，指定 BOUND 时，嵌套表的下标可以超出自己的范围，只要仍在最外层表之内（HRCDRHCDIR1H）：记录是 `Cobol.Area` 时，`Area.reachInTable` 只看该位置。表是 Java 数组时仍为数组，运行在那里结束，尚未支持（测试 `table_cases`，TABLE-009、414 至 416、449、546 至 550、556）。指定 NOBOUND 和 NOBOUNDOPT 时，下标可以到达记录的其余部分：带这种下标的记录是一个 `Cobol.Area`，`Area.reach` 把一个位置的所有下标合起来看；含有这种表的参数就是其实参的存储区（测试 `table_cases`，TABLE-055、421 至 425、540 至 545）。
   - 语句的一部分出错时，给出的是该部分的位置，它在 Java 源码中自成一行：`SEARCH` 和 `EVALUATE` 的 `WHEN`、`SORT` 和 `MERGE` 的文件。
   - 程序返回的内容不能为 `CALL` 所接受时，给出的是所到达的 `GOBACK` 或 `EXIT PROGRAM` 的位置，它在另一个源文件中时也是如此。只有可能发生这种情况的程序才把该位置保存在字段 `leftAt` 中。执行到语句末尾的程序则给出其最后一个字符的位置。
 
@@ -342,6 +342,7 @@ DECLARE Q1 NUMBER := :i1; Q2 VARCHAR2(8191 CHAR) := :i2; BEGIN <块，:k 换成 
 - **嵌套程序**是内部类，在外层程序中有一个对象。所以它们像外层程序一样把 GLOBAL 数据作为字段使用。在一个源单元中，除 `run` 和 `closeFiles` 外，没有名字被使用两次。
 - **LOCAL-STORAGE** 是 `run()` 首先用 `startLocalStorage()` 设置的字段。
 - **递归程序**同样只有一个对象。
+  - 尚未支持：没有任何类带 `main` 的运行，即第一个程序被运行中的某个程序（例如它自身）调用，其余程序也都被调用。`cobaltite java` 会说明：`DEEP is called by a program of the run, so no class has a main and none can start a run; start it by a program which calls it`。
   - 调用一个可能正在运行的程序时，`saveFrame()` 保存正在运行的那次调用自己的东西：LOCAL-STORAGE 以及 `DECLARE` 和参数化节的数据项（`startLocalStorage()` 生成的对象）、参数和 RETURNING 之后的数据项（组项或区域保存其字符）、LINKAGE 记录所在的位置，以及循环的计数器。
   - 调用之后，先把传回的值放进局部变量，再用 `restoreFrame()` 恢复，然后才存进调用方的数据项，因为它们可能正是这个框架里的数据项（`recursion.rs`）。
   - 其中的程序各有一个对象，因为解释器对它们只有一份存储。
@@ -435,6 +436,9 @@ DECLARE Q1 NUMBER := :i1; Q2 VARCHAR2(8191 CHAR) := :i2; BEGIN <块，:k 换成 
 
 - 一块存储（一个记录）在程序第一次要它的地址时得到地址：从 0x10000 开始，在前一块的末尾向上取整到 16 之后再隔 16 个字节，所以同一程序在 Java 中显示的地址与 `cobaltite run` 相同。
 - 程序取其地址的记录，以及指针所指的记录，都是 `Cobol.Area`。`LINKAGE SECTION` 的记录开始时是 `Cobol.Area.unset`，`pointTo` 找到该地址处的存储。它不必放得下，与解释器相同：只有用到的部分必须在那里，所以引用修改的部分单独读写。
+- Micro Focus 不带 `STICKY-LINKAGE` 时，解除 `LINKAGE SECTION` 中不是参数的记录的链接（HRCDRHCDIR6S）：程序的 `run()` 和 `enterAt` 在每次调用时解除。
+- 对 Micro Focus，程序中指针所指记录的区域有自己的类，所以在它没有地址时使用它的字节会像 `cobaltite run` 那样指出记录的名字。`ADDRESS OF` 和 `SET ADDRESS OF` 不使用字节。
+- `CALL ... RETURNING` 或 `GIVING ADDRESS OF` 某个记录，把程序交回的地址给它。
 - 不属于任何存储、或属于已不存在的存储的地址，在使用处结束程序。
 - `DISPLAY` 对 GnuCOBOL 显示 `0x` 加 16 位十六进制数字，否则显示 10 位数字；地址按无符号数比较；`SET UP BY` 和 `DOWN BY` 做加法，Micro Focus 只能在记录之内。
 - 在组项或以字节存放的记录中，指针按规则的字节顺序存放地址的字节，4 字节的指针放不下地址时结束程序。
@@ -513,13 +517,13 @@ DECLARE Q1 NUMBER := :i1; Q2 VARCHAR2(8191 CHAR) := :i2; BEGIN <块，:k 换成 
 
 - **文件：** `read()` 在结束时返回 null。对 Micro Focus 的 `FDCLEAR`，每次 `write` 之后，记录区都得到 `DEFAULTBYTE` 的字节；有键的文件在 `INVALID KEY`、`NOT INVALID KEY` 和说明性过程之前（`clear_record`）。键无效或超出文件边界的 `write` 不改变记录区（`leavesRecordArea()`）。只被 `WRITE ... FROM` 和 `READ ... INTO` 使用的记录，如果是组项或普通文本，就没有字段，因为 `MOVE` 不改变其字符。数字、编辑项和 `JUSTIFIED` 的记录有自己的字段，按 `MOVE` 的规则传送。
 - **RECORD VARYING ... DEPENDING ON：** `length()` 给出读取内容的长度，`withLength(n)` 在 `write` 之前。写出的是记录区的开头部分，与 COBOL 中相同，所以有多种长度的记录是 `Cobol.Area`。
-- **带键的文件**是 `KeyedFile`（`keyed.rs`），先告诉它键，再告诉它做什么：`c.at(id).find()`。带 `try` 的方法在 COBOL 有 `INVALID KEY` 的地方返回 false；不带的方法结束程序，或只设置 `FILE STATUS`。`READ PREVIOUS`（`readPrevious()`）从当前读取位置继续，与解释器相同，`KeyedFile.Reading` 复制了解释器的状态。对 Micro Focus，`locksRecords(...)` 按 `LOCK MODE` 和指令说明文件怎样锁定记录，`reading(...)` 给出 `READ` 的锁短语。`UNLOCK`（`unlock(...)`）释放这些锁，`COMMIT` 和 `ROLLBACK` 释放所有文件的锁（`CobolFile.freeAllRecords()`）。对 GnuCOBOL 没有锁，`UNLOCK` 只设置 `FILE STATUS`。
+- **带键的文件**是 `KeyedFile`（`keyed.rs`），先告诉它键，再告诉它做什么：`c.at(id).find()`。带 `try` 的方法在 COBOL 有 `INVALID KEY` 的地方返回 false；不带的方法结束程序，或只设置 `FILE STATUS`。`READ PREVIOUS`（`readPrevious()`）从当前读取位置继续，与解释器相同，`KeyedFile.Reading` 复制了解释器的状态。对 Micro Focus，`locksRecords(...)` 按 `LOCK MODE` 和指令说明文件怎样锁定记录，`reading(...)` 给出 `READ` 的锁短语。`UNLOCK`（`unlock(...)`）释放这些锁，`COMMIT` 和 `ROLLBACK` 释放所有文件的锁（`CobolFile.freeAllRecords()`）。对 GnuCOBOL 没有记录锁，`UNLOCK` 只设置 `FILE STATUS`。
 - **文件的规则**各自独立遵循，与解释器相同：`asGnuCobol()` 表示 GnuCOBOL 的状态码（`files.status`），`counted()`、`varying()` 或 `headed(...)` 表示记录前的长度（`files.length-of-record`），带键的文件也一样：用 `headed()` 的索引文件与 `run` 写出的字节相同，`ofMicroFocus()` 表示行（`files.line-sequential`），`over(...)` 以及相对文件的 `keepsRest()` 表示记录区的其余部分（`files.rest-of-area`）。所以标准可以有 IBM 的状态码，同时有 GnuCOBOL 的长度和记录区。
 - 带 `LOCK`、`NO REWIND`、`REEL` 或 `UNIT` 的 **`CLOSE`** 是 `closeWithLock()`、`closeNoRewind()` 或 `closeReel()`，`OPEN … NO REWIND` 是 `noRewind()`。它们给出与解释器相同的状态码：用 `LOCK` 关闭的文件再打开时得到 38，不是磁带的文件得到 07。
 - **名字在数据项中的文件**在每次打开之前被告知名字：`f.named(path).openInput()`。
 - **OPTIONAL 文件**被这样告知（`optional()`）。不存在的这种文件对输入没有记录，对其余方式则会被创建，与解释器相同；此时 `OPEN` 的状态为 "05"，对 `OUTPUT` 仅限 GnuCOBOL 的行顺序文件。与 cobc 相同，目录不存在的 GnuCOBOL 的 I-O 文件（顺序文件或相对文件），以及以 I-O 打开的行顺序文件，不会被创建：它们没有记录，`REWRITE` 给出 "43"，对相对文件的 `WRITE` 给出 "24"。对 GnuCOBOL，按键对不存在的这种文件的第一次 `READ` 报告结束。
 - **记录区的其余部分**在读取较短记录时按 GnuCOBOL 的规则保留。所以在 `read()` 之前由 `over(area.text())` 说明那里有什么。`READ ... INTO` 只得到读取的内容，`whole(text)`。在相对文件中，整个记录区连同记录的长度都被保留。
-- 文件末尾**不完整的定长记录**按 GnuCOBOL 的规则结束程序（`onlyWhole`）：记录区的其余部分会保持原样，为此每个 `READ` 都得检查它。
+- 文件末尾**不完整的定长记录**按 GnuCOBOL 和 ISO 1985 的规则读取，程序继续运行：每个 `READ` 都带有 `over(…)`，给出程序中记录的内容。如果程序没有该记录的字段（只有 `INTO` 和 `FROM` 提到它），则由文件自己保存：`keepsRecord()`。
 - 对 IBM，**READ 留下的未定义字节**在较短记录之后，在解释器结束程序的地方结束程序，按 `cobaltite_ir::undefined` 的规则（`undefined.rs`）。这种文件的记录是一个区域，`Cobol` 保存区域的未定义字节：`READ` 之后的 `Cobol.readTo`，语句所用内容的 `Cobol.used`（在语句开始时检查），条件中的 `Cobol.defined`，`WRITE` 和 `REWRITE` 之前的 `checking`，以及在解释器不跟踪的语句（例如 `ACCEPT`）开始时的 `Cobol.forget`。放入区域的内容不再是未定义的；向这种数据项的一部分 `MOVE` 只放入那一部分。用 `CALL` 传递这类记录的一部分，尚未与 `run` 一致：无论被调用程序如何描述，它都使用整条记录；`RETURNING` 的数据项从 `CALL` 起就算作已定义，在 `ON EXCEPTION` 中也是（[指南](../using/other-results.md#用-call-传递较短记录的一部分)）。
 - **`SAME RECORD AREA`**：共用它的文件，其记录在同一个 `Cobol.Area` 中，大小取最大的记录；较小的记录是它的一部分。即使程序只用到其中另一个文件的记录名，`READ` 也会填充这个区。`SORT` 文件的记录也是如此。不论 `SELECT` 的顺序如何，这个区都在最先描述的记录之前声明。
 - **字符数多于记录的 `RECORD CONTAINS`**（`has_longer_area`）：记录是一个与该子句一样长的 `Cobol.Area`，与解释器的存储相同；第一条记录之后的字节开始时与解释器中的相同。所有记录都是该子句的长度时（IBM，以及带 `RECMODE"F"` 的 Micro Focus），较短记录的 `WRITE` 和 `REWRITE` 把整个区交给文件。带它的 `SORT` 文件仍被拒绝。

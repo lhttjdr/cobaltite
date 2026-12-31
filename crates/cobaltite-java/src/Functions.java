@@ -40,10 +40,12 @@ final class Functions {
 
         DivisionByZero() {
             super("division by zero");
+            Cobol.Left.here();
         }
 
         DivisionByZero(String text) {
             super(text);
+            Cobol.Left.here();
         }
     }
 
@@ -317,6 +319,78 @@ final class Functions {
     /** The same for the subscript ALL, where the first one is the rate. */
     static BigDecimal presentValueOfAll(BigDecimal[] all) {
         return presentValue(all[0], Arrays.copyOfRange(all, 1, all.length));
+    }
+
+    // -- the same in the register of 40 digits, for the 39-digit result of Micro Focus ---------------
+
+    static BigDecimal mfMean(BigDecimal... all) {
+        BigDecimal sum = BigDecimal.ZERO;
+        for (BigDecimal x : all) {
+            sum = Cobol.forty(sum.add(x));
+        }
+        return Cobol.fortyQuotient(sum, BigDecimal.valueOf(all.length));
+    }
+
+    /** The one in the middle, or the mean of the two there, in the register of 40 digits. */
+    static BigDecimal mfMedian(BigDecimal... all) {
+        BigDecimal[] sorted = sorted(all);
+        int half = sorted.length / 2;
+        return sorted.length % 2 == 1 ? sorted[half] : mfMean(sorted[half - 1], sorted[half]);
+    }
+
+    /** The mean of the least and the greatest, in the register of 40 digits. */
+    static BigDecimal mfMidrange(BigDecimal... all) {
+        BigDecimal[] sorted = sorted(all);
+        return mfMean(sorted[0], sorted[sorted.length - 1]);
+    }
+
+    static BigDecimal mfVariance(BigDecimal... all) {
+        BigDecimal mean = mfMean(all);
+        BigDecimal[] squares = new BigDecimal[all.length];
+        for (int i = 0; i < all.length; i++) {
+            BigDecimal distance = Cobol.forty(all[i].subtract(mean));
+            squares[i] = Cobol.forty(distance.multiply(distance));
+        }
+        return mfMean(squares);
+    }
+
+    static BigDecimal mfStandardDeviation(BigDecimal... all) {
+        return Cobol.forty(root(mfVariance(all)));
+    }
+
+    /** What to pay after each period for a loan of 1, in the register of 40 digits. */
+    static BigDecimal mfAnnuity(BigDecimal rate, BigDecimal periods) {
+        valid(rate, rate.signum() >= 0);
+        boolean isInRange = periods.signum() > 0 && periods.compareTo(BigDecimal.valueOf(10_000)) <= 0;
+        int n = valid(periods, isInRange).intValueExact();
+        if (rate.signum() == 0) {
+            return Cobol.fortyQuotient(BigDecimal.ONE, BigDecimal.valueOf(n));
+        }
+        BigDecimal step = Cobol.forty(BigDecimal.ONE.add(rate));
+        BigDecimal factor = BigDecimal.ONE;
+        for (int i = 0; i < n; i++) {
+            factor = Cobol.forty(factor.multiply(step));
+        }
+        BigDecimal rest = Cobol.forty(BigDecimal.ONE.add(Cobol.fortyQuotient(BigDecimal.ONE, factor).negate()));
+        return Cobol.fortyQuotient(rate, rest);
+    }
+
+    /** The value now of amounts which are paid after one period each, in the register of 40 digits. */
+    static BigDecimal mfPresentValue(BigDecimal rate, BigDecimal... amounts) {
+        BigDecimal step = Cobol.forty(BigDecimal.ONE.add(rate));
+        valid(rate, step.signum() > 0);
+        BigDecimal sum = BigDecimal.ZERO;
+        BigDecimal factor = BigDecimal.ONE;
+        for (BigDecimal amount : amounts) {
+            factor = Cobol.forty(factor.multiply(step));
+            sum = Cobol.forty(sum.add(Cobol.fortyQuotient(amount, factor)));
+        }
+        return sum;
+    }
+
+    /** The same for the subscript ALL, where the first one is the rate. */
+    static BigDecimal mfPresentValueOfAll(BigDecimal[] all) {
+        return mfPresentValue(all[0], Arrays.copyOfRange(all, 1, all.length));
     }
 
     /**

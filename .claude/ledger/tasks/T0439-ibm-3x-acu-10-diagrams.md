@@ -7,11 +7,13 @@ size: L
 estimate_h: 4.0
 actual_min: 0
 progress: 0
-state: planned
+state: todo
 worktree:
 branch:
 depends: [T0437]
 claims: [crates/cobaltite-parser/tests/diagrams/{ibm,acucobol}/**]
+kind: code
+phases: [study, design, code, unit]
 ---
 
 ## Brief

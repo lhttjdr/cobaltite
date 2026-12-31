@@ -1,0 +1,946 @@
+##### pool2 (programs 146 to 148, and the graph)
+==BASE
+1460	check	2	--for is only for check --json.~	
+1460	compiled	0	ABCD.~	[o.dat]=41424344(4) 
+1460	java	3	/home/ubuntu/t/rows-4dpeBC/base/1460/m.cbl:25:8: opening G (o.dat) failed with the status 35~	[o.dat  ]=41424344(4) 
+1460	run	0	ABCD.~	[o.dat]=41424344(4) 
+1461	check	2	--for is only for check --json.~	
+1461	compiled	0		[o0.dat]=41424344(4) [o1.dat]=41424344(4) [o2.dat]=41424344(4) 
+1461	java	3	/home/ubuntu/t/rows-4dpeBC/base/1461/m.cbl:25:8: opening F0 (o0.dat) failed with the status 30~	
+1461	run	0		[o0.dat]=41424344(4) [o1.dat]=41424344(4) [o2.dat]=41424344(4) 
+1462a	check	2	--for is only for check --json.~	
+1462a	compiled	0	ABCD	
+1462a	java	0		[stdout ]=41424344(4) 
+1462a	run	0	ABCD	
+1462b	check	2	--for is only for check --json.~	
+1462b	compiled	0	ABCD	
+1462b	java	3	/home/ubuntu/t/rows-4dpeBC/base/1462b/m.cbl:18:8: opening F (stdout) failed with the status 30~	
+1462b	run	0	ABCD	
+1462c	check	2	--for is only for check --json.~	
+1462c	compiled	0	ABCD	
+1462c	java	0		[:CO: ]=41424344(4) 
+1462c	run	0	ABCD	
+1463a	check	2	--for is only for check --json.~	
+1463a	compiled	0		[mapped.dat]=41424344(4) 
+1463a	java	0		[myf ]=41424344(4) 
+1463a	run	0		[mapped.dat]=41424344(4) 
+1463b	check	2	--for is only for check --json.~	
+1463b	compiled	0		[mapped.dat]=41424344(4) 
+1463b	java	0		[myf ]=41424344(4) 
+1463b	run	0		[mapped.dat]=41424344(4) 
+1463c	check	2	--for is only for check --json.~	
+1463c	compiled	0		[myf]=41424344(4) 
+1463c	java	0		[myf ]=41424344(4) 
+1463c	run	0		[myf]=41424344(4) 
+1463g	check	2	--for is only for check --json.~	
+1463g	compiled	0		[mapped.dat]=41424344(4) 
+1463g	java	0		[myf ]=41424344(4) 
+1463g	run	0		[mapped.dat]=41424344(4) 
+1463i	check	2	--for is only for check --json.~	
+1463i	compiled	0		[mapped.dat]=41424344(4) 
+1463i	java	0		[MYF ]=41424344(4) 
+1463i	run	0		[mapped.dat]=41424344(4) 
+1464	check	2	--for is only for check --json.~	
+1464	compiled	0		[o.dat]=41424344(4) 
+1464	java	3	/home/ubuntu/t/rows-4dpeBC/base/1464/m.cbl:18:8: not supported: the file "o.dat" , whose quotes, ", do not enclose it (HRRTRHRTCF11, BKFHFHNAMES005)~	
+1464	run	0		[o.dat]=41424344(4) 
+1465	check	2	--for is only for check --json.~	
+1465	compiled	3	/home/ubuntu/t/rows-4dpeBC/base/1465/m.cbl:19:8: not supported: opening F, as its name is only spaces, and it is not known what the compiler does then~	
+1465	java	0	00~00~00~	[  ]=20202020(4) 
+1465	run	3	/home/ubuntu/t/rows-4dpeBC/base/1465/m.cbl:19:8: not supported: opening F, as its name is only spaces, and it is not known what the compiler does then~	
+1465i	check	2	--for is only for check --json.~	
+1465i	compiled	3	/home/ubuntu/t/rows-4dpeBC/base/1465i/m.cbl:19:8: not supported: opening F, as its name is only spaces, and it is not known what the compiler does then~	
+1465i	java	0	35~42~	
+1465i	run	3	/home/ubuntu/t/rows-4dpeBC/base/1465i/m.cbl:19:8: not supported: opening F, as its name is only spaces, and it is not known what the compiler does then~	
+1465n	check	2	--for is only for check --json.~	
+1465n	compiled	3	/home/ubuntu/t/rows-4dpeBC/base/1465n/m.cbl:18:8: not supported: opening F, as its name is only spaces, and it is not known what the compiler does then~	
+1465n	java	0		[  ]=41424344(4) 
+1465n	run	3	/home/ubuntu/t/rows-4dpeBC/base/1465n/m.cbl:18:8: not supported: opening F, as its name is only spaces, and it is not known what the compiler does then~	
+1467	check	2	--for is only for check --json.~	
+1467	compiled	3	/home/ubuntu/t/rows-4dpeBC/base/1467/m.cbl:18:8: not supported: deleting F, as its name is only spaces, and it is not known what the compiler does then~	
+1467	java	3	/home/ubuntu/t/rows-4dpeBC/base/1467/m.cbl:18:8: deleting F (  ) failed with the status 35~	
+1467	run	3	/home/ubuntu/t/rows-4dpeBC/base/1467/m.cbl:18:8: not supported: deleting F, as its name is only spaces, and it is not known what the compiler does then~	
+1468	check	2	--for is only for check --json.~	
+1468	compiled	3	/home/ubuntu/t/rows-4dpeBC/base/1468/m.cbl:19:8: not supported: opening F, as its name is only spaces, and it is not known what the compiler does then~	
+1468	java	0	00~00~00~	[  ]=00000000(4) 
+1468	run	3	/home/ubuntu/t/rows-4dpeBC/base/1468/m.cbl:19:8: not supported: opening F, as its name is only spaces, and it is not known what the compiler does then~	
+1468i	check	2	--for is only for check --json.~	
+1468i	compiled	3	/home/ubuntu/t/rows-4dpeBC/base/1468i/m.cbl:19:8: not supported: opening F, as its name is only spaces, and it is not known what the compiler does then~	
+1468i	java	0	35~42~	
+1468i	run	3	/home/ubuntu/t/rows-4dpeBC/base/1468i/m.cbl:19:8: not supported: opening F, as its name is only spaces, and it is not known what the compiler does then~	
+1468n	check	2	--for is only for check --json.~	
+1468n	compiled	3	/home/ubuntu/t/rows-4dpeBC/base/1468n/m.cbl:18:8: not supported: opening F, as its name is only spaces, and it is not known what the compiler does then~	
+1468n	java	0		[  ]=41424344(4) 
+1468n	run	3	/home/ubuntu/t/rows-4dpeBC/base/1468n/m.cbl:18:8: not supported: opening F, as its name is only spaces, and it is not known what the compiler does then~	
+1469	check	2	--for is only for check --json.~	
+1469	compiled	3	/home/ubuntu/t/rows-4dpeBC/base/1469/m.cbl:19:8: not supported: opening F, as its name is only spaces, and it is not known what the compiler does then~	
+1469	java	0	00~00~00~	[  ]=00000000(4) 
+1469	run	3	/home/ubuntu/t/rows-4dpeBC/base/1469/m.cbl:19:8: not supported: opening F, as its name is only spaces, and it is not known what the compiler does then~	
+1469i	check	2	--for is only for check --json.~	
+1469i	compiled	3	/home/ubuntu/t/rows-4dpeBC/base/1469i/m.cbl:19:8: not supported: opening F, as its name is only spaces, and it is not known what the compiler does then~	
+1469i	java	0	35~42~	
+1469i	run	3	/home/ubuntu/t/rows-4dpeBC/base/1469i/m.cbl:19:8: not supported: opening F, as its name is only spaces, and it is not known what the compiler does then~	
+1469n	check	2	--for is only for check --json.~	
+1469n	compiled	3	/home/ubuntu/t/rows-4dpeBC/base/1469n/m.cbl:18:8: not supported: opening F, as its name is only spaces, and it is not known what the compiler does then~	
+1469n	java	0		[  ]=41424344(4) 
+1469n	run	3	/home/ubuntu/t/rows-4dpeBC/base/1469n/m.cbl:18:8: not supported: opening F, as its name is only spaces, and it is not known what the compiler does then~	
+1470	check	2	--for is only for check --json.~	
+1470	compiled	0	31~48~42~	
+1470	java	0	00~00~00~	[  ]=00000000(4) 
+1470	run	0	31~48~42~	
+1470i	check	2	--for is only for check --json.~	
+1470i	compiled	0	31~42~	
+1470i	java	0	35~42~	
+1470i	run	0	31~42~	
+1470n	check	2	--for is only for check --json.~	
+1470n	compiled	3	/home/ubuntu/t/rows-4dpeBC/base/1470n/m.cbl:18:8: opening F () failed with the status 31~	
+1470n	java	0		[  ]=41424344(4) 
+1470n	run	3	/home/ubuntu/t/rows-4dpeBC/base/1470n/m.cbl:18:8: opening F () failed with the status 31~	
+1471	check	2	--for is only for check --json.~	
+1471	compiled	3	/home/ubuntu/t/rows-4dpeBC/base/1471/m.cbl:18:8: not supported: opening F, as its name is only spaces, and it is not known what the compiler does then~	
+1471	java	3	/home/ubuntu/t/rows-4dpeBC/base/1471/m.cbl:18:8: opening F (  ) failed with the status 30~	
+1471	run	3	/home/ubuntu/t/rows-4dpeBC/base/1471/m.cbl:18:8: not supported: opening F, as its name is only spaces, and it is not known what the compiler does then~	
+1472a	check	2	--for is only for check --json.~	
+1472a	compiled	0		[ o.dat]=41424344(4) 
+1472a	java	0		[ o.dat ]=41424344(4) 
+1472a	run	0		[ o.dat]=41424344(4) 
+1472b	check	2	--for is only for check --json.~	
+1472b	compiled	0		[a b]=41424344(4) 
+1472b	java	0		[a b ]=41424344(4) 
+1472b	run	0		[a b]=41424344(4) 
+1472c	check	2	--for is only for check --json.~	
+1472c	compiled	0		[a b]=41424344(4) 
+1472c	java	0		[a b ]=41424344(4) 
+1472c	run	0		[a b]=41424344(4) 
+1473	check	2	--for is only for check --json.~	
+1473	compiled	0		[o.dat]=41424344(4) 
+1473	java	0		[o.dat ]=41424344(4) 
+1473	run	0	/home/ubuntu/t/rows-4dpeBC/base/1473/m.cbl:12:30: warning: the file F has the name in its VALUE OF FILE-ID, "o.dat ", and not the one in ASSIGN, "x.dat" (HRLHLHPDF40S, COBCH1658; docs/using/file-id.md)~	[o.dat]=41424344(4) 
+1474a	check	2	--for is only for check --json.~	
+1474a	compiled	0		[o.dat]=41424344(4) 
+1474a	java	0		[o.dat ]=41424344(4) 
+1474a	run	0		[o.dat]=41424344(4) 
+1474b	check	2	--for is only for check --json.~	
+1474b	compiled	0		[o.dat]=0d0a414243440d(7) 
+1474b	java	0		[o.dat ]=0d0a414243440d(7) 
+1474b	run	0		[o.dat]=0d0a414243440d(7) 
+1474c	check	2	--for is only for check --json.~	
+1474c	compiled	0		[o.dat]=0d0a414243440d(7) 
+1474c	java	0		[o.dat ]=0d0a414243440d(7) 
+1474c	run	0		[o.dat]=0d0a414243440d(7) 
+1475a	check	2	--for is only for check --json.~	
+1475a	compiled	0		[o.dat]=636f62616c7469746520696e64657865642066696c6520320a000000000000000000004b00000000000000000401000000000000000400000001000000000000000000000000000000040041424344(79) 
+1475a	java	0		[o.dat ]=636f62616c7469746520696e64657865642066696c6520320a000000000000000000004b00000000000000000401000000000000000400000001000000000000000000000000000000040041424344(79) 
+1475a	run	0		[o.dat]=636f62616c7469746520696e64657865642066696c6520320a000000000000000000004b00000000000000000401000000000000000400000001000000000000000000000000000000040041424344(79) 
+1475b	check	2	--for is only for check --json.~	
+1475b	compiled	0		[o.dat]=040000000000000041424344(12) 
+1475b	java	0		[o.dat ]=040000000000000041424344(12) 
+1475b	run	0		[o.dat]=040000000000000041424344(12) 
+1476	check	2	--for is only for check --json.~	
+1476	compiled	0		[o.dat]=41424344(4) 
+1476	java	0		[o.dat ]=41424344(4) 
+1476	run	0		[o.dat]=41424344(4) 
+1477	check	2	--for is only for check --json.~	
+1477	compiled	0	00~	
+1477	java	0	35~	[o.dat]=41424344(4) 
+1477	run	0	00~	
+1478	check	2	--for is only for check --json.~	
+1478	compiled	0		[g.dat]=4141414144444444(8) [o.dat]=4444444441414141(8) 
+1478	java	0		[g.dat ]=4141414144444444(8) [o.dat ]=4444444441414141(8) 
+1478	run	0		[g.dat]=4141414144444444(8) [o.dat]=4444444441414141(8) 
+1479	check	2	--for is only for check --json.~	
+1479	compiled	0	00000~	[o.dat]=41424344(4) 
+1479	java	0	14605~	[o.dat ]=41424344(4) 
+1479	run	0	What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.program-names~00000~	[o.dat]=41424344(4) 
+1480	check	2	--for is only for check --json.~	
+1480	compiled	3	/home/ubuntu/t/rows-4dpeBC/base/1480/m.cbl:18:8: opening F (no.dat) failed with the status 35~	
+1480	java	3	/home/ubuntu/t/rows-4dpeBC/base/1480/m.cbl:18:8: opening F (no.dat ) failed with the status 35~	
+1480	run	3	/home/ubuntu/t/rows-4dpeBC/base/1480/m.cbl:18:8: opening F (no.dat) failed with the status 35~	
+1481	check	2	--for is only for check --json.~	
+1481	compiled	0	ABCD.~	[o.dat]=41424344(4) 
+1481	java	3	/home/ubuntu/t/rows-4dpeBC/base/1481/m.cbl:25:8: opening G (o.dat) failed with the status 35~	[o.dat  ]=41424344(4) 
+1481	run	0	ABCD.~	[o.dat]=41424344(4) 
+1482	check	2	--for is only for check --json.~	
+1482	compiled	0	ABCD.~	[o.dat]=41424344(4) 
+1482	java	3	/home/ubuntu/t/rows-4dpeBC/base/1482/m.cbl:25:8: opening G (o.dat) failed with the status 35~	[o.dat  ]=41424344(4) 
+1482	run	0	ABCD.~	[o.dat]=41424344(4) 
+1483	check	2	--for is only for check --json.~	
+1483	compiled	0	ABCD.~	[o.dat]=41424344(4) 
+1483	java	3	/home/ubuntu/t/rows-4dpeBC/base/1483/m.cbl:25:8: opening G (o.dat) failed with the status 35~	[o.dat  ]=41424344(4) 
+1483	run	0	ABCD.~	[o.dat]=41424344(4) 
+1484	check	2	--for is only for check --json.~	
+1484	compiled	0		[日本.dat]=41424344(4) 
+1484	java	0		[日本.dat]=41424344(4) 
+1484	run	0		[日本.dat]=41424344(4) 
+1484g	check	2	--for is only for check --json.~	
+1484g	compiled	c1	/home/ubuntu/t/rows-4dpeBC/base/1484g/m.cbl:7:27: not supported: the DBCS literal g"o.dat ", as the default of DBCS is DBCS"3" on Windows and NODBCS on UNIX (HRCDRHCDIR2I), and the rules do not tell the platform: set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml~	
+1484g	java	c1	/home/ubuntu/t/rows-4dpeBC/base/1484g/m.cbl:7:27: not supported: the DBCS literal g"o.dat ", as the default of DBCS is DBCS"3" on Windows and NODBCS on UNIX (HRCDRHCDIR2I), and the rules do not tell the platform: set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml~	
+1484g	run	1	/home/ubuntu/t/rows-4dpeBC/base/1484g/m.cbl:7:27: not supported: the DBCS literal g"o.dat ", as the default of DBCS is DBCS"3" on Windows and NODBCS on UNIX (HRCDRHCDIR2I), and the rules do not tell the platform: set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml~	
+1484n	check	2	--for is only for check --json.~	
+1484n	compiled	c1	/home/ubuntu/t/rows-4dpeBC/base/1484n/m.cbl:7:27: not supported: the DBCS literal n"o.dat ", as the default of DBCS is DBCS"3" on Windows and NODBCS on UNIX (HRCDRHCDIR2I), and the rules do not tell the platform: set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml~	
+1484n	java	c1	/home/ubuntu/t/rows-4dpeBC/base/1484n/m.cbl:7:27: not supported: the DBCS literal n"o.dat ", as the default of DBCS is DBCS"3" on Windows and NODBCS on UNIX (HRCDRHCDIR2I), and the rules do not tell the platform: set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml~	
+1484n	run	1	/home/ubuntu/t/rows-4dpeBC/base/1484n/m.cbl:7:27: not supported: the DBCS literal n"o.dat ", as the default of DBCS is DBCS"3" on Windows and NODBCS on UNIX (HRCDRHCDIR2I), and the rules do not tell the platform: set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml~	
+1485	check	2	--for is only for check --json.~	
+1485	compiled	0		[f]=41424344(4) 
+1485	java	0		[f]=41424344(4) 
+1485	run	0		[f]=41424344(4) 
+1486	check	2	--for is only for check --json.~	
+1486	compiled	3	/home/ubuntu/t/rows-4dpeBC/base/1486/m.cbl:21:8: not supported: what it is assigned to is not the same for the EXTERNAL file F in M and in S1~	[o.dat]=41424344(4) 
+1486	java	c1	/home/ubuntu/t/rows-4dpeBC/base/1486/m.cbl:30:15: not supported in Java: the EXTERNAL file F, as its description is not the same in all programs~/home/ubuntu/t/rows-4dpeBC/base/1486/m.cbl:7:15: not supported in Java: the EXTERNAL file F, as its description is not the same in all programs~	
+1486	run	3	What the program does may depend on rules which are only assumed: run.program-names~/home/ubuntu/t/rows-4dpeBC/base/1486/m.cbl:21:8: not supported: what it is assigned to is not the same for the EXTERNAL file F in M and in S1~	[o.dat]=41424344(4) 
+1489	check	2	--for is only for check --json.~	
+1489	compiled	3	/home/ubuntu/t/rows-4dpeBC/base/1489/m.cbl:18:8: not supported: the file LPT1, as its name means something else on Windows (Table 14-1 of prdevc, Object COBOL 4.1; BKFHFHNAMES011) than on UNIX (15.2.1 of prdevc, Server Express 4.0 SP2), and the platform is not known: set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml~	
+1489	java	0		[LPT1 ]=0a414243440a414243440a(11) 
+1489	run	3	/home/ubuntu/t/rows-4dpeBC/base/1489/m.cbl:18:8: not supported: the file LPT1, as its name means something else on Windows (Table 14-1 of prdevc, Object COBOL 4.1; BKFHFHNAMES011) than on UNIX (15.2.1 of prdevc, Server Express 4.0 SP2), and the platform is not known: set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml~	
+1489p	check	2	--for is only for check --json.~	
+1489p	compiled	3	/home/ubuntu/t/rows-4dpeBC/base/1489p/m.cbl:18:8: not supported: the file LPT1, as its name means something else on Windows (Table 14-1 of prdevc, Object COBOL 4.1; BKFHFHNAMES011) than on UNIX (15.2.1 of prdevc, Server Express 4.0 SP2), and the platform is not known: set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml~	
+1489p	java	3	/home/ubuntu/t/rows-4dpeBC/base/1489p/m.cbl:18:8: not supported: the file LPT1, as its name means something else on Windows (Table 14-1 of prdevc, Object COBOL 4.1; BKFHFHNAMES011) than on UNIX (15.2.1 of prdevc, Server Express 4.0 SP2), and the platform is not known: set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml~	
+1489p	run	3	/home/ubuntu/t/rows-4dpeBC/base/1489p/m.cbl:18:8: not supported: the file LPT1, as its name means something else on Windows (Table 14-1 of prdevc, Object COBOL 4.1; BKFHFHNAMES011) than on UNIX (15.2.1 of prdevc, Server Express 4.0 SP2), and the platform is not known: set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml~	
+==NEW
+1460	check	2	--for is only for check --json.~	
+1460	compiled	0	ABCD.~	[o.dat]=41424344(4) 
+1460	java	0	ABCD.~	[o.dat]=41424344(4) 
+1460	run	0	ABCD.~	[o.dat]=41424344(4) 
+1461	check	2	--for is only for check --json.~	
+1461	compiled	0		[o0.dat]=41424344(4) [o1.dat]=41424344(4) [o2.dat]=41424344(4) 
+1461	java	0		[o0.dat]=41424344(4) [o1.dat]=41424344(4) [o2.dat]=41424344(4) 
+1461	run	0		[o0.dat]=41424344(4) [o1.dat]=41424344(4) [o2.dat]=41424344(4) 
+1462a	check	2	--for is only for check --json.~	
+1462a	compiled	0	ABCD	
+1462a	java	0	ABCD	
+1462a	run	0	ABCD	
+1462b	check	2	--for is only for check --json.~	
+1462b	compiled	0	ABCD	
+1462b	java	0	ABCD	
+1462b	run	0	ABCD	
+1462c	check	2	--for is only for check --json.~	
+1462c	compiled	0	ABCD	
+1462c	java	0	ABCD	
+1462c	run	0	ABCD	
+1463a	check	2	--for is only for check --json.~	
+1463a	compiled	0		[mapped.dat]=41424344(4) 
+1463a	java	0		[mapped.dat]=41424344(4) 
+1463a	run	0		[mapped.dat]=41424344(4) 
+1463b	check	2	--for is only for check --json.~	
+1463b	compiled	0		[mapped.dat]=41424344(4) 
+1463b	java	0		[mapped.dat]=41424344(4) 
+1463b	run	0		[mapped.dat]=41424344(4) 
+1463c	check	2	--for is only for check --json.~	
+1463c	compiled	0		[myf]=41424344(4) 
+1463c	java	0		[myf]=41424344(4) 
+1463c	run	0		[myf]=41424344(4) 
+1463g	check	2	--for is only for check --json.~	
+1463g	compiled	0		[mapped.dat]=41424344(4) 
+1463g	java	0		[mapped.dat]=41424344(4) 
+1463g	run	0		[mapped.dat]=41424344(4) 
+1463i	check	2	--for is only for check --json.~	
+1463i	compiled	0		[mapped.dat]=41424344(4) 
+1463i	java	0		[mapped.dat]=41424344(4) 
+1463i	run	0		[mapped.dat]=41424344(4) 
+1464	check	2	--for is only for check --json.~	
+1464	compiled	0		[o.dat]=41424344(4) 
+1464	java	0		[o.dat]=41424344(4) 
+1464	run	0		[o.dat]=41424344(4) 
+1465	check	2	--for is only for check --json.~	
+1465	compiled	3	/home/ubuntu/t/rows-4dpeBC/new/1465/m.cbl:19:8: not supported: opening F, as its name is only spaces, and it is not known what the compiler does then~	
+1465	java	3	/home/ubuntu/t/rows-4dpeBC/new/1465/m.cbl:19:8: not supported: opening F, as its name is only spaces, and it is not known what the compiler does then~	
+1465	run	3	/home/ubuntu/t/rows-4dpeBC/new/1465/m.cbl:19:8: not supported: opening F, as its name is only spaces, and it is not known what the compiler does then~	
+1465i	check	2	--for is only for check --json.~	
+1465i	compiled	3	/home/ubuntu/t/rows-4dpeBC/new/1465i/m.cbl:19:8: not supported: opening F, as its name is only spaces, and it is not known what the compiler does then~	
+1465i	java	3	/home/ubuntu/t/rows-4dpeBC/new/1465i/m.cbl:19:8: not supported: opening F, as its name is only spaces, and it is not known what the compiler does then~	
+1465i	run	3	/home/ubuntu/t/rows-4dpeBC/new/1465i/m.cbl:19:8: not supported: opening F, as its name is only spaces, and it is not known what the compiler does then~	
+1465n	check	2	--for is only for check --json.~	
+1465n	compiled	3	/home/ubuntu/t/rows-4dpeBC/new/1465n/m.cbl:18:8: not supported: opening F, as its name is only spaces, and it is not known what the compiler does then~	
+1465n	java	3	/home/ubuntu/t/rows-4dpeBC/new/1465n/m.cbl:18:8: not supported: opening F, as its name is only spaces, and it is not known what the compiler does then~	
+1465n	run	3	/home/ubuntu/t/rows-4dpeBC/new/1465n/m.cbl:18:8: not supported: opening F, as its name is only spaces, and it is not known what the compiler does then~	
+1467	check	2	--for is only for check --json.~	
+1467	compiled	3	/home/ubuntu/t/rows-4dpeBC/new/1467/m.cbl:18:8: not supported: deleting F, as its name is only spaces, and it is not known what the compiler does then~	
+1467	java	3	/home/ubuntu/t/rows-4dpeBC/new/1467/m.cbl:18:8: not supported: deleting F, as its name is only spaces, and it is not known what the compiler does then~	
+1467	run	3	/home/ubuntu/t/rows-4dpeBC/new/1467/m.cbl:18:8: not supported: deleting F, as its name is only spaces, and it is not known what the compiler does then~	
+1468	check	2	--for is only for check --json.~	
+1468	compiled	3	/home/ubuntu/t/rows-4dpeBC/new/1468/m.cbl:19:8: not supported: opening F, as its name is only spaces, and it is not known what the compiler does then~	
+1468	java	3	/home/ubuntu/t/rows-4dpeBC/new/1468/m.cbl:19:8: not supported: opening F, as its name is only spaces, and it is not known what the compiler does then~	
+1468	run	3	/home/ubuntu/t/rows-4dpeBC/new/1468/m.cbl:19:8: not supported: opening F, as its name is only spaces, and it is not known what the compiler does then~	
+1468i	check	2	--for is only for check --json.~	
+1468i	compiled	3	/home/ubuntu/t/rows-4dpeBC/new/1468i/m.cbl:19:8: not supported: opening F, as its name is only spaces, and it is not known what the compiler does then~	
+1468i	java	3	/home/ubuntu/t/rows-4dpeBC/new/1468i/m.cbl:19:8: not supported: opening F, as its name is only spaces, and it is not known what the compiler does then~	
+1468i	run	3	/home/ubuntu/t/rows-4dpeBC/new/1468i/m.cbl:19:8: not supported: opening F, as its name is only spaces, and it is not known what the compiler does then~	
+1468n	check	2	--for is only for check --json.~	
+1468n	compiled	3	/home/ubuntu/t/rows-4dpeBC/new/1468n/m.cbl:18:8: not supported: opening F, as its name is only spaces, and it is not known what the compiler does then~	
+1468n	java	3	/home/ubuntu/t/rows-4dpeBC/new/1468n/m.cbl:18:8: not supported: opening F, as its name is only spaces, and it is not known what the compiler does then~	
+1468n	run	3	/home/ubuntu/t/rows-4dpeBC/new/1468n/m.cbl:18:8: not supported: opening F, as its name is only spaces, and it is not known what the compiler does then~	
+1469	check	2	--for is only for check --json.~	
+1469	compiled	3	/home/ubuntu/t/rows-4dpeBC/new/1469/m.cbl:19:8: not supported: opening F, as its name is only spaces, and it is not known what the compiler does then~	
+1469	java	3	/home/ubuntu/t/rows-4dpeBC/new/1469/m.cbl:19:8: not supported: opening F, as its name is only spaces, and it is not known what the compiler does then~	
+1469	run	3	/home/ubuntu/t/rows-4dpeBC/new/1469/m.cbl:19:8: not supported: opening F, as its name is only spaces, and it is not known what the compiler does then~	
+1469i	check	2	--for is only for check --json.~	
+1469i	compiled	3	/home/ubuntu/t/rows-4dpeBC/new/1469i/m.cbl:19:8: not supported: opening F, as its name is only spaces, and it is not known what the compiler does then~	
+1469i	java	3	/home/ubuntu/t/rows-4dpeBC/new/1469i/m.cbl:19:8: not supported: opening F, as its name is only spaces, and it is not known what the compiler does then~	
+1469i	run	3	/home/ubuntu/t/rows-4dpeBC/new/1469i/m.cbl:19:8: not supported: opening F, as its name is only spaces, and it is not known what the compiler does then~	
+1469n	check	2	--for is only for check --json.~	
+1469n	compiled	3	/home/ubuntu/t/rows-4dpeBC/new/1469n/m.cbl:18:8: not supported: opening F, as its name is only spaces, and it is not known what the compiler does then~	
+1469n	java	3	/home/ubuntu/t/rows-4dpeBC/new/1469n/m.cbl:18:8: not supported: opening F, as its name is only spaces, and it is not known what the compiler does then~	
+1469n	run	3	/home/ubuntu/t/rows-4dpeBC/new/1469n/m.cbl:18:8: not supported: opening F, as its name is only spaces, and it is not known what the compiler does then~	
+1470	check	2	--for is only for check --json.~	
+1470	compiled	0	31~48~42~	
+1470	java	0	31~48~42~	
+1470	run	0	31~48~42~	
+1470i	check	2	--for is only for check --json.~	
+1470i	compiled	0	31~42~	
+1470i	java	0	31~42~	
+1470i	run	0	31~42~	
+1470n	check	2	--for is only for check --json.~	
+1470n	compiled	3	/home/ubuntu/t/rows-4dpeBC/new/1470n/m.cbl:18:8: opening F () failed with the status 31~	
+1470n	java	3	/home/ubuntu/t/rows-4dpeBC/new/1470n/m.cbl:18:8: opening F () failed with the status 31~	
+1470n	run	3	/home/ubuntu/t/rows-4dpeBC/new/1470n/m.cbl:18:8: opening F () failed with the status 31~	
+1471	check	2	--for is only for check --json.~	
+1471	compiled	3	/home/ubuntu/t/rows-4dpeBC/new/1471/m.cbl:18:8: not supported: opening F, as its name is only spaces, and it is not known what the compiler does then~	
+1471	java	3	/home/ubuntu/t/rows-4dpeBC/new/1471/m.cbl:18:8: not supported: opening F, as its name is only spaces, and it is not known what the compiler does then~	
+1471	run	3	/home/ubuntu/t/rows-4dpeBC/new/1471/m.cbl:18:8: not supported: opening F, as its name is only spaces, and it is not known what the compiler does then~	
+1472a	check	2	--for is only for check --json.~	
+1472a	compiled	0		[ o.dat]=41424344(4) 
+1472a	java	0		[ o.dat]=41424344(4) 
+1472a	run	0		[ o.dat]=41424344(4) 
+1472b	check	2	--for is only for check --json.~	
+1472b	compiled	0		[a b]=41424344(4) 
+1472b	java	0		[a b]=41424344(4) 
+1472b	run	0		[a b]=41424344(4) 
+1472c	check	2	--for is only for check --json.~	
+1472c	compiled	0		[a b]=41424344(4) 
+1472c	java	0		[a b]=41424344(4) 
+1472c	run	0		[a b]=41424344(4) 
+1473	check	2	--for is only for check --json.~	
+1473	compiled	0		[o.dat]=41424344(4) 
+1473	java	0		[o.dat]=41424344(4) 
+1473	run	0	/home/ubuntu/t/rows-4dpeBC/new/1473/m.cbl:12:30: warning: the file F has the name in its VALUE OF FILE-ID, "o.dat ", and not the one in ASSIGN, "x.dat" (HRLHLHPDF40S, COBCH1658; docs/using/file-id.md)~	[o.dat]=41424344(4) 
+1474a	check	2	--for is only for check --json.~	
+1474a	compiled	0		[o.dat]=41424344(4) 
+1474a	java	0		[o.dat]=41424344(4) 
+1474a	run	0		[o.dat]=41424344(4) 
+1474b	check	2	--for is only for check --json.~	
+1474b	compiled	0		[o.dat]=0d0a414243440d(7) 
+1474b	java	0		[o.dat]=0d0a414243440d(7) 
+1474b	run	0		[o.dat]=0d0a414243440d(7) 
+1474c	check	2	--for is only for check --json.~	
+1474c	compiled	0		[o.dat]=0d0a414243440d(7) 
+1474c	java	0		[o.dat]=0d0a414243440d(7) 
+1474c	run	0		[o.dat]=0d0a414243440d(7) 
+1475a	check	2	--for is only for check --json.~	
+1475a	compiled	0		[o.dat]=636f62616c7469746520696e64657865642066696c6520320a000000000000000000004b00000000000000000401000000000000000400000001000000000000000000000000000000040041424344(79) 
+1475a	java	0		[o.dat]=636f62616c7469746520696e64657865642066696c6520320a000000000000000000004b00000000000000000401000000000000000400000001000000000000000000000000000000040041424344(79) 
+1475a	run	0		[o.dat]=636f62616c7469746520696e64657865642066696c6520320a000000000000000000004b00000000000000000401000000000000000400000001000000000000000000000000000000040041424344(79) 
+1475b	check	2	--for is only for check --json.~	
+1475b	compiled	0		[o.dat]=040000000000000041424344(12) 
+1475b	java	0		[o.dat]=040000000000000041424344(12) 
+1475b	run	0		[o.dat]=040000000000000041424344(12) 
+1476	check	2	--for is only for check --json.~	
+1476	compiled	0		[o.dat]=41424344(4) 
+1476	java	0		[o.dat]=41424344(4) 
+1476	run	0		[o.dat]=41424344(4) 
+1477	check	2	--for is only for check --json.~	
+1477	compiled	0	00~	
+1477	java	0	00~	
+1477	run	0	00~	
+1478	check	2	--for is only for check --json.~	
+1478	compiled	0		[g.dat]=4141414144444444(8) [o.dat]=4444444441414141(8) 
+1478	java	0		[g.dat]=4141414144444444(8) [o.dat]=4444444441414141(8) 
+1478	run	0		[g.dat]=4141414144444444(8) [o.dat]=4444444441414141(8) 
+1479	check	2	--for is only for check --json.~	
+1479	compiled	0	00000~	[o.dat]=41424344(4) 
+1479	java	0	00000~	[o.dat]=41424344(4) 
+1479	run	0	What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.program-names~00000~	[o.dat]=41424344(4) 
+1480	check	2	--for is only for check --json.~	
+1480	compiled	3	/home/ubuntu/t/rows-4dpeBC/new/1480/m.cbl:18:8: opening F (no.dat) failed with the status 35~	
+1480	java	3	/home/ubuntu/t/rows-4dpeBC/new/1480/m.cbl:18:8: opening F (no.dat) failed with the status 35~	
+1480	run	3	/home/ubuntu/t/rows-4dpeBC/new/1480/m.cbl:18:8: opening F (no.dat) failed with the status 35~	
+1481	check	2	--for is only for check --json.~	
+1481	compiled	0	ABCD.~	[o.dat]=41424344(4) 
+1481	java	0	ABCD.~	[o.dat]=41424344(4) 
+1481	run	0	ABCD.~	[o.dat]=41424344(4) 
+1482	check	2	--for is only for check --json.~	
+1482	compiled	0	ABCD.~	[o.dat]=41424344(4) 
+1482	java	0	ABCD.~	[o.dat]=41424344(4) 
+1482	run	0	ABCD.~	[o.dat]=41424344(4) 
+1483	check	2	--for is only for check --json.~	
+1483	compiled	0	ABCD.~	[o.dat]=41424344(4) 
+1483	java	0	ABCD.~	[o.dat]=41424344(4) 
+1483	run	0	ABCD.~	[o.dat]=41424344(4) 
+1484	check	2	--for is only for check --json.~	
+1484	compiled	0		[日本.dat]=41424344(4) 
+1484	java	0		[日本.dat]=41424344(4) 
+1484	run	0		[日本.dat]=41424344(4) 
+1484g	check	2	--for is only for check --json.~	
+1484g	compiled	c1	/home/ubuntu/t/rows-4dpeBC/new/1484g/m.cbl:7:27: not supported: the DBCS literal g"o.dat ", as the default of DBCS is DBCS"3" on Windows and NODBCS on UNIX (HRCDRHCDIR2I), and the rules do not tell the platform: set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml~	
+1484g	java	c1	/home/ubuntu/t/rows-4dpeBC/new/1484g/m.cbl:7:27: not supported: the DBCS literal g"o.dat ", as the default of DBCS is DBCS"3" on Windows and NODBCS on UNIX (HRCDRHCDIR2I), and the rules do not tell the platform: set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml~	
+1484g	run	1	/home/ubuntu/t/rows-4dpeBC/new/1484g/m.cbl:7:27: not supported: the DBCS literal g"o.dat ", as the default of DBCS is DBCS"3" on Windows and NODBCS on UNIX (HRCDRHCDIR2I), and the rules do not tell the platform: set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml~	
+1484n	check	2	--for is only for check --json.~	
+1484n	compiled	c1	/home/ubuntu/t/rows-4dpeBC/new/1484n/m.cbl:7:27: not supported: the DBCS literal n"o.dat ", as the default of DBCS is DBCS"3" on Windows and NODBCS on UNIX (HRCDRHCDIR2I), and the rules do not tell the platform: set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml~	
+1484n	java	c1	/home/ubuntu/t/rows-4dpeBC/new/1484n/m.cbl:7:27: not supported: the DBCS literal n"o.dat ", as the default of DBCS is DBCS"3" on Windows and NODBCS on UNIX (HRCDRHCDIR2I), and the rules do not tell the platform: set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml~	
+1484n	run	1	/home/ubuntu/t/rows-4dpeBC/new/1484n/m.cbl:7:27: not supported: the DBCS literal n"o.dat ", as the default of DBCS is DBCS"3" on Windows and NODBCS on UNIX (HRCDRHCDIR2I), and the rules do not tell the platform: set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml~	
+1485	check	2	--for is only for check --json.~	
+1485	compiled	0		[f]=41424344(4) 
+1485	java	0		[f]=41424344(4) 
+1485	run	0		[f]=41424344(4) 
+1486	check	2	--for is only for check --json.~	
+1486	compiled	3	/home/ubuntu/t/rows-4dpeBC/new/1486/m.cbl:21:8: not supported: what it is assigned to is not the same for the EXTERNAL file F in M and in S1~	[o.dat]=41424344(4) 
+1486	java	c1	/home/ubuntu/t/rows-4dpeBC/new/1486/m.cbl:30:15: not supported in Java: the EXTERNAL file F, as its description is not the same in all programs~/home/ubuntu/t/rows-4dpeBC/new/1486/m.cbl:7:15: not supported in Java: the EXTERNAL file F, as its description is not the same in all programs~	
+1486	run	3	What the program does may depend on rules which are only assumed: run.program-names~/home/ubuntu/t/rows-4dpeBC/new/1486/m.cbl:21:8: not supported: what it is assigned to is not the same for the EXTERNAL file F in M and in S1~	[o.dat]=41424344(4) 
+1489	check	2	--for is only for check --json.~	
+1489	compiled	3	/home/ubuntu/t/rows-4dpeBC/new/1489/m.cbl:18:8: not supported: the file LPT1, as its name means something else on Windows (Table 14-1 of prdevc, Object COBOL 4.1; BKFHFHNAMES011) than on UNIX (15.2.1 of prdevc, Server Express 4.0 SP2), and the platform is not known: set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml~	
+1489	java	3	/home/ubuntu/t/rows-4dpeBC/new/1489/m.cbl:18:8: not supported: the file LPT1, as its name means something else on Windows (Table 14-1 of prdevc, Object COBOL 4.1; BKFHFHNAMES011) than on UNIX (15.2.1 of prdevc, Server Express 4.0 SP2), and the platform is not known: set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml~	
+1489	run	3	/home/ubuntu/t/rows-4dpeBC/new/1489/m.cbl:18:8: not supported: the file LPT1, as its name means something else on Windows (Table 14-1 of prdevc, Object COBOL 4.1; BKFHFHNAMES011) than on UNIX (15.2.1 of prdevc, Server Express 4.0 SP2), and the platform is not known: set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml~	
+1489p	check	2	--for is only for check --json.~	
+1489p	compiled	3	/home/ubuntu/t/rows-4dpeBC/new/1489p/m.cbl:18:8: not supported: the file LPT1, as its name means something else on Windows (Table 14-1 of prdevc, Object COBOL 4.1; BKFHFHNAMES011) than on UNIX (15.2.1 of prdevc, Server Express 4.0 SP2), and the platform is not known: set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml~	
+1489p	java	3	/home/ubuntu/t/rows-4dpeBC/new/1489p/m.cbl:18:8: not supported: the file LPT1, as its name means something else on Windows (Table 14-1 of prdevc, Object COBOL 4.1; BKFHFHNAMES011) than on UNIX (15.2.1 of prdevc, Server Express 4.0 SP2), and the platform is not known: set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml~	
+1489p	run	3	/home/ubuntu/t/rows-4dpeBC/new/1489p/m.cbl:18:8: not supported: the file LPT1, as its name means something else on Windows (Table 14-1 of prdevc, Object COBOL 4.1; BKFHFHNAMES011) than on UNIX (15.2.1 of prdevc, Server Express 4.0 SP2), and the platform is not known: set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml~	
+==END
+##### pool3 (programs 146 to 148, and the graph)
+==BASE
+1460	check	0		
+1460	compiled	0	ABCD.~	[o.dat]=41424344(4) 
+1460	java	3	/home/ubuntu/t/rows-BBQB5j/base/1460/m.cbl:25:8: opening G (o.dat) failed with the status 35~	[o.dat  ]=41424344(4) 
+1460	run	0	ABCD.~	[o.dat]=41424344(4) 
+1461	check	0		
+1461	compiled	0		[o0.dat]=41424344(4) [o1.dat]=41424344(4) [o2.dat]=41424344(4) 
+1461	java	3	/home/ubuntu/t/rows-BBQB5j/base/1461/m.cbl:25:8: opening F0 (o0.dat) failed with the status 30~	
+1461	run	0		[o0.dat]=41424344(4) [o1.dat]=41424344(4) [o2.dat]=41424344(4) 
+1462a	check	0		
+1462a	compiled	0	ABCD	
+1462a	java	0		[stdout ]=41424344(4) 
+1462a	run	0	ABCD	
+1462b	check	0		
+1462b	compiled	0	ABCD	
+1462b	java	3	/home/ubuntu/t/rows-BBQB5j/base/1462b/m.cbl:18:8: opening F (stdout) failed with the status 30~	
+1462b	run	0	ABCD	
+1462c	check	0		
+1462c	compiled	0	ABCD	
+1462c	java	0		[:CO: ]=41424344(4) 
+1462c	run	0	ABCD	
+1462p	check	0		
+1462p	compiled	0	ABCD	
+1462p	java	0	ABCD	
+1462p	run	0	ABCD	
+1463a	check	0		
+1463a	compiled	0		[mapped.dat]=41424344(4) 
+1463a	java	0		[myf ]=41424344(4) 
+1463a	run	0		[mapped.dat]=41424344(4) 
+1463b	check	0		
+1463b	compiled	0		[mapped.dat]=41424344(4) 
+1463b	java	0		[myf ]=41424344(4) 
+1463b	run	0		[mapped.dat]=41424344(4) 
+1463c	check	0		
+1463c	compiled	0		[myf]=41424344(4) 
+1463c	java	0		[myf ]=41424344(4) 
+1463c	run	0		[myf]=41424344(4) 
+1463g	check	0		
+1463g	compiled	0		[mapped.dat]=41424344(4) 
+1463g	java	0		[myf ]=41424344(4) 
+1463g	run	0		[mapped.dat]=41424344(4) 
+1463i	check	0		
+1463i	compiled	0		[mapped.dat]=41424344(4) 
+1463i	java	0		[MYF ]=41424344(4) 
+1463i	run	0		[mapped.dat]=41424344(4) 
+1464	check	0		
+1464	compiled	0		[o.dat]=41424344(4) 
+1464	java	3	/home/ubuntu/t/rows-BBQB5j/base/1464/m.cbl:18:8: not supported: the file "o.dat" , whose quotes, ", do not enclose it (HRRTRHRTCF11, BKFHFHNAMES005)~	
+1464	run	0		[o.dat]=41424344(4) 
+1465	check	0		
+1465	compiled	3	/home/ubuntu/t/rows-BBQB5j/base/1465/m.cbl:19:8: not supported: opening F, as its name is only spaces, and it is not known what the compiler does then~	
+1465	java	0	00~00~00~	[  ]=20202020(4) 
+1465	run	3	/home/ubuntu/t/rows-BBQB5j/base/1465/m.cbl:19:8: not supported: opening F, as its name is only spaces, and it is not known what the compiler does then~	
+1465i	check	0		
+1465i	compiled	3	/home/ubuntu/t/rows-BBQB5j/base/1465i/m.cbl:19:8: not supported: opening F, as its name is only spaces, and it is not known what the compiler does then~	
+1465i	java	0	35~42~	
+1465i	run	3	/home/ubuntu/t/rows-BBQB5j/base/1465i/m.cbl:19:8: not supported: opening F, as its name is only spaces, and it is not known what the compiler does then~	
+1465n	check	0		
+1465n	compiled	3	/home/ubuntu/t/rows-BBQB5j/base/1465n/m.cbl:18:8: not supported: opening F, as its name is only spaces, and it is not known what the compiler does then~	
+1465n	java	0		[  ]=41424344(4) 
+1465n	run	3	/home/ubuntu/t/rows-BBQB5j/base/1465n/m.cbl:18:8: not supported: opening F, as its name is only spaces, and it is not known what the compiler does then~	
+1467	check	0		
+1467	compiled	3	/home/ubuntu/t/rows-BBQB5j/base/1467/m.cbl:18:8: not supported: deleting F, as its name is only spaces, and it is not known what the compiler does then~	
+1467	java	3	/home/ubuntu/t/rows-BBQB5j/base/1467/m.cbl:18:8: deleting F (  ) failed with the status 35~	
+1467	run	3	/home/ubuntu/t/rows-BBQB5j/base/1467/m.cbl:18:8: not supported: deleting F, as its name is only spaces, and it is not known what the compiler does then~	
+1468	check	0		
+1468	compiled	3	/home/ubuntu/t/rows-BBQB5j/base/1468/m.cbl:19:8: not supported: opening F, as its name is only spaces, and it is not known what the compiler does then~	
+1468	java	0	00~00~00~	[  ]=00000000(4) 
+1468	run	3	/home/ubuntu/t/rows-BBQB5j/base/1468/m.cbl:19:8: not supported: opening F, as its name is only spaces, and it is not known what the compiler does then~	
+1468i	check	0		
+1468i	compiled	3	/home/ubuntu/t/rows-BBQB5j/base/1468i/m.cbl:19:8: not supported: opening F, as its name is only spaces, and it is not known what the compiler does then~	
+1468i	java	0	35~42~	
+1468i	run	3	/home/ubuntu/t/rows-BBQB5j/base/1468i/m.cbl:19:8: not supported: opening F, as its name is only spaces, and it is not known what the compiler does then~	
+1468n	check	0		
+1468n	compiled	3	/home/ubuntu/t/rows-BBQB5j/base/1468n/m.cbl:18:8: not supported: opening F, as its name is only spaces, and it is not known what the compiler does then~	
+1468n	java	0		[  ]=41424344(4) 
+1468n	run	3	/home/ubuntu/t/rows-BBQB5j/base/1468n/m.cbl:18:8: not supported: opening F, as its name is only spaces, and it is not known what the compiler does then~	
+1469	check	0		
+1469	compiled	3	/home/ubuntu/t/rows-BBQB5j/base/1469/m.cbl:19:8: not supported: opening F, as its name is only spaces, and it is not known what the compiler does then~	
+1469	java	0	00~00~00~	[  ]=00000000(4) 
+1469	run	3	/home/ubuntu/t/rows-BBQB5j/base/1469/m.cbl:19:8: not supported: opening F, as its name is only spaces, and it is not known what the compiler does then~	
+1469i	check	0		
+1469i	compiled	3	/home/ubuntu/t/rows-BBQB5j/base/1469i/m.cbl:19:8: not supported: opening F, as its name is only spaces, and it is not known what the compiler does then~	
+1469i	java	0	35~42~	
+1469i	run	3	/home/ubuntu/t/rows-BBQB5j/base/1469i/m.cbl:19:8: not supported: opening F, as its name is only spaces, and it is not known what the compiler does then~	
+1469n	check	0		
+1469n	compiled	3	/home/ubuntu/t/rows-BBQB5j/base/1469n/m.cbl:18:8: not supported: opening F, as its name is only spaces, and it is not known what the compiler does then~	
+1469n	java	0		[  ]=41424344(4) 
+1469n	run	3	/home/ubuntu/t/rows-BBQB5j/base/1469n/m.cbl:18:8: not supported: opening F, as its name is only spaces, and it is not known what the compiler does then~	
+1470	check	0		
+1470	compiled	0	31~48~42~	
+1470	java	0	00~00~00~	[  ]=00000000(4) 
+1470	run	0	31~48~42~	
+1470i	check	0		
+1470i	compiled	0	31~42~	
+1470i	java	0	35~42~	
+1470i	run	0	31~42~	
+1470n	check	0		
+1470n	compiled	3	/home/ubuntu/t/rows-BBQB5j/base/1470n/m.cbl:18:8: opening F () failed with the status 31~	
+1470n	java	0		[  ]=41424344(4) 
+1470n	run	3	/home/ubuntu/t/rows-BBQB5j/base/1470n/m.cbl:18:8: opening F () failed with the status 31~	
+1471	check	0		
+1471	compiled	3	/home/ubuntu/t/rows-BBQB5j/base/1471/m.cbl:18:8: not supported: opening F, as its name is only spaces, and it is not known what the compiler does then~	
+1471	java	3	/home/ubuntu/t/rows-BBQB5j/base/1471/m.cbl:18:8: opening F (  ) failed with the status 30~	
+1471	run	3	/home/ubuntu/t/rows-BBQB5j/base/1471/m.cbl:18:8: not supported: opening F, as its name is only spaces, and it is not known what the compiler does then~	
+1472a	check	0		
+1472a	compiled	0		[ o.dat]=41424344(4) 
+1472a	java	0		[ o.dat ]=41424344(4) 
+1472a	run	0		[ o.dat]=41424344(4) 
+1472b	check	0		
+1472b	compiled	0		[a b]=41424344(4) 
+1472b	java	0		[a b ]=41424344(4) 
+1472b	run	0		[a b]=41424344(4) 
+1472c	check	0		
+1472c	compiled	0		[a b]=41424344(4) 
+1472c	java	0		[a b ]=41424344(4) 
+1472c	run	0		[a b]=41424344(4) 
+1473	check	0		
+1473	compiled	0		[o.dat]=41424344(4) 
+1473	java	0		[o.dat ]=41424344(4) 
+1473	run	0	/home/ubuntu/t/rows-BBQB5j/base/1473/m.cbl:12:30: warning: the file F has the name in its VALUE OF FILE-ID, "o.dat ", and not the one in ASSIGN, "x.dat" (HRLHLHPDF40S, COBCH1658; docs/using/file-id.md)~	[o.dat]=41424344(4) 
+1474a	check	0		
+1474a	compiled	0		[o.dat]=41424344(4) 
+1474a	java	0		[o.dat ]=41424344(4) 
+1474a	run	0		[o.dat]=41424344(4) 
+1474b	check	0		
+1474b	compiled	0		[o.dat]=0d0a414243440d(7) 
+1474b	java	0		[o.dat ]=0d0a414243440d(7) 
+1474b	run	0		[o.dat]=0d0a414243440d(7) 
+1474c	check	0		
+1474c	compiled	0		[o.dat]=0d0a414243440d(7) 
+1474c	java	0		[o.dat ]=0d0a414243440d(7) 
+1474c	run	0		[o.dat]=0d0a414243440d(7) 
+1474d	check	0		
+1474d	compiled	0		[o.dat]=414243440a(5) 
+1474d	java	0		[o.dat ]=414243440a(5) 
+1474d	run	0		[o.dat]=414243440a(5) 
+1475a	check	0		
+1475a	compiled	0		[o.dat]=636f62616c7469746520696e64657865642066696c6520320a000000000000000000004b00000000000000000401000000000000000400000001000000000000000000000000000000040041424344(79) 
+1475a	java	0		[o.dat ]=636f62616c7469746520696e64657865642066696c6520320a000000000000000000004b00000000000000000401000000000000000400000001000000000000000000000000000000040041424344(79) 
+1475a	run	0		[o.dat]=636f62616c7469746520696e64657865642066696c6520320a000000000000000000004b00000000000000000401000000000000000400000001000000000000000000000000000000040041424344(79) 
+1475b	check	0		
+1475b	compiled	0		[o.dat]=040000000000000041424344(12) 
+1475b	java	0		[o.dat ]=040000000000000041424344(12) 
+1475b	run	0		[o.dat]=040000000000000041424344(12) 
+1476	check	0		
+1476	compiled	0		[o.dat]=41424344(4) 
+1476	java	0		[o.dat ]=41424344(4) 
+1476	run	0		[o.dat]=41424344(4) 
+1477	check	0		
+1477	compiled	0	00~	
+1477	java	0	35~	[o.dat]=41424344(4) 
+1477	run	0	00~	
+1478	check	0		
+1478	compiled	0		[g.dat]=4141414144444444(8) [o.dat]=4444444441414141(8) 
+1478	java	0		[g.dat ]=4141414144444444(8) [o.dat ]=4444444441414141(8) 
+1478	run	0		[g.dat]=4141414144444444(8) [o.dat]=4444444441414141(8) 
+1479	check	0		
+1479	compiled	0	00000~	[o.dat]=41424344(4) 
+1479	java	0	14605~	[o.dat ]=41424344(4) 
+1479	run	0	What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.program-names~00000~	[o.dat]=41424344(4) 
+1480	check	0		
+1480	compiled	3	/home/ubuntu/t/rows-BBQB5j/base/1480/m.cbl:18:8: opening F (no.dat) failed with the status 35~	
+1480	java	3	/home/ubuntu/t/rows-BBQB5j/base/1480/m.cbl:18:8: opening F (no.dat ) failed with the status 35~	
+1480	run	3	/home/ubuntu/t/rows-BBQB5j/base/1480/m.cbl:18:8: opening F (no.dat) failed with the status 35~	
+1480-GC	check	0		
+1480-GC	compiled	3	/home/ubuntu/t/rows-BBQB5j/base/1480-GC/m.cbl:18:8: opening F (no.dat) failed with the status 35~	
+1480-GC	java	3	/home/ubuntu/t/rows-BBQB5j/base/1480-GC/m.cbl:18:8: opening F (no.dat ) failed with the status 35~	
+1480-GC	run	3	/home/ubuntu/t/rows-BBQB5j/base/1480-GC/m.cbl:18:8: opening F (no.dat) failed with the status 35~	
+1480-IBM	check	0		
+1480-IBM	compiled	3	/home/ubuntu/t/rows-BBQB5j/base/1480-IBM/m.cbl:18:8: opening F (no.dat) failed with the status 35~	
+1480-IBM	java	3	/home/ubuntu/t/rows-BBQB5j/base/1480-IBM/m.cbl:18:8: opening F (no.dat ) failed with the status 35~	
+1480-IBM	run	3	/home/ubuntu/t/rows-BBQB5j/base/1480-IBM/m.cbl:18:8: opening F (no.dat) failed with the status 35~	
+1480-ISO	check	0		
+1480-ISO	compiled	3	/home/ubuntu/t/rows-BBQB5j/base/1480-ISO/m.cbl:18:8: opening F (no.dat) failed with the status 35~	
+1480-ISO	java	3	/home/ubuntu/t/rows-BBQB5j/base/1480-ISO/m.cbl:18:8: opening F (no.dat ) failed with the status 35~	
+1480-ISO	run	3	/home/ubuntu/t/rows-BBQB5j/base/1480-ISO/m.cbl:18:8: opening F (no.dat) failed with the status 35~	
+1481	check	0		
+1481	compiled	0	ABCD.~	[o.dat]=41424344(4) 
+1481	java	3	/home/ubuntu/t/rows-BBQB5j/base/1481/m.cbl:25:8: opening G (o.dat) failed with the status 35~	[o.dat  ]=41424344(4) 
+1481	run	0	ABCD.~	[o.dat]=41424344(4) 
+1482	check	0		
+1482	compiled	0	ABCD.~	[o.dat]=41424344(4) 
+1482	java	3	/home/ubuntu/t/rows-BBQB5j/base/1482/m.cbl:25:8: opening G (o.dat) failed with the status 35~	[o.dat  ]=41424344(4) 
+1482	run	0	ABCD.~	[o.dat]=41424344(4) 
+1483	check	0		
+1483	compiled	0	ABCD.~	[o.dat]=41424344(4) 
+1483	java	3	/home/ubuntu/t/rows-BBQB5j/base/1483/m.cbl:25:8: opening G (o.dat) failed with the status 35~	[o.dat  ]=41424344(4) 
+1483	run	0	ABCD.~	[o.dat]=41424344(4) 
+1484	check	0		
+1484	compiled	0		[日本.dat]=41424344(4) 
+1484	java	0		[日本.dat]=41424344(4) 
+1484	run	0		[日本.dat]=41424344(4) 
+1484g	check	1		
+1484g	compiled	c1	/home/ubuntu/t/rows-BBQB5j/base/1484g/m.cbl:7:27: not supported: the DBCS literal g"o.dat ", as the default of DBCS is DBCS"3" on Windows and NODBCS on UNIX (HRCDRHCDIR2I), and the rules do not tell the platform: set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml~	
+1484g	java	c1	/home/ubuntu/t/rows-BBQB5j/base/1484g/m.cbl:7:27: not supported: the DBCS literal g"o.dat ", as the default of DBCS is DBCS"3" on Windows and NODBCS on UNIX (HRCDRHCDIR2I), and the rules do not tell the platform: set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml~	
+1484g	run	1	/home/ubuntu/t/rows-BBQB5j/base/1484g/m.cbl:7:27: not supported: the DBCS literal g"o.dat ", as the default of DBCS is DBCS"3" on Windows and NODBCS on UNIX (HRCDRHCDIR2I), and the rules do not tell the platform: set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml~	
+1484n	check	1		
+1484n	compiled	c1	/home/ubuntu/t/rows-BBQB5j/base/1484n/m.cbl:7:27: not supported: the DBCS literal n"o.dat ", as the default of DBCS is DBCS"3" on Windows and NODBCS on UNIX (HRCDRHCDIR2I), and the rules do not tell the platform: set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml~	
+1484n	java	c1	/home/ubuntu/t/rows-BBQB5j/base/1484n/m.cbl:7:27: not supported: the DBCS literal n"o.dat ", as the default of DBCS is DBCS"3" on Windows and NODBCS on UNIX (HRCDRHCDIR2I), and the rules do not tell the platform: set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml~	
+1484n	run	1	/home/ubuntu/t/rows-BBQB5j/base/1484n/m.cbl:7:27: not supported: the DBCS literal n"o.dat ", as the default of DBCS is DBCS"3" on Windows and NODBCS on UNIX (HRCDRHCDIR2I), and the rules do not tell the platform: set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml~	
+1484u	check	1		
+1484u	compiled	c1	/home/ubuntu/t/rows-BBQB5j/base/1484u/m.cbl:7:27: not supported: the DBCS literal n"o.dat ", as on UNIX the page of DBCS gives NODBCS as the default (HRCDRHCDIR2I), but DIALECT"MF", the default dialect, sets DBCS"3" (HRCDRHCDIR2P, HRCDRHCDIRB7): give DBCS or NODBCS in the program, DBCS"3" if it is to have PIC N, PIC G and DBCS literals (UDI007 unspecified.directives.dbcs-default-2x, unknown: the level of DBCS of a program which gives neither DBCS nor NODBCS, with Visual COBOL and Enterprise Developer 2.1 to 4.0 and the products of levels 8 to 10, on Windows with those of level 11, and on UNIX with the other products from level 12 on is not settled by the manuals (searched: HRCDRHCDIR2I of 2.	
+1484u	java	c1	/home/ubuntu/t/rows-BBQB5j/base/1484u/m.cbl:7:27: not supported: the DBCS literal n"o.dat ", as on UNIX the page of DBCS gives NODBCS as the default (HRCDRHCDIR2I), but DIALECT"MF", the default dialect, sets DBCS"3" (HRCDRHCDIR2P, HRCDRHCDIRB7): give DBCS or NODBCS in the program, DBCS"3" if it is to have PIC N, PIC G and DBCS literals (UDI007 unspecified.directives.dbcs-default-2x, unknown: the level of DBCS of a program which gives neither DBCS nor NODBCS, with Visual COBOL and Enterprise Developer 2.1 to 4.0 and the products of levels 8 to 10, on Windows with those of level 11, and on UNIX with the other products from level 12 on is not settled by the manuals (searched: HRCDRHCDIR2I of 2.	
+1484u	run	1	/home/ubuntu/t/rows-BBQB5j/base/1484u/m.cbl:7:27: not supported: the DBCS literal n"o.dat ", as on UNIX the page of DBCS gives NODBCS as the default (HRCDRHCDIR2I), but DIALECT"MF", the default dialect, sets DBCS"3" (HRCDRHCDIR2P, HRCDRHCDIRB7): give DBCS or NODBCS in the program, DBCS"3" if it is to have PIC N, PIC G and DBCS literals (UDI007 unspecified.directives.dbcs-default-2x, unknown: the level of DBCS of a program which gives neither DBCS nor NODBCS, with Visual COBOL and Enterprise Developer 2.1 to 4.0 and the products of levels 8 to 10, on Windows with those of level 11, and on UNIX with the other products from level 12 on is not settled by the manuals (searched: HRCDRHCDIR2I of 2.	
+1485	check	0		
+1485	compiled	0		[f]=41424344(4) 
+1485	java	0		[f]=41424344(4) 
+1485	run	0		[f]=41424344(4) 
+1486	check	1		
+1486	compiled	3	/home/ubuntu/t/rows-BBQB5j/base/1486/m.cbl:21:8: not supported: what it is assigned to is not the same for the EXTERNAL file F in M and in S1~	[o.dat]=41424344(4) 
+1486	java	c1	/home/ubuntu/t/rows-BBQB5j/base/1486/m.cbl:30:15: not supported in Java: the EXTERNAL file F, as its description is not the same in all programs~/home/ubuntu/t/rows-BBQB5j/base/1486/m.cbl:7:15: not supported in Java: the EXTERNAL file F, as its description is not the same in all programs~	
+1486	run	3	What the program does may depend on rules which are only assumed: run.program-names~/home/ubuntu/t/rows-BBQB5j/base/1486/m.cbl:21:8: not supported: what it is assigned to is not the same for the EXTERNAL file F in M and in S1~	[o.dat]=41424344(4) 
+1489	check	0		
+1489	compiled	3	/home/ubuntu/t/rows-BBQB5j/base/1489/m.cbl:18:8: not supported: the file LPT1, as its name means something else on Windows (Table 14-1 of prdevc, Object COBOL 4.1; BKFHFHNAMES011) than on UNIX (15.2.1 of prdevc, Server Express 4.0 SP2), and the platform is not known: set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml~	
+1489	java	0		[LPT1 ]=0a414243440a414243440a(11) 
+1489	run	3	/home/ubuntu/t/rows-BBQB5j/base/1489/m.cbl:18:8: not supported: the file LPT1, as its name means something else on Windows (Table 14-1 of prdevc, Object COBOL 4.1; BKFHFHNAMES011) than on UNIX (15.2.1 of prdevc, Server Express 4.0 SP2), and the platform is not known: set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml~	
+1489p	check	0		
+1489p	compiled	3	/home/ubuntu/t/rows-BBQB5j/base/1489p/m.cbl:18:8: not supported: the file LPT1, as its name means something else on Windows (Table 14-1 of prdevc, Object COBOL 4.1; BKFHFHNAMES011) than on UNIX (15.2.1 of prdevc, Server Express 4.0 SP2), and the platform is not known: set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml~	
+1489p	java	3	/home/ubuntu/t/rows-BBQB5j/base/1489p/m.cbl:18:8: not supported: the file LPT1, as its name means something else on Windows (Table 14-1 of prdevc, Object COBOL 4.1; BKFHFHNAMES011) than on UNIX (15.2.1 of prdevc, Server Express 4.0 SP2), and the platform is not known: set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml~	
+1489p	run	3	/home/ubuntu/t/rows-BBQB5j/base/1489p/m.cbl:18:8: not supported: the file LPT1, as its name means something else on Windows (Table 14-1 of prdevc, Object COBOL 4.1; BKFHFHNAMES011) than on UNIX (15.2.1 of prdevc, Server Express 4.0 SP2), and the platform is not known: set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml~	
+1489u	check	0		
+1489u	compiled	0		[LPT1]=0a414243440a414243440a(11) 
+1489u	java	0		[LPT1 ]=0a414243440a414243440a(11) 
+1489u	run	0		[LPT1]=0a414243440a414243440a(11) 
+1489v	check	0		
+1489v	compiled	0		[LPT1]=0a414243440a414243440a(11) 
+1489v	java	0		[LPT1]=0a414243440a414243440a(11) 
+1489v	run	0		[LPT1]=0a414243440a414243440a(11) 
+==NEW
+1460	check	0		
+1460	compiled	0	ABCD.~	[o.dat]=41424344(4) 
+1460	java	0	ABCD.~	[o.dat]=41424344(4) 
+1460	run	0	ABCD.~	[o.dat]=41424344(4) 
+1461	check	0		
+1461	compiled	0		[o0.dat]=41424344(4) [o1.dat]=41424344(4) [o2.dat]=41424344(4) 
+1461	java	0		[o0.dat]=41424344(4) [o1.dat]=41424344(4) [o2.dat]=41424344(4) 
+1461	run	0		[o0.dat]=41424344(4) [o1.dat]=41424344(4) [o2.dat]=41424344(4) 
+1462a	check	0		
+1462a	compiled	0	ABCD	
+1462a	java	0	ABCD	
+1462a	run	0	ABCD	
+1462b	check	0		
+1462b	compiled	0	ABCD	
+1462b	java	0	ABCD	
+1462b	run	0	ABCD	
+1462c	check	0		
+1462c	compiled	0	ABCD	
+1462c	java	0	ABCD	
+1462c	run	0	ABCD	
+1462p	check	0		
+1462p	compiled	0	ABCD	
+1462p	java	0	ABCD	
+1462p	run	0	ABCD	
+1463a	check	0		
+1463a	compiled	0		[mapped.dat]=41424344(4) 
+1463a	java	0		[mapped.dat]=41424344(4) 
+1463a	run	0		[mapped.dat]=41424344(4) 
+1463b	check	0		
+1463b	compiled	0		[mapped.dat]=41424344(4) 
+1463b	java	0		[mapped.dat]=41424344(4) 
+1463b	run	0		[mapped.dat]=41424344(4) 
+1463c	check	0		
+1463c	compiled	0		[myf]=41424344(4) 
+1463c	java	0		[myf]=41424344(4) 
+1463c	run	0		[myf]=41424344(4) 
+1463g	check	0		
+1463g	compiled	0		[mapped.dat]=41424344(4) 
+1463g	java	0		[mapped.dat]=41424344(4) 
+1463g	run	0		[mapped.dat]=41424344(4) 
+1463i	check	0		
+1463i	compiled	0		[mapped.dat]=41424344(4) 
+1463i	java	0		[mapped.dat]=41424344(4) 
+1463i	run	0		[mapped.dat]=41424344(4) 
+1464	check	0		
+1464	compiled	0		[o.dat]=41424344(4) 
+1464	java	0		[o.dat]=41424344(4) 
+1464	run	0		[o.dat]=41424344(4) 
+1465	check	0		
+1465	compiled	3	/home/ubuntu/t/rows-BBQB5j/new/1465/m.cbl:19:8: not supported: opening F, as its name is only spaces, and it is not known what the compiler does then~	
+1465	java	3	/home/ubuntu/t/rows-BBQB5j/new/1465/m.cbl:19:8: not supported: opening F, as its name is only spaces, and it is not known what the compiler does then~	
+1465	run	3	/home/ubuntu/t/rows-BBQB5j/new/1465/m.cbl:19:8: not supported: opening F, as its name is only spaces, and it is not known what the compiler does then~	
+1465i	check	0		
+1465i	compiled	3	/home/ubuntu/t/rows-BBQB5j/new/1465i/m.cbl:19:8: not supported: opening F, as its name is only spaces, and it is not known what the compiler does then~	
+1465i	java	3	/home/ubuntu/t/rows-BBQB5j/new/1465i/m.cbl:19:8: not supported: opening F, as its name is only spaces, and it is not known what the compiler does then~	
+1465i	run	3	/home/ubuntu/t/rows-BBQB5j/new/1465i/m.cbl:19:8: not supported: opening F, as its name is only spaces, and it is not known what the compiler does then~	
+1465n	check	0		
+1465n	compiled	3	/home/ubuntu/t/rows-BBQB5j/new/1465n/m.cbl:18:8: not supported: opening F, as its name is only spaces, and it is not known what the compiler does then~	
+1465n	java	3	/home/ubuntu/t/rows-BBQB5j/new/1465n/m.cbl:18:8: not supported: opening F, as its name is only spaces, and it is not known what the compiler does then~	
+1465n	run	3	/home/ubuntu/t/rows-BBQB5j/new/1465n/m.cbl:18:8: not supported: opening F, as its name is only spaces, and it is not known what the compiler does then~	
+1467	check	0		
+1467	compiled	3	/home/ubuntu/t/rows-BBQB5j/new/1467/m.cbl:18:8: not supported: deleting F, as its name is only spaces, and it is not known what the compiler does then~	
+1467	java	3	/home/ubuntu/t/rows-BBQB5j/new/1467/m.cbl:18:8: not supported: deleting F, as its name is only spaces, and it is not known what the compiler does then~	
+1467	run	3	/home/ubuntu/t/rows-BBQB5j/new/1467/m.cbl:18:8: not supported: deleting F, as its name is only spaces, and it is not known what the compiler does then~	
+1468	check	0		
+1468	compiled	3	/home/ubuntu/t/rows-BBQB5j/new/1468/m.cbl:19:8: not supported: opening F, as its name is only spaces, and it is not known what the compiler does then~	
+1468	java	3	/home/ubuntu/t/rows-BBQB5j/new/1468/m.cbl:19:8: not supported: opening F, as its name is only spaces, and it is not known what the compiler does then~	
+1468	run	3	/home/ubuntu/t/rows-BBQB5j/new/1468/m.cbl:19:8: not supported: opening F, as its name is only spaces, and it is not known what the compiler does then~	
+1468i	check	0		
+1468i	compiled	3	/home/ubuntu/t/rows-BBQB5j/new/1468i/m.cbl:19:8: not supported: opening F, as its name is only spaces, and it is not known what the compiler does then~	
+1468i	java	3	/home/ubuntu/t/rows-BBQB5j/new/1468i/m.cbl:19:8: not supported: opening F, as its name is only spaces, and it is not known what the compiler does then~	
+1468i	run	3	/home/ubuntu/t/rows-BBQB5j/new/1468i/m.cbl:19:8: not supported: opening F, as its name is only spaces, and it is not known what the compiler does then~	
+1468n	check	0		
+1468n	compiled	3	/home/ubuntu/t/rows-BBQB5j/new/1468n/m.cbl:18:8: not supported: opening F, as its name is only spaces, and it is not known what the compiler does then~	
+1468n	java	3	/home/ubuntu/t/rows-BBQB5j/new/1468n/m.cbl:18:8: not supported: opening F, as its name is only spaces, and it is not known what the compiler does then~	
+1468n	run	3	/home/ubuntu/t/rows-BBQB5j/new/1468n/m.cbl:18:8: not supported: opening F, as its name is only spaces, and it is not known what the compiler does then~	
+1469	check	0		
+1469	compiled	3	/home/ubuntu/t/rows-BBQB5j/new/1469/m.cbl:19:8: not supported: opening F, as its name is only spaces, and it is not known what the compiler does then~	
+1469	java	3	/home/ubuntu/t/rows-BBQB5j/new/1469/m.cbl:19:8: not supported: opening F, as its name is only spaces, and it is not known what the compiler does then~	
+1469	run	3	/home/ubuntu/t/rows-BBQB5j/new/1469/m.cbl:19:8: not supported: opening F, as its name is only spaces, and it is not known what the compiler does then~	
+1469i	check	0		
+1469i	compiled	3	/home/ubuntu/t/rows-BBQB5j/new/1469i/m.cbl:19:8: not supported: opening F, as its name is only spaces, and it is not known what the compiler does then~	
+1469i	java	3	/home/ubuntu/t/rows-BBQB5j/new/1469i/m.cbl:19:8: not supported: opening F, as its name is only spaces, and it is not known what the compiler does then~	
+1469i	run	3	/home/ubuntu/t/rows-BBQB5j/new/1469i/m.cbl:19:8: not supported: opening F, as its name is only spaces, and it is not known what the compiler does then~	
+1469n	check	0		
+1469n	compiled	3	/home/ubuntu/t/rows-BBQB5j/new/1469n/m.cbl:18:8: not supported: opening F, as its name is only spaces, and it is not known what the compiler does then~	
+1469n	java	3	/home/ubuntu/t/rows-BBQB5j/new/1469n/m.cbl:18:8: not supported: opening F, as its name is only spaces, and it is not known what the compiler does then~	
+1469n	run	3	/home/ubuntu/t/rows-BBQB5j/new/1469n/m.cbl:18:8: not supported: opening F, as its name is only spaces, and it is not known what the compiler does then~	
+1470	check	0		
+1470	compiled	0	31~48~42~	
+1470	java	0	31~48~42~	
+1470	run	0	31~48~42~	
+1470i	check	0		
+1470i	compiled	0	31~42~	
+1470i	java	0	31~42~	
+1470i	run	0	31~42~	
+1470n	check	0		
+1470n	compiled	3	/home/ubuntu/t/rows-BBQB5j/new/1470n/m.cbl:18:8: opening F () failed with the status 31~	
+1470n	java	3	/home/ubuntu/t/rows-BBQB5j/new/1470n/m.cbl:18:8: opening F () failed with the status 31~	
+1470n	run	3	/home/ubuntu/t/rows-BBQB5j/new/1470n/m.cbl:18:8: opening F () failed with the status 31~	
+1471	check	0		
+1471	compiled	3	/home/ubuntu/t/rows-BBQB5j/new/1471/m.cbl:18:8: not supported: opening F, as its name is only spaces, and it is not known what the compiler does then~	
+1471	java	3	/home/ubuntu/t/rows-BBQB5j/new/1471/m.cbl:18:8: not supported: opening F, as its name is only spaces, and it is not known what the compiler does then~	
+1471	run	3	/home/ubuntu/t/rows-BBQB5j/new/1471/m.cbl:18:8: not supported: opening F, as its name is only spaces, and it is not known what the compiler does then~	
+1472a	check	0		
+1472a	compiled	0		[ o.dat]=41424344(4) 
+1472a	java	0		[ o.dat]=41424344(4) 
+1472a	run	0		[ o.dat]=41424344(4) 
+1472b	check	0		
+1472b	compiled	0		[a b]=41424344(4) 
+1472b	java	0		[a b]=41424344(4) 
+1472b	run	0		[a b]=41424344(4) 
+1472c	check	0		
+1472c	compiled	0		[a b]=41424344(4) 
+1472c	java	0		[a b]=41424344(4) 
+1472c	run	0		[a b]=41424344(4) 
+1473	check	0		
+1473	compiled	0		[o.dat]=41424344(4) 
+1473	java	0		[o.dat]=41424344(4) 
+1473	run	0	/home/ubuntu/t/rows-BBQB5j/new/1473/m.cbl:12:30: warning: the file F has the name in its VALUE OF FILE-ID, "o.dat ", and not the one in ASSIGN, "x.dat" (HRLHLHPDF40S, COBCH1658; docs/using/file-id.md)~	[o.dat]=41424344(4) 
+1474a	check	0		
+1474a	compiled	0		[o.dat]=41424344(4) 
+1474a	java	0		[o.dat]=41424344(4) 
+1474a	run	0		[o.dat]=41424344(4) 
+1474b	check	0		
+1474b	compiled	0		[o.dat]=0d0a414243440d(7) 
+1474b	java	0		[o.dat]=0d0a414243440d(7) 
+1474b	run	0		[o.dat]=0d0a414243440d(7) 
+1474c	check	0		
+1474c	compiled	0		[o.dat]=0d0a414243440d(7) 
+1474c	java	0		[o.dat]=0d0a414243440d(7) 
+1474c	run	0		[o.dat]=0d0a414243440d(7) 
+1474d	check	0		
+1474d	compiled	0		[o.dat]=414243440a(5) 
+1474d	java	0		[o.dat]=414243440a(5) 
+1474d	run	0		[o.dat]=414243440a(5) 
+1475a	check	0		
+1475a	compiled	0		[o.dat]=636f62616c7469746520696e64657865642066696c6520320a000000000000000000004b00000000000000000401000000000000000400000001000000000000000000000000000000040041424344(79) 
+1475a	java	0		[o.dat]=636f62616c7469746520696e64657865642066696c6520320a000000000000000000004b00000000000000000401000000000000000400000001000000000000000000000000000000040041424344(79) 
+1475a	run	0		[o.dat]=636f62616c7469746520696e64657865642066696c6520320a000000000000000000004b00000000000000000401000000000000000400000001000000000000000000000000000000040041424344(79) 
+1475b	check	0		
+1475b	compiled	0		[o.dat]=040000000000000041424344(12) 
+1475b	java	0		[o.dat]=040000000000000041424344(12) 
+1475b	run	0		[o.dat]=040000000000000041424344(12) 
+1476	check	0		
+1476	compiled	0		[o.dat]=41424344(4) 
+1476	java	0		[o.dat]=41424344(4) 
+1476	run	0		[o.dat]=41424344(4) 
+1477	check	0		
+1477	compiled	0	00~	
+1477	java	0	00~	
+1477	run	0	00~	
+1478	check	0		
+1478	compiled	0		[g.dat]=4141414144444444(8) [o.dat]=4444444441414141(8) 
+1478	java	0		[g.dat]=4141414144444444(8) [o.dat]=4444444441414141(8) 
+1478	run	0		[g.dat]=4141414144444444(8) [o.dat]=4444444441414141(8) 
+1479	check	0		
+1479	compiled	0	00000~	[o.dat]=41424344(4) 
+1479	java	0	00000~	[o.dat]=41424344(4) 
+1479	run	0	What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.program-names~00000~	[o.dat]=41424344(4) 
+1480	check	0		
+1480	compiled	3	/home/ubuntu/t/rows-BBQB5j/new/1480/m.cbl:18:8: opening F (no.dat) failed with the status 35~	
+1480	java	3	/home/ubuntu/t/rows-BBQB5j/new/1480/m.cbl:18:8: opening F (no.dat) failed with the status 35~	
+1480	run	3	/home/ubuntu/t/rows-BBQB5j/new/1480/m.cbl:18:8: opening F (no.dat) failed with the status 35~	
+1480-GC	check	0		
+1480-GC	compiled	3	/home/ubuntu/t/rows-BBQB5j/new/1480-GC/m.cbl:18:8: opening F (no.dat) failed with the status 35~	
+1480-GC	java	3	/home/ubuntu/t/rows-BBQB5j/new/1480-GC/m.cbl:18:8: opening F (no.dat) failed with the status 35~	
+1480-GC	run	3	/home/ubuntu/t/rows-BBQB5j/new/1480-GC/m.cbl:18:8: opening F (no.dat) failed with the status 35~	
+1480-IBM	check	0		
+1480-IBM	compiled	3	/home/ubuntu/t/rows-BBQB5j/new/1480-IBM/m.cbl:18:8: opening F (no.dat) failed with the status 35~	
+1480-IBM	java	3	/home/ubuntu/t/rows-BBQB5j/new/1480-IBM/m.cbl:18:8: opening F (no.dat) failed with the status 35~	
+1480-IBM	run	3	/home/ubuntu/t/rows-BBQB5j/new/1480-IBM/m.cbl:18:8: opening F (no.dat) failed with the status 35~	
+1480-ISO	check	0		
+1480-ISO	compiled	3	/home/ubuntu/t/rows-BBQB5j/new/1480-ISO/m.cbl:18:8: opening F (no.dat) failed with the status 35~	
+1480-ISO	java	3	/home/ubuntu/t/rows-BBQB5j/new/1480-ISO/m.cbl:18:8: opening F (no.dat) failed with the status 35~	
+1480-ISO	run	3	/home/ubuntu/t/rows-BBQB5j/new/1480-ISO/m.cbl:18:8: opening F (no.dat) failed with the status 35~	
+1481	check	0		
+1481	compiled	0	ABCD.~	[o.dat]=41424344(4) 
+1481	java	0	ABCD.~	[o.dat]=41424344(4) 
+1481	run	0	ABCD.~	[o.dat]=41424344(4) 
+1482	check	0		
+1482	compiled	0	ABCD.~	[o.dat]=41424344(4) 
+1482	java	0	ABCD.~	[o.dat]=41424344(4) 
+1482	run	0	ABCD.~	[o.dat]=41424344(4) 
+1483	check	0		
+1483	compiled	0	ABCD.~	[o.dat]=41424344(4) 
+1483	java	0	ABCD.~	[o.dat]=41424344(4) 
+1483	run	0	ABCD.~	[o.dat]=41424344(4) 
+1484	check	0		
+1484	compiled	0		[日本.dat]=41424344(4) 
+1484	java	0		[日本.dat]=41424344(4) 
+1484	run	0		[日本.dat]=41424344(4) 
+1484g	check	1		
+1484g	compiled	c1	/home/ubuntu/t/rows-BBQB5j/new/1484g/m.cbl:7:27: not supported: the DBCS literal g"o.dat ", as the default of DBCS is DBCS"3" on Windows and NODBCS on UNIX (HRCDRHCDIR2I), and the rules do not tell the platform: set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml~	
+1484g	java	c1	/home/ubuntu/t/rows-BBQB5j/new/1484g/m.cbl:7:27: not supported: the DBCS literal g"o.dat ", as the default of DBCS is DBCS"3" on Windows and NODBCS on UNIX (HRCDRHCDIR2I), and the rules do not tell the platform: set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml~	
+1484g	run	1	/home/ubuntu/t/rows-BBQB5j/new/1484g/m.cbl:7:27: not supported: the DBCS literal g"o.dat ", as the default of DBCS is DBCS"3" on Windows and NODBCS on UNIX (HRCDRHCDIR2I), and the rules do not tell the platform: set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml~	
+1484n	check	1		
+1484n	compiled	c1	/home/ubuntu/t/rows-BBQB5j/new/1484n/m.cbl:7:27: not supported: the DBCS literal n"o.dat ", as the default of DBCS is DBCS"3" on Windows and NODBCS on UNIX (HRCDRHCDIR2I), and the rules do not tell the platform: set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml~	
+1484n	java	c1	/home/ubuntu/t/rows-BBQB5j/new/1484n/m.cbl:7:27: not supported: the DBCS literal n"o.dat ", as the default of DBCS is DBCS"3" on Windows and NODBCS on UNIX (HRCDRHCDIR2I), and the rules do not tell the platform: set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml~	
+1484n	run	1	/home/ubuntu/t/rows-BBQB5j/new/1484n/m.cbl:7:27: not supported: the DBCS literal n"o.dat ", as the default of DBCS is DBCS"3" on Windows and NODBCS on UNIX (HRCDRHCDIR2I), and the rules do not tell the platform: set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml~	
+1484u	check	1		
+1484u	compiled	c1	/home/ubuntu/t/rows-BBQB5j/new/1484u/m.cbl:7:27: not supported: the DBCS literal n"o.dat ", as on UNIX the page of DBCS gives NODBCS as the default (HRCDRHCDIR2I), but DIALECT"MF", the default dialect, sets DBCS"3" (HRCDRHCDIR2P, HRCDRHCDIRB7): give DBCS or NODBCS in the program, DBCS"3" if it is to have PIC N, PIC G and DBCS literals (UDI007 unspecified.directives.dbcs-default-2x, unknown: the level of DBCS of a program which gives neither DBCS nor NODBCS, with Visual COBOL and Enterprise Developer 2.1 to 4.0 and the products of levels 8 to 10, on Windows with those of level 11, and on UNIX with the other products from level 12 on is not settled by the manuals (searched: HRCDRHCDIR2I of 2.1	
+1484u	java	c1	/home/ubuntu/t/rows-BBQB5j/new/1484u/m.cbl:7:27: not supported: the DBCS literal n"o.dat ", as on UNIX the page of DBCS gives NODBCS as the default (HRCDRHCDIR2I), but DIALECT"MF", the default dialect, sets DBCS"3" (HRCDRHCDIR2P, HRCDRHCDIRB7): give DBCS or NODBCS in the program, DBCS"3" if it is to have PIC N, PIC G and DBCS literals (UDI007 unspecified.directives.dbcs-default-2x, unknown: the level of DBCS of a program which gives neither DBCS nor NODBCS, with Visual COBOL and Enterprise Developer 2.1 to 4.0 and the products of levels 8 to 10, on Windows with those of level 11, and on UNIX with the other products from level 12 on is not settled by the manuals (searched: HRCDRHCDIR2I of 2.1	
+1484u	run	1	/home/ubuntu/t/rows-BBQB5j/new/1484u/m.cbl:7:27: not supported: the DBCS literal n"o.dat ", as on UNIX the page of DBCS gives NODBCS as the default (HRCDRHCDIR2I), but DIALECT"MF", the default dialect, sets DBCS"3" (HRCDRHCDIR2P, HRCDRHCDIRB7): give DBCS or NODBCS in the program, DBCS"3" if it is to have PIC N, PIC G and DBCS literals (UDI007 unspecified.directives.dbcs-default-2x, unknown: the level of DBCS of a program which gives neither DBCS nor NODBCS, with Visual COBOL and Enterprise Developer 2.1 to 4.0 and the products of levels 8 to 10, on Windows with those of level 11, and on UNIX with the other products from level 12 on is not settled by the manuals (searched: HRCDRHCDIR2I of 2.1	
+1485	check	0		
+1485	compiled	0		[f]=41424344(4) 
+1485	java	0		[f]=41424344(4) 
+1485	run	0		[f]=41424344(4) 
+1486	check	1		
+1486	compiled	3	/home/ubuntu/t/rows-BBQB5j/new/1486/m.cbl:21:8: not supported: what it is assigned to is not the same for the EXTERNAL file F in M and in S1~	[o.dat]=41424344(4) 
+1486	java	c1	/home/ubuntu/t/rows-BBQB5j/new/1486/m.cbl:30:15: not supported in Java: the EXTERNAL file F, as its description is not the same in all programs~/home/ubuntu/t/rows-BBQB5j/new/1486/m.cbl:7:15: not supported in Java: the EXTERNAL file F, as its description is not the same in all programs~	
+1486	run	3	What the program does may depend on rules which are only assumed: run.program-names~/home/ubuntu/t/rows-BBQB5j/new/1486/m.cbl:21:8: not supported: what it is assigned to is not the same for the EXTERNAL file F in M and in S1~	[o.dat]=41424344(4) 
+1489	check	0		
+1489	compiled	3	/home/ubuntu/t/rows-BBQB5j/new/1489/m.cbl:18:8: not supported: the file LPT1, as its name means something else on Windows (Table 14-1 of prdevc, Object COBOL 4.1; BKFHFHNAMES011) than on UNIX (15.2.1 of prdevc, Server Express 4.0 SP2), and the platform is not known: set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml~	
+1489	java	3	/home/ubuntu/t/rows-BBQB5j/new/1489/m.cbl:18:8: not supported: the file LPT1, as its name means something else on Windows (Table 14-1 of prdevc, Object COBOL 4.1; BKFHFHNAMES011) than on UNIX (15.2.1 of prdevc, Server Express 4.0 SP2), and the platform is not known: set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml~	
+1489	run	3	/home/ubuntu/t/rows-BBQB5j/new/1489/m.cbl:18:8: not supported: the file LPT1, as its name means something else on Windows (Table 14-1 of prdevc, Object COBOL 4.1; BKFHFHNAMES011) than on UNIX (15.2.1 of prdevc, Server Express 4.0 SP2), and the platform is not known: set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml~	
+1489p	check	0		
+1489p	compiled	3	/home/ubuntu/t/rows-BBQB5j/new/1489p/m.cbl:18:8: not supported: the file LPT1, as its name means something else on Windows (Table 14-1 of prdevc, Object COBOL 4.1; BKFHFHNAMES011) than on UNIX (15.2.1 of prdevc, Server Express 4.0 SP2), and the platform is not known: set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml~	
+1489p	java	3	/home/ubuntu/t/rows-BBQB5j/new/1489p/m.cbl:18:8: not supported: the file LPT1, as its name means something else on Windows (Table 14-1 of prdevc, Object COBOL 4.1; BKFHFHNAMES011) than on UNIX (15.2.1 of prdevc, Server Express 4.0 SP2), and the platform is not known: set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml~	
+1489p	run	3	/home/ubuntu/t/rows-BBQB5j/new/1489p/m.cbl:18:8: not supported: the file LPT1, as its name means something else on Windows (Table 14-1 of prdevc, Object COBOL 4.1; BKFHFHNAMES011) than on UNIX (15.2.1 of prdevc, Server Express 4.0 SP2), and the platform is not known: set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml~	
+1489u	check	0		
+1489u	compiled	0		[LPT1]=0a414243440a414243440a(11) 
+1489u	java	0		[LPT1]=0a414243440a414243440a(11) 
+1489u	run	0		[LPT1]=0a414243440a414243440a(11) 
+1489v	check	0		
+1489v	compiled	0		[LPT1]=0a414243440a414243440a(11) 
+1489v	java	0		[LPT1]=0a414243440a414243440a(11) 
+1489v	run	0		[LPT1]=0a414243440a414243440a(11) 
+==END
+##### pool4 (programs 146 to 148, and the graph)
+==BASE
+1486	check	1	error: not supported in Java: the EXTERNAL file F, as its description is not the same in all programs  ~ error: not supported in Java: the EXTERNAL file F, as its description is not the same in all programs 	
+1486	compiled	3	/home/ubuntu/t/rows-S1pFQX/base/1486/m.cbl:21:8: not supported: what it is assigned to is not the same for the EXTERNAL file F in M and in S1~	[o.dat]=41424344(4) 
+1486	java	c1	/home/ubuntu/t/rows-S1pFQX/base/1486/m.cbl:30:15: not supported in Java: the EXTERNAL file F, as its description is not the same in all programs~/home/ubuntu/t/rows-S1pFQX/base/1486/m.cbl:7:15: not supported in Java: the EXTERNAL file F, as its description is not the same in all programs~	
+1486	run	3	What the program does may depend on rules which are only assumed: run.program-names~/home/ubuntu/t/rows-S1pFQX/base/1486/m.cbl:21:8: not supported: what it is assigned to is not the same for the EXTERNAL file F in M and in S1~	[o.dat]=41424344(4) 
+==NEW
+1486	check	1	error: not supported in Java: the EXTERNAL file F, as its description is not the same in all programs  ~ error: not supported in Java: the EXTERNAL file F, as its description is not the same in all programs 	
+1486	compiled	3	/home/ubuntu/t/rows-S1pFQX/new/1486/m.cbl:21:8: not supported: what it is assigned to is not the same for the EXTERNAL file F in M and in S1~	[o.dat]=41424344(4) 
+1486	java	c1	/home/ubuntu/t/rows-S1pFQX/new/1486/m.cbl:30:15: not supported in Java: the EXTERNAL file F, as its description is not the same in all programs~/home/ubuntu/t/rows-S1pFQX/new/1486/m.cbl:7:15: not supported in Java: the EXTERNAL file F, as its description is not the same in all programs~	
+1486	run	3	What the program does may depend on rules which are only assumed: run.program-names~/home/ubuntu/t/rows-S1pFQX/new/1486/m.cbl:21:8: not supported: what it is assigned to is not the same for the EXTERNAL file F in M and in S1~	[o.dat]=41424344(4) 
+==GRAPH-bb
+G mf fd:P00/F '"o.dat"' -> 'file:o.dat' None
+G mf fd:P01/F '"o.dat  "' -> 'file:o.dat  ' None
+G mf fd:P02/F 'z"o.dat"' -> 'file:z"o.dat' None
+G mf fd:P03/F 'x"6F2E64617400"' -> 'file:x"6F2E64617400' None
+G mf fd:P04/F '"o.dat" & x"00"' -> 'file:o.dat" & x"00' None
+G mf fd:P05/F "'o.dat '" -> 'file:o.dat ' None
+G mf fd:P06/F 'disk "o.dat "' -> 'file:o.dat ' None
+G mf fd:P07/F 'printer "o.dat "' -> 'file:o.dat ' None
+G mf fd:P08/F '"  "' -> 'file:  ' None
+G mf fd:P09/F 'z" "' -> 'file:z" ' None
+G mf fd:P10/F '" o.dat "' -> 'file: o.dat ' None
+G mf fd:P11/F '"a b "' -> 'file:a b ' None
+G mf fd:P12/F '"it\'\'s"' -> "file:it's" None
+G mf fd:P13/F "'it''s'" -> "file:it's" None
+G mf fd:P14/F '"say ""x"""' -> 'file:say "x' None
+G mf fd:P15/F 'x"82A0"' -> 'file:x"82A0' None
+G mf fd:P16/F 'n"o.dat "' -> 'file:n"o.dat ' None
+G mf fd:P17/F '"o.dat " "p.dat"' -> 'file:o.dat ' None
+G mf fd:P18/F 'external o-dat' -> 'file:DAT' None
+G mf fd:P19/F '"日本 "' -> 'file:日本 ' None
+G mf fd:P20/F '\'"o.dat" \'' -> 'file:"o.dat" ' None
+G mf fd:P21/F '"O.DAT"' -> 'file:O.DAT' None
+G mf fd:Q00/F '"x.dat"' -> 'file:o.dat ' None
+G mf File nodes ['file:  ', 'file: o.dat ', 'file:"o.dat" ', 'file:DAT', 'file:O.DAT', 'file:a b ', "file:it's", 'file:n"o.dat ', 'file:o.dat', 'file:o.dat ', 'file:o.dat  ', 'file:o.dat" & x"00', 'file:say "x', 'file:x"6F2E64617400', 'file:x"82A0', 'file:z" ', 'file:z"o.dat', 'file:日本 ']
+G gc fd:P00/F '"o.dat"' -> 'file:o.dat' None
+G gc fd:P01/F '"o.dat "' -> 'file:o.dat ' None
+G gc fd:P02/F 'z"o.dat"' -> 'file:z"o.dat' None
+G gc fd:P03/F '"o.dat" & x"00"' -> 'file:o.dat" & x"00' None
+G gc fd:P04/F '"  "' -> 'file:  ' None
+G gc File nodes ['file:  ', 'file:o.dat', 'file:o.dat ', 'file:o.dat" & x"00', 'file:z"o.dat']
+G ibm fd:P00/F '"ODAT"' -> 'file:ODAT' None
+G ibm fd:P01/F '"ODAT "' -> 'file:ODAT ' None
+G ibm fd:P02/F 'odat' -> 'file:ODAT' None
+G ibm fd:P03/F 'ut-s-odat' -> 'file:ODAT' None
+G ibm File nodes ['file:ODAT', 'file:ODAT ']
+G iso-1985 fd:P00/F '"o.dat"' -> 'file:o.dat' None
+G iso-1985 fd:P01/F '"o.dat "' -> 'file:o.dat ' None
+G iso-1985 File nodes ['file:o.dat', 'file:o.dat ']
+==GRAPH-tb
+G mf fd:P00/F '"o.dat"' -> 'file:o.dat' None
+G mf fd:P01/F '"o.dat  "' -> 'file:o.dat' None
+G mf fd:P02/F 'z"o.dat"' -> 'file:o.dat' None
+G mf fd:P03/F 'x"6F2E64617400"' -> 'file:o.dat' None
+G mf fd:P04/F '"o.dat" & x"00"' -> 'file:o.dat' None
+G mf fd:P05/F "'o.dat '" -> 'file:o.dat' None
+G mf fd:P06/F 'disk "o.dat "' -> 'file:o.dat' None
+G mf fd:P07/F 'printer "o.dat "' -> 'file:o.dat' None
+G mf fd:P08/F '"  "' -> None ['assign']
+G mf fd:P09/F 'z" "' -> None ['assign']
+G mf fd:P10/F '" o.dat "' -> 'file: o.dat' None
+G mf fd:P11/F '"a b "' -> 'file:a b' None
+G mf fd:P12/F '"it\'\'s"' -> "file:it''s" None
+G mf fd:P13/F "'it''s'" -> "file:it's" None
+G mf fd:P14/F '"say ""x"""' -> 'file:say "x"' None
+G mf fd:P15/F 'x"82A0"' -> 'file:x"82A0"' None
+G mf fd:P16/F 'n"o.dat "' -> 'file:o.dat' None
+G mf fd:P17/F '"o.dat " "p.dat"' -> 'file:o.dat' None
+G mf fd:P18/F 'external o-dat' -> 'file:DAT' None
+G mf fd:P19/F '"日本 "' -> 'file:日本' None
+G mf fd:P20/F '\'"o.dat" \'' -> 'file:"o.dat"' None
+G mf fd:P21/F '"O.DAT"' -> 'file:O.DAT' None
+G mf fd:Q00/F '"x.dat"' -> 'file:o.dat' None
+G mf File nodes ['file: o.dat', 'file:"o.dat"', 'file:DAT', 'file:O.DAT', 'file:a b', "file:it''s", "file:it's", 'file:o.dat', 'file:say "x"', 'file:x"82A0"', 'file:日本']
+G gc fd:P00/F '"o.dat"' -> 'file:o.dat' None
+G gc fd:P01/F '"o.dat "' -> 'file:o.dat' None
+G gc fd:P02/F 'z"o.dat"' -> 'file:o.dat' None
+G gc fd:P03/F '"o.dat" & x"00"' -> 'file:o.dat' None
+G gc fd:P04/F '"  "' -> None ['assign']
+G gc File nodes ['file:o.dat']
+G ibm fd:P00/F '"ODAT"' -> 'file:ODAT' None
+G ibm fd:P01/F '"ODAT "' -> 'file:ODAT' None
+G ibm fd:P02/F 'odat' -> 'file:ODAT' None
+G ibm fd:P03/F 'ut-s-odat' -> 'file:ODAT' None
+G ibm File nodes ['file:ODAT']
+G iso-1985 fd:P00/F '"o.dat"' -> 'file:o.dat' None
+G iso-1985 fd:P01/F '"o.dat "' -> 'file:o.dat' None
+G iso-1985 File nodes ['file:o.dat']
+==END

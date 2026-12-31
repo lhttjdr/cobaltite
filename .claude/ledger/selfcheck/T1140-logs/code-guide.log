@@ -1,0 +1,33 @@
+pool-run: took i-0cf5d474bea9efec0 (1 other runs there)
+   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `test` profile [optimized] target(s) in 1.09s
+  Executable tests/address_beside_parameters.rs (/home/ubuntu/t/debug/build/cobaltite-cli/0c549a38f6eb0546/out/address_beside_parameters-0c549a38f6eb0546)
+    Finished `test` profile [optimized] target(s) in 0.11s
+     Running tests/address_beside_parameters.rs (/home/ubuntu/t/debug/build/cobaltite-cli/0c549a38f6eb0546/out/address_beside_parameters-0c549a38f6eb0546)
+
+running 10 tests
+test the_length_of_an_address_which_is_not_known_hrcdrhcdir92 ... ok
+    Finished `dev` profile [optimized] target(s) in 0.10s
+test check_for_tells_the_refusals_and_check_and_lint_do_not_p264 ... ok
+test gnucobol_refusals_keep_every_message_p443 ... ok
+test check_for_tells_the_changed_message_p443 ... ok
+test the_other_refusals_stay_their_own_hrlhlhdpf602_hrlhlhpdf90d ... ok
+test an_address_which_another_program_sets_is_refused_at_each_level_hrlhlhpdf804 ... ok
+test sticky_linkage_and_one_parameter_hrcdrhcdir6s_hrlhlhpdf40k ... ok
+test the_point_uca078_and_its_warning_hrlhlhpdfc03 ... ok
+test the_guide_on_an_address_beside_parameters_hrlhlhpdfc03 ... ok
+test the_guide_on_setting_the_address_of_a_redefining_item_p443 ... ok
+
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 7.82s
+
+    Finished `test` profile [optimized] target(s) in 0.11s
+     Running tests/compile.rs (/home/ubuntu/t/debug/build/cobaltite-cli/c46549513f6d1887/out/compile-c46549513f6d1887)
+
+running 1 test
+    Finished `dev` profile [optimized] target(s) in 0.10s
+2 of 694 cases (COBALTITE_CASES)
+test compiled_programs_do_what_run_does ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 69 filtered out; finished in 0.43s
+
+pool-run: sccache: Compile requests 1 Cache hits 0 Cache misses 0 Non-cacheable calls 1 

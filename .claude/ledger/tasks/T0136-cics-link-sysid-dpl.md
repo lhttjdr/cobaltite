@@ -7,7 +7,7 @@ size: M
 estimate_h: 0.8
 actual_min: 0
 progress: 0
-state: planned
+state: todo
 worktree:
 branch:
 depends: [T0060]
@@ -15,6 +15,8 @@ claims: [CICS runtime LINK handling, docs/{,zh/,ja/}cics.md function-shipping se
 evidence: [ISC guide SC34-7415-00 (DPL chapter); tasks/done/T0054-*.md Notes item 1b]
 commits: []
 updated: 2026-12-22 02:01
+kind: code
+phases: [study, design, code, unit]
 ---
 
 ## Brief

@@ -10,7 +10,7 @@ java	this is not a valid number	 is not a number	the words of the check of digit
 java	NUMVAL cannot get a number from	 is not a number	the words of the check of digits
 java	there is no program 	 is not among the programs	Java knows only the programs which are translated together
 java	 is too small for 	there is no room for 	Java does not name the item
-java	 is used, but 	a record is used, but 	Java does not name the item
+java (not MF)	 is used, but 	a record is used, but 	Java does not name the item of IBM and GnuCOBOL; of Micro Focus it does, but in a method
 java	: with NOBOUND	a subscript of 	Java does not say which directive lets the subscript go further
 java	a subscript of 	 out of bounds for length 	Java shows the exception of its library
 java	this power has no value	 has no power 	the words for a power without a value

@@ -124,10 +124,14 @@ impl<'a> Machine<'a> {
         &mut self.files[i]
     }
 
-    /// Where [`Machine::home`] is among the connectors.
+    /// Where [`Machine::home`] is among the connectors. [MF] A file of an OBJECT or CLASS-OBJECT paragraph is that of the current
+    /// object: each "has its own file connector unless the EXTERNAL clause is specified" (`opclap` of Server Express 4.0 SP2).
     pub(crate) fn home_at(&self, id: FileId) -> usize {
         let (up, id) = self.programs[self.current.program].files[id].outer.unwrap_or((0, id));
         let program = self.outer(up);
+        if self.is_object_data(program) {
+            return self.object_files(program)[id];
+        }
         self.loaded[program].as_ref().expect("it and those around it were called").files[id]
     }
 
@@ -235,7 +239,7 @@ impl<'a> Machine<'a> {
     /// `assigned_os_path`); `creating`: as OPEN OUTPUT makes it, which takes the first path of a list (`files::Search`).
     pub(crate) fn located(&self, file: &File, creating: bool) -> Result1<Result<Result<PathBuf, files::Device>, Status>> {
         let bytes = self.assigned_bytes(file)?;
-        let bytes = trimmed_name(&bytes);
+        let bytes = if file.mapping == files::Mapping::AsWritten { files::name_as_written(&bytes) } else { trimmed_name(&bytes) };
         // Its characters are those of the encoding of the source, as those of a literal (T0261): bytes of no
         // character are refused.
         let name = self.name_in_source(bytes, &format!("the name to which the file {} is assigned", file.name))?;
@@ -275,7 +279,7 @@ impl<'a> Machine<'a> {
         let starts = |b: &[u8]| cobaltite_core::util::character_starts_with(b, system);
         let bytes_of = |c: char| cobaltite_core::util::encode_with(&c.to_string(), system).ok();
         let shown = |b: &[u8]| shown_os_name(b, |b| program.name_of_bytes(b));
-        let names = files::SystemNames { starts: &starts, bytes_of: &bytes_of, shown: &shown, policy: &program.unspecified };
+        let names = files::SystemNames { starts: &starts, bytes_of: &bytes_of, shown: &shown, policy: &program.unspecified, whose };
         let located = files::assigned_os_path(&os_name(bytes, &name), mapping, &value, &names, creating);
         if let Some(why) = refused.into_inner() {
             return Err(Problem::Text(why));
@@ -295,7 +299,8 @@ impl<'a> Machine<'a> {
             Ok(Ok(path)) => Ok(self.shown_path(path)),
             _ => {
                 let name = self.assigned_bytes(file)?;
-                let name = self.name_in_source(trimmed_name(&name), &format!("the name to which the file {} is assigned", file.name))?;
+                let cut = if file.mapping == files::Mapping::AsWritten { files::name_as_written(&name) } else { trimmed_name(&name) };
+                let name = self.name_in_source(cut, &format!("the name to which the file {} is assigned", file.name))?;
                 Ok(name.into())
             }
         }
@@ -788,27 +793,28 @@ impl<'a> Machine<'a> {
         Ok(written)
     }
 
-    /// The bytes of places which are used must not be undefined, see [`Machine::undefined`].
+    /// The bytes of places which are used must not be undefined, see [`Machine::undefined`]. A place which cannot be found says nothing
+    /// here: what uses it finds it again, and tells that.
     pub(crate) fn check_all(&self, places: &[&Place]) -> Result1<()> {
+        self.check_places(places, true)
+    }
+
+    /// The same; without `passes_over` such a place ends the program ([`cobaltite_ir::checks::passes_over`]).
+    pub(crate) fn check_places(&self, places: &[&Place], passes_over: bool) -> Result1<()> {
         let program = &self.programs[self.current.program];
         for p in places.iter().filter(|p| undefined::is_watched(program, p)) {
-            self.check_defined(&self.range(p)?, &p.name)?;
+            if let Some(range) = self.range_to_look_at(p, passes_over)? {
+                self.check_defined(&range, &p.name)?;
+            }
         }
         Ok(())
     }
 
-    /// Before an operation which is not followed: the marks of what it can change are forgotten,
-    /// or all if that is not known ([`undefined::forgotten`]). A place whose subscripts are not
-    /// valid is left to the operation, which fails on it; all marks are forgotten then.
+    /// Before an operation which is not followed: all marks are forgotten if it is not known what it changes
+    /// ([`undefined::stored_into`]). Else they go where it stores something.
     pub(crate) fn forget_changed(&mut self, operation: &Operation) {
-        let program = &self.programs[self.current.program];
-        let Some(places) = undefined::forgotten(program, operation) else { return self.forget_own() };
-        let watched: Vec<&Place> = places.into_iter().filter(|p| undefined::is_watched(program, p)).collect();
-        for p in watched {
-            match self.range(p) {
-                Ok(range) => self.undefined.defines(range),
-                Err(_) => return self.forget_own(),
-            }
+        if undefined::stored_into(&self.programs[self.current.program], operation).is_none() {
+            self.forget_own();
         }
     }
 
@@ -831,18 +837,12 @@ impl<'a> Machine<'a> {
         self.forget_places(undefined::call_forgotten_before(&self.programs[self.current.program], end));
     }
 
-    /// Only the marks of these places are forgotten, as of an end which tells what it changes
-    /// ([`undefined::end_forgotten`]); a place whose subscripts are not valid forgets all.
+    /// Only the marks of these places are forgotten. Nothing can be put into one which cannot be found: it is passed over, and all other
+    /// marks stay, so that a later use of undefined bytes is still told. Whoever comes to it ends the run.
     pub(crate) fn forget_places(&mut self, places: Vec<&Place>) {
         let program = &self.programs[self.current.program];
-        let watched: Vec<&Place> = places.into_iter().filter(|p| undefined::is_watched(program, p)).collect();
-        let mut ranges = Vec::new();
-        for p in watched {
-            match self.range(p) {
-                Ok(range) => ranges.push(range),
-                Err(_) => return self.forget_own(),
-            }
-        }
+        let watched = places.into_iter().filter(|p| undefined::is_watched(program, p));
+        let ranges: Vec<Range<usize>> = watched.filter_map(|p| self.range_if_there(p).ok().flatten()).collect();
         ranges.into_iter().for_each(|r| self.undefined.defines(r));
     }
 
@@ -1029,12 +1029,17 @@ impl<'a> Machine<'a> {
         let closes_externals = self.programs[program].rules.cancel_closes_externals;
         let own = self.loaded[program].iter().flat_map(|l| &l.files);
         let own = own.filter(|&&f| closes_externals || self.files[f].file.external.is_none()).copied().collect::<Vec<_>>();
+        self.close_connectors(&own)
+    }
+
+    /// Closes those of these connectors which are open, as CANCEL does: without a USE procedure and without a FILE STATUS.
+    pub(crate) fn close_connectors(&mut self, own: &[usize]) -> io::Result<()> {
         // A lock does not last longer than they do.
         own.iter().for_each(|&f| self.files[f].connection.forget_lock());
         let mut result: io::Result<()> = Ok(());
         {
             let (out, errors) = (&mut *self.out, &mut *self.errors);
-            for &f in &own {
+            for &f in own {
                 if let Err(e) = close(&mut self.files[f], &mut *out, &mut *errors) {
                     result = result.and(Err(e));
                 }
@@ -1042,7 +1047,7 @@ impl<'a> Machine<'a> {
             }
         }
         // [MF] HOSTFD (HRCDRHCDIR8S): with the files closed, the marks of nothing filled since OPEN are gone.
-        for &f in &own {
+        for &f in own {
             let c = &self.files[f];
             if !c.file.area_while_open {
                 continue;

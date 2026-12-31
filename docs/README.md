@@ -18,15 +18,15 @@ Related: [README](../README.md) · [compatibility](dialects/compatibility/README
 - [copybooks](using/copybooks.md): what to set when a copybook of a Micro Focus project is not found: letters, folders, extensions; why a program stops at a `COPY` which is not done; and `COPY` with `OLDCOPY`.
 - [replace](using/replace.md): which text `REPLACE` and `COPY … REPLACING` of Micro Focus change, up to where, and what to do when `REPLACE` in `EXEC SQL`, or in the entry of a host variable, is refused.
 - [input](using/input/README.md): the input of a program for `cobaltite run`, and `EXEC SQL`: Pro*COBOL, an Oracle database, the PL/SQL interpreter, OpenESQL, finding dynamic SQL, directives of Micro Focus.
-- [calls](using/calls.md): what to change or set when a `CALL` of Micro Focus is refused because of a prototype or of two arguments for one parameter, or the first program because of its `RETURNING`.
-- [program names](using/program-names.md): which program a `CALL` finds, and what to change when it finds none or another one than with an earlier Cobaltite.
+- [calls](using/calls.md): what to change or set when a `CALL` of Micro Focus is refused because of a prototype or of two arguments for one parameter, or the first program because of its `RETURNING`; `SET ADDRESS OF` an item with `REDEFINES`; and `CHAIN`.
+- [program names](using/program-names.md): which program a `CALL` finds, and what to change when it finds none or another one than with an earlier Cobaltite, as with `CASE`, the default of Micro Focus on UNIX.
 - [calls of contained programs in the lists of a project](using/contained-calls.md): which program `export` and `find` give for a `CALL` when a program is in another one, and what to change in a tool which reads their CSV.
-- [sources which execute nothing](using/source-units.md): what to change when a source of Micro Focus with text before its program is refused, or when there is no program; and how to check a copybook which is only a part of an entry.
+- [sources which execute nothing](using/source-units.md): what to change when a source of Micro Focus with text before its program is refused, or when there is no program; how to check a copybook which is only a part of an entry; and what `check` and `lint` do with text of an entry which is not understood.
 - [routines of the compiler's library](using/library-routines.md): what to do when a program calls a routine such as `PC_PRINT_FILE`, `X"91"` or `CEEDAYS` which Cobaltite does not have, how to use memory of `CBL_ALLOC_MEM`, and what differs from earlier builds.
 - [calls in Java](using/java-calls.md): which programs give another result when they are translated to Java again, and what to change when a call is refused there.
-- [status](using/status.md): what to change or set when the item after `GIVING` of `STOP RUN` or `GOBACK` of Micro Focus is refused, and which results of test suites and exit codes of translated Java programs differ from an earlier Cobaltite. Also what `EXTERNAL` records and record areas of Micro Focus start with.
+- [status](using/status.md): what to change or set when the item after `GIVING` of `STOP RUN` or `GOBACK` of Micro Focus is refused, and which results of test suites and exit codes of translated Java programs differ from an earlier Cobaltite. Also the exit code 255 of a run-time error of Micro Focus, and what `EXTERNAL` records and record areas of Micro Focus start with.
 - [values given back](using/returning.md): why the item after `RETURNING` or `GIVING` of a `CALL` or `INVOKE`, or `RETURN-CODE`, differs from earlier versions, and what to write.
-- [functions of the user](using/functions.md): how a program of Micro Focus refers to a function of its source (`FUNCTION-ID`), and what to write where one is refused.
+- [functions of the user](using/functions.md): how a program of Micro Focus refers to a function of its source (`FUNCTION-ID`), when a function in a condition or in `EVALUATE` is activated, and what to write where one is refused.
 - [methods](using/methods.md): what to write instead when a phrase of `METHOD-ID` or an `OPERATOR-ID` of Micro Focus is refused.
 - [control flow](using/control-flow.md): what to change when `PERFORM`, `NOT` or `SET … TO TRUE` of Micro Focus does something unexpected or stops the run.
 - [`VALUE` with two numbers](using/value.md): what to change when `VALUE 10 -1` or `VALUE 1 1` is refused.
@@ -35,11 +35,11 @@ Related: [README](../README.md) · [compatibility](dialects/compatibility/README
 - [move](using/move.md): why a `MOVE` to several items of GnuCOBOL gives another value than in older versions, and what to do.
 - [The `PROCEDURE DIVISION` of a class](using/class-initialization.md): why the statements which initialize a class of Micro Focus run now, and which methods can no longer use the `LOCAL-STORAGE` of the class.
 - [numbers](using/numbers.md): what to change or set when a `MOVE` or a comparison of a number stops a program of Micro Focus, is refused before the run, or gives zero, and what `DISPLAY` shows of numbers; for every dialect, a `COMP-3` or `COMP-6` item whose unused half byte is not zero, and `BLANK WHEN ZERO` which is refused.
-- [overlapping-operands](using/overlapping-operands.md): what to change or set when a statement reads and changes the same storage, also an own item which comes back as a parameter (Micro Focus, IBM).
-- [floating-moves](using/floating-moves.md): why a `MOVE` of a `COMP-1` or `COMP-2` item of Micro Focus gives 8.6 for 8.7, and what to write instead.
+- [overlapping-operands](using/overlapping-operands.md): what to change or set when two operands of a statement share storage, also an own item which comes back as a parameter, and on IBM `INSPECT TALLYING` when the inspected item shares storage with a text after `BEFORE` or `AFTER` (Micro Focus, IBM).
+- [floating-moves](using/floating-moves.md): why a `MOVE` of a `COMP-1` or `COMP-2` item of Micro Focus gives 8.6 for 8.7, and what to write instead; and external floating-point items, as `PIC +9.9(3)E+99`.
 - [literals](using/literals.md): what to change when a data item `O` right before a literal stops a program of Micro Focus.
 - [bitwise operators](using/bitwise.md): what to change when an operand of `B-AND`, `B-OR`, `B-XOR` or `B-NOT` of Micro Focus is refused.
-- [strings and functions](using/strings-functions.md): what to change when a function or a string statement is refused or stops a program, for Micro Focus, IBM, ISO 1985, RM/COBOL and GnuCOBOL.
+- [strings and functions](using/strings-functions.md): what to change when a function or a string statement is refused or stops a program, for Micro Focus, IBM, ISO 1985, RM/COBOL and GnuCOBOL; and which functions of Micro Focus have an approximate result.
 - [`EXHIBIT`](using/exhibit.md): what to write or set when `EXHIBIT NAMED` or `EXHIBIT CHANGED` of Micro Focus is refused or stops the run.
 - [`ACCEPT` on the screen](using/screens.md): `TIME-OUT AFTER` of Micro Focus, how to set its unit, and when it stops the run; where Tab, Backtab, the arrows, Home, End and Undo go, and the keys which are not there yet.
 - [other results](using/other-results.md): which programs compute, write or show something else than with an earlier Cobaltite, and what to do.
@@ -51,9 +51,10 @@ Related: [README](../README.md) · [compatibility](dialects/compatibility/README
 - [indexed files written by Java](using/java-files.md): how to convert an indexed file with records of several lengths which an older Java runtime wrote.
 - [compiled programs](using/compiled.md): why a program made with `cobaltite compile` stops or shows something else than with an earlier version, and what to do.
 - [`STRING`, `UNSTRING` and `INSPECT` which change their own subscripts](using/string-subscripts.md): why the result differs from older versions, and what to write.
-- [`MOVE`, also with `CORRESPONDING`, and `INITIALIZE` which change their own subscripts](using/move-subscripts.md): why the result differs from older versions, what stops, and what to write.
+- [`MOVE`, also with `CORRESPONDING`, `INITIALIZE` and `SET` which change their own subscripts](using/move-subscripts.md): why the result differs from older versions, what stops, and what to write.
 - [`READ INTO`](using/read-into.md): why the result differs from older versions, and what to write or set.
-- [files of Micro Focus](using/files.md): which status `OPEN OUTPUT` gives for a folder, what to write when `WRITE ADVANCING` is refused, what a report with `WRITE` with and without `ADVANCING` has, which `USE` procedure `SORT`, `MERGE` and a second `OPEN` execute, the statuses of the relative record 0 and of `OPEN EXTEND` with `NOT OPTIONAL`, and which file statements end the run.
+- [`WRITE FROM`](using/write-from.md), `REWRITE FROM` and `RELEASE FROM`: why a program is refused, stops or writes another number than with older versions, and what to write.
+- [files of Micro Focus](using/files.md): which status `OPEN OUTPUT` gives for a folder, what to write when `WRITE ADVANCING` is refused, what a report with `WRITE` with and without `ADVANCING` has, which `USE` procedure `SORT`, `MERGE` and a second `OPEN` execute, the statuses of the relative record 0 and of `OPEN EXTEND` with `NOT OPTIONAL`, which file statements end the run, and how `$`, `dd_` and `EXTERNAL` map the names of files.
 - [`RECORD DELIMITER` of Micro Focus](using/record-delimiter.md): why a program stops with `UFI053`, and what to write or set.
 - [suppressed values of alternate keys of Micro Focus](using/sparse-keys.md): what `SUPPRESS` does, and why a program stops with `UFI057` or `UFI058`.
 - [Files of a Micro Focus program for RM/COBOL](using/rm-files.md): the statuses with `FILETYPE"21"`, `INTEROP=RM`, `CODE-SET` and `CLOSE WITH NO REWIND`.
@@ -61,8 +62,9 @@ Related: [README](../README.md) · [compatibility](dialects/compatibility/README
 - [`INITIALIZE` of a group with `OCCURS DEPENDING ON`](using/initialize-depending.md): which dialects refuse it, how many occurrences the others set, and what to write or set.
 - [A run which stops at a table with `OCCURS DEPENDING ON`](using/occurs-count.md): which numbers of occurrences each dialect allows, how long the group of the table is, and what to write or set.
 - [Tables without a greatest number, `OCCURS UNBOUNDED`](using/occurs-unbounded.md): which dialects have them, how to give them storage, and what to write where one is refused.
+- [`ANY LENGTH`: a parameter whose length is that of the argument](using/any-length.md): who can use it, what is refused, and what to write instead.
 - [A program which stops at `SORT` or `MERGE` of files](using/sort-files.md): where they cannot be, what an error in a file of `USING` or `GIVING` does, and what to write.
-- [A subscript outside its table, for Micro Focus](using/table-bounds.md): what `BOUND`, `NOBOUND` and `BOUNDOPT` do, and which programs go on now.
+- [A subscript outside its table, for Micro Focus](using/table-bounds.md): what `BOUND`, `NOBOUND` and `BOUNDOPT` do, in which order they stand with `SSRANGE`, and which programs go on now.
 - [`GO TO` in programs translated to Java](using/java-go-to.md): why a translated program goes on where the Java code of older versions ended.
 - [A file with `VALUE OF FILE-ID`](using/file-id.md): why a program opens another file than in older versions, and what to write.
 - [data names with `#` in JSON and XML](using/json-names.md): why a Micro Focus program reads or writes other names than before, and how to keep the `#`.

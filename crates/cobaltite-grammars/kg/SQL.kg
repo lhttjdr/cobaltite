@@ -2442,7 +2442,11 @@ def callStatement =                                  # [IBM DB2 SQL Statements]
     [ arrayRows ]                                    # [OpenESQL CALL]
     [ callResult ]
     CALL ( hostParameterSpecification | procedureName )
-    [ '(' [ callArgument (',' callArgument)* ] ')' ]
+    # OpenESQL: "a comma separated list, optionally enclosed in parentheses" (dbesql.htm of Net Express 5.1). The other precompilers have
+    # no form without them, and are refused where the statement is carried out.
+    [ '(' [ callArgument (',' callArgument)* ] ')' (%at (callInto | eof))
+    | (%not INTO) ( callArgument : bareArgument ) (',' ( callArgument : bareArgument ))*
+    ]
     [ callInto ]
     [unknown: --> eof]
 
@@ -2468,6 +2472,16 @@ def callStatement =                                  # [IBM DB2 SQL Statements]
     where def argumentMode =  ( INPUT | INOUT | IN | OUTPUT | OUT )  end
   end
 
+  # Without parentheses, what cannot be read is the end of the statement and no parameter.
+  where private def bareArgument =
+      [ argumentKeyword '=' ]
+      ( hostParameterSpecification | extendedValueExpression )
+      [ argumentMode ]
+
+    where def argumentKeyword =  identifier  end
+    where def argumentMode =  ( INPUT | INOUT | IN | OUTPUT | OUT )  end
+  end
+
   # The host variable which receives the returned value of a function, with its indicator.
   where def callInto =                               # [Pro*COBOL E-9, 6-16]
       INTO hostParameterSpecification
@@ -2479,11 +2493,14 @@ end
 ## have (埋め込み SQL 文 of Visual COBOL 11.0, HRDBRHESQLOE01).
 ## ----------------------------------------------------------------------------
 
-# EXECSP: a stored procedure, as CALL, without parentheses; WITH RECOMPILE is ignored.
+# EXECSP: a stored procedure, as CALL; WITH RECOMPILE is ignored. The parameters are "a comma separated list, optionally enclosed in
+# parentheses" (dbesql.htm of Net Express 5.1). Parentheses with more behind them are those of an expression: (:A), :B and (1 + 2) * 3.
 def execspStatement =
     [ arrayRows ]
     EXECSP [ callResult ] procedureName
-    [ execspArgument (',' execspArgument)* ]
+    [ '(' [ execspArgument (',' execspArgument)* ] ')' (%at (WITH RECOMPILE | eof))
+    | execspArgument (',' execspArgument)*
+    ]
     [ WITH RECOMPILE ]
     [unknown: --> eof]
 
@@ -2499,7 +2516,7 @@ def execspStatement =
       | (%not (WITH RECOMPILE)) extendedValueExpression
       )
       [ argumentMode ]
-      [ unknown: --> (',' | 'WITH' | eof) ]
+      [ unknown: --> (',' | ')' | 'WITH' | eof) ]
 
     where def argumentKeyword =  identifier  end
     # The page of EXECSP has only OUT and OUTPUT (gmc1742952483983 of Visual COBOL 12.0); dbesql.htm of Net Express 5.1 has the words of

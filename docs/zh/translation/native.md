@@ -39,6 +39,7 @@
 - 通信模块的消息（`communication`）；
 - 第一个程序被调用时的参数（`parm` 和 `parameters`）；
 - 不存在的程序的行为（`calls`）。
+- 带 `opentp1` 时，执行 OpenTP1 的单进程部分（见下文）。
 
 与 `--input` 一样，此时不能有参数或 `COBALTITE_DEBUGGING`，并且描述中有但未用到的内容会在结束时报告。
 
@@ -136,6 +137,7 @@ sources ──cobaltite run's front end──▶ cobaltite_ir::Program ──cob
   - 对于表中的宿主变量，运行时给出出现的编号，它就是最内层的下标；对于十六进制浮点数的宿主变量，该函数按程序的算术计算它的方式给出其值，与解释器相同。
   - `SQLDA` 指向的位置按解释器的方式、用 `cobaltite_runtime::pointer` 的地址找到，十六进制浮点数的值则用元数据为该算术指定的数求得。
   - `WHENEVER` 询问上一条语句是如何结束的（`cbl_sql_ended`）。
+- **OpenTP1。** OpenTP1 程序的 `CALL`（`cbl_opentp1_call`）使用解释器也使用的 `cobaltite_description::opentp1::execute`，以及 `Around`、`Session` 和 `Files`。描述必须是单进程的（`OpenTp1::is_single_process`：没有 `requests`、RPC 或 XATMI 的服务程序、MCF 或 DAM/TAM 文件）；范围外的描述在程序开始前结束，消息为 `not supported: [opentp1] in the description of a compiled program`（`OPENTP1_NOT_YET`），在 `texts_in_ebcdic` 之前。编译器把被拒绝程序的字面量 `CALL` 存入 `Meta::opentp1_refused`（`Meta::VERSION` 56）；开始时依次为：mq 拒绝；单进程描述时，opentp1 拒绝（EBCDIC，然后是字面量）和 `Files::new`（S1 没有文件）；打开 mq 客户端；然后仅对超出单进程范围的描述检查 D2 拒绝（在 `texts_in_ebcdic` 之前）。单进程描述不会被 D2 拒绝，也不读取任何文件。钩子在 `emit/opentp1.rs` 和 `native/opentp1.rs`；参数使用 `native/args.rs` 中共享的 `Argument` 和 `Args`。运行结束时在 `cbl_stop` 中调用 `opentp1_ends`。
 - **EXEC CICS。** 运行时用解释器也使用的 `cobaltite_description::cics::exec` 执行命令（`cbl_cics`）：命令是 `cobaltite_runtime::cics::Command`，对其选项所具有的内容是泛型的，共享的代码通过其 `Executes` trait 访问存储、EIB 和描述。
   - 与 `EXEC SQL` 一样，元数据中有每条命令，其选项是位置表中的索引，代码随命令给出它自己的一个函数 `@cics<n>`，在运行时使用某个位置时找到它：它在哪里、其记录从那里延续多远（例如长度为 `EIBCALEN` 的 `COMMAREA`）、程序为它计算的数，或它的地址。
   - 作为字面量或表意常量的名字在编译程序时就已知，`SEND MAP FROM` 的记录的字段也是如此。
@@ -215,7 +217,8 @@ sources ──cobaltite run's front end──▶ cobaltite_ir::Program ──cob
 | --- | --- |
 | `cbl_start(meta, len) -> ctx` | 读取元数据，打开标准输入和输出。 |
 | `cbl_at(ctx, position)` | 当前正在执行的语句，用于消息。 |
-| `cbl_fail(ctx, text)` | 以消息结束运行，退出码 3。 |
+| `cbl_fail(ctx, text)` | 以消息结束运行：[Micro Focus 的运行时错误](../using/status.md#a-run-time-error-ends-with-255)退出码为 255，在 Windows 上为 32，其他为 3。 |
+| `cbl_run_time_error(ctx, text)` | 同上，用于文本由编译器生成的运行时错误。 |
 | `cbl_stop(ctx, kind, ptr, len)` | 关闭文件，并以 `ptr` 处的 RETURN-CODE 结束。 |
 | `cbl_n_literal`、`cbl_n_item`、`cbl_n_binary`、`cbl_n_negate`、`cbl_n_decimal`、`cbl_not_a_number` | 数字。 |
 | `cbl_arithmetic`、`cbl_computed`、`cbl_store`、`cbl_compute_start`、`cbl_compute_end` | 算术语句，带 `ON SIZE ERROR`。 |
@@ -260,6 +263,7 @@ sources ──cobaltite run's front end──▶ cobaltite_ir::Program ──cob
 | `cbl_get_address`、`cbl_outermost_address`、`cbl_put_address`、`cbl_address_of`、`cbl_based`、`cbl_based_address`、`cbl_moved_address`、`cbl_allocate`、`cbl_free`、`cbl_forget_copy`、`cbl_beyond_address`、`cbl_storage_gone`、`cbl_program_address`、`cbl_called` | 指针，见上文。 |
 | `cbl_caller`、`cbl_caller_back` | 在 `CALL` 和外层程序的 `GLOBAL` 说明性过程前后：调用方的栈，与解释器的相同，用于 `MODULE-CALLER-ID`。 |
 | `cbl_described`、`cbl_described_call` | 对不存在、但输入描述中有说明的程序的 `CALL`。`cbl_described` 接受 `CALL` 如何接收返回内容（`RETURNS_NONE` 等），`cbl_described_call` 接受 `RETURNING` 的数据项，没有时为空指针。 |
+| `cbl_opentp1_call_kind`、`cbl_opentp1_refused_call`、`cbl_opentp1_call` | OpenTP1 程序的 `CALL`：是否是其中之一（`0` 不是，`1` 执行，`2` 在调用处拒绝），在 CALL 的位置给出被拒绝程序的消息，以及带参数数组的调用（`cobaltite_native::opentp1`，共享的 `Arguments` 在 `native/args.rs` 中），与 `cbl_mq_call` 相同。 |
 | `cbl_sql`、`cbl_sql_ended` | `EXEC SQL`：元数据中的第 `n` 条语句，带有找出其位置的函数（`cobaltite_native::sql::SqlLocate`）以及该函数从调用中得到的内容；以及用于 `WHENEVER` 的、上一条语句是否以 `NOT FOUND`（0）、`SQLERROR`（1）或 `SQLWARNING`（2）结束。 |
 | `cbl_cics`、`cbl_cics_called` | `EXEC CICS`：元数据中的第 `n` 条命令，带有找出其位置的函数（`cobaltite_native::cics::CicsLocate`）以及该函数从调用中得到的内容；它给出程序是继续（`GOES_ON`）、离开（`LEAVES`），还是调用 `LINK` 启动的程序（`CALLS` 减去该程序的编号，见 `cobaltite_native::cics::CALLS`）。以及对用于 CICS 的程序的 `CALL`：它使用 EIB 的哪些部分必须已知，源程序中的第一个程序首先得到 EIB 和 DFHCOMMAREA。 |
 | `cbl_cics_linked`、`cbl_cics_main`、`cbl_cics_arguments`、`cbl_unwinding`、`cbl_alters`、`cbl_stop_task` | 链接级别和任务，见上文：在某个级别的程序返回之后，在 `LINK` 处和 `main` 中，下一个任务在那里开始；以什么调用那个程序；程序在调用之后是否离开，或转到其 `HANDLE ABEND` 标号；`ALTER` 改变的 `GO TO` 转到哪里；在这个任务之后还有任务时的 `STOP RUN`。 |

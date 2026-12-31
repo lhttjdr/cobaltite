@@ -15,9 +15,10 @@ Micro Focus のプログラムが `CONSTANT`、`REDEFINES`、`VALUE`、`EXTERNAL
 | プログラムにあるもの | 古い版 | 今の拒否メッセージ | 直し方 |
 | --- | --- | --- | --- |
 | `CONSTANT` の項目を変える文。その項目への `CALL … RETURNING`、`FILE STATUS`、`CRT STATUS`、画面の `USING` と `TO`、`WORKING-STORAGE SECTION` か `FILE SECTION` の定数を書いた `PROCEDURE DIVISION USING` と `ENTRY … USING` も | 項目が変わった | `K cannot be given a value, as it is described with CONSTANT` | `CONSTANT` を取るか、[写しを変える](#変更される定数)。パラメータは `LINKAGE SECTION` に記述する |
-| 基本項目の `TYPEDEF` に `CONSTANT` がある項目、それを含む集団項目、またはその再定義の変更 | 項目が変わった | `U cannot be given a value, as its type T is described with CONSTANT` | 型から `CONSTANT` を取るか、集団項目のほかの項目を 1 つずつ変える |
+| 基本項目の `TYPEDEF` に `CONSTANT` がある項目、それを含む集団項目（定数と記憶域を共有する別の項目がない場合の `INITIALIZE` によるものを除く）、またはその再定義の変更 | 項目が変わった | `U cannot be given a value, as its type T is described with CONSTANT` | 型から `CONSTANT` を取るか、集団項目のほかの項目を 1 つずつ変える |
+| 基本型に `CONSTANT` がある項目と同じ記憶域を共有する別の項目がある集団項目の `INITIALIZE`（`V0 PIC X`、`V1 REDEFINES V0 USAGE T`、`V2 PIC X` など） | 別の項目を通じて定数のバイトが変わった | `V0 cannot be given a value, as V1, which shares its storage and whose type T is described with CONSTANT, would change` | 型から `CONSTANT` を取るか、`V1` の周りの項目（`V2`）を 1 つずつ初期化する |
 | `SET ADDRESS OF L TO ADDRESS OF K` で、`K` に `CONSTANT` がある | `L` が定数の記憶域を持った | `the address of K cannot be given to L, as K is described with CONSTANT` | `K` を別の項目に転記し、そのアドレスを取る |
-| レベル 01 以外、ほかの節、`VALUE` なし、または `COMP-1`、`COMP-2`、`PIC 1`、ポインタ、`REDEFINES`、`EXTERNAL-FORM`、指標名、`THREAD-LOCAL`、表の中の表と一緒の `CONSTANT` | この語がない項目と同じ | `K cannot have CONSTANT, as it has no VALUE`、またはほかの理由 | メッセージのとおり。多くは `CONSTANT` を取るか `VALUE` を書く |
+| レベル 01 以外で名前がある場合（レベル 21 以降の `05 CONSTANT` は名前がなく定数ではない。後述）、ほかの節、`VALUE` なし、または `COMP-1`、`COMP-2`、`PIC 1`、ポインタ、`REDEFINES`、`EXTERNAL-FORM`、指標名、`THREAD-LOCAL`、表の中の表と一緒の `CONSTANT` | この語がない項目と同じ | `K cannot have CONSTANT, as it has no VALUE`、またはほかの理由 | メッセージのとおり。多くは `CONSTANT` を取るか `VALUE` を書く |
 | `CONSTANT` の項目の `REDEFINES` | 定数の上に置かれた | `B cannot redefine K, which is described with CONSTANT` | 2 つの句の一方を取る。語 `CONSTANT` を取るか、`REDEFINES` を取って定数をもう一方の項目に転記する |
 | `REDEFINES` とその対象の間に別の項目がある | 対象の上に置かれた | `C cannot redefine A, as B, which is between the two, has storage of its own` | [対象のすぐ後ろに置く](#別の項目の後ろにある-redefines) |
 | `REDEFINES` の項目、またはその中の項目の `VALUE`。条件名（レベル 88）の `VALUE` は除く | 再定義される項目の初期値を上書きした。`LINKAGE SECTION` では、その項目の `INITIALIZE … TO VALUE` だけがそれを使った | `C cannot have VALUE, as B, which it is in, redefines A` | [メッセージのとおり](#再定義の中の-value)。`MOVE` を使うか、同じバイトの項目に `VALUE` を書く |
@@ -27,18 +28,39 @@ Micro Focus のプログラムが `CONSTANT`、`REDEFINES`、`VALUE`、`EXTERNAL
 | `78 L VALUE LENGTH OF G` で、集団項目 `G` の後ろにまだ項目がない | 集団項目全体の長さ。定数より後ろの項目も含む | `L has LENGTH OF G, a group which is not complete there` | [レベル 78 を次の項目の後ろに置く](#集団項目の長さ) |
 | 後で記述する項目の `LENGTH OF`、`SIZE OF`、`START OF` | その項目の値 | `L has LENGTH OF G, which is described only after it` | レベル 78 をその項目の後ろに置く |
 | 記述より前でのレベル 78 の使用。`VALUE`、条件名、ファイル記述、`SELECT`、画面、別のレベル 78 で | その値 | `K is used before it has been described` | 記述項を前に置くか、値を書く。ファイル記述なら、`FILE SECTION` の前の `WORKING-STORAGE SECTION` に置ける。`ENVIRONMENT DIVISION` には値しか書けない |
+| `ACCEPT A FROM B` で、B に `CONSTANT` があるもの | 書かれるので B が拒否された | 指摘なし：B は読まれるだけ | — |
+| `ENTER "f" OF B USING A` で、B に `CONSTANT` があるもの | B が拒否された | 指摘なし：B はファイルのニーモニック名で、使わない | — |
+| `JSON PARSE D INTO G SUPPRESS X OF G` で、X の型に `CONSTANT` があるもの | X と G が拒否された | 指摘なし：X は割り当ての対象外で、G の書き込みは X を数えない | — |
+| スレッドの `START ... ON EXCEPTION N` または `INVOKE ... ON EXCEPTION N` で、N に `CONSTANT` があり、`RETURNING` か `GIVING`（`INVOKE`）、または `RETURNING`、`IDENTIFIED`、`STATUS`（`START`）の後にあるもの | 書かれるので N が拒否された | 指摘なし：N は開いている（`any`） | — |
 
-型に `CONSTANT` がある項目について、次のものは以前と同じく動きます。
+基本型に `CONSTANT` がある項目について、次のものは動きます（集団型の `CONSTANT` は下の表の `UDT075` を参照）：
 
 - そのような項目をレコードに持つファイルの `READ` と、そのファイルの別のレコードへの `MOVE`。このとき項目は変わりえます
-- 定数に何も書かない集団項目の `INITIALIZE`。定数が `FILLER` であるか、`REPLACING` の後の字類と違うとき、または `ALL TO VALUE` で `VALUE` が集団項目だけにあるとき（HRLHLHPDF90B）
-- 集団項目の一部、`MOVE … TO V(1:3)` と、ポインタを通した変更。項目は変わります
+- 集団項目の `INITIALIZE`。どの句を付けても、定数は値を保ち、ほかの項目が初期化されます。`MOVE` の受け取り側になれない項目は除かれるからです（HRLHLHPDF90B）。集団項目の別の項目が定数と記憶域を共有するときだけ拒否し、メッセージは上の表のとおりです。集団型の `CONSTANT` は `UDT075` で拒否します
+- 集団項目の一部、`MOVE … TO V(1:3)` と、ポインタを通した変更。項目は変わります。
+- レベル 21 以降の `05 CONSTANT PIC X VALUE "Q"` は名前のない項目で、`CONSTANT` の規則はレベル番号の後ろの語を名前として扱うため、`CONSTANT` の規則は適用されず、`INITIALIZE G WITH FILLER` は FILLER として初期化します
 
-## Cobaltite がまだ実行しない書き方
+## CONSTANT という名前の項目
 
-型に `CONSTANT` がある項目を含む集団項目の `INITIALIZE` は正しい文です。定数は値を保ち、ほかの項目が初期化されます（HRLHLHPDF90B）。古い版は定数を変えていました。Cobaltite はまだこれを実行せず、`not yet: INITIALIZE of V, in which V1 would have to keep its value` でプログラムを拒否します。
+**Micro Focus のレベル 21 以降、`01 CONSTANT` は名前のない項目です**。`CONSTANT` は予約語なので（Visual COBOL 10.0 から 12.0 の表、fac1742952204520）、この語は句になります。その項目を名前で使う文は拒否します。
 
-- 集団項目のほかの項目を名前で初期化します：`INITIALIZE V2`。
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. STATES.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 CONSTANT PIC X(4) VALUE "OPEN".
+       PROCEDURE DIVISION.
+           DISPLAY CONSTANT
+           STOP RUN.
+```
+
+`CONSTANT is not defined: the word is reserved from level 21 on (fac1742952204520), so 01 CONSTANT is an item without a name: give the item another name, or write $SET REMOVE"CONSTANT" before the program`
+
+- 項目に別の名前を付けます。
+- または、プログラムの前に `$SET REMOVE"CONSTANT"` を書きます。この語はまた名前になります。
+- レベル 21 より下、たとえば `--dialect MF:VC-2.3` では、プログラムはそのまま動きます。
+- `--dialect MF` と古い版の `--rules`（`syntax = "MF:VC-2.3"` の規則ファイル）では、ソースの方言は最新レベルの Micro Focus のままです。この語は予約語で、このメッセージが出ます。古い版の語を使うには `--dialect MF:VC-2.3` と書きます。プログラムはそのまま動きます。
 
 ## どのマニュアルでも決まらない書き方
 

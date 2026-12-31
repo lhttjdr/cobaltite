@@ -40,17 +40,20 @@ vendor = "MF"
 # Guide of Object COBOL 4.1, and the User Guide of HP MPE/iX 5.0), with 2 digits in the exponent only (1.3
 # of the Programmer's Guide of Server Express 2.0), and the result of an operation in
 # floating point is always rounded (lrpdf6 of Net Express 4.0), but no page tells how they take part
-# in arithmetic of 40 digits, nor the precision of exponents which are not integers or of SQRT
-# (HRLHLHPDF71D): such programs are refused. Computing with COMP-1 and COMP-2 is the point UAR001 of
+# in arithmetic of 40 digits, nor the precision of exponents which are not integers: such programs
+# are refused. Computing with COMP-1 and COMP-2 is the point UAR001 of
 # unspecified/arithmetic.toml, but for a COMPUTE of one alone and for receivers which are stored alike in any case, and its
 # `unguaranteed` takes the register of 40 digits
 # (docs/evidence/micro-focus.md#mf-floating-items). Only for OSVS and VSC2 is it told that an expression
 # with a floating-point operand is then evaluated in floating point (10.3.4 of lrpdf6 of Server
 # Express 4.0 SP2); with NOFP-ROUNDING, the default, a fixed-point target of a calculation in
 # floating point is truncated without ROUNDED (cyadir of Server Express 4.0 SP2), and a function
-# with a COMP-2 argument returns COMP-2, others PIC SV9(39)ES9(4) (lrclan, HRLHLHCLANU038). SQRT
-# and EXP give "an approximation" (lrpdf7), and an exponent outside the rules gives the size
-# error condition, which are not told (lrpdf6, 10.5.2).
+# with a COMP-2 argument returns COMP-2, others PIC SV9(39)ES9(4) (lrclan, HRLHLHCLANU038,
+# pzm1742953020927). The precision of numeric functions is settled by that representation: the ten
+# approximations (SQRT, EXP and the others, "an approximation", lrpdf7) are the point UAR012 of
+# unspecified/arithmetic.toml with 39 digits; the six trigonometric functions give COMP-2, which is
+# not implemented yet and refused at every level. An exponent outside the rules gives the size
+# error condition, which is not told (lrpdf6, 10.5.2).
 arithmetic = "40-digits"
 # The program goes on, with a result which cannot be foretold: the directive CHECKDIV"ANSI"
 # (HRCDRHCDIR1U, and cyadir of Server Express 4.0 SP2). Error 048 is only for CHECKDIV"OSVS",
@@ -104,6 +107,10 @@ size-error-bytes = "undefined"
 # The page is "ON SIZE ERROR Phrase Not Specified": with NOT ON SIZE ERROR alone the same, and a size error
 # skips that phrase (yaGIFm~isanvDJYFRzN45g).
 not-on-size-error-alone = "no-phrase"
+# Several literals in one operand are added together (the general rule; used only by GnuCOBOL).
+literals-of-add = "together"
+# A level 66 with THRU, or of a group, is "a group item" (HRLHLHPDF40L): MOVE takes its bytes.
+renames-moves = "group"
 # (HRLHLHSEGM01U006)
 independent-segments = "initial"
 # Intermediate code ends with run-time error 163 by default: the F run-time switch, on by default,
@@ -131,11 +138,13 @@ floating-point = "binary"
 moved-floats = "nearest"
 # (HRLHLHPDF40F)
 whole-groups = "if-changed"
-# NOCASE, the default for Windows. For UNIX it is CASE from 2.2 Update 2 on (HRCDRHCDIR1R), which is not done yet; the same page of 2.1
-# to 2.2 Update 1 has CASE and names no platform. Object COBOL 4.1 and Server Express up to 5.1 have NOCASE on UNIX too (cyadir;
-# docs/evidence/micro-focus.md#mf-case-default). Assumed is so the platform: `Rules::assumed` leaves the rule out where the page
-# has NOCASE, and the run names it only for a program with CALL, CANCEL or the like. The names of contained programs are "handled in a case-insensitive manner" with
-# CASE too (HRLHLHPDFX02 of Enterprise Developer 2.1).
+# NOCASE on Windows and up to level 15 (cyadir of Object COBOL 4.1 and Server Express; rhcdir1r of REUZE Developer 6.0d; levels 13
+# and 15: no page of CASE, release notes searched). On UNIX from level 16 on and with MF alone it is CASE (HRCDRHCDIR1R), which
+# Settings::new sets as the default before all directives; `cobaltite rules` keeps showing this file value
+# (docs/evidence/micro-focus.md#mf-case-default). For 2.1 to 2.2 Update 1 the page has CASE and names no platform. Assumed is so
+# the platform: `Rules::assumed` leaves the rule out where the page has NOCASE, and the run names it only for a program with CALL,
+# CANCEL or the like. The names of contained programs are "handled in a case-insensitive manner" with CASE too (HRLHLHPDFX02 of
+# Enterprise Developer 2.1).
 program-names = "any-case"
 # (HRLHLHPDF90C)
 inspect = "by-position"
@@ -510,6 +519,8 @@ initialize-depending = "all"
 "run.size-error-binary" = "manual"
 "run.size-error-bytes" = "manual"
 "run.not-on-size-error-alone" = "manual"
+"run.literals-of-add" = "manual"
+"run.renames-moves" = "manual"
 "run.independent-segments" = "manual"
 "run.invalid-zoned" = "manual"
 "run.zoned-moves" = "manual"

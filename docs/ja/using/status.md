@@ -1,6 +1,6 @@
 # 実行の状態が拒否されるとき（Micro Focus）
 
-`STOP RUN` または `GOBACK` の `GIVING` か `RETURNING` の後の項目を Cobaltite が拒否するとき、何を直し、何を設定するか。
+`STOP RUN` または `GOBACK` の `GIVING` か `RETURNING` の後の項目を Cobaltite が拒否するとき、何を直し、何を設定するか。また、[Micro Focus の実行時エラーは 255 で終わり](#a-run-time-error-ends-with-255)、3 ではなくなりました。
 
 関連：[GIVING の後に書けるもの、その根拠](../dialects/compatibility/execution.md) · [マニュアルが定めていない動作](../unspecified-behaviour.md) · [文書の目次](../README.md#文書の目次)
 
@@ -74,7 +74,7 @@ not supported: RC after GIVING as the status of the run, as it is not COMP-5 (UC
 | Visual COBOL 3.0 以降 | `RETURN-CODE` の大きさ。指令 `RTNCODE-SIZE` が決め、2、4（`NOP64` での既定）、8 バイト。IBM の方言は 2 を、`P64` は 8 を設定する |
 | 3.0 より前、Server Express、Net Express | `RTNCODE-SIZE` に関係なく 4 バイト。アドレスが 8 バイトのとき（`P64`）は 8 バイトでもよい |
 
-**64 ビットの UNIX では Micro Focus の既定は `P64` なので、そこでの大きさは 8 バイトです**（[証拠](../../evidence/micro-focus.md#mf-p64-default)）。このようなプログラムでは、[規則ファイル](copybooks.md#プラットフォームを設定する)に `platform = "unix"` を書きます（[何が変わるか](directives.md#ポインターと-return-code-の大きさ)）。
+**64 ビットの UNIX では Micro Focus の既定は `P64` なので、そこでの大きさは 8 バイトです**（[証拠](../../evidence/micro-focus.md#mf-p64-default)）。このようなプログラムでは、[規則ファイル](copybooks.md#プラットフォームを設定する)に `platform = "unix"` を書きます（[何が変わるか](directives.md#ポインターと-return-code-の大きさ)）。同じプラットフォームでは、レベル 16 以降と `MF` だけのときにプログラム名の既定が `CASE` になります（[プログラム名](program-names.md#the-default-on-unix)）。
 
 ```cobol
       $SET RTNCODE-SIZE"2"
@@ -171,7 +171,6 @@ MFUT_CODE: failed
 
 プログラムの前に `$SET DEFAULTBYTE"0"` を書くと以前の値になります。そのプログラムの `VALUE` のないほかのデータにも効きます。`CHARSET"EBCDIC"` のように `DEFAULTBYTE"0"` を設定する方言や指令では変わりません。
 
-<a id="the-exit-status-on-windows"></a>
 ## より短い EXTERNAL レコードを再定義するレコード
 
 **Micro Focus では、長いほうのレコードも `EXTERNAL` レコードの領域になり、そのレコードを持つすべてのプログラムに同じ長さの再定義が必要です**（HRLHLHPDF409）。ほかの方言では許されません：X3.23-1985（VI-38）、Enterprise COBOL 6.4（Language Reference の p. 226）、GnuCOBOL（cobc 3.2 で実測）。次の例では、`01 E PIC X(3) EXTERNAL` を 7 バイトのレコード `G` が再定義します。
@@ -182,6 +181,36 @@ MFUT_CODE: failed
 | `MF`、呼び出されるプログラム `S` に `G` がない | `CALL` を実行した | 実行が `CALL` で終わる：`the EXTERNAL record E has 3 bytes in S, but 7 bytes in the program before` | `S` に同じ `G` を書くか、どのプログラムでも `E` を `G` と同じ長さにする |
 | ほかのすべての方言 | `MF` と同じ | 実行前に拒否：`G has 7 bytes, and cannot have more than the EXTERNAL record E, which it redefines and which has 3` | どのプログラムでも `E` を `G` と同じ長さにする |
 
+<a id="a-run-time-error-ends-with-255"></a>
+## Micro Focus の実行時エラーは 255 で終わる
+
+**実行時エラーで終わる Micro Focus のプログラムの終了コードは 255、Windows では 32 で、Micro Focus と同じです（Server Express 2.0 の emrunt 4.2.6）。** Windows の数は Server Express のものです。その後のマニュアルには数がなく、Cobaltite は同じ数を使います。`cobaltite run`、コンパイルしたプログラム、Java のどれも同じです。影響を受けるのは、このようなプログラムの後で 3 を調べるスクリプトです。プログラムをコンパイルし直し、翻訳し直してください。以前に作ったものは 3 のままです。
+
+| 実行の終わり方 | 以前 | 現在 |
+| --- | --- | --- |
+| 実行時エラー：エラー 163、プログラムがない、渡されていないパラメータ、戻る前にもう一度呼び出されたプログラム、ゼロ除算（`CHECKDIV"OSVS"` など）、項目の範囲外の添え字や部分参照、`FILE STATUS` のないファイルのエラー、終わりのない `PERFORM` や呼び出し、書けない出力（Java ではまだで、何も伝えずに失われる）、読めない入力 | 3 | 255。Windows か、規則に `platform = "windows"` があるときは 32 |
+| 実行を終わらせるほかのすべて：`not supported`、`not yet:`、内容が分からないもの、`NOBOUND` のときの添え字（`CALL` か `SET ADDRESS` が与えた記憶域の外に出るときだけ 255）、入力の記述に足りないもの。まだ対応していないものとして、NULL のポインターの `CALL`、関数の誤った引数、クラスライブラリーと `INVOKE` のエラー | 3 | 3 |
+| 何も実行していない：入力の記述、メッセージ制御システム、設定がないか誤っている | 3 | 3 |
+| ほかの方言のプログラムを起動した | 3 | 3 |
+
+両方を区別するスクリプト：
+
+```sh
+cobaltite run --dialect mf pay.cbl
+case $? in
+  0) echo "done" ;;
+  255) echo "run-time error" ;;
+  3) echo "stopped by Cobaltite, or before the run" ;;
+  *) echo "the program gave a return code" ;;
+esac
+```
+
+- 「0 でない」ことだけを調べるスクリプトは変更しなくてかまいません。
+- **255 はほかの意味のこともあります。** `MOVE -1 TO RETURN-CODE` も 255 になり、`STOP RUN GIVING 3` は 3 になります。どちらかは [`run --json`](json.md) の `end` が `returned` か `error` で示します。
+- **`ssh` は接続に失敗すると 255 で終わり**、そうでなければプログラムの終了コードを返します。区別が必要なら、相手のマシンで終了コードをファイルか出力に書いてください。
+- **`xargs` は 255 で止まり**、残りのプログラムを起動しません。3 の後は続けます。続けるには、プログラムを `sh -c '… || exit 1'` で囲んでください。
+
+<a id="the-exit-status-on-windows"></a>
 ## Windows での終了コード
 
 **Windows は戻りコードの全体を受け取り、Linux と macOS は下位 8 ビットだけを残します。** `cobaltite run`、コンパイルしたプログラム、Java のどれも同じです。影響を受けるのは、Windows で `cobaltite run` かコンパイルしたプログラム（`cobaltite compile`）を起動するか、`run --json` の `exit` を読むスクリプトのうち、プログラムの戻りコードが負か 255 より大きいものです。

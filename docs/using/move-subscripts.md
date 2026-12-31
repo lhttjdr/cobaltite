@@ -1,6 +1,6 @@
-# When a `MOVE` or `INITIALIZE` changes its own subscripts
+# When a `MOVE`, `INITIALIZE` or `SET` changes its own subscripts
 
-What to know when a program gives another result after `MOVE` to several items, or after `MOVE`, `ADD` or `SUBTRACT` with `CORRESPONDING`, or after `INITIALIZE`, than with an older version of Cobaltite, or stops there.
+What to know when a program gives another result after `MOVE` to several items, or after `MOVE`, `ADD` or `SUBTRACT` with `CORRESPONDING`, or after `INITIALIZE` or `SET`, than with an older version of Cobaltite, or stops there.
 
 Related: [`STRING`, `UNSTRING` and `INSPECT`](string-subscripts.md) · [operands which share storage](overlapping-operands.md) · [other results which differ](other-results.md) · [all docs](../README.md)
 
@@ -14,6 +14,7 @@ A `MOVE` which changes, by itself, what tells where its sender is, or the sender
 - With `TRUNC"ACU"` of Micro Focus also `MOVE A TO B N(B)`, where `B` is `COMP-5`: `N(B)` is found with the new `B`.
 - `MOVE`, `ADD` or `SUBTRACT` with `CORRESPONDING` whose first pair changes the subscript of a group: [below](#corresponding).
 - `INITIALIZE` which changes the subscript of one of its own operands: [below](#initialize).
+- `SET` of several items, one of which changes what is sent, or a subscript of a later one: [below](#set).
 
 | Dialect | What is sent | Source |
 | --- | --- | --- |
@@ -136,6 +137,48 @@ For the result of before, write one `INITIALIZE` for each item. In place of the 
 - `MF` and `ISO:1985` with `--debugging`: the section of `USE FOR DEBUGGING` for such an item, also in `INITIALIZE N(K) K` and for `G(I)` with `I` in it, got `DEBUG-SUB-1` and `DEBUG-CONTENTS` of the new subscript. It now gets those of the occurrence which was set.
 - With `FASTINIT` of Micro Focus only the occurrence of before the statement is changed now. There is no other way to write the old result, which changed parts of two.
 - A statement with two faults can name the other one now: a subscript without a valid number is told before a number of occurrences which is out of range.
+
+<a id="set"></a>
+## `SET`
+
+**`SET` takes what it sends once, before the first receiver is changed (`MF`, `IBM`, `ISO:1985`, `RM`, `HITACHI`).** Older versions of Cobaltite found it again for each index-name and index data item. `GC` is unchanged: GnuCOBOL 3.2 finds it again for each, measured.
+
+| Receivers | What is sent | A subscript of a later receiver | Source |
+| --- | --- | --- | --- |
+| Index-names and index data items, `TO`, `UP BY` and `DOWN BY` | once, before the first one | with what the earlier receivers have changed | HRLHLHPDFC03; Enterprise COBOL 6.4 Language Reference, PDF p. 470; ANSI X3.23-1985, VI-128; RM/COBOL 12 Language Reference, PDF pp. 195 and 423; for `HITACHI` and `HITACHI64` ISO/IEC FCD 1989:2001, PDF p. 549, as its own books refer to the standard |
+| Pointers | once | `MF`: with what they have changed. `IBM`: that of before the statement | ISO/IEC FCD 1989:2001, PDF p. 550, as HRLHLHPDFC03 is silent; Enterprise COBOL 6.4, PDF p. 95 |
+| Object references | once | that of before the statement | Enterprise COBOL 6.4, PDF p. 95; for `MF` ANSI X3.23-1985, IV-18, as its page is silent |
+
+Affected is a `SET` with several receivers, of which an earlier one changes the item which is sent or its subscript; with `IBM` also a pointer, and with `IBM` and `MF` an object reference, which is in the storage of a subscript of a later one.
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. STT.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 T. 05 E PIC X OCCURS 9 INDEXED BY IX.
+       01 TT. 05 TI USAGE INDEX OCCURS 3 INDEXED BY JX.
+       01 N PIC 9.
+       PROCEDURE DIVISION.
+           SET JX TO 3
+           SET TI(1) TO JX
+           SET JX TO 2
+           SET TI(3) TO JX
+           SET JX TO 1
+           SET JX IX TO TI(JX)
+           SET N TO IX
+           DISPLAY N
+           GOBACK.
+```
+
+With `MF`, `IBM`, `ISO:1985`, `RM` and `HITACHI` it shows `3`: both get `TI(1)`. An older version showed `2`, as `GC` does. `HITACHI` needs `--unspecified URR070=unguaranteed` here, for the `DISPLAY` of a number.
+
+For the result of before, write a `SET` for each receiver. In place of the `SET` with two receivers, this shows `2` with every dialect:
+
+```cobol
+           SET JX TO TI(JX)
+           SET IX TO TI(JX)
+```
 
 <a id="what-stops-now"></a>
 ## What stops now

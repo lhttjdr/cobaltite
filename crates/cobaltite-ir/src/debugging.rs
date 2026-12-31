@@ -1,5 +1,6 @@
-//! WITH DEBUGGING MODE: debugging lines, the sections of USE FOR DEBUGGING, and
-//! DEBUG-ITEM, which tells these what they are performed for.
+//! WITH DEBUGGING MODE: the sections of USE FOR DEBUGGING, and DEBUG-ITEM, which
+//! tells these what they are performed for. Debugging lines are text or not before
+//! this (design/debugging-lines.md).
 //!
 //! Such a section is performed before a procedure, and after ALTER. Except with IBM
 //! also after statements with an item or a file. What it is told about a procedure is
@@ -9,8 +10,8 @@
 use std::collections::HashMap;
 use std::rc::Rc;
 
-use cobaltite_core::trees::Tree;
 use cobaltite_core::Tag;
+use cobaltite_core::trees::Tree;
 use cobaltite_runtime::{Figurative, Kind, Number, Signs, Repr, SignPlace};
 use cobaltite_semantics::{Definition, ItemId};
 
@@ -69,22 +70,6 @@ impl Mention {
     }
 }
 
-/// Where items are looked for.
-#[derive(Clone, Copy, PartialEq)]
-enum Within {
-    Statement,
-    Search,
-    /// Also for items whose condition names are there, as cobc does only here.
-    Until,
-}
-
-/// The items which a statement names, and where what it does starts.
-pub(crate) struct Mentions {
-    all: Vec<Mention>,
-    blocks: usize,
-    start: (BlockId, usize),
-}
-
 /// What has been found on debugging lines.
 #[derive(Default)]
 struct Lines {
@@ -113,23 +98,34 @@ fn debugging_lines(unit: &Rc<Tree>) -> Lines {
     found
 }
 
+/// Where items are looked for.
+#[derive(Clone, Copy, PartialEq)]
+enum Within {
+    Statement,
+    Search,
+    /// Also for items whose condition names are there, as cobc does only here.
+    Until,
+}
+
+/// The items which a statement names, and where what it does starts.
+pub(crate) struct Mentions {
+    all: Vec<Mention>,
+    blocks: usize,
+    start: (BlockId, usize),
+}
+
 impl Lowerer<'_> {
     /// The clause of this program, or of one around it.
     fn debugging_mode(&self) -> Option<Rc<Tree>> {
         self.outwards().find_map(|l| below(&l.program.node, "withDebuggingMode"))
     }
 
-    /// Debugging lines are text if they are to be executed. This is up to who parses
-    /// the program, so it is only looked at here.
+    /// For RM/COBOL, whose rule is not done yet (design/debugging-lines.md): refused where the clause is and a line before it was read
+    /// as a comment. The other dialects refuse by [`crate::syntax::misread_line`].
     pub fn check_debugging_lines(&self) -> Result<()> {
-        let lines = debugging_lines(&self.program.node);
         match self.debugging_mode() {
-            Some(clause) if lines.are_comments => {
+            Some(clause) if self.program.debugging_as_run && debugging_lines(&self.program.node).are_comments => {
                 error(&clause, "not supported: debugging lines in a program WITH DEBUGGING MODE")
-            }
-            // With cobc the clause is for all programs which follow in the file.
-            None if lines.are_text && self.rules.debugs_by_cause => {
-                error(&self.program.node, "not supported: debugging lines in a program which follows one WITH DEBUGGING MODE")
             }
             _ => Ok(()),
         }
@@ -545,7 +541,7 @@ impl Lowerer<'_> {
                 out.extend(changed_by(o).into_iter().filter(is_it).cloned());
             }
             match &b.end {
-                End::Call { arguments, .. } | End::Activate { arguments, .. } if b.end_position == at => out.extend(arguments.iter().map(|a| &a.place).filter(is_it).cloned()),
+                End::Call { arguments, .. } | End::Activate { arguments, .. } | End::Chain { arguments, .. } if b.end_position == at => out.extend(arguments.iter().map(|a| &a.place).filter(is_it).cloned()),
                 _ => {}
             }
         }

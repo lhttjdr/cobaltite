@@ -16,15 +16,15 @@
 //! runtime, and what it stores is known then.
 
 use cobaltite_ir::arithmetic::{self, Evaluated, Numbers, Ordered};
-use cobaltite_ir::{End, Expression, Operator, Place, Program, Relation, Store, Unchecked};
+use cobaltite_ir::{Area, End, Expression, Operator, Place, Program, Relation, Store, Subscript, Unchecked};
 use cobaltite_runtime::{Kind, Number, Signs, Repr, SignPlace};
 
-use super::Gen;
+use super::{is_always_there, Gen};
 
 /// The functions which this uses.
 pub(super) const DECLARATIONS: &str = "\
 declare i64 @llvm.bswap.i64(i64)
-declare void @cbl_bad_occurrence(ptr, i64, i64, i64, i32) noreturn
+declare void @cbl_bad_occurrence(ptr, i64, i64, i64, i32, i1 zeroext) noreturn
 declare void @cbl_not_a_number(ptr, ptr, i64, i32) noreturn
 ";
 
@@ -250,8 +250,29 @@ fn evaluated_bounds(rules: &cobaltite_ir::Rules, e: &Expression) -> Option<Scale
 impl Gen<'_> {
     /// Whether this can be in the code here: not where the runtime computes and may have had a
     /// fault, after which it skips what follows, also subscripts.
-    fn may_inline(&self) -> bool {
+    pub(super) fn may_inline(&self) -> bool {
         self.inlines && !self.in_arithmetic
+    }
+
+    /// Whether the code can find this place so that each way on which it is not there is a branch of the code
+    /// ([`Gen::not_there`]), and nothing on the way can end the run or change what the statement does: its subscripts are literals
+    /// and binary items which are always there, and no number tells its length or its part.
+    pub(super) fn found_in_code(&self, p: &Place) -> bool {
+        let may_be_left = match p.area {
+            Area::Own | Area::Outer(_) | Area::External(_) | Area::Parameter(_) | Area::OuterParameter(..) => true,
+            Area::Based(n) => is_always_there(&self.programs[self.program].based[n].pointer),
+            Area::OuterBased(up, n) => is_always_there(&self.programs[self.outer(up)].based[n].pointer),
+            _ => false,
+        };
+        let is_plain = |s: &Subscript| {
+            let is_read = match &s.value {
+                Expression::Number(_) => true,
+                Expression::Item(i) => is_always_there(i) && integer(i).is_some_and(|n| is_binary(&n)),
+                _ => false,
+            };
+            is_read && s.within.is_none() && evaluated_bounds(self.rules(), &s.value).is_some_and(|b| b.scale == 0)
+        };
+        self.may_inline() && may_be_left && p.cut.is_none() && p.slides.is_none() && p.part.is_none() && self.held.is_none() && self.given_numbers != Some(p as *const Place) && p.subscripts.iter().all(is_plain)
     }
 
     /// The byte at `at` of the storage at `ptr`, as an `i8`.
@@ -721,12 +742,41 @@ impl Gen<'_> {
         }
     }
 
+    /// [GC] Whether an expression has an item of 4 bytes without a sign: an operand of the rules of one integer.
+    fn has_unsigned_4_byte(e: &Expression) -> bool {
+        match e {
+            Expression::Item(p) => {
+                matches!(&*p.kind, Kind::Number(n)
+                    if !n.signed && n.scale == 0 && p.size == 4
+                        && matches!(n.repr, Repr::Binary | Repr::WholeBinary | Repr::Native { .. } | Repr::Integer { .. } | Repr::Wrapped { .. }))
+            }
+            Expression::Negate(e) => Self::has_unsigned_4_byte(e),
+            Expression::Binary { left, right, .. } => Self::has_unsigned_4_byte(left) || Self::has_unsigned_4_byte(right),
+            _ => false,
+        }
+    }
+
     /// COMPUTE and the like, if it can be in the code: then it is, and this gives true.
     /// Not where a size error without ON SIZE ERROR can leave a target undefined (`unchecked`): the runtime ends the
     /// program then, as the interpreter does.
     pub(super) fn inline_compute(&mut self, value: &Expression, stores: &[Store], checked: bool, continues: bool, unchecked: Unchecked) -> bool {
         // Nor where the runtime asks for the sign of a zero ([`Store::asks_sign_of_zero`]).
         if !self.may_inline() || stores.iter().any(|s| s.asks_sign_of_zero) {
+            return false;
+        }
+        // [GC] One integer in the bits (design/move-arithmetic.md): an unsigned receiver, or an operand of 4 bytes without a
+        // sign, is left to the runtime, which knows the bits of the receiver and the signed 32-bit amount.
+        if unchecked.adds_small()
+            && (stores.iter().any(|s| matches!(&*s.to.kind, Kind::Number(n) if !n.signed))
+                || Self::has_unsigned_4_byte(value)
+                || stores.iter().filter_map(|s| s.with.as_ref()).any(Self::has_unsigned_4_byte))
+        {
+            return false;
+        }
+        // [GC] The step of PERFORM VARYING keeps the bits of a cut BINARY receiver (rule 1a).
+        if unchecked.steps()
+            && stores.iter().any(|s| matches!(&*s.to.kind, Kind::Number(n) if n.scale == 0 && n.repr == Repr::Binary))
+        {
             return false;
         }
         let numbers = arithmetic::computed_with(self.rules(), value, stores);
@@ -821,7 +871,8 @@ impl Gen<'_> {
     /// The occurrence which a subscript stands for, from 0, as an `i64`, if it can be in the
     /// code: as `cbl_occurrence` finds it, with its message if it is not within the table.
     /// With `outside`, a number which is not from 1 to `max` is noted there, see `Gen::stays_within`, and does not end the run.
-    pub(super) fn inline_occurrence(&mut self, e: &Expression, max: u64, name: u32, outside: Option<&str>) -> Option<String> {
+    pub(super) fn inline_occurrence(&mut self, s: &cobaltite_ir::Subscript, name: u32, outside: Option<&str>) -> Option<String> {
+        let (e, max) = (&s.value, s.max);
         if !self.may_inline() {
             return None;
         }
@@ -857,8 +908,14 @@ impl Gen<'_> {
             self.line(format!("{n} = load i64, ptr {slot}"));
             return Some(n);
         }
-        self.line(format!("call void @cbl_bad_occurrence(ptr %ctx, i64 {lo}, i64 {hi}, i64 {max}, i32 {name})"));
-        self.line("unreachable");
+        match self.absent.clone() {
+            // A look: the place is passed over, and the statement tells it.
+            Some(on) => self.line(format!("br label %{on}")),
+            None => {
+                self.line(format!("call void @cbl_bad_occurrence(ptr %ctx, i64 {lo}, i64 {hi}, i64 {max}, i32 {name}, i1 zeroext {})", s.is_asked));
+                self.line("unreachable");
+            }
+        }
         self.start(&good);
         let (narrow, n) = (self.value(), self.value());
         self.line(format!("{narrow} = trunc i128 {v} to i64"));

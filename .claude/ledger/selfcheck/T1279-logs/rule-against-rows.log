@@ -1,0 +1,104 @@
+EXS-001 right mf=1 entered=1 rules-windows=False host-windows=False -> 255 (made by: not_a_number) N does not have a valid number in it, but X"312032" (error 163, COBRT163: the characters o
+EXS-002 right mf=1 entered=1 rules-windows=True host-windows=False -> 32 (made by: not_a_number) N does not have a valid number in it, but X"312032" (error 163, COBRT163: the characters o
+EXS-003 right mf=1 entered=1 rules-windows=None host-windows=False -> 255 (made by: not_a_number) N does not have a valid number in it, but X"312032" (error 163, COBRT163: the characters o
+EXS-003 right mf=1 entered=1 rules-windows=None host-windows=True -> 32 (made by: not_a_number) N does not have a valid number in it, but X"312032" (error 163, COBRT163: the characters o
+EXS-002 right mf=1 entered=1 rules-windows=False host-windows=True -> 255 (made by: not_a_number) N does not have a valid number in it, but X"312032" (error 163, COBRT163: the characters o
+EXS-004 right mf=0 entered=1 rules-windows=None host-windows=False -> 3 (made by: not_a_number) N does not have a valid number in it, but X"312032" (error 163, COBRT163: the characters o
+EXS-004 right mf=0 entered=1 rules-windows=None host-windows=True -> 3 (made by: not_a_number) N does not have a valid number in it, but X"312032" (error 163, COBRT163: the characters o
+EXS-005 right mf=1 entered=1 rules-windows=False host-windows=False -> 255 (made by: no_program) there is no program "NOSUCH"
+EXS-007 right mf=1 entered=1 rules-windows=False host-windows=False -> 255 (made by: no_program) there is no program "not supported"
+EXS-008 right mf=1 entered=1 rules-windows=False host-windows=False -> 255 (made by: occurrence) a subscript of E is 5, and has to be from 1 to 3
+EXS-009 right mf=1 entered=1 rules-windows=False host-windows=False -> 255 (made by: file status) opening F (nofile.dat) failed with the status 35
+EXS-011 right mf=1 entered=1 rules-windows=False host-windows=False -> 255 (made by: missing_parameter) Q is used, but the program was called without it
+EXS-012 right mf=1 entered=1 rules-windows=False host-windows=False -> 255 (made by: too_deep) PERFORM nested too deeply: 10000000 of them have not come back; a GO TO out of the range o
+EXS-012 right mf=1 entered=1 rules-windows=False host-windows=False -> 255 (made by: too_deep) PERFORM or CALL nested too deeply: the stack of the Java machine is full; a GO TO out of t
+EXS-013 right mf=1 entered=1 rules-windows=False host-windows=False -> 255 (made by: no_room_for_call) RECU is called again before it came back, and there is no room for one more call: too many
+EXS-014 right mf=1 entered=1 rules-windows=False host-windows=False -> 255 (made by: not_a_number) N does not have a valid number in it, but X"312032" (error 163, COBRT163: the characters o
+EXS-018 right mf=1 entered=1 rules-windows=False host-windows=False -> 3 (made by: None) not supported: CALL "CBL_ERROR_PROC", a routine of the Micro Focus library (HRCLRHCALL1U, 
+EXS-019 right mf=1 entered=1 rules-windows=False host-windows=False -> 3 (made by: None) not supported: division by zero without ON SIZE ERROR, whose result is undefined with this
+EXS-020 right mf=1 entered=1 rules-windows=False host-windows=False -> 3 (made by: None) not yet: this MOVE to A, as moving alphanumeric data to an external floating-point item is
+EXS-021 right mf=1 entered=1 rules-windows=False host-windows=False -> 3 (made by: None) not supported: reading a COMP-3 item whose first half byte, which none of its digits uses,
+EXS-022 right mf=1 entered=1 rules-windows=False host-windows=False -> 3 (made by: None) V is used, but ACCEPT ... FROM ENVIRONMENT left it undefined, as the environment variable 
+EXS-023 right mf=1 entered=1 rules-windows=False host-windows=False -> 3 (made by: None) FIRST-FOUR is used, but what is in it is not known, as it comes from SQLERRD(5) (USQ118 un
+EXS-024 right mf=1 entered=1 rules-windows=False host-windows=False -> 3 (made by: None) P is called, but it has the address that SET ... TO ENTRY gave for "MQCONN", a routine of 
+EXS-025 right mf=1 entered=1 rules-windows=False host-windows=False -> 3 (made by: None) a subscript of E is 50, and has to be from 1 to 3: with NOBOUND it reaches what is in the 
+EXS-026 right mf=1 entered=1 rules-windows=False host-windows=False -> 3 (made by: None) the program needs its arguments, but there is no `arguments` in the description of the inp
+EXS-027 right mf=1 entered=1 rules-windows=False host-windows=False -> 3 (made by: None) there is no program "NOSUCH", and nothing about it in the description of the input
+EXS-028 right mf=1 entered=0 rules-windows=False host-windows=False -> 3 (made by: None) EXEC SQL is only executed with a description of the input, which has what it gives
+EXS-029 right mf=1 entered=0 rules-windows=False host-windows=False -> 3 (made by: None) EXEC CICS is only executed with a description of the input, which has what it gives
+EXS-030 right mf=1 entered=0 rules-windows=False host-windows=False -> 3 (made by: None) C1 needs a message control system: --mcs, or `communication` in the description of the inp
+EXS-031 right mf=1 entered=0 rules-windows=False host-windows=False -> 3 (made by: None) not supported: RC after GIVING as the status of the run (UCA041
+EXS-032 right mf=1 entered=0 rules-windows=False host-windows=False -> 3 (made by: None) RETU gives back R with RETURNING, so it has to be called by another program
+EXS-033 right mf=1 entered=0 rules-windows=False host-windows=False -> 3 (made by: None) not supported: the line "WRITETHRU=on" of the file handler configuration file extfh.cfg
+EXS-034 right mf=1 entered=1 rules-windows=False host-windows=False -> 255 (made by: not_a_number) N does not have a valid number in it, but X"312032" (error 163, COBRT163: the characters o
+EXS-035 right mf=0 entered=1 rules-windows=None host-windows=False -> 3 (made by: not_a_number) N does not have a valid number in it, but X"312032" (error 163, COBRT163: the characters o
+EXS-036 right mf=1 entered=1 rules-windows=False host-windows=False -> 255 (made by: no_program) there is no program "NOSUCH"
+EXS-037 right mf=1 entered=1 rules-windows=False host-windows=False -> 255 (made by: io::Error) No space left on device (os error 28)
+EXS-038 right mf=1 entered=1 rules-windows=False host-windows=False -> 255 (made by: io::Error) No space left on device (os error 28)
+EXS-039 right mf=1 entered=1 rules-windows=False host-windows=False -> 255 (made by: io::Error) what the program displays could not be written
+EXS-040 right mf=0 entered=1 rules-windows=None host-windows=False -> 3 (made by: io::Error) No space left on device (os error 28)
+EXS-041 right mf=1 entered=1 rules-windows=False host-windows=False -> 255 (made by: not_closed_text) F could not be written
+EXS-042 right mf=1 entered=1 rules-windows=False host-windows=False -> 3 (made by: None) not supported: closing the file F, whose command false, which has done its work and does i
+EXS-043 right mf=1 entered=1 rules-windows=False host-windows=False -> 255 (made by: no_program) there is no program "NOT-THERE"
+EXS-044 right mf=1 entered=1 rules-windows=True host-windows=False -> 32 (made by: not_a_number) N does not have a valid number in it, but X"312032" (error 163, COBRT163: the characters o
+EXS-044 right mf=1 entered=1 rules-windows=False host-windows=False -> 255 (made by: not_a_number) N does not have a valid number in it, but X"312032" (error 163, COBRT163: the characters o
+EXS-045 right mf=1 entered=0 rules-windows=False host-windows=False -> 3 (made by: None) EXEC SQL is only executed with a description of the input
+EXS-046 right mf=1 entered=1 rules-windows=False host-windows=False -> 255 (made by: not_closed_text) F could not be written
+EXS-048 right mf=1 entered=1 rules-windows=False host-windows=False -> 3 (made by: None) reading F: the command touch started; it has written nothing for 2 seconds, the longest ti
+EXS-050 right mf=1 entered=1 rules-windows=False host-windows=False -> 255 (made by: not_a_number) N does not have a valid number in it, but X"312032" (error 163, COBRT163: the characters o
+EXS-051 right mf=1 entered=1 rules-windows=False host-windows=False -> 3 (made by: None) not supported: MOVE with P and Q, which share storage
+EXS-051 right mf=1 entered=1 rules-windows=False host-windows=False -> 3 (made by: None) internal error: a sign to be made valid in the source of a MOVE whose place an earlier tar
+EXS-051 right mf=1 entered=1 rules-windows=False host-windows=False -> 3 (made by: None) a class condition for P, a group which has the length 0 (UDT060 unspecified.data.x, unknow
+EXS-051 right mf=1 entered=1 rules-windows=False host-windows=False -> 3 (made by: None) EIBTRMID uses EIBTRMID, so the description of the input needs cics.terminal
+EXS-051 right mf=1 entered=1 rules-windows=False host-windows=False -> 3 (made by: None) PAGING needs `cics.paging` in the description, with the codes of CSPG: SEND PAGE
+EXS-051 right mf=1 entered=1 rules-windows=False host-windows=False -> 3 (made by: None) ADDRESS OF PROGRAM sub, which finds the program sub only if its name is sub and not SUB, a
+EXS-051 right mf=1 entered=1 rules-windows=False host-windows=False -> 3 (made by: None) the description of the input has no answer for insert into x
+EXS-054 right mf=1 entered=1 rules-windows=False host-windows=False -> 255 (made by: file status) opening F (undefined.dat) failed with the status 35
+EXS-054 right mf=1 entered=1 rules-windows=False host-windows=False -> 255 (made by: file status) opening F (Cobaltite.dat) failed with the status 35
+EXS-054 right mf=1 entered=1 rules-windows=False host-windows=False -> 255 (made by: file status) opening F (not supported: x.dat) failed with the status 35
+EXS-055 right mf=1 entered=1 rules-windows=False host-windows=False -> 255 (made by: not_a_number) 'undefined' is not a number (error 163, COBRT163: the characters of a numeric item do not 
+EXS-055 right mf=1 entered=1 rules-windows=False host-windows=False -> 255 (made by: not_a_number) 'not known' is not a number (error 163
+EXS-055 right mf=1 entered=1 rules-windows=False host-windows=False -> 255 (made by: not_a_number) N does not have a valid number in it, but X"756E646566696E6564" (error 163
+EXS-056 right mf=1 entered=1 rules-windows=False host-windows=False -> 3 (made by: None) an intermediate result has too many digits
+EXS-056 right mf=1 entered=1 rules-windows=False host-windows=False -> 3 (made by: None) a number has more than 38 digits
+EXS-066 right mf=1 entered=1 rules-windows=False host-windows=False -> 3 (made by: None) there is no class "colrdlg" in this run: of the class library only Base are executed
+EXS-067 right mf=1 entered=1 rules-windows=False host-windows=False -> 255 (made by: reference_part) P(3:3) is not within its 3 characters
+EXS-067 right mf=1 entered=1 rules-windows=False host-windows=False -> 3 (made by: None) the program in P is called, but it is NULL
+EXS-067 right mf=1 entered=1 rules-windows=False host-windows=False -> 3 (made by: None) -5 is not a valid argument of the function
+EXS-067 right mf=1 entered=1 rules-windows=False host-windows=False -> 3 (made by: None) this power has no value
+EXS-067 right mf=1 entered=1 rules-windows=False host-windows=False -> 3 (made by: None) the number of occurrences in G is 9, and has to be from 0 to 3
+EXS-067 right mf=1 entered=1 rules-windows=False host-windows=False -> 3 (made by: None) CANB is cancelled before it came back
+EXS-067 right mf=1 entered=1 rules-windows=False host-windows=False -> 3 (made by: None) the EXTERNAL record E has 7 bytes in EXTB, but 3 bytes in the program before
+EXS-068 right mf=1 entered=1 rules-windows=False host-windows=False -> 255 (made by: DivisionByZero) division by zero
+EXS-069 right mf=1 entered=1 rules-windows=False host-windows=False -> 255 (made by: called_again) ACTB is called again before it came back, but it is not RECURSIVE
+EXS-070 right mf=1 entered=1 rules-windows=False host-windows=False -> 255 (made by: beyond_parameter) L goes up to byte 9, but the program was called with something of 3 bytes
+EXS-071 right mf=1 entered=1 rules-windows=False host-windows=False -> 255 (made by: file status) rewriting F (out.dat) failed with the status 43
+EXS-072 right mf=1 entered=1 rules-windows=False host-windows=False -> 255 (made by: io::Error) No space left on device (os error 28)
+EXS-059 right mf=1 entered=1 rules-windows=False host-windows=False -> 255 (made by: not_closed_text) F could not be written
+EXS-060 right mf=1 entered=1 rules-windows=False host-windows=False -> 3 (made by: None) not supported: closing the file F, whose command false, which has done its work and does i
+EXS-061 right mf=1 entered=1 rules-windows=False host-windows=False -> 255 (made by: not_a_number) N does not have a valid number in it, but X"312032" (error 163, COBRT163: the characters o
+EXS-061 right mf=0 entered=1 rules-windows=None host-windows=False -> 3 (made by: not_a_number) N does not have a valid number in it, but X"312032" (error 163, COBRT163: the characters o
+EXS-062 right mf=1 entered=1 rules-windows=False host-windows=False -> 255 (made by: missing_parameter) L is used, but the program was called without it
+EXS-064 right mf=1 entered=1 rules-windows=False host-windows=False -> 3 (made by: None) a class condition for P (UDT060 unspecified.data
+wrong: 0
+
+controls: one condition dropped, the rows which turn wrong
+  Micro Focus: ['EXS-004', 'EXS-035', 'EXS-040', 'EXS-061']
+  entered: []
+  platform of the rules: ['EXS-002', 'EXS-044']
+  platform of the host: ['EXS-003']
+  constructor not_a_number: ['EXS-001', 'EXS-002', 'EXS-003', 'EXS-014', 'EXS-034', 'EXS-044', 'EXS-050', 'EXS-055', 'EXS-061']
+  constructor occurrence: ['EXS-008']
+  constructor no_program: ['EXS-005', 'EXS-007', 'EXS-036', 'EXS-043']
+  constructor file status: ['EXS-009', 'EXS-054', 'EXS-071']
+  constructor missing_parameter: ['EXS-011', 'EXS-062']
+  constructor too_deep: ['EXS-012']
+  constructor no_room_for_call: ['EXS-013']
+  constructor DivisionByZero: ['EXS-068']
+  constructor called_again: ['EXS-069']
+  constructor beyond_parameter: ['EXS-070']
+  constructor reference_part: ['EXS-067']
+  constructor not_closed_text: ['EXS-041', 'EXS-046', 'EXS-059']
+  constructor io::Error: ['EXS-037', 'EXS-038', 'EXS-039', 'EXS-072']
+
+not run in the model: EXS-006, 010, 015, 016, 017 (no error; today.log), 047 (today-test.log: exit 1 and a document in the three ways), 049, 052, 053, 057, 058 (return1 in today-return.log: 255), 065 (about a command, a list and the guide)

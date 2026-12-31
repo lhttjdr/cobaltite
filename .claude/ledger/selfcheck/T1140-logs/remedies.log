@@ -1,0 +1,50 @@
+T1140: remedies of the refusals which stay, tried exactly as the message says
+(each remedy is tried with the model of design/calls.md (rule-against-rows.log), and where it runs today by the existing binary (today.log))
+
+refusal: not supported: A, as it does not have storage of its own, nor is it a parameter  (CALLS-1180, CALLS-1185, CALLS-1900)
+  remedy "use B" or "write A as an operand of SET ADDRESS OF":
+  - IBM/MF b_param (DISPLAY B only): today refused old "setting the address of B, as it has REDEFINES"; after the rule B 1234 (rule-against-rows.log CALLS-1145)
+  - IBM/MF neither_set_a (SET ADDRESS OF A, DISPLAY A B): runs today and after, A WXYZ B WXYZ (today.log design/neither_set_a.cbl ibm/mf/gc; model CALLS-1189)
+  - GC neither_use_a: after A WXYZ B WXYZ (model CALLS-1873); GC b_param_use_a keeps only the header refusal, as A is used and B in sets shares (model CALLS-1884)
+
+refusal: B after USING has REDEFINES, which a parameter cannot have (measured with cobc 3.2)  (CALLS-1879, 1880, 1881, 1882, 1883, 1884, 1877, 1892)
+  remedy "take B (or C) out of USING":
+  - GC a_param (USING A C, SET ADDRESS OF B): today refused old REDEFINES; after A 1234 B 1234 (model CALLS-1870); cobc 3.2 runs A 1234 B 1234 (cobc.log == a_param: A 1234 B 1234)
+  - GC one_param_redef (USING A): today refused old REDEFINES; after A WXYZ B WXYZ (model CALLS-1872); cobc 3.2 same (cobc.log == one_param_redef: A WXYZ B WXYZ / == design/one_before: 1 abcd abcd|2 WXYZ WXYZ|3 1234 1234)
+  - GC b_param_set_a (USING B C keeps B): today and after refused header TAKE only (model CALLS-1892; today.log b_param_set_a gc)
+
+refusal: B has to be BASED for ALLOCATE  (CALLS-1876, 1877, 1878)
+  remedy "write SET ADDRESS OF B instead of ALLOCATE B" (or ALLOCATE a BASED item without REDEFINES):
+  - cobc 3.2: BASED with REDEFINES refused "'b' BASED not allowed with REDEFINES" (cobc.log == gc/g_based_redef: 'b' BASED not allowed with REDEFINES); ALLOCATE B without BASED refused "target of ALLOCATE must have BASED clause" (cobc.log == alloc_a_param, == design/alloc_neither)
+  - GC a_param with SET ADDRESS OF B: after A 1234 B 1234 (model CALLS-1870); today refused old REDEFINES (today.log a_param gc)
+
+refusal: not supported yet: BY REFERENCE ADDRESS OF B, as ... are parameters with one storage  (CALLS-1193)
+  remedy "take one of them out of USING":
+  - IBM/MF byref_a_param (USING A C, one parameter A): after A WXYZ B WXYZ (model CALLS-1192); today refused old REDEFINES (today.log byref_a_param ibm/mf)
+  - GC byref_a_param: runs today A abcd B abcd (today.log byref_a_param gc); after unchanged (model CALLS-1885); cobc 3.2 A abcd B abcd (cobc.log == byref_a_param)
+
+refusal: the address of B1 cannot be set: it has to be a whole record, one of the LINKAGE SECTION  (CALLS-1196 subordinate)
+  remedy "SET ADDRESS OF the whole record B":
+  - after SET ADDRESS OF B, DISPLAY B1: B1 12 (model CALLS-1895); cobc 3.2 B1 12 (cobc.log == design/a_b1: B1 12)
+  - IBM/MF a_param whole record B: after A 1234 B 1234 (model CALLS-1181); today refused old REDEFINES (today.log a_group ibm/mf)
+
+refusal: the address of B cannot be set: it has to be a whole record, one of the LINKAGE SECTION (GC: ... a BASED one or ...)  (CALLS-1197, 1891, 1899)
+  remedy "describe B at level 01 of the LINKAGE SECTION, or write ADDRESS OF B as the sending operand":
+  - B at level 01 of LINKAGE with USING A C: after A 1234 B 1234 (model CALLS-1181); today refused old REDEFINES (today.log a_param ibm/mf)
+  - plain WS item without REDEFINES already has this message: today.log design/ws_plain.cbl ibm/mf/gc
+
+refusal (Java): not supported in Java: records of the LINKAGE SECTION which are not parameters and get an address ...  (CALLS-1184, 1898)
+  remedy: run or the compiled program (both run after the rule, B WXYZ / B new4; model CALLS-1184, CALLS-1898); Java refuses before the run as before
+
+refusal (Java): not supported in Java: ADDRESS OF B, and not supported in Java: EXEC CICS  (CALLS-1192, 1194, 1195)
+  remedy: run or compiled program (A WXYZ B WXYZ, E ne, B WXYZ twice; model CALLS-1192, 1194, 1195); Java refuses before translation as before
+
+GC BY REFERENCE with two parameters (CALLS-1900; header refusal and A or C without storage): unchanged refusal; take B and C out of USING so that only A is a parameter -> CALLS-1885 (GC byref_a_param) runs A abcd B abcd (today.log byref_a_param gc; model CALLS-1885)
+GC BY REFERENCE of D without REDEFINES (CALLS-1897): passes a copy, output A abcd D 1234; today.log design/byref_plain_d.cbl gc; cobc.log design/byref_plain_d A abcd D 1234
+$ cobaltite run --dialect ibm remedy.cbl (/home/demo/Workspaces/koopa-rs/target/debug/cobaltite)
+C WXYZ
+status 0
+$ cobaltite run --dialect mf remedy.cbl (/home/demo/Workspaces/koopa-rs/target/debug/cobaltite)
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+C WXYZ
+status 0

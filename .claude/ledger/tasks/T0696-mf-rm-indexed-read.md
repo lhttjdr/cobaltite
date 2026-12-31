@@ -1,7 +1,7 @@
 ---
 id: T0696
 title: Micro Focus - read real RM/COBOL indexed files (split e)
-state: planned
+state: todo
 priority: low
 owner: runtime-engineer
 size: L
@@ -9,6 +9,8 @@ estimate_h: 3.6
 actual_min: 0
 progress: 0
 depends: [T0695]
+kind: code
+phases: [study, design, code, unit]
 ---
 
 ## Brief

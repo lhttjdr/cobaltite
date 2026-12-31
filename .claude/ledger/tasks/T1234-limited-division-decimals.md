@@ -2,7 +2,7 @@
 id: T1234
 title: "IBM: decimals of the product in DIVIDE ... REMAINDER where d > dmax"
 short: "IBM：DIVIDE REMAINDER 小数超过 dmax 时与手册差最后几位"
-state: open
+state: todo
 priority: medium
 size: S
 estimate_h: 1.5
@@ -10,6 +10,8 @@ depends: [T1070]
 claims: []
 progress: 0
 updated: 2026-12-30 14:09
+kind: code
+phases: [study, design, code, unit]
 ---
 
 ## Brief

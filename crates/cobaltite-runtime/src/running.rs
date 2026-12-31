@@ -13,6 +13,7 @@ thread_local! {
     static POLICIES: std::cell::RefCell<Vec<Policy>> = const { std::cell::RefCell::new(Vec::new()) };
     static COMMAS: std::cell::RefCell<Vec<bool>> = const { std::cell::RefCell::new(Vec::new()) };
     static SIGNS_OF_ZERO: std::cell::RefCell<Vec<SignOfZero>> = const { std::cell::RefCell::new(Vec::new()) };
+    static FIRST_VALUE_UNTOLD: std::cell::RefCell<Vec<bool>> = const { std::cell::RefCell::new(Vec::new()) };
     static RUNNING: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
 }
 
@@ -40,6 +41,17 @@ pub fn set_signs_of_zero(signs: Vec<SignOfZero>) {
 /// That for the running program.
 pub(crate) fn sign_of_zero() -> SignOfZero {
     SIGNS_OF_ZERO.with(|s| s.borrow().get(RUNNING.with(|r| r.get())).copied().unwrap_or(SignOfZero::Dropped))
+}
+
+/// For each program of the run whether an item without a VALUE has its X'00' told when its bytes are read as a number,
+/// because `run.data-without-value` is only assumed, before the run starts.
+pub fn set_first_value_untold(flags: Vec<bool>) {
+    FIRST_VALUE_UNTOLD.with(|f| *f.borrow_mut() = flags);
+}
+
+/// That for the running program.
+pub(crate) fn first_value_untold() -> bool {
+    FIRST_VALUE_UNTOLD.with(|f| f.borrow().get(RUNNING.with(|r| r.get())).copied().unwrap_or(false))
 }
 
 /// The program, by its index in the run, whose statement is executed from now on.
@@ -111,6 +123,18 @@ mod tests {
         set_running(0);
         assert!(!comma_is_point());
         set_commas(Vec::new());
+    }
+
+    /// The note that X'00' is what an item without a VALUE has goes by the running program.
+    #[test]
+    fn the_running_program_has_the_first_value_untold() {
+        assert!(!first_value_untold());
+        set_first_value_untold(vec![false, true]);
+        assert!(!first_value_untold());
+        set_running(1);
+        assert!(first_value_untold());
+        set_running(0);
+        set_first_value_untold(Vec::new());
     }
 
     /// The sign of a zero goes by the program with the statement, and not by the first one of the run (HRLHLHDPF60RS005; 3021-3-602-50,

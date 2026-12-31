@@ -79,7 +79,7 @@ fn check_for(procedure: &str, executed: &[(usize, &str, &str)], expected: &str, 
          SELECT F ASSIGN TO 'IN.DAT'. SELECT G ASSIGN TO OUTDD. SELECT S ASSIGN TO SORTWK. SELECT H ASSIGN TO PRT.\n\
          DATA DIVISION.\nFILE SECTION.\nFD F.\n01 F-REC.\n  05 F-KEY PIC X.\nFD G.\n01 G-REC PIC X.\nFD H REPORT IS R1.\nSD S.\n01 S-REC PIC X.\n\
          WORKING-STORAGE SECTION.\n01 N PIC 9.\n01 PGM PIC X(8).\n01 X PIC X.\n01 Q PIC X(80).\n01 VT PIC X(20) VARYING.\n01 V.\n  49 V-LEN PIC S9(4) COMP.\n  49 V-TEXT PIC X(80).\n\
-         01 W.\n  05 FILLER PIC X(14) VALUE 'DELETE FROM S.'.\n  05 W-NAME PIC X(8).\n  05 FILLER PIC X(12) VALUE ' WHERE C = 1'.\n\
+         01 W.\n  05 FILLER PIC X(14) VALUE 'DELETE FROM S.'.\n  05 W-NAME PIC X(8).\n  05 FILLER PIC X(12) VALUE ' WHERE C = 1'.\n01 TB.\n  05 TE PIC X(8) OCCURS 3.\n\
          REPORT SECTION.\nRD R1.\n01 LINE-1 TYPE DETAIL LINE PLUS 1.\n  05 COLUMN 1 PIC X SOURCE X.\n\
          PROCEDURE DIVISION.\n{procedure}\n"
     );
@@ -273,6 +273,13 @@ fn sql_put_together() {
     check_sql("ACCEPT PGM. STRING 'DELETE FROM ' DELIMITED BY SIZE PGM DELIMITED BY SPACE ' WHERE C = 1' DELIMITED BY SIZE INTO Q.", "<terminal E>sql~");
     check_sql("MOVE 'T7' TO PGM. STRING 'DELETE FROM S.' DELIMITED BY SIZE PGM DELIMITED BY ' ' ' WHERE C = 1' DELIMITED BY SIZE INTO Q.", "E>S.T7");
     check_sql("MOVE 'T7' TO PGM. STRING 'DELETE FROM S.' FUNCTION TRIM(PGM) '_OLD' DELIMITED BY SIZE INTO Q.", "E>S.T7_OLD");
+    // OWP-054: the part is one of the argument. OWP-056: of the function itself, which is not worked out.
+    check_sql("MOVE 'T7X' TO PGM. STRING 'DELETE FROM S.' FUNCTION TRIM(PGM(1:2)) '_OLD' DELIMITED BY SIZE INTO Q.", "E>S.T7_OLD");
+    check_sql("MOVE 'T7X' TO PGM. STRING 'DELETE FROM S.' FUNCTION TRIM(PGM)(1:2) '_OLD' DELIMITED BY SIZE INTO Q.", "E>S.?_OLD~");
+    // OWP-055: an element has its 8 characters, though not known, whatever is in its subscript (HRLHLHCLANU045F005).
+    for subscript in ["2", "FUNCTION NUMVAL(X)", "FUNCTION NUMVAL(X(1:1))"] {
+        check_sql(&format!("STRING TE({subscript}) 'DELETE FROM T1' DELIMITED BY SIZE INTO V-TEXT. MOVE V-TEXT(9:14) TO Q."), "E>T1");
+    }
     // The name is one of two.
     check_sql(
         "IF N = 1 MOVE 'T1' TO PGM ELSE MOVE 'T2' TO PGM END-IF. STRING 'DELETE FROM ' PGM DELIMITED BY SIZE INTO Q.",

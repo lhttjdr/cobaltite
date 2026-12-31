@@ -15,13 +15,14 @@ pub use cobaltite_runtime::cics::CicsCommand;
 use cobaltite_runtime::cics::{Command, Parts};
 use cobaltite_rules::options::CicsUnsupported;
 use cobaltite_rules::unspecified::{registry, Decision};
+use cobaltite_semantics::pointer_coercion::{self, address_moves};
 use cobaltite_semantics::{Definition, ItemId, Outcome, Reference, Section, Target};
 
 use crate::length::Length;
 use crate::lower::Lowerer;
 use crate::operands::{binary, shape, Value};
 use crate::statements::Context;
-use crate::syntax::{below, error, nodes, only_of, position, text_of, unsupported, upper, Result};
+use crate::syntax::{below, error, position, text_of, unsupported, upper, Result};
 use crate::*;
 
 /// What a program has for CICS. Its EIB is the [`External`] `DFHEIBLK`.
@@ -977,7 +978,7 @@ impl Lowerer<'_> {
             if receives(form.command, option) {
                 self.unbounded_received(&place, &s)?;
             }
-            out.push((option, CicsValue::Area(Argument { end: self.end_of(&place), place, passing: Passing::Reference, is_copy: false, null: false, below_01: false })));
+            out.push((option, CicsValue::Area(Argument { length: ArgumentLength::OfPlace, end: self.end_of(&place), place, passing: Passing::Reference, is_copy: false, null: false, below_01: false  })));
         }
         let options = out.into_iter().map(|(name, value)| (name.to_string(), value)).collect();
         let command = Cics { text: text_of(&s), command: form.command, function: form.function, options, resp, resp2, handled };
@@ -1023,12 +1024,12 @@ impl Lowerer<'_> {
                 return error(node, format!("{} has more than {n} characters", text_of(node)));
             }
             (Named(n), Value::Operand(Operand::Text(t))) => CicsValue::Name(Operand::Text(t), n),
-            (Bytes | OptBytes, Value::Operand(Operand::Item(p))) => CicsValue::Area(Argument { end: self.end_of(&p), place: text(p), passing: Passing::Reference, is_copy: false, null: false, below_01: false }),
+            (Bytes | OptBytes, Value::Operand(Operand::Item(p))) => CicsValue::Area(Argument { length: ArgumentLength::OfPlace, end: self.end_of(&p), place: text(p), passing: Passing::Reference, is_copy: false, null: false, below_01: false  }),
             (Bytes | OptBytes, Value::Operand(Operand::Text(t))) => {
                 let place = self.temporary(&text_of(node), t.len());
                 self.add(Operation::Move { from: Operand::Text(t), to: vec![place.clone()] }, exec);
                 // It has storage of its own.
-                CicsValue::Area(Argument { end: Some(place.address + place.size), place, passing: Passing::Reference, is_copy: false, null: false, below_01: false })
+                CicsValue::Area(Argument { length: ArgumentLength::OfPlace, end: Some(place.address + place.size), place, passing: Passing::Reference, is_copy: false, null: false, below_01: false  })
             }
             (Count | OptCount, value) => CicsValue::Number(self.integer_of(value, node)?),
             _ => return unsupported(node),
@@ -1201,23 +1202,26 @@ impl Lowerer<'_> {
                 allowed.insert(node);
             }
         }
-        // SET ADDRESS OF record ... TO pointer
+        // SET ADDRESS OF record ... TO pointer, and [MF] MOVE pointer TO ADDRESS OF record ...
         let mut sets = Vec::new();
         all_named(division, "setStatement", &mut sets);
+        all_named(division, "moveStatement", &mut sets);
         for s in &sets {
-            let parts = nodes(s);
-            let [targets @ .., to] = parts.as_slice() else { continue };
-            if targets.is_empty() || !to.is_node_named("to") || !targets.iter().all(|t| t.is_node_named("addressOf")) {
+            // [MF] A coercion of a pointer tells only the type (orn0QZ4XgkL2ETAB_kfGIw of Visual COBOL 10.0).
+            let mut all = address_moves(s);
+            let Some(of) = all.pop().filter(|_| all.is_empty()) else { continue };
+            let pointer_coercion::From::Value(pointer_coercion::End { node: value, .. }) = of.from else { continue };
+            let targets: Vec<_> = of.receivers.into_iter().map(|r| r.node).collect();
+            if targets.is_empty() || !targets.iter().all(|t| t.is_node_named("addressOf")) {
                 continue;
             }
-            let Ok(value) = only_of(to, |c| !c.is_node_named("pointerCoercion")) else { continue };
             let plain = below(&value, "subscript").is_none() && below(&value, "referenceModifier").is_none();
             let Some((true, i, name)) = item_of(&value).filter(|_| plain) else { continue };
             if !pointers.contains(&i) {
                 continue;
             }
             allowed.insert(name);
-            for t in targets {
+            for t in &targets {
                 if let Some((true, r, record)) = item_of(t) {
                     records.insert(p.record_of(r));
                     allowed.insert(record);

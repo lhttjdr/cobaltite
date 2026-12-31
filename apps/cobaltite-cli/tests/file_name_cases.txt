@@ -1,0 +1,4984 @@
+=== calls-1560 a program called by the name of its file, with a phrase (prcall and cycomp of SE 2.0; HRLHLHPDF804 of ED 2.1)
+--- status 0 dialect MF compiled yes java yes
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(12).
+procedure division.
+call "FOO" on exception display "none" end-call
+stop run.
+*>file FOO.cbl
+program-id. bar.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "bar" n
+goback.
+--- out
+bar1
+=== calls-1560-item the same by an item (prcall and cycomp of SE 2.0; HRLHLHPDF804 of ED 2.1)
+--- status 0 dialect MF compiled yes java yes
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(12).
+procedure division.
+move "FOO" to x
+call x on exception display "none" end-call
+stop run.
+*>file FOO.cbl
+program-id. bar.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "bar" n
+goback.
+--- out
+bar1
+=== calls-1561 the same without a phrase (prcall and cycomp of SE 2.0; HRLHLHPDF804 of ED 2.1)
+--- status 0 dialect MF compiled yes java yes
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(12).
+procedure division.
+call "FOO"
+stop run.
+*>file FOO.cbl
+program-id. bar.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "bar" n
+goback.
+--- out
+bar1
+=== calls-1561-item the same by an item (prcall and cycomp of SE 2.0; HRLHLHPDF804 of ED 2.1)
+--- status 0 dialect MF compiled yes java yes
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(12).
+procedure division.
+move "FOO" to x
+call x
+stop run.
+*>file FOO.cbl
+program-id. bar.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "bar" n
+goback.
+--- out
+bar1
+=== calls-1562-case UNIX, CASE: the letters of the file count (article 10994 of the vendor; HRCDRHCDIR1R of ED 2.1)
+--- status 0 dialect MF compiled yes java yes
+$set case
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(12).
+procedure division.
+call "foo" on exception display "none" end-call
+call "FOO" on exception display "none" end-call
+stop run.
+*>file foo.cbl
+$set case
+program-id. "bar".
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "bar" n
+goback.
+--- out
+bar1
+none
+=== calls-1562-nocase UNIX, NOCASE: the name is FOO, which foo.cbl is not (article 10994 of the vendor; HRCDRHCDIR1R of ED 2.1)
+--- status 0 dialect MF compiled yes java yes
+$set nocase
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(12).
+procedure division.
+call "foo" on exception display "none" end-call
+call "FOO" on exception display "none" end-call
+stop run.
+*>file foo.cbl
+$set nocase
+program-id. bar.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "bar" n
+goback.
+--- out
+none
+none
+=== calls-1593-lower FOLD-CALL-NAME"LOWER": foo.cbl is found and FOO.cbl not (HRCDRHCDIR3F of VC 11.0)
+--- status 0 dialect MF compiled yes java yes
+$set fold-call-name"lower"
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(12).
+procedure division.
+call "FOO" on exception display "none" end-call
+call "ZOO" on exception display "none" end-call
+stop run.
+*>file foo.cbl
+$set fold-call-name"lower"
+program-id. bar.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "bar" n
+goback.
+*>file ZOO.cbl
+$set fold-call-name"lower"
+program-id. zed.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "bar" n
+goback.
+--- out
+bar1
+none
+=== calls-1593-upper FOLD-CALL-NAME"UPPER": the reverse (HRCDRHCDIR3F of VC 11.0)
+--- status 0 dialect MF compiled yes java yes
+$set case fold-call-name"upper"
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(12).
+procedure division.
+call "foo" on exception display "none" end-call
+call "zoo" on exception display "none" end-call
+stop run.
+*>file FOO.cbl
+$set case fold-call-name"upper"
+program-id. bar.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "bar" n
+goback.
+*>file zoo.cbl
+$set case fold-call-name"upper"
+program-id. zed.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "bar" n
+goback.
+--- out
+bar1
+none
+=== calls-1562-case-item UNIX, CASE: the letters of the file count (article 10994 of the vendor; HRCDRHCDIR1R of ED 2.1)
+--- status 0 dialect MF compiled yes java yes
+$set case
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(12).
+procedure division.
+move "foo" to x
+call x on exception display "none" end-call
+move "FOO" to x
+call x on exception display "none" end-call
+stop run.
+*>file foo.cbl
+$set case
+program-id. "bar".
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "bar" n
+goback.
+--- out
+bar1
+none
+=== calls-1562-nocase-item UNIX, NOCASE: the name is FOO, which foo.cbl is not (article 10994 of the vendor; HRCDRHCDIR1R of ED 2.1)
+--- status 0 dialect MF compiled yes java yes
+$set nocase
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(12).
+procedure division.
+move "foo" to x
+call x on exception display "none" end-call
+move "FOO" to x
+call x on exception display "none" end-call
+stop run.
+*>file foo.cbl
+$set nocase
+program-id. bar.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "bar" n
+goback.
+--- out
+none
+none
+=== calls-1593-lower-item FOLD-CALL-NAME"LOWER": foo.cbl is found and FOO.cbl not (HRCDRHCDIR3F of VC 11.0)
+--- status 0 dialect MF compiled yes java yes
+$set fold-call-name"lower"
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(12).
+procedure division.
+move "FOO" to x
+call x on exception display "none" end-call
+move "ZOO" to x
+call x on exception display "none" end-call
+stop run.
+*>file foo.cbl
+$set fold-call-name"lower"
+program-id. bar.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "bar" n
+goback.
+*>file ZOO.cbl
+$set fold-call-name"lower"
+program-id. zed.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "bar" n
+goback.
+--- out
+bar1
+none
+=== calls-1593-upper-item FOLD-CALL-NAME"UPPER": the reverse (HRCDRHCDIR3F of VC 11.0)
+--- status 0 dialect MF compiled yes java yes
+$set case fold-call-name"upper"
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(12).
+procedure division.
+move "foo" to x
+call x on exception display "none" end-call
+move "zoo" to x
+call x on exception display "none" end-call
+stop run.
+*>file FOO.cbl
+$set case fold-call-name"upper"
+program-id. bar.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "bar" n
+goback.
+*>file zoo.cbl
+$set case fold-call-name"upper"
+program-id. zed.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "bar" n
+goback.
+--- out
+bar1
+none
+=== calls-1564 CASE: sub in SUB.cbl, called as "SUB" without a phrase (prcall and cycomp of SE 2.0)
+--- status 0 dialect MF compiled yes java yes
+$set case
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(12).
+procedure division.
+call "SUB"
+stop run.
+*>file SUB.cbl
+$set case
+program-id. sub.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "bar" n
+goback.
+--- out
+bar1
+=== calls-1565 the first program of a file has its name, not a contained nor a later one (prcall and cycomp of SE 2.0)
+--- status 0 dialect MF compiled yes java yes
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(12).
+procedure division.
+call "FOO" on exception display "none" end-call
+call "two" on exception display "none" end-call
+call "inn" on exception display "none" end-call
+stop run.
+*>file FOO.cbl
+program-id. bar.
+procedure division.
+display "bar"
+goback.
+program-id. inn.
+procedure division.
+display "inn"
+goback.
+end program inn.
+end program bar.
+program-id. two.
+procedure division.
+display "two"
+goback.
+end program two.
+--- out
+bar
+two
+none
+=== calls-1566 AS: the literal, not the word of PROGRAM-ID (HRLHLHPDFX02 of ED 2.1)
+--- status 0 dialect MF compiled yes java yes
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(12).
+procedure division.
+call "EXT" on exception display "none" end-call
+call "bar" on exception display "none" end-call
+stop run.
+*>file FOO.cbl
+program-id. bar as "EXT".
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "bar" n
+goback.
+--- out
+bar1
+none
+=== calls-1566-file AS: the name of the file (prcall and cycomp of SE 2.0)
+--- status 0 dialect MF compiled yes java yes
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(12).
+procedure division.
+call "FOO" on exception display "none" end-call
+stop run.
+*>file FOO.cbl
+program-id. bar as "EXT".
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "bar" n
+goback.
+--- out
+bar1
+=== calls-1567 the name of the file, then the own name (HRLHLHPDF804 of ED 2.1)
+--- status stops dialect MF compiled yes java yes
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(12).
+procedure division.
+call "FOO" on exception display "none" end-call
+call "bar" on exception display "none" end-call
+stop run.
+*>file FOO.cbl
+program-id. bar.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "bar" n
+goback.
+--- out
+bar1
+--- told
+CALL of bar, the name of a program which this run has under its file name FOO: what two names for one file give depends on the operating system
+=== calls-1567-reverse the own name, then that of the file (HRLHLHPDF804 of ED 2.1)
+--- status stops dialect MF compiled yes java yes
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(12).
+procedure division.
+call "bar" on exception display "none" end-call
+call "FOO" on exception display "none" end-call
+stop run.
+*>file FOO.cbl
+program-id. bar.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "bar" n
+goback.
+--- out
+bar1
+--- told
+CALL of FOO, the file name of the program bar, which this run has under its own name: what two names for one file give depends on the operating system
+=== calls-1567-item the same by an item (HRLHLHPDF804 of ED 2.1)
+--- status stops dialect MF compiled yes java yes
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(12).
+procedure division.
+move "FOO" to x
+call x on exception display "none" end-call
+move "bar" to x
+call x on exception display "none" end-call
+stop run.
+*>file FOO.cbl
+program-id. bar.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "bar" n
+goback.
+--- out
+bar1
+--- told
+CALL of bar, the name of a program which this run has under its file name FOO: what two names for one file give depends on the operating system
+=== calls-1567-item-reverse the reverse by an item (HRLHLHPDF804 of ED 2.1)
+--- status stops dialect MF compiled yes java yes
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(12).
+procedure division.
+move "bar" to x
+call x on exception display "none" end-call
+move "FOO" to x
+call x on exception display "none" end-call
+stop run.
+*>file FOO.cbl
+program-id. bar.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "bar" n
+goback.
+--- out
+bar1
+--- told
+CALL of FOO, the file name of the program bar, which this run has under its own name: what two names for one file give depends on the operating system
+=== calls-1568 CANCEL by the name of the file of a program called by its own (HRLHLHPDF804 of ED 2.1)
+--- status stops dialect MF compiled yes java yes
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(12).
+procedure division.
+call "bar" on exception display "none" end-call
+cancel "FOO"
+call "bar" on exception display "none" end-call
+stop run.
+*>file FOO.cbl
+program-id. bar.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "bar" n
+goback.
+--- out
+bar1
+--- told
+CANCEL of FOO, the file name of the program bar, which this run has under its own name: what two names for one file give depends on the operating system
+=== calls-1568-own CANCEL by the own name of a program called by that of its file (HRLHLHPDF804 of ED 2.1)
+--- status stops dialect MF compiled yes java yes
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(12).
+procedure division.
+call "FOO" on exception display "none" end-call
+cancel "bar"
+stop run.
+*>file FOO.cbl
+program-id. bar.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "bar" n
+goback.
+--- out
+bar1
+--- told
+CANCEL of bar, the name of a program which this run has under its file name FOO: what two names for one file give depends on the operating system
+=== calls-1568-item the same by items (HRLHLHPDF804 of ED 2.1)
+--- status stops dialect MF compiled yes java yes
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(12).
+procedure division.
+move "FOO" to x
+call x
+move "bar" to x
+cancel x
+stop run.
+*>file FOO.cbl
+program-id. bar.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "bar" n
+goback.
+--- out
+bar1
+--- told
+CANCEL of bar, the name of a program which this run has under its file name FOO: what two names for one file give depends on the operating system
+=== calls-1568-before a CANCEL before any CALL does nothing (HRLHLHPDF805 of ED 2.1)
+--- status 0 dialect MF compiled yes java yes
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(12).
+procedure division.
+cancel "FOO"
+move "FOO" to x
+cancel x
+call "bar" on exception display "none" end-call
+stop run.
+*>file FOO.cbl
+program-id. bar.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "bar" n
+goback.
+--- out
+bar1
+=== calls-1569 CANCEL by the name of the file (HRLHLHPDF805 of ED 2.1)
+--- status 0 dialect MF compiled yes java yes
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(12).
+procedure division.
+call "FOO" on exception display "none" end-call
+call "FOO" on exception display "none" end-call
+cancel "FOO"
+call "FOO" on exception display "none" end-call
+stop run.
+*>file FOO.cbl
+program-id. bar.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "bar" n
+goback.
+--- out
+bar1
+bar2
+bar1
+=== calls-1569-item the same by an item (HRLHLHPDF805 of ED 2.1)
+--- status 0 dialect MF compiled yes java yes
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(12).
+procedure division.
+move "FOO" to x
+call x
+call x
+cancel x
+call x
+stop run.
+*>file FOO.cbl
+program-id. bar.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "bar" n
+goback.
+--- out
+bar1
+bar2
+bar1
+=== calls-1570 after the CANCEL the program has no name (HRLHLHPDF805 of ED 2.1)
+--- status 0 dialect MF compiled yes java yes
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(12).
+procedure division.
+call "FOO" on exception display "none" end-call
+cancel "FOO"
+call "bar" on exception display "none" end-call
+stop run.
+*>file FOO.cbl
+program-id. bar.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "bar" n
+goback.
+--- out
+bar1
+bar1
+=== calls-1571 an ENTRY of a program which was called comes before the file (prcall and cycomp of SE 2.0)
+--- status 0 dialect MF compiled yes java yes
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(12).
+procedure division.
+call "other" on exception display "none" end-call
+call "FOO" on exception display "none" end-call
+stop run.
+*>file FOO.cbl
+program-id. bar.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "bar" n
+goback.
+*>file z.cbl
+program-id. other.
+procedure division.
+goback.
+entry "FOO"
+display "entry"
+goback.
+--- out
+entry
+=== calls-1574 two files of the name (prcall and cycomp of SE 2.0)
+--- status stops dialect MF compiled yes java yes
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(12).
+procedure division.
+call "FOO" on exception display "none" end-call
+stop run.
+*>file a/FOO.cbl
+program-id. bar.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "bar" n
+goback.
+*>file b/FOO.cbl
+program-id. zed.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "bar" n
+goback.
+--- out
+--- told
+there are several programs FOO
+=== calls-1576 a file whose name has an extension of its own (prcall and cycomp of SE 2.0)
+--- status 0 dialect MF compiled yes java yes
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(12).
+procedure division.
+call "FOO.X" on exception display "none" end-call
+stop run.
+*>file FOO.X.cbl
+program-id. bar.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "bar" n
+goback.
+--- out
+none
+=== calls-1580 a prototype before the first program does not count (HRLHLHPDF601 of ED 2.1)
+--- status 0 dialect MF compiled yes java yes
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(12).
+procedure division.
+call "FOO" on exception display "none" end-call
+stop run.
+*>file FOO.cbl
+program-id. other is prototype.
+procedure division.
+end program other.
+program-id. bar.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "bar" n
+goback.
+--- out
+bar1
+=== calls-1580-function after a function the program is not the first (HRLHLHPDF601 of ED 2.1)
+--- status 0 dialect MF compiled yes java no
+--- not yet not supported yet: the user function FF in Java
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(12).
+procedure division.
+call "FOO" on exception display "none" end-call
+stop run.
+*>file FOO.cbl
+function-id. ff.
+data division.
+linkage section.
+01 r pic 9.
+procedure division returning r.
+goback.
+end function ff.
+program-id. bar.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "bar" n
+goback.
+--- out
+none
+=== calls-1594-literal MAPNAME changes the name in a literal, not in an item (HRCDRHCDIR8X of ED 2.1)
+--- status 0 dialect MF compiled yes java no
+--- not yet not supported in Java: MAPNAME, which Micro Focus has for native COBOL only
+$set mapname
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(12).
+procedure division.
+call "SUB-1" on exception display "none" end-call
+stop run.
+*>file SUB-1.cbl
+$set mapname
+program-id. bar.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "bar" n
+goback.
+--- out
+none
+=== calls-1571-item an ENTRY of a program which was called comes before the file (prcall and cycomp of SE 2.0)
+--- status 0 dialect MF compiled yes java yes
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(12).
+procedure division.
+call "other" on exception display "none" end-call
+move "FOO" to x
+call x on exception display "none" end-call
+stop run.
+*>file FOO.cbl
+program-id. bar.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "bar" n
+goback.
+*>file z.cbl
+program-id. other.
+procedure division.
+goback.
+entry "FOO"
+display "entry"
+goback.
+--- out
+entry
+=== calls-1574-item two files of the name (prcall and cycomp of SE 2.0)
+--- status stops dialect MF compiled yes java yes
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(12).
+procedure division.
+move "FOO" to x
+call x on exception display "none" end-call
+stop run.
+*>file a/FOO.cbl
+program-id. bar.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "bar" n
+goback.
+*>file b/FOO.cbl
+program-id. zed.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "bar" n
+goback.
+--- out
+--- told
+there are several programs FOO
+=== calls-1576-item a file whose name has an extension of its own (prcall and cycomp of SE 2.0)
+--- status 0 dialect MF compiled yes java yes
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(12).
+procedure division.
+move "FOO.X" to x
+call x on exception display "none" end-call
+stop run.
+*>file FOO.X.cbl
+program-id. bar.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "bar" n
+goback.
+--- out
+none
+=== calls-1580-item a prototype before the first program does not count (HRLHLHPDF601 of ED 2.1)
+--- status 0 dialect MF compiled yes java yes
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(12).
+procedure division.
+move "FOO" to x
+call x on exception display "none" end-call
+stop run.
+*>file FOO.cbl
+program-id. other is prototype.
+procedure division.
+end program other.
+program-id. bar.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "bar" n
+goback.
+--- out
+bar1
+=== calls-1594-item MAPNAME changes the name in a literal, not in an item (HRCDRHCDIR8X of ED 2.1)
+--- status 0 dialect MF compiled yes java no
+--- not yet not supported in Java: MAPNAME, which Micro Focus has for native COBOL only
+$set mapname
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(12).
+procedure division.
+move "SUB-1" to x
+call x on exception display "none" end-call
+stop run.
+*>file SUB-1.cbl
+$set mapname
+program-id. bar.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "bar" n
+goback.
+--- out
+bar1
+=== calls-1577 SET TO ENTRY names no file (HRLHLHPDFC03 of ED 2.1)
+--- status stops dialect MF compiled yes java yes
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(12).
+01 p procedure-pointer.
+procedure division.
+set p to entry "FOO"
+call p
+stop run.
+*>file FOO.cbl
+program-id. bar.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "bar" n
+goback.
+--- out
+--- told
+there was no program "FOO"
+=== calls-1577-address ADDRESS OF PROGRAM names no file (HRLHLHCLANU045F012 of ED 2.1)
+--- status 0 dialect MF compiled yes java yes
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(12).
+01 p procedure-pointer.
+procedure division.
+set p to address of program "FOO"
+if p = null display "null" end-if
+stop run.
+*>file FOO.cbl
+program-id. bar.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "bar" n
+goback.
+--- out
+null
+=== calls-1578 PROGID-INT-NAME: the executable file has the name in PROGRAM-ID (HRCDRHCDIR9H of ED 2.1)
+--- status 0 dialect MF compiled yes java yes
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(12).
+procedure division.
+call "FOO" on exception display "none" end-call
+stop run.
+*>file FOO.cbl
+$set progid-int-name
+program-id. bar.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "bar" n
+goback.
+--- out
+none
+=== calls-1579 a routine of the library comes before a file (ours: only where nothing else answers)
+--- status 0 dialect MF compiled yes java yes
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(12).
+01 a pic x value x"01".
+01 b pic x value x"02".
+procedure division.
+call "CBL_OR" using b a by value 1
+if a = x"03" display "or" end-if
+stop run.
+*>file CBL_OR.cbl
+program-id. bar.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "bar" n
+goback.
+--- out
+or
+=== calls-1581 the main program by the name of its file (HRLHLHPDF804 of ED 2.1)
+--- status stops dialect MF compiled yes java yes
+$set case
+program-id. "MAIN".
+data division.
+working-storage section.
+01 x pic x(12).
+procedure division.
+call "m" on exception display "none" end-call
+stop run.
+--- out
+--- told
+CALL of m, the file name of the program MAIN, which this run has under its own name
+=== calls-1581-cancel CANCEL of the main program by the name of its file (HRLHLHPDF805 of ED 2.1)
+--- status stops dialect MF compiled yes java yes
+$set case
+program-id. "MAIN".
+data division.
+working-storage section.
+01 x pic x(12).
+procedure division.
+call "S"
+stop run.
+*>file s.cbl
+$set case
+program-id. "S".
+procedure division.
+display "s"
+cancel "m"
+goback.
+--- out
+s
+--- told
+CANCEL of m, the file name of the program MAIN, which this run has under its own name
+=== calls-1581-own CANCEL of the main program by its own name, as without a file (HRLHLHPDF805 of ED 2.1)
+--- status stops dialect MF compiled yes java yes
+$set case
+program-id. "MAIN".
+data division.
+working-storage section.
+01 x pic x(12).
+procedure division.
+call "S"
+stop run.
+*>file s.cbl
+$set case
+program-id. "S".
+procedure division.
+display "s"
+cancel "MAIN"
+goback.
+--- out
+s
+--- told
+MAIN is cancelled before it came back
+=== calls-1582-ibm no file for another dialect (ours: the pages are those of Micro Focus)
+--- status 0 dialect IBM compiled yes java yes
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(12).
+procedure division.
+call "FOO" on exception display "none" end-call
+stop run.
+*>file FOO.cbl
+program-id. bar.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "bar" n
+goback.
+--- out
+none
+=== calls-1582-gc no file for another dialect (ours: the pages are those of Micro Focus)
+--- status 0 dialect GC compiled yes java yes
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(12).
+procedure division.
+call "FOO" on exception display "none" end-call
+stop run.
+*>file FOO.cbl
+program-id. bar.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "bar" n
+goback.
+--- out
+none
+=== calls-1583 the parameter of a program called by its file (HRLHLHPDF804 of ED 2.1)
+--- status stops dialect MF compiled yes java no
+--- not yet not supported in Java: CALL with A, which is shorter than L
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(12).
+01 a pic x(2) value "ab".
+procedure division.
+call "FOO" using a
+stop run.
+*>file FOO.cbl
+program-id. bar.
+data division.
+linkage section.
+01 l pic x(5).
+procedure division using l.
+display "in"
+display l
+goback.
+--- out
+in
+--- told
+L goes up to byte 5
+=== calls-1586 an entryCallback with the name of a file (ours: as a CALL without a phrase)
+--- status 0 dialect MF compiled yes java yes
+program-id. M.
+environment division.
+object section.
+class-control.
+entryCallback is class "entrycll".
+data division.
+working-storage section.
+01 c object reference.
+01 n pic x(80) value "FOO".
+procedure division.
+invoke entryCallback "new" using n returning c
+invoke c "invoke" invoke c "invoke" stop run.
+*>file FOO.cbl
+program-id. bar.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "bar" n
+goback.
+--- out
+bar1
+bar2
+=== calls-1586-own and then the own name (HRLHLHPDF804 of ED 2.1)
+--- status stops dialect MF compiled yes java yes
+program-id. M.
+environment division.
+object section.
+class-control.
+entryCallback is class "entrycll".
+data division.
+working-storage section.
+01 c object reference.
+01 n pic x(80) value "FOO".
+procedure division.
+invoke entryCallback "new" using n returning c
+invoke c "invoke" invoke c "invoke" call "bar" stop run.
+*>file FOO.cbl
+program-id. bar.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "bar" n
+goback.
+--- out
+bar1
+bar2
+--- told
+CALL of bar, the name of a program which this run has under its file name FOO: what two names for one file give depends on the operating system
+=== calls-1587 a pointer has the program by its own name (HRLHLHPDF804 of ED 2.1)
+--- status stops dialect MF compiled yes java yes
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(12).
+01 p procedure-pointer.
+procedure division.
+set p to entry "bar"
+call p
+call "FOO" on exception display "none" end-call
+stop run.
+*>file FOO.cbl
+program-id. bar.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "bar" n
+goback.
+--- out
+bar1
+--- told
+CALL of FOO, the file name of the program bar, which this run has under its own name: what two names for one file give depends on the operating system
+=== calls-1587-cancel the same, then CANCEL by the file (HRLHLHPDF804 of ED 2.1)
+--- status stops dialect MF compiled yes java yes
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(12).
+01 p procedure-pointer.
+procedure division.
+set p to entry "bar"
+call p
+cancel "FOO"
+stop run.
+*>file FOO.cbl
+program-id. bar.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "bar" n
+goback.
+--- out
+bar1
+--- told
+CANCEL of FOO, the file name of the program bar, which this run has under its own name: what two names for one file give depends on the operating system
+=== calls-1587-file a pointer finds one which is there by the file (HRLHLHPDF804 of ED 2.1)
+--- status 0 dialect MF compiled yes java yes
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(12).
+01 p procedure-pointer.
+procedure division.
+call "FOO" on exception display "none" end-call
+set p to entry "bar"
+call p
+call "FOO" on exception display "none" end-call
+stop run.
+*>file FOO.cbl
+program-id. bar.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "bar" n
+goback.
+--- out
+bar1
+bar2
+bar3
+=== calls-1588 TRUNCCALLNAME cuts the name first (HRCDRHCDIR99 of ED 2.1)
+--- status 0 dialect MF compiled yes java yes
+$set trunccallname"8"
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(12).
+procedure division.
+call "FOOBARBAZ" on exception display "none" end-call
+stop run.
+*>file FOOBARBAZ.cbl
+$set trunccallname"8"
+program-id. bar.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "bar" n
+goback.
+--- out
+none
+=== calls-1597 CALL of a program prototype whose name a file has (HRLHLHPDFX02 of ED 2.1)
+--- status 0 dialect MF compiled yes java yes
+program-id. pp as "FOO" is prototype.
+procedure division.
+end program pp.
+program-id. M.
+environment division.
+configuration section.
+repository.
+    program pp.
+data division.
+working-storage section.
+01 x pic x(12).
+procedure division.
+call pp
+stop run.
+end program M.
+*>file FOO.cbl
+program-id. bar.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "bar" n
+goback.
+--- out
+bar1
+=== calls-1599 SET TO ENTRY, CANCEL by the own name: as without a file (HRLHLHPDF805 of ED 2.1)
+--- status 0 dialect MF compiled yes java yes
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(12).
+01 p procedure-pointer.
+procedure division.
+set p to entry "bar"
+call p
+call p
+cancel "bar"
+set p to entry "bar"
+call p
+stop run.
+*>file FOO.cbl
+program-id. bar.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "bar" n
+goback.
+--- out
+bar1
+bar2
+bar1
+=== calls-1656 a program found by its file only writes an argument without a value (HRCLRHCALL1B of ED 7.0)
+--- status 0 dialect MF compiled yes java yes
+program-id. M.
+data division.
+working-storage section.
+01 p pointer.
+01 n pic x(8) value "GETIT".
+linkage section.
+01 x pic x(4).
+procedure division.
+call "CBL_ALLOC_MEM" using p by value 4 size 4 by value 0 size 4
+set address of x to p
+call "GETIT" using x on exception display "none" end-call
+display x
+stop run.
+*>file GETIT.cbl
+program-id. bar.
+data division.
+linkage section.
+01 l pic x(4).
+procedure division using l.
+move "gotx" to l
+goback.
+--- out
+gotx
+=== calls-1656-item the same by an item (HRCLRHCALL1B of ED 7.0)
+--- status 0 dialect MF compiled yes java yes
+program-id. M.
+data division.
+working-storage section.
+01 p pointer.
+01 n pic x(8) value "GETIT".
+linkage section.
+01 x pic x(4).
+procedure division.
+call "CBL_ALLOC_MEM" using p by value 4 size 4 by value 0 size 4
+set address of x to p
+call n using x on exception display "none" end-call
+display x
+stop run.
+*>file GETIT.cbl
+program-id. bar.
+data division.
+linkage section.
+01 l pic x(4).
+procedure division using l.
+move "gotx" to l
+goback.
+--- out
+gotx
+=== calls-1659 CASE, UNIX: two names which differ by letters (article 10994 of the vendor)
+--- status stops dialect MF compiled yes java yes
+$set case
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(12).
+procedure division.
+call "BAR" on exception display "none" end-call
+call "bar" on exception display "none" end-call
+stop run.
+*>file bar.cbl
+$set case
+program-id. "BAR".
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "bar" n
+goback.
+--- out
+bar1
+--- told
+CALL of bar, the file name of the program BAR
+=== calls-1659-reverse the reverse (article 10994 of the vendor)
+--- status stops dialect MF compiled yes java yes
+$set case
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(12).
+procedure division.
+call "bar" on exception display "none" end-call
+call "BAR" on exception display "none" end-call
+stop run.
+*>file bar.cbl
+$set case
+program-id. "BAR".
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "bar" n
+goback.
+--- out
+bar1
+--- told
+CALL of BAR, the name of a program which this run has under its file name bar
+=== calls-1568-unicode a name in other characters: CALL and CANCEL of an item (prcall of Server Express 2.0)
+--- status 0 dialect MF compiled yes java yes
+program-id. M.
+data division.
+working-storage section.
+01 n pic x(8) value "Ä".
+procedure division.
+display "s" no advancing
+call n on exception display "none" end-call
+cancel n
+call n on exception display "none" end-call
+stop run.
+*>file Ä.cbl
+program-id. bar.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "bar" n
+goback.
+--- out
+sbar1
+bar1
+=== calls-1567-level two names for one file: UCA083 has no level to accept it (HRLHLHPDF804 of ED 2.1)
+--- status stops dialect MF compiled yes java yes unspecified UCA083
+program-id. M.
+procedure division.
+call "FOO"
+call "bar"
+display "done"
+stop run.
+*>file FOO.cbl
+program-id. bar.
+procedure division.
+goback.
+--- out
+--- told
+UCA083
+=== calls-1586-active "active" and "finalize" of an entryCallback ask by the own name alone (clentr01 of Server Express 4.0 SP2; HRLHLHPDF804 of ED 2.1)
+--- status 0 dialect MF compiled yes java yes
+program-id. M.
+environment division.
+object section.
+class-control.
+entryCallback is class "entrycll".
+data division.
+working-storage section.
+01 c object reference.
+01 d object reference.
+01 f pic 99 comp-5.
+01 n pic x(80) value "FOO".
+procedure division.
+invoke entryCallback "new" using n returning c
+invoke c "active" returning f
+display f
+invoke c "finalize" returning d
+display "end"
+stop run.
+*>file FOO.cbl
+program-id. bar.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "bar" n
+goback.
+--- out
+000
+end
+=== calls-1586-active-in-bar "active" of an entryCallback while its program runs by the name of its file (clentr01 of Server Express 4.0 SP2; HRLHLHPDF804 of ED 2.1)
+--- status 0 dialect MF compiled yes java yes
+program-id. M.
+environment division.
+object section.
+class-control.
+entryCallback is class "entrycll".
+data division.
+working-storage section.
+01 c object reference.
+01 d object reference.
+01 n pic x(80) value "FOO".
+procedure division.
+invoke entryCallback "new" using n returning c
+invoke c "invoke" using c
+invoke c "finalize" returning d
+display "end"
+stop run.
+*>file FOO.cbl
+program-id. bar.
+data division.
+linkage section.
+01 c2 object reference.
+working-storage section.
+01 f pic 99 comp-5.
+procedure division using c2.
+invoke c2 "active" returning f
+display f
+goback.
+--- out
+000
+end
+=== calls-1560-ebcdic an item of one letter in EBCDIC data: number_for_letter is asked before the file (prnals 8.11 of Server Express 2.0; HRLHLHPDF804 of ED 2.1)
+--- status 0 dialect MF compiled yes java no
+--- not yet not supported in Java: EBCDIC data (CHARSET"EBCDIC")
+$set charset"ebcdic"
+program-id. M.
+data division.
+working-storage section.
+01 x pic x value "A".
+procedure division.
+call x on exception display "none" end-call
+stop run.
+*>file A.cbl
+$set charset"ebcdic"
+program-id. bar.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "bar" n
+goback.
+--- out
+bar1
+=== calls-1657-item a routine of the MQI in an item, with a file of that name (ours: a name of a routine is never that of a file)
+--- status 0 dialect MF compiled yes java yes
+program-id. M.
+data division.
+working-storage section.
+01 n pic x(8) value "MQPUT".
+procedure division.
+call n on exception display "none" end-call
+display "done"
+stop run.
+*>file MQPUT.cbl
+program-id. bar.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "bar" n
+goback.
+--- out
+none
+done
+=== calls-1657-cancel CANCEL of a routine of the MQI in an item, with a file of that name (ours: as without the file)
+--- status 0 dialect MF compiled yes java yes
+program-id. M.
+data division.
+working-storage section.
+01 n pic x(8) value "MQPUT".
+procedure division.
+call "bar"
+cancel n
+display "done"
+stop run.
+*>file MQPUT.cbl
+program-id. bar.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "bar" n
+goback.
+--- out
+bar1
+done
+=== calls-1568-nul an item whose name has NULs after it (ours: as the run, which trims spaces and NULs)
+--- status 0 dialect MF compiled yes java yes
+program-id. M.
+data division.
+working-storage section.
+01 n pic x(8).
+procedure division.
+move x"464F4F0000000000" to n
+call n on exception display "none" end-call
+stop run.
+*>file FOO.cbl
+program-id. bar.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "bar" n
+goback.
+--- out
+bar1
+=== calls-1657-invoke "invoke" of an entryCallback with a routine of the MQI in a file of that name (ours: a name of a routine is never that of a file)
+--- status stops dialect MF compiled yes java yes
+program-id. M.
+environment division.
+object section.
+class-control.
+entryCallback is class "entrycll".
+data division.
+working-storage section.
+01 c object reference.
+01 n pic x(80) value "MQPUT".
+procedure division.
+invoke entryCallback "new" using n returning c
+invoke c "invoke"
+display "done"
+stop run.
+*>file MQPUT.cbl
+program-id. bar.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "bar" n
+goback.
+--- out
+--- told
+"invoke" of an entryCallback for "MQPUT", which is not a program of this run
+=== calls-1657-cbl-or a routine of the library in an item, with a file of that name (ours: a name of a routine is never that of a file)
+--- status stops dialect MF compiled yes java yes
+program-id. M.
+data division.
+working-storage section.
+01 n pic x(8) value "CBL_OR".
+01 a pic x(2) value "ab".
+procedure division.
+call n using a a on exception display "none" end-call
+display "done"
+stop run.
+*>file CBL_OR.cbl
+program-id. bar.
+procedure division.
+display "bar"
+goback.
+--- out
+--- told
+CALL "CBL_OR"
+=== calls-1586-unicode "invoke" of an entryCallback with a name in other characters (prcall of Server Express 2.0; HRLHLHPDF804 of ED 2.1)
+--- status 0 dialect MF compiled yes java yes
+program-id. M.
+environment division.
+object section.
+class-control.
+entryCallback is class "entrycll".
+data division.
+working-storage section.
+01 c object reference.
+01 n pic x(80) value "Ä".
+procedure division.
+invoke entryCallback "new" using n returning c
+invoke c "invoke"
+display "done"
+stop run.
+*>file Ä.cbl
+program-id. bar.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "bar" n
+goback.
+--- out
+bar1
+done
+=== calls-1904 CHAIN begins a run unit in which the program can be called by its own name (HRLHLHPDF806 of VC 11.0)
+--- status 0 dialect MF compiled yes java no
+--- not yet (java) not supported in Java: CHAIN is not executed yet
+program-id. M.
+procedure division.
+call "FOO"
+chain "T"
+stop run.
+*>file FOO.cbl
+program-id. bar.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "bar" n
+goback.
+*>file T.cbl
+program-id. T.
+procedure division.
+call "bar"
+display "end"
+stop run.
+--- out
+bar1
+bar1
+end
+=== calls-1904-target the program which CHAIN starts is there by its own name (HRLHLHPDF806 of VC 11.0)
+--- status stops dialect MF compiled yes java no
+--- not yet (java) not supported in Java: CHAIN is not executed yet
+program-id. M.
+procedure division.
+chain "bar"
+stop run.
+*>file FOO.cbl
+program-id. bar.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "bar" n
+call "U"
+goback.
+*>file U.cbl
+program-id. U.
+procedure division.
+call "FOO"
+goback.
+--- out
+bar1
+--- told
+CALL of FOO, the file name of the program bar, which this run has under its own name
+=== calls-1905 CHAIN by the name of a file, not yet: no phrase, and nothing runs (HRLHLHPDF806 of VC 11.0)
+--- status stops dialect MF compiled no java yes
+--- not yet (compiled) not supported when compiling: CHAIN of FOO, the file name of the program bar, is not yet executed
+program-id. M.
+procedure division.
+display "M"
+chain "FOO" on exception display "none" end-chain
+stop run.
+*>file FOO.cbl
+program-id. bar.
+procedure division.
+display "bar"
+goback.
+--- out
+--- told
+not supported: CHAIN of FOO, the file name of the program bar, is not yet executed, though the name can be that of its file (HRLHLHPDF806); write the name of its PROGRAM-ID paragraph
+=== calls-1905-item the same by an item, whose name is known at the statement (HRLHLHPDF806 of VC 11.0)
+--- status stops dialect MF compiled yes java no
+--- not yet (java) not supported in Java: CHAIN is not executed yet
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(12) value "FOO".
+procedure division.
+display "M"
+chain x on exception display "none" end-chain
+stop run.
+*>file FOO.cbl
+program-id. bar.
+procedure division.
+display "bar"
+goback.
+--- out
+M
+--- told
+CHAIN of FOO, the file name of the program bar, is not yet executed, though the name can be that of its file (HRLHLHPDF806); write the name of its PROGRAM-ID paragraph
+=== calls-1573 two files with one PROGRAM-ID: that of the name (prcall and cycomp of SE 2.0; HRLHLHPDF804 of ED 2.1)
+--- status 0 dialect MF compiled yes java yes
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(12).
+procedure division.
+call "OLD"
+stop run.
+*>file OLD.cbl
+program-id. OLD.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "old" n
+goback.
+*>file NEW.cbl
+program-id. OLD.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "new" n
+goback.
+--- out
+old1
+=== calls-1573-phrase the same with a phrase (prcall and cycomp of SE 2.0; HRLHLHPDF804 of ED 2.1)
+--- status 0 dialect MF compiled yes java yes
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(12).
+procedure division.
+call "OLD" on exception display "none" end-call
+stop run.
+*>file OLD.cbl
+program-id. OLD.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "old" n
+goback.
+*>file NEW.cbl
+program-id. OLD.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "new" n
+goback.
+--- out
+old1
+=== calls-1940 the files in the other order (prcall and cycomp of SE 2.0; HRLHLHPDF804 of ED 2.1)
+--- status 0 dialect MF compiled yes java yes
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(12).
+procedure division.
+call "OLD"
+stop run.
+*>file NEW.cbl
+program-id. OLD.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "new" n
+goback.
+*>file OLD.cbl
+program-id. OLD.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "old" n
+goback.
+--- out
+old1
+=== calls-1941 by an item (prcall and cycomp of SE 2.0; HRLHLHPDF804 of ED 2.1)
+--- status 0 dialect MF compiled yes java yes
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(12).
+procedure division.
+move "OLD" to x
+call x
+stop run.
+*>file OLD.cbl
+program-id. OLD.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "old" n
+goback.
+*>file NEW.cbl
+program-id. OLD.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "new" n
+goback.
+--- out
+old1
+=== calls-1941-phrase by an item, with a phrase, the other order (prcall and cycomp of SE 2.0; HRLHLHPDF804 of ED 2.1)
+--- status 0 dialect MF compiled yes java yes
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(12).
+procedure division.
+move "OLD" to x
+call x on exception display "none" end-call
+stop run.
+*>file NEW.cbl
+program-id. OLD.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "new" n
+goback.
+*>file OLD.cbl
+program-id. OLD.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "old" n
+goback.
+--- out
+old1
+=== calls-1942 three files with one PROGRAM-ID (prcall and cycomp of SE 2.0; HRLHLHPDF804 of ED 2.1)
+--- status 0 dialect MF compiled yes java yes
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(12).
+procedure division.
+call "OLD"
+move "OLD" to x
+call x
+stop run.
+*>file NEW.cbl
+program-id. OLD.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "new" n
+goback.
+*>file OLDER.cbl
+program-id. OLD.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "older" n
+goback.
+*>file OLD.cbl
+program-id. OLD.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "old" n
+goback.
+--- out
+old1
+old2
+=== calls-1943 the copy by its file, then the name of both (HRLHLHCLANU008 of ED 2.1)
+--- status stops dialect MF compiled yes java yes
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(12).
+procedure division.
+call "NEW"
+call "OLD"
+stop run.
+*>file OLD.cbl
+program-id. OLD.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "old" n
+goback.
+*>file NEW.cbl
+program-id. OLD.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "new" n
+goback.
+--- out
+new1
+--- told
+not supported yet: CALL of OLD, the program of the file OLD, while this run has another program OLD, that of the file NEW: which of the two the name finds then is not followed; give each of them a PROGRAM-ID of its own
+=== calls-1944 the name of both, then the copy by its file (prcall of SE 2.0; HRRTRHRTCF1T of ED 11.0)
+--- status 0 dialect MF compiled yes java yes
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(12).
+procedure division.
+call "OLD"
+call "NEW"
+stop run.
+*>file OLD.cbl
+program-id. OLD.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "old" n
+goback.
+*>file NEW.cbl
+program-id. OLD.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "new" n
+goback.
+--- out
+old1
+new1
+=== calls-1944-again and the name of both again (prcall of SE 2.0; HRLHLHCLANU008 of ED 2.1)
+--- status stops dialect MF compiled yes java yes
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(12).
+procedure division.
+call "OLD"
+call "NEW"
+call "OLD"
+stop run.
+*>file OLD.cbl
+program-id. OLD.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "old" n
+goback.
+*>file NEW.cbl
+program-id. OLD.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "new" n
+goback.
+--- out
+old1
+new1
+--- told
+not supported yet: CALL of OLD, the program of the file OLD, while this run has another program OLD, that of the file NEW: which of the two the name finds then is not followed; give each of them a PROGRAM-ID of its own
+=== calls-1945 the main program has the PROGRAM-ID of a file (HRLHLHCLANU008 of ED 2.1)
+--- status stops dialect MF compiled yes java yes
+program-id. MAIN.
+data division.
+working-storage section.
+01 x pic x(12).
+procedure division.
+call "SUB"
+stop run.
+*>file MAIN.cbl
+program-id. MAIN.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "copy" n
+goback.
+*>file SUB.cbl
+program-id. SUB.
+data division.
+working-storage section.
+01 x pic x(12).
+procedure division.
+display "sub"
+call "MAIN"
+stop run.
+--- out
+sub
+--- told
+not supported yet: CALL of MAIN, the program of the file MAIN, while this run has another program MAIN, that of the file m: which of the two the name finds then is not followed; give each of them a PROGRAM-ID of its own
+=== calls-1946 the copy by its file, then CANCEL of the name of both (HRLHLHCLANU008, HRLHLHPDF805 of ED 2.1)
+--- status stops dialect MF compiled yes java yes
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(12).
+procedure division.
+call "NEW"
+cancel "OLD"
+display "not here"
+stop run.
+*>file OLD.cbl
+program-id. OLD.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "old" n
+goback.
+*>file NEW.cbl
+program-id. OLD.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "new" n
+goback.
+--- out
+new1
+--- told
+not supported yet: CANCEL of OLD, the program of the file OLD, while this run has another program OLD, that of the file NEW: which of the two the name finds then is not followed; give each of them a PROGRAM-ID of its own
+=== calls-1947 CANCEL before any CALL does nothing (HRLHLHPDF805 of ED 2.1; prcall of SE 2.0)
+--- status 0 dialect MF compiled yes java yes
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(12).
+procedure division.
+cancel "OLD"
+call "OLD"
+stop run.
+*>file OLD.cbl
+program-id. OLD.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "old" n
+goback.
+*>file NEW.cbl
+program-id. OLD.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "new" n
+goback.
+--- out
+old1
+=== calls-1948 after the CANCEL the copy is not there (HRLHLHPDF805 of ED 2.1; prcall of SE 2.0)
+--- status 0 dialect MF compiled yes java yes
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(12).
+procedure division.
+call "NEW"
+cancel "NEW"
+call "OLD"
+stop run.
+*>file OLD.cbl
+program-id. OLD.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "old" n
+goback.
+*>file NEW.cbl
+program-id. OLD.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "new" n
+goback.
+--- out
+new1
+old1
+=== calls-1949 CANCEL of the copy, which is not there (HRLHLHPDF805 of ED 2.1; prcall of SE 2.0)
+--- status 0 dialect MF compiled yes java yes
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(12).
+procedure division.
+call "OLD"
+cancel "NEW"
+call "OLD"
+stop run.
+*>file OLD.cbl
+program-id. OLD.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "old" n
+goback.
+*>file NEW.cbl
+program-id. OLD.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "new" n
+goback.
+--- out
+old1
+old2
+=== calls-1950 CANCEL of the name of both cancels the one which was called (HRLHLHPDF805 of ED 2.1; prcall of SE 2.0)
+--- status 0 dialect MF compiled yes java yes
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(12).
+procedure division.
+call "OLD"
+call "OLD"
+cancel "OLD"
+call "OLD"
+stop run.
+*>file OLD.cbl
+program-id. OLD.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "old" n
+goback.
+*>file NEW.cbl
+program-id. OLD.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "new" n
+goback.
+--- out
+old1
+old2
+old1
+=== calls-1943-item the copy by its file, then the name of both (HRLHLHCLANU008 of ED 2.1)
+--- status stops dialect MF compiled yes java yes
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(12).
+procedure division.
+move "NEW" to x
+call x
+move "OLD" to x
+call x
+stop run.
+*>file OLD.cbl
+program-id. OLD.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "old" n
+goback.
+*>file NEW.cbl
+program-id. OLD.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "new" n
+goback.
+--- out
+new1
+--- told
+not supported yet: CALL of OLD, the program of the file OLD, while this run has another program OLD, that of the file NEW: which of the two the name finds then is not followed; give each of them a PROGRAM-ID of its own
+=== calls-1944-item the name of both, then the copy by its file (prcall of SE 2.0; HRRTRHRTCF1T of ED 11.0)
+--- status 0 dialect MF compiled yes java yes
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(12).
+procedure division.
+move "OLD" to x
+call x
+move "NEW" to x
+call x
+stop run.
+*>file OLD.cbl
+program-id. OLD.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "old" n
+goback.
+*>file NEW.cbl
+program-id. OLD.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "new" n
+goback.
+--- out
+old1
+new1
+=== calls-1944-again-item and the name of both again (prcall of SE 2.0; HRLHLHCLANU008 of ED 2.1)
+--- status stops dialect MF compiled yes java yes
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(12).
+procedure division.
+move "OLD" to x
+call x
+move "NEW" to x
+call x
+move "OLD" to x
+call x
+stop run.
+*>file OLD.cbl
+program-id. OLD.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "old" n
+goback.
+*>file NEW.cbl
+program-id. OLD.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "new" n
+goback.
+--- out
+old1
+new1
+--- told
+not supported yet: CALL of OLD, the program of the file OLD, while this run has another program OLD, that of the file NEW: which of the two the name finds then is not followed; give each of them a PROGRAM-ID of its own
+=== calls-1945-item the main program has the PROGRAM-ID of a file (HRLHLHCLANU008 of ED 2.1)
+--- status stops dialect MF compiled yes java yes
+program-id. MAIN.
+data division.
+working-storage section.
+01 x pic x(12).
+procedure division.
+call "SUB"
+stop run.
+*>file MAIN.cbl
+program-id. MAIN.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "copy" n
+goback.
+*>file SUB.cbl
+program-id. SUB.
+data division.
+working-storage section.
+01 x pic x(12).
+procedure division.
+display "sub"
+move "MAIN" to x
+call x
+stop run.
+--- out
+sub
+--- told
+not supported yet: CALL of MAIN, the program of the file MAIN, while this run has another program MAIN, that of the file m: which of the two the name finds then is not followed; give each of them a PROGRAM-ID of its own
+=== calls-1946-item the copy by its file, then CANCEL of the name of both (HRLHLHCLANU008, HRLHLHPDF805 of ED 2.1)
+--- status stops dialect MF compiled yes java yes
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(12).
+procedure division.
+move "NEW" to x
+call x
+move "OLD" to x
+cancel x
+display "not here"
+stop run.
+*>file OLD.cbl
+program-id. OLD.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "old" n
+goback.
+*>file NEW.cbl
+program-id. OLD.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "new" n
+goback.
+--- out
+new1
+--- told
+not supported yet: CANCEL of OLD, the program of the file OLD, while this run has another program OLD, that of the file NEW: which of the two the name finds then is not followed; give each of them a PROGRAM-ID of its own
+=== calls-1947-item CANCEL before any CALL does nothing (HRLHLHPDF805 of ED 2.1; prcall of SE 2.0)
+--- status 0 dialect MF compiled yes java yes
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(12).
+procedure division.
+move "OLD" to x
+cancel x
+move "OLD" to x
+call x
+stop run.
+*>file OLD.cbl
+program-id. OLD.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "old" n
+goback.
+*>file NEW.cbl
+program-id. OLD.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "new" n
+goback.
+--- out
+old1
+=== calls-1948-item after the CANCEL the copy is not there (HRLHLHPDF805 of ED 2.1; prcall of SE 2.0)
+--- status 0 dialect MF compiled yes java yes
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(12).
+procedure division.
+move "NEW" to x
+call x
+move "NEW" to x
+cancel x
+move "OLD" to x
+call x
+stop run.
+*>file OLD.cbl
+program-id. OLD.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "old" n
+goback.
+*>file NEW.cbl
+program-id. OLD.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "new" n
+goback.
+--- out
+new1
+old1
+=== calls-1949-item CANCEL of the copy, which is not there (HRLHLHPDF805 of ED 2.1; prcall of SE 2.0)
+--- status 0 dialect MF compiled yes java yes
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(12).
+procedure division.
+move "OLD" to x
+call x
+move "NEW" to x
+cancel x
+move "OLD" to x
+call x
+stop run.
+*>file OLD.cbl
+program-id. OLD.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "old" n
+goback.
+*>file NEW.cbl
+program-id. OLD.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "new" n
+goback.
+--- out
+old1
+old2
+=== calls-1950-item CANCEL of the name of both cancels the one which was called (HRLHLHPDF805 of ED 2.1; prcall of SE 2.0)
+--- status 0 dialect MF compiled yes java yes
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(12).
+procedure division.
+move "OLD" to x
+call x
+move "OLD" to x
+call x
+move "OLD" to x
+cancel x
+move "OLD" to x
+call x
+stop run.
+*>file OLD.cbl
+program-id. OLD.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "old" n
+goback.
+*>file NEW.cbl
+program-id. OLD.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "new" n
+goback.
+--- out
+old1
+old2
+old1
+=== calls-1951 the address of a program names no file (HRLHLHPDFC03, HRLHLHCLANU045F012 of ED 2.1)
+--- status stops dialect MF compiled yes java yes
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(12).
+01 p procedure-pointer.
+procedure division.
+set p to entry "OLD"
+display "not here"
+stop run.
+*>file OLD.cbl
+program-id. OLD.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "old" n
+goback.
+*>file NEW.cbl
+program-id. OLD.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "new" n
+goback.
+--- out
+--- told
+there are several programs OLD
+=== calls-1951-item the address of a program names no file (HRLHLHPDFC03, HRLHLHCLANU045F012 of ED 2.1)
+--- status stops dialect MF compiled yes java yes
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(12).
+01 p procedure-pointer.
+procedure division.
+move "OLD" to x
+set p to entry x
+display "not here"
+stop run.
+*>file OLD.cbl
+program-id. OLD.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "old" n
+goback.
+*>file NEW.cbl
+program-id. OLD.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "new" n
+goback.
+--- out
+--- told
+there are several programs OLD
+=== calls-1951-address the address of a program names no file (HRLHLHPDFC03, HRLHLHCLANU045F012 of ED 2.1)
+--- status stops dialect MF compiled yes java yes
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(12).
+01 p procedure-pointer.
+procedure division.
+set p to address of program "OLD"
+display "not here"
+stop run.
+*>file OLD.cbl
+program-id. OLD.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "old" n
+goback.
+*>file NEW.cbl
+program-id. OLD.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "new" n
+goback.
+--- out
+--- told
+there are several programs OLD
+=== calls-1951-address-item the address of a program names no file (HRLHLHPDFC03, HRLHLHCLANU045F012 of ED 2.1)
+--- status stops dialect MF compiled yes java yes
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(12).
+01 p procedure-pointer.
+procedure division.
+move "OLD" to x
+set p to address of program x
+display "not here"
+stop run.
+*>file OLD.cbl
+program-id. OLD.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "old" n
+goback.
+*>file NEW.cbl
+program-id. OLD.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "new" n
+goback.
+--- out
+--- told
+there are several programs OLD
+=== calls-1951-behind-call the same behind a CALL of the same item (HRLHLHPDFC03 of ED 2.1)
+--- status stops dialect MF compiled yes java yes
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(12).
+01 p procedure-pointer.
+procedure division.
+move "OLD" to x
+call x
+set p to entry x
+display "not here"
+stop run.
+*>file OLD.cbl
+program-id. OLD.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "old" n
+goback.
+*>file NEW.cbl
+program-id. OLD.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "new" n
+goback.
+--- out
+old1
+--- told
+there are several programs OLD
+=== calls-1952-nocase UNIX, NOCASE: the name is FOO, and no file is (article 10994 of the vendor; HRCDRHCDIR1R of ED 2.1)
+--- status stops dialect MF compiled yes java yes
+$set nocase
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(12).
+procedure division.
+call "foo"
+stop run.
+*>file foo.cbl
+$set nocase
+program-id. FOO.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "foo" n
+goback.
+*>file foo_old.cbl
+$set nocase
+program-id. FOO.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "copy" n
+goback.
+--- out
+--- told
+there are several programs foo
+=== calls-1952-case UNIX, CASE: the letters of the file are those of the name (article 10994 of the vendor; HRCDRHCDIR1R of ED 2.1)
+--- status 0 dialect MF compiled yes java yes
+$set case
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(12).
+procedure division.
+call "foo"
+stop run.
+*>file foo_old.cbl
+$set case
+program-id. foo.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "copy" n
+goback.
+*>file foo.cbl
+$set case
+program-id. foo.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "foo" n
+goback.
+--- out
+foo1
+=== calls-1952-lower FOLD-CALL-NAME"LOWER": the name is old (HRCDRHCDIR3F of ED 2.1)
+--- status 0 dialect MF compiled yes java yes
+$set fold-call-name"lower"
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(12).
+procedure division.
+call "OLD"
+stop run.
+*>file new.cbl
+$set fold-call-name"lower"
+program-id. OLD.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "new" n
+goback.
+*>file old.cbl
+$set fold-call-name"lower"
+program-id. OLD.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "old" n
+goback.
+--- out
+old1
+=== calls-1953 no file has the name (prcall of SE 2.0)
+--- status stops dialect MF compiled yes java yes
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(12).
+procedure division.
+call "OLD"
+stop run.
+*>file Y.cbl
+program-id. OLD.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "y" n
+goback.
+*>file NEW.cbl
+program-id. OLD.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "new" n
+goback.
+--- out
+--- told
+there are several programs OLD
+=== calls-1953-folders two files have the name in two folders (prcall of SE 2.0)
+--- status stops dialect MF compiled yes java yes
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(12).
+procedure division.
+call "OLD"
+stop run.
+*>file a/OLD.cbl
+program-id. OLD.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "a" n
+goback.
+*>file b/OLD.cbl
+program-id. OLD.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "b" n
+goback.
+--- out
+--- told
+there are several programs OLD
+=== calls-1954 PROGID-INT-NAME: the executable file of the other one is OLD.int too (HRCDRHCDIR9H of ED 2.1)
+--- status stops dialect MF compiled yes java yes
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(12).
+procedure division.
+call "OLD"
+stop run.
+*>file OLD.cbl
+program-id. OLD.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "old" n
+goback.
+*>file NEW.cbl
+$set progid-int-name
+program-id. OLD.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "new" n
+goback.
+--- out
+--- told
+there are several programs OLD
+=== calls-1954-extension a file with a further point: not yet (ours: no name which a CALL gives)
+--- status stops dialect MF compiled yes java yes
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(12).
+procedure division.
+call "OLD"
+stop run.
+*>file OLD.cbl
+program-id. OLD.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "old" n
+goback.
+*>file OLD.bak.cbl
+program-id. OLD.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "bak" n
+goback.
+--- out
+--- told
+there are several programs OLD
+=== calls-1955 a later program of a source is OLD.int too (cycomp 6.3 of SE 2.0)
+--- status stops dialect MF compiled yes java yes
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(12).
+procedure division.
+call "OLD"
+stop run.
+*>file OLD.cbl
+program-id. OLD.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "old" n
+goback.
+*>file LIB.cbl
+program-id. LIB.
+procedure division.
+goback.
+end program LIB.
+program-id. OLD.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "second" n
+goback.
+end program OLD.
+--- out
+--- told
+there are several programs OLD
+=== calls-1955-main the later program is in the main source (cycomp 6.3 of SE 2.0)
+--- status stops dialect MF compiled yes java yes
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(12).
+procedure division.
+call "OLD"
+stop run.
+end program M.
+program-id. OLD.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "second" n
+goback.
+end program OLD.
+*>file OLD.cbl
+program-id. OLD.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "old" n
+goback.
+--- out
+--- told
+there are several programs OLD
+=== calls-1956 AS gives one of them the name of the other (HRLHLHPDFX02 of ED 2.1)
+--- status stops dialect MF compiled yes java yes
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(12).
+procedure division.
+call "OLD"
+stop run.
+*>file OLD.cbl
+program-id. OLD.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "old" n
+goback.
+*>file NEW.cbl
+program-id. N1 as "OLD".
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "new" n
+goback.
+--- out
+--- told
+there are several programs OLD
+=== calls-1956-both both have the name by AS (prcall and cycomp of SE 2.0; HRLHLHPDF804 of ED 2.1; HRLHLHPDFX02 of ED 2.1)
+--- status 0 dialect MF compiled yes java yes
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(12).
+procedure division.
+call "OLD"
+stop run.
+*>file NEW.cbl
+program-id. N1 as "OLD".
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "new" n
+goback.
+*>file OLD.cbl
+program-id. N1 as "OLD".
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "old" n
+goback.
+--- out
+old1
+=== calls-1957 a program which the main program contains comes first (HRLHLHPDF804, HRLHLHCLANU008 of ED 2.1)
+--- status 0 dialect MF compiled yes java yes
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(12).
+procedure division.
+call "OLD"
+stop run.
+program-id. OLD.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "inner" n
+goback.
+end program OLD.
+end program M.
+*>file OLD.cbl
+program-id. OLD.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "old" n
+goback.
+*>file NEW.cbl
+program-id. OLD.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "new" n
+goback.
+--- out
+inner1
+=== calls-1952-nocase-item UNIX, NOCASE: the name is FOO, and no file is (article 10994 of the vendor; HRCDRHCDIR1R of ED 2.1)
+--- status stops dialect MF compiled yes java yes
+$set nocase
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(12).
+procedure division.
+move "foo" to x
+call x
+stop run.
+*>file foo.cbl
+$set nocase
+program-id. FOO.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "foo" n
+goback.
+*>file foo_old.cbl
+$set nocase
+program-id. FOO.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "copy" n
+goback.
+--- out
+--- told
+there are several programs foo
+=== calls-1952-case-item UNIX, CASE: the letters of the file are those of the name (article 10994 of the vendor; HRCDRHCDIR1R of ED 2.1)
+--- status 0 dialect MF compiled yes java yes
+$set case
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(12).
+procedure division.
+move "foo" to x
+call x
+stop run.
+*>file foo_old.cbl
+$set case
+program-id. foo.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "copy" n
+goback.
+*>file foo.cbl
+$set case
+program-id. foo.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "foo" n
+goback.
+--- out
+foo1
+=== calls-1952-lower-item FOLD-CALL-NAME"LOWER": the name is old (HRCDRHCDIR3F of ED 2.1)
+--- status 0 dialect MF compiled yes java yes
+$set fold-call-name"lower"
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(12).
+procedure division.
+move "OLD" to x
+call x
+stop run.
+*>file new.cbl
+$set fold-call-name"lower"
+program-id. OLD.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "new" n
+goback.
+*>file old.cbl
+$set fold-call-name"lower"
+program-id. OLD.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "old" n
+goback.
+--- out
+old1
+=== calls-1953-item no file has the name (prcall of SE 2.0)
+--- status stops dialect MF compiled yes java yes
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(12).
+procedure division.
+move "OLD" to x
+call x
+stop run.
+*>file Y.cbl
+program-id. OLD.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "y" n
+goback.
+*>file NEW.cbl
+program-id. OLD.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "new" n
+goback.
+--- out
+--- told
+there are several programs OLD
+=== calls-1953-folders-item two files have the name in two folders (prcall of SE 2.0)
+--- status stops dialect MF compiled yes java yes
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(12).
+procedure division.
+move "OLD" to x
+call x
+stop run.
+*>file a/OLD.cbl
+program-id. OLD.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "a" n
+goback.
+*>file b/OLD.cbl
+program-id. OLD.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "b" n
+goback.
+--- out
+--- told
+there are several programs OLD
+=== calls-1954-item PROGID-INT-NAME: the executable file of the other one is OLD.int too (HRCDRHCDIR9H of ED 2.1)
+--- status stops dialect MF compiled yes java yes
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(12).
+procedure division.
+move "OLD" to x
+call x
+stop run.
+*>file OLD.cbl
+program-id. OLD.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "old" n
+goback.
+*>file NEW.cbl
+$set progid-int-name
+program-id. OLD.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "new" n
+goback.
+--- out
+--- told
+there are several programs OLD
+=== calls-1954-extension-item a file with a further point: not yet (ours: no name which a CALL gives)
+--- status stops dialect MF compiled yes java yes
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(12).
+procedure division.
+move "OLD" to x
+call x
+stop run.
+*>file OLD.cbl
+program-id. OLD.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "old" n
+goback.
+*>file OLD.bak.cbl
+program-id. OLD.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "bak" n
+goback.
+--- out
+--- told
+there are several programs OLD
+=== calls-1955-item a later program of a source is OLD.int too (cycomp 6.3 of SE 2.0)
+--- status stops dialect MF compiled yes java yes
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(12).
+procedure division.
+move "OLD" to x
+call x
+stop run.
+*>file OLD.cbl
+program-id. OLD.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "old" n
+goback.
+*>file LIB.cbl
+program-id. LIB.
+procedure division.
+goback.
+end program LIB.
+program-id. OLD.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "second" n
+goback.
+end program OLD.
+--- out
+--- told
+there are several programs OLD
+=== calls-1955-main-item the later program is in the main source (cycomp 6.3 of SE 2.0)
+--- status stops dialect MF compiled yes java yes
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(12).
+procedure division.
+move "OLD" to x
+call x
+stop run.
+end program M.
+program-id. OLD.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "second" n
+goback.
+end program OLD.
+*>file OLD.cbl
+program-id. OLD.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "old" n
+goback.
+--- out
+--- told
+there are several programs OLD
+=== calls-1956-item AS gives one of them the name of the other (HRLHLHPDFX02 of ED 2.1)
+--- status stops dialect MF compiled yes java yes
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(12).
+procedure division.
+move "OLD" to x
+call x
+stop run.
+*>file OLD.cbl
+program-id. OLD.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "old" n
+goback.
+*>file NEW.cbl
+program-id. N1 as "OLD".
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "new" n
+goback.
+--- out
+--- told
+there are several programs OLD
+=== calls-1956-both-item both have the name by AS (prcall and cycomp of SE 2.0; HRLHLHPDF804 of ED 2.1; HRLHLHPDFX02 of ED 2.1)
+--- status 0 dialect MF compiled yes java yes
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(12).
+procedure division.
+move "OLD" to x
+call x
+stop run.
+*>file NEW.cbl
+program-id. N1 as "OLD".
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "new" n
+goback.
+*>file OLD.cbl
+program-id. N1 as "OLD".
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "old" n
+goback.
+--- out
+old1
+=== calls-1957-item a program which the main program contains comes first (HRLHLHPDF804, HRLHLHCLANU008 of ED 2.1)
+--- status 0 dialect MF compiled yes java yes
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(12).
+procedure division.
+move "OLD" to x
+call x
+stop run.
+program-id. OLD.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "inner" n
+goback.
+end program OLD.
+end program M.
+*>file OLD.cbl
+program-id. OLD.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "old" n
+goback.
+*>file NEW.cbl
+program-id. OLD.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "new" n
+goback.
+--- out
+inner1
+=== calls-1959 an entryCallback with the name of both (ours: as a CALL without a phrase; clentr08 of SE 4.0 SP2)
+--- status 0 dialect MF compiled yes java yes
+program-id. M.
+environment division.
+object section.
+class-control.
+entryCallback is class "entrycll".
+data division.
+working-storage section.
+01 x pic x(12).
+01 c object reference.
+01 d object reference.
+01 f pic 99 comp-5.
+01 n pic x(80) value "OLD".
+procedure division.
+invoke entryCallback "new" using n returning c
+invoke c "invoke"
+invoke c "invoke"
+stop run.
+*>file OLD.cbl
+program-id. OLD.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "old" n
+goback.
+*>file NEW.cbl
+program-id. OLD.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "new" n
+goback.
+--- out
+old1
+old2
+=== calls-1959-copy-there the same after a CALL of the copy (ours: as a CALL without a phrase; clentr08 of SE 4.0 SP2)
+--- status stops dialect MF compiled yes java yes
+program-id. M.
+environment division.
+object section.
+class-control.
+entryCallback is class "entrycll".
+data division.
+working-storage section.
+01 x pic x(12).
+01 c object reference.
+01 d object reference.
+01 f pic 99 comp-5.
+01 n pic x(80) value "OLD".
+procedure division.
+invoke entryCallback "new" using n returning c
+call "NEW"
+invoke c "invoke"
+stop run.
+*>file OLD.cbl
+program-id. OLD.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "old" n
+goback.
+*>file NEW.cbl
+program-id. OLD.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "new" n
+goback.
+--- out
+new1
+--- told
+not supported yet: CALL of OLD, the program of the file OLD, while this run has another program OLD, that of the file NEW: which of the two the name finds then is not followed; give each of them a PROGRAM-ID of its own
+=== calls-1959-copy an entryCallback with the name of the copy (ours: as a CALL without a phrase; clentr08 of SE 4.0 SP2)
+--- status 0 dialect MF compiled yes java yes
+program-id. M.
+environment division.
+object section.
+class-control.
+entryCallback is class "entrycll".
+data division.
+working-storage section.
+01 x pic x(12).
+01 c object reference.
+01 d object reference.
+01 f pic 99 comp-5.
+01 n pic x(80) value "NEW".
+procedure division.
+invoke entryCallback "new" using n returning c
+call "OLD"
+invoke c "invoke"
+stop run.
+*>file OLD.cbl
+program-id. OLD.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "old" n
+goback.
+*>file NEW.cbl
+program-id. OLD.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "new" n
+goback.
+--- out
+old1
+new1
+=== calls-1960 "active" asks by the PROGRAM-ID alone (ours: these name no file; clentr01, clentr05 of SE 4.0 SP2)
+--- status stops dialect MF compiled yes java yes
+program-id. M.
+environment division.
+object section.
+class-control.
+entryCallback is class "entrycll".
+data division.
+working-storage section.
+01 x pic x(12).
+01 c object reference.
+01 d object reference.
+01 f pic 99 comp-5.
+01 n pic x(80) value "OLD".
+procedure division.
+invoke entryCallback "new" using n returning c
+invoke c "active" returning f
+display "not here"
+stop run.
+*>file OLD.cbl
+program-id. OLD.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "old" n
+goback.
+*>file NEW.cbl
+program-id. OLD.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "new" n
+goback.
+--- out
+--- told
+there are several programs OLD
+=== calls-1960-finalize "finalize" too (ours: these name no file; clentr01, clentr05 of SE 4.0 SP2)
+--- status stops dialect MF compiled yes java yes
+program-id. M.
+environment division.
+object section.
+class-control.
+entryCallback is class "entrycll".
+data division.
+working-storage section.
+01 x pic x(12).
+01 c object reference.
+01 d object reference.
+01 f pic 99 comp-5.
+01 n pic x(80) value "OLD".
+procedure division.
+invoke entryCallback "new" using n returning c
+invoke c "finalize" returning d
+display "not here"
+stop run.
+*>file OLD.cbl
+program-id. OLD.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "old" n
+goback.
+*>file NEW.cbl
+program-id. OLD.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "new" n
+goback.
+--- out
+--- told
+there are several programs OLD
+=== calls-1960-copy-there "active" after a CALL of the copy (ours: these name no file; clentr01, clentr05 of SE 4.0 SP2)
+--- status stops dialect MF compiled yes java yes
+program-id. M.
+environment division.
+object section.
+class-control.
+entryCallback is class "entrycll".
+data division.
+working-storage section.
+01 x pic x(12).
+01 c object reference.
+01 d object reference.
+01 f pic 99 comp-5.
+01 n pic x(80) value "OLD".
+procedure division.
+invoke entryCallback "new" using n returning c
+call "NEW"
+invoke c "active" returning f
+display "not here"
+stop run.
+*>file OLD.cbl
+program-id. OLD.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "old" n
+goback.
+*>file NEW.cbl
+program-id. OLD.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "new" n
+goback.
+--- out
+new1
+--- told
+there are several programs OLD
+=== calls-1962 CHAIN (HRLHLHPDF806 of ED 2.1; prcall of SE 2.0)
+--- status 0 dialect MF compiled yes java no
+--- not yet (java) not supported in Java: CHAIN is not executed yet
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(12).
+procedure division.
+chain "OLD"
+stop run.
+*>file NEW.cbl
+program-id. OLD.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "new" n
+goback.
+*>file OLD.cbl
+program-id. OLD.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "old" n
+goback.
+--- out
+old1
+=== calls-1962-item CHAIN by an item (HRLHLHPDF806 of ED 2.1; prcall of SE 2.0)
+--- status 0 dialect MF compiled yes java no
+--- not yet (java) not supported in Java: CHAIN is not executed yet
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(12).
+procedure division.
+move "OLD" to x
+chain x
+stop run.
+*>file NEW.cbl
+program-id. OLD.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "new" n
+goback.
+*>file OLD.cbl
+program-id. OLD.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "old" n
+goback.
+--- out
+old1
+=== calls-1962-copy-there CHAIN ends the copy which is there (HRLHLHPDF806 of ED 2.1; prcall of SE 2.0)
+--- status 0 dialect MF compiled yes java no
+--- not yet (java) not supported in Java: CHAIN is not executed yet
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(12).
+procedure division.
+call "NEW"
+chain "OLD"
+stop run.
+*>file NEW.cbl
+program-id. OLD.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "new" n
+goback.
+*>file OLD.cbl
+program-id. OLD.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "old" n
+goback.
+--- out
+new1
+old1
+=== calls-1964 the remedy: each has a PROGRAM-ID of its own (ours: as the message of CALLS-1943 says it)
+--- status 0 dialect MF compiled yes java yes
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(12).
+procedure division.
+call "NEW"
+call "OLD"
+stop run.
+*>file OLD.cbl
+program-id. OLD.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "old" n
+goback.
+*>file NEW.cbl
+program-id. NEW.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "new" n
+goback.
+--- out
+new1
+old1
+=== calls-1964-main the same for the main program (ours: as the message of CALLS-1945 says it)
+--- status 0 dialect MF compiled yes java yes
+program-id. X.
+data division.
+working-storage section.
+01 x pic x(12).
+procedure division.
+call "SUB"
+stop run.
+*>file MAIN.cbl
+program-id. MAIN.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "copy" n
+goback.
+*>file SUB.cbl
+program-id. SUB.
+data division.
+working-storage section.
+01 x pic x(12).
+procedure division.
+display "sub"
+call "MAIN"
+stop run.
+--- out
+sub
+copy1
+=== calls-1965 two files with one PROGRAM-ID, called by their files (prcall of SE 2.0; HRRTRHRTCF1T of ED 11.0)
+--- status 0 dialect MF compiled yes java yes
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(12).
+procedure division.
+call "A"
+call "B"
+call "A"
+stop run.
+*>file A.cbl
+program-id. TPL.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "a" n
+goback.
+*>file B.cbl
+program-id. TPL.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "b" n
+goback.
+--- out
+a1
+b1
+a2
+=== calls-1969-gc GC has no names of files (ours: only Micro Focus has pages on them)
+--- status stops dialect GC compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(12).
+procedure division.
+call "OLD"
+stop run.
+*>file OLD.cbl
+identification division.
+program-id. OLD.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "old" n
+goback.
+*>file NEW.cbl
+identification division.
+program-id. OLD.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "new" n
+goback.
+--- out
+--- told
+there are several programs OLD
+=== calls-1969-ibm IBM has no names of files (ours: only Micro Focus has pages on them)
+--- status stops dialect IBM compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(12).
+procedure division.
+call "OLD"
+stop run.
+*>file OLD.cbl
+identification division.
+program-id. OLD.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "old" n
+goback.
+*>file NEW.cbl
+identification division.
+program-id. OLD.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "new" n
+goback.
+--- out
+--- told
+there are several programs OLD
+=== calls-1970 OLD.cbl has no PROGRAM-ID: its name is that of the file (HRLHLHPDFX01 of ED 2.1; prcall of SE 2.0)
+--- status 0 dialect MF compiled yes java yes
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(12).
+procedure division.
+call "OLD"
+stop run.
+*>file OLD.cbl
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "old" n
+goback.
+*>file NEW.cbl
+program-id. OLD.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "new" n
+goback.
+--- out
+old1
+=== calls-1970-new-old and after a CALL of the copy (HRLHLHPDFX01, HRLHLHCLANU008 of ED 2.1)
+--- status stops dialect MF compiled yes java yes
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(12).
+procedure division.
+call "NEW"
+call "OLD"
+stop run.
+*>file OLD.cbl
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "old" n
+goback.
+*>file NEW.cbl
+program-id. OLD.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "new" n
+goback.
+--- out
+new1
+--- told
+not supported yet: CALL of OLD, the program of the file OLD, while this run has another program OLD, that of the file NEW: which of the two the name finds then is not followed; give each of them a PROGRAM-ID of its own
+=== calls-1970-old-new and the copy after it (HRLHLHPDFX01 of ED 2.1; prcall of SE 2.0)
+--- status 0 dialect MF compiled yes java yes
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(12).
+procedure division.
+call "OLD"
+call "NEW"
+stop run.
+*>file OLD.cbl
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "old" n
+goback.
+*>file NEW.cbl
+program-id. OLD.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "new" n
+goback.
+--- out
+old1
+new1
+=== calls-1971-later OLD.cbl without PROGRAM-ID beside a later program of a source (cycomp 6.3 of SE 2.0)
+--- status stops dialect MF compiled yes java yes
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(12).
+procedure division.
+call "OLD"
+stop run.
+*>file OLD.cbl
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "old" n
+goback.
+*>file LIB.cbl
+program-id. LIB.
+procedure division.
+goback.
+end program LIB.
+program-id. OLD.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "second" n
+goback.
+end program OLD.
+--- out
+--- told
+there are several programs OLD
+=== calls-1971-extension beside a file with a further point (ours: as CALLS-1954)
+--- status stops dialect MF compiled yes java yes
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(12).
+procedure division.
+call "OLD"
+stop run.
+*>file OLD.cbl
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "old" n
+goback.
+*>file OLD.bak.cbl
+program-id. OLD.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "bak" n
+goback.
+--- out
+--- told
+there are several programs OLD
+=== calls-1971-progid with PROGID-INT-NAME (HRCDRHCDIR9H of ED 2.1)
+--- status stops dialect MF compiled yes java yes
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(12).
+procedure division.
+call "OLD"
+stop run.
+*>file OLD.cbl
+$set progid-int-name
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "old" n
+goback.
+*>file NEW.cbl
+program-id. OLD.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "new" n
+goback.
+--- out
+--- told
+there are several programs OLD
+=== calls-1972 the name of a file without PROGRAM-ID is no name for a CALL (HRLHLHPDFX01, HRCDRHCDIR1R of ED 2.1)
+--- status 0 dialect MF compiled yes java yes
+$set case
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(12).
+procedure division.
+call "sub" on exception display "none" end-call
+call "SUB"
+stop run.
+*>file sub.cbl
+$set nocase
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "sub" n
+goback.
+--- out
+none
+sub1
+=== calls-1964-item the remedy: each has a PROGRAM-ID of its own (ours: as the message of CALLS-1943 says it)
+--- status 0 dialect MF compiled yes java yes
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(12).
+procedure division.
+move "NEW" to x
+call x
+move "OLD" to x
+call x
+stop run.
+*>file OLD.cbl
+program-id. OLD.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "old" n
+goback.
+*>file NEW.cbl
+program-id. NEW.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "new" n
+goback.
+--- out
+new1
+old1
+=== calls-1964-main-item the same for the main program (ours: as the message of CALLS-1945 says it)
+--- status 0 dialect MF compiled yes java yes
+program-id. X.
+data division.
+working-storage section.
+01 x pic x(12).
+procedure division.
+call "SUB"
+stop run.
+*>file MAIN.cbl
+program-id. MAIN.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "copy" n
+goback.
+*>file SUB.cbl
+program-id. SUB.
+data division.
+working-storage section.
+01 x pic x(12).
+procedure division.
+display "sub"
+move "MAIN" to x
+call x
+stop run.
+--- out
+sub
+copy1
+=== calls-1965-item two files with one PROGRAM-ID, called by their files (prcall of SE 2.0; HRRTRHRTCF1T of ED 11.0)
+--- status 0 dialect MF compiled yes java yes
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(12).
+procedure division.
+move "A" to x
+call x
+move "B" to x
+call x
+move "A" to x
+call x
+stop run.
+*>file A.cbl
+program-id. TPL.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "a" n
+goback.
+*>file B.cbl
+program-id. TPL.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "b" n
+goback.
+--- out
+a1
+b1
+a2
+=== calls-1969-gc-item GC has no names of files (ours: only Micro Focus has pages on them)
+--- status stops dialect GC compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(12).
+procedure division.
+move "OLD" to x
+call x
+stop run.
+*>file OLD.cbl
+identification division.
+program-id. OLD.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "old" n
+goback.
+*>file NEW.cbl
+identification division.
+program-id. OLD.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "new" n
+goback.
+--- out
+--- told
+there are several programs OLD
+=== calls-1969-ibm-item IBM has no names of files (ours: only Micro Focus has pages on them)
+--- status stops dialect IBM compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(12).
+procedure division.
+move "OLD" to x
+call x
+stop run.
+*>file OLD.cbl
+identification division.
+program-id. OLD.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "old" n
+goback.
+*>file NEW.cbl
+identification division.
+program-id. OLD.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "new" n
+goback.
+--- out
+--- told
+there are several programs OLD
+=== calls-1970-item OLD.cbl has no PROGRAM-ID: its name is that of the file (HRLHLHPDFX01 of ED 2.1; prcall of SE 2.0)
+--- status 0 dialect MF compiled yes java yes
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(12).
+procedure division.
+move "OLD" to x
+call x
+stop run.
+*>file OLD.cbl
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "old" n
+goback.
+*>file NEW.cbl
+program-id. OLD.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "new" n
+goback.
+--- out
+old1
+=== calls-1970-new-old-item and after a CALL of the copy (HRLHLHPDFX01, HRLHLHCLANU008 of ED 2.1)
+--- status stops dialect MF compiled yes java yes
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(12).
+procedure division.
+move "NEW" to x
+call x
+move "OLD" to x
+call x
+stop run.
+*>file OLD.cbl
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "old" n
+goback.
+*>file NEW.cbl
+program-id. OLD.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "new" n
+goback.
+--- out
+new1
+--- told
+not supported yet: CALL of OLD, the program of the file OLD, while this run has another program OLD, that of the file NEW: which of the two the name finds then is not followed; give each of them a PROGRAM-ID of its own
+=== calls-1970-old-new-item and the copy after it (HRLHLHPDFX01 of ED 2.1; prcall of SE 2.0)
+--- status 0 dialect MF compiled yes java yes
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(12).
+procedure division.
+move "OLD" to x
+call x
+move "NEW" to x
+call x
+stop run.
+*>file OLD.cbl
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "old" n
+goback.
+*>file NEW.cbl
+program-id. OLD.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "new" n
+goback.
+--- out
+old1
+new1
+=== calls-1971-later-item OLD.cbl without PROGRAM-ID beside a later program of a source (cycomp 6.3 of SE 2.0)
+--- status stops dialect MF compiled yes java yes
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(12).
+procedure division.
+move "OLD" to x
+call x
+stop run.
+*>file OLD.cbl
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "old" n
+goback.
+*>file LIB.cbl
+program-id. LIB.
+procedure division.
+goback.
+end program LIB.
+program-id. OLD.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "second" n
+goback.
+end program OLD.
+--- out
+--- told
+there are several programs OLD
+=== calls-1971-extension-item beside a file with a further point (ours: as CALLS-1954)
+--- status stops dialect MF compiled yes java yes
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(12).
+procedure division.
+move "OLD" to x
+call x
+stop run.
+*>file OLD.cbl
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "old" n
+goback.
+*>file OLD.bak.cbl
+program-id. OLD.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "bak" n
+goback.
+--- out
+--- told
+there are several programs OLD
+=== calls-1971-progid-item with PROGID-INT-NAME (HRCDRHCDIR9H of ED 2.1)
+--- status stops dialect MF compiled yes java yes
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(12).
+procedure division.
+move "OLD" to x
+call x
+stop run.
+*>file OLD.cbl
+$set progid-int-name
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "old" n
+goback.
+*>file NEW.cbl
+program-id. OLD.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "new" n
+goback.
+--- out
+--- told
+there are several programs OLD
+=== calls-1972-item the name of a file without PROGRAM-ID is no name for a CALL (HRLHLHPDFX01, HRCDRHCDIR1R of ED 2.1)
+--- status 0 dialect MF compiled yes java yes
+$set case
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(12).
+procedure division.
+move "sub" to x
+call x on exception display "none" end-call
+move "SUB" to x
+call x
+stop run.
+*>file sub.cbl
+$set nocase
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "sub" n
+goback.
+--- out
+none
+sub1
+=== calls-1976 a CALL which is never reached: the convention of the program found is looked at before the run (HRLHLHPDF804, HRLHLHDPF602 of ED 2.1)
+--- status stops dialect MF compiled yes java no
+--- not yet (java) not supported in Java: the call convention 1024
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(12) value "other".
+procedure division.
+display "start"
+if x = "never" call "OLD" end-if
+display "end"
+stop run.
+*>file OLD.cbl
+program-id. OLD.
+environment division.
+configuration section.
+special-names.
+    call-convention 1024 is rmconv.
+procedure division rmconv.
+display "old"
+goback.
+*>file NEW.cbl
+program-id. OLD.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "new" n
+goback.
+--- out
+--- told
+OLD has the call convention 1024, but is called with 0, by which the COBOL system may become corrupt
+=== calls-1976-alone as with the program of that file alone (HRLHLHPDF804, HRLHLHDPF602 of ED 2.1)
+--- status stops dialect MF compiled yes java no
+--- not yet (java) not supported in Java: the call convention 1024
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(12) value "other".
+procedure division.
+display "start"
+if x = "never" call "OLD" end-if
+display "end"
+stop run.
+*>file OLD.cbl
+program-id. OLD.
+environment division.
+configuration section.
+special-names.
+    call-convention 1024 is rmconv.
+procedure division rmconv.
+display "old"
+goback.
+--- out
+--- told
+OLD has the call convention 1024, but is called with 0, by which the COBOL system may become corrupt
+=== calls-1976-left-out the way out: without that file the copy is the only one (HRLHLHPDF804, HRLHLHDPF602 of ED 2.1)
+--- status 0 dialect MF compiled yes java yes
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(12) value "other".
+procedure division.
+display "start"
+if x = "never" call "OLD" end-if
+display "end"
+stop run.
+*>file NEW.cbl
+program-id. OLD.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "new" n
+goback.
+--- out
+start
+end
+=== calls-1977 a CALL which is never reached, of a program which calls the one with the CALL (HRLHLHPDFX02 of ED 2.1)
+--- status 0 dialect MF compiled yes java no
+--- not yet (java) not supported in Java: SUB can be called again before it came back
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(12).
+procedure division.
+call "SUB"
+display "end"
+stop run.
+*>file SUB.cbl
+program-id. SUB.
+data division.
+working-storage section.
+01 x pic x(12) value "other".
+procedure division.
+display "sub"
+if x = "never" call "OLD" end-if
+goback.
+*>file OLD.cbl
+program-id. OLD.
+procedure division.
+call "SUB"
+goback.
+*>file NEW.cbl
+program-id. OLD.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "new" n
+goback.
+--- out
+sub
+end
+=== calls-1977-alone as with the program of that file alone (HRLHLHPDFX02 of ED 2.1)
+--- status 0 dialect MF compiled yes java no
+--- not yet (java) not supported in Java: SUB can be called again before it came back
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(12).
+procedure division.
+call "SUB"
+display "end"
+stop run.
+*>file SUB.cbl
+program-id. SUB.
+data division.
+working-storage section.
+01 x pic x(12) value "other".
+procedure division.
+display "sub"
+if x = "never" call "OLD" end-if
+goback.
+*>file OLD.cbl
+program-id. OLD.
+procedure division.
+call "SUB"
+goback.
+--- out
+sub
+end
+=== calls-1977-left-out the way out: without that file the copy is the only one (HRLHLHPDFX02 of ED 2.1)
+--- status 0 dialect MF compiled yes java yes
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(12).
+procedure division.
+call "SUB"
+display "end"
+stop run.
+*>file SUB.cbl
+program-id. SUB.
+data division.
+working-storage section.
+01 x pic x(12) value "other".
+procedure division.
+display "sub"
+if x = "never" call "OLD" end-if
+goback.
+*>file NEW.cbl
+program-id. OLD.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "new" n
+goback.
+--- out
+sub
+end
+=== calls-1978 a CALL which is never reached, with an argument shorter than the parameter of the program found (HRLHLHPDF804 of ED 2.1)
+--- status 0 dialect MF compiled yes java no
+--- not yet (java) not supported in Java: CALL with A, which is shorter than L
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(12) value "other".
+01 a pic x(2).
+procedure division.
+display "start"
+if x = "never" call "OLD" using a end-if
+display "end"
+stop run.
+*>file OLD.cbl
+program-id. OLD.
+data division.
+linkage section.
+01 l pic x(5).
+procedure division using l.
+display "old" l
+goback.
+*>file NEW.cbl
+program-id. OLD.
+data division.
+linkage section.
+01 l pic x(2).
+procedure division using l.
+display "new" l
+goback.
+--- out
+start
+end
+=== calls-1978-alone as with the program of that file alone (HRLHLHPDF804 of ED 2.1)
+--- status 0 dialect MF compiled yes java no
+--- not yet (java) not supported in Java: CALL with A, which is shorter than L
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(12) value "other".
+01 a pic x(2).
+procedure division.
+display "start"
+if x = "never" call "OLD" using a end-if
+display "end"
+stop run.
+*>file OLD.cbl
+program-id. OLD.
+data division.
+linkage section.
+01 l pic x(5).
+procedure division using l.
+display "old" l
+goback.
+--- out
+start
+end
+=== calls-1978-left-out the way out: without that file the copy is the only one (HRLHLHPDF804 of ED 2.1)
+--- status 0 dialect MF compiled yes java yes
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(12) value "other".
+01 a pic x(2).
+procedure division.
+display "start"
+if x = "never" call "OLD" using a end-if
+display "end"
+stop run.
+*>file NEW.cbl
+program-id. OLD.
+data division.
+linkage section.
+01 l pic x(2).
+procedure division using l.
+display "new" l
+goback.
+--- out
+start
+end
+=== calls-1979 a CALL which is never reached: RETURNING in the CALL alone, with the convention 1024 in all (HHMXCHMIXL19 of VC 11.0)
+--- status stops dialect MF compiled yes java no
+--- not yet (java) not supported in Java: the call convention 1024
+$set defaultcalls"1024"
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(12) value "other".
+01 r pic 9(5) value 11.
+procedure division.
+display "start"
+if x = "never" call "OLD" returning r end-if
+display "end"
+stop run.
+*>file OLD.cbl
+$set defaultcalls"1024"
+program-id. OLD.
+procedure division.
+display "old"
+goback.
+*>file NEW.cbl
+$set defaultcalls"1024"
+program-id. OLD.
+data division.
+linkage section.
+01 lr pic 9(5).
+procedure division returning lr.
+move 44 to lr
+goback.
+--- out
+--- told
+OLD is called with the call convention 1024, by which the first parameter is always the item of RETURNING (HHMXCHMIXL19): the CALL has R after RETURNING, but the PROCEDURE DIVISION which it calls has no RETURNING
+=== calls-1979-alone as with the program of that file alone (HHMXCHMIXL19 of VC 11.0)
+--- status stops dialect MF compiled yes java no
+--- not yet (java) not supported in Java: the call convention 1024
+$set defaultcalls"1024"
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(12) value "other".
+01 r pic 9(5) value 11.
+procedure division.
+display "start"
+if x = "never" call "OLD" returning r end-if
+display "end"
+stop run.
+*>file OLD.cbl
+$set defaultcalls"1024"
+program-id. OLD.
+procedure division.
+display "old"
+goback.
+--- out
+--- told
+OLD is called with the call convention 1024, by which the first parameter is always the item of RETURNING (HHMXCHMIXL19): the CALL has R after RETURNING, but the PROCEDURE DIVISION which it calls has no RETURNING
+=== calls-1979-left-out the way out: without that file the copy is the only one (HHMXCHMIXL19 of VC 11.0)
+--- status 0 dialect MF compiled yes java no
+--- not yet (java) not supported in Java: the call convention 1024
+$set defaultcalls"1024"
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(12) value "other".
+01 r pic 9(5) value 11.
+procedure division.
+display "start"
+if x = "never" call "OLD" returning r end-if
+display "end"
+stop run.
+*>file NEW.cbl
+$set defaultcalls"1024"
+program-id. OLD.
+data division.
+linkage section.
+01 lr pic 9(5).
+procedure division returning lr.
+move 44 to lr
+goback.
+--- out
+start
+end

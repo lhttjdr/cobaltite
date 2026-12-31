@@ -1,0 +1,157 @@
+T1334: rows FILES-1500 to 1508 against the rule. 'rule' is the Java of main with the three places of the design changed by hand (patch34.py: isThere = wouldDouble).
+The change in keyed.rs is the same function (read, not built). k1: ACCESS SEQUENTIAL with an alternate key; k2: without; k3: WITH DUPLICATES; k4: DYNAMIC; n1, n2: no FILE STATUS.
+In one process cobc goes wrong after its database error (k1), so each line was also measured alone: design/probes/rewrite-taken-key/cobc-3.2.txt and below.
+== rw1 GC
+cobc  write 1x 00~rewrite 2x, no record 2, x is of 1: 22~rewrite 2y, no record 2, y free: 21~write 3z 00~rewrite 3x, x is of 1: 22~dup: write 1x 00~dup: rewrite 2x: 21~
+run   write 1x 00~rewrite 2x, no record 2, x is of 1: 22~rewrite 2y, no record 2, y free: 21~write 3z 00~rewrite 3x, x is of 1: 22~dup: write 1x 00~dup: rewrite 2x: 21~
+
+rule  write 1x 00~rewrite 2x, no record 2, x is of 1: 22~rewrite 2y, no record 2, y free: 21~write 3z 00~rewrite 3x, x is of 1: 22~dup: write 1x 00~dup: rewrite 2x: 21~
+== rw2 GC
+cobc  w1 00~w3 00~w5 00~r1 00 1xp~inv~dup taken, b free 21~next 00 3xq~inv~b taken 22~next 00 5zr~next 10 5zr~inv~both taken 22~inv~delete none 23~inv~random taken 22~inv~random free 21~seq unread 43~inv~seq other key 22~
+run   w1 00~w3 00~w5 00~r1 00 1xp~inv~dup taken, b free 21~next 00 3xq~inv~b taken 22~next 00 5zr~next 10 5zr~inv~both taken 22~inv~delete none 23~inv~random taken 22~inv~random free 21~seq unread 43~inv~seq other key 21~
+
+rule  w1 00~w3 00~w5 00~r1 00 1xp~inv~dup taken, b free 21~next 00 3xq~inv~b taken 22~next 00 5zr~next 10 5zr~inv~both taken 22~inv~delete none 23~inv~random taken 22~inv~random free 21~seq unread 43~inv~seq other key 22~
+== k1 GC
+cobc  1p to 2q inv 22~  next 00 3q~  1p~  3q~  5r~  --~1p to 2p inv 22~  next 00 3q~  1p~  3q~  5r~  --~BDB0631 Cursor position must be set before performing this operation~1p to 2z ok 00~  next 00 2z~  1p~  2z~  3q~  5r~1p to 3p inv 22~  next 00 3q~  1p~  3q~  5r~  --~BDB0631 Cursor position must be set before performing this operation~1p to 3q inv 22~  next 00 3q~  1p~  3q~  5r~  --~BDB0631 Cursor position must be set before performing this operation~1p to 3z inv 22~  next 00 3q~  1p~  3q~  5r~  --~1p to 0p inv 22~  next 00 3q~  1p~  3q~  5r~  --~BDB0631 Cursor position must be set before performing this operation~1p to 0z ok 00~  next 00 3q~  0z~  1p~  3q~  5r~1p to 1q inv 22~  next 00 3q~  1p~  3q~  5r~  --~BDB0631 Cursor position must be set before performing this operation~1p to 1p inv 22~  next 00 3q~  1p~  3q~  5r~  --~BDB0631 Cursor position must be set before performing this operation~1p to 1z inv 22~  next 00 3q~  1p~  3q~  5r~  --~
+run   1p to 2q inv 21~  next 00 3q~  1p~  3q~  5r~  --~1p to 2p inv 21~  next 00 3q~  1p~  3q~  5r~  --~1p to 2z inv 21~  next 00 3q~  1p~  3q~  5r~  --~1p to 3p inv 21~  next 00 3q~  1p~  3q~  5r~  --~1p to 3q inv 21~  next 00 3q~  1p~  3q~  5r~  --~1p to 3z inv 21~  next 00 3q~  1p~  3q~  5r~  --~1p to 0p inv 21~  next 00 3q~  1p~  3q~  5r~  --~1p to 0z inv 21~  next 00 3q~  1p~  3q~  5r~  --~1p to 1q inv 22~  next 00 3q~  1p~  3q~  5r~  --~1p to 1p ok 00~  next 00 3q~  1p~  3q~  5r~  --~1p to 1z ok 00~  next 00 3q~  1z~  3q~  5r~  --~
+
+rule  1p to 2q inv 22~  next 00 3q~  1p~  3q~  5r~  --~1p to 2p inv 22~  next 00 3q~  1p~  3q~  5r~  --~1p to 2z inv 21~  next 00 3q~  1p~  3q~  5r~  --~1p to 3p inv 22~  next 00 3q~  1p~  3q~  5r~  --~1p to 3q inv 22~  next 00 3q~  1p~  3q~  5r~  --~1p to 3z inv 22~  next 00 3q~  1p~  3q~  5r~  --~1p to 0p inv 22~  next 00 3q~  1p~  3q~  5r~  --~1p to 0z inv 21~  next 00 3q~  1p~  3q~  5r~  --~1p to 1q inv 22~  next 00 3q~  1p~  3q~  5r~  --~1p to 1p ok 00~  next 00 3q~  1p~  3q~  5r~  --~1p to 1z ok 00~  next 00 3q~  1z~  3q~  5r~  --~
+== k2 GC
+cobc  1p to 2q ok 00~  next 00 2q~  2q~  3q~  5r~  --~1p to 2p ok 00~  next 00 2p~  2p~  3q~  5r~  --~1p to 2z ok 00~  next 00 2z~  2z~  3q~  5r~  --~1p to 3p inv 22~  next 00 3q~  3q~  5r~  --~    ~1p to 3q inv 22~  next 00 3q~  3q~  5r~  --~    ~1p to 3z inv 22~  next 00 3q~  3q~  5r~  --~    ~1p to 0p ok 00~  next 00 3q~  0p~  3q~  5r~  --~1p to 0z ok 00~  next 00 3q~  0z~  3q~  5r~  --~1p to 1q ok 00~  next 00 3q~  1q~  3q~  5r~  --~1p to 1p ok 00~  next 00 3q~  1p~  3q~  5r~  --~1p to 1z ok 00~  next 00 3q~  1z~  3q~  5r~  --~
+run   1p to 2q inv 21~  next 00 3q~  1p~  3q~  5r~  --~1p to 2p inv 21~  next 00 3q~  1p~  3q~  5r~  --~1p to 2z inv 21~  next 00 3q~  1p~  3q~  5r~  --~1p to 3p inv 21~  next 00 3q~  1p~  3q~  5r~  --~1p to 3q inv 21~  next 00 3q~  1p~  3q~  5r~  --~1p to 3z inv 21~  next 00 3q~  1p~  3q~  5r~  --~1p to 0p inv 21~  next 00 3q~  1p~  3q~  5r~  --~1p to 0z inv 21~  next 00 3q~  1p~  3q~  5r~  --~1p to 1q ok 00~  next 00 3q~  1q~  3q~  5r~  --~1p to 1p ok 00~  next 00 3q~  1p~  3q~  5r~  --~1p to 1z ok 00~  next 00 3q~  1z~  3q~  5r~  --~
+
+rule  1p to 2q inv 21~  next 00 3q~  1p~  3q~  5r~  --~1p to 2p inv 21~  next 00 3q~  1p~  3q~  5r~  --~1p to 2z inv 21~  next 00 3q~  1p~  3q~  5r~  --~1p to 3p inv 22~  next 00 3q~  1p~  3q~  5r~  --~1p to 3q inv 22~  next 00 3q~  1p~  3q~  5r~  --~1p to 3z inv 22~  next 00 3q~  1p~  3q~  5r~  --~1p to 0p inv 21~  next 00 3q~  1p~  3q~  5r~  --~1p to 0z inv 21~  next 00 3q~  1p~  3q~  5r~  --~1p to 1q ok 00~  next 00 3q~  1q~  3q~  5r~  --~1p to 1p ok 00~  next 00 3q~  1p~  3q~  5r~  --~1p to 1z ok 00~  next 00 3q~  1z~  3q~  5r~  --~
+== k3 GC
+cobc  1p to 2q ok 00~  next 00 2q~  2q~  3q~  5r~  --~1p to 2p ok 00~  next 00 2p~  2p~  3q~  5r~  --~1p to 2z ok 00~  next 00 2z~  2z~  3q~  5r~  --~1p to 3p inv 22~  next 00 3q~  3q~  5r~  --~    ~1p to 3q inv 22~  next 00 3q~  3q~  5r~  --~    ~1p to 3z inv 22~  next 00 3q~  3q~  5r~  --~    ~1p to 0p ok 00~  next 00 3q~  0p~  3q~  5r~  --~1p to 0z ok 00~  next 00 3q~  0z~  3q~  5r~  --~1p to 1q ok 00~  next 00 3q~  1q~  3q~  5r~  --~1p to 1p ok 00~  next 00 3q~  1p~  3q~  5r~  --~1p to 1z ok 00~  next 00 3q~  1z~  3q~  5r~  --~
+run   1p to 2q inv 21~  next 00 3q~  1p~  3q~  5r~  --~1p to 2p inv 21~  next 00 3q~  1p~  3q~  5r~  --~1p to 2z inv 21~  next 00 3q~  1p~  3q~  5r~  --~1p to 3p inv 21~  next 00 3q~  1p~  3q~  5r~  --~1p to 3q inv 21~  next 00 3q~  1p~  3q~  5r~  --~1p to 3z inv 21~  next 00 3q~  1p~  3q~  5r~  --~1p to 0p inv 21~  next 00 3q~  1p~  3q~  5r~  --~1p to 0z inv 21~  next 00 3q~  1p~  3q~  5r~  --~1p to 1q ok 00~  next 00 3q~  1q~  3q~  5r~  --~1p to 1p ok 00~  next 00 3q~  1p~  3q~  5r~  --~1p to 1z ok 00~  next 00 3q~  1z~  3q~  5r~  --~
+
+rule  1p to 2q inv 21~  next 00 3q~  1p~  3q~  5r~  --~1p to 2p inv 21~  next 00 3q~  1p~  3q~  5r~  --~1p to 2z inv 21~  next 00 3q~  1p~  3q~  5r~  --~1p to 3p inv 22~  next 00 3q~  1p~  3q~  5r~  --~1p to 3q inv 22~  next 00 3q~  1p~  3q~  5r~  --~1p to 3z inv 22~  next 00 3q~  1p~  3q~  5r~  --~1p to 0p inv 21~  next 00 3q~  1p~  3q~  5r~  --~1p to 0z inv 21~  next 00 3q~  1p~  3q~  5r~  --~1p to 1q ok 00~  next 00 3q~  1q~  3q~  5r~  --~1p to 1p ok 00~  next 00 3q~  1p~  3q~  5r~  --~1p to 1z ok 00~  next 00 3q~  1z~  3q~  5r~  --~
+== k4 GC
+cobc  1p to 2q inv 22~  next 00 3q~  1p~  3q~  5r~  --~1p to 2p inv 22~  next 00 3q~  1p~  3q~  5r~  --~1p to 2z inv 21~  next 00 3q~  1p~  3q~  5r~  --~1p to 3p inv 22~  next 00 3q~  1p~  3q~  5r~  --~1p to 3q ok 00~  next 00 3q~  1p~  3q~  5r~  --~1p to 3z ok 00~  next 00 3z~  1p~  3z~  5r~  --~1p to 0p inv 22~  next 00 3q~  1p~  3q~  5r~  --~1p to 0z inv 21~  next 00 3q~  1p~  3q~  5r~  --~1p to 1q inv 22~  next 00 3q~  1p~  3q~  5r~  --~1p to 1p ok 00~  next 00 3q~  1p~  3q~  5r~  --~1p to 1z ok 00~  next 00 3q~  1z~  3q~  5r~  --~
+run   1p to 2q inv 22~  next 00 3q~  1p~  3q~  5r~  --~1p to 2p inv 22~  next 00 3q~  1p~  3q~  5r~  --~1p to 2z inv 21~  next 00 3q~  1p~  3q~  5r~  --~1p to 3p inv 22~  next 00 3q~  1p~  3q~  5r~  --~1p to 3q ok 00~  next 00 3q~  1p~  3q~  5r~  --~1p to 3z ok 00~  next 00 3z~  1p~  3z~  5r~  --~1p to 0p inv 22~  next 00 3q~  1p~  3q~  5r~  --~1p to 0z inv 21~  next 00 3q~  1p~  3q~  5r~  --~1p to 1q inv 22~  next 00 3q~  1p~  3q~  5r~  --~1p to 1p ok 00~  next 00 3q~  1p~  3q~  5r~  --~1p to 1z ok 00~  next 00 3q~  1z~  3q~  5r~  --~
+
+rule  1p to 2q inv 22~  next 00 3q~  1p~  3q~  5r~  --~1p to 2p inv 22~  next 00 3q~  1p~  3q~  5r~  --~1p to 2z inv 21~  next 00 3q~  1p~  3q~  5r~  --~1p to 3p inv 22~  next 00 3q~  1p~  3q~  5r~  --~1p to 3q ok 00~  next 00 3q~  1p~  3q~  5r~  --~1p to 3z ok 00~  next 00 3z~  1p~  3z~  5r~  --~1p to 0p inv 22~  next 00 3q~  1p~  3q~  5r~  --~1p to 0z inv 21~  next 00 3q~  1p~  3q~  5r~  --~1p to 1q inv 22~  next 00 3q~  1p~  3q~  5r~  --~1p to 1p ok 00~  next 00 3q~  1p~  3q~  5r~  --~1p to 1z ok 00~  next 00 3q~  1z~  3q~  5r~  --~
+== k1 IBM
+run   1p to 2q inv 21~  next 00 3q~  1p~  3q~  5r~  --~1p to 2p inv 21~  next 00 3q~  1p~  3q~  5r~  --~1p to 2z inv 21~  next 00 3q~  1p~  3q~  5r~  --~1p to 3p inv 21~  next 00 3q~  1p~  3q~  5r~  --~1p to 3q inv 21~  next 00 3q~  1p~  3q~  5r~  --~1p to 3z inv 21~  next 00 3q~  1p~  3q~  5r~  --~1p to 0p inv 21~  next 00 3q~  1p~  3q~  5r~  --~1p to 0z inv 21~  next 00 3q~  1p~  3q~  5r~  --~1p to 1q inv 22~  next 00 3q~  1p~  3q~  5r~  --~1p to 1p ok 00~  next 00 3q~  1p~  3q~  5r~  --~1p to 1z ok 00~  next 00 3q~  1z~  3q~  5r~  --~
+
+rule  1p to 2q inv 21~  next 00 3q~  1p~  3q~  5r~  --~1p to 2p inv 21~  next 00 3q~  1p~  3q~  5r~  --~1p to 2z inv 21~  next 00 3q~  1p~  3q~  5r~  --~1p to 3p inv 21~  next 00 3q~  1p~  3q~  5r~  --~1p to 3q inv 21~  next 00 3q~  1p~  3q~  5r~  --~1p to 3z inv 21~  next 00 3q~  1p~  3q~  5r~  --~1p to 0p inv 21~  next 00 3q~  1p~  3q~  5r~  --~1p to 0z inv 21~  next 00 3q~  1p~  3q~  5r~  --~1p to 1q inv 22~  next 00 3q~  1p~  3q~  5r~  --~1p to 1p ok 00~  next 00 3q~  1p~  3q~  5r~  --~1p to 1z ok 00~  next 00 3q~  1z~  3q~  5r~  --~
+== k4 IBM
+run   1p to 2q inv 23~  next 00 3q~  1p~  3q~  5r~  --~1p to 2p inv 23~  next 00 3q~  1p~  3q~  5r~  --~1p to 2z inv 23~  next 00 3q~  1p~  3q~  5r~  --~1p to 3p inv 22~  next 00 3q~  1p~  3q~  5r~  --~1p to 3q ok 00~  next 00 3q~  1p~  3q~  5r~  --~1p to 3z ok 00~  next 00 3z~  1p~  3z~  5r~  --~1p to 0p inv 23~  next 00 3q~  1p~  3q~  5r~  --~1p to 0z inv 23~  next 00 3q~  1p~  3q~  5r~  --~1p to 1q inv 22~  next 00 3q~  1p~  3q~  5r~  --~1p to 1p ok 00~  next 00 3q~  1p~  3q~  5r~  --~1p to 1z ok 00~  next 00 3q~  1z~  3q~  5r~  --~
+
+rule  1p to 2q inv 23~  next 00 3q~  1p~  3q~  5r~  --~1p to 2p inv 23~  next 00 3q~  1p~  3q~  5r~  --~1p to 2z inv 23~  next 00 3q~  1p~  3q~  5r~  --~1p to 3p inv 22~  next 00 3q~  1p~  3q~  5r~  --~1p to 3q ok 00~  next 00 3q~  1p~  3q~  5r~  --~1p to 3z ok 00~  next 00 3z~  1p~  3z~  5r~  --~1p to 0p inv 23~  next 00 3q~  1p~  3q~  5r~  --~1p to 0z inv 23~  next 00 3q~  1p~  3q~  5r~  --~1p to 1q inv 22~  next 00 3q~  1p~  3q~  5r~  --~1p to 1p ok 00~  next 00 3q~  1p~  3q~  5r~  --~1p to 1z ok 00~  next 00 3q~  1z~  3q~  5r~  --~
+== k1 ISO:1985
+run   1p to 2q inv 21~  next 00 3q~  1p~  3q~  5r~  --~1p to 2p inv 21~  next 00 3q~  1p~  3q~  5r~  --~1p to 2z inv 21~  next 00 3q~  1p~  3q~  5r~  --~1p to 3p inv 21~  next 00 3q~  1p~  3q~  5r~  --~1p to 3q inv 21~  next 00 3q~  1p~  3q~  5r~  --~1p to 3z inv 21~  next 00 3q~  1p~  3q~  5r~  --~1p to 0p inv 21~  next 00 3q~  1p~  3q~  5r~  --~1p to 0z inv 21~  next 00 3q~  1p~  3q~  5r~  --~1p to 1q inv 22~  next 00 3q~  1p~  3q~  5r~  --~1p to 1p ok 00~  next 00 3q~  1p~  3q~  5r~  --~1p to 1z ok 00~  next 00 3q~  1z~  3q~  5r~  --~
+
+rule  1p to 2q inv 21~  next 00 3q~  1p~  3q~  5r~  --~1p to 2p inv 21~  next 00 3q~  1p~  3q~  5r~  --~1p to 2z inv 21~  next 00 3q~  1p~  3q~  5r~  --~1p to 3p inv 21~  next 00 3q~  1p~  3q~  5r~  --~1p to 3q inv 21~  next 00 3q~  1p~  3q~  5r~  --~1p to 3z inv 21~  next 00 3q~  1p~  3q~  5r~  --~1p to 0p inv 21~  next 00 3q~  1p~  3q~  5r~  --~1p to 0z inv 21~  next 00 3q~  1p~  3q~  5r~  --~1p to 1q inv 22~  next 00 3q~  1p~  3q~  5r~  --~1p to 1p ok 00~  next 00 3q~  1p~  3q~  5r~  --~1p to 1z ok 00~  next 00 3q~  1z~  3q~  5r~  --~
+== k4 ISO:1985
+run   1p to 2q inv 23~  next 00 3q~  1p~  3q~  5r~  --~1p to 2p inv 23~  next 00 3q~  1p~  3q~  5r~  --~1p to 2z inv 23~  next 00 3q~  1p~  3q~  5r~  --~1p to 3p inv 22~  next 00 3q~  1p~  3q~  5r~  --~1p to 3q ok 00~  next 00 3q~  1p~  3q~  5r~  --~1p to 3z ok 00~  next 00 3z~  1p~  3z~  5r~  --~1p to 0p inv 23~  next 00 3q~  1p~  3q~  5r~  --~1p to 0z inv 23~  next 00 3q~  1p~  3q~  5r~  --~1p to 1q inv 22~  next 00 3q~  1p~  3q~  5r~  --~1p to 1p ok 00~  next 00 3q~  1p~  3q~  5r~  --~1p to 1z ok 00~  next 00 3q~  1z~  3q~  5r~  --~
+
+rule  1p to 2q inv 23~  next 00 3q~  1p~  3q~  5r~  --~1p to 2p inv 23~  next 00 3q~  1p~  3q~  5r~  --~1p to 2z inv 23~  next 00 3q~  1p~  3q~  5r~  --~1p to 3p inv 22~  next 00 3q~  1p~  3q~  5r~  --~1p to 3q ok 00~  next 00 3q~  1p~  3q~  5r~  --~1p to 3z ok 00~  next 00 3z~  1p~  3z~  5r~  --~1p to 0p inv 23~  next 00 3q~  1p~  3q~  5r~  --~1p to 0z inv 23~  next 00 3q~  1p~  3q~  5r~  --~1p to 1q inv 22~  next 00 3q~  1p~  3q~  5r~  --~1p to 1p ok 00~  next 00 3q~  1p~  3q~  5r~  --~1p to 1z ok 00~  next 00 3q~  1z~  3q~  5r~  --~
+== k1 MF
+run   1p to 2q inv 21~  next 00 3q~  1p~  3q~  5r~  --~1p to 2p inv 21~  next 00 3q~  1p~  3q~  5r~  --~1p to 2z inv 21~  next 00 3q~  1p~  3q~  5r~  --~1p to 3p inv 21~  next 00 3q~  1p~  3q~  5r~  --~1p to 3q inv 21~  next 00 3q~  1p~  3q~  5r~  --~1p to 3z inv 21~  next 00 3q~  1p~  3q~  5r~  --~1p to 0p inv 21~  next 00 3q~  1p~  3q~  5r~  --~1p to 0z inv 21~  next 00 3q~  1p~  3q~  5r~  --~1p to 1q inv 22~  next 00 3q~  1p~  3q~  5r~  --~1p to 1p ok 00~  next 00 3q~  1p~  3q~  5r~  --~1p to 1z ok 00~  next 00 3q~  1z~  3q~  5r~  --~
+
+rule  1p to 2q inv 21~  next 00 3q~  1p~  3q~  5r~  --~1p to 2p inv 21~  next 00 3q~  1p~  3q~  5r~  --~1p to 2z inv 21~  next 00 3q~  1p~  3q~  5r~  --~1p to 3p inv 21~  next 00 3q~  1p~  3q~  5r~  --~1p to 3q inv 21~  next 00 3q~  1p~  3q~  5r~  --~1p to 3z inv 21~  next 00 3q~  1p~  3q~  5r~  --~1p to 0p inv 21~  next 00 3q~  1p~  3q~  5r~  --~1p to 0z inv 21~  next 00 3q~  1p~  3q~  5r~  --~1p to 1q inv 22~  next 00 3q~  1p~  3q~  5r~  --~1p to 1p ok 00~  next 00 3q~  1p~  3q~  5r~  --~1p to 1z ok 00~  next 00 3q~  1z~  3q~  5r~  --~
+== k4 MF
+run   1p to 2q inv 23~  next 00 3q~  1p~  3q~  5r~  --~1p to 2p inv 23~  next 00 3q~  1p~  3q~  5r~  --~1p to 2z inv 23~  next 00 3q~  1p~  3q~  5r~  --~1p to 3p inv 22~  next 00 3q~  1p~  3q~  5r~  --~1p to 3q ok 00~  next 00 3q~  1p~  3q~  5r~  --~1p to 3z ok 00~  next 00 3z~  1p~  3z~  5r~  --~1p to 0p inv 23~  next 00 3q~  1p~  3q~  5r~  --~1p to 0z inv 23~  next 00 3q~  1p~  3q~  5r~  --~1p to 1q inv 22~  next 00 3q~  1p~  3q~  5r~  --~1p to 1p ok 00~  next 00 3q~  1p~  3q~  5r~  --~1p to 1z ok 00~  next 00 3q~  1z~  3q~  5r~  --~
+
+rule  1p to 2q inv 23~  next 00 3q~  1p~  3q~  5r~  --~1p to 2p inv 23~  next 00 3q~  1p~  3q~  5r~  --~1p to 2z inv 23~  next 00 3q~  1p~  3q~  5r~  --~1p to 3p inv 22~  next 00 3q~  1p~  3q~  5r~  --~1p to 3q ok 00~  next 00 3q~  1p~  3q~  5r~  --~1p to 3z ok 00~  next 00 3z~  1p~  3z~  5r~  --~1p to 0p inv 23~  next 00 3q~  1p~  3q~  5r~  --~1p to 0z inv 23~  next 00 3q~  1p~  3q~  5r~  --~1p to 1q inv 22~  next 00 3q~  1p~  3q~  5r~  --~1p to 1p ok 00~  next 00 3q~  1p~  3q~  5r~  --~1p to 1z ok 00~  next 00 3q~  1z~  3q~  5r~  --~
+== n1 GC
+cobc  libcob: error: record key already exists (status = 22) for file F ('n1_dat' => n1.dat)~
+run   n1.cob:36:1: rewriting F (n1.dat) failed with the status 22~
+
+rule  n1.cob:36:1: rewriting F (n1.dat) failed with the status 22~
+== n2 GC
+cobc  libcob: error: record key already exists (status = 22) for file F ('n2_dat' => n2.dat)~
+run   n2.cob:36:1: rewriting F (n2.dat) failed with the status 21~
+
+rule  n2.cob:36:1: rewriting F (n2.dat) failed with the status 22~
+
+-- each alone, cobc and run (s1 = k1, s2 = k2, s3 = k3, s4 = k4)
+2q cobc 1p to 2q inv 22|  next 00 3q|  1p|  3q|  5r|  --|
+2q run  1p to 2q inv 21|  next 00 3q|  1p|  3q|  5r|  --|
+2p cobc 1p to 2p inv 22|  next 00 3q|  1p|  3q|  5r|  --|
+2p run  1p to 2p inv 21|  next 00 3q|  1p|  3q|  5r|  --|
+2z cobc BDB0631 Cursor position must be set before performing this operation|1p to 2z ok 00|  next 00 2z|  1p|  2z|  3q|  5r|
+2z run  1p to 2z inv 21|  next 00 3q|  1p|  3q|  5r|  --|
+3p cobc 1p to 3p inv 22|  next 00 3q|  1p|  3q|  5r|  --|
+3p run  1p to 3p inv 21|  next 00 3q|  1p|  3q|  5r|  --|
+3q cobc BDB0631 Cursor position must be set before performing this operation|1p to 3q inv 22|  next 00 3q|  1p|  3q|  5r|  --|
+3q run  1p to 3q inv 21|  next 00 3q|  1p|  3q|  5r|  --|
+3z cobc BDB0631 Cursor position must be set before performing this operation|1p to 3z inv 22|  next 00 3q|  1p|  3q|  5r|  --|
+3z run  1p to 3z inv 21|  next 00 3q|  1p|  3q|  5r|  --|
+0p cobc 1p to 0p inv 22|  next 00 3q|  1p|  3q|  5r|  --|
+0p run  1p to 0p inv 21|  next 00 3q|  1p|  3q|  5r|  --|
+0z cobc BDB0631 Cursor position must be set before performing this operation|1p to 0z ok 00|  next 00 3q|  0z|  1p|  3q|  5r|
+0z run  1p to 0z inv 21|  next 00 3q|  1p|  3q|  5r|  --|
+1q cobc 1p to 1q inv 22|  next 00 3q|  1p|  3q|  5r|  --|
+1q run  1p to 1q inv 22|  next 00 3q|  1p|  3q|  5r|  --|
+1p cobc BDB0631 Cursor position must be set before performing this operation|1p to 1p inv 22|  next 00 3q|  1p|  3q|  5r|  --|
+1p run  1p to 1p ok 00|  next 00 3q|  1p|  3q|  5r|  --|
+1z cobc BDB0631 Cursor position must be set before performing this operation|1p to 1z inv 22|  next 00 3q|  1p|  3q|  5r|  --|
+1z run  1p to 1z ok 00|  next 00 3q|  1z|  3q|  5r|  --|
+2q cobc 1p to 2q ok 00|  next 00 2q|  2q|  3q|  5r|  --|
+2q run  1p to 2q inv 21|  next 00 3q|  1p|  3q|  5r|  --|
+2p cobc 1p to 2p ok 00|  next 00 2p|  2p|  3q|  5r|  --|
+2p run  1p to 2p inv 21|  next 00 3q|  1p|  3q|  5r|  --|
+2z cobc 1p to 2z ok 00|  next 00 2z|  2z|  3q|  5r|  --|
+2z run  1p to 2z inv 21|  next 00 3q|  1p|  3q|  5r|  --|
+3p cobc 1p to 3p inv 22|  next 00 3q|  3q|  5r|  --|    |
+3p run  1p to 3p inv 21|  next 00 3q|  1p|  3q|  5r|  --|
+3q cobc 1p to 3q inv 22|  next 00 3q|  3q|  5r|  --|    |
+3q run  1p to 3q inv 21|  next 00 3q|  1p|  3q|  5r|  --|
+3z cobc 1p to 3z inv 22|  next 00 3q|  3q|  5r|  --|    |
+3z run  1p to 3z inv 21|  next 00 3q|  1p|  3q|  5r|  --|
+0p cobc 1p to 0p ok 00|  next 00 3q|  0p|  3q|  5r|  --|
+0p run  1p to 0p inv 21|  next 00 3q|  1p|  3q|  5r|  --|
+0z cobc 1p to 0z ok 00|  next 00 3q|  0z|  3q|  5r|  --|
+0z run  1p to 0z inv 21|  next 00 3q|  1p|  3q|  5r|  --|
+1q cobc 1p to 1q ok 00|  next 00 3q|  1q|  3q|  5r|  --|
+1q run  1p to 1q ok 00|  next 00 3q|  1q|  3q|  5r|  --|
+1p cobc 1p to 1p ok 00|  next 00 3q|  1p|  3q|  5r|  --|
+1p run  1p to 1p ok 00|  next 00 3q|  1p|  3q|  5r|  --|
+1z cobc 1p to 1z ok 00|  next 00 3q|  1z|  3q|  5r|  --|
+1z run  1p to 1z ok 00|  next 00 3q|  1z|  3q|  5r|  --|
+2q cobc 1p to 2q ok 00|  next 00 2q|  2q|  3q|  5r|  --|
+2q run  1p to 2q inv 21|  next 00 3q|  1p|  3q|  5r|  --|
+2p cobc 1p to 2p ok 00|  next 00 2p|  2p|  3q|  5r|  --|
+2p run  1p to 2p inv 21|  next 00 3q|  1p|  3q|  5r|  --|
+2z cobc 1p to 2z ok 00|  next 00 2z|  2z|  3q|  5r|  --|
+2z run  1p to 2z inv 21|  next 00 3q|  1p|  3q|  5r|  --|
+3p cobc 1p to 3p inv 22|  next 00 3q|  3q|  5r|  --|    |
+3p run  1p to 3p inv 21|  next 00 3q|  1p|  3q|  5r|  --|
+3q cobc 1p to 3q inv 22|  next 00 3q|  3q|  5r|  --|    |
+3q run  1p to 3q inv 21|  next 00 3q|  1p|  3q|  5r|  --|
+3z cobc 1p to 3z inv 22|  next 00 3q|  3q|  5r|  --|    |
+3z run  1p to 3z inv 21|  next 00 3q|  1p|  3q|  5r|  --|
+0p cobc 1p to 0p ok 00|  next 00 3q|  0p|  3q|  5r|  --|
+0p run  1p to 0p inv 21|  next 00 3q|  1p|  3q|  5r|  --|
+0z cobc 1p to 0z ok 00|  next 00 3q|  0z|  3q|  5r|  --|
+0z run  1p to 0z inv 21|  next 00 3q|  1p|  3q|  5r|  --|
+1q cobc 1p to 1q ok 00|  next 00 3q|  1q|  3q|  5r|  --|
+1q run  1p to 1q ok 00|  next 00 3q|  1q|  3q|  5r|  --|
+1p cobc 1p to 1p ok 00|  next 00 3q|  1p|  3q|  5r|  --|
+1p run  1p to 1p ok 00|  next 00 3q|  1p|  3q|  5r|  --|
+1z cobc 1p to 1z ok 00|  next 00 3q|  1z|  3q|  5r|  --|
+1z run  1p to 1z ok 00|  next 00 3q|  1z|  3q|  5r|  --|
+2q cobc 1p to 2q inv 22|  next 00 3q|  1p|  3q|  5r|  --|
+2q run  1p to 2q inv 22|  next 00 3q|  1p|  3q|  5r|  --|
+2p cobc 1p to 2p inv 22|  next 00 3q|  1p|  3q|  5r|  --|
+2p run  1p to 2p inv 22|  next 00 3q|  1p|  3q|  5r|  --|
+2z cobc 1p to 2z inv 21|  next 00 3q|  1p|  3q|  5r|  --|
+2z run  1p to 2z inv 21|  next 00 3q|  1p|  3q|  5r|  --|
+3p cobc 1p to 3p inv 22|  next 00 3q|  1p|  3q|  5r|  --|
+3p run  1p to 3p inv 22|  next 00 3q|  1p|  3q|  5r|  --|
+3q cobc 1p to 3q ok 00|  next 00 3q|  1p|  3q|  5r|  --|
+3q run  1p to 3q ok 00|  next 00 3q|  1p|  3q|  5r|  --|
+3z cobc 1p to 3z ok 00|  next 00 3z|  1p|  3z|  5r|  --|
+3z run  1p to 3z ok 00|  next 00 3z|  1p|  3z|  5r|  --|
+0p cobc 1p to 0p inv 22|  next 00 3q|  1p|  3q|  5r|  --|
+0p run  1p to 0p inv 22|  next 00 3q|  1p|  3q|  5r|  --|
+0z cobc 1p to 0z inv 21|  next 00 3q|  1p|  3q|  5r|  --|
+0z run  1p to 0z inv 21|  next 00 3q|  1p|  3q|  5r|  --|
+1q cobc 1p to 1q inv 22|  next 00 3q|  1p|  3q|  5r|  --|
+1q run  1p to 1q inv 22|  next 00 3q|  1p|  3q|  5r|  --|
+1p cobc 1p to 1p ok 00|  next 00 3q|  1p|  3q|  5r|  --|
+1p run  1p to 1p ok 00|  next 00 3q|  1p|  3q|  5r|  --|
+1z cobc 1p to 1z ok 00|  next 00 3q|  1z|  3q|  5r|  --|
+1z run  1p to 1z ok 00|  next 00 3q|  1z|  3q|  5r|  --|

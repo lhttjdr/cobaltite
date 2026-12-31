@@ -580,7 +580,7 @@ key-in-data = true          # -s 时为 false：程序收发的记录不含键
   - 一个运行更新某个文件，或为更新而锁定它时，另一个运行对该文件数据的任何使用都在调用处被拒绝，消息中有 `which another run has: separate runs can have it together only as long as all of them read it`。更新另一个运行正在读取的文件也同样被拒绝。该调用什么都不做。被拒绝的运行失败：它尚未提交的内容不会进入文件，已写入 `recoverable = false` 的 DAM 文件的块则保留。
   - 运行从第一次使用文件起占有它，直到运行结束，提交或回滚之后也是如此。没有任何页面说明两个系统使用同一个文件的情况，所以没有对应的状态码，运行也不等待。请让这些运行依次执行，或让每个运行使用文件的副本。
   - 锁加在数据旁边的 `<名称>.cobaltite-lock` 上，与运行之间隔离 Micro Focus 程序的文件所用的锁相同：另一个运行中与之不相容的 OPEN，状态为 9/065（HRLHLHPDFA07）。无论运行怎样结束，系统都会释放它。锁按名称区分：同一文件的两个硬链接不会被看作一个文件。
-  - 其他方言的程序在另一个运行中把该文件作为 COBOL 文件使用时，不检查这个锁。请不要同时运行。
+  - GnuCOBOL、IBM 或 ISO 1985 的程序在另一个运行中把该文件作为相对文件或索引文件使用时，也遵守这个锁（[61、93，或运行停止](../other-results.md#另一个运行打开着的相对文件或索引文件)）。把它作为顺序文件使用的程序不检查这个锁：请不要同时运行。
   - 被终止的运行留在 `<name>.cobaltite-records` 中的 Micro Focus 相对文件或索引文件的修改，不在数据文件中。第一个使用这种 DAM 文件或 TAM 表的调用会被拒绝，消息含 `has changes of Micro Focus programs which are not in the data file yet, and this program cannot apply them`。请先在 Micro Focus 的程序中以 `I-O` 打开该文件并关闭它，这样修改就写入数据文件。更高版本的 `<name>.cobaltite-records`，或不能读取的，与 `OPEN` 时一样被拒绝。
   - 如果数据旁边无法创建文件，运行会在没有锁的情况下继续，更新时给出警告。
 - **CBLDCDAM**（PCBL0039 至 PCBL0048）：OPEN、CLOS、READ、REWT、WRIT、STAT，以及用于不可恢复文件的 STRT 和 END。
@@ -927,7 +927,7 @@ LEFT 0088
 
 使运行停止的情况：
 
-- **开始之前**：`program` 不在运行的程序之中，或就是运行开始的那个程序；`[mq]` 与运行自身不属于的组的 `program` 同时存在；有这样的 `program`，而运行的任何程序中有 `EXEC SQL`、`EXEC CICS`、`EXEC DLI` 或通信模块，因为它的进程需要自己的一份；有 `EXEC SQL` 的运行中带 `in-transaction` 的请求；`mcf-applications` 中不在运行的程序之中或就是运行开始的那个程序的服务程序，有参数的 MHP 服务程序（`UTP008`），有 `EXEC SQL` 的运行中有事务属性的 MHP，以及用字面量 `CALL` 一个不执行（CBLDCADT、CBLDCDMB、CBLDCIST、CBLDCJUP、CBLDCPRF、CBLDCRAP、CBLDCRTS、CBLDCUTO、CBLDCXAT、TPACALL、TPGETRPLY、TPCANCEL、TPADVERTISE、TPUNADVERTISE、TPCONNECT、TPDISCON、TPSEND、TPRECV）的程序。数据为 EBCDIC 的运行单元也是，因为这些码按 ASCII 读取。
+- **开始之前**：`program` 不在运行的程序之中，或就是运行开始的那个程序；`[mq]` 与运行自身不属于的组的 `program` 同时存在；有这样的 `program`，而运行的任何程序中有 `EXEC SQL`、`EXEC CICS`、`EXEC DLI` 或通信模块，因为它的进程需要自己的一份；有 `EXEC SQL` 的运行中带 `in-transaction` 的请求；`mcf-applications` 中不在运行的程序之中或就是运行开始的那个程序的服务程序，有参数的 MHP 服务程序（`UTP008`），有 `EXEC SQL` 的运行中有事务属性的 MHP，以及用字面量 `CALL` 一个不执行（CBLDCADT、CBLDCDMB、CBLDCIST、CBLDCJUP、CBLDCPRF、CBLDCRAP、CBLDCRTS、CBLDCUTO、CBLDCXAT、TPACALL、TPGETRPLY、TPCANCEL、TPADVERTISE、TPUNADVERTISE、TPCONNECT、TPDISCON、TPSEND、TPRECV）的程序。数据为 EBCDIC 的运行单元也是，因为这些码按 ASCII 读取。运行的任何程序中有 `CHAIN` 时也被拒绝，即使执行不到它：`not supported: CHAIN in a run with [opentp1] is not yet executed: no page tells what CHAIN does with the open RPC, transaction and files of the OpenTP1 process`。没有 `[opentp1]` 时会执行它（[CHAIN](../calls.md#chain-语句)）。
 - **在调用处**，因为请求码到那时才知道：被拒绝的请求码（CBLDCRPC 的 POLLANYR、DISCARDF、DISCARDS、GETERDES、CLTSEND、GETCLADR、GETGWADR、GETSVPRI、SETSVPRI、GETWATCH、SETWATCH、SVRETRY；CBLDCADM 的 COMMAND、STATUS；CBLDCTRN 的 RMSELECT；CBLDCDAM 的 HOLD、RLES；CBLDCTAM 的 GST、INFO）、异步 RPC（C = 2）、带域的服务组（加 256）、超过 1 MB 的输入或应答、`services` 不回答的服务、无应答的 CALL 不会返回的 `status`（PCBL0114，(9)），以及用标识符调用上述程序。
 - **在调用处**，程序违反页面的规则而页面没有给出状态码时。这些是[手册没有定论的点](../../unspecified-behaviour.md#已登记的点)，在每个级别都拒绝：之前没有成功的 CBLDCRPC('OPEN    ') 的调用（`UTP001`，PCBL0124）、CBLDCRPC('CLOSE   ') 之后的任何调用，不论请求码（`UTP002`，PCBL0115）、`atomic-update = false` 时的 CBLDCTRN（`UTP003`，PCBL0139）、参数个数不同（`UTP004`），以及比页面的数据名短的参数（`UTP005`，PCBL0027）。
 - **在 TP1/NET/TCP/IP 上的 CBLDCMCF 调用处**，页面为程序规定了规则而没有给出违规状态码的情况，在每个级别都拒绝：`OPEN`、`MAINLOOP` 和 `CLOSE` 的调用顺序（`UTP030`、PCBL0077、PCBL0081、PCBL0082），`CLOSE` 和 `COMMIT` 的数据名 C 以及 `TEMPGET` 和 `TEMPPUT` 的数据名 M7（`UTP031`、PCBL0077、PCBL0078、PCBL0096、PCBL0097），以及在 MHP 的服务程序中的 `UTP006`、`UTP007` 和 `UTP008`（PCBL0031）。
@@ -955,7 +955,7 @@ LEFT 0088
 - **在调用处**，运行无法确切做到的：有 `EXEC SQL` 的运行中用 CBLDCTRN 或 TX 结束事务，其数据库会是事务的资源管理器；描述中没有 `requests` 时的 CBLDCRSV('MAINLOOP')；超过 222 字节的消息日志文本，因为 OpenTP1 在 Linux 上接受 444 字节，在其他 OS 上接受 222 字节（PCBL0073）；对于 MCF，事务中的 `CBLDCMCF('MAINLOOP')`，使用 `'RTRY'` 或 `'NRTN'` 的 `ROLLBACK`，SPP 服务程序的事务中调用 `SEND`；MHP 服务函数中的 CBLDCTRN 被拒绝（`UTP007`，PROG0112 of 3000-3-D51-A0）。
 - **在第一次改动处**：有 `EXEC SQL` 的运行中，对可恢复的 DAM 文件（带 'U' 的 REWT、WRIT）或 TAM 表（MFY、MFYS、STR、ERS、ERSR 及其长记录形式）的改动，因为它的事务怎样结束都无法执行。一次调用是否改动了什么，到那时才知道，运行之前不知道。运行在此之前所做的都保留：`EXEC SQL` 已提交的行、输出、文件，以及 `recoverable = false` 的 DAM 文件的块。这样的运行中可以读取、取消，也可以使用这类 DAM 文件。
 
-编译的程序和翻译成 Java 的程序在开始之前拒绝 `[opentp1]`，作为尚未支持。方言 HITACHI 的程序在其执行规则明确之前被 `cobaltite run` 整体拒绝（HITACHI-run.toml），所以这些调用要用其他方言的规则运行，例如 `--dialect MF`。
+编译后的程序执行 `[opentp1]` 的单进程部分：描述中没有 `requests`、RPC 或 XATMI 的服务程序、MCF 或 `[[opentp1.dam]]`/`[[opentp1.tam]]` 文件时（CBLDCRPC 的 OPEN、CLOSE 以及对描述回答的服务的 CALL，CBLDCADM 的 COMPLETE，CBLDCTRN，CBLDCLCK，CBLDCLOG 的 PRINT，CBLDCJNL 的 UJPUT，无需主机文件或 MCF 表的 CBLDCDAM、CBLDCTAM 和 CBLDCMCF 调用，描述回答的 TPCALL，以及 TX 的所有调用），输出、消息、位置和退出状态与 `cobaltite run` 相同。超出这一范围的描述在编译后的程序开始前整体拒绝，消息为 `not supported: [opentp1] in the description of a compiled program: it has requests, a service program of RPC or XATMI, MCF, or DAM/TAM files, which compiled programs do not execute yet; nothing was executed`。翻译成 Java 的程序在开始之前拒绝 `[opentp1]`，作为尚未支持。方言 HITACHI 的程序按 `HITACHI-run.toml` 的规则执行，但 `run.program-names` 和 `run.by-value` 仍没有值，所以这些调用仍要用其他方言的规则运行，例如 `--dialect MF`。
 
 下面是手册对整个接口所说的内容，供其余部分的实现使用：
 
@@ -997,6 +997,8 @@ LEFT 0088
 - **DML。**MCF 也可以通过带 OpenTP1 子句的通信节（`FOR … STORAGE`、`JOURNAL`、`PROGRAM`、`COMMAND`、`MAP NAME`、`SYNCHRONOUS MODE` 等）和语句 `RECEIVE`、`SEND`、`DISABLE`、`COMMIT`、`ROLLBACK [WITH STOPPING]` 使用，仅限 TP1/Server Base（PCBL0149）。说它不是标准的通信模块是我们的推断，因为 PCBL0149 没有把两者比较：ANSI X3.23-1985 的 CD 项（XIV-2 至 XIV-4，Communication Description Entry，格式 1 至 3）没有这些子句，该模块也没有 `COMMIT` 和 `ROLLBACK`。
 
 ## 另一个运行打开着的文件（Micro Focus）
+
+GnuCOBOL、IBM 和 ISO 1985 的相对文件和索引文件见[另一个运行打开着的相对文件或索引文件](../other-results.md#另一个运行打开着的相对文件或索引文件)。
 
 Micro Focus 的程序打开另一个运行正打开着的文件时，`OPEN` 得到文件状态 9/065，或者运行在那里结束。规则见[两个运行使用同一个 Micro Focus 相对文件或索引文件](../../dialects/compatibility/execution.md#两个运行使用同一个-micro-focus-相对文件或索引文件)。状态 9/065 是字符 `9` 加一个值为 65 的字节，即 `X"3941"`。
 
@@ -1186,7 +1188,7 @@ Micro Focus 的程序打开另一个运行正打开着的文件时，`OPEN` 得�
 
 ## 磁盘已满（Micro Focus）
 
-磁盘已满时，Micro Focus 的程序得到文件状态 9/007：字符 `9` 加上一个值为 7 的字节，即 `X"3907"`。它不是 34，所以检查 `"34"` 的程序发现不了它。`AT END` 和 `INVALID KEY` 也不处理它。没有 `FILE STATUS` 的程序以退出码 3 结束，消息中有 `failed with the status 9/007`。规则见[磁盘已满的状态](../../dialects/compatibility/execution.md#the-status-of-a-full-disk)。
+磁盘已满时，Micro Focus 的程序得到文件状态 9/007：字符 `9` 加上一个值为 7 的字节，即 `X"3907"`。它不是 34，所以检查 `"34"` 的程序发现不了它。`AT END` 和 `INVALID KEY` 也不处理它。没有 `FILE STATUS` 的程序以[退出码 255](../status.md#a-run-time-error-ends-with-255)（Windows 上为 32）结束，消息中有 `failed with the status 9/007`。规则见[磁盘已满的状态](../../dialects/compatibility/execution.md#the-status-of-a-full-disk)。
 
 文件稍后才写入磁盘，因此 `WRITE` 的状态可能是 00，而 `CLOSE` 才是 9/007。所以对程序写入的每个文件，在 `CLOSE` 之后也要检查状态。
 
@@ -1306,7 +1308,7 @@ environment = { COBFSTATCONV = false }
 
 ## 被本运行的另一个文件删除的记录
 
-这适用于所有方言。一个运行中的两个相对文件以 `I-O` 打开同一路径时：如果另一个文件在 `READ` 之后删除了记录，对该记录进行顺序存取的 `REWRITE` 或 `DELETE` 会以退出码 3 结束运行，消息是 `not supported: REWRITE of the record of the file F which was read last, as another file deleted it meanwhile`。没有手册说明此时的状态。要继续运行，请加上 `--unspecified UFI028=unguaranteed`（23，不作改动）；GnuCOBOL 则加上 `--unspecified UFI030=measured`（00，不作改动）。
+这适用于所有方言的相对文件，以及 Micro Focus、IBM 和 ISO 1985 的索引文件。一个运行中的两个这种文件以 `I-O` 打开同一路径时：如果另一个文件在 `READ` 之后删除了记录，对该记录进行顺序存取的 `REWRITE` 或 `DELETE` 会以退出码 3 结束运行，消息是 `not supported: REWRITE of the record of the file F which was read last, as another file deleted it meanwhile`。没有手册说明此时的状态。要继续运行，请加上 `--unspecified UFI028=unguaranteed`（23，不作改动）；GnuCOBOL 则加上 `--unspecified UFI030=measured`（00，不作改动）。
 
 <a id="a-point-accepted-for-some-files-only"></a>
 ## 只对部分文件接受的点
@@ -1352,6 +1354,8 @@ unspecified = { rules = { UFI038 = "unguaranteed" } }
 给定源程序中的程序会被执行。对其他程序的每个条目对应它的一次调用，按文件中的顺序。使用 `repeat = true` 时，它适用于从那时起的所有调用。
 
 `sets` 包含调用方程序的数据项，或外层程序的 `GLOBAL` 数据项。它们必须在调用方 `BY REFERENCE` 传递的内容之中。不在 `sets` 中的内容保持其值。`return-code` 放入 `RETURN-CODE`；没有它时为 0，与不设置它的程序相同。如果 `CALL` 带有指定数据项的 `RETURNING`，则 `returning` 给出该数据项的值，并且没有 `return-code`，因为此时不设置 `RETURN-CODE`。使用 `missing = true` 时程序无法被调用，与 `ON EXCEPTION` 的情形相同。
+
+`[[calls]]` 中的名称按程序的规则区分大小写（[CALL 找到哪个程序](../program-names.md)）：在 UNIX 上从级别 16 起和只写 `MF` 时 `CASE` 为默认值，大小写不同的名称不再有答复；使用 `NOCASE` 或写出相同的大小写即可恢复。
 
 按编号调用的编译器库例程按源程序中的写法写编号，数字用大写：`program = 'X"91"'`。何时需要回答，见[编译器库的例程](../library-routines.md)。
 
@@ -1495,7 +1499,7 @@ PROGRAM PROG
   not supported: ASSIGN TO KEYBOARD or DISPLAY with the name of a file for CUST, which the language reference of this version ignores … and its chapter on devices makes line sequential … (UFI029 unspecified.files.assign-console-with-name, unknown: …)
   ```
 
-- `run` 还需要一个规则文件，这里是 `unix.toml`。这些版本的存储规则未知，所以采用该方言的规则。它还要写明平台，因为程序写出的行在 UNIX 上以 x"0A" 结束，在 Windows 上以 x"0D0A" 结束（BKFHFHORGSS005）；Windows 写 `platform = "windows"`。
+- `run` 还需要一个规则文件，这里是 `unix.toml`。这些版本的存储规则未知，所以采用该方言的规则。它还要写明平台，因为程序写出的行在 UNIX 上以 x"0A" 结束，在 Windows 上以 x"0D0A" 结束（BKFHFHORGSS005）；Windows 写 `platform = "windows"`。平台还会使程序名从级别 16 起和只写 `MF` 时默认采用 `CASE`（[程序名](../program-names.md#the-default-on-unix)）。
 
   ```toml
   format = 1

@@ -2,7 +2,7 @@
 id: T1246
 title: "GnuCOBOL: operands of INSPECT, UNSTRING and STRING that an earlier one moves (in-turn)"
 short: "GnuCOBOL：INSPECT、UNSTRING 的操作数按顺序查找时用错"
-state: open
+state: todo
 priority: medium
 size: M
 estimate_h: 3
@@ -10,6 +10,8 @@ depends: [T1125]
 claims: []
 progress: 0
 updated: 2026-12-30 14:40
+kind: code
+phases: [study, design, code, unit]
 ---
 
 ## Brief

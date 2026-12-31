@@ -67,7 +67,7 @@
 | `SQL009` | `lint.sql.for-literal` | warning | Oracle | 带宿主表的语句的 `FOR` 中写了字面量（`FOR 25 INSERT`）：有一页说它不合法，而各语句的语法中有它；照常执行。不用于 8.0 版（`run` 会拒绝），也不用于带描述符的 `FOR` | Pro\*COBOL Programmer's Guide 10.2，7-13、E-40 |
 | `SQL007` | `lint.sql.cobsql-type` | info | MF | `PREPROCESS(cobsql)` 最后一个 `COBSQLTYPE` 的值不对，COBSQL 改用 Oracle：即提示 CSQL-I-003 | Visual COBOL 12.0，CSQL-I-003 (xqe1742952536056)；COBSQLTYPE (pbg1742952534367) |
 | `PRT002` | `lint.portability.cobol-dir-rejected` | warning | MF | `cobol.dir` 中所选级别的编译器没有的指令；2.3 Update 1 之前的 Enterprise Developer 2.1 到 2.3 与 Server Express 4.0 SP2 的编译器跳过它继续编译，Cobaltite 也一样。其他级别拒绝这样的指令 | Enterprise Developer 2.1 到 2.3 的 HHBUCHCOMP09；Server Express 4.0 SP2 cycobc 的 10.2.6.2.1 |
-| `PRT003` | `lint.portability.not-in-set` | warning | MF | `$SET` 中其页面不允许放在那里的指令：到 2.2 Update 1 为止，小于 4 的 `INTLEVEL` 和 `NOINTLEVEL`，以及什么都不改变的 `ARITHMETIC`（如 `"MF"`）；从 2.2 Update 2 到 2.3 Update 2，任何 `INTLEVEL`，其值被忽略。它们被接受；到 2.2 Update 1 为止，4 及以上的 `INTLEVEL` 和有所改变的 `ARITHMETIC` 被拒绝。在 `P64` 或外部给出的更高 `INTLEVEL` 之后，更低的值使二进制项最多只有 18 位：更长的项在其所在处被拒绝 | Enterprise Developer 2.1 到 2.3 Update 2 的 HRCDRHCDIR3T，2.2、2.2 Update 1 和 Studio Enterprise Edition 6.0 SP1 的 HRCDRHCDIR1A；REUZE Developer 6.0d 的 rhcdir1a；Object COBOL 4.1 和 Server Express 1.0 到 5.1 的 cyadir |
+| `PRT003` | `lint.portability.not-in-set` | warning | MF | `$SET` 中其页面不允许放在那里的指令：到 2.2 Update 1 为止，小于 4 的 `INTLEVEL` 和 `NOINTLEVEL`，以及什么都不改变的 `ARITHMETIC`（如 `"MF"`）；从 2.2 Update 2 到 2.3 Update 2，任何 `INTLEVEL`，其值被忽略；以及页面不允许在其所在位置写进 `$SET` 的其他指令（[列表](directives.md#程序中间的指令)），如 `INT`、`REFNO`、`NOWB`、`NODOTNET`、`NOILGEN`、`NOJVMGEN`、`NOILINCREMENTALBUILD`、11.0 之前的 `NOJVMCLASSPATH`，以及写法 `LIST"filename"`、`LIST()`、`PRINT"filename"` 和 `PRINT()`。它们被接受；到 2.2 Update 1 为止，4 及以上的 `INTLEVEL` 和有所改变的 `ARITHMETIC` 被拒绝。在 `P64` 或外部给出的更高 `INTLEVEL` 之后，更低的值使二进制项最多只有 18 位：更长的项在其所在处被拒绝 | HRCDRHCDIR0X（`不可`、`なし`）、HRCDRHCDIRCR、HRCDRHCDIRBL、GUID-A042F670、GUID-1DEEB8CC、HRCDRHCDIR43、HRCDRHCDIR57、GUID-26225580、GUID-6508FD4C；Enterprise Developer 2.1 到 2.3 Update 2 的 HRCDRHCDIR3T，2.2、2.2 Update 1 和 Studio Enterprise Edition 6.0 SP1 的 HRCDRHCDIR1A；REUZE Developer 6.0d 的 rhcdir1a；Object COBOL 4.1 和 Server Express 1.0 到 5.1 的 cyadir |
 | `PRT004` | `lint.portability.assigned-word` | warning | MF | `ASSIGN TO` 之后、程序其他地方都没有的单词，在 2.3 Update 1、2.3 Update 2 和 6.0 中按文件名处理；在其他版本中它是数据项。请把名称写成文字，或声明该数据项并赋值，见 [ASSIGN](input/README.md#assign) | 2.3 Update 1、2.3 Update 2、6.0 的 HRCDRHCDIR1D；2.3、3.0 到 5.0、7.0 到 11.0 的 HRCDRHCDIR1D；HRLHLHPDF209 |
 | `DAT011` | `lint.data.empty-group` | warning | MF | 没有从属数据项的组，在 `DIALECT"RM"` 下长度为 0 | `DIALECT"RM"` 下的 COBCH0217 和 COBCH0256（sjz1742952238557） |
 | `DAT012` | `lint.data.odd-hexadecimal` | warning | MF | 位数为奇数的十六进制字面量 `X"…"`，在其前面补一个零：`X"0"` 就是 `X"00"` | 消息 1080（Server Express 4.0 SP2 的 emsynt）；HRLHLHCLANU014F001 |
@@ -363,6 +363,72 @@ SHOW.cbl:13:10: remark: the programs which OTHER names are not all known: OTHER 
 ```cobol
     MOVE "SUBB" TO OTHER.
 ```
+
+## 下标中的部分引用
+
+**`check` 和 `lint` 对 `T(FUNCTION NUMVAL(P(1:1)))` 的报告与对 `T(2)` 的相同，因为部分引用属于 P（HRLHLHCLANU045F005）。** 有些程序以前 `check` 以状态 0 结束，现在以 1 结束。运行结果的不同见[其他结果](other-results.md#下标中的部分引用)。
+
+| 方言 | 报告为问题的内容 | 怎么做 |
+| --- | --- | --- |
+| Micro Focus | 把文字移到这种数字，或用 `INITIALIZE` 放入：`"ab" does not represent an integer, so zero is moved to T (HRLHLHPDFA02)` | 移动 `ZERO` 或数字 |
+| Micro Focus、IBM、GnuCOBOL | 对这种指针或索引执行 `MOVE`；索引与指针之间的 `SET`；把它们与文字比较，IBM 和 GnuCOBOL 还包括指针与数字比较 | 使用 `SET`，与另一个指针或索引比较 |
+| IBM、GnuCOBOL；Micro Focus 限与 `PIC A` 之间 | 把这种带小数的数字或浮点数 `MOVE` 到字符 | 使用 `USAGE DISPLAY` 的整数或编辑项 |
+| IBM | 把这种二进制、压缩十进制或带小数的数字与 `PIC X` 的数据项比较 | 同上 |
+| IBM、GnuCOBOL；Micro Focus 限指针和索引 | 对这种不是 `USAGE DISPLAY` 的数据项使用 `STRING` | 先移到 `USAGE DISPLAY` 的数据项 |
+| Micro Focus、IBM、GnuCOBOL | `INSPECT … REPLACING ALL "a" BY X(…)`，元素的长度不同 | 使用长度相同的文字 |
+| Micro Focus、IBM | 对这种任何用法的数字使用 `UPPER-CASE`、`REVERSE`、`TRIM` | 使用 `PIC X` 的数据项 |
+| IBM、GnuCOBOL | 把 `SPACES` 移到这种数字编辑项 | `MOVE ZERO`，或使用 `PIC X` 的数据项 |
+| Micro Focus、IBM、GnuCOBOL | `CALL` 的这种参数是二进制，而形参不是 | 按实参描述形参 |
+| Micro Focus、IBM、GnuCOBOL | `CALL` 的这种参数的小数位数与形参不同，或连同其后的存储也少于程序使用的字节 | 按形参描述实参 |
+| Micro Focus | 库例程的这种参数比其页面规定的短：`CALL "CBL_CHECK_FILE_EXIST" with an item for file-details which is shorter than its 16 bytes` | 使用该长度的数据项；较短的在运行时也被拒绝 |
+| Micro Focus、IBM、GnuCOBOL | 程序使用其形参的这种元素，而实参在它之前就结束；形参本身在那里作为下标、部分引用的起点或函数的参数时也一样 | 让实参与形参一样长 |
+
+对这个程序，`cobaltite check` 以状态 1 结束：
+
+```cobol
+IDENTIFICATION DIVISION.
+PROGRAM-ID. SHOW.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 P PIC X(3) VALUE "231".
+01 A PIC X(5) VALUE "abcde".
+01 G.
+   05 LN PIC S9(9) COMP-5 OCCURS 3 VALUE 3.
+PROCEDURE DIVISION.
+    CALL "SHOWN" USING LN(FUNCTION NUMVAL(P(1:1)))
+    CALL "SHOWT" USING A
+    STOP RUN.
+END PROGRAM SHOW.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. SHOWN.
+DATA DIVISION.
+LINKAGE SECTION.
+01 L PIC 9(4).
+PROCEDURE DIVISION USING L.
+    DISPLAY L
+    GOBACK.
+END PROGRAM SHOWN.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. SHOWT.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 P PIC X(3) VALUE "131".
+LINKAGE SECTION.
+01 L.
+   05 F PIC X(4).
+   05 T PIC X(3) OCCURS 3.
+PROCEDURE DIVISION USING L.
+    DISPLAY T(FUNCTION NUMVAL(P(1:1)))
+    GOBACK.
+END PROGRAM SHOWT.
+```
+
+```text
+SHOW.cbl:10:24: problem: LN(FUNCTION NUMVAL(P(1:1))) is binary, but L of SHOWN is DISPLAY
+SHOW.cbl:11:24: problem: SHOWT uses 7 bytes of L, but A has only 5 bytes
+```
+
+把 SHOWN 的 `L` 改为 `PIC S9(9) COMP-5`，把 `A` 改为 `PIC X(13)`，就不再报告，以状态 0 结束。
 
 ## 在 MF、Pro*COBOL 和 CICS 代码上的验证
 

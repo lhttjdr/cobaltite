@@ -11,10 +11,15 @@ call-conventions = true
 omitted-arguments = "micro-focus"
 # HRLHLHPDF40F: it "must have a fixed location".
 elements-as-numbers = "fixed-place"
+# HRLHLHPDF403 of 2.1 to 4.0, lrpdf4 of Net Express 4.0: only in a contained program; from Visual COBOL and Enterprise Developer 5.0 also in an outermost one.
+any-length = "contained"
 # lrpdf6 of Object COBOL 4.1, Net Express 3.1 and Server Express 2.2 SP1 does not have them; since level 12.
 omitted-and-instance-conditions = false
 # lrclan of Net Express 3.1 and Server Express 2.2 SP1 does not have it; since level 12.
 address-of-program = false
+# lrpdfa of Server Express 4.0 SP2 and lhpdfa02 of Net Express 5.1 do not allow a pointer in MOVE; HRLHLHPDFA02 of Visual COBOL and Enterprise
+# Developer 2.1 does; since level 16.
+pointers-in-move = "not-allowed"
 # NODPC-IN-SUBSCRIPT is the default (HRCDRHCDIRCG).
 commas-in-subscripts = "separates"
 # HRLHLHCLANU014F006.
@@ -64,6 +69,8 @@ repeated-parameters = "point"
 most-parameters = 62
 # HRLHLHDDGI01U914, HRCDRHCDIR2O.
 call-program = "data-general"
+# HRLHLHPDF806, HRLHLHDPF602.
+chain = "micro-focus"
 # HRLHLHPDFX08, HRLHLHPDF206.
 user-functions = true
 
@@ -86,6 +93,8 @@ address-of-program = true
 # Visual COBOL takes a quoted literal as alphanumeric (HRLHLHDBCS01S015).
 [since."level 16"]
 quoted-nchar-literals = false
+# HRLHLHPDFA02 of Enterprise Developer 2.1.
+pointers-in-move = "as-set"
 
 # HRLHLHCLANU943, HRCDRHCDIR3T.
 [since."level 18"]
@@ -102,6 +111,10 @@ ms-comp-0-digits = 5
 nchar-figurative-constants = false
 # HRCDRHCDIR6Q; before it is the point UDI073.
 ssrange-2-checks-parts = true
+
+# HRLHLHPDF403 of 5.0 and later: also in an outermost program (before, only in a contained one).
+[since."VC-5.0"]
+any-length = "programs"
 
 # Cumulative Changes 10.0, p. 22.
 [since."VC-9.0"]

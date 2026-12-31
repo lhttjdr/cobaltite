@@ -1,0 +1,134 @@
+pool-run: no place for a run on any machine; waiting
+pool-run: running now
+pool-run: took i-0b8cc9d134862b408 (2 other runs there)
+pool-run: t1226-justified starts from the build of none
+===CHECK
+    Checking cobaltite-project v0.1.0 (/home/ubuntu/src/crates/cobaltite-project)
+   Compiling static_vcruntime v3.0.0
+   Compiling rfd v0.17.2
+   Compiling zbus_macros v5.19.0
+    Checking async-process v2.6.0
+   Compiling tauri-build v2.7.6
+    Checking blocking v1.7.0
+    Checking async-executor v1.14.1
+    Checking async-broadcast v0.7.2
+    Checking ordered-stream v0.2.0
+   Compiling async-recursion v1.2.0
+   Compiling async-trait v0.1.92
+    Checking hex v0.4.3
+   Compiling cobaltite-gui v0.1.0 (/home/ubuntu/src/apps/cobaltite-gui/src-tauri)
+    Checking inotify v0.11.5
+    Checking notify-types v2.3.1
+    Checking tracing v0.1.44
+    Checking notify v8.2.2
+    Checking cairo-rs v0.18.5
+    Checking atk v0.18.2
+    Checking javascriptcore-rs v1.1.2
+    Checking zbus v5.19.0
+    Checking pango v0.18.3
+    Checking gdk-pixbuf v0.18.5
+    Checking soup3 v0.5.0
+    Checking gdk v0.18.2
+    Checking cobaltite-ir v0.1.0 (/home/ubuntu/src/crates/cobaltite-ir)
+    Checking cobaltite-graph v0.1.0 (/home/ubuntu/src/crates/cobaltite-graph)
+    Checking cobaltite-lint v0.1.0 (/home/ubuntu/src/crates/cobaltite-lint)
+    Checking gdkx11 v0.18.2
+    Checking webkit2gtk v2.0.2
+    Checking tao v0.37.3
+    Checking cobaltite-backend v0.1.0 (/home/ubuntu/src/crates/cobaltite-backend)
+    Checking cobaltite-lsp v0.1.0 (/home/ubuntu/src/apps/cobaltite-lsp)
+    Checking tauri-plugin-single-instance v2.5.5
+    Checking cobaltite-interp v0.1.0 (/home/ubuntu/src/crates/cobaltite-interp)
+    Checking cobaltite-java v0.1.0 (/home/ubuntu/src/crates/cobaltite-java)
+    Checking cobaltite-llvm v0.1.0 (/home/ubuntu/src/crates/cobaltite-llvm)
+    Checking cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `dev` profile [optimized] target(s) in 57.56s
+===FROM_MOVES
+   Compiling cpufeatures v0.2.17
+   Compiling flate2 v1.1.11
+   Compiling same-file v1.0.6
+   Compiling cobaltite-terminal v0.1.0 (/home/ubuntu/src/crates/cobaltite-terminal)
+   Compiling regex v1.13.2
+   Compiling globset v0.4.22
+   Compiling digest v0.10.7
+   Compiling signal-hook-mio v0.2.5
+   Compiling anstream v1.0.1
+   Compiling sha2 v0.10.9
+   Compiling cobaltite-plsql v0.1.0 (/home/ubuntu/src/crates/cobaltite-plsql)
+   Compiling derive_more v2.1.1
+   Compiling crossterm v0.29.0
+   Compiling cobs v0.3.0
+   Compiling serde v1.0.230
+   Compiling cobaltite-rules v0.1.0 (/home/ubuntu/src/crates/cobaltite-rules)
+   Compiling postcard v1.2.0
+   Compiling cobaltite-api v0.1.0 (/home/ubuntu/src/crates/cobaltite-api)
+   Compiling cobaltite-runtime v0.1.0 (/home/ubuntu/src/crates/cobaltite-runtime)
+   Compiling cobaltite-semantics v0.1.0 (/home/ubuntu/src/crates/cobaltite-semantics)
+   Compiling cobaltite-grammars v0.1.0 (/home/ubuntu/src/crates/cobaltite-grammars)
+   Compiling cobaltite-mcs v0.1.0 (/home/ubuntu/src/crates/cobaltite-mcs)
+   Compiling cobaltite-console v0.1.0 (/home/ubuntu/src/crates/cobaltite-console)
+   Compiling cobaltite-description v0.1.0 (/home/ubuntu/src/crates/cobaltite-description)
+   Compiling cobaltite-native v0.1.0 (/home/ubuntu/src/crates/cobaltite-native)
+   Compiling cobaltite-parser v0.1.0 (/home/ubuntu/src/crates/cobaltite-parser)
+   Compiling cobaltite-project v0.1.0 (/home/ubuntu/src/crates/cobaltite-project)
+   Compiling cobaltite-ir v0.1.0 (/home/ubuntu/src/crates/cobaltite-ir)
+   Compiling cobaltite-graph v0.1.0 (/home/ubuntu/src/crates/cobaltite-graph)
+   Compiling cobaltite-lint v0.1.0 (/home/ubuntu/src/crates/cobaltite-lint)
+   Compiling cobaltite-backend v0.1.0 (/home/ubuntu/src/crates/cobaltite-backend)
+   Compiling cobaltite-interp v0.1.0 (/home/ubuntu/src/crates/cobaltite-interp)
+   Compiling cobaltite-llvm v0.1.0 (/home/ubuntu/src/crates/cobaltite-llvm)
+   Compiling cobaltite-java v0.1.0 (/home/ubuntu/src/crates/cobaltite-java)
+   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `test` profile [optimized] target(s) in 1m 08s
+  Executable tests/from_moves.rs (/home/ubuntu/t/debug/build/cobaltite-cli/f9d8a45941fc62ff/out/from_moves-f9d8a45941fc62ff)
+    Finished `test` profile [optimized] target(s) in 0.12s
+     Running tests/from_moves.rs (/home/ubuntu/t/debug/build/cobaltite-cli/f9d8a45941fc62ff/out/from_moves-f9d8a45941fc62ff)
+
+running 4 tests
+   Compiling serde_core v1.0.230
+   Compiling toml_datetime v1.1.3+spec-1.1.0
+   Compiling aho-corasick v1.1.5
+   Compiling toml_edit v0.25.21+spec-1.1.0
+   Compiling regex-automata v0.4.19
+   Compiling serde v1.0.230
+   Compiling serde_json v1.0.157
+   Compiling regex v1.13.2
+   Compiling cobaltite-rules v0.1.0 (/home/ubuntu/src/crates/cobaltite-rules)
+   Compiling postcard v1.2.0
+   Compiling cobaltite-plsql v0.1.0 (/home/ubuntu/src/crates/cobaltite-plsql)
+   Compiling cobaltite-runtime v0.1.0 (/home/ubuntu/src/crates/cobaltite-runtime)
+test check_tells_from_as_move_hrlhlhpdfc0e ... ok
+   Compiling cobaltite-mcs v0.1.0 (/home/ubuntu/src/crates/cobaltite-mcs)
+   Compiling cobaltite-console v0.1.0 (/home/ubuntu/src/crates/cobaltite-console)
+   Compiling cobaltite-description v0.1.0 (/home/ubuntu/src/crates/cobaltite-description)
+   Compiling cobaltite-native v0.1.0 (/home/ubuntu/src/crates/cobaltite-native)
+    Finished `dev` profile [optimized] target(s) in 4.22s
+test dbcs_literals_after_from_hrlhlhpdfc0e ... ok
+test trunc_acu_cuts_each_number_guid_04c1cff2 ... ok
+test from_is_the_written_move has been running for over 60 seconds
+ibm: 882 pairs, 626 run, 587 in Java
+ibm-dbcs: 25 pairs, 9 run, 9 in Java
+iso: 608 pairs, 472 run, 472 in Java
+gc: 720 pairs, 573 run, 573 in Java
+mf: 940 pairs, 709 run, 702 in Java
+hostfd: 336 pairs, 273 run, 273 in Java
+signdiscard: 176 pairs, 141 run, 136 in Java
+host-nummove: 208 pairs, 163 run, 163 in Java
+de-edit: 176 pairs, 124 run, 119 in Java
+trunc-acu: 558 pairs, 438 run, 438 in Java
+rm: 176 pairs, 125 run, 112 in Java
+odoslide: 16 pairs, 16 run, 16 in Java
+dbcs: 25 pairs, 21 run, 9 in Java
+nodbspace: 25 pairs, 23 run, 9 in Java
+test from_is_the_written_move ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 384.34s
+
+===EVALUATE_WHEN
+error: only 7 GB free on the machine, 8 are needed; nothing was built. Remove finished tasks: pool-run.sh --clean <machine> <name>
+===FILE_CASES
+error: only 7 GB free on the machine, 8 are needed; nothing was built. Remove finished tasks: pool-run.sh --clean <machine> <name>
+===THREE_WAYS
+error: only 7 GB free on the machine, 8 are needed; nothing was built. Remove finished tasks: pool-run.sh --clean <machine> <name>
+===DONE
+pool-run: sccache: Compile requests 1099 Cache hits 569 Cache misses 25 Non-cacheable calls 489 

@@ -1,0 +1,274 @@
+pool-run: took i-0642e5c8a49b7d09c: emptiest of 1: load 45 of 96, 4 runs
+    Finished `dev` profile [optimized] target(s) in 0.21s
+EQUAL 343-debug r exit=0 out='END\n'
+EQUAL 343-debug c exit=0 out='END\n'
+EQUAL 343-debug J exit=0 out='END\n'
+EQUAL 343-debug K exit=0
+EQUAL 343-debug k exit=0
+EQUAL 343-debug L exit=1
+EQUAL 343-debug G exit=0
+EQUAL 343-debug F exit=0
+EQUAL 343-plain r exit=0 out='END\n'
+EQUAL 343-plain c exit=0 out='END\n'
+EQUAL 343-plain J exit=0 out='END\n'
+EQUAL 343-plain K exit=0
+EQUAL 343-plain k exit=0
+EQUAL 343-plain L exit=0
+EQUAL 343-plain G exit=0
+EQUAL 344-mixed r exit=0 out='END\n'
+EQUAL 344-mixed c exit=0 out='END\n'
+EQUAL 344-mixed J exit=0 out='END\n'
+EQUAL 344-mixed k exit=0
+EQUAL 344-plain r exit=0 out='END\n'
+EQUAL 344-plain c exit=0 out='END\n'
+EQUAL 344-plain J exit=0 out='END\n'
+EQUAL 344-plain k exit=0
+EQUAL 345-fixed r exit=0 out='END\n'
+EQUAL 345-fixed c exit=0 out='END\n'
+EQUAL 345-fixed J exit=0 out='END\n'
+EQUAL 345-fixed K exit=0
+EQUAL 345-fixed k exit=0
+EQUAL 345-fixed G exit=0
+EQUAL 345-varying r exit=3 out=''
+EQUAL 345-varying c exit=3 out=''
+EQUAL 345-varying J exit=1 out=''
+EQUAL 345-varying k exit=0
+EQUAL 346 r exit=0 out='END\n'
+EQUAL 346 c exit=0 out='END\n'
+EQUAL 346 J exit=1 out=''
+EQUAL 346 K exit=1
+EQUAL 346 k exit=0
+EQUAL 352-parameter r exit=0 out='new \nabcd WXYZ\n'
+EQUAL 352-parameter c exit=0 out='new \nabcd WXYZ\n'
+EQUAL 352-parameter J exit=0 out='new \nabcd WXYZ\n'
+EQUAL 352-parameter K exit=0
+EQUAL 352-parameter G exit=0
+EQUAL 352-returning r exit=1 out=''
+EQUAL 352-returning c exit=1 out=''
+EQUAL 352-returning J exit=1 out=''
+EQUAL 352-returning K exit=1
+EQUAL 353 r exit=3 out='WXYZ\n'
+EQUAL 353 c exit=3 out='WXYZ\n'
+EQUAL 353 J exit=3 out='WXYZ\n'
+EQUAL 353 K exit=0
+EQUAL 353-sticky r exit=0 out='WXYZ\nWXYZ\n'
+EQUAL 353-sticky c exit=0 out='WXYZ\nWXYZ\n'
+EQUAL 353-sticky J exit=0 out='WXYZ\nWXYZ\n'
+EQUAL 353-sticky K exit=0
+EQUAL 354-MF r exit=0 out='a\n3\n4x3Zb9 111111\n'
+EQUAL 354-MF c exit=0 out='a\n3\n4x3Zb9 111111\n'
+EQUAL 354-MF J exit=0 out='a\n3\n4x3Zb9 111111\n'
+EQUAL 354-MF K exit=0
+EQUAL 354-IBM r exit=0 out='a\n3\n4x3Zb9 111111\n'
+EQUAL 354-IBM c exit=0 out='a\n3\n4x3Zb9 111111\n'
+EQUAL 354-IBM J exit=0 out='a\n3\n4x3Zb9 111111\n'
+EQUAL 354-IBM K exit=0
+EQUAL 354-GC r exit=0 out='a\n3\n4x3Zb9 111111\n'
+EQUAL 354-GC c exit=0 out='a\n3\n4x3Zb9 111111\n'
+EQUAL 354-GC J exit=0 out='a\n3\n4x3Zb9 111111\n'
+EQUAL 354-GC K exit=0
+EQUAL 354-GC B exit=0 out='a\n3\n4x3Zb9 111111\n'
+EQUAL 355-MF r exit=0 out="EXEC CICS WRITEQ TS QUEUE('ORDERS-OF-TODAY1') FROM('one  ')\none  \nEXEC CICS WRITEQ TS QUEUE('ORDERS-OF-TODAY2') FROM('twe  ')\n"
+EQUAL 355-MF c exit=0 out="EXEC CICS WRITEQ TS QUEUE('ORDERS-OF-TODAY1') FROM('one  ')\none  \nEXEC CICS WRITEQ TS QUEUE('ORDERS-OF-TODAY2') FROM('twe  ')\n"
+EQUAL 355-MF J exit=1 out=''
+EQUAL 355-MF K exit=1
+EQUAL 355-IBM r exit=0 out="EXEC CICS WRITEQ TS QUEUE('ORDERS-OF-TODAY1') FROM('one  ')\none  \nEXEC CICS WRITEQ TS QUEUE('ORDERS-OF-TODAY2') FROM('twe  ')\n"
+EQUAL 355-IBM c exit=0 out="EXEC CICS WRITEQ TS QUEUE('ORDERS-OF-TODAY1') FROM('one  ')\none  \nEXEC CICS WRITEQ TS QUEUE('ORDERS-OF-TODAY2') FROM('twe  ')\n"
+EQUAL 355-IBM J exit=1 out=''
+EQUAL 355-IBM K exit=1
+EQUAL 356-checked r exit=3 out='B\neV\n'
+EQUAL 356-checked c exit=3 out='B\neV\n'
+EQUAL 356-checked J exit=3 out='B\neV\n'
+EQUAL 356-unchecked r exit=0 out='B\neV\nV\n'
+EQUAL 356-unchecked c exit=0 out='B\neV\nV\n'
+EQUAL 356-unchecked J exit=0 out='B\neV\nV\n'
+EQUAL 357-MF r exit=0 out='new \nabcdnew \n'
+EQUAL 357-MF c exit=0 out='new \nabcdnew \n'
+EQUAL 357-MF J exit=0 out='new \nabcdnew \n'
+EQUAL 357-MF G exit=0
+EQUAL 357-IBM r exit=0 out='new \nabcdnew \n'
+EQUAL 357-IBM c exit=0 out='new \nabcdnew \n'
+EQUAL 357-IBM J exit=0 out='new \nabcdnew \n'
+EQUAL 357-IBM G exit=0
+EQUAL 357-base r exit=0 out='new \nnew 1234\n'
+EQUAL 357-base c exit=0 out='new \nnew 1234\n'
+EQUAL 357-base J exit=0 out='new \nnew 1234\n'
+EQUAL 357-base I exit=0
+DIFF  358-parts r exit=1 out=''
+      ! exit 1, expected 0
+      ! output '', expected 'M\nYES\n0003 0003\n'
+      err: M.cbl:29:33: not supported yet: the function CHANGE with B as argument, which is not in WORKING-STORAGE but in LINKAGE; MOVE it to an item of WORKING-STORAGE, and give that
+           
+DIFF  358-parts c exit=1 out=''
+      ! exit 1, expected 0
+      ! output '', expected 'M\nYES\n0003 0003\n'
+      err: [compile] M.cbl:29:33: not supported yet: the function CHANGE with B as argument, which is not in WORKING-STORAGE but in LINKAGE; MOVE it to an item of WORKING-STORAGE, and give that
+           
+DIFF  358-parts J exit=1 out=''
+      ! not told: not supported yet: the user function CHANGE in Java
+      err: [java] M.cbl:29:33: not supported yet: the function CHANGE with B as argument, which is not in WORKING-STORAGE but in LINKAGE; MOVE it to an item of WORKING-STORAGE, and give that
+           
+DIFF  358-parts K exit=1
+      ! refused by ['compile', 'java', 'run'], expected ['java']
+      ! not told: not supported yet: the user function CHANGE in Java
+      err: 
+DIFF  358-item r exit=1 out=''
+      ! not told: not supported yet: the function CHANGE can change
+      err: M.cbl:29:27: not supported yet: the function CHANGE with B as argument, which is not in WORKING-STORAGE but in LINKAGE; MOVE it to an item of WORKING-STORAGE, and give that
+           
+DIFF  358-item c exit=1 out=''
+      ! not told: not supported yet: the function CHANGE can change
+      err: [compile] M.cbl:29:27: not supported yet: the function CHANGE with B as argument, which is not in WORKING-STORAGE but in LINKAGE; MOVE it to an item of WORKING-STORAGE, and give that
+           
+DIFF  358-item J exit=1 out=''
+      ! not told: not supported yet: the user function CHANGE in Java
+      err: [java] M.cbl:29:27: not supported yet: the function CHANGE with B as argument, which is not in WORKING-STORAGE but in LINKAGE; MOVE it to an item of WORKING-STORAGE, and give that
+           
+DIFF  358-storage r exit=1 out=''
+      ! not told: not supported yet: the function CHANGE can change
+      err: M.cbl:30:27: not supported yet: the function CHANGE with B as argument, which is not in WORKING-STORAGE but in LINKAGE; MOVE it to an item of WORKING-STORAGE, and give that
+           
+DIFF  358-storage c exit=1 out=''
+      ! not told: not supported yet: the function CHANGE can change
+      err: [compile] M.cbl:30:27: not supported yet: the function CHANGE with B as argument, which is not in WORKING-STORAGE but in LINKAGE; MOVE it to an item of WORKING-STORAGE, and give that
+           
+DIFF  358-storage J exit=1 out=''
+      ! not told: not supported yet: the user function CHANGE in Java
+      err: [java] M.cbl:30:27: not supported yet: the function CHANGE with B as argument, which is not in WORKING-STORAGE but in LINKAGE; MOVE it to an item of WORKING-STORAGE, and give that
+           
+DIFF  359 r exit=1 out=''
+      ! exit 1, expected 0
+      ! output '', expected '1WXYZ\n2abcd\nYES\nabcd\n'
+      err: M.cbl:13:25: not supported yet: the function PEEK has ADDRESS OF; do it in the program, and pass the data as an argument
+           M.cbl:13:41: not supported yet: the function PEEK has ADDRESS OF; do it in the program, and pass the data as an argument
+           
+DIFF  359 c exit=1 out=''
+      ! exit 1, expected 0
+      ! output '', expected '1WXYZ\n2abcd\nYES\nabcd\n'
+      err: [compile] M.cbl:13:25: not supported yet: the function PEEK has ADDRESS OF; do it in the program, and pass the data as an argument
+           M.cbl:13:41: not supported yet: the function PEEK has ADDRESS OF; do it in the program, and pass the data as an argument
+           
+DIFF  359 J exit=1 out=''
+      ! not told: not supported yet: the user function PEEK in Java
+      err: [java] M.cbl:13:25: not supported yet: the function PEEK has ADDRESS OF; do it in the program, and pass the data as an argument
+           M.cbl:13:41: not supported yet: the function PEEK has ADDRESS OF; do it in the program, and pass the data as an argument
+           
+EQUAL 360-checked r exit=3 out='NO\n'
+EQUAL 360-checked c exit=3 out='NO\n'
+EQUAL 360-checked J exit=1 out=''
+DIFF  360-unchecked r exit=1 out=''
+      ! exit 1, expected 0
+      ! output '', expected 'NO\nACTIVATED 0005\nYES\n'
+      err: M.cbl:27:31: not supported yet: the function SHOW beside T (I), whose subscript is not checked with NOBOUNDOPT; give BOUND
+           M.cbl:29:31: not supported yet: the function SHOW beside T (I), whose subscript is not checked with NOBOUNDOPT; give BOUND
+           
+DIFF  360-unchecked c exit=1 out=''
+      ! exit 1, expected 0
+      ! output '', expected 'NO\nACTIVATED 0005\nYES\n'
+      err: [compile] M.cbl:27:31: not supported yet: the function SHOW beside T (I), whose subscript is not checked with NOBOUNDOPT; give BOUND
+           M.cbl:29:31: not supported yet: the function SHOW beside T (I), whose subscript is not checked with NOBOUNDOPT; give BOUND
+           
+DIFF  360-unchecked J exit=1 out=''
+      ! not told: not supported yet: the user function SHOW in Java
+      err: [java] M.cbl:27:31: not supported yet: the function SHOW beside T (I), whose subscript is not checked with NOBOUNDOPT; give BOUND
+           M.cbl:29:31: not supported yet: the function SHOW beside T (I), whose subscript is not checked with NOBOUNDOPT; give BOUND
+           
+EQUAL 361-debug r exit=0 out='M\nACTIVATED 0005\nACTIVATED 0005\nYES\n'
+EQUAL 361-debug c exit=0 out='M\nACTIVATED 0005\nACTIVATED 0005\nYES\n'
+EQUAL 361-debug J exit=1 out=''
+EQUAL 361-debug K exit=1
+EQUAL 361-debug L exit=0
+EQUAL 361-debug G exit=0
+EQUAL 361-debug F exit=0
+EQUAL 361-plain r exit=0 out='M\n'
+EQUAL 361-plain c exit=0 out='M\n'
+EQUAL 361-plain J exit=1 out=''
+EQUAL 361-plain G exit=0
+EQUAL 362 r exit=0 out='ACTIVATED 0005\nYES\nTHREE\nAT 0003\n'
+EQUAL 362 c exit=0 out='ACTIVATED 0005\nYES\nTHREE\nAT 0003\n'
+EQUAL 362 J exit=1 out=''
+DIFF  363 r exit=1 out=''
+      ! exit 1, expected 0
+      ! output '', expected 'YES\nNO\n-01\n'
+      err: M.cbl:9:45: not supported yet: the function RM gives back R, which has SIGN; describe the returning item without the clause
+           
+DIFF  363 c exit=1 out=''
+      ! exit 1, expected 0
+      ! output '', expected 'YES\nNO\n-01\n'
+      err: [compile] M.cbl:9:45: not supported yet: the function RM gives back R, which has SIGN; describe the returning item without the clause
+           
+DIFF  363 J exit=1 out=''
+      ! not told: not supported yet: the user function RM in Java
+      err: [java] M.cbl:9:45: not supported yet: the function RM gives back R, which has SIGN; describe the returning item without the clause
+           
+EQUAL 364 r exit=0 out='NO\nO1 0005\nO2 0005\nYES\nO3 0005\nFIVE\n'
+EQUAL 364 c exit=0 out='NO\nO1 0005\nO2 0005\nYES\nO3 0005\nFIVE\n'
+EQUAL 364 J exit=1 out=''
+EQUAL 364 G exit=0
+DIFF  365 r exit=1 out=''
+      ! exit 1, expected 0
+      ! output '', expected 'YES\n'
+      ! file f.dat: None, expected '0005\nnext\n0005\nnext\n'
+      err: M.cbl:6:12: not supported yet: the function LOGGED has a file; read and write it in the program
+           M.cbl:15:12: not supported yet: the function LOGGED has OPEN; do it in the program
+           M.cbl:16:24: not supported yet: the function LOGGED has WRITE; do it in the program
+           M.cbl:17:29: not supported yet: the function LOGGED has WRITE; do it in the program
+           M.cbl:18:12: not supported yet: the function LOGGED has CLOSE; do it in the program
+           
+DIFF  365 c exit=1 out=''
+      ! exit 1, expected 0
+      ! output '', expected 'YES\n'
+      ! file f.dat: None, expected '0005\nnext\n0005\nnext\n'
+      err: [compile] M.cbl:6:12: not supported yet: the function LOGGED has a file; read and write it in the program
+           M.cbl:15:12: not supported yet: the function LOGGED has OPEN; do it in the program
+           M.cbl:16:24: not supported yet: the function LOGGED has WRITE; do it in the program
+           M.cbl:17:29: not supported yet: the function LOGGED has WRITE; do it in the program
+           M.cbl:18:12: not supported yet: the function LOGGED has CLOSE; do it in the program
+           
+DIFF  365 J exit=1 out=''
+      ! not told: not supported yet: the user function LOGGED in Java
+      err: [java] M.cbl:6:12: not supported yet: the function LOGGED has a file; read and write it in the program
+           M.cbl:15:12: not supported yet: the function LOGGED has OPEN; do it in the program
+           M.cbl:16:24: not supported yet: the function LOGGED has WRITE; do it in the program
+           M.cbl:17:29: not supported yet: the function LOGGED has WRITE; do it in the program
+           M.cbl:18:12: not supported yet: the function LOGGED has CLOSE; do it in the program
+           
+EQUAL 365 k exit=0
+EQUAL 365 L exit=1
+DIFF  366 r exit=1 out=''
+      ! exit 1, expected 0
+      ! output '', expected 'READ\n9 065\n'
+      err: M.cbl:6:12: not supported yet: the function STATE-OF has a file; read and write it in the program
+           M.cbl:19:12: not supported yet: the function STATE-OF has OPEN; do it in the program
+           M.cbl:21:24: not supported yet: the function STATE-OF has CLOSE; do it in the program
+           
+DIFF  366 c exit=1 out=''
+      ! exit 1, expected 0
+      ! output '', expected 'READ\n9 065\n'
+      err: [compile] M.cbl:6:12: not supported yet: the function STATE-OF has a file; read and write it in the program
+           M.cbl:19:12: not supported yet: the function STATE-OF has OPEN; do it in the program
+           M.cbl:21:24: not supported yet: the function STATE-OF has CLOSE; do it in the program
+           
+DIFF  366 J exit=1 out=''
+      ! not told: not supported yet: the user function STATE-OF in Java
+      err: [java] M.cbl:6:12: not supported yet: the function STATE-OF has a file; read and write it in the program
+           M.cbl:19:12: not supported yet: the function STATE-OF has OPEN; do it in the program
+           M.cbl:21:24: not supported yet: the function STATE-OF has CLOSE; do it in the program
+           
+DIFF  367 r exit=1 out=''
+      ! exit 1, expected 0
+      ! output '', expected '1\n0\n'
+      err: M.cbl:39:28: not supported yet: the function ADDUP with A as argument, which is not in WORKING-STORAGE but in LINKAGE; MOVE it to an item of WORKING-STORAGE, and give that
+           
+DIFF  367 c exit=1 out=''
+      ! exit 1, expected 0
+      ! output '', expected '1\n0\n'
+      err: [compile] M.cbl:39:28: not supported yet: the function ADDUP with A as argument, which is not in WORKING-STORAGE but in LINKAGE; MOVE it to an item of WORKING-STORAGE, and give that
+           
+DIFF  367 J exit=1 out=''
+      ! not told: not supported yet: the user function ADDUP in Java
+      err: [java] M.cbl:39:28: not supported yet: the function ADDUP with A as argument, which is not in WORKING-STORAGE but in LINKAGE; MOVE it to an item of WORKING-STORAGE, and give that
+           
+EQUAL 367 G exit=0
+TOTAL 146 runs, judged 146, equal 118, different 28
+pool-run: sccache: Compile requests 0 Cache hits 0 Cache misses 0 Non-cacheable calls 0 

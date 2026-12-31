@@ -301,6 +301,110 @@ rules = { UFI067 = "unguaranteed" }
 | `not supported: READ of the file F, which was opened REVERSED and ends with a part of a record` | `REVERSED` を付けずに読むか、完全なレコードで終わるようにファイルを直します |
 | `not supported: DELETE FILE of the file F (f.dat), which another SELECT or another run has open` | 先に、ほかの `SELECT` またはほかの実行でファイルを `CLOSE` します |
 
+
+## Micro Focus のファイル名
+
+Micro Focus はファイルを開く前に `ASSIGN` の名前をマップします。この節は Object COBOL 4.1（`MF:OC-4.1`）と、そう書いた所では COBOL 3.2（`MF:COBOL-3.2`）についてのものです。後の版には[それぞれの規則](../dialects/compatibility/execution.md#ファイルの環境変数micro-focus)があり、そこでは `"$file1"` は `file1` でも探します。先頭の `$` はマッピングを強制します（Object COBOL 4.1 の fhname の 2.3.5 と、COBOL 3.2 の System Reference の 51 ページ）。`"$file1"` は `dd_file1` か `DD_file1`、次に変数 `$file1` を探します。どれも設定されていなければ `OPEN` は状態 35 になり、ファイルを作らず、`file1` も探しません。先頭の `$` だけが特別で、`x/$y` は `x` だけをマップします。
+
+値に `;` を含む `dd_` 変数はパスのリストです（Object COBOL 4.1 の fhname の 2.3.1）。`OPEN INPUT` と `OPEN I-O` はそのファイルがある最初のパスを選び、`OPEN I-O`、`OPEN OUTPUT`、`OPEN EXTEND` はどのパスにもないファイルを最初のディレクトリに作ります。COBDATA は区切り文字を含むパスには働きません。
+
+`ASSIGN TO EXTERNAL UT-Z` では、最後のハイフンより後の部分が変数名です。`dd_`、`DD_`、次に `$` の変数、次に変数そのものを探します（2.3.2）。`$Z` と `Z` を別のファイルに設定したプログラムは、以前は `Z` のファイルを読みましたが、今は `$Z` のファイルを読みます。`Z` だけのときは変わりません。
+
+`OPEN` のときに、ファイルを作る前に次の場合は拒否されます。メッセージは次のとおりです。`file1` だけが設定された `$file1`、`$` だけまたは `$dir/file1`、パイプか `&` を含む `$` の値（Object COBOL 4.1 では `;` も）、COBDATA があるときのリスト中の区切りのないパス、`;` で終わりファイルがその要素を除いた名前にあるリストです：
+
+```text
+not supported: the file $F, with $, as F is set: 2.3.5 of fhname (Object COBOL 4.1) searches for the environment variable dd_F then "$F" and does not search for F, while later pages look for F (HHFLCHNAME06, mgfile)
+not supported: the file $, with $ before what is no one file name: 2.3.5 of fhname (Object COBOL 4.1) tells of $ before a file name, as "$file1", which 2.3 takes as one element, and no page tells what $ before a separator or alone does
+not supported: the file $F, whose environment variable dd_F is a;b: forcing the mapping with $ "is supported only when mapping is to a file-name. It is not supported to a directory path list, pipes or to split index and data-names" (2.3.5 of fhname, Object COBOL 4.1)
+not supported: the file F, whose environment variable has several paths, a;b, of which a has no separator, while COBDATA is set: the pages do not tell whether COBDATA applies to the paths of a list (2.3.1, 2.3.7 of fhname (Object COBOL 4.1); BKFHFHNAMES009, HRENRHENVV01)
+not supported: the file DIR/f.txt, which is in none of the paths a/f.txt;b/f.txt, but is f.txt: the list ends with an empty entry, as "dd_dir=/a/b;/c/d;" does, and the page does not tell whether it stands for the current directory (2.3.1 of fhname, Object COBOL 4.1; BKFHFHNAMES009)
+```
+
+Java は COBOL 3.2 を翻訳しません。`MF:COBOL-3.2` のファイルはプログラムの翻訳時に拒否されます。
+
+規則ファイルは UNIX のプラットフォームを与えます。`DIR/f.txt` の区切り文字に必要です。例には `$` のファイル、2 番目のパスにあるリストのファイル、最初のパスに作られるリストのファイル、変数のない `$` のファイル、EXTERNAL の `$Z` があります。`dd: 00`、`ONE`、`list: 00`、`TWO`、`made`、`none: 35`、`ext: 00`、`DOL` を表示し、`NEW` を書いた `a/g.txt` を作ります：
+
+```cobol
+       identification division.
+       program-id. mfnames.
+       environment division.
+       input-output section.
+       file-control.
+           select from-dd assign to "$FILE1"
+               organization line sequential file status state.
+           select from-list assign to "DIR/f.txt"
+               organization line sequential file status state.
+           select made-list assign to "DIR/g.txt"
+               organization line sequential file status state.
+           select missing assign to "$NONE"
+               organization line sequential file status state.
+           select from-external assign to external ut-Z
+               organization line sequential file status state.
+       data division.
+       file section.
+       fd  from-dd.
+       01  rec-dd pic x(3).
+       fd  from-list.
+       01  rec-list pic x(3).
+       fd  made-list.
+       01  rec-made pic x(3).
+       fd  missing.
+       01  rec-missing pic x(3).
+       fd  from-external.
+       01  rec-external pic x(3).
+       working-storage section.
+       01  state pic xx.
+       procedure division.
+           open input from-dd
+           display "dd: " state
+           if state = "00"
+               read from-dd
+               display rec-dd
+               close from-dd
+           end-if
+           open input from-list
+           display "list: " state
+           if state = "00"
+               read from-list
+               display rec-list
+               close from-list
+           end-if
+           open output made-list
+           display "made"
+           if state = "00" or state = "05"
+               move "NEW" to rec-made
+               write rec-made
+               close made-list
+           end-if
+           open input missing
+           display "none: " state
+           open input from-external
+           display "ext: " state
+           if state = "00"
+               read from-external
+               display rec-external
+               close from-external
+           end-if
+           stop run.
+```
+
+```toml
+format = 1
+name = 'unix-mf'
+extends = ['MF']
+platform = 'unix'
+```
+
+```sh
+mkdir -p a b
+printf 'ONE\n' > f1.txt
+printf 'TWO\n' > b/f.txt
+printf 'DOL\n' > dol.txt
+printf 'LIT\n' > lit.txt
+env dd_FILE1=f1.txt dd_DIR='a;b;' Z=lit.txt '$Z=dol.txt' \
+    cobaltite run --rules unix-mf.toml --dialect MF:OC-4.1 mfnames.cbl
+```
+
 ## `ADVANCING` のある `WRITE` とない `WRITE` が混在する帳票
 
 **ディスク上のレコード順ファイルでは、`ADVANCING` のない `WRITE` はレコード領域だけを書きます。同じファイルのほかの `WRITE` にこの句があっても同じです。** `AFTER ADVANCING 1 LINE` と同じになるのはプリンターに対してだけです（HRLHLHPDFC0E）。ほかのファイルに入る制御文字は `ADVANCING` のものだけです（COBOL for UNIX 5.0 の system-reference-2-54）。
@@ -338,7 +442,7 @@ rules = { UFI067 = "unguaranteed" }
 | 古い版 | `<FF>Heading <LF>line 1  <LF>line 2  <LF>` |
 | 現在 | `<FF>Heading line 1  line 2  <LF>` |
 
-- ファイルの最も長いレコードより短いレコードの後には、レコード領域の残りが続きます。そこに別の内容があるなら、先に領域へ空白を移してください。
+- ファイルの最も長いレコードより短いレコードの後には、レコード領域の残りが続きます。そこに別の内容があるなら、先に領域へ空白を移してください。残りの部分に値を与えた文がなくても、そのまま書きます。それを知らせるメッセージはまだありません。
 - このファイルをレコード単位で読むプログラムが完全なレコードを得るのは、この句のある最初の `WRITE` までです。
 - この句が書くバイトを一つずつ述べたマニュアルはなく、最後の `AFTER` の後の `CLOSE` での `<LF>` も同じです。どちらも古い版と同じです。
 - この句を付けて書くレコードは、古い版と同じく自身の長さのままです。固定長のレコードでは "the entire record area is written to the file"（HRLHLHPDFC0E）ですが、今のところはこちらの選択であり、まだ変えていません。このレコードがレコード領域より短いと、ファイルには二つの長さのレコードができます。

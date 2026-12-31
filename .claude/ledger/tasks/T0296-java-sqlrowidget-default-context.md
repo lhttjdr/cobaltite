@@ -7,7 +7,7 @@ size: S
 estimate_h: 1.0
 actual_min: 0
 progress: 0
-state: planned
+state: todo
 worktree: ../koopa-rs-t0296-java-rowidget
 branch: t0296-java-rowidget
 depends: T0023
@@ -15,6 +15,8 @@ claims: crates/cobaltite-java/src/CobolSql.java (sqllib), crates/cobaltite-java/
 evidence: Pro*COBOL Programmer's Guide 10.2 4-27; 26ai 4.8.1 (see T0023 Result)
 commits:
 updated: 2026-12-23
+kind: code
+phases: [study, design, code, unit]
 ---
 
 ## Brief

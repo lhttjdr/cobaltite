@@ -591,19 +591,18 @@ scope = "MF"
 what = "a statement of OpenESQL which cuts a value to fit its host variable, or gets a NULL without an indicator in a FETCH, and also gives another SQLCODE or warning, as +1, 21000 and SQLWARN4 of a SELECT INTO of more than one row"
 searched = "Visual COBOL 12.0: iaf1742952518103 (one SQLCODE, SQLSTATE and the SQLWARN flags), fne1742952527671; Visual COBOL 11.0: SELECT INTO HRDBRHESQL0T and HRDBRHSQLO0B (21000, SQLWARN4), HRDBRHESQL15, HRDBRHESQL16; FETCH wyi1742952484157 of 12.0 (a NULL without an indicator: 0 or -19425, 22002, SQLWARN2, and nothing of another warning); no page says which SQLCODE and SQLSTATE come when both apply; the web; docs/evidence/sql.md, points of EXEC SQL (ledger T0512)"
 
-[USQ085]
-name = "unspecified.sql.openesql-select-into-tables-more-rows"
-class = "unknown"
-scope = "MF"
-what = "SELECT INTO host tables of OpenESQL which finds more rows than the elements it is for (the smaller of the size of the tables and FOR)"
-searched = "Visual COBOL 11.0 and 8.0: SELECT INTO HRDBRHESQL0T (\"populated up to either the maximum size of the array, the value of host_integer or the number of rows returned, whichever is the smallest\"; of a SELECT INTO of host variables which are not tables, the other rows are discarded with SQLWARN4), CHECKSINGLETON HRDBRHSQLO0B; Visual COBOL 12.0: iaf1742952518103; docs/evidence/sql.md, points of EXEC SQL (ledger T0512)"
-
 [USQ086]
 name = "unspecified.sql.openesql-select-into-tables-fewer-rows"
 class = "unknown"
 scope = "MF"
 what = "the SQLCODE and SQLSTATE of SELECT INTO host tables of OpenESQL which finds some rows, but fewer than the elements it is for"
 searched = "Visual COBOL 11.0 and 8.0: SELECT INTO HRDBRHESQL0T (which rows the tables get, not the SQLCODE), FETCH HRDBRHESQL0I; Visual COBOL 12.0: iaf1742952518103, the SQLCODE list hqm1742952528237 (+100 for no row); docs/evidence/sql.md, points of EXEC SQL (ledger T0512)"
+values = ["0-00000"]
+
+# What a SELECT INTO of one row gives, and what FETCH gives at the end of the rows without a row found: 0 and 00000, with no warning.
+[USQ086.unguaranteed]
+value = "0-00000"
+why = "no page gives the SQLCODE of a SELECT INTO host tables of OpenESQL which finds some rows, fewer than the elements it is for (SELECT INTO HRDBRHESQL0T of Visual COBOL 11.0, the SQLCODE list hqm1742952528237 of 12.0, the web); 0 and 00000 are what a SELECT INTO of one row gives (SELECT INTO ahi1742952516498), and no warning is set"
 
 [USQ087]
 name = "unspecified.sql.openesql-host-table-set-error"
@@ -1187,7 +1186,9 @@ searched = "Visual COBOL and Enterprise Developer 12.0 OpenESQL: PREPARE jmt1742
 [retired]
 USQ013 = "RETURNING ... INTO of no row: no place reaches it, as UPDATE and DELETE of no row end with NOT FOUND first, INSERT ... SELECT takes no RETURNING (ORA-03049) and INSERT ... VALUES returns its row; only MERGE returns no row without an error on Oracle Database Free 23ai, whose RETURNING the grammar does not take (T0362, 2026-12-24)"
 USQ027 = "a statement with RETURNING ... INTO executed with INTO DESCRIPTOR: the guide tells it (10.2, 10-18: INTO DESCRIPTOR names the descriptor of the variables in the RETURNING clause), and it is executed"
+USQ085 = "a page settles it: the directives of SELECT INTO host tables of OpenESQL with more rows than the elements it is for (SELECT INTO ahi1742952516498, HRDBRHESQL0T, Host Arrays lld1742952467952, dbhost.htm, The SQLCA Data Structure iaf1742952518103, CHECKSINGLETON HRDBRHSQLO0B, ANSI92ENTRY HRDBRHSQLO05) give the first n rows (the smaller of the table size and FOR), the SQLCODE, SQLSTATE and SQLWARN4 of the directive table, and SQLERRD(3) n"
 
 # The names which they had: a setting which still has one is told why it went away.
 [retired-names]
 "unspecified.sql.returning-no-row" = "USQ013"
+"unspecified.sql.openesql-select-into-tables-more-rows" = "USQ085"

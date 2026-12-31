@@ -46,6 +46,9 @@ pub struct Use {
     /// The statement gives ADDRESS OF the item another address, which nothing here tells: `SET(ADDRESS OF X)` of EXEC CICS,
     /// `EXEC CICS ADDRESS CWA(ADDRESS OF X)`. `Some(false)` if the program may go on without it, as after RESP.
     pub new_address: Option<bool>,
+    /// A write which graph, lint and check tell of the data flow and no refusal asks: what is new in telling the flow stops no
+    /// program (design/reads.md). The forbidden writes of an item with CONSTANT do not look at it.
+    pub told_only: bool,
 }
 
 pub(crate) fn analyze(model: &mut Model, options: &Options) {
@@ -102,6 +105,12 @@ pub(crate) fn analyze(model: &mut Model, options: &Options) {
         (p.gives_away, p.can_leave) = (gives_away, can_leave);
     }
     let ways = crate::given::ways(model);
+    let outer: Vec<_> = (0..model.programs.len()).map(|id| parameters_of_others(model, id)).collect();
+    for (p, told) in model.programs.iter_mut().zip(outer) {
+        for (node, text) in told {
+            p.issue(Certainty::Unsure, ids::CALLS_PARAMETER, &node, text);
+        }
+    }
     for (id, (takes, changes)) in parcels.into_iter().enumerate() {
         let p = &mut model.programs[id];
         let headers = calls::headers(p, id);
@@ -123,15 +132,58 @@ pub(crate) fn analyze(model: &mut Model, options: &Options) {
     }
 }
 
+/// The names in the header of a program, and in USING, GIVING or RETURNING of its ENTRY statements, which find an item of a program around
+/// it. That is no parameter of this one ([`calls::headers`]), so nothing is known of what is done with the argument, and it is told.
+fn parameters_of_others(model: &Model, id: ProgramId) -> Vec<(Rc<Tree>, String)> {
+    let p = &model.programs[id];
+    let of = |r: &Reference| {
+        let Outcome::Resolved(Target { program, definition: Definition::Item(_) }) = r.outcome else { return None };
+        if program == id {
+            return None;
+        }
+        let after = match r.node.ancestor("header") {
+            Some(header) if header.parent().is_some_and(|d| d.is_node_named("procedureDivision")) => {
+                let is_in_header = |n: &Rc<Tree>| n.parent().is_some_and(|above| Rc::ptr_eq(&above, &header));
+                let phrase = std::iter::successors(Some(r.node.clone()), |n| n.parent()).find(is_in_header)?;
+                phrase.tokens().iter().find(|t| counts(t))?.text().to_uppercase()
+            }
+            _ => {
+                let entry = r.node.parent().filter(|e| e.is_node_named("entryStatement"))?;
+                let before = keywords_before(&entry, &r.node);
+                let word = before.split(' ').rfind(|w| ["USING", "GIVING", "RETURNING"].contains(w))?;
+                format!("{word} of ENTRY")
+            }
+        };
+        let (name, outer) = (name_of(&r.node), &model.programs[program].name);
+        let text = format!("{name} after {after} is an item of {outer}, a program around {0}: what {0} does with its argument is not known", p.name);
+        Some((r.node.clone(), text))
+    };
+    p.references.iter().filter_map(of).collect()
+}
+
 /// The items which an INITIALIZE with REPLACING, or with VALUE and without DEFAULT, gives a value in the item that it names, each
-/// with whether it surely does. `None` for other statements: they are for all of what is named.
+/// with whether it surely does; and any INITIALIZE of a group in which an item keeps its value for the CONSTANT of its type. `None`
+/// for other statements: they are for all of what is named.
 fn initialized_by_category(model: &Model, t: Target, node: &Rc<Tree>) -> Option<Vec<(ItemId, bool)>> {
     let Definition::Item(item) = t.definition else { return None };
     let path = path(node);
     let statement = path.first().filter(|s| s.is_node_named("initializeStatement"))?;
     let is_by_category = (statement.has_child("replacing") || statement.has_child("toValue")) && !statement.has_child("toDefault");
     let is_target = path.get(1).is_some_and(|n| n.is_node_named("identifier")) && access(node) == Access::Write;
-    (is_by_category && is_target).then(|| crate::initialize::initialized(&model.programs[t.program], item, statement))
+    let p = &model.programs[t.program];
+    (is_target && (is_by_category || has_constant_in(p, item))).then(|| crate::initialize::initialized(p, item, statement))
+}
+
+/// Whether an item in this group keeps its value for the CONSTANT of its type.
+fn has_constant_in(p: &Program, group: ItemId) -> bool {
+    let mut waiting = p.items[group].children.clone();
+    while let Some(i) = waiting.pop() {
+        if p.items[i].keeps_constant {
+            return true;
+        }
+        waiting.extend(&p.items[i].children);
+    }
+    false
 }
 
 // -- finding the uses --------------------------------------------------------
@@ -185,6 +237,8 @@ enum Deed {
     Is(Access),
     /// Gives it a value if it succeeds.
     MaySet,
+    /// The same, told of the flow alone: no refusal asks it ([`Use::told_only`]).
+    MaySetTold,
     /// Nothing but what the statement says of it by its name.
     Named,
 }
@@ -246,7 +300,7 @@ struct Finder<'a> {
 
 /// Where we are.
 #[derive(Clone, Copy, Default)]
-struct Place<'t> {
+struct Site<'t> {
     step: Option<StepId>,
     /// The file, in its SELECT statement or description.
     file: Option<usize>,
@@ -318,7 +372,7 @@ impl<'a> Finder<'a> {
             self.behind.flags.extend(self.named(name));
         }
         let unit = self.model.programs[self.id].node.clone();
-        self.walk(&unit, Place::default());
+        self.walk(&unit, Site::default());
         for (found, from) in self.found.iter_mut().zip(sizes) {
             counters(found, from);
         }
@@ -341,12 +395,12 @@ impl<'a> Finder<'a> {
         out
     }
 
-    fn walk(&mut self, node: &Rc<Tree>, place: Place) {
+    fn walk(&mut self, node: &Rc<Tree>, place: Site) {
         node.children().iter().filter(|c| c.is_node()).for_each(|c| self.visit(node, c, place));
     }
 
     /// One of the nodes in a node.
-    fn visit(&mut self, node: &Rc<Tree>, c: &Rc<Tree>, place: Place) {
+    fn visit(&mut self, node: &Rc<Tree>, c: &Rc<Tree>, place: Site) {
         // [MF] The storage at the address in a pointer (la9sNSuv1cVrJ577_SFSKA of Visual COBOL 10.0): the pointer is
         // read, whatever is done with that storage.
         let is_of_dereference = || node.parent().is_some_and(|n| n.is_node_named("pointerDereference"));
@@ -380,10 +434,6 @@ impl<'a> Finder<'a> {
             _ if is_unit(c) => return,
             // These say where an item is, and how a table is sorted.
             "redefinesClause" | "renamesClause" | "keyIs" | "indexedBy" => return,
-            // These say which items of a group JSON or XML has, and how.
-            // IGNORING of JSON PARSE only tells that they can stay as they are.
-            "naming" | "typing" | "suppression" => return,
-            "ignoring" if node.is_node_named("jsonParseStatement") => return,
             "statement" => {
                 place.step = self.steps.get(&Rc::as_ptr(c)).copied().or(place.step);
             }
@@ -427,7 +477,7 @@ impl<'a> Finder<'a> {
             // The last one always, unless the condition comes first; the others when the one after them is done.
             let last = if c.is_node_named("varying") { !c.has_child("after") } else { node.children_named("after").last().is_some_and(|a| Rc::ptr_eq(a, c)) };
             let always = last && c.child_named("until").is_some_and(|u| !tests_after(&u));
-            self.visit(c, &item, Place { step: self.round(place.step), varied: Some(always), ..place });
+            self.visit(c, &item, Site { step: self.round(place.step), varied: Some(always), ..place });
         }
     }
 
@@ -501,13 +551,16 @@ impl<'a> Finder<'a> {
         !named.into_iter().chain(after).any(|n| is_item(&n))
     }
 
-    fn reference(&mut self, node: &Rc<Tree>, outcome: &Outcome, place: Place) {
+    fn reference(&mut self, node: &Rc<Tree>, outcome: &Outcome, place: Site) {
         let (targets, certain): (&[Target], bool) = match outcome {
             Outcome::Resolved(t) => (std::slice::from_ref(t), true),
             Outcome::Ambiguous(all) => (all, false),
             _ => return,
         };
         for &t in targets {
+            if matches!(by_place(&crate::uses::place(node)), Some(Answer::NoUse(_))) {
+                continue;
+            }
             if let Definition::Index(index) = t.definition {
                 self.index_name(t.program, index, node, place, certain);
                 continue;
@@ -546,9 +599,24 @@ impl<'a> Finder<'a> {
                             }
                             continue;
                         }
-                        let access = if known { crate::prototypes::access(&self.model.programs[self.id], node, access(node)) } else { Access::Any };
+                        let mut access = if known { crate::prototypes::access(&self.model.programs[self.id], node, access(node)) } else { Access::Any };
                         let is_dynamic = matches!(t.definition, Definition::Item(i) if access == Access::Length && has_dynamic_length(&self.model.programs[t.program], i));
-                        let access = if is_dynamic { Access::Read } else { access };
+                        if is_dynamic {
+                            access = Access::Read;
+                        }
+                        // [MF] SET SIZE OF an item with DYNAMIC LENGTH sets its length, as UP and DOWN BY do (djy1776928851455);
+                        // an array of managed COBOL, whose length cannot change, stays a write.
+                        if matches!(t.definition, Definition::Item(_) if path(node).first().is_some_and(|s| s.is_node_named("setStatement")))
+                        {
+                            let p = self::place(node);
+                            let is_set_size = p.number == 1 && p.phrase.iter().any(|w| w == "SIZE");
+                            if is_set_size {
+                                let dynamic = matches!(t.definition, Definition::Item(i) if has_dynamic_length(&self.model.programs[t.program], i));
+                                if access == Access::Update && !dynamic {
+                                    access = Access::Write;
+                                }
+                            }
+                        }
                         if let Some(always) = place.varied.filter(|_| access == Access::Write) {
                             let from = self.found[t.program].len();
                             self.add(t, Access::Update, node, place.step);
@@ -558,7 +626,14 @@ impl<'a> Finder<'a> {
                             if access == Access::Write && self.shows_old_contents(node) {
                                 self.implicit(&[(t, node.clone())], Access::Read, place.step);
                             }
+                            let from = self.found[t.program].len();
                             self.add(t, access, node, place.step);
+                            if is_told_only(node) {
+                                self.found[t.program][from..].iter_mut().for_each(|u| u.told_only = true);
+                            }
+                            if keeps_value(node) {
+                                self.found[t.program][from..].iter_mut().for_each(|u| u.may_keep = true);
+                            }
                         }
                     }
                 }
@@ -737,6 +812,12 @@ impl<'a> Finder<'a> {
             match self.role(&item, (t.program, file), statement, &path) {
                 Deed::Is(access) => self.implicit(&[item.named], access, step),
                 Deed::MaySet => self.may_set(&[item.named], step),
+                Deed::MaySetTold => {
+                    let t = item.named.0;
+                    let from = self.found[t.program].len();
+                    self.may_set(&[item.named], step);
+                    self.found[t.program][from..].iter_mut().for_each(|u| u.told_only = true);
+                }
                 Deed::Named => {}
             }
         }
@@ -782,6 +863,60 @@ impl<'a> Finder<'a> {
         let key = children.iter().position(|c| is_word(c, &["KEY"]));
         let names: Vec<&Rc<Tree>> = key.map_or(Vec::new(), |k| children[k..].iter().filter(|c| c.is_node_named("identifier") || c.is_node_named("qualifiedDataName")).collect());
         let kind = statement.name().unwrap_or_default();
+        // SORT and MERGE: the clauses of the files which the statement names with USING, GIVING or a
+        // procedure (DFL-1021 to 1023, 1032 to 1034).
+        if matches!(kind, "sortStatement" | "mergeStatement") {
+            let file_name = self.model.programs[program].files[file].name.to_uppercase();
+            let mut phrase = "sort";
+            let mut found = "";
+            let mut has_giving = false;
+            fn scan(c: &Rc<Tree>, phrase: &mut &'static str, found: &mut &'static str, has_giving: &mut bool, file_name: &str) {
+                if let Some(t) = c.token().filter(|t| counts(t)) {
+                    match t.text().to_uppercase().as_str() {
+                        "USING" => *phrase = "using",
+                        "GIVING" => {
+                            *phrase = "giving";
+                            *has_giving = true;
+                        }
+                        "INPUT" => *phrase = "input",
+                        "OUTPUT" => *phrase = "output",
+                        _ => {}
+                    }
+                } else if c.is_node_named("fileName") && name_of(c).eq_ignore_ascii_case(file_name) {
+                    *found = *phrase;
+                } else if c.is_node() && !c.is_node_named("procedureName") && !c.is_node_named("key") {
+                    for d in c.children() {
+                        scan(&d, phrase, found, has_giving, file_name);
+                    }
+                }
+            }
+            for c in &children {
+                scan(c, &mut phrase, &mut found, &mut has_giving, &file_name);
+            }
+            let rules = &self.model.programs[program].settings.rules;
+            let dialect = rules.read_as.as_deref().or(rules.syntax.as_deref()).unwrap_or_default();
+            let is_ibm = dialect.split(':').next().is_some_and(|n| n.eq_ignore_ascii_case("IBM"));
+            let may_set = Deed::MaySetTold;
+            return match (item.role, found) {
+                (Role::Size, "sort") => if has_giving { may_set } else { Deed::Named },
+                (Role::Size, "using") => may_set,
+                (Role::Size, "giving") => {
+                    if is_ibm || rules.run.sorts_whole_area == Some(true) {
+                        READ
+                    } else {
+                        Deed::Named
+                    }
+                }
+                (Role::Size, _) => Deed::Named,
+                (Role::Relative, "using" | "giving") => may_set,
+                (Role::Relative, _) => Deed::Named,
+                (Role::Prime | Role::Alternate, "giving") => READ,
+                (Role::Prime | Role::Alternate, _) => Deed::Named,
+                (Role::Page, "giving") => READ,
+                (Role::Page, _) => Deed::Named,
+                _ => ANY,
+            };
+        }
         let next = in_sequence || !has("RANDOM") && children.iter().any(|c| is_word(c, &["NEXT", "PREVIOUS", "PRIOR", "REVERSED", "BACKWARD", "FIRST", "LAST"]));
         match (item.role, kind) {
             (Role::Prime | Role::Alternate | Role::Relative, "readStatement" | "startStatement") if key.is_some() => {
@@ -822,7 +957,7 @@ impl<'a> Finder<'a> {
     }
 
     /// Embedded statements.
-    fn embedded(&mut self, exec: &Rc<Tree>, place: Place) {
+    fn embedded(&mut self, exec: &Rc<Tree>, place: Site) {
         // What a cursor looks for is taken from the variables when it is opened.
         let steps: Vec<Option<StepId>> = match embedded::declared_cursor(exec) {
             Some(cursor) => self.opened.get(&cursor).into_iter().flatten().map(|&s| Some(s)).collect(),
@@ -958,7 +1093,7 @@ impl<'a> Finder<'a> {
     }
 
     /// The use of an index-name by a statement which names it.
-    fn index_name(&mut self, program: ProgramId, index: usize, node: &Rc<Tree>, place: Place, certain: bool) {
+    fn index_name(&mut self, program: ProgramId, index: usize, node: &Rc<Tree>, place: Site, certain: bool) {
         // SEARCH ALL ignores the value from before, also where its condition names the index (HRLHLHPDFC01).
         let path = path(node);
         let is_of_search_all = || match path.first().filter(|s| s.is_node_named("searchStatement") && has_keyword(s, "ALL")) {
@@ -976,7 +1111,7 @@ impl<'a> Finder<'a> {
     }
 
     fn push_index(&mut self, program: ProgramId, item: usize, access: Access, node: &Rc<Tree>, (step, implicit, may_keep): (Option<StepId>, bool, bool)) {
-        self.of_indexes.push((program, Use { item, access, node: node.clone(), program: self.id, step, implicit, may_keep, argument: None, in_out: false, new_address: None }));
+        self.of_indexes.push((program, Use { item, access, node: node.clone(), program: self.id, step, implicit, may_keep, argument: None, in_out: false, new_address: None, told_only: false }));
     }
 
     /// The index-name which a SEARCH uses for its table: the first one of the table, or that after VARYING if it is one of the
@@ -1024,17 +1159,13 @@ impl<'a> Finder<'a> {
             _ => return,
         };
         let argument = self.arguments.get(&Rc::as_ptr(node)).copied().filter(|_| access == Access::Any && !implicit);
-        self.found[t.program].push(Use { item, access, node: node.clone(), program: self.id, step, implicit, may_keep: false, argument, in_out: false, new_address: None });
+        self.found[t.program].push(Use { item, access, node: node.clone(), program: self.id, step, implicit, may_keep: false, argument, in_out: false, new_address: None, told_only: false });
     }
 }
 
 /// The options of an ACCEPT itself, not of a statement in its ON EXCEPTION.
 fn options(format: &Rc<Tree>) -> impl Iterator<Item = Rc<Tree>> {
     format.children_named("screenEntryPhrase").into_iter().flat_map(|e| e.children())
-}
-
-fn has_option(format: &Rc<Tree>, name: &str, word: &str) -> bool {
-    options(format).any(|o| o.is_node_named(name) && says(&o, word))
 }
 
 /// Whether a use is the read of what an ACCEPT shows before anything is typed (`Finder::shows_old_contents`). It is implicit, but has
@@ -1093,7 +1224,7 @@ fn is_assignment(node: &Rc<Tree>) -> bool {
 pub(crate) fn path(node: &Rc<Tree>) -> Vec<Rc<Tree>> {
     let mut out = vec![node.clone()];
     while let Some(parent) = out[out.len() - 1].parent() {
-        if parent.is_node_named("statement") {
+        if parent.is_node_named("statement") || parent.is_node_named("compilerStatement") {
             out.reverse();
             return out;
         }
@@ -1201,9 +1332,611 @@ pub(crate) fn member_after(name: &Rc<Tree>) -> Option<Rc<Tree>> {
     at.children_named("memberAccess").last()?.child_named("memberName").filter(|last| !Rc::ptr_eq(last, name))
 }
 
+/// The kinds of name which the grammar puts in places of a statement, as `design/reads.md` names
+/// them: a `Ref` to one of these is a place of its own.
+pub const NAME_KINDS: [&str; 10] = [
+    "identifier",
+    "identifier_format2",
+    "qualifiedDataName",
+    "dataName",
+    "integer",
+    "operand",
+    "arithmeticExpression",
+    "condition",
+    "name",
+    "indexName",
+];
+
+/// Whether a rule of the grammar is a kind of name whose `Ref` is a place of its own.
+pub fn is_name_kind(name: &str) -> bool {
+    NAME_KINDS.contains(&name)
+}
+
+/// A place of a name in a statement, as `place` makes it from the tree of the grammar walk
+/// (design/reads.md, "What is decided").
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Place {
+    /// The named rules and tags from the statement down to the name, and the kind of name.
+    pub rules: Vec<String>,
+    /// All words before the name in its rule.
+    pub words: Vec<String>,
+    pub phrase: Vec<String>,
+    /// Which operand it is since the last word: 1, 2, or 3 for more. A literal counts.
+    pub number: usize,
+    /// The word behind it, for `INVOKE A AS`.
+    pub next: Option<String>,
+    /// What the statement has beside the name and an arm asks: a CD, GIVING, FROM, REPLACING,
+    /// CONVERTING, UPDATE, TO, UP or DOWN behind it, a CORRESPONDING phrase, the address of a
+    /// program, the length of an item.
+    pub facts: std::collections::BTreeSet<&'static str>,
+    /// What a mark of the grammar (`%read`, `%write` and the like) says of the name, the innermost one; Read below a subscript,
+    /// an expression and the like in the marked part. Cobol.kg has none: a user's own grammar gives them.
+    pub mark: Option<Access>,
+}
+
+/// What a statement does with a name: it uses it, or on purpose not.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Answer {
+    Uses(Access),
+    NoUse(&'static str),
+}
+
+/// The words of the rule `parent` before its child `child`, upper case, without punctuation.
+fn tokens_before(parent: &Rc<Tree>, child: &Rc<Tree>) -> Vec<String> {
+    let mut out = Vec::new();
+    for c in parent.children() {
+        if Rc::ptr_eq(&c, child) {
+            break;
+        }
+        if let Some(t) = c.token().filter(|t| counts(t)) {
+            let text = t.text().to_uppercase();
+            if text.chars().any(|ch| ch.is_alphabetic()) {
+                out.push(text);
+            }
+        }
+    }
+    out
+}
+
+/// The words before the name in each rule on its way down.
+fn path_words(path: &[Rc<Tree>]) -> Vec<String> {
+    let mut out = Vec::new();
+    for i in 0..path.len().saturating_sub(1) {
+        out.extend(tokens_before(&path[i], &path[i + 1]));
+    }
+    out
+}
+
+/// The words since the operand before, the last two; a list keeps those of its first name.
+fn phrase_before(parent: &Rc<Tree>, child: &Rc<Tree>) -> Vec<String> {
+    let mut run: Vec<String> = Vec::new();
+    let mut after = false;
+    for c in parent.children() {
+        if Rc::ptr_eq(&c, child) {
+            break;
+        }
+        if let Some(t) = c.token() {
+            if counts(&t) && t.text().chars().any(|ch| ch.is_alphabetic()) {
+                if after {
+                    run.clear();
+                }
+                after = false;
+                run.push(t.text().to_uppercase());
+            }
+        } else if c.is_node() {
+            after = true;
+        }
+    }
+    let n = run.len().saturating_sub(2);
+    run.split_off(n)
+}
+
+fn is_name_alone(e: &Rc<Tree>) -> bool {
+    let parts: Vec<Rc<Tree>> = e.children().into_iter().filter(|c| c.is_node()).collect();
+    matches!(parts.as_slice(), [p] if p.is_node_named("identifierAtom"))
+}
+
+/// Which operand the child is since the last word of its rule, capped at 3.
+fn number_before(parent: &Rc<Tree>, child: &Rc<Tree>) -> usize {
+    let mut n = 0usize;
+    for c in parent.children() {
+        if Rc::ptr_eq(&c, child) {
+            break;
+        }
+        if let Some(t) = c.token() {
+            if counts(&t) && t.text().chars().any(|ch| ch.is_alphabetic()) {
+                n = 0;
+            }
+        } else if c.is_node() {
+            n = n.saturating_add(1);
+        }
+    }
+    (n + 1).min(3)
+}
+
+/// The word right behind a child in its rule, as `INVOKE A AS`.
+fn next_word(parent: &Rc<Tree>, child: &Rc<Tree>) -> Option<String> {
+    let children = parent.children();
+    let at = children.iter().position(|c| Rc::ptr_eq(c, child))?;
+    let next = children[at + 1..].iter().find(|c| c.token().is_none_or(|t| counts(t)))?;
+    next.token().filter(|t| counts(t)).map(|t| t.text().to_uppercase())
+}
+
+/// The place of a name in the tree of a statement.
+/// Whether a node of this name is below `node`, not inside a statement nested in it.
+fn below_without_statements(node: &Rc<Tree>, name: &str) -> bool {
+    node.children().iter().any(|c| {
+        if c.is_node_named("statement") {
+            false
+        } else if c.is_node_named(name) {
+            true
+        } else {
+            c.is_node() && below_without_statements(c, name)
+        }
+    })
+}
+
+pub fn place(node: &Rc<Tree>) -> Place {
+    let path = path(node);
+    let rules: Vec<String> = path.iter().filter_map(|n| n.name().map(String::from)).collect();
+    let mut facts = std::collections::BTreeSet::new();
+    if let Some(s) = path.first() {
+        if s.has_child("corresponding") {
+            facts.insert("CORRESPONDING");
+        }
+        if s.has_child("giving") {
+            facts.insert("GIVING");
+        }
+        if s.has_child("cdName") {
+            facts.insert("CD");
+        }
+        if has_keyword(s, "FROM") {
+            facts.insert("FROM");
+        }
+        if has_keyword(s, "REPLACING") || s.has_child("replacingPhrase") {
+            facts.insert("REPLACING");
+        }
+        if has_keyword(s, "CONVERTING") || s.has_child("convertingPhrase") {
+            facts.insert("CONVERTING");
+        }
+        let current_update = path.iter().find(|n| n.is_node_named("acceptScreenFormat")).is_some_and(|f| below_without_statements(f, "updatePhrase"));
+        if has_keyword(s, "UPDATE") || current_update {
+            facts.insert("UPDATE");
+        }
+        if member_after(node).is_some() {
+            facts.insert("MEMBER_OWNER");
+        }
+        let last_group = path.iter().rposition(|n| n.is_node_named("managedArguments") || n.is_node_named("index"));
+        if let Some(i) = last_group.filter(|&i| path[i].is_node_named("managedArguments")) {
+            let marked = path.get(i + 1).filter(|a| a.is_node_named("managedArgument")).is_some_and(|a| {
+                a.child_tokens().iter().any(|t| t.text().eq_ignore_ascii_case("REFERENCE") || t.text().eq_ignore_ascii_case("OUTPUT"))
+            });
+            if marked {
+                facts.insert("PASSED");
+            }
+        }
+        if s.is_node_named("enterStatement") && path.iter().find(|n| n.is_node_named("arithmeticExpression")).is_some_and(is_name_alone) {
+            facts.insert("ALONE");
+        }
+        let children = s.children();
+        let behind = path.get(1).and_then(|n| children.iter().position(|c| Rc::ptr_eq(c, n))).map_or(0, |i| i + 1);
+        let kind = children[behind..].iter().find_map(|c| [("to", "TO"), ("up", "UP"), ("down", "DOWN")].into_iter().find(|(n, _)| c.is_node_named(n)));
+        if let Some((_, fact)) = kind {
+            facts.insert(fact);
+        }
+        if path.iter().any(|n| is_program_address(n)) {
+            facts.insert("PROGRAM_ADDRESS");
+        }
+        if measures(node) {
+            facts.insert("LENGTH");
+        }
+        // The option name of EXEC DLI, which the statement's arm asks.
+        if path.first().is_some_and(|s| s.is_node_named("execDLIStatement")) {
+            if let Some(opt) = path.iter().find(|n| n.is_node_named("option")) {
+                if let Some(on) = opt.child_named("optionName") {
+                    let word = on.all_text().trim().to_uppercase();
+                    for w in ["KEYFEEDBACK", "FEEDBACKLEN", "SEGLENGTH", "LENGTH", "KEYS"] {
+                        if word == w {
+                            facts.insert(w);
+                        }
+                    }
+                }
+            }
+        }
+    }
+    let mark = path.iter().rposition(|n| n.access().is_some()).map(|i| {
+        let is_value = path[i + 1..].iter().any(|n| n.name().is_some_and(|name| VALUES.contains(&name)));
+        if is_value { Access::Read } else { path[i].access().unwrap_or(Access::Any) }
+    });
+    let words = path_words(&path);
+    let at = path.iter().enumerate().skip(1).find(|(_, n)| n.name().is_some_and(is_name_kind)).map(|(i, _)| i);
+    let (number, next, phrase) = match at {
+        Some(i) => (number_before(&path[i - 1], &path[i]), next_word(&path[i - 1], &path[i]), (1..=i).rev().map(|j| phrase_before(&path[j - 1], &path[j])).find(|w| !w.is_empty()).unwrap_or_default()),
+        None => (1, None, Vec::new()),
+    };
+    Place { rules, words, phrase, number, next, facts, mark }
+}
+
+/// Whether the name is the one of a `child` rule directly in `parent`, and in no subscript of it.
+fn stands_directly(rules: &[String], parent: &str, child: &str) -> bool {
+    rules.windows(2).any(|w| w[0] == parent && w[1] == child) && !rules.iter().any(|r| r == "subscript" || r == "referenceModifier")
+}
+
+/// What the statement it is in does with a name. `None` is a place which nobody has decided, and
+/// then the statement has `form` in `unknown` of the graph.
+pub fn by_place(place: &Place) -> Option<Answer> {
+    use Access::*;
+    let p = place;
+    let rules: &[String] = &p.rules;
+    let kind = rules.first().map(String::as_str).unwrap_or("");
+    let top = rules.get(1).map(String::as_str).unwrap_or("");
+    let second = rules.get(2).map(String::as_str).unwrap_or("");
+    let within = |wanted: &[&str]| rules.iter().any(|n| wanted.contains(&n.as_str()));
+    let has = |word: &str| p.words.iter().any(|w| w == word);
+    let last = p.words.last().map(String::as_str).unwrap_or("");
+    let said = |words: &[&str]| p.phrase.iter().any(|w| words.contains(&w.as_str()));
+    let fact = |f: &str| p.facts.contains(f);
+    let uses = |a: Access| Some(Answer::Uses(a));
+    let no_use = |why: &'static str| Some(Answer::NoUse(why));
+
+    // [MF] What `::` is applied to is only read, whatever is done with the member: the reference OB in
+    // `SET OB::P TO 5` (GUID-DC9A6B61) and in `P OF OB`.
+    if rules.iter().rev().nth(1).is_some_and(|n| n == "qualifier") || fact("MEMBER_OWNER") {
+        return uses(Read);
+    }
+    // The length of an item is its length, not its value.
+    let last_len = rules.iter().rposition(|n| ["lengthOf", "byteLengthOf", "lengthOfLiteral", "rmSpecialRegister"].contains(&n.as_str()));
+    let last_sub = rules.iter().rposition(|n| ["subscript", "referenceModifier"].contains(&n.as_str()));
+    let is_measured = (fact("LENGTH") || last_len.is_some_and(|l| last_sub.is_none_or(|s| l > s)))
+        && kind != "execDLIStatement"
+        && !(kind == "setStatement" && fact("LENGTH") && !within(&["lengthOf", "byteLengthOf"]));
+    // A mark of a user's grammar counts instead of what is said below (docs/execution/semantic-rules.md), but for what is told
+    // above and for lengths, addresses, and the arguments and indices of managed code.
+    if let Some(mark) = p.mark.filter(|_| !is_measured && !within(&["managedArguments", "index", "addressOf", "pointedAt"])) {
+        return uses(mark);
+    }
+    // A name which no phrase of the screen takes stands directly in the phrases of an entry: what is behind a parameter of
+    // a copybook which was not replaced. No page tells what is done with it.
+    if stands_directly(rules, "screenEntryPhrase", "identifier") {
+        return None;
+    }
+    // No page of these statements draws the phrase the name stands in, so nothing tells what is done with it: ON EXCEPTION
+    // behind the FROM forms of ACCEPT; CURSOR, PROMPT, BEFORE TIME, TIME-OUT and FIRST FIELD of DISPLAY; STARTING, ROLLING
+    // and TERMINAL of START.
+    let is_not_drawn = match kind {
+        "acceptStatement" => top.starts_with("acceptFrom") && within(&["onException"]),
+        "displayStatement" => within(&["cursorPhrase", "promptPhrase", "timePhrase", "timeoutPhrase"]) || said(&["FIELD"]),
+        "startStatement" => within(&["startingPhrase", "rollingPhrase", "terminalPhrase"]),
+        _ => false,
+    };
+    if is_not_drawn {
+        return None;
+    }
+    // RETRY of OPEN, READ, WRITE, REWRITE and DELETE: the number of times or the seconds of waiting.
+    if within(&["retryPhrase"]) {
+        return if p.number > 1 { None } else { uses(Read) };
+    }
+    // [MF] So are the subscripts after it. Whether the parentheses have subscripts or arguments, which can be given a value,
+    // depends on what the name before them is: `Finder::is_method_argument`.
+    if let Some(i) = rules.iter().rposition(|n| matches!(n.as_str(), "managedArguments" | "index")) {
+        let after = &rules[i + 1..];
+        let is_passed = fact("PASSED");
+        let in_after = |wanted: &[&str]| after.iter().any(|n| wanted.contains(&n.as_str()));
+        if in_after(&["lengthOf", "byteLengthOf"]) {
+            return uses(Length);
+        }
+        return uses(if in_after(&["addressOf", "pointedAt"]) || is_passed && !in_after(&VALUES) { Any } else { Read });
+    }
+    // [MF] SET LENGTH OF stands before this: the item itself is set.
+    if kind == "setStatement" && top == "lengthOf" {
+        return uses(Update);
+    }
+    if is_measured {
+        return uses(Length);
+    }
+    // [MF] The content of the item is the name of a program (HRLHLHCLANU045F012); after ADDRESS OF an item its address is used.
+    if within(&["addressOf", "pointedAt"]) {
+        return uses(if fact("PROGRAM_ADDRESS") { Read } else { Any });
+    }
+    if kind == "enterStatement" && fact("ALONE") && !within(&["subscript", "referenceModifier", "function", "functionWithoutKeyword"]) {
+        return uses(Any);
+    }
+    if within(&VALUES) {
+        return uses(Read);
+    }
+    // What is in a CORRESPONDING phrase is a pair of items of the two groups; Finder gives each its own access.
+    if fact("CORRESPONDING")
+        && matches!(rules.get(1).map(String::as_str), Some("corresponding" | "identifier" | "to" | "from"))
+        && !within(&["subscript", "referenceModifier"])
+    {
+        return uses(Any);
+    }
+    // A place which the statement does not use on purpose, or which is no item (RDS-029).
+    if within(&["naming", "typing", "suppression", "ignoring"]) {
+        return no_use("it only says how or whether an item of the group is taken; the group has the use");
+    }
+    if kind == "jsonParseStatement" && last == "SUPPRESS" {
+        return no_use("it excludes the item from assignment; the group has the write");
+    }
+    if within(&["procedureName"]) {
+        return no_use("it names a section or a paragraph, not an item");
+    }
+    if within(&["mnemonicName"]) {
+        if matches!(kind, "acceptStatement" | "displayStatement")
+            && !within(&["pictureClause", "cursorPhrase", "onException"])
+        {
+            return uses(Read);
+        }
+        return no_use("it names a device, a call convention or an object file, not an item");
+    }
+    if kind == "generateStatement" || within(&["beforeReportingDeclarative"]) {
+        return no_use("it names a report or a report group, not an item");
+    }
+    if kind == "acceptStatement" && within(&["onException"]) {
+        return uses(Write);
+    }
+    if kind == "acceptStatement" && (within(&["acceptFromWindow"]) || within(&["pictureClause"])) {
+        return None;
+    }
+    if kind == "displayStatement" && within(&["pictureClause"]) {
+        return None;
+    }
+    if within(&["retryPhrase"]) {
+        return uses(Read);
+    }
+
+    Some(Answer::Uses(match (kind, top) {
+        // MOVE
+        ("moveStatement", "sending") => Read,
+        ("moveStatement", "identifier") => Write,
+        ("moveStatement", _) if within(&["conversion"]) => if has("TO") { Write } else { Read },
+        // ADD, SUBTRACT, MULTIPLY, DIVIDE
+        ("addStatement" | "subtractStatement" | "multiplyStatement" | "divideStatement", _) => match top {
+            "giving" | "remainder" => Write,
+            "to" | "from" | "by" | "into" if !fact("GIVING") => Update,
+            _ => Read,
+        },
+        ("computeStatement", "qualifiedDataName" | "managedExpression") => Write,
+        // ACCEPT
+        ("acceptStatement", "acceptFromMnemonic") if second == "mnemonicName" || within(&["mnemonicName"]) => Read,
+        ("acceptStatement", "acceptScreenFormat") if within(&["cursorPhrase"]) => ReadWrite,
+        ("acceptStatement", "acceptScreenFormat") if within(&["onException"]) => Write,
+        ("acceptStatement", "acceptScreenFormat") if second != "identifier" => Read,
+        ("acceptStatement", "acceptScreenFormat") if fact("UPDATE") => ReadWrite,
+        ("acceptStatement", "acceptScreenFormat") => Write,
+        ("acceptStatement", "acceptFromOther") if has("FROM") => Read,
+        ("acceptStatement", "acceptFromOther") => Write,
+        ("acceptStatement", _) => Write,
+        // DISPLAY
+        ("displayStatement", "identifier") => Read,
+        // [MF] The handle of a window, which POP-UP sets and CLOSE WINDOW takes; the other phrases have values
+        // (BKUIUIWNSYS003F002 and BKUIUIWNSYS003F003 of Visual COBOL 11.0).
+        ("displayStatement", "displayWindow") => if within(&["windowPopUp"]) { Write } else { Read },
+        ("displayStatement", "positionSpecification" | "dtAtPositioning" | "dtLineColPositioning" | "screenEntryPhrase") => Read,
+        ("displayStatement", "uponClause") => Read,
+        ("closeStatement", "closeWindow") => Read,
+        // CALL, CANCEL, CHAIN, EXHIBIT
+        ("callStatement", "programName") => Read,
+        ("callStatement", "using") => if within(&["byContent", "byValue"]) { Read } else { Any },
+        ("callStatement", "giving") => Write,
+        ("callStatement", _) => return None,
+        ("cancelStatement", "identifier") => Read,
+        ("chainStatement", "identifier") => Read,
+        ("chainStatement", _) if within(&["chainUsing"]) => Read,
+        ("exhibitStatement", "identifier") => Read,
+        // INITIALIZE
+        ("initializeStatement", "identifier") => Write,
+        ("initializeStatement", "replacing") => Read,
+        // INSPECT, EXAMINE
+        ("inspectStatement", "identifier") if fact("CONVERTING") || fact("REPLACING") => Update,
+        ("inspectStatement", "tallyingPhrase") if matches!(second, "qualifiedDataName" | "identifier") => Update,
+        ("inspectStatement", _) => Read,
+        ("examineStatement", "identifier") if fact("REPLACING") => Update,
+        ("examineStatement", "identifier") => Read,
+        // STRING, UNSTRING
+        ("stringStatement", "identifier") => if has("POINTER") { ReadWrite } else if has("INTO") { Write } else { Read },
+        ("unstringStatement", "identifier") => {
+            if has("TALLYING") {
+                Update
+            } else if has("POINTER") {
+                ReadWrite
+            } else if has("INTO") {
+                Write
+            } else {
+                Read
+            }
+        }
+        // SET
+        ("setStatement", "to" | "up" | "down") => Read,
+        ("setStatement", "identifier" | "qualifiedDataName") => {
+            if fact("TO") {
+                // [MF] SET SIZE OF an item with a length that can change sets its length (djy1776928851455).
+                if said(&["SIZE"]) && p.number == 1 {
+                    Update
+                } else {
+                    Write
+                }
+            } else if fact("UP") || fact("DOWN") {
+                Update
+            } else {
+                return None;
+            }
+        }
+        // READ, RETURN
+        ("readStatement", "identifier_format2" | "identifier") => Write,
+        ("readStatement", "qualifiedDataName") => Read,
+        ("readStatement", _) if within(&["retryPhrase"]) => Read,
+        ("returnStatement", "into") => Write,
+        // START
+        ("startStatement", "startThread") => {
+            if within(&["onException"]) {
+                return None;
+            }
+            match p.words.iter().rev().find(|w| ["RETURNING", "IDENTIFIED", "STATUS"].contains(&w.as_str())) {
+                Some(_) => Write,
+                None => Read,
+            }
+        }
+        ("startStatement", _) => {
+            if within(&["indicatorsPhrase"]) || within(&["onException"]) {
+                return None;
+            }
+            Read
+        }
+        // WRITE, REWRITE, RELEASE, DELETE
+        ("writeStatement" | "rewriteStatement" | "releaseStatement", "recordName") => {
+            if fact("FROM") {
+                Write
+            } else {
+                Read
+            }
+        }
+        ("writeStatement" | "rewriteStatement" | "releaseStatement", "identifier") => Read,
+        ("writeStatement" | "rewriteStatement", "qualifiedDataName" | "dataName") => Read,
+        ("writeStatement" | "rewriteStatement" | "releaseStatement", _) if within(&["retryPhrase"]) => Read,
+        ("writeStatement", "integer") => Read,
+        // SEARCH
+        ("searchStatement", "identifier") => if has("VARYING") { Update } else { Read },
+        // SORT, MERGE
+        ("sortStatement" | "mergeStatement", "key") => Read,
+        ("sortStatement", "qualifiedDataName") => Update,
+        ("mergeStatement", "qualifiedDataName") => return None,
+        // RECEIVE, SEND
+        ("receiveStatement", "identifier" | "numeric") => {
+            if fact("CD") {
+                Write
+            } else if said(&["BEFORE"]) {
+                Read
+            } else {
+                return None;
+            }
+        }
+        ("sendStatement", "identifier") => if has("RECEIVING") { Write } else { Read },
+        ("sendStatement", "dataName" | "integer") => Read,
+        // ENABLE, DISABLE
+        ("enableStatement" | "disableStatement", "identifier") => Read,
+        // TRANSFORM
+        ("transformStatement", "identifier") => if has("FROM") { Read } else { Update },
+        // XML, JSON
+        ("xmlGenerateStatement" | "jsonGenerateStatement", "identifier") => {
+            if has("NAMESPACE") {
+                Read
+            } else if has("COUNT") {
+                Write
+            } else if has("FROM") {
+                Read
+            } else {
+                Write
+            }
+        }
+        // The items of CONVERTING and INDICATING, those which tell whether there is a null, and the conditions of both.
+        ("jsonGenerateStatement", "converting" | "indicating") => Read,
+        ("jsonParseStatement", "converting" | "indicating") => Write,
+        ("jsonParseStatement", "identifier") => if has("INTO") { Write } else { Read },
+        ("xmlParseStatement", "identifier") => Read,
+        ("xmlGenerateStatement" | "jsonGenerateStatement" | "xmlParseStatement" | "jsonParseStatement", _) if within(&["jsonEncoding", "codepage"]) => {
+            Read
+        }
+        // INVOKE
+        ("invokeStatement", _) => {
+            if within(&["onException"]) || said(&["NAMED"]) && p.number == 1 {
+                return None;
+            }
+            if p.next.as_deref() == Some("AS") {
+                Any
+            } else {
+                match p.words.iter().rev().find(|w| ["GIVING", "RETURNING", "VALUE", "CONTENT", "REFERENCE", "USING"].contains(&w.as_str())) {
+                    Some(w) if w == "GIVING" || w == "RETURNING" => Write,
+                    Some(w) if w == "REFERENCE" || w == "USING" => Any,
+                    _ => Read,
+                }
+            }
+        }
+        // GO TO
+        ("goToStatement", "dependingOn") => Read,
+        // ALLOCATE, FREE, DECLARE
+        ("declareStatement", "dataName") => Write,
+        ("declareStatement", _) => Read,
+        ("allocateStatement", _) => {
+            if has("RETURNING") {
+                Write
+            } else if last == "TO" {
+                Read
+            } else {
+                Any
+            }
+        }
+        // A pointer is taken, and is then NULL (Enterprise COBOL 6.4 Language Reference SC27-8713-03, p. 345); after ADDRESS OF
+        // it is the address of the item, and not its value.
+        ("freeStatement", _) => {
+            if said(&["ADDRESS"]) && p.number == 1 {
+                Any
+            } else {
+                Update
+            }
+        }
+        // EXEC DLI
+        ("execDLIStatement", _) => match rules.get(3).map(String::as_str).unwrap_or_default() {
+            "into" => Write,
+            "from" | "using" | "segment" | "where" => Read,
+            // The key feedback area is set, and lengths are only read (IMS 10 Application Programming Guide
+            // SC18-9698-01, pp. 305, 326, 327).
+            _ => {
+                if has("KEYFEEDBACK") || fact("KEYFEEDBACK") {
+                    Write
+                } else if has("FEEDBACKLEN") || fact("FEEDBACKLEN") || has("SEGLENGTH") || fact("SEGLENGTH") || has("LENGTH") || fact("LENGTH") || has("KEYS") || fact("KEYS") {
+                    Read
+                } else {
+                    return None;
+                }
+            }
+        },
+        // WAIT, TRY, CATCH, RAISE, SYNC, CREATE, RESET, OPEN of a synchronization item
+        ("waitStatement", _) => {
+            if within(&["onException"]) {
+                return None;
+            } else if within(&["threadPointer", "eventPointer"]) {
+                Read
+            } else if said(&["STATUS", "RETURNING"]) {
+                Write
+            } else {
+                return None;
+            }
+        }
+        ("tryStatement", _) if within(&["catchPhrase"]) => Write,
+        ("raiseStatement", _) => Read,
+        ("syncStatement", _) => Read,
+        ("createStatement", _) => Write,
+        ("resetCollectionStatement", _) => Update,
+        ("openStatement", "identifier") => Write,
+        ("onStatement", _) => Read,
+        ("useStatement", _) if within(&["debugDeclarative"]) => Any,
+        // PERFORM
+        ("performStatement", _) if within(&["sectionArguments"]) => Any,
+        ("performStatement", _) if within(&["from", "by", "until", "times", "subscript", "referenceModifier"]) => Read,
+        ("performStatement", "varying") => Write,
+        // ENTRY: the arguments are passed by reference, unless BY VALUE or BY CONTENT; the convention is no item.
+        ("entryStatement", _) if within(&["byValue", "byContent"]) => Read,
+        ("entryStatement", _) => Any,
+        ("enterStatement", "identifier") => Write,
+        // STOP, EXIT, GOBACK
+        ("exitStatement" | "gobackStatement" | "stopStatement", _) => Read,
+        _ => return None,
+    }))
+}
+
+/// The access of a name, for tests: `Any` where nobody has decided or the statement does not use it.
+pub fn access_of(node: &Rc<Tree>) -> Access {
+    access(node)
+}
+
 /// How the statement it is in uses a name.
 pub(crate) fn access(node: &Rc<Tree>) -> Access {
-    decided(node).unwrap_or(Access::Any)
+    match by_place(&place(node)) {
+        Some(Answer::Uses(a)) => a,
+        Some(Answer::NoUse(_)) => Access::Any,
+        None => Access::Any,
+    }
 }
 
 /// The kind of the statement and its part, as nodes of the grammar, where nothing here says how it uses the name, so that
@@ -1215,199 +1948,38 @@ pub fn undecided(node: &Rc<Tree>) -> Option<(String, String)> {
         return None;
     }
     let name = |i: usize| path.get(i).and_then(|n| n.name()).unwrap_or_default().to_string();
-    (!path.is_empty() && decided(node).is_none()).then(|| (name(0), name(1)))
+    (!path.is_empty() && by_place(&place(node)).is_none()).then(|| (name(0), name(1)))
 }
 
-/// `None` where nothing here says it.
-fn decided(node: &Rc<Tree>) -> Option<Access> {
-    use Access::*;
-    let path = path(node);
-    let names: Vec<&str> = path.iter().map(|n| n.name().unwrap_or_default()).collect();
-    let within = |wanted: &[&str]| names.iter().any(|n| wanted.contains(n));
-    // [MF] What `::` is applied to is only read, whatever is done with the member: the reference OB in
-    // `SET OB::P TO 5` (GUID-DC9A6B61) and in `P OF OB`.
-    if names.iter().rev().nth(1) == Some(&"qualifier") || member_after(node).is_some() {
-        return Some(Read);
+/// Whether a write of the name is new in telling the data flow, so that no refusal asks it ([`Use::told_only`]): ON
+/// EXCEPTION and CURSOR of ACCEPT, WAIT, CREATE, RESET, CATCH, OPEN of a synchronization item, MOVE CONVERSION and SET LENGTH OF.
+fn is_told_only(node: &Rc<Tree>) -> bool {
+    let p = place(node);
+    let within = |wanted: &str| p.rules.iter().any(|r| r == wanted);
+    let top = p.rules.get(1).map(String::as_str).unwrap_or("");
+    match p.rules.first().map(String::as_str).unwrap_or("") {
+        "waitStatement" | "createStatement" | "resetCollectionStatement" => true,
+        "acceptStatement" => within("onException") || within("cursorPhrase"),
+        "tryStatement" => within("catchPhrase"),
+        "moveStatement" => top == "conversion",
+        "openStatement" => top == "identifier",
+        "setStatement" => top == "lengthOf",
+        _ => false,
     }
-    // [MF] So are the subscripts after it. Whether the parentheses have subscripts or arguments, which can be given a value,
-    // depends on what the name before them is: `Finder::is_method_argument`.
-    if let Some(i) = names.iter().rposition(|n| matches!(*n, "managedArguments" | "index")) {
-        let after = &names[i + 1..];
-        let words = path.get(i + 1).filter(|a| a.is_node_named("managedArgument")).map(|a| a.child_tokens()).unwrap_or_default();
-        let is_passed = words.iter().any(|t| t.text().eq_ignore_ascii_case("REFERENCE") || t.text().eq_ignore_ascii_case("OUTPUT"));
-        let has = |wanted: &[&str]| after.iter().any(|n| wanted.contains(n));
-        if has(&["lengthOf", "byteLengthOf"]) && measures(node) {
-            return Some(Length);
-        }
-        return Some(if has(&["addressOf", "pointedAt"]) || is_passed && !has(&VALUES) { Any } else { Read });
+}
+
+/// Whether a write of the statement may keep the old value: WAIT RETURNING and CATCH only give a
+/// value on success or an exception (DFL-1014, DFL-1017, DFL-1052).
+fn keeps_value(node: &Rc<Tree>) -> bool {
+    let p = place(node);
+    if p.rules.iter().any(|r| r == "catchPhrase") {
+        return true;
     }
-    if measures(node) {
-        return Some(Length);
+    let kind = p.rules.first().map(String::as_str).unwrap_or("");
+    if kind == "waitStatement" {
+        return p.phrase.iter().any(|w| w == "RETURNING");
     }
-    // [MF] The content of the item is the name of a program (HRLHLHCLANU045F012).
-    if path.iter().any(|n| crate::syntax::is_program_address(n)) {
-        return Some(Read);
-    }
-    if within(&["addressOf", "pointedAt"]) {
-        return Some(Any);
-    }
-    // What the grammar says, if it does. Not for what is in a subscript and the like.
-    if let Some(i) = path.iter().rposition(|n| n.access().is_some()) {
-        let is_value = names[i + 1..].iter().any(|n| VALUES.contains(n));
-        return Some(if is_value { Read } else { path[i].access().unwrap_or(Any) });
-    }
-    let [kind, top, ..] = names.as_slice() else { return None };
-    let (kind, top, second) = (*kind, *top, names.get(2).copied().unwrap_or_default());
-    let s = &path[0];
-    if is_corresponding(&path) {
-        return Some(Any); // It depends on the other group, which is not known.
-    }
-    if kind == "performStatement" {
-        return Some(match top {
-            _ if within(&["from", "by", "until", "times", "subscript", "referenceModifier"]) => Read,
-            "varying" => Write,
-            _ => return None,
-        });
-    }
-    if kind == "enterStatement" {
-        // By reference, unless it is an expression.
-        let sole = |n: &&Rc<Tree>| {
-            let parts: Vec<Rc<Tree>> = n.children().into_iter().filter(|c| c.is_node()).collect();
-            n.is_node_named("arithmeticExpression") && matches!(parts.as_slice(), [p] if p.is_node_named("identifierAtom"))
-        };
-        return Some(match path.iter().find(sole) {
-            Some(_) if !within(&["subscript", "referenceModifier"]) => Any,
-            _ if within(&["arithmeticExpression"]) => Read,
-            _ => Write,
-        });
-    }
-    if within(&VALUES) {
-        return Some(Read);
-    }
-    Some(match (kind, top) {
-        ("moveStatement", "sending") => Read,
-        ("moveStatement", "identifier") => Write,
-        ("addStatement" | "subtractStatement" | "multiplyStatement" | "divideStatement", _) => match top {
-            "giving" | "remainder" => Write,
-            "to" | "from" | "by" | "into" if !s.has_child("giving") => Update,
-            _ => Read,
-        },
-        ("computeStatement", "qualifiedDataName" | "managedExpression") => Write,
-        ("acceptStatement", "acceptFromOther") if path.get(2).is_some_and(|n| keywords_before(&path[1], n).contains(" FROM")) => Read,
-        ("acceptStatement", "acceptScreenFormat") if second != "identifier" => Read,
-        ("acceptStatement", "acceptScreenFormat") if has_option(&path[1], "updatePhrase", "UPDATE") => ReadWrite,
-        ("acceptStatement", "acceptFromWindow") => Any,
-        ("acceptStatement", _) => Write,
-        ("displayStatement", "identifier") => Read,
-        // [MF] The handle of a window, which POP-UP sets and CLOSE WINDOW takes; the other phrases have values
-        // (BKUIUIWNSYS003F002 and BKUIUIWNSYS003F003 of Visual COBOL 11.0).
-        ("displayStatement", "displayWindow") => if within(&["windowPopUp"]) { Write } else { Read },
-        ("closeStatement", "closeWindow") => Read,
-        ("displayStatement", "positionSpecification" | "dtAtPositioning" | "dtLineColPositioning" | "screenEntryPhrase") => Read,
-        ("callStatement", "programName") | ("cancelStatement" | "chainStatement" | "exhibitStatement", "identifier") => Read,
-        ("callStatement", "using") if matches!(second, "byContent" | "byValue") => Read,
-        ("callStatement", "giving") => Write,
-        ("initializeStatement", "identifier") => Write,
-        ("initializeStatement", "replacing") => Read,
-        ("inspectStatement", "identifier") if s.has_child("convertingPhrase") || s.has_child("replacingPhrase") => Update,
-        ("inspectStatement", "tallyingPhrase") if matches!(second, "qualifiedDataName" | "identifier") => Update,
-        ("inspectStatement", _) => Read,
-        ("stringStatement", "identifier") => match keywords_before(s, &path[1]).as_str() {
-            k if k.contains(" POINTER") => ReadWrite,
-            k if k.contains(" INTO") => Write,
-            _ => Read,
-        },
-        ("unstringStatement", "identifier") => match keywords_before(s, &path[1]).as_str() {
-            k if k.contains(" TALLYING") => Update,
-            k if k.contains(" POINTER") => ReadWrite,
-            k if k.contains(" INTO") => Write,
-            _ => Read,
-        },
-        ("setStatement", "to" | "up" | "down") => Read,
-        ("setStatement", "identifier" | "qualifiedDataName") => {
-            let after = s.children().into_iter().skip(path[1].child_index() as usize);
-            match after.into_iter().find_map(|c| c.name().filter(|n| matches!(*n, "to" | "up" | "down")).map(String::from)) {
-                Some(n) if n == "to" => Write,
-                Some(_) => Update,
-                None => return None,
-            }
-        }
-        ("readStatement", "identifier_format2" | "identifier") | ("returnStatement", "into") => Write,
-        ("readStatement", "qualifiedDataName") => Read,
-        // [MF] START of a thread gives the handle and the return code (fku0q6E4gsbdnxs7LoAIHg, VC 11.0 en).
-        ("startStatement", "startThread") => match path.get(2).map(|n| keywords_before(&path[1], n)) {
-            Some(k) if [" RETURNING", " IDENTIFIED", " STATUS"].iter().any(|w| k.contains(w)) => Write,
-            _ => Read,
-        },
-        ("startStatement", _) => Read,
-        // The value FROM the other item is moved to the record first.
-        ("writeStatement" | "rewriteStatement" | "releaseStatement", "recordName") if has_keyword(s, "FROM") => Write,
-        ("writeStatement" | "rewriteStatement" | "releaseStatement", "recordName") => Read,
-        // The table. What follows VARYING is increased along with its index.
-        ("searchStatement", "identifier") if keywords_before(s, &path[1]).contains(" VARYING") => Update,
-        ("searchStatement", "identifier") => Read,
-        // The records or the table itself, and what they are sorted by.
-        ("sortStatement", "qualifiedDataName") => Update,
-        ("sortStatement" | "mergeStatement", "key") => Read,
-        ("receiveStatement", "identifier") if s.has_child("cdName") => Write,
-        ("sendStatement", "identifier") if keywords_before(s, &path[1]).contains(" RECEIVING") => Write,
-        // The number of lines after ADVANCING is an `integer`.
-        ("sendStatement", "identifier" | "dataName" | "integer") => Read,
-        // The password after KEY.
-        ("enableStatement" | "disableStatement", "identifier") => Read,
-        ("writeStatement" | "rewriteStatement" | "releaseStatement", "identifier") => Read,
-        ("examineStatement", "identifier") if has_keyword(s, "REPLACING") => Update,
-        ("examineStatement", "identifier") => Read,
-        ("transformStatement", "identifier") if keywords_before(s, &path[1]).contains(" FROM") => Read,
-        ("transformStatement", "identifier") => Update,
-        ("xmlGenerateStatement" | "jsonGenerateStatement", "identifier") => match keywords_before(s, &path[1]).as_str() {
-            k if k.contains(" NAMESPACE") => Read,
-            k if k.contains(" COUNT") => Write,
-            k if k.contains(" FROM") => Read,
-            _ => Write,
-        },
-        // The items of CONVERTING and INDICATING, those which tell whether there is a null, and the conditions of both.
-        ("jsonGenerateStatement", "converting" | "indicating") => Read,
-        ("jsonParseStatement", "converting" | "indicating") => Write,
-        ("jsonParseStatement", "identifier") if keywords_before(s, &path[1]).contains(" INTO") => Write,
-        ("xmlParseStatement" | "jsonParseStatement", "identifier") => Read,
-        // [MF] The item of INVOKE ... AS, which "setValue" sets (clintr0k).
-        ("invokeStatement", _) if is_sent_to(s, &path[1]) => Any,
-        ("invokeStatement", _) => {
-            match invoke_phrase(s, &path[1]) {
-                Some("GIVING" | "RETURNING") => Write,
-                // By reference, unless it says something else.
-                Some("REFERENCE" | "USING") => Any,
-                _ => Read,
-            }
-        }
-        ("goToStatement", "dependingOn") => Read,
-        // The pointer of RETURNING, and the value of TO. An item which is allocated gets an address.
-        // [MF] DECLARE sets the items it declares to the value after = (GUID-A509BE56 of Visual COBOL 9.0).
-        ("declareStatement", "dataName") => Write,
-        ("declareStatement", _) => Read,
-        ("allocateStatement", _) => match keywords_before(s, &path[1]).as_str() {
-            k if k.contains(" RETURNING") => Write,
-            k if k.ends_with(" TO") => Read,
-            _ => Any,
-        },
-        // A pointer is taken, and is then NULL (Enterprise COBOL 6.4 Language Reference SC27-8713-03, p. 345); after ADDRESS OF
-        // it is the address of the item, and not its value.
-        ("freeStatement", _) if !follows_address(s, &path[1]) => Update,
-        ("execDLIStatement", _) => match names.get(3).copied().unwrap_or_default() {
-            "into" => Write,
-            "from" | "using" | "segment" | "where" => Read,
-            // The key feedback area is set, and lengths are only read (IMS 10 Application Programming Guide
-            // SC18-9698-01, pp. 305, 326, 327).
-            _ => match path.get(2).and_then(|o| o.child_named("optionName")).map(|n| n.all_text().trim().to_uppercase()).as_deref() {
-                Some("KEYFEEDBACK") => Write,
-                Some("FEEDBACKLEN" | "SEGLENGTH" | "LENGTH" | "KEYS") => Read,
-                _ => return None,
-            },
-        },
-        ("exitStatement" | "gobackStatement" | "stopStatement", _) => Read,
-        _ => return None,
-    })
+    false
 }
 
 /// The word which tells how INVOKE takes the operand `node`: the last of these before it.
@@ -1503,22 +2075,6 @@ pub(crate) fn keywords_before(statement: &Rc<Tree>, node: &Rc<Tree>) -> String {
         }
     }
     out
-}
-
-/// Whether a name of FREE comes after ADDRESS OF.
-fn follows_address(statement: &Rc<Tree>, node: &Rc<Tree>) -> bool {
-    let mut is_address = false;
-    for c in statement.children() {
-        if Rc::ptr_eq(&c, node) {
-            return is_address;
-        }
-        match c.token().filter(|t| counts(t)) {
-            Some(t) => is_address = t.text().eq_ignore_ascii_case("ADDRESS") || is_address && t.text().eq_ignore_ascii_case("OF"),
-            None if c.is_node() => is_address = false,
-            None => {}
-        }
-    }
-    false
 }
 
 /// [MF] Whether `node` is the data of `INVOKE A AS C "m"`. Not the object of `INVOKE G AS OBJECT "m"` (HRLHLHPDF922IMG), whose AS is in the
@@ -2300,9 +2856,11 @@ fn overlap(p: &Program, a: ItemId, b: ItemId) -> bool {
     }
 }
 
-/// Whether a reference modifier comes with a name.
+/// Whether a name is one of an operand with a reference modification: its own name or a qualifier. A name in a subscript, in an argument
+/// or in a reference modification stands for an operand of its own, which ends there.
 fn says_part(node: &Rc<Tree>) -> bool {
-    path(node).iter().any(|n| ["identifier", "identifier_format2"].iter().any(|i| n.is_node_named(i)) && first_below(n, "referenceModifier").is_some())
+    let mut around = path(node).into_iter().rev().take_while(|n| !is_within_operand(n));
+    around.any(|n| ["identifier", "identifier_format2"].iter().any(|i| n.is_node_named(i)) && has_part(&n))
 }
 
 /// Whether a step returns to the caller, if there is one.

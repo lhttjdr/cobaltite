@@ -7,11 +7,13 @@ size: S
 estimate_h: 0.7
 actual_min: 0
 progress: 0
-state: planned
+state: todo
 worktree:
 branch:
 depends: T0011
 claims: crates/cobaltite-grammars/kg (ACU reserved words), parser dialect tests
+kind: code
+phases: [study, design, code, unit]
 ---
 
 ## Brief

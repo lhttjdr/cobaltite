@@ -60,6 +60,8 @@ struct Case {
     id: String,
     title: String,
     dialect: String,
+    /// What `run` does with it: `yes`, `refused`, or `n/a` where only the commands which tell it are asked.
+    run: String,
     told: Vec<usize>,
     level: Option<String>,
     rule: Option<String>,
@@ -73,13 +75,16 @@ fn cases() -> Vec<Case> {
         let (title, rest) = case.split_once('\n').unwrap();
         let (facts, rest) = rest.split_once('\n').unwrap();
         let (before, source) = rest.split_once("--- source\n").unwrap();
-        let (dialect, lines) = facts.strip_prefix("--- dialect ").unwrap().split_once(" run n/a compiled n/a java n/a told ").unwrap();
+        let (dialect, facts) = facts.strip_prefix("--- dialect ").unwrap().split_once(" run ").unwrap();
+        let (run, lines) = facts.split_once(" compiled n/a java n/a told ").unwrap();
+        assert!(["yes", "refused", "n/a"].contains(&run), "{title}");
         let line = |what: &str| before.lines().find_map(|l| l.strip_prefix(what)).map(str::to_string);
         assert!(before.lines().all(|l| l.starts_with("--- level ") || l.starts_with("--- rule ")), "{title}");
         Case {
             id: title.split(' ').next().unwrap().to_string(),
             title: title.to_string(),
             dialect: dialect.to_string(),
+            run: run.to_string(),
             told: if lines == "none" { Vec::new() } else { lines.split(' ').map(|n| n.parse().unwrap()).collect() },
             level: line("--- level "),
             rule: line("--- rule "),
@@ -286,16 +291,15 @@ fn only_check_and_lint_tell_it_hrlhlhpdfc0e() {
         let files: Vec<_> = files.iter().map(|(n, f)| (n.as_str(), f.escape_ascii().to_string())).collect();
         assert_eq!(files, [("o.dat", r"AA  \nBB  CC  \n".to_string())], "{way}");
     }
-    let is_refused = |c: &&Case| ["FILES-1377", "FILES-1381", "FILES-1382", "FILES-1383", "FILES-1384", "FILES-1385", "FILES-1386", "FILES-1387"].iter().any(|r| c.id.starts_with(r));
     fs::write(folder.0.join("rules.toml"), RULES).unwrap();
-    for case in cases().iter().filter(is_refused) {
+    for case in cases().iter().filter(|c| c.run != "n/a") {
         fs::write(folder.0.join("p.cbl"), &case.source).unwrap();
         let o = cobaltite(&folder.0, &["run", "--dialect", &case.dialect, "--rules", "rules.toml", "--format", "free", "p.cbl"]);
         let said = said(&o);
         let written = fs::remove_file(folder.0.join("o.dat")).is_ok();
-        let is_ascii = case.id.starts_with("FILES-1383") && !case.told.is_empty();
-        assert_eq!((o.status.code(), written), if is_ascii { (Some(0), true) } else { (Some(1), false) }, "{}: {said}", case.title);
-        assert!(is_ascii || said.contains("p.cbl:"), "{}: {said}", case.title);
+        let runs = case.run == "yes";
+        assert_eq!((o.status.code(), written), if runs { (Some(0), true) } else { (Some(1), false) }, "{}: {said}", case.title);
+        assert!(runs || said.contains("p.cbl:"), "{}: {said}", case.title);
     }
 }
 

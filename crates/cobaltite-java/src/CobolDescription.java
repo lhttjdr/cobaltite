@@ -891,12 +891,13 @@ final class CobolDescription {
     }
 
     /** Why something of a description cannot be used, and the line, 0 if not known. */
-    static final class Problem extends RuntimeException {
+    static final class Problem extends RuntimeException implements Cobol.Noted {
         private static final long serialVersionUID = 1L;
         final int line;
 
         Problem(String message, int line) {
             super(message, null, false, false);
+            Cobol.Left.here();
             this.line = line;
         }
     }
@@ -1141,9 +1142,10 @@ final class CobolDescription {
             }
             // IBM MQ (docs/execution/communication.md, "IBM MQ: the mode \"ibm-mq\""): cobaltite run and compiled programs pass the calls to
             // the C client of IBM MQ; Java stays pure Java, without a client of its own, so it makes none.
-            // Hitachi OpenTP1 (docs/using/input/README.md, "OpenTP1"): cobaltite run executes its programs; Java does not yet.
+            // Hitachi OpenTP1 (docs/using/input/README.md, "OpenTP1"): cobaltite run executes its programs, compiled programs the single-process
+            // base; Java does not yet.
             case "opentp1" -> throw problem("opentp1 is not taken by a program translated to Java: the programs of OpenTP1 (CALL 'CBLDCRPC' and the others) "
-                    + "are executed only by cobaltite run yet; nothing was executed", item);
+                    + "are executed by cobaltite run and, for its single-process base, by compiled programs, not yet by Java; nothing was executed", item);
             case "mq" -> throw problem("mq is not taken by a program translated to Java: the calls of IBM MQ (CALL 'MQCONN' and the others) are made "
                     + "only by cobaltite run and by compiled programs, through the C client of IBM MQ, and Java has no client of IBM MQ; nothing was executed", item);
             default -> {
@@ -2313,11 +2315,24 @@ final class CobolDescription {
     }
 
     /** The bytes of an item are not what its kind is: `Wrong::Fault` of the Rust, with the text of its `Fault`. */
-    static final class Fault extends RuntimeException {
+    static final class Fault extends RuntimeException implements Cobol.Noted, Cobol.Marked {
         private static final long serialVersionUID = 1L;
+
+        private boolean isRunTimeError;
 
         Fault(String text) {
             super(text, null, false, false);
+            Cobol.Left.here();
+        }
+
+        @Override
+        public void mark() {
+            isRunTimeError = true;
+        }
+
+        @Override
+        public boolean isMarked() {
+            return isRunTimeError;
         }
     }
 
@@ -2410,14 +2425,14 @@ final class CobolDescription {
                     Integer separate = place.equals("Leading") && bytes.length > 0 ? Integer.valueOf(bytes[0] & 0xFF)
                             : place.equals("Trailing") && bytes.length > 0 ? Integer.valueOf(bytes[bytes.length - 1] & 0xFF) : null;
                     if (signed && separate != null && separate != '+' && separate != '-') {
-                        throw new Fault(NOT_NUMERIC);
+                        throw Cobol.error(new Fault(NOT_NUMERIC));
                     }
                     Object[] z = zoned(bytes);
                     byte[] digits = (byte[]) z[0];
                     BigInteger big = BigInteger.ZERO;
                     for (byte d : digits) {
                         if (d < '0' || d > '9') {
-                            throw new Fault(NOT_NUMERIC);
+                            throw Cobol.error(new Fault(NOT_NUMERIC));
                         }
                         big = big.multiply(BigInteger.TEN).add(BigInteger.valueOf(d - '0'));
                     }
@@ -2425,7 +2440,7 @@ final class CobolDescription {
                 }
                 case "Packed" -> {
                     if (bytes.length == 0) {
-                        throw new Fault(NOT_NUMERIC);
+                        throw Cobol.error(new Fault(NOT_NUMERIC));
                     }
                     // The half byte which no digit uses is left out, or a point: see `Cobol.unusedHalf`.
                     int first = (bytes[0] & 0xFF) >> 4;
@@ -2439,14 +2454,14 @@ final class CobolDescription {
                         }
                         for (int h : halves) {
                             if (h > 9) {
-                                throw new Fault(NOT_NUMERIC);
+                                throw Cobol.error(new Fault(NOT_NUMERIC));
                             }
                             big = big.multiply(BigInteger.TEN).add(BigInteger.valueOf(h));
                         }
                     }
                     int half = bytes[bytes.length - 1] & 15;
                     if (half <= 9 || hasUnused && !Cobol.leavesOutUnusedHalf && (first > 9 || digits == 38)) {
-                        throw new Fault(NOT_NUMERIC);
+                        throw Cobol.error(new Fault(NOT_NUMERIC));
                     }
                     if (hasUnused && first <= 9) {
                         Cobol.unusedHalf(first, false);
@@ -2462,7 +2477,7 @@ final class CobolDescription {
                     int unused = Math.max(halves.length - digits, 0);
                     for (int i = Cobol.leavesOutUnusedHalf ? unused : 0; i < halves.length; i++) {
                         if (halves[i] > 9) {
-                            throw new Fault(NOT_NUMERIC);
+                            throw Cobol.error(new Fault(NOT_NUMERIC));
                         }
                     }
                     if (unused == 1 && halves[0] != 0 && halves[0] <= 9) {
@@ -2481,7 +2496,7 @@ final class CobolDescription {
                     for (int i = 0; i < end; i++) {
                         int d = bytes[i] & 0xFF;
                         if (d > 9) {
-                            throw new Fault(NOT_NUMERIC);
+                            throw Cobol.error(new Fault(NOT_NUMERIC));
                         }
                         big = big.multiply(BigInteger.TEN).add(BigInteger.valueOf(d));
                     }

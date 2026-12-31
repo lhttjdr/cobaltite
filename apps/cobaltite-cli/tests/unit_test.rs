@@ -273,6 +273,20 @@ fn test_suites_which_are_refused() {
     assert_eq!(p.test(&["-outdir:.", "sub/one.cbl"]).0, 0);
     assert!(p.has("one-report.txt"));
     assert_eq!(p.test(&["-report:noprintfile", "sub/one.cbl"]).0, 0);
+    // [MF] CHAIN is not executed in a test run of `cobaltite test` in this slice (D3): the run stops at the statement.
+    let message = "not supported: CHAIN in a test run of cobaltite test is not yet executed: no page tells what the MFUnit runner does with CHAIN";
+    p.write("chain.cbl", &suite("entry MFU-TC-PREFIX & \"One\".\nchain \"X\".\ngoback returning MFU-PASS-RETURN-CODE."));
+    let (code, _, err) = p.test(&["-report:noprintfile", "chain.cbl"]);
+    assert_eq!(code, 42);
+    assert!(err.contains(message), "{err}");
+    if let Ok(options) = native::options() {
+        let mut args = vec!["--compiled", "-report:noprintfile"];
+        args.extend(options.iter().map(String::as_str));
+        args.push("chain.cbl");
+        let (code, _, err) = p.test(&args);
+        assert_eq!(code, 42, "{err}");
+        assert!(err.contains(message), "{err}");
+    }
 }
 
 /// `cobaltite test --compiled`: the test suite is compiled, and each test case runs as a process of
@@ -417,8 +431,8 @@ fn length_of_a_message_comp_unpacked_not_valid_udi016_guid_7412461d() {
 /// MLM-131, MLM-132 and MLM-139 of design/cases/mf-library-memory.tsv: the routines for unit tests need the bytes of the message which they
 /// read, up to the length (GUID-4F11D926, GUID-7412461D) or to x"00" (GUID-E42A30E9, GUID-655B7E7E), and the length whole; what CBL_ALLOC_MEM
 /// gave (HRCLRHCALL1B), and the details of a missing file after CBL_CHECK_FILE_EXIST (HRCLRHCALL1I), are not known; the buffer after flags 128
-/// of CBL_READ_FILE is as before (HRCLRHCALL3K, MLB-020). In all three ways. The suite is a called
-/// program, whose record of LINKAGE Java keeps only with STICKY-LINKAGE (HRCDRHCDIR6S).
+/// of CBL_READ_FILE is as before (HRCLRHCALL3K, MLB-020). In all three ways. Each entry sets the address of the record
+/// of LINKAGE again, as each CALL unlinks it (HRCDRHCDIR6S).
 #[test]
 fn messages_in_memory_which_is_not_filled_hrclrhcall1b_guid_4f11d926() {
     let options = match native::options() {
@@ -452,7 +466,7 @@ fn messages_in_memory_which_is_not_filled_hrclrhcall1b_guid_4f11d926() {
     let data = "01 p pointer.\n       01 nm pic x(20) value \"a.dat\".\n       01 acc pic x comp-x value 3.\n       01 z pic x comp-x value 0.\n       \
                 01 h pic x(4) comp-5 value 0.\n       01 off pic x(8) comp-x value 0.\n       01 cnt pic x(4) comp-x value 4.\n       01 buf.\n       \
                 03 blen pic x(4) comp-5.\n       03 pic x(12).\n       linkage section.\n       01 g.\n       03 a pic x(32).\n       03 len pic x(4) comp-5.";
-    let whole = |entries: &str| suite(entries).replacen("$set case", "$set case sticky-linkage\"2\"", 1).replacen("01 n pic 9 value 0.", data, 1);
+    let whole = |entries: &str| suite(entries).replacen("01 n pic 9 value 0.", data, 1);
     let p = Place::new("messages-in-memory");
     p.write("suite.cbl", &whole(&cases.iter().map(entry).collect::<String>()));
     for (name, call) in &refused {
@@ -603,6 +617,34 @@ fn counted(file: &str) -> Vec<String> {
         }
     }
     shown
+}
+
+/// COV-044: with the agent of JaCoCo and `-Dcobaltite.record` each test case of a suite in Java leaves a whole record, also one which fails by a
+/// run-time error, as the driver of the suite gives its errors to the record. The folder of the classes is gone after the suite, and what
+/// `classdumpdir` keeps has no text, so only what was executed is told.
+#[test]
+fn records_of_test_cases_in_java() {
+    let lib = std::env::var_os("JACOCO_LIB").map(PathBuf::from).or_else(|| std::env::var_os("HOME").map(|h| PathBuf::from(h).join("jacoco/lib")));
+    let Some(lib) = lib.filter(|l| l.join("jacocoagent.jar").is_file()) else { return eprintln!("Skipped: jacocoagent.jar is not in JACOCO_LIB or ~/jacoco/lib.") };
+    let p = Place::new("java-record");
+    let bad = "\nentry MFU-TC-PREFIX & \"Bad\".\ncall \"NoSuchProgram\"\ngoback.";
+    p.write("suite.cbl", &suite(&format!("{PASSING}{bad}")));
+    let agent = format!("-javaagent:{}=destfile={},classdumpdir={}", lib.join("jacocoagent.jar").display(), p.0.join("j.exec").display(), p.0.join("dumped").display());
+    let options = format!("{agent} -Dcobaltite.record={}", p.0.join("r.txt").display());
+    let out = Command::new(env!("CARGO_BIN_EXE_cobaltite")).env_remove("ORACLE_HOME").env("JAVA_TOOL_OPTIONS", options).args(["test", "--java", "-report:noprintfile", "suite.cbl"]).current_dir(&p.0).output().unwrap();
+    assert_eq!(out.status.code(), Some(1), "{}", String::from_utf8_lossy(&out.stderr));
+    let record = p.read("r.txt");
+    let runs: Vec<&str> = record.lines().filter(|l| l.starts_with("run ")).collect();
+    // javac is a JVM with these options too, but does not load the runtime.
+    assert_eq!(runs.len(), 3, "{record}");
+    assert!(runs.iter().all(|r| r.split(' ').nth(2) == Some("whole")), "{record}");
+    let report = Command::new("java").arg("-XX:-UsePerfData").arg("-jar").arg(lib.join("jacococli.jar")).args(["report", "j.exec", "--classfiles", "dumped", "--xml", "j.xml"]).current_dir(&p.0).output().unwrap();
+    assert!(report.status.success(), "{}", String::from_utf8_lossy(&report.stderr));
+    let told = Command::new(env!("CARGO_BIN_EXE_cobaltite")).args(["coverage", "jacoco", "j.xml", "dumped", "--record", "r.txt", "-o", "java.json", "--dialect", "MF", "--preprocess", "suite.cbl"]).current_dir(&p.0).output().unwrap();
+    let said = String::from_utf8_lossy(&told.stderr);
+    assert!(told.status.success() && said.contains(".java, as cobaltite java --classes writes it, is not beside"), "{said}");
+    let counts: Vec<u64> = p.read("java.json").lines().filter_map(|l| l.trim().strip_prefix("\"count\": ")?.trim_end_matches(',').parse().ok()).collect();
+    assert!(!counts.is_empty() && counts.iter().all(|n| *n == 1), "{counts:?}");
 }
 
 /// `cobaltite test --coverage[=<file>]` and `COBALTITE_COVERAGE`, Cobaltite's own (docs/execution/coverage.md,

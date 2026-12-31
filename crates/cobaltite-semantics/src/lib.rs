@@ -23,7 +23,7 @@ mod boolean_tables;
 mod build;
 pub mod class_body;
 pub use counts::{counted_from_outside, lowest_place, moved, Moved, ANYWHERE};
-pub use build::{oracle_option, whole_program_name};
+pub use build::{differs_by_platform, is_unclear_condition, oracle_option, whole_program_name};
 pub use embedded::sets_sqlcode;
 mod constant_expressions;
 mod count_items;
@@ -50,6 +50,7 @@ pub mod hirdb;
 pub mod ids;
 mod layout;
 pub mod letters;
+pub mod moves;
 mod never;
 mod no_rewind;
 mod number_clauses;
@@ -60,6 +61,7 @@ mod options;
 mod overlaps;
 mod parts;
 pub mod picture;
+pub mod pointer_coercion;
 mod plain_write;
 pub mod pro_cobol;
 pub mod prototypes;
@@ -89,7 +91,8 @@ use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
 use std::sync::Arc;
 
-use cobaltite_core::trees::Tree;
+use cobaltite_core::data::{SourceLine, TokenRef};
+use cobaltite_core::trees::{is_block, is_include, Tree};
 
 pub use options::names_terminal_format;
 pub use flow::Flow;
@@ -101,9 +104,10 @@ pub use index_items::with_index_names;
 pub use initialize::initialized;
 pub use report_groups::{facts as report_facts, Facts as ReportFacts};
 pub use storage::{given_binary_size, Sign, SqlPseudo, Usage};
-pub use uses::{correspond, first_there, is_of_old_contents, leaves_its_table, measures, share_storage, undecided, Access, Use};
+pub use uses::{access_of, by_place, correspond, first_there, is_name_kind, is_of_old_contents, leaves_its_table, measures, place, share_storage, undecided, Access, Answer, Place, NAME_KINDS, Use};
 pub use cobaltite_core::trees::is_left;
-pub use syntax::{is_program_address, at_pointer, operator_symbol, control_literal, control_literal_refused, EMPTY_LITERAL, hexadecimal_bytes, high_low_modifier, high_low_names, is_member_called, member_names, is_copied, screen_at, not_understood, octal_literal, octal_literal_refused, own_name, qualifier_names, NotUnderstood, OddDigits, text_of, text_with_places, word_count, whole_word_of, without_passwords};
+pub use cobaltite_parser::preprocessing::debugging::Misread;
+pub use syntax::{is_program_address, at_pointer, operator_symbol, control_literal, control_literal_refused, EMPTY_LITERAL, hexadecimal_bytes, high_low_modifier, high_low_names, is_member_called, member_names, is_copied, screen_at, not_understood, octal_literal, octal_literal_refused, own_name, qualifier_names, sql_calls_without_parentheses, NotUnderstood, OddDigits, text_of, text_with_places, word_count, whole_word_of, without_passwords};
 
 #[derive(Clone, Debug)]
 pub struct Options {
@@ -321,6 +325,10 @@ pub struct Program {
     /// [MF] It is only text before the program of a source which does not start the run, so no CALL finds it: see
     /// [`source_units::is_not_the_start`].
     pub is_text: bool,
+    /// [MF] The name of its file, by which a CALL finds it where nothing else has that name: see [`build::name_files`].
+    pub file_name: Option<String>,
+    /// [MF] The same of a program without PROGRAM-ID, which tells only which of several programs of one name a CALL finds.
+    pub file_without_id: Option<String>,
     /// Its data is as new in every call (INITIAL).
     pub is_initial: bool,
     /// Whether the names of intrinsic functions do not need the word FUNCTION.
@@ -381,8 +389,15 @@ pub struct Program {
     /// The same: statements which use something that is not known, each with the reason that `unknown` gets.
     pub untold: Vec<(Rc<Tree>, &'static str)>,
     pub issues: Vec<Issue>,
+    /// A debugging line of its source unit which was read as a comment or as text, and is the other one.
+    pub debugging: Option<Misread>,
+    /// RM/COBOL, whose rule for debugging lines is not done yet: a run refuses what it always refused of them.
+    pub debugging_as_run: bool,
+    /// The COPY or REPLACE statement which was not done, and in which WITH DEBUGGING MODE can be for its debugging lines.
+    pub(crate) unread_clause: Option<Rc<Tree>>,
     /// Places where definitions may be missing: COPY and REPLACE statements which were left in the text
-    /// ([`is_left`]), REPLACE also in a program around it, and source text the grammar did not understand. In the order
+    /// ([`is_left`]), REPLACE also in a program around it, and source text the grammar did not understand. Also WITH DEBUGGING MODE,
+    /// or the unit without it, where a debugging line was read wrongly, and the statement in which that clause can be. In the order
     /// in which the program is read: what is found wrong before the first one is certain.
     pub gaps: Vec<Rc<Tree>>,
     pub(crate) names: HashMap<String, Vec<Definition>>,
@@ -533,6 +548,11 @@ pub struct DataItem {
     /// What is in such an item is a copy, with the same nodes as this one:
     /// where it is written in the source.
     pub copy_of: Option<(ProgramId, ItemId)>,
+    /// [MF] Its elementary type is described with CONSTANT, so INITIALIZE of a group around it leaves it out: the item is no valid
+    /// receiving operand of a MOVE (HRLHLHPDF90B, HRLHLHPDF40Q). Not for an item of a group type, which is the point UDT075.
+    pub keeps_constant: bool,
+    /// [GC] A level 88 directly below it, so that `PIC X(n)` with COMP-5 stays characters where the rule says so.
+    pub has_conditions: bool,
     /// Something may be missing inside of it (see [`Program::gaps`]).
     pub incomplete: bool,
     /// Clauses may be missing in its own entry, or in that of its type: a COPY in it was not done.
@@ -933,7 +953,7 @@ impl Program {
 
     /// [MF] The settings with which the statement or the description of data around this node is compiled, for the directives with
     /// "$SET: 任意" which change them within a program: APOST and QUOTE (HRCDRHCDIR19, HRCDRHCDIR5E), FP-ROUNDING (HRCDRHCDIR8R),
-    /// ZEROLENGTHFALSE (HRCDRHCDIR7G), FILETYPE and IDXFORMAT (HRCDRHCDIR37, HRCDRHCDIR3N), and the others which `counts_by_place` of
+    /// ZEROLENGTHFALSE (HRCDRHCDIR7G), FILETYPE and IDXFORMAT (HRCDRHCDIR37, HRCDRHCDIR3N), REMAINDER and SWITCH-TYPE (HRCDRHCDIR96, HRCDRHCDIR6V), and the others which `counts_by_place` of
     /// cobaltite-rules names. A directive in a later $SET counts for
     /// what is compiled after that $SET (HHBUCHCOMP08 of Enterprise Developer 2.3).
     pub fn settings_at(&self, node: &Tree) -> &Settings {
@@ -996,10 +1016,32 @@ impl Program {
         is_unbounded_group(&self.items, item)
     }
 
-    /// Whether an item is an elementary number. The analysis and the lowering ask this alone. `PIC X(n)` with COMP-5 or COMP-X is a number of
-    /// n bytes for Micro Focus (HRLHLHPDF40Q). cobc 3.2 has it so too, but for GnuCOBOL it is still characters here: not yet.
+    /// Whether an item is an elementary number. The analysis and the lowering ask this alone. `PIC X(n)` with COMP-5 is a number
+    /// by `types.comp-5-characters` (Micro Focus and GnuCOBOL; the latter not with a level 88), and COMP-X by `run.comp-5`
+    /// (Micro Focus; not GnuCOBOL, whose COMP-X is refused).
     pub fn is_number(&self, item: ItemId) -> bool {
-        self.items[item].is_number(self.settings.rules.run.wraps_binaries == Some(true))
+        let d = &self.items[item];
+        if d.picture.as_ref().is_some_and(|p| p.category == crate::Category::Alphanumeric) {
+            return match d.usage {
+                Usage::NativeBinary => match self.settings.rules.comp_5_characters {
+                    Some(cobaltite_rules::Comp5Characters::Number) => true,
+                    Some(cobaltite_rules::Comp5Characters::NumberWithoutLevel88) => !d.has_conditions,
+                    _ => false,
+                },
+                Usage::CompX => self.settings.rules.run.wraps_binaries == Some(true),
+                _ => false,
+            };
+        }
+        d.is_number(self.settings.rules.run.wraps_binaries == Some(true))
+    }
+
+    /// [GC] A `PIC X(n)` with COMP-5 which has a level 88 directly below it stays characters.
+    pub fn stays_characters(&self, item: ItemId) -> bool {
+        let d = &self.items[item];
+        self.settings.rules.comp_5_characters == Some(cobaltite_rules::Comp5Characters::NumberWithoutLevel88)
+            && d.has_conditions
+            && d.usage == Usage::NativeBinary
+            && d.picture.as_ref().is_some_and(|p| p.category == crate::Category::Alphanumeric)
     }
 
     /// The USAGE of an item for a message, as it is written at the item or at the nearest group which has one. Where the number of bytes of
@@ -1210,6 +1252,150 @@ fn skipped_clauses(tree: &Rc<Tree>, model: &mut Model) {
     }
 }
 
+fn is_data_entry(node: &Tree) -> bool {
+    node.is_node_named("dataDescriptionEntry") || node.is_node_named("constantEntry")
+}
+
+/// The data description or constant entry which has the node, or is it.
+pub(crate) fn data_entry(node: &Rc<Tree>) -> Option<Rc<Tree>> {
+    std::iter::successors(Some(node.clone()), |n| n.parent()).find(|n| is_data_entry(n))
+}
+
+/// Text of data entries which the grammar skipped, in the words and at the place of the lowering, once for each place of a source: a
+/// copybook copied twice has it twice (design/program-structure.md, "Text skipped in a data entry"). [`settle_skipped_entries`] tells which
+/// are certain.
+fn skipped_entries(tree: &Rc<Tree>, model: &mut Model) {
+    let mut told = HashSet::new();
+    for n in syntax::not_understood(tree).into_iter().filter(|n| data_entry(&n.within).is_some()) {
+        let owner = std::iter::successors(Some(n.within.clone()), |n| n.parent()).find_map(|n| model.programs.iter().position(|p| Rc::ptr_eq(&p.node, &n)));
+        let Some(owner) = owner else { continue };
+        let text = format!("not understood: {}{}", n.text(), n.advice());
+        let start = n.tokens[0].start();
+        if told.insert((start.resource().cloned(), start.linenumber, start.column(), text.clone())) {
+            let at = n.within.find(&n.tokens[0]).expect("the skipped text is in the node which has it");
+            model.programs[owner].issue(Certainty::Sure, ids::SYNTAX_NOT_UNDERSTOOD, &at, text);
+        }
+    }
+}
+
+/// Leaves an error of [`skipped_entries`] certain only where nothing was reported up to the end of its entry, of whatever kind: the entry of the
+/// program could be another (HRLHLHCOMP02, HRLHLHCOMP03). Once all is reported.
+fn settle_skipped_entries(tree: &Rc<Tree>, model: &mut Model, options: &Options) {
+    if !model.programs.iter().any(|p| p.issues.iter().any(|i| i.id == ids::SYNTAX_NOT_UNDERSTOOD)) {
+        return;
+    }
+    let order = Order::of(tree, model, options);
+    for i in model.programs.iter_mut().flat_map(|p| &mut p.issues).filter(|i| i.id == ids::SYNTAX_NOT_UNDERSTOOD) {
+        if !data_entry(&i.node).is_some_and(|entry| order.is_certain(&entry)) {
+            i.certainty = Certainty::Unsure;
+        }
+    }
+}
+
+/// The data entries of a source, and what its reading reported, by the number of tokens before them.
+#[derive(Default)]
+struct Order {
+    tokens: usize,
+    /// The first token of each entry, and the one behind its last.
+    entries: HashMap<*const Tree, (usize, usize)>,
+    /// The first place which was reported, or has a statement which was not done.
+    first_not_done: Option<usize>,
+    /// Tokens whose own text is not known here.
+    unknown: Vec<usize>,
+    /// What the options and directives report: the directive, or the tree for those from outside the source.
+    reported: HashSet<*const Tree>,
+    /// Where the lines of a file do not end alike.
+    lines: HashSet<SourceLine>,
+    /// The words and symbols which can be those of a statement which the grammar left.
+    words: Vec<Word>,
+}
+
+struct Word {
+    at: usize,
+    text: String,
+    /// Whether it follows the token before it without a space.
+    touches: bool,
+}
+
+impl Order {
+    fn of(tree: &Rc<Tree>, model: &Model, options: &Options) -> Order {
+        // What is refused is an issue by now, as `Program::refused` becomes one.
+        let is_of_reading = |node: &&Rc<Tree>| node.is_node_named("directive") || Rc::ptr_eq(node, tree);
+        // The compiler goes on without a directive of cobol.dir which it rejects (HHBUCHCOMP09), so it reads the same text.
+        let counts = |i: &&Issue| i.id != remarks::COBOL_DIR_REJECTED;
+        let reported = model.programs.iter().flat_map(|p| p.issues.iter().filter(counts).map(|i| &i.node)).filter(is_of_reading);
+        let endings = line_endings::decide(&model.source_bytes, &options.rules, names_terminal_format(tree, &options.directives));
+        let places = endings.refused.iter().map(|(at, _)| at).chain(endings.accepted.iter().map(|(_, at)| at)).chain(endings.warnings.iter().map(|(at, _)| at));
+        let lines = places.map(|at| (at.file.as_deref().map(str::to_string), at.line)).collect();
+        let mut order = Order { reported: reported.map(Rc::as_ptr).collect(), lines, ..Order::default() };
+        order.walk(tree, true, &mut false);
+        let first = first_not_done(&order.words);
+        order.first_not_done = order.first_not_done.into_iter().chain(first).min();
+        order
+    }
+
+    /// Whether the text of the entry is that of the program: up to its end nothing was reported, and each of its tokens is known.
+    fn is_certain(&self, entry: &Rc<Tree>) -> bool {
+        let (start, end) = self.entries[&Rc::as_ptr(entry)];
+        self.first_not_done.is_none_or(|first| end <= first) && !self.unknown.iter().any(|at| (start..end).contains(at))
+    }
+
+    fn token(&mut self, node: &Tree, t: &TokenRef, has_words: bool, touches: &mut bool) {
+        if has_words {
+            let is_word = syntax::counts(t);
+            if is_word {
+                self.words.push(Word { at: self.tokens, text: t.text().to_string(), touches: *touches });
+            }
+            *touches = is_word;
+        }
+        let has_other_end = self.lines.iter().any(|(file, line)| *line == t.start().linenumber && file.as_deref() == t.start().resource_name());
+        if node.is_reported() || has_other_end {
+            self.first_not_done.get_or_insert(self.tokens);
+        }
+        // A byte which is no character of the encoding is read as U+FFFD.
+        if syntax::counts(t) && t.text().contains('\u{FFFD}') {
+            self.unknown.push(self.tokens);
+        }
+        self.tokens += 1;
+    }
+
+    /// `has_words`: whether a REPLACE, COPY or INCLUDE among the tokens here is a statement which was left. `touches`: whether no space
+    /// is before the next token.
+    fn walk(&mut self, node: &Rc<Tree>, has_words: bool, touches: &mut bool) {
+        if let Some(t) = node.token() {
+            return self.token(node, t, has_words, touches);
+        }
+        if self.reported.contains(&Rc::as_ptr(node)) || is_left(node) || is_include(node) {
+            self.first_not_done.get_or_insert(self.tokens);
+        }
+        let start = self.tokens;
+        // What is done here has words of its own, and REPLACE is a function of SQL.
+        let has_own = node.is_applied() || is_block(node) || number_signs::is_comment_text(node);
+        for c in node.children() {
+            self.walk(&c, has_words && !has_own, touches);
+        }
+        if is_data_entry(node) {
+            self.entries.insert(Rc::as_ptr(node), (start, self.tokens));
+        }
+    }
+}
+
+/// The first COPY, REPLACE or EXEC SQL INCLUDE which the grammar left as words: in text which it skips, or in no node of their own, as a
+/// REPLACE before an FD.
+fn first_not_done(words: &[Word]) -> Option<usize> {
+    // `_` and `#` are tokens of their own: MY_COPY and REPLACE#1 are other words.
+    let joins = |i: usize| words.get(i).is_some_and(|w| matches!(&*w.text, "_" | "#"));
+    let is_whole = |i: usize| !(words[i].touches && joins(i - 1)) && !(joins(i + 1) && words[i + 1].touches);
+    let is = |i: usize, all: &[&str]| words.get(i).is_some_and(|w| is_whole(i) && all.iter().any(|a| w.text.eq_ignore_ascii_case(a)));
+    let is_name = |i: usize| words.get(i).is_some_and(|w| w.text.starts_with(|c: char| c.is_alphanumeric() || matches!(c, '"' | '\'')));
+    let is_left = |&i: &usize| {
+        is(i, &["REPLACE"]) && !is(i + 1, &["OFF"])
+            || is(i, &["COPY"]) && is_name(i + 1) && !is(i + 1, &["RESOURCE"])
+            || is(i, &["EXEC", "EXECUTE"]) && is(i + 1, &["SQL"]) && is(i + 2, &["INCLUDE"]) && is_name(i + 3) && !is(i + 3, &["SQLCA", "SQLDA"])
+    };
+    (0..words.len()).find(is_left).map(|i| words[i].at)
+}
+
 /// [MF] The values of the constants of the programs around one which it can use, the nearest first (HRLHLHCLANU909).
 fn constants_around(programs: &[Program], id: ProgramId) -> HashMap<String, String> {
     let mut out = HashMap::new();
@@ -1235,8 +1421,10 @@ fn analyze_by(tree: &Rc<Tree>, options: &Options) -> Model {
     model.source_bytes = options.source_bytes.clone();
     build::programs(tree, &mut model, &options.rules, &options.directives, options.byte_order_mark, options.encoding.as_deref());
     table_elements::to_elements(&model);
+    pointer_coercion::to_coercions(&model);
     user_functions::names(&mut model);
     skipped_clauses(tree, &mut model);
+    skipped_entries(tree, &mut model);
     cobsql::refuse(&mut model, tree, &options.directives);
     let mut areas_comp5 = Vec::new();
     if options.pro_cobol {
@@ -1290,6 +1478,7 @@ fn analyze_by(tree: &Rc<Tree>, options: &Options) -> Model {
         pro_cobol::warn_of_mixed_values(&mut model);
         pro_cobol::warn_of_literals_in_for(&mut model, options.oracle.release);
     }
+    forbidden::mark_constants(&mut model);
     uses::analyze(&mut model, options);
     forbidden::check_uses(&mut model);
     overlaps::check(&mut model);
@@ -1315,5 +1504,6 @@ fn analyze_by(tree: &Rc<Tree>, options: &Options) -> Model {
     }
     source_units::check(&mut model);
     number_signs::check(&mut model, tree);
+    settle_skipped_entries(tree, &mut model, options);
     model
 }

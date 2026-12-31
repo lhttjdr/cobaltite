@@ -274,12 +274,10 @@ fn check_tells_what_is_refused_before_the_run_hrlhlhdpfa02_hrlhlhdpf60ru031() {
     let (told, refused, texts) = check("WHN-100");
     let words = cases().into_iter().find(|c| c.id == "WHN-100").unwrap().told.unwrap();
     assert_eq!((refused, texts.iter().filter(|t| t.contains(&words)).count()), ([1, 1, 1], 1), "{told}");
-    for id in ["WHN-007", "WHN-101"] {
-        let (told, refused, texts) = check(id);
-        assert!(refused[..2] == [0, 0] && refused[2] > 0 && texts.iter().any(|t| t.contains("TRUNC\"ACU\"")), "{id}: {told}");
+    for id in ["WHN-007", "WHN-101", "WHN-010"] {
+        let (told, refused, _) = check(id);
+        assert_eq!(refused, [0, 0, 0], "{id}: {told}");
     }
-    let (told, refused, _) = check("WHN-010");
-    assert_eq!(refused, [0, 0, 0], "{told}");
 }
 
 /// `check`, `lint` and the graph read the syntax tree: nothing in their output is about an item which only the operations have (WHN-166).
@@ -360,7 +358,7 @@ fn the_guide() {
     .map(|page| page.replace('\r', "").split("```cobol\n").skip(1).map(|b| b.split("```").next().unwrap().to_string()).collect::<Vec<_>>());
     assert!(examples[0] == examples[1] && examples[0] == examples[2]);
     // Those of INITIALIZE are in `initialize_in_the_guide_hrlhlhpdf90b`.
-    let [program, instead, pairs, each_pair, _, _, stops, goes_on] = &examples[0][..] else { panic!("{examples:?}") };
+    let [program, instead, pairs, each_pair, _, _, indexes, each_index, stops, goes_on] = &examples[0][..] else { panic!("{examples:?}") };
     let put = |program: &str, statement: &str, instead: &str| {
         assert_eq!(program.matches(statement).count(), 1);
         program.replace(statement, instead)
@@ -369,13 +367,26 @@ fn the_guide() {
     let instead = put(&program, "           MOVE N(I) TO I SHOWN\n", instead);
     let goes_on = put(&stops, "           MOVE FIRST-N TO I SHOWN N(I)\n", goes_on);
     let pairs = pairs.replace("PROGRAM-ID. PAIRS.", "PROGRAM-ID. M.");
+    // SHS-215 (HRLHLHPDFC03; Enterprise COBOL 6.4 Language Reference, PDF p. 470).
+    let indexes = indexes.replace("PROGRAM-ID. STT.", "PROGRAM-ID. M.");
+    let each_index = put(&indexes, "           SET JX IX TO TI(JX)\n", each_index);
     let each_pair = put(&pairs, "           MOVE CORRESPONDING NEW-ONES TO PLACE-OF(I)\n", each_pair);
     let folder = Folder::new("guide");
     let options = |dialect: &str| vec!["--dialect".to_string(), dialect.to_string()];
     for dialect in ["IBM", "ISO:1985", "MF", "GC"] {
         let of_pairs = if dialect == "GC" { "223756\n" } else { "273456\n" };
-        for (source, shows) in [(&program, "3 3\n"), (&instead, "3 5\n"), (&pairs, of_pairs), (&each_pair, "223756\n"), (&goes_on, "1 1 13542\n")] {
+        let of_indexes = if dialect == "GC" { "2\n" } else { "3\n" };
+        for (source, shows) in [(&program, "3 3\n"), (&instead, "3 5\n"), (&pairs, of_pairs), (&each_pair, "223756\n"), (&indexes, of_indexes), (&each_index, "2\n"), (&goes_on, "1 1 13542\n")] {
             for (way, o) in folder.ways(source, &options(dialect)) {
+                assert!(o.status.success() && text(&o.stdout) == shows, "{dialect}, {way}: {}", shown(&o));
+            }
+        }
+    }
+    // The standard has it for Hitachi (ISO/IEC FCD 1989:2001, PDF p. 549; HIT-363).
+    for dialect in ["HITACHI", "HITACHI64"] {
+        for (source, shows) in [(&indexes, "3\n"), (&each_index, "2\n")] {
+            let accepted = [options(dialect), vec!["--unspecified".to_string(), "URR070=unguaranteed".to_string()]].concat();
+            for (way, o) in folder.ways(source, &accepted) {
                 assert!(o.status.success() && text(&o.stdout) == shows, "{dialect}, {way}: {}", shown(&o));
             }
         }

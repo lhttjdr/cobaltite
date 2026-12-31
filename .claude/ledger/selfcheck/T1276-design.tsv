@@ -1,0 +1,23 @@
+reader	P1, P2: who puts the first bytes: cleared as far as extents[start], then VALUE (initial_values), then bits (put_bit_values); no pass afterwards	../../../koopa-rs-t1276/crates/cobaltite-ir/src/lower.rs
+reader	P7: who reads them: interpreter, compiled programs, Java areas (declare_area copies ir.memory, no rule of its own) and fields	../../../koopa-rs-t1276/crates/cobaltite-interp/src/lib.rs ../../../koopa-rs-t1276/crates/cobaltite-llvm/src/emit.rs ../../../koopa-rs-t1276/crates/cobaltite-java/src/areas.rs ../../../koopa-rs-t1276/crates/cobaltite-java/src/data.rs
+reader	who asks for the null bytes of COMP-6"1": cleared, nulls_of and FDCLEAR, all by null_bytes_of; who asks nulls_of: EXTERNAL records, with all that redefine them, and EXTERNAL files	../../../koopa-rs-t1276/crates/cobaltite-ir/src/lower.rs ../../../koopa-rs-t1276/crates/cobaltite-ir/src/files.rs
+reader	check, lint, graph, formatter read neither the bytes nor the rule	none: grep "first_value|data-without-value|.memory" in cobaltite-lint, cobaltite-graph, apps/cobaltite-cli/src has no hit
+valid	P5, P8, P10: groups, level 77, GLOBAL, called again, INITIAL, CANCEL, LOCAL-STORAGE, method, object, class, function, EXTERNAL, file, parameter, IBM, GC: a case each	selfcheck/T1276-logs/cases.log
+refusal	none is added, moved or removed	selfcheck/T1276-logs/cases.log
+claim	P3: the byte is that of run.data-without-value; GnuCOBOL has X"00" with each of five -std (measured)	../../../koopa-rs-t1276/design/probes/shared-storage/behind-3.2.txt selfcheck/T1276-logs/cases.log
+claim	P4: a subscript which leads there (NOBOUND, NOBOUNDOPT) changes nothing: HRCDRHCDIR2L says each undefined byte, and no page has an exception; rows SHS-181 to 183, 189 have spaces	studies/T1276.md selfcheck/T1276-logs/cases.log
+claim	P6: a number there stops with error 163, characters are spaces, a pointer is not NULL: SHS-185	selfcheck/T1276-logs/cases.log
+claim	a VALUE there stays: RM/COBOL, and Micro Focus with ACU or in the data of a class, bits too; elsewhere Micro Focus refuses it: SHS-186	../../../koopa-rs-t1276/crates/cobaltite-semantics/src/forbidden.rs selfcheck/T1276-logs/cases.log
+claim	the null byte of COMP-6"1" in a redefinition is ours; the page tells of the byte before the item	../../../koopa-rs-t1276/docs/evidence/micro-focus.md
+claim	P9: old results: X"00" (BEHIND), the byte of DEFAULTBYTE for the null byte, and the stop "O does not refer to an object": run on earlier binaries	selfcheck/T1276-logs/base.log selfcheck/T1276-logs/base-comp6-2.txt selfcheck/T1276-logs/base-extobject.txt
+claim	P12: size: one place in cleared, one function for the null bytes; precheck ok	selfcheck/T1276-logs/precheck.log
+when	a rule of one byte and not GnuCOBOL: SHS-150, 177 to 180, 184; own records of data only: SHS-150, 188, 190	selfcheck/T1276-logs/cases.log
+when	COMP-6"1" from 11 digits on, each occurrence by its address: SHS-185	selfcheck/T1276-logs/cases.log
+told	P9, P11: guide and compatibility README in en, zh, ja; design section, rows SHS-150 and 171 to 190, matrix	../../../koopa-rs-t1276/docs/using/other-results.md ../../../koopa-rs-t1276/docs/zh/using/other-results.md ../../../koopa-rs-t1276/docs/ja/using/other-results.md ../../../koopa-rs-t1276/docs/dialects/compatibility/README.md ../../../koopa-rs-t1276/design/shared-storage.md ../../../koopa-rs-t1276/design/cases/shared-storage.tsv
+control	each condition of cleared dropped alone turns a row red: GnuCOBOL, longest description, own, file, redefines	selfcheck/T1276-logs/controls.log
+control	each condition of null_bytes_of and of EXTERNAL dropped alone turns a row red	selfcheck/T1276-logs/controls-null-bytes.log
+question	storage of each kind of unit, each dialect of the rule, each statement which leads there	selfcheck/T1276-matrix.tsv selfcheck/T1276-logs/cases.log
+cause	return 2: an exception was kept because the storage had it, not because a page has it (D1)	studies/T1276.md selfcheck/T1276-logs/cases.log
+cause	return 3: "refused by delivery 306" was taken for all of Micro Focus, without reading for whom the refusal is	../../../koopa-rs-t1276/crates/cobaltite-semantics/src/forbidden.rs
+cause	return 4: the second reader of the same question (null_bytes_of) was not searched	../../../koopa-rs-t1276/crates/cobaltite-ir/src/lower.rs
+cause	return 5: the self-check of the design was not renewed when the design changed, only that of the code. Searched in it for post-pass, bit_spans, shared scan, Block.debugging, NOBOUND with X"00": none left	selfcheck/T1276-design.tsv

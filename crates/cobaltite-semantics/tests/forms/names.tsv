@@ -1,0 +1,31 @@
+# Each rule of Cobol.kg whose body is a single justAName: an item, or why it is none
+# (design/reads.md, RDS-017). A new such rule fails the test until it is here.
+# rule	class	reason
+dataName	item	data name of an item
+indexName	item	index name of a table
+symbolicConstant	none	a word of the source (a symbolic constant)
+printingModeName	none	a word (the name of a printing mode)
+databaseStatement$recordView	none	a word of a database statement
+databaseStatement$databaseIndex	none	a word of a database statement
+callStatement$programPrototypeName	none	the name of a program prototype
+exceptionName	none	a word (an exception name)
+conditionDeclarative$exceptionName	none	a word (an exception name)
+xmlParseStatement$xmlSchemaName	none	the name of an XML schema
+screenName	none	a screen name
+className	none	an index of a class (its name)
+parameterName	none	the name of a parameter
+interfaceName	none	an index of a class (an interface)
+methodName	none	an index of a class (a method)
+delegateName	none	an index of a class (a delegate type)
+iteratorName	none	an index of a class (an iterator)
+enumName	none	an index of a class (an enum)
+valuetypeName	none	an index of a class (a value type)
+attributeName	none	an index of a class (an attribute)
+typedefName	none	the name of a typedef, not an item
+computerName	none	a word (the name of a computer)
+functionName	none	a word (the name of a function)
+alphabetName	none	the name of an alphabet
+cdName	none	the name of a communication description
+reportName	none	the name of a report
+integerConstant	none	a literal constant
+alphanumericConstant	none	a literal constant

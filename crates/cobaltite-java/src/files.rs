@@ -24,7 +24,7 @@ use crate::places::number_of;
 use crate::statements::Reach;
 use crate::stored::Format;
 use crate::syntax::{body, unsupported, Result};
-use crate::texts::{quoted, Text};
+use crate::texts::{no_valid_number, quoted, Text};
 use crate::{comments, Translator};
 
 /// The field with what the policy of the program decides at the points of its files.
@@ -146,6 +146,15 @@ impl<'a> Translator<'a> {
         let is_text = matches!(f.organization, Organization::Lines | Organization::Print | Organization::LineAdvancing);
         let rules = &self.ir.rules;
         (if f.is_for_sort { rules.sorts_whole_area } else { rules.keeps_rest_of_area() }) && f.smallest < f.record.size && !is_text
+    }
+
+    /// Whether a READ can leave what was in the record area before behind what it read, so that Java has to be told what that was: with
+    /// records of several lengths, and where the last record of a file with records of one length is cut off
+    /// (design/probes/short-last-record; X3.23-1985 VII-3).
+    pub(crate) fn can_leave_rest(&self, file: FileId) -> bool {
+        let f = &self.ir.files[file];
+        let is_fixed = f.organization == Organization::Fixed && f.keyed.is_none() && !f.is_for_sort && self.printed_elsewhere(file).is_none();
+        self.keeps_rest(f) && !self.has_whole_area(f) || is_fixed && self.ir.rules.keeps_rest_of_area()
     }
 
     /// Whether all of the area goes to the file, whatever the length of the
@@ -530,11 +539,9 @@ impl<'a> Translator<'a> {
                 (true, level) => format!(".withStatus().stopsDespiteStatus({level})"),
             };
             let status = if file.rm_statuses { status + ".withRmStatuses()" } else { status };
-            let whole = if file.organization == Organization::Fixed && !is_printed_elsewhere && file.keyed.is_none() && self.ir.rules.keeps_rest_of_area() {
-                ".onlyWhole()"
-            } else {
-                ""
-            };
+            // Else each READ says what is in the field of the record, as one of an EXTERNAL file always does: each program which reads it has a field.
+            let keeps_record = external.is_none() && self.fields.file_records[id].is_none() && self.can_leave_rest(id);
+            let whole = if keeps_record { ".keepsRecord()" } else { "" };
             let gnucobol = if file.keyed.is_none() && self.ir.rules.has_gnucobol_statuses { ".asGnuCobol()" } else { "" };
             let is_text = file.organization == Organization::Lines && self.ir.rules.has_gnucobol_statuses;
             let text = if is_text { ".onlyText()" } else { "" };
@@ -585,6 +592,7 @@ impl<'a> Translator<'a> {
                 Mapping::Allocated(Allocated::LineSequential) => ".allocatedAs(CobolFile.Allocated.LINE_SEQUENTIAL)".to_string(),
                 Mapping::Allocated(Allocated::Vsam) => ".allocatedAs(CobolFile.Allocated.VSAM)".to_string(),
                 Mapping::ByName => String::new(),
+                Mapping::AsWritten => ".asWritten()".to_string(),
                 Mapping::MicroFocus { external, windows, item, version, subpaths } => {
                     let windows = windows.map_or("null".to_string(), |w| format!("Boolean.{}", if w { "TRUE" } else { "FALSE" }));
                     let version = format!("{version:?}");
@@ -632,7 +640,10 @@ impl<'a> Translator<'a> {
                     let point = if version.looks_at_one_path() { String::new() } else { ".untoldOnOnePath()".to_string() };
                     format!("{made}{shares}{point}")
                 }
-                _ => made,
+                _ => match cobaltite_ir::shape(file, self.ir).one_writer {
+                    Some(w) => format!("{made}.forOneWriter({}, {})", w.refused.map_or("null".into(), |s| quoted(&s)), w.has_one_store),
+                    None => made,
+                },
             };
             let made = match external {
                 Some(e) => {
@@ -971,8 +982,7 @@ impl<'a> Translator<'a> {
             Reading::Next | Reading::Previous => (body(s, "atEnd"), body(s, "notAtEnd")),
             Reading::Key(_) => (body(s, "invalidKey"), body(s, "notInvalidKey")),
         };
-        let description = &self.ir.files[file];
-        let is_over = !of_sort && self.keeps_rest(description) && !self.has_whole_area(description);
+        let is_over = !of_sort && self.can_leave_rest(file);
         let over = match self.fields.file_records[file].filter(|_| is_over) {
             Some(_) => format!("over({}).", self.area_text(file)?.full),
             None => String::new(),
@@ -1330,9 +1340,24 @@ impl<'a> Translator<'a> {
             Operation::Fill { pieces, .. } => Some(pieces.clone()),
             _ => None,
         });
-        for o in self.operations(s) {
+        let is_guard = |o: &Operation, text: &str| matches!(o, Operation::Move { from: Operand::Item(p), .. } if text == no_valid_number(&p.name));
+        let all = self.operations(s);
+        for &o in &all {
+            #[allow(clippy::wildcard_enum_match_arm, reason = "What WRITE, REWRITE and RELEASE do not have is refused.")]
             let (file, record) = match o {
+                // The guard of HOST-NUMMOVE is written with the move, as in `move_statement`.
+                Operation::Fail(text) if all.iter().any(|o| is_guard(o, text)) => continue,
+                // [GC] The number of a function.
+                Operation::Compute { .. } => {
+                    self.declare_number_for_return_code(o)?;
+                    self.operation(o, s)?;
+                    continue;
+                }
                 Operation::Move { from: f, to } => {
+                    if let Some(guard) = self.host_num_move_guard(f, s)? {
+                        self.method.line(guard);
+                    }
+                    self.declare_number_for_return_code(o)?;
                     if to[0].item.is_some_and(|i| self.fields.passing.contains(&i)) {
                         from = Some(f);
                     } else {

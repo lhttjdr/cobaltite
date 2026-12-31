@@ -1,0 +1,17 @@
+IBM:6.4 FO FW1old FW2old FW3old FC ['FO0 00', 'FW1 00 0001old', 'FW2 00 0002old', 'FW3 00 0003old', 'FC0 00 0003'] 0 
+IBM:6.4 GS [] 3 S.cbl:46:20: opening G for SORT failed with the status 39
+
+IBM:6.4 FU GS FC ['FU0 00', 'GS0 00', 'FC0 00'] 0 
+IBM:6.4 FI GT FC ['FI0 00', 'GT0 00', 'FC0 00'] 0 
+IBM:6.4 GI GR1 GC ['GI0 00', 'GR1 00 0003old', 'GC0 00 0003'] 0 
+ISO:1985 FO FW1old FW2old FW3old FC ['FO0 00', 'FW1 00 0001old', 'FW2 00 0002old', 'FW3 00 0003old', 'FC0 00 0003'] 0 
+ISO:1985 GS [] 3 S.cbl:46:20: opening G for SORT failed with the status 39
+
+ISO:1985 FU GS FC ['FU0 00', 'GS0 00', 'FC0 00'] 0 
+ISO:1985 FI GT FC ['FI0 00', 'GT0 00', 'FC0 00'] 0 
+ISO:1985 GI GR1 GC ['GI0 00', 'GR1 00 0003old', 'GC0 00 0003'] 0 
+GC FO FW1old FW2old FW3old FC ['FO0 00', 'FW1 00 0001old', 'FW2 00 0002old', 'FW3 00 0003old', 'FC0 00 0003'] 0 
+GC GS ['GS0'] 0 
+GC FU GS FC ['FU0 00', 'GS0', 'FC0 00'] 0 
+GC FI GT FC ['FI0 00', 'GT0', 'FC0 00'] 0 
+GC GI GR1 GC ['GI0 00', 'GR1 00 0003old', 'GC0 00 0003'] 0 

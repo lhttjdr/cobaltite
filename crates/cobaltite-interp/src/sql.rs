@@ -48,7 +48,7 @@ fn to_wrong(p: Problem) -> Wrong {
     match p {
         Problem::Text(t) => Wrong::Text(t),
         Problem::Fault(f) => Wrong::Fault(f),
-        Problem::Output(e) => Wrong::Text(e.to_string()),
+        Problem::Output(e) => Wrong::Text(cobaltite_runtime::end_of_run::io_text(&e)),
     }
 }
 
@@ -74,7 +74,7 @@ impl Memory for Machine<'_> {
     fn bytes(&self, p: &Place) -> Result<&[u8], Wrong> {
         let range = self.range(p).map_err(to_wrong)?;
         self.unknown.check(range.clone(), &p.name).map_err(Wrong::Text)?;
-        // What SQL reads of storage, as an input host variable, must not be undefined (`undefined::forgotten`).
+        // What SQL reads of storage, as an input host variable, must not be undefined (`undefined::stored_into`).
         self.undefined.check(range.clone(), &p.name, &self.programs[self.current.program].unspecified).map_err(Wrong::Text)?;
         Ok(&self.memory[range])
     }
@@ -155,7 +155,7 @@ impl Memory for Machine<'_> {
     }
 
     fn table(&self, p: &Place, count: u64, size: usize, kind: Kind) -> Place {
-        let first = Subscript { value: Expression::Number(Decimal::new(1, 0)), max: count, stride: size, within: None };
+        let first = Subscript { value: Expression::Number(Decimal::new(1, 0)), max: count, stride: size, within: None, is_asked: true };
         Place { size, kind: Rc::new(kind), subscripts: vec![first], ..p.clone() }
     }
 
@@ -169,7 +169,7 @@ impl Memory for Machine<'_> {
             Some(count) => {
                 let first = at(&occurrence(p, 1))?;
                 let stride = if count > 1 { at(&occurrence(p, 2))?.start - first.start } else { first.len() };
-                let element = Subscript { value: Expression::Number(Decimal::new(1, 0)), max: count, stride, within: None };
+                let element = Subscript { value: Expression::Number(Decimal::new(1, 0)), max: count, stride, within: None, is_asked: true };
                 (first.start..first.start + (count.max(1) as usize - 1) * stride + first.len(), first.len(), vec![element])
             }
             None => {

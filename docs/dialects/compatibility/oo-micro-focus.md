@@ -26,6 +26,7 @@ The data of classes and objects:
 - The `WORKING-STORAGE` of a class, which all its objects share (11.5.2).
 - `CLASS-OBJECT` with its `OBJECT-STORAGE`, of which the class object has one copy for each class of its hierarchy (11.4.1).
 - `OBJECT` with its `OBJECT-STORAGE`, one copy for each object, also of what it inherits (11.3.2).
+- The files of an `OBJECT` paragraph: each object "has its own file connector unless the EXTERNAL clause is specified for the file" ("Files in OO Programs", `opclap` of Server Express 4.0 SP2), and each class object for those of `CLASS-OBJECT`. An `EXTERNAL` file is one for the whole run. A method of a subclass cannot name a file of its superclass, not yet. What differs from older versions: [the guide](../../using/other-results.md#files-of-objects).
 
 ## Initialization of a class
 
@@ -66,6 +67,8 @@ Refused as the manuals say:
 - a class whose data is private, by `DATA IS PRIVATE` or by having no `DATA` phrase (HRLHLHOOXT02);
 - a class which comes after the one which inherits from it;
 - data in the Object-Storage Section of a class extension (17.3);
+- a `FILE SECTION` in the `OBJECT` or `CLASS-OBJECT` paragraph of a class extension (17.3);
+- in `run` and compiled programs, not yet: `WITH DATA` where one of the two classes has a file in the paragraph whose data are inherited, unless the file is `EXTERNAL`; describe it in the body of the class. Java refuses such data by the type of its items;
 - the WORKING-STORAGE of an object with OOCTRL(+W), as only the Object-Storage Section is written to the files.
 
 ISO2002, under which "OBJECT-STORAGE is not written to .cls/.ins" (HRCDRHCDIR3V), is itself refused.
@@ -124,7 +127,7 @@ Refused:
 - `METHOD-ID` with `PUBLIC`, `PRIVATE`, `PROTECTED`, `INTERNAL`, `FINAL`, `OVERRIDE` and `SYNC`, and with `STATIC` in the `CLASS-OBJECT` paragraph (HRLHLHPDFX06).
 - `C::N`, `TYPE C::N` and `N OF C` in the methods of the class `C`, also with subscripts: its item `N` with `STATIC`, or its constant of level 78 (HRLHLHCLANU911, GUID-CF8F85BD, GUID-AD6B1202); `SELF::N` and `SELF::"N"`: the item of the object (GUID-C5989ABA). Refused, as no page has them: `C::"N"`, and a reference modifier or a condition-name after `C::` or `SELF::`. An item of another class, `D::N`, not yet: refused. Refused too: an item of the `CLASS-OBJECT` or `OBJECT` paragraph by the name of the class.
   - They change nothing in a correct program: they tell who may invoke or override the method, and a method is found by its name from the class of the object on, with `OVERRIDE` or without.
-  - `SYNC`, "equivalent to wrapping the whole method in a SYNC statement", keeps other threads out, and a program has only one: `START` of a thread (HRLHLHPDFC05) and ThreadedCallback (clmclb02) are refused, and there are no `CBL_THREAD_…` routines (test `micro_focus_starts_no_threads_hrlhlhpdfc05`). The `SYNC` statement itself is refused.
+  - `SYNC`, "equivalent to wrapping the whole method in a SYNC statement", keeps other threads out, and a program has only one: `START` of a thread (HRLHLHPDFC05) and ThreadedCallback (clmclb02) are refused (test `micro_focus_starts_no_threads_hrlhlhpdfc05`), and so are the other statements and the library routines of threads ([which](execution.md#pointers)). The `SYNC` statement itself is refused.
   - Not checked: that a program keeps to them, such as an `INVOKE` of a `PRIVATE` method from another class, or an `OVERRIDE` without such a method in a superclass.
   - Test `micro_focus_method_modifiers_which_change_nothing_hrlhlhpdfx06`, and `oo-method-modifiers-mf` compiled and in Java.
 - `ABSTRACT` in `METHOD-ID` (HRLHLHPDFX06), with an empty `PROCEDURE DIVISION` or none.
@@ -215,9 +218,9 @@ Of the class library:
 
 - `new` of Behavior; `initializeClass` of Behavior, an "Empty initialization method for classes" (clbeha0c);
 - `isClass`;
-- `finalize`, which destroys the object and gives back `NULL`, so a method invoked on it later ends the run;
+- `finalize`, which destroys the object and gives back `NULL`, so a method invoked on it later ends the run; it closes the open files of the object, as ISO/IEC FCD 1989:2001, 9.1.4, has it, but not an `EXTERNAL` one ([evidence](../../evidence/README.md#mf-finalize-open-file));
 - `class`, the class object;
-- `copy` and `basicCopy`, a shallow copy;
+- `copy` and `basicCopy`, a shallow copy; refused for an object with an open file, as no page tells whether the copy has it open too (`UOO134`);
 - `equal`, whether it is the same object, as 1 or 0 (17.2.1);
 - `hash`, "the object reference to the object" (17.3), here a number of Cobaltite's own.
 
@@ -1057,7 +1060,7 @@ Also executed:
 - `getReceiver` (clcalb04), `getParameter` (clentr07);
 - `equal`, by the receiver and the message, which have no case, or by the entry-point (clcalb02, clentr04);
 - `active`, whether the method for the receiver or the program is executing (clentr01);
-- with `CASE` and a `PROGRAM-ID` without quotation marks, `active` and `finalize` of an entryCallback are refused with `UCA082` where the answer depends on the letters of the name, see [small letters with CASE](../../using/program-names.md#small-letters-with-case);
+- with `CASE` (also the default on UNIX from level 16 and with `MF` alone), `active` and `finalize` of an entryCallback ask by the name as it is written: `active` of `sub` is true for `"sub"`, false for `"SUB"`, see [small letters with CASE](../../using/program-names.md#small-letters-with-case);
 - `finalize` (clcalb03, clentr05).
 
 The methods for dependents are those of Dependent, as for the collections.

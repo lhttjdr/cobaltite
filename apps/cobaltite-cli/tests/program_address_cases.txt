@@ -1133,8 +1133,7 @@ T
 --- items
 program:M data:M/U=? data:M/U.TP=? program:S
 === PGA-052 EVALUATE P WHEN ADDRESS OF PROGRAM "S" (HRLHLHPDF60E, HRLHLHPDF40Q, HRLHLHCLANU045F012 (ED 2.1 en))
---- status 0 run no compiled no java no check no graph no
---- not yet Incomplete parse
+--- status 0 run yes compiled yes java yes check yes graph yes
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
 DATA DIVISION.
@@ -1497,7 +1496,7 @@ END PROGRAM S.
 --- out
 --- told
 not supported: ADDRESS OF PROGRAM "S"
-=== PGA-071 CASE, PROGRAM-ID S: SET P TO ADDRESS OF PROGRAM "s" IF P = NULL (HRCDRHCDIR1R (ED 2.1 ja), HRLHLHCLANU005 (ED 2.1 en))
+=== PGA-071 CASE, PROGRAM-ID S: SET P TO ADDRESS OF PROGRAM "s" IF P = NULL (HRCDRHCDIR1R (ED 2.1 ja); HRLHLHCLANU045F012 (ED 2.1 en))
 --- status 0 run yes compiled yes java yes check yes graph yes
 --- warned ADDRESS OF PROGRAM "s": no separate program of that name was given, so its value is NULL (HRLHLHCLANU045F012)
 $SET CASE
@@ -1535,8 +1534,8 @@ END PROGRAM M.
 --- out
 --- told
 not supported: ADDRESS OF PROGRAM X"91", a routine of the Micro Focus library
-=== PGA-073 CASE, PROGRAM-ID sub without quotation marks: SET P TO ADDRESS OF PROGRAM "sub" IF P = NULL (ours: the pages stand against each other: HRCDRHCDIR1R (ED 2.1 ja) against HRLHLHCLANU005 (ED 2.1 en))
---- status stops run yes compiled yes java yes check n/a graph n/a
+=== PGA-073 CASE, PROGRAM-ID sub without quotation marks: SET P TO ADDRESS OF PROGRAM "sub" IF P = NULL (HRCDRHCDIR1R (ED 2.1 ja); HRLHLHCLANU045F012 (ED 2.1 en))
+--- status 0 run yes compiled yes java yes check yes graph yes
 $SET CASE
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
@@ -1554,10 +1553,12 @@ DISPLAY "sub"
 GOBACK.
 END PROGRAM sub.
 --- out
---- told
-ADDRESS OF PROGRAM sub, which finds the program sub only if its name is sub and not SUB
-=== PGA-074 The same with "SUB" (ours: the pages stand against each other: HRCDRHCDIR1R (ED 2.1 ja) against HRLHLHCLANU005 (ED 2.1 en))
---- status stops run yes compiled yes java yes check n/a graph n/a
+F
+--- items
+program:M data:M/P=? program:SUB
+=== PGA-074 The same with "SUB" (HRCDRHCDIR1R (ED 2.1 ja); HRLHLHCLANU045F012 (ED 2.1 en))
+--- status 0 run yes compiled yes java yes check yes graph yes
+--- warned ADDRESS OF PROGRAM "SUB": no separate program of that name was given, so its value is NULL (HRLHLHCLANU045F012)
 $SET CASE
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
@@ -1575,10 +1576,12 @@ DISPLAY "sub"
 GOBACK.
 END PROGRAM sub.
 --- out
---- told
-ADDRESS OF PROGRAM SUB, which finds the program sub only if its name is SUB and not sub
-=== PGA-075 The same with the name "SUB" in an item (ours: the pages stand against each other: HRCDRHCDIR1R (ED 2.1 ja) against HRLHLHCLANU005 (ED 2.1 en))
---- status stops run yes compiled yes java yes check n/a graph n/a
+T
+--- items
+program:M data:M/P=? program:SUB
+=== PGA-075 The same with the name "SUB" in an item (HRCDRHCDIR1R (ED 2.1 ja); HRLHLHCLANU045F012 (ED 2.1 en))
+--- status 0 run yes compiled yes java yes check yes graph yes
+--- warned ADDRESS OF PROGRAM N: no separate program "SUB" was given, so its value is NULL (HRLHLHCLANU045F012)
 $SET CASE
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
@@ -1597,11 +1600,11 @@ DISPLAY "sub"
 GOBACK.
 END PROGRAM sub.
 --- out
---- told
-ADDRESS OF PROGRAM SUB, which finds the program sub only if its name is SUB and not sub
-=== PGA-076 The same in a condition which is reached, and in one which is not: IF I = 1 AND P = ADDRESS OF PROGRAM "sub", with I = 0, then IF P = ADDRESS OF PROGRAM "sub" (ours: the pages stand against each other: HRCDRHCDIR1R (ED 2.1 ja) against HRLHLHCLANU005 (ED 2.1 en))
---- status 3 run yes compiled yes java no check no graph yes
---- not yet (java) not supported in Java: ADDRESS OF PROGRAM sub in a condition
+T
+--- items
+program:M data:M/P=? program:SUB
+=== PGA-076 The same in a condition which is reached, and in one which is not: IF I = 1 AND P = ADDRESS OF PROGRAM "sub", with I = 0, then IF P = ADDRESS OF PROGRAM "sub" (HRCDRHCDIR1R (ED 2.1 ja); HRLHLHCLANU045F012 (ED 2.1 en))
+--- status 0 run yes compiled yes java yes check yes graph yes
 $SET CASE
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
@@ -1622,11 +1625,10 @@ GOBACK.
 END PROGRAM sub.
 --- out
 F
---- told
-ADDRESS OF PROGRAM sub, which finds the program sub only if its name is sub and not SUB
+F
 --- items
 program:M data:M/P=? data:M/I=1 program:SUB
-=== PGA-077 CASE, PROGRAM-ID sub: CALL "sub" without a phrase, then SET P TO ADDRESS OF PROGRAM "sub" CALL P (ours: only one of the two readings lets the run go on: HRCDRHCDIR1R (ED 2.1 ja) against HRLHLHCLANU005 (ED 2.1 en))
+=== PGA-077 CASE, PROGRAM-ID sub: CALL "sub" without a phrase, then SET P TO ADDRESS OF PROGRAM "sub" CALL P (HRCDRHCDIR1R (ED 2.1 ja); HRLHLHCLANU045F012 (ED 2.1 en))
 --- status 0 run yes compiled yes java yes check yes graph yes
 $SET CASE
 IDENTIFICATION DIVISION.
@@ -2171,7 +2173,7 @@ END PROGRAM S.
 --- items
 program:M data:M/O=4 program:S
 === PGA-099 The name is in a parameter which the program was called without: CALL "C2" without USING, in C2 SET P TO ADDRESS OF PROGRAM L (ours: as for TO ENTRY; no value is there to read)
---- status 3 run yes compiled yes java yes check yes graph yes
+--- status 255 windows 32 run yes compiled yes java yes check yes graph yes
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
 PROCEDURE DIVISION.
@@ -2222,9 +2224,9 @@ END PROGRAM S.
 --- out
 --- told
 not supported: ADDRESS OF PROGRAM "S" at level 11 of Micro Focus
-=== PGA-102 CASE, PROGRAM-ID sub: CALL "sub" without a phrase, then SET P TO ADDRESS OF PROGRAM "SUB" IF P = NULL (ours: the pages stand against each other: HRCDRHCDIR1R (ED 2.1 ja) against HRLHLHCLANU005 (ED 2.1 en))
+=== PGA-102 CASE, PROGRAM-ID sub: CALL "sub" without a phrase, then SET P TO ADDRESS OF PROGRAM "SUB" IF P = NULL (HRCDRHCDIR1R (ED 2.1 ja); HRLHLHCLANU045F012 (ED 2.1 en))
 --- status 0 run yes compiled yes java yes check yes graph yes
---- warned ADDRESS OF PROGRAM "SUB": no separate program of that name was given, so its value is NULL (HRLHLHCLANU045F012) (reached 1 times)
+--- warned ADDRESS OF PROGRAM "SUB": no separate program of that name was given, so its value is NULL (HRLHLHCLANU045F012)
 $SET CASE
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
@@ -2288,7 +2290,7 @@ END PROGRAM sub.
 sub
 --- items
 program:M data:M/P=? program:SUB
-=== PGA-107 FOLDCALLNAME"LOWER" without CASE, PROGRAM-ID sub: SET P TO ADDRESS OF PROGRAM "SUB" IF P = NULL (ours: which letters are certain is told by mf-names-of-programs.md, as for SET ... TO ENTRY in CALLS-1335, 1353 and 1354; HRCDRHCDIR3F (VC 11.0 ja) does not name this form; HRLHLHCLANU005 (ED 2.1 en))
+=== PGA-107 FOLDCALLNAME"LOWER" without CASE, PROGRAM-ID sub: SET P TO ADDRESS OF PROGRAM "SUB" IF P = NULL (HRCDRHCDIR3F (VC 11.0 ja); HRCDRHCDIR1R (VC 11.0 ja); HRLHLHCLANU045F012 (ED 2.1 en))
 --- status stops run yes compiled yes java yes check n/a graph n/a
 $SET FOLDCALLNAME"LOWER"
 IDENTIFICATION DIVISION.
@@ -2351,8 +2353,8 @@ END PROGRAM S.
 --- out
 --- told
 ADDRESS OF PROGRAM K gets no value: it can only be read
-=== PGA-110 CASE, M contains SUB, and sub without quotation marks is separate: CALL "sub", then SET P TO ADDRESS OF PROGRAM "sub" (HRLHLHPDFX02, HRLHLHCLANU045F012 (ED 2.1 en); HRCDRHCDIR1R (ED 2.1 ja) against HRLHLHCLANU005 (ED 2.1 en))
---- status 3 run yes compiled yes java yes check yes graph yes
+=== PGA-110 CASE, M contains SUB, and sub without quotation marks is separate: CALL "sub", then SET P TO ADDRESS OF PROGRAM "sub" (HRLHLHPDFX02, HRLHLHCLANU045F012 (ED 2.1 en); HRCDRHCDIR1R (ED 2.1 ja))
+--- status 0 run yes compiled yes java yes check yes graph yes
 $SET CASE
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
@@ -2377,8 +2379,7 @@ GOBACK.
 END PROGRAM sub.
 --- out
 inner
---- told
-ADDRESS OF PROGRAM sub, which finds the program sub only if its name is sub and not SUB
+outer
 --- items
 program:M data:M/P=? program:M/SUB program:SUB
 === PGA-111 The same with FOLDCALLNAME"UPPER" and ADDRESS OF PROGRAM "SUB" (HRLHLHPDFX02, HRLHLHCLANU045F012 (ED 2.1 en); HRCDRHCDIR3F (VC 11.0 ja))
@@ -2798,8 +2799,7 @@ inner
 --- items
 program:M data:M/P=? program:M/S program:S
 === PGA-134 INITIALIZE PP REPLACING PROGRAM-POINTER BY ADDRESS OF PROGRAM "S", then CALL PP (HRLHLHPDF90B, HRLHLHCLANU045F012 (ED 2.1 en))
---- status 0 run no compiled no java no check no graph no
---- not yet Incomplete parse
+--- status 0 run yes compiled yes java yes check yes graph yes
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
 DATA DIVISION.
@@ -3292,8 +3292,8 @@ a
 P is called, but there was no program "NOWHERE" when SET gave it the address (HRLHLHPDFC03)
 --- items
 program:M data:M/P=?
-=== PGA-158 CASE, PROGRAM-ID mqconn without quotation marks: SET P TO ENTRY "mqconn" (ours: the pages stand against each other: HRCDRHCDIR1R (ED 2.1 ja) against HRLHLHCLANU005 (ED 2.1 en))
---- status stops run yes compiled yes java yes check n/a graph n/a
+=== PGA-158 CASE, PROGRAM-ID mqconn without quotation marks: SET P TO ENTRY "mqconn" (HRCDRHCDIR1R (ED 2.1 ja); HRLHLHPDFC03 (ED 2.1 en))
+--- status 0 run yes compiled yes java yes check yes graph yes
 $SET CASE
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
@@ -3311,8 +3311,9 @@ DISPLAY "own"
 GOBACK.
 END PROGRAM mqconn.
 --- out
---- told
-SET ... TO ENTRY mqconn, which finds the program mqconn only if its name is mqconn and not MQCONN
+no
+--- items
+program:M data:M/P=? program:MQCONN
 === PGA-159 CHARSET"EBCDIC": SET P TO ENTRY N with "MQCONN" in N (ours: what we do not have is told and never guessed; the SET goes on, as HRLHLHPDFC03 (ED 2.1 en) has it for a name which is not there)
 --- status 3 run yes compiled yes java no check no graph yes
 --- not yet (java) not supported in Java: EBCDIC data
@@ -3608,3 +3609,348 @@ a
 P is called, but it has the address that SET ... TO ENTRY gave for "MQCONN", a routine of the run-time system, which no pointer can call in Cobaltite
 --- items
 program:M data:M/P=? data:M/LG=2 data:M/LG.LN=2
+=== PGA-183 EVALUATE P with WHEN ADDRESS OF PROGRAM "T", then NM, an item with "S", then "NOWHERE", P has the address of S (HRLHLHPDF903, HRLHLHPDF60E (ED 2.1 en); HRLHLHCLANU045F012 (ED 2.1 en))
+--- status 0 run yes compiled yes java no check no graph yes
+--- warned ADDRESS OF PROGRAM "NOWHERE": no separate program of that name was given, so its value is NULL (HRLHLHCLANU045F012)
+--- not yet (java) not supported in Java: ADDRESS OF PROGRAM with a name in an item, in a condition
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 P USAGE PROCEDURE-POINTER.
+01 NM PIC X(8) VALUE "S".
+PROCEDURE DIVISION.
+SET P TO ADDRESS OF PROGRAM "S"
+EVALUATE P
+WHEN ADDRESS OF PROGRAM "T" DISPLAY "T"
+WHEN ADDRESS OF PROGRAM NM DISPLAY "NM"
+WHEN ADDRESS OF PROGRAM "NOWHERE" DISPLAY "N"
+WHEN OTHER DISPLAY "O"
+END-EVALUATE
+STOP RUN.
+END PROGRAM M.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. S.
+PROCEDURE DIVISION.
+DISPLAY "S"
+GOBACK.
+END PROGRAM S.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. T.
+PROCEDURE DIVISION.
+DISPLAY "T"
+GOBACK.
+END PROGRAM T.
+--- out
+NM
+--- items
+program:M data:M/P=? data:M/NM=8 program:S program:T
+=== PGA-184 EVALUATE ADDRESS OF PROGRAM "S" WHEN P (HRLHLHPDF903, HRLHLHPDF60E (ED 2.1 en); HRLHLHCLANU045F012 (ED 2.1 en))
+--- status 0 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 P USAGE PROCEDURE-POINTER.
+PROCEDURE DIVISION.
+SET P TO ADDRESS OF PROGRAM "S"
+EVALUATE ADDRESS OF PROGRAM "S"
+WHEN P DISPLAY "T"
+WHEN OTHER DISPLAY "F"
+END-EVALUATE
+STOP RUN.
+END PROGRAM M.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. S.
+PROCEDURE DIVISION.
+DISPLAY "S"
+GOBACK.
+END PROGRAM S.
+--- out
+T
+--- items
+program:M data:M/P=? program:S
+=== PGA-185 EVALUATE P WHEN NOT ADDRESS OF PROGRAM "S", P has that address, and another one (HRLHLHPDF903, HRLHLHPDF60E (ED 2.1 en); HRLHLHCLANU045F012 (ED 2.1 en))
+--- status 0 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 P USAGE PROCEDURE-POINTER.
+PROCEDURE DIVISION.
+SET P TO ADDRESS OF PROGRAM "S"
+EVALUATE P
+WHEN NOT ADDRESS OF PROGRAM "S" DISPLAY "T"
+WHEN OTHER DISPLAY "F"
+END-EVALUATE
+SET P TO ADDRESS OF PROGRAM "T"
+EVALUATE P
+WHEN NOT ADDRESS OF PROGRAM "S" DISPLAY "T"
+WHEN OTHER DISPLAY "F"
+END-EVALUATE
+STOP RUN.
+END PROGRAM M.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. S.
+PROCEDURE DIVISION.
+DISPLAY "S"
+GOBACK.
+END PROGRAM S.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. T.
+PROCEDURE DIVISION.
+DISPLAY "T"
+GOBACK.
+END PROGRAM T.
+--- out
+F
+T
+--- items
+program:M data:M/P=? program:S program:T
+=== PGA-186 EVALUATE P ALSO TRUE WHEN ADDRESS OF PROGRAM "S" ALSO TRUE; two WHEN before one statement (HRLHLHPDF903, HRLHLHPDF60E (ED 2.1 en); HRLHLHCLANU045F012 (ED 2.1 en))
+--- status 0 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 P USAGE PROCEDURE-POINTER.
+PROCEDURE DIVISION.
+SET P TO ADDRESS OF PROGRAM "S"
+EVALUATE P ALSO TRUE
+WHEN ADDRESS OF PROGRAM "S" ALSO TRUE DISPLAY "T"
+WHEN OTHER DISPLAY "F"
+END-EVALUATE
+EVALUATE P
+WHEN ADDRESS OF PROGRAM "T"
+WHEN ADDRESS OF PROGRAM "S" DISPLAY "T"
+WHEN OTHER DISPLAY "F"
+END-EVALUATE
+STOP RUN.
+END PROGRAM M.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. S.
+PROCEDURE DIVISION.
+DISPLAY "S"
+GOBACK.
+END PROGRAM S.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. T.
+PROCEDURE DIVISION.
+DISPLAY "T"
+GOBACK.
+END PROGRAM T.
+--- out
+T
+T
+--- items
+program:M data:M/P=? program:S program:T
+=== PGA-187 EVALUATE D WHEN ADDRESS OF PROGRAM "S", D is a POINTER to data (HRLHLHPDF903, HRLHLHPDF60E (ED 2.1 en); HRLHLHCLANU045F012 (ED 2.1 en))
+--- status stops run yes compiled yes java yes check yes graph n/a
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 D USAGE POINTER.
+PROCEDURE DIVISION.
+SET D TO NULL
+EVALUATE D
+WHEN ADDRESS OF PROGRAM "S" DISPLAY "T"
+END-EVALUATE
+STOP RUN.
+END PROGRAM M.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. S.
+PROCEDURE DIVISION.
+DISPLAY "S"
+GOBACK.
+END PROGRAM S.
+--- out
+--- told
+the address of a program cannot be compared with that of data
+=== PGA-188 EVALUATE P WHEN ADDRESS OF PROGRAM "T" THRU NULL (HRLHLHPDF903 (ED 2.1 en); an address has no order: HRLHLHPDF60E (ED 2.1 en))
+--- status stops run yes compiled yes java yes check yes graph n/a
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 P USAGE PROCEDURE-POINTER.
+PROCEDURE DIVISION.
+SET P TO NULL
+EVALUATE P
+WHEN ADDRESS OF PROGRAM "S" THRU NULL DISPLAY "T"
+END-EVALUATE
+STOP RUN.
+END PROGRAM M.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. S.
+PROCEDURE DIVISION.
+DISPLAY "S"
+GOBACK.
+END PROGRAM S.
+--- out
+--- told
+Incomplete parse
+=== PGA-190 EVALUATE P WHEN ADDRESS OF PROGRAM "S" WHEN ADDRESS OF PROGRAM NM, NM has the name of no program, P has the address of S, then another one (HRLHLHPDF903, HRLHLHPDF60E (ED 2.1 en); HRLHLHCLANU045F012 (ED 2.1 en))
+--- status 0 run yes compiled yes java no check no graph yes
+--- warned ADDRESS OF PROGRAM NM: no separate program "NOPE" was given, so its value is NULL (HRLHLHCLANU045F012) (reached 1 times)
+--- not yet (java) not supported in Java: ADDRESS OF PROGRAM with a name in an item, in a condition
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 P USAGE PROCEDURE-POINTER.
+01 NM PIC X(8) VALUE "NOPE".
+PROCEDURE DIVISION.
+SET P TO ADDRESS OF PROGRAM "S"
+PERFORM 2 TIMES
+EVALUATE P
+WHEN ADDRESS OF PROGRAM "S" DISPLAY "T"
+WHEN ADDRESS OF PROGRAM NM DISPLAY "N"
+WHEN OTHER DISPLAY "O"
+END-EVALUATE
+SET P TO ADDRESS OF PROGRAM "T"
+END-PERFORM
+STOP RUN.
+END PROGRAM M.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. S.
+PROCEDURE DIVISION.
+DISPLAY "S"
+GOBACK.
+END PROGRAM S.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. T.
+PROCEDURE DIVISION.
+DISPLAY "T"
+GOBACK.
+END PROGRAM T.
+--- out
+T
+O
+--- items
+program:M data:M/P=? data:M/NM=8 program:S program:T
+=== PGA-192 INITIALIZE G REPLACING PROGRAM-POINTER DATA BY ADDRESS OF PROGRAM NM NUMERIC DATA BY 7, NM is an item outside of G (HRLHLHPDF90B (ED 2.1 en); HRLHLHCLANU045F012 (ED 2.1 en))
+--- status 0 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 G.
+ 05 PP USAGE PROGRAM-POINTER.
+ 05 N PIC 9 VALUE 1.
+ 05 X PIC X VALUE "x".
+01 NM PIC X(8) VALUE "S".
+PROCEDURE DIVISION.
+INITIALIZE G REPLACING PROGRAM-POINTER DATA BY ADDRESS OF PROGRAM NM NUMERIC DATA BY 7
+CALL PP
+DISPLAY N X
+STOP RUN.
+END PROGRAM M.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. S.
+PROCEDURE DIVISION.
+DISPLAY "S"
+GOBACK.
+END PROGRAM S.
+--- out
+S
+7x
+--- items
+program:M data:M/G.PP=? data:M/G.N=1 data:M/G.X=1 data:M/NM=8 program:S
+=== PGA-193 INITIALIZE TB REPLACING PROGRAM-POINTER BY ADDRESS OF PROGRAM "S", a table of two pointers (HRLHLHPDF90B (ED 2.1 en); HRLHLHCLANU045F012 (ED 2.1 en))
+--- status 0 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 TB.
+ 05 PP USAGE PROGRAM-POINTER OCCURS 2.
+PROCEDURE DIVISION.
+INITIALIZE TB REPLACING PROGRAM-POINTER BY ADDRESS OF PROGRAM "S"
+CALL PP(1)
+CALL PP(2)
+STOP RUN.
+END PROGRAM M.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. S.
+PROCEDURE DIVISION.
+DISPLAY "S"
+GOBACK.
+END PROGRAM S.
+--- out
+S
+S
+--- items
+program:M data:M/TB.PP=? program:S
+=== PGA-194 INITIALIZE G REPLACING DATA-POINTER BY ADDRESS OF PROGRAM "S" (HRLHLHPDF90B, HRLHLHPDFC03 (ED 2.1 en))
+--- status stops run yes compiled yes java yes check yes graph n/a
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 G.
+ 05 D USAGE POINTER.
+PROCEDURE DIVISION.
+INITIALIZE G REPLACING DATA-POINTER BY ADDRESS OF PROGRAM "S"
+STOP RUN.
+END PROGRAM M.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. S.
+PROCEDURE DIVISION.
+DISPLAY "S"
+GOBACK.
+END PROGRAM S.
+--- out
+--- told
+an item of the category DATA-POINTER cannot be set to ADDRESS OF PROGRAM "S"
+=== PGA-195 INITIALIZE G REPLACING PROGRAM-POINTER BY ADDRESS OF PROGRAM "NOWHERE" (HRLHLHPDF90B (ED 2.1 en); HRLHLHCLANU045F012 (ED 2.1 en))
+--- status 0 run yes compiled yes java yes check yes graph yes
+--- warned ADDRESS OF PROGRAM "NOWHERE": no separate program of that name was given, so its value is NULL (HRLHLHCLANU045F012)
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 G.
+ 05 PP USAGE PROGRAM-POINTER.
+PROCEDURE DIVISION.
+SET PP TO ADDRESS OF PROGRAM "S"
+INITIALIZE G REPLACING PROGRAM-POINTER BY ADDRESS OF PROGRAM "NOWHERE"
+IF PP = NULL DISPLAY "T" ELSE DISPLAY "F" END-IF
+STOP RUN.
+END PROGRAM M.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. S.
+PROCEDURE DIVISION.
+DISPLAY "S"
+GOBACK.
+END PROGRAM S.
+--- out
+T
+--- items
+program:M data:M/G.PP=? program:S
+=== PGA-196 ADDRESS OF PROGRAM1, an item, as subject and object of EVALUATE and after BY of REPLACING DATA-POINTER (HRLHLHPDF903, HRLHLHPDF90B, HRLHLHCLANU005 (ED 2.1 en))
+--- status 0 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 PROGRAM1 PIC X VALUE "a".
+01 G.
+ 05 D USAGE POINTER.
+PROCEDURE DIVISION.
+INITIALIZE G REPLACING DATA-POINTER BY ADDRESS OF PROGRAM1
+EVALUATE D
+WHEN ADDRESS OF PROGRAM1 DISPLAY "T"
+WHEN OTHER DISPLAY "F"
+END-EVALUATE
+EVALUATE ADDRESS OF PROGRAM1
+WHEN D DISPLAY "T"
+WHEN OTHER DISPLAY "F"
+END-EVALUATE
+STOP RUN.
+END PROGRAM M.
+--- out
+T
+T
+--- items
+program:M data:M/PROGRAM1=1 data:M/G.D=?

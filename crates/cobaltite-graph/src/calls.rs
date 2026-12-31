@@ -6,7 +6,7 @@ use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::rc::Rc;
 
 use cobaltite_core::trees::Tree;
-use cobaltite_semantics::calls::Passing;
+use cobaltite_semantics::calls::{finds_any_file, is_run_time_routine, name_without_as, Passing};
 use cobaltite_semantics::given;
 use cobaltite_semantics::letters::{found, Letters, Readings, Stored, Wanted};
 use cobaltite_semantics::{Definition, Outcome, Program, ResultOfCall, Section};
@@ -380,6 +380,20 @@ pub(crate) fn summary(
     let mut all = json!({"program": format!("program:{prog}"), "entries": entries, "calls": calls, "files": files, "tables": tables, "containers": containers, "transactions": transactions, "results": p.settings.rules.result_of_call().name()});
     if p.gives_storage_around_items() {
         all["micro_focus"] = json!(true);
+        // The name of its file, by which a CALL finds it too, and whether a CALL in it finds a file in any letters.
+        if let Some(file) = &p.file_name {
+            all["file"] = json!(file);
+        }
+        // Those tell only which of several programs of one name a CALL finds: the file of one without PROGRAM-ID, and its name without AS.
+        if let Some(file) = &p.file_without_id {
+            all["file_without_id"] = json!(file);
+        }
+        if let Some(name) = name_without_as(p) {
+            all["without_as"] = json!(name);
+        }
+        if finds_any_file(p) {
+            all["any_file"] = json!(true);
+        }
         if p.can_leave {
             all["can_leave"] = json!(true);
         }
@@ -451,13 +465,13 @@ type Entered<'a> = (String, &'a Value, bool, Stored);
 
 /// The scope of the names of programs (HRLHLHCLANU008): the programs of the project which are in another one, by their ids, from
 /// `within` of their summaries, with that one, whether they have COMMON, and whether they are found by themselves and by what is in them;
-/// and [MF] the programs of Micro Focus.
-struct Scopes<'a>(HashMap<&'a str, (&'a str, bool, bool)>, BTreeSet<&'a str>);
+/// and [MF] the programs of Micro Focus, with their summaries.
+struct Scopes<'a>(HashMap<&'a str, (&'a str, bool, bool)>, HashMap<&'a str, &'a Value>);
 
 impl<'a> Scopes<'a> {
     fn new(summaries: &'a [Value]) -> Self {
         let of = |s: &'a Value| Some((s["program"].as_str()?, (s["within"]["program"].as_str()?, s["within"]["common"] == json!(true), s["within"]["seen_inside"] == json!(true))));
-        let micro_focus = summaries.iter().filter(|s| s["micro_focus"] == json!(true)).filter_map(|s| s["program"].as_str());
+        let micro_focus = summaries.iter().filter(|s| s["micro_focus"] == json!(true)).filter_map(|s| Some((s["program"].as_str()?, s)));
         Scopes(summaries.iter().filter_map(of).collect(), micro_focus.collect())
     }
 
@@ -481,14 +495,33 @@ impl<'a> Scopes<'a> {
             if scope.is_none() {
                 let [written, in_capitals] = found(wanted, &all.iter().map(|t| &t.3).collect::<Vec<_>>());
                 let is_found = |i: usize| written.contains(&i) || in_capitals.contains(&i);
-                return all.into_iter().enumerate().filter(|(i, _)| is_found(*i)).map(|(_, t)| t).collect();
+                let found = all.into_iter().enumerate().filter(|(i, _)| is_found(*i)).map(|(_, t)| t).collect();
+                return if by_cics { found } else { self.ranked(from, wanted, found) };
             }
-            if !by_cics && self.1.contains(from) && all.iter().any(|t| !t.3.is_entry) {
+            if !by_cics && self.1.contains_key(from) && all.iter().any(|t| !t.3.is_entry) {
                 all.retain(|t| !t.3.is_entry);
             }
             all
         };
         around.map(Some).chain([None]).map(all_in).find(|found| !found.is_empty()).unwrap_or_default()
+    }
+
+    /// [MF] Of several programs in no other one which a CALL finds by one PROGRAM-ID, that in the file of the name: as `ranked` of
+    /// cobaltite_runtime::programs. Else all of them.
+    fn ranked<'e>(&self, from: &str, wanted: Option<&Wanted>, found: Vec<&'e Entered<'a>>) -> Vec<&'e Entered<'a>> {
+        let (Some(caller), Some(wanted)) = (self.1.get(from), wanted.filter(|w| w.is_micro_focus && found.len() > 1)) else { return found };
+        let file = |t: &Entered| self.1.get(t.0.as_str()).and_then(|s| s["file"].as_str().or(s["file_without_id"].as_str()));
+        let own = |t: &Entered| {
+            let without_as = self.1.get(t.0.as_str()).and_then(|s| s["without_as"].as_str());
+            without_as.map(str::to_string).or(t.3.letters.as_ref().map(|l| l.as_written.clone()))
+        };
+        if !found.iter().all(|t| !t.3.is_entry && file(t).is_some() && own(t) == own(found[0])) {
+            return found;
+        }
+        let is_any = caller["any_file"] == json!(true);
+        let has_name = |file: &str| wanted.letters.iter().any(|l| l.as_written == file || is_any && l.as_written.to_uppercase() == file.to_uppercase());
+        let one: Vec<&'e Entered<'a>> = found.iter().copied().filter(|t| file(t).is_some_and(has_name)).collect();
+        if one.len() == 1 { one } else { found }
     }
 
     /// Whether the program `from`, which is `around` or in it, can name the program `to` which is directly in `around`: that itself can, and
@@ -498,6 +531,15 @@ impl<'a> Scopes<'a> {
         let is_inside = || std::iter::successors(Some(from), |at| self.around(at)).any(|at| at == to);
         from == around || (is_common || from == to) && (is_seen_inside || !is_inside())
     }
+}
+
+/// [MF] The programs whose file has the name of a CALL of the program with this summary, which nothing else has: as `by_file` of
+/// cobaltite_runtime::programs. Several where the run ends, as which one is loaded depends on where the files are.
+fn by_file<'e, 'a>(caller: &Value, name: &str, wanted: Option<&Wanted>, files: &'e BTreeMap<String, Vec<(&str, Entered<'a>)>>) -> Vec<&'e Entered<'a>> {
+    let Some(wanted) = wanted.filter(|w| w.is_micro_focus && !is_run_time_routine(name)) else { return Vec::new() };
+    let is_any = caller["any_file"] == json!(true);
+    let has_name = |file: &str| is_any || wanted.letters.iter().any(|l| l.as_written == file);
+    files.get(name).into_iter().flatten().filter(|(file, _)| has_name(file)).map(|(_, entered)| entered).collect()
 }
 
 /// See [`Links::linkage_memory`]. `is_there`: whether a statement of a program, by the summary, gets to a program of the project by a name.
@@ -631,6 +673,15 @@ pub fn links(summaries: &[Value], transactions: &std::collections::BTreeMap<Stri
         }
     }
     let results: HashMap<&str, &Value> = summaries.iter().filter_map(|s| Some((s["program"].as_str()?, &s["results"]))).collect();
+    // [MF] The programs whose file has a name of its own, by that in capitals, with their own entry.
+    let mut files_named: BTreeMap<String, Vec<(&str, Entered)>> = BTreeMap::new();
+    for s in summaries {
+        let (Some(file), Some(program)) = (s["file"].as_str(), s["program"].as_str()) else { continue };
+        let own = s["entries"].as_array().into_iter().flatten().find(|e| e["cics"] != json!(true) && e["entry"] != json!(true));
+        if let Some(e) = own {
+            files_named.entry(file.to_uppercase()).or_default().push((file, (program.to_string(), e, false, read_stored(e, true))));
+        }
+    }
     let present: BTreeSet<&str> = summaries.iter().filter_map(|s| s["program"].as_str()).collect();
     let missing_id = |name: &str| {
         let id = format!("program:{name}");
@@ -658,7 +709,10 @@ pub fn links(summaries: &[Value], transactions: &std::collections::BTreeMap<Stri
                 let of_library = &c["library"][name];
                 let is_own = of_library["own"] == json!(true);
                 let caller = s["program"].as_str().unwrap_or_default();
-                let targets = scopes.reached(caller, by_name.get(name).filter(|_| !is_own), via_s != "call", wanted.as_ref());
+                let mut targets = scopes.reached(caller, by_name.get(name).filter(|_| !is_own), via_s != "call", wanted.as_ref());
+                if targets.is_empty() && via_s == "call" && !of_library.is_object() {
+                    targets = by_file(s, name, wanted.as_ref(), &files_named);
+                }
                 // The storage goes to a program which is not in the project, or to none of it that this one can name.
                 can_leave |= goes_out && targets.is_empty();
                 if targets.is_empty() {
@@ -719,7 +773,12 @@ pub fn links(summaries: &[Value], transactions: &std::collections::BTreeMap<Stri
                     }
                     let (Some(args), Some(params)) = (c["arguments"].as_array(), entry["using"].as_array()) else { continue };
                     for (n, (a, p)) in args.iter().zip(params).enumerate() {
-                        let (Some(from), Some(to)) = (a["data"].as_str(), p.as_str()) else { continue };
+                        // Not for a literal, nor for DFHEIBLK, which neither program describes.
+                        let Some(from) = a["data"].as_str() else { continue };
+                        let Some(to) = p.as_str() else {
+                            unknown_parameters.insert(statement.to_string());
+                            continue;
+                        };
                         let how = a["passing"].as_str().unwrap_or_default();
                         let mut props = unit();
                         props.insert("order".into(), json!(n + 1));
@@ -818,7 +877,9 @@ pub fn links(summaries: &[Value], transactions: &std::collections::BTreeMap<Stri
         let of_statement = |c: &&Value| c["statement"] == json!(statement) && c["to"].as_array().is_some_and(|to| to.iter().any(|n| n == name));
         let call = s["calls"].as_array().into_iter().flatten().find(of_statement);
         let wanted = call.map_or_else(|| vec![None], |c| read_all_wanted(c, name, s["micro_focus"] == json!(true)));
-        wanted.iter().any(|w| !scopes.reached(s["program"].as_str().unwrap_or_default(), by_name.get(name), false, w.as_ref()).is_empty())
+        let is_of_library = call.is_some_and(|c| c["library"][name].is_object());
+        let has_file = |w: Option<&Wanted>| !is_of_library && !by_file(s, name, w, &files_named).is_empty();
+        wanted.iter().any(|w| !scopes.reached(s["program"].as_str().unwrap_or_default(), by_name.get(name), false, w.as_ref()).is_empty() || has_file(w.as_ref()))
     };
     let linkage_memory = if can_leave { linkage_memory(summaries, &is_there) } else { Vec::new() };
     Links { lines: g.lines().collect(), not_found: not_found.into_iter().collect(), unknown_parameters: unknown_parameters.into_iter().collect(), linkage_memory }

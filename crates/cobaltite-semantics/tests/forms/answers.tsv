@@ -1,0 +1,1654 @@
+# statement	place	phrase and number	facts	answer (design/reads.md, RDS-025)
+acceptStatement	acceptStatement/acceptFromCommandLine/identifier	ACCEPT 1		write
+acceptStatement	acceptStatement/acceptFromCommandLine/identifier	ACCEPT 1	FROM	write
+acceptStatement	acceptStatement/acceptFromCommandLine/onException/qualifiedDataName	ON EXCEPTION 1	FROM	-
+acceptStatement	acceptStatement/acceptFromDate/identifier	ACCEPT 1		write
+acceptStatement	acceptStatement/acceptFromDate/identifier	ACCEPT 1	FROM	write
+acceptStatement	acceptStatement/acceptFromDate/identifier_format2	ACCEPT 1		write
+acceptStatement	acceptStatement/acceptFromDate/identifier_format2	ACCEPT 1	FROM	write
+acceptStatement	acceptStatement/acceptFromMnemonic/identifier	ACCEPT 1		write
+acceptStatement	acceptStatement/acceptFromMnemonic/identifier	ACCEPT 1	FROM	write
+acceptStatement	acceptStatement/acceptFromMnemonic/identifier_format2	ACCEPT 1		write
+acceptStatement	acceptStatement/acceptFromMnemonic/identifier_format2	ACCEPT 1	FROM	write
+acceptStatement	acceptStatement/acceptFromMnemonic/mnemonicName/identifier	FROM 1	FROM	read
+acceptStatement	acceptStatement/acceptFromMnemonic/onException/qualifiedDataName	ON EXCEPTION 1	FROM	-
+acceptStatement	acceptStatement/acceptFromOther/dtLineColPositioning/dtColPos/arithmeticExpression	POSITION NUMBER 1	FROM	read
+acceptStatement	acceptStatement/acceptFromOther/dtLineColPositioning/dtColPos/identifier	POSITION NUMBER 1	FROM	read
+acceptStatement	acceptStatement/acceptFromOther/dtLineColPositioning/dtColPos/identifier	POSITION NUMBER 2	FROM	read
+acceptStatement	acceptStatement/acceptFromOther/dtLineColPositioning/dtLinePos/identifier	NUMBER PLUS 1	FROM	read
+acceptStatement	acceptStatement/acceptFromOther/dtLineColPositioning/dtLinePos/identifier	NUMBER PLUS 2	FROM	read
+acceptStatement	acceptStatement/acceptFromOther/identifier	ACCEPT 1		write
+acceptStatement	acceptStatement/acceptFromOther/identifier	ACCEPT 1	FROM	write
+acceptStatement	acceptStatement/acceptFromOther/identifier	FROM ENVIRONMENT 1	FROM	read
+acceptStatement	acceptStatement/acceptFromOther/identifier	STANDARD OBJECT 1	FROM	read
+acceptStatement	acceptStatement/acceptFromOther/identifier_format2	ACCEPT 1		write
+acceptStatement	acceptStatement/acceptFromOther/identifier_format2	ACCEPT 1	FROM	write
+acceptStatement	acceptStatement/acceptFromOther/onException/qualifiedDataName	ON EXCEPTION 1	FROM	-
+acceptStatement	acceptStatement/acceptFromOther/sizePhrase/identifier	SIZE IS 1	FROM	read
+acceptStatement	acceptStatement/acceptFromWindow/dataName	COLUMN NUMBER 1	FROM	-
+acceptStatement	acceptStatement/acceptFromWindow/dataName	THROUGH 1	FROM	-
+acceptStatement	acceptStatement/acceptFromWindow/identifier	ACCEPT 1		-
+acceptStatement	acceptStatement/acceptFromWindow/identifier	ACCEPT 1	FROM	-
+acceptStatement	acceptStatement/acceptFromWindow/identifier	FIRST FIELD 1	FROM	-
+acceptStatement	acceptStatement/acceptFromWindow/integer	AUTO-ADVANCE AUTO-SHIFT 1	FROM	-
+acceptStatement	acceptStatement/acceptFromWindow/integer	COLUMN NUMBER 1	FROM	-
+acceptStatement	acceptStatement/acceptFromWindow/integer	THROUGH 1	FROM	-
+acceptStatement	acceptStatement/acceptFromWindow/mnemonicName/identifier	FROM 1	FROM	read
+acceptStatement	acceptStatement/acceptMessageCount/identifier	ACCEPT 1		write
+acceptStatement	acceptStatement/acceptScreenFormat/dtAtPositioning/identifier	AT 1		read
+acceptStatement	acceptStatement/acceptScreenFormat/dtAtPositioning/identifier	AT 1	FROM	read
+acceptStatement	acceptStatement/acceptScreenFormat/dtAtPositioning/identifier	AT 1	FROM,UPDATE	read
+acceptStatement	acceptStatement/acceptScreenFormat/dtAtPositioning/identifier	AT 1	UPDATE	read
+acceptStatement	acceptStatement/acceptScreenFormat/dtLineColPositioning/dtColPos/arithmeticExpression	POSITION NUMBER 1		read
+acceptStatement	acceptStatement/acceptScreenFormat/dtLineColPositioning/dtColPos/arithmeticExpression	POSITION NUMBER 1	FROM	read
+acceptStatement	acceptStatement/acceptScreenFormat/dtLineColPositioning/dtColPos/arithmeticExpression	POSITION NUMBER 1	FROM,UPDATE	read
+acceptStatement	acceptStatement/acceptScreenFormat/dtLineColPositioning/dtColPos/arithmeticExpression	POSITION NUMBER 1	UPDATE	read
+acceptStatement	acceptStatement/acceptScreenFormat/dtLineColPositioning/dtColPos/identifier	POSITION NUMBER 1		read
+acceptStatement	acceptStatement/acceptScreenFormat/dtLineColPositioning/dtColPos/identifier	POSITION NUMBER 1	FROM	read
+acceptStatement	acceptStatement/acceptScreenFormat/dtLineColPositioning/dtColPos/identifier	POSITION NUMBER 1	FROM,UPDATE	read
+acceptStatement	acceptStatement/acceptScreenFormat/dtLineColPositioning/dtColPos/identifier	POSITION NUMBER 1	UPDATE	read
+acceptStatement	acceptStatement/acceptScreenFormat/dtLineColPositioning/dtColPos/identifier	POSITION NUMBER 2		read
+acceptStatement	acceptStatement/acceptScreenFormat/dtLineColPositioning/dtColPos/identifier	POSITION NUMBER 2	FROM	read
+acceptStatement	acceptStatement/acceptScreenFormat/dtLineColPositioning/dtColPos/identifier	POSITION NUMBER 2	FROM,UPDATE	read
+acceptStatement	acceptStatement/acceptScreenFormat/dtLineColPositioning/dtColPos/identifier	POSITION NUMBER 2	UPDATE	read
+acceptStatement	acceptStatement/acceptScreenFormat/dtLineColPositioning/dtLinePos/identifier	NUMBER PLUS 1		read
+acceptStatement	acceptStatement/acceptScreenFormat/dtLineColPositioning/dtLinePos/identifier	NUMBER PLUS 1	FROM	read
+acceptStatement	acceptStatement/acceptScreenFormat/dtLineColPositioning/dtLinePos/identifier	NUMBER PLUS 1	FROM,UPDATE	read
+acceptStatement	acceptStatement/acceptScreenFormat/dtLineColPositioning/dtLinePos/identifier	NUMBER PLUS 1	UPDATE	read
+acceptStatement	acceptStatement/acceptScreenFormat/dtLineColPositioning/dtLinePos/identifier	NUMBER PLUS 2		read
+acceptStatement	acceptStatement/acceptScreenFormat/dtLineColPositioning/dtLinePos/identifier	NUMBER PLUS 2	FROM	read
+acceptStatement	acceptStatement/acceptScreenFormat/dtLineColPositioning/dtLinePos/identifier	NUMBER PLUS 2	FROM,UPDATE	read
+acceptStatement	acceptStatement/acceptScreenFormat/dtLineColPositioning/dtLinePos/identifier	NUMBER PLUS 2	UPDATE	read
+acceptStatement	acceptStatement/acceptScreenFormat/identifier	ACCEPT 1		write
+acceptStatement	acceptStatement/acceptScreenFormat/identifier	ACCEPT 1	FROM	write
+acceptStatement	acceptStatement/acceptScreenFormat/identifier	ACCEPT 1	FROM,UPDATE	readwrite
+acceptStatement	acceptStatement/acceptScreenFormat/identifier	ACCEPT 1	UPDATE	readwrite
+acceptStatement	acceptStatement/acceptScreenFormat/onException/qualifiedDataName	ON EXCEPTION 1		write
+acceptStatement	acceptStatement/acceptScreenFormat/onException/qualifiedDataName	ON EXCEPTION 1	FROM	write
+acceptStatement	acceptStatement/acceptScreenFormat/onException/qualifiedDataName	ON EXCEPTION 1	FROM,UPDATE	write
+acceptStatement	acceptStatement/acceptScreenFormat/onException/qualifiedDataName	ON EXCEPTION 1	UPDATE	write
+acceptStatement	acceptStatement/acceptScreenFormat/positionSpecification/col/identifier	ACCEPT 1		read
+acceptStatement	acceptStatement/acceptScreenFormat/positionSpecification/col/identifier	ACCEPT 1	FROM	read
+acceptStatement	acceptStatement/acceptScreenFormat/positionSpecification/col/identifier	ACCEPT 1	FROM,UPDATE	read
+acceptStatement	acceptStatement/acceptScreenFormat/positionSpecification/col/identifier	ACCEPT 1	UPDATE	read
+acceptStatement	acceptStatement/acceptScreenFormat/positionSpecification/lin/identifier	ACCEPT 1		read
+acceptStatement	acceptStatement/acceptScreenFormat/positionSpecification/lin/identifier	ACCEPT 1	FROM	read
+acceptStatement	acceptStatement/acceptScreenFormat/positionSpecification/lin/identifier	ACCEPT 1	FROM,UPDATE	read
+acceptStatement	acceptStatement/acceptScreenFormat/positionSpecification/lin/identifier	ACCEPT 1	UPDATE	read
+acceptStatement	acceptStatement/acceptScreenFormat/screenEntryPhrase/backgroundPhrase/identifier	BACKGROUND-COLOUR IS 1		read
+acceptStatement	acceptStatement/acceptScreenFormat/screenEntryPhrase/backgroundPhrase/identifier	BACKGROUND-COLOUR IS 1	FROM	read
+acceptStatement	acceptStatement/acceptScreenFormat/screenEntryPhrase/backgroundPhrase/identifier	BACKGROUND-COLOUR IS 1	FROM,UPDATE	read
+acceptStatement	acceptStatement/acceptScreenFormat/screenEntryPhrase/backgroundPhrase/identifier	BACKGROUND-COLOUR IS 1	UPDATE	read
+acceptStatement	acceptStatement/acceptScreenFormat/screenEntryPhrase/backgroundPhrase/integer	BACK 1		read
+acceptStatement	acceptStatement/acceptScreenFormat/screenEntryPhrase/backgroundPhrase/integer	BACK 1	FROM	read
+acceptStatement	acceptStatement/acceptScreenFormat/screenEntryPhrase/backgroundPhrase/integer	BACK 1	FROM,UPDATE	read
+acceptStatement	acceptStatement/acceptScreenFormat/screenEntryPhrase/backgroundPhrase/integer	BACK 1	UPDATE	read
+acceptStatement	acceptStatement/acceptScreenFormat/screenEntryPhrase/backgroundPhrase/integer	BACKGROUND-COLOUR IS 1		read
+acceptStatement	acceptStatement/acceptScreenFormat/screenEntryPhrase/backgroundPhrase/integer	BACKGROUND-COLOUR IS 1	FROM	read
+acceptStatement	acceptStatement/acceptScreenFormat/screenEntryPhrase/backgroundPhrase/integer	BACKGROUND-COLOUR IS 1	FROM,UPDATE	read
+acceptStatement	acceptStatement/acceptScreenFormat/screenEntryPhrase/backgroundPhrase/integer	BACKGROUND-COLOUR IS 1	UPDATE	read
+acceptStatement	acceptStatement/acceptScreenFormat/screenEntryPhrase/colorPhrase/identifier_format2	COLOUR IS 1		read
+acceptStatement	acceptStatement/acceptScreenFormat/screenEntryPhrase/colorPhrase/identifier_format2	COLOUR IS 1	FROM	read
+acceptStatement	acceptStatement/acceptScreenFormat/screenEntryPhrase/colorPhrase/identifier_format2	COLOUR IS 1	FROM,UPDATE	read
+acceptStatement	acceptStatement/acceptScreenFormat/screenEntryPhrase/colorPhrase/identifier_format2	COLOUR IS 1	UPDATE	read
+acceptStatement	acceptStatement/acceptScreenFormat/screenEntryPhrase/controlPhrase/identifier_format2	CONTROL IS 1		read
+acceptStatement	acceptStatement/acceptScreenFormat/screenEntryPhrase/controlPhrase/identifier_format2	CONTROL IS 1	FROM	read
+acceptStatement	acceptStatement/acceptScreenFormat/screenEntryPhrase/controlPhrase/identifier_format2	CONTROL IS 1	FROM,UPDATE	read
+acceptStatement	acceptStatement/acceptScreenFormat/screenEntryPhrase/controlPhrase/identifier_format2	CONTROL IS 1	UPDATE	read
+acceptStatement	acceptStatement/acceptScreenFormat/screenEntryPhrase/cursorPhrase/identifier	CURSOR 1		readwrite
+acceptStatement	acceptStatement/acceptScreenFormat/screenEntryPhrase/cursorPhrase/identifier	CURSOR 1	FROM	readwrite
+acceptStatement	acceptStatement/acceptScreenFormat/screenEntryPhrase/cursorPhrase/identifier	CURSOR 1	FROM,UPDATE	readwrite
+acceptStatement	acceptStatement/acceptScreenFormat/screenEntryPhrase/cursorPhrase/identifier	CURSOR 1	UPDATE	readwrite
+acceptStatement	acceptStatement/acceptScreenFormat/screenEntryPhrase/foregroundPhrase/identifier	FOREGROUND-COLOUR IS 1		read
+acceptStatement	acceptStatement/acceptScreenFormat/screenEntryPhrase/foregroundPhrase/identifier	FOREGROUND-COLOUR IS 1	FROM	read
+acceptStatement	acceptStatement/acceptScreenFormat/screenEntryPhrase/foregroundPhrase/identifier	FOREGROUND-COLOUR IS 1	FROM,UPDATE	read
+acceptStatement	acceptStatement/acceptScreenFormat/screenEntryPhrase/foregroundPhrase/identifier	FOREGROUND-COLOUR IS 1	UPDATE	read
+acceptStatement	acceptStatement/acceptScreenFormat/screenEntryPhrase/foregroundPhrase/integer	FORE 1		read
+acceptStatement	acceptStatement/acceptScreenFormat/screenEntryPhrase/foregroundPhrase/integer	FORE 1	FROM	read
+acceptStatement	acceptStatement/acceptScreenFormat/screenEntryPhrase/foregroundPhrase/integer	FORE 1	FROM,UPDATE	read
+acceptStatement	acceptStatement/acceptScreenFormat/screenEntryPhrase/foregroundPhrase/integer	FORE 1	UPDATE	read
+acceptStatement	acceptStatement/acceptScreenFormat/screenEntryPhrase/foregroundPhrase/integer	FOREGROUND-COLOUR IS 1		read
+acceptStatement	acceptStatement/acceptScreenFormat/screenEntryPhrase/foregroundPhrase/integer	FOREGROUND-COLOUR IS 1	FROM	read
+acceptStatement	acceptStatement/acceptScreenFormat/screenEntryPhrase/foregroundPhrase/integer	FOREGROUND-COLOUR IS 1	FROM,UPDATE	read
+acceptStatement	acceptStatement/acceptScreenFormat/screenEntryPhrase/foregroundPhrase/integer	FOREGROUND-COLOUR IS 1	UPDATE	read
+acceptStatement	acceptStatement/acceptScreenFormat/screenEntryPhrase/identifier	OMITTED WITH 2		-
+acceptStatement	acceptStatement/acceptScreenFormat/screenEntryPhrase/identifier	OMITTED WITH 2	FROM	-
+acceptStatement	acceptStatement/acceptScreenFormat/screenEntryPhrase/identifier	OMITTED WITH 2	FROM,UPDATE	-
+acceptStatement	acceptStatement/acceptScreenFormat/screenEntryPhrase/identifier	OMITTED WITH 2	UPDATE	-
+acceptStatement	acceptStatement/acceptScreenFormat/screenEntryPhrase/identifier	OMITTED WITH 2~2		-
+acceptStatement	acceptStatement/acceptScreenFormat/screenEntryPhrase/identifier	OMITTED WITH 2~2	FROM	-
+acceptStatement	acceptStatement/acceptScreenFormat/screenEntryPhrase/identifier	OMITTED WITH 2~2	FROM,UPDATE	-
+acceptStatement	acceptStatement/acceptScreenFormat/screenEntryPhrase/identifier	OMITTED WITH 2~2	UPDATE	-
+acceptStatement	acceptStatement/acceptScreenFormat/screenEntryPhrase/pictureClause/pictureLocaleClause/integer	LOCALE SIZE 1		-
+acceptStatement	acceptStatement/acceptScreenFormat/screenEntryPhrase/pictureClause/pictureLocaleClause/integer	LOCALE SIZE 1	FROM	-
+acceptStatement	acceptStatement/acceptScreenFormat/screenEntryPhrase/pictureClause/pictureLocaleClause/integer	LOCALE SIZE 1	FROM,UPDATE	-
+acceptStatement	acceptStatement/acceptScreenFormat/screenEntryPhrase/pictureClause/pictureLocaleClause/integer	LOCALE SIZE 1	UPDATE	-
+acceptStatement	acceptStatement/acceptScreenFormat/screenEntryPhrase/pictureClause/qualifiedDataName	VARYING DEPENDING 1		-
+acceptStatement	acceptStatement/acceptScreenFormat/screenEntryPhrase/pictureClause/qualifiedDataName	VARYING DEPENDING 1	FROM	-
+acceptStatement	acceptStatement/acceptScreenFormat/screenEntryPhrase/pictureClause/qualifiedDataName	VARYING DEPENDING 1	FROM,UPDATE	-
+acceptStatement	acceptStatement/acceptScreenFormat/screenEntryPhrase/pictureClause/qualifiedDataName	VARYING DEPENDING 1	UPDATE	-
+acceptStatement	acceptStatement/acceptScreenFormat/screenEntryPhrase/promptPhrase/identifier	PROMPT CHARACTER 1		read
+acceptStatement	acceptStatement/acceptScreenFormat/screenEntryPhrase/promptPhrase/identifier	PROMPT CHARACTER 1	FROM	read
+acceptStatement	acceptStatement/acceptScreenFormat/screenEntryPhrase/promptPhrase/identifier	PROMPT CHARACTER 1	FROM,UPDATE	read
+acceptStatement	acceptStatement/acceptScreenFormat/screenEntryPhrase/promptPhrase/identifier	PROMPT CHARACTER 1	UPDATE	read
+acceptStatement	acceptStatement/acceptScreenFormat/screenEntryPhrase/promptPhrase/identifier	PROMPT IS 1		read
+acceptStatement	acceptStatement/acceptScreenFormat/screenEntryPhrase/promptPhrase/identifier	PROMPT IS 1	FROM	read
+acceptStatement	acceptStatement/acceptScreenFormat/screenEntryPhrase/promptPhrase/identifier	PROMPT IS 1	FROM,UPDATE	read
+acceptStatement	acceptStatement/acceptScreenFormat/screenEntryPhrase/promptPhrase/identifier	PROMPT IS 1	UPDATE	read
+acceptStatement	acceptStatement/acceptScreenFormat/screenEntryPhrase/scrollPhrase/identifier	SCROLL DOWN 1		read
+acceptStatement	acceptStatement/acceptScreenFormat/screenEntryPhrase/scrollPhrase/identifier	SCROLL DOWN 1	FROM	read
+acceptStatement	acceptStatement/acceptScreenFormat/screenEntryPhrase/scrollPhrase/identifier	SCROLL DOWN 1	FROM,UPDATE	read
+acceptStatement	acceptStatement/acceptScreenFormat/screenEntryPhrase/scrollPhrase/identifier	SCROLL DOWN 1	UPDATE	read
+acceptStatement	acceptStatement/acceptScreenFormat/screenEntryPhrase/scrollPhrase/integer	SCROLL DOWN 1		read
+acceptStatement	acceptStatement/acceptScreenFormat/screenEntryPhrase/scrollPhrase/integer	SCROLL DOWN 1	FROM	read
+acceptStatement	acceptStatement/acceptScreenFormat/screenEntryPhrase/scrollPhrase/integer	SCROLL DOWN 1	FROM,UPDATE	read
+acceptStatement	acceptStatement/acceptScreenFormat/screenEntryPhrase/scrollPhrase/integer	SCROLL DOWN 1	UPDATE	read
+acceptStatement	acceptStatement/acceptScreenFormat/screenEntryPhrase/sizePhrase/identifier	SIZE IS 1		read
+acceptStatement	acceptStatement/acceptScreenFormat/screenEntryPhrase/sizePhrase/identifier	SIZE IS 1	FROM	read
+acceptStatement	acceptStatement/acceptScreenFormat/screenEntryPhrase/sizePhrase/identifier	SIZE IS 1	FROM,UPDATE	read
+acceptStatement	acceptStatement/acceptScreenFormat/screenEntryPhrase/sizePhrase/identifier	SIZE IS 1	UPDATE	read
+acceptStatement	acceptStatement/acceptScreenFormat/screenEntryPhrase/timePhrase/identifier	BEFORE TIME 1		read
+acceptStatement	acceptStatement/acceptScreenFormat/screenEntryPhrase/timePhrase/identifier	BEFORE TIME 1	FROM	read
+acceptStatement	acceptStatement/acceptScreenFormat/screenEntryPhrase/timePhrase/identifier	BEFORE TIME 1	FROM,UPDATE	read
+acceptStatement	acceptStatement/acceptScreenFormat/screenEntryPhrase/timePhrase/identifier	BEFORE TIME 1	UPDATE	read
+acceptStatement	acceptStatement/acceptScreenFormat/screenEntryPhrase/timeoutPhrase/identifier	TIME-OUT AFTER 1		read
+acceptStatement	acceptStatement/acceptScreenFormat/screenEntryPhrase/timeoutPhrase/identifier	TIME-OUT AFTER 1	FROM	read
+acceptStatement	acceptStatement/acceptScreenFormat/screenEntryPhrase/timeoutPhrase/identifier	TIME-OUT AFTER 1	FROM,UPDATE	read
+acceptStatement	acceptStatement/acceptScreenFormat/screenEntryPhrase/timeoutPhrase/identifier	TIME-OUT AFTER 1	UPDATE	read
+acceptStatement	acceptStatement/acceptScreenFormat/screenEntryPhrase/timeoutPhrase/integer	TIME-OUT AFTER 1		read
+acceptStatement	acceptStatement/acceptScreenFormat/screenEntryPhrase/timeoutPhrase/integer	TIME-OUT AFTER 1	FROM	read
+acceptStatement	acceptStatement/acceptScreenFormat/screenEntryPhrase/timeoutPhrase/integer	TIME-OUT AFTER 1	FROM,UPDATE	read
+acceptStatement	acceptStatement/acceptScreenFormat/screenEntryPhrase/timeoutPhrase/integer	TIME-OUT AFTER 1	UPDATE	read
+acceptStatement	acceptStatement/acceptScreenFormat/unitPhrase/identifier	UNIT 1		read
+acceptStatement	acceptStatement/acceptScreenFormat/unitPhrase/identifier	UNIT 1	FROM	read
+acceptStatement	acceptStatement/acceptScreenFormat/unitPhrase/identifier	UNIT 1	FROM,UPDATE	read
+acceptStatement	acceptStatement/acceptScreenFormat/unitPhrase/identifier	UNIT 1	UPDATE	read
+acceptStatement	acceptStatement/acceptScreenSizeData/identifier	ACCEPT 1		write
+acceptStatement	acceptStatement/acceptScreenSizeData/identifier	ACCEPT 1	FROM	write
+acquireStatement	acquireStatement/identifier	ACQUIRE 1		-
+addStatement	addStatement/corresponding/identifier	CORRESPONDING 1	CORRESPONDING,TO	any
+addStatement	addStatement/giving/identifier	MODE NEAREST-AWAY-FROM-ZERO 1	GIVING	write
+addStatement	addStatement/identifier	ADD 1		read
+addStatement	addStatement/identifier	ADD 1	GIVING	read
+addStatement	addStatement/identifier	ADD 1	GIVING,TO	read
+addStatement	addStatement/identifier	ADD 1	TO	read
+addStatement	addStatement/to/identifier	MODE NEAREST-AWAY-FROM-ZERO 1	TO	update
+addStatement	addStatement/to/identifier	TO 1	CORRESPONDING,TO	any
+addStatement	addStatement/to/identifier	TO 1	GIVING,TO	read
+addStatement	addStatement/to/identifier	TO 1	TO	update
+addStatement	addStatement/to/identifier	TO 2	GIVING,TO	read
+addStatement	addStatement/to/identifier	TO 2	TO	update
+addStatement	addStatement/to/qualifiedDataName	TO 1	CORRESPONDING,TO	any
+allocateStatement	allocateStatement/arithmeticExpression	ALLOCATE 1		read
+allocateStatement	allocateStatement/identifier	INITIALIZED RETURNING 1		write
+allocateStatement	allocateStatement/identifier	INITIALIZED TO 1		read
+allocateStatement	allocateStatement/integer	INITIALIZED LOC 1		any
+allocateStatement	allocateStatement/qualifiedDataName	ALLOCATE 1		any
+allocateStatement	allocateStatement/qualifiedDataName	INITIALIZED RETURNING 1		write
+alterStatement	alterStatement/alterationClause/procedureName/name	ALTER 1		no-use: it names a section or a paragraph, not an item
+alterStatement	alterStatement/alterationClause/procedureName/name	PROCEED TO 1		no-use: it names a section or a paragraph, not an item
+alterStatement	alterStatement/alterationClause/procedureName/sectionName/name	ROLLBACK OF 1		no-use: it names a section or a paragraph, not an item
+attachStatement	attachStatement/identifier	ATTACH METHOD 1		-
+attachStatement	attachStatement/identifier	TO 1		-
+callStatement	callStatement/giving/addressOf/identifier	ADDRESS OF 1	GIVING	any
+callStatement	callStatement/giving/addressOf/identifier	ADDRESS OF 1	GIVING,PROGRAM_ADDRESS	read
+callStatement	callStatement/giving/addressOf/identifier	ADDRESS PROCEDURE 1	GIVING	any
+callStatement	callStatement/giving/addressOf/identifier	ADDRESS PROCEDURE 1	GIVING,PROGRAM_ADDRESS	read
+callStatement	callStatement/giving/addressOf/identifier	ADDRESS PROGRAM 1	GIVING,PROGRAM_ADDRESS	read
+callStatement	callStatement/giving/identifier	RETURNING INTO 1	GIVING	write
+callStatement	callStatement/giving/identifier	RETURNING INTO 1	GIVING,PROGRAM_ADDRESS	write
+callStatement	callStatement/handlePhrase/identifier	HANDLE IN 1		-
+callStatement	callStatement/handlePhrase/identifier	HANDLE IN 1	PROGRAM_ADDRESS	-
+callStatement	callStatement/mnemonicName/identifier	CALL 1		no-use: it names a device, a call convention or an object file, not an item
+callStatement	callStatement/mnemonicName/identifier	CALL 1	PROGRAM_ADDRESS	no-use: it names a device, a call convention or an object file, not an item
+callStatement	callStatement/mnemonicName/identifier	OF 1		no-use: it names a device, a call convention or an object file, not an item
+callStatement	callStatement/mnemonicName/identifier	OF 1	PROGRAM_ADDRESS	no-use: it names a device, a call convention or an object file, not an item
+callStatement	callStatement/onException/qualifiedDataName	ON EXCEPTION 1		-
+callStatement	callStatement/onException/qualifiedDataName	ON EXCEPTION 1	GIVING	-
+callStatement	callStatement/programName/identifier	CALL 1		read
+callStatement	callStatement/programName/identifier	CALL 1	PROGRAM_ADDRESS	read
+callStatement	callStatement/programName/identifier	CALL PROGRAM 1		read
+callStatement	callStatement/programName/identifier	CALL PROGRAM 1	PROGRAM_ADDRESS	read
+callStatement	callStatement/using/byContent/arg/addressOf/identifier	ADDRESS OF 1		any
+callStatement	callStatement/using/byContent/arg/addressOf/identifier	ADDRESS OF 1	GIVING	any
+callStatement	callStatement/using/byContent/arg/addressOf/identifier	ADDRESS OF 1	PROGRAM_ADDRESS	read
+callStatement	callStatement/using/byContent/arg/addressOf/identifier	ADDRESS PROCEDURE 1		any
+callStatement	callStatement/using/byContent/arg/addressOf/identifier	ADDRESS PROCEDURE 1	GIVING	any
+callStatement	callStatement/using/byContent/arg/addressOf/identifier	ADDRESS PROCEDURE 1	GIVING,PROGRAM_ADDRESS	read
+callStatement	callStatement/using/byContent/arg/addressOf/identifier	ADDRESS PROCEDURE 1	PROGRAM_ADDRESS	read
+callStatement	callStatement/using/byContent/arg/addressOf/identifier	ADDRESS PROGRAM 1	GIVING,PROGRAM_ADDRESS	read
+callStatement	callStatement/using/byContent/arg/addressOf/identifier	ADDRESS PROGRAM 1	PROGRAM_ADDRESS	read
+callStatement	callStatement/using/byContent/arg/arithmeticExpression	BY CONTENT 1		read
+callStatement	callStatement/using/byContent/arg/arithmeticExpression	BY CONTENT 1	GIVING	read
+callStatement	callStatement/using/byContent/arg/arithmeticExpression	BY CONTENT 1	PROGRAM_ADDRESS	read
+callStatement	callStatement/using/byContent/arg/identifier	BY CONTENT 1		read
+callStatement	callStatement/using/byContent/arg/identifier	BY CONTENT 1	GIVING	read
+callStatement	callStatement/using/byContent/arg/identifier	BY CONTENT 1	PROGRAM_ADDRESS	read
+callStatement	callStatement/using/byContent/arg/lengthOf/identifier	LENGTH OF 1	GIVING,LENGTH	length
+callStatement	callStatement/using/byContent/arg/lengthOf/identifier	LENGTH OF 1	LENGTH	length
+callStatement	callStatement/using/byContent/arg/lengthOf/identifier	LENGTH OF 1	LENGTH,PROGRAM_ADDRESS	length
+callStatement	callStatement/using/byContent/arg/lengthOfLiteral/identifier	LENGTH OF 1	GIVING,LENGTH	length
+callStatement	callStatement/using/byContent/arg/lengthOfLiteral/identifier	LENGTH OF 1	LENGTH	length
+callStatement	callStatement/using/byContent/arg/lengthOfLiteral/identifier	LENGTH OF 1	LENGTH,PROGRAM_ADDRESS	length
+callStatement	callStatement/using/byContent/fixedLength/integer	FIXED LENGTH 1		read
+callStatement	callStatement/using/byContent/fixedLength/integer	FIXED LENGTH 1	GIVING	read
+callStatement	callStatement/using/byContent/fixedLength/integer	FIXED LENGTH 1	PROGRAM_ADDRESS	read
+callStatement	callStatement/using/byContent/modifier/sizeIs/integer	SIZE IS 1		read
+callStatement	callStatement/using/byContent/modifier/sizeIs/integer	SIZE IS 1	GIVING	read
+callStatement	callStatement/using/byContent/modifier/sizeIs/integer	SIZE IS 1	PROGRAM_ADDRESS	read
+callStatement	callStatement/using/byReference/arg/addressOf/identifier	ADDRESS OF 1		any
+callStatement	callStatement/using/byReference/arg/addressOf/identifier	ADDRESS OF 1	GIVING	any
+callStatement	callStatement/using/byReference/arg/addressOf/identifier	ADDRESS OF 1	PROGRAM_ADDRESS	read
+callStatement	callStatement/using/byReference/arg/addressOf/identifier	ADDRESS PROCEDURE 1		any
+callStatement	callStatement/using/byReference/arg/addressOf/identifier	ADDRESS PROCEDURE 1	GIVING	any
+callStatement	callStatement/using/byReference/arg/addressOf/identifier	ADDRESS PROCEDURE 1	GIVING,PROGRAM_ADDRESS	read
+callStatement	callStatement/using/byReference/arg/addressOf/identifier	ADDRESS PROCEDURE 1	PROGRAM_ADDRESS	read
+callStatement	callStatement/using/byReference/arg/addressOf/identifier	ADDRESS PROGRAM 1	GIVING,PROGRAM_ADDRESS	read
+callStatement	callStatement/using/byReference/arg/addressOf/identifier	ADDRESS PROGRAM 1	PROGRAM_ADDRESS	read
+callStatement	callStatement/using/byReference/arg/arithmeticExpression	BY REFERENCE 1		read
+callStatement	callStatement/using/byReference/arg/arithmeticExpression	BY REFERENCE 1	GIVING	read
+callStatement	callStatement/using/byReference/arg/arithmeticExpression	BY REFERENCE 1	PROGRAM_ADDRESS	read
+callStatement	callStatement/using/byReference/arg/identifier	BY REFERENCE 1		any
+callStatement	callStatement/using/byReference/arg/identifier	BY REFERENCE 1	GIVING	any
+callStatement	callStatement/using/byReference/arg/identifier	BY REFERENCE 1	PROGRAM_ADDRESS	any
+callStatement	callStatement/using/byReference/arg/lengthOf/identifier	LENGTH OF 1	GIVING,LENGTH	length
+callStatement	callStatement/using/byReference/arg/lengthOf/identifier	LENGTH OF 1	LENGTH	length
+callStatement	callStatement/using/byReference/arg/lengthOf/identifier	LENGTH OF 1	LENGTH,PROGRAM_ADDRESS	length
+callStatement	callStatement/using/byReference/arg/lengthOfLiteral/identifier	LENGTH OF 1	GIVING,LENGTH	length
+callStatement	callStatement/using/byReference/arg/lengthOfLiteral/identifier	LENGTH OF 1	LENGTH	length
+callStatement	callStatement/using/byReference/arg/lengthOfLiteral/identifier	LENGTH OF 1	LENGTH,PROGRAM_ADDRESS	length
+callStatement	callStatement/using/byReference/fixedLength/integer	FIXED LENGTH 1		any
+callStatement	callStatement/using/byReference/fixedLength/integer	FIXED LENGTH 1	GIVING	any
+callStatement	callStatement/using/byReference/fixedLength/integer	FIXED LENGTH 1	PROGRAM_ADDRESS	any
+callStatement	callStatement/using/byReference/modifier/sizeIs/integer	SIZE IS 1		any
+callStatement	callStatement/using/byReference/modifier/sizeIs/integer	SIZE IS 1	GIVING	any
+callStatement	callStatement/using/byReference/modifier/sizeIs/integer	SIZE IS 1	PROGRAM_ADDRESS	any
+callStatement	callStatement/using/byValue/arg/addressOf/identifier	ADDRESS OF 1		any
+callStatement	callStatement/using/byValue/arg/addressOf/identifier	ADDRESS OF 1	GIVING	any
+callStatement	callStatement/using/byValue/arg/addressOf/identifier	ADDRESS OF 1	PROGRAM_ADDRESS	read
+callStatement	callStatement/using/byValue/arg/addressOf/identifier	ADDRESS PROCEDURE 1		any
+callStatement	callStatement/using/byValue/arg/addressOf/identifier	ADDRESS PROCEDURE 1	GIVING	any
+callStatement	callStatement/using/byValue/arg/addressOf/identifier	ADDRESS PROCEDURE 1	GIVING,PROGRAM_ADDRESS	read
+callStatement	callStatement/using/byValue/arg/addressOf/identifier	ADDRESS PROCEDURE 1	PROGRAM_ADDRESS	read
+callStatement	callStatement/using/byValue/arg/addressOf/identifier	ADDRESS PROGRAM 1	GIVING,PROGRAM_ADDRESS	read
+callStatement	callStatement/using/byValue/arg/addressOf/identifier	ADDRESS PROGRAM 1	PROGRAM_ADDRESS	read
+callStatement	callStatement/using/byValue/arg/arithmeticExpression	BY VALUE 1		read
+callStatement	callStatement/using/byValue/arg/arithmeticExpression	BY VALUE 1	GIVING	read
+callStatement	callStatement/using/byValue/arg/arithmeticExpression	BY VALUE 1	PROGRAM_ADDRESS	read
+callStatement	callStatement/using/byValue/arg/identifier	BY VALUE 1		read
+callStatement	callStatement/using/byValue/arg/identifier	BY VALUE 1	GIVING	read
+callStatement	callStatement/using/byValue/arg/identifier	BY VALUE 1	PROGRAM_ADDRESS	read
+callStatement	callStatement/using/byValue/arg/lengthOf/identifier	LENGTH OF 1	GIVING,LENGTH	length
+callStatement	callStatement/using/byValue/arg/lengthOf/identifier	LENGTH OF 1	LENGTH	length
+callStatement	callStatement/using/byValue/arg/lengthOf/identifier	LENGTH OF 1	LENGTH,PROGRAM_ADDRESS	length
+callStatement	callStatement/using/byValue/arg/lengthOfLiteral/identifier	LENGTH OF 1	GIVING,LENGTH	length
+callStatement	callStatement/using/byValue/arg/lengthOfLiteral/identifier	LENGTH OF 1	LENGTH	length
+callStatement	callStatement/using/byValue/arg/lengthOfLiteral/identifier	LENGTH OF 1	LENGTH,PROGRAM_ADDRESS	length
+callStatement	callStatement/using/byValue/modifier/sizeIs/integer	SIZE IS 1		read
+callStatement	callStatement/using/byValue/modifier/sizeIs/integer	SIZE IS 1	GIVING	read
+callStatement	callStatement/using/byValue/modifier/sizeIs/integer	SIZE IS 1	PROGRAM_ADDRESS	read
+cancelStatement	cancelStatement/identifier	CANCEL 1		read
+cancelStatement	cancelStatement/identifier	CANCEL MESSAGE 1		read
+cancelStatement	cancelStatement/identifier	CANCEL MESSAGE 1~2		read
+chainStatement	chainStatement/chainUsing/addressOf/identifier	ADDRESS OF 1		any
+chainStatement	chainStatement/chainUsing/addressOf/identifier	ADDRESS PROCEDURE 1		any
+chainStatement	chainStatement/chainUsing/addressOf/identifier	ADDRESS PROCEDURE 1	PROGRAM_ADDRESS	read
+chainStatement	chainStatement/chainUsing/addressOf/identifier	ADDRESS PROGRAM 1	PROGRAM_ADDRESS	read
+chainStatement	chainStatement/chainUsing/identifier	OMITTED CONTENT 1		read
+chainStatement	chainStatement/chainUsing/identifier	OMITTED VALUE 1		read
+chainStatement	chainStatement/chainUsing/identifier	REFERENCE OMITTED 1		read
+chainStatement	chainStatement/chainUsing/integer	OMITTED VALUE 1		read
+chainStatement	chainStatement/chainUsing/integer	SIZE IS 1		read
+chainStatement	chainStatement/identifier	CHAIN 1		read
+chainStatement	chainStatement/identifier	CHAIN 1	PROGRAM_ADDRESS	read
+chainStatement	chainStatement/onException/qualifiedDataName	ON EXCEPTION 1		-
+checkpointStatement	checkpointStatement/dataName	CHECKPOINT QUEUE 1		-
+checkpointStatement	checkpointStatement/identifier	CHECKPOINT QUEUE 1		-
+closeStatement	closeStatement/closeWindow/identifier	WINDOW 1		read
+computeStatement	computeStatement/arithmeticExpression	NEAREST-AWAY-FROM-ZERO EQUALS 1		read
+computeStatement	computeStatement/booleanExpression/identifier	NEAREST-AWAY-FROM-ZERO EQUALS 1		read
+computeStatement	computeStatement/managedExpression/identifier_format2	MODE NEAREST-AWAY-FROM-ZERO 1		write
+computeStatement	computeStatement/managedExpression/identifier_format2	MODE NEAREST-AWAY-FROM-ZERO 1	PROGRAM_ADDRESS	write
+computeStatement	computeStatement/managedExpression/qualifiedDataName	MODE NEAREST-AWAY-FROM-ZERO 1		write
+computeStatement	computeStatement/managedExpression/qualifiedDataName	MODE NEAREST-AWAY-FROM-ZERO 1	PROGRAM_ADDRESS	write
+computeStatement	computeStatement/pointedAt/qualifiedDataName	MODE NEAREST-AWAY-FROM-ZERO 1		any
+computeStatement	computeStatement/qualifiedDataName	MODE NEAREST-AWAY-FROM-ZERO 1		write
+continueStatement	continueStatement/arithmeticExpression	CONTINUE AFTER 1		read
+createStatement	createStatement/identifier	CREATE 1	AS	write
+definedStatement	definedStatement/identifier	3		-
+deleteStatement	deleteStatement/identifier	RECORD VALUE 1		-
+deleteStatement	deleteStatement/qualifiedDataName	RECORD KEY 1		-
+deleteStatement	deleteStatement/retryPhrase/identifier	RETRY 1		read
+deleteStatement	deleteStatement/retryPhrase/identifier	RETRY FOR 1		read
+deleteStatement	deleteStatement/retryPhrase/integer	RETRY 1		read
+deleteStatement	deleteStatement/retryPhrase/integer	RETRY FOR 1		read
+detachStatement	detachStatement/identifier	DETACH METHOD 1		-
+detachStatement	detachStatement/identifier	DETACH METHOD 1	FROM	-
+detachStatement	detachStatement/identifier	FROM 1	FROM	-
+disableStatement	disableStatement/identifier	WITH 1	CD	read
+disableStatement	disableStatement/identifier	WITH KEY 1	CD	read
+displayStatement	displayStatement/dataName	AUTO-ADVANCE AUTO-ADVANCE 1		-
+displayStatement	displayStatement/dataName	COLUMN NUMBER 1		-
+displayStatement	displayStatement/dataName	THROUGH 1		-
+displayStatement	displayStatement/displayMessageBox/identifier	MESSAGE BOX 1		-
+displayStatement	displayStatement/displayMessageBox/identifier	RETURNING 1		-
+displayStatement	displayStatement/displayObject/title/identifier	TITLE IS 1		-
+displayStatement	displayStatement/displayWindow/kind/windowBackground/identifier	BACKGROUND-COLOUR IS 1		read
+displayStatement	displayStatement/displayWindow/kind/windowBackground/integer	BACKGROUND-COLOUR IS 1		read
+displayStatement	displayStatement/displayWindow/kind/windowColorNumber/identifier	WITH COLOR 1		read
+displayStatement	displayStatement/displayWindow/kind/windowColorNumber/integer	WITH COLOR 1		read
+displayStatement	displayStatement/displayWindow/kind/windowColumn/identifier	COLUMN NUMBER 1		read
+displayStatement	displayStatement/displayWindow/kind/windowForeground/identifier	FOREGROUND-COLOUR IS 1		read
+displayStatement	displayStatement/displayWindow/kind/windowForeground/integer	FOREGROUND-COLOUR IS 1		read
+displayStatement	displayStatement/displayWindow/kind/windowHeight/identifier	LINES 1		read
+displayStatement	displayStatement/displayWindow/kind/windowLine/identifier	LINE NUMBER 1		read
+displayStatement	displayStatement/displayWindow/kind/windowPopUp/identifier	POP-UP AREA 1		write
+displayStatement	displayStatement/displayWindow/kind/windowTitle/identifier	TITLE IS 1		read
+displayStatement	displayStatement/displayWindow/kind/windowWidth/identifier	SIZE 1		read
+displayStatement	displayStatement/dtAtPositioning/identifier	AT 1		read
+displayStatement	displayStatement/dtLineColPositioning/dtColPos/arithmeticExpression	POSITION NUMBER 1		read
+displayStatement	displayStatement/dtLineColPositioning/dtColPos/arithmeticExpression	POSITION NUMBER 1	FROM	read
+displayStatement	displayStatement/dtLineColPositioning/dtColPos/identifier	POSITION NUMBER 1		read
+displayStatement	displayStatement/dtLineColPositioning/dtColPos/identifier	POSITION NUMBER 1	FROM	read
+displayStatement	displayStatement/dtLineColPositioning/dtColPos/identifier	POSITION NUMBER 2		read
+displayStatement	displayStatement/dtLineColPositioning/dtColPos/identifier	POSITION NUMBER 2	FROM	read
+displayStatement	displayStatement/dtLineColPositioning/dtLinePos/identifier	NUMBER PLUS 1		read
+displayStatement	displayStatement/dtLineColPositioning/dtLinePos/identifier	NUMBER PLUS 1	FROM	read
+displayStatement	displayStatement/dtLineColPositioning/dtLinePos/identifier	NUMBER PLUS 2		read
+displayStatement	displayStatement/dtLineColPositioning/dtLinePos/identifier	NUMBER PLUS 2	FROM	read
+displayStatement	displayStatement/identifier	AUTO-ADVANCE AUTO-ADVANCE 1		-
+displayStatement	displayStatement/identifier	AUTO-ADVANCE AUTO-ADVANCE 1		read
+displayStatement	displayStatement/identifier	AUTO-ADVANCE AUTO-ADVANCE 1	FROM	-
+displayStatement	displayStatement/identifier	AUTO-ADVANCE AUTO-ADVANCE 1	FROM	read
+displayStatement	displayStatement/identifier	AUTO-ADVANCE AUTO-ADVANCE 1	FROM,UPDATE	-
+displayStatement	displayStatement/identifier	AUTO-ADVANCE AUTO-ADVANCE 1	FROM,UPDATE	read
+displayStatement	displayStatement/identifier	AUTO-ADVANCE AUTO-ADVANCE 1	UPDATE	-
+displayStatement	displayStatement/identifier	AUTO-ADVANCE AUTO-ADVANCE 1	UPDATE	read
+displayStatement	displayStatement/identifier	FIRST FIELD 1		-
+displayStatement	displayStatement/identifier	OMITTED UNIT 1		read
+displayStatement	displayStatement/integer	AUTO-ADVANCE AUTO-SHIFT 1		-
+displayStatement	displayStatement/integer	COLUMN NUMBER 1		-
+displayStatement	displayStatement/integer	THROUGH 1		-
+displayStatement	displayStatement/mnemonicName/identifier	UPON 1		read
+displayStatement	displayStatement/onException/qualifiedDataName	ON EXCEPTION 1		-
+displayStatement	displayStatement/positionSpecification/col/identifier	AUTO-ADVANCE AUTO-ADVANCE 1		-
+displayStatement	displayStatement/positionSpecification/col/identifier	AUTO-ADVANCE AUTO-ADVANCE 1		read
+displayStatement	displayStatement/positionSpecification/col/identifier	AUTO-ADVANCE AUTO-ADVANCE 1	FROM	-
+displayStatement	displayStatement/positionSpecification/col/identifier	AUTO-ADVANCE AUTO-ADVANCE 1	FROM	read
+displayStatement	displayStatement/positionSpecification/col/identifier	AUTO-ADVANCE AUTO-ADVANCE 1	FROM,UPDATE	-
+displayStatement	displayStatement/positionSpecification/col/identifier	AUTO-ADVANCE AUTO-ADVANCE 1	FROM,UPDATE	read
+displayStatement	displayStatement/positionSpecification/col/identifier	AUTO-ADVANCE AUTO-ADVANCE 1	UPDATE	-
+displayStatement	displayStatement/positionSpecification/col/identifier	AUTO-ADVANCE AUTO-ADVANCE 1	UPDATE	read
+displayStatement	displayStatement/positionSpecification/lin/identifier	AUTO-ADVANCE AUTO-ADVANCE 1		-
+displayStatement	displayStatement/positionSpecification/lin/identifier	AUTO-ADVANCE AUTO-ADVANCE 1		read
+displayStatement	displayStatement/positionSpecification/lin/identifier	AUTO-ADVANCE AUTO-ADVANCE 1	FROM	-
+displayStatement	displayStatement/positionSpecification/lin/identifier	AUTO-ADVANCE AUTO-ADVANCE 1	FROM	read
+displayStatement	displayStatement/positionSpecification/lin/identifier	AUTO-ADVANCE AUTO-ADVANCE 1	FROM,UPDATE	-
+displayStatement	displayStatement/positionSpecification/lin/identifier	AUTO-ADVANCE AUTO-ADVANCE 1	FROM,UPDATE	read
+displayStatement	displayStatement/positionSpecification/lin/identifier	AUTO-ADVANCE AUTO-ADVANCE 1	UPDATE	-
+displayStatement	displayStatement/positionSpecification/lin/identifier	AUTO-ADVANCE AUTO-ADVANCE 1	UPDATE	read
+displayStatement	displayStatement/screenEntryPhrase/backgroundPhrase/identifier	BACKGROUND-COLOUR IS 1		read
+displayStatement	displayStatement/screenEntryPhrase/backgroundPhrase/integer	BACK 1		read
+displayStatement	displayStatement/screenEntryPhrase/backgroundPhrase/integer	BACKGROUND-COLOUR IS 1		read
+displayStatement	displayStatement/screenEntryPhrase/colorPhrase/identifier_format2	COLOUR IS 1		read
+displayStatement	displayStatement/screenEntryPhrase/controlPhrase/identifier_format2	CONTROL IS 1		read
+displayStatement	displayStatement/screenEntryPhrase/cursorPhrase/identifier	CURSOR 1		-
+displayStatement	displayStatement/screenEntryPhrase/foregroundPhrase/identifier	FOREGROUND-COLOUR IS 1		read
+displayStatement	displayStatement/screenEntryPhrase/foregroundPhrase/integer	FORE 1		read
+displayStatement	displayStatement/screenEntryPhrase/foregroundPhrase/integer	FOREGROUND-COLOUR IS 1		read
+displayStatement	displayStatement/screenEntryPhrase/identifier	AUTO-ADVANCE AUTO-ADVANCE 2		-
+displayStatement	displayStatement/screenEntryPhrase/identifier	OMITTED WITH 2		-
+displayStatement	displayStatement/screenEntryPhrase/pictureClause/pictureLocaleClause/integer	LOCALE SIZE 1		-
+displayStatement	displayStatement/screenEntryPhrase/pictureClause/qualifiedDataName	VARYING DEPENDING 1		-
+displayStatement	displayStatement/screenEntryPhrase/promptPhrase/identifier	PROMPT CHARACTER 1		-
+displayStatement	displayStatement/screenEntryPhrase/promptPhrase/identifier	PROMPT IS 1		-
+displayStatement	displayStatement/screenEntryPhrase/scrollPhrase/identifier	SCROLL DOWN 1		read
+displayStatement	displayStatement/screenEntryPhrase/scrollPhrase/integer	SCROLL DOWN 1		read
+displayStatement	displayStatement/screenEntryPhrase/sizePhrase/identifier	SIZE IS 1		read
+displayStatement	displayStatement/screenEntryPhrase/timePhrase/identifier	BEFORE TIME 1		-
+displayStatement	displayStatement/screenEntryPhrase/timeoutPhrase/identifier	TIME-OUT AFTER 1		-
+displayStatement	displayStatement/screenEntryPhrase/timeoutPhrase/integer	TIME-OUT AFTER 1		-
+displayStatement	displayStatement/uponClause/mnemonicName/identifier	UPON 1		read
+divideStatement	divideStatement/giving/identifier	GIVING 1	GIVING	write
+divideStatement	divideStatement/giving/identifier	MODE NEAREST-AWAY-FROM-ZERO 1	GIVING	write
+divideStatement	divideStatement/identifier	DIVIDE 1		read
+divideStatement	divideStatement/identifier	DIVIDE 1	GIVING	read
+divideStatement	divideStatement/into/identifier	INTO 1		update
+divideStatement	divideStatement/into/identifier	INTO 1	GIVING	read
+divideStatement	divideStatement/into/identifier	MODE NEAREST-AWAY-FROM-ZERO 1		update
+divideStatement	divideStatement/into/qualifiedDataName	MODE NEAREST-AWAY-FROM-ZERO 1		update
+divideStatement	divideStatement/remainder/identifier	REMAINDER 1	GIVING	write
+divideStatement	divideStatement/remainder/qualifiedDataName	REMAINDER 1	GIVING	write
+dliStatement	dliStatement/option/from/value/identifier	FROM 1	FROM	-
+dliStatement	dliStatement/option/into/value/identifier	INTO 1		-
+dliStatement	dliStatement/option/segment/value/identifier	VARIABLE SEGMENT 1		-
+dliStatement	dliStatement/option/using/value/identifier	USING PCB 1		-
+dliStatement	dliStatement/option/value/identifier	1		-
+dliStatement	dliStatement/option/where/fieldCondition/identifier	WHERE 1		-
+dliStatement	dliStatement/option/where/fieldCondition/identifier	WHERE 1~2		-
+dropStatement	dropStatement/identifier	DROP 1		-
+dropStatement	dropStatement/identifier	DROP 1	FROM	-
+enableStatement	enableStatement/identifier	WITH 1	CD	read
+enableStatement	enableStatement/identifier	WITH KEY 1	CD	read
+enterStatement	enterStatement/identifier	GIVING 1		write
+enterStatement	enterStatement/mnemonicName/identifier	OF 1		no-use: it names a device, a call convention or an object file, not an item
+enterStatement	enterStatement/using/arithmeticExpression	USING 1		read
+enterStatement	enterStatement/using/arithmeticExpression	USING 1	ALONE	any
+entryStatement	entryStatement/dataName	DELIMITED CONSTANT 1		any
+entryStatement	entryStatement/dataName	DELIMITED RETURNING 1		any
+entryStatement	entryStatement/integer	DELIMITED REPEATED 1		any
+entryStatement	entryStatement/integer	TO 1		any
+entryStatement	entryStatement/mnemonicName/identifier	ENTRY 1		no-use: it names a device, a call convention or an object file, not an item
+evaluateStatement	evaluateStatement/subject/addressOf/identifier	ADDRESS OF 1		any
+evaluateStatement	evaluateStatement/subject/addressOf/identifier	ADDRESS OF 1	PROGRAM_ADDRESS	read
+evaluateStatement	evaluateStatement/subject/addressOf/identifier	ADDRESS PROCEDURE 1		any
+evaluateStatement	evaluateStatement/subject/addressOf/identifier	ADDRESS PROCEDURE 1	PROGRAM_ADDRESS	read
+evaluateStatement	evaluateStatement/subject/addressOf/identifier	ADDRESS PROGRAM 1	PROGRAM_ADDRESS	read
+evaluateStatement	evaluateStatement/subject/arithmeticExpression	ALSO 1		read
+evaluateStatement	evaluateStatement/subject/arithmeticExpression	ALSO 1	PROGRAM_ADDRESS	read
+evaluateStatement	evaluateStatement/subject/arithmeticExpression	EVALUATE 1		read
+evaluateStatement	evaluateStatement/subject/arithmeticExpression	EVALUATE 1	PROGRAM_ADDRESS	read
+evaluateStatement	evaluateStatement/subject/condition	ALSO 1		read
+evaluateStatement	evaluateStatement/subject/condition	ALSO 1	PROGRAM_ADDRESS	read
+evaluateStatement	evaluateStatement/subject/condition	EVALUATE 1		read
+evaluateStatement	evaluateStatement/subject/condition	EVALUATE 1	PROGRAM_ADDRESS	read
+evaluateStatement	evaluateStatement/subject/identifier	ALSO 1		read
+evaluateStatement	evaluateStatement/subject/identifier	ALSO 1	PROGRAM_ADDRESS	read
+evaluateStatement	evaluateStatement/subject/identifier	EVALUATE 1		read
+evaluateStatement	evaluateStatement/subject/identifier	EVALUATE 1	PROGRAM_ADDRESS	read
+evaluateStatement	evaluateStatement/when/object/abbreviatedClassCondition/classType/name	ALSO 1		read
+evaluateStatement	evaluateStatement/when/object/abbreviatedClassCondition/classType/name	IS 1		read
+evaluateStatement	evaluateStatement/when/object/abbreviatedClassCondition/classType/name	IS 1	PROGRAM_ADDRESS	read
+evaluateStatement	evaluateStatement/when/object/abbreviatedClassCondition/classType/name	WHEN 1		read
+evaluateStatement	evaluateStatement/when/object/abbreviatedClassCondition/classType/name	WHEN 1	PROGRAM_ADDRESS	read
+evaluateStatement	evaluateStatement/when/object/addressOf/identifier	ADDRESS OF 1		any
+evaluateStatement	evaluateStatement/when/object/addressOf/identifier	ADDRESS OF 1	PROGRAM_ADDRESS	read
+evaluateStatement	evaluateStatement/when/object/addressOf/identifier	ADDRESS PROCEDURE 1		any
+evaluateStatement	evaluateStatement/when/object/addressOf/identifier	ADDRESS PROCEDURE 1	PROGRAM_ADDRESS	read
+evaluateStatement	evaluateStatement/when/object/addressOf/identifier	ADDRESS PROGRAM 1	PROGRAM_ADDRESS	read
+evaluateStatement	evaluateStatement/when/object/arithmeticExpression	ALSO 1		read
+evaluateStatement	evaluateStatement/when/object/arithmeticExpression	WHEN 1		read
+evaluateStatement	evaluateStatement/when/object/arithmeticExpression	WHEN 1	PROGRAM_ADDRESS	read
+evaluateStatement	evaluateStatement/when/object/condition	ALSO 1		read
+evaluateStatement	evaluateStatement/when/object/condition	WHEN 1		read
+evaluateStatement	evaluateStatement/when/object/condition	WHEN 1	PROGRAM_ADDRESS	read
+evaluateStatement	evaluateStatement/when/object/identifier	ALSO 1		read
+evaluateStatement	evaluateStatement/when/object/identifier	WHEN 1		read
+evaluateStatement	evaluateStatement/when/object/identifier	WHEN 1	PROGRAM_ADDRESS	read
+evaluateStatement	evaluateStatement/when/object/rangeExpression/arithmeticExpression	ALSO 1		read
+evaluateStatement	evaluateStatement/when/object/rangeExpression/arithmeticExpression	THROUGH 1		read
+evaluateStatement	evaluateStatement/when/object/rangeExpression/arithmeticExpression	THROUGH 1	PROGRAM_ADDRESS	read
+evaluateStatement	evaluateStatement/when/object/rangeExpression/arithmeticExpression	WHEN 1		read
+evaluateStatement	evaluateStatement/when/object/rangeExpression/arithmeticExpression	WHEN 1	PROGRAM_ADDRESS	read
+evaluateStatement	evaluateStatement/when/object/rangeExpression/identifier	ALSO 1		read
+evaluateStatement	evaluateStatement/when/object/rangeExpression/identifier	THROUGH 1		read
+evaluateStatement	evaluateStatement/when/object/rangeExpression/identifier	THROUGH 1	PROGRAM_ADDRESS	read
+evaluateStatement	evaluateStatement/when/object/rangeExpression/identifier	WHEN 1		read
+evaluateStatement	evaluateStatement/when/object/rangeExpression/identifier	WHEN 1	PROGRAM_ADDRESS	read
+examineStatement	examineStatement/identifier	EXAMINE 1		read
+examineStatement	examineStatement/identifier	EXAMINE 1	REPLACING	update
+execDLIStatement	execDLIStatement/dliStatement/option/from/value/identifier	FROM 1	FROM	read
+execDLIStatement	execDLIStatement/dliStatement/option/into/value/identifier	INTO 1		write
+execDLIStatement	execDLIStatement/dliStatement/option/segment/value/identifier	VARIABLE SEGMENT 1		read
+execDLIStatement	execDLIStatement/dliStatement/option/using/value/identifier	USING PCB 1		read
+execDLIStatement	execDLIStatement/dliStatement/option/value/identifier	EXECUTE DLI 1		-
+execDLIStatement	execDLIStatement/dliStatement/option/where/fieldCondition/identifier	WHERE 1		read
+execDLIStatement	execDLIStatement/dliStatement/option/where/fieldCondition/identifier	WHERE 1~2		read
+exhibitStatement	exhibitStatement/identifier	EXHIBIT CHANGED 1		read
+exhibitStatement	exhibitStatement/mnemonicName/identifier	ERASE UPON 1		no-use: it names a device, a call convention or an object file, not an item
+exhibitStatement	exhibitStatement/positionSpecification/col/identifier	EXHIBIT NAMED 1		-
+exhibitStatement	exhibitStatement/positionSpecification/lin/identifier	EXHIBIT NAMED 1		-
+exitStatement	exitStatement/raisingPhrase/identifier	RAISING 1		read
+exitStatement	exitStatement/returningPhrase/addressOf/identifier	ADDRESS OF 1		any
+exitStatement	exitStatement/returningPhrase/addressOf/identifier	ADDRESS PROCEDURE 1		any
+exitStatement	exitStatement/returningPhrase/addressOf/identifier	ADDRESS PROCEDURE 1	PROGRAM_ADDRESS	read
+exitStatement	exitStatement/returningPhrase/addressOf/identifier	ADDRESS PROGRAM 1	PROGRAM_ADDRESS	read
+exitStatement	exitStatement/returningPhrase/identifier	EXIT 1		read
+exitStatement	exitStatement/returningPhrase/identifier	RETURNING 1		read
+exitStatement	exitStatement/returningPhrase/integer	EXIT 1		read
+exitStatement	exitStatement/returningPhrase/integer	RETURNING 1		read
+freeStatement	freeStatement/identifier	FREE ADDRESS 1		any
+freeStatement	freeStatement/identifier	FREE ADDRESS 1		update
+freeStatement	freeStatement/qualifiedDataName	FREE ADDRESS 1		any
+freeStatement	freeStatement/qualifiedDataName	FREE ADDRESS 1		update
+generateStatement	generateStatement/dataName	GENERATE 1		no-use: it names a report or a report group, not an item
+generateStatement	generateStatement/qualifier/dataName	OF 1		read
+goToStatement	goToStatement/dependingOn/identifier	DEPENDING ON 1		read
+goToStatement	goToStatement/goToEntry/dependingOn/identifier	DEPENDING ON 1		-
+goToStatement	goToStatement/procedureName/name	GO TO 1		no-use: it names a section or a paragraph, not an item
+goToStatement	goToStatement/procedureName/sectionName/name	ROLLBACK OF 1		no-use: it names a section or a paragraph, not an item
+gobackStatement	gobackStatement/addressOf/identifier	ADDRESS OF 1		any
+gobackStatement	gobackStatement/addressOf/identifier	ADDRESS PROCEDURE 1		any
+gobackStatement	gobackStatement/addressOf/identifier	ADDRESS PROCEDURE 1	PROGRAM_ADDRESS	read
+gobackStatement	gobackStatement/addressOf/identifier	ADDRESS PROGRAM 1	PROGRAM_ADDRESS	read
+gobackStatement	gobackStatement/arithmeticExpression	GOBACK RETURNING 1		read
+gobackStatement	gobackStatement/identifier	GOBACK RETURNING 1		read
+gobackStatement	gobackStatement/integer	GOBACK RETURNING 1		read
+gobackStatement	gobackStatement/raisingPhrase/identifier	RAISING 1		read
+ifStatement	ifStatement/condition	IF 1		read
+initializeStatement	initializeStatement/identifier	INITIALIZE 1		write
+initializeStatement	initializeStatement/identifier	INITIALIZE 1	PROGRAM_ADDRESS	write
+initializeStatement	initializeStatement/identifier	INITIALIZE 1	PROGRAM_ADDRESS,REPLACING	write
+initializeStatement	initializeStatement/identifier	INITIALIZE 1	REPLACING	write
+initializeStatement	initializeStatement/replacing/entry/addressOf/identifier	ADDRESS OF 1	REPLACING	any
+initializeStatement	initializeStatement/replacing/entry/addressOf/identifier	ADDRESS PROCEDURE 1	PROGRAM_ADDRESS,REPLACING	read
+initializeStatement	initializeStatement/replacing/entry/addressOf/identifier	ADDRESS PROCEDURE 1	REPLACING	any
+initializeStatement	initializeStatement/replacing/entry/addressOf/identifier	ADDRESS PROGRAM 1	PROGRAM_ADDRESS,REPLACING	read
+initializeStatement	initializeStatement/replacing/entry/identifier	DATA BY 1	REPLACING	read
+inspectStatement	inspectStatement/convertingPhrase/identifier	CONVERTING 1	CONVERTING	read
+inspectStatement	inspectStatement/convertingPhrase/identifier	TO 1	CONVERTING	read
+inspectStatement	inspectStatement/convertingPhrase/locationPhrase/identifier	BEFORE INITIAL 1	CONVERTING	read
+inspectStatement	inspectStatement/convertingPhrase/locationPhrase/identifier	OR 1	CONVERTING	read
+inspectStatement	inspectStatement/identifier	INSPECT 1		read
+inspectStatement	inspectStatement/identifier	INSPECT 1	CONVERTING	update
+inspectStatement	inspectStatement/identifier	INSPECT 1	CONVERTING,REPLACING	update
+inspectStatement	inspectStatement/identifier	INSPECT 1	REPLACING	update
+inspectStatement	inspectStatement/replacingPhrase/replacingAllLeadingFirstOrTrailingPhrase/identifier	BY 1	REPLACING	read
+inspectStatement	inspectStatement/replacingPhrase/replacingAllLeadingFirstOrTrailingPhrase/identifier	TRAILING 1	REPLACING	read
+inspectStatement	inspectStatement/replacingPhrase/replacingAllLeadingFirstOrTrailingPhrase/locationPhrase/identifier	BEFORE INITIAL 1	REPLACING	read
+inspectStatement	inspectStatement/replacingPhrase/replacingAllLeadingFirstOrTrailingPhrase/locationPhrase/identifier	OR 1	REPLACING	read
+inspectStatement	inspectStatement/replacingPhrase/replacingCharactersPhrase/identifier	CHARACTERS BY 1	REPLACING	read
+inspectStatement	inspectStatement/replacingPhrase/replacingCharactersPhrase/locationPhrase/identifier	BEFORE INITIAL 1	REPLACING	read
+inspectStatement	inspectStatement/replacingPhrase/replacingCharactersPhrase/locationPhrase/identifier	OR 1	REPLACING	read
+inspectStatement	inspectStatement/tallyingPhrase/identifier	TALLYING 1		update
+inspectStatement	inspectStatement/tallyingPhrase/identifier	TALLYING 1	REPLACING	update
+inspectStatement	inspectStatement/tallyingPhrase/qualifiedDataName	TALLYING 1		update
+inspectStatement	inspectStatement/tallyingPhrase/qualifiedDataName	TALLYING 1	REPLACING	update
+inspectStatement	inspectStatement/tallyingPhrase/tallyingAllLeadingOrTrailingPhrase/identifier	TRAILING 1		read
+inspectStatement	inspectStatement/tallyingPhrase/tallyingAllLeadingOrTrailingPhrase/identifier	TRAILING 1	REPLACING	read
+inspectStatement	inspectStatement/tallyingPhrase/tallyingAllLeadingOrTrailingPhrase/locationPhrase/identifier	BEFORE INITIAL 1		read
+inspectStatement	inspectStatement/tallyingPhrase/tallyingAllLeadingOrTrailingPhrase/locationPhrase/identifier	BEFORE INITIAL 1	REPLACING	read
+inspectStatement	inspectStatement/tallyingPhrase/tallyingAllLeadingOrTrailingPhrase/locationPhrase/identifier	OR 1		read
+inspectStatement	inspectStatement/tallyingPhrase/tallyingAllLeadingOrTrailingPhrase/locationPhrase/identifier	OR 1	REPLACING	read
+inspectStatement	inspectStatement/tallyingPhrase/tallyingCharactersPhrase/locationPhrase/identifier	BEFORE INITIAL 1		read
+inspectStatement	inspectStatement/tallyingPhrase/tallyingCharactersPhrase/locationPhrase/identifier	BEFORE INITIAL 1	REPLACING	read
+inspectStatement	inspectStatement/tallyingPhrase/tallyingCharactersPhrase/locationPhrase/identifier	OR 1		read
+inspectStatement	inspectStatement/tallyingPhrase/tallyingCharactersPhrase/locationPhrase/identifier	OR 1	REPLACING	read
+invokeStatement	invokeStatement/addressOf/identifier	ADDRESS OF 1		any
+invokeStatement	invokeStatement/addressOf/identifier	ADDRESS OF 1	PROGRAM_ADDRESS	read
+invokeStatement	invokeStatement/addressOf/identifier	ADDRESS PROCEDURE 1		any
+invokeStatement	invokeStatement/addressOf/identifier	ADDRESS PROCEDURE 1	PROGRAM_ADDRESS	read
+invokeStatement	invokeStatement/addressOf/identifier	ADDRESS PROGRAM 1	PROGRAM_ADDRESS	read
+invokeStatement	invokeStatement/arithmeticExpression	OMITTED CONTENT 1		read
+invokeStatement	invokeStatement/arithmeticExpression	OMITTED CONTENT 1	PROGRAM_ADDRESS	read
+invokeStatement	invokeStatement/arithmeticExpression	OMITTED VALUE 1		read
+invokeStatement	invokeStatement/arithmeticExpression	OMITTED VALUE 1	PROGRAM_ADDRESS	read
+invokeStatement	invokeStatement/dataAddressIdentifier/identifier	ADDRESS OF 1		read
+invokeStatement	invokeStatement/dataAddressIdentifier/identifier	ADDRESS OF 1	PROGRAM_ADDRESS	read
+invokeStatement	invokeStatement/identifier	AS 1		read
+invokeStatement	invokeStatement/identifier	AS 1	PROGRAM_ADDRESS	read
+invokeStatement	invokeStatement/identifier	AS 2		read
+invokeStatement	invokeStatement/identifier	AS 2	PROGRAM_ADDRESS	read
+invokeStatement	invokeStatement/identifier	CONTENT LENGTH 1	LENGTH	length
+invokeStatement	invokeStatement/identifier	CONTENT LENGTH 1	LENGTH,PROGRAM_ADDRESS	length
+invokeStatement	invokeStatement/identifier	INVOKE AWAIT 1		read
+invokeStatement	invokeStatement/identifier	INVOKE AWAIT 1	PROGRAM_ADDRESS	read
+invokeStatement	invokeStatement/identifier	INVOKE AWAIT 1~2		read
+invokeStatement	invokeStatement/identifier	INVOKE AWAIT 1~2	AS	any
+invokeStatement	invokeStatement/identifier	INVOKE AWAIT 1~2	PROGRAM_ADDRESS	read
+invokeStatement	invokeStatement/identifier	INVOKE AWAIT 1~2	PROGRAM_ADDRESS,AS	any
+invokeStatement	invokeStatement/identifier	LENGTH OF 1	LENGTH	length
+invokeStatement	invokeStatement/identifier	LENGTH OF 1	LENGTH,PROGRAM_ADDRESS	length
+invokeStatement	invokeStatement/identifier	OMITTED CONTENT 1		read
+invokeStatement	invokeStatement/identifier	OMITTED CONTENT 1	PROGRAM_ADDRESS	read
+invokeStatement	invokeStatement/identifier	OMITTED NAMED 1		-
+invokeStatement	invokeStatement/identifier	OMITTED NAMED 1	PROGRAM_ADDRESS	-
+invokeStatement	invokeStatement/identifier	OMITTED RETURNING 1		write
+invokeStatement	invokeStatement/identifier	OMITTED VALUE 1		read
+invokeStatement	invokeStatement/identifier	OMITTED VALUE 1	PROGRAM_ADDRESS	read
+invokeStatement	invokeStatement/identifier	REFERENCE OMITTED 1		any
+invokeStatement	invokeStatement/identifier	REFERENCE OMITTED 1		read
+invokeStatement	invokeStatement/identifier	REFERENCE OMITTED 1	PROGRAM_ADDRESS	any
+invokeStatement	invokeStatement/identifier	REFERENCE OMITTED 1	PROGRAM_ADDRESS	read
+invokeStatement	invokeStatement/identifier	RETURNING INTO 1		write
+invokeStatement	invokeStatement/identifier	VALUE LENGTH 1	LENGTH	length
+invokeStatement	invokeStatement/identifier	VALUE LENGTH 1	LENGTH,PROGRAM_ADDRESS	length
+invokeStatement	invokeStatement/identifier_format1/referenceModifier/arithmeticExpression	INVOKE AWAIT 1		read
+invokeStatement	invokeStatement/identifier_format1/referenceModifier/arithmeticExpression	INVOKE AWAIT 1	PROGRAM_ADDRESS	read
+invokeStatement	invokeStatement/identifier_format1/referenceModifier/arithmeticExpression	INVOKE AWAIT 2		read
+invokeStatement	invokeStatement/identifier_format1/referenceModifier/arithmeticExpression	INVOKE AWAIT 2	PROGRAM_ADDRESS	read
+invokeStatement	invokeStatement/identifier_format2	INVOKE AWAIT 1	AS	any
+invokeStatement	invokeStatement/identifier_format2	INVOKE AWAIT 1	PROGRAM_ADDRESS,AS	any
+invokeStatement	invokeStatement/integer	OMITTED VALUE 1		read
+invokeStatement	invokeStatement/integer	OMITTED VALUE 1	PROGRAM_ADDRESS	read
+invokeStatement	invokeStatement/integer	SIZE 1		read
+invokeStatement	invokeStatement/integer	SIZE 1	PROGRAM_ADDRESS	read
+invokeStatement	invokeStatement/integer	SIZE IS 1		read
+invokeStatement	invokeStatement/integer	SIZE IS 1	PROGRAM_ADDRESS	read
+invokeStatement	invokeStatement/onException/qualifiedDataName	ON EXCEPTION 1		-
+invokeStatement	invokeStatement/pointedAt/qualifiedDataName	INVOKE AWAIT 1		any
+invokeStatement	invokeStatement/pointedAt/qualifiedDataName	INVOKE AWAIT 1	PROGRAM_ADDRESS	read
+invokeStatement	invokeStatement/pointerDereference/colons/dataName	INVOKE AWAIT 1		read
+invokeStatement	invokeStatement/pointerDereference/colons/dataName	INVOKE AWAIT 1	PROGRAM_ADDRESS	read
+invokeStatement	invokeStatement/pointerDereference/colons/qualifiedDataName	INVOKE AWAIT 2		read
+invokeStatement	invokeStatement/pointerDereference/colons/qualifiedDataName	INVOKE AWAIT 2	PROGRAM_ADDRESS	read
+invokeStatement	invokeStatement/pointerDereference/colons/referenceModifier/arithmeticExpression	DATA 1		read
+invokeStatement	invokeStatement/pointerDereference/colons/referenceModifier/arithmeticExpression	DATA 1	PROGRAM_ADDRESS	read
+invokeStatement	invokeStatement/pointerDereference/colons/referenceModifier/arithmeticExpression	DATA 2		read
+invokeStatement	invokeStatement/pointerDereference/colons/referenceModifier/arithmeticExpression	DATA 2	PROGRAM_ADDRESS	read
+invokeStatement	invokeStatement/pointerDereference/colons/referenceModifier/arithmeticExpression	INVOKE AWAIT 1		read
+invokeStatement	invokeStatement/pointerDereference/colons/referenceModifier/arithmeticExpression	INVOKE AWAIT 1	PROGRAM_ADDRESS	read
+invokeStatement	invokeStatement/pointerDereference/colons/referenceModifier/arithmeticExpression	INVOKE AWAIT 2		read
+invokeStatement	invokeStatement/pointerDereference/colons/referenceModifier/arithmeticExpression	INVOKE AWAIT 2	PROGRAM_ADDRESS	read
+invokeStatement	invokeStatement/pointerDereference/dataAt/dataName	DATA AT 1		read
+invokeStatement	invokeStatement/pointerDereference/dataAt/dataName	DATA AT 1	PROGRAM_ADDRESS	read
+invokeStatement	invokeStatement/pointerDereference/dataAt/referenceModifier/arithmeticExpression	DATA 1		read
+invokeStatement	invokeStatement/pointerDereference/dataAt/referenceModifier/arithmeticExpression	DATA 1	PROGRAM_ADDRESS	read
+invokeStatement	invokeStatement/pointerDereference/dataAt/referenceModifier/arithmeticExpression	DATA 2		read
+invokeStatement	invokeStatement/pointerDereference/dataAt/referenceModifier/arithmeticExpression	DATA 2	PROGRAM_ADDRESS	read
+invokeStatement	invokeStatement/pointerDereference/nameAt/dataName	AT 1		read
+invokeStatement	invokeStatement/pointerDereference/nameAt/dataName	AT 1	PROGRAM_ADDRESS	read
+invokeStatement	invokeStatement/pointerDereference/nameAt/qualifiedDataName	INVOKE AWAIT 1		read
+invokeStatement	invokeStatement/pointerDereference/nameAt/qualifiedDataName	INVOKE AWAIT 1	PROGRAM_ADDRESS	read
+invokeStatement	invokeStatement/pointerDereference/nameAt/referenceModifier/arithmeticExpression	INVOKE AWAIT 1		read
+invokeStatement	invokeStatement/pointerDereference/nameAt/referenceModifier/arithmeticExpression	INVOKE AWAIT 1	PROGRAM_ADDRESS	read
+invokeStatement	invokeStatement/pointerDereference/nameAt/referenceModifier/arithmeticExpression	INVOKE AWAIT 2		read
+invokeStatement	invokeStatement/pointerDereference/nameAt/referenceModifier/arithmeticExpression	INVOKE AWAIT 2	PROGRAM_ADDRESS	read
+invokeStatement	invokeStatement/qualifiedDataName	INVOKE AWAIT 1	AS	any
+invokeStatement	invokeStatement/qualifiedDataName	INVOKE AWAIT 1	PROGRAM_ADDRESS,AS	any
+invokeStatement	invokeStatement/qualifiedLinageCounter/fileName/name	LINAGE-COUNTER OF 1		read
+invokeStatement	invokeStatement/qualifiedLinageCounter/fileName/name	LINAGE-COUNTER OF 1	PROGRAM_ADDRESS	read
+invokeStatement	invokeStatement/qualifiedReportCounter/reportName/name	OF 1		read
+invokeStatement	invokeStatement/qualifiedReportCounter/reportName/name	OF 1	PROGRAM_ADDRESS	read
+invokeStatement	invokeStatement/referenceModifier/arithmeticExpression	INVOKE AWAIT 1		read
+invokeStatement	invokeStatement/referenceModifier/arithmeticExpression	INVOKE AWAIT 1	PROGRAM_ADDRESS	read
+invokeStatement	invokeStatement/referenceModifier/arithmeticExpression	INVOKE AWAIT 2		read
+invokeStatement	invokeStatement/referenceModifier/arithmeticExpression	INVOKE AWAIT 2	PROGRAM_ADDRESS	read
+invokeStatement	invokeStatement/rmSpecialRegister/identifier	INITIAL-VALUE OF 1		length
+invokeStatement	invokeStatement/rmSpecialRegister/identifier	INITIAL-VALUE OF 1	PROGRAM_ADDRESS	length
+jsonGenerateStatement	jsonGenerateStatement/converting/identifier	ALSO 1	CONVERTING,FROM	read
+jsonGenerateStatement	jsonGenerateStatement/converting/identifier	BOOLEAN USING 1	CONVERTING,FROM	read
+jsonGenerateStatement	jsonGenerateStatement/converting/identifier	CONVERTING 1	CONVERTING,FROM	read
+jsonGenerateStatement	jsonGenerateStatement/converting/identifier	NULL USING 1	CONVERTING,FROM	read
+jsonGenerateStatement	jsonGenerateStatement/identifier	COUNT BYTES 1	CONVERTING,FROM	write
+jsonGenerateStatement	jsonGenerateStatement/identifier	COUNT BYTES 1	FROM	write
+jsonGenerateStatement	jsonGenerateStatement/identifier	COUNT CHARACTERS 1	CONVERTING,FROM	write
+jsonGenerateStatement	jsonGenerateStatement/identifier	COUNT CHARACTERS 1	FROM	write
+jsonGenerateStatement	jsonGenerateStatement/identifier	FROM 1	CONVERTING,FROM	read
+jsonGenerateStatement	jsonGenerateStatement/identifier	FROM 1	FROM	read
+jsonGenerateStatement	jsonGenerateStatement/identifier	JSON GENERATE 1		write
+jsonGenerateStatement	jsonGenerateStatement/identifier	JSON GENERATE 1	CONVERTING	write
+jsonGenerateStatement	jsonGenerateStatement/identifier	JSON GENERATE 1	CONVERTING,FROM	write
+jsonGenerateStatement	jsonGenerateStatement/identifier	JSON GENERATE 1	FROM	write
+jsonGenerateStatement	jsonGenerateStatement/indicating/identifier	ALSO 1	CONVERTING,FROM	read
+jsonGenerateStatement	jsonGenerateStatement/indicating/identifier	ALSO 1	FROM	read
+jsonGenerateStatement	jsonGenerateStatement/indicating/identifier	IN 1	CONVERTING,FROM	read
+jsonGenerateStatement	jsonGenerateStatement/indicating/identifier	IN 1	FROM	read
+jsonGenerateStatement	jsonGenerateStatement/indicating/identifier	INDICATING 1	CONVERTING,FROM	read
+jsonGenerateStatement	jsonGenerateStatement/indicating/identifier	INDICATING 1	FROM	read
+jsonGenerateStatement	jsonGenerateStatement/indicating/identifier	NULL USING 1	CONVERTING,FROM	read
+jsonGenerateStatement	jsonGenerateStatement/indicating/identifier	NULL USING 1	FROM	read
+jsonGenerateStatement	jsonGenerateStatement/jsonEncoding/identifier	WITH ENCODING 1	CONVERTING,FROM	read
+jsonGenerateStatement	jsonGenerateStatement/jsonEncoding/identifier	WITH ENCODING 1	FROM	read
+jsonGenerateStatement	jsonGenerateStatement/naming/identifier	NAME OF 1	CONVERTING,FROM	no-use: it only says how or whether an item of the group is taken; the group has the use
+jsonGenerateStatement	jsonGenerateStatement/naming/identifier	NAME OF 1	FROM	no-use: it only says how or whether an item of the group is taken; the group has the use
+jsonGenerateStatement	jsonGenerateStatement/onException/qualifiedDataName	ON EXCEPTION 1	CONVERTING,FROM	-
+jsonGenerateStatement	jsonGenerateStatement/onException/qualifiedDataName	ON EXCEPTION 1	FROM	-
+jsonGenerateStatement	jsonGenerateStatement/suppression/identifier	SUPPRESS 1	CONVERTING,FROM	no-use: it only says how or whether an item of the group is taken; the group has the use
+jsonGenerateStatement	jsonGenerateStatement/suppression/identifier	SUPPRESS 1	FROM	no-use: it only says how or whether an item of the group is taken; the group has the use
+jsonParseStatement	jsonParseStatement/converting/identifier	ALSO 1	CONVERTING	write
+jsonParseStatement	jsonParseStatement/converting/identifier	ALSO 1	CONVERTING,FROM	write
+jsonParseStatement	jsonParseStatement/converting/identifier	BOOLEAN USING 1	CONVERTING	write
+jsonParseStatement	jsonParseStatement/converting/identifier	BOOLEAN USING 1	CONVERTING,FROM	write
+jsonParseStatement	jsonParseStatement/converting/identifier	BOOLEAN USING 1~2	CONVERTING	write
+jsonParseStatement	jsonParseStatement/converting/identifier	BOOLEAN USING 1~2	CONVERTING,FROM	write
+jsonParseStatement	jsonParseStatement/converting/identifier	DETAIL CONVERTING 1	CONVERTING	write
+jsonParseStatement	jsonParseStatement/converting/identifier	DETAIL CONVERTING 1	CONVERTING,FROM	write
+jsonParseStatement	jsonParseStatement/converting/identifier	NULL USING 1	CONVERTING	write
+jsonParseStatement	jsonParseStatement/converting/identifier	NULL USING 1	CONVERTING,FROM	write
+jsonParseStatement	jsonParseStatement/identifier	DETAIL SUPPRESS 1		no-use: it excludes the item from assignment; the group has the write
+jsonParseStatement	jsonParseStatement/identifier	DETAIL SUPPRESS 1	CONVERTING	no-use: it excludes the item from assignment; the group has the write
+jsonParseStatement	jsonParseStatement/identifier	INTO 1		write
+jsonParseStatement	jsonParseStatement/identifier	INTO 1	CONVERTING	write
+jsonParseStatement	jsonParseStatement/identifier	INTO 1	CONVERTING,FROM	write
+jsonParseStatement	jsonParseStatement/identifier	INTO 1	FROM	write
+jsonParseStatement	jsonParseStatement/identifier	JSON PARSE 1		read
+jsonParseStatement	jsonParseStatement/identifier	JSON PARSE 1	CONVERTING	read
+jsonParseStatement	jsonParseStatement/identifier	JSON PARSE 1	CONVERTING,FROM	read
+jsonParseStatement	jsonParseStatement/identifier	JSON PARSE 1	FROM	read
+jsonParseStatement	jsonParseStatement/ignoring/identifier	NULL FOR 1		no-use: it only says how or whether an item of the group is taken; the group has the use
+jsonParseStatement	jsonParseStatement/ignoring/identifier	NULL FOR 1	CONVERTING	no-use: it only says how or whether an item of the group is taken; the group has the use
+jsonParseStatement	jsonParseStatement/indicating/identifier	ALSO 1		write
+jsonParseStatement	jsonParseStatement/indicating/identifier	ALSO 1	CONVERTING	write
+jsonParseStatement	jsonParseStatement/indicating/identifier	AND 1		write
+jsonParseStatement	jsonParseStatement/indicating/identifier	AND 1	CONVERTING	write
+jsonParseStatement	jsonParseStatement/indicating/identifier	DETAIL INDICATING 1		write
+jsonParseStatement	jsonParseStatement/indicating/identifier	DETAIL INDICATING 1	CONVERTING	write
+jsonParseStatement	jsonParseStatement/indicating/identifier	IN 1		write
+jsonParseStatement	jsonParseStatement/indicating/identifier	IN 1	CONVERTING	write
+jsonParseStatement	jsonParseStatement/indicating/identifier	NULL USING 1		write
+jsonParseStatement	jsonParseStatement/indicating/identifier	NULL USING 1	CONVERTING	write
+jsonParseStatement	jsonParseStatement/jsonEncoding/identifier	WITH ENCODING 1		read
+jsonParseStatement	jsonParseStatement/jsonEncoding/identifier	WITH ENCODING 1	CONVERTING	read
+jsonParseStatement	jsonParseStatement/jsonEncoding/identifier	WITH ENCODING 1	CONVERTING,FROM	read
+jsonParseStatement	jsonParseStatement/jsonEncoding/identifier	WITH ENCODING 1	FROM	read
+jsonParseStatement	jsonParseStatement/naming/identifier	DETAIL NAME 1		no-use: it only says how or whether an item of the group is taken; the group has the use
+jsonParseStatement	jsonParseStatement/naming/identifier	DETAIL NAME 1	CONVERTING	no-use: it only says how or whether an item of the group is taken; the group has the use
+jsonParseStatement	jsonParseStatement/onException/qualifiedDataName	ON EXCEPTION 1		-
+jsonParseStatement	jsonParseStatement/onException/qualifiedDataName	ON EXCEPTION 1	CONVERTING	-
+lockFileStatement	lockFileStatement/timeLimit/identifier	TIME LIMIT 1		-
+mergeStatement	mergeStatement/key/qualifiedDataName	KEY IS 1		read
+mergeStatement	mergeStatement/key/qualifiedDataName	KEY IS 1	GIVING	read
+mergeStatement	mergeStatement/keyArea/identifier	KEY AREA 1		-
+mergeStatement	mergeStatement/keyArea/identifier	KEY AREA 1	GIVING	-
+mergeStatement	mergeStatement/output/procedureName/name	OUTPUT PROCEDURE 1		no-use: it names a section or a paragraph, not an item
+mergeStatement	mergeStatement/output/procedureName/name	THROUGH 1		no-use: it names a section or a paragraph, not an item
+mergeStatement	mergeStatement/output/procedureName/sectionName/name	ROLLBACK OF 1		no-use: it names a section or a paragraph, not an item
+moveStatement	moveStatement/conversion/identifier	CONVERSION 1		read
+moveStatement	moveStatement/conversion/identifier	TO 1		write
+moveStatement	moveStatement/corresponding/identifier	CORRESPONDING 1	CORRESPONDING	any
+moveStatement	moveStatement/identifier	TO 1	CORRESPONDING	any
+moveStatement	moveStatement/identifier	TO 1~2		write
+moveStatement	moveStatement/identifier	TO 2	CORRESPONDING	any
+moveStatement	moveStatement/sending/identifier	MOVE 1		read
+multiplyStatement	multiplyStatement/by/identifier	BY 1		update
+multiplyStatement	multiplyStatement/by/identifier	BY 1	GIVING	read
+multiplyStatement	multiplyStatement/by/identifier	MODE NEAREST-AWAY-FROM-ZERO 1		update
+multiplyStatement	multiplyStatement/by/qualifiedDataName	MODE NEAREST-AWAY-FROM-ZERO 1		update
+multiplyStatement	multiplyStatement/giving/identifier	MODE NEAREST-AWAY-FROM-ZERO 1	GIVING	write
+multiplyStatement	multiplyStatement/identifier	MULTIPLY 1		read
+multiplyStatement	multiplyStatement/identifier	MULTIPLY 1	GIVING	read
+onStatement	onStatement/identifier	AND EVERY 1		read
+onStatement	onStatement/identifier	ON 1		read
+onStatement	onStatement/identifier	UNTIL 1		read
+openStatement	openStatement/identifier	OPEN 1		write
+openStatement	openStatement/retryPhrase/identifier	RETRY 1		read
+openStatement	openStatement/retryPhrase/identifier	RETRY FOR 1		read
+openStatement	openStatement/retryPhrase/integer	RETRY 1		read
+openStatement	openStatement/retryPhrase/integer	RETRY FOR 1		read
+performStatement	performStatement/handlePhrase/identifier	HANDLE IN 1		-
+performStatement	performStatement/handlePhrase/identifier	HANDLE IN 1	FROM	-
+performStatement	performStatement/procedureName/name	PERFORM 1		no-use: it names a section or a paragraph, not an item
+performStatement	performStatement/procedureName/name	PERFORM 1	FROM	no-use: it names a section or a paragraph, not an item
+performStatement	performStatement/procedureName/name	THROUGH 1		no-use: it names a section or a paragraph, not an item
+performStatement	performStatement/procedureName/name	THROUGH 1	FROM	no-use: it names a section or a paragraph, not an item
+performStatement	performStatement/procedureName/sectionName/name	ROLLBACK OF 1		no-use: it names a section or a paragraph, not an item
+performStatement	performStatement/procedureName/sectionName/name	ROLLBACK OF 1	FROM	no-use: it names a section or a paragraph, not an item
+performStatement	performStatement/sectionArguments/identifier	RETURNING 1		any
+performStatement	performStatement/sectionArguments/sectionArgument/argument/arithmeticExpression	BY REFERENCE 1		read
+performStatement	performStatement/sectionArguments/sectionArgument/argument/identifier	BY REFERENCE 1		any
+performStatement	performStatement/times/identifier	PERFORM 1		read
+performStatement	performStatement/times/identifier	THROUGH 1		read
+performStatement	performStatement/times/integer	PERFORM 1		read
+performStatement	performStatement/times/integer	THROUGH 1		read
+performStatement	performStatement/until/condition	UNTIL 1		read
+performStatement	performStatement/usingResource/argument/arithmeticExpression	USING AUTO 1		read
+performStatement	performStatement/usingResource/argument/identifier	USING AUTO 1		-
+performStatement	performStatement/usingResource/condition	USING AUTO 2	AS	read
+performStatement	performStatement/usingResource/dataName	USING 1	AS	-
+performStatement	performStatement/usingResource/dataName	USING 2	AS	-
+performStatement	performStatement/usingResource/dataName	USING AUTO 1		-
+performStatement	performStatement/varying/after/by/arithmeticExpression	BY 1		read
+performStatement	performStatement/varying/after/by/identifier	BY 1		read
+performStatement	performStatement/varying/after/from/arithmeticExpression	FROM 1	FROM	read
+performStatement	performStatement/varying/after/from/identifier	FROM 1	FROM	read
+performStatement	performStatement/varying/after/identifier	AFTER 1		write
+performStatement	performStatement/varying/after/identifier	AFTER 1	FROM	write
+performStatement	performStatement/varying/after/until/condition	UNTIL 1		read
+performStatement	performStatement/varying/by/arithmeticExpression	BY 1		read
+performStatement	performStatement/varying/by/arithmeticExpression	BY 1	FROM	read
+performStatement	performStatement/varying/by/identifier	BY 1		read
+performStatement	performStatement/varying/by/identifier	BY 1	FROM	read
+performStatement	performStatement/varying/from/arithmeticExpression	FROM 1	FROM	read
+performStatement	performStatement/varying/from/identifier	FROM 1	FROM	read
+performStatement	performStatement/varying/identifier	VARYING 1	AS	write
+performStatement	performStatement/varying/identifier	VARYING 1	FROM,AS	write
+performStatement	performStatement/varying/until/condition	UNTIL 1		read
+performStatement	performStatement/varying/until/condition	UNTIL 1	FROM	read
+performStatement	performStatement/varyingThrough/dataName	KEY 1	AS	-
+performStatement	performStatement/varyingThrough/dataName	VALUE 1	AS	-
+performStatement	performStatement/varyingThrough/dataName	VARYING 1	AS	-
+performStatement	performStatement/varyingThrough/dataName	VARYING AUTO 1		-
+performStatement	performStatement/varyingThrough/dataName	VARYING KEY 1	AS	-
+performStatement	performStatement/varyingThrough/dataName	VARYING VALUE 1	AS	-
+performStatement	performStatement/varyingThrough/identifier	THROUGH 1		-
+raiseStatement	raiseStatement/identifier	RAISE 1		read
+readStatement	readStatement/formatPhrase/identifier	FORMAT IS 1		-
+readStatement	readStatement/identifier	REVERSED INTO 1		write
+readStatement	readStatement/identifier_format2	REVERSED INTO 1		write
+readStatement	readStatement/identifier_format2	REVERSED INTO 1~2		write
+readStatement	readStatement/indicatorsPhrase/identifier	INDICATORS ARE 1		-
+readStatement	readStatement/nullMapPhrase/identifier	NULL-KEY-MAP IS 1		-
+readStatement	readStatement/promptItem/identifier	WITH PROMPT 1		-
+readStatement	readStatement/qualifiedDataName	UPDATERS KEY 1		read
+readStatement	readStatement/qualifiedDataName	UPDATERS KEY 2		read
+readStatement	readStatement/retryPhrase/identifier	RETRY 1		read
+readStatement	readStatement/retryPhrase/identifier	RETRY FOR 1		read
+readStatement	readStatement/retryPhrase/integer	RETRY 1		read
+readStatement	readStatement/retryPhrase/integer	RETRY FOR 1		read
+readStatement	readStatement/rollingPhrase/identifier	DOWN 1		-
+readStatement	readStatement/rollingPhrase/identifier	ROLLING LINES 1		-
+readStatement	readStatement/rollingPhrase/identifier	THROUGH 1		-
+readStatement	readStatement/startingPhrase/identifier	STARTING LINE 1		-
+readStatement	readStatement/terminalPhrase/identifier	TERMINAL IS 1		-
+readStatement	readStatement/timeLimit/identifier	TIME LIMIT 1		-
+receiveStatement	receiveStatement/dataName	FROM THREAD 1	FROM	-
+receiveStatement	receiveStatement/dataName	RECEIVE 1		-
+receiveStatement	receiveStatement/dataName	RECEIVE 1	FROM	-
+receiveStatement	receiveStatement/dataName	THREAD THREAD 1	FROM	-
+receiveStatement	receiveStatement/identifier	SEGMENT INTO 1	CD	write
+receiveStatement	receiveStatement/identifier	SEGMENT INTO 1~2	CD	write
+receiveStatement	receiveStatement/identifier	THREAD BEFORE 1	FROM	read
+receiveStatement	receiveStatement/identifier	THREAD SIZE 1	FROM	-
+receiveStatement	receiveStatement/identifier	THREAD STATUS 1	FROM	-
+receiveStatement	receiveStatement/numeric/integer	THREAD BEFORE 1	FROM	read
+receiveStatement	receiveStatement/numeric/integer	THREAD SIZE 1	FROM	-
+receiveStatement	receiveStatement/onException/qualifiedDataName	ON EXCEPTION 1	FROM	-
+releaseStatement	releaseStatement/identifier	FROM 1	FROM	read
+releaseStatement	releaseStatement/recordName/identifier	RELEASE 1		read
+releaseStatement	releaseStatement/recordName/identifier	RELEASE 1	FROM	write
+replyStatement	replyStatement/dataName	COLUMN NUMBER 1		-
+replyStatement	replyStatement/dataName	THROUGH 1		-
+replyStatement	replyStatement/identifier	FIRST FIELD 1		-
+replyStatement	replyStatement/identifier	REPLY 1		-
+replyStatement	replyStatement/integer	AUTO-ADVANCE AUTO-SHIFT 1		-
+replyStatement	replyStatement/integer	COLUMN NUMBER 1		-
+replyStatement	replyStatement/integer	THROUGH 1		-
+replyStatement	replyStatement/mnemonicName/identifier	UPON 1		no-use: it names a device, a call convention or an object file, not an item
+resetCollectionStatement	resetCollectionStatement/identifier	RESET 1		update
+resumeStatement	resumeStatement/procedureName/name	RESUME AT 1		no-use: it names a section or a paragraph, not an item
+resumeStatement	resumeStatement/procedureName/sectionName/name	ROLLBACK OF 1		no-use: it names a section or a paragraph, not an item
+returnStatement	returnStatement/into/identifier	INTO 1		write
+rewriteStatement	rewriteStatement/formatPhrase/identifier	FORMAT IS 1		-
+rewriteStatement	rewriteStatement/formatPhrase/identifier	FORMAT IS 1	FROM	-
+rewriteStatement	rewriteStatement/identifier	FROM 1	FROM	read
+rewriteStatement	rewriteStatement/identifier	KEY 1		read
+rewriteStatement	rewriteStatement/identifier	KEY 1	FROM	read
+rewriteStatement	rewriteStatement/indicatorsPhrase/identifier	INDICATORS ARE 1		-
+rewriteStatement	rewriteStatement/indicatorsPhrase/identifier	INDICATORS ARE 1	FROM	-
+rewriteStatement	rewriteStatement/nullMapPhrase/identifier	NULL-KEY-MAP IS 1		-
+rewriteStatement	rewriteStatement/nullMapPhrase/identifier	NULL-KEY-MAP IS 1	FROM	-
+rewriteStatement	rewriteStatement/qualifiedDataName	KEY IS 1		read
+rewriteStatement	rewriteStatement/qualifiedDataName	KEY IS 1	FROM	read
+rewriteStatement	rewriteStatement/recordName/identifier	REWRITE 1		read
+rewriteStatement	rewriteStatement/recordName/identifier	REWRITE 1	FROM	write
+rewriteStatement	rewriteStatement/retryPhrase/identifier	RETRY 1		read
+rewriteStatement	rewriteStatement/retryPhrase/identifier	RETRY 1	FROM	read
+rewriteStatement	rewriteStatement/retryPhrase/identifier	RETRY FOR 1		read
+rewriteStatement	rewriteStatement/retryPhrase/identifier	RETRY FOR 1	FROM	read
+rewriteStatement	rewriteStatement/retryPhrase/integer	RETRY 1		read
+rewriteStatement	rewriteStatement/retryPhrase/integer	RETRY 1	FROM	read
+rewriteStatement	rewriteStatement/retryPhrase/integer	RETRY FOR 1		read
+rewriteStatement	rewriteStatement/retryPhrase/integer	RETRY FOR 1	FROM	read
+rewriteStatement	rewriteStatement/rollingPhrase/identifier	DOWN 1		-
+rewriteStatement	rewriteStatement/rollingPhrase/identifier	DOWN 1	FROM	-
+rewriteStatement	rewriteStatement/rollingPhrase/identifier	ROLLING LINES 1		-
+rewriteStatement	rewriteStatement/rollingPhrase/identifier	ROLLING LINES 1	FROM	-
+rewriteStatement	rewriteStatement/rollingPhrase/identifier	THROUGH 1		-
+rewriteStatement	rewriteStatement/rollingPhrase/identifier	THROUGH 1	FROM	-
+rewriteStatement	rewriteStatement/startingPhrase/identifier	STARTING LINE 1		-
+rewriteStatement	rewriteStatement/startingPhrase/identifier	STARTING LINE 1	FROM	-
+rewriteStatement	rewriteStatement/terminalPhrase/identifier	TERMINAL IS 1		-
+rewriteStatement	rewriteStatement/terminalPhrase/identifier	TERMINAL IS 1	FROM	-
+searchStatement	searchStatement/identifier	SEARCH 1		read
+searchStatement	searchStatement/identifier	SEARCH ALL 1		read
+searchStatement	searchStatement/identifier	VARYING 1		update
+searchStatement	searchStatement/indexName	VARYING 1		-
+searchStatement	searchStatement/when/condition	WHEN 1		read
+sendStatement	sendStatement/dataName	SEND 1		read
+sendStatement	sendStatement/dataName	TO THREAD 1		read
+sendStatement	sendStatement/identifier	BEFORE ADVANCING 1	CD	read
+sendStatement	sendStatement/identifier	BEFORE ADVANCING 1	CD,FROM	read
+sendStatement	sendStatement/identifier	BEFORE ADVANCING 1	CD,FROM,REPLACING	read
+sendStatement	sendStatement/identifier	BEFORE ADVANCING 1	CD,REPLACING	read
+sendStatement	sendStatement/identifier	FROM 1	CD,FROM	read
+sendStatement	sendStatement/identifier	FROM 1	CD,FROM,REPLACING	read
+sendStatement	sendStatement/identifier	PAGE CONTROL 1	CD	read
+sendStatement	sendStatement/identifier	PAGE CONTROL 1	CD,FROM	read
+sendStatement	sendStatement/identifier	PAGE CONTROL 1	CD,FROM,REPLACING	read
+sendStatement	sendStatement/identifier	PAGE CONTROL 1	CD,REPLACING	read
+sendStatement	sendStatement/identifier	RECEIVING MESSAGE 1	CD	write
+sendStatement	sendStatement/identifier	RECEIVING MESSAGE 1	CD,FROM	write
+sendStatement	sendStatement/identifier	RECEIVING MESSAGE 1	CD,FROM,REPLACING	write
+sendStatement	sendStatement/identifier	RECEIVING MESSAGE 1	CD,REPLACING	write
+sendStatement	sendStatement/identifier	WITH 1	CD	read
+sendStatement	sendStatement/identifier	WITH 1	CD,FROM	read
+sendStatement	sendStatement/identifier	WITH 1	CD,FROM,REPLACING	read
+sendStatement	sendStatement/identifier	WITH 1	CD,REPLACING	read
+sendStatement	sendStatement/integer	BEFORE ADVANCING 1	CD	read
+sendStatement	sendStatement/integer	BEFORE ADVANCING 1	CD,FROM	read
+sendStatement	sendStatement/integer	BEFORE ADVANCING 1	CD,FROM,REPLACING	read
+sendStatement	sendStatement/integer	BEFORE ADVANCING 1	CD,REPLACING	read
+sendStatement	sendStatement/mnemonicName/identifier	BEFORE ADVANCING 1	CD	no-use: it names a device, a call convention or an object file, not an item
+sendStatement	sendStatement/mnemonicName/identifier	BEFORE ADVANCING 1	CD,FROM	no-use: it names a device, a call convention or an object file, not an item
+sendStatement	sendStatement/mnemonicName/identifier	BEFORE ADVANCING 1	CD,FROM,REPLACING	no-use: it names a device, a call convention or an object file, not an item
+sendStatement	sendStatement/mnemonicName/identifier	BEFORE ADVANCING 1	CD,REPLACING	no-use: it names a device, a call convention or an object file, not an item
+serviceStatement	serviceStatement/identifier	SERVICE RELOAD 1		-
+setStatement	setStatement/addressOf/identifier	ADDRESS OF 1	CONVERTING,DOWN	any
+setStatement	setStatement/addressOf/identifier	ADDRESS OF 1	CONVERTING,TO	any
+setStatement	setStatement/addressOf/identifier	ADDRESS OF 1	CONVERTING,UP	any
+setStatement	setStatement/addressOf/identifier	ADDRESS OF 1	DOWN	any
+setStatement	setStatement/addressOf/identifier	ADDRESS OF 1	DOWN,FROM	any
+setStatement	setStatement/addressOf/identifier	ADDRESS OF 1	DOWN,PROGRAM_ADDRESS	read
+setStatement	setStatement/addressOf/identifier	ADDRESS OF 1	DOWN,TO	any
+setStatement	setStatement/addressOf/identifier	ADDRESS OF 1	DOWN,UP	any
+setStatement	setStatement/addressOf/identifier	ADDRESS OF 1	FROM,TO	any
+setStatement	setStatement/addressOf/identifier	ADDRESS OF 1	FROM,UP	any
+setStatement	setStatement/addressOf/identifier	ADDRESS OF 1	PROGRAM_ADDRESS,TO	read
+setStatement	setStatement/addressOf/identifier	ADDRESS OF 1	PROGRAM_ADDRESS,UP	read
+setStatement	setStatement/addressOf/identifier	ADDRESS OF 1	TO	any
+setStatement	setStatement/addressOf/identifier	ADDRESS OF 1	TO,UP	any
+setStatement	setStatement/addressOf/identifier	ADDRESS OF 1	UP	any
+setStatement	setStatement/addressOf/identifier	ADDRESS PROCEDURE 1	CONVERTING,DOWN	any
+setStatement	setStatement/addressOf/identifier	ADDRESS PROCEDURE 1	CONVERTING,DOWN,PROGRAM_ADDRESS	read
+setStatement	setStatement/addressOf/identifier	ADDRESS PROCEDURE 1	CONVERTING,PROGRAM_ADDRESS,TO	read
+setStatement	setStatement/addressOf/identifier	ADDRESS PROCEDURE 1	CONVERTING,PROGRAM_ADDRESS,UP	read
+setStatement	setStatement/addressOf/identifier	ADDRESS PROCEDURE 1	CONVERTING,TO	any
+setStatement	setStatement/addressOf/identifier	ADDRESS PROCEDURE 1	CONVERTING,UP	any
+setStatement	setStatement/addressOf/identifier	ADDRESS PROCEDURE 1	DOWN	any
+setStatement	setStatement/addressOf/identifier	ADDRESS PROCEDURE 1	DOWN,FROM	any
+setStatement	setStatement/addressOf/identifier	ADDRESS PROCEDURE 1	DOWN,FROM,PROGRAM_ADDRESS	read
+setStatement	setStatement/addressOf/identifier	ADDRESS PROCEDURE 1	DOWN,PROGRAM_ADDRESS	read
+setStatement	setStatement/addressOf/identifier	ADDRESS PROCEDURE 1	DOWN,PROGRAM_ADDRESS,TO	read
+setStatement	setStatement/addressOf/identifier	ADDRESS PROCEDURE 1	DOWN,PROGRAM_ADDRESS,UP	read
+setStatement	setStatement/addressOf/identifier	ADDRESS PROCEDURE 1	DOWN,TO	any
+setStatement	setStatement/addressOf/identifier	ADDRESS PROCEDURE 1	DOWN,UP	any
+setStatement	setStatement/addressOf/identifier	ADDRESS PROCEDURE 1	FROM,PROGRAM_ADDRESS,TO	read
+setStatement	setStatement/addressOf/identifier	ADDRESS PROCEDURE 1	FROM,PROGRAM_ADDRESS,UP	read
+setStatement	setStatement/addressOf/identifier	ADDRESS PROCEDURE 1	FROM,TO	any
+setStatement	setStatement/addressOf/identifier	ADDRESS PROCEDURE 1	FROM,UP	any
+setStatement	setStatement/addressOf/identifier	ADDRESS PROCEDURE 1	PROGRAM_ADDRESS,TO	read
+setStatement	setStatement/addressOf/identifier	ADDRESS PROCEDURE 1	PROGRAM_ADDRESS,TO,UP	read
+setStatement	setStatement/addressOf/identifier	ADDRESS PROCEDURE 1	PROGRAM_ADDRESS,UP	read
+setStatement	setStatement/addressOf/identifier	ADDRESS PROCEDURE 1	TO	any
+setStatement	setStatement/addressOf/identifier	ADDRESS PROCEDURE 1	TO,UP	any
+setStatement	setStatement/addressOf/identifier	ADDRESS PROCEDURE 1	UP	any
+setStatement	setStatement/addressOf/identifier	ADDRESS PROGRAM 1	CONVERTING,DOWN,PROGRAM_ADDRESS	read
+setStatement	setStatement/addressOf/identifier	ADDRESS PROGRAM 1	CONVERTING,PROGRAM_ADDRESS,TO	read
+setStatement	setStatement/addressOf/identifier	ADDRESS PROGRAM 1	CONVERTING,PROGRAM_ADDRESS,UP	read
+setStatement	setStatement/addressOf/identifier	ADDRESS PROGRAM 1	DOWN,FROM,PROGRAM_ADDRESS	read
+setStatement	setStatement/addressOf/identifier	ADDRESS PROGRAM 1	DOWN,PROGRAM_ADDRESS	read
+setStatement	setStatement/addressOf/identifier	ADDRESS PROGRAM 1	DOWN,PROGRAM_ADDRESS,TO	read
+setStatement	setStatement/addressOf/identifier	ADDRESS PROGRAM 1	DOWN,PROGRAM_ADDRESS,UP	read
+setStatement	setStatement/addressOf/identifier	ADDRESS PROGRAM 1	FROM,PROGRAM_ADDRESS,TO	read
+setStatement	setStatement/addressOf/identifier	ADDRESS PROGRAM 1	FROM,PROGRAM_ADDRESS,UP	read
+setStatement	setStatement/addressOf/identifier	ADDRESS PROGRAM 1	PROGRAM_ADDRESS,TO	read
+setStatement	setStatement/addressOf/identifier	ADDRESS PROGRAM 1	PROGRAM_ADDRESS,TO,UP	read
+setStatement	setStatement/addressOf/identifier	ADDRESS PROGRAM 1	PROGRAM_ADDRESS,UP	read
+setStatement	setStatement/configuration/identifier	CONFIGURATION 1	TO	-
+setStatement	setStatement/down/identifier	DOWN BY 1	CONVERTING,DOWN	read
+setStatement	setStatement/down/identifier	DOWN BY 1	CONVERTING,DOWN,FROM	read
+setStatement	setStatement/down/identifier	DOWN BY 1	CONVERTING,DOWN,PROGRAM_ADDRESS	read
+setStatement	setStatement/down/identifier	DOWN BY 1	CONVERTING,DOWN,TO	read
+setStatement	setStatement/down/identifier	DOWN BY 1	CONVERTING,DOWN,UP	read
+setStatement	setStatement/down/identifier	DOWN BY 1	DOWN	read
+setStatement	setStatement/down/identifier	DOWN BY 1	DOWN,FROM	read
+setStatement	setStatement/down/identifier	DOWN BY 1	DOWN,FROM,PROGRAM_ADDRESS	read
+setStatement	setStatement/down/identifier	DOWN BY 1	DOWN,FROM,TO	read
+setStatement	setStatement/down/identifier	DOWN BY 1	DOWN,FROM,UP	read
+setStatement	setStatement/down/identifier	DOWN BY 1	DOWN,PROGRAM_ADDRESS	read
+setStatement	setStatement/down/identifier	DOWN BY 1	DOWN,PROGRAM_ADDRESS,TO	read
+setStatement	setStatement/down/identifier	DOWN BY 1	DOWN,PROGRAM_ADDRESS,UP	read
+setStatement	setStatement/down/identifier	DOWN BY 1	DOWN,TO	read
+setStatement	setStatement/down/identifier	DOWN BY 1	DOWN,TO,UP	read
+setStatement	setStatement/down/identifier	DOWN BY 1	DOWN,UP	read
+setStatement	setStatement/down/integer	DOWN BY 1	CONVERTING,DOWN	read
+setStatement	setStatement/down/integer	DOWN BY 1	CONVERTING,DOWN,FROM	read
+setStatement	setStatement/down/integer	DOWN BY 1	CONVERTING,DOWN,PROGRAM_ADDRESS	read
+setStatement	setStatement/down/integer	DOWN BY 1	CONVERTING,DOWN,TO	read
+setStatement	setStatement/down/integer	DOWN BY 1	CONVERTING,DOWN,UP	read
+setStatement	setStatement/down/integer	DOWN BY 1	DOWN	read
+setStatement	setStatement/down/integer	DOWN BY 1	DOWN,FROM	read
+setStatement	setStatement/down/integer	DOWN BY 1	DOWN,FROM,PROGRAM_ADDRESS	read
+setStatement	setStatement/down/integer	DOWN BY 1	DOWN,FROM,TO	read
+setStatement	setStatement/down/integer	DOWN BY 1	DOWN,FROM,UP	read
+setStatement	setStatement/down/integer	DOWN BY 1	DOWN,PROGRAM_ADDRESS	read
+setStatement	setStatement/down/integer	DOWN BY 1	DOWN,PROGRAM_ADDRESS,TO	read
+setStatement	setStatement/down/integer	DOWN BY 1	DOWN,PROGRAM_ADDRESS,UP	read
+setStatement	setStatement/down/integer	DOWN BY 1	DOWN,TO	read
+setStatement	setStatement/down/integer	DOWN BY 1	DOWN,TO,UP	read
+setStatement	setStatement/down/integer	DOWN BY 1	DOWN,UP	read
+setStatement	setStatement/environment/identifier	ENVIRONMENT 1	TO	-
+setStatement	setStatement/environment/identifier	SET 1	TO	-
+setStatement	setStatement/exceptionValues/identifier	TO SELECT-ALL-SELECTION 1		-
+setStatement	setStatement/exceptionValues/integer	TO SELECT-ALL-SELECTION 1		-
+setStatement	setStatement/filePrefix/identifier	FILE-PREFIX TO 1		-
+setStatement	setStatement/identifier	SET 1		-
+setStatement	setStatement/identifier	SET CONTENT 1	CONVERTING,DOWN	update
+setStatement	setStatement/identifier	SET CONTENT 1	CONVERTING,TO	write
+setStatement	setStatement/identifier	SET CONTENT 1	CONVERTING,UP	update
+setStatement	setStatement/identifier	SET CONTENT 1	DOWN	update
+setStatement	setStatement/identifier	SET CONTENT 1	DOWN,FROM	update
+setStatement	setStatement/identifier	SET CONTENT 1	DOWN,PROGRAM_ADDRESS	update
+setStatement	setStatement/identifier	SET CONTENT 1	DOWN,TO	write
+setStatement	setStatement/identifier	SET CONTENT 1	DOWN,UP	update
+setStatement	setStatement/identifier	SET CONTENT 1	FROM,TO	write
+setStatement	setStatement/identifier	SET CONTENT 1	FROM,UP	update
+setStatement	setStatement/identifier	SET CONTENT 1	PROGRAM_ADDRESS,TO	write
+setStatement	setStatement/identifier	SET CONTENT 1	PROGRAM_ADDRESS,UP	update
+setStatement	setStatement/identifier	SET CONTENT 1	TO	write
+setStatement	setStatement/identifier	SET CONTENT 1	TO,UP	write
+setStatement	setStatement/identifier	SET CONTENT 1	UP	update
+setStatement	setStatement/identifier	SET CONTENT 1~2	CONVERTING,DOWN	update
+setStatement	setStatement/identifier	SET CONTENT 1~2	CONVERTING,TO	update
+setStatement	setStatement/identifier	SET CONTENT 1~2	CONVERTING,TO	write
+setStatement	setStatement/identifier	SET CONTENT 1~2	CONVERTING,UP	update
+setStatement	setStatement/identifier	SET CONTENT 1~2	DOWN	update
+setStatement	setStatement/identifier	SET CONTENT 1~2	DOWN,FROM	update
+setStatement	setStatement/identifier	SET CONTENT 1~2	DOWN,PROGRAM_ADDRESS	update
+setStatement	setStatement/identifier	SET CONTENT 1~2	DOWN,TO	update
+setStatement	setStatement/identifier	SET CONTENT 1~2	DOWN,TO	write
+setStatement	setStatement/identifier	SET CONTENT 1~2	DOWN,UP	update
+setStatement	setStatement/identifier	SET CONTENT 1~2	FROM,TO	update
+setStatement	setStatement/identifier	SET CONTENT 1~2	FROM,TO	write
+setStatement	setStatement/identifier	SET CONTENT 1~2	FROM,UP	update
+setStatement	setStatement/identifier	SET CONTENT 1~2	PROGRAM_ADDRESS,TO	update
+setStatement	setStatement/identifier	SET CONTENT 1~2	PROGRAM_ADDRESS,TO	write
+setStatement	setStatement/identifier	SET CONTENT 1~2	PROGRAM_ADDRESS,UP	update
+setStatement	setStatement/identifier	SET CONTENT 1~2	TO	update
+setStatement	setStatement/identifier	SET CONTENT 1~2	TO	write
+setStatement	setStatement/identifier	SET CONTENT 1~2	TO,UP	update
+setStatement	setStatement/identifier	SET CONTENT 1~2	TO,UP	write
+setStatement	setStatement/identifier	SET CONTENT 1~2	UP	update
+setStatement	setStatement/identifier	SET CONTENT 1~3	CONVERTING,DOWN	update
+setStatement	setStatement/identifier	SET CONTENT 1~3	CONVERTING,TO	write
+setStatement	setStatement/identifier	SET CONTENT 1~3	CONVERTING,UP	update
+setStatement	setStatement/identifier	SET CONTENT 1~3	DOWN	update
+setStatement	setStatement/identifier	SET CONTENT 1~3	DOWN,FROM	update
+setStatement	setStatement/identifier	SET CONTENT 1~3	DOWN,PROGRAM_ADDRESS	update
+setStatement	setStatement/identifier	SET CONTENT 1~3	DOWN,TO	write
+setStatement	setStatement/identifier	SET CONTENT 1~3	DOWN,UP	update
+setStatement	setStatement/identifier	SET CONTENT 1~3	FROM,TO	write
+setStatement	setStatement/identifier	SET CONTENT 1~3	FROM,UP	update
+setStatement	setStatement/identifier	SET CONTENT 1~3	PROGRAM_ADDRESS,TO	write
+setStatement	setStatement/identifier	SET CONTENT 1~3	PROGRAM_ADDRESS,UP	update
+setStatement	setStatement/identifier	SET CONTENT 1~3	TO	write
+setStatement	setStatement/identifier	SET CONTENT 1~3	TO,UP	write
+setStatement	setStatement/identifier	SET CONTENT 1~3	UP	update
+setStatement	setStatement/identifier	SET FIELD 1		-
+setStatement	setStatement/identifier	SET LENGTH 1	CONVERTING,DOWN	update
+setStatement	setStatement/identifier	SET LENGTH 1	CONVERTING,DOWN,LENGTH	update
+setStatement	setStatement/identifier	SET LENGTH 1	CONVERTING,LENGTH,TO	write
+setStatement	setStatement/identifier	SET LENGTH 1	CONVERTING,LENGTH,UP	update
+setStatement	setStatement/identifier	SET LENGTH 1	CONVERTING,TO	update
+setStatement	setStatement/identifier	SET LENGTH 1	CONVERTING,UP	update
+setStatement	setStatement/identifier	SET LENGTH 1	DOWN	update
+setStatement	setStatement/identifier	SET LENGTH 1	DOWN,FROM	update
+setStatement	setStatement/identifier	SET LENGTH 1	DOWN,FROM,LENGTH	update
+setStatement	setStatement/identifier	SET LENGTH 1	DOWN,LENGTH	update
+setStatement	setStatement/identifier	SET LENGTH 1	DOWN,LENGTH,PROGRAM_ADDRESS	update
+setStatement	setStatement/identifier	SET LENGTH 1	DOWN,LENGTH,TO	write
+setStatement	setStatement/identifier	SET LENGTH 1	DOWN,LENGTH,UP	update
+setStatement	setStatement/identifier	SET LENGTH 1	DOWN,PROGRAM_ADDRESS	update
+setStatement	setStatement/identifier	SET LENGTH 1	DOWN,TO	update
+setStatement	setStatement/identifier	SET LENGTH 1	DOWN,UP	update
+setStatement	setStatement/identifier	SET LENGTH 1	FROM,LENGTH,TO	write
+setStatement	setStatement/identifier	SET LENGTH 1	FROM,LENGTH,UP	update
+setStatement	setStatement/identifier	SET LENGTH 1	FROM,TO	update
+setStatement	setStatement/identifier	SET LENGTH 1	FROM,UP	update
+setStatement	setStatement/identifier	SET LENGTH 1	LENGTH,PROGRAM_ADDRESS,TO	write
+setStatement	setStatement/identifier	SET LENGTH 1	LENGTH,PROGRAM_ADDRESS,UP	update
+setStatement	setStatement/identifier	SET LENGTH 1	LENGTH,TO	write
+setStatement	setStatement/identifier	SET LENGTH 1	LENGTH,TO,UP	write
+setStatement	setStatement/identifier	SET LENGTH 1	LENGTH,UP	update
+setStatement	setStatement/identifier	SET LENGTH 1	PROGRAM_ADDRESS,TO	update
+setStatement	setStatement/identifier	SET LENGTH 1	PROGRAM_ADDRESS,UP	update
+setStatement	setStatement/identifier	SET LENGTH 1	TO	update
+setStatement	setStatement/identifier	SET LENGTH 1	TO,UP	update
+setStatement	setStatement/identifier	SET LENGTH 1	UP	update
+setStatement	setStatement/identifier	TO 1		-
+setStatement	setStatement/identifier	WITH 1		-
+setStatement	setStatement/integer	FIXED-SCROLL-LINE TO 1		-
+setStatement	setStatement/integer	FIXED-SCROLL-LINE TO 2		-
+setStatement	setStatement/integer	KEY TO 1		-
+setStatement	setStatement/lengthOf/identifier	LENGTH OF 1	CONVERTING,DOWN,LENGTH	update
+setStatement	setStatement/lengthOf/identifier	LENGTH OF 1	CONVERTING,LENGTH,TO	update
+setStatement	setStatement/lengthOf/identifier	LENGTH OF 1	CONVERTING,LENGTH,UP	update
+setStatement	setStatement/lengthOf/identifier	LENGTH OF 1	DOWN,FROM,LENGTH	update
+setStatement	setStatement/lengthOf/identifier	LENGTH OF 1	DOWN,LENGTH	update
+setStatement	setStatement/lengthOf/identifier	LENGTH OF 1	DOWN,LENGTH,PROGRAM_ADDRESS	update
+setStatement	setStatement/lengthOf/identifier	LENGTH OF 1	DOWN,LENGTH,TO	update
+setStatement	setStatement/lengthOf/identifier	LENGTH OF 1	DOWN,LENGTH,UP	update
+setStatement	setStatement/lengthOf/identifier	LENGTH OF 1	FROM,LENGTH,TO	update
+setStatement	setStatement/lengthOf/identifier	LENGTH OF 1	FROM,LENGTH,UP	update
+setStatement	setStatement/lengthOf/identifier	LENGTH OF 1	LENGTH,PROGRAM_ADDRESS,TO	update
+setStatement	setStatement/lengthOf/identifier	LENGTH OF 1	LENGTH,PROGRAM_ADDRESS,UP	update
+setStatement	setStatement/lengthOf/identifier	LENGTH OF 1	LENGTH,TO	update
+setStatement	setStatement/lengthOf/identifier	LENGTH OF 1	LENGTH,TO,UP	update
+setStatement	setStatement/lengthOf/identifier	LENGTH OF 1	LENGTH,UP	update
+setStatement	setStatement/qualifiedDataName	SET CONTENT 1	CONVERTING,DOWN	update
+setStatement	setStatement/qualifiedDataName	SET CONTENT 1	CONVERTING,TO	write
+setStatement	setStatement/qualifiedDataName	SET CONTENT 1	CONVERTING,UP	update
+setStatement	setStatement/qualifiedDataName	SET CONTENT 1	DOWN	update
+setStatement	setStatement/qualifiedDataName	SET CONTENT 1	DOWN,FROM	update
+setStatement	setStatement/qualifiedDataName	SET CONTENT 1	DOWN,PROGRAM_ADDRESS	update
+setStatement	setStatement/qualifiedDataName	SET CONTENT 1	DOWN,TO	write
+setStatement	setStatement/qualifiedDataName	SET CONTENT 1	DOWN,UP	update
+setStatement	setStatement/qualifiedDataName	SET CONTENT 1	FROM,TO	write
+setStatement	setStatement/qualifiedDataName	SET CONTENT 1	FROM,UP	update
+setStatement	setStatement/qualifiedDataName	SET CONTENT 1	PROGRAM_ADDRESS,TO	write
+setStatement	setStatement/qualifiedDataName	SET CONTENT 1	PROGRAM_ADDRESS,UP	update
+setStatement	setStatement/qualifiedDataName	SET CONTENT 1	TO	write
+setStatement	setStatement/qualifiedDataName	SET CONTENT 1	TO,UP	write
+setStatement	setStatement/qualifiedDataName	SET CONTENT 1	UP	update
+setStatement	setStatement/setSizes/identifier	CONTENT OF 3		-
+setStatement	setStatement/setSizes/identifier	CONTENT OF 3	CONVERTING	-
+setStatement	setStatement/setSizes/identifier	CONTENT OF 3	CONVERTING,DOWN	-
+setStatement	setStatement/setSizes/identifier	CONTENT OF 3	CONVERTING,FROM	-
+setStatement	setStatement/setSizes/identifier	CONTENT OF 3	CONVERTING,PROGRAM_ADDRESS	-
+setStatement	setStatement/setSizes/identifier	CONTENT OF 3	CONVERTING,TO	-
+setStatement	setStatement/setSizes/identifier	CONTENT OF 3	CONVERTING,UP	-
+setStatement	setStatement/setSizes/identifier	CONTENT OF 3	DOWN	-
+setStatement	setStatement/setSizes/identifier	CONTENT OF 3	DOWN,FROM	-
+setStatement	setStatement/setSizes/identifier	CONTENT OF 3	DOWN,PROGRAM_ADDRESS	-
+setStatement	setStatement/setSizes/identifier	CONTENT OF 3	DOWN,TO	-
+setStatement	setStatement/setSizes/identifier	CONTENT OF 3	DOWN,UP	-
+setStatement	setStatement/setSizes/identifier	CONTENT OF 3	FROM	-
+setStatement	setStatement/setSizes/identifier	CONTENT OF 3	FROM,PROGRAM_ADDRESS	-
+setStatement	setStatement/setSizes/identifier	CONTENT OF 3	FROM,TO	-
+setStatement	setStatement/setSizes/identifier	CONTENT OF 3	FROM,UP	-
+setStatement	setStatement/setSizes/identifier	CONTENT OF 3	PROGRAM_ADDRESS	-
+setStatement	setStatement/setSizes/identifier	CONTENT OF 3	PROGRAM_ADDRESS,TO	-
+setStatement	setStatement/setSizes/identifier	CONTENT OF 3	PROGRAM_ADDRESS,UP	-
+setStatement	setStatement/setSizes/identifier	CONTENT OF 3	TO	-
+setStatement	setStatement/setSizes/identifier	CONTENT OF 3	TO,UP	-
+setStatement	setStatement/setSizes/identifier	CONTENT OF 3	UP	-
+setStatement	setStatement/setSizes/integer	CONTENT OF 3		-
+setStatement	setStatement/setSizes/integer	CONTENT OF 3	CONVERTING	-
+setStatement	setStatement/setSizes/integer	CONTENT OF 3	CONVERTING,DOWN	-
+setStatement	setStatement/setSizes/integer	CONTENT OF 3	CONVERTING,FROM	-
+setStatement	setStatement/setSizes/integer	CONTENT OF 3	CONVERTING,PROGRAM_ADDRESS	-
+setStatement	setStatement/setSizes/integer	CONTENT OF 3	CONVERTING,TO	-
+setStatement	setStatement/setSizes/integer	CONTENT OF 3	CONVERTING,UP	-
+setStatement	setStatement/setSizes/integer	CONTENT OF 3	DOWN	-
+setStatement	setStatement/setSizes/integer	CONTENT OF 3	DOWN,FROM	-
+setStatement	setStatement/setSizes/integer	CONTENT OF 3	DOWN,PROGRAM_ADDRESS	-
+setStatement	setStatement/setSizes/integer	CONTENT OF 3	DOWN,TO	-
+setStatement	setStatement/setSizes/integer	CONTENT OF 3	DOWN,UP	-
+setStatement	setStatement/setSizes/integer	CONTENT OF 3	FROM	-
+setStatement	setStatement/setSizes/integer	CONTENT OF 3	FROM,PROGRAM_ADDRESS	-
+setStatement	setStatement/setSizes/integer	CONTENT OF 3	FROM,TO	-
+setStatement	setStatement/setSizes/integer	CONTENT OF 3	FROM,UP	-
+setStatement	setStatement/setSizes/integer	CONTENT OF 3	PROGRAM_ADDRESS	-
+setStatement	setStatement/setSizes/integer	CONTENT OF 3	PROGRAM_ADDRESS,TO	-
+setStatement	setStatement/setSizes/integer	CONTENT OF 3	PROGRAM_ADDRESS,UP	-
+setStatement	setStatement/setSizes/integer	CONTENT OF 3	TO	-
+setStatement	setStatement/setSizes/integer	CONTENT OF 3	TO,UP	-
+setStatement	setStatement/setSizes/integer	CONTENT OF 3	UP	-
+setStatement	setStatement/setSizes/sizeOf/identifier	SIZE OF 1	CONVERTING,DOWN	-
+setStatement	setStatement/setSizes/sizeOf/identifier	SIZE OF 1	CONVERTING,TO	-
+setStatement	setStatement/setSizes/sizeOf/identifier	SIZE OF 1	CONVERTING,UP	-
+setStatement	setStatement/setSizes/sizeOf/identifier	SIZE OF 1	DOWN	-
+setStatement	setStatement/setSizes/sizeOf/identifier	SIZE OF 1	DOWN,FROM	-
+setStatement	setStatement/setSizes/sizeOf/identifier	SIZE OF 1	DOWN,PROGRAM_ADDRESS	-
+setStatement	setStatement/setSizes/sizeOf/identifier	SIZE OF 1	DOWN,TO	-
+setStatement	setStatement/setSizes/sizeOf/identifier	SIZE OF 1	DOWN,UP	-
+setStatement	setStatement/setSizes/sizeOf/identifier	SIZE OF 1	FROM,TO	-
+setStatement	setStatement/setSizes/sizeOf/identifier	SIZE OF 1	FROM,UP	-
+setStatement	setStatement/setSizes/sizeOf/identifier	SIZE OF 1	PROGRAM_ADDRESS,TO	-
+setStatement	setStatement/setSizes/sizeOf/identifier	SIZE OF 1	PROGRAM_ADDRESS,UP	-
+setStatement	setStatement/setSizes/sizeOf/identifier	SIZE OF 1	TO	-
+setStatement	setStatement/setSizes/sizeOf/identifier	SIZE OF 1	TO,UP	-
+setStatement	setStatement/setSizes/sizeOf/identifier	SIZE OF 1	UP	-
+setStatement	setStatement/to/addressOf/identifier	ADDRESS OF 1	CONVERTING,DOWN,TO	any
+setStatement	setStatement/to/addressOf/identifier	ADDRESS OF 1	CONVERTING,FROM,TO	any
+setStatement	setStatement/to/addressOf/identifier	ADDRESS OF 1	CONVERTING,PROGRAM_ADDRESS,TO	read
+setStatement	setStatement/to/addressOf/identifier	ADDRESS OF 1	CONVERTING,TO	any
+setStatement	setStatement/to/addressOf/identifier	ADDRESS OF 1	CONVERTING,TO,UP	any
+setStatement	setStatement/to/addressOf/identifier	ADDRESS OF 1	DOWN,FROM,TO	any
+setStatement	setStatement/to/addressOf/identifier	ADDRESS OF 1	DOWN,PROGRAM_ADDRESS,TO	read
+setStatement	setStatement/to/addressOf/identifier	ADDRESS OF 1	DOWN,TO	any
+setStatement	setStatement/to/addressOf/identifier	ADDRESS OF 1	DOWN,TO,UP	any
+setStatement	setStatement/to/addressOf/identifier	ADDRESS OF 1	FROM,PROGRAM_ADDRESS,TO	read
+setStatement	setStatement/to/addressOf/identifier	ADDRESS OF 1	FROM,TO	any
+setStatement	setStatement/to/addressOf/identifier	ADDRESS OF 1	FROM,TO,UP	any
+setStatement	setStatement/to/addressOf/identifier	ADDRESS OF 1	PROGRAM_ADDRESS,TO	read
+setStatement	setStatement/to/addressOf/identifier	ADDRESS OF 1	PROGRAM_ADDRESS,TO,UP	read
+setStatement	setStatement/to/addressOf/identifier	ADDRESS OF 1	TO	any
+setStatement	setStatement/to/addressOf/identifier	ADDRESS OF 1	TO,UP	any
+setStatement	setStatement/to/addressOf/identifier	ADDRESS PROCEDURE 1	CONVERTING,DOWN,PROGRAM_ADDRESS,TO	read
+setStatement	setStatement/to/addressOf/identifier	ADDRESS PROCEDURE 1	CONVERTING,DOWN,TO	any
+setStatement	setStatement/to/addressOf/identifier	ADDRESS PROCEDURE 1	CONVERTING,FROM,PROGRAM_ADDRESS,TO	read
+setStatement	setStatement/to/addressOf/identifier	ADDRESS PROCEDURE 1	CONVERTING,FROM,TO	any
+setStatement	setStatement/to/addressOf/identifier	ADDRESS PROCEDURE 1	CONVERTING,PROGRAM_ADDRESS,TO	read
+setStatement	setStatement/to/addressOf/identifier	ADDRESS PROCEDURE 1	CONVERTING,PROGRAM_ADDRESS,TO,UP	read
+setStatement	setStatement/to/addressOf/identifier	ADDRESS PROCEDURE 1	CONVERTING,TO	any
+setStatement	setStatement/to/addressOf/identifier	ADDRESS PROCEDURE 1	CONVERTING,TO,UP	any
+setStatement	setStatement/to/addressOf/identifier	ADDRESS PROCEDURE 1	DOWN,FROM,PROGRAM_ADDRESS,TO	read
+setStatement	setStatement/to/addressOf/identifier	ADDRESS PROCEDURE 1	DOWN,FROM,TO	any
+setStatement	setStatement/to/addressOf/identifier	ADDRESS PROCEDURE 1	DOWN,PROGRAM_ADDRESS,TO	read
+setStatement	setStatement/to/addressOf/identifier	ADDRESS PROCEDURE 1	DOWN,PROGRAM_ADDRESS,TO,UP	read
+setStatement	setStatement/to/addressOf/identifier	ADDRESS PROCEDURE 1	DOWN,TO	any
+setStatement	setStatement/to/addressOf/identifier	ADDRESS PROCEDURE 1	DOWN,TO,UP	any
+setStatement	setStatement/to/addressOf/identifier	ADDRESS PROCEDURE 1	FROM,PROGRAM_ADDRESS,TO	read
+setStatement	setStatement/to/addressOf/identifier	ADDRESS PROCEDURE 1	FROM,PROGRAM_ADDRESS,TO,UP	read
+setStatement	setStatement/to/addressOf/identifier	ADDRESS PROCEDURE 1	FROM,TO	any
+setStatement	setStatement/to/addressOf/identifier	ADDRESS PROCEDURE 1	FROM,TO,UP	any
+setStatement	setStatement/to/addressOf/identifier	ADDRESS PROCEDURE 1	PROGRAM_ADDRESS,TO	read
+setStatement	setStatement/to/addressOf/identifier	ADDRESS PROCEDURE 1	PROGRAM_ADDRESS,TO,UP	read
+setStatement	setStatement/to/addressOf/identifier	ADDRESS PROCEDURE 1	TO	any
+setStatement	setStatement/to/addressOf/identifier	ADDRESS PROCEDURE 1	TO,UP	any
+setStatement	setStatement/to/addressOf/identifier	ADDRESS PROGRAM 1	CONVERTING,DOWN,PROGRAM_ADDRESS,TO	read
+setStatement	setStatement/to/addressOf/identifier	ADDRESS PROGRAM 1	CONVERTING,FROM,PROGRAM_ADDRESS,TO	read
+setStatement	setStatement/to/addressOf/identifier	ADDRESS PROGRAM 1	CONVERTING,PROGRAM_ADDRESS,TO	read
+setStatement	setStatement/to/addressOf/identifier	ADDRESS PROGRAM 1	CONVERTING,PROGRAM_ADDRESS,TO,UP	read
+setStatement	setStatement/to/addressOf/identifier	ADDRESS PROGRAM 1	DOWN,FROM,PROGRAM_ADDRESS,TO	read
+setStatement	setStatement/to/addressOf/identifier	ADDRESS PROGRAM 1	DOWN,PROGRAM_ADDRESS,TO	read
+setStatement	setStatement/to/addressOf/identifier	ADDRESS PROGRAM 1	DOWN,PROGRAM_ADDRESS,TO,UP	read
+setStatement	setStatement/to/addressOf/identifier	ADDRESS PROGRAM 1	FROM,PROGRAM_ADDRESS,TO	read
+setStatement	setStatement/to/addressOf/identifier	ADDRESS PROGRAM 1	FROM,PROGRAM_ADDRESS,TO,UP	read
+setStatement	setStatement/to/addressOf/identifier	ADDRESS PROGRAM 1	PROGRAM_ADDRESS,TO	read
+setStatement	setStatement/to/addressOf/identifier	ADDRESS PROGRAM 1	PROGRAM_ADDRESS,TO,UP	read
+setStatement	setStatement/to/arithmeticExpression	CONTENT OF 1	CONVERTING,DOWN,TO,AS	read
+setStatement	setStatement/to/arithmeticExpression	CONTENT OF 1	CONVERTING,FROM,TO,AS	read
+setStatement	setStatement/to/arithmeticExpression	CONTENT OF 1	CONVERTING,PROGRAM_ADDRESS,TO,AS	read
+setStatement	setStatement/to/arithmeticExpression	CONTENT OF 1	CONVERTING,TO,AS	read
+setStatement	setStatement/to/arithmeticExpression	CONTENT OF 1	CONVERTING,TO,UP,AS	read
+setStatement	setStatement/to/arithmeticExpression	CONTENT OF 1	DOWN,FROM,TO,AS	read
+setStatement	setStatement/to/arithmeticExpression	CONTENT OF 1	DOWN,PROGRAM_ADDRESS,TO,AS	read
+setStatement	setStatement/to/arithmeticExpression	CONTENT OF 1	DOWN,TO,AS	read
+setStatement	setStatement/to/arithmeticExpression	CONTENT OF 1	DOWN,TO,UP,AS	read
+setStatement	setStatement/to/arithmeticExpression	CONTENT OF 1	FROM,PROGRAM_ADDRESS,TO,AS	read
+setStatement	setStatement/to/arithmeticExpression	CONTENT OF 1	FROM,TO,AS	read
+setStatement	setStatement/to/arithmeticExpression	CONTENT OF 1	FROM,TO,UP,AS	read
+setStatement	setStatement/to/arithmeticExpression	CONTENT OF 1	PROGRAM_ADDRESS,TO,AS	read
+setStatement	setStatement/to/arithmeticExpression	CONTENT OF 1	PROGRAM_ADDRESS,TO,UP,AS	read
+setStatement	setStatement/to/arithmeticExpression	CONTENT OF 1	TO,AS	read
+setStatement	setStatement/to/arithmeticExpression	CONTENT OF 1	TO,UP,AS	read
+setStatement	setStatement/to/conditionValue/condition	CONTENT OF 1	CONVERTING,DOWN,TO	read
+setStatement	setStatement/to/conditionValue/condition	CONTENT OF 1	CONVERTING,FROM,TO	read
+setStatement	setStatement/to/conditionValue/condition	CONTENT OF 1	CONVERTING,PROGRAM_ADDRESS,TO	read
+setStatement	setStatement/to/conditionValue/condition	CONTENT OF 1	CONVERTING,TO	read
+setStatement	setStatement/to/conditionValue/condition	CONTENT OF 1	CONVERTING,TO,UP	read
+setStatement	setStatement/to/conditionValue/condition	CONTENT OF 1	DOWN,FROM,TO	read
+setStatement	setStatement/to/conditionValue/condition	CONTENT OF 1	DOWN,PROGRAM_ADDRESS,TO	read
+setStatement	setStatement/to/conditionValue/condition	CONTENT OF 1	DOWN,TO	read
+setStatement	setStatement/to/conditionValue/condition	CONTENT OF 1	DOWN,TO,UP	read
+setStatement	setStatement/to/conditionValue/condition	CONTENT OF 1	FROM,PROGRAM_ADDRESS,TO	read
+setStatement	setStatement/to/conditionValue/condition	CONTENT OF 1	FROM,TO	read
+setStatement	setStatement/to/conditionValue/condition	CONTENT OF 1	FROM,TO,UP	read
+setStatement	setStatement/to/conditionValue/condition	CONTENT OF 1	PROGRAM_ADDRESS,TO	read
+setStatement	setStatement/to/conditionValue/condition	CONTENT OF 1	PROGRAM_ADDRESS,TO,UP	read
+setStatement	setStatement/to/conditionValue/condition	CONTENT OF 1	TO	read
+setStatement	setStatement/to/conditionValue/condition	CONTENT OF 1	TO,UP	read
+setStatement	setStatement/to/content/argument/arithmeticExpression	CONTENT OF 1	CONVERTING,DOWN,TO	read
+setStatement	setStatement/to/content/argument/arithmeticExpression	CONTENT OF 1	CONVERTING,FROM,TO	read
+setStatement	setStatement/to/content/argument/arithmeticExpression	CONTENT OF 1	CONVERTING,PROGRAM_ADDRESS,TO	read
+setStatement	setStatement/to/content/argument/arithmeticExpression	CONTENT OF 1	CONVERTING,TO	read
+setStatement	setStatement/to/content/argument/arithmeticExpression	CONTENT OF 1	CONVERTING,TO,UP	read
+setStatement	setStatement/to/content/argument/arithmeticExpression	CONTENT OF 1	DOWN,FROM,TO	read
+setStatement	setStatement/to/content/argument/arithmeticExpression	CONTENT OF 1	DOWN,PROGRAM_ADDRESS,TO	read
+setStatement	setStatement/to/content/argument/arithmeticExpression	CONTENT OF 1	DOWN,TO	read
+setStatement	setStatement/to/content/argument/arithmeticExpression	CONTENT OF 1	DOWN,TO,UP	read
+setStatement	setStatement/to/content/argument/arithmeticExpression	CONTENT OF 1	FROM,PROGRAM_ADDRESS,TO	read
+setStatement	setStatement/to/content/argument/arithmeticExpression	CONTENT OF 1	FROM,TO	read
+setStatement	setStatement/to/content/argument/arithmeticExpression	CONTENT OF 1	FROM,TO,UP	read
+setStatement	setStatement/to/content/argument/arithmeticExpression	CONTENT OF 1	PROGRAM_ADDRESS,TO	read
+setStatement	setStatement/to/content/argument/arithmeticExpression	CONTENT OF 1	PROGRAM_ADDRESS,TO,UP	read
+setStatement	setStatement/to/content/argument/arithmeticExpression	CONTENT OF 1	TO	read
+setStatement	setStatement/to/content/argument/arithmeticExpression	CONTENT OF 1	TO,UP	read
+setStatement	setStatement/to/content/argument/arithmeticExpression	CONTENT OF 1~2	CONVERTING,DOWN,TO	read
+setStatement	setStatement/to/content/argument/arithmeticExpression	CONTENT OF 1~2	CONVERTING,FROM,TO	read
+setStatement	setStatement/to/content/argument/arithmeticExpression	CONTENT OF 1~2	CONVERTING,PROGRAM_ADDRESS,TO	read
+setStatement	setStatement/to/content/argument/arithmeticExpression	CONTENT OF 1~2	CONVERTING,TO	read
+setStatement	setStatement/to/content/argument/arithmeticExpression	CONTENT OF 1~2	CONVERTING,TO,UP	read
+setStatement	setStatement/to/content/argument/arithmeticExpression	CONTENT OF 1~2	DOWN,FROM,TO	read
+setStatement	setStatement/to/content/argument/arithmeticExpression	CONTENT OF 1~2	DOWN,PROGRAM_ADDRESS,TO	read
+setStatement	setStatement/to/content/argument/arithmeticExpression	CONTENT OF 1~2	DOWN,TO	read
+setStatement	setStatement/to/content/argument/arithmeticExpression	CONTENT OF 1~2	DOWN,TO,UP	read
+setStatement	setStatement/to/content/argument/arithmeticExpression	CONTENT OF 1~2	FROM,PROGRAM_ADDRESS,TO	read
+setStatement	setStatement/to/content/argument/arithmeticExpression	CONTENT OF 1~2	FROM,TO	read
+setStatement	setStatement/to/content/argument/arithmeticExpression	CONTENT OF 1~2	FROM,TO,UP	read
+setStatement	setStatement/to/content/argument/arithmeticExpression	CONTENT OF 1~2	PROGRAM_ADDRESS,TO	read
+setStatement	setStatement/to/content/argument/arithmeticExpression	CONTENT OF 1~2	PROGRAM_ADDRESS,TO,UP	read
+setStatement	setStatement/to/content/argument/arithmeticExpression	CONTENT OF 1~2	TO	read
+setStatement	setStatement/to/content/argument/arithmeticExpression	CONTENT OF 1~2	TO,UP	read
+setStatement	setStatement/to/content/argument/identifier	CONTENT OF 1	CONVERTING,DOWN,TO	read
+setStatement	setStatement/to/content/argument/identifier	CONTENT OF 1	CONVERTING,FROM,TO	read
+setStatement	setStatement/to/content/argument/identifier	CONTENT OF 1	CONVERTING,PROGRAM_ADDRESS,TO	read
+setStatement	setStatement/to/content/argument/identifier	CONTENT OF 1	CONVERTING,TO	read
+setStatement	setStatement/to/content/argument/identifier	CONTENT OF 1	CONVERTING,TO,UP	read
+setStatement	setStatement/to/content/argument/identifier	CONTENT OF 1	DOWN,FROM,TO	read
+setStatement	setStatement/to/content/argument/identifier	CONTENT OF 1	DOWN,PROGRAM_ADDRESS,TO	read
+setStatement	setStatement/to/content/argument/identifier	CONTENT OF 1	DOWN,TO	read
+setStatement	setStatement/to/content/argument/identifier	CONTENT OF 1	DOWN,TO,UP	read
+setStatement	setStatement/to/content/argument/identifier	CONTENT OF 1	FROM,PROGRAM_ADDRESS,TO	read
+setStatement	setStatement/to/content/argument/identifier	CONTENT OF 1	FROM,TO	read
+setStatement	setStatement/to/content/argument/identifier	CONTENT OF 1	FROM,TO,UP	read
+setStatement	setStatement/to/content/argument/identifier	CONTENT OF 1	LENGTH,TO	read
+setStatement	setStatement/to/content/argument/identifier	CONTENT OF 1	PROGRAM_ADDRESS,TO	read
+setStatement	setStatement/to/content/argument/identifier	CONTENT OF 1	PROGRAM_ADDRESS,TO,UP	read
+setStatement	setStatement/to/content/argument/identifier	CONTENT OF 1	TO	read
+setStatement	setStatement/to/content/argument/identifier	CONTENT OF 1	TO,UP	read
+setStatement	setStatement/to/content/argument/identifier	CONTENT OF 1~2	CONVERTING,DOWN,TO	read
+setStatement	setStatement/to/content/argument/identifier	CONTENT OF 1~2	CONVERTING,FROM,TO	read
+setStatement	setStatement/to/content/argument/identifier	CONTENT OF 1~2	CONVERTING,PROGRAM_ADDRESS,TO	read
+setStatement	setStatement/to/content/argument/identifier	CONTENT OF 1~2	CONVERTING,TO	read
+setStatement	setStatement/to/content/argument/identifier	CONTENT OF 1~2	CONVERTING,TO,UP	read
+setStatement	setStatement/to/content/argument/identifier	CONTENT OF 1~2	DOWN,FROM,TO	read
+setStatement	setStatement/to/content/argument/identifier	CONTENT OF 1~2	DOWN,PROGRAM_ADDRESS,TO	read
+setStatement	setStatement/to/content/argument/identifier	CONTENT OF 1~2	DOWN,TO	read
+setStatement	setStatement/to/content/argument/identifier	CONTENT OF 1~2	DOWN,TO,UP	read
+setStatement	setStatement/to/content/argument/identifier	CONTENT OF 1~2	FROM,PROGRAM_ADDRESS,TO	read
+setStatement	setStatement/to/content/argument/identifier	CONTENT OF 1~2	FROM,TO	read
+setStatement	setStatement/to/content/argument/identifier	CONTENT OF 1~2	FROM,TO,UP	read
+setStatement	setStatement/to/content/argument/identifier	CONTENT OF 1~2	PROGRAM_ADDRESS,TO	read
+setStatement	setStatement/to/content/argument/identifier	CONTENT OF 1~2	PROGRAM_ADDRESS,TO,UP	read
+setStatement	setStatement/to/content/argument/identifier	CONTENT OF 1~2	TO	read
+setStatement	setStatement/to/content/argument/identifier	CONTENT OF 1~2	TO,UP	read
+setStatement	setStatement/to/delegateCombination/identifier	CONTENT OF 1	CONVERTING,DOWN,TO	read
+setStatement	setStatement/to/delegateCombination/identifier	CONTENT OF 1	CONVERTING,FROM,TO	read
+setStatement	setStatement/to/delegateCombination/identifier	CONTENT OF 1	CONVERTING,PROGRAM_ADDRESS,TO	read
+setStatement	setStatement/to/delegateCombination/identifier	CONTENT OF 1	CONVERTING,TO	read
+setStatement	setStatement/to/delegateCombination/identifier	CONTENT OF 1	CONVERTING,TO,UP	read
+setStatement	setStatement/to/delegateCombination/identifier	CONTENT OF 1	DOWN,FROM,TO	read
+setStatement	setStatement/to/delegateCombination/identifier	CONTENT OF 1	DOWN,PROGRAM_ADDRESS,TO	read
+setStatement	setStatement/to/delegateCombination/identifier	CONTENT OF 1	DOWN,TO	read
+setStatement	setStatement/to/delegateCombination/identifier	CONTENT OF 1	DOWN,TO,UP	read
+setStatement	setStatement/to/delegateCombination/identifier	CONTENT OF 1	FROM,PROGRAM_ADDRESS,TO	read
+setStatement	setStatement/to/delegateCombination/identifier	CONTENT OF 1	FROM,TO	read
+setStatement	setStatement/to/delegateCombination/identifier	CONTENT OF 1	FROM,TO,UP	read
+setStatement	setStatement/to/delegateCombination/identifier	CONTENT OF 1	LENGTH,TO	read
+setStatement	setStatement/to/delegateCombination/identifier	CONTENT OF 1	PROGRAM_ADDRESS,TO	read
+setStatement	setStatement/to/delegateCombination/identifier	CONTENT OF 1	PROGRAM_ADDRESS,TO,UP	read
+setStatement	setStatement/to/delegateCombination/identifier	CONTENT OF 1	TO	read
+setStatement	setStatement/to/delegateCombination/identifier	CONTENT OF 1	TO,UP	read
+setStatement	setStatement/to/delegateCombination/identifier	CONTENT OF 2	CONVERTING,DOWN,TO	read
+setStatement	setStatement/to/delegateCombination/identifier	CONTENT OF 2	CONVERTING,FROM,TO	read
+setStatement	setStatement/to/delegateCombination/identifier	CONTENT OF 2	CONVERTING,PROGRAM_ADDRESS,TO	read
+setStatement	setStatement/to/delegateCombination/identifier	CONTENT OF 2	CONVERTING,TO	read
+setStatement	setStatement/to/delegateCombination/identifier	CONTENT OF 2	CONVERTING,TO,UP	read
+setStatement	setStatement/to/delegateCombination/identifier	CONTENT OF 2	DOWN,FROM,TO	read
+setStatement	setStatement/to/delegateCombination/identifier	CONTENT OF 2	DOWN,PROGRAM_ADDRESS,TO	read
+setStatement	setStatement/to/delegateCombination/identifier	CONTENT OF 2	DOWN,TO	read
+setStatement	setStatement/to/delegateCombination/identifier	CONTENT OF 2	DOWN,TO,UP	read
+setStatement	setStatement/to/delegateCombination/identifier	CONTENT OF 2	FROM,PROGRAM_ADDRESS,TO	read
+setStatement	setStatement/to/delegateCombination/identifier	CONTENT OF 2	FROM,TO	read
+setStatement	setStatement/to/delegateCombination/identifier	CONTENT OF 2	FROM,TO,UP	read
+setStatement	setStatement/to/delegateCombination/identifier	CONTENT OF 2	PROGRAM_ADDRESS,TO	read
+setStatement	setStatement/to/delegateCombination/identifier	CONTENT OF 2	PROGRAM_ADDRESS,TO,UP	read
+setStatement	setStatement/to/delegateCombination/identifier	CONTENT OF 2	TO	read
+setStatement	setStatement/to/delegateCombination/identifier	CONTENT OF 2	TO,UP	read
+setStatement	setStatement/to/delegateCombination/identifier	CONTENT OF 2~2	CONVERTING,DOWN,TO	read
+setStatement	setStatement/to/delegateCombination/identifier	CONTENT OF 2~2	CONVERTING,FROM,TO	read
+setStatement	setStatement/to/delegateCombination/identifier	CONTENT OF 2~2	CONVERTING,PROGRAM_ADDRESS,TO	read
+setStatement	setStatement/to/delegateCombination/identifier	CONTENT OF 2~2	CONVERTING,TO	read
+setStatement	setStatement/to/delegateCombination/identifier	CONTENT OF 2~2	CONVERTING,TO,UP	read
+setStatement	setStatement/to/delegateCombination/identifier	CONTENT OF 2~2	DOWN,FROM,TO	read
+setStatement	setStatement/to/delegateCombination/identifier	CONTENT OF 2~2	DOWN,PROGRAM_ADDRESS,TO	read
+setStatement	setStatement/to/delegateCombination/identifier	CONTENT OF 2~2	DOWN,TO	read
+setStatement	setStatement/to/delegateCombination/identifier	CONTENT OF 2~2	DOWN,TO,UP	read
+setStatement	setStatement/to/delegateCombination/identifier	CONTENT OF 2~2	FROM,PROGRAM_ADDRESS,TO	read
+setStatement	setStatement/to/delegateCombination/identifier	CONTENT OF 2~2	FROM,TO	read
+setStatement	setStatement/to/delegateCombination/identifier	CONTENT OF 2~2	FROM,TO,UP	read
+setStatement	setStatement/to/delegateCombination/identifier	CONTENT OF 2~2	PROGRAM_ADDRESS,TO	read
+setStatement	setStatement/to/delegateCombination/identifier	CONTENT OF 2~2	PROGRAM_ADDRESS,TO,UP	read
+setStatement	setStatement/to/delegateCombination/identifier	CONTENT OF 2~2	TO	read
+setStatement	setStatement/to/delegateCombination/identifier	CONTENT OF 2~2	TO,UP	read
+setStatement	setStatement/to/entry/identifier	ENTRY 1	CONVERTING,DOWN,TO	read
+setStatement	setStatement/to/entry/identifier	ENTRY 1	CONVERTING,FROM,TO	read
+setStatement	setStatement/to/entry/identifier	ENTRY 1	CONVERTING,PROGRAM_ADDRESS,TO	read
+setStatement	setStatement/to/entry/identifier	ENTRY 1	CONVERTING,TO	read
+setStatement	setStatement/to/entry/identifier	ENTRY 1	CONVERTING,TO,UP	read
+setStatement	setStatement/to/entry/identifier	ENTRY 1	DOWN,FROM,TO	read
+setStatement	setStatement/to/entry/identifier	ENTRY 1	DOWN,PROGRAM_ADDRESS,TO	read
+setStatement	setStatement/to/entry/identifier	ENTRY 1	DOWN,TO	read
+setStatement	setStatement/to/entry/identifier	ENTRY 1	DOWN,TO,UP	read
+setStatement	setStatement/to/entry/identifier	ENTRY 1	FROM,PROGRAM_ADDRESS,TO	read
+setStatement	setStatement/to/entry/identifier	ENTRY 1	FROM,TO	read
+setStatement	setStatement/to/entry/identifier	ENTRY 1	FROM,TO,UP	read
+setStatement	setStatement/to/entry/identifier	ENTRY 1	PROGRAM_ADDRESS,TO	read
+setStatement	setStatement/to/entry/identifier	ENTRY 1	PROGRAM_ADDRESS,TO,UP	read
+setStatement	setStatement/to/entry/identifier	ENTRY 1	TO	read
+setStatement	setStatement/to/entry/identifier	ENTRY 1	TO,UP	read
+setStatement	setStatement/to/identifier	CONTENT OF 1	CONVERTING,DOWN,TO,AS	read
+setStatement	setStatement/to/identifier	CONTENT OF 1	CONVERTING,FROM,TO,AS	read
+setStatement	setStatement/to/identifier	CONTENT OF 1	CONVERTING,PROGRAM_ADDRESS,TO,AS	read
+setStatement	setStatement/to/identifier	CONTENT OF 1	CONVERTING,TO,AS	read
+setStatement	setStatement/to/identifier	CONTENT OF 1	CONVERTING,TO,UP,AS	read
+setStatement	setStatement/to/identifier	CONTENT OF 1	DOWN,FROM,TO,AS	read
+setStatement	setStatement/to/identifier	CONTENT OF 1	DOWN,PROGRAM_ADDRESS,TO,AS	read
+setStatement	setStatement/to/identifier	CONTENT OF 1	DOWN,TO,AS	read
+setStatement	setStatement/to/identifier	CONTENT OF 1	DOWN,TO,UP,AS	read
+setStatement	setStatement/to/identifier	CONTENT OF 1	FROM,PROGRAM_ADDRESS,TO,AS	read
+setStatement	setStatement/to/identifier	CONTENT OF 1	FROM,TO,AS	read
+setStatement	setStatement/to/identifier	CONTENT OF 1	FROM,TO,UP,AS	read
+setStatement	setStatement/to/identifier	CONTENT OF 1	LENGTH,TO,AS	read
+setStatement	setStatement/to/identifier	CONTENT OF 1	PROGRAM_ADDRESS,TO,AS	read
+setStatement	setStatement/to/identifier	CONTENT OF 1	PROGRAM_ADDRESS,TO,UP,AS	read
+setStatement	setStatement/to/identifier	CONTENT OF 1	TO,AS	read
+setStatement	setStatement/to/identifier	CONTENT OF 1	TO,UP,AS	read
+setStatement	setStatement/to/identifier	SET 1	TO	read
+setStatement	setStatement/to/identifier	TO 1	TO	read
+setStatement	setStatement/to/integer	CONTENT OF 1	CONVERTING,DOWN,TO,AS	read
+setStatement	setStatement/to/integer	CONTENT OF 1	CONVERTING,FROM,TO,AS	read
+setStatement	setStatement/to/integer	CONTENT OF 1	CONVERTING,PROGRAM_ADDRESS,TO,AS	read
+setStatement	setStatement/to/integer	CONTENT OF 1	CONVERTING,TO,AS	read
+setStatement	setStatement/to/integer	CONTENT OF 1	CONVERTING,TO,UP,AS	read
+setStatement	setStatement/to/integer	CONTENT OF 1	DOWN,FROM,TO,AS	read
+setStatement	setStatement/to/integer	CONTENT OF 1	DOWN,PROGRAM_ADDRESS,TO,AS	read
+setStatement	setStatement/to/integer	CONTENT OF 1	DOWN,TO,AS	read
+setStatement	setStatement/to/integer	CONTENT OF 1	DOWN,TO,UP,AS	read
+setStatement	setStatement/to/integer	CONTENT OF 1	FROM,PROGRAM_ADDRESS,TO,AS	read
+setStatement	setStatement/to/integer	CONTENT OF 1	FROM,TO,AS	read
+setStatement	setStatement/to/integer	CONTENT OF 1	FROM,TO,UP,AS	read
+setStatement	setStatement/to/integer	CONTENT OF 1	PROGRAM_ADDRESS,TO,AS	read
+setStatement	setStatement/to/integer	CONTENT OF 1	PROGRAM_ADDRESS,TO,UP,AS	read
+setStatement	setStatement/to/integer	CONTENT OF 1	TO,AS	read
+setStatement	setStatement/to/integer	CONTENT OF 1	TO,UP,AS	read
+setStatement	setStatement/to/name	CONTENT OF 1	CONVERTING,DOWN,TO,AS	read
+setStatement	setStatement/to/name	CONTENT OF 1	CONVERTING,FROM,TO,AS	read
+setStatement	setStatement/to/name	CONTENT OF 1	CONVERTING,PROGRAM_ADDRESS,TO,AS	read
+setStatement	setStatement/to/name	CONTENT OF 1	CONVERTING,TO,AS	read
+setStatement	setStatement/to/name	CONTENT OF 1	CONVERTING,TO,UP,AS	read
+setStatement	setStatement/to/name	CONTENT OF 1	DOWN,FROM,TO,AS	read
+setStatement	setStatement/to/name	CONTENT OF 1	DOWN,PROGRAM_ADDRESS,TO,AS	read
+setStatement	setStatement/to/name	CONTENT OF 1	DOWN,TO,AS	read
+setStatement	setStatement/to/name	CONTENT OF 1	DOWN,TO,UP,AS	read
+setStatement	setStatement/to/name	CONTENT OF 1	FROM,PROGRAM_ADDRESS,TO,AS	read
+setStatement	setStatement/to/name	CONTENT OF 1	FROM,TO,AS	read
+setStatement	setStatement/to/name	CONTENT OF 1	FROM,TO,UP,AS	read
+setStatement	setStatement/to/name	CONTENT OF 1	PROGRAM_ADDRESS,TO,AS	read
+setStatement	setStatement/to/name	CONTENT OF 1	PROGRAM_ADDRESS,TO,UP,AS	read
+setStatement	setStatement/to/name	CONTENT OF 1	TO,AS	read
+setStatement	setStatement/to/name	CONTENT OF 1	TO,UP,AS	read
+setStatement	setStatement/up/identifier	UP BY 1	CONVERTING,DOWN,UP	read
+setStatement	setStatement/up/identifier	UP BY 1	CONVERTING,FROM,UP	read
+setStatement	setStatement/up/identifier	UP BY 1	CONVERTING,PROGRAM_ADDRESS,UP	read
+setStatement	setStatement/up/identifier	UP BY 1	CONVERTING,TO,UP	read
+setStatement	setStatement/up/identifier	UP BY 1	CONVERTING,UP	read
+setStatement	setStatement/up/identifier	UP BY 1	DOWN,FROM,UP	read
+setStatement	setStatement/up/identifier	UP BY 1	DOWN,PROGRAM_ADDRESS,UP	read
+setStatement	setStatement/up/identifier	UP BY 1	DOWN,TO,UP	read
+setStatement	setStatement/up/identifier	UP BY 1	DOWN,UP	read
+setStatement	setStatement/up/identifier	UP BY 1	FROM,PROGRAM_ADDRESS,UP	read
+setStatement	setStatement/up/identifier	UP BY 1	FROM,TO,UP	read
+setStatement	setStatement/up/identifier	UP BY 1	FROM,UP	read
+setStatement	setStatement/up/identifier	UP BY 1	PROGRAM_ADDRESS,TO,UP	read
+setStatement	setStatement/up/identifier	UP BY 1	PROGRAM_ADDRESS,UP	read
+setStatement	setStatement/up/identifier	UP BY 1	TO,UP	read
+setStatement	setStatement/up/identifier	UP BY 1	UP	read
+setStatement	setStatement/up/integer	UP BY 1	CONVERTING,DOWN,UP	read
+setStatement	setStatement/up/integer	UP BY 1	CONVERTING,FROM,UP	read
+setStatement	setStatement/up/integer	UP BY 1	CONVERTING,PROGRAM_ADDRESS,UP	read
+setStatement	setStatement/up/integer	UP BY 1	CONVERTING,TO,UP	read
+setStatement	setStatement/up/integer	UP BY 1	CONVERTING,UP	read
+setStatement	setStatement/up/integer	UP BY 1	DOWN,FROM,UP	read
+setStatement	setStatement/up/integer	UP BY 1	DOWN,PROGRAM_ADDRESS,UP	read
+setStatement	setStatement/up/integer	UP BY 1	DOWN,TO,UP	read
+setStatement	setStatement/up/integer	UP BY 1	DOWN,UP	read
+setStatement	setStatement/up/integer	UP BY 1	FROM,PROGRAM_ADDRESS,UP	read
+setStatement	setStatement/up/integer	UP BY 1	FROM,TO,UP	read
+setStatement	setStatement/up/integer	UP BY 1	FROM,UP	read
+setStatement	setStatement/up/integer	UP BY 1	PROGRAM_ADDRESS,TO,UP	read
+setStatement	setStatement/up/integer	UP BY 1	PROGRAM_ADDRESS,UP	read
+setStatement	setStatement/up/integer	UP BY 1	TO,UP	read
+setStatement	setStatement/up/integer	UP BY 1	UP	read
+setStatement	setStatement/windowOf/identifier	INPUT-OUTPUT WINDOW 1		-
+sortStatement	sortStatement/input/procedureName/name	INPUT PROCEDURE 1		no-use: it names a section or a paragraph, not an item
+sortStatement	sortStatement/input/procedureName/name	INPUT PROCEDURE 1	GIVING	no-use: it names a section or a paragraph, not an item
+sortStatement	sortStatement/input/procedureName/name	THROUGH 1		no-use: it names a section or a paragraph, not an item
+sortStatement	sortStatement/input/procedureName/name	THROUGH 1	GIVING	no-use: it names a section or a paragraph, not an item
+sortStatement	sortStatement/input/procedureName/sectionName/name	ROLLBACK OF 1		no-use: it names a section or a paragraph, not an item
+sortStatement	sortStatement/input/procedureName/sectionName/name	ROLLBACK OF 1	GIVING	no-use: it names a section or a paragraph, not an item
+sortStatement	sortStatement/key/qualifiedDataName	KEY IS 1		read
+sortStatement	sortStatement/key/qualifiedDataName	KEY IS 1	GIVING	read
+sortStatement	sortStatement/keyArea/identifier	KEY AREA 1		-
+sortStatement	sortStatement/keyArea/identifier	KEY AREA 1	GIVING	-
+sortStatement	sortStatement/output/procedureName/name	OUTPUT PROCEDURE 1		no-use: it names a section or a paragraph, not an item
+sortStatement	sortStatement/output/procedureName/name	THROUGH 1		no-use: it names a section or a paragraph, not an item
+sortStatement	sortStatement/output/procedureName/sectionName/name	ROLLBACK OF 1		no-use: it names a section or a paragraph, not an item
+sortStatement	sortStatement/qualifiedDataName	SORT 1		update
+sortStatement	sortStatement/usingTable/qualifiedDataName	USING 1		-
+startBackupStatement	startBackupStatement/identifier	STARTBACKUP 1		-
+startBackupStatement	startBackupStatement/identifier	STARTBACKUP 2		-
+startStatement	startStatement/arithmeticExpression	WITH LENGTH 1		read
+startStatement	startStatement/formatPhrase/identifier	FORMAT IS 1		read
+startStatement	startStatement/identifier	INDEX IS 1		read
+startStatement	startStatement/identifier	KEY FIRST 1		read
+startStatement	startStatement/identifier	RECORD KEY 1		read
+startStatement	startStatement/identifier	RECORD KEY 2		read
+startStatement	startStatement/identifier	WAIT KEY 2		read
+startStatement	startStatement/identifier	WAIT KEY 2~2		read
+startStatement	startStatement/identifier	WAIT KEY 3		read
+startStatement	startStatement/indicatorsPhrase/identifier	INDICATORS ARE 1		-
+startStatement	startStatement/nullMapPhrase/identifier	NULL-KEY-MAP IS 1		read
+startStatement	startStatement/position/identifier	AFTER POSITION 1		read
+startStatement	startStatement/qualifiedDataName	WAIT KEY 1		read
+startStatement	startStatement/rollingPhrase/identifier	DOWN 1		-
+startStatement	startStatement/rollingPhrase/identifier	ROLLING LINES 1		-
+startStatement	startStatement/rollingPhrase/identifier	THROUGH 1		-
+startStatement	startStatement/size/identifier	WITH SIZE 1		read
+startStatement	startStatement/size/integer	WITH SIZE 1		read
+startStatement	startStatement/startThread/identifier	IDENTIFIED BY 1		write
+startStatement	startStatement/startThread/identifier	RETURNING INTO 1		write
+startStatement	startStatement/startThread/identifier	START 1		read
+startStatement	startStatement/startThread/identifier	STATUS IS 1		write
+startStatement	startStatement/startThread/identifier	USING CONTENT 1		read
+startStatement	startStatement/startThread/onException/qualifiedDataName	ON EXCEPTION 1		-
+startStatement	startStatement/startingPhrase/identifier	STARTING LINE 1		-
+startStatement	startStatement/terminalPhrase/identifier	TERMINAL IS 1		-
+startStatement	startStatement/timeLimit/identifier	TIME LIMIT 1		read
+startStatement	startStatement/whileKey/identifier	WHILE LIKE 1		read
+stopStatement	stopStatement/addressOf/identifier	ADDRESS OF 1		any
+stopStatement	stopStatement/addressOf/identifier	ADDRESS PROCEDURE 1		any
+stopStatement	stopStatement/addressOf/identifier	ADDRESS PROCEDURE 1	PROGRAM_ADDRESS	read
+stopStatement	stopStatement/addressOf/identifier	ADDRESS PROGRAM 1	PROGRAM_ADDRESS	read
+stopStatement	stopStatement/identifier	NORMAL STATUS 1		read
+stopStatement	stopStatement/identifier	RETURNING 1		read
+stopStatement	stopStatement/identifier	STOP 1		read
+stopStatement	stopStatement/identifier	STOP 2		read
+stopStatement	stopStatement/identifier	STOP THREAD 1		read
+stopStatement	stopStatement/integer	RETURNING 1		read
+stopStatement	stopStatement/integer	SIZE IS 1		read
+stringStatement	stringStatement/identifier	DELIMITED BY 1		read
+stringStatement	stringStatement/identifier	DELIMITED SIZE 1		read
+stringStatement	stringStatement/identifier	SIZE INTO 1		write
+stringStatement	stringStatement/identifier	WITH POINTER 1		readwrite
+stringStatement	stringStatement/separatedValues/identifier	INTO 1		-
+stringStatement	stringStatement/separatedValues/identifier	STRING 1		-
+subtractStatement	subtractStatement/corresponding/identifier	CORRESPONDING 1	CORRESPONDING	any
+subtractStatement	subtractStatement/corresponding/identifier	CORRESPONDING 1	CORRESPONDING,FROM	any
+subtractStatement	subtractStatement/from/identifier	FROM 1	CORRESPONDING,FROM	any
+subtractStatement	subtractStatement/from/identifier	FROM 1	FROM	update
+subtractStatement	subtractStatement/from/identifier	FROM 1	FROM,GIVING	read
+subtractStatement	subtractStatement/from/identifier	MODE NEAREST-AWAY-FROM-ZERO 1	FROM	update
+subtractStatement	subtractStatement/giving/identifier	MODE NEAREST-AWAY-FROM-ZERO 1	GIVING	write
+subtractStatement	subtractStatement/identifier	SUBTRACT 1		read
+subtractStatement	subtractStatement/identifier	SUBTRACT 1	FROM	read
+subtractStatement	subtractStatement/identifier	SUBTRACT 1	FROM,GIVING	read
+subtractStatement	subtractStatement/identifier	SUBTRACT 1	GIVING	read
+syncStatement	syncStatement/identifier	SYNC ON 1		read
+transceiveStatement	transceiveStatement/identifier	FROM 1	CD,FROM	-
+transceiveStatement	transceiveStatement/identifier	INTO 1	CD,FROM	-
+transformStatement	transformStatement/identifier	CHARACTERS FROM 1	FROM	read
+transformStatement	transformStatement/identifier	TO 1	FROM	read
+transformStatement	transformStatement/identifier	TRANSFORM 1		update
+transformStatement	transformStatement/identifier	TRANSFORM 1	FROM	update
+tryStatement	tryStatement/catchPhrase/dataName	CATCH 1	AS	write
+unstringStatement	unstringStatement/identifier	COUNT IN 1		write
+unstringStatement	unstringStatement/identifier	DELIMITED ALL 1		read
+unstringStatement	unstringStatement/identifier	DELIMITED ALL 1~2		read
+unstringStatement	unstringStatement/identifier	DELIMITER IN 1		write
+unstringStatement	unstringStatement/identifier	DELIMITER IN 1~2		write
+unstringStatement	unstringStatement/identifier	OR ALL 1		read
+unstringStatement	unstringStatement/identifier	TALLYING IN 1		update
+unstringStatement	unstringStatement/identifier	UNSTRING 1		read
+unstringStatement	unstringStatement/identifier	WITH POINTER 1		readwrite
+unstringStatement	unstringStatement/separatedValues/identifier	INTO 1		-
+useStatement	useStatement/beforeReportingDeclarative/identifier	BEFORE REPORTING 1		no-use: it names a report or a report group, not an item
+useStatement	useStatement/debugDeclarative/identifier	PROCEDURES ALL 1		any
+useStatement	useStatement/debugDeclarative/identifier	PROCEDURES ALL 1~2		any
+useStatement	useStatement/debugDeclarative/procedureName/name	PROCEDURES ALL 1		no-use: it names a section or a paragraph, not an item
+useStatement	useStatement/debugDeclarative/procedureName/sectionName/name	ROLLBACK OF 1		no-use: it names a section or a paragraph, not an item
+useStatement	useStatement/errorDeclarative/dataName	OUTPUT GIVING 1		-
+useStatement	useStatement/errorDeclarative/dataName	OUTPUT GIVING 2		-
+useStatement	useStatement/windowDeclarative/dataName	FOR WINDOW 1		-
+validateStatement	validateStatement/identifier	VALIDATE 1		-
+waitStatement	waitStatement/eventPointer/qualifiedDataName	WAIT FOR 1		read
+waitStatement	waitStatement/identifier	RETURNING INTO 1		write
+waitStatement	waitStatement/identifier	STATUS IS 1		write
+waitStatement	waitStatement/identifier	THREAD BEFORE 1		-
+waitStatement	waitStatement/identifier	THREAD SIZE 1		-
+waitStatement	waitStatement/identifier	THREAD STATUS 1		write
+waitStatement	waitStatement/identifier	THREAD THREAD 1		-
+waitStatement	waitStatement/onException/qualifiedDataName	ON EXCEPTION 1		-
+waitStatement	waitStatement/threadPointer/qualifiedDataName	FOR THREAD 1		read
+waitStatement	waitStatement/threadPointer/qualifiedDataName	WAIT FOR 1		read
+windowEraseStatement	windowEraseStatement/identifier	ERASE ATTRIBUTE 1		-
+windowEraseStatement	windowEraseStatement/identifier	UNPROTECTED FIELD 1		-
+writeStatement	writeStatement/dataName	KEY PROCESSING-INSTRUCTION 1		read
+writeStatement	writeStatement/dataName	KEY PROCESSING-INSTRUCTION 1	FROM	read
+writeStatement	writeStatement/formatPhrase/identifier	FORMAT IS 1		-
+writeStatement	writeStatement/formatPhrase/identifier	FORMAT IS 1	FROM	-
+writeStatement	writeStatement/identifier	AFTER POSITIONING 1		read
+writeStatement	writeStatement/identifier	AFTER POSITIONING 1	FROM	read
+writeStatement	writeStatement/identifier	BEFORE POSITIONING 1		read
+writeStatement	writeStatement/identifier	BEFORE POSITIONING 1	FROM	read
+writeStatement	writeStatement/identifier	FROM 1	FROM	read
+writeStatement	writeStatement/identifier	KEY 1		read
+writeStatement	writeStatement/identifier	KEY 1	FROM	read
+writeStatement	writeStatement/identifier	TO LINE 1		read
+writeStatement	writeStatement/identifier	TO LINE 1	FROM	read
+writeStatement	writeStatement/indicatorsPhrase/identifier	INDICATORS ARE 1		-
+writeStatement	writeStatement/indicatorsPhrase/identifier	INDICATORS ARE 1	FROM	-
+writeStatement	writeStatement/integer	AFTER POSITIONING 1		read
+writeStatement	writeStatement/integer	AFTER POSITIONING 1	FROM	read
+writeStatement	writeStatement/integer	BEFORE POSITIONING 1		read
+writeStatement	writeStatement/integer	BEFORE POSITIONING 1	FROM	read
+writeStatement	writeStatement/integer	TO LINE 1		read
+writeStatement	writeStatement/integer	TO LINE 1	FROM	read
+writeStatement	writeStatement/mnemonicName/identifier	BEFORE POSITIONING 1		no-use: it names a device, a call convention or an object file, not an item
+writeStatement	writeStatement/mnemonicName/identifier	BEFORE POSITIONING 1	FROM	no-use: it names a device, a call convention or an object file, not an item
+writeStatement	writeStatement/nullMapPhrase/identifier	NULL-KEY-MAP IS 1		-
+writeStatement	writeStatement/nullMapPhrase/identifier	NULL-KEY-MAP IS 1	FROM	-
+writeStatement	writeStatement/qualifiedDataName	KEY ALL 1		read
+writeStatement	writeStatement/qualifiedDataName	KEY ALL 1	FROM	read
+writeStatement	writeStatement/recordName/identifier	WRITE 1		read
+writeStatement	writeStatement/recordName/identifier	WRITE 1	FROM	write
+writeStatement	writeStatement/retryPhrase/identifier	RETRY 1		read
+writeStatement	writeStatement/retryPhrase/identifier	RETRY 1	FROM	read
+writeStatement	writeStatement/retryPhrase/identifier	RETRY FOR 1		read
+writeStatement	writeStatement/retryPhrase/identifier	RETRY FOR 1	FROM	read
+writeStatement	writeStatement/retryPhrase/integer	RETRY 1		read
+writeStatement	writeStatement/retryPhrase/integer	RETRY 1	FROM	read
+writeStatement	writeStatement/retryPhrase/integer	RETRY FOR 1		read
+writeStatement	writeStatement/retryPhrase/integer	RETRY FOR 1	FROM	read
+writeStatement	writeStatement/rollingPhrase/identifier	DOWN 1		-
+writeStatement	writeStatement/rollingPhrase/identifier	DOWN 1	FROM	-
+writeStatement	writeStatement/rollingPhrase/identifier	ROLLING LINES 1		-
+writeStatement	writeStatement/rollingPhrase/identifier	ROLLING LINES 1	FROM	-
+writeStatement	writeStatement/rollingPhrase/identifier	THROUGH 1		-
+writeStatement	writeStatement/rollingPhrase/identifier	THROUGH 1	FROM	-
+writeStatement	writeStatement/startingPhrase/identifier	STARTING LINE 1		-
+writeStatement	writeStatement/startingPhrase/identifier	STARTING LINE 1	FROM	-
+writeStatement	writeStatement/terminalPhrase/identifier	TERMINAL IS 1		-
+writeStatement	writeStatement/terminalPhrase/identifier	TERMINAL IS 1	FROM	-
+xmlGenerateStatement	xmlGenerateStatement/codepage/integer	WITH ENCODING 1	FROM	read
+xmlGenerateStatement	xmlGenerateStatement/identifier	COUNT IN 1	FROM	write
+xmlGenerateStatement	xmlGenerateStatement/identifier	FROM 1	FROM	read
+xmlGenerateStatement	xmlGenerateStatement/identifier	NAMESPACE-PREFIX IS 1	FROM	read
+xmlGenerateStatement	xmlGenerateStatement/identifier	XML GENERATE 1		write
+xmlGenerateStatement	xmlGenerateStatement/identifier	XML GENERATE 1	FROM	write
+xmlGenerateStatement	xmlGenerateStatement/identifier	XML-DECLARATION NAMESPACE 1	FROM	read
+xmlGenerateStatement	xmlGenerateStatement/naming/identifier	XML-DECLARATION NAME 1	FROM	no-use: it only says how or whether an item of the group is taken; the group has the use
+xmlGenerateStatement	xmlGenerateStatement/onException/qualifiedDataName	ON EXCEPTION 1	FROM	-
+xmlGenerateStatement	xmlGenerateStatement/suppression/identifier	XML-DECLARATION SUPPRESS 1	FROM	no-use: it only says how or whether an item of the group is taken; the group has the use
+xmlGenerateStatement	xmlGenerateStatement/typing/identifier	XML-DECLARATION TYPE 1	FROM	no-use: it only says how or whether an item of the group is taken; the group has the use
+xmlParseStatement	xmlParseStatement/codepage/integer	WITH ENCODING 1		read
+xmlParseStatement	xmlParseStatement/identifier	NATIONAL VALIDATING 1		read
+xmlParseStatement	xmlParseStatement/identifier	XML PARSE 1		read
+xmlParseStatement	xmlParseStatement/onException/qualifiedDataName	ON EXCEPTION 1		-
+xmlParseStatement	xmlParseStatement/procedureName/name	PROCESSING PROCEDURE 1		no-use: it names a section or a paragraph, not an item
+xmlParseStatement	xmlParseStatement/procedureName/name	THROUGH 1		no-use: it names a section or a paragraph, not an item
+xmlParseStatement	xmlParseStatement/procedureName/sectionName/name	ROLLBACK OF 1		no-use: it names a section or a paragraph, not an item

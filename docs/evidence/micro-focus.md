@@ -2005,6 +2005,25 @@ These places were searched for the six sections above.
 - **Internet Archive, full texts:** SC28-6483-2 (`bitsavers_ibm370OSVSOBOLCompilerandLibraryProgrammersGuideJu_44783726`) and VS COBOL for OS/VS, GC26-3857-3 (`bitsavers_ibm370OSVSCOBOLforOSVSRel2.4Aug83_25369822`). bitsavers.org answered 403 for the file.
 - **Web, in English, Japanese and Chinese:** searched with WebSearch/WebFetch, no browser. The support pages of microfocus.com answered 403.
 
+<a id="mf-file-names-of-programs"></a>
+
+## Micro Focus: a program called by the name of its file
+
+`CALL` and `CANCEL` find the program of a source file by the name of the file, where nothing else has that name. What a second name for the same file gives in one run no page tells: the point UCA083.
+
+| Page | What it says |
+| --- | --- |
+| `prcall` of Server Express 2.0, `user-guide-24` of COBOL for UNIX on HP MPE/iX 5.0 | the literal or item has "the Program-ID, the entry point name, or the basename of the source file (that is, the filename without any extension)"; the entry points of all loaded programs come first, then the disk |
+| `cycomp` of Server Express 2.0, 6.3; `system-reference-1-45` of HP MPE/iX 5.0 | of a source with several programs the first goes to `source-file.int`, each later one to `program-id.int` |
+| `prcall` 2.1.1.1 of Server Express 2.0; `prwrit` of Object COBOL 4.1; the page on calling of Visual COBOL 12.0 | of a program which is loaded when it is called "the filename is used to identify it"; it "can be located only by its filename". A program which is linked is found by its PROGRAM-ID |
+| HRLHLHCLANU008 (Enterprise Developer 2.1) | two programs of a run unit which are not in others cannot have one name |
+| HRLHLHPDF804, HRLHLHPDF805 (Enterprise Developer 2.1) | the name can be one "which identifies a file that contains executable program code"; two names for one file are "operating-system specific" |
+| HRLHLHPDFC03, HRLHLHCLANU045F012 (Enterprise Developer 2.1) | `SET … TO ENTRY` and `ADDRESS OF PROGRAM` have a program-name or an entry-name, and no file |
+| HRCDRHCDIR9H, HRCDRHCDIR3R (Enterprise Developer 2.1, Japanese) | `PROGID-INT-NAME` takes the name of the executable file from PROGRAM-ID; `INT` can name it |
+
+- **Letters:** article 10994 of the vendor's community (KB 4108, 2013): on UNIX those of the file count, on Windows not. Articles 15896 and 480 stand against each other for Windows with `CASE`; 480 states it without a run. There letters count, as for programs.
+- **Several files with one PROGRAM-ID:** the PROGRAM-ID of a program which is not loaded counts for nothing by these pages, so the name is that of the file. With `PROGID-INT-NAME`, with another name by `INT`, `GNT` or `OBJ`, and for a later program of a source, the executable file has the PROGRAM-ID as its name, and no page tells which of two files of one name stays. What a name finds while a copy of the program is loaded depends on what is loaded, which is not followed.
+
 <a id="mf-case-default"></a>
 
 ## Micro Focus: CASE as the default on UNIX
@@ -2013,10 +2032,15 @@ These places were searched for the six sections above.
 
 | Books | Default |
 | --- | --- |
-| COBOL for UNIX on HP MPE/iX 5.0 (`system-reference-2-33`), Object COBOL 4.1, Object COBOL Developer Suite 4.1.40 and 4.2, Server Express 1.0, 2.0, 2.0.11 SP1 and 2.2 SP1, and 4.0 SP2, 5.0 and 5.1 in Japanese (cyadir), Reuze Developer 6.0d (`rhcdir1r`) | `NOCASE` |
-| Enterprise Developer 2.1 to 2.2 Update 1, Japanese (HRCDRHCDIR1R) | `CASE`, no platform named |
-| Enterprise Developer 2.2 Update 2 to 11.0 and Visual COBOL 2.3 Update 2 to 11.0, Japanese (HRCDRHCDIR1R); Visual COBOL 12.0, English (`ZI9nTLkvEcSySgtPj1DL6w`) | `NOCASE` on Windows, `CASE` on UNIX |
+| COBOL for UNIX on HP MPE/iX 5.0 (`system-reference-2-33`), Object COBOL 4.1, Object COBOL Developer Suite 4.1.40 and 4.2, Server Express 1.0, 2.0, 2.0.11 SP1 and 2.2 SP1, and 4.0 SP2, 5.0 and 5.1 in Japanese (cyadir) | `NOCASE` |
+| Reuze Developer 6.0d (level 14), `rhcdir1r` in `reference/micro-focus/reuze-developer-6.0d/t0424/rhcdir1r.htm` (Default `NOCASE`, Phase Generate) | `NOCASE` |
+| Levels 13 and 15: no page of `CASE` read; the release notes searched (below) none changes the default | no page; stays `NOCASE` |
+| Enterprise Developer 2.1 to 2.2 Update 1 (levels 16 and 17), Japanese (HRCDRHCDIR1R) | `CASE`, no platform named |
+| Enterprise Developer 2.2 Update 2 to 11.0 and Visual COBOL 2.3 Update 2 to 11.0 (levels 18 to 24), Japanese (HRCDRHCDIR1R) | `NOCASE` on Windows, `CASE` on UNIX |
+| Visual COBOL 12.0 Visual Studio, English (`psk1742953135620_2`, saved) | `NOCASE` (Windows product) |
 | The Visual Studio books of 5.0 to 11.0 | `NOCASE` |
+
+- **The rule here (our policy):** on UNIX from level 16 and with `MF` alone (the last saved level 24: Visual COBOL 11.0 and Enterprise Developer 11.0) `CASE` is the default, set by `Settings::new`; on Windows, without a platform and up to level 15 it stays `NOCASE`. HRCDRHCDIR1R of 2.1 to 2.2 Update 1 (levels 16 and 17) has `CASE` and names no platform; from 2.2 Update 2 it has `NOCASE` on Windows and `CASE` on UNIX. The Visual COBOL 12.0 Visual Studio page saved has `NOCASE` (a Windows product); the Eclipse page `ZI9nTLkvEcSySgtPj1DL6w` is only in the book list and is not saved in `reference/`, so no claim rests on it.
 
 No page of `CASE` or `NOCASE` was found in the books of Net Express 3.0 to 6.0, which are for Windows.
 
@@ -2024,11 +2048,11 @@ No page of `CASE` or `NOCASE` was found in the books of Net Express 3.0 to 6.0, 
 - **Literals:** the content of a literal given for a name "is the name that is externalized to the operating environment in a case-sensitive manner" (HRLHLHCLANU005, `E~D65Ehw8WpU05otl_OlEg`). So with `CASE`, `CALL "s"` does not name the program `S`. `CANCEL` and the literal of `ENTRY` follow the same names (HRLHLHPDF804, HRLHLHPDF805).
 - **Contained programs** are found whatever the case of the letters, with either value (HRLHLHPDFX02): "such program-names will be handled in a case-insensitive manner".
 - **`FOLD-CALL-NAME`** (HRCDRHCDIR3F, `9bBePaMK7CgXlJGZGnb6jw`) puts the names of `CALL`, `CANCEL`, `ENTRY`, `CHAIN` and `PROGRAM-ID` in upper or lower case. With it "the case of a program-name in a CALL statement does not matter". It works in the phase syntax check and `CASE` in the phase generate; that names folded so stay as they are with `CASE` is our reading. Its default is `NOFOLD-CALL-NAME` in every version. It does not change `SET ... TO ENTRY`. What `NOCASE` does with that name beside `"LOWER"` no page tells, which is the point UCA082 too.
-- **Not settled, the point UCA082:** an unquoted `PROGRAM-ID. s.` with `CASE`: `s` or `S`. No page names both `CASE` and the unquoted name and gives the result. An unquoted name in capital letters is the same in both readings.
-  - **Kept as `s`:** the page of `CASE`. The User Guide of COBOL for UNIX on HP MPE/iX 5.0 (`user-guide-24`) has the only example with a result: after `program-id. mainprog.`, `call "mainprog"` finds the program and "you could not call this program with" `call "MAINPROG"`; "this is case sensitive. By default, you must specify the program name in lower case". It does not name `CASE`, and the System Reference of the same product (`system-reference-2-33`) has `NOCASE` as the default, so the two books do not agree.
-  - **Folded to `S`:** HRLHLHCLANU005 and the page of `FOLD-CALL-NAME`, later than that User Guide, without naming `CASE`. Significant Changes in Behavior or Usage (`yxh1768308603529` of Visual COBOL 12.0, under Release 2.2, Interface Mapping Toolkit): for a program-id "in lowercase and … not surrounded by quotes, its corresponding entry-point name is now forced to uppercase when used in a Service Interface Operation. Previously, the case was preserved." That is a rule of service interfaces, not of `CALL`, and does not name `CASE`.
+- **The unquoted name with `CASE` is as it is written**: HRCDRHCDIR1R says `CASE` leaves external symbols such as `Program-ID` as they are, and the User Guide of COBOL for UNIX on HP MPE/iX 5.0 (`user-guide-24`) gives the example with its result: after `program-id. mainprog.`, `call "mainprog"` finds the program and "you could not call this program with" `call "MAINPROG"`; "this is case sensitive. By default, you must specify the program name in lower case". It does not name `CASE`; HRLHLHCLANU005 folds names to upper case without naming `CASE`.
   - **Vendor posts, cited only:** Rocket community 19454: `$SET CASE` "is causing the external names to be generated as lowercase" (the names are externals of Pro*COBOL, no PROGRAM-ID is shown). 15896: `CASE` affects the symbol the compiler creates, and "only on Unix" is the search case sensitive.
+  - **Not a rule of `CALL`:** Significant Changes in Behavior or Usage (`yxh1768308603529` of Visual COBOL 12.0, under Release 2.2, Interface Mapping Toolkit): for a program-id "in lowercase and … not surrounded by quotes, its corresponding entry-point name is now forced to uppercase when used in a Service Interface Operation. Previously, the case was preserved." That is a rule of service interfaces, and does not name `CASE`.
 - **Files:** a program which is not loaded yet is found by the name of its file (`nZ7hlJJ0N2REdHa4r4xLeA`), whose letters count on UNIX. A post on the Rocket community forum (`upper-and-lower-cases-10994`) names `FOLD-CALL-NAME` for this.
+- **Phase Generate and `.int`:** no page of `CASE` tells what `CASE` does in the phase Generate or for a `.int` file. A community answer, KB 3791 (Old KB# 3791; `reference/micro-focus/community/why-does-int-give-a-163-errror-and-gnt-does-not-3272.html`, posted 2013-02-15), says that directives which affect the behaviour, size and speed of `.gnt` code only affect the generation phase and have no effect in `.int` code; its example is `CHECKNUM` (Phase Generate). It does not name `CASE` or program names. It is a community answer, not a manual; our guide says that `run` takes the names of the generated code and claims no page for it. The search record is in [the evidence README](README.md#micro-focus-the-default-of-case-by-level-and-platform).
 - **Not found:** an example with a result for a version whose default is `CASE`; a note of the change of the default. The places are in [the list of searches](#mf-case-hash-octal-searched).
 
 <a id="mf-hash-in-names"></a>
@@ -2690,6 +2714,7 @@ A sender and a receiver which share a byte give an undefined result, by a rule f
 | `UNSTRING` | HRLHLHPDFC0B: "even if they are defined by the same data description entry" | p. 327 |
 | `INSPECT` | HRLHLHPDF90C: "even if" | p. 387 |
 | `INITIALIZE` | HRLHLHPDF90B: "even if" | p. 327 |
+| `SET` | the rule for all; HRLHLHPDFC03 has none of its own | p. 468: "undefined" |
 | `MOVE` | the rule for all; COBCH0643 (`wiq1742953185665` of the messages of 12.0): "If the source and target items in a move overlap, the result of the move is undefined" | p. 327, 429 |
 | `READ INTO`, `RETURN INTO`, `WRITE`, `REWRITE`, `RELEASE FROM` | HRLHLHPDFB02, B04, C0E, B03, B05: "must not be the same storage area" | p. 453, 459, 501, 458, 461 |
 
@@ -2698,6 +2723,7 @@ A sender and a receiver which share a byte give an undefined result, by a rule f
 - **`MOVE` with `BYTE-MODE-MOVE`** (HRCDRHCDIR8G) goes byte by byte.
 - **One item as parameter and as result of `INVOKE`** (`opusob` of Server Express 2.0 and 4.0 SP2, "Message Sending"): "The results are unpredictable if you send a message and use the same variable for sending a parameter and returning a result. For example, do not code: `invoke myObject "add" using aValue returning aValue`".
 - **`STRING` in the APARs of IBM:** PH53261 and PH53969 call an overlapping `STRING` undefined and add only a warning.
+- **`SET` of an index to one which overlaps it by a byte, by others** (comp.lang.cobol, program and results in `<gEpUj.141986$XH2.60405@fe03.news.easynews.com>`, `<yOWdnb6vy7-N97_VnZ2dnUVZ_qGknZ2d@mid-floridainternet>`, `<895dc45c-f9c4-4759-9f97-6a1895785920@d1g2000hsg.googlegroups.com>` and `<fvvdkq02is4@news5.newsguy.com>`): Micro Focus 3.2.50, Net Express 3.1.11 and 5.0 print "index values do NOT match"; Enterprise COBOL 3.4.1 prints that they match with `OPT` and that they do not with `NOOPT`. So the result depends on the compiler and its options, as the pages say.
 - **ILE COBOL** 7.5: the rule for all statements excepts operands "defined by the same data description entry" (Language Reference, PDF p. 278), as Micro Focus does; for `MOVE` the Programmer's Guide has "unpredictable" without an exception, and other results than OPM COBOL/400 (PDF p. 591).
 
 An overlapping `MOVE` of Enterprise COBOL, by what IBM shows:
@@ -2793,7 +2819,7 @@ Still open, with what the search gave:
 
 The English pages of 12.0 settle six registered points which other pages left open. Page IDs are of Visual COBOL 12.0 unless an edition is named.
 
-- **Functions which approximate** (`UAR012`): "Floating-point format is used for numeric non-integer results", in Returned Values of 21 functions, among them `qah1742952186436` (SQRT), `smh1742952184402` (MEAN) and `ylg1742952184056` (LOG); the same words in Enterprise Developer 2.1, Visual COBOL 11.0, Server Express 2.0 and 5.1, Net Express 5.1 and Object COBOL 4.1. Single or double precision is not told; the page of EXP (`usa1742952182536`) lacks the sentence.
+- **Functions which approximate** (`UAR012`): the representation of an integer or numeric function is `PIC SV9(39)ES9(4)`, said of every such function which is not trigonometric and has no COMP-2 argument (`pzm1742953020927`, `HRLHLHCLANU038`, Visual COBOL 12.0 and Enterprise Developer 2.1, English), and each intermediate result is truncated to 40 digits (`zqh1742953045959`, `HRLHLPDF603S005`). What stays open: how many of the 39 digits of the approximations are right (`qah1742952186436` SQRT, `ylg1742952184056` LOG, `rdz1742952184136` LOG10, `usa1742952182536` EXP, `ldy1742952188172` EXP10, `qyt1742952186537` VARIANCE, `mks1742952180891` STANDARD-DEVIATION, `jse1742952185620` ANNUITY), which numbers `RANDOM` gives (`hkx1742952185720`), and whether the 39th digit is cut or rounded. `MEAN`, `MEDIAN` and `MIDRANGE` are defined by their pages (`smh1742952184402`, `fzh1742952184503`, `alv1742952184588`); the six trigonometric functions give COMP-2. The search is in [README.md](README.md#approximate-functions-digits).
 - **References in `XML PARSE`** (`UXJ001`): `acp1742952205058` and `gla1742952204957`: one event "When XMLPARSE"XMLSS" is set or when running under .NET COBOL". The English page of 11.0 has "or" too, the Japanese pages of 3.0 to 11.0 "and".
 - **The indicator of a cut value** (`USQ081`): `vid1742952468034` and dbhost.htm of Server Express 5.1: "the indicator variable is set to the size of the data contained in the database".
 - **`SELECT INTO` host tables with more rows than elements** (`USQ085`): `ahi1742952516498` gives SQLCODE and SQLSTATE for each directive, `lld1742952467952` the rows returned.
@@ -3094,6 +3120,18 @@ A `$ELSE` or `$END` which has no `$IF` is ignored with a message. No Micro Focus
 - **Messages** (gsc1742953194279 of the messages of Visual COBOL 12.0): COBCH0767 "$END-IF expected" is for a missing end. None is for a second `$ELSE`.
 - **Searched without more:** every html page of `reference/micro-focus/` with `$ELSE`, in English and Japanese: no example has two of one `$IF`.
 
+<a id="mf-platform-constants-in-iso-conditions"></a>
+## Micro Focus: `__unix` and `__windows` in `>>IF`
+
+Question: do the constants which the compiler defines for the platform and the code (`__unix`, `__windows`, `__dotnet`, `__jvm`, `__native`) count in `>>IF` and `>>EVALUATE`, as in `$IF`?
+
+Result: no page tells. The sentence "use these with the conditional compilation commands" is on the pages of `$IF` and `$DISPLAY` alone.
+
+- With it: HRLHLHCOMP0N and HRLHLHCOMP0K of 9.0 (Japanese); F_OHIvRdNqw_07PRG8U6Yw and G482EpNih60N0xqATLjf2A of 11.0, 92iUBR5~NysOsdQ2WkhOnw and tmXaU1eHOZWrdCyfMJSLBQ of 12.0 (English). Not in 2.1 to 8.0, nor in the Japanese pages of 10.0 and 11.0. What's New of 9.0 names `$if` alone.
+- `>>IF`, `>>DEFINE` and `>>EVALUATE` (GUID-55BBB7F9, GUID-1A4F8633, GUID-6AF0F900 of 5.0 to 11.0) ask for compilation variables which `>>DEFINE` defines, and name no constant. "Two mechanisms": 6T~Oednrzpg0uh87XSO7Zw of 12.0.
+- Examples read: those of `>>IF` (74xpl9BMzKCu_5DltGpMdQ) use variables of `>>DEFINE` and DEFINE alone. No program in `reference/micro-focus` has one of the names behind `>>`, `community/` and `web/` included.
+- The web, with a browser: Yahoo! JAPAN in English, Japanese and Chinese (`">>IF __unix" OR ">>IF __windows" COBOL`: no hit; `"__unix" "__windows" ">>IF"` with and without `site:docs.rocketsoftware.com`: What's New of 9.0 and the `$IF` page of 11.0), Bing (nothing of the subject). Google and DuckDuckGo asked for a captcha.
+
 <a id="mf-if-and-end-in-two-texts"></a>
 ## Micro Focus: $IF in one text and its $END in another
 
@@ -3173,6 +3211,22 @@ Searched on the web, in English, Japanese and Chinese, for `ARITHMETIC VSC2`, th
 - An article of the vendor (12621, https://community.rocketsoftware.com/rocket-net-express-server-express-30/unexpected-results-in-remainder-target-in-divide-statement-without-on-size-12621): a quotient too small for its item, with the words of HRCDRHCDIR96, "of sufficient size to hold any valid value". Nothing on the last digit.
 - IBM: the results for `DIVIDE` of Enterprise COBOL 6.3 and 6.5 have the sentence of p. 338. The APARs on wrong remainders (PI97620 read; PH14291, PI90580, PH51837 and PH53320 from the results) are about overlapping items, ARCH and OPT, with no `P`.
 - Not read: docs.rocketsoftware.com, whose text shows only in a browser, and www.microfocus.com, which answers 403.
+
+
+<a id="mf-remainder-server-express"></a>
+
+## Server Express: the default of the directive REMAINDER
+
+Question: which `REMAINDER` holds in Server Express without a directive? It decides whether `DIVIDE -7 BY 2 GIVING Q REMAINDER R` with an unsigned `Q` gives -13 (`"1"`) or -1 (`"2"`).
+
+Result: `"1"`, as in Visual COBOL and Enterprise Developer. The page of the directive alone says `"2"`, against the default dialect and against `DIVIDE` in the same books.
+
+- **For `"2"`:** `REMAINDER` in cyadir of Server Express 1.0, 2.0, 2.0.11 SP1, 2.2 SP1, 4.0 SP2, 5.0 and 5.1: "Default: REMAINDER"2"". All seven also have the directive as `Initial`.
+- **For `"1"`:**
+  - `DIALECT` in the same cyadir: the default is `DIALECT"ANS85"`, and "various other Compiler directives are set by default". The lists of the dialects have `REMAINDER"1"`, that of ANS85 among them (2.0 and 4.0 SP2 read).
+  - `DIVIDE`, lrpdf8 of 2.0 and lhpdf80e of 4.0 SP2: the remainder is "the result of subtracting the product of the quotient (identifier-3) and the divisor from the dividend", and the quotient is an intermediate field only for an edited item. That is the algorithm of `"1"`.
+  - HRCDRHCDIR96 from 2.1 on: `"1"` is the default.
+- **Searched without result:** a note on the difference in cyadir, lrpdf8, lhpdf80e and prwrit; the books of Net Express 3.0 to 5.1 here have no page of the directive.
 
 
 <a id="string-subscripts"></a>
@@ -3274,6 +3328,22 @@ No page tells which argument a data-name has that stands twice in `USING` of the
   - Google and DuckDuckGo: refused with a CAPTCHA, which was not gone round.
   - Bing: nothing on the question.
   - Yahoo! JAPAN: the message pages above and the `USING` page of IBM. HRERRHSERRSI of Visual COBOL 5.0 and 11.0 and `emsynt.htm` of Server Express 4.0 were opened at amc.rocketsoftware.co.jp.
+
+<a id="mf-parameter-of-the-container"></a>
+## Micro Focus: a parameter of a contained program which is a GLOBAL item of its container
+
+No page tells whether `USING` or `RETURNING` in the header of a contained program can name an item of the `LINKAGE SECTION` of the program around it. It is refused as not supported: describe the item in the `LINKAGE SECTION` of the contained program.
+
+- HRLHLHDPF602 (Enterprise Developer 2.1 and 7.0, English): data-name-1 "must be defined as a level 01 or a level 77 entry in the Linkage Section, File Section or Working-Storage Section", data-name-3 "in the Linkage Section". Whose, it does not say. HRLHLHPDF902 has the same for `ENTRY`, which a contained program cannot have.
+- HRLHLHPDF40A: "The GLOBAL clause can also be specified in the Linkage Section", and "a statement in a program contained directly or indirectly within a program which describes a global name can reference that name without describing it again". The header is no statement. HRLHLHCLANU909 gives a name in a source element, also in one within it, the item of the container if it has none itself.
+- Searched for a sentence with GLOBAL together with Linkage, USING, RETURNING or parameter: the 2,135 pages with GLOBAL in the 136 folders of `reference/micro-focus/`, English and Japanese. Nothing on headers.
+- Messages of `emsynt.htm` of Server Express 4.0 SP2: 0618, a data item is not defined in the Linkage Section; 0657, it should be declared in the Linkage Section; 0624, a record of the Linkage Section is not in the header; 0631, GLOBAL is in the Linkage Section. None says whose Linkage Section, or tells of an item of another program.
+- Examples of the vendor: in all pages and programs there no header names an item which the same text describes with GLOBAL. HRLHLHEXAM05 has a contained program with a parameter: it describes that in its own `LINKAGE SECTION`, and takes the GLOBAL item in a statement.
+- Others, no evidence for Micro Focus:
+  - ANSI X3.23-1985 (FIPS 21-2, PDF p. 107): the parameters of the header "must be described in the Linkage Section of that program's Data Division".
+  - Enterprise COBOL 6.4 (PDF p. 288): "in the LINKAGE SECTION of the called subprogram". Fujitsu (B1WD-3304-05, PDF p. 162): "in the called program's LINKAGE SECTION".
+  - cobc 3.2, with `-std=default`, `ibm` and `mf`, takes an item of the `LINKAGE SECTION` of the container: it is the parameter, with the storage of the argument. It refuses one of the `WORKING-STORAGE SECTION`.
+- The web, searched in English, Japanese and Chinese (Yahoo! JAPAN for Japanese and Chinese) for whose Linkage Section the `USING` or `RETURNING` of a contained program means, and for a GLOBAL item of the container there: HRLHLHPDF40A of Visual COBOL 2.3, 6.0, 8.0 and 9.0, HRLHLHPDF902, "Nested Programs" (GUID-54AC5D7A), pages of IBM, Hitachi, Fujitsu and HP, and Japanese tutorials. None tells it, so the refusal is ours.
 
 <a id="mf-parameter-which-redefines"></a>
 ## Micro Focus: a parameter that REDEFINES another item
@@ -3397,6 +3467,26 @@ Result: a written EXCLUSIVE or NO LOCKING excludes a second reader (9/065). For 
 | HRLHLHCPRO01U019 | The rules hold between file connectors of one run unit too |
 
 Searched with WebSearch/WebFetch, no browser, in English, Japanese and Chinese: only these pages of other versions; no original Microsoft manual. No sample program in `reference/` uses LOCKING. The helps of Microsoft COBOL 4.5 and 5.0 which can be read have directives only.
+
+<a id="mf-cblproto-copybook"></a>
+## cblproto.cpy and cbltypes.cpy: what they hold, and what may be shipped
+
+Result: the files may not be shipped. The pages give the pictures of 22 elementary types, the listings of 21 groups, and the syntax of each routine, so an own copybook can be written from them.
+
+| Question | Source | What it says |
+| --- | --- | --- |
+| What they are | HHCLCHCALL17 (VC 2.3 U2 ja, ED 7.0 en), chcall17 of Server Express 5.1 WP2, prcblr of Server Express 2.0 and 4.0 SP2, `eil1742952400983` (VC 12.0 en) | cbltypes.cpy has all types of the library routines, CBLT- and CBLTE-; cblproto.cpy copies it and has all prototypes, "In some cases ... declared as ANY". The COPY stands before the Identification Division |
+| Types | The pages of the routines, with a listing as `01 cblt-fileexist-buf typedef.` in HRCLRHCALL1I (ED 7.0 en) | Table in `design/rules-to-code.md` |
+| Pro\*COBOL | the same page | "you cannot use the prototypes defined in cblproto.cpy if you are also using such a preprocessor" |
+| LANGLEVEL | `eil1742952400983`, `yxh1768308603529` (VC 12.0 en), changes of release 6.0 | "it must be set to a level of at least 21" |
+| Licence of Micro Focus | Additional License Authorizations for Visual COBOL and Enterprise software products (opentext.com, PDF) | "Licensee shall not use the Licensed Software, nor reproduce or distribute any files supplied as part of the Licensed Software, in order to create a compiler, interpreter, runtime support product" |
+| Other files of these names | GCC, `libgcobol/compat/gnu/cpy/cblproto.cpy` | No notice in the file; it belongs to GCC, so it is not copied |
+
+The listing of cblt-fileexist-buf has `cblte-fe-hundreths`; the correct spelling stands only in descriptions.
+
+Samples with `COPY "cblproto.cpy"`: MYMAIN (HHCLCHCALL17), the byte-stream files (HRCLRHCALL7C), threads (HRCLRHCALL7B), folders (HRCLRHCALL7I), the service flags (GUID-EED6B9D2, GUID-0BDFDC65), uiscrm of Server Express 4.0 SP2. None prints the content of the file.
+
+Searched with WebSearch/WebFetch, no browser, in English, Japanese and Chinese: the pages above in other versions, a request for GnuCOBOL (feature request 518), and a demonstration of CBL_GET_OS_INFO in the forum whose page came empty. microfocus.com answers 403 for the licence of Mainframe Express Reuze.
 
 <a id="dbspace-default-by-level"></a>
 ## The default of DBSPACE at levels 7 to 11
@@ -3535,3 +3625,66 @@ Searched:
 - `reference/micro-focus`, `rm-cobol` and `acucobol`, text pages, for `COMP`, `COMP-4`, `COMP-5` and `COMPUTATIONAL` with a number of one or two digits in parentheses: no example. Those with a number are `BINARY(n)` (GUID-BFFBC04E-A980-4369-947E-2D4CD901EE4E, HRLHLHDRMF01U915). The manuals in PDF were searched for RM/COBOL only.
 - The web with WebSearch, no browser, in English, Japanese and Chinese: the page of COBCH1804 in other versions (Visual COBOL 3.0 and 5.0 on microfocus.com), no listing and no result of a run. The forum was not searched, as the page answers the question.
 
+<a id="mf-file-name-points"></a>
+## File name mapping: what the pages settle, and the points that stay
+
+Result: ten rules which were taken as silent are told by a page; sixteen situations stay unsettled. The table is `design/cases/mf-file-names.tsv`.
+
+| Question | Source | What it says |
+| --- | --- | --- |
+| `$` in Object COBOL 4.1 | 2.3.5 of its fhname | "This causes the system to search for the environment variable dd_file1 then $file1 ... If this is not found, the system returns a "file not found" condition" |
+| Lists in Object COBOL 4.1 | 2.3.1 of its fhname | "dd_dir=\a\b;\c\d;"; a file of I/O, OUTPUT or EXTEND which is on no path "will be created in the first directory" |
+| `$filename` for `EXTERNAL` | p. 51 of B2433-90044 (COBOL 3.2), 2.3.2 of fhname (Object COBOL 4.1) | Third in the search order, before the name without `dd_` |
+| An empty entry in front of a list | the tables of the same two pages | "current directory/file1", then d1/d2/file1. The row of 4.1 is printed without the separator |
+| A hyphen or slash in front of a name | p. 72 of B2433-90046, 2.3.7 of fhname (Object COBOL 4.1), cyaenv (Server Express 4.0 SP2), `omy1763463770907` (Visual COBOL 12.0, UNIX) | "Any dd_ and COBDATA mappings are ignored" |
+| A file on the path which cannot be read | the same | for `COBDATA` and `dd_` alike, "not found, or is not readable, the search continues" |
+| `setenv` against the environment | p. 19 of B2433-90046, cyconf (Server Express 4.0 SP2) | "override values already set in the environment"; the example is `setenv dd_MYFILE` |
+| Comments in mfextmap.dat | 2.2.3.2.1 of fhname (Object COBOL 4.1) | "making the first character in the record a # character" |
+| `COBDATA` beside `dd_` | the pages of the hyphen above | "The full mapping order for files is" `dd_`, `EXTERNAL`, `COBDATA`. Not told: whether `COBDATA` is applied to the name which `dd_` gave |
+
+Examples read:
+
+- HHFLCHNAME03 and 06 to 09 of Visual COBOL 2.3 Update 2: `$file1` looks for `dd_file1`, then `file1`; none has a list, `COBDATA` or an unmapped name with hyphens.
+- `dd_dir=/a/b;/c/d;` in each version from Object COBOL 4.1 to 12.0 (`gkf1742952583527`): a separator at the end, and two paths told.
+- The program of 2.4 of pradva (Object COBOL 4.1) sets a variable with Mfextmap installed; it has no entry of the same name in the file.
+- Forum copies in `reference/micro-focus/community/`: two name MFEXTMAP, neither with an order.
+
+Searched without result, for the points:
+
+- fhname of Net Express 3.0, 3.1, 4.0, 5.0 and 5.1 WP1, of Server Express 1.0, 2.0, 2.2, 4.0 SP1 (Japanese), 4.0 SP2, 5.0 and 5.1 WP2; BKFHFHNAME* of Visual COBOL 2.3 Update 2 and Enterprise Developer 7.0 and 11.0; HRENRHENVV01 and BKCYCYAENV of 2.1 to 11.0.
+- Searched with WebSearch/WebFetch, no browser, in English, Japanese and Chinese: `dd_` with `COBDATA`, lists with an empty entry, mfextmap.dat with its order and case, hyphens in `EXTERNAL` without a variable, `COBCONFIG_` with `COBCONFIG`. Only other versions of the same pages (GUID-8DB535E5, GUID-F0C24B4E, BKFHFHNAMES009, "Visual COBOL Co-existing with Earlier Micro Focus Products"), and a note of the forum that Mfextmap is not supported in .NET. www.microfocus.com answers 403 to a fetch.
+
+Read for the rules of `$` and path lists (COBOL 3.2 and Object COBOL 4.1):
+
+- COBOL 3.2, `reference/micro-focus/cobol-for-unix-hp-mpeix-5.0/system-reference-1-51.htm` (System Reference Vol 1, ch 11, p. 51): `"$" Character in File-names` says the same as 2.3.5 of Object COBOL 4.1, and its Search Sequence lists for `ASSIGN`ed `EXTERNAL` the order `dd_`, environment variables defined in cobconfig, `"$filename environment variables"`, file-name literals (variables which may or may not be preceded by `dd_`), COBDATA, unmapped name. Its path lists are apart by `:` and OPENed I/O or OUTPUT creates the file in the first directory.
+- Object COBOL 4.1, `fhname` 2.3.5: after `dd_file1` then `$file1`, "If this is found, the system follows the rules for filename mapping given in the previous sections"; "It is not supported to a directory path list, pipes or to split index and data-names." 2.3.2: EXTERNAL order `dd_`, `$filename`, filename literals, COBDATA. 2.3.1: `dd_dir=\a\b;\c\d;` and "For files opened I/O, OUTPUT, or EXTEND, if the file is not found on any part of the path, it will be created in the first directory in the search sequence." 2.3: a period in a logical name is written `_` in the environment variable.
+- COBOL 3.2 p. 51 and Object COBOL 4.1 2.3.5 both say that with `$file1` and no `dd_file1` or `$file1` the system does not search for `file1`; HHFLCHNAME06 (Visual COBOL 2.3 Update 2) and mgfile (Server Express 4.0 SP2) look for `file1`. The reading is kept open: a refusal names both.
+- Object COBOL 4.1 2.3.4 gives `dd_dir=&\disk1\data.dat&\disk2\data.idx` for a split index and data-name, and says `&` cannot be used with multiple paths; 2.3.5 says forcing `$` is not supported to split index and data-names, without giving a syntax for a list with `&`. Open, not guessed: `&` is not done here and a forced `$` name with a value beginning `&` is refused with the sentence of 2.3.5.
+- COBDATA on UNIX: 2.3.7 prints `set COBDATA=; directory ; directory ...`; HRENRHENVV01 says the separator is `;` on Windows and `:` on UNIX, and the runtime uses `:` on UNIX. Whether 2.3.7's example puts the locations apart by `;` on UNIX is not followed here; open.
+
+<a id="debugging-lines-in-exec-sql"></a>
+## Micro Focus with a precompiler: debugging lines in EXEC SQL
+
+Does a line with `D` in column 7 count as text of an SQL statement? For the coprocessor of Db2 by `WITH DEBUGGING MODE`. For the precompiler of Db2 the page contradicts itself, and for Pro\*COBOL and OpenESQL nothing is told.
+
+- **Db2 for z/OS 12**, Application Programming and SQL Guide, SC27-8845-02, PDF page 308, and the page "COBOL applications that issue SQL statements" of Db2 13 (SSEPEK_13.0.0, db2z_sqlstatementscobol):
+  - "The Db2 coprocessor follows the COBOL language rules regarding debugging lines", "which depend on the WITH DEBUGGING mode setting".
+  - The precompiler "treats COBOL debugging lines ... as comment lines", and under "Debugging lines" it "ignores the 'D' in column 7 on debugging lines and treats it as a blank".
+  - No tokens between EXEC and SQL "except for COBOL comments, including debugging lines".
+- **Pro\*COBOL:** the Programmer's Guides 8.0.5 to 26 name `*` and `/` in column 7 only. "Debugging line" and "debugging mode" are not in them.
+- **OpenESQL:** in the English pages of Visual COBOL 12.0 and Enterprise Developer 7.0 debugging lines are named under the source formats, `COPY`, `REPLACE`, the Source-Computer paragraph, the Report Writer and the Debug Module. None of these is about SQL.
+
+<a id="mf-exit-status-of-a-run-time-error"></a>
+## Micro Focus: the exit status of a program which a run-time error ends
+
+Which number does the system get when the run-time system ends the program? 255 on UNIX and 32 on Windows.
+
+- **Server Express 2.0**, `emrunt.htm`, 4.2.6 "Return-code Values": on Windows 32 for a run-time system error and 16 for a quit interrupt; on UNIX -1 and -2, which many implementations translate to 255 and 254. 4.0 SP2 in Japanese, `classic/emrunt.htm`, 4.2.6, has the same.
+- **Old KB 14751** of the Rocket community, "UNIX system return codes from COBOL" (2013, `reference/micro-focus/community/unix-system-return-codes-from-cobol-9583.html`): after a run-time error, "for example, program not found, RTS 114, etc.", "the return code is always 255".
+
+Searched without result:
+
+- **Later books:** Server Express 5.1 WP2, Net Express 5.1 WP1, Visual COBOL 11.0 and 12.0, Enterprise Developer 2.1 and 7.0 have the list of messages and no section on the status. So 32 for them is that of Server Express. JVM COBOL is not named anywhere.
+- **What no page tells:** the status after `CHAIN` to a program of another dialect, and that of a `RETURN-CODE` set before the error.
+- **Other vendors:** the books of IBM, ISO, GnuCOBOL, Fujitsu, Hitachi, ACUCOBOL and RM/COBOL in `reference/` have no number for the exit status after a run-time error.
+- **The web:** DuckDuckGo, Bing, Google and Yahoo! JAPAN gave no further page; the article was found in the list of topics of the Rocket community.

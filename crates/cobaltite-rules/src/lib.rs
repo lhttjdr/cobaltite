@@ -36,7 +36,7 @@ use std::sync::{Arc, OnceLock};
 pub use file::{check_format, files_read, line_at, Evidence, Known, Problem, RuleError, FORMAT};
 pub use kinds::{ItemKind, Pairs};
 pub use layers::{has_releases, Has, Layers, Named, OfDirective, Origin};
-pub use run::{not_yet, point_of, Decided, NOT_YET, FILE_RULES, IntoWithVarying, POINTS, AdvancingNames, ByValue, DivisionByZero, FirstValue, InitializeDepending, InvalidZoned, ZonedMoves, MissingForUpdate, NotAlone, Objects, OccursCount, PerformsLeft, Pointed, Pointers, Precision, ProgramNames, RecordHeader, RecordLengths, Recursion, Remainder, RestOfArea, ReturnCode, Run, Reports, RunRules, SameArea, Screens, Shown, SignOfZero, SizeErrors, Surroundings, VariableContents, NumvalFSign, FractionalPosition, NumvalComma, StringOperands, UnstringItems};
+pub use run::{not_yet, point_of, Decided, NOT_YET, FILE_RULES, IntoWithVarying, POINTS, AbbreviatedNot, AdvancingNames, ByValue, DivisionByZero, FirstValue, InitializeDepending, InvalidZoned, ZonedMoves, MissingForUpdate, NotAlone, Objects, OccursCount, PerformsLeft, Pointed, Pointers, Precision, ProgramNames, RecordHeader, RecordLengths, Recursion, Remainder, RestOfArea, ReturnCode, Run, Reports, RunRules, SameArea, Screens, Shown, SignOfZero, SizeErrors, Surroundings, VariableContents, NumvalFSign, FractionalPosition, NumvalComma, StringOperands, UnstringItems};
 
 /// Which rule on BLANK WHEN ZERO, see [`Rules::page_of_blank_when_zero`].
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -120,6 +120,9 @@ pub struct Rules {
     /// Number literals with decimals can be moved to characters.
     pub move_decimal_literals: Option<bool>,
     pub move_spaces_to_edited: Option<bool>,
+    /// `PIC X(n)` with COMP-5 is a number: never (`text`), always (`number`, Micro Focus), or but for an item with a level 88
+    /// (`number-without-level-88`, GnuCOBOL).
+    pub comp_5_characters: Option<Comp5Characters>,
     /// The VALUE of a numeric-edited item can be a number.
     pub numbers_for_edited: Option<bool>,
     /// Such a VALUE is as if the number were moved, and has no sign.
@@ -742,6 +745,7 @@ const BUILT_IN: &[(&str, &str)] = &[
     ("GC+MF", include_str!("../rules/GC+MF.toml")),
     ("GC+COBOL85", include_str!("../rules/GC+COBOL85.toml")),
     ("GC+MVS", include_str!("../rules/GC+MVS.toml")),
+    ("GC+BS2000", include_str!("../rules/GC+BS2000.toml")),
     ("GC+ACU", include_str!("../rules/GC+ACU.toml")),
     ("GC+RM", include_str!("../rules/GC+RM.toml")),
     ("GC+GCOS", include_str!("../rules/GC+GCOS.toml")),
@@ -804,6 +808,15 @@ impl Rules {
         self.level_of_micro_focus().and_then(|l| l.try_into().ok())
     }
 
+    /// [MF] Why a pointer cannot be in a MOVE at the level of the dialect; none where it can.
+    pub fn pointer_in_move_refused(&self) -> Option<String> {
+        if self.dialect().pointers_in_move != of_dialect::PointersInMove::NotAllowed {
+            return None;
+        }
+        let level = self.mf_level().map_or_else(|| "an old level".to_string(), |l| format!("level {l}"));
+        Some(format!("not supported: a pointer in a MOVE at {level} of Micro Focus, as it came with Visual COBOL and Enterprise Developer 2.1: the Language Reference of Net Express and Server Express does not allow it (lrpdfa, lhpdfa02); use SET"))
+    }
+
     /// The page with the format of VALUE of a data item, which has one literal; none where no page was read.
     pub fn page_of_one_value(&self) -> Option<&'static str> {
         let syntax = self.syntax.as_deref().unwrap_or_default();
@@ -864,6 +877,13 @@ impl Rules {
     /// Focus forbid them (GUID-7F6B6B3B, HRLHLHPDF40K, HRLHLHPDF40R, HRLHLHCLANU014F005).
     pub fn forbids_constants_which_change(&self) -> bool {
         options::is_micro_focus(self)
+    }
+
+    /// [MF] Whether an entry whose word behind the level-number is CONSTANT has no name, as the word is a reserved word from level 21 on
+    /// (fac1742952204520 of Visual COBOL 10.0 to 12.0). The source is Micro Focus: its words decide the parse, also with `--rules` of
+    /// an older release.
+    pub fn mf_constant_is_reserved(&self) -> bool {
+        self.source_is_of_micro_focus()
     }
 
     /// Whether a page tells what a comma or a period at the end of a picture is which has spaces and the period of the entry behind it:
@@ -1281,6 +1301,14 @@ impl ResultOfCall {
             ResultOfCall::Unknown => "unknown",
         }
     }
+}
+
+/// Whether `PIC X(n)` with COMP-5 is a number, see [`Rules::comp_5_characters`].
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Comp5Characters {
+    Text,
+    Number,
+    NumberWithoutLevel88,
 }
 
 /// The compilers whose rules are built in.

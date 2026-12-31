@@ -114,9 +114,13 @@ computational-decimal = { index = false }
 floating-point = { index = false }
 numeric-edited = { index = false }
 national = { index = false }
-pointer = { index = false }
+# "the other operands of the MOVE statement must also be pointer data items" (HRLHLHPDFA02 of Enterprise Developer 2.1).
+pointer = { index = false, pointer = true }
 
 [types]
+# "this is equivalent to specifying an integer item with 2, 4, 7, 9, 12, 14, 16 or 18 decimal digit positions respectively"
+# (USAGE clause, HRLHLHPDF40Q): PIC X(n) COMP-5 and COMP-X are numbers, with a level 88 too.
+comp-5-characters = "number"
 compute-addresses = false
 # HRLHLHPDF40R: "If the item is numeric edited, the value can be a numeric literal".
 numbers-for-edited = true
@@ -261,6 +265,7 @@ constant-powers-and-bits = true
 "types.constant-powers-and-bits" = "manual"
 "types.odd-hexadecimal-digits" = "manual"
 "types.empty-literal-is-space" = "manual"
+"types.comp-5-characters" = "manual"
 "types.micro-focus" = "manual"
 "types.numbers-for-edited" = "manual"
 "types.moved-edited-values" = "manual"

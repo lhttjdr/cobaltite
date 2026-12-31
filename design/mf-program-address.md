@@ -4,9 +4,11 @@ Cases: [cases/mf-program-address.tsv](cases/mf-program-address.tsv). `SET … TO
 
 ## Purpose and limits
 
-`ADDRESS [OF] PROGRAM name` is a value of class pointer, category program-pointer: the address of the outermost program with that externalized name, or NULL if there is none (HRLHLHCLANU045F012 of Enterprise Developer 2.1). It is executed for Micro Focus, from level 12 of the dialect on, in two places:
+`ADDRESS [OF] PROGRAM name` is a value of class pointer, category program-pointer: the address of the outermost program with that externalized name, or NULL if there is none (HRLHLHCLANU045F012 of Enterprise Developer 2.1). It is executed for Micro Focus, from level 12 of the dialect on, in four places:
 
 - as the sending operand of `SET`;
+- as a selection subject or object of `EVALUATE`, also after `NOT` and with `ALSO` (HRLHLHPDF903, HRLHLHPDF60E);
+- after `BY` of `INITIALIZE … REPLACING PROGRAM-POINTER`, which takes what a `SET` can send (HRLHLHPDF90B);
 - as an operand of a relation condition with `=` or `NOT =`: `IF`, `PERFORM … UNTIL`, `SEARCH … WHEN`, `EVALUATE TRUE WHEN`, abbreviated conditions.
 
 It differs from `SET … TO ENTRY "S"` in three points:
@@ -37,7 +39,7 @@ Everything else stays refused before the run: see "Known limits".
 
 Signatures:
 
-- `outermost_programs<P: Named>(programs: &[P], name: &Pointed, reading: Reading) -> Vec<usize>`: of the programs with `parent()` none and `is_program()`, all which have that name by the reading: `name_in_capitals()` for an open program with `InCapitals`, else `name()`. The comparison follows `folds_program` of `Pointed { name, folds_program }`: if it is true, the stored name of a program of a file with `lower-case` is put in capitals first; if not, it is compared as it is stored. The `Pointed` is one that `pointed(name, true)` gave, which is how `SET … TO ENTRY` takes it, not `referenced`, that of a `CALL`. It has no `current`, as the place of the statement does not matter. `look` calls it for `By::Address`, once for each reading, and with `lower-case` for each of the two entries of `pointed`.
+- `outermost_programs<P: Named>(programs: &[P], name: &Pointed, reading: Reading) -> Vec<usize>`: of the programs with `parent()` none and `is_program()`, all which have `name()`. The comparison follows `folds_program` of `Pointed { name, folds_program }`: if it is true, the stored name of a program of a file with `lower-case` is put in capitals first; if not, it is compared as it is stored. The `Pointed` is one that `pointed(name, true)` gave, which is how `SET … TO ENTRY` takes it, not `referenced`, that of a `CALL`. It has no `current`, as the place of the statement does not matter. `look` calls it for `By::Address`, once for each reading, and with `lower-case` for each of the two entries of `pointed`. No program has a second name, so both readings are the same.
 - **`By::Address`** leads every search there: `programs_named` gives `outermost_programs` for it, and `entries_named` nothing. So `find_program`, `look`, `findings`, `is_shared_by_as` and what asks them (`shared_names`, `open_letters`, `refused_calls`, `missing_routines`) need no function of their own for this form. Where this page says `outermost_program`, it is `find_program` with `By::Address`.
 - Java: `World::outermost_shared()` has the names which several outermost programs have, each once, by `outermost_programs` with each stored name as a `Pointed` whose `folds_program` is false. `as_called` gets the shared names as a parameter: the callers for other statements give `names_shared(self.id)`.
 - `named_by(address)` gives what an address of a program names, its `By` and the words of the statement, so that who asks `program_addresses` has one loop for both.
@@ -56,12 +58,11 @@ Signatures:
 
 Which program a name stands for by its letters, and whether a statement may go on where the pages stand against each other (`UCA082`), is the subject of the page `mf-names-of-programs.md`, with the rows from CALLS-1280 on. This form is coded after it, takes its functions and has no rule of its own:
 
-- **`By::Address`** is the value for this form: `pointed` gives the names to compare, and `look` asks `outermost_programs` alone, no contained program and no entry point.
-- **`judge`** gets `goes_on` true, as for `By::Entry`. The form never settles a reading; only the accepted level of UCA082 does, as everywhere.
-- **Letters count without `CASE` too**, where `FOLD-CALL-NAME` is `"LOWER"`: `pointed` gives two names there, and that page says what follows: a name which both ways find, `"sub"` of a program `sub`, gives its address (PGA-106); one which only one of them finds, `"SUB"`, stops the run with `UCA082`, without a warning about NULL (PGA-107); one which neither finds, `"NOWHERE"`, gives NULL with its warning, as without the directive.
-- **`shared_names`, `missing_routines`, `missing_programs`** follow the section "What asks before the run" of that page: a name which either half finds is there, and where the halves differ `shared_names` says nothing.
-- **`check --for`** warns with `run.program.letters` as of a `SET … TO ENTRY`. It takes the addresses of this form from `program_addresses`, so conditions are in it.
-- **NULL by a settled reading.** A literal which only the other half finds had no warning before the run, as it is there by one reading. When the run gives NULL for it, it is told as a name in an item is (R7, PGA-102).
+- **`By::Address`** is the value for this form: `pointed` gives the name to compare, and `look` asks `outermost_programs` alone, no contained program and no entry point.
+- **With `CASE` the name is as written** (see `mf-names-of-programs.md`): `SET P TO ADDRESS OF PROGRAM "sub"` of `PROGRAM-ID. sub.` gives its address (PGA-073, 076, 110); `"SUB"` finds no program and gives NULL with its warning `ADDRESS OF PROGRAM "SUB": no separate program of that name was given, so its value is NULL (HRLHLHCLANU045F012)`, in a literal before the first statement and in an item at the end of the run (PGA-074, 075). No level of UCA082 changes it. A literal after a CALL which found the program (`PGA-102`) warns before the first statement and not at the end, as no reading is settled. `judge` gets `goes_on` true as for `By::Entry`, and no reading is settled. The CASE cases (PGA-071, 073 to 077, 102, 110) update to these results.
+- **Letters count without `CASE` too**, where `FOLD-CALL-NAME` is `"LOWER"`: `pointed` gives two names there, and that page says what follows: a name which both ways find, `"sub"` of a program `sub`, gives its address (PGA-106); one which only one of them finds, `"SUB"`, stops the run with `UCA082`, without a warning about NULL at the default (PGA-107); one which neither finds, `"NOWHERE"`, gives NULL with its warning, as without the directive. At `unguaranteed` for `"SUB"` the name is as written: the run ends well, shown `T`, and at the end of the run, each with `(reached 1 times)`, the warning of UCA082 then `ADDRESS OF PROGRAM "SUB": no separate program of that name was given, so its value is NULL (HRLHLHCLANU045F012)`; nothing before the first statement and nothing settled. `measured` stops at the SET as no source may be measured; Java refuses `unguaranteed` where the statement exists (PGA-107).
+- **`shared_names`, `missing_routines`, `missing_programs`** follow the section "What asks before the run" of that page: a name which the one lookup finds is there.
+- **`check --for`** warns with `run.program.letters` only for `Doubt::NameOfSet` of a `lower-case` `SET`/`ADDRESS`, never with `CASE`. It takes the addresses of this form from `program_addresses`, so conditions are in it.
 
 Where this page says "`outermost_program`" in the run, it is `look` and `judge` with `By::Address`.
 
@@ -119,9 +120,9 @@ The warning of a literal has the same kind and ID, with its position, and comes 
 
 `pointer_value` calls a new `outermost_address(name, in_condition)`. All programs translated together are the programs of the run.
 
-- **A text.** R2, R5, R6 and R7 are decided in the translation: `Cobol.Addresses.ofProgram(class)`, or `0L`. Where the run ends (several programs, a routine), a `SET` uses `may_end_here` and `0L`. Where the halves of `look` differ, the statement gets the code which that page has for `SET … TO ENTRY` (`Cobol.Letters`), and `Cobol.noted(text)` with `0L` where the settled reading finds nothing.
+- **A text.** R2, R5, R6 and R7 are decided in the translation: `Cobol.Addresses.ofProgram(class)`, or `0L`. Where the run ends (several programs, a routine), a `SET` uses `may_end_here` and `0L`. Where a `lower-case` `SET`/`ADDRESS` compares in two ways (`Doubt::NameOfSet`) the statement gets the code which that page has for `SET … TO ENTRY` (`Cobol.Letters.ofSet`); no other name has two ways.
 - **An item, in `SET`.** A `switch` as in `program_address`, with `as_called` over the outermost programs whose names are not shared, instead of `seen_from`, and with `outermost_shared()`: one `case` for each, `case_of_several` for the shared names, so that no name has two, and in `default` `refuses_routine`, then the routines of the run-time system, then `Cobol.noted(text)` with the text of R7, and `0L`. The names of the latter are written into `CobolLibrary.java` from the Rust list when the source is made, as `library()` does with the routines of the libraries, so that there is one list. No `case` for entry points and contained programs.
-- **In a condition** the lines of a `switch` or `throw` would be executed once before the statement, also where the condition is not reached. So an item, and a text at which the run would end or whose halves of `look` differ, are refused by the translation, not yet. `addresses_test` tells `outermost_address` that it is in a condition.
+- **In a condition** the lines of a `switch` or `throw` would be executed once before the statement, also where the condition is not reached. So an item, a routine, several programs, or a name which the two ways of `lower-case` compare differently, are refused by the translation, not yet. A literal with one name which does not end the run, as `ADDRESS OF PROGRAM "sub"` or `"SUB"` with `CASE`, is translated and gives `0L` or the address (PGA-076, CALLS-1790: java yes). `addresses_test` tells `outermost_address` that it is in a condition.
 - **A `CALL` of the pointer** looks among the programs whose address a statement of the run takes (`with_addresses`; where one has the name in an item, all which are not in others), and not among those which the caller sees by name: a pointer has no name, so a contained program of the same name hides nothing (PGA-021, 119).
 - `has_program_addresses` asks `program_addresses`, so that `CANCEL` forgets the addresses, also of a program which was never called (PGA-025). `has_address`, which is about entry points, and `program_names` do not take `Outermost`.
 
@@ -138,6 +139,20 @@ The warning of a literal has the same kind and ID, with its position, and comes 
 - **`CALL` takes a pointer which has this address.** HRLHLHPDF804 is against it: the address of a COBOL program "must originally have been derived from a SET statement with an ENTRY phrase". HRLHLHPDF40Q decides: an item of USAGE PROGRAM-POINTER is "also called a program-pointer and a procedure-pointer", and has the address of a program which is not nested and is identified by the program-name of its PROGRAM-ID, which is what this form gives. It is the same address as that of `TO ENTRY`, so nothing could tell the two at the `CALL`. The sentence of HRLHLHPDF804 is in the books which do not have this form yet, as Net Express 3.0 and 3.1, and was not changed when the form came. Its other half counts: no `CANCEL` since, and not NULL.
 - **A routine which Cobaltite does not have is not NULL.** The run-time system of the page would locate it, so NULL would be a wrong value. The run ends there, as for `TO ENTRY`. It is a choice of ours, and so is the end at a routine of the run-time system, such as `MQCONN`: a pointer cannot call it.
 - **From level 12 of the release.** `MF"n"` in a source chooses the reserved words of that level alone (HRCDRHCDIR4E), so it takes nothing away. The page is in Net Express 4.0, Server Express 4.0 and Mainframe Express 3.0, and not in Object COBOL 4.1, Net Express 3.0 and 3.1, and Server Express 1.0 to 2.2.
+
+## EVALUATE and INITIALIZE
+
+**The grammar takes `ADDRESS OF PROGRAM` as `programAddress` in the subject and objects of `EVALUATE` and after `BY` of `INITIALIZE`; the lowering and the readers use the same `Address::Outermost` arm as `SET`.** No other place changes: the value, its warnings, the level and the types are those of `SET` and `IF`.
+
+- **`programAddress`** in `Cobol.kg`, private: `%at (ADDRESS [OF] 'PROGRAM' (literal | identifier)) addressOf`. The look keeps `ADDRESS OF item` where it is parsed today, as an identifier: a node which is `addressOf` there would change what each reader of a subject gets.
+  - `subject`: before the alternative `identifier (%not moreArithmeticOp)`.
+  - `object`: in `[NOT] ( identifier … | literal … | arithmeticExpression )`, first. Not in `rangeExpression`.
+  - `replacing` of INITIALIZE: `BY (programAddress | identifier | literal)`.
+  - A data item `PROGRAM1` after ADDRESS OF is no program ([where a quoted word ends](grammar-files.md#where-a-quoted-word-ends)).
+- **EVALUATE** makes a relation condition of subject and object (`compared_as_is` of `conditions.rs`), so the address is looked up when the `WHEN` is reached, and a `WHEN` behind the one which is taken looks nothing up (PGA-190). A pointer to data is refused with the words of the comparison (PGA-187).
+- **INITIALIZE** (`strings.rs`, the arm `"DATA-POINTER" | "PROGRAM-POINTER"`): `Address::Outermost(_)` beside `In` and `Of`. `is_of_program` gives true for it, so `DATA-POINTER BY` it is refused with the words which are there (PGA-194). Each pointer gets the operation of a `SET`, in the order of the items; so an item in the group which has the name counts with what it has then.
+- **Readers** of `entry` and of subjects: `initialize` of `types.rs` takes `literal` or `identifier` below `entry` and passes over another node; `missing_programs`, `shared_names` and the uses go by `addressOf` and by the addresses of the IR. The graph has the item with the name as read.
+- **IBM and GnuCOBOL** refuse the form as in `SET`, `not supported: ADDRESS OF PROGRAM "S"`, and no longer as an incomplete parse (PGA-191).
 
 ## Refusals
 
@@ -206,8 +221,7 @@ Not yet, and refused before the run:
 
 - the form as an argument of `CALL`, BY VALUE and BY CONTENT: a step of its own, as each way of passing has its own place; as an argument of `INVOKE` it is parsed without a phrase and BY REFERENCE, and refused with `not supported: INVOKE …`, and not parsed BY VALUE and BY CONTENT;
 - after `GIVING` of `GOBACK`, `EXIT PROGRAM` and `STOP RUN`;
-- `EVALUATE P WHEN ADDRESS OF PROGRAM "S"`, which the grammar does not parse, though HRLHLHPDF60E allows the comparison there;
-- `INITIALIZE PP REPLACING PROGRAM-POINTER BY ADDRESS OF PROGRAM "S"`, which the grammar does not parse, though HRLHLHPDF90B takes there what a `SET` can send (PGA-134). An item with the address is taken: `SET Q TO ADDRESS OF PROGRAM "S"`, then `BY Q`;
+- with `THRU` in `EVALUATE`: not parsed, as an address has no order (PGA-188);
 - a program prototype, whose externalized name can be another one after AS;
 - the name as a function, as `FUNCTION TRIM(N)`, and an item or a literal of category national (`N"S"` with `NSYMBOL"NATIONAL"`, `NX"0053"`), which HRLHLHCLANU045F012 allows, and `CALL` and `TO ENTRY` do not take either: Cobaltite has national items and literals for IBM alone (PGA-042, 118, 121). A DBCS literal is taken, as wherever a nonnumeric one can stand (HRLHLHDBCS01S014; PGA-005);
 - what the table of refusals has for Java.

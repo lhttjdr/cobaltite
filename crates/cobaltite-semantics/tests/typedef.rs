@@ -493,3 +493,143 @@ mod micro_focus {
         refused("01 G.\n 49 S PIC 9 TYPEDEF.", "49");
     }
 }
+
+/// [MF] `AS name` behind a pointer or ADDRESS OF in SET is the coercion of a typed pointer where the name is a typedef, whatever its
+/// name, wherever the operand has its last word (USAGE, orn0QZ4XgkL2ETAB_kfGIw of Visual COBOL 10.0), and an object view where it is
+/// a class (format 5 of identifiers, HRLHLHCLANU045F010).
+#[test]
+fn as_and_a_typedef_is_a_coercion_orn0qz4xgkl2etab_kfgiw() {
+    fn count(node: &std::rc::Rc<cobaltite_core::trees::Tree>, name: &str) -> usize {
+        node.is_node_named(name) as usize + node.children().iter().map(|c| count(c, name)).sum::<usize>()
+    }
+    let parser = CobolParser::new(ParserConfig { format: SourceFormat::FREE, ..Default::default() }).unwrap();
+    let analyzed = |source: &str| {
+        let results = parser.parse_string(source);
+        assert!(results.valid, "{:?}\n{source}", results.errors);
+        let tree = results.tree.unwrap();
+        let before = tree.all_text();
+        let m = analyze(&tree, Options { initialized: true, ..Options::of(Dialect::MicroFocus) });
+        // The same words in the same order.
+        assert_eq!(tree.all_text(), before);
+        let found = (count(&tree, "pointerCoercion"), count(&tree, "objectView"));
+        // Doing it again changes nothing.
+        analyze(&tree, Options { initialized: true, ..Options::of(Dialect::MicroFocus) });
+        assert_eq!((count(&tree, "pointerCoercion"), count(&tree, "objectView")), found);
+        // Without the platform nothing tells how long a group with a pointer is.
+        let issues: Vec<String> = m.programs.iter().flat_map(|p| &p.issues).map(|i| i.text.clone()).filter(|t| !t.starts_with("the length of PG is not known")).collect();
+        (found.0, found.1, issues)
+    };
+    let source = |repository: &str, name: &str, types: &str, set: &str| {
+        format!(
+            "IDENTIFICATION DIVISION.\nPROGRAM-ID. M.\n{repository}DATA DIVISION.\nWORKING-STORAGE SECTION.\n{types}01 T1 TYPEDEF.\n 03 C1 PIC X(4).\n\
+             01 P1 POINTER T1.\n01 PG.\n 03 PQ POINTER T1 OCCURS 3.\n01 P2 POINTER TO {name}.\n01 G T1.\n01 PU POINTER.\nLINKAGE SECTION.\n01 L T1.\n\
+             PROCEDURE DIVISION.\nSET {set}\nSTOP RUN.\n"
+        )
+    };
+    for name in ["TYPE2", "KIND2"] {
+        let types = format!("01 {name} TYPEDEF.\n 03 C2 PIC X(4).\n");
+        for set in ["P2 TO P1 AS T", "P2 TO ADDRESS OF G AS T", "P2 TO PQ(2) AS T", "P2 TO PQ OF PG(2) AS T", "P2 AS T TO PU", "ADDRESS OF L AS T TO P2"] {
+            let set = set.replace(" AS T", &format!(" AS {name}"));
+            assert_eq!(analyzed(&source("", name, &types, &set)), (1, 0, vec![]), "{set}");
+        }
+        // A typedef of a program before this one.
+        let before = format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. B.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n{types}PROCEDURE DIVISION.\nGOBACK.\nEND PROGRAM B.\n");
+        let set = format!("P2 TO ADDRESS OF G AS {name}");
+        assert_eq!(analyzed(&(before.clone() + &source("", name, "", &set) + "END PROGRAM M.\n")), (1, 0, vec![]), "{set}");
+        // The class of that name which the program has in its REPOSITORY.
+        let repository = format!("ENVIRONMENT DIVISION.\nCONFIGURATION SECTION.\nREPOSITORY.\n CLASS {name} AS \"k\".\n");
+        let view = source(&repository, "T1", "", &format!("PU TO PU AS {name}"));
+        let (coercions, views, _) = analyzed(&(before + &view + "END PROGRAM M.\n"));
+        assert_eq!((coercions, views), (0, 1), "{view}");
+    }
+    let (coercions, views, issues) = analyzed(&source("", "KIND2", "01 KIND2 TYPEDEF.\n 03 C2 PIC X(4).\n", "P2 TO ADDRESS OF G AS KIND3"));
+    assert_eq!((coercions, views), (0, 1));
+    assert!(issues.iter().any(|i| i.contains("there is no TYPEDEF KIND3 in this program for AS")) && !issues.iter().any(|i| i.contains("must match")), "{issues:?}");
+}
+
+/// What `check` tells of a statement with pointers to two types, of the dialect.
+fn told_of(statement: &str, dialect: Dialect) -> Vec<(String, String)> {
+    let source = format!(
+        "IDENTIFICATION DIVISION.\nPROGRAM-ID. M.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 T1 TYPEDEF.\n 03 C1 PIC X(4).\n01 KIND2 TYPEDEF.\n 03 C2 PIC X(4).\n\
+         01 P1 POINTER T1.\n01 Q1 POINTER T1.\n01 P2 POINTER TO KIND2.\n01 PU POINTER.\n01 G T1.\n01 G2 KIND2.\nLINKAGE SECTION.\n01 L T1.\n\
+         PROCEDURE DIVISION.\n{statement}\nSTOP RUN.\n"
+    );
+    let parser = CobolParser::new(ParserConfig { format: SourceFormat::FREE, ..Default::default() }).unwrap();
+    let results = parser.parse_string(&source);
+    assert!(results.valid, "{:?}\n{source}", results.errors);
+    let m = analyze(&results.tree.unwrap(), Options { initialized: true, ..Options::of(dialect) });
+    m.programs.iter().flat_map(|p| &p.issues).map(|i| (i.id.to_string(), i.text.clone())).filter(|(id, _)| id.starts_with("check.dereference") || id.starts_with("check.moves") || id.starts_with("lint.portability")).collect()
+}
+
+/// DAT-948 to DAT-956 and DAT-976 (USAGE, orn0QZ4XgkL2ETAB_kfGIw of Visual COBOL 10.0): each fault is told once, by one name, and SET and MOVE
+/// with the same operands are told the same.
+#[test]
+fn set_and_move_of_pointers_are_told_the_same_orn0qz4xgkl2etab_kfgiw() {
+    let types = |a: &str, b: &str, from: &str, of: &str| format!("{a} is a pointer to {b}, and {from} is of {of}: the types must match, which AS can make them");
+    let unknown = "there is no TYPEDEF KIND3 in this program for AS".to_string();
+    let cases = [
+        ("P1", "Q1", None),
+        ("P1", "PU", None),
+        ("PU", "P2", None),
+        ("P1 AS KIND2", "P2", None),
+        ("P1", "P2 AS T1", None),
+        ("P1", "P2", Some(types("P2", "KIND2", "P1", "T1"))),
+        ("P1", "Q1 P2", Some(types("P2", "KIND2", "P1", "T1"))),
+        ("P1", "Q1 AS KIND2", Some(types("Q1", "KIND2", "P1", "T1"))),
+        ("P1", "P2 Q1 AS T1", Some(types("P2", "KIND2", "P1", "T1"))),
+        ("P1 AS KIND2", "Q1", Some(types("Q1", "T1", "P1", "KIND2"))),
+        ("ADDRESS OF G2", "P1", Some(types("P1", "T1", "ADDRESS OF G2", "KIND2"))),
+        ("P2", "ADDRESS OF L", Some(types("ADDRESS OF L", "T1", "P2", "KIND2"))),
+        // Whether the types match or not, and also where a type is not known.
+        ("P1 AS KIND3", "Q1", Some(unknown.clone())),
+        ("P1 AS KIND3", "P2", Some(unknown.clone())),
+        ("PU AS KIND3", "PU", Some(unknown.clone())),
+        ("P1", "P2 AS KIND3", Some(unknown.clone())),
+        ("P2", "ADDRESS OF L AS KIND3", Some(unknown)),
+    ];
+    for (from, to, expected) in cases {
+        for statement in [format!("SET {to} TO {from}"), format!("MOVE {from} TO {to}")] {
+            let told = told_of(&statement, Dialect::MicroFocus);
+            assert_eq!(told.len(), expected.is_some() as usize, "{statement}: {told:?}");
+            if let (Some(text), Some((_, is))) = (&expected, told.first()) {
+                assert!(is.starts_with(&format!("{statement}: {text}")), "{statement}: {is}");
+            }
+        }
+    }
+}
+
+/// DAT-960: MOVE of a pointer to a pointer is no remark for Micro Focus, which has it (HRLHLHPDFA02 of Enterprise Developer 2.1), and one for a
+/// dialect without a rule for it. DAT-959: with an item of another kind it is an error.
+#[test]
+fn move_of_a_pointer_by_the_rules_hrlhlhpdfa02() {
+    assert_eq!(told_of("MOVE PU TO PU", Dialect::MicroFocus), []);
+    let told = told_of("MOVE G TO PU", Dialect::MicroFocus);
+    assert!(matches!(told.as_slice(), [(id, _)] if id == "check.moves.kinds"), "{told:?}");
+    let source = "IDENTIFICATION DIVISION.\nPROGRAM-ID. M.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 P POINTER.\n01 Q POINTER.\nPROCEDURE DIVISION.\nMOVE P TO Q\nSTOP RUN.\n";
+    let parser = CobolParser::new(ParserConfig { format: SourceFormat::FREE, ..Default::default() }).unwrap();
+    let tree = parser.parse_string(source).tree.unwrap();
+    let m = analyze(&tree, Options { initialized: true, ..Options::of(Dialect::Fujitsu) });
+    let ids: Vec<&str> = m.programs[0].issues.iter().map(|i| i.id).filter(|id| id.starts_with("lint.portability")).collect();
+    assert_eq!(ids, ["lint.portability.not-all-compilers"]);
+}
+
+/// DAT-977: MOVE of a pointer to one which shares storage with it does what SET does (HRLHLHPDFA02 of Enterprise Developer 2.1), so `check` tells
+/// both of the point URR061 (HRLHLHDPF60RU031), and neither of one pointer on both sides.
+#[test]
+fn move_of_a_pointer_to_its_own_storage_hrlhlhpdfa02() {
+    let told = |statement: &str| {
+        let source = format!(
+            "IDENTIFICATION DIVISION.\nPROGRAM-ID. M.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 PO POINTER.\n01 PX REDEFINES PO POINTER.\n\
+             01 HO PROGRAM-POINTER.\n01 HX REDEFINES HO PROGRAM-POINTER.\nPROCEDURE DIVISION.\n{statement}\nSTOP RUN.\n"
+        );
+        let parser = CobolParser::new(ParserConfig { format: SourceFormat::FREE, ..Default::default() }).unwrap();
+        let m = analyze(&parser.parse_string(&source).tree.unwrap(), Options { initialized: true, ..Options::of(Dialect::MicroFocus) });
+        m.programs[0].issues.iter().filter(|i| i.id == "check.storage.shared").count()
+    };
+    for statement in ["SET PX TO PO", "MOVE PO TO PX", "MOVE PX TO PO", "SET HX TO HO", "MOVE HO TO HX"] {
+        assert_eq!(told(statement), 1, "{statement}");
+    }
+    for statement in ["SET PO TO PO", "MOVE PO TO PO", "SET PX TO ADDRESS OF PO", "MOVE ADDRESS OF PO TO PX"] {
+        assert_eq!(told(statement), 0, "{statement}");
+    }
+}

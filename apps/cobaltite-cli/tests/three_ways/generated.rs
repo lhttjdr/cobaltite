@@ -3,7 +3,8 @@
 //!
 //! Each statement meets each kind of target [`ROUNDS`] times, with a source and with places chosen by a fixed seed, so that the
 //! programs are the same in each run. After these come the statements with a number whose bytes are not one ([`Contents`]): the three ways have
-//! to stop at the same statement, or go on alike. One such meeting is a [`Snippet`]: a program of its own, with what it calls. Many of them go
+//! to stop at the same statement, or go on alike. The probe for places and bytes is last (design/checks-of-operations.md, section 7): an item
+//! which cannot be found ([`Fault`]), and receivers which move each other ([`TURNS`]), while some bytes are not known. One such meeting is a [`Snippet`]: a program of its own, with what it calls. Many of them go
 //! into one source, whose first program calls them in turn; when that source shows a difference, or does not come to its end, each
 //! snippet runs alone.
 
@@ -225,6 +226,12 @@ pub struct Snippet {
     /// `<dialect> <statement> <target> <its place> from <source> <its place>`, and for a number which has none `with <T or S> <contents>`.
     pub name: String,
     pub dialect: String,
+    /// The first line of its source, or nothing. Only snippets with the same one go into one source.
+    pub set: &'static str,
+    /// The programs without what leaves bytes which are not known, where the snippet has that and has to do the same without it.
+    unmarked: Option<String>,
+    /// Of [`turns`]: whether it goes on.
+    pub goes_on: Option<bool>,
     /// The programs of it, the first being `{id}`, which the first of the source calls; the others start with `{id}` too.
     text: String,
 }
@@ -352,7 +359,7 @@ fn snippet(dialect: &str, statement: &(&str, &str, &str), target: (&Kind, Place,
         let linkage = if header.is_empty() { String::new() } else { format!("LINKAGE SECTION.\n01 A {a}.\n{}", if header.contains('B') { format!("01 B {b}.\n") } else { String::new() }) };
         text.push_str(&format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. {{id}}C.\nDATA DIVISION.\n{linkage}PROCEDURE DIVISION {header}.\n{}\nEND PROGRAM {{id}}C.\n", sub.replace("{v}", target.0.values.last().unwrap())));
     }
-    Snippet { name: title, dialect: dialect.into(), text }
+    Snippet { name: title, dialect: dialect.into(), set: "", unmarked: None, goes_on: None, text }
 }
 
 /// All snippets, each once.
@@ -409,6 +416,173 @@ pub fn snippets() -> Vec<Snippet> {
             }
         }
     }
+    all.extend(faults());
+    all.extend(turns());
+    all
+}
+
+/// Why an item cannot be found.
+#[derive(Clone, Copy, Debug, PartialEq)]
+enum Fault {
+    /// A record of LINKAGE.
+    NoAddress,
+    /// A parameter.
+    NotPassed,
+    /// The subscript of an element of a table of 3.
+    Zero,
+    Beyond,
+    /// `TX (I:3)` of 5 characters, with 4 in I.
+    BadPart,
+    /// A group with OCCURS 1 TO 3 DEPENDING ON an item with 9.
+    BadCount,
+}
+use Fault::{BadCount, BadPart, Beyond, NoAddress, NotPassed, Zero};
+
+const FAULTS_OF_NUMBERS: [Fault; 4] = [NoAddress, NotPassed, Zero, Beyond];
+const FAULTS_OF_CHARACTERS: [Fault; 2] = [BadPart, BadCount];
+
+/// Statements which need not come to their item, for the faults of numbers.
+const LATE: &[(&str, &str, &str)] = &[
+    ("late-compute", "COMPUTE R = 1 / Z0 + {t} ON SIZE ERROR DISPLAY 'SIZE' END-COMPUTE", ""),
+    ("late-and", "IF Z0 = 1 AND {t} = 1 DISPLAY 'YES' END-IF", ""),
+    ("late-string", "STRING 'abcdef' {t} DELIMITED BY SIZE INTO X3 ON OVERFLOW DISPLAY 'OVER' END-STRING DISPLAY X3", ""),
+    ("late-unstring", "UNSTRING X1 DELIMITED BY ',' INTO Y1 {t} DISPLAY Y1", ""),
+    ("late-call", "CALL 'NOSUCH' USING {t} ON EXCEPTION DISPLAY 'NONE' END-CALL", ""),
+];
+
+/// With it a program which is called keeps the addresses of its records, or Java refuses to set them.
+const STICKY: &str = "$SET STICKY-LINKAGE\"2\"\n";
+/// A record of 1 byte is read into an area of 40, behind which the items are.
+const SHORT_FILE: &str = "ENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n    SELECT UF ASSIGN TO \"{id}U\".\n";
+const SHORT_READ: &str = "OPEN OUTPUT UF MOVE 'A' TO UA WRITE UA CLOSE UF OPEN INPUT UF READ UF\n";
+const ALLOCATED: &str = "CALL 'CBL_ALLOC_MEM' USING NP BY VALUE 6 0 RETURNING NS\n";
+
+/// The usage of a number each of whose bytes is one, so that a look which is missing is not hidden behind another message.
+fn binary(dialect: &str) -> &'static str {
+    if dialect == "IBM" { "COMP" } else { "COMP-5" }
+}
+
+/// Each statement with each item which cannot be found, while some bytes are not known.
+fn faults() -> Vec<Snippet> {
+    let mut all = Vec::new();
+    for dialect in ["MF", "IBM", "GC"] {
+        for (statement, is_of_numbers) in STATEMENTS.iter().map(|s| (s, false)).chain(NUMBER_STATEMENTS.iter().chain(LATE).map(|s| (s, true))) {
+            for x in ["T", "S"].into_iter().filter(|x| statement.1.contains(&format!("{{{}}}", x.to_lowercase()))) {
+                let characters = if is_of_numbers { &[][..] } else { &FAULTS_OF_CHARACTERS[..] };
+                all.extend(FAULTS_OF_NUMBERS.iter().chain(characters).map(|f| fault(dialect, statement, x, *f)));
+            }
+        }
+    }
+    all
+}
+
+/// `x`: which of the two, T or S, is the item.
+fn fault(dialect: &str, statement: &(&str, &str, &str), x: &str, fault: Fault) -> Snippet {
+    let (name, form, sub) = statement;
+    let number = format!("PIC 9(4) {}", binary(dialect));
+    let (data, item, before) = match fault {
+        NoAddress | NotPassed => (format!("01 {x}V {number}.\n"), format!("{x}V"), String::new()),
+        Zero | Beyond => {
+            let values: String = (1..=3).map(|i| format!("MOVE 7 TO {x}V ({i}) ")).collect();
+            (format!("05 {x}V {number} OCCURS 3.\n"), format!("{x}V (I)"), format!("{values}MOVE {} TO I\n", if fault == Zero { 0 } else { 4 }))
+        }
+        BadPart => (format!("05 {x}X PIC X(5).\n"), format!("{x}X (I:3)"), format!("MOVE 'abcde' TO {x}X MOVE 4 TO I\n")),
+        BadCount => (format!("05 {x}G.\n   10 {x}N PIC 9.\n   10 {x}E PIC X OCCURS 1 TO 3 DEPENDING ON {x}N.\n"), format!("{x}G"), format!("MOVE 9 TO {x}N\n")),
+    };
+    let is_linkage = matches!(fault, NoAddress | NotPassed);
+    let is_short = dialect == "IBM";
+    let other = if x == "T" { "S" } else { "T" };
+    let of_other = if form.contains(&format!("{{{}}}", other.to_lowercase())) { format!("01 {other}V {number} VALUE 7.\n") } else { String::new() };
+    let does = form.replace(&format!("{{{}}}", x.to_lowercase()), &item).replace(&format!("{{{}}}", other.to_lowercase()), &format!("{other}V")).replace("{sub}", "{id}C");
+    let (environment, file) = match (is_short, is_linkage) {
+        (false, _) => (String::new(), String::new()),
+        (true, linkage) => {
+            let items = if linkage { String::new() } else { data.clone() };
+            // What is behind the items gets no value.
+            (SHORT_FILE.to_string(), format!("FILE SECTION.\nFD UF RECORD VARYING FROM 1 TO 40 DEPENDING ON UL.\n01 UA PIC X.\n01 UR.\n   05 FILLER PIC X.\n{items}   05 FILLER PIC X(20).\n01 UW PIC X(40).\n"))
+        }
+    };
+    let own = if is_linkage || is_short { String::new() } else { format!("01 {x}R.\n{data}") };
+    let common = "01 I PIC 9(4) COMP VALUE 1.\n01 R PIC S9(5) VALUE 0.\n01 P PIC X(8).\n01 Z0 PIC 9 VALUE 0.\n01 X3 PIC X(3) VALUE SPACES.\n01 UL PIC 9(4) COMP VALUE 1.\n01 NP POINTER.\n01 NS PIC 9(9) COMP-5.\n";
+    let common = if dialect == "MF" { common.to_string() } else { common.lines().filter(|l| !l.starts_with("01 N")).map(|l| format!("{l}\n")).collect() };
+    let linkage = if is_linkage { format!("LINKAGE SECTION.\n{data}") } else { String::new() };
+    let using = if fault == NotPassed { format!(" USING {x}V") } else { String::new() };
+    let start = |id: &str| format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. {id}.\n");
+    let shows = if of_other.is_empty() { String::new() } else { format!("DISPLAY {other}V\n") };
+    let address = if fault == NoAddress { format!("SET ADDRESS OF {x}V TO NULL\n") } else { String::new() };
+    let program = |marks: &str| {
+        let own_name = if fault == NotPassed { "{id}L" } else { "{id}" };
+        let caller = if fault == NotPassed { format!("{}PROCEDURE DIVISION.\nCALL '{{id}}L'\nGOBACK.\nEND PROGRAM {{id}}.\n", start("{id}")) } else { String::new() };
+        let called = if sub.is_empty() { String::new() } else { subprogram(name, sub, &number) };
+        format!(
+            "{caller}{}{environment}DATA DIVISION.\n{file}WORKING-STORAGE SECTION.\n{common}{MORE_DATA}{of_other}{own}{linkage}PROCEDURE DIVISION{using}.\n{marks}{address}{before}DISPLAY 'IN'\n{does}\nDISPLAY 'DONE'\n{shows}GOBACK.\nEND PROGRAM {own_name}.\n{called}",
+            start(own_name)
+        )
+    };
+    let (marks, unmarked, after) = match dialect {
+        "MF" => (ALLOCATED, Some(String::new()), " after memory"),
+        "IBM" => (SHORT_READ, Some(SHORT_READ.replace("MOVE 'A' TO UA WRITE UA", "MOVE 40 TO UL MOVE SPACES TO UW WRITE UW")), " after a short record"),
+        _ => ("", None, ""),
+    };
+    let set = if dialect == "MF" && fault == NoAddress { STICKY } else { "" };
+    Snippet { name: format!("{dialect} {name} {x} {fault:?}{after}"), dialect: dialect.into(), set, unmarked: unmarked.map(|m| program(&m)), goes_on: None, text: program(marks) }
+}
+
+/// The program SUB of a statement of [`STATEMENTS`], whose parameters are such numbers.
+fn subprogram(name: &str, sub: &str, number: &str) -> String {
+    let (b, header) = match name {
+        "call-returning" => (number, "USING A RETURNING B"),
+        "call-reference-twice" => (number, "USING A B"),
+        "call-giving" => ("PIC X", ""),
+        _ => ("PIC X", "USING A"),
+    };
+    let linkage = if header.is_empty() { String::new() } else { format!("LINKAGE SECTION.\n01 A {number}.\n{}", if header.contains('B') { format!("01 B {b}.\n") } else { String::new() }) };
+    format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. {{id}}C.\nDATA DIVISION.\n{linkage}PROCEDURE DIVISION {header}.\n{}\nEND PROGRAM {{id}}C.\n", sub.replace("{v}", "3"))
+}
+
+/// Statements whose first receiver K moves the second one, with K before and after it. TN and what else is there has no value but where the
+/// program gives it one.
+const TURNS: &[(&str, &str, usize, usize)] = &[
+    ("add", "ADD 1 TO K TN (K)", 1, 2),
+    ("subtract", "SUBTRACT 1 FROM K TN (K)", 2, 1),
+    ("multiply", "MULTIPLY 2 BY K TN (K)", 1, 2),
+    ("divide", "DIVIDE 2 INTO K TN (K)", 2, 1),
+    ("remainder", "DIVIDE 5 BY 2 GIVING K REMAINDER E (TN (K))", 1, 2),
+    ("compute", "COMPUTE K E (TN (K)) = 2", 1, 2),
+    ("move", "MOVE 2 TO K E (TN (K))", 1, 2),
+    ("part", "MOVE 2 TO K X1 (TN (K):1)", 1, 2),
+];
+
+/// Receivers which are at another place when their turn comes: the bytes of the old place, of the new one, of both or of none have a value.
+fn turns() -> Vec<Snippet> {
+    let mut all = Vec::new();
+    for dialect in ["MF", "IBM"] {
+        for (name, form, old, new) in TURNS {
+            for (known, has_old, has_new) in [("old", true, false), ("new", false, true), ("both", true, true), ("none", false, false)] {
+                let value = |is: bool, n: usize| if is { format!("MOVE 3 TO TN ({n})\n") } else { String::new() };
+                let values = value(has_old, *old) + &value(has_new, *new);
+                let own = format!("01 K PIC 9 VALUE {old}.\n01 X1 PIC X(8) VALUE 'ABCDEFGH'.\n01 EG.\n   05 E PIC 9 OCCURS 3 VALUE 5.\n");
+                let table = format!("   05 TN PIC 9(4) {} OCCURS 3.\n", binary(dialect));
+                let ends = format!("{values}DISPLAY 'IN'\n{form}\nDISPLAY K X1 E (1) E (2) E (3)\nGOBACK.\nEND PROGRAM {{id}}.\n");
+                let (set, text) = match dialect {
+                    "MF" => (STICKY, format!("DATA DIVISION.\nWORKING-STORAGE SECTION.\n01 NP POINTER.\n01 NS PIC 9(9) COMP-5.\n{own}LINKAGE SECTION.\n01 NM.\n{table}PROCEDURE DIVISION.\n{ALLOCATED}SET ADDRESS OF NM TO NP\n{ends}")),
+                    _ => ("", format!("{SHORT_FILE}DATA DIVISION.\nFILE SECTION.\nFD UF RECORD VARYING FROM 1 TO 7 DEPENDING ON UL.\n01 UA PIC X.\n01 UR.\n   05 FILLER PIC X.\n{table}WORKING-STORAGE SECTION.\n01 UL PIC 9(4) COMP VALUE 1.\n{own}PROCEDURE DIVISION.\n{SHORT_READ}{ends}")),
+                };
+                let text = format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. {{id}}.\n{text}");
+                all.push(Snippet { name: format!("{dialect} turn-{name} {known}"), dialect: dialect.into(), set, unmarked: None, goes_on: Some(has_new), text });
+            }
+        }
+    }
+    // SET ADDRESS OF: TN is at the address which NM gets first.
+    for (from, first) in [("nowhere", ""), ("known", "SET ADDRESS OF NM TO ADDRESS OF OLD\n"), ("unknown", "SET ADDRESS OF NM TO NP\n")] {
+        for (to, address) in [("known", "ADDRESS OF OLD"), ("unknown", "NP")] {
+            let text = format!(
+                "IDENTIFICATION DIVISION.\nPROGRAM-ID. {{id}}.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 NP POINTER.\n01 NS PIC 9(9) COMP-5.\n01 OLD.\n   05 OE PIC 9(4) COMP-5 OCCURS 3 VALUE 1.\n01 PG.\n   05 PX POINTER OCCURS 3.\nLINKAGE SECTION.\n01 NM.\n   05 TN PIC 9(4) COMP-5 OCCURS 3.\n\
+                 PROCEDURE DIVISION.\n{ALLOCATED}SET PX (1) PX (2) PX (3) TO NULL\n{first}DISPLAY 'IN'\nSET ADDRESS OF NM PX (TN (1)) TO {address}\nIF PX (1) = NULL DISPLAY 'NULL' ELSE DISPLAY 'SET' END-IF\nGOBACK.\nEND PROGRAM {{id}}.\n"
+            );
+            all.push(Snippet { name: format!("MF turn-address {from} {to}"), dialect: "MF".into(), set: STICKY, unmarked: None, goes_on: Some(to == "known"), text });
+        }
+    }
     all
 }
 
@@ -417,9 +591,17 @@ fn can_be_no_number(kind: &Kind) -> bool {
     kind.name.starts_with("display") || kind.name.starts_with("packed")
 }
 
-/// One source with these snippets, which are of one dialect.
+impl Snippet {
+    /// The same without what leaves bytes which are not known.
+    pub fn without_marks(&self) -> Option<Snippet> {
+        self.unmarked.clone().map(|text| Snippet { text, unmarked: None, ..self.clone() })
+    }
+}
+
+/// One source with these snippets, which are of one dialect and have the same first line.
 pub fn together(snippets: &[&Snippet]) -> String {
     let calls: String = (0..snippets.len()).map(|i| format!("DISPLAY '== {i}'\nCALL 'G{i}X'\nMOVE 0 TO RETURN-CODE\n")).collect();
     let programs: String = snippets.iter().enumerate().map(|(i, s)| s.text.replace("{id}", &format!("G{i}X"))).collect();
-    format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. MAIN.\nPROCEDURE DIVISION.\n{calls}DISPLAY '{END}'\nGOBACK.\nEND PROGRAM MAIN.\n{programs}")
+    let set = snippets[0].set;
+    format!("{set}IDENTIFICATION DIVISION.\nPROGRAM-ID. MAIN.\nPROCEDURE DIVISION.\n{calls}DISPLAY '{END}'\nGOBACK.\nEND PROGRAM MAIN.\n{programs}")
 }

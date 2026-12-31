@@ -2,14 +2,17 @@
 id: T1181
 title: Hitachi execution: 9 slices after T1251 (arithmetic, lines, COMP, CALL, BY VALUE, line sequential, ACCEPT/DATE, SORT/MERGE, strings)
 short: 日立执行规则：T1251 后的 9 片
-state: review
+state: blocked
 priority: high
 size: XL
 estimate_h: 20.5
+sprint: 306
 depends: [T0614, T1251]
 claims: []
 progress: 5
-updated: 2026-12-31 07:51
+updated: 2026-12-31 13:05
+kind: code
+phases: [study, design, code, unit]
 ---
 
 ## Brief
@@ -48,3 +51,4 @@ Moved from T0614 (kept as record; mapped to T1251 and the slices of studies/T118
 
 Committed: none (ledger only; t1181 worktree clean). Study: studies/T1181.md (third check residue fixed, full trial log recorded in section 9), resubmitted. Next: study review; then T1251, then slice tasks (slice 1 arithmetic alone first). Open: none for the PM on this study. Blocked: nothing.
 - 2026-12-31 07:53 feasibility-checker: PASS: full trial log verified (shape_hitachi_trial ok; RUN B a1 A5 105101005/B7 107213535, lit1 GT GT, pw AN 105000000 then division by zero; RUN A stops at URR070); residues fixed; selfcheck/T1181-points.md P1-P12 written; slice 1 4 h alone after T1251.
+- 2026-12-31 13:05 pm: wake.py: umbrella; slice T1251 passed and in next; remaining 9 slices: PM to create tasks.

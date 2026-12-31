@@ -288,8 +288,9 @@ Defaults and reasons:
   - After a full page too: the page sets no condition on its first sentence.
   - `TERMPAGE`, the default, still fills the last page with empty lines up to its end (HRCDRHCDIR6Y). The form feed of `RWHARDPAGE` readies the paper for the next page, and the last page of a report has none; `TERMPAGE` is the page about the last page.
   - The note on `CODE IS` does not apply: the `CODE` clause is refused here.
-- Initial directives: 135 pages of Visual COBOL 11.0 give "$SET: 最初の行" (125) or "初期" (10). Both stand for Initial, which means only in a `$SET` before the first line of COBOL code (HRCDRHCDIR0X, the key to the directives).
-  - Such a directive between programs or in a program is refused with its page and the words of that page, also its default, its `NO` form and a hyphenated name (`$SET TERMPAGE`, `NOALTER`, `NO-SOURCETABSTOP`). Before, it passed where it changed no setting.
+- Initial directives: in the pages of Visual COBOL 11.0 whose directive is in `directives/MF.toml`, 135 give "$SET: 最初の行" (125) or "初期" (10), the same in the Japanese books of Visual COBOL 11.0 and Enterprise Developer 11.0. Both stand for Initial, which means only in a `$SET` before the first line of COBOL code (HRCDRHCDIR0X, the key to the directives).
+  - All pages of the 11.0 books with an Initial word number 183 in the Japanese book of Visual COBOL 11.0 (161 `最初の行`, 21 `初期`, 1 `INITIAL`) and 180 in that of Enterprise Developer 11.0 (158, 21, 1 `INITIAL`). `tools/mf-manuals/set-words.py` yields 182 unique VC-11.0 names (161/20/1), 181 in Visual COBOL 11.0 Japanese and 178 in Enterprise Developer 11.0 Japanese.
+  - Such a directive between programs or in a program is refused with its page and the words of that page, also its default, its `NO` form and a hyphenated name (`$SET TERMPAGE`, `NOALTER`, `NO-SOURCETABSTOP`).
   - Directives with "$SET: 任意" stay allowed anywhere (`KEYCHECK`, HRCDRHCDIR3Z).
   - `DBSPACE` and `NODBSPACE` by version: their page has "$SET: 任意" in 2.1 to 2.3, "初期" in 2.3 Update 1 to 4.0 and "最初の行" from 5.0 (HRCDRHCDIR2J of each).
     - The older books also allow them anywhere: "$SET: Any" in cyadir of Object COBOL 4.1 (level 10) and Server Express 2.2 SP1 (level 11), "$SET 任意の行" in that of Server Express 4.0 SP2 (level 12). Levels 13 to 15 take what 12 and 16 both have.

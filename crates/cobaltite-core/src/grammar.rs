@@ -350,7 +350,8 @@ pub enum Node {
     Counting(P),
     Once(P),
     Keyword { grammar: Gid, word: Arc<str> },
-    Literal { grammar: Gid, text: Arc<str> },
+    /// A quoted word of a grammar. `glued`: something is to stand right behind it (`++`), so it need not be a whole word.
+    Literal { grammar: Gid, text: Arc<str>, glued: bool },
     Token { grammar: Gid, text: Arc<str> },
     Number { grammar: Gid, text: Arc<str> },
     Any { grammar: Gid },
@@ -1212,6 +1213,34 @@ impl Linker {
         self.nodes.len() - 1
     }
 
+    /// Whether this is `++ ...` or `[++ ...]`.
+    fn follows_without_space(&self, p: P) -> bool {
+        match &self.nodes[p] {
+            Node::WithOption(Opt::NoSkip, _) => true,
+            Node::Optional(q) => matches!(self.nodes[*q], Node::WithOption(Opt::NoSkip, _)),
+            _ => false,
+        }
+    }
+
+    /// Something is to stand right behind what `p` matches, so the quoted words at its end need not
+    /// be whole words (design/grammar-files.md, Where a quoted word ends). A rule which is named
+    /// there stays as it is: it stands in other places too.
+    fn glue(&mut self, p: P) {
+        let ends = match &mut self.nodes[p] {
+            Node::Literal { glued, .. } => {
+                *glued = true;
+                return;
+            }
+            Node::Choice { alts, .. } | Node::Permuted { alts, .. } => alts.clone(),
+            Node::Sequence(ps) => ps.last().copied().into_iter().collect(),
+            Node::Optional(q) | Node::WithOption(_, q) | Node::Marked { body: q, .. } | Node::As { body: q, .. } => vec![*q],
+            _ => return,
+        };
+        for q in ends {
+            self.glue(q);
+        }
+    }
+
     fn lower_all(&mut self, es: &[Expr], g: Gid, t: &[HashMap<String, P>]) -> Result<Vec<P>, BuildError> {
         es.iter().map(|e| self.lower(e, g, t)).collect()
     }
@@ -1256,6 +1285,11 @@ impl Linker {
             }
             Expr::Seq(es) => {
                 let ps = self.lower_all(es, g, t)?;
+                for pair in ps.windows(2) {
+                    if self.follows_without_space(pair[1]) {
+                        self.glue(pair[0]);
+                    }
+                }
                 self.push(Node::Sequence(ps))
             }
             Expr::Choice(es) => {
@@ -1296,6 +1330,12 @@ impl Linker {
             }
             Expr::WithOption(o, e) => {
                 let q = self.lower(e, g, t)?;
+                // `++ A ++ B` is one sequence, and `++` stands before each part of it.
+                if let (Opt::NoSkip, Expr::Seq(_), Node::Sequence(ps)) = (*o, &**e, &self.nodes[q]) {
+                    for p in ps[..ps.len().saturating_sub(1)].to_vec() {
+                        self.glue(p);
+                    }
+                }
                 self.push(Node::WithOption(*o, q))
             }
             Expr::Marked(mark, e) => {
@@ -1343,7 +1383,7 @@ impl Linker {
                 self.push(Node::NotEmpty(q))
             }
             Expr::Keyword(s) => self.push(Node::Keyword { grammar: g, word: s.clone() }),
-            Expr::Literal(s) => self.push(Node::Literal { grammar: g, text: s.clone() }),
+            Expr::Literal(s) => self.push(Node::Literal { grammar: g, text: s.clone(), glued: false }),
             Expr::Token(s) => self.push(Node::Token { grammar: g, text: s.clone() }),
             Expr::Number(s) => self.push(Node::Number { grammar: g, text: s.clone() }),
             Expr::Any => self.push(Node::Any { grammar: g }),
@@ -1393,7 +1433,7 @@ fn normalise_texts(gs: &mut Grammars) {
     for n in gs.nodes.iter_mut() {
         match n {
             Node::Keyword { grammar, word } => *word = norm(*grammar, word),
-            Node::Literal { grammar, text } | Node::Token { grammar, text } | Node::Number { grammar, text } => {
+            Node::Literal { grammar, text, .. } | Node::Token { grammar, text } | Node::Number { grammar, text } => {
                 *text = norm(*grammar, text)
             }
             Node::Dispatched { grammar, table } => {

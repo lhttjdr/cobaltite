@@ -1,0 +1,29 @@
+pool-run: took i-02c723d7a47226ff1 (0 other runs there)
+pool-run: t1276-base starts from the build of none
+    Finished `dev` profile [optimized] target(s) in 27.77s
+run MF behind: LOW-VALUES
+run MF b77: LOW-VALUES
+run MF b65: LOW-VALUES
+run MF bnum: bnum.cbl:10:1: N does not have a valid number in it, but X"0000" (error 163, COBRT163: the characters of a numeric item do not agree with its picture)
+run RM behind: LOW-VALUES
+run IBM behind: LOW-VALUES
+run GC behind: LOW-VALUES
+run GC,GC+MF: LOW-VALUES
+java GC,GC+MF: LOW-VALUES
+run GC,GC+ACU: LOW-VALUES
+java GC,GC+ACU: LOW-VALUES
+run GC,GC+RM: LOW-VALUES
+java GC,GC+RM: LOW-VALUES
+java MF behind: LOW-VALUES
+928382ae6 Ledger: 307 being joined; T1314 to T1316; returns of T1268, T1125, T1304
+3
+3:    private String longer = "AB12\000\000";
+7:        if (Cobol.part(longer, 6, 5, 2).isEmpty()) {
+9:        } else if (Cobol.part(longer, 6, 5, 2).equals("\000\000")) {
+11:            Cobol.outPrintln("SPACES");
+13:            Cobol.outPrintln("LOW-VALUES");
+LOW-VALUES
+11:            Cobol.outPrintln("SPACES");
+13:            Cobol.outPrintln("LOW-VALUES");
+LOW-VALUES
+pool-run: sccache: Compile requests 150 Cache hits 112 Cache misses 0 Non-cacheable calls 33 

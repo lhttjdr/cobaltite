@@ -1,7 +1,7 @@
 ---
 id: T0742
 title: Three points to confirm: EXTERNAL length in Java, currency default of IBM and GnuCOBOL, reference modified STRING receiver
-state: planned
+state: todo
 priority: medium
 owner: runtime-engineer
 size: S
@@ -9,6 +9,8 @@ estimate_h: 0.6
 actual_min: 0
 progress: 0
 depends: []
+kind: code
+phases: [study, design, code, unit]
 ---
 
 ## Brief

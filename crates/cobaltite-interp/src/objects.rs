@@ -9,10 +9,12 @@
 //! 11.3.1, 11.4.1); and "finalize" of Base destroys an object.
 
 use std::collections::VecDeque;
+use std::io;
 use std::ops::Range;
 
 use cobaltite_description::screens::Screens;
 use cobaltite_ir::{is_little, Argument, BlockId, Invoke, Invoked, Java, Operand, Passing, Place, Returning, Unit, BASE, ROOT};
+use cobaltite_runtime::programs::ByName;
 use cobaltite_runtime::{statements, Kind};
 
 use crate::memory::RETURNING;
@@ -30,6 +32,9 @@ pub(crate) struct Instance {
     /// Where its copy of the data of each OBJECT paragraph starts, by the program of that; for
     /// a class object that of each CLASS-OBJECT paragraph.
     data: Vec<(usize, usize)>,
+    /// [MF] Its connectors for the files of each of these paragraphs, by the program of that, in the order of
+    /// `Program::files`: places in `Machine::files`. That of an EXTERNAL file is the one of the run.
+    files: Vec<(usize, Vec<usize>)>,
     /// [MF] It is the class object of its class.
     is_class: bool,
     /// [MF] "finalize" destroyed it.
@@ -258,6 +263,44 @@ impl<'a> Machine<'a> {
         }
     }
 
+    /// [MF] The connectors which the current object has for the files of an OBJECT or CLASS-OBJECT paragraph.
+    pub(crate) fn object_files(&self, unit: usize) -> &[usize] {
+        let object = &self.objects[self.current.object.expect("a method has an object")];
+        let found = object.files.iter().find(|f| f.0 == unit);
+        &found.expect("the object has the files of each paragraph whose methods it has").1
+    }
+
+    /// [MF] Connectors for the files of these paragraphs, for an object which is being made: "initialized and not open"
+    /// (HRLHLHCPRO01U962). An EXTERNAL file has one in the run.
+    fn files_of_object(&mut self, data: &[(usize, usize)]) -> Result1<Vec<(usize, Vec<usize>)>> {
+        let programs = self.programs;
+        data.iter().map(|&(unit, _)| Ok((unit, programs[unit].files.iter().map(|f| self.connector(unit, f)).collect::<Result1<_>>()?))).collect()
+    }
+
+    /// [MF] The connectors which an object has for itself: not those of EXTERNAL files.
+    fn own_connectors(&self, object: usize) -> Vec<usize> {
+        self.objects[object].files.iter().flat_map(|f| &f.1).copied().filter(|&f| self.files[f].file.external.is_none()).collect()
+    }
+
+    /// [MF] "finalize" of Base for an object of a class written in COBOL: "Destroys the object to which this message is sent"
+    /// (clbase0u). Its files which are open are closed (ISO/IEC FCD 1989:2001, 9.1.4: "for file connectors in an object when
+    /// the object is deleted"); no page of Micro Focus tells it.
+    fn destroy(&mut self, object: usize) -> Result1<()> {
+        let own = self.own_connectors(object);
+        self.close_connectors(&own)?;
+        self.objects[object].is_gone = true;
+        // dependnt.cbl of Personal COBOL 1.1: "Cleans up the dependency links before
+        // finalizing this object".
+        self.dependents.forget(object);
+        Ok(())
+    }
+
+    /// [MF] The files of all objects, before CHAIN forgets these.
+    pub(crate) fn close_files_of_objects(&mut self) -> io::Result<()> {
+        let own: Vec<usize> = (0..self.objects.len()).flat_map(|o| self.own_connectors(o)).collect();
+        self.close_connectors(&own)
+    }
+
     /// [MF] For the OBJECT or CLASS-OBJECT paragraph of a class extension WITH DATA, that of the
     /// class it extends.
     fn extended_data(&self, unit: usize) -> Option<usize> {
@@ -313,7 +356,8 @@ impl<'a> Machine<'a> {
             Some(c) => self.data_of_hierarchy(c, false)?,
             None => Vec::new(),
         };
-        self.objects.push(Instance { class, data, is_class: false, is_gone: false, library: None });
+        let files = self.files_of_object(&data)?;
+        self.objects.push(Instance { class, data, files, is_class: false, is_gone: false, library: None });
         Ok(self.objects.len() - 1)
     }
 
@@ -565,7 +609,8 @@ impl<'a> Machine<'a> {
             return Ok(o);
         }
         let data = self.data_of_hierarchy(class, true)?;
-        self.objects.push(Instance { class: Some(class), data, is_class: true, is_gone: false, library: None });
+        let files = self.files_of_object(&data)?;
+        self.objects.push(Instance { class: Some(class), data, files, is_class: true, is_gone: false, library: None });
         let object = self.objects.len() - 1;
         self.class_objects.insert(class, object);
         Ok(object)
@@ -1012,10 +1057,7 @@ impl<'a> Machine<'a> {
             // null" (clbase0u).
             "finalize" if !is_class => {
                 no_arguments(method)?;
-                self.objects[object].is_gone = true;
-                // dependnt.cbl of Personal COBOL 1.1: "Cleans up the dependency links before
-                // finalizing this object".
-                self.dependents.forget(object);
+                self.destroy(object)?;
                 self.give_object(method, invoke, None)?;
             }
             // "Return the class of the receiver" (clbase05).
@@ -1034,7 +1076,7 @@ impl<'a> Machine<'a> {
                 if self.dependents.has_any(object) {
                     return wrong(format!("not supported: {method:?} of an object which has dependents or is one, as no page tells whether the copy has them too"));
                 }
-                let made = self.shallow_copy(object);
+                let made = self.shallow_copy(object)?;
                 self.give_object(method, invoke, Some(made))?;
             }
             // "The default behavior for this method is to determine whether they are identical"
@@ -1360,8 +1402,12 @@ impl<'a> Machine<'a> {
 
     /// [MF] "Return a shallow copy of the receiver" (clbase03, clbase0d), of an object written in
     /// COBOL: object references in it refer to the same objects, and what is not known of its data is
-    /// not known of the copy.
-    fn shallow_copy(&mut self, object: usize) -> usize {
+    /// not known of the copy. It has connectors of its own, as an object at first; whether a file which the object has open
+    /// is open there too, no page tells: UOO134.
+    fn shallow_copy(&mut self, object: usize) -> Result1<usize> {
+        if let Some(&open) = self.own_connectors(object).iter().find(|&&f| self.files[f].connection.opened.is_open()) {
+            copies_open_file(&self.files[open].file.name, self.unspecified()).map_err(Problem::Text)?;
+        }
         let mut data = Vec::new();
         for &(unit, at) in &self.objects[object].data.clone() {
             let size = self.programs[unit].memory.len();
@@ -1375,8 +1421,9 @@ impl<'a> Machine<'a> {
             data.push((unit, base));
         }
         let class = self.objects[object].class;
-        self.objects.push(Instance { class, data, is_class: false, is_gone: false, library: None });
-        self.objects.len() - 1
+        let files = self.files_of_object(&data)?;
+        self.objects.push(Instance { class, data, files, is_class: false, is_gone: false, library: None });
+        Ok(self.objects.len() - 1)
     }
 }
 
@@ -1416,7 +1463,7 @@ impl<'a> Machine<'a> {
 
     /// [MF] A CharacterArray or ByteArray with these characters.
     fn new_text(&mut self, characters: Vec<u8>, text: Text) -> usize {
-        self.objects.push(Instance { class: None, data: Vec::new(), is_class: false, is_gone: false, library: Some(Library::Characters(characters, text)) });
+        self.objects.push(Instance { class: None, data: Vec::new(), files: Vec::new(), is_class: false, is_gone: false, library: Some(Library::Characters(characters, text)) });
         self.objects.len() - 1
     }
 
@@ -1571,8 +1618,7 @@ impl<'a> Machine<'a> {
                     unreachable!("an object which does not inherit from Base does not understand \"finalize\"");
                 }
                 // That of Base, as `of_library` has it.
-                self.objects[e].is_gone = true;
-                self.dependents.forget(e);
+                self.destroy(e)?;
                 continue;
             };
             if !self.programs[method].parameters.is_empty() {
@@ -1627,7 +1673,7 @@ impl<'a> Machine<'a> {
             Some(receiver) => Library::Callback { receiver, message, bytes, parameters },
             None => Library::EntryCallback { entry: message, bytes, parameters },
         };
-        self.objects.push(Instance { class: None, data: Vec::new(), is_class: false, is_gone: false, library: Some(library) });
+        self.objects.push(Instance { class: None, data: Vec::new(), files: Vec::new(), is_class: false, is_gone: false, library: Some(library) });
         let made = self.objects.len() - 1;
         self.give_object("new", invoke, Some(made))?;
         Ok(invoke.then)
@@ -1844,9 +1890,18 @@ impl<'a> Machine<'a> {
             // As a CALL without a phrase.
             let by = cobaltite_runtime::programs::By::Call;
             self.settles(&cobaltite_runtime::letters::Wanted { name: message, in_capitals: None, by, is_dynamic: true }, false)?;
-            let Some(id) = self.find(by, message, true)? else {
+            let (found, name) = match self.find(by, message, true)? {
+                Some(id) => (Some(id), ByName::Own),
+                None => (self.found_by_file(message, true).map_err(Problem::Text)?, ByName::File),
+            };
+            let Some(id) = found else {
                 return wrong(format!("not supported: \"invoke\" of an entryCallback for {message:?}, which is not a program of this run"));
             };
+            if name == ByName::Own {
+                self.has_no_other(id, "CALL")?;
+            }
+            self.has_one_name(id, "CALL", name)?;
+            self.there_by[id] = Some(name);
             cobaltite_ir::check_called_by_system(&self.programs[id], "\"invoke\" of an entryCallback", self.policy()).map_err(Problem::Text)?;
             self.check_addresses(id, parameters.len(), which)?;
             let returning = match &invoke.returning {
@@ -2330,7 +2385,7 @@ impl Make for Machine<'_> {
     }
 
     fn new_library(&mut self, library: Library, is_class: bool) -> usize {
-        self.objects.push(Instance { class: None, data: Vec::new(), is_class, is_gone: false, library: Some(library) });
+        self.objects.push(Instance { class: None, data: Vec::new(), files: Vec::new(), is_class, is_gone: false, library: Some(library) });
         self.objects.len() - 1
     }
 
@@ -2377,7 +2432,7 @@ impl Host for Call<'_, '_, '_> {
     }
 
     fn shallow_copy(&mut self, object: usize) -> Result1<usize> {
-        Ok(self.m.shallow_copy(object))
+        self.m.shallow_copy(object)
     }
 
     fn ask(&self, ask: Ask) -> Result1<Answered> {

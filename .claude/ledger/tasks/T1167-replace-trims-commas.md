@@ -2,7 +2,7 @@
 id: T1167
 title: REPLACE and COPY REPLACING drop a comma at the ends of pseudo-text
 short: REPLACE 伪文本两端的逗号被丢掉
-state: planned
+state: todo
 priority: medium
 size: S
 estimate_h: 2
@@ -12,6 +12,8 @@ branch:
 depends: [T1166]
 claims: []
 progress: 0
+kind: code
+phases: [study, design, code, unit]
 ---
 
 ## Brief

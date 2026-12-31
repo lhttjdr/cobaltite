@@ -1,0 +1,58 @@
+main b1afb920f3
++(eval):4> rm -rf /tmp/claude-1000/-home-demo-Workspaces-koopa-rs/215b6b09-ba77-41d6-92c1-1048233cb3b0/scratchpad/T1140/meth/plain
++(eval):4> cat plain.cbl
+$set ooctrl(+w)
+identification division.
+program-id. M.
+environment division.
+configuration section.
+class-control.
+ K is class "K".
+data division.
+working-storage section.
+01 o object reference.
+01 v pic s9(9) binary value 7.
+procedure division.
+invoke K "new" returning o
+invoke o "m1" using by value v
+goback.
+end program M.
+identification division.
+class-id. K inherits from Base.
+environment division.
+configuration section.
+class-control.
+ K is class "K"
+ Base is class "base".
+identification division.
+object.
+procedure division.
+identification division.
+method-id. "m1".
+data division.
+local-storage section.
+01 w pic s9(9) binary value 42.
+linkage section.
+01 a pic s9(9) binary.
+procedure division using by value a.
+if a = 7 display "A=7" end-if
+set address of a to address of w
+if a = 42 display "A=42" end-if
+goback.
+end method "m1".
+end object.
+end class K.
++(eval):4> /home/demo/Workspaces/koopa-rs/target/debug/cobaltite java --format FREE --dialect MF -o plain plain.cbl
++(eval):4> cd plain
++(eval):4> javac -nowarn -d out CobolDatabase.java CobolDescription.java Cobol.java CobolSql.java Functions.java HexFloat.java K.java M.java Unspecified.java
+K.java:38: error: cannot find symbol
+        object.forgetStorage();
+        ^
+  symbol:   variable object
+  location: class K
+K.java:45: error: cannot find symbol
+            m1.forgetStorage();
+            ^
+  symbol:   variable m1
+  location: class K.Instance
+2 errors

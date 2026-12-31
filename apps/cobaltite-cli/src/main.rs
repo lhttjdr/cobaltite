@@ -8,6 +8,7 @@ mod compile;
 mod coverage;
 mod coverage_java;
 mod coverage_report;
+mod jacoco_lines;
 mod detect;
 mod flow_trace;
 mod index_cache;
@@ -28,6 +29,7 @@ mod terminal;
 mod unit_test;
 mod with_data;
 
+use cobaltite_parser::Platforms;
 use std::collections::HashMap;
 use std::io::Write;
 use std::path::{Path, PathBuf};
@@ -109,8 +111,8 @@ Commands:
                                    all this comes from a file, and what
                                    EXEC SQL gives. The rules are
                                    those of --dialect, which can be IBM, MF, GC,
-                                   ISO:1985 for the standard, or RM, of which
-                                   only some rules are known,
+                                   ISO:1985 for the standard, or RM, HITACHI or
+                                   HITACHI64, of which only some rules are known,
                                    except that characters are not EBCDIC.
                                    Whatever is not supported is reported, and
                                    nothing is executed then. Gives the
@@ -154,7 +156,9 @@ Commands:
                                    or COBALTITE_COVERAGE: text, LCOV, JaCoCo
                                    XML, Cobertura and HTML; jacoco maps the
                                    JaCoCo report of the Java translation to
-                                   the COBOL. See docs/execution/coverage.md.
+                                   the COBOL, with --record <file> also what
+                                   was not executed.
+                                   See docs/execution/coverage.md.
   java <source>... [-o <folder>]   Translate programs to Java which is meant to
                                    be read and maintained. Writes a class for
                                    each, and the classes which they need, such
@@ -1070,19 +1074,34 @@ pub(crate) fn with_unspecified(mut rules: Arc<Rules>, o: &Options) -> Arc<Rules>
     rules
 }
 
+/// What a command reads the sources for.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Purpose {
+    /// To show them as they are written, as `parse`, `query` and `format`: debugging lines are comments.
+    Text,
+    /// To tell something of the programs, see [`ParserConfig::debugging_mode`].
+    Analysis,
+    /// For programs which are to be executed, see [`ParserConfig::executing`].
+    Execution,
+}
+
 fn make_parser(o: &Options, keep_tokens: bool) -> Result<CobolParser, String> {
-    parser_for(o, keep_tokens, false, CodeTarget::Native)
+    parser_for(o, keep_tokens, Purpose::Text, CodeTarget::Native)
+}
+
+fn analysing_parser(o: &Options) -> Result<CobolParser, String> {
+    parser_for(o, false, Purpose::Analysis, CodeTarget::Native)
 }
 
 /// For programs which are to be executed, or compiled to `target`, see [`ParserConfig::executing`]
 /// and [`ParserConfig::target`].
 fn executing_parser(o: &Options, target: CodeTarget) -> Result<CobolParser, String> {
-    parser_for(o, false, true, target)
+    parser_for(o, false, Purpose::Execution, target)
 }
 
-fn parser_for(o: &Options, keep_tokens: bool, executing: bool, target: CodeTarget) -> Result<CobolParser, String> {
+fn parser_for(o: &Options, keep_tokens: bool, purpose: Purpose, target: CodeTarget) -> Result<CobolParser, String> {
     let grammars = grammars_for(o)?;
-    CobolParser::with_grammars(config_for(o, keep_tokens, executing, target), grammars).map_err(|e| e.to_string())
+    CobolParser::with_grammars(config_for(o, keep_tokens, purpose, target), grammars).map_err(|e| e.to_string())
 }
 
 /// Why --tab-length or --tab-stops cannot be taken: Micro Focus has no tab length of a project,
@@ -1112,9 +1131,12 @@ fn micro_focus_tabs_problem(syntax: Dialect, tab_length: Option<i32>, tab_stops:
 }
 
 /// The configuration of a parser of `o`, with the options of the command.
-fn config_for(o: &Options, keep_tokens: bool, executing: bool, target: CodeTarget) -> ParserConfig {
+fn config_for(o: &Options, keep_tokens: bool, purpose: Purpose, target: CodeTarget) -> ParserConfig {
     let mut config = o.config.clone();
-    config.executing = executing;
+    config.executing = purpose == Purpose::Execution;
+    config.debugging_mode = purpose != Purpose::Text;
+    // `check` and `lint`, which tell the refusals of a program too, ask for it themselves.
+    config.platforms = if purpose == Purpose::Execution { Platforms::One } else { Platforms::All };
     config.target = target;
     config.keep_tokens = keep_tokens;
     config.strict = o.strict.then_some(o.syntax);
@@ -1644,7 +1666,9 @@ fn cmd_semantic(o: &Options, show: Show) -> ExitCode {
             return ExitCode::from(code);
         }
     };
-    let config = config_for(o, false, false, CodeTarget::Native);
+    // Only these tell the refusal for the platform.
+    let platforms = if matches!(show, Show::Problems | Show::Lint) { Platforms::One } else { Platforms::All };
+    let config = ParserConfig { platforms, ..config_for(o, false, Purpose::Analysis, CodeTarget::Native) };
     // For --json.
     let paths = json::Paths::new(o.project.as_deref());
     let jobs = o.jobs.unwrap_or_else(|| std::thread::available_parallelism().map_or(1, |n| n.get())).min(files.len()).max(1);
@@ -1680,8 +1704,8 @@ fn cmd_semantic(o: &Options, show: Show) -> ExitCode {
     let mut asked = None;
     if !o.asked.is_empty() {
         match refusals::add(o, &shared, &files, &mut shown.diagnostics) {
-            Ok((document, is_refused)) => {
-                shown.failed += usize::from(is_refused);
+            Ok((document, failed)) => {
+                shown.failed += failed;
                 asked = Some(document);
             }
             Err(code) => return code,
@@ -2094,7 +2118,7 @@ fn cmd_unknown(o: &Options) -> ExitCode {
         Ok(f) => f,
         Err(code) => return code,
     };
-    let parser = match make_parser(o, false) {
+    let parser = match analysing_parser(o) {
         Ok(p) => p,
         Err(e) => {
             eprintln!("{}", e);

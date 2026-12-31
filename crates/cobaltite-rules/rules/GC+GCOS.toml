@@ -24,6 +24,10 @@ screens = "not-supported"
 assigned-name = "after-last-hyphen"
 length-of-record = "unknown"
 
+[types]
+# COMP-5 is PACKED-DECIMAL here, and cobc refuses a PIC X(n) with it (design/probes/gc-comp5-characters/family.txt).
+comp-5-characters = "text"
+
 [move]
 decimal = { alphanumeric = true, alphanumeric-edited = true, national = true }
 computational-decimal = { alphanumeric = true, alphanumeric-edited = true, national = true }
@@ -58,3 +62,4 @@ COMPUTATIONAL-15 = { alias = "FLOAT-EXTENDED" }
 "run" = "measured"
 "run.sign-of-zero" = "open"
 "move" = "measured"
+"types.comp-5-characters" = "measured"

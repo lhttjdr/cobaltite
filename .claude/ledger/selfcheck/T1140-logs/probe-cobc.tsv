@@ -1,0 +1,537 @@
+func_A	default	in WXYZ WXYZ | ret WXYZ [status -6]
+func_A	ibm	in WXYZ WXYZ | ret WXYZ [status -6]
+func_A	mf	in WXYZ WXYZ | ret WXYZ [status -6]
+func_B	default	in WXYZ WXYZ | ret WXYZ [status -6]
+func_B	ibm	in WXYZ WXYZ | ret WXYZ [status -6]
+func_B	mf	in WXYZ WXYZ | ret WXYZ [status -6]
+gcnameB	default	 [status -11]
+gcnameB	ibm	 [status -11]
+gcnameB	mf	 [status -11]
+m_param_allocB-setD_A	default	refused: 'B' is not the original definition
+m_param_allocB-setD_A	ibm	 [status -11]
+m_param_allocB-setD_A	mf	 [status -11]
+m_param_allocB-setD_B	default	refused: 'B' is not the original definition
+m_param_allocB-setD_B	ibm	 [status -11]
+m_param_allocB-setD_B	mf	 [status -11]
+m_param_allocB-setD_D	default	refused: 'B' is not the original definition
+m_param_allocB-setD_D	ibm	 [status -11]
+m_param_allocB-setD_D	mf	 [status -11]
+m_param_allocB-setD_G	default	refused: 'B' is not the original definition
+m_param_allocB-setD_G	ibm	 [status -11]
+m_param_allocB-setD_G	mf	 [status -11]
+m_param_allocB-setD_atA	default	refused: 'B' is not the original definition
+m_param_allocB-setD_atA	ibm	 [status -11]
+m_param_allocB-setD_atA	mf	 [status -11]
+m_param_allocB-setD_atB	default	refused: 'B' is not the original definition
+m_param_allocB-setD_atB	ibm	 [status -11]
+m_param_allocB-setD_atB	mf	 [status -11]
+m_param_allocB-setD_atD	default	refused: 'B' is not the original definition
+m_param_allocB-setD_atD	ibm	 [status -11]
+m_param_allocB-setD_atD	mf	 [status -11]
+m_param_askB_A	default	refused: 'B' is not the original definition
+m_param_askB_A	ibm	@B=set | A=abcd
+m_param_askB_A	mf	@B=set | A=abcd
+m_param_askB_B	default	refused: 'B' is not the original definition
+m_param_askB_B	ibm	@B=set | B=abcd
+m_param_askB_B	mf	@B=set | B=abcd
+m_param_askB_D	default	refused: 'B' is not the original definition
+m_param_askB_D	ibm	@B=set | D=abcd
+m_param_askB_D	mf	@B=set | D=abcd
+m_param_askB_G	default	refused: 'B' is not the original definition
+m_param_askB_G	ibm	@B=set | G=abcd
+m_param_askB_G	mf	@B=set | G=abcd
+m_param_askB_atA	default	refused: 'B' is not the original definition
+m_param_askB_atA	ibm	@B=set | @A=set
+m_param_askB_atA	mf	@B=set | @A=set
+m_param_askB_atB	default	refused: 'B' is not the original definition
+m_param_askB_atB	ibm	@B=set | @B=set
+m_param_askB_atB	mf	@B=set | @B=set
+m_param_askB_atD	default	refused: 'B' is not the original definition
+m_param_askB_atD	ibm	@B=set | @D=set
+m_param_askB_atD	mf	@B=set | @D=set
+m_param_setA_A	default	refused: 'B' is not the original definition
+m_param_setA_A	ibm	A=WXYZ
+m_param_setA_A	mf	A=WXYZ
+m_param_setA_B	default	refused: 'B' is not the original definition
+m_param_setA_B	ibm	B=WXYZ
+m_param_setA_B	mf	B=WXYZ
+m_param_setA_D	default	refused: 'B' is not the original definition
+m_param_setA_D	ibm	D=WXYZ
+m_param_setA_D	mf	D=WXYZ
+m_param_setA_G	default	refused: 'B' is not the original definition
+m_param_setA_G	ibm	G=WXYZ
+m_param_setA_G	mf	G=WXYZ
+m_param_setA_atA	default	refused: 'B' is not the original definition
+m_param_setA_atA	ibm	@A=set
+m_param_setA_atA	mf	@A=set
+m_param_setA_atB	default	refused: 'B' is not the original definition
+m_param_setA_atB	ibm	@B=set
+m_param_setA_atB	mf	@B=set
+m_param_setA_atD	default	refused: 'B' is not the original definition
+m_param_setA_atD	ibm	@D=set
+m_param_setA_atD	mf	@D=set
+m_param_setB-askD_A	default	refused: 'B' is not the original definition
+m_param_setB-askD_A	ibm	@D=set | A=WXYZ
+m_param_setB-askD_A	mf	@D=set | A=WXYZ
+m_param_setB-askD_B	default	refused: 'B' is not the original definition
+m_param_setB-askD_B	ibm	@D=set | B=WXYZ
+m_param_setB-askD_B	mf	@D=set | B=WXYZ
+m_param_setB-askD_D	default	refused: 'B' is not the original definition
+m_param_setB-askD_D	ibm	@D=set | D=WXYZ
+m_param_setB-askD_D	mf	@D=set | D=WXYZ
+m_param_setB-askD_G	default	refused: 'B' is not the original definition
+m_param_setB-askD_G	ibm	@D=set | G=WXYZ
+m_param_setB-askD_G	mf	@D=set | G=WXYZ
+m_param_setB-askD_atA	default	refused: 'B' is not the original definition
+m_param_setB-askD_atA	ibm	@D=set | @A=set
+m_param_setB-askD_atA	mf	@D=set | @A=set
+m_param_setB-askD_atB	default	refused: 'B' is not the original definition
+m_param_setB-askD_atB	ibm	@D=set | @B=set
+m_param_setB-askD_atB	mf	@D=set | @B=set
+m_param_setB-askD_atD	default	refused: 'B' is not the original definition
+m_param_setB-askD_atD	ibm	@D=set | @D=set
+m_param_setB-askD_atD	mf	@D=set | @D=set
+m_param_setB-setD_A	default	refused: 'B' is not the original definition
+m_param_setB-setD_A	ibm	A=vvvv
+m_param_setB-setD_A	mf	A=vvvv
+m_param_setB-setD_B	default	refused: 'B' is not the original definition
+m_param_setB-setD_B	ibm	B=vvvv
+m_param_setB-setD_B	mf	B=vvvv
+m_param_setB-setD_D	default	refused: 'B' is not the original definition
+m_param_setB-setD_D	ibm	D=vvvv
+m_param_setB-setD_D	mf	D=vvvv
+m_param_setB-setD_G	default	refused: 'B' is not the original definition
+m_param_setB-setD_G	ibm	G=vvvv
+m_param_setB-setD_G	mf	G=vvvv
+m_param_setB-setD_atA	default	refused: 'B' is not the original definition
+m_param_setB-setD_atA	ibm	@A=set
+m_param_setB-setD_atA	mf	@A=set
+m_param_setB-setD_atB	default	refused: 'B' is not the original definition
+m_param_setB-setD_atB	ibm	@B=set
+m_param_setB-setD_atB	mf	@B=set
+m_param_setB-setD_atD	default	refused: 'B' is not the original definition
+m_param_setB-setD_atD	ibm	@D=set
+m_param_setB-setD_atD	mf	@D=set
+m_param_setB_A	default	refused: 'B' is not the original definition
+m_param_setB_A	ibm	A=WXYZ
+m_param_setB_A	mf	A=WXYZ
+m_param_setB_B	default	refused: 'B' is not the original definition
+m_param_setB_B	ibm	B=WXYZ
+m_param_setB_B	mf	B=WXYZ
+m_param_setB_D	default	refused: 'B' is not the original definition
+m_param_setB_D	ibm	D=WXYZ
+m_param_setB_D	mf	D=WXYZ
+m_param_setB_G	default	refused: 'B' is not the original definition
+m_param_setB_G	ibm	G=WXYZ
+m_param_setB_G	mf	G=WXYZ
+m_param_setB_atA	default	refused: 'B' is not the original definition
+m_param_setB_atA	ibm	@A=set
+m_param_setB_atA	mf	@A=set
+m_param_setB_atB	default	refused: 'B' is not the original definition
+m_param_setB_atB	ibm	@B=set
+m_param_setB_atB	mf	@B=set
+m_param_setB_atD	default	refused: 'B' is not the original definition
+m_param_setB_atD	ibm	@D=set
+m_param_setB_atD	mf	@D=set
+m_param_setG_A	default	refused: 'B' is not the original definition
+m_param_setG_A	ibm	A=WXYZ
+m_param_setG_A	mf	A=WXYZ
+m_param_setG_B	default	refused: 'B' is not the original definition
+m_param_setG_B	ibm	B=WXYZ
+m_param_setG_B	mf	B=WXYZ
+m_param_setG_D	default	refused: 'B' is not the original definition
+m_param_setG_D	ibm	D=WXYZ
+m_param_setG_D	mf	D=WXYZ
+m_param_setG_G	default	refused: 'B' is not the original definition
+m_param_setG_G	ibm	G=WXYZ
+m_param_setG_G	mf	G=WXYZ
+m_param_setG_atA	default	refused: 'B' is not the original definition
+m_param_setG_atA	ibm	@A=set
+m_param_setG_atA	mf	@A=set
+m_param_setG_atB	default	refused: 'B' is not the original definition
+m_param_setG_atB	ibm	@B=set
+m_param_setG_atB	mf	@B=set
+m_param_setG_atD	default	refused: 'B' is not the original definition
+m_param_setG_atD	ibm	@D=set
+m_param_setG_atD	mf	@D=set
+m_unused_allocB-setD_A	default	refused: 'B' is not the original definition
+m_unused_allocB-setD_A	ibm	 [status -11]
+m_unused_allocB-setD_A	mf	 [status -11]
+m_unused_allocB-setD_B	default	refused: 'B' is not the original definition
+m_unused_allocB-setD_B	ibm	 [status -11]
+m_unused_allocB-setD_B	mf	 [status -11]
+m_unused_allocB-setD_D	default	refused: 'B' is not the original definition
+m_unused_allocB-setD_D	ibm	 [status -11]
+m_unused_allocB-setD_D	mf	 [status -11]
+m_unused_allocB-setD_G	default	refused: 'B' is not the original definition
+m_unused_allocB-setD_G	ibm	 [status -11]
+m_unused_allocB-setD_G	mf	 [status -11]
+m_unused_allocB-setD_atA	default	refused: 'B' is not the original definition
+m_unused_allocB-setD_atA	ibm	 [status -11]
+m_unused_allocB-setD_atA	mf	 [status -11]
+m_unused_allocB-setD_atB	default	refused: 'B' is not the original definition
+m_unused_allocB-setD_atB	ibm	 [status -11]
+m_unused_allocB-setD_atB	mf	 [status -11]
+m_unused_allocB-setD_atD	default	refused: 'B' is not the original definition
+m_unused_allocB-setD_atD	ibm	 [status -11]
+m_unused_allocB-setD_atD	mf	 [status -11]
+m_unused_askB_A	default	refused: 'B' is not the original definition
+m_unused_askB_A	ibm	@B=null [status -11]
+m_unused_askB_A	mf	@B=null [status -11]
+m_unused_askB_B	default	refused: 'B' is not the original definition
+m_unused_askB_B	ibm	@B=null [status -11]
+m_unused_askB_B	mf	@B=null [status -11]
+m_unused_askB_D	default	refused: 'B' is not the original definition
+m_unused_askB_D	ibm	@B=null [status -11]
+m_unused_askB_D	mf	@B=null [status -11]
+m_unused_askB_G	default	refused: 'B' is not the original definition
+m_unused_askB_G	ibm	@B=null [status -11]
+m_unused_askB_G	mf	@B=null [status -11]
+m_unused_askB_atA	default	refused: 'B' is not the original definition
+m_unused_askB_atA	ibm	@B=null | @A=null
+m_unused_askB_atA	mf	@B=null | @A=null
+m_unused_askB_atB	default	refused: 'B' is not the original definition
+m_unused_askB_atB	ibm	@B=null | @B=null
+m_unused_askB_atB	mf	@B=null | @B=null
+m_unused_askB_atD	default	refused: 'B' is not the original definition
+m_unused_askB_atD	ibm	@B=null | @D=null
+m_unused_askB_atD	mf	@B=null | @D=null
+m_unused_setA_A	default	refused: 'B' is not the original definition
+m_unused_setA_A	ibm	A=WXYZ
+m_unused_setA_A	mf	A=WXYZ
+m_unused_setA_B	default	refused: 'B' is not the original definition
+m_unused_setA_B	ibm	B=WXYZ
+m_unused_setA_B	mf	B=WXYZ
+m_unused_setA_D	default	refused: 'B' is not the original definition
+m_unused_setA_D	ibm	D=WXYZ
+m_unused_setA_D	mf	D=WXYZ
+m_unused_setA_G	default	refused: 'B' is not the original definition
+m_unused_setA_G	ibm	G=WXYZ
+m_unused_setA_G	mf	G=WXYZ
+m_unused_setA_atA	default	refused: 'B' is not the original definition
+m_unused_setA_atA	ibm	@A=set
+m_unused_setA_atA	mf	@A=set
+m_unused_setA_atB	default	refused: 'B' is not the original definition
+m_unused_setA_atB	ibm	@B=set
+m_unused_setA_atB	mf	@B=set
+m_unused_setA_atD	default	refused: 'B' is not the original definition
+m_unused_setA_atD	ibm	@D=set
+m_unused_setA_atD	mf	@D=set
+m_unused_setB-askD_A	default	refused: 'B' is not the original definition
+m_unused_setB-askD_A	ibm	@D=set | A=WXYZ
+m_unused_setB-askD_A	mf	@D=set | A=WXYZ
+m_unused_setB-askD_B	default	refused: 'B' is not the original definition
+m_unused_setB-askD_B	ibm	@D=set | B=WXYZ
+m_unused_setB-askD_B	mf	@D=set | B=WXYZ
+m_unused_setB-askD_D	default	refused: 'B' is not the original definition
+m_unused_setB-askD_D	ibm	@D=set | D=WXYZ
+m_unused_setB-askD_D	mf	@D=set | D=WXYZ
+m_unused_setB-askD_G	default	refused: 'B' is not the original definition
+m_unused_setB-askD_G	ibm	@D=set | G=WXYZ
+m_unused_setB-askD_G	mf	@D=set | G=WXYZ
+m_unused_setB-askD_atA	default	refused: 'B' is not the original definition
+m_unused_setB-askD_atA	ibm	@D=set | @A=set
+m_unused_setB-askD_atA	mf	@D=set | @A=set
+m_unused_setB-askD_atB	default	refused: 'B' is not the original definition
+m_unused_setB-askD_atB	ibm	@D=set | @B=set
+m_unused_setB-askD_atB	mf	@D=set | @B=set
+m_unused_setB-askD_atD	default	refused: 'B' is not the original definition
+m_unused_setB-askD_atD	ibm	@D=set | @D=set
+m_unused_setB-askD_atD	mf	@D=set | @D=set
+m_unused_setB-setD_A	default	refused: 'B' is not the original definition
+m_unused_setB-setD_A	ibm	A=vvvv
+m_unused_setB-setD_A	mf	A=vvvv
+m_unused_setB-setD_B	default	refused: 'B' is not the original definition
+m_unused_setB-setD_B	ibm	B=vvvv
+m_unused_setB-setD_B	mf	B=vvvv
+m_unused_setB-setD_D	default	refused: 'B' is not the original definition
+m_unused_setB-setD_D	ibm	D=vvvv
+m_unused_setB-setD_D	mf	D=vvvv
+m_unused_setB-setD_G	default	refused: 'B' is not the original definition
+m_unused_setB-setD_G	ibm	G=vvvv
+m_unused_setB-setD_G	mf	G=vvvv
+m_unused_setB-setD_atA	default	refused: 'B' is not the original definition
+m_unused_setB-setD_atA	ibm	@A=set
+m_unused_setB-setD_atA	mf	@A=set
+m_unused_setB-setD_atB	default	refused: 'B' is not the original definition
+m_unused_setB-setD_atB	ibm	@B=set
+m_unused_setB-setD_atB	mf	@B=set
+m_unused_setB-setD_atD	default	refused: 'B' is not the original definition
+m_unused_setB-setD_atD	ibm	@D=set
+m_unused_setB-setD_atD	mf	@D=set
+m_unused_setB_A	default	refused: 'B' is not the original definition
+m_unused_setB_A	ibm	A=WXYZ
+m_unused_setB_A	mf	A=WXYZ
+m_unused_setB_B	default	refused: 'B' is not the original definition
+m_unused_setB_B	ibm	B=WXYZ
+m_unused_setB_B	mf	B=WXYZ
+m_unused_setB_D	default	refused: 'B' is not the original definition
+m_unused_setB_D	ibm	D=WXYZ
+m_unused_setB_D	mf	D=WXYZ
+m_unused_setB_G	default	refused: 'B' is not the original definition
+m_unused_setB_G	ibm	G=WXYZ
+m_unused_setB_G	mf	G=WXYZ
+m_unused_setB_atA	default	refused: 'B' is not the original definition
+m_unused_setB_atA	ibm	@A=set
+m_unused_setB_atA	mf	@A=set
+m_unused_setB_atB	default	refused: 'B' is not the original definition
+m_unused_setB_atB	ibm	@B=set
+m_unused_setB_atB	mf	@B=set
+m_unused_setB_atD	default	refused: 'B' is not the original definition
+m_unused_setB_atD	ibm	@D=set
+m_unused_setB_atD	mf	@D=set
+m_unused_setG_A	default	refused: 'B' is not the original definition
+m_unused_setG_A	ibm	A=WXYZ
+m_unused_setG_A	mf	A=WXYZ
+m_unused_setG_B	default	refused: 'B' is not the original definition
+m_unused_setG_B	ibm	B=WXYZ
+m_unused_setG_B	mf	B=WXYZ
+m_unused_setG_D	default	refused: 'B' is not the original definition
+m_unused_setG_D	ibm	D=WXYZ
+m_unused_setG_D	mf	D=WXYZ
+m_unused_setG_G	default	refused: 'B' is not the original definition
+m_unused_setG_G	ibm	G=WXYZ
+m_unused_setG_G	mf	G=WXYZ
+m_unused_setG_atA	default	refused: 'B' is not the original definition
+m_unused_setG_atA	ibm	@A=set
+m_unused_setG_atA	mf	@A=set
+m_unused_setG_atB	default	refused: 'B' is not the original definition
+m_unused_setG_atB	ibm	@B=set
+m_unused_setG_atB	mf	@B=set
+m_unused_setG_atD	default	refused: 'B' is not the original definition
+m_unused_setG_atD	ibm	@D=set
+m_unused_setG_atD	mf	@D=set
+m_used_allocB-setD_A	default	refused: 'B' is not the original definition
+m_used_allocB-setD_A	ibm	 [status -11]
+m_used_allocB-setD_A	mf	 [status -11]
+m_used_allocB-setD_B	default	refused: 'B' is not the original definition
+m_used_allocB-setD_B	ibm	 [status -11]
+m_used_allocB-setD_B	mf	 [status -11]
+m_used_allocB-setD_D	default	refused: 'B' is not the original definition
+m_used_allocB-setD_D	ibm	 [status -11]
+m_used_allocB-setD_D	mf	 [status -11]
+m_used_allocB-setD_G	default	refused: 'B' is not the original definition
+m_used_allocB-setD_G	ibm	 [status -11]
+m_used_allocB-setD_G	mf	 [status -11]
+m_used_allocB-setD_atA	default	refused: 'B' is not the original definition
+m_used_allocB-setD_atA	ibm	 [status -11]
+m_used_allocB-setD_atA	mf	 [status -11]
+m_used_allocB-setD_atB	default	refused: 'B' is not the original definition
+m_used_allocB-setD_atB	ibm	 [status -11]
+m_used_allocB-setD_atB	mf	 [status -11]
+m_used_allocB-setD_atD	default	refused: 'B' is not the original definition
+m_used_allocB-setD_atD	ibm	 [status -11]
+m_used_allocB-setD_atD	mf	 [status -11]
+m_used_askB_A	default	refused: 'B' is not the original definition
+m_used_askB_A	ibm	@B=null [status -11]
+m_used_askB_A	mf	@B=null [status -11]
+m_used_askB_B	default	refused: 'B' is not the original definition
+m_used_askB_B	ibm	@B=null [status -11]
+m_used_askB_B	mf	@B=null [status -11]
+m_used_askB_D	default	refused: 'B' is not the original definition
+m_used_askB_D	ibm	@B=null [status -11]
+m_used_askB_D	mf	@B=null [status -11]
+m_used_askB_G	default	refused: 'B' is not the original definition
+m_used_askB_G	ibm	@B=null [status -11]
+m_used_askB_G	mf	@B=null [status -11]
+m_used_askB_atA	default	refused: 'B' is not the original definition
+m_used_askB_atA	ibm	@B=null | @A=null
+m_used_askB_atA	mf	@B=null | @A=null
+m_used_askB_atB	default	refused: 'B' is not the original definition
+m_used_askB_atB	ibm	@B=null | @B=null
+m_used_askB_atB	mf	@B=null | @B=null
+m_used_askB_atD	default	refused: 'B' is not the original definition
+m_used_askB_atD	ibm	@B=null | @D=null
+m_used_askB_atD	mf	@B=null | @D=null
+m_used_setA_A	default	refused: 'B' is not the original definition
+m_used_setA_A	ibm	A=WXYZ
+m_used_setA_A	mf	A=WXYZ
+m_used_setA_B	default	refused: 'B' is not the original definition
+m_used_setA_B	ibm	B=WXYZ
+m_used_setA_B	mf	B=WXYZ
+m_used_setA_D	default	refused: 'B' is not the original definition
+m_used_setA_D	ibm	D=WXYZ
+m_used_setA_D	mf	D=WXYZ
+m_used_setA_G	default	refused: 'B' is not the original definition
+m_used_setA_G	ibm	G=WXYZ
+m_used_setA_G	mf	G=WXYZ
+m_used_setA_atA	default	refused: 'B' is not the original definition
+m_used_setA_atA	ibm	@A=set
+m_used_setA_atA	mf	@A=set
+m_used_setA_atB	default	refused: 'B' is not the original definition
+m_used_setA_atB	ibm	@B=set
+m_used_setA_atB	mf	@B=set
+m_used_setA_atD	default	refused: 'B' is not the original definition
+m_used_setA_atD	ibm	@D=set
+m_used_setA_atD	mf	@D=set
+m_used_setB-askD_A	default	refused: 'B' is not the original definition
+m_used_setB-askD_A	ibm	@D=set | A=WXYZ
+m_used_setB-askD_A	mf	@D=set | A=WXYZ
+m_used_setB-askD_B	default	refused: 'B' is not the original definition
+m_used_setB-askD_B	ibm	@D=set | B=WXYZ
+m_used_setB-askD_B	mf	@D=set | B=WXYZ
+m_used_setB-askD_D	default	refused: 'B' is not the original definition
+m_used_setB-askD_D	ibm	@D=set | D=WXYZ
+m_used_setB-askD_D	mf	@D=set | D=WXYZ
+m_used_setB-askD_G	default	refused: 'B' is not the original definition
+m_used_setB-askD_G	ibm	@D=set | G=WXYZ
+m_used_setB-askD_G	mf	@D=set | G=WXYZ
+m_used_setB-askD_atA	default	refused: 'B' is not the original definition
+m_used_setB-askD_atA	ibm	@D=set | @A=set
+m_used_setB-askD_atA	mf	@D=set | @A=set
+m_used_setB-askD_atB	default	refused: 'B' is not the original definition
+m_used_setB-askD_atB	ibm	@D=set | @B=set
+m_used_setB-askD_atB	mf	@D=set | @B=set
+m_used_setB-askD_atD	default	refused: 'B' is not the original definition
+m_used_setB-askD_atD	ibm	@D=set | @D=set
+m_used_setB-askD_atD	mf	@D=set | @D=set
+m_used_setB-setD_A	default	refused: 'B' is not the original definition
+m_used_setB-setD_A	ibm	A=vvvv
+m_used_setB-setD_A	mf	A=vvvv
+m_used_setB-setD_B	default	refused: 'B' is not the original definition
+m_used_setB-setD_B	ibm	B=vvvv
+m_used_setB-setD_B	mf	B=vvvv
+m_used_setB-setD_D	default	refused: 'B' is not the original definition
+m_used_setB-setD_D	ibm	D=vvvv
+m_used_setB-setD_D	mf	D=vvvv
+m_used_setB-setD_G	default	refused: 'B' is not the original definition
+m_used_setB-setD_G	ibm	G=vvvv
+m_used_setB-setD_G	mf	G=vvvv
+m_used_setB-setD_atA	default	refused: 'B' is not the original definition
+m_used_setB-setD_atA	ibm	@A=set
+m_used_setB-setD_atA	mf	@A=set
+m_used_setB-setD_atB	default	refused: 'B' is not the original definition
+m_used_setB-setD_atB	ibm	@B=set
+m_used_setB-setD_atB	mf	@B=set
+m_used_setB-setD_atD	default	refused: 'B' is not the original definition
+m_used_setB-setD_atD	ibm	@D=set
+m_used_setB-setD_atD	mf	@D=set
+m_used_setB_A	default	refused: 'B' is not the original definition
+m_used_setB_A	ibm	A=WXYZ
+m_used_setB_A	mf	A=WXYZ
+m_used_setB_B	default	refused: 'B' is not the original definition
+m_used_setB_B	ibm	B=WXYZ
+m_used_setB_B	mf	B=WXYZ
+m_used_setB_D	default	refused: 'B' is not the original definition
+m_used_setB_D	ibm	D=WXYZ
+m_used_setB_D	mf	D=WXYZ
+m_used_setB_G	default	refused: 'B' is not the original definition
+m_used_setB_G	ibm	G=WXYZ
+m_used_setB_G	mf	G=WXYZ
+m_used_setB_atA	default	refused: 'B' is not the original definition
+m_used_setB_atA	ibm	@A=set
+m_used_setB_atA	mf	@A=set
+m_used_setB_atB	default	refused: 'B' is not the original definition
+m_used_setB_atB	ibm	@B=set
+m_used_setB_atB	mf	@B=set
+m_used_setB_atD	default	refused: 'B' is not the original definition
+m_used_setB_atD	ibm	@D=set
+m_used_setB_atD	mf	@D=set
+m_used_setG_A	default	refused: 'B' is not the original definition
+m_used_setG_A	ibm	A=WXYZ
+m_used_setG_A	mf	A=WXYZ
+m_used_setG_B	default	refused: 'B' is not the original definition
+m_used_setG_B	ibm	B=WXYZ
+m_used_setG_B	mf	B=WXYZ
+m_used_setG_D	default	refused: 'B' is not the original definition
+m_used_setG_D	ibm	D=WXYZ
+m_used_setG_D	mf	D=WXYZ
+m_used_setG_G	default	refused: 'B' is not the original definition
+m_used_setG_G	ibm	G=WXYZ
+m_used_setG_G	mf	G=WXYZ
+m_used_setG_atA	default	refused: 'B' is not the original definition
+m_used_setG_atA	ibm	@A=set
+m_used_setG_atA	mf	@A=set
+m_used_setG_atB	default	refused: 'B' is not the original definition
+m_used_setG_atB	ibm	@B=set
+m_used_setG_atB	mf	@B=set
+m_used_setG_atD	default	refused: 'B' is not the original definition
+m_used_setG_atD	ibm	@D=set
+m_used_setG_atD	mf	@D=set
+meth_A	default	refused: 'class-id' is a reserved word, but isn't supported
+meth_A	ibm	refused: 'class-id' is a reserved word, but isn't supported
+meth_A	mf	refused: 'class-id' is a reserved word, but isn't supported
+meth_B	default	refused: 'class-id' is a reserved word, but isn't supported
+meth_B	ibm	refused: 'class-id' is a reserved word, but isn't supported
+meth_B	mf	refused: 'class-id' is a reserved word, but isn't supported
+openA	default	refused: 'B' REDEFINES field not allowed here
+openA	ibm	refused: 'B' REDEFINES field not allowed here
+openA	mf	refused: 'B' REDEFINES field not allowed here
+r1910	default	vvvv vvvv
+r1910	ibm	vvvv vvvv
+r1910	mf	vvvv vvvv
+r1910p	default	vvvv vvvv
+r1910p	ibm	vvvv vvvv
+r1910p	mf	vvvv vvvv
+r1911	default	equal
+r1911	ibm	equal
+r1911	mf	equal
+r1912a	default	WXYZ
+r1912a	ibm	WXYZ
+r1912a	mf	WXYZ
+r1912b	default	WXYZ
+r1912b	ibm	WXYZ
+r1912b	mf	WXYZ
+r1912c	default	 [status -11]
+r1912c	ibm	 [status -11]
+r1912c	mf	 [status -11]
+r1913	default	WXYZ WXYZ
+r1913	ibm	WXYZ WXYZ
+r1913	mf	WXYZ WXYZ
+r1914	default	refused: target of ALLOCATE must have BASED clause
+r1914	ibm	vvvv vvvv
+r1914	mf	vvvv vvvv
+r1916	default	refused: 'B' REDEFINES field not allowed here
+r1916	ibm	refused: 'B' REDEFINES field not allowed here
+r1916	mf	refused: 'B' REDEFINES field not allowed here
+r1917	default	refused: 'B' REDEFINES field not allowed here
+r1917	ibm	refused: 'B' REDEFINES field not allowed here
+r1917	mf	refused: 'B' REDEFINES field not allowed here
+r1918g	default	Q null
+r1918g	ibm	Q null
+r1918g	mf	Q null
+r1918u	default	Q null [status -11]
+r1918u	ibm	Q null [status -11]
+r1918u	mf	Q null [status -11]
+ret_A	default	refused: invalid RETURNING field
+ret_A	ibm	refused: invalid RETURNING field
+ret_A	mf	refused: invalid RETURNING field
+ret_B	default	refused: invalid RETURNING field
+ret_B	ibm	refused: invalid RETURNING field
+ret_B	mf	refused: invalid RETURNING field
+second_cancel_A	default	A WXYZ | A WXYZ
+second_cancel_A	ibm	A WXYZ | A WXYZ
+second_cancel_A	mf	A WXYZ | A WXYZ
+second_initial_A	default	B WXYZ | B WXYZ
+second_initial_A	ibm	B WXYZ | B WXYZ
+second_initial_A	mf	B WXYZ | B WXYZ
+second_initial_B	default	B WXYZ | B WXYZ
+second_initial_B	ibm	B WXYZ | B WXYZ
+second_initial_B	mf	B WXYZ | B WXYZ
+second_initial_param	default	0 abcd abcd | 1 WXYZ WXYZ | 0 abcd abcd | 1 abcd abcd
+second_initial_param	ibm	0 abcd abcd | 1 WXYZ WXYZ | 0 abcd abcd | 1 abcd abcd
+second_initial_param	mf	0 abcd abcd | 1 WXYZ WXYZ | 0 abcd abcd | 1 abcd abcd
+second_plain_A	default	B WXYZ | B WXYZ
+second_plain_A	ibm	B WXYZ | B WXYZ
+second_plain_A	mf	B WXYZ | B WXYZ
+second_plain_B	default	B WXYZ | B WXYZ
+second_plain_B	ibm	B WXYZ | B WXYZ
+second_plain_B	mf	B WXYZ | B WXYZ
+second_plain_param	default	0 abcd abcd | 1 WXYZ WXYZ | 0 abcd abcd | 1 abcd abcd
+second_plain_param	ibm	0 abcd abcd | 1 WXYZ WXYZ | 0 abcd abcd | 1 abcd abcd
+second_plain_param	mf	0 abcd abcd | 1 WXYZ WXYZ | 0 abcd abcd | 1 abcd abcd
+second_recursive_A	default	B WXYZ | B WXYZ
+second_recursive_A	ibm	B WXYZ | B WXYZ
+second_recursive_A	mf	B WXYZ | B WXYZ
+second_recursive_B	default	B WXYZ | B WXYZ
+second_recursive_B	ibm	B WXYZ | B WXYZ
+second_recursive_B	mf	B WXYZ | B WXYZ
+second_recursive_param	default	0 abcd abcd | 1 WXYZ WXYZ | 0 abcd abcd | 1 abcd abcd
+second_recursive_param	ibm	0 abcd abcd | 1 WXYZ WXYZ | 0 abcd abcd | 1 abcd abcd
+second_recursive_param	mf	0 abcd abcd | 1 WXYZ WXYZ | 0 abcd abcd | 1 abcd abcd
+second_thread_A	default	B WXYZ | B WXYZ
+second_thread_A	ibm	B WXYZ | B WXYZ
+second_thread_A	mf	B WXYZ | B WXYZ
+ws	default	refused: cannot change address of 'B', which is not BASED or a LINKAGE item
+ws	ibm	refused: cannot change address of 'B', which is not BASED or a LINKAGE item
+ws	mf	refused: cannot change address of 'B', which is not BASED or a LINKAGE item
