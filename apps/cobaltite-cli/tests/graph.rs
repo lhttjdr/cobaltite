@@ -4815,7 +4815,7 @@ fn select_into_host_tables_in_check_lint_and_graph_ahi1742952516498() {
         .map(|l| (l["end"]["id"].as_str().unwrap().to_string(), l["properties"]["access"].as_str().unwrap().to_string()))
         .collect();
     uses.sort();
-    assert!(uses.contains(&("data:H/NUM".into(), "write".into())), "{uses:?}");
+    assert!(uses.contains(&("data:H/NUMS.NUM".into(), "write".into())), "{uses:?}");
     assert!(uses.iter().any(|(item, access)| item.starts_with("data:H/SQLCA") && access == "write"), "{uses:?}");
     let _ = std::fs::remove_dir_all(&root);
 }
