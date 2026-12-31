@@ -3,7 +3,7 @@ id: T1298
 title: Lint (MF): WRITE without ADVANCING beside WRITE ... ADVANCING
 short: 提醒：MF 报表中不带 ADVANCING 的 WRITE 会连成一行
 batch: 308
-state: merge-queue
+state: merged
 priority: high
 size: S
 estimate_h: 2

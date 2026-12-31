@@ -3,7 +3,7 @@ id: T1144
 title: "MF user functions: conditions and EVALUATE without points (T1144 slices 1+2)"
 short: "MF 自定义函数：条件与 EVALUATE 定点（切片 1+2）"
 batch: 308
-state: merge-queue
+state: merged
 priority: high
 size: M
 estimate_h: 4.5
@@ -27,7 +27,7 @@ claims:
   - docs/using/functions.md
 progress: 100
 started: 2026-12-31 12:50
-updated: 2026-12-31 20:53
+updated: 2027-01-01 06:29
 kind: code
 phases: [study, design, code, unit]
 ---

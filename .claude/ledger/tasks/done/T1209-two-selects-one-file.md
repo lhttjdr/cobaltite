@@ -3,7 +3,7 @@ id: T1209
 title: "Two SELECTs of one run on an indexed file lose the first REWRITE without a word (IBM, ISO:1985; GC as cobc)"
 short: "同一程序用两个 SELECT 打开同一索引文件丢更新"
 batch: -
-state: merge-queue
+state: merged
 priority: high
 size: S
 estimate_h: 2
@@ -13,7 +13,7 @@ parent: T0702
 depends: [T0702]
 claims: []
 progress: 100
-updated: 2026-12-31 18:56
+updated: 2027-01-01 06:29
 kind: code
 phases: [study, design, code, unit]
 ---

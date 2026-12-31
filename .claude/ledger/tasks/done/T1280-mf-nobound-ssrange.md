@@ -3,7 +3,7 @@ id: T1280
 title: "Docs: SSRANGE after NOBOUND checks again (Micro Focus); write NOBOUND after it"
 short: "指南：NOBOUND 后写 SSRANGE 会重新检查越界"
 batch: -
-state: merge-queue
+state: merged
 priority: high
 size: S
 estimate_h: 0.5
@@ -12,7 +12,7 @@ sprint: 306
 depends: []
 claims: []
 progress: 100
-updated: 2026-12-31 19:48
+updated: 2027-01-01 06:29
 kind: code
 phases: [study, design, code, unit]
 ---

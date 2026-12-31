@@ -3,7 +3,7 @@ id: T1140
 title: SET ADDRESS OF an item of LINKAGE that has REDEFINES (IBM, Micro Focus)
 short: SET ADDRESS OF 带 REDEFINES 的项
 batch: 308
-state: merge-queue
+state: merged
 priority: high
 size: S
 estimate_h: 3.5
@@ -17,7 +17,7 @@ progress: 100
 commits: [705d59dc18, ee09f02f74, 61f52cf94e, d6cf2c5cd0, d07216cdd2, 9c6690f3e8, 16d3f1c3dc, a38edfc34a, 604f14ebf5, 402d5aaa53]
 started: 2026-12-31 12:48
 actual_min: 234
-updated: 2026-12-31 20:06
+updated: 2027-01-01 06:29
 parent: T0886
 kind: code
 phases: [study, design, code, unit]

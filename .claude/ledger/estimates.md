@@ -138,6 +138,7 @@ One row per finished or dropped task, appended by the PM.
 - 2026-12-22 T0227 research (est 0.3, actual 0.28, f 0.94).
 - 2026-12-22 T0230 docs (est 0.2, actual 0.07, f 0.33).
 - 2026-12-22 T0232 (M, est 0.8 h, actual 0.55 h, f 0.69): research done first; two small pre-review fixes; one real bug found by its own EC2 run.
+- 2027-01-01 delivery 308: T0702 (est 5 h, actual 7.5 h, f 1.50, with T1209 in it, est 2 h): four review rounds, record lengths of a second SELECT found late. T1140 (3.5, 3.9, f 1.11). T1144 (4.5, 7.0, f 1.55): the order of STICKY-LINKAGE came up in review. T1280 (0.5, 0.4, f 0.83): became a change of docs. T1125 (est 7), T1217, T1298 (2 each), T1396 (2): time not summed in the file.
 
 ## Retrospectives
 
@@ -1085,3 +1086,11 @@ Median of |factor - 1|: 0.19. Passed at the first review: design 0 of 3, code 0 
 - The reruns after the corrections took 45 minutes: three heavy tests of three_ways under one lock on a machine shared with another rerun, and a wrong test name (design_cases is in cobaltite-rules) which stopped the rest of three commands. For 308: the list of rerun commands is tried with `--no-run` first; three_ways alone on its machine.
 - Times told to the user: 21:00, 21:30, 20:30, 22:00, 21:00 to 21:20; pushed 21:00. A time with a second one for one more round was right.
 - 2027-01-01 00:51 pm: the usage limit of the account stopped all agents 00:35 to 00:50; resumed in waves, at most about 12 at once (374 agents worked on 2026-12-31).
+
+## Retrospective of batch 308 (2027-01-01 06:29)
+
+- From the push of 307 (21:00) to that of 308: 9.5 h. Tests and reviews of the functions were ready at 02:31; four hours went into the speed row, 50 minutes into the usage limit, and 95 minutes (04:55 to 06:29) into a question to the user which the standing permission had answered: the bound was met. All gates and bounds met: push at once.
+- The speed row was forgotten until 02:31; planned suites which the script does not run start beside the full test (rule in ec2-round; 310 has beside310.sh and speed310.sh).
+- 7.9 % was measured between builds at paths of different lengths; one commit built twice differs by 5 %. Speed is judged by instruction counts first, then by time of builds at paths of one length. In 309 the same count found a real fault at once (5 % in `place`).
+- 34 finished tasks waited for a push: 320 hours of waiting in 24 h (view /load). A delivery takes in at most what is ready, and is pushed before the next is formed.
+- Estimates: the median of actual to estimate of all kinds is 0.5 over 7 days (view /estimates, 504 tasks), but the large tasks of this delivery were 1.1 to 1.55. New factors: S and research 0.5, M and L with a design of behaviour 1.3.

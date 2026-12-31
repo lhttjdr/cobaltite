@@ -3,7 +3,7 @@ id: T1217
 title: "Micro Focus: a plain record sequential file with mixed WRITEs gets x"0A" before a record written without ADVANCING"
 short: "Micro Focus：顺序文件混用 WRITE 时多写一个换行字节"
 batch: 308
-state: merge-queue
+state: merged
 priority: high
 size: S
 estimate_h: 2
@@ -14,7 +14,7 @@ claims: []
 progress: 100
 branch: t1217-plain-write
 worktree: koopa-rs-t1217-plain-write
-updated: 2026-12-31 19:35
+updated: 2027-01-01 06:29
 kind: code
 phases: [study, design, code, unit]
 ---

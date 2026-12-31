@@ -2,7 +2,7 @@
 id: T1396
 title: "Speed of compiled programs with memory that has no value yet: 14.5 % slower since T1125 (delivery 308)"
 short: "编译后的程序：内存没赋过值时慢 14.5%，要降下来"
-state: review
+state: merged
 priority: high
 size: S
 estimate_h: 2
