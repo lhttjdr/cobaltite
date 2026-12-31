@@ -691,7 +691,7 @@ A 1234 B 1234
 
 **同一块存储上有多个参数时**，每个参数保有自己实参的地址。当某语句设置地址而其中另一个参数被使用时，程序以 `UCA078` 这一项被拒绝（[见上文](#address-beside-redefined-parameters)）。
 
-**第一个数据项有存储但没有自己的地址时被拒绝：**
+**存储没有可以设置的自己的地址时被拒绝：**
 
 - 写在过程部首部 `RETURNING` 之后：`not supported: setting the address of B, as it redefines A, which is after RETURNING`；
 - 方法的参数：`not supported: setting the address of B, as it redefines A, which is a parameter of a method`。Micro Focus 请写 `SET ADDRESS OF A`，B 随之移动；IBM 请使用一个不是参数的 `LINKAGE SECTION` 记录；

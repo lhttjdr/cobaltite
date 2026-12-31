@@ -679,7 +679,7 @@ A 1234 B 1234
 
 **With several parameters on one storage** each has the address of its own argument. Where a statement sets an address and another of these parameters is used, the program is refused with the point `UCA078` ([above](#address-beside-redefined-parameters)).
 
-**Refused where the first item has storage but no address of its own:**
+**Refused where the storage has no address of its own which could be set:**
 
 - after `RETURNING` of the header: `not supported: setting the address of B, as it redefines A, which is after RETURNING`;
 - a parameter of a method: `not supported: setting the address of B, as it redefines A, which is a parameter of a method`. With Micro Focus write `SET ADDRESS OF A`, and B follows; with IBM use a LINKAGE record which is no parameter;

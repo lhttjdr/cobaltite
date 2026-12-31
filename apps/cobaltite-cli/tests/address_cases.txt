@@ -5113,6 +5113,86 @@ goback.
 end program S.
 --- out
 vvvv vvvv
+=== calls-1910-global-ibm SET ADDRESS OF D in a contained program, of B around it: one address (Enterprise COBOL 6.4 Language Reference, pp. 225, 264)
+--- status 0 dialect IBM compiled yes java no
+--- not yet (java) not supported in Java: the address of V
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(4) value "abcd".
+01 y pic x(4) value "1234".
+procedure division.
+call "S" using x y
+goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 w pic x(4) value "WXYZ".
+01 v global pic x(4) value "vvvv".
+01 q usage pointer.
+linkage section.
+01 a global pic x(4).
+01 b redefines a global pic x(4).
+01 d redefines a global pic x(4).
+01 c1 pic x(4).
+01 e1 pic x(4).
+procedure division using c1 e1.
+set address of b to address of w
+call "T"
+display b " " d
+goback.
+identification division.
+program-id. T.
+procedure division.
+set address of d to address of v
+goback.
+end program T.
+end program S.
+--- out
+vvvv vvvv
+=== calls-1910-global-mf SET ADDRESS OF D in a contained program, of B around it: one address (HRLHLHPDF40K HRLHLHPDFC03)
+--- status 0 dialect MF compiled yes java no
+--- not yet (java) not supported in Java: records of the LINKAGE SECTION which are not parameters and get an address, which each call of Micro Focus unlinks without STICKY-LINKAGE
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(4) value "abcd".
+01 y pic x(4) value "1234".
+procedure division.
+call "S" using x y
+goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 w pic x(4) value "WXYZ".
+01 v global pic x(4) value "vvvv".
+01 q usage pointer.
+linkage section.
+01 a global pic x(4).
+01 b redefines a global pic x(4).
+01 d redefines a global pic x(4).
+01 c1 pic x(4).
+01 e1 pic x(4).
+procedure division using c1 e1.
+set address of b to address of w
+call "T"
+display b " " d
+goback.
+identification division.
+program-id. T.
+procedure division.
+set address of d to address of v
+goback.
+end program T.
+end program S.
+--- out
+vvvv vvvv
 === calls-1911-mf SET ADDRESS OF B and then a read of ADDRESS OF D, A no parameter (HRLHLHPDF40K HRLHLHPDFC03)
 --- status 0 dialect MF compiled yes java no
 --- not yet (java) not supported in Java: records of the LINKAGE SECTION which are not parameters and get an address, which each call of Micro Focus unlinks without STICKY-LINKAGE

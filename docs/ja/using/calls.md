@@ -691,7 +691,7 @@ A 1234 B 1234
 
 **1 つの記憶域に複数のパラメーターがあるとき**、それぞれは自分の引数のアドレスを持ちます。ある文がアドレスを設定し、そのパラメーターの別のものが使われると、プログラムは `UCA078` の点で拒否されます（[上記](#address-beside-redefined-parameters)）。
 
-**最初の項目に記憶域はあるが固有のアドレスがない場合は拒否されます：**
+**記憶域に、設定できる固有のアドレスがない場合は拒否されます：**
 
 - 見出しの `RETURNING` の後の項目：`not supported: setting the address of B, as it redefines A, which is after RETURNING`
 - メソッドのパラメーター：`not supported: setting the address of B, as it redefines A, which is a parameter of a method`。Micro Focus では `SET ADDRESS OF A` を書くと B も移ります。IBM ではパラメーターでない `LINKAGE SECTION` のレコードを使います。
