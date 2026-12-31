@@ -203,10 +203,10 @@ fn owners(connection: &Connection) -> Result<Vec<Owner>> {
 }
 
 /// The kinds of lines, the most urgent first. What waits on purpose comes last.
-const KINDS: [&str; 24] = [
-    "SWITCH", "FOREIGN", "BACKUP", "COPY", "WORKFLOW", "EPICS", "TAKEOVER", "MACHINE", "BLOCKED",
-    "RESUME", "DEAD-RUN", "LOST", "STALE", "BOX", "RED", "CAUSE", "RETURNED", "REVIEW", "NOBODY",
-    "CLOSE", "JOIN", "GOAL", "REPORT", "PAUSED",
+const KINDS: [&str; 25] = [
+    "SWITCH", "FOREIGN", "BACKUP", "COPY", "TYPES", "WORKFLOW", "EPICS", "TAKEOVER", "MACHINE",
+    "BLOCKED", "RESUME", "DEAD-RUN", "LOST", "STALE", "BOX", "RED", "CAUSE", "RETURNED", "REVIEW",
+    "NOBODY", "CLOSE", "JOIN", "GOAL", "REPORT", "PAUSED",
 ];
 
 struct Lines(Vec<Value>);
@@ -301,6 +301,7 @@ impl Reader {
         for owner in owners(self.connection())? {
             self.owner_lines(&mut lines, &owner, now)?;
         }
+        self.flag_lines(&mut lines)?;
         for sprint in self.rows("SELECT i.id, s.\"from\" FROM item i JOIN sprint s ON s.item = i.id WHERE i.state = 'active' AND s.goal IS NULL", &[])? {
             lines.add("GOAL", text(&sprint, "id"), "", number_of(&sprint, "from"), "the running sprint has no goal: pm sprint goal".into());
         }
@@ -315,6 +316,47 @@ impl Reader {
         Ok(
             json!({ "at": now, "lines": lines.0, "load": load.to_json(), "warnings": load.warnings() }),
         )
+    }
+
+    /// 受阻. One which waits for an issue that is done does not go by itself: whoever looks at it takes it away.
+    fn flag_lines(&self, lines: &mut Lines) -> Result<()> {
+        let outside = crate::rows::Outside::default();
+        let tx = crate::rows::Tx::look(self.connection(), &outside, 0)?;
+        let sql = "SELECT f.*, i.state AS on_state, i.kind AS on_kind FROM flag f LEFT JOIN item i ON i.id = f.on_item WHERE f.until IS NULL ORDER BY f.number";
+        for flag in self.rows(sql, &[])? {
+            let (item, why, on) = (
+                text(&flag, "item"),
+                text(&flag, "reason"),
+                text(&flag, "on_item"),
+            );
+            let over = crate::work::OVER.contains(&text(&flag, "on_state"))
+                || text(&flag, "on_kind") == "issue" && crate::sprint::is_through(&tx, on)?;
+            let since = number_of(&flag, "since");
+            if !on.is_empty() && over {
+                lines.add(
+                    "RESUME",
+                    item,
+                    "",
+                    since,
+                    format!("{on} is done: 受阻 can be taken away ({why})"),
+                );
+                continue;
+            }
+            let comment = flag["comment"].as_i64().map(|n| format!("#{n}"));
+            let waits = ["on_item", "user", "words"]
+                .iter()
+                .map(|n| text(&flag, n).to_owned());
+            let waits = waits.chain(comment).find(|w| !w.is_empty());
+            let words = waits.map_or_else(|| why.to_owned(), |w| format!("{why}; waits for {w}"));
+            lines.add(
+                if on.is_empty() { "BLOCKED" } else { "PAUSED" },
+                item,
+                "",
+                since,
+                words,
+            );
+        }
+        Ok(())
     }
 
     /// Agents which ended, are quiet, or wait for a test run which was killed.

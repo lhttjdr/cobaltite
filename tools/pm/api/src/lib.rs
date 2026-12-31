@@ -1,6 +1,7 @@
 //! What the service is asked and what it answers (DESIGN.md, sections 4.3 and 7). Fields have the names of the tables.
 
 pub mod board;
+pub mod change;
 pub mod reports;
 
 use serde::{Deserialize, Serialize};
@@ -88,11 +89,23 @@ requests! {
 
     /// What the time brings: the end of a sprint and the start of the next. Sent by the service itself.
     Clock "clock" {}
-    SetGoal "set_goal" { sprint: String, goal: String, told: Option<String> }
-    ChooseIssue "choose_issue" { sprint: String, issue: String, why: Option<String> }
-    UnchooseIssue "unchoose_issue" { sprint: String, issue: String, why: Option<String> }
+    /// `version`, here and below: that of the sprint when it was read, at an issue which is chosen or taken out that of the issue. What is
+    /// changed was changed since: refused.
+    SetGoal "set_goal" { sprint: String, goal: String, told: Option<String>, version: Option<i64> }
+    ChooseIssue "choose_issue" { sprint: String, issue: String, why: Option<String>, version: Option<i64> }
+    UnchooseIssue "unchoose_issue" { sprint: String, issue: String, why: Option<String>, version: Option<i64> }
     CancelSprint "cancel_sprint" { sprint: String, why: String, told: Option<String> }
     SetReached "set_reached" { sprint: String, reached: bool, why: Option<String> }
+
+    // What the user writes on the board: `change.rs`.
+    /// One transition of `workflow.toml`.
+    Move "move" { task: String, by: change::Move }
+    /// 受阻 at an issue or a task.
+    SetFlag "flag" { item: String, set: change::SetFlag }
+    TakeFlag "unflag" { item: String, why: Option<String> }
+    /// By hand, before the clock does it.
+    StartSprint "start_sprint" { sprint: String, version: Option<i64> }
+    EndSprint "end_sprint" { sprint: String, reached: bool, why: Option<String>, version: Option<i64> }
 
     /// An issue which is through was joined into `next`.
     Join "join" { issue: String, commit: String }
@@ -288,7 +301,7 @@ words!(
         NoUser "no_user", PmActive "pm_active", NotAllowed "not_allowed", NotAssigned "not_assigned",
         UserBusy "user_busy", UserRetired "user_retired", BadTransition "bad_transition", ReasonMissing "reason_missing",
         DependsOpen "depends_open", DependsCircle "depends_circle", ClaimOverlap "claim_overlap", ClaimMissing "claim_missing",
-        EstimateMissing "estimate_missing", TaskOrder "task_order", TaskTaken "task_taken", SubmitFirst "submit_first",
+        EstimateMissing "estimate_missing", TaskOrder "task_order", Flagged "flagged", SummaryMissing "summary_missing", TaskTaken "task_taken", SubmitFirst "submit_first",
         OwnWork "own_work", RoleConflict "role_conflict", CauseMissing "cause_missing", FaultMissing "fault_missing",
         CheckFailed "check_failed", OpenParts "open_parts", SprintScope "sprint_scope", GoalFixed "goal_fixed",
         DeliveryOpen "delivery_open", NotThrough "not_through", DeliveryUnfinished "delivery_unfinished",
@@ -305,6 +318,7 @@ impl Code {
             Code::NotAllowed | Code::NotAssigned => 403,
             Code::NotFound => 404,
             Code::ReasonMissing
+            | Code::SummaryMissing
             | Code::ClaimMissing
             | Code::EstimateMissing
             | Code::CauseMissing

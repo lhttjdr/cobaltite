@@ -199,7 +199,7 @@ A role is a set of permissions, in `tools/pm/roles.toml`. The server checks each
 | Goal and issues of a sprint; end it early | yes | yes | no | no | no | no | no |
 | Links of a delivery; its task 推送 | yes | yes | no | links: no; 推送: `merge-tester` | no | no | no |
 | Cancel a sprint; change its goal while it runs | yes | only as told by the user | no | no | no | no | no |
-| Submit a task | no | for a user whose agent ended | no | own | no | own | own |
+| Submit a task | yes | for a user whose agent ended | no | own | no | own | own |
 | Pass or return a task | yes | no | no | no | own | no | no |
 | Return a passed earlier task (4.2) | yes | no | no | from the own later task | from the own later task | no | no |
 | Log, result, time, links | yes | yes | yes | own | own | own | own retrospective |
@@ -1277,7 +1277,7 @@ Cost   this time      0.8 h · tokens out 162k, in 0.3k, cache read 68.0M, write
 - The issue so far has all its tasks, reviews and returns, not a share of the full test; that is the delivery's.
 - Working time is the only figure with an estimate. There is none for tokens and machines, so nothing is compared there.
 - The figures of a report are those of its moment. The pages of an issue, a delivery and a sprint compute the sums anew, so they can be higher.
-- **The PM's own session**: `pm hello` sends its session id (`CLAUDE_CODE_SESSION_ID`, which Claude Code gives to the commands it runs), and the recorder reads the transcript of each registered session, each answer once by its message id, since the files of sessions repeat one another. Until `hello` does so, the recorder takes each session which was begun with `--agent pm`: its transcript says so in a line of its own. A day without such a session says "PM: not recorded".
+- **The PM's own session**: `pm hello` sends its session id (`CLAUDE_CODE_SESSION_ID`, which Claude Code gives to the commands it runs), and the recorder reads the transcript of each registered session, each answer once by its message id, since the files of sessions repeat one another. Until `hello` does so, the recorder takes each session which was begun with `--agent pm`: its transcript says so in a line of its own. The others are kept too, as `session`; an answer which stands in several sessions counts once. A day without such a session says "PM: not recorded".
 - The PM's stopgap `.claude/ledger/cost.py` divides the money of the day by minutes of runs, idle time included. This differs from the table above, which keeps idle time apart; it goes with this part.
 
 **The limit of the day** (45 USD, day of Tokyo) is a figure with warnings:
@@ -1468,7 +1468,7 @@ data: {"item":"T1213-3","task":"T1213","verb":"dispatch","by":"pm","user":"runti
 **`GET /api/board?sprint=running&type=&kind=&holder=&priority=&show=tasks`**
 
 ```json
-{ "head": {}, "scope": { "sprint": null, "why": "no sprint is running: all open issues" },
+{ "head": {}, "scope": { "sprint": null, "why": "没有进行中的 Sprint", "waiting": 251 },
   "columns": [ { "column": 1, "label": "待办", "states": ["todo"], "count": 96, "more": 46 },
                { "column": 2, "label": "进行中", "states": ["doing"], "count": 34, "more": 0 } ],
   "cards": [ { "id": "T1268-3", "issue": "T1268", "title": "流程图：没分析到的位置一律标明未知", "type": "software",
@@ -1479,8 +1479,8 @@ data: {"item":"T1213-3","task":"T1213","verb":"dispatch","by":"pm","user":"runti
 ```
 
 - `show=tasks` (as delivered) has one card for each task, those of a delivery too. `show=issues` has one for each issue with its tasks: the lanes of the board. An issue which is 完成 and not pushed has no card of a task any more after a day; how many there are is said in the head of the board and in the backlog.
-- `sprint=running`, a date, or `all`. Without a running sprint, or when it has no issue, the answer has all open issues, and `scope.why` says so.
-- **With a sprint, all tasks of its issues.** Without one, 待办 has of each issue only the first task which is not done, and `waiting_behind` counts the later ones, or 1,000 cards would stand there; `all_tasks=1` gives them.
+- `sprint=running`, a date, or `all`. Without a running sprint, or when it has no issue, the answer has only the open issues of which something was begun; `scope.why` says so, and `scope.waiting` how many others there are.
+- **With a sprint, all tasks of its issues.** Without one, 待办 has of each begun issue only the first task which is not done, and `waiting_behind` counts the later ones. `all_tasks=1` gives all tasks of all open issues, about 1,000 cards.
 - 完成: with a sprint, all of its issues; without one, those of the last 24 hours. A column gives at most 50 cards, by priority and points, in 进行中 and 评审中 all; `more` says how many are left out, `column=1&after=…` fetches them.
 - `flag`: that of the task, else **that of its issue**, and `of_issue` says which. It has `since`, `reason` and `for`; a missing part is `null` or empty.
 - `holder`: in a state of the category `review` the reviewer, else the author; `null` when nobody is known at work, and `"not_recorded"` in `why_no_holder` when that cannot be known. `alive` is false after 30 minutes without a sign of life: the card says "安静 40 分钟", from `seen`. After 120 minutes `holder` is `null`, and the card says 无人.
@@ -1510,7 +1510,7 @@ data: {"item":"T1213-3","task":"T1213","verb":"dispatch","by":"pm","user":"runti
 Forms: `api/src/reports.rs`, for the screens `web/src/api/more.ts`. They only read, and no user is needed. What is not recorded is null, never 0. A run says what kind of command it has, never the command, which can hold anything.
 
 - **`GET /api/pool`**: the machines of the last report with load of two hours, runs and end; the queue; problems which stand; the last 30 runs which ended within an hour, and how many there were; for each machine of today its runs and hours.
-- **`GET /api/cost?day=`**: a day, by issue and role; without a day, or for one without a record, today, and `day` says which it is. What is no day is refused. Until the rule of 6.4 for the minutes of a machine is there, the money of the day is laid on the runs by their minutes, idle time with it. Runs whose end is not known are left out. An agent with several issues counts in equal parts. The session of the PM is the item `pm`; `pm: false` when nothing is recorded of it on that day.
+- **`GET /api/cost?day=`**: a day, by issue and role; without a day, or for one without a record, today, and `day` says which it is. What is no day is refused. Until the rule of 6.4 for the minutes of a machine is there, the money of the day is laid on the runs by their minutes, idle time with it. Runs whose end is not known are left out. An agent with several issues counts in equal parts. The sessions of the PM are the item `pm`; `pm: false` when nothing is recorded of them on that day. All other sessions of Claude Code in this project are the item `session`: which of them was the PM's cannot be told.
 - **`GET /api/time`**: of each open issue which was begun its tasks with their stretches. A review lasts from the hand-over to the verdict. Work is what the ledger tells of hours; it goes to the task whose kind the line names, else to the first which this role writes and which had not passed. Hours nobody wrote down are a gap. The forecast is that of `network.md`: the shortest time, when nobody waits for machines or people; null without the file.
 
 **What the types lack** (77e8ed3a4c), all of it added without changing what is there:
@@ -1657,7 +1657,7 @@ Purpose: what stands where in the sprint which runs.
 - **The columns are states** (4.1), as many as `workflow.toml` has. 调查, 设计, 实装, 测试 are written on the card: they are the work.
 - **One lane for each issue**, with id, title, 大目标 and how many tasks are done. A lane which is 完成 is folded and says 未推送 as long as it is so. A delivery is a lane like the others, with 集成用例 to 推送.
 - **A card**: kind of work, title of the issue, id, hours, who holds it. Beside that only what needs attention: ⚑ 受阻 with reason and for whom, also when the flag is at the issue; "退回 3 次"; "安静 40 分钟"; "⚠ 无人" and since when.
-- **Without a sprint**, or when it is empty, the board has all open issues without lanes for what was not begun, and says so in its head: "没有进行中的 Sprint：全部未完成的事项".
+- **Without a sprint**, or when it is empty, the board has the issues which were begun, and says so in its head with the number of the others: "没有进行中的 Sprint：只显示已经开始的事项，另有 251 个没有开始". The number leads to the backlog.
 - **Dragging** a card to another column carries out the transition which leads there, with its dialog: who gets it, reason, summary. When there is none the card goes back, and the line says "工作流不允许：待办 → 完成". The same transitions stand in the menu of the state on the page of the task.
 - 结束 Sprint does by hand what the clock does at 09:00 (4.4), and asks for the result of the goal.
 
@@ -1987,18 +1987,19 @@ Time, kind (`itdesign`, `merge`, `it`, `docscheck`), `begun`, `done` or `back`, 
 
 | Condition | What it keeps out, 2027-01-01 |
 | --- | --- |
-| It is at work: not finished, a sign of life in the last 120 minutes. **Or it ended, and the file of the issue says `doing` or `running`**: then the PM says that the issue is in work, the task stays 进行中, and the card says 无人 | T0336, T0008, T0502, T0902, T1093: ended long ago, and the files say `todo` |
-| The file of the issue does not say `merge-queue`, `merged`, `dropped` or `blocked` | T1209 |
+| It is at work: not finished, a sign of life in the last 120 minutes. **Or it ended, and the file of the issue says `doing`, `running` or `blocked`**: then the PM says that the issue is in work, or was and is paused, the task stays 进行中, and the card says 无人 | T0336, T0008, T0502, T0902, T1093: ended long ago, and the files say `todo` |
+| The file of the issue does not say `merge-queue`, `ready-to-merge`, `merged` or `dropped` | T1209 |
 | Its role is an author of the task: the first task in the order of the type which is not done and has such an author; and that task has no line yet, or was opened again | |
 | No verdict at this issue is of its role since it began, else it is the reviewer: `feasibility-checker` is both | 设计 of T1280 |
-| Of several issues in its description, in their order there, this is the first of which **its own task**, one whose author its role is, was not handed over since it began. A hand-over of another role does not count | T1305, named after T1369: the design of T1369 was handed over in the minute in which the code agent began |
+| Of several issues in its description, in their order there, this is the first of which **its own task**, one whose author its role is, was not handed over since it began. A hand-over of another role does not count. **When the file says that the issue is in work or paused, this condition falls away**: an agent which names two such issues counts for both | T1305, whose file says `todo`, named after T1369: the design of T1369 was handed over in the minute in which the code agent began |
 
 - What was returned stays 进行中 by its gate line, with or without an agent.
 - **Who holds a task**: the agent whose role is an author of it, in review a reviewer, and whose description names the issue, while it is at work. None: "无人". The user of the new team stays empty until the switch.
 - An agent which got a further issue only by a message is not found there; this gap stays until the switch.
 - For this the `meta.json` of the agents is read at each pass (role, description, `finished`), with the beginning of their transcript and its last write (2.3), so the board is not 15 minutes behind as the files of `usage` are. No text of a transcript.
 - **Hours**: those of the issue. The files do not say them for a task; there it is "未记录", and nothing is shared out. Worked hours come from lines of "## Time" which name the kind (design, code …); the rest stays at the issue.
-- **受阻** in a file is a flag at the issue (4.1); the cards of its open tasks show it.
+- **受阻** in a file is a flag at the issue (4.1), with its `wait_reason`; the cards of its open tasks show it. A paused issue which an agent had begun is so 进行中 with 受阻, not 待办.
+- **`merge-queue` or `ready-to-merge` without a pass on record**: the work went another way, with that of another issue or as a tool. The word of the PM counts: every task is 完成 without a source, the issue is 完成 and 未推送, and the notice `no_pass` says that no pass is on record.
 - **The state of the issue is worked out from the tasks**, as in 3.2, and not taken from the file; only `dropped` is, and `merged`, which gives `pushed`.
 - A task without a pass in a closed issue is 完成 with the notice `no_pass`. Figures about reviews ask for the reviews, never for the state alone.
 
@@ -2006,15 +2007,15 @@ Time, kind (`itdesign`, `merge`, `it`, `docscheck`), `begun`, `done` or `back`, 
 
 | Code | When |
 | --- | --- |
-| `file_ahead` | The file says `merge-queue`, and a task has no pass |
+| `file_ahead` | The file says `merge-queue`, there are gate lines, and a task has no pass |
 | `file_behind` | Every task has its pass and the file does not say `merge-queue`; or the file says `todo` and a task was begun |
 | `no_task_begun` | The file says `doing` or `running`, and no source knows a task which was begun |
-| `no_pass` | The issue is closed, and the task has no pass on record |
+| `no_pass` | The issue is closed, and the task has no pass on record; or it waits for its push without a pass on record |
 | `not_recorded` | 合并 or 文档检查 of a delivery under way, without a line of the PM |
 | `out_of_order` | A task was begun, and one before it has no record |
 | `unknown_kind` | A gate line of a kind which the type does not have |
 
-**Tried on the ledger of 2027-01-01, 01:58** (`studies/board_today.py`, without the deliveries): 304 open issues; 19 tasks in 进行中, 8 of them with a holder; 5 in 评审中; 118 done, 2 left out. What the rules make of the files differs from them in 6: four called `todo` in which something was done (T1152, T1168, T1305, T1374), two in `merge-queue` without all passes (T1209, T1280). In three more a task is begun and the one before it has no record (T1314, T1385, T1386). A pass over all of it takes less than a second.
+**Tried on the ledger of 2027-01-01, 01:58** (`studies/board_today.py`, without the deliveries): 304 open issues; 19 tasks in 进行中, 8 of them with a holder; 5 in 评审中; 118 done, 2 left out. What the rules make of the files differs from them in 6: four called `todo` in which something was done (T1152, T1168, T1305, T1374), two in `merge-queue` without all passes (T1209, T1280). In three more a task is begun and the one before it has no record (T1314, T1385, T1386). A pass over all of it takes less than a second. The trial does not have what was decided after it: two issues of one agent, paused issues, and the merge queue without a gate line.
 
 ### 11.2 Who did what: old names and new users
 
@@ -2063,7 +2064,7 @@ The database is filled again and again while the files still rule, so that the l
 | | Belongs to | In mirror mode |
 | --- | --- | --- |
 | Issues, tasks, reviews, the issues of sprints, links, marks, their history | The files | Within a minute after a file changed a pass writes **what differs from the last pass, and nothing else**: no table is built again, and no text is stored a second time. A request to change them is refused (`423`) |
-| Roles, users of the new team, mapping (11.2), settings, templates; **goal and result of a sprint** | The service | May be changed; no pass touches them. A pass adds a sprint whose date it finds in the files, and never writes over or deletes one that has a goal |
+| Roles, users of the new team, mapping (11.2), settings, templates; **goal and result of a sprint** | The service | May be changed, a goal and a result by the PM only: the board writes nothing before the switch. No pass touches them. A pass adds a sprint whose date it finds in the files, and never writes over or deletes one that has a goal |
 | Test machines (slice 1f): samples, requests and turns, problems and their taking up, hold, free, drain, undrain, tidy, proposals | The service | Allowed: `POST /api/machines/…`, `/api/tests…`, `/api/problems/…`. They touch no issue. The PM may register (`hello`); a run for an agent (`new_run`) stays refused |
 | Reports of test runs, tokens for each agent | Two folders outside of the database (6.3, 6.4) | Written from slice 1 on, not touched by a pass: they cannot be made up later |
 | `import_key`: source, key of the row, id | The service | Kept, so that an id stays the same from pass to pass |
@@ -2206,7 +2207,7 @@ All run on the development machine. The slice in which each begins is behind it.
 | 要点 | `submit`, `pass`, `return` without, with 4 lines, with English only: refused, together with a missing log in one answer; a line of 200 characters whole; there and back through the export; of a report after each of the three, after `block`, and of an old one ("没有要点"); a page changed after its summary | 2a, 7c |
 | Board | A card for each state of each workflow; two states in one column; a flag at the task, at the issue, at both; a holder quiet for 29, 30, 119 and 120 minutes; with a sprint, an empty sprint, none; 完成 and not pushed with the line `true` and `false` | board |
 | `workflow.toml` | Each of the eight faults, alone and all at once, with its line; a file with a fault after a good one; a state replaced with tasks in it, and without its line; `return_passed` by the reviewer of a later task, and of an earlier one (refused); each workflow from start to end; `submit` by the PM for an agent which ended | board |
-| Agents and tasks | The five conditions of 11.1, one row each with an agent which just fails it; one which ended, with `doing` in the file (进行中, 无人) and with `todo` (待办); a design handed over in the minute in which the code agent of two issues begins; `general-purpose` at a `tool` | board |
+| Agents and tasks | The five conditions of 11.1, one row each with an agent which just fails it; one which ended, with `doing` in the file (进行中, 无人) and with `todo` (待办); a design handed over in the minute in which the code agent of two issues begins; `general-purpose` at a `tool`; an agent which names two issues, both `doing` (both 进行中) and both `todo` (the first); `blocked` and begun (进行中 with 受阻); `merge-queue` without a gate line (完成, 未推送, told) and with some | board |
 | Ids | Two passes; `phases` in another order; a `batch` taken away and set again: the same ids, and only the link changes | board |
 | Deliveries as issues | Two under way; 推送 before each task and with a carried issue in review: refused; done: every carried issue has the same time; an issue taken out, added, opened again; carried twice: refused; B309 from the ledger with its gate lines, with each line of the PM, one of a wrong form, and without any | board |
 | Old database | With a goal, a result, a retired user and a mapping: all there afterwards; empty; killed in between; in service mode | board |
@@ -2233,7 +2234,7 @@ All run on the development machine. The slice in which each begins is behind it.
 | Cost of a report | A made agent with two hand-overs at one task on one day, two models, one with a price; the last answer missing in the transcript at first, and for 10 minutes; author and reviewer at one issue with runs of their own; a run without a task; one still under way; a size without a price; no run on a machine; a part before the recorder. Counts by hand, "not recorded" in each case and never 0 | 1g-2 |
 | Sharing out | A made day in which a machine is held and idle, has a full test and a run of an issue, two runs, nothing: each minute once, and the parts are the whole. The same sums on the pages of issue, delivery and sprint | 1g-2 |
 | The PM's session | `hello` with and without the variable; two session files with the same answers: once; no session: "PM: not recorded" in day and sprint | 1g-2 |
-| Reports for the screens | 测试机: a machine which does not answer, one held, one drained, a run whose script is gone, a command with a secret, no report at all. 成本: a run over midnight, an agent of two issues, a count which is unknown, a day without money, one without a record, what is no day; with and without the session of the PM. 时间线: the time of a reviewer, a return, a review which goes on, an issue of which nothing is known; `network.md` with a broken line, and none | screens |
+| Reports for the screens | 测试机: a machine which does not answer, one held, one drained, a run whose script is gone, a command with a secret, no report at all. 成本: a run over midnight, an agent of two issues, a count which is unknown, a day without money, one without a record, what is no day; with and without the session of the PM, one begun as nobody; the money of the day before just after midnight, a database without the table of the money. 时间线: the time of a reviewer, a return, a review which goes on, hours over midnight, an issue of which nothing is known; `network.md` with a broken line, and none | screens |
 | Warnings | The three counts of `pm wake` against the files and `gate.py list` (`compare.py`); each figure of 6.2 just below and at its threshold; nothing is refused | 1d, 2a |
 | Commands | A session with each command and what it prints (`cli/tests/commands.txt`), with the refusal and the version of a text; the server away. A command which is not in the session fails the test. `pm check --push` refuses in each case in which `pm delivery push` would, and only then | 1d |
 | Reports of tests | `pool-run.sh` with a false `pool.sh` and `ssh`: with a full disk at the spool, without the folder, killed in the middle. The exit code and output of the test are the same each time; the files are complete, or the end is missing | 1d |

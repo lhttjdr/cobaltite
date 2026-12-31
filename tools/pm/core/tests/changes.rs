@@ -281,6 +281,7 @@ fn every_request() -> Vec<(&'static str, Request)> {
                 sprint: "2026-12-31".into(),
                 goal: "All ways the same".into(),
                 told: None,
+                version: None,
             },
         ),
         (
@@ -289,6 +290,7 @@ fn every_request() -> Vec<(&'static str, Request)> {
                 sprint: "2026-12-31".into(),
                 issue: "T0002".into(),
                 why: None,
+                version: None,
             },
         ),
         (
@@ -297,6 +299,7 @@ fn every_request() -> Vec<(&'static str, Request)> {
                 sprint: "2026-12-31".into(),
                 issue: "T0003".into(),
                 why: None,
+                version: None,
             },
         ),
         (
@@ -305,6 +308,7 @@ fn every_request() -> Vec<(&'static str, Request)> {
                 sprint: "2026-12-31".into(),
                 issue: "T0002".into(),
                 why: None,
+                version: None,
             },
         ),
         ("server", Request::Clock {}),
@@ -437,6 +441,53 @@ fn every_request() -> Vec<(&'static str, Request)> {
                 size: None,
                 problem: Some(1),
                 why: None,
+            },
+        ),
+        ("pm", issue(json!({ "title": "Of the board" }))),
+        (
+            "pm",
+            Request::SetFlag {
+                item: "T0004".into(),
+                set: from(json!({ "why": "a", "for": "pm" })),
+            },
+        ),
+        (
+            "human",
+            Request::TakeFlag {
+                item: "T0004".into(),
+                why: None,
+            },
+        ),
+        (
+            "human",
+            Request::Move {
+                task: "T0004-1".into(),
+                by: from(json!({ "transition": "leave_out", "why": "a" })),
+            },
+        ),
+        (
+            "human",
+            Request::ChooseIssue {
+                sprint: "2027-01-01".into(),
+                issue: "T0004".into(),
+                why: None,
+                version: None,
+            },
+        ),
+        (
+            "human",
+            Request::StartSprint {
+                sprint: "2027-01-01".into(),
+                version: None,
+            },
+        ),
+        (
+            "human",
+            Request::EndSprint {
+                sprint: "2027-01-01".into(),
+                reached: false,
+                why: Some("a".into()),
+                version: None,
             },
         ),
     ];

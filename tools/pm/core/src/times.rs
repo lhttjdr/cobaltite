@@ -83,7 +83,8 @@ struct Stretch {
     at: String,
 }
 
-/// The lines under `## Time`: `- 2026-12-31 08:17 → 08:40 java-engineer (code, 23 min)`; the second time can have its day too.
+/// The lines under `## Time`: `- 2026-12-31 08:17 → 08:40 java-engineer (code, 23 min)`; the second time can have its day too;
+/// without one, a time before the first is of the next day.
 fn stretches(
     file: &str,
     roles: &HashMap<String, String>,
@@ -98,7 +99,8 @@ fn stretches(
         let (from, rest) = line.strip_prefix("- ")?.split_once(" → ")?;
         let day = from.get(..10)?;
         let (first, rest) = rest.split_once(' ').unwrap_or((rest, ""));
-        let (to, words) = if first.len() == 10 {
+        let has_day = first.len() == 10;
+        let (to, words) = if has_day {
             let (time, words) = rest.split_once(' ').unwrap_or((rest, ""));
             (format!("{first} {time}"), words)
         } else {
@@ -110,7 +112,10 @@ fn stretches(
             .split(|c: char| !(c.is_ascii_lowercase() || c == '-'))
             .find(|w| w.contains('-') && roles.contains_key(*w))?
             .to_owned();
-        let (from, to) = (clock(from), clock(&to));
+        let (from, mut to) = (clock(from), clock(&to));
+        if !has_day && to > 0 && to < from {
+            to += crate::board::DAY;
+        }
         (from > 0 && to > from).then_some(Stretch {
             from,
             to,

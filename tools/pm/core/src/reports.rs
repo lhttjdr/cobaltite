@@ -17,8 +17,9 @@ use std::path::PathBuf;
 use std::sync::{Arc, Mutex, PoisonError};
 use std::time::SystemTime;
 
-/// Role and item of the PM's own session.
+/// Role and item of the PM's own sessions, and of those which were begun as nobody.
 const PM: &str = "pm";
+const SESSION: &str = "session";
 
 pub(crate) fn rounded(value: f64, digits: i32) -> f64 {
     let by = 10_f64.powi(digits);
@@ -314,9 +315,9 @@ impl Reader {
             role.0 += 1;
             role.1.add(counts, 1);
             total.iter_mut().zip(counts).for_each(|(t, n)| *t += n);
-            if one.role == PM {
-                pm = true;
-                items.entry(PM.into()).or_default().add(counts, 1);
+            if one.role == PM || one.role == SESSION {
+                pm |= one.role == PM;
+                items.entry(one.role.clone()).or_default().add(counts, 1);
                 continue;
             }
             agents += 1;

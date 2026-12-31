@@ -781,11 +781,12 @@ fn while_the_files_rule_only_the_team_and_the_goals_are_changed_here() {
         )
         .id;
     test.done(
-        "human",
+        "pm",
         Request::SetGoal {
             sprint: "2027-01-02".into(),
             goal: "All ways the same".into(),
             told: None,
+            version: None,
         },
     );
 
@@ -1186,7 +1187,7 @@ fn headings_and_lists_within_a_text_stay_within_it() {
 }
 
 /// Columns whose value does not come back, each with its reason. A new column is compared until it stands here.
-const NOT_BACK: [(&str, &str); 11] = [
+const NOT_BACK: [(&str, &str); 12] = [
     ("item.version", "counts the changes of this database"),
     ("item.field_versions", "names changes of this database"),
     ("section.version", "counts the changes of this database"),
@@ -1199,6 +1200,7 @@ const NOT_BACK: [(&str, &str); 11] = [
     ("review.number", "given anew"),
     ("assignment.number", "given anew"),
     ("waiver.number", "given anew"),
+    ("flag.number", "given anew"),
     ("mark.number", "given anew"),
     ("mark.finding", "comes with slice 3"),
 ];
@@ -1311,6 +1313,7 @@ fn work_of_every_kind(test: &mut Test) {
             sprint: words("2027-01-01"),
             goal: words("All ways the same"),
             told: None,
+            version: None,
         },
     );
     test.done(
@@ -1319,6 +1322,7 @@ fn work_of_every_kind(test: &mut Test) {
             sprint: words("2027-01-01"),
             issue: first.clone(),
             why: None,
+            version: None,
         },
     );
     test.at("2027-01-01 09:00");
@@ -1328,6 +1332,7 @@ fn work_of_every_kind(test: &mut Test) {
             sprint: words("2027-01-01"),
             issue: words("T0103"),
             why: Some(words("it is through")),
+            version: None,
         },
     );
     // The study of docs is written and done without a review; the first one is written, returned twice with a cause, passed.
@@ -1377,6 +1382,13 @@ fn work_of_every_kind(test: &mut Test) {
         .to_owned();
     test.done(&reviewer, give_back(&format!("{first}-2"), Some("study")));
     test.done(
+        "pm",
+        Request::Cause {
+            task: task.clone(),
+            text: words("the study was not asked"),
+        },
+    );
+    test.done(
         "human",
         Request::Skip {
             task: format!("{first}-4"),
@@ -1405,6 +1417,27 @@ fn work_of_every_kind(test: &mut Test) {
             text: words("seen"),
         },
     );
+    // 受阻 of each kind; only the last one stands.
+    let asked = test
+        .done(
+            "human",
+            Request::Comment {
+                item: small.clone(),
+                text: words("Which one?"),
+            },
+        )
+        .number;
+    let comment = format!("#{}", asked.unwrap());
+    for on in ["T0103", comment.as_str(), "pm", "a right"] {
+        test.later(60);
+        test.done(
+            "human",
+            Request::SetFlag {
+                item: small.clone(),
+                set: from(json!({ "why": "it waits", "for": on })),
+            },
+        );
+    }
     for (kind, target) in [
         ("file", "studies/a.md"),
         ("branch", "x"),
@@ -1589,6 +1622,7 @@ fn work_of_every_kind(test: &mut Test) {
             sprint: words("2027-01-03"),
             issue: first.clone(),
             why: None,
+            version: None,
         },
     );
     test.done(
@@ -2202,6 +2236,55 @@ fn the_export_is_committed_on_main_and_not_during_a_delivery() {
         test.store.commit_export().unwrap(),
         Err("the checkout is not on main".into())
     );
+}
+
+/// Also when a pass changes nothing but the state of a task: score.py reads the figure.
+#[test]
+fn the_progress_follows_each_pass() {
+    let ledger = Ledger::new();
+    let mut test = ledger.switched();
+    let id = test.add_issue(json!({ "title": "New" }));
+    let progress = |test: &mut Test| {
+        test.later(60);
+        test.store.export().unwrap();
+        let file = ledger.read(&format!("tasks/{id}-new.md"));
+        let line = file.lines().find(|l| l.starts_with("progress:"));
+        line.unwrap().to_owned()
+    };
+    assert_eq!(progress(&mut test), "progress: 0");
+    for (n, role, wanted) in [
+        (1, "task-investigator", "progress: 10"),
+        (2, "internal-designer", "progress: 40"),
+    ] {
+        let before = progress(&mut test);
+        test.write(&format!("{id}-{n}"), role);
+        assert_eq!(progress(&mut test), before, "handed over is not passed");
+        test.review(&format!("{id}-{n}"));
+        assert_eq!(progress(&mut test), wanted);
+    }
+}
+
+/// One which this program cannot open is refused before the good one is moved.
+#[test]
+fn a_backup_of_another_form() {
+    let folder = tempfile::tempdir().unwrap();
+    let (path, old) = (folder.path().join("pm.db"), folder.path().join("old.db"));
+    drop(Store::open(&path).unwrap());
+    for (form, words) in [
+        (2, "Its issues have no tasks yet"),
+        (99, "Use the newer program"),
+    ] {
+        let c = rusqlite::Connection::open(&old).unwrap();
+        c.execute_batch("CREATE TABLE IF NOT EXISTS change (seq INTEGER)")
+            .unwrap();
+        c.pragma_update(None, "user_version", form).unwrap();
+        drop(c);
+        let before = std::fs::read(&path).unwrap();
+        let refused = backup::restore(&old, &path, folder.path(), "1").unwrap_err();
+        assert!(refused.message.contains(words), "{refused}");
+        assert_eq!(std::fs::read(&path).unwrap(), before);
+        Store::open(&path).unwrap();
+    }
 }
 
 #[test]

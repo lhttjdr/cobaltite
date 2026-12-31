@@ -98,7 +98,7 @@ class Usage(unittest.TestCase):
         self.transcript(session="s2").unlink()
         self.assertEqual(self.run_it()[0]["answers"], 3)
 
-    def test_the_sessions_of_the_pm(self):
+    def test_the_sessions(self):
         folder = self.projects / u.PROJECT
         folder.mkdir(parents=True)
         setting = {"type": "agent-setting", "agentSetting": "pm", "sessionId": "s"}
@@ -106,23 +106,29 @@ class Usage(unittest.TestCase):
         def session(name, *lines):
             (folder / f"{name}.jsonl").write_text("".join(json.dumps(line, separators=(",", ":")) + "\n" for line in lines))
 
+        def ids(name):
+            head, answers = self.run_it(f"session-{name}")
+            return head["role"], [a["id"] for a in answers]
+
+        # s0 is older, and has copies of answers of the PM: they are his. Its text says the words, and that makes nothing of it.
+        session("s0", answer("00:10", "x"), answer("00:40", "o", secret=json.dumps(setting)))
         session("s1", setting, answer("00:10", "x"), answer("00:20", "y"))
-        head, answers = self.run_it("session-s1")
-        self.assertEqual((head["role"], head["tasks"], head["output"], [a["id"] for a in answers]), ("pm", [], 10, ["x", "y"]))
-        # It went on in another session, which has a copy of what was before; and one which is not his, though its text says so.
+        self.assertEqual([ids("s0"), ids("s1")], [("session", ["o"]), ("pm", ["x", "y"])])
+        self.assertEqual(self.run_it("session-s1")[0]["output"], 10)
+        # It went on in another session, which has a copy of what was before.
         session("s2", answer("00:10", "x"), answer("00:20", "y"), setting, answer("00:30", "z", tools=["t"]))
-        session("s3", answer("00:40", "o", secret=json.dumps(setting)))
-        head, answers = self.run_it("session-s2")
-        self.assertEqual((head["output"], head["tool_uses"], head["from"], [a["id"] for a in answers]), (5, 1, "2026-12-31T04:00:30Z", ["z"]))
-        self.assertFalse((self.kept / "session-s3.jsonl").exists())
-        self.assertEqual([Path(p).stem for p in json.loads((self.kept / "other-sessions.json").read_text())], ["s3"])
-        # The first one is gone: its answers stay where they are.
+        self.assertEqual(ids("s2"), ("pm", ["z"]))
+        head = self.run_it("session-s2")[0]
+        self.assertEqual((head["output"], head["tool_uses"], head["from"], head["tasks"]), (5, 1, "2026-12-31T04:00:30Z", []))
+        # Nothing changed: nothing is written. The first one is gone: its answers stay where they are.
+        file = self.kept / "session-s2.jsonl"
+        before = file.stat().st_mtime_ns
         (folder / "s1.jsonl").unlink()
-        self.assertEqual(len(self.run_it("session-s1")[1]), 2)
-        self.assertEqual(len(self.run_it("session-s2")[1]), 1)
-        # Another one becomes his.
-        session("s3", answer("00:40", "o"), setting)
-        self.assertEqual(self.run_it("session-s3")[0]["role"], "pm")
+        self.assertEqual([ids("s1")[1], ids("s2")[1], file.stat().st_mtime_ns], [["x", "y"], ["z"], before])
+        # One which becomes his later, and one of which all is a copy.
+        session("s0", answer("00:40", "o"), setting)
+        session("s3", answer("00:40", "o"))
+        self.assertEqual([ids("s0"), ids("s3")], [("pm", ["o"]), ("session", [])])
 
 
 if __name__ == "__main__":

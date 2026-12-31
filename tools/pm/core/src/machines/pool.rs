@@ -68,10 +68,9 @@ impl Machines {
         ))
     }
 
-    /// USD of the machines on each day of which something was reported. The figure grows over the day: the highest one counts.
+    /// USD of the machines on each day of which something was reported.
     pub fn money(&self) -> Result<BTreeMap<String, f64>> {
-        let sql = "SELECT date(at, 'unixepoch', 'localtime') AS day, max(json_extract(body, '$.spent')) AS usd FROM report GROUP BY 1";
-        let rows = self.rows(sql, &[])?;
+        let rows = self.rows("SELECT day, usd FROM money", &[])?;
         Ok(rows
             .iter()
             .filter_map(|r| Some((text(r, "day").to_owned(), r["usd"].as_f64()?)))
@@ -192,7 +191,10 @@ impl Machines {
         Ok(Pool {
             reported: last.as_ref().map(|r| r.at),
             from,
-            spent: last.as_ref().and_then(|r| r.spent),
+            spent: last
+                .as_ref()
+                .filter(|r| r.at >= today)
+                .and_then(|r| r.spent),
             limit: self.limits.day,
             most: self.limits.most as i64,
             hours: self.limits.life as f64 / 60.0,

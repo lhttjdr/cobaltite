@@ -3,7 +3,7 @@
 use crate::permissions::{self, Permission, Roles, set_of};
 use crate::rows::{Fields, Tx, field_versions};
 use crate::templates::Template;
-use crate::{Result, bad, delivery, points, sprint, work};
+use crate::{Result, bad, change, delivery, points, sprint, work};
 use pm_api::{Actor, Code, MachineAct, Mode, NewIssue, Refusal, Request, SetFields};
 use serde_json::{Map, Value, json};
 
@@ -116,14 +116,32 @@ pub(crate) fn apply(
             Code::NotAllowed,
             "Only the service itself has a clock.",
         )),
-        Request::SetGoal { sprint, goal, told } => {
+        Request::SetGoal {
+            sprint,
+            goal,
+            told,
+            version,
+        } => {
+            change::is_as_read(tx, sprint, "goal", *version)?;
             sprint::set_goal(tx, user, sprint, goal, told.as_deref())
         }
-        Request::ChooseIssue { sprint, issue, why } => {
-            sprint::choose(tx, who, sprint, issue, why.as_deref())
+        Request::ChooseIssue {
+            sprint,
+            issue,
+            why,
+            version,
+        } => {
+            change::is_as_read(tx, issue, "sprint", *version)?;
+            change::choose(tx, who, sprint, issue, why.as_deref())
         }
-        Request::UnchooseIssue { sprint, issue, why } => {
-            sprint::unchoose(tx, sprint, issue, why.as_deref())
+        Request::UnchooseIssue {
+            sprint,
+            issue,
+            why,
+            version,
+        } => {
+            change::is_as_read(tx, issue, "sprint", *version)?;
+            change::unchoose(tx, who, sprint, issue, why.as_deref())
         }
         Request::CancelSprint { sprint, why, told } => {
             sprint::cancel(tx, roles, sprint, why, told.as_deref())
@@ -133,6 +151,24 @@ pub(crate) fn apply(
             reached,
             why,
         } => sprint::set_reached(tx, sprint, *reached, why.as_deref()),
+        Request::Move { task, by } => change::shift(tx, roles, user, who, task, by),
+        Request::SetFlag { item, set } => change::set_flag(tx, roles, user, who, item, set),
+        Request::TakeFlag { item, why } => {
+            change::take_flag(tx, roles, user, who, item, why.as_deref())
+        }
+        Request::StartSprint { sprint, version } => {
+            change::is_as_read(tx, sprint, "state", *version)?;
+            sprint::start_by_hand(tx, sprint)
+        }
+        Request::EndSprint {
+            sprint,
+            reached,
+            why,
+            version,
+        } => {
+            change::is_as_read(tx, sprint, "state", *version)?;
+            sprint::end_by_hand(tx, roles, sprint, *reached, why.as_deref())
+        }
         Request::Join { issue, commit } => delivery::join(tx, issue, commit),
         Request::OpenDelivery { open } => delivery::open(tx, open),
         Request::AddToDelivery { delivery, issue } => delivery::add(tx, roles, delivery, issue),
@@ -156,14 +192,21 @@ pub(crate) fn apply(
         Request::Withdraw { task, user, why } => {
             work::withdraw(tx, roles, task, user.as_deref(), why.as_deref())
         }
-        Request::Start { task } => work::start(tx, who, task),
+        Request::Start { task } => {
+            change::is_free(tx, task)?;
+            work::start(tx, who, task)
+        }
         Request::Stop { task } => work::stop(tx, who, task),
         Request::Block { task, why } => work::block(tx, who, task, why),
         Request::Submit { task, submit } => {
+            change::is_free(tx, task)?;
             let scope = roles.scope(set_of(roles, user), Permission::Submit);
             work::submit(tx, roles, who, task, submit, scope)
         }
-        Request::Pass { task, what } => work::pass(tx, roles, user, who, task, what),
+        Request::Pass { task, what } => {
+            change::is_free(tx, task)?;
+            work::pass(tx, roles, user, who, task, what)
+        }
         Request::Return {
             task,
             points,

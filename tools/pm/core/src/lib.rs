@@ -6,6 +6,8 @@
 mod agents;
 pub mod backup;
 pub mod board;
+mod carry;
+mod change;
 mod checks;
 mod claims;
 mod delivery;
@@ -35,6 +37,7 @@ mod work;
 pub mod workflow;
 
 pub use agents::{Agent, Agents, Sign, sign};
+pub use carry::{Renewed, renew};
 pub use checks::{Checks, Places, Proof};
 pub use history::{Tables, dump, replay};
 pub use ledger::{Export, MARK, Pass, Snapshot};

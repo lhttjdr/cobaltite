@@ -110,6 +110,7 @@ impl World {
         let report = Report {
             at,
             spent,
+            spent_day: None,
             machines,
         };
         self.machines.report(&report, at).unwrap();
@@ -423,6 +424,12 @@ fn a_day_is_shared_out() {
 fn the_session_of_the_pm_stands_by_itself() {
     let mut w = World::new(&[], &[]);
     w.counts(
+        "session-0",
+        "session",
+        &[],
+        &[("2026-12-31 08:00", json!(1), 20)],
+    );
+    w.counts(
         "session-1",
         "pm",
         &[],
@@ -435,13 +442,16 @@ fn the_session_of_the_pm_stands_by_itself() {
         &[("2026-12-31 10:00", json!(1), 50)],
     );
     let cost = w.cost(None);
-    assert_eq!((cost.pm, cost.agents, cost.output), (true, 1, 120));
+    assert_eq!((cost.pm, cost.agents, cost.output), (true, 1, 140));
     let rows: Vec<_> = cost
         .items
         .iter()
         .map(|i| (i.of.id.as_str(), i.output))
         .collect();
-    assert_eq!(rows, [("pm", Some(70)), ("", Some(50))]);
+    assert_eq!(
+        rows,
+        [("pm", Some(70)), ("", Some(50)), ("session", Some(20))]
+    );
     // A file which grew is read again, one which is gone counts no more.
     w.counts(
         "session-1",
@@ -453,7 +463,9 @@ fn the_session_of_the_pm_stands_by_itself() {
         ],
     );
     std::fs::remove_file(w.test.folder.path().join("usage/a2.jsonl")).unwrap();
-    assert_eq!(w.cost(None).output, 75);
+    assert_eq!(w.cost(None).output, 95);
+    std::fs::remove_file(w.test.folder.path().join("usage/session-1.jsonl")).unwrap();
+    assert!(!w.cost(None).pm, "whose the other session was is not known");
 }
 
 #[test]
@@ -475,7 +487,7 @@ fn what_is_recorded_of_an_issue() {
             file(
                 "T0003",
                 "state: blocked\n",
-                "- 2026-12-31 08:00 → 08:30 task-investigator\n",
+                "- 2026-12-30 23:21 → 01:03 task-investigator\n- 2026-12-30 23:00 → 2026-12-30 22:00 task-investigator\n",
             ),
         ],
         &gates,
@@ -489,6 +501,14 @@ fn what_is_recorded_of_an_issue() {
         .map(|i| (i.id.as_str(), i.at_work, i.blocked))
         .collect();
     assert_eq!(ids, [("T0001", true, false), ("T0003", false, true)]);
+    // Over midnight; a second time with a day which lies before the first is no stretch.
+    let night = &times.issues[1].tasks[0].bars;
+    let expected = Bar {
+        what: What::Work,
+        from: local(&w.test, "2026-12-30 23:21"),
+        to: Some(at("01:03")),
+    };
+    assert_eq!(night, &vec![expected]);
     let one = &times.issues[0];
     assert_eq!(
         (one.begin, one.last, one.over),
@@ -586,4 +606,82 @@ fn the_forecast_of_the_network() {
         ]
     );
     assert_eq!(forecast.items[1].waits, ["T0001", "T0007"]);
+}
+
+/// Just after midnight `pool.sh spend` still names the day before.
+#[test]
+fn the_money_belongs_to_the_day_it_names() {
+    let mut w = World::new(&[], &[]);
+    let midnight = local(&w.test, "2027-01-01 00:00");
+    let mut report = |at: i64, spent: f64, day: Option<&str>| {
+        let report = Report {
+            at,
+            spent: Some(spent),
+            spent_day: day.map(str::to_owned),
+            machines: vec![],
+        };
+        w.machines.report(&report, at).unwrap();
+        let names = Default::default();
+        w.machines.pool(&names, at).unwrap().spent
+    };
+    let (before, after) = (Some("2026-12-31"), Some("2027-01-01"));
+    assert_eq!(report(midnight - 60, 44.7, before), Some(44.7));
+    assert_eq!(
+        report(midnight + 80, 44.782, before),
+        None,
+        "of today nothing is known"
+    );
+    assert_eq!(report(midnight + 140, 0.142, after), Some(0.142));
+    // A reporter of before names no day: the last word of a day counts, not the highest.
+    assert_eq!(report(midnight + 200, 44.782, None), Some(44.782));
+    assert_eq!(report(midnight + 260, 0.417, None), Some(0.417));
+    let money: Vec<_> = w.machines.money().unwrap().into_iter().collect();
+    assert_eq!(
+        money,
+        [("2026-12-31".into(), 44.782), ("2027-01-01".into(), 0.417)]
+    );
+    // The last report is of the day before: it says nothing about today.
+    let names = Default::default();
+    assert_eq!(
+        w.machines
+            .pool(&names, midnight + 26 * 60 * MIN)
+            .unwrap()
+            .spent,
+        None
+    );
+}
+
+#[test]
+fn a_database_without_the_money_gets_it_from_its_reports() {
+    let folder = tempfile::tempdir().unwrap();
+    let open = || {
+        let at = |name: &str| folder.path().join(name);
+        let folders = Folders {
+            database: at("machines.db"),
+            spool: at("spool"),
+            reserved: at("reserved"),
+            logs: at("logs"),
+        };
+        let limits = Limits::parse(include_str!("../../machines.toml")).unwrap();
+        Machines::open(folders, limits, START, Box::new(|_| true)).unwrap()
+    };
+    let day = open().day(START).unwrap();
+    let old = rusqlite::Connection::open(folder.path().join("machines.db")).unwrap();
+    old.execute_batch("DROP TABLE money").unwrap();
+    for (at, spent) in [
+        (START, json!(9)),
+        (START + 60, json!(9.5)),
+        (START + 120, json!(null)),
+    ] {
+        let body = json!({ "at": at, "spent": spent, "machines": [] }).to_string();
+        old.execute(
+            "INSERT INTO report VALUES (?1, ?2)",
+            rusqlite::params![at, body],
+        )
+        .unwrap();
+    }
+    for _ in 0..2 {
+        let money: Vec<_> = open().money().unwrap().into_iter().collect();
+        assert_eq!(money, [(day.clone(), 9.5)]);
+    }
 }

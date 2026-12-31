@@ -15,6 +15,7 @@ fn goal(day: &str, goal: &str, told: Option<&str>) -> Request {
         sprint: day.into(),
         goal: goal.into(),
         told: told.map(Into::into),
+        version: None,
     }
 }
 
@@ -23,6 +24,7 @@ fn choose(day: &str, issue: &str, why: Option<&str>) -> Request {
         sprint: day.into(),
         issue: issue.into(),
         why: why.map(Into::into),
+        version: None,
     }
 }
 
@@ -31,6 +33,7 @@ fn unchoose(day: &str, issue: &str, why: Option<&str>) -> Request {
         sprint: day.into(),
         issue: issue.into(),
         why: why.map(Into::into),
+        version: None,
     }
 }
 
@@ -674,7 +677,7 @@ fn a_delivery_from_its_opening_to_its_push() {
 }
 
 #[test]
-fn an_issue_done_after_nine_counts_in_the_next_sprint() {
+fn an_issue_pushed_after_nine_counts_where_its_tasks_were_done() {
     let mut test = Test::with_issue();
     test.at("2027-01-01 09:00");
     test.done("pm", goal("2027-01-01", "a", None));
@@ -697,12 +700,12 @@ fn an_issue_done_after_nine_counts_in_the_next_sprint() {
     assert_eq!(
         (
             &test.row("2027-01-01", "T0001")["outcome"],
-            &test.row("2027-01-02", "T0001")["outcome"]
+            &test.row("2027-01-01", "T0001")["delivery"],
+            &test.row("2027-01-02", "T0001")
         ),
-        (&json!("back"), &json!("done"))
+        (&json!("done"), &json!("B001"), &Value::Null)
     );
-    assert_eq!(test.row("2027-01-02", "T0001")["chosen"], "not");
-    // Opened again on the same day it is not done any more.
+    // Opened again it is work of no sprint; what was done that day stays so.
     test.done("human", give_back("T0001-3", None));
     assert_eq!(
         (

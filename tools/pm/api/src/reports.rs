@@ -129,7 +129,8 @@ types! {
         tool_uses: i64,
         /// Counts which the transcripts do not show, and which the sums lack.
         unknown: i64,
-        /// The session of the PM is in the sums, as the item and the role `pm`. Else nothing is recorded of it on this day.
+        /// The sessions of the PM are in the sums, as the item and the role `pm`. Else nothing is recorded of them on this day. Those
+        /// which were not begun as the PM are the item and the role `session`.
         pm: bool,
         items: Vec<CostItem>,
         roles: Vec<CostRole>,

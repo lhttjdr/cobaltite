@@ -117,6 +117,8 @@ types! {
     Scope {
         /// The day; null: all open issues.
         sprint: Option<String>,
+        /// Of the sprint: its end names it.
+        version: Option<i64>,
         /// Why it is not what was asked for.
         why: Option<String>,
         goal: Option<String>,
@@ -140,6 +142,8 @@ types! {
     Card {
         /// `T1268-3`, or `T1268`.
         id: String,
+        /// Of the task or issue: a change names it, and is refused when somebody was faster. Null: it has no row yet.
+        version: Option<i64>,
         issue: String,
         /// Of the issue: the Chinese one when it has one.
         title: String,
@@ -209,6 +213,7 @@ types! {
     /// A task within its issue.
     TaskRow {
         id: String,
+        version: Option<i64>,
         kind: Named,
         state: String,
         category: Category,
@@ -235,6 +240,7 @@ types! {
     Sprint {
         /// `2027-01-01`
         id: String,
+        version: Option<i64>,
         /// running, next, planned, closed, cancelled
         state: String,
         /// False: nothing is stored of it yet.
@@ -257,6 +263,7 @@ types! {
     }
     IssueRow {
         id: String,
+        version: Option<i64>,
         r#type: String,
         epic: Option<Named>,
         title: String,
@@ -279,6 +286,7 @@ types! {
     Issue {
         head: Head,
         id: String,
+        version: Option<i64>,
         r#type: String,
         epic: Option<Named>,
         labels: Vec<String>,

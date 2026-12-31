@@ -293,6 +293,27 @@ fn cases() -> Vec<Case> {
             "doing: done done todo todo",
         ),
         case(
+            "begun by one which ended, and paused by the PM",
+            "blocked",
+            both(),
+            &["!runtime-engineer Code_T0001 11:00 14:50"],
+            "doing: done done doing todo",
+        ),
+        case(
+            "it waits for the merge, and there is no line of it",
+            "ready-to-merge",
+            vec![],
+            &[],
+            "done: done done done done | no_pass",
+        ),
+        case(
+            "it waits for the merge, and nothing of it was passed",
+            "merge-queue",
+            vec![STUDY[0], "10:05 T0001 return study feasibility-checker s"],
+            &[],
+            "done: done done done done | no_pass",
+        ),
+        case(
             "the file waits for the merge",
             "ready-to-merge",
             both(),
@@ -638,7 +659,8 @@ fn what_stands_on_the_board() {
         (vec![("T0001", 2, 4), ("T0003", 4, 0)], 1)
     );
     assert_eq!(board.cards[0].epic.as_ref().unwrap().label, "Micro Focus");
-    assert!(board.scope.why.is_some());
+    let why = "没有进行中的 Sprint：显示已开始的事项，另有 1 个还没有开始";
+    assert_eq!(board.scope.why.as_deref(), Some(why));
     // What is asked for.
     assert_eq!(cards(json!({ "kind": "study" })), ["T0001-1"]);
     assert_eq!(cards(json!({ "priority": "low", "all_tasks": 1 })).len(), 4);
@@ -729,6 +751,10 @@ fn a_delivery_is_an_issue() {
     assert_eq!(links("T0002"), ["包含于 B309 planned"]);
     let board = world.board(json!({}));
     assert!(board.cards.iter().any(|c| c.id == "B310-3"));
+    // In the backlog as any issue.
+    let backlog = world.backlog(json!({}));
+    let all = ids(&backlog.backlog.issues);
+    assert!(all.contains(&"B309") && all.contains(&"B310"), "{all:?}");
 }
 
 fn ids(rows: &[IssueRow]) -> Vec<&str> {

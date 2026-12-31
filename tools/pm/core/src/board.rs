@@ -96,6 +96,7 @@ pub(crate) fn named(id: &str, label: &str) -> Named {
 #[derive(Clone, Debug, Default)]
 pub(crate) struct Whole {
     pub id: String,
+    pub version: Option<i64>,
     pub kind: String,
     /// A push ends it.
     pub by_push: bool,
@@ -171,6 +172,8 @@ pub(crate) struct Desk<'r> {
     pub templates: HashMap<(String, i64), Template>,
     pub roles: HashMap<String, String>,
     working: Vec<AtWork>,
+    /// Who has which task, when this service rules.
+    assigned: HashMap<(String, String), Fields>,
     pub facts: Facts,
     /// Issue -> its type and the version of it.
     types: HashMap<String, (String, i64)>,
@@ -217,6 +220,11 @@ impl<'r> Desk<'r> {
             mirror,
             templates,
             roles,
+            assigned: if mirror {
+                HashMap::new()
+            } else {
+                crate::change::assigned(reader.connection())?
+            },
             working: around.agents.since(around.now - LONG_AGO),
             reader,
             around,
@@ -294,7 +302,7 @@ impl<'r> Desk<'r> {
         let lines = self.lines()?;
         let mut steps: HashMap<String, Vec<Fields>> = HashMap::new();
         for row in self.rows(
-            "SELECT i.id, i.state, i.parent, s.key, s.skipped_reason FROM item i JOIN task s ON s.item = i.id ORDER BY i.position",
+            "SELECT i.id, i.version, i.state, i.parent, s.key, s.skipped_reason FROM item i JOIN task s ON s.item = i.id ORDER BY i.position",
             &[],
         )? {
             let owner = text(&row, "parent").to_owned();
@@ -331,6 +339,7 @@ impl<'r> Desk<'r> {
             .enumerate()
             .map(|(n, p)| (p.id, (n, p.points)))
             .collect();
+        let flags = crate::change::open_flags(self.reader.connection())?;
         let mut found = Vec::new();
         for row in rows {
             let id = text(&row, "id").to_owned();
@@ -361,17 +370,26 @@ impl<'r> Desk<'r> {
                 sprint: word(&row, "sprint"),
                 came_from: back.get(&id).cloned(),
                 id: id.clone(),
+                version: number(&row, "version"),
                 ..Whole::default()
             };
             let own = lines.get(&id).map(Vec::as_slice).unwrap_or_default();
             if whole.file == "blocked" {
                 whole.flag = Some(self.flag(&id, &row)?);
             }
+            if let Some(flag) = flags.get(&id) {
+                whole.flag = Some(Flag {
+                    of_issue: true,
+                    ..flag.clone()
+                });
+            }
             for step in steps.remove(&id).unwrap_or_default() {
                 let definition = template.and_then(|t| t.task(text(&step, "key")));
-                let task = self.task(&step, definition, own, &mut whole);
+                let mut task = self.task(&step, definition, own, &mut whole);
+                task.flag = flags.get(text(&step, "id")).cloned();
                 whole.tasks.push(task);
             }
+            self.by_the_word(&mut whole, own);
             if let Some(template) = template {
                 self.begun(&mut whole, template, own, &lines, &turns);
                 self.holders(&mut whole, template);
@@ -482,6 +500,8 @@ impl<'r> Desk<'r> {
         let handed = mine.iter().rev().find(|l| l.verb == "submit");
         TaskRow {
             id: id.to_owned(),
+            // A delivery of the files alone has none.
+            version: step.get("version").and_then(|v| v.as_i64()),
             kind: named(key, label),
             state: state.clone(),
             category: self.category(state),
@@ -506,6 +526,25 @@ impl<'r> Desk<'r> {
         !agent.finished && self.around.now - agent.seen < GONE
     }
 
+    /// The PM says that it waits for the merge, and `gates.tsv` has no pass of it at all: it went another way, with the work of
+    /// another issue or as a tool. The word of the PM counts, and is told.
+    fn by_the_word(&self, whole: &mut Whole, own: &[Line]) {
+        if !self.mirror || whole.file != "merge-queue" || own.iter().any(|l| l.verb == "pass") {
+            return;
+        }
+        for task in whole.tasks.iter_mut().filter(|t| is_open(t)) {
+            let pass = &self.flows.for_kind(&task.kind.id).gates.pass;
+            task.state.clone_from(pass);
+            task.category = self.category(pass);
+            task.source = Source::None;
+        }
+        whole.notices.push(Notice {
+            item: whole.id.clone(),
+            code: NoticeCode::NoPass,
+            text: "文件写着等待合并，没有任何通过的记录：按文件算完成".into(),
+        });
+    }
+
     /// What an agent began and no line has yet: the conditions of DESIGN.md, 11.1.
     fn begun(
         &self,
@@ -515,13 +554,15 @@ impl<'r> Desk<'r> {
         all: &HashMap<String, Vec<Line>>,
         turns: &HashMap<String, Vec<String>>,
     ) {
-        if !self.mirror || !matches!(whole.file.as_str(), "todo" | "doing") {
+        if !self.mirror || !matches!(whole.file.as_str(), "todo" | "doing" | "blocked") {
             return;
         }
         let last_line = own.iter().map(|l| l.at).max().unwrap_or(0);
         for agent in &self.working {
-            // One which ended counts when it worked after the last line, and the file says that the issue is in work.
-            let ended = whole.file == "doing" && agent.seen >= last_line + 60;
+            // One which ended counts when it worked after the last line, and the file says that the issue is in work, or was and is
+            // paused.
+            let in_work = matches!(whole.file.as_str(), "doing" | "blocked");
+            let ended = in_work && agent.seen >= last_line + 60;
             if !agent.issues.contains(&whole.id) || !(self.at_work(agent) || ended) {
                 continue;
             }
@@ -541,8 +582,7 @@ impl<'r> Desk<'r> {
                 })
             };
             // Of several issues the first which it has not handed over; when the file says that this one is in work, it is.
-            if whole.file != "doing" && agent.issues.iter().find(|i| !handed(i)) != Some(&whole.id)
-            {
+            if !in_work && agent.issues.iter().find(|i| !handed(i)) != Some(&whole.id) {
                 continue;
             }
             let judged = |l: &Line| l.verb != "submit" && l.role == agent.role && l.at >= since;
@@ -587,6 +627,29 @@ impl<'r> Desk<'r> {
         }
     }
 
+    /// Whoever has the assignment, with its agent when one is known.
+    fn has_it(&self, task: &TaskRow) -> Option<Holder> {
+        let duty = if task.category == Category::Review {
+            "reviewer"
+        } else {
+            "author"
+        };
+        let row = self.assigned.get(&(task.id.clone(), duty.to_owned()))?;
+        let agent = word(row, "agent_id");
+        let at_work = self
+            .working
+            .iter()
+            .find(|a| Some(&a.agent) == agent.as_ref());
+        Some(Holder {
+            user: word(row, "name"),
+            role: text(row, "role").into(),
+            role_label: self.role(text(row, "role")).label,
+            alive: at_work.is_some_and(|a| self.around.now - a.seen < QUIET),
+            seen: at_work.map(|a| a.seen),
+            agent,
+        })
+    }
+
     /// Who is at the tasks in work now.
     fn holders(&self, whole: &mut Whole, template: &Template) {
         for task in &mut whole.tasks {
@@ -598,6 +661,10 @@ impl<'r> Desk<'r> {
                 Category::Doing => &step.author,
                 _ => continue,
             };
+            if !self.mirror {
+                task.holder = self.has_it(task);
+                continue;
+            }
             let is_it = |a: &&AtWork| {
                 self.at_work(a) && roles.contains(&a.role) && a.issues.contains(&whole.id)
             };
@@ -641,7 +708,7 @@ impl<'r> Desk<'r> {
         }
         // The flag of an issue shows on each of its tasks which is not done.
         for task in whole.tasks.iter_mut().filter(|t| is_open(t)) {
-            task.flag.clone_from(&whole.flag);
+            task.flag = task.flag.take().or_else(|| whole.flag.clone());
         }
     }
 
@@ -699,7 +766,7 @@ impl<'r> Desk<'r> {
         let wanted = |id: &str, open: bool| among.map_or(open, |a| a.contains(&id));
         let lines = self.lines()?;
         let mut found = Vec::new();
-        let sql = "SELECT i.id, i.state, d.pushed FROM item i JOIN delivery d ON d.item = i.id";
+        let sql = "SELECT i.id, i.version, i.state, d.pushed FROM item i JOIN delivery d ON d.item = i.id";
         for row in self.rows(sql, &[])? {
             let (id, state) = (text(&row, "id"), text(&row, "state"));
             let pushed = number(&row, "pushed").filter(|_| state == "pushed");
@@ -707,10 +774,12 @@ impl<'r> Desk<'r> {
                 continue;
             }
             let known = Unknown {
-                steps: self.rows("SELECT i.id, i.state, s.key, s.skipped_reason FROM item i JOIN task s ON s.item = i.id WHERE i.parent = ?1", &[&id])?,
+                steps: self.rows("SELECT i.id, i.version, i.state, s.key, s.skipped_reason FROM item i JOIN task s ON s.item = i.id WHERE i.parent = ?1", &[&id])?,
                 lines: lines.get(id).cloned().unwrap_or_default(),
             };
-            found.push(self.delivery(id, state, pushed, &known));
+            let mut whole = self.delivery(id, state, pushed, &known);
+            whole.version = number(&row, "version");
+            found.push(whole);
         }
         for (id, known) in &self.facts.unknown {
             if wanted(id, true) {

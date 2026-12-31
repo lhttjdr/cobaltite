@@ -381,6 +381,7 @@ impl Reader {
             LEFT JOIN run r ON r.user = u.id AND r.ended IS NULL
             WHERE ?1 IS NULL OR u.role = ?1 ORDER BY u.created, u.rowid, a.number";
         let mut users = query(&self.0, sql, &[&role])?;
+        let roles = crate::permissions::Roles::of(&self.0).unwrap_or_default(); // `wake` tells of a fault
         for user in &mut users {
             let number = |user: &Fields, name: &str| user[name].as_i64().unwrap_or(0);
             let text =
@@ -419,6 +420,11 @@ impl Reader {
                 .max(number(user, "run_started"))
                 .max(agent.map_or(0, |a| a.last_write));
             user.insert("state".into(), json!(state));
+            // Can it be given a task? Whoever is not bound to one, always.
+            let many = roles.many(&text(user, "role"));
+            let free =
+                user["kind"] == json!("agent") && (state == "free" || many && state != "retired");
+            user.insert("free".into(), json!(free));
             user.insert("sign".into(), json!(sign.map(|s| s.name())));
             user.insert("last_activity".into(), json!((last > 0).then_some(last)));
             user.insert("agent_finished".into(), json!(agent.map(|a| a.finished)));

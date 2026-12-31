@@ -91,6 +91,7 @@ impl Pool {
                 &Report {
                     at: self.now,
                     spent: Some(1.0),
+                    spent_day: None,
                     machines,
                 },
                 self.now,
@@ -505,6 +506,7 @@ fn an_old_report_is_not_known_while_the_service_answers() {
     let report = Report {
         at: pool.now + 6 * MIN,
         spent: None,
+        spent_day: None,
         machines: vec![machine("a")],
     };
     assert!(pool.machines.report(&report, pool.now).is_err());
@@ -783,6 +785,7 @@ fn each_problem_at_its_limit() {
                 &Report {
                     at: NOW,
                     spent: Some(spent),
+                    spent_day: None,
                     machines: vec![machine("a")],
                 },
                 NOW,
@@ -1042,6 +1045,7 @@ fn one_more_machine_within_the_limits() {
     let report = |spent: f64, n: usize| Report {
         at: NOW,
         spent: Some(spent),
+        spent_day: None,
         machines: (0..n).map(|i| machine(&format!("m{i}"))).collect(),
     };
     for (spent, n, beyond) in [

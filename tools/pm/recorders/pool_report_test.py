@@ -17,7 +17,7 @@ import pool_report  # noqa: E402
 
 POOL = r"""#!/bin/sh
 [ ! -e "$FAKE/broken" ] || { echo "no pool" >&2; exit 1; }
-case $1 in list) cat "$FAKE/list" ;; spend) echo "2026-12-31 11.25" ;; esac
+case $1 in list) cat "$FAKE/list" ;; spend) cat "$FAKE/spend" ;; esac
 """
 # The machine is the value of HostKeyAlias; what it says lies in a file of its name. -N stays until it is ended.
 SSH = r"""#!/usr/bin/env bash
@@ -48,6 +48,7 @@ class Reports(unittest.TestCase):
             patch = mock.patch.object(pool_report, name, value)
             patch.start()
             self.addCleanup(patch.stop)
+        (self.top / "spend").write_text('{"day": "2026-12-31", "usd": 11.25}')
         self.taken = taken = []
 
         class Service(BaseHTTPRequestHandler):
@@ -90,11 +91,25 @@ class Reports(unittest.TestCase):
             {"id": "i-2", "size": 16, "state": "running", "since": since, "answers": False, "banner": False},
             {"id": "i-3", "size": 8, "state": "pending", "since": since, "answers": False},
         ])
-        self.assertEqual(report["spent"], 11.25)
+        self.assertEqual((report["spent"], report["spent_day"]), (11.25, "2026-12-31"))
         self.assertEqual(again["machines"][0]["processor"], 0.0)
         # As pool-run.sh reads it: the machine, and its load in the fourth place.
         load = (self.top / "pool-load.tsv").read_text().splitlines()
         self.assertEqual(load[1:], [f"i-1 {START} 0 12.5 40 50", f"i-2 {START} ? ? ? ?"])
+
+    def test_the_money_names_its_day(self):
+        midnight = int(time.mktime((2027, 1, 1, 0, 0, 0, 0, 0, -1)))
+        says = (self.top / "spend").write_text
+        self.assertEqual(self.reporter.spend(midnight - 90), (11.25, "2026-12-31"))
+        says('{"day": "2026-12-31", "usd": 11.5}')
+        self.assertEqual(self.reporter.spend(midnight - 30), (11.25, "2026-12-31"), "asked every 5 minutes")
+        self.assertEqual(self.reporter.spend(midnight + 30), (11.5, "2026-12-31"), "asked anew on another day")
+        says('{"day": "2027-01-01", "usd": 0.1}')
+        self.assertEqual(self.reporter.spend(midnight + 330), (0.1, "2027-01-01"))
+        for wrong in ("", "none", '{"usd": 1}', '{"day": "2027-01-01", "usd": null}'):
+            says(wrong)
+            self.reporter.spent_at = 0
+            self.assertEqual(self.reporter.spend(midnight + 900), (None, None), wrong)
 
     def test_the_processor_is_the_difference(self):
         self.assertIsNone(self.reporter.processor("i", 1000, 900))

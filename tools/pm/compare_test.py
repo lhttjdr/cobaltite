@@ -52,6 +52,25 @@ class Day(unittest.TestCase):
         self.assertEqual(self.day(), (False, "nothing was compared yet"))
 
 
+class Database(unittest.TestCase):
+    def test_what_is_asked_of_a_real_one(self):
+        """The tables are those of the service, so a name which changes there fails here."""
+        db = sqlite3.connect(":memory:")
+        for form in sorted((Path(__file__).resolve().parent / "core/migrations").glob("*.sql")):
+            db.executescript(form.read_text())
+        db.executescript("""
+            INSERT INTO item (id, kind, parent, position, title, state) VALUES ('T0001', 'issue', NULL, 1, 'A', 'doing'), ('T0001-1', 'task', 'T0001', 1, 'a', 'done'),
+                ('T0001-2', 'task', 'T0001', 2, 'b', 'returned');
+            INSERT INTO issue (item, priority, template) VALUES ('T0001', 'high', 'software');
+            INSERT INTO task (item, key) VALUES ('T0001-1', 'study'), ('T0001-2', 'design');
+            INSERT INTO review (number, item, round, verdict, text, at) VALUES (1, 'T0001-1', 1, 'pass', 'x', 5), (2, 'T0001-2', 1, 'return', 'x', 6), (3, 'T0001-2', 2, 'return', 'x', 7);
+        """)
+        rows, tasks, returns = compare.of_the_service(db)
+        self.assertEqual(rows, {"T0001": ("doing", "high", "software")})
+        self.assertEqual(tasks["T0001"], {"study": compare.GATE_WORDS.get("done", "done"), "design": compare.GATE_WORDS.get("returned", "returned")})
+        self.assertEqual(returns, {("T0001", "design"): 2})
+
+
 class Live(unittest.TestCase):
     """What a comparison comes to, from what each look shows; the looks themselves are given."""
 

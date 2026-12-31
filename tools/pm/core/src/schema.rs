@@ -5,10 +5,13 @@ use rusqlite::Connection;
 use std::path::Path;
 
 /// A new one adds tables and columns. It renames and drops none: the history names them, and is played again from the start.
-const MIGRATIONS: [&str; 1] = [include_str!("../migrations/0003.sql")];
+const MIGRATIONS: [&str; 2] = [
+    include_str!("../migrations/0003.sql"),
+    include_str!("../migrations/0004.sql"),
+];
 /// The number of the first of them. The forms before it had steps in the place of tasks: such a database is not converted but filled
 /// anew (DESIGN.md, 11.4).
-const FIRST: usize = 3;
+pub(crate) const FIRST: usize = 3;
 
 /// A table whose rows the history has.
 pub struct Table {
@@ -27,7 +30,7 @@ const fn table(
 }
 
 /// All tables but `change`, which is the history itself. A test compares this list with the database.
-pub const TABLES: [Table; 25] = [
+pub const TABLES: [Table; 26] = [
     table("role", &["name"], None),
     table("user", &["id"], None),
     table("run", &["id"], None),
@@ -53,6 +56,7 @@ pub const TABLES: [Table; 25] = [
     table("import_file", &["path"], None),
     table("import_key", &["source", "key"], None),
     table("machine_action", &["number"], None),
+    table("flag", &["number"], Some("item")),
 ];
 
 pub(crate) fn find(name: &str) -> Result<&'static Table> {
@@ -60,6 +64,27 @@ pub(crate) fn find(name: &str) -> Result<&'static Table> {
         .iter()
         .find(|t| t.name == name)
         .ok_or_else(|| internal(format!("no table {name}")))
+}
+
+/// Refuses a file with a form which this program does not open.
+pub(crate) fn fits(file: &Path) -> Result<()> {
+    let flags = rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY;
+    let have: i64 = Connection::open_with_flags(file, flags)
+        .and_then(|c| c.pragma_query_value(None, "user_version", |r| r.get(0)))
+        .map_err(internal)?;
+    let (first, newest) = (FIRST as i64, (FIRST + MIGRATIONS.len() - 1) as i64);
+    if (first..=newest).contains(&have) {
+        return Ok(());
+    }
+    Err(crate::bad(format!(
+        "{} has form {have}, and this program opens {first} to {newest}: nothing was moved. {}",
+        file.display(),
+        if have < first {
+            "Its issues have no tasks yet; the files of the ledger fill a new database, and it can be read with sqlite3."
+        } else {
+            "Use the newer program."
+        }
+    )))
 }
 
 /// Brings the database to the newest form. One that has data is copied first, to `<file>.before-<number>`.

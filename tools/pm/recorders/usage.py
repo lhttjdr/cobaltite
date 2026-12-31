@@ -3,9 +3,9 @@
 its transcripts (tools/pm/DESIGN.md, 6.4).
 
 Reads <projects>/<this project>*/<session>/subagents/agent-*.jsonl (<projects>: ~/.claude/projects) and writes one file for
-each agent, <folder>/<agent id>.jsonl (~/.cobaltite/pm/usage), which stays when the transcript goes. The sessions of the PM
-(<session>.jsonl beside those folders, begun with `--agent pm`) are kept as session-<session>.jsonl with the role `pm`; one which
-went on from another has a copy of its answers, and each answer is kept only in the first of them. A file has:
+each agent, <folder>/<agent id>.jsonl (~/.cobaltite/pm/usage), which stays when the transcript goes. The sessions
+themselves (<session>.jsonl beside those folders) are kept as session-<session>.jsonl, with the role `pm` when they were begun with
+`--agent pm`, else `session`. One which went on from another has a copy of its answers: each answer is kept in one file only. A file has:
   first line   the agent: role, tasks named in its description, from, to, duration_s, finished, totals, and whether the
                counts are complete
   then         one line for each answer: at, id, model, input, output, cache_read, cache_write, tool_uses
@@ -102,23 +102,11 @@ def is_pm(path):
     return False
 
 
-def of_the_pm(projects, folder):
-    """The oldest first. Which sessions are not his is kept: they are large, and are looked through again only when they changed."""
-    note, found, others = folder / "other-sessions.json", [], {}
-    try:
-        before = json.loads(note.read_text())
-    except (OSError, ValueError):
-        before = {}
-    for path in sorted(projects.glob(f"{PROJECT}*/*.jsonl"), key=lambda p: p.stat().st_mtime_ns):
-        now = [path.stat().st_size, path.stat().st_mtime_ns]
-        if before.get(str(path)) != now and ((folder / f"session-{path.stem}.jsonl").exists() or is_pm(path)):
-            found.append(path)
-        else:
-            others[str(path)] = now
-    part = note.with_suffix(f".{os.getpid()}.part")
-    part.write_text(json.dumps(others))
-    os.replace(part, note)
-    return found
+def changed_sessions(projects, folder):
+    """The sessions which are not kept as they are now: those of the PM first, so that an answer which stands also in a copy is his."""
+    paths = sorted(projects.glob(f"{PROJECT}*/*.jsonl"), key=lambda p: p.stat().st_mtime_ns)
+    changed = [p for p in paths if (kept(folder / f"session-{p.stem}.jsonl") or {}).get("sources") != state([p])]
+    return sorted(({"path": p, "role": "pm" if is_pm(p) else "session"} for p in changed), key=lambda s: s["role"] != "pm")
 
 
 def ids(file):
@@ -149,7 +137,7 @@ def kept(target):
         return None
 
 
-def save(agent, paths, folder, session=False):
+def save(agent, paths, folder, session=None):
     """True when it was written, False when nothing changed; a kept file never loses answers."""
     target, now = folder / f"{agent}.jsonl", state(paths)
     before = kept(target)
@@ -157,12 +145,11 @@ def save(agent, paths, folder, session=False):
         return False
     answers, times, bad = read(paths)
     if session:
-        others = set().union(*(ids(f) for f in folder.glob("session-*.jsonl") if f != target))
-        answers = [a for a in answers if a["id"] not in others]
+        answers = [a for a in answers if session["owner"].setdefault(a["id"], target.name) == target.name]
         times = [a["at"] for a in answers] or times
     if before and before["answers"] > len(answers):
         return False  # a copy with more in it was deleted
-    role, tasks, finished = ("pm", [], UNKNOWN) if session else about(paths)
+    role, tasks, finished = (session["role"], [], UNKNOWN) if session else about(paths)
     start, end = (min(times, key=seconds), max(times, key=seconds)) if times else (UNKNOWN, UNKNOWN)
     head = {"agent": agent, "role": role, "tasks": tasks, "from": start, "to": end,
             "duration_s": round(seconds(end) - seconds(start)) if times else UNKNOWN, "finished": finished, "answers": len(answers),
@@ -185,15 +172,17 @@ def main(projects=None, folder=None):
     agents = defaultdict(list)
     for path in sorted(projects.glob(f"{PROJECT}*/*/subagents/**/agent-*.jsonl")):
         agents[path.stem.removeprefix("agent-")].append(path)
-    sessions = {f"session-{path.stem}": [path] for path in of_the_pm(projects, folder)}
+    sessions = changed_sessions(projects, folder)
+    owner = {name: file.name for file in folder.glob("session-*.jsonl") for name in ids(file)} if sessions else {}
+    work = [(agent, paths, None) for agent, paths in agents.items()] + [(f"session-{s['path'].stem}", [s["path"]], {**s, "owner": owner}) for s in sessions]
     written, failed = 0, 0
-    for agent, paths in [*agents.items(), *sessions.items()]:
+    for agent, paths, session in work:
         try:
-            written += save(agent, paths, folder, agent in sessions)
+            written += save(agent, paths, folder, session)
         except OSError as error:  # deleted meanwhile, or a full disk: the others go on
             failed += 1
             print(f"usage: {agent}: {error}", file=sys.stderr)
-    print(f"usage: {len(agents)} agents, {len(sessions)} sessions, {written} written, {failed} failed, in {folder}")
+    print(f"usage: {len(agents)} agents, {len(sessions)} changed sessions, {written} written, {failed} failed, in {folder}")
     return 1 if failed else 0
 
 
