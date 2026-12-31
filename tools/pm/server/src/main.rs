@@ -33,7 +33,17 @@ fn refused(refusal: pm_api::Refusal) -> Error {
 }
 
 #[actix_web::main]
-async fn main() -> Result<()> {
+async fn main() -> std::process::ExitCode {
+    match run().await {
+        Ok(()) => std::process::ExitCode::SUCCESS,
+        Err(error) => {
+            eprintln!("pm-server: {error}");
+            std::process::ExitCode::FAILURE
+        }
+    }
+}
+
+async fn run() -> Result<()> {
     let home = std::env::home_dir().ok_or_else(|| Error::other("no home folder"))?;
     let mut paths = Paths {
         database: home.join(".cobaltite/pm/pm.db"),

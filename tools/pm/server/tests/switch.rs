@@ -682,3 +682,39 @@ fn merges_go_through_after_the_switch() {
     assert!(world.service.commit_the_files().unwrap().is_ok());
     assert_eq!(git(&repository, &["status", "--porcelain"]), "");
 }
+
+/// The program itself tells each line which does not fit in a line of its own.
+#[test]
+fn the_program_says_what_does_not_fit() {
+    let World { folder, service } = World::new();
+    let table = folder.path().join("table.tsv");
+    fs::write(&table, service.switch_table().unwrap()).unwrap();
+    drop(service); // it holds the lock
+    let done = Command::new(env!("CARGO_BIN_EXE_pm-server"))
+        .args(["switch", "--revision", "main"])
+        .args(["--from", table.to_str().unwrap()])
+        .args(["--db", folder.path().join("pm.db").to_str().unwrap()])
+        .args([
+            "--repository",
+            folder.path().join("repository").to_str().unwrap(),
+        ])
+        .args(["--pool", folder.path().join("pool").to_str().unwrap()])
+        .args(["--spool", folder.path().join("spool").to_str().unwrap()])
+        .output()
+        .unwrap();
+    let said = String::from_utf8(done.stderr).unwrap();
+    assert_eq!(done.status.code(), Some(1));
+    let lines: Vec<_> = said
+        .lines()
+        .skip_while(|l| !l.contains("does not fit"))
+        .collect();
+    assert_eq!(
+        lines,
+        [
+            "pm-server: The table does not fit; nothing was changed:",
+            "  T0001 design author (todo): who goes on? A user, nobody or former",
+            "  T0002 code author (review): who goes on? A user, nobody or former",
+            "  T0002 code reviewer (review): who goes on? A user, nobody or former",
+        ]
+    );
+}
