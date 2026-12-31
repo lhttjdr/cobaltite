@@ -1,4 +1,4 @@
-dialect Micro Focus	4 red	FILES-1376 dialect GC; FILES-1376 dialect IBM; FILES-1376 dialect ISO85
+dialect Micro Focus	4 red	FILES-1376 dialect GC; FILES-1376 dialect IBM; FILES-1376 dialect ISO:1985
 DIALECT"RM" silent	1 red	FILES-1376 DIALECT RM
 EBCDIC	2 red	FILES-1369 charset ebcdic; FILES-1369 dialect entcobol
 RECMODE	3 red	FILES-1369 recmode v; FILES-1369 recmode osvs; FILES-1369 recmode rmcobol

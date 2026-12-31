@@ -1,0 +1,25 @@
+# precheck.sh 73bd81a71 on e25730903: steps up to results from the first log, the summary of the tests step from the same run
+pool-run: took i-001216566d0cecb48 (0 other runs there)
+commit   ok        0 s
+text     ok        1 s
+check    ok       32 s
+clippy   ok       27 s
+rules    FAILED   14 s
+results  ok      201 s
+  test old_names_of_retired_points_are_told ... FAILED
+  thread 'old_names_of_retired_points_are_told' (2958315) panicked at crates/cobaltite-rules/tests/unspecified.rs:75:5:
+  assertion `left == right` failed
+    left: 9
+   right: 8
+  note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+  test result: FAILED. 25 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.17s
+  cargo test -p cobaltite-cli --lib --test file_cases --test mq_mode --test opentp1 --test three_ways --test unspecified: 234 passed, 1 failed, 1 ignored (6 binaries)
+  cargo test -p cobaltite-interp --lib --test options: 43 passed, 0 failed, 0 ignored (2 binaries)
+  cargo test -p cobaltite-ir --lib: 27 passed, 0 failed, 0 ignored (1 binaries)
+  cargo test -p cobaltite-java --lib --test files_and_calls --test looks: 75 passed, 0 failed, 0 ignored (3 binaries)
+  cargo test -p cobaltite-llvm --lib: 2 passed, 0 failed, 0 ignored (1 binaries)
+  cargo test -p cobaltite-native --lib: 1 passed, 0 failed, 0 ignored (1 binaries)
+look at again:
+  calls.tsv CALLS-1236: compiled `yes`, but looks_at_new_memory shows no call of it: call it, or write `read`
+  apps/cobaltite-cli/tests/three_ways.rs:829: reads a file of the repository, and the test searches for \n: a checkout on Windows has CR LF, so take replace("\r\n", "\n") of it
+pool-run: sccache: Compile requests 19 Cache hits 9 Cache misses 2 Non-cacheable calls 8 

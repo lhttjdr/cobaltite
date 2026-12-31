@@ -64,7 +64,7 @@ P.append((1375,'external, phrase first','MF',(),ext(b1='write r after 1',b2='mov
 P.append((1375,'external, other case','MF',(),ext(f2='F'),['AA']))
 P.append((1375,'external, mode v','MF',(),ext(fd2='external recording mode v'),[]))
 P.append((1375,'not external in the other','MF',(),ext(fd2=''),[]))
-for d in ('GC','IBM','ISO85','RM'): c(1376,'dialect '+d,[],dialect=d,select=D)
+for d in ('GC','IBM','ISO:1985','RM'): c(1376,'dialect '+d,[],dialect=d,select=D)
 c(1376,'DIALECT RM',[],select=f'{D} organization record sequential',head='$set dialect"rm"')
 c(1377,'tab',X,select=D,body='open output f\nmove "AA" to r write r\nmove "BB" to r write r after tab\nmove "CC" to r write r\nclose f\n')
 c(1377,'formfeed',X,select=D,body='open output f\nmove "AA" to r write r\nmove "BB" to r write r after formfeed\nmove "CC" to r write r\nclose f\n')
@@ -82,3 +82,12 @@ c(1366,'report',[],select=D+'.\nselect g assign to "g.dat"',fd='report is rr',re
 _r=prog(select='"o.dat"',fd='report is rr').replace('working-storage section.','report section.\nrd rr.\n01 d type detail line plus 1. 02 column 1 pic x value "x".\nworking-storage section.') 
 _r=_r.replace('report section.','XX',1).replace('working-storage section.','WW',1) if False else _r
 P.append((1366,'report','MF',(),_r,[]))
+
+c(1373,'assign disk from w',X,select='disk from w')
+c(1378,'remedy: DISK FROM, all AFTER',[],select='disk from w',body=two('after advancing 1 line','after page'))
+FS='environment division.\ninput-output section.\nfile-control.\nselect g assign to "g.dat".\ndata division.\nfile section.\nfd g.\n01 r pic x(4).\n'
+def cls(a,b): return ('identification division.\nprogram-id. t.\nenvironment division.\nclass-control.\nC is class "c".\ndata division.\nworking-storage section.\n01 o object reference.\n'
+ 'procedure division.\ninvoke C "new" returning o\ninvoke o "m1"\nstop run.\nend program t.\nclass-id. C inherits from base.\nenvironment division.\nclass-control.\nbase is class "base"\nC is class "c".\n'
+ 'object.\nmethod-id. "m1".\n'+FS+f'procedure division.\nopen output g\nmove "AA" to r write r {a}\nmove "BB" to r write r {b}\nclose g\nexit method.\nend method "m1".\nend object.\nend class C.\n')
+P.append((1374,'a file in a method of a class','MF',(),cls('','after 1'),['AA']))
+P.append((1374,'a file in a method, all with the phrase','MF',(),cls('after 1','after 1'),[]))

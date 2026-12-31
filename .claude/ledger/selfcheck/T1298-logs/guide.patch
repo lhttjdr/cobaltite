@@ -12,7 +12,7 @@ index c32c0911a..84d96aab7 100644
    - `ASSIGN TO PRINTER` のファイルには影響しません。そこでは句のない `WRITE` は `AFTER ADVANCING 1 LINE` と同じです（HRLHLHPDFC0E）。
  
 diff --git a/docs/ja/using/files.md b/docs/ja/using/files.md
-index 6341cec77..e99ee85aa 100644
+index 6341cec77..e62b9c486 100644
 --- a/docs/ja/using/files.md
 +++ b/docs/ja/using/files.md
 @@ -305,7 +305,7 @@ rules = { UFI067 = "unguaranteed" }
@@ -24,7 +24,7 @@ index 6341cec77..e99ee85aa 100644
  - これも影響を受けます：この句のある `WRITE` が一度も実行されないファイル。レコードだけが入ります。
  - 影響を受けないもの：すべての `WRITE` にこの句があるか、どれにもないファイル。可変形式のファイル（`RECORDING MODE V`、`RECORD VARYING`、`"F"` 以外の `RECMODE`、`RECORDING MODE F` のない `OCCURS DEPENDING ON`）。EBCDIC のデータ。装置、プロセス、`LPT1` と `LPT2`。ほかの方言。
  
-@@ -343,9 +343,22 @@ rules = { UFI067 = "unguaranteed" }
+@@ -343,9 +343,23 @@ rules = { UFI067 = "unguaranteed" }
  - この句が書くバイトを一つずつ述べたマニュアルはなく、最後の `AFTER` の後の `CLOSE` での `<LF>` も同じです。どちらも古い版と同じです。
  - この句を付けて書くレコードは、古い版と同じく自身の長さのままです。固定長のレコードでは "the entire record area is written to the file"（HRLHLHPDFC0E）ですが、今のところはこちらの選択であり、まだ変えていません。このレコードがレコード領域より短いと、ファイルには二つの長さのレコードができます。
  
@@ -39,6 +39,7 @@ index 6341cec77..e99ee85aa 100644
 +
 +- 実行時にしか分からないファイル名（項目の中の名前や `dd_` が対応付ける名前など）は、ディスク上のファイルとして扱います。装置、`LPT1`、`LPT2`、プロセスだとソースから分かる名前は示しません。
 +- 示さないもの：句のある `WRITE` とない `WRITE` が別々のソース ファイルにある `EXTERNAL` ファイル。`check` と `lint` は一度に一つのソースだけを見ます。
++- 同じ理由で、別のソース ファイルのプログラムが `EXTERNAL` ファイルを可変形式（`RECORDING MODE V` など）で記述している場合は、結果が変わっていなくても示します。実行がそのファイルに書くときは、句のないレコードは今もそれぞれ新しい行に入ります（`UFI052`）。
 +- レコードを続けて書くつもりなら、`lint` で止めます。`WRITE` の前にコメント `*> cobaltite-lint: allow-next FIL003` を書くか、`allow-file FIL003` または `--rule FIL003=off` を使います。
 +
  **対処：** 各レコードを 1 行ずつにしたい場合：
@@ -87,7 +88,7 @@ index 8e119bc80..6eb732ebc 100644
    - A file with `ASSIGN TO PRINTER` is not affected: a `WRITE` without the phrase is as `AFTER ADVANCING 1 LINE` there (HRLHLHPDFC0E).
  
 diff --git a/docs/using/files.md b/docs/using/files.md
-index 3fda8bc24..af813e58f 100644
+index 3fda8bc24..c3e9e4819 100644
 --- a/docs/using/files.md
 +++ b/docs/using/files.md
 @@ -305,7 +305,7 @@ rules = { UFI067 = "unguaranteed" }
@@ -99,7 +100,7 @@ index 3fda8bc24..af813e58f 100644
  - Affected too: a file whose `WRITE` with the phrase is never executed. It has only its records.
  - Not affected: files in which every `WRITE` has the phrase, or none; files of variable format (`RECORDING MODE V`, `RECORD VARYING`, `RECMODE` other than `"F"`, `OCCURS DEPENDING ON` without `RECORDING MODE F`); EBCDIC data; devices, processes, `LPT1` and `LPT2`; the other dialects.
  
-@@ -343,9 +343,22 @@ rules = { UFI067 = "unguaranteed" }
+@@ -343,9 +343,23 @@ rules = { UFI067 = "unguaranteed" }
  - No manual tells the bytes of the phrase one by one, nor the `<LF>` at `CLOSE` after a last `AFTER`. They are as in older versions.
  - A record written with the phrase keeps its own length, as in older versions, although "the entire record area is written to the file" where records have fixed length (HRLHLHPDFC0E). This is our choice for now, not yet changed. Where such a record is shorter than the record area, the file has records of two lengths.
  
@@ -114,6 +115,7 @@ index 3fda8bc24..af813e58f 100644
 +
 +- A name which is known only when the program runs, as one in an item or one which `dd_` maps, is taken as that of a file on disk. A name which the source shows to be a device, `LPT1`, `LPT2` or a process is not told.
 +- Not told: an `EXTERNAL` file whose `WRITE`s with and without the phrase are in different source files. `check` and `lint` look at one source at a time.
++- For the same reason it is told, although nothing has changed, for an `EXTERNAL` file which a program in another source file describes with variable format, such as `RECORDING MODE V`: there each record without the phrase is still on a new line where the run writes it (`UFI052`).
 +- If the records are to follow one another, turn it off in `lint`: with the comment `*> cobaltite-lint: allow-next FIL003` before the `WRITE`, `allow-file FIL003`, or `--rule FIL003=off`.
 +
  **What to do**, if each record is to be on a line of its own:
@@ -162,7 +164,7 @@ index 19aaa9d12..486ca8cde 100644
    - 使用 `ASSIGN TO PRINTER` 的文件不受影响：在那里，没有该短语的 `WRITE` 相当于 `AFTER ADVANCING 1 LINE`（HRLHLHPDFC0E）。
  
 diff --git a/docs/zh/using/files.md b/docs/zh/using/files.md
-index 049f82d29..995bae33b 100644
+index 049f82d29..d4abfec27 100644
 --- a/docs/zh/using/files.md
 +++ b/docs/zh/using/files.md
 @@ -305,7 +305,7 @@ rules = { UFI067 = "unguaranteed" }
@@ -174,7 +176,7 @@ index 049f82d29..995bae33b 100644
  - 同样受影响：带该短语的 `WRITE` 从未执行的文件。其中只有记录。
  - 不受影响：所有 `WRITE` 都带该短语或都不带的文件；可变格式的文件（`RECORDING MODE V`、`RECORD VARYING`、`"F"` 以外的 `RECMODE`、没有 `RECORDING MODE F` 的 `OCCURS DEPENDING ON`）；EBCDIC 数据；设备、进程、`LPT1` 和 `LPT2`；其他方言。
  
-@@ -343,9 +343,22 @@ rules = { UFI067 = "unguaranteed" }
+@@ -343,9 +343,23 @@ rules = { UFI067 = "unguaranteed" }
  - 没有手册逐个说明该短语写出的字节，也没有说明最后一个 `AFTER` 之后 `CLOSE` 时的 `<LF>`。它们与旧版相同。
  - 带该短语写出的记录和旧版一样保持自身长度，尽管固定长度记录的文件“the entire record area is written to the file”（HRLHLHPDFC0E）。这是我们目前的选择，尚未改变。如果这样的记录比记录区短，文件中就有两种长度的记录。
  
@@ -189,6 +191,7 @@ index 049f82d29..995bae33b 100644
 +
 +- 只有运行时才知道的文件名，例如数据项中的名称或由 `dd_` 映射的名称，按磁盘上的文件处理。从源代码可以看出是设备、`LPT1`、`LPT2` 或进程的名称，不会提示。
 +- 不提示：带和不带该短语的 `WRITE` 位于不同源文件中的 `EXTERNAL` 文件。`check` 和 `lint` 每次只看一个源文件。
++- 出于同样的原因，如果另一个源文件中的程序把 `EXTERNAL` 文件描述为可变格式（例如 `RECORDING MODE V`），虽然结果没有变化，也会提示：只要运行写入该文件，不带该短语的每条记录仍然另起一行（`UFI052`）。
 +- 如果记录本来就应该首尾相接，请在 `lint` 中关闭它：在 `WRITE` 之前写注释 `*> cobaltite-lint: allow-next FIL003`，或用 `allow-file FIL003`，或用 `--rule FIL003=off`。
 +
  **怎么办**，如果每条记录都应独占一行：

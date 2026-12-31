@@ -1,5 +1,6 @@
 """python3 tools/dev/pool_run_test.py: the records which pool-run.sh leaves of its runs, and that no run is changed by them.
 With a pool.sh and an ssh which only pretend: no machine is used."""
+import fcntl
 import json
 import os
 import signal
@@ -44,7 +45,7 @@ class Records(unittest.TestCase):
         return subprocess.run(["git", *words], cwd=at or self.tree, check=True, capture_output=True, text=True).stdout.strip()
 
     def environment(self, **more):
-        return {**os.environ, "FAKE": str(self.top), "COBALTITE_POOL": str(self.top / "keys"), "TMPDIR": str(self.top),
+        return {**os.environ, "FAKE": str(self.top), "COBALTITE_POOL": str(self.top / "keys"), "COBALTITE_POOL_LOCKS": str(self.top),
                 "PATH": f"{self.top / 'bin'}:{os.environ['PATH']}", "COBALTITE_PM_SPOOL": str(self.spool), **more}
 
     def run_it(self, *words, before=(), **more):
@@ -60,6 +61,20 @@ class Records(unittest.TestCase):
             self.assertEqual(path.name, f"{record['request']}-{record['event']}.json")
             found[record["event"]] = record
         return found
+
+    def test_a_place_is_held_whatever_tmpdir_is(self):
+        # As pool-merge.sh holds all places of a machine of the full test.
+        held = [open(self.top / f"pool-run-place-i-1-{i}.lock", "a") for i in range(1, 6)]
+        for f in held:
+            fcntl.flock(f, fcntl.LOCK_EX)
+        (self.top / "other").mkdir()
+        run = subprocess.Popen([str(SCRIPT), "any", str(self.tree), COMMAND], env=self.environment(TMPDIR=str(self.top / "other")), stdout=subprocess.PIPE,
+                               stderr=subprocess.PIPE, text=True)
+        said = run.stderr.readline()
+        for f in held:
+            f.close()
+        self.assertEqual(run.communicate(timeout=60)[0], "out\n")
+        self.assertIn("no place for a run on any machine", said)
 
     def test_a_run_has_three_records_and_the_last_has_all(self):
         before = time.time()

@@ -145,7 +145,7 @@ sortStatement	sortStatement/output/procedureName/sectionName/name	ROLLBACK OF 1
 startStatement	startStatement/size/integer	WITH SIZE 1
 stopStatement	stopStatement/integer	RETURNING 1
 stopStatement	stopStatement/integer	SIZE IS 1
-unstringStatement	unstringStatement/identifier	DELIMITED ALL 1~2
+unstringStatement	unstringStatement/identifier	DELIMITED ALL 1
 useStatement	useStatement/beforeReportingDeclarative/identifier	BEFORE REPORTING 1
 useStatement	useStatement/debugDeclarative/identifier	PROCEDURES ALL 1
 useStatement	useStatement/debugDeclarative/identifier	PROCEDURES ALL 1~2

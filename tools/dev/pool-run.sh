@@ -38,7 +38,9 @@ esac
 [[ $name =~ ^[A-Za-z0-9_][A-Za-z0-9._-]*$ ]] || { echo "pool-run: the name $name has other characters than letters, digits, . _ -" >&2; exit 2; }
 keys=${COBALTITE_POOL:-$HOME/.cobaltite/ec2}
 [ "$id" != any ] || [ "$mode" = run ] || { echo "pool-run: --$mode needs the id of a machine" >&2; exit 2; }
-machines() { "$keys/pool.sh" list | awk -v id="$id" '(id == "any" ? $3 == "running" : $1 == id) && $5 ~ /^[0-9.]+$/ { print $1, $5, ($2 ~ /\.8xlarge$/ ? 5 : $2 ~ /\.4xlarge$/ ? 3 : $2 ~ /\.2xlarge$/ ? 2 : 5) }'; }
+# The machines of a full test under way (pool-merge.sh) are not for "any": other runs there make its tests pass their time limit.
+testing() { local d; for d in "$HOME"/.cobaltite/logs/pm-2*; do [ -n "$(find "$d" -maxdepth 0 -mmin -120 2>/dev/null)" ] && ! grep -qs '^pm_green' "$d/summary.txt" && cat "$d"/id[0-9] 2>/dev/null; done; true; }
+machines() { "$keys/pool.sh" list | { if [ "$id" = any ]; then grep -vwF -e none-is-testing $(testing | awk '{print "-e " $1}') || true; else cat; fi; } | awk -v id="$id" '(id == "any" ? $3 == "running" : $1 == id) && $5 ~ /^[0-9.]+$/ { print $1, $5, ($2 ~ /\.8xlarge$/ ? 5 : $2 ~ /\.4xlarge$/ ? 3 : $2 ~ /\.2xlarge$/ ? 2 : 5) }'; }
 up=$(machines)
 if [ -z "$up" ]; then
   if [ "$id" = any ]; then echo "pool-run: no machine is running in the pool" >&2
@@ -92,10 +94,12 @@ last() {
 record asked
 trap 'last $?' EXIT
 # One run at a time for each worktree: a second one would change the files under the first.
-exec 9>"${TMPDIR:-/tmp}/pool-run-$name.lock"
+# One folder for everybody, pool-merge.sh too, and never TMPDIR: a run with another TMPDIR saw no lock of the full test, took its machines
+# as empty and slowed it.
+locks=${COBALTITE_POOL_LOCKS:-/tmp} last=${COBALTITE_POOL_LOCKS:-/tmp}/pool-run-$name.machine
+exec 9>"$locks/pool-run-$name.lock"
 flock -n 9 || { echo "pool-run: another run of $name is under way; waiting" >&2; flock 9; }
 # At most so many runs at once on a machine as `machines` tells for its size: more only make every one of them slower. POOL_FIRST=1 (the batch's own run) does not wait.
-locks=${TMPDIR:-/tmp} last=${TMPDIR:-/tmp}/pool-run-$name.machine
 by_load() { # the machines of $up: first the one of the last run unless it is half full, then the emptiest
   local machine ip most i runs before; before=$(cat "$last" 2>/dev/null || true)
   while read -r machine ip most; do

@@ -50,6 +50,7 @@ Design in design/reads.md on t1187-graph. First count how many of the 271 places
 - 2026-12-31 01:10 → 2026-12-31 01:20 design, return 6 (internal-designer, 10 minutes)
 
 - 2026-12-31 16:26 → 2026-12-31 16:50 design, third pass (internal-designer)
+- 2026-12-31 16:57 → 2026-12-31 17:15 design, fourth pass (internal-designer; start: time of the return)
 
 ## Log
 - 2026-12-31 05:59 runtime-engineer: code loop starts from passed design 190d38512; read design/reads.md, points, logs; implementing forms walk and arms in uses.rs, form in graph, tests and guide
@@ -99,3 +100,5 @@ studies/T1187.md, sections 3, 4 and 12; the list by statement: selfcheck/T1268-l
 - precheck of 12a77232a: commit, text, check, clippy, rules, results ok; tests red by javac -Werror of a trial commit (fixed in 0f42a7005); not run again (precheck-control.log)
 - open for the reviewer: forms/unshown.tsv (111 answered places without a line), design asks a line each; GO TO ENTRY ... DEPENDING ON, PERFORM usingResource and EXEC DLI generic options are open places (form), as before
 - 2026-12-31 16:50 internal-designer: third design pass in 8a0757182 (reads.md; DFL-1101 to 1106, RDS-012, 013, 016, 025, 031); lists for the code in selfcheck/T1268-lists (not in the branch: with the present tests they would be red); rule run as a throwaway patch, selfcheck/T1268-logs/rule-against-rows-3.log
+- 2026-12-31 17:15 internal-designer: fourth design pass in 578bad3ae: P30 to P32; the log of the third pass had left out two BAD lines, it is replaced; rule-patch-3.py makes the control and the lists again
+- 2026-12-31 17:16 pm: T1268 design PASSED (578bad3ae); code dispatched.
