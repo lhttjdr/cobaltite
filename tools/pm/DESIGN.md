@@ -27,7 +27,7 @@ A service for managing the work of this project: tasks, reviews, sprints and del
 | Place | `tools/pm`, a Cargo workspace of its own: crates `api` (types), `core` (data, history and rules, without HTTP), `server`, `cli`; folders `web` (screens), `templates`, `checks`. Built and tested on the development machine |
 | Process | One server process on `127.0.0.1:8766`, a systemd user unit which restarts by itself. The screens are inside the binary |
 | Source of truth | One SQLite file, `~/.cobaltite/pm/pm.db`, outside git. The ledger files become an export which nobody edits |
-| Team | Each worker is a user with a name: the human, the PM, "Java 工程师甲", "Java 工程师乙". The role gives permissions and instructions; several users have the same role. The size of the team has no limit |
+| Team | **Members are made by people, never by the system**: each has a name, one role and a record, in `people.toml` and on the page 成员 (2.1). A run of an agent is an attendance of a member. The size of the team has no limit |
 | One task at a time | A specialist holds at most one task. Two at once need two users |
 | No login | The browser on this machine acts as the human. Agents have the token of their dispatch; the PM session registers itself |
 | "Not the own work" | Compared by user |
@@ -67,22 +67,30 @@ A service for managing the work of this project: tasks, reviews, sprints and del
 | Thing | What it is | Example | Lives |
 | --- | --- | --- | --- |
 | Role | What somebody may do and how: permissions here, instructions in `.claude/agents/<role>.md` | `java-engineer` | While the file exists |
-| User | One worker: kind `human`, `agent` or `system`, name, one role, active or retired | `java-b`, Java 工程师乙 | Always |
-| Assignment | A user has one duty at one task: `author` or `reviewer` | `java-b` writes `T1213-3` | See 2.2 |
-| Run | One execution of an agent user: agent id of Claude Code, start, end, last activity, tokens | `R0412`, `a5cee3df765e500a6` | Until it ends |
+| Member (user) | A lasting worker with a name, one role and a record. Made, changed and retired only by the human or the PM | `lin-zhou`, 林舟 · 运行时工程师 | Always |
+| Assignment | A user has one duty at one task: `author` or `reviewer` | `su-cheng` writes `T1213-3` | See 2.2 |
+| Run | One attendance of a member: agent id of Claude Code, start, end, last activity, tokens. A new agent goes on as the same member | `R0412`, `a5cee3df765e500a6` | Until it ends |
 | Work session | Time in which a run worked at a task | 14:54 to 14:56 | From `pm start` to `pm stop` or the hand-over |
 
-Assignee, reviewer, author of a change and author of a comment are always users. The run stands beside them in the history, as a detail. Two users of kind `system` stand for what no person does: `server` (a state that changes by itself) and `pool` (reports of test runs).
+Assignee, reviewer, author of a change and author of a comment are always members, or the human. The run is shown only in the history, as a detail. Two rows of kind `system` stand for what no person does: `server` (a state that changes by itself) and `pool` (reports of test runs); they are no members, stand in no list and cannot be named.
 
-**Names.** The server gives them:
+**The members stand in `tools/pm/people.toml`:**
 
-| | Rule | Example |
-| --- | --- | --- |
-| Id, for commands | Short name of the role and letters in order: a to z, then aa, ab, … | `java-a`, `rules-b`, `runtime-aa` |
-| Name, on the screens | Chinese name of the role and one of the 22 signs 甲 to 癸 and 子 to 亥; from the 23rd on the signs again with a number: 甲2, 乙2, … | Java 工程师甲, 设计审查员甲2 |
-| Roles with one worker | No letter | `pm`, `wbs`, `coach` |
+```toml
+[[person]]
+id = "lin-zhou"              # for commands and @; given once, never changed and never given again
+name = "林舟"                 # on the screens, with the role behind it: 林舟 · 运行时工程师
+role = "runtime-engineer"    # one of roles.toml
+good_at = ["mf", "java"]     # optional: ids of 大目标 (epics.toml); goes before "free longest" at the dispatch
+active = true                # false: has left; the entry stays. Left out: true
+```
 
-A name is given once. After `java-b` has retired, the next new one is `java-c`.
+- **Checked at load as `workflow.toml` is** (4.1): only as committed on `main`, all faults at once with their line, and a file with a fault changes nothing (`PEOPLE` in `pm wake`). Faults: an unknown word, role or 大目标; an id or a name twice, or an id which is a role or its short name (`coach`, `wbs`), `user`, `server` or `pool`; an id which was there and is missing; a member who leaves or changes his role while he has an assignment; a role with `single = true` which has two active members, and `pm` without one.
+- **The page 成员 does the same** (9.8): add, change, retire, bring back, each with a reason, by the human or the PM; `pm person add/set/retire/activate --why "…"` too. For a change in the file the reason is the subject of its commit.
+- **Both ways lead to one list, the table `user`.** A load applies only what differs between this version of the file and the one loaded before, so it takes back nothing of the page. After the switch the server writes changes of the page into the file, with the next commit of the export (11.7); until then the page says "还没有写进 people.toml". When file and page changed the same field in between to different values, that member is left as he is and told as a fault; the same value, as after the server wrote it into the file, is none.
+- **The server never makes a member.** Without an entry for a role nobody of it can be dispatched. Loading `roles.toml` makes none either, also not for a role with `single = true`.
+- **What was there before the first `people.toml`**: the made users `pm`, `wbs` and `coach` become the member of their role, so what `pm` did is 沈砚's, in every table; the history keeps the old word and shows the member. Every other user without an entry is no member: kind `old`, never active, in no list.
+- `pm wake` names for a day each member whom a load added or changed, with the commit, since the file can come to `main` with the branch of an agent (`PEOPLE`).
 
 ### 2.2 One task at a time
 
@@ -107,20 +115,20 @@ When an assignment ends, and its user is free:
 | An **earlier** task is opened again | Free: there is nothing to write until that task has passed | Free |
 | Withdrawn by the PM | Free | Free |
 
-The PM, the WBS planner and the human are not bound to one task. The PM and the WBS planner are not dispatched either: the first registers itself (2.4), the second gets its token by `pm resume wbs --new`.
+The PM, the WBS planner and the human are not bound to one task. The PM and the WBS planner are not dispatched either: the first registers itself (2.4), the second gets its token by `pm resume wbs --new`. The roles `pm`, `wbs-planner`, `process-coach` and `dispatcher` have one member each; in commands the short name of the role (`pm`, `wbs`, `coach`) means that member.
 
 **The PM assigns** with `pm dispatch T1213-3 --role runtime-engineer`:
 
-1. The server takes a free user of the role: first the one who worked at this task before, then one who worked at this issue, else the one who has been free longest. It leaves out users whom a rule excludes.
-2. If none is free, it adds a new user and says so.
-3. `--user runtime-b` names one.
+1. The server takes a free user of the role: first the one who worked at this task before, then one who worked at this issue, then one who is good at its 大目标, else the one who has been free longest. It leaves out users whom a rule excludes.
+2. **If none is free the dispatch is refused** (`nobody_free`) and says who is busy with what. The task stays in 待办; `pm next` and `pm wake` show it apart as "waits for a free 运行时工程师", and among those to dispatch as soon as one is free. Or the PM adds a member: `pm person add wei-lan --name 魏澜 --role runtime-engineer --why "…"`.
+3. `--user zhou-mu` names one.
 4. The answer has the warnings of 6.2, for example how many reviews of that role wait.
 
 ### 2.3 Runs, and going on with a new one
 
-1. The dispatch opens a run for the user and prints a token, once. The PM puts it into the first line of the brief of the agent it starts. The database keeps only the hash.
+1. The dispatch opens a run for the member and prints a token, once. The PM puts it into the first line of the brief of the agent it starts. The database keeps only the hash.
 2. A user has at most one open run. A new run ends the one before, and its token is void. Two agents can therefore never act as the same user.
-3. The server finds the run number, which is part of the token, in a message of a transcript under `~/.claude/projects/…/subagents/`, and links the agent id by itself, from that message on; in the first one of a new agent, or in a later one when it goes on with a second issue (`pm dispatch … --agent`, 4.9). `pm run link java-b <agent id>` does it by hand.
+3. The server finds the run number, which is part of the token, in a message of a transcript under `~/.claude/projects/…/subagents/`, and links the agent id by itself, from that message on; in the first one of a new agent, or in a later one when it goes on with a second issue (`pm dispatch … --agent`, 4.9). `pm run link su-cheng <agent id>` does it by hand. **An agent id belongs to one member for ever**: a link to a second one is refused (`agent_taken`), by hand, by `dispatch --agent` and by a token in a message; the last is told in `pm wake`, and the reports of that agent stay with the first.
 4. **Last activity** is the latest of: a call with its token, a write to its transcript.
 
 **How the server knows that an agent has ended.** Claude Code writes `"finished": true` into the file `agent-<id>.meta.json` beside the transcript. An agent that waits for its review has finished too, exactly like one that is gone; only the task tells them apart:
@@ -134,7 +142,7 @@ The PM, the WBS planner and the human are not bound to one task. The PM and the 
 
 So an ended agent does not end the run: the run stays open while the assignment lasts, and the token still holds when the agent is asked again. A session left open is closed at the last activity, never at the time somebody noticed.
 
-**Taking up again**: `pm resume java-b` prints the agent id of the open run, for a message. `pm resume java-b --new` ends that run and prints a token for a new one, for a new agent.
+**Taking up again**: `pm resume su-cheng` prints the agent id of the open run, for a message. `pm resume su-cheng --new` ends that run and prints a token for a new one, for a new agent: **the same member goes on**, with the same name, assignment and record.
 
 A new run has no memory. Its first command, `pm brief`, tells all it needs, in this order. Points 4 and 7 stand whole, however long; the others have their share of about 80 lines, and `--all` gives them whole:
 
@@ -175,14 +183,15 @@ The instructions of the role come from the agent file, which Claude Code loads b
 
 | Case | What happens |
 | --- | --- |
-| Another worker for a known role | By the dispatch, or `pm user add java-engineer` |
+| Another member | An entry in `people.toml`, the page 成员 or `pm person add`, with a reason. Never by a dispatch |
 | New file in `.claude/agents/` | The role is listed and has no permissions until `roles.toml` names it |
-| Built-in agents (`general-purpose`) | Role `helper`: `helper-a`, `helper-b` |
-| Process coach | Role `process-coach`, user `coach`. The PM dispatches it for the retrospective of a sprint, or when the flow is stuck |
-| Screens in TypeScript | New role `web-engineer`, with an agent file of its own, written in slice 1e |
-| **Retire** | `pm user retire java-c --why "…"`, only without an assignment. The token is void, the user cannot be assigned any more |
-| What stays of a retired user | Everything: name, issues, reviews, comments, changes. The name is shown with "已退役" and is never given to another. "Not the own work" still counts what it did |
-| Back again | The PM makes the same user active; its history goes on |
+| A role without a member (`ec2-runner`, `dispatcher` now) | Nobody of it is dispatched: `nobody_free`. An entry changes that |
+| Built-in agents (`general-purpose`) | Work as a member of the role `helper` |
+| Process coach | The one member of the role `process-coach`. The PM dispatches it for the retrospective of a sprint, or when the flow is stuck |
+| Screens in TypeScript | Role `web-engineer`, with an agent file of its own; its member is 童画 |
+| **Retire** | `pm person retire ye-qing --why "…"`, the page, or `active = false`; only without an assignment. The token is void, the member cannot be assigned or named with @ any more |
+| What stays of a retired member | Everything: name, issues, reviews, comments, changes. The name is shown with "已退役" and is never given to another. "Not the own work" still counts what it did |
+| Back again | The same member is made active; the history goes on |
 
 ### 2.6 Permissions
 
@@ -195,7 +204,7 @@ A role is a set of permissions, in `tools/pm/roles.toml`. The server checks each
 | Move a task | by the roles of its transitions in `workflow.toml` (4.1); the rows below are what is delivered | | | | | | |
 | Open a passed task again, without a verdict (4.2) | yes | yes, with a reason | no | no | no | no | no |
 | Leave out a task | yes, any, with a reason | only the study of a small issue, before it is begun; none of a delivery | no | no | no | no | no |
-| Assign, withdraw, resume; add and retire users | yes | yes | no | no | no | no | no |
+| Assign, withdraw, resume; add, change and retire members | yes | yes | no | no | no | no | no |
 | Goal and issues of a sprint; end it early | yes | yes | no | no | no | no | no |
 | Links of a delivery; its task 推送 | yes | yes | no | links: no; 推送: `merge-tester` | no | no | no |
 | Cancel a sprint; change its goal while it runs | yes | only as told by the user | no | no | no | no | no |
@@ -314,7 +323,7 @@ Times are UTC seconds, shown in the zone of the machine. `version` counts the ch
 | Table | Main fields | Notes |
 | --- | --- | --- |
 | `role` | name, label, short, single, permission set | `short` begins the ids of its users, `single`: one worker without a letter. From `roles.toml` |
-| `user` | id, kind (human, agent, system), name, role, active, created, retired, retire_reason | |
+| `user` | id, kind (human, agent, system, old), name, role, good_at, active, version, created, retired, reason | The members are of kind `agent`. `old`: a role in an old issue (11.2), no member: in no list, not to be named or dispatched |
 | `run` | id, user, agent_id, token_hash, started, last_activity, ended, end_reason | At most one open run for a user |
 | `item` | id, kind (issue, task, sprint), parent, position, title, short (Chinese), state, version, field_versions | All kinds of work. The state of a task is an id of `workflow.toml`, so the table has no list of them; that of an issue is worked out at each change of a task and stored, so that it can be searched. `field_versions`: for each field the version and the change in which it was set last (7.4) |
 | `issue` | item, epic, labels, due, wait_reason (first class, 4.6), pushed, dropped (when, why), template, template_version, role_wanted, priority, priority_told (the words of the user who named it), first (words of the user), small, size, estimate_raw_h, estimate_h, estimate_low_h, estimate_high_h, imported_min, sprint, joined_commit, worktree, branch, started, finished | One for each item of kind issue. Its type is the template |
@@ -325,7 +334,7 @@ Times are UTC seconds, shown in the zone of the machine. `version` counts the ch
 | `claim` | task, path pattern | |
 | `section` | item, position, name, text, version, changed | Long Markdown: 3.4. The key is item and position, since an old task has a heading twice (11.3). `changed`: number of its last change |
 | `entry` | number, item, at, user, run, kind (log, comment, report), text, version, edited, withdrawn, answers, file, asks (`user`, `pm`), options, recommendation, passed_on | Short dated texts (4.7). `answers` is the comment it replies to, `file` the report which a hook laid down with it (4.9). Earlier texts of a comment are in `change` |
-| `mention` | entry, user or item, read_at | One row for each name in a comment; empty again when the comment is edited |
+| `mention` | entry, user or role or item, given_to, by, read_at | One row for each name in a comment; `given_to`: the member to whom the PM gave one of a role. Empty again when the comment is edited |
 | `review` | number, kind (`task`, `first`), item, delivery (of a line of `returns.tsv`), round, user, verdict, text, fault_task, fault, cause, at, summary | Each pass and each return of a task. `first`: a line of `returns.tsv` (11.1), at the issue, with its delivery, without round and time. `fault`: what the return of an integration test named, `T0001:code join` |
 | `link` | item, kind (file, commit, branch, page, url), target, label | |
 | `file` | number, item (empty: `UNPLACED`), kind (report, log, patch, picture), name, size, sha256, type, utf8, user, run, by_hook, masked, at, made, commit, withdrawn | 4.9. The content lies beside the database, by its sum. `commit`: that of the worktree at the upload |
@@ -457,7 +466,7 @@ testing = "review"           # a state which is no more = the one which its task
 | `verdict` 只评审 | `review` of `docs`, `verify` of `ops` | `begun` and `submit` = 评审中, `return` = 待办 | `start` 待办 → 评审中 by a reviewer; `pass`; `return` → 待办, counts, and names the task at fault. No 进行中 |
 | `push` 推送 | `push` | `pass` = 完成 | `push` 待办 → 完成 by the PM or `merge-tester`; needs `before_done`, `carried_done`, `free`, `checks`. Never opened again |
 
-- **The human may carry out every transition**, as the mock-up says: `own` does not bind him, everything else does. When he begins a task he names its user; the task has its assignment then, and `pm wake` says `LOST` until the PM has started the agent (`pm resume java-b --new`).
+- **The human may carry out every transition**, as the mock-up says: `own` does not bind him, everything else does. When he begins a task he names its user; the task has its assignment then, and `pm wake` says `LOST` until the PM has started the agent (`pm resume su-cheng --new`).
 - **A new state** needs an entry, its place in `states` and its transitions, for example 待测 between 进行中 and 评审中. A transition with a name of its own is done with `pm move T1268-3 <id>`.
 - **The order of the tasks of an issue is `before_done`**, at `start` and `submit` of `default` and `direct` and at `start` of `verdict`. Taken out of the file, a task can be begun before the one before it is done. The refusal is `step_order` (4.3).
 - **What the file cannot change**: nobody judges his own work, a token acts only for its user, only the study of a small issue is left out by the PM and no task of a delivery (4.3), each transition has its row in the history.
@@ -517,25 +526,28 @@ Each refusal has a code, a message which says what to do, and a test. Codes are 
 | --- | --- | --- |
 | `no_user` | A change without a valid token | `No user: give your token (pm -t …). Without it you can only read. The token of an ended run is void; ask the PM.` |
 | `pm_active` | A second PM session registers | `pm is active since 09:12 (last act 14:58). Take over: pm hello pm --take-over.` |
-| `not_allowed` | The role lacks the permission | `java-b (java-engineer) may not do "reopen": human, pm may. Use: pm block "<reason>" --for pm.` |
-| `not_assigned` | A user works at a task it was not given | `java-b has no assignment at T1213-3 (author: runtime-a).` |
-| `user_busy` | A named specialist gets a second issue | `runtime-a has T1213-3 (in review since 15:01). Leave out --user, and a free or new one is taken.` |
-| `user_retired` | A retired user is assigned, or one with an assignment is retired | `java-c is retired.` / `java-c has T1207-3: withdraw it first.` |
+| `not_allowed` | The role lacks the permission | `su-cheng (java-engineer) may not do "reopen": human, pm may. Use: pm block "<reason>" --for pm.` |
+| `not_assigned` | A user works at a task it was not given | `su-cheng has no assignment at T1213-3 (author: lin-zhou).` |
+| `user_busy` | A named specialist gets a second issue | `lin-zhou has T1213-3 (in review since 15:01). Leave out --user, and a free one is taken.` |
+| `nobody_free` | A dispatch for a role of which no active member is free, or which has none | `No runtime-engineer is free: lin-zhou T1213-3 (评审中, 20 min), zhou-mu T1268-3 (进行中, 2 h). Wait, or add one: pm person add <id> --name <name> --role runtime-engineer --why "…".` |
+| `person_invalid` | A member with an id or a name that is taken or not allowed, an unknown role, or a second one of a single role | `lin-zhou is taken (林舟, left 2027-01-20): an id is never given again.` |
+| `agent_taken` | An agent which worked as one member is linked to another | `a5cee3df765e500a6 worked as lin-zhou (T1213-3): send the token of zhou-mu to a new agent.` |
+| `user_retired` | A retired user is assigned, or one with an assignment is retired | `ye-qing is retired.` / `ye-qing has T1207-3: withdraw it first.` |
 | `bad_transition` | The state cannot follow | `T1213-3 is todo: from there only doing, dropped.` |
 | `reason_missing` | Blocked, dropped, returned, reopened or skipped without a reason | `Say why: --why "…".` |
 | `wait_missing` | An issue or task is blocked without saying for whom or what it waits (4.1) | `Say what it waits for: --for T0941, #5120, pm or "<words>".` For `--for user`: `Ask first: pm ask --for user "<question in Chinese>" --recommend "<…>", then block with --for and the number it gives.` |
 | `summary_missing` | A hand-over, a verdict or a new page without 要点, with more than 3 lines, or without a Chinese character (4.10) | `Add --summary "<1 to 3 lines in Chinese, about 120 characters each: what is there now, what follows>".` |
 | `depends_open` | Dispatch of an author while a `finish` dependency is open. A reviewer may always be dispatched | `T1213 waits for T1196 (doing, 75 %).` |
 | `depends_circle` | A dependency or a parent closes a circle | `T0007 -> T0008 -> T0007 is a circle.` |
-| `claim_overlap` | Dispatch of an author to a task in `change_files` of the template, while an issue in work claims the same path. A study or a design is never refused for it | `crates/cobaltite-java/** is claimed by T1207 (java-a). Wait for it, or exempt it: pm waive T1213 claim_overlap --why "…".` |
+| `claim_overlap` | Dispatch of an author to a task in `change_files` of the template, while an issue in work claims the same path. A study or a design is never refused for it | `crates/cobaltite-java/** is claimed by T1207 (ye-qing). Wait for it, or exempt it: pm waive T1213 claim_overlap --why "…".` |
 | `flagged` | A transition which needs `free`, while the task or its issue is 受阻 | `T1213-3 is 受阻 since 14:02 (waits for T0941): pm unblock T1213-3 first.` |
 | `claim_missing` | Dispatch of a task that changes files, and the issue claims none | `T1213 claims no path: pm set T1213 claims=…` |
 | `estimate_missing` | Dispatch without an estimate, or above 12 hours without a cut | `T1156 has 25 h: cut it (pm new --parent T1156).` |
 | `step_order` | A task is begun or handed over before the one before it is done | `T1213-3 code cannot be submitted: design is in review.` |
-| `step_taken` | A second author for a task | `T1213-3 has the author runtime-a since 13:05: pm withdraw runtime-a first.` |
+| `step_taken` | A second author for a task | `T1213-3 has the author lin-zhou since 13:05: pm withdraw lin-zhou first.` |
 | `submit_first` | A verdict on what was not submitted | `T1213-3 code was not submitted (it is doing).` |
-| `own_work` | The reviewer wrote the task | `runtime-a wrote T1213-3 and cannot review it.` |
-| `role_conflict` | The user had a duty which the template excludes, in the issue or, for a task of a delivery, in one of its issues | `design-a reviewed the design of T1213; the code needs another reviewer.` |
+| `own_work` | The reviewer wrote the task | `lin-zhou wrote T1213-3 and cannot review it.` |
+| `role_conflict` | The user had a duty which the template excludes, in the issue or, for a task of a delivery, in one of its issues | `yan-ming reviewed the design of T1213; the code needs another reviewer.` |
 | `cause_missing` | A return without its points, or a new round after the second return without the common cause | `Second return of T1213-3: the PM writes the common cause first (pm cause T1213-3 "…").` |
 | `fault_missing` | A return which must name the task at fault and does not | `Name where the fault is: --fault design or --fault code.` |
 | `check_failed` | A check of the template finds something | `T1213-3 is not handed over:` and the lines of the check |
@@ -549,11 +561,11 @@ Each refusal has a code, a message which says what to do, and a test. Codes are 
 | `delivery_unfinished` | 推送 is done before the tasks before it, or before every carried issue is done | `B309-5 cannot be done: B309-3 集成测试 is in review; T1268-4 测试 is doing.` |
 | `confirm_missing` | A task of a delivery is submitted, or it is pushed, without a point which the template asks to be confirmed | `Say that it was done: --confirm docs-read.` |
 | `red_missing` | An issue is taken out of a delivery without its red, the cause and the command to repeat it | `Keep what the next delivery starts from: --red "…" --cause "…" --repeat "…".` |
-| `not_author` | Somebody else's comment is edited | `The comment is of runtime-a: answer it instead.` |
+| `not_author` | Somebody else's comment is edited | `The comment is of lin-zhou: answer it instead.` |
 | `wrong_result_note` | A proposal marked as a wrong result is refused without a commit | `#5188 is a wrong result: name the commit, or make an issue of it.` |
 | `range_overlap` | A new range of numbers meets another | `CALLS 1200 to 1249 belongs to T1118. The next free one begins at 1400.` |
 | `version_missing` | A whole text is written over one that exists, without its version | `Result of T1213 exists (version 7): read it, then --version 7, or use --append.` |
-| `version_conflict` | The same field or section was changed since it was read | `Result of T1213 was changed by runtime-a at 14:50 (version 7, yours 6).` |
+| `version_conflict` | The same field or section was changed since it was read | `Result of T1213 was changed by lin-zhou at 14:50 (version 7, yours 6).` |
 | `private_text` | A word of the private list, or a token | `Take this out first, the repository is public: "…".` |
 
 **There is no refusal because of the amount of work, of cost or of waiting tests.** These are figures with warnings (6.2 to 6.5).
@@ -636,7 +648,7 @@ An issue done while it is in no sprint is shown in the running one as "done, not
 
 Taken up: it is chosen for a sprint. Refused: 不做 with the reason. The user sees both and can decide otherwise.
 
-**Questions** (slice 2a) are comments which ask (3.2a). Every user of the team may ask, `pm ask --for pm "…"` or `--for user "…"`. Whatever needs the user is a comment with `asks = user`: an answer, or an approval such as an entry in the settings. The text is Chinese, with `--options` and `--recommend`. **One which an agent asks goes to the PM first**: it is `asked` and stands in `pm wake` as `NEEDS`. The PM passes it on (`pm ask --pass #5120`, with better words if needed), answers it from what is decided already (it is then one which asked `pm`), or withdraws it with a reason. Passed on, or asked by the PM, it is `open`. The first screen has its list "等您处理" from the open ones and from nowhere else, so nothing has to be put there by hand. Three things see to it that none is missed:
+**Questions** (slice 2a) are comments which ask (3.2a). Every user of the team may ask, `pm ask --for pm "…"` or `--for user "…"`. Whatever needs the user is a comment with `asks = user`: an answer, or an approval such as an entry in the settings. The text is Chinese, with `--options` and `--recommend`. **One which an agent asks goes to the PM first**: it is `asked` and stands in `pm wake` as `NEEDS`. The PM passes it on (`pm ask --pass #5120`, with better words if needed), answers it from what is decided already (it is then one which asked `pm`), or withdraws it with a reason. Passed on, or asked by the PM, it is `open`. The first screen has its list "等您处理" from the open ones and from what names him (4.7), and from nowhere else, so nothing has to be put there by hand. Three things see to it that none is missed:
 
 - an issue or task which waits for the user can be flagged only with the number of the question (4.1); one which is only `asked` will do;
 - a report whose `Needs` is not "none" stands in `pm wake` as `NEEDS` until the PM has made a question of it (`pm ask --from D0412`) or says that it needs none, with a reason;
@@ -646,16 +658,17 @@ Taken up: it is chosen for a sprint. Refused: 不做 with the reason. The user s
 
 Four kinds of dated text are kept and shown apart: the **log** (what an author did), the **points of a review**, **comments** (questions, answers, remarks of anybody) and the **history** (each change of a field, written by the server).
 
-- A comment may name users and issues: `@java-a`, `@pm`, `@T1213`. Names are checked when it is written; an unknown one is refused.
+- **A comment may name** a member, a role, the user, or an item. `@` on a screen opens the list: members with role and "空闲", "T1213-3 实装" or "离开了", then roles, 项目经理 and 用户; typing narrows it by name, id and role. What is written is the id (`@lin-zhou`, `@java-engineer`, `@pm`, `@user`, `@T1213`), what is shown the name. A name typed by hand (`@林舟`, `@Java 工程师`) is taken when it is one of the list, the longest that fits. An unknown one or a member who left is refused.
 - A mention stays unread until the one it names has seen it:
 
-| Named | Sees it |
+| Named | Told where and when |
 | --- | --- |
-| An agent | In `pm brief`; and every answer of `pm` to one of its commands ends with `1 new comment for you: pm read` |
-| An agent that has ended or is free | The same at its next run. Because it runs no command meanwhile, the PM has it in `pm wake` as `MENTION` after 30 minutes, to ask the agent |
-| The PM | `MENTION` in `pm wake`, at once |
-| The human | A figure in the head of each screen, with a list |
-| An issue | Its page shows the comment as "named in"; the user who holds the issue sees it like a mention of its own |
+| A member at work | At its next step: every answer of `pm` to one of its commands ends with `1 new comment for you: pm read`; also in `pm brief`. Unread after 30 minutes: `MENTION` in `pm wake` |
+| A member who is idle, or whose agent has ended | `MENTION` in `pm wake` at once, with the command which calls it (`pm resume lin-zhou`, or a dispatch); it reads it in `pm brief` |
+| A role | The PM, at once: `MENTION … for a Java 工程师`. **The PM gives it to a member**: `pm give #5120 ye-qing`, first of all a free one; from then on it is a mention of that member, and the comment shows to whom it went |
+| 项目经理 | `MENTION` in `pm wake`, at once |
+| The user | 首页, in **等您处理**, marked 提到您, until he has opened it; one which asks him, until it is answered. **Only the PM names him**: an `@user` of an agent goes to the PM first (`NEEDS`), who passes it on or answers it himself (4.6) |
+| An item | Its page shows the comment as "named in"; the member who holds the issue sees it like a mention of its own |
 
 - **The user's word.** A comment written on the page is of the human and counts as an instruction of the user. It is marked "用户" everywhere, stands first in `pm brief`, and is in `pm wake` as `USER` until the PM has answered or acted, also when it names nobody. A comment of an agent is a remark, whatever it says and whomever it quotes: it gives no permission, changes no order and replaces no decision. Only the PM's `--told` enters what the user said elsewhere, and is shown as such.
 - **Editing.** The author can edit the own comment (`pm comment --edit <number>`); it then carries "edited" with the time, and the earlier text stays in the history. A new or changed comment is unread again for those it names. Nothing is deleted: an author can withdraw a comment, which leaves its place and its history.
@@ -1021,7 +1034,7 @@ The service records, computes and warns. It starts no agent, moves no issue and 
 | `NO-REPORT`, `UNPLACED`, `FILES` | An agent is finished for 10 minutes and no report of it came; reports which belong to no run or cannot be read; the files reach 80 % of their limit (4.9) |
 | `NEEDS` | An agent asked something, `pm` or the user, and the PM has not answered or passed it on; an agent proposed an issue, and the PM has not decided; a report needs something, and no question was made of it (4.6) |
 | `FIRST` | An issue of the first class is in no sprint and has no reason why it waits (4.6) |
-| `WORKFLOW`, `EPIC` | A newer `workflow.toml` has a fault (4.1); open issues without a 大目标 |
+| `WORKFLOW`, `PEOPLE`, `EPIC` | A newer `workflow.toml` or `people.toml` has a fault (4.1, 2.1); open issues without a 大目标 |
 | `ANSWER`, `MENTION` | The user answered a question; a comment names the PM, or an agent that has not read it |
 | `TAKEOVER` | Another session took the place of the PM in the last 24 hours, at work or quiet (2.4) |
 | `SWITCH`, `FOREIGN`, `BACKUP`, `COPY` | A switch was killed on its way (11.8); an exported file was changed by hand (11.5, 11.7); a backup failed; the last copy to the other place failed, or none arrived yet since. These are about the service itself and stand above all others |
@@ -1334,7 +1347,7 @@ JSON over HTTP under `/api`. Fields have the names of section 3.
 
 | Request | Purpose |
 | --- | --- |
-| `GET /api/items?state=doing&user=java-b&sprint=2027-01-01&q=…&fields=…` | List and search; at most 200, then `next` |
+| `GET /api/items?state=doing&user=su-cheng&sprint=2027-01-01&q=…&fields=…` | List and search; at most 200, then `next` |
 | `GET /api/board`, `/api/backlog`, `/api/issues/T1213`, `/api/workflow` | What the three screens show, and the states in force (7.6) |
 | `GET /api/pool`, `/api/cost?day=2027-01-01`, `/api/time` | What 测试机, 成本 and 时间线 show (7.7) |
 | `GET /api/items/T1213?with=sections,log,comments,reviews,tasks,links,runs,cost,changes` | One item; the parts only when asked for |
@@ -1346,7 +1359,7 @@ JSON over HTTP under `/api`. Fields have the names of section 3.
 | `POST /api/items/T1213-3/files?kind=log&name=tests.log&made=…`; `GET /api/items/T1213/files?kind=…&newest=1` | The bytes are the body; the answer has number, sum and size. List, with those of the tasks (4.9) |
 | `GET /api/files/D0412`; `GET /api/files/D0412/content`; `POST /api/files/D0412/{withdraw,move}` | Its row; its bytes, always as text or picture to be saved; `move` is for the PM. What is withdrawn stays readable by its number. `content?lines=1-2000` or `lines=-2000` gives a part of a text |
 | `GET /api/issues/B308/reports` | The newest report of each task of the issue and of those it contains |
-| `GET /api/mentions?user=java-b&unread=1`, `POST /api/mentions/read` | Comments that name somebody |
+| `GET /api/mentions?user=su-cheng&unread=1`, `POST /api/mentions/read` | Comments that name somebody |
 | `POST /api/items/T1213/{flag,unflag,drop,take-back}` | 受阻 with `why` and `for` (4.1); 不做 and back |
 | `POST /api/items/T1213/{links,claims,marks,waivers,first,join}` | Add or set, a link with its kind; `DELETE` ends a link or a claim |
 | `POST /api/dispatch` | Assign a user and open its run; answers with the token |
@@ -1365,7 +1378,8 @@ JSON over HTTP under `/api`. Fields have the names of section 3.
 | `GET /api/machines/problems?for=dispatcher&wait=60` | Answers at once when a problem of this owner stands, with its action |
 | `POST /api/machines/<id>/{hold,free,drain,undrain,tidy}`, `POST /api/machines/propose`, `POST /api/problems/<number>/take` | Actions of the dispatcher and the PM, each with a problem or a reason |
 | `GET /api/cost?by=issue,task,sprint,day,role&from=…`, `POST /api/prices`: later | Machines and tokens, working time; prices. The figures of 6.4, also for one item: `?item=T1213` |
-| `GET /api/users?role=…&free=1`, `POST /api/users`, `POST /api/users/java-b/{resume,retire,activate}`, `GET /api/users/java-b/{brief,runs,record}` | The team |
+| `GET /api/people?role=…&free=1&active=1`, `POST /api/people`, `PATCH /api/people/lin-zhou`, `POST /api/people/lin-zhou/{retire,activate}` | Members with role, good_at, what each does now and whether free: for 成员 and for the list at `@`, which gets the roles too. Each change with `why` and the version read |
+| `POST /api/users/lin-zhou/resume`, `GET /api/users/lin-zhou/{brief,runs,record}`, `POST /api/mentions/5120/give` | Taking up again; one member; a mention of a role given to a member |
 | `POST /api/hello` | Registers a PM session |
 | `GET /api/me`, `/api/brief` | Only with a token: whose it is, its duty, task and issue; and all a new run has to know (2.3), with what git and the report files of tests say now |
 | `GET /api/changes?item=T1213&user=…&since=…` | History from a number on; `last=40` gives the last ones |
@@ -1383,7 +1397,7 @@ Idempotency-Key: 6f1c…
 {"task": "T1213-3", "role": "runtime-engineer", "duty": "author"}
 
 201
-{"user": "runtime-b", "name": "运行时工程师乙", "run": "R0412", "token": "R0412.k7f3q9wz…",
+{"user": "zhou-mu", "name": "周牧", "run": "R0412", "token": "R0412.k7f3q9wz…",
  "task": "T1213-3", "state": "doing", "why_this_user": "coded round 2", "user_is_new": false,
  "warnings": ["17 issues are through and not pushed: open a delivery"], "change": 48213}
 ```
@@ -1419,7 +1433,7 @@ PUT /api/items/T1213/sections/result
 {"version": 6, "text": "…"}
 
 409
-{"error": "version_conflict", "message": "Result of T1213 was changed by runtime-a at 14:50 (version 7, yours 6).",
+{"error": "version_conflict", "message": "Result of T1213 was changed by lin-zhou at 14:50 (version 7, yours 6).",
  "current": {"version": 7, "text": "…"}}
 ```
 
@@ -1446,7 +1460,7 @@ The body is always `{error, message, details, change}`. `error` is a code of sec
 - A whole text is changed with the version that was read. Without it the change is refused (`version_missing`), unless the text is still empty. `pm show` prints the version of each text. Adding to the end needs none.
 - A field is changed with the version of the item that was read; `pm set` takes it with `--version`, and otherwise reads and writes in one call. The change is refused only if **the same** field or section was changed since; other changes of the issue do not matter.
 - `Idempotency-Key`: a request repeated after a lost answer gets the first answer again and does nothing twice, also when it was the last one of its run. The same key with another request is a `bad_request`. Kept for 24 hours. The command line sets it by itself.
-- **A repeated dispatch** gets the same user, run and task with `"token": null, "token_state": "given once"`, because the token is not stored. Nobody is assigned twice. If the first answer never arrived, `pm resume runtime-b --new` gives a new token; the message says so.
+- **A repeated dispatch** gets the same user, run and task with `"token": null, "token_state": "given once"`, because the token is not stored. Nobody is assigned twice. If the first answer never arrived, `pm resume zhou-mu --new` gives a new token; the message says so.
 - A check program runs before the transaction. If the task changed meanwhile, the request is refused.
 
 ### 7.5 Live events
@@ -1458,7 +1472,7 @@ From slice 2a on. The numbers they use are in the history from slice 1a on.
 ```
 id: 48213
 event: change
-data: {"item":"T1213-3","task":"T1213","verb":"dispatch","by":"pm","user":"runtime-b","fields":["state","assignment"]}
+data: {"item":"T1213-3","task":"T1213","verb":"dispatch","by":"pm","user":"zhou-mu","fields":["state","assignment"]}
 ```
 
 - It says what changed, not the new content; the page fetches what it shows.
@@ -1551,7 +1565,7 @@ This is the whole; which commands slice 1 has stands in section 13.
 
 ```
 $ pm -t R0412.k7f3… start
-运行时工程师乙 · T1213-3 code · author · round 3 · since 14:54
+周牧 · T1213-3 code · author · round 3 · since 14:54
 Read: pm -t R0412.k7f3… brief
 
 $ pm -t R0412.k7f3… submit "9e041c978, 4 rows, unit.log 31/31"
@@ -1561,17 +1575,17 @@ T1213-3 code submitted (round 3). You keep the task until the review is over.
 $ pm wake
 wake 15:10: 8 lines · in work 38/40 · through, not pushed 17 ⚠ · reviews waiting: study 3, code 1
 USER      T1213              用户 15:02: "先做 RM 的部分"
-REVIEW    T1213-3 code       submitted 15:01, no reviewer; free: rules-a
-RETURNED  T1268-3 code       round 2, nobody at it since 14:41; was runtime-a
-LOST      T1207-3 code       java-a, agent ended 13:58 without a hand-over: pm resume java-a
+REVIEW    T1213-3 code       submitted 15:01, no reviewer; free: bai-hua
+RETURNED  T1268-3 code       round 2, nobody at it since 14:41; was lin-zhou
+LOST      T1207-3 code       ye-qing, agent ended 13:58 without a hand-over: pm resume ye-qing
 NOBODY    T1286-3 code       in work, 实装 has no author
 MACHINE   i-066288…          ends in 18 min, 2 runs; T1289 would take 25 min
-STALE     T1146-2 design     designer-b, no activity for 134 min
-DISPATCH  T1123 84 points 6 h  uses missing without a word; free: java-b
+STALE     T1146-2 design     wen-ru, no activity for 134 min
+DISPATCH  T1123 84 points 6 h  uses missing without a word; free: su-cheng
 
 $ pm team
-java-engineer      java-a  T1207-3 code   agent ended ⚠      java-b  free 2h50
-runtime-engineer   runtime-a free 0h29    runtime-b  T1213-3 code  in review
+java-engineer      ye-qing  T1207-3 code   agent ended ⚠      su-cheng  free 2h50
+runtime-engineer   lin-zhou free 0h29    zhou-mu  T1213-3 code  in review
 team 22 · working 11 · waiting 4 · free 7 · bottleneck: test machine, 31 h waited in 24 h
 
 $ pm tests
@@ -1590,7 +1604,7 @@ $ pm tests
 | Reviewer | `pass <what was read>`, `return <points> [--fault <task>]` |
 | Reading | `show <id>`, `list [filters]`, `tree [id]`, `find <words>`, `history <id or user>`, `comments <id>`, `files <id>`, `file get <D####> [--to <path>]`, `team`, `tests`, `machines`, `cost [--by issue,task,sprint,day]`, `load` |
 | PM: work | `new`, `set <id> field=value …`, `link <id> <kind> <id>`, `block`, `unblock`, `drop --why`, `move <task> <transition>`, `new --from #n`, `refuse #n --why`, `dispatch [--agent <id>]`, `withdraw <user>`, `resume <user> [--new]`, `cause`, `reopen`, `leave-out`, `waive`, `mark`, `first`, `joined <id> <commit>`; `submit --for <user> --task <task>` for a user whose agent ended |
-| PM: team | `user add/retire/activate/show`, `run link` |
+| PM: team | `person add/set/retire/activate --why`, `person show`, `give #n <member>`, `run link` |
 | PM: overview | `wake`, `next`, `check <delivery>`, `report`, `path`, `stats burn/flow/estimates/returns` |
 | PM: sprint | `sprint goal/choose/remove/reached/show`; `sprint cancel --told` |
 | PM: delivery, short words for an issue of this type (4.5) | `delivery open/add/remove/push/show`; to give it up: `drop B307 --why` |
@@ -1653,7 +1667,7 @@ Purpose: what stands where in the sprint which runs.
  ▾ T1268 流程图：没分析到的位置一律标明未知   AI 开发 COBOL                        完成 2 / 4
                         ┌───────────────────┐
                         │实装 流程图：没分析 │
-                        │T1268-3  7h  运行时甲│
+                        │T1268-3  7h  林舟　│
                         └───────────────────┘
  ▾ T1184 IBM：READ 后保留地址里的未定义字节   其他方言与通用                       完成 1 / 4
                         ┌───────────────────┐
@@ -1679,8 +1693,8 @@ Purpose: what is to be done, in which order and in which sprint.
  待办清单       [过滤            ] [所有大目标 ▾]
  Sprint 01-01   01-01 09:00 到 01-02 09:00   10 个事项   38h                        [打开看板]
  ▾ T1310 MF 面向对象：方法使用 OBJECT 段里的文件时崩溃   Micro Focus  进行中  高  6h  [移动 ▾]
-     T1310-1 调查   调查员甲     完成
-     T1310-2 设计   设计师甲     评审中
+     T1310-1 调查   宋远　     完成
+     T1310-2 设计   梁思　     评审中
      T1310-3 实装   未分配       待办
  Sprint 01-02   01-02 09:00 到 01-03 09:00    0 个事项    0h                    [开始 Sprint]
      还没有事项。把下面的拖上来，或写目标 [                                      ]
@@ -1704,9 +1718,9 @@ Purpose: everything about one issue, and about one piece of work at it. Two page
  流程图：没分析到的位置一律标明未知
  说明  …                                                        ┌ 详情 ────────────────┐
  任务  完成 2 / 4                                  [新建任务]    │ 状态    进行中 由任务得出│
-   T1268-1 调查  调查员甲   完成             0.4h   0.3h          │ 优先级  高 · 60 分     │
-   T1268-2 设计  设计师甲   完成  退回 5 次   1.2h   3.4h          │ 大目标  AI 开发 COBOL  │
-   T1268-3 实装  运行时甲   评审中           3.5h   2.1h          │ Sprint  01-01         │
+   T1268-1 调查  宋远　   完成             0.4h   0.3h          │ 优先级  高 · 60 分     │
+   T1268-2 设计  梁思　   完成  退回 5 次   1.2h   3.4h          │ 大目标  AI 开发 COBOL  │
+   T1268-3 实装  林舟　   评审中           3.5h   2.1h          │ Sprint  01-01         │
    T1268-4 测试  未分配     待办             1h     –            │ 包含于  交付 309，未推送│
  关联   包含于 B309 · 等待 T1187 ✓ · 发现于 T1187-3               │ 估算 7h   实际 5.8h    │
  页面   研究：…                                                  │ 成本   0.72 $ · 53k    │
@@ -1720,8 +1734,8 @@ Purpose: everything about one issue, and about one piece of work at it. Two page
  实装：流程图：没分析到的位置一律标明未知                        [评审中 ▾]
  纳品报告   要点 …   结果 / 提交 / 测试 / 影响 / 没做            ┌ 详情 ────────────────┐
  文件   precheck.log 日志 1.7 KB 最新 · 交付时采用               │ 作业   实装           │
- 评审   第 2 轮 退回 · 代码审查员甲 · 22:53 …                    │ 成员   运行时工程师甲  │
- 动态  [评论] [历史]                                             │ 评审人 代码审查员甲    │
+ 评审   第 2 轮 退回 · 白桦 · 22:53 …                    │ 成员   林舟  │
+ 动态  [评论] [历史]                                             │ 评审人 白桦    │
                                                                 │ 退回   1 次           │
                                                                 │ 工时和成本 …          │
                                                                 └──────────────────────┘
@@ -1767,26 +1781,26 @@ Purpose: which states there are and who may move what. At the left `workflow.tom
 
 Not a screen of its own: 首页 has "正在评审" with who waits for whom and how long, and the board has the column. Submitted without a reviewer is marked there and stands in `pm wake`.
 
-### 9.8 Team and load
+### 9.8 Members and load
 
-Purpose: who does what now, who is free, and where work piles up.
+Purpose: who is there, who does what now, who is free, and where work piles up. In the menu: 成员.
 
 ```
- 团队 22    工作中 11 · 等审查 4 · 空闲 7                          [添加成员] [权限]
+ 成员 35    工作中 11 · 等审查 4 · 空闲 20                         [添加成员] [已离开 0]
  瓶颈（24 小时）：测试机 31 h  ▸ 审查 12 h ▸ PM 派工 6 h ▸ 推送 4 h
- Java 工程师            待写 2 (9 h) · 待审 –
-   ● 甲  T1207-3 实装   2h10   已结束，未交付 ⚠ [恢复]
-   ○ 乙  空闲 2h50      可接 T1123
- 运行时工程师            待写 5 (31 h) · 待审 –
-   ○ 甲  空闲 0h29      可接 T1268-3
-   ◔ 乙  T1213-3 实装   等审查 9 分钟
-   ◌ 丙  T1146-3 实装   在等测试机，约 15:31
- 规则审查员              待审 1
- 过程教练                回顾 01-01：明天 09:00 后
- ▸ 已退役 3
+ Java 工程师     待写 2 (9 h)
+   ● 叶青   T1207-3 实装   2h10   已结束，未交付 ⚠ [恢复]           [改] [离开]
+   ○ 苏澄   空闲 2h50      可接 T1123
+ 运行时工程师     待写 5 (31 h)   ⚠ 没有人空闲，2 个任务在等
+   ◔ 周牧   T1213-3 实装   等审查 9 分钟        擅长 Micro Focus
+   ◌ 陈砺   T1146-3 实装   在等测试机，约 15:31
+ 测试机操作员     还没有成员 [添加]
 ```
 
-A click on a user opens its page: issue now, runs with tokens, all issues and reviews, and its own record. Users are listed by role and name; there is no order by results. "Filter by user", there and in the header, leads to board, timeline and backlog with only its tasks. A retired user has the same page.
+- **添加, 改, 离开, 回来** open a small form: name, id (proposed from the name, fixed once it is stored), role, 擅长, and the reason, which is asked for. 离开 is grey while the member has a task, and says which.
+- A click on a member opens its page: issue now, all issues and reviews, its own record, changes of the entry with their reasons, and its attendances (runs) with tokens under 历史. One who left has the same page.
+- Members are listed by role and name; there is no order by results. "Filter by member", there and on the other screens, leads to board, timeline and backlog with only its tasks.
+- Before the switch the page has the list, and who is at work is shown by role only ("运行时工程师 · 4 个在工作"), since the files name no member.
 
 ### 9.9 Test machines
 
@@ -2027,20 +2041,20 @@ Time, kind (`itdesign`, `merge`, `it`, `docscheck`), `begun`, `done` or `back`, 
 
 **Tried on the ledger of 2027-01-01, 01:58** (`studies/board_today.py`, without the deliveries): 304 open issues; 19 tasks in 进行中, 8 of them with a holder; 5 in 评审中; 118 done, 2 left out. What the rules make of the files differs from them in 6: four called `todo` in which something was done (T1152, T1168, T1305, T1374), two in `merge-queue` without all passes (T1209, T1280). In three more a task is begun and the one before it has no record (T1314, T1385, T1386). A pass over all of it takes less than a second. The trial does not have what was decided after it: two issues of one agent, paused issues, and the merge queue without a gate line.
 
-### 11.2 Who did what: old names and new users
+### 11.2 Who did what: old records and members
 
 A name in `gates.tsv` is no person: `runtime-engineer` stands at several open issues at once, for different agents. The mapping is therefore by **issue, task and duty**, never by name.
 
-1. The import makes a former user for each name **within one issue**, such as `runtime-engineer@T1213`. This is what `gate.py` compares today, so "not the own work" gives the same answers. Former users are retired from the start. Their role is the one with which the name begins, else `former`. The names in log and times become users in the same way when they begin with a role; others stay in the text.
-2. `pm-server switch-table --to <file>` writes a table with one line for each duty at each task of each open issue that was begun: issue, task, duty, old name, state, new user, commit. A duty of the past has the state `over`, and `former` as its user until the PM puts another one there; of a blocked issue the next task has `nobody`. The last column says what a dispatch of the task would refuse, such as a missing claim or common cause. It has also the issues in work whose **next task has no gate line** (15 of 25 on this day); there the old name is empty.
+1. **Old records name no member, and none is invented.** A name in `gates.tsv` is an agent id (164 of 218), a role, or another word. An agent id is shown with its role from its file in `~/.cobaltite/pm/usage` ("运行时工程师"), a role as itself, and what is left by its duty, "作者" or "评审人"; the name of the file stands in the history. Only `pm` is a member: 沈砚. So that "not the own work" goes on giving the answers of `gate.py`, which compares names within one issue, the import keeps a key for each name in an issue (the whole name, such as `runtime-engineer@T1213`, kind `old`, so two agents of one role stay two). It is no member: it stands in no list and in no `@`, and no screen shows the key. Names in log and times are kept in the same way when they begin with a role; others stay in the text.
+2. `pm-server switch-table --to <file>` writes a table with one line for each duty at each task of each open issue that was begun: issue, task, duty, old name, state, member, commit. A duty of the past has the state `over`, and `old` in place of a member until the PM puts one there; of a blocked issue the next task has `nobody`. The last column says what a dispatch of the task would refuse, such as a missing claim or common cause. It has also the issues in work whose **next task has no gate line** (15 of 25 on this day); there the old name is empty.
 3. For each issue in `merge-queue` the table has a line with the state `through`, whose column `commit` asks for `joined_commit`, the commit by which it was joined into `next`: no file of the ledger has it, and without it no delivery takes the issue (`not_through`). Empty means: not joined yet.
-4. The PM fills the column of the user: a user of the new team, `nobody` (the task waits for a dispatch), or `former` (the agent is gone and only its past duty counts).
-5. The switch refuses to go on while a line of an issue in work is empty, while one user has two issues at work, while a commit named in the table is not in `next`, or when a line does not fit what the files say now: an agent that went on meanwhile changes its line. Everything that does not fit is told at once, and nothing is changed.
-6. **Wherever an agent is still at work, the line names its user.** A line of now asks none of the questions of a dispatch; `nobody` meets all of them later.
-7. All lines of the past are entered before those of now, whatever their order, and a line that stands there twice is refused with both users.
-8. A new user on a line of the past gets that duty beside the old name, so that "not the own work" counts it. One on a line of now gets the task, a run and a token, without the questions of a dispatch: the work has begun already.
+4. The PM fills the column with a member of `people.toml`, `nobody` (the task waits for a dispatch), or `old` (the agent is gone and only its past duty counts).
+5. The switch refuses to go on while a line of an issue in work is empty, while one member has two tasks at work, while one is no active member of a fitting role, while lines with the same agent name different members, while a commit named in the table is not in `next`, or when a line does not fit what the files say now: an agent that went on meanwhile changes its line. Everything that does not fit is told at once, and nothing is changed.
+6. **Wherever an agent is still at work, the line names a member**, who goes on with that agent as his attendance. A line of now asks none of the questions of a dispatch; `nobody` meets all of them later.
+7. All lines of the past are entered before those of now, whatever their order, and a line that stands there twice is refused with both members.
+8. A member on a line of the past gets that duty beside the old name, so that "not the own work" counts it. One on a line of now gets the task, a run and a token, without the questions of a dispatch: the work has begun already.
 
-Figures of the past are by role; the record of single users begins with the switch.
+Figures of the past are by role; the names and records of members begin with the switch. The switch refuses to begin without a `people.toml` in force.
 
 ### 11.3 Malformed old records
 
@@ -2074,7 +2088,7 @@ The database is filled again and again while the files still rule, so that the l
 | | Belongs to | In mirror mode |
 | --- | --- | --- |
 | Issues, tasks, reviews, the issues of sprints, links, marks, their history | The files | Within a minute after a file changed a pass writes **what differs from the last pass, and nothing else**: no table is built again, and no text is stored a second time. A request to change them is refused (`423`) |
-| Roles, users of the new team, mapping (11.2), settings, templates; **goal and result of a sprint** | The service | May be changed, a goal and a result by the PM only: the board writes nothing before the switch. No pass touches them. A pass adds a sprint whose date it finds in the files, and never writes over or deletes one that has a goal |
+| Roles, members (`people.toml` and the page), mapping (11.2), settings, templates; **goal and result of a sprint** | The service | May be changed, a goal and a result by the PM only: the board writes nothing before the switch. No pass touches them. A pass adds a sprint whose date it finds in the files, and never writes over or deletes one that has a goal |
 | Test machines (slice 1f): samples, requests and turns, problems and their taking up, hold, free, drain, undrain, tidy, proposals | The service | Allowed: `POST /api/machines/…`, `/api/tests…`, `/api/problems/…`. They touch no issue. The PM may register (`hello`); a run for an agent (`new_run`) stays refused |
 | Reports of test runs, tokens for each agent | Two folders outside of the database (6.3, 6.4) | Written from slice 1 on, not touched by a pass: they cannot be made up later |
 | `import_key`: source, key of the row, id | The service | Kept, so that an id stays the same from pass to pass |
@@ -2084,7 +2098,7 @@ The database is filled again and again while the files still rule, so that the l
 - Who works at an issue now stands in no file of the ledger. The mirror takes it from the agents (11.1): role and agent, never a user of the team, and the board says so. `pm wake` shows an issue in work without one as `NOBODY`.
 - Keys: a task by its issue and kind; an issue by its number, a link by both ends and its kind, a sprint by its date. So an id is the same after each pass, also when the order of lines or `phases` changes. A task whose kind left `phases` stays, with the notice `unknown_kind`.
 - A change of an agent (it began, it ended) writes no history: `holder` is worked out when it is asked for, and only a state which changes is a change.
-- **A database from before this model is not converted but filled anew.** The server moves it aside (`pm-steps.db`), makes a new one, and carries over what only the service has, in one transaction before the first pass: goals and results of sprints with their reason, the users of the team with role and retirement, the mapping (11.2), settings, and the versions of roles, words and templates. The history of these begins with one change "carried over from pm-steps.db"; the old history stays readable in that file. Runs and tokens are not carried: the PM registers again, and the numbers `R####` go on above the old ones. Assignments there are none in mirror mode.
+- **A database from before this model is not converted but filled anew.** The server moves it aside (`pm-steps.db`), makes a new one, and carries over what only the service has, in one transaction before the first pass: goals and results of sprints with their reason, the members with role and retirement (made users by 2.1), the mapping (11.2), settings, and the versions of roles, words and templates. The history of these begins with one change "carried over from pm-steps.db"; the old history stays readable in that file. Runs and tokens are not carried: the PM registers again, and the numbers `R####` go on above the old ones. Assignments there are none in mirror mode.
 - It does so only in mirror mode; in service mode it refuses to start and says that this change comes before the switch. Killed on the way, the next start begins again from `pm-steps.db`. `machines.db` is another file and stays.
 - Goals name their sprint by its date, so a changed list of issues finds it again.
 - Ranges have no mirror: they are imported once, with slice 4, and from then on `row-ids.md` is an export. `found.md` is not imported. The 大目标 of an issue is read from `epics.toml` until the switch, and is a field after it.
@@ -2158,6 +2172,7 @@ The present board reads the ledger through scripts, so these stay until the scre
 - **The commits pause from the first join into `next` until the push**: as long as an issue is joined and not pushed, or a delivery is open. Otherwise `main` would move away from the tree that is tested, and could not be fast-forwarded. The files are written meanwhile; the first commit after the push has them.
 - **Files** (4.9): their rows are in `pm/<id>.json`, also number, sum and size, and the comment of a report stands with the comments. The content is not exported. An import into an empty database finds a content by its sum in the folder; else the file is there as "content not here".
 - `pm/switched` is no part of the export: the import does not read it, and it gets into no commit (`.gitignore`, and left out by name), since a stash or a reset would bring it back and close the scripts.
+- `tools/pm/people.toml` is written when a member was changed on the page: only the entry which changed; order and comments stay.
 - Each commit has only these paths, only on `main`, and not while a merge is going on there. It is pushed with the next delivery, as today.
 - `gate.py` knows no reopening without a verdict, and no task that was left out: they are written as a `return` and a `pass` with the words "opened again" and "left out". They do not stand in `returns.tsv`.
 - A heading `## ` within a text is written as `###`, since it would begin a section.
@@ -2212,7 +2227,7 @@ All run on the development machine. The slice in which each begins is behind it.
 | Not the own work | Each pair of duties of each template with the same and with two users of one role; after a retirement; after a new run; the integration test with the author of one issue of the delivery | 1b |
 | Sprint | A clock that is moved over 09:00: with and without a goal, with issues in each state, with an open delivery, after a server that was off at 09:00. State, tasks and users of the issues are the same after it | 1b |
 | Comments | Written and read on each kind of item, with user, run and time; many at once | 1b |
-| Mentions | A mention of a working, an ended, a free and an unknown user, of the PM, the human and an issue: who sees it, until when. Edited: earlier text in the history, unread again. The words "the user says" in a comment of an agent give no `USER` line and no permission | 2a |
+| Mentions | A member at work, idle, ended and gone, a role, 项目经理, an issue, an unknown name; the user by the PM (in 等您处理 until opened) and by an agent (to the PM, then passed on); a question to him, opened and not answered (stays): where each is told and when, until when; a role given to a member; `@林舟` and `@Java 工程师` typed by hand; edited: earlier text in the history, unread again. The words "the user says" in a comment of an agent give no `USER` line and no permission | 2a |
 | Blocked | Without a reason, without `--for`, with "user" instead of a question, with an unknown item: refused, state unchanged; each kind of `--for` as it is shown; from before: an imported one with a reason, one with `--until`, one with a reason only (who is "未记录"), one with nothing; **what the refusal for "user" says is done word for word with the token of a specialist, and then the block goes** | 2a |
 | 要点 | `submit`, `pass`, `return` without, with 4 lines, with English only: refused, together with a missing log in one answer; a line of 200 characters whole; there and back through the export; of a report after each of the three, after `block`, and of an old one ("没有要点"); a page changed after its summary | 2a, 7c |
 | Board | A card for each state of each workflow; two states in one column; a flag at the task, at the issue, at both; a holder quiet for 29, 30, 119 and 120 minutes; with a sprint, an empty sprint, none; 完成 and not pushed with the line `true` and `false` | board |
@@ -2224,7 +2239,10 @@ All run on the development machine. The slice in which each begins is behind it.
 | Questions to the user | Asked by a specialist: `NEEDS`, not yet in the list; passed on, answered by the PM instead; `RESUME` after the answer. Asked by the PM, answered on the screen, by `--told`, withdrawn; a report which needs something: `NEEDS` until a question or a reason; the list has all that are open with `asks = user` and no other. An issue proposed by an author: made, linked to one that is there, refused | 2a |
 | Agent ended | Transcripts and `meta.json` files made for each line of the table in 2.3 | 1b |
 | Concurrency | 20 clients with random requests for a minute: no lost append, no number twice, no rule broken in the end state | 1b |
-| Names | The 22nd, 23rd, 26th and 27th user of a role | 1b |
+| Members | Each fault of 2.1 alone and all at once, with its line; a file with a fault after a good one; a change on the page, then a load of an unchanged and of a changed file: nothing of the page is lost; the same field in both; an id given again; retired with a task; a change without a reason; by an agent: refused. **No request, no import and no load of the roles makes a member**: the list has exactly the entries, after 100 dispatches, and in a database which had `pm`, `wbs`, `coach` and one made user; what `pm` did is of the member | people |
+| One agent, one member | A second link by hand, by `dispatch --agent`, by a token in a message, and in the table of the switch: refused or told, with the name | people |
+| Names of old records | An agent id with and without a file of `usage`, a role, `reviewer-T1149-1`, `pm`; two agents of one role in one issue | people |
+| Dispatch without a free one | `nobody_free` with who is busy; a role without a member; the task shown as waiting, and among those to dispatch when one is free; one added by hand; a new agent as the same member | people |
 | Templates | Each template file is read; one issue of each goes from start to end; one with a fault is refused with its line | 1b |
 | Recorder of tokens | A made transcript with an answer in several lines, two models and a broken line: the kept file has each answer once, and says that a line could not be read. Run twice: the same file. No text of the transcript in it | 1d |
 | Tokens of AI | The same transcript with two assignments: the counts by hand for each task, "unknown" for the broken line; the files kept since slice 1 give the same counts as the transcripts still there | 2b |
@@ -2488,7 +2506,7 @@ The head of all screens gets 首页, 知识 and the search, which opens with `/`
  [批准] 加两个钩子，成员结束时自动把报告放进任务           [批准]    下一个 01-02：目标还没有写
         项目经理 · 00:08 · T1297                                     ───────────────────────
  正在评审  2                                                          交付 308  集成测试 进行中 01:37 起
- T1268-3 实装 流程图：…   代码审查员甲   20 分钟                      交付 309  集成用例 退回，在改
+ T1268-3 实装 流程图：…   白桦   20 分钟                      交付 309  集成用例 退回，在改
  T1310-2 设计 …           ⚠ 无审查员     1h                          ───────────────────────
  最近的纳品报告                                                        今天的成本
  15:06 T1213-3 实装   测试 41/41   0.8h · 0.11 $                      测试机 6.79 / 45 美元
@@ -2496,7 +2514,7 @@ The head of all screens gets 首页, 知识 and the search, which opens with `/`
  最近改动的页面   研究：OBJECT 段里的文件                              PM：未记录
 ```
 
-- **等您处理** is the list of open comments with `asks = user` (4.6), the oldest first, those on which something waits before the others. Answers and mentions for him stand below, apart: nothing depends on them.
+- **等您处理** is the list of open comments with `asks = user` (4.6), the oldest first, those on which something waits before the others; then the comments which name him, marked 提到您, until he has opened them. Answers to his own comments stand below, apart.
 - **正在评审**: tasks in 评审中 with their reviewer and how long; the user can open one and give the verdict.
 - **The sprint shown is the one which runs**, by its date and not as "today": between midnight and 09:00 that is the one of the day before. Below it stands the plan of the next one. When none runs, the result of the last one stands in its place. When the server changes over at 09:00 the screen follows.
 - The box 交付 has the issues of this type which are not pushed, each with its first open task.
