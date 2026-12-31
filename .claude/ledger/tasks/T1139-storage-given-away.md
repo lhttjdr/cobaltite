@@ -16,6 +16,9 @@ actual_min: 38
 commits: [6f592a8d1, 06c392011, 706362118]
 started: 2026-12-31 08:09
 updated: 2026-12-31 13:05
+parent: T1017
+kind: code
+phases: [study, design, code, unit]
 ---
 
 ## Brief

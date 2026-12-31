@@ -12,6 +12,8 @@ worktree:
 branch:
 depends: T0365
 claims: crates/cobaltite-runtime/src/screens*, tools/screens/
+kind: code
+phases: [study, design, code, unit]
 ---
 
 ## Brief

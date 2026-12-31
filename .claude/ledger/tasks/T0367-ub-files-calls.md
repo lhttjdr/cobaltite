@@ -12,6 +12,8 @@ worktree: ../koopa-rs-t0367-ub-files-calls
 branch: t0367-ub-files-calls
 depends: T0359
 claims: see item 9 of the split list in tasks/T0356-unspecified-behaviour-policy.md (Result)
+kind: code
+phases: [study, design, code, unit]
 ---
 
 ## Brief

@@ -10,6 +10,9 @@ depends: [T0048]
 claims: []
 progress: 100
 updated: 2026-12-31 13:58
+parent: T0048
+kind: code
+phases: [study, design, code, unit]
 ---
 
 ## Brief

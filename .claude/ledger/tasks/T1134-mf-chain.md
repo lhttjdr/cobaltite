@@ -16,6 +16,9 @@ progress: 100
 actual_min: 228
 started: 2026-12-31 08:03
 updated: 2026-12-31 13:12
+parent: T0886
+kind: code
+phases: [study, design, code, unit]
 ---
 
 ## Brief

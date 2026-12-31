@@ -12,6 +12,8 @@ branch:
 depends: [T0921]
 claims: [sorting in interp, native, CobolSort.java]
 progress: 0
+kind: code
+phases: [study, design, code, unit]
 ---
 
 ## Brief

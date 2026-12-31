@@ -15,6 +15,8 @@ claims: []
 progress: 20
 started: 2026-12-31 05:57
 updated: 2026-12-31 13:05
+kind: code
+phases: [study, design, code, unit]
 ---
 
 ## Brief

@@ -17,6 +17,8 @@ claims: []
 progress: 100
 actual_min: 142
 batch: 306
+kind: code
+phases: [study, design, code, unit]
 ---
 
 ## Brief

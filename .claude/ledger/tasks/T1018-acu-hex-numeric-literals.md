@@ -12,6 +12,8 @@ branch:
 depends: [T0884]
 claims: [crates/cobaltite-grammars/kg]
 progress: 0
+kind: code
+phases: [study, design, code, unit]
 ---
 
 ## Brief

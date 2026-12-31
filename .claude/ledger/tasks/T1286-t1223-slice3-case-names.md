@@ -17,6 +17,8 @@ updated: 2026-12-31 13:25
 batch: 306
 actual_min: 35
 commits: [1cafaca6b, b396df470, f9eb9279c]
+kind: code
+phases: [study, design, code, unit]
 ---
 
 ## Brief

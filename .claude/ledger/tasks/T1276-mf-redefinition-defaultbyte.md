@@ -11,6 +11,8 @@ depends: [T1257]
 claims: []
 progress: 50
 updated: 2026-12-31 14:01
+kind: code
+phases: [study, design, code, unit]
 ---
 
 ## Brief

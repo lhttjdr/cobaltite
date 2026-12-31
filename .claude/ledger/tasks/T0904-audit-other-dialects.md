@@ -13,6 +13,8 @@ estimate_h: 2
 actual_min: 0
 progress: 0
 updated: 2026-12-29
+kind: audit
+phases: [study, report]
 ---
 
 ## Brief

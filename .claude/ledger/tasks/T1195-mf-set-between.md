@@ -13,6 +13,8 @@ worktree: ../koopa-rs-t1195-set
 batch: 304
 progress: 80
 updated: 2026-12-31 13:05
+kind: code
+phases: [study, design, code, unit]
 ---
 
 ## Brief
@@ -38,6 +40,8 @@ studies/found-2026-12-30.md section 2, No. 9.
 - 2026-12-31 02:26 engineer: pool: cobaltite-rules all green (186 lib + integration); options_dump hashes regenerated (191 options changed/new, LIST()/PRINT() rows); selected directive_cases 66 of 989 green (MDR-487..628 incl. 615/616/618/619); guide_directives 31 green incl. TIME example. Fixed switch_kind errors swallowed in is_value (MDR-613a: is_switch_condition, conditions.rs) and parallel test folder collision (command_at unique folder). Rerun of the two check/lint tests queued behind other runs.
 
 - 2026-12-31 13:43 engineer: merged origin/main 118f80ca7 (includes next d1f24ca23, batch 305 pushed) into t1195-set a13179475: the old design branch sat on a trial tree with other tasks' uncommitted work; tree is origin/main plus the T1195 design; stash of the code loop re-applied, 6 conflicts resolved against main (turns/checks-of-operations are not in main: dropped; of_stored kept; keeps_numbers_of_based kept). cargo check --workspace --tests green 0 warnings in pool; docs tests 11/11 local.
+
+- 2026-12-31 14:05 engineer: commit a7c335878 (code, tests, docs on origin/main 118f80ca7 + design a13179475); cobaltite-rules all green local incl. regenerated options_dump hashes (380 lines, only the directives/forms/PRINT()/LIST() and never-warning hashes); docs tests 11/11. Pool queue full (8 slots held by other tasks' prechecks): waiting to run the rows, guide, results and precheck.
 
 ## Affected
 

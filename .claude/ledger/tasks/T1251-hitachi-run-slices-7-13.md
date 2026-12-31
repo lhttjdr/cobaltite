@@ -14,6 +14,8 @@ commits: [ede6d3b03, 72b6335c6]
 started: 2026-12-31 07:58
 progress: 95
 updated: 2026-12-31 13:10
+kind: code
+phases: [study, design, code, unit]
 ---
 
 ## Brief

@@ -12,6 +12,8 @@ branch: t0702-locks
 worktree: ../koopa-rs-t0702-locks
 batch: 303
 depends: [T0676]
+kind: code
+phases: [study, design, code, unit]
 ---
 
 ## Brief

@@ -13,6 +13,8 @@ branch: t1226-justified
 batch: 304
 progress: 88
 updated: 2026-12-31 13:35
+kind: code
+phases: [study, design, code, unit]
 ---
 
 ## Brief

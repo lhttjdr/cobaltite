@@ -15,6 +15,8 @@ progress: 92
 updated: 2026-12-31 13:33
 commits: [4ce3bb42b, d87ab6716, ae545fcc0]
 actual_min: 110
+kind: code
+phases: [study, design, code, unit]
 ---
 
 ## Brief

@@ -12,6 +12,8 @@ worktree:
 branch:
 depends: T0513
 claims: crates/cobaltite-description sql/odbc + to_odbc.rs, cobaltite-interp sql (OpenESQL), crates/cobaltite-java runtime (CobolSql/CobolDatabase), tests, docs/using/input/openesql.md, compatibility README
+kind: code
+phases: [study, design, code, unit]
 ---
 
 ## Brief

@@ -18,6 +18,8 @@ claims:
 evidence: []
 commits: [61fea224f, b61c0d00a, 5d7e2a00f, e46ba0b78, ec58ad512]
 updated: 2026-12-22 00:14
+kind: code
+phases: [study, design, code, unit]
 ---
 
 ## Brief

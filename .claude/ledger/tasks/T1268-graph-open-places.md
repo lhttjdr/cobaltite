@@ -29,6 +29,9 @@ batch: 304
 branch: t1268-places
 progress: 35
 updated: 2026-12-31 05:59
+parent: T1187
+kind: code
+phases: [study, design, code, unit]
 ---
 
 ## Brief

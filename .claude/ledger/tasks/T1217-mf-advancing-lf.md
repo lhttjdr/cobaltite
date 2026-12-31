@@ -13,6 +13,8 @@ batch: 303
 branch: t1217-plain-write
 worktree: koopa-rs-t1217-plain-write
 updated: 2026-12-31 14:05
+kind: code
+phases: [study, design, code, unit]
 ---
 
 ## Brief

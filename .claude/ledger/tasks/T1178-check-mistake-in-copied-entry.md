@@ -10,6 +10,8 @@ depends: [T1171]
 claims: []
 progress: 0
 updated: 2026-12-30 13:02
+kind: code
+phases: [study, design, code, unit]
 ---
 
 ## Brief

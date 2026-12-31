@@ -14,6 +14,8 @@ branch: t0504 (from pushed main d1f24ca23)
 depends: T0243, T0499
 claims: crates/cobaltite-runtime files.rs mapping refusals, crates/cobaltite-rules/unspecified (new file or files.toml), inventory, docs unspecified-behaviour en/zh/ja, Java runtime equivalents
 updated: 2026-12-31 13:10
+kind: code
+phases: [study, design, code, unit]
 ---
 
 ## Brief

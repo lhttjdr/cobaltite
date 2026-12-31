@@ -15,6 +15,8 @@ claims: []
 commits: [8bb984189, 91d8735b5]
 progress: 40
 updated: 2026-12-31 13:55
+kind: code
+phases: [study, design, code, unit]
 ---
 
 ## Brief

@@ -46,16 +46,29 @@ function card(t) {
     (!closed(t) && inWork(t) && t.progress != null ? `<div class="prog" data-p="${t.progress}" role="progressbar" aria-valuenow="${t.progress}"><i style="width:${t.progress}%"></i></div>` : '') +
     `<div class="meta"><span>${esc(t.id)}</span>${t.batch ? `<span>第 ${esc(t.batch)} 批</span>` : ''}<span>${PRIO[t.priority] || ''}</span>${t.points != null ? `<span>${t.points} 分</span>` : ''}${t.est ? `<span>${t.est} h</span>` : ''}</div></button>`;
 }
-function kanban(T, S, ui) {
+function kanbanCols(L, S, ui, key) {
   const now = S.now, cols = [['plan', '待办', '--none'], ['doing', '进行中', '--s1'], ['blocked', '卡住', '--bad'], ['merge', '确认中', '--good'], ['done', '近 24 小时完成', '--none']];
   return '<div class="columns">' + cols.map(([k, name, color]) => {
-    let L = T.filter(t => columnOf(t) === k);
-    if (k === 'done') L = L.filter(t => t.end && now - t.end < 86400).sort((a, b) => b.end - a.end); else L.sort(byPoints);
-    const max = ui.all?.[k] ? L.length : 15;
-    return `<section class="column"><h2><i class="dot" style="background:var(${color})"></i>${name} <small>${L.length}</small></h2>` +
-      L.slice(0, max).map(card).join('') + (L.length > 15 ? `<button class="more" data-more="${k}">${ui.all?.[k] ? '收起' : `显示其余 ${L.length - 15} 个`}</button>` : '') +
-      (L.length ? '' : '<p class="note">没有任务</p>') + (k === 'done' ? `<button class="more" data-view="done">全部已完成的 ${S.closed} 个</button>` : '') + '</section>';
+    let C = L.filter(t => columnOf(t) === k);
+    if (k === 'done') C = C.filter(t => t.end && now - t.end < 86400).sort((a, b) => b.end - a.end); else C.sort(byPoints);
+    const mk = key + ':' + k, max = ui.all?.[mk] ? C.length : 15;
+    return `<section class="column"><h2><i class="dot" style="background:var(${color})"></i>${name} <small>${C.length}</small></h2>` +
+      C.slice(0, max).map(card).join('') + (C.length > 15 ? `<button class="more" data-more="${mk}">${ui.all?.[mk] ? '收起' : `显示其余 ${C.length - 15} 个`}</button>` : '') +
+      (C.length ? '' : '<p class="note">没有任务</p>') + (k === 'done' ? `<button class="more" data-view="done">全部已完成的 ${S.closed} 个</button>` : '') + '</section>';
   }).join('') + '</div>';
+}
+// The board is grouped by batch, each batch an accordion section; tasks with no batch stay at the bottom as Backlog.
+function kanban(T, S, ui) {
+  const cols = new Set(ui.collapsed || []);
+  const batches = [...new Set(T.map(t => t.batch || ''))].sort((a, b) => (b === '') - (a === '') || Number(b) - Number(a));
+  return batches.map(b => {
+    const L = T.filter(t => (t.batch || '') === b), key = b ? 'batch:' + b : 'backlog', shut = cols.has(key);
+    const name = b ? `第 ${b} 批` : 'Backlog（未分配批次）';
+    const counts = ['doing', 'blocked', 'merge'].map(k => [k, L.filter(t => columnOf(t) === k).length]).filter(([, n]) => n > 0)
+      .map(([k, n]) => `${k === 'doing' ? '进行中' : k === 'blocked' ? '卡住' : '确认中'} ${n}`).join(' · ');
+    return `<section class="batch-group"><h3><button class="tw" data-toggle="${esc(key)}" title="${shut ? '展开' : '折叠'}">${shut ? '▸' : '▾'}</button>${esc(name)} <small>${L.length} 个${counts ? ' · ' + counts : ''}</small></h3>` +
+      (shut ? '' : kanbanCols(L, S, ui, key)) + '</section>';
+  }).join('');
 }
 
 // What a task did when: a part for each hand-in and each review; before the first record of a loop only "in work" is known.

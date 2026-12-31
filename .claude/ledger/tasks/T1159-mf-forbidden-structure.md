@@ -12,6 +12,8 @@ branch:
 depends: []
 claims: []
 progress: 0
+kind: code
+phases: [study, design, code, unit]
 ---
 
 ## Brief

@@ -13,6 +13,8 @@ claims: []
 progress: 100
 actual_min: 391
 updated: 2026-12-31 13:05
+kind: code
+phases: [study, design, code, unit]
 ---
 
 ## Brief

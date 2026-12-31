@@ -17,6 +17,8 @@ claims:
 evidence: []
 commits: [5ebd6c7f3]
 updated: 2026-12-25 18:46
+kind: docs
+phases: [research, write, review]
 ---
 
 ## Brief

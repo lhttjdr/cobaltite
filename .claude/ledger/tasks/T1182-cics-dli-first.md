@@ -14,6 +14,9 @@ commits: [029862be8, 17d344aff]
 progress: 92
 batch: 303
 updated: 2026-12-31 13:05
+parent: T0902
+kind: code
+phases: [study, design, code, unit]
 ---
 
 ## Brief

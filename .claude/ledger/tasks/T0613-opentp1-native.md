@@ -14,6 +14,8 @@ worktree: /home/demo/Workspaces/koopa-rs-t0613
 branch: t0613
 depends: T0589
 claims: OpenTP1 runtime (native)
+kind: code
+phases: [study, design, code, unit]
 ---
 
 ## Brief

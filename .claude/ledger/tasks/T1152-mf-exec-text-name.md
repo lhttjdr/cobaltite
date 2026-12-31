@@ -15,6 +15,8 @@ progress: 25
 actual_min: 21
 started: 2026-12-31 12:52
 updated: 2026-12-31 13:15
+kind: code
+phases: [study, design, code, unit]
 ---
 
 ## Brief

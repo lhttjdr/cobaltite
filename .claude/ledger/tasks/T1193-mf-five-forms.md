@@ -13,6 +13,8 @@ worktree: ../koopa-rs-t1193-code
 batch: 304
 progress: 100
 updated: 2026-12-31 13:10
+kind: code
+phases: [study, design, code, unit]
 ---
 
 ## Brief

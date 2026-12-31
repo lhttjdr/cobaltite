@@ -13,6 +13,8 @@ batch: 303
 updated: 2026-12-31 13:05
 branch: t1213-debugging
 worktree: koopa-rs-t1213-debugging
+kind: code
+phases: [study, design, code, unit]
 ---
 
 ## Brief

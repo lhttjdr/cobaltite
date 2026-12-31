@@ -15,6 +15,8 @@ claims: []
 progress: 100
 batch: 303
 updated: 2026-12-31 13:10
+kind: code
+phases: [study, design, code, unit]
 ---
 
 ## Brief

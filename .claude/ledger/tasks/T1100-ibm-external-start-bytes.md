@@ -12,6 +12,8 @@ branch:
 depends: [T1065]
 claims: []
 progress: 0
+kind: code
+phases: [study, design, code, unit]
 ---
 
 ## Brief

@@ -12,6 +12,8 @@ branch:
 depends: [T0980]
 claims: [crates/cobaltite-java]
 progress: 0
+kind: code
+phases: [study, design, code, unit]
 ---
 
 ## Brief

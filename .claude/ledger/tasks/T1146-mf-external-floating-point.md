@@ -30,9 +30,11 @@ claims:
   - docs/zh/dialects/compatibility
   - docs/ja/dialects/compatibility
   - design
-actual_min: 340
+actual_min: 406
 progress: 100
 updated: 2026-12-31 12:41
+kind: code
+phases: [study, design, code, unit]
 ---
 
 ## Brief
@@ -40,14 +42,14 @@ updated: 2026-12-31 12:41
 Cause E of studies/T1108.md (DAT-152, 153).
 
 ## Where it stands
-- Committed: 05411d8c2 on t1146 (parent b5ad29a49; base 4b88f8613): slice 1a code, tests, docs, design; return 1 fixes and return 2 fixes (comma_point gated on Micro Focus surroundings so IBM/GC keep has-picture; semantics/types.rs integer() reverted so plain check keeps "A is floating point, but has to be an integer"; START WITH SIZE keeps C05 refusal in design; guide/compatibility MF qualifier; IBM XEF-076 and GC XEF-077 cases; check test).
+- Committed: 05411d8c2 on t1146 (parent b5ad29a49; base 4b88f8613): slice 1a code, tests, docs, design; return 1 and return 2 fixes (MF-gated comma point, reverted semantics integer change, START WITH SIZE design, IBM/GC comma cases, plain check test).
 - Uncommitted: none (worktree clean).
-- Done tests: precheck of 05411d8c2 against b5ad29a49 ok (797 s: commit/text/check/clippy/rules 46/results 52446 programs no new Changed-results/tests 345 s including arithmetic_cases 21, lib 24+10+294+45); earlier prechecks 9b1dec5a7 vs 4b88f8613 766 s and b5ad29a49 vs 9b1dec5a7 95 s; local docs 5+3+3 green; logs renewed; proof whole with cause line.
-- Next: gate code resubmit (return 2 fixes).
+- Done tests: full precheck of 05411d8c2 against d1f24ca23 (merge-base with main) ok (1171 s, arithmetic_cases 21, all changed crate libs 486, rules 46, results 52446 programs); explicit unit-tests.log 5 float/guide/check tests + data_cases 1 passed; local docs 5+3+3 and rules 426; distinct unit logs saved.
+- Next: unit gate submit (handed over 14:06).
 - Blocked: none.
 
 ## Log
-- 2026-12-31 13:33 runtime-engineer: unit loop on 05411d8c2: full precheck against d1f24ca23 (merge-base with main) ok (1171 s, pool i-0093): commit/text/check/clippy/rules 46/results 52446 programs 1441 changed no new Changed-results/tests 687 s including arithmetic_cases 21, description 109, interp 2, ir 24, java 10, llvm 2, native 0, runtime 294, semantics 45; first attempt on i-0508 lost at results step (exit 75) and rerun ok. Local docs 5+3+3 (unit-docs.log) and rules 426 (unit-rules.log) green. Explicit float filter + data_cases run queued waiting for pool build slot.
+- 2026-12-31 14:06 runtime-engineer: unit loop on 05411d8c2 complete: full precheck against d1f24ca23 (merge-base with main) ok (1171 s, pool i-0093): commit/text/check/clippy/rules 46/results 52446 programs 1441 changed no new Changed-results/tests 687 s including arithmetic_cases 21, description 109, interp 2, ir 24, java 10, llvm 2, native 0, runtime 294, semantics 45; first attempt on i-0508 lost at results step (exit 75) and rerun ok. Explicit pool run unit-tests.log: check_and_graph_external_float_slice1a (incl IBM/GC comma, plain check), external_float_refusals (77), floating_moves, both guide tests 5 passed (22.92 s); data_cases 1 passed (132.31 s, includes DAT-151..153). Local docs 5+3+3 (unit-docs.log) and rules 426 (unit-rules.log) green. Distinct logs in selfcheck/T1146-logs/unit-*.log (unit-precheck.log, unit-tests.log, unit-docs.log, unit-rules.log). Ready for unit gate.
 - 2026-12-31 12:46 runtime-engineer: return 2 (round 3) fixes committed in 05411d8c2 on t1146: comma_point gated on rules.surroundings == MicroFocus (IBM XEF-076 and GC XEF-077 keep `A has the picture +9,9(3)E+99`; check test checks both); semantics/types.rs integer() reverted so plain check keeps `a is floating point, but has to be an integer` (check test PERFORM A TIMES); guide en/zh/ja and compatibility qualify comma refusal Micro Focus only; design lines 30/step 4/Refusals fix START WITH SIZE keeps C05 refusal, semantics unchanged, audit lines refreshed. external_float_refusals (77 cases) green, check test green, floating_moves+guide green, local docs 5+3+3 green; precheck of 05411d8c2 against b5ad29a49 running.
 - 2026-12-31 07:19 task-investigator: started loop 0; read T1108 cause E, task file, pages HRLHLHPDF40G/40R/A02/60H/90C/C04, existing binary tried on DAT-152/153, NUM-096/097.
 - 2026-12-31 07:30 task-investigator: studies/T1146.md written (121 lines); gate study submitted to feasibility-checker; progress 10% = loop 0 of 4 (study file and gate).
@@ -77,7 +79,7 @@ Cause E of studies/T1108.md (DAT-152, 153).
 ## Time
 - 2026-12-31 08:36 → 11:38 runtime-engineer (182 min)
 - 2026-12-31 11:38 → 12:59 runtime-engineer (81 min)
-- 2026-12-31 13:00 → (open) runtime-engineer
+- 2026-12-31 13:00 → 14:06 runtime-engineer (66 min)
 - 2026-12-31 08:05 → 08:22 internal-designer (17 min)
 - 2026-12-31 07:19 → 07:32 task-investigator (13 min)
 - 2026-12-31 07:33 → 07:45 feasibility-checker (12 min)
@@ -119,6 +121,11 @@ Open: slice 1b (INSPECT/SORT/MERGE keys/ItemKind) and slice 2 numeric use remain
 - Design lines 30, step 4 and the Refusals row no longer list START WITH SIZE under the has-picture refusal; files.rs:2167 keeps its existing HRLHLHPDFC05 not-elementary-integer refusal first. Design semantics section and audit row updated; guide/compatibility en/zh/ja say the comma-point refusal is Micro Focus only and IBM/GnuCOBOL keep their picture refusal.
 - Tests: check_and_graph_external_float_slice1a ok including the plain check text, IBM/GC comma checks; external_float_refusals 77 cases ok; floating_moves and guide tests ok; precheck of 05411d8c2 against b5ad29a49 ok (797 s): commit/text/check/clippy/rules 46/results 52446 programs no new Changed-results/tests 345 s (arithmetic_cases 21, lib ir 24, java 10, runtime 294, semantics 45); logs renewed; proof whole with cause line for the second return.
 Affected: unchanged from return 1; IBM and GnuCOBOL keep their old picture refusal with DECIMAL-POINT IS COMMA, and plain check keeps its old "is floating point, but has to be an integer" text for external float in integer contexts.
+Open: slice 1b and slice 2 as before; formal call prototype has no program.
+
+## Result after unit test (05411d8c2)
+Unit loop on 05411d8c2, pool i-0093/i-0b8 and local docs/rules: distinct logs added in selfcheck/T1146-logs: unit-precheck.log (full precheck vs d1f24ca23, 1171 s, ok: commit/text/check/clippy/rules 46/results 52446 programs 1441 changed no new Changed-results/tests 687 s: arithmetic_cases 21, description 109, interp 2, ir 24, java 10, llvm 2, native 0, runtime 294, semantics 45), unit-tests.log (pool: check_and_graph_external_float_slice1a, external_float_refusals 77, floating_moves, the_guide_on_floating_moves_hrlhlhpdfa02, the_guide_on_external_floating 5 passed 22.92 s; data_cases 1 passed 132.31 s incl DAT-151..153), unit-docs.log (design_cases 5, docs_contents 3, manual_pages 3), unit-rules.log (27 binaries 426 passed). First precheck attempt on i-0508 was lost when the Spot machine went away at results step (exit 75); rerun on i-0093 ok. No code change in unit loop.
+Affected: none new; same as return 2.
 Open: slice 1b and slice 2 as before; formal call prototype has no program.
 
 ## Notes for others

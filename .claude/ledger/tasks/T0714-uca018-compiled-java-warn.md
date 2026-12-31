@@ -9,6 +9,8 @@ estimate_h: 0.4
 actual_min: 0
 progress: 0
 depends: [T0663]
+kind: code
+phases: [study, design, code, unit]
 ---
 
 ## Brief

@@ -16,6 +16,8 @@ claims: []
 progress: 100
 commits: [5fe8e5db4, 6f7d9ed70, 8e8799fe0, cba3b2a78, 3e6c5ad06]
 batch: 306
+kind: code
+phases: [study, design, code, unit]
 ---
 
 ## Brief

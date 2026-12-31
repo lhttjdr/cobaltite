@@ -11,6 +11,8 @@ depends: []
 claims: []
 progress: 100
 updated: 2026-12-31 13:57
+kind: code
+phases: [study, design, code, unit]
 ---
 
 ## Brief

@@ -13,6 +13,8 @@ depends: [T1122, T0941, T0942]
 claims: []
 progress: 80
 batch: 303
+kind: code
+phases: [study, design, code, unit]
 ---
 
 ## Brief

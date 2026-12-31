@@ -10,6 +10,9 @@ depends: [T1195]
 claims: []
 progress: 0
 updated: 2026-12-30 20:27
+parent: T1195
+kind: code
+phases: [study, design, code, unit]
 ---
 
 ## Brief

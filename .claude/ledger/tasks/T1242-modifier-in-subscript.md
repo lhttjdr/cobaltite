@@ -14,6 +14,8 @@ worktree: ../koopa-rs-t1242-own-part
 progress: 100
 batch: 303
 updated: 2026-12-31 13:57
+kind: code
+phases: [study, design, code, unit]
 ---
 
 ## Brief

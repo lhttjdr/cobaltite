@@ -13,6 +13,8 @@ batch: 304
 actual_min: 298
 progress: 100
 updated: 2026-12-31 13:05
+kind: code
+phases: [study, design, code, unit]
 ---
 
 ## Brief

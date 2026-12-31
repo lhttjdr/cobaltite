@@ -14,6 +14,8 @@ depends: [T0048]
 claims: []
 progress: 100
 batch: 303
+kind: code
+phases: [study, design, code, unit]
 ---
 
 ## Brief
