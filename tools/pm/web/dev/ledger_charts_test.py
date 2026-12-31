@@ -1,0 +1,66 @@
+"""python3 ledger_charts_test.py: what the charts say of a small ledger with a history."""
+import os, subprocess, sys, tempfile, unittest
+from unittest import mock
+sys.dont_write_bytecode = True
+import ledger_charts as c
+
+
+class Charts(unittest.TestCase):
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory(); self.addCleanup(folder.cleanup)
+        self.top = folder.name; os.mkdir(self.top + "/tasks"); self.git("init", "-q", "-b", "main")
+        c.KEPT.clear(); c.ANSWER.clear()
+
+    def git(self, *words, **more): subprocess.run(["git", "-C", self.top, "-c", "user.name=t", "-c", "user.email=t@example.com", *words], check=True, env={**os.environ, **more})
+
+    def file(self, id, state, hours="", progress=0, priority="high"):
+        with open(f"{self.top}/tasks/{id}-a.md", "w") as f: f.write(f"---\nid: {id}\nstate: {state}   # x\npriority: {priority}\nestimate_h: {hours}\nprogress: {progress}\n---\nstate: of the text\n")
+
+    def commit(self, at):
+        self.git("add", "-A"); self.git("commit", "-qm", "a", GIT_COMMITTER_DATE=at, GIT_AUTHOR_DATE=at)
+
+    def test_left_is_what_was_added_less_what_is_over(self):
+        self.file("T0001", "todo", 4); self.file("T0002", "doing", 2, 50); self.file("T0003", "planned", "", 0, "low")
+        self.commit("2026-12-23T10:05:00+09:00")
+        self.file("T0009", "todo", 99); self.commit("2026-12-23T11:05:00+09:00")  # not the last one of its hour
+        os.remove(self.top + "/tasks/T0009-a.md")
+        self.file("T0001", "todo", 6, 50); self.file("T0002", "merged", 2, 100); self.file("T0004", "todo", 3)
+        self.commit("2026-12-23T11:50:00+09:00")
+        self.file("T0001", "dropped", 6, 50); self.file("T0003", "blocked", 5, 0, "low"); self.file("T0005", "merge-queue", 1, 90, "low")  # not committed
+        b = c.burn(self.top)
+        self.assertEqual(len(b["points"]), 3)
+        count = [tuple(p["all"]["count"].values()) for p in b["points"]]
+        self.assertEqual(count, [(3, 0, 0, 0), (3, 1, 1, 0), (3, 2, 1, 1)])
+        # 4 -> 6 is 2 more, of which half of 6 is done; the hour which was left of T0002; 3 new. Then 3 are left out, 5 were not known, 1 is new.
+        self.assertEqual([tuple(p["all"]["hours"].values()) for p in b["points"]], [(5, 0, 0, 0), (6, 5, 4, 0), (8.1, 11, 4.9, 3)])
+        self.assertEqual([p["high"]["count"]["left"] for p in b["points"]], [2, 2, 1])
+        self.assertEqual(b["points"][-1]["all"]["states"], dict(todo=2, doing=0, review=0, ready=1, done=1, dropped=1))
+        self.assertEqual(b["without_estimate"], dict(all=0, high=0))
+        self.assertEqual(b["sprint"]["issues"], 0)
+
+    def test_the_sprint_begins_at_nine_with_what_was_chosen_for_it(self):
+        t = lambda state, hours, left, sprint="2027-01-04": (state, hours, left, True, sprint)
+        at = lambda day, hour: int(c.time.mktime((2027, 1, day, hour, 0, 0, 0, 0, -1)))
+        now = [at(4, 12)]
+        real = c.time.localtime, c.time.strftime
+        with mock.patch.object(c.time, "localtime", lambda s=None: real[0](now[0] if s is None else s)), mock.patch.object(c.time, "strftime", lambda f, s=None: real[1](f, s or real[0](now[0]))):
+            before = {"a": t("todo", 4, 1, ""), "b": t("todo", 2, 1, "306"), "c": t("todo", 9, 1, "")}
+            points = [(at(4, 7), {}), (at(4, 8), before), (at(4, 10), {**before, "a": t("todo", 4, 1), "b": t("todo", 2, 1)}), (at(4, 12), {**before, "a": t("done", 4, 0), "b": t("doing", 2, .5), "c": t("todo", None, 1)})]
+            s = c.sprint(self.top, points)
+            self.assertEqual((s["id"], s["begin"], s["end"], s["issues"], s["without_estimate"], s["goal"]), ("2027-01-04", at(4, 9), at(5, 9), 3, 1, None))
+            self.assertEqual([(p["at"], p["count"], p["hours"]) for p in s["points"]], [(at(4, 9), 2, 6), (at(4, 10), 2, 6), (at(4, 12), 2, 1)])
+            os.mkdir(self.top + "/sprints")
+            for text in ("---\ngoal: \"推送 309\"\n---\n", "# Sprint\n\n## 目标\n\n推送 309\n"):
+                with open(self.top + "/sprints/2027-01-04.md", "w") as f: f.write(text)
+                self.assertEqual(c.goal(self.top, "2027-01-04"), "推送 309")
+            now[0] = at(5, 8)
+            self.assertEqual(c.sprint(self.top, points)["id"], "2027-01-04", "it goes on until nine")
+
+    def test_another_priority_is_added_or_goes_and_what_is_opened_again_is_new(self):
+        self.file("T0001", "todo", 4, 0, "low"); self.file("T0002", "merged", 2, 100); self.commit("2026-12-23T10:05:00+09:00")
+        self.file("T0001", "todo", 4); self.file("T0002", "todo", 2); self.commit("2026-12-23T11:05:00+09:00")
+        self.file("T0001", "todo", 4, 0, "low")
+        self.assertEqual([tuple(p["high"]["count"].values()) for p in c.burn(self.top)["points"]], [(0, 0, 0, 0), (2, 2, 0, 0), (1, 1, 0, 0)])
+
+
+if __name__ == "__main__": unittest.main()

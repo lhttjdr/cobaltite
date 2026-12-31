@@ -353,3 +353,33 @@ mark { background: color-mix(in srgb, #f5c518 42%, transparent); color: inherit;
 .dot { width: 8px; height: 8px; border-radius: 50%; border: 1.5px solid var(--idle); flex: none; }
 .dot.working { background: var(--ok); border-color: var(--ok); }
 .dot.waiting { background: linear-gradient(90deg, var(--ok) 50%, transparent 50%); border-color: var(--ok); }
+
+:root { --c1: #257de0; --c2: #f47230; --c3: #00b894; --c4: #f2a600; --c5: #ee7fac; }
+:root[data-mantine-color-scheme="dark"] { --c1: #338ced; --c2: #e76624; --c3: #00a888; --c4: #d28e05; --c5: #e24d8b; }
+.c1 { --c: var(--c1); } .c2 { --c: var(--c2); } .c3 { --c: var(--c3); } .c4 { --c: var(--c4); } .c5 { --c: var(--c5); }
+.says { font-size: 16px; font-weight: 600; margin-bottom: 4px; }
+.padded { padding: 12px 14px; }
+.panel.padded > h2 { padding: 0 0 6px; border: 0; }
+.legend { display: flex; gap: 16px; flex-wrap: wrap; font-size: 12px; margin-bottom: 4px; }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.legend i.area { width: 10px; height: 10px; border-radius: 2px; background: var(--c); }
+i.stroke { display: inline-block; width: 14px; height: 2px; background: var(--c); }
+.legend i.guide { width: 16px; border-top: 1.5px dashed var(--mute); }
+.chart { position: relative; }
+.chart svg { display: block; }
+.chart .grid { stroke: var(--line2); stroke-width: 1; }
+.chart .line-of { fill: none; stroke: var(--c); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.chart path.area { fill: var(--c); stroke: var(--card); stroke-width: 1; }
+.chart .guide { fill: none; stroke: var(--mute); stroke-width: 1.5; stroke-dasharray: 6 4; }
+.chart .dot { fill: var(--c); stroke: var(--card); stroke-width: 2; }
+.chart .cross { stroke: var(--mute); stroke-width: 1; }
+.chart .axis-text { fill: var(--mute); font-size: 12px; font-variant-numeric: tabular-nums; }
+.chart .end-text { fill: var(--mantine-color-text); font-size: 12px; }
+.reading { position: absolute; top: 14px; display: grid; gap: 2px; background: var(--card); border: 1px solid var(--line); border-radius: 5px; padding: 6px 10px; font-size: 12px; pointer-events: none; z-index: 2; white-space: nowrap; }
+.reading span { display: flex; align-items: center; gap: 6px; }
+.numbers { margin-top: 6px; }
+.numbers summary { cursor: pointer; color: var(--acc); font-size: 13px; }
+.numbers table { max-width: 720px; }
+.chart .hit { fill: transparent; }
+.chart .hit.seen { fill: var(--hover); opacity: 0.6; }
+.chart g:focus-visible { outline: 2px solid var(--acc); outline-offset: -2px; }
