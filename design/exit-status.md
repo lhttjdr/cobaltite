@@ -119,7 +119,7 @@ In a trial with 255 for all failures of Micro Focus 70 tests expected another st
 | Not a run-time error, or before the run: must be green unchanged | `the_guide_on_return_code_of_another_dialect`, `string_turn_cases`, `library_routine_with_bytes_not_known_…`, `the_sqlca_as_a_whole_…`, `status_of_the_run_refused_before_it_starts_…`, `a_call_which_ends_the_run_is_counted_…`, `directive_cases`, `characters_not_known_which_are_moved_again_…`, `compiled_opentp1_call_by_item_…`, `external_file_of_two_dialects_…`, `run_waits_for_a_two_way_pipe_…`, `class_object_in_a_class_…` | nothing. A red one is a fault of the design or the code, not of the test |
 
 - That is 38, 20 (the second and third row) and 12. It is the most: in the trial each failure had 255, so some of the 38 and of the 20 keep 3 now and need no change. A status is changed only where the error is in the table of section 3.
-- The trial did not run the tests with Oracle: `CSTOPERR` and `CSTOPCOM` of `oracle.rs` end at `OPEN` with 35 and get 255; `CSTOPREF` keeps 3.
+- The trial did not run the tests with Oracle: `CSTOPERR` and `CSTOPCOM` of `oracle.rs` end at `OPEN` with 35 and get 32, as their rules have `platform = 'windows'`; `CSTOPREF` keeps 3.
 - `cfg!(windows)` in a test gives the number of the host; a case with `platform` in its rules has one number for all hosts.
 - `three_ways/results.tsv` gets `Changed-results: MF: a run-time error ends with 255 (docs/using/status.md)`.
 
