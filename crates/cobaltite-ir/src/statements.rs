@@ -8,7 +8,7 @@ use cobaltite_runtime::{nchar_converted, Class, DbcsForm, Decimal, Figurative, K
 use cobaltite_semantics as sem;
 use sem::Definition;
 
-use crate::conditions::{and, or, Subject};
+use crate::conditions::{and, or, Plan, Subject};
 use crate::debugging::Mention;
 use crate::environment::all_below;
 use crate::length::Length;
@@ -21,6 +21,32 @@ use crate::syntax::{error, nodes, only, only_of, parts, position, text_of, unsup
 use crate::*;
 
 type Part = crate::syntax::Part;
+
+/// A subject of `EVALUATE` as the WHENs use it (design/mf-user-functions.md, "`EVALUATE` without points").
+enum HeldSubject {
+    Truth(bool),
+    /// The truth value of a condition, held in a flag.
+    Condition { flag: Place },
+    /// Nothing is copied: it is read again where it is compared. `expanded`: every object it is compared with is a partial expression,
+    /// so that each simple condition evaluates it again.
+    Value { value: Value, dbcs: DbcsLiteral, expanded: bool },
+}
+
+/// An `EVALUATE` with a function: the nodes of its subjects, and the objects of each WHEN.
+struct Evaluate {
+    subject_nodes: Vec<Rc<Tree>>,
+    subjects: Vec<HeldSubject>,
+    objects: Vec<Vec<Rc<Tree>>>,
+}
+
+fn evaluate_fail(name: &str) -> String {
+    format!("not supported yet: the function {name} in EVALUATE; MOVE its result to an item in a statement before, and use the item")
+}
+
+/// `WHEN ANY`.
+fn is_any(object: &Rc<Tree>) -> bool {
+    matches!(parts(object).as_slice(), [Part::Word(w)] if w == "ANY")
+}
 
 /// [MF] The digits of the temporary for what goes to RETURN-CODE where its size is not told, see `check_untold_return_code`: as
 /// many as a binary item can have at most (HRCDRHCDIR3T).
@@ -169,11 +195,21 @@ struct Varying {
     item: Place,
     from: Expression,
     by: Expression,
-    until: Condition,
+    until: Plan,
     /// For USE FOR DEBUGGING: the item, and those of the condition.
     set: Vec<Mention>,
     tested: Vec<Mention>,
     node: Rc<Tree>,
+}
+
+impl Evaluate {
+    /// The value objects of a WHEN from a position on: those of a value which are no partial expression and not ANY.
+    fn value_objects(&self, when: usize, from: usize) -> Vec<Rc<Tree>> {
+        let is_value = |j: usize, o: &Rc<Tree>| {
+            matches!(self.subjects[j], HeldSubject::Value { .. }) && !is_any(o) && sem::user_functions::partial_expression(&sem::user_functions::without_parentheses(o).0).is_none()
+        };
+        self.objects[when].iter().enumerate().skip(from).filter(|(j, o)| is_value(*j, o)).map(|(_, o)| o.clone()).collect()
+    }
 }
 
 impl Lowerer<'_> {
@@ -497,6 +533,7 @@ impl Lowerer<'_> {
         // [MF] Sections as functions are performed first.
         let values = std::mem::take(&mut self.sections.values);
         let activated = std::mem::take(&mut self.activated);
+        let prepared = std::mem::take(&mut self.prepared);
         // [MF] EXIT PROGRAM GIVING in a program which was not called goes on, and evaluates nothing (HRLHLHPDF907), the
         // pointers which its operand dereferences included. With EXITPROGRAM"GOBACK" it is GOBACK (GUID-4C982429).
         let gives = s.is_node_named("exitStatement") && s.has_child("returningPhrase") && self.rules.by_value == ByValue::SystemArea;
@@ -505,12 +542,18 @@ impl Lowerer<'_> {
             self.end(End::Branch { condition: Condition::Called, yes: called, no: next }, &s, called);
             next
         });
-        let done = self.point_dereferences(node).and_then(|_| self.section_functions(&s, context.procedure)).and_then(|_| self.activate(&s)).and_then(|_| self.lower_statement(&s, context)).and_then(|_| self.debug_statement(&s));
+        let done = self.point_dereferences(node).and_then(|_| self.section_functions(&s, context.procedure)).and_then(|_| self.start_activations(&s)).and_then(|_| {
+            let errors = self.errors.len();
+            self.lower_statement(&s, context)?;
+            // A part which was refused has not come to its activations.
+            if self.errors.len() == errors { self.all_emitted(&s) } else { Ok(()) }
+        }).and_then(|_| self.debug_statement(&s));
         if let Some(next) = goes_on {
             self.end(End::Jump(next), &s, next);
         }
         self.sections.values = values;
         self.activated = activated;
+        self.prepared = prepared;
         self.mentions = outer;
         done
     }
@@ -2634,18 +2677,51 @@ impl Lowerer<'_> {
         // What is in the branches is looked at even if the condition is not
         // supported, to find everything which is not.
         // [MF] Its comparisons are of those which DBSPACE"MIXED" defines (HRCDRHCDIR2J).
-        let condition = self.with_mixed(true, || self.condition(&part(s, "condition")?));
+        let condition = self.with_mixed(true, || self.condition_shape(&part(s, "condition")?));
         let body = |n: &str| s.child_named(n).and_then(|p| p.child_named("nestedStatements"));
-        let (result, condition) = match condition {
-            Ok(c) => (Ok(()), c),
-            Err(e) => (Err(e), Condition::Always(true)),
+        let (result, plan) = match condition {
+            Ok(shape) => (Ok(()), self.plan_of(shape)),
+            Err(e) => (Err(e), Plan::One(Condition::Always(true))),
         };
         self.cases = Some(Cases::both("true", "false"));
-        self.branch(condition, body("thenBranch"), body("elseBranch"), s, context);
+        self.branch_plan(plan, body("thenBranch"), body("elseBranch"), s, context)?;
         result
     }
 
+    /// `branch` with a condition which may be lowered simple condition by simple condition; `One` is `branch` as today.
+    fn branch_plan(&mut self, plan: Plan, yes: Option<Rc<Tree>>, no: Option<Rc<Tree>>, s: &Rc<Tree>, context: Context) -> Result<()> {
+        let shape = match plan {
+            Plan::One(condition) => {
+                self.branch(condition, yes, no, s, context);
+                return Ok(());
+            }
+            Plan::Split(shape) => shape,
+        };
+        self.cases = None;
+        let after = self.block();
+        let start_of = |l: &mut Self, body: &Option<Rc<Tree>>| if body.is_some() { l.block() } else { after };
+        let (yes_start, no_start) = (start_of(self, &yes), start_of(self, &no));
+        self.compile_shape(shape, yes_start, no_start, after, &[])?;
+        self.current = after;
+        let on_failure = self.undefined_on_failure.take();
+        for (n, (start, body)) in [(yes_start, yes), (no_start, no)].into_iter().enumerate() {
+            let outer = (n == 0 && on_failure.is_some()).then(|| std::mem::replace(&mut self.undefined, on_failure.clone().map(|p| (p, None))));
+            self.body(start, body, after, s, context);
+            if let Some(outer) = outer {
+                self.undefined_read = std::mem::replace(&mut self.undefined, outer).and_then(|(_, read)| read);
+            }
+        }
+        Ok(())
+    }
+
     fn evaluate(&mut self, s: &Rc<Tree>, context: Context) -> Result<()> {
+        if self.prepared.is_empty() {
+            return self.evaluate_plain(s, context);
+        }
+        self.evaluate_with_activations(s, context)
+    }
+
+    fn evaluate_plain(&mut self, s: &Rc<Tree>, context: Context) -> Result<()> {
         let subjects = s.children_named("subject").iter().map(|n| self.with_mixed(true, || self.subject(n))).collect::<Result<Vec<_>>>()?;
         let after = self.block();
         // Those of a WHEN without statements, which shares the next ones.
@@ -2705,6 +2781,271 @@ impl Lowerer<'_> {
         }
         self.end(End::Jump(after), s, after);
         Ok(())
+    }
+
+    /// `EVALUATE` with an activation of its own: a branch of its own for each WHEN and object, and a subject activated once or in
+    /// each simple condition (design/mf-user-functions.md, "`EVALUATE` without points").
+    fn evaluate_with_activations(&mut self, s: &Rc<Tree>, context: Context) -> Result<()> {
+        let subject_nodes = s.children_named("subject");
+        let count = subject_nodes.len();
+        let mut whens: Vec<(Rc<Tree>, Vec<Rc<Tree>>, Option<Rc<Tree>>)> = Vec::new();
+        let mut when_other: Option<Rc<Tree>> = None;
+        for w in nodes(s) {
+            match w.name().unwrap_or_default() {
+                "subject" | "end" => {}
+                "when" => {
+                    let objects = w.children_named("object");
+                    if objects.len() != count {
+                        return error(&w, format!("this needs {} values, not {}", count, objects.len()));
+                    }
+                    whens.push((w.clone(), objects, w.child_named("nestedStatements")));
+                }
+                "whenOther" => when_other = Some(w.clone()),
+                _ => return unsupported(&w),
+            }
+        }
+        let n = whens.len();
+        if whens.last().is_some_and(|(_, _, body)| body.is_none()) && when_other.is_none() {
+            return error(s, "the last WHEN has no statements");
+        }
+        // What each position is: of a value, whether each of its objects is a partial expression.
+        let mut forms = Vec::new();
+        let mut expanded = Vec::new();
+        for (i, node) in subject_nodes.iter().enumerate() {
+            let form = self.with_mixed(true, || self.subject_form(node))?;
+            let is_value = matches!(form, crate::conditions::SubjectForm::Value(..));
+            expanded.push(is_value && n > 0 && whens.iter().all(|(_, objects, _)| self.partial_object(&objects[i]).is_some()));
+            forms.push(form);
+        }
+        let objects: Vec<Vec<Rc<Tree>>> = whens.iter().map(|(_, objects, _)| objects.clone()).collect();
+        // Refused before anything is emitted, where the pages differ or no page tells the order: two functions which both do more
+        // than compute, a subject taken at the start and an object of the first WHEN at its position or before it ...
+        for (i, node) in subject_nodes.iter().enumerate().filter(|(i, _)| !expanded[*i]) {
+            let Some(subject) = self.impure_under(std::slice::from_ref(node)) else { continue };
+            for j in 0..=i {
+                let Some(first) = objects.first() else { break };
+                let mut beside = vec![first[j].clone()];
+                if expanded[j] {
+                    beside.insert(0, subject_nodes[j].clone());
+                }
+                if let Some(other) = self.impure_under(&beside) {
+                    return error(s, crate::activations::two_functions(&self.prepared_name(subject), &self.prepared_name(other)));
+                }
+            }
+        }
+        // ... and a subject compared both ways.
+        for (i, node) in subject_nodes.iter().enumerate() {
+            let is_mixed = matches!(forms[i], crate::conditions::SubjectForm::Value(..)) && !expanded[i] && objects.first().is_some_and(|w| self.partial_object(&w[i]).is_some());
+            if let Some(key) = self.impure_under(std::slice::from_ref(node)).filter(|_| is_mixed) {
+                return error(node, evaluate_fail(&self.prepared_name(key)));
+            }
+        }
+        let mut subjects = Vec::new();
+        for (i, (node, form)) in subject_nodes.iter().zip(forms).enumerate() {
+            // What one page compares before the function of this subject, and reads after it.
+            let mut outside = subject_nodes[..i].to_vec();
+            outside.extend(objects.first().into_iter().flat_map(|w| w[..=i].iter().cloned()));
+            subjects.push(self.hold_subject(node, form, expanded[i], &outside)?);
+        }
+        let evaluate = Evaluate { subject_nodes, subjects, objects };
+        // The first function which does more than compute, of the subjects taken at the start: the pages differ on how often each is
+        // evaluated, from the second WHEN on.
+        let at_start: Vec<Rc<Tree>> = evaluate.subject_nodes.iter().zip(&expanded).filter(|(_, e)| !**e).map(|(n, _)| n.clone()).collect();
+        let subject_fail: Option<String> = (n >= 2).then(|| self.impure_under(&at_start)).flatten().map(|key| evaluate_fail(&self.prepared_name(key)));
+        // Behind a matching WHEN: the first such function in a value object of a later one.
+        let object_fail: Vec<Option<String>> = (0..n)
+            .map(|k| {
+                let later: Vec<Rc<Tree>> = (k + 1..n).flat_map(|j| evaluate.value_objects(j, 0)).collect();
+                self.impure_under(&later).map(|key| evaluate_fail(&self.prepared_name(key)))
+            })
+            .collect();
+        let after = self.block();
+        let other_block = when_other.as_ref().map(|_| self.block());
+        let matched: Vec<BlockId> = (0..n).map(|_| self.block()).collect();
+        let mut matched_target = vec![after; n];
+        for k in (0..n).rev() {
+            matched_target[k] = match (&whens[k].2, k + 1 < n, other_block) {
+                (Some(_), _, _) => matched[k],
+                (None, true, _) => matched_target[k + 1],
+                (None, false, Some(other)) => other,
+                (None, false, None) => after,
+            };
+        }
+        // Each WHEN is a branch of its own; the `no` of one is where the next starts.
+        let mut start = self.current;
+        for k in 0..n {
+            self.current = start;
+            if k == 1 {
+                if let Some(text) = &subject_fail {
+                    self.add(Operation::Fail(text.clone()), &whens[k].0);
+                }
+            }
+            let fail_target = if k + 1 < n {
+                self.block()
+            } else if let Some(other) = other_block {
+                other
+            } else {
+                after
+            };
+            let count = evaluate.objects[k].len();
+            let mut obj_start = start;
+            for j in 0..count {
+                self.current = obj_start;
+                let yes = if j + 1 < count { self.block() } else { matched[k] };
+                // Where this object does not match, one page has evaluated what stands behind it, and the other has not.
+                let mut behind = evaluate.value_objects(k, j + 1);
+                if k == 0 {
+                    behind.extend(evaluate.subject_nodes.iter().zip(&expanded).skip(j + 1).filter(|(_, e)| !**e).map(|(n, _)| n.clone()));
+                }
+                let stop = self.impure_under(&behind).map(|key| (self.block(), evaluate_fail(&self.prepared_name(key))));
+                let no = stop.as_ref().map_or(fail_target, |(block, _)| *block);
+                self.emit_object_branch(&evaluate, k, j, yes, no)?;
+                if let Some((block, text)) = stop {
+                    self.current = block;
+                    self.add(Operation::Fail(text), &whens[k].0);
+                    self.end(End::Jump(fail_target), &whens[k].0, fail_target);
+                }
+                obj_start = yes;
+            }
+            start = fail_target;
+        }
+        // The matched blocks, then the block of WHEN OTHER.
+        for k in 0..n {
+            let (w, _, body) = &whens[k];
+            self.current = matched[k];
+            if let Some(text) = &object_fail[k] {
+                self.add(Operation::Fail(text.clone()), w);
+            }
+            match body {
+                Some(body) => {
+                    self.statements(body, context);
+                    self.end(End::Jump(after), w, after);
+                }
+                None => {
+                    let target = matched_target[k];
+                    self.end(End::Jump(target), w, target);
+                }
+            }
+        }
+        if let (Some(other), Some(block)) = (&when_other, other_block) {
+            self.current = block;
+            if let Some(body) = other.child_named("nestedStatements") {
+                self.statements(&body, context);
+            }
+            self.end(End::Jump(after), other, after);
+        }
+        self.current = after;
+        Ok(())
+    }
+
+    /// A subject before the first WHEN: a function is activated unless each simple condition of the objects does it, and a condition
+    /// is evaluated into a flag.
+    fn hold_subject(&mut self, node: &Rc<Tree>, form: crate::conditions::SubjectForm, expanded: bool, outside: &[Rc<Tree>]) -> Result<HeldSubject> {
+        match form {
+            crate::conditions::SubjectForm::Truth(is_true) => Ok(HeldSubject::Truth(is_true)),
+            crate::conditions::SubjectForm::Condition(inner) => {
+                let shape = self.with_mixed(true, || self.condition_shape(&inner))?;
+                let flag = self.counter("(condition)", 1);
+                let (set_one, set_zero, after) = (self.block(), self.block(), self.block());
+                self.compile_shape(shape, set_one, set_zero, after, outside)?;
+                self.current = set_one;
+                self.assign(flag.clone(), Expression::Number(Decimal::new(1, 0)), &inner);
+                self.end(End::Jump(after), node, after);
+                self.current = set_zero;
+                self.assign(flag.clone(), Expression::Number(Decimal::new(0, 0)), &inner);
+                self.end(End::Jump(after), node, after);
+                self.current = after;
+                Ok(HeldSubject::Condition { flag })
+            }
+            crate::conditions::SubjectForm::Value(value, dbcs) => {
+                if !expanded {
+                    self.activate_at(node, outside)?;
+                }
+                Ok(HeldSubject::Value { value, dbcs, expanded })
+            }
+        }
+    }
+
+    /// The activations of a subject or a value object, in front of what compares it.
+    fn activate_at(&mut self, node: &Rc<Tree>, outside: &[Rc<Tree>]) -> Result<()> {
+        for key in self.prepared_under(std::slice::from_ref(node)) {
+            self.emit_activation(key, std::slice::from_ref(node), outside, node)?;
+        }
+        Ok(())
+    }
+
+    /// The first activation below these nodes, in source order, whose function does more than compute its result.
+    fn impure_under(&self, nodes: &[Rc<Tree>]) -> Option<crate::activations::PreparedKey> {
+        self.prepared_under(nodes).find(|&key| !self.computes_only(key))
+    }
+
+    /// Whether an object is a partial expression, and then what it is without parentheses, and whether it had them. A class-name
+    /// alone is one (HRLHLHPDF903, syntax rule 7).
+    fn partial_object(&self, object: &Rc<Tree>) -> Option<(Rc<Tree>, bool)> {
+        let (inner, opened) = sem::user_functions::without_parentheses(object);
+        if let Some(partial) = sem::user_functions::partial_expression(&inner) {
+            return Some((partial, opened));
+        }
+        let [condition] = &nodes(&inner)[..] else { return None };
+        self.is_class_name_object(condition).then(|| (condition.clone(), opened))
+    }
+
+    /// One object of a WHEN: a match goes to `yes`, else to `no`.
+    fn emit_object_branch(&mut self, e: &Evaluate, k: usize, j: usize, yes: BlockId, no: BlockId) -> Result<()> {
+        let object = e.objects[k][j].clone();
+        // The subjects which are read after a function of this object: all of them, or in the last WHEN the later ones.
+        let is_last = k + 1 == e.objects.len();
+        let behind = if is_last { e.subject_nodes[j + 1..].to_vec() } else { e.subject_nodes.clone() };
+        // With them its own subject, as they are one relation.
+        let mut with_own = behind.clone();
+        with_own.push(e.subject_nodes[j].clone());
+        let has_function = self.prepared_under(std::slice::from_ref(&object)).next().is_some();
+        match &e.subjects[j] {
+            HeldSubject::Truth(is_true) => {
+                if has_function {
+                    if let Some(condition) = object.children_named("condition").into_iter().next() {
+                        let shape = self.with_mixed(true, || self.condition_shape(&condition))?;
+                        let (y, n) = if *is_true { (yes, no) } else { (no, yes) };
+                        return self.compile_shape(shape, y, n, yes, &behind);
+                    }
+                }
+                let c = self.with_mixed(true, || self.selection(&Subject::Truth(*is_true), &object))?;
+                self.end(End::Branch { condition: c, yes, no }, &object, yes);
+                Ok(())
+            }
+            HeldSubject::Condition { flag } => {
+                let one = Condition::Numbers(Expression::Item(flag.clone()), Relation::Equal, Expression::Number(Decimal::new(1, 0)));
+                if has_function {
+                    if let Some(condition) = object.children_named("condition").into_iter().next() {
+                        let shape = self.with_mixed(true, || self.condition_shape(&condition))?;
+                        let (t, f) = (self.block(), self.block());
+                        self.end(End::Branch { condition: one, yes: t, no: f }, &object, t);
+                        self.current = t;
+                        self.compile_shape(shape.clone(), yes, no, yes, &behind)?;
+                        self.current = f;
+                        return self.compile_shape(shape, no, yes, yes, &behind);
+                    }
+                }
+                let c = self.with_mixed(true, || self.selection(&Subject::Condition(one), &object))?;
+                self.end(End::Branch { condition: c, yes, no }, &object, yes);
+                Ok(())
+            }
+            HeldSubject::Value { value, dbcs, expanded } => {
+                match self.partial_object(&object) {
+                    Some((inner, opened)) if matches!(inner.name(), Some("relationObject" | "abbreviatedDisjunction" | "abbreviatedConjunction" | "abbreviatedNegation")) => {
+                        let again = expanded.then(|| e.subject_nodes[j].clone());
+                        let shape = self.with_mixed(true, || self.condition_shape_about(&inner, (value.clone(), *dbcs), again, opened))?;
+                        return self.compile_shape(shape, yes, no, yes, &with_own);
+                    }
+                    // A sign or class condition is one simple condition.
+                    Some(_) if *expanded => self.activate_at(&e.subject_nodes[j], &with_own)?,
+                    _ => self.activate_at(&object, &with_own)?,
+                }
+                let c = self.with_mixed(true, || self.selection(&Subject::Value(value.clone(), *dbcs), &object))?;
+                self.end(End::Branch { condition: c, yes, no }, &object, yes);
+                Ok(())
+            }
+        }
     }
 
     // -- PERFORM and jumps ---------------------------------------------------
@@ -2858,15 +3199,34 @@ impl Lowerer<'_> {
 
     /// The end of a loop, or not. What is in the condition was looked at then, so a
     /// section for debugging can be told.
-    fn test(&mut self, until: Condition, tested: &[Mention], yes: BlockId, no: BlockId, node: &Tree, next: BlockId) -> Result<()> {
+    fn test(&mut self, until: Plan, tested: &[Mention], yes: BlockId, no: BlockId, node: &Tree, next: BlockId) -> Result<()> {
+        let shape = match until {
+            Plan::One(condition) => {
+                if tested.is_empty() {
+                    self.cases = Some(Cases::both("loop-exit", "loop"));
+                    self.end(End::Branch { condition, yes, no }, node, next);
+                    return Ok(());
+                }
+                let (is_done, is_not) = (self.block(), self.block());
+                self.cases = Some(Cases::both("loop-exit", "loop"));
+                self.end(End::Branch { condition, yes: is_done, no: is_not }, node, is_done);
+                self.debug_loop(tested, node)?;
+                self.end(End::Jump(yes), node, is_not);
+                self.debug_loop(tested, node)?;
+                self.end(End::Jump(no), node, next);
+                return Ok(());
+            }
+            Plan::Split(shape) => shape,
+        };
+        self.cases = None;
         if tested.is_empty() {
-            self.cases = Some(Cases::both("loop-exit", "loop"));
-            self.end(End::Branch { condition: until, yes, no }, node, next);
+            self.compile_shape(shape, yes, no, next, &[])?;
+            self.current = next;
             return Ok(());
         }
         let (is_done, is_not) = (self.block(), self.block());
-        self.cases = Some(Cases::both("loop-exit", "loop"));
-        self.end(End::Branch { condition: until, yes: is_done, no: is_not }, node, is_done);
+        self.compile_shape(shape, is_done, is_not, is_done, &[])?;
+        self.current = is_done;
         self.debug_loop(tested, node)?;
         self.end(End::Jump(yes), node, is_not);
         self.debug_loop(tested, node)?;
@@ -2875,11 +3235,14 @@ impl Lowerer<'_> {
     }
 
     /// `node`: an `until`, or what has one.
-    fn until(&self, node: &Rc<Tree>) -> Result<Condition> {
+    fn until(&self, node: &Rc<Tree>) -> Result<Plan> {
         match node.child_named("condition") {
             // [MF] Its comparisons are of those which DBSPACE"MIXED" defines (HRCDRHCDIR2J).
-            Some(c) => self.with_mixed(true, || self.condition(&c)),
-            None if upper(node).ends_with("UNTIL EXIT") || upper(node).ends_with("NO LIMIT") => Ok(Condition::Always(false)),
+            Some(c) => {
+                let shape = self.with_mixed(true, || self.condition_shape(&c))?;
+                Ok(self.plan_of(shape))
+            }
+            None if upper(node).ends_with("UNTIL EXIT") || upper(node).ends_with("NO LIMIT") => Ok(Plan::One(Condition::Always(false))),
             None => unsupported(node),
         }
     }
