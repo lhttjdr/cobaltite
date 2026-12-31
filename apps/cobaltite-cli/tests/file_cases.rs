@@ -382,7 +382,7 @@ fn in_the_ways(work: &Path, name: &str, source: &str, args: &[&str], files: &[(&
 }
 
 /// The same; `within` gives the command which runs the one that executes the program.
-fn in_the_ways_within(work: &Path, name: &str, source: &str, args: &[&str], files: &[(&str, &[u8])], within: fn(Command) -> Command) -> Vec<(Output, BTreeMap<String, Vec<u8>>)> {
+fn in_the_ways_within<F: Fn(Command) -> Command>(work: &Path, name: &str, source: &str, args: &[&str], files: &[(&str, &[u8])], within: F) -> Vec<(Output, BTreeMap<String, Vec<u8>>)> {
     let _ = fs::remove_dir_all(work);
     let folder = |way: &str| {
         let folder = work.join(way);
@@ -810,11 +810,20 @@ fn sort_in_a_procedure_of_sort_as_the_guide_tells_hrlhlhpdfc04() {
     fs::remove_dir_all(&work).unwrap();
 }
 
+/// The block of `kind` after the heading which starts with `## ` and one of `headings`, the `n`th one there.
+fn block_after_kind(pages: &[String; 3], headings: [&str; 3], kind: &str, n: usize) -> String {
+    let found: Vec<&str> = pages
+        .iter()
+        .zip(headings)
+        .map(|(p, h)| p.split_once(&format!("\n## {h}")).unwrap().1.split(&format!("```{kind}\n")).nth(n + 1).unwrap().split_once("```").unwrap().0)
+        .collect();
+    assert!(found.iter().all(|b| *b == found[0]), "{kind}");
+    found[0].to_string()
+}
+
 /// The program block of a page of [`guide`] after the heading which starts with `## ` and one of `headings`, the `n`th one there.
 fn block_after(pages: &[String; 3], headings: [&str; 3], n: usize) -> String {
-    let found: Vec<&str> = pages.iter().zip(headings).map(|(p, h)| p.split_once(&format!("\n## {h}")).unwrap().1.split("```cobol\n").nth(n + 1).unwrap().split_once("```").unwrap().0).collect();
-    assert!(found.iter().all(|b| *b == found[0]));
-    found[0].to_string()
+    block_after_kind(pages, headings, "cobol", n)
 }
 
 /// `docs/using/sort-files.md`: a procedure of SORT which a GO TO left is not at its end, so that the SORT of another file ends the run,
@@ -1680,6 +1689,112 @@ fn files_as_the_guide_tells() {
         .replace("           stop run.", "           display k\n           stop run.");
     for (o, _) in all(&relative, &args) {
         assert!(o.status.success() && String::from_utf8_lossy(&o.stdout).trim_end() == "002", "{}", shown(&o));
+    }
+    // Names of files in Micro Focus (2.3.1, 2.3.2 and 2.3.5 of fhname of Object COBOL 4.1, and row MFN-006 to MFN-013).
+    // Each example sets the variables of the environment, as the page's shell command does.
+    let headings = ["Names of files in Micro Focus", "Micro Focus 的文件名", "Micro Focus のファイル名"];
+    let names = block_after(&pages, headings, 0);
+    let guide_toml = block_after_kind(&pages, headings, "toml", 0);
+    let commands = block_after_kind(&pages, headings, "sh", 0);
+    assert!(pages.iter().all(|p| p.contains(&commands)));
+    // The command and the variables of the environment are those the page prints, not a copy in this test.
+    let shell_words = |line: &str| -> Vec<String> {
+        let mut out = Vec::new();
+        let mut cur = String::new();
+        let mut quote = None;
+        let mut has = false;
+        for c in line.chars() {
+            match (quote, c) {
+                (Some(q), ch) if ch == q => quote = None,
+                (Some(_), ch) => {
+                    cur.push(ch);
+                    has = true;
+                }
+                (None, '\'' | '"') => {
+                    quote = Some(c);
+                    has = true;
+                }
+                (None, ch) if ch.is_whitespace() => {
+                    if has {
+                        out.push(std::mem::take(&mut cur));
+                        has = false;
+                    }
+                }
+                (None, ch) => {
+                    cur.push(ch);
+                    has = true;
+                }
+            }
+        }
+        if has {
+            out.push(cur);
+        }
+        out
+    };
+    let printed = commands.replace("\\\n", " ");
+    let line = printed.lines().find(|l| l.starts_with("env ")).expect("the env command of the guide");
+    let tokens = shell_words(line);
+    assert_eq!(tokens.first().map(String::as_str), Some("env"));
+    let cobaltite_at = tokens.iter().position(|t| t == "cobaltite").expect("cobaltite in the guide command");
+    let env_pairs: Vec<(&str, &str)> = tokens[1..cobaltite_at].iter().map(|t| t.split_once('=').expect("NAME=VALUE of the guide command")).collect();
+    assert_eq!(tokens.get(cobaltite_at + 1).map(String::as_str), Some("run"));
+    let args: Vec<&str> = tokens[cobaltite_at + 2..tokens.len() - 1].iter().map(String::as_str).collect();
+    assert_eq!(tokens.last().map(String::as_str), Some("mfnames.cbl"));
+    assert!(args.windows(2).any(|w| w == ["--rules", "unix-mf.toml"]) && args.windows(2).any(|w| w == ["--dialect", "MF:OC-4.1"]), "{args:?}");
+    let files: Vec<(&str, &[u8])> = vec![
+        ("unix-mf.toml", guide_toml.as_bytes()),
+        ("f1.txt", b"ONE\n"),
+        ("b/f.txt", b"TWO\n"),
+        ("dol.txt", b"DOL\n"),
+        ("lit.txt", b"LIT\n"),
+        ("a/keep", b""),
+    ];
+    for (o, _) in in_the_ways_within(&work.join("mfnames-guide"), "mfnames.cbl", &names, &args, &files, |mut c: Command| {
+        for (k, v) in &env_pairs {
+            c.env(*k, *v);
+        }
+        c
+    }) {
+        assert!(o.status.success(), "{}", shown(&o));
+        assert_eq!(String::from_utf8_lossy(&o.stdout).replace("\r\n", "\n"), "dd: 00\nONE\nlist: 00\nTWO\nmade\nnone: 35\next: 00\nDOL\n", "{}", shown(&o));
+    }
+    for way in ["r", "c", "j"] {
+        if work.join("mfnames-guide").join(way).is_dir() {
+            assert_eq!(fs::read(work.join("mfnames-guide").join(way).join("a").join("g.txt")).unwrap_or_default(), b"NEW\n", "{way}");
+            assert!(!work.join("mfnames-guide").join(way).join("$NONE").exists(), "{way}");
+        }
+    }
+    // Each refusal message which the page quotes, in run, compiled and Java.
+    let quoted_messages: Vec<String> = pages[0].lines().filter(|l| l.starts_with("not supported: the file ")).map(str::to_string).collect();
+    assert_eq!(quoted_messages.len(), 5, "{quoted_messages:?}");
+    assert!(pages.iter().all(|p| quoted_messages.iter().all(|m| p.contains(m.as_str()))));
+    let message = |part: &str| quoted_messages.iter().find(|m| m.contains(part)).unwrap_or_else(|| panic!("no message with {part:?}"));
+    let set = |pairs: &[(&str, &str)]| {
+        pairs.iter().map(|(n, v)| format!("           display \"{n}\" upon environment-name\n           display \"{v}\" upon environment-value\n")).collect::<String>()
+    };
+    let refusing = |to: &str, pairs: &[(&str, &str)]| {
+        format!(
+            "       identification division.\n       program-id. names.\n       environment division.\n       input-output section.\n\
+             \x20      file-control.\n           select f assign to {to}\n\
+             \x20              organization line sequential file status s.\n\
+             \x20      data division.\n       file section.\n       fd f.\n       01 r pic x(3).\n\n\
+             \x20      working-storage section.\n       01 s pic xx.\n       procedure division.\n{}\n\
+             \x20          open input f\n           stop run.\n",
+            set(pairs)
+        )
+    };
+    for (to, pairs, files, part) in [
+        ("\"$F\"", &[("F", "x")][..], &[][..], "with $, as F is set"),
+        ("\"$\"", &[][..], &[][..], "with $ before what is no one file name"),
+        ("\"$F\"", &[("dd_F", "a;b")][..], &[][..], "forcing the mapping with $"),
+        ("\"F\"", &[("dd_F", "a;b"), ("COBDATA", "/c")][..], &[][..], "of which a has no separator"),
+        ("\"DIR/f.txt\"", &[("dd_DIR", "a;b;")][..], &[("f.txt", &b"abc\n"[..])][..], "the list ends with an empty entry"),
+    ] {
+        let expected = message(part);
+        let source = refusing(to, pairs);
+        for (o, _) in in_the_ways(&work.join("mfnames-refused"), "names.cbl", &source, &["--rules", rules.to_str().unwrap(), "--dialect", "MF:OC-4.1"], files) {
+            assert!(!o.status.success() && String::from_utf8_lossy(&o.stderr).contains(expected.as_str()), "{part}: {}", shown(&o));
+        }
     }
     fs::remove_dir_all(&work).unwrap();
 }

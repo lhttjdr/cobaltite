@@ -1075,10 +1075,19 @@ Object COBOL 4.1 (`MF:OC-4.1`) has a procedure of its own (2.3 of its fhname):
 - only the first element, by `dd_` or `DD_` with `.` written `_`, and with `ASSIGN TO EXTERNAL` by the element
   alone;
 - a name which starts with the separator, `-` or a digit is not mapped;
+- `$` first forces the mapping (2.3.5): `"$file1"` is at `dd_file1` or `DD_file1`, then `$file1`; with none of
+  them the OPEN gives 35 and no file is made. Only a leading `$` is special; `x/$y` maps `x` alone;
+- a value of `dd_` with `;` is a list of paths (2.3.1): the first path which has the file, else the first, also for
+  OPEN I-O, OUTPUT and EXTEND, which make a file in none in the first directory; COBDATA does not apply to a path
+  with a separator;
 - an EXTERNAL name is mapped by what follows its final hyphen ("only the last element of the filename following
-  the final hyphen is significant", 2.3.2), so `UT-S-MASTER` is at `dd_MASTER`;
-- refused: `$`, of which the page tells nothing; an EXTERNAL name with a hyphen which no variable maps, as the page
-  does not tell what file it is then; and `dd_` and `DD_` both set, to different paths.
+  the final hyphen is significant", 2.3.2), by `dd_` or `DD_`, then its `$` variable, then the variable, so
+  `UT-S-MASTER` is at `dd_MASTER`;
+- refused: a value of `$` with a list (`;`), a pipe or `&`, with the sentence of 2.3.5; `$file1` with only
+  `file1` set, as the page does not look for `file1` while later pages do; `$` alone or `$dir/file1`; a list with
+  an empty entry before the last, or one which ends with `;` where the file is only at the name without the
+  element; a bare path in a list while COBDATA is set; an EXTERNAL name with a hyphen which no variable maps; and
+  `dd_` and `DD_` both set, to different paths.
 
 COBOL 3.2 (`MF:COBOL-3.2`) has a procedure of its own too, on UNIX: "Operation" in chapter 11, External File-name Mapping,
 p. 51 of the Micro Focus COBOL System Reference Volume 1 (HP B2433-90044, Issue 2 April 1994, the book which `main.1`
@@ -1090,9 +1099,11 @@ substance, with these differences:
   "If no file is found, the first directory is used if a file is to be created", p. 72). The search is the same for every open mode, EXTEND
   included: p. 72 gives it without a mode; p. 51 says multiple paths are "for files OPENed for INPUT or I/O", but its
   next sentence makes them for OUTPUT too.
-- `ASSIGN TO EXTERNAL`: the variable is what follows the final hyphen (`a-b-c-defg` is at `dd_defg`, then `defg`).
-- `$` first forces the mapping: `"$file1"` is at `dd_file1` or `DD_file1`, and without them the OPEN gives 35 ("file
-  not found"), as the page says the unmapped name is not looked for.
+- `ASSIGN TO EXTERNAL`: the variable is what follows the final hyphen (`a-b-c-defg` is at `dd_defg`, then `$defg`,
+  then `defg`).
+- `$` first forces the mapping: `"$file1"` is at `dd_file1` or `DD_file1`, then `$file1`, and without them the
+  OPEN gives 35 ("file not found"), as the page says the unmapped name is not looked for. The value must be one
+  file name: a `:` list, a pipe or `&` is refused with the sentence of p. 51.
 - A variable which is empty maps nothing ("the contents of this are not set").
 - COBDATA, `:directory:directory...`, is used only when no variable maps the name ("The full mapping order for
   files is: 1. Any dd_ or cobcap environment mappings 2. Any ASSIGN TO EXTERNAL mappings 3. Any COBDATA environment
@@ -1105,10 +1116,10 @@ Refused with `MF:COBOL-3.2`, at the OPEN, saying why:
 
 - Another platform than UNIX, or one which is not known: the book is of UNIX.
 - `dd_` and `DD_` both set, to different paths.
-- `$` with a path list, or before a name with `/` ("supported only when mapping is to a file-name"); `$file1` or
-  `file1` set while `dd_file1` is not, as the page names "$file1" without telling what it holds.
-- An EXTERNAL name with a hyphen which no variable maps, and one whose `$` variable is set ("$filename environment
-  variables", whose meaning the page does not tell).
+- `$` with a path list, a pipe or `&` in its value, or before a name with `/` ("supported only when mapping is to
+  a file-name"); `file1` set while `dd_file1`, `DD_file1` and `$file1` are not, as the page does not look for
+  `file1` while later pages do.
+- An EXTERNAL name with a hyphen which no variable maps.
 - An empty path in a list for a name of one element; a path list while COBDATA is set.
 - A name which `dd_` maps to a relative path that is not in the current directory but in another directory of
   COBDATA, as p. 72 does not tell whether COBDATA also applies to it; COBDATA which does not begin with `:` ("the
@@ -1120,14 +1131,16 @@ Refused with `MF:COBOL-3.2`, at the OPEN, saying why:
   environment variables before those of cobconfig.
 
 Level 10 alone (`MF:LEVEL-10`) is COBOL 3.2 or Object COBOL 4.1: a name is opened only if both procedures give the same
-file, and otherwise refused, asking for the product (`MF:COBOL-3.2` or `MF:OC-4.1`).
+file (or the same status 35 for `$` without a variable), and otherwise refused, asking for the product (`MF:COBOL-3.2` or
+`MF:OC-4.1`).
 
 Java does not have the procedure of 3.2 yet: a file of `MF:COBOL-3.2` or of level 10 alone is refused when the program is
 translated.
 
-Tests: `mapping_of_cobol_3_2_bb243390044_15145_51` of `cobaltite-runtime`, the programs of
-`micro_focus_3_2_files` of `cobaltite-interp`, and `filename_mapping_of_cobol_3_2_is_not_translated_bb243390044_15145_51`
-of `cobaltite-java`.
+Tests: `mapping_of_cobol_3_2_bb243390044_15145_51` and `mapping_by_version` of `cobaltite-runtime`, the programs of
+`micro_focus_3_2_files` of `cobaltite-interp`, `filename_mapping_of_cobol_3_2_is_not_translated_bb243390044_15145_51`,
+`path_lists_bkfhfhnames009` and `external_names_of_object_cobol_4_1` of `cobaltite-java`, and the programs of
+`files_as_the_guide_tells` of `cobaltite-cli`.
 
 Level 11 alone (`MF:LEVEL-11`) is Net Express 3.0 and 3.1 on Windows and Server Express 2.0 and 2.2 on UNIX: the platform
 of the rules tells which.
