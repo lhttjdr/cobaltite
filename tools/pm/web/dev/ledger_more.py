@@ -214,6 +214,8 @@ def answer(url, data, base, roles, ledger, templates):
     elif u.path == "/api/returns": found = ledger_charts.returns(ledger, data()[0], templates)
     elif u.path == "/api/estimates": found = ledger_charts.estimates(ledger, data()[0], roles)
     elif u.path == "/api/load": found = ledger_charts.load(ledger, data()[0], templates, roles, [(r["asked"], r["began"]) for r in rows("select asked, began from test_run where (began > ? or began is null and ended is null and gone is null)", time.time() - 86400)])
+    elif u.path == "/api/path": found = ledger_charts.path(ledger, data()[0])
+    elif u.path == "/api/wbs": found = ledger_charts.wbs(ledger, data()[0])
     elif u.path == "/api/burn": found = ledger_charts.burn(ledger)
     else: return None
     found["from"] = found.pop("from_", None)

@@ -399,3 +399,25 @@ i.stroke { display: inline-block; width: 14px; height: 2px; background: var(--c)
   .halves { grid-template-columns: minmax(0, 1fr); }
 }
 .task-ref { display: inline-block; margin-right: 12px; white-space: nowrap; }
+
+.net { overflow: auto; max-height: calc(100vh - 230px); min-height: 320px; }
+.net > div { position: relative; }
+.net svg { position: absolute; inset: 0; }
+.net .arrow { fill: none; stroke: var(--mute); stroke-width: 1.3; }
+.net .arrow.soft { stroke-dasharray: 5 4; }
+.net .arrow.hot { stroke: var(--bad); stroke-width: 2.4; }
+.net marker .way { fill: var(--mute); }
+.net marker .hot { fill: var(--bad); }
+.node { position: absolute; display: grid; align-content: center; padding: 3px 9px; border: 1px solid var(--line); border-radius: 5px; background: var(--card); color: inherit; font-size: 12px; line-height: 1.4; }
+.node:hover { background: var(--hover); text-decoration: none; }
+.node b { color: var(--acc); font-weight: 600; }
+.node.doing { background: var(--accbg); }
+.node.stuck { border-style: dashed; }
+.node.hot { border: 2px solid var(--bad); }
+.hot-key { width: 16px; border-top: 2.4px solid var(--bad); }
+.wbs, .wbs ul { list-style: none; margin: 0; padding: 0; }
+.wbs-line { display: flex; align-items: center; gap: 7px; padding: 5px 12px; border-bottom: 1px solid var(--line2); min-width: 0; }
+.wbs-line:hover { background: var(--hover); }
+.wbs-line.system { font-weight: 600; background: var(--side); }
+.wbs-end { margin-left: auto; display: flex; align-items: center; gap: 10px; white-space: nowrap; font-weight: 400; }
+.wbs-end .num { width: 68px; }
