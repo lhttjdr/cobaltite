@@ -3,6 +3,8 @@ import type { UseQueryResult } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { type ReactNode, useLayoutEffect, useRef, useState } from "react";
 import { useWorkflow } from "./api/client";
+import { Names } from "./links";
+import { MemberName, RoleName } from "./member";
 import type { Category, Flag, Head, Named, TaskRow } from "./api/types";
 
 export const PRIORITY: Record<string, string> = { high: "高", medium: "中", low: "低" };
@@ -65,12 +67,12 @@ export function why(flag: Flag) {
 export const Blocked = ({ flag, short }: { flag: Flag; short?: boolean }) => (
   <span className="blocked" title={why(flag)}>
     <b>⚑ 受阻</b>
-    {!short && ` ${why(flag)}`}
+    {!short && <> <Names>{why(flag)}</Names></>}
   </span>
 );
 
 /** Two lines of a long text, the rest on demand. */
-export function Long({ children }: { children: string }) {
+export function Long({ children }: { children: ReactNode }) {
   const box = useRef<HTMLParagraphElement>(null);
   const [open, setOpen] = useState(false);
   const [cut, setCut] = useState(false);
@@ -100,15 +102,18 @@ export function Long({ children }: { children: string }) {
 /** Who is at the task now, else who handed it over last. Nobody known: nothing. */
 export const personOf = (t: Pick<TaskRow, "holder" | "handed_over_by">) => t.holder?.user ?? t.holder?.role_label ?? t.handed_over_by?.label ?? null;
 
+/** By name, to the page of the member; by role where nobody is named. */
+const Who = ({ task: { holder, handed_over_by: by } }: { task: Pick<TaskRow, "holder" | "handed_over_by"> }) =>
+  holder?.user ? <MemberName id={holder.user} /> : holder ? <RoleName id={holder.role}>{holder.role_label}</RoleName> : by && <RoleName id={by.id}>{by.label}</RoleName>;
+
 export function Person({ task }: { task: Pick<TaskRow, "holder" | "handed_over_by"> }) {
-  const name = personOf(task);
-  if (!name) return null;
-  if (!task.holder) return <span className="person">{name}</span>;
+  if (!personOf(task)) return null;
+  if (!task.holder) return <span className="person"><Who task={task} /></span>;
   return (
     <Tooltip label={`正在工作${task.holder.agent ? `：${task.holder.agent}` : ""}`}>
       <span className="person">
         <i className="live" />
-        {name}
+        <Who task={task} />
       </span>
     </Tooltip>
   );

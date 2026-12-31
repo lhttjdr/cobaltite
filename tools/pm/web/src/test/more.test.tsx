@@ -30,7 +30,7 @@ function open(path: string) {
 test("the menu has every page", async () => {
   open("/nowhere");
   const menu = within(await screen.findByRole("navigation", { name: "主菜单" }));
-  expect(menu.getAllByRole("link").map((l) => l.textContent)).toEqual(["首页", "待办清单", "Sprint 看板", "时间线", "成本", "测试机", "知识", "工作流"]);
+  expect(menu.getAllByRole("link").map((l) => l.textContent)).toEqual(["首页", "待办清单", "Sprint 看板", "时间线", "成本", "测试机", "成员", "知识", "工作流"]);
 });
 
 const move = (id: string, label: string, from: string[], to: string, roles: string[], more: Partial<TransitionRow> = {}): TransitionRow => ({ id, label, from, to, roles, needs: [], counts: false, ...more });

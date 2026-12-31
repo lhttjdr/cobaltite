@@ -43,7 +43,7 @@ export const backlog: Backlog = {
 const full = (t: TaskRow): Task => ({
   ...t, worked_h: null, left_out: null,
   events: t.returned ? [{ at: 1798728800, verb: "return", by: null, role: { id: "design-reviewer", label: "设计审查员" }, round: 1, text: "<b>one point</b>", cause: null, fault: null }] : [],
-  transitions: [{ id: "submit", label: "提交评审", to: "review", roles: ["internal-designer"], needs: ["own"], counts: false, confirm: [], refused: "mirror" }],
+  transitions: [{ id: "submit", label: "提交评审", to: "review", roles: ["internal-designer"], needs: ["own"], counts: false, confirm: [], hint: null, refused: "mirror" }],
 });
 
 export const delivery: Issue = {

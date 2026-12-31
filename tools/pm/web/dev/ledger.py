@@ -278,9 +278,46 @@ def common(i, d):
                 delivery=i["delivery"], notices=[n for n in d["notices"] if n["item"] == i["id"]])
 
 
+def people():
+    """The members as the user confirmed them. What each does is not in the ledger, which names roles only."""
+    for f in (PM + "/people.toml", A.ledger + "/studies/T1297-people.toml"):
+        if os.path.exists(f):
+            with open(f, "rb") as l: found = tomllib.load(l)["person"]
+            return [dict(id="human", name="用户", role=None, kind="human", free=False, active=1), *(dict(id=p["id"], name=p["name"], role=p["role"], kind="agent", free=True, active=int(p.get("active", True)), good_at=p.get("good_at", [])) for p in found)]
+    return []
+
+
+def member(p):
+    """An entry of the list as /api/people has it. The ledger names no member, so what he does is not known."""
+    label = lambda id: next((e["label"] for e in EPICS["epic"] if e["id"] == id), id)
+    return dict(id=p["id"], name=p["name"], role=dict(id=p["role"], label=ROLES.get(p["role"], p["role"])), good_at=[dict(id=g, label=label(g)) for g in p["good_at"]], active=bool(p["active"]), version=None, state=None, task=None, kind=None, since=None, sign=None, in_file=True)
+
+
+def of_people(path, head, d):
+    team = [member(p) for p in people() if p["role"]]
+    if path == "/api/people":
+        order = [*dict.fromkeys(p["role"]["id"] for p in team), *(r for r in ROLES if r not in ("former", "human"))]
+        at = {}
+        for i in d["open"]:
+            for t in d["issues"][i]["tasks"]:
+                if t.get("holder"): at.setdefault(t["holder"]["role"], []).append(t["id"])
+        return dict(head=head, people=team, roles=[dict(id=r, label=ROLES[r], at_work=at.get(r, [])) for r in dict.fromkeys(order) if r in ROLES], epics=[dict(id=e["id"], label=e["label"]) for e in EPICS["epic"]])
+    one = next((p for p in team if p["id"] == path.rsplit("/", 1)[-1]), None)
+    if not one: return None
+    changes = []
+    for f in (PM + "/people.toml", A.ledger + "/studies/T1297-people.toml"):
+        if not os.path.exists(f): continue
+        l = subprocess.run(["git", "-C", os.path.dirname(f), "log", "--format=%h%x1f%ct%x1f%s", "-S", f'id = "{one["id"]}"', "--", os.path.basename(f)], capture_output=True, text=True, timeout=20).stdout
+        changes = [dict(at=int(c[1]), by=None, text="加入名单", why=None, commit=c[0]) for c in (x.split("\x1f") for x in l.splitlines())][-1:]
+        break
+    return dict(head=head, member=one, tasks=None, record=None, changes=changes, runs=None)
+
+
 def answer(path):
+    if path == "/api/users": return dict(users=people())
     d, stamp_ = data(); I, X = d["issues"], d["extra"]
     head = dict(change=stamp_, mode="mirror", read_at=int(d["at"]), workflow=0, workflow_fault=None, not_pushed=sum(I[i]["state"] == "ready" for i in d["open"]), notices=d["notices"])
+    if path.startswith("/api/people"): return of_people(path, head, d)
     w, text = flow(); cols = []
     for s in w["state"]:
         if not s.get("column"): continue
@@ -324,7 +361,7 @@ def answer(path):
             for e in x["T"][k]["events"]:
                 yield dict(at=int(e["at"]), verb=e["verb"], by=None, role=named(e["role_label"]) or dict(id="", label=e["role_label"]), round=n, text=e["text"], cause=None, fault=None); n += e["verb"] == "return"
         tasks = [dict(row(t, i), worked_h=x["worked"][t["kind"]["id"]] / 60 if x["worked"].get(t["kind"]["id"]) else None, left_out=None, events=list(events(t["kind"]["id"])),
-                      transitions=[dict(id=y["id"], label=y["label"], to=y["to"], roles=[q for r in y["roles"] for q in w.get("groups", {}).get(r, [r])], needs=y.get("needs", []), counts=False, confirm=[], refused="mirror") for y in wf(t["kind"]["id"])["transition"] if t["state"] in y["from"]]) for t in i["tasks"]]
+                      transitions=[dict(id=y["id"], label=y["label"], to=y["to"], roles=[q for r in y["roles"] for q in w.get("groups", {}).get(r, [r])], needs=y.get("needs", []), counts=False, confirm=[], hint=None, refused="mirror") for y in wf(t["kind"]["id"])["transition"] if t["state"] in y["from"]]) for t in i["tasks"]]
         return dict(common(i, d), head=head, labels=[], due=None, pushed=None, long_title=x["title_en"] if x["title_en"] != i["title"] else None, worked_h=x["whole"] / 60 if x["whole"] else None, sprint=None, branch=x["branch"], worktree=None, links=links, references=[], claims=[],
                     sections=[dict(s, version=1) for s in x["sections"]], tasks=tasks, comments=[], log=[], without_record=x["over"] and not tasks)
     return None

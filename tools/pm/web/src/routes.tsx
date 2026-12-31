@@ -2,10 +2,12 @@ import { createRootRoute, createRoute, createRouter, Link, redirect } from "@tan
 import { type BacklogFilter, BacklogPage } from "./backlog";
 import { type BoardFilter, BoardPage } from "./board";
 import { CostPage } from "./cost";
+import { CommitPage, FilePage, type FileSearch } from "./file";
 import { Frame } from "./frame";
 import { HomePage } from "./home";
 import { IssuePage, TaskPage } from "./issue";
 import { KnowledgePage } from "./knowledge";
+import { MemberPageView, PeoplePage } from "./people";
 import { PoolPage } from "./pool";
 import { KINDS, type SearchFilter, SearchPage } from "./search";
 import { TimePage } from "./time";
@@ -47,6 +49,8 @@ const start = createRoute({ getParentRoute: () => root, path: "/home", component
 const time = createRoute({ getParentRoute: () => root, path: "/time", validateSearch: (s: Record<string, unknown>): { view?: string } => ({ view: word(s.view) }), component: TimePage });
 const cost = createRoute({ getParentRoute: () => root, path: "/cost", validateSearch: (s: Record<string, unknown>): { day?: string } => ({ day: word(s.day) }), component: CostPage });
 const pool = createRoute({ getParentRoute: () => root, path: "/pool", component: PoolPage });
+const people = createRoute({ getParentRoute: () => root, path: "/people", component: PeoplePage });
+const member = createRoute({ getParentRoute: () => root, path: "/people/$id", component: MemberPageView });
 const pages = createRoute({ getParentRoute: () => root, path: "/pages", component: KnowledgePage });
 const search = createRoute({
   getParentRoute: () => root,
@@ -57,7 +61,15 @@ const search = createRoute({
 const page = createRoute({ getParentRoute: () => root, path: "/pages/$", component: KnowledgePage });
 const workflow = createRoute({ getParentRoute: () => root, path: "/workflow", validateSearch: (s: Record<string, unknown>): { name?: string } => ({ name: word(s.name) }), component: WorkflowPage });
 
-export const routeTree = root.addChildren([home, board, backlog, issue, task, start, time, cost, pool, pages, page, search, workflow]);
+const file = createRoute({
+  getParentRoute: () => root,
+  path: "/file",
+  validateSearch: (s: Record<string, unknown>): FileSearch => ({ path: word(s.path), rev: word(s.rev), of: word(s.of), tree: word(s.tree), line: typeof s.line === "number" ? s.line : word(s.line) }),
+  component: FilePage,
+});
+const commit = createRoute({ getParentRoute: () => root, path: "/commit/$sha", component: CommitPage });
+
+export const routeTree = root.addChildren([home, board, backlog, issue, task, file, commit, start, time, cost, pool, people, member, pages, page, search, workflow]);
 export const router = createRouter({ routeTree, scrollRestoration: true });
 
 declare module "@tanstack/react-router" {

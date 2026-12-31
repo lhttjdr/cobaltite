@@ -3,6 +3,7 @@ import { getRouteApi, Link, useLocation, useNavigate } from "@tanstack/react-rou
 import { useEffect, useRef, useState } from "react";
 import { type Behind, type Hit, type Kind, useFound } from "./api/find";
 import { slug } from "./markdown";
+import { Names, Of } from "./links";
 import { State, when } from "./ui";
 
 const route = getRouteApi("/search");
@@ -100,7 +101,9 @@ function HitRow({ hit, kind, words }: { hit: Hit; kind: Kind; words: string[] })
       </div>
       {hit.text && (
         <p>
-          <Marked text={hit.text} words={words} />
+          <Of value={kind === "page" ? "" : hit.id}>
+            <Names show={(t) => <Marked text={t} words={words} />}>{hit.text}</Names>
+          </Of>
         </p>
       )}
     </li>

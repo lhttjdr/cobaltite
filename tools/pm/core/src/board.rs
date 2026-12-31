@@ -712,7 +712,10 @@ impl<'r> Desk<'r> {
 
     fn what_does_not_fit(&self, whole: &mut Whole) {
         let mut said: Vec<(NoticeCode, String)> = Vec::new();
-        if !matches!(whole.file.as_str(), "done" | "dropped") && whole.epic.is_none() {
+        if !matches!(whole.file.as_str(), "done" | "dropped") && whole.epic.is_none()
+            // Made by the server at the end of a sprint, for no aim of its own.
+            && whole.kind != "sprint"
+        {
             said.push((NoticeCode::NoEpic, "没有大目标".into()));
         }
         let labels = |of: &dyn Fn(&TaskRow) -> bool| {

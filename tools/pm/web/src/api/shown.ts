@@ -1,6 +1,7 @@
 import type { QueryClient } from "@tanstack/react-query";
 import type { Change } from "./change";
 import { BOARD, type User } from "./client";
+import type { MemberPage, People } from "./people";
 import type { Backlog, Board, Flag, Holder, Issue, IssueRow, TaskRow, WorkflowAnswer } from "./types";
 
 /** What the server says when it made a change: the item, and its version now. */
@@ -78,6 +79,22 @@ export function showAtOnce(client: QueryClient, c: Change, said: Said) {
         (b) => b && { ...b, sprints: b.sprints.map((s) => (s.id !== c.sprint ? s : c.what === "goal" ? { ...s, version, exists: true, goal: c.goal } : { ...s, version, exists: true, state: "running" })) },
       );
       return;
+    case "person_add":
+    case "person_set":
+    case "person_retire":
+    case "person_activate": {
+      const key = ["/api/people"];
+      const all = client.getQueryData<People>(key);
+      const role = "role" in c ? all?.roles.find((r) => r.id === c.role) : undefined;
+      const entry = "role" in c ? { name: c.name, ...(role && { role: { id: role.id, label: role.label } }), good_at: all?.epics.filter((e) => c.good_at.includes(e.id)) ?? [] } : { active: c.what === "person_activate", state: c.what === "person_activate" ? ("free" as const) : ("retired" as const), since: now };
+      if (c.what === "person_add") {
+        if (all && role) client.setQueryData<People>(key, { ...all, people: [...all.people, { id: c.id, name: c.name, role, good_at: [], active: true, version, state: "free", task: null, kind: null, since: now, sign: null, ...entry, in_file: false }] });
+        return;
+      }
+      client.setQueryData<People>(key, (a) => a && { ...a, people: a.people.map((m) => (m.id === c.id ? { ...m, ...entry, version, in_file: false } : m)) });
+      client.setQueryData<MemberPage>([`/api/people/${c.id}`], (a) => a && { ...a, member: { ...a.member, ...entry, version, in_file: false } });
+      return;
+    }
     case "end":
     case "comment":
       return; // The dialog or the field closes; what is there then only the server knows.

@@ -882,3 +882,55 @@ fn an_epic_which_is_none() {
         "epics.toml: T0001 names mx, which is no epic."
     );
 }
+
+/// The word of the PM in a file without a pass counts after the switch as before it: at the end of a sprint, and for a push.
+#[test]
+fn the_word_of_the_pm_holds_when_this_service_rules() {
+    let mut world = World::new(&[file("T0001", "state: merge-queue\n")], &[]);
+    let test = &mut world.test;
+    let mode = pm_api::Mode::Service;
+    test.done("human", Request::SetMode { mode });
+    let sprint = "2027-01-01".to_owned();
+    let issue = "T0001".to_owned();
+    let choose = Request::ChooseIssue {
+        sprint: sprint.clone(),
+        issue,
+        why: None,
+        version: None,
+    };
+    test.done("human", choose);
+    let start = Request::StartSprint {
+        sprint: sprint.clone(),
+        version: None,
+    };
+    test.done("human", start);
+    let end = Request::EndSprint {
+        sprint: sprint.clone(),
+        reached: true,
+        why: None,
+        version: None,
+    };
+    test.done("human", end);
+    let reader = world.test.store.reader().unwrap();
+    let page = reader.issue("T0001", &world.around()).unwrap();
+    assert_eq!(
+        (page.state.as_str(), page.not_pushed, page.sprint),
+        ("done", true, Some(sprint))
+    );
+    // It is joined, delivered and opened again like any other.
+    let test = &mut world.test;
+    test.done(
+        "human",
+        Request::Join {
+            issue: "T0001".into(),
+            commit: "abc".into(),
+        },
+    );
+    let open = pm_api::OpenDelivery::default();
+    let delivery = test.done("human", Request::OpenDelivery { open });
+    assert_eq!(delivery.more["issues"], json!(["T0001"]));
+    let by = from(json!({ "transition": "reopen", "why": "一页读错了" }));
+    let task = "T0001-3".into();
+    test.done("human", Request::Move { task, by });
+    assert_eq!(test.item("T0001", &[])["state"], "doing");
+}

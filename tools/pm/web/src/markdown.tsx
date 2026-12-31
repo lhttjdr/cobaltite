@@ -3,6 +3,8 @@ import { memo, useMemo } from "react";
 import Markdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import type { Page } from "./api/knowledge";
+import { Name } from "./links";
+import { candidates } from "./names";
 
 type Tree = { type: string; tagName?: string; value?: string; properties?: Record<string, unknown>; children?: Tree[] };
 export interface Heading {
@@ -36,8 +38,6 @@ export function resolve(at: string, target: string) {
   return path.join("/");
 }
 
-const NAME = /(?<![\w./-])(?:[TB]\d{3,4}(?:-\d{1,2})?|[A-Z]{2,12}-\d{3,5}|(?:\.\.\/)*(?:docs|design|studies|it|\.claude)\/[\w./-]*\w)(?![\w/])/g;
-
 /** Where a name in a text leads, if it is there. */
 export function where(name: string, page: Pick<Page, "issues" | "pages" | "rows">): { to: string; hash?: string } | null {
   const issue = name.split("-")[0]!;
@@ -53,11 +53,11 @@ function enrich(page: Page, headings: Heading[]) {
   const split = (text: string): Tree[] => {
     const out: Tree[] = [];
     let from = 0;
-    for (const m of text.matchAll(NAME)) {
-      const to = where(m[0], page);
-      if (!to) continue;
-      out.push({ type: "text", value: text.slice(from, m.index) }, link(to, [{ type: "text", value: m[0] }]));
-      from = m.index + m[0].length;
+    for (const { word, index } of candidates(text)) {
+      const to = where(word, page);
+      const name = [{ type: "text", value: word }];
+      out.push({ type: "text", value: text.slice(from, index) }, to ? link(to, name) : { type: "element", tagName: "a", properties: { href: `name:${word}` }, children: name });
+      from = index + word.length;
     }
     return [...out, { type: "text", value: text.slice(from) }];
   };
@@ -108,6 +108,7 @@ export const PageText = memo(function PageText({ page, onHeadings }: { page: Pag
                 </a>
               );
             }
+            if (href.startsWith("name:")) return <Name word={href.slice(5)}>{children}</Name>;
             const [path = "", hash] = href.replace(/^app:/, "").split("#");
             const known = decode(hash);
             if (href.startsWith("app:")) {
@@ -118,7 +119,8 @@ export const PageText = memo(function PageText({ page, onHeadings }: { page: Pag
               );
             }
             const target = path ? resolve(page.id, decode(path) ?? path) : page.id;
-            if (/^[a-z][a-z0-9+.-]*:|^\//i.test(href) || !target || (path && !page.pages.includes(target))) return <span title={href && `这里不显示：${href}`}>{children}</span>;
+            if (/^[a-z][a-z0-9+.-]*:|^\//i.test(href) || !target) return <span title={href && `这里不显示：${href}`}>{children}</span>;
+            if (path && !page.pages.includes(target)) return <Name word={target + (known ? `#${known}` : "")}>{children}</Name>;
             return (
               <Link to="/pages/$" params={{ _splat: target }} hash={known}>
                 {children}

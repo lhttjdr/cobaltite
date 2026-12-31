@@ -542,9 +542,11 @@ impl Reader {
             if !desk.mirror {
                 // Where the checks of the type run, its confirmations are asked for.
                 let confirm = crate::change::confirms(self.connection(), &task.id)?;
+                let hint = crate::change::hint(self.connection(), &task.id)?;
                 let checked = |t: &&mut Transition| t.needs.contains(&Need::Checks);
                 for way in transitions.iter_mut().filter(checked) {
                     way.confirm.clone_from(&confirm);
+                    way.hint.clone_from(&hint);
                 }
             }
             tasks.push(Task {
@@ -800,6 +802,7 @@ fn transitions(
             needs: t.needs.clone(),
             counts: t.counts,
             confirm: Vec::new(),
+            hint: None,
             refused: if desk.mirror {
                 Some(Need::Mirror)
             } else {

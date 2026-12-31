@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { useBacklog, useBoard, useCost, usePool } from "./api/client";
 import type { Card, IssueRow, TaskRow } from "./api/types";
 import { tokens } from "./cost";
+import { Names } from "./links";
 import { Meter, usd } from "./pool";
 import { age, IdLink, Loaded, Person, State, when } from "./ui";
 
@@ -52,7 +53,7 @@ function Waiting() {
             <li key={i.id}>
               <IdLink id={i.id} />
               <span>
-                <b>{i.flag!.reason}</b>
+                <b><Names>{i.flag!.reason!}</Names></b>
                 <span className="needs">{i.title}</span>
               </span>
               <span className="muted">{i.flag!.since != null && age(i.flag!.since, data.head.read_at)}</span>

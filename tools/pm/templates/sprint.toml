@@ -1,10 +1,10 @@
-# Both after the end of the sprint, without a reviewer.
+# The end of a sprint: an issue which the server makes, "Sprint 01-01 收尾". Without a reviewer.
 name = "sprint"
-label = "Sprint"
+label = "Sprint 收尾"
 finish = "direct"
 
 [[task]]
-key = "report"
+key = "result"
 label = "报告"
 author = ["pm"]
 progress = 50

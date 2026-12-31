@@ -125,7 +125,7 @@ requests! {
     RemoveLink "remove_link" { item: String, link: LinkKey }
 }
 
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, Default)]
 #[serde(deny_unknown_fields)]
 pub struct NewIssue {
     pub title: String,

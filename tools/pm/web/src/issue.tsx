@@ -7,6 +7,8 @@ import { canWrite } from "./api/change";
 import type { Event, Flag, Head, Issue, IssueLink, Named, Task, Transition } from "./api/types";
 import { FlagDialog, MoveDialog, NEED, STOPPED } from "./change";
 import { Comments, Entries } from "./comments";
+import { Names, Of } from "./links";
+import { MemberName, RoleName } from "./member";
 import { Text } from "./text";
 import { Blocked, Epic, hours, IdLink, issueOf, Loaded, Long, Person, PRIORITY, READ_ONLY, ReadOnly, State, useLabels, when, worked } from "./ui";
 
@@ -25,9 +27,9 @@ function History({ events }: { events: (Event & { kind?: Named })[] }) {
             <time>{e.at != null && when(e.at)}</time>
             <div>
               {e.kind && <b>{e.kind.label} </b>}
-              {VERB[e.verb] ?? e.verb}，{e.role?.label ?? e.by}
-              <Long>{e.text}</Long>
-              {e.cause && <p>原因：{e.cause}</p>}
+              {VERB[e.verb] ?? e.verb}，{e.by ? <><MemberName id={e.by} />{e.role && <span className="muted"> · {e.role.label}</span>}</> : e.role && <RoleName id={e.role.id}>{e.role.label}</RoleName>}
+              <Long><Names>{e.text}</Names></Long>
+              {e.cause && <p>原因：<Names>{e.cause}</Names></p>}
             </div>
           </li>
         ))}
@@ -91,7 +93,7 @@ export function IssueView({ data }: { data: Issue }) {
         <ReadOnly head={data.head} />
       </div>
       {data.long_title && <p className="muted">{data.long_title}</p>}
-      {data.notices.map((n) => <p key={n.code + n.text} className="stale">{n.text}</p>)}
+      {data.notices.map((n) => <p key={n.code + n.text} className="stale"><Names>{n.text}</Names></p>)}
       <div className="two">
         <div>
           {brief && (
@@ -157,7 +159,7 @@ export function IssueView({ data }: { data: Issue }) {
               <Tabs.Panel value="history" pt="sm">
                 <History events={data.tasks.flatMap((t) => t.events.map((e) => ({ ...e, kind: t.kind })))} />
               </Tabs.Panel>
-              <Tabs.Panel value="comments" pt="sm"><Comments head={data.head} item={data.id} list={data.comments} /></Tabs.Panel>
+              <Tabs.Panel value="comments" pt="sm"><Comments issue={data} item={data.id} list={data.comments} /></Tabs.Panel>
               <Tabs.Panel value="log" pt="sm"><Entries list={data.log} /></Tabs.Panel>
               {rest.map((s) => <Tabs.Panel key={s.name} value={`text ${s.name}`} pt="sm"><Text>{s.text}</Text></Tabs.Panel>)}
             </Tabs>
@@ -233,14 +235,14 @@ export function TaskView({ data, task }: { data: Issue; task: Task }) {
       </div>
       <div className="two">
         <div>
-          {task.left_out && <p>不做：{task.left_out}</p>}
+          {task.left_out && <p>不做：<Names>{task.left_out}</Names></p>}
           <section>
             <h2>提交和评审</h2>
             <History events={task.events} />
           </section>
           <section>
             <h2>评论</h2>
-            <Comments head={data.head} item={task.id} list={data.comments.filter((c) => c.item === task.id)} />
+            <Comments issue={data} item={task.id} list={data.comments.filter((c) => c.item === task.id)} />
           </section>
         </div>
         <aside>
@@ -280,12 +282,17 @@ const taskRoute = getRouteApi("/task/$id");
 
 export function IssuePage() {
   const { id } = issueRoute.useParams();
-  return <Loaded query={useIssue(id)}>{(data) => <IssueView key={id} data={data} />}</Loaded>;
+  return (
+    <Of value={id}>
+      <Loaded query={useIssue(id)}>{(data) => <IssueView key={id} data={data} />}</Loaded>
+    </Of>
+  );
 }
 
 export function TaskPage() {
   const { id } = taskRoute.useParams();
   return (
+    <Of value={id}>
     <Loaded query={useIssue(issueOf(id))}>
       {(data) => {
         const task = data.tasks.find((t) => t.id === id);
@@ -298,5 +305,6 @@ export function TaskPage() {
         );
       }}
     </Loaded>
+    </Of>
   );
 }

@@ -50,6 +50,11 @@ pub(crate) fn apply(
                     "The files do not have all changes yet: they are written within a minute, but not over a file which somebody changed by hand (pm wake: FOREIGN).",
                 ));
             }
+            if *mode == Mode::Service && crate::ledger::mirrors(tx)? {
+                for task in crate::facts::done_by_the_word(tx)? {
+                    tx.set_item(&task, json!({ "state": "done" }))?;
+                }
+            }
             keep_version(tx, who, "setting", "mode", mode.name())
         }
         Request::Machine {
@@ -346,7 +351,7 @@ pub(crate) fn add_tasks(tx: &mut Tx<'_>, of: &str, template: &Template, small: b
     Ok(())
 }
 
-fn new_issue(tx: &mut Tx<'_>, issue: &NewIssue) -> Result<Done> {
+pub(crate) fn new_issue(tx: &mut Tx<'_>, issue: &NewIssue) -> Result<Done> {
     not_empty("title", &issue.title)?;
     one_line("title", &issue.title)?;
     one_line("short", issue.short.as_deref().unwrap_or_default())?;

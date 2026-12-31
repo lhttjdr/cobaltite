@@ -160,6 +160,81 @@ test("a comment stands at once in the list, as the user's", async ({ page }) => 
   await expect(page.getByLabel("写评论")).toHaveValue("");
 });
 
+test("@ opens the list of the members; the arrows and Enter choose, and the comment has the name", async ({ page }) => {
+  await page.goto("/issue/T0001");
+  await page.getByRole("tab", { name: /评论/ }).click();
+  const field = page.getByLabel("写评论");
+  await field.pressSequentially("请 @runtime");
+  await expect(page.getByRole("option")).toHaveCount(3);
+  await field.press("ArrowDown");
+  await expect(page.getByRole("option", { name: /运行时工程师乙/ })).toHaveAttribute("data-combobox-selected", "true");
+  await field.press("Enter");
+  await expect(field).toHaveValue("请 @运行时工程师乙 ");
+  await expect(page.getByRole("option")).toHaveCount(0);
+  await field.pressSequentially("看一下，@java");
+  await page.getByRole("option", { name: /Java 工程师甲/ }).click();
+  await field.pressSequentially("也看");
+  await expect(field).toHaveValue("请 @运行时工程师乙 看一下，@Java 工程师甲 也看");
+  await field.pressSequentially(" @");
+  await expect(page.getByRole("option").first()).toBeVisible();
+  await field.press("Escape");
+  await expect(page.getByRole("option")).toHaveCount(0);
+  await expect(page.getByRole("tab", { name: /评论/ })).toBeVisible();
+  await field.press("Backspace");
+  const sent = page.waitForRequest((r) => r.method() === "POST");
+  await page.getByRole("button", { name: "发送" }).click();
+  expect((await sent).postDataJSON()).toEqual({ text: "请 @runtime-b 看一下，@java-a 也看" });
+  await expect(page.locator(".of-user .mention")).toHaveText(["@运行时工程师乙", "@Java 工程师甲"]);
+});
+
+test("a member is added with an id from the name, changed, sent away and brought back, each with a reason", async ({ page }) => {
+  await page.goto("/people");
+  await page.getByRole("button", { name: "添加成员" }).click();
+  await dialog(page).getByLabel("名字").fill("魏澜");
+  await expect(dialog(page).getByLabel("编号")).toHaveValue("wei-lan");
+  await dialog(page).getByRole("combobox", { name: "角色" }).click();
+  await page.getByRole("option", { name: "Java 工程师" }).click();
+  await dialog(page).getByLabel("原因").fill("Java 的任务在排队");
+  const sent = page.waitForRequest((r) => r.method() === "POST");
+  await dialog(page).getByRole("button", { name: "添加", exact: true }).click();
+  expect((await sent).postDataJSON()).toEqual({ id: "wei-lan", name: "魏澜", role: "java-engineer", good_at: [], why: "Java 的任务在排队" });
+  const row = page.getByRole("listitem", { name: "魏澜" });
+  await expect(row).toContainText("空闲");
+  await expect(dialog(page)).toHaveCount(0);
+
+  await page.getByRole("button", { name: "改 魏澜" }).click();
+  await expect(dialog(page).getByLabel("编号")).toBeDisabled();
+  await dialog(page).getByRole("checkbox", { name: "Java", exact: true }).check();
+  await dialog(page).getByLabel("原因").fill("做过");
+  await button(page, "保存").click();
+  await expect(row).toContainText("Java");
+
+  await page.getByRole("button", { name: "离开 魏澜" }).click();
+  await dialog(page).getByLabel("原因").fill("排完了");
+  await dialog(page).getByRole("button", { name: "离开" }).click();
+  await expect(row).toHaveCount(0);
+  await page.getByRole("button", { name: /^已离开/ }).click();
+  await row.getByRole("link", { name: "魏澜" }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("魏澜");
+  await expect(page.locator(".history li")).toHaveCount(3);
+  await page.getByRole("button", { name: "回来 魏澜" }).click();
+  await dialog(page).getByLabel("原因").fill("又要用");
+  await dialog(page).getByRole("button", { name: "回来" }).click();
+  await expect(page.getByRole("button", { name: "离开 魏澜" })).toBeEnabled();
+});
+
+test("an id which is taken is refused in the dialog", async ({ page }) => {
+  await page.goto("/people");
+  await page.getByRole("button", { name: "添加成员" }).click();
+  await dialog(page).getByLabel("名字").fill("某人");
+  await dialog(page).getByLabel("编号").fill("java-a");
+  await dialog(page).getByRole("combobox", { name: "角色" }).click();
+  await page.getByRole("option", { name: "Java 工程师" }).click();
+  await dialog(page).getByLabel("原因").fill("试");
+  await dialog(page).getByRole("button", { name: "添加", exact: true }).click();
+  await expect(dialog(page).getByRole("alert")).toContainText("已经有人用了");
+});
+
 test("an issue is dragged into the running sprint, whose goal stands: with a reason", async ({ page }) => {
   await page.goto("/backlog");
   const sprint = page.getByRole("region", { name: /^Sprint/ }).first();
