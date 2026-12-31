@@ -1691,14 +1691,18 @@ impl<'a> Gen<'a> {
             self.line(format!("br i1 {present}, label %{have}, label %{none}"));
             self.start(&have);
             let address = self.call("i64", "cbl_address_of", &format!("ptr %ctx, ptr {ptr}, i32 {name}"));
-            let copied = self.call("i1", "cbl_parameter_copy", &format!("ptr %ctx, i32 {n}"));
-            self.line(format!("call void @cbl_note_kept_copy(ptr %ctx, i32 {current}, i32 {item}, i1 {copied})"));
+            if based.kept_at_entry {
+                let copied = self.call("i1", "cbl_parameter_copy", &format!("ptr %ctx, i32 {n}"));
+                self.line(format!("call void @cbl_note_kept_copy(ptr %ctx, i32 {current}, i32 {item}, i1 {copied})"));
+            }
             let from = self.label();
             self.line(format!("br label %{from}"));
             self.start(&from);
             self.line(format!("br label %{join}"));
             self.start(&none);
-            self.line(format!("call void @cbl_note_kept_copy(ptr %ctx, i32 {current}, i32 {item}, i1 false)"));
+            if based.kept_at_entry {
+                self.line(format!("call void @cbl_note_kept_copy(ptr %ctx, i32 {current}, i32 {item}, i1 false)"));
+            }
             self.line(format!("br label %{join}"));
             self.start(&join);
             let v = self.value();
@@ -4678,7 +4682,8 @@ impl<'a> Gen<'a> {
         };
         self.enter_program(id);
         self.line(format!("call void @cbl_caller(ptr %ctx, i32 {program})"));
-        if arguments.iter().any(|a| a.is_copy) {
+        // [MF] Only a program which keeps links asks which arguments are copies.
+        if callee.keeps_links().is_some() && arguments.iter().any(|a| a.is_copy) {
             let n = arguments.len().max(1);
             let mask = self.alloca(&format!("[{n} x i8]"));
             for (i, a) in arguments.iter().enumerate() {
