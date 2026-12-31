@@ -2,7 +2,7 @@
 id: T1304
 title: Join check: a script for each merge, and typed calls of native functions
 short: 尽早发现合并冲突：合并检查脚本与接口公告
-state: todo
+state: doing
 priority: high
 size: S
 estimate_h: 4

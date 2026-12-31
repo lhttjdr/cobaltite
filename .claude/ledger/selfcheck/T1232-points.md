@@ -13,3 +13,6 @@ P12 Does the design register/use only rows UKC-135-180 for T1232's new cases and
 P13 (review 1, missed before) Which programs that Java runs right today are stopped or refused because a parameter now shares its argument's storage: R(5:N) at the end of the record (`shareFrom`), a level 66 argument, and are they still run, or told with a row and in the guide?
 P14 (review 1, missed before) Is the reach of R1(1:N), R1 shorter than the parameter, answered the same by a literal and by a name in an item (`fits` decides before `call_one`), and does the guide say it so?
 P15 (review 1, missed before) R(1:N) of WORKING-STORAGE in a run which does have a file that `tracks`: is it as run, and if not, is it told to the user of Java?
+P16 (review 2, new with the wider copy) Does R(1:N) with N = 0, or a start of 0, still stop with the words of today where the copy is as long as max(N, parameter)?
+P17 (review 2, missed before) R1(2:N), a part near the end of an item which is not the last of its record: does the program called get the bytes of the next item as with run, and if not, is it told?
+P18 (review 2) Is there a row for each life of the field behind: a second CALL with an item of WORKING-STORAGE, a recursive program, the record read again while the program called is running?
