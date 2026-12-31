@@ -210,10 +210,10 @@ fn owners(connection: &Connection) -> Result<Vec<Owner>> {
 }
 
 /// The kinds of lines, the most urgent first. What waits on purpose comes last.
-const KINDS: [&str; 26] = [
-    "SWITCH", "FOREIGN", "BACKUP", "COPY", "SEARCH", "TYPES", "WORKFLOW", "EPICS", "TAKEOVER",
-    "MACHINE", "BLOCKED", "RESUME", "DEAD-RUN", "LOST", "STALE", "BOX", "RED", "CAUSE", "RETURNED",
-    "REVIEW", "NOBODY", "CLOSE", "JOIN", "GOAL", "REPORT", "PAUSED",
+const KINDS: [&str; 28] = [
+    "SWITCH", "FOREIGN", "BACKUP", "COPY", "SEARCH", "TYPES", "WORKFLOW", "PEOPLE", "AGENT",
+    "EPICS", "TAKEOVER", "MACHINE", "BLOCKED", "RESUME", "DEAD-RUN", "LOST", "STALE", "BOX", "RED",
+    "CAUSE", "RETURNED", "REVIEW", "NOBODY", "CLOSE", "JOIN", "GOAL", "REPORT", "PAUSED",
 ];
 
 struct Lines(Vec<Value>);
@@ -303,6 +303,7 @@ impl Reader {
                 format!("a session became the PM {words}. Was it you? If not, tell the user"),
             );
         }
+        self.people_lines(&mut lines, now)?;
         let runs = spool.last_runs(now);
         self.users_at_work(&mut lines, &runs, seen, agents, now)?;
         for owner in owners(self.connection())? {
@@ -362,6 +363,40 @@ impl Reader {
                 since,
                 words,
             );
+        }
+        Ok(())
+    }
+
+    /// The members whom a load of `people.toml` added or changed, for a day: the file can come to `main` with the branch of an agent.
+    fn people_lines(&self, lines: &mut Lines, now: i64) -> Result<()> {
+        let sql = "SELECT at, reason, answer FROM change WHERE verb = 'load_people' AND at > ?1 ORDER BY seq";
+        for row in self.rows(sql, &[&(now - 24 * 3600)])? {
+            let answer: Value = serde_json::from_str(text(&row, "answer")).unwrap_or_default();
+            let mut words = Vec::new();
+            for (name, what) in [
+                ("added", "added"),
+                ("changed", "changed"),
+                ("left", "left as here, since the page changed it too"),
+            ] {
+                let all: Vec<_> = answer[name]
+                    .as_array()
+                    .into_iter()
+                    .flatten()
+                    .filter_map(Value::as_str)
+                    .collect();
+                match all.as_slice() {
+                    [] => {}
+                    some if some.len() <= 5 => {
+                        words.push(format!("{what}: {}", some.join(", ")));
+                    }
+                    many => words.push(format!("{} {what}", many.len())),
+                }
+            }
+            if !words.is_empty() {
+                let at = row["at"].as_i64().unwrap_or(0);
+                let words = format!("{} ({})", words.join("; "), text(&row, "reason"));
+                lines.add("PEOPLE", "", "", at, words);
+            }
         }
         Ok(())
     }
@@ -591,7 +626,7 @@ impl Reader {
         } else if waits_for_reviewer(task) {
             let mut free = Vec::new();
             for role in task.definition.roles(Duty::Reviewer) {
-                let sql = "SELECT id FROM user u WHERE role = ?1 AND active = 1 AND NOT EXISTS (SELECT 1 FROM assignment WHERE user = u.id AND until IS NULL) ORDER BY length(id), id";
+                let sql = "SELECT id FROM user u WHERE role = ?1 AND kind = 'agent' AND active = 1 AND NOT EXISTS (SELECT 1 FROM assignment WHERE user = u.id AND until IS NULL) ORDER BY length(id), id";
                 free.extend(
                     self.rows(sql, &[role])?
                         .iter()
@@ -599,7 +634,7 @@ impl Reader {
                 );
             }
             let free = if free.is_empty() {
-                "nobody is free, a new one is taken".to_owned()
+                "nobody is free".to_owned()
             } else {
                 format!("free: {}", free.join(", "))
             };
@@ -675,9 +710,14 @@ impl Reader {
         let tx = crate::rows::Tx::look(self.connection(), &outside, 0)?;
         let place = crate::work::Place::of(&tx, task)?;
         match crate::work::may_begin(&tx, &place) {
-            Err(refusal) if refusal.error == Code::Internal => Err(refusal),
-            answer => Ok(answer.err()),
+            Err(refusal) if refusal.error == Code::Internal => return Err(refusal),
+            Err(refusal) => return Ok(Some(refusal)),
+            Ok(()) => {}
         }
+        // Then only somebody is missing who does it.
+        let roles = crate::permissions::Roles::of(self.connection())?;
+        let waits = crate::work::waits_for_a_member(&tx, &roles, task, Duty::Author)?;
+        Ok(waits.map(|role| Refusal::new(Code::NobodyFree, format!("waits for a free {role}"))))
     }
 
     /// `{in_work, ready, refused, not_through}`: what is to be done next at each issue in work, which issues can start, and

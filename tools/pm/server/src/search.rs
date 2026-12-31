@@ -71,7 +71,7 @@ async fn find(service: Data<Service>, http: HttpRequest) -> Answered {
         as_on_the_board(reader, around, &mut found)?;
         Ok(found)
     };
-    service.screen(found).await
+    service.read_around(found).await
 }
 
 async fn named(service: Data<Service>, http: HttpRequest) -> Answered {
@@ -91,7 +91,7 @@ async fn page(service: Data<Service>, http: HttpRequest, path: Path<String>) -> 
                 as_on_the_board(reader, around, &mut page)?;
                 Ok(page)
             };
-            return service.screen(page).await;
+            return service.read_around(page).await;
         }
         PageQuestion { headings: Some(1), part: None, lines: None, all: None } => Wanted::Headings,
         PageQuestion { headings: None, part: Some(part), lines: None, all: None } => Wanted::Part(part),

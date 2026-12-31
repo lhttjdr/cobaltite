@@ -4,10 +4,11 @@ use crate::{Result, internal};
 use rusqlite::Connection;
 use std::path::Path;
 
-/// A new one adds tables and columns. It renames and drops none: the history names them, and is played again from the start.
-const MIGRATIONS: [&str; 2] = [
+/// A new one adds tables and columns. A table can be made anew with more columns; none gets another name or goes: the history names them, and is played again from the start.
+const MIGRATIONS: [&str; 3] = [
     include_str!("../migrations/0003.sql"),
     include_str!("../migrations/0004.sql"),
+    include_str!("../migrations/0005.sql"),
 ];
 /// The number of the first of them. The forms before it had steps in the place of tasks: such a database is not converted but filled
 /// anew (DESIGN.md, 11.4).
@@ -125,14 +126,61 @@ pub(crate) fn migrate_with(
             .execute("VACUUM INTO ?1", [&copy])
             .map_err(internal)?;
     }
+    // A table which is made anew is gone for a moment: the references to it are looked at when all is in place.
+    let on: bool = connection
+        .pragma_query_value(None, "foreign_keys", |r| r.get(0))
+        .map_err(internal)?;
+    connection
+        .pragma_update(None, "foreign_keys", false)
+        .map_err(internal)?;
+    let done = each_form(connection, first, migrations, done);
+    connection
+        .pragma_update(None, "foreign_keys", on)
+        .map_err(internal)?;
+    done
+}
+
+fn each_form(
+    connection: &mut Connection,
+    first: usize,
+    migrations: &[&str],
+    done: usize,
+) -> Result<()> {
     for (number, sql) in (first..).zip(migrations).skip(done) {
         let tx = connection.transaction().map_err(internal)?;
         tx.execute_batch(sql).map_err(internal)?;
+        let lost: i64 = tx
+            .query_row("SELECT count(*) FROM pragma_foreign_key_check", [], |r| {
+                r.get(0)
+            })
+            .map_err(internal)?;
+        if lost > 0 {
+            return Err(internal(format!(
+                "form {number}: {lost} references lead nowhere, so the database stays as it was"
+            )));
+        }
         tx.pragma_update(None, "user_version", number as i64)
             .map_err(internal)?;
         tx.commit().map_err(internal)?;
     }
     Ok(())
+}
+
+impl Table {
+    pub(crate) fn key_of(&self, row: &crate::rows::Fields) -> serde_json::Value {
+        let one = |k: &&str| ((*k).to_owned(), row[*k].clone());
+        serde_json::Value::Object(self.key.iter().map(one).collect())
+    }
+}
+
+/// The columns of a table which name a user.
+pub(crate) fn naming_users(connection: &Connection, table: &str) -> Result<Vec<String>> {
+    let sql = "SELECT \"from\" AS name FROM pragma_foreign_key_list(?1) WHERE \"table\" = 'user'";
+    let rows = crate::rows::query(connection, sql, &[&table])?;
+    Ok(rows
+        .iter()
+        .filter_map(|r| r["name"].as_str().map(str::to_owned))
+        .collect())
 }
 
 #[cfg(test)]

@@ -325,9 +325,9 @@ pub enum Command {
     },
     /// An issue which is through was joined into `next`
     Joined { id: String, commit: String },
-    /// Workers
+    /// Members: made, changed and retired only by the PM or the user, with a reason
     #[command(subcommand)]
-    User(User),
+    Person(Person),
     /// Runs of agents
     #[command(subcommand)]
     Run(Run),
@@ -349,19 +349,46 @@ pub enum Command {
 }
 
 #[derive(Subcommand)]
-pub enum User {
-    /// Another worker of a role
-    Add { role: String },
-    /// Only without work
+pub enum Person {
+    /// One more: pm person add wei-lan --name 魏澜 --role runtime-engineer --why "…"
+    Add {
+        id: String,
+        #[arg(long)]
+        name: String,
+        #[arg(long)]
+        role: String,
+        /// Ids of 大目标, with commas
+        #[arg(long, value_delimiter = ',')]
+        good_at: Vec<String>,
+        #[arg(long)]
+        why: String,
+    },
+    /// What is left out stays
+    Set {
+        id: String,
+        #[arg(long)]
+        name: Option<String>,
+        #[arg(long)]
+        role: Option<String>,
+        #[arg(long, value_delimiter = ',')]
+        good_at: Option<Vec<String>>,
+        #[arg(long)]
+        why: String,
+    },
+    /// Has left; only without work
     Retire {
-        user: String,
+        id: String,
         #[arg(long)]
         why: String,
     },
     /// Back again
-    Activate { user: String },
+    Activate {
+        id: String,
+        #[arg(long)]
+        why: String,
+    },
     /// Its work and its run
-    Show { user: String },
+    Show { id: String },
 }
 
 /// Why something is done: the problem it answers, or a reason.

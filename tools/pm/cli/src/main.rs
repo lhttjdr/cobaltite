@@ -6,7 +6,7 @@ mod args;
 mod client;
 mod show;
 
-use args::{Cli, Command, Delivery, Ground, Machine, Run, Sprint, Task, Template, User};
+use args::{Cli, Command, Delivery, Ground, Machine, Person, Run, Sprint, Task, Template};
 use clap::Parser;
 use client::{Client, Failed, part};
 use serde_json::{Map, Value, json};
@@ -450,8 +450,7 @@ impl Pm {
             Command::Dispatch { task: Task { task }, role, user, duty } => {
                 let task = self.task(&task)?;
                 self.post("/api/dispatch", json!({ "task": task, "role": role, "user": user, "duty": duty }), |a| {
-                    let new = if a["user_is_new"] == true { ", new" } else { "" };
-                    let who = format!("{} {} ({}{new}: {})", word(a, "user"), word(a, "name"), word(a, "duty"), word(a, "why_this_user"));
+                    let who = format!("{} {} ({}: {})", word(a, "user"), word(a, "name"), word(a, "duty"), word(a, "why_this_user"));
                     format!("{task} → {who}, run {}\n{}", word(a, "run"), first_line(a, word(a, "user")))
                 })
             }
@@ -496,7 +495,7 @@ impl Pm {
                 self.post(&format!("/api/items/{}/first", part(&id)), json!({ "words": words, "told": told }), |_| line)
             }
             Command::Joined { id, commit } => self.post(&format!("/api/items/{}/join", part(&id)), json!({ "commit": commit }), |_| format!("{id} is joined into next: {commit}")),
-            Command::User(user) => self.user(user),
+            Command::Person(person) => self.person(person),
             Command::Run(Run::Link { run, agent }) => self.post(&format!("/api/runs/{}/link", part(&run)), json!({ "agent": agent }), |_| format!("{run} is agent {agent}")),
             Command::Sprint(sprint) => self.sprint(sprint),
             Command::Delivery(delivery) => self.delivery(delivery),
@@ -862,28 +861,49 @@ impl Pm {
             .as_array()
             .into_iter()
             .flatten()
-            .find(|u| u["id"] == json!(user))
+            .find(|u| u["id"] == json!(user) || u["called"] == json!(user))
             .cloned();
-        found.ok_or_else(|| End::Wrong(format!("There is no user {user}: pm team.")))
+        found.ok_or_else(|| End::Wrong(format!("There is no member {user}: pm team.")))
     }
 
-    fn user(&self, user: User) -> Done {
-        match user {
-            User::Add { role } => self.post("/api/users", json!({ "role": role }), |a| {
-                format!("{} {}", word(a, "id"), word(a, "name"))
-            }),
-            User::Retire { user, why } => self.post(
-                &format!("/api/users/{}/retire", part(&user)),
-                json!({ "why": why }),
-                |_| format!("{user} is retired"),
-            ),
-            User::Activate { user } => self.post(
-                &format!("/api/users/{}/activate", part(&user)),
-                json!({}),
-                |_| format!("{user} is active"),
-            ),
-            User::Show { user } => {
-                let found = self.user_named(&user)?;
+    fn person(&self, person: Person) -> Done {
+        let path = |id: &str, verb: &str| format!("/api/people/{}{verb}", part(id));
+        match person {
+            Person::Add {
+                id,
+                name,
+                role,
+                good_at,
+                why,
+            } => {
+                let body =
+                    json!({ "id": id, "name": name, "role": role, "good_at": good_at, "why": why });
+                self.post("/api/people", body, |_| format!("{id} {name} is a member"))
+            }
+            Person::Set {
+                id,
+                name,
+                role,
+                good_at,
+                why,
+            } => {
+                let body = json!({ "name": name, "role": role, "good_at": good_at, "why": why });
+                self.change("PATCH", &path(&id, ""), body, |_| {
+                    format!("{id} is changed")
+                })
+            }
+            Person::Retire { id, why } => {
+                self.post(&path(&id, "/retire"), json!({ "why": why }), |_| {
+                    format!("{id} has left")
+                })
+            }
+            Person::Activate { id, why } => {
+                self.post(&path(&id, "/activate"), json!({ "why": why }), |_| {
+                    format!("{id} is back")
+                })
+            }
+            Person::Show { id } => {
+                let found = self.user_named(&id)?;
                 if self.json {
                     show::out(&found.to_string());
                 } else {

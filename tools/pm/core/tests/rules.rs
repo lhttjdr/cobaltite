@@ -100,14 +100,7 @@ fn cases() -> Vec<Case> {
             "java-a",
             log("T0001-1", "a"),
             "java-a acts only with the token of its run.",
-            |t| {
-                drop(t.done(
-                    "pm",
-                    Request::NewUser {
-                        role: "java-engineer".into(),
-                    },
-                ))
-            },
+            |t| drop(t.member("java-engineer")),
             |t| {
                 before_code(t);
                 t.done("pm", dispatch_to("T0001-3", "java-a"));
@@ -126,7 +119,7 @@ fn cases() -> Vec<Case> {
             PmActive,
             "pm",
             Request::Hello { take_over: false },
-            "pm is active since ? (last act ?), and there is one PM. An agent has a token of its own: it stands in the first line of its brief. When it is void, report to the PM.",
+            "chief is active since ? (last act ?), and there is one PM. An agent has a token of its own: it stands in the first line of its brief. When it is void, report to the PM.",
             |t| t.later(599),
             |t| {
                 t.later(1);
@@ -169,7 +162,7 @@ fn cases() -> Vec<Case> {
             NotAllowed,
             "pm",
             pass("T0001-1"),
-            "pm may not pass or return a task: its reviewer does.",
+            "chief (pm) may not pass or return a task: its reviewer does.",
             |t| drop(t.write("T0001-1", "task-investigator")),
             |_| Some(("human", pass("T0001-1"))),
         ),
@@ -177,7 +170,7 @@ fn cases() -> Vec<Case> {
             NotAllowed,
             "pm",
             waive("T0001", OwnWork),
-            "pm exempts nobody from own_work: only the human can.",
+            "chief (pm) exempts nobody from own_work: only the human can.",
             |_| {},
             |_| Some(("human", waive("T0001", OwnWork))),
         ),
@@ -235,7 +228,7 @@ fn cases() -> Vec<Case> {
             UserBusy,
             "pm",
             dispatch_to("T0002-1", "study-a"),
-            "study-a has T0001-1 (in review, since ?). Leave out --user, and a free or new one is taken.",
+            "study-a has T0001-1 (in review, since ?). Leave out --user, and a free one is taken.",
             |t| {
                 t.add_issue(json!({}));
                 t.write("T0001-1", "task-investigator");
@@ -251,16 +244,12 @@ fn cases() -> Vec<Case> {
             dispatch_to("T0001-1", "study-a"),
             "study-a is retired.",
             |t| {
+                t.member("task-investigator");
                 t.done(
                     "pm",
-                    Request::NewUser {
-                        role: "task-investigator".into(),
-                    },
-                );
-                t.done(
-                    "pm",
-                    Request::RetireUser {
-                        user: "study-a".into(),
+                    Request::RetirePerson {
+                        person: "study-a".into(),
+                        version: None,
                         why: "a".into(),
                     },
                 );
@@ -268,8 +257,10 @@ fn cases() -> Vec<Case> {
             |t| {
                 t.done(
                     "pm",
-                    Request::ActivateUser {
-                        user: "study-a".into(),
+                    Request::ActivatePerson {
+                        person: "study-a".into(),
+                        version: None,
+                        why: "back".into(),
                     },
                 );
                 None
@@ -278,8 +269,9 @@ fn cases() -> Vec<Case> {
         case(
             UserRetired,
             "pm",
-            Request::RetireUser {
-                user: "study-a".into(),
+            Request::RetirePerson {
+                person: "study-a".into(),
+                version: None,
                 why: "a".into(),
             },
             "study-a has T0001-1: withdraw it first.",
@@ -684,7 +676,7 @@ fn cases() -> Vec<Case> {
             VersionConflict,
             "pm",
             set("T0001", json!({ "version": 1, "estimate_h": 5 })),
-            "estimate_h of T0001 was changed by pm at ? (version 2, yours 1).",
+            "estimate_h of T0001 was changed by chief at ? (version 2, yours 1).",
             |_| {},
             |_| Some(("pm", set("T0001", json!({ "version": 1, "size": "M" })))),
         ),
@@ -771,6 +763,10 @@ fn each_rule_refuses_and_does_not_beside_it() {
         // change.rs
         Code::Flagged,
         Code::SummaryMissing,
+        // people.rs
+        Code::NobodyFree,
+        Code::PersonInvalid,
+        Code::AgentTaken,
         // planning.rs
         Code::SprintScope,
         Code::GoalFixed,
@@ -818,12 +814,9 @@ fn nobody_reviews_the_own_work() {
         (refused.error, refused.message.as_str()),
         (Code::OwnWork, "check-a wrote T0001-2 and cannot review it.")
     );
-    // Without a name another one is taken, and a new one when there is none.
+    // Without a name another one is taken.
     let answer = test.done("pm", dispatch_as("T0001-2", "feasibility-checker"));
-    assert_eq!(
-        (&answer.more["user"], &answer.more["user_is_new"]),
-        (&json!("check-b"), &json!(true))
-    );
+    assert_eq!(answer.more["user"], "check-b");
     // Only the human exempts from it.
     test.done(
         "pm",
@@ -880,15 +873,18 @@ fn duties_which_the_template_keeps_apart() {
         // It stays so after a retirement: the user is what counts.
         test.done(
             "pm",
-            Request::RetireUser {
-                user: "runtime-a".into(),
+            Request::RetirePerson {
+                person: "runtime-a".into(),
+                version: None,
                 why: "a".into(),
             },
         );
         test.done(
             "pm",
-            Request::ActivateUser {
-                user: "runtime-a".into(),
+            Request::ActivatePerson {
+                person: "runtime-a".into(),
+                version: None,
+                why: "back".into(),
             },
         );
         assert_eq!(

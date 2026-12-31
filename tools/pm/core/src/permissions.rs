@@ -68,6 +68,9 @@ pub struct Role {
 pub struct Roles {
     set: BTreeMap<String, Set>,
     pub role: BTreeMap<String, Role>,
+    /// The member whom the word `pm` of the old ledger means; None: there is none yet.
+    #[serde(skip)]
+    pub(crate) pm: Option<String>,
 }
 
 impl Roles {
@@ -103,7 +106,11 @@ impl Roles {
         )?
         .pop()
         {
-            Some(row) => Roles::parse(row["text"].as_str().unwrap_or_default()),
+            Some(row) => {
+                let mut roles = Roles::parse(row["text"].as_str().unwrap_or_default())?;
+                roles.pm = Some(crate::people::member(connection, "pm")?).filter(|m| m != "pm");
+                Ok(roles)
+            }
             None => Ok(Roles::default()),
         }
     }
@@ -146,15 +153,18 @@ pub(crate) fn needed(request: &Request) -> Option<Permission> {
         | Request::LoadTemplate { .. }
         | Request::LoadWords { .. }
         | Request::LoadWorkflow { .. }
+        | Request::LoadPeople { .. }
+        | Request::LoadEpics { .. }
         | Request::SetMode { .. } => Permission::Load,
         Request::Machine { .. } => Permission::Machines,
         Request::Hello { .. }
         | Request::Start { .. }
         | Request::Stop { .. }
         | Request::Block { .. } => return None,
-        Request::NewUser { .. }
-        | Request::RetireUser { .. }
-        | Request::ActivateUser { .. }
+        Request::AddPerson { .. }
+        | Request::SetPerson { .. }
+        | Request::RetirePerson { .. }
+        | Request::ActivatePerson { .. }
         | Request::NewRun { .. }
         | Request::LinkRun { .. }
         | Request::Dispatch { .. }
@@ -372,9 +382,28 @@ pub(crate) fn roles_of(tx: &Tx<'_>, request: &Request) -> Result<Roles> {
     }
 }
 
-/// Loads `roles.toml`: the rows of the roles, and the one worker of each role which has only one.
+/// The role of names of the old ledger, from before they were a kind of their own.
+const FORMER: &str = "former";
+
+/// Nobody has it any more.
+fn without_former(tx: &mut Tx<'_>) -> Result<()> {
+    if tx.row("role", json!({ "name": FORMER }))?.is_none() {
+        return Ok(());
+    }
+    for user in tx.query("SELECT id FROM user WHERE role = ?1", &[&FORMER])? {
+        let new = json!({ "kind": "old", "role": null, "active": 0 });
+        tx.update("user", json!({ "id": user["id"] }), new)?;
+    }
+    tx.delete("role", json!({ "name": FORMER }))?;
+    Ok(())
+}
+
+/// Loads `roles.toml`: the rows of the roles. It makes no member.
 pub(crate) fn load(tx: &mut Tx<'_>, text: &str) -> Result<()> {
     let roles = Roles::parse(text)?;
+    if !roles.role.contains_key(FORMER) {
+        without_former(tx)?;
+    }
     for name in tx
         .query("SELECT name FROM role", &[])?
         .iter()
@@ -395,9 +424,6 @@ pub(crate) fn load(tx: &mut Tx<'_>, text: &str) -> Result<()> {
             row.insert("name".into(), json!(name));
             tx.insert("role", row.into())
                 .map_err(|e| internal(format!("{name}: {}", e.message)))?;
-        }
-        if role.single && tx.row("user", json!({ "id": role.short }))?.is_none() {
-            tx.insert("user", json!({ "id": role.short, "kind": "agent", "name": role.label, "role": name, "created": tx.now }))?;
         }
     }
     Ok(())

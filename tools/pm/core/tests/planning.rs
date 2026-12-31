@@ -169,7 +169,9 @@ impl Test {
                 l["text"].as_str().unwrap()
             )
         };
-        wake["lines"].as_array().unwrap().iter().map(line).collect()
+        // The members came a moment ago; what is told of them stands in people.rs.
+        let all = wake["lines"].as_array().unwrap().iter();
+        all.filter(|l| l["kind"] != "PEOPLE").map(line).collect()
     }
 
     /// The integration cases of a delivery, passed.
@@ -472,7 +474,7 @@ fn after_a_sprint_come_its_report_and_the_retrospective() {
         "{:?}",
         test.lines()
     );
-    assert_eq!(test.done("pm", dispatch(retro)).more["user"], "coach");
+    assert_eq!(test.done("pm", dispatch(retro)).more["user"], "mentor");
     test.done("coach", start(retro));
     test.done(
         "coach",
@@ -513,7 +515,7 @@ fn only_the_user_cancels_a_sprint() {
         (refused.error, refused.message.as_str()),
         (
             Code::NotAllowed,
-            "pm does this only as the user told: --told \"<words of the user>\"."
+            "chief (pm) does this only as the user told: --told \"<words of the user>\"."
         )
     );
     test.done("pm", cancel(Some("no work today")));
@@ -947,10 +949,13 @@ fn several_deliveries_are_under_way() {
         test.refused("pm", dispatch("B001-4")).message,
         "Name the role for the author of B001-4 docscheck: docs-writer, merge-tester."
     );
-    for wanted in [dispatch_as("B001-4", "pm"), dispatch_to("B001-4", "pm")] {
+    for (wanted, who) in [
+        (dispatch_as("B001-4", "pm"), "pm"),
+        (dispatch_to("B001-4", "pm"), "chief"),
+    ] {
         assert_eq!(
             test.refused("pm", wanted).message,
-            "pm works in its own session and is not dispatched."
+            format!("{who} works in its own session and is not dispatched.")
         );
     }
     test.write("B001-4", "docs-writer");
@@ -1493,7 +1498,7 @@ fn what_the_pm_sees_when_it_wakes() {
             format!("BLOCKED T0007-1: {blocker}: no manual"),
             "CAUSE T0003-1: 2 returns and no common cause: pm cause T0003-1".into(),
             format!("RETURNED T0003-1: 2 returns, nobody at it; was {author}"),
-            "REVIEW T0002-1: waits for a reviewer; free: check-a".into(),
+            "REVIEW T0002-1: waits for a reviewer; free: check-a, check-b, check-c".into(),
             "NOBODY T0001-2: in work, and its next task has no author; study passed 10:00".into(),
             "CLOSE T0004: all tasks have passed, and it is still doing".into(),
             "PAUSED T0006: the machines first; waits for T0004 (doing)".into(),

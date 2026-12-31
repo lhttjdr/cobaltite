@@ -665,7 +665,11 @@ fn begin(
     }
     let taken = work::open_assignment(tx, task, duty)?;
     let taken = taken.as_ref().map(|a| text(a, "user"));
-    let named = by.user.as_deref().filter(|u| !u.trim().is_empty());
+    let named = by.user.as_deref().map(str::trim).filter(|u| !u.is_empty());
+    let named = named
+        .map(|u| crate::people::member(tx.connection(), u))
+        .transpose()?;
+    let named = named.as_deref();
     match (taken, named) {
         (Some(has), Some(new)) if has != new => {
             return refuse(
@@ -928,8 +932,10 @@ fn waits_on(tx: &Tx<'_>, item: &str, words: &str) -> Result<(&'static str, Value
         }
         return Ok(("comment", json!(number)));
     }
-    if tx.row("user", json!({ "id": words }))?.is_some() {
-        return Ok(("user", json!(words)));
+    let member = crate::people::member(tx.connection(), words)?;
+    let user = tx.row("user", json!({ "id": member }))?;
+    if user.is_some_and(|u| u["kind"] != json!("old")) {
+        return Ok(("user", json!(member)));
     }
     Ok(("words", json!(words)))
 }

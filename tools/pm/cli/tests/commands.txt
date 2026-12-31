@@ -5,9 +5,10 @@ $ pm hello pm
 pm, run R0001. Give this with every command:
 /home/demo/Workspaces/koopa-rs/tools/pm/pm -t R0001.…
 $ pm wake
-wake <time>: 0 lines · in work 0 · through, not pushed 0 · reviews waiting: none
+wake <time>: 1 lines · in work 0 · through, not pushed 0 · reviews waiting: none
+PEOPLE                       <day>  55 added (<commit> The first commit)
 $ pm -t {R0001} brief
-You are 项目经理 (pm, pm), run R0001.
+You are 项目经理 (chief, pm), run R0001.
 Give this with every command: /home/demo/Workspaces/koopa-rs/tools/pm/pm -t R0001.…
 You have no task now.
 $ pm -t {R0001} new "Threads of the runtime" --template tool --short 线程 --brief - <<< Do it.\nThen test it.
@@ -102,7 +103,7 @@ docs/none.md is no text which is shown here: docs/, design/, .claude/rules/, .cl
 
 # An author
 $ pm -t {R0001} dispatch T0001.design --role internal-designer
-T0001-1 → designer-a 设计师甲 (author, new: nobody of this role was free), run R0002
+T0001-1 → designer-a 设计师甲 (author: free for the longest time), run R0002
 first line for its agent: /home/demo/Workspaces/koopa-rs/tools/pm/pm -t R0002.… brief
 $ pm -t {R0001} dispatch T0001 --role internal-designer
 Which task of T0001? T0001-1, or T0001 code.
@@ -149,7 +150,7 @@ T0001: comment 3
 $ pm comments T0001
 2 <day> designer-a:
   is row 5 meant?
-3 <day> pm:
+3 <day> chief:
   yes
 $ pm -t {R0002} link docs/a.md --label rows
 T0001: file docs/a.md
@@ -163,7 +164,8 @@ Read: /home/demo/Workspaces/koopa-rs/tools/pm/pm -t R0002.… brief
 $ pm -t {R0002} block - <<< the page is missing
 T0001-1 is blocked. The PM decides; you keep it.
 $ pm wake
-wake <time>: 1 lines · in work 1 · through, not pushed 0 · reviews waiting: none
+wake <time>: 2 lines · in work 1 · through, not pushed 0 · reviews waiting: none
+PEOPLE                       <day>  55 added (<commit> The first commit)
 BLOCKED   T0001-1 design     <day>  designer-a: the page is missing
 $ pm -t {R0001} state T0001 doing
 T0001 is doing (it was so already)
@@ -181,12 +183,13 @@ $ pm -t {R0002} state T0001 done
 designer-a (internal-designer) may not change the state of an issue: the PM does. Use: pm block "<reason>".
 [1]
 $ pm wake
-wake <time>: 1 lines · in work 1 · through, not pushed 0 · reviews waiting: design-reviewer 1
-REVIEW    T0001-1 design     <day>  waits for a reviewer; nobody is free, a new one is taken
+wake <time>: 2 lines · in work 1 · through, not pushed 0 · reviews waiting: design-reviewer 1
+PEOPLE                       <day>  55 added (<commit> The first commit)
+REVIEW    T0001-1 design     <day>  waits for a reviewer; free: design-a, design-b, design-c
 
 # A reviewer, twice; the cause between
 $ pm -t {R0001} dispatch T0001.1
-T0001-1 → design-a 设计审查员甲 (reviewer, new: nobody of this role was free), run R0003
+T0001-1 → design-a 设计审查员甲 (reviewer: free for the longest time), run R0003
 first line for its agent: /home/demo/Workspaces/koopa-rs/tools/pm/pm -t R0003.… brief
 $ pm -t {R0003} start
 设计审查员甲 · T0001-1 design · reviewer · round 1 · since <time>
@@ -206,7 +209,7 @@ T0001 Threads · doing · 4 h
 ## Links: 9e041c978, docs/a.md
 ## Comments of the others
   <day> designer-a: is row 5 meant?
-  <day> pm: yes
+  <day> chief: yes
 ## Log
   <day> designer-a: read the pages
   <day> designer-a: Blocked: the page is missing
@@ -260,11 +263,11 @@ T0001 Threads · doing · 4 h
 ## Claims: docs/a.md, docs/c.md, tools/pm/**
 ## Links: 9e041c978, docs/a.md
 ## Comments of the others, 4 older ones left out
-  <day> pm: note 3
-  <day> pm: note 4
-  <day> pm: note 5
-  <day> pm: note 6
-  <day> pm: note 7
+  <day> chief: note 3
+  <day> chief: note 4
+  <day> chief: note 5
+  <day> chief: note 6
+  <day> chief: note 7
 ## Log
   <day> designer-a: read the pages
   <day> designer-a: Blocked: the page is missing
@@ -285,7 +288,8 @@ $ pm -t {R0002} start
 Second return of T0001-1: the PM writes the common cause first (pm cause T0001-1 "…").
 [1]
 $ pm wake
-wake <time>: 1 lines · in work 1 · through, not pushed 0 · reviews waiting: none
+wake <time>: 2 lines · in work 1 · through, not pushed 0 · reviews waiting: none
+PEOPLE                       <day>  55 added (<commit> The first commit)
 CAUSE     T0001-1 design     <day>  2 returns and no common cause: pm cause T0001-1
 $ pm -t {R0001} cause T0001.1 "rows were not compared with the pages"
 T0001-1: the cause is written, the next round can begin
@@ -314,11 +318,11 @@ T0001 Threads · doing · 4 h
 ## Claims: docs/a.md, docs/c.md, tools/pm/**
 ## Links: 9e041c978, docs/a.md
 ## Comments of the others, 4 older ones left out
-  <day> pm: note 3
-  <day> pm: note 4
-  <day> pm: note 5
-  <day> pm: note 6
-  <day> pm: note 7
+  <day> chief: note 3
+  <day> chief: note 4
+  <day> chief: note 5
+  <day> chief: note 6
+  <day> chief: note 7
 ## Log
   <day> designer-a: read the pages
   <day> designer-a: Blocked: the page is missing
@@ -359,15 +363,15 @@ T0001 Threads · doing · version 5
   <day> T0001-1 pass design-a: all rows
 ## Comments
   <day> designer-a: is row 5 meant?
-  <day> pm: yes
+  <day> chief: yes
   <day> 用户: do the rows of COMP-X…
-  <day> pm: note 1
-  <day> pm: note 2
-  <day> pm: note 3
-  <day> pm: note 4
-  <day> pm: note 5
-  <day> pm: note 6
-  <day> pm: note 7
+  <day> chief: note 1
+  <day> chief: note 2
+  <day> chief: note 3
+  <day> chief: note 4
+  <day> chief: note 5
+  <day> chief: note 6
+  <day> chief: note 7
 ## Log
   <day> designer-a: read the pages
 … more of what ends with … : pm show T0001 --all
@@ -403,16 +407,16 @@ T0001 Threads · doing · version 5
   <day> T0001-1 pass design-a: all rows
 ## Comments
   <day> designer-a: is row 5 meant?
-  <day> pm: yes
+  <day> chief: yes
   <day> 用户: do the rows of COMP-X
       but not the SQL part
-  <day> pm: note 1
-  <day> pm: note 2
-  <day> pm: note 3
-  <day> pm: note 4
-  <day> pm: note 5
-  <day> pm: note 6
-  <day> pm: note 7
+  <day> chief: note 1
+  <day> chief: note 2
+  <day> chief: note 3
+  <day> chief: note 4
+  <day> chief: note 5
+  <day> chief: note 6
+  <day> chief: note 7
 ## Log
   <day> designer-a: read the pages
 $ pm show T0001.1
@@ -424,15 +428,49 @@ There is no T0009.
 
 # The team
 $ pm team
-dispatcher     dispatcher           free
-pm             pm                   free
-coach          process-coach        free
-wbs            wbs-planner          free
+chief          pm                   free
+planner        wbs-planner          free
+router         dispatcher           free
+mentor         process-coach        free
+study-a        task-investigator    free
+check-a        feasibility-checker  free
 designer-a     internal-designer    free since <day>
 design-a       design-reviewer      free since <day>
-team 6 · working 0 · waiting 0 · free 6
+runtime-a      runtime-engineer     free
+grammar-a      grammar-engineer     free
+java-a         java-engineer        free
+procobol-a     procobol-engineer    free
+web-a          web-engineer         free
+rules-a        rules-reviewer       free
+test-a         test-reviewer        free
+it-a           integration-designer free
+merge-a        merge-tester         free
+manual-a       manual-researcher    free
+docs-a         docs-writer          free
+ec2-a          ec2-runner           free
+helper-a       helper               free
+study-b        task-investigator    free
+check-b        feasibility-checker  free
+designer-b     internal-designer    free
+design-b       design-reviewer      free
+runtime-b      runtime-engineer     free
+grammar-b      grammar-engineer     free
+java-b         java-engineer        free
+procobol-b     procobol-engineer    free
+web-b          web-engineer         free
+rules-b        rules-reviewer       free
+test-b         test-reviewer        free
+it-b           integration-designer free
+merge-b        merge-tester         free
+manual-b       manual-researcher    free
+docs-b         docs-writer          free
+ec2-b          ec2-runner           free
+helper-b       helper               free
+study-c        task-investigator    free
+check-c        feasibility-checker  free
+… 16 more lines: pm team --all
 $ pm -t {R0001} dispatch T0001.2 --role java-engineer
-T0001-2 → java-a Java 工程师甲 (author, new: nobody of this role was free), run R0006
+T0001-2 → java-a Java 工程师甲 (author: free for the longest time), run R0006
 first line for its agent: /home/demo/Workspaces/koopa-rs/tools/pm/pm -t R0006.… brief
 $ pm -t {R0001} resume java-a
 java-a (T0001-2): no agent has taken up run R0006; pm resume java-a --new gives a token for a new one
@@ -446,11 +484,11 @@ first line for its agent: /home/demo/Workspaces/koopa-rs/tools/pm/pm -t R0007.�
 $ pm -t {R0006} brief
 No user: give your token (pm -t …). Without it you can only read. The token of an ended run is void; ask the PM.
 [1]
-$ pm user show java-a
+$ pm person show java-a
 java-a Java 工程师甲 · java-engineer · working
   T0001-2 · author · since <day>
   run R0007 · agent not known · last activity <day>
-$ pm -t {R0001} user retire java-a --why "one is enough"
+$ pm -t {R0001} person retire java-a --why "one is enough"
 java-a has T0001-2: withdraw it first.
 [1]
 $ pm -t {R0001} withdraw java-a --why "another first"
@@ -458,21 +496,27 @@ java-a has T0001-2 no more
 $ pm -t {R0001} withdraw java-a
 java-a has no work.
 [2]
-$ pm -t {R0001} user add java-engineer
-java-b Java 工程师乙
-$ pm -t {R0001} user retire java-b --why "one is enough"
-java-b is retired
+$ pm -t {R0001} person add ye-qing --name 叶青 --role java-engineer --why "more work"
+ye-qing 叶青 is a member
+$ pm -t {R0001} person set ye-qing --good-at mf --why "his field"
+ye-qing is changed
+$ pm -t {R0001} person retire java-b --why "one is enough"
+java-b has left
 $ pm team --role java-engineer
 java-a         java-engineer        free since <day>
-team 1 · working 0 · waiting 0 · free 1
+java-c         java-engineer        free
+ye-qing        java-engineer        free
+team 3 · working 0 · waiting 0 · free 3
 $ pm team --role java-engineer --retired
 java-a         java-engineer        free since <day>
 java-b         java-engineer        retired
-team 1 · working 0 · waiting 0 · free 1
-$ pm -t {R0001} user activate java-b
-java-b is active
-$ pm user show nobody
-There is no user nobody: pm team.
+java-c         java-engineer        free
+ye-qing        java-engineer        free
+team 3 · working 0 · waiting 0 · free 3
+$ pm -t {R0001} person activate java-b --why "more work"
+java-b is back
+$ pm person show nobody
+There is no member nobody: pm team.
 [2]
 
 # States and steps
@@ -488,11 +532,12 @@ T0002 is doing
 $ pm -t {R0001} state T0002 blocked --why "later" --until T0001
 T0002 is blocked
 $ pm wake
-wake <time>: 2 lines · in work 2 · through, not pushed 0 · reviews waiting: none
+wake <time>: 3 lines · in work 2 · through, not pushed 0 · reviews waiting: none
+PEOPLE                       <day>  55 added (<commit> The first commit)
 RETURNED  T0001-1 design     <day>  2 returns, nobody at it; was designer-a
 PAUSED    T0002              <day>  later; waits for T0001 (doing)
 $ pm -t {R0001} skip T0002.study --why "known"
-pm may not leave out T0002-1 study: only the study of a small issue (pm set T0002 small=true), as the template says. The human may leave out any task.
+chief may not leave out T0002-1 study: only the study of a small issue (pm set T0002 small=true), as the template says. The human may leave out any task.
 [1]
 $ pm -t {R0001} set T0002 small=yes
 T0002: small set, version 7
@@ -530,7 +575,7 @@ $ pm -t {R0001} sprint reached 2100-01-01 yes
 The sprint 2100-01-01 is planned: whether its goal was reached is said after its end.
 [1]
 $ pm -t {R0001} sprint cancel 2100-01-01 --why "holiday"
-pm does this only as the user told: --told "<words of the user>".
+chief (pm) does this only as the user told: --told "<words of the user>".
 [1]
 $ pm -t {R0001} sprint cancel 2100-01-01 --why "holiday" --told "no work that day"
 2100-01-01 is cancelled, its issues are back in the backlog
@@ -585,7 +630,8 @@ B001: without T0005, which keeps its red
 $ pm list --delivery B001
 nothing found
 $ pm wake
-wake <time>: 5 lines · in work 3 · through, not pushed 1 · reviews waiting: none
+wake <time>: 6 lines · in work 3 · through, not pushed 1 · reviews waiting: none
+PEOPLE                       <day>  55 added (<commit> The first commit)
 RED       T0005              <day>  taken out of B001: three_ways red (a lock); repair it (pm reopen), then join it again
 RETURNED  T0001-1 design     <day>  2 returns, nobody at it; was designer-a
 NOBODY    B001-1 itdesign    <day>  in work, and its next task has no author
@@ -650,7 +696,7 @@ $ pm machines
 i-1                  32 cores  125 % full  load   120  disk  90 GB free <n> min left  drained
 i-2                  32 cores  101 % full  load    97  disk  90 GB free <n> min left  held for b307
 problems 1
-  1 delivery   <time>  b307 asks for runs and has no machine of its own (with dispatcher) → pm machine propose up 32
+  1 delivery   <time>  b307 asks for runs and has no machine of its own (with router) → pm machine propose up 32
 $ pm -t {R0008} machine undrain i-1 --why "it is no more"
 i-1 gets runs again
 $ pm -t {R0008} machine free i-2 --why "a trial"
@@ -663,98 +709,100 @@ $ pm -t {R0008} machine take 9
 There is no problem 9, or it is over.
 [1]
 $ pm -t {R0008} log "a"
-dispatcher has no work now. Name the issue.
+router has no work now. Name the issue.
 [2]
 $ pm -t {R0002} machine drain i-1 --why "a"
 The run R0002 of designer-a is not open; ask the PM.
 [1]
 $ pm wake
-wake <time>: 4 lines · in work 3 · through, not pushed 1 · reviews waiting: none
-MACHINE                                   1: dispatcher proposes ~/.cobaltite/ec2/pool.sh up 32: 2 machines of 7 up; 3.5 spent + 3.2 still to come + 2.4 for this one = 9.1 of 45 USD; within the limits
+wake <time>: 5 lines · in work 3 · through, not pushed 1 · reviews waiting: none
+PEOPLE                       <day>  55 added (<commit> The first commit)
+MACHINE                                   1: router proposes ~/.cobaltite/ec2/pool.sh up 32: 2 machines of 7 up; 3.5 spent + 3.2 still to come + 2.4 for this one = 9.1 of 45 USD; within the limits
 RETURNED  T0001-1 design     <day>  2 returns, nobody at it; was designer-a
 REPORT    T0004-1 result     <day>  yours: pm start T0004-1, then the text and pm submit
 PAUSED    T0002              <day>  later; waits for T0001 (doing)
 
 # What was changed, by whom and why
 $ pm history T0002
-14 <day> pm new_issue T0002: + item Java parity; + issue; + item 调查; + task; + item 设计; + task; + item 实装; + task; + item 测试; + task
-24 <day> pm set_fields T0002: small: 1 → 0
-25 <day> pm add_depend T0002: + waits_for T0001
-26 <day> pm add_depend T0002: - waits_for T0001; + after T0001
-28 <day> pm set_first T0002 (told to the PM: this one first): first: – → this one first
-29 <day> pm set_first T0002 (told to the PM: in its order again): first: this one first → –
-77 <day> pm waive T0002 (docs only): + waiver claim_missing
-78 <day> pm set_state T0002: state: todo → doing; started: – → <day>
-79 <day> pm set_state T0002 (later): - after T0001; + waits_for T0001; state: doing → blocked; + entry blocked: later
-80 <day> pm set_fields T0002: small: 0 → 1
+16 <day> chief new_issue T0002: + item Java parity; + issue; + item 调查; + task; + item 设计; + task; + item 实装; + task; + item 测试; + task
+26 <day> chief set_fields T0002: small: 1 → 0
+27 <day> chief add_depend T0002: + waits_for T0001
+28 <day> chief add_depend T0002: - waits_for T0001; + after T0001
+30 <day> chief set_first T0002 (told to the PM: this one first): first: – → this one first
+31 <day> chief set_first T0002 (told to the PM: in its order again): first: this one first → –
+80 <day> chief waive T0002 (docs only): + waiver claim_missing
+81 <day> chief set_state T0002: state: todo → doing; started: – → <day>
+82 <day> chief set_state T0002 (later): - after T0001; + waits_for T0001; state: doing → blocked; + entry blocked: later
+83 <day> chief set_fields T0002: small: 0 → 1
 $ pm history java-a
 nothing was changed
 $ pm history nobody
 nothing was changed
 $ pm -t {R0001} template load
-from main: roles, private-words, audit, delivery, docs, ops, software, sprint, tool, workflow
+from main: roles, private-words, audit, delivery, docs, ops, software, sprint, tool, workflow, people
 $ pm check B009 --push --json
 {"change":null,"details":[],"error":"not_found","message":"There is no B009."}
 There is no B009.
 [1]
 $ pm hello pm
-pm is active since <time> (last act <time>), and there is one PM. An agent has a token of its own: it stands in the first line of its brief. When it is void, report to the PM.
+chief is active since <time> (last act <time>), and there is one PM. An agent has a token of its own: it stands in the first line of its brief. When it is void, report to the PM.
 [1]
 $ pm hello pm --take-over
 pm, run R0009. Give this with every command:
 /home/demo/Workspaces/koopa-rs/tools/pm/pm -t R0009.…
 $ pm wake
-wake <time>: 5 lines · in work 3 · through, not pushed 1 · reviews waiting: none
+wake <time>: 6 lines · in work 3 · through, not pushed 1 · reviews waiting: none
+PEOPLE                       <day>  55 added (<commit> The first commit)
 TAKEOVER                     <day>  a session became the PM in the place of R0001, which was at work; last act <time>. Was it you? If not, tell the user
-MACHINE                                   1: dispatcher proposes ~/.cobaltite/ec2/pool.sh up 32: 2 machines of 7 up; 3.5 spent + 3.2 still to come + 2.4 for this one = 9.1 of 45 USD; within the limits
+MACHINE                                   1: router proposes ~/.cobaltite/ec2/pool.sh up 32: 2 machines of 7 up; 3.5 spent + 3.2 still to come + 2.4 for this one = 9.1 of 45 USD; within the limits
 RETURNED  T0001-1 design     <day>  2 returns, nobody at it; was designer-a
 REPORT    T0004-1 result     <day>  yours: pm start T0004-1, then the text and pm submit
 PAUSED    T0002              <day>  later; waits for T0001 (doing)
 $ pm history pm
 … older changes are left out
-39 <day> pm comment T0001: + entry yes
-48 <day> pm dispatch T0001-1: + user; + assignment; + run
-52 <day> pm comment T0001: + entry note 1
-53 <day> pm comment T0001: + entry note 2
-54 <day> pm comment T0001: + entry note 3
-55 <day> pm comment T0001: + entry note 4
-56 <day> pm comment T0001: + entry note 5
-57 <day> pm comment T0001: + entry note 6
-58 <day> pm comment T0001: + entry note 7
-61 <day> pm dispatch T0001-1: + assignment; + run
-63 <day> pm cause T0001-1: cause: – → rows were not compared with the pages
-64 <day> pm set_fields T0001: worktree: koopa-rs-none → repository
-67 <day> pm dispatch T0001-1: + assignment; + run
-69 <day> pm dispatch T0001-2: + user; + assignment; + run
-70 <day> pm link_run : R0006 agent_id: – → a5cee3df765e500a6
-71 <day> pm new_run T0001-2: R0006 end_reason: – → a new run; R0006 ended: – → <day>; R0006 last_activity: – → <day>; + run
-72 <day> pm withdraw T0001-2 (another first): end_reason: – → another first; until: – → <day>; R0007 end_reason: – → another first; R0007 ended: – → <day>; R0007 last_activity: – → <day>
-73 <day> pm new_user : + user
-74 <day> pm retire_user  (one is enough): java-b active: 1 → 0; java-b retire_reason: – → one is enough; java-b retired: – → <day>
-75 <day> pm activate_user : java-b active: 0 → 1; java-b retire_reason: one is enough → –; java-b retired: <day> → –
-76 <day> pm reopen T0001-1 (the pages changed): state: done → returned; round: 3 → 4; + entry Opened again: the pages changed
-77 <day> pm waive T0002 (docs only): + waiver claim_missing
-78 <day> pm set_state T0002: state: todo → doing; started: – → <day>
-79 <day> pm set_state T0002 (later): - after T0001; + waits_for T0001; state: doing → blocked; + entry blocked: later
-80 <day> pm set_fields T0002: small: 0 → 1
-81 <day> pm new_issue T0003: + item Small one; + issue; + item 调查; + task; + item 设计; + task; + item 实装; + task; + item 测试; + task; + section a
-82 <day> pm set_goal 2100-01-01: + item Sprint 2100-01-01; + sprint
-83 <day> pm choose_issue T0001 (both small): + sprint_issue
-84 <day> pm choose_issue T0003 (both small): + sprint_issue
-85 <day> pm unchoose_issue T0003 (too much): - sprint_issue
-86 <day> pm cancel_sprint 2100-01-01 (holiday (told to the PM: no work that day)): cause: – → rows were not compared with the pages; outcome: – → back; red: – → row 6 too; state: planned → cancelled; + item Sprint 01-01 收尾; + issue; + item 报告;…
-87 <day> pm new_issue T0005: + item Joined; + issue; + item 设计; + task; + item 实装; + task; + item 测试; + task; + section a
-93 <day> pm join T0005: joined_commit: – → abc1234
-94 <day> pm open_delivery B001: + item Delivery 1; + delivery; + item 集成用例; + task; + item 合并; + task; + item 集成测试; + task; + item 文档检查; + task; + item 推送; + task; + contains T0005; T0005 deli…
-95 <day> pm take_out_of_delivery B001 (three_ways red): - contains T0005; T0005 delivery: B001 → –; T0005 joined_commit: abc1234 → –
-96 <day> pm join T0005: joined_commit: – → abc1235
-97 <day> pm add_to_delivery B001: + contains T0005; T0005 delivery: – → B001
-98 <day> pm give_up_delivery B001 (a new round): - contains T0005; T0005 delivery: B001 → –; state: open → given_up; reason: – → a new round
-99 <day> pm new_run : + run
-107 <day> pm hello  (in the place of R0001, which was at work; last act <time>): R0001 end_reason: – → a new run; R0001 ended: – → <day>; R0001 last_activity: – → <day>; + run
+50 <day> chief dispatch T0001-1: + assignment; + run
+54 <day> chief comment T0001: + entry note 1
+55 <day> chief comment T0001: + entry note 2
+56 <day> chief comment T0001: + entry note 3
+57 <day> chief comment T0001: + entry note 4
+58 <day> chief comment T0001: + entry note 5
+59 <day> chief comment T0001: + entry note 6
+60 <day> chief comment T0001: + entry note 7
+63 <day> chief dispatch T0001-1: + assignment; + run
+65 <day> chief cause T0001-1: cause: – → rows were not compared with the pages
+66 <day> chief set_fields T0001: worktree: koopa-rs-none → repository
+69 <day> chief dispatch T0001-1: + assignment; + run
+71 <day> chief dispatch T0001-2: + assignment; + run
+72 <day> chief link_run : R0006 agent_id: – → a5cee3df765e500a6
+73 <day> chief new_run T0001-2: R0006 end_reason: – → a new run; R0006 ended: – → <day>; R0006 last_activity: – → <day>; + run
+74 <day> chief withdraw T0001-2 (another first): end_reason: – → another first; until: – → <day>; R0007 end_reason: – → another first; R0007 ended: – → <day>; R0007 last_activity: – → <day>
+75 <day> chief add_person  (more work): + user
+76 <day> chief set_person  (his field): ye-qing good_at: [] → ["mf"]
+77 <day> chief retire_person  (one is enough): java-b active: 1 → 0; java-b retire_reason: – → one is enough; java-b retired: – → <day>
+78 <day> chief activate_person  (more work): java-b active: 0 → 1; java-b retire_reason: one is enough → –; java-b retired: <day> → –
+79 <day> chief reopen T0001-1 (the pages changed): state: done → returned; round: 3 → 4; + entry Opened again: the pages changed
+80 <day> chief waive T0002 (docs only): + waiver claim_missing
+81 <day> chief set_state T0002: state: todo → doing; started: – → <day>
+82 <day> chief set_state T0002 (later): - after T0001; + waits_for T0001; state: doing → blocked; + entry blocked: later
+83 <day> chief set_fields T0002: small: 0 → 1
+84 <day> chief new_issue T0003: + item Small one; + issue; + item 调查; + task; + item 设计; + task; + item 实装; + task; + item 测试; + task; + section a
+85 <day> chief set_goal 2100-01-01: + item Sprint 2100-01-01; + sprint
+86 <day> chief choose_issue T0001 (both small): + sprint_issue
+87 <day> chief choose_issue T0003 (both small): + sprint_issue
+88 <day> chief unchoose_issue T0003 (too much): - sprint_issue
+89 <day> chief cancel_sprint 2100-01-01 (holiday (told to the PM: no work that day)): cause: – → rows were not compared with the pages; outcome: – → back; red: – → row 6 too; state: planned → cancelled; + item Sprint 01-01 收尾; + issue; + item 报告;…
+90 <day> chief new_issue T0005: + item Joined; + issue; + item 设计; + task; + item 实装; + task; + item 测试; + task; + section a
+96 <day> chief join T0005: joined_commit: – → abc1234
+97 <day> chief open_delivery B001: + item Delivery 1; + delivery; + item 集成用例; + task; + item 合并; + task; + item 集成测试; + task; + item 文档检查; + task; + item 推送; + task; + contains T0005; T0005 deli…
+98 <day> chief take_out_of_delivery B001 (three_ways red): - contains T0005; T0005 delivery: B001 → –; T0005 joined_commit: abc1234 → –
+99 <day> chief join T0005: joined_commit: – → abc1235
+100 <day> chief add_to_delivery B001: + contains T0005; T0005 delivery: – → B001
+101 <day> chief give_up_delivery B001 (a new round): - contains T0005; T0005 delivery: B001 → –; state: open → given_up; reason: – → a new round
+102 <day> chief new_run : + run
+110 <day> chief hello  (in the place of R0001, which was at work; last act <time>): R0001 end_reason: – → a new run; R0001 ended: – → <day>; R0001 last_activity: – → <day>; + run
 … more of what ends with … : pm history pm --all
 $ pm -t {R0001} log a
 No user: give your token (pm -t …). Without it you can only read. The token of an ended run is void; ask the PM.
 [1]
 $ pm -t {R0009} comment T0001 done --json
-{"change":108,"id":"T0001","number":18}
+{"change":111,"id":"T0001","number":18}

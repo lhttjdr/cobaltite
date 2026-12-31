@@ -24,6 +24,13 @@ pub(crate) fn day_of(tx: &Tx<'_>, at: i64) -> Result<String> {
         .ok_or_else(|| internal("no day"))
 }
 
+/// `2027-01-20`
+pub(crate) fn date_of(tx: &Tx<'_>, at: i64) -> Result<String> {
+    let sql = "SELECT date(?1, 'unixepoch', 'localtime') AS day";
+    let row = tx.query(sql, &[&at])?.pop().unwrap_or_default();
+    Ok(text(&row, "day").to_owned())
+}
+
 /// Start and end of a day; None when it is no date.
 fn times(tx: &Tx<'_>, day: &str) -> Result<Option<(i64, i64)>> {
     let sql = "SELECT date(?1) AS day, unixepoch(?1 || ' ' || ?2, 'utc') AS start, unixepoch(date(?1, '+1 day') || ' ' || ?2, 'utc') AS stop";
@@ -432,17 +439,14 @@ fn close(tx: &mut Tx<'_>, roles: &Roles, day: &str) -> Result<()> {
     )?;
     crate::work::link(tx, "server", &id, day, "relates")?;
     // The report is the PM's own, without a dispatch; the coach follows.
-    let own = template
-        .task
-        .first()
-        .and_then(|s| s.author.first())
-        .and_then(|role| roles.role.get(role).filter(|r| r.many && r.single));
-    if let Some(role) = own
-        && tx.row("user", json!({ "id": role.short }))?.is_some()
-    {
+    let first = template.task.first().and_then(|s| s.author.first());
+    let Some(role) = first.filter(|r| roles.many(r)) else {
+        return Ok(());
+    };
+    if let Some(user) = crate::people::of_single(tx, role)? {
         let number = tx.next_number("assignment")?;
         let task = crate::names::task_id(&id, 1);
-        tx.insert("assignment", json!({ "number": number, "user": role.short, "task": task, "duty": "author", "since": tx.now }))?;
+        tx.insert("assignment", json!({ "number": number, "user": user, "task": task, "duty": "author", "since": tx.now }))?;
     }
     Ok(())
 }

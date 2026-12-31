@@ -6,7 +6,7 @@ use crate::requests::{Done, entry, not_empty, of_item, one_line, reason, the_ite
 use crate::rows::{Fields, Tx, fields};
 use crate::templates::{Finish, Kind, Template, progress};
 use crate::words::TOKEN_LETTERS;
-use crate::{Result, bad, internal, names};
+use crate::{Result, bad, internal};
 use pm_api::{Actor, Code, DependKind, Dispatch, Duty, IssueState, Refusal, Submit};
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
@@ -181,7 +181,7 @@ pub(crate) fn open_assignment(tx: &Tx<'_>, task: &str, duty: Duty) -> Result<Opt
         .pop())
 }
 
-fn open_of_user(tx: &Tx<'_>, user: &str) -> Result<Vec<Fields>> {
+pub(crate) fn open_of_user(tx: &Tx<'_>, user: &str) -> Result<Vec<Fields>> {
     tx.query(
         "SELECT * FROM assignment WHERE user = ?1 AND until IS NULL ORDER BY number",
         &[&user],
@@ -222,7 +222,7 @@ pub(crate) fn agent_has_ended(tx: &Tx<'_>, user: &str) -> Result<bool> {
     Ok(agent.is_some_and(|a| tx.agent_ended(&a)))
 }
 
-fn end_run(tx: &mut Tx<'_>, user: &str, why: &str) -> Result<()> {
+pub(crate) fn end_run(tx: &mut Tx<'_>, user: &str, why: &str) -> Result<()> {
     if let Some(run) = open_run(tx, user)? {
         let last = last_activity(tx, &run)?;
         tx.update(
@@ -392,90 +392,16 @@ pub(crate) fn replaced(connection: &rusqlite::Connection, now: i64) -> Result<Ve
     Ok(rows.into_iter().map(Value::Object).collect())
 }
 
-pub(crate) fn new_user(tx: &mut Tx<'_>, role_name: &str) -> Result<Done> {
-    let role = tx
-        .row("role", json!({ "name": role_name }))?
-        .ok_or_else(|| Refusal::new(Code::NotFound, format!("There is no role {role_name}.")))?;
-    let (short, label) = (text(&role, "short"), text(&role, "label"));
-    let free =
-        |tx: &Tx<'_>, id: &str| Ok::<_, Refusal>(tx.row("user", json!({ "id": id }))?.is_none());
-    let (id, name) = if role["single"] == json!(1) {
-        if !free(tx, short)? {
-            return Err(bad(format!(
-                "The role {role_name} has one worker only, {short}."
-            )));
-        }
-        (short.to_owned(), label.to_owned())
-    } else {
-        // Nobody is ever deleted, so the first free letter was never given to another.
-        let mut number = 0;
-        while !free(tx, &format!("{short}-{}", names::letters(number)))? {
-            number += 1;
-        }
-        (
-            format!("{short}-{}", names::letters(number)),
-            format!("{label}{}", names::sign(number)),
-        )
-    };
-    tx.insert(
-        "user",
-        json!({ "id": id, "kind": "agent", "name": name, "role": role_name, "created": tx.now }),
-    )?;
-    let mut done = Done {
-        id,
-        ..Done::default()
-    };
-    done.more.insert("name".into(), json!(name));
-    Ok(done)
-}
-
 fn the_agent(tx: &Tx<'_>, id: &str) -> Result<Fields> {
+    let id = &crate::people::member(tx.connection(), id)?;
     let user = tx
         .row("user", json!({ "id": id }))?
         .ok_or_else(|| Refusal::new(Code::NotFound, format!("There is no user {id}.")))?;
     if user["kind"] == json!("agent") {
         Ok(user)
     } else {
-        Err(bad(format!("{id} is no agent.")))
+        Err(bad(format!("{id} is no member.")))
     }
-}
-
-pub(crate) fn retire(tx: &mut Tx<'_>, id: &str, why: &str) -> Result<Done> {
-    let user = the_agent(tx, id)?;
-    reason(why)?;
-    if user["active"] != json!(1) {
-        return refuse(Code::UserRetired, format!("{id} is retired."));
-    }
-    if let Some(work) = open_of_user(tx, id)?.first() {
-        return refuse(
-            Code::UserRetired,
-            format!("{id} has {}: withdraw it first.", text(work, "task")),
-        );
-    }
-    end_run(tx, id, "retired")?;
-    tx.update(
-        "user",
-        json!({ "id": id }),
-        json!({ "active": false, "retired": tx.now, "retire_reason": why }),
-    )?;
-    Ok(Done {
-        id: id.into(),
-        reason: Some(why.into()),
-        ..Done::default()
-    })
-}
-
-pub(crate) fn activate(tx: &mut Tx<'_>, id: &str) -> Result<Done> {
-    the_agent(tx, id)?;
-    tx.update(
-        "user",
-        json!({ "id": id }),
-        json!({ "active": true, "retired": null, "retire_reason": null }),
-    )?;
-    Ok(Done {
-        id: id.into(),
-        ..Done::default()
-    })
 }
 
 /// For a new agent which goes on with the work of a user.
@@ -483,6 +409,7 @@ pub(crate) fn activate(tx: &mut Tx<'_>, id: &str) -> Result<Done> {
 /// The WBS planner is not dispatched to a task: this is how it gets its token.
 pub(crate) fn resume(tx: &mut Tx<'_>, roles: &Roles, id: &str) -> Result<Done> {
     let user = the_agent(tx, id)?;
+    let id = text(&user, "id");
     if user["role"] == json!("pm") {
         return Err(bad("The PM registers itself: pm hello pm."));
     }
@@ -509,8 +436,24 @@ pub(crate) fn resume(tx: &mut Tx<'_>, roles: &Roles, id: &str) -> Result<Done> {
 
 pub(crate) fn link_run(tx: &mut Tx<'_>, run: &str, agent: &str) -> Result<Done> {
     not_empty("agent", agent)?;
-    if tx.row("run", json!({ "id": run }))?.is_none() {
+    let Some(row) = tx.row("run", json!({ "id": run }))? else {
         return refuse(Code::NotFound, format!("There is no run {run}."));
+    };
+    // Else one agent could review its own work under two names.
+    let sql = "SELECT user FROM run WHERE agent_id = ?1 AND user <> ?2 ORDER BY id LIMIT 1";
+    let user = text(&row, "user");
+    if let Some(other) = tx.query(sql, &[&agent, &user])?.first() {
+        let other = text(other, "user");
+        let last = "SELECT task FROM assignment WHERE user = ?1 ORDER BY number DESC LIMIT 1";
+        let task = tx.query(last, &[&other])?.pop();
+        let task = task.map(|t| format!(" ({})", text(&t, "task")));
+        return refuse(
+            Code::AgentTaken,
+            format!(
+                "{agent} worked as {other}{}: send the token of {user} to a new agent.",
+                task.unwrap_or_default()
+            ),
+        );
     }
     tx.update("run", json!({ "id": run }), json!({ "agent_id": agent }))?;
     Ok(Done {
@@ -591,13 +534,13 @@ pub(crate) fn dispatch(tx: &mut Tx<'_>, roles: &Roles, wanted: &Dispatch) -> Res
     if let Some(role) = asked.or(own.first().filter(|_| sent.is_empty())) {
         return alone(role);
     }
-    let (user, why, new) = match &wanted.user {
+    let (user, why) = match &wanted.user {
         Some(user) => {
             let user = named(tx, &place, duty, user, wanted.role.as_deref())?;
             if roles.many(text(&user, "role")) {
                 return alone(text(&user, "id"));
             }
-            (user, "named", false)
+            (user, "named")
         }
         None => {
             let role = match (&wanted.role, sent.as_slice()) {
@@ -613,7 +556,7 @@ pub(crate) fn dispatch(tx: &mut Tx<'_>, roles: &Roles, wanted: &Dispatch) -> Res
                 }
             };
             fits(&place, duty, role)?;
-            choose(tx, roles, &place, duty, role)?
+            choose(tx, &place, duty, role)?
         }
     };
 
@@ -631,7 +574,7 @@ pub(crate) fn dispatch(tx: &mut Tx<'_>, roles: &Roles, wanted: &Dispatch) -> Res
     let mut done = of_item(place.id(), None);
     done.more = fields(json!({
         "user": user["id"], "name": user["name"], "run": run, "task": place.id(), "duty": duty.name(),
-        "issue_state": the_item(tx, place.issue_id())?["state"], "why_this_user": why, "user_is_new": new,
+        "issue_state": the_item(tx, place.issue_id())?["state"], "why_this_user": why,
     }));
     let load = crate::wake::load(tx.connection(), tx.now)?;
     done.more.insert(
@@ -865,6 +808,7 @@ pub(crate) fn named(
     role: Option<&str>,
 ) -> Result<Fields> {
     let user = the_agent(tx, id)?;
+    let id = text(&user, "id");
     if user["active"] != json!(1) {
         return refuse(Code::UserRetired, format!("{id} is retired."));
     }
@@ -882,7 +826,7 @@ pub(crate) fn named(
         return refuse(
             Code::UserBusy,
             format!(
-                "{id} has {} ({}, since {since}). Leave out --user, and a free or new one is taken.",
+                "{id} has {} ({}, since {since}). Leave out --user, and a free one is taken.",
                 text(work, "task"),
                 words_of(text(&state, "state"))
             ),
@@ -1032,39 +976,91 @@ pub(crate) fn had_duty(tx: &Tx<'_>, task: &str, duty: Duty, user: &str) -> Resul
 }
 
 /// A free user of the role: who worked at the task before, then at the issue, else the one free for longest; else a new one.
-fn choose(
-    tx: &mut Tx<'_>,
-    roles: &Roles,
-    place: &Place,
-    duty: Duty,
-    role: &str,
-) -> Result<(Fields, &'static str, bool)> {
+fn choose(tx: &Tx<'_>, place: &Place, duty: Duty, role: &str) -> Result<(Fields, &'static str)> {
     let sql = "SELECT u.*,
             EXISTS (SELECT 1 FROM assignment WHERE user = u.id AND task = ?2) AS at_task,
             EXISTS (SELECT 1 FROM assignment a JOIN item i ON i.id = a.task WHERE a.user = u.id AND i.parent = ?3) AS at_issue,
             coalesce((SELECT max(until) FROM assignment WHERE user = u.id), u.created) AS free_since
-        FROM user u WHERE u.role = ?1 AND u.active = 1 AND NOT EXISTS (SELECT 1 FROM assignment WHERE user = u.id AND until IS NULL)
-        ORDER BY at_task DESC, at_issue DESC, free_since, length(u.id), u.id";
+        FROM user u WHERE u.role = ?1 AND u.kind = 'agent' AND u.active = 1 AND NOT EXISTS (SELECT 1 FROM assignment WHERE user = u.id AND until IS NULL)
+        ORDER BY free_since, u.rowid";
+    let epics = crate::board::Epics::loaded(tx.connection())?;
+    let epic = epics.id_of(place.issue_id()).map(|e| json!(e));
+    let mut free = Vec::new();
     for user in tx.query(sql, &[&role, &place.id(), &place.issue_id()])? {
-        if excluded(tx, place, duty, text(&user, "id"))?.is_none() {
-            let why = if user["at_task"] == json!(1) {
-                "worked at this task before"
-            } else if user["at_issue"] == json!(1) {
-                "worked at this issue before"
-            } else {
-                "free for the longest time"
-            };
-            return Ok((user, why, false));
+        let good: Vec<Value> = serde_json::from_str(text(&user, "good_at")).unwrap_or_default();
+        let (order, why) = if user["at_task"] == json!(1) {
+            (0, "worked at this task before")
+        } else if user["at_issue"] == json!(1) {
+            (1, "worked at this issue before")
+        } else if epic.as_ref().is_some_and(|e| good.contains(e)) {
+            (2, "is good at its 大目标")
+        } else {
+            (3, "free for the longest time")
+        };
+        free.push((order, why, user));
+    }
+    free.sort_by_key(|f| f.0);
+    let mut kept_out = None;
+    for (_, why, user) in free {
+        match excluded(tx, place, duty, text(&user, "id"))? {
+            None => return Ok((user, why)),
+            Some(refusal) => kept_out = kept_out.or(Some(refusal)),
         }
     }
-    if roles.role.get(role).is_some_and(|r| r.single) {
-        let id = &roles.role[role].short;
-        return Err(named(tx, place, duty, id, None)
-            .err()
-            .unwrap_or_else(|| internal(format!("{id} is not free"))));
+    let (busy, of) = (busy_with(tx, role)?, "Wait, or add one: pm person add");
+    let mut words = vec![if busy.is_empty() {
+        format!("No {role} is free")
+    } else {
+        format!("No {role} is free: {}", busy.join(", "))
+    }];
+    // One which is free and may not have it is a reason of its own.
+    words.extend(kept_out.map(|r| r.message.trim_end_matches('.').to_owned()));
+    refuse(
+        Code::NobodyFree,
+        format!(
+            "{}. {of} <id> --name <name> --role {role} --why \"…\".",
+            words.join("; ")
+        ),
+    )
+}
+
+/// `lin-zhou T1213-3 (in review, 20 min)`, of each member of a role who has something.
+fn busy_with(tx: &Tx<'_>, role: &str) -> Result<Vec<String>> {
+    let sql = "SELECT a.user, a.task, a.since, i.state FROM assignment a JOIN user u ON u.id = a.user JOIN item i ON i.id = a.task
+        WHERE u.role = ?1 AND u.active = 1 AND a.until IS NULL ORDER BY a.since, a.user";
+    let one = |r: &Fields| {
+        let minutes = (tx.now - r["since"].as_i64().unwrap_or(tx.now)) / 60;
+        let long = if minutes < 120 {
+            format!("{minutes} min")
+        } else {
+            format!("{} h", minutes / 60)
+        };
+        let state = words_of(text(r, "state"));
+        format!("{} {} ({state}, {long})", text(r, "user"), text(r, "task"))
+    };
+    Ok(tx.query(sql, &[&role])?.iter().map(one).collect())
+}
+
+/// Is nobody there who could be sent to this task now? Then the role for which it waits.
+pub(crate) fn waits_for_a_member(
+    tx: &Tx<'_>,
+    roles: &Roles,
+    task: &str,
+    duty: Duty,
+) -> Result<Option<String>> {
+    let place = Place::of(tx, task)?;
+    let own = place.definition(place.at)?.roles(duty);
+    let sent: Vec<_> = own.iter().filter(|r| !roles.many(r)).collect();
+    for role in &sent {
+        match choose(tx, &place, duty, role) {
+            Err(r) if r.error == Code::NobodyFree => {}
+            Err(r) => return Err(r),
+            Ok(_) => return Ok(None),
+        }
     }
-    let id = new_user(tx, role)?.id;
-    Ok((the_agent(tx, &id)?, "nobody of this role was free", true))
+    let label = |r: &&String| roles.role.get(*r).map_or((*r).clone(), |r| r.label.clone());
+    let labels: Vec<_> = sent.iter().map(label).collect();
+    Ok((!labels.is_empty()).then(|| labels.join("、")))
 }
 
 pub(crate) fn withdraw(

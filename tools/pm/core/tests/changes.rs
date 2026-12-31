@@ -50,6 +50,21 @@ fn every_request() -> Vec<(&'static str, Request)> {
         ("server", Request::LoadRoles { text: ROLES.into() }),
         (
             "server",
+            Request::LoadEpics {
+                text: "[[epic]]\nid = \"mf\"\nlabel = \"Micro Focus\"\n".into(),
+            },
+        ),
+        ("server", load_people()),
+        (
+            "human",
+            Request::SetPerson {
+                person: "java-b".into(),
+                set: from(json!({ "name": "叶青", "good_at": ["mf"] })),
+                why: "a name".into(),
+            },
+        ),
+        (
+            "server",
             Request::LoadTemplate {
                 text: TEMPLATE.into(),
             },
@@ -95,23 +110,21 @@ fn every_request() -> Vec<(&'static str, Request)> {
         ),
         ("pm", Request::Hello { take_over: false }),
         ("pm", Request::NewRun { user: "wbs".into() }),
-        (
-            "pm",
-            Request::NewUser {
-                role: "java-engineer".into(),
-            },
-        ),
+        ("pm", add_person("java-x", "java-engineer")),
         (
             "human",
-            Request::RetireUser {
-                user: "java-a".into(),
+            Request::RetirePerson {
+                person: "java-a".into(),
+                version: None,
                 why: "enough".into(),
             },
         ),
         (
             "pm",
-            Request::ActivateUser {
-                user: "java-a".into(),
+            Request::ActivatePerson {
+                person: "java-a".into(),
+                version: None,
+                why: "back".into(),
             },
         ),
         ("pm", issue(json!({ "short": "线程", "brief": "Do it." }))),
@@ -539,7 +552,14 @@ fn no_change_is_without_history() {
         let row = &changes["changes"][0];
         assert_eq!(
             (&row["user"], &row["run"]),
-            (&json!(who.user), &json!(who.run))
+            (
+                &json!(match who.user.as_str() {
+                    "pm" => "chief",
+                    "wbs" => "planner",
+                    user => user,
+                }),
+                &json!(who.run)
+            )
         );
         assert_eq!(
             (&row["verb"], &row["at"]),
@@ -642,10 +662,8 @@ fn what_is_not_well_formed_changes_nothing() {
             "There is no template cooking. There are: delivery, docs, plain, software, sprint.",
         ),
         (
-            Request::NewUser {
-                role: "cook".into(),
-            },
-            Code::NotFound,
+            add_person("java-x", "cook"),
+            Code::PersonInvalid,
             "There is no role cook.",
         ),
         (
@@ -770,9 +788,9 @@ fn what_is_not_well_formed_changes_nothing() {
             "The PM registers itself: pm hello pm.",
         ),
         (
-            Request::NewUser { role: "pm".into() },
-            Code::BadRequest,
-            "The role pm has one worker only, pm.",
+            add_person("java-x", "pm"),
+            Code::PersonInvalid,
+            "pm has one member, chief.",
         ),
     ];
     for (request, code, message) in cases {
@@ -1040,53 +1058,6 @@ fn a_text_is_changed_with_its_version_and_added_to_without() {
     assert_eq!(
         names,
         [(json!("Brief"), json!(2)), (json!("Result"), json!(4))]
-    );
-}
-
-#[test]
-fn users_get_their_letters_and_signs() {
-    let mut test = Test::new();
-    let ids: Vec<_> = (0..27)
-        .map(|_| {
-            test.done(
-                "pm",
-                Request::NewUser {
-                    role: "java-engineer".into(),
-                },
-            )
-            .id
-        })
-        .collect();
-    assert_eq!(
-        (ids[0].as_str(), ids[25].as_str(), ids[26].as_str()),
-        ("java-a", "java-z", "java-aa")
-    );
-    assert_eq!(
-        (&test.team("java-a")["name"], &test.team("java-w")["name"]),
-        (&json!("Java 工程师甲"), &json!("Java 工程师甲2"))
-    );
-    // Those who are one of a kind are there with their role.
-    assert_eq!(
-        (&test.team("coach")["name"], &test.team("wbs")["role"]),
-        (&json!("流程教练"), &json!("wbs-planner"))
-    );
-    // The letter of a retired one is not given again.
-    test.done(
-        "pm",
-        Request::RetireUser {
-            user: "java-c".into(),
-            why: "x".into(),
-        },
-    );
-    assert_eq!(
-        test.done(
-            "pm",
-            Request::NewUser {
-                role: "java-engineer".into()
-            }
-        )
-        .id,
-        "java-ab"
     );
 }
 
