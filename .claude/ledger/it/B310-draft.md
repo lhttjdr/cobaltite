@@ -48,3 +48,4 @@ Found already: in 412 cobc loses the record which was read, ours keeps it, as `o
 | 425 | T1150, T1369 | `CHAIN "next-one" USING A` of `PROGRAM-ID. next-one.` on UNIX | `[abc  ]` (HRCDRHCDIR1R; HRLHLHPDF806) | r c J | P; `chain_values_cases.txt` |
 - Delivery 310: t1265-code carries the design of T1278 (mf-program-prototypes.md, CALLS-1974 to 2006): join it only together with T1278.
 - Delivery 310: T1305 only with T1369. T1385 with T1268: remove its two "java no end" lines of differences.tsv.
+- Delivery 310: VERSION of cobaltite-native: T1279 58, T1265 59: one number at the join, with the test old_meta_version_is_refused. EXS-076: the bit item case is not compiled: say so in the row. Graph format: T1306 30, T1265 29.

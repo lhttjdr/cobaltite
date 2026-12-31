@@ -1,36 +1,279 @@
 ==== suites
-    Finished `test` profile [optimized] target(s) in 0.10s
+   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `test` profile [optimized] target(s) in 2.17s
+  Executable tests/exit_status.rs (/home/ubuntu/t/debug/build/cobaltite-cli/7111b47a4ed4b47d/out/exit_status-7111b47a4ed4b47d)
+    Finished `test` profile [optimized] target(s) in 0.16s
      Running tests/exit_status.rs (/home/ubuntu/t/debug/build/cobaltite-cli/7111b47a4ed4b47d/out/exit_status-7111b47a4ed4b47d)
 
 running 17 tests
 test a_run_with_coverage_has_the_status_too_emrunt ... ok
-    Finished `dev` profile [optimized] target(s) in 0.09s
+    Finished `dev` profile [optimized] target(s) in 0.14s
 test cobaltite_sql_has_its_own_status ... ok
 test a_class_which_is_not_executed_keeps_3 ... ok
 test exec_dli_without_a_description_keeps_3 ... ok
 test run_json_has_the_status_of_the_process_emrunt ... ok
 test the_guide_on_the_status_of_a_run_time_error_emrunt ... ok
+test output_which_cannot_be_written_is_a_run_time_error_emrunt ... ok
+test cobaltite_test_has_its_own_status ... ok
 test what_is_not_yet_done_keeps_3 ... ok
 test a_full_disk_without_file_status_emrunt_007 ... ok
-test text_left_for_a_full_file_of_outdd_emrunt_hrcdrhcdir4z ... ok
-test output_which_cannot_be_written_is_a_run_time_error_emrunt ... ok
 test a_host_variable_without_storage_is_a_run_time_error_emrunt ... ok
-test cobaltite_test_has_its_own_status ... ok
-test input_which_cannot_be_read_is_a_run_time_error_emrunt ... ok
+test text_left_for_a_full_file_of_outdd_emrunt_hrcdrhcdir4z ... ok
 test what_is_not_known_or_not_described_keeps_3 ... ok
+test the_longest_wait_for_a_pipe_keeps_3 ... ok
 test files_left_open_which_cannot_be_closed_emrunt_hrlhlhpdfc06 ... ok
 test what_stops_before_the_first_program_keeps_3 ... ok
-test the_longest_wait_for_a_pipe_keeps_3 ... ok
+test input_which_cannot_be_read_is_a_run_time_error_emrunt ... ok
 
-test result: ok. 17 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 9.95s
+test result: ok. 17 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 13.67s
 
-    Finished `test` profile [optimized] target(s) in 0.09s
+    Finished `test` profile [optimized] target(s) in 0.10s
      Running tests/call_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/1c60ec1b02eda486/out/call_cases-1c60ec1b02eda486)
 
 running 1 test
-    Finished `dev` profile [optimized] target(s) in 0.08s
+    Finished `dev` profile [optimized] target(s) in 0.10s
 test exit_status_cases ... ok
 
-test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 16 filtered out; finished in 7.44s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 16 filtered out; finished in 14.64s
+
+   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `test` profile [optimized] target(s) in 1.70s
+  Executable tests/directive_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/13a6f57994e36fcc/out/directive_cases-13a6f57994e36fcc)
+  Executable tests/table_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/054ac6f9391aa24d/out/table_cases-054ac6f9391aa24d)
+    Finished `test` profile [optimized] target(s) in 0.13s
+     Running tests/directive_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/13a6f57994e36fcc/out/directive_cases-13a6f57994e36fcc)
+
+running 8 tests
+test not_yet::what_is_shown_before_a_stop_is_the_beginning_of_the_output ... ok
+test selection::selection_of_cases ... ok
+test check_tells_two_kinds_of_switches_hrcdrhcdir6v ... ok
+    Finished `dev` profile [optimized] target(s) in 0.11s
+test the_text_of_the_ir_names_another_remainder_hrcdrhcdir96 ... ok
+test check_and_lint_tell_what_cannot_be_in_set_hrcdrhcdir3r ... ok
+test check_and_lint_tell_never_directives_and_forms_hrcdrhcdircr_hrcdrhcdir43_guid_1deeb8cc_guid_6508fd4c ... ok
+test the_guide_on_results_hrcdrhcdir5s_guid_a34a0ad2_guid_fc6ffd2f_hrcdrhcdir6s ... ok
+test directive_cases has been running for over 60 seconds
+test directive_cases ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 81.07s
+
+     Running tests/table_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/054ac6f9391aa24d/out/table_cases-054ac6f9391aa24d)
+
+running 6 tests
+test not_yet::what_is_shown_before_a_stop_is_the_beginning_of_the_output ... ok
+test graph_items::the_graph_is_compared_with_items ... ok
+test selection::selection_of_cases ... ok
+test graph_has_items ... ok
+test rows_have_the_marks_of_the_graph ... ok
+    Finished `dev` profile [optimized] target(s) in 0.17s
+test table_cases has been running for over 60 seconds
+test table_cases ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 102.35s
+
+   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `test` profile [optimized] target(s) in 5.32s
+  Executable tests/compile.rs (/home/ubuntu/t/debug/build/cobaltite-cli/6050cb3e9b535738/out/compile-6050cb3e9b535738)
+  Executable tests/data_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/d0f0d6e191a39988/out/data_cases-d0f0d6e191a39988)
+  Executable tests/three_ways.rs (/home/ubuntu/t/debug/build/cobaltite-cli/8b98146370ada413/out/three_ways-8b98146370ada413)
+    Finished `test` profile [optimized] target(s) in 0.12s
+     Running tests/compile.rs (/home/ubuntu/t/debug/build/cobaltite-cli/6050cb3e9b535738/out/compile-6050cb3e9b535738)
+
+running 70 tests
+    Finished `dev` profile [optimized] target(s) in 0.10s
+test external_file_with_and_without_advancing_is_not_translated_to_java ... ok
+test guide_on_compiled_programs_has_the_tested_programs ... ok
+test addresses_kept_of_passed_records_are_not_supported ... ok
+test bit_items_are_refused_when_compiling_hrlhlhpdf40q ... ok
+test binary_with_fewer_bytes_than_its_picture_is_refused_udt046_hrlhlhpdf40q ... ok
+test a_fetch_of_open_esql_which_gets_null_without_an_indicator_wyi1742952484157 ... ok
+test comp_and_iso_switches_are_not_supported ... ok
+test host_variables_cut_by_identifierlen_guid_e0de015b ... ok
+test examples_of_openesql_run_and_compiled_guid_0beaa445_dbdtyp_dbdyna_rkz1742952528124 ... ok
+test a_mismatch_with_a_prototype_is_not_compiled_uca030_hrlhlhdpf602 ... ok
+test comp_unpacked_bytes_not_valid_are_refused_where_read_udi016_zms1742952256573 ... ok
+test a_subscript_in_sql_is_refused_iwu1742952492283 ... ok
+test omitted_and_instance_of_are_not_supported_hrlhlhpdf60l_hrlhlhpdf60m ... ok
+test a_block_which_gives_back_null_without_an_indicator_and_more ... ok
+test parameter_count_check_off_is_not_supported ... ok
+test filetype_21_when_compiling_as_run_does_nip1742952235334_bkcgcgrmscs003 ... ok
+test library_routine_with_bytes_not_known_in_a_compiled_program_hrclrhcall3i_usq118 ... ok
+test oraca_text_not_known_stops_a_compiled_program_8_22 ... ok
+test a_message_not_known_in_a_compiled_program_8_9_usq017 ... ok
+test a_message_without_a_place_names_the_source_as_given ... ok
+test a_table_of_tables_is_no_host_table ... ok
+test parameters_set_by_sql_come_back_in_compiled_programs_hrlhlhpdf804 ... ok
+test orasfnmc_in_the_encoding_of_the_source_compiled_8_23 ... ok
+test selection::selection_of_cases ... ok
+test an_unknown_word_before_another_parameter_of_execsp_is_refused_dbesql ... ok
+test circular_tables_are_refused_in_each_way_hrlhlhpdf40f ... ok
+test examples_of_the_guide_on_values_given_back_hrlhlhpdf804 ... ok
+test a_commarea_of_link_and_xctl_enterprise_cobol_6_4_p_327 ... ok
+test spzero_is_not_supported ... ok
+test host_variables_of_a_block_not_known_in_a_compiled_program_7_2_upl002 ... ok
+test omitted_parameter_passed_on_as_run_does_hrlhlhpdf60l_uca001 ... ok
+test locks_for_records_in_compiled_programs_hrlhlhpdfb03_bkfhfhshafs012_hrlhlhpdf409 ... ok
+test switches_of_each_program_are_not_supported ... ok
+test call_convention_1024_refused_when_compiling_hhmxchmixl19_uca018_to_uca021 ... ok
+test storage_which_a_link_level_still_uses_is_not_supported ... ok
+test returning_of_routines_of_the_run_time_system_uca040_hrlhlhpdf804_sc18_9698_01_a_2 ... ok
+test compiled_programs_wait_for_a_two_way_pipe_bkfhfhnames015 ... ok
+test sort_using_a_file_with_unchecked_keys_is_not_supported ... ok
+test connections_of_open_esql_which_ended_stop_a_compiled_program_iij1742952484981 ... ok
+test what_is_not_supported_is_reported ... ok
+test warning_uca040_before_a_run_time_error_hrlhlhpdf804_a_2 ... ok
+test set_address_of_omitted_parameter_passed_on_as_run_does_hrlhlhpdf60l ... ok
+test method_modifiers_are_refused_when_compiling_as_run_does_hrlhlhpdfx06 ... ok
+test examples_of_the_guide_on_the_status_hrlhlhpdfc06_hrcdrhcdir5s ... ok
+test mainframe_dialects_refused_when_compiling_as_run_does_hrcdrhcdir4z_hrcdrhcdir6s ... ok
+test flags_of_sqlwarn_not_known_stop_a_compiled_program_at_the_look_8_9_usq115 ... ok
+test status_of_the_run_refused_before_it_starts_uca041_hrlhlhpdfc06_hrlhlhpdf908 ... ok
+test fields_by_other_names_of_their_storage_stop_a_compiled_program_8_20 ... ok
+test characters_given_back_to_return_code_need_a_number_hrlhlhpdf804 ... ok
+test static_items_are_refused_when_compiling_as_run_does_guid_cf8f85bd ... ok
+test a_text_cut_by_a_block_stops_a_compiled_program_which_looks_at_sqlwarn_6_1_3_2 ... ok
+test traces_and_signs_of_a_rule_file_compiled_as_run_hrcdrhcdir4z_hrcdrhcdir71_guid_d16c5a95 ... ok
+test relative_key_in_doubt_in_compiled_programs_ufi037_hrlhlhpdfb03 ... ok
+test call_convention_1024_decided_when_executed_hhmxchmixl19_uca018_uca019_uca021_clentr08 ... ok
+test numbers_in_the_code_are_what_run_has ... ok
+test ref_of_a_descriptor_keeps_an_address_in_compiled_programs_10_6 ... ok
+test null_with_unsafe_null_in_a_compiled_program_5_4_14_30 ... ok
+test the_sqlca_as_a_whole_goes_on_in_a_compiled_program_8_9_hqm1742952528237 ... ok
+test return_code_after_giving_in_each_size_guid_82574520_hrlhlhpdfc06_hrcdrhcdir5s ... ok
+test storage_given_by_do_call_in_a_compiled_program_hrlhlhdpf60ru031 ... ok
+test record_areas_while_open_in_compiled_programs_hrcdrhcdir8s ... ok
+test characters_not_known_move_on_in_a_compiled_program_8_9_usq118 ... ok
+test parse_error_offset_not_known_stops_a_compiled_program_8_3_3_4_usq076 ... ok
+test for_of_zero_stops_a_compiled_program_at_the_look_10_12_usq138 ... ok
+test trace_behind_other_headers_hrlhlhdebu08_hrlhlhdebu09_hrcdrhcdir71 ... ok
+test trace_and_enter_on_a_line_of_their_own_hrlhlhdebu08_hrlhlhdebu09_hrlhlhpdf901_hrcdrhcdir71 ... ok
+test arithmetic_with_a_number_not_known_in_a_compiled_program_8_3_3_4_usq076 ... ok
+test compiled_programs_do_what_run_does ... ok
+test the_libraries_are_those_which_the_runtime_needs ... ok
+test rows_processed_not_known_stop_a_compiled_program_8_9_usq118_usq119 ... ok
+
+test result: ok. 70 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 31.61s
+
+     Running tests/data_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/d0f0d6e191a39988/out/data_cases-d0f0d6e191a39988)
+
+running 58 tests
+test a_graph_without_items_is_refused ... ok
+    Finished `dev` profile [optimized] target(s) in 0.11s
+test any_length_two_sources ... ok
+test graph_items::the_graph_is_compared_with_items ... ok
+test a_literal_which_a_constant_never_gets_is_not_told_hrlhlhpdf90b ... ok
+test any_length_check_for ... ok
+test guide_on_suppress_of_everything_guid_ea039140 ... ok
+test any_length_time_and_memory ... ok
+test a_program_of_sentences_alone_is_told_hrlhlhpdf601 ... ok
+test any_length_accept_input_and_date ... ok
+test a_mixed_dialect_and_older_rules_tell_the_reserved_word_fac1742952204520 ... ok
+test check_of_reports_beside_other_items_in_copybooks_hrlhlhrwri0q ... ok
+test not_yet::what_is_shown_before_a_stop_is_the_beginning_of_the_output ... ok
+test colours_of_a_screen_group_on_a_terminal_hrlhlhpdf501_503_50b_50p ... ok
+test a_rule_file_without_json_all_suppressed_guid_ea039140 ... ok
+test a_rule_file_without_external_record_names_hrlhlhclanu005 ... ok
+test constants_of_iso_and_gnucobol_at_level_01_p249 ... ok
+test guide_on_letters_of_external_names_hrlhlhclanu005 ... ok
+test any_length_other_dialects ... ok
+test rows_and_programs ... ok
+test a_link_to_itself_has_new_storage ... ok
+test items_of_an_external_file_by_letters_hrlhlhpdf409 ... ok
+test index_of_two_external_tables_by_letters_hrlhlhclanu005 ... ok
+test constant_without_value_before_a_missing_copybook_guid_7f6b6b3b ... ok
+test bell_of_a_screen_group_on_a_terminal_hrlhlhpdf504 ... ok
+test the_guide_on_reports_in_copybooks_hrlhlhrwri10 ... ok
+test a_double_byte_space_behind_a_picture_hrlhlhclanu904 ... ok
+test a_space_before_the_period_udt076 ... ok
+test nothing_of_constant_for_the_address_of_a_program_hrlhlhclanu045f012 ... ok
+test one_message_of_blank_when_zero_with_sign_hrlhlhpdf404 ... ok
+test exec_sql_in_copybooks ... ok
+test a_sum_in_a_copybook_is_named_hrlhlhrwri10 ... ok
+test no_takes_away_only_its_own_word_on_a_terminal_hrlhlhpdf509 ... ok
+test the_guide_on_as_with_a_typedef_orn0qz4xgkl2etab_kfgiw ... ok
+test one_warning_for_a_name_in_a_copybook_copied_twice_hrlhlhclanu045f012 ... ok
+test the_guide_on_clauses_of_a_screen_group_hrlhlhpdf501 ... ok
+test a_rule_file_with_group_bytes_hrlhlhpdf40q ... ok
+test dialect_rm_and_the_number_of_a_group_hrlhlhdrmf01u909 ... ok
+test bytes_not_told_before_a_missing_parameter ... ok
+test constant_in_invoke_opfwin_18_2_2_bfc1742953038379 ... ok
+test any_length_check_and_lint_silent ... ok
+test forbidden_forms_are_told_once_guid_7f6b6b3b ... ok
+test points_of_constants_and_redefines_udt073 ... ok
+test a_shared_item_which_moves_hrlhlhpdf40f_hrlhlhdpf60ru031 ... ok
+test the_guide_on_first_values_in_java_hrlhlhpdf40r ... ok
+test a_rule_file_without_group_bytes_hrlhlhpdf40q ... ok
+test json_cases ... ok
+test a_rule_file_without_two_rules_hrlhlhclanu005_guid_ea039140 ... ok
+test storage_of_a_copybook_given_by_do_call_8_13_hrlhlhdpf60ru031 ... ok
+test report_copy_cases ... ok
+test usage_bytes_cases ... ok
+test thread_cases ... ok
+test guide_on_the_number_of_a_group_lrm_p141_hrlhlhdrmf01u909 ... ok
+test any_length_cases ... ok
+test a_shared_item_in_a_copybook_after_each_call_hrlhlhdpf60ru031_hrlhlhpdf804_hrlhlhpdf902 has been running for over 60 seconds
+test data_cases has been running for over 60 seconds
+test guide_on_data_descriptions has been running for over 60 seconds
+test program_address_cases has been running for over 60 seconds
+test structure_cases has been running for over 60 seconds
+test program_address_cases ... ok
+test a_shared_item_in_a_copybook_after_each_call_hrlhlhdpf60ru031_hrlhlhpdf804_hrlhlhpdf902 ... ok
+test structure_cases ... ok
+test guide_on_data_descriptions ... ok
+test data_cases ... ok
+
+test result: ok. 58 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 119.40s
+
+     Running tests/three_ways.rs (/home/ubuntu/t/debug/build/cobaltite-cli/8b98146370ada413/out/three_ways-8b98146370ada413)
+
+running 33 tests
+test differences_need_a_line ... ok
+test folders_of_ended_runs_are_removed ... ok
+test results::a_program_varies_only_by_hand ... ok
+test results::a_slow_machine_is_no_change ... ok
+test results::a_program_which_does_not_run_any_more_is_told ... ok
+test results::changed_results_are_told ... ok
+test results::what_is_gone_is_told_by_test ... ok
+test results_of_run ... ok
+test selection::a_name_without_a_program_is_an_error ... ok
+test selection::names_of_a_selection ... ok
+test the_program_which_nobody_calls_starts ... ok
+test selection::what_a_case_tells_is_no_finding ... ok
+test three_ways_worker ... ignored, a process of three_ways
+test a_worker_has_one_processor ... ok
+test ways::tests::a_panic_is_always_a_difference ... ok
+test ways::tests::a_result_has_all_that_is_seen ... ok
+test ways::tests::a_result_is_that_of_two_runs ... ok
+test ways::tests::a_refused_source_is_split ... ok
+test programs_are_found_in_the_text_of_tests ... ok
+test ways::tests::a_way_which_shows_nothing_before_its_error_is_silent ... ok
+test ways::tests::each_end_with_1_of_a_command_is_told ... ok
+test ways::tests::what_does_not_end_or_is_not_the_same_twice_is_a_difference ... ok
+test ways::tests::each_dialect_which_runs_has_its_rules ... ok
+test ways::tests::the_real_commands_decide ... ok
+test ways::tests::no_process_stays_behind ... ok
+    Finished `dev` profile [optimized] target(s) in 0.19s
+test selection::programs_of_the_case_tables ... ok
+test long_lines_of_programs_are_parted_hrlhlhintr01u008 ... ok
+test a_class_which_cannot_start_is_not_yet ... ok
+test no_other_program_of_the_tests_has_text_before_it ... ok
+test ids_of_the_graphs_of_the_case_tables ... ok
+test coverage_of_java_is_that_of_run ... ok
+test ids_of_coverage_are_those_of_the_graph has been running for over 60 seconds
+test three_ways has been running for over 60 seconds
+test ids_of_coverage_are_those_of_the_graph ... ok
+three_ways: 524 of 49701 programs of the tests, in 32 s
+three_ways: 104 generated: 6 sources of 20 of them, 57 run alone
+three_ways: 628 programs: 231 refused by run too, 265 compiled, 236 in Java, 31 differ, in 46 s
+three_ways: 1 may differ: sometimes: a command at the other end of a pipe writes, reads or ends at the same time as the program
+three_ways: 67 not compared: EXEC SQL, CICS or DL/I, which needs a description of the input
+three_ways: 5 not compared: a dialect without rules
+three_ways: 53 not compared: a version whose storage rules are not known
+three_ways: 38 tests followed only in part, as they have too many steps
+three_ways: 1260 tests in which no program is found
+three_ways: the programs of each kind are in /home/ubuntu/t/tmp/three-ways-summary.txt
+test three_ways ... ok
+
+test result: ok. 32 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 115.05s
 
 ==== unit

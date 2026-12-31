@@ -1673,3 +1673,43 @@ test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 15 filtered out; fin
 
 ===END
 pool-run: sccache: Compile requests 1031 Cache hits 490 Cache misses 0 Non-cacheable calls 529 
+# Part 5: 40f46550d0 (the three cases of CALLS-1855): name_letters_cases of CALLS-1855, table_and_cases, design_cases
+pool-run: took i-0803bfba8d499862e: it ran there last, and it is at most half full: load 4 of 96, 1 runs
+===NL
+    Finished `test` profile [optimized] target(s) in 0.09s
+     Running tests/call_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/1c60ec1b02eda486/out/call_cases-1c60ec1b02eda486)
+
+running 1 test
+    Finished `dev` profile [optimized] target(s) in 0.08s
+3 of 124 cases (COBALTITE_CASES)
+test name_letters_cases ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 15 filtered out; finished in 2.88s
+
+===TABLE
+    Finished `test` profile [optimized] target(s) in 0.09s
+     Running tests/call_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/1c60ec1b02eda486/out/call_cases-1c60ec1b02eda486)
+
+running 1 test
+test table_and_cases ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 15 filtered out; finished in 0.05s
+
+===DOCS
+   Compiling cobaltite-rules v0.1.0 (/home/ubuntu/src/crates/cobaltite-rules)
+    Finished `test` profile [optimized] target(s) in 3.13s
+  Executable tests/design_cases.rs (/home/ubuntu/t/debug/build/cobaltite-rules/717b02df795f241d/out/design_cases-717b02df795f241d)
+    Finished `test` profile [optimized] target(s) in 0.07s
+     Running tests/design_cases.rs (/home/ubuntu/t/debug/build/cobaltite-rules/717b02df795f241d/out/design_cases-717b02df795f241d)
+
+running 5 tests
+test faults_of_a_design_page_are_found ... ok
+test faults_of_a_case_table_are_found ... ok
+test defects_of_host_variables_have_their_programs ... ok
+test design_pages_name_what_is_there_and_no_tasks ... ok
+test case_tables_name_tests_which_are_there ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.04s
+
+===END
+pool-run: sccache: Compile requests 14 Cache hits 8 Cache misses 0 Non-cacheable calls 5 

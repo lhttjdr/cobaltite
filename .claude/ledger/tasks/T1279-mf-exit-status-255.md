@@ -10,8 +10,8 @@ sprint: 306
 depends: []
 claims: []
 progress: 95
-actual_min: 284
-updated: 2027-01-01 02:09
+actual_min: 309
+updated: 2027-01-01 02:36
 kind: code
 phases: [study, design, code, unit]
 ---
@@ -21,6 +21,7 @@ phases: [study, design, code, unit]
 KB 14751, RC 9583: 'the return code is always 255' (studies/points-web/arithmetic-data-run.md:94). Scripts around a program see it. Study: compiled, run and Java apart (3 of cobaltite run tells tools that nothing was executed or that a run-time error ended it: docs and AI loop), other releases and Windows, STOP RUN and RETURN-CODE stay.
 
 ## Time
+- 2027-01-01 02:11 → 02:36 engineer (code, after the second return; 25 min)
 - 2027-01-01 01:38 → 02:09 engineer (code, after the return; 31 min)
 - 2027-01-01 00:51 → 01:31 engineer (code, after the usage limit; 42 min)
 - 2026-12-31 21:16 → 00:35 engineer (code; 199 min, about 110 of them waiting for a pool machine)
@@ -56,9 +57,10 @@ KB 14751, RC 9583: 'the return code is always 255' (studies/points-web/arithmeti
 - 2027-01-01 00:04 engineer: third run: Java 1046 tests of 9 targets green (sql.rs 559 with the status compared), three_ways green, results_of_run: 2604 programs changed, all of Micro Focus, all only 3 to 255. exs-068-mod found a Fault made a text inside the runtime (calls.rs, remainder), corrected. First precheck: commit, text, check, clippy ok; rules, results and tests did not run, the machine had 7 GB free; my folders there removed. Second precheck waits (place 14).
 - 2027-01-01 01:31 engineer: whole precheck on 5a82cd920: all but three tests of mine or with an old number green (a tuner, RM in Java, the version 57); corrected, precheck of the corrections ok (159973091). At the database: statements_of_pro_cobol and a_text_bind_cut ok; CSTOPERR has 32, not 255 as the design had, as its rules have platform = windows: test and design corrected. Handed in.
 - 2027-01-01 02:09 engineer: return answered, 598bf9595: input which cannot be read (callbacks.rs, connection.rs feed_first, typedLine in Java), NOBOUND keeps 3 in the three ways (Reach::Assumed; field NOBOUND of the Java class), EXS-074, 075; the list of the io errors is in selfcheck/T1279-code.tsv. Precheck against 159973091 ok.
+- 2027-01-01 02:36 engineer: second return answered, a5010d55d: `Subscript::is_asked` carries whether the check is asked for, so NOBOUND keeps 3 behind ODOSLIDE and for bit items (EXS-076, 077), storage passed or addressed stays 255 (EXS-078, guide). Precheck against 598bf9595 ok.
 
 ## Result
-Code: commits 5a82cd920, 796b60895, 159973091, 598bf9595 in t1279 (5a82cd920 alone has three red tests; the tip is green). 75 rows, 74 with a test, EXS-039 is T1330. Tests: whole precheck (logs/precheck-whole-5a82cd920-red.log), corrections (precheck.log), new tests 16 + 57 cases, unit 3 + 1 + 1, database 3 tests. Not run: Windows, golden full, NIST, whole three_ways (sample green), whole Oracle suite.
+Code: commits 5a82cd920, 796b60895, 159973091, 598bf9595, a5010d55d in t1279 (5a82cd920 alone has three red tests; the tip is green). 78 rows, 77 with a test, EXS-039 is T1330. Tests: whole precheck (logs/precheck-whole-5a82cd920-red.log), corrections (precheck.log), new tests 16 + 57 cases, unit 3 + 1 + 1, database 3 tests. Not run: Windows, golden full, NIST, whole three_ways (sample green), whole Oracle suite.
 Affected: Micro Focus programs which a run-time error ends gave 3, now 255 (32 on Windows): docs/using/status.md#a-run-time-error-ends-with-255, en, zh, ja. 2604 programs of the tests changed, each from 3 to 255 and nothing else.
 Against the design, for the review: `Cobol.entersFirst` (the name `enters` was taken); exceptions which take no suppressed ones are `Cobol.Marked`; more places in Java (CobolSql.occurrence, CobolMarkup, `is used up to byte`, checkNotCalledAgain, positionOfPart, an index behind RETURNING); in Rust the Fault of MOD and REM and SET TO ENTRY; three_ways asks Failure::status; row EXS-073; CSTOPERR 32.
 Study `studies/T1279.md`. Base `7a03fae4f`; no code changed. Pages: SE 2.0 `emrunt.htm` §4.2.6, SE 4.0 SP2 ja `classic/emrunt.htm`, RC 9583. Open: D1 (which failures count), D2 (host vs rules platform), D4 (Windows 32), D5 (`run --json` exit), row ids and points file for design.

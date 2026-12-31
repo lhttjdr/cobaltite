@@ -1,0 +1,67 @@
+# B308: results of the integration test
+
+Tip e7adb9f6de (`batch308`). Machines: pool, 32 cores unless told. Logs: `~/.cobaltite/logs/`. Product code is the same from 6433c349e0 on: behind it stand the docs commit e5f8b35476, two lines of `three_ways/differences.tsv` (5fd30de2cf) and the list `three_ways/results.tsv` (e7adb9f6de).
+
+**The full test pm-20270101-000121 is not green** (`pm_green=no`; 6433c349e0, tree 5865333c50). No test of the product failed in it. What was red, and where it is green now:
+
+| Red in the full test | Cause | Green in |
+| --- | --- | --- |
+| `three_ways`, machine 3 | Two lines of `differences.tsv` for differences which are gone: `undefined-call-returning-none-ibm.cbl#e90ff48a`, `undefined-call-returning-none-using-ibm.cbl#2e61be1c`. T1125 corrected them in Java (UKC-128). All else of the whole run was right: 62,581 programs | lines taken out in 5fd30de2cf; `b308-three-ways-3.log` (tip): both and the changed programs below, 88 programs, 0 differ. The whole was not run again |
+| 12 binaries, machine 4, killed after 900 s without a failure: `arithmetic_cases`, `call_cases`, `compile`, `data_cases`, `directive_cases`, `evaluate_when`, `file_cases`, `opentp1`, `policy_of_file`, `program_address` (cli), `pcw` (interp), `sql` (java) | Load (540): they ran beside each other | `b308-reruns-2.log` (tip), one after the other: 23, 16, 70, 58, 8, 14, 42, 124, 33, 26, 5, 559 = 978 passed, 0 failed |
+
+Debug tests in all: 7003 in the full test and these 978 = **7981 passed**, 0 failed but `three_ways` as told (307: 7879).
+
+**Red in the reruns, by the call and not by the product:** `three_ways` and `results_of_run` in `b308-reruns-2.log`. The call had `COBALTITE_GOLDEN=full` and `COBALTITE_THREE_WAYS` together, which the tests refuse (`three_ways.rs:554`, `:670`). Without the first both are green (`b308-three-ways-3.log`).
+
+**A lost log:** the first rerun of the 12 binaries ended with its machine (Spot, 01:23), and its log was overwritten by the next start. Nothing here rests on it.
+
+## Rest of the full test
+
+| Part | Result |
+| --- | --- |
+| Gate, check, clippy, oldest Rust | green, 0 warnings |
+| Golden full | 510 + 459 + 2 files, 0 differ |
+| NIST in Java | IBM 384, GC 387, ISO 1985 386 the same, 0 different: as 307 |
+| NIST compiled | IBM 392, GC 403, ISO 1985 403: as 307 |
+| Oracle | 64 + 32 of `oracle`, 9 settings, 9 Shift_JIS; PL/SQL 146 + 14; 0 failed |
+| MQ with a queue manager | 20 + 8 |
+| Coverage of Java, whole | green (1,392 s) |
+| Results of run, whole | 59,656 programs, every change told by a commit (`b308-results-judged.log`); on the tip 0 changed against the new list (precheck, `b308-reruns-2.log`) |
+| Skipped | ODBC (run apart, below), GUI without `node_modules` (7), NIST Java in the debug lane (has a lane of its own) |
+
+## Beside the full test
+
+| Suite | Result | Log |
+| --- | --- | --- |
+| Integration cases, `WITH=T1125` | 238 of 238 ways equal; 370: 216 of 216 runs; 371: 11 of 11; 372 equal | `b308-it.log` (6433c349e0, 16 cores) |
+| `two_runs`, `two_runs_sequences` | 170 + 3 passed. **Not alone as planned:** load 28 of 48 at the start, and until 00:21 a run of random programs beside it (all but the last 2 of 8 minutes) | `b308-two-runs.log` (6433c349e0, 16 cores) |
+| ODBC with PostgreSQL | 99 of `sql`, 37 unit tests | `b308-odbc.log` (6433c349e0, 16 cores) |
+| Guide and docs | guide tests 287, `cobaltite-rules` 447, 0 failed | `b308-reruns-2.log` (tip) |
+| `precheck.sh --no-tests --batch main` | ok: commit, text, check, clippy, rules, results | `b308-reruns-2.log` (tip) |
+| Random programs of Java, 60 of each kind, seeds 1 and 3001 | Red in `keyed`, `data`, `control`: the same programs with the same words on main (526ab1dd0a). T1334, T1371, T1381; no fault of 308. With 8 of each kind, as in the full test, green | `b308-tables5.log`, `b308-random-base.log` |
+
+## Case 375: results of run against 307
+
+**11 programs changed, not 6 at most as planned.** All are told and have a cause in one task; none is of the join.
+
+- **9: `keyed_and_sorted.rs::records_longer_than_the_area`** (T0702: a second SELECT with another record length is not opened). The plan counted this test once for each dialect. The list has three texts of it, each with GC, IBM and ISO 1985; that they are the same nine as in the list of 307 is read from the hashes. IBM and ISO 1985: 0 to 0 with 39 in the output; GC: 0 to 3, the run ends.
+- **1: `user_function_cases.rs::places_not_yet`** (T1144): refused with other words.
+- **1: `looks.rs::looks_at_new_memory`** (T1125): stopped to 0.
+
+`b308-between.log`; the 0 to 0 are those six and no others.
+
+## Time (T1125), 307 against 308
+
+@TIME@
+
+## Join checks
+
+After each merge, green: T0702 (3256 tests), T1217 with T1298 (2903, and 3319 for what had not started), T1140 (4230), T1144 (4261), T1280 (4261). After sticky, T1125 and main: 2913 passed, 74 binaries not started; the full test has them on the same tree.
+
+Join faults, each in a commit of its own or in the merge: a new value `Mapping::AsWritten` in the match of `one_writer` (432f588eb9); version 58 of compiled programs, as `Shape` has other fields (b20a787e88); the programs of FIL003 say what `run` does (4ae8c15add); CALLS-1199 is of the graph alone (3249868d48).
+
+## Not run
+
+- `three_ways` as a whole after 5fd30de2cf: only the two programs of its lines and those of the changed results.
+- `two_runs` alone on a machine.
+- Windows: after the push, on GitHub. T0702 was never tried there. Precheck names `three_ways.rs:829`, which searches for `\n` in a file of the repository: a checkout with CR LF can fail there.

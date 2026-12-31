@@ -14,7 +14,7 @@ parent: T1223
 sprint: 306
 depends: [T0997, T1149, T1223]
 claims: []
-commits: [eded90289, 528331864, af394082b, 140e69e852, 5de958b9e]
+commits: [eded90289, 528331864, af394082b, 140e69e852, 5de958b9e, 40f46550d0]
 progress: 75
 actual_min: 273
 updated: 2027-01-01 01:33
@@ -40,6 +40,7 @@ Slice 3 of studies/T0997.md: affected programs, tests and guide pages are listed
 - 2027-01-01 01:14 runtime-engineer: on batch308: precheck of 07dd626e5 ok; sql (interp, java), given_away, name_letters, file_names, directive_cases green; corrected $SET column in CALLS-1782 programs, the cobol.dir example (NOCASE without $SET) and the zh/ja program-names fences; amended, precheck and the two targets running
 - 2027-01-01 01:42 runtime-engineer: 140e69e852: precheck against e7adb9f6de ok; call_cases 16/16, guide_program_names 11/11 (tests.log); proof whole; code submitted
 - 2027-01-01 01:59 runtime-engineer: return 1 answered in 5de958b9e (one commit on batch308, branch t1150-2): CHAIN in the guide tables with an example and test, CALLS-1783 and 1855, list of the statements which find a program by name in design/mf-case-default.md; precheck ok, guide_program_names 12/12, name_letters 22/22
+- 2027-01-01 02:35 runtime-engineer: unit review, missing proof of CALLS-1855 compiled: three cases in name_letters_cases.txt, commit 40f46550d0 on 5de958b9e; 3 of 124 cases, table_and_cases 1/1, design_cases 5/5
 ## Time
 - 2026-12-31 14:00 → 2027-01-01 01:42 runtime-engineer (paused several times; about 4 h of work)
 - 2026-12-31 13:04 → 13:24 internal-designer (20 min)
