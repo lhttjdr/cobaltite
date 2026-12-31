@@ -2596,14 +2596,15 @@ The pages tell parameters and results, and the form of the status with one examp
 
 ## Micro Focus: an EXTERNAL file with ADVANCING in only one of its programs
 
-No page of Micro Focus forbids it. IBM's rule, that every program must use `ADVANCING` if one does, has no counterpart in any edition here. What a record sequential file gets, whose other program writes without the phrase, is not told.
+No page of Micro Focus forbids it. IBM's rule, that every program must use `ADVANCING` if one does, has no counterpart in any edition here. What a record sequential file of variable format gets, whose other program writes without the phrase, is not told. For fixed format see [the record area alone](#mf-write-without-advancing).
 
 - **What must agree** is the name and the record sizes of the external records. "The file connector associated with this description entry is an external file connector" (`efk1742953037672` of Visual COBOL 12.0, HRLHLHPDF409 of Enterprise Developer 7.0); "In a run unit, there is only one representation of an external item" (`ake1742953031149` of 12.0).
 - **COBRT226** "EXTERNAL file definition inconsistent" names "maximum and minimum record lengths" as its example, not `ADVANCING` (HRERRHRERR4X of 7.0; emrunt of Server Express 2.0).
 - **`LINAGE`:** with `EXTERNAL`, `LINAGE-COUNTER` is an external item too (`tjj1762160089140` of 12.0); a `WRITE` without `ADVANCING` adds one to it (`ojf1742953037937` of 12.0).
 - **A `WRITE` without the phrase** (`eor1742953045181` of 12.0, HRLHLHPDFC0E of 7.0):
   - line sequential: one line, "usually as if you had specified BEFORE ADVANCING 1 LINE";
-  - "when output is directed to a list device (PRINTER or PRINTER-1)": as `AFTER ADVANCING 1 LINE`.
+  - "when output is directed to a list device (PRINTER or PRINTER-1)": as `AFTER ADVANCING 1 LINE`;
+  - with records of fixed length: "the entire record area is written to the file".
 - **Printer sequential** is a file with `ASSIGN TO LINE ADVANCING FILE` or `ASSIGN TO PRINTER` (`cbc1742952581665`, `okn1742952580598` of 12.0).
 - **The file control description** has for each file "Line advancing file (record sequential)", "Filename is EXTERNAL", "Set if file is to have WRITE AFTER ADVANCING" and the same for `BEFORE` (`owl1742952587730` of 12.0; fhexfh of Server Express 1.0 and 2.0). So advancing is a property of the file. How the flags of two programs come together is not told.
 - **Compiler messages:** COBCH0167 for `ADVANCING` with `POSITIONING` on one file, COBCH0342 for a phrase that `LINAGE` excludes (HRERRHSERR52, HRERRHSERR9N of 7.0). Neither is about `EXTERNAL`.
@@ -2790,7 +2791,7 @@ Still open, with what the search gave:
 | `UDT062`, control literals with EBCDIC; `UDT064`, `o"52"` | English, Japanese; Chinese for `UDT062` | nothing; COBCH2408 repeats the table with the codes of ASCII |
 | `UFI042`, `WRITE ADVANCING` of a line sequential file | English, Japanese, Chinese | the page of `WRITE`; the control characters are told for GnuCOBOL and ACUCOBOL-GT only, which are no evidence |
 | `UFI050`, `UFI051`, directives and `extfh.cfg` | English, Japanese, Chinese | the pages of `IDXFORMAT` from 2.3 on; two pages of Net Express 5.1 updates (GUID-01072D4B, GUID-017C330D) could not be read (403); no result on `KEYCHECK` |
-| `UFI052`, an `EXTERNAL` file with and without `ADVANCING` | English, Japanese, Chinese | IBM asks for the phrase in all programs; nothing for Micro Focus |
+| `UFI052`, an `EXTERNAL` file with and without `ADVANCING` | English, Japanese, Chinese | IBM asks for the phrase in all programs; nothing for Micro Focus with variable format |
 | `UFI053`, `UFI054`, `RECORD DELIMITER` and `BINARY SEQUENTIAL` | English, Japanese, Chinese | the pages known |
 | `URR059`, `INITIALIZE` under `ODOSLIDE` | English, Japanese, Chinese | the pages known, and a defect of ACUCOBOL-GT, which is no evidence |
 | `URR060`, fewer occurrences than the first number | English, Japanese, Chinese | COBCH1015, on the two numbers only |
@@ -3516,6 +3517,23 @@ Do the manuals show a program with `VALUE` in a redefinition, in a group with a 
 - Level 77 with `EXTERNAL`: no example, unlike `TYPEDEF` ([level 77](README.md#mf-typedef-level-77)).
 - `01 name IS MFU-DD-VALUE EXTERNAL` of MFUnit (`GUID-66F1776E` of Enterprise Developer 10.0) is at level 01, and `MFU-DD-VALUE` is a type.
 - `VALUE` in a record of an `EXTERNAL` file: the rule speaks of entries "subordinate to an entry that includes" the clause, and HRLHLHPDF40D calls records "data description entries subordinate to an FD or SD entry".
+
+<a id="mf-write-without-advancing"></a>
+## Micro Focus: WRITE without ADVANCING in a record sequential file which has WRITE with it
+
+What does a `WRITE` without the phrase put into a file on disk, beside others with `BEFORE` or `AFTER`? In fixed format the record area alone. The bytes of the phrase, those at `CLOSE` and those in variable format are not told.
+
+- **Pages:** HRLHLHPDFC0E of Enterprise Developer 2.1, 7.0 and 11.0, `eor1742953045181` of Visual COBOL 12.0, lrpdfc of Object COBOL 4.1, Server Express and Net Express: as `AFTER ADVANCING 1 LINE` only "when output is directed to a list device"; with fixed-length records "the entire record area is written to the file".
+- **system-reference-2-54 of COBOL for UNIX 5.0**, Fixed Format Sequential Structure: "No additional control characters are written to the file unless you use WRITE BEFORE or WRITE AFTER ADVANCING statements. In this case, carriage return and line feed characters are added as required". The section on variable format has the headers of the records and nothing on `ADVANCING`.
+- **A record written with the phrase** in fixed format: the sentence of HRLHLHPDFC0E on "the entire record area" does not leave it out. It keeps its own length for now, by choice (not yet the record area), so such a file can have records of two lengths.
+- **What makes variable format:** file.1 of COBOL 3.2; HRCDRHCDIR5H for `RECMODE`.
+- **Published results**, in words only: no bytes and no version of the Micro Focus product. Both statements are by one author, R. Norman, in one ticket, https://sourceforge.net/p/gnucobol/patches/52:
+  - 2021-10-27, after a test with "Microfocus COBOL": "records written using no BEFORE/AFTER look like RECORD SEQUENTIAL format but then the records written using BEFORE/AFTER look like LINE SEQUENTIAL format". The file "is NOT read back correctly by Microfocus COBOL".
+  - 2021-10-28: "the data on disk ends up as part fixed size SEQUENTIAL records with no separator and part LINE SEQUENTIAL records with CR/LF".
+- **`OPEN EXTEND`:** in the same ticket S. Westdijk, who moves from Net Express, writes on 2021-10-25 that "MF clears the last <CR> in the file". Neither the program nor the bytes are shown, so nothing follows from it.
+- **0 lines:** https://sourceforge.net/p/gnucobol/bugs/604, R. Norman, 2021-11-10: "Microfocus works exactly the same as GnuCOBOL". That is a line sequential file, and what is shown is the text read back, not the bytes.
+- **Searched without result:** the bytes at `CLOSE` and those of 0 lines in a record sequential file; prdevc, fhcnfg, fhexfh and fhorgs in all editions here.
+- **Not to be read:** a thread of comp.lang.cobol on groups.google.com (Sj2hjqP5hfk, captcha) and one of community.hpe.com (3521988, 403).
 
 <a id="mf-assumed-run-rules"></a>
 

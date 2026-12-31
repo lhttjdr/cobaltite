@@ -23,6 +23,8 @@ Cobaltite 因调用原型（`IS EXTERNAL`）、程序原型（`IS PROTOTYPE`）�
 | `… is more than once after USING of …, and the CALL gives them two storages`（`UCA066`），或 `… and …, which have the same storage, are both after USING of …`（`UCA067`） | 一个形参得到两个实参 | [让每个实参有自己的名称](#一个参数得到两个实参)，或接受该点 |
 | `the address of …, as the parameters … and … have one storage by REDEFINES`（`UCA078`），或 `… are parameters with one storage: …` | 两个形参共用一个存储，旁边有 `SET` 或 `ADDRESS OF` | [从 `USING` 中去掉其中一个](#address-beside-redefined-parameters)，或接受该点 |
 | `CALL PROGRAM: PROGRAM after CALL is syntax of Data General Interactive COBOL` | `CALL` 之后有 `PROGRAM` 一词 | [去掉该词](#the-word-program-after-call)：`CALL "SUB"` |
+| `the address of … cannot be set: it has to be a whole record, one of the LINKAGE SECTION` | `SET ADDRESS OF` 作用于带 `REDEFINES` 但不在 `LINKAGE SECTION` 的数据项、从属数据项，或不是 01 级或 77 级的数据项 | [设置整个记录的地址](#setting-the-address-of-a-redefining-item)；对 `LINKAGE SECTION` 之外的数据项，先在 `LINKAGE SECTION` 中描述一个 01 级数据项 |
+| `not supported yet: setting the address of …, as it redefines …, which is after RETURNING`，`…, which is a parameter of a method`，或 `…, and the parameter … of the method has the same storage` | 对某个数据项使用 `SET ADDRESS OF`，而它的存储属于一个没有自己地址的数据项 | [在 `LINKAGE SECTION` 中描述一个不带 `REDEFINES` 的 01 级数据项](#setting-the-address-of-a-redefining-item)并设置它的地址 |
 | `… names after USING, of which there can be at most 62` | 名称多于 Language Reference 允许的个数（HRLHLHDPF602） | 把几个数据项作为一个组传递 |
 
 <a id="the-item-after-returning-is-of-another-class"></a>
@@ -235,7 +237,7 @@ SHORT-NAME cannot be passed for the parameter T in a CALL of SHOWNAME by its hea
 <a id="translated-programs-which-stop-where-run-stops"></a>
 ## 翻译后的程序在 run 停止之处停止
 
-**用 `cobaltite java` 翻译的程序，与 `cobaltite run` 在同一条语句、因同一原因停止，但[run 停止而 Java 继续之处](#where-run-stops-and-java-goes-on)中的情况除外。** 如果一条语句中有两个错误，两者都指出先出现的那个，例如 `MOVE E(I) TO T` 中的下标。对于下标，措辞相同：`a subscript of E is 0, and has to be from 1 to 3`。其他地方可能不同：对于 `LINAGE`，Java 说这些字符不是数值，不指出数据项和位置。
+**用 `cobaltite java` 翻译的程序，与 `cobaltite run` 在同一条语句、因同一原因停止，但有几种情况尚不正确。** Micro Focus：`K` 为 0 时，对于 `COMPUTE C = E(K) + 1 / K ON SIZE ERROR ...`，`run` 因下标而停止，Java 则执行 `ON SIZE ERROR` 的语句。另外，`K` 为 0 时，对于 `CALL "SUB" USING E(K)`，Java 停止时的消息是 `Index -1 out of bounds for length 3`。请在该语句之前用 `IF` 检查 `K`。对于超出数据项范围的部分的 `FUNCTION LENGTH`，以及使用不存在的数据项的 `DIVIDE ... BY 0 ... ON SIZE ERROR`，`run` 停止而 Java 继续运行。在带 `ON SIZE ERROR` 的语句中，如果下标计算除以零（例如 `J` 为 0 时的 `E(5 / J)`），`run` 执行 `ON SIZE ERROR` 的语句，而 Java 和编译后的程序以 `division by zero` 结束。有内容未知的字节时，各种方式都按[有字节内容未知时的接收项和下标](other-results.md#receivers-and-subscripts-while-bytes-are-not-known)继续或停止。有两种情况例外：读到较短记录之后，`K` 为 0 时 Java 在 `CALL "NOSUCH" USING E(K) ON EXCEPTION` 处停止，因为它在 `CALL` 之前要求整条记录；`K` 为 0 且 `Q` 是没有地址的记录时，编译后的程序在 `COMPUTE C = 1 / K + Q ON SIZE ERROR` 处停止。编译后的程序不接受带有 `rest = "unknown"` 的输入描述：它一开始就结束，消息是 `not supported in compiled programs: `，并指出该参数的 `rest = "unknown"`。如果一条语句中有两个错误，两者都指出先出现的那个，例如 `MOVE E(I) TO T` 中的下标。除此之外，对于下标，措辞相同：`a subscript of E is 0, and has to be from 1 to 3`。如果翻译结果的同一行含有两个表的下标，Java 可能同时写出两个名称，例如 `a subscript of TN or E is 0`。其他地方可能不同：对于 `LINAGE`，Java 说这些字符不是数值，不指出数据项和位置。
 
 **`STRING` 或 `UNSTRING` 执行不到某个不存在的数据项时，Java 与 `run` 一样继续运行。** 例如 `K` 为 0 时，`STRING 'abcdef' E(K) DELIMITED BY SIZE INTO A`（`A` 有 3 个字符）中的 `E(K)`。以前翻译的程序会在那里停止：请重新翻译（[哪些操作数，附示例](string-subscripts.md#不存在的操作数)）。
 
@@ -249,7 +251,7 @@ SHORT-NAME cannot be passed for the parameter T in a CALL of SHOWNAME by its hea
 | 同上，而参数用在 `STRING`、`UNSTRING`、除法、`READ ... INTO` 或内含程序中 | 以空的数据项继续执行，或在第一条语句之前以 `not supported in Java: T, which the program was called without, is used where …` 停止 | 语句执行到该参数时给出同样的消息。执行不到时继续运行，例如 `K` 为 0 时 `K > 0 AND T(K) = "x"` 中的 `T(K)`、`STRING` 溢出之后的项目、`UNSTRING` 中没有分到片段的接收项、带 `ON SIZE ERROR` 的除以零之后的部分、文件结束时的 `INTO` | 同上 |
 | 同上，但只取该参数的地址，如 `SET P TO ADDRESS OF T` | 以 `a record is used, but it has no address` 结束 | 地址为 `NULL`，与 `cobaltite run` 相同 | 无需处理 |
 | 同上，且[输入描述](input/README.md)给出了该参数 | 在第一条语句之前以 `a record is used, but it has no address` 结束 | 可以执行，与 `cobaltite run` 相同 | 无需处理 |
-| 同上，描述给出了该参数，而语句执行不到的部分中有无效的下标或部分引用，或超出所给字节的位置，如 `K > 0 AND T(K) = "x"` 中的 `T(K)` | 以该下标、部分或字节的消息结束 | 继续运行，与 `cobaltite run` 相同；使用 `rest = "unknown"` 时，`run` 可能停在 [Java 继续之处](#where-run-stops-and-java-goes-on) | 无需处理 |
+| 同上，描述给出了该参数，而语句执行不到的部分中有无效的下标或部分引用，或超出所给字节的位置，如 `K > 0 AND T(K) = "x"` 中的 `T(K)` | 以该下标、部分或字节的消息结束 | 继续运行，与 `cobaltite run` 相同 | 无需处理 |
 | 同上，且 `ADD`、`SUBTRACT`、`MULTIPLY`、`DIVIDE`、`COMPUTE` 或 `SET` 改变了后面某个接收项的下标，如 `K` 为 0 时的 `ADD 1 TO K SN(K)`，或 `DIVIDE 7 BY 2 GIVING Q REMAINDER SN(Q)` | 按原来的下标检查接收项：`a subscript of SN is 0, and has to be from 1 to 9`，或改变了所给字节之外的内容 | 使用新下标的接收项，与 `cobaltite run` 相同；如果它超出所给字节，运行结束 | 在描述中给出足够的字节 |
 | 同上，有 `rest = "unknown"`，且 `SET` 改变了这样的下标，如 `SET K TN(K) UP BY 1` | 检查原来下标的项是否已知，而不检查新下标的项 | 检查新下标的项，与 `cobaltite run` 相同：`TN is used, but what is in it is not known` | 在描述中给出这些字节 |
 | 同上，使用 `GC`，且 `MOVE`、`ADD` 或 `SUBTRACT CORRESPONDING` 改变了自己的组的下标 | 改变了所给字节之外的内容 | `Y goes up to byte 6, but the program was called with something of 4 bytes` | 在描述中给出足够的字节 |
@@ -269,56 +271,6 @@ SHORT-NAME cannot be passed for the parameter T in a CALL of SHOWNAME by its hea
   - 第一个程序也被调用，由它自己或由排在它之后的程序调用：`run` 不带参数启动它，而它的类没有 `main`。请把调用它的程序放在最前，或用 `cobaltite run` 启动它。
   - 第一个程序使用参数，而类库可以调用程序，例如有 `entryCallback` 时：该类在第一条语句之前以 `not supported in Java: T, which the program was called without, is used, and the class library can call programs too` 停止。请从调用它的程序开始运行。
 - **把被调用的程序逐个翻译的人** 得到的类与以前作用相同：只有它们自己的 `main` 没有参数。调用该类的 Java 代码或翻译出的程序会给出参数。
-
-<a id="where-run-stops-and-java-goes-on"></a>
-### run 停止而 Java 继续之处
-
-**有内容未知的字节时，`run` 可能停在 Java 继续运行之处，或给出另一条消息。这一点尚未改正：Java 是正确的。编译后的程序不接受这样的描述：它一开始就结束，消息是 `not supported in compiled programs: `，并指出该参数的 `rest = "unknown"`。** [输入描述](input/README.md)中有 `rest = "unknown"` 时，以及在 `CBL_ALLOC_MEM` 新分配的内存中（`MF`），字节内容未知。这时 `run` 在一次计算开始之前就查找其中的所有位置，包括执行不到的位置，并按原来的下标查找接收项。有多个项的 `SET` 逐项执行，因此在设置前一项之后才查找后一项。`GC` 的 `INITIALIZE` 也是如此；对其他方言，它的下标在设置第一个项之前确定。没有这样的字节时，`run` 与 Java 相同。
-
-`K` 为 0，`X` 是 `PIC 9` 且内容为字符 `z`，只有 `TN(1)` 已知，`U` 是没有给出的参数：
-
-| 语句 | `run` | Java | 处理方法 |
-| --- | --- | --- | --- |
-| `COMPUTE C = 1 / K + E(K) ON SIZE ERROR ...` | `a subscript of E is 0, and has to be from 1 to 3` | 执行 `ON SIZE ERROR` 的语句 | 在该语句之前用 `IF` 检查 `K` |
-| `COMPUTE C = 1 / K + TN(X) ON SIZE ERROR ...` | `MF`、`IBM`：`X does not have a valid number in it`；`GC`：`a subscript of TN is 10, and has to be from 1 to 3` | 执行 `ON SIZE ERROR` 的语句 | 给 `X` 一个数值 |
-| `COMPUTE C = X + TN(K)` | `MF`、`IBM`：`a subscript of TN is 0, and has to be from 1 to 3` | `MF`、`IBM`：`'z' is not a number` | 给 `X` 一个数值，并检查 `K` |
-| `ADD 1 TO K TN(K)` | `a subscript of TN is 0, and has to be from 1 to 3` | `K` 为 1，`TN(1)` 加 1 | 写成两条语句：先 `ADD 1 TO K`，再 `ADD 1 TO TN(K)` |
-| 同上，`K` 为 1 | `MF`、`IBM`：`TN does not have a valid number in it`；`GC` 继续运行 | `TN is used, but what is in it is not known` | 在描述中给出 `TN(2)` |
-| `K` 为 2 时的 `SUBTRACT 1 FROM K TN(K)` | `TN is used, but what is in it is not known` | `K` 为 1，`TN(1)` 减 1 | 写成两条语句，或给出 `TN(2)` |
-| `COMPUTE K E(TN(K)) = 2`，`K` 为 1 | `MF`、`IBM`：`TN does not have a valid number in it`；`GC`：`a subscript of E is 0, and has to be from 1 to 3` | `TN is used, but what is in it is not known` | 在描述中给出 `TN(2)` |
-
-**或者在描述中给出所有字节**，用 `rest = "spaces"`，或为每个项给出值。用 `cobaltite run --dialect MF --format FREE --input input.toml LOOKS.cbl` 运行下面的程序，它停在 `COMPUTE`，消息是 `a subscript of E is 0, and has to be from 1 to 3`。翻译后的程序显示 `size error` 和 `after`：
-
-```cobol
-identification division.
-program-id. LOOKS.
-data division.
-working-storage section.
-01 k pic 9 value 0.
-01 c pic 9(3) value 0.
-01 e-table value "123".
-   02 e pic 9 occurs 3.
-linkage section.
-01 t.
-   02 tn pic 9 occurs 3.
-procedure division using t.
-compute c = 1 / k + e(k)
-  on size error display "size error"
-end-compute
-display "after"
-goback.
-```
-
-```toml
-format = 1
-[[parameters]]
-name = "T"
-rest = "unknown"
-[parameters.values]
-"TN(1)" = 1
-```
-
-使用 `rest = "spaces"` 时，两者都显示 `size error` 和 `after`。
 
 <a id="a-program-with-a-name-after-as"></a>
 ## AS 后带有名称的程序
@@ -636,6 +588,74 @@ Berta,Berta
 - **只有一个形参：** 对它所重定义的数据项使用 `SET ADDRESS OF` 时，两者一起移动（Enterprise COBOL 6.4 Language Reference，pp. 225、264；HRLHLHPDF40K、HRLHLHPDFC03）。该数据项的 `ADDRESS OF` 是实参的地址。
 - **另一个形参只写在 `USING` 之后，** 或只使用它的长度。
 - **`FUNCTION LENGTH(ADDRESS OF A)`，** 它不使用地址。
+- **重定义一个形参的数据项：** 对它使用 `SET ADDRESS OF` 会使该形参以及所有重定义它的数据项一起移动（`SET ADDRESS OF B`，[见下](#setting-the-address-of-a-redefining-item)）。
+
+<a id="setting-the-address-of-a-redefining-item"></a>
+### 设置带 REDEFINES 的数据项的地址
+
+**当 B 是 `LINKAGE SECTION` 中带 `REDEFINES` 的完整 01 级或 77 级数据项时，`SET ADDRESS OF B` 可以执行**（Enterprise COBOL 6.4 Language Reference，p. 443；HRLHLHPDFC03，ED 2.1 en）。
+
+**地址属于整块存储，而不是某一个数据项。** A 以及所有重定义它的数据项只有一个地址（Enterprise COBOL 6.4 Language Reference，p. 225；HRLHLHPDF40K）。`SET ADDRESS OF B` 使它们一起移动；先 `SET ADDRESS OF B` 再 `SET ADDRESS OF D`，B 和 D 都位于第二次设置的地址。`ALLOCATE B`、`BY REFERENCE ADDRESS OF B`、`CALL ... RETURNING` 或 `GIVING ADDRESS OF B`（Micro Focus）以及 `EXEC CICS ... SET(ADDRESS OF B)` 也是如此。
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. MAIN.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 X PIC X(4) VALUE "abcd".
+       01 Y PIC X(4) VALUE "1234".
+       PROCEDURE DIVISION.
+           CALL "SHOW" USING X Y
+           GOBACK.
+       END PROGRAM MAIN.
+
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. SHOW.
+       DATA DIVISION.
+       LINKAGE SECTION.
+       01 A PIC X(4).
+       01 B REDEFINES A PIC X(4).
+       01 C PIC X(4).
+       PROCEDURE DIVISION USING A C.
+           SET ADDRESS OF B TO ADDRESS OF C
+           DISPLAY "A " A " B " B
+           GOBACK.
+       END PROGRAM SHOW.
+```
+
+`cobaltite run --dialect IBM P.cbl`、编译后的程序和 Java 都显示：
+
+```text
+A 1234 B 1234
+```
+
+**对 IBM 和 Micro Focus，存储中并非每个数据项都能当数据使用**（Enterprise COBOL 6.4 Language Reference，p. 264；HRLHLHPDF307，ED 2.1 en）。可以使用的是：写在 `USING` 之后的数据项，由语句赋予地址的数据项（`SET ADDRESS OF`、`ALLOCATE`、`BY REFERENCE ADDRESS OF`、`EXEC CICS ... SET(ADDRESS OF ...)`，对 Micro Focus 还有 `CALL ... RETURNING` 或 `GIVING ADDRESS OF`），以及重定义这类数据项的数据项。B 和 D 都重定义 A 且只设置 B 时，A 和 D 不能使用：`not supported: A, as it does not have storage of its own, nor is it a parameter`。请同样设置它们的地址，或者使用 B。可以读取 `ADDRESS OF D`，得到的是 B 的地址。
+
+**对 GnuCOBOL，存储中的每个数据项都能使用**（用 cobc 3.2 实测）。参数不能带 `REDEFINES`：`B after USING has REDEFINES, which a parameter cannot have (measured with cobc 3.2)`。`ALLOCATE B` 被拒绝并提示 `B has to be BASED for ALLOCATE`；请改写 `SET ADDRESS OF B`。运行时消息指名存储中的第一个数据项：只询问了 `ADDRESS OF B` 然后使用 B 时，消息是 `A is used, but it has no address`。
+
+**下一次 CALL 时**，参数重新位于它的实参处。对不是参数的数据项：
+
+- IBM：在既不是 INITIAL 也不是 RECURSIVE、且未用 THREAD 编译的程序中，它保持地址（Enterprise COBOL 6.4 Language Reference，p. 18）。INITIAL 时它没有地址；动态调用的程序（`DYNAM`，或名称在数据项中）被 CANCEL 之后也没有。CANCEL 对静态调用的程序不起作用（p. 327），所以地址保持不变。RECURSIVE、THREAD 和方法中，语言参考同样不给它地址，但 Cobaltite 仍然保持它：不要依赖这一点。
+- GnuCOBOL 保持地址；INITIAL 时和 CANCEL 之后 Cobaltite 中它没有地址，而 cobc 3.2 保持。
+- 没有 STICKY-LINKAGE 的 Micro Focus 中它没有地址，使用它会结束运行（HRCDRHCDIR6S）。
+
+**同一块存储上有多个参数时**，每个参数保有自己实参的地址。当某语句设置地址而其中另一个参数被使用时，程序以 `UCA078` 这一项被拒绝（[见上文](#address-beside-redefined-parameters)）。
+
+**存储没有可以设置的自己的地址时被拒绝：**
+
+- 写在过程部首部 `RETURNING` 之后：`not supported yet: setting the address of B, as it redefines A, which is after RETURNING`；
+- 方法的参数：`not supported yet: setting the address of B, as it redefines A, which is a parameter of a method`。Micro Focus 请写 `SET ADDRESS OF A`，B 随之移动（Java 尚不支持，见下文）；IBM 请使用一个不是参数的 `LINKAGE SECTION` 记录；
+- 其存储属于方法的参数，而该参数自身带有 `REDEFINES`：`not supported yet: setting the address of D, as it redefines A, and the parameter B of the method has the same storage`。请使用一个不带 `REDEFINES`、也不是参数的 `LINKAGE SECTION` 记录。
+
+**在 Java 中**，上面的程序与 `run` 一样执行。以下各项 `run` 和编译程序能执行，Java 拒绝：
+
+- `BY REFERENCE ADDRESS OF B`（`ADDRESS OF B`）；
+- `CALL ... RETURNING` 或 `GIVING ADDRESS OF B`（`ADDRESS OF B`），以及 `EXEC CICS ... SET(ADDRESS OF B)`（`EXEC CICS`）；
+- 对 Micro Focus，`LINKAGE SECTION` 中不是参数、其存储上也没有参数的数据项获得地址的程序：`records of the LINKAGE SECTION which are not parameters and get an address, which each call of Micro Focus unlinks without STICKY-LINKAGE`。
+
+Java 尚不支持，且翻译时没有提示：Micro Focus 的方法设置或读取它自己的数据项的地址，例如对参数 A 使用 `SET ADDRESS OF A`。生成的 Java 类无法编译（`cannot find symbol`，`forgetStorage()`）。请使用 `run` 或编译程序。
+
+**`LINKAGE SECTION` 之外的数据项：消息已改变。** 当 B 在 `WORKING-STORAGE` 或 `LOCAL-STORAGE` 中带 `REDEFINES` 时，`SET ADDRESS OF B` 被拒绝并提示 `the address of B cannot be set: it has to be a whole record, one of the LINKAGE SECTION`（GnuCOBOL：`... a BASED one or one of the LINKAGE SECTION`）；早先的 Cobaltite 提示 `not supported: setting the address of B, as it has REDEFINES`。从属数据项以及不是 `LINKAGE SECTION` 完整记录的数据项也得到同样的消息。对从属数据项，设置整个记录 B 的地址；对 `LINKAGE SECTION` 之外的数据项，把它描述为 `LINKAGE SECTION` 的 01 级数据项；或者把 `ADDRESS OF B` 用作发送项。
 
 <a id="the-word-program-after-call"></a>
 ## CALL 之后的 PROGRAM 一词

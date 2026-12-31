@@ -613,16 +613,213 @@ END PROGRAM MAIN.
 
 引数をすべて書くか、2 つの文に分けてください。別のパラメーターに渡した項目は実行します。
 
+**横にある別の関数が保持している項目も、オペランドとして数えます。** `PUREF (X K)` の後では、`IF PUREF (X) = 1 OR CHANGE (K)` と `EVALUATE PUREF (X) WHEN CHANGE (K)` を実行の前に拒否します：`not supported yet: the function CHANGE can change K, which PUREF keeps from a reference before with STICKY-LINKAGE"2"; MOVE its result to an item in a statement before, and use the item`。
+
+## 条件と `EVALUATE`
+
+条件は左から右へ評価し、値が決まるとそこで止まるので、決まった部分より後ろにある関数は有効になりません。`IF`、`PERFORM UNTIL`、`SEARCH WHEN`、`EVALUATE` の条件にある関数は、その場所で有効になります。前の `WHEN` が一致したときは、後の `WHEN` を評価しません。
+
+```cobol
+IDENTIFICATION DIVISION.
+FUNCTION-ID. SHOW.
+DATA DIVISION.
+LINKAGE SECTION.
+01 P PIC 9(4).
+01 R PIC 9(4).
+PROCEDURE DIVISION USING P RETURNING R.
+    DISPLAY "ACTIVATED " P.
+    MOVE P TO R.
+    GOBACK.
+END FUNCTION SHOW.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+ENVIRONMENT DIVISION.
+CONFIGURATION SECTION.
+REPOSITORY.
+    FUNCTION SHOW.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 A PIC 9 VALUE 1.
+01 X PIC 9(4) VALUE 5.
+PROCEDURE DIVISION.
+    IF A = 0 AND SHOW (X) = 5 DISPLAY "NO" END-IF.
+    IF A = 1 OR SHOW (X) = 5 DISPLAY "YES" END-IF.
+    IF A = 1 AND SHOW (X) = 5 DISPLAY "YES" END-IF.
+    EVALUATE TRUE
+        WHEN A = 1 DISPLAY "ONE"
+        WHEN SHOW (X) = 5 DISPLAY "NO"
+    END-EVALUATE.
+    STOP RUN.
+END PROGRAM M.
+```
+
+```text
+YES
+ACTIVATED 0005
+YES
+ONE
+```
+
+`EVALUATE` の主題は最初の `WHEN` より前に一度だけ評価し（比較するオブジェクトがすべて `WHEN = 1` のような部分式の場合を除きます。その場合は各条件が関数をもう一度有効にします）、選択オブジェクトの関数はその `WHEN` に達し、それより前のオブジェクトが一致したときだけ有効になります。
+
+```cobol
+IDENTIFICATION DIVISION.
+FUNCTION-ID. ADDUP.
+DATA DIVISION.
+LINKAGE SECTION.
+01 A PIC 9(4).
+01 B PIC 9(4).
+01 R PIC 9(5).
+PROCEDURE DIVISION USING A B RETURNING R.
+    COMPUTE R = A + B.
+    GOBACK.
+END FUNCTION ADDUP.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+ENVIRONMENT DIVISION.
+CONFIGURATION SECTION.
+REPOSITORY.
+    FUNCTION ADDUP.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 X PIC 9(4) VALUE 12.
+01 Y PIC 9(4) VALUE 30.
+01 Z PIC 9(5) VALUE 0.
+PROCEDURE DIVISION.
+    EVALUATE ADDUP (X Y)
+        WHEN 41 DISPLAY "NO"
+        WHEN 42 DISPLAY "YES"
+    END-EVALUATE.
+    EVALUATE 42
+        WHEN 41 DISPLAY "NO"
+        WHEN ADDUP (X Y) DISPLAY "YES"
+    END-EVALUATE.
+    COMPUTE Z = ADDUP (X Y).
+    DISPLAY Z.
+    STOP RUN.
+END PROGRAM M.
+```
+
+```text
+YES
+YES
+00042
+```
+
+**省略した条件は、省略した主語の関数をもう一度有効にします。** 主語がそこに挿入されるからです。`SHOW (X) = 1 OR 5` は `SHOW (X) = 1 OR SHOW (X) = 5` です。
+
+```cobol
+IDENTIFICATION DIVISION.
+FUNCTION-ID. SHOW.
+DATA DIVISION.
+LINKAGE SECTION.
+01 P PIC 9(4).
+01 R PIC 9(4).
+PROCEDURE DIVISION USING P RETURNING R.
+    DISPLAY "ACTIVATED " P.
+    MOVE P TO R.
+    GOBACK.
+END FUNCTION SHOW.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+ENVIRONMENT DIVISION.
+CONFIGURATION SECTION.
+REPOSITORY.
+    FUNCTION SHOW.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 X PIC 9(4) VALUE 5.
+PROCEDURE DIVISION.
+    IF SHOW (X) = 1 OR 5
+        DISPLAY "YES"
+    END-IF.
+    STOP RUN.
+END PROGRAM M.
+```
+
+```text
+ACTIVATED 0005
+ACTIVATED 0005
+YES
+```
+
+**`EVALUATE` の主題が読むものを変えうる関数は、実行の前に拒否します。** たとえば `EVALUATE X WHEN CHANGE (X)` は `not supported yet: the function CHANGE can change the operand X beside it; MOVE its result to an item in a statement before, and use the item` となります。`MOVE` した後の主題は、関数が変えた `X` です。変える前の `X` と比較するには、先に `X` を別の項目に移してください。
+
+```cobol
+IDENTIFICATION DIVISION.
+FUNCTION-ID. CHANGE.
+DATA DIVISION.
+LINKAGE SECTION.
+01 P PIC 9(4).
+01 R PIC 9(4).
+PROCEDURE DIVISION USING P RETURNING R.
+    MOVE 3 TO P.
+    MOVE 7 TO R.
+    GOBACK.
+END FUNCTION CHANGE.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+ENVIRONMENT DIVISION.
+CONFIGURATION SECTION.
+REPOSITORY.
+    FUNCTION CHANGE.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 X PIC 9(4) VALUE 5.
+01 OLD-X PIC 9(4).
+01 Z PIC 9(4).
+PROCEDURE DIVISION.
+    MOVE X TO OLD-X.
+    MOVE CHANGE (X) TO Z.
+    EVALUATE X
+        WHEN Z DISPLAY "RESULT"
+        WHEN 3 DISPLAY "X AS CHANGED"
+    END-EVALUATE.
+    EVALUATE OLD-X
+        WHEN 5 DISPLAY "X AS BEFORE"
+    END-EVALUATE.
+    STOP RUN.
+END PROGRAM M.
+```
+
+```text
+X AS CHANGED
+X AS BEFORE
+```
+
+**計算だけをする関数の中のエラーは、その関数が省かれる場所では起きません。** 一致した `WHEN` より後ろや、一致しないオブジェクトより後ろの値オブジェクトなどで、関数は有効になりません。
+
+次は実行の前に拒否します。代わりの書き方は、前の文で結果を項目に `MOVE` することです。
+
+- **`SEARCH ALL` の参照：** `not supported yet: the function COUNT in SEARCH ALL, as the number of its tests is not told; MOVE its result to an item in a statement before, and use the item`。
+- **隣のオペランドを変えうる関数。** 省略した条件に挿入される主語も含みます（`X = 1 OR CHANGE (X)`）。また、挿入後の一つの関係に計算以外もする関数が二つある場合（`SHOW (X) = 1 OR SHOW (Y)`）。前の文で一方の結果を項目に `MOVE` してください。
+- **一つの単純条件または選択オブジェクトにある二つの参照：** `not supported yet: the functions F and F in one statement; MOVE the result of the first to an item in a statement before, and use the item`。
+- **受け取り項目：** 受け取り項目の添字または参照修飾にある関数、たとえば `MOVE 1 TO T (NEXT (I))` は、`not supported yet: the function NEXT in the subscript of a receiver` または `in the reference modification of a receiver` となります。
+
+**`EVALUATE` でマニュアルの記述が異なる場所では、実行はその分かれる点で止まり、** `not supported yet: the function COUNT in EVALUATE; MOVE its result to an item in a statement before, and use the item` と示します：
+
+- 主題の関数。二つ目の `WHEN` に達したとき。
+- 一致した `WHEN` より後ろ、または一致しないオブジェクトより後ろで比較する値の関数で、計算以外もするもの。行を表示する、何かを変える、ほかの項目にしまう、揮発性の名前やレジスターを使う場合です。
+
+自分の `RETURNING` 項目とその下位項目だけを書き、揮発性の名前を使わない関数は実行でき、一致した `WHEN` より後ろでは有効になりません。`WORKING-STORAGE` の項目はほかの項目とみなします。関数が読む前に設定する一時項目や、`PERFORM VARYING` の制御項目も同じで、まだ区別していません。
+
+**`EVALUATE` の次の二つは、ソースから分かるため実行の前に拒否します。**
+
+- 主題を二通りに比較する場合。最初の `WHEN` が部分式、別の `WHEN` が値か `ANY` です（`EVALUATE SHOW (X) WHEN = 1 ... WHEN 5`）：`not supported yet: the function SHOW in EVALUATE; MOVE its result to an item in a statement before, and use the item`。
+- 主題と最初の `WHEN` のオブジェクトがどちらも計算以外もする場合（`EVALUATE COUNT WHEN COUNT - 1`）：`not supported yet: the functions COUNT and COUNT in one statement; MOVE the result of the first to an item in a statement before, and use the item`。
+
 ## まだないもの
 
-次のものは、どれも実行の前に拒否します。メッセージは `not supported yet: the function` で始まり、代わりの書き方を示します。
+次のものは、どれも実行の前に拒否します。メッセージは `not supported yet: the function` で始まり、代わりの書き方を示します。上の `EVALUATE` で実行中に止まる場合は例外です。
 
-- **参照の場所：** 参照を書けるのは、`MOVE`、`COMPUTE`、`ADD`、`SUBTRACT`、`MULTIPLY`、`DIVIDE`、`DISPLAY` と、単純条件が一つだけの `IF` です。一つの文に一つです。ほかの文、添字、関数の引数、`ON SIZE ERROR` のある文では、前の文で結果を項目に `MOVE` し、その項目を使ってください。
+- **参照の場所：** 参照を書けるのは、`MOVE`、`COMPUTE`、`ADD`、`SUBTRACT`、`MULTIPLY`、`DIVIDE`、`DISPLAY`、任意の条件の `IF`、`PERFORM UNTIL` と `PERFORM VARYING ... UNTIL`、`SEARCH` の `WHEN`、`EVALUATE` の主題、`WHEN` の条件と選択オブジェクトです。一つの単純条件または選択オブジェクトに一つです。ほかの文、添字、関数の引数、`ON SIZE ERROR` のある文では、前の文で結果を項目に `MOVE` し、その項目を使ってください。
 - **参照の隣にあるもの：** `X + ADDUP (X 1)` のように、関数が引数を通じて変えうる項目です。代わりの書き方は同じです。
+- **プログラムの `WORKING-STORAGE` にない引数。** たとえば `LINKAGE` の項目です：`not supported yet: the function F with X as argument, which is not in WORKING-STORAGE but in LINKAGE`。`WORKING-STORAGE` の項目に `MOVE` し、その項目を引数にしてください。関数がパラメーターを変えるなら、その文の後で項目を `MOVE` し戻します。
+- **検査されない添字。** [`NOBOUND` と `NOBOUNDOPT`](table-bounds.md) が有効なときです。引数または参照の隣にある `T (I)` は `the function F beside T (I), whose subscript is not checked with NOBOUNDOPT` となり、関数の中でパラメーターを再定義する表も同じです。`BOUND` を指定してください。関数の場合は、その関数の前に書きます。`T (1)` のようなリテラルの添字は使えます。
 - **関数の中にあるもの：** ファイル、`ACCEPT`、`SORT`、`EXEC SQL`、`EXEC CICS`、`RETURN-CODE`、`LOCAL-STORAGE`、`EXTERNAL` と `GLOBAL` の項目、ポインター、自分自身への参照、`DEFAULTCALLS` の呼び出し規約 1024。
-- **パラメーターと結果：** パラメーターとしての集団項目、編集項目、国別文字の項目、`COMP-1`、`COMP-2`、`BY VALUE`、`OPTIONAL`、`OMITTED`。レベル 88、`BIT`、`OCCURS UNBOUNDED`、`GROUP-USAGE NATIONAL`、ポインターまたはオブジェクト参照のある集団項目と、ほかのレコードが再定義する集団項目は、結果としても使えません。使えるのは `PIC X` と、ほかのすべての数字です。`DISPLAY`、`COMP`、`COMP-3`、`COMP-5`、`COMP-X`、`COMP-6`、`COMP-5` か `COMP-X` を指定した `PIC X(n)`、`BINARY-CHAR`、`BINARY-SHORT`、`BINARY-LONG`、`BINARY-DOUBLE` が含まれます。
+- **パラメーターと結果：** パラメーターとしての集団項目、編集項目、国別文字の項目、`COMP-1`、`COMP-2`、`BY VALUE`、`OPTIONAL`、`OMITTED`。`SIGN` 句のあるパラメーターと結果も使えません（例：`the function F gives back R, which has SIGN`）。この句なしで記述してください。レベル 88、`BIT`、`OCCURS UNBOUNDED`、`GROUP-USAGE NATIONAL`、ポインターまたはオブジェクト参照のある集団項目と、ほかのレコードが再定義する集団項目は、結果としても使えません。使えるのは `PIC X` と、ほかのすべての数字です。`DISPLAY`、`COMP`、`COMP-3`、`COMP-5`、`COMP-X`、`COMP-6`、`COMP-5` か `COMP-X` を指定した `PIC X(n)`、`BINARY-CHAR`、`BINARY-SHORT`、`BINARY-LONG`、`BINARY-DOUBLE` が含まれます。
 - **ほかのソース：** プロトタイプ、`AS`、指令 `REPOSITORY` による外部リポジトリー。定義は `COPY` でプログラムの前に置いてください。
-- **`cobaltite test` とカバレッジ。**
+- **`cobaltite test` とカバレッジ：** 参照を含む条件や `EVALUATE` のカバレッジも含みます。
 - **空の括弧：** パラメーターのない関数の `SEVEN ()`。名前だけを、`SEVEN` または `FUNCTION SEVEN` と書いてください。
 - **Java：** `FUNCTION-ID` の行で `not supported yet: the user function ADDUP in Java` となります。
 

@@ -160,7 +160,7 @@ const PROBES: &[(&str, &str, Expected, &str)] = &[
         "headers of Micro Focus (HRFLRHFILE05 to HRFLRHFILE07), which the probe does not know; see micro_focus.rs lengths_of_records"),
     ("PROBE35", "run.files.rest-of-area", Shown("RULE run.files.rest-of-area spaces\n"),
         "未定 (evidence open): what is there after READ is undefined (sxw1742952255288, HRLHLHPDFB02, lrpdfb of Server Express 4.0 SP2); kept: spaces, as SPACEFILL=ON gives lines (fhorgs, fhcnfg)"),
-    ("PROBE36", "run.files.write-without-advancing", Shown("RULE run.files.write-without-advancing next-line\n"), "HRLHLHPDFC0E"),
+    ("PROBE36", "run.files.write-without-advancing", Shown("RULE run.files.write-without-advancing same-line\n"), "HRLHLHPDFC0E, system-reference-2-54 of COBOL for UNIX 5.0"),
     ("PROBE37", "run.files.too-large-length", Shown("RULE run.files.too-large-length started\nRULE run.files.too-large-length error\n"), "HRLHLHPDF40I"),
     ("PROBE38", "run.files.status", Shown("THE STATUS CODES ARE 020223\nRULE run.files.status ibm\n"), "the codes of COBOL 85 with 02 for duplicates (HRLHLHASTA02, HRLHLHASTA03, lnq1742953084718, jsg1742952094026; fhscod and fhfsta of Server Express 4.0 SP2)"),
     ("PROBE39", "run.files.declaratives-after-close", Fails("RULE run.files.declaratives-after-close started\n"),

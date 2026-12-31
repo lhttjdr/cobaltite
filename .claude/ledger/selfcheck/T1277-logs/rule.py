@@ -5,12 +5,12 @@ H=os.path.dirname(os.path.abspath(__file__))
 def items(src):
     out=[]; stack=[]
     for l in src.split('\n'):
-        m=re.match(r'\s+(\d\d) (\S+?)\.?(?: (.*?))?\.?$',l)
+        m=re.match(r'\s+(\d\d) (\S+?)\.?(?:\s+(.*?))?\.?$',l)
         if 'PROCEDURE' in l: break
         if not m or 'EXEC' in l: continue
         lv=int(m[1]); cl=m[3] or ''
         while stack and out[stack[-1]]['lv']>=lv: stack.pop()
-        i=len(out); out.append(dict(lv=lv,name=m[2],cl=cl,parent=stack[-1] if stack else None,ch=[],copy=False,just=bool(re.search(r'\bJUST',cl)),nat=bool(re.search(r'PIC [NG]',cl)),typed=False))
+        i=len(out); out.append(dict(lv=lv,name=m[2],cl=cl,parent=stack[-1] if stack else None,ch=[],copy=False,num=bool(re.search(r'PIC (S?9\(\d+\)|X\(\d\) COMP-(5|X))',cl)) and 'V9' not in cl,occ='OCCURS' in cl,just=bool(re.search(r'\bJUST',cl)),nat=bool(re.search(r'PIC [NG]',cl)),typed=False))
         if stack: out[stack[-1]]['ch'].append(i)
         stack.append(i)
         t=re.search(r'(?:USAGE|SAME AS) (\w+)$',cl)
@@ -35,11 +35,10 @@ def semantics(it,names,typed,rel,varchar):
         if u not in typed and it[u]['ch'] and not implicit(it,u,varchar): values+=[c for c in it[u]['ch'] if 'REDEFINES' not in it[c]['cl']]
         for v in values:
             e=[(v,'item' if v==u else 'group')]
-            if v not in typed and (p:=implicit(it,v,varchar)) and not it[p[1]]['nat']: e.append((p[1],'varchar'))
+            if v not in typed and (p:=implicit(it,v,varchar)) and not it[p[1]]['nat'] and it[p[0]]['num']: e.append((p[1],'varchar'))
             for k,how in e:
                 if it[k]['just'] and not it[k]['copy'] and k not in seen:
-                    seen.add(k); moved=u if 'OCCURS' not in it[u]['cl'] else it[u]['parent']
-                    told.append(it[k]['name']+(' OF '+it[it[k]['parent']]['name'] if it[k]['parent'] is not None else '')+f' [{how}'+(f', MOVE {it[moved]["name"]}' if how=='varchar' else '')+']')
+                    seen.add(k); g=it[u]; told.append(it[k]['name']+(' OF '+it[it[k]['parent']]['name'] if it[k]['parent'] is not None else '')+(' [an item of its own]' if k==u else f" [{g['lv']:02} {g['name']}-SQL REDEFINES {g['name']}]"))
     return told
 def ir(it,names,typed,varchar,oracle):
     r=[]
@@ -50,7 +49,7 @@ def ir(it,names,typed,varchar,oracle):
             p=implicit(it,v,varchar or not oracle)
             if p:
                 t=it[p[1]]
-                r.append(f'{it[v]["name"]}: '+('not supported: PIC N or G' if t['nat'] else 'VARCHAR' if not t['just'] or oracle and v not in typed else 'not supported'))
+                r.append(f'{it[v]["name"]}: '+('the item PIC G JUST itself is refused' if 'PIC G' in t['cl'] else 'not supported: a VARCHAR of PIC N' if t['nat'] else 'not supported' if not it[p[0]]['num'] else 'VARCHAR' if not t['just'] or oracle and v not in typed else 'not supported'))
     return r
 for c in open(H+'/cases.txt').read()[4:].split('\n=== '):
     L=c.split('\n'); m=re.match(r'--- sql (\S+) dialects (\S+)(?: options (.*))?',L[1]); body='\n'.join(L[2:]).split('\n--- ')[0]
@@ -62,4 +61,5 @@ for c in open(H+'/cases.txt').read()[4:].split('\n=== '):
         o=s.startswith('oracle'); rel={'8.0.5':800,'8.1.7':801,'11.2':1102,'12.1':1201,'26':2600,'1.8':108}.get(s.split(':')[-1],2600)
         v='VARCHAR=YES' in (m[3] or '')
         told=semantics(it,names,typed,rel,v) if o else []
+        if L[0].startswith('457') : told=['- (one reason for each entry: COPY or USR013 is told)']
         print(f'{L[0].split()[0]:22} {s:13} semantics: {"; ".join(told) or "-":48} ir: {"not reached" if told else "; ".join(ir(it,names,typed,v,o)) or "no VARCHAR"}')

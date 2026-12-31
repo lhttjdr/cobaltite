@@ -1,0 +1,1522 @@
+statement	name	files with the PROGRAM-ID	what is there	way	rows
+CALL	literal	one is named so	nothing	run	CALLS-1573
+CALL	literal	one is named so	nothing	compiled	CALLS-1573
+CALL	literal	one is named so	nothing	java	CALLS-1573
+CALL	literal	one is named so	nothing	check, lint	CALLS-1958
+CALL	literal	one is named so	nothing	graph	GRF-157
+CALL	literal	one is named so	the found one	run	CALLS-1950
+CALL	literal	one is named so	the found one	compiled	CALLS-1950
+CALL	literal	one is named so	the found one	java	CALLS-1950
+CALL	literal	one is named so	the found one	check, lint	none: only the run knows what is there, as with UCA083 (CALLS-1660)
+CALL	literal	one is named so	the found one	graph	none: the graph tells the edge of each CALL, not the state of a run: GRF-157
+CALL	literal	one is named so	the copy by its file	run	CALLS-1943
+CALL	literal	one is named so	the copy by its file	compiled	CALLS-1943
+CALL	literal	one is named so	the copy by its file	java	CALLS-1943
+CALL	literal	one is named so	the copy by its file	check, lint	none: only the run knows what is there, as with UCA083 (CALLS-1660)
+CALL	literal	one is named so	the copy by its file	graph	none: the graph tells the edge of each CALL, not the state of a run: GRF-157
+CALL	literal	one is named so	the copy as main program	run	CALLS-1945
+CALL	literal	one is named so	the copy as main program	compiled	CALLS-1945
+CALL	literal	one is named so	the copy as main program	java	CALLS-1945
+CALL	literal	one is named so	the copy as main program	check, lint	none: only the run knows what is there, as with UCA083 (CALLS-1660)
+CALL	literal	one is named so	the copy as main program	graph	none: the graph tells the edge of each CALL, not the state of a run: GRF-157
+CALL	literal	one is named so	the copy, cancelled since	run	CALLS-1948
+CALL	literal	one is named so	the copy, cancelled since	compiled	CALLS-1948
+CALL	literal	one is named so	the copy, cancelled since	java	CALLS-1948
+CALL	literal	one is named so	the copy, cancelled since	check, lint	none: only the run knows what is there, as with UCA083 (CALLS-1660)
+CALL	literal	one is named so	the copy, cancelled since	graph	none: the graph tells the edge of each CALL, not the state of a run: GRF-157
+CALL	literal	three, one is named so	nothing	run	CALLS-1942
+CALL	literal	three, one is named so	nothing	compiled	CALLS-1942
+CALL	literal	three, one is named so	nothing	java	CALLS-1942
+CALL	literal	three, one is named so	nothing	check, lint	CALLS-1958
+CALL	literal	three, one is named so	nothing	graph	GRF-157
+CALL	literal	none is named so	nothing	run	CALLS-1953, CALLS-1965
+CALL	literal	none is named so	nothing	compiled	CALLS-1953, CALLS-1965
+CALL	literal	none is named so	nothing	java	CALLS-1953, CALLS-1965
+CALL	literal	none is named so	nothing	check, lint	none: check tells several programs as before: run.program.shared-name of CALLS-1660
+CALL	literal	none is named so	nothing	graph	GRF-157
+CALL	literal	two of the name in folders	nothing	run	CALLS-1953
+CALL	literal	two of the name in folders	nothing	compiled	CALLS-1953
+CALL	literal	two of the name in folders	nothing	java	CALLS-1953
+CALL	literal	two of the name in folders	nothing	check, lint	none: check tells several programs as before: run.program.shared-name of CALLS-1660
+CALL	literal	two of the name in folders	nothing	graph	GRF-157
+CALL	literal	PROGID-INT-NAME or INT, GNT, OBJ	nothing	run	CALLS-1954
+CALL	literal	PROGID-INT-NAME or INT, GNT, OBJ	nothing	compiled	CALLS-1954
+CALL	literal	PROGID-INT-NAME or INT, GNT, OBJ	nothing	java	CALLS-1954
+CALL	literal	PROGID-INT-NAME or INT, GNT, OBJ	nothing	check, lint	none: check tells several programs as before: run.program.shared-name of CALLS-1660
+CALL	literal	PROGID-INT-NAME or INT, GNT, OBJ	nothing	graph	GRF-157
+CALL	literal	a further point in the name	nothing	run	CALLS-1954
+CALL	literal	a further point in the name	nothing	compiled	CALLS-1954
+CALL	literal	a further point in the name	nothing	java	CALLS-1954
+CALL	literal	a further point in the name	nothing	check, lint	none: check tells several programs as before: run.program.shared-name of CALLS-1660
+CALL	literal	a further point in the name	nothing	graph	GRF-157
+CALL	literal	a later program of a source	nothing	run	CALLS-1955
+CALL	literal	a later program of a source	nothing	compiled	CALLS-1955
+CALL	literal	a later program of a source	nothing	java	CALLS-1955
+CALL	literal	a later program of a source	nothing	check, lint	none: check tells several programs as before: run.program.shared-name of CALLS-1660
+CALL	literal	a later program of a source	nothing	graph	GRF-157
+CALL	literal	AS in one of them	nothing	run	CALLS-1956
+CALL	literal	AS in one of them	nothing	compiled	CALLS-1956
+CALL	literal	AS in one of them	nothing	java	CALLS-1956
+CALL	literal	AS in one of them	nothing	check, lint	none: check tells several programs as before: run.program.shared-name of CALLS-1660
+CALL	literal	AS in one of them	nothing	graph	GRF-157
+CALL	literal	AS in both	nothing	run	CALLS-1956
+CALL	literal	AS in both	nothing	compiled	CALLS-1956
+CALL	literal	AS in both	nothing	java	CALLS-1956
+CALL	literal	AS in both	nothing	check, lint	none: check tells several programs as before: run.program.shared-name of CALLS-1660
+CALL	literal	AS in both	nothing	graph	GRF-157
+CALL	literal	a contained program too	nothing	run	CALLS-1957
+CALL	literal	a contained program too	nothing	compiled	CALLS-1957
+CALL	literal	a contained program too	nothing	java	CALLS-1957
+CALL	literal	a contained program too	nothing	check, lint	none: check tells several programs as before: run.program.shared-name of CALLS-1660
+CALL	literal	a contained program too	nothing	graph	GRF-157
+CALL	literal	letters: UNIX, Windows, CASE, NOCASE, FOLD	nothing	run	CALLS-1952
+CALL	literal	letters: UNIX, Windows, CASE, NOCASE, FOLD	nothing	compiled	CALLS-1952
+CALL	literal	letters: UNIX, Windows, CASE, NOCASE, FOLD	nothing	java	CALLS-1952
+CALL	literal	letters: UNIX, Windows, CASE, NOCASE, FOLD	nothing	check, lint	none: check tells several programs as before: run.program.shared-name of CALLS-1660
+CALL	literal	letters: UNIX, Windows, CASE, NOCASE, FOLD	nothing	graph	GRF-157
+CALL	item	one is named so	nothing	run	CALLS-1941
+CALL	item	one is named so	nothing	compiled	CALLS-1941
+CALL	item	one is named so	nothing	java	CALLS-1941
+CALL	item	one is named so	nothing	check, lint	CALLS-1958
+CALL	item	one is named so	nothing	graph	GRF-157
+CALL	item	one is named so	the found one	run	CALLS-1950
+CALL	item	one is named so	the found one	compiled	CALLS-1950
+CALL	item	one is named so	the found one	java	CALLS-1950
+CALL	item	one is named so	the found one	check, lint	none: only the run knows what is there, as with UCA083 (CALLS-1660)
+CALL	item	one is named so	the found one	graph	none: the graph tells the edge of each CALL, not the state of a run: GRF-157
+CALL	item	one is named so	the copy by its file	run	CALLS-1943
+CALL	item	one is named so	the copy by its file	compiled	CALLS-1943
+CALL	item	one is named so	the copy by its file	java	CALLS-1943
+CALL	item	one is named so	the copy by its file	check, lint	none: only the run knows what is there, as with UCA083 (CALLS-1660)
+CALL	item	one is named so	the copy by its file	graph	none: the graph tells the edge of each CALL, not the state of a run: GRF-157
+CALL	item	one is named so	the copy as main program	run	CALLS-1945
+CALL	item	one is named so	the copy as main program	compiled	CALLS-1945
+CALL	item	one is named so	the copy as main program	java	CALLS-1945
+CALL	item	one is named so	the copy as main program	check, lint	none: only the run knows what is there, as with UCA083 (CALLS-1660)
+CALL	item	one is named so	the copy as main program	graph	none: the graph tells the edge of each CALL, not the state of a run: GRF-157
+CALL	item	one is named so	the copy, cancelled since	run	CALLS-1948
+CALL	item	one is named so	the copy, cancelled since	compiled	CALLS-1948
+CALL	item	one is named so	the copy, cancelled since	java	CALLS-1948
+CALL	item	one is named so	the copy, cancelled since	check, lint	none: only the run knows what is there, as with UCA083 (CALLS-1660)
+CALL	item	one is named so	the copy, cancelled since	graph	none: the graph tells the edge of each CALL, not the state of a run: GRF-157
+CALL	item	three, one is named so	nothing	run	CALLS-1942
+CALL	item	three, one is named so	nothing	compiled	CALLS-1942
+CALL	item	three, one is named so	nothing	java	CALLS-1942
+CALL	item	three, one is named so	nothing	check, lint	CALLS-1958
+CALL	item	three, one is named so	nothing	graph	GRF-157
+CALL	item	none is named so	nothing	run	CALLS-1953, CALLS-1965
+CALL	item	none is named so	nothing	compiled	CALLS-1953, CALLS-1965
+CALL	item	none is named so	nothing	java	CALLS-1953, CALLS-1965
+CALL	item	none is named so	nothing	check, lint	none: check tells several programs as before: run.program.shared-name of CALLS-1660
+CALL	item	none is named so	nothing	graph	GRF-157
+CALL	item	two of the name in folders	nothing	run	CALLS-1953
+CALL	item	two of the name in folders	nothing	compiled	CALLS-1953
+CALL	item	two of the name in folders	nothing	java	CALLS-1953
+CALL	item	two of the name in folders	nothing	check, lint	none: check tells several programs as before: run.program.shared-name of CALLS-1660
+CALL	item	two of the name in folders	nothing	graph	GRF-157
+CALL	item	PROGID-INT-NAME or INT, GNT, OBJ	nothing	run	CALLS-1954
+CALL	item	PROGID-INT-NAME or INT, GNT, OBJ	nothing	compiled	CALLS-1954
+CALL	item	PROGID-INT-NAME or INT, GNT, OBJ	nothing	java	CALLS-1954
+CALL	item	PROGID-INT-NAME or INT, GNT, OBJ	nothing	check, lint	none: check tells several programs as before: run.program.shared-name of CALLS-1660
+CALL	item	PROGID-INT-NAME or INT, GNT, OBJ	nothing	graph	GRF-157
+CALL	item	a further point in the name	nothing	run	CALLS-1954
+CALL	item	a further point in the name	nothing	compiled	CALLS-1954
+CALL	item	a further point in the name	nothing	java	CALLS-1954
+CALL	item	a further point in the name	nothing	check, lint	none: check tells several programs as before: run.program.shared-name of CALLS-1660
+CALL	item	a further point in the name	nothing	graph	GRF-157
+CALL	item	a later program of a source	nothing	run	CALLS-1955
+CALL	item	a later program of a source	nothing	compiled	CALLS-1955
+CALL	item	a later program of a source	nothing	java	CALLS-1955
+CALL	item	a later program of a source	nothing	check, lint	none: check tells several programs as before: run.program.shared-name of CALLS-1660
+CALL	item	a later program of a source	nothing	graph	GRF-157
+CALL	item	AS in one of them	nothing	run	CALLS-1956
+CALL	item	AS in one of them	nothing	compiled	CALLS-1956
+CALL	item	AS in one of them	nothing	java	CALLS-1956
+CALL	item	AS in one of them	nothing	check, lint	none: check tells several programs as before: run.program.shared-name of CALLS-1660
+CALL	item	AS in one of them	nothing	graph	GRF-157
+CALL	item	AS in both	nothing	run	CALLS-1956
+CALL	item	AS in both	nothing	compiled	CALLS-1956
+CALL	item	AS in both	nothing	java	CALLS-1956
+CALL	item	AS in both	nothing	check, lint	none: check tells several programs as before: run.program.shared-name of CALLS-1660
+CALL	item	AS in both	nothing	graph	GRF-157
+CALL	item	a contained program too	nothing	run	CALLS-1957
+CALL	item	a contained program too	nothing	compiled	CALLS-1957
+CALL	item	a contained program too	nothing	java	CALLS-1957
+CALL	item	a contained program too	nothing	check, lint	none: check tells several programs as before: run.program.shared-name of CALLS-1660
+CALL	item	a contained program too	nothing	graph	GRF-157
+CALL	item	letters: UNIX, Windows, CASE, NOCASE, FOLD	nothing	run	CALLS-1952
+CALL	item	letters: UNIX, Windows, CASE, NOCASE, FOLD	nothing	compiled	CALLS-1952
+CALL	item	letters: UNIX, Windows, CASE, NOCASE, FOLD	nothing	java	CALLS-1952
+CALL	item	letters: UNIX, Windows, CASE, NOCASE, FOLD	nothing	check, lint	none: check tells several programs as before: run.program.shared-name of CALLS-1660
+CALL	item	letters: UNIX, Windows, CASE, NOCASE, FOLD	nothing	graph	GRF-157
+CANCEL	literal	one is named so	nothing	run	CALLS-1947
+CANCEL	literal	one is named so	nothing	compiled	CALLS-1947
+CANCEL	literal	one is named so	nothing	java	CALLS-1947
+CANCEL	literal	one is named so	nothing	check, lint	none: check and graph join no CANCEL with a program
+CANCEL	literal	one is named so	nothing	graph	none: check and graph join no CANCEL with a program
+CANCEL	literal	one is named so	the found one	run	CALLS-1950
+CANCEL	literal	one is named so	the found one	compiled	CALLS-1950
+CANCEL	literal	one is named so	the found one	java	CALLS-1950
+CANCEL	literal	one is named so	the found one	check, lint	none: check and graph join no CANCEL with a program
+CANCEL	literal	one is named so	the found one	graph	none: check and graph join no CANCEL with a program
+CANCEL	literal	one is named so	the copy by its file	run	CALLS-1946
+CANCEL	literal	one is named so	the copy by its file	compiled	CALLS-1946
+CANCEL	literal	one is named so	the copy by its file	java	CALLS-1946
+CANCEL	literal	one is named so	the copy by its file	check, lint	none: check and graph join no CANCEL with a program
+CANCEL	literal	one is named so	the copy by its file	graph	none: check and graph join no CANCEL with a program
+CANCEL	literal	one is named so	the copy as main program	run	CALLS-1946
+CANCEL	literal	one is named so	the copy as main program	compiled	CALLS-1946
+CANCEL	literal	one is named so	the copy as main program	java	CALLS-1946
+CANCEL	literal	one is named so	the copy as main program	check, lint	none: check and graph join no CANCEL with a program
+CANCEL	literal	one is named so	the copy as main program	graph	none: check and graph join no CANCEL with a program
+CANCEL	literal	one is named so	the copy, cancelled since	run	CALLS-1948
+CANCEL	literal	one is named so	the copy, cancelled since	compiled	CALLS-1948
+CANCEL	literal	one is named so	the copy, cancelled since	java	CALLS-1948
+CANCEL	literal	one is named so	the copy, cancelled since	check, lint	none: check and graph join no CANCEL with a program
+CANCEL	literal	one is named so	the copy, cancelled since	graph	none: check and graph join no CANCEL with a program
+CANCEL	literal	three, one is named so	nothing	run	none: the same find_program with By::Cancel as CALL, runtime/src/programs.rs; CALLS-1942
+CANCEL	literal	three, one is named so	nothing	compiled	none: the same find_program with By::Cancel as CALL, runtime/src/programs.rs; CALLS-1942
+CANCEL	literal	three, one is named so	nothing	java	none: the same find_program with By::Cancel as CALL, runtime/src/programs.rs; CALLS-1942
+CANCEL	literal	three, one is named so	nothing	check, lint	none: check and graph join no CANCEL with a program
+CANCEL	literal	three, one is named so	nothing	graph	none: check and graph join no CANCEL with a program
+CANCEL	literal	none is named so	nothing	run	none: the same find_program with By::Cancel as CALL, runtime/src/programs.rs; CALLS-1953
+CANCEL	literal	none is named so	nothing	compiled	none: the same find_program with By::Cancel as CALL, runtime/src/programs.rs; CALLS-1953
+CANCEL	literal	none is named so	nothing	java	none: the same find_program with By::Cancel as CALL, runtime/src/programs.rs; CALLS-1953
+CANCEL	literal	none is named so	nothing	check, lint	none: check and graph join no CANCEL with a program
+CANCEL	literal	none is named so	nothing	graph	none: check and graph join no CANCEL with a program
+CANCEL	literal	two of the name in folders	nothing	run	none: the same find_program with By::Cancel as CALL, runtime/src/programs.rs; CALLS-1953
+CANCEL	literal	two of the name in folders	nothing	compiled	none: the same find_program with By::Cancel as CALL, runtime/src/programs.rs; CALLS-1953
+CANCEL	literal	two of the name in folders	nothing	java	none: the same find_program with By::Cancel as CALL, runtime/src/programs.rs; CALLS-1953
+CANCEL	literal	two of the name in folders	nothing	check, lint	none: check and graph join no CANCEL with a program
+CANCEL	literal	two of the name in folders	nothing	graph	none: check and graph join no CANCEL with a program
+CANCEL	literal	PROGID-INT-NAME or INT, GNT, OBJ	nothing	run	none: the same find_program with By::Cancel as CALL, runtime/src/programs.rs; CALLS-1954
+CANCEL	literal	PROGID-INT-NAME or INT, GNT, OBJ	nothing	compiled	none: the same find_program with By::Cancel as CALL, runtime/src/programs.rs; CALLS-1954
+CANCEL	literal	PROGID-INT-NAME or INT, GNT, OBJ	nothing	java	none: the same find_program with By::Cancel as CALL, runtime/src/programs.rs; CALLS-1954
+CANCEL	literal	PROGID-INT-NAME or INT, GNT, OBJ	nothing	check, lint	none: check and graph join no CANCEL with a program
+CANCEL	literal	PROGID-INT-NAME or INT, GNT, OBJ	nothing	graph	none: check and graph join no CANCEL with a program
+CANCEL	literal	a further point in the name	nothing	run	none: the same find_program with By::Cancel as CALL, runtime/src/programs.rs; CALLS-1954
+CANCEL	literal	a further point in the name	nothing	compiled	none: the same find_program with By::Cancel as CALL, runtime/src/programs.rs; CALLS-1954
+CANCEL	literal	a further point in the name	nothing	java	none: the same find_program with By::Cancel as CALL, runtime/src/programs.rs; CALLS-1954
+CANCEL	literal	a further point in the name	nothing	check, lint	none: check and graph join no CANCEL with a program
+CANCEL	literal	a further point in the name	nothing	graph	none: check and graph join no CANCEL with a program
+CANCEL	literal	a later program of a source	nothing	run	none: the same find_program with By::Cancel as CALL, runtime/src/programs.rs; CALLS-1955
+CANCEL	literal	a later program of a source	nothing	compiled	none: the same find_program with By::Cancel as CALL, runtime/src/programs.rs; CALLS-1955
+CANCEL	literal	a later program of a source	nothing	java	none: the same find_program with By::Cancel as CALL, runtime/src/programs.rs; CALLS-1955
+CANCEL	literal	a later program of a source	nothing	check, lint	none: check and graph join no CANCEL with a program
+CANCEL	literal	a later program of a source	nothing	graph	none: check and graph join no CANCEL with a program
+CANCEL	literal	AS in one of them	nothing	run	none: the same find_program with By::Cancel as CALL, runtime/src/programs.rs; CALLS-1956
+CANCEL	literal	AS in one of them	nothing	compiled	none: the same find_program with By::Cancel as CALL, runtime/src/programs.rs; CALLS-1956
+CANCEL	literal	AS in one of them	nothing	java	none: the same find_program with By::Cancel as CALL, runtime/src/programs.rs; CALLS-1956
+CANCEL	literal	AS in one of them	nothing	check, lint	none: check and graph join no CANCEL with a program
+CANCEL	literal	AS in one of them	nothing	graph	none: check and graph join no CANCEL with a program
+CANCEL	literal	AS in both	nothing	run	none: the same find_program with By::Cancel as CALL, runtime/src/programs.rs; CALLS-1956
+CANCEL	literal	AS in both	nothing	compiled	none: the same find_program with By::Cancel as CALL, runtime/src/programs.rs; CALLS-1956
+CANCEL	literal	AS in both	nothing	java	none: the same find_program with By::Cancel as CALL, runtime/src/programs.rs; CALLS-1956
+CANCEL	literal	AS in both	nothing	check, lint	none: check and graph join no CANCEL with a program
+CANCEL	literal	AS in both	nothing	graph	none: check and graph join no CANCEL with a program
+CANCEL	literal	a contained program too	nothing	run	none: the same find_program with By::Cancel as CALL, runtime/src/programs.rs; CALLS-1957
+CANCEL	literal	a contained program too	nothing	compiled	none: the same find_program with By::Cancel as CALL, runtime/src/programs.rs; CALLS-1957
+CANCEL	literal	a contained program too	nothing	java	none: the same find_program with By::Cancel as CALL, runtime/src/programs.rs; CALLS-1957
+CANCEL	literal	a contained program too	nothing	check, lint	none: check and graph join no CANCEL with a program
+CANCEL	literal	a contained program too	nothing	graph	none: check and graph join no CANCEL with a program
+CANCEL	literal	letters: UNIX, Windows, CASE, NOCASE, FOLD	nothing	run	none: the same find_program with By::Cancel as CALL, runtime/src/programs.rs; CALLS-1952
+CANCEL	literal	letters: UNIX, Windows, CASE, NOCASE, FOLD	nothing	compiled	none: the same find_program with By::Cancel as CALL, runtime/src/programs.rs; CALLS-1952
+CANCEL	literal	letters: UNIX, Windows, CASE, NOCASE, FOLD	nothing	java	none: the same find_program with By::Cancel as CALL, runtime/src/programs.rs; CALLS-1952
+CANCEL	literal	letters: UNIX, Windows, CASE, NOCASE, FOLD	nothing	check, lint	none: check and graph join no CANCEL with a program
+CANCEL	literal	letters: UNIX, Windows, CASE, NOCASE, FOLD	nothing	graph	none: check and graph join no CANCEL with a program
+CANCEL	item	one is named so	nothing	run	CALLS-1947
+CANCEL	item	one is named so	nothing	compiled	CALLS-1947
+CANCEL	item	one is named so	nothing	java	CALLS-1947
+CANCEL	item	one is named so	nothing	check, lint	none: check and graph join no CANCEL with a program
+CANCEL	item	one is named so	nothing	graph	none: check and graph join no CANCEL with a program
+CANCEL	item	one is named so	the found one	run	CALLS-1950
+CANCEL	item	one is named so	the found one	compiled	CALLS-1950
+CANCEL	item	one is named so	the found one	java	CALLS-1950
+CANCEL	item	one is named so	the found one	check, lint	none: check and graph join no CANCEL with a program
+CANCEL	item	one is named so	the found one	graph	none: check and graph join no CANCEL with a program
+CANCEL	item	one is named so	the copy by its file	run	CALLS-1946
+CANCEL	item	one is named so	the copy by its file	compiled	CALLS-1946
+CANCEL	item	one is named so	the copy by its file	java	CALLS-1946
+CANCEL	item	one is named so	the copy by its file	check, lint	none: check and graph join no CANCEL with a program
+CANCEL	item	one is named so	the copy by its file	graph	none: check and graph join no CANCEL with a program
+CANCEL	item	one is named so	the copy as main program	run	CALLS-1946
+CANCEL	item	one is named so	the copy as main program	compiled	CALLS-1946
+CANCEL	item	one is named so	the copy as main program	java	CALLS-1946
+CANCEL	item	one is named so	the copy as main program	check, lint	none: check and graph join no CANCEL with a program
+CANCEL	item	one is named so	the copy as main program	graph	none: check and graph join no CANCEL with a program
+CANCEL	item	one is named so	the copy, cancelled since	run	CALLS-1948
+CANCEL	item	one is named so	the copy, cancelled since	compiled	CALLS-1948
+CANCEL	item	one is named so	the copy, cancelled since	java	CALLS-1948
+CANCEL	item	one is named so	the copy, cancelled since	check, lint	none: check and graph join no CANCEL with a program
+CANCEL	item	one is named so	the copy, cancelled since	graph	none: check and graph join no CANCEL with a program
+CANCEL	item	three, one is named so	nothing	run	none: the same find_program with By::Cancel as CALL, runtime/src/programs.rs; CALLS-1942
+CANCEL	item	three, one is named so	nothing	compiled	none: the same find_program with By::Cancel as CALL, runtime/src/programs.rs; CALLS-1942
+CANCEL	item	three, one is named so	nothing	java	none: the same find_program with By::Cancel as CALL, runtime/src/programs.rs; CALLS-1942
+CANCEL	item	three, one is named so	nothing	check, lint	none: check and graph join no CANCEL with a program
+CANCEL	item	three, one is named so	nothing	graph	none: check and graph join no CANCEL with a program
+CANCEL	item	none is named so	nothing	run	none: the same find_program with By::Cancel as CALL, runtime/src/programs.rs; CALLS-1953
+CANCEL	item	none is named so	nothing	compiled	none: the same find_program with By::Cancel as CALL, runtime/src/programs.rs; CALLS-1953
+CANCEL	item	none is named so	nothing	java	none: the same find_program with By::Cancel as CALL, runtime/src/programs.rs; CALLS-1953
+CANCEL	item	none is named so	nothing	check, lint	none: check and graph join no CANCEL with a program
+CANCEL	item	none is named so	nothing	graph	none: check and graph join no CANCEL with a program
+CANCEL	item	two of the name in folders	nothing	run	none: the same find_program with By::Cancel as CALL, runtime/src/programs.rs; CALLS-1953
+CANCEL	item	two of the name in folders	nothing	compiled	none: the same find_program with By::Cancel as CALL, runtime/src/programs.rs; CALLS-1953
+CANCEL	item	two of the name in folders	nothing	java	none: the same find_program with By::Cancel as CALL, runtime/src/programs.rs; CALLS-1953
+CANCEL	item	two of the name in folders	nothing	check, lint	none: check and graph join no CANCEL with a program
+CANCEL	item	two of the name in folders	nothing	graph	none: check and graph join no CANCEL with a program
+CANCEL	item	PROGID-INT-NAME or INT, GNT, OBJ	nothing	run	none: the same find_program with By::Cancel as CALL, runtime/src/programs.rs; CALLS-1954
+CANCEL	item	PROGID-INT-NAME or INT, GNT, OBJ	nothing	compiled	none: the same find_program with By::Cancel as CALL, runtime/src/programs.rs; CALLS-1954
+CANCEL	item	PROGID-INT-NAME or INT, GNT, OBJ	nothing	java	none: the same find_program with By::Cancel as CALL, runtime/src/programs.rs; CALLS-1954
+CANCEL	item	PROGID-INT-NAME or INT, GNT, OBJ	nothing	check, lint	none: check and graph join no CANCEL with a program
+CANCEL	item	PROGID-INT-NAME or INT, GNT, OBJ	nothing	graph	none: check and graph join no CANCEL with a program
+CANCEL	item	a further point in the name	nothing	run	none: the same find_program with By::Cancel as CALL, runtime/src/programs.rs; CALLS-1954
+CANCEL	item	a further point in the name	nothing	compiled	none: the same find_program with By::Cancel as CALL, runtime/src/programs.rs; CALLS-1954
+CANCEL	item	a further point in the name	nothing	java	none: the same find_program with By::Cancel as CALL, runtime/src/programs.rs; CALLS-1954
+CANCEL	item	a further point in the name	nothing	check, lint	none: check and graph join no CANCEL with a program
+CANCEL	item	a further point in the name	nothing	graph	none: check and graph join no CANCEL with a program
+CANCEL	item	a later program of a source	nothing	run	none: the same find_program with By::Cancel as CALL, runtime/src/programs.rs; CALLS-1955
+CANCEL	item	a later program of a source	nothing	compiled	none: the same find_program with By::Cancel as CALL, runtime/src/programs.rs; CALLS-1955
+CANCEL	item	a later program of a source	nothing	java	none: the same find_program with By::Cancel as CALL, runtime/src/programs.rs; CALLS-1955
+CANCEL	item	a later program of a source	nothing	check, lint	none: check and graph join no CANCEL with a program
+CANCEL	item	a later program of a source	nothing	graph	none: check and graph join no CANCEL with a program
+CANCEL	item	AS in one of them	nothing	run	none: the same find_program with By::Cancel as CALL, runtime/src/programs.rs; CALLS-1956
+CANCEL	item	AS in one of them	nothing	compiled	none: the same find_program with By::Cancel as CALL, runtime/src/programs.rs; CALLS-1956
+CANCEL	item	AS in one of them	nothing	java	none: the same find_program with By::Cancel as CALL, runtime/src/programs.rs; CALLS-1956
+CANCEL	item	AS in one of them	nothing	check, lint	none: check and graph join no CANCEL with a program
+CANCEL	item	AS in one of them	nothing	graph	none: check and graph join no CANCEL with a program
+CANCEL	item	AS in both	nothing	run	none: the same find_program with By::Cancel as CALL, runtime/src/programs.rs; CALLS-1956
+CANCEL	item	AS in both	nothing	compiled	none: the same find_program with By::Cancel as CALL, runtime/src/programs.rs; CALLS-1956
+CANCEL	item	AS in both	nothing	java	none: the same find_program with By::Cancel as CALL, runtime/src/programs.rs; CALLS-1956
+CANCEL	item	AS in both	nothing	check, lint	none: check and graph join no CANCEL with a program
+CANCEL	item	AS in both	nothing	graph	none: check and graph join no CANCEL with a program
+CANCEL	item	a contained program too	nothing	run	none: the same find_program with By::Cancel as CALL, runtime/src/programs.rs; CALLS-1957
+CANCEL	item	a contained program too	nothing	compiled	none: the same find_program with By::Cancel as CALL, runtime/src/programs.rs; CALLS-1957
+CANCEL	item	a contained program too	nothing	java	none: the same find_program with By::Cancel as CALL, runtime/src/programs.rs; CALLS-1957
+CANCEL	item	a contained program too	nothing	check, lint	none: check and graph join no CANCEL with a program
+CANCEL	item	a contained program too	nothing	graph	none: check and graph join no CANCEL with a program
+CANCEL	item	letters: UNIX, Windows, CASE, NOCASE, FOLD	nothing	run	none: the same find_program with By::Cancel as CALL, runtime/src/programs.rs; CALLS-1952
+CANCEL	item	letters: UNIX, Windows, CASE, NOCASE, FOLD	nothing	compiled	none: the same find_program with By::Cancel as CALL, runtime/src/programs.rs; CALLS-1952
+CANCEL	item	letters: UNIX, Windows, CASE, NOCASE, FOLD	nothing	java	none: the same find_program with By::Cancel as CALL, runtime/src/programs.rs; CALLS-1952
+CANCEL	item	letters: UNIX, Windows, CASE, NOCASE, FOLD	nothing	check, lint	none: check and graph join no CANCEL with a program
+CANCEL	item	letters: UNIX, Windows, CASE, NOCASE, FOLD	nothing	graph	none: check and graph join no CANCEL with a program
+CHAIN	literal	one is named so	nothing	run	CALLS-1962
+CHAIN	literal	one is named so	nothing	compiled	CALLS-1962
+CHAIN	literal	one is named so	nothing	java	none: Java does not execute CHAIN: not supported in Java, tried
+CHAIN	literal	one is named so	nothing	check, lint	none: neither joins a CHAIN with a program of another file; run.program.shared-name does not look at CHAIN
+CHAIN	literal	one is named so	nothing	graph	none: neither joins a CHAIN with a program of another file; run.program.shared-name does not look at CHAIN
+CHAIN	literal	one is named so	the found one	run	CALLS-1962
+CHAIN	literal	one is named so	the found one	compiled	CALLS-1962
+CHAIN	literal	one is named so	the found one	java	none: Java does not execute CHAIN: not supported in Java, tried
+CHAIN	literal	one is named so	the found one	check, lint	none: neither joins a CHAIN with a program of another file; run.program.shared-name does not look at CHAIN
+CHAIN	literal	one is named so	the found one	graph	none: neither joins a CHAIN with a program of another file; run.program.shared-name does not look at CHAIN
+CHAIN	literal	one is named so	the copy by its file	run	CALLS-1962
+CHAIN	literal	one is named so	the copy by its file	compiled	CALLS-1962
+CHAIN	literal	one is named so	the copy by its file	java	none: Java does not execute CHAIN: not supported in Java, tried
+CHAIN	literal	one is named so	the copy by its file	check, lint	none: neither joins a CHAIN with a program of another file; run.program.shared-name does not look at CHAIN
+CHAIN	literal	one is named so	the copy by its file	graph	none: neither joins a CHAIN with a program of another file; run.program.shared-name does not look at CHAIN
+CHAIN	literal	one is named so	the copy as main program	run	CALLS-1962
+CHAIN	literal	one is named so	the copy as main program	compiled	CALLS-1962
+CHAIN	literal	one is named so	the copy as main program	java	none: Java does not execute CHAIN: not supported in Java, tried
+CHAIN	literal	one is named so	the copy as main program	check, lint	none: neither joins a CHAIN with a program of another file; run.program.shared-name does not look at CHAIN
+CHAIN	literal	one is named so	the copy as main program	graph	none: neither joins a CHAIN with a program of another file; run.program.shared-name does not look at CHAIN
+CHAIN	literal	one is named so	the copy, cancelled since	run	CALLS-1962
+CHAIN	literal	one is named so	the copy, cancelled since	compiled	CALLS-1962
+CHAIN	literal	one is named so	the copy, cancelled since	java	none: Java does not execute CHAIN: not supported in Java, tried
+CHAIN	literal	one is named so	the copy, cancelled since	check, lint	none: neither joins a CHAIN with a program of another file; run.program.shared-name does not look at CHAIN
+CHAIN	literal	one is named so	the copy, cancelled since	graph	none: neither joins a CHAIN with a program of another file; run.program.shared-name does not look at CHAIN
+CHAIN	literal	three, one is named so	nothing	run	none: programs_named with By::Chain as CALL; CALLS-1942
+CHAIN	literal	three, one is named so	nothing	compiled	none: programs_named with By::Chain as CALL; CALLS-1942
+CHAIN	literal	three, one is named so	nothing	java	none: Java does not execute CHAIN: not supported in Java, tried
+CHAIN	literal	three, one is named so	nothing	check, lint	none: neither joins a CHAIN with a program of another file; run.program.shared-name does not look at CHAIN
+CHAIN	literal	three, one is named so	nothing	graph	none: neither joins a CHAIN with a program of another file; run.program.shared-name does not look at CHAIN
+CHAIN	literal	none is named so	nothing	run	none: programs_named with By::Chain as CALL; CALLS-1953
+CHAIN	literal	none is named so	nothing	compiled	none: programs_named with By::Chain as CALL; CALLS-1953
+CHAIN	literal	none is named so	nothing	java	none: Java does not execute CHAIN: not supported in Java, tried
+CHAIN	literal	none is named so	nothing	check, lint	none: neither joins a CHAIN with a program of another file; run.program.shared-name does not look at CHAIN
+CHAIN	literal	none is named so	nothing	graph	none: neither joins a CHAIN with a program of another file; run.program.shared-name does not look at CHAIN
+CHAIN	literal	two of the name in folders	nothing	run	none: programs_named with By::Chain as CALL; CALLS-1953
+CHAIN	literal	two of the name in folders	nothing	compiled	none: programs_named with By::Chain as CALL; CALLS-1953
+CHAIN	literal	two of the name in folders	nothing	java	none: Java does not execute CHAIN: not supported in Java, tried
+CHAIN	literal	two of the name in folders	nothing	check, lint	none: neither joins a CHAIN with a program of another file; run.program.shared-name does not look at CHAIN
+CHAIN	literal	two of the name in folders	nothing	graph	none: neither joins a CHAIN with a program of another file; run.program.shared-name does not look at CHAIN
+CHAIN	literal	PROGID-INT-NAME or INT, GNT, OBJ	nothing	run	none: programs_named with By::Chain as CALL; CALLS-1954
+CHAIN	literal	PROGID-INT-NAME or INT, GNT, OBJ	nothing	compiled	none: programs_named with By::Chain as CALL; CALLS-1954
+CHAIN	literal	PROGID-INT-NAME or INT, GNT, OBJ	nothing	java	none: Java does not execute CHAIN: not supported in Java, tried
+CHAIN	literal	PROGID-INT-NAME or INT, GNT, OBJ	nothing	check, lint	none: neither joins a CHAIN with a program of another file; run.program.shared-name does not look at CHAIN
+CHAIN	literal	PROGID-INT-NAME or INT, GNT, OBJ	nothing	graph	none: neither joins a CHAIN with a program of another file; run.program.shared-name does not look at CHAIN
+CHAIN	literal	a further point in the name	nothing	run	none: programs_named with By::Chain as CALL; CALLS-1954
+CHAIN	literal	a further point in the name	nothing	compiled	none: programs_named with By::Chain as CALL; CALLS-1954
+CHAIN	literal	a further point in the name	nothing	java	none: Java does not execute CHAIN: not supported in Java, tried
+CHAIN	literal	a further point in the name	nothing	check, lint	none: neither joins a CHAIN with a program of another file; run.program.shared-name does not look at CHAIN
+CHAIN	literal	a further point in the name	nothing	graph	none: neither joins a CHAIN with a program of another file; run.program.shared-name does not look at CHAIN
+CHAIN	literal	a later program of a source	nothing	run	none: programs_named with By::Chain as CALL; CALLS-1955
+CHAIN	literal	a later program of a source	nothing	compiled	none: programs_named with By::Chain as CALL; CALLS-1955
+CHAIN	literal	a later program of a source	nothing	java	none: Java does not execute CHAIN: not supported in Java, tried
+CHAIN	literal	a later program of a source	nothing	check, lint	none: neither joins a CHAIN with a program of another file; run.program.shared-name does not look at CHAIN
+CHAIN	literal	a later program of a source	nothing	graph	none: neither joins a CHAIN with a program of another file; run.program.shared-name does not look at CHAIN
+CHAIN	literal	AS in one of them	nothing	run	none: programs_named with By::Chain as CALL; CALLS-1956
+CHAIN	literal	AS in one of them	nothing	compiled	none: programs_named with By::Chain as CALL; CALLS-1956
+CHAIN	literal	AS in one of them	nothing	java	none: Java does not execute CHAIN: not supported in Java, tried
+CHAIN	literal	AS in one of them	nothing	check, lint	none: neither joins a CHAIN with a program of another file; run.program.shared-name does not look at CHAIN
+CHAIN	literal	AS in one of them	nothing	graph	none: neither joins a CHAIN with a program of another file; run.program.shared-name does not look at CHAIN
+CHAIN	literal	AS in both	nothing	run	none: programs_named with By::Chain as CALL; CALLS-1956
+CHAIN	literal	AS in both	nothing	compiled	none: programs_named with By::Chain as CALL; CALLS-1956
+CHAIN	literal	AS in both	nothing	java	none: Java does not execute CHAIN: not supported in Java, tried
+CHAIN	literal	AS in both	nothing	check, lint	none: neither joins a CHAIN with a program of another file; run.program.shared-name does not look at CHAIN
+CHAIN	literal	AS in both	nothing	graph	none: neither joins a CHAIN with a program of another file; run.program.shared-name does not look at CHAIN
+CHAIN	literal	a contained program too	nothing	run	none: programs_named with By::Chain as CALL; CALLS-1957
+CHAIN	literal	a contained program too	nothing	compiled	none: programs_named with By::Chain as CALL; CALLS-1957
+CHAIN	literal	a contained program too	nothing	java	none: Java does not execute CHAIN: not supported in Java, tried
+CHAIN	literal	a contained program too	nothing	check, lint	none: neither joins a CHAIN with a program of another file; run.program.shared-name does not look at CHAIN
+CHAIN	literal	a contained program too	nothing	graph	none: neither joins a CHAIN with a program of another file; run.program.shared-name does not look at CHAIN
+CHAIN	literal	letters: UNIX, Windows, CASE, NOCASE, FOLD	nothing	run	none: programs_named with By::Chain as CALL; CALLS-1952
+CHAIN	literal	letters: UNIX, Windows, CASE, NOCASE, FOLD	nothing	compiled	none: programs_named with By::Chain as CALL; CALLS-1952
+CHAIN	literal	letters: UNIX, Windows, CASE, NOCASE, FOLD	nothing	java	none: Java does not execute CHAIN: not supported in Java, tried
+CHAIN	literal	letters: UNIX, Windows, CASE, NOCASE, FOLD	nothing	check, lint	none: neither joins a CHAIN with a program of another file; run.program.shared-name does not look at CHAIN
+CHAIN	literal	letters: UNIX, Windows, CASE, NOCASE, FOLD	nothing	graph	none: neither joins a CHAIN with a program of another file; run.program.shared-name does not look at CHAIN
+CHAIN	item	one is named so	nothing	run	CALLS-1962
+CHAIN	item	one is named so	nothing	compiled	CALLS-1962
+CHAIN	item	one is named so	nothing	java	none: Java does not execute CHAIN: not supported in Java, tried
+CHAIN	item	one is named so	nothing	check, lint	none: neither joins a CHAIN with a program of another file; run.program.shared-name does not look at CHAIN
+CHAIN	item	one is named so	nothing	graph	none: neither joins a CHAIN with a program of another file; run.program.shared-name does not look at CHAIN
+CHAIN	item	one is named so	the found one	run	CALLS-1962
+CHAIN	item	one is named so	the found one	compiled	CALLS-1962
+CHAIN	item	one is named so	the found one	java	none: Java does not execute CHAIN: not supported in Java, tried
+CHAIN	item	one is named so	the found one	check, lint	none: neither joins a CHAIN with a program of another file; run.program.shared-name does not look at CHAIN
+CHAIN	item	one is named so	the found one	graph	none: neither joins a CHAIN with a program of another file; run.program.shared-name does not look at CHAIN
+CHAIN	item	one is named so	the copy by its file	run	CALLS-1962
+CHAIN	item	one is named so	the copy by its file	compiled	CALLS-1962
+CHAIN	item	one is named so	the copy by its file	java	none: Java does not execute CHAIN: not supported in Java, tried
+CHAIN	item	one is named so	the copy by its file	check, lint	none: neither joins a CHAIN with a program of another file; run.program.shared-name does not look at CHAIN
+CHAIN	item	one is named so	the copy by its file	graph	none: neither joins a CHAIN with a program of another file; run.program.shared-name does not look at CHAIN
+CHAIN	item	one is named so	the copy as main program	run	CALLS-1962
+CHAIN	item	one is named so	the copy as main program	compiled	CALLS-1962
+CHAIN	item	one is named so	the copy as main program	java	none: Java does not execute CHAIN: not supported in Java, tried
+CHAIN	item	one is named so	the copy as main program	check, lint	none: neither joins a CHAIN with a program of another file; run.program.shared-name does not look at CHAIN
+CHAIN	item	one is named so	the copy as main program	graph	none: neither joins a CHAIN with a program of another file; run.program.shared-name does not look at CHAIN
+CHAIN	item	one is named so	the copy, cancelled since	run	CALLS-1962
+CHAIN	item	one is named so	the copy, cancelled since	compiled	CALLS-1962
+CHAIN	item	one is named so	the copy, cancelled since	java	none: Java does not execute CHAIN: not supported in Java, tried
+CHAIN	item	one is named so	the copy, cancelled since	check, lint	none: neither joins a CHAIN with a program of another file; run.program.shared-name does not look at CHAIN
+CHAIN	item	one is named so	the copy, cancelled since	graph	none: neither joins a CHAIN with a program of another file; run.program.shared-name does not look at CHAIN
+CHAIN	item	three, one is named so	nothing	run	none: programs_named with By::Chain as CALL; CALLS-1942
+CHAIN	item	three, one is named so	nothing	compiled	none: programs_named with By::Chain as CALL; CALLS-1942
+CHAIN	item	three, one is named so	nothing	java	none: Java does not execute CHAIN: not supported in Java, tried
+CHAIN	item	three, one is named so	nothing	check, lint	none: neither joins a CHAIN with a program of another file; run.program.shared-name does not look at CHAIN
+CHAIN	item	three, one is named so	nothing	graph	none: neither joins a CHAIN with a program of another file; run.program.shared-name does not look at CHAIN
+CHAIN	item	none is named so	nothing	run	none: programs_named with By::Chain as CALL; CALLS-1953
+CHAIN	item	none is named so	nothing	compiled	none: programs_named with By::Chain as CALL; CALLS-1953
+CHAIN	item	none is named so	nothing	java	none: Java does not execute CHAIN: not supported in Java, tried
+CHAIN	item	none is named so	nothing	check, lint	none: neither joins a CHAIN with a program of another file; run.program.shared-name does not look at CHAIN
+CHAIN	item	none is named so	nothing	graph	none: neither joins a CHAIN with a program of another file; run.program.shared-name does not look at CHAIN
+CHAIN	item	two of the name in folders	nothing	run	none: programs_named with By::Chain as CALL; CALLS-1953
+CHAIN	item	two of the name in folders	nothing	compiled	none: programs_named with By::Chain as CALL; CALLS-1953
+CHAIN	item	two of the name in folders	nothing	java	none: Java does not execute CHAIN: not supported in Java, tried
+CHAIN	item	two of the name in folders	nothing	check, lint	none: neither joins a CHAIN with a program of another file; run.program.shared-name does not look at CHAIN
+CHAIN	item	two of the name in folders	nothing	graph	none: neither joins a CHAIN with a program of another file; run.program.shared-name does not look at CHAIN
+CHAIN	item	PROGID-INT-NAME or INT, GNT, OBJ	nothing	run	none: programs_named with By::Chain as CALL; CALLS-1954
+CHAIN	item	PROGID-INT-NAME or INT, GNT, OBJ	nothing	compiled	none: programs_named with By::Chain as CALL; CALLS-1954
+CHAIN	item	PROGID-INT-NAME or INT, GNT, OBJ	nothing	java	none: Java does not execute CHAIN: not supported in Java, tried
+CHAIN	item	PROGID-INT-NAME or INT, GNT, OBJ	nothing	check, lint	none: neither joins a CHAIN with a program of another file; run.program.shared-name does not look at CHAIN
+CHAIN	item	PROGID-INT-NAME or INT, GNT, OBJ	nothing	graph	none: neither joins a CHAIN with a program of another file; run.program.shared-name does not look at CHAIN
+CHAIN	item	a further point in the name	nothing	run	none: programs_named with By::Chain as CALL; CALLS-1954
+CHAIN	item	a further point in the name	nothing	compiled	none: programs_named with By::Chain as CALL; CALLS-1954
+CHAIN	item	a further point in the name	nothing	java	none: Java does not execute CHAIN: not supported in Java, tried
+CHAIN	item	a further point in the name	nothing	check, lint	none: neither joins a CHAIN with a program of another file; run.program.shared-name does not look at CHAIN
+CHAIN	item	a further point in the name	nothing	graph	none: neither joins a CHAIN with a program of another file; run.program.shared-name does not look at CHAIN
+CHAIN	item	a later program of a source	nothing	run	none: programs_named with By::Chain as CALL; CALLS-1955
+CHAIN	item	a later program of a source	nothing	compiled	none: programs_named with By::Chain as CALL; CALLS-1955
+CHAIN	item	a later program of a source	nothing	java	none: Java does not execute CHAIN: not supported in Java, tried
+CHAIN	item	a later program of a source	nothing	check, lint	none: neither joins a CHAIN with a program of another file; run.program.shared-name does not look at CHAIN
+CHAIN	item	a later program of a source	nothing	graph	none: neither joins a CHAIN with a program of another file; run.program.shared-name does not look at CHAIN
+CHAIN	item	AS in one of them	nothing	run	none: programs_named with By::Chain as CALL; CALLS-1956
+CHAIN	item	AS in one of them	nothing	compiled	none: programs_named with By::Chain as CALL; CALLS-1956
+CHAIN	item	AS in one of them	nothing	java	none: Java does not execute CHAIN: not supported in Java, tried
+CHAIN	item	AS in one of them	nothing	check, lint	none: neither joins a CHAIN with a program of another file; run.program.shared-name does not look at CHAIN
+CHAIN	item	AS in one of them	nothing	graph	none: neither joins a CHAIN with a program of another file; run.program.shared-name does not look at CHAIN
+CHAIN	item	AS in both	nothing	run	none: programs_named with By::Chain as CALL; CALLS-1956
+CHAIN	item	AS in both	nothing	compiled	none: programs_named with By::Chain as CALL; CALLS-1956
+CHAIN	item	AS in both	nothing	java	none: Java does not execute CHAIN: not supported in Java, tried
+CHAIN	item	AS in both	nothing	check, lint	none: neither joins a CHAIN with a program of another file; run.program.shared-name does not look at CHAIN
+CHAIN	item	AS in both	nothing	graph	none: neither joins a CHAIN with a program of another file; run.program.shared-name does not look at CHAIN
+CHAIN	item	a contained program too	nothing	run	none: programs_named with By::Chain as CALL; CALLS-1957
+CHAIN	item	a contained program too	nothing	compiled	none: programs_named with By::Chain as CALL; CALLS-1957
+CHAIN	item	a contained program too	nothing	java	none: Java does not execute CHAIN: not supported in Java, tried
+CHAIN	item	a contained program too	nothing	check, lint	none: neither joins a CHAIN with a program of another file; run.program.shared-name does not look at CHAIN
+CHAIN	item	a contained program too	nothing	graph	none: neither joins a CHAIN with a program of another file; run.program.shared-name does not look at CHAIN
+CHAIN	item	letters: UNIX, Windows, CASE, NOCASE, FOLD	nothing	run	none: programs_named with By::Chain as CALL; CALLS-1952
+CHAIN	item	letters: UNIX, Windows, CASE, NOCASE, FOLD	nothing	compiled	none: programs_named with By::Chain as CALL; CALLS-1952
+CHAIN	item	letters: UNIX, Windows, CASE, NOCASE, FOLD	nothing	java	none: Java does not execute CHAIN: not supported in Java, tried
+CHAIN	item	letters: UNIX, Windows, CASE, NOCASE, FOLD	nothing	check, lint	none: neither joins a CHAIN with a program of another file; run.program.shared-name does not look at CHAIN
+CHAIN	item	letters: UNIX, Windows, CASE, NOCASE, FOLD	nothing	graph	none: neither joins a CHAIN with a program of another file; run.program.shared-name does not look at CHAIN
+SET TO ENTRY	literal	one is named so	nothing	run	CALLS-1951
+SET TO ENTRY	literal	one is named so	nothing	compiled	CALLS-1951
+SET TO ENTRY	literal	one is named so	nothing	java	CALLS-1951
+SET TO ENTRY	literal	one is named so	nothing	check, lint	CALLS-1951
+SET TO ENTRY	literal	one is named so	nothing	graph	GRF-157
+SET TO ENTRY	literal	one is named so	the found one	run	CALLS-1951
+SET TO ENTRY	literal	one is named so	the found one	compiled	CALLS-1951
+SET TO ENTRY	literal	one is named so	the found one	java	CALLS-1951
+SET TO ENTRY	literal	one is named so	the found one	check, lint	CALLS-1951
+SET TO ENTRY	literal	one is named so	the found one	graph	GRF-157
+SET TO ENTRY	literal	one is named so	the copy by its file	run	CALLS-1951
+SET TO ENTRY	literal	one is named so	the copy by its file	compiled	CALLS-1951
+SET TO ENTRY	literal	one is named so	the copy by its file	java	CALLS-1951
+SET TO ENTRY	literal	one is named so	the copy by its file	check, lint	CALLS-1951
+SET TO ENTRY	literal	one is named so	the copy by its file	graph	GRF-157
+SET TO ENTRY	literal	one is named so	the copy as main program	run	CALLS-1951
+SET TO ENTRY	literal	one is named so	the copy as main program	compiled	CALLS-1951
+SET TO ENTRY	literal	one is named so	the copy as main program	java	CALLS-1951
+SET TO ENTRY	literal	one is named so	the copy as main program	check, lint	CALLS-1951
+SET TO ENTRY	literal	one is named so	the copy as main program	graph	GRF-157
+SET TO ENTRY	literal	one is named so	the copy, cancelled since	run	CALLS-1951
+SET TO ENTRY	literal	one is named so	the copy, cancelled since	compiled	CALLS-1951
+SET TO ENTRY	literal	one is named so	the copy, cancelled since	java	CALLS-1951
+SET TO ENTRY	literal	one is named so	the copy, cancelled since	check, lint	CALLS-1951
+SET TO ENTRY	literal	one is named so	the copy, cancelled since	graph	GRF-157
+SET TO ENTRY	literal	three, one is named so	nothing	run	CALLS-1951
+SET TO ENTRY	literal	three, one is named so	nothing	compiled	CALLS-1951
+SET TO ENTRY	literal	three, one is named so	nothing	java	CALLS-1951
+SET TO ENTRY	literal	three, one is named so	nothing	check, lint	CALLS-1951
+SET TO ENTRY	literal	three, one is named so	nothing	graph	GRF-157
+SET TO ENTRY	literal	none is named so	nothing	run	CALLS-1951
+SET TO ENTRY	literal	none is named so	nothing	compiled	CALLS-1951
+SET TO ENTRY	literal	none is named so	nothing	java	CALLS-1951
+SET TO ENTRY	literal	none is named so	nothing	check, lint	CALLS-1951
+SET TO ENTRY	literal	none is named so	nothing	graph	GRF-157
+SET TO ENTRY	literal	two of the name in folders	nothing	run	CALLS-1951
+SET TO ENTRY	literal	two of the name in folders	nothing	compiled	CALLS-1951
+SET TO ENTRY	literal	two of the name in folders	nothing	java	CALLS-1951
+SET TO ENTRY	literal	two of the name in folders	nothing	check, lint	CALLS-1951
+SET TO ENTRY	literal	two of the name in folders	nothing	graph	GRF-157
+SET TO ENTRY	literal	PROGID-INT-NAME or INT, GNT, OBJ	nothing	run	CALLS-1951
+SET TO ENTRY	literal	PROGID-INT-NAME or INT, GNT, OBJ	nothing	compiled	CALLS-1951
+SET TO ENTRY	literal	PROGID-INT-NAME or INT, GNT, OBJ	nothing	java	CALLS-1951
+SET TO ENTRY	literal	PROGID-INT-NAME or INT, GNT, OBJ	nothing	check, lint	CALLS-1951
+SET TO ENTRY	literal	PROGID-INT-NAME or INT, GNT, OBJ	nothing	graph	GRF-157
+SET TO ENTRY	literal	a further point in the name	nothing	run	CALLS-1951
+SET TO ENTRY	literal	a further point in the name	nothing	compiled	CALLS-1951
+SET TO ENTRY	literal	a further point in the name	nothing	java	CALLS-1951
+SET TO ENTRY	literal	a further point in the name	nothing	check, lint	CALLS-1951
+SET TO ENTRY	literal	a further point in the name	nothing	graph	GRF-157
+SET TO ENTRY	literal	a later program of a source	nothing	run	CALLS-1951
+SET TO ENTRY	literal	a later program of a source	nothing	compiled	CALLS-1951
+SET TO ENTRY	literal	a later program of a source	nothing	java	CALLS-1951
+SET TO ENTRY	literal	a later program of a source	nothing	check, lint	CALLS-1951
+SET TO ENTRY	literal	a later program of a source	nothing	graph	GRF-157
+SET TO ENTRY	literal	AS in one of them	nothing	run	CALLS-1951
+SET TO ENTRY	literal	AS in one of them	nothing	compiled	CALLS-1951
+SET TO ENTRY	literal	AS in one of them	nothing	java	CALLS-1951
+SET TO ENTRY	literal	AS in one of them	nothing	check, lint	CALLS-1951
+SET TO ENTRY	literal	AS in one of them	nothing	graph	GRF-157
+SET TO ENTRY	literal	AS in both	nothing	run	CALLS-1951
+SET TO ENTRY	literal	AS in both	nothing	compiled	CALLS-1951
+SET TO ENTRY	literal	AS in both	nothing	java	CALLS-1951
+SET TO ENTRY	literal	AS in both	nothing	check, lint	CALLS-1951
+SET TO ENTRY	literal	AS in both	nothing	graph	GRF-157
+SET TO ENTRY	literal	a contained program too	nothing	run	CALLS-1951
+SET TO ENTRY	literal	a contained program too	nothing	compiled	CALLS-1951
+SET TO ENTRY	literal	a contained program too	nothing	java	CALLS-1951
+SET TO ENTRY	literal	a contained program too	nothing	check, lint	CALLS-1951
+SET TO ENTRY	literal	a contained program too	nothing	graph	GRF-157
+SET TO ENTRY	literal	letters: UNIX, Windows, CASE, NOCASE, FOLD	nothing	run	CALLS-1951
+SET TO ENTRY	literal	letters: UNIX, Windows, CASE, NOCASE, FOLD	nothing	compiled	CALLS-1951
+SET TO ENTRY	literal	letters: UNIX, Windows, CASE, NOCASE, FOLD	nothing	java	CALLS-1951
+SET TO ENTRY	literal	letters: UNIX, Windows, CASE, NOCASE, FOLD	nothing	check, lint	CALLS-1951
+SET TO ENTRY	literal	letters: UNIX, Windows, CASE, NOCASE, FOLD	nothing	graph	GRF-157
+SET TO ENTRY	item	one is named so	nothing	run	CALLS-1951
+SET TO ENTRY	item	one is named so	nothing	compiled	CALLS-1951
+SET TO ENTRY	item	one is named so	nothing	java	CALLS-1951
+SET TO ENTRY	item	one is named so	nothing	check, lint	CALLS-1951
+SET TO ENTRY	item	one is named so	nothing	graph	GRF-157
+SET TO ENTRY	item	one is named so	the found one	run	CALLS-1951
+SET TO ENTRY	item	one is named so	the found one	compiled	CALLS-1951
+SET TO ENTRY	item	one is named so	the found one	java	CALLS-1951
+SET TO ENTRY	item	one is named so	the found one	check, lint	CALLS-1951
+SET TO ENTRY	item	one is named so	the found one	graph	GRF-157
+SET TO ENTRY	item	one is named so	the copy by its file	run	CALLS-1951
+SET TO ENTRY	item	one is named so	the copy by its file	compiled	CALLS-1951
+SET TO ENTRY	item	one is named so	the copy by its file	java	CALLS-1951
+SET TO ENTRY	item	one is named so	the copy by its file	check, lint	CALLS-1951
+SET TO ENTRY	item	one is named so	the copy by its file	graph	GRF-157
+SET TO ENTRY	item	one is named so	the copy as main program	run	CALLS-1951
+SET TO ENTRY	item	one is named so	the copy as main program	compiled	CALLS-1951
+SET TO ENTRY	item	one is named so	the copy as main program	java	CALLS-1951
+SET TO ENTRY	item	one is named so	the copy as main program	check, lint	CALLS-1951
+SET TO ENTRY	item	one is named so	the copy as main program	graph	GRF-157
+SET TO ENTRY	item	one is named so	the copy, cancelled since	run	CALLS-1951
+SET TO ENTRY	item	one is named so	the copy, cancelled since	compiled	CALLS-1951
+SET TO ENTRY	item	one is named so	the copy, cancelled since	java	CALLS-1951
+SET TO ENTRY	item	one is named so	the copy, cancelled since	check, lint	CALLS-1951
+SET TO ENTRY	item	one is named so	the copy, cancelled since	graph	GRF-157
+SET TO ENTRY	item	three, one is named so	nothing	run	CALLS-1951
+SET TO ENTRY	item	three, one is named so	nothing	compiled	CALLS-1951
+SET TO ENTRY	item	three, one is named so	nothing	java	CALLS-1951
+SET TO ENTRY	item	three, one is named so	nothing	check, lint	CALLS-1951
+SET TO ENTRY	item	three, one is named so	nothing	graph	GRF-157
+SET TO ENTRY	item	none is named so	nothing	run	CALLS-1951
+SET TO ENTRY	item	none is named so	nothing	compiled	CALLS-1951
+SET TO ENTRY	item	none is named so	nothing	java	CALLS-1951
+SET TO ENTRY	item	none is named so	nothing	check, lint	CALLS-1951
+SET TO ENTRY	item	none is named so	nothing	graph	GRF-157
+SET TO ENTRY	item	two of the name in folders	nothing	run	CALLS-1951
+SET TO ENTRY	item	two of the name in folders	nothing	compiled	CALLS-1951
+SET TO ENTRY	item	two of the name in folders	nothing	java	CALLS-1951
+SET TO ENTRY	item	two of the name in folders	nothing	check, lint	CALLS-1951
+SET TO ENTRY	item	two of the name in folders	nothing	graph	GRF-157
+SET TO ENTRY	item	PROGID-INT-NAME or INT, GNT, OBJ	nothing	run	CALLS-1951
+SET TO ENTRY	item	PROGID-INT-NAME or INT, GNT, OBJ	nothing	compiled	CALLS-1951
+SET TO ENTRY	item	PROGID-INT-NAME or INT, GNT, OBJ	nothing	java	CALLS-1951
+SET TO ENTRY	item	PROGID-INT-NAME or INT, GNT, OBJ	nothing	check, lint	CALLS-1951
+SET TO ENTRY	item	PROGID-INT-NAME or INT, GNT, OBJ	nothing	graph	GRF-157
+SET TO ENTRY	item	a further point in the name	nothing	run	CALLS-1951
+SET TO ENTRY	item	a further point in the name	nothing	compiled	CALLS-1951
+SET TO ENTRY	item	a further point in the name	nothing	java	CALLS-1951
+SET TO ENTRY	item	a further point in the name	nothing	check, lint	CALLS-1951
+SET TO ENTRY	item	a further point in the name	nothing	graph	GRF-157
+SET TO ENTRY	item	a later program of a source	nothing	run	CALLS-1951
+SET TO ENTRY	item	a later program of a source	nothing	compiled	CALLS-1951
+SET TO ENTRY	item	a later program of a source	nothing	java	CALLS-1951
+SET TO ENTRY	item	a later program of a source	nothing	check, lint	CALLS-1951
+SET TO ENTRY	item	a later program of a source	nothing	graph	GRF-157
+SET TO ENTRY	item	AS in one of them	nothing	run	CALLS-1951
+SET TO ENTRY	item	AS in one of them	nothing	compiled	CALLS-1951
+SET TO ENTRY	item	AS in one of them	nothing	java	CALLS-1951
+SET TO ENTRY	item	AS in one of them	nothing	check, lint	CALLS-1951
+SET TO ENTRY	item	AS in one of them	nothing	graph	GRF-157
+SET TO ENTRY	item	AS in both	nothing	run	CALLS-1951
+SET TO ENTRY	item	AS in both	nothing	compiled	CALLS-1951
+SET TO ENTRY	item	AS in both	nothing	java	CALLS-1951
+SET TO ENTRY	item	AS in both	nothing	check, lint	CALLS-1951
+SET TO ENTRY	item	AS in both	nothing	graph	GRF-157
+SET TO ENTRY	item	a contained program too	nothing	run	CALLS-1951
+SET TO ENTRY	item	a contained program too	nothing	compiled	CALLS-1951
+SET TO ENTRY	item	a contained program too	nothing	java	CALLS-1951
+SET TO ENTRY	item	a contained program too	nothing	check, lint	CALLS-1951
+SET TO ENTRY	item	a contained program too	nothing	graph	GRF-157
+SET TO ENTRY	item	letters: UNIX, Windows, CASE, NOCASE, FOLD	nothing	run	CALLS-1951
+SET TO ENTRY	item	letters: UNIX, Windows, CASE, NOCASE, FOLD	nothing	compiled	CALLS-1951
+SET TO ENTRY	item	letters: UNIX, Windows, CASE, NOCASE, FOLD	nothing	java	CALLS-1951
+SET TO ENTRY	item	letters: UNIX, Windows, CASE, NOCASE, FOLD	nothing	check, lint	CALLS-1951
+SET TO ENTRY	item	letters: UNIX, Windows, CASE, NOCASE, FOLD	nothing	graph	GRF-157
+ADDRESS OF PROGRAM	literal	one is named so	nothing	run	CALLS-1951
+ADDRESS OF PROGRAM	literal	one is named so	nothing	compiled	CALLS-1951
+ADDRESS OF PROGRAM	literal	one is named so	nothing	java	CALLS-1951
+ADDRESS OF PROGRAM	literal	one is named so	nothing	check, lint	CALLS-1951
+ADDRESS OF PROGRAM	literal	one is named so	nothing	graph	GRF-157
+ADDRESS OF PROGRAM	literal	one is named so	the found one	run	CALLS-1951
+ADDRESS OF PROGRAM	literal	one is named so	the found one	compiled	CALLS-1951
+ADDRESS OF PROGRAM	literal	one is named so	the found one	java	CALLS-1951
+ADDRESS OF PROGRAM	literal	one is named so	the found one	check, lint	CALLS-1951
+ADDRESS OF PROGRAM	literal	one is named so	the found one	graph	GRF-157
+ADDRESS OF PROGRAM	literal	one is named so	the copy by its file	run	CALLS-1951
+ADDRESS OF PROGRAM	literal	one is named so	the copy by its file	compiled	CALLS-1951
+ADDRESS OF PROGRAM	literal	one is named so	the copy by its file	java	CALLS-1951
+ADDRESS OF PROGRAM	literal	one is named so	the copy by its file	check, lint	CALLS-1951
+ADDRESS OF PROGRAM	literal	one is named so	the copy by its file	graph	GRF-157
+ADDRESS OF PROGRAM	literal	one is named so	the copy as main program	run	CALLS-1951
+ADDRESS OF PROGRAM	literal	one is named so	the copy as main program	compiled	CALLS-1951
+ADDRESS OF PROGRAM	literal	one is named so	the copy as main program	java	CALLS-1951
+ADDRESS OF PROGRAM	literal	one is named so	the copy as main program	check, lint	CALLS-1951
+ADDRESS OF PROGRAM	literal	one is named so	the copy as main program	graph	GRF-157
+ADDRESS OF PROGRAM	literal	one is named so	the copy, cancelled since	run	CALLS-1951
+ADDRESS OF PROGRAM	literal	one is named so	the copy, cancelled since	compiled	CALLS-1951
+ADDRESS OF PROGRAM	literal	one is named so	the copy, cancelled since	java	CALLS-1951
+ADDRESS OF PROGRAM	literal	one is named so	the copy, cancelled since	check, lint	CALLS-1951
+ADDRESS OF PROGRAM	literal	one is named so	the copy, cancelled since	graph	GRF-157
+ADDRESS OF PROGRAM	literal	three, one is named so	nothing	run	CALLS-1951
+ADDRESS OF PROGRAM	literal	three, one is named so	nothing	compiled	CALLS-1951
+ADDRESS OF PROGRAM	literal	three, one is named so	nothing	java	CALLS-1951
+ADDRESS OF PROGRAM	literal	three, one is named so	nothing	check, lint	CALLS-1951
+ADDRESS OF PROGRAM	literal	three, one is named so	nothing	graph	GRF-157
+ADDRESS OF PROGRAM	literal	none is named so	nothing	run	CALLS-1951
+ADDRESS OF PROGRAM	literal	none is named so	nothing	compiled	CALLS-1951
+ADDRESS OF PROGRAM	literal	none is named so	nothing	java	CALLS-1951
+ADDRESS OF PROGRAM	literal	none is named so	nothing	check, lint	CALLS-1951
+ADDRESS OF PROGRAM	literal	none is named so	nothing	graph	GRF-157
+ADDRESS OF PROGRAM	literal	two of the name in folders	nothing	run	CALLS-1951
+ADDRESS OF PROGRAM	literal	two of the name in folders	nothing	compiled	CALLS-1951
+ADDRESS OF PROGRAM	literal	two of the name in folders	nothing	java	CALLS-1951
+ADDRESS OF PROGRAM	literal	two of the name in folders	nothing	check, lint	CALLS-1951
+ADDRESS OF PROGRAM	literal	two of the name in folders	nothing	graph	GRF-157
+ADDRESS OF PROGRAM	literal	PROGID-INT-NAME or INT, GNT, OBJ	nothing	run	CALLS-1951
+ADDRESS OF PROGRAM	literal	PROGID-INT-NAME or INT, GNT, OBJ	nothing	compiled	CALLS-1951
+ADDRESS OF PROGRAM	literal	PROGID-INT-NAME or INT, GNT, OBJ	nothing	java	CALLS-1951
+ADDRESS OF PROGRAM	literal	PROGID-INT-NAME or INT, GNT, OBJ	nothing	check, lint	CALLS-1951
+ADDRESS OF PROGRAM	literal	PROGID-INT-NAME or INT, GNT, OBJ	nothing	graph	GRF-157
+ADDRESS OF PROGRAM	literal	a further point in the name	nothing	run	CALLS-1951
+ADDRESS OF PROGRAM	literal	a further point in the name	nothing	compiled	CALLS-1951
+ADDRESS OF PROGRAM	literal	a further point in the name	nothing	java	CALLS-1951
+ADDRESS OF PROGRAM	literal	a further point in the name	nothing	check, lint	CALLS-1951
+ADDRESS OF PROGRAM	literal	a further point in the name	nothing	graph	GRF-157
+ADDRESS OF PROGRAM	literal	a later program of a source	nothing	run	CALLS-1951
+ADDRESS OF PROGRAM	literal	a later program of a source	nothing	compiled	CALLS-1951
+ADDRESS OF PROGRAM	literal	a later program of a source	nothing	java	CALLS-1951
+ADDRESS OF PROGRAM	literal	a later program of a source	nothing	check, lint	CALLS-1951
+ADDRESS OF PROGRAM	literal	a later program of a source	nothing	graph	GRF-157
+ADDRESS OF PROGRAM	literal	AS in one of them	nothing	run	CALLS-1951
+ADDRESS OF PROGRAM	literal	AS in one of them	nothing	compiled	CALLS-1951
+ADDRESS OF PROGRAM	literal	AS in one of them	nothing	java	CALLS-1951
+ADDRESS OF PROGRAM	literal	AS in one of them	nothing	check, lint	CALLS-1951
+ADDRESS OF PROGRAM	literal	AS in one of them	nothing	graph	GRF-157
+ADDRESS OF PROGRAM	literal	AS in both	nothing	run	CALLS-1951
+ADDRESS OF PROGRAM	literal	AS in both	nothing	compiled	CALLS-1951
+ADDRESS OF PROGRAM	literal	AS in both	nothing	java	CALLS-1951
+ADDRESS OF PROGRAM	literal	AS in both	nothing	check, lint	CALLS-1951
+ADDRESS OF PROGRAM	literal	AS in both	nothing	graph	GRF-157
+ADDRESS OF PROGRAM	literal	a contained program too	nothing	run	CALLS-1951
+ADDRESS OF PROGRAM	literal	a contained program too	nothing	compiled	CALLS-1951
+ADDRESS OF PROGRAM	literal	a contained program too	nothing	java	CALLS-1951
+ADDRESS OF PROGRAM	literal	a contained program too	nothing	check, lint	CALLS-1951
+ADDRESS OF PROGRAM	literal	a contained program too	nothing	graph	GRF-157
+ADDRESS OF PROGRAM	literal	letters: UNIX, Windows, CASE, NOCASE, FOLD	nothing	run	CALLS-1951
+ADDRESS OF PROGRAM	literal	letters: UNIX, Windows, CASE, NOCASE, FOLD	nothing	compiled	CALLS-1951
+ADDRESS OF PROGRAM	literal	letters: UNIX, Windows, CASE, NOCASE, FOLD	nothing	java	CALLS-1951
+ADDRESS OF PROGRAM	literal	letters: UNIX, Windows, CASE, NOCASE, FOLD	nothing	check, lint	CALLS-1951
+ADDRESS OF PROGRAM	literal	letters: UNIX, Windows, CASE, NOCASE, FOLD	nothing	graph	GRF-157
+ADDRESS OF PROGRAM	item	one is named so	nothing	run	CALLS-1951
+ADDRESS OF PROGRAM	item	one is named so	nothing	compiled	CALLS-1951
+ADDRESS OF PROGRAM	item	one is named so	nothing	java	CALLS-1951
+ADDRESS OF PROGRAM	item	one is named so	nothing	check, lint	CALLS-1951
+ADDRESS OF PROGRAM	item	one is named so	nothing	graph	GRF-157
+ADDRESS OF PROGRAM	item	one is named so	the found one	run	CALLS-1951
+ADDRESS OF PROGRAM	item	one is named so	the found one	compiled	CALLS-1951
+ADDRESS OF PROGRAM	item	one is named so	the found one	java	CALLS-1951
+ADDRESS OF PROGRAM	item	one is named so	the found one	check, lint	CALLS-1951
+ADDRESS OF PROGRAM	item	one is named so	the found one	graph	GRF-157
+ADDRESS OF PROGRAM	item	one is named so	the copy by its file	run	CALLS-1951
+ADDRESS OF PROGRAM	item	one is named so	the copy by its file	compiled	CALLS-1951
+ADDRESS OF PROGRAM	item	one is named so	the copy by its file	java	CALLS-1951
+ADDRESS OF PROGRAM	item	one is named so	the copy by its file	check, lint	CALLS-1951
+ADDRESS OF PROGRAM	item	one is named so	the copy by its file	graph	GRF-157
+ADDRESS OF PROGRAM	item	one is named so	the copy as main program	run	CALLS-1951
+ADDRESS OF PROGRAM	item	one is named so	the copy as main program	compiled	CALLS-1951
+ADDRESS OF PROGRAM	item	one is named so	the copy as main program	java	CALLS-1951
+ADDRESS OF PROGRAM	item	one is named so	the copy as main program	check, lint	CALLS-1951
+ADDRESS OF PROGRAM	item	one is named so	the copy as main program	graph	GRF-157
+ADDRESS OF PROGRAM	item	one is named so	the copy, cancelled since	run	CALLS-1951
+ADDRESS OF PROGRAM	item	one is named so	the copy, cancelled since	compiled	CALLS-1951
+ADDRESS OF PROGRAM	item	one is named so	the copy, cancelled since	java	CALLS-1951
+ADDRESS OF PROGRAM	item	one is named so	the copy, cancelled since	check, lint	CALLS-1951
+ADDRESS OF PROGRAM	item	one is named so	the copy, cancelled since	graph	GRF-157
+ADDRESS OF PROGRAM	item	three, one is named so	nothing	run	CALLS-1951
+ADDRESS OF PROGRAM	item	three, one is named so	nothing	compiled	CALLS-1951
+ADDRESS OF PROGRAM	item	three, one is named so	nothing	java	CALLS-1951
+ADDRESS OF PROGRAM	item	three, one is named so	nothing	check, lint	CALLS-1951
+ADDRESS OF PROGRAM	item	three, one is named so	nothing	graph	GRF-157
+ADDRESS OF PROGRAM	item	none is named so	nothing	run	CALLS-1951
+ADDRESS OF PROGRAM	item	none is named so	nothing	compiled	CALLS-1951
+ADDRESS OF PROGRAM	item	none is named so	nothing	java	CALLS-1951
+ADDRESS OF PROGRAM	item	none is named so	nothing	check, lint	CALLS-1951
+ADDRESS OF PROGRAM	item	none is named so	nothing	graph	GRF-157
+ADDRESS OF PROGRAM	item	two of the name in folders	nothing	run	CALLS-1951
+ADDRESS OF PROGRAM	item	two of the name in folders	nothing	compiled	CALLS-1951
+ADDRESS OF PROGRAM	item	two of the name in folders	nothing	java	CALLS-1951
+ADDRESS OF PROGRAM	item	two of the name in folders	nothing	check, lint	CALLS-1951
+ADDRESS OF PROGRAM	item	two of the name in folders	nothing	graph	GRF-157
+ADDRESS OF PROGRAM	item	PROGID-INT-NAME or INT, GNT, OBJ	nothing	run	CALLS-1951
+ADDRESS OF PROGRAM	item	PROGID-INT-NAME or INT, GNT, OBJ	nothing	compiled	CALLS-1951
+ADDRESS OF PROGRAM	item	PROGID-INT-NAME or INT, GNT, OBJ	nothing	java	CALLS-1951
+ADDRESS OF PROGRAM	item	PROGID-INT-NAME or INT, GNT, OBJ	nothing	check, lint	CALLS-1951
+ADDRESS OF PROGRAM	item	PROGID-INT-NAME or INT, GNT, OBJ	nothing	graph	GRF-157
+ADDRESS OF PROGRAM	item	a further point in the name	nothing	run	CALLS-1951
+ADDRESS OF PROGRAM	item	a further point in the name	nothing	compiled	CALLS-1951
+ADDRESS OF PROGRAM	item	a further point in the name	nothing	java	CALLS-1951
+ADDRESS OF PROGRAM	item	a further point in the name	nothing	check, lint	CALLS-1951
+ADDRESS OF PROGRAM	item	a further point in the name	nothing	graph	GRF-157
+ADDRESS OF PROGRAM	item	a later program of a source	nothing	run	CALLS-1951
+ADDRESS OF PROGRAM	item	a later program of a source	nothing	compiled	CALLS-1951
+ADDRESS OF PROGRAM	item	a later program of a source	nothing	java	CALLS-1951
+ADDRESS OF PROGRAM	item	a later program of a source	nothing	check, lint	CALLS-1951
+ADDRESS OF PROGRAM	item	a later program of a source	nothing	graph	GRF-157
+ADDRESS OF PROGRAM	item	AS in one of them	nothing	run	CALLS-1951
+ADDRESS OF PROGRAM	item	AS in one of them	nothing	compiled	CALLS-1951
+ADDRESS OF PROGRAM	item	AS in one of them	nothing	java	CALLS-1951
+ADDRESS OF PROGRAM	item	AS in one of them	nothing	check, lint	CALLS-1951
+ADDRESS OF PROGRAM	item	AS in one of them	nothing	graph	GRF-157
+ADDRESS OF PROGRAM	item	AS in both	nothing	run	CALLS-1951
+ADDRESS OF PROGRAM	item	AS in both	nothing	compiled	CALLS-1951
+ADDRESS OF PROGRAM	item	AS in both	nothing	java	CALLS-1951
+ADDRESS OF PROGRAM	item	AS in both	nothing	check, lint	CALLS-1951
+ADDRESS OF PROGRAM	item	AS in both	nothing	graph	GRF-157
+ADDRESS OF PROGRAM	item	a contained program too	nothing	run	CALLS-1951
+ADDRESS OF PROGRAM	item	a contained program too	nothing	compiled	CALLS-1951
+ADDRESS OF PROGRAM	item	a contained program too	nothing	java	CALLS-1951
+ADDRESS OF PROGRAM	item	a contained program too	nothing	check, lint	CALLS-1951
+ADDRESS OF PROGRAM	item	a contained program too	nothing	graph	GRF-157
+ADDRESS OF PROGRAM	item	letters: UNIX, Windows, CASE, NOCASE, FOLD	nothing	run	CALLS-1951
+ADDRESS OF PROGRAM	item	letters: UNIX, Windows, CASE, NOCASE, FOLD	nothing	compiled	CALLS-1951
+ADDRESS OF PROGRAM	item	letters: UNIX, Windows, CASE, NOCASE, FOLD	nothing	java	CALLS-1951
+ADDRESS OF PROGRAM	item	letters: UNIX, Windows, CASE, NOCASE, FOLD	nothing	check, lint	CALLS-1951
+ADDRESS OF PROGRAM	item	letters: UNIX, Windows, CASE, NOCASE, FOLD	nothing	graph	GRF-157
+invoke of an entryCallback	literal	one is named so	nothing	run	CALLS-1959
+invoke of an entryCallback	literal	one is named so	nothing	compiled	CALLS-1959
+invoke of an entryCallback	literal	one is named so	nothing	java	CALLS-1959
+invoke of an entryCallback	literal	one is named so	nothing	check, lint	CALLS-1959
+invoke of an entryCallback	literal	one is named so	nothing	graph	CALLS-1959
+invoke of an entryCallback	literal	one is named so	the found one	run	CALLS-1959
+invoke of an entryCallback	literal	one is named so	the found one	compiled	CALLS-1959
+invoke of an entryCallback	literal	one is named so	the found one	java	CALLS-1959
+invoke of an entryCallback	literal	one is named so	the found one	check, lint	CALLS-1959
+invoke of an entryCallback	literal	one is named so	the found one	graph	CALLS-1959
+invoke of an entryCallback	literal	one is named so	the copy by its file	run	CALLS-1959
+invoke of an entryCallback	literal	one is named so	the copy by its file	compiled	CALLS-1959
+invoke of an entryCallback	literal	one is named so	the copy by its file	java	CALLS-1959
+invoke of an entryCallback	literal	one is named so	the copy by its file	check, lint	CALLS-1959
+invoke of an entryCallback	literal	one is named so	the copy by its file	graph	CALLS-1959
+invoke of an entryCallback	literal	one is named so	the copy as main program	run	CALLS-1959
+invoke of an entryCallback	literal	one is named so	the copy as main program	compiled	CALLS-1959
+invoke of an entryCallback	literal	one is named so	the copy as main program	java	CALLS-1959
+invoke of an entryCallback	literal	one is named so	the copy as main program	check, lint	CALLS-1959
+invoke of an entryCallback	literal	one is named so	the copy as main program	graph	CALLS-1959
+invoke of an entryCallback	literal	one is named so	the copy, cancelled since	run	CALLS-1959
+invoke of an entryCallback	literal	one is named so	the copy, cancelled since	compiled	CALLS-1959
+invoke of an entryCallback	literal	one is named so	the copy, cancelled since	java	CALLS-1959
+invoke of an entryCallback	literal	one is named so	the copy, cancelled since	check, lint	CALLS-1959
+invoke of an entryCallback	literal	one is named so	the copy, cancelled since	graph	CALLS-1959
+invoke of an entryCallback	literal	three, one is named so	nothing	run	none: found as by a CALL of an item; CALLS-1942
+invoke of an entryCallback	literal	three, one is named so	nothing	compiled	none: found as by a CALL of an item; CALLS-1942
+invoke of an entryCallback	literal	three, one is named so	nothing	java	none: found as by a CALL of an item; CALLS-1942
+invoke of an entryCallback	literal	three, one is named so	nothing	check, lint	none: found as by a CALL of an item; CALLS-1942
+invoke of an entryCallback	literal	three, one is named so	nothing	graph	none: found as by a CALL of an item; CALLS-1942
+invoke of an entryCallback	literal	none is named so	nothing	run	none: found as by a CALL of an item; CALLS-1953
+invoke of an entryCallback	literal	none is named so	nothing	compiled	none: found as by a CALL of an item; CALLS-1953
+invoke of an entryCallback	literal	none is named so	nothing	java	none: found as by a CALL of an item; CALLS-1953
+invoke of an entryCallback	literal	none is named so	nothing	check, lint	none: found as by a CALL of an item; CALLS-1953
+invoke of an entryCallback	literal	none is named so	nothing	graph	none: found as by a CALL of an item; CALLS-1953
+invoke of an entryCallback	literal	two of the name in folders	nothing	run	none: found as by a CALL of an item; CALLS-1953
+invoke of an entryCallback	literal	two of the name in folders	nothing	compiled	none: found as by a CALL of an item; CALLS-1953
+invoke of an entryCallback	literal	two of the name in folders	nothing	java	none: found as by a CALL of an item; CALLS-1953
+invoke of an entryCallback	literal	two of the name in folders	nothing	check, lint	none: found as by a CALL of an item; CALLS-1953
+invoke of an entryCallback	literal	two of the name in folders	nothing	graph	none: found as by a CALL of an item; CALLS-1953
+invoke of an entryCallback	literal	PROGID-INT-NAME or INT, GNT, OBJ	nothing	run	none: found as by a CALL of an item; CALLS-1954
+invoke of an entryCallback	literal	PROGID-INT-NAME or INT, GNT, OBJ	nothing	compiled	none: found as by a CALL of an item; CALLS-1954
+invoke of an entryCallback	literal	PROGID-INT-NAME or INT, GNT, OBJ	nothing	java	none: found as by a CALL of an item; CALLS-1954
+invoke of an entryCallback	literal	PROGID-INT-NAME or INT, GNT, OBJ	nothing	check, lint	none: found as by a CALL of an item; CALLS-1954
+invoke of an entryCallback	literal	PROGID-INT-NAME or INT, GNT, OBJ	nothing	graph	none: found as by a CALL of an item; CALLS-1954
+invoke of an entryCallback	literal	a further point in the name	nothing	run	none: found as by a CALL of an item; CALLS-1954
+invoke of an entryCallback	literal	a further point in the name	nothing	compiled	none: found as by a CALL of an item; CALLS-1954
+invoke of an entryCallback	literal	a further point in the name	nothing	java	none: found as by a CALL of an item; CALLS-1954
+invoke of an entryCallback	literal	a further point in the name	nothing	check, lint	none: found as by a CALL of an item; CALLS-1954
+invoke of an entryCallback	literal	a further point in the name	nothing	graph	none: found as by a CALL of an item; CALLS-1954
+invoke of an entryCallback	literal	a later program of a source	nothing	run	none: found as by a CALL of an item; CALLS-1955
+invoke of an entryCallback	literal	a later program of a source	nothing	compiled	none: found as by a CALL of an item; CALLS-1955
+invoke of an entryCallback	literal	a later program of a source	nothing	java	none: found as by a CALL of an item; CALLS-1955
+invoke of an entryCallback	literal	a later program of a source	nothing	check, lint	none: found as by a CALL of an item; CALLS-1955
+invoke of an entryCallback	literal	a later program of a source	nothing	graph	none: found as by a CALL of an item; CALLS-1955
+invoke of an entryCallback	literal	AS in one of them	nothing	run	none: found as by a CALL of an item; CALLS-1956
+invoke of an entryCallback	literal	AS in one of them	nothing	compiled	none: found as by a CALL of an item; CALLS-1956
+invoke of an entryCallback	literal	AS in one of them	nothing	java	none: found as by a CALL of an item; CALLS-1956
+invoke of an entryCallback	literal	AS in one of them	nothing	check, lint	none: found as by a CALL of an item; CALLS-1956
+invoke of an entryCallback	literal	AS in one of them	nothing	graph	none: found as by a CALL of an item; CALLS-1956
+invoke of an entryCallback	literal	AS in both	nothing	run	none: found as by a CALL of an item; CALLS-1956
+invoke of an entryCallback	literal	AS in both	nothing	compiled	none: found as by a CALL of an item; CALLS-1956
+invoke of an entryCallback	literal	AS in both	nothing	java	none: found as by a CALL of an item; CALLS-1956
+invoke of an entryCallback	literal	AS in both	nothing	check, lint	none: found as by a CALL of an item; CALLS-1956
+invoke of an entryCallback	literal	AS in both	nothing	graph	none: found as by a CALL of an item; CALLS-1956
+invoke of an entryCallback	literal	a contained program too	nothing	run	none: found as by a CALL of an item; CALLS-1957
+invoke of an entryCallback	literal	a contained program too	nothing	compiled	none: found as by a CALL of an item; CALLS-1957
+invoke of an entryCallback	literal	a contained program too	nothing	java	none: found as by a CALL of an item; CALLS-1957
+invoke of an entryCallback	literal	a contained program too	nothing	check, lint	none: found as by a CALL of an item; CALLS-1957
+invoke of an entryCallback	literal	a contained program too	nothing	graph	none: found as by a CALL of an item; CALLS-1957
+invoke of an entryCallback	literal	letters: UNIX, Windows, CASE, NOCASE, FOLD	nothing	run	none: found as by a CALL of an item; CALLS-1952
+invoke of an entryCallback	literal	letters: UNIX, Windows, CASE, NOCASE, FOLD	nothing	compiled	none: found as by a CALL of an item; CALLS-1952
+invoke of an entryCallback	literal	letters: UNIX, Windows, CASE, NOCASE, FOLD	nothing	java	none: found as by a CALL of an item; CALLS-1952
+invoke of an entryCallback	literal	letters: UNIX, Windows, CASE, NOCASE, FOLD	nothing	check, lint	none: found as by a CALL of an item; CALLS-1952
+invoke of an entryCallback	literal	letters: UNIX, Windows, CASE, NOCASE, FOLD	nothing	graph	none: found as by a CALL of an item; CALLS-1952
+invoke of an entryCallback	item	one is named so	nothing	run	CALLS-1959
+invoke of an entryCallback	item	one is named so	nothing	compiled	CALLS-1959
+invoke of an entryCallback	item	one is named so	nothing	java	CALLS-1959
+invoke of an entryCallback	item	one is named so	nothing	check, lint	CALLS-1959
+invoke of an entryCallback	item	one is named so	nothing	graph	CALLS-1959
+invoke of an entryCallback	item	one is named so	the found one	run	CALLS-1959
+invoke of an entryCallback	item	one is named so	the found one	compiled	CALLS-1959
+invoke of an entryCallback	item	one is named so	the found one	java	CALLS-1959
+invoke of an entryCallback	item	one is named so	the found one	check, lint	CALLS-1959
+invoke of an entryCallback	item	one is named so	the found one	graph	CALLS-1959
+invoke of an entryCallback	item	one is named so	the copy by its file	run	CALLS-1959
+invoke of an entryCallback	item	one is named so	the copy by its file	compiled	CALLS-1959
+invoke of an entryCallback	item	one is named so	the copy by its file	java	CALLS-1959
+invoke of an entryCallback	item	one is named so	the copy by its file	check, lint	CALLS-1959
+invoke of an entryCallback	item	one is named so	the copy by its file	graph	CALLS-1959
+invoke of an entryCallback	item	one is named so	the copy as main program	run	CALLS-1959
+invoke of an entryCallback	item	one is named so	the copy as main program	compiled	CALLS-1959
+invoke of an entryCallback	item	one is named so	the copy as main program	java	CALLS-1959
+invoke of an entryCallback	item	one is named so	the copy as main program	check, lint	CALLS-1959
+invoke of an entryCallback	item	one is named so	the copy as main program	graph	CALLS-1959
+invoke of an entryCallback	item	one is named so	the copy, cancelled since	run	CALLS-1959
+invoke of an entryCallback	item	one is named so	the copy, cancelled since	compiled	CALLS-1959
+invoke of an entryCallback	item	one is named so	the copy, cancelled since	java	CALLS-1959
+invoke of an entryCallback	item	one is named so	the copy, cancelled since	check, lint	CALLS-1959
+invoke of an entryCallback	item	one is named so	the copy, cancelled since	graph	CALLS-1959
+invoke of an entryCallback	item	three, one is named so	nothing	run	none: found as by a CALL of an item; CALLS-1942
+invoke of an entryCallback	item	three, one is named so	nothing	compiled	none: found as by a CALL of an item; CALLS-1942
+invoke of an entryCallback	item	three, one is named so	nothing	java	none: found as by a CALL of an item; CALLS-1942
+invoke of an entryCallback	item	three, one is named so	nothing	check, lint	none: found as by a CALL of an item; CALLS-1942
+invoke of an entryCallback	item	three, one is named so	nothing	graph	none: found as by a CALL of an item; CALLS-1942
+invoke of an entryCallback	item	none is named so	nothing	run	none: found as by a CALL of an item; CALLS-1953
+invoke of an entryCallback	item	none is named so	nothing	compiled	none: found as by a CALL of an item; CALLS-1953
+invoke of an entryCallback	item	none is named so	nothing	java	none: found as by a CALL of an item; CALLS-1953
+invoke of an entryCallback	item	none is named so	nothing	check, lint	none: found as by a CALL of an item; CALLS-1953
+invoke of an entryCallback	item	none is named so	nothing	graph	none: found as by a CALL of an item; CALLS-1953
+invoke of an entryCallback	item	two of the name in folders	nothing	run	none: found as by a CALL of an item; CALLS-1953
+invoke of an entryCallback	item	two of the name in folders	nothing	compiled	none: found as by a CALL of an item; CALLS-1953
+invoke of an entryCallback	item	two of the name in folders	nothing	java	none: found as by a CALL of an item; CALLS-1953
+invoke of an entryCallback	item	two of the name in folders	nothing	check, lint	none: found as by a CALL of an item; CALLS-1953
+invoke of an entryCallback	item	two of the name in folders	nothing	graph	none: found as by a CALL of an item; CALLS-1953
+invoke of an entryCallback	item	PROGID-INT-NAME or INT, GNT, OBJ	nothing	run	none: found as by a CALL of an item; CALLS-1954
+invoke of an entryCallback	item	PROGID-INT-NAME or INT, GNT, OBJ	nothing	compiled	none: found as by a CALL of an item; CALLS-1954
+invoke of an entryCallback	item	PROGID-INT-NAME or INT, GNT, OBJ	nothing	java	none: found as by a CALL of an item; CALLS-1954
+invoke of an entryCallback	item	PROGID-INT-NAME or INT, GNT, OBJ	nothing	check, lint	none: found as by a CALL of an item; CALLS-1954
+invoke of an entryCallback	item	PROGID-INT-NAME or INT, GNT, OBJ	nothing	graph	none: found as by a CALL of an item; CALLS-1954
+invoke of an entryCallback	item	a further point in the name	nothing	run	none: found as by a CALL of an item; CALLS-1954
+invoke of an entryCallback	item	a further point in the name	nothing	compiled	none: found as by a CALL of an item; CALLS-1954
+invoke of an entryCallback	item	a further point in the name	nothing	java	none: found as by a CALL of an item; CALLS-1954
+invoke of an entryCallback	item	a further point in the name	nothing	check, lint	none: found as by a CALL of an item; CALLS-1954
+invoke of an entryCallback	item	a further point in the name	nothing	graph	none: found as by a CALL of an item; CALLS-1954
+invoke of an entryCallback	item	a later program of a source	nothing	run	none: found as by a CALL of an item; CALLS-1955
+invoke of an entryCallback	item	a later program of a source	nothing	compiled	none: found as by a CALL of an item; CALLS-1955
+invoke of an entryCallback	item	a later program of a source	nothing	java	none: found as by a CALL of an item; CALLS-1955
+invoke of an entryCallback	item	a later program of a source	nothing	check, lint	none: found as by a CALL of an item; CALLS-1955
+invoke of an entryCallback	item	a later program of a source	nothing	graph	none: found as by a CALL of an item; CALLS-1955
+invoke of an entryCallback	item	AS in one of them	nothing	run	none: found as by a CALL of an item; CALLS-1956
+invoke of an entryCallback	item	AS in one of them	nothing	compiled	none: found as by a CALL of an item; CALLS-1956
+invoke of an entryCallback	item	AS in one of them	nothing	java	none: found as by a CALL of an item; CALLS-1956
+invoke of an entryCallback	item	AS in one of them	nothing	check, lint	none: found as by a CALL of an item; CALLS-1956
+invoke of an entryCallback	item	AS in one of them	nothing	graph	none: found as by a CALL of an item; CALLS-1956
+invoke of an entryCallback	item	AS in both	nothing	run	none: found as by a CALL of an item; CALLS-1956
+invoke of an entryCallback	item	AS in both	nothing	compiled	none: found as by a CALL of an item; CALLS-1956
+invoke of an entryCallback	item	AS in both	nothing	java	none: found as by a CALL of an item; CALLS-1956
+invoke of an entryCallback	item	AS in both	nothing	check, lint	none: found as by a CALL of an item; CALLS-1956
+invoke of an entryCallback	item	AS in both	nothing	graph	none: found as by a CALL of an item; CALLS-1956
+invoke of an entryCallback	item	a contained program too	nothing	run	none: found as by a CALL of an item; CALLS-1957
+invoke of an entryCallback	item	a contained program too	nothing	compiled	none: found as by a CALL of an item; CALLS-1957
+invoke of an entryCallback	item	a contained program too	nothing	java	none: found as by a CALL of an item; CALLS-1957
+invoke of an entryCallback	item	a contained program too	nothing	check, lint	none: found as by a CALL of an item; CALLS-1957
+invoke of an entryCallback	item	a contained program too	nothing	graph	none: found as by a CALL of an item; CALLS-1957
+invoke of an entryCallback	item	letters: UNIX, Windows, CASE, NOCASE, FOLD	nothing	run	none: found as by a CALL of an item; CALLS-1952
+invoke of an entryCallback	item	letters: UNIX, Windows, CASE, NOCASE, FOLD	nothing	compiled	none: found as by a CALL of an item; CALLS-1952
+invoke of an entryCallback	item	letters: UNIX, Windows, CASE, NOCASE, FOLD	nothing	java	none: found as by a CALL of an item; CALLS-1952
+invoke of an entryCallback	item	letters: UNIX, Windows, CASE, NOCASE, FOLD	nothing	check, lint	none: found as by a CALL of an item; CALLS-1952
+invoke of an entryCallback	item	letters: UNIX, Windows, CASE, NOCASE, FOLD	nothing	graph	none: found as by a CALL of an item; CALLS-1952
+active, finalize	literal	one is named so	nothing	run	CALLS-1960
+active, finalize	literal	one is named so	nothing	compiled	CALLS-1960
+active, finalize	literal	one is named so	nothing	java	CALLS-1960
+active, finalize	literal	one is named so	nothing	check, lint	CALLS-1960
+active, finalize	literal	one is named so	nothing	graph	CALLS-1960
+active, finalize	literal	one is named so	the found one	run	CALLS-1960
+active, finalize	literal	one is named so	the found one	compiled	CALLS-1960
+active, finalize	literal	one is named so	the found one	java	CALLS-1960
+active, finalize	literal	one is named so	the found one	check, lint	CALLS-1960
+active, finalize	literal	one is named so	the found one	graph	CALLS-1960
+active, finalize	literal	one is named so	the copy by its file	run	CALLS-1960
+active, finalize	literal	one is named so	the copy by its file	compiled	CALLS-1960
+active, finalize	literal	one is named so	the copy by its file	java	CALLS-1960
+active, finalize	literal	one is named so	the copy by its file	check, lint	CALLS-1960
+active, finalize	literal	one is named so	the copy by its file	graph	CALLS-1960
+active, finalize	literal	one is named so	the copy as main program	run	CALLS-1960
+active, finalize	literal	one is named so	the copy as main program	compiled	CALLS-1960
+active, finalize	literal	one is named so	the copy as main program	java	CALLS-1960
+active, finalize	literal	one is named so	the copy as main program	check, lint	CALLS-1960
+active, finalize	literal	one is named so	the copy as main program	graph	CALLS-1960
+active, finalize	literal	one is named so	the copy, cancelled since	run	CALLS-1960
+active, finalize	literal	one is named so	the copy, cancelled since	compiled	CALLS-1960
+active, finalize	literal	one is named so	the copy, cancelled since	java	CALLS-1960
+active, finalize	literal	one is named so	the copy, cancelled since	check, lint	CALLS-1960
+active, finalize	literal	one is named so	the copy, cancelled since	graph	CALLS-1960
+active, finalize	literal	three, one is named so	nothing	run	CALLS-1960
+active, finalize	literal	three, one is named so	nothing	compiled	CALLS-1960
+active, finalize	literal	three, one is named so	nothing	java	CALLS-1960
+active, finalize	literal	three, one is named so	nothing	check, lint	CALLS-1960
+active, finalize	literal	three, one is named so	nothing	graph	CALLS-1960
+active, finalize	literal	none is named so	nothing	run	CALLS-1960
+active, finalize	literal	none is named so	nothing	compiled	CALLS-1960
+active, finalize	literal	none is named so	nothing	java	CALLS-1960
+active, finalize	literal	none is named so	nothing	check, lint	CALLS-1960
+active, finalize	literal	none is named so	nothing	graph	CALLS-1960
+active, finalize	literal	two of the name in folders	nothing	run	CALLS-1960
+active, finalize	literal	two of the name in folders	nothing	compiled	CALLS-1960
+active, finalize	literal	two of the name in folders	nothing	java	CALLS-1960
+active, finalize	literal	two of the name in folders	nothing	check, lint	CALLS-1960
+active, finalize	literal	two of the name in folders	nothing	graph	CALLS-1960
+active, finalize	literal	PROGID-INT-NAME or INT, GNT, OBJ	nothing	run	CALLS-1960
+active, finalize	literal	PROGID-INT-NAME or INT, GNT, OBJ	nothing	compiled	CALLS-1960
+active, finalize	literal	PROGID-INT-NAME or INT, GNT, OBJ	nothing	java	CALLS-1960
+active, finalize	literal	PROGID-INT-NAME or INT, GNT, OBJ	nothing	check, lint	CALLS-1960
+active, finalize	literal	PROGID-INT-NAME or INT, GNT, OBJ	nothing	graph	CALLS-1960
+active, finalize	literal	a further point in the name	nothing	run	CALLS-1960
+active, finalize	literal	a further point in the name	nothing	compiled	CALLS-1960
+active, finalize	literal	a further point in the name	nothing	java	CALLS-1960
+active, finalize	literal	a further point in the name	nothing	check, lint	CALLS-1960
+active, finalize	literal	a further point in the name	nothing	graph	CALLS-1960
+active, finalize	literal	a later program of a source	nothing	run	CALLS-1960
+active, finalize	literal	a later program of a source	nothing	compiled	CALLS-1960
+active, finalize	literal	a later program of a source	nothing	java	CALLS-1960
+active, finalize	literal	a later program of a source	nothing	check, lint	CALLS-1960
+active, finalize	literal	a later program of a source	nothing	graph	CALLS-1960
+active, finalize	literal	AS in one of them	nothing	run	CALLS-1960
+active, finalize	literal	AS in one of them	nothing	compiled	CALLS-1960
+active, finalize	literal	AS in one of them	nothing	java	CALLS-1960
+active, finalize	literal	AS in one of them	nothing	check, lint	CALLS-1960
+active, finalize	literal	AS in one of them	nothing	graph	CALLS-1960
+active, finalize	literal	AS in both	nothing	run	CALLS-1960
+active, finalize	literal	AS in both	nothing	compiled	CALLS-1960
+active, finalize	literal	AS in both	nothing	java	CALLS-1960
+active, finalize	literal	AS in both	nothing	check, lint	CALLS-1960
+active, finalize	literal	AS in both	nothing	graph	CALLS-1960
+active, finalize	literal	a contained program too	nothing	run	CALLS-1960
+active, finalize	literal	a contained program too	nothing	compiled	CALLS-1960
+active, finalize	literal	a contained program too	nothing	java	CALLS-1960
+active, finalize	literal	a contained program too	nothing	check, lint	CALLS-1960
+active, finalize	literal	a contained program too	nothing	graph	CALLS-1960
+active, finalize	literal	letters: UNIX, Windows, CASE, NOCASE, FOLD	nothing	run	CALLS-1960
+active, finalize	literal	letters: UNIX, Windows, CASE, NOCASE, FOLD	nothing	compiled	CALLS-1960
+active, finalize	literal	letters: UNIX, Windows, CASE, NOCASE, FOLD	nothing	java	CALLS-1960
+active, finalize	literal	letters: UNIX, Windows, CASE, NOCASE, FOLD	nothing	check, lint	CALLS-1960
+active, finalize	literal	letters: UNIX, Windows, CASE, NOCASE, FOLD	nothing	graph	CALLS-1960
+active, finalize	item	one is named so	nothing	run	CALLS-1960
+active, finalize	item	one is named so	nothing	compiled	CALLS-1960
+active, finalize	item	one is named so	nothing	java	CALLS-1960
+active, finalize	item	one is named so	nothing	check, lint	CALLS-1960
+active, finalize	item	one is named so	nothing	graph	CALLS-1960
+active, finalize	item	one is named so	the found one	run	CALLS-1960
+active, finalize	item	one is named so	the found one	compiled	CALLS-1960
+active, finalize	item	one is named so	the found one	java	CALLS-1960
+active, finalize	item	one is named so	the found one	check, lint	CALLS-1960
+active, finalize	item	one is named so	the found one	graph	CALLS-1960
+active, finalize	item	one is named so	the copy by its file	run	CALLS-1960
+active, finalize	item	one is named so	the copy by its file	compiled	CALLS-1960
+active, finalize	item	one is named so	the copy by its file	java	CALLS-1960
+active, finalize	item	one is named so	the copy by its file	check, lint	CALLS-1960
+active, finalize	item	one is named so	the copy by its file	graph	CALLS-1960
+active, finalize	item	one is named so	the copy as main program	run	CALLS-1960
+active, finalize	item	one is named so	the copy as main program	compiled	CALLS-1960
+active, finalize	item	one is named so	the copy as main program	java	CALLS-1960
+active, finalize	item	one is named so	the copy as main program	check, lint	CALLS-1960
+active, finalize	item	one is named so	the copy as main program	graph	CALLS-1960
+active, finalize	item	one is named so	the copy, cancelled since	run	CALLS-1960
+active, finalize	item	one is named so	the copy, cancelled since	compiled	CALLS-1960
+active, finalize	item	one is named so	the copy, cancelled since	java	CALLS-1960
+active, finalize	item	one is named so	the copy, cancelled since	check, lint	CALLS-1960
+active, finalize	item	one is named so	the copy, cancelled since	graph	CALLS-1960
+active, finalize	item	three, one is named so	nothing	run	CALLS-1960
+active, finalize	item	three, one is named so	nothing	compiled	CALLS-1960
+active, finalize	item	three, one is named so	nothing	java	CALLS-1960
+active, finalize	item	three, one is named so	nothing	check, lint	CALLS-1960
+active, finalize	item	three, one is named so	nothing	graph	CALLS-1960
+active, finalize	item	none is named so	nothing	run	CALLS-1960
+active, finalize	item	none is named so	nothing	compiled	CALLS-1960
+active, finalize	item	none is named so	nothing	java	CALLS-1960
+active, finalize	item	none is named so	nothing	check, lint	CALLS-1960
+active, finalize	item	none is named so	nothing	graph	CALLS-1960
+active, finalize	item	two of the name in folders	nothing	run	CALLS-1960
+active, finalize	item	two of the name in folders	nothing	compiled	CALLS-1960
+active, finalize	item	two of the name in folders	nothing	java	CALLS-1960
+active, finalize	item	two of the name in folders	nothing	check, lint	CALLS-1960
+active, finalize	item	two of the name in folders	nothing	graph	CALLS-1960
+active, finalize	item	PROGID-INT-NAME or INT, GNT, OBJ	nothing	run	CALLS-1960
+active, finalize	item	PROGID-INT-NAME or INT, GNT, OBJ	nothing	compiled	CALLS-1960
+active, finalize	item	PROGID-INT-NAME or INT, GNT, OBJ	nothing	java	CALLS-1960
+active, finalize	item	PROGID-INT-NAME or INT, GNT, OBJ	nothing	check, lint	CALLS-1960
+active, finalize	item	PROGID-INT-NAME or INT, GNT, OBJ	nothing	graph	CALLS-1960
+active, finalize	item	a further point in the name	nothing	run	CALLS-1960
+active, finalize	item	a further point in the name	nothing	compiled	CALLS-1960
+active, finalize	item	a further point in the name	nothing	java	CALLS-1960
+active, finalize	item	a further point in the name	nothing	check, lint	CALLS-1960
+active, finalize	item	a further point in the name	nothing	graph	CALLS-1960
+active, finalize	item	a later program of a source	nothing	run	CALLS-1960
+active, finalize	item	a later program of a source	nothing	compiled	CALLS-1960
+active, finalize	item	a later program of a source	nothing	java	CALLS-1960
+active, finalize	item	a later program of a source	nothing	check, lint	CALLS-1960
+active, finalize	item	a later program of a source	nothing	graph	CALLS-1960
+active, finalize	item	AS in one of them	nothing	run	CALLS-1960
+active, finalize	item	AS in one of them	nothing	compiled	CALLS-1960
+active, finalize	item	AS in one of them	nothing	java	CALLS-1960
+active, finalize	item	AS in one of them	nothing	check, lint	CALLS-1960
+active, finalize	item	AS in one of them	nothing	graph	CALLS-1960
+active, finalize	item	AS in both	nothing	run	CALLS-1960
+active, finalize	item	AS in both	nothing	compiled	CALLS-1960
+active, finalize	item	AS in both	nothing	java	CALLS-1960
+active, finalize	item	AS in both	nothing	check, lint	CALLS-1960
+active, finalize	item	AS in both	nothing	graph	CALLS-1960
+active, finalize	item	a contained program too	nothing	run	CALLS-1960
+active, finalize	item	a contained program too	nothing	compiled	CALLS-1960
+active, finalize	item	a contained program too	nothing	java	CALLS-1960
+active, finalize	item	a contained program too	nothing	check, lint	CALLS-1960
+active, finalize	item	a contained program too	nothing	graph	CALLS-1960
+active, finalize	item	letters: UNIX, Windows, CASE, NOCASE, FOLD	nothing	run	CALLS-1960
+active, finalize	item	letters: UNIX, Windows, CASE, NOCASE, FOLD	nothing	compiled	CALLS-1960
+active, finalize	item	letters: UNIX, Windows, CASE, NOCASE, FOLD	nothing	java	CALLS-1960
+active, finalize	item	letters: UNIX, Windows, CASE, NOCASE, FOLD	nothing	check, lint	CALLS-1960
+active, finalize	item	letters: UNIX, Windows, CASE, NOCASE, FOLD	nothing	graph	CALLS-1960
+WHENEVER DO CALL	literal	one is named so	nothing	run	none: a CALL in run and compiled; Java asks World::findings and calls_own as for a literal (java/src/calls.rs:1369); CALLS-1573, CALLS-1943
+WHENEVER DO CALL	literal	one is named so	nothing	compiled	none: a CALL in run and compiled; Java asks World::findings and calls_own as for a literal (java/src/calls.rs:1369); CALLS-1573, CALLS-1943
+WHENEVER DO CALL	literal	one is named so	nothing	java	none: a CALL in run and compiled; Java asks World::findings and calls_own as for a literal (java/src/calls.rs:1369); CALLS-1573, CALLS-1943
+WHENEVER DO CALL	literal	one is named so	nothing	check, lint	none: a CALL in run and compiled; Java asks World::findings and calls_own as for a literal (java/src/calls.rs:1369); CALLS-1573, CALLS-1943
+WHENEVER DO CALL	literal	one is named so	nothing	graph	none: a CALL in run and compiled; Java asks World::findings and calls_own as for a literal (java/src/calls.rs:1369); CALLS-1573, CALLS-1943
+WHENEVER DO CALL	literal	one is named so	the found one	run	none: a CALL in run and compiled; Java asks World::findings and calls_own as for a literal (java/src/calls.rs:1369); CALLS-1573, CALLS-1943
+WHENEVER DO CALL	literal	one is named so	the found one	compiled	none: a CALL in run and compiled; Java asks World::findings and calls_own as for a literal (java/src/calls.rs:1369); CALLS-1573, CALLS-1943
+WHENEVER DO CALL	literal	one is named so	the found one	java	none: a CALL in run and compiled; Java asks World::findings and calls_own as for a literal (java/src/calls.rs:1369); CALLS-1573, CALLS-1943
+WHENEVER DO CALL	literal	one is named so	the found one	check, lint	none: a CALL in run and compiled; Java asks World::findings and calls_own as for a literal (java/src/calls.rs:1369); CALLS-1573, CALLS-1943
+WHENEVER DO CALL	literal	one is named so	the found one	graph	none: a CALL in run and compiled; Java asks World::findings and calls_own as for a literal (java/src/calls.rs:1369); CALLS-1573, CALLS-1943
+WHENEVER DO CALL	literal	one is named so	the copy by its file	run	none: a CALL in run and compiled; Java asks World::findings and calls_own as for a literal (java/src/calls.rs:1369); CALLS-1573, CALLS-1943
+WHENEVER DO CALL	literal	one is named so	the copy by its file	compiled	none: a CALL in run and compiled; Java asks World::findings and calls_own as for a literal (java/src/calls.rs:1369); CALLS-1573, CALLS-1943
+WHENEVER DO CALL	literal	one is named so	the copy by its file	java	none: a CALL in run and compiled; Java asks World::findings and calls_own as for a literal (java/src/calls.rs:1369); CALLS-1573, CALLS-1943
+WHENEVER DO CALL	literal	one is named so	the copy by its file	check, lint	none: a CALL in run and compiled; Java asks World::findings and calls_own as for a literal (java/src/calls.rs:1369); CALLS-1573, CALLS-1943
+WHENEVER DO CALL	literal	one is named so	the copy by its file	graph	none: a CALL in run and compiled; Java asks World::findings and calls_own as for a literal (java/src/calls.rs:1369); CALLS-1573, CALLS-1943
+WHENEVER DO CALL	literal	one is named so	the copy as main program	run	none: a CALL in run and compiled; Java asks World::findings and calls_own as for a literal (java/src/calls.rs:1369); CALLS-1573, CALLS-1943
+WHENEVER DO CALL	literal	one is named so	the copy as main program	compiled	none: a CALL in run and compiled; Java asks World::findings and calls_own as for a literal (java/src/calls.rs:1369); CALLS-1573, CALLS-1943
+WHENEVER DO CALL	literal	one is named so	the copy as main program	java	none: a CALL in run and compiled; Java asks World::findings and calls_own as for a literal (java/src/calls.rs:1369); CALLS-1573, CALLS-1943
+WHENEVER DO CALL	literal	one is named so	the copy as main program	check, lint	none: a CALL in run and compiled; Java asks World::findings and calls_own as for a literal (java/src/calls.rs:1369); CALLS-1573, CALLS-1943
+WHENEVER DO CALL	literal	one is named so	the copy as main program	graph	none: a CALL in run and compiled; Java asks World::findings and calls_own as for a literal (java/src/calls.rs:1369); CALLS-1573, CALLS-1943
+WHENEVER DO CALL	literal	one is named so	the copy, cancelled since	run	none: a CALL in run and compiled; Java asks World::findings and calls_own as for a literal (java/src/calls.rs:1369); CALLS-1573, CALLS-1943
+WHENEVER DO CALL	literal	one is named so	the copy, cancelled since	compiled	none: a CALL in run and compiled; Java asks World::findings and calls_own as for a literal (java/src/calls.rs:1369); CALLS-1573, CALLS-1943
+WHENEVER DO CALL	literal	one is named so	the copy, cancelled since	java	none: a CALL in run and compiled; Java asks World::findings and calls_own as for a literal (java/src/calls.rs:1369); CALLS-1573, CALLS-1943
+WHENEVER DO CALL	literal	one is named so	the copy, cancelled since	check, lint	none: a CALL in run and compiled; Java asks World::findings and calls_own as for a literal (java/src/calls.rs:1369); CALLS-1573, CALLS-1943
+WHENEVER DO CALL	literal	one is named so	the copy, cancelled since	graph	none: a CALL in run and compiled; Java asks World::findings and calls_own as for a literal (java/src/calls.rs:1369); CALLS-1573, CALLS-1943
+WHENEVER DO CALL	literal	three, one is named so	nothing	run	none: a CALL in run and compiled; Java asks World::findings and calls_own as for a literal (java/src/calls.rs:1369); CALLS-1573, CALLS-1943
+WHENEVER DO CALL	literal	three, one is named so	nothing	compiled	none: a CALL in run and compiled; Java asks World::findings and calls_own as for a literal (java/src/calls.rs:1369); CALLS-1573, CALLS-1943
+WHENEVER DO CALL	literal	three, one is named so	nothing	java	none: a CALL in run and compiled; Java asks World::findings and calls_own as for a literal (java/src/calls.rs:1369); CALLS-1573, CALLS-1943
+WHENEVER DO CALL	literal	three, one is named so	nothing	check, lint	none: a CALL in run and compiled; Java asks World::findings and calls_own as for a literal (java/src/calls.rs:1369); CALLS-1573, CALLS-1943
+WHENEVER DO CALL	literal	three, one is named so	nothing	graph	none: a CALL in run and compiled; Java asks World::findings and calls_own as for a literal (java/src/calls.rs:1369); CALLS-1573, CALLS-1943
+WHENEVER DO CALL	literal	none is named so	nothing	run	none: a CALL in run and compiled; Java asks World::findings and calls_own as for a literal (java/src/calls.rs:1369); CALLS-1573, CALLS-1943
+WHENEVER DO CALL	literal	none is named so	nothing	compiled	none: a CALL in run and compiled; Java asks World::findings and calls_own as for a literal (java/src/calls.rs:1369); CALLS-1573, CALLS-1943
+WHENEVER DO CALL	literal	none is named so	nothing	java	none: a CALL in run and compiled; Java asks World::findings and calls_own as for a literal (java/src/calls.rs:1369); CALLS-1573, CALLS-1943
+WHENEVER DO CALL	literal	none is named so	nothing	check, lint	none: a CALL in run and compiled; Java asks World::findings and calls_own as for a literal (java/src/calls.rs:1369); CALLS-1573, CALLS-1943
+WHENEVER DO CALL	literal	none is named so	nothing	graph	none: a CALL in run and compiled; Java asks World::findings and calls_own as for a literal (java/src/calls.rs:1369); CALLS-1573, CALLS-1943
+WHENEVER DO CALL	literal	two of the name in folders	nothing	run	none: a CALL in run and compiled; Java asks World::findings and calls_own as for a literal (java/src/calls.rs:1369); CALLS-1573, CALLS-1943
+WHENEVER DO CALL	literal	two of the name in folders	nothing	compiled	none: a CALL in run and compiled; Java asks World::findings and calls_own as for a literal (java/src/calls.rs:1369); CALLS-1573, CALLS-1943
+WHENEVER DO CALL	literal	two of the name in folders	nothing	java	none: a CALL in run and compiled; Java asks World::findings and calls_own as for a literal (java/src/calls.rs:1369); CALLS-1573, CALLS-1943
+WHENEVER DO CALL	literal	two of the name in folders	nothing	check, lint	none: a CALL in run and compiled; Java asks World::findings and calls_own as for a literal (java/src/calls.rs:1369); CALLS-1573, CALLS-1943
+WHENEVER DO CALL	literal	two of the name in folders	nothing	graph	none: a CALL in run and compiled; Java asks World::findings and calls_own as for a literal (java/src/calls.rs:1369); CALLS-1573, CALLS-1943
+WHENEVER DO CALL	literal	PROGID-INT-NAME or INT, GNT, OBJ	nothing	run	none: a CALL in run and compiled; Java asks World::findings and calls_own as for a literal (java/src/calls.rs:1369); CALLS-1573, CALLS-1943
+WHENEVER DO CALL	literal	PROGID-INT-NAME or INT, GNT, OBJ	nothing	compiled	none: a CALL in run and compiled; Java asks World::findings and calls_own as for a literal (java/src/calls.rs:1369); CALLS-1573, CALLS-1943
+WHENEVER DO CALL	literal	PROGID-INT-NAME or INT, GNT, OBJ	nothing	java	none: a CALL in run and compiled; Java asks World::findings and calls_own as for a literal (java/src/calls.rs:1369); CALLS-1573, CALLS-1943
+WHENEVER DO CALL	literal	PROGID-INT-NAME or INT, GNT, OBJ	nothing	check, lint	none: a CALL in run and compiled; Java asks World::findings and calls_own as for a literal (java/src/calls.rs:1369); CALLS-1573, CALLS-1943
+WHENEVER DO CALL	literal	PROGID-INT-NAME or INT, GNT, OBJ	nothing	graph	none: a CALL in run and compiled; Java asks World::findings and calls_own as for a literal (java/src/calls.rs:1369); CALLS-1573, CALLS-1943
+WHENEVER DO CALL	literal	a further point in the name	nothing	run	none: a CALL in run and compiled; Java asks World::findings and calls_own as for a literal (java/src/calls.rs:1369); CALLS-1573, CALLS-1943
+WHENEVER DO CALL	literal	a further point in the name	nothing	compiled	none: a CALL in run and compiled; Java asks World::findings and calls_own as for a literal (java/src/calls.rs:1369); CALLS-1573, CALLS-1943
+WHENEVER DO CALL	literal	a further point in the name	nothing	java	none: a CALL in run and compiled; Java asks World::findings and calls_own as for a literal (java/src/calls.rs:1369); CALLS-1573, CALLS-1943
+WHENEVER DO CALL	literal	a further point in the name	nothing	check, lint	none: a CALL in run and compiled; Java asks World::findings and calls_own as for a literal (java/src/calls.rs:1369); CALLS-1573, CALLS-1943
+WHENEVER DO CALL	literal	a further point in the name	nothing	graph	none: a CALL in run and compiled; Java asks World::findings and calls_own as for a literal (java/src/calls.rs:1369); CALLS-1573, CALLS-1943
+WHENEVER DO CALL	literal	a later program of a source	nothing	run	none: a CALL in run and compiled; Java asks World::findings and calls_own as for a literal (java/src/calls.rs:1369); CALLS-1573, CALLS-1943
+WHENEVER DO CALL	literal	a later program of a source	nothing	compiled	none: a CALL in run and compiled; Java asks World::findings and calls_own as for a literal (java/src/calls.rs:1369); CALLS-1573, CALLS-1943
+WHENEVER DO CALL	literal	a later program of a source	nothing	java	none: a CALL in run and compiled; Java asks World::findings and calls_own as for a literal (java/src/calls.rs:1369); CALLS-1573, CALLS-1943
+WHENEVER DO CALL	literal	a later program of a source	nothing	check, lint	none: a CALL in run and compiled; Java asks World::findings and calls_own as for a literal (java/src/calls.rs:1369); CALLS-1573, CALLS-1943
+WHENEVER DO CALL	literal	a later program of a source	nothing	graph	none: a CALL in run and compiled; Java asks World::findings and calls_own as for a literal (java/src/calls.rs:1369); CALLS-1573, CALLS-1943
+WHENEVER DO CALL	literal	AS in one of them	nothing	run	none: a CALL in run and compiled; Java asks World::findings and calls_own as for a literal (java/src/calls.rs:1369); CALLS-1573, CALLS-1943
+WHENEVER DO CALL	literal	AS in one of them	nothing	compiled	none: a CALL in run and compiled; Java asks World::findings and calls_own as for a literal (java/src/calls.rs:1369); CALLS-1573, CALLS-1943
+WHENEVER DO CALL	literal	AS in one of them	nothing	java	none: a CALL in run and compiled; Java asks World::findings and calls_own as for a literal (java/src/calls.rs:1369); CALLS-1573, CALLS-1943
+WHENEVER DO CALL	literal	AS in one of them	nothing	check, lint	none: a CALL in run and compiled; Java asks World::findings and calls_own as for a literal (java/src/calls.rs:1369); CALLS-1573, CALLS-1943
+WHENEVER DO CALL	literal	AS in one of them	nothing	graph	none: a CALL in run and compiled; Java asks World::findings and calls_own as for a literal (java/src/calls.rs:1369); CALLS-1573, CALLS-1943
+WHENEVER DO CALL	literal	AS in both	nothing	run	none: a CALL in run and compiled; Java asks World::findings and calls_own as for a literal (java/src/calls.rs:1369); CALLS-1573, CALLS-1943
+WHENEVER DO CALL	literal	AS in both	nothing	compiled	none: a CALL in run and compiled; Java asks World::findings and calls_own as for a literal (java/src/calls.rs:1369); CALLS-1573, CALLS-1943
+WHENEVER DO CALL	literal	AS in both	nothing	java	none: a CALL in run and compiled; Java asks World::findings and calls_own as for a literal (java/src/calls.rs:1369); CALLS-1573, CALLS-1943
+WHENEVER DO CALL	literal	AS in both	nothing	check, lint	none: a CALL in run and compiled; Java asks World::findings and calls_own as for a literal (java/src/calls.rs:1369); CALLS-1573, CALLS-1943
+WHENEVER DO CALL	literal	AS in both	nothing	graph	none: a CALL in run and compiled; Java asks World::findings and calls_own as for a literal (java/src/calls.rs:1369); CALLS-1573, CALLS-1943
+WHENEVER DO CALL	literal	a contained program too	nothing	run	none: a CALL in run and compiled; Java asks World::findings and calls_own as for a literal (java/src/calls.rs:1369); CALLS-1573, CALLS-1943
+WHENEVER DO CALL	literal	a contained program too	nothing	compiled	none: a CALL in run and compiled; Java asks World::findings and calls_own as for a literal (java/src/calls.rs:1369); CALLS-1573, CALLS-1943
+WHENEVER DO CALL	literal	a contained program too	nothing	java	none: a CALL in run and compiled; Java asks World::findings and calls_own as for a literal (java/src/calls.rs:1369); CALLS-1573, CALLS-1943
+WHENEVER DO CALL	literal	a contained program too	nothing	check, lint	none: a CALL in run and compiled; Java asks World::findings and calls_own as for a literal (java/src/calls.rs:1369); CALLS-1573, CALLS-1943
+WHENEVER DO CALL	literal	a contained program too	nothing	graph	none: a CALL in run and compiled; Java asks World::findings and calls_own as for a literal (java/src/calls.rs:1369); CALLS-1573, CALLS-1943
+WHENEVER DO CALL	literal	letters: UNIX, Windows, CASE, NOCASE, FOLD	nothing	run	none: a CALL in run and compiled; Java asks World::findings and calls_own as for a literal (java/src/calls.rs:1369); CALLS-1573, CALLS-1943
+WHENEVER DO CALL	literal	letters: UNIX, Windows, CASE, NOCASE, FOLD	nothing	compiled	none: a CALL in run and compiled; Java asks World::findings and calls_own as for a literal (java/src/calls.rs:1369); CALLS-1573, CALLS-1943
+WHENEVER DO CALL	literal	letters: UNIX, Windows, CASE, NOCASE, FOLD	nothing	java	none: a CALL in run and compiled; Java asks World::findings and calls_own as for a literal (java/src/calls.rs:1369); CALLS-1573, CALLS-1943
+WHENEVER DO CALL	literal	letters: UNIX, Windows, CASE, NOCASE, FOLD	nothing	check, lint	none: a CALL in run and compiled; Java asks World::findings and calls_own as for a literal (java/src/calls.rs:1369); CALLS-1573, CALLS-1943
+WHENEVER DO CALL	literal	letters: UNIX, Windows, CASE, NOCASE, FOLD	nothing	graph	none: a CALL in run and compiled; Java asks World::findings and calls_own as for a literal (java/src/calls.rs:1369); CALLS-1573, CALLS-1943
+WHENEVER DO CALL	item	one is named so	nothing	run	none: Java refuses DO CALL of an item, run as CALL: CALLS-1941
+WHENEVER DO CALL	item	one is named so	nothing	compiled	none: Java refuses DO CALL of an item, run as CALL: CALLS-1941
+WHENEVER DO CALL	item	one is named so	nothing	java	none: Java refuses DO CALL of an item, run as CALL: CALLS-1941
+WHENEVER DO CALL	item	one is named so	nothing	check, lint	none: Java refuses DO CALL of an item, run as CALL: CALLS-1941
+WHENEVER DO CALL	item	one is named so	nothing	graph	none: Java refuses DO CALL of an item, run as CALL: CALLS-1941
+WHENEVER DO CALL	item	one is named so	the found one	run	none: Java refuses DO CALL of an item, run as CALL: CALLS-1941
+WHENEVER DO CALL	item	one is named so	the found one	compiled	none: Java refuses DO CALL of an item, run as CALL: CALLS-1941
+WHENEVER DO CALL	item	one is named so	the found one	java	none: Java refuses DO CALL of an item, run as CALL: CALLS-1941
+WHENEVER DO CALL	item	one is named so	the found one	check, lint	none: Java refuses DO CALL of an item, run as CALL: CALLS-1941
+WHENEVER DO CALL	item	one is named so	the found one	graph	none: Java refuses DO CALL of an item, run as CALL: CALLS-1941
+WHENEVER DO CALL	item	one is named so	the copy by its file	run	none: Java refuses DO CALL of an item, run as CALL: CALLS-1941
+WHENEVER DO CALL	item	one is named so	the copy by its file	compiled	none: Java refuses DO CALL of an item, run as CALL: CALLS-1941
+WHENEVER DO CALL	item	one is named so	the copy by its file	java	none: Java refuses DO CALL of an item, run as CALL: CALLS-1941
+WHENEVER DO CALL	item	one is named so	the copy by its file	check, lint	none: Java refuses DO CALL of an item, run as CALL: CALLS-1941
+WHENEVER DO CALL	item	one is named so	the copy by its file	graph	none: Java refuses DO CALL of an item, run as CALL: CALLS-1941
+WHENEVER DO CALL	item	one is named so	the copy as main program	run	none: Java refuses DO CALL of an item, run as CALL: CALLS-1941
+WHENEVER DO CALL	item	one is named so	the copy as main program	compiled	none: Java refuses DO CALL of an item, run as CALL: CALLS-1941
+WHENEVER DO CALL	item	one is named so	the copy as main program	java	none: Java refuses DO CALL of an item, run as CALL: CALLS-1941
+WHENEVER DO CALL	item	one is named so	the copy as main program	check, lint	none: Java refuses DO CALL of an item, run as CALL: CALLS-1941
+WHENEVER DO CALL	item	one is named so	the copy as main program	graph	none: Java refuses DO CALL of an item, run as CALL: CALLS-1941
+WHENEVER DO CALL	item	one is named so	the copy, cancelled since	run	none: Java refuses DO CALL of an item, run as CALL: CALLS-1941
+WHENEVER DO CALL	item	one is named so	the copy, cancelled since	compiled	none: Java refuses DO CALL of an item, run as CALL: CALLS-1941
+WHENEVER DO CALL	item	one is named so	the copy, cancelled since	java	none: Java refuses DO CALL of an item, run as CALL: CALLS-1941
+WHENEVER DO CALL	item	one is named so	the copy, cancelled since	check, lint	none: Java refuses DO CALL of an item, run as CALL: CALLS-1941
+WHENEVER DO CALL	item	one is named so	the copy, cancelled since	graph	none: Java refuses DO CALL of an item, run as CALL: CALLS-1941
+WHENEVER DO CALL	item	three, one is named so	nothing	run	none: Java refuses DO CALL of an item, run as CALL: CALLS-1941
+WHENEVER DO CALL	item	three, one is named so	nothing	compiled	none: Java refuses DO CALL of an item, run as CALL: CALLS-1941
+WHENEVER DO CALL	item	three, one is named so	nothing	java	none: Java refuses DO CALL of an item, run as CALL: CALLS-1941
+WHENEVER DO CALL	item	three, one is named so	nothing	check, lint	none: Java refuses DO CALL of an item, run as CALL: CALLS-1941
+WHENEVER DO CALL	item	three, one is named so	nothing	graph	none: Java refuses DO CALL of an item, run as CALL: CALLS-1941
+WHENEVER DO CALL	item	none is named so	nothing	run	none: Java refuses DO CALL of an item, run as CALL: CALLS-1941
+WHENEVER DO CALL	item	none is named so	nothing	compiled	none: Java refuses DO CALL of an item, run as CALL: CALLS-1941
+WHENEVER DO CALL	item	none is named so	nothing	java	none: Java refuses DO CALL of an item, run as CALL: CALLS-1941
+WHENEVER DO CALL	item	none is named so	nothing	check, lint	none: Java refuses DO CALL of an item, run as CALL: CALLS-1941
+WHENEVER DO CALL	item	none is named so	nothing	graph	none: Java refuses DO CALL of an item, run as CALL: CALLS-1941
+WHENEVER DO CALL	item	two of the name in folders	nothing	run	none: Java refuses DO CALL of an item, run as CALL: CALLS-1941
+WHENEVER DO CALL	item	two of the name in folders	nothing	compiled	none: Java refuses DO CALL of an item, run as CALL: CALLS-1941
+WHENEVER DO CALL	item	two of the name in folders	nothing	java	none: Java refuses DO CALL of an item, run as CALL: CALLS-1941
+WHENEVER DO CALL	item	two of the name in folders	nothing	check, lint	none: Java refuses DO CALL of an item, run as CALL: CALLS-1941
+WHENEVER DO CALL	item	two of the name in folders	nothing	graph	none: Java refuses DO CALL of an item, run as CALL: CALLS-1941
+WHENEVER DO CALL	item	PROGID-INT-NAME or INT, GNT, OBJ	nothing	run	none: Java refuses DO CALL of an item, run as CALL: CALLS-1941
+WHENEVER DO CALL	item	PROGID-INT-NAME or INT, GNT, OBJ	nothing	compiled	none: Java refuses DO CALL of an item, run as CALL: CALLS-1941
+WHENEVER DO CALL	item	PROGID-INT-NAME or INT, GNT, OBJ	nothing	java	none: Java refuses DO CALL of an item, run as CALL: CALLS-1941
+WHENEVER DO CALL	item	PROGID-INT-NAME or INT, GNT, OBJ	nothing	check, lint	none: Java refuses DO CALL of an item, run as CALL: CALLS-1941
+WHENEVER DO CALL	item	PROGID-INT-NAME or INT, GNT, OBJ	nothing	graph	none: Java refuses DO CALL of an item, run as CALL: CALLS-1941
+WHENEVER DO CALL	item	a further point in the name	nothing	run	none: Java refuses DO CALL of an item, run as CALL: CALLS-1941
+WHENEVER DO CALL	item	a further point in the name	nothing	compiled	none: Java refuses DO CALL of an item, run as CALL: CALLS-1941
+WHENEVER DO CALL	item	a further point in the name	nothing	java	none: Java refuses DO CALL of an item, run as CALL: CALLS-1941
+WHENEVER DO CALL	item	a further point in the name	nothing	check, lint	none: Java refuses DO CALL of an item, run as CALL: CALLS-1941
+WHENEVER DO CALL	item	a further point in the name	nothing	graph	none: Java refuses DO CALL of an item, run as CALL: CALLS-1941
+WHENEVER DO CALL	item	a later program of a source	nothing	run	none: Java refuses DO CALL of an item, run as CALL: CALLS-1941
+WHENEVER DO CALL	item	a later program of a source	nothing	compiled	none: Java refuses DO CALL of an item, run as CALL: CALLS-1941
+WHENEVER DO CALL	item	a later program of a source	nothing	java	none: Java refuses DO CALL of an item, run as CALL: CALLS-1941
+WHENEVER DO CALL	item	a later program of a source	nothing	check, lint	none: Java refuses DO CALL of an item, run as CALL: CALLS-1941
+WHENEVER DO CALL	item	a later program of a source	nothing	graph	none: Java refuses DO CALL of an item, run as CALL: CALLS-1941
+WHENEVER DO CALL	item	AS in one of them	nothing	run	none: Java refuses DO CALL of an item, run as CALL: CALLS-1941
+WHENEVER DO CALL	item	AS in one of them	nothing	compiled	none: Java refuses DO CALL of an item, run as CALL: CALLS-1941
+WHENEVER DO CALL	item	AS in one of them	nothing	java	none: Java refuses DO CALL of an item, run as CALL: CALLS-1941
+WHENEVER DO CALL	item	AS in one of them	nothing	check, lint	none: Java refuses DO CALL of an item, run as CALL: CALLS-1941
+WHENEVER DO CALL	item	AS in one of them	nothing	graph	none: Java refuses DO CALL of an item, run as CALL: CALLS-1941
+WHENEVER DO CALL	item	AS in both	nothing	run	none: Java refuses DO CALL of an item, run as CALL: CALLS-1941
+WHENEVER DO CALL	item	AS in both	nothing	compiled	none: Java refuses DO CALL of an item, run as CALL: CALLS-1941
+WHENEVER DO CALL	item	AS in both	nothing	java	none: Java refuses DO CALL of an item, run as CALL: CALLS-1941
+WHENEVER DO CALL	item	AS in both	nothing	check, lint	none: Java refuses DO CALL of an item, run as CALL: CALLS-1941
+WHENEVER DO CALL	item	AS in both	nothing	graph	none: Java refuses DO CALL of an item, run as CALL: CALLS-1941
+WHENEVER DO CALL	item	a contained program too	nothing	run	none: Java refuses DO CALL of an item, run as CALL: CALLS-1941
+WHENEVER DO CALL	item	a contained program too	nothing	compiled	none: Java refuses DO CALL of an item, run as CALL: CALLS-1941
+WHENEVER DO CALL	item	a contained program too	nothing	java	none: Java refuses DO CALL of an item, run as CALL: CALLS-1941
+WHENEVER DO CALL	item	a contained program too	nothing	check, lint	none: Java refuses DO CALL of an item, run as CALL: CALLS-1941
+WHENEVER DO CALL	item	a contained program too	nothing	graph	none: Java refuses DO CALL of an item, run as CALL: CALLS-1941
+WHENEVER DO CALL	item	letters: UNIX, Windows, CASE, NOCASE, FOLD	nothing	run	none: Java refuses DO CALL of an item, run as CALL: CALLS-1941
+WHENEVER DO CALL	item	letters: UNIX, Windows, CASE, NOCASE, FOLD	nothing	compiled	none: Java refuses DO CALL of an item, run as CALL: CALLS-1941
+WHENEVER DO CALL	item	letters: UNIX, Windows, CASE, NOCASE, FOLD	nothing	java	none: Java refuses DO CALL of an item, run as CALL: CALLS-1941
+WHENEVER DO CALL	item	letters: UNIX, Windows, CASE, NOCASE, FOLD	nothing	check, lint	none: Java refuses DO CALL of an item, run as CALL: CALLS-1941
+WHENEVER DO CALL	item	letters: UNIX, Windows, CASE, NOCASE, FOLD	nothing	graph	none: Java refuses DO CALL of an item, run as CALL: CALLS-1941
+LINK, XCTL	literal	one is named so	nothing	run	none: cics.rs looks for itself, not changed; its link level: CALLS-1963
+LINK, XCTL	literal	one is named so	nothing	compiled	none: cics.rs looks for itself, not changed; its link level: CALLS-1963
+LINK, XCTL	literal	one is named so	nothing	java	none: cics.rs looks for itself, not changed; its link level: CALLS-1963
+LINK, XCTL	literal	one is named so	nothing	check, lint	none: cics.rs looks for itself, not changed; its link level: CALLS-1963
+LINK, XCTL	literal	one is named so	nothing	graph	none: cics.rs looks for itself, not changed; its link level: CALLS-1963
+LINK, XCTL	literal	one is named so	the found one	run	none: cics.rs looks for itself, not changed; its link level: CALLS-1963
+LINK, XCTL	literal	one is named so	the found one	compiled	none: cics.rs looks for itself, not changed; its link level: CALLS-1963
+LINK, XCTL	literal	one is named so	the found one	java	none: cics.rs looks for itself, not changed; its link level: CALLS-1963
+LINK, XCTL	literal	one is named so	the found one	check, lint	none: cics.rs looks for itself, not changed; its link level: CALLS-1963
+LINK, XCTL	literal	one is named so	the found one	graph	none: cics.rs looks for itself, not changed; its link level: CALLS-1963
+LINK, XCTL	literal	one is named so	the copy by its file	run	none: cics.rs looks for itself, not changed; its link level: CALLS-1963
+LINK, XCTL	literal	one is named so	the copy by its file	compiled	none: cics.rs looks for itself, not changed; its link level: CALLS-1963
+LINK, XCTL	literal	one is named so	the copy by its file	java	none: cics.rs looks for itself, not changed; its link level: CALLS-1963
+LINK, XCTL	literal	one is named so	the copy by its file	check, lint	none: cics.rs looks for itself, not changed; its link level: CALLS-1963
+LINK, XCTL	literal	one is named so	the copy by its file	graph	none: cics.rs looks for itself, not changed; its link level: CALLS-1963
+LINK, XCTL	literal	one is named so	the copy as main program	run	none: cics.rs looks for itself, not changed; its link level: CALLS-1963
+LINK, XCTL	literal	one is named so	the copy as main program	compiled	none: cics.rs looks for itself, not changed; its link level: CALLS-1963
+LINK, XCTL	literal	one is named so	the copy as main program	java	none: cics.rs looks for itself, not changed; its link level: CALLS-1963
+LINK, XCTL	literal	one is named so	the copy as main program	check, lint	none: cics.rs looks for itself, not changed; its link level: CALLS-1963
+LINK, XCTL	literal	one is named so	the copy as main program	graph	none: cics.rs looks for itself, not changed; its link level: CALLS-1963
+LINK, XCTL	literal	one is named so	the copy, cancelled since	run	none: cics.rs looks for itself, not changed; its link level: CALLS-1963
+LINK, XCTL	literal	one is named so	the copy, cancelled since	compiled	none: cics.rs looks for itself, not changed; its link level: CALLS-1963
+LINK, XCTL	literal	one is named so	the copy, cancelled since	java	none: cics.rs looks for itself, not changed; its link level: CALLS-1963
+LINK, XCTL	literal	one is named so	the copy, cancelled since	check, lint	none: cics.rs looks for itself, not changed; its link level: CALLS-1963
+LINK, XCTL	literal	one is named so	the copy, cancelled since	graph	none: cics.rs looks for itself, not changed; its link level: CALLS-1963
+LINK, XCTL	literal	three, one is named so	nothing	run	none: cics.rs looks for itself, not changed; its link level: CALLS-1963
+LINK, XCTL	literal	three, one is named so	nothing	compiled	none: cics.rs looks for itself, not changed; its link level: CALLS-1963
+LINK, XCTL	literal	three, one is named so	nothing	java	none: cics.rs looks for itself, not changed; its link level: CALLS-1963
+LINK, XCTL	literal	three, one is named so	nothing	check, lint	none: cics.rs looks for itself, not changed; its link level: CALLS-1963
+LINK, XCTL	literal	three, one is named so	nothing	graph	none: cics.rs looks for itself, not changed; its link level: CALLS-1963
+LINK, XCTL	literal	none is named so	nothing	run	none: cics.rs looks for itself, not changed; its link level: CALLS-1963
+LINK, XCTL	literal	none is named so	nothing	compiled	none: cics.rs looks for itself, not changed; its link level: CALLS-1963
+LINK, XCTL	literal	none is named so	nothing	java	none: cics.rs looks for itself, not changed; its link level: CALLS-1963
+LINK, XCTL	literal	none is named so	nothing	check, lint	none: cics.rs looks for itself, not changed; its link level: CALLS-1963
+LINK, XCTL	literal	none is named so	nothing	graph	none: cics.rs looks for itself, not changed; its link level: CALLS-1963
+LINK, XCTL	literal	two of the name in folders	nothing	run	none: cics.rs looks for itself, not changed; its link level: CALLS-1963
+LINK, XCTL	literal	two of the name in folders	nothing	compiled	none: cics.rs looks for itself, not changed; its link level: CALLS-1963
+LINK, XCTL	literal	two of the name in folders	nothing	java	none: cics.rs looks for itself, not changed; its link level: CALLS-1963
+LINK, XCTL	literal	two of the name in folders	nothing	check, lint	none: cics.rs looks for itself, not changed; its link level: CALLS-1963
+LINK, XCTL	literal	two of the name in folders	nothing	graph	none: cics.rs looks for itself, not changed; its link level: CALLS-1963
+LINK, XCTL	literal	PROGID-INT-NAME or INT, GNT, OBJ	nothing	run	none: cics.rs looks for itself, not changed; its link level: CALLS-1963
+LINK, XCTL	literal	PROGID-INT-NAME or INT, GNT, OBJ	nothing	compiled	none: cics.rs looks for itself, not changed; its link level: CALLS-1963
+LINK, XCTL	literal	PROGID-INT-NAME or INT, GNT, OBJ	nothing	java	none: cics.rs looks for itself, not changed; its link level: CALLS-1963
+LINK, XCTL	literal	PROGID-INT-NAME or INT, GNT, OBJ	nothing	check, lint	none: cics.rs looks for itself, not changed; its link level: CALLS-1963
+LINK, XCTL	literal	PROGID-INT-NAME or INT, GNT, OBJ	nothing	graph	none: cics.rs looks for itself, not changed; its link level: CALLS-1963
+LINK, XCTL	literal	a further point in the name	nothing	run	none: cics.rs looks for itself, not changed; its link level: CALLS-1963
+LINK, XCTL	literal	a further point in the name	nothing	compiled	none: cics.rs looks for itself, not changed; its link level: CALLS-1963
+LINK, XCTL	literal	a further point in the name	nothing	java	none: cics.rs looks for itself, not changed; its link level: CALLS-1963
+LINK, XCTL	literal	a further point in the name	nothing	check, lint	none: cics.rs looks for itself, not changed; its link level: CALLS-1963
+LINK, XCTL	literal	a further point in the name	nothing	graph	none: cics.rs looks for itself, not changed; its link level: CALLS-1963
+LINK, XCTL	literal	a later program of a source	nothing	run	none: cics.rs looks for itself, not changed; its link level: CALLS-1963
+LINK, XCTL	literal	a later program of a source	nothing	compiled	none: cics.rs looks for itself, not changed; its link level: CALLS-1963
+LINK, XCTL	literal	a later program of a source	nothing	java	none: cics.rs looks for itself, not changed; its link level: CALLS-1963
+LINK, XCTL	literal	a later program of a source	nothing	check, lint	none: cics.rs looks for itself, not changed; its link level: CALLS-1963
+LINK, XCTL	literal	a later program of a source	nothing	graph	none: cics.rs looks for itself, not changed; its link level: CALLS-1963
+LINK, XCTL	literal	AS in one of them	nothing	run	none: cics.rs looks for itself, not changed; its link level: CALLS-1963
+LINK, XCTL	literal	AS in one of them	nothing	compiled	none: cics.rs looks for itself, not changed; its link level: CALLS-1963
+LINK, XCTL	literal	AS in one of them	nothing	java	none: cics.rs looks for itself, not changed; its link level: CALLS-1963
+LINK, XCTL	literal	AS in one of them	nothing	check, lint	none: cics.rs looks for itself, not changed; its link level: CALLS-1963
+LINK, XCTL	literal	AS in one of them	nothing	graph	none: cics.rs looks for itself, not changed; its link level: CALLS-1963
+LINK, XCTL	literal	AS in both	nothing	run	none: cics.rs looks for itself, not changed; its link level: CALLS-1963
+LINK, XCTL	literal	AS in both	nothing	compiled	none: cics.rs looks for itself, not changed; its link level: CALLS-1963
+LINK, XCTL	literal	AS in both	nothing	java	none: cics.rs looks for itself, not changed; its link level: CALLS-1963
+LINK, XCTL	literal	AS in both	nothing	check, lint	none: cics.rs looks for itself, not changed; its link level: CALLS-1963
+LINK, XCTL	literal	AS in both	nothing	graph	none: cics.rs looks for itself, not changed; its link level: CALLS-1963
+LINK, XCTL	literal	a contained program too	nothing	run	none: cics.rs looks for itself, not changed; its link level: CALLS-1963
+LINK, XCTL	literal	a contained program too	nothing	compiled	none: cics.rs looks for itself, not changed; its link level: CALLS-1963
+LINK, XCTL	literal	a contained program too	nothing	java	none: cics.rs looks for itself, not changed; its link level: CALLS-1963
+LINK, XCTL	literal	a contained program too	nothing	check, lint	none: cics.rs looks for itself, not changed; its link level: CALLS-1963
+LINK, XCTL	literal	a contained program too	nothing	graph	none: cics.rs looks for itself, not changed; its link level: CALLS-1963
+LINK, XCTL	literal	letters: UNIX, Windows, CASE, NOCASE, FOLD	nothing	run	none: cics.rs looks for itself, not changed; its link level: CALLS-1963
+LINK, XCTL	literal	letters: UNIX, Windows, CASE, NOCASE, FOLD	nothing	compiled	none: cics.rs looks for itself, not changed; its link level: CALLS-1963
+LINK, XCTL	literal	letters: UNIX, Windows, CASE, NOCASE, FOLD	nothing	java	none: cics.rs looks for itself, not changed; its link level: CALLS-1963
+LINK, XCTL	literal	letters: UNIX, Windows, CASE, NOCASE, FOLD	nothing	check, lint	none: cics.rs looks for itself, not changed; its link level: CALLS-1963
+LINK, XCTL	literal	letters: UNIX, Windows, CASE, NOCASE, FOLD	nothing	graph	none: cics.rs looks for itself, not changed; its link level: CALLS-1963
+LINK, XCTL	item	one is named so	nothing	run	none: cics.rs looks for itself, not changed; its link level: CALLS-1963
+LINK, XCTL	item	one is named so	nothing	compiled	none: cics.rs looks for itself, not changed; its link level: CALLS-1963
+LINK, XCTL	item	one is named so	nothing	java	none: cics.rs looks for itself, not changed; its link level: CALLS-1963
+LINK, XCTL	item	one is named so	nothing	check, lint	none: cics.rs looks for itself, not changed; its link level: CALLS-1963
+LINK, XCTL	item	one is named so	nothing	graph	none: cics.rs looks for itself, not changed; its link level: CALLS-1963
+LINK, XCTL	item	one is named so	the found one	run	none: cics.rs looks for itself, not changed; its link level: CALLS-1963
+LINK, XCTL	item	one is named so	the found one	compiled	none: cics.rs looks for itself, not changed; its link level: CALLS-1963
+LINK, XCTL	item	one is named so	the found one	java	none: cics.rs looks for itself, not changed; its link level: CALLS-1963
+LINK, XCTL	item	one is named so	the found one	check, lint	none: cics.rs looks for itself, not changed; its link level: CALLS-1963
+LINK, XCTL	item	one is named so	the found one	graph	none: cics.rs looks for itself, not changed; its link level: CALLS-1963
+LINK, XCTL	item	one is named so	the copy by its file	run	none: cics.rs looks for itself, not changed; its link level: CALLS-1963
+LINK, XCTL	item	one is named so	the copy by its file	compiled	none: cics.rs looks for itself, not changed; its link level: CALLS-1963
+LINK, XCTL	item	one is named so	the copy by its file	java	none: cics.rs looks for itself, not changed; its link level: CALLS-1963
+LINK, XCTL	item	one is named so	the copy by its file	check, lint	none: cics.rs looks for itself, not changed; its link level: CALLS-1963
+LINK, XCTL	item	one is named so	the copy by its file	graph	none: cics.rs looks for itself, not changed; its link level: CALLS-1963
+LINK, XCTL	item	one is named so	the copy as main program	run	none: cics.rs looks for itself, not changed; its link level: CALLS-1963
+LINK, XCTL	item	one is named so	the copy as main program	compiled	none: cics.rs looks for itself, not changed; its link level: CALLS-1963
+LINK, XCTL	item	one is named so	the copy as main program	java	none: cics.rs looks for itself, not changed; its link level: CALLS-1963
+LINK, XCTL	item	one is named so	the copy as main program	check, lint	none: cics.rs looks for itself, not changed; its link level: CALLS-1963
+LINK, XCTL	item	one is named so	the copy as main program	graph	none: cics.rs looks for itself, not changed; its link level: CALLS-1963
+LINK, XCTL	item	one is named so	the copy, cancelled since	run	none: cics.rs looks for itself, not changed; its link level: CALLS-1963
+LINK, XCTL	item	one is named so	the copy, cancelled since	compiled	none: cics.rs looks for itself, not changed; its link level: CALLS-1963
+LINK, XCTL	item	one is named so	the copy, cancelled since	java	none: cics.rs looks for itself, not changed; its link level: CALLS-1963
+LINK, XCTL	item	one is named so	the copy, cancelled since	check, lint	none: cics.rs looks for itself, not changed; its link level: CALLS-1963
+LINK, XCTL	item	one is named so	the copy, cancelled since	graph	none: cics.rs looks for itself, not changed; its link level: CALLS-1963
+LINK, XCTL	item	three, one is named so	nothing	run	none: cics.rs looks for itself, not changed; its link level: CALLS-1963
+LINK, XCTL	item	three, one is named so	nothing	compiled	none: cics.rs looks for itself, not changed; its link level: CALLS-1963
+LINK, XCTL	item	three, one is named so	nothing	java	none: cics.rs looks for itself, not changed; its link level: CALLS-1963
+LINK, XCTL	item	three, one is named so	nothing	check, lint	none: cics.rs looks for itself, not changed; its link level: CALLS-1963
+LINK, XCTL	item	three, one is named so	nothing	graph	none: cics.rs looks for itself, not changed; its link level: CALLS-1963
+LINK, XCTL	item	none is named so	nothing	run	none: cics.rs looks for itself, not changed; its link level: CALLS-1963
+LINK, XCTL	item	none is named so	nothing	compiled	none: cics.rs looks for itself, not changed; its link level: CALLS-1963
+LINK, XCTL	item	none is named so	nothing	java	none: cics.rs looks for itself, not changed; its link level: CALLS-1963
+LINK, XCTL	item	none is named so	nothing	check, lint	none: cics.rs looks for itself, not changed; its link level: CALLS-1963
+LINK, XCTL	item	none is named so	nothing	graph	none: cics.rs looks for itself, not changed; its link level: CALLS-1963
+LINK, XCTL	item	two of the name in folders	nothing	run	none: cics.rs looks for itself, not changed; its link level: CALLS-1963
+LINK, XCTL	item	two of the name in folders	nothing	compiled	none: cics.rs looks for itself, not changed; its link level: CALLS-1963
+LINK, XCTL	item	two of the name in folders	nothing	java	none: cics.rs looks for itself, not changed; its link level: CALLS-1963
+LINK, XCTL	item	two of the name in folders	nothing	check, lint	none: cics.rs looks for itself, not changed; its link level: CALLS-1963
+LINK, XCTL	item	two of the name in folders	nothing	graph	none: cics.rs looks for itself, not changed; its link level: CALLS-1963
+LINK, XCTL	item	PROGID-INT-NAME or INT, GNT, OBJ	nothing	run	none: cics.rs looks for itself, not changed; its link level: CALLS-1963
+LINK, XCTL	item	PROGID-INT-NAME or INT, GNT, OBJ	nothing	compiled	none: cics.rs looks for itself, not changed; its link level: CALLS-1963
+LINK, XCTL	item	PROGID-INT-NAME or INT, GNT, OBJ	nothing	java	none: cics.rs looks for itself, not changed; its link level: CALLS-1963
+LINK, XCTL	item	PROGID-INT-NAME or INT, GNT, OBJ	nothing	check, lint	none: cics.rs looks for itself, not changed; its link level: CALLS-1963
+LINK, XCTL	item	PROGID-INT-NAME or INT, GNT, OBJ	nothing	graph	none: cics.rs looks for itself, not changed; its link level: CALLS-1963
+LINK, XCTL	item	a further point in the name	nothing	run	none: cics.rs looks for itself, not changed; its link level: CALLS-1963
+LINK, XCTL	item	a further point in the name	nothing	compiled	none: cics.rs looks for itself, not changed; its link level: CALLS-1963
+LINK, XCTL	item	a further point in the name	nothing	java	none: cics.rs looks for itself, not changed; its link level: CALLS-1963
+LINK, XCTL	item	a further point in the name	nothing	check, lint	none: cics.rs looks for itself, not changed; its link level: CALLS-1963
+LINK, XCTL	item	a further point in the name	nothing	graph	none: cics.rs looks for itself, not changed; its link level: CALLS-1963
+LINK, XCTL	item	a later program of a source	nothing	run	none: cics.rs looks for itself, not changed; its link level: CALLS-1963
+LINK, XCTL	item	a later program of a source	nothing	compiled	none: cics.rs looks for itself, not changed; its link level: CALLS-1963
+LINK, XCTL	item	a later program of a source	nothing	java	none: cics.rs looks for itself, not changed; its link level: CALLS-1963
+LINK, XCTL	item	a later program of a source	nothing	check, lint	none: cics.rs looks for itself, not changed; its link level: CALLS-1963
+LINK, XCTL	item	a later program of a source	nothing	graph	none: cics.rs looks for itself, not changed; its link level: CALLS-1963
+LINK, XCTL	item	AS in one of them	nothing	run	none: cics.rs looks for itself, not changed; its link level: CALLS-1963
+LINK, XCTL	item	AS in one of them	nothing	compiled	none: cics.rs looks for itself, not changed; its link level: CALLS-1963
+LINK, XCTL	item	AS in one of them	nothing	java	none: cics.rs looks for itself, not changed; its link level: CALLS-1963
+LINK, XCTL	item	AS in one of them	nothing	check, lint	none: cics.rs looks for itself, not changed; its link level: CALLS-1963
+LINK, XCTL	item	AS in one of them	nothing	graph	none: cics.rs looks for itself, not changed; its link level: CALLS-1963
+LINK, XCTL	item	AS in both	nothing	run	none: cics.rs looks for itself, not changed; its link level: CALLS-1963
+LINK, XCTL	item	AS in both	nothing	compiled	none: cics.rs looks for itself, not changed; its link level: CALLS-1963
+LINK, XCTL	item	AS in both	nothing	java	none: cics.rs looks for itself, not changed; its link level: CALLS-1963
+LINK, XCTL	item	AS in both	nothing	check, lint	none: cics.rs looks for itself, not changed; its link level: CALLS-1963
+LINK, XCTL	item	AS in both	nothing	graph	none: cics.rs looks for itself, not changed; its link level: CALLS-1963
+LINK, XCTL	item	a contained program too	nothing	run	none: cics.rs looks for itself, not changed; its link level: CALLS-1963
+LINK, XCTL	item	a contained program too	nothing	compiled	none: cics.rs looks for itself, not changed; its link level: CALLS-1963
+LINK, XCTL	item	a contained program too	nothing	java	none: cics.rs looks for itself, not changed; its link level: CALLS-1963
+LINK, XCTL	item	a contained program too	nothing	check, lint	none: cics.rs looks for itself, not changed; its link level: CALLS-1963
+LINK, XCTL	item	a contained program too	nothing	graph	none: cics.rs looks for itself, not changed; its link level: CALLS-1963
+LINK, XCTL	item	letters: UNIX, Windows, CASE, NOCASE, FOLD	nothing	run	none: cics.rs looks for itself, not changed; its link level: CALLS-1963
+LINK, XCTL	item	letters: UNIX, Windows, CASE, NOCASE, FOLD	nothing	compiled	none: cics.rs looks for itself, not changed; its link level: CALLS-1963
+LINK, XCTL	item	letters: UNIX, Windows, CASE, NOCASE, FOLD	nothing	java	none: cics.rs looks for itself, not changed; its link level: CALLS-1963
+LINK, XCTL	item	letters: UNIX, Windows, CASE, NOCASE, FOLD	nothing	check, lint	none: cics.rs looks for itself, not changed; its link level: CALLS-1963
+LINK, XCTL	item	letters: UNIX, Windows, CASE, NOCASE, FOLD	nothing	graph	none: cics.rs looks for itself, not changed; its link level: CALLS-1963
+service of OpenTP1	literal	one is named so	nothing	run	CALLS-1968
+service of OpenTP1	literal	one is named so	nothing	compiled	none: compiled programs and Java execute no service (native/src/opentp1.rs:22)
+service of OpenTP1	literal	one is named so	nothing	java	none: compiled programs and Java execute no service (native/src/opentp1.rs:22)
+service of OpenTP1	literal	one is named so	nothing	check, lint	none: compiled programs and Java execute no service (native/src/opentp1.rs:22)
+service of OpenTP1	literal	one is named so	nothing	graph	none: compiled programs and Java execute no service (native/src/opentp1.rs:22)
+service of OpenTP1	literal	one is named so	the found one	run	CALLS-1968
+service of OpenTP1	literal	one is named so	the found one	compiled	none: compiled programs and Java execute no service (native/src/opentp1.rs:22)
+service of OpenTP1	literal	one is named so	the found one	java	none: compiled programs and Java execute no service (native/src/opentp1.rs:22)
+service of OpenTP1	literal	one is named so	the found one	check, lint	none: compiled programs and Java execute no service (native/src/opentp1.rs:22)
+service of OpenTP1	literal	one is named so	the found one	graph	none: compiled programs and Java execute no service (native/src/opentp1.rs:22)
+service of OpenTP1	literal	one is named so	the copy by its file	run	CALLS-1968
+service of OpenTP1	literal	one is named so	the copy by its file	compiled	none: compiled programs and Java execute no service (native/src/opentp1.rs:22)
+service of OpenTP1	literal	one is named so	the copy by its file	java	none: compiled programs and Java execute no service (native/src/opentp1.rs:22)
+service of OpenTP1	literal	one is named so	the copy by its file	check, lint	none: compiled programs and Java execute no service (native/src/opentp1.rs:22)
+service of OpenTP1	literal	one is named so	the copy by its file	graph	none: compiled programs and Java execute no service (native/src/opentp1.rs:22)
+service of OpenTP1	literal	one is named so	the copy as main program	run	CALLS-1968
+service of OpenTP1	literal	one is named so	the copy as main program	compiled	none: compiled programs and Java execute no service (native/src/opentp1.rs:22)
+service of OpenTP1	literal	one is named so	the copy as main program	java	none: compiled programs and Java execute no service (native/src/opentp1.rs:22)
+service of OpenTP1	literal	one is named so	the copy as main program	check, lint	none: compiled programs and Java execute no service (native/src/opentp1.rs:22)
+service of OpenTP1	literal	one is named so	the copy as main program	graph	none: compiled programs and Java execute no service (native/src/opentp1.rs:22)
+service of OpenTP1	literal	one is named so	the copy, cancelled since	run	CALLS-1968
+service of OpenTP1	literal	one is named so	the copy, cancelled since	compiled	none: compiled programs and Java execute no service (native/src/opentp1.rs:22)
+service of OpenTP1	literal	one is named so	the copy, cancelled since	java	none: compiled programs and Java execute no service (native/src/opentp1.rs:22)
+service of OpenTP1	literal	one is named so	the copy, cancelled since	check, lint	none: compiled programs and Java execute no service (native/src/opentp1.rs:22)
+service of OpenTP1	literal	one is named so	the copy, cancelled since	graph	none: compiled programs and Java execute no service (native/src/opentp1.rs:22)
+service of OpenTP1	literal	three, one is named so	nothing	run	CALLS-1968
+service of OpenTP1	literal	three, one is named so	nothing	compiled	none: compiled programs and Java execute no service (native/src/opentp1.rs:22)
+service of OpenTP1	literal	three, one is named so	nothing	java	none: compiled programs and Java execute no service (native/src/opentp1.rs:22)
+service of OpenTP1	literal	three, one is named so	nothing	check, lint	none: compiled programs and Java execute no service (native/src/opentp1.rs:22)
+service of OpenTP1	literal	three, one is named so	nothing	graph	none: compiled programs and Java execute no service (native/src/opentp1.rs:22)
+service of OpenTP1	literal	none is named so	nothing	run	CALLS-1968
+service of OpenTP1	literal	none is named so	nothing	compiled	none: compiled programs and Java execute no service (native/src/opentp1.rs:22)
+service of OpenTP1	literal	none is named so	nothing	java	none: compiled programs and Java execute no service (native/src/opentp1.rs:22)
+service of OpenTP1	literal	none is named so	nothing	check, lint	none: compiled programs and Java execute no service (native/src/opentp1.rs:22)
+service of OpenTP1	literal	none is named so	nothing	graph	none: compiled programs and Java execute no service (native/src/opentp1.rs:22)
+service of OpenTP1	literal	two of the name in folders	nothing	run	CALLS-1968
+service of OpenTP1	literal	two of the name in folders	nothing	compiled	none: compiled programs and Java execute no service (native/src/opentp1.rs:22)
+service of OpenTP1	literal	two of the name in folders	nothing	java	none: compiled programs and Java execute no service (native/src/opentp1.rs:22)
+service of OpenTP1	literal	two of the name in folders	nothing	check, lint	none: compiled programs and Java execute no service (native/src/opentp1.rs:22)
+service of OpenTP1	literal	two of the name in folders	nothing	graph	none: compiled programs and Java execute no service (native/src/opentp1.rs:22)
+service of OpenTP1	literal	PROGID-INT-NAME or INT, GNT, OBJ	nothing	run	CALLS-1968
+service of OpenTP1	literal	PROGID-INT-NAME or INT, GNT, OBJ	nothing	compiled	none: compiled programs and Java execute no service (native/src/opentp1.rs:22)
+service of OpenTP1	literal	PROGID-INT-NAME or INT, GNT, OBJ	nothing	java	none: compiled programs and Java execute no service (native/src/opentp1.rs:22)
+service of OpenTP1	literal	PROGID-INT-NAME or INT, GNT, OBJ	nothing	check, lint	none: compiled programs and Java execute no service (native/src/opentp1.rs:22)
+service of OpenTP1	literal	PROGID-INT-NAME or INT, GNT, OBJ	nothing	graph	none: compiled programs and Java execute no service (native/src/opentp1.rs:22)
+service of OpenTP1	literal	a further point in the name	nothing	run	CALLS-1968
+service of OpenTP1	literal	a further point in the name	nothing	compiled	none: compiled programs and Java execute no service (native/src/opentp1.rs:22)
+service of OpenTP1	literal	a further point in the name	nothing	java	none: compiled programs and Java execute no service (native/src/opentp1.rs:22)
+service of OpenTP1	literal	a further point in the name	nothing	check, lint	none: compiled programs and Java execute no service (native/src/opentp1.rs:22)
+service of OpenTP1	literal	a further point in the name	nothing	graph	none: compiled programs and Java execute no service (native/src/opentp1.rs:22)
+service of OpenTP1	literal	a later program of a source	nothing	run	CALLS-1968
+service of OpenTP1	literal	a later program of a source	nothing	compiled	none: compiled programs and Java execute no service (native/src/opentp1.rs:22)
+service of OpenTP1	literal	a later program of a source	nothing	java	none: compiled programs and Java execute no service (native/src/opentp1.rs:22)
+service of OpenTP1	literal	a later program of a source	nothing	check, lint	none: compiled programs and Java execute no service (native/src/opentp1.rs:22)
+service of OpenTP1	literal	a later program of a source	nothing	graph	none: compiled programs and Java execute no service (native/src/opentp1.rs:22)
+service of OpenTP1	literal	AS in one of them	nothing	run	CALLS-1968
+service of OpenTP1	literal	AS in one of them	nothing	compiled	none: compiled programs and Java execute no service (native/src/opentp1.rs:22)
+service of OpenTP1	literal	AS in one of them	nothing	java	none: compiled programs and Java execute no service (native/src/opentp1.rs:22)
+service of OpenTP1	literal	AS in one of them	nothing	check, lint	none: compiled programs and Java execute no service (native/src/opentp1.rs:22)
+service of OpenTP1	literal	AS in one of them	nothing	graph	none: compiled programs and Java execute no service (native/src/opentp1.rs:22)
+service of OpenTP1	literal	AS in both	nothing	run	CALLS-1968
+service of OpenTP1	literal	AS in both	nothing	compiled	none: compiled programs and Java execute no service (native/src/opentp1.rs:22)
+service of OpenTP1	literal	AS in both	nothing	java	none: compiled programs and Java execute no service (native/src/opentp1.rs:22)
+service of OpenTP1	literal	AS in both	nothing	check, lint	none: compiled programs and Java execute no service (native/src/opentp1.rs:22)
+service of OpenTP1	literal	AS in both	nothing	graph	none: compiled programs and Java execute no service (native/src/opentp1.rs:22)
+service of OpenTP1	literal	a contained program too	nothing	run	CALLS-1968
+service of OpenTP1	literal	a contained program too	nothing	compiled	none: compiled programs and Java execute no service (native/src/opentp1.rs:22)
+service of OpenTP1	literal	a contained program too	nothing	java	none: compiled programs and Java execute no service (native/src/opentp1.rs:22)
+service of OpenTP1	literal	a contained program too	nothing	check, lint	none: compiled programs and Java execute no service (native/src/opentp1.rs:22)
+service of OpenTP1	literal	a contained program too	nothing	graph	none: compiled programs and Java execute no service (native/src/opentp1.rs:22)
+service of OpenTP1	literal	letters: UNIX, Windows, CASE, NOCASE, FOLD	nothing	run	CALLS-1968
+service of OpenTP1	literal	letters: UNIX, Windows, CASE, NOCASE, FOLD	nothing	compiled	none: compiled programs and Java execute no service (native/src/opentp1.rs:22)
+service of OpenTP1	literal	letters: UNIX, Windows, CASE, NOCASE, FOLD	nothing	java	none: compiled programs and Java execute no service (native/src/opentp1.rs:22)
+service of OpenTP1	literal	letters: UNIX, Windows, CASE, NOCASE, FOLD	nothing	check, lint	none: compiled programs and Java execute no service (native/src/opentp1.rs:22)
+service of OpenTP1	literal	letters: UNIX, Windows, CASE, NOCASE, FOLD	nothing	graph	none: compiled programs and Java execute no service (native/src/opentp1.rs:22)
+service of OpenTP1	item	one is named so	nothing	run	CALLS-1968
+service of OpenTP1	item	one is named so	nothing	compiled	none: compiled programs and Java execute no service (native/src/opentp1.rs:22)
+service of OpenTP1	item	one is named so	nothing	java	none: compiled programs and Java execute no service (native/src/opentp1.rs:22)
+service of OpenTP1	item	one is named so	nothing	check, lint	none: compiled programs and Java execute no service (native/src/opentp1.rs:22)
+service of OpenTP1	item	one is named so	nothing	graph	none: compiled programs and Java execute no service (native/src/opentp1.rs:22)
+service of OpenTP1	item	one is named so	the found one	run	CALLS-1968
+service of OpenTP1	item	one is named so	the found one	compiled	none: compiled programs and Java execute no service (native/src/opentp1.rs:22)
+service of OpenTP1	item	one is named so	the found one	java	none: compiled programs and Java execute no service (native/src/opentp1.rs:22)
+service of OpenTP1	item	one is named so	the found one	check, lint	none: compiled programs and Java execute no service (native/src/opentp1.rs:22)
+service of OpenTP1	item	one is named so	the found one	graph	none: compiled programs and Java execute no service (native/src/opentp1.rs:22)
+service of OpenTP1	item	one is named so	the copy by its file	run	CALLS-1968
+service of OpenTP1	item	one is named so	the copy by its file	compiled	none: compiled programs and Java execute no service (native/src/opentp1.rs:22)
+service of OpenTP1	item	one is named so	the copy by its file	java	none: compiled programs and Java execute no service (native/src/opentp1.rs:22)
+service of OpenTP1	item	one is named so	the copy by its file	check, lint	none: compiled programs and Java execute no service (native/src/opentp1.rs:22)
+service of OpenTP1	item	one is named so	the copy by its file	graph	none: compiled programs and Java execute no service (native/src/opentp1.rs:22)
+service of OpenTP1	item	one is named so	the copy as main program	run	CALLS-1968
+service of OpenTP1	item	one is named so	the copy as main program	compiled	none: compiled programs and Java execute no service (native/src/opentp1.rs:22)
+service of OpenTP1	item	one is named so	the copy as main program	java	none: compiled programs and Java execute no service (native/src/opentp1.rs:22)
+service of OpenTP1	item	one is named so	the copy as main program	check, lint	none: compiled programs and Java execute no service (native/src/opentp1.rs:22)
+service of OpenTP1	item	one is named so	the copy as main program	graph	none: compiled programs and Java execute no service (native/src/opentp1.rs:22)
+service of OpenTP1	item	one is named so	the copy, cancelled since	run	CALLS-1968
+service of OpenTP1	item	one is named so	the copy, cancelled since	compiled	none: compiled programs and Java execute no service (native/src/opentp1.rs:22)
+service of OpenTP1	item	one is named so	the copy, cancelled since	java	none: compiled programs and Java execute no service (native/src/opentp1.rs:22)
+service of OpenTP1	item	one is named so	the copy, cancelled since	check, lint	none: compiled programs and Java execute no service (native/src/opentp1.rs:22)
+service of OpenTP1	item	one is named so	the copy, cancelled since	graph	none: compiled programs and Java execute no service (native/src/opentp1.rs:22)
+service of OpenTP1	item	three, one is named so	nothing	run	CALLS-1968
+service of OpenTP1	item	three, one is named so	nothing	compiled	none: compiled programs and Java execute no service (native/src/opentp1.rs:22)
+service of OpenTP1	item	three, one is named so	nothing	java	none: compiled programs and Java execute no service (native/src/opentp1.rs:22)
+service of OpenTP1	item	three, one is named so	nothing	check, lint	none: compiled programs and Java execute no service (native/src/opentp1.rs:22)
+service of OpenTP1	item	three, one is named so	nothing	graph	none: compiled programs and Java execute no service (native/src/opentp1.rs:22)
+service of OpenTP1	item	none is named so	nothing	run	CALLS-1968
+service of OpenTP1	item	none is named so	nothing	compiled	none: compiled programs and Java execute no service (native/src/opentp1.rs:22)
+service of OpenTP1	item	none is named so	nothing	java	none: compiled programs and Java execute no service (native/src/opentp1.rs:22)
+service of OpenTP1	item	none is named so	nothing	check, lint	none: compiled programs and Java execute no service (native/src/opentp1.rs:22)
+service of OpenTP1	item	none is named so	nothing	graph	none: compiled programs and Java execute no service (native/src/opentp1.rs:22)
+service of OpenTP1	item	two of the name in folders	nothing	run	CALLS-1968
+service of OpenTP1	item	two of the name in folders	nothing	compiled	none: compiled programs and Java execute no service (native/src/opentp1.rs:22)
+service of OpenTP1	item	two of the name in folders	nothing	java	none: compiled programs and Java execute no service (native/src/opentp1.rs:22)
+service of OpenTP1	item	two of the name in folders	nothing	check, lint	none: compiled programs and Java execute no service (native/src/opentp1.rs:22)
+service of OpenTP1	item	two of the name in folders	nothing	graph	none: compiled programs and Java execute no service (native/src/opentp1.rs:22)
+service of OpenTP1	item	PROGID-INT-NAME or INT, GNT, OBJ	nothing	run	CALLS-1968
+service of OpenTP1	item	PROGID-INT-NAME or INT, GNT, OBJ	nothing	compiled	none: compiled programs and Java execute no service (native/src/opentp1.rs:22)
+service of OpenTP1	item	PROGID-INT-NAME or INT, GNT, OBJ	nothing	java	none: compiled programs and Java execute no service (native/src/opentp1.rs:22)
+service of OpenTP1	item	PROGID-INT-NAME or INT, GNT, OBJ	nothing	check, lint	none: compiled programs and Java execute no service (native/src/opentp1.rs:22)
+service of OpenTP1	item	PROGID-INT-NAME or INT, GNT, OBJ	nothing	graph	none: compiled programs and Java execute no service (native/src/opentp1.rs:22)
+service of OpenTP1	item	a further point in the name	nothing	run	CALLS-1968
+service of OpenTP1	item	a further point in the name	nothing	compiled	none: compiled programs and Java execute no service (native/src/opentp1.rs:22)
+service of OpenTP1	item	a further point in the name	nothing	java	none: compiled programs and Java execute no service (native/src/opentp1.rs:22)
+service of OpenTP1	item	a further point in the name	nothing	check, lint	none: compiled programs and Java execute no service (native/src/opentp1.rs:22)
+service of OpenTP1	item	a further point in the name	nothing	graph	none: compiled programs and Java execute no service (native/src/opentp1.rs:22)
+service of OpenTP1	item	a later program of a source	nothing	run	CALLS-1968
+service of OpenTP1	item	a later program of a source	nothing	compiled	none: compiled programs and Java execute no service (native/src/opentp1.rs:22)
+service of OpenTP1	item	a later program of a source	nothing	java	none: compiled programs and Java execute no service (native/src/opentp1.rs:22)
+service of OpenTP1	item	a later program of a source	nothing	check, lint	none: compiled programs and Java execute no service (native/src/opentp1.rs:22)
+service of OpenTP1	item	a later program of a source	nothing	graph	none: compiled programs and Java execute no service (native/src/opentp1.rs:22)
+service of OpenTP1	item	AS in one of them	nothing	run	CALLS-1968
+service of OpenTP1	item	AS in one of them	nothing	compiled	none: compiled programs and Java execute no service (native/src/opentp1.rs:22)
+service of OpenTP1	item	AS in one of them	nothing	java	none: compiled programs and Java execute no service (native/src/opentp1.rs:22)
+service of OpenTP1	item	AS in one of them	nothing	check, lint	none: compiled programs and Java execute no service (native/src/opentp1.rs:22)
+service of OpenTP1	item	AS in one of them	nothing	graph	none: compiled programs and Java execute no service (native/src/opentp1.rs:22)
+service of OpenTP1	item	AS in both	nothing	run	CALLS-1968
+service of OpenTP1	item	AS in both	nothing	compiled	none: compiled programs and Java execute no service (native/src/opentp1.rs:22)
+service of OpenTP1	item	AS in both	nothing	java	none: compiled programs and Java execute no service (native/src/opentp1.rs:22)
+service of OpenTP1	item	AS in both	nothing	check, lint	none: compiled programs and Java execute no service (native/src/opentp1.rs:22)
+service of OpenTP1	item	AS in both	nothing	graph	none: compiled programs and Java execute no service (native/src/opentp1.rs:22)
+service of OpenTP1	item	a contained program too	nothing	run	CALLS-1968
+service of OpenTP1	item	a contained program too	nothing	compiled	none: compiled programs and Java execute no service (native/src/opentp1.rs:22)
+service of OpenTP1	item	a contained program too	nothing	java	none: compiled programs and Java execute no service (native/src/opentp1.rs:22)
+service of OpenTP1	item	a contained program too	nothing	check, lint	none: compiled programs and Java execute no service (native/src/opentp1.rs:22)
+service of OpenTP1	item	a contained program too	nothing	graph	none: compiled programs and Java execute no service (native/src/opentp1.rs:22)
+service of OpenTP1	item	letters: UNIX, Windows, CASE, NOCASE, FOLD	nothing	run	CALLS-1968
+service of OpenTP1	item	letters: UNIX, Windows, CASE, NOCASE, FOLD	nothing	compiled	none: compiled programs and Java execute no service (native/src/opentp1.rs:22)
+service of OpenTP1	item	letters: UNIX, Windows, CASE, NOCASE, FOLD	nothing	java	none: compiled programs and Java execute no service (native/src/opentp1.rs:22)
+service of OpenTP1	item	letters: UNIX, Windows, CASE, NOCASE, FOLD	nothing	check, lint	none: compiled programs and Java execute no service (native/src/opentp1.rs:22)
+service of OpenTP1	item	letters: UNIX, Windows, CASE, NOCASE, FOLD	nothing	graph	none: compiled programs and Java execute no service (native/src/opentp1.rs:22)
+CALL	literal	one is named so, GnuCOBOL	nothing	run	CALLS-1969
+CALL	literal	one is named so, GnuCOBOL	nothing	compiled	CALLS-1969
+CALL	literal	one is named so, GnuCOBOL	nothing	java	CALLS-1969
+CALL	literal	one is named so, IBM	nothing	run	CALLS-1969
+CALL	literal	one is named so, IBM	nothing	compiled	CALLS-1969
+CALL	literal	one is named so, IBM	nothing	java	CALLS-1969
+CALL	literal and item	CALL by the name of the file, two files of one PROGRAM-ID	-	run	CALLS-1965
+CALL	literal and item	CALL by the name of the file, two files of one PROGRAM-ID	-	compiled	CALLS-1965
+CALL	literal and item	CALL by the name of the file, two files of one PROGRAM-ID	-	java	CALLS-1965
+CALL	literal and item	CALL by the name of the file, the copy is the main program	-	run	CALLS-1966
+CALL	literal and item	CALL by the name of the file, the copy is the main program	-	compiled	CALLS-1966
+CALL	literal and item	CALL by the name of the file, the copy is the main program	-	java	CALLS-1966
+CALL	literal and item	CALL of the PROGRAM-ID of the main program, which has a copy	-	run	CALLS-1967
+CALL	literal and item	CALL of the PROGRAM-ID of the main program, which has a copy	-	compiled	CALLS-1967
+CALL	literal and item	CALL of the PROGRAM-ID of the main program, which has a copy	-	java	CALLS-1967
+CALL	literal and item	an ENTRY in both copies	-	run	CALLS-1961
+CALL	literal and item	an ENTRY in both copies	-	compiled	CALLS-1961
+CALL	literal and item	an ENTRY in both copies	-	java	CALLS-1961
+CALL	literal and item	the remedy of the message	-	run	CALLS-1964
+CALL	literal and item	the remedy of the message	-	compiled	CALLS-1964
+CALL	literal and item	the remedy of the message	-	java	CALLS-1964

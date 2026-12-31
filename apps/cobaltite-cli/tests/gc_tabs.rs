@@ -9,6 +9,7 @@ use std::process::{Command, Output, Stdio};
 use serde_json::Value;
 
 mod native;
+mod only;
 
 const HEAD: &str = "       IDENTIFICATION DIVISION.\n       PROGRAM-ID. T.\n       DATA DIVISION.\n       WORKING-STORAGE SECTION.\n";
 
@@ -180,7 +181,7 @@ fn the_guide_on_a_tab_in_a_literal() {
     let pages = [include_str!("../../../docs/using/other-results.md"), include_str!("../../../docs/zh/using/other-results.md"), include_str!("../../../docs/ja/using/other-results.md")];
     let blocks = pages.map(|p| {
         let all: Vec<String> = p.replace('\r', "").split("```").skip(1).step_by(2).map(|b| b.split_once('\n').unwrap().1.to_string()).collect();
-        let at = all.iter().position(|b| b.contains("PROGRAM-ID. TABBED.")).unwrap();
+        let at = only::only(all.iter().enumerate().filter(|(_, b)| b.contains("PROGRAM-ID. TABBED.")), "PROGRAM-ID. TABBED.").0;
         [all[at].clone(), all[at + 1].clone()]
     });
     assert!(blocks[0] == blocks[1] && blocks[0] == blocks[2]);

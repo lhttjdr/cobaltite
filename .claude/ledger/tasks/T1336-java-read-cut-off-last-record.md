@@ -5,7 +5,7 @@ short: Java：读到被截断的最后一条记录时报错退出
 state: doing
 priority: high
 size: S
-estimate_h: 1.5
+estimate_h: 2.5
 owner: -
 worktree: /home/demo/Workspaces/koopa-rs-t1334
 branch: t1334
