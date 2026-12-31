@@ -757,6 +757,7 @@ impl<'a> Gen<'a> {
                     if group.is_some_and(|g| files[g].iter().any(|&(q, f)| programs[q].files[f].organization == cobaltite_runtime::files::Organization::Print)) {
                         shape.organization = cobaltite_runtime::files::Organization::Print;
                     }
+                    shape.plain_write = cobaltite_ir::externals::agreed(programs, p, f);
                     // Each program which has it adds its own when it is called for the first time.
                     if let Some(one_path) = shape.one_path.as_mut().filter(|_| group.is_some()) {
                         one_path.shares.clear();

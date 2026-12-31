@@ -2562,14 +2562,15 @@ The pages tell parameters and results, and the form of the status with one examp
 
 ## Micro Focus: an EXTERNAL file with ADVANCING in only one of its programs
 
-No page of Micro Focus forbids it. IBM's rule, that every program must use `ADVANCING` if one does, has no counterpart in any edition here. What a record sequential file gets, whose other program writes without the phrase, is not told.
+No page of Micro Focus forbids it. IBM's rule, that every program must use `ADVANCING` if one does, has no counterpart in any edition here. What a record sequential file of variable format gets, whose other program writes without the phrase, is not told. For fixed format see [the record area alone](#mf-write-without-advancing).
 
 - **What must agree** is the name and the record sizes of the external records. "The file connector associated with this description entry is an external file connector" (`efk1742953037672` of Visual COBOL 12.0, HRLHLHPDF409 of Enterprise Developer 7.0); "In a run unit, there is only one representation of an external item" (`ake1742953031149` of 12.0).
 - **COBRT226** "EXTERNAL file definition inconsistent" names "maximum and minimum record lengths" as its example, not `ADVANCING` (HRERRHRERR4X of 7.0; emrunt of Server Express 2.0).
 - **`LINAGE`:** with `EXTERNAL`, `LINAGE-COUNTER` is an external item too (`tjj1762160089140` of 12.0); a `WRITE` without `ADVANCING` adds one to it (`ojf1742953037937` of 12.0).
 - **A `WRITE` without the phrase** (`eor1742953045181` of 12.0, HRLHLHPDFC0E of 7.0):
   - line sequential: one line, "usually as if you had specified BEFORE ADVANCING 1 LINE";
-  - "when output is directed to a list device (PRINTER or PRINTER-1)": as `AFTER ADVANCING 1 LINE`.
+  - "when output is directed to a list device (PRINTER or PRINTER-1)": as `AFTER ADVANCING 1 LINE`;
+  - with records of fixed length: "the entire record area is written to the file".
 - **Printer sequential** is a file with `ASSIGN TO LINE ADVANCING FILE` or `ASSIGN TO PRINTER` (`cbc1742952581665`, `okn1742952580598` of 12.0).
 - **The file control description** has for each file "Line advancing file (record sequential)", "Filename is EXTERNAL", "Set if file is to have WRITE AFTER ADVANCING" and the same for `BEFORE` (`owl1742952587730` of 12.0; fhexfh of Server Express 1.0 and 2.0). So advancing is a property of the file. How the flags of two programs come together is not told.
 - **Compiler messages:** COBCH0167 for `ADVANCING` with `POSITIONING` on one file, COBCH0342 for a phrase that `LINAGE` excludes (HRERRHSERR52, HRERRHSERR9N of 7.0). Neither is about `EXTERNAL`.
@@ -2756,7 +2757,7 @@ Still open, with what the search gave:
 | `UDT062`, control literals with EBCDIC; `UDT064`, `o"52"` | English, Japanese; Chinese for `UDT062` | nothing; COBCH2408 repeats the table with the codes of ASCII |
 | `UFI042`, `WRITE ADVANCING` of a line sequential file | English, Japanese, Chinese | the page of `WRITE`; the control characters are told for GnuCOBOL and ACUCOBOL-GT only, which are no evidence |
 | `UFI050`, `UFI051`, directives and `extfh.cfg` | English, Japanese, Chinese | the pages of `IDXFORMAT` from 2.3 on; two pages of Net Express 5.1 updates (GUID-01072D4B, GUID-017C330D) could not be read (403); no result on `KEYCHECK` |
-| `UFI052`, an `EXTERNAL` file with and without `ADVANCING` | English, Japanese, Chinese | IBM asks for the phrase in all programs; nothing for Micro Focus |
+| `UFI052`, an `EXTERNAL` file with and without `ADVANCING` | English, Japanese, Chinese | IBM asks for the phrase in all programs; nothing for Micro Focus with variable format |
 | `UFI053`, `UFI054`, `RECORD DELIMITER` and `BINARY SEQUENTIAL` | English, Japanese, Chinese | the pages known |
 | `URR059`, `INITIALIZE` under `ODOSLIDE` | English, Japanese, Chinese | the pages known, and a defect of ACUCOBOL-GT, which is no evidence |
 | `URR060`, fewer occurrences than the first number | English, Japanese, Chinese | COBCH1015, on the two numbers only |

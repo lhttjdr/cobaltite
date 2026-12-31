@@ -1,6 +1,6 @@
 # Files of Micro Focus: folders, `WRITE ADVANCING` and `USE`
 
-What to change when a program with a Micro Focus dialect gets another status from `OPEN OUTPUT` than with an older version of Cobaltite, or when its `WRITE ADVANCING` is refused; also for [the relative record 0](#write-of-the-relative-record-0-gives-9129), [`OPEN EXTEND` with `NOT OPTIONAL`](#open-extend-makes-a-file-with-not-optional) and [file statements which end the run](#file-statements-which-end-the-run).
+What to change when a program with a Micro Focus dialect gets another status from `OPEN OUTPUT` than with an older version of Cobaltite, or when its `WRITE ADVANCING` is refused; also for [a report which has `WRITE` with and without `ADVANCING`](#a-report-which-has-write-with-and-without-advancing), [the relative record 0](#write-of-the-relative-record-0-gives-9129), [`OPEN EXTEND` with `NOT OPTIONAL`](#open-extend-makes-a-file-with-not-optional) and [file statements which end the run](#file-statements-which-end-the-run).
 
 Related: [a full disk](input/README.md#a-full-disk-micro-focus) · [compatibility](../dialects/compatibility/execution.md#open-output-and-folders) · [all docs](../README.md)
 
@@ -300,3 +300,60 @@ rules = { UFI067 = "unguaranteed" }
 | `not supported: START of the file F WITH SIZE 3, where the key has 2 bytes` | give a size from 1 to the length of the key |
 | `not supported: READ of the file F, which was opened REVERSED and ends with a part of a record` | read the file without `REVERSED`, or correct it so that it ends with a whole record |
 | `not supported: DELETE FILE of the file F (f.dat), which another SELECT or another run has open` | `CLOSE` the file in the other `SELECT` or run first |
+
+## A report which has `WRITE` with and without `ADVANCING`
+
+**In a record sequential file on disk, a `WRITE` without `ADVANCING` writes the record area and nothing else, also where other `WRITE`s of the file have the phrase.** Only for a printer is it as `AFTER ADVANCING 1 LINE` (HRLHLHPDFC0E); in another file there are no control characters but those of `ADVANCING` (system-reference-2-54 of COBOL for UNIX 5.0).
+
+- Affected: programs with a Micro Focus dialect which write a file with both kinds of `WRITE`, such as a heading with `AFTER ADVANCING PAGE` and lines without the phrase. The file is on disk and has records of fixed format; it is not `LINE SEQUENTIAL`, has no `LINAGE`, and is not assigned to `PRINTER` or `LINE ADVANCING FILE`. No message tells it.
+- Affected too: a file whose `WRITE` with the phrase is never executed. It has only its records.
+- Not affected: files in which every `WRITE` has the phrase, or none; files of variable format (`RECORDING MODE V`, `RECORD VARYING`, `RECMODE` other than `"F"`, `OCCURS DEPENDING ON` without `RECORDING MODE F`); EBCDIC data; devices, processes, `LPT1` and `LPT2`; the other dialects.
+
+```cobol
+       identification division.
+       program-id. mixed.
+       environment division.
+       input-output section.
+       file-control.
+           select f assign to "report.txt".
+       data division.
+       file section.
+       fd f.
+       01 r             pic x(8).
+       procedure division.
+       main-paragraph.
+           open output f
+           move "Heading" to r
+           write r after advancing page
+           move "line 1" to r
+           write r
+           move "line 2" to r
+           write r
+           close f
+           stop run.
+```
+
+| `report.txt` | bytes; `<FF>` is x"0C", `<LF>` x"0A", `<CR>` x"0D" |
+| --- | --- |
+| older versions | `<FF>Heading <LF>line 1  <LF>line 2  <LF>` |
+| now | `<FF>Heading line 1  line 2  <LF>` |
+
+- A record shorter than the longest one of the file is followed by the rest of the record area. Move spaces to the area first where that has something else in it.
+- A program which reads such a file by its records gets them whole only up to the first `WRITE` with the phrase.
+- No manual tells the bytes of the phrase one by one, nor the `<LF>` at `CLOSE` after a last `AFTER`. They are as in older versions.
+
+**What to do**, if each record is to be on a line of its own:
+
+- Write the phrase in every `WRITE`. The file is then as older versions wrote it, `<FF>Heading <LF>line 1  <LF>line 2  <LF>`:
+
+```cobol
+           write r after advancing 1 line
+```
+
+- Or, for a file which is printed, make it a printer file. `WRITE` without the phrase then begins a new line. The file is `<CR><FF>Heading<CR><LF>line 1<CR><LF>line 2<CR>`, without the spaces at the end of a record:
+
+```cobol
+           select f assign to line advancing file "report.txt".
+```
+
+For an `EXTERNAL` file of several programs see [compiled programs](compiled.md#an-external-file-with-and-without-advancing).

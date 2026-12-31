@@ -94,7 +94,7 @@ Page IDs are those of Enterprise Developer 2.1 in English, unless an edition is 
 
 ### WRITE without ADVANCING beside WRITE with it
 
-Rows `FILES-1170` to `FILES-1233`, `FILES-422` and `FILES-424`. For Micro Focus; other dialects keep their rule (`run.files.write-without-advancing`).
+Rows `FILES-1170` to `FILES-1236`, `FILES-422` and `FILES-424`. For Micro Focus; other dialects keep their rule (`run.files.write-without-advancing`).
 
 **In a file on disk whose records are without doubt of fixed format, a WRITE without the phrase writes the whole record area and no control character.** HRLHLHPDFC0E (ED 2.1 en): only "when output is directed to a list device" it is as AFTER ADVANCING 1 LINE, and with fixed-length records "the entire record area is written to the file". system-reference-2-54 (COBOL for UNIX 5.0), Fixed Format Sequential Structure: "No additional control characters are written to the file unless you use WRITE BEFORE or WRITE AFTER ADVANCING statements", and each record has "the same length as the maximum length record".
 
@@ -126,7 +126,7 @@ What no page tells, and is kept as it was:
   The lengths of the records do not tell it: `RECORDING MODE V` with one record has one length too.
 - `Connection::writes_area_alone()` for "what is open": `WholeArea`, and `OPEN` got a file for which all of these hold. False while the file is closed. The same in `CobolFile` of Java.
   - It is no device and no process of the run, and a regular one by its metadata.
-  - Its path, made absolute, does not begin with `/dev/`: `/dev/stdout` is a regular file by its metadata where the output is redirected.
+  - Its path, made absolute and without `.` and `..`, does not begin with `/dev/`: `/dev/stdout` is a regular file by its metadata where the output is redirected.
   - Neither the name in ASSIGN, or in the item, nor the last part of the path which is opened is `LPT1` or `LPT2`, in letters of any case: a name can be mapped to another one (`dd_LPT1`).
 
 `rules/MF-run.toml` gets `same-line`, with these pages in its comment. `Shape` gets `plain_write`, and `FileRules::writes_without_line` goes.
@@ -135,7 +135,7 @@ What no page tells, and is kept as it was:
 | --- | --- |
 | `SequentialFile::write_record` | `Print` without a phrase: the record alone for `Alone` and where `writes_area_alone()`; else as now |
 | `connection::record_bytes` | gets `whole`, true for a WRITE without the phrase where `writes_area_alone()`: then `Print` does not count as text, so a record shorter than the area gives the bytes of the area. WRITE of `interp/src/files.rs` and `cbl_write` of cobaltite-native pass it; REWRITE and SORT pass false |
-| Java, `files.rs` | for a WRITE without the phrase in a `WholeArea` file the text is what a file of the kind `fixed` gets: `writes_whole_area`, `can_be_too_short` and `text.code` are asked so. The call is `writeWhole(whole, own)`: the area, and the record as now |
+| Java, `files.rs` | for a WRITE without the phrase in a `WholeArea` file the text is what a file of the kind `fixed` gets: `writes_whole_area`, `can_be_too_short` and `text.code` are asked so. The call is `writeWhole(whole, own)`: the area, and the record as now; or `writeWhole(record)` if the record is as long as the area and has no `OCCURS DEPENDING ON` |
 | Java, `CobolFile.writeWhole` | writes `whole` where a regular file is open, else `write(own)`. Spaces stand only where `FIXED` pads today, behind a text which has the bytes of the area already |
 
 **An EXTERNAL file which one program writes with the phrase and another without:**

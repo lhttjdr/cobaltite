@@ -1,6 +1,6 @@
 # Micro Focus のファイル：フォルダー、`WRITE ADVANCING`、`USE`
 
-Micro Focus の方言のプログラムで、`OPEN OUTPUT` の状態が Cobaltite の古い版と違うとき、または `WRITE ADVANCING` が拒否されるときに、何を直すか。[相対ファイルのレコード 0](#相対ファイルのレコード-0-の-write-は-9129)、[`NOT OPTIONAL` のある `OPEN EXTEND`](#open-extend-は-not-optional-のファイルを作る)、[実行が終わるファイルの文](#実行が終わるファイルの文)も扱います。
+Micro Focus の方言のプログラムで、`OPEN OUTPUT` の状態が Cobaltite の古い版と違うとき、または `WRITE ADVANCING` が拒否されるときに、何を直すか。[`ADVANCING` のある `WRITE` とない `WRITE` が混在する帳票](#advancing-のある-write-とない-write-が混在する帳票)、[相対ファイルのレコード 0](#相対ファイルのレコード-0-の-write-は-9129)、[`NOT OPTIONAL` のある `OPEN EXTEND`](#open-extend-は-not-optional-のファイルを作る)、[実行が終わるファイルの文](#実行が終わるファイルの文)も扱います。
 
 関連：[ディスクがいっぱいのとき](input/README.md#ディスクがいっぱいのときmicro-focus) · [互換性](../dialects/compatibility/execution.md#open-output-and-folders) · [すべての文書](../README.md)
 
@@ -300,3 +300,60 @@ rules = { UFI067 = "unguaranteed" }
 | `not supported: START of the file F WITH SIZE 3, where the key has 2 bytes` | 長さを 1 からキーの長さまでにします |
 | `not supported: READ of the file F, which was opened REVERSED and ends with a part of a record` | `REVERSED` を付けずに読むか、完全なレコードで終わるようにファイルを直します |
 | `not supported: DELETE FILE of the file F (f.dat), which another SELECT or another run has open` | 先に、ほかの `SELECT` またはほかの実行でファイルを `CLOSE` します |
+
+## `ADVANCING` のある `WRITE` とない `WRITE` が混在する帳票
+
+**ディスク上のレコード順ファイルでは、`ADVANCING` のない `WRITE` はレコード領域だけを書きます。同じファイルのほかの `WRITE` にこの句があっても同じです。** `AFTER ADVANCING 1 LINE` と同じになるのはプリンターに対してだけです（HRLHLHPDFC0E）。ほかのファイルに入る制御文字は `ADVANCING` のものだけです（COBOL for UNIX 5.0 の system-reference-2-54）。
+
+- 影響を受けるもの：Micro Focus の方言で、一つのファイルに両方の `WRITE` で書くプログラム。例えば、見出しは `AFTER ADVANCING PAGE`、明細行はこの句なしの場合です。ファイルはディスク上にあり、レコードは固定形式です。`LINE SEQUENTIAL` ではなく、`LINAGE` がなく、`PRINTER` にも `LINE ADVANCING FILE` にも割り当てられていません。メッセージは出ません。
+- これも影響を受けます：この句のある `WRITE` が一度も実行されないファイル。レコードだけが入ります。
+- 影響を受けないもの：すべての `WRITE` にこの句があるか、どれにもないファイル。可変形式のファイル（`RECORDING MODE V`、`RECORD VARYING`、`"F"` 以外の `RECMODE`、`RECORDING MODE F` のない `OCCURS DEPENDING ON`）。EBCDIC のデータ。装置、プロセス、`LPT1` と `LPT2`。ほかの方言。
+
+```cobol
+       identification division.
+       program-id. mixed.
+       environment division.
+       input-output section.
+       file-control.
+           select f assign to "report.txt".
+       data division.
+       file section.
+       fd f.
+       01 r             pic x(8).
+       procedure division.
+       main-paragraph.
+           open output f
+           move "Heading" to r
+           write r after advancing page
+           move "line 1" to r
+           write r
+           move "line 2" to r
+           write r
+           close f
+           stop run.
+```
+
+| `report.txt` | バイト。`<FF>` は x"0C"、`<LF>` は x"0A"、`<CR>` は x"0D" |
+| --- | --- |
+| 古い版 | `<FF>Heading <LF>line 1  <LF>line 2  <LF>` |
+| 現在 | `<FF>Heading line 1  line 2  <LF>` |
+
+- ファイルの最も長いレコードより短いレコードの後には、レコード領域の残りが続きます。そこに別の内容があるなら、先に領域へ空白を移してください。
+- このファイルをレコード単位で読むプログラムが完全なレコードを得るのは、この句のある最初の `WRITE` までです。
+- この句が書くバイトを一つずつ述べたマニュアルはなく、最後の `AFTER` の後の `CLOSE` での `<LF>` も同じです。どちらも古い版と同じです。
+
+**対処：** 各レコードを 1 行ずつにしたい場合：
+
+- すべての `WRITE` にこの句を書きます。ファイルは古い版が書いたものと同じ `<FF>Heading <LF>line 1  <LF>line 2  <LF>` になります：
+
+```cobol
+           write r after advancing 1 line
+```
+
+- または、印刷するファイルなら、プリンターのファイルにします。この句のない `WRITE` は新しい行を始めます。ファイルは `<CR><FF>Heading<CR><LF>line 1<CR><LF>line 2<CR>` で、レコードの末尾の空白はありません：
+
+```cobol
+           select f assign to line advancing file "report.txt".
+```
+
+複数のプログラムの `EXTERNAL` ファイルについては、[コンパイルしたプログラム](compiled.md#external-のファイルと-advancing)を参照してください。
