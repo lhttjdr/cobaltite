@@ -6,7 +6,7 @@ state: review
 priority: high
 size: S
 estimate_h: 3
-actual_min: 249
+actual_min: 268
 sprint: 306
 from_sprint: 303
 depends: [T1196]
@@ -14,7 +14,7 @@ claims: [crates/cobaltite-semantics/src/{syntax,types,prototypes,calls,given,use
 branch: t1242-own-part
 worktree: ../koopa-rs-t1242-own-part
 progress: 100
-updated: 2026-12-31 14:26
+updated: 2026-12-31 14:45
 kind: code
 phases: [study, design, code, unit]
 ---
@@ -42,6 +42,7 @@ Found by grep in T1196 (list in its task file), none tried. Table: each place x 
 ## Time
 - 2026-12-31 13:02 → 13:57 runtime-engineer (55 min)
 - 2026-12-31 13:57 → 14:26 runtime-engineer (29 min)
+- 2026-12-31 14:26 → 14:45 runtime-engineer (19 min)
 - 2026-12-30 14:35 → 2026-12-30 15:08 task-investigator (T1203 and T1242 together)
 - 2026-12-30 15:09 → 2026-12-30 16:13 feasibility-checker, internal-designer (T1242 and T1203 together; paused about 40 minutes)
 - 2026-12-30 16:27 → 2026-12-30 16:56 internal-designer (T1242 and T1203 together)
@@ -50,11 +51,12 @@ Found by grep in T1196 (list in its task file), none tried. Table: each place x 
 
 - 2026-12-31 13:02 runtime-engineer: resume code loop; commit staged tree, merge origin/main 118f80ca7 (contains 7422a14af), run tests in pool.
 
-- 2026-12-31 14:30 runtime-engineer: code passed. Binding notes fixed: table_elements.rs:45 in selfcheck/T1242-code.tsv; case table has 86 rows (the design had 82 before code added 4; earlier gate text said 82). Unit loop next.
+- 2026-12-31 14:30 runtime-engineer: code passed. Binding notes fixed: table_elements.rs:45 in selfcheck/T1242-code.tsv; case table has 86 rows (the design had 82 before code added 4; earlier gate text said 82).
+- 2026-12-31 14:45 runtime-engineer: unit loop on 94365cb8f in pool: own_part_cases ok (128 cases), own_part_checks ok (84 cases), two guide tests ok; unit-suites.log: full semantics 419, cli graph 284, interp 75, docs 11, lint docs 1, guide consumers 21 all green (0 failed); precheck main (merge-base 118f80ca7) ok 801 s: commit/text/check/clippy/rules 46/results 53984 programs 1642 as told/tests 65+103. Logs unit-tests.log, unit-suites.log, precheck-main.log.
 
 ## Where it stands
 - committed on t1242-own-part: 988dba0fb code; e085c37f8 merge origin/main 118f80ca7; 77f9f00a6 length_of_part fix; 94365cb8f guide/design wording; clean.
-- precheck of 77f9f00a6 against 118f80ca7: ok; tested again on 94365cb8f and resubmitted.
+- precheck of 77f9f00a6 against 118f80ca7: ok; 94365cb8f passed code; unit loop run and submitted.
 
 ## Result
 
@@ -63,6 +65,7 @@ Code loop done, in review. Merged base: origin/main 118f80ca7 (contains 7422a14a
 - Code: `own_below`, `own_part`, `has_part`, `is_within_operand` in `syntax.rs`; places in types, prototypes, calls, given, uses, texts, resolve; `length_of_part` reads the two `arithmeticExpression` children.
 - Tests: `own_part_cases.txt` (128 cases, three ways), `own_part_checks.txt` (84, check and lint, analyze for OWP-047/048), `own_part_pairs.tsv` (3,939 pairs), `own_part_in_the_text_of_dynamic_sql`, two unit tests in `syntax.rs`, three guide tests.
 - Docs: `design/own-part.md`, `design/cases/own-part.tsv` (86 rows), `docs/{,zh/,ja/}using/other-results.md` and `lint.md` sections and rows. Compatibility tables unchanged (these forms are not rows there).
+- Unit on 94365cb8f: own_part_cases (128 cases), own_part_checks (84 cases), guide tests, full semantics 419, cli graph 284, interp 75, docs 11, lint docs 1, guide consumers 21: all passed, 0 failed; full precheck against main (merge-base 118f80ca7) ok 801 s (rules 46, results 53,984 programs / 1,642 as told, tests 65+103). Logs: `unit-tests.log`, `unit-suites.log`, `precheck-main.log`.
 - Precheck 77f9f00a6 against 118f80ca7: ok; check/clippy clean, rules 46, results 53,984 programs and all 1,642 changed as told, tests 65+103 passed. Returned; 94365cb8f corrects the guide/design wording (OWP-038 vs OWP-039). tests-for.py 118f80ca7 re-run on 94365cb8f: 811 passed, 0 failed. Logs: `selfcheck/T1242-logs/precheck.log`, `tests.log`, `code-red-owp-036.log`. Proof: `selfcheck/T1242-code.tsv` (whole).
 
 ## Affected

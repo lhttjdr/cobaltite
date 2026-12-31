@@ -1,5 +1,0 @@
-exit 1
-
-What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
-/tmp/T1276-design/lit/bitj.cbl:8:1: not supported when compiling: R, as B has USAGE BIT (HRLHLHPDF40Q)
-

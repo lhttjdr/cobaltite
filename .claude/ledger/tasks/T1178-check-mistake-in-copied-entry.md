@@ -10,8 +10,8 @@ sprint: 306
 depends: [T1171]
 claims: []
 progress: 30
-actual_min: 34
-updated: 2026-12-31 14:36
+actual_min: 42
+updated: 2026-12-31 14:45
 kind: code
 phases: [study, design, code, unit]
 ---
@@ -26,6 +26,7 @@ Evidence: studies/T1171-points-1.md, point 3.
 ## Time
 
 - 2026-12-31 14:02 → 14:36 task-investigator (34 min)
+- 2026-12-31 14:37 → 14:45 feasibility-checker (8 min)
 
 ## Log
 
@@ -35,3 +36,14 @@ Evidence: studies/T1171-points-1.md, point 3.
 - 2026-12-31 14:29 task-investigator: writing `studies/T1178.md` (progress 70%, basis: question, places, affected, assumptions done).
 - 2026-12-31 14:36 task-investigator: study written `studies/T1178.md` (99 lines: pages HRLHLHCOMP02, today + places, neighbours T1171/T1193/T1213, affected only check/lint/--for, assumptions 1-10, cut 1 slice 2 h, decisions 1-7). Open projects: entry-level `unknown` only in damaged/mistaken files (WS.WS, POSREB, OINV08, crp9104 `PIC 9(17 )`, utisplan/cxp020t-novo as FREE artifact); NIST only placeholders; GnuCOBOL compiles only statements. gate.py submit T1178 study. progress 30% (study submitted; waiting gate review).
 - 2026-12-31 14:38 pm: study PM decisions: (1) scope entries only (dataDescriptionEntry/constantEntry); (2) reuse run's words `not understood: {text}{advice}` with new ID `check.syntax.not-understood`; (3) program-beside convention as recommended (text PART.cpy:1:16, program via JSON copy/time and consequence line); (4) keep the uncertain consequence line beside the new error (two lines, status 1); (5) unread COPY beside inline mistake: new error stays Sure; (6) entries need no is_only_text filter, keep the function where it is (no move; T1193 not affected); (7) rows STR 331-350 registered.
+- 2026-12-31 14:38 feasibility-checker: merged origin/main 5655ba7df into t1178 (fast-forward; code in crates/ and apps/ identical to 46a18a489, only ledger/board). Read syntax.rs not_understood/text/advice, lib.rs doubt/skipped_clauses, layout.rs:216-219 and LAYOUT_LENGTH branches, lower.rs:1594-1606 + unread_subscript, prototypes.rs:39-49, sql.rs:247-253, trees.rs find/start_position, json.rs Paths::node/copy, refusals.rs take/follows, semantic.rs, lint.rs, main.rs, backend semantics.rs/convert.rs; trials with target/debug/cobaltite on /tmp/T1178/p1 and /tmp/T1178/fc.
+- 2026-12-31 14:41 feasibility-checker: trials: check --for run,compile,java today = refused 2, withheld 2 each (study said withheld 0); after change by code reading = refused 1, withheld 3 each (study said 1/1); check --json today one warning exit 0; constantEntry unknown `78 G ?.` -> within constantEntry, text `G ?` at 5:4, check silent today; `88 F ?.` silent today; `66 C ?.` level 66 line only; `05 A ?.` level + uncertain line; parse tree confirms unknown direct child of dataDescriptionEntry; run's lowering also emits every Sure issue (lower.rs:1604) at position(node), fail dedups by position+text.
+- 2026-12-31 14:43 feasibility-checker: appended §9 Checked to studies/T1178.md (assumptions 1-5,7,8,10 proved; 6 measured/open for other code; 9 refuted in counts, conclusion holds; extra place backend semantics.messages and constantEntry/88 consequence gap; cut 1 slice 2 h PASS); wrote selfcheck/T1178-points.md P1-P12; gate submit study feasibility-checker + pass feasibility-checker-b.
+
+## Result
+
+- Feasibility: **PASS (go)**. Base in worktree t1178: origin/main 5655ba7df (code = 46a18a489). Nothing built in the pool (no build needed; cited functions unchanged since the 2026-12-30 binary).
+- Proved: A1 (Sure issue -> check/lint error text + JSON + status 1), A2 (position via within.find(first token) leaf; copy chain via token replaced; same as run), A3 (text `not understood: {text}{advice}`, unread_subscript None for entries), A4 (is_only_text needs sqlStatement; entries never in SQL; no filter, no move), A5 (pass on not_understood leaves valid uncertain lengths; empty unknown ignored; constantEntry/88 have no uncertain length line, 66/05 keep theirs), A7 (doubt keeps Sure), A8 (gaps keep Sure), A10 (main = old binary for these paths). Measured: A6 (corpora, investigator).
+- Refuted: A9 counts. Today `check --for run,compile,java` = refused 2, withheld 2 each (measured); after change = refused 1, withheld 3 each (run length withheld + 2 no-storage uses). Study §3/§5 corrected in §9 Checked.
+- Extra for design: backend semantics.messages shows the new error in API/LSP/desktop (leaf token start/end None, line/column right; copybook error at COPY with link); GUI i18n unchanged; lowering's Sure-issue loop dedups with not_understood (one error); constantEntry/88 examples `78 G ?.`, `88 F ?.` give one line; STR-282/283 unaffected; rows STR 331-350.
+- Cut: 1 slice, 2 h still holds; design may start. Review points selfcheck/T1178-points.md P1-P12.

@@ -46,3 +46,7 @@ MDR-089: run output "aa", "1", told "has no address" (directive_cases.txt:1530-1
 MDR-090/091: already java yes (directive_cases.txt:1564,1601).
 MDR-446/447 kept copies: keep_links_to_copies refusal in lib.rs unchanged; not unlinked records.
 Recursive with LINKAGE: recur.cbl with run -> `recur.cbl:27:3: not supported: S is called again before it came back, and it uses pointers`; no valid row uses it.
+
+## Round 2 points (design return 1)
+INVOKE RETURNING ADDRESS OF identifier-10 (cases.md item 27): page HRLHLHPDF90D/HRLHLHPDF922IMG allows `ADDRESS OF identifier-10` after RETURNING/GIVING; Cobaltite's MF INVOKE lowering accepts only `identifier` after RETURNING (crates/cobaltite-ir/src/objects.rs:1345). Trial invokeaddr.cbl (M invokes k "m" returning address of lg, method m returns pointer): `cobaltite run --dialect MF --format FREE invokeaddr.cbl` -> exit 1, `invokeaddr.cbl:12:1: not supported: invoke k "m" returning address of lg`. run, compiled and Java use the same lowering; does not apply to T1135, no Java path reached, no row.
+Guide tested example LKP-208: docs/using/library-routines.md Memory section gains MEMCALL/MEMSUB (called program puts its LINKAGE record on CBL_ALLOC_MEM memory and returns its address via RETURNING ADDRESS OF work-area): trial memcall.cbl with --rules unix-mf -> "Hello!", exit 0. Tests to run it: library_routines.rs::examples_of_the_guide_on_library_routines (run and compiled) and library_routines_java.rs::examples_of_the_guide_in_java (run/compiled/Java).

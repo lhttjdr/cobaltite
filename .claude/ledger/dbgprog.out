@@ -1,5 +1,0 @@
-exit 0
-out:ZERO
-
-err:What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
-

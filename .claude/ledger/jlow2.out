@@ -1,5 +1,0 @@
-crates/cobaltite-java/src/lib.rs:317:    translate_lowered(models, lowered, options)
-crates/cobaltite-java/src/lib.rs:323:/// Lowers a source for [`translate_lowered`], in the encoding of the source (`Options::encodings`); `file` is its name. With
-crates/cobaltite-java/src/lib.rs:340:pub fn translate_lowered(models: &[&sem::Model], lowered: Vec<Lowering>, options: Options) -> (Result<Vec<Class>, Vec<Error>>, Vec<Accepted>) {
-apps/cobaltite-cli/src/java.rs:112:        let lowered = cobaltite_java::lowered(&model, s.utf8, Some(&encoding_of(&s)), Some(&file.display().to_string()), has_suite);
-apps/cobaltite-cli/src/java.rs:157:    let (made, accepted) = cobaltite_java::translate_lowered(&all, lowered, options);

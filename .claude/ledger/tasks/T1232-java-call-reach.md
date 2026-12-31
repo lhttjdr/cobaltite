@@ -9,9 +9,9 @@ estimate_h: 3
 sprint: 306
 depends: [T0048]
 claims: []
-progress: 20
+progress: 25
 actual_min: 45
-updated: 2026-12-31 14:33
+updated: 2026-12-31 14:44
 kind: code
 phases: [study, design, code, unit]
 ---
@@ -26,6 +26,7 @@ Split off T0048 slice 1: review 1, points 1 to 3 (selfcheck/T0048-review-1.md). 
 - 2026-12-31 14:04 → 14:21 task-investigator (17 min)
 - 2026-12-31 14:30 → 14:30 feasibility-checker (26 min)
 - 2026-12-31 14:31 → 14:33 task-investigator (2 min, study revised after return)
+- 2026-12-31 14:36 → (open) internal-designer
 
 
 ## Where it stands

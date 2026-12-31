@@ -12,8 +12,8 @@ depends: [T0948]
 claims: []
 worktree: /home/demo/Workspaces/koopa-rs-t1226-justified
 branch: t1226-justified
-progress: 88
-updated: 2026-12-31 13:35
+progress: 92
+updated: 2026-12-31 14:42
 kind: code
 phases: [study, design, code, unit]
 ---
@@ -37,6 +37,7 @@ Found by reading in T0948; not tried. Same proof as into_moves.rs: FROM against 
 - Not run yet: `into_moves` after its base reds; `micro_focus` with the base warning fixed; full precheck (base reds).
 - 2026-12-31 00:10 runtime-engineer: E3 commit fe1dcb949 (grammar mark for IBM/ISO before 2002, FILES-1281a to h, guide en/zh/ja). E3 quick: check cobaltite-cli no warnings, FILES-1281 1/1, every_row 1/1, guide 1/1, diagrams 1/1, docs 11/11, precheck text ok (e3-quick.log, e3-docs.log). Golden full release: koopa 1/1, cobol85 510/510, cobol85_pp 459/459, 0 differ, 3 passed (e3-golden.log). Semantics and interp: semantics all ok; interp base reds of 302 (debugging_lines, every_rule_of_micro_focus_is_tested, sql 4 cases) not of E3 (e3-suites.log). NIST full release 5 passed 0 failed, 0 skipped, 25 s (e3-suites.log). Task T1254 now 85 %: code submitted and E3 done; unit loop waits for code review.
 - 2026-12-31 13:35 runtime-engineer: resumed after return 01:45. Merged origin/main 36deb7891 (latest main after origin/next d1f24ca23) and rebuilt the branch tree as main + T1254 only (dropped trial work of other tasks from the old branch base); commit bb160e1ea on t1226-justified. Fixes from e572 kept. Pool run 1 launched (check, from_moves, evaluate_when, file_cases rows 1243-1269/1280-1289/1296/1340-1344, three_ways selection).
+- 2026-12-31 14:30 runtime-engineer: pool on bb160e1ea/3661c70a5 (base origin/main 36deb7891): check no warnings; from_moves 4/4 (384 s); evaluate_when 14/14 (249 s); three_ways selection 1 passed, 0 failed; results_of_run 1 passed (340 s); precheck 36deb7891: commit/text/check/clippy/rules/results ok, tests running. file_cases targeted selection was refused by the table (rows 1243,1259,1283,1284,1341 live in from_moves/guide), to rerun with the 38 rows present; full file_cases runs in precheck.
 
 ## Time
 

@@ -1,2 +1,0 @@
-crates/cobaltite-ir/src/lib.rs:722:pub struct Block {
-crates/cobaltite-ir/src/statements.rs:184:        self.blocks.push(Block { operations: Vec::new(), end: End::Stop { given: None }, end_position: Position::default(), segment: self.segment, spaces_zero });

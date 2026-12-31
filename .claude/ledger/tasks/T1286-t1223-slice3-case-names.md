@@ -2,7 +2,7 @@
 id: T1286
 title: T1223 slice 3: CASE-aware program names
 short: MF CASE：程序名大小写余下部分
-state: doing
+state: review
 priority: high
 size: S
 estimate_h: 2
@@ -13,10 +13,10 @@ parent: T1223
 sprint: 306
 depends: [T1223]
 claims: []
-progress: 80
+progress: 92
 updated: 2026-12-31 13:25
 actual_min: 35
-commits: [1cafaca6b, b396df470, f9eb9279c]
+commits: [1cafaca6b, b396df470, f9eb9279c, 391cfe293, 1bb6a5627]
 kind: code
 phases: [study, design, code, unit]
 ---
@@ -46,6 +46,8 @@ Third slice of T1223 (CASE-aware names): with CASE a program named in another ca
 - 2026-12-31 14:21 runtime-engineer: measured deviations applied: CALLS-1403 Java is `no` (Java refuses the program sub: item after USING beside one with the same storage, HRLHLHPDF602; row java no, case not_yet) and PGA-107 row marks check/graph back to n/a with default case (stopped case cannot have graph yes in data_cases harness); levels guarded in program_address.rs::pga_107_has_the_levels (default/unguaranteed/measured). Pool round: name_letters 21/21, graph letters+routine, policy PRT-052, sql whenever_do_call, java unspecified green; rerun queued on pool.
 
 - 2026-12-31 14:25 runtime-engineer: PM started new c7i machines; final targeted test batch running on i-083659d7d5245499d (name_letters_cases, call_cases selected, program_address_cases+rows, pga_107 levels, guide, source_cases PHC-091, dli rows).
+
+- 2026-12-31 14:43 runtime-engineer: 92%: commit 1bb6a5627 (merge origin/main 391cfe293); targeted tests all green (name_letters 21/21, name_letters_cases 102/102, call_cases selected 22/22, program_address_cases 154/154, rows_and_programs, pga_107 levels, guide 10/10, source_cases PHC-091, dli rows 211-213, sql whenever, java unspecified); docs/rules green locally; proof whole (T1286-code.tsv); precheck running (spot machine lost once at tests after commit/text/check/clippy/rules/results ok).
 
 ## Time
 - 2026-12-31 13:06 → 2026-12-31 13:21 runtime-engineer (15 min)

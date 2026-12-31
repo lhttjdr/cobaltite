@@ -1,6 +1,0 @@
-9:test case_tables_name_tests_which_are_there ... FAILED
-16:design/cases, 1:
-17:shared-storage.tsv:165 (SHS-184): HRCDRHCDIR1H has no edition, as `(VC 11.0 ja)`
-24:test result: FAILED. 4 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 15.32s
-34:test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.67s
-43:test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.50s

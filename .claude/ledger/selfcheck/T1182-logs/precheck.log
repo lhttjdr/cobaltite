@@ -2,11 +2,10 @@ pool-run: took i-001216566d0cecb48 (2 other runs there)
 pool-run: t1182-r2 starts from the build of none
 commit   ok        1 s
 text     ok       20 s
-check    ok      109 s
-clippy   ok       29 s
-rules    ok       23 s
-results  ok      403 s
-tests    ok      203 s
+check    tar: Unexpected EOF in archive
+tar: Unexpected EOF in archive
+tar: Error is not recoverable: exiting now
+
 
 precheck of 8b34dabef against 118f80ca7: ok (789 s)
   commit ok, text ok, check ok, clippy ok, rules ok, results ok, tests ok
