@@ -1,0 +1,34 @@
+---
+id: T1318
+title: Java keeps spaces and a null at the end of a file name
+short: Java：文件名末尾的空格和空字符没去掉
+state: doing
+priority: high
+size: S
+estimate_h: 1.5
+owner: -
+worktree: /home/demo/Workspaces/koopa-rs-t1317
+branch: t1317
+depends: []
+claims: []
+progress: 0
+batch: -
+---
+
+## Brief
+
+Found by T1298 (FILES-1371q, 1371u, branch t1298). ASSIGN to a literal or item 'stdout ' becomes a file of that name and z'stdout' stops at OPEN in Java, where run writes to the standard output. Look at every place where Java takes a file name (OPEN, DELETE FILE, CBL_ routines, SORT).
+
+## Log
+
+- Decisions of the PM (2026-12-31 18:41): D1: the graph is slice 2, EXTERNAL in found.md; D2 yes: T1210 is closed with it; D3: Java follows run now; the end-of-name rule by the pages is searched as a point of the design (evidence-search), what is not settled is told.
+
+- 2026-12-31 18:40 study: studies/T1318.md. One root, the literal at java/src/files.rs:458; an item is right today. T1210 is the same root. Graph and EXTERNAL read the literal uncut too. Programs: ~/.cobaltite/scratch-moved/T1317.
+
+## Time
+
+- 2026-12-31 18:21 → 2026-12-31 18:40 task-investigator, study of T1317 and T1318 together
+
+## Result
+
+## Notes for others

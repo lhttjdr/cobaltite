@@ -30,10 +30,12 @@ Decisions of the PM on section 8 of studies/T1306.md (2026-12-31 18:00):
 
 - 2026-12-31 17:56 task-investigator: study in studies/T1306.md (pages, programs tried in four runs of the pool, readers, neighbours, 9 assumptions, 4 slices, 7 decisions). Size is M, not S: about 6 h against 3. INCLUDE done leaves no node in the tree; -INC and ++INCLUDE leave one which the graph does not read. Beside the brief: wrong `copy` after a COPY of the same book, two COPIES edges with one id, COPY outside a program not told.
 - 2026-12-31 17:56 task-investigator: one trial (places in messages of run, ir and Java) not run: the pool machine i-0cf5d474bea9efec0 has 5 GB free. Own folder there removed.
+- 2026-12-31 18:13 feasibility-checker: study passed (section 9). A5 proved without a node in the tree; A8 proved and worse: Java refuses a member which is included twice. Cut: `copy` from the token first, then vertex and edge; D7 as a task of its own. Review points: selfcheck/T1306-points.md. Trial code taken out of the worktree, nothing committed.
 
 ## Time
 
 - 2026-12-31 17:47 → 17:57 task-investigator (10 min)
+- 2026-12-31 18:02 → 2026-12-31 18:13 feasibility-checker (from the first trial file; 11 min)
 
 ## Result
 

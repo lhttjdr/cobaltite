@@ -2,6 +2,7 @@
 id: T1213
 title: "check, lint and analyze read debugging lines as comments even WITH DEBUGGING MODE (MF, IBM, GC)"
 short: "check/lint/流程图：WITH DEBUGGING MODE 时调试行被当注释"
+batch: 307
 state: merge-queue
 priority: high
 size: S

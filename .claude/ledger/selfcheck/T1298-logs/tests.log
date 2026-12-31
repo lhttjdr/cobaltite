@@ -1,0 +1,57 @@
+== tests of e04cd556f
+== a
+     Running tests/mf_plain_write.rs (/home/ubuntu/t/debug/build/cobaltite-interp/4b03f4089be40d0e/out/mf_plain_write-4b03f4089be40d0e)
+test semantics_and_ir_agree_on_plain_write_hrlhlhpdfc0e ... ok
+899 files of 727 programs, 409 with the record area alone; 54 programs are refused
+test semantics_and_ir_agree_on_the_cases_of_files_hrlhlhpdfc0e ... ok
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 6.26s
+== b
+     Running tests/plain_write.rs (/home/ubuntu/t/debug/build/cobaltite-cli/af66c19b1a81a614/out/plain_write-af66c19b1a81a614)
+test selection::selection_of_cases ... ok
+test rows_and_programs_are_the_same ... ok
+test check_and_lint_tell_it_in_text_and_json_hrlhlhpdfc0e ... ok
+test only_check_and_lint_tell_it_hrlhlhpdfc0e ... ok
+test who_is_told_hrlhlhpdfc0e ... ok
+test the_remedies_of_the_message_hrlhlhpdfc0e_hrlhlhpdf209 ... ok
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 8.93s
+     Running tests/unit_test.rs (/home/ubuntu/t/debug/build/cobaltite-cli/534238ce8f5d3863/out/unit_test-534238ce8f5d3863)
+test every_jvm_is_started_without_a_performance_file ... ok
+test what_is_told_of_a_patch_in_json ... ok
+test junit_reports ... ok
+test test_cases_which_fail ... ok
+test test_cases_which_pass ... ok
+test assumed_rules_are_told_for_a_suite ... ok
+test test_suites_which_are_refused ... ok
+test test_cases_count_coverage ... ok
+test length_of_a_message_comp_unpacked_not_valid_udi016_guid_7412461d ... ok
+test a_suite_which_the_class_library_enters_again_hrlhlhpdf804_guid_e6b7ebe0 ... ok
+test a_suite_in_java_has_no_performance_file ... ok
+test a_suite_with_another_value_of_writethru_is_refused_hrflrhexfh26 ... ok
+test external_record_longer_in_a_called_program_in_java_hrlhlhpdf409 ... ok
+test test_suites_do_the_same_compiled_and_in_java ... ok
+test a_suite_with_an_indexed_file_is_refused_by_the_handler_file_hrflrhexfh15_hrflrhexfh1c ... ok
+test files_left_open_at_an_error_are_saved_guid_4f11d926 ... ok
+test a_test_case_gives_back_to_the_runner_as_to_a_caller_hrlhlhpdf804_guid_338ffb06 ... ok
+test warning_uca040_of_two_kinds_of_routines_is_told_once_guid_655b7e7e_a_2 ... ok
+test returning_of_a_unit_test_routine_uca040_hrlhlhpdf804_guid_4f11d926_guid_e42a30e9_guid_7412461d_guid_655b7e7e ... ok
+test messages_in_memory_which_is_not_filled_hrclrhcall1b_guid_4f11d926 ... ok
+test files_left_open_which_cannot_be_written_guid_e3d17bf8 ... ok
+test result: ok. 21 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 29.15s
+== w
+     Running tests/three_ways.rs (/home/ubuntu/t/debug/build/cobaltite-cli/e45b2300d6536730/out/three_ways-e45b2300d6536730)
+test three_ways_worker ... ignored, a process of three_ways
+test three_ways ... ok
+test result: ok. 1 passed; 0 failed; 1 ignored; 0 measured; 29 filtered out; finished in 19.96s
+== three
+three_ways: 733 of 57767 programs of the tests, in 19 s
+three_ways: 0 generated: 0 sources of 20 of them, 0 run alone
+three_ways: 733 programs: 22 refused by run too, 290 compiled, 286 in Java, 0 differ, in 19 s
+three_ways: 421 not compared: a version whose storage rules are not known
+three_ways: 37 tests followed only in part, as they have too many steps
+three_ways: 1229 tests in which no program is found
+three_ways: 733 of 67662 programs, not a whole run (COBALTITE_THREE_WAYS)
+three_ways: the programs of each kind are in /home/ubuntu/t/tmp/three-ways-summary.txt
+test three_ways ... ok
+
+test result: ok. 1 passed; 0 failed; 1 ignored; 0 measured; 29 filtered out; finished in 19.96s
+

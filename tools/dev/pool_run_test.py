@@ -62,6 +62,35 @@ class Records(unittest.TestCase):
             found[record["event"]] = record
         return found
 
+    def two_machines(self):
+        path = self.top / "keys/pool.sh"
+        path.write_text("#!/bin/sh\nprintf 'i-1 c7a.8xlarge running x 10.0.0.1\\ni-2 c7a.8xlarge running x 10.0.0.2\\n'\n")
+
+    def test_a_named_machine_is_a_wish(self):
+        self.two_machines()
+        self.assertEqual(self.run_it("i-2", str(self.tree), COMMAND)[0], 0)
+        self.assertEqual((self.records()["ended"]["machine"], self.records()["ended"]["wanted"]), ("i-2", "i-2"))
+        full = [open(self.top / f"pool-run-place-i-2-{n}.lock", "w") for n in range(1, 9)]
+        for place in full:
+            self.addCleanup(place.close)
+            fcntl.flock(place, fcntl.LOCK_EX)
+        for path in self.spool.glob("*"):
+            path.unlink()
+        self.assertEqual(self.run_it("i-2", str(self.tree), COMMAND)[0], 0)
+        self.assertEqual(self.records()["ended"]["machine"], "i-1")
+
+    def test_a_reserved_machine_is_for_its_delivery(self):
+        self.two_machines()
+        (self.top / "keys/reserved").write_text("i-1 b307\n")
+        for wish in ("any", "i-1"):
+            self.assertEqual(self.run_it(wish, str(self.tree), COMMAND)[0], 0)
+            self.assertEqual(self.records()["ended"]["machine"], "i-2")
+            for path in self.spool.glob("*"):
+                path.unlink()
+        self.tree = self.tree.rename(self.top / "koopa-rs-b307-x")
+        self.assertEqual(self.run_it("i-1", str(self.tree), COMMAND)[0], 0)
+        self.assertEqual(self.records()["ended"]["machine"], "i-1")
+
     def test_a_place_is_held_whatever_tmpdir_is(self):
         # As pool-merge.sh holds all places of a machine of the full test.
         held = [open(self.top / f"pool-run-place-i-1-{i}.lock", "a") for i in range(1, 6)]

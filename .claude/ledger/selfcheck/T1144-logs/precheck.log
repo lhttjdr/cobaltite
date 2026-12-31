@@ -1,0 +1,8 @@
+pool-run: took i-04903a733a23e9725 (2 other runs there)
+pool-run: t1144 starts from the build of none
+commit   ok        0 s
+text     ok        5 s
+check    ok       61 s
+clippy   ok       53 s
+rules    ok       32 s
+results  ok      310 s
