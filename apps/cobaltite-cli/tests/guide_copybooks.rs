@@ -132,7 +132,7 @@ fn settings(directives: &str) -> String {
 #[test]
 fn foldcopyname_in_each_place_hrcdrhcdir3g_hrcdrhcdirb7() {
     let f = project("places");
-    let commands: Vec<String> = examples().into_iter().filter(|e| e.starts_with("cobaltite check ")).collect();
+    let commands: Vec<String> = examples().into_iter().filter(|e| e.starts_with("cobaltite check ") && e.contains("src/PROG.cbl")).collect();
     let [in_project, alone] = &commands[..] else { panic!("{commands:?}") };
     assert_eq!(in_project.trim(), PROJECT);
     f.finds("", alone, "the command line");
@@ -409,6 +409,46 @@ fn a_copy_which_is_not_done_stops_the_program_hrlhlhcomp02_hrlhlhcomp03_hrcdrhcd
     f.write("STATE.cbl", &state);
     let (code, _, _) = f.command("", &refused.replace(" run ", " check --json --for run "));
     assert_eq!(code, Some(1));
+}
+
+/// The three places of a statement which was not read (HRLHLHCOMP02 for the comment-entry), with `check` and `lint`, by the option and in a
+/// project: the message, the exit status, and what the table says to do.
+#[test]
+fn each_statement_which_was_not_read_is_told_hrlhlhcomp02() {
+    let f = Folder::new("not-read");
+    let programs = [("PRICE", "MF", 1), ("WRITER", "IBM", 0), ("STOCK", "MF", 0)];
+    let commands = with("cobaltite check --dialect MF PRICE.cbl");
+    let messages = with("PRICE.cbl: preprocessing: COPY MORE. in line 6");
+    assert_eq!((commands.lines().count(), messages.lines().count()), (3, 3));
+    f.write("MORE.cpy", "           \"B\".\n");
+    f.write("WHO.cpy", "       J. DOE.\n");
+    for (((name, dialect, status), command), message) in programs.into_iter().zip(commands.lines()).zip(messages.lines()) {
+        assert_eq!(command, format!("cobaltite check --dialect {dialect} {name}.cbl"));
+        let source = with(&format!("PROGRAM-ID. {name}."));
+        f.write(&format!("{name}.cbl"), &source);
+        for given in [command.to_string(), command.replace(" check ", " lint ")] {
+            let (code, out, errors) = f.command("", &given);
+            let all = out + &errors;
+            assert!(code == Some(status) && all.lines().filter(|l| *l == message).count() == 1, "{given}: {code:?} {all}");
+            assert_eq!(all.contains("Incomplete parse"), name == "PRICE", "{given}: {all}");
+            // With the copybooks nothing is left to tell.
+            let (code, out, errors) = f.command("", &given.replace(" --dialect", " --preprocess --dialect"));
+            assert!(code == Some(0) && !(out.clone() + &errors).contains("was not read"), "{given}: {code:?} {out}{errors}");
+        }
+        f.write("cobaltite.toml", &format!("[project]\nsources = [\".\"]\n\n[source]\ndialect = \"{}\"\n\n[copybooks]\nexpand = false\n", dialect.to_lowercase()));
+        let (code, out, errors) = f.command("", &format!("cobaltite check --project . {name}.cbl"));
+        assert!(code == Some(status) && (out.clone() + &errors).contains(message.split_once(": ").unwrap().1), "{name}: {code:?} {out}{errors}");
+        f.remove("cobaltite.toml");
+        let (code, out, errors) = f.command("", &format!("cobaltite run --preprocess --dialect {dialect} {name}.cbl"));
+        assert_eq!((code, out.trim()), (Some(0), "RAN"), "{name}: {errors}");
+    }
+    // Micro Focus takes the comment-entry as text, but not with OSVS; `run` refuses the REPLACE which was not done.
+    let (code, out, errors) = f.command("", "cobaltite check --dialect MF WRITER.cbl");
+    assert_eq!((code, out + &errors), (Some(0), String::new()));
+    let (_, out, errors) = f.command("", "cobaltite check --dialect MF --directives OSVS WRITER.cbl");
+    assert!((out.clone() + &errors).contains("COPY WHO. in line 3 was not read"), "{out}{errors}");
+    let (code, out, _) = f.command("", "cobaltite run --dialect MF STOCK.cbl");
+    assert_eq!((code, out.as_str()), (Some(1), ""));
 }
 
 /// OLDCOPY (HRCDRHCDIR90): the example of the guide, after that of the vendor (zzo1742953059363), and each row of its table: the entry with

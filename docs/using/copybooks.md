@@ -89,6 +89,76 @@ cobaltite run --dialect MF --preprocess STATE.cbl
 | the program's `PROGRAM-ID` directly behind the `COPY`, without `IDENTIFICATION DIVISION` | not told: it is the program's name, also in `analyze` and `export`. Not after another division (as `ENVIRONMENT DIVISION` before it), and not for a prototype (`IS EXTERNAL`, `IS PROTOTYPE`), which keeps the result it had |
 | a `COPY` directly before `IDENTIFICATION DIVISION` of a program without `PROGRAM-ID` | not a unit of its own: one program named by its file, not told, status 0 |
 
+### Where a statement which was not read is told
+
+**`check` and `lint` tell of every `COPY`, `REPLACE` and `EXEC SQL INCLUDE` which was not read, wherever it stands, in one message for each file**: the first one with its line, and the number of the others. `INCLUDE` of `SQLCA` and `SQLDA` does not count, as their items are known. The message changes no exit status.
+
+These three examples have the statement in a place where it is easily missed:
+
+- `PRICE.cbl` cannot be parsed without the copybook:
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. PRICE.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 PRICE-STATE PIC X.
+           88 IS-SET VALUE "A" COPY MORE.
+       PROCEDURE DIVISION.
+           DISPLAY "RAN".
+           GOBACK.
+```
+
+- `WRITER.cbl` has the `COPY` in a comment-entry:
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. WRITER.
+       AUTHOR. COPY WHO.
+       PROCEDURE DIVISION.
+           DISPLAY "RAN".
+           GOBACK.
+```
+
+- `STOCK.cbl` has a `REPLACE` before an `FD`:
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. STOCK.
+       ENVIRONMENT DIVISION.
+       INPUT-OUTPUT SECTION.
+       FILE-CONTROL.
+           SELECT STOCK-FILE ASSIGN TO "stock.dat".
+       DATA DIVISION.
+       FILE SECTION.
+       REPLACE ==:LEN:== BY ==4==.
+       FD STOCK-FILE.
+       01 STOCK-RECORD PIC X(4).
+       PROCEDURE DIVISION.
+           DISPLAY "RAN".
+           GOBACK.
+```
+
+```
+cobaltite check --dialect MF PRICE.cbl
+cobaltite check --dialect IBM WRITER.cbl
+cobaltite check --dialect MF STOCK.cbl
+```
+
+```
+PRICE.cbl: preprocessing: COPY MORE. in line 6 was not read, so what it brings in is not known here: give --preprocess, or in a project remove expand = false
+WRITER.cbl: preprocessing: COPY WHO. in line 3 was not read, so what it brings in is not known here: give --preprocess, or in a project remove expand = false
+STOCK.cbl: preprocessing: REPLACE ==:LEN:== BY ==4==. in line 9 was not read, so what it brings in is not known here: give --preprocess, or in a project remove expand = false
+```
+
+**Who is affected.** `check` and `lint` without `--preprocess`, or with `expand = false`, told nothing of the statement in these places:
+
+| The statement | What is told now | What to do |
+| --- | --- | --- |
+| in a source which cannot be parsed (`PRICE.cbl`) | the message beside the error; exit status 1, as before | give `--preprocess` first: the missing text can be the reason for the error, as here |
+| `COPY` in a comment-entry with IBM (`WRITER.cbl`) | the message; exit status 0, as before | give `--preprocess`. If the word is only text, write the entry without a `COPY` and a name. For Micro Focus it is text without `OSVS` (HRLHLHCOMP02), and nothing is told |
+| `REPLACE` before an `FD` or in text which is not understood (`STOCK.cbl`) | the message; exit status 0, as before | give `--preprocess`: without it `run` refuses the program |
+
 ## Which letters are looked for
 
 **Micro Focus converts a name without quotation marks to upper case, and takes a name in quotation marks as it is written.** The same holds for the library of `COPY … OF lib`.

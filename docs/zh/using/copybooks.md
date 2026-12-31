@@ -91,6 +91,76 @@ cobaltite run --dialect MF --preprocess STATE.cbl
 | 紧跟在 `COPY` 之后、没有 `IDENTIFICATION DIVISION` 的程序的 `PROGRAM-ID` | 不报告：它是程序的名字，`analyze` 和 `export` 也按此名称。写在另一个部（如它前面的 `ENVIRONMENT DIVISION`）之后，或属于原型（`IS EXTERNAL`、`IS PROTOTYPE`）时不是这样：保持原来的结果 |
 | `COPY` 紧接在没有 `PROGRAM-ID` 的程序的 `IDENTIFICATION DIVISION` 之前 | 不自成一个单元：是一个以文件名为名的程序，不报告，状态 0 |
 
+### 没有读取的语句在哪里报告
+
+**`check` 和 `lint` 报告每一条没有读取的 `COPY`、`REPLACE` 和 `EXEC SQL INCLUDE`，不论它写在哪里，每个文件一条消息**：给出第一条语句及其行号，以及其余语句的数量。`SQLCA` 和 `SQLDA` 的 `INCLUDE` 不计入，因为它们的数据项是已知的。这条消息不改变退出状态。
+
+下面三个例子把语句写在容易漏看的地方：
+
+- `PRICE.cbl` 没有副本就无法解析：
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. PRICE.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 PRICE-STATE PIC X.
+           88 IS-SET VALUE "A" COPY MORE.
+       PROCEDURE DIVISION.
+           DISPLAY "RAN".
+           GOBACK.
+```
+
+- `WRITER.cbl` 的 `COPY` 在注释项里：
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. WRITER.
+       AUTHOR. COPY WHO.
+       PROCEDURE DIVISION.
+           DISPLAY "RAN".
+           GOBACK.
+```
+
+- `STOCK.cbl` 的 `REPLACE` 在 `FD` 之前：
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. STOCK.
+       ENVIRONMENT DIVISION.
+       INPUT-OUTPUT SECTION.
+       FILE-CONTROL.
+           SELECT STOCK-FILE ASSIGN TO "stock.dat".
+       DATA DIVISION.
+       FILE SECTION.
+       REPLACE ==:LEN:== BY ==4==.
+       FD STOCK-FILE.
+       01 STOCK-RECORD PIC X(4).
+       PROCEDURE DIVISION.
+           DISPLAY "RAN".
+           GOBACK.
+```
+
+```
+cobaltite check --dialect MF PRICE.cbl
+cobaltite check --dialect IBM WRITER.cbl
+cobaltite check --dialect MF STOCK.cbl
+```
+
+```
+PRICE.cbl: preprocessing: COPY MORE. in line 6 was not read, so what it brings in is not known here: give --preprocess, or in a project remove expand = false
+WRITER.cbl: preprocessing: COPY WHO. in line 3 was not read, so what it brings in is not known here: give --preprocess, or in a project remove expand = false
+STOCK.cbl: preprocessing: REPLACE ==:LEN:== BY ==4==. in line 9 was not read, so what it brings in is not known here: give --preprocess, or in a project remove expand = false
+```
+
+**谁受影响。** 不带 `--preprocess` 或设了 `expand = false` 的 `check` 和 `lint`，以前对这些地方的语句什么也不报告：
+
+| 语句 | 现在的报告 | 怎么办 |
+| --- | --- | --- |
+| 在无法解析的源文件里（`PRICE.cbl`） | 错误之外还有这条消息；退出状态为 1，与以前相同 | 先加上 `--preprocess`：缺少的文本可能就是出错的原因，这个例子就是如此 |
+| IBM 方言的注释项里的 `COPY`（`WRITER.cbl`） | 这条消息；退出状态为 0，与以前相同 | 加上 `--preprocess`。如果它只是文字，就改写该注释项，不要写 `COPY` 加名字。对 Micro Focus，没有 `OSVS` 时它是文本（HRLHLHCOMP02），不报告 |
+| `FD` 之前或未能理解的文本里的 `REPLACE`（`STOCK.cbl`） | 这条消息；退出状态为 0，与以前相同 | 加上 `--preprocess`：不加时 `run` 拒绝该程序 |
+
 ## 按什么大小写查找
 
 **Micro Focus 把不带引号的名字转换成大写，带引号的名字则按原样使用。** `COPY … OF lib` 的库名也一样。
