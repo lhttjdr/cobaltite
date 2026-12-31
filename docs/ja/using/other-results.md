@@ -46,6 +46,9 @@
 | Db2 の `EXEC SQL`：[ブロックの中の `COPY` 文](input/procobol-options.md#procobol-exec-sql-in-replacing) | 登録集の文字列で動いた | 実行前に拒否 | 登録集の文字列をブロックに直接書く |
 | どのプリコンパイラの `EXEC SQL` でも：登録集のない `COPY` 文が[ブロックの中](input/procobol-options.md#procobol-exec-sql-in-replacing)にあるもの、または `--preprocess` がないもの。Pro\*COBOL ではそこにある `-INC` と `++INCLUDE` も同じ | 動き、データベースは文字列 `COPY NOPE.` を受け取った | 実行前に拒否 | OpenESQL：`--preprocess` を付けて `-I` で登録集のフォルダーを指定する。Pro\*COBOL と Db2：ブロックに文字列を直接書く |
 | Pro\*COBOL：[`REPLACE` が記述項か集団項目を変えるホスト変数](replace.md#exec-sql-の中の-replace)。COMP5=YES ではほかの 2 進項目も含む。`REPLACE` が変える `EXEC ORACLE` も同じ | 動いた | 実行前に拒否（`USR013`） | 最終的な内容で文字列を書く。`--unspecified USR013=unguaranteed` で以前の結果になる |
+| Micro Focus、IBM、ISO 1985、Fujitsu、RM/COBOL、ACUCOBOL-GT、NonStop：[`END PROGRAM` と同じ行にある `REPLACE`](replace.md#end-of-replace) の後に二つ目のプログラムがあるもの。Micro Focus 以外では `END PROGRAM` だけの行でも同じ | 二つ目のプログラムも置き換えた | `REPLACE` はそのプログラムで終わる。そこで作られていた名前は未定義になる | 二つ目のプログラムの前に `REPLACE` をもう一度書く |
+| すべての方言：`AUTHOR. SMITH. REPLACE …` のような[注記項の中の `REPLACE`](replace.md#end-of-replace)。Micro Focus では、前の行で別の語の後に `REPLACE` があるときだけ | 実行していた | 注記の一部 | `REPLACE` を注記項の前に書く |
+| メンバーがないために実行されない `EXEC SQL INCLUDE` と同じ行で、その後にある `EXEC SQL INCLUDE` | そのメンバーも失われ、`check` はその項目を未定義と報告した | メンバーを読む。プログラムは前の文のために引き続き拒否される | 前の文を直す |
 | Pro\*COBOL：[記述項の一部が `COPY` の登録集にあるホスト変数](input/procobol-options.md#procobol-host-partly-in-copy)。`01 P COPY M.` など。または記述項がその `REPLACING` にあるもの | 動いた | 実行前に拒否 | 記述項の全体をプログラムか `EXEC SQL INCLUDE` のメンバーに書く。登録集に `VALUE`、終止符、注記しかない場合は、`--unspecified USQ140=unguaranteed` で以前の結果になる |
 | Pro\*COBOL：[登録集の記述項が記述するホスト変数](input/procobol-options.md#procobol-host-partly-in-copy)。`PICTURE` や `OCCURS` のレベル 78、`SAME AS`、型、レベル 66、記述項全体への `REPLACE` | 動いた | 実行前に拒否 | それを記述するものをプログラムか `EXEC SQL INCLUDE` のメンバーに書く |
 | COMP5=YES の Pro\*COBOL：[`USAGE COMP` が `COPY` の `REPLACING` に書かれた 2 進項目](input/procobol-options.md#procobol-comp5) | `COMP-5` | 登録集の項目と同じく `COMP` | `COMP-5` が必要なら、そう宣言する |

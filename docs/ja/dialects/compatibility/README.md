@@ -881,7 +881,7 @@ Micro Focus のすべてのバージョンで、レベル 77 の基本項目の 
 | すべての方言が持つわけではない構文 | `dialects` | ✘ |
 | ソースがどのコンパイラ向けに書かれたか | `detect`、[判定方法](../dialect-versions.md#detect-の判定方法) | ✘ |
 | 厳格モード | `--strict` | ✔ |
-| `COPY`、`REPLACE`、`EXEC SQL INCLUDE` | `--preprocess` | ✔；名前がどのファイルを指すかは方言ごとに [sources.md](sources.md#cobcpy-と-copypath)。MF：`REPLACE` が変えるものと、拒否される `EXEC SQL` の中の `REPLACE`：[ガイド](../../using/replace.md) |
+| `COPY`、`REPLACE`、`EXEC SQL INCLUDE` | `--preprocess` | ✔；名前がどのファイルを指すかは方言ごとに [sources.md](sources.md#cobcpy-と-copypath)。MF：`REPLACE` が変えるものと、拒否される `EXEC SQL` の中の `REPLACE`：[ガイド](../../using/replace.md)。方言ごとに `REPLACE` が終わる所：[ガイド](../../using/replace.md#end-of-replace) |
 | COBCPY と COPYPATH、各バージョンの順序で。[sources.md](sources.md#cobcpy-と-copypath) を参照 | `--cobcpy`、`[copybooks]` の `cobcpy`、`COPYPATH`、`COPYDIR` | ✔ Micro Focus（HHBUCHCOMP0D、HRCDRHCDIRCQ。COPYDIR は 11.0 から、nge1742953117033）と GnuCOBOL（cobc 3.2）。ほかの方言では読まない（そのコンパイラが読まないため） |
 | 9.0 以降の `directives.mf`、11.0 以降の `directives.CONFIG.mf`、`cobopt` の `set`。[options.md](options.md) を参照 | これらのファイル、`MFCROW_CONFIG`、`MFCROW_DISABLE` | ✔ Micro Focus（12.0 の yqb1776857029111、chw1776857187575、pby1745568686328、cycobc の 10.2.2.1.2）。ページに述べられていないことは拒否 |
 | 条件付きコンパイルの変数 | `-D` | ✘ |

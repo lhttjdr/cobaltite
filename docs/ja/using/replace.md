@@ -59,7 +59,7 @@ old
 | `"it"` と、ハイフンのある行の `"s"` | 引用符を一つ含む定数 `"it""s"` | `its` | HRLHLHCPRO01U070 |
 | `EXEC SQL` の中の `/* it's */` | 注記 | 拒否 | GUID-EA15DD4C |
 
-- **ほかの方言：** `_` と `:TAG:` の行はどの方言にも当てはまるので、`GC`、`IBM`、`RM` でも `==W==` は `W_A` を変えません。`#` は Micro Focus だけです。ページと実測は [REPLACING と REPLACE](../dialects/compatibility/execution.md#text-words-of-replacing-and-replace) にあります。
+- **ほかの方言：** [`REPLACE` が終わる所](#end-of-replace)は方言によります。注記項の中では、どの方言でも注記の一部です。`_` と `:TAG:` の行はどの方言にも当てはまるので、`GC`、`IBM`、`RM` でも `==W==` は `W_A` を変えません。`#` は Micro Focus だけです。ページと実測は [REPLACING と REPLACE](../dialects/compatibility/execution.md#text-words-of-replacing-and-replace) にあります。
 - **対処：** 以前の結果が必要なときは、`==W_A== BY ==V_A==` のように名前全体を書くか、`LEADING ==W== BY ==V==` と書きます。演算子全体を `==>=== BY ==<===` と書きます。二つに分けた定数では、ハイフンと二組目の引用符を取るか、`"it" & "s"` と書きます。
 
 ## EXEC SQL の中の REPLACE
@@ -202,4 +202,82 @@ STOP RUN.
 
 ```
 024
+```
+
+<a id="end-of-replace"></a>
+
+## REPLACE の終わりと、同じ行でその後にあるもの
+
+**`END PROGRAM` より後まで効く `REPLACE`、または注記項の中の `REPLACE` を前提にしたプログラムが対象です。どの方言でも同じです。** 同じ行で `REPLACE` の後にあるものは、独立した行として読みます。別の `REPLACE`、`END PROGRAM`、`EXEC SQL`、`AUTHOR.` などの段落です。
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. BILLS.
+       AUTHOR. SMITH. REPLACE =="net"== BY =="gross"==.
+       PROCEDURE DIVISION.
+           REPLACE =="EUR"== BY =="GBP"==. REPLACE OFF.
+           DISPLAY "net".
+           DISPLAY "EUR".
+           CALL "TAXES".
+           GOBACK.
+       REPLACE =="tax"== BY =="duty"==. END PROGRAM BILLS.
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. TAXES.
+       PROCEDURE DIVISION.
+           DISPLAY "tax".
+           GOBACK.
+       END PROGRAM TAXES.
+```
+
+```
+cobaltite run --dialect IBM --preprocess BILLS.cbl
+```
+
+```
+net
+EUR
+tax
+```
+
+| プログラム | 以前の Cobaltite | 現在 |
+| --- | --- | --- |
+| 1 行に二つの `REPLACE`、または `REPLACE` と `REPLACE OFF` | 拒否 | それぞれ実行する |
+| `REPLACE` と `END PROGRAM` が同じ行にあり、二つ目のプログラムが続く。下の表の最初の行の方言 | 二つ目のプログラムも置き換えた：`duty` | `REPLACE` はそこで終わる |
+| `END PROGRAM` だけの行にした同じもの。これらの方言のうち、正しかった Micro Focus を除く | `duty` | `REPLACE` はそこで終わる |
+| 注記項の中の `REPLACE`。正しかった Micro Focus を除くすべての方言 | 実行していた：`gross` | 注記の一部 |
+| `PROGRAM-ID. BILLS. REPLACE … .` の次の行が `AUTHOR. SMITH. REPLACE OFF.`。すべての方言 | `REPLACE OFF` を実行していた | 注記の一部 |
+| 固定形式で、記述項の後の 73～80 桁目にある `REPLACE` | `Could not parse …` と表示して動いた | 対象にしない |
+| 次の行に続く `REPLACE` の 73 桁目にある終止符 | 拒否 | `REPLACE` を終わらせない |
+
+| 方言 | 別の `REPLACE` が先に来ないときに `REPLACE` が終わる所 |
+| --- | --- |
+| Micro Focus、IBM Enterprise COBOL、ISO 1985、Fujitsu、RM/COBOL、ACUCOBOL-GT、NonStop | 別々に翻訳されるプログラムの `END PROGRAM` |
+| GnuCOBOL、2002 年以降の ISO、ILE COBOL、Hitachi、および `--dialect` がないとき | ソースの終わり |
+
+- **対処：** 以前の結果が必要なときは、次のプログラムの前に `REPLACE` をもう一度書き、注記項では項の前に書きます。
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. BILLS.
+       REPLACE =="net"== BY =="gross"==.
+       AUTHOR. SMITH.
+       PROCEDURE DIVISION.
+           DISPLAY "net".
+           DISPLAY "EUR".
+           CALL "TAXES".
+           GOBACK.
+       END PROGRAM BILLS.
+       REPLACE =="tax"== BY =="duty"==.
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. TAXES.
+       PROCEDURE DIVISION.
+           DISPLAY "tax".
+           GOBACK.
+       END PROGRAM TAXES.
+```
+
+```
+gross
+EUR
+duty
 ```

@@ -1,6 +1,7 @@
 //! COPY, REPLACE, conditional compilation and source formats: the programs of `design/cases/copy-replace.tsv`, each with the page it
 //! rests on, run with `run`. All of it is done before run, compiled programs and Java part. Those of `design/cases/mf-oldcopy.tsv`, `OLC-`,
-//! and of `design/cases/procobol-copybooks.tsv`, `PHC-`, also compiled and in Java; a row with several programs has a letter behind its number for each.
+//! and of `design/cases/procobol-copybooks.tsv`, `PHC-`, also compiled and in Java, as [`ALSO_IN_EACH_WAY`]; a row with several programs has a
+//! letter behind its number for each.
 //!
 //! `source_cases.json` has for each row its files (`a.cbl` is the program), what it shows, or for a program which has to be refused
 //! what is told, `told` and further texts in `also`; both for a message which does not stop it. `java`: the words with which the translation
@@ -39,9 +40,18 @@ fn is_told(case: &Value, told: &str) -> bool {
     case["told"].as_str().into_iter().chain(also).all(|t| told.contains(t)) && !not.any(|t| told.contains(t))
 }
 
-/// Whether the row is of a table whose programs also run compiled and in Java, and can have a letter behind the number.
-fn has_letters(id: &str) -> bool {
+/// Whether the row is of a table whose programs also run compiled and in Java, and are checked.
+fn is_of_old_copy(id: &str) -> bool {
     id.starts_with("OLC-") || id.starts_with("PHC-")
+}
+
+/// The rows about statements behind each other on a line which also run compiled and in Java.
+const ALSO_IN_EACH_WAY: [&str; 4] = ["RPL-059", "RPL-060", "RPL-069", "RPL-070"];
+
+/// Whether the programs of the row can have a letter behind the number: those of the rows of OLDCOPY and Pro*COBOL, and from these numbers on.
+fn has_letters(id: &str) -> bool {
+    let from = [("RPL-", 59), ("CPR-", 91), ("PCS-", 20)];
+    is_of_old_copy(id) || from.iter().any(|(table, first)| id.strip_prefix(table).and_then(|n| n.get(..3)).and_then(|n| n.parse::<u32>().ok()).is_some_and(|n| n >= *first))
 }
 
 /// The output without the spaces at the end of its lines and without empty lines at its end.
@@ -111,7 +121,7 @@ fn source_cases() {
     let _ = fs::remove_dir_all(&work);
 }
 
-/// The programs of OLDCOPY and those about host variables of Pro*COBOL and COPY (GUID-0499C071), compiled and in Java, do what the row
+/// The programs of OLDCOPY, those about host variables of Pro*COBOL and COPY (GUID-0499C071) and [`ALSO_IN_EACH_WAY`], compiled and in Java, do what the row
 /// says, as with `run` in [`source_cases`]. Those with SQL statements which run get the description of the input too. What is told of a
 /// program which runs, as the warning of a point, is told when it is compiled or translated, or when it runs.
 #[test]
@@ -122,8 +132,10 @@ fn old_copy_compiled_and_in_java_hrcdrhcdir90() {
     if let Err(why) = native {
         eprintln!("Skipped: compiled programs which run: {why}.");
     }
-    let of_directive: Vec<Value> = cases().into_iter().filter(|c| has_letters(text(c, "id")) && text(c, "state") == "holds").collect();
+    let is_here = |id: &str| is_of_old_copy(id) || ALSO_IN_EACH_WAY.iter().any(|row| id.starts_with(row));
+    let of_directive: Vec<Value> = cases().into_iter().filter(|c| is_here(text(c, "id")) && text(c, "state") == "holds").collect();
     assert!(of_directive.len() > 100, "{}", of_directive.len());
+    assert!(ALSO_IN_EACH_WAY.iter().all(|row| of_directive.iter().any(|c| text(c, "id").starts_with(row))));
     let faults: Vec<Vec<String>> = parallel::each(&of_directive, || (), |_, case| {
         let folder = work.join(text(case, "id"));
         write(case, &folder);
@@ -186,7 +198,7 @@ const GRAPH_TELLS: [&str; 10] = ["PHC-102", "PHC-070", "PHC-071", "PHC-072", "PH
 fn old_copy_in_check_lint_and_the_graph_hrcdrhcdir90() {
     let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("old-copy-checked-{}", std::process::id()));
     let _ = fs::remove_dir_all(&work);
-    let of_directive: Vec<Value> = cases().into_iter().filter(|c| has_letters(text(c, "id")) && text(c, "state") == "holds").collect();
+    let of_directive: Vec<Value> = cases().into_iter().filter(|c| is_of_old_copy(text(c, "id")) && text(c, "state") == "holds").collect();
     let faults: Vec<Vec<String>> = parallel::each(&of_directive, || (), |_, case| {
         let id = text(case, "id");
         let folder = work.join(id);

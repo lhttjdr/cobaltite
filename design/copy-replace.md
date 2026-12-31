@@ -73,7 +73,7 @@ What the parser gets to see of the lines of a source, for Micro Focus and Pro\*C
    - done: `handle_replace_statement` does not take the line any more. It puts the tree and its `ReplacementData` into `pending`, then `nxt1` puts the rest back. `pending` is emptied before the next line is read, so the order of the text stays. The next REPLACE is a tree when `Replacing` sees it, so the first one does not change its operands.
    - not done (it does not parse, or an operand is refused): its words go on as text, as today, and the rest goes back. `block` and `places` do not see the words of the statement: `EXEC SQL` in its pseudo-text begins no block.
    - no period up to the end of the source: nothing is left to go back, as today.
-3. **`SqlInclude::nxt1`** (`sql_include.rs`): where the INCLUDE is not done, its words go on and the rest goes back. The rest is never more than the end of one line, as `get_sql_include_statement` takes another line only when the one before is used up; so a member which is put on the stack comes before all that is behind its INCLUDE. An INCLUDE which does not parse, as `EXEC SQL INCLUDE A B END-EXEC`, gets the `Problem` `Could not parse EXEC SQL INCLUDE A B END-EXEC` at its place, as COPY and REPLACE have it: `check` told nothing of it but by the names which were missing behind it.
+3. **`SqlInclude::nxt1`** (`sql_include.rs`): where the INCLUDE is not done, its words go on and the rest goes back. The rest is never more than the end of one line, as `get_sql_include_statement` takes another line only when the one before is used up; so a member which is put on the stack comes before all that is behind its INCLUDE. An INCLUDE which does not parse, as `EXEC SQL INCLUDE A B END-EXEC`, gets the `Problem` `Could not parse EXEC SQL INCLUDE A B END-EXEC` with its place, as COPY and REPLACE have it (the graph shows the place, `check` the file): `check` told nothing of it but by the names which were missing behind it.
 4. **`CopyInclude`** has the rule already, in the stack where the COPY is done and with `unshift_all` where it is not.
 
 The reason "the text which COPY REPLACING or REPLACE makes must have no COPY and no REPLACE statement" in `parser.rs` stays. It is told only where it is true: a statement behind a REPLACE is no longer left in the text.
@@ -99,9 +99,9 @@ The words of a REPLACE in columns 73 to 80 of its own lines are text in between,
 
 ### Tests
 
-- `source_cases` runs the programs of `RPL-059` to `RPL-089`, `CPR-091` and `PCS-020` to `PCS-024`; a row with several programs has a letter behind its number for each, for which `has_letters` takes these prefixes from these numbers on.
-- `RPL-059`, `RPL-060`, `RPL-069` and `RPL-070` also compiled and in Java, as the rows of `OLC-` (`old_copy_compiled_and_in_java_hrcdrhcdir90` takes them by id). The other programs need no way of their own: the parser has done all of it before the three ways part.
-- `check` and the graph for `RPL-059`, `RPL-069`, `RPL-072`, `RPL-074` and `PCS-020` to `PCS-023`: a new test in `conditions.rs`, beside `check_tells_what_run_refuses`.
+- `source_cases` runs the programs of `RPL-059` to `RPL-093`, `CPR-091` and `PCS-020` to `PCS-024`, but those of `RPL-072`, `RPL-074`, `RPL-090` and `RPL-091`, which are about `check`. A row with several programs has a letter behind its number for each, for which `has_letters` takes these prefixes from these numbers on.
+- `RPL-059`, `RPL-060`, `RPL-069` and `RPL-070` also compiled and in Java, as the rows of `OLC-`: `old_copy_compiled_and_in_java_hrcdrhcdir90` takes them by id (`ALSO_IN_EACH_WAY`). The other programs need no way of their own: the parser has done all of it before the three ways part.
+- `check` and the graph, in `conditions.rs`: `check_and_graph_of_what_stands_behind_a_statement_hrlhlhcomp03` for `RPL-059`, `RPL-069` and `PCS-020` to `PCS-023`, `where_replace_ends_by_dialect_hrlhlhcomp03` for `RPL-072`, `RPL-090` and `RPL-091`, and `a_block_behind_a_replace_on_its_line_rpl_074`.
 - Golden at full size once, as the preprocessor changes. No file of `testdata/koopa` has text behind a REPLACE on its line, a REPLACE in a comment-entry, or one before an `END PROGRAM`, so its counts stay.
 
 ### Programs which give something else
