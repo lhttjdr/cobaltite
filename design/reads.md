@@ -160,24 +160,30 @@ Counted by a model of the grammar with the arms of today; the test counts anew w
 | | For each statement |
 | --- | --- |
 | places in the grammar, from the statements down (547), by the statement which has them, without words and names of files | 608 |
-| with an answer today, and right | 351 |
+| with an answer today, and right | 336 |
 | with a use or `any` today which changes to another answer | 11 |
-| with a use today, or an arm, and open then | 18 |
+| with a use today, or an arm, and open then | 33 |
 | an `any` which is meant | 26 |
 | no use, with a reason; nine of them had a use or `any` today where the name is one of an item | 25 |
 | without an answer | 177 |
 | **of all these, shown by nothing**: neither by the 311 statements nor by a program of the tests | 264 |
 | right; which changes; open then; meant; no use; without an answer | 114; 4; 14; 3; 0; 129 |
 
+The model counted 15 more as right. Their pages do not draw the phrase, so they are open, and are in the 33:
+
+- `DISPLAY`: `CURSOR`, `PROMPT CHARACTER`, `PROMPT IS`, `BEFORE TIME`, `TIME-OUT` with a name and with a number, `FIRST FIELD`;
+- `START`: `STARTING`, `TERMINAL`, and `ROLLING` with its three names (`LINES`, `THROUGH`, `DOWN`);
+- the name after `ON EXCEPTION` behind the `FROM` forms of `ACCEPT` (command line, mnemonic name, others).
+
 - The other 76 of the 271 places which nothing shows are none of their own: words and names of files, screens, reports and types, a name within the name around it, and the statements which are left out.
-- **Each of the 351 which are right was given to `analyze` and `check` in a statement**, and has a page or a picture with the phrase (290), a general rule (38) or "ours" (23) ([table](#where-the-answers-of-today-come-from)). The line of `forms.tsv` which shows it names it; RDS-030 fails for one without. "A general rule" is a reason only for an expression, a condition, a subject or object of EVALUATE and a length; the address rows have a page or "ours" (see the table below).
+- **Each of the 351 which the model counted as right was given to `analyze` and `check` in a statement**, and has a page or a picture with the phrase (290), a general rule (38) or "ours" (23) ([table](#where-the-answers-of-today-come-from)). The line of `forms.tsv` which shows it names it; RDS-030 fails for one without. "A general rule" is a reason only for an expression, a condition, a subject or object of EVALUATE and a length; the address rows have a page or "ours" (see the table below).
 - **These answers of today change**, as the page says otherwise or the answer was one of an arm with `_`:
 
   | Statement | Today | Then | Page |
   | --- | --- | --- | --- |
   | SET LENGTH OF L TO, UP BY, DOWN BY | `read` | `update` | djy1776928851455 (VC 12.0 en); IBM SC27-8713-03, p. 446 |
   | SET SIZE OF L TO, L with DYNAMIC LENGTH, PREFIXED or DELIMITED | `write` | `update`, as with UP BY and DOWN BY today. An array of managed COBOL stays `write` | djy1776928851455 (VC 12.0 en) |
-  | ACCEPT ... ON EXCEPTION M: RM/COBOL, ACUCOBOL-GT; GnuCOBOL has the phrase too | `read` | `write` | RM/COBOL Language Reference 12, p. 262; ACUCOBOL-GT Reference Manual 8.1.3, pp. 6-67, 6-77: "key-dest" |
+  | ACCEPT ... ON EXCEPTION M of an ACCEPT from the screen: RM/COBOL, ACUCOBOL-GT; GnuCOBOL has the phrase too | `read` | `write` | RM/COBOL Language Reference 12, p. 262; ACUCOBOL-GT Reference Manual 8.1.3, pp. 6-67, 6-77: "key-dest" |
   | ACCEPT ... CURSOR M | `read` | read and written. DISPLAY ... CURSOR is open, as no page has the phrase there | RM/COBOL Language Reference 12, p. 261: "is also returned to the program in identifier-5"; ACUCOBOL-GT Reference Manual 8.1.3, p. 6-75 |
   | JSON PARSE ... SUPPRESS X | `write` | no use | SC27-8713-03, p. 389; 5REaL_eZtlBY1RU2381z3w (VC 12.0 en) |
   | ACCEPT A FROM B, B an item | `write`, and `check` says that B is given a value | `read` | ours, as UPON ([above](#an-item-behind-from-and-upon)) |
@@ -195,7 +201,7 @@ Counted by a model of the grammar with the arms of today; the test counts anew w
 
   So a MOVE before SET SIZE and SET LENGTH reaches the SET, and the SET the read behind it, as with ADD; and the remarks of `check` change ([the guide](#what-the-guide-gets)).
 - **INDICATORS of START is open, as in READ and WRITE** (DFL-1113). WRITE names with it "which indicators are to be used when a data record is written", READ "which indicators are to be read when a data record is read" (ILE COBOL Reference 6.1, pp. 519, 439); START has no such phrase (pp. 479 to 483), so nobody can say which of the two it is. The name after ON EXCEPTION has no answer in CALL and the other statements either.
-- Of the 129 without an answer the arms below close 22: 10 of RETRY with a constant, both pointers of WAIT, three of CHAIN by value, ENCODING of JSON in two statements, a constant after POSITIONING and TO LINE and a name after PLAIN-TEXT in WRITE, KEY IS of REWRITE, and BEFORE TIME of RECEIVE. The other 107 are open, most of them of ACUCOBOL-GT, ILE, Hitachi and managed COBOL: 13 of PERFORM through collections and threads, 17 of SET, and the format of a screen file in READ, WRITE and REWRITE of ILE. With the 18 which are open then, and those which a statement shows and nobody has answered, as VALIDATE and SERVICE RELOAD, there are about 147.
+- Of the 129 without an answer the arms below close 22: 10 of RETRY with a constant, both pointers of WAIT, three of CHAIN by value, ENCODING of JSON in two statements, a constant after POSITIONING and TO LINE and a name after PLAIN-TEXT in WRITE, KEY IS of REWRITE, and BEFORE TIME of RECEIVE. The other 107 are open, most of them of ACUCOBOL-GT, ILE, Hitachi and managed COBOL: 13 of PERFORM through collections and threads, 17 of SET, and the format of a screen file in READ, WRITE and REWRITE of ILE. With the 33 which are open then, and those which a statement shows and nobody has answered, as VALIDATE and SERVICE RELOAD, there are about 162.
 - With places named as in [the test](#the-test-over-the-grammar), the walk has 726: 561 with an answer, of which 164 are in `unshown.tsv`, and 165 open. No place is both. Punctuation is no operand in the walk, as it is none in a tree.
 - So no use, no `REACHES` and no remark of `check` which is right today is lost (DFL-1050).
 - **What is new in telling the data flow stops no program.** The refusals of a write to an item with CONSTANT ask the writes they asked before and no new one ([data-descriptions.md](data-descriptions.md), DFL-1053, DFL-1080, DFL-1116). A new write has a role of its own (`Use::told_only`), which graph, lint and `check` read and no refusal does:
@@ -279,7 +285,7 @@ The first `forms.tsv` has the 311 statements tried for the study, lines for the 
 1. `place` and `by_place` with the arms as they are, `_` included, the conditions on the statement as `facts`. The graphs of all programs of the tests stay the same, byte for byte.
 2. The walk. It writes what this `by_place` answers for each way to `answers.tsv` in the folder `forms`: statement, place, facts, access or `-`. **This file is made by the real code before any arm changes**, and is committed with step 1. It is the list of the lines to write. A copy of the arms in another language is no source for it: one which left out two conditions of `decided` counted eight places as answered which are not.
 3. The lines, each with its page or the general rule. One which is red shows a wrong answer of today: that arm is corrected, and the row says so.
-4. The `_` go. The test compares `by_place` with `answers.tsv` for each way: the same answer, but for the lines which the test names with their row (the table above). A place which had an answer and has none fails, but for the eighteen places of the table which are open then: they are named one by one in the test, with the reason.
+4. The `_` go. The test compares `by_place` with `answers.tsv` for each way: the same answer, but for the lines which the test names with their row (the table above). A place which had an answer and has none fails, but for the 33 places which are open then: the eighteen of the table are named one by one in the test, with the reason, and the 15 named under the counts are lines of `open-places.tsv`.
 5. The new arms, `form`, and `open-places.tsv`, which is what the walk finds without an answer. `answers.tsv` stays, with the new answers: a later change of an arm shows in it.
 
 ### The arms which are new
@@ -353,7 +359,8 @@ The first `forms.tsv` has the 311 statements tried for the study, lines for the 
 | --- | --- | --- |
 | ACCEPT A FROM B, B an item | `B is given a value, but it is never used` (DAT001), which is false | nothing; `B is used, but never given a value` (DAT003) if nothing gives B one, but for GnuCOBOL, which has a first value |
 | DISPLAY A UPON B, B an item, also a handle of ACUCOBOL-GT | nothing | DAT003 as for ACCEPT |
-| ACCEPT ... ON EXCEPTION M | DAT003 for M if nothing gives it a value | nothing; DAT001 if M is not used after |
+| ACCEPT ... ON EXCEPTION M of an ACCEPT from the screen | DAT003 for M if nothing gives it a value | nothing; DAT001 if M is not used after |
+| DISPLAY ... CURSOR, PROMPT, BEFORE TIME, TIME-OUT or FIRST FIELD M; START ... STARTING, ROLLING or TERMINAL M; ON EXCEPTION M behind a FROM form of ACCEPT (ENVIRONMENT, ESCAPE KEY, STANDARD OBJECT) | DAT003 for M if nothing gives it a value | nothing (`any`) |
 | SET N TO LENGTH OF A, A named by nothing else | `lint`: DAT010 for A | nothing: the name below `name` is looked up (DFL-1115) |
 | WAIT ... RETURNING A STATUS N, A and N not read after (MF) | nothing from `check`; `lint`: DAT010 for a pointer nothing else names | DAT001 for A and for N; no DAT010 |
 | JSON PARSE D INTO G SUPPRESS X OF G | DAT001 for X when the rest of G is used | nothing |
@@ -383,7 +390,7 @@ No statement gets a new refusal.
 The guide of the graph (`docs/ai/graph-export/README.md`, en, zh, ja) has the changed answers of [the table above](#what-has-an-answer-today) in its table of older graphs, and names:
 - the six places which had `any` today and lose their `USES` `any` edge: CALL N "S" (a call convention), ENTRY N "E1" (a convention), CALL "S" OF B (a file mnemonic after OF, Tandem), EXHIBIT A UPON B, REPLY A UPON B (Hitachi, the name B), GENERATE N;
 - ENTER "f" OF B, whose `write` is gone;
-- ACCEPT A FROM B (`write` -> `read`), DISPLAY A UPON B with an item (`any` -> `read`), ACCEPT ... ON EXCEPTION M (`read` -> `write`), ACCEPT ... CURSOR M (`read` -> `update`), DISPLAY ... CURSOR, PROMPT, BEFORE TIME, TIME-OUT and FIRST FIELD and STARTING, ROLLING and TERMINAL of START (open), JSON PARSE ... SUPPRESS X (`write` -> none), SET LENGTH OF ... and SET SIZE OF ... TO (`read`/`write` -> `update`), CALL ... BY VALUE LENGTH OF (A) (`read` -> `length`);
+- ACCEPT A FROM B (`write` -> `read`), DISPLAY A UPON B with an item (`any` -> `read`), ACCEPT ... ON EXCEPTION M of an ACCEPT from the screen (`read` -> `write`), ACCEPT ... CURSOR M (`read` -> `update`), DISPLAY ... CURSOR, PROMPT, BEFORE TIME, TIME-OUT and FIRST FIELD and STARTING, ROLLING and TERMINAL of START (open), JSON PARSE ... SUPPRESS X (`write` -> none), SET LENGTH OF ... and SET SIZE OF ... TO (`read`/`write` -> `update`), CALL ... BY VALUE LENGTH OF (A) (`read` -> `length`);
 - the places which become open: `form` in `unknown` (format 29), with `any` for the name (START ... INDICATORS, ON EXCEPTION of INVOKE and START, REPLY A, PIC ... DEPENDING ON and LOCALE SIZE, ACCEPT ... FROM WINDOW, SET FIELD and SET ... WITH of Hitachi);
 - PERFORM Q-S (N + 1) and a function's argument in the arguments of PERFORM and ENTER (`any` -> `read`), RECEIVE ... BEFORE TIME N (`any` -> `read`), WAIT ... STATUS N (`any` -> `write`);
 - NAMED of INVOKE, not among the open places, but as a sentence at `form`: "`INVOKE ... USING A NAMED B` of Hitachi has no `form`: NAMED is taken for the name of an item, which `check` says is not defined, and B for one more argument, passed as A is."

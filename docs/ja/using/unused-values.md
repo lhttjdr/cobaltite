@@ -33,7 +33,7 @@
 | Micro Focus：`CALL 'SUB' USING A RETURNING A` で、SUB の見出しに `RETURNING` がなく、SUB がパラメーターを使う場合 | 指摘のない版と、`DAT002` の版がある | `CALL` の前に A に値がなければ `DAT002` |
 | `ACCEPT A FROM B`（B は項目） | `B is given a value, but it is never used`（`DAT001`）で、正しくない | 指摘なし。ほかで B に値がなければ `B is used, but never given a value`（`DAT003`）。ただし GnuCOBOL は初期値がある |
 | `DISPLAY A UPON B`（B は項目、ACUCOBOL-GT のハンドルも含む） | 指摘なし | `ACCEPT` と同じく `DAT003` |
-| `ACCEPT ... ON EXCEPTION M` | ほかで M に値がなければ `DAT003` | 指摘なし。後で M を使わなければ `DAT001` |
+| 画面の `ACCEPT` の `ACCEPT ... ON EXCEPTION M` | ほかで M に値がなければ `DAT003` | 指摘なし。後で M を使わなければ `DAT001` |
 | `JSON PARSE D INTO G SUPPRESS X OF G` | G の残りが使われていれば X に `DAT001` | 指摘なし |
 | `DISPLAY` または `ACCEPT` ... `PIC` ... `DEPENDING ON N`（GnuCOBOL） | 名前を探さない：N を使わないので `MOVE` で N に `DAT001`。未定義の N は示さない | N は使用され値も与えられたものとする：`DAT001` なし。N を記述していなければ `check` が未定義と示す |
 | `DISPLAY` または `ACCEPT` ... `PIC` ... `LOCALE SIZE IS N`（GnuCOBOL、ILE、Hitachi、ISO 2002 以降） | N を使わないので `MOVE` で N に `DAT001`。ほかで値なく N を読めば `DAT003`（ILE、Hitachi、ISO 2002 以降。GnuCOBOL にはない）。未定義の N は示さない | N は使用され値も与えられたものとする：`DAT001` なし、ほかで N を読んでも `DAT003` なし。N を記述していなければ `check` が未定義と示す |
@@ -44,6 +44,7 @@
 | `WAIT`、`RETRY`、`CATCH`、`CREATE`、`RESET`、同期項目の `OPEN`、`RECEIVE ... BEFORE TIME` とほかの新しいアクセス | 指摘なし：`any` を使用かつ値ありと数える | 新しい書き込みが読まれなければ `DAT001`、新しい読み取りに値がなければ `DAT003` |
 | `WAIT FOR N`（N をスレッドまたはイベントポインタとして読む） | 名前を照合しない：`check` は N に何も言わない | N はデータ項目：記述がなければ `N is not defined` |
 | Micro Focus：修飾名か添字付きのスレッドポインター・イベントポインターの `WAIT`（`WAIT T OF G`、`WAIT TT(1)`） | 構文解析できず、プログラムは拒否された | 構文解析でき、`run`、`compile`、`java` は未対応として拒否する（`not supported: WAIT T OF G`） |
+| `DISPLAY` ... `CURSOR`・`PROMPT`・`BEFORE TIME`・`TIME-OUT`・`FIRST FIELD` の M、`START` ... `STARTING`・`ROLLING`・`TERMINAL` の M、`ACCEPT` の `FROM` 形式（`ENVIRONMENT`、`ESCAPE KEY`、`STANDARD OBJECT`）の後の `ON EXCEPTION M` | M が値を得ないとき M に `DAT003` | 何も知らせない（`any`） |
 | `START ... INDICATORS ARE B`（ILE） | B に値がなければ `DAT003` | 指摘なし（`any`） |
 | `INVOKE ... ON EXCEPTION N`（Fujitsu、IBM）とスレッドの `START ... ON EXCEPTION N`（Micro Focus） | その前に句がなければ N に値がなければ `DAT003`。その前に `RETURNING` か `GIVING`（`INVOKE`）、または `RETURNING`、`IDENTIFIED`、`STATUS`（`START`）があれば、後で N を読まなければ `DAT001` | 指摘なし（`any`） |
 

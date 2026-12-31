@@ -33,7 +33,7 @@ Related: [lint](lint.md) · [the graph](../ai/graph-export/README.md#a-graph-wri
 | Micro Focus: `CALL 'SUB' USING A RETURNING A`, if SUB has no `RETURNING` in its header and uses its parameter | nothing in some versions, `DAT002` in others | `DAT002` if A has no value before the `CALL` |
 | `ACCEPT A FROM B`, B an item | `B is given a value, but it is never used` (`DAT001`), which is not true | nothing; `B is used, but never given a value` (`DAT003`) if nothing gives B one, but for GnuCOBOL, which has a first value |
 | `DISPLAY A UPON B`, B an item, also a handle of ACUCOBOL-GT | nothing | `DAT003` as for `ACCEPT` |
-| `ACCEPT ... ON EXCEPTION M` | `DAT003` for M if nothing gives it a value | nothing; `DAT001` if M is not used after |
+| `ACCEPT ... ON EXCEPTION M` of an `ACCEPT` from the screen | `DAT003` for M if nothing gives it a value | nothing; `DAT001` if M is not used after |
 | `JSON PARSE D INTO G SUPPRESS X OF G` | `DAT001` for X when the rest of G is used | nothing |
 | `DISPLAY` or `ACCEPT` ... `PIC` ... `DEPENDING ON N` (GnuCOBOL) | the name is not looked up: no use of N, so `DAT001` for a `MOVE` to N; an undefined N is not told | N counts as used and given a value: no `DAT001`; `check` tells N is not defined if it is not described |
 | `DISPLAY` or `ACCEPT` ... `PIC` ... `LOCALE SIZE IS N` (GnuCOBOL, ILE, Hitachi, ISO 2002 and later) | no use of N, so `DAT001` for a `MOVE` to N, and `DAT003` for a read of N elsewhere without a value (ILE, Hitachi, ISO 2002 and later; GnuCOBOL has none); an undefined N is not told | N counts as used and given a value: no `DAT001` and no `DAT003` at a read of N elsewhere; `check` tells N is not defined if it is not described |
@@ -44,6 +44,7 @@ Related: [lint](lint.md) · [the graph](../ai/graph-export/README.md#a-graph-wri
 | `WAIT`, `RETRY`, `CATCH`, `CREATE`, `RESET`, `OPEN` of a synchronization item, `RECEIVE ... BEFORE TIME` and the other new accesses | nothing: `any` counts as a use and a value | `DAT001` for a new write which is not read; `DAT003` for a new read which gets no value |
 | `WAIT FOR N` (N read as a thread or event pointer) | the name was not looked up: `check` said nothing of N | N is an item: `N is not defined` when it is not described |
 | Micro Focus: `WAIT` of a qualified or subscripted thread or event pointer (`WAIT T OF G`, `WAIT TT(1)`) | the program was refused, as it did not parse | it parses, and `run`, `compile` and `java` refuse it as not yet (`not supported: WAIT T OF G`) |
+| `DISPLAY` ... `CURSOR`, `PROMPT`, `BEFORE TIME`, `TIME-OUT` or `FIRST FIELD` M; `START` ... `STARTING`, `ROLLING` or `TERMINAL` M; `ON EXCEPTION M` behind a `FROM` form of `ACCEPT` (`ENVIRONMENT`, `ESCAPE KEY`, `STANDARD OBJECT`) | `DAT003` for M if M gets no value | nothing (`any`) |
 | `START ... INDICATORS ARE B` (ILE) | `DAT003` for B if B gets no value | nothing (`any`) |
 | `INVOKE ... ON EXCEPTION N` (Fujitsu, IBM) and `START` of a thread ... `ON EXCEPTION N` (Micro Focus) | without a phrase before it: `DAT003` for N if N gets no value; with `RETURNING` or `GIVING` (`INVOKE`), or `RETURNING`, `IDENTIFIED` or `STATUS` (`START`), before it: `DAT001` for N if N is not read after | nothing (`any`) |
 
