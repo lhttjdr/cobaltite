@@ -563,6 +563,12 @@ impl Token {
         self.replaced.as_ref()
     }
 
+    /// The statements by which this text was copied in, the innermost first: COPY, EXEC SQL INCLUDE, `-INC` and `++INCLUDE` alike. Everything
+    /// which tells where copied text came from asks this (design/copied-text.md).
+    pub fn inclusions(&self) -> impl Iterator<Item = &Rc<Replaced>> {
+        std::iter::successors(self.replaced(), |r| r.context.as_ref())
+    }
+
     pub fn is_replacement(&self) -> bool {
         self.replaced.is_some()
     }
@@ -1258,6 +1264,19 @@ mod tests {
 
     #[derive(Debug, PartialEq)]
     struct Note(u32);
+
+    /// design/copied-text.md, Steps: each statement around a token, the innermost first, and none for text of the program itself.
+    #[test]
+    fn inclusions_of_a_token() {
+        let at = |line: i32| Position::new(None, line * 80, line, 12);
+        let outer = Replaced::of_precompiler(at(7), at(8), None);
+        let inner = Replaced::new(at(1), at(2), Some(outer.clone()));
+        let lines = |replaced: Option<Rc<Replaced>>| -> Vec<i32> {
+            let token = Token::from_parts("X", Ranges::one(Range::new(at(3), at(3))), Tags::default(), replaced);
+            token.inclusions().map(|r| r.start.linenumber).collect()
+        };
+        assert_eq!((lines(None), lines(Some(outer)), lines(Some(inner))), (vec![], vec![7], vec![1, 7]));
+    }
 
     #[test]
     fn custom_data() {

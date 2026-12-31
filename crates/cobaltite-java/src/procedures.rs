@@ -163,7 +163,7 @@ impl Translator<'_> {
         self.find_ranges();
     }
 
-    /// What a statement means is found by its position, with the COPY statements which brought it in.
+    /// What a statement means is found by its position, with the statements which copied it in.
     fn check_positions(&mut self, division: &Rc<Tree>) {
         let mut seen = HashSet::new();
         for s in all_named(division, &["statement"]) {

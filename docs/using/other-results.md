@@ -101,6 +101,9 @@ Related: [semantic rules](../execution/semantic-rules.md) · [Java translation](
 | The graph | `usage` was `other`; ids of methods had the USAGE as written | `binary`, `native-binary`; `BINARY(4)` | Write the base layer again |
 | GnuCOBOL: an item of `COMP-X` whose use is refused, as `01 A PIC 9(4) COMP-X` | The message named the usage `CompX` | It names `COMP-X`, as the program writes it | Nothing |
 | Micro Focus from level 23: [`SET … AS` with the name of a `TYPEDEF`](#as-with-a-typedef-in-set) | Refused with `the types must match`, unless the name began with a word such as `TYPE` | It runs | None |
+| Java: [a file with a statement which `EXEC SQL INCLUDE` copies in twice](#a-file-which-exec-sql-include-copies-in), or `COPY` and then `EXEC SQL INCLUDE` | Refused: `two statements at the same place of the source` | Translated, as `run` does it | Nothing |
+| Java: [the same with a `WHEN`, in two `EVALUATE`](#a-file-which-exec-sql-include-copies-in) | The second `EVALUATE` asked for the subject of the first and took the wrong branch, without a message | The branch of `run` | Translate again |
+| `run --json`, `run --coverage` and the graph: [text of `EXEC SQL INCLUDE`, `-INC` and `++INCLUDE`](#a-file-which-exec-sql-include-copies-in) | `copy` was empty, or named an earlier `COPY` of the same file | `copy` has the statement, with those around it | Start a new file of coverage, and compile again what is compiled with `--coverage` |
 
 ## More than 30 digits on the way
 
@@ -1391,3 +1394,87 @@ It shows:
 ```
 
 Without `AS` the program is refused, as `P2` points to `KIND2` and `P1` to `KIND1`. A name which is no `TYPEDEF` is refused with `there is no TYPEDEF KIND3 in this program for AS`.
+
+## A file which EXEC SQL INCLUDE copies in
+
+**The text of a file which `EXEC SQL INCLUDE`, `-INC` or `++INCLUDE` copies in has the place of its own statement, also when the same file is copied in twice** ("Each EXEC SQL INCLUDE statement is replaced by a copy of the file named in the statement", Pro\*COBOL Programmer's Guide 26, p. 54). This program takes in two files twice:
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. CHOICES.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 W PIC X VALUE "A".
+       01 V PIC X VALUE "B".
+       PROCEDURE DIVISION.
+           EXEC SQL INCLUDE LINE1 END-EXEC.
+           EXEC SQL INCLUDE LINE1 END-EXEC.
+           EVALUATE W
+           EXEC SQL INCLUDE ISA END-EXEC
+               DISPLAY "W IS A"
+           END-EVALUATE
+           EVALUATE V
+           EXEC SQL INCLUDE ISA END-EXEC
+               DISPLAY "V IS A"
+           END-EVALUATE
+           EXEC SQL INCLUDE LAST1 END-EXEC.
+           STOP RUN.
+```
+
+`LINE1.cpy`:
+
+```cobol
+           DISPLAY "-----".
+```
+
+`ISA.cpy`:
+
+```cobol
+               WHEN "A"
+```
+
+`LAST1.cpy`:
+
+```cobol
+           CALL "NOWHERE".
+```
+
+`cobaltite.toml`:
+
+```toml
+[project]
+name = "twice"
+sources = ["."]
+[source]
+format = "fixed"
+dialect = "mf"
+sql = "oracle"
+[copybooks]
+paths = ["."]
+```
+
+Translate it to Java and start it:
+
+```sh
+cobaltite java --project . --classes -o out CHOICES.cbl
+java -cp out Choices
+```
+
+It shows this, as with `run`, and stops at the `CALL`, as there is no program `NOWHERE`:
+
+```text
+-----
+-----
+W IS A
+```
+
+- An earlier Java translation of `LINE1` was refused with `two statements at the same place of the source`. Without `LINE1` the program was translated and showed `V IS A` too, as the second `WHEN` asked for `W`. Translate such programs again.
+- `cobaltite run --json --project . CHOICES.cbl` tells of the `CALL` with this `copy`, which was empty before:
+
+```json
+[{"file": "CHOICES.cbl", "line": 18, "column": 12}]
+```
+
+- `run --coverage` has the same `copy`. A file which an earlier version wrote for such a program keeps its counts, and the new ones stand beside them ([the file of coverage](../execution/coverage.md#the-file)).
+- A statement which `REPLACE` writes as a whole, and which stands twice in one text, is still refused in Java. Write the statement itself there, or `COPY` it.
+- **A `WHEN` which `REPLACE` writes as a whole in two `EVALUATE` still takes the wrong branch in Java**, without a message. Write the `WHEN` itself there.

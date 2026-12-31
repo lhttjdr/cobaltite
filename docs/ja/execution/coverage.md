@@ -230,11 +230,11 @@ JSON で、JSON 出力と CFG/DFD エクスポートが共有する ID と位置
 - `branches`：`statement`、`case`、`position`、`count`。
 - `decisions`：`statement`、`position`、`conditions`（それぞれ `position`、`within`、`true`、`false`、`not_evaluated`、`mcdc`）、`vectors`（`values` は `TF-` の形、`outcome`、`count`）。ベクトルごとに足します。
 
-位置は `{file, line, column, copy}` です。ファイルは現在のフォルダからの相対パスで `/` 区切り、行と列は 1 から、`copy` はそのテキストを取り込んだ `COPY` 文で、いちばん外側が先です。copybook の文は copybook をファイルとします。
+位置は `{file, line, column, copy}` です。ファイルは現在のフォルダからの相対パスで `/` 区切り、行と列は 1 から、`copy` はそのテキストを取り込んだ文（`COPY`、`EXEC SQL INCLUDE`、`-INC`、`++INCLUDE`）で、いちばん外側が先です。copybook の文は copybook をファイルとします。
 
-実行の数は、ファイル中の同じプログラム（同じ id、ファイル、hash）の数に足されます。ソースが変わったプログラムは hash が違うので、古いものと並べて残します。それぞれの数は、ID と位置が同じものに足します。`coverage jacoco` のファイルのように、一方のファイルに一部がないときも同じです。
+実行の数は、ファイル中の同じプログラムの数に足されます。id、ファイル、hash が同じで、テキストを取り込んだ文も同じものです。ソースが変わったプログラムは hash が違うので、古いものと並べて残します。それぞれの数は、ID と位置が同じものに足します。`coverage jacoco` のファイルのように、一方のファイルに一部がないときも同じです。
 
-ファイルは ID の形式を記録しません。別の ID を使う古い版の数は新しいものの横に残るので、新しいファイルから始めてください。ID が違うのは次のものです：
+ファイルは ID と位置の形式を記録しません。別の ID や位置を使う古い版の数は新しいものの横に残るので、新しいファイルから始め、`--coverage` でコンパイルしたプログラムはコンパイルし直してください。古い版でコンパイルしたプログラムはその版の規則で数を足すので、今のファイルでは同じ位置を 2 回書くことがあります。ID が違うのは次のものです：
 
 - メソッド（[プログラムの名前](../ai/graph-export/README.md#プログラムの名前)、形式 19）。
 - `AT END` のある `SEARCH` の中とその後の文。古い版では `WHEN` の番号が `AT END` より前でした。
@@ -245,6 +245,8 @@ JSON で、JSON 出力と CFG/DFD エクスポートが共有する ID と位置
 - 節の最初の段落より前の文。古い版では `statement:SHOP/MAIN#1` で、`#` の前に `/` がありません。
 - 一つの段落で同じ copybook を 2 回目に複写した後の文。
 
+`copy` が違うのは、`EXEC SQL INCLUDE`、`-INC`、`++INCLUDE`（注記行の `++INCLUDE` も含む）が取り込んだテキストです。古い版は `copy` を示さないか、同じファイルの `COPY` を示しました。
+
 グラフの ID はどちらの版でも同じです。
 
-テスト：apps/cobaltite-cli/tests/coverage.rs の `ids_are_those_of_the_graph` と `counts_are_added_by_their_statements`、apps/cobaltite-cli/tests/three_ways.rs の `ids_of_coverage_are_those_of_the_graph`（すべてのテストのプログラムを使います）。
+テスト：apps/cobaltite-cli/tests/coverage.rs の `ids_are_those_of_the_graph`、`counts_are_added_by_their_statements`、`counts_of_an_older_file`、apps/cobaltite-cli/tests/three_ways.rs の `ids_of_coverage_are_those_of_the_graph`（すべてのテストのプログラムを使います）。

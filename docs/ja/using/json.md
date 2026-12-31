@@ -360,7 +360,7 @@ cobaltite check --json --dialect mf --for run,compile,java P.cbl
 | `file` | テキストのあるファイル。プロジェクト（`--project`）からの、なければ現在のフォルダーからの相対パスで、区切りは `/`。テキストが copybook にあるときはその copybook。そのフォルダーの外のファイルは完全なパスのまま |
 | `line`、`column` | テキストの始まり。どちらも 1 から数えます。column は物理行の中の文字の位置で、文字単位（UTF-8 のバイト単位ではない）で数えます。固定形式では A 領域は 8 桁目から始まります |
 | `end_line`、`end_column` | 最後の文字（含む）。分からないとき、またはテキストが別の copybook で終わるときは省略 |
-| `copy` | テキストが経由した COPY 文（と EXEC SQL INCLUDE 文）。プログラムにあるものが先です。各要素はその文の `{"file", "line", "column"}`。テキストが copybook から来ていなければ `[]` |
+| `copy` | テキストを取り込んだ文。プログラムにあるものが先です。`COPY`、`EXEC SQL INCLUDE`、`-INC`、`++INCLUDE` のどれも含みます。各要素はその文の `{"file", "line", "column"}`。テキストが copybook から来ていなければ `[]` |
 
 COPY の連鎖には `--preprocess` が必要です。これがないと copybook は読まれず、その中のテキストは検査されません。
 

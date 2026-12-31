@@ -103,6 +103,9 @@
 | グラフ | `usage` は `other` で、メソッドの id は USAGE を書いたとおりだった | `binary`、`native-binary`、`BINARY(4)` | ベース層を書き直す |
 | GnuCOBOL：使うと拒否される `COMP-X` の項目、例：`01 A PIC 9(4) COMP-X` | メッセージの使い方は `CompX` だった | プログラムに書いたとおり `COMP-X` になる | 何もしなくてよい |
 | Micro Focus、レベル 23 から：[`TYPEDEF` の名前を書いた `SET … AS`](#set-の-as-と-typedef) | `the types must match` で拒否。名前が `TYPE` のような語で始まるときは動いた | 動く | なし |
+| Java：[文を含むファイルを `EXEC SQL INCLUDE` で 2 回取り込む](#exec-sql-include-が取り込むファイル)、または `COPY` の後に `EXEC SQL INCLUDE` で取り込む | 拒否：`two statements at the same place of the source` | `run` と同じく変換する | なし |
+| Java：[同じ場合で、ファイルに `WHEN` があり、二つの `EVALUATE` で使う](#exec-sql-include-が取り込むファイル) | 2 番目の `EVALUATE` が最初のものの対象を調べ、メッセージなしに誤った分岐へ進んだ | `run` と同じ分岐 | 変換し直す |
+| `run --json`、`run --coverage`、グラフ：[`EXEC SQL INCLUDE`、`-INC`、`++INCLUDE` が取り込んだテキスト](#exec-sql-include-が取り込むファイル) | `copy` は空か、前にある同じファイルの `COPY` だった | `copy` に、その文と外側の文が入る | カバレッジのファイルを新しく始め、`--coverage` でコンパイルしたものはコンパイルし直す |
 
 ## 30 桁を超える途中の結果
 
@@ -1393,3 +1396,87 @@ group-bytes = "binary-items"
 ```
 
 `AS` がないと、`P2` は `KIND2`、`P1` は `KIND1` を指すので、プログラムは拒否されます。`TYPEDEF` でない名前は `there is no TYPEDEF KIND3 in this program for AS` で拒否されます。
+
+## EXEC SQL INCLUDE が取り込むファイル
+
+**`EXEC SQL INCLUDE`、`-INC`、`++INCLUDE` が取り込んだテキストは、それ自身の文の位置を持ちます。同じファイルを 2 回取り込むときも同じです**（「Each EXEC SQL INCLUDE statement is replaced by a copy of the file named in the statement」、Pro\*COBOL Programmer's Guide 26、p. 54）。次のプログラムは二つのファイルを 2 回ずつ取り込みます：
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. CHOICES.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 W PIC X VALUE "A".
+       01 V PIC X VALUE "B".
+       PROCEDURE DIVISION.
+           EXEC SQL INCLUDE LINE1 END-EXEC.
+           EXEC SQL INCLUDE LINE1 END-EXEC.
+           EVALUATE W
+           EXEC SQL INCLUDE ISA END-EXEC
+               DISPLAY "W IS A"
+           END-EVALUATE
+           EVALUATE V
+           EXEC SQL INCLUDE ISA END-EXEC
+               DISPLAY "V IS A"
+           END-EVALUATE
+           EXEC SQL INCLUDE LAST1 END-EXEC.
+           STOP RUN.
+```
+
+`LINE1.cpy`:
+
+```cobol
+           DISPLAY "-----".
+```
+
+`ISA.cpy`:
+
+```cobol
+               WHEN "A"
+```
+
+`LAST1.cpy`:
+
+```cobol
+           CALL "NOWHERE".
+```
+
+`cobaltite.toml`：
+
+```toml
+[project]
+name = "twice"
+sources = ["."]
+[source]
+format = "fixed"
+dialect = "mf"
+sql = "oracle"
+[copybooks]
+paths = ["."]
+```
+
+Java に変換して起動します：
+
+```sh
+cobaltite java --project . --classes -o out CHOICES.cbl
+java -cp out Choices
+```
+
+`run` と同じく次のように表示し、プログラム `NOWHERE` がないので `CALL` で止まります：
+
+```text
+-----
+-----
+W IS A
+```
+
+- 以前の Java への変換は、`LINE1` を `two statements at the same place of the source` というメッセージで拒否しました。`LINE1` がなければ変換できましたが、2 番目の `WHEN` が `W` を調べたため、`V IS A` も表示しました。このようなプログラムは変換し直してください。
+- `cobaltite run --json --project . CHOICES.cbl` は `CALL` のメッセージに次の `copy` を付けます。以前は空でした：
+
+```json
+[{"file": "CHOICES.cbl", "line": 18, "column": 12}]
+```
+
+- `run --coverage` の `copy` も同じです。以前の版がこのようなプログラムについて書いたファイルの数はそのまま残り、新しい数はその横に並びます（[カバレッジのファイル](../execution/coverage.md#ファイル)）。
+- 全体を `REPLACE` が書き、一つのテキストに 2 回現れる文は、Java では今も拒否されます。その文を直接書くか、`COPY` を使ってください。
+- **二つの `EVALUATE` の中で全体を `REPLACE` が書く `WHEN` は、Java では今も誤った分岐に進みます**。メッセージは出ません。その `WHEN` を直接書いてください。

@@ -132,16 +132,10 @@ impl Paths {
         m
     }
 
-    /// The COPY statements which the text of the token came through, the outermost first. The
-    /// preprocessor puts the place of the COPY statement on all text of the copybook, with that of
-    /// the COPY statement around it (see `copy_include::replaced`); REPLACING keeps it.
+    /// The statements which copied the text of the token in (COPY, EXEC SQL INCLUDE, `-INC`,
+    /// `++INCLUDE`), the outermost first.
     fn copy(&self, source: &Path, token: &TokenRef) -> Value {
-        let mut chain = Vec::new();
-        let mut at = token.replaced();
-        while let Some(r) = at {
-            chain.push(Value::Object(self.point(source, &r.start)));
-            at = r.context.as_ref();
-        }
+        let mut chain: Vec<Value> = token.inclusions().map(|r| Value::Object(self.point(source, &r.start))).collect();
         chain.reverse();
         Value::Array(chain)
     }
@@ -240,7 +234,7 @@ impl Sink {
     }
 }
 
-/// A position of the IR, with the COPY statements which its text came through, the outermost first
+/// A position of the IR, with the statements which copied its text in, the outermost first
 /// (`cobaltite_ir::Position::copied_at` has the innermost first).
 pub fn ir_position(paths: &Paths, source: &Path, p: &cobaltite_ir::Position) -> Value {
     let point = |q: &cobaltite_ir::Position| {

@@ -311,15 +311,16 @@ and "Positions"):
   vector.
 
 A position is `{file, line, column, copy}`: the file relative to the current folder with `/`, the line and
-column from 1, and `copy` the `COPY` statements which brought the text in, the outermost first. A
+column from 1, and `copy` the statements which copied the text in (`COPY`, `EXEC SQL INCLUDE`, `-INC` and `++INCLUDE`), the outermost first. A
 statement of a copybook has the copybook as its file.
 
-The counts of a run are added to those of the same program in the file: the same id, file and hash. A
-program whose source changed has another hash, and is kept beside the old one. Each count is added to that of the same id and place, also
+The counts of a run are added to those of the same program in the file: the same id, file and hash, and text which was copied in by
+the same statements. A program whose source changed has another hash, and is kept beside the old one. Each count is added to that of the same id and place, also
 where one of the files lacks some, as one of `coverage jacoco` does.
 
-A file does not tell the format of its ids: counts of an older version with other ids stay beside the new ones, so start a new
-file. Other ids have:
+A file does not tell the format of its ids and places: counts of an older version with others stay beside the new ones, so start a new
+file, and compile again what is compiled with `--coverage`. A program which an older version compiled adds its counts by the rule of that version, and on
+a file of now it can tell a place twice. Other ids have:
 
 - methods ([names of programs](../ai/graph-export/README.md#names-of-programs), format 19);
 - the statements in and after a `SEARCH` with `AT END`: `WHEN` had the numbers before `AT END`;
@@ -330,7 +331,10 @@ file. Other ids have:
 - the statements of a section before its first paragraph: `statement:SHOP/MAIN#1` without the `/` before `#`;
 - the statements of a paragraph after the second copy of one copybook in it.
 
+Another `copy` has the text of `EXEC SQL INCLUDE`, of `-INC` and of `++INCLUDE`, also of a `++INCLUDE` in a comment line: an older version gave it none, or
+that of a `COPY` of the same file.
+
 The ids of the graph are the same in both versions.
 
-Tests: `ids_are_those_of_the_graph` and `counts_are_added_by_their_statements` in apps/cobaltite-cli/tests/coverage.rs, and
+Tests: `ids_are_those_of_the_graph`, `counts_are_added_by_their_statements` and `counts_of_an_older_file` in apps/cobaltite-cli/tests/coverage.rs, and
 `ids_of_coverage_are_those_of_the_graph` in apps/cobaltite-cli/tests/three_ways.rs, with the programs of all tests.

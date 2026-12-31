@@ -82,12 +82,9 @@ fn each_report(models: &[(PathBuf, Model)], mut each: impl FnMut(usize, cobaltit
         let order = cobaltite_ir::activations::lowered_order(model);
         let index = |id: usize| order.iter().position(|&i| i == id).map(|at| before + at);
         let reports = cobaltite_semantics::report_facts(model);
-        if let (Some(first), false) = (model.programs.first(), reports.is_empty()) {
-            let copies = cobaltite_ir::copies(&first.node.root());
-            for r in reports {
-                let Some(program) = index(r.program) else { continue };
-                each(program, r, &index, &|node| cobaltite_ir::source_place(node, &copies));
-            }
+        for r in reports {
+            let Some(program) = index(r.program) else { continue };
+            each(program, r, &index, &|node| cobaltite_ir::source_place(node));
         }
         before += order.len();
     }

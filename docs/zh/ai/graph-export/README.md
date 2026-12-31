@@ -110,7 +110,7 @@ cobaltite analyze --project demo -o out/base
 - 边的 APOC `id` 只是一个短的本地键：`e` 加边在文件里的编号（`e1`、`e2`……），按写出顺序计数。我们的边 ID 在属性 `id` 里，导入器原样保留边的属性。（单元文件里用边 ID 的 FNV-1a 哈希，16 个十六进制数字，见[单元文件](units.md#单元文件)。）导入器的记录 ID（RID）是它内部的，不使用。
 - 值为空的属性（空列表、空字符串或 false；`found` 和 `analysed` 保留 false）不写。
 - 属性是平的：字符串、数、布尔值和字符串列表。APOC 导出里没有 map，所以位置拆成几个属性来写（[位置](#位置)）。
-- 值为空的属性省略：空列表、空字符串、`null`，以及除 `found` 和 `analysed` 外的 `false`（所以没有 COPY 语句的位置不带 `copy`）。
+- 值为空的属性省略：空列表、空字符串、`null`，以及除 `found` 和 `analysed` 外的 `false`（所以不是由语句复制进来的文本，其位置不带 `copy`）。
 - 一个文件里，所有顶点在所有边之前，与 APOC 导出相同。
 - 程序的每个顶点和边都有属性 `unit`，即它所属的单元（[单元](units.md#单元键与清单)）。程序之间共享的顶点（文件、表、列、copybook、容器）是 `"unit":"shared"`。
 
@@ -183,7 +183,7 @@ ID 写作 `<kind>:<name>`。kind 把不同类型的 ID 分开，例如嵌套程�
 | `file` | 文本所在文件，相对项目根，用 `/` 分隔；文本在 copybook 里时为该 copybook |
 | `line`、`column` | 第一个字符；都从 1 起算；column 是物理行里的字符列（固定格式下第 8 列就是 8），按字符计，不按字节 |
 | `end_line`、`end_column` | 最后一个字符（含）；没有时不写 |
-| `copy` | 把这段文本带进来的 COPY 语句链，最外层在前，每项是该 COPY 语句的 `file:line:column`；不在 copybook 里的文本为 `[]` |
+| `copy` | 把这段文本复制进来的语句链（`COPY`、`EXEC SQL INCLUDE`、`-INC` 和 `++INCLUDE`），最外层在前，每项是该语句的 `file:line:column`；不在 copybook 里的文本为 `[]` |
 
 `check`、`run`、`test` 的 JSON 和覆盖率输出用同一套写法，在那里写成对象（`{"file":..., "line":..., ..., "copy":[{"file":...,"line":...,"column":...}]}`）。只有这里把属性拆平。
 
@@ -730,6 +730,7 @@ NonStop COBOL 和 1985 年的标准没有 GOBACK：对它们，关于 GOBACK 的
 | `CALL` 的数据项得到两个位置的部分，或集团的前缀和后缀都会改变（`VALUE SPACES` 时也是） | `CALLS` 指向所有能拼出名称的程序 | 没有 `CALLS`；语句的 `unknown` 含有 `call-target` |
 | `CALL` 的数据项重定义带 `VALUE` 的数据项 | 没有指向该 `VALUE` 的程序的 `CALLS` | 也有指向它的 `CALLS` |
 | `CALL` 重定义其值的表中的小写名称，`NOCASE`（Micro Focus）、IBM、GnuCOBOL | `unknown` 含有 `not-found` | `CALLS` 指向任何大小写的同名程序 |
+| 由 `EXEC SQL INCLUDE`、`-INC` 或 `++INCLUDE` 复制进来的文本 | 没有 `copy`，或是前面同一文件的 `COPY` 的，或缺少外层的语句 | `copy` 含有把它复制进来的每条语句 |
 
 
 格式 24 把 Oracle 语句中的密码写作 `***`（[密码](#密码)），另有下面第二个表中的差别。

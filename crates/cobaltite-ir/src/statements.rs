@@ -219,9 +219,9 @@ impl Lowerer<'_> {
         self.blocks[self.current].operations.push((operation, at));
     }
 
-    /// Where a node is in the source, with the COPY statements which brought it in.
+    /// Where a node is in the source, with the statements which copied it in.
     pub fn source_place(&self, node: &Tree) -> Position {
-        crate::syntax::source_place(node, &self.copies)
+        crate::syntax::source_place(node)
     }
 
     /// Ends the current block, and goes on with another one.

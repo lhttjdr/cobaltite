@@ -360,7 +360,7 @@ cobaltite check --json --dialect mf --for run,compile,java P.cbl
 | `file` | 文本所在的文件：相对项目（`--project`），否则相对当前目录，用 `/` 分隔。文本在 copybook 里时就是那个 copybook。不在该目录下的文件保留完整路径 |
 | `line`、`column` | 文本开始处，都从 1 起算。column 是该字符在物理行里的位置，按字符计（不按 UTF-8 字节）：固定格式下 A 区从第 8 列开始 |
 | `end_line`、`end_column` | 最后一个字符，包含在内。不知道时，或文本结束在另一个 copybook 里时省略 |
-| `copy` | 文本经过的 COPY 语句（以及 EXEC SQL INCLUDE 语句），程序里的那条在前。每项是该语句的 `{"file", "line", "column"}`。文本不来自 copybook 时为 `[]` |
+| `copy` | 把文本复制进来的语句，程序里的那条在前：`COPY`、`EXEC SQL INCLUDE`、`-INC` 和 `++INCLUDE`。每项是该语句的 `{"file", "line", "column"}`。文本不来自 copybook 时为 `[]` |
 
 COPY 链需要 `--preprocess`。没有它就不读 copybook，其中的文本也不检查。
 

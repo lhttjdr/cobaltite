@@ -830,7 +830,7 @@ fn switches_class(given: &[bool], highest: u8) -> Class {
 }
 
 /// Identifies a [`Position`].
-/// A place in the source: its file, line and column, and those of each COPY statement which brought it in,
+/// A place in the source: its file, line and column, and those of each statement which copied it in,
 /// so that each copy of a copybook is a place of its own.
 type At = (Option<Rc<str>>, i32, i32, Vec<(Option<Rc<str>>, i32, i32)>);
 
