@@ -1,10 +1,10 @@
 """Answers for the charts of 报表 beside those of ledger_more.py. Read only: the task files of the ledger as each hour of its git history
 has them, and as they stand now. What was not written then is not made up: a count of those without an estimate goes with the hours."""
-import re, subprocess, threading, time
+import collections, re, statistics, subprocess, threading, time
 
 SINCE, FIRST = "2026-12-22", "2027-01-01"  # of the history; of the sprints
-CATEGORY = dict(merged="done", done="done", dropped="dropped", running="doing", doing="doing", fix="doing", returned="doing", review="review")
-CATEGORY.update({"ready-to-merge": "ready", "merge-queue": "ready"})  # all others are todo: planned, todo, open, waiting, blocked
+CATEGORY = dict(merged="done", done="done", dropped="dropped", running="doing", doing="doing", fix="doing", returned="doing", review="review", blocked="blocked", waiting="blocked")
+CATEGORY.update({"ready-to-merge": "ready", "merge-queue": "ready"})  # all others are todo: planned, todo, open
 STATES = ("todo", "doing", "review", "ready", "done", "dropped")
 LOCK, KEPT = threading.Lock(), {}
 
@@ -37,7 +37,8 @@ def tasks(ledger, commit):
 def history(ledger):
     """(time, tasks) of the last commit of each hour, and of now. A commit never changes, so each is read once."""
     hours = {}
-    for line in git(ledger, "log", "main", f"--since={SINCE}", "--format=%H %ct", "--", "tasks").splitlines():
+    # A day without an hour is for git the present hour of that day, and the begin would move.
+    for line in git(ledger, "log", "main", f"--since={SINCE} 00:00", "--format=%H %ct", "--", "tasks").splitlines():
         commit, at = line.split(); hours.setdefault(int(at) // 3600, (int(at), commit))
     out = []
     with LOCK:
@@ -112,10 +113,74 @@ def burn(ledger):
     for name, take in (("all", lambda t: True), ("high", lambda t: t[3])):
         counts, hours = steps(points, take, one), steps(points, take, hours_of)
         row = lambda s: dict(zip(("left", "added", "done", "dropped"), (round(v, 2) for v in s)))
-        series[name] = [dict(count=row(c), hours=row(h), states={s: sum(t[0] == s and take(t) for t in now.values()) for s in STATES}) for (_, now), c, h in zip(points, counts, hours)]
+        series[name] = [dict(count=row(c), hours=row(h), states={s: sum(("todo" if t[0] == "blocked" else t[0]) == s and take(t) for t in now.values()) for s in STATES}) for (_, now), c, h in zip(points, counts, hours)]
     open_ = [t for t in points[-1][1].values() if t[0] not in ("done", "dropped")]
     answer = dict(points=[dict(at=p[0], all=a, high=h) for p, a, h in zip(points, series["all"], series["high"])],
                 without_estimate=dict(all=sum(t[1] is None for t in open_), high=sum(t[1] is None and t[3] for t in open_)),
                 sprint=sprint(ledger, points))
     ANSWER.update(burn=answer, until=time.time() + 60)
     return dict(answer)
+
+
+def ages(ledger, data):
+    """How long each open issue is in its state, and how long the finished ones of a week took from the begin of the work to the end."""
+    points = history(ledger); first = points[0][0]; since, begun, over = {}, {}, {}
+    for at, now in points:
+        for id, t in now.items():
+            if id not in since or since[id][0] != t[0]: since[id] = (t[0], at)
+            if t[0] in ("doing", "review"): begun.setdefault(id, at); over.pop(id, None)
+            elif t[0] == "done": over.setdefault(id, at)
+    end = points[-1][0]
+    took = sorted((over[i] - begun[i]) / 3600 for i in over if i in begun and end - over[i] < 7 * 86400 and over[i] > begun[i])
+    items = []
+    for id, t in points[-1][1].items():
+        if t[0] in ("done", "dropped") or id not in data["issues"]: continue
+        i = data["issues"][id]; task = next((x for x in i["tasks"] if x["state"] in ("doing", "review")), None)
+        flag = i["flag"] or {}
+        # The gates know of work which the file does not say yet.
+        events = [e["at"] for x in data["extra"][id]["T"].values() for e in x["events"]]; start = min([x for x in (begun.get(id), min(events, default=None)) if x], default=None)
+        state, at = t[0], since[id][1]
+        if state in ("todo", "doing", "review") and i["state"] in ("doing", "ready"):
+            state = i["state"]; at = (max(events, default=at) if state == "ready" else start) or at
+        items.append(dict(id=id, title=i["title"], high=t[3], state=state, since=int(at), begun=start and int(start), at_least=at == first,
+                          task=dict(id=task["id"], kind=task["kind"]["label"], state=task["state"], since=task["since"], held=bool(task["holder"])) if task else None,
+                          reason=flag.get("reason") if state == "blocked" else None, waits=[w["item"] for w in flag.get("for", []) if w["item"]] if state == "blocked" else []))
+    return dict(begin=first, items=items, took=dict(count=len(took), median=round(statistics.median(took), 1), most=round(took[min(len(took) - 1, int(len(took) * .85))], 1)) if len(took) > 4 else None)
+
+
+# What a return speaks of, by words which stand in it. One can speak of several; what none of them finds is told as such.
+CAUSES = [
+    ("case", "漏了情形", r"cases? missed|\bmissed\b|rows? (is |are )?(missing|lacks?)|(missing|lacks?|without) (a |its |the )?rows?|no rows?\b|other places?|not looked at|not named|do(es)? not name|only (looks at|covers|names)"),
+    ("test", "没有测试或没跑", r"no tests?\b|without (a |its |own )?tests?|tests? (is |are )?(missing|not run)|not run\b|not reached by|untested|not compiled|needs (the|its|a) .{0,20}\brun|\breds?\b"),
+    ("claim", "说法没有依据", r"untrue|not true|false (words?|sentence|statement)|contradict|no page|not (on|in) (the|any) pages?|pages? (says?|tells?|gives?) otherwise|without (a )?(search|page|proof|measurement)|\bclaims?\b|does not (say|hold)|unproven"),
+    ("wrong", "结果错了", r"wrong (result|answer|value|output|expectation|data|program)|regress|crash|panic|internal error|\bcorrupt|never ends|endless|loses|(gives|printed|prints) .{0,40}\b(instead|now)\b"),
+    ("refused", "误拒合法程序", r"valid .{0,60}(refused|stops?\b)|refus\w+ .{0,40}\bvalid|refus\w+ (is |are )?too wide|certain results? refused"),
+    ("silent", "没有告诉用户", r"\bsilent(ly)?\b|not told|untold|nothing (says|tells|is told)|without a word|says nothing|message (is |are )?(untrue|wrong|missing)"),
+    ("docs", "文档没有同步", r"\bguide\b|\bzh\b|\bja\b|\bdocs?\b|Affected|compatib|README|inventory"),
+]
+
+
+def returns(ledger, data, templates):
+    """Verdicts of the reviews in gates.tsv: how many tasks passed the first one, and what the returns speak of."""
+    labels = {k["key"]: k["label"] for t in templates.values() for k in t["step"]}
+    kinds, days, seen, items = {}, {}, set(), []
+    causes = collections.Counter(); begin = None
+    for line in open(ledger + "/gates.tsv", encoding="utf8"):
+        c = line.rstrip("\n").split("\t") + [""] * 3
+        if not c[0].startswith("20"): continue
+        at = int(time.mktime(time.strptime(c[0][:16], "%Y-%m-%d %H:%M"))); begin = begin or at
+        if c[2] not in ("pass", "return"): continue
+        kind = "unit" if c[3] == "test" else c[3]
+        k = kinds.setdefault(kind, dict(id=kind, label=labels.get(kind, kind), reviewed=0, first=0, returned=0)); d = days.setdefault(c[0][:10], dict(day=c[0][:10], reviewed=0, first=0, returned=0))
+        if (c[1], kind) not in seen:
+            seen.add((c[1], kind))
+            for x in (k, d): x["reviewed"] += 1; x["first"] += c[2] == "pass"
+        if c[2] != "return": continue
+        k["returned"] += 1; d["returned"] += 1
+        found = [id for id, _, words in CAUSES if re.search(words, c[5], re.I)]; causes.update(found)
+        i = data["issues"].get(c[1])
+        task = next((t["id"] for t in i["tasks"] if t["kind"]["id"] == kind), None) if i else None
+        items.append(dict(at=at, issue=c[1], task=task, title=i["title"] if i else None, kind=kind, causes=found, text=c[5][:400]))
+    order = {k: n for n, k in enumerate(labels)}
+    return dict(begin=begin, kinds=sorted(kinds.values(), key=lambda k: order.get(k["id"], 99)), days=list(days.values()), causes=[dict(id=i, label=l, count=causes[i]) for i, l, _ in CAUSES],
+                unnamed=sum(not i["causes"] for i in items), items=items[::-1])

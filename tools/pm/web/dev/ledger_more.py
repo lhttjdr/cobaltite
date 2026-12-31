@@ -210,6 +210,8 @@ def answer(url, data, base, roles, ledger, templates):
     if u.path == "/api/pool": found = pool(data()[0]["issues"])
     elif u.path == "/api/cost": found = cost(q.get("day"), data()[0]["issues"], roles)
     elif u.path == "/api/time": found = dict(issues=past(data()[0], templates, roles), forecast=forecast(ledger, data()[0]["issues"]))
+    elif u.path == "/api/ages": found = ledger_charts.ages(ledger, data()[0])
+    elif u.path == "/api/returns": found = ledger_charts.returns(ledger, data()[0], templates)
     elif u.path == "/api/burn": found = ledger_charts.burn(ledger)
     else: return None
     found["from"] = found.pop("from_", None)

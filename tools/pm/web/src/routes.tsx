@@ -1,4 +1,5 @@
 import { createRootRoute, createRoute, createRouter, Link, redirect } from "@tanstack/react-router";
+import { AgesPage } from "./ages";
 import { type BacklogFilter, BacklogPage } from "./backlog";
 import { type BoardFilter, BoardPage } from "./board";
 import { CostPage } from "./cost";
@@ -10,6 +11,7 @@ import { IssuePage, TaskPage } from "./issue";
 import { KnowledgePage } from "./knowledge";
 import { MemberPageView, PeoplePage } from "./people";
 import { PoolPage } from "./pool";
+import { ReturnsPage } from "./returns";
 import { KINDS, type SearchFilter, SearchPage } from "./search";
 import { TimePage } from "./time";
 import { WorkflowPage } from "./workflow";
@@ -72,8 +74,10 @@ const commit = createRoute({ getParentRoute: () => root, path: "/commit/$sha", c
 const burn = createRoute({ getParentRoute: () => root, path: "/burn", component: BurnPage });
 const daily = createRoute({ getParentRoute: () => root, path: "/daily", component: DailyPage });
 const flow = createRoute({ getParentRoute: () => root, path: "/flow", component: FlowPage });
+const returned = createRoute({ getParentRoute: () => root, path: "/returns", component: ReturnsPage });
+const ages = createRoute({ getParentRoute: () => root, path: "/ages", component: AgesPage });
 
-export const routeTree = root.addChildren([home, board, backlog, issue, task, file, commit, start, time, burn, daily, flow, cost, pool, people, member, pages, page, search, workflow]);
+export const routeTree = root.addChildren([home, board, backlog, issue, task, file, commit, start, time, burn, daily, flow, returned, ages, cost, pool, people, member, pages, page, search, workflow]);
 export const router = createRouter({ routeTree, scrollRestoration: true });
 
 declare module "@tanstack/react-router" {
