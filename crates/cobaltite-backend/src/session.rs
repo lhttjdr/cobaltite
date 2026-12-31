@@ -1,6 +1,7 @@
 //! Parsing one file, from settings to `cobaltite_api` results. A session owns
 //! the (non-`Send`) grammars, so it lives on a single thread.
 
+use cobaltite_parser::Platforms;
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
 use std::sync::Arc;
@@ -235,7 +236,7 @@ pub fn options(path: &str, text: &str, settings: &ParserSettings) -> Result<Pars
         dialect: syntax_of(settings).ok(),
         executing: false,
         debugging_mode: true,
-        branches_of_one_platform: false,
+        platforms: Platforms::All,
         symbols: match settings.sql {
             SqlPrecompiler::Oracle => {
                 let levels: Vec<&[String]> = settings.precompiler_options.iter().map(Vec::as_slice).collect();
@@ -370,7 +371,7 @@ impl Session {
 
     /// Parses `text` as the contents of `path`.
     pub fn parse_text(&mut self, path: &str, text: String, settings: &ParserSettings) -> Result<Parsed, ApiError> {
-        self.parse(path, text, None, settings, None, false)
+        self.parse(path, text, None, settings, None, false, Platforms::One)
     }
 
     /// As [`Session::parse_text`], for text read with [`read_source_checked`]: `read` is what reading
@@ -380,12 +381,12 @@ impl Session {
     /// of `analyze` and `export` have it; accepted, the warning of its point is in the messages and in
     /// [`Parsed::endings`], with one at each lone CR with text after it (T0429).
     pub fn parse_read(&mut self, path: &str, text: String, read: ReadBytes, settings: &ParserSettings) -> Result<Parsed, ApiError> {
-        self.parse_read_with(path, text, read, settings, false)
+        self.parse_read_with(path, text, read, settings, false, Platforms::One)
     }
 
     /// [`Session::parse_read`]; `as_check`: with the parser of `check` ([`Session::checking`]), without preprocessing too.
-    fn parse_read_with(&mut self, path: &str, text: String, read: ReadBytes, settings: &ParserSettings, as_check: bool) -> Result<Parsed, ApiError> {
-        let mut parsed = self.parse(path, text, Some(read), settings, None, as_check)?;
+    fn parse_read_with(&mut self, path: &str, text: String, read: ReadBytes, settings: &ParserSettings, as_check: bool, platforms: Platforms) -> Result<Parsed, ApiError> {
+        let mut parsed = self.parse(path, text, Some(read), settings, None, as_check, platforms)?;
         let outside = directives(settings)?;
         let terminal = parsed.retained.tree.as_ref().is_some_and(|t| cobaltite_semantics::names_terminal_format(t, &outside));
         let found = cobaltite_semantics::line_endings::decide(&parsed.retained.source_bytes, &*rules(settings)?, terminal);
@@ -422,7 +423,7 @@ impl Session {
         settings: &ParserSettings,
         kept: &mut KeptParse,
     ) -> Result<Parsed, ApiError> {
-        self.parse(path, text, None, settings, Some(kept), false)
+        self.parse(path, text, None, settings, Some(kept), false, Platforms::One)
     }
 
     fn parse(
@@ -433,6 +434,7 @@ impl Session {
         settings: &ParserSettings,
         kept: Option<&mut KeptParse>,
         as_check: bool,
+        platforms: Platforms,
     ) -> Result<Parsed, ApiError> {
         let started = Instant::now();
         // Copybooks get read while parsing, with the reading of a lone CR of these settings (T0411), whatever this
@@ -440,8 +442,7 @@ impl Session {
         set_thread(settings)?;
         let outside = directives(settings)?;
         // First, as it tells the settings which cannot be taken, with the file.
-        // The graph has all branches (`as_check`); the editor tells what check tells.
-        let opts = ParseOptions { read, branches_of_one_platform: !as_check, ..options(path, &text, settings)? };
+        let opts = ParseOptions { read, platforms, ..options(path, &text, settings)? };
         let oracle = oracle(settings)?;
         let encoding = convert::program_encoding(Path::new(path), settings)?;
         let format = match opts.format {
@@ -492,7 +493,7 @@ impl Session {
     pub fn outcome(&mut self, path: &str, settings: &ParserSettings, target: CodeTarget) -> Result<ParseOutcome, ApiError> {
         // Copybooks are read with the same encoding, which this sets.
         let (text, read) = read_source_checked(path, settings)?;
-        let opts = ParseOptions { executing: true, branches_of_one_platform: true, target, read: Some(read), ..options(path, &text, settings)? };
+        let opts = ParseOptions { executing: true, platforms: Platforms::One, target, read: Some(read), ..options(path, &text, settings)? };
         Ok(self.parser(settings, false)?.parse(&text, path, &opts, None))
     }
 
@@ -500,24 +501,24 @@ impl Session {
     /// gives the messages of strict mode among the warnings and what they were found in apart
     /// (`ParseResults::dialect_uses`), as a [`ParseOutcome`] does not; the text, read with the
     /// encoding of the settings, which this sets for the thread, as the copybooks are read with
-    /// it too; and the syntax of the file.
-    pub fn checking(&mut self, path: &str, settings: &ParserSettings) -> Result<Checking, ApiError> {
+    /// it too; and the syntax of the file. `platforms`: see [`cobaltite_parser::ParserConfig::platforms`].
+    pub fn checking(&mut self, path: &str, settings: &ParserSettings, platforms: Platforms) -> Result<Checking, ApiError> {
         let (text, read) = read_source_checked(path, settings)?;
-        let parser = self.parser_for_text(path, &text, settings, None, true)?;
+        let parser = self.parser_for_text(path, &text, settings, None, true, platforms)?;
         Ok(Checking { parser, text, read, syntax: syntax_of(settings)? })
     }
 
     /// As [`Session::checking`], for `cobaltite format`: never with preprocessing, and with its debugging lines as they are written.
     pub fn formatting(&mut self, path: &str, settings: &ParserSettings) -> Result<Formatting, ApiError> {
         let text = read_source(path, settings)?;
-        let parser = self.parser_for_text(path, &text, settings, Some(false), false)?;
+        let parser = self.parser_for_text(path, &text, settings, Some(false), false, Platforms::All)?;
         let cuts_ctrl_z = !syntax_of(settings).is_ok_and(|d| d.keeps_ctrl_z());
         Ok(Formatting { parser, encoding: settings.encoding.clone(), cuts_ctrl_z })
     }
 
     /// The parser of [`Session::checking`] for a file and its text; `preprocessing`, if given, in
     /// place of that of the settings. `debugging_mode`: see [`cobaltite_parser::ParserConfig::debugging_mode`].
-    fn parser_for_text(&mut self, path: &str, text: &str, settings: &ParserSettings, preprocessing: Option<bool>, debugging_mode: bool) -> Result<cobaltite_parser::CobolParser, ApiError> {
+    fn parser_for_text(&mut self, path: &str, text: &str, settings: &ParserSettings, preprocessing: Option<bool>, debugging_mode: bool, platforms: Platforms) -> Result<cobaltite_parser::CobolParser, ApiError> {
         let opts = options(path, text, settings)?;
         // The parser of cobaltite_parser does not take them for one parse; only the GrammarParser does.
         if !has_usual_line_endings(&opts, settings) {
@@ -537,8 +538,7 @@ impl Session {
             strict: opts.strict,
             dialect: opts.dialect,
             debugging_mode,
-            // Both branches are laid out.
-            branches_of_one_platform: preprocessing.is_none(),
+            platforms,
             symbols: opts.symbols,
             sql_include_folders: opts.sql_include_folders,
             cobcpy: opts.cobcpy,
@@ -559,10 +559,11 @@ impl Session {
         first(&outcome.tree?, "execSQLStatement")
     }
 
+    /// For the index, the classes and the overview, which tell no refusal of a program: with the branches of all platforms.
     pub fn parse_file(&mut self, path: &str, settings: &ParserSettings) -> Result<Parsed, ApiError> {
         // The line endings are decided by parse_read (T0411).
         let (text, bad) = read_source_checked(path, settings)?;
-        self.parse_read(path, text, bad, settings)
+        self.parse_read_with(path, text, bad, settings, false, Platforms::All)
     }
 
     /// [`Session::parse_file`] with the parser of `check`, whose messages the graph tells: without preprocessing the
@@ -570,7 +571,7 @@ impl Session {
     /// is the plain one.
     pub fn parse_file_as_check(&mut self, path: &str, settings: &ParserSettings) -> Result<Parsed, ApiError> {
         let (text, bad) = read_source_checked(path, settings)?;
-        self.parse_read_with(path, text, bad, settings, true)
+        self.parse_read_with(path, text, bad, settings, true, Platforms::AllOrOne)
     }
 
     /// For which compiler a file was written, by what is in it: as `cobaltite detect`

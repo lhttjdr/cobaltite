@@ -13,7 +13,7 @@ use std::sync::Arc;
 
 use cobaltite_cobol::sources::{CompilerDirectives, ContinuationOfLines, DebuggingMode, DebuggingReach, InlineComments, LOCCount, ProgramArea, SourceCharacters, SqlComments};
 use cobaltite_cobol::files::CobolFiles;
-use cobaltite_cobol::sources::conditional_compilation::{first_which_parses, Branches};
+use cobaltite_cobol::sources::conditional_compilation::{first_which_parses, Branches, Platforms, Read};
 use cobaltite_cobol::{column_rule, SourceFormat, TabStops};
 use cobaltite_core::data::{Data, Position, Report, TokenRef};
 use cobaltite_core::grammar::{Gid, Grammars};
@@ -53,8 +53,8 @@ pub struct ParseOptions {
     pub executing: bool,
     /// See [`cobaltite_parser::ParserConfig::debugging_mode`].
     pub debugging_mode: bool,
-    /// See [`cobaltite_parser::ParserConfig::branches_of_one_platform`].
-    pub branches_of_one_platform: bool,
+    /// See [`cobaltite_parser::ParserConfig::platforms`].
+    pub platforms: Platforms,
     /// The symbols which are defined from outside the source: those of DEFINE= of Pro*COBOL (Pro*COBOL Programmer's Guide 10.2,
     /// 14-14), for EXEC ORACLE IFDEF and IFNDEF.
     pub symbols: Vec<String>,
@@ -419,11 +419,22 @@ impl GrammarParser {
 
 impl Parser for GrammarParser {
     fn parse(&self, text: &str, path: &str, opts: &ParseOptions, mut kept: Option<&mut KeptParse>) -> ParseOutcome {
-        first_which_parses(
-            opts.branches_of_one_platform,
+        // As `CobolParser` does it.
+        let read = first_which_parses(
+            if opts.copybook { Platforms::All } else { opts.platforms },
             |outcome: &ParseOutcome| outcome.accepted,
             |branches, is_first| self.parse_once(text, path, opts, kept.as_deref_mut().filter(|_| is_first), branches),
-        )
+        );
+        match read {
+            Read::Whole(outcome) => outcome,
+            Read::OfOne { mut result, branches } => {
+                if !result.accepted {
+                    result.errors.iter_mut().take(1).for_each(|(_, text)| branches.tell_in(text));
+                    result.told.iter_mut().take(1).for_each(|told| branches.tell_in(&mut told.text));
+                }
+                result
+            }
+        }
     }
 }
 
@@ -466,7 +477,7 @@ impl Parser for PreprocessingParser {
             dialect: opts.dialect,
             executing: opts.executing,
             debugging_mode: opts.debugging_mode,
-            branches_of_one_platform: opts.branches_of_one_platform,
+            platforms: opts.platforms,
             symbols: opts.symbols.clone(),
             sql_include_folders: opts.sql_include_folders.clone(),
             cobcpy: opts.cobcpy.clone(),

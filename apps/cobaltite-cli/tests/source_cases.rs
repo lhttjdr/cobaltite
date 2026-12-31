@@ -344,7 +344,7 @@ fn every_row_has_its_program() {
     let mut rows = BTreeSet::new();
     for l in table("copy-replace.tsv").lines().skip(1).chain(table("mf-oldcopy.tsv").lines().skip(1)).chain(table("procobol-copybooks.tsv").lines().skip(1)) {
         let r: Vec<&str> = l.split('\t').collect();
-        let is_here = r[8] != "unsettled" && r[4] != "n/a" && (!is_of_copy(r[0]) || r[7].contains("source_cases.rs::source_cases"));
+        let is_here = r[8] != "unsettled" && r[4] != "n/a" && !r[7].starts_with("apps/cobaltite-cli/tests/conditions.rs::") && (!is_of_copy(r[0]) || r[7].contains("source_cases.rs::source_cases"));
         if is_here {
             assert!(rows.insert((r[0].to_string(), r[8] == "defect")), "{} twice", r[0]);
         }

@@ -60,7 +60,7 @@ pub struct Reading {
     pub debugging_mode: bool,
     /// See [`crate::CobolParser::parse_as_written`].
     pub as_written: bool,
-    /// Which lines count where the platform is not known: see [`crate::ParserConfig::branches_of_one_platform`].
+    /// Which lines count where the platform is not known: see [`crate::ParserConfig::platforms`].
     pub branches: Branches,
 }
 

@@ -73,21 +73,69 @@ impl Branches {
     }
 }
 
-/// Parses a source, and once more for each platform where its text does not parse and is not the same on both: `parse` gets the branches
-/// to read and whether it is the first parse, and gives its result with whether the text differs ([`ConditionalCompilation::readings_differ`]).
-/// The first which `is_parsed` is taken. If none is, it is that as on UNIX. `of_one_platform`: never the text of both side by side.
-pub fn first_which_parses<R>(of_one_platform: bool, is_parsed: impl Fn(&R) -> bool, mut parse: impl FnMut(Branches, bool) -> (R, bool)) -> R {
-    let first = if of_one_platform { Branches::OfUnix } else { Branches::Every };
+/// Which text a reader of a source takes, where the platform is not known and the source asks for it.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum Platforms {
+    /// That of all platforms side by side, as the source has it. If it does not parse so, it is not parsed: a reader which tells no
+    /// refusal of the program must not get the text of one platform alone.
+    #[default]
+    All,
+    /// That of one, so that nothing comes of two branches side by side. For a reader which tells the refusals of the program
+    /// (`cobaltite_semantics::Program::refused`): the one for the platform has [`Branches::not_checked`].
+    One,
+    /// That of all, or of one where it does not parse. For such a reader, too.
+    AllOrOne,
+}
+
+/// The result of [`first_which_parses`]. Who gets it has to tell which text it is of.
+#[must_use]
+pub enum Read<R> {
+    /// Of the source as it is.
+    Whole(R),
+    /// Of the text of one platform. The branches of the other were not read: [`Branches::not_checked`] of `branches` tells it.
+    OfOne { result: R, branches: Branches },
+}
+
+impl Branches {
+    /// What a message ends with where only these branches were read; nothing for all. It is the only place which has these words.
+    pub fn not_checked(self) -> &'static str {
+        match self {
+            Branches::Every => "",
+            Branches::OfUnix => "; read as on UNIX: the branch for Windows was not checked",
+            Branches::OfWindows => "; read as on Windows: the branch for UNIX was not checked",
+        }
+    }
+
+    /// Puts it at the end of the sentence of an error, for a text which does not parse.
+    pub fn tell_in(self, error: &mut String) {
+        error.truncate(error.trim_end_matches('.').len());
+        error.push_str(self.not_checked());
+        error.push('.');
+    }
+
+    /// Those whose text a mark `notKnown` is of, by the names of its children.
+    pub fn of_mark(mark: &Rc<Tree>) -> Branches {
+        [Branches::OfUnix, Branches::OfWindows].into_iter().find(|b| b.reading().is_some_and(|i| mark.has_child(PLATFORMS[i].1))).unwrap_or_default()
+    }
+}
+
+/// Parses a source, and once more for each platform where `platforms` lets it, its text does not parse and is not the same on both: `parse`
+/// gets the branches to read and whether it is the first parse, and gives its result with whether the text differs
+/// ([`ConditionalCompilation::readings_differ`]). The first which `is_parsed` is taken. If none is, it is that as on UNIX.
+pub fn first_which_parses<R>(platforms: Platforms, is_parsed: impl Fn(&R) -> bool, mut parse: impl FnMut(Branches, bool) -> (R, bool)) -> Read<R> {
+    let first = if platforms == Platforms::One { Branches::OfUnix } else { Branches::Every };
     let (result, differs) = parse(first, true);
-    if is_parsed(&result) || !differs {
-        return result;
+    if !differs || first == Branches::Every && (platforms == Platforms::All || is_parsed(&result)) {
+        return Read::Whole(result);
     }
-    let on_unix = if of_one_platform { result } else { parse(Branches::OfUnix, false).0 };
-    if is_parsed(&on_unix) {
-        return on_unix;
+    let on_unix = if first == Branches::OfUnix { result } else { parse(Branches::OfUnix, false).0 };
+    if !is_parsed(&on_unix) {
+        let on_windows = parse(Branches::OfWindows, false).0;
+        if is_parsed(&on_windows) {
+            return Read::OfOne { result: on_windows, branches: Branches::OfWindows };
+        }
     }
-    let on_windows = parse(Branches::OfWindows, false).0;
-    if is_parsed(&on_windows) { on_windows } else { on_unix }
+    Read::OfOne { result: on_unix, branches: Branches::OfUnix }
 }
 
 /// The directives of a block, which go together.
@@ -369,8 +417,13 @@ impl ConditionalCompilation {
             problems = vec![shared, own];
         }
         self.problems.extend(problems.into_iter().flatten());
+        // Of the text which goes on: a `$DISPLAY` in a branch which was not read is not told.
         let mut told: Vec<Report> = Vec::new();
-        for report in self.readings.iter_mut().flat_map(|r| std::mem::take(&mut r.told)) {
+        let mut all: Vec<Vec<Report>> = self.readings.iter_mut().map(|r| std::mem::take(&mut r.told)).collect();
+        if let Some(i) = self.branches.reading().filter(|i| *i < all.len()) {
+            all = vec![all.swap_remove(i)];
+        }
+        for report in all.into_iter().flatten() {
             if !told.iter().any(|t| t.text == report.text) {
                 told.push(report);
             }

@@ -3136,11 +3136,7 @@ fn platform_condition(directive: &Rc<Tree>, id: ProgramId, model: &mut Model) {
     // The $ before it is not in the tree.
     let text = if is_dollar && !text.starts_with('$') { format!("${text}") } else { text };
     let of_iso = if is_dollar { "" } else { ", which tell it of $IF, and no page tells whether >>IF knows them" };
-    let read = match () {
-        () if mark.has_child("unix") => "; read as on UNIX: the branch for Windows was not checked",
-        () if mark.has_child("windows") => "; read as on Windows: the branch for UNIX was not checked",
-        () => "",
-    };
+    let read = cobaltite_parser::Branches::of_mark(&mark).not_checked();
     let why = format!(
         "not supported: {text}, as Micro Focus defines __windows or __unix by the platform which compiles (HRLHLHCOMP0N, \
          HRLHLHCOMP0K{of_iso}), and it is not known: {}, or give --define __windows or --define __unix{read}",
