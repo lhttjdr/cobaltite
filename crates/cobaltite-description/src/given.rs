@@ -93,6 +93,9 @@ pub fn give_in(name: &str, kind: &Kind, target: &mut [u8], value: &Value, encodi
         }
     }
     let size = target.len();
+    if matches!(kind, Kind::ExternalFloat(_)) {
+        return wrong(format_args!("not yet: a value in the description for {name}: external floating-point items are not done yet"));
+    }
     match (value, kind) {
         (Value::Bytes(b), _) if b.len() == size => target.copy_from_slice(b),
         (Value::Bytes(b), _) => return wrong(format_args!("{name} has {size} bytes, not {}", b.len())),

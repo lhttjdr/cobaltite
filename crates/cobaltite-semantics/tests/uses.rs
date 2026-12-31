@@ -787,6 +787,11 @@ fn start_of_a_thread_writes_its_status_and_handle_fku0q6e4gsbdnxs7loaihg() {
         uses.sort();
         assert_eq!(uses, expected, "{phrases}");
     }
+    // THR-007 (defect): WAIT has no role in uses today, so T is shown without one; HRLHLHPDFC0D has WAIT read and
+    // invalidate the thread handle (T Read once corrected).
+    let source = "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 T USAGE THREAD-POINTER.\nPROCEDURE DIVISION.\n    WAIT T.\n    STOP RUN.\n";
+    let uses = uses_of(source, Some("MF"), Options::of(Dialect::MicroFocus), &["T"]);
+    assert!(uses.is_empty(), "THR-007: WAIT has no role yet, and HRLHLHPDFC0D reads T: {uses:?}");
 }
 
 /// The run-time library of Pro*COBOL reads the flags of the ORACA at each SQL statement which runs, not at a declaration
@@ -840,6 +845,10 @@ fn operands_which_share_storage_hrlhlhdpf60ru031() {
         ("STRING XB DELIMITED BY SIZE INTO X.", "STRING with XB and X", "STRING with XB and X"),
         ("UNSTRING X DELIMITED BY 'c' INTO XB Y.", "UNSTRING with X and XB", "UNSTRING with X and XB"),
         ("INSPECT X REPLACING ALL 'a' BY XA.", "INSPECT with XA and X", "INSPECT with XA and X"),
+        // INSPECT TALLYING: a pattern or a BEFORE/AFTER text of a phrase with a counter of another, and IBM's item with its text.
+        ("INSPECT Y TALLYING M FOR ALL N9 N FOR ALL 'b'.", "INSPECT with N9 and N", "INSPECT with N9 and N"),
+        ("INSPECT X TALLYING M FOR ALL 'a' N FOR CHARACTERS BEFORE XA.", "", "INSPECT with XA and X"),
+        ("INSPECT X TALLYING M FOR ALL 'a' N FOR CHARACTERS BEFORE X.", "", "INSPECT with X and X"),
         // The same byte: another data description entry for Micro Focus, told by IBM.
         ("MOVE XA TO X.", "MOVE with XA and X", ""),
         ("MOVE XR TO XA.", "MOVE with XR and XA", ""),

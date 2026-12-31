@@ -2,7 +2,7 @@
 id: T1213
 title: "check, lint and analyze read debugging lines as comments even WITH DEBUGGING MODE (MF, IBM, GC)"
 short: "check/lint/流程图：WITH DEBUGGING MODE 时调试行被当注释"
-state: doing
+state: merge-queue
 priority: high
 size: S
 estimate_h: 2
@@ -65,17 +65,20 @@ OLC-082. A valid program gets 'problem: X is not defined', and the graph lacks t
 - 2026-12-31 15:22: design round 4, f2973bd6c (P33 to P35). Place of a debugging line by dialect, each manual read (docs/evidence/README.md, place-of-debugging-lines); RM/COBOL: comments before OBJECT-COMPUTER; W1 with a true reason for each dialect, new W5; rows DBL-109 to 125, 044, 045, 052, 054, 062 changed, cells of 070 to 073, 075, 082, 097. New finding: with a clause which REPLACE takes away, `D COPY` alone is carried out in MF, IBM, ISO 1985 and RM, and nothing tells it (main and 9e041c978; DBL-122, 123). For the engineer: selfcheck/T1213-programs-3.txt (programs), T1213-guide-3.md (guide in en, zh, ja, tests to add). Every row tried on main and on 9e041c978: T1213-logs/rule-against-rows.log.
 - 2026-12-31 15:22: until the code follows, `rows_and_programs` of apps/cobaltite-cli/tests/debugging_lines.rs is red on the branch (rows without programs, DBL-052 without RM); the docs tests are green 11/11. Do not batch the branch at this commit.
 - 2026-12-31 15:33: design round 5, 6e69b268e: cut as the PM said. RM/COBOL is read as run reads it (DebuggingReach::Unsettled); no W5, no place rule; rows 109 to 111 and 113 to 121 out (ids stay with T1300), DBL-126 to 138 new (all RM). DBL-112 stays, as it is about MF, IBM, ISO 1985 and GC. IBM is as ISO 1985 for COPY and REPLACE on such a line: its page is clear (6.5 LR, PDF pages 735, 745), so T1301 has both. The model runs the tree part: 252 programs in their dialects, none against the rows. For T1300: selfcheck/T1300-rows.tsv, T1300-programs.txt, T1300-guide.md, T1300-logs. rows_and_programs stays red until the code follows.
+- 2026-12-31 16:25: code round 4 for design 6e69b268e (main 368596541 merged as 9dbe4ebc7), committed 228a7863c; precheck against 368596541 ok; check timed with both binaries on one pool machine: 13.1-13.5 s main, 13.3-13.6 s branch (45,505 lines), no difference for 1,000 methods; code submitted.
+- 2026-12-31 17:15: unit loop on 7915dc709 and 6f22fefae: row audit (10 RM rows Java no), tests-for commands green, golden full, three_ways lines for 5 differences; unit submitted. Logs selfcheck/T1213-logs/unit.log.
+- 2026-12-31 17:35: unit return answered in e52d46e62 (DBL-146 GC, not-yet words of the RM cases, design sentence); code submitted.
 
 ## Result
 
-
-- Commits: 6da9d5b3c, 658b13786, 36fbd7932, 907218f74, 83f15aaea (design) and 9e041c978 (code); branch t1213-debugging, base origin/main 118f80ca7 merged as 8aa1cd983.
-- Tests: pool runs on 2026-12-31: golden full 3/3 (510/510, 459/459), backend whole COBOL 85 1/1, parser/cobol/grammars/semantics/ir/backend/interp/lib tests all green (unit.log), cli debugging_lines 17/17 and 251 case programs, interp debugging 11/11, LSP server 33/33; precheck 9e041c978 against 118f80ca7 ok (all steps; see selfcheck/T1213-logs/precheck.log). No test of the first run remains red.
-- Docs: docs/using/other-results.md (Debugging lines section and six rows), docs/ai/graph-export/README.md, docs/dialects/compatibility/execution.md, all in en, zh and ja; design/debugging-lines.md, design/cases/debugging-lines.tsv, design/cases/copy-replace.tsv.
-- Affected: programs of Micro Focus, IBM and ISO 1985 after, beside or around one WITH DEBUGGING MODE (without the clause) now run instead of being refused; their D lines are comments. RM/COBOL: no program changes with run, compile and java (the next task T1300 changes them). Micro Focus, IBM, ISO 1985 with a clause which REPLACE takes away and only COPY, REPLACE or INCLUDE on D lines: refused (W3; were carried out). Micro Focus, IBM and ISO 1985: a clause which REPLACE makes in a program without END PROGRAM whose only debugging lines are behind its last statement is refused (was run without them). GnuCOBOL: a clause in a comment-entry, or in the pseudo-text of a REPLACE behind SOURCE-COMPUTER, leaves debugging lines comments (were executed). GnuCOBOL: lines before the clause or a clause REPLACE makes are comments (were refused). check, lint, the editor and analyze now read D lines as text for all dialects but Hitachi (were comments; false "X is not defined" and FLW001 go, real faults come, statements of the graph include them and later ids change). Guide: docs/using/other-results.md "What changes for a program" and "Debugging lines" (en, zh, ja) say who, old and new, and what to do.
-
+- Commits: 6da9d5b3c to 6e69b268e (design), 9e041c978, 228a7863c, 40b1c6678, c85ef87b9 (code), 7915dc709, 6f22fefae, e52d46e62 (unit); branch t1213-debugging, main 368596541 merged as 9dbe4ebc7.
+- Tests: on c85ef87b9 debugging_lines 17/17, interp micro_focus 242/242, directive_cases 4/4, source_cases 18/18, rules and docs tests; precheck against 228a7863c ok but for the text step (en guide alone changed since that base, by one word which zh and ja had). On 40b1c6678 also parser, backend, LSP, results_of_run (no changed RM program from this branch), cargo check --tests without warnings. Full precheck on 228a7863c against 368596541 ok. Golden full last on 9e041c978. Speed of check: no measurable difference (both binaries on one machine).
+- Docs: docs/using/other-results.md and docs/dialects/compatibility/execution.md (en, zh, ja), docs/ai/graph-export/README.md, design/debugging-lines.md, design/cases/debugging-lines.tsv.
+- Affected (against main): RM/COBOL unchanged. Micro Focus, IBM, ISO 1985 programs after, beside or around one WITH DEBUGGING MODE, without the clause, run instead of being refused. COPY, REPLACE, EXEC SQL INCLUDE in column 8 of a debugging line with the clause are done. Refused before the run: a clause REPLACE makes in a program without END PROGRAM whose only debugging lines are behind its last statement; a clause REPLACE takes away where the only debugging lines are COPY, REPLACE or EXEC SQL INCLUDE. GnuCOBOL: a clause in a comment-entry or in pseudo-text leaves the lines comments; lines before the clause are comments. check, lint, editor, analyze read the lines as run does (not Hitachi). Who and what to do: docs/using/other-results.md.
 
 ## Notes for others
 
-- Look-at-again notes of precheck (non-failing): rows DBL-070, 071, 072, 075, 076, 082 name test functions which do not call the command in their text (the tests call library functions or the CLI directly under another name); the rows say `yes`; precheck suggests calling it or writing `read`.
 - For the batch with T0614 (Hitachi runs): once both are merged, `run` takes debugging lines of a program with the clause as comments (Hitachi reach is Nothing), and only check, lint, the editor and analyze tell it (T3). Today no Hitachi program runs, so nothing is silent now. Whoever is merged second needs a row for it, and a decision whether `run` tells it.
+- Look-at-again note of precheck (non-failing): row DBL-076 says check `yes` and its test calls lint, which that column covers.
+- T1300 (place rule of RM/COBOL) and T1301 (IBM, ISO 1985 COPY and REPLACE before the text manipulation) are the named limits.
+- 2026-12-31 17:14 pm: unit PASSED (e52d46e62).

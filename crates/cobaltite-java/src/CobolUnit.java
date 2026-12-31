@@ -114,6 +114,7 @@ final class CobolUnit {
 
     /** Tells what went wrong in call `calls`. */
     private static void failed(PrintStream results, int calls, RuntimeException e) {
+        Cobol.Left.of(e);
         tellSaid(results, calls);
         System.out.flush();
         String message = e.getMessage() == null ? e.toString() : e.getMessage();

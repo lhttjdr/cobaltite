@@ -5,7 +5,7 @@ How `cobaltite run` keeps the files of an OpenTP1 run right between its processe
 ## Purpose and limits
 
 - DAM files and TAM tables, by CBLDCDAM and CBLDCTAM, and the files of COBOL which client and service programs open.
-- Only `cobaltite run`. Compiled programs and Java refuse `[opentp1]` before they start.
+- `cobaltite run`, and compiled programs for the single-process base (S1) of [opentp1.md](opentp1.md#compiled-programs-the-single-process-base-s1): a description with no `dam`/`tam` file starts compiled, but no host file is opened or changed in S1; a description with a `[[opentp1.dam]]` or `[[opentp1.tam]]` entry is refused before a compiled program starts (S2). Java refuses every `[opentp1]`.
 
 ## Parts
 

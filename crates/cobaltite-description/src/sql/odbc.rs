@@ -845,11 +845,45 @@ fn best_match(mut candidates: Vec<(usize, Vec<&Declared>)>, own: &[Option<&str>]
 }
 
 /// The call of a stored procedure for the driver, of the text of CALL (iaq1742951816041 of Visual COBOL 12.0) or EXECSP
-/// (gmc1742952483983), without FOR and with `?` for each host variable: `[? =] CALL name [(parameter, ...)]`,
-/// `EXECSP [? =] name [parameter, ...] [WITH RECOMPILE]`, where a parameter is `[keyword =] ? [IN | INPUT | INOUT | OUT |
+/// (gmc1742952483983), without FOR and with `?` for each host variable: `[? =] CALL name [parameters]`,
+/// `EXECSP [? =] name [parameters] [WITH RECOMPILE]`, where the parameters are "a comma separated list, optionally enclosed in
+/// parentheses" (dbesql.htm of Net Express 5.1), and one is `[keyword =] ? [IN | INPUT | INOUT | OUT |
 /// OUTPUT]` or a literal; WITH RECOMPILE "is ignored and has no effect". A keyword is `name => ?` for PostgreSQL ("Calling
 /// Functions", 4.3 of the PostgreSQL documentation). An error is why it is refused.
 pub fn call_of(text: &str, server: crate::Server) -> Result<CallText, String> {
+    read_call(text, server, false)
+}
+
+/// The same for a call in dynamic SQL, what is between its braces ([`dynamic_call`]). That is "ODBC cannonical stored procedure syntax"
+/// (cdz1742952471651 of Visual COBOL 12.0), which has the parameters in parentheses.
+pub fn call_of_dynamic(text: &str, server: crate::Server) -> Result<CallText, String> {
+    read_call(text, server, true)
+}
+
+/// What follows the closing parenthesis of the first parenthesis group of `list`, if it closes.
+fn after_parenthesis(list: &str) -> Option<&str> {
+    let mut depth = 0usize;
+    let close = outside(list).find_map(|(i, c)| {
+        match c {
+            '(' => depth += 1,
+            ')' => {
+                depth = depth.saturating_sub(1);
+                if depth == 0 { return Some(i); }
+            }
+            _ => {}
+        }
+        None
+    });
+    close.map(|i| list[i + 1..].trim_start())
+}
+
+/// Whether `after` continues an expression: a comma, an arithmetic operator of SQL.kg, or `CONCAT`.
+fn continues_expression(after: &str) -> bool {
+    let is_concat = after.get(..6).is_some_and(|w| w.eq_ignore_ascii_case("CONCAT")) && !after[6..].starts_with(|c: char| c.is_alphanumeric() || c == '_');
+    after.starts_with(',') || after.starts_with(['+', '-', '*', '/']) || after.starts_with("||") || is_concat
+}
+
+fn read_call(text: &str, server: crate::Server, is_dynamic: bool) -> Result<CallText, String> {
     // The first `=` is that of the result, which only a `?` can be before.
     fn after_result(t: &str) -> Option<&str> {
         t.strip_prefix('?').and_then(|r| r.trim_start().strip_prefix('=')).map(str::trim_start)
@@ -864,27 +898,33 @@ pub fn call_of(text: &str, server: crate::Server) -> Result<CallText, String> {
         (t, has_result) = (rest, true);
     }
     let (name, arguments) = if let Some(rest) = after_word(t, "CALL") {
-        match outside(rest).find(|(_, c)| *c == '(') {
-            None => (rest.trim(), Vec::new()),
-            Some((open, _)) => {
-                let inside = rest[open + 1..].trim_end();
-                let Some(inside) = inside.strip_suffix(')') else { return Err("CALL with something after its parameters (iaq1742951816041 of Visual COBOL 12.0)".into()) };
-                (rest[..open].trim(), if inside.trim().is_empty() { Vec::new() } else { at_commas(inside) })
-            }
+        let (name, list) = after_name(rest);
+        // Parentheses right behind the name are those of the parameters, or one expression of a list (`(?)` and `(1 + 2) * 3`).
+        if list.starts_with('(') && enclosed(list).is_none() && !continues_expression(after_parenthesis(list).unwrap_or("")) {
+            return Err("CALL with something after its parameters (iaq1742951816041 of Visual COBOL 12.0)".into());
         }
+        if is_dynamic && !list.is_empty() && enclosed(list).is_none() {
+            return Err("parameters without parentheses, which the syntax of ODBC for a call in braces has (cdz1742952471651 of Visual COBOL 12.0)".into());
+        }
+        if after_word(list, "WITH").is_some() {
+            return Err("CALL with something after its parameters (iaq1742951816041 of Visual COBOL 12.0)".into());
+        }
+        (name, parameters(list))
     } else if let Some(mut rest) = after_word(t, "EXECSP") {
         if let Some(r) = after_result(rest) {
             (rest, has_result) = (r, true);
         }
-        let end = outside(rest).find(|(_, c)| c.is_whitespace()).map_or(rest.len(), |(i, _)| i);
-        let (name, mut inside) = (&rest[..end], rest[end..].trim());
+        let (name, mut inside) = after_name(rest);
         let upper = inside.to_ascii_uppercase();
         if let Some(before) = upper.strip_suffix("RECOMPILE").map(str::trim_end).and_then(|b| b.strip_suffix("WITH")) {
-            if before.is_empty() || before.ends_with(char::is_whitespace) {
+            if before.is_empty() || before.ends_with(|c: char| c.is_whitespace() || c == ')') {
                 inside = inside[..before.len()].trim_end();
             }
         }
-        (name, if inside.is_empty() { Vec::new() } else { at_commas(inside) })
+        if inside.starts_with('(') && enclosed(inside).is_none() && !continues_expression(after_parenthesis(inside).unwrap_or("")) {
+            return Err("EXECSP with something after its parameters (gmc1742952483983 of Visual COBOL 12.0)".into());
+        }
+        (name, parameters(inside))
     } else {
         return Err("a block of statements, which is no call of a stored procedure".into());
     };
@@ -1008,6 +1048,40 @@ fn outside(text: &str) -> impl Iterator<Item = (usize, char)> + '_ {
         }
         None => true,
     })
+}
+
+/// The name of a stored procedure at the start of a text, and what follows it, without the spaces between them: the name ends at a
+/// parenthesis or a space, but not in quotation marks or brackets, as `[MY PROC]` of SQL Server, nor beside the period of `S . P`.
+fn after_name(text: &str) -> (&str, &str) {
+    let text = text.trim();
+    let mut in_brackets = false;
+    let end = outside(text).find(|&(i, c)| {
+        in_brackets = c == '[' || in_brackets && c != ']';
+        let is_beside_period = || text[..i].trim_end().ends_with('.') || text[i..].trim_start().starts_with('.');
+        !in_brackets && (c == '(' || c.is_whitespace() && !is_beside_period())
+    });
+    let end = end.map_or(text.len(), |(i, _)| i);
+    (&text[..end], text[end..].trim_start())
+}
+
+/// What is in the parentheses which the whole of a text is in.
+fn enclosed(text: &str) -> Option<&str> {
+    let mut depth = 0usize;
+    let close = outside(text).find(|(_, c)| {
+        match c {
+            '(' => depth += 1,
+            ')' => depth = depth.saturating_sub(1),
+            _ => {}
+        }
+        depth == 0
+    });
+    close.filter(|(i, c)| text.starts_with('(') && *c == ')' && i + 1 == text.len()).map(|(i, _)| &text[1..i])
+}
+
+/// The parameters of a list with or without its parentheses.
+fn parameters(list: &str) -> Vec<&str> {
+    let list = enclosed(list).unwrap_or(list);
+    if list.trim().is_empty() { Vec::new() } else { at_commas(list) }
 }
 
 /// The parts of a text between its commas, but not those in literals and parentheses.
@@ -2024,6 +2098,53 @@ mod tests {
         assert_eq!(call("EXECSP ? = S.P ?, 'x' , ? WITH RECOMPILE"), made("{? = call S.P(?, 'x', ?)}", &[Out, In, In]));
         assert_eq!(call("EXECSP P 'x' , ? OUTPUT WITH RECOMPILE"), made("{call P('x', ?)}", &[Out]));
         assert_eq!(call("execsp P with recompile"), made("{call P()}", &[]));
+        // "A comma separated list, optionally enclosed in parentheses" (dbesql.htm of Net Express 5.1): one text for the driver. Rows
+        // OES-095 to OES-098.
+        for text in ["EXECSP P (?, ? OUT)", "EXECSP P(?, ? OUT)", "EXECSP P ?, ? OUT", "EXECSP P (?, ? OUT) WITH RECOMPILE", "EXECSP P(?, ? OUT)WITH RECOMPILE", "CALL P ?, ? OUT", "CALL P (?, ? OUT)"] {
+            assert_eq!(call(text), made("{call P(?, ?)}", &[In, Out]), "{text}");
+        }
+        for text in ["EXECSP P ()", "EXECSP P () WITH RECOMPILE", "EXECSP P( )"] {
+            assert_eq!(call(text), made("{call P()}", &[]), "{text}");
+        }
+        assert_eq!(call("EXECSP P (?), ?"), made("{call P((?), ?)}", &[In, In]));
+        assert_eq!(call("EXECSP P (1 + 2)"), made("{call P(1 + 2)}", &[]));
+        assert_eq!(call("EXECSP P (1 + 2) * 3"), made("{call P((1 + 2) * 3)}", &[]));
+        assert_eq!(call("EXECSP P (')', ?)"), made("{call P(')', ?)}", &[In]));
+        assert_eq!(call("EXECSP ? = P (?)"), made("{? = call P(?)}", &[Out, In]));
+        // Rows OES-097 and OES-107: the same for CALL.
+        assert_eq!(call("CALL P (?), ?"), made("{call P((?), ?)}", &[In, In]));
+        assert_eq!(call("CALL P (?), ? OUT"), made("{call P((?), ?)}", &[In, Out]));
+        assert_eq!(call("CALL P (1 + 2)"), made("{call P(1 + 2)}", &[]));
+        assert_eq!(call("CALL P (1 + 2) * 3"), made("{call P((1 + 2) * 3)}", &[]));
+        assert_eq!(call("CALL P (1 + 2) * 3, ?, ? OUT"), made("{call P((1 + 2) * 3, ?, ?)}", &[In, Out]));
+        assert_eq!(call("CALL P (1 + 2) CONCAT 'x'"), made("{call P((1 + 2) CONCAT 'x')}", &[]));
+        assert_eq!(call("CALL P (1 + 2) || 'x'"), made("{call P((1 + 2) || 'x')}", &[]));
+        assert_eq!(call("CALL P (')', ?)"), made("{call P(')', ?)}", &[In]));
+        assert_eq!(call("? = CALL P (?)"), made("{? = call P(?)}", &[Out, In]));
+        // The name ends at a space or a parenthesis, but not in brackets or quotation marks, nor beside a period. Row OES-103.
+        assert_eq!(call("CALL [MY PROC](?)"), made("{call [MY PROC](?)}", &[In]));
+        assert_eq!(call("EXECSP [MY PROC] ?"), made("{call [MY PROC](?)}", &[In]));
+        assert_eq!(call("CALL \"MY PROC\" ?"), made("{call \"MY PROC\"(?)}", &[In]));
+        assert_eq!(call("CALL [MY PROC] ?"), made("{call [MY PROC](?)}", &[In]));
+        assert_eq!(call("EXECSP S.P (?)"), made("{call S.P(?)}", &[In]));
+        assert_eq!(call("CALL S . P (?)"), made("{call S . P(?)}", &[In]));
+        assert_eq!(call("EXECSP S . P ?"), made("{call S . P(?)}", &[In]));
+        // Row OES-105: both forms give one text.
+        for list in ["CURSOR", "?, CURSOR", "'a'", "5", "-5"] {
+            for word in ["CALL", "EXECSP"] {
+                assert_eq!(call(&format!("{word} P {list}")).map(|c| c.0), Ok(format!("{{call P({list})}}")), "{word} {list}");
+                assert_eq!(call(&format!("{word} P {list}")), call(&format!("{word} P ({list})")), "{word} {list}");
+            }
+        }
+        // In dynamic SQL a call has the syntax of ODBC, with parentheses (cdz1742952471651). Row OES-104.
+        assert_eq!(call_of_dynamic("call P(?)", Server::PostgreSql).map(|c| c.escape()), Ok("{call P(?)}".to_string()));
+        assert_eq!(call_of_dynamic("call P", Server::PostgreSql).map(|c| c.escape()), Ok("{call P()}".to_string()));
+        for text in ["call P ?", "call P 5", "? = call P ?, ?", "CALL P (?), ?", "CALL P (1 + 2) * 3, ?", "CALL P (?), ? OUT"] {
+            let failed = call_of_dynamic(text, Server::PostgreSql).unwrap_err();
+            assert!(failed.starts_with("parameters without parentheses, which the syntax of ODBC for a call in braces has (cdz1742952471651"), "{text}: {failed}");
+        }
+        assert_eq!(call_of_dynamic("CALL P (?)", Server::PostgreSql).map(|c| c.escape()), Ok("{call P(?)}".to_string()));
+        assert_eq!(call_of_dynamic("CALL P", Server::PostgreSql).map(|c| c.escape()), Ok("{call P()}".to_string()));
         for (text, why) in [
             ("CALL P(?, , ?)", "a parameter which is left out"),
             ("CALL P(4 OUT)", "the parameter 4 with a direction, as only a host variable has one"),
@@ -2031,6 +2152,10 @@ mod tests {
             ("CALL P(DECLARE C1 CURSOR)", "a DECLARE CURSOR as a parameter, which is \"only with Oracle 8 or later\""),
             ("CALL ?(4)", "a stored procedure whose name is not written"),
             ("CALL P(?) WITH X", "CALL with something after its parameters"),
+            ("CALL P WITH FOO", "CALL with something after its parameters"),
+            // Row OES-102.
+            ("CALL P (1) FOO", "CALL with something after its parameters"),
+            ("EXECSP P (:N) FOO", "EXECSP with something after its parameters"),
             ("BEGIN P(?); END;", "a block of statements"),
         ] {
             let failed = call(text).unwrap_err();

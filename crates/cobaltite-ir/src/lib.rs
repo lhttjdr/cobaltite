@@ -16,12 +16,14 @@ pub mod hostfd;
 pub mod programs;
 pub mod undefined;
 pub mod activations;
+mod any_length;
 pub mod unknown;
 pub mod unused_half;
 mod bits;
 mod bitwise;
 mod booleans;
 mod calls;
+pub mod chains;
 mod conventions;
 mod cics;
 mod dli;
@@ -35,6 +37,7 @@ mod debugging;
 mod declaratives;
 mod ebcdic;
 mod environment;
+mod external_float;
 pub mod externals;
 pub mod line_endings;
 mod files;
@@ -91,11 +94,12 @@ pub const RETURN_CODE_NUMBER: &str = "(number for RETURN-CODE)";
 /// [MF] How the text of an [`Operation::Fail`] begins which ends a run where a number beyond 4 bytes goes to a RETURN-CODE whose size is
 /// not told (HRCDRHCDIR5S).
 pub const RETURN_CODE_BEYOND: &str = "not supported: a RETURN-CODE which does not fit in 4 bytes";
+pub use any_length::{not_told_for, AnyLengthParameter, ArgumentLength};
 pub use calls::{beyond_system_area, check_main_program, check_parameter_count, check_return_codes, check_returning, end_of_returned, given_size, holds_returning_subscripts, is_little, is_of_type, is_integer_given, is_register_code, is_same_number, misplaced, not_of_size, not_of_type, omitted_value, passed, refused_given, refused_return_code, refused_returning_item, returned_size, returns_bytes, system_area, with_giving, Passed};
 pub use taking::{taken, Ask, EntryParameter, Taken, Takes};
 pub use syntax::{copies, end_of_statements, source_place, Copies};
 pub use data::Datum;
-pub use lower::{binary_repr, join, lower, lower_debugging, lower_suite, Options};
+pub use lower::{binary_repr, join, lower, lower_debugging, lower_debugging_noting, lower_suite, lower_suite_noting, Options};
 pub use cobaltite_runtime::letters::InCapitals;
 pub use cobaltite_rules::{ByValue, Objects, Pointers, ProgramNames, Screens, Surroundings};
 pub use markup::{Element, Flag, Generate, Indicator, Markup, ParseJson, ParseXml, Role, Shape, XmlForm, XmlItems};
@@ -227,6 +231,10 @@ pub struct Program {
     /// For each of these, how many bytes it describes at most, with all records which redefine it and all occurrences of its tables. `None`:
     /// there is no most, as with OCCURS UNBOUNDED. See [`undefined::reach_behind`].
     pub parameter_sizes: Vec<Option<usize>>,
+    /// [MF] The parameters `ANY LENGTH` of its header, one for each which can be.
+    pub any_lengths: Vec<AnyLengthParameter>,
+    /// For each of these, the place which describes it, if it has a layout: what a CHAIN USING moves into.
+    pub parameter_places: Vec<Option<Place>>,
     /// For each name after USING of the header, which can be there twice: its parameter.
     pub takes: Takes,
     /// [MF] The parameters which only ENTRY statements name (HRLHLHPDF902). The first has the number after that of
@@ -288,6 +296,9 @@ pub struct Program {
     pub numbers_of_records: Vec<RecordNumbers>,
     /// DECIMAL-POINT IS COMMA: DISPLAY shows numbers with a comma for the point.
     pub comma_is_point: bool,
+    /// An item without a VALUE has X'00' in each byte, and `run.data-without-value` is only assumed: the fault which reads
+    /// its bytes as a number says that X'00' is what such an item has (3021-3-602-50, p. 358).
+    pub first_value_untold: bool,
     /// What becomes of the half byte which no digit of a packed item uses, where it is not zero. That of the first program counts for
     /// the run.
     pub unused_half: cobaltite_rules::of_dialect::UnusedHalf,
@@ -359,6 +370,8 @@ pub struct Program {
     pub procedure_positions: Vec<Position>,
     /// For each of them, whether it is a section, and the section which a paragraph is in.
     pub procedure_sections: Vec<(bool, Option<usize>)>,
+    /// For each of them, whether it is a parameterized section.
+    pub parameterized_sections: Vec<bool>,
     /// Its statements in the order of the source, also those which execute nothing, as CONTINUE.
     pub statements: Vec<Statement>,
     /// With [`Options::coverage`](crate::Options::coverage): what [`Operation::Count`] counts.
@@ -522,6 +535,18 @@ impl Program {
     pub fn keeps_links(&self) -> Option<&'static str> {
         let has = |f: fn(&Based) -> bool| self.based.iter().any(f);
         has(|b| b.kept).then_some("2").or(has(|b| b.kept_at_entry).then_some("1"))
+    }
+
+    /// [MF] For CHAIN (D1): how many bytes parameter `n` has in the new run unit. That is [`Program::parameter_sizes`], or
+    /// for a parameter in WORKING-STORAGE or the FILE SECTION ([`Program::copied_parameters`]) the size of its place.
+    pub fn chain_parameter_size(&self, n: usize) -> Option<usize> {
+        self.parameter_sizes.get(n).copied().flatten().or_else(|| {
+            self.copied_parameters
+                .iter()
+                .any(|c| c.number == n)
+                .then(|| self.parameter_places.get(n).and_then(|p| p.as_ref()).map(|p| p.size))
+                .flatten()
+        })
     }
 
     /// The name of parameter `n`, which can be the one of RETURNING, see [`Program::returning_storage`].
@@ -986,6 +1011,10 @@ pub enum End {
     /// Goes to `then` when the program comes back, and to `otherwise` if it
     /// cannot be called. Without that it is an error. `convention`: [MF] see [`returning_first`].
     Call { program: Operand, arguments: Vec<Argument>, returning: Option<Returning>, convention: Convention, then: BlockId, otherwise: Option<BlockId>, letters: Option<Box<CallLetters>> },
+    /// [MF] CHAIN: passes control to another program as the main program of a new run unit, without return. The values of
+    /// `arguments` are moved into the storage of the new run unit, and every program of the run is cancelled first. A target
+    /// which is not found goes to `otherwise` if it is there, and ends the run otherwise (HRLHLHPDF806).
+    Chain { program: Operand, arguments: Vec<Argument>, otherwise: Option<BlockId> },
     /// [MF] A reference to a function of the user ([`Unit::Function`], by its name): goes to `then` when the function comes back, whose
     /// returning item is `result`. An end of its own, as nothing of what a CALL can reach, as a library or a name in an item, is for it
     /// (HRLHLHCLANU045F004).
@@ -1054,6 +1083,8 @@ pub struct Argument {
     pub null: bool,
     /// It is a pointer below level 01, which CBL_ALLOC_MEM of Micro Focus does not take (UCA074).
     pub below_01: bool,
+    /// [MF] How long the argument is, where its place does not tell it (ANY LENGTH).
+    pub length: ArgumentLength,
 }
 
 /// How a program gets an argument.
@@ -1608,6 +1639,16 @@ pub struct Statement {
     /// ([`cobaltite_semantics::Flow::statements_in_text`]); the lowering can come to them in another order.
     /// Only with [`Options::coverage`](crate::Options::coverage).
     pub number: Option<usize>,
+    /// A PERFORM WITH TEST AFTER: what is in it is executed before its condition is looked at.
+    pub tests_after: bool,
+    /// Behind which edge of the statement around it: that statement, and the case as [`Probe::Branch`] has it. None where the phrase has no
+    /// edge which is counted, as WHEN of SEARCH.
+    pub behind: Option<(usize, String)>,
+    /// The sections or paragraphs to whose start it brings control whenever it is executed: a PERFORM without TIMES, UNTIL and VARYING
+    /// (also with arguments or as a function), and a GO TO without DEPENDING ON which no ALTER changes. A statement can call several
+    /// sections as functions; every one is here. For a parameterized section the coverage rules use its own statements: one of them can
+    /// end the run before another call of the same statement is made.
+    pub enters: Vec<ProcedureId>,
 }
 
 /// Coverage: a place in a program which is counted each time control gets there.

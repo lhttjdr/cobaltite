@@ -1,18 +1,12 @@
-# 2026-12-31 runtime-engineer, branch t1268-places (commits 1b734d679, 0efca8d2d)
-## cargo test -p cobaltite-semantics --test forms --test uses
-test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 8.33s
-test result: ok. 53 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.64s
-test result: ok. 37 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 12.79s
-test result: ok. 48 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 24.31s
-test result: ok. 57 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 25.89s
-test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 39.73s
-## cargo test -p cobaltite-cli --test t1268
-test result: ok. 37 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 12.79s
-
-   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
-## cargo test -p cobaltite-cli --test graph_cases --test flow_trace --test reads
-test result: ok. 48 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 24.31s
-test result: ok. 57 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 25.89s
-test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 39.73s
-## cargo test -p cobaltite-cli --test graph calls
-test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 104 filtered out; finished in 1.59s
+# t1268 and graph_cases of 2dcd0cb93
+     Running tests/graph_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/5d726684759e58e5/out/graph_cases-5d726684759e58e5)
+test result: ok. 57 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 9.31s
+     Running tests/t1268.rs (/home/ubuntu/t/debug/build/cobaltite-cli/c96959d0348ce56a/out/t1268-c96959d0348ce56a)
+test result: ok. 46 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 6.74s
+# graph, graph_warnings, reads, flow_trace, analyze_*: same code; t1268 and graph_cases of that run are above
+test result: ok. 22 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.89s
+test result: ok. 18 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.88s
+test result: ok. 48 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.60s
+test result: ok. 105 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; finished in 10.76s
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 8.13s
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 6.46s

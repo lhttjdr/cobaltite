@@ -1,0 +1,35 @@
+---
+id: T1304
+title: Join check: a script for each merge, and typed calls of native functions
+short: 尽早发现合并冲突：合并检查脚本与接口公告
+state: doing
+priority: high
+size: S
+estimate_h: 4
+owner: -
+worktree:
+branch:
+depends: []
+claims: []
+progress: 0
+---
+
+## Brief
+
+User 2026-12-31: problems of a delivery are found too late, in the full test. (1) tools/dev/join-check.sh <worktree>: the join check of the ledger README in one command on one machine, its list kept in one place, about 15 minutes. (2) An early warning: for each branch in work a trial merge with main in the background (git merge-tree, then cargo check of the result for branches which touch the same crates), a line per conflict or compile error to the PM. (3) Native functions called from generated LLVM: one table of name and argument types which emit.rs and cobaltite-native both use, so that a changed argument does not compile; T1134's CHAIN read a garbage index because cbl_move_to had got one more argument. (4) design/README.md and the skill task-work: a design names 'Interfaces changed'. Cases: the reds of B306.
+
+## Log
+
+## Time
+
+## Result
+
+## Notes for others
+- 2026-12-31 16:12 pm: user: why did the full test find lists and texts which did not follow? Because no check was demanded before it. So first of all: (0) pool-merge.sh starts with a gate on ONE machine, about 5 minutes, and does not start the other machines when it is red: cargo check --workspace --tests, cobaltite-rules whole, cli help, json, unspecified, copy_left, docs tests, rows_and_programs of the case tables, precheck --no-tests. It is the script which demands it, not the memory of the PM. (5) precheck of a task: when a task makes a dialect run, adds an id, retires a name or adds a compiled example, the lists which count them (help::dialects_of_run, json::ids_in_the_docs, unspecified::old_names…, guide_*) belong to its tests: tests-for.py has to name them.
+- 2026-12-31 16:14 pm: tests-for.tsv: help for the rule files, json and lint for cli/src/ids.rs, a line for ir/src/reach.rs. Still to do: precheck runs `tests-for.py --check` and is red when a source file has no line (nobody ran it: ids.rs had none, so T1142 and others never ran ids_in_the_docs).
+- 2026-12-31 16:32 pm: tests-for.py run inside a worktree reads the old table of that branch: read main's table (git show main:tools/dev/tests-for.tsv) when it is newer.
+- 2026-12-31 16:39 pm: (6) the commonest return of today: a row says `yes` for a way which no test drives (T1203, T1213, T1223, before them T1227). precheck only notes it ("look again"), with false alarms where a test calls through a helper. Make it exact enough to be red: the cases of a table say their ways themselves, so a `yes` whose program has no case line with that way, and no named test which calls it, fails.
+- 2026-12-31 16:42 pm: (7) coverage_of_java_is_that_of_run (new in delivery 306) runs all programs once more under the same lock as three_ways, so the lane passed its 1800 s; the limit is 3000 s now. Give it a lane of its own on the machine which is ready first (release, 581 s), about 10 minutes less for each full test.
+- 2026-12-31 16:44 pm: (8) a change of directive_cases.txt does not make tests-for.py or the precheck name the test directive_cases (T1254, MDN-074); see whether other tables have the same gap.
+- 2026-12-31 16:57 pm: (9) a line `Changed-results: MF: ...` (e915fbdd8 and others) names a whole dialect, so the results step of precheck cannot catch an untold change of any program of it until the list is replaced; the list was last replaced at batch 301. precheck refuses a bare dialect of a new commit unless the dialect did not run before; the delivery replaces results.tsv each time and tools/dev/results-between.py (new) compares its full test with that of the delivery before.
+- 2026-12-31 17:08 pm: (10) tests-for.tsv lists `-p cobaltite-cli --lib -- reading::`, which runs no test (the test is in main.rs: --bins); a command which runs 0 tests has to be an error. (11) a quick check which is cut off by a lost Spot machine goes on with the suites it has not done, on another machine.

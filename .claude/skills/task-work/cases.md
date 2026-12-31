@@ -260,6 +260,7 @@ Every line comes from a review return. Go through the common part and the part o
 - What is read again once a lock is had: is every check made before it (size, number of blocks, key) made again with the new value?
 - A change that lifts a refusal: every form that was refused before is a row.
 - Two descriptions (SELECT) of one file in one program; opened and closed in both orders; the INPUT one closed last.
+- A remedy which changes the description of a file (record length, keys): tried on the file which is there, made by the old description, not only on a new one.
 - Two SELECTs which begin to share their records: one reads the old file while the other one makes it new (INPUT and OUTPUT); the same keys in another order.
 - Two runs: reader and writer, two writers; the second run starts before or after the open; a run that is killed; a full disk; a lock file that cannot be made.
 - A third run that only reads and leaves while this run has closed one of its two descriptions: who removes a helper file, and does the next OPEN notice?
@@ -625,3 +626,18 @@ Every line comes from a review return. Go through the common part and the part o
 - 2026-12-31 T1213, valid: a rule which looks ahead for a word in the source: what of a COPY, REPLACE or comment statement between, a word which comes from a nested copybook, and paragraphs in another order than the page has?
 - 2026-12-31 T1195, reader: a branch cut from a trial tree: are the merges of other tasks still its ancestors after main was merged? Compare `git merge-tree` of their branches with the branch and with one commit of the same tree on main.
 - 2026-12-31 T0702, claim: two descriptions of one file with other record lengths: change by each, close in both orders, then open by each; and a file whose size is a multiple of the other length.
+- 2026-12-31 T1178, valid: a rule which asks `Program::gaps` for a COPY or REPLACE that was not done: try the statement where the grammar skips it as text (before FD, in SPECIAL-NAMES, FILE-CONTROL, an entry without its period), as `gaps` then has single words or nothing. A model of the rule reads `gaps`, not the message of the preprocessor.
+- 2026-12-31 T1178, told: a message kept back "because another line tells it": is there another line for each kind of entry (level 88, 78 and 66 have no length)?
+- 2026-12-31 T1213, claim: a sentence or a refusal names several statements or forms: has each of them its program?
+- 2026-12-31 T1178, valid: a scan of tokens "which are no comment": the text of a comment-entry, of NOTE and behind the program name has no tag COMMENT (`is_other` of number_signs.rs lists the nodes). And "a text which was not brought in" is also -INC and ++INCLUDE (LIBRARIAN, PANVALET), not only COPY, REPLACE and EXEC SQL INCLUDE.
+- 2026-12-31 T1232, valid: a parameter which was a copy becomes the storage of its argument: run the argument kinds which a copy takes and shared storage does not (level 66, a part at the end of the record which is shorter than the parameter, a register, COMP). They ran before and are refused or stopped then.
+- 2026-12-31 T1232, reader: "every form goes through this one function": what decides before it is reached (`fits` for a CALL by a name in an item)? Try the same argument by a literal and by a name.
+- 2026-12-31 delivery 306, reader: a change of how words are read (a node became another one): search every reader of the node read before AND of the node read now, also one level deeper (`identifier` inside `addressOf`).
+- 2026-12-31 T1268, reader: an arm which asks whether a word stands before the name: which phrases can stand between, or in another order (`![...]`)?
+- 2026-12-31 T1213, reader: a new kind of node in the tree: search every list which names its sister (`copyStatement`), and every test on the end or start of a node's name.
+- 2026-12-31 T1232, refusal: a length made larger with max(): the check of the old length (0, negative, start 0) went with it. Run the values which are refused today.
+- 2026-12-31 T1268, claim: a row or a line promises the uses of a statement: is it parsed? A comparison which leaves out what is not parsed says "no difference". Try the operand qualified and subscripted: an alternative before it (`numeric | identifier`) can take the first word.
+- 2026-12-31 T1298, valid: a condition "`device` is None": it is also None for the forms of ASSIGN which are no device (DISK FROM, MULTIPLE REEL). Try the remedy on each of them.
+- 2026-12-31 T1298, claim: a cell "silent" whose log has exit code 2 (unknown dialect, option refused by this command) was not looked at: `--unspecified` is not for lint, ISO 1985 is `ISO:1985`.
+- 2026-12-31 T1125, reader: an operation added to a list (`stored_into`): search every function which asks only whether the list has an answer (`is_some`), as `carries_marks`; its result changes too.
+- 2026-12-31 T1125, code (round 2): "an earlier Cobaltite went on here" was written from an account: it was true for one source of the state and false for another, and too wide where other statements switch the rule off. Every sentence about old behaviour is run on the base, for each source of the state it names, and with the statements which switch the rule off; the log is kept.

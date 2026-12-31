@@ -235,7 +235,7 @@ impl<'a> Machine<'a> {
     /// `assigned_os_path`); `creating`: as OPEN OUTPUT makes it, which takes the first path of a list (`files::Search`).
     pub(crate) fn located(&self, file: &File, creating: bool) -> Result1<Result<Result<PathBuf, files::Device>, Status>> {
         let bytes = self.assigned_bytes(file)?;
-        let bytes = trimmed_name(&bytes);
+        let bytes = if file.mapping == files::Mapping::AsWritten { files::name_as_written(&bytes) } else { trimmed_name(&bytes) };
         // Its characters are those of the encoding of the source, as those of a literal (T0261): bytes of no
         // character are refused.
         let name = self.name_in_source(bytes, &format!("the name to which the file {} is assigned", file.name))?;
@@ -275,7 +275,7 @@ impl<'a> Machine<'a> {
         let starts = |b: &[u8]| cobaltite_core::util::character_starts_with(b, system);
         let bytes_of = |c: char| cobaltite_core::util::encode_with(&c.to_string(), system).ok();
         let shown = |b: &[u8]| shown_os_name(b, |b| program.name_of_bytes(b));
-        let names = files::SystemNames { starts: &starts, bytes_of: &bytes_of, shown: &shown, policy: &program.unspecified };
+        let names = files::SystemNames { starts: &starts, bytes_of: &bytes_of, shown: &shown, policy: &program.unspecified, whose };
         let located = files::assigned_os_path(&os_name(bytes, &name), mapping, &value, &names, creating);
         if let Some(why) = refused.into_inner() {
             return Err(Problem::Text(why));
@@ -295,7 +295,8 @@ impl<'a> Machine<'a> {
             Ok(Ok(path)) => Ok(self.shown_path(path)),
             _ => {
                 let name = self.assigned_bytes(file)?;
-                let name = self.name_in_source(trimmed_name(&name), &format!("the name to which the file {} is assigned", file.name))?;
+                let cut = if file.mapping == files::Mapping::AsWritten { files::name_as_written(&name) } else { trimmed_name(&name) };
+                let name = self.name_in_source(cut, &format!("the name to which the file {} is assigned", file.name))?;
                 Ok(name.into())
             }
         }

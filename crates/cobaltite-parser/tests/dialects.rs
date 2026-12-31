@@ -105,6 +105,49 @@ fn syntax_of_some() {
     }
 }
 
+/// The program text of each `mnemonicName` of a tree.
+fn mnemonic_names(tree: &Rc<Tree>) -> Vec<String> {
+    if tree.is_node_named("mnemonicName") {
+        return vec![tree.tokens().iter().filter(|t| t.has_tag(cobaltite_core::Tag::PROGRAM_TEXT_AREA)).map(|t| t.text()).collect::<String>().trim().to_string()];
+    }
+    tree.children().iter().flat_map(mnemonic_names).collect()
+}
+
+/// ENTRY of Fujitsu with a linkage, WITH and LINKAGE being optional (NetCOBOL V12.2 Language Reference B1WD-3477-04ENZ0, p. 293). C0 is
+/// another word than C: no linkage, and the call convention of Micro Focus (HRLHLHPDF902). Row CALLS-1763.
+#[test]
+fn linkage_of_entry_and_names_which_begin_like_it_p293() {
+    let source = |linkage: &str| format!("IDENTIFICATION DIVISION. PROGRAM-ID. P.\nDATA DIVISION. LINKAGE SECTION.\n01 A PIC X.\nPROCEDURE DIVISION.\nMAIN.\nGOBACK.\nENTRY \"E\" {linkage}.\nGOBACK.\n");
+    let names = |linkage: &str| {
+        let r = parse(&source(linkage), "FUJITSU");
+        assert!(r.valid, "{linkage}: {:?}", r.errors);
+        mnemonic_names(&r.tree.unwrap())
+    };
+    for linkage in ["C USING A", "WITH C LINKAGE", "PASCAL", "STDCALL LINKAGE"] {
+        assert_eq!(objections(&source(linkage), "FUJITSU"), Vec::<String>::new(), "{linkage}");
+        assert!(names(linkage).is_empty(), "{linkage}");
+    }
+    for name in ["C0", "C_X", "PASCAL1", "STDCALL2"] {
+        assert_eq!(names(name), [name]);
+    }
+}
+
+/// The name C0 with C at the end of a line and 0 on the continuation (HRLHLHCPRO01U070 of Enterprise Developer 2.1), and CONV in two parts,
+/// behind the literal of ENTRY. Row KGFILE-022.
+#[test]
+fn a_name_over_a_continuation_begins_like_a_linkage_hrlhlhcpro01u070() {
+    for (first, second) in [("C", "0"), ("C", "ONV")] {
+        // Column 72 is the last one: the word goes on to it.
+        let line = |text: &str| format!("       {text}\n");
+        let entry = format!("{:<71}{first}\n      -    {second}.\n", "           ENTRY \"E\"");
+        let source = [line("IDENTIFICATION DIVISION."), line("PROGRAM-ID. P."), line("PROCEDURE DIVISION."), line("    GOBACK."), entry, line("    GOBACK.")].concat();
+        let config = ParserConfig { format: SourceFormat::FIXED, dialect: Some(Dialect::from_name("MF").unwrap()), ..Default::default() };
+        let r = CobolParser::new(config).unwrap().parse_string(&source);
+        assert!(r.valid, "{first}{second}: {:?}", r.errors);
+        assert_eq!(mnemonic_names(&r.tree.unwrap()), [format!("{first}{second}")]);
+    }
+}
+
 /// From the manual of Hitachi's extensions (3021-3-605-60), which lists all sections, too.
 #[test]
 fn fujitsu_and_hitachi() {

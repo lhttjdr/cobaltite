@@ -1,5 +1,40 @@
-# unit tests of the changed crates
-## semantics uses
-test result: ok. 53 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.64s
-## semantics forms
-test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 8.33s
+# commit b624bb99b: semantics whole crate (code of 2dcd0cb93)
+     Running unittests src/lib.rs (/home/ubuntu/t/debug/build/cobaltite-semantics/74e81c953c0703b5/out/cobaltite_semantics-74e81c953c0703b5)
+test result: ok. 47 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.13s
+     Running tests/calls.rs (/home/ubuntu/t/debug/build/cobaltite-semantics/67c01c1b727d27ce/out/calls-67c01c1b727d27ce)
+test result: ok. 39 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.20s
+     Running tests/dataflow.rs (/home/ubuntu/t/debug/build/cobaltite-semantics/674982d96d2f0d76/out/dataflow-674982d96d2f0d76)
+test result: ok. 25 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.49s
+     Running tests/file_encodings.rs (/home/ubuntu/t/debug/build/cobaltite-semantics/ac1a8c0f5000aebf/out/file_encodings-ac1a8c0f5000aebf)
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
+     Running tests/flow.rs (/home/ubuntu/t/debug/build/cobaltite-semantics/9949312d9fc8daf3/out/flow-9949312d9fc8daf3)
+test result: ok. 15 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.06s
+     Running tests/forbidden.rs (/home/ubuntu/t/debug/build/cobaltite-semantics/03b2d77142381c73/out/forbidden-03b2d77142381c73)
+test result: ok. 17 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.39s
+     Running tests/forms.rs (/home/ubuntu/t/debug/build/cobaltite-semantics/cdffa9088a6c470b/out/forms-cdffa9088a6c470b)
+test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 41.37s
+     Running tests/given_away.rs (/home/ubuntu/t/debug/build/cobaltite-semantics/20f745f278f67076/out/given_away-20f745f278f67076)
+test result: ok. 31 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.34s
+     Running tests/invoked.rs (/home/ubuntu/t/debug/build/cobaltite-semantics/6f835920875ed40e/out/invoked-6f835920875ed40e)
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.07s
+     Running tests/model.rs (/home/ubuntu/t/debug/build/cobaltite-semantics/4da04c1a0687b794/out/model-4da04c1a0687b794)
+test result: ok. 50 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.62s
+     Running tests/names.rs (/home/ubuntu/t/debug/build/cobaltite-semantics/184e05fc073bbff5/out/names-184e05fc073bbff5)
+test result: ok. 25 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.14s
+     Running tests/options.rs (/home/ubuntu/t/debug/build/cobaltite-semantics/2da02ddb632ea1a3/out/options-2da02ddb632ea1a3)
+test result: ok. 23 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.38s
+     Running tests/prototypes.rs (/home/ubuntu/t/debug/build/cobaltite-semantics/fd8b3c79f4edd181/out/prototypes-fd8b3c79f4edd181)
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.12s
+     Running tests/typedef.rs (/home/ubuntu/t/debug/build/cobaltite-semantics/fb0030dae437f9a6/out/typedef-fb0030dae437f9a6)
+test result: ok. 20 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.06s
+     Running tests/types.rs (/home/ubuntu/t/debug/build/cobaltite-semantics/c8574dad7776430e/out/types-c8574dad7776430e)
+test result: ok. 30 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.32s
+     Running tests/understood.rs (/home/ubuntu/t/debug/build/cobaltite-semantics/d5100462daefdb35/out/understood-d5100462daefdb35)
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.18s
+     Running tests/uses.rs (/home/ubuntu/t/debug/build/cobaltite-semantics/6d307a8df5dce051/out/uses-6d307a8df5dce051)
+test result: ok. 53 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.24s
+     Running tests/water.rs (/home/ubuntu/t/debug/build/cobaltite-semantics/1b67fe49d830bd42/out/water-1b67fe49d830bd42)
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+     Running tests/with_data.rs (/home/ubuntu/t/debug/build/cobaltite-semantics/96520ef9d7a0e1c2/out/with_data-96520ef9d7a0e1c2)
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s

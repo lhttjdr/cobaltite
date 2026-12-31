@@ -2,14 +2,14 @@
 id: T1298
 title: Lint (MF): WRITE without ADVANCING beside WRITE ... ADVANCING
 short: 提醒：MF 报表中不带 ADVANCING 的 WRITE 会连成一行
-state: todo
+state: doing
 priority: high
 size: S
 estimate_h: 2
 owner: -
 worktree:
 branch:
-depends: [T1217]
+depends: []
 claims: []
 progress: 0
 ---
@@ -20,8 +20,35 @@ Proposed by the code review of T1217 (2026-12-31): the bytes of such files chang
 
 ## Log
 
+- 2026-12-31 16:32: study in studies/T1298.md: FIL003, a remark of semantics as FIL002 is; decisions D1 to D4; A3 and A6 not proved. No build, no worktree made.
+- 2026-12-31 16:54: design d8d05114d on t1298 (base t1217-plain-write d37fbf161): design/files.md "The remark FIL003", FILES-1360 to 1380, a line in design/format-lint.md. Programs selfcheck/T1298-programs.txt, matrix, rule run against 139 programs and with each condition dropped (selfcheck/T1298-logs), guide texts in en, zh, ja as selfcheck/T1298-logs/guide.patch. No code.
+- 2026-12-31 17:04: design round 2, 1427bab44: the five points of the return and P16 to P18; 143 programs, none with exit code 2.
+- 2026-12-31 17:58: code ba82241d0 (one commit on 1427bab44): plain_write.rs, device_names.rs, the lint rule, 151 programs, FILES-1378 to 1380, FML-148, guide. FILES-1380 found one difference between check and run: FILES-1090, RECORD CONTAINS with a level 78 constant, a defect of the lowering from before (see Result). First precheck: all ok but the tests, as the disk of the machine was full; run again.
+
 ## Time
+
+- 2026-12-31 16:27 → 16:32 task-investigator: study
+- 2026-12-31 16:38 feasibility-checker: check of the study done
+- 2026-12-31 16:39 → 2026-12-31 16:54 internal-designer: design
+- 2026-12-31 16:59 → 2026-12-31 17:04 internal-designer: design, round 2 (from the return)
+- 2026-12-31 17:05 → (open) engineer: code
 
 ## Result
 
+- FIL003 as designed; run, compiled and Java unchanged: run results have no program of this branch among the changed ones.
+- Compared: 84 programs of a table with expected values, and 899 files of 727 programs of file_cases.txt (409 with the record area alone).
+- Differences to the design, for the review:
+  - One known difference is asserted (`KNOWN` in crates/cobaltite-interp/tests/mf_plain_write.rs, and Known limits): FILES-1090.
+  - `is_below_dev` reads the text of the path, not its components, so check gives the same on Windows.
+  - Programs of the lowering and of semantics are paired by their order, as a method has no name in semantics.
+  - Rows 1371, 1373, 1375, 1376, 1378 have a few programs more; `/dev/../tmp/a` is `/dev/../no-folder/a`, `>rep` is `>cat`.
+- Found, not corrected: Micro Focus, `FD F RECORD CONTAINS L CHARACTERS` with `78 L VALUE 4`: `record_lengths` (crates/cobaltite-ir/src/files.rs:128) reads numbers only, so the file is written with variable length and headers (144 bytes for two records, 8 with the number 4). HRLHLHPDFB02.
+
+## Affected
+
+- No program runs otherwise. `lint` ends with 1 where FIL003 is the only warning of a source; `check` prints a line more: docs/using/files.md "Which WRITE it is" (en, zh, ja).
+
 ## Notes for others
+- 2026-12-31 16:32 pm: decisions: D1 the condition in semantics, called by ir, with the comparing test (A3); D2 check tells it too; D3 programs of one source, the rest named as a limit; D4 silent for literal /dev/..., LPT1 and LPT2, as T1217 does not change them; a name known only at run time is reported with the words 'if the file is on disk'. The text says that AFTER ADVANCING 1 LINE keeps the bytes of before and LINE ADVANCING FILE gives others. Code FIL003, lint.file.plain-write.
+- 2026-12-31 16:55 pm: the designer's two differences confirmed (all AFTER or all BEFORE; names with > < | told where they are files on disk). lib.rs of semantics: four places, agreed; T1268 joins first.
+- 2026-12-31 17:05 pm: design PASSED (1427bab44); code dispatched.

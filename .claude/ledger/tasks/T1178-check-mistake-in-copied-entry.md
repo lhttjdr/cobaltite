@@ -2,16 +2,16 @@
 id: T1178
 title: check does not name a mistake in a data entry that comes from a copybook
 short: check：COPY 进来的条目写错只报“不确定”
-state: doing
+state: blocked
 priority: high
 size: M
 estimate_h: 2
 sprint: 306
 depends: [T1171]
 claims: []
-progress: 30
-actual_min: 42
-updated: 2026-12-31 14:45
+progress: 48
+actual_min: 73
+updated: 2026-12-31 16:25
 kind: code
 phases: [study, design, code, unit]
 ---
@@ -27,6 +27,10 @@ Evidence: studies/T1171-points-1.md, point 3.
 
 - 2026-12-31 14:02 → 14:36 task-investigator (34 min)
 - 2026-12-31 14:37 → 14:45 feasibility-checker (8 min)
+- 2026-12-31 14:46 → 14:51 internal-designer (5 min)
+- 2026-12-31 15:47 → 16:03 internal-designer (16 min)
+- 2026-12-31 16:09 → 16:16 internal-designer (7 min)
+- 2026-12-31 16:22 → 16:25 internal-designer (3 min)
 
 ## Log
 
@@ -39,6 +43,10 @@ Evidence: studies/T1171-points-1.md, point 3.
 - 2026-12-31 14:38 feasibility-checker: merged origin/main 5655ba7df into t1178 (fast-forward; code in crates/ and apps/ identical to 46a18a489, only ledger/board). Read syntax.rs not_understood/text/advice, lib.rs doubt/skipped_clauses, layout.rs:216-219 and LAYOUT_LENGTH branches, lower.rs:1594-1606 + unread_subscript, prototypes.rs:39-49, sql.rs:247-253, trees.rs find/start_position, json.rs Paths::node/copy, refusals.rs take/follows, semantic.rs, lint.rs, main.rs, backend semantics.rs/convert.rs; trials with target/debug/cobaltite on /tmp/T1178/p1 and /tmp/T1178/fc.
 - 2026-12-31 14:41 feasibility-checker: trials: check --for run,compile,java today = refused 2, withheld 2 each (study said withheld 0); after change by code reading = refused 1, withheld 3 each (study said 1/1); check --json today one warning exit 0; constantEntry unknown `78 G ?.` -> within constantEntry, text `G ?` at 5:4, check silent today; `88 F ?.` silent today; `66 C ?.` level 66 line only; `05 A ?.` level + uncertain line; parse tree confirms unknown direct child of dataDescriptionEntry; run's lowering also emits every Sure issue (lower.rs:1604) at position(node), fail dedups by position+text.
 - 2026-12-31 14:43 feasibility-checker: appended §9 Checked to studies/T1178.md (assumptions 1-5,7,8,10 proved; 6 measured/open for other code; 9 refuted in counts, conclusion holds; extra place backend semantics.messages and constantEntry/88 consequence gap; cut 1 slice 2 h PASS); wrote selfcheck/T1178-points.md P1-P12; gate submit study feasibility-checker + pass feasibility-checker-b.
+- 2026-12-31 16:03 internal-designer: design committed c263c8bb4 on t1178 (base main e36e5fc33, delivery 306 not in main yet); matrix, proof whole, docs tests 11/0 (selfcheck/T1178-logs). Code commit also takes selfcheck/T1178-docs.md (guide and ID table texts, test names). Beyond PM decision 5: nothing is told where the skipped words hold COPY/REPLACE/INCLUDE (else copy_left CPL-014 would turn red) or with an unread REPLACE.
+- 2026-12-31 16:16 internal-designer: design return 1 answered in 239f7e166: certainty by tokens (first_not_done), PM decision 5 changed, dedup per source, rows STR-331 to 350 regrouped, texts in selfcheck/T1178-docs.md; model of every row 0 mismatches.
+- 2026-12-31 16:19 internal-designer: 7ce03f206 adds the reviewer's three rows (STR-333, 345, 347; neighbours merged so that ids stay in 331-350), guide sentence without releases; model and docs tests green.
+- 2026-12-31 16:25 internal-designer: 7aa5fcb47 answers design return 2 (P17, P18): comment text and IGNOREEXEC, -INC/++INCLUDE, shared functions; rows STR-351 to 356.
 
 ## Result
 
@@ -47,3 +55,4 @@ Evidence: studies/T1171-points-1.md, point 3.
 - Refuted: A9 counts. Today `check --for run,compile,java` = refused 2, withheld 2 each (measured); after change = refused 1, withheld 3 each (run length withheld + 2 no-storage uses). Study §3/§5 corrected in §9 Checked.
 - Extra for design: backend semantics.messages shows the new error in API/LSP/desktop (leaf token start/end None, line/column right; copybook error at COPY with link); GUI i18n unchanged; lowering's Sure-issue loop dedups with not_understood (one error); constantEntry/88 examples `78 G ?.`, `88 F ?.` give one line; STR-282/283 unaffected; rows STR 331-350.
 - Cut: 1 slice, 2 h still holds; design may start. Review points selfcheck/T1178-points.md P1-P12.
+- 2026-12-31 16:26 pm: design PASSED (7aa5fcb47). Code waits for the push of delivery 306 (same case table; carry-over has the machines first). For the engineer: first_not_done asks library_include before it passes over comment tokens (STR-354); library_include is a method name in copy_include.rs already.

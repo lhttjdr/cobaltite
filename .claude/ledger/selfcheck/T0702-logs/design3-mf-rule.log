@@ -1,0 +1,45 @@
+sj-IBM/Ops.java:16: error: cannot find symbol
+    private final CobolSort w = new CobolSort("W", 12);
+                  ^
+  symbol:   class CobolSort
+  location: class Ops
+sj-IBM/Ops.java:16: error: cannot find symbol
+    private final CobolSort w = new CobolSort("W", 12);
+                                    ^
+  symbol:   class CobolSort
+  location: class Ops
+sj-IBM/Ops.java:148: error: cannot find symbol
+                w.begin(CobolSort.text(1, 12).reversed());
+                        ^
+  symbol:   variable CobolSort
+  location: class Ops
+sj-IBM/Ops.java:156: error: cannot find symbol
+                w.begin(CobolSort.text(1, 12).reversed());
+                        ^
+  symbol:   variable CobolSort
+  location: class Ops
+4 errors
+gc java 0 
+A.java 1
+   rt-branch 0 ['B 00', 'B 00', 'A 00', 'A 00 001old    ', 'A 00', '']  size 54 b'001one' ['data']
+   rt-rule2 3 ['B 00', 'B 00', ''] A.cbl:15:21: not supported: OPEN I-O of the file data, LENGTHREFUSAL
+ size 42 b'001one' ['data']
+ibm java 0 
+A.java 1
+   rt-branch 0 ['B 00', 'B 00', 'A 00', 'A 04 001old    ', 'A 00', '']  size 54 b'001one' ['data']
+   rt-rule2 0 ['B 00', 'B 00', 'A 39', 'A 47 \x00\x00\x00\x00\x00\x00\x00\x00\x00\x00', 'A 49', '']  size 42 b'001one' ['data']
+iso:1985 java 0 
+A.java 1
+   rt-branch 0 ['B 00', 'B 00', 'A 00', 'A 00 001old    ', 'A 00', '']  size 54 b'001one' ['data']
+   rt-rule2 0 ['B 00', 'B 00', 'A 39', 'A 47 \x00\x00\x00\x00\x00\x00\x00\x00\x00\x00', 'A 49', '']  size 42 b'001one' ['data']
+Traceback (most recent call last):
+  File "/home/demo/.cobaltite/scratch-moved/T0702/design5/mj.py", line 35, in <module>
+    os.chdir(H); java('sj-'+d[:3],d,t)
+                 ~~~~^^^^^^^^^^^^^^^^^
+  File "/home/demo/.cobaltite/scratch-moved/T0702/design5/h.py", line 23, in java
+    subprocess.run([JC,'-nowarn','-encoding','UTF-8','-cp',H+'/'+rt,'-d',dir_]+[f'{dir_}/{f}' for f in fs],check=True)
+    ~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/subprocess.py", line 578, in run
+    raise CalledProcessError(retcode, process.args,
+                             output=stdout, stderr=stderr)
+subprocess.CalledProcessError: Command '['/home/demo/.local/share/mise/installs/java/temurin-17/bin/javac', '-nowarn', '-encoding', 'UTF-8', '-cp', '/home/demo/.cobaltite/scratch-moved/T0702/design5/rt-rule', '-d', 'sj-IBM', 'sj-IBM/Ops.java']' returned non-zero exit status 1.

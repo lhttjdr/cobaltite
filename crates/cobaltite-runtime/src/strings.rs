@@ -255,6 +255,9 @@ fn capacity(kind: &Kind, length: usize, width: usize) -> usize {
 
 /// As with MOVE. If there is nothing the item becomes empty.
 fn put_text(kind: &Kind, to: &mut [u8], text: &[u16], national: bool, name: &str) -> Result<(), Wrong> {
+    if matches!(kind, Kind::ExternalFloat(_)) {
+        return Err(Wrong::Text(format!("not yet: UNSTRING with the external floating-point item {name}: no Micro Focus page tells it")));
+    }
     let text = &write(text, national)[..];
     let source = match kind {
         _ if !text.is_empty() && national => Source::National(text),

@@ -620,8 +620,8 @@ How the edges are made:
   - So does the subscript ALL at the place of the table, as in `FUNCTION SUM(T(ALL))`, which stands for the occurrences which there are (HRLHLHPDF791;
     Enterprise COBOL 6.4 Language Reference SC27-8713-03, p. 503), and in JSON GENERATE and JSON PARSE of Micro Focus a table without its last subscript.
   - Not where that item is in the group and the group only gets a value: then its greatest length is used.
-  - An item behind the table in its record reads the item of DEPENDING ON too where the number of occurrences moves it: with ODOSLIDE of Micro Focus (HRLHLHPDF40F)
-    and for IBM (SC27-8713-03, p. 206), each use but for its length. Where the rules of Cobaltite do not tell yet whether the item moves in a dialect (Fujitsu, Hitachi, RM/COBOL, the
+  - An item behind the table in its record reads the item of DEPENDING ON too where the number of occurrences moves it: with ODOSLIDE of Micro Focus (HRLHLHPDF40F),
+    for IBM (SC27-8713-03, p. 206) and for Hitachi COBOL2002 (3021-3-605-60, p. 496), each use but for its length. Where the rules of Cobaltite do not tell yet whether the item moves in a dialect (Fujitsu, RM/COBOL, the
     standard of 1985, GnuCOBOL without `-std`) the read is there too, as the number may tell the place. So does an element of a table whose elements have a table with DEPENDING ON.
   - **After a new number of occurrences the item has other bytes, and `REACHES` goes to it from what was written there**, also by another name: `MOVE "3" TO T(3). MOVE 2 TO N. DISPLAY TAIL.` shows what
     the first MOVE wrote, if TAIL is behind T and N counts T. The table has what was written to the item in the same way. No edge goes from the write of N to the item: look at the writes which reach N. There can be an edge which no run shows:
@@ -1146,7 +1146,7 @@ The number of the format does not rise when a result is corrected ([Units](units
 | `SELECT`, `FETCH` or `RETURNING` with INTO a locator or an SQL-ROWID (Pro\*COBOL) | `write` | `update` |
 | `ACCEPT X AT 0101` without UPDATE, SECURE and NO-ECHO, and each other such ACCEPT of an item from the screen (Micro Focus) | `write` | `write`, and `read` with `implicit`, and its `REACHES`; `next-call` of the program where a call before can have left the value |
 | `FUNCTION SUM(T(ALL))`, T with DEPENDING ON, and T without its last subscript in JSON GENERATE and JSON PARSE (Micro Focus) | no `USES` of the item which counts | `read` with `implicit`, and its `REACHES` |
-| an item behind a table with DEPENDING ON, with ODOSLIDE (Micro Focus), for IBM, and where the rules of Cobaltite do not tell yet whether it moves (Fujitsu, Hitachi, RM/COBOL, the standard of 1985, GnuCOBOL) | no `USES` of the item which counts | `read` with `implicit`, and its `REACHES` |
+| an item behind a table with DEPENDING ON, with ODOSLIDE (Micro Focus), for IBM and Hitachi COBOL2002, and where the rules of Cobaltite do not tell yet whether it moves (Fujitsu, RM/COBOL, the standard of 1985, GnuCOBOL) | no `USES` of the item which counts | `read` with `implicit`, and its `REACHES` |
 | the same item, where the number changes between a write and a read | no `REACHES` from what was written to its bytes by another name, and a later write to it ended an earlier one at another place | `REACHES` from what is in its bytes then ([Data flow](#data-flow)) |
 | an element of a table whose elements have such a table, as `C(2 1)`, beside another description of the record, also where the number never changes | the bytes with the greatest numbers: no `REACHES` to an item at its real place, and a write of it ended an earlier one at the other place | `REACHES` to each item where it can be, and it ends none by its place |
 | such an item, GLOBAL or EXTERNAL, written twice, if the number changes anywhere in the file, or is EXTERNAL | only the later write reaches a read | both do |

@@ -1,18 +1,17 @@
-pool-run: no place for a run on i-001216566d0cecb48; waiting
-pool-run: running now
-pool-run: t1195-set starts from the build of none
-commit   ok        1 s
-text     ok       52 s
-check    ok       42 s
-clippy   ok       26 s
-rules    ok       23 s
-results  ok      280 s
-tests    ok      874 s
+pool-run: took i-0cf5d474bea9efec0 (2 other runs there)
+pool-run: t1195-set-2 starts from the build of none
+commit   ok        0 s
+text     ok        5 s
+check    ok       23 s
+clippy   ok       24 s
+rules    ok       14 s
+results  ok      179 s
+tests    ok      153 s
 
-precheck of e92f280e1 against 118f80ca7: ok (1299 s)
+precheck of fe2e259d4 against 368596541: ok (399 s)
   commit ok, text ok, check ok, clippy ok, rules ok, results ok, tests ok
   cargo test -p cobaltite-rules --test dialect_questions --test docs_contents --test manual_pages --test unspecified --test old_names --test design_cases --test every_form: 46 passed, 0 failed, 0 ignored (7 binaries)
-  run results: 53783 programs, 49456 of them in the list, 1644 changed, 1 vary by the list, in 204 s
+  run results: 53784 programs, 49456 of them in the list, 1644 changed, 1 vary by the list, in 147 s
   run results: left out, EXEC SQL, CICS or DL/I, which needs a description of the input: 57 GC, 3 HITACHI, 1 HITACHI64, 3807 IBM, 1108 MF, 2 MF:LEVEL-18, 1 MF:VC-12.0, 3 MF:VC-2.1, 2 MF:VC-2.3-U1, 5 MF:VC-2.3-U2, 3 RM
   run results: left out, a dialect which is not known: 1 IBM:6.5, 7 MF:, 1 MF:2.4, 3 MF:COBOL-3.2 on Windows, 8 MF:LEVEL-, 3 MF:NE-3.1 on Windows, 28 MF:VC-2., 2 MF:VC-2.1, MF:VC-2.2, 1 MF:VC-2.3 --rules MF, 1 MF:VC-2.3-U2-HF07, 2 MF:VC-2.3-U2-HF07 is a patch which is not listed: it is taken as MF:VC-2.3-U2, the release before it., 1 MF:VC-4.0 --rules MF, 1 MF:VC-5.0 --rules MF
   run results: left out, a dialect without rules: 165 ISO, 118 ISO:2002, 70 ISO:2014, 12 ISO:2023
@@ -1124,8 +1123,8 @@ precheck of e92f280e1 against 118f80ca7: ok (1299 s)
   run gives another result, as told: 2 programs of crates/cobaltite-semantics/tests/uses.rs::records_which_share_storage_hrlhlhpdfb02_hrlhlhpdfb04_hrlhlhpdfc0e_hrlhlhpdfb03_hrlhlhpdfb05 (cba2ade1d, before this branch)
     crates/cobaltite-semantics/tests/uses.rs::records_which_share_storage_hrlhlhpdfb02_hrlhlhpdfb04_hrlhlhpdfc0e_hrlhlhpdfb03_hrlhlhpdfb05 (IBM)
     crates/cobaltite-semantics/tests/uses.rs::records_which_share_storage_hrlhlhpdfb02_hrlhlhpdfb04_hrlhlhpdfc0e_hrlhlhpdfb03_hrlhlhpdfb05 (MF)
-  run gives another result, as told: 1 programs of apps/cobaltite-cli/tests/directive_cases.txt::mdr-487 (e92f280e1)
-  run gives another result, as told: 1 programs of apps/cobaltite-cli/tests/directive_cases.txt::mdr-502 (e92f280e1)
+  run gives another result, as told: 1 programs of apps/cobaltite-cli/tests/directive_cases.txt::mdr-487 (fe2e259d4)
+  run gives another result, as told: 1 programs of apps/cobaltite-cli/tests/directive_cases.txt::mdr-502 (fe2e259d4)
   run gives another result, as told: 1 programs of apps/cobaltite-cli/tests/file_cases.txt::FILES-262 (bc82c3452, before this branch)
     apps/cobaltite-cli/tests/file_cases.txt::FILES-262 (MF)
   run gives another result, as told: 1 programs of apps/cobaltite-cli/tests/file_cases.txt::FILES-321 (cba2ade1d, before this branch)
@@ -1154,6 +1153,6 @@ precheck of e92f280e1 against 118f80ca7: ok (1299 s)
   cargo test -p cobaltite-lint --lib: 0 passed, 0 failed, 0 ignored (1 binaries)
   cargo test -p cobaltite-llvm --lib: 2 passed, 0 failed, 0 ignored (1 binaries)
   cargo test -p cobaltite-native --lib: 0 passed, 0 failed, 0 ignored (1 binaries)
-  cargo test -p cobaltite-rules --lib --test directive_files --test user_rule_files: 213 passed, 0 failed, 0 ignored (3 binaries)
+  cargo test -p cobaltite-rules --lib --test directive_files --test user_rule_files: 214 passed, 0 failed, 0 ignored (3 binaries)
   cargo test -p cobaltite-semantics --lib: 46 passed, 0 failed, 0 ignored (1 binaries)
-pool-run: sccache: Compile requests 1192 Cache hits 585 Cache misses 31 Non-cacheable calls 558 
+pool-run: sccache: Compile requests 1192 Cache hits 616 Cache misses 0 Non-cacheable calls 558 

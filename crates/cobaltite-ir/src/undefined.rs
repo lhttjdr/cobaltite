@@ -849,6 +849,7 @@ pub fn can_return(program: &Program) -> bool {
             End::Declare { then, otherwise, .. } => stack.extend([*then, *otherwise]),
             End::XmlEvent(x) => stack.extend([x.first, x.ask, x.done]),
             End::Call { then, otherwise, .. } => stack.extend(std::iter::once(*then).chain(*otherwise)),
+            End::Chain { otherwise, .. } => stack.extend(otherwise.iter().copied()),
             End::Cics { then, .. } | End::Dli { then, .. } | End::Activate { then, .. } => stack.push(*then),
             End::Invoke(i) => stack.extend(std::iter::once(i.then).chain(i.otherwise)),
         }
@@ -944,7 +945,7 @@ pub fn end_forgotten(end: &End) -> Option<Vec<&Place>> {
         End::Dli { .. } => true,
         _ => false,
     };
-    (is_command || matches!(end, End::Stop { .. } | End::Leave { .. })).then(Vec::new)
+    (is_command || matches!(end, End::Stop { .. } | End::Leave { .. } | End::Chain { .. })).then(Vec::new)
 }
 
 /// The storage whose marks are forgotten where all are, before an operation or an end which is not

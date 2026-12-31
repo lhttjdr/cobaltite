@@ -429,7 +429,11 @@ fn the_guide_on_strings_of_other_dialects_ibm_p466_p467_p627_iso_vi_136_a_67() {
         include_str!("../../../docs/zh/using/strings-functions.md"),
         include_str!("../../../docs/ja/using/strings-functions.md"),
     ]
-    .map(|page| page.replace('\r', "").split("```").skip(1).step_by(2).map(|b| b.split_once('\n').unwrap().1.to_string()).skip(9).collect::<Vec<_>>());
+    .map(|page| {
+        let blocks: Vec<String> = page.replace('\r', "").split("```").skip(1).step_by(2).map(|b| b.split_once('\n').unwrap().1.to_string()).collect();
+        let at = blocks.iter().rposition(|b| b.contains("UNSTRING LINE-X INTO ORDER-ID COUNT IN CNT POINTER POS")).expect("the refused program of the other dialects");
+        blocks[at..at + 4].to_vec()
+    });
     assert_eq!(english, chinese);
     assert_eq!(english, japanese);
     let [refused, messages, corrected, shows] = &english[..] else { panic!("{english:?}") };

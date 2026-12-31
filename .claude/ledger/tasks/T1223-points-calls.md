@@ -2,7 +2,7 @@
 id: T1223
 title: "Points settled by the search: UCA082 (CASE, unquoted PROGRAM-ID as written), UCA052 (CBL_READ_FILE flags 128), UCA021 message"
 short: "Micro Focus CASE：不加引号的程序名按原样保留；库例程读文件"
-state: doing
+state: merge-queue
 priority: high
 size: L
 estimate_h: 7
@@ -13,8 +13,8 @@ worktree: /home/demo/Workspaces/koopa-rs-t1223-files
 branch: t1223-files
 claims: []
 progress: 95
-updated: 2026-12-31 15:44
-commits: [4ce3bb42b, d87ab6716, ae545fcc0, f70da869d, 1f09e9df3, b8c812c91]
+updated: 2026-12-31 16:56
+commits: [4ce3bb42b, d87ab6716, ae545fcc0, f70da869d, 1f09e9df3, b8c812c91, 32bf67355, b2a323f16, e266729a0]
 actual_min: 155
 kind: code
 phases: [study, design, code, unit]
@@ -61,6 +61,8 @@ studies/points-web/calls-source.md. UCA082 before T1150: with CASE the default o
 - 2026-12-31 13:05 semantics-engineer: resumed code loop on t1223-files. Rebased the three T1223 commits onto origin/main 118f80ca7 (T1236 merged in batch 305; old 43329fd9d dropped). Conflicts resolved: build.rs keeps main's units call and name_files; interp lib.rs Machine keeps main plus there_by; call_cases.rs keeps main's called/others and the file_name_cases test, creates parent folders for other files (a/FOO.cbl); graph calls.rs keeps results and files_named; calls.tsv has T1223 rows 1560-1662 and main's 1720-1756; graph-and-dataflow keeps GRF-142; design/mf-file-names-of-programs.md restored (main dropped it with the batch join). Amended review fixes: guide en/zh/ja affected list now includes a CALL or CANCEL by the name of a source file. Commits 4ce3bb42b, d87ab6716, ae545fcc0. Pool 25-rebased-tests.log: file_name_cases 70/70, file_names 13/13, guide_program_names 11/11, semantics data_flow 3/3, rules design_cases 5/5 docs_contents 3/3 manual_pages 3/3; selfcheck/T1223-logs/{unit,tests}.log; text precheck ok. Precheck origin/main under way.
 - 2026-12-31 14:16 semantics-engineer: precheck of ae545fcc0 against origin/main 118f80ca7: ok (824 s), all steps ok; selfcheck/T1223-logs/precheck.log. Selfcheck logs unit/tests fresh at ae545fcc0; T1223-code.tsv header and T1269 path fixed; gate proof whole. Submitted at gate: `gate.py submit T1223 code runtime-engineer` (returns of code: 1).
 - 2026-12-31 15:44 semantics-engineer: review return 2 fixed (f70da869d): compiled and Java end the call which omits a kept parameter linked to a BY CONTENT copy with the run's text ("2", and "1" at an ENTRY), UCA083 bullet moved, option-effects PROGID-INT-NAME, GRF-142, CALLS-1563 java yes. Suites (selfcheck/T1223-logs/suites-round2.log) found every_jvm red (javac of file_names without -J-XX:-UsePerfData, 1f09e9df3); precheck found Cobol.Area.fromCopy missing in names.rs AREA (b8c812c91). Precheck of b8c812c91 against ae545fcc0 ok (401 s).
+- 2026-12-31 16:32 semantics-engineer: 32bf67355 copy marks only where links are kept; main merged (d3e169761); unit run of the tests-for list (pool/36-unit.log): 3136 passed, 1 failed, 9 ignored, 119 binaries. The failure: name_letters CALLS-1415/1416 expected nothing where the file name now finds the program; rows and test corrected (5435a9808, Changed-results line); name_letters 20/20, design/docs 5+3+3, three_ways of its programs ok (pool/37-name-letters.log); precheck b8c812c91..5435a9808 ok (pool/38-precheck.log).
+- 2026-12-31 16:56 semantics-engineer: unit return fixed (tests and rows only), e266729a0. 5435a9808 reworded to b2a323f16 and e266729a0 has the tree of 8cb9ef265: the Changed-results line began with "MF", which precheck.py takes as every MF program (801 told by it). results_of_run head against merge base 4c18bd8fc: 1642 changed on both, 0 differences. Note for the PM: e915fbdd8 on main has the same blanket "MF" (752 programs), so the results step cannot see a change of an MF program in the list.
 
 ## Result
 
@@ -113,3 +115,4 @@ Slice 1a: a program which looked at the buffer after flags 128 stopped with UCA0
 - **Guide:** the row of "Affected" on two names also names a program entered by a pointer, or as the main program, before the CALL by the file name (CALLS-1587).
 - Compiled is `read` in every row: CALLS-1656, 1592 and 1599 are run compiled first.
 - 2026-12-30 21:02 PM: 'active' of an entryCallback stays with the own name alone, as today: a row with a file name there, and Known limits.
+- 2026-12-31 16:59 pm: unit PASSED (e266729a0 on t1223-files).

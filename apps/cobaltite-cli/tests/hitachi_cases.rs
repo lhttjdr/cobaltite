@@ -390,31 +390,154 @@ fn the_sign_of_zero_in_a_run_of_two_dialects() {
 
 /// docs/using/hitachi.md: the message with which programs of Hitachi are refused, in each way and for both dialects, before anything
 /// runs, and the commands which read them. The pages of the rules say that they are not executed yet.
+/// docs/using/hitachi.md: the fenced programs of the three pages run and show what the page says, the refused ones with
+/// their words, the rule file example is read by `rules`, the quoted messages are in the pages, and the commands which
+/// read programs work on them.
 #[test]
 fn the_guide_on_hitachi() {
     let pages = [include_str!("../../../docs/using/hitachi.md"), include_str!("../../../docs/zh/using/hitachi.md"), include_str!("../../../docs/ja/using/hitachi.md")];
-    let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("guide-hitachi-{}", std::process::id()));
-    fs::create_dir_all(work.join("w")).unwrap();
-    fs::write(work.join("m.cbl"), "identification division.\nprogram-id. M.\nprocedure division.\ndisplay 'not reached'\nstop run.\n").unwrap();
-    for dialect in ["HITACHI", "HITACHI64"] {
-        let args = ["--format", "FREE", "--dialect", dialect].map(String::from);
-        let message = format!("it is not known how {dialect} executes programs");
-        assert!(pages.iter().all(|p| p.contains(&format!("`{message}`"))), "{message}");
-        for (command, more) in [("run", &[][..]), ("compile", &["-o", "program"][..]), ("java", &["-o", "j"][..])] {
-            let o = cobaltite(command, &args, &work.join("w")).args(more).output().unwrap();
-            assert!(!o.status.success() && o.stdout.is_empty() && String::from_utf8_lossy(&o.stderr).contains(&message), "{command}: {}", shown(&o));
+    let quoted = [
+        "it is not known how FUJITSU executes programs",
+        "it is not known how HITACHI executes the file F: there are no rules for run.files.assigned-name, run.files.length-of-record, run.files.rest-of-area, run.files.status and run.files.record-contains",
+        "not supported: opening F, as its name is empty: it ends at the first space or X'00' (3021-3-602-50, p. 124)",
+        "not supported: the file F is assigned to stdin, which is a standard file of the process (3021-3-602-50, p. 125) and not done yet",
+        "not supported: the file F is assigned to the device SYS-01, whose path is in the environment variable CBL_SYS_01 (3021-3-602-50, p. 126), which is not done yet: write the path as a literal, or move it to a data item and assign the file to that",
+        "by the rule run.display-numbers = \"sign-in-front\"",
+        "cobaltite rules --rules our-run.toml --dialect HITACHI64 --why run.binary-byte-order",
+    ];
+    for page in pages {
+        for text in quoted {
+            assert!(page.contains(text), "the guide does not have {text:?}");
         }
-        for command in ["check", "lint", "format", "layout"] {
-            assert!(pages.iter().all(|p| p.contains(&format!("`{command}`"))), "{command}");
-            let o = cobaltite(command, &args, &work.join("w")).output().unwrap();
-            assert!(o.status.success(), "{command}: {}", shown(&o));
+        for command in ["check", "lint", "format", "layout", "analyze"] {
+            assert!(page.contains(&format!("`{command}`")), "the guide does not name {command}");
         }
     }
-    // The graph is of a project.
-    assert!(pages.iter().all(|p| p.contains("`analyze`") && !p.contains("`graph`")));
-    fs::write(work.join("cobaltite.toml"), "[source]\nformat = \"free\"\ndialect = \"hitachi\"\n").unwrap();
-    let o = Command::new(env!("CARGO_BIN_EXE_cobaltite")).args(["analyze", "--project", ".", "-o", "g"]).current_dir(&work).output().unwrap();
-    assert!(o.status.success() && fs::read_dir(work.join("g")).unwrap().count() > 0, "{}", shown(&o));
+    // The Java refusal of the signed example is a line of not_yet.tsv, as three_ways reads it.
+    let not_yet = include_str!("three_ways/not_yet.tsv");
+    assert!(
+        not_yet.lines().any(|l| l.starts_with("java\t") && l.contains("by the rule run.display-numbers = \"sign-in-front\"")),
+        "not_yet.tsv has no line for the signed DISPLAY of Java"
+    );
+    let blocks = blocks_of_guide(pages);
+    let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("guide-hitachi-{}", std::process::id()));
+    let _ = fs::remove_dir_all(&work);
+    fs::create_dir_all(&work).unwrap();
+    let runtime = java_runtime(&work);
+    let args = ["--format", "FREE", "--dialect", "HITACHI"].map(String::from);
+    let mut settings: Option<String> = None;
+    let mut programs = 0;
+    for (number, block) in blocks.iter().enumerate() {
+        if block.starts_with("[unspecified]") {
+            settings = Some(block.trim_end().to_string());
+            continue;
+        }
+        if block.starts_with("format = 1") {
+            let folder = work.join("rules");
+            fs::create_dir_all(&folder).unwrap();
+            fs::write(folder.join("our-run.toml"), block).unwrap();
+            for (key, value) in [("run.binary-byte-order", "big-endian"), ("run.sign-of-zero", "dropped")] {
+                let o = Command::new(env!("CARGO_BIN_EXE_cobaltite")).args(["rules", "--rules", "our-run.toml", "--dialect", "HITACHI64", "--why", key]).current_dir(&folder).output().unwrap();
+                assert!(o.status.success() && String::from_utf8_lossy(&o.stdout).contains(value), "{key}: {}", shown(&o));
+            }
+            continue;
+        }
+        assert!(block.contains("identification division."), "a block of the guide which is no program: {block}");
+        programs += 1;
+        let program_settings = settings.take();
+        let is_project = program_settings.is_some();
+        let base = work.join(format!("p{number}"));
+        for way in ["r", "c", "j"] {
+            let folder = base.join(way);
+            fs::create_dir_all(&folder).unwrap();
+            fs::write(folder.join("m.cbl"), block).unwrap();
+            if let Some(settings) = &program_settings {
+                fs::write(folder.join("cobaltite.toml"), format!("[source]\nformat = \"free\"\ndialect = \"hitachi\"\n{settings}\n")).unwrap();
+            }
+        }
+        let of_args: Vec<String> = if is_project { vec!["--project".into(), ".".into()] } else { args.to_vec() };
+        let refused_file = block.contains("select f assign");
+        let signed = block.contains("sign trailing separate");
+        let expected = if block.contains("0.01") {
+            "  123.45"
+        } else if block.contains("compute c = a * b") {
+            "35"
+        } else if block.contains("value 33") {
+            "033"
+        } else if signed {
+            "-012 +012 012-"
+        } else if block.contains("not >= is the operator") {
+            "not >= is the operator\nnot <> is logical"
+        } else if refused_file {
+            ""
+        } else {
+            panic!("unexpected program of the guide: {block}")
+        };
+        let of = |way: &str, args: &[String], more: &[&str]| -> Output {
+            let mut c = Command::new(env!("CARGO_BIN_EXE_cobaltite"));
+            c.arg(match way {
+                "r" => "run",
+                "c" => "compile",
+                _ => "java",
+            })
+            .args(args)
+            .arg("m.cbl")
+            .args(more)
+            .current_dir(base.join(way))
+            .stdin(Stdio::null());
+            c.output().unwrap()
+        };
+        let ran = of("r", &of_args, &[]);
+        if refused_file {
+            let message = quoted[1];
+            assert!(ran.status.code() == Some(1) && ran.stdout.is_empty() && String::from_utf8_lossy(&ran.stderr).contains(message), "file example: {}", shown(&ran));
+            continue;
+        }
+        assert!(ran.status.success() && String::from_utf8_lossy(&ran.stdout).trim_end_matches('\n') == expected, "run: {}", shown(&ran));
+        if signed || block.contains("value 33") {
+            assert!(String::from_utf8_lossy(&ran.stderr).contains("URR070"), "no warning of URR070 for run: {}", shown(&ran));
+        }
+        match native::options() {
+            Err(why) => eprintln!("Skipped: compiled programs: {why}."),
+            Ok(native) => {
+                let made = of("c", &of_args, native.iter().map(String::as_str).chain(["-o", "program"]).collect::<Vec<_>>().as_slice());
+                let done = if made.status.success() {
+                    let program = base.join("c/program");
+                    after(made, Command::new(program).current_dir(base.join("c")).stdin(Stdio::null()).output().unwrap())
+                } else {
+                    made
+                };
+                assert!(done.status.success() && String::from_utf8_lossy(&done.stdout).trim_end_matches('\n') == expected, "compiled: {}", shown(&done));
+            }
+        }
+        let java = if signed {
+            let o = of("j", &of_args, &["-o", "."]);
+            assert!(o.status.code() == Some(1) && o.stdout.is_empty() && String::from_utf8_lossy(&o.stderr).contains(quoted[5]), "java: {}", shown(&o));
+            continue;
+        } else {
+            let made = of("j", &of_args, &["-o", "."]);
+            assert!(made.status.success(), "java: {}", shown(&made));
+            let files: Vec<String> = java_files(&base.join("j")).into_iter().filter(|n| !runtime.join(n).exists()).collect();
+            let classes = std::env::join_paths([base.join("j").as_path(), runtime.as_path()]).unwrap();
+            let compiled = javac(&base.join("j"), Some(&runtime), &files);
+            assert!(compiled.status.success(), "javac: {}", shown(&compiled));
+            let o = Command::new("java").args(["-XX:TieredStopAtLevel=1", "-XX:+UseSerialGC", "-XX:-UsePerfData", "-cp"]).arg(classes).arg("M").current_dir(base.join("j")).stdin(Stdio::null()).output().unwrap();
+            after(made, o)
+        };
+        assert!(java.status.success() && String::from_utf8_lossy(&java.stdout).trim_end_matches('\n') == expected, "java: {}", shown(&java));
+    }
+    assert_eq!(programs, 6, "the programs of the guide");
+    // check, lint, format, layout and analyze read the programs.
+    let folder = work.join("read");
+    fs::create_dir_all(folder.join("w")).unwrap();
+    fs::write(folder.join("w/m.cbl"), blocks.iter().find(|b| b.contains("compute c = a * b")).unwrap()).unwrap();
+    for command in ["check", "lint", "format", "layout"] {
+        let o = Command::new(env!("CARGO_BIN_EXE_cobaltite")).args([command, "--format", "FREE", "--dialect", "HITACHI", "m.cbl"]).current_dir(folder.join("w")).output().unwrap();
+        assert!(o.status.success(), "{command}: {}", shown(&o));
+    }
+    fs::write(folder.join("cobaltite.toml"), "[source]\nformat = \"free\"\ndialect = \"hitachi\"\n").unwrap();
+    let o = Command::new(env!("CARGO_BIN_EXE_cobaltite")).args(["analyze", "--project", ".", "-o", "g"]).current_dir(&folder).output().unwrap();
+    assert!(o.status.success() && fs::read_dir(folder.join("g")).unwrap().count() > 0, "analyze: {}", shown(&o));
     fs::remove_dir_all(&work).unwrap();
 }
 

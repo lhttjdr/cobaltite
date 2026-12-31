@@ -179,7 +179,7 @@ The other differences between these drawings and the grammar are written in the 
 
 - an arithmetic expression as a subscript after a qualifier, which only a name without one could have, reported as that one is for ANS85, COBOL370, OS390 and ENTCOBOL (HRLHLHCLANU045F002, HRLHLHCLAN26IMG);
 - `OMITTED` as an argument of an inline method invocation (HRLHLHCLAN33IMG);
-- `ADDRESS OF PROGRAM` for Micro Focus, without `PROCEDURE` and `FUNCTION`, which that page does not have (HRLHLHCLAN36IMG);
+- `ADDRESS OF PROGRAM` for Micro Focus, also in `EVALUATE` and after `BY` of `INITIALIZE`, without `PROCEDURE` and `FUNCTION`, which that page does not have (HRLHLHCLAN36IMG);
 - a segment number in the header of a declarative section, and at least one operand of `USE FOR DEBUGGING` (HRLHLHDEBU04IMG, HRLHLHPDF601IMG);
 - the division header before `CLASS-OBJECT` (HRLHLHOOXT05IMG);
 - `INVOKED` needed and `AS` not, also after `OR` (HRLHLHOOXT08IMG; the grammar had it the other way round), where a signature with `FUNCTION` defines no statement;

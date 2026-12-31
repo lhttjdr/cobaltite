@@ -977,7 +977,7 @@ impl Lowerer<'_> {
             if receives(form.command, option) {
                 self.unbounded_received(&place, &s)?;
             }
-            out.push((option, CicsValue::Area(Argument { end: self.end_of(&place), place, passing: Passing::Reference, is_copy: false, null: false, below_01: false })));
+            out.push((option, CicsValue::Area(Argument { length: ArgumentLength::OfPlace, end: self.end_of(&place), place, passing: Passing::Reference, is_copy: false, null: false, below_01: false  })));
         }
         let options = out.into_iter().map(|(name, value)| (name.to_string(), value)).collect();
         let command = Cics { text: text_of(&s), command: form.command, function: form.function, options, resp, resp2, handled };
@@ -1023,12 +1023,12 @@ impl Lowerer<'_> {
                 return error(node, format!("{} has more than {n} characters", text_of(node)));
             }
             (Named(n), Value::Operand(Operand::Text(t))) => CicsValue::Name(Operand::Text(t), n),
-            (Bytes | OptBytes, Value::Operand(Operand::Item(p))) => CicsValue::Area(Argument { end: self.end_of(&p), place: text(p), passing: Passing::Reference, is_copy: false, null: false, below_01: false }),
+            (Bytes | OptBytes, Value::Operand(Operand::Item(p))) => CicsValue::Area(Argument { length: ArgumentLength::OfPlace, end: self.end_of(&p), place: text(p), passing: Passing::Reference, is_copy: false, null: false, below_01: false  }),
             (Bytes | OptBytes, Value::Operand(Operand::Text(t))) => {
                 let place = self.temporary(&text_of(node), t.len());
                 self.add(Operation::Move { from: Operand::Text(t), to: vec![place.clone()] }, exec);
                 // It has storage of its own.
-                CicsValue::Area(Argument { end: Some(place.address + place.size), place, passing: Passing::Reference, is_copy: false, null: false, below_01: false })
+                CicsValue::Area(Argument { length: ArgumentLength::OfPlace, end: Some(place.address + place.size), place, passing: Passing::Reference, is_copy: false, null: false, below_01: false  })
             }
             (Count | OptCount, value) => CicsValue::Number(self.integer_of(value, node)?),
             _ => return unsupported(node),
@@ -1205,7 +1205,8 @@ impl Lowerer<'_> {
         let mut sets = Vec::new();
         all_named(division, "setStatement", &mut sets);
         for s in &sets {
-            let parts = nodes(s);
+            // [MF] A coercion of a pointer tells only the type (orn0QZ4XgkL2ETAB_kfGIw of Visual COBOL 10.0).
+            let parts: Vec<_> = nodes(s).into_iter().filter(|n| !n.is_node_named("pointerCoercion")).collect();
             let [targets @ .., to] = parts.as_slice() else { continue };
             if targets.is_empty() || !to.is_node_named("to") || !targets.iter().all(|t| t.is_node_named("addressOf")) {
                 continue;

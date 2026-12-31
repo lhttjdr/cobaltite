@@ -4,9 +4,11 @@ Cases: [cases/mf-program-address.tsv](cases/mf-program-address.tsv). `SET … TO
 
 ## Purpose and limits
 
-`ADDRESS [OF] PROGRAM name` is a value of class pointer, category program-pointer: the address of the outermost program with that externalized name, or NULL if there is none (HRLHLHCLANU045F012 of Enterprise Developer 2.1). It is executed for Micro Focus, from level 12 of the dialect on, in two places:
+`ADDRESS [OF] PROGRAM name` is a value of class pointer, category program-pointer: the address of the outermost program with that externalized name, or NULL if there is none (HRLHLHCLANU045F012 of Enterprise Developer 2.1). It is executed for Micro Focus, from level 12 of the dialect on, in four places:
 
 - as the sending operand of `SET`;
+- as a selection subject or object of `EVALUATE`, also after `NOT` and with `ALSO` (HRLHLHPDF903, HRLHLHPDF60E);
+- after `BY` of `INITIALIZE … REPLACING PROGRAM-POINTER`, which takes what a `SET` can send (HRLHLHPDF90B);
 - as an operand of a relation condition with `=` or `NOT =`: `IF`, `PERFORM … UNTIL`, `SEARCH … WHEN`, `EVALUATE TRUE WHEN`, abbreviated conditions.
 
 It differs from `SET … TO ENTRY "S"` in three points:
@@ -139,6 +141,20 @@ The warning of a literal has the same kind and ID, with its position, and comes 
 - **A routine which Cobaltite does not have is not NULL.** The run-time system of the page would locate it, so NULL would be a wrong value. The run ends there, as for `TO ENTRY`. It is a choice of ours, and so is the end at a routine of the run-time system, such as `MQCONN`: a pointer cannot call it.
 - **From level 12 of the release.** `MF"n"` in a source chooses the reserved words of that level alone (HRCDRHCDIR4E), so it takes nothing away. The page is in Net Express 4.0, Server Express 4.0 and Mainframe Express 3.0, and not in Object COBOL 4.1, Net Express 3.0 and 3.1, and Server Express 1.0 to 2.2.
 
+## EVALUATE and INITIALIZE
+
+**The grammar takes `ADDRESS OF PROGRAM` as `programAddress` in the subject and objects of `EVALUATE` and after `BY` of `INITIALIZE`; the lowering and the readers use the same `Address::Outermost` arm as `SET`.** No other place changes: the value, its warnings, the level and the types are those of `SET` and `IF`.
+
+- **`programAddress`** in `Cobol.kg`, private: `%at (ADDRESS [OF] 'PROGRAM' (literal | identifier)) addressOf`. The look keeps `ADDRESS OF item` where it is parsed today, as an identifier: a node which is `addressOf` there would change what each reader of a subject gets.
+  - `subject`: before the alternative `identifier (%not moreArithmeticOp)`.
+  - `object`: in `[NOT] ( identifier … | literal … | arithmeticExpression )`, first. Not in `rangeExpression`.
+  - `replacing` of INITIALIZE: `BY (programAddress | identifier | literal)`.
+  - A data item `PROGRAM1` after ADDRESS OF is no program ([where a quoted word ends](grammar-files.md#where-a-quoted-word-ends)).
+- **EVALUATE** makes a relation condition of subject and object (`compared_as_is` of `conditions.rs`), so the address is looked up when the `WHEN` is reached, and a `WHEN` behind the one which is taken looks nothing up (PGA-190). A pointer to data is refused with the words of the comparison (PGA-187).
+- **INITIALIZE** (`strings.rs`, the arm `"DATA-POINTER" | "PROGRAM-POINTER"`): `Address::Outermost(_)` beside `In` and `Of`. `is_of_program` gives true for it, so `DATA-POINTER BY` it is refused with the words which are there (PGA-194). Each pointer gets the operation of a `SET`, in the order of the items; so an item in the group which has the name counts with what it has then.
+- **Readers** of `entry` and of subjects: `initialize` of `types.rs` takes `literal` or `identifier` below `entry` and passes over another node; `missing_programs`, `shared_names` and the uses go by `addressOf` and by the addresses of the IR. The graph has the item with the name as read.
+- **IBM and GnuCOBOL** refuse the form as in `SET`, `not supported: ADDRESS OF PROGRAM "S"`, and no longer as an incomplete parse (PGA-191).
+
 ## Refusals
 
 The lines with "in the run" end it where the operand is reached. All others are before the run, and nothing is executed. `<S>` is the operand as written.
@@ -206,8 +222,7 @@ Not yet, and refused before the run:
 
 - the form as an argument of `CALL`, BY VALUE and BY CONTENT: a step of its own, as each way of passing has its own place; as an argument of `INVOKE` it is parsed without a phrase and BY REFERENCE, and refused with `not supported: INVOKE …`, and not parsed BY VALUE and BY CONTENT;
 - after `GIVING` of `GOBACK`, `EXIT PROGRAM` and `STOP RUN`;
-- `EVALUATE P WHEN ADDRESS OF PROGRAM "S"`, which the grammar does not parse, though HRLHLHPDF60E allows the comparison there;
-- `INITIALIZE PP REPLACING PROGRAM-POINTER BY ADDRESS OF PROGRAM "S"`, which the grammar does not parse, though HRLHLHPDF90B takes there what a `SET` can send (PGA-134). An item with the address is taken: `SET Q TO ADDRESS OF PROGRAM "S"`, then `BY Q`;
+- with `THRU` in `EVALUATE`: not parsed, as an address has no order (PGA-188);
 - a program prototype, whose externalized name can be another one after AS;
 - the name as a function, as `FUNCTION TRIM(N)`, and an item or a literal of category national (`N"S"` with `NSYMBOL"NATIONAL"`, `NX"0053"`), which HRLHLHCLANU045F012 allows, and `CALL` and `TO ENTRY` do not take either: Cobaltite has national items and literals for IBM alone (PGA-042, 118, 121). A DBCS literal is taken, as wherever a nonnumeric one can stand (HRLHLHDBCS01S014; PGA-005);
 - what the table of refusals has for Java.

@@ -216,6 +216,13 @@ impl Lowerer<'_> {
                 return error(a, format!("{} cannot be an argument of FUNCTION {name}, as it has OCCURS UNBOUNDED (HRLHLHPDF40F; Enterprise COBOL 6.5 Language Reference, p. 209)", upper(a)));
             }
         }
+        // [MF] An intrinsic function with an external floating-point item as an argument: slice 2.
+        if let Some(item) = arguments.iter().find_map(|a| match self.any_place(a, Length::Sent) {
+            Ok(p) if crate::external_float::place_external_float(&p) => Some(p.name),
+            _ => self.external_float_mentioned(a),
+        }) {
+            return error(node, format!("not yet: FUNCTION {name} with the external floating-point item {item}"));
+        }
         // [MF] The functions of boolean items, see `booleans.rs`.
         match name.as_str() {
             "BOOLEAN-OF-INTEGER" if self.program.settings.rules.has_micro_focus_bits() => return self.boolean_of_integer(node, &arguments),
@@ -604,10 +611,22 @@ impl Lowerer<'_> {
                 None => return unsupported(node),
             },
         };
-        if function.is_approximate() && self.rules.precision == Precision::Forty {
-            let place = format!("not supported: {name}, as it is not known which digits it has for Micro Focus");
-            if let Err(text) = self.decide("UAR012", &place) {
-                return error(node, text);
+        if self.rules.precision == Precision::Forty {
+            if function.is_trigonometric() {
+                return error(
+                    node,
+                    format!("not supported: {name}, whose result for Micro Focus is COMP-2 (pzm1742953020927, HRLHLHCLANU038), which is not implemented yet"),
+                );
+            }
+            if function.is_untold_approximation() {
+                let place = if function == NumberFunction::Random {
+                    "not supported: RANDOM, as no page tells which numbers it gives for Micro Focus".to_string()
+                } else {
+                    format!("not supported: {name}, as no page tells how many of its 39 digits are right for Micro Focus")
+                };
+                if let Err(text) = self.decide("UAR012", &place) {
+                    return error(node, text);
+                }
             }
         }
         let takes_day = matches!(function, NumberFunction::DateOfInteger | NumberFunction::DayOfInteger);
@@ -835,9 +854,8 @@ impl Lowerer<'_> {
     /// The bytes of something, known now if it always has as many.
     pub fn length(&self, of: Operand, node: &Tree) -> Result<Expression> {
         if let Operand::Item(p) = &of {
-            let is_untold_pointer = p.item.is_some_and(|id| self.owner(p).program.has_untold_address(id));
-            if is_untold_pointer || self.program.settings.return_code_untold && self.is_return_code(p) {
-                return error(node, address_untold(&format!("the length of {}", p.name)));
+            if let Some(text) = self.untold_length(p) {
+                return error(node, text);
             }
         }
         let known = match &of {
@@ -1032,6 +1050,10 @@ impl Lowerer<'_> {
             self.needs("run.accept", s)?;
         }
         let to = self.changed(target)?;
+        // [MF] ACCEPT of an external floating-point item: the page allows it (HRLHLHPDF801); slice 2.
+        if crate::external_float::place_external_float(&to) {
+            return error(s, format!("not yet: ACCEPT with the external floating-point item {}: the page allows it (HRLHLHPDF801)", to.name));
+        }
         // Of Micro Focus: "DBCS data can be entered only if identifier is of class DBCS" (HRLHLHDBCS11), but no
         // page tells what a shorter line is padded with.
         match *to.kind {

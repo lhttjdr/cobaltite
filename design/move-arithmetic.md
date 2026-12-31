@@ -91,7 +91,7 @@ Check, lint and graph:
 
 ## Decisions
 
-- **The register has 40 digits and is truncated, not rounded** (HRLHLPDF603S005): `1 / 3 * 3` is below 1.
+- **The register has 40 digits and is truncated, not rounded** (HRLHLPDF603S005): `1 / 3 * 3` is below 1. A numeric function result of an approximation is cut to 39 digits; see [strings-functions.md](strings-functions.md).
 - **REMAINDER is computed from the quotient as it is stored**, cut and not rounded (HRLHLHPDF80E). So with `P` in its picture the last digits do not count, in every dialect and with each `ARITHMETIC` of Micro Focus, which tells only of expressions (HRLHLPDF603S005; `statements::quotient_scale`). Where the page does not tell the place of the last digit it is a point, decided when the program is lowered:
   - UAR025, `REMAINDER"2"` with `P`: "enough digits" (HRCDRHCDIR96) can be the last ones too, which the item lacks. Without `P` nothing is open: an item has every digit before its last place, and that place is the one of identifier-3 (HRLHLHPDF80E).
   - UAR026, IBM with `P` and `ROUNDED` or editing: the quotient is in an intermediate field without places (Language Reference of Enterprise COBOL 6.4, p. 338). Without them it is "identifier-3, the quotient". Its sign and first digits count also where identifier-3 has not got them (HRCDRHCDIR96), so the field of X3.23-1985, p. VI-81, with the digits and the sign of identifier-3, is not that of IBM, and its decimal point is no evidence for IBM either.
@@ -176,7 +176,7 @@ Java refuses, before it translates: NOTRUNC binary items, the signs of SIGN"EBCD
 - Java refuses a MOVE of IBM between a group with OCCURS DEPENDING ON and an item later in it.
 - `check` tells an overlap (`check.storage.shared`) only for whole items, by their descriptions; not for parts, tables, addresses, the fill of IBM or two items which one statement changes. Of a statement for a file it compares only the record with `FROM` or `INTO`, not `FILE STATUS`, `ADVANCING`, keys or the length of the record.
 - Java does not translate INITIALIZE with FILLER, VALUE or DEFAULT yet (NUM-413): the methods which it writes for INITIALIZE set zero and spaces, and none puts the VALUE of an item back. It is refused before anything is written.
-- External floating-point pictures (`+9.9(3)E+99`) are not there yet: programs with them are refused. So are items of more than 8 bytes as operands of bitwise operators, and these operators with ARITHMETIC"OSVS".
+- External floating-point pictures (`+9.9(3)E+99`) are taken for Micro Focus with the pictures, `VALUE`, exact `MOVE`, `DISPLAY` and reference modification of [mf-external-floating.md](mf-external-floating.md); zero, a last digit cut or rounded, an exponent outside ±99, invalid bytes, elementary text moves, arithmetic, comparisons and the statements listed there are refused "not yet". IBM and GnuCOBOL refuse the picture. So are items of more than 8 bytes as operands of bitwise operators, and these operators with ARITHMETIC"OSVS".
 - The rows with the state `defect` in the table are known to differ from the page.
 - A counter of INSPECT TALLYING of GnuCOBOL which gets too small stops the run, where cobc 3.2 keeps its last digits (NUM-691); the same for a POINTER of STRING (STF-360, [strings](strings-dialects.md)).
 - Rows with the state `unsettled` rest on no page. Where such a program is accepted, the three ways agree with each other, which is no evidence.

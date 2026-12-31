@@ -2,16 +2,16 @@
 id: T1232
 title: "Java: a CALL uses the bytes of its arguments, and the rest of the record only as far as the program called reaches"
 short: "Java：CALL 只用到的字节（IBM 短记录）"
-state: doing
+state: blocked
 priority: high
 size: S
 estimate_h: 3
 sprint: 306
 depends: [T0048]
 claims: []
-progress: 25
-actual_min: 45
-updated: 2026-12-31 14:44
+progress: 50
+actual_min: 108
+updated: 2026-12-31 16:51
 kind: code
 phases: [study, design, code, unit]
 ---
@@ -26,13 +26,17 @@ Split off T0048 slice 1: review 1, points 1 to 3 (selfcheck/T0048-review-1.md). 
 - 2026-12-31 14:04 → 14:21 task-investigator (17 min)
 - 2026-12-31 14:30 → 14:30 feasibility-checker (26 min)
 - 2026-12-31 14:31 → 14:33 task-investigator (2 min, study revised after return)
-- 2026-12-31 14:36 → (open) internal-designer
+- 2026-12-31 14:36 → 14:51 internal-designer (15 min)
+- 2026-12-31 15:47 → 15:56 internal-designer (9 min)
+- 2026-12-31 15:58 → 16:18 internal-designer (20 min)
+- 2026-12-31 16:26 → 16:40 internal-designer (14 min)
+- 2026-12-31 16:46 → 16:51 internal-designer (5 min)
 
 
 ## Where it stands
-- Study revised after feasibility RETURN: studies/T1232.md now covers T1232 = A+B (reach check for lengths that fit + RETURNING marks), estimate 3 h; slice D moved to T1295 (3.5 h, depends T1232); B adds a define on return (run's leave, interp lib.rs:1786-1789; Java give_returning:3026 p.name None / shared never written); A4 refuted and recorded.
-- No product code changed; trials in /tmp/T1232-study/.
-- Next: resubmit study at gate; feasibility pass, then design.
+- Design (round 3) committed on t1232 (design/unknown-contents.md, "In Java", rows UKC-135 to 156), on main e36e5fc33. No parameter changes its storage.
+- No product code. The sections Cases and Work list for the code at the end are for the implementer. Matrix, proof, log in selfcheck/T1232-*.
+- Next: design review, round 3. Scratch left in ~/.cobaltite/scratch-moved/T1232, not deleted.
 
 ## Log
 - 2026-12-31 14:05 task-investigator: read T1232, T0048 study/design/rows/review 1, T1125 study and reviews, T1243/T1149 found.md:121; read crates/cobaltite-ir/src/undefined.rs, checks.rs, cobaltite-java (undefined.rs, looks.rs, calls.rs, repeated.rs, Cobol.java), interp/llvm/native and runtime undefined texts, guides and three_ways differences.
@@ -43,6 +47,9 @@ Split off T0048 slice 1: review 1, points 1 to 3 (selfcheck/T0048-review-1.md). 
 
 - 2026-12-31 14:33 task-investigator: study revised per feasibility return: T1232 = A+B (estimate 3 h, A 1.5-2 h, B 0.75-1.25 h), D -> T1295 (3.5 h); assumptions 1-3, 6-10 as feasibility; 4 refuted (shareWith checkPart 6545, shareFrom 7540, characters 6805, checkPassed 6644; MF UKC-126, parts, T1149); 5 refuted in part (leave interp lib.rs:1786-1789; Java adds define on return for p.name None give_returning:3026 and shared-never-written); affected restricted to rows T1232 fixes, messages.tsv lines 30-32 and differences.tsv 32 lines; rows UKC-135-180 to T1232, T1295 needs a range; resubmitting study.
 - 2026-12-31 14:35 feasibility-checker: re-checked revised study; return points met (A4 refuted and recorded, D split to T1295, B define-on-return gap recorded, A+B 3 h plausible); PASS study gate; points P1-P12 in selfcheck/T1232-points.md.
+- 2026-12-31 16:18 internal-designer: design done (10dd93ffb). Assumption 2 did not hold: a passed-on parameter is a String copy, so it is shared (Sharing::rest). Java R(1:N) shorter than the parameter gives other bytes than run today: fixed in runs with a tracked file by the same sharing, stays without one (UKC-144, for T1295). Rule by hand against the rows: see selfcheck/T1232-logs.
+- 2026-12-31 16:40 internal-designer: review 1 (P13 to P15) answered. The sharing of design 1 is dropped: a passed-on parameter gets a second field with a view of the record, R(1:N) a wider copy. can_leave_short takes an iterator. Commit a928b269b, docs tests green, rule by hand against the rows.
+- 2026-12-31 16:51 internal-designer: review 2 (P16 to P18) answered: written part checked first, record bytes past the item, recursion told, rows UKC-150 to 156.
 
 ## Result (feasibility-checker, 2026-12-31)
 
@@ -53,3 +60,41 @@ Split off T0048 slice 1: review 1, points 1 to 3 (selfcheck/T0048-review-1.md). 
 - **Assumption 2 holds with a design condition:** a called program has `tracks_undefined() == false` and `watched_area` refuses parameters (`is_watched` false), so `undefined_before`, `looks.rs` and `read_by_looks` all need a separate reach predicate guarded by `can_leave_short(all irs)` without enabling the rest of undefined tracking; parameter `Area`s exist. The record end must be available to the check: for an own argument use `Argument.end`/record extent, not `room()` (SAME RECORD AREA root may be longer, assumption 3); for a passed parameter, carry the caller's record end (not stored today) or clamp from the root record.
 - **Other assumptions:** 1, 6, 7, 8, 9, 10 hold by reading (1: arguments are per-parameter after `repeated::arranged` and otherwise in order, and `call_one` zips them; 6: keep `call_forgotten` in `read_by_looks` for loop fields and add reach places only if emitted in look lambdas; 8: `text_behind` words and `u.file` from `readTo` match, drop the three `messages.tsv` lines).
 - **Size:** A 1.5-2 h, B 0.75-1.25 h, D with the above 2.5-4 h, docs/tests/three_ways 1-1.5 h → **6-8 h**, not 4.5 h. Suggested: split D into its own task (T1232 = A+B, 2.5-3.5 h) and re-estimate D; or keep one task at 6-8 h with the Area-bound requirement written into the brief. T1125 order unchanged. No product code changed; worktree clean at 46a18a489; base origin/main bf7744ebb (no changes to relevant files).
+
+## Cases
+
+Rows UKC-135 to 156: situation, expected result and page in `design/unknown-contents.md` ("The rows of Java"). The run column is by the rule of main (read; the binary here is older).
+
+| Id | Java today | Java after | run |
+| --- | --- | --- | --- |
+| 135, 141, 143 | F is used | run's words | as expected |
+| 136 | runs | runs | runs |
+| 137 | GH and a space | GHI | GHI |
+| 138 | F is used | GHI | GHI |
+| 139 | F is used | run's words | stops |
+| 140 | G | GH | GH |
+| 142 | runs / F is used | runs / run's words | runs / stops |
+| 144, 145 | a space for a byte (defect, stays) | the same | the byte |
+| 146, 147, 148 | runs | runs | runs |
+| 149 | refused when translated | the same | XYZJKL |
+| 150, 151 | stops, not within | the same | the same |
+| 152 | runs | run's words | stops |
+| 153 | F is used at the second CALL | runs | runs |
+| 154 | F is used | run's words at the outer CALL | stops |
+| 155 | H and spaces | HIJ | HIJ |
+| 156 | H and spaces (defect, stays) | the same | HIJ |
+
+Existing rows whose java column becomes yes: UKC-070, 071, 072, 073, 076, 081, 084, 091, 094, 095, 098, 102, 104, 106, 109, 110, 115, 116, 117, 118, 128 (no longer a defect), 130. Every other row stays `no`, with its sentence corrected where "F is used" is told.
+
+## Work list for the code
+
+Files claimed: `crates/cobaltite-java/src/{undefined.rs,calls.rs,Cobol.java}`, `measured_part` in `calls.rs` before the wider copy, `World` where `carried` is kept; `crates/cobaltite-ir/src/undefined.rs` (`can_leave_short` takes an iterator; comments of `call_uses`) and `checks.rs` (comment of `Check::Behind`). No change in `sharing.rs`'s storage decisions or `shared_storage`. T1232 does not wait for T1125 (same hunks: `end_uses` and `call_forgotten` in `undefined_before`; T1125 rebases). Base: main e36e5fc33.
+
+- Tests: `arithmetic_cases.rs:1170` (guide test: Java now as run for K and NOTTHERE), `files_and_calls.rs::undefined_passed_and_released` (UPASSP runs on), new tests for UKC-135 to 156; programs under `apps/cobaltite-cli/tests/compile` with `.shows` where run and compiled are shown too.
+- `three_ways/differences.tsv`: the 32 lines "not yet in Java: a CALL ..." go. `three_ways/messages.tsv`: the three lines for "F is used, but READ left it undefined" go; add `java<TAB>what is after <TAB> cannot be called here<TAB>not yet in Java: a longer parameter, for a CALL by a name in an item or by a pointer`.
+- `design/cases/unknown-contents.tsv`: rows 135 to 156 (144, 145 and 156 state defect), java column and sentences of 070 to 134.
+- Guide `docs/using/other-results.md`, "A CALL with a part of a shorter record", en, zh, ja. The two table rows above it which say "run and compiled programs" become "also Java". The list under "**In Java** none of this holds yet" becomes (en):
+  - **In Java** the same holds, but a parameter which the program called uses must not be longer than the item, or than the length written in its reference modification: by a literal the program is refused when it is translated (`CALL with K, which is shorter than B`), and by a name in an item or a pointer the run stops at the `CALL` (`cannot be called here`), also when the rest is filled. Describe the parameter with the length of the argument.
+  - **`R(1:N)` with `N` less than the parameter:** the program called gets the bytes of the item behind the `N` characters when `R` is in a record of a file of a dialect of the IBM mainframe, or a parameter. Earlier versions of Java passed spaces there. Java still passes spaces where `run` and compiled programs pass the bytes for an item of WORKING-STORAGE, and for a part of an item of a parameter which goes beyond the item, as `A1(2:N)` with `A2` behind it: give the `CALL` the part with the length of the parameter, `R(1:3)`.
+
+- 2026-12-31 16:52 pm: design PASSED (77ba0758c). Code waits for the push of delivery 306 and for T1125 (undefined.rs, looks.rs). For the engineer: P19 (leave the shared_storage path of CALL 'SUB' USING R(1:N) R as it is); guide text: the bytes of the record, not of the item; R(5:N) past the end of the record gives spaces where run stops: half a sentence.

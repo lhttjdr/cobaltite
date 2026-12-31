@@ -2,7 +2,7 @@
 id: T1195
 title: "Micro Focus: $SET between statements, first SWITCH-TYPE, REMAINDER, RETRYLOCK"
 short: "Micro Focus：语句之间的 $SET 被拒绝"
-state: doing
+state: merge-queue
 priority: high
 size: M
 estimate_h: 5
@@ -12,8 +12,8 @@ depends: [T1149, T1150]
 claims: []
 branch: t1195-set-2
 worktree: ../koopa-rs-t1195-set-2
-progress: 90
-updated: 2026-12-31 15:28
+progress: 95
+updated: 2026-12-31 16:36
 kind: code
 phases: [study, design, code, unit]
 ---
@@ -54,12 +54,19 @@ studies/found-2026-12-30.md section 2, No. 9.
 
 - 2026-12-31 15:35 engineer: code returned (P25-P28). New branch t1195-set-2, worktree koopa-rs-t1195-set-2: one commit on main (old t1195-set kept, not to be merged); Decisions of the design page restored; `set` on a form in a user rule file takes effect; design page, MDR-617 (new case), README sentence and guide words corrected; merge-tree with t1182-cics-dli and t0702-locks clean. precheck running.
 
+- 2026-12-31 15:59 engineer: resumed after the session restart; precheck of fe2e259d4 had stopped after rules (user_rule_files 18/18 before it); running it again (precheck4.log in ~/.cobaltite/scratch-moved/T1195/code2).
+
+- 2026-12-31 16:13 engineer: precheck of fe2e259d4 ok (399 s); code submitted again.
+
+- 2026-12-31 16:36 engineer: unit loop on fe2e259d4: what tests-for.py names beyond the precheck, green: 2273 passed, 0 failed, 6 ignored (selfcheck/T1195-logs/unit.log; rules, semantics, lint sections from a run whose machine was taken back after them, the rest from a second run); three_ways of the 6 named tests 122 programs, 0 differ. precheck.log of the same commit has directive_cases + guide_directives 39/39. Unit submitted.
+
 ## Result
 
-- Branch t1195-set: a13179475 (merge of origin/main 118f80ca7; the tree is main plus the design), e92f280e1 (code, tests, docs). The old branch base held other tasks' trial work; none of it is carried over.
-- Done: REMAINDER and SWITCH-TYPE from their $SET on (run, compiled, Java); the place table of 75 directives in directives/MF.toml; guide, compatibility, design in the same commits. RETRYLOCK is T1282.
-- Tests: precheck against 118f80ca7 ok (precheck.log), tests.log (rows, guide, results_of_run), suites.log (rest of tests-for). Golden full, NIST and the whole three_ways are left to the batch.
+- Branch t1195-set-2 (worktree koopa-rs-t1195-set-2): one commit, fe2e259d4, on main 368596541. t1195-set is kept and must not be merged.
+- Done: REMAINDER and SWITCH-TYPE from their $SET on (run, compiled, Java); the place table of 75 directives in directives/MF.toml; `set` on a form in a user rule file takes effect; guide, compatibility, design in the same commit. RETRYLOCK is T1282.
+- Tests: precheck of fe2e259d4 against 368596541 ok (precheck.log). unit.log: the rest of tests-for on fe2e259d4. Golden full, NIST and the whole three_ways are left to the batch.
 - Changed-results: mdr-487 (another message), mdr-502 (runs now).
+- merge-tree: clean with t1182-cics-dli and t0702-locks; 3 conflicts with next as of 15:30 (design/mf-directives.md, design/cases/mf-directives.tsv, docs/evidence/README.md).
 
 ## Affected
 
@@ -80,7 +87,8 @@ studies/found-2026-12-30.md section 2, No. 9.
 - 2026-12-31 01:34 → 2026-12-31 02:26 engineer (code after design pass) (52 min)
 - 2026-12-31 13:05 → 2026-12-31 14:51 engineer (code: merge main, pool tests, commit, precheck) (106 min)
 - 2026-12-31 14:53 → 2026-12-31 15:28 engineer (code: rest of the tests, submit) (35 min)
-- 2026-12-31 15:30 → (open) engineer (code: corrections of P25-P28)
+- 2026-12-31 15:30 → 2026-12-31 16:13 engineer (code: corrections of P25-P28; two session restarts)
+- 2026-12-31 16:15 → 2026-12-31 16:36 engineer (unit loop)
 
 ## Notes for others
 
@@ -104,3 +112,4 @@ $R any $W 'cargo test --locked --no-fail-fast -p cobaltite-rules; cargo test --l
 3. All rows of directives, once: `$R any $W 'cargo test --locked --no-fail-fast -p cobaltite-cli --test directive_cases -- --nocapture --exact directive_cases'`
 4. The table of options gets its hashes anew (before 2, or `options::dump` is red there): `$R any $W 'COBALTITE_WRITE_OPTIONS_DUMP=1 cargo test --locked -p cobaltite-rules --lib options::dump 1>&2; tar -cf - crates/cobaltite-rules/tests/options_dump' | tar -xf - -C $W`, then read the diff of `hashes.tsv`: only the lines of the 71 directives, REMAINDER in SX and LEVEL-11, and NOLNKALIGN and the like may differ.
 5. After these are green: commit with `Changed-results:` lines for the programs which `results_of_run` names, then `$R any $W 'tools/dev/precheck.sh c917c3a22'`.
+- 2026-12-31 16:40 pm: unit PASSED (fe2e259d4 on t1195-set-2; never join t1195-set).

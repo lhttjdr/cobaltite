@@ -447,6 +447,16 @@ impl Display for End {
                 write!(f, ", then {then}")?;
                 optional(f, "or", otherwise)
             }
+            End::Chain { program, arguments, otherwise } => {
+                write!(f, "chain {program}")?;
+                if !arguments.is_empty() {
+                    write!(f, " using ")?;
+                    for (i, a) in arguments.iter().enumerate() {
+                        write!(f, "{}{}", if i == 0 { "" } else { ", " }, a.place)?;
+                    }
+                }
+                optional(f, "or", otherwise)
+            }
             End::Activate { function, arguments, result, then } => {
                 write!(f, "activate {function} (")?;
                 for (i, a) in arguments.iter().enumerate() {

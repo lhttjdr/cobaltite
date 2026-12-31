@@ -9,7 +9,7 @@ use serde::{Deserialize, Serialize};
 
 /// Changes whenever [`Meta`] or the functions of the runtime change in a way which programs that
 /// were compiled before cannot go with.
-pub const VERSION: u32 = 55;
+pub const VERSION: u32 = 56;
 
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
 pub struct Meta {
@@ -51,6 +51,18 @@ pub struct Meta {
     /// out when the run starts, as `cobaltite run` does.
     #[serde(default)]
     pub mq_refused: Vec<(u32, String, String)>,
+    /// Each CALL of a program of OpenTP1 by a literal which a description with `[opentp1]` refuses
+    /// before the run starts, in the order of the programs: the CALL's position, the name called,
+    /// and why (`cobaltite_description::opentp1::refused_program`). Calls of programs of the run
+    /// and of their entry points are not among them; those which `calls` of the description
+    /// answers are left out when the run starts, as `cobaltite run` does.
+    #[serde(default)]
+    pub opentp1_refused: Vec<(u32, String, String)>,
+    /// [MF] The first CHAIN of the programs, which a description with `[opentp1]` refuses before the run
+    /// starts, after [`Meta::opentp1_refused`]: its position, and why
+    /// (`cobaltite_ir::chains::refused_with_opentp1`).
+    #[serde(default)]
+    pub opentp1_chain: Option<(u32, String)>,
     /// [MF] The CALLs by a literal whose readings with CASE do not agree (`cobaltite_runtime::letters`).
     #[serde(default)]
     pub letters: Vec<LettersMeta>,
@@ -110,6 +122,8 @@ impl ExternalStart {
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct LettersMeta {
     pub is_dynamic: bool,
+    /// Whether the name is that of a CHAIN (By::Chain) or of a CALL.
+    pub by: cobaltite_runtime::programs::By,
     /// It has ON EXCEPTION or ON OVERFLOW.
     pub has_phrase: bool,
     /// The second name of a program prototype which is called.
@@ -147,6 +161,9 @@ pub struct ProgramMeta {
     pub configuration_edition: cobaltite_runtime::configuration::Edition,
     /// DECIMAL-POINT IS COMMA.
     pub comma_is_point: bool,
+    /// See `Program::first_value_untold` in cobaltite-ir.
+    #[serde(default)]
+    pub first_value_untold: bool,
     /// See `Program::unused_half` in cobaltite-ir.
     pub unused_half: cobaltite_runtime::UnusedHalf,
     /// Its data and literals are EBCDIC, as `cobaltite_ir::Program::ebcdic`.
@@ -198,6 +215,12 @@ pub struct ProgramMeta {
     pub cds: Vec<crate::communication::CdMeta>,
     /// The names of its parameters, and whether each is BY VALUE.
     pub parameters: Vec<String>,
+    /// For each of these, how many bytes it describes at most, as `Program::parameter_sizes` in cobaltite-ir.
+    #[serde(default)]
+    pub parameter_sizes: Vec<Option<u64>>,
+    /// The name of the item after RETURNING in the header, as `Program::returned_by_header` in cobaltite-ir.
+    #[serde(default)]
+    pub returning: Option<String>,
     /// See `Program::eib_parameters` in cobaltite-ir.
     pub eib_parameters: Vec<Option<Vec<(u64, u64)>>>,
     pub by_value: Vec<bool>,
