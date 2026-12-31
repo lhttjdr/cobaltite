@@ -86,10 +86,18 @@ A data description entry or a constant entry with text which the grammar skips (
 
 **The first place which was not done** is found once for the tree, in the order of its tokens, by `first_not_done` beside `skipped_entries`. The grammar can leave such a statement anywhere: as a node, as skipped text (in SPECIAL-NAMES, inside an entry) or as tokens of no node of their own (a REPLACE before FD), so neither `gaps` nor the skipped runs are asked. It is the earliest of:
 
-- a node for which `is_left` holds (`cobaltite_core::trees`: COPY, REPLACE, COPY in a block of EXEC), or an EXEC SQL INCLUDE which was not applied, other than of SQLCA and SQLDA (`is_include`, which moves from `cobaltite-parser/src/preprocessing/left.rs` to `trees.rs`, and is asked there by both);
+- a node for which `is_left` holds (`cobaltite_core::trees`: COPY, REPLACE, COPY in a block of EXEC);
+- an EXEC SQL INCLUDE which was not applied, other than of SQLCA and SQLDA: `is_include`, which moves from `cobaltite-parser/src/preprocessing/left.rs` to `trees.rs` and is asked by both;
+- a `-INC` or `++INCLUDE` which was not applied: `library_include(node)` in `trees.rs`, the `mf`/`inc` or `mf`/`include` statement of a directive, which `take_all` of `cobaltite-semantics/src/options.rs`, `copy_include.rs` and `old_copy.rs` of the parser ask in place of their own lookup; not applied is `!is_applied()`. This holds without LIBRARIAN or PANVALET, and at level 1 without preprocessing, as no file was taken;
 - among the other tokens of program text which are no comment, in any letters: `REPLACE` with no `OFF` behind it (HRLHLHCOMP03: it changes the text behind it); `COPY` with a name (a word or a literal, not `RESOURCE`) behind it; `EXEC` or `EXECUTE`, `SQL`, `INCLUDE` and a name other than SQLCA and SQLDA.
 
-The words of an applied COPY or REPLACE statement do not count (the nodes in it are looked at), and in a block from EXEC to END-EXEC which is a node of its own only what the first point says counts: `REPLACE` is a function of SQL there. `COPY` alone, `INCLUDE` alone, `COPY-X` and `"COPY"` count for nothing.
+The words of these do not count:
+
+- **Comment text**, which has no tag of a comment: `commentEntry`, `commentEntryAfterProgramName`, `noteText` and `paragraphNote`, as `REMARKS. TO REPLACE THE OLD PROGRAM.`. The list is `is_comment_text` in `number_signs.rs`, which `is_other` there asks too; the rest of `is_other` is program text for this rule.
+- **EXEC statements which IGNOREEXEC makes comments** (GUID-BD48A3B0) are not in the tree: the parser takes them out (`Dialect::drop_ignored_exec`, the list which `statements_not_read` asks as `ignored_exec`).
+- **An applied COPY or REPLACE statement** (the nodes in it are looked at), and **a block from EXEC to END-EXEC which is a node of its own**, where only the first two points count: `REPLACE` is a function of SQL there.
+
+`COPY` alone, `INCLUDE` alone, `COPY-X` and `"COPY"` count for nothing.
 
 - **The words and the place are those of the lowering** (`lower.rs`, `prototypes.rs`): `check --for` merges an error with that of the command by place and text, and the lowering, which also gives each certain issue of the model, tells it once. An uncertain one is not merged: `--for` has it beside the error of the command.
 - **A name with `#`** (`01 Y# PIC X.`) is told by `number_signs::check` alone: the `retain` there takes `SYNTAX_NOT_UNDERSTOOD` away where the entry around the issue's node has one of the `#` signs of the word. The entry, not the leaf: the skipped text can begin elsewhere than at the sign.
@@ -113,7 +121,7 @@ The words of an applied COPY or REPLACE statement do not count (the nodes in it 
 ## Known limits
 
 - An entry in a form which the grammar does not have yet (`TYPE "System.DateTime"` of managed COBOL, `SPECIAL-NAMES CHART STATUS` of ACUCOBOL-GT) is an error of `check`, as `run` refuses it.
-- Behind a COPY, REPLACE or EXEC SQL INCLUDE which was not done every skipped text of an entry is uncertain, also in another program of the source, and where the statement cannot change it.
+- Behind a COPY, REPLACE, EXEC SQL INCLUDE, `-INC` or `++INCLUDE` which was not done every skipped text of an entry is uncertain, also in another program of the source, and where the statement cannot change it.
 - Text skipped in a statement (`MOVE 1 TO N B 5 C.`) is told by `run` alone.
 - Unsettled: whether a RECURSIVE program without a Local-Storage Section can call itself. HRLHLHPDFX02 allows it, and HRLHLHPDF306 of version 11.0 does not. Such a program is refused.
 - RECURSIVE where HRLHLHPDFX02 forbids it is executed, if the program has a Local-Storage Section: in a contained program, in a program which contains another, and in an INITIAL one.
