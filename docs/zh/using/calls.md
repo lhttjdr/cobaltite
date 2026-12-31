@@ -192,7 +192,7 @@ the CALL of P1 does not fit its program prototype: it has 2 arguments, but its p
 
 受影响的是含有 `IS PROTOTYPE` 并用字面量 `CALL` 该名称的源程序。符合原型的 `CALL` 可以运行，程序在另一个文件中时也是。
 
-**凡是不符合原型的 `CALL`，都在运行任何内容之前被拒绝，无论是否会执行到它。** 以前，如果程序执行不到该 `CALL`，或者差异在那里没有影响，程序会运行到结束。表中列出的种类只是例子。
+**凡是不符合原型的 `CALL`，都在运行任何内容之前被拒绝，无论是否会执行到它。** 以前，如果程序执行不到该 `CALL`，或者差异在那里没有影响，程序会运行到结束。表中列出的种类只是例子。例外是 `PROTOTYPE"WARNING"` 和 `PROTOTYPE"INFO"`：在它们之下，不符合原型的 `CALL` 可以运行，由 [`check` 和 `lint` 报告](#check-和-lint-报告而-run-不报告的内容)。`CALL` 会从原型取得的内容（`UCA037`）和 `UCA034` 在它们之下也被拒绝。
 
 | `IS PROTOTYPE` 旁边的 CALL | 以前 | 现在 | 办法 |
 | --- | --- | --- | --- |

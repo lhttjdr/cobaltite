@@ -142,7 +142,7 @@ UCA030, UCA032 and UCA034 say "call prototype" in `what`: it becomes "call proto
 
 ## Which programs stop, and which run
 
-Whatever does not fit, and whatever would be taken, is refused before anything runs, whether the CALL is reached or not (CALLS-2008). The kinds in the table are examples.
+Whatever does not fit, and whatever would be taken, is refused before anything runs, whether the CALL is reached or not (CALLS-2008). The kinds in the table are examples. The exception is a mismatch (UCA030) with PROTOTYPE"WARNING" or "INFO", which runs and is told (CALLS-2004); UCA034 and UCA037 are refused with them too.
 
 | Program | Before | After |
 | --- | --- | --- |

@@ -4283,6 +4283,65 @@ end program P1.
 --- out
 start
 +0000000005
+=== calls-2004-class PROTOTYPE"WARNING" and PIC X(4) for PIC A(4): UCA034 follows its own level (HRLHLHCLANU034)
+--- status stops dialect MF compiled yes java yes
+$set prototype"WARNING"
+program-id. P1 is prototype.
+data division.
+linkage section.
+01 v pic a(4).
+procedure division using v.
+end program P1.
+program-id. M.
+data division.
+working-storage section.
+01 a4 pic x(4) value "abcd".
+procedure division.
+display "start"
+call "P1" using a4
+goback.
+end program M.
+program-id. P1.
+data division.
+linkage section.
+01 v pic a(4).
+procedure division using v.
+display v
+goback.
+end program P1.
+--- out
+--- told
+a4 is an argument of CALL of P1 for the parameter V of its program prototype, which is neither numeric, alphanumeric, a pointer nor an index data item, and is described otherwise
+=== calls-2004-taken PROTOTYPE"WARNING" and a CALL which would take BY VALUE: UCA037 follows its own level (HRLHLHDPF602)
+--- status stops dialect MF compiled yes java yes
+$set prototype"WARNING"
+program-id. P1 is prototype.
+data division.
+linkage section.
+01 v pic s9(9) comp-5.
+procedure division using by value v.
+end program P1.
+program-id. M.
+data division.
+working-storage section.
+01 num pic s9(9) comp-5 value 5.
+procedure division.
+display "start"
+call "P1" using num
+goback.
+end program M.
+*>file p1.cbl
+program-id. P1.
+data division.
+linkage section.
+01 v pic s9(9) comp-5.
+procedure division using by value v.
+display v
+goback.
+end program P1.
+--- out
+--- told
+CALL of P1, which takes BY VALUE for num from its program prototype (IS PROTOTYPE)
 === calls-2006 a part which is not compared does not hide BY VALUE which is taken (HRLHLHDPF602)
 --- status stops dialect MF compiled yes java yes
 program-id. P1 is prototype.

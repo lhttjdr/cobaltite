@@ -188,7 +188,7 @@ the CALL of P1 does not fit its program prototype: it has 2 arguments, but its p
 
 Affected is a source which has `IS PROTOTYPE` and a `CALL` with a literal of that name. A `CALL` which fits runs, also where the program is in another file.
 
-**Whatever does not fit is refused before anything runs, whether the `CALL` is ever reached or not.** Before, such a program ran to its end if it did not come to the `CALL`, or if the difference did not matter there. The kinds in the table are examples.
+**Whatever does not fit is refused before anything runs, whether the `CALL` is ever reached or not.** Before, such a program ran to its end if it did not come to the `CALL`, or if the difference did not matter there. The kinds in the table are examples. The exception is `PROTOTYPE"WARNING"` or `PROTOTYPE"INFO"`: with them a `CALL` which does not fit runs, and [`check` and `lint` tell it](#what-check-and-lint-tell-and-run-does-not). What the `CALL` would take from the prototype (`UCA037`) and `UCA034` are refused with them too.
 
 | The CALL beside `IS PROTOTYPE` | Before | Now | What to do |
 | --- | --- | --- | --- |
