@@ -6,10 +6,10 @@ priority: medium
 size: M
 estimate_h: 3
 actual_min: 24
-progress: 65
+progress: 80
 state: running
 started: 2026-12-31 07:19
-updated: 2026-12-31 08:45
+updated: 2026-12-31 09:13
 worktree: /home/demo/Workspaces/koopa-rs-t0613
 branch: t0613
 depends: T0589
@@ -40,6 +40,7 @@ Piece of the OpenTP1 split: tasks/T0589-opentp1-impl.md (Notes for others, sizes
 - 2026-12-31 07:48 internal-designer: design S1 written and committed 3e45720f6 on t0613: design/opentp1.md new section "Compiled programs: the single-process base (S1)" (is_single_process predicate, pre-run order with split prepare_mq, CALL hook with shared Arguments, Meta::opentp1_refused + VERSION 56, fail_at default position, opentp1_ends, internal error for Next service variants, tests list); design/opentp1-files.md; cases opentp1.tsv rows OTP-107..125 and compiled column read for S1-covered rows, OTP-001 new text; mf-program-address.tsv PGA-161; docs guide/compat/native en/zh/ja; selfcheck/T0613-matrix.tsv (27 combinations), T0613-design.tsv (proof whole), design-probe.log and design-docs.log (docs tests 5+3+3 passed). gate.py submit T0613 design internal-designer. progress 45% (loop 1 submitted; rows marked compiled read become yes with compiled tests in code loop).
 - 2026-12-31 07:58 internal-designer: returned at design review (4 findings + minor); fixed on t0613 a5580cb49: prepare_opentp1 guarded by is_single_process (non-S1 dam/tam not read before D2, step 7 wording, OTP-113 missing-file case); program-names en/zh/ja compiled yes for S1 and README en/zh/ja run and compiled (told search includes plain table no); OTP-121 description errors exit 2 (EBCDIC stays OTP-109 exit 3); run_both drops run's assumed-rules line and rows say program's messages; b.end_position pinned; P11 check_meta_version test plan in design tests, OTP-124 stays no-test until code; SET TO ENTRY/ADDRESS OF PROGRAM section; proof updated (whole), matrix regenerated, docs tests 5+3+3 passed. Resubmitted design.
 - 2026-12-31 08:01 internal-designer: design returned round 2 (1 point: native.md en/zh/ja still stated unconditional pre-run order); fixed 5b710923c on t0613: S1 runs opentp1 refused and Files::new (no file) and is never refused at D2; non-S1 skips Files::new and gets D2 before texts_in_ebcdic; matrix line 26 and proof claims/cause updated; docs tests 5+3+3 passed; resubmitted at gate (commit 5b710923c; gate text had placeholder).
+- 2026-12-31 09:13 runtime-engineer: pool runs on i-07b1: compiled tests green so far: refuses_before (non-S1, EBCDIC, 18 literal CALLs, description errors), call_by_item+without, pre_run_order, matches_run (all procedures + 27 point cases x 3 levels), policy (main/sub project override), xatmi_tx, no_file (MCF layout fixed), natives old_meta_version_is_refused; program_address none-assert fixed, rerun queued.
 - 2026-12-31 08:45 runtime-engineer: loop 2 code: is_single_process, EBCDIC const shared, native args.rs/opentp1.rs (call_kind, refused_call, call, prepare hooks, opentp1_ends), fail_at, Meta VERSION 56 + opentp1_refused + check_meta_version test, emit described_args.rs/opentp1.rs, meta.rs, described.rs order, tests in opentp1.rs/xopen/mod.rs/program_address.rs, cases rows flipped, design tests section; first pool compile of test in progress.
 
 ## Result

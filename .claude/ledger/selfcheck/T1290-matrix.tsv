@@ -14,7 +14,8 @@ SET format 10 event value, classes	run / compiled / Java / check	size untold (ga
 SET format 11 event address, classes	run / compiled / Java / check	size untold (gap kept)	MF	THR-009 (defect; thread_cases)
 SET formats 12 and 13 monitor value (NOT, CONVERTING) and address, classes	run / compiled / Java / check	size untold (gap kept)	MF	THR-010 (defect; thread_cases)
 SET formats 14 and 15 mutex value and address, classes	run / compiled / Java / check	size untold (gap kept)	MF	THR-012 (defect; thread_cases)
-SET formats 16 and 17 semaphore value, UP/DOWN BY literal/item, classes	run / compiled / Java / check	size untold (gap kept)	MF	THR-014 (defect; thread_cases)
+SET format 16 semaphore value, UP/DOWN BY literal/item, classes	run / compiled / Java / check	size untold (gap kept)	MF	THR-014 (defect; thread_cases)
+SET format 17 semaphore address, classes	run / compiled / Java / check	size untold (gap kept)	MF	THR-016 (defect; thread_cases)
 SET format 16 with reference-modified identifier-11	run / compiled / Java / check	page rule (C03 integer; 045F005 alphanumeric)	MF	THR-015 (defect; thread_cases)
 SET with THREAD-POINTER target	run / compiled / Java / check	page rule (C03, 40Q)	MF	THR-017 (defect; thread_cases)
 SET format 10 at MF:VC-2.1	run / compiled / Java / check	size untold (gap kept)	MF:VC-2.1	THR-008 case THR-008b (thread_cases); logged

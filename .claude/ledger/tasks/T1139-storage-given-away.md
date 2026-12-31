@@ -11,11 +11,11 @@ worktree: /home/demo/Workspaces/koopa-rs-t1139
 branch: t1139
 depends: [T1017, T1268]
 claims: []
-progress: 30
-actual_min: 21
-commits: [6f592a8d1]
+progress: 32
+actual_min: 38
+commits: [6f592a8d1, 06c392011, 706362118]
 started: 2026-12-31 08:09
-updated: 2026-12-31 08:48
+updated: 2026-12-31 09:05
 ---
 
 ## Brief
@@ -32,12 +32,14 @@ A LINKAGE item longer than the one whose address it has reaches the neighbours w
 - 2026-12-31 08:09 task-investigator: loop 0 study `studies/T1139.md`: 4 programs tried with the 12-30 12:41 binary; simple rule over-hedges (p1, p5), misses CALLs in sections and the longer LINKAGE item (p1, p4); exact design in design-on-join3.patch + reviews 5-6; 10 assumptions A1-A10; 10 h, size L, 3 slices, 5 decisions D1-D5. 15% (study written).
 
 ## Time
+- 2026-12-31 09:02 → 2026-12-31 09:05 internal-designer (3 min, return 2 corrections)
+- 2026-12-31 08:48 → 2026-12-31 09:02 internal-designer (14 min, return 1 corrections)
 - 2026-12-31 08:40 → 2026-12-31 08:48 internal-designer (8 min)
 - 2026-12-31 08:14 → 2026-12-31 08:24 feasibility-checker (10 min)
 - 2026-12-31 08:09 → 2026-12-31 08:12 task-investigator (3 min)
 
 ## Where it stands
-- Committed on t1139 at 6f592a8d1 (base d1f24ca23): design/mf-linkage-parts.md, design/cases/mf-linkage-parts.tsv, docs/evidence/micro-focus.md, docs/evidence/README.md.
+- Committed on t1139 at 706362118 (base d1f24ca23); commits 6f592a8d1, 06c392011: design/mf-linkage-parts.md, design/cases/mf-linkage-parts.tsv, docs/evidence/micro-focus.md, docs/evidence/README.md.
 - Uncommitted: none in worktree. Ledger selfcheck: T1139-design.tsv, T1139-matrix.tsv, T1139-logs/rule-against-rows.log, rule-model.py, model-out.txt.
 - Next: design review; after the graph-open-places task lands, code loop S1 (files in design page "Files this slice claims").
 - Blocked: none; depends on graph-open-places task (uses.rs, resolve.rs, lib.rs).
@@ -53,3 +55,5 @@ Loop 0 study: studies/T1139.md (77 lines), after PM decisions. T1139 = S1 (walk 
 - 2026-12-30 04:28 pm: takes over a line of found.md: B | 2026-12-29 | lint DAT001 to 003, dialects other than Micro Focus | storage given away by a CALL whose program is not among the files: the remark has no words of doubt (LKP-136) | by reading | review T1017 | 1 | 29.5 points; with T1139
 - 2026-12-31 08:25 PM: study passed with corrections; S1 accepted as M 5-6 h (Unit must carry class/method, section PERFORMs, per-parameter leave/behind across files; rows LKP-137..204 checked); D5 unknown class stays in S1; graph output unchanged until S2; S1 starts after T1268 merges (claims uses.rs, resolve.rs, lib.rs, design/cases, docs, graph data/lib, graph_cases.rs).
 - 2026-12-31 08:48 loop 1 design submitted: exact walk + lint words for S1; 5-6 h M; graph/run unchanged; rows LKP-114-221; gate design submitted.
+- 2026-12-31 09:02 loop 1 design resubmitted after return 1 (10 points fixed); commit 06c392011.
+- 2026-12-31 09:05 loop 1 design resubmitted after return 2; commit 706362118.

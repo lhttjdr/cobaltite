@@ -1,7 +1,7 @@
 given by	item / storage	where it goes	dialect / version / directive	today -> S1	answer
 CALL arg by ref	elementary behind in level 01	lint DAT001/2/3	MF all	words -> no remark when known leaves; words when unknown; plain when stays	LKP-114,115,116,121,123,124,130,135,144,155,214,217
 CALL arg by ref	group / sub-item through section	lint	MF all	words -> no remark; group V behind Q no remark	LKP-118,128,212,213
-CALL arg by ref	REDEFINES / second FD record / SAME RECORD AREA	lint	MF all	words -> no remark behind; share-byte no remark; before no words	LKP-129,135,218
+CALL arg by ref	RE DEFINES / second FD record / SAME RECORD AREA	lint	MF all	words -> no remark behind; share-byte no remark; before no words	LKP-129,135,218
 CALL arg by ref	whole level 01 nothing behind	lint	MF all	plain/words by global -> plain	LKP-135,212,218
 CALL arg by ref	GLOBAL item given by contained program	lint	MF all	words -> no remark/who final	LKP-130,216,217
 CALL arg by ref	contained program scope COMMON/recursive/other file	lint	MF all	words -> words INN when not nameable, no remark when nameable leaves	LKP-171,173,175,217
@@ -20,6 +20,10 @@ CALL	other dialect (IBM)	lint	IBM	plain unchanged	LKP-136
 part of LINKAGE	rule 1-3 literal/beyond/stays	check and lint	MF all; SSRANGE 1/2/3	remark rule 4 -> same rule numbers; no change for rules 1-3	LKP-001 to LKP-113, DFL-794,797,798
 any giving way	graph linkage-memory	graph	MF all	unchanged in S1 (S2)	LKP-157,158,162,166,168,170,172,174,176,177,179,181,183,200,202; DFL-794 to DFL-819
 any giving way	run/compiled/Java	run, compiled, Java	MF all	unchanged answers of given::reachable/kept_in_family/passes_on/is_kept_from	LKP-001 to LKP-040, LKP-186 to LKP-198; given_away::what_a_family_gives_away
+CALL arg by ref	DAT002/DAT003 on item behind argument; T among files or unknown	lint	MF all	words -> no remark when T known leaves; words when T unknown (LKP-121)	LKP-121,123,124
+no giving way reaches	staying T, two programs T staying, START/RETURN copy, section as function, function expression copy, whole item set by INVOKE AS	lint	MF all	plain unchanged (or no remark for A of INVOKE AS)	LKP-117,131,132,146,148,156,159,161,164,184,222
+same storage	A in R, item in R2 REDEFINES / second FD record / SAME RECORD AREA; item in WORKING-STORAGE no storage of files	lint	MF all	no remark behind for T known leaves; before/share byte no remark; WORKING-STORAGE plain	LKP-129,149,218
+variable-length group	literal part within all occurrences vs beyond/item length	lint	MF all	within plain; beyond no remark when T known leaves	LKP-199
 words table / DAT010	one/two/three ways, ADDRESS OF, or in another way, DAT010	lint words	MF all	unchanged; final receiver named through pass-on	LKP-122,133,155
 no page settles	longer LINKAGE item than address/argument without part	lint	MF all	not yet, out of S1 (S3); CAL002 stays	none: no page; docs/evidence/micro-focus.md:2305 and calls.rs:2612 ours; S3 later
 no page settles	other dialects words/rule	lint	IBM, GnuCOBOL, ISO, RM, Fujitsu, Hitachi	not yet, D1: only MF; no words	LKP-136; none: D1 decision, pages are MF

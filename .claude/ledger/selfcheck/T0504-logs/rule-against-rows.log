@@ -42,6 +42,15 @@
 41-42 | dir/f dd_dir=/a;/lib.lbr: refused library | model=('refuse', 'library .lbr (BKFHFHNAMES010), which is not done here') | expected=('refuse', '.lbr') | ok
 41-43 | dir/f dd_dir=<ls: refused pipe not done here | model=('refuse', 'whose environment variable for dir sets up a pipe') | expected=('refuse', 'sets up a pipe') | ok
 41-44 | dir/SUB/n dd_dir and dd_SUB lists: only first element | model=('list', ['/a/SUB/n', '/b/SUB/n'], 'SUB/n') | expected=('list', ['/a/SUB/n', '/b/SUB/n'], 'SUB/n') | ok
+41-45 | dir/f dd=/a;/b; OPEN I-O file in none: first path | model=('path', '/a/f') | expected=('path', '/a/f') | ok
+41-46 | dir/f dd=/a;/b; OPEN EXTEND file in none: first path | model=('path', '/a/f') | expected=('path', '/a/f') | ok
+O-01 | LEVEL-9 $file1 dd_file1: refused old words | model=('refuse', 'with $, of which the filename mapping of Object COBOL 4.1 tells nothing (2.3 of fhname)') | expected=('refuse', 'with $, of which the filename mapping of Object COBOL 4.1 tells nothing (2.3 of fhname)') | ok
+O-02 | LEVEL-9 $file1 no variable: refused, not status 35 | model=('refuse', 'with $, of which the filename mapping of Object COBOL 4.1 tells nothing (2.3 of fhname)') | expected=('refuse', 'tells nothing (2.3 of fhname)') | ok
+O-03 | LEVEL-9 x/$y dd_x: refused old words | model=('refuse', 'with $, of which the filename mapping of Object COBOL 4.1 tells nothing (2.3 of fhname)') | expected=('refuse', 'tells nothing (2.3 of fhname)') | ok
+O-04 | LEVEL-9 dir/f dd=/a;/b;: refused several paths | model=('refuse', 'whose environment variable for dir has several paths, /a;/b; (BKFHFHNAMES009)') | expected=('refuse', 'has several paths, /a;/b; (BKFHFHNAMES009)') | ok
+O-05 | LEVEL-9 dir/f dd=<ls: refused pipe old words | model=('refuse', 'whose environment variable for dir sets up a pipe, ... not done here for Object COBOL 4.1') | expected=('refuse', 'sets up a pipe') | ok
+O-06 | LEVEL-9 external Z with $Z only: literal Z (35 on OPEN) | model=('path', 'Z') | expected=('path', 'Z') | ok
+O-07 | LEVEL-9 external Z with $Z and Z: maps Z | model=('path', 'f.txt') | expected=('path', 'f.txt') | ok
 32-01 | $file1 dd_file1 a:b: refused, path list not supported to $ | model=('refuse', 'with $, as dd_file1 has several paths, a:b: forcing the mapping "is supported only when mapping is to a file-name. It is not supported to a directory path list" (ch 11, p. 51 of the System Reference Vol 1 of COBOL 3.2, B2433-90044)') | expected=('refuse', 'directory path list') | ok
 32-02 | $file1 dd_file1 a:b none readable: refused | model=('refuse', 'with $, as dd_file1 has several paths, a:b: forcing the mapping "is supported only when mapping is to a file-name. It is not supported to a directory path list" (ch 11, p. 51 of the System Reference Vol 1 of COBOL 3.2, B2433-90044)') | expected=('refuse', 'directory path list') | ok
 32-03 | $file1 only file1: refused MFN-026 | model=('refuse', 'with $, as file1 is set: the page searches for the environment variable dd_file1 then "$file1" and does not search for file1 (ch 11, p. 51 of the System Reference Vol 1 of COBOL 3.2, B2433-90044), while later pages look for file1 (HHFLCHNAME06, mgfile)') | expected=('refuse', 'does not search for file1') | ok
@@ -138,4 +147,12 @@ matrix row 61 | $file1 from a table element / REDEFINES / LINKAGE item | MF OC-4
 matrix row 62 | $file1 with dd_file1 a device (stdout) | MF OC-4.1 | run (read) | device chosen after mapping, as 3.2 | model cases no mapping change (read/limit/none as stated)
 matrix row 63 | any name form | MF all | check/lint/graph/format | no change | model cases no mapping change (read/limit/none as stated)
 matrix row 64 | any name form | MF OC-4.1 | Java 3.2 syntax | unchanged: Java does not translate 3.2 | model cases no mapping change (read/limit/none as stated)
-RESULT: ok (64 model cases, 12 Java mirror cases, 64 matrix rows)
+matrix row 65 | $file1, dd_file1 / $file1 / no variable | MF:LEVEL-9 (and LEVEL-5) | run/java | unchanged: same refusal, older branch of object_cobol_mapped; not status 35 | model cases O-01,O-02 all ok
+matrix row 66 | x/$y, dd_x | MF:LEVEL-9 | run/java | unchanged: same refusal | model cases O-03 all ok
+matrix row 67 | dir/f, dd_dir=/a;/b; | MF:LEVEL-9 | run/java | unchanged: same refusal, no list | model cases O-04 all ok
+matrix row 68 | dir/f, dd_dir pipe <ls | MF:LEVEL-9 | run (unit read) | unchanged: same refusal | model cases O-05 all ok
+matrix row 69 | EXTERNAL UT-Z, $Z only | MF:LEVEL-9 | run/java | unchanged: opens literal Z, $Z not looked at | model cases O-06 all ok
+matrix row 70 | EXTERNAL UT-Z, Z only / $Z and Z | MF:LEVEL-9 | run/java | unchanged: maps Z, plain variable only | model cases O-07 all ok
+matrix row 71 | dir/f, dd_dir=/a;/b;, OPEN I-O file in none | MF OC-4.1 | run/compiled/java | /a/f is made (2.3.1: I/O, OUTPUT or EXTEND) | model cases 41-45 all ok
+matrix row 72 | dir/f, dd_dir=/a;/b;, OPEN EXTEND file in none | MF OC-4.1 | run/compiled/java | /a/f is made (2.3.1: I/O, OUTPUT or EXTEND creates in first path) | model cases 41-46 all ok
+RESULT: ok (73 model cases, 12 Java mirror cases, 72 matrix rows)

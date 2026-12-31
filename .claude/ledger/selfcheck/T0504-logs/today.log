@@ -1,4 +1,4 @@
-# T0504 S1 design: today's binary (2026-12-30 12:41, main d1f24ca23) on the mapping cases (probe2.sh)
+# T0504 S1 design: today's binary (2026-12-30 12:41, main d1f24ca23) on the mapping cases (probe2.sh, probe3.sh, probe4.sh)
 oc41 $file1 dd_file1       | /tmp/t0504/design/p.cbl:14:5: not supported: the file $file1, with $, of which the filename mapping of Object COBOL 4.1 tells nothing (2.3 of fhname)
 oc41 $file1 $file1         | /tmp/t0504/design/p.cbl:14:5: not supported: the file $file1, with $, of which the filename mapping of Object COBOL 4.1 tells nothing (2.3 of fhname)
 oc41 $file1 file1          | /tmp/t0504/design/p.cbl:14:5: not supported: the file $file1, with $, of which the filename mapping of Object COBOL 4.1 tells nothing (2.3 of fhname)
@@ -35,4 +35,20 @@ xyz
 OC-4.1 x$y with file x$y in cwd and dd_x=env3 (today reads x$y):
 00
 xy 
+# probe4.sh: levels 1 to 9 (MF:LEVEL-9, MF:LEVEL-5) today
+L9 $file1 dd_file1             | /tmp/t0504/design/p.cbl:14:5: not supported: the file $file1, with $, of which the filename mapping of Object COBOL 4.1 tells nothing (2.3 of fhname)
+L9 $file1 $file1               | /tmp/t0504/design/p.cbl:14:5: not supported: the file $file1, with $, of which the filename mapping of Object COBOL 4.1 tells nothing (2.3 of fhname)
+L9 $file1 none                 | /tmp/t0504/design/p.cbl:14:5: not supported: the file $file1, with $, of which the filename mapping of Object COBOL 4.1 tells nothing (2.3 of fhname)
+L9 x/$y dd_x                   | /tmp/t0504/design/p.cbl:14:5: not supported: the file x/$y, with $, of which the filename mapping of Object COBOL 4.1 tells nothing (2.3 of fhname)
+L9 dir/f dd=/a;/b;             | /tmp/t0504/design/p.cbl:14:5: not supported: the file dir/f, whose environment variable for dir has several paths, /a;/b; (BKFHFHNAMES009)
+L9 ext UT-Z $Z                 | 35
+L9 ext UT-Z Z                  | 00
+abc
+L5 $file1 dd_file1             | /tmp/t0504/design/p.cbl:14:5: not supported: the file $file1, with $, of which the filename mapping of Object COBOL 4.1 tells nothing (2.3 of fhname)
+OC41 x/$y dd_x env4            | /tmp/t0504/design/p.cbl:14:5: not supported: the file x/$y, with $, of which the filename mapping of Object COBOL 4.1 tells nothing (2.3 of fhname)
+# LEVEL-9 EXTERNAL UT-Z with distinct files (t.txt AAA, f.txt ZZZ):
+only $Z=t.txt -> 35 (opens literal Z)
+Z=f.txt -> 00 ZZZ
+$Z=t.txt and Z=f.txt -> 00 ZZZ (Z, $Z ignored)
+# OC-4.1 OPEN I-O dir/f with dd_dir=/a;/b; today: not supported: the file dir/f, whose environment variable for dir has several paths, /a;/b; (BKFHFHNAMES009)
 # study probes c1 (run, compiled, Java), c2 (run, Java), c3/c12/c18 (run, Java) in studies/T0504.md section 3

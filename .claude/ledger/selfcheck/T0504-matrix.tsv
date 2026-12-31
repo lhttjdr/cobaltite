@@ -63,3 +63,11 @@ $file1 from a table element / REDEFINES / LINKAGE item	MF OC-4.1	table, redefine
 $file1 with dd_file1 a device (stdout)	MF OC-4.1	literal, INPUT	run (read)	refused tells nothing	device chosen after mapping, as 3.2	none: device rule unchanged, runtime/files.rs:3975
 any name form	MF all	any	check/lint/graph/format	no reader	no change	none: no analysis reads the mapping (grep over semantics, lint, graph, check, formatter)
 any name form	MF OC-4.1	literal, INPUT	Java 3.2 syntax	translation refuses 3.2 (study c18b)	unchanged: Java does not translate 3.2	none: COBOL 3.2 mapping not in Java (row MFN-010/011 java 4.1 only)
+$file1, dd_file1 / $file1 / no variable	MF:LEVEL-9 (and LEVEL-5)	literal, INPUT	run/java	refused: with $, of which the filename mapping of Object COBOL 4.1 tells nothing (2.3 of fhname) (probe4)	unchanged: same refusal, older branch of object_cobol_mapped; not status 35	MFN-050
+x/$y, dd_x	MF:LEVEL-9	literal, INPUT	run/java	refused: with $, of which the filename mapping of Object COBOL 4.1 tells nothing (2.3 of fhname) (probe4)	unchanged: same refusal	MFN-050
+dir/f, dd_dir=/a;/b;	MF:LEVEL-9	literal, INPUT	run/java	refused: whose environment variable for dir has several paths, /a;/b; (BKFHFHNAMES009) (probe4)	unchanged: same refusal, no list	MFN-051
+dir/f, dd_dir pipe <ls	MF:LEVEL-9	literal, INPUT	run (unit read)	refused: sets up a pipe ... not done here for Object COBOL 4.1	unchanged: same refusal	MFN-051
+EXTERNAL UT-Z, $Z only	MF:LEVEL-9	literal, INPUT	run/java	opens literal Z, status 35 (probe4)	unchanged: opens literal Z, $Z not looked at	MFN-052
+EXTERNAL UT-Z, Z only / $Z and Z	MF:LEVEL-9	literal, INPUT	run/java	maps Z (probe: 00 ZZZ with Z=f.txt, $Z=t.txt; $Z ignored)	unchanged: maps Z, plain variable only	MFN-053
+dir/f, dd_dir=/a;/b;, OPEN I-O file in none	MF OC-4.1	literal, I-O	run/compiled/java	refused: several paths (probe p6)	/a/f is made (2.3.1: I/O, OUTPUT or EXTEND)	MFN-013
+dir/f, dd_dir=/a;/b;, OPEN EXTEND file in none	MF OC-4.1	literal, EXTEND	run/compiled/java	refused: several paths (study c2; same mapping as INPUT/OUTPUT)	/a/f is made (2.3.1: I/O, OUTPUT or EXTEND creates in first path)	MFN-013

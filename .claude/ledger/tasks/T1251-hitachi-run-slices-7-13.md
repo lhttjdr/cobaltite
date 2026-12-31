@@ -6,12 +6,12 @@ state: running
 priority: high
 size: L
 estimate_h: 7
-actual_min: 28
+actual_min: 71
 depends: [T0614]
 claims: []
 started: 2026-12-31 07:58
-progress: 10
-updated: 2026-12-31 08:27
+progress: 25
+updated: 2026-12-31 09:19
 ---
 
 ## Brief
@@ -25,9 +25,22 @@ Order: commit 8 (files.variable-contents = not-used) before 7. Passed design of 
 
 - 2026-12-31 07:58 → 08:08 task-investigator (10 min)
 - 2026-12-31 08:09 → 08:27 feasibility-checker (18 min)
+- 2026-12-31 08:30 → 08:52 internal-designer (22 min)
+- 2026-12-31 08:56 → 09:12 internal-designer (16 min)
+- 2026-12-31 09:14 → 09:19 internal-designer (5 min)
 
 ## Log
 
+- 2026-12-31 08:52 internal-designer: loop 1 design for S1 committed on t1251 f396936cb: design/hitachi-execution.md sections 1,3,4.5-4.9,7,8 and new section 9 (487..560: commits, cases and expected for HIT-070..112, T0614 rows, HIT-360/361, docs en/zh/ja); design/cases/hitachi.tsv 194 rows (HIT-001 n/a ok, 057/062-065/181/191/193 ok, 070-112 cases or justified read, HIT-360/361 added; 194 rows). selfcheck/T1251-matrix.tsv 62 combinations; selfcheck/T1251-design.tsv gate proof whole; design_cases/docs local-run green (selfcheck/T1251-logs/design-docs.log); docs not yet changed (belong to loop 2/3 per design section 9). Landscape: third value named before-any-but-unequal. Submitting design gate.
 - 2026-12-31 08:05 task-investigator: loop 0 study `studies/T1251.md` (83 lines): design §8 lines 7–13 mapped to S1 (8, 7; HIT-070..112 + T0614 rows), S2 (9, 10; HIT-113..144), S3 (11, 12, 13; HIT-145..170, HIT-022), 8 h (9 h if D1); gap 1 (big-endian BINARY-LONG) verified closed on main by HIT-188 on pool i-07b1f5893076ae67f (8 passed, 0 failed, 4/173 cases); gap 3 NOT <> needs a third `run.abbreviated-not` value (rows 062–065, 191 move to run); gap 2 Java signed DISPLAY = decision D1; gap 4 debug lines needs T1213 (running, batch 303) = D2; 7 decisions. Submitting study gate.
 - 2026-12-31 08:27 feasibility-checker: loop 0 PASS with notes; checked in studies/T1251.md §9: A2 proved by pool trial (section-3+4 file keys -> DISPLAY runs rc0; line 8 alone -> 37 missing); A3 proved (AsWritten sites ir/runtime/interp/native/Java; device refusal needs file context; FILE_RULES hides it in shipped S1); A4 proved (X 456/default + X 564; third enum; proxy outputs for 062-065 GC and 191 IBM recorded); A5 proved wider (zoned Last/First/Leading sign front, Trailing separate behind, minus zero, packed; displayDigits wrong; ~1-1.5 h); A6 proved (IR only; NOT_YET entry removed; files.rs:417 likely unchanged); A7 proved (0 HITACHI rows; 5 interp + 5 semantics + backend test files); 4.5 h low (7-9 h or split D1/D4); rows 070..112 have no cases yet and 6 of 100..112 are no-test; points in selfcheck/T1251-points.md P1-P12.
 - 2026-12-31 08:08 task-investigator: PM decisions applied to studies/T1251.md (81 lines): D1 Java sign-in-front in S1 (+1 h, 4.5 h); D2 debug-line warning dropped from T1251 (T1213's, no dependency); D3 new rows plain ids per row-ids.md:250, but flagged that HIT-171..190 are already T0614 rows (only HIT-126..129 unused; S1 needs 2 rows); D4 NOT <> third abbreviated-not value in S1; D5 HIT-162/165/166 no-test until T1181 slices 3/4; D6 HIT-170 guide limit only; D7 T1251 = S1 only, S2/S3 separate tasks later; T1181 needs them too. Study resubmitted at gate for feasibility-checker.
+- 2026-12-31 09:12 internal-designer: design returned (8 findings) and fixed: D1 Java sign-in-front removed from S1 (Java keeps refusing signed DISPLAY under URR070; three_ways/not_yet.tsv + guide; HIT-057/181 java no; HIT-361 removed); HIT-097 CHAR(66)=A; HIT-089 lone SCREEN SECTION runs, screen statements refused `not supported: S here`; HIT-090 deterministic DATE YYYYMMDD/DAY/TIME; selfcheck design-only lines and HIT-089/099 fixes; options_dump hashes regeneration for negates_relations (4 rows) added; section 3 Evidence::Standard not new; HIT-001 test checks 49 shipped keys and 7 missing file keys; HIT-099c message from after-variable-table moves; HIT-102/103/105/107/111/112 restored no-test/read. Docs local-run 11/11 green. Re-submitting design.
+- 2026-12-31 09:19 internal-designer: return 2 fixed: HIT-090 TIME into PIC 9(8) 8 digits HHMMSScc, T <= 23595999; HIT-099c citation X 496 / 3021-3-605-60 p. 496 (H 824 was wrong). d22e33a11. Docs 11/11 local-run green. Resubmitted.
+
+
+## Notes for others
+
+- T1291 (Java sign-in-front split off): Java `Style::SignInFront` also serves IBM CBL DISPSIGN(SEP) (`crates/cobaltite-java/src/options/ibm.rs:48`); implementing it will change `crates/cobaltite-java/tests/programs.rs:721` and `docs/{zh/,ja/}dialects/compatibility/option-effects.md:1203`; refusing `Style::SignInFront if n.signed` leaves binary/Native/WholeBinary/Wrapped items undefined for sign-in-front.
+
+

@@ -30,8 +30,8 @@ claims:
   - docs/ja/dialects/compatibility
   - design
 actual_min: 77
-progress: 25
-updated: 2026-12-31 08:36
+progress: 50
+updated: 2026-12-31 09:10
 ---
 
 ## Brief
@@ -47,6 +47,8 @@ Cause E of studies/T1108.md (DAT-152, 153).
 - 2026-12-31 08:19 feasibility-checker: round 3 study PASSED (studies/T1146.md §10 end): citations only - verified ED 2.1 en 40B (JUSTIFIED), 40F (OCCURS), 40K (REDEFINES), 802/C08/A03/80E/B01 ([OSVS][VSC2][MF] floating-point allowed as numeric operands; 80E formats 1-3 only; B01 not where integer required), 903 EVALUATE ([VSC2][MF] identifiers and literals). No behaviour change (arithmetic/comparison/EVALUATE stay refused not yet in 1a); citation precision noted for design (903 tag/wording; DIVIDE formats 4-5).
 - 2026-12-31 07:59 task-investigator: study revised on return (145 lines incl. §9): split 1a (this task, 4-5 h M) / 1b (INSPECT, SORT/MERGE, ItemKind, 2-3 h) / 2; A2 site map 151 lines/49 files/9 crates + callers + description; A5 Pairs 13x13/files.rs:673/14th kind/options hashes for 1b; A9 evidence search done and recorded in docs/evidence/README.md (commit c5925f95b in t1146); A02 merged column -> elementary MOVE alphanumeric<->external refused not yet, group runs bytes; audit table of every statement/condition in 1a; messages COBCH0635/0636 found; gate resubmitted.
 - 2026-12-31 08:07 task-investigator: after the 08:01 pass added pages 40B/40F/40K and arithmetic/condition pages 802/C08/A03/80E/B01/903 to §2 (floating-point items allowed as numeric operands, precision untold), fixed the two feasibility notes (DAT-152/153 place 6:8 fixed / 6:1 free; CALL BY CONTENT page to cite in design); study 159 lines; evidence commit 2877997e5; gate resubmitted.
+
+- 2026-12-31 09:10 runtime-engineer: implementation in progress: runtime external_float + Kind/Fault; IR kind/VALUE/MOVE/guards (arithmetic, conditions, class, search, string/unstring/inspect/initialize, functions, markup, sql external_float_host, screens, reports, calls, files); semantics JUSTIFIED; description arms; interp/native/llvm; Java Format/ExternalFloat + Cobol.java; test programs MFL-035..055, DAT/NUM updated; pool test running.
 
 ## Time
 - 2026-12-31 08:36 → (open) runtime-engineer

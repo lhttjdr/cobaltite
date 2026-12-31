@@ -197,9 +197,9 @@ def build():
     C['LKP-119'] = (mk_case('invoke', aname='B', method='go', methods=[('go', [(1,'certain',None)])]), ('no_remark', []))
     C['LKP-120'] = (mk_case('address', aname='B', state='certain'), ('no_remark', []))
     C['LKP-121'] = (mk_case('profile', profile=[(1,'unknown','T')]), ('words', 'unless it is reached through A, which T gets'))
-    C['LKP-122'] = (mk_case('profile', profile=[(1,'unknown','T')]), ('words', 'unless it is reached through A, which T gets'))  # DAT010 no words: separately no ways
-    C['LKP-123'] = (mk_case('profile', profile=[(1,'unknown','T')]), ('words', 'unless it is reached through A, which T gets'))
-    C['LKP-124'] = (mk_case('profile', profile=[(1,'unknown','T')]), ('words', 'unless it is reached through A, which T gets'))
+    C['LKP-122'] = (mk_case('profile', profile=[]), ('plain', []))  # DAT010: no ways, never words
+    C['LKP-123'] = (mk_case('profile', profile=[(1,'certain',None)]), ('no_remark', []))
+    C['LKP-124'] = (mk_case('profile', profile=[(1,'certain',None)]), ('no_remark', []))
     C['LKP-125'] = (mk_case('address', state='certain'), ('no_remark', []))
     C['LKP-126'] = (mk_case('address', state='certain'), ('no_remark', []))
     C['LKP-127'] = (mk_case('address', state='certain'), ('no_remark', []))
@@ -209,12 +209,19 @@ def build():
     C['LKP-131'] = (mk_case('library', routine='CBL_TOUPPER', length=1, size=1), ('plain', []))
     C['LKP-132'] = (mk_case('profile', profile=[]), ('plain', []))
     C['LKP-133'] = (skew_multi(), ('words', 'unless it is reached through A, which T or U gets'))
+    C['LKP-133b'] = (mk_three('T','U','V'), ('words', 'unless it is reached through A, which T, U or others gets'))
+    C['LKP-133c'] = (mk_two_items(), ('words', 'unless it is reached through A, which T gets, or B, which U gets'))
+    C['LKP-133d'] = (mk_same_prog_two_args(), ('words', 'unless it is reached through B, which U gets, or A, which U gets'))
+    C['LKP-133e'] = (mk_two_items_address('none'), ('words', 'unless it is reached through A, which T gets, or B, which U gets'))
+    C['LKP-133f'] = (mk_two_items_address('maybe'), ('words', 'unless it is reached through A, which T gets, or B, which U gets, or in another way'))
     C['LKP-134'] = (mk_case('invoke', aname='B', method='go', class_unknown=True), ('words', 'unless it is reached through B, which the method "go" gets'))
     C['LKP-135'] = (mk_before(), ('plain', []))  # item A before B; only items behind B
     C['LKP-136'] = ((Scenario(), Scenario().st.item('D',1,2)), ('plain', []))   # IBM: no words at all
     C['LKP-137'] = (mk_case('library', aname='QA', dname='QD', routine='CBL_TOUPPER', length=None, size=1, reaches_behind=True), ('no_remark', []))
     C['LKP-138'] = (mk_case('library', aname='QA', dname='QD', routine='CBL_TOUPPER', length=2, size=1, reaches_behind=True), ('no_remark', []))
     C['LKP-139'] = (mk_case('library', aname='QA', dname='QD', routine='CBL_TOUPPER', length=1, size=1, reaches_behind=True), ('plain', []))
+    C['LKP-139b'] = (mk_case('library', aname='QA', dname='QD', routine='CBL_TOUPPER', length=2, size=1, reaches_behind=True), ('no_remark', []))
+    C['LKP-139c'] = (mk_case('library', aname='QA', dname='QD', routine='CBL_TOUPPER', length=None, size=1, reaches_behind=True), ('no_remark', []))
     C['LKP-140'] = (mk_case('library', aname='QA', dname='QD', routine='CBL_OR', length=None, size=1, reaches_behind=True), ('no_remark', []))
     C['LKP-141'] = (mk_case('library', aname='QA', dname='QD', routine='CBL_AND', length=None, size=1, reaches_behind=True), ('no_remark', []))
     C['LKP-142'] = (mk_case('library', aname='QA', dname='QD', routine='CBL_AND', length=2, size=1, reaches_behind=True), ('no_remark', []))
@@ -224,6 +231,7 @@ def build():
     C['LKP-146'] = (mk_case('library', aname='QA', dname='QD', routine='CBL_READ_FILE', length=None, size=1), ('plain', []))
     C['LKP-147'] = (mk_case('library', aname='QA', dname='QD', routine='CBL_GET_OS_INFO', unknown_routine=True), ('words', 'unless it is reached through QA, which CBL_GET_OS_INFO gets'))
     C['LKP-148'] = (mk_case('profile', profile=[]), ('plain', []))
+    C['LKP-148b'] = (mk_case('profile', profile=[(1,'certain',None)]), ('no_remark', []))
     C['LKP-149'] = ((Scenario(), Scenario().st.item('D',1,2)), ('plain', []))  # different storage / file items no remark
     C['LKP-150'] = (mk_case('library', aname='QA', dname='QD', routine='MQGET', unknown_routine=True), ('words', 'unless it is reached through QA, which MQGET gets'))
     C['LKP-151'] = (mk_case('library', aname='QA', dname='QD', routine='MQGET', unknown_routine=True), ('words', 'unless it is reached through QA, which MQGET gets'))
@@ -278,6 +286,7 @@ def build():
     C['LKP-220b'] = (mk_case('invoke', as_instance=True, methods=[('setValue', [])], instance_size=1), ('plain', []))
     C['LKP-221'] = (mk_case('address', passed_unknown=True), ('words', 'unless it is reached through the address of A'))
     C['LKP-221b'] = (mk_case('address', state='certain'), ('no_remark', []))
+    C['LKP-222'] = (mk_case('profile', profile=[]), ('plain', []))
     return C
 
 def skew_multi():
@@ -285,6 +294,26 @@ def skew_multi():
     A = s.st.item('A', 0, 1); D = s.st.item('D', 1, 2)
     s.way(A, 'profile', profile=[(1,'unknown','T')])
     s.way(A, 'profile', profile=[(1,'unknown','U')])
+    return s, D
+
+def mk_three(n1, n2, n3):
+    s = Scenario(); A = s.st.item('A',0,1); D = s.st.item('D',1,2)
+    for n in (n1,n2,n3): s.way(A,'profile',profile=[(1,'unknown',n)])
+    return s, D
+
+def mk_two_items():
+    s = Scenario(); A = s.st.item('A',0,1); B = s.st.item('B',1,2); D = s.st.item('D',2,3)
+    s.way(A,'profile',profile=[(1,'unknown','T')]); s.way(B,'profile',profile=[(1,'unknown','U')])
+    return s, D
+
+def mk_same_prog_two_args():
+    s = Scenario(); A = s.st.item('A',0,1); B = s.st.item('B',1,2); D = s.st.item('D',2,3)
+    # one CALL 'U' USING B A: two ways in order B then A, same receiver U
+    s.way(B,'profile',profile=[(1,'unknown','U')]); s.way(A,'profile',profile=[(1,'unknown','U')])
+    return s, D
+
+def mk_two_items_address(state):
+    s,D = mk_two_items(); s.way(s.st.item('A',0,1),'address',state=state)
     return s, D
 
 def mk_before():

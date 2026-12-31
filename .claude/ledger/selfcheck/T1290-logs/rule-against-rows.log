@@ -250,7 +250,7 @@ $ check --json --for run,compile,java -> rc=1; refused={'compile': 5, 'java': 5,
   ('check.layout.length', 'uncertain', None, 'the length of MT is not known: the rules of MF do not tell the size of USAGE MONITOR-POINT')
   ('run.program.not-executable', 'not-executable', ['run', 'compile', 'java'], 'the length of M is not known: the rules of MF do not tell the size of USAGE MONITOR-POINTE')
 
-### THR-011 SET forms
+### THR-010b SET forms
 $ run --format FREE --dialect MF  M.cbl  -> rc=1
   M.cbl:5:8: the length of M1 is not known: the rules of MF do not tell the size of USAGE MONITOR-POINTER
   M.cbl:6:8: the length of M2 is not known: the rules of MF do not tell the size of USAGE MONITOR-POINTER
