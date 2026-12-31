@@ -16,7 +16,7 @@ import sqlite3
 import subprocess
 import sys
 
-STATES = {"merged": "done", "planned": "todo", "open": "todo", "running": "doing", "review": "doing", "ready-to-merge": "merge-queue", "waiting": "blocked"}
+STATES = {"merged": "done", "planned": "todo", "open": "todo", "running": "doing", "review": "doing", "ready-to-merge": "merge-queue", "waiting": "blocked", **dict.fromkeys(("study", "design", "code", "unit"), "doing")}
 PRIORITIES = {"1": "high", "2": "medium", "3": "low"}
 GATE_WORDS = {"todo": "open", "review": "submitted", "done": "passed", "skipped": "passed", "returned": "returned", "doing": "open", "blocked": "open"}
 found = []
