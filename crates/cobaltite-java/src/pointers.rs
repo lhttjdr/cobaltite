@@ -18,6 +18,11 @@ use crate::syntax::Result;
 use crate::Translator;
 
 impl<'a> Translator<'a> {
+    /// Whether it is not a program: a method, whose records of LINKAGE with an address Java has in its own ways.
+    pub(crate) fn is_method(&self) -> bool {
+        !matches!(self.ir.unit, cobaltite_ir::Unit::Program)
+    }
+
     /// The records which are where a pointer says, except the parameters BY REFERENCE of
     /// parameterized sections, which are copies (see `sections.rs`).
     pub fn based_records(&self) -> HashSet<ItemId> {

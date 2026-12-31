@@ -1089,6 +1089,11 @@ Refused:
   `Cobol.Area`. One of the `LINKAGE SECTION` starts as `Cobol.Area.unset`, and `pointTo`
   finds the storage at the address. It need not fit there, as in the interpreter: only what
   is used has to be in it, so a part by reference modification is read and written alone.
+- Micro Focus without `STICKY-LINKAGE` unlinks the records of the `LINKAGE SECTION` which are not parameters
+  (HRCDRHCDIR6S): `run()` and `enterAt` of the program do it at each call.
+- For Micro Focus the area of a record of a program which is where a pointer says has a class of its own, so that a use of its
+  bytes while it has no address names the record, as `cobaltite run` does. `ADDRESS OF` and `SET ADDRESS OF` use none.
+- `CALL ... RETURNING` or `GIVING ADDRESS OF` a record gives it the address which the program gave back.
 - An address of no storage, or of storage which is gone, ends the program where it is used.
 - `DISPLAY` shows `0x` and 16 hexadecimal digits for GnuCOBOL, else 10 digits; addresses are
   compared as numbers without a sign; `SET UP BY` and `DOWN BY` add, for Micro Focus only

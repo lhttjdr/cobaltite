@@ -386,7 +386,7 @@ fn compared(kit: &Kit, cases: &[Case], messages: &[Vec<&str>], always: impl Fn(u
     let first = each(&numbered, || Worker::start(&kit.work, false), |worker, (n, case)| worker.ask(&kit.work, base + n, case));
     let of_workers: String = cases.iter().zip(&first).filter_map(|(c, o)| Some((c, o.as_ref()?))).filter(|(_, o)| !o.differs.is_empty()).map(|(c, o)| told(c, o)).collect();
     fs::write(kit.work.join(format!("workers-{base}.txt")), of_workers).unwrap();
-    let again: Vec<(usize, &Case)> = numbered.into_iter().filter(|(n, c)| !c.is_only_read && first[*n].as_ref().is_none_or(|o| o.left_out.is_none() && (always(*n, c) || !o.differs.is_empty() && !has_known_messages(o, messages)))).collect();
+    let again: Vec<(usize, &Case)> = numbered.into_iter().filter(|(n, c)| !c.is_only_read && first[*n].as_ref().is_none_or(|o| o.left_out.is_none() && (always(*n, c) || !o.differs.is_empty() && !has_known_messages(o, &c.dialect, messages)))).collect();
     let servers = AtomicUsize::new(base);
     let server = || compiler::Server::start(&kit.work.join("runtime"), servers.fetch_add(1, Ordering::Relaxed), false);
     let second = each(&again, server, |server, (n, case)| kit.commands(server, case, base + n));
@@ -397,13 +397,18 @@ fn compared(kit: &Kit, cases: &[Case], messages: &[Vec<&str>], always: impl Fn(u
 
 /// The line of `messages.tsv` for messages which differ. No line is for a position which is another one: it sends the reader to a wrong
 /// place.
-fn known_message(m: &[String; 3], messages: &[Vec<&str>]) -> Option<usize> {
+/// A way with ` (not MF)` behind it has its line only for programs of other dialects than Micro Focus.
+fn known_message(m: &[String; 3], dialect: &str, messages: &[Vec<&str>]) -> Option<usize> {
     let ((here, ours), (there, theirs)) = (ways::position(&m[1]), ways::position(&m[2]));
     if there.is_some() && there != here {
         return None;
     }
     messages.iter().position(|l| {
-        l[0] == m[0]
+        let is_of_way = match l[0].strip_suffix(" (not MF)") {
+            Some(way) => way == m[0] && !dialect.starts_with("MF"),
+            None => l[0] == m[0],
+        };
+        is_of_way
             && match l[1] {
                 "(position)" => ours == theirs,
                 "(code)" => ours.strip_prefix(theirs).is_some_and(|rest| rest.starts_with(" (U") && rest.ends_with(')')),
@@ -413,8 +418,8 @@ fn known_message(m: &[String; 3], messages: &[Vec<&str>]) -> Option<usize> {
 }
 
 /// Whether nothing but messages differs, and `messages.tsv` has them.
-fn has_known_messages(o: &Outcome, messages: &[Vec<&str>]) -> bool {
-    o.differs.iter().all(|d| d.ends_with(" errors")) && o.messages.iter().all(|m| known_message(m, messages).is_some())
+fn has_known_messages(o: &Outcome, dialect: &str, messages: &[Vec<&str>]) -> bool {
+    o.differs.iter().all(|d| d.ends_with(" errors")) && o.messages.iter().all(|m| known_message(m, dialect, messages).is_some())
 }
 
 /// The generated programs: which ways take each snippet, then those which the same ways take together, then each alone of a
@@ -516,8 +521,8 @@ fn judged<'a>(tables: &Tables, cases: &'a [Case], outcomes: &'a [Outcome], is_fu
             }
             if let Some(way) = d.strip_suffix(" errors") {
                 let of_way = || o.messages.iter().filter(|m| m[0] == way);
-                of_way().filter_map(|m| known_message(m, &tables.messages)).for_each(|l| worded[l] = true);
-                of_way().filter(|m| known_message(m, &tables.messages).is_none()).for_each(|m| unknown.entry(format!("{}: {} ==> {}", m[0], m[1], m[2])).or_insert((0, &case.id)).0 += 1);
+                of_way().filter_map(|m| known_message(m, &case.dialect, &tables.messages)).for_each(|l| worded[l] = true);
+                of_way().filter(|m| known_message(m, &case.dialect, &tables.messages).is_none()).for_each(|m| unknown.entry(format!("{}: {} ==> {}", m[0], m[1], m[2])).or_insert((0, &case.id)).0 += 1);
             } else {
                 wrong.push(format!("{d}\t{}\t{}", case.id, case.dialect));
             }

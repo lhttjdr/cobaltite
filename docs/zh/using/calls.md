@@ -263,6 +263,9 @@ SHORT-NAME cannot be passed for the parameter T in a CALL of SHOWNAME by its hea
 
 | 程序中有 | 以前在 Java 中 | 现在，与 `run` 相同 | 办法 |
 | --- | --- | --- | --- |
+| `CALL` 一个其 `LINKAGE` 记录得到地址（如通过 `SET ADDRESS OF`）的程序，且没有 `STICKY-LINKAGE`（Micro Focus） | 运行前拒绝：`records of the LINKAGE SECTION which are not parameters and get an address` | 可以运行；没有地址时使用这种记录，运行以 `X is used, but it has no address` 结束 | 无需处理 |
+| `CALL ... RETURNING` 或 `GIVING ADDRESS OF` 一个 `LINKAGE` 记录 | 运行前拒绝：`not supported in Java: ADDRESS OF X` | 记录位于被调用程序所给的地址 | 无需处理 |
+| 在程序中，在没有地址时使用 `LINKAGE` 的记录或 `BASED` 记录（Micro Focus） | 以 `a record is used, but it has no address` 结束 | `X is used, but it has no address`，指出记录的名字 | 无需处理 |
 | 运行所开始的程序首部有 `USING`，并且使用了其中的参数 | 以空的数据项继续执行 | 在该语句处 `T is used, but the program was called without it`（HRLHLHPDF620S001） | 从调用它的程序开始运行，或在[输入描述](input/README.md)中用 `[[parameters]]` 给出参数 |
 | 同上，而参数用在 `STRING`、`UNSTRING`、除法、`READ ... INTO` 或内含程序中 | 以空的数据项继续执行，或在第一条语句之前以 `not supported in Java: T, which the program was called without, is used where …` 停止 | 语句执行到该参数时给出同样的消息。执行不到时继续运行，例如 `K` 为 0 时 `K > 0 AND T(K) = "x"` 中的 `T(K)`、`STRING` 溢出之后的项目、`UNSTRING` 中没有分到片段的接收项、带 `ON SIZE ERROR` 的除以零之后的部分、文件结束时的 `INTO` | 同上 |
 | 同上，但只取该参数的地址，如 `SET P TO ADDRESS OF T` | 以 `a record is used, but it has no address` 结束 | 地址为 `NULL`，与 `cobaltite run` 相同 | 无需处理 |
@@ -660,16 +663,16 @@ A 1234 B 1234
 **存储没有可以设置的自己的地址时被拒绝：**
 
 - 写在过程部首部 `RETURNING` 之后：`not supported yet: setting the address of B, as it redefines A, which is after RETURNING`；
-- 方法的参数：`not supported yet: setting the address of B, as it redefines A, which is a parameter of a method`。Micro Focus 请写 `SET ADDRESS OF A`，B 随之移动（Java 尚不支持，见下文）；IBM 请使用一个不是参数的 `LINKAGE SECTION` 记录；
+- 方法的参数：`not supported yet: setting the address of B, as it redefines A, which is a parameter of a method`。Micro Focus 请写 `SET ADDRESS OF A`，B 随之移动（Java 的情况见下文）；IBM 请使用一个不是参数的 `LINKAGE SECTION` 记录；
 - 其存储属于方法的参数，而该参数自身带有 `REDEFINES`：`not supported yet: setting the address of D, as it redefines A, and the parameter B of the method has the same storage`。请使用一个不带 `REDEFINES`、也不是参数的 `LINKAGE SECTION` 记录。
 
 **在 Java 中**，上面的程序与 `run` 一样执行。以下各项 `run` 和编译程序能执行，Java 拒绝：
 
 - `BY REFERENCE ADDRESS OF B`（`ADDRESS OF B`）；
-- `CALL ... RETURNING` 或 `GIVING ADDRESS OF B`（`ADDRESS OF B`），以及 `EXEC CICS ... SET(ADDRESS OF B)`（`EXEC CICS`）；
-- 对 Micro Focus，`LINKAGE SECTION` 中不是参数、其存储上也没有参数的数据项获得地址的程序：`records of the LINKAGE SECTION which are not parameters and get an address, which each call of Micro Focus unlinks without STICKY-LINKAGE`。
+- `EXEC CICS ... SET(ADDRESS OF B)`（`EXEC CICS`）；
+- 对 Micro Focus，尚不支持：方法中有不是参数的 `LINKAGE SECTION` 记录获得地址：`records of the LINKAGE SECTION which are not parameters and get an address, which each call of Micro Focus unlinks without STICKY-LINKAGE`。
 
-Java 尚不支持，且翻译时没有提示：Micro Focus 的方法设置或读取它自己的数据项的地址，例如对参数 A 使用 `SET ADDRESS OF A`。生成的 Java 类无法编译（`cannot find symbol`，`forgetStorage()`）。请使用 `run` 或编译程序。
+Java 尚不支持，且翻译时没有提示：Micro Focus 的方法取它自己的 `LOCAL-STORAGE` 中数据项的地址，例如 `SET P TO ADDRESS OF W`。生成的 Java 类无法编译（`cannot find symbol`，`forgetStorage()`）。请使用 `run` 或编译程序。
 
 **`LINKAGE SECTION` 之外的数据项：消息已改变。** 当 B 在 `WORKING-STORAGE` 或 `LOCAL-STORAGE` 中带 `REDEFINES` 时，`SET ADDRESS OF B` 被拒绝并提示 `the address of B cannot be set: it has to be a whole record, one of the LINKAGE SECTION`（GnuCOBOL：`... a BASED one or one of the LINKAGE SECTION`）；早先的 Cobaltite 提示 `not supported: setting the address of B, as it has REDEFINES`。从属数据项以及不是 `LINKAGE SECTION` 完整记录的数据项也得到同样的消息。对从属数据项，设置整个记录 B 的地址；对 `LINKAGE SECTION` 之外的数据项，把它描述为 `LINKAGE SECTION` 的 01 级数据项；或者把 `ADDRESS OF B` 用作发送项。
 

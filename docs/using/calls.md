@@ -256,6 +256,9 @@ In Java these programs went on, or had another message, with an earlier build:
 
 | The program has | Earlier in Java | Now, as `run` | What to do |
 | --- | --- | --- | --- |
+| a `CALL` of a program whose `LINKAGE` record gets an address, as by `SET ADDRESS OF`, without `STICKY-LINKAGE` (Micro Focus) | refused before the run: `records of the LINKAGE SECTION which are not parameters and get an address` | runs; a use of such a record without an address ends the run with `X is used, but it has no address` | nothing |
+| `CALL ... RETURNING` or `GIVING ADDRESS OF` a record of `LINKAGE` | refused before the run: `not supported in Java: ADDRESS OF X` | the record is where the program which was called says | nothing |
+| a use of a record of `LINKAGE`, or of a `BASED` one, while it has no address, in a program (Micro Focus) | ended with `a record is used, but it has no address` | `X is used, but it has no address`, with the name of the record | nothing |
 | `USING` in the header of the program with which the run starts, and it uses such a parameter | went on with an empty item | `T is used, but the program was called without it` at that statement (HRLHLHPDF620S001) | Start a program which calls it, or give the parameters in the [description of the input](input/README.md), as `[[parameters]]` |
 | the same, where the parameter is used in `STRING`, `UNSTRING`, a division, `READ ... INTO` or a contained program | went on with an empty item, or stopped before the first statement with `not supported in Java: T, which the program was called without, is used where …` | the same message where the statement gets to the parameter. It runs on where it does not, as at `T(K)` in `K > 0 AND T(K) = "x"` with 0 in `K`, at an item of `STRING` after an overflow, a receiver of `UNSTRING` without a piece, what comes after a division by zero with `ON SIZE ERROR`, or `INTO` at the end of the file | the same |
 | the same, and it only takes the address of the parameter, as `SET P TO ADDRESS OF T` | ended with `a record is used, but it has no address` | the address is `NULL`, as with `cobaltite run` | nothing |
@@ -649,16 +652,16 @@ A 1234 B 1234
 **Refused where the storage has no address of its own which could be set:**
 
 - after `RETURNING` of the header: `not supported yet: setting the address of B, as it redefines A, which is after RETURNING`;
-- a parameter of a method: `not supported yet: setting the address of B, as it redefines A, which is a parameter of a method`. With Micro Focus write `SET ADDRESS OF A`, and B follows (not in Java yet, see below); with IBM use a LINKAGE record which is no parameter;
+- a parameter of a method: `not supported yet: setting the address of B, as it redefines A, which is a parameter of a method`. With Micro Focus write `SET ADDRESS OF A`, and B follows (for Java see below); with IBM use a LINKAGE record which is no parameter;
 - an item whose storage is a parameter of a method which itself has `REDEFINES`: `not supported yet: setting the address of D, as it redefines A, and the parameter B of the method has the same storage`. Use a LINKAGE record without `REDEFINES` which is no parameter.
 
 **In Java** the program above runs as with `run`. Java refuses these, which `run` and compiled programs carry out:
 
 - `BY REFERENCE ADDRESS OF B` (`ADDRESS OF B`);
-- `CALL ... RETURNING` or `GIVING ADDRESS OF B` (`ADDRESS OF B`) and `EXEC CICS ... SET(ADDRESS OF B)` (`EXEC CICS`);
-- for Micro Focus, a program in which an item of the LINKAGE SECTION which is no parameter, and has none on its storage, gets an address: `records of the LINKAGE SECTION which are not parameters and get an address, which each call of Micro Focus unlinks without STICKY-LINKAGE`.
+- `EXEC CICS ... SET(ADDRESS OF B)` (`EXEC CICS`);
+- for Micro Focus, not yet: a method with a record of the `LINKAGE SECTION` which is no parameter and gets an address: `records of the LINKAGE SECTION which are not parameters and get an address, which each call of Micro Focus unlinks without STICKY-LINKAGE`.
 
-Not yet in Java, and not told by the translation: a Micro Focus method which sets or reads the address of an item of its own, as `SET ADDRESS OF A` for its parameter A. The Java class which is written does not compile (`cannot find symbol`, `forgetStorage()`). Use `run` or a compiled program.
+Not yet in Java, and not told by the translation: a Micro Focus method which takes the address of an item of its own `LOCAL-STORAGE`, as `SET P TO ADDRESS OF W`. The Java class which is written does not compile (`cannot find symbol`, `forgetStorage()`). Use `run` or a compiled program.
 
 **Changed message for an item outside the LINKAGE SECTION.** `SET ADDRESS OF B` where B has `REDEFINES` in WORKING-STORAGE or LOCAL-STORAGE is refused with `the address of B cannot be set: it has to be a whole record, one of the LINKAGE SECTION` (GnuCOBOL: `... a BASED one or one of the LINKAGE SECTION`); an earlier Cobaltite said `not supported: setting the address of B, as it has REDEFINES`. A subordinate item, and any item which is not a whole record of the LINKAGE SECTION, gets the same message. For a subordinate item, set the address of its whole record B; for an item outside the LINKAGE SECTION, describe it at level 01 of the LINKAGE SECTION; or write `ADDRESS OF B` as the sending operand.
 

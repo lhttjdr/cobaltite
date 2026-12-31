@@ -6211,6 +6211,7 @@ final class Cobol {
 
     /** The bytes of `area` are not known: `why` says where that comes from. */
     static void unknownMark(Area area, String why, String name) {
+        area.checkAddress();
         int from = area.offset();
         int to = from + area.size;
         char[] all = area.root();
@@ -6257,6 +6258,7 @@ final class Cobol {
 
     /** Takes the marks of `area` away, so that its characters can be read. */
     static NotKnown takeNotKnown(Area area) {
+        area.checkAddress();
         NotKnown out = new NotKnown(area);
         int at = area.offset();
         int end = at + area.size;
@@ -6274,6 +6276,7 @@ final class Cobol {
 
     /** The parts of `area` which are not known, each as {from, to} from its start. */
     static List<int[]> unknownRanges(Area area) {
+        area.checkAddress();
         int base = area.offset();
         char[] root = area.root();
         List<int[]> out = new ArrayList<>();
@@ -6297,6 +6300,7 @@ final class Cobol {
 
     /** Why `area` is not known, if it is not. */
     static String unknownWhy(Area area) {
+        area.checkAddress();
         int from = area.offset();
         int to = from + area.size;
         char[] root = area.root();
@@ -6345,6 +6349,7 @@ final class Cobol {
      * program was called without it, as {@link Area} does where its bytes are used. True, as the next ones.
      */
     static boolean there(Area area) {
+        area.checkAddress();
         Area.storage(area.rootArea());
         return true;
     }
@@ -6415,6 +6420,7 @@ final class Cobol {
 
     /** Ends the program if `area` is not known, as reading it does. */
     static void checkUnknown(Area area) {
+        area.checkAddress();
         for (Unknown u : unknown) {
             int from = area.offset();
             if (u.all == area.root() && u.from < from + area.size && from < u.to) {
@@ -6451,11 +6457,13 @@ final class Cobol {
 
     /** No byte of `area` is known, for this reason. */
     static void notKnown(Area area, String why) {
+        area.checkAddress();
         area.fill(unknownChar(why));
     }
 
     /** How many characters of `area`, from its start, are known and not undefined: to look for the end of a text in them. */
     static int knownUpTo(Area area) {
+        area.checkAddress();
         int from = area.offset();
         int to = from + area.size;
         char[] all = area.root();
@@ -6555,6 +6563,7 @@ final class Cobol {
         return ifFound(() -> {
             Area found = area.get();
             if (found != null) {
+                found.checkAddress();
                 found.root();
             }
             return found;
@@ -6679,6 +6688,7 @@ final class Cobol {
      * lengths: FILLER bytes stay unfilled. Marks of READ and ACCEPT ... FROM ENVIRONMENT are forgotten in the whole area.
      */
     static void initialized(Area area, int[] pieces) {
+        area.checkAddress();
         char[] all = area.root();
         int base = area.offset();
         int end = base + area.size;
@@ -6742,6 +6752,7 @@ final class Cobol {
 
     /** What is put there is not undefined any more. */
     static void defines(Area area) {
+        area.checkAddress();
         defines(area.root(), area.offset(), area.offset() + area.size);
     }
 
@@ -6775,6 +6786,7 @@ final class Cobol {
 
     /** Before a MOVE statement: the marks of the characters of the area which one of its moves carries as they are. */
     static void take(Area area) {
+        area.checkAddress();
         int at = area.offset();
         char[] all = area.root();
         List<Undefined> marks = new ArrayList<>();
@@ -6792,6 +6804,7 @@ final class Cobol {
      * gets their marks.
      */
     static void carry(int n, Area area, boolean justified, String owner) {
+        area.checkAddress();
         Taken t = taken.get(n);
         int at = area.offset();
         char[] all = area.root();
@@ -6823,12 +6836,14 @@ final class Cobol {
 
     /** The characters of `name`, which are those of the area, are used. */
     static void used(Area area, String name) {
+        area.checkAddress();
         int from = area.offset();
         usedPart(area.root(), from, from + area.size, name);
     }
 
     /** The same for the first `length` of them. */
     static void used(Area area, int length, String name) {
+        area.checkAddress();
         int from = area.offset();
         usedPart(area.root(), from, from + Math.min(length, area.size), name);
     }
@@ -6864,6 +6879,7 @@ final class Cobol {
 
     /** As {@link #defined}, for a comparison with 0. */
     static boolean definedWithZero(Area area, String name) {
+        area.checkAddress();
         int from = area.offset();
         boolean isKnown = undefined.stream().filter(u -> u.all == area.root() && u.from < from + area.size && from < u.to)
             .allMatch(u -> u.point != null && u.point.length > 3 && u.point[3].equals("failure"));
@@ -6969,9 +6985,16 @@ final class Cobol {
         }
 
         /** Storage which a pointer gives it: none until then. */
-        private Area(int size, boolean none) {
+        Area(int size, boolean none) {
             this.all = null;
             this.size = size;
+        }
+
+        /**
+         * [MF] Called where its bytes are used. The class of a record which is where a pointer says ends the run here with a
+         * message which names the record, if it has no address.
+         */
+        void checkAddress() {
         }
 
         /** A record where a pointer says, which has no address until SET ADDRESS OF gives it one. */
@@ -7038,7 +7061,7 @@ final class Cobol {
             return a;
         }
 
-        private Area(Area other, int position, int size) {
+        Area(Area other, int position, int size) {
             checkPart(other.size, position, size);
             this.all = null;
             this.of = other;
@@ -7096,12 +7119,12 @@ final class Cobol {
         }
 
         /** A part of it, which is still the same storage. */
-        final Area part(int position, int size) {
+        Area part(int position, int size) {
             return new Area(this, position, size);
         }
 
         /** Without a look at where that is: {@code reach} did that. */
-        private Area(Area other, int start, int size, boolean isReached) {
+        Area(Area other, int start, int size, boolean isReached) {
             this.all = null;
             this.of = other;
             this.start = start;
@@ -7109,7 +7132,7 @@ final class Cobol {
         }
 
         /** [MF] An occurrence for which {@code reach} gave the index: it can be behind what this is. */
-        final Area reached(int position, int size) {
+        Area reached(int position, int size) {
             return new Area(this, position - 1, size, true);
         }
 
@@ -7187,17 +7210,18 @@ final class Cobol {
         }
 
         /** The same size, `by` bytes further on in the storage which it is in: an occurrence of a host table of EXEC SQL. */
-        final Area shifted(int by) {
+        Area shifted(int by) {
             return new Area(rootArea(), offset() + by + 1, size);
         }
 
         /** So many bytes of the storage which it is in, `by` bytes after its start; also none: for JSON and XML. */
-        final Area within(int by, int size) {
+        Area within(int by, int size) {
             return new Area(size, rootArea(), offset() + by);
         }
 
         /** The storage where it is now, wherever a later CALL or SET ADDRESS OF puts it (REF of SET DESCRIPTOR): there has to be some. */
         final Area now() {
+            checkAddress();
             storage(rootArea());
             return within(0, size);
         }
@@ -7209,7 +7233,7 @@ final class Cobol {
         }
 
         /** Of another one, from `start`, also without any character. */
-        private Area(int size, Area other, int start) {
+        Area(int size, Area other, int start) {
             if (start < 0 || size < 0 || start + size > other.size) {
                 throw new IndexOutOfBoundsException("(" + (start + 1) + ":" + size + ") is not within " + other.size + " characters");
             }
@@ -7232,7 +7256,7 @@ final class Cobol {
         }
 
         /** So many characters from its start, which can be more than it has, as far as the storage goes which it is in. */
-        final Area reaching(int size) {
+        Area reaching(int size) {
             return new Area(rootArea(), offset() + 1, size);
         }
 
@@ -7243,6 +7267,7 @@ final class Cobol {
 
         /** The storage which it is in. */
         private char[] root() {
+            checkAddress();
             Area a = this;
             while (a.of != null) {
                 a = a.of;
@@ -7311,6 +7336,7 @@ final class Cobol {
          * piece of storage which a parameter got, which can end before the storage does.
          */
         private char[] characters(int at, int size) {
+            checkAddress();
             int first = 0;
             long end = Long.MAX_VALUE;
             Area a = this;
@@ -8016,6 +8042,7 @@ final class Cobol {
      * of cobaltite-runtime.
      */
     static Area behind(Area item, Area record, long start, long length, int width, String name, boolean isAtAddress) {
+        record.checkAddress();
         Area.storage(record.rootArea());
         boolean isPart = start >= 1 && length >= 1 && start <= FURTHEST_END && length <= FURTHEST_END && (start - 1 + length) * width <= FURTHEST_END;
         if (!isPart) {
@@ -8096,11 +8123,13 @@ final class Cobol {
 
     /** The first `length` bytes of a group whose length depends on a count, which can be none: its storage need not have more. */
     static Area inUse(Area group, int length) {
+        group.checkAddress();
         return new Area(length, group, 0);
     }
 
     /** A part of the bytes in use of such a group. */
     static Area partInUse(Area group, int used, int start, int length) {
+        group.checkAddress();
         checkPart(used, start, length);
         return new Area(length, group, start - 1);
     }
@@ -8127,7 +8156,7 @@ final class Cobol {
     }
 
     /** The record of an argument, where a pointer says, has to have storage, but with the rules of GnuCOBOL. */
-    static void hasStorage(Area record, String name) {
+    static boolean hasStorage(Area record, String name) {
         Area root = record.rootArea();
         if (root.nowhere || root.gone) {
             throw new IllegalStateException(name + " is used, but its address is not that of any storage, or of storage which is gone");
@@ -8138,6 +8167,7 @@ final class Cobol {
         if (root.inDoubt != null) {
             throw new IllegalStateException(root.inDoubt);
         }
+        return true;
     }
 
     /** The address in the bytes of a pointer. */

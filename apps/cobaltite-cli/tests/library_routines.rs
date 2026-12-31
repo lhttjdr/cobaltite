@@ -175,7 +175,7 @@ fn examples_of_the_guide_on_library_routines() {
     let all = blocks("using/library-routines.md");
     assert_eq!(all, blocks("zh/using/library-routines.md"));
     assert_eq!(all, blocks("ja/using/library-routines.md"));
-    let [program, shown_of_it, stub, answer, number, missing, texts, shown_of_texts, faulty, told_of_faulty, held, shown_of_held, bytes, shown_of_bytes, files, shown_of_files, memory, shown_of_memory, below, told_of_below] = &all[..] else { panic!("{} blocks", all.len()) };
+    let [program, shown_of_it, stub, answer, number, missing, texts, shown_of_texts, faulty, told_of_faulty, held, shown_of_held, bytes, shown_of_bytes, files, shown_of_files, memory, shown_of_memory, called, shown_of_called, below, told_of_below] = &all[..] else { panic!("{} blocks", all.len()) };
     let work = work("library-guide");
     let write = |name: &str, block: &str| fs::write(work.join(name), block.split_once('\n').unwrap().1).unwrap();
     write("PRINTIT.cbl", program);
@@ -243,6 +243,11 @@ fn examples_of_the_guide_on_library_routines() {
     let shown_of_memory = shown_of_memory.split_once('\n').unwrap().1;
     let out = run(&["MEMORY.cbl"]);
     assert!(!out.status.success() && String::from_utf8_lossy(&out.stdout).replace('\r', "") == *shown_of_memory && shown(&out).contains("storage which is gone"), "{}", shown(&out));
+    // A called program which allocates the memory, and the caller which takes its address (HRLHLHPDF804, HRLHLHEXAM04).
+    write("MEMCALL.cbl", called);
+    let shown_of_called = shown_of_called.split_once('\n').unwrap().1;
+    let out = run(&["MEMCALL.cbl"]);
+    assert_eq!((String::from_utf8_lossy(&out.stdout).replace('\r', "").as_str(), out.status.code()), (shown_of_called, Some(0)), "{}", shown(&out));
     write("BELOW.cbl", below);
     let out = run(&["BELOW.cbl"]);
     let told_of_below = told_of_below.trim();
@@ -275,6 +280,7 @@ fn examples_of_the_guide_on_library_routines() {
                 (&["TEXTS.cbl", "CBL_TOUPPER.cbl"], None, "own\nabcdef\n"),
                 (&["FAULTY.cbl"], Some("no-texts.toml"), "start\n"),
                 (&["HELD.cbl"], None, shown_of_held),
+                (&["MEMCALL.cbl"], None, shown_of_called),
             ] {
                 let (_, out) = compiled(files, input);
                 assert_eq!((String::from_utf8_lossy(&out.stdout).replace('\r', ""), out.status.code()), (displayed.to_string(), Some(0)), "{files:?}: {}", shown(&out));

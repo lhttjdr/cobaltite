@@ -21,7 +21,7 @@ It takes all dialects which the tests name. It leaves to other tests:
 | `three_ways/results.rs`, `three_ways/results.tsv` | What `run` did with each program when the list was made (section 5) |
 | `three_ways/generated.rs` | Statements times kinds of operands, from a fixed seed; and the statements which read a number, with one that was never set, or has letters, spaces or LOW-VALUES; and the probe for places and bytes ([checks-of-operations.md](checks-of-operations.md), section 7) |
 | `three_ways/not_yet.tsv` | What compiled programs and Java refuse and `run` does, with the reason |
-| `three_ways/messages.tsv` | Messages whose words are not the same where all else is, with the reason |
+| `three_ways/messages.tsv` | Messages whose words are not the same where all else is, with the reason; a way with ` (not MF)` behind it has its line only for programs of other dialects than Micro Focus |
 | `three_ways/differences.tsv` | Programs which do not do the same, with the cause |
 
 ## 3. Data

@@ -1059,7 +1059,7 @@ Functions of the user have [a page of their own](../../using/functions.md). `CHA
 | `CBL_CHECK_FILE_EXIST`, `CBL_COPY_FILE`, `CBL_DELETE_FILE`, `CBL_RENAME_FILE` | HRCLRHCALL1I, HRCLRHCALL1M, HRCLRHCALL1S, HRCLRHCALL3R, HRCLRHCALL7J | ◐ but for a file in a library (`.lbr`), a datastore URL, `CHARSET"EBCDIC"` (HRCLRHCALL0A), and what no page settles (`UCA057`, `UCA059`, `UCA060`) | ◐ by a literal | ✔ |
 | `CBL_CREATE_DIR`, `CBL_DELETE_DIR`, `CBL_CHANGE_DIR`, `CBL_READ_DIR`, `CBL_GET_CURRENT_DIR` | HRCLRHCALL1N, HRCLRHCALL1R, HRCLRHCALL1H, fhdire (Server Express 4.0 SP2), HRCLRHCALL2C | ◐ but for `CHARSET"EBCDIC"` (HRCLRHCALL0A), and what no page settles (`UCA057`, `UCA058`, `UCA060`, `UCA061`) | ◐ by a literal | ✔ |
 | `CBL_SPLIT_FILENAME`, `CBL_JOIN_FILENAME`, `CBL_LOCATE_FILE` | HRCLRHCALL4D, HRCLRHCALL2S, HRCLRHCALL2T | ◐ but for a file in a library (`.lbr`), `CHARSET"EBCDIC"` (HRCLRHCALL0A), and what no page settles (`UCA061` to `UCA065`) | ◐ by a literal | ✔ |
-| `CBL_ALLOC_MEM`, `CBL_FREE_MEM` | HRCLRHCALL1B, HRCLRHCALL27 | ◐ but for what no page settles (`UCA069` to `UCA077`) | ◐ by a literal, not a called program which puts a record of `LINKAGE` on the memory | ✔ |
+| `CBL_ALLOC_MEM`, `CBL_FREE_MEM` | HRCLRHCALL1B, HRCLRHCALL27 | ◐ but for what no page settles (`UCA069` to `UCA077`) | ◐ by a literal | ✔ |
 
 - The status goes to the item of `RETURNING`, else to `RETURN-CODE` (HRCLRHCALL18): a file status for the byte-stream files, whole files and folders (HRCLRHCALL7J), numbers of their own for `CBL_GET_CURRENT_DIR`, the routines for names and those for memory (157 and 181), 0 for the others. The logic routines leave `RETURN-CODE` as it is (HRCLRHCALL0E).
 - In Java also refused: an argument whose length or place depends on `OCCURS DEPENDING ON`, and a length which goes over the end of an item of the `LINKAGE SECTION`.
@@ -1285,14 +1285,15 @@ For Micro Focus these are also:
   own until the call ends.
 - Parameters of parameterized sections, `BY REFERENCE` where the argument is and `BY CONTENT` a copy with storage of
   its own for each argument.
-- `GIVING ADDRESS OF` of Micro Focus, `ALLOCATE` and `FREE`, and `SET ... TO ENTRY` with `CALL` through the pointer.
+- `GIVING` and `RETURNING ADDRESS OF` of Micro Focus, `ALLOCATE` and `FREE`, and `SET ... TO ENTRY` with `CALL` through the pointer.
 - Storage which is gone after `CANCEL`, or for `LOCAL-STORAGE` after the call, ends the program where its address
   is used, as in the interpreter.
 - `MOVE` and `STRING` between records which share storage by a pointer do what `cobaltite run` does; for Micro Focus a
   `MOVE` to an item which starts within the sender depends on `BYTE-MODE-MOVE` (HRCDRHCDIR8G).
 - Refused: a record where a pointer says passed on to a parameter whose address is used, as Java does not know
   which storage it is in, the address of a program in another one, and `SET ADDRESS OF` a `GLOBAL` item of the
-  `LINKAGE SECTION` of a program around this one (HRLHLHPDF40A).
+  `LINKAGE SECTION` of a program around this one (HRLHLHPDF40A), and, not yet, a record of LINKAGE which is no parameter
+  and gets an address in a method of Micro Focus.
 
 ²⁹ Classes of Micro Focus in Java:
 

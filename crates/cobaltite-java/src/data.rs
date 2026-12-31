@@ -5,7 +5,7 @@ use std::collections::{BTreeSet, HashMap, HashSet};
 use std::rc::Rc;
 
 use cobaltite_core::trees::Tree;
-use cobaltite_ir::{Area, Condition, Cut, End, Every, Expression, FileId, FirstValue, Given, Operand, Operation, Part, Phrase, Place, Region};
+use cobaltite_ir::{Area, Condition, Cut, End, Every, Expression, FileId, FirstValue, Given, Operand, Operation, Part, Phrase, Place, Pointers, Region};
 use cobaltite_runtime::{move_to, Editing, Figurative, Kind, Number, Signs, Repr, SignPlace, Source};
 use cobaltite_semantics::{Category, DataItem, Definition, ItemId, Section, Usage};
 
@@ -710,6 +710,7 @@ impl<'a> Translator<'a> {
             self.name_item(record, "", &mut top, &mut classes);
             self.fields.top = top;
         }
+        self.name_checked_areas(&mut classes);
         self.fields.collation = self.ir.collation.as_ref().map(|_| self.fields.top.add("collation"));
         for place in places.iter().filter(|p| p.item.is_none() && p.name != "RETURN-CODE" && !matches!(p.area, Area::External(_))) {
             let key = (self.id, place.name.clone());
@@ -741,6 +742,25 @@ impl<'a> Translator<'a> {
         for i in (0..self.world.parents.len()).filter(|&i| self.world.parents[i] == Some(self.id)) {
             let name = self.fields.top.add(&camel(&self.world.all[i].1.name));
             self.fields.programs.insert(i, name);
+        }
+    }
+
+    /// [MF] The classes for the areas of the records which are where a pointer says, as `run` names each of them in its
+    /// message where it has no address (`Areas::checked`).
+    fn name_checked_areas(&mut self, classes: &mut Scope) {
+        if self.ir.rules.pointers != Pointers::MicroFocus || self.is_method() {
+            return;
+        }
+        let ir = self.ir;
+        let used = self.based_records();
+        for b in &ir.based {
+            for &record in b.records.iter().filter(|r| used.contains(r)) {
+                if self.fields.areas.with(record).is_some() && self.fields.areas.checked(record).is_none() {
+                    let cobol = self.program.items[record].name.as_deref().unwrap_or("FILLER");
+                    let class = classes.add(&format!("{}Storage", class_name(without_prefix(cobol))));
+                    self.fields.areas.check(record, class, b.name.clone());
+                }
+            }
         }
     }
 

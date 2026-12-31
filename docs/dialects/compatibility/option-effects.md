@@ -805,8 +805,7 @@ Part of [Versions and what is supported](README.md). Related: [all docs](../../R
   parameters of the entry point which is called, and the others keep their address: a call of an `ENTRY` without `USING`
   leaves the parameters of the header linked, unless the call before passed them `BY CONTENT`, which `run` refuses at the
   `CALL`, and compiled programs and Java before the run, where a copy can reach that program. `ENTRY` with `USING` links the parameters which it names ([ENTRY](../../execution/mfunit.md#entry)). `STICKY-LINKAGE"2"`, with which a call does not unlink the parameters which it does
-  not pass either, keeps all links but in the initial state (see "Run-time directives, second batch"). Java refuses records which are
-  unlinked in a program which is called.
+  not pass either, keeps all links but in the initial state (see "Run-time directives, second batch").
 - `BYTE-MODE-MOVE` of Micro Focus (HRCDRHCDIR8G): a `MOVE` from an alphanumeric item or group to one which starts
   within it, after its start, moves one byte after the other, so that what was moved is moved again:
   `MOVE X(1:5) TO X(2:5)` makes all of `X` its first character. Without it, the default, several bytes are moved at

@@ -672,8 +672,9 @@ fn translate_into(models: &[&sem::Model], lowerings: Vec<Lowering>, options: Opt
     if let Some(r) = translators[0].ir.returned_by_header().filter(|_| !options.is_part) {
         return Err(translators[0].refused(&format!("{} gives back {r} with RETURNING, so it has to be called by another program", translators[0].ir.name)));
     }
-    // A Java class keeps what its fields point to from one call to the next.
-    let unlinked = translators.iter().filter(|t| t.is_called() && t.ir.based.iter().any(|b| b.unlinked));
+    // A method: its object is new for each INVOKE, and its storage lives by other rules than that of a program. Not yet: those
+    // records of one.
+    let unlinked = translators.iter().filter(|t| t.is_method() && t.is_called() && t.ir.based.iter().any(|b| b.unlinked));
     let errors: Vec<Error> = unlinked.flat_map(|t| t.refused("not supported in Java: records of the LINKAGE SECTION which are not parameters and get an address, which each call of Micro Focus unlinks without STICKY-LINKAGE")).collect();
     if !errors.is_empty() {
         return Err(errors);

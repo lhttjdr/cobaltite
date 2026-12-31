@@ -2547,7 +2547,7 @@ impl<'a> Translator<'a> {
                 // An address, which GIVING ADDRESS OF gave.
                 Some(Returning::Item(a)) if matches!(&*a.kind, Kind::Pointer(_)) => {
                     let address = if size < 8 { format!("({area} & 0xFFFFFFFFL)") } else { area.clone() };
-                    let code = assigned(&self.path(a)?, &address);
+                    let code = self.address_given(a, &address)?;
                     self.method.line(code + ";");
                     None
                 }
@@ -3261,6 +3261,19 @@ impl<'a> Translator<'a> {
         if p.is_set_first && !p.is_area && p.size == a.size {
             return Ok((Some(a), None));
         }
+        // [MF] ADDRESS OF a record: its address, which is no field. Only here, as `value_for` refuses it as an argument.
+        if !self.is_method() && self.based_at(&a).is_some() && is_pointer_item(&interfaces[id], p, &a) {
+            let value = self.pointer_value(&Address::In(a.clone()))?;
+            if p.is_area {
+                // The pointer has an area there, as it is redefined or its own address is used: it gets the bytes.
+                let little = self.ir.rules.has_little_pointers();
+                let bytes = format!("Cobol.pointerBytes({value}, {}, {little}, {})", p.size, crate::encoded::quoted_text(&a.name));
+                let code = self.give(id, p, &a.name, Text::known(bytes, p.size), object)?;
+                return Ok((Some(a), Some(code)));
+            }
+            let code = assigned(&format!("{object}.{name}"), &self.kept(value));
+            return Ok((Some(a), Some(code)));
+        }
         if let Some(value) = self.value_for(id, p, &a)? {
             let code = assigned(&format!("{object}.{name}"), &self.kept(value));
             return Ok((Some(a), Some(code)));
@@ -3268,6 +3281,17 @@ impl<'a> Translator<'a> {
         let text = self.bytes_of(&a)?;
         let code = self.give(id, p, &a.name, text, object)?;
         Ok((Some(a), Some(code)))
+    }
+
+    /// The pointer `to`, or the record whose address it is, gets `address`, which a program gave back.
+    fn address_given(&mut self, to: &Place, address: &str) -> Result<String> {
+        match self.based_at(to).filter(|_| !self.is_method()) {
+            Some(record) => {
+                self.check_not_parameter(record)?;
+                Ok(format!("{}.pointTo({address})", self.area_name(record)?))
+            }
+            None => Ok(assigned(&self.path(to)?, address)),
+        }
     }
 
     /// Gives the parameter what is in an item.
@@ -3413,7 +3437,13 @@ impl<'a> Translator<'a> {
         let is_kept = from.is_some();
         let source = from.unwrap_or_else(|| format!("{object}.{}", p.name.as_ref().expect("a parameter which is used")));
         if is_same_pointer(&interfaces[id], p, a) {
-            return Ok(assigned(&self.path(a)?, &source));
+            return self.address_given(a, &source);
+        }
+        // The same where the pointer has an area there: the address is made of its bytes.
+        if !self.is_method() && self.based_at(a).is_some() && is_pointer_item(&interfaces[id], p, a) {
+            let text = if is_kept { source } else { format!("{source}.text()") };
+            let address = format!("Cobol.pointerOf({text}, {})", self.ir.rules.has_little_pointers());
+            return self.address_given(a, &address);
         }
         if is_same_number(&interfaces[id], p, a) {
             let there = self.parameter_type(id, p);
@@ -3661,7 +3691,12 @@ fn has_program_addresses(p: &ir::Program) -> bool {
 /// Whether both are stored in the same way, so that the value is enough.
 /// Whether both are pointers, which Java passes as they are.
 fn is_same_pointer(to: &Interface, p: &Parameter, a: &Place) -> bool {
-    matches!(&*a.kind, Kind::Pointer(_)) && !p.is_area && to.program.items[p.item].usage.is_pointer()
+    !p.is_area && is_pointer_item(to, p, a)
+}
+
+/// Whether both are pointers, also where the parameter has an area, which has the bytes of one.
+fn is_pointer_item(to: &Interface, p: &Parameter, a: &Place) -> bool {
+    matches!(&*a.kind, Kind::Pointer(_)) && to.program.items[p.item].usage.is_pointer()
 }
 
 fn is_same_number(to: &Interface, p: &Parameter, a: &Place) -> bool {
