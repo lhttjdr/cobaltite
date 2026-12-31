@@ -40,8 +40,9 @@ control extmf (EXTERNAL MF unchanged spaces): today: exit 0: SPACES
 control extgcmf (EXTERNAL GC+MF refused by existing rule (out of scope)): today: exit 1: extgcmf.cbl:6:1: R has 6 bytes, and cannot have more than the EXTERNAL record A, which it redefines and which has 4
 control param (parameter of first program refused unchanged): today: exit 3: param.cbl:8:1: L is used, but the program was called without it
 # Java and compiled trials (old translator; normal record without a redefinition has the bytes the tail gets after the fill)
-java jnum: translate exit 3: /tmp/T1276-design/jt/jnum: Disk quota exceeded (os error 122)
-java jptr: translate exit 3: /tmp/T1276-design/jt/jptr: Disk quota exceeded (os error 122)
-java jtxt: translate exit 3: /tmp/T1276-design/jt/jtxt: Disk quota exceeded (os error 122)
-java jbit: exit 1: /tmp/T1276-design/jt/jbit/m.cbl:8:1: not supported in Java yet: R, as B has USAGE BIT (HRLHLHPDF40Q)
+java jnum: translate exit 0; gen: private final Cobol.Area nArea = new Cobol.Area(2); | private int n() { | return Cobol.fromZoned(nArea.get(1, 2), "99").intValue(); | private String nText() {; javarun exit 3: '  ' is not a number (error 163, COBRT163: the characters of a numeric item do not agree with its picture)
+java jptr: translate exit 0; gen: private long n = 538976288L; | long p;; javarun exit 0: PNULL | NNOTNULL
+java jtxt: translate exit 0; gen: private String n = ""; | String t = "\000\000";; javarun exit 0: TLOW | NSPACES
+java jtail_old (today, ir.memory zeros): translate exit 0; gen: final Cobol.Area nArea = new Cobol.Area(2, "\000\000") (declared inside the redefinition); javarun exit 3: '  ' is not a number (error 163, COBRT163: the characters of a numeric item do not agree with its picture); after fill same as java jnum (new Cobol.Area(2), same '  ' is not a number)
+java jbit: exit 1: /home/demo/.cobaltite/scratch-moved/T1276-jt/jbit/m.cbl:8:1: not supported in Java yet: R, as B has USAGE BIT (HRLHLHPDF40Q)
 compiled bit: exit 1: jbit/m.cbl:8:1: not supported when compiling: R, as B has USAGE BIT (HRLHLHPDF40Q)

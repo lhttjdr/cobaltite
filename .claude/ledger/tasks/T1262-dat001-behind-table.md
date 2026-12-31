@@ -10,9 +10,9 @@ parent: T1187
 sprint: 306
 depends: [T1187]
 claims: []
-progress: 55
-updated: 2026-12-31 14:31
-actual_min: 50
+progress: 58
+updated: 2026-12-31 14:36
+actual_min: 52
 kind: code
 phases: [study, design, code, unit]
 ---
@@ -27,6 +27,7 @@ Row DFL-1011 of the design of T1187 (defect).
 - 2026-12-31 13:36 → 2026-12-31 13:54 internal-designer (18 min)
 - 2026-12-31 14:07 → 2026-12-31 14:17 internal-designer (10 min)
 - 2026-12-31 14:26 → 2026-12-31 14:31 internal-designer (5 min)
+- 2026-12-31 14:34 → 2026-12-31 14:36 internal-designer (2 min)
 
 ## Log
 - 2026-12-31 13:30 task-investigator: loop 0 study `studies/T1262.md` (70 lines): 15 trials with the 12-30 12:41 binary (`~/.cobaltite/scratch-moved/T1262`); defect is in both directions (DAT001 and DAT003) for IBM, MF ODOSLIDE, GC, FUJITSU; controls (NOODOSLIDE, no count change, literal T(1), DFL-1002 overwrite) stay true; code places named (uses.rs Judge::facts/remarks/sharing/overlap, counts.rs moved/room, graph moved.rs); no manual search needed (pages SC27-8713-03 p. 206, HRLHLHPDF40F; warnings are ours); 12 assumptions A1-A12; size: 1.5 h too low, S1 4-5 h (M), S2 +3-4 h, exact graph-solver reuse L; decisions D1-D5. Blocked on claims: T1268 and T1242 (doing) claim semantics/src/uses.rs, docs/using/unused-values.md, design/cases. Gate: study submitted. Progress 15% (study written).
@@ -37,8 +38,9 @@ Row DFL-1011 of the design of T1187 (defect).
 - 2026-12-31 14:16 internal-designer: design return 1 answered, 0e4fc10f6 on t1262: (1) unused.push kept unconditional for used_by_read items, descendant A row DFL-1095 desc; (2) covering writes restricted to non-CORRESPONDING MOVE (no always_stores/!may_keep), real is_before row DFL-1091 isbefore, is_own partner POINTER + FILE/LINKAGE/count LINKAGE+EXTERNAL row DFL-1097 combo, same-step W/R row DFL-1096 samestep, implicit may_keep READ row DFL-1093, qualified/refmod/ACCEPT count row DFL-1092, reverse order row DFL-1098, nested GLOBAL owner/u.program/CALL row DFL-1099; proof controls rewritten truthfully (owner==id and !share_storage as none with reason); (3) room_of uses moved_counts, element tables.is_empty, level66 false in covers; (4) matrix regenerated 31 lines incl gaps; (5) line 54 corrected, guide test description exact (DAT001/DAT003 filter, 6 runs, header command); (6) dataflow.tsv diff vs parent 29 insertions/8 deletions, order kept. Model 22/22 PASS incl CTL-room_of.
 - 2026-12-31 14:17 internal-designer: docs tests green locally (docs_contents 5, manual_pages 3, design_cases 3); proof whole; resubmitted design at gate; progress 50%.
 - 2026-12-31 14:31 internal-designer: design return 2 fixed, 9d9fde31a on t1262: (1) single guard w.step != r.step moved into step 2 trigger (start no trigger, loop re-entry can trigger); model no-guard control turns DFL-1096 red (log control-1096-noguard.log); (2) covering byte-containment of REDEFINES/part MOVE recorded as narrowing in Known limits + matrix cell (only whole MOVE containing W; graph sets/at at moved.rs:240); (3) DFL-1092 now qual1.cbl T OF G (1) (1:1) bytes (1,2) disjoint, remarks remain; matrix bytes (1,2), model qual1; parse shows subscript inside qualifiedDataName; (4) guide test lines 641,648-649,653-654,658-659 corrected in design/proof. Docs tests green (5+3+3); proof whole; resubmitted.
+- 2026-12-31 14:36 internal-designer: design return 3 fixed, 3e5fd1ead on t1262: DFL-1092 now qual_acc.cbl with two records G1 (qualified T1 OF G1 (1) (1:1) bytes (1,2) disjoint control) and G2 (T2(3) bytes (3,4) meet TAIL2 room (3,8), only change step ACCEPT N2 may_keep -> T2/TAIL2 suppressed); control lines 34/37 and question 50 updated; model 22/22 PASS; docs tests green (5+3+3); proof whole; resubmitted.
 ## Where it stands
-- But: design files in t1262 (1d440229b, 0e4fc10f6, return 2 9d9fde31a); uncommitted: none in t1262.
+- But: design files in t1262 (1d440229b, 0e4fc10f6, return 2 9d9fde31a, return 3 3e5fd1ead); uncommitted: none in t1262.
 - Next: design review of return 1 fix; then code loop waiting for T1268 merge into next and T1242 code (D5).
 - Touched design/dataflow.md and design/cases/dataflow.tsv, inside T1268's broad claims; no product code, tests or docs edited.
 

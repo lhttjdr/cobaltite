@@ -13,7 +13,7 @@ branch: t1203-returning
 worktree: ../koopa-rs-t1203-returning
 progress: 80
 batch: 303
-updated: 2026-12-31 13:58
+updated: 2026-12-31 14:35
 kind: code
 phases: [study, design, code, unit]
 ---
@@ -34,6 +34,7 @@ Valid code refused: crates/cobaltite-ir/src/calls.rs:572; HRLHLHDPF602, HRLHLHPD
 
 - 2026-12-31 13:20 runtime-engineer: merged origin/main (7422a14af, batch 305) into t1203-returning; conflicts resolved (main already has most of the patch via join/T1187, kept main's newer code, our diffs left in graph/calls.rs args loop, ir, uses, ids, tests, docs); c1925dea6.
 - 2026-12-30 18:06 runtime-engineer: review 1 answered: words of `parameter`, RETURNING of an item below level 01 (CALLS-1551), the graph of one program. Patch against the state merged into b303try: ~/.cobaltite/scratch-moved/T1203/code/round1.patch. cargo check without warning, docs tests green, no test run.
+- 2026-12-31 14:35 runtime-engineer: code passed (87e451c37); unit loop started in the pool on 87e451c37: contained_cases, call_cases/graph/lint/three_ways, java micro_focus, interp prototypes/conventions, semantics, cli lib, rules, docs, full precheck 118f80ca7; logs copied to selfcheck/T1203-logs/ as tests/suites/unit/precheck.log (code loop logs kept as code-*.log).
 - 2026-12-31 14:35 runtime-engineer: resubmission returned on two control lines of selfcheck/T1203-code.tsv; corrected as the reviewer stated (no repo change); resubmitted code.
 - 2026-12-31 14:25 runtime-engineer: fixed design_cases (path without line), amended 87e451c37; local docs tests green (design_cases 5, docs_contents 3, manual_pages 3; selfcheck/T1203-logs/docs-round3.log); resubmitted code.
 - 2026-12-31 14:10 runtime-engineer: code review round 3 returned; fixed design/calls.md (CALLS-1551 in Cases, format conclusion, 1024 test, Java check_returned_is_there), guide sentence and dialects (en/zh/ja), row CALLS-1551 wording, selfcheck lines and IR control lines, task Affected section; no code change.
@@ -42,7 +43,7 @@ Valid code refused: crates/cobaltite-ir/src/calls.rs:572; HRLHLHDPF602, HRLHLHPD
 
 ## Where it stands
 - Committed 794f0fb42 and 87e451c37 on t1203-returning (base 118f80ca7); working tree clean.
-- Tests and precheck green (selfcheck/T1203-logs/); round 3 corrections committed 87e451c37; code resubmitted at the gate.
+- Code PASSED on 87e451c37; unit loop running in the pool; logs to selfcheck/T1203-logs/{tests,suites,unit,precheck}.log.
 
 ## Time
 - 2026-12-30 14:35 → 2026-12-30 15:08 task-investigator (T1203 and T1242 together)
@@ -51,6 +52,7 @@ Valid code refused: crates/cobaltite-ir/src/calls.rs:572; HRLHLHDPF602, HRLHLHPD
 - 2026-12-30 17:30 → 2026-12-30 17:52 runtime-engineer
 - 2026-12-30 17:59 → 2026-12-30 18:06 runtime-engineer (T1242 and T1203 together)
 - 2026-12-31 13:10 → 2026-12-31 13:58 runtime-engineer
+- 2026-12-31 14:35 → (open) runtime-engineer (unit loop)
 
 ## Result
 
