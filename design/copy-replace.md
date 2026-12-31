@@ -47,6 +47,7 @@ What the parser gets to see of the lines of a source, for Micro Focus and Pro\*C
 - **REPLACE of text in EXEC SQL is the point `USR013`**: refused, or with `unguaranteed` done before Pro\*COBOL, with a warning. So are entries of host variables; over a copybook it is refused at every level ([EXEC SQL, host variables and copybooks](procobol-copybooks.md)).
 - **EXEC SQL in a copybook of COPY is refused**: Pro\*COBOL reads the source before COPY is done. It has to come with EXEC SQL INCLUDE.
 
+- **A condition which asks for `__unix` or `__windows` while the platform is not known is worked out for each of the two**, in `$IF` and in the directives with `>>` alike; where they differ, the program stops: [below](#conditions-on-the-platform).
 - **A condition of Micro Focus which is not understood stops the program.** The same holds for a block without its end, a part of `>>IF` or `>>EVALUATE` in another text (GUID-FA468BC8, GUID-6AF0F900), and a second `>>DEFINE` with another value (GUID-1A4F8633). The other dialects have their own evaluator without calculations, and stop, too, where it does not understand a condition.
 - **`$IF` and its `$END` can be in two texts, a copybook and the source.** This is our reading of these pages, not a sentence about it: the text copied replaces the COPY (HRLHLHCOMP02), and `$END` ends the innermost `$IF` (HRLHLHCOMP0M). A COPY in the text which is left out is a line which is ignored (HRLHLHCOMP0N), so an `$END` in its copybook ends nothing, and the message of the missing `$END` says so. The rule that all parts are in one text is on the pages of `>>IF` and `>>EVALUATE` only. Searched: [the record](../docs/evidence/micro-focus.md#mf-if-and-end-in-two-texts).
 - **A `$ELSE` or `$END` without its `$IF` is ignored, with a warning** (COBCH0650 of the messages of Visual COBOL 12.0).
@@ -55,6 +56,65 @@ What the parser gets to see of the lines of a source, for Micro Focus and Pro\*C
 - **`$IF … SET` asks what is in effect**, whoever gave it: the dialect, `cobol.dir`, `--directives`, then each `$SET` up to that line. A directive which none of these settles, as its default depends on the platform, is refused.
 - **`>>IF` fills the shorter text with spaces and `>>EVALUATE` does not**: `>>IF` follows the relation conditions (GUID-EA3F430A, HRLHLHPDF60C), and only the page of `>>EVALUATE` has a rule for lengths (GUID-6AF0F900). For `$IF` no page tells, so texts which differ only in spaces at the end are refused there.
 - **Constants of level 78 are found in the lines, before COPY and REPLACE.** One whose value or name these may change, or which a program before this one has, is refused in `$IF`. So is a value whose operators give another result with LEVEL78-PREC (chq1747658133654).
+
+## Conditions on the platform
+
+Micro Focus defines `__unix` or `__windows` by the platform which compiles, from Visual COBOL and Enterprise Developer 9.0 on. Which one is known if a rule file gives `platform`, or `--define` one of the names. Otherwise:
+
+**A condition with one of the names is worked out twice, as on Windows and as on UNIX, and what both give is its value. Where they give different values, the program is refused, with how to tell the platform.** This is one rule for every directive which reads a name: `$IF`, `$ELIF`, `>>IF`, `>>WHEN` with the operand of its `>>EVALUATE`, and the value of `>>DEFINE`. All other cases follow from it:
+
+| Source, without a platform | On Windows / on UNIX | Result |
+| --- | --- | --- |
+| `>>IF __unix DEFINED`, `IS NOT DEFINED`, `… AND 1 = 1`, `1 = 2 OR …`; the same after `>>EVALUATE TRUE` and `FALSE`; `$IF`, `$ELIF` | false / true, or the other way round | refused |
+| `>>IF __unix DEFINED OR __windows DEFINED`, `1 = 1 OR __unix DEFINED` | true / true | taken |
+| `>>IF __unix DEFINED AND 1 = 2` | false / false | not taken |
+| `>>DEFINE __unix AS 1` before `>>IF __unix DEFINED`; `$SET CONSTANT __unix(1)` or `78 __unix VALUE 2` before `$IF __unix DEFINED` | true / true | taken: the source defines it itself |
+| the same `>>DEFINE` before `$IF`, the same constant before `>>IF` | false / true | refused: `>>DEFINE` counts for `>>IF` (GUID-1A4F8633), constants for `$IF` (HRLHLHCOMP0N) |
+| `>>DEFINE __unix AS 1` before `>>IF __windows DEFINED` | true / false | refused |
+| `>>DEFINE __unix OFF`, or `AS PARAMETER` for which no directive `DEFINE` gives a value, before `>>IF __unix DEFINED` | false / false: "it is not defined" (GUID-1A4F8633) | not taken |
+| `>>IF __unix = 1`, `>>EVALUATE __unix` with `>>WHEN 1`, `$IF __unix = 1`, `$IF NOT __unix DEFINED` | no value / no value | refused for that reason, as with a platform: the names have no value, and `$IF` has no `NOT`. To tell the platform would not help |
+| `>>DEFINE X AS __unix` | an error / `X` is defined | refused |
+| in a branch which is left out, and in a `>>WHEN` behind the branch taken | not read | runs |
+
+`__native`, `__jvm` and `__dotnet` are always known, so nothing changes for them; nor for a source with a platform, for Micro Focus before 9.0, and for other dialects, where the names are ordinary ones which nothing defines.
+
+**Whether `>>IF` knows these constants is told on no page.** The sentence stands on the pages of `$IF` and `$DISPLAY` (HRLHLHCOMP0N, HRLHLHCOMP0K): "use these with the conditional compilation commands". With a platform they count in `>>IF` too, as before; without one the program is refused, which is right by either reading. The message says so. Searched: [the record](../docs/evidence/micro-focus.md#mf-platform-constants-in-iso-conditions).
+
+### Steps
+
+1. **`ConditionalCompilation::on_each_platform(text, is_iso, work)`** (`crates/cobaltite-cobol/src/sources/conditional_compilation.rs`) takes the place of `has_not_known`. `work(&self)` gives `Result<T, String>`; the function gives `Some` of a result, or `None` where the platforms differ.
+   - No name of `not_known` is in `words(text)`, or one of them is in `variables` (`--define`): `Some(work(self))`, once.
+   - Else for each name of `not_known`: put it into `variables` without a value, call `work`, take it out again. That is just what a platform and `--define` do, so a reading cannot differ from the run with that platform. With `is_iso` a name of `taken_away` is not put in.
+   - The results are equal: that one. All are errors: that of the reading which defines the first of the names in the text. Else `None`.
+2. **`taken_away`**, a new set: `define_of_micro_focus` puts the name in for `OFF`, and for `PARAMETER` without a value. A later `>>DEFINE` with a value needs nothing, as `mf.variables` is asked first.
+3. **`condition_of` and `when`** do what they did after `has_not_known` in `work`, `when` with the operand of its `>>EVALUATE` worked out anew from `subject`, as it can be one of the names. `Some` goes through `settled`. `None` marks the node of the condition with `notKnown`, as `has_not_known` did, and is an unclear branch as before.
+4. **`define_of_micro_focus`** works out the value in the same way. `None` marks the `define` node, and the variable becomes `Typed::Unknown`.
+5. **`platform_condition`** (`crates/cobaltite-semantics/src/build.rs`) asks for the mark wherever it is below the directive, not for the child `mf`. So a form cannot be forgotten: who marks is refused. The `$` is put before the text for a directive with the child `mf` alone, as in `shown`; `>>` is in the tree. It is the only place which tells it, so there is one message for a directive, at the directive, with its line, its columns and the ids `check.unsupported.feature` and `run.program.not-executable`. `problems()` would give neither columns nor these ids, and `layout_checks` would switch it off.
+6. **The graph** has both branches, and has to say so. `told_of_programs` (`crates/cobaltite-backend/src/semantics.rs`) takes, beside the ids of `source_units::TOLD`, each issue `UNSUPPORTED` whose node is a condition without a value. `cobaltite_semantics::leaves_all_branches(node)` tells that: a `directive` with the mark `notKnown`, or with `unclear`, which `EXEC ORACLE IFDEF UNIX` has (`is_defined`). `end` is that of the last token of the directive, as in `check --json`. A condition with an error of its own is told by the parser already.
+
+Nothing else reads the mark: run, compiled programs, Java and `check --for` lower `Program::refused` and stop before anything runs, also where the directive is in the second program of the source; check and lint tell it as an issue. A copybook which is read by itself has no program, so nothing is told of a condition in it, as today for `$IF`: the program which copies it tells it.
+
+### Words
+
+| Directive | Text |
+| --- | --- |
+| with `$` | as before: `not supported: $IF __unix DEFINED, as Micro Focus defines __windows or __unix by the platform which compiles (HRLHLHCOMP0N, HRLHLHCOMP0K), and it is not known: ` and the remedy |
+| with `>>` | `not supported: >>IF __unix DEFINED, as Micro Focus defines __windows or __unix by the platform which compiles (HRLHLHCOMP0N, HRLHLHCOMP0K, which tell it of $IF, and no page tells whether >>IF knows them), and it is not known: ` and the remedy |
+| the remedy | `Platform::HOW_TO_SET`, then `, or give --define __windows or --define __unix` |
+
+### Programs which give something else
+
+| Micro Focus from 9.0 on or without a release, and no platform | Gave | Gives |
+| --- | --- | --- |
+| `>>IF`, `>>EVALUATE` with a condition which differs by the platform | ran the statements of both branches, and no command told it; two descriptions of an item: `X is ambiguous` | refused before the run; `check` tells it, uncertain, status 0; `check --for` refuses it, status 1; the graph has a warning |
+| the same where the branches have only comments, or stand before or behind the program | ran, and rightly | refused, as with `$IF` |
+| `>>IF` whose condition is the same on both, or whose name `>>DEFINE` defines or takes away | ran both branches | runs the right one |
+| `$IF __unix DEFINED` after `$SET CONSTANT __unix(1)` or a level 78 of this name | refused | runs |
+| `>>IF __unix = 1`, `>>EVALUATE __unix` | ran both branches | refused, as with a platform |
+| `$IF __unix = 1`, `$IF NOT …`, `… OR …` | refused for the platform | refused for what is wrong in it |
+| the graph of `$IF __unix DEFINED` and of `EXEC ORACLE IFDEF UNIX` | both branches without a word | with a warning in the manifest |
+
+**Way out:** `platform = 'windows'` or `'unix'` in a rule file, or `--define __windows` or `--define __unix`. [The guide](../docs/using/directives.md#conditions-of-if-and-if) gets the first three rows in its table of conditions, with an example, its message and both ways out, which `guide_directives.rs` runs; `docs/using/other-results.md` one row; `docs/ai/graph-export/units.md` the new warning; each in en, zh and ja. `docs/dialects/compatibility-notes/strict-mode.md` (the three languages) and the comment of `Dialect::predefined` say that the pages of 10.0 and 11.0 no longer tell of the constants. The English pages of 11.0 and 12.0 do (F_OHIvRdNqw_07PRG8U6Yw, 92iUBR5~NysOsdQ2WkhOnw); only the Japanese ones of 10.0 and 11.0 do not. This is corrected.
 
 ## A COPY or REPLACE left in the text
 
@@ -126,6 +186,8 @@ The guide [tells users who is affected](../docs/using/copybooks.md#a-copy-which-
 
 ## Known limits
 
+- A block on the platform whose branches have only comments stops the program too, though both give the same. It is not looked at what is in the branches, as for `$IF`; one setting for the project lets it run.
+- With a platform, `>>DEFINE __unix AS PARAMETER` without a value leaves the name defined on UNIX. By the page it is not defined (GUID-1A4F8633). Not yet: the names of the platform and those of `--define`, which do give a parameter its value, are not told apart (`MIF-073`).
 - With OSVS a COPY in a comment-entry is processed (HRLHLHCOMP02). One which cannot be done there is told, and the program still runs, as the statement is then a word of the comment in the tree. Without preprocessing nothing is told of it.
 
 - `::` of a qualification is two text-words, so `==:==` matches in `A::B`, as with cobc 3.2. The page of Micro Focus takes the colons of the invocation operator out of the separators (HRLHLHCLANU904), and does not tell what they are for REPLACE.
