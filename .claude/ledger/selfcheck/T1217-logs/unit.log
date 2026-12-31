@@ -1956,3 +1956,67 @@ test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 8 filtered out; fini
 
 running 1 test
     Finished `dev` profile [optimized] target(s) in 0.20s
+test the_sign_of_zero_in_a_run_of_two_dialects ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 7 filtered out; finished in 9.65s
+
++ cargo test --locked --no-fail-fast -p cobaltite-cli --test usage_bytes -- guide_on_a_number_of_bytes
+   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `test` profile [optimized] target(s) in 3.34s
+  Executable tests/usage_bytes.rs (/home/ubuntu/t/debug/build/cobaltite-cli/cc7fa4423feea850/out/usage_bytes-cc7fa4423feea850)
+    Finished `test` profile [optimized] target(s) in 0.24s
+     Running tests/usage_bytes.rs (/home/ubuntu/t/debug/build/cobaltite-cli/cc7fa4423feea850/out/usage_bytes-cc7fa4423feea850)
+
+running 1 test
+    Finished `dev` profile [optimized] target(s) in 0.19s
+test guide_on_a_number_of_bytes_wsr1742952511382_guid_5ebbe48c_afs1742953264826 ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 23 filtered out; finished in 20.00s
+
++ cargo test --locked --no-fail-fast -p cobaltite-cli --test unit_test every_jvm
+   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `test` profile [optimized] target(s) in 2.79s
+  Executable tests/unit_test.rs (/home/ubuntu/t/debug/build/cobaltite-cli/534238ce8f5d3863/out/unit_test-534238ce8f5d3863)
+    Finished `test` profile [optimized] target(s) in 0.24s
+     Running tests/unit_test.rs (/home/ubuntu/t/debug/build/cobaltite-cli/534238ce8f5d3863/out/unit_test-534238ce8f5d3863)
+
+running 1 test
+test every_jvm_is_started_without_a_performance_file ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 20 filtered out; finished in 0.11s
+
++ cargo test --locked --no-fail-fast -p cobaltite-cli --test format -- the_programs_of_the_compile_tests_run_the_same
+   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `test` profile [optimized] target(s) in 5.28s
+  Executable tests/format.rs (/home/ubuntu/t/debug/build/cobaltite-cli/bac9dca7793f128a/out/format-bac9dca7793f128a)
+    Finished `test` profile [optimized] target(s) in 0.25s
+     Running tests/format.rs (/home/ubuntu/t/debug/build/cobaltite-cli/bac9dca7793f128a/out/format-bac9dca7793f128a)
+
+running 1 test
+2 of 691 cases (COBALTITE_CASES)
+test the_programs_of_the_compile_tests_run_the_same ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 62 filtered out; finished in 0.53s
+
++ cargo test --locked --no-fail-fast -p cobaltite-cli --test graph_warnings -- manifest_tells_what_check_tells_of_every_program
+   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `test` profile [optimized] target(s) in 2.79s
+  Executable tests/graph_warnings.rs (/home/ubuntu/t/debug/build/cobaltite-cli/3a5e8e9b2d2c8301/out/graph_warnings-3a5e8e9b2d2c8301)
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+    Finished `test` profile [optimized] target(s) in 0.36s
+     Running tests/graph_warnings.rs (/home/ubuntu/t/debug/build/cobaltite-cli/3a5e8e9b2d2c8301/out/graph_warnings-3a5e8e9b2d2c8301)
+
+running 1 test
+2 of 691 cases (COBALTITE_CASES)
+test manifest_tells_what_check_tells_of_every_program ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 11 filtered out; finished in 0.55s
+
++ cargo test --locked --no-fail-fast -p cobaltite-cli --test three_ways -- three_ways --nocapture
+    Finished `test` profile [optimized] target(s) in 0.21s
+     Running tests/three_ways.rs (/home/ubuntu/t/debug/build/cobaltite-cli/e45b2300d6536730/out/three_ways-e45b2300d6536730)
+
+running 2 tests
+test three_ways_worker ... ignored, a process of three_ways
+    Finished `dev` profile [optimized] target(s) in 0.19s

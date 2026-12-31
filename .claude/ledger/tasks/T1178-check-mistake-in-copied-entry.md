@@ -2,7 +2,7 @@
 id: T1178
 title: check does not name a mistake in a data entry that comes from a copybook
 short: check：COPY 进来的条目写错只报“不确定”
-state: doing
+state: blocked
 priority: high
 size: M
 estimate_h: 2
@@ -55,3 +55,4 @@ Evidence: studies/T1171-points-1.md, point 3.
 - Refuted: A9 counts. Today `check --for run,compile,java` = refused 2, withheld 2 each (measured); after change = refused 1, withheld 3 each (run length withheld + 2 no-storage uses). Study §3/§5 corrected in §9 Checked.
 - Extra for design: backend semantics.messages shows the new error in API/LSP/desktop (leaf token start/end None, line/column right; copybook error at COPY with link); GUI i18n unchanged; lowering's Sure-issue loop dedups with not_understood (one error); constantEntry/88 examples `78 G ?.`, `88 F ?.` give one line; STR-282/283 unaffected; rows STR 331-350.
 - Cut: 1 slice, 2 h still holds; design may start. Review points selfcheck/T1178-points.md P1-P12.
+- 2026-12-31 16:26 pm: design PASSED (7aa5fcb47). Code waits for the push of delivery 306 (same case table; carry-over has the machines first). For the engineer: first_not_done asks library_include before it passes over comment tokens (STR-354); library_include is a method name in copy_include.rs already.
