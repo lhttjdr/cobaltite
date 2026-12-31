@@ -714,6 +714,7 @@ impl<'a> Gen<'a> {
                 converts_file_status: p.converts_file_status,
                 configuration_edition: p.configuration_edition,
                 comma_is_point: p.comma_is_point,
+                first_value_untold: p.first_value_untold,
                 unused_half: p.unused_half,
                 ebcdic: p.ebcdic,
                 collation: p.collation.as_deref().cloned(),

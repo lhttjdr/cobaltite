@@ -13,7 +13,13 @@ use crate::{charset, display_as, functions, move_to, Arithmetic, Decimal, Exact,
 pub fn not_a_number(name: &str, bytes: &[u8]) -> String {
     let hex: String = bytes.iter().take(40).map(|b| format!("{b:02X}")).collect();
     let error = if crate::number::stops_with_163() { " (error 163, COBRT163: the characters of a numeric item do not agree with its picture)" } else { "" };
-    format!("{name} does not have a valid number in it, but X\"{hex}\"{error}")
+    // 3021-3-602-50, p. 358: an item without a VALUE has X'00', and the page does not tell its content.
+    let untold = if crate::running::first_value_untold() && bytes.iter().all(|&b| b == 0) {
+        " (X'00' is what an item without a VALUE has here: 3021-3-602-50, p. 358, does not tell its content)"
+    } else {
+        ""
+    };
+    format!("{name} does not have a valid number in it, but X\"{hex}\"{error}{untold}")
 }
 
 /// Why the number in an item is not read: [`not_a_number`] for bytes which are none, and what the fault itself says for

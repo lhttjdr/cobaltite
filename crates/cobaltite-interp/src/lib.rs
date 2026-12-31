@@ -306,6 +306,7 @@ fn start<'a>(programs: &'a [Program], world: World<'a>) -> Result<Machine<'a>, F
     // [GC] What `.` and `,` are in characters which are moved to a number.
     cobaltite_runtime::set_commas(programs.iter().map(|p| p.comma_is_point).collect());
     cobaltite_runtime::set_signs_of_zero(programs.iter().map(|p| p.rules.sign_of_zero).collect());
+    cobaltite_runtime::set_first_value_untold(programs.iter().map(|p| p.first_value_untold).collect());
     // [MF] What reading an item of COMP"UNPACKED" with other bytes says (UDI016) is decided with this policy.
     cobaltite_runtime::set_unspecified(programs.iter().map(|p| p.unspecified.clone()).collect());
     // [MF] The digits of characters.

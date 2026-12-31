@@ -4740,14 +4740,33 @@ final class Cobol {
         decide(negativeZeroEdited, "not supported: moving zero with the sign of a negative number to or from a numeric-edited item (HRLHLHPDF40G, HRLHLHDPF60RS005)");
     }
 
+    /**
+     * Whether an item without a VALUE has its X'00' told when its bytes are read as a number, because run.data-without-value
+     * is only assumed (3021-3-602-50, p. 358). The main method sets it.
+     */
+    private static boolean firstValueUntold;
+
+    static void firstValueUntold(boolean yes) {
+        firstValueUntold = yes;
+    }
+
+    /** The suffix of {@code not_a_number} of cobaltite-runtime when the bytes are all X'00' and the rule is only assumed. */
+    private static String firstValueUntoldSuffix(boolean allZero) {
+        return allZero && firstValueUntold
+                ? " (X'00' is what an item without a VALUE has here: 3021-3-602-50, p. 358, does not tell its content)"
+                : "";
+    }
+
     /** The error for a field which is not a number. */
     static NumberFormatException notANumber(String field) {
-        return new NumberFormatException("'" + field + "' is not a number" + error163());
+        return new NumberFormatException("'" + field + "' is not a number" + error163()
+                + firstValueUntoldSuffix(field.chars().allMatch(c -> c == '\0')));
     }
 
     /** The same for the bytes of a packed number, in hexadecimal, as `not_a_number` of cobaltite-runtime. */
     private static NumberFormatException notPacked(String name, String bytes) {
-        return new NumberFormatException(name + " does not have a valid number in it, but X\"" + bytes.toUpperCase(java.util.Locale.ROOT) + "\"" + error163());
+        return new NumberFormatException(name + " does not have a valid number in it, but X\"" + bytes.toUpperCase(java.util.Locale.ROOT) + "\""
+                + error163() + firstValueUntoldSuffix(bytes.chars().allMatch(c -> c == '0')));
     }
 
     /** What follows in the message where it is run-time error 163, also for packed numbers. */

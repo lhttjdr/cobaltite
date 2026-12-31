@@ -617,8 +617,8 @@ How the edges are made:
   - So does the subscript ALL at the place of the table, as in `FUNCTION SUM(T(ALL))`, which stands for the occurrences which there are (HRLHLHPDF791;
     Enterprise COBOL 6.4 Language Reference SC27-8713-03, p. 503), and in JSON GENERATE and JSON PARSE of Micro Focus a table without its last subscript.
   - Not where that item is in the group and the group only gets a value: then its greatest length is used.
-  - An item behind the table in its record reads the item of DEPENDING ON too where the number of occurrences moves it: with ODOSLIDE of Micro Focus (HRLHLHPDF40F)
-    and for IBM (SC27-8713-03, p. 206), each use but for its length. Where the rules of Cobaltite do not tell yet whether the item moves in a dialect (Fujitsu, Hitachi, RM/COBOL, the
+  - An item behind the table in its record reads the item of DEPENDING ON too where the number of occurrences moves it: with ODOSLIDE of Micro Focus (HRLHLHPDF40F),
+    for IBM (SC27-8713-03, p. 206) and for Hitachi COBOL2002 (3021-3-605-60, p. 496), each use but for its length. Where the rules of Cobaltite do not tell yet whether the item moves in a dialect (Fujitsu, RM/COBOL, the
     standard of 1985, GnuCOBOL without `-std`) the read is there too, as the number may tell the place. So does an element of a table whose elements have a table with DEPENDING ON.
     That a new number gives the item other bytes is no edge: look at the writes which reach the number.
   - A write of the group with the item outside of it ends the earlier writes up to the least number of occurrences only: the
@@ -1089,7 +1089,7 @@ The number of the format does not rise when a result is corrected ([Units](units
 | `SELECT`, `FETCH` or `RETURNING` with INTO a locator or an SQL-ROWID (Pro\*COBOL) | `write` | `update` |
 | `ACCEPT X AT 0101` without UPDATE, SECURE and NO-ECHO, and each other such ACCEPT of an item from the screen (Micro Focus) | `write` | `write`, and `read` with `implicit`, and its `REACHES`; `next-call` of the program where a call before can have left the value |
 | `FUNCTION SUM(T(ALL))`, T with DEPENDING ON, and T without its last subscript in JSON GENERATE and JSON PARSE (Micro Focus) | no `USES` of the item which counts | `read` with `implicit`, and its `REACHES` |
-| an item behind a table with DEPENDING ON, with ODOSLIDE (Micro Focus), for IBM, and where the rules of Cobaltite do not tell yet whether it moves (Fujitsu, Hitachi, RM/COBOL, the standard of 1985, GnuCOBOL) | no `USES` of the item which counts | `read` with `implicit`, and its `REACHES` |
+| an item behind a table with DEPENDING ON, with ODOSLIDE (Micro Focus), for IBM and Hitachi COBOL2002, and where the rules of Cobaltite do not tell yet whether it moves (Fujitsu, RM/COBOL, the standard of 1985, GnuCOBOL) | no `USES` of the item which counts | `read` with `implicit`, and its `REACHES` |
 | `ACCEPT F1 AT P1`, P1 a pointer, with CRT STATUS (Micro Focus) | CRT STATUS is written | it is not |
 | HANDLE ABEND RESET in a program which can be the exit program of another one | nothing told | `abend-program` in `unknown` |
 | `CALL "INN"` where another program contains INN, and the caller cannot name it | `CALLS` and `PASSES` to the contained INN, `ambiguous` beside a separate INN or an `ENTRY "INN"`; a routine of the library with that name is hidden | never to the contained one: to the separate INN, else to the program with `ENTRY "INN"`, else to the `Routine` of that name, as `CBL_TOUPPER`; where there is none of these, `not-found` in `unknown`, and a `Program` INN with `found: false` |

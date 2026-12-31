@@ -125,6 +125,8 @@ class CobolFile {
     private final Kind kind;
     final String name;
     private String assigned;
+    /** The name as written, cut at the first space or X'00' (Mapping.AsWritten, 3021-3-602-50, pp. 124 and 129). */
+    private boolean asWritten;
     /** What {@link #nameNow} says, or null. */
     private java.util.function.Supplier<String> nameNow;
     /** Where the description of the input places the file at the last OPEN (Cobol.describedFile), or null. */
@@ -361,8 +363,21 @@ class CobolFile {
      * in the encoding of the source already, by {@link Cobol#fileName}.
      */
     CobolFile named(String name) {
-        assigned = name;
+        assigned = asWritten ? cutAsWritten(name) : name;
         return this;
+    }
+
+    /** The name as written, cut at the first space or X'00' (3021-3-602-50, pp. 124 and 129). */
+    CobolFile asWritten() {
+        asWritten = true;
+        assigned = cutAsWritten(assigned);
+        return this;
+    }
+
+    private static String cutAsWritten(String name) {
+        int space = name.indexOf(' '), nul = name.indexOf('\0');
+        int at = space < 0 ? nul : nul < 0 ? space : Math.min(space, nul);
+        return at < 0 ? name : name.substring(0, at);
     }
 
     /**
@@ -3538,6 +3553,9 @@ class CobolFile {
         if (described != null || !(assigned.isEmpty() || microFocus && literalName().isEmpty())) {
             return false;
         }
+        if (asWritten) {
+            throw new IllegalStateException("not supported: opening " + name + ", as its name is empty: it ends at the first space or X'00' (3021-3-602-50, p. 124)");
+        }
         if (!asGnuCobol) {
             throw new IllegalStateException("not supported: opening " + name + ", as its name is only spaces, and it is not known what the compiler does then");
         }
@@ -4189,6 +4207,12 @@ class CobolFile {
         String at = Cobol.describedFile(assigned);
         if (at != null) {
             return at;
+        }
+        if (asWritten) {
+            if (assigned.equals("stdin") || assigned.equals("stdout") || assigned.equals("stderr")) {
+                throw new IllegalStateException("not supported: the file " + name + " is assigned to " + assigned + ", which is a standard file of the process (3021-3-602-50, p. 125) and not done yet");
+            }
+            return at(asGiven(assigned));
         }
         if (microFocus) {
             // As `later_path` of cobaltite-runtime: a path of a list, to which COBDATA does not apply here.
@@ -7418,7 +7442,7 @@ class CobolFile {
 
     final void fail(String what) {
         if (nameNow != null) {
-            assigned = nameNow.get();
+            assigned = asWritten ? cutAsWritten(nameNow.get()) : nameNow.get();
         }
         // [MF] With FILETYPE"21" the second character of 93, 98 and 99 is told as the number of its byte: 9/051 is 93 (BKCGCGRMSCS003).
         String rm = hasRmStatuses ? rmStatusOf(status) : null;

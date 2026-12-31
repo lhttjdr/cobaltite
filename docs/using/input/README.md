@@ -1003,8 +1003,8 @@ What stops the run:
 - **At the first change** of a recoverable DAM file (REWT with 'U', WRIT) or a TAM table (MFY, MFYS, STR, ERS, ERSR and their forms for long records) in a run with `EXEC SQL`, as no end of its transaction could be executed. Whether a call changes something is known only then, not before the run. What the run did before it stays: rows which `EXEC SQL` committed, output, files, and blocks of a DAM file with `recoverable = false`. Reading, a cancel and such DAM files are possible in such a run.
 
 Compiled programs and programs translated to Java refuse `[opentp1]` before they start, as not there yet. Programs of
-the dialect HITACHI are refused by `cobaltite run` as a whole until its rules of execution are known (HITACHI-run.toml),
-so these calls run with the rules of another dialect, such as `--dialect MF`.
+the dialect HITACHI execute by the rules of `HITACHI-run.toml`, but `run.program-names` and `run.by-value` still have no
+value, so these calls still run with the rules of another dialect, such as `--dialect MF`.
 
 What the manuals say about the whole interface, for the rest of the implementation:
 

@@ -1965,7 +1965,7 @@ neither
 other
 above
 === HIT-062a an operand after AND takes the operator over (3021-3-605-60, pp. 455 and 456; ISO/IEC FCD 1989:2001, p. 139)
---- status 1 run yes compiled yes java yes
+--- status 0 run yes compiled yes java yes
 --- source
 identification division.
 program-id. M.
@@ -1980,10 +1980,9 @@ display 'not reached'
 if a not >= c and d display 'yes' end-if
 stop run.
 --- out
---- told m.cbl:11:19: 
---- told there is no rule for run.abbreviated-not, and NOT before >= or <= counts for an operand which leaves the operator out (whether NOT belongs to >=, <= and <> is not settled: it does not by ISO/IEC FCD 1989:2001, p. 139; it does for >= and <= by 3021-3-605-60, pp. 455, 456 and 564 (item 4), and for <> no page of Hitachi tells it; write the subject and the operator again)
+not reached
 === HIT-062b the operator is written after an abbreviation (3021-3-605-60, pp. 455 and 456; ISO/IEC FCD 1989:2001, p. 139)
---- status 1 run yes compiled yes java yes
+--- status 0 run yes compiled yes java yes
 --- source
 identification division.
 program-id. M.
@@ -1998,10 +1997,10 @@ display 'not reached'
 if a > b and not >= c or d display 'yes' end-if
 stop run.
 --- out
---- told m.cbl:11:26: 
---- told there is no rule for run.abbreviated-not, and NOT before >= or <= counts for an operand which leaves the operator out (whether NOT belongs to >=, <= and <> is not settled: it does not by ISO/IEC FCD 1989:2001, p. 139; it does for >= and <= by 3021-3-605-60, pp. 455, 456 and 564 (item 4), and for <> no page of Hitachi tells it; write the subject and the operator again)
+not reached
+yes
 === HIT-063a the operator in words (3021-3-605-60, p. 455)
---- status 1 run yes compiled yes java yes
+--- status 0 run yes compiled yes java yes
 --- source
 identification division.
 program-id. M.
@@ -2016,9 +2015,9 @@ display 'not reached'
 if a not greater than or equal to c and d display 'yes' end-if
 stop run.
 --- out
---- told there is no rule for run.abbreviated-not, and NOT before >= or <= counts for an operand which leaves the operator out (whether NOT belongs to >=, <= and <> is not settled: it does not by ISO/IEC FCD 1989:2001, p. 139; it does for >= and <= by 3021-3-605-60, pp. 455, 456 and 564 (item 4), and for <> no page of Hitachi tells it; write the subject and the operator again)
+not reached
 === HIT-063b <= (3021-3-605-60, p. 455)
---- status 1 run yes compiled yes java yes
+--- status 0 run yes compiled yes java yes
 --- source
 identification division.
 program-id. M.
@@ -2033,9 +2032,9 @@ display 'not reached'
 if a not <= c and d display 'yes' end-if
 stop run.
 --- out
---- told there is no rule for run.abbreviated-not, and NOT before >= or <= counts for an operand which leaves the operator out (whether NOT belongs to >=, <= and <> is not settled: it does not by ISO/IEC FCD 1989:2001, p. 139; it does for >= and <= by 3021-3-605-60, pp. 455, 456 and 564 (item 4), and for <> no page of Hitachi tells it; write the subject and the operator again)
-=== HIT-064 before a parenthesis (ISO/IEC FCD 1989:2001, p. 139)
---- status 1 run yes compiled yes java yes
+not reached
+=== HIT-064 before a parenthesis (3021-3-605-60, pp. 455 and 456)
+--- status 0 run yes compiled yes java yes
 --- source
 identification division.
 program-id. M.
@@ -2050,10 +2049,10 @@ display 'not reached'
 if a not >= (b or c) display 'yes' end-if
 stop run.
 --- out
---- told m.cbl:11:10: 
---- told there is no rule for run.abbreviated-not, and NOT before >= or <= counts for an operand which leaves the operator out (whether NOT belongs to >=, <= and <> is not settled: it does not by ISO/IEC FCD 1989:2001, p. 139; it does for >= and <= by 3021-3-605-60, pp. 455, 456 and 564 (item 4), and for <> no page of Hitachi tells it; write the subject and the operator again)
-=== HIT-065a in PERFORM UNTIL
---- status 1 run yes compiled yes java yes
+not reached
+yes
+=== HIT-065a in PERFORM UNTIL (3021-3-605-60, pp. 455 and 456 and 564 (item 4))
+--- status 0 run yes compiled yes java yes
 --- source
 identification division.
 program-id. M.
@@ -2068,9 +2067,9 @@ display 'not reached'
 perform until a not >= c and d add 1 to a end-perform
 stop run.
 --- out
---- told there is no rule for run.abbreviated-not, and NOT before >= or <= counts for an operand which leaves the operator out (whether NOT belongs to >=, <= and <> is not settled: it does not by ISO/IEC FCD 1989:2001, p. 139; it does for >= and <= by 3021-3-605-60, pp. 455, 456 and 564 (item 4), and for <> no page of Hitachi tells it; write the subject and the operator again)
-=== HIT-065b in SEARCH WHEN
---- status 1 run yes compiled yes java yes
+not reached
+=== HIT-065b in SEARCH WHEN (3021-3-605-60, pp. 455 and 456 and 564 (item 4))
+--- status 0 run yes compiled yes java yes
 --- source
 identification division.
 program-id. M.
@@ -2088,9 +2087,10 @@ set i to 1
 search e when e(i) not >= c and d display 'yes' end-search
 stop run.
 --- out
---- told there is no rule for run.abbreviated-not, and NOT before >= or <= counts for an operand which leaves the operator out (whether NOT belongs to >=, <= and <> is not settled: it does not by ISO/IEC FCD 1989:2001, p. 139; it does for >= and <= by 3021-3-605-60, pp. 455, 456 and 564 (item 4), and for <> no page of Hitachi tells it; write the subject and the operator again)
-=== HIT-065c in EVALUATE
---- status 1 run yes compiled yes java yes
+not reached
+yes
+=== HIT-065c in EVALUATE (3021-3-605-60, pp. 455 and 456 and 564 (item 4))
+--- status 0 run yes compiled yes java yes
 --- source
 identification division.
 program-id. M.
@@ -2105,7 +2105,7 @@ display 'not reached'
 evaluate true when a not >= c and d display 'yes' end-evaluate
 stop run.
 --- out
---- told there is no rule for run.abbreviated-not, and NOT before >= or <= counts for an operand which leaves the operator out (whether NOT belongs to >=, <= and <> is not settled: it does not by ISO/IEC FCD 1989:2001, p. 139; it does for >= and <= by 3021-3-605-60, pp. 455, 456 and 564 (item 4), and for <> no page of Hitachi tells it; write the subject and the operator again)
+not reached
 === HIT-066 the way to write it (ISO/IEC FCD 1989:2001, p. 139)
 --- status 0 run yes compiled yes java yes
 --- source
@@ -2833,8 +2833,8 @@ stop run.
 --- out
 runs
 --- silent URR071
-=== HIT-191a NOT before <> which a later operand takes over (ISO/IEC FCD 1989:2001, p. 139)
---- status 1 run yes compiled yes java yes
+=== HIT-191a NOT before <> is logical and a later operand takes the operator over (3021-3-605-60, p. 564 (item 4); p. 455)
+--- status 0 run yes compiled yes java yes
 --- source
 identification division.
 program-id. M.
@@ -2849,9 +2849,10 @@ display 'not reached'
 if a > b and not <> c or d display 'yes' end-if
 stop run.
 --- out
---- told there is no rule for run.abbreviated-not, and NOT before <> or UNEQUAL TO counts for an operand which leaves the operator out (whether NOT belongs to >=, <= and <> is not settled: it does not by ISO/IEC FCD 1989:2001, p. 139; it does for >= and <= by 3021-3-605-60, pp. 455, 456 and 564 (item 4), and for <> no page of Hitachi tells it; write the subject and the operator again)
-=== HIT-191b NOT before UNEQUAL TO (ISO/IEC FCD 1989:2001, p. 139)
---- status 1 run yes compiled yes java yes
+not reached
+yes
+=== HIT-191b NOT before UNEQUAL TO is logical (3021-3-605-60, p. 564 (item 4); p. 455)
+--- status 0 run yes compiled yes java yes
 --- source
 identification division.
 program-id. M.
@@ -2866,7 +2867,8 @@ display 'not reached'
 if a > b and not unequal to c or d display 'yes' end-if
 stop run.
 --- out
---- told there is no rule for run.abbreviated-not, and NOT before <> or UNEQUAL TO counts for an operand which leaves the operator out (whether NOT belongs to >=, <= and <> is not settled: it does not by ISO/IEC FCD 1989:2001, p. 139; it does for >= and <= by 3021-3-605-60, pp. 455, 456 and 564 (item 4), and for <> no page of Hitachi tells it; write the subject and the operator again)
+not reached
+yes
 === HIT-192a the other dialects as before: NOT before <> is a logical operator
 --- status 0 run yes compiled yes java yes
 --- dialects IBM MF
@@ -3090,3 +3092,1153 @@ stop run.
 --- out
 before
 --- told not supported: moving zero with the sign of a negative number to or from a numeric-edited item (HRLHLHPDF40G, HRLHLHDPF60RS005) (UAR022
+
+=== HIT-360a NOT before all the operators, with AND, OR and a parenthesis (3021-3-605-60, pp. 455, 456 and 564 (item 4))
+--- status 0 run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic 9 value 5.
+01 b pic 9 value 4.
+01 c pic 9 value 7.
+01 d pic 9 value 3.
+01 e pic 9 value 6.
+procedure division.
+if a > b and not >= c or d display 'ge1' end-if
+if a > b and not <= c or d display 'le1' end-if
+if a not >= (b or c) display 'ge3' end-if
+if a not <= (b or c) display 'le3' end-if
+if a > b and not <> c or d display 'ne1' end-if
+if a > b and not unequal to c or d display 'ne3' end-if
+if a not > c and e display 'not-gt' end-if
+if a not = c and d display 'eq' end-if
+if a not < b and d display 'lt' end-if
+if a not <> (b or c) display 'silent' end-if
+stop run.
+--- out
+ge1
+le1
+ge3
+le3
+ne1
+ne3
+not-gt
+eq
+lt
+=== HIT-360b a rule file which calls run.abbreviated-not unknown refuses at the operator (3021-3-605-60, p. 455)
+--- status 1 run yes compiled yes java yes
+--- rule abbreviated-not = 'unknown'
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic 9 value 5.
+01 b pic 9 value 4.
+01 c pic 9 value 7.
+01 d pic 9 value 3.
+procedure division.
+if a not >= c and d display 'yes' end-if
+stop run.
+--- out
+--- told there is no rule for run.abbreviated-not, and NOT before >= or <= counts for an operand which leaves the operator out
+=== HIT-070a ADD, SUBTRACT, MULTIPLY with decimals, ROUNDED and GIVING (3021-3-602-50, p. 87)
+--- status 0 run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic 9(2)v99 value 12.34.
+01 b pic 9(2)v99.
+01 c pic 9(2).
+01 d pic 9(2).
+01 e pic 9(2)v99.
+01 p pic 9(15) value 999999999999999.
+01 q pic 9(15) value 999999999999999.
+01 r pic 9(15).
+01 bo pic z(2).99.
+01 eo pic z(2).99.
+01 cr redefines c pic x(2).
+01 dr redefines d pic x(2).
+01 rr redefines r pic x(15).
+procedure division.
+compute b = a * 2
+move b to bo
+compute c = a * 2
+compute d rounded = a * 2
+multiply a by 2 giving e
+move e to eo
+display bo ' ' cr ' ' dr ' ' eo
+add 1.25 to a giving e
+move e to eo
+display eo
+subtract 0.25 from a giving e
+move e to eo
+display eo
+add 0.006 to a giving e
+move e to eo
+display eo
+add 0.006 to a giving e rounded
+move e to eo
+display eo
+compute r = p * q
+display rr
+stop run.
+--- out
+24.68 24 25 24.68
+13.59
+12.09
+12.34
+12.35
+000000000000001
+=== HIT-071a the five INSPECT examples and their twelve texts (3021-3-602-50, pp. 94 to 96)
+--- status 0 run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 t1 pic x(14) value 'EFABDBCGABCFGG'.
+01 t2 pic x(6) value 'BABABC'.
+01 t3 pic x(4) value 'BBBC'.
+01 t4 pic x(3) value 'BBB'.
+01 t5 pic x(3) value 'ABA'.
+01 t6 pic x(16) value 'BBEABDABABBCABEE'.
+01 t7 pic x(6) value 'ADDDDC'.
+01 t8 pic x(6) value 'ADDDDA'.
+01 t9 pic x(6) value 'CDDDDC'.
+01 t10 pic x(7) value 'BDBBBDB'.
+01 t11 pic x(9) value 'ABABABABC'.
+01 t12 pic x(16) value "AC'AEBDFBCD#AB'D".
+01 c0 pic 9. 01 c1 pic 9. 01 c2 pic 9. 01 c3 pic 9. 01 c4 pic 9.
+01 c0x redefines c0 pic x. 01 c1x redefines c1 pic x. 01 c2x redefines c2 pic x.
+01 c3x redefines c3 pic x. 01 c4x redefines c4 pic x.
+procedure division.
+move zero to c0 c1 c2 c3 c4
+inspect t1 tallying
+  c0 for all 'AB', all 'D'
+  c1 for all 'BC'
+  c2 for leading 'EF'
+  c3 for leading 'B'
+  c4 for characters
+inspect t1 replacing
+  all 'AB' by 'XY', 'D' by 'X'
+  all 'BC' by 'VW'
+  leading 'EF' by 'TU'
+  leading 'B' by 'S'
+  first 'G' by 'R'
+  first 'G' by 'P'
+  characters by 'Z'
+display t1 ' ' c0x c1x c2x c3x c4x
+move zero to c0 c1 c2 c3 c4
+inspect t2 tallying
+  c0 for all 'AB', all 'D'
+  c1 for all 'BC'
+  c2 for leading 'EF'
+  c3 for leading 'B'
+  c4 for characters
+inspect t2 replacing
+  all 'AB' by 'XY', 'D' by 'X'
+  all 'BC' by 'VW'
+  leading 'EF' by 'TU'
+  leading 'B' by 'S'
+  first 'G' by 'R'
+  first 'G' by 'P'
+  characters by 'Z'
+display t2 ' ' c0x c1x c2x c3x c4x
+move zero to c0 c1 c2 c3 c4
+inspect t3 tallying
+  c0 for all 'AB', all 'D'
+  c1 for all 'BC'
+  c2 for leading 'EF'
+  c3 for leading 'B'
+  c4 for characters
+inspect t3 replacing
+  all 'AB' by 'XY', 'D' by 'X'
+  all 'BC' by 'VW'
+  leading 'EF' by 'TU'
+  leading 'B' by 'S'
+  first 'G' by 'R'
+  first 'G' by 'P'
+  characters by 'Z'
+display t3 ' ' c0x c1x c2x c3x c4x
+move zero to c0 c1
+inspect t4 tallying c0 for characters c1 for all 'A'
+inspect t4 replacing characters by 'Z' all 'A' by 'X'
+display t4 ' ' c0x c1x
+move zero to c0 c1
+inspect t5 tallying c0 for characters c1 for all 'A'
+inspect t5 replacing characters by 'Z' all 'A' by 'X'
+display t5 ' ' c0x c1x
+move zero to c0 c1 c2
+inspect t6 tallying
+  c0 for all 'AB' before 'BC'
+  c1 for leading 'B' after 'D'
+  c2 for characters after 'A' before 'C'
+inspect t6 replacing
+  all 'AB' by 'XY' before 'BC'
+  leading 'B' by 'W' after 'D'
+  first 'E' by 'V' after 'D'
+  characters by 'Z' after 'A' before 'C'
+display t6 ' ' c0x c1x c2x
+move zero to c0 c1 c2
+inspect t7 tallying
+  c0 for all 'AB' before 'BC'
+  c1 for leading 'B' after 'D'
+  c2 for characters after 'A' before 'C'
+inspect t7 replacing
+  all 'AB' by 'XY' before 'BC'
+  leading 'B' by 'W' after 'D'
+  first 'E' by 'V' after 'D'
+  characters by 'Z' after 'A' before 'C'
+display t7 ' ' c0x c1x c2x
+move zero to c0 c1 c2
+inspect t8 tallying
+  c0 for all 'AB' before 'BC'
+  c1 for leading 'B' after 'D'
+  c2 for characters after 'A' before 'C'
+inspect t8 replacing
+  all 'AB' by 'XY' before 'BC'
+  leading 'B' by 'W' after 'D'
+  first 'E' by 'V' after 'D'
+  characters by 'Z' after 'A' before 'C'
+display t8 ' ' c0x c1x c2x
+move zero to c0 c1 c2
+inspect t9 tallying
+  c0 for all 'AB' before 'BC'
+  c1 for leading 'B' after 'D'
+  c2 for characters after 'A' before 'C'
+inspect t9 replacing
+  all 'AB' by 'XY' before 'BC'
+  leading 'B' by 'W' after 'D'
+  first 'E' by 'V' after 'D'
+  characters by 'Z' after 'A' before 'C'
+display t9 ' ' c0x c1x c2x
+move zero to c0 c1 c2
+inspect t10 tallying
+  c0 for all 'AB' before 'BC'
+  c1 for leading 'B' after 'D'
+  c2 for characters after 'A' before 'C'
+inspect t10 replacing
+  all 'AB' by 'XY' before 'BC'
+  leading 'B' by 'W' after 'D'
+  first 'E' by 'V' after 'D'
+  characters by 'Z' after 'A' before 'C'
+display t10 ' ' c0x c1x c2x
+move zero to c0
+inspect t11 tallying c0 for all 'AB' after 'BA' before 'BC'
+inspect t11 replacing all 'AB' by 'XY' after 'BA' before 'BC'
+display t11 ' ' c0x
+inspect t12 converting 'ABCD' to 'XYZX' after quote before '#'
+display t12
+stop run.
+--- out
+TUXYXVWRXYZZPZ 31105
+SXYXYZ 20011
+SSVW 01020
+ZZZ 30
+ZZZ 30
+BBEXYZXYXYZCABVE 302
+AZZZZC 004
+AZZZZZ 005
+CDDDDC 000
+BDWWWDB 030
+ABABXYABC 1
+AC'XEYXFYZX#AB'D
+
+=== HIT-072a SEARCH VARYING an item, another index and its own, and the end of the table (ISO/IEC FCD 1989:2001, p. 519)
+--- status 0 run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 t value 'ABCD'.
+ 05 e pic x occurs 4 indexed by i.
+01 u value 'WXYZ'.
+ 05 ue pic x occurs 4 indexed by j.
+01 k pic 9 value 0.
+01 n pic 9. 01 nx redefines n pic x.
+01 nj pic 9. 01 njx redefines nj pic x.
+01 nk pic 9. 01 nkx redefines nk pic x.
+procedure division.
+set i to 1
+move 1 to k
+search e varying k at end display 'end' when e(i) = 'C' move i to n move k to nk display 'vary' nx nkx end-search
+set i to 1
+set j to 1
+search e varying j at end display 'end' when e(i) = 'C' move i to n move j to nj display 'index' nx njx end-search
+set i to 1
+search e varying i at end display 'end' when e(i) = 'C' move i to n display 'own' nx end-search
+set i to 1
+move 1 to k
+search e varying k at end move i to n move k to nk display 'end' nx nkx when e(i) = 'Z' display 'no' end-search
+stop run.
+--- out
+vary33
+index33
+own3
+end55
+=== HIT-073a OCCURS 1 TO 5 DEPENDING ON C in the group, 3 then 2, MOVE to and from the group (ISO/IEC FCD 1989:2001, p. 317)
+--- status 0 run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 g.
+ 05 c pic 9 value 3.
+ 05 t pic x occurs 1 to 5 depending on c.
+01 r4 pic x(4).
+01 r3 pic x(3).
+procedure division.
+move 'A' to t(1)
+move 'B' to t(2)
+move 'C' to t(3)
+move g to r4
+move r4 to g
+display g
+move '2AB' to g
+move g to r3
+display r3
+stop run.
+--- out
+3ABC
+2AB
+=== HIT-074a the same with C = 7 (3021-3-602-50, p. 457, EC-BOUND-ODO)
+--- status 3 run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 g.
+ 05 c pic 9 value 7.
+ 05 t pic x occurs 1 to 5 depending on c.
+01 r pic x.
+procedure division.
+move g to r
+stop run.
+--- out
+--- told G is 7, and has to be from 1 to 5
+=== HIT-075a STRING and UNSTRING into the group of HIT-073, count outside (ISO/IEC FCD 1989:2001, p. 317)
+--- status 0 run yes compiled yes java no
+--- not yet (java) not supported in Java: a part of G here, as its length is not known
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 g.
+ 05 t pic x occurs 1 to 5 depending on c.
+01 raw redefines g pic x(5).
+01 c pic 9 value 3.
+01 src pic x(3) value 'XYZ'.
+procedure division.
+move spaces to raw
+move 3 to c
+string 'ABCDE' delimited by size into g
+display t(1) t(2) t(3)
+move spaces to raw
+move 2 to c
+string 'PQRS' delimited by size into g
+display t(1) t(2)
+move spaces to raw
+unstring src into g
+display t(1) t(2)
+stop run.
+--- out
+ABC
+PQ
+XY
+=== HIT-076a SET of a condition-name of a JUSTIFIED item and of an edited item (ISO/IEC FCD 1989:2001, p. 528; 3021-3-605-60, p. 459)
+--- status 0 run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 j pic x(5) justified right.
+ 88 cj value 'XY'.
+01 e pic zz9.
+ 88 ce value 'AB'.
+procedure division.
+set cj to true
+set ce to true
+display '[' j ']' '[' e ']'
+stop run.
+--- out
+[XY   ][AB ]
+=== HIT-077a PROGRAM COLLATING SEQUENCE in a comparison and in a contained program with its own (ISO/IEC FCD 1989:2001, p. 195)
+--- status 0 run yes compiled yes java yes
+--- rule program-names = 'any-case'
+--- rule finding-programs = 'standard'
+--- rule by-value = 'as-described'
+--- source
+identification division.
+program-id. M.
+environment division.
+configuration section.
+special-names.
+ alphabet reversed is "ZYXWVUTSRQPONMLKJIHGFEDCBA".
+object-computer. pc program collating sequence is reversed.
+procedure division.
+if 'A' < 'B' display 'outer lt' else display 'outer gt' end-if
+call 'S'
+stop run.
+end program M.
+identification division.
+program-id. S.
+environment division.
+configuration section.
+special-names.
+ alphabet normal is "ABCDEFGHIJKLMNOPQRSTUVWXYZ".
+object-computer. pc program collating sequence is normal.
+procedure division.
+if 'A' < 'B' display 'inner lt' else display 'inner gt' end-if
+goback.
+end program S.
+--- out
+outer gt
+inner lt
+=== HIT-078a X(2.5:1) (ISO/IEC FCD 1989:2001, p. 95; 3021-3-602-50, p. 457)
+--- status 3 run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(3) value 'abc'.
+procedure division.
+display x(2.5:1)
+stop run.
+--- out
+--- told has to be an integer
+--- told 2.5
+=== HIT-079a a letter in PIC 9(3): NUMERIC, then ADD (ISO/IEC FCD 1989:2001, p. 484)
+--- status 3 run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic 9(3).
+01 r redefines a pic x(3).
+procedure division.
+move x'313241' to r
+if a is numeric display 'numeric' else display 'not numeric' end-if
+add 1 to a
+display 'after'
+stop run.
+--- out
+not numeric
+=== HIT-080a DISPLAY QUOTE (3021-3-605-60, p. 463; 3021-3-602-50, p. 823)
+--- status 0 run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+procedure division.
+display quote
+stop run.
+--- out
+'
+=== HIT-081a a result too large for PIC 9(3) without a phrase (3021-3-602-50, pp. 459 and 460)
+--- status 0 run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic 9(3) value 999.
+01 nr redefines n pic x(3).
+procedure division.
+add 1 to n
+display nr
+stop run.
+--- out
+000
+=== HIT-081b with NOT ON SIZE ERROR alone: the item is kept (3021-3-602-50, pp. 459 and 460)
+--- status 0 run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic 9(3) value 999.
+01 nr redefines n pic x(3).
+procedure division.
+add 1 to n not on size error display 'phrase' end-add
+display nr
+stop run.
+--- out
+999
+=== HIT-081c with ON SIZE ERROR: the phrase and the item is kept (3021-3-602-50, pp. 459 and 460)
+--- status 0 run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic 9(3) value 999.
+01 nr redefines n pic x(3).
+procedure division.
+add 1 to n on size error display 'OVERFLOW' end-add
+display nr
+stop run.
+--- out
+OVERFLOW
+999
+=== HIT-082a items without a VALUE have X'00' in each byte (3021-3-602-50, pp. 357 and 358: 不定)
+--- status 0 run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(3).
+01 g.
+ 05 f pic x.
+ 05 a pic x value 'A'.
+ 05 filler pic x(2).
+01 gr redefines g pic x(4).
+01 s pic s9(3) sign leading separate.
+01 sr redefines s pic x(4).
+local-storage section.
+01 lx pic x(2).
+procedure division.
+if x = low-values display 'x' end-if
+if gr = x'00410000' display 'g' end-if
+if sr = x'00000000' display 's' end-if
+if lx = x'0000' display 'l' end-if
+stop run.
+--- out
+x
+g
+s
+l
+--- told only assumed: run.data-without-value
+=== HIT-083a ADD 1 TO N, N without VALUE (3021-3-602-50, p. 358)
+--- status 3 run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic 9(3).
+procedure division.
+add 1 to n
+stop run.
+--- out
+--- told (X'00' is what an item without a VALUE has here: 3021-3-602-50, p. 358, does not tell its content)
+=== HIT-084a PERFORM with GO TO and inside another; independent segments keep what ALTER left (3021-3-602-50, pp. 110 and 111; 3021-3-605-60, p. 565)
+--- status 0 run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+procedure division.
+m section 0.
+display 'start'
+perform a thru a-end
+display 'after'
+perform
+  perform
+    display 'in'
+  end-perform
+  display 'out'
+end-perform
+perform s
+perform t
+perform s
+stop run.
+a.
+display 'a'
+go to a-end.
+skipped.
+display 'skipped'.
+a-end.
+display 'end'.
+s section 60.
+k. go to a1.
+a1. alter k to proceed to b1. display 'B' go to x1.
+b1. display 'A'.
+x1. exit.
+t section 61.
+u1. exit.
+--- out
+start
+a
+end
+after
+in
+out
+B
+A
+=== HIT-085a an item behind the table of HIT-073 (3021-3-605-60, p. 496)
+--- status 0 run yes compiled yes java no
+--- not yet (java) OCCURS DEPENDING ON which is not at the end
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 g.
+ 05 c pic 9 value 3.
+ 05 t pic x occurs 1 to 5 depending on c.
+ 05 after pic x.
+01 raw redefines g pic x(7).
+procedure division.
+move spaces to raw
+move 3 to c
+move 'A' to t(1)
+move 'B' to t(2)
+move 'C' to t(3)
+move 'Z' to after
+display '[' raw ']'
+move 2 to c
+move 'W' to after
+display '[' raw ']'
+stop run.
+--- out
+[3ABCZ  ]
+[2ABWZ  ]
+=== HIT-086a PIC 9(19) (3021-3-602-50, p. 86)
+--- status 1 run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic 9(19).
+procedure division.
+move 1 to a
+stop run.
+--- out
+--- told has more than 18 digits
+=== HIT-087a CALL is refused by run.program-names (3021-3-602-50, p. 352)
+--- status 1 run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+procedure division.
+call 'S'
+stop run.
+--- out
+--- told run.program-names
+--- told calls of Hitachi programs are not done yet
+=== HIT-087b a contained program is refused by run.finding-programs (3021-3-602-50, p. 352)
+--- status 1 run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+procedure division.
+stop run.
+identification division.
+program-id. S.
+procedure division.
+goback.
+end program S.
+end program M.
+--- out
+--- told run.finding-programs
+--- told calls of Hitachi programs are not done yet
+=== HIT-088a ACCEPT X is refused by run.accept (3021-3-602-50, pp. 219 and 220)
+--- status 1 run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x pic x.
+procedure division.
+accept x
+stop run.
+--- out
+--- told run.accept
+--- told 3021-3-602-50, pp. 219 and 220, which is not done yet
+=== HIT-088b COMP-1 is refused by run.floating-point (3021-3-605-60, chapter 6)
+--- status 1 run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 c comp-1.
+procedure division.
+move 0 to c
+stop run.
+--- out
+--- told run.floating-point
+--- told 3021-3-605-60, chapter 6, which is not done yet
+=== HIT-088c RECURSIVE is refused by run.recursion (3021-3-602-50, p. 364)
+--- status 1 run yes compiled yes java yes
+--- source
+identification division.
+program-id. M recursive.
+procedure division.
+stop run.
+--- out
+--- told run.recursion
+--- told 3021-3-602-50, p. 364, which is not done yet
+=== HIT-089a DISPLAY with LINE and COLUMN is refused (3021-3-602-50, p. 248: AIX only)
+--- status 1 run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+procedure division.
+display 'x' at line 1 column 1
+stop run.
+--- out
+--- told not supported
+=== HIT-089b ACCEPT with LINE and COLUMN is refused (3021-3-602-50, p. 248: AIX only)
+--- status 1 run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x pic x.
+procedure division.
+accept x at line 1 column 1
+stop run.
+--- out
+--- told not supported
+=== HIT-089c an item of a SCREEN SECTION which a statement uses is refused (3021-3-602-50, p. 248: AIX only)
+--- status 1 run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(3) value 'abc'.
+screen section.
+01 s.
+ 05 line 1 col 1 from x.
+procedure division.
+display s
+stop run.
+--- out
+--- told not supported: S here
+=== HIT-089d a SCREEN SECTION which no statement uses is ignored (3021-3-602-50, p. 248: AIX only)
+--- status 0 run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(3) value 'abc'.
+screen section.
+01 s.
+ 05 line 1 col 1 from x.
+procedure division.
+display 'ran'
+stop run.
+--- out
+ran
+=== HIT-090a ACCEPT FROM DATE YYYYMMDD, FROM DAY and FROM TIME (ISO/IEC FCD 1989:2001, 14.10.1)
+--- status 0 run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 d pic 9(8).
+01 dy pic 9(5).
+01 t pic 9(8).
+procedure division.
+accept d from date yyyymmdd
+if d >= 20000101 display 'date' end-if
+accept dy from day
+if dy > 0 display 'day' end-if
+accept t from time
+if t <= 23595999 display 'time' end-if
+stop run.
+--- out
+date
+day
+time
+=== HIT-091a an EXTERNAL record of another length in the program called (3021-3-602-50, p. 71)
+--- status 3 run yes compiled yes java yes
+--- rule program-names = 'any-case'
+--- rule finding-programs = 'standard'
+--- rule by-value = 'as-described'
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 r external pic x(4).
+procedure division.
+call 'S'
+stop run.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 r external pic x(8).
+procedure division.
+goback.
+end program S.
+--- out
+--- told the EXTERNAL record R has 8 bytes in S, but 4 bytes in the program before
+=== HIT-096a INITIALIZE of a group with OCCURS DEPENDING ON, the count in the group and outside it (ISO/IEC FCD 1989:2001, p. 464, rule 2; p. 317, rule 8)
+--- status 0 run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 c pic 9 value 3.
+01 g.
+ 05 t pic x occurs 1 to 5 depending on c.
+01 gr redefines g pic x(5).
+01 gi.
+ 05 ci pic 9 value 3.
+ 05 ti pic x occurs 1 to 5 depending on ci.
+01 gir redefines gi pic x(6).
+procedure division.
+move 'XXXXX' to gr
+move '3XXXXX' to gir
+initialize g
+initialize gi
+display '[' gr ']'
+display '[' gir ']'
+stop run.
+--- out
+[   XX]
+[0     ]
+=== HIT-097a FUNCTION CHAR(66) (ISO/IEC FCD 1989:2001, p. 587)
+--- status 0 run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+procedure division.
+display function char(66)
+stop run.
+--- out
+A
+=== HIT-361a SORT of a table with the collating sequence of the program, and with one of its own (ISO/IEC FCD 1989:2001, p. 533, rule 5)
+--- status 0 run yes compiled yes java no
+--- not yet (java) not supported in Java: SORT E ASCENDING KEY E
+--- source
+identification division.
+program-id. M.
+environment division.
+configuration section.
+special-names.
+ alphabet eb is "a" thru "z" "A" thru "Z" "0" thru "9".
+ alphabet nat is native.
+object-computer. pc program collating sequence is eb.
+data division.
+working-storage section.
+01 t.
+ 05 e pic x occurs 2.
+procedure division.
+move 'a' to e(1)
+move 'B' to e(2)
+SORT E ASCENDING KEY E
+display e(1) e(2)
+move 'B' to e(1)
+move 'a' to e(2)
+SORT E ASCENDING KEY E COLLATING SEQUENCE IS NAT
+display e(1) e(2)
+stop run.
+--- out
+aB
+Ba
+=== HIT-361b SORT of a table without PROGRAM COLLATING SEQUENCE (ISO/IEC FCD 1989:2001, p. 533, rule 5)
+--- status 0 run yes compiled yes java no
+--- not yet (java) not supported in Java: SORT E ASCENDING KEY E
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 t.
+ 05 e pic x occurs 2.
+procedure division.
+move 'a' to e(1)
+move 'B' to e(2)
+SORT E ASCENDING KEY E
+display e(1) e(2)
+stop run.
+--- out
+Ba
+=== HIT-098a STRING and UNSTRING find their subscripts first (ISO/IEC FCD 1989:2001, pp. 394 and 395)
+--- status 0 run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 g.
+ 05 e pic x(3) occurs 2.
+01 i pic 9 value 1.
+01 u pic x(5) value '2,abc'.
+procedure division.
+move spaces to g
+string 'AB' into e(i) pointer i
+display '[' e(1) ']'
+move 1 to i
+unstring u delimited by ',' into i e(i)
+display '[' e(1) ']'
+stop run.
+--- out
+[AB ]
+[abc]
+=== HIT-099a USE FOR DEBUGGING is refused by name (ours: not done yet)
+--- status 1 run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+procedure division.
+declaratives.
+ds section.
+use for debugging on all procedures.
+dp. display 'dbg'.
+end declaratives.
+main section.
+display 'x'
+stop run.
+--- out
+--- told run.debug-
+--- told not done yet
+=== HIT-099b USAGE POINTER is refused by run.pointers (ours: not done yet)
+--- status 1 run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 p usage pointer.
+procedure division.
+set p to null
+stop run.
+--- out
+--- told run.pointers
+--- told not done yet
+=== HIT-099c INITIALIZE of a group with an item behind a variable table (3021-3-605-60, p. 496)
+--- status 1 run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 g.
+ 05 c pic 9 value 3.
+ 05 t pic x occurs 1 to 5 depending on c.
+ 05 after pic x.
+procedure division.
+initialize g
+stop run.
+--- out
+--- told INITIALIZE cannot be used for G, whose place or length depends on an OCCURS DEPENDING ON
+=== HIT-100a ASSIGN TO 'two.dat' with DD_two.dat and two.dat set in the environment (3021-3-602-50, p. 124)
+--- status 0 run yes compiled yes java yes
+--- in two.dat lit
+--- in other.dat env
+--- env DD_two.dat other.dat
+--- env two.dat other.dat
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to 'two.dat'.
+data division.
+file section.
+fd f.
+01 r pic x(3).
+procedure division.
+open input f
+read f
+display r
+close f
+stop run.
+--- out
+lit
+=== HIT-101a a name as written, cut at the first space or X'00' (3021-3-602-50, pp. 124 and 129)
+--- status 0 run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to n.
+data division.
+file section.
+fd f.
+01 r pic x(3).
+working-storage section.
+01 n pic x(10) value 'f.dat rest'.
+procedure division.
+open output f
+move 'abc' to r
+write r
+close f
+stop run.
+--- out
+--- file f.dat abc
+--- missing f.dat rest
+=== HIT-101b a name as written, cut at the first space or X'00' (3021-3-602-50, pp. 124 and 129)
+--- status 0 run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to n.
+data division.
+file section.
+fd f.
+01 r pic x(3).
+working-storage section.
+01 n pic x(6) value x'662E64617400'.
+procedure division.
+open output f
+move 'abc' to r
+write r
+close f
+stop run.
+--- out
+--- file f.dat abc
+--- missing f.dat rest
+=== HIT-101c a name as written, cut at the first space or X'00' (3021-3-602-50, pp. 124 and 129)
+--- status 0 run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to 'f.dat rest'.
+data division.
+file section.
+fd f.
+01 r pic x(3).
+procedure division.
+open output f
+move 'abc' to r
+write r
+close f
+stop run.
+--- out
+--- file f.dat abc
+--- missing f.dat rest
+=== HIT-104a STDOUT and ./stdout are files of those names (3021-3-602-50, p. 125)
+--- status 0 run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f1 assign to 'STDOUT'.
+select f2 assign to './stdout'.
+data division.
+file section.
+fd f1.
+01 r1 pic x.
+fd f2.
+01 r2 pic x.
+procedure division.
+open output f1
+open output f2
+move 'x' to r1 r2
+write r1
+write r2
+close f1 f2
+stop run.
+--- out
+--- file STDOUT x
+--- file stdout x
+=== HIT-106a SD with ASSIGN TO SORTWK01 (ours: SORT opens no file of that name)
+--- status 0 run yes compiled yes java no
+--- not yet (java) not supported in Java: SORT E ASCENDING KEY E
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select sortwk01 assign to sortwk01.
+data division.
+file section.
+sd sortwk01.
+01 sr pic x.
+working-storage section.
+01 t.
+ 05 e pic x occurs 3.
+procedure division.
+move 'c' to e(1)
+move 'a' to e(2)
+move 'b' to e(3)
+SORT E ASCENDING KEY E
+display e(1) e(2) e(3)
+stop run.
+--- out
+abc
+=== HIT-108a SORT USING and GIVING with names cut as written (3021-3-602-50, p. 129)
+--- status 0 run yes compiled yes java yes
+--- in f.dat abc
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select sf assign to sortwk.
+select fi assign to iname.
+select fo assign to oname.
+data division.
+file section.
+sd sf.
+01 srec pic x(3).
+fd fi.
+01 ir pic x(3).
+fd fo.
+01 fr pic x(3).
+working-storage section.
+01 iname pic x(10) value 'f.dat rest'.
+01 oname pic x(10) value 'g.dat rest'.
+procedure division.
+sort sf on ascending key srec using fi giving fo
+stop run.
+--- out
+--- file g.dat abc
+--- missing g.dat rest
+--- missing f.dat rest
+=== HIT-110a the item is changed between CLOSE and OPEN (3021-3-602-50, p. 129)
+--- status 0 run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to n.
+data division.
+file section.
+fd f.
+01 r pic x.
+working-storage section.
+01 n pic x(10).
+procedure division.
+move 'a.dat' to n
+open output f
+write r from 'A'
+close f
+move 'b.dat' to n
+open output f
+write r from 'B'
+close f
+stop run.
+--- out
+--- file a.dat A
+--- file b.dat B

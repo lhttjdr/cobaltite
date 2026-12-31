@@ -285,6 +285,9 @@ pub struct Program {
     pub holds_host_variables: bool,
     /// DECIMAL-POINT IS COMMA: DISPLAY shows numbers with a comma for the point.
     pub comma_is_point: bool,
+    /// An item without a VALUE has X'00' in each byte, and `run.data-without-value` is only assumed: the fault which reads
+    /// its bytes as a number says that X'00' is what such an item has (3021-3-602-50, p. 358).
+    pub first_value_untold: bool,
     /// What becomes of the half byte which no digit of a packed item uses, where it is not zero. That of the first program counts for
     /// the run.
     pub unused_half: cobaltite_rules::of_dialect::UnusedHalf,

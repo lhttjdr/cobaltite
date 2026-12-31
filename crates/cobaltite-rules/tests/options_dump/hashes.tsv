@@ -1407,7 +1407,7 @@ mf	(none) rules.run.lines_of_micro_focus	b2f32228ac65b3f8	-	-
 mf	(none) rules.run.markup_is_gnucobol	7fe82d2660d282c8	-	-
 mf	(none) rules.run.max_digits	f24bc24185395766	-	-
 mf	(none) rules.run.missing_for_update	71ff9795afc467e0	-	-
-mf	(none) rules.run.negates_relations	b2f32228ac65b3f8	-	-
+mf	(none) rules.run.negates_relations	70c7c6ee4e5a1ccc	-	-
 mf	(none) rules.run.not_alone_size_errors	9563ac3bb58a0dac	-	-
 mf	(none) rules.run.numbers_by_collation	b2f32228ac65b3f8	-	-
 mf	(none) rules.run.numval_comma	4bbb9cd0079eba98	-	-
@@ -6544,7 +6544,7 @@ ibm	(none) rules.run.lines_of_micro_focus	c6abd1d5ee5a6e75	-	-
 ibm	(none) rules.run.markup_is_gnucobol	c6abd1d5ee5a6e75	-	-
 ibm	(none) rules.run.max_digits	6a0f5f0c468e2d35	-	-
 ibm	(none) rules.run.missing_for_update	91125394593a38dd	-	-
-ibm	(none) rules.run.negates_relations	1b619d6bb5fd4a6d	-	-
+ibm	(none) rules.run.negates_relations	e3e9a93f35fb8365	-	-
 ibm	(none) rules.run.not_alone_size_errors	c85d542ccc677845	-	-
 ibm	(none) rules.run.numbers_by_collation	1b619d6bb5fd4a6d	-	-
 ibm	(none) rules.run.numval_comma	cc7e36cebeaea465	-	-
@@ -9493,7 +9493,7 @@ gc	(none) rules.run.lines_of_micro_focus	9697c4fe52570ad1	-	-
 gc	(none) rules.run.markup_is_gnucobol	1c838d37962d7bc8	-	-
 gc	(none) rules.run.max_digits	933f67a83f49b14b	-	-
 gc	(none) rules.run.missing_for_update	32a6b63b49222484	-	-
-gc	(none) rules.run.negates_relations	9697c4fe52570ad1	-	-
+gc	(none) rules.run.negates_relations	4b0f027987bfd555	-	-
 gc	(none) rules.run.not_alone_size_errors	92d565326c82a021	-	-
 gc	(none) rules.run.numbers_by_collation	9697c4fe52570ad1	-	-
 gc	(none) rules.run.numval_comma	03ebe524fe447d7a	-	-
@@ -11313,7 +11313,7 @@ iso	(none) rules.run.lines_of_micro_focus	b2ca184bc4398399	-	-
 iso	(none) rules.run.markup_is_gnucobol	0072fde69a35dad5	-	-
 iso	(none) rules.run.max_digits	734c3ec080c45ff5	-	-
 iso	(none) rules.run.missing_for_update	2b02287f9bc17809	-	-
-iso	(none) rules.run.negates_relations	b2ca184bc4398399	-	-
+iso	(none) rules.run.negates_relations	6d0aa6e97dc5550d	-	-
 iso	(none) rules.run.not_alone_size_errors	e9274e3b9bce6685	-	-
 iso	(none) rules.run.numbers_by_collation	0072fde69a35dad5	-	-
 iso	(none) rules.run.numval_comma	4763765d9f573c3d	-	-

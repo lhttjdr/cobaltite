@@ -762,6 +762,9 @@ impl Translator<'_> {
             out.push("        Cobol.describe();".into());
             out.extend(Self::rules_without_main(self.world, self.id));
             out.extend(Self::sign_of_zero(self.ir));
+            if self.ir.first_value_untold {
+                out.push("        Cobol.firstValueUntold(true);".into());
+            }
             // [MF] The file handler configuration file too, unless another program called this one.
             if self.has_files() {
                 out.extend(crate::files::reads_handler_file(self.world, self.id, false).map(|l| format!("        {l}")));
@@ -1283,6 +1286,9 @@ impl Translator<'_> {
             out.push("        Cobol.stopsWith163 = true;".into());
         }
         out.extend(Self::rules_of_numbers(self.world, self.id));
+        if self.ir.first_value_untold {
+            out.push("        Cobol.firstValueUntold(true);".into());
+        }
         out.extend(crate::letters::start(self.world, self.id));
         if self.ir.rules.rounds_moved_floats {
             out.push("        Cobol.nearestFloats = true;".into());

@@ -1093,6 +1093,7 @@ fn program<'a>(
         uses_pointers: l.uses_pointers.get(),
         holds_host_variables: l.holds_host_variables.get(),
         comma_is_point: p.pictures.decimal_point_is_comma,
+        first_value_untold: rules.first_value == FirstValue::LowValues && p.settings.rules.assumed().any(|k| k == "run.data-without-value"),
         unused_half: p.settings.rules.dialect().unused_half,
         ebcdic: p.settings.rules.storage.ebcdic == Some(true),
         source_encoding: l.source_encoding(),

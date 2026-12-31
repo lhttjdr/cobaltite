@@ -75,7 +75,7 @@
 | | 13（`FUJITSU:13`） | ユーザーズガイド ⁹ | ◐ | ◐ | ◐ | – | ◐ [ユーザーズガイド](https://resources.global.fujitsu/software/manual/b1wd-3698/01z000/b1wd-3698-01z0.pdf)と、V13 で加わったものを挙げる[リリース情報](https://resources.global.fujitsu/software/manual/b1wd-3695/01z000/b1wd-3695-01z0.pdf)（B1WD-3695-01Z0）。V13 の COBOL文法書は製品の中でしか読めず、ここにはない（[evidence.md](../../evidence/README.md#browser-search-t0435)）。[V13.0.0 Linux(64) ソフトウェア説明書](https://resources.global.fujitsu/software/manual/j2ul-s566/01z000/j2ul-s566-01z0.pdf)（J2UL-S566-01Z0）の 3.1 は、これ（cobrxl.pdf）を製品の CD-ROM に収めるとしている（[evidence.md](../../evidence/README.md#netcobol-acu-hitachi-t0009)） |
 | NetCOBOL for .NET | | 個々の句 | ✘ | ✘ | ✘ | – | ✘ |
 | **Hitachi** | | | | | | | |
-| COBOL2002、`HITACHI`、`HITACHI64` | 記録なし ⁹ | マニュアル、拡張仕様編 04-70 の構文図 | ✔ | ✘ | ✔ | – | ◐ 拡張仕様のみ：[04-70](https://itpfdoc.hitachi.co.jp/manuals/3021/3021360560/H0360560.PDF)、[01-02 から 03-05](https://itpfdoc.hitachi.co.jp/manuals/3020/30203D45Q0/B03D45Q0.PDF)、日本語の変更履歴（[evidence.md](../../evidence/README.md#versions-and-iso-t0015)） |
+| COBOL2002、`HITACHI`、`HITACHI64` | 記録なし ⁹ | マニュアル、拡張仕様編 04-70 の構文図 | ✔ | ✘ | ✔ | – | ◐ 拡張仕様のみ：[04-70](https://itpfdoc.hitachi.co.jp/manuals/3021/3021360560/H0360560.PDF)、[01-02 から 03-05](https://itpfdoc.hitachi.co.jp/manuals/3020/30203D45Q0/B03D45Q0.PDF)、日本語の変更履歴（[evidence.md](../../evidence/README.md#versions-and-iso-t0015)）；与えられた値でプログラムを実行、ファイルはまだ |
 | **HP** | | | | | | | |
 | NonStop COBOL | TNS/E | マニュアル | ✔ | ✔ | ✘ | ✘ | ✔ [マニュアル](https://support.hpe.com/hpesc/public/api/document/a00022741en_us) |
 | `TANDEM` | TNS、TNS/X | なし | ◐ | ◐ | ✘ | ✘ | ✔ TNS/X：同じもの；✘ TNS |
@@ -532,7 +532,7 @@ GnuCOBOL はフリーソフトウェアであり、比較できます。オプ�
 - 名前、制御の流れ、データの使用は、すべての方言について求められます。
 - プロジェクトとデスクトップアプリケーションでは、レコードレイアウトについてはそれを持つ方言を、厳格モードについてはすべての方言とバージョンを選べます。
 
-プログラムが実行されるのは IBM、Micro Focus、GnuCOBOL、COBOL 85 規格の規則によるものだけです。[後述](execution.md#プログラムの実行)を参照してください。Micro Focus については 63 の規則のうち 60 がわかっています。それ以外に依存するプログラムは拒否（エラーに）され、規則ファイルで[それらを追加](../../execution/semantic-rules.md#実行時の規則)できます。
+プログラムが実行されるのは IBM、Micro Focus、Hitachi COBOL2002、GnuCOBOL、COBOL 85 規格の規則によるものだけです。[後述](execution.md#プログラムの実行)を参照してください。Micro Focus については 63 の規則のうち 60 がわかっています。それ以外に依存するプログラムは拒否（エラーに）され、規則ファイルで[それらを追加](../../execution/semantic-rules.md#実行時の規則)できます。Hitachi COBOL2002 には[実行時の規則](../../execution/semantic-rules.md#hitachi-cobol2002)の規則があり、値のない規則には名前とともに拒否します。ファイルを持つプログラムは、ファイルの規則に値があるまで拒否されます。
 
 ### CALL の引数としての数字定数
 
@@ -566,7 +566,7 @@ GnuCOBOL はフリーソフトウェアであり、比較できます。オプ�
 
 ### COBOL2002 の CALL の引数としての定数
 
-日立 COBOL2002 は定数を `BY CONTENT` と `BY VALUE` で取り、`BY REFERENCE` では取りません。Cobaltite はそれらをマニュアルどおりに検査し、下の表のとおりに渡します。日立がプログラムをどう実行するかがわからないので（`HITACHI-run.toml`）、日立のプログラムはまだ実行しません。
+日立 COBOL2002 は定数を `BY CONTENT` と `BY VALUE` で取り、`BY REFERENCE` では取りません。Cobaltite はそれらをマニュアルどおりに検査し、下の表のとおりに渡します。日立のプログラムは、値のある規則で実行します。ファイルを持つプログラムは、ファイルの規則に値があるまで拒否されます。`NULL BY VALUE` は日立に `run.by-value` の規則がないため、まだ実行しません。
 
 - 25.4.5 の構文規則 1 を理由に拒否するもの：`BY REFERENCE` または指定なしの定数すべて、小数点があるか 9 けたを超える数字定数、`ZERO` と `NULL` 以外の表意定数、日本語定数などそのほかの定数、`BY VALUE` 以外の `NULL`。
 - `BY CONTENT` では、パラメータを渡されるものと比べます：4 バイトの 2 進数、`COMP-2`、または英数字定数と同じバイト数。
