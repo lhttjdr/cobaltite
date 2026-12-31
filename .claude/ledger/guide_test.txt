@@ -1,0 +1,121 @@
+        (with(phrase, &format!("{phrase}MOVE SPACES TO N\nDISPLAY N '|'\n")), format!("{shows}   |\nALL ABC   |\n"), None),
+    ];
+    let folders = WAYS.map(|w| work.join("ways").join(w));
+    folders.iter().for_each(|f| fs::create_dir_all(f).unwrap());
+    for (text, expected, stops) in all {
+        fs::write(work.join("ways/m.cbl"), &text).unwrap();
+        let mut outputs = vec![cobaltite("run", "IBM", &folders[0], None).output().unwrap()];
+        if let Ok(options) = native::options() {
+            let made = cobaltite("compile", "IBM", &folders[1], None).args(options).args(["-o", "program"]).output().unwrap();
+            assert!(made.status.success(), "{}", shown(&made));
+            outputs.push(Command::new(folders[1].join("program")).current_dir(&folders[1]).stdin(Stdio::null()).output().unwrap());
+        }
+        for o in outputs {
+            let is_told = stops.is_none_or(|t| String::from_utf8_lossy(&o.stderr).contains(t));
+            assert!(o.status.success() == stops.is_none() && String::from_utf8_lossy(&o.stdout) == expected && is_told, "{text}\n{}", shown(&o));
+        }
+    }
+    // Java: the longer parameter, the CALL with a part of the record, and the item of RETURNING.
+    let without = with(last, "");
+    // The rest filled after the READ, as the page has it; and the longer parameter: not used, and by a name in an item.
+    let filled = |text: &str| text.replace("READ F\n", "READ F\nMOVE SPACES TO N\n");
+    let unused = with("DISPLAY 'ALL ' B '|'\n", "DISPLAY 'ALL'\n");
+    let by_item = with(last, "MOVE 'SHOWALL' TO S\nCALL S USING K\n").replace("01 L PIC 9.\n", "01 L PIC 9.\n01 S PIC X(8).\n");
+    let same = with("01 B PIC X(6).\n", "01 B PIC X(3).\n");
+    let returning = with(&format!("{phrase}END-CALL\n{last}"), &format!("{phrase}DISPLAY 'SHOWN' N\nEND-CALL\n")).replace("CALL 'SHOWKEY' USING K\n", "");
+    for (text, is_translated, expected, told) in [(source.clone(), false, "", java_refuses), (without.clone(), true, "", java_stops), (returning, true, "NOT THERE\nSHOWN", ""),
+        (filled(&without), true, "KEY ABC\nNOT THERE\n", ""), (unused.clone(), true, "", java_stops), (filled(&unused), true, "KEY ABC\nNOT THERE\nALL\n", ""),
+        (filled(&by_item), true, "KEY ABC\nNOT THERE\n", java_cannot), (filled(&same), true, "KEY ABC\nNOT THERE\nALL ABC|\n", "")] {
+        fs::write(work.join("ways/m.cbl"), &text).unwrap();
+        let _ = fs::remove_dir_all(&folders[2]);
+        fs::create_dir_all(&folders[2]).unwrap();
+        let done = in_java("IBM", &folders[2], &work, &runtimes, None);
+        let out = String::from_utf8_lossy(&done.output.stdout).to_string();
+        assert!(done.is_translated == is_translated && out.starts_with(expected) && (!out.is_empty() || expected.is_empty()), "{text}\n{}", shown(&done.output));
+        assert!(done.output.status.success() == told.is_empty() && String::from_utf8_lossy(&done.output.stderr).contains(told), "{text}\n{}", shown(&done.output));
+    }
+    fs::remove_dir_all(&work).unwrap();
+}
+
+/// The programs of docs/using/other-results.md, the same in the three languages, show in each way what the page has (the last one: `java_names.rs`): an intermediate
+/// result with more than 30 digits (Enterprise COBOL 6.5 Programming Guide, pp. 837-840), a record which is too short for a file
+/// which is not open (cobc 3.2), and what Java had otherwise (HRLHLHPDF80D, GUID-FC6FFD2F, Language Reference of 6.4, pp. 75, 338, 429).
+#[test]
+fn the_guide_on_other_results() {
+    let pages = [
+        include_str!("../../../docs/using/other-results.md"),
+        include_str!("../../../docs/zh/using/other-results.md"),
+        include_str!("../../../docs/ja/using/other-results.md"),
+    ];
+    let [english, chinese, japanese] = pages.map(|p| p.replace('\r', "").split("```").skip(1).step_by(2).map(|b| b.split_once('\n').unwrap().1.to_string()).collect::<Vec<_>>());
+    assert_eq!(english, chinese);
+    assert_eq!(english, japanese);
+    let [digits, products, warning, quotient, too_large, tiny, remainder, short, statuses, long, long_statuses, _, _, _, _, setting, set, wide, positions, hundreds, rest, _, _, _, _, _, _, first, one, slack, free, letters, kept, area, part, stop, behind, suppressed, used, _, _, _, comma, parts, ..] = &english[..] else {
+        panic!("{english:?}")
+    };
+    let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("guide-results-{}", std::process::id()));
+    let runtimes = Runtimes::default();
+    // The dialect, the program and what it shows; the last text is in its messages once, and only REST and SHORTREC stop.
+    let at = english.iter().position(|b| b.contains("PROGRAM-ID. CLEARS.")).unwrap();
+    let (clears, cleared) = (&english[at], &english[at + 1]);
+    let all: [(&str, &str, &str, &str, Option<&str>); 24] = [
+        ("IBM", "RATE", digits, products, Some(warning)),
+        ("IBM", "QUOT", quotient, too_large, Some(warning)),
+        ("IBM", "TINY", tiny, remainder, Some(warning)),
+        ("GC", "TOOSHORT", short, statuses, None),
+        ("GC", "SETTING", setting, set, None),
+        ("MF", "SETTING", setting, set, None),
+        ("IBM", "WIDE", wide, positions, None),
+        ("GC", "HUNDREDS", hundreds, rest, None),
+        ("MF", "FIRSTONE", first, one, None),
+        ("GC", "SLACK", slack, free, None),
+        ("IBM", "SLACK", slack, free, None),
+        ("GC", "LETTERS", letters, kept, None),
+        ("IBM", "LETTERS", letters, kept, None),
+        ("MF", "LETTERS", letters, kept, None),
+        ("IBM", "HUNDREDS", hundreds, "001 534\n", None),
+        ("MF", "HUNDREDS", hundreds, "001 534\n", None),
+        ("IBM", "REST", area, part, Some(stop)),
+        ("IBM", "SHORTREC", behind, suppressed, Some(used)),
+        ("MF", "CLEARS", clears, cleared, None),
+        ("GC", "CLEARS", clears, cleared, None),
+        ("IBM", "CLEARS", clears, cleared, None),
+        ("MF", "PARTS", comma, parts, None),
+        ("IBM", "PARTS", comma, parts, None),
+        ("GC", "PARTS", comma, parts, None),
+    ];
+    for (dialect, name, source, expected, warned) in all {
+        let _ = fs::remove_dir_all(work.join("ways"));
+        let folders = WAYS.map(|w| work.join("ways").join(w));
+        folders.iter().for_each(|f| fs::create_dir_all(f).unwrap());
+        // In free format $SET is at the start of its line.
+        let source: String = source.lines().map(|l| format!("{}\n", l.trim_start())).collect();
+        fs::write(work.join("ways/m.cbl"), source.replace(&format!("PROGRAM-ID. {name}."), "PROGRAM-ID. M.")).unwrap();
+        let mut all = vec![cobaltite("run", dialect, &folders[0], None).output().unwrap(), in_java(dialect, &folders[2], &work, &runtimes, None).output];
+        if let Ok(options) = native::options() {
+            let made = cobaltite("compile", dialect, &folders[1], None).args(options).args(["-o", "program"]).output().unwrap();
+            assert!(made.status.success(), "{}", shown(&made));
+            all.push(Command::new(folders[1].join("program")).current_dir(&folders[1]).stdin(Stdio::null()).output().unwrap());
+        }
+        for o in all {
+            let is_warned = warned.is_none_or(|w| String::from_utf8_lossy(&o.stderr).matches(w.trim()).count() == 1);
+            assert!(o.status.success() != ["REST", "SHORTREC"].contains(&name) && String::from_utf8_lossy(&o.stdout) == *expected && is_warned, "{name} {dialect}: {}", shown(&o));
+        }
+    }
+    // INITIALIZE of a part of a numeric item: not yet in Java, with the message of the pages.
+    let refused = "not supported in Java: setting some of the digits of CODE-1";
+    assert!(pages.iter().all(|p| p.contains(&format!("`{refused}`"))));
+    let numeric = clears.replace("PIC X(6) VALUE \"ABCDEF\"", "PIC 9(6) VALUE 123456");
+    assert_ne!(numeric, *clears);
+    fs::write(work.join("clears.cbl"), numeric).unwrap();
+    let java = Command::new(env!("CARGO_BIN_EXE_cobaltite")).args(["java", "--dialect", "MF", "-o", "refused", "clears.cbl"]).current_dir(&work).output().unwrap();
+    assert!(!java.status.success() && String::from_utf8_lossy(&java.stderr).contains(refused), "{}", shown(&java));
+    // The statuses of the short record in the other dialects: refused, or accepted (Language Reference of Enterprise COBOL 6.4, p. 471).
+    let source: String = short.lines().map(|l| format!("{}\n", l.trim_start())).collect();
+    fs::write(work.join("ways/m.cbl"), source.replace("PROGRAM-ID. TOOSHORT.", "PROGRAM-ID. M.")).unwrap();
+    // Its number of occurrences is below the first one of OCCURS, which is a point of its own (HRLHLHPDF40F; p. 205 there).
+    let (state, count) = ("UFI056 unspecified.files.state-or-length", "URR060 unspecified.run.occurs-count-below-first");
+    for (dialect, level, told, expected) in [
+        ("IBM", None, count, None),
+        ("IBM", Some("UFI056=unguaranteed"), count, None),
+        ("IBM", Some("URR060=unguaranteed"), state, None),

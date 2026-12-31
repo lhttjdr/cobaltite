@@ -12,7 +12,7 @@ progress: 75
 batch: 303
 branch: t1217-plain-write
 worktree: koopa-rs-t1217-plain-write
-updated: 2026-12-31 14:05
+updated: 2026-12-31 14:25
 kind: code
 phases: [study, design, code, unit]
 ---
@@ -34,9 +34,10 @@ studies/points-web/files-screens.md, item 5 (UFI052): the page has that only for
 
 ## Where it stands
 
-- Committed: 5c769b695 code of slices 1 and 2, then cadcec251 merge of origin/main (118f80ca7) into t1217-plain-write; conflicts resolved by union (file_cases.txt, files.tsv, design/files.md, README en/zh/ja, other-results en/zh/ja, evidence, probes, ir files.rs import without IntoWithVarying).
-- Pool tests started on i-0b8cc9d134862b408: selfcheck/T1217-logs/pool.sh tests → tests-1.log.
-- Next: controls, Changed-results lines from results_of_run into commit message, precheck against 118f80ca7, gate.py submit code, report with exact bytes change.
+- Committed on t1217-plain-write: 5c769b695 code; cadcec251 merge origin/main (118f80ca7); 82575f082 FILES-1208 program literal f.dat; 25e0e5ecc Java test for variable EXTERNAL refusal, message with Changed-results line for the two compile fixtures and the bytes rule.
+- Pool tests on i-0b8cc9d134862b408: tests-1.log (file_cases 67/68 and Java files_and_calls 1 red, both test-side; all other suites green; three_ways 901 programs 0 differ; results_of_run all changes told by commits before this branch). Targeted rerun on i-0093dd7053ef96046 1109c06f1: targeted-1.log all green (FILES-1208 1/1, java files_and_calls 46/46, hitachi/usage guide, three_ways 9/9). Controls 0 green, 1..15 red: controls.log.
+- Precheck running on i-0093dd7053ef96046 base 118f80ca7: precheck.log (commit, text, check, clippy, rules ok; results and tests next).
+- Next: read precheck block, give precheck block + counts in report, gate.py submit code runtime-engineer, fill Result/Affected, report with exact bytes change for the user notice.
 
 ## Log
 
@@ -61,3 +62,4 @@ studies/points-web/files-screens.md, item 5 (UFI052): the page has that only for
 - 2026-12-30 17:57: passed by reading; the half sentence on FILES-1206 is in the compatibility README (en, zh, ja), patch renewed.
 - 2026-12-31 13:10: committed staged code 5c769b695; merged origin/main 118f80ca7 as cadcec251 (conflicts: union of file_cases.txt blocks, files.tsv rows, design/files.md sections, README/other-results en zh ja, evidence micro-focus.md; probes PROBE35 from main + PROBE36 same-line; ir files.rs import without IntoWithVarying). Local docs tests green (docs_contents, manual_pages, design_cases). Pool tests running.
 - 2026-12-31 13:25: pool tests tests-1.log on cadcec251: file_cases 67/68 (FILES-1208 program had unquoted F, opened file "F"; row/matrix say literal f.dat: corrected test program 82575f082, no product code); docs+guide file_cases tests 7 ok; runtime 72 ok; rules 178 etc ok; ir 24 ok; java lib ok; java suites one red: files_and_calls external_file_with_one_advancing_program_ufi052 expected level fixture (now RECORDING MODE V) to run in Java with unguaranteed, but design says Java refuses variable-format EXTERNAL before run: test updated 1109c06f1. Rest of suite still running.
+- 2026-12-31 14:15: targeted-1.log all green on i-0093dd7053ef96046 (FILES-1208 1/1; java files_and_calls 46/46 with the updated variable EXTERNAL test; hitachi_cases 1/1; usage_bytes 1/1; three_ways extra tests 9/9). Controls: MUT0 green, MUT1..15 red (MUT6 kills FILES-1227, the connector-WholeArea side; 1225 is already NextLine). Amended last commit 25e0e5ecc with Changed-results for the two compile fixtures and the rule. Precheck started base 118f80ca7.

@@ -46,7 +46,7 @@ control	release of a call: dli-126; after REPL of a command: dli-132; of a comma
 control	P keeps parentage: dli-165; no position needed for an argument which is not there: dli-166; P after GE: dli-173, 174	selfcheck/T1182-logs/dli-controls-1.log
 control	four conditions which survived the first run got a program each, red without them: a unique key dli-200-there, a position at another root dli-152-other, another type at the level of the parent dli-175-other, P with a GNP between dli-164-later	selfcheck/T1182-logs/dli-controls-2.log
 question	a panic of today: GNP after ISRT of a root is DLI-166, in run and compiled	selfcheck/T1182-logs/dli-controls-2.log
-# After the return of 2026-12-30 16:12. Not compiled into a program yet: the collected command is in the task file.
+# After the return of 2026-12-30 16:12. Tested on 8b34dabef (merge 1dcffa7eb of origin/main 118f80ca7): tests.log cics_cases 5, dli_cases 10, interp cics 80, interp dli 22, java unspecified 2; precheck.log against 118f80ca7 ok (commit/text/check/clippy/rules/results/tests), nothing skipped.
 claim	P21: GU and GN end the parentage when they begin, that of P too, so also where the call is rejected: one place each for calls and commands; every rejected call by every state (hold, parentage, position) is a table of the page: DLI-203 to 209	design/dli.md crates/cobaltite-description/src/dli/exec/call.rs crates/cobaltite-description/src/dli/exec/command.rs
 reader	P21: who sets parentage: loses_parent, get (found, GE with P, GB), insert, delete, and default() at a commit; search for `parentage`	crates/cobaltite-description/src/dli/exec.rs
 told	P23: an entry-sequenced file without records: a line of its own in the table of the guide in en, zh, ja and of the design; "or 0" only where the file has records	docs/execution/cics.md design/cics-files-queues.md
@@ -54,3 +54,5 @@ valid	GNP, ISRT, REPL, DLET and a function which is none keep the parentage: DLI
 refusal	UCI054 at READNEXT at each level; UCI056 for 26 against 24 and before UCI053: CDL-176, 177, now run and compiled	apps/cobaltite-cli/tests/cics_cases.rs
 question	behaviour which only a test of one crate had: SYNCPOINT after ILLOGIC of RESETBR CDL-178, a generic X'FF' CDL-179, the pointer of SET after ILLOGIC CDL-180	apps/cobaltite-cli/tests/cics_cases.txt
 control	the parentage of a call: without loses_parent the programs of DLI-203 to 205 give the next dependent, as the build of main does; for GNP too it would be GP in DLI-207; of a command: dli-206-command	selfcheck/T1182-logs/round2-old-build.log
+claim	all rows DLI-203 to 209 and CDL-175 to 180 run and compiled green on 8b34dabef	selfcheck/T1182-logs/tests.log
+claim	review-3 corrections: Position stays sources say ours for GL, V1, GP and AD; CDL-177 unknown only with KEYLENGTH(0); known limit on a forced status of GU or GN	design/dli.md design/cics-files-queues.md design/cases/dli.tsv design/cases/cics-dli.tsv

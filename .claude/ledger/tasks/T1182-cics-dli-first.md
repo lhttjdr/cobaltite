@@ -6,14 +6,15 @@ state: doing
 priority: medium
 size: M
 estimate_h: 4.5
+actual_min: 278
 depends: []
 worktree: /home/demo/Workspaces/koopa-rs-t1182-cics-dli
 branch: t1182-cics-dli
 claims: [design/dli.md, design/cics-files-queues.md, design/cases/cics-dli.tsv, design/cases/dli.tsv, crates/cobaltite-description/src/cics/exec/store.rs, crates/cobaltite-description/src/cics/exec/commands.rs, crates/cobaltite-description/src/dli/exec.rs, crates/cobaltite-description/src/dli/exec/store.rs]
-commits: [029862be8, 17d344aff]
-progress: 92
+commits: [029862be8, 17d344aff, 1dcffa7eb, 8b34dabef]
+progress: 97
 batch: 303
-updated: 2026-12-31 13:05
+updated: 2026-12-31 14:29
 parent: T0902
 kind: code
 phases: [study, design, code, unit]
@@ -69,7 +70,7 @@ Three commits: 1. EIB (CDL-001 to 019). 2. DL/I (DLI-120 to 179, 200 to 202), af
 - 2026-12-30 15:59 → 2026-12-30 16:06 engineer (local tests, hand-over)
 - 2026-12-30 16:13 → 2026-12-30 16:47 engineer (code review, round 1; part of it waiting for a local place)
 - 2026-12-30 16:49 → 2026-12-30 16:58 engineer (corrections of both reviews)
-- 2026-12-31 13:00 → (open) session (merge main, pool tests, resubmit)
+- 2026-12-31 13:00 → 14:30 session (merge main, pool tests, precheck, resubmit) (90 min)
 
 ## For the pool, one command
 
@@ -85,8 +86,14 @@ Tried with `git merge-tree` against 5a941d6c7: conflicts only in docs/{,zh/,ja/}
 
 ## Hand-over
 
+2026-12-31 14:29 Resubmitted to code review: 8b34dabef on 1dcffa7eb (merge of origin/main 118f80ca7 into t1182-cics-dli) on 17d344aff. Session summary below (round 1 corrections committed and tested).
+
 2026-12-30 16:06 DL/I part, code: 17d344aff, submitted. Next: code review by reading; the command above when a machine is up.
 
 2026-12-30 15:01 CICS part, code: 029862be8, submitted. Next: code review. One commit for EIB and browses, not two: both were tested in one build. Merged with T1141 before the hand-over, as design/dli.md names its files and `design_cases` was red without them.
 
 Branch t1182-cics-dli. CICS part: ae6841d90 (coded before T1141, after its own pass). DL/I part: 5200ce6c9, on 0398a602c of T1141 (coded after it). Docs tests 11/11 for each. State: both submitted. Next: design review.
+
+## Result
+
+Code loop resubmitted 2026-12-31 14:29: branch t1182-cics-dli at 8b34dabef, base origin/main 118f80ca7 (merge 1dcffa7eb). Round-1 review corrections: rejected GU/GN and their P end parentage (DLI-203 to 209, design table); X'FF' in RIDFLD during browse documented unsettled (CDL-175); CDL-176 to 180 programs run and compiled; guide rows for entry-sequenced file without records and GNP after a rejected GU/GN; review-3 wording (sources for position stays, CDL-177, known limit). Tests green in selfcheck/T1182-logs/tests.log; precheck against 118f80ca7 ok in precheck.log.

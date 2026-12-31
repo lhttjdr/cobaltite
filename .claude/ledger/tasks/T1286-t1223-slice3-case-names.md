@@ -45,6 +45,8 @@ Third slice of T1223 (CASE-aware names): with CASE a program named in another ca
 
 - 2026-12-31 14:21 runtime-engineer: measured deviations applied: CALLS-1403 Java is `no` (Java refuses the program sub: item after USING beside one with the same storage, HRLHLHPDF602; row java no, case not_yet) and PGA-107 row marks check/graph back to n/a with default case (stopped case cannot have graph yes in data_cases harness); levels guarded in program_address.rs::pga_107_has_the_levels (default/unguaranteed/measured). Pool round: name_letters 21/21, graph letters+routine, policy PRT-052, sql whenever_do_call, java unspecified green; rerun queued on pool.
 
+- 2026-12-31 14:25 runtime-engineer: PM started new c7i machines; final targeted test batch running on i-083659d7d5245499d (name_letters_cases, call_cases selected, program_address_cases+rows, pga_107 levels, guide, source_cases PHC-091, dli rows).
+
 ## Time
 - 2026-12-31 13:06 → 2026-12-31 13:21 runtime-engineer (15 min)
 - 2026-12-31 13:21 → (open) runtime-engineer

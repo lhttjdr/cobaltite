@@ -1,0 +1,11 @@
+run litnum: exit 0:   | ZERO
+ir litnum: display E(1)@4+1 (exit 0) 
+run litadd: exit 0:   | ZERO
+ir litadd: display E((1 +[2.0] 1))@4+1 (exit 0) 
+run litconst: exit 0:   | ZERO
+ir litconst: display E(1)@4+1 (exit 0) 
+run lititem: exit 0:   | ZERO
+ir lititem: display E(I#10+1)@4+1 (exit 0) 
+java numonly2 translate exit 0: 
+java numonly2 run exit 3: '  ' is not a number (error 163, COBRT163: the characters of a numeric item do not agree with its picture)
+java bit translate exit 1: /tmp/T1276-design/lit/bitj.cbl:8:1: not supported in Java yet: R, as B has USAGE BIT (HRLHLHPDF40Q)

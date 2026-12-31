@@ -9,10 +9,10 @@ estimate_h: 1
 sprint: 306
 depends: [T1269, T1236]
 claims: []
-progress: 20
+progress: 40
 actual_min: 40
 started: 2026-12-31 13:18
-updated: 2026-12-31 13:58
+updated: 2026-12-31 14:27
 kind: code
 phases: [study, design, code, unit]
 ---
@@ -25,12 +25,14 @@ semantics/src/calls.rs:2424; P14 of T1269: the MOVE before the CALL still reache
 
 - 2026-12-31 13:18 → 13:30 task-investigator (12 min, study)
 - 2026-12-31 13:30 → 13:58 feasibility-checker (28 min, study feasibility check, PASS with corrections)
+- 2026-12-31 14:00 → (open) internal-designer
 
 ## Log
 
 - 2026-12-31 13:18 task-investigator: started study in koopa-rs-t1285 (bf24e61ef).
 - 2026-12-31 13:30 task-investigator: study written (studies/T1285.md, 70 lines); tried with the existing binary: graph CALL X"80" gives USES BUF write and DEFINES_INTO to the MOVE's set; check gives [] for VALUE-less BUF after the CALL, DAT002 before it; BY CONTENT BUF X"80" gives a false CAL002; BY CONTENT OFF X"80" misses CAL002; level-78 constant `VALUE X"80"` asks size at run (OFF=5) but static sees an item; `VALUE 128` numeric is ordinary read (OFF=0). Estimate 1 h S holds (slice 1 1 h; D1/D2 extras 0.3-0.5 h). No build made; 4 decisions for the PM (scope of literal, BY CONTENT remark, new DAT003 info, claims conflict T1268/T1203/T1242 on calls.rs and data.rs). Progress 15% (study loop only).
 - 2026-12-31 13:58 feasibility-checker: base t1285 bf24e61ef (origin/main f96520568 only ledger; nothing to resolve). No build trial (both named machines no free place 20 min; killed). Proved by reading + main-binary trials on the byte-count argument (already `Does::default()` under `asks_size`): A1 (readers; extra ProgramFlow dataflow transfer becomes Way::None; `uses` CLI still shows CALL line as set or used), A2 check/graph outputs as written (DAT003 at DISPLAY, DISPLAY before CALL -> DAT003 only, DAT001 at MOVE, DAT003 for A through SUB, no USES/DEFINES_INTO from CALL, MOVE REACHES stays), A3, A4, A5, A6, A7 (BY CONTENT outputs today), A8. A2 refuted for PASSES: graph PASSES back edge is structural (graph/calls.rs:720-735) and stays; only USES SUB/P and CALL DEFINES_INTO disappear. Claims correction: T1268 does not claim design/cases or docs broadly; design/rows/guide library-routines.md free, only calls.rs waits (D4). Cut PASS; 1-1.5 h holds (1.5 realistic). Checked in studies/T1285.md §9; points in selfcheck/T1285-points.md.
+- 2026-12-31 14:27 internal-designer: design written and committed c5c3e704c on t1285 (base origin/main bed10cfb0); 4 design files: design/mf-library-byte-streams.md decisions for first_byte literal X"80"/X'80'/X"8000" (buffer Does::default, file-offset writes true, byte-count nothing), all readers (graph library_direction/DEFINES_INTO/REACHES/PASSES structural, check/lint DAT003/DAT002->DAT003/DAT001, calls::passed Done false,false, ProgramFlow direct Both and through SUB Way::None, sql Passed::default, uses CLI Access::Any, IR/LLVM/Java none), misused CAL002 by same flags (is_changed per parameter, stale comment replaced), Programs which change table, guide en/zh/ja bullet and SIZE example with 3 blocks (indices 14-16) and tests in existing functions; design/mf-library-memory.md:237; rows MLM-136/MLB-020/MLB-042 updated, MLB-081/082/083 added. selfcheck/T1285-matrix.tsv 108 rows; selfcheck/T1285-design.tsv proof whole; logs selfcheck/T1285-logs/{today,rule-against-rows}.log (main binary 12-30 12:41; byte-count neutral models cnt*/sub_cnt/gcnt; BY CONTENT & ProgramFlow rows read and code loop tests them, why in log). P8 premise corrected in design: direct ProgramFlow CBL_READ_FILE stays reads+writes; change is through SUB (Way::None) and calls::passed Done for BUF. Progress 40%: study+design done of 4 loops. Gate submit design pending docs tests result.
 
 ## Result
 
@@ -40,3 +42,4 @@ Feasibility-checker loop 0: PASS with corrections (study §9 Checked): A1-A8 pro
 
 - Claims: T1268 (doing) claims `crates/cobaltite-semantics/src/`, `crates/cobaltite-graph/src/data.rs`, `design/cases/`, `docs/`; T1203 and T1242 (doing) claim `crates/cobaltite-semantics/src/calls.rs` (other functions). T1285 cannot edit those paths until the PM sequences it after them or narrows the claims.
 - 2026-12-31 13:36 pm: study PM decisions: D1 keep X"80"/first-byte literals only (no level-78); D2 include both (buffer reminder removed, file-offset remark added for X"80"); D3 accept new DAT003 warnings and document in docs/using/library-routines.md en/zh/ja; D4 code waits T1268 merge into next and T1203/T1242 done; estimate 1 -> keep 1-1.5 h after check.
+- 2026-12-31 14:27 internal-designer: design commit c5c3e704c on t1285 (base origin/main bed10cfb0); new row ids used: MLB-081, MLB-082, MLB-083 (next free after MLB-080); existing MLM-136, MLB-020, MLB-042 updated. Need row-ids.md entry for MLB 081-083 (PM) and claim paths `design/cases/mf-library-byte-streams.tsv`, `design/cases/mf-library-memory.tsv`, `design/mf-library-byte-streams.md`, `design/mf-library-memory.md` (done); code loop still waits D4 (calls.rs). Design corrects P8 of the points: ProgramFlow direct CALL CBL_READ_FILE stays reads=true,writes=true (H read, OFF write); the ProgramFlow change is MAIN→SUB Way::None and calls::passed buffer Done (false,false); sql Passed::default unaffected. Docs tests (design_cases/docs_contents/manual_pages) result in log; no product code or tests touched.

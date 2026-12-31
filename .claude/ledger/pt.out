@@ -1,0 +1,3 @@
+crates/cobaltite-java/src/data.rs:1183:            true => self.first_pointers(item),
+crates/cobaltite-java/src/data.rs:1186:            false => self.initial_values(item, number)?,
+crates/cobaltite-java/src/pointers.rs:591:    pub fn first_pointers(&self, item: ItemId) -> Vec<String> {

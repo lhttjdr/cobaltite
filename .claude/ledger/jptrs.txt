@@ -1,0 +1,117 @@
+        if is_number || !(self.based_records().contains(&record) || self.is_based_outside(record) || is_sqlca()) {
+            return Ok(None);
+        }
+        self.area_of(item, p).map(Some)
+    }
+
+    /// Whether INITIALIZE of a group makes its pointers NULL: not for IBM, and for Micro Focus
+    /// only with INITPTR, as in the IR.
+    pub fn initializes_pointers(&self) -> bool {
+        match self.ir.rules.pointers {
+            Pointers::Ibm => false,
+            Pointers::MicroFocus => self.program.initializes_pointers,
+            _ => true,
+        }
+    }
+
+    /// The first value of a pointer, from its bytes.
+    pub fn first_pointer(&self, bytes: &[u8]) -> String {
+        let little = self.ir.rules.has_little_pointers();
+        let number = if little {
+            bytes.iter().rev().fold(0u64, |n, &b| n << 8 | b as u64)
+        } else {
+            bytes.iter().fold(0u64, |n, &b| n << 8 | b as u64)
+        };
+        match number {
+            0 => "0".into(),
+            n => format!("{}L", n as i64),
+        }
+    }
+
+    /// The first value of each occurrence of a pointer item, from the memory of the program.
+    pub fn first_pointers(&self, item: ItemId) -> Vec<String> {
+        let size = size_of(&self.program.items[item]);
+        let base = self.fields.base_of(self.record_of(item));
+        let places = self.places_of(item, base);
+        let first = |at: Option<usize>| match at.and_then(|a| self.ir.memory.get(a..a + size)) {
+            Some(bytes) => self.first_pointer(bytes),
+            None => "0".into(),
+        };
+        places.into_iter().map(|(at, _)| first(at)).collect()
+    }
+}
+
+fn addresses_in(c: &cobaltite_ir::Condition, add: &mut dyn FnMut(&Address)) {
+    use cobaltite_ir::Condition;
+    match c {
+        Condition::Not(c) => addresses_in(c, add),
+        Condition::And(a, b) | Condition::Or(a, b) => {
+            addresses_in(a, add);
+            addresses_in(b, add);
+        }
+        Condition::Addresses(a, _, b) => {
+            add(a);
+            add(b);
+        }
+        _ => {}
+        }
+        outer
+    }
+
+    /// Those of all occurrences, as they are in memory when the program
+    /// starts.
+    fn initial_values(&mut self, item: ItemId, number: Option<Format>) -> Result<Vec<String>> {
+        let p = self.program;
+        let i = &p.items[item];
+        let chain = self.fields.chain(p, item);
+        let (Some(layout), Some(base)) = (i.layout, self.fields.records.iter().find(|r| r.0 == chain[0])) else {
+            return error(&i.node, "the place of this item is not known");
+        };
+        let size = layout.size as usize;
+        let none = number.and_then(|n| n.zero(size)).unwrap_or("\"\"".into());
+        let Some(base) = base.1 else {
+            return Ok(vec![none; layout.occurrences as usize]);
+        };
+        let outer = self.places_of(item, Some(base));
+        let name = &self.fields.names[&item];
+        let values = |start: usize| -> Result<Vec<String>> {
+            (0..layout.occurrences as usize)
+                .map(|n| {
+                    let bytes = &self.ir.memory[start + n * size..][..size];
+                    // A number whose bytes are not one is in an area if it can be used before it
+                    // is set (`assigned.rs`). Else what it has at first is never seen, unless
+                    // it is only used by its value: then it has what they are read as.
+                    let is_by_value = self.fields.areas.by_value.contains(&item);
+                    let is_never_seen = !crate::assigned::has_value_everywhere(i) && !is_by_value && number.is_some_and(|n| !crate::assigned::is_number(n, bytes));
+                    match number {
+                        _ if is_never_seen => Ok(none.clone()),
+                        Some(n) => match n.constant(bytes) {
+                            Some(value) => Ok(value),
+                            None => error(&i.node, "its VALUE is not a valid number"),
+                        },
+                        None => {
+                            let end = bytes.iter().rposition(|b| *b != b' ').map_or(0, |i| i + 1);
+                            Ok(quoted(&bytes[..end]))
+                        }
+                    }
+                })
+                .collect()
+        };
+        let all = outer.iter().filter_map(|o| o.0).map(values).collect::<Result<Vec<_>>>()?;
+        if all.iter().all(|v| *v == all[0]) {
+            return Ok(all.into_iter().next().expect("one at least"));
+        }
+        let mut starts = Vec::new();
+        for ((_, path), values) in outer.iter().zip(&all) {
+            for (n, value) in values.iter().enumerate().filter(|(_, v)| **v != none) {
+                let index = if i.occurs.is_some() { format!("[{n}]") } else { String::new() };
+                starts.push(format!("{path}{name}{index} = {value};"));
+            }
+        }
+        self.fields.starts.extend(starts);
+        Ok(vec![none; all[0].len()])
+    }
+
+    fn class_of(&mut self, group: ItemId, classes: &mut Vec<String>) {
+        let inner = "        ";
+        let (mut fields, mut below) = (Vec::new(), Vec::new());

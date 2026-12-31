@@ -58,11 +58,11 @@ DFL-1091 PASS args=--dialect IBM file=isbefore.cbl note=
   used_by_read=['T2', 'TG'] sources_of={'TAIL': ['T2', 'TG']}
   model after: []
   row expected: []
-DFL-1092 PASS args=--dialect IBM file=qual3.cbl note=
+DFL-1092 PASS args=--dialect IBM file=qual1.cbl note=part reads qualified subscript/refmod -> (1,2) disjoint; if part None range(T) meets and row red
   today: [('T is given a value, but it is never used', 'DAT001'), ('TAIL is used, but never given a value', 'DAT003')]
-  used_by_read=['T'] sources_of={'TAIL': ['T']}
-  model after: []
-  row expected: []
+  used_by_read=[] sources_of={}
+  model after: [('T is given a value, but it is never used', 'DAT001'), ('TAIL is used, but never given a value', 'DAT003')]
+  row expected: [('T is given a value, but it is never used', 'DAT001'), ('TAIL is used, but never given a value', 'DAT003')]
 DFL-1093 PASS args=--dialect IBM file=readimp.cbl note=
   today: [('T is given a value, but it is never used', 'DAT001'), ('TAIL is used, but never given a value', 'DAT003')]
   used_by_read=['T'] sources_of={'TAIL': ['T']}

@@ -21,3 +21,14 @@ phases: [study, design, code, unit]
 
 Study first: where run gets its message, which entries are only unknown to our grammar (they must not become errors), what the open projects then show.
 Evidence: studies/T1171-points-1.md, point 3.
+
+## Time
+
+- 2026-12-31 14:02 → (open) task-investigator
+
+## Log
+
+- 2026-12-31 14:02 task-investigator: started study; read README, T1171 study and points, T1178 brief. Reproduced with `target/debug/cobaltite` (Dec 30 12:41): check/lint uncertain at CUST.cbl:5:1 status 0; run/java/compile `not understood: "A"` at PART.cpy:1:16 plus length + no-storage at use; check --json one warning check.layout.length. `check --for run` merges run's two errors and withholds uses.
+- 2026-12-31 14:20 task-investigator: read code: semantics `syntax::not_understood` (syntax.rs:606) + `layout.rs:217`; IR `lower.rs:1594-1600` and `prototypes.rs:39-45` report every `NotUnderstood` (except SQL-only text) as `not understood: {text}{advice}` at the first token, positioned by token resource (the copybook). Scan of open projects (kello 2130, apac 1056) and NIST (459) running for entry-level `unknown`.
+- 2026-12-31 14:26 task-investigator: compare_cobc over 36 GnuCOBOL `.at` files: skipped text in valid compiles is statements only; no data entry except programs cobc rejects (`REDEFINES X(1)`). `--names`: no `part of this entry was not understood` among 1255 programs cobc compiles. Open-project scan so far: no data-entry unknown in valid files (only fixed file read as FREE).
+- 2026-12-31 14:29 task-investigator: writing `studies/T1178.md` (progress 70%, basis: question, places, affected, assumptions done).

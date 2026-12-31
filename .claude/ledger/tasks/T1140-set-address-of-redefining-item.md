@@ -14,8 +14,8 @@ depends: [T0886]
 claims: []
 progress: 45
 started: 2026-12-31 12:48
-actual_min: 73
-updated: 2026-12-31 14:21
+actual_min: 79
+updated: 2026-12-31 14:30
 parent: T0886
 kind: code
 phases: [study, design, code, unit]
@@ -34,9 +34,11 @@ Valid by Enterprise COBOL 6.4 LR p. 443 (any level 01 or 77 of LINKAGE) and Micr
 - 2026-12-31 13:33 runtime-engineer: study revised after feasibility return (§9): basis at origin/main 36deb7891; A1 dialect-qualified (IBM/MF proved, GC refuted as written, GC sharing rule needed); A5 broadened to any LINKAGE REDEFINES storage whose redefining item gets an address while the root is parameter or used (a_param, one_param_redef, alloc_a_param, neither_use_a, SET B then SET A); A13 WS message; slice 1 (IBM/MF 2 h) + slice 2 (GC 1-1.5 h) same branch; estimate 2 -> 3-3.5 h; D1-D5 recorded as decided; T1135 Java files noted.
 - 2026-12-31 13:30 feasibility-checker: RETURN (study §9 Checked). Throwaway at origin/main 118f80ca7 with only pointers.rs:190-193 deleted, built on pool i-0093; trials run/compiled/java + cobc 3.2. A1 proved IBM/MF (run/compiled/Java a_param A 1234 B 1234; b_param B 1234) but refuted as written for GC: GC a_param/one_param_redef/alloc_a_param get the false "has to be a whole record, a BASED one or one of the LINKAGE SECTION" (shared (Some(A),_) before is_addressed; is_moved_with_others false under is_not_looked_at). D1 `neither`-only too narrow: cobc sharing also covers a_param/one_param_redef/alloc_a_param/neither_use_a (cobc measured). WS message, A3/A4/A6/A7/A11/A12 proved; A8/A9/A10 reading; MF Java neither refused pre-existing (lib.rs:626); UCA078 alone in MF still UCA067 at CALL. Worktree t1140 fast-forwarded 1b73754d4 -> 36deb7891 (origin/main, ledger only after 118f80ca7); throwaway removed, pool task cleaned.
 
-- 2026-12-31 13:55 internal-designer: design written on branch t1140 based on origin/main 013ca5a52 (fast-forward from 36deb7891): design/calls.md "Setting the address of the item which redefines another" (IBM/MF lift of pointers.rs redefines guard; GC sets/shares_given_address_gc rule; refusals/orders), design/cases/calls.tsv CALLS-1145 and 1180-1199, 1870-1899 (50 rows), guide docs/using/calls.md en/zh/ja (message row, new subsection with tested example, Java paragraph), compatibility checked (no row mentions REDEFINES limitation). Matrix selfcheck/T1140-matrix.tsv 270 combinations; logs today.log, cobc.log (cobc 3.2), rule-against-rows.log (72 subcases 0 mismatches), remedies.log; proof T1140-design.tsv (gate.py proof whole). Committed 489ad5028, then return 1 fixed in 6135d1e7c; docs tests pass; resubmitted to gate.
+- 2026-12-31 13:55 internal-designer: design written on branch t1140 based on origin/main 013ca5a52 (fast-forward from 36deb7891): design/calls.md "Setting the address of the item which redefines another" (IBM/MF lift of pointers.rs redefines guard; GC sets/shares_given_address_gc rule; refusals/orders), design/cases/calls.tsv CALLS-1145 and 1180-1199, 1870-1899 (50 rows), guide docs/using/calls.md en/zh/ja (message row, new subsection with tested example, Java paragraph), compatibility checked (no row mentions REDEFINES limitation). Matrix selfcheck/T1140-matrix.tsv 270 combinations; logs today.log, cobc.log (cobc 3.2), rule-against-rows.log (72 subcases 0 mismatches), remedies.log; proof T1140-design.tsv (gate.py proof whole). Committed 489ad5028, return 1 fixed 6135d1e7c, return 2 fixed f172d5f76; docs tests pass; resubmitted to gate.
 
 - 2026-12-31 14:17 internal-designer: design return 1 fixed in 6135d1e7c (t1140): (1) GC b_param_use_a shares A as both_use_a (row 1884/design table/matrix/model: only TAKE); (2) row 1897 byref_plain_d measured cobc 3.2 A abcd D 1234, source/log fixed, matrix cell added; (3) rule model rewritten (rule-model.py copied to logs; structural facts only, storage/place/byte simulation, no expected stored): 75 subcases, 0 disagreements against TSV 52 rows; (4) design/guide sentence qualified: A,B,D share Based only when A has a place; A skipped/not in records when only B has one; (5) matrix 285 cells add 1871/1887/1888/1896/1897/1900, GC byref today runs not old refusal, 1193 Java not supported yet, CICS per-dialect today, ways aligned (rows compiled/java yes only study-verified 1145/1181/1183/1186); (6) CALLS-1194 names ADRE added to both cics-call-address fixtures and .shows line E ne; (7) T1135 join stated in design and rows 1184/1898, guide MF clause removed; (8) guide remedy for subordinate is SET ADDRESS OF whole record; row 1887 USING A C; five paths; 1881 typo; 1196/1896 sources/status fixed; (9) rows 1189/1196 ok/refused with test function call_cases, How::sets wording fixed, proof line numbers updated. Docs tests design_cases 5, docs_contents 3, manual_pages 3 pass; proof whole.
+
+- 2026-12-31 14:30 internal-designer: design return 2 fixed in f172d5f76: (1) design/calls.md qualifies one Based at A (one parameter / A addressed / GC rule), separate UCA078-accepted own Based per parameter and both_b_only A in Area::Parameter; (2) row 1900 situation DISPLAY A B matches model; (3) guide en/zh/ja scopes A refusal to IBM/MF, states GC shares when A is parameter or used, qualifies moving together (one parameter / UCA078 accepted / no place); (4) row 1896 ways read and matrix read. Model 75/0, matrix 285, docs tests pass, proof whole (with cause line).
 
 ## Time
 - 2026-12-31 12:48 → 13:05 task-investigator (17 min)
@@ -44,6 +46,7 @@ Valid by Enterprise COBOL 6.4 LR p. 443 (any level 01 or 77 of LINKAGE) and Micr
 - 2026-12-31 13:31 → 13:34 task-investigator (3 min, study revised after feasibility return)
 - 2026-12-31 13:43 → 2026-12-31 13:58 internal-designer (15 min)
 - 2026-12-31 14:07 → 2026-12-31 14:21 internal-designer (14 min; design return 1 fixed)
+- 2026-12-31 14:24 → 2026-12-31 14:30 internal-designer (6 min; design return 2 fixed)
 
 ## Result
 

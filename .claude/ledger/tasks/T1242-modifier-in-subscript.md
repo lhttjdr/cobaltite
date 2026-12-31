@@ -6,14 +6,14 @@ state: review
 priority: high
 size: S
 estimate_h: 3
-actual_min: 220
+actual_min: 249
 depends: [T1196]
 claims: [crates/cobaltite-semantics/src/{syntax,types,prototypes,calls,given,uses,texts,resolve}.rs, design/own-part.md, design/cases/own-part.tsv]
 branch: t1242-own-part
 worktree: ../koopa-rs-t1242-own-part
 progress: 100
 batch: 303
-updated: 2026-12-31 13:57
+updated: 2026-12-31 14:26
 kind: code
 phases: [study, design, code, unit]
 ---
@@ -36,9 +36,11 @@ Found by grep in T1196 (list in its task file), none tried. Table: each place x 
 
 - 2026-12-31 13:20 runtime-engineer: merged origin/main 118f80ca7 (main newer than next d1f24ca23); conflicts resolved (syntax/calls/tests/docs). Pool: semantics, interp prototypes, graph, check_for, library_routines, manual_pages green; own_part_cases and own_part_checks fail only owp-036-start: length_of_part split the part text at the first colon, inside FUNCTION NUMVAL (P (1:1)); now reads the two arithmeticExpression children (prototypes.rs).
 - 2026-12-31 13:57 runtime-engineer: 77f9f00a6 fix; own_part_cases, lint own_part, micro_focus_prototypes, types green. Precheck 118f80ca7 ok (1429 s): check, clippy, rules 46, results 53984 programs / 1642 as told, tests 65+103. Code loop handed to review.
+- 2026-12-31 14:26 runtime-engineer: code returned. 94365cb8f: guide en/zh/ja and design separate W(1:FUNCTION NUMVAL(Q)) (unknown before the run) from W(1:LENGTH OF P) (Cobaltite does not work it out yet, OWP-039). tests-for.py 118f80ca7 re-run on 94365cb8f: 811 passed, 0 failed (semantics 419, cli graph 284, interp 75, docs 11, lint docs 1, guide consumers 21), log selfcheck/T1242-logs/tests.log; selfcheck and task counts corrected (128/84).
 
 ## Time
 - 2026-12-31 13:02 → 13:57 runtime-engineer (55 min)
+- 2026-12-31 13:57 → 14:26 runtime-engineer (29 min)
 - 2026-12-30 14:35 → 2026-12-30 15:08 task-investigator (T1203 and T1242 together)
 - 2026-12-30 15:09 → 2026-12-30 16:13 feasibility-checker, internal-designer (T1242 and T1203 together; paused about 40 minutes)
 - 2026-12-30 16:27 → 2026-12-30 16:56 internal-designer (T1242 and T1203 together)
@@ -47,9 +49,11 @@ Found by grep in T1196 (list in its task file), none tried. Table: each place x 
 
 - 2026-12-31 13:02 runtime-engineer: resume code loop; commit staged tree, merge origin/main 118f80ca7 (contains 7422a14af), run tests in pool.
 
+- 2026-12-31 14:30 runtime-engineer: code passed. Binding notes fixed: table_elements.rs:45 in selfcheck/T1242-code.tsv; case table has 86 rows (the design had 82 before code added 4; earlier gate text said 82). Unit loop next.
+
 ## Where it stands
-- committed on t1242-own-part: 988dba0fb code; e085c37f8 merge origin/main 118f80ca7; 77f9f00a6 length_of_part fix; clean.
-- precheck of 77f9f00a6 against 118f80ca7: ok. Code submitted at gate.
+- committed on t1242-own-part: 988dba0fb code; e085c37f8 merge origin/main 118f80ca7; 77f9f00a6 length_of_part fix; 94365cb8f guide/design wording; clean.
+- precheck of 77f9f00a6 against 118f80ca7: ok; tested again on 94365cb8f and resubmitted.
 
 ## Result
 
@@ -57,8 +61,8 @@ Code loop done, in review. Merged base: origin/main 118f80ca7 (contains 7422a14a
 
 - Code: `own_below`, `own_part`, `has_part`, `is_within_operand` in `syntax.rs`; places in types, prototypes, calls, given, uses, texts, resolve; `length_of_part` reads the two `arithmeticExpression` children.
 - Tests: `own_part_cases.txt` (128 cases, three ways), `own_part_checks.txt` (84, check and lint, analyze for OWP-047/048), `own_part_pairs.tsv` (3,939 pairs), `own_part_in_the_text_of_dynamic_sql`, two unit tests in `syntax.rs`, three guide tests.
-- Docs: `design/own-part.md`, `design/cases/own-part.tsv`, `docs/{,zh/,ja/}using/other-results.md` and `lint.md` sections and rows. Compatibility tables unchanged (these forms are not rows there).
-- Precheck 77f9f00a6 against 118f80ca7: ok; check/clippy clean, rules 46, results 53,984 programs and all 1,642 changed as told, tests 65+103 passed. Logs: `selfcheck/T1242-logs/precheck.log`, `tests.log`, `unit.log`. Proof: `selfcheck/T1242-code.tsv` (whole).
+- Docs: `design/own-part.md`, `design/cases/own-part.tsv` (86 rows), `docs/{,zh/,ja/}using/other-results.md` and `lint.md` sections and rows. Compatibility tables unchanged (these forms are not rows there).
+- Precheck 77f9f00a6 against 118f80ca7: ok; check/clippy clean, rules 46, results 53,984 programs and all 1,642 changed as told, tests 65+103 passed. Returned; 94365cb8f corrects the guide/design wording (OWP-038 vs OWP-039). tests-for.py 118f80ca7 re-run on 94365cb8f: 811 passed, 0 failed. Logs: `selfcheck/T1242-logs/precheck.log`, `tests.log`, `code-red-owp-036.log`. Proof: `selfcheck/T1242-code.tsv` (whole).
 
 ## Affected
 
