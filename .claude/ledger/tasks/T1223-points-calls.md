@@ -2,7 +2,7 @@
 id: T1223
 title: "Points settled by the search: UCA082 (CASE, unquoted PROGRAM-ID as written), UCA052 (CBL_READ_FILE flags 128), UCA021 message"
 short: "Micro Focus CASE：不加引号的程序名按原样保留；库例程读文件"
-state: doing
+state: merge-queue
 priority: high
 size: L
 estimate_h: 7
@@ -115,3 +115,4 @@ Slice 1a: a program which looked at the buffer after flags 128 stopped with UCA0
 - **Guide:** the row of "Affected" on two names also names a program entered by a pointer, or as the main program, before the CALL by the file name (CALLS-1587).
 - Compiled is `read` in every row: CALLS-1656, 1592 and 1599 are run compiled first.
 - 2026-12-30 21:02 PM: 'active' of an entryCallback stays with the own name alone, as today: a row with a file name there, and Known limits.
+- 2026-12-31 16:59 pm: unit PASSED (e266729a0 on t1223-files).
