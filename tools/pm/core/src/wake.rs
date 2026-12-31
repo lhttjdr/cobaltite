@@ -6,7 +6,7 @@ use crate::delivery::number_of;
 use crate::points::{self, Points};
 use crate::rows::{Fields, field_versions, query};
 use crate::spool::{LastRun, Spool};
-use crate::templates::{Step, Template};
+use crate::templates::{Kind, Template};
 use crate::work::{OVER, replaced, text};
 use crate::{Reader, Result, bad};
 use pm_api::{Code, Duty, Refusal};
@@ -21,7 +21,7 @@ const MOVED_ON: i64 = 600;
 pub(crate) struct Load {
     in_work: i64,
     through: i64,
-    /// Role -> steps which wait for a reviewer, and since when the first of them.
+    /// Role -> tasks which wait for a reviewer, and since when the first of them.
     reviews: BTreeMap<String, (i64, i64)>,
     now: i64,
 }
@@ -32,24 +32,24 @@ pub(crate) fn load(connection: &Connection, now: i64) -> Result<Load> {
     };
     let mut reviews: BTreeMap<String, (i64, i64)> = BTreeMap::new();
     for owner in owners(connection)? {
-        let Some(step) = owner.next().filter(|s| waits_for_reviewer(s)) else {
+        let Some(task) = owner.next().filter(|s| waits_for_reviewer(s)) else {
             continue;
         };
-        let role = step
+        let role = task
             .definition
             .reviewer
             .first()
             .cloned()
             .unwrap_or_default();
         let entry = reviews.entry(role).or_insert((0, i64::MAX));
-        *entry = (entry.0 + 1, entry.1.min(step.since));
+        *entry = (entry.0 + 1, entry.1.min(task.since));
     }
     Ok(Load {
         in_work: count(
-            "SELECT count(*) AS n FROM item WHERE kind = 'task' AND state IN ('doing', 'blocked')",
+            "SELECT count(*) AS n FROM item WHERE kind = 'issue' AND state IN ('doing', 'blocked')",
         )?,
         through: count(
-            "SELECT count(*) AS n FROM item WHERE kind = 'task' AND state = 'merge-queue'",
+            "SELECT count(*) AS n FROM item WHERE kind = 'issue' AND state = 'merge-queue'",
         )?,
         reviews,
         now,
@@ -61,19 +61,19 @@ impl Load {
         let mut found = Vec::new();
         if self.in_work > 40 {
             found.push(format!(
-                "{} tasks in work: finish or drop before beginning",
+                "{} issues in work: finish or drop before beginning",
                 self.in_work
             ));
         }
         for (role, (count, since)) in &self.reviews {
             let minutes = (self.now - since) / 60;
             if *count > 3 || minutes > 60 {
-                found.push(format!("{count} steps wait for {role}, the first for {minutes} minutes: dispatch reviewers first"));
+                found.push(format!("{count} tasks wait for {role}, the first for {minutes} minutes: dispatch reviewers first"));
             }
         }
         if self.through > 5 {
             found.push(format!(
-                "{} tasks are through and not pushed: no new study or design; open a delivery",
+                "{} issues are through and not pushed: no new study or design; open a delivery",
                 self.through
             ));
         }
@@ -90,14 +90,14 @@ impl Load {
     }
 }
 
-/// A task, delivery or sprint in work, with its steps.
+/// An issue, delivery or sprint in work, with its tasks.
 struct Owner {
     id: String,
     kind: String,
     state: String,
     row: Fields,
     since: i64,
-    steps: Vec<At>,
+    tasks: Vec<At>,
 }
 
 struct At {
@@ -108,30 +108,30 @@ struct At {
     author: Option<String>,
     reviewer: Option<String>,
     last_author: Option<String>,
-    definition: Step,
+    definition: Kind,
 }
 
 impl Owner {
     fn next(&self) -> Option<&At> {
-        self.steps
+        self.tasks
             .iter()
             .find(|s| !OVER.contains(&s.state.as_str()))
     }
 
-    /// The step before the next one, when it was passed.
+    /// The task before the next one, when it was passed.
     fn passed(&self) -> Option<&At> {
         let at = self
-            .steps
+            .tasks
             .iter()
             .position(|s| !OVER.contains(&s.state.as_str()))?;
-        self.steps[..at].iter().rev().find(|s| s.state == "done")
+        self.tasks[..at].iter().rev().find(|s| s.state == "done")
     }
 }
 
-fn waits_for_reviewer(step: &At) -> bool {
-    step.reviewer.is_none()
-        && (step.state == "review"
-            || (step.definition.author.is_empty() && step.state != "blocked"))
+fn waits_for_reviewer(task: &At) -> bool {
+    task.reviewer.is_none()
+        && (task.state == "review"
+            || (task.definition.author.is_empty() && task.state != "blocked"))
 }
 
 /// In the place of a reason which nobody gave.
@@ -140,13 +140,13 @@ pub(crate) const NO_REASON: &str = "no reason is told";
 /// When a field of an item was set last.
 pub(crate) fn set_at(connection: &Connection, item: &Fields, field: &str) -> Result<i64> {
     let seq = field_versions(item)?.get(field).and_then(|v| v[1].as_i64());
-    let sql = "SELECT max(at) AS at FROM change WHERE seq = ?1 OR (?1 IS NULL AND item = ?2 AND verb IN ('new_task', 'open_delivery'))";
+    let sql = "SELECT max(at) AS at FROM change WHERE seq = ?1 OR (?1 IS NULL AND item = ?2 AND verb IN ('new_issue', 'open_delivery'))";
     Ok(query(connection, sql, &[&seq, &text(item, "id")])?
         .first()
         .map_or(0, |r| number_of(r, "at")))
 }
 
-/// Everything whose steps can be worked at now, and blocked tasks.
+/// Everything whose tasks can be worked at now, and blocked issues.
 fn owners(connection: &Connection) -> Result<Vec<Owner>> {
     let mut templates: HashMap<(String, i64), Template> = HashMap::new();
     for row in query(connection, "SELECT * FROM template", &[])? {
@@ -157,15 +157,15 @@ fn owners(connection: &Connection) -> Result<Vec<Owner>> {
     }
     let sql = "SELECT i.*, coalesce(t.template, i.kind) AS template, coalesce(t.template_version, d.template_version, s.template_version, 0) AS template_version,
             t.joined_commit, d.stop_at, s.goal
-        FROM item i LEFT JOIN task t ON t.item = i.id LEFT JOIN delivery d ON d.item = i.id LEFT JOIN sprint s ON s.item = i.id
-        WHERE i.kind = 'task' AND i.state IN ('doing', 'blocked', 'merge-queue') OR i.kind = 'delivery' AND i.state = 'open'
+        FROM item i LEFT JOIN issue t ON t.item = i.id LEFT JOIN delivery d ON d.item = i.id LEFT JOIN sprint s ON s.item = i.id
+        WHERE i.kind = 'issue' AND i.state IN ('doing', 'blocked', 'merge-queue') OR i.kind = 'delivery' AND i.state = 'open'
             OR i.kind = 'sprint' AND i.state IN ('closed', 'cancelled')
             AND EXISTS (SELECT 1 FROM item x WHERE x.parent = i.id AND x.state NOT IN ('done', 'skipped'))
         ORDER BY i.kind, length(i.id), i.id";
-    let steps = "SELECT i.*, s.key, s.submitted_by, (SELECT user FROM assignment WHERE step = i.id AND duty = 'author' AND until IS NULL) AS author,
-            (SELECT user FROM assignment WHERE step = i.id AND duty = 'reviewer' AND until IS NULL) AS reviewer,
-            (SELECT user FROM assignment WHERE step = i.id AND duty = 'author' ORDER BY number DESC LIMIT 1) AS last_author
-        FROM item i JOIN step s ON s.item = i.id WHERE i.parent = ?1 ORDER BY i.position";
+    let tasks = "SELECT i.*, s.key, s.submitted_by, (SELECT user FROM assignment WHERE task = i.id AND duty = 'author' AND until IS NULL) AS author,
+            (SELECT user FROM assignment WHERE task = i.id AND duty = 'reviewer' AND until IS NULL) AS reviewer,
+            (SELECT user FROM assignment WHERE task = i.id AND duty = 'author' ORDER BY number DESC LIMIT 1) AS last_author
+        FROM item i JOIN task s ON s.item = i.id WHERE i.parent = ?1 ORDER BY i.position";
     let mut found = Vec::new();
     for row in query(connection, sql, &[])? {
         let template = templates.get(&(
@@ -173,17 +173,17 @@ fn owners(connection: &Connection) -> Result<Vec<Owner>> {
             number_of(&row, "template_version"),
         ));
         let mut own = Vec::new();
-        for step in query(connection, steps, &[&text(&row, "id")])? {
-            let word = |name: &str| step[name].as_str().map(str::to_owned);
-            let Some(definition) = template.and_then(|t| t.step(text(&step, "key"))).cloned()
+        for task in query(connection, tasks, &[&text(&row, "id")])? {
+            let word = |name: &str| task[name].as_str().map(str::to_owned);
+            let Some(definition) = template.and_then(|t| t.task(text(&task, "key"))).cloned()
             else {
                 continue;
             };
             own.push(At {
-                id: text(&step, "id").into(),
-                key: text(&step, "key").into(),
-                state: text(&step, "state").into(),
-                since: set_at(connection, &step, "state")?,
+                id: text(&task, "id").into(),
+                key: text(&task, "key").into(),
+                state: text(&task, "state").into(),
+                since: set_at(connection, &task, "state")?,
                 author: word("author"),
                 reviewer: word("reviewer"),
                 last_author: word("last_author"),
@@ -195,7 +195,7 @@ fn owners(connection: &Connection) -> Result<Vec<Owner>> {
             kind: text(&row, "kind").into(),
             state: text(&row, "state").into(),
             since: set_at(connection, &row, "state")?,
-            steps: own,
+            tasks: own,
             row,
         });
     }
@@ -233,7 +233,7 @@ impl Reader {
             .unwrap_or_default())
     }
 
-    /// Why the task or step was blocked: the reason of that change.
+    /// Why the issue or task was blocked: the reason of that change.
     pub(crate) fn why_blocked(&self, item: &str) -> Result<String> {
         let sql = "SELECT reason FROM change WHERE item = ?1 AND verb IN ('set_state', 'block', 'import') AND reason IS NOT NULL ORDER BY seq DESC LIMIT 1";
         Ok(self
@@ -244,13 +244,13 @@ impl Reader {
             .unwrap_or_else(|| NO_REASON.into()))
     }
 
-    /// What a task waits for: open dependencies, and open tasks which were cut from it. And whether something it waited
+    /// What an issue waits for: open dependencies, and open issues which were cut from it. And whether something it waited
     /// for has ended since a moment.
-    fn waits(&self, task: &str, since: i64) -> Result<(Vec<String>, Vec<String>)> {
+    fn waits(&self, issue: &str, since: i64) -> Result<(Vec<String>, Vec<String>)> {
         let sql = "SELECT i.* FROM depends d JOIN item i ON i.id = d.on_item WHERE d.item = ?1 AND d.kind = 'finish'
-            UNION SELECT i.* FROM item i WHERE i.kind = 'task' AND (i.parent = ?1 OR i.parent IN (SELECT id FROM item WHERE parent = ?1 AND kind = 'step'))";
+            UNION SELECT i.* FROM item i WHERE i.kind = 'issue' AND (i.parent = ?1 OR i.parent IN (SELECT id FROM item WHERE parent = ?1 AND kind = 'task'))";
         let (mut open, mut ended) = (Vec::new(), Vec::new());
-        for on in self.rows(sql, &[&task])? {
+        for on in self.rows(sql, &[&issue])? {
             if !OVER.contains(&text(&on, "state")) {
                 open.push(format!("{} ({})", text(&on, "id"), text(&on, "state")));
             } else if set_at(self.connection(), &on, "state")? >= since {
@@ -335,34 +335,34 @@ impl Reader {
         {
             // The PM has no agent to look at: what is its own is told as such.
             if user["role"] == "pm" {
-                let step = user["step"].as_str().unwrap_or_default();
+                let task = user["task"].as_str().unwrap_or_default();
                 lines.add(
                     "REPORT",
-                    step,
+                    task,
                     "report",
                     user["since"].as_i64().unwrap_or(0),
-                    format!("yours: pm start {step}, then the text and pm submit"),
+                    format!("yours: pm start {task}, then the text and pm submit"),
                 );
                 continue;
             }
             let word = |name: &str| user[name].as_str().unwrap_or_default();
-            let (id, step) = (word("id"), word("step"));
-            let task = step.split_once('.').map_or(step, |(task, _)| task);
+            let (id, task) = (word("id"), word("task"));
+            let issue = crate::names::owner_of(task);
             let key = self
-                .rows("SELECT key FROM step WHERE item = ?1", &[&step])?
+                .rows("SELECT key FROM task WHERE item = ?1", &[&task])?
                 .first()
                 .map(|r| text(r, "key").to_owned())
                 .unwrap_or_default();
             let last = user["last_activity"].as_i64().unwrap_or(0);
             let since = user["since"].as_i64().unwrap_or(0);
             let own: Vec<_> = runs
-                .get(task)
+                .get(issue)
                 .into_iter()
                 .flatten()
                 .filter(|r| r.asked >= since)
                 .collect();
             let turn = matches!(
-                (word("duty"), word("step_state")),
+                (word("duty"), word("task_state")),
                 ("author", "doing") | ("reviewer", "review")
             );
             if let Some(run) = own
@@ -382,17 +382,17 @@ impl Reader {
                     .chars()
                     .take(60)
                     .collect();
-                lines.add("DEAD-RUN", step, &key, run.asked, format!("{id} waits for a test run which was killed (\"{command}\", asked {}{on}): tell it to run it again", self.clock(run.asked)?));
+                lines.add("DEAD-RUN", task, &key, run.asked, format!("{id} waits for a test run which was killed (\"{command}\", asked {}{on}): tell it to run it again", self.clock(run.asked)?));
                 continue;
             }
             let minutes = (now - last) / 60;
             match word("sign") {
-                "LOST" if user["agent_id"].is_null() => lines.add("LOST", step, &key, since, format!("{id}: no agent has taken it up since {}: start it, or pm resume {id} --new", self.clock(since)?)),
-                "LOST" => lines.add("LOST", step, &key, last, format!("{id}: its agent ended without a hand-over: pm resume {id}")),
-                "RETURNED" => lines.add("RETURNED", step, &key, since, format!("{id} was not told of the return: pm resume {id}")),
+                "LOST" if user["agent_id"].is_null() => lines.add("LOST", task, &key, since, format!("{id}: no agent has taken it up since {}: start it, or pm resume {id} --new", self.clock(since)?)),
+                "LOST" => lines.add("LOST", task, &key, last, format!("{id}: its agent ended without a hand-over: pm resume {id}")),
+                "RETURNED" => lines.add("RETURNED", task, &key, since, format!("{id} was not told of the return: pm resume {id}")),
                 // It waits for its tests, which go on.
                 "STALE" if own.iter().any(|r| r.goes_on()) => {}
-                "STALE" => lines.add("STALE", step, &key, last, format!("{id}, no activity for {minutes} minutes")),
+                "STALE" => lines.add("STALE", task, &key, last, format!("{id}, no activity for {minutes} minutes")),
                 _ => {}
             }
         }
@@ -442,7 +442,7 @@ impl Reader {
             }
         }
         if owner.state == "merge-queue" {
-            let red = "SELECT * FROM delivery_task WHERE task = ?1 AND outcome = 'taken_out' AND red <> '' AND repeat <> '' ORDER BY delivery DESC LIMIT 1";
+            let red = "SELECT * FROM delivery_issue WHERE issue = ?1 AND outcome = 'taken_out' AND red <> '' AND repeat <> '' ORDER BY delivery DESC LIMIT 1";
             if owner.row["joined_commit"].is_null()
                 && let Some(red) = self.rows(red, &[id])?.first()
             {
@@ -469,17 +469,17 @@ impl Reader {
             }
             return Ok(());
         }
-        let Some(step) = owner.next() else {
-            if owner.kind == "task" {
+        let Some(task) = owner.next() else {
+            if owner.kind == "issue" {
                 let (open, _) = self.waits(id, 0)?;
                 if open.is_empty() {
-                    let since = owner.steps.iter().map(|s| s.since).max().unwrap_or(0);
+                    let since = owner.tasks.iter().map(|s| s.since).max().unwrap_or(0);
                     lines.add(
                         "CLOSE",
                         id,
                         "",
                         since,
-                        "all steps have passed, and it is still doing".into(),
+                        "all tasks have passed, and it is still doing".into(),
                     );
                 } else {
                     lines.add(
@@ -487,7 +487,7 @@ impl Reader {
                         id,
                         "",
                         owner.since,
-                        format!("all steps have passed; waits for {}", open.join(", ")),
+                        format!("all tasks have passed; waits for {}", open.join(", ")),
                     );
                 }
             } else if owner.kind == "delivery" {
@@ -496,46 +496,46 @@ impl Reader {
                     id,
                     "",
                     0,
-                    format!("all steps have passed: push it, then pm delivery push {id}"),
+                    format!("all tasks have passed: push it, then pm delivery push {id}"),
                 );
             }
             return Ok(());
         };
-        let sql = "SELECT cause FROM review WHERE verdict = 'return' AND kind = 'step' AND coalesce(fault_step, item) = ?1 ORDER BY number";
-        let returns = self.rows(sql, &[&step.id])?;
+        let sql = "SELECT cause FROM review WHERE verdict = 'return' AND kind = 'task' AND coalesce(fault_task, item) = ?1 ORDER BY number";
+        let returns = self.rows(sql, &[&task.id])?;
         if returns.len() > 1 && returns.last().is_some_and(|r| r["cause"].is_null()) {
             lines.add(
                 "CAUSE",
-                &step.id,
-                &step.key,
-                step.since,
+                &task.id,
+                &task.key,
+                task.since,
                 format!(
                     "{} returns and no common cause: pm cause {}",
                     returns.len(),
-                    step.id
+                    task.id
                 ),
             );
         }
-        let was = step
+        let was = task
             .last_author
             .as_ref()
             .map(|u| format!("; was {u}"))
             .unwrap_or_default();
-        if step.state == "blocked" {
+        if task.state == "blocked" {
             lines.add(
                 "BLOCKED",
-                &step.id,
-                &step.key,
-                step.since,
+                &task.id,
+                &task.key,
+                task.since,
                 format!(
                     "{}: {}",
-                    step.author.as_deref().unwrap_or("nobody"),
-                    self.why_blocked(&step.id)?
+                    task.author.as_deref().unwrap_or("nobody"),
+                    self.why_blocked(&task.id)?
                 ),
             );
-        } else if waits_for_reviewer(step) {
+        } else if waits_for_reviewer(task) {
             let mut free = Vec::new();
-            for role in step.definition.roles(Duty::Reviewer) {
+            for role in task.definition.roles(Duty::Reviewer) {
                 let sql = "SELECT id FROM user u WHERE role = ?1 AND active = 1 AND NOT EXISTS (SELECT 1 FROM assignment WHERE user = u.id AND until IS NULL) ORDER BY length(id), id";
                 free.extend(
                     self.rows(sql, &[role])?
@@ -550,21 +550,21 @@ impl Reader {
             };
             lines.add(
                 "REVIEW",
-                &step.id,
-                &step.key,
-                step.since,
+                &task.id,
+                &task.key,
+                task.since,
                 format!("waits for a reviewer; {free}"),
             );
-        } else if step.author.is_none() && step.state == "returned" {
+        } else if task.author.is_none() && task.state == "returned" {
             lines.add(
                 "RETURNED",
-                &step.id,
-                &step.key,
-                step.since,
+                &task.id,
+                &task.key,
+                task.since,
                 format!("{} returns, nobody at it{was}", returns.len()),
             );
-        } else if step.author.is_none() && matches!(step.state.as_str(), "todo" | "doing") {
-            let (open, _) = if owner.kind == "task" {
+        } else if task.author.is_none() && matches!(task.state.as_str(), "todo" | "doing") {
+            let (open, _) = if owner.kind == "issue" {
                 self.waits(id, 0)?
             } else {
                 (Vec::new(), Vec::new())
@@ -572,14 +572,14 @@ impl Reader {
             let passed = owner.passed();
             let since = passed
                 .map_or(owner.since, |p| p.since)
-                .max(if step.state == "doing" { step.since } else { 0 });
+                .max(if task.state == "doing" { task.since } else { 0 });
             if !open.is_empty() {
                 lines.add(
                     "PAUSED",
-                    &step.id,
-                    &step.key,
+                    &task.id,
+                    &task.key,
                     since,
-                    format!("nobody at it; the task waits for {}", open.join(", ")),
+                    format!("nobody at it; the issue waits for {}", open.join(", ")),
                 );
             } else {
                 let after = passed
@@ -593,12 +593,12 @@ impl Reader {
                     .unwrap_or_default();
                 lines.add(
                     "NOBODY",
-                    &step.id,
-                    &step.key,
+                    &task.id,
+                    &task.key,
                     since,
                     format!(
-                        "in work, and its next step has no author{after}{was}{}",
-                        self.stands_in_the_way(&step.id)?
+                        "in work, and its next task has no author{after}{was}{}",
+                        self.stands_in_the_way(&task.id)?
                     ),
                 );
             }
@@ -607,26 +607,26 @@ impl Reader {
     }
 
     /// Why nobody can be dispatched there now: `; not yet: crates/x/** is claimed by …`
-    fn stands_in_the_way(&self, step: &str) -> Result<String> {
-        let refused = self.refused(step)?;
+    fn stands_in_the_way(&self, task: &str) -> Result<String> {
+        let refused = self.refused(task)?;
         Ok(refused
             .map(|r| format!("; not yet: {}", r.message))
             .unwrap_or_default())
     }
 
     /// What the dispatch of an author would answer now, by the same rules.
-    fn refused(&self, step: &str) -> Result<Option<Refusal>> {
+    fn refused(&self, task: &str) -> Result<Option<Refusal>> {
         let outside = crate::rows::Outside::default();
         let tx = crate::rows::Tx::look(self.connection(), &outside, 0)?;
-        let place = crate::work::Place::of(&tx, step)?;
+        let place = crate::work::Place::of(&tx, task)?;
         match crate::work::may_begin(&tx, &place) {
             Err(refusal) if refusal.error == Code::Internal => Err(refusal),
             answer => Ok(answer.err()),
         }
     }
 
-    /// `{in_work, ready, refused, not_through}`: what is to be done next at each task in work, which tasks can start, and
-    /// which a dispatch would refuse and why; all in the order of the points. With a delivery only its tasks.
+    /// `{in_work, ready, refused, not_through}`: what is to be done next at each issue in work, which issues can start, and
+    /// which a dispatch would refuse and why; all in the order of the points. With a delivery only its issues.
     pub fn next(&self, delivery: Option<&str>) -> Result<Value> {
         let _moment = self
             .connection()
@@ -645,8 +645,8 @@ impl Reader {
                         format!("There is no delivery {id}."),
                     ));
                 }
-                let rows = self.rows("SELECT task FROM delivery_task WHERE delivery = ?1 AND coalesce(outcome, '') NOT IN ('taken_out', 'planned')", &[&id])?;
-                Some(rows.iter().map(|r| text(r, "task").to_owned()).collect())
+                let rows = self.rows("SELECT issue FROM delivery_issue WHERE delivery = ?1 AND coalesce(outcome, '') NOT IN ('taken_out', 'planned')", &[&id])?;
+                Some(rows.iter().map(|r| text(r, "issue").to_owned()).collect())
             }
         };
         let wanted = |id: &str| inside.as_ref().is_none_or(|i| i.iter().any(|t| t == id));
@@ -655,7 +655,10 @@ impl Reader {
             .map(|o| (o.id.clone(), o))
             .collect();
         let titles: HashMap<String, Fields> = self
-            .rows("SELECT id, title, short FROM item WHERE kind = 'task'", &[])?
+            .rows(
+                "SELECT id, title, short FROM item WHERE kind = 'issue'",
+                &[],
+            )?
             .into_iter()
             .map(|r| (text(&r, "id").to_owned(), r))
             .collect();
@@ -672,23 +675,23 @@ impl Reader {
         };
         let (mut in_work, mut ready, mut refused) = (Vec::new(), Vec::new(), Vec::new());
         let mut not_through = 0;
-        for task in order.iter().filter(|p| wanted(&p.id)) {
-            if let Some(owner) = owners.get(&task.id) {
+        for issue in order.iter().filter(|p| wanted(&p.id)) {
+            if let Some(owner) = owners.get(&issue.id) {
                 not_through += i64::from(owner.state != "merge-queue");
-                in_work.push(entry(task, action(owner)));
+                in_work.push(entry(issue, action(owner)));
             } else if inside.is_none() {
-                let sql = "SELECT id FROM item WHERE parent = ?1 AND kind = 'step' AND state NOT IN ('done', 'skipped') ORDER BY position LIMIT 1";
-                let Some(step) = self.rows(sql, &[&task.id])?.pop() else {
+                let sql = "SELECT id FROM item WHERE parent = ?1 AND kind = 'task' AND state NOT IN ('done', 'skipped') ORDER BY position LIMIT 1";
+                let Some(task) = self.rows(sql, &[&issue.id])?.pop() else {
                     ready.push(entry(
-                        task,
-                        "put it into work: all its steps are over".into(),
+                        issue,
+                        "put it into work: all its tasks are over".into(),
                     ));
                     continue;
                 };
-                match self.refused(text(&step, "id"))? {
-                    None => ready.push(entry(task, "dispatch".into())),
+                match self.refused(text(&task, "id"))? {
+                    None => ready.push(entry(issue, "dispatch".into())),
                     Some(refusal) => {
-                        let mut entry = entry(task, refusal.message);
+                        let mut entry = entry(issue, refusal.message);
                         entry.insert("error".into(), json!(refusal.error));
                         refused.push(entry);
                     }
@@ -700,7 +703,7 @@ impl Reader {
         )
     }
 
-    /// Every open task with its points, in the order of work.
+    /// Every open issue with its points, in the order of work.
     pub fn points(&self) -> Result<Value> {
         Ok(json!(
             points::of(self.connection())?
@@ -721,9 +724,9 @@ impl Reader {
             .rows(sql, &[&day])?
             .pop()
             .ok_or_else(|| Refusal::new(Code::NotFound, format!("There is no sprint {day}.")))?;
-        let tasks = self.rows("SELECT t.*, i.title, i.short, i.state FROM sprint_task t JOIN item i ON i.id = t.task WHERE t.sprint = ?1 ORDER BY t.task", &[&day])?;
-        sprint.insert("figures".into(), figures(&tasks));
-        sprint.insert("tasks".into(), json!(tasks));
+        let issues = self.rows("SELECT t.*, i.title, i.short, i.state FROM sprint_issue t JOIN item i ON i.id = t.issue WHERE t.sprint = ?1 ORDER BY t.issue", &[&day])?;
+        sprint.insert("figures".into(), figures(&issues));
+        sprint.insert("issues".into(), json!(issues));
         let pushed = self.rows(
             "SELECT item FROM delivery WHERE pushed >= ?1 AND pushed < ?2 ORDER BY pushed",
             &[&number_of(&sprint, "from"), &number_of(&sprint, "to")],
@@ -743,21 +746,21 @@ impl Reader {
         let mut done = Vec::new();
         let mut last = None;
         for row in &before {
-            let tasks = self.rows(
-                "SELECT * FROM sprint_task WHERE sprint = ?1",
+            let issues = self.rows(
+                "SELECT * FROM sprint_issue WHERE sprint = ?1",
                 &[&text(row, "id")],
             )?;
-            let figures = figures(&tasks);
+            let figures = figures(&issues);
             done.push(figures["done"].as_i64().unwrap_or(0));
             last.get_or_insert(figures["completion"].clone());
         }
         done.sort_unstable();
         let size = done.get(done.len() / 2).copied();
-        let chosen = sprint["tasks"]
+        let chosen = sprint["issues"]
             .as_array()
             .into_iter()
             .flatten()
-            .map(|t| t["task"].clone())
+            .map(|t| t["issue"].clone())
             .collect::<Vec<_>>();
         let order = points::of(self.connection())?;
         let open = order
@@ -778,34 +781,34 @@ impl Reader {
         Ok(())
     }
 
-    /// A delivery with its tasks and steps.
+    /// A delivery with its issues and tasks.
     pub fn delivery(&self, id: &str) -> Result<Value> {
-        let mut item = self.item(id, &["steps", "links"])?;
+        let mut item = self.item(id, &["tasks", "links"])?;
         if item["kind"] != "delivery" {
             return Err(bad(format!("{id} is no delivery.")));
         }
-        item["tasks"] = json!(self.rows(crate::delivery::TASKS, &[&id])?);
+        item["issues"] = json!(self.rows(crate::delivery::ISSUES, &[&id])?);
         Ok(item)
     }
 }
 
-/// What is to be done next at a task in work.
+/// What is to be done next at an issue in work.
 fn action(owner: &Owner) -> String {
     match (owner.state.as_str(), owner.next()) {
         ("blocked", _) => "blocked: decide".into(),
         ("merge-queue", _) if owner.row["joined_commit"].is_null() => "join into next".into(),
         ("merge-queue", _) => "ready for a delivery".into(),
-        (_, None) => "close: all steps have passed".into(),
-        (_, Some(step)) => {
-            let key = &step.key;
-            match step.state.as_str() {
-                _ if waits_for_reviewer(step) => format!("dispatch a reviewer: {key}"),
+        (_, None) => "close: all tasks have passed".into(),
+        (_, Some(task)) => {
+            let key = &task.key;
+            match task.state.as_str() {
+                _ if waits_for_reviewer(task) => format!("dispatch a reviewer: {key}"),
                 "review" => format!(
                     "{} reviews {key}",
-                    step.reviewer.as_deref().unwrap_or_default()
+                    task.reviewer.as_deref().unwrap_or_default()
                 ),
                 "blocked" => format!("{key} is blocked: decide"),
-                state => match (&step.author, state) {
+                state => match (&task.author, state) {
                     (Some(author), "returned") => format!("{author} corrects {key}"),
                     (Some(author), _) => format!("{author} writes {key}"),
                     (None, "returned") => format!("dispatch an author: {key}, returned"),
@@ -816,10 +819,10 @@ fn action(owner: &Owner) -> String {
     }
 }
 
-/// Completion is what was done of the tasks chosen at the start; the rest are figures beside it.
-fn figures(tasks: &[Fields]) -> Value {
+/// Completion is what was done of the issues chosen at the start; the rest are figures beside it.
+fn figures(issues: &[Fields]) -> Value {
     let count = |chosen: &[&str], outcome: Option<&str>| {
-        tasks
+        issues
             .iter()
             .filter(|t| {
                 chosen.contains(&text(t, "chosen"))

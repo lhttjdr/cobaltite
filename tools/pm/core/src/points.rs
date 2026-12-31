@@ -11,7 +11,7 @@ use rusqlite::Connection;
 use serde_json::{Value, json};
 use std::collections::{BTreeMap, HashMap};
 
-/// A task of unknown size counts as one of this many hours.
+/// An issue of unknown size counts as one of this many hours.
 const USUAL_H: f64 = 3.0;
 
 #[derive(Clone, Debug, PartialEq)]
@@ -22,7 +22,7 @@ pub(crate) struct Points {
     pub marks: Option<[f64; 5]>,
     /// From its own marks, with the floors.
     pub own: Option<f64>,
-    /// With what it inherits from the tasks which wait for it.
+    /// With what it inherits from the issues which wait for it.
     pub points: Option<f64>,
     /// Points × size factor × 1.2 for written code: what the order goes by.
     pub order: f64,
@@ -64,7 +64,7 @@ fn size_factor(hours: f64) -> f64 {
         .map_or(0.8, |(_, f)| *f)
 }
 
-/// All open tasks, the first to be done first.
+/// All open issues, the first to be done first.
 pub(crate) fn of(connection: &Connection) -> Result<Vec<Points>> {
     let mut templates: HashMap<(String, i64), Template> = HashMap::new();
     for row in query(connection, "SELECT * FROM template", &[])? {
@@ -76,18 +76,18 @@ pub(crate) fn of(connection: &Connection) -> Result<Vec<Points>> {
             Template::parse(text(&row, "text"))?,
         );
     }
-    let mut steps: HashMap<String, Vec<(String, String)>> = HashMap::new();
+    let mut tasks: HashMap<String, Vec<(String, String)>> = HashMap::new();
     for row in query(
         connection,
-        "SELECT i.parent, s.key, i.state FROM step s JOIN item i ON i.id = s.item ORDER BY i.position",
+        "SELECT i.parent, s.key, i.state FROM task s JOIN item i ON i.id = s.item ORDER BY i.position",
         &[],
     )? {
-        steps
+        tasks
             .entry(text(&row, "parent").into())
             .or_default()
             .push((text(&row, "key").into(), text(&row, "state").into()));
     }
-    let sql = "SELECT i.id, i.state, i.field_versions, t.*, m.c, m.m, m.r, m.g, m.u FROM item i JOIN task t ON t.item = i.id LEFT JOIN mark m ON m.item = i.id
+    let sql = "SELECT i.id, i.state, i.field_versions, t.*, m.c, m.m, m.r, m.g, m.u FROM item i JOIN issue t ON t.item = i.id LEFT JOIN mark m ON m.item = i.id
         WHERE i.state NOT IN ('done', 'dropped') ORDER BY i.id";
     let mut all: BTreeMap<String, Points> = BTreeMap::new();
     for row in query(connection, sql, &[])? {
@@ -96,11 +96,11 @@ pub(crate) fn of(connection: &Connection) -> Result<Vec<Points>> {
             text(&row, "template").to_owned(),
             row["template_version"].as_i64().unwrap_or(0),
         ));
-        let steps = steps.remove(&id).unwrap_or_default();
+        let tasks = tasks.remove(&id).unwrap_or_default();
         let written = |(key, state): &(String, String)| {
             matches!(state.as_str(), "review" | "done")
                 && template
-                    .and_then(|t| t.step(key))
+                    .and_then(|t| t.task(key))
                     .is_some_and(|s| s.written)
         };
         let number = |name: &str| row[name].as_f64();
@@ -131,14 +131,14 @@ pub(crate) fn of(connection: &Connection) -> Result<Vec<Points>> {
             points: own,
             order: 0.0,
             hours: number("estimate_h").unwrap_or(USUAL_H),
-            written: steps.iter().any(written),
-            progress: crate::templates::progress(template, text(&row, "state"), steps.into_iter()),
+            written: tasks.iter().any(written),
+            progress: crate::templates::progress(template, text(&row, "state"), tasks.into_iter()),
             first,
             id: id.clone(),
         };
         all.insert(id, points);
     }
-    // A task has at least the points of the highest one which waits for it and whose code is not written yet.
+    // An issue has at least the points of the highest one which waits for it and whose code is not written yet.
     let waits: Vec<_> = query(
         connection,
         "SELECT item, on_item FROM depends WHERE kind = 'finish'",
@@ -166,14 +166,14 @@ pub(crate) fn of(connection: &Connection) -> Result<Vec<Points>> {
         }
     }
     let mut all: Vec<_> = all.into_values().collect();
-    for task in &mut all {
-        let rest = task.hours * (1.0 - task.progress.min(95) as f64 / 100.0);
+    for issue in &mut all {
+        let rest = issue.hours * (1.0 - issue.progress.min(95) as f64 / 100.0);
         let mut factor = size_factor(rest);
         // A common cause is never put off for its size.
-        if task.marks.is_some_and(|[_, m, _, g, _]| m.max(g) >= 8.0) {
+        if issue.marks.is_some_and(|[_, m, _, g, _]| m.max(g) >= 8.0) {
             factor = factor.max(1.0);
         }
-        task.order = task.points.unwrap_or(0.0) * factor * if task.written { 1.2 } else { 1.0 };
+        issue.order = issue.points.unwrap_or(0.0) * factor * if issue.written { 1.2 } else { 1.0 };
     }
     all.sort_by(|a, b| {
         let first = |p: &Points| p.first.as_ref().map_or(i64::MAX, |f| f.1);
@@ -186,8 +186,8 @@ pub(crate) fn of(connection: &Connection) -> Result<Vec<Points>> {
 }
 
 pub(crate) fn set_mark(tx: &mut Tx<'_>, who: &Actor, item: &str, mark: &Mark) -> Result<Done> {
-    if the_item(tx, item)?["kind"] != json!("task") {
-        return Err(bad(format!("{item} is no task.")));
+    if the_item(tx, item)?["kind"] != json!("issue") {
+        return Err(bad(format!("{item} is no issue.")));
     }
     if [mark.c, mark.m, mark.r, mark.g, mark.u]
         .iter()
@@ -227,12 +227,12 @@ pub(crate) fn set_first(
     words: Option<&str>,
     told: Option<&str>,
 ) -> Result<Done> {
-    if the_item(tx, item)?["kind"] != json!("task") {
-        return Err(bad(format!("{item} is no task.")));
+    if the_item(tx, item)?["kind"] != json!("issue") {
+        return Err(bad(format!("{item} is no issue.")));
     }
     if words.is_some_and(|w| w.trim().is_empty()) {
         return Err(bad(
-            "words is empty: leave it out to put the task back into its order.",
+            "words is empty: leave it out to put the issue back into its order.",
         ));
     }
     tx.set_item(item, json!({ "first": words }))?;
@@ -244,12 +244,12 @@ pub(crate) fn set_first(
 
 /// high, medium and low follow from the points. What the user put first or named, and what has no points, stays as it is.
 pub(crate) fn set_priorities(tx: &mut Tx<'_>) -> Result<()> {
-    for task in of(tx.connection())? {
-        let (Some(points), None) = (task.points, &task.first) else {
+    for issue in of(tx.connection())? {
+        let (Some(points), None) = (issue.points, &issue.first) else {
             continue;
         };
         if tx
-            .row("task", json!({ "item": task.id }))?
+            .row("issue", json!({ "item": issue.id }))?
             .is_some_and(|t| !t["priority_told"].is_null())
         {
             continue;
@@ -261,7 +261,7 @@ pub(crate) fn set_priorities(tx: &mut Tx<'_>) -> Result<()> {
         } else {
             "low"
         };
-        tx.set_item(&task.id, json!({ "priority": priority }))?;
+        tx.set_item(&issue.id, json!({ "priority": priority }))?;
     }
     Ok(())
 }

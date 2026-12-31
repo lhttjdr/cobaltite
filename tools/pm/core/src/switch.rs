@@ -11,32 +11,32 @@ use pm_api::{Actor, Duty, Refusal};
 use serde_json::{Value, json};
 use std::collections::BTreeMap;
 
-const HEAD: &str = "task\tstep\tduty\told name\tstate\tuser\tcommit\tif nobody, a dispatch says";
-/// The step waits for a dispatch.
+const HEAD: &str = "issue\ttask\tduty\told name\tstate\tuser\tcommit\tif nobody, a dispatch says";
+/// The task waits for a dispatch.
 const NOBODY: &str = "nobody";
 /// The agent is gone, and only its past duty counts.
 const FORMER: &str = "former";
 
-/// A line of the table which the PM fills: a duty at a step, or a task which is through.
+/// A line of the table which the PM fills: a duty at a task, or an issue which is through.
 #[derive(Clone, Debug, PartialEq, Eq)]
 struct Line {
-    /// `T0001.3`, or the task when it is through.
+    /// `T0001-3`, or the issue when it is through.
     of: String,
-    task: String,
+    issue: String,
     key: String,
     duty: String,
     old: String,
     state: String,
     user: String,
     commit: String,
-    /// What a dispatch of this step would refuse now. An agent which is at work is named, and is asked none of it.
+    /// What a dispatch of this task would refuse now. An agent which is at work is named, and is asked none of it.
     note: String,
 }
 
 impl Line {
     /// What has to be the same as when the table was written.
     fn place(&self) -> (&str, &str, &str, &str, &str) {
-        (&self.task, &self.key, &self.duty, &self.old, &self.state)
+        (&self.issue, &self.key, &self.duty, &self.old, &self.state)
     }
 
     /// Is somebody to go on here?
@@ -46,7 +46,7 @@ impl Line {
 
     fn words(&self) -> String {
         [
-            &self.task,
+            &self.issue,
             &self.key,
             &self.duty,
             &self.old,
@@ -64,7 +64,7 @@ impl Line {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Given {
     pub user: String,
-    pub step: String,
+    pub task: String,
     pub duty: String,
     pub run: String,
     pub token: String,
@@ -72,11 +72,11 @@ pub struct Given {
 
 fn lines(tx: &Tx<'_>) -> Result<Vec<Line>> {
     let mut found = Vec::new();
-    for task in tx.query("SELECT id, state FROM item WHERE kind = 'task' AND state IN ('doing', 'blocked', 'merge-queue') ORDER BY length(id), id", &[])? {
-        let (id, state) = (text(&task, "id"), text(&task, "state"));
+    for issue in tx.query("SELECT id, state FROM item WHERE kind = 'issue' AND state IN ('doing', 'blocked', 'merge-queue') ORDER BY length(id), id", &[])? {
+        let (id, state) = (text(&issue, "id"), text(&issue, "state"));
         let line = |of: &str, key: &str, duty: &str, old: &str, state: &str, user: &str| Line {
             of: of.into(),
-            task: id.into(),
+            issue: id.into(),
             key: key.into(),
             duty: duty.into(),
             old: old.into(),
@@ -85,20 +85,20 @@ fn lines(tx: &Tx<'_>) -> Result<Vec<Line>> {
             commit: String::new(),
             note: String::new(),
         };
-        let place = Place::of_task(tx, id)?;
-        let next = place.steps.iter().position(|s| !matches!(text(s, "state"), "done" | "skipped"));
-        for (n, step) in place.steps.iter().enumerate() {
-            let (of, key) = (text(step, "id"), text(step, "key"));
-            let old = tx.query("SELECT DISTINCT duty, user FROM assignment WHERE step = ?1 ORDER BY duty, user", &[&of])?;
+        let place = Place::of_issue(tx, id)?;
+        let next = place.tasks.iter().position(|s| !matches!(text(s, "state"), "done" | "skipped"));
+        for (n, task) in place.tasks.iter().enumerate() {
+            let (of, key) = (text(task, "id"), text(task, "key"));
+            let old = tx.query("SELECT DISTINCT duty, user FROM assignment WHERE task = ?1 ORDER BY duty, user", &[&of])?;
             let old: Vec<_> = old.iter().map(|a| (text(a, "duty"), text(a, "user"))).collect();
             found.extend(old.iter().map(|(duty, user)| line(of, key, duty, user, "over", FORMER)));
             if Some(n) != next {
                 continue;
             }
-            // Of a blocked task nobody goes on before it is taken up again.
+            // Of a blocked issue nobody goes on before it is taken up again.
             let user = if state == "blocked" { NOBODY } else { "" };
             let definition = place.definition(n)?;
-            let now = text(step, "state");
+            let now = text(task, "state");
             if !definition.author.is_empty() {
                 let mut author = line(of, key, Duty::Author.name(), "", now, user);
                 if state != "blocked" && now != "review" {
@@ -132,15 +132,15 @@ fn filled(tx: &Tx<'_>, table: &str) -> Result<Vec<Line>> {
         if n == 0 && line == HEAD {
             continue;
         }
-        let [task, key, duty, old, state, user, rest @ ..] = cells.as_slice() else {
+        let [issue, key, duty, old, state, user, rest @ ..] = cells.as_slice() else {
             problems.push(format!("line {} has less than 6 columns", n + 1));
             continue;
         };
-        let place = [*task, *key, *duty, *old, *state].join("\t");
+        let place = [*issue, *key, *duty, *old, *state].join("\t");
         let commit = rest.first().copied().unwrap_or_default();
         let twice = said.insert(place, ((*user).into(), commit.into()));
         if let Some((other, _)) = twice {
-            let name = format!("{task} {key} {duty} {old}");
+            let name = format!("{issue} {key} {duty} {old}");
             let name = name.split_whitespace().collect::<Vec<_>>().join(" ");
             problems.push(format!(
                 "line {}: {name} stands there twice, with {:?} and {user:?}",
@@ -178,7 +178,7 @@ fn filled(tx: &Tx<'_>, table: &str) -> Result<Vec<Line>> {
     })
 }
 
-/// All at once: the mode, who goes on, and which tasks were joined. `in_next`: is this commit in the branch `next`?
+/// All at once: the mode, who goes on, and which issues were joined. `in_next`: is this commit in the branch `next`?
 pub(crate) fn switch(
     tx: &mut Tx<'_>,
     roles: &Roles,
@@ -199,7 +199,7 @@ pub(crate) fn switch(
     keep_version(tx, &server, "setting", "mode", "service")?;
     end(tx, "set_mode", None, "the switch".into())?;
     let (mut given, mut problems) = (Vec::new(), Vec::new());
-    // The past first: who may go on at a step depends on who had which duty at all of them.
+    // The past first: who may go on at a task depends on who had which duty at all of them.
     let (now, past_ones): (Vec<_>, Vec<_>) = lines.iter().partition(|l| l.now());
     for line in past_ones.into_iter().chain(now) {
         let name = format!("{} {} {}", line.of, line.key, line.duty);
@@ -208,13 +208,13 @@ pub(crate) fn switch(
             ("through", _) if !in_next(&line.commit) => {
                 Err(bad(format!("{} is not in next", line.commit)))
             }
-            ("through", _) => delivery::join(tx, &line.task, &line.commit).map(drop),
+            ("through", _) => delivery::join(tx, &line.issue, &line.commit).map(drop),
             (_, NOBODY | FORMER | "") => Ok(()),
             ("over", user) => past(tx, line, user),
             (_, user) => work::adopt(tx, roles, &line.of, &line.duty, user).map(|(run, token)| {
                 given.push(Given {
                     user: user.into(),
-                    step: line.of.clone(),
+                    task: line.of.clone(),
                     duty: line.duty.clone(),
                     run,
                     token,
@@ -253,7 +253,7 @@ fn past(tx: &mut Tx<'_>, line: &Line, user: &str) -> Result<()> {
         return Err(bad(format!("there is no user {user}")));
     }
     let old: Vec<Fields> = tx.query(
-        "SELECT * FROM assignment WHERE step = ?1 AND duty = ?2 AND user = ?3 ORDER BY number",
+        "SELECT * FROM assignment WHERE task = ?1 AND duty = ?2 AND user = ?3 ORDER BY number",
         &[&line.of, &line.duty, &line.old],
     )?;
     for mut row in old {

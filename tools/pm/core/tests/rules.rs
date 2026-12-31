@@ -46,16 +46,16 @@ fn waive(item: &str, rule: Code) -> Request {
     }
 }
 
-fn cause(step: &str) -> Request {
+fn cause(task: &str) -> Request {
     Request::Cause {
-        step: step.into(),
+        task: task.into(),
         text: "no search for other places".into(),
     }
 }
 
-fn block(step: &str, why: &str) -> Request {
+fn block(task: &str, why: &str) -> Request {
     Request::Block {
-        step: step.into(),
+        task: task.into(),
         why: why.into(),
     }
 }
@@ -75,12 +75,12 @@ fn before_code(t: &mut Test) {
 
 /// The study of T0001 was returned twice.
 fn returned_twice(t: &mut Test) {
-    t.done("pm", dispatch("T0001.1"));
+    t.done("pm", dispatch("T0001-1"));
     for _ in 0..2 {
-        t.done("study-a", start("T0001.1"));
-        t.done("study-a", submit("T0001.1"));
-        t.done("pm", dispatch("T0001.1"));
-        t.done("check-a", give_back("T0001.1", None));
+        t.done("study-a", start("T0001-1"));
+        t.done("study-a", submit("T0001-1"));
+        t.done("pm", dispatch("T0001-1"));
+        t.done("check-a", give_back("T0001-1", None));
     }
 }
 
@@ -98,7 +98,7 @@ fn cases() -> Vec<Case> {
         case(
             NoUser,
             "java-a",
-            log("T0001.1", "a"),
+            log("T0001-1", "a"),
             "java-a acts only with the token of its run.",
             |t| {
                 drop(t.done(
@@ -110,8 +110,8 @@ fn cases() -> Vec<Case> {
             },
             |t| {
                 before_code(t);
-                t.done("pm", dispatch_to("T0001.3", "java-a"));
-                Some(("java-a", log("T0001.3", "a")))
+                t.done("pm", dispatch_to("T0001-3", "java-a"));
+                Some(("java-a", log("T0001-3", "a")))
             },
         ),
         case(
@@ -136,13 +136,13 @@ fn cases() -> Vec<Case> {
         case(
             NotAllowed,
             "study-a",
-            state("T0001", TaskState::Blocked, Some("a")),
-            "study-a (task-investigator) may not change the state of a task: the PM does. Use: pm block \"<reason>\".",
+            state("T0001", IssueState::Blocked, Some("a")),
+            "study-a (task-investigator) may not change the state of an issue: the PM does. Use: pm block \"<reason>\".",
             |t| {
-                t.done("pm", dispatch("T0001.1"));
-                t.done("study-a", start("T0001.1"));
+                t.done("pm", dispatch("T0001-1"));
+                t.done("study-a", start("T0001-1"));
             },
-            |_| Some(("study-a", block("T0001.1", "a"))),
+            |_| Some(("study-a", block("T0001-1", "a"))),
         ),
         case(
             NotAllowed,
@@ -152,8 +152,8 @@ fn cases() -> Vec<Case> {
                 name: "Brief".into(),
                 text: "a".into(),
             },
-            "study-a (task-investigator) may not create tasks or change their fields, dependencies, claims or brief: the PM does. Write what is needed: pm comment \"…\".",
-            |t| drop(t.done("pm", dispatch("T0001.1"))),
+            "study-a (task-investigator) may not create issues or change their fields, dependencies, claims or brief: the PM does. Write what is needed: pm comment \"…\".",
+            |t| drop(t.done("pm", dispatch("T0001-1"))),
             |_| {
                 Some((
                     "study-a",
@@ -168,10 +168,10 @@ fn cases() -> Vec<Case> {
         case(
             NotAllowed,
             "pm",
-            pass("T0001.1"),
-            "pm may not pass or return a step: its reviewer does.",
-            |t| drop(t.write("T0001.1", "task-investigator")),
-            |_| Some(("human", pass("T0001.1"))),
+            pass("T0001-1"),
+            "pm may not pass or return a task: its reviewer does.",
+            |t| drop(t.write("T0001-1", "task-investigator")),
+            |_| Some(("human", pass("T0001-1"))),
         ),
         case(
             NotAllowed,
@@ -184,16 +184,16 @@ fn cases() -> Vec<Case> {
         case(
             NotAllowed,
             "pm",
-            dispatch_as("T0001.1", "java-engineer"),
-            "java-engineer is no author of T0001.1 study: the template software names task-investigator.",
+            dispatch_as("T0001-1", "java-engineer"),
+            "java-engineer is no author of T0001-1 study: the template software names task-investigator.",
             |_| {},
-            |_| Some(("pm", dispatch_as("T0001.1", "task-investigator"))),
+            |_| Some(("pm", dispatch_as("T0001-1", "task-investigator"))),
         ),
         case(
             NotAllowed,
             "pm",
             Request::Submit {
-                step: "T0001.1".into(),
+                task: "T0001-1".into(),
                 submit: Submit {
                     what: "a".into(),
                     commits: vec![],
@@ -201,10 +201,10 @@ fn cases() -> Vec<Case> {
                     confirm: vec![],
                 },
             },
-            "study-a has not ended, as far as is known: it submits T0001.1 study itself.",
+            "study-a has not ended, as far as is known: it submits T0001-1 study itself.",
             |t| {
-                t.done("pm", dispatch("T0001.1"));
-                t.done("study-a", start("T0001.1"));
+                t.done("pm", dispatch("T0001-1"));
+                t.done("study-a", start("T0001-1"));
             },
             |t| {
                 t.agent_ends("study-a");
@@ -214,41 +214,41 @@ fn cases() -> Vec<Case> {
         case(
             NotAssigned,
             "study-a",
-            log("T0001.2", "a"),
-            "study-a has no assignment at T0001.2.",
-            |t| drop(t.done("pm", dispatch("T0001.1"))),
+            log("T0001-2", "a"),
+            "study-a has no assignment at T0001-2.",
+            |t| drop(t.done("pm", dispatch("T0001-1"))),
             |_| Some(("study-a", log("T0001", "a"))),
         ),
         case(
             NotAssigned,
             "study-b",
-            start("T0001.1"),
-            "study-b has no assignment at T0001.1 (author: study-a).",
+            start("T0001-1"),
+            "study-b has no assignment at T0001-1 (author: study-a).",
             |t| {
-                t.add_task(json!({}));
-                t.done("pm", dispatch("T0001.1"));
-                t.done("pm", dispatch("T0002.1"));
+                t.add_issue(json!({}));
+                t.done("pm", dispatch("T0001-1"));
+                t.done("pm", dispatch("T0002-1"));
             },
-            |_| Some(("study-b", start("T0002.1"))),
+            |_| Some(("study-b", start("T0002-1"))),
         ),
         case(
             UserBusy,
             "pm",
-            dispatch_to("T0002.1", "study-a"),
-            "study-a has T0001.1 (in review, since ?). Leave out --user, and a free or new one is taken.",
+            dispatch_to("T0002-1", "study-a"),
+            "study-a has T0001-1 (in review, since ?). Leave out --user, and a free or new one is taken.",
             |t| {
-                t.add_task(json!({}));
-                t.write("T0001.1", "task-investigator");
+                t.add_issue(json!({}));
+                t.write("T0001-1", "task-investigator");
             },
             |t| {
-                t.review("T0001.1");
+                t.review("T0001-1");
                 None
             },
         ),
         case(
             UserRetired,
             "pm",
-            dispatch_to("T0001.1", "study-a"),
+            dispatch_to("T0001-1", "study-a"),
             "study-a is retired.",
             |t| {
                 t.done(
@@ -282,13 +282,13 @@ fn cases() -> Vec<Case> {
                 user: "study-a".into(),
                 why: "a".into(),
             },
-            "study-a has T0001.1: withdraw it first.",
-            |t| drop(t.done("pm", dispatch("T0001.1"))),
+            "study-a has T0001-1: withdraw it first.",
+            |t| drop(t.done("pm", dispatch("T0001-1"))),
             |t| {
                 t.done(
                     "pm",
                     Request::Withdraw {
-                        step: "T0001.1".into(),
+                        task: "T0001-1".into(),
                         user: None,
                         why: None,
                     },
@@ -299,52 +299,52 @@ fn cases() -> Vec<Case> {
         case(
             BadTransition,
             "pm",
-            state("T0001", TaskState::MergeQueue, None),
+            state("T0001", IssueState::MergeQueue, None),
             "T0001 is blocked: from there only doing or todo or dropped.",
             |t| {
                 t.through("T0001", 4);
-                t.done("pm", state("T0001", TaskState::Blocked, Some("a")));
+                t.done("pm", state("T0001", IssueState::Blocked, Some("a")));
             },
             |t| {
-                t.done("pm", state("T0001", TaskState::Doing, None));
+                t.done("pm", state("T0001", IssueState::Doing, None));
                 None
             },
         ),
         case(
             BadTransition,
             "pm",
-            state("T0001", TaskState::Done, None),
+            state("T0001", IssueState::Done, None),
             "T0001 is merge-queue: from there only blocked or dropped. It is done by the push of its delivery.",
             |t| {
                 t.through("T0001", 4);
-                t.done("pm", state("T0001", TaskState::MergeQueue, None));
+                t.done("pm", state("T0001", IssueState::MergeQueue, None));
             },
-            |_| Some(("pm", state("T0001", TaskState::Dropped, Some("a")))),
+            |_| Some(("pm", state("T0001", IssueState::Dropped, Some("a")))),
         ),
         case(
             BadTransition,
             "study-a",
-            submit("T0001.1"),
-            "T0001.1 study is todo: it is submitted from doing (pm start).",
-            |t| drop(t.done("pm", dispatch("T0001.1"))),
+            submit("T0001-1"),
+            "T0001-1 study is todo: it is submitted from doing (pm start).",
+            |t| drop(t.done("pm", dispatch("T0001-1"))),
             |t| {
-                t.done("study-a", start("T0001.1"));
+                t.done("study-a", start("T0001-1"));
                 None
             },
         ),
         case(
             ReasonMissing,
             "pm",
-            state("T0001", TaskState::Dropped, None),
+            state("T0001", IssueState::Dropped, None),
             "Say why: --why \"…\".",
             |_| {},
-            |_| Some(("pm", state("T0001", TaskState::Dropped, Some("a")))),
+            |_| Some(("pm", state("T0001", IssueState::Dropped, Some("a")))),
         ),
         case(
             ReasonMissing,
             "pm",
             Request::Skip {
-                step: "T0001.1".into(),
+                task: "T0001-1".into(),
                 why: " ".into(),
             },
             "Say why: --why \"…\".",
@@ -353,7 +353,7 @@ fn cases() -> Vec<Case> {
                 Some((
                     "human",
                     Request::Skip {
-                        step: "T0001.1".into(),
+                        task: "T0001-1".into(),
                         why: "a".into(),
                     },
                 ))
@@ -362,10 +362,10 @@ fn cases() -> Vec<Case> {
         case(
             DependsOpen,
             "pm",
-            dispatch("T0001.1"),
+            dispatch("T0001-1"),
             "T0001 waits for T0002 (doing, 10 %).",
             |t| {
-                t.add_task(json!({}));
+                t.add_issue(json!({}));
                 t.through("T0002", 1);
                 t.done("pm", depend("T0001", "T0002"));
             },
@@ -385,13 +385,13 @@ fn cases() -> Vec<Case> {
         case(
             DependsOpen,
             "pm",
-            dispatch_as("T0001.2", "internal-designer"),
+            dispatch_as("T0001-2", "internal-designer"),
             "T0001 waits for T0002 (todo, 0 %).",
             |t| {
-                t.add_task(json!({}));
-                t.write("T0001.1", "task-investigator");
+                t.add_issue(json!({}));
+                t.write("T0001-1", "task-investigator");
                 t.done("pm", depend("T0001", "T0002"));
-                t.review("T0001.1");
+                t.review("T0001-1");
             },
             |t| {
                 t.done("pm", waive("T0001", DependsOpen));
@@ -404,8 +404,8 @@ fn cases() -> Vec<Case> {
             depend("T0002", "T0001"),
             "T0002 -> T0001 -> T0003 -> T0002 is a circle.",
             |t| {
-                t.add_task(json!({}));
-                t.add_task(json!({}));
+                t.add_issue(json!({}));
+                t.add_issue(json!({}));
                 t.done("pm", depend("T0001", "T0003"));
                 t.done("pm", depend("T0003", "T0002"));
             },
@@ -416,18 +416,18 @@ fn cases() -> Vec<Case> {
             DependsCircle,
             "pm",
             depend("T0002", "T0001"),
-            "T0002 -> T0001 -> T0001.2 -> T0002 is a circle.",
-            |t| drop(t.add_task(json!({ "parent": "T0001.2" }))),
-            |_| Some(("pm", depend("T0002", "T0001.1"))),
+            "T0002 -> T0001 -> T0001-2 -> T0002 is a circle.",
+            |t| drop(t.add_issue(json!({ "parent": "T0001-2" }))),
+            |_| Some(("pm", depend("T0002", "T0001-1"))),
         ),
         case(
             DependsCircle,
             "pm",
             set("T0001", json!({ "version": 2, "parent": "T0002" })),
-            "T0002 -> T0001 -> T0001.1 -> T0002 is a circle.",
-            |t| drop(t.add_task(json!({ "parent": "T0001.1" }))),
+            "T0002 -> T0001 -> T0001-1 -> T0002 is a circle.",
+            |t| drop(t.add_issue(json!({ "parent": "T0001-1" }))),
             |t| {
-                t.add_task(json!({}));
+                t.add_issue(json!({}));
                 Some((
                     "pm",
                     set("T0001", json!({ "version": 2, "parent": "T0003" })),
@@ -437,13 +437,13 @@ fn cases() -> Vec<Case> {
         case(
             ClaimOverlap,
             "pm",
-            dispatch_as("T0001.3", "java-engineer"),
+            dispatch_as("T0001-3", "java-engineer"),
             "crates/T0001/src/** is claimed by T0002 (runtime-a). Wait for it, or exempt it: pm waive T0001 claim_overlap --why \"…\".",
             |t| {
                 before_code(t);
-                t.add_task(json!({}));
+                t.add_issue(json!({}));
                 t.through("T0002", 2);
-                t.done("pm", dispatch_as("T0002.3", "runtime-engineer"));
+                t.done("pm", dispatch_as("T0002-3", "runtime-engineer"));
                 t.done("pm", claim("T0002", "crates/T0001/src/**"));
             },
             |t| {
@@ -461,23 +461,23 @@ fn cases() -> Vec<Case> {
         case(
             ClaimOverlap,
             "pm",
-            dispatch_as("T0001.3", "java-engineer"),
+            dispatch_as("T0001-3", "java-engineer"),
             "crates/T0001/** is claimed by T0002. Wait for it, or exempt it: pm waive T0001 claim_overlap --why \"…\".",
             |t| {
-                t.add_task(json!({}));
+                t.add_issue(json!({}));
                 t.through("T0002", 1);
                 t.done("pm", claim("T0002", "crates/T0001/**"));
                 before_code(t);
             },
             |t| {
-                t.done("pm", state("T0002", TaskState::Dropped, Some("a")));
+                t.done("pm", state("T0002", IssueState::Dropped, Some("a")));
                 None
             },
         ),
         case(
             ClaimMissing,
             "pm",
-            dispatch_as("T0001.3", "java-engineer"),
+            dispatch_as("T0001-3", "java-engineer"),
             "T0001 claims no path: pm set T0001 claims=…",
             |t| {
                 t.done(
@@ -497,7 +497,7 @@ fn cases() -> Vec<Case> {
         case(
             EstimateMissing,
             "pm",
-            dispatch("T0001.1"),
+            dispatch("T0001-1"),
             "T0001 has no estimate: pm set T0001 estimate_h=…",
             |t| {
                 drop(t.done(
@@ -516,7 +516,7 @@ fn cases() -> Vec<Case> {
         case(
             EstimateMissing,
             "pm",
-            dispatch("T0001.1"),
+            dispatch("T0001-1"),
             "T0001 has 12.5 h: cut it (pm new --parent T0001).",
             |t| {
                 drop(t.done(
@@ -525,32 +525,32 @@ fn cases() -> Vec<Case> {
                 ))
             },
             |t| {
-                t.add_task(json!({ "parent": "T0001.1" }));
+                t.add_issue(json!({ "parent": "T0001-1" }));
                 None
             },
         ),
         case(
-            StepOrder,
+            TaskOrder,
             "pm",
-            dispatch_as("T0001.2", "internal-designer"),
-            "T0001.2 design cannot be begun: study is in review.",
-            |t| drop(t.write("T0001.1", "task-investigator")),
+            dispatch_as("T0001-2", "internal-designer"),
+            "T0001-2 design cannot be begun: study is in review.",
+            |t| drop(t.write("T0001-1", "task-investigator")),
             |t| {
-                t.review("T0001.1");
+                t.review("T0001-1");
                 None
             },
         ),
         case(
-            StepTaken,
+            TaskTaken,
             "pm",
-            dispatch("T0001.1"),
-            "T0001.1 has the author study-a since ?: pm withdraw study-a first.",
-            |t| drop(t.done("pm", dispatch("T0001.1"))),
+            dispatch("T0001-1"),
+            "T0001-1 has the author study-a since ?: pm withdraw study-a first.",
+            |t| drop(t.done("pm", dispatch("T0001-1"))),
             |t| {
                 t.done(
                     "pm",
                     Request::Withdraw {
-                        step: "T0001.1".into(),
+                        task: "T0001-1".into(),
                         user: None,
                         why: None,
                     },
@@ -561,16 +561,16 @@ fn cases() -> Vec<Case> {
         case(
             SubmitFirst,
             "check-a",
-            pass("T0001.1"),
-            "T0001.1 study was not submitted (it is doing).",
+            pass("T0001-1"),
+            "T0001-1 study was not submitted (it is doing).",
             |t| {
-                t.done("pm", dispatch("T0001.1"));
-                t.done("study-a", start("T0001.1"));
+                t.done("pm", dispatch("T0001-1"));
+                t.done("study-a", start("T0001-1"));
                 t.done(
                     "pm",
                     Request::Dispatch {
                         dispatch: Dispatch {
-                            step: "T0001.1".into(),
+                            task: "T0001-1".into(),
                             duty: Some(Duty::Reviewer),
                             ..Dispatch::default()
                         },
@@ -578,7 +578,7 @@ fn cases() -> Vec<Case> {
                 );
             },
             |t| {
-                t.done("study-a", submit("T0001.1"));
+                t.done("study-a", submit("T0001-1"));
                 None
             },
         ),
@@ -586,51 +586,51 @@ fn cases() -> Vec<Case> {
             CauseMissing,
             "check-a",
             Request::Return {
-                step: "T0001.1".into(),
+                task: "T0001-1".into(),
                 points: " ".into(),
                 fault: None,
             },
-            "Say what is wrong with T0001.1 study: a return has its points.",
+            "Say what is wrong with T0001-1 study: a return has its points.",
             |t| {
-                t.write("T0001.1", "task-investigator");
-                t.done("pm", dispatch("T0001.1"));
+                t.write("T0001-1", "task-investigator");
+                t.done("pm", dispatch("T0001-1"));
             },
-            |_| Some(("check-a", give_back("T0001.1", None))),
+            |_| Some(("check-a", give_back("T0001-1", None))),
         ),
         case(
             CauseMissing,
             "study-a",
-            start("T0001.1"),
-            "Second return of T0001.1: the PM writes the common cause first (pm cause T0001.1 \"…\").",
+            start("T0001-1"),
+            "Second return of T0001-1: the PM writes the common cause first (pm cause T0001-1 \"…\").",
             returned_twice,
             |t| {
-                t.done("pm", cause("T0001.1"));
+                t.done("pm", cause("T0001-1"));
                 None
             },
         ),
         case(
             FaultMissing,
             "test-a",
-            give_back("T0001.4", None),
+            give_back("T0001-4", None),
             "Name where the fault is: --fault design or --fault code.",
             |t| {
                 t.through("T0001", 3);
-                t.write("T0001.4", "runtime-engineer");
-                t.done("pm", dispatch("T0001.4"));
+                t.write("T0001-4", "runtime-engineer");
+                t.done("pm", dispatch("T0001-4"));
             },
-            |_| Some(("test-a", give_back("T0001.4", Some("code")))),
+            |_| Some(("test-a", give_back("T0001-4", Some("code")))),
         ),
         Case {
             details: &["selfcheck/T0001-code.tsv is missing. Write it."],
             ..case(
                 CheckFailed,
                 "runtime-a",
-                submit("T0001.3"),
-                "T0001.3 is not handed over:",
+                submit("T0001-3"),
+                "T0001-3 is not handed over:",
                 |t| {
                     before_code(t);
-                    t.done("pm", dispatch_as("T0001.3", "runtime-engineer"));
-                    t.done("runtime-a", start("T0001.3"));
+                    t.done("pm", dispatch_as("T0001-3", "runtime-engineer"));
+                    t.done("runtime-a", start("T0001-3"));
                     std::fs::remove_file(t.folder.path().join("ledger/selfcheck/T0001-code.tsv"))
                         .unwrap();
                 },
@@ -644,28 +644,28 @@ fn cases() -> Vec<Case> {
         case(
             OpenParts,
             "pm",
-            state("T0001", TaskState::MergeQueue, None),
+            state("T0001", IssueState::MergeQueue, None),
             "T0001 has open parts: T0002 (todo).",
             |t| {
                 t.through("T0001", 4);
-                t.add_task(json!({ "parent": "T0001.3" }));
+                t.add_issue(json!({ "parent": "T0001-3" }));
             },
             |t| {
-                t.done("pm", state("T0002", TaskState::Dropped, Some("a")));
+                t.done("pm", state("T0002", IssueState::Dropped, Some("a")));
                 None
             },
         ),
         case(
             OpenParts,
             "pm",
-            state("T0001", TaskState::MergeQueue, None),
-            "T0001 has open parts: T0001.4 (todo).",
+            state("T0001", IssueState::MergeQueue, None),
+            "T0001 has open parts: T0001-4 (todo).",
             |t| drop(t.through("T0001", 3)),
             |t| {
                 t.done(
                     "human",
                     Request::Skip {
-                        step: "T0001.4".into(),
+                        task: "T0001-4".into(),
                         why: "a".into(),
                     },
                 );
@@ -741,7 +741,7 @@ fn without_times(message: &str) -> String {
 fn each_rule_refuses_and_does_not_beside_it() {
     let mut seen: BTreeSet<Code> = BTreeSet::new();
     for case in cases() {
-        let mut test = Test::with_task();
+        let mut test = Test::with_issue();
         (case.make)(&mut test);
         let refused = test.refused(case.user, case.request.clone());
         let what = format!("{} {:?}", case.user, case.request);
@@ -792,7 +792,7 @@ fn checkers_review_designs() -> Test {
         r#"reviewer = ["design-reviewer", "feasibility-checker"]"#,
     );
     test.done("server", Request::LoadTemplate { text });
-    test.add_task(json!({}));
+    test.add_issue(json!({}));
     test
 }
 
@@ -800,22 +800,22 @@ fn checkers_review_designs() -> Test {
 fn nobody_reviews_the_own_work() {
     let mut test = checkers_review_designs();
     test.through("T0001", 1);
-    test.write("T0001.2", "feasibility-checker"); // check-a, who checked the study
+    test.write("T0001-2", "feasibility-checker"); // check-a, who checked the study
     test.done(
         "pm",
         Request::Withdraw {
-            step: "T0001.2".into(),
+            task: "T0001-2".into(),
             user: Some("check-a".into()),
             why: None,
         },
     );
-    let refused = test.refused("pm", dispatch_to("T0001.2", "check-a"));
+    let refused = test.refused("pm", dispatch_to("T0001-2", "check-a"));
     assert_eq!(
         (refused.error, refused.message.as_str()),
-        (Code::OwnWork, "check-a wrote T0001.2 and cannot review it.")
+        (Code::OwnWork, "check-a wrote T0001-2 and cannot review it.")
     );
     // Without a name another one is taken, and a new one when there is none.
-    let answer = test.done("pm", dispatch_as("T0001.2", "feasibility-checker"));
+    let answer = test.done("pm", dispatch_as("T0001-2", "feasibility-checker"));
     assert_eq!(
         (&answer.more["user"], &answer.more["user_is_new"]),
         (&json!("check-b"), &json!(true))
@@ -824,21 +824,21 @@ fn nobody_reviews_the_own_work() {
     test.done(
         "pm",
         Request::Withdraw {
-            step: "T0001.2".into(),
+            task: "T0001-2".into(),
             user: None,
             why: None,
         },
     );
-    test.done("human", waive("T0001.2", Code::OwnWork));
-    let refused = test.refused("pm", dispatch_to("T0001.2", "check-a"));
+    test.done("human", waive("T0001-2", Code::OwnWork));
+    let refused = test.refused("pm", dispatch_to("T0001-2", "check-a"));
     assert_eq!(
         refused.error,
         Code::RoleConflict,
         "the study it checked still stands against it"
     );
     test.done("human", waive("T0001", Code::RoleConflict));
-    test.done("pm", dispatch_to("T0001.2", "check-a"));
-    test.done("check-a", pass("T0001.2"));
+    test.done("pm", dispatch_to("T0001-2", "check-a"));
+    test.done("check-a", pass("T0001-2"));
 }
 
 #[test]
@@ -851,21 +851,21 @@ fn duties_which_the_template_keeps_apart() {
     for small in [false, true] {
         let mut test = Test::new();
         test.done("server", Request::LoadTemplate { text: text.clone() });
-        test.add_task(json!({ "small": small }));
+        test.add_issue(json!({ "small": small }));
         if !small {
             test.through("T0001", 1);
         }
-        assert_eq!(test.write("T0001.2", "runtime-engineer"), "runtime-a");
-        test.review("T0001.2");
+        assert_eq!(test.write("T0001-2", "runtime-engineer"), "runtime-a");
+        test.review("T0001-2");
         if small {
             assert_eq!(
-                test.done("pm", dispatch_as("T0001.3", "runtime-engineer"))
+                test.done("pm", dispatch_as("T0001-3", "runtime-engineer"))
                     .more["user"],
                 "runtime-a"
             );
             continue;
         }
-        let refused = test.refused("pm", dispatch_to("T0001.3", "runtime-a"));
+        let refused = test.refused("pm", dispatch_to("T0001-3", "runtime-a"));
         assert_eq!(
             (refused.error, refused.message.as_str()),
             (
@@ -888,12 +888,12 @@ fn duties_which_the_template_keeps_apart() {
             },
         );
         assert_eq!(
-            test.refused("pm", dispatch_to("T0001.3", "runtime-a"))
+            test.refused("pm", dispatch_to("T0001-3", "runtime-a"))
                 .error,
             Code::RoleConflict
         );
         assert_eq!(
-            test.done("pm", dispatch_as("T0001.3", "runtime-engineer"))
+            test.done("pm", dispatch_as("T0001-3", "runtime-engineer"))
                 .more["user"],
             "runtime-b"
         );
@@ -901,20 +901,23 @@ fn duties_which_the_template_keeps_apart() {
 }
 
 #[test]
-fn an_exemption_is_for_one_rule_and_one_task() {
-    let mut test = Test::with_task();
-    test.add_task(json!({}));
-    for task in ["T0001", "T0002"] {
-        test.done("pm", set(task, json!({ "version": 2, "estimate_h": null })));
+fn an_exemption_is_for_one_rule_and_one_issue() {
+    let mut test = Test::with_issue();
+    test.add_issue(json!({}));
+    for issue in ["T0001", "T0002"] {
+        test.done(
+            "pm",
+            set(issue, json!({ "version": 2, "estimate_h": null })),
+        );
     }
     test.done("pm", waive("T0001", Code::EstimateMissing));
     assert_eq!(
-        test.refused("pm", dispatch("T0002.1")).error,
+        test.refused("pm", dispatch("T0002-1")).error,
         Code::EstimateMissing
     );
     test.done("pm", depend("T0001", "T0002"));
     assert_eq!(
-        test.refused("pm", dispatch("T0001.1")).error,
+        test.refused("pm", dispatch("T0001-1")).error,
         Code::DependsOpen
     );
     test.done(
@@ -924,47 +927,47 @@ fn an_exemption_is_for_one_rule_and_one_task() {
             on: "T0002".into(),
         },
     );
-    test.done("pm", dispatch("T0001.1"));
+    test.done("pm", dispatch("T0001-1"));
 }
 
 #[test]
-fn a_check_counts_only_for_the_step_as_it_was() {
-    let mut test = Test::with_task();
+fn a_check_counts_only_for_the_task_as_it_was() {
+    let mut test = Test::with_issue();
     before_code(&mut test);
-    test.done("pm", dispatch_as("T0001.3", "runtime-engineer"));
-    test.done("runtime-a", start("T0001.3"));
+    test.done("pm", dispatch_as("T0001-3", "runtime-engineer"));
+    test.done("runtime-a", start("T0001-3"));
     let who = test.actor("runtime-a");
     let refused = test
         .store
-        .change(&who, None, &submit("T0001.3"), None)
+        .change(&who, None, &submit("T0001-3"), None)
         .unwrap_err();
     assert_eq!(
         (refused.error, refused.message.as_str()),
-        (Code::CheckFailed, "The checks of T0001.3 were not run.")
+        (Code::CheckFailed, "The checks of T0001-3 were not run.")
     );
     let proof = test
         .store
-        .checks(&who, &submit("T0001.3"))
+        .checks(&who, &submit("T0001-3"))
         .unwrap()
         .unwrap()
         .run();
-    test.done("pm", set("T0001.3", json!({ "version": 2, "title": "b" })));
+    test.done("pm", set("T0001-3", json!({ "version": 2, "title": "b" })));
     let refused = test
         .store
-        .change(&who, None, &submit("T0001.3"), Some(&proof))
+        .change(&who, None, &submit("T0001-3"), Some(&proof))
         .unwrap_err();
     assert_eq!(
         refused.message,
-        "T0001.3 was changed while it was checked: try again."
+        "T0001-3 was changed while it was checked: try again."
     );
-    test.done("runtime-a", submit("T0001.3"));
+    test.done("runtime-a", submit("T0001-3"));
     // Another connection to the same file sees the same.
     assert_eq!(
         Store::open(&test.path)
             .unwrap()
             .reader()
             .unwrap()
-            .item("T0001.3", &[])
+            .item("T0001-3", &[])
             .unwrap()["state"],
         "review"
     );

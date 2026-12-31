@@ -604,7 +604,7 @@ impl Workflows {
                     Code::NotAssigned,
                     "only who has a later task of the issue returns it",
                 ),
-                Need::BeforeDone => (Code::StepOrder, "a task before it is not done"),
+                Need::BeforeDone => (Code::TaskOrder, "a task before it is not done"),
                 Need::PartsDone => (Code::OpenParts, "an issue cut from it is not done"),
                 Need::CarriedDone => (
                     Code::DeliveryUnfinished,

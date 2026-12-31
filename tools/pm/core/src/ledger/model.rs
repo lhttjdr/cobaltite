@@ -1,7 +1,7 @@
 //! What the files say, as rows. Nothing here looks at the database.
 
 use super::gates::{self, Line, OF_BATCH};
-use super::parse::{BEFORE, Notice, TaskFile, TimeLine, claims, unquoted};
+use super::parse::{BEFORE, IssueFile, Notice, TimeLine, claims, unquoted};
 use super::side::Side;
 use super::snapshot::Snapshot;
 use crate::permissions::Roles;
@@ -14,18 +14,18 @@ use std::collections::{BTreeMap, BTreeSet};
 pub(crate) type Rows = Vec<Fields>;
 
 #[derive(Debug, Default)]
-pub(crate) struct Task {
+pub(crate) struct Issue {
     pub item: Fields,
-    pub task: Fields,
+    pub issue: Fields,
     pub parent: Option<String>,
-    /// Key, label, and the fields of `item` and `step`.
-    pub steps: Vec<(String, String, Fields)>,
+    /// Key, label, and the fields of `item` and `task`.
+    pub tasks: Vec<(String, String, Fields)>,
     /// Name and text.
     pub sections: Vec<(String, String)>,
     pub log: Rows,
     pub comments: Rows,
     pub sessions: Rows,
-    /// What was handed over, as log lines of the steps.
+    /// What was handed over, as log lines of the tasks.
     pub handed: Rows,
     pub reviews: Rows,
     pub assignments: Rows,
@@ -34,7 +34,7 @@ pub(crate) struct Task {
     pub links: Rows,
     pub waivers: Rows,
     pub mark: Option<Fields>,
-    /// Day -> row of `sprint_task`.
+    /// Day -> row of `sprint_issue`.
     pub sprints: BTreeMap<String, Fields>,
     /// From the rows which this service wrote: nothing is to be found out.
     pub exact: bool,
@@ -49,12 +49,12 @@ pub(crate) struct Task {
 #[derive(Debug, Default)]
 pub(crate) struct Delivery {
     pub state: &'static str,
-    /// Task -> row of `delivery_task`.
-    pub tasks: BTreeMap<String, Fields>,
+    /// Issue -> row of `delivery_issue`.
+    pub issues: BTreeMap<String, Fields>,
     /// Kept by this service: its own row, when the old files have none.
     pub own: Fields,
-    pub steps: Vec<(String, String, Fields)>,
-    /// What was handed over, as log lines of the steps.
+    pub tasks: Vec<(String, String, Fields)>,
+    /// What was handed over, as log lines of the tasks.
     pub handed: Rows,
     pub reviews: Rows,
     pub assignments: Rows,
@@ -65,10 +65,10 @@ pub(crate) struct Delivery {
 
 #[derive(Debug, Default)]
 pub(crate) struct Model {
-    pub tasks: BTreeMap<String, Task>,
+    pub issues: BTreeMap<String, Issue>,
     pub deliveries: BTreeMap<String, Delivery>,
     pub notices: Vec<Notice>,
-    /// Task files which could not be read now: they stay as they are.
+    /// Issue files which could not be read now: they stay as they are.
     pub unreadable: Vec<String>,
     pub side: Side,
 }
@@ -112,7 +112,7 @@ struct Maker<'m> {
     side: &'m Side,
 }
 
-/// `runtime-engineer@T1213`: a name counts only within one task, as `gate.py` compares it.
+/// `runtime-engineer@T1213`: a name counts only within one issue, as `gate.py` compares it.
 fn former(name: &str, of: &str) -> String {
     format!("{}@{of}", name.trim())
 }
@@ -153,14 +153,14 @@ impl Maker<'_> {
         id
     }
 
-    fn template(&self, file: &TaskFile, lines: &[Line]) -> Option<&(Template, i64)> {
+    fn template(&self, file: &IssueFile, lines: &[Line]) -> Option<&(Template, i64)> {
         let phases = file.list("phases");
         let by_phases = self
             .templates
             .values()
-            .find(|(t, _)| !phases.is_empty() && t.step.iter().map(|s| &s.key).eq(phases.iter()));
+            .find(|(t, _)| !phases.is_empty() && t.task.iter().map(|s| &s.key).eq(phases.iter()));
         by_phases
-            .filter(|(t, _)| lines.iter().all(|l| t.step(&l.gate).is_some()))
+            .filter(|(t, _)| lines.iter().all(|l| t.task(&l.gate).is_some()))
             .or_else(|| {
                 file.get("kind")
                     .filter(|k| phases.is_empty() && *k != "code")
@@ -169,9 +169,9 @@ impl Maker<'_> {
             .or_else(|| self.templates.get("software"))
     }
 
-    /// Steps, reviews and duties of a task or batch from its lines.
+    /// Tasks, reviews and duties of an issue or batch from its lines.
     #[allow(clippy::type_complexity)]
-    fn steps(
+    fn tasks(
         &self,
         of: &str,
         template: &Template,
@@ -180,17 +180,17 @@ impl Maker<'_> {
         causes: &BTreeMap<String, Vec<String>>,
         users: &mut BTreeMap<String, (String, i64)>,
     ) -> (Vec<(String, String, Fields)>, Rows, Rows, Rows) {
-        let keys: Vec<_> = template.step.iter().map(|s| s.key.clone()).collect();
+        let keys: Vec<_> = template.task.iter().map(|s| s.key.clone()).collect();
         let states = gates::states(of, lines, lines.len(), &keys);
         let id = |key: &str| {
             keys.iter()
                 .position(|k| k == key)
-                .map(|n| format!("{of}.{}", n + 1))
+                .map(|n| crate::names::task_id(of, n + 1))
         };
         let (mut reviews, mut handed) = (Rows::new(), Rows::new());
         let mut duties: Vec<(String, String, &str, i64, i64)> = Vec::new();
         for (n, line) in lines.iter().enumerate() {
-            let Some(step) = id(&line.gate) else { continue };
+            let Some(task) = id(&line.gate) else { continue };
             let at = (self.clock)(&line.at);
             let user = self.user(users, &line.who, of, at);
             let duty = if line.verb == "submit" {
@@ -200,15 +200,15 @@ impl Maker<'_> {
             };
             match duties
                 .iter_mut()
-                .find(|d| d.0 == user && d.1 == step && d.2 == duty)
+                .find(|d| d.0 == user && d.1 == task && d.2 == duty)
             {
                 Some(found) => (found.3, found.4) = (found.3.min(at), found.4.max(at)),
-                None => duties.push((user.clone(), step.clone(), duty, at, at)),
+                None => duties.push((user.clone(), task.clone(), duty, at, at)),
             }
             if line.verb == "submit" {
                 let words = format!("Submitted: {}", line.what);
                 handed.push(fields(
-                    json!({ "item": step, "at": at, "user": user, "kind": "log", "text": words }),
+                    json!({ "item": task, "at": at, "user": user, "kind": "log", "text": words }),
                 ));
             } else {
                 let round = gates::states(of, lines, n, &keys)
@@ -219,41 +219,41 @@ impl Maker<'_> {
                     .and_then(|to| id(to));
                 let batch = OF_BATCH.contains(&line.gate.as_str()) && !line.to.is_empty();
                 reviews.push(fields(json!({
-                    "kind": "step", "item": step, "delivery": null, "round": round, "user": user, "verdict": line.verb, "text": line.what,
-                    "fault_step": fault, "fault": batch.then_some(&line.to), "cause": null, "at": at,
+                    "kind": "task", "item": task, "delivery": null, "round": round, "user": user, "verdict": line.verb, "text": line.what,
+                    "fault_task": fault, "fault": batch.then_some(&line.to), "cause": null, "at": at,
                 })));
             }
         }
         // The common causes stand in the self-check, one for each return from the second on.
         for key in &keys {
-            let step = id(key);
+            let task = id(key);
             let mut causes = causes.get(&format!("{of}-{key}")).into_iter().flatten();
             let returned = reviews.iter_mut().filter(|r| {
                 r["verdict"] == "return"
-                    && if r["fault_step"].is_null() {
-                        json!(step) == r["item"]
+                    && if r["fault_task"].is_null() {
+                        json!(task) == r["item"]
                     } else {
-                        json!(step) == r["fault_step"]
+                        json!(task) == r["fault_task"]
                     }
             });
             for review in returned.skip(1) {
                 review.insert("cause".into(), json!(causes.next()));
             }
         }
-        let assignments = duties.into_iter().map(|(user, step, duty, since, until)| fields(json!({ "user": user, "step": step, "duty": duty, "since": since, "until": until, "end_reason": "from gates.tsv" })));
-        let steps = template.step.iter().zip(states).map(|(step, s)| {
+        let assignments = duties.into_iter().map(|(user, task, duty, since, until)| fields(json!({ "user": user, "task": task, "duty": duty, "since": since, "until": until, "end_reason": "from gates.tsv" })));
+        let tasks = template.task.iter().zip(states).map(|(task, s)| {
             let state = if closed && !matches!(s.state, "done" | "skipped") { "unrecorded" } else { s.state };
             let by = s.submitted_by.map(|name| self.user(users, &name, of, i64::MAX));
-            (step.key.clone(), step.label.clone(), fields(json!({ "state": state, "round": s.round, "submitted_by": by, "skipped_reason": s.skipped })))
+            (task.key.clone(), task.label.clone(), fields(json!({ "state": state, "round": s.round, "submitted_by": by, "skipped_reason": s.skipped })))
         });
-        (steps.collect(), handed, reviews, assignments.collect())
+        (tasks.collect(), handed, reviews, assignments.collect())
     }
 
-    fn task(&mut self, file: &TaskFile, lines: Vec<Line>, snapshot: &Snapshot) -> Option<Task> {
+    fn issue(&mut self, file: &IssueFile, lines: Vec<Line>, snapshot: &Snapshot) -> Option<Issue> {
         let id = file.id.as_str();
-        let mut task = Task {
+        let mut issue = Issue {
             lines,
-            ..Task::default()
+            ..Issue::default()
         };
         let mut notice =
             |kind: &'static str, words: String| self.notices.push((kind, id.to_owned(), words));
@@ -322,25 +322,25 @@ impl Maker<'_> {
                 .map(|l| format!("line without a field: {l}")),
         );
 
-        // Steps. A closed task without a line in gates.tsv has none: nothing is made up.
+        // Tasks. A closed issue without a line in gates.tsv has none: nothing is made up.
         let closed = matches!(state, "done" | "dropped");
         let mut template = Value::Null;
         let mut version = Value::Null;
-        if (!closed || !task.lines.is_empty())
-            && let Some((found, number)) = self.template(file, &task.lines)
+        if (!closed || !issue.lines.is_empty())
+            && let Some((found, number)) = self.template(file, &issue.lines)
         {
             (template, version) = (json!(found.name), json!(number));
-            task.keys = found.step.iter().map(|s| s.key.clone()).collect();
-            let (found, lines) = (found.clone(), std::mem::take(&mut task.lines));
-            (task.steps, task.handed, task.reviews, task.assignments) = self.steps(
+            issue.keys = found.task.iter().map(|s| s.key.clone()).collect();
+            let (found, lines) = (found.clone(), std::mem::take(&mut issue.lines));
+            (issue.tasks, issue.handed, issue.reviews, issue.assignments) = self.tasks(
                 id,
                 &found,
                 &lines,
                 closed,
                 &snapshot.causes,
-                &mut task.users,
+                &mut issue.users,
             );
-            task.lines = lines;
+            issue.lines = lines;
         }
 
         // Who is named in the log and in the times.
@@ -359,11 +359,11 @@ impl Maker<'_> {
                 w.eq_ignore_ascii_case("pm")
                     || self.role_of(w) != "former"
                     || self.side.knows(w)
-                    || task.users.contains_key(&former(w, id))
+                    || issue.users.contains_key(&former(w, id))
             });
             let (user, text) = match (known, &line.who) {
                 (Some(who), _) => (
-                    json!(self.user(&mut task.users, who, id, last.unwrap_or(i64::MAX))),
+                    json!(self.user(&mut issue.users, who, id, last.unwrap_or(i64::MAX))),
                     line.text.clone(),
                 ),
                 (None, Some(who)) => (Value::Null, format!("{who}: {}", line.text)),
@@ -374,10 +374,10 @@ impl Maker<'_> {
                 || lower.contains("blocked:")
                 || line.text.contains("BLOCKED")
             {
-                task.blocked_because =
+                issue.blocked_because =
                     Some(line.text.lines().next().unwrap_or_default().to_owned());
             }
-            task.log.push(fields(
+            issue.log.push(fields(
                 json!({ "item": id, "at": last, "user": user, "kind": "log", "text": text }),
             ));
         }
@@ -393,7 +393,7 @@ impl Maker<'_> {
                     let (begun, ended) = ((self.clock)(from), to.as_deref().map(self.clock));
                     let user = who
                         .as_deref()
-                        .map(|w| self.user(&mut task.users, w, id, begun));
+                        .map(|w| self.user(&mut issue.users, w, id, begun));
                     let (mut ended, mut minutes) =
                         (ended, minutes.or(ended.map(|e| (e - begun) / 60)));
                     if ended.is_none() && closed {
@@ -401,13 +401,13 @@ impl Maker<'_> {
                         ended = Some(last.unwrap_or(begun).max(begun));
                         minutes = ended.map(|e| (e - begun) / 60);
                         self.notices.push((
-                            "session left open in a closed task",
+                            "session left open in a closed issue",
                             id.to_owned(),
                             from.clone(),
                         ));
                     }
                     sum += minutes.unwrap_or(0);
-                    task.sessions.push(fields(json!({ "step": id, "user": user, "from": begun, "to": ended, "minutes": minutes, "source": "ledger" })));
+                    issue.sessions.push(fields(json!({ "task": id, "user": user, "from": begun, "to": ended, "minutes": minutes, "source": "ledger" })));
                 }
                 TimeLine::Other(words) => {
                     self.notices.push((
@@ -427,7 +427,7 @@ impl Maker<'_> {
                 format!("{} / {sum}", minutes.unwrap_or(0)),
             ));
         }
-        task.comments = comments
+        issue.comments = comments
             .into_iter()
             .map(|c| {
                 fields(
@@ -436,8 +436,9 @@ impl Maker<'_> {
             })
             .collect();
 
-        task.sections.clone_from(&file.sections);
-        task.sections
+        issue.sections.clone_from(&file.sections);
+        issue
+            .sections
             .iter_mut()
             .filter(|s| s.0 == BEFORE)
             .for_each(|s| s.0 = "Before".into());
@@ -450,10 +451,11 @@ impl Maker<'_> {
             let value = file.get(name).unwrap_or_default();
             let words = value
                 .split(|c: char| !c.is_ascii_alphanumeric())
-                .filter(|w| super::is_task(w) && *w != id);
+                .filter(|w| super::is_issue(w) && *w != id);
             for word in words {
-                task.depends.retain(|d| d["on_item"] != word);
-                task.depends
+                issue.depends.retain(|d| d["on_item"] != word);
+                issue
+                    .depends
                     .push(fields(json!({ "item": id, "on_item": word, "kind": kind })));
             }
             if value.contains(|c: char| c.is_ascii_lowercase()) {
@@ -463,10 +465,10 @@ impl Maker<'_> {
                     format!("{name}: {value}"),
                 ));
                 let words = format!("{name}: {value}");
-                task.comments.push(fields(json!({ "item": id, "at": null, "user": null, "kind": "comment", "text": words })));
+                issue.comments.push(fields(json!({ "item": id, "at": null, "user": null, "kind": "comment", "text": words })));
             }
         }
-        task.claims = file.list("claims").iter().flat_map(|c| claims(c)).collect();
+        issue.claims = file.list("claims").iter().flat_map(|c| claims(c)).collect();
         let mut links: BTreeSet<(&str, String)> = BTreeSet::new();
         if let Some(evidence) = file.get("evidence") {
             links.extend(
@@ -498,7 +500,7 @@ impl Maker<'_> {
                 links.insert(("file", path.clone()));
             }
         }
-        task.links = links
+        issue.links = links
             .into_iter()
             .map(|(kind, target)| fields(json!({ "item": id, "kind": kind, "target": target })))
             .collect();
@@ -507,29 +509,29 @@ impl Maker<'_> {
                 .get(name)
                 .filter(|d| d.len() == 10 && d.starts_with("20"))
             {
-                task.sprints.insert(
+                issue.sprints.insert(
                     day.to_owned(),
                     fields(
-                        json!({ "sprint": day, "task": id, "chosen": "start", "outcome": outcome }),
+                        json!({ "sprint": day, "issue": id, "chosen": "start", "outcome": outcome }),
                     ),
                 );
             }
         }
-        task.parent = file.get("parent").map(str::to_owned);
+        issue.parent = file.get("parent").map(str::to_owned);
         let when = |name: &str| {
             file.get(name)
                 .filter(|t| t.starts_with("20"))
                 .map(|t| (self.clock)(t.get(..16).unwrap_or(t)))
         };
-        task.item = fields(
+        issue.item = fields(
             json!({ "title": unquoted(file.get("title").unwrap_or(id)), "short": file.get("short").map(unquoted), "state": state }),
         );
-        task.task = fields(json!({
-            "template": template, "template_version": version, "role_wanted": owner, "priority": priority, "priority_told": told, "small": gates::small(&task.lines),
+        issue.issue = fields(json!({
+            "template": template, "template_version": version, "role_wanted": owner, "priority": priority, "priority_told": told, "small": gates::small(&issue.lines),
             "size": size, "estimate_h": estimate.map(|e| e.0), "imported_min": minutes, "worktree": file.get("worktree"), "branch": file.get("branch"),
             "started": when("started"), "finished": when("finished"),
         }));
-        Some(task)
+        Some(issue)
     }
 }
 
@@ -568,18 +570,18 @@ impl Model {
                 .collect::<Vec<_>>()
         };
         for row in table("batches.tsv") {
-            if let [task, number, ..] = row.as_slice()
+            if let [issue, number, ..] = row.as_slice()
                 && let Some(number) = batch(number)
             {
-                batches.insert(task.clone(), number);
+                batches.insert(issue.clone(), number);
             }
         }
-        for (id, path) in snapshot.tasks() {
+        for (id, path) in snapshot.issues() {
             let text = snapshot.text(&path);
-            let Some(file) = TaskFile::parse(&text).filter(|f| f.id == id) else {
+            let Some(file) = IssueFile::parse(&text).filter(|f| f.id == id) else {
                 maker
                     .notices
-                    .push(("task file which cannot be read", id.clone(), path));
+                    .push(("issue file which cannot be read", id.clone(), path));
                 model.unreadable.push(id);
                 continue;
             };
@@ -591,8 +593,8 @@ impl Model {
             if let Some(number) = file.get("sprint").and_then(batch) {
                 planned.insert(id.clone(), number);
             }
-            match maker.task(&file, lines.remove(&id).unwrap_or_default(), snapshot) {
-                Some(task) => drop(model.tasks.insert(id, task)),
+            match maker.issue(&file, lines.remove(&id).unwrap_or_default(), snapshot) {
+                Some(issue) => drop(model.issues.insert(id, issue)),
                 None => model.unreadable.push(id),
             }
         }
@@ -620,9 +622,9 @@ impl Model {
         }
         model.first_reviews(&mut maker, table("returns.tsv"));
         model.marks(&mut maker, table("scores.tsv"));
-        for task in model.tasks.keys().cloned().collect::<BTreeSet<_>>() {
-            let known = |id: &String| model.tasks.contains_key(id);
-            let of = &model.tasks[&task];
+        for issue in model.issues.keys().cloned().collect::<BTreeSet<_>>() {
+            let known = |id: &String| model.issues.contains_key(id);
+            let of = &model.issues[&issue];
             let lost: Vec<_> = of
                 .depends
                 .iter()
@@ -632,11 +634,11 @@ impl Model {
                 .collect();
             if !lost.is_empty() {
                 maker.notices.push((
-                    "names a task which is not there",
-                    task.clone(),
+                    "names an issue which is not there",
+                    issue.clone(),
                     lost.join(", "),
                 ));
-                let of = model.tasks.get_mut(&task).expect("it was there");
+                let of = model.issues.get_mut(&issue).expect("it was there");
                 of.depends
                     .retain(|d| !lost.iter().any(|l| d["on_item"] == *l));
                 of.parent = of.parent.take().filter(|p| !lost.contains(p));
@@ -657,18 +659,18 @@ impl Model {
         lines: &mut BTreeMap<String, Vec<Line>>,
     ) {
         let mut inside: BTreeMap<i64, BTreeSet<&String>> = BTreeMap::new();
-        for (task, number) in batches {
-            if self.tasks.contains_key(task) {
-                inside.entry(*number).or_default().insert(task);
+        for (issue, number) in batches {
+            if self.issues.contains_key(issue) {
+                inside.entry(*number).or_default().insert(issue);
             } else {
                 maker.notices.push((
-                    "batch of a task which is not there",
-                    task.clone(),
+                    "batch of an issue which is not there",
+                    issue.clone(),
                     number.to_string(),
                 ));
             }
         }
-        // One which was planned, or tested and then lost all its tasks.
+        // One which was planned, or tested and then lost all its issues.
         for number in planned.values().copied().chain(
             lines
                 .keys()
@@ -676,37 +678,37 @@ impl Model {
         ) {
             inside.entry(number).or_default();
         }
-        let state = |task: &str| {
-            self.tasks
-                .get(task)
+        let state = |issue: &str| {
+            self.issues
+                .get(issue)
                 .and_then(|t| t.item["state"].as_str())
                 .unwrap_or_default()
                 .to_owned()
         };
-        // All tasks of a batch become `merged` together, with its push.
-        let pushed = |tasks: &BTreeSet<&String>| tasks.iter().any(|t| state(t) == "done");
+        // All issues of a batch become `merged` together, with its push.
+        let pushed = |issues: &BTreeSet<&String>| issues.iter().any(|t| state(t) == "done");
         let newest = inside
             .iter()
-            .filter(|(_, tasks)| pushed(tasks))
+            .filter(|(_, issues)| pushed(issues))
             .map(|(n, _)| *n)
             .max()
             .unwrap_or(0);
         let mut open = None;
-        for (number, tasks) in &inside {
+        for (number, issues) in &inside {
             let id = format!("B{number:03}");
             let over = *number <= newest;
             if !over && open.is_some() {
                 maker.notices.push((
                     "a delivery before the one under way is pushed",
                     id,
-                    format!("{} tasks", tasks.len()),
+                    format!("{} issues", issues.len()),
                 ));
                 continue;
             }
             let mut delivery = Delivery {
                 state: if !over {
                     "open"
-                } else if pushed(tasks) {
+                } else if pushed(issues) {
                     "pushed"
                 } else {
                     "given_up"
@@ -716,25 +718,25 @@ impl Model {
             if !over {
                 open = Some(id.clone());
             }
-            for task in tasks {
-                let outcome = match (over, state(task).as_str()) {
+            for issue in issues {
+                let outcome = match (over, state(issue).as_str()) {
                     (true, "done") => Some("delivered"),
                     (true, _) | (_, "dropped") => Some("taken_out"),
                     (false, _) => None,
                 };
-                delivery.tasks.insert(
-                    (*task).clone(),
-                    fields(json!({ "delivery": id, "task": task, "outcome": outcome })),
+                delivery.issues.insert(
+                    (*issue).clone(),
+                    fields(json!({ "delivery": id, "issue": issue, "outcome": outcome })),
                 );
             }
-            for (task, _) in planned
+            for (issue, _) in planned
                 .iter()
                 .filter(|(t, n)| *n == number && !batches.contains_key(*t))
             {
-                if !over && !matches!(state(task).as_str(), "done" | "dropped") {
-                    delivery.tasks.insert(
-                        task.clone(),
-                        fields(json!({ "delivery": id, "task": task, "outcome": "planned" })),
+                if !over && !matches!(state(issue).as_str(), "done" | "dropped") {
+                    delivery.issues.insert(
+                        issue.clone(),
+                        fields(json!({ "delivery": id, "issue": issue, "outcome": "planned" })),
                     );
                 }
             }
@@ -743,11 +745,11 @@ impl Model {
                 maker.templates.get("delivery"),
             ) {
                 (
-                    delivery.steps,
+                    delivery.tasks,
                     delivery.handed,
                     delivery.reviews,
                     delivery.assignments,
-                ) = maker.steps(
+                ) = maker.tasks(
                     &id,
                     &template.clone(),
                     &lines,
@@ -755,18 +757,20 @@ impl Model {
                     &BTreeMap::new(),
                     &mut delivery.users,
                 );
-                delivery.keys = template.step.iter().map(|s| s.key.clone()).collect();
+                delivery.keys = template.task.iter().map(|s| s.key.clone()).collect();
                 delivery.lines = lines;
             }
             self.deliveries.insert(id, delivery);
         }
-        for (id, task) in &mut self.tasks {
+        for (id, issue) in &mut self.issues {
             let of = self.deliveries.iter().find(|(_, d)| {
-                d.tasks.get(id).is_some_and(|r| {
+                d.issues.get(id).is_some_and(|r| {
                     !matches!(r["outcome"].as_str(), Some("planned" | "taken_out"))
                 })
             });
-            task.task.insert("delivery".into(), json!(of.map(|d| d.0)));
+            issue
+                .issue
+                .insert("delivery".into(), json!(of.map(|d| d.0)));
         }
     }
 
@@ -786,7 +790,7 @@ impl Model {
                 delivery.state = state;
             }
             if dump.sum == super::side::sum(snapshot, id, None) {
-                delivery.steps = super::side::steps_of(dump);
+                delivery.tasks = super::side::tasks_of(dump);
                 delivery.reviews = dump.list("reviews");
                 delivery.assignments = dump.list("assignments");
                 delivery.handed = dump
@@ -796,17 +800,18 @@ impl Model {
                     .collect();
             }
         }
-        // The rows of its tasks stand with the tasks.
-        for (id, dump) in side.dumps.iter().filter(|d| d.1.kind == "task") {
-            let exact = self.tasks.get(id).is_some_and(|t| t.exact);
+        // The rows of its issues stand with the issues.
+        for (id, dump) in side.dumps.iter().filter(|d| d.1.kind == "issue") {
+            let exact = self.issues.get(id).is_some_and(|t| t.exact);
             for row in dump.list("deliveries") {
                 let Some(delivery) = self.deliveries.get_mut(crate::work::text(&row, "delivery"))
                 else {
                     continue;
                 };
-                if exact || !delivery.tasks.contains_key(id) && row["outcome"] == json!("taken_out")
+                if exact
+                    || !delivery.issues.contains_key(id) && row["outcome"] == json!("taken_out")
                 {
-                    delivery.tasks.insert(id.clone(), row);
+                    delivery.issues.insert(id.clone(), row);
                 }
             }
         }
@@ -822,38 +827,40 @@ impl Model {
                 ));
                 continue;
             };
-            // `T0858 (2nd)`: what stands behind the task goes with the words.
+            // `T0858 (2nd)`: what stands behind the issue goes with the words.
             let (id, more) = of.split_once(' ').unwrap_or((of, ""));
             let words = format!("{more} {words}");
             let delivery = batch(number)
                 .map(|n| format!("B{n:03}"))
                 .filter(|b| self.deliveries.contains_key(b));
             let known = matches!(verdict.as_str(), "pass" | "return");
-            let (item, words, reviews) = match (self.tasks.get_mut(id).filter(|_| known), &delivery)
-            {
-                (Some(task), _) => (id.to_owned(), words.trim().to_owned(), &mut task.reviews),
-                // `B302`, `join`, `IT case 23`: about the delivery itself.
-                (None, Some(of_it)) if known && !super::is_task(id) => (
-                    of_it.clone(),
-                    format!("{of}: {}", words.trim()),
-                    &mut self
-                        .deliveries
-                        .get_mut(of_it)
-                        .expect("it was found")
-                        .reviews,
-                ),
-                _ => {
-                    maker.notices.push((
-                        "line of returns.tsv of no task",
-                        of.clone(),
-                        verdict.clone(),
-                    ));
-                    continue;
-                }
-            };
+            let (item, words, reviews) =
+                match (self.issues.get_mut(id).filter(|_| known), &delivery) {
+                    (Some(issue), _) => {
+                        (id.to_owned(), words.trim().to_owned(), &mut issue.reviews)
+                    }
+                    // `B302`, `join`, `IT case 23`: about the delivery itself.
+                    (None, Some(of_it)) if known && !super::is_issue(id) => (
+                        of_it.clone(),
+                        format!("{of}: {}", words.trim()),
+                        &mut self
+                            .deliveries
+                            .get_mut(of_it)
+                            .expect("it was found")
+                            .reviews,
+                    ),
+                    _ => {
+                        maker.notices.push((
+                            "line of returns.tsv of no issue",
+                            of.clone(),
+                            verdict.clone(),
+                        ));
+                        continue;
+                    }
+                };
             reviews.push(fields(json!({
                 "kind": "first", "item": item, "delivery": delivery, "round": null, "user": null, "verdict": verdict, "text": words,
-                "fault_step": null, "fault": null, "cause": null, "at": null,
+                "fault_task": null, "fault": null, "cause": null, "at": null,
             })));
         }
     }
@@ -874,10 +881,10 @@ impl Model {
                 ));
                 continue;
             };
-            let Some(task) = self.tasks.get_mut(id) else {
+            let Some(issue) = self.issues.get_mut(id) else {
                 maker
                     .notices
-                    .push(("marks of no task", id.clone(), String::new()));
+                    .push(("marks of no issue", id.clone(), String::new()));
                 continue;
             };
             let whole = |n: usize| marks[n].round() as i64;
@@ -886,7 +893,7 @@ impl Model {
                     .notices
                     .push(("mark which is a fraction", id.clone(), row[1..6].join(" ")));
             }
-            task.mark = Some(fields(
+            issue.mark = Some(fields(
                 json!({ "c": whole(0), "m": whole(1), "r": whole(2), "g": whole(3), "u": whole(4), "ground": ground }),
             ));
         }

@@ -5,7 +5,7 @@ use std::collections::BTreeMap;
 
 pub(crate) const GATES: [&str; 4] = ["study", "design", "code", "unit"];
 pub(crate) const OF_BATCH: [&str; 2] = ["itdesign", "it"];
-/// A task whose design was begun earlier has no study.
+/// An issue whose design was begun earlier has no study.
 const STUDY_SINCE: &str = "2026-12-29 23:36";
 /// Begun before that, and not submitted when the rule came.
 const BEGUN: [&str; 2] = ["T1125", "T1127"];
@@ -22,7 +22,7 @@ pub(crate) struct Line {
     pub to: String,
 }
 
-/// The lines of each task and batch, in the order of the file. A last line without its end is still being written.
+/// The lines of each issue and batch, in the order of the file. A last line without its end is still being written.
 pub(crate) fn read(text: &str) -> (BTreeMap<String, Vec<Line>>, Vec<Notice>) {
     let (mut found, mut notices): (BTreeMap<String, Vec<Line>>, Vec<_>) =
         (BTreeMap::new(), Vec::new());
@@ -65,9 +65,9 @@ pub(crate) fn read(text: &str) -> (BTreeMap<String, Vec<Line>>, Vec<Notice>) {
     (found, notices)
 }
 
-/// A step as the lines leave it.
+/// A task as the lines leave it.
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub(crate) struct Step {
+pub(crate) struct Task {
     /// `todo`, `review`, `done`, `returned`, `skipped`
     pub state: &'static str,
     pub returns: i64,
@@ -78,17 +78,17 @@ pub(crate) struct Step {
     pub skipped: Option<&'static str>,
 }
 
-/// A small task: its design was handed over with these words first.
+/// A small issue: its design was handed over with these words first.
 pub(crate) fn small(lines: &[Line]) -> bool {
     lines
         .iter()
         .any(|l| l.gate == "design" && l.verb == "submit" && l.what.starts_with("small:"))
 }
 
-/// The states after the first `count` lines of a task or batch.
-pub(crate) fn states(of: &str, lines: &[Line], count: usize, keys: &[String]) -> Vec<Step> {
-    let mut steps = vec![
-        Step {
+/// The states after the first `count` lines of an issue or batch.
+pub(crate) fn states(of: &str, lines: &[Line], count: usize, keys: &[String]) -> Vec<Task> {
+    let mut tasks = vec![
+        Task {
             state: "todo",
             returns: 0,
             round: 1,
@@ -106,43 +106,43 @@ pub(crate) fn states(of: &str, lines: &[Line], count: usize, keys: &[String]) ->
     let reason = if earlier {
         Some("the design was begun before there was a study")
     } else {
-        small(lines).then_some("a small task")
+        small(lines).then_some("a small issue")
     };
     if let (Some(study), Some(_), Some(reason)) = (at("study"), at("design"), reason) {
-        steps[study] = Step {
+        tasks[study] = Task {
             state: "skipped",
             skipped: Some(reason),
-            ..steps[study].clone()
+            ..tasks[study].clone()
         };
     }
-    let open = |steps: &mut [Step]| {
-        for step in steps {
-            step.state = "todo";
-            step.skipped = None;
+    let open = |tasks: &mut [Task]| {
+        for task in tasks {
+            task.state = "todo";
+            task.skipped = None;
         }
     };
     for line in &lines[..count] {
         let Some(n) = at(&line.gate) else { continue };
-        steps[n].skipped = None;
+        tasks[n].skipped = None;
         match line.verb.as_str() {
             "submit" => {
-                steps[n].state = "review";
-                steps[n].submitted_by = Some(line.who.clone());
-                open(&mut steps[n + 1..]);
+                tasks[n].state = "review";
+                tasks[n].submitted_by = Some(line.who.clone());
+                open(&mut tasks[n + 1..]);
             }
-            "pass" => steps[n].state = "done",
+            "pass" => tasks[n].state = "done",
             _ => {
-                steps[n].returns += 1;
-                steps[n].round += 1;
-                steps[n].state = "returned";
+                tasks[n].returns += 1;
+                tasks[n].round += 1;
+                tasks[n].state = "returned";
                 if let Some(to) = at(&line.to).filter(|to| *to < n) {
-                    steps[to].state = "returned";
-                    steps[to].round += 1;
-                    steps[to].skipped = None;
-                    open(&mut steps[to + 1..]);
+                    tasks[to].state = "returned";
+                    tasks[to].round += 1;
+                    tasks[to].skipped = None;
+                    open(&mut tasks[to + 1..]);
                 }
             }
         }
     }
-    steps
+    tasks
 }

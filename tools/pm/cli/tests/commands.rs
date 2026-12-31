@@ -133,19 +133,19 @@ impl World {
         answer["change"].as_i64().unwrap()
     }
 
-    /// The human leaves out all steps of a task.
-    fn through(&self, task: &str) {
+    /// The human leaves out all tasks of an issue.
+    fn through(&self, issue: &str) {
         for n in 1..=3 {
             self.human(
                 "POST",
-                &format!("/api/steps/{task}.{n}/skip"),
+                &format!("/api/tasks/{issue}-{n}/skip"),
                 json!({ "why": "a" }),
             );
         }
         for to in ["doing", "merge-queue"] {
             self.human(
                 "POST",
-                &format!("/api/items/{task}/state"),
+                &format!("/api/items/{issue}/state"),
                 json!({ "to": to }),
             );
         }
@@ -177,13 +177,13 @@ impl World {
     }
 
     /// As `pool-run.sh` writes it.
-    fn test_run(&self, task: &str, command: &str) {
+    fn test_run(&self, issue: &str, command: &str) {
         let folder = self.folder.path().join("spool");
         std::fs::create_dir_all(&folder).unwrap();
         let now = std::time::SystemTime::now()
             .duration_since(std::time::UNIX_EPOCH)
             .unwrap();
-        let run = json!({ "event": "ended", "task": task, "worktree": "x", "command": command, "machine": "i-1", "asked": now.as_secs(), "exit_code": 101, "pid": 1 });
+        let run = json!({ "event": "ended", "issue": issue, "worktree": "x", "command": command, "machine": "i-1", "asked": now.as_secs(), "exit_code": 101, "pid": 1 });
         let name = format!("{}-1-ended.json", now.as_micros());
         std::fs::write(folder.join(name), run.to_string()).unwrap();
     }
@@ -336,7 +336,7 @@ fn same_each_time(text: &str, folder: &Path) -> String {
 
 /// `commands.txt` is a session: each command with what it prints. `{R0002}` stands for the token of this run, `<<<` gives
 /// the standard input, `human T0004 through` and
-/// `human says T0001 …` are what the human does on the screen, `[1]` is the exit code when it is not 0. `# run <task> <command>` leaves the report of a test run
+/// `human says T0001 …` are what the human does on the screen, `[1]` is the exit code when it is not 0. `# run <issue> <command>` leaves the report of a test run
 /// which ended with 101; `# machines i-1:8` is a report with these loads,
 /// after which the service looks for problems.
 ///
@@ -352,10 +352,10 @@ fn a_session_of_each_command() {
     for line in session.lines() {
         if line.starts_with("# ") || line.is_empty() {
             got.push_str(&format!("{line}\n"));
-            if let Some((task, command)) =
+            if let Some((issue, command)) =
                 line.strip_prefix("# run ").and_then(|l| l.split_once(' '))
             {
-                world.test_run(task, command);
+                world.test_run(issue, command);
             }
             if let Some(machines) = line.strip_prefix("# machines ") {
                 world.report(machines);
@@ -370,20 +370,20 @@ fn a_session_of_each_command() {
             continue; // what was printed the last time
         };
         got.push_str(&format!("$ pm {line}\n"));
-        if let Some(task) = line
+        if let Some(issue) = line
             .strip_prefix("human ")
             .and_then(|l| l.strip_suffix(" through"))
         {
-            world.through(task);
+            world.through(issue);
             continue;
         }
-        if let Some((task, said)) = line
+        if let Some((issue, said)) = line
             .strip_prefix("human says ")
             .and_then(|l| l.split_once(' '))
         {
             world.human(
                 "POST",
-                &format!("/api/items/{task}/comments"),
+                &format!("/api/items/{issue}/comments"),
                 json!({ "text": said.replace("\\n", "\n") }),
             );
             continue;
@@ -474,17 +474,17 @@ fn a_check_refuses_what_a_push_would_and_only_that() {
     let world = World::new();
     let hello = world.done("hello pm");
     let pm = hello.split_whitespace().last().unwrap();
-    let skip = |step: &str| {
+    let skip = |task: &str| {
         world.human(
             "POST",
-            &format!("/api/steps/{step}/skip"),
+            &format!("/api/tasks/{task}/skip"),
             json!({ "why": "a" }),
         )
     };
-    for task in ["T0001", "T0002"] {
+    for issue in ["T0001", "T0002"] {
         world.done(&format!("-t {pm} new Threads --template tool --brief a"));
-        world.through(task);
-        world.done(&format!("-t {pm} joined {task} abc"));
+        world.through(issue);
+        world.done(&format!("-t {pm} joined {issue} abc"));
     }
     // The same answer: refused for the same reasons, or not at all.
     let both = |confirm: &str, refused: &str| {
@@ -520,13 +520,13 @@ fn a_check_refuses_what_a_push_would_and_only_that() {
     let points = "--confirm docs-read --confirm precheck-clean";
     both(points, "There is no");
     world.done(&format!("-t {pm} delivery open"));
-    both(points, "B001.1 itdesign is todo");
-    skip("B001.1");
-    both(points, "B001.2 it is todo");
-    skip("B001.2");
+    both(points, "B001-1 itdesign is todo");
+    skip("B001-1");
+    both(points, "B001-2 it is todo");
+    skip("B001-2");
     both("", "docs-read");
     both("--confirm docs-read", "precheck-clean");
-    // A part which was cut from a task and is still open.
+    // A part which was cut from an issue and is still open.
     world.done(&format!("-t {pm} new Rest --template tool --parent T0001"));
     both(points, "T0001 has open parts: T0003");
     world.done(&format!("-t {pm} state T0003 dropped --why a"));

@@ -1,7 +1,7 @@
 //! The switch from the files to the service and the way back (DESIGN.md, 11.5, 11.8, 12), on a repository of its own, while
 //! others go on writing.
 
-use pm_api::{Actor, Request, TaskState};
+use pm_api::{Actor, IssueState, Request};
 use pm_core::Reader;
 use pm_server::{Paths, Service, server};
 use std::fs;
@@ -17,10 +17,10 @@ struct World {
     service: Service,
 }
 
-const TASK: &str = "---\nid: {id}\ntitle: A task\nstate: {state}\npriority: high\nsize: S\nestimate_h: 2\ndepends: []\nclaims: [crates/{id}/**]\nkind: code\nphases: [study, design, code, unit]\n---\n\n## Brief\n\nDo it.\n\n## Log\n\n- 2026-12-30 09:00 pm: begun\n";
+const ISSUE: &str = "---\nid: {id}\ntitle: An issue\nstate: {state}\npriority: high\nsize: S\nestimate_h: 2\ndepends: []\nclaims: [crates/{id}/**]\nkind: code\nphases: [study, design, code, unit]\n---\n\n## Brief\n\nDo it.\n\n## Log\n\n- 2026-12-30 09:00 pm: begun\n";
 
-fn gate(task: &str, minute: i64, verb: &str, gate: &str, who: &str) -> String {
-    format!("2026-12-30 10:{minute:02}\t{task}\t{verb}\t{gate}\t{who}\twords\t\n")
+fn gate(issue: &str, minute: i64, verb: &str, gate: &str, who: &str) -> String {
+    format!("2026-12-30 10:{minute:02}\t{issue}\t{verb}\t{gate}\t{who}\twords\t\n")
 }
 
 fn git(at: &Path, words: &[&str]) -> String {
@@ -69,20 +69,20 @@ impl World {
         ] {
             fs::write(
                 ledger.join(format!("tasks/{id}-a.md")),
-                TASK.replace("{id}", id).replace("{state}", state),
+                ISSUE.replace("{id}", id).replace("{state}", state),
             )
             .unwrap();
         }
         let mut gates = "time\ttask\tverb\tgate\twho\twhat\tback to\n".to_owned();
-        for (task, last) in [("T0001", 1), ("T0002", 3), ("T0003", 4)] {
+        for (issue, last) in [("T0001", 1), ("T0002", 3), ("T0003", 4)] {
             for (n, key) in ["study", "design", "code", "unit"]
                 .iter()
                 .enumerate()
                 .take(last)
             {
-                gates += &gate(task, n as i64 * 2, "submit", key, "runtime-engineer");
-                if task != "T0002" || n < 2 {
-                    gates += &gate(task, n as i64 * 2 + 1, "pass", key, "rules-reviewer");
+                gates += &gate(issue, n as i64 * 2, "submit", key, "runtime-engineer");
+                if issue != "T0002" || n < 2 {
+                    gates += &gate(issue, n as i64 * 2 + 1, "pass", key, "rules-reviewer");
                 }
             }
         }
@@ -218,7 +218,7 @@ fn the_table_has_a_line_for_each_duty() {
     assert_eq!(
         lines,
         [
-            "task|step|duty|old name|state|user|commit|if nobody, a dispatch says",
+            "issue|task|duty|old name|state|user|commit|if nobody, a dispatch says",
             "T0001|study|author|runtime-engineer@T0001|over|former||",
             "T0001|study|reviewer|rules-reviewer@T0001|over|former||",
             "T0001|design|author||todo|||",
@@ -268,20 +268,20 @@ fn a_table_which_does_not_fit_changes_nothing() {
         ),
         (
             change("\ttodo\tdesigner-a\t", "\ttodo\tdesigner-z\t"),
-            "T0001.2 design author: There is no user designer-z.",
+            "T0001-2 design author: There is no user designer-z.",
         ),
         (
             change("\ttodo\tdesigner-a\t", "\ttodo\tjava-a\t"),
-            "T0001.2 design author: java-engineer is no author of T0001.2 design",
+            "T0001-2 design author: java-engineer is no author of T0001-2 design",
         ),
-        // One user at two tasks.
+        // One user at two issues.
         (
             change("\treview\tnobody\t", "\treview\truntime-a\t"),
-            "T0002.3 code reviewer: rules-reviewer",
+            "T0002-3 code reviewer: rules-reviewer",
         ),
         (
             change("\tover\tstudy-a\t", "\tover\tstudy-z\t"),
-            "T0001.1 study author: there is no user study-z",
+            "T0001-1 study author: there is no user study-z",
         ),
         (
             change("\tthrough\t\t", "\tthrough\t\tdeadbeef"),
@@ -292,13 +292,13 @@ fn a_table_which_does_not_fit_changes_nothing() {
             good.clone() + "T0001\tdesign\tauthor\t\ttodo\tnobody\t\n",
             "T0001 design author stands there twice, with \"designer-a\" and \"nobody\"",
         ),
-        ("task\tstep\n".to_owned(), "line 1 has less than 6 columns"),
+        ("issue\ttask\n".to_owned(), "line 1 has less than 6 columns"),
     ];
     for (table, words) in rows {
         let refused = world.service.switch(&table, "next").unwrap_err();
         let all = refused.details.join("\n");
         let found = all.contains(words)
-            || words.starts_with("T0002.3") && all.contains("T0002.3 code reviewer: ")
+            || words.starts_with("T0002-3") && all.contains("T0002-3 code reviewer: ")
             || words.starts_with("T0003") && all.contains("is not in next");
         assert!(found, "{words}: {} {all}", refused.message);
         assert_eq!(
@@ -318,16 +318,16 @@ fn there_and_back() {
     let given = world.service.switch(&filled(&world), "next").unwrap();
     let who: Vec<_> = given
         .iter()
-        .map(|g| (g.user.as_str(), g.step.as_str(), g.duty.as_str()))
+        .map(|g| (g.user.as_str(), g.task.as_str(), g.duty.as_str()))
         .collect();
     assert_eq!(
         who,
         [
-            ("designer-a", "T0001.2", "author"),
-            ("runtime-a", "T0002.3", "author")
+            ("designer-a", "T0001-2", "author"),
+            ("runtime-a", "T0002-3", "author")
         ]
     );
-    // The files are the same, but for two fields of the tasks which got a user, and nobody else writes them.
+    // The files are the same, but for two fields of the issues which got a user, and nobody else writes them.
     for ((path, _, old), (_, _, new)) in before.iter().zip(world.state()) {
         let words = |b: &Option<Vec<u8>>| {
             let text = String::from_utf8_lossy(b.as_deref().unwrap_or_default()).into_owned();
@@ -354,15 +354,15 @@ fn there_and_back() {
     assert!(world.ledger().join("pm/switched").exists());
     // The duties under the old names count for the new ones, and T0003 is joined.
     let reader = world.reader();
-    let users = |step: &str| {
+    let users = |task: &str| {
         let item = reader
-            .item(step.split('.').next().unwrap(), &["users"])
+            .item(task.split('.').next().unwrap(), &["users"])
             .unwrap();
         item["users"]
             .as_array()
             .unwrap()
             .iter()
-            .filter(|u| u["step"] == step)
+            .filter(|u| u["task"] == task)
             .map(|u| {
                 format!(
                     "{} {}",
@@ -373,11 +373,11 @@ fn there_and_back() {
             .collect::<Vec<_>>()
     };
     assert!(
-        users("T0001.1").contains(&"study-a over".to_owned()),
+        users("T0001-1").contains(&"study-a over".to_owned()),
         "{:?}",
-        users("T0001.1")
+        users("T0001-1")
     );
-    assert!(users("T0002.3").contains(&"runtime-a now".to_owned()));
+    assert!(users("T0002-3").contains(&"runtime-a now".to_owned()));
     assert!(reader.item("T0003", &[]).unwrap()["joined_commit"].is_string());
     // An agent goes on with its token, and what it does stands in the files, which stay closed.
     let author = world.service.identify(&given[0].token).unwrap();
@@ -386,7 +386,7 @@ fn there_and_back() {
         .request(
             &author,
             &Request::Start {
-                step: "T0001.2".into(),
+                task: "T0001-2".into(),
             },
         )
         .unwrap();
@@ -400,8 +400,8 @@ fn there_and_back() {
             },
         )
         .unwrap();
-    world.human(&Request::NewTask {
-        task: serde_json::from_value(
+    world.human(&Request::NewIssue {
+        issue: serde_json::from_value(
             serde_json::json!({ "title": "A new one", "template": "software", "brief": "b" }),
         )
         .unwrap(),
@@ -675,7 +675,7 @@ fn merges_go_through_after_the_switch() {
     git(&tested, &["commit", "-qm", "c"]);
     // From the first join until the push nothing is committed: main could not be moved on to the tested tree.
     world.human(&Request::Join {
-        task: "T0003".into(),
+        issue: "T0003".into(),
         commit,
     });
     world.service.write_the_files().unwrap();
@@ -686,7 +686,7 @@ fn merges_go_through_after_the_switch() {
     git(&repository, &["merge", "-q", "--ff-only", "tested"]);
     world.human(&Request::SetState {
         item: "T0003".into(),
-        to: TaskState::Dropped,
+        to: IssueState::Dropped,
         why: Some("a".into()),
         until: None,
     });
@@ -757,8 +757,8 @@ fn the_program_says_what_does_not_fit() {
 fn killed_on_the_way() {
     use std::panic::{AssertUnwindSafe, catch_unwind};
     // Whatever stands behind the place is not done, nothing is tidied: as when the program is killed.
-    type Step<'s> = &'s dyn Fn(&'static str);
-    let killed = |at: &'static str, what: &dyn Fn(Step)| {
+    type Task<'s> = &'s dyn Fn(&'static str);
+    let killed = |at: &'static str, what: &dyn Fn(Task)| {
         let done = catch_unwind(AssertUnwindSafe(|| {
             what(&|place: &'static str| assert_ne!(place, at, "killed here"))
         }));
@@ -777,12 +777,12 @@ fn killed_on_the_way() {
         with_team(&world);
         let table = filled(&world);
         if n < there.len() {
-            killed(at, &|step| {
-                drop(world.service.switch_by_steps(&table, "next", step))
+            killed(at, &|task| {
+                drop(world.service.switch_by_tasks(&table, "next", task))
             });
         } else {
             world.service.switch(&table, "next").unwrap();
-            killed(at, &|step| drop(world.service.switch_back_by_steps(step)));
+            killed(at, &|task| drop(world.service.switch_back_by_tasks(task)));
         }
         let mirror = n < 3 || n >= there.len();
         assert!(
@@ -830,11 +830,11 @@ fn killed_on_the_way() {
     }
 }
 
-/// One user as the author of the design and of the code of a task is refused, whichever of the two is of the past: the lines of
+/// One user as the author of the design and of the code of an issue is refused, whichever of the two is of the past: the lines of
 /// the past count also when they stand below.
 #[test]
 fn the_past_counts_whatever_line_it_is_in() {
-    for (task, past, now, user) in [
+    for (issue, past, now, user) in [
         (
             "T0002",
             "design author ",
@@ -853,7 +853,7 @@ fn the_past_counts_whatever_line_it_is_in() {
         // The code of T0006 was handed over, and its review sent it back to the design.
         fs::write(
             world.ledger().join("tasks/T0006-a.md"),
-            TASK.replace("{id}", "T0006").replace("{state}", "doing"),
+            ISSUE.replace("{id}", "T0006").replace("{state}", "doing"),
         )
         .unwrap();
         let mut gates = world.read("gates.tsv");
@@ -874,8 +874,8 @@ fn the_past_counts_whatever_line_it_is_in() {
         fs::write(world.ledger().join("gates.tsv"), gates).unwrap();
         let all = [
             ("T0001 design author  todo".to_owned(), "nobody"),
-            (format!("{task} {past}"), user),
-            (format!("{task} {now}"), user),
+            (format!("{issue} {past}"), user),
+            (format!("{issue} {now}"), user),
             ("T0002 code author  review".to_owned(), "nobody"),
             ("T0002 code reviewer  review".to_owned(), "nobody"),
             ("T0006 design author  returned".to_owned(), "nobody"),
@@ -890,7 +890,7 @@ fn the_past_counts_whatever_line_it_is_in() {
             .unwrap_err();
         assert_eq!(refused.details.len(), 1, "{refused:?}");
         assert!(
-            refused.details[0].starts_with(&format!("{task}."))
+            refused.details[0].starts_with(&format!("{issue}-"))
                 && refused.details[0].contains("needs another author"),
             "{:?}",
             refused.details
