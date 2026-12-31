@@ -98,7 +98,7 @@ file again. `sessionid` puts the counts under a session: counts of sessions are 
 ## Merging and reporting
 
 - `cobaltite coverage merge -o <out> <files>` adds up files of coverage: of the same program, id,
-  file, hash and session; others are kept.
+  file, hash and session, with text copied in by the same statements ([the file](#the-file)); others are kept.
 - `cobaltite coverage report [--format text|lcov|jacoco|cobertura|html] [-o <path>] [--session <name>]
   <files>` writes a report (the file `cobaltite-coverage.json` if none is given):
   - `text`, the default: lines, branches and functions of each file;

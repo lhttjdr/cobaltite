@@ -91,6 +91,7 @@ Pages which the code changes, all in English, Chinese and Japanese:
 | Page | What |
 | --- | --- |
 | `docs/using/other-results.md` | a row for Java, refused and wrong branch, and one for `run --json`, coverage and the graph, each with a program to copy |
+| `docs/translation/java.md` | statements are found by the place with the statements of all four forms |
 | `docs/using/json.md` | row `copy`: `-INC` and `++INCLUDE` too |
 | `docs/ai/graph-export/README.md` | row `copy`: all four forms; a row in the table of results which changed without a new format |
 | `docs/ai/graph-export/units.md` | `position` of `warnings`: `copy` lists the statements of all four forms, not "the COPY statements" |

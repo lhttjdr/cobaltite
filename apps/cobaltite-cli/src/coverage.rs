@@ -208,7 +208,7 @@ impl Agent {
     }
 }
 
-/// Merges coverage files: those of the same program, id, file, hash and session are added up, others
+/// Merges coverage files: those of the same program ([`cobaltite_runtime::coverage_records`]) are added up, others
 /// are kept as they are.
 pub fn merge(files: &[std::path::PathBuf]) -> std::io::Result<Value> {
     let mut all: Option<Value> = None;

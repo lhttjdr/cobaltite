@@ -27,8 +27,8 @@ For those who change `crates/cobaltite-java`. What is supported is in
 ## Where things come from
 
 The structure comes from the syntax tree, and the meaning from
-`cobaltite_ir::lower()`; the two are matched by their positions in the source, with the COPY statements
-which brought them in, so that a copybook copied several times into the `PROCEDURE DIVISION` is a place of
+`cobaltite_ir::lower()`; the two are matched by their positions in the source, with the statements
+which copied them in (`COPY`, `EXEC SQL INCLUDE`, `-INC`, `++INCLUDE`), so that a file copied several times into the `PROCEDURE DIVISION` is a place of
 its own in each copy (`position` in `syntax.rs`, as `source_place` of the IR). The
 interpreter decides what is right, and the tests compare with it.
 

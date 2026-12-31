@@ -79,7 +79,7 @@ JaCoCo のエージェントと同じく、環境変数だけでスクリプト�
 
 ## マージとレポート
 
-- `cobaltite coverage merge -o <out> <files>` はカバレッジのファイルを足し合わせます。同じプログラム（同じ id、ファイル、hash、セッション）は足し、それ以外はそのまま残します。
+- `cobaltite coverage merge -o <out> <files>` はカバレッジのファイルを足し合わせます。同じプログラム（id、ファイル、hash、セッションが同じで、テキストを取り込んだ文も同じもの。[ファイル](#ファイル)を参照）は足し、それ以外はそのまま残します。
 - `cobaltite coverage report [--format text|lcov|jacoco|cobertura|html] [-o <path>] [--session <name>] <files>` はレポートを書きます（ファイルがなければ `cobaltite-coverage.json`）：
   - `text`（既定）：各ファイルの行、分岐、関数。
   - `lcov`：`SF`、`FN`/`FNDA`、`BRDA`、`DA`、`LF`/`LH`、`BRF`/`BRH`、`end_of_record`。LCOV を表示する VS Code などのエディタ用です。
