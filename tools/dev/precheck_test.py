@@ -264,6 +264,11 @@ class OnWindows(unittest.TestCase):
     def found(self, source, path="apps/a/tests/a.rs", added=frozenset(range(1, 9))):
         return [n.split(": ")[0] for n in p.on_windows(path, source, added)]
 
+    def test_a_name_which_windows_does_not_take(self):
+        wrong = ["design/con.cbl", "a/AUX/b.txt", "nul", "a/com1.tar.gz", "a/b?.txt", "a/b.", "a /b"]
+        right = ["design/content.cbl", "a/console.cbl", "a/.gitignore", "com/a.java", "a/com10.txt", "auxiliary/x"]
+        self.assertEqual([n.split(": ")[0] for n in p.names_for_windows(wrong + right + [""])], wrong)
+
     def test_a_path_in_a_message(self):
         self.assertEqual(self.found(self.path), ["apps/a/tests/a.rs:2"])
         self.assertEqual(self.found('assert!(messages.contains("d1/BOOK.cpy"));\n'), ["apps/a/tests/a.rs:1"])
