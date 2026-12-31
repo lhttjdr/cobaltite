@@ -1,6 +1,10 @@
 //! The address of a record of the LINKAGE SECTION which has one storage with parameters by REDEFINES (`design/calls.md`, "The
 //! address of an item which a parameter redefines").
 //!
+//! The storage has the address, not the item: a record and all which redefine it are at one pointer, whichever of them a statement
+//! names. Without a parameter `storage` of `lower.rs` gives all which are addressed the pointer of the first of them, where the record
+//! which they redefine has none.
+//!
 //! With one parameter all records of the storage are where its pointer says: SET ADDRESS OF one of them moves all (Enterprise
 //! COBOL 6.4 Language Reference, pp. 225, 264; HRLHLHPDF40K, HRLHLHPDFC03). With several, no page tells where the others are then:
 //! the point UCA078, which is decided before the storage is laid out.
@@ -61,9 +65,6 @@ pub(crate) struct Addresses {
     pub addressed: HashSet<(ProgramId, ItemId)>,
     /// Those which a statement gives an address.
     given: HashSet<(ProgramId, ItemId)>,
-    /// Those which a statement gives an address without a use of the address which the record has: SET, ALLOCATE, and the option of
-    /// EXEC CICS. For GnuCOBOL a storage shares its address with the record which redefines it (`shares_given_address_gc`).
-    pub sets: HashSet<(ProgramId, ItemId)>,
     /// The names after ADDRESS OF, and those of which only the length is asked: no use of the data.
     not_data: HashSet<*const Tree>,
     /// In the order of the source.
@@ -109,7 +110,6 @@ impl Addresses {
                 }
                 if how.sets() {
                     set.insert(Rc::as_ptr(name));
-                    out.sets.insert((program, record));
                 }
                 if how != How::Invoked {
                     out.asked.push(Asked { program, record, how });
@@ -333,16 +333,36 @@ impl Lowerer<'_> {
         is_used.then_some(one)
     }
 
-    /// [GC] Whether a LINKAGE record which redefines nothing shares its storage with the record which redefines it, when a statement
-    /// gives that one an address: cobc 3.2 shares A and B when the statement gives B an address and A is a parameter or is used
-    /// (measured with cobc 3.2).
-    pub(crate) fn shares_given_address_gc(&self, record: ItemId) -> bool {
-        if !self.rules.has_gnucobol_pointers() || !self.is_linkage_record(record) || self.program.items[record].redefines.is_some() {
-            return false;
+    /// [GC] Whether a record of the LINKAGE SECTION which redefines nothing is at a pointer because the address of one which redefines
+    /// it is set or asked: for cobc 3.2 all of a storage has one address, and all of it can be used as data (measured).
+    pub(crate) fn shares_address_gc(&self, record: ItemId) -> bool {
+        self.rules.has_gnucobol_pointers() && self.of_storage(record).into_iter().any(|r| self.is_addressed(r))
+    }
+
+    /// Whether a statement gives a record of the storage of `first` an address, so that all of it has that one (Enterprise COBOL 6.4
+    /// Language Reference, pp. 225, 443; HRLHLHPDF40K, HRLHLHPDFC03).
+    pub(crate) fn has_given_address(&self, first: ItemId) -> bool {
+        self.of_storage(first).into_iter().any(|r| self.unknown.addresses.given.contains(&(self.id, r)))
+    }
+
+    /// Why the storage of a record which redefines another cannot get an address: its first record has storage but no pointer, or a
+    /// parameter of a method has the storage. `place` is where the record is.
+    pub(crate) fn address_not_given(&self, record: ItemId, place: &Place) -> Option<String> {
+        self.program.items[record].redefines?;
+        let first = self.redefined_record(record);
+        let name = |i: ItemId| self.program.items[i].name.as_deref().unwrap_or("FILLER").to_uppercase();
+        if self.returning == Some(first) {
+            return Some(format!("as it redefines {}, which is after RETURNING", name(first)));
         }
-        let addresses = &self.unknown.addresses;
-        let given_to_other = self.of_storage(record).iter().any(|&r| r != record && addresses.sets.contains(&(self.id, r)));
-        given_to_other && (self.number_of_parameter(record).is_some() || addresses.used.contains(&(self.id, record)))
+        if !self.is_method() {
+            return None;
+        }
+        match self.parameters_of_storage(first)[..] {
+            [] => None,
+            // [MF] The parameter has a pointer where the program uses its own address.
+            [parameter] if parameter == first => (!matches!(place.area, Area::Based(_))).then(|| format!("as it redefines {}, which is a parameter of a method", name(first))),
+            [parameter, ..] => Some(format!("as it redefines {}, and the parameter {} of the method has the same storage", name(first), name(parameter))),
+        }
     }
 
     /// Whether a parameter is where a pointer says though its own address is not used: that of a record which belongs to it is, or
@@ -355,16 +375,22 @@ impl Lowerer<'_> {
         self.moved_together.contains(&first) || self.of_storage(first).into_iter().any(|r| self.is_addressed(r) && self.belongs_to(r) == Some(parameter))
     }
 
-    /// Whether a record cannot be used as data though it has a place: a parameter redefines it, or what it redefines, and its
-    /// address is only read, which gives it no storage (Enterprise COBOL 6.4 Language Reference, p. 264; HRLHLHPDF307).
+    /// Whether a record cannot be used as data though it has a place: a parameter redefines it, or what it redefines, or a statement
+    /// gives another record of the storage an address, and that of this one is only read, which gives it no storage (Enterprise COBOL
+    /// 6.4 Language Reference, p. 264; HRLHLHPDF307).
     pub(crate) fn is_only_asked_for(&self, record: ItemId, name: &Tree) -> bool {
         let addresses = &self.unknown.addresses;
-        if self.is_not_looked_at() || !self.is_linkage_record(record) || self.returning == Some(record) || addresses.not_data.contains(&std::ptr::from_ref(name)) {
+        if self.rules.has_gnucobol_pointers() || !self.is_linkage_record(record) || self.returning == Some(record) || addresses.not_data.contains(&std::ptr::from_ref(name)) {
             return false;
         }
         let is_given = |i: ItemId| addresses.given.contains(&(self.id, i));
-        self.belongs_to(record).is_none()
-            && !self.parameters_of_storage(self.redefined_record(record)).is_empty()
+        let first = self.redefined_record(record);
+        let is_shared = match self.parameters_of_storage(first).is_empty() {
+            true => self.has_given_address(first),
+            false => !self.is_method(),
+        };
+        is_shared
+            && self.belongs_to(record).is_none()
             && !std::iter::successors(Some(record), |&i| self.program.items[i].redefines).any(is_given)
     }
 

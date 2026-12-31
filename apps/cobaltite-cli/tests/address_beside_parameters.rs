@@ -281,7 +281,7 @@ fn the_guide_on_an_address_beside_parameters_hrlhlhpdfc03() {
     let _ = std::fs::remove_dir_all(&dir);
 }
 
-/// CALLS-1181, CALLS-1197, CALLS-1870: the program of the guide (docs/using/calls.md, "Setting the address of an item which REDEFINES
+/// CALLS-1181, CALLS-1197, CALLS-1870, CALLS-1922, CALLS-1923, CALLS-1927: the program of the guide (docs/using/calls.md, "Setting the address of an item which REDEFINES
 /// another"), in each language, in run, compiled programs and Java, and the messages which the page gives for what stays refused
 /// (Enterprise COBOL 6.4 Language Reference, pp. 225, 443; HRLHLHPDF40K, HRLHLHPDFC03, ED 2.1 en).
 #[test]
@@ -294,6 +294,9 @@ fn the_guide_on_setting_the_address_of_a_redefining_item_p443() {
             "not supported: A, as it does not have storage of its own, nor is it a parameter",
             "B after USING has REDEFINES, which a parameter cannot have (measured with cobc 3.2)",
             "B has to be BASED for ALLOCATE",
+            "not supported: setting the address of B, as it redefines A, which is after RETURNING",
+            "not supported: setting the address of B, as it redefines A, which is a parameter of a method",
+            "not supported: setting the address of D, as it redefines A, and the parameter B of the method has the same storage",
         ] {
             assert!(page.contains(&format!("`{message}`")), "{message}");
         }
@@ -360,23 +363,24 @@ fn check_for_tells_the_changed_message_p443() {
     let _ = std::fs::remove_dir_all(&dir);
 }
 
-/// CALLS-1877, CALLS-1883, CALLS-1900: in GnuCOBOL a parameter with REDEFINES keeps its header refusal and the storage messages
-/// after it (cobc 3.2 measured: a parameter with REDEFINES is refused, and BY REFERENCE passes a copy of the address).
+/// CALLS-1877, CALLS-1883, CALLS-1900: in GnuCOBOL a parameter with REDEFINES keeps its header refusal, and nothing is told of the
+/// storage of the others, which all have the one address (cobc 3.2 measured: a parameter with REDEFINES is refused, and BY REFERENCE
+/// passes a copy of the address).
 #[test]
 fn gnucobol_refusals_keep_every_message_p443() {
     let dir = folder("gc-redefining");
     let take = "B after USING has REDEFINES, which a parameter cannot have (measured with cobc 3.2)";
-    let not_storage = |n: &str| format!("not supported: {n}, as it does not have storage of its own, nor is it a parameter");
     for (source, expected) in [
         (programs("X Y", AB, "B C", "    ALLOCATE B\n    MOVE \"new4\" TO B\n    DISPLAY \"B \" B"), vec![take.to_string(), "B has to be BASED for ALLOCATE".to_string()]),
-        (programs("X Y", OF_ONE, "B C", "    SET ADDRESS OF B TO ADDRESS OF W\n    DISPLAY B C"), vec![take.to_string(), not_storage("C")]),
-        (programs("X Y Z", AB, "A B C", "    CALL \"P\" USING BY REFERENCE ADDRESS OF B\n    DISPLAY A B"), vec![take.to_string(), not_storage("A")]),
-        (programs("X Y", OF_ONE, "B C", "    CALL \"P\" USING BY REFERENCE ADDRESS OF B\n    DISPLAY B C"), vec![take.to_string(), not_storage("C")]),
+        (programs("X Y", OF_ONE, "B C", "    SET ADDRESS OF B TO ADDRESS OF W\n    DISPLAY B C"), vec![take.to_string()]),
+        (programs("X Y Z", AB, "A B C", "    CALL \"P\" USING BY REFERENCE ADDRESS OF B\n    DISPLAY A B"), vec![take.to_string()]),
+        (programs("X Y", OF_ONE, "B C", "    CALL \"P\" USING BY REFERENCE ADDRESS OF B\n    DISPLAY B C"), vec![take.to_string()]),
     ] {
         for errors in refusals_of_each(&dir, "gc", &[], &source) {
             for e in &expected {
                 assert!(errors.contains(e), "{errors}");
             }
+            assert!(!errors.contains("storage of its own"), "{errors}");
         }
     }
     let _ = std::fs::remove_dir_all(&dir);

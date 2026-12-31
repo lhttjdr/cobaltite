@@ -25721,3 +25721,649 @@ end program P.
 --- out
 --- told
 B after USING has REDEFINES, which a parameter cannot have (measured with cobc 3.2)
+=== calls-1910 SET ADDRESS OF B and then of D, which both redefine A, not used and no parameter: one address (Enterprise COBOL 6.4 Language Reference, pp. 225, 264)
+--- status 0 dialect IBM compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(4) value "abcd".
+01 y pic x(4) value "1234".
+procedure division.
+call "S" using x y
+goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 w pic x(4) value "WXYZ".
+01 v pic x(4) value "vvvv".
+01 q usage pointer.
+linkage section.
+01 a pic x(4).
+01 b redefines a pic x(4).
+01 d redefines a pic x(4).
+01 c1 pic x(4).
+01 e1 pic x(4).
+procedure division using c1 e1.
+set address of b to address of w
+set address of d to address of v
+display b " " d
+goback.
+end program S.
+--- out
+vvvv vvvv
+=== calls-1911 SET ADDRESS OF B and then a read of ADDRESS OF D, A no parameter (Enterprise COBOL 6.4 Language Reference, pp. 225, 264)
+--- status 0 dialect IBM compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(4) value "abcd".
+01 y pic x(4) value "1234".
+procedure division.
+call "S" using x y
+goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 w pic x(4) value "WXYZ".
+01 v pic x(4) value "vvvv".
+01 q usage pointer.
+linkage section.
+01 a pic x(4).
+01 b redefines a pic x(4).
+01 d redefines a pic x(4).
+01 c1 pic x(4).
+01 e1 pic x(4).
+procedure division using c1 e1.
+set address of b to address of w
+set q to address of d
+if q = null display "null" end-if
+if q = address of b display "equal" else display "other" end-if
+goback.
+end program S.
+--- out
+equal
+=== calls-1912 D is used and only B is given an address (Enterprise COBOL 6.4 Language Reference, p. 264; HRLHLHPDF307)
+--- status stops dialect IBM compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(4) value "abcd".
+01 y pic x(4) value "1234".
+procedure division.
+call "S" using x y
+goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 w pic x(4) value "WXYZ".
+01 v pic x(4) value "vvvv".
+01 q usage pointer.
+linkage section.
+01 a pic x(4).
+01 b redefines a pic x(4).
+01 d redefines a pic x(4).
+01 c1 pic x(4).
+01 e1 pic x(4).
+procedure division using c1 e1.
+set address of b to address of w
+display "no" display d
+goback.
+end program S.
+--- out
+
+--- told
+not supported: D, as it does not have storage of its own, nor is it a parameter
+=== calls-1913 GC: SET ADDRESS OF B, D is used and A is not (measured with cobc 3.2)
+--- status 0 dialect GC compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(4) value "abcd".
+01 y pic x(4) value "1234".
+procedure division.
+call "S" using x y
+goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 w pic x(4) value "WXYZ".
+01 v pic x(4) value "vvvv".
+01 q usage pointer.
+linkage section.
+01 a pic x(4).
+01 b redefines a pic x(4).
+01 d redefines a pic x(4).
+01 c1 pic x(4).
+01 e1 pic x(4).
+procedure division using c1 e1.
+set address of b to address of w
+display b " " d
+goback.
+end program S.
+--- out
+WXYZ WXYZ
+=== calls-1914 ALLOCATE B and then SET ADDRESS OF D (Enterprise COBOL 6.4 Language Reference, pp. 225, 264)
+--- status 0 dialect IBM compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(4) value "abcd".
+01 y pic x(4) value "1234".
+procedure division.
+call "S" using x y
+goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 w pic x(4) value "WXYZ".
+01 v pic x(4) value "vvvv".
+01 q usage pointer.
+linkage section.
+01 a pic x(4).
+01 b redefines a pic x(4).
+01 d redefines a pic x(4).
+01 c1 pic x(4).
+01 e1 pic x(4).
+procedure division using c1 e1.
+allocate b
+set address of d to address of v
+display b " " d
+goback.
+end program S.
+--- out
+vvvv vvvv
+=== calls-1915 G redefines B, which redefines A: SET ADDRESS OF G and then of D (Enterprise COBOL 6.4 Language Reference, pp. 225, 264)
+--- status 0 dialect IBM compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(4) value "abcd".
+01 y pic x(4) value "1234".
+procedure division.
+call "S" using x y
+goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 w pic x(4) value "WXYZ".
+01 v pic x(4) value "vvvv".
+01 q usage pointer.
+linkage section.
+01 a pic x(4).
+01 b redefines a pic x(4).
+01 g redefines b pic x(4).
+01 d redefines a pic x(4).
+01 c1 pic x(4).
+01 e1 pic x(4).
+procedure division using c1 e1.
+set address of g to address of w
+display g
+set address of d to address of v
+display g " " d
+goback.
+end program S.
+--- out
+WXYZ
+vvvv vvvv
+=== calls-1916 SET ADDRESS OF D and then of E beside the parameters B and C, which are not used (Enterprise COBOL 6.4 Language Reference, pp. 225, 264)
+--- status 0 dialect IBM compiled yes java no
+--- not yet (java) not supported in Java: S has an item after USING beside one with the same storage, as a field of Java is one storage
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(4) value "abcd".
+01 y pic x(4) value "1234".
+procedure division.
+call "S" using x x
+goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 w pic x(4) value "WXYZ".
+01 v pic x(4) value "vvvv".
+01 q usage pointer.
+linkage section.
+01 a pic x(4).
+01 b redefines a pic x(4).
+01 c redefines a pic x(4).
+01 d redefines a pic x(4).
+01 e redefines a pic x(4).
+procedure division using b c.
+set address of d to address of w
+set address of e to address of v
+display d " " e
+goback.
+end program S.
+--- out
+vvvv vvvv
+=== calls-1917 SET ADDRESS OF D and a read of ADDRESS OF B beside the parameters B and C, UCA078 accepted (Enterprise COBOL 6.4 Language Reference, pp. 225, 264)
+--- status 0 dialect IBM compiled yes java no unspecified UCA078
+--- not yet (java) not supported in Java: S has an item after USING beside one with the same storage, as a field of Java is one storage
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(4) value "abcd".
+01 y pic x(4) value "1234".
+procedure division.
+call "S" using x x
+goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 w pic x(4) value "WXYZ".
+01 v pic x(4) value "vvvv".
+01 q usage pointer.
+linkage section.
+01 a pic x(4).
+01 b redefines a pic x(4).
+01 c redefines a pic x(4).
+01 d redefines a pic x(4).
+01 e redefines a pic x(4).
+procedure division using b c.
+set address of d to address of w
+set q to address of b
+if q = address of d display "equal" else display "other" end-if
+goback.
+end program S.
+--- out
+equal
+=== calls-1919 SET ADDRESS OF A and a read of ADDRESS OF B beside the parameters B and C, UCA078 accepted (Enterprise COBOL 6.4 Language Reference, pp. 225, 264)
+--- status 0 dialect IBM compiled yes java no unspecified UCA078
+--- not yet (java) not supported in Java: S has an item after USING beside one with the same storage, as a field of Java is one storage
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(4) value "abcd".
+01 y pic x(4) value "1234".
+procedure division.
+call "S" using x x
+goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 w pic x(4) value "WXYZ".
+01 v pic x(4) value "vvvv".
+01 q usage pointer.
+linkage section.
+01 a pic x(4).
+01 b redefines a pic x(4).
+01 c redefines a pic x(4).
+01 d redefines a pic x(4).
+01 e redefines a pic x(4).
+procedure division using b c.
+set address of a to address of w
+set q to address of b
+if q = address of w display "W" else display "other" end-if
+goback.
+end program S.
+--- out
+W
+=== calls-1918 GC: the address of B is only read and A is used where it is not null (measured with cobc 3.2)
+--- status 0 dialect GC compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(4) value "abcd".
+01 y pic x(4) value "1234".
+procedure division.
+call "S" using x
+goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 w pic x(4) value "WXYZ".
+01 v pic x(4) value "vvvv".
+01 q usage pointer.
+linkage section.
+01 a pic x(4).
+01 b redefines a pic x(4).
+01 c1 pic x(4).
+procedure division using c1.
+set q to address of b
+if q = null display "Q null" end-if
+if q not = null display a end-if
+goback.
+end program S.
+--- out
+Q null
+=== calls-1920 A second CALL: the parameter A is at its argument again (Enterprise COBOL 6.4 Language Reference, pp. 225, 264)
+--- status 0 dialect IBM compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(4) value "abcd".
+01 y pic x(4) value "1234".
+procedure division.
+call "S" using x y
+call "S" using x y
+goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 w pic x(4) value "WXYZ".
+01 v pic x(4) value "vvvv".
+01 q usage pointer.
+01 n pic 9 value 0.
+linkage section.
+01 a pic x(4).
+01 b redefines a pic x(4).
+01 c1 pic x(4).
+01 e1 pic x(4).
+procedure division using a e1.
+display a " " b
+if n = 0 set address of b to address of w display a " " b end-if
+add 1 to n
+if n = 2 display a " " b end-if
+goback.
+end program S.
+--- out
+abcd abcd
+WXYZ WXYZ
+abcd abcd
+abcd abcd
+=== calls-1921 A second CALL: B, which is no parameter, keeps its address (Enterprise COBOL 6.4 Language Reference, p. 18; measured with cobc 3.2)
+--- status 0 dialect IBM compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(4) value "abcd".
+01 y pic x(4) value "1234".
+procedure division.
+call "S" using x y
+call "S" using x y
+goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 w pic x(4) value "WXYZ".
+01 v pic x(4) value "vvvv".
+01 q usage pointer.
+01 n pic 9 value 0.
+linkage section.
+01 a pic x(4).
+01 b redefines a pic x(4).
+01 c1 pic x(4).
+01 e1 pic x(4).
+procedure division using c1 e1.
+if n = 0 set address of b to address of w end-if
+add 1 to n
+display b
+goback.
+end program S.
+--- out
+WXYZ
+WXYZ
+=== calls-1922 SET ADDRESS OF B, which redefines A after RETURNING (ours: A has storage and no pointer)
+--- status stops dialect IBM compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(4).
+procedure division.
+display "no" call "R" returning x goback.
+end program M.
+identification division.
+program-id. R.
+data division.
+working-storage section.
+01 w pic x(4) value "WXYZ".
+linkage section.
+01 a pic x(4).
+01 b redefines a pic x(4).
+01 p redefines a pic x(4).
+procedure division returning a.
+set address of b to address of w
+move "1234" to a
+goback.
+end program R.
+--- out
+
+--- told
+not supported: setting the address of B, as it redefines A, which is after RETURNING
+=== calls-1923 SET ADDRESS OF B, which redefines A, a parameter of a method (ours: not supported yet)
+--- status stops dialect IBM compiled yes java yes
+identification division.
+program-id. "M" recursive.
+environment division.
+configuration section.
+repository.
+class K is "K".
+data division.
+working-storage section.
+01 o usage object reference K.
+01 v pic s9(9) binary value 7.
+procedure division.
+invoke K new returning o
+invoke o "m1" using by value v
+goback.
+end program "M".
+identification division.
+class-id. K inherits Base.
+environment division.
+configuration section.
+repository.
+class Base is "java.lang.Object"
+class K is "K".
+identification division.
+object.
+procedure division.
+identification division.
+method-id. "m1".
+data division.
+local-storage section.
+01 w pic s9(9) binary value 42.
+linkage section.
+01 a pic s9(9) binary.
+01 b redefines a pic s9(9) binary.
+01 d redefines a pic s9(9) binary.
+procedure division using by value a.
+set address of b to address of w
+goback.
+end method "m1".
+end object.
+end class K.
+--- out
+
+--- told
+not supported: setting the address of B, as it redefines A, which is a parameter of a method
+=== calls-1927 SET ADDRESS OF D in a method whose parameter B redefines A, as D does (ours: not supported yet)
+--- status stops dialect IBM compiled yes java yes
+identification division.
+program-id. "M" recursive.
+environment division.
+configuration section.
+repository.
+class K is "K".
+data division.
+working-storage section.
+01 o usage object reference K.
+01 v pic s9(9) binary value 7.
+procedure division.
+invoke K new returning o
+invoke o "m1" using by value v
+goback.
+end program "M".
+identification division.
+class-id. K inherits Base.
+environment division.
+configuration section.
+repository.
+class Base is "java.lang.Object"
+class K is "K".
+identification division.
+object.
+procedure division.
+identification division.
+method-id. "m1".
+data division.
+local-storage section.
+01 w pic s9(9) binary value 42.
+linkage section.
+01 a pic s9(9) binary.
+01 b redefines a pic s9(9) binary.
+01 d redefines a pic s9(9) binary.
+procedure division using by value b.
+set address of d to address of w
+goback.
+end method "m1".
+end object.
+end class K.
+--- out
+
+--- told
+not supported: setting the address of D, as it redefines A, and the parameter B of the method has the same storage
+=== calls-1928 SET ADDRESS OF B and then of D in a method without a parameter (Enterprise COBOL 6.4 Language Reference, pp. 225, 264)
+--- status 0 dialect IBM compiled no java no
+--- not yet (compiled) not supported when compiling: object-oriented COBOL of IBM
+--- not yet (java) not supported in Java: classes and methods
+identification division.
+program-id. "M" recursive.
+environment division.
+configuration section.
+repository.
+class K is "K".
+data division.
+working-storage section.
+01 o usage object reference K.
+01 v pic s9(9) binary value 7.
+procedure division.
+invoke K new returning o
+invoke o "m1"
+goback.
+end program "M".
+identification division.
+class-id. K inherits Base.
+environment division.
+configuration section.
+repository.
+class Base is "java.lang.Object"
+class K is "K".
+identification division.
+object.
+procedure division.
+identification division.
+method-id. "m1".
+data division.
+local-storage section.
+01 w pic s9(9) binary value 42.
+linkage section.
+01 a pic s9(9) binary.
+01 b redefines a pic s9(9) binary.
+01 d redefines a pic s9(9) binary.
+procedure division.
+set address of b to address of w
+set address of d to address of w
+move 5 to b
+if d = 5 display "one" else display "two" end-if
+goback.
+end method "m1".
+end object.
+end class K.
+--- out
+one
+=== calls-1929 Two addresses of one storage which are only read: the message names the item which is used (Enterprise COBOL 6.4 Language Reference, pp. 225, 264)
+--- status stops dialect IBM compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(4) value "abcd".
+01 y pic x(4) value "1234".
+procedure division.
+call "S" using x y
+goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 w pic x(4) value "WXYZ".
+01 v pic x(4) value "vvvv".
+01 q usage pointer.
+linkage section.
+01 a pic x(4).
+01 b redefines a pic x(4).
+01 d redefines a pic x(4).
+01 c1 pic x(4).
+01 e1 pic x(4).
+procedure division using c1 e1.
+set q to address of b
+set q to address of d
+display d
+goback.
+end program S.
+--- out
+
+--- told
+D is used, but it has no address
+=== calls-1924 GC: the address of B is only read and B is used: the message names the first item (measured with cobc 3.2)
+--- status stops dialect GC compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(4) value "abcd".
+01 y pic x(4) value "1234".
+procedure division.
+call "S" using x y
+goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 w pic x(4) value "WXYZ".
+01 v pic x(4) value "vvvv".
+01 q usage pointer.
+linkage section.
+01 a pic x(4).
+01 b redefines a pic x(4).
+01 d redefines a pic x(4).
+01 c1 pic x(4).
+01 e1 pic x(4).
+procedure division using c1 e1.
+set q to address of b
+display b
+goback.
+end program S.
+--- out
+
+--- told
+A is used, but it has no address

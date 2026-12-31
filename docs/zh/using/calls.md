@@ -24,7 +24,7 @@ Cobaltite 因调用原型（`IS EXTERNAL`）、程序原型（`IS PROTOTYPE`）�
 | `the address of …, as the parameters … and … have one storage by REDEFINES`（`UCA078`），或 `… are parameters with one storage: …` | 两个形参共用一个存储，旁边有 `SET` 或 `ADDRESS OF` | [从 `USING` 中去掉其中一个](#address-beside-redefined-parameters)，或接受该点 |
 | `CALL PROGRAM: PROGRAM after CALL is syntax of Data General Interactive COBOL` | `CALL` 之后有 `PROGRAM` 一词 | [去掉该词](#the-word-program-after-call)：`CALL "SUB"` |
 | `the address of … cannot be set: it has to be a whole record, one of the LINKAGE SECTION` | `SET ADDRESS OF` 作用于带 `REDEFINES` 但不在 `LINKAGE SECTION` 的数据项、从属数据项，或不是 01 级或 77 级的数据项 | [设置整个记录的地址](#setting-the-address-of-a-redefining-item)；对 `LINKAGE SECTION` 之外的数据项，先在 `LINKAGE SECTION` 中描述一个 01 级数据项 |
-| `not supported: setting the address of …, as it redefines …, which is after RETURNING`，或 `…, which is a parameter of a method` | 第一个数据项有存储但没有自己的地址，却对重定义它的数据项使用 `SET ADDRESS OF` | [在 `LINKAGE SECTION` 中描述一个不带 `REDEFINES` 的 01 级数据项](#setting-the-address-of-a-redefining-item)并设置它的地址 |
+| `not supported: setting the address of …, as it redefines …, which is after RETURNING`，`…, which is a parameter of a method`，或 `…, and the parameter … of the method has the same storage` | 对某个数据项使用 `SET ADDRESS OF`，而它的存储属于一个没有自己地址的数据项 | [在 `LINKAGE SECTION` 中描述一个不带 `REDEFINES` 的 01 级数据项](#setting-the-address-of-a-redefining-item)并设置它的地址 |
 | `… names after USING, of which there can be at most 62` | 名称多于 Language Reference 允许的个数（HRLHLHDPF602） | 把几个数据项作为一个组传递 |
 
 <a id="the-item-after-returning-is-of-another-class"></a>
@@ -694,7 +694,8 @@ A 1234 B 1234
 **第一个数据项有存储但没有自己的地址时被拒绝：**
 
 - 写在过程部首部 `RETURNING` 之后：`not supported: setting the address of B, as it redefines A, which is after RETURNING`；
-- 方法的参数：`not supported: setting the address of B, as it redefines A, which is a parameter of a method`。Micro Focus 请写 `SET ADDRESS OF A`，B 随之移动；IBM 请使用一个不是参数的 `LINKAGE SECTION` 记录。
+- 方法的参数：`not supported: setting the address of B, as it redefines A, which is a parameter of a method`。Micro Focus 请写 `SET ADDRESS OF A`，B 随之移动；IBM 请使用一个不是参数的 `LINKAGE SECTION` 记录；
+- 其存储属于方法的参数，而该参数自身带有 `REDEFINES`：`not supported: setting the address of D, as it redefines A, and the parameter B of the method has the same storage`。请使用一个不带 `REDEFINES`、也不是参数的 `LINKAGE SECTION` 记录。
 
 **在 Java 中**，上面的程序与 `run` 一样执行。以下各项 `run` 和编译程序能执行，Java 拒绝：
 
