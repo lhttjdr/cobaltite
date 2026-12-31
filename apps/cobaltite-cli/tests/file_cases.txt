@@ -34998,3 +34998,929 @@ end program X.
 00
 --- told UFI052
 --- file f.dat \nAA  \nBB  \nCC  \n
+=== FILES-1500 rewrite-doubles-alternate: GnuCOBOL, no record has the prime key: 22 where another one has the alternate key, else 21 (measured: design/probes/rewrite-taken-key/cobc-3.2.txt)
+--- status 0 dialect GC run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat" organization indexed access dynamic record key k alternate record key b status fs.
+data division.
+file section.
+fd f.
+01 r.
+ 05 k pic x.
+ 05 b pic x.
+working-storage section.
+01 fs pic xx.
+01 w pic xx.
+procedure division.
+main-p.
+move '2q' to w perform one-p
+move '2p' to w perform one-p
+move '0p' to w perform one-p
+move '2z' to w perform one-p
+move '0z' to w perform one-p
+stop run.
+one-p.
+open output f
+move '1p' to r write r invalid key display 'w' end-write
+move '3q' to r write r invalid key display 'w' end-write
+move '5r' to r write r invalid key display 'w' end-write
+close f open i-o f
+read f next at end display "end" end-read
+display r ' to ' w ': ' with no advancing
+move w to r
+rewrite r invalid key display fs ' invalid' not invalid key display fs ' done' end-rewrite
+move spaces to r
+read f next at end display "end" end-read
+display '  next ' fs ' ' r
+close f open input f
+perform 4 times move '--' to r read f next at end continue end-read display ' ' r with no advancing end-perform
+display ' '
+close f.
+--- out
+1p to 2q: 22 invalid
+  next 00 3q
+ 1p 3q 5r -- 
+1p to 2p: 22 invalid
+  next 00 3q
+ 1p 3q 5r -- 
+1p to 0p: 22 invalid
+  next 00 3q
+ 1p 3q 5r -- 
+1p to 2z: 21 invalid
+  next 00 3q
+ 1p 3q 5r -- 
+1p to 0z: 21 invalid
+  next 00 3q
+ 1p 3q 5r -- 
+=== FILES-1501 rewrite-doubles-second-alternate: GnuCOBOL, two alternate keys: only the one without DUPLICATES counts, with ACCESS DYNAMIC and RANDOM (measured: design/probes/rewrite-taken-key/cobc-3.2.txt)
+--- status 0 dialect GC run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat" organization indexed access dynamic record key k alternate record key a with duplicates alternate record key b status fs.
+select g assign to "f.dat" organization indexed access random record key gk alternate record key ga with duplicates alternate record key gb status fs.
+data division.
+file section.
+fd f.
+01 r.
+ 05 k pic x.
+ 05 a pic x.
+ 05 b pic x.
+fd g.
+01 gr.
+ 05 gk pic x.
+ 05 ga pic x.
+ 05 gb pic x.
+working-storage section.
+01 fs pic xx.
+procedure division.
+open output f
+move '1xp' to r write r invalid key display 'w' end-write
+move '3xq' to r write r invalid key display 'w' end-write
+move '5zr' to r write r invalid key display 'w' end-write
+close f open i-o f
+move '1' to k read f key k invalid key display 'none' end-read
+move '2xs' to r rewrite r invalid key display 'invalid ' fs not invalid key display 'done ' fs end-rewrite
+read f next at end display 'end' end-read display fs ' ' r
+move '2yq' to r rewrite r invalid key display 'invalid ' fs not invalid key display 'done ' fs end-rewrite
+read f next at end display 'end' end-read display fs ' ' r
+move '4xq' to r rewrite r invalid key display 'invalid ' fs not invalid key display 'done ' fs end-rewrite
+close f open i-o g
+move '2yq' to gr rewrite gr invalid key display 'invalid ' fs not invalid key display 'done ' fs end-rewrite
+move '2yt' to gr rewrite gr invalid key display 'invalid ' fs not invalid key display 'done ' fs end-rewrite
+close g
+stop run.
+--- out
+invalid 21
+00 3xq
+invalid 22
+00 5zr
+invalid 22
+invalid 22
+invalid 21
+=== FILES-1502 rewrite-changed-key-doubles: GnuCOBOL, ACCESS SEQUENTIAL: the prime key is changed and the record would double a key (measured: design/probes/rewrite-taken-key/cobc-3.2.txt)
+--- status 0 dialect GC run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat" organization indexed access sequential record key k alternate record key b status fs.
+data division.
+file section.
+fd f.
+01 r.
+ 05 k pic x.
+ 05 b pic x.
+working-storage section.
+01 fs pic xx.
+01 w pic xx.
+procedure division.
+main-p.
+move '2q' to w perform one-p
+move '2p' to w perform one-p
+move '3p' to w perform one-p
+move '0p' to w perform one-p
+stop run.
+one-p.
+open output f
+move '1p' to r write r
+move '3q' to r write r
+move '5r' to r write r
+close f open i-o f
+read f next at end display "end" end-read
+display r ' to ' w ': ' with no advancing
+move w to r
+rewrite r invalid key display fs ' invalid' not invalid key display fs ' done' end-rewrite
+move spaces to r
+read f next at end display "end" end-read
+display '  next ' fs ' ' r
+close f open input f
+perform 4 times move '--' to r read f next at end continue end-read display ' ' r with no advancing end-perform
+display ' '
+close f.
+--- out
+1p to 2q: 22 invalid
+  next 00 3q
+ 1p 3q 5r -- 
+1p to 2p: 22 invalid
+  next 00 3q
+ 1p 3q 5r -- 
+1p to 3p: 22 invalid
+  next 00 3q
+ 1p 3q 5r -- 
+1p to 0p: 22 invalid
+  next 00 3q
+ 1p 3q 5r -- 
+=== FILES-1503a rewrite-takes-prime-key-a: GnuCOBOL, ACCESS SEQUENTIAL, an alternate key: another record has the changed prime key; both records stay (measured: design/probes/rewrite-taken-key/cobc-3.2.txt)
+--- status 0 dialect GC run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat" organization indexed access sequential record key k alternate record key b status fs.
+data division.
+file section.
+fd f.
+01 r.
+ 05 k pic x.
+ 05 b pic x.
+working-storage section.
+01 fs pic xx.
+01 w pic xx.
+procedure division.
+main-p.
+move '3q' to w perform one-p
+move '3z' to w perform one-p
+stop run.
+one-p.
+open output f
+move '1p' to r write r
+move '3q' to r write r
+move '5r' to r write r
+close f open i-o f
+read f next at end display "end" end-read
+display r ' to ' w ': ' with no advancing
+move w to r
+rewrite r invalid key display fs ' invalid' not invalid key display fs ' done' end-rewrite
+move spaces to r
+read f next at end display "end" end-read
+display '  next ' fs ' ' r
+close f open input f
+perform 4 times move '--' to r read f next at end continue end-read display ' ' r with no advancing end-perform
+display ' '
+close f.
+--- out
+1p to 3q: 22 invalid
+  next 00 3q
+ 1p 3q 5r -- 
+1p to 3z: 22 invalid
+  next 00 3q
+ 1p 3q 5r -- 
+=== FILES-1503b rewrite-takes-prime-key-b: GnuCOBOL, ACCESS SEQUENTIAL, no alternate key: another record has the changed prime key; both records stay (measured: design/probes/rewrite-taken-key/cobc-3.2.txt)
+--- status 0 dialect GC run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat" organization indexed access sequential record key k status fs.
+data division.
+file section.
+fd f.
+01 r.
+ 05 k pic x.
+ 05 b pic x.
+working-storage section.
+01 fs pic xx.
+01 w pic xx.
+procedure division.
+main-p.
+move '3q' to w perform one-p
+move '3z' to w perform one-p
+stop run.
+one-p.
+open output f
+move '1p' to r write r
+move '3q' to r write r
+move '5r' to r write r
+close f open i-o f
+read f next at end display "end" end-read
+display r ' to ' w ': ' with no advancing
+move w to r
+rewrite r invalid key display fs ' invalid' not invalid key display fs ' done' end-rewrite
+move spaces to r
+read f next at end display "end" end-read
+display '  next ' fs ' ' r
+close f open input f
+perform 4 times move '--' to r read f next at end continue end-read display ' ' r with no advancing end-perform
+display ' '
+close f.
+--- out
+1p to 3q: 22 invalid
+  next 00 3q
+ 1p 3q 5r -- 
+1p to 3z: 22 invalid
+  next 00 3q
+ 1p 3q 5r -- 
+=== FILES-1503c rewrite-takes-prime-key-c: GnuCOBOL, ACCESS SEQUENTIAL, an alternate key WITH DUPLICATES: another record has the changed prime key; both records stay (measured: design/probes/rewrite-taken-key/cobc-3.2.txt)
+--- status 0 dialect GC run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat" organization indexed access sequential record key k alternate record key b with duplicates status fs.
+data division.
+file section.
+fd f.
+01 r.
+ 05 k pic x.
+ 05 b pic x.
+working-storage section.
+01 fs pic xx.
+01 w pic xx.
+procedure division.
+main-p.
+move '3q' to w perform one-p
+move '3z' to w perform one-p
+stop run.
+one-p.
+open output f
+move '1p' to r write r
+move '3q' to r write r
+move '5r' to r write r
+close f open i-o f
+read f next at end display "end" end-read
+display r ' to ' w ': ' with no advancing
+move w to r
+rewrite r invalid key display fs ' invalid' not invalid key display fs ' done' end-rewrite
+move spaces to r
+read f next at end display "end" end-read
+display '  next ' fs ' ' r
+close f open input f
+perform 4 times move '--' to r read f next at end continue end-read display ' ' r with no advancing end-perform
+display ' '
+close f.
+--- out
+1p to 3q: 22 invalid
+  next 00 3q
+ 1p 3q 5r -- 
+1p to 3z: 22 invalid
+  next 00 3q
+ 1p 3q 5r -- 
+=== FILES-1504a rewrite-free-key-a: GnuCOBOL, ACCESS SEQUENTIAL: no record has the changed prime key or the alternate one: cobc changes the key (measured: design/probes/rewrite-taken-key/cobc-3.2.txt)
+--- status 0 dialect GC run wrong compiled wrong java wrong
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat" organization indexed access sequential record key k alternate record key b status fs.
+data division.
+file section.
+fd f.
+01 r.
+ 05 k pic x.
+ 05 b pic x.
+working-storage section.
+01 fs pic xx.
+01 w pic xx.
+procedure division.
+main-p.
+move '2z' to w perform one-p
+move '0z' to w perform one-p
+stop run.
+one-p.
+open output f
+move '1p' to r write r
+move '3q' to r write r
+move '5r' to r write r
+close f open i-o f
+read f next at end display "end" end-read
+display r ' to ' w ': ' with no advancing
+move w to r
+rewrite r invalid key display fs ' invalid' not invalid key display fs ' done' end-rewrite
+move spaces to r
+read f next at end display "end" end-read
+display '  next ' fs ' ' r
+close f open input f
+perform 4 times move '--' to r read f next at end continue end-read display ' ' r with no advancing end-perform
+display ' '
+close f.
+--- out
+1p to 2z: 00 done
+  next 00 2z
+ 1p 2z 3q 5r 
+1p to 0z: 00 done
+  next 00 3q
+ 0z 1p 3q 5r 
+=== FILES-1504b rewrite-free-key-b: GnuCOBOL, ACCESS SEQUENTIAL without an alternate key: no record has the changed prime key: cobc changes the key (measured: design/probes/rewrite-taken-key/cobc-3.2.txt)
+--- status 0 dialect GC run wrong compiled wrong java wrong
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat" organization indexed access sequential record key k status fs.
+data division.
+file section.
+fd f.
+01 r.
+ 05 k pic x.
+ 05 b pic x.
+working-storage section.
+01 fs pic xx.
+01 w pic xx.
+procedure division.
+main-p.
+move '2q' to w perform one-p
+stop run.
+one-p.
+open output f
+move '1p' to r write r
+move '3q' to r write r
+move '5r' to r write r
+close f open i-o f
+read f next at end display "end" end-read
+display r ' to ' w ': ' with no advancing
+move w to r
+rewrite r invalid key display fs ' invalid' not invalid key display fs ' done' end-rewrite
+move spaces to r
+read f next at end display "end" end-read
+display '  next ' fs ' ' r
+close f open input f
+perform 4 times move '--' to r read f next at end continue end-read display ' ' r with no advancing end-perform
+display ' '
+close f.
+--- out
+1p to 2q: 00 done
+  next 00 2q
+ 2q 3q 5r -- 
+=== FILES-1505 rewrite-own-key: GnuCOBOL, ACCESS SEQUENTIAL, the prime key stays: 22 only where another record has the alternate key (measured: design/probes/rewrite-taken-key/cobc-3.2.txt)
+--- status 0 dialect GC run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat" organization indexed access sequential record key k alternate record key b status fs.
+data division.
+file section.
+fd f.
+01 r.
+ 05 k pic x.
+ 05 b pic x.
+working-storage section.
+01 fs pic xx.
+01 w pic xx.
+procedure division.
+main-p.
+move '1p' to w perform one-p
+move '1z' to w perform one-p
+move '1q' to w perform one-p
+stop run.
+one-p.
+open output f
+move '1p' to r write r
+move '3q' to r write r
+move '5r' to r write r
+close f open i-o f
+read f next at end display "end" end-read
+display r ' to ' w ': ' with no advancing
+move w to r
+rewrite r invalid key display fs ' invalid' not invalid key display fs ' done' end-rewrite
+move spaces to r
+read f next at end display "end" end-read
+display '  next ' fs ' ' r
+close f open input f
+perform 4 times move '--' to r read f next at end continue end-read display ' ' r with no advancing end-perform
+display ' '
+close f.
+--- out
+1p to 1p: 00 done
+  next 00 3q
+ 1p 3q 5r -- 
+1p to 1z: 00 done
+  next 00 3q
+ 1z 3q 5r -- 
+1p to 1q: 22 invalid
+  next 00 3q
+ 1p 3q 5r -- 
+=== FILES-1506a rewrite-missing-ibm: IBM, no record has the prime key: 23, whoever has the alternate key (Enterprise COBOL 6.5 Language Reference, p. 310)
+--- status 0 dialect IBM run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat" organization indexed access dynamic record key k alternate record key b status fs.
+data division.
+file section.
+fd f.
+01 r.
+ 05 k pic x.
+ 05 b pic x.
+working-storage section.
+01 fs pic xx.
+01 w pic xx.
+procedure division.
+main-p.
+move '2q' to w perform one-p
+move '2p' to w perform one-p
+move '0p' to w perform one-p
+move '2z' to w perform one-p
+move '0z' to w perform one-p
+stop run.
+one-p.
+open output f
+move '1p' to r write r invalid key display 'w' end-write
+move '3q' to r write r invalid key display 'w' end-write
+move '5r' to r write r invalid key display 'w' end-write
+close f open i-o f
+read f next at end display "end" end-read
+display r ' to ' w ': ' with no advancing
+move w to r
+rewrite r invalid key display fs ' invalid' not invalid key display fs ' done' end-rewrite
+move spaces to r
+read f next at end display "end" end-read
+display '  next ' fs ' ' r
+close f open input f
+perform 4 times move '--' to r read f next at end continue end-read display ' ' r with no advancing end-perform
+display ' '
+close f.
+--- out
+1p to 2q: 23 invalid
+  next 00 3q
+ 1p 3q 5r -- 
+1p to 2p: 23 invalid
+  next 00 3q
+ 1p 3q 5r -- 
+1p to 0p: 23 invalid
+  next 00 3q
+ 1p 3q 5r -- 
+1p to 2z: 23 invalid
+  next 00 3q
+ 1p 3q 5r -- 
+1p to 0z: 23 invalid
+  next 00 3q
+ 1p 3q 5r -- 
+=== FILES-1506b rewrite-changed-ibm: IBM, ACCESS SEQUENTIAL with a changed prime key: 21, whoever has it or the alternate key (Enterprise COBOL 6.5 Language Reference, p. 310)
+--- status 0 dialect IBM run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat" organization indexed access sequential record key k alternate record key b status fs.
+data division.
+file section.
+fd f.
+01 r.
+ 05 k pic x.
+ 05 b pic x.
+working-storage section.
+01 fs pic xx.
+01 w pic xx.
+procedure division.
+main-p.
+move '2q' to w perform one-p
+move '2p' to w perform one-p
+move '3p' to w perform one-p
+move '0p' to w perform one-p
+move '3q' to w perform one-p
+stop run.
+one-p.
+open output f
+move '1p' to r write r
+move '3q' to r write r
+move '5r' to r write r
+close f open i-o f
+read f next at end display "end" end-read
+display r ' to ' w ': ' with no advancing
+move w to r
+rewrite r invalid key display fs ' invalid' not invalid key display fs ' done' end-rewrite
+move spaces to r
+read f next at end display "end" end-read
+display '  next ' fs ' ' r
+close f open input f
+perform 4 times move '--' to r read f next at end continue end-read display ' ' r with no advancing end-perform
+display ' '
+close f.
+--- out
+1p to 2q: 21 invalid
+  next 00 3q
+ 1p 3q 5r -- 
+1p to 2p: 21 invalid
+  next 00 3q
+ 1p 3q 5r -- 
+1p to 3p: 21 invalid
+  next 00 3q
+ 1p 3q 5r -- 
+1p to 0p: 21 invalid
+  next 00 3q
+ 1p 3q 5r -- 
+1p to 3q: 21 invalid
+  next 00 3q
+ 1p 3q 5r -- 
+=== FILES-1506c rewrite-missing-iso-1985: ISO:1985, no record has the prime key: 23, whoever has the alternate key (X3.23-1985 IX-4)
+--- status 0 dialect ISO:1985 run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat" organization indexed access dynamic record key k alternate record key b status fs.
+data division.
+file section.
+fd f.
+01 r.
+ 05 k pic x.
+ 05 b pic x.
+working-storage section.
+01 fs pic xx.
+01 w pic xx.
+procedure division.
+main-p.
+move '2q' to w perform one-p
+move '2p' to w perform one-p
+move '0p' to w perform one-p
+move '2z' to w perform one-p
+move '0z' to w perform one-p
+stop run.
+one-p.
+open output f
+move '1p' to r write r invalid key display 'w' end-write
+move '3q' to r write r invalid key display 'w' end-write
+move '5r' to r write r invalid key display 'w' end-write
+close f open i-o f
+read f next at end display "end" end-read
+display r ' to ' w ': ' with no advancing
+move w to r
+rewrite r invalid key display fs ' invalid' not invalid key display fs ' done' end-rewrite
+move spaces to r
+read f next at end display "end" end-read
+display '  next ' fs ' ' r
+close f open input f
+perform 4 times move '--' to r read f next at end continue end-read display ' ' r with no advancing end-perform
+display ' '
+close f.
+--- out
+1p to 2q: 23 invalid
+  next 00 3q
+ 1p 3q 5r -- 
+1p to 2p: 23 invalid
+  next 00 3q
+ 1p 3q 5r -- 
+1p to 0p: 23 invalid
+  next 00 3q
+ 1p 3q 5r -- 
+1p to 2z: 23 invalid
+  next 00 3q
+ 1p 3q 5r -- 
+1p to 0z: 23 invalid
+  next 00 3q
+ 1p 3q 5r -- 
+=== FILES-1506d rewrite-changed-iso-1985: ISO:1985, ACCESS SEQUENTIAL with a changed prime key: 21, whoever has it or the alternate key (X3.23-1985 IX-4)
+--- status 0 dialect ISO:1985 run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat" organization indexed access sequential record key k alternate record key b status fs.
+data division.
+file section.
+fd f.
+01 r.
+ 05 k pic x.
+ 05 b pic x.
+working-storage section.
+01 fs pic xx.
+01 w pic xx.
+procedure division.
+main-p.
+move '2q' to w perform one-p
+move '2p' to w perform one-p
+move '3p' to w perform one-p
+move '0p' to w perform one-p
+move '3q' to w perform one-p
+stop run.
+one-p.
+open output f
+move '1p' to r write r
+move '3q' to r write r
+move '5r' to r write r
+close f open i-o f
+read f next at end display "end" end-read
+display r ' to ' w ': ' with no advancing
+move w to r
+rewrite r invalid key display fs ' invalid' not invalid key display fs ' done' end-rewrite
+move spaces to r
+read f next at end display "end" end-read
+display '  next ' fs ' ' r
+close f open input f
+perform 4 times move '--' to r read f next at end continue end-read display ' ' r with no advancing end-perform
+display ' '
+close f.
+--- out
+1p to 2q: 21 invalid
+  next 00 3q
+ 1p 3q 5r -- 
+1p to 2p: 21 invalid
+  next 00 3q
+ 1p 3q 5r -- 
+1p to 3p: 21 invalid
+  next 00 3q
+ 1p 3q 5r -- 
+1p to 0p: 21 invalid
+  next 00 3q
+ 1p 3q 5r -- 
+1p to 3q: 21 invalid
+  next 00 3q
+ 1p 3q 5r -- 
+=== FILES-1506e rewrite-missing-mf: MF, no record has the prime key: 23, whoever has the alternate key (HRLHLPDF613U906)
+--- status 0 dialect MF run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat" organization indexed access dynamic record key k alternate record key b status fs.
+data division.
+file section.
+fd f.
+01 r.
+ 05 k pic x.
+ 05 b pic x.
+working-storage section.
+01 fs pic xx.
+01 w pic xx.
+procedure division.
+main-p.
+move '2q' to w perform one-p
+move '2p' to w perform one-p
+move '0p' to w perform one-p
+move '2z' to w perform one-p
+move '0z' to w perform one-p
+stop run.
+one-p.
+open output f
+move '1p' to r write r invalid key display 'w' end-write
+move '3q' to r write r invalid key display 'w' end-write
+move '5r' to r write r invalid key display 'w' end-write
+close f open i-o f
+read f next at end display "end" end-read
+display r ' to ' w ': ' with no advancing
+move w to r
+rewrite r invalid key display fs ' invalid' not invalid key display fs ' done' end-rewrite
+move spaces to r
+read f next at end display "end" end-read
+display '  next ' fs ' ' r
+close f open input f
+perform 4 times move '--' to r read f next at end continue end-read display ' ' r with no advancing end-perform
+display ' '
+close f.
+--- out
+1p to 2q: 23 invalid
+  next 00 3q
+ 1p 3q 5r -- 
+1p to 2p: 23 invalid
+  next 00 3q
+ 1p 3q 5r -- 
+1p to 0p: 23 invalid
+  next 00 3q
+ 1p 3q 5r -- 
+1p to 2z: 23 invalid
+  next 00 3q
+ 1p 3q 5r -- 
+1p to 0z: 23 invalid
+  next 00 3q
+ 1p 3q 5r -- 
+=== FILES-1506f rewrite-changed-mf: MF, ACCESS SEQUENTIAL with a changed prime key: 21, whoever has it or the alternate key (HRLHLPDF613U906)
+--- status 0 dialect MF run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat" organization indexed access sequential record key k alternate record key b status fs.
+data division.
+file section.
+fd f.
+01 r.
+ 05 k pic x.
+ 05 b pic x.
+working-storage section.
+01 fs pic xx.
+01 w pic xx.
+procedure division.
+main-p.
+move '2q' to w perform one-p
+move '2p' to w perform one-p
+move '3p' to w perform one-p
+move '0p' to w perform one-p
+move '3q' to w perform one-p
+stop run.
+one-p.
+open output f
+move '1p' to r write r
+move '3q' to r write r
+move '5r' to r write r
+close f open i-o f
+read f next at end display "end" end-read
+display r ' to ' w ': ' with no advancing
+move w to r
+rewrite r invalid key display fs ' invalid' not invalid key display fs ' done' end-rewrite
+move spaces to r
+read f next at end display "end" end-read
+display '  next ' fs ' ' r
+close f open input f
+perform 4 times move '--' to r read f next at end continue end-read display ' ' r with no advancing end-perform
+display ' '
+close f.
+--- out
+1p to 2q: 21 invalid
+  next 00 3q
+ 1p 3q 5r -- 
+1p to 2p: 21 invalid
+  next 00 3q
+ 1p 3q 5r -- 
+1p to 3p: 21 invalid
+  next 00 3q
+ 1p 3q 5r -- 
+1p to 0p: 21 invalid
+  next 00 3q
+ 1p 3q 5r -- 
+1p to 3q: 21 invalid
+  next 00 3q
+ 1p 3q 5r -- 
+=== FILES-1507 delete-missing-alternate-taken: GnuCOBOL: DELETE of a prime key which is not there asks nothing of the alternate key: 23 (measured: design/probes/rewrite-taken-key/cobc-3.2.txt)
+--- status 0 dialect GC run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat" organization indexed access dynamic record key k alternate record key b status fs.
+data division.
+file section.
+fd f.
+01 r.
+ 05 k pic x.
+ 05 b pic x.
+working-storage section.
+01 fs pic xx.
+01 w pic xx.
+procedure division.
+main-p.
+move '2q' to w perform one-p
+stop run.
+one-p.
+open output f
+move '1p' to r write r invalid key display 'w' end-write
+move '3q' to r write r invalid key display 'w' end-write
+move '5r' to r write r invalid key display 'w' end-write
+close f open i-o f
+read f next at end display "end" end-read
+display r ' to ' w ': ' with no advancing
+move w to r
+delete f invalid key display fs ' invalid' not invalid key display fs ' done' end-delete
+move spaces to r
+read f next at end display "end" end-read
+display '  next ' fs ' ' r
+close f open input f
+perform 4 times move '--' to r read f next at end continue end-read display ' ' r with no advancing end-perform
+display ' '
+close f.
+--- out
+1p to 2q: 23 invalid
+  next 00 3q
+ 1p 3q 5r -- 
+=== FILES-1508a rewrite-doubles-untold-a: GnuCOBOL, ACCESS DYNAMIC, without FILE STATUS, INVALID KEY and USE: the run ends with 22 (measured: design/probes/rewrite-taken-key/cobc-3.2.txt)
+--- status stops dialect GC run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat" organization indexed access dynamic record key k alternate record key b.
+data division.
+file section.
+fd f.
+01 r.
+ 05 k pic x.
+ 05 b pic x.
+working-storage section.
+01 fs pic xx.
+01 w pic xx.
+procedure division.
+main-p.
+move '2q' to w perform one-p
+stop run.
+one-p.
+open output f
+move '1p' to r write r invalid key display 'w' end-write
+move '3q' to r write r invalid key display 'w' end-write
+move '5r' to r write r invalid key display 'w' end-write
+close f open i-o f
+read f next at end display "end" end-read
+display r ' to ' w ': ' with no advancing
+move w to r
+rewrite r
+move spaces to r
+read f next at end display "end" end-read
+display '  next ' fs ' ' r
+close f open input f
+perform 4 times move '--' to r read f next at end continue end-read display ' ' r with no advancing end-perform
+display ' '
+close f.
+--- out
+1p to 2q: 
+--- told rewriting F (f.dat) failed with the status 22
+=== FILES-1508b rewrite-doubles-untold-b: GnuCOBOL, ACCESS SEQUENTIAL, without FILE STATUS, INVALID KEY and USE: the run ends with 22 (measured: design/probes/rewrite-taken-key/cobc-3.2.txt)
+--- status stops dialect GC run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat" organization indexed access sequential record key k alternate record key b.
+data division.
+file section.
+fd f.
+01 r.
+ 05 k pic x.
+ 05 b pic x.
+working-storage section.
+01 fs pic xx.
+01 w pic xx.
+procedure division.
+main-p.
+move '2q' to w perform one-p
+stop run.
+one-p.
+open output f
+move '1p' to r write r
+move '3q' to r write r
+move '5r' to r write r
+close f open i-o f
+read f next at end display "end" end-read
+display r ' to ' w ': ' with no advancing
+move w to r
+rewrite r
+move spaces to r
+read f next at end display "end" end-read
+display '  next ' fs ' ' r
+close f open input f
+perform 4 times move '--' to r read f next at end continue end-read display ' ' r with no advancing end-perform
+display ' '
+close f.
+--- out
+1p to 2q: 
+--- told rewriting F (f.dat) failed with the status 22
