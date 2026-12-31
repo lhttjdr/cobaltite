@@ -12,6 +12,7 @@ use std::ops::Range;
 use cobaltite_rules::unspecified::Policy;
 use cobaltite_runtime::calls::TextFunction;
 use cobaltite_rules::libraries::shown;
+use cobaltite_runtime::performs::KeptMarks;
 use cobaltite_runtime::undefined::{self, Marks, Register, Taken};
 use cobaltite_runtime::unknown::{self, Unknown};
 
@@ -115,7 +116,17 @@ impl Undefined {
         }
     }
 
-    /// What is put there is known.
+    /// The marks of these ranges of a frame, which a PERFORM keeps with their bytes.
+    pub(crate) fn of_frame(&self, ranges: impl Iterator<Item = Range<usize>>) -> Option<KeptMarks> {
+        KeptMarks::of(&self.marks, &self.unknown, ranges)
+    }
+
+    /// They have their bytes again, and the marks of these.
+    pub(crate) fn frame_is_back(&mut self, kept: Option<KeptMarks>, ranges: impl Iterator<Item = Range<usize>>) {
+        KeptMarks::give_back(kept, &mut self.marks, &mut self.unknown, ranges);
+    }
+
+    /// What is put there is known. Alone this is right only where the marks of undefined bytes go at another place: who calls it says where.
     pub(crate) fn knows(&mut self, ptr: *const u8, len: u64) {
         self.unknown.knows(ptr as usize..ptr as usize + len as usize);
     }
@@ -354,16 +365,6 @@ pub unsafe extern "C" fn cbl_no_value(ctx: *mut Ctx, ptr: *const u8, len: u64, t
     let ctx = &mut *ctx;
     let text = ctx.text(text).to_string();
     ctx.undefined.mark_point(ptr, len, "UCA081", &text, false);
-}
-
-/// [MF] HOSTFD (HRCDRHCDIR8S): the marks of READ and ACCEPT ... FROM ENVIRONMENT in this range are
-/// forgotten; those of nothing filled since OPEN stay.
-#[no_mangle]
-pub unsafe extern "C" fn cbl_forget_reads(ctx: *mut Ctx, ptr: *const u8, len: u64) {
-    let ctx = &mut *ctx;
-    if !ctx.undefined.marks.is_empty() {
-        ctx.undefined.marks.forget_reads(ptr as usize..ptr as usize + len as usize);
-    }
 }
 
 /// [MF] HOSTFD (HRCDRHCDIR8S): `place` is an item of the record area of `file`, which is there only

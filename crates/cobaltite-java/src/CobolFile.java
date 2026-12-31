@@ -956,9 +956,9 @@ class CobolFile {
                 + (isRun ? "another run" : "another file of the run unit") + " has locked, as its RELATIVE KEY has another number");
     }
 
-    /** The same where the uses of the item of the RELATIVE KEY in the program {@code owner} are followed: it is marked, so that its next use is refused. */
-    final void markNumberOfLocked(Cobol.Area item, String owner) {
-        Cobol.lockedKey(item, name, owner, point("UFI037"));
+    /** The same where the uses of the item of the RELATIVE KEY are followed: it is marked, so that its next use is refused. */
+    final void markNumberOfLocked(Cobol.Area item) {
+        Cobol.lockedKey(item, name, point("UFI037"));
     }
 
     /**

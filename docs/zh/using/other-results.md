@@ -138,6 +138,7 @@
 | 同上：[下标中的数据项之后的二进制接收项](#receivers-and-subscripts-while-bytes-are-not-known)，如 `ADD 1 TO K TN(K)`；Micro Focus 还有 `SET ADDRESS OF NM E(TN(1)) TO PT`，后者在 Java 中也是如此 | 用字节中已有的内容继续运行 | 停止：`TN is used, but what is in it is not known`，或 `READ left it undefined` | 在该语句之前给数据项赋值；对于 `SET ADDRESS OF`，请写成三条语句 |
 | IBM 大型机方言读到较短记录之后，以及带 `HOSTFD` 的 Micro Focus 读到较短记录之后或变量不存在的 `ACCEPT ... FROM ENVIRONMENT` 之后：[`SET` 指针且其中一个移动另一个，或 `RETURNING` 的数据项没有得到任何值的 `CALL` 或 `INVOKE`](#receivers-and-subscripts-while-bytes-are-not-known)，之后使用这些字节 | 其中某些情况下按字节中的内容继续运行 | 在之后使用处停止 | 在使用之前给这些字节赋值 |
 | Micro Focus：[程序中有指针的 `SET ... UP BY` 或 `DOWN BY`](#receivers-and-subscripts-while-bytes-are-not-known) | 变量不存在的 `ACCEPT ... FROM ENVIRONMENT` 之后，`SET` 后面的使用继续运行。带 `HOSTFD` 时，对较短记录留下的未定义字节执行 `MOVE` 会停止 | 使用处停止。多数程序中 `MOVE` 继续运行，在使用它所填入内容的地方停止 | 见该节的两个示例 |
+| IBM 大型机方言读到较短记录之后，以及带 `HOSTFD` 的 Micro Focus 读到较短记录之后或变量不存在的 `ACCEPT ... FROM ENVIRONMENT` 之后：[`SORT`、`CANCEL`、`FREE`、`XML PARSE`、报表、`INITIALIZE` 或屏幕语句](#undefined-bytes-after-sort-cancel-initialize-and-other-statements)，之后使用未定义的字节。在 Java 中还包括 `UNSAFE_NULL=YES` 时得到 NULL 之后的 `CANCEL`、`SORT`、`FREE` 或 `INITIALIZE ... REPLACING` | 按字节中的内容继续运行 | 在使用这些字节处停止 | 只使用记录中有的内容，或在 `READ` 之后给其余部分赋值 |
 
 ## 中间结果超过 30 位
 
@@ -2209,4 +2210,95 @@ display h(3:2)
 goback.
 ```
 
-**尚未如此：** 使用 `GC` 时，如果 `STRING` 或 `UNSTRING` 的某个操作数下标无效，即使语句执行不到它，`run` 和编译出的程序仍然停止。请在该语句之前用 `IF` 检查下标。另外，有些语句仍会把程序的所有字节当作已有值且不给出消息：文件的 `SORT` 和 `MERGE`、`RETURN`、表的 `SORT`、`FREE`、`CANCEL`、`XML PARSE`、`INITIATE` 和 `GENERATE` 等报表语句、屏幕上的 `DISPLAY`，以及带参数的节的 `PERFORM`。屏幕的 `ACCEPT` 和 `CALL` 以及消息语句也按同样方式处理。在这类语句之后请不要使用较短记录的其余部分，或先给它赋值。另外，在 `READ` 或 `ACCEPT` 留下未定义字节之后，对组执行 `INITIALIZE` 也会去掉其 `FILLER` 的标记，而 `FILLER` 的内容保持不变：之后请不要使用该 `FILLER`，除非先给它赋值。
+**尚未如此：** 使用 `GC` 时，如果 `STRING` 或 `UNSTRING` 的某个操作数下标无效，即使语句执行不到它，`run` 和编译出的程序仍然停止。请在该语句之前用 `IF` 检查下标。
+
+<a id="undefined-bytes-after-sort-cancel-initialize-and-other-statements"></a>
+## SORT、CANCEL、INITIALIZE 等语句之后的未定义字节
+
+**语句只会让它写入的字节变成已定义。** 较短的记录或 `ACCEPT` 留下的未定义字节，在被写入内容之前一直是未定义的，使用它们会使运行停止。以前的 Cobaltite 在某些语句之后把程序的所有字节当作已有值，并按其中的内容继续运行。
+
+受影响的程序：
+
+- IBM 大型机方言：读到比文件中其他记录短的记录的程序（Enterprise COBOL 6.4 的 Language Reference，第 429 页）；
+- Micro Focus：变量不存在的 `ACCEPT ... FROM ENVIRONMENT`（HRLHLHPDF801），以及带 `HOSTFD` 时较短的记录（HRLHLHPDFB02）；
+- 在 Java 中还有带 `UNSAFE_NULL=YES` 和 `HOSTFD` 的 Pro\*COBOL，得到 NULL 之后。
+
+| `READ` 或 `ACCEPT` 与使用之间的语句 | 以前的 Cobaltite | 现在 |
+| --- | --- | --- |
+| **`SORT`、`MERGE`、`RETURN AT END`、表的 `SORT`、`ALLOCATE` 和 `FREE`、`CANCEL`、`XML PARSE`、报表的 `INITIATE` 到 `TERMINATE`、带参数的节的 `PERFORM`** | 按字节中的内容继续运行 | 在使用处停止 |
+| **含有 `FILLER` 的组的 `INITIALIZE`，或带 `REPLACING` 的 `INITIALIZE`；之后使用整个组，包括 `WRITE`** | 继续运行 | 在使用处停止：`INITIALIZE` 不改变 `FILLER` 和其他类别的数据项（第 351 页；HRLHLHPDF90B） |
+| **在屏幕上 `DISPLAY` 这样的字节，如 `DISPLAY G AT 0101`；屏幕的 `DISPLAY`、`ACCEPT` 或 `CALL` 用这样的数据项作下标、位置或长度，如 `DISPLAY E(GN) AT 0101`** | 显示这些字节，或采用字节恰好指到的元素 | 在该语句停止。以 `CBL_ALLOC_MEM` 的新内存作这种下标时也一样 |
+| **Java：`UNSAFE_NULL=YES` 时得到 NULL，之后是 `CANCEL`、`SORT`、`FREE`，或其所在记录的 `INITIALIZE ... REPLACING`** | 显示宿主变量中原有的内容 | 在使用处停止，与 `run` 相同 |
+| **Java，带 `HOSTFD` 的 Micro Focus：把较短记录的其余部分作为节的 `PERFORM` 的参数** | 该节显示这些字节 | 在 `PERFORM` 处停止，与 `run` 相同 |
+| 程序含有 `CANCEL`、`SORT`、`FREE` 或屏幕上的 `DISPLAY` 而没有 `CALL` 时，这些字节的 `MOVE` | 在 `MOVE` 处停止 | 继续运行，在使用副本处停止。程序含有 `STRING`、`UNSTRING`、`INSPECT`、`XML` 或 `JSON` 语句、报表、屏幕上的 `ACCEPT` 或带参数的节时，仍在 `MOVE` 处停止 |
+| Micro Focus：`ACCEPT` 留下未定义内容的 `LOCAL-STORAGE`，在下一次 `CALL` 中；释放后又用 `INITIALIZED` 分配的内存 | 停止 | 继续运行：其中是 `VALUE` 的值，或空格 |
+
+下面的程序用 `cobaltite run --dialect IBM AFTERWD.cbl` 运行时，以前显示 `READ AB|`，然后显示 `NEW              |`。现在它显示第一行，并在最后一个 `DISPLAY` 处停止，消息为 `R is used, but READ left it undefined`：
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. AFTERWD.
+       ENVIRONMENT DIVISION.
+       INPUT-OUTPUT SECTION.
+       FILE-CONTROL.
+           SELECT F ASSIGN TO 'short.dat'.
+       DATA DIVISION.
+       FILE SECTION.
+       FD F RECORD VARYING FROM 2 TO 12 DEPENDING ON LEN.
+       01 R.
+          05 A PIC X(4).
+          05 FILLER PIC X(4).
+          05 B PIC X(4).
+       WORKING-STORAGE SECTION.
+       01 LEN PIC 99.
+       PROCEDURE DIVISION.
+           OPEN OUTPUT F
+           MOVE 'AB' TO R
+           MOVE 2 TO LEN
+           WRITE R
+           CLOSE F
+           OPEN INPUT F
+           READ F
+           CANCEL 'OTHER'
+           DISPLAY 'READ ' R(1:LEN) '|'
+           INITIALIZE R
+           DISPLAY 'NEW  ' R '|'
+           GOBACK.
+```
+
+**处理方法**，任选其一：
+
+- 只使用记录中有的内容，如第一个 `DISPLAY` 中的 `R(1:LEN)`。在 `CANCEL` 之后，`DISPLAY R` 会使运行停止。
+- 在 `READ` **之后**给其余部分赋值；在它之前赋值没有用，因为 `READ` 会使其余部分重新变成未定义：
+
+```cobol
+           IF LEN < 12 MOVE SPACES TO R(LEN + 1:) END-IF
+```
+
+- 在 `INITIALIZE` 之前写 `MOVE SPACES TO R`。
+
+下面的 Micro Focus 程序用 `cobaltite run --dialect MF --format FREE NOVAR.cbl` 运行时，以前显示 `g` 的 4 个字节。现在它在 `DISPLAY` 处停止，消息为 `G is used, but ACCEPT ... FROM ENVIRONMENT left it undefined`：
+
+```cobol
+identification division.
+program-id. NOVAR.
+data division.
+working-storage section.
+01 vn pic x(8) value "NOPE_X".
+01 g pic x(4).
+procedure division.
+accept g from environment vn
+cancel "OTHER"
+display g
+goback.
+```
+
+**处理方法：** 变量不存在时给 `g` 赋值。改用下面的 `ACCEPT` 后显示 `none`：
+
+```cobol
+accept g from environment vn
+  on exception move "none" to g
+end-accept
+```
+
+**尚未如此：** `ACCEPT G AT 0101` 在键入内容之前，会在其字段中显示未定义的字节。程序含有 `GLOBAL` 文件，或含有带 `OCCURS DEPENDING ON` 的记录时，`CALL` 会要求整条记录都有值。

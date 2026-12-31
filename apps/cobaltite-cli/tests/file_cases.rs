@@ -2533,3 +2533,63 @@ fn any_length_as_the_guide_tells_hrlhlhpdf403() {
     assert!(String::from_utf8_lossy(&refused.stderr).contains("not supported in Java: P, whose length is that of the argument (ANY LENGTH); run and compile have it"), "java: {}", shown(&refused));
     let _ = fs::remove_dir_all(&work);
 }
+
+/// `docs/using/other-results.md`: a statement takes the marks of undefined bytes of what it stores and no others, so CANCEL and INITIALIZE
+/// leave those of a shorter record, and the ways out of the page (Enterprise COBOL 6.4 Language Reference, pp. 351 and 429; HRLHLHPDF801).
+#[test]
+fn undefined_bytes_after_other_statements_as_the_guide_tells_hrlhlhpdf801_hrlhlhpdf90b() {
+    let (pages, _) = guide("other-results.md", "cobol");
+    let headings = ["Undefined bytes after SORT, CANCEL, INITIALIZE and other statements", "SORT、CANCEL、INITIALIZE 等语句之后的未定义字节", "SORT、CANCEL、INITIALIZE などの文の後の未定義のバイト"];
+    let [short, after, variable, exception] = [0, 1, 2, 3].map(|n| block_after(&pages, headings, n));
+    let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("undefined-after-{}", std::process::id()));
+    let _ = fs::remove_dir_all(&work);
+    fs::create_dir_all(&work).unwrap();
+    let new = format!("NEW  {}|", " ".repeat(12));
+    let [of_read, of_accept] = ["R is used, but READ left it undefined", "G is used, but ACCEPT ... FROM ENVIRONMENT left it undefined"];
+    for text in ["READ AB|", &new, of_read, of_accept, "MOVE SPACES TO R", "DISPLAY R", "none"] {
+        assert!(pages.iter().all(|p| p.contains(&format!("`{text}`"))), "{text}");
+    }
+    let changed = |source: &str, a: &str, b: &str| {
+        assert!(source.contains(a), "{a}");
+        source.replace(a, b)
+    };
+    let (read, empties) = ("           READ F\n", "           INITIALIZE R\n");
+    for (name, source, lines, told) in [
+        ("page", short.clone(), "READ AB|\n".to_string(), Some(of_read)),
+        ("whole", changed(&short, "           DISPLAY 'READ ' R(1:LEN) '|'\n", "           DISPLAY R\n"), String::new(), Some(of_read)),
+        ("before", changed(&short, read, &format!("           MOVE SPACES TO R\n{read}")), "READ AB|\n".to_string(), Some(of_read)),
+        ("after", changed(&short, read, &format!("{read}{after}")), format!("READ AB|\n{new}\n"), None),
+        ("spaces", changed(&short, empties, &format!("           MOVE SPACES TO R\n{empties}")), format!("READ AB|\n{new}\n"), None),
+    ] {
+        for (o, _) in in_the_ways(&work.join(name), "afterwd.cbl", &source, &["--dialect", "IBM"], &[]) {
+            let is_told = told.map_or(o.status.success(), |t| !o.status.success() && String::from_utf8_lossy(&o.stderr).contains(t));
+            assert!(is_told && String::from_utf8_lossy(&o.stdout).replace("\r\n", "\n") == lines, "{name}: {}", shown(&o));
+        }
+    }
+    // Java does not have ACCEPT ... FROM ENVIRONMENT.
+    let with_value = changed(&variable, "accept g from environment vn\n", &exception);
+    for (name, source, lines, told) in [("novar", &variable, "", Some(of_accept)), ("exception", &with_value, "none\n", None)] {
+        let folder = work.join(name);
+        fs::create_dir_all(&folder).unwrap();
+        fs::write(folder.join("novar.cbl"), source).unwrap();
+        let cobaltite = |command: &str| {
+            let mut c = Command::new(env!("CARGO_BIN_EXE_cobaltite"));
+            c.args([command, "--dialect", "MF", "--format", "FREE", "novar.cbl"]).current_dir(&folder).env_remove("NOPE_X").stdin(Stdio::null());
+            c
+        };
+        let mut all = vec![cobaltite("run").output().unwrap()];
+        match native::options() {
+            Err(why) => eprintln!("Skipped: compiled programs: {why}."),
+            Ok(options) => {
+                let made = cobaltite("compile").args(options).args(["-o", "program"]).output().unwrap();
+                assert!(made.status.success(), "{}", shown(&made));
+                all.push(Command::new(folder.join("program")).current_dir(&folder).env_remove("NOPE_X").stdin(Stdio::null()).output().unwrap());
+            }
+        }
+        for o in all {
+            let is_told = told.map_or(o.status.success(), |t| !o.status.success() && String::from_utf8_lossy(&o.stderr).contains(t));
+            assert!(is_told && String::from_utf8_lossy(&o.stdout).replace("\r\n", "\n") == lines, "{name}: {}", shown(&o));
+        }
+    }
+    fs::remove_dir_all(&work).unwrap();
+}

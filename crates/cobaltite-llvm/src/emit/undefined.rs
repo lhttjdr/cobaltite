@@ -2,16 +2,14 @@
 //! Only programs with a file which can have them call the runtime for that. And bytes which are not known
 //! after a statement of SQL, by those of `cobaltite_ir::unknown`, in a run where they can arise.
 
-use std::collections::HashSet;
-
 use cobaltite_ir::programs::findings;
 use cobaltite_runtime::letters::{Finding, Wanted};
 use cobaltite_runtime::programs::By;
 use cobaltite_ir::checks::{self, Moment};
-use cobaltite_ir::undefined::{self, At, Reach};
+use cobaltite_ir::undefined::{self, Reach};
 use cobaltite_ir::unknown;
 use cobaltite_ir::when::first_at_turn;
-use cobaltite_ir::{Argument, Condition, End, File, FileId, Operand, Operation, Place, Position, Program, Reading};
+use cobaltite_ir::{Argument, Condition, End, File, FileId, Operand, Operation, Place, Position, Reading};
 
 use super::{is_always_there, Address, Gen};
 
@@ -25,7 +23,6 @@ declare void @cbl_used_with_zero(ptr, ptr, i64, i32, i32)
 declare void @cbl_passes(ptr, ptr, i64, ptr, i64)
 declare void @cbl_defines(ptr, ptr, i64)
 declare void @cbl_no_value(ptr, ptr, i64, i32)
-declare void @cbl_forget_reads(ptr, ptr, i64)
 declare void @cbl_writing(ptr, i32, i32)
 declare void @cbl_follow_number(ptr)
 declare void @cbl_hostfd(ptr, i32, i32, i32)
@@ -43,11 +40,6 @@ declare void @cbl_not_known_argument(ptr, ptr, i64, i32)
 declare void @cbl_not_known_put(ptr, ptr, i64, i1)
 ";
 
-/// The statements before which a program forgets the marks, if a file of it can have them.
-pub(super) fn tracked(p: &Program) -> Option<HashSet<At>> {
-    undefined::has_tracked(p).then(|| undefined::forgetting(p))
-}
-
 impl Gen<'_> {
     pub(super) fn program_tracks(&self) -> bool {
         undefined::has_tracked(&self.programs[self.program])
@@ -55,7 +47,7 @@ impl Gen<'_> {
 
     /// Checks the places which are used, of those which can have undefined bytes. They are only found if there are such bytes, as in
     /// the interpreter: a place which is not valid is told by the statement itself, if it gets there.
-    fn check_used(&mut self, places: &[&Place]) {
+    pub(super) fn check_used(&mut self, places: &[&Place]) {
         self.check_used_places(places, true);
     }
 
@@ -181,17 +173,15 @@ impl Gen<'_> {
         cobaltite_ir::hostfd::operation_files(p, operation, position)
     }
 
-    pub(super) fn before_operation(&mut self, operation: &Operation, position: &Position, forgetting: Option<&HashSet<At>>) {
+    pub(super) fn before_operation(&mut self, operation: &Operation, position: &Position, tracks: bool) {
         let reached = self.hostfd_operation(operation, position);
         self.check_hostfd(reached);
-        let Some(forgetting) = forgetting else { return };
+        if !tracks {
+            return;
+        }
         let passes_over = checks::passes_over(operation, self.rules());
         let used = undefined::used_at(&self.programs[self.program], operation, first_at_turn(operation), Moment::Before);
         self.check_used_places(&used.iter().map(|p| &**p).collect::<Vec<_>>(), passes_over);
-        if !undefined::is_followed(operation) && forgetting.contains(&undefined::at(position)) {
-            self.forget_changed(operation);
-            return;
-        }
         // [MF] A locked record leaves in doubt what the RELATIVE KEY has: UFI037.
         let keeps_addresses = || self.programs.iter().any(undefined::keeps_addresses);
         if matches!(operation, Operation::Read { file, by: Reading::Next | Reading::Previous, .. } if undefined::follows_number(&self.programs[self.program], *file, keeps_addresses())) {
@@ -215,18 +205,21 @@ impl Gen<'_> {
     }
 
 
-    /// Where INITIALIZE puts something into the item at `a`. What it puts there can be the subscript of the item, so that is not found again.
-    pub(super) fn fills(&mut self, a: &Address, pieces: &[(usize, Vec<u8>)]) {
+    /// Where INITIALIZE puts something into the item at `a`, `size` bytes long. What it puts there can be the subscript of the item, so that is
+    /// not found again. INITIALIZE leaves FILLER as it was, which no piece fills, and so its marks (Language Reference of 6.4, p. 351;
+    /// HRLHLHPDF90B). For an item whose length changes `cbl_fill` does it.
+    pub(super) fn fills(&mut self, a: &Address, size: usize, pieces: &[(usize, Vec<u8>)]) {
         if !self.program_tracks() {
             return;
         }
-        // [MF] INITIALIZE leaves FILLER as it was (HRLHLHPDF90B), which no piece fills: with HOSTFD (HRCDRHCDIR8S) and in the returning
-        // item of a function it has no value then. The marks of READ are forgotten in the whole item, as in the interpreter.
-        self.line(format!("call void @cbl_forget_reads(ptr %ctx, ptr {}, i64 {})", a.ptr, a.len));
-        for (offset, bytes) in pieces.iter().filter(|(_, bytes)| !bytes.is_empty()) {
-            let at = self.value();
-            self.line(format!("{at} = getelementptr i8, ptr {}, i64 {offset}", a.ptr));
-            self.line(format!("call void @cbl_defines(ptr %ctx, ptr {at}, i64 {})", bytes.len()));
+        for (offset, bytes) in pieces {
+            // There is less of a table with fewer occurrences.
+            let end = size.min(offset + bytes.len());
+            if *offset < end {
+                let at = self.value();
+                self.line(format!("{at} = getelementptr i8, ptr {}, i64 {offset}", a.ptr));
+                self.line(format!("call void @cbl_defines(ptr %ctx, ptr {at}, i64 {})", end - offset));
+            }
         }
     }
 
@@ -283,11 +276,6 @@ impl Gen<'_> {
         self.check_used_places(&undefined::end_uses_before_call(&self.programs[self.program], end), checks::end_passes_over(end));
         if undefined::called(end).is_some() {
             self.forget_called(end);
-        } else if !undefined::end_is_followed(end) {
-            match undefined::end_forgotten(end) {
-                None => self.forget_own(),
-                Some(places) => self.forget(&places),
-            }
         }
     }
 
@@ -334,25 +322,6 @@ impl Gen<'_> {
     fn forget_called(&mut self, end: &End) {
         let program = &self.programs[self.program];
         self.forget(&undefined::call_forgotten_before(program, end));
-    }
-
-    /// Where all marks of READ and ACCEPT are forgotten: those of the program's own storage, which
-    /// only it marks ([`undefined::own_watched`]); those of the programs which called it stay. The
-    /// marks of HOSTFD (nothing filled since OPEN) stay: what they say is not changed by a statement
-    /// which is not followed, but by what it does not fill.
-    fn forget_own(&mut self) {
-        for p in undefined::own_watched(&self.programs[self.program]) {
-            let a = self.place(&p);
-            self.line(format!("call void @cbl_forget_reads(ptr %ctx, ptr {}, i64 {})", a.ptr, a.len));
-        }
-    }
-
-    /// Before an operation which is not followed: all marks are forgotten if it is not known what it changes
-    /// ([`undefined::stored_into`]). Else the runtime takes them where it stores something.
-    fn forget_changed(&mut self, operation: &Operation) {
-        if undefined::stored_into(&self.programs[self.program], operation).is_none() {
-            self.forget_own();
-        }
     }
 
     /// Before a comparison or a class condition is evaluated.
@@ -449,7 +418,8 @@ impl Gen<'_> {
         }
     }
 
-    /// What is put at `ptr`, `len` long, is known.
+    /// What is put at `ptr`, `len` long, is known. Alone this is right only where the marks of undefined bytes go at another place: who calls it
+    /// says where.
     pub(super) fn knows(&mut self, ptr: &str, len: &str) {
         if self.follows_not_known {
             self.line(format!("call void @cbl_knows(ptr %ctx, ptr {ptr}, i64 {len})"));

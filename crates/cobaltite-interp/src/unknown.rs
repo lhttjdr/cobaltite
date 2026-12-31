@@ -3,7 +3,7 @@
 use std::ops::Range;
 
 use cobaltite_ir::checks::{self, Moment};
-use cobaltite_ir::{unknown, End, Place, TextCall};
+use cobaltite_ir::{undefined, unknown, End, Place, TextCall};
 
 use crate::{Machine, Problem, Result1, Turns};
 
@@ -67,8 +67,7 @@ impl<'a> Machine<'a> {
         if self.unknown.is_empty() {
             return self.range_at(place, numbers);
         }
-        let uses = unknown::place_uses(place);
-        self.check_known(&uses[..uses.len() - 1])?;
+        self.check_known(&undefined::finds(place))?;
         let range = self.range_at(place, numbers)?;
         self.check_known_at(&range, &place.name)?;
         Ok(range)

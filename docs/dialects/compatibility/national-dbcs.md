@@ -559,17 +559,19 @@ This is the rule `rest-of-area = "undefined"` (`crates/cobaltite-ir/src/undefine
   - `WRITE ... FROM`, `REWRITE ... FROM` and `INITIALIZE` move the same way ("FROM phrase", pp. 304,
     432 and 473; "INITIALIZE statement", p. 352), in Java too: the record gets the marks before the part
     which is written is checked.
-  - `RELEASE ... FROM` is a `MOVE` and then the `RELEASE` ("RELEASE statement", p. 430). As a program
-    with `SORT` carries no marks, that `MOVE` uses its sending item. `RELEASE` changes nothing else in
-    storage, so the marks stay after it.
+  - `RELEASE ... FROM` is a `MOVE` and then the `RELEASE` ("RELEASE statement", p. 430). So the
+    record gets the marks, and is then used as a whole: a shorter record of the `SORT` takes only its own
+    bytes. `RELEASE` changes nothing else in storage, so the marks stay after it.
   - Java follows this in these statements only; in others the sending item is checked as used.
-- That can only be told while all which changes the memory is seen. `ACCEPT` puts its value into the
-  whole of its item, so it forgets only the marks of that item.
+- A mark goes only where and when a value is stored. So a statement which stores nothing of the program, as
+  `CANCEL`, `SORT` or `FREE`, takes none, and `INITIALIZE` leaves those of `FILLER` and of the items which it
+  passes over ([what that changes](../../using/other-results.md#undefined-bytes-after-sort-cancel-initialize-and-other-statements)).
   - `STRING` changes only the part of its item which it fills ("STRING statement", p. 461), `INSPECT`
     only some characters, and which ones `UNSTRING` changes is not followed either. So all that these use
-    is checked, their receiving items too, and then only the marks of those receiving items are forgotten.
+    is checked, their receiving items too.
   - A program with such a statement does not carry marks with `MOVE`: there a `MOVE` of undefined bytes
-    is the error, as the use of undefined bytes stays refused.
+    is the error, as the use of undefined bytes stays refused. The same holds for `JSON` and `XML` statements,
+    reports, `ACCEPT` on the screen, `ACCEPT ... FROM ENVIRONMENT` and sections with parameters.
   - Nor are marks carried into storage which other programs use: `LINKAGE`, `EXTERNAL` and `GLOBAL`
     items. A `MOVE` of undefined bytes to them is the error.
   - Nor does a program carry marks which can go back to the program which called it (`USING`, or a
@@ -580,9 +582,8 @@ This is the rule `rest-of-area = "undefined"` (`crates/cobaltite-ir/src/undefine
     - In Java the first program of the run is the one whose class gets `main`, which no other
       program calls; it need not be the first source (`ksub.cbl kmain.cbl` starts with `KMAIN`).
       Every program which others call is never the first.
-- A statement which is not followed and does not tell what it changes forgets only the marks of its
-  program's own storage, which only that program marks. So `CANCEL` in a program called leaves the
-  undefined bytes of its caller's record undefined.
+- Storage which is gone has no marks: what is freed, `LOCAL-STORAGE` when the program comes back, and a program
+  which is cancelled. `CANCEL` in a program called leaves the undefined bytes of its caller's record undefined.
 - A `CALL` uses its arguments, and passing undefined bytes is the error, at the `CALL`.
   - Evidence: `BY REFERENCE` the item "occupies the same storage area as the data item in the called
     program", and `BY CONTENT` the program called gets its value ("CALL statement", pp. 320 and 321).
@@ -643,8 +644,7 @@ This is the rule `rest-of-area = "undefined"` (`crates/cobaltite-ir/src/undefine
       `COMMIT`) keeps its marks.
   - At the `CALL` only the marks of its `BY REFERENCE` arguments are forgotten: the rest of a record
     which was passed in part stays undefined. The `RETURNING` item is defined when it gets its value. With
-    `ON EXCEPTION` or `ON OVERFLOW` it "is not changed" (p. 323), and stays undefined. In Java it counts as
-    defined there, not yet as with `run`, so its bytes are shown.
+    `ON EXCEPTION` or `ON OVERFLOW` it "is not changed" (p. 323), and stays undefined.
   - The marks of a record which is `GLOBAL`, `EXTERNAL` or of a `GLOBAL` file, or whose address a
     statement takes, stay too, though another program can change it: a later use of its undefined
     bytes is refused rather than let through.

@@ -148,8 +148,16 @@ impl Executes for ScreenRun<'_> {
 
     fn bytes(&self, i: &u32) -> Result<Vec<u8>, Problem> {
         let (ptr, len) = self.located(*i, PLACE);
-        self.ctx().undefined.check_known(ptr, len as usize, self.item(i).name).map_err(Problem::Text)?;
+        let policy = &self.ctx().meta.programs[self.program as usize].unspecified;
+        self.ctx().undefined.check_read(ptr, len as usize, self.item(i).name, policy).map_err(Problem::Text)?;
         // SAFETY: what the program found, which goes on for so many bytes.
+        Ok(unsafe { bytes(ptr, len) }.to_vec())
+    }
+
+    fn contents(&self, i: &u32) -> Result<Vec<u8>, Problem> {
+        let (ptr, len) = self.located(*i, PLACE);
+        self.ctx().undefined.check_known(ptr, len as usize, self.item(i).name).map_err(Problem::Text)?;
+        // SAFETY: as `bytes`.
         Ok(unsafe { bytes(ptr, len) }.to_vec())
     }
 
@@ -160,7 +168,7 @@ impl Executes for ScreenRun<'_> {
     fn put_first(&mut self, i: &u32, put: &[u8]) -> Result<(), Problem> {
         let (ptr, len) = self.located(*i, PLACE);
         assert!(put.len() as u64 <= len, "internal error: more than the item has");
-        self.ctx_mut().undefined.knows(ptr, put.len() as u64);
+        self.ctx_mut().undefined.defines(ptr, put.len() as u64);
         // SAFETY: as `bytes`, of which it is the start.
         unsafe { bytes_mut(ptr, put.len() as u64) }.copy_from_slice(put);
         Ok(())
@@ -168,7 +176,7 @@ impl Executes for ScreenRun<'_> {
 
     fn put_bytes(&mut self, i: &u32, put: &[u8]) -> Result<(), Problem> {
         let (ptr, len) = self.located(*i, PLACE);
-        self.ctx_mut().undefined.knows(ptr, len);
+        self.ctx_mut().undefined.defines(ptr, len);
         // SAFETY: as `bytes`.
         unsafe { bytes_mut(ptr, len) }.copy_from_slice(put);
         Ok(())

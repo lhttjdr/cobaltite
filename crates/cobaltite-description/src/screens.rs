@@ -72,8 +72,10 @@ pub trait Executes {
     /// The keys of the description of the input for the next ACCEPT, if it has them.
     fn keys_for_accept(&mut self) -> Done<Option<Vec<Key>>>;
     fn item<'a>(&'a self, i: &'a Item<Self>) -> ItemOf<'a>;
-    /// The bytes which an item has.
+    /// The bytes which an item has. They are used: undefined ones and those which are not known end the run.
     fn bytes(&self, i: &Item<Self>) -> Done<Vec<u8>>;
+    /// The old contents of the item of an ACCEPT, which its field shows: the item gets a value, so undefined ones do not end the run.
+    fn contents(&self, i: &Item<Self>) -> Done<Vec<u8>>;
     /// How many bytes it has, without a look at them.
     fn length_of(&self, i: &Item<Self>) -> Done<usize> {
         Ok(self.bytes(i)?.len())
@@ -390,7 +392,7 @@ pub trait Screens: Executes {
             let look = self.controlled(p)?;
             let paint = self.paint(&look.colours, &screen, matches!(p.spot, Spot::Grid { .. }))?;
             // MS without UPDATE: only fields of characters, see the IR.
-            let bytes = if look.field.starts_empty { vec![b' '; length] } else { self.bytes(&input.place)? };
+            let bytes = if look.field.starts_empty { vec![b' '; length] } else { self.contents(&input.place)? };
             fields.push(Field::new(at, self.item(&input.place).kind, &bytes, look.field, paint, form.comma_is_point).in_encoding(source_characters(self.screen_encoding())));
             inputs.push(input);
         }

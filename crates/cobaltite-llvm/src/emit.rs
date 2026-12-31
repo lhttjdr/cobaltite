@@ -1087,21 +1087,21 @@ impl<'a> Gen<'a> {
         self.screen_locators.clear();
         self.markup_locators.clear();
         self.labels = cics::labels(p);
-        let tracked = undefined::tracked(p);
+        let tracks = cobaltite_ir::undefined::has_tracked(p);
         for (at, block) in p.blocks.iter().enumerate() {
             self.start(&format!("b{at}"));
             for (operation, position) in &block.operations {
                 self.position = position.clone();
                 let pos = self.t.position(position, &self.sources[i]);
                 self.line(format!("call void @cbl_at(ptr %ctx, i32 {pos})"));
-                self.before_operation(operation, position, tracked.as_ref());
+                self.before_operation(operation, position, tracks);
                 self.operation(operation);
-                self.after_operation(operation, tracked.is_some());
+                self.after_operation(operation, tracks);
             }
             self.position = block.end_position.clone();
             let pos = self.t.position(&block.end_position, &self.sources[i]);
             self.line(format!("call void @cbl_at(ptr %ctx, i32 {pos})"));
-            self.before_end(&block.end, tracked.is_some());
+            self.before_end(&block.end, tracks);
             self.check_known_at_end(&block.end);
             self.segment = block.segment;
             self.end(at, &block.end, &altered);
@@ -2542,7 +2542,6 @@ impl<'a> Gen<'a> {
             }
             Operation::Fill { to, pieces } => {
                 let a = self.place(to);
-                self.fills(&a, pieces);
                 let Some(size) = a.fixed else {
                     for (offset, bytes) in pieces {
                         let from = self.bytes_global(bytes);
@@ -2550,6 +2549,7 @@ impl<'a> Gen<'a> {
                     }
                     return;
                 };
+                self.fills(&a, size, pieces);
                 for (offset, bytes) in pieces {
                     // There is less of a table with fewer occurrences.
                     let end = size.min(offset + bytes.len());
@@ -2558,7 +2558,7 @@ impl<'a> Gen<'a> {
                         let at = self.value();
                         self.line(format!("{at} = getelementptr i8, ptr {}, i64 {offset}", a.ptr));
                         self.line(format!("call void @llvm.memcpy.p0.p0.i64(ptr {at}, ptr {from}, i64 {}, i1 false)", end - offset));
-                        // INITIALIZE leaves FILLER as it was, so what was not known stays so.
+                        // INITIALIZE leaves FILLER as it was, so what was not known stays so. The marks of undefined bytes went in `fills`.
                         self.knows(&at, &(end - offset).to_string());
                     }
                 }
@@ -4918,7 +4918,7 @@ impl<'a> Gen<'a> {
                         (address.ptr, all.unwrap_or(size))
                     }
                 };
-                // What the program gives back is known, as it checks it before.
+                // What the program gives back is known, as it checks it before. The marks of undefined bytes go behind the CALL, in `gets_value`.
                 self.knows(&ptr, &to.size.to_string());
                 let (ps, ls) = (self.value(), self.value());
                 self.line(format!("{ps} = getelementptr ptr, ptr {ptrs}, i64 {n}"));
@@ -5042,6 +5042,7 @@ impl<'a> Gen<'a> {
                 }
                 let a = self.place_held(to, held.unwrap_or_default());
                 self.line(format!("call void @llvm.memmove.p0.p0.i64(ptr {}, ptr @sa{id}, i64 {}, i1 false)", a.ptr, known.unwrap_or_else(|| cobaltite_ir::returned_size(to))));
+                // The marks of undefined bytes go in `gets_value` below.
                 self.knows(&a.ptr, &a.len);
                 settled = Some((to, a.ptr, a.len));
             }

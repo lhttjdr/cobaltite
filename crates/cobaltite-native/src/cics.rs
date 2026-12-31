@@ -406,6 +406,7 @@ impl Ctx {
                 return Err(Problem::Text(given::cannot_set(name, item_name)));
             }
             let kind = self.meta.kinds[kind as usize].clone();
+            // Undefined ones lost their marks before the LINK, as it is within the COMMAREA (`undefined::call_forgotten_before`).
             self.undefined.knows(range.start as *const u8, range.len() as u64);
             // SAFETY: it is within the COMMAREA.
             let target = unsafe { bytes_mut(range.start as *mut u8, range.len() as u64) };

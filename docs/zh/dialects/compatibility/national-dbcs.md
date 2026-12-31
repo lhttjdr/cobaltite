@@ -334,15 +334,15 @@ cobc 3.2 的某些行为被视为错误，不予遵循。它不遵循 `UPON` 和
   - 因此像 NIST IX217A 和 SQ224A 那样把整条记录 `MOVE` 到另一个数据项不算错误；被截断的部分根本不会到达接收项。
   - 把基本项移到数值项或编辑项时要进行转换，这会使用它的全部字节。
   - `WRITE ... FROM`、`REWRITE ... FROM` 和 `INITIALIZE` 也这样移动（6.4 版 Language Reference 的 "FROM phrase"，第 304、432、473 页；"INITIALIZE statement"，第 352 页），Java 也一样：记录先得到标记，再检查写出的部分。
-  - `RELEASE ... FROM` 是一个 `MOVE` 加上 `RELEASE`（"RELEASE statement"，第 430 页）。含有 `SORT` 的程序不携带标记，因此这个 `MOVE` 使用它的发送项。`RELEASE` 不改变存储中的其他内容，因此之后标记仍然保留。
+  - `RELEASE ... FROM` 是一个 `MOVE` 加上 `RELEASE`（"RELEASE statement"，第 430 页）。因此记录先得到标记，然后作为整体被使用：较短的 `SORT` 记录只取它自己的字节。`RELEASE` 不改变存储中的其他内容，因此之后标记仍然保留。
   - Java 只在这些语句中这样处理；其他语句的发送项按被使用来检查。
-- 只有在能看到所有改变内存的操作时才能判断这一点。`ACCEPT` 把值放进它的整个数据项，因此只遗忘该数据项的标记。
-  - `STRING` 只改变它填入的那部分数据项（"STRING statement"，第 461 页），`INSPECT` 只改变部分字符，`UNSTRING` 改变哪些字符也不被跟踪。因此这些语句使用的一切（包括接收项）都会被检查，之后只遗忘这些接收项的标记。
-  - 含有这类语句的程序中 `MOVE` 不携带标记：在那里 `MOVE` 未定义的字节就是错误，使用未定义字节仍被拒绝。
+- 标记只在存入值之处、存入值之时去掉。因此 `CANCEL`、`SORT`、`FREE` 这类不向程序存入内容的语句不去掉任何标记，`INITIALIZE` 保留 `FILLER` 和它跳过的数据项的标记（[由此改变的结果](../../using/other-results.md#undefined-bytes-after-sort-cancel-initialize-and-other-statements)）。
+  - `STRING` 只改变它填入的那部分数据项（"STRING statement"，第 461 页），`INSPECT` 只改变部分字符，`UNSTRING` 改变哪些字符也不被跟踪。因此这些语句使用的一切（包括接收项）都会被检查。
+  - 含有这类语句的程序中 `MOVE` 不携带标记：在那里 `MOVE` 未定义的字节就是错误，使用未定义字节仍被拒绝。`JSON` 和 `XML` 语句、报表、屏幕上的 `ACCEPT`、`ACCEPT ... FROM ENVIRONMENT` 以及带参数的节也一样。
   - 标记也不会被带进其他程序使用的存储：`LINKAGE`、`EXTERNAL` 和 `GLOBAL` 数据项。把未定义字节 `MOVE` 到这些数据项就是错误。
   - 能回到调用者的程序（有 `USING`，或能到达 `GOBACK`、`EXIT PROGRAM` 或过程部的末尾）也不携带标记，除非它是运行单元的第一个程序。它自己的 `WORKING-STORAGE` 的内容会保留到下一次调用，带到那里的标记必须跨调用保留；这一点没有实现，因此在那里 `MOVE` 未定义字节就是错误。
     - Java 中运行单元的第一个程序是其类拥有 `main` 的程序，即没有其他程序调用的那个；它不一定是第一个源文件（`ksub.cbl kmain.cbl` 从 `KMAIN` 开始）。被其他程序调用的程序永远不是第一个。
-- 不被跟踪、又不说明改变了什么的语句，只遗忘其所在程序自身存储中的标记，这些标记也只由该程序产生。因此被调用程序中的 `CANCEL` 不会让调用者记录中的未定义字节变成已定义。
+- 已不存在的存储没有标记：被释放的内存、程序返回后的 `LOCAL-STORAGE`、被取消的程序。被调用程序中的 `CANCEL` 不会让调用者记录中的未定义字节变成已定义。
 - `CALL` 使用它的参数，传递未定义字节就是错误，在 `CALL` 处报告。
   - 证据：`BY REFERENCE` 时该数据项 "occupies the same storage area as the data item in the called program"，`BY CONTENT` 时被调用程序得到它的值（"CALL statement"，第 320、321 页）。被调用程序不检查其 `LINKAGE` 数据项中的内容，因此无法携带标记。
   - 以 `BY REFERENCE` 传递的参数，其所在记录中参数之后的内容，只有在被调用程序的形式参数更长时才算被使用：两者 "must describe the same number of character positions"（第 320 页）。
@@ -359,7 +359,7 @@ cobc 3.2 的某些行为被视为错误，不予遵循。它不遵循 `UPON` 和
     - `EXEC CICS`：命令之前检查数据项中的每个名称或数值；命令从数据区发送的字节在取用之处检查，恰好是发送的那些：除 `INTO` 外的每个数据区（`WRITEQ TS` 的 `FROM`，“the data to be written to temporary storage”，CICS TS 5.3 Application Programming Reference 第 864 页；还有 `WRITEQ TD`、`START`、`SEND`、`WEB SEND`、`PUT CONTAINER`、`WRITE`、`REWRITE`、`RETURN COMMAREA`、`RIDFLD`、`DOCUMENT` 的数据、`SYMBOLLIST` 和 `VALUE`、`URL`、`HTTPHEADER`）。带 `LENGTH`、`FLENGTH` 或 `FROMLENGTH` 时，发送的字节可以少于数据项，也可以越过它直到记录末尾；下标和引用修改会移动它们。`INTO` 只得到数据那么长的字节，`QIDERR`、`ITEMERR` 或 `NOTFND` 之后什么也得不到；其余部分保留标记。`SET` 和命令设置的 `LENGTH` 所得到的字节失去标记。没有 `cics.mapsets` 时，`SEND MAP FROM` 只发送符号映像中有名字且不是 LOW-VALUES 的字段（dfhp4_sendmap），所以只检查这些字段的字节，不检查 `FILLER`。
     - `EXEC DLI`：命令之前检查每个名称或数值；发送的字节在取用之处恰好检查：`ISRT`、`REPL`、`DLET` 和 `LOAD` 的 I/O 区中的段（没有 `SEGLENGTH` 时可以越过数据项）、`KEYS` 以及 `LOG`、`CHKP`、`SYMCHKP` 的区域。`INTO` 和 `KEYFEEDBACK` 是接收的；`GE` 之后不放入任何内容。
     - `EXEC SQL`，在语句读取之处：输入宿主变量及其指示变量，“to pass data to the database”（Pro*COBOL Programmer's Guide 10.2，2-5），还有 `OPEN` 所打开游标的宿主变量、`PREPARE` 和 `EXECUTE IMMEDIATE` 的文本、`FOR`、`ABSOLUTE`、LOB 缓冲区、描述符和 SQLDA；宿主表按发送的行逐行检查，行数以 `FOR` 为准。`VARCHAR` 输入值只检查其长度覆盖的字符；存放动态语句文本的宿主变量整体检查，`VARCHAR` 也一样。输出宿主变量不检查，什么也没得到的宿主变量（`NULL`、`NOT FOUND`、`COMMIT`）保留标记。
-  - 在 `CALL` 处只遗忘其 `BY REFERENCE` 参数的标记：只传递了一部分的记录，其余部分仍是未定义的。`RETURNING` 数据项在得到值时才成为已定义。执行 `ON EXCEPTION` 或 `ON OVERFLOW` 时它 "is not changed"（第 323 页），仍是未定义的。在 Java 中它此时算作已定义，尚未与 `run` 一致，因此会显示其中的字节。
+  - 在 `CALL` 处只遗忘其 `BY REFERENCE` 参数的标记：只传递了一部分的记录，其余部分仍是未定义的。`RETURNING` 数据项在得到值时才成为已定义。执行 `ON EXCEPTION` 或 `ON OVERFLOW` 时它 "is not changed"（第 323 页），仍是未定义的。
   - `GLOBAL`、`EXTERNAL` 记录、`GLOBAL` 文件的记录或有语句取了其地址的记录，其标记也保留，尽管其他程序可能改变它：之后使用其中的未定义字节会被拒绝，而不是放过。
   - 含有 `CALL` 的程序仍然不用 `MOVE` 携带标记。
   - 被调用程序放在其参数末尾之后、记录其余部分中的内容仍带有标记：之后使用这些字节会被拒绝。

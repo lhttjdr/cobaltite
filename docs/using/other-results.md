@@ -136,6 +136,7 @@ Related: [semantic rules](../execution/semantic-rules.md) · [Java translation](
 | The same: [a binary receiver behind the item in its subscript](#receivers-and-subscripts-while-bytes-are-not-known), as `ADD 1 TO K TN(K)`; Micro Focus also `SET ADDRESS OF NM E(TN(1)) TO PT`, there in Java too | The run went on with what was in the bytes | It stops: `TN is used, but what is in it is not known`, or `READ left it undefined` | Give the item a value before the statement; for `SET ADDRESS OF` write three statements |
 | Dialects of the IBM mainframe after a shorter record, and Micro Focus with `HOSTFD` after one or after `ACCEPT ... FROM ENVIRONMENT` without the variable: [`SET` of pointers one of which moves another, or a `CALL` or `INVOKE` whose item of `RETURNING` gets nothing](#receivers-and-subscripts-while-bytes-are-not-known), and later a use of such bytes | In some of these cases went on with what was in the bytes | It stops at the later use | Give the bytes a value before they are used |
 | Micro Focus: [a program with `SET` of a pointer `UP BY` or `DOWN BY`](#receivers-and-subscripts-while-bytes-are-not-known) | After `ACCEPT ... FROM ENVIRONMENT` without the variable, a use behind the `SET` went on. With `HOSTFD`, a `MOVE` of bytes which a shorter record left undefined stopped | The use stops. The `MOVE` goes on in most programs, and the run stops where what it filled is used | See the two examples of the section |
+| Dialects of the IBM mainframe after a shorter record, and Micro Focus with `HOSTFD` after one or after `ACCEPT ... FROM ENVIRONMENT` without the variable: [`SORT`, `CANCEL`, `FREE`, `XML PARSE`, a report, `INITIALIZE` or a statement for the screen](#undefined-bytes-after-sort-cancel-initialize-and-other-statements), and later a use of the undefined bytes. In Java also a NULL with `UNSAFE_NULL=YES` before `CANCEL`, `SORT`, `FREE` or `INITIALIZE ... REPLACING` | The run went on with what was in the bytes | The run stops where the bytes are used | Use only what the record has, or give the rest a value after the `READ` |
 
 ## More than 30 digits on the way
 
@@ -2206,4 +2207,94 @@ display h(3:2)
 goback.
 ```
 
-**Not yet so:** with `GC`, `run` and compiled programs still stop for an operand of `STRING` or `UNSTRING` with a subscript which is not valid, also if the statement does not come to it. Test the subscript with `IF` before the statement. And some statements still take all bytes of the program as given, without a message: `SORT` and `MERGE` of a file, `RETURN`, `SORT` of a table, `FREE`, `CANCEL`, `XML PARSE`, the statements of a report as `INITIATE` and `GENERATE`, `DISPLAY` on the screen, and a `PERFORM` of a section with parameters. `ACCEPT` and `CALL` for the screen and the statements for messages are treated in the same way. Do not use the rest of a shorter record after such a statement, or give it a value first. And after `READ` or `ACCEPT` left bytes undefined, `INITIALIZE` of a group takes the mark of its `FILLER` too, which it leaves as it was: do not use the `FILLER` after it without giving it a value.
+**Not yet so:** with `GC`, `run` and compiled programs still stop for an operand of `STRING` or `UNSTRING` with a subscript which is not valid, also if the statement does not come to it. Test the subscript with `IF` before the statement.
+
+## Undefined bytes after SORT, CANCEL, INITIALIZE and other statements
+
+**A statement makes only those bytes defined which it stores.** Bytes which a shorter record or an `ACCEPT` left undefined stay so until something is put there, and their use stops the run. An earlier Cobaltite took all bytes of the program as given after some statements, and went on with what was in them.
+
+Who is affected:
+
+- dialects of the IBM mainframe: a program which reads a record shorter than others of its file (Language Reference of Enterprise COBOL 6.4, p. 429);
+- Micro Focus: `ACCEPT ... FROM ENVIRONMENT` where the variable is not there (HRLHLHPDF801), and shorter records with `HOSTFD` (HRLHLHPDFB02);
+- in Java also Pro\*COBOL with `UNSAFE_NULL=YES` and `HOSTFD`, after a NULL.
+
+| Statement between the `READ` or `ACCEPT` and the use | An earlier Cobaltite | Now |
+| --- | --- | --- |
+| **`SORT`, `MERGE`, `RETURN AT END`, `SORT` of a table, `ALLOCATE` and `FREE`, `CANCEL`, `XML PARSE`, `INITIATE` to `TERMINATE` of a report, `PERFORM` of a section with parameters** | Went on with what was in the bytes | Stops at the use |
+| **`INITIALIZE` of a group with `FILLER`, or with `REPLACING`; then a use of the whole group, also `WRITE` of it** | Went on | Stops at the use: `INITIALIZE` leaves `FILLER` and the items of the other categories as they were (p. 351; HRLHLHPDF90B) |
+| **`DISPLAY` of such bytes on the screen, as `DISPLAY G AT 0101`; `DISPLAY`, `ACCEPT` or `CALL` for the screen with such an item as subscript, position or length, as `DISPLAY E(GN) AT 0101`** | Showed them, or took the element which the bytes happened to give | Stops at the statement. New memory of `CBL_ALLOC_MEM` as such a subscript is the same |
+| **Java: a NULL with `UNSAFE_NULL=YES`, then `CANCEL`, `SORT`, `FREE`, or `INITIALIZE ... REPLACING` of its record** | Showed what was in the host variable | Stops at the use, as `run` |
+| **Java, Micro Focus with `HOSTFD`: the rest of a shorter record as an argument of a `PERFORM` of a section** | The section showed the bytes | Stops at the `PERFORM`, as `run` |
+| `MOVE` of such bytes in a program with `CANCEL`, `SORT`, `FREE` or `DISPLAY` on the screen, without `CALL` | Stopped at the `MOVE` | Goes on, and stops where the copy is used. With `STRING`, `UNSTRING`, `INSPECT`, `XML` or `JSON` statements, a report, `ACCEPT` on the screen or a section with parameters it stops at the `MOVE` as before |
+| Micro Focus: `LOCAL-STORAGE` which `ACCEPT` left undefined, in the next `CALL`; memory which was freed and is allocated again with `INITIALIZED` | Stopped | Goes on: it has its `VALUE`, or spaces |
+
+This program, with `cobaltite run --dialect IBM AFTERWD.cbl`, showed `READ AB|` and then `NEW              |`. Now it shows the first line and stops at the last `DISPLAY` with `R is used, but READ left it undefined`:
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. AFTERWD.
+       ENVIRONMENT DIVISION.
+       INPUT-OUTPUT SECTION.
+       FILE-CONTROL.
+           SELECT F ASSIGN TO 'short.dat'.
+       DATA DIVISION.
+       FILE SECTION.
+       FD F RECORD VARYING FROM 2 TO 12 DEPENDING ON LEN.
+       01 R.
+          05 A PIC X(4).
+          05 FILLER PIC X(4).
+          05 B PIC X(4).
+       WORKING-STORAGE SECTION.
+       01 LEN PIC 99.
+       PROCEDURE DIVISION.
+           OPEN OUTPUT F
+           MOVE 'AB' TO R
+           MOVE 2 TO LEN
+           WRITE R
+           CLOSE F
+           OPEN INPUT F
+           READ F
+           CANCEL 'OTHER'
+           DISPLAY 'READ ' R(1:LEN) '|'
+           INITIALIZE R
+           DISPLAY 'NEW  ' R '|'
+           GOBACK.
+```
+
+**What to do**, any of these:
+
+- Use only what the record has, as the first `DISPLAY` does with `R(1:LEN)`. After the `CANCEL`, `DISPLAY R` stops the run.
+- Give the rest a value **after** the `READ`; before it that does not help, as the `READ` makes the rest undefined again:
+
+```cobol
+           IF LEN < 12 MOVE SPACES TO R(LEN + 1:) END-IF
+```
+
+- Write `MOVE SPACES TO R` before the `INITIALIZE`.
+
+This program of Micro Focus, with `cobaltite run --dialect MF --format FREE NOVAR.cbl`, showed the 4 bytes of `g`. Now it stops at the `DISPLAY` with `G is used, but ACCEPT ... FROM ENVIRONMENT left it undefined`:
+
+```cobol
+identification division.
+program-id. NOVAR.
+data division.
+working-storage section.
+01 vn pic x(8) value "NOPE_X".
+01 g pic x(4).
+procedure division.
+accept g from environment vn
+cancel "OTHER"
+display g
+goback.
+```
+
+**What to do:** give `g` a value where the variable is not there. With this `ACCEPT` it shows `none`:
+
+```cobol
+accept g from environment vn
+  on exception move "none" to g
+end-accept
+```
+
+**Not yet so:** `ACCEPT G AT 0101` shows the undefined bytes in its field before something is typed. A `CALL` in a program with a `GLOBAL` file, or with a record which has `OCCURS DEPENDING ON`, asks for the whole record.

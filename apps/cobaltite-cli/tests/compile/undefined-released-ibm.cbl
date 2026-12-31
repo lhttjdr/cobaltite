@@ -33,7 +33,8 @@
            READ F.
            RELEASE SR FROM R(1:3).
       * RELEASE ... FROM is a MOVE and then the RELEASE ("RELEASE
-      * statement", p. 430 of 6.4): the MOVE uses its sending item.
+      * statement", p. 430 of 6.4): SR gets what is undefined of R,
+      * and the RELEASE uses SR.
            RELEASE SR FROM R.
            DISPLAY "NOT HERE".
            CLOSE F.

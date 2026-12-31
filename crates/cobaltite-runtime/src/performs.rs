@@ -21,8 +21,12 @@
 //! they are separate in all releases.
 
 use std::collections::HashMap;
+use std::ops::Range;
 
 use serde::{Deserialize, Serialize};
+
+use crate::undefined::{Marks, Taken};
+use crate::unknown::Unknown;
 
 /// How many PERFORMs of one program can be active, where one which was left by a GO TO stays active: with more the run
 /// ends, before the memory does. Micro Focus gives no number for programs compiled to machine code, "The maximum for .gnt
@@ -82,6 +86,41 @@ pub struct KeptFrames {
     /// The frame, how many were active, and where its bytes start.
     all: Vec<(u32, u32, usize)>,
     bytes: Vec<u8>,
+    /// The marks of those whose bytes had some, each with its place in `all`, in their order.
+    marks: Vec<(usize, KeptMarks)>,
+}
+
+/// The marks of the bytes of a frame, one of each for each range of it: which are undefined, and which are not known. They go with the bytes.
+#[derive(Clone, Debug)]
+pub struct KeptMarks {
+    undefined: Vec<Taken>,
+    unknown: Vec<Vec<(Range<usize>, String)>>,
+}
+
+impl KeptMarks {
+    /// Those which these ranges have now, if there are any.
+    pub fn of(undefined: &Marks, unknown: &Unknown, ranges: impl Iterator<Item = Range<usize>>) -> Option<KeptMarks> {
+        if undefined.is_empty() && unknown.is_empty() {
+            return None;
+        }
+        let (undefined, unknown): (Vec<Taken>, Vec<_>) = ranges.map(|r| (undefined.kept(&r), unknown.taken(&r))).unzip();
+        let has_some = undefined.iter().any(|t| !t.is_empty()) || unknown.iter().any(|t| !t.is_empty());
+        has_some.then_some(KeptMarks { undefined, unknown })
+    }
+
+    /// The ranges have their bytes again: they get the marks which these had, and lose those of what was there in between.
+    pub fn give_back(kept: Option<KeptMarks>, undefined: &mut Marks, unknown: &mut Unknown, ranges: impl Iterator<Item = Range<usize>>) {
+        for (n, range) in ranges.enumerate() {
+            undefined.defines(range.clone());
+            match &kept {
+                Some(kept) => {
+                    undefined.carry(&kept.undefined[n], range.clone(), false);
+                    unknown.put(&kept.unknown[n], range);
+                }
+                None => unknown.knows(range),
+            }
+        }
+    }
 }
 
 impl KeptFrames {
@@ -90,17 +129,24 @@ impl KeptFrames {
         parts.for_each(|p| self.bytes.extend_from_slice(p));
     }
 
+    /// The marks of the bytes of the last one.
+    pub fn keep_marks(&mut self, marks: Option<KeptMarks>) {
+        self.marks.extend(marks.map(|m| (self.all.len() - 1, m)));
+    }
+
     /// More bytes for the last one.
     pub fn add(&mut self, bytes: &[u8]) {
         self.bytes.extend_from_slice(bytes);
     }
 
-    /// Gives `put` the bytes of the last one of `frame`, with `active` PERFORMs active. What was kept after it by PERFORMs
+    /// Gives `put` the bytes of the last one of `frame`, with `active` PERFORMs active, and their marks. What was kept after it by PERFORMs
     /// which did not come back is left.
-    pub fn give_back(&mut self, frame: usize, active: usize, put: impl FnOnce(&[u8])) {
+    pub fn give_back(&mut self, frame: usize, active: usize, put: impl FnOnce(&[u8], Option<KeptMarks>)) {
         while let Some((f, depth, start)) = self.all.pop() {
+            let at = self.all.len();
+            let marks = self.marks.pop_if(|(of, _)| *of == at).map(|(_, m)| m);
             if f as usize == frame && depth as usize <= active {
-                put(&self.bytes[start..]);
+                put(&self.bytes[start..], marks);
                 self.bytes.truncate(start);
                 return;
             }
@@ -178,7 +224,7 @@ impl Buckets {
 
 #[cfg(test)]
 mod tests {
-    use super::{Ends, KeptFrames};
+    use super::{Ends, KeptFrames, KeptMarks, Marks, Unknown};
 
     /// The last PERFORM which ends with a procedure, also after others were ended without a word, and others came to
     /// their places: as a search through all of them finds it.
@@ -213,7 +259,7 @@ mod tests {
         let mut kept = KeptFrames::default();
         let back = |kept: &mut KeptFrames, frame, active| {
             let mut out = None;
-            kept.give_back(frame, active, |b| out = Some(b.to_vec()));
+            kept.give_back(frame, active, |b, _| out = Some(b.to_vec()));
             out
         };
         kept.keep(0, 1, [&b"ab"[..], &b"c"[..]].into_iter());
@@ -224,5 +270,34 @@ mod tests {
         assert_eq!(back(&mut kept, 0, 3).as_deref(), Some(&b"abc"[..]));
         assert_eq!(back(&mut kept, 0, 3), None);
         assert!(kept.bytes.is_empty());
+    }
+
+    /// The marks go with the bytes: those of ACCEPT ... FROM ENVIRONMENT too, which a MOVE refuses. What was marked in between is
+    /// defined, and what a PERFORM which did not come back kept is left with its marks.
+    #[test]
+    fn kept_frames_have_their_marks() {
+        let (mut kept, mut undefined, mut unknown) = (KeptFrames::default(), Marks::default(), Unknown::default());
+        let ranges = || [10..14usize, 20..22].into_iter();
+        let keep = |kept: &mut KeptFrames, active, undefined: &Marks, unknown: &Unknown| {
+            kept.keep(0, active, [&b"abcd"[..], &b"ef"[..]].into_iter());
+            kept.keep_marks(KeptMarks::of(undefined, unknown, ranges()));
+        };
+        keep(&mut kept, 1, &undefined, &unknown);
+        assert!(kept.marks.is_empty(), "without marks nothing is kept of them");
+        undefined.mark_accepted(12..14);
+        undefined.mark_accepted(40..44);
+        unknown.mark(20..21, "a NULL");
+        keep(&mut kept, 2, &undefined, &unknown);
+        undefined.defines(10..14);
+        unknown.knows(20..22);
+        undefined.mark_accepted(10..11);
+        keep(&mut kept, 3, &undefined, &unknown);
+        let mut back = |active, undefined: &mut Marks, unknown: &mut Unknown| kept.give_back(0, active, |_, m| KeptMarks::give_back(m, undefined, unknown, ranges()));
+        // That with 3 active did not come back.
+        back(2, &mut undefined, &mut unknown);
+        assert_eq!((undefined.first(&(10..14)), unknown.first(&(20..22))), (Some(2), Some(0)));
+        back(1, &mut undefined, &mut unknown);
+        assert_eq!((undefined.first(&(10..14)), unknown.first(&(20..22))), (None, None));
+        assert_eq!(undefined.first(&(40..44)), Some(0), "what is not in the frame stays");
     }
 }

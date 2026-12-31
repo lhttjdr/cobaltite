@@ -12,7 +12,7 @@ use crate::statements::integer_of;
 use crate::Kind;
 
 /// What left bytes undefined.
-#[derive(Clone)]
+#[derive(Clone, Debug)]
 enum Cause {
     /// READ of the file of this name.
     Read(String),
@@ -130,32 +130,6 @@ impl Marks {
         }
     }
 
-    /// The marks of READ and ACCEPT ... FROM ENVIRONMENT there are forgotten: what a statement which
-    /// is not followed can change does not tell which of its bytes it changed. The marks of HOSTFD,
-    /// which nothing has filled since OPEN or since READ, stay: they say what the statement did not fill. So do those of a
-    /// RELATIVE KEY after a locked record, whose uses would be let through else.
-    /// So does that of JSON-STATUS, which only JSON PARSE changes.
-    pub fn forget_reads(&mut self, range: Range<usize>) {
-        if self.marks.is_empty() {
-            return;
-        }
-        let mut rest = Vec::new();
-        for (r, cause) in std::mem::take(&mut self.marks) {
-            if matches!(cause, Cause::Opened(_) | Cause::Rest(_) | Cause::Locked(_) | Cause::Untold(_) | Cause::Point { .. }) || r.end <= range.start || range.end <= r.start {
-                rest.push((r, cause));
-                continue;
-            }
-            let (before, after) = (r.start..range.start.min(r.end), range.end.max(r.start)..r.end);
-            if !before.is_empty() {
-                rest.push((before, cause.clone()));
-            }
-            if !after.is_empty() {
-                rest.push((after, cause));
-            }
-        }
-        self.marks = rest;
-    }
-
     /// [MF] HOSTFD: the file of `file` was closed: the marks of what nothing had filled since it was
     /// opened are gone.
     pub fn forget_opened(&mut self, file: &str) {
@@ -188,11 +162,17 @@ impl Marks {
         if self.marks.iter().any(|(r, cause)| matches!(cause, Cause::Accept) && r.start < range.end && range.start < r.end) {
             return Err(accepted_text(name));
         }
+        Ok(self.kept(&range))
+    }
+
+    /// The marks of these bytes, from their start, with those of ACCEPT ... FROM ENVIRONMENT: for what keeps the bytes and gives them back
+    /// ([`crate::performs::KeptMarks`]), which is no use of them.
+    pub fn kept(&self, range: &Range<usize>) -> Taken {
         let marks = (self.marks.iter())
             .filter(|(r, _)| r.start < range.end && range.start < r.end)
             .map(|(r, cause)| (r.start.max(range.start) - range.start..r.end.min(range.end) - range.start, cause.clone()))
             .collect();
-        Ok(Taken { len: range.len(), marks })
+        Taken { len: range.len(), marks }
     }
 
     /// The bytes [`Marks::take`] took were moved to `to`, which is defined already, as characters:
@@ -284,7 +264,7 @@ fn code_text(function: &str, given: Option<i128>, caller: &str, own: Option<i128
 }
 
 /// The marks of the bytes which a MOVE takes, see [`Marks::take`].
-#[derive(Default)]
+#[derive(Clone, Debug, Default)]
 pub struct Taken {
     len: usize,
     marks: Vec<(Range<usize>, Cause)>,
@@ -345,8 +325,8 @@ pub fn rest_text(name: &str, file: &str) -> String {
 mod tests {
     use super::*;
 
-    /// UFI037 (HRLHLHPDFB03): the RELATIVE KEY after a locked record is refused where it is used; a statement
-    /// which is not followed does not take the mark away, a value put there does; with `unguaranteed` its use is accepted.
+    /// UFI037 (HRLHLHPDFB03): the RELATIVE KEY after a locked record is refused where it is used; a
+    /// value put there takes the mark away; with `unguaranteed` its use is accepted.
     #[test]
     fn relative_key_after_a_locked_record_ufi037_hrlhlhpdfb03() {
         let refused = |m: &Marks, r: Range<usize>| m.check(r, "GN", &Policy::default()).err();
@@ -354,7 +334,6 @@ mod tests {
         m.locked(10..14, "G");
         m.locked(10..14, "G");
         assert_eq!(m.marks.len(), 1);
-        m.forget_reads(0..20);
         let text = refused(&m, 13..15).expect("a part of it is used");
         assert!(text.starts_with(&locked_text("GN", "G")) && text.contains("UFI037"), "{text}");
         assert_eq!(refused(&m, 14..18), None);
@@ -394,7 +373,6 @@ mod tests {
     fn status_of_a_routine_uca051_uca053() {
         let mut m = Marks::default();
         m.mark_point(0..4, "UCA053", "failed", true);
-        m.forget_reads(0..9);
         m.pass(0..4, 8..12);
         for start in [0, 8] {
             assert!(m.check(start..start + 4, "RETURN-CODE", &Policy::default()).unwrap_err().contains("UCA053"));
@@ -445,14 +423,14 @@ mod tests {
         assert!(not_told(8..12).contains("has the RETURN-CODE 0 of a program which it called, while M has one which is not told;"));
     }
 
-    /// JSON-STATUS whose value no page tells (UXJ032, rO5PKRtYxXpyRfrc_2cbqw): its use gives the text of the refusal, also after
-    /// a statement which is not followed, until something is put there.
+    /// JSON-STATUS whose value no page tells (UXJ032, rO5PKRtYxXpyRfrc_2cbqw): its use gives the text of the refusal,
+    /// until something is put there.
     #[test]
     fn untold_until_it_gets_a_value_uxj032() {
         let mut m = Marks::default();
         m.mark(0..8, "F");
         m.mark_untold(4..8, "why");
-        m.forget_reads(0..100);
+        m.defines(0..4);
         assert_eq!(m.check(4..8, "JSON-STATUS", &Policy::default()), Err("why".into()));
         assert_eq!(m.check(0..4, "X", &Policy::default()), Ok(()));
         m.defines(4..8);

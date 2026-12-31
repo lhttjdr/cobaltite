@@ -88,9 +88,9 @@ impl<'a> Machine<'a> {
         }
     }
 
-    /// The storage there is gone, or is to be used for something else.
+    /// The storage there is gone, or is to be used for something else: so are its marks, those of undefined bytes and of what is not known.
     pub(crate) fn forget(&mut self, gone: Range<usize>) {
-        self.unknown.knows(gone.clone());
+        self.defines(&gone);
         self.addresses.get_mut().forget(&gone);
         let frames = std::iter::once(&mut self.current).chain(&mut self.callers);
         for p in frames.flat_map(|f| &mut f.parameters).flatten().filter(|p| gone.contains(&p.start)) {

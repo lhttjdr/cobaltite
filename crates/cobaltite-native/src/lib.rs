@@ -1246,7 +1246,7 @@ pub unsafe extern "C" fn cbl_occurrences(ctx: *mut Ctx, h: u32, least: u64, max:
 /// Puts bytes of INITIALIZE at `offset` of an item whose length changes.
 #[no_mangle]
 pub unsafe extern "C" fn cbl_fill(ctx: *mut Ctx, ptr: *mut u8, len: u64, offset: u64, from: *const u8, length: u64) {
-    (*ctx).undefined.knows(ptr.wrapping_add(offset as usize), length.min(len.saturating_sub(offset)));
+    (*ctx).undefined.defines(ptr.wrapping_add(offset as usize), length.min(len.saturating_sub(offset)));
     statements::fill(bytes_mut(ptr, len), offset as usize, bytes(from, length));
 }
 
@@ -2807,6 +2807,8 @@ pub unsafe extern "C" fn cbl_save_frame(p: *mut Performs, memory: *const u8, fra
     let ranges = &ctx.meta.programs[p.program as usize].frames[frame as usize];
     let parts = ranges.iter().map(|&(start, end)| std::slice::from_raw_parts(memory.add(start as usize), (end - start) as usize));
     p.frames.keep(frame as usize, p.all.len(), parts);
+    let base = memory as usize;
+    p.frames.keep_marks(ctx.undefined.of_frame(ranges.iter().map(|&(start, end)| base + start as usize..base + end as usize)));
 }
 
 /// After it: gives back what the last cbl_save_frame of the frame kept. What a PERFORM which
@@ -2814,14 +2816,17 @@ pub unsafe extern "C" fn cbl_save_frame(p: *mut Performs, memory: *const u8, fra
 #[no_mangle]
 pub unsafe extern "C" fn cbl_restore_frame(p: *mut Performs, memory: *mut u8, frame: u32) {
     let p = &mut *p;
-    let ctx = &*p.ctx;
-    p.frames.give_back(frame as usize, p.all.len(), |kept| {
+    let ctx = &mut *p.ctx;
+    p.frames.give_back(frame as usize, p.all.len(), |kept, marks| {
         let mut at = 0;
-        for &(start, end) in &ctx.meta.programs[p.program as usize].frames[frame as usize] {
+        let ranges = &ctx.meta.programs[p.program as usize].frames[frame as usize];
+        for &(start, end) in ranges {
             let len = (end - start) as usize;
             std::ptr::copy_nonoverlapping(kept[at..].as_ptr(), memory.add(start as usize), len);
             at += len;
         }
+        let base = memory as usize;
+        ctx.undefined.frame_is_back(marks, ranges.iter().map(|&(start, end)| base + start as usize..base + end as usize));
     });
 }
 
@@ -2976,7 +2981,7 @@ impl Ctx {
         if item.ptr.is_null() {
             return;
         }
-        self.undefined.knows(item.ptr, item.len);
+        self.undefined.defines(item.ptr, item.len);
         // SAFETY: the program gives the item with its length.
         let target = unsafe { bytes_mut(item.ptr, item.len) };
         let kind = self.kind(item.kind).clone();
@@ -3297,7 +3302,7 @@ pub unsafe extern "C" fn cbl_return_record(ctx: *mut Ctx, file: u32, areas: *con
     if let Some(mut record) = record {
         let length = record.len();
         record.resize(len as usize, cobaltite_runtime::charset::local(b' '));
-        ctx.undefined.knows(ptr, len);
+        ctx.undefined.defines(ptr, len);
         bytes_mut(ptr, len).copy_from_slice(&record);
         if let Some(areas) = areas.as_ref() {
             ctx.set_integer(areas, &areas.length, length as i128);

@@ -522,6 +522,7 @@ pub unsafe extern "C" fn cbl_described_call(
             ctx.fail(&given::cannot_set(&name, item_name));
         }
         let kind = ctx.kind(kind).clone();
+        // Undefined ones lost their marks before the CALL, as it is within an argument BY REFERENCE (`undefined::call_forgotten_before`).
         ctx.undefined.knows(range.start as *const u8, range.len() as u64);
         // SAFETY: it is within an argument BY REFERENCE.
         let target = bytes_mut(range.start as *mut u8, range.len() as u64);

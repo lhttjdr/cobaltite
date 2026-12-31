@@ -36,6 +36,7 @@ impl Ctx {
     }
 
     unsafe fn put_integer_in(&mut self, kind: u32, ptr: *mut u8, len: u64, name: u32, value: i128) {
+        // The statement reads this number first, so it has no undefined bytes.
         self.undefined.knows(ptr, len);
         let r = statements::put_integer(self.kind(kind), bytes_mut(ptr, len), value, self.text(name));
         self.checked(r.map_err(Wrong::Text));
@@ -212,6 +213,7 @@ pub unsafe extern "C" fn cbl_unstring_field(ctx: *mut Ctx, what: u32, kind: u32,
             let (piece, is_text) = (u.piece(), matches!(kind, Kind::Text));
             ctx.unstrung(piece, ptr, len, is_text);
         }
+        // The marks of undefined bytes go below, when it was stored.
         _ => ctx.undefined.knows(ptr, len),
     }
     ctx.checked(r);

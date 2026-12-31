@@ -258,7 +258,7 @@ fn of_operation(p: &Program, o: &Operation) -> Vec<Used> {
         _ => p.files.iter().any(|f| matches!(&f.assigned, Operand::Item(name) if std::ptr::eq(name, x))),
     };
     reads.retain(|r| !unused(r));
-    let changes = undefined::stored_into(p, o).unwrap_or_default();
+    let changes = undefined::stored_into(p, o);
     let is_in = |all: &[&Place], one: &Place| all.iter().any(|a| std::ptr::eq(*a, one));
     // Those of `places` which are neither: for a file the areas and keys, which the statement gives to the file or gets.
     let all = unknown::places(o, Some(p)).unwrap_or_default();

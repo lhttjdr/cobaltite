@@ -275,11 +275,12 @@ So programs with SORT, SORT of a table, CANCEL, FREE or DISPLAY on the screen no
 
 **What finds an item is a use too: its subscripts, reference modification and OCCURS DEPENDING ON.** DISPLAY, ACCEPT and CALL for the screen ask for it, for undefined and for not known bytes, whether the item is then read, shown, filled or only measured (CHK-203 to 208). Else `MOVE UR TO H` with `DISPLAY E(N) AT 0101`, N in H, stops at the MOVE today and would go on in silence (CHK-204).
 
-- **One list for all statements:** `undefined::finds(place) -> Vec<&Place>`, which is `inside` of `checks.rs` made public. `List::found`, `command_uses` and `known_range_at` ask it in place of `inside` and of their own slice of `place_uses`. No list for the screen of its own.
+- **One list for all statements:** `undefined::finds(place) -> Vec<&Place>`, which is `inside` of `checks.rs` made public. `command_uses` and `known_range_at` ask it. `List::found` takes the same walk, `inside`, itself, as it also notes which items are only read as a number. No list for the screen of its own.
 - **It is asked where the item is found, not before the statement.** `ACCEPT S` with `USING K` and `TO E(K)` in the screen S fills K first, and then finds E(K): asked before, a valid program would stop (CHK-207).
-- `run`: one function of `screens.rs`, `find(item) -> range`: `check_all(finds)`, `check_known(finds)`, then `range`. `bytes`, `contents`, `length_of`, `put_bytes` and `put_first` find the item by it and by nothing else; `number_in` through `bytes`. `number` asks `check_all` and `check_known` of `expression_uses`.
+- `run`: one function of `screens.rs`, `find_on_screen(item) -> range`: `check_all(finds)`, `check_known(finds)`, then `range`. `bytes`, `contents`, `length_of`, `put_bytes` and `put_first` find the item by it and by nothing else; `number_in` through `bytes`. `number` asks `check_all` and `check_known` of `expression_uses`.
 - Compiled programs: `cics_locator` gets `asks: bool`, true for the prefix `scr` alone. Then an `Entry::Place` begins with `check_used(finds)` and `check_known(finds)`, and an `Entry::Number` with both for `expression_uses`, before `located` or `evaluate`. The runtime finds each item of the screen through this function (`located` of `native/src/screens.rs`), so no caller can miss it. EXEC CICS and EXEC DLI keep their look before the statement (`command_uses`), XML and JSON the one of `markup.rs`.
 - A subscript which is not valid is passed over by the look, and told where the item is found, as in every statement.
+- An item with OCCURS DEPENDING ON, and CURSOR in the ACCEPT itself, are refused for the screen before the run, so no row has them; CURSOR IS of SPECIAL-NAMES is asked for.
 
 **One read does not ask: the old contents of the field of an ACCEPT.** It gets `contents(item)`, a function of its own in the trait `Executes`, which asks for what finds the item and for what is not known, and not for undefined bytes. Two callers: the fields of `accept_on_screen` in `screens.rs`, and those of `gnucobol.rs`. ACCEPT gives the item a value, so a program which does it right after `ACCEPT ... FROM ENVIRONMENT` is valid (CHK-188); it shows the old bytes on the way, which the guide tells.
 
@@ -299,7 +300,8 @@ pub struct KeptMarks { undefined: Vec<Taken>, unknown: Vec<Vec<(Range<usize>, St
 - `run` and compiled programs both use it: `save_frame`, `restore_frame`; `cbl_save_frame`, `cbl_restore_frame`. The ranges are those of the frame, plus the start of the memory.
 - The count of a PERFORM with TIMES is a frame too. It is a number of the compiler and never has marks.
 - **Java keeps no marks here, and needs none for undefined bytes:** ACCEPT ... FROM ENVIRONMENT is refused, and a program with such a PERFORM carries nothing, so no local of a section can have one. Its `Area.saved()` and `restore` keep characters alone; who makes marks in LOCAL-STORAGE or in locals in Java has to add them there.
-- **Java has to look at the argument.** The MOVE into the parameter stands at the argument and not at the PERFORM, so `undefined_before` does not see it, and `PERFORM P(VALUE UR)` with HOSTFD shows the undefined bytes in P. `invoke_section` writes `defined_places(used(o))` before each of its `arguments` (CHK-186).
+- **Java has to look at the argument.** The MOVE into the parameter stands at the argument and not at the PERFORM, so `undefined_before` does not see it, and `PERFORM P(VALUE UR)` with HOSTFD shows the undefined bytes in P. `invoke_section` calls `defined_before_part`, which writes `defined_places(used(o))`, before each of its `arguments` (CHK-186).
+- **The same for the lines of a report**: the MOVEs of SOURCE and the additions of SUM stand at the entries of the REPORT SECTION and not at the GENERATE. `routine_block` and `report_statement` call `defined_before_part` before them (CHK-172).
 
 #### Compiled programs
 

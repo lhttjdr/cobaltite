@@ -48,7 +48,7 @@ use cobaltite_ir::{
 };
 use cobaltite_rules::PerformsLeft;
 use cobaltite_runtime::functions::Now;
-use cobaltite_runtime::performs::{no_room_for_call, too_deep, Ends, KeptFrames, MOST_FOR_CALLS, MOST_PERFORMS};
+use cobaltite_runtime::performs::{no_room_for_call, too_deep, Ends, KeptFrames, KeptMarks, MOST_FOR_CALLS, MOST_PERFORMS};
 use cobaltite_runtime::statements::{self, Unchecked};
 use cobaltite_ir::arithmetic::{self, Evaluated, Numbers, Ordered};
 use cobaltite_ir::checks::{self, Moment};
@@ -402,10 +402,9 @@ fn machine<'a>(programs: &'a [Program], world: World<'a>) -> Machine<'a> {
     let (started, random) = (None, Cell::new(0));
     let declared = None;
     let (exceptions, asks_exceptions) = (Exceptions::default(), programs.iter().any(|p| p.asks_exceptions));
-    let forgetting = programs.iter().map(undefined::forgetting).collect();
     let addresses: RefCell<pointers::Addresses> = Default::default();
     addresses.borrow_mut().set_pointer_size(cobaltite_ir::pointer_size(programs.iter()));
-    Machine { late_shares: Vec::new(), exceptions, asks_exceptions, programs, memory, loaded, there_by, files: Vec::new(), externals: Vec::new(), current, callers, had_undefined: false, chain_buffer, for_calls: 0, outcome, is_area_kept: false, declared, input, out, errors, now, switches: [None; LAST_SWITCH as usize + 1], first_switches: [None; LAST_SWITCH as usize + 1], switch_setters: [None; LAST_SWITCH as usize + 1], kept_copies: Default::default(), debugging: None, is_back: false, block: 0, repeats: false, given: None, described, started, random, is_checked: Cell::new(false), zero_power: Cell::new(false), sql: Default::default(), addresses, follows_not_known: OnceCell::new(), cics: Default::default(), dli: Default::default(), mq: None, opentp1: Default::default(), opentp1_files: Default::default(), documents: Vec::new(), mcs, terminals: Default::default(), terminal, on_screen: Default::default(), arguments, changed: outside::Changed::of_run(converts_file_status(programs).map(str::to_string)), first_input: Default::default(), objects: Vec::new(), class_objects: HashMap::new(), extensions: Vec::new(), initialized: Vec::new(), delegates: HashMap::new(), dependents: Default::default(), notifying: Vec::new(), shared: HashMap::new(), not_understood: Vec::new(), handlers: Vec::new(), system_handler: None, is_stopping: false, has_stopped: false, unit_test: false, asserted: Vec::new(), sortings: Default::default(), finalizings: Vec::new(), iterations: Default::default(), askings: Default::default(), ways: Default::default(), letters: Cell::new(None), has_open_names: cobaltite_runtime::letters::has_open_names(programs), undefined: Default::default(), forgetting, unknown: Default::default(), components: Default::default(), signalling: Vec::new(), coverage: None, coverage_shared: None, observed: Default::default(), returned_at: None, pending_returned: None, pending_held: None, pending_nulls: Vec::new(), pending_omitted: Vec::new(), pending_lengths: Vec::new(), servers: Vec::new(), others_open: Vec::new(), serving: None, has_given_back: false, group: None, service_areas: Vec::new(), failed_inside: None }
+    Machine { late_shares: Vec::new(), exceptions, asks_exceptions, programs, memory, loaded, there_by, files: Vec::new(), externals: Vec::new(), current, callers, had_undefined: false, chain_buffer, for_calls: 0, outcome, is_area_kept: false, declared, input, out, errors, now, switches: [None; LAST_SWITCH as usize + 1], first_switches: [None; LAST_SWITCH as usize + 1], switch_setters: [None; LAST_SWITCH as usize + 1], kept_copies: Default::default(), debugging: None, is_back: false, block: 0, repeats: false, given: None, described, started, random, is_checked: Cell::new(false), zero_power: Cell::new(false), sql: Default::default(), addresses, follows_not_known: OnceCell::new(), cics: Default::default(), dli: Default::default(), mq: None, opentp1: Default::default(), opentp1_files: Default::default(), documents: Vec::new(), mcs, terminals: Default::default(), terminal, on_screen: Default::default(), arguments, changed: outside::Changed::of_run(converts_file_status(programs).map(str::to_string)), first_input: Default::default(), objects: Vec::new(), class_objects: HashMap::new(), extensions: Vec::new(), initialized: Vec::new(), delegates: HashMap::new(), dependents: Default::default(), notifying: Vec::new(), shared: HashMap::new(), not_understood: Vec::new(), handlers: Vec::new(), system_handler: None, is_stopping: false, has_stopped: false, unit_test: false, asserted: Vec::new(), sortings: Default::default(), finalizings: Vec::new(), iterations: Default::default(), askings: Default::default(), ways: Default::default(), letters: Cell::new(None), has_open_names: cobaltite_runtime::letters::has_open_names(programs), undefined: Default::default(), unknown: Default::default(), components: Default::default(), signalling: Vec::new(), coverage: None, coverage_shared: None, observed: Default::default(), returned_at: None, pending_returned: None, pending_held: None, pending_nulls: Vec::new(), pending_omitted: Vec::new(), pending_lengths: Vec::new(), servers: Vec::new(), others_open: Vec::new(), serving: None, has_given_back: false, group: None, service_areas: Vec::new(), failed_inside: None }
 }
 
 impl Machine<'_> {
@@ -720,8 +719,6 @@ struct Machine<'a> {
     /// Bytes of record areas which READ left undefined, with the name of the file. Using them
     /// is an error, by the rules of [`cobaltite_ir::undefined`].
     undefined: cobaltite_runtime::undefined::Marks,
-    /// For each program, the statements before which the marks of `undefined` are forgotten.
-    forgetting: Vec<HashSet<undefined::At>>,
     /// Bytes whose value is not known, by the rules of [`cobaltite_ir::unknown`].
     unknown: cobaltite_runtime::unknown::Unknown,
 }
@@ -1277,7 +1274,6 @@ impl<'a> Machine<'a> {
             self.kept_copies.retain(|&(program, _)| program != id);
             self.close_files(id)?;
             let own = base..base + self.programs[id].memory.len();
-            self.undefined.defines(own.clone());
             self.forget(own);
             for address in self.addresses.get_mut().owned_by(id) {
                 self.give_back(address);
@@ -1944,13 +1940,16 @@ impl<'a> Machine<'a> {
         for r in ranges {
             memory.writers(base + r.start..base + r.end).iter().for_each(|w| self.current.saved.add(&w.to_ne_bytes()));
         }
+        let marks = KeptMarks::of(&self.undefined, &self.unknown, ranges.iter().map(|r| base + r.start..base + r.end));
+        self.current.saved.keep_marks(marks);
     }
 
     /// Gives it back. What was kept by a PERFORM which did not come back is left.
     fn restore_frame(&mut self, n: usize) {
         let (base, programs) = (self.current.base, self.programs);
         let (memory, ranges) = (&mut self.memory, &programs[self.current.program].frames[n]);
-        self.current.saved.give_back(n, self.current.performs.len(), |kept| {
+        let (undefined, unknown) = (&mut self.undefined, &mut self.unknown);
+        self.current.saved.give_back(n, self.current.performs.len(), |kept, marks| {
             let (kept, writers) = kept.split_at(ranges.iter().map(|r| r.len()).sum());
             let writers: Vec<u32> = writers.chunks_exact(4).map(|w| u32::from_ne_bytes(w.try_into().unwrap())).collect();
             let mut at = 0;
@@ -1959,6 +1958,7 @@ impl<'a> Machine<'a> {
                 memory.put_back(base + r.start..base + r.end, writers).copy_from_slice(&kept[at..at + r.len()]);
                 at += r.len();
             }
+            KeptMarks::give_back(marks, undefined, unknown, ranges.iter().map(|r| base + r.start..base + r.end));
         });
     }
 
@@ -2207,7 +2207,6 @@ impl<'a> Machine<'a> {
             self.close_files(id)?;
             let own = base..base + self.programs[id].memory.len();
             // What the next CALL finds there is as at first: nothing of it is undefined.
-            self.undefined.defines(own.clone());
             self.forget(own);
             // [MF] What it has from CBL_ALLOC_MEM goes with it (HRCLRHCALL1B).
             for address in self.addresses.get_mut().owned_by(id) {
@@ -2255,11 +2254,6 @@ impl<'a> Machine<'a> {
         if undefined::called(end).is_some() {
             if !self.undefined.is_empty() && !is_routine {
                 self.forget_called(end);
-            }
-        } else if !undefined::end_is_followed(end) {
-            match undefined::end_forgotten(end) {
-                None => self.forget_own(),
-                Some(places) => self.forget_places(places),
             }
         }
         if !self.unknown.is_empty() {
@@ -2410,9 +2404,6 @@ impl<'a> Machine<'a> {
             let program = &self.programs[self.current.program];
             let used = undefined::used_at(program, operation, turns.first, Moment::Before);
             self.check_places(&used.iter().map(|p| &**p).collect::<Vec<_>>(), checks::passes_over(operation, self.rules()))?;
-            if !undefined::is_followed(operation) && self.forgetting[self.current.program].contains(&undefined::at(position)) {
-                self.forget_changed(operation);
-            }
         }
         self.check_known_in(turns, Moment::Before)?;
         match operation {
@@ -2663,14 +2654,11 @@ impl<'a> Machine<'a> {
             Operation::Accept { to, from } => self.accept(to, *from)?,
             Operation::Fill { to, pieces } => {
                 let range = self.range(to)?;
-                // [MF] HOSTFD (HRCDRHCDIR8S): INITIALIZE leaves FILLER undefined, which no piece fills. Those of
-                // READ and ACCEPT ... FROM ENVIRONMENT are forgotten in the whole area, as before.
-                self.undefined.forget_reads(range.clone());
                 for (offset, bytes) in pieces {
                     let at = range.start + *offset;
-                    self.undefined.defines(at..at + bytes.len());
-                    // INITIALIZE leaves FILLER as it was, so what was not known stays so. There is less of a table with fewer occurrences.
-                    self.unknown.knows(at..range.end.min(at + bytes.len()).max(at));
+                    // INITIALIZE leaves FILLER as it was, and so its marks (Language Reference of 6.4, p. 351; HRLHLHPDF90B). There is less of
+                    // a table with fewer occurrences.
+                    self.defines(&(at..range.end.min(at + bytes.len()).max(at)));
                 }
                 let target = self.memory.part(range.clone());
                 for (offset, bytes) in pieces {
