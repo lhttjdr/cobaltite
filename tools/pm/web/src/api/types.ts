@@ -8,7 +8,7 @@ export type Category = "todo" | "doing" | "review" | "done" | "out";
 /**
  * Between two issues.
  */
-export type LinkKind = "contains" | "waits_for" | "after" | "part_of";
+export type LinkKind = "contains" | "waits_for" | "after" | "part_of" | "found_in" | "relates";
 
 /**
  * On which side of the link the issue is that is shown: `contains` with `out` is 包含, with `in` 包含于.
@@ -18,7 +18,7 @@ export type Direction = "out" | "in";
 /**
  * Where the state of a task comes from.
  */
-export type Source = "gates" | "agent" | "time" | "service" | "none";
+export type Source = "gates" | "agent" | "pushed" | "exception" | "service" | "none";
 
 /**
  * What does not fit in the files, or cannot be told from them. It is told, not repaired and not guessed.
@@ -28,7 +28,7 @@ export type NoticeCode = "file_ahead" | "file_behind" | "no_task_begun" | "out_o
 /**
  * What a transition needs.
  */
-export type Need = "reason" | "summary" | "checks" | "own" | "other_user" | "free" | "before_done" | "parts_done" | "mirror";
+export type Need = "reason" | "own" | "other_user" | "later" | "free" | "before_done" | "parts_done" | "carried_done" | "checks" | "summary" | "for" | "mirror";
 
 /**
  * The same at the top of each answer.
@@ -109,6 +109,10 @@ title: string,
  */
 type: string, 
 /**
+ * 大目标
+ */
+epic: Named | null, 
+/**
  * Null for an issue.
  */
 kind: Named | null, state: string, category: Category, column: number, 
@@ -158,7 +162,18 @@ for: Array<WaitsFor>,
  */
 of_issue: boolean, };
 
-export type WaitsFor = { item: string, };
+/**
+ * One of them.
+ */
+export type WaitsFor = { item: string | null, 
+/**
+ * Number of the comment which asks.
+ */
+comment: number | null, user: string | null, 
+/**
+ * Something outside.
+ */
+words: string | null, };
 
 /**
  * Who is at it now.
@@ -228,13 +243,13 @@ export type BacklogList = { count: number, issues: Array<IssueRow>,
  */
 after: string | null, };
 
-export type IssueRow = { id: string, type: string, title: string, state: string, category: Category, not_pushed: boolean, priority: string | null, points: number | null, estimate_h: number | null, flag: Flag | null, delivery: string | null, 
+export type IssueRow = { id: string, type: string, epic: Named | null, title: string, state: string, category: Category, not_pushed: boolean, priority: string | null, points: number | null, estimate_h: number | null, flag: Flag | null, delivery: string | null, 
 /**
  * The last sprint which it left without being done.
  */
 came_from: string | null, tasks: Array<TaskRow>, notices: Array<Notice>, };
 
-export type Issue = { head: Head, id: string, type: string, title: string, 
+export type Issue = { head: Head, id: string, type: string, epic: Named | null, labels: Array<string>, due: number | null, pushed: number | null, title: string, 
 /**
  * As the file has it, when `title` is the Chinese one.
  */
@@ -256,7 +271,11 @@ export type IssueLink = { kind: LinkKind, direction: Direction,
 /**
  * 包含, 包含于, 等待, 被等待 …
  */
-label: string, issue: string, title: string, state: string, category: Category, };
+label: string, 
+/**
+ * It is meant to be so, and is not yet: an issue planned for a delivery.
+ */
+planned: boolean, issue: string, title: string, state: string, category: Category, };
 
 export type Reference = { kind: string, target: string, label: string | null, };
 
@@ -315,6 +334,10 @@ export type Transition = { id: string, label: string, to: string,
  */
 roles: Array<string>, needs: Array<Need>, 
 /**
+ * One more return at this task.
+ */
+counts: boolean, 
+/**
  * `mirror`: nothing is changed here yet. Null: it can be done.
  */
 refused: Need | null, };
@@ -355,4 +378,4 @@ export type ColumnRow = { column: number, label: string, states: Array<string>, 
 
 export type WorkflowRow = { name: string, label: string, kinds: Array<string>, start: string, states: Array<string>, transitions: Array<TransitionRow>, };
 
-export type TransitionRow = { id: string, label: string, from: Array<string>, to: string, roles: Array<string>, needs: Array<Need>, };
+export type TransitionRow = { id: string, label: string, from: Array<string>, to: string, roles: Array<string>, needs: Array<Need>, counts: boolean, };

@@ -39,7 +39,10 @@ words! {
         /// The same files, one after the other.
         After,
         /// Cut from it.
-        PartOf }
+        PartOf,
+        /// 发现于: seen while that one was worked at.
+        FoundIn,
+        Relates }
     /// On which side of the link the issue is that is shown: `contains` with `out` is 包含, with `in` 包含于.
     Direction { #[default] Out, In }
     /// Where the state of a task comes from.
@@ -48,8 +51,10 @@ words! {
         Gates,
         /// An agent began it.
         Agent,
-        /// An open line under "## Time".
-        Time,
+        /// The push of the delivery.
+        Pushed,
+        /// Left out by a rule of the ledger: a small task, a design from before there was a study.
+        Exception,
         /// This service itself.
         Service,
         /// Nothing speaks of it.
@@ -71,7 +76,7 @@ words! {
         /// The present tables do not have it.
         NotRecorded }
     /// What a transition needs.
-    Need { #[default] Reason, Summary, Checks, Own, OtherUser, Free, BeforeDone, PartsDone,
+    Need { #[default] Reason, Own, OtherUser, Later, Free, BeforeDone, PartsDone, CarriedDone, Checks, Summary, For,
         /// The files of the ledger rule: nothing is changed here.
         Mirror }
 }
@@ -132,6 +137,8 @@ types! {
         title: String,
         /// Of the issue: software, tool, docs, ops, audit, delivery.
         r#type: String,
+        /// 大目标
+        epic: Option<Named>,
         /// Null for an issue.
         kind: Option<Named>,
         state: String,
@@ -168,7 +175,15 @@ types! {
         /// It stands at the issue, not at this task.
         of_issue: bool,
     }
-    WaitsFor { item: String }
+    /// One of them.
+    WaitsFor {
+        item: Option<String>,
+        /// Number of the comment which asks.
+        comment: Option<i64>,
+        user: Option<String>,
+        /// Something outside.
+        words: Option<String>,
+    }
     /// Who is at it now.
     Holder {
         /// Of the team. Null while the files rule: they name none.
@@ -231,6 +246,7 @@ types! {
     IssueRow {
         id: String,
         r#type: String,
+        epic: Option<Named>,
         title: String,
         state: String,
         category: Category,
@@ -250,6 +266,10 @@ types! {
         head: Head,
         id: String,
         r#type: String,
+        epic: Option<Named>,
+        labels: Vec<String>,
+        due: Option<i64>,
+        pushed: Option<i64>,
         title: String,
         /// As the file has it, when `title` is the Chinese one.
         long_title: Option<String>,
@@ -283,6 +303,8 @@ types! {
         direction: Direction,
         /// 包含, 包含于, 等待, 被等待 …
         label: String,
+        /// It is meant to be so, and is not yet: an issue planned for a delivery.
+        planned: bool,
         issue: String,
         title: String,
         state: String,
@@ -322,6 +344,8 @@ types! {
         /// Roles of `roles.toml`, or `human`.
         roles: Vec<String>,
         needs: Vec<Need>,
+        /// One more return at this task.
+        counts: bool,
         /// `mirror`: nothing is changed here yet. Null: it can be done.
         refused: Option<Need>,
     }
@@ -355,7 +379,7 @@ types! {
     StateRow { id: String, label: String, category: Category, column: Option<i64> }
     ColumnRow { column: i64, label: String, states: Vec<String> }
     WorkflowRow { name: String, label: String, kinds: Vec<String>, start: String, states: Vec<String>, transitions: Vec<TransitionRow> }
-    TransitionRow { id: String, label: String, from: Vec<String>, to: String, roles: Vec<String>, needs: Vec<Need> }
+    TransitionRow { id: String, label: String, from: Vec<String>, to: String, roles: Vec<String>, needs: Vec<Need>, counts: bool }
 }
 
 #[cfg(test)]
