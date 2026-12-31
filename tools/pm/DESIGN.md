@@ -1990,7 +1990,7 @@ Time, kind (`itdesign`, `merge`, `it`, `docscheck`), `begun`, `done` or `back`, 
 - For this the `meta.json` of the agents is read at each pass (role, description, `finished`), with the beginning of their transcript and its last write (2.3), so the board is not 15 minutes behind as the files of `usage` are. No text of a transcript.
 - **Hours**: those of the issue. The files do not say them for a task; there it is "未记录", and nothing is shared out. Worked hours come from lines of "## Time" which name the kind (design, code …); the rest stays at the issue.
 - **受阻** in a file is a flag at the issue (4.1), with its `wait_reason`; the cards of its open tasks show it. A paused issue which an agent had begun is so 进行中 with 受阻, not 待办.
-- **`merge-queue` or `ready-to-merge` without any gate line**: the work went another way, with that of another issue or as a tool. The word of the PM counts: every task is 完成 without a source, the issue is 完成 and 未推送, and the notice `no_pass` says that no pass is on record.
+- **`merge-queue` or `ready-to-merge` without a pass on record**: the work went another way, with that of another issue or as a tool. The word of the PM counts: every task is 完成 without a source, the issue is 完成 and 未推送, and the notice `no_pass` says that no pass is on record.
 - **The state of the issue is worked out from the tasks**, as in 3.2, and not taken from the file; only `dropped` is, and `merged`, which gives `pushed`.
 - A task without a pass in a closed issue is 完成 with the notice `no_pass`. Figures about reviews ask for the reviews, never for the state alone.
 
@@ -2001,7 +2001,7 @@ Time, kind (`itdesign`, `merge`, `it`, `docscheck`), `begun`, `done` or `back`, 
 | `file_ahead` | The file says `merge-queue`, there are gate lines, and a task has no pass |
 | `file_behind` | Every task has its pass and the file does not say `merge-queue`; or the file says `todo` and a task was begun |
 | `no_task_begun` | The file says `doing` or `running`, and no source knows a task which was begun |
-| `no_pass` | The issue is closed, and the task has no pass on record; or it waits for its push without any gate line |
+| `no_pass` | The issue is closed, and the task has no pass on record; or it waits for its push without a pass on record |
 | `not_recorded` | 合并 or 文档检查 of a delivery under way, without a line of the PM |
 | `out_of_order` | A task was begun, and one before it has no record |
 | `unknown_kind` | A gate line of a kind which the type does not have |
