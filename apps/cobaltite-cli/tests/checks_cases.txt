@@ -6611,6 +6611,104 @@ stop run.
 --- out
 in
 --- told E is used, but READ left it undefined
+=== CHK-197c initialize-depending-of-a-version: the same as in a with MF:VC-2.3-U2, whose INITIALIZE sets T(1) and T(2) alone (HRLHLHPDF40F, HRLHLHPDFB02)
+--- status stops dialect MF:VC-2.3-U2 run yes compiled yes java yes
+--- source
+$set hostfd
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select uf assign to "f.dat".
+data division.
+file section.
+fd uf record varying from 2 to 12 depending on ul.
+01 us pic x(2).
+01 r.
+ 03 a pic x(2).
+ 03 t occurs 1 to 5 depending on n.
+  05 e pic x(2).
+working-storage section.
+01 ul pic 9(4) comp value 2.
+01 n pic 9 value 2.
+procedure division.
+main section.
+m1.
+open output uf move "AB" to us write us close uf.
+open input uf read uf.
+display "in".
+initialize r.
+move 4 to n.
+display "[" e(3) "]".
+display "after".
+stop run.
+--- out
+in
+--- told E is used, but READ left it undefined
+=== CHK-197d initialize-depending-of-a-version-way-out: the same with N at its maximum at the INITIALIZE (HRLHLHPDF40F)
+--- status 0 dialect MF:VC-2.3-U2 run yes compiled yes java yes
+--- source
+$set hostfd
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select uf assign to "f.dat".
+data division.
+file section.
+fd uf record varying from 2 to 12 depending on ul.
+01 us pic x(2).
+01 r.
+ 03 a pic x(2).
+ 03 t occurs 1 to 5 depending on n.
+  05 e pic x(2).
+working-storage section.
+01 ul pic 9(4) comp value 2.
+01 n pic 9 value 2.
+procedure division.
+main section.
+m1.
+open output uf move "AB" to us write us close uf.
+open input uf read uf.
+display "in".
+move 5 to n.
+initialize r.
+move 4 to n.
+display "[" e(3) "]".
+display "after".
+stop run.
+--- out
+in
+[  ]
+after
+=== CHK-197e accepted-depending-of-a-version: ACCEPT left R undefined, INITIALIZE R with T(1) to T(2), then E(3), with MF:VC-2.3-U2 (HRLHLHPDF40F, HRLHLHPDF801)
+--- status stops dialect MF:VC-2.3-U2 run yes compiled yes java no
+--- not yet (java) not supported in Java: the arguments, the command line and the values of environment variables
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 vn pic x(6) value "NOPE_X".
+01 g pic x(10) value "OLDOLDOLDO".
+01 r redefines g.
+ 03 t occurs 1 to 5 depending on n.
+  05 e pic x(2).
+01 n pic 9 value 2.
+procedure division.
+main section.
+accept g from environment vn.
+display "in".
+initialize r.
+move 4 to n.
+display "[" e(3) "]".
+display "after".
+stop run.
+--- out
+in
+--- told E is used, but ACCEPT ... FROM ENVIRONMENT left it undefined
 === CHK-198 spaces-initialize-write: MOVE SPACES TO R, INITIALIZE R and WRITE R, which READ left undefined (Language Reference of Enterprise COBOL 6.4, p. 351)
 --- status 0 dialect IBM run yes compiled yes java yes
 --- source

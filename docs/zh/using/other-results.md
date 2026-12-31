@@ -2231,6 +2231,7 @@ goback.
 | 含有 `FILLER`、索引数据项或指针的组的 `INITIALIZE`，或带 `REPLACING` 的 `INITIALIZE`；之后使用它没有改变的内容或整个组，包括 `WRITE` | 继续运行，没有消息 | 继续运行，并给出警告：`INITIALIZE` 不改变这些数据项，带 `REPLACING` 时也不改变其他类别的数据项（第 351 页；HRLHLHPDF90B）。如果 `INITIALIZE` 没有可填的数据项，例如对没有数字项的组使用 `REPLACING NUMERIC`，它什么也不做：使用时运行仍然停止。带 `HOSTFD` 时，如果记录在 `OPEN` 或 `READ` 之后没有被填入内容，运行仍然停止 |
 | **在屏幕上 `DISPLAY` 这样的字节，如 `DISPLAY G AT 0101`；屏幕的 `DISPLAY`、`ACCEPT` 或 `CALL` 用这样的数据项作下标、位置或长度，如 `DISPLAY E(GN) AT 0101`** | 显示这些字节，或采用字节恰好指到的元素 | 在该语句停止 |
 | 以 `CBL_ALLOC_MEM` 的新内存作这种下标 | 停止，消息为 `a subscript of E is 0, and has to be from 1 to 3` | 停止，消息为 `K is used, but what is in it is not known` |
+| **Micro Focus，从 Net Express 4.0 和 Server Express 4.0 SP1 到 6.0，如 `MF:VC-2.3-U2`：对含有 `OCCURS DEPENDING ON` 的组执行 `INITIALIZE`，之后使用超出当时次数的表元素** | 继续运行 | 在使用处停止：这些版本的 `INITIALIZE` 只[设置到当前次数为止](initialize-depending.md)（HRLHLHPDF40F）。请在 `INITIALIZE` 之前把次数设为最大值，之后再改回；对该组执行 `MOVE` 没有用，因为它同样只到当前次数为止。不带版本的 `MF` 以及 7.0 及以后设置所有表元素 |
 | **在某个位置 `ACCEPT` 这样的字节，如 `ACCEPT G AT 0101`，而没有输入任何内容** | 当作已有值 | 在下一次使用处停止：`ACCEPT` 没有存入任何内容 |
 | **Java：`UNSAFE_NULL=YES` 时得到 NULL，之后是 `CANCEL`、`SORT`、`FREE`，或其所在记录的 `INITIALIZE ... REPLACING`** | 显示宿主变量中原有的内容 | 在使用处停止，与 `run` 相同 |
 | **Java，带 `HOSTFD` 的 Micro Focus：把较短记录的其余部分作为节的 `PERFORM` 的参数** | 该节显示这些字节 | 在 `PERFORM` 处停止，与 `run` 相同 |

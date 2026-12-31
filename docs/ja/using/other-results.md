@@ -2231,6 +2231,7 @@ goback.
 | `FILLER`、指標データ項目、ポインターのある集団の `INITIALIZE`、または `REPLACING` 付きの `INITIALIZE`。その後で、変わらなかったものか集団全体を使う（`WRITE` も） | 何も言わずに続いた | 続き、警告を出す：`INITIALIZE` はこれらの項目を変えず、`REPLACING` ではほかの類の項目も変えない（351 ページ、HRLHLHPDF90B）。数字項目のない集団への `REPLACING NUMERIC` のように、入れる項目がない `INITIALIZE` は何もしない：使うところで、これまでどおり実行が止まる。`HOSTFD` で、`OPEN` や `READ` の後に何も入れられていないレコードは、これまでどおり実行を止める |
 | **そのようなバイトの画面への `DISPLAY`（`DISPLAY G AT 0101` など）。画面の `DISPLAY`、`ACCEPT`、`CALL` で、そのような項目を添字、位置、長さに使う（`DISPLAY E(GN) AT 0101` など）** | そのまま表示した、またはバイトがたまたま示す要素を使った | その文で止まる |
 | `CBL_ALLOC_MEM` の新しいメモリをこのような添字に使う | `a subscript of E is 0, and has to be from 1 to 3` で止まった | `K is used, but what is in it is not known` で止まる |
+| **Micro Focus の Net Express 4.0 と Server Express 4.0 SP1 から 6.0 まで（`MF:VC-2.3-U2` など）：`OCCURS DEPENDING ON` のある集団の `INITIALIZE` の後で、その時の回数より後ろの要素を使う** | 続いた | 使うところで止まる：これらの版の `INITIALIZE` は[現在の回数までの反復](initialize-depending.md)だけを設定する（HRLHLHPDF40F）。`INITIALIZE` の前に回数を最大にし、後で戻す。集団への `MOVE` も現在の回数までなので、役に立たない。版を付けない `MF` と 7.0 以降は、すべての反復を設定する |
 | **そのようなバイトを位置付きの `ACCEPT`（`ACCEPT G AT 0101` など）で受け取り、何も入力しない** | 値があるものとした | 次に使うところで止まる：`ACCEPT` は何も入れていない |
 | **Java：`UNSAFE_NULL=YES` で NULL を受け取った後の `CANCEL`、`SORT`、`FREE`、またはそのレコードの `INITIALIZE ... REPLACING`** | ホスト変数にあった内容を表示した | `run` と同じく、使うところで止まる |
 | **Java、`HOSTFD` 付きの Micro Focus：短いレコードの残りを、節の `PERFORM` の引数にする** | 節がそのバイトを表示した | `run` と同じく、`PERFORM` で止まる |
