@@ -201,6 +201,10 @@ declare zeroext i1 @cbl_extension(ptr, ptr, i64, i1 zeroext, i1 zeroext)
 @cbl_gone = external global i8
 declare void @cbl_caller(ptr, i32)
 declare void @cbl_caller_back(ptr)
+declare void @cbl_call_copies(ptr, ptr, i64)
+declare i1 @cbl_parameter_copy(ptr, i32)
+declare void @cbl_note_kept_copy(ptr, i32, i32, i1)
+declare i1 @cbl_kept_copy(ptr, i32, i32)
 declare void @cbl_cancel(ptr, i32, i32)
 declare void @cbl_cancel_by_file(ptr, i32, ptr, i64, i32)
 declare i32 @cbl_find_by_file(ptr, i32, ptr, i64, i1)
@@ -1637,7 +1641,8 @@ impl<'a> Gen<'a> {
     /// as the interpreter's `tell_addresses`.
     fn tell_addresses(&mut self) {
         let programs = self.programs;
-        for based in &programs[self.program].based {
+        let current = self.program;
+        for (item, based) in programs[current].based.iter().enumerate() {
             let Some(n) = based.parameter else {
                 if based.unlinked {
                     self.put_address(&based.pointer, "0");
@@ -1647,13 +1652,25 @@ impl<'a> Gen<'a> {
             let name = self.text(&based.name);
             let (ptr, _, present) = self.parameter_if_present(n);
             // [MF] STICKY-LINKAGE"2": a parameter which the call does not pass keeps its address, as the interpreter's
-            // `tell_addresses` (HRCDRHCDIR6S).
+            // `tell_addresses` (HRCDRHCDIR6S). A link to a copy BY CONTENT of the call before ends the run when the
+            // parameter is not passed, as in the interpreter.
             if based.kept {
-                let (have, join) = (self.label(), self.label());
-                self.line(format!("br i1 {present}, label %{have}, label %{join}"));
+                let (have, absent, join) = (self.label(), self.label(), self.label());
+                self.line(format!("br i1 {present}, label %{have}, label %{absent}"));
                 self.start(&have);
                 let address = self.call("i64", "cbl_address_of", &format!("ptr %ctx, ptr {ptr}, i32 {name}"));
                 self.put_address(&based.pointer, &address);
+                let copied = self.call("i1", "cbl_parameter_copy", &format!("ptr %ctx, i32 {n}"));
+                self.line(format!("call void @cbl_note_kept_copy(ptr %ctx, i32 {current}, i32 {item}, i1 {copied})"));
+                self.line(format!("br label %{join}"));
+                self.start(&absent);
+                let check = self.call("i1", "cbl_kept_copy", &format!("ptr %ctx, i32 {current}, i32 {item}"));
+                let (bad, keep) = (self.label(), self.label());
+                self.line(format!("br i1 {check}, label %{bad}, label %{keep}"));
+                self.start(&bad);
+                let text = cobaltite_ir::programs::kept_copy(&based.name, "2");
+                self.fail(&text);
+                self.start(&keep);
                 self.line(format!("br label %{join}"));
                 self.start(&join);
                 continue;
@@ -1661,7 +1678,7 @@ impl<'a> Gen<'a> {
             // [MF] STICKY-LINKAGE"1": a call of the program, or of an ENTRY, whose USING does not have it keeps it (HRCDRHCDIR6S).
             let entered = based.kept_at_entry.then(|| {
                 let (called, on) = (self.label(), self.label());
-                let p = &programs[self.program];
+                let p = &programs[current];
                 let in_header = p.is_taken_at(None, n);
                 let (first, other) = if in_header { (&called, &on) } else { (&on, &called) };
                 let others = (0..p.entries.len()).filter(|&k| p.is_taken_at(Some(k), n) != in_header);
@@ -1674,19 +1691,32 @@ impl<'a> Gen<'a> {
             self.line(format!("br i1 {present}, label %{have}, label %{none}"));
             self.start(&have);
             let address = self.call("i64", "cbl_address_of", &format!("ptr %ctx, ptr {ptr}, i32 {name}"));
+            let copied = self.call("i1", "cbl_parameter_copy", &format!("ptr %ctx, i32 {n}"));
+            self.line(format!("call void @cbl_note_kept_copy(ptr %ctx, i32 {current}, i32 {item}, i1 {copied})"));
             let from = self.label();
             self.line(format!("br label %{from}"));
             self.start(&from);
             self.line(format!("br label %{join}"));
             self.start(&none);
+            self.line(format!("call void @cbl_note_kept_copy(ptr %ctx, i32 {current}, i32 {item}, i1 false)"));
             self.line(format!("br label %{join}"));
             self.start(&join);
             let v = self.value();
             self.line(format!("{v} = phi i64 [ {address}, %{from} ], [ 0, %{none} ]"));
             self.put_address(&based.pointer, &v);
             if let Some(on) = entered {
-                self.line(format!("br label %{on}"));
+                let after = self.label();
+                self.line(format!("br label %{after}"));
                 self.start(&on);
+                let check = self.call("i1", "cbl_kept_copy", &format!("ptr %ctx, i32 {current}, i32 {item}"));
+                let (bad, keep) = (self.label(), self.label());
+                self.line(format!("br i1 {check}, label %{bad}, label %{keep}"));
+                self.start(&bad);
+                let text = cobaltite_ir::programs::kept_copy(&based.name, "1");
+                self.fail(&text);
+                self.start(&keep);
+                self.line(format!("br label %{after}"));
+                self.start(&after);
             }
         }
     }
@@ -4648,6 +4678,16 @@ impl<'a> Gen<'a> {
         };
         self.enter_program(id);
         self.line(format!("call void @cbl_caller(ptr %ctx, i32 {program})"));
+        if arguments.iter().any(|a| a.is_copy) {
+            let n = arguments.len().max(1);
+            let mask = self.alloca(&format!("[{n} x i8]"));
+            for (i, a) in arguments.iter().enumerate() {
+                let at = self.value();
+                self.line(format!("{at} = getelementptr i8, ptr {mask}, i64 {i}"));
+                self.line(format!("store i8 {}, ptr {at}", if a.is_copy { 1 } else { 0 }));
+            }
+            self.line(format!("call void @cbl_call_copies(ptr %ctx, ptr {mask}, i64 {})", arguments.len()));
+        }
         let declarative = entry.map_or(-1, entries::entering_value);
         self.line(format!("call void @p{id}(ptr %ctx, ptr {ptrs}, ptr {lens}, i64 {count}, i1 false, i32 {declarative})"));
         self.line("call void @cbl_caller_back(ptr %ctx)");

@@ -350,6 +350,8 @@ impl Ctx {
         if self.called[id] && !self.renew[id] {
             self.renew[id] = true;
             self.sticky[id].clear();
+            // [MF] STICKY-LINKAGE"2": in the initial state links are NULL again (HRCDRHCDIR6S).
+            self.kept_copies.retain(|&(program, _)| program != id as u32);
             self.forget_program(id);
             // What the next CALL finds there is as at first: nothing of it is undefined.
             self.undefined.defines(self.memories[id], self.meta.programs[id].size as u64);
@@ -620,12 +622,48 @@ pub extern "C" fn cbl_came_back(ctx: &mut Ctx, id: u32) {
 #[no_mangle]
 pub extern "C" fn cbl_caller(ctx: &mut Ctx, id: u32) {
     ctx.callers.push(id);
+    ctx.copied_parameters.push(Vec::new());
+}
+
+/// [MF] Which parameters of the call which is about to be made got a copy BY CONTENT or of a literal, as the `copies`
+/// of a frame of the interpreter: called after [`cbl_caller`] and before the program starts.
+#[no_mangle]
+pub extern "C" fn cbl_call_copies(ctx: &mut Ctx, mask: *const u8, count: u64) {
+    let Some(frame) = ctx.copied_parameters.last_mut() else { return };
+    frame.clear();
+    if !mask.is_null() {
+        // SAFETY: the caller gives `count` bytes.
+        frame.extend((0..count as usize).map(|i| unsafe { *mask.add(i) != 0 }));
+    }
+}
+
+/// [MF] Whether parameter `n` of the call which is being made got a copy, as `current.copies` of the interpreter.
+#[no_mangle]
+pub extern "C" fn cbl_parameter_copy(ctx: &Ctx, n: u32) -> bool {
+    ctx.copied_parameters.last().and_then(|frame| frame.get(n as usize)).copied().unwrap_or(false)
+}
+
+/// [MF] Notes whether the kept link of record `item` of program `program` is to a copy, as `kept_copies` of the interpreter.
+#[no_mangle]
+pub extern "C" fn cbl_note_kept_copy(ctx: &mut Ctx, program: u32, item: u32, copied: bool) {
+    if copied {
+        ctx.kept_copies.insert((program, item));
+    } else {
+        ctx.kept_copies.remove(&(program, item));
+    }
+}
+
+/// [MF] Whether the kept link of record `item` of program `program` is to a copy, as `kept_copies` of the interpreter.
+#[no_mangle]
+pub extern "C" fn cbl_kept_copy(ctx: &Ctx, program: u32, item: u32) -> bool {
+    ctx.kept_copies.contains(&(program, item))
 }
 
 /// The program which was called, or the declarative, came back.
 #[no_mangle]
 pub extern "C" fn cbl_caller_back(ctx: &mut Ctx) {
     ctx.callers.pop();
+    ctx.copied_parameters.pop();
     // What it said by HANDLE is over, as the interpreter's `leave` has it.
     ctx.cics.left(ctx.callers.len());
 }

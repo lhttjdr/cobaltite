@@ -887,10 +887,10 @@ unspecified = { rules = { UOO = "unguaranteed" } }
   - `UCA080`：同一源文件中的程序和函数同名（HRLHLHPDFX08、HRLHLHPDF206）。在运行之前拒绝。没有级别接受它。
   - `UCA081`：查看函数的返回项，而本次激活中还没有任何语句给它赋值（HRLHLHDPF602、HRLHLHCPRO01U052）。`unguaranteed`：数值项为零，其他项为空格。编译的程序也是如此；Java 不支持用户函数。
 - `UCA082`（MF）：使用 `CASE` 时程序名的大小写。处理办法见[含小写字母的名字](using/program-names.md#small-letters-with-case)。检索记录见[证据](../evidence/micro-focus.md#mf-case-default)。
-- `UCA083`（MF）：同一个程序既用自己的名字又用文件名调用。处理办法见[按文件名调用的程序](using/program-names.md#a-program-called-by-the-name-of-its-file)。检索记录见[证据](../evidence/micro-focus.md#mf-file-names-of-programs)。
   - 如果 `CALL`、`CANCEL`、`SET ... TO ENTRY` 或 `ADDRESS OF PROGRAM` 的结果取决于不带引号的 `PROGRAM-ID. sub.` 是 `sub`（HRCDRHCDIR1R）还是 `SUB`（HRLHLHCLANU005），就在该语句处判定。不带 `ON EXCEPTION` 的 `CALL` 如果只在一种读法下能继续，就为整个运行确定读法，之后不再判定。
   - 使用 `NOCASE` 和 `FOLD-CALL-NAME"LOWER"` 时，名字中有大写字母的 `SET ... TO ENTRY` 或 `ADDRESS OF PROGRAM` 也要判定：该指令不影响这个名字（HRCDRHCDIR3F）。
   - `unguaranteed`：名字按原样使用。Java 在该处停止，并拒绝这个级别。
+- `UCA083`（MF）：同一个程序既用自己的名字又用文件名调用。处理办法见[按文件名调用的程序](using/program-names.md#a-program-called-by-the-name-of-its-file)。检索记录见[证据](../evidence/micro-focus.md#mf-file-names-of-programs)。
 - `UCI001` 至 `UCI052`（CICS）：没有级别能接受它们，因为 CICS 没有允许的实测来源，也没有记录的选择。每一点的调查记录在 [evidence.md](evidence/cics-mq.md#cics-and-dli-points-no-manual-settles)。
   - 运行时发现的点不使用程序的策略来判定，所有级别下结果都是同样的拒绝；降低（lowering）时发现的点（`UCI051`、`UCI052`）使用程序的策略。
   - 使用 `--unspecified unguaranteed`（或 `measured`）时 CICS 的点仍然拒绝：运行时发现的点给出 `refuse` 级别的文本，降低时发现的点说明请求了该级别但没有记录的选择（或没有可实测的来源），两者都以 “no level accepts it” 结尾（`cics_points_are_refused_at_every_level`）。

@@ -3126,12 +3126,20 @@ impl<'a> Translator<'a> {
         for b in &to.ir.based {
             let Some(n) = b.parameter else { continue };
             let field = to.parameters.get(n).and_then(|p| p.name.clone());
-            let address = match call.arguments.get(n) {
+            let (address, from_copy) = match call.arguments.get(n) {
                 // [MF] STICKY-LINKAGE"2": a parameter which the call does not pass keeps its link (HRCDRHCDIR6S), which
                 // the field of the class keeps from the call before, and NULL at the first call and after CANCEL.
-                // With "1" so do those of the program when an ENTRY is called, which has no USING here.
-                None if b.kept || is_entry && b.kept_at_entry => continue,
-                None => "0L".to_string(),
+                // With "1" so do those of the program when an ENTRY is called, which has no USING here. A link to a copy
+                // BY CONTENT of the call before ends the run when the parameter is not passed, as in the interpreter.
+                None if b.kept || is_entry && b.kept_at_entry => {
+                    if let Some(field) = &field {
+                        let value = if b.kept { "2" } else { "1" };
+                        let text = cobaltite_ir::programs::kept_copy(&b.name, value);
+                        self.method.line(format!("if ({object}.{field}.fromCopy()) throw new IllegalStateException({});", crate::encoded::quoted_text(&text)));
+                    }
+                    continue;
+                }
+                None => ("0L".to_string(), false),
                 // A copy BY CONTENT or BY VALUE is a piece of storage of its own, until the
                 // program comes back.
                 Some(a) if call.copy_of(&a.place).is_some() => {
@@ -3152,7 +3160,7 @@ impl<'a> Translator<'a> {
                     let copy = self.method.names.add("copy");
                     self.method.line(format!("Cobol.Area {copy} = new Cobol.Area({size}, {bytes});"));
                     copies.push(copy.clone());
-                    format!("Cobol.address({copy}, {copy}, 0, {size})")
+                    (format!("Cobol.address({copy}, {copy}, 0, {size})"), true)
                 }
                 Some(a) if call.address_of(&a.place).is_some() || a.place.item.is_none() => {
                     return self.no(format!("CALL with a copy of {} for {}, whose address {} uses, as Java does not give addresses to copies", a.place.name, b.name, self.world.names[id]));
@@ -3165,14 +3173,15 @@ impl<'a> Translator<'a> {
                     // Without the rules of GnuCOBOL what has no address cannot be passed: here a parameter of this program, as
                     // `check_have_storage` has the other records.
                     let record = a.place.item.map(|i| self.record_of(i));
-                    match record.and_then(|r| self.ir.based_with(r)).filter(|b| b.parameter.is_some()) {
+                    let address = match record.and_then(|r| self.ir.based_with(r)).filter(|b| b.parameter.is_some()) {
                         Some(b) if !self.ir.rules.has_gnucobol_pointers() => format!("Cobol.argumentAt({address}, {})", crate::encoded::quoted_text(&b.name)),
                         _ => address,
-                    }
+                    };
+                    (address, false)
                 }
             };
             match field {
-                Some(field) => self.method.line(format!("{object}.{field}.pointTo({address});")),
+                Some(field) => self.method.line(format!("{object}.{field}.pointTo({address}, {from_copy});")),
                 // The address is given all the same.
                 None if address != "0L" => self.method.line(format!("{address};")),
                 None => {}

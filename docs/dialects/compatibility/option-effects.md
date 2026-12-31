@@ -697,11 +697,13 @@ Part of [Versions and what is supported](README.md). Related: [all docs](../../R
   - Taken without effect: the directives which their pages give for .NET or JVM COBOL only (`ILGEN` and the other
     `IL` ones, `JVMGEN`, `JVMCLASSPATH`, `JVMDECIMAL`, `JVMTARGET`, `MANAGED-FNC-PARAM-BY`) with `NO`; without it they
     are refused, as programs here are not compiled to such code. `FASTLINK`, `FIXOPT`, `INTLEVEL` (but for the number of digits, above), `LOCALCOUNT`,
-    `PROGID-INT-NAME` and `JAVA-CALLABLE`, which are for the object code, the intermediate code or a class for Java to
+    and `JAVA-CALLABLE`, which are for the object code, the intermediate code or a class for Java to
     call the program. `SHARE-OUTDD`, with which several threads can write to the file
     of `OUTDD` (HRCDRHCDIR82): a program has one thread here, and another run which writes to the file at the same time gets the status 9/065 with it
     as without it. Those which only count for what is refused in any case:
-    `NLS-CURRENCY-LENGTH` (`NLS`), `OLDSTRMIX` (national items) and `DATA` (`AMODE`).
+    `NLS-CURRENCY-LENGTH` (`NLS`), `OLDSTRMIX` (national items) and `DATA` (`AMODE`). With `PROGID-INT-NAME`
+    (HRCDRHCDIR9H) the program has no file name of its own, so a `CALL` or `CANCEL` by the name of its source file finds nothing
+    (CALLS-1578, 1595; [program-names](../using/program-names.md#a-program-called-by-the-name-of-its-file)).
   - Refused, each with why: `WB`, `WB2`, `WB3` and `LNKALIGN`, which their pages do not allow in the source; `USE`,
     which reads directives from a file; `CALLSORT` other than `"EXTSM"`; `DATACOMPRESS` and `KEYCOMPRESS` other than `"0"`,
     `IDXFORMAT` without a value and `"2"` (the others but `"0"`, `"8"` and `"21"` where an indexed file is opened, see

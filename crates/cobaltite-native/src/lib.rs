@@ -188,6 +188,12 @@ pub struct Ctx {
     loaded: Vec<bool>,
     /// [MF] By which of its names each program is there, as `there_by` of the interpreter.
     there_by: Vec<Option<cobaltite_runtime::programs::ByName>>,
+    /// [MF] For each call which has not come back, which parameters got a copy BY CONTENT or of a literal, as the
+    /// `copies` of a frame of the interpreter.
+    copied_parameters: Vec<Vec<bool>>,
+    /// [MF] For each program and record of its `based` whose link is kept, whether its link is to such a copy, as
+    /// `kept_copies` of the interpreter.
+    kept_copies: std::collections::HashSet<(u32, u32)>,
     first_records: Vec<Option<u64>>,
     first_files: Vec<Option<u32>>,
     /// The PERFORM statements of each call which has not come back, and for each program which
@@ -368,6 +374,8 @@ pub unsafe extern "C" fn cbl_start(meta: *const u8, length: usize) -> *mut Ctx {
         loaded: vec![false; count],
         // The first program is started by its own name.
         there_by: (0..count).map(|i| (i == 0).then_some(cobaltite_runtime::programs::ByName::Own)).collect(),
+        copied_parameters: Vec::new(),
+        kept_copies: Default::default(),
         first_records: vec![None; records],
         first_files: vec![None; external_files],
         stacks: Vec::new(),

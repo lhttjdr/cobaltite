@@ -130,6 +130,8 @@ fn windows_and_the_letters_of_a_file_kb_4108() {
                 f.write("m.cbl", &main(first, &statements));
                 let (ended, out, errors) = f.both(&["--rules", "windows.toml"], None, &["m.cbl", "foo.cbl"]);
                 assert_eq!((ended, out.trim_end()), (true, shown), "{first}{name} {by_item}: {errors}");
+                let (jended, jout, jerrors) = f.java(&["--rules", "windows.toml"], &["m.cbl", "foo.cbl"], "M");
+                assert_eq!((jended, jout.trim_end()), (true, shown), "{first}{name} {by_item} java: {jerrors}");
                 let (called, missed, _) = f.graph("rules = [\"windows.toml\"]\n", &["m.cbl", "foo.cbl"]);
                 assert_eq!((called.len(), missed), if shown == "none" { (0, true) } else { (1, false) }, "{first}{name} {by_item}: {called:?}");
             }
@@ -292,6 +294,43 @@ fn conventions_and_kept_links_of_a_program_called_by_its_file_hrcdrhcdir6s() {
         let made = done(&f.cobaltite(&[&["compile", "--format", "free", "--dialect", "MF"][..], &native.iter().map(String::as_str).collect::<Vec<_>>(), &["-o", "program", "m.cbl", "FOO.cbl"]].concat()));
         assert!(!made.0 && made.2.contains("UCA018"), "bar compile: {:?}", made);
     }
+}
+
+/// CALLS-1590, 1560 (HRCDRHCDIR6S; HRCDRHCDIR2J for Java): the kept link of STICKY-LINKAGE"2" is used after a call BY
+/// CONTENT by the name of the file; and Java refuses the unlinked records of a file-called program.
+#[test]
+fn kept_copy_of_a_file_call_and_unlinked_linkage_java_hrcdrhcdir6s() {
+    let uses = "$set sticky-linkage\"2\"\nprogram-id. bar.\ndata division.\nlinkage section.\n01 l pic x(2).\nprocedure division using l.\ndisplay l\ngoback.\n";
+    let f = Folder::with("kept-used", &[("FOO.cbl", uses)]);
+    f.write("m.cbl", &main("", "call \"FOO\" using by content a\ncall \"FOO\""));
+    let kept = "not supported: L is not passed, and with STICKY-LINKAGE\"2\"";
+    let (ended, _, errors) = f.run(&[], &["m.cbl", "FOO.cbl"]);
+    assert!(!ended && errors.contains(kept) && errors.contains("(HRCDRHCDIR6S)"), "run: {ended} {errors}");
+    let (jended, _, jerrors) = f.java(&[], &["m.cbl", "FOO.cbl"], "M");
+    assert!(!jended && jerrors.contains(kept), "java FOO: {jended} {jerrors}");
+    if let Ok(native) = native::options() {
+        let made = done(&f.cobaltite(&[&["compile", "--format", "free", "--dialect", "MF"][..], &native.iter().map(String::as_str).collect::<Vec<_>>(), &["-o", "program", "m.cbl", "FOO.cbl"]].concat()));
+        assert!(made.0, "compiled: {}", made.2);
+        let ran = done(&Command::new(f.0.join("program")).current_dir(&f.0).output().unwrap());
+        assert!(!ran.0 && ran.2.contains(kept), "compiled run: {:?}", ran);
+    }
+    // The own name keeps the refusal of the program by compiled programs and Java, as before.
+    f.write("m.cbl", &main("", "call \"bar\" using by content a\ncall \"bar\""));
+    let (ended, _, errors) = f.run(&[], &["m.cbl", "FOO.cbl"]);
+    assert!(!ended && errors.contains(kept), "run bar: {ended} {errors}");
+    let (jended, _, jerrors) = f.java(&[], &["m.cbl", "FOO.cbl"], "M");
+    assert!(!jended && jerrors.contains("STICKY-LINKAGE\"2\" in a program which is called with copies"), "java bar: {jended} {jerrors}");
+    if let Ok(native) = native::options() {
+        let made = done(&f.cobaltite(&[&["compile", "--format", "free", "--dialect", "MF"][..], &native.iter().map(String::as_str).collect::<Vec<_>>(), &["-o", "program", "m.cbl", "FOO.cbl"]].concat()));
+        assert!(!made.0 && made.2.contains("STICKY-LINKAGE\"2\" which is called with copies"), "compiled bar: {:?}", made);
+    }
+    // [MF] Java refuses a record of the LINKAGE SECTION which is not a parameter and gets an address, of the first program
+    // of a file called by its name (HRCDRHCDIR2J).
+    let unlinked = "program-id. bar.\ndata division.\nlinkage section.\n01 p pointer.\n01 d pic x(3).\nprocedure division using p.\nset address of d to p\ndisplay d\ngoback.\n";
+    let f = Folder::with("unlinked", &[("FOO.cbl", unlinked)]);
+    f.write("m.cbl", &main("", "call \"FOO\" on exception display \"none\" end-call"));
+    let (jended, _, jerrors) = f.java(&[], &["m.cbl", "FOO.cbl"], "M");
+    assert!(!jended && jerrors.contains("not supported in Java: records of the LINKAGE SECTION which are not parameters and get an address, which each call of Micro Focus unlinks without STICKY-LINKAGE"), "unlinked java: {jended} {jerrors}");
 }
 
 /// CALLS-1657 (ours: a name of a routine is never that of a file): a CALL of the MQI is told and refused as without a file of that name.

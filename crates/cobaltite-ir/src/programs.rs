@@ -175,12 +175,20 @@ impl Found {
     }
 }
 
+/// [MF] Why a program with STICKY-LINKAGE"2", or with "1" and an ENTRY, ends the run at a call which does not pass a
+/// parameter whose link is kept to a copy BY CONTENT of a call before (HRCDRHCDIR6S). The same text in the interpreter,
+/// compiled programs and Java.
+pub fn kept_copy(name: &str, value: &str) -> String {
+    format!("not supported: {name} is not passed, and with STICKY-LINKAGE\"{value}\" of Micro Focus it keeps the link of the call before, which passed it BY CONTENT: that copy was made for the call, and what is there after it its page does not tell (HRCDRHCDIR6S)")
+}
+
 /// [MF] The programs which can keep the link of a parameter to a copy, BY CONTENT or of a literal, which is gone after the call
 /// it was made for, each with the value of STICKY-LINKAGE (HRCDRHCDIR6S). The interpreter refuses the call which would use
-/// such a link; compiled programs and Java, which do not see it then, refuse these programs. A copy comes from a CALL of the
-/// program itself, or of one which passes on what it was called with. With "1" a CALL has to enter it by an ENTRY too, as
-/// only that keeps links. A CALL which only a file names is not counted: a description of the input (`is_described` of the
-/// interpreter) can answer before the file.
+/// such a link; compiled programs and Java refuse these programs when their name is a program name, and refuse at the call
+/// which omits the parameter when the program is only called by the name of its file (`kept_copy`). A copy comes from a CALL
+/// of the program itself, or of one which passes on what it was called with. With "1" a CALL has to enter it by an ENTRY
+/// too, as only that keeps links. A CALL which only a file names is not counted: a description of the input (`is_described`
+/// of the interpreter) can answer before the file, and compiled programs and Java check the kept link when the call is made.
 pub fn keep_links_to_copies(programs: &[&Program]) -> Vec<(usize, &'static str)> {
     let kept: Vec<(usize, &'static str)> = programs.iter().enumerate().filter_map(|(i, p)| Some((i, p.keeps_links()?))).collect();
     if kept.is_empty() {

@@ -6557,6 +6557,8 @@ final class Cobol {
         private boolean isPassed;
         /** The address which SET ADDRESS OF gave a record where a pointer says. */
         private long address;
+        /** [MF] The address of this record is that of a copy made for a call BY CONTENT or of a literal. */
+        private boolean fromCopy;
         /** That address is not that of any storage which there is. */
         private boolean nowhere;
         /**
@@ -6577,12 +6579,23 @@ final class Cobol {
          * used, as in the interpreter. It need not fit there.
          */
         final void pointTo(long address) {
+            pointTo(address, false);
+        }
+
+        /** The same, for the address of a copy made for a call BY CONTENT or of a literal, or of one not a copy. */
+        final void pointTo(long address, boolean copy) {
             this.address = address;
+            fromCopy = copy;
             pieceFirst = -1;
             Addresses.Piece piece = address == 0 ? null : Addresses.at(address);
             nowhere = address != 0 && piece == null;
             of = piece == null ? null : piece.root();
             start = piece == null ? 0 : piece.start() + (int) (address - piece.first());
+        }
+
+        /** [MF] Whether its address is that of a copy made for a call BY CONTENT or of a literal. */
+        final boolean fromCopy() {
+            return fromCopy;
         }
 
         /** Its address, if a pointer gave it one: 0 if not. */
