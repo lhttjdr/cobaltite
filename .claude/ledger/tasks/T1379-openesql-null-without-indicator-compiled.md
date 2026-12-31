@@ -2,13 +2,12 @@
 id: T1379
 title: OpenESQL: FETCH of a NULL without an indicator: run goes on, a compiled program stops with 'not supported in a compiled program'
 short: OpenESQL：取到 NULL 且无指示变量时，编译程序中止
-state: blocked
-wait_reason: "设计已通过，等空出人手写代码"
+state: running
 priority: high
 size: S
 estimate_h: 5
 actual_min: 79
-owner: internal-designer
+owner: procobol-engineer
 worktree: koopa-rs-t1379
 branch: t1379
 depends: []

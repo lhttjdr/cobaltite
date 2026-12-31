@@ -1,0 +1,134 @@
+pool-run: took i-05d8e7c61401a68db: it ran there last, and it is at most half full: load 19 of 96, 2 runs
+67a61fee4 check, lint and graph: CBL_READ_FILE with the literal X"80" for flags leaves the buffer as it was (T1285)
+   Compiling rustversion v1.0.23
+   Compiling cfg-if v1.0.5
+   Compiling multiversion_no_op v1.0.0
+   Compiling simdutf8 v0.1.5
+   Compiling scopeguard v1.2.0
+   Compiling proc-macro2 v1.0.107
+   Compiling core_detect v1.0.0
+   Compiling unicode-ident v1.0.27
+   Compiling quote v1.0.47
+   Compiling serde_core v1.0.230
+   Compiling hashbrown v0.17.2
+   Compiling equivalent v1.0.3
+   Compiling serde v1.0.230
+   Compiling winnow v1.0.5
+   Compiling toml_writer v1.2.0+spec-1.1.0
+   Compiling autocfg v1.5.1
+   Compiling cobaltite-rules v0.1.0 (/home/ubuntu/src/crates/cobaltite-rules)
+   Compiling toml_datetime v1.1.3+spec-1.1.0
+   Compiling cobaltite-copybooks v0.1.0 (/home/ubuntu/src/crates/cobaltite-copybooks)
+   Compiling cobaltite-plsql-base v0.1.0 (/home/ubuntu/src/crates/cobaltite-plsql-base)
+   Compiling iana-time-zone v0.1.65
+   Compiling num-traits v0.2.19
+   Compiling indexmap v2.14.2
+   Compiling toml_parser v1.1.7+spec-1.1.0
+   Compiling toml_edit v0.25.21+spec-1.1.0
+   Compiling chrono v0.4.46
+   Compiling syn v3.0.10
+   Compiling encoding_rs v0.8.44
+   Compiling serde_derive v1.0.230
+   Compiling cobaltite-core v0.1.0 (/home/ubuntu/src/crates/cobaltite-core)
+   Compiling cobaltite-kg v0.1.0 (/home/ubuntu/src/crates/cobaltite-kg)
+   Compiling cobaltite-cobol v0.1.0 (/home/ubuntu/src/crates/cobaltite-cobol)
+   Compiling cobaltite-grammars v0.1.0 (/home/ubuntu/src/crates/cobaltite-grammars)
+   Compiling cobaltite-parser v0.1.0 (/home/ubuntu/src/crates/cobaltite-parser)
+   Compiling cobaltite-semantics v0.1.0 (/home/ubuntu/src/crates/cobaltite-semantics)
+    Finished `test` profile [optimized] target(s) in 7.13s
+  Executable tests/calls.rs (/home/ubuntu/t/debug/build/cobaltite-semantics/67c01c1b727d27ce/out/calls-67c01c1b727d27ce)
+  Executable tests/dataflow.rs (/home/ubuntu/t/debug/build/cobaltite-semantics/674982d96d2f0d76/out/dataflow-674982d96d2f0d76)
+  Executable tests/forms.rs (/home/ubuntu/t/debug/build/cobaltite-semantics/cdffa9088a6c470b/out/forms-cdffa9088a6c470b)
+    Blocking waiting for file lock on package cache
+    Finished `test` profile [optimized] target(s) in 0.10s
+     Running tests/calls.rs (/home/ubuntu/t/debug/build/cobaltite-semantics/67c01c1b727d27ce/out/calls-67c01c1b727d27ce)
+
+running 48 tests
+test a_table_of_names_at_a_filler_byte_p_139 ... ok
+test data_lengths ... ok
+test candidates_of_an_item ... ok
+test name_in_the_record_of_a_file_hrlhlhpdfb02 ... ok
+test numeric_literals_only_by_value ... ok
+test literal_names_with_a_prefix ... ok
+test a_program_whose_name_has_a_space_at_its_end ... ok
+test names_of_a_call_with_what_each_finds_hrlhlhclanu008 ... ok
+test a_call_by_the_external_name_hrlhlhpdfx02 ... ok
+test items_whose_names_are_not_known_hrlhlhpdf804 ... ok
+test prototype_does_not_tell_what_is_done_hrlhlhpdf601 ... ok
+test result_in_working_storage_is_elsewhere_sc27_8713_03_p_263 ... ok
+test commareas_which_are_missing ... ok
+test commareas_with_nolinkage_apg_page_91_hrcorhcpre04 ... ok
+test numeric_literals_of_other_compilers ... ok
+test a_program_with_cics_has_unknown_parameters_sc34_7401 ... ok
+test entries_and_nested_programs ... ok
+test passed_on ... ok
+test the_name_in_an_item ... ok
+test the_programs_an_item_names ... ok
+test containers ... ok
+test commareas_which_do_not_fit ... ok
+test transactions ... ok
+test constants_of_hitachi_call_25_4_5 ... ok
+test a_common_program_is_not_seen_inside_itself_hrlhlhclanu008 ... ok
+test a_parameter_outside_the_linkage_section_is_a_copy_hrlhlhdpf602 ... ok
+test arguments_which_do_not_fit ... ok
+test unknown_ends_of_returning_hhmxchmixl19_hrlhlhpdf804 ... ok
+test item_after_returning_which_nothing_uses_hrlhlhdpf602_hrlhlhpdf804 ... ok
+test what_is_done_with_arguments ... ok
+test numeric_literals ... ok
+test what_is_done_with_commareas ... ok
+test item_after_returning_in_part_and_by_other_names_hrlhlhdpf602 ... ok
+test groups_and_tables_of_names ... ok
+test data_flow_of_a_call_by_its_file_prcall ... ok
+test value_of_the_system_area_comes_after_the_program_hrlhlhpdf804 ... ok
+test unsettled_items_after_returning_hhmxchmixl19_hrlhlhpdf804 ... ok
+test containers_which_are_passed_on ... ok
+test giving_alone_is_no_parameter_rm_cobol_12_pp_189_190 ... ok
+test data_flow_of_a_call_by_an_item_hrcdrhcdir1r_hrlhlhpdf804_hrclrhcall1b ... ok
+test data_flow_of_a_call_by_its_letters_hrcdrhcdir1r_hrlhlhclanu005 ... ok
+test an_item_at_two_places_of_a_call_is_one_storage_hrlhlhdpf602 ... ok
+test what_is_done_with_the_item_after_returning_hrlhlhdpf602_hrlhlhpdf804 ... ok
+test wrong_calls_of_library_routines_which_are_executed ... ok
+test arguments_of_library_routines_which_are_executed ... ok
+test containers_passed_on_in_the_current_channel ... ok
+test what_an_item_can_hold_hrlhlhpdf804 ... ok
+test known_names_against_every_order_hrlhlhpdf804 ... ok
+
+test result: ok. 48 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.94s
+
+     Running tests/dataflow.rs (/home/ubuntu/t/debug/build/cobaltite-semantics/674982d96d2f0d76/out/dataflow-674982d96d2f0d76)
+
+running 25 tests
+test other_tables_of_a_statement ... ok
+test varying_text ... ok
+test reports ... ok
+test blocks_of_pl_sql ... ok
+test terminal ... ok
+test sql_in_a_group ... ok
+test dynamic_blocks_of_pl_sql ... ok
+test execute_immediate_of_pro_cobol ... ok
+test ims ... ok
+test files ... ok
+test containers ... ok
+test item_after_returning_hrlhlhdpf602_hhmxchmixl19 ... ok
+test table_of_final_table ... ok
+test sql_put_together_elsewhere ... ok
+test sql_of_oracle ... ok
+test programs ... ok
+test cics ... ok
+test sql_put_together_in_steps ... ok
+test database_links ... ok
+test databases_of_at ... ok
+test executed_sql ... ok
+test sql_put_together ... ok
+test execute_immediate_in_blocks_of_pl_sql ... ok
+test sql ... ok
+test way_of_an_argument_into_a_program_hrlhlhdpf602 ... ok
+
+test result: ok. 25 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.73s
+
+     Running tests/forms.rs (/home/ubuntu/t/debug/build/cobaltite-semantics/cdffa9088a6c470b/out/forms-cdffa9088a6c470b)
+
+running 14 tests
+test rds_030_every_answer_has_a_page ... ok
+test rds_017_names_of_just_a_name_rules ... ok
+test rds_012_forms_lines_have_the_uses_and_no_form ... ok
