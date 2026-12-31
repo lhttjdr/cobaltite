@@ -1,6 +1,6 @@
 # Micro Focus 的文件：文件夹、`WRITE ADVANCING` 和 `USE`
 
-使用 Micro Focus 方言的程序，`OPEN OUTPUT` 得到的状态与旧版 Cobaltite 不同时，或 `WRITE ADVANCING` 被拒绝时，应修改什么；还包括[相对文件的记录 0](#write-相对文件的记录-0-得到-9129)、[带 `NOT OPTIONAL` 的 `OPEN EXTEND`](#open-extend-会创建带-not-optional-的文件) 和[使运行结束的文件语句](#使运行结束的文件语句)。
+使用 Micro Focus 方言的程序，`OPEN OUTPUT` 得到的状态与旧版 Cobaltite 不同时，或 `WRITE ADVANCING` 被拒绝时，应修改什么；还包括[同时有带和不带 `ADVANCING` 的 `WRITE` 的报表](#同时有带和不带-advancing-的-write-的报表)、[相对文件的记录 0](#write-相对文件的记录-0-得到-9129)、[带 `NOT OPTIONAL` 的 `OPEN EXTEND`](#open-extend-会创建带-not-optional-的文件) 和[使运行结束的文件语句](#使运行结束的文件语句)。
 
 相关：[磁盘已满](input/README.md#磁盘已满micro-focus) · [兼容性](../dialects/compatibility/execution.md#open-output-and-folders) · [全部文档](../README.md)
 
@@ -404,3 +404,75 @@ printf 'LIT\n' > lit.txt
 env dd_FILE1=f1.txt dd_DIR='a;b;' Z=lit.txt '$Z=dol.txt' \
     cobaltite run --rules unix-mf.toml --dialect MF:OC-4.1 mfnames.cbl
 ```
+
+## 同时有带和不带 `ADVANCING` 的 `WRITE` 的报表
+
+**在磁盘上的记录顺序文件中，不带 `ADVANCING` 的 `WRITE` 只写记录区，不写其他内容，即使该文件的其他 `WRITE` 带有该短语。** 只有对打印机，它才相当于 `AFTER ADVANCING 1 LINE`（HRLHLHPDFC0E）；其他文件中除 `ADVANCING` 的控制字符外没有别的控制字符（COBOL for UNIX 5.0 的 system-reference-2-54）。
+
+- 受影响：使用 Micro Focus 方言、用两种 `WRITE` 写同一个文件的程序，例如标题用 `AFTER ADVANCING PAGE`，各行不带该短语。该文件在磁盘上，记录为固定格式；它不是 `LINE SEQUENTIAL`，没有 `LINAGE`，也没有指定给 `PRINTER` 或 `LINE ADVANCING FILE`。`check` 和 `lint` 用 [`FIL003`](#是哪个-write) 指出每个这样的 `WRITE`。
+- 同样受影响：带该短语的 `WRITE` 从未执行的文件。其中只有记录。
+- 不受影响：所有 `WRITE` 都带该短语或都不带的文件；可变格式的文件（`RECORDING MODE V`、`RECORD VARYING`、`"F"` 以外的 `RECMODE`、没有 `RECORDING MODE F` 的 `OCCURS DEPENDING ON`）；EBCDIC 数据；设备、进程、`LPT1` 和 `LPT2`；其他方言。
+
+```cobol
+       identification division.
+       program-id. mixed.
+       environment division.
+       input-output section.
+       file-control.
+           select f assign to "report.txt".
+       data division.
+       file section.
+       fd f.
+       01 r             pic x(8).
+       procedure division.
+       main-paragraph.
+           open output f
+           move "Heading" to r
+           write r after advancing page
+           move "line 1" to r
+           write r
+           move "line 2" to r
+           write r
+           close f
+           stop run.
+```
+
+| `report.txt` | 字节；`<FF>` 是 x"0C"，`<LF>` 是 x"0A"，`<CR>` 是 x"0D" |
+| --- | --- |
+| 旧版 | `<FF>Heading <LF>line 1  <LF>line 2  <LF>` |
+| 现在 | `<FF>Heading line 1  line 2  <LF>` |
+
+- 比文件中最长的记录短的记录，后面跟着记录区的其余部分。如果那里有别的内容，请先把空格送入记录区。
+- 按记录读取这种文件的程序，只有在第一个带该短语的 `WRITE` 之前才能得到完整的记录。
+- 没有手册逐个说明该短语写出的字节，也没有说明最后一个 `AFTER` 之后 `CLOSE` 时的 `<LF>`。它们与旧版相同。
+- 带该短语写出的记录和旧版一样保持自身长度，尽管固定长度记录的文件“the entire record area is written to the file”（HRLHLHPDFC0E）。这是我们目前的选择，尚未改变。如果这样的记录比记录区短，文件中就有两种长度的记录。
+
+### 是哪个 WRITE
+
+**对这样的文件中每个不带该短语的 `WRITE`，`cobaltite check` 给出备注，`cobaltite lint` 给出警告，代码为 [`FIL003`](lint.md#规则)。** `check` 的退出码不变；`lint` 以 1 结束。对上面的程序，`check --dialect MF mixed.cbl` 给出：
+
+```text
+mixed.cbl:17:12: remark: WRITE of r without ADVANCING, while other WRITEs of the file F have it: if the file is on disk, the record area is written alone, without a new line (HRLHLHPDFC0E, system-reference-2-54); to keep the lines apart, write the phrase in every WRITE of the file, all with AFTER or all with BEFORE, as AFTER ADVANCING 1 LINE; for a file which is printed, LINE ADVANCING FILE before the name in ASSIGN gives other bytes (docs/using/files.md) [FIL003]
+mixed.cbl:19:12: remark: WRITE of r without ADVANCING, while other WRITEs of the file F have it: if the file is on disk, the record area is written alone, without a new line (HRLHLHPDFC0E, system-reference-2-54); to keep the lines apart, write the phrase in every WRITE of the file, all with AFTER or all with BEFORE, as AFTER ADVANCING 1 LINE; for a file which is printed, LINE ADVANCING FILE before the name in ASSIGN gives other bytes (docs/using/files.md) [FIL003]
+```
+
+- 只有运行时才知道的文件名，例如数据项中的名称或由 `dd_` 映射的名称，按磁盘上的文件处理。从源代码可以看出是设备、`LPT1`、`LPT2` 或进程的名称，不会提示。
+- 不提示：带和不带该短语的 `WRITE` 位于不同源文件中的 `EXTERNAL` 文件。`check` 和 `lint` 每次只看一个源文件。
+- 出于同样的原因，如果另一个源文件中的程序把 `EXTERNAL` 文件描述为可变格式（例如 `RECORDING MODE V`），虽然结果没有变化，也会提示：只要运行写入该文件，不带该短语的每条记录仍然另起一行（`UFI052`）。
+- 如果记录本来就应该首尾相接，请在 `lint` 中关闭它：在 `WRITE` 之前写注释 `*> cobaltite-lint: allow-next FIL003`，或用 `allow-file FIL003`，或用 `--rule FIL003=off`。
+
+**怎么办**，如果每条记录都应独占一行：
+
+- 在每个 `WRITE` 中都写上该短语，并且全部用 `AFTER` 或全部用 `BEFORE`：`AFTER ADVANCING 1 LINE` 与 `BEFORE ADVANCING 1 LINE` 并用会把两条记录放在同一行。文件就与旧版写出的相同，即 `<FF>Heading <LF>line 1  <LF>line 2  <LF>`：
+
+```cobol
+           write r after advancing 1 line
+```
+
+- 或者，对于要打印的文件，把它作为打印文件。这时不带该短语的 `WRITE` 会另起一行。文件是 `<CR><FF>Heading<CR><LF>line 1<CR><LF>line 2<CR>`，记录末尾没有空格：
+
+```cobol
+           select f assign to line advancing file "report.txt".
+```
+
+多个程序共用的 `EXTERNAL` 文件见[编译后的程序](compiled.md#external-文件有的用-advancing有的不用)。

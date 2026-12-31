@@ -3517,7 +3517,7 @@ mod tests {
         let path = path("orders");
         let key = |place| Key { place, duplicates: true, sparse: None, more: Vec::new() };
         let keys = vec![Key { place: 0..1, duplicates: false, sparse: None, more: Vec::new() }, key(1..2), key(2..3)];
-        let mut f = KeyedFile::new(Organization::Fixed, Access::Dynamic, keys, 3, FileRules { keeps_rest_of_area: true, writes_without_line: true, has_gnucobol_statuses: true, ..FileRules::default() });
+        let mut f = KeyedFile::new(Organization::Fixed, Access::Dynamic, keys, 3, FileRules { keeps_rest_of_area: true, has_gnucobol_statuses: true, ..FileRules::default() });
         let order = |f: &mut KeyedFile, index: usize| {
             let mut out = String::new();
             assert_eq!(f.start(b"?xx", index, 1, Start::Equal, None), OK);
@@ -3914,7 +3914,7 @@ mod tests {
     #[test]
     fn unchecked_keys_of_a_subset_hrcdrhcdir3z() {
         let path = path("unchecked-subset");
-        let rules = FileRules { keeps_rest_of_area: true, writes_without_line: true, has_gnucobol_statuses: true, ..FileRules::default() };
+        let rules = FileRules { keeps_rest_of_area: true, has_gnucobol_statuses: true, ..FileRules::default() };
         let key = |place| Key { place, duplicates: true, sparse: None, more: Vec::new() };
         let all = vec![Key { place: 0..1, duplicates: false, sparse: None, more: Vec::new() }, key(1..2), key(2..3)];
         let mut f = KeyedFile::new(Organization::Fixed, Access::Dynamic, all, 3, rules);

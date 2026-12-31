@@ -54,7 +54,7 @@
 - [改变自己下标的 `MOVE`（包括 `CORRESPONDING`）和 `INITIALIZE`](using/move-subscripts.md)：结果为什么与旧版不同，哪些会停止，以及应该怎么写。
 - [`READ INTO`](using/read-into.md)：结果为什么与旧版不同，以及应写什么或设置什么。
 - [`WRITE FROM`](using/write-from.md)、`REWRITE FROM` 和 `RELEASE FROM`：程序为什么被拒绝、停止或写出与旧版不同的数，以及应写什么。
-- [Micro Focus 的文件](using/files.md)：`OPEN OUTPUT` 遇到文件夹时给出什么状态，`WRITE ADVANCING` 被拒绝时应写什么，`SORT`、`MERGE` 和再次 `OPEN` 执行哪个 `USE` 过程，相对记录 0 和带 `NOT OPTIONAL` 的 `OPEN EXTEND` 的状态，哪些文件语句会使运行结束，以及 `$`、`dd_` 和 `EXTERNAL` 如何映射文件名。
+- [Micro Focus 的文件](using/files.md)：`OPEN OUTPUT` 遇到文件夹时给出什么状态，`WRITE ADVANCING` 被拒绝时应写什么，同时有带和不带 `ADVANCING` 的 `WRITE` 的报表写出什么，`SORT`、`MERGE` 和再次 `OPEN` 执行哪个 `USE` 过程，相对记录 0 和带 `NOT OPTIONAL` 的 `OPEN EXTEND` 的状态，哪些文件语句会使运行结束，以及 `$`、`dd_` 和 `EXTERNAL` 如何映射文件名。
 - [Micro Focus 的 `RECORD DELIMITER`](using/record-delimiter.md)：程序为什么因 `UFI053` 停止，以及应写什么或设置什么。
 - [Micro Focus 副键中被抑制的值](using/sparse-keys.md)：`SUPPRESS` 做什么，以及程序为什么因 `UFI057` 或 `UFI058` 停止。
 - [面向 RM/COBOL 的 Micro Focus 程序的文件](using/rm-files.md)：`FILETYPE"21"` 下的状态、`INTEROP=RM`、`CODE-SET` 和 `CLOSE WITH NO REWIND`。

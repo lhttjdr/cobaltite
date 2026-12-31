@@ -29,7 +29,7 @@
 | `URR061=unguaranteed` の IBM：[複数の項目への `MOVE`](overlapping-operands.md#手順の順に続ける) で、受取り側の 1 つが送出し側を変え、後の 1 つがその中から始まるもの | 後の受取り側には、文がそこに入れたものが入った | 文の実行前の送出し側が入る | 不要。または、送出し側を別の項目に移しておく |
 | GnuCOBOL：[小数のある数や除算で求める位置](strings-functions.md)、たとえば `A(W + W:1)` | 合計の小数を切り捨て | cobc 3.2 と同じく、各作用対象と各商の小数を切り捨て | 先に位置を整数の項目に計算する |
 | Java：長さの異なるレコードを持つ、開いているファイルへの `WRITE` や `REWRITE` で、`OCCURS DEPENDING ON` がレコードを最も短いものより短くする場合 | レコードを書き、状態 00 | 書かず、状態 44。`run` と同じ。[Micro Focus と IBM では実行が止まる](occurs-count.md) | 変換し直し、ファイルも作り直す |
-| Java で Micro Focus、IBM、ISO 1985：すべてのレコードが同じ長さでプリンター ファイル（`LINAGE`、`REPORT`、`WRITE … ADVANCING`）でないファイルへの、[`OCCURS DEPENDING ON` で短くなったレコードの `WRITE` や `REWRITE`](#java-での短いレコードの終わり) | 短いレコードの後ろは空白 | レコード領域のその位置の内容。多くは前のレコードの終わりの部分。`run` と同じ | 変換し直す。空白が必要なら、各レコードを埋める前に空白を転記する |
+| Java で Micro Focus、IBM、ISO 1985：すべてのレコードが同じ長さでプリンター ファイル（`LINAGE`、`REPORT`、`WRITE … ADVANCING`。Micro Focus の[両方の `WRITE` があるファイル](files.md#advancing-のある-write-とない-write-が混在する帳票)はそちらを参照）でないファイルへの、[`OCCURS DEPENDING ON` で短くなったレコードの `WRITE` や `REWRITE`](#java-での短いレコードの終わり) | 短いレコードの後ろは空白 | レコード領域のその位置の内容。多くは前のレコードの終わりの部分。`run` と同じ | 変換し直す。空白が必要なら、各レコードを埋める前に空白を転記する |
 | Java：`DISPLAY … UPON ENVIRONMENT-VALUE` や `ENVIRONMENT-NAME` の [`ON EXCEPTION` と `NOT ON EXCEPTION`](#environment-value-の例外) | Micro Focus：どちらも実行しない。GnuCOBOL：拒否 | `run` と同じく実行 | 変換し直す |
 | Java：[`PIC N` の項目](#java-での各国文字)と `ZERO` や `SPACE` の比較、字類条件、部分参照、`STRING`、`UNSTRING`、`INSPECT` | バイトを文字として扱う | 各国文字 1 つが 1 つの位置。`run` と同じ | 変換し直す |
 | Java、IBM、ISO 1985、Micro Focus、GnuCOBOL：[`STRING` や `UNSTRING` が、存在しない作用対象に達しない場合](string-subscripts.md#存在しない作用対象)。`K` が 0 のときの、あふれの後の `E(K)` など | 実行が止まった：`a subscript of E is 0, and has to be from 1 to 3` | `run` と同じく続く | 変換し直す |
@@ -87,6 +87,7 @@
 | IBM と Micro Focus：[自分の項目と、それが戻ってくるパラメータまたはアドレスとの間の文](overlapping-operands.md#自分の項目がパラメータとして戻る場合)。例えば `CALL "AGAIN" USING KEPT` の後の `MOVE GIVEN(3:6) TO KEPT(1:6)` | メッセージなしで続き、`KEPT` は `CDEFGHGH` になった | そこで実行が止まる（`URR061`） | 先にパラメータを別の項目へ転記する。`--unspecified URR061=unguaranteed` で、警告付きで元の結果になる |
 | IBM と Micro Focus：[アドレスがないか添字が範囲外で、文が使わない作用対象](overlapping-operands.md#存在しない作用対象)。例えばゼロで割る `DIVIDE` の `REMAINDER` | 別の作用対象と記憶域を共有する可能性があれば、文の前で実行が止まった | 続く。文に別の誤りがあれば、先に達する方が表示される | 何もしない |
 | Micro Focus、IBM、GnuCOBOL：[添字の中に部分参照がある表の要素を使う文](#添字の中の部分参照)、例えば `T(FUNCTION NUMVAL(P(1:1)))` | 算術など数を使う文を拒否し、そのような項目を受け取れない一部の文は実行した | `T(2)` と同じ：前者は実行し、後者は実行前に拒否する | 前者は何もしなくてよい。後者は項目を `PIC X` で記述するか、そのような項目を経由して移す |
+| Micro Focus：[`ADVANCING` のある `WRITE` とない `WRITE` が混在する、ディスク上のレコード順ファイル](files.md#advancing-のある-write-とない-write-が混在する帳票)。例：見出しが `AFTER ADVANCING PAGE` の帳票 | この句のないレコードは新しい行に入った | すでにある内容のすぐ後に、レコード領域の長さで入る | すべての `WRITE` に `AFTER ADVANCING 1 LINE` と書くか、ファイルを `LINE ADVANCING FILE` に割り当てる。`check` と `lint` が該当箇所を示す（`FIL003`） |
 | Micro Focus：`run` や `compile` のエラー出力、または `--json` の `run.rules.assumed` を比べるスクリプト | どの実行にも "What the program does may depend on rules which are only assumed" と同じ 7 つの規則が出た | マニュアルが述べていない部分を[プログラムが使う規則](../execution/semantic-rules.md#micro-focus-の仮定の規則)だけ。なければメッセージも出ない | この行を除いて比べる |
 | Micro Focus 3.0（`MF:VC-3.0`）で IBM メインフレームの `DIALECT`：[`S` があり `SEPARATE` のない `USAGE DISPLAY` の数の `DISPLAY`](numbers.md#30-とメインフレームの方言) | -12 は `012-` | `01K`。格納されている文字のまま。`CHARSET"ASCII"` では `01r` | `SIGN TRAILING SEPARATE` と書くか、編集項目を表示する |
 | `java`、IBM と Micro Focus の方言：[仮定にすぎない規則](rule-files.md#仮定にすぎない規則)に依存するプログラム | メッセージなし | 変換のときエラー出力に 1 行出る。Java のコードと終了状態は同じ | エラー出力ではなく終了状態を見る |
@@ -308,7 +309,7 @@ ISO は実装者に任せており、IBM と Micro Focus のマニュアルに�
 
 ## Java での短いレコードの終わり
 
-**すべてのレコードが同じ長さで、プリンター ファイル（`LINAGE`、`REPORT`、`WRITE … ADVANCING`）でないファイルでは、Java の `WRITE` と `REWRITE` はレコード領域の全体をファイルに書きます。`run` やコンパイルしたプログラムと同じです。** "When the file contains fixed-length records, the entire record area is written to the file"（HRLHLHPDFC0E）。以前の Java は、短いレコードと空白を書いていました。
+**すべてのレコードが同じ長さで、プリンター ファイル（`LINAGE`、`REPORT`、`WRITE … ADVANCING`。Micro Focus は後述）でないファイルでは、Java の `WRITE` と `REWRITE` はレコード領域の全体をファイルに書きます。`run` やコンパイルしたプログラムと同じです。** "When the file contains fixed-length records, the entire record area is written to the file"（HRLHLHPDFC0E）。以前の Java は、短いレコードと空白を書いていました。
 
 次のすべてが当てはまるとき、そのファイルは影響を受けます。
 
@@ -316,7 +317,7 @@ ISO は実装者に任せており、IBM と Micro Focus のマニュアルに�
 - ファイルのレコードが `OCCURS DEPENDING ON` のある表で終わり、最大より少ない反復回数で書かれる。
 - すべてのレコードが同じ長さである。`RECORD CONTAINS n` か `RECORDING MODE F` がある場合、Micro Focus では長さについての句が何もない場合か、`RECORD CONTAINS n TO m`（`1 TO 8` など）の範囲がある場合です。IBM と ISO 1985 では範囲があるとレコードは長さの異なるものになるため、そのようなファイルは影響を受けません。
 
-可変長形式のファイル、`LINE SEQUENTIAL` のファイル、プリンター ファイル（`LINAGE`、`REPORT`、`WRITE … ADVANCING`）、GnuCOBOL は影響を受けません。長さの異なるレコードを持つファイルで、最も短いものより短いレコードは別の場合で、書かれず、状態は 44 になります。
+可変長形式のファイル、`LINE SEQUENTIAL` のファイル、プリンター ファイル（`LINAGE`、`REPORT`、`WRITE … ADVANCING`）、GnuCOBOL は影響を受けません。`WRITE … ADVANCING` のうち影響を受ける場合が一つあります。Micro Focus のディスク上の固定形式のレコード順ファイルでは、句のない `WRITE` は Java でも[レコード領域を書きます](files.md#advancing-のある-write-とない-write-が混在する帳票)。長さの異なるレコードを持つファイルで、最も短いものより短いレコードは別の場合で、書かれず、状態は 44 になります。
 
 **短いレコードの後ろにあるのは、多くは前のレコードの終わりの部分です。** `SECRET12` の後のレコード `AA` は、ファイルでは `AACRET12` になります。このようなファイルを他の人に渡すと、その内容も渡すことになります。空白が必要なら、一度だけでなく各レコードを埋める前に、最大の反復回数でレコードへ空白を転記してください。
 

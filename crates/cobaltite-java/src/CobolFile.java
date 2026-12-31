@@ -215,6 +215,8 @@ class CobolFile {
     /** The next record which is written or replaced has fewer characters than the shortest one of the file. */
     private boolean isTooShort;
     private boolean isInLine;
+    /** It was opened as a file on disk, for {@link #writeWhole}. */
+    private boolean isOnDisk;
     /** LINAGE: the values of the page which began last, given by {@link #paged}; null without LINAGE, and before the first OPEN. */
     private Page given;
     /** By how many lines the WRITE which {@link #turnsPage} was asked for advances. */
@@ -2102,6 +2104,7 @@ class CobolFile {
             mode = newMode;
             // A device is at no path.
             openedAt = null;
+            isOnDisk = false;
             reversedLeft = -1;
         }
         openedAgainAs = secondOpen != null && isOpen() && newMode != mode ? newMode : null;
@@ -2165,7 +2168,7 @@ class CobolFile {
         }
     }
 
-    /** As `DETECTED` and `is_detected` of cobaltite-runtime (HRRTRHRTCF1S). */
+    /** As `DETECTED` and `is_detected` in `device_names.rs` of cobaltite-rules (HRRTRHRTCF1S). */
     private static boolean isDetected(String name) {
         String upper = name.toUpperCase(java.util.Locale.ROOT);
         return Set.of(":BB", ":CE", ":CI", ":CO", ":LP", "AUX", "CON", "ERR", "LPT", "LST", "NUL", "PRN", "PUN", "RDR", "STDERR", "STDIN", "STDOUT")
@@ -3196,6 +3199,7 @@ class CobolFile {
                 reversedLeft = inputChannel.size();
             }
             openedAt = path;
+            isOnDisk = isOnDisk(path);
             isWrittenBySort = false;
             if (!isInput && putsThrough()) {
                 try {
@@ -7205,6 +7209,53 @@ class CobolFile {
             return;
         }
         write(record, bytes -> output.write(bytes));
+    }
+
+    /**
+     * [MF] WRITE without ADVANCING to a file of fixed format which also has WRITEs with it: the whole record area alone where a file on disk is
+     * open (HRLHLHPDFC0E; system-reference-2-54 of COBOL for UNIX 5.0), as {@code writes_area_alone} of cobaltite-runtime has it; else
+     * {@code own}, the record itself, as after advancing by one line. {@code point} is UFI052, where only another program writes the
+     * EXTERNAL file with ADVANCING, or null.
+     */
+    void writeWhole(String whole, String own, String[] point) {
+        if (output != null && isOnDisk) {
+            write(whole, bytes -> output.write(bytes));
+            return;
+        }
+        if (point != null) {
+            String place = "not supported: writing without ADVANCING to the EXTERNAL file " + name + ", which another program writes with ADVANCING";
+            if (point[1].equals("refuse")) {
+                throw new IllegalStateException(place + " (" + point[2] + ")");
+            }
+            Cobol.noted(point[2]);
+        }
+        write(own);
+    }
+
+    void writeWhole(String whole, String own) {
+        writeWhole(whole, own, null);
+    }
+
+    /** The same for a record which is as long as the area. */
+    void writeWhole(String record, String[] point) {
+        writeWhole(record, record, point);
+    }
+
+    void writeWhole(String record) {
+        writeWhole(record, record, null);
+    }
+
+    /**
+     * Whether what was opened at the path is a file on disk, as {@code opened_at} of cobaltite-runtime: a regular file, not below /dev/, whatever
+     * is behind such a name, and by no name LPT1 or LPT2, the printers which are files on UNIX (15.2.3 of prdevc, Server Express 4.0 SP2).
+     */
+    private boolean isOnDisk(Path path) {
+        return Files.isRegularFile(path) && !path.toAbsolutePath().normalize().startsWith("/dev") && !isPrinterOnUnix(Cobol.trimmedEnd(assigned))
+                && !isPrinterOnUnix(path.getFileName().toString());
+    }
+
+    private static boolean isPrinterOnUnix(String name) {
+        return name.equalsIgnoreCase("LPT1") || name.equalsIgnoreCase("LPT2");
     }
 
     /** Advances by some lines, and then writes the record. */

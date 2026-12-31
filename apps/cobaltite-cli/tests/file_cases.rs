@@ -2355,6 +2355,80 @@ fn record_zero_not_optional_and_refused_statements_as_the_guide_tells_emrunt_hrl
     fs::remove_dir_all(&work).unwrap();
 }
 
+/// FILES-1231: a file assigned to /dev/stdout is a device, whether the output goes to a file or to a pipe: each record without ADVANCING is on a
+/// new line, though the file behind the name is a regular one in the first case. The other cases take the output by a pipe. No page tells
+/// whether a device is a list device (HRLHLHPDFC0E).
+#[test]
+#[cfg(target_os = "linux")]
+fn dev_stdout_is_a_device_however_it_is_redirected() {
+    let source = "       identification division.\n       program-id. redir.\n       environment division.\n       input-output section.\n       file-control.\n\
+                  \x20          select f assign to \"/dev/stdout\" file status is s.\n       data division.\n       file section.\n       fd f.\n       01 r pic x(4).\n\
+                  \x20      working-storage section.\n       01 s pic xx.\n       procedure division.\n           open output f\n           move \"AA\" to r write r\n\
+                  \x20          move \"BB\" to r write r before 1\n           move \"CC\" to r write r\n           close f\n           goback.\n";
+    let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("dev-stdout-{}", std::process::id()));
+    let rules = std::env::temp_dir().join(format!("dev-stdout-{}.toml", std::process::id()));
+    fs::write(&rules, RULES).unwrap();
+    let args = ["--dialect", "MF", "--rules", rules.to_str().unwrap()];
+    // The shell gives the command a file as its standard output.
+    let to_a_file = |c: Command| {
+        let mut shell = Command::new("sh");
+        shell.args(["-c", "exec \"$0\" \"$@\" > out.txt"]).arg(c.get_program()).args(c.get_args());
+        shell.envs(c.get_envs().filter_map(|(n, v)| Some((n, v?))));
+        shell.current_dir(c.get_current_dir().unwrap());
+        shell
+    };
+    let expected = b"\nAA  BB  \n\nCC  \n";
+    for (o, _) in in_the_ways(&work, "redir.cbl", source, &args, &[]) {
+        assert!(o.status.success() && o.stdout == expected, "{}", shown(&o));
+    }
+    for (o, files) in in_the_ways_within(&work, "redir.cbl", source, &args, &[], to_a_file) {
+        assert!(o.status.success() && files.get("out.txt").is_some_and(|f| f == expected), "{} {files:?}", shown(&o));
+    }
+    fs::remove_file(&rules).unwrap();
+    fs::remove_dir_all(&work).unwrap();
+}
+
+/// `docs/using/files.md`: a report of Micro Focus with a heading AFTER ADVANCING PAGE and lines without the phrase has the bytes which the page
+/// shows (HRLHLHPDFC0E; system-reference-2-54 of COBOL for UNIX 5.0), and each of its two remedies those which it shows for it. `check` tells the
+/// two lines of FIL003 which the page shows for the program, and `lint` the same as warnings, and nothing for the remedies.
+#[test]
+fn a_report_with_both_kinds_of_write_as_the_guide_tells_hrlhlhpdfc0e() {
+    let pages = ["", "zh/", "ja/"].map(|l| fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join(format!("../../docs/{l}using/files.md"))).unwrap().replace("\r\n", "\n"));
+    let program = pages[0].split("```cobol\n").skip(1).map(|p| p.split("```").next().unwrap()).find(|p| p.contains("program-id. mixed.")).unwrap();
+    let with_phrase = program.replace("           write r\n", "           write r after advancing 1 line\n");
+    let on_printer = program.replace("assign to \"report.txt\"", "assign to line advancing file \"report.txt\"");
+    assert_eq!(with_phrase.matches("after advancing 1 line").count(), 2);
+    assert_ne!(on_printer, program);
+    let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("mixed-guide-{}", std::process::id()));
+    let _ = fs::remove_dir_all(&work);
+    fs::create_dir_all(&work).unwrap();
+    let rules = work.join("unix-mf.toml");
+    fs::write(&rules, RULES).unwrap();
+    let args = ["--dialect", "MF", "--rules", rules.to_str().unwrap()];
+    let bytes: [(&str, &str, &[u8]); 3] = [
+        (program, "`<FF>Heading line 1  line 2  <LF>`", b"\x0cHeading line 1  line 2  \n"),
+        (&with_phrase, "`<FF>Heading <LF>line 1  <LF>line 2  <LF>`", b"\x0cHeading \nline 1  \nline 2  \n"),
+        (&on_printer, "`<CR><FF>Heading<CR><LF>line 1<CR><LF>line 2<CR>`", b"\r\x0cHeading\r\nline 1\r\nline 2\r"),
+    ];
+    let shown_by_check = pages[0].split("```text\n").skip(1).map(|t| t.split("```").next().unwrap()).find(|t| t.contains("[FIL003]")).unwrap();
+    assert!(shown_by_check.lines().count() == 2 && pages.iter().all(|p| p.contains(shown_by_check)));
+    for (source, told, expected) in bytes {
+        assert!(pages.iter().all(|p| p.contains(program) && p.contains(told)), "{told}");
+        fs::write(work.join("mixed.cbl"), source).unwrap();
+        let lines = if source == program { shown_by_check } else { "" };
+        for (command, lines, status) in [("check", lines.to_string(), 0), ("lint", lines.replace(": remark: ", ": warning: "), i32::from(source == program))] {
+            let o = Command::new(env!("CARGO_BIN_EXE_cobaltite")).args([command, "--dialect", "MF", "mixed.cbl"]).current_dir(&work).output().unwrap();
+            let ours: String = format!("{}{}", String::from_utf8_lossy(&o.stdout), String::from_utf8_lossy(&o.stderr)).lines().filter(|l| l.contains("[FIL003]")).map(|l| format!("mixed.cbl:{}\n", l.split_once("mixed.cbl:").unwrap().1)).collect();
+            assert!(ours == lines && o.status.code() == Some(status), "{command} {}\n{lines}", shown(&o));
+        }
+        for (o, files) in in_the_ways(&work.join("p"), "mixed.cbl", source, &args, &[]) {
+            assert!(o.status.success() && o.stdout.is_empty() && files.get("report.txt").is_some_and(|f| f == expected), "{} {files:?}", shown(&o));
+        }
+    }
+    assert!(pages.iter().all(|p| p.contains("write r after advancing 1 line") && p.contains("assign to line advancing file \"report.txt\"")));
+    fs::remove_dir_all(&work).unwrap();
+}
+
 /// The message of a failed READ which docs/using/other-results.md quotes for Java, in each language, is what FILES-1030 tells in each way.
 #[test]
 fn the_page_of_other_results_has_the_message_of_files_1030() {
