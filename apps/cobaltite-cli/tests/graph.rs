@@ -3087,6 +3087,9 @@ fn a_parameter_which_is_no_item_of_the_program_called() {
     let three = "01 V1 PIC X(9).\n01 V2 PIC X(9).\n01 V3 PIC X(9).";
     let both = |item: &str, passing: &str, order: usize| vec![format!("{passing} {order} A>{item}"), format!("{passing} {order} {item}>A")];
     let none = Vec::new;
+    // CALLS-1506: the CALL of S is in O.
+    let inner = "PROGRAM-ID. O.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 A PIC 9(3) VALUE 1.\nPROCEDURE DIVISION.\nCALL \"S\" USING A.\nGOBACK.\nIDENTIFICATION DIVISION.\nPROGRAM-ID. S.";
+    let deep = program("", outer, "CALL \"O\".", "", " USING R", "MOVE 42 TO R.").replacen("PROGRAM-ID. S.", inner, 1).replacen("END PROGRAM S.\n", "END PROGRAM S.\nEND PROGRAM O.\n", 1);
     for (dialect, source, passes, is_unknown) in [
         ("mf", program("", outer, "CALL \"S\" USING A.", "", " USING R", "MOVE 42 TO R."), none(), true),
         ("ibm", program("", outer, "CALL \"S\" USING A.", "", " USING R", "MOVE 42 TO R."), none(), true),
@@ -3094,7 +3097,7 @@ fn a_parameter_which_is_no_item_of_the_program_called() {
         ("rm", program("", outer, "CALL \"S\" USING A.", "", " USING R", "MOVE 42 TO R."), none(), true),
         ("mf", program(three, outer, "CALL \"S\" USING A.", "", " USING R", "MOVE 42 TO R."), none(), true),
         // CALLS-1503: the other parameter has its PASSES, and two of them give the reason once.
-        ("mf", program("", outer, "CALL \"S\" USING A B.", "01 Z PIC 9(3).", " USING Z R", "MOVE Z TO R."), both("Z", "reference", 1), true),
+        ("mf", program("", outer, "CALL \"S\" USING A A.", "01 Z PIC 9(5).", " USING Z R", "MOVE 1 TO Z. MOVE 42 TO R."), both("Z", "reference", 1), true),
         ("mf", program("", outer, "CALL \"S\" USING A B.", "", " USING R NIX", "CONTINUE."), none(), true),
         // CALLS-1505 and 1514
         ("mf", program("", outer, "CALL \"S\" RETURNING A.", "", " RETURNING R", "MOVE 42 TO R."), none(), true),
@@ -3109,6 +3112,17 @@ fn a_parameter_which_is_no_item_of_the_program_called() {
         ("ibm", program("", "", "CALL \"S\" RETURNING A.", "01 G.\n05 R PIC 9(3).", " RETURNING R", "CONTINUE."), none(), true),
         ("gc", program("", "", "CALL \"S\" RETURNING A.", "01 G.\n05 R PIC 9(3).", " RETURNING R", "CONTINUE."), none(), true),
         ("rm", program("", "", "CALL \"S\" GIVING A.", "01 G.\n05 R PIC 9(3).", " GIVING R", "CONTINUE."), none(), true),
+        // CALLS-1500, 1502 and 1516 in each dialect which the rows name, CALLS-1505 with the items of CALLS-1502, CALLS-1514 without USING.
+        ("iso:1985", program("", outer, "CALL \"S\" USING A.", "", " USING R", "MOVE 42 TO R."), none(), true),
+        ("ibm", program(three, outer, "CALL \"S\" USING A.", "", " USING R", "MOVE 42 TO R."), none(), true),
+        ("iso:1985", program(three, outer, "CALL \"S\" USING A.", "", " USING R", "MOVE 42 TO R."), none(), true),
+        ("ibm", program("", "", "CALL \"S\" USING A.", "", " USING NIX", "CONTINUE."), none(), true),
+        ("gc", program("", "", "CALL \"S\" USING A.", "", " USING NIX", "CONTINUE."), none(), true),
+        ("rm", program("", "", "CALL \"S\" USING A.", "", " USING NIX", "CONTINUE."), none(), true),
+        ("mf", program(three, outer, "CALL \"S\" RETURNING A.", "", " RETURNING R", "MOVE 42 TO R."), none(), true),
+        ("rm", program("", outer, "CALL \"S\" GIVING A.", "", " GIVING R", "MOVE 42 TO R."), none(), true),
+        // CALLS-1506: S is in O, which is in M.
+        ("mf", deep, none(), true),
         // CALLS-1549: a literal, a name which neither program describes, a CALL without the argument, a header without RETURNING.
         ("mf", program("", outer, "CALL \"S\" USING \"abc\".", "", " USING R", "MOVE 42 TO R."), none(), false),
         ("ibm", program("", "", "CALL \"S\" USING DFHEIBLK A.", "01 Q PIC 9(3).", " USING DFHEIBLK Q", "MOVE 42 TO Q."), both("Q", "reference", 2), false),
@@ -3125,7 +3139,8 @@ fn a_parameter_which_is_no_item_of_the_program_called() {
         std::fs::write(root.join("src/m.cbl"), &source).unwrap();
         analyze(&root, &out);
         let graph = json_lines(&out.join("graph.ndjson"));
-        for id in ["program:M", "program:M/S"] {
+        let called = if source.contains("PROGRAM-ID. O.") { "program:M/O/S" } else { "program:M/S" };
+        for id in ["program:M", called] {
             assert!(graph.iter().any(|v| v["id"] == id), "{dialect}: no {id}\n{source}");
         }
         let item = |v: &serde_json::Value| v["id"].as_str().unwrap().rsplit('/').next().unwrap().to_string();
@@ -3133,7 +3148,7 @@ fn a_parameter_which_is_no_item_of_the_program_called() {
         let mut found: Vec<String> = edges.map(|v| format!("{} {} {}>{}", v["properties"]["passing"].as_str().unwrap(), v["properties"]["order"], item(&v["start"]), item(&v["end"]))).collect();
         found.sort();
         assert_eq!(found, passes, "{dialect}\n{source}");
-        let call = graph.iter().find(|v| v["type"] == "node" && v["properties"]["text"].as_str().is_some_and(|t| t.starts_with("CALL"))).unwrap();
+        let call = graph.iter().find(|v| v["type"] == "node" && v["properties"]["text"].as_str().is_some_and(|t| t.starts_with("CALL \"S\""))).unwrap();
         let count = call["properties"]["unknown"].as_array().map_or(0, |u| u.iter().filter(|r| *r == "parameter").count());
         assert_eq!(count, usize::from(is_unknown), "{dialect}: {call}\n{source}");
         let listed = manifest_in(&out)["units"]["src/m.cbl"]["unknown_parameters"].as_array().unwrap().len();

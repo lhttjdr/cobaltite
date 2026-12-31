@@ -270,7 +270,7 @@ The CALL gives DFHEIBLK, DFHCOMMAREA and then the names written after USING, wha
 
 What the header of a contained program names, and that it can have `RETURNING`.
 
-Cases: CALLS-1500 to 1516 and 1548 to 1551 (an item of the container), CALLS-1520 to 1547 (RETURNING). The programs are in `contained_cases.txt`; what `check`, `lint` and the graph tell is in `lint.rs` and `graph.rs` of cobaltite-cli.
+Cases: CALLS-1500 to 1516 and 1548 to 1551 (an item of the container), CALLS-1517 and 1520 to 1547 (RETURNING). The programs are in `contained_cases.txt`; what `check`, `lint` and the graph tell is in `lint.rs` and `graph.rs` of cobaltite-cli.
 
 ### An item of the container in the header
 
