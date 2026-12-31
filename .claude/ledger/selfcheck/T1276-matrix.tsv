@@ -209,21 +209,18 @@ elementary	file record area	FD with longer REDEFINES	MF default and GC+MF	Java	S
 elementary	file record area	FD with longer REDEFINES	MF default and GC+MF	check	none: check reads no Program.memory/first_value (grep of apps/cobaltite-cli/src, cobaltite-lint, cobaltite-graph, cobaltite-semantics); SHS-190 check=read
 elementary	file record area	FD with longer REDEFINES	MF default and GC+MF	lint	none: lint reads no Program.memory/first_value (grep of apps/cobaltite-cli/src, cobaltite-lint, cobaltite-graph, cobaltite-semantics); SHS-190 lint=read
 elementary	file record area	FD with longer REDEFINES	MF default and GC+MF	graph	none: graph reads no Program.memory/first_value (grep of apps/cobaltite-cli/src, cobaltite-lint, cobaltite-graph, cobaltite-semantics); SHS-190 graph=read
-elementary	behind longer top-level REDEFINES	table VALUE FROM/TO	IBM with types.table-values rule	run	SHS-150 (existing starting_values behind_value_from; IBM LowValues so post-pass skips); run: tried with the main binary and the case test
-elementary	behind longer top-level REDEFINES	table VALUE FROM/TO	IBM with types.table-values rule	compiled	SHS-150 (existing starting_values behind_value_from; IBM LowValues so post-pass skips); compiled: tried, cases.log
-elementary	behind longer top-level REDEFINES	table VALUE FROM/TO	IBM with types.table-values rule	Java	SHS-150 (existing starting_values behind_value_from; IBM LowValues so post-pass skips); Java: tried, cases.log
+elementary	behind longer top-level REDEFINES	table VALUE FROM/TO	IBM with types.table-values rule	run	SHS-150 (existing starting_values behind_value_from; X"00" for IBM); run: tried with the main binary and the case test
+elementary	behind longer top-level REDEFINES	table VALUE FROM/TO	IBM with types.table-values rule	compiled	SHS-150 (existing starting_values behind_value_from; X"00" for IBM); compiled: tried, cases.log
+elementary	behind longer top-level REDEFINES	table VALUE FROM/TO	IBM with types.table-values rule	Java	SHS-150 (existing starting_values behind_value_from; X"00" for IBM); Java: tried, cases.log
 elementary	behind longer top-level REDEFINES	table VALUE FROM/TO	IBM with types.table-values rule	check	none: check reads no Program.memory/first_value (grep of apps/cobaltite-cli/src, cobaltite-lint, cobaltite-graph, cobaltite-semantics); SHS-150 check=read
 elementary	behind longer top-level REDEFINES	table VALUE FROM/TO	IBM with types.table-values rule	lint	none: lint reads no Program.memory/first_value (grep of apps/cobaltite-cli/src, cobaltite-lint, cobaltite-graph, cobaltite-semantics); SHS-150 lint=read
 elementary	behind longer top-level REDEFINES	table VALUE FROM/TO	IBM with types.table-values rule	graph	none: graph reads no Program.memory/first_value (grep of apps/cobaltite-cli/src, cobaltite-lint, cobaltite-graph, cobaltite-semantics); SHS-150 graph=read
-elementary	behind longer top-level REDEFINES	level 01	custom rule file with data-without-value=65 or spaces	run	none: same code path by rule value (D2); cleared and post-pass read first_value only, SHS-172 covers Byte(65); run: tried with the main binary and the case test
-elementary	behind longer top-level REDEFINES	level 01	custom rule file with data-without-value=65 or spaces	compiled	none: same code path by rule value (D2); cleared and post-pass read first_value only, SHS-172 covers Byte(65); compiled: tried, cases.log
-elementary	behind longer top-level REDEFINES	level 01	custom rule file with data-without-value=65 or spaces	Java	none: same code path by rule value (D2); cleared and post-pass read first_value only, SHS-172 covers Byte(65); Java: tried, cases.log
+elementary	behind longer top-level REDEFINES	level 01	custom rule file with data-without-value=65 or spaces	run	SHS-190 shs-190-param (a rule file with spaces; its record area keeps X"00"); run: tried, cases.log
+elementary	behind longer top-level REDEFINES	level 01	custom rule file with data-without-value=65 or spaces	compiled	SHS-190 shs-190-param (a rule file with spaces; its record area keeps X"00"); compiled: tried, cases.log
+elementary	behind longer top-level REDEFINES	level 01	custom rule file with data-without-value=65 or spaces	Java	SHS-190 shs-190-param (a rule file with spaces; its record area keeps X"00"); Java: tried, cases.log
 elementary	behind longer top-level REDEFINES	level 01	custom rule file with data-without-value=65 or spaces	check	none: check reads no Program.memory/first_value (grep of apps/cobaltite-cli/src, cobaltite-lint, cobaltite-graph, cobaltite-semantics); none: check=read
 elementary	behind longer top-level REDEFINES	level 01	custom rule file with data-without-value=65 or spaces	lint	none: lint reads no Program.memory/first_value (grep of apps/cobaltite-cli/src, cobaltite-lint, cobaltite-graph, cobaltite-semantics); none: lint=read
 elementary	behind longer top-level REDEFINES	level 01	custom rule file with data-without-value=65 or spaces	graph	none: graph reads no Program.memory/first_value (grep of apps/cobaltite-cli/src, cobaltite-lint, cobaltite-graph, cobaltite-semantics); none: graph=read
-elementary	behind longer top-level REDEFINES	level 01	MF CHARSET EBCDIC	run	none: MF directive sets data-without-value=low-values (MF.toml:695), cleared skips; Byte raw read rules/run.rs:364-368 (A8); run: tried with the main binary and the case test
-elementary	behind longer top-level REDEFINES	level 01	MF CHARSET EBCDIC	compiled	none: MF directive sets data-without-value=low-values (MF.toml:695), cleared skips; Byte raw read rules/run.rs:364-368 (A8); compiled: tried, cases.log
-elementary	behind longer top-level REDEFINES	level 01	MF CHARSET EBCDIC	Java	none: MF directive sets data-without-value=low-values (MF.toml:695), cleared skips; Byte raw read rules/run.rs:364-368 (A8); Java: tried, cases.log
 elementary	behind longer top-level REDEFINES	level 01	MF CHARSET EBCDIC	check	none: check reads no Program.memory/first_value (grep of apps/cobaltite-cli/src, cobaltite-lint, cobaltite-graph, cobaltite-semantics); none: check=read
 elementary	behind longer top-level REDEFINES	level 01	MF CHARSET EBCDIC	lint	none: lint reads no Program.memory/first_value (grep of apps/cobaltite-cli/src, cobaltite-lint, cobaltite-graph, cobaltite-semantics); none: lint=read
 elementary	behind longer top-level REDEFINES	level 01	MF CHARSET EBCDIC	graph	none: graph reads no Program.memory/first_value (grep of apps/cobaltite-cli/src, cobaltite-lint, cobaltite-graph, cobaltite-semantics); none: graph=read
@@ -284,9 +281,6 @@ elementary	behind longer top-level REDEFINES	level 01	MF INIT-BY-TYPE	graph	none
 elementary	behind longer top-level REDEFINES	level 01	MF CHARSET EBCDIC	run	SHS-171 shs-171-ebcdic (X00); run: tried, cases.log
 elementary	behind longer top-level REDEFINES	level 01	MF CHARSET EBCDIC	compiled	SHS-171; compiled: tried, cases.log
 elementary	behind longer top-level REDEFINES	level 01	MF CHARSET EBCDIC	Java	SHS-171 (not yet: refused, EBCDIC data); Java: tried, cases.log
-elementary	behind longer top-level REDEFINES	level 01	MF CHARSET EBCDIC	check	none: check reads no first bytes (grep of lint, graph, cli/src)
-elementary	behind longer top-level REDEFINES	level 01	MF CHARSET EBCDIC	lint	none: lint reads no first bytes (grep of lint, graph, cli/src)
-elementary	behind longer top-level REDEFINES	level 01	MF CHARSET EBCDIC	graph	none: graph reads no first bytes (grep of lint, graph, cli/src)
 elementary	behind longer top-level REDEFINES	COMP-6 of 14 digits	MF COMP-6"1"	run	SHS-185 shs-185-comp6 (null byte); run: tried, cases.log
 elementary	behind longer top-level REDEFINES	COMP-6 of 14 digits	MF COMP-6"1"	compiled	SHS-185; compiled: tried, cases.log
 elementary	behind longer top-level REDEFINES	COMP-6 of 14 digits	MF COMP-6"1"	Java	SHS-185; Java: tried, cases.log
@@ -299,3 +293,42 @@ elementary	redefinition in a group	COMP-6 of 14 digits	MF COMP-6"1"	Java	SHS-185
 elementary	redefinition in a group	COMP-6 of 14 digits	MF COMP-6"1"	check	none: check reads no first bytes (grep of lint, graph, cli/src)
 elementary	redefinition in a group	COMP-6 of 14 digits	MF COMP-6"1"	lint	none: lint reads no first bytes (grep of lint, graph, cli/src)
 elementary	redefinition in a group	COMP-6 of 14 digits	MF COMP-6"1"	graph	none: graph reads no first bytes (grep of lint, graph, cli/src)
+elementary	behind longer top-level REDEFINES	COMP-6 in 2 occurrences	MF COMP-6"1"	run	SHS-185 shs-185-comp6tab (null byte); run: tried, cases.log
+elementary	behind longer top-level REDEFINES	COMP-6 in 2 occurrences	MF COMP-6"1"	compiled	SHS-185 shs-185-comp6tab (null byte); compiled: tried, cases.log
+elementary	behind longer top-level REDEFINES	COMP-6 in 2 occurrences	MF COMP-6"1"	Java	SHS-185 shs-185-comp6tab (null byte); Java: tried, cases.log
+elementary	behind longer top-level REDEFINES	COMP-6 in 2 occurrences	MF COMP-6"1"	check	none: check reads no first bytes (grep of lint, graph, cli/src)
+elementary	behind longer top-level REDEFINES	COMP-6 in 2 occurrences	MF COMP-6"1"	lint	none: lint reads no first bytes (grep of lint, graph, cli/src)
+elementary	behind longer top-level REDEFINES	COMP-6 in 2 occurrences	MF COMP-6"1"	graph	none: graph reads no first bytes (grep of lint, graph, cli/src)
+elementary	redefinition in a table of groups	COMP-6 in 2 occurrences	MF COMP-6"1"	run	SHS-185 shs-185-comp6tabin (null byte); run: tried, cases.log
+elementary	redefinition in a table of groups	COMP-6 in 2 occurrences	MF COMP-6"1"	compiled	SHS-185 shs-185-comp6tabin (null byte); compiled: tried, cases.log
+elementary	redefinition in a table of groups	COMP-6 in 2 occurrences	MF COMP-6"1"	Java	SHS-185 shs-185-comp6tabin (null byte); Java: tried, cases.log
+elementary	redefinition in a table of groups	COMP-6 in 2 occurrences	MF COMP-6"1"	check	none: check reads no first bytes (grep of lint, graph, cli/src)
+elementary	redefinition in a table of groups	COMP-6 in 2 occurrences	MF COMP-6"1"	lint	none: lint reads no first bytes (grep of lint, graph, cli/src)
+elementary	redefinition in a table of groups	COMP-6 in 2 occurrences	MF COMP-6"1"	graph	none: graph reads no first bytes (grep of lint, graph, cli/src)
+elementary	behind longer top-level REDEFINES	COMP-6, EXTERNAL record	MF COMP-6"1"	run	SHS-185 shs-185-comp6ext (null byte); run: tried, cases.log
+elementary	behind longer top-level REDEFINES	COMP-6, EXTERNAL record	MF COMP-6"1"	compiled	SHS-185 shs-185-comp6ext (null byte); compiled: tried, cases.log
+elementary	behind longer top-level REDEFINES	COMP-6, EXTERNAL record	MF COMP-6"1"	Java	SHS-185 shs-185-comp6ext (null byte); Java: tried, cases.log
+elementary	behind longer top-level REDEFINES	COMP-6, EXTERNAL record	MF COMP-6"1"	check	none: check reads no first bytes (grep of lint, graph, cli/src)
+elementary	behind longer top-level REDEFINES	COMP-6, EXTERNAL record	MF COMP-6"1"	lint	none: lint reads no first bytes (grep of lint, graph, cli/src)
+elementary	behind longer top-level REDEFINES	COMP-6, EXTERNAL record	MF COMP-6"1"	graph	none: graph reads no first bytes (grep of lint, graph, cli/src)
+elementary	file record area	COMP-6, EXTERNAL file and own file	MF COMP-6"1"	run	SHS-185 shs-185-comp6extf (null byte); run: tried, cases.log
+elementary	file record area	COMP-6, EXTERNAL file and own file	MF COMP-6"1"	compiled	SHS-185 shs-185-comp6extf (null byte); compiled: tried, cases.log
+elementary	file record area	COMP-6, EXTERNAL file and own file	MF COMP-6"1"	Java	SHS-185 shs-185-comp6extf (not yet: refused); Java: tried, cases.log
+elementary	file record area	COMP-6, EXTERNAL file and own file	MF COMP-6"1"	check	none: check reads no first bytes (grep of lint, graph, cli/src)
+elementary	file record area	COMP-6, EXTERNAL file and own file	MF COMP-6"1"	lint	none: lint reads no first bytes (grep of lint, graph, cli/src)
+elementary	file record area	COMP-6, EXTERNAL file and own file	MF COMP-6"1"	graph	none: graph reads no first bytes (grep of lint, graph, cli/src)
+elementary	file record area	COMP-6, FDCLEAR	MF COMP-6"1"	run	SHS-185 shs-185-comp6fdc (null byte); run: tried, cases.log
+elementary	file record area	COMP-6, FDCLEAR	MF COMP-6"1"	compiled	SHS-185 shs-185-comp6fdc (null byte); compiled: tried, cases.log
+elementary	file record area	COMP-6, FDCLEAR	MF COMP-6"1"	Java	SHS-185 shs-185-comp6fdc (not yet: refused); Java: tried, cases.log
+elementary	file record area	COMP-6, FDCLEAR	MF COMP-6"1"	check	none: check reads no first bytes (grep of lint, graph, cli/src)
+elementary	file record area	COMP-6, FDCLEAR	MF COMP-6"1"	lint	none: lint reads no first bytes (grep of lint, graph, cli/src)
+elementary	file record area	COMP-6, FDCLEAR	MF COMP-6"1"	graph	none: graph reads no first bytes (grep of lint, graph, cli/src)
+elementary	behind longer top-level REDEFINES	object reference, EXTERNAL record	MF default	run	SHS-188 shs-188-extobject (null); run: tried, cases.log
+elementary	behind longer top-level REDEFINES	object reference, EXTERNAL record	MF default	compiled	SHS-188 shs-188-extobject (null); compiled: tried, cases.log
+elementary	behind longer top-level REDEFINES	object reference, EXTERNAL record	MF default	Java	SHS-188 shs-188-extobject (null); Java: tried, cases.log
+elementary	behind longer top-level REDEFINES	object reference, EXTERNAL record	MF default	check	none: check reads no first bytes (grep of lint, graph, cli/src)
+elementary	behind longer top-level REDEFINES	object reference, EXTERNAL record	MF default	lint	none: lint reads no first bytes (grep of lint, graph, cli/src)
+elementary	behind longer top-level REDEFINES	object reference, EXTERNAL record	MF default	graph	none: graph reads no first bytes (grep of lint, graph, cli/src)
+elementary	file record area	FD with longer REDEFINES	RM/COBOL	run	none: not settled by a page; run has no rules for files of RM/COBOL and refuses them (design/shared-storage.md)
+elementary	file record area	FD with longer REDEFINES	RM/COBOL	compiled	none: not settled by a page; run has no rules for files of RM/COBOL and refuses them (design/shared-storage.md)
+elementary	file record area	FD with longer REDEFINES	RM/COBOL	Java	none: not settled by a page; run has no rules for files of RM/COBOL and refuses them (design/shared-storage.md)

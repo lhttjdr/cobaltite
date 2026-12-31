@@ -1,4 +1,4 @@
-# Board (updated 2026-12-31 18:15)
+# Board (updated 2026-12-31 21:05)
 
 Entered from docs/todo.md on 2026-12-21: 53 tasks. Priority: AI-for-COBOL goal, then Micro Focus and Pro*COBOL, then the rest.
 
@@ -8,60 +8,55 @@ Generated from the task files (estimate_h, progress, actual_min). Ids: T0055–T
 
 | Goal | Tasks | % by estimated hours | Actual h | Remaining h | Expected finish | Note |
 | --- | --- | --- | --- | --- | --- | --- |
-| High priority | 798/862 merged, 0 active, 12 blocked | 87% of 1886.0 h | 705.9 | 252.8 h | see 进度 | 0 without estimate |
-| Medium priority | 165/294 merged, 0 active, 3 blocked | 43% of 524.2 h | 120.0 | 300.4 h | see 进度 | 4 without estimate |
-| Low priority | 24/76 merged, 0 active, 5 blocked | 22% of 114.1 h | 8.8 | 88.9 h | see 进度 | 25 without estimate |
+| High priority | 805/874 merged, 1 active, 12 blocked | 87% of 1912.5 h | 722.2 | 257.4 h | see 进度 | 0 without estimate |
+| Medium priority | 168/301 merged, 0 active, 3 blocked | 42% of 541.7 h | 120.3 | 316.5 h | see 进度 | 4 without estimate |
+| Low priority | 24/77 merged, 0 active, 5 blocked | 22% of 115.6 h | 8.8 | 90.4 h | see 进度 | 25 without estimate |
 
 ## Tasks
 
 | Id | Title | Owner | Priority | State | Progress | Depends |
 | --- | --- | --- | --- | --- | --- | --- |
+| [T1268](tasks/T1268-graph-open-places.md) | Graph: every place of the grammar without an answer is told as unknown: form (slice 4 of T1187) |  | high | review | 90% | T1187 |
 | [T0955](tasks/T0955-points-settled-by-examples.md) | Pro*COBOL and OpenESQL - points which the vendors' examples settle or narrow | procobol-engineer | high | blocked | 20% | T0951, T0911 |
 | [T1047](tasks/T1047-mf-user-functions-b.md) | Micro Focus user functions part b: recursion (run, compiled), LOCAL-STORAGE, ALTER per activation | runtime-engineer | high | blocked | 20% | T0966 |
 | [T1139](tasks/T1139-storage-given-away.md) | Lint and graph follow storage given away (CALL, PERFORM, INVOKE, ADDRESS OF) exactly | runtime-engineer | high | blocked | 32% | T1017, T1268 |
 | [T1150](tasks/T1150-mf-case-default-by-level.md) | Micro Focus CASE: the default by level and platform, with the guide | runtime-engineer | high | blocked | 48% | T0997, T1149, T1223 |
-| [T1156](tasks/T1156-shared-storage-rest.md) | One answer for shared storage: slices 3 to 8 of design/shared-storage.md | runtime-engineer | high | blocked | 20% | T1127, T1126 |
 | [T1181](tasks/T1181-hitachi-rest.md) | Hitachi execution: 9 slices after T1251 (arithmetic, lines, COMP, CALL, BY VALUE, line sequential, ACCEPT/DATE, SORT/MERGE, strings) |  | high | blocked | 5% | T0614, T1251 |
-| [T1209](tasks/T1209-two-selects-one-file.md) | Two SELECTs of one run on an indexed file lose the first REWRITE without a word (IBM, ISO:1985; GC as cobc) |  | high | blocked | 90% | T0702 |
+| [T1184](tasks/T1184-kept-address-read.md) | IBM: a kept address stops at the READ which leaves bytes undefined; a recursive caller shows them in silence |  | high | blocked | 100% | T1125, T1232 |
 | [T1232](tasks/T1232-java-call-reach.md) | Java: a CALL uses the bytes of its arguments, and the rest of the record only as far as the program called reaches |  | high | blocked | 50% | T0048 |
 | [T1262](tasks/T1262-dat001-behind-table.md) | check tells DAT001 falsely for a table whose bytes an item behind it shows after the count changes (ODOSLIDE, IBM) |  | high | blocked | 58% | T1187 |
-| [T1276](tasks/T1276-mf-redefinition-defaultbyte.md) | Micro Focus, level 01 with a longer redefinition: run has X'00' behind the first description where DEFAULTBYTE asks for spaces |  | high | blocked | 58% | T1257 |
 | [T1285](tasks/T1285-graph-read-file-flags-128.md) | Graph: CBL_READ_FILE with the literal flags 128 does not write the buffer |  | high | blocked | 40% | T1269, T1236 |
 | [T1286](tasks/T1286-t1223-slice3-case-names.md) | T1223 slice 3: CASE-aware program names | runtime-engineer | high | blocked | 92% | T1223 |
+| [T1306](tasks/T1306-graph-sql-include.md) | Graph: EXEC SQL INCLUDE makes no Copybook node and no COPIES edge | task-investigator | high | blocked | 0% | T1213, T1178, T1316 |
+| [T1332](tasks/T1332-windows-run-in-parts.md) | The Windows run on GitHub gets through: tests shared out over several jobs | - | high | blocked | 0% |  |
 | [T0466](tasks/T0466-cobol2002-national.md) | COBOL2002 national space, EUC PIC N, DYNAMIC LENGTH execution | runtime-engineer | high | todo | 0% | claims: |
 | [T0874](tasks/T0874-docs-reorganised.md) | Docs reorganised - user docs apart from design and evidence, long pages split, the long paragraphs broken up | docs-writer | high | todo | 0% | T0717, T0718, T0873 |
 | [T1048](tasks/T1048-mf-user-functions-c.md) | Micro Focus user functions, part c: prototypes, functions in other sources, AS in REPOSITORY, OPTIONAL and OMITTED | runtime-engineer | high | todo | 0% | T1047 |
 | [T1125](tasks/T1125-root-java-checks.md) | Root 1: one list of checks for each operation in ir, matched without _ by run, compiled and Java | runtime-engineer | high | doing | 80% | T1122, T0941, T0942 |
-| [T1135](tasks/T1135-java-linkage-with-address.md) | Java - a called program whose LINKAGE record gets an address (SET ADDRESS OF, memory routines) | java-engineer | high | doing | 45% | T1009, T1017 |
-| [T1140](tasks/T1140-set-address-of-redefining-item.md) | SET ADDRESS OF an item of LINKAGE that has REDEFINES (IBM, Micro Focus) | runtime-engineer | high | doing | 45% | T0886 |
-| [T1144](tasks/T1144-mf-function-id-conditions-receivers.md) | MF user functions: conditions and EVALUATE without points (T1144 slices 1+2) | runtime-engineer | high | doing | 45% | T0966, T1126 |
-| [T1152](tasks/T1152-mf-exec-text-name.md) | Micro Focus: EXEC of a text-name (STR-197, 198) | runtime-engineer | high | todo | 25% |  |
-| [T1178](tasks/T1178-check-mistake-in-copied-entry.md) | check does not name a mistake in a data entry that comes from a copybook |  | high | doing | 48% | T1171 |
-| [T1184](tasks/T1184-kept-address-read.md) | IBM: a kept address stops at the READ which leaves bytes undefined; a recursive caller shows them in silence |  | high | todo | 100% | T0048 |
+| [T1135](tasks/T1135-java-linkage-with-address.md) | Java - a called program whose LINKAGE record gets an address (SET ADDRESS OF, memory routines) | java-engineer | high | doing | 95% | T1009, T1017 |
+| [T1140](tasks/T1140-set-address-of-redefining-item.md) | SET ADDRESS OF an item of LINKAGE that has REDEFINES (IBM, Micro Focus) | runtime-engineer | high | merge-queue | 100% | T0886 |
+| [T1144](tasks/T1144-mf-function-id-conditions-receivers.md) | MF user functions: conditions and EVALUATE without points (T1144 slices 1+2) | runtime-engineer | high | merge-queue | 100% | T0966, T1126 |
+| [T1156](tasks/T1156-shared-storage-rest.md) | One answer for shared storage: slices 3 to 8 of design/shared-storage.md | runtime-engineer | high | doing | 60% | T1127, T1126 |
+| [T1178](tasks/T1178-check-mistake-in-copied-entry.md) | check does not name a mistake in a data entry that comes from a copybook |  | high | doing | 90% | T1171 |
 | [T1185](tasks/T1185-short-record-one-length.md) | IBM: the rest after a shorter record of a file with one length is undefined too |  | high | todo | 0% | T1184 |
 | [T1186](tasks/T1186-area-after-failed-read.md) | The record area after a failed READ (IBM, Micro Focus) |  | high | todo | 0% | T1184, T1197 |
-| [T1195](tasks/T1195-mf-set-between.md) | Micro Focus: $SET between statements, first SWITCH-TYPE, REMAINDER, RETRYLOCK |  | high | merge-queue | 95% | T1149, T1150 |
 | [T1198](tasks/T1198-mf-screen-places.md) | Micro Focus screens: a field behind the last line, CURSOR in no field, $SET RM and XOPEN |  | high | todo | 0% | T1197 |
 | [T1200](tasks/T1200-mf-functions-rest.md) | Micro Focus user functions: slices 2 to 10 |  | high | todo | 0% | T1142 |
 | [T1201](tasks/T1201-mf-function-forms-rest.md) | Micro Focus user functions, forms: slices 5 to 14 |  | high | todo | 0% | T1143 |
 | [T1202](tasks/T1202-mf-any-length-rest.md) | Micro Focus ANY LENGTH: slices 2 to 8 |  | high | todo | 0% | T1145, T1203 |
-| [T1203](tasks/T1203-mf-contained-returning.md) | Micro Focus: a contained program with RETURNING is refused |  | high | merge-queue | 90% |  |
 | [T1207](tasks/T1207-mqi-known-bytes.md) | MQI: only the bytes a CALL names must be known |  | high | todo | 0% | T1141 |
-| [T1213](tasks/T1213-debug-lines-analysis.md) | check, lint and analyze read debugging lines as comments even WITH DEBUGGING MODE (MF, IBM, GC) |  | high | merge-queue | 100% |  |
-| [T1217](tasks/T1217-mf-advancing-lf.md) | Micro Focus: a plain record sequential file with mixed WRITEs gets x"0A" before a record written without ADVANCING |  | high | merge-queue | 95% |  |
-| [T1223](tasks/T1223-points-calls.md) | Points settled by the search: UCA082 (CASE, unquoted PROGRAM-ID as written), UCA052 (CBL_READ_FILE flags 128), UCA021 message |  | high | merge-queue | 95% | T1149 |
+| [T1209](tasks/T1209-two-selects-one-file.md) | Two SELECTs of one run on an indexed file lose the first REWRITE without a word (IBM, ISO:1985; GC as cobc) |  | high | merge-queue | 100% | T0702 |
+| [T1217](tasks/T1217-mf-advancing-lf.md) | Micro Focus: a plain record sequential file with mixed WRITEs gets x"0A" before a record written without ADVANCING |  | high | merge-queue | 100% |  |
 | [T1228](tasks/T1228-marks-lost.md) | Marks of undefined bytes are lost: CANCEL forgets all of them; RETURNING after ON EXCEPTION or ACCEPT ... FROM ENVIRONMENT (Micro Focus) |  | high | todo | 0% | T0048 |
-| [T1242](tasks/T1242-modifier-in-subscript.md) | A reference modification inside a subscript is taken for the operand's own: 15 other places in semantics |  | high | merge-queue | 100% | T1196 |
-| [T1254](tasks/T1254-write-from-as-move.md) | WRITE, REWRITE and RELEASE FROM go through the functions of a written MOVE (HOST-NUMMOVE, TRUNC"ACU", check_moved, cut_comp_5) |  | high | merge-queue | 97% | T0948 |
 | [T1263](tasks/T1263-return-several-lengths.md) | RETURN from an SD with several record lengths gives undefined bytes (892739616, status 0): IBM, Micro Focus with HOSTFD |  | high | todo | 0% | T1228,T1230 |
 | [T1265](tasks/T1265-mf-which-programs-loaded.md) | Micro Focus: which programs are loaded: AA.cbl holding BB beside BB.cbl holding AA calls the wrong program; a copy of a file with the same PROGRAM-ID ends the run |  | high | todo | 0% | T1223 |
-| [T1268](tasks/T1268-graph-open-places.md) | Graph: every place of the grammar without an answer is told as unknown: form (slice 4 of T1187) |  | high | doing | 35% | T1187 |
 | [T1272](tasks/T1272-trunc-acu-implicit-moves.md) | TRUNC"ACU" and HOST-NUMMOVE do not reach the implicit moves of INITIALIZE REPLACING, UNSTRING INTO, PERFORM VARYING FROM, ACCEPT FROM DATE |  | high | todo | 0% | T1254 |
 | [T1273](tasks/T1273-record-area-undefined-bytes.md) | WRITE and REWRITE of a record shorter than the area: undefined bytes behind it go into the file without a word |  | high | todo | 0% | T1217, T1125 |
+| [T1276](tasks/T1276-mf-redefinition-defaultbyte.md) | Micro Focus, level 01 with a longer redefinition: run has X'00' behind the first description where DEFAULTBYTE asks for spaces |  | high | doing | 90% | T1257 |
 | [T1277](tasks/T1277-procobol-level49-justified.md) | Pro*COBOL: a VARCHAR of level 49 with JUSTIFIED at its text is refused (not supported: A), though 12.1 allows the clause |  | high | todo | 10% | T1190 |
 | [T1278](tasks/T1278-mf-uca037-urr048.md) | UCA037 (a CALL with a literal is checked against the prototype of that name) and URR048 (intra_process_record_locking=FALSE on UNIX) |  | high | todo | 0% |  |
 | [T1279](tasks/T1279-mf-exit-status-255.md) | Exit status of a program which the run-time system ends: 255 (Server Express, UNIX), ours 3 |  | high | todo | 20% |  |
-| [T1280](tasks/T1280-mf-nobound-ssrange.md) | NOBOUND before SSRANGE: up to 6.0 NOBOUND stays in effect, from 7.0 error 153 |  | high | todo | 100% |  |
+| [T1280](tasks/T1280-mf-nobound-ssrange.md) | Docs: SSRANGE after NOBOUND checks again (Micro Focus); write NOBOUND after it |  | high | merge-queue | 100% |  |
 | [T1282](tasks/T1282-mf-retrylock-by-statement.md) | RETRYLOCK by statement (cut out of T1195) |  | high | todo | 0% | T1195 |
 | [T1288](tasks/T1288-uar-exact-functions-39-digits.md) | Exact functions over 39 digits (UAR012 follow-up D9) | runtime-engineer | high | todo | 0% | T1155 |
 | [T1291](tasks/T1291-t1251-java-sign-display.md) | T1251 S1j: Java signed DISPLAY sign-in-front under URR070 | runtime-engineer | high | todo | 0% | T1251 |
@@ -70,16 +65,26 @@ Generated from the task files (estimate_h, progress, actual_min). Ids: T0055–T
 | [T1294](tasks/T1294-mf-function-id-java.md) | MF user functions in Java: recursion and function calls | - | high | todo | 0% | T1047 |
 | [T1295](tasks/T1295-java-longer-parameter-area.md) | Java: a longer parameter of a called program (Area beyond its storage, beyond_parameter words) | - | high | todo | 0% | T1232 |
 | [T1297](tasks/T1297-pm-service.md) | PM service like Jira: screens and API (tools/pm) | general-purpose (design) | high | doing | 0% |  |
-| [T1298](tasks/T1298-lint-plain-write.md) | Lint (MF): WRITE without ADVANCING beside WRITE ... ADVANCING | - | high | doing | 0% |  |
-| [T1304](tasks/T1304-join-check.md) | Join check: a script for each merge, and typed calls of native functions | - | high | doing | 0% |  |
+| [T1298](tasks/T1298-lint-plain-write.md) | Lint (MF): WRITE without ADVANCING beside WRITE ... ADVANCING | - | high | merge-queue | 100% |  |
 | [T1305](tasks/T1305-check-for-chain-using.md) | MF: check --for tells no refusal of CHAIN USING whose parameter cannot be given | - | high | todo | 0% | T1134 |
-| [T1306](tasks/T1306-graph-sql-include.md) | Graph: EXEC SQL INCLUDE makes no Copybook node and no COPIES edge | task-investigator | high | doing | 0% | T1213 |
 | [T1309](tasks/T1309-mf-move-as-typedef.md) | MF: MOVE of a pointer AS typedef is refused (valid) | - | high | todo | 0% |  |
 | [T1310](tasks/T1310-mf-oo-file-panic.md) | MF: run panics when methods use a file described in the OBJECT paragraph | - | high | todo | 0% |  |
 | [T1312](tasks/T1312-java-checks-defects.md) | Java: defects found by the checks probe of T1125 (wrong results without a word) | - | high | todo | 0% | T1125 |
 | [T1313](tasks/T1313-find-copybooks-inclusions.md) | find copybooks and find copies lose inclusions | - | high | todo | 0% | T1306 |
 | [T1314](tasks/T1314-yes-rows-without-a-test.md) | Case rows which say yes for a way that no test drives | - | high | todo | 0% | T1304 |
-| [T1316](tasks/T1316-copy-chain-of-include-in-ir-and-java.md) | Java refuses a program which includes the same member twice; wrong or empty copy of INCLUDE text in run --json | - | high | doing | 0% |  |
+| [T1316](tasks/T1316-copy-chain-of-include-in-ir-and-java.md) | Java refuses a program which includes the same member twice; wrong or empty copy of INCLUDE text in run --json | - | high | doing | 90% |  |
+| [T1317](tasks/T1317-mf-record-contains-constant.md) | Micro Focus: RECORD CONTAINS with a level 78 constant gives the file variable length | - | high | doing | 0% |  |
+| [T1318](tasks/T1318-java-file-name-trailing.md) | Java keeps spaces and a null at the end of a file name | - | high | doing | 0% |  |
+| [T1320](tasks/T1320-mf-constants-in-other-clauses.md) | Micro Focus: a constant-name refused in LINAGE, report numbers, BY VALUE SIZE and section numbers | - | high | todo | 0% | T1317 |
+| [T1321](tasks/T1321-ibm-recursive-linkage-address.md) | IBM RECURSIVE program keeps a LINKAGE address at its next CALL | - | high | todo | 0% | T1140 |
+| [T1323](tasks/T1323-second-include-on-a-line.md) | A second EXEC SQL INCLUDE on one line is not done and the file does not parse | - | high | todo | 0% |  |
+| [T1324](tasks/T1324-java-replace-writes-statement-twice.md) | Java refuses a statement which REPLACE writes twice | - | high | todo | 0% | T1316 |
+| [T1325](tasks/T1325-java-mf-method-address-of-own-item.md) | Java: the class of a Micro Focus method which uses the address of an item of its own does not compile | - | high | todo | 0% | T1140 |
+| [T1330](tasks/T1330-java-display-lost-on-full-device.md) | Java loses DISPLAY output on a full device without a word and ends with the program's own status | - | high | todo | 0% | T1279 |
+| [T1331](tasks/T1331-mf-if-unix-defined-both-branches.md) | Micro Focus: >>IF __unix DEFINED leaves both branches in when no platform is given | - | high | todo | 0% |  |
+| [T1333](tasks/T1333-go-to-without-alter.md) | GO TO. without a name which no ALTER has set goes on without a word | - | high | todo | 0% |  |
+| [T1334](tasks/T1334-java-random-other-seeds.md) | Java differs from run in random programs of other seeds: keyed files and a cut number | - | high | todo | 0% |  |
+| [T1336](tasks/T1336-java-read-cut-off-last-record.md) | Java ends with an error where READ of a cut-off last record gives 04 | - | high | todo | 0% |  |
 | [T0001](tasks/done/T0001-docs-resolved-to-docs.md) | Move resolved todo.md content into the docs | docs-writer | high | merged | 100% |  |
 | [T0006](tasks/done/T0006-pcw-classlib-run.md) | Execute the 76 Personal COBOL 1.1 class library sources | runtime-engineer | high | merged | 60% |  |
 | [T0023](tasks/done/T0023-calls-null-argument.md) | CALL ... USING NULL without BY VALUE: which dialects, what is passed | procobol-engineer | high | merged | 100% |  |
@@ -151,7 +156,7 @@ Generated from the task files (estimate_h, progress, actual_min). Ids: T0055–T
 | [T0178](tasks/done/T0178-procobol-include-inside-copy.md) | Pro*COBOL: EXEC SQL INCLUDE inside a COBOL COPY member is expanded by Cobaltite, though Pro*COBOL never sees it | procobol-engineer | high | merged | 100% | T0176 |
 | [T0179](tasks/done/T0179-calls-description-ebcdic.md) | CHARSET"EBCDIC": described programs (calls description, given::give) copy ASCII bytes — refuse or convert | runtime-engineer | high | merged | 100% | T0120 |
 | [T0180](tasks/done/T0180-ebcdic-link-described.md) | CHARSET"EBCDIC": lift the CICS LINK/XCTL refusal to described programs now that given converts; fix stale HRRTRHRTCF05 sentence | runtime-engineer | high | merged | 100% | T0179 |
-| [T0182](tasks/done/T0182-mf-dollar-set-placement.md) | MF $SET placement: reader accepts `# Board (updated 2026-12-31 18:15)
+| [T0182](tasks/done/T0182-mf-dollar-set-placement.md) | MF $SET placement: reader accepts `# Board (updated 2026-12-31 21:05)
 
 Entered from docs/todo.md on 2026-12-21: 53 tasks. Priority: AI-for-COBOL goal, then Micro Focus and Pro*COBOL, then the rest.
 
@@ -857,20 +862,26 @@ Entered from docs/todo.md on 2026-12-21: 53 tasks. Priority: AI-for-COBOL goal, 
 | [T1192](tasks/done/T1192-passwords-sqlserver-db2.md) | Passwords in statements of SQL Server and Db2 are hidden |  | high | merged | 100% |  |
 | [T1193](tasks/done/T1193-mf-five-forms.md) | Micro Focus: five valid forms refused |  | high | merged | 100% |  |
 | [T1194](tasks/done/T1194-procobol-null-plsql.md) | Pro*COBOL: a NULL host variable that a block only reads keeps its value |  | high | merged | 100% |  |
+| [T1195](tasks/done/T1195-mf-set-between.md) | Micro Focus: $SET between statements, first SWITCH-TYPE, REMAINDER, RETRYLOCK |  | high | merged | 100% | T1149, T1150 |
 | [T1196](tasks/done/T1196-check-lint-false.md) | check and lint: false findings on valid programs (DEPENDING ON N OF G first) |  | high | merged | 100% |  |
 | [T1197](tasks/done/T1197-mf-screen-keys.md) | Micro Focus screens: keys of ACCEPT after the Adis key table (Up, Down, BackTab, Home, End, Undo, Right) |  | high | merged | 80% |  |
+| [T1203](tasks/done/T1203-mf-contained-returning.md) | Micro Focus: a contained program with RETURNING is refused |  | high | merged | 100% |  |
 | [T1205](tasks/done/T1205-mf-display-signs.md) | Micro Focus: DISPLAY of SIGN LEADING, of COMP-3 with a sign and of COMP-X |  | high | merged | 90% |  |
 | [T1208](tasks/done/T1208-points-web-search.md) | Points no page settles: search the web again, with published run results as evidence |  | high | merged | 100% |  |
 | [T1211](tasks/done/T1211-coverage-graph-ids.md) | Coverage and graph give different ids to the statements of a SEARCH with AT END |  | high | merged | 100% | T1189 |
 | [T1212](tasks/done/T1212-openesql-using-subscript.md) | OpenESQL drops the subscript of a host variable in USING | procobol-engineer | high | merged | 95% | T0739 |
+| [T1213](tasks/done/T1213-debug-lines-analysis.md) | check, lint and analyze read debugging lines as comments even WITH DEBUGGING MODE (MF, IBM, GC) |  | high | merged | 100% |  |
 | [T1215](tasks/done/T1215-java-returning-before-call.md) | Java, Micro Focus: CALL ... RETURNING an item without an address runs the called program first | java-engineer | high | merged | 100% |  |
 | [T1221](tasks/done/T1221-jacoco-honest.md) | coverage jacoco tells branches, paragraphs and copies wrongly |  | high | merged | 100% | T1189 |
+| [T1223](tasks/done/T1223-points-calls.md) | Points settled by the search: UCA082 (CASE, unquoted PROGRAM-ID as written), UCA052 (CBL_READ_FILE flags 128), UCA021 message |  | high | merged | 100% | T1149 |
 | [T1226](tasks/done/T1226-into-justified.md) | READ INTO: a group into a JUSTIFIED item is aligned left, MOVE of the same group right |  | high | merged | 95% | T0948 |
 | [T1227](tasks/done/T1227-return-code-mixed-dialects.md) | run panics when a GC program calls an IBM one, or the reverse (RETURN-CODE length, interp lib.rs:1796) |  | high | merged | 90% |  |
 | [T1230](tasks/done/T1230-return-into-short.md) | RETURN INTO of a short record: SORT fills each record before ordering, no length is left (73961600, status 0) |  | high | merged | 95% | T0948 |
 | [T1236](tasks/done/T1236-case-items-search.md) | Micro Focus CASE: names in items (slice 3); find, export, language server, SCP003, SCP004 (slice 4) |  | high | merged | 95% | T1149, T1223 |
+| [T1242](tasks/done/T1242-modifier-in-subscript.md) | A reference modification inside a subscript is taken for the operand's own: 15 other places in semantics |  | high | merged | 100% | T1196 |
 | [T1250](tasks/done/T1250-sqlda-byte-order.md) | OpenESQL SQLDA: an entry of SQLTYPE 500 (496, 492 by reading) is read and written big-endian |  | high | merged | 100% | T1212 |
 | [T1251](tasks/done/T1251-hitachi-run-slices-7-13.md) | Hitachi: commits 7 to 13 of T0614 (file keys, display, HITACHI executes) |  | high | merged | 100% | T0614 |
+| [T1254](tasks/done/T1254-write-from-as-move.md) | WRITE, REWRITE and RELEASE FROM go through the functions of a written MOVE (HOST-NUMMOVE, TRUNC"ACU", check_moved, cut_comp_5) |  | high | merged | 100% | T0948 |
 | [T1256](tasks/done/T1256-usage-with-size.md) | Micro Focus: USAGE with a size, COMP (4), BINARY (4), COMP-5 (4): valid programs refused or treated otherwise |  | high | merged | 100% | T1205 |
 | [T1257](tasks/done/T1257-java-minus-zero-group.md) | Java, Micro Focus: a zero with a minus sign from the VALUE of its group loses the sign |  | high | merged | 99% | T0614 |
 | [T1258](tasks/done/T1258-java-short-record-area.md) | Java, Micro Focus: a fixed file without ADVANCING, RECORDING MODE F and OCCURS DEPENDING ON: spaces behind a short record where run writes the bytes of the area |  | high | merged | 99% | T1217 |
@@ -882,6 +893,7 @@ Entered from docs/todo.md on 2026-12-21: 53 tasks. Priority: AI-for-COBOL goal, 
 | [T1289](tasks/done/T1289-t0955-slice1-usq085-086.md) | T0955 slice 1: SELECT INTO host tables (USQ085, USQ086) | runtime-engineer | high | merged | 100% | T0955 |
 | [T1290](tasks/done/T1290-t0918-slice1-threads.md) | T0918 slice 1: threads (THREAD-LOCAL-STORAGE, pointers, START/WAIT) | runtime-engineer | high | merged | 100% | T0918 |
 | [T1296](tasks/done/T1296-stale-thread-docs.md) | Docs: thread documents stale after T1290 audit (execution, oo-micro-focus, methods, compatibility README) | - | high | merged | 100% | T1290 |
+| [T1304](tasks/done/T1304-join-check.md) | Join check: a script for each merge, and typed calls of native functions | - | high | merged | 100% |  |
 | [T0044](tasks/done/T0044-mf-cics-commands.md) | CICS: what Enterprise Developer 11.0 supports and we refuse | runtime-engineer | high | dropped | 0% | T0054 |
 | [T0105](tasks/done/T0105-ec2-pcw-in-merge.md) | EC2: run the PCW 1.1 tests in merge batches (sources on the box, COBALTITE_PCW) | ec2-runner | high | dropped | 0% |  |
 | [T0464](tasks/done/T0464-mf-grammar-strict-gaps.md) | MF grammar gaps vs diagrams 3.0-8.0, BASIS, strict-mode gaps 3.0-12.0, ED 2.1-2.3 sub-items, SE 4.0 SP1 / OO COBOL 4.1 diagrams (split before dispatch) | grammar-engineer | high | dropped | 0% | claims: |
@@ -907,6 +919,7 @@ Entered from docs/todo.md on 2026-12-21: 53 tasks. Priority: AI-for-COBOL goal, 
 | [T1117](tasks/done/T1117-java-number-check-left-out.md) | Java goes on with 0 where run stops because an item holds no valid number (the check Java leaves out) | runtime-engineer | high | dropped | 0% | T0941 |
 | [T1148](tasks/done/T1148-mf-stop-run-returning-literal.md) | Micro Focus: STOP RUN RETURNING/GIVING an integer is refused; PERFORM FUNCTION ... TIMES runs though the page wants an item | runtime-engineer | high | dropped | 0% |  |
 | [T1264](tasks/done/T1264-check-group-name.md) | check: MOVE "XYZB" TO G, G a group of two items, makes check fail a valid program (all dialects) |  | high | dropped | 0% | T1236 |
+| [T1322](tasks/done/T1322-set-sender-read-again.md) | MF and IBM: SET JX IX TO TI(JX) reads the sender again for each receiver | - | high | dropped | 0% |  |
 | [T0004](tasks/T0004-dynamic-sql-practice.md) | cobaltite sql on programs from practice | procobol-engineer | medium | blocked | 0% |  |
 | [T0918](tasks/T0918-audit-xml-json-threads-jvm.md) | Audit of finished work - XML and JSON, threads, JVM COBOL | runtime-engineer | medium | blocked | 100% | T0889 |
 | [T1085](tasks/T1085-inspect-gc-rm.md) | INSPECT: GnuCOBOL LEADING ... AFTER with another phrase counts one less; RM/COBOL 12 TRAILING missing | runtime-engineer | medium | blocked | 0% | T1054 |
@@ -944,7 +957,7 @@ Entered from docs/todo.md on 2026-12-21: 53 tasks. Priority: AI-for-COBOL goal, 
 | [T0680](tasks/T0680-mf-prototypes-java-native.md) | Micro Focus - prototypes in compiled programs and Java (piece D) | java-engineer | medium | todo | 0% | T0679 |
 | [T0699](tasks/T0699-rules-as-data-docs-lists.md) | Rules as data - lists in the docs generated from the data (step 14) | runtime-engineer | medium | todo | 0% | T0690 |
 | [T0700](tasks/T0700-rules-as-data-other-vendors.md) | Rules as data - options of IBM and GnuCOBOL, Pro*COBOL releases in the same format (step 15) | runtime-engineer | medium | todo | 0% | T0690 |
-| [T0702](tasks/T0702-other-dialects-two-runs.md) | Other dialects - two cobaltite runs that update one relative or indexed file lose updates silently | runtime-engineer | medium | doing | 90% | T0676 |
+| [T0702](tasks/T0702-other-dialects-two-runs.md) | Other dialects - two cobaltite runs that update one relative or indexed file lose updates silently | runtime-engineer | medium | merge-queue | 100% | T0676 |
 | [T0714](tasks/T0714-uca018-compiled-java-warn.md) | Micro Focus - UCA018 at unguaranteed in compiled programs and Java, where the warning can be printed | runtime-engineer | medium | todo | 0% | T0663 |
 | [T0726](tasks/T0726-java-intrinsic-functions-rest.md) | Java - mathematical functions for Micro Focus and the other intrinsic functions that run has | java-engineer | medium | todo | 0% |  |
 | [T0727](tasks/T0727-java-odo-following-items.md) | Java - items after an OCCURS DEPENDING ON table, tables with one in them, signed counters | java-engineer | medium | todo | 0% |  |
@@ -981,6 +994,7 @@ Entered from docs/todo.md on 2026-12-21: 53 tasks. Priority: AI-for-COBOL goal, 
 | [T1111](tasks/T1111-gc-set-false-class-of-binary.md) | GnuCOBOL: SET TO FALSE, WHEN NUMERIC and NUMERIC of a binary item are refused, cobc runs them | runtime-engineer | medium | todo | 0% | T0928 |
 | [T1131](tasks/T1131-mf-odoosvs.md) | Micro Focus directive ODOOSVS - the count of a table changed by a statement | runtime-engineer | medium | todo | 0% | T1124 |
 | [T1147](tasks/T1147-mf-data-forms-java-compiled.md) | Data descriptions valid in run, refused compiled or in Java (STR-088, 134, 201, DAT-284, 310 and rows without an owner) | java-engineer | medium | todo | 0% |  |
+| [T1152](tasks/T1152-mf-exec-text-name.md) | Micro Focus: EXEC of a text-name (STR-197, 198) | runtime-engineer | medium | todo | 25% |  |
 | [T1154](tasks/T1154-openesql-odbc-compiled.md) | OpenESQL through ODBC in compiled programs | procobol-engineer | medium | todo | 0% | T0739 |
 | [T1159](tasks/T1159-mf-forbidden-structure.md) | MF program structure the pages forbid but which runs: the 31 STR rows found by T0917 | runtime-engineer | medium | todo | 0% |  |
 | [T1162](tasks/T1162-mf-constant-by-reference.md) | Micro Focus: a CONSTANT passed BY REFERENCE | runtime-engineer | medium | todo | 0% | T1063 |
@@ -988,7 +1002,6 @@ Entered from docs/todo.md on 2026-12-21: 53 tasks. Priority: AI-for-COBOL goal, 
 | [T1168](tasks/T1168-gnucobol-small-counters.md) | GnuCOBOL: a counter of INSPECT, STRING, UNSTRING which is too small | runtime-engineer | medium | todo | 0% | T1133 |
 | [T1179](tasks/T1179-opentp1-known-bytes.md) | OpenTP1: a call needs known bytes only where it reads them |  | medium | todo | 0% | T1141, T0614 |
 | [T1180](tasks/T1180-mq-dli-lint-graph.md) | Lint and graph take the lengths of MQI and DL/I calls from the table of T1141 |  | medium | todo | 0% | T1141 |
-| [T1182](tasks/T1182-cics-dli-first.md) | CICS and DL/I: long TS queue names stop, updates of DL/I give DJ, a generic browse loses records |  | medium | merge-queue | 97% |  |
 | [T1183](tasks/T1183-cics-dli-rest.md) | CICS and DL/I: the rest of the audit (slices 3, 5 to 9) |  | medium | todo | 0% | T1182 |
 | [T1199](tasks/T1199-mf-screen-rest.md) | Screens: the rest of the audit (slices 5 to 8) |  | medium | todo | 0% | T1198 |
 | [T1206](tasks/T1206-dli-commit-short-area.md) | DL/I: GU, CHKP and ROLB into a too short area are refused after the commit or rollback; CHNG ignores an options list |  | medium | todo | 0% | T1141 |
@@ -1016,12 +1029,10 @@ Entered from docs/todo.md on 2026-12-21: 53 tasks. Priority: AI-for-COBOL goal, 
 | [T1248](tasks/T1248-jacoco-copies.md) | coverage jacoco: copies, contained programs and hash in the line map |  | medium | todo | 0% | T1221 |
 | [T1249](tasks/T1249-jacoco-unknown.md) | coverage: unknown statements, branches and procedures in the file and all report formats |  | medium | todo | 0% | T1221 |
 | [T1252](tasks/T1252-cics-xff-browse.md) | CICS: X'FF' put into RIDFLD during a browse runs without a word (CDL-146, CDL-175): register it as an unspecified point |  | medium | todo | 0% | T1182 |
-| [T1253](tasks/T1253-gc-comp5-corresponding.md) | GnuCOBOL: PIC X(n) COMP-5 is a number (cobc adds the pair of CORRESPONDING); we skip it |  | medium | merge-queue | 100% | T1143, T1270 |
 | [T1255](tasks/T1255-java-dbcs-national-numbers.md) | Java: items of USAGE DISPLAY-1 and numbers of USAGE NATIONAL are refused |  | medium | todo | 0% | T0948 |
 | [T1259](tasks/T1259-print-external-two-lengths.md) | Micro Focus: EXTERNAL file on a device, records of 4 and 8 bytes: a compiled program writes 4 bytes where run writes 8 (UFI052=unguaranteed) |  | medium | todo | 0% | T1217 |
 | [T1266](tasks/T1266-gc-contained-letters.md) | GnuCOBOL: run does not find a contained program in other letters, the index does (IDX-032); check by Linker::find too |  | medium | todo | 0% | T1236 |
 | [T1267](tasks/T1267-usage-level66-findings.md) | Findings and graph: level 66, BINARY-LONG, COMP-6 not known by their usage |  | medium | todo | 0% | T1256 |
-| [T1270](tasks/T1270-gc-comp5-below-zero.md) | GnuCOBOL: SUBTRACT, ADD, SET DOWN BY and SUBTRACT CORRESPONDING on an unsigned COMP-5 item which goes below zero |  | medium | merge-queue | 100% |  |
 | [T1274](tasks/T1274-cics-global-commarea.md) | IBM CICS program with a GLOBAL DFHCOMMAREA panics |  | medium | todo | 0% | T1203 |
 | [T1275](tasks/T1275-mixed-returning-return-code.md) | Calls between dialects: RETURN-CODE after a program whose header has RETURNING, called without it |  | medium | todo | 0% | T1227 |
 | [T1281](tasks/T1281-mf-published-data-results.md) | Undefined data with published results: size error without the phrase, a digit which is none, spaces in PIC 9 |  | medium | todo | 0% |  |
@@ -1036,6 +1047,12 @@ Entered from docs/todo.md on 2026-12-21: 53 tasks. Priority: AI-for-COBOL goal, 
 | [T1308](tasks/T1308-graph-exact-other-dialects.md) | Graph and check: exact answers for places left as unknown (ACUCOBOL-GT RECEIVE and WAIT, Hitachi REPLY) | - | medium | todo | 0% | T1268 |
 | [T1311](tasks/T1311-java-class-before-program.md) | Java runs a source with a class before the first program, which run refuses | - | medium | todo | 0% | T1213 |
 | [T1315](tasks/T1315-native-functions-one-table.md) | Native functions called from generated LLVM: one table of names and argument types | - | medium | todo | 0% | T1304 |
+| [T1319](tasks/T1319-mf-chain-to-a-file.md) | Micro Focus: CHAIN to a program file by its name | - | medium | todo | 0% |  |
+| [T1326](tasks/T1326-comp5-json-xml-by-dialect.md) | JSON and XML of COMP and COMP-5 past the picture: evidence per dialect | - | medium | todo | 0% |  |
+| [T1327](tasks/T1327-docs-links-and-small-rows.md) | Test of links and anchors in the docs; rows and tests left by the docs check of 307 | - | medium | todo | 0% |  |
+| [T1328](tasks/T1328-set-address-returning-and-method-parameter.md) | SET ADDRESS OF an item whose storage is a RETURNING item or a parameter of a method | - | medium | todo | 0% | T1140 |
+| [T1329](tasks/T1329-length-of-linkage-item-without-address.md) | LENGTH OF a LINKAGE item which has no address is refused | - | medium | todo | 0% |  |
+| [T1335](tasks/T1335-notice-old-headed-files.md) | OPEN notices a file which an earlier Cobaltite wrote with headers | - | medium | todo | 0% | T1317 |
 | [T0013](tasks/done/T0013-ibm-6-5.md) | Enterprise COBOL 6.5 manuals | manual-researcher | medium | merged | 100% |  |
 | [T0017](tasks/done/T0017-fujitsu-literal-separator.md) | Separator required between a literal and the next word (.5E) | grammar-engineer | medium | merged | 100% |  |
 | [T0018](tasks/done/T0018-diagrams-other-dialects.md) | Syntax diagrams as specs: IBM, Fujitsu, Hitachi, RM | grammar-engineer | medium | merged | 0% |  |
@@ -1199,8 +1216,11 @@ Entered from docs/todo.md on 2026-12-21: 53 tasks. Priority: AI-for-COBOL goal, 
 | [T1101](tasks/done/T1101-gc-ibm-mvs-active-performs.md) | GnuCOBOL - GC+IBM and GC+MVS come back at the end of any active PERFORM range, as cobc -std=ibm and -std=mvs do | runtime-engineer | medium | merged | 100% | T0935 |
 | [T1105](tasks/done/T1105-mf-json-xml-odo-points.md) | MF JSON and XML: URR060 at unguaranteed, and what UXJ031 rests on | runtime-engineer | medium | merged | 100% | T1078 |
 | [T1109](tasks/done/T1109-java-exit-section-last-paragraph.md) | Java - EXIT SECTION in a last paragraph that is itself performed comes back from that PERFORM, run goes on behind the section | java-engineer (a8859a99a48c79b8e) | medium | merged | 100% | T1101 |
+| [T1182](tasks/done/T1182-cics-dli-first.md) | CICS and DL/I: long TS queue names stop, updates of DL/I give DJ, a generic browse loses records |  | medium | merged | 100% |  |
 | [T1190](tasks/done/T1190-procobol-host-entry.md) | Pro*COBOL: what the precompiler reads of a host variable's entry |  | medium | merged | 100% | T1176 |
 | [T1222](tasks/done/T1222-rocket-threads-slowly.md) | Read the listed threads of community.rocketsoftware.com slowly |  | medium | merged | 100% |  |
+| [T1253](tasks/done/T1253-gc-comp5-corresponding.md) | GnuCOBOL: PIC X(n) COMP-5 is a number (cobc adds the pair of CORRESPONDING); we skip it |  | medium | merged | 100% | T1143, T1270 |
+| [T1270](tasks/done/T1270-gc-comp5-below-zero.md) | GnuCOBOL: SUBTRACT, ADD, SET DOWN BY and SUBTRACT CORRESPONDING on an unsigned COMP-5 item which goes below zero |  | medium | merged | 100% |  |
 | [T0005](tasks/done/T0005-c6-memory-real-size.md) | C6: measure parser memory on a program of real size | grammar-engineer | medium | dropped | 0% |  |
 | [T0031](tasks/done/T0031-docs-translations.md) | Bring zh and ja docs up to the English | docs-writer | medium | dropped | 0% | T0001 |
 | [T0065](tasks/done/T0065-ibm-mq.md) | IBM MQ: execute MQI calls | manual-researcher | medium | dropped | 0% |  |
@@ -1273,6 +1293,7 @@ Entered from docs/todo.md on 2026-12-21: 53 tasks. Priority: AI-for-COBOL goal, 
 | [T1204](tasks/T1204-rm-inspect-trailing.md) | RM/COBOL: INSPECT with TRAILING |  | low | todo | 0% |  |
 | [T1241](tasks/T1241-zero-divide-in-subscript.md) | A division by zero in a subscript: run does ON SIZE ERROR, compiled and Java stop, cobc crashes |  | low | todo | 0% |  |
 | [T1245](tasks/T1245-graph-section-in-perform.md) | Graph: the order of evaluation of a section used as a function in FROM, BY and UNTIL of PERFORM VARYING |  | low | todo | 0% | T1196 |
+| [T1337](tasks/T1337-constant-items-implicit-writes.md) | CONSTANT items as targets of implicit writes: SORT/MERGE with RECORD VARYING DEPENDING ON, RELATIVE KEY | - | low | todo | 0% | T1268 |
 | [T0002](tasks/done/T0002-analyze-format-fragments.md) | analyze: try the programs that tests build with format! | runtime-engineer | low | merged | 100% |  |
 | [T0009](tasks/done/T0009-netcobol-v13.md) | NetCOBOL V13: reserved words and grammar marks | manual-researcher | low | merged | 100% |  |
 | [T0010](tasks/done/T0010-iso-2023-words.md) | ISO 2023: reserved words and marks | manual-researcher | low | merged | 100% |  |

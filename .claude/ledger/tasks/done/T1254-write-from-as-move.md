@@ -3,7 +3,7 @@ id: T1254
 title: "WRITE, REWRITE and RELEASE FROM go through the functions of a written MOVE (HOST-NUMMOVE, TRUNC"ACU", check_moved, cut_comp_5)"
 short: "Micro Focus：WRITE FROM 与普通 MOVE 不一致"
 batch: 307
-state: merge-queue
+state: merged
 priority: high
 size: S
 estimate_h: 5
@@ -13,8 +13,8 @@ depends: [T0948]
 claims: []
 worktree: /home/demo/Workspaces/koopa-rs-t1226-justified
 branch: t1226-justified
-progress: 97
-updated: 2026-12-31 16:51
+progress: 100
+updated: 2026-12-31 21:00
 kind: code
 phases: [study, design, code, unit]
 ---
@@ -24,6 +24,8 @@ phases: [study, design, code, unit]
 Found by reading in T0948; not tried. Same proof as into_moves.rs: FROM against MOVE and WRITE, for each record, sender and directive, in the three ways.
 
 ## Log
+
+- 2026-12-31 21:00 pushed with delivery 307 (main 29a360b0dc).
 
 - 2026-12-30 18:49 task-investigator: study written: studies/T1254.md, points, matrix. FROM leaves out more than the brief says: the table of MOVE (IBM, MF, GC; nothing in check), index, object reference; bits and DBCS literals are refused though valid. New size 5 h in 3 slices. T1226 first (the same line of record_of). Handed in at the gate, 18:52.
 - 2026-12-30 19:26 feasibility-checker: Study checked: 17,736 results compiled as run; REWRITE and RELEASE in Java; URR061 with TRUNC"ACU" is one function, cured here. Design: design/files.md, "FROM is the written MOVE of its operand to the record" and "What FROM as a MOVE ... change", move-arithmetic.md, MOVE, step 5; rows 1243 to 1269, 1280 to 1289, 1296. 9d0e0e75b in t1254-from; local-run docs 11 of 11; no program of the new code has run. For the engineer: Second commit: move_one, table, Java, guide page. Third: the mark of the grammar for a literal (golden full). Slice 3 of the study falls out of the first.

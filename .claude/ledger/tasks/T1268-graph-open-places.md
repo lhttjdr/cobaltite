@@ -121,3 +121,4 @@ studies/T1187.md, sections 3, 4 and 12; the list by statement: selfcheck/T1268-l
 - tests: 8 library crates, 11 command test targets, golden full, NIST subset, precheck: green (selfcheck/T1268-logs)
 - forms suite now about 60 s (walk about 6 s before round 3, not measured alone now)
 
+- 2026-12-31 20:52 design-reviewer-d: design RETURNED (words changed after 578bad3ae, at 898d71ee6): (1) SET ... TO LENGTH OF A loses A without a word, RDS-032 cannot see it, forms.tsv:275 pins it (P36); (2) RDS-032 claims each syntax and all programs, the test has no MF, ISO 2002 alone, .cbl and .cob files only; (3) managedExpression: only own names walked, not told. The decisions themselves are right; format 29 is right and T1306's design fits (29 in the same delivery, 30 after a push). Text in gates.tsv.

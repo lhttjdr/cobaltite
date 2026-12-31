@@ -3,7 +3,7 @@ id: T1270
 title: "GnuCOBOL: SUBTRACT, ADD, SET DOWN BY and SUBTRACT CORRESPONDING on an unsigned COMP-5 item which goes below zero"
 short: "GnuCOBOL：无符号 COMP-5 减到负数时结果错"
 batch: 307
-state: merge-queue
+state: merged
 priority: medium
 branch: t1256-usage
 size: S
@@ -14,7 +14,7 @@ depends: []
 claims: []
 progress: 100
 actual_min: 391
-updated: 2026-12-31 14:35
+updated: 2026-12-31 21:00
 kind: code
 phases: [study, design, code, unit]
 ---
@@ -30,6 +30,8 @@ PIC 9(4) COMP-5, N = 0, SUBTRACT 1 FROM N: cobc 3.2 gives 65535, run and Java 1.
 - 2026-12-30 19:18 → 2026-12-30 20:00 feasibility-checker (42 min)
 
 ## Log
+
+- 2026-12-31 21:00 pushed with delivery 307 (main 29a360b0dc).
 - 2026-12-30 20:00 feasibility-checker: study (studies/T1270.md) and design handed over: NUM-740 to 757, design/move-arithmetic.md. Found: level 66 as receiver (NUM-754, defect row); 9(2)V99 COMP-5 with two operands and -std=ibm gives 2.00, ours 6.00
 - 2026-12-30 20:00 PM: it changes results, so it is no small task by the README: its study is checked by a second reviewer beside the review of the design, though the gate took "small:".
 - 2026-12-30 20:44 feasibility-checker: study round 2 handed over; design 67fad53ba is ready with proof (NUM-740 to 764, T1270-rules.log) and is submitted when the study has passed: gate.py submit T1270 design feasibility-checker "67fad53ba". New: rule 3 (NOT ON SIZE ERROR alone with COMP-5 in every arithmetic statement), PERFORM VARYING with COMP which is cut. Findings: two operands with -std=ibm and mvs change nothing in an item with decimals; GC+MVS says binary = "bytes", bs2000 cuts

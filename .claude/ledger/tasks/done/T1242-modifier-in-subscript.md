@@ -3,7 +3,7 @@ id: T1242
 title: "A reference modification inside a subscript is taken for the operand's own: 15 other places in semantics"
 short: "下标里的部分引用被当成字段本身的：另外 15 处"
 batch: 307
-state: merge-queue
+state: merged
 priority: high
 size: S
 estimate_h: 3
@@ -15,7 +15,7 @@ claims: [crates/cobaltite-semantics/src/{syntax,types,prototypes,calls,given,use
 branch: t1242-own-part
 worktree: ../koopa-rs-t1242-own-part
 progress: 100
-updated: 2026-12-31 14:45
+updated: 2026-12-31 21:00
 kind: code
 phases: [study, design, code, unit]
 ---
@@ -25,6 +25,8 @@ phases: [study, design, code, unit]
 Found by grep in T1196 (list in its task file), none tried. Table: each place x form x reader (check, lint, graph, run, compiled, Java). One function for the question.
 
 ## Log
+
+- 2026-12-31 21:00 pushed with delivery 307 (main 29a360b0dc).
 - 2026-12-30 15:08 task-investigator: study written: studies/T1242.md, selfcheck/T1242-points.md, T1242-matrix.tsv (169 lines, 54 programs in 3 dialects). types.rs:536 makes run, compiled and Java refuse valid programs (ADD 1 TO T (FUNCTION NUMVAL (P (1:1)))) in MF, IBM and GC; 10 more places give false or lost findings, 5 have no effect. Estimate 3 h in two slices, after T1196.
 - 2026-12-30 16:13 feasibility-checker and internal-designer: study checked and passed; design written: design/own-part.md, rows OWP-001 to 058 (52 rows), matrix 233 lines. Found beside the study: RETURNING of a prototype, a CALL by the header of a program (prototypes/called_as.rs), the function in texts.rs:459. Every refused program gives the expected value with cobc 3.2.
 

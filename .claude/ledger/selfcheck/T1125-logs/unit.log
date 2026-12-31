@@ -5671,3 +5671,263 @@ suite oracle: //localhost:32768/CBL_R33DF99_A441D_ORACLE, no database in JA16SJI
    Compiling cobaltite-java v0.1.0 (/home/ubuntu/src/crates/cobaltite-java)
    Compiling cobaltite-interp v0.1.0 (/home/ubuntu/src/crates/cobaltite-interp)
    Compiling cobaltite-native v0.1.0 (/home/ubuntu/src/crates/cobaltite-native)
+   Compiling cobaltite-llvm v0.1.0 (/home/ubuntu/src/crates/cobaltite-llvm)
+   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `test` profile [optimized] target(s) in 1m 07s
+  Executable tests/oracle.rs (/home/ubuntu/t/debug/build/cobaltite-cli/65b54e4a799cf218/out/oracle-65b54e4a799cf218)
+    Finished `test` profile [optimized] target(s) in 0.12s
+     Running tests/oracle.rs (/home/ubuntu/t/debug/build/cobaltite-cli/65b54e4a799cf218/out/oracle-65b54e4a799cf218)
+
+running 1 test
+   Compiling proc-macro2 v1.0.107
+   Compiling quote v1.0.47
+   Compiling unicode-ident v1.0.27
+   Compiling libc v0.2.191
+   Compiling autocfg v1.5.1
+   Compiling rustversion v1.0.23
+   Compiling scopeguard v1.2.0
+   Compiling cfg-if v1.0.5
+   Compiling serde_core v1.0.230
+   Compiling syn v1.0.109
+   Compiling equivalent v1.0.3
+   Compiling serde v1.0.230
+   Compiling winnow v1.0.5
+   Compiling hashbrown v0.17.2
+   Compiling toml_writer v1.2.0+spec-1.1.0
+   Compiling toml_datetime v1.1.3+spec-1.1.0
+   Compiling simdutf8 v0.1.5
+   Compiling multiversion_no_op v1.0.0
+   Compiling core_detect v1.0.0
+   Compiling memchr v2.8.4
+   Compiling shlex v2.0.1
+   Compiling strsim v0.10.0
+   Compiling ident_case v1.0.1
+   Compiling fnv v1.0.7
+   Compiling cobaltite-rules v0.1.0 (/home/ubuntu/src/crates/cobaltite-rules)
+   Compiling find-msvc-tools v0.1.18
+   Compiling unicode-segmentation v1.14.0
+   Compiling parking_lot_core v0.9.12
+   Compiling iana-time-zone v0.1.65
+   Compiling signal-hook v0.3.18
+   Compiling libm v0.2.16
+   Compiling rustix v1.1.6
+   Compiling log v0.4.35
+   Compiling regex-syntax v0.8.12
+   Compiling thiserror v2.0.21
+   Compiling paste v1.0.15
+   Compiling smallvec v1.16.6
+   Compiling lock_api v0.4.14
+   Compiling num-traits v0.2.19
+   Compiling zmij v1.0.23
+   Compiling linux-raw-sys v0.12.1
+   Compiling tinyvec v1.13.3
+   Compiling litrs v1.1.0
+   Compiling bitflags v2.13.2
+   Compiling once_cell v1.21.4
+   Compiling cc v1.14.0
+   Compiling serde_json v1.0.157
+   Compiling pxfm v0.1.30
+   Compiling cobaltite-plsql-base v0.1.0 (/home/ubuntu/src/crates/cobaltite-plsql-base)
+   Compiling indexmap v2.14.2
+   Compiling itoa v1.0.19
+   Compiling aho-corasick v1.1.5
+   Compiling toml_parser v1.1.7+spec-1.1.0
+   Compiling convert_case v0.10.0
+   Compiling unicode-normalization v0.1.26
+   Compiling document-features v0.2.12
+   Compiling odpic-sys v0.1.1 (/home/ubuntu/src/vendor/odpic-sys)
+   Compiling toml_edit v0.25.21+spec-1.1.0
+   Compiling regex-automata v0.4.19
+   Compiling encoding_rs v0.8.44
+   Compiling num-integer v0.1.47
+   Compiling chrono v0.4.46
+   Compiling syn v3.0.10
+   Compiling syn v2.0.119
+   Compiling num-bigint v0.4.8
+   Compiling errno v0.3.15
+   Compiling mio v1.2.6
+   Compiling regex v1.13.2
+   Compiling signal-hook-registry v1.4.9
+   Compiling parking_lot v0.12.5
+   Compiling serde_derive v1.0.230
+   Compiling thiserror-impl v2.0.21
+   Compiling derive_more-impl v2.1.1
+   Compiling cobaltite-plsql v0.1.0 (/home/ubuntu/src/crates/cobaltite-plsql)
+   Compiling cobaltite-core v0.1.0 (/home/ubuntu/src/crates/cobaltite-core)
+   Compiling signal-hook-mio v0.2.5
+   Compiling darling_core v0.13.4
+   Compiling derive_more v2.1.1
+   Compiling darling_macro v0.13.4
+   Compiling crossterm v0.29.0
+   Compiling darling v0.13.4
+   Compiling oracle_procmacro v0.1.2
+   Compiling cobs v0.3.0
+   Compiling oracle v0.6.3 (/home/ubuntu/src/vendor/oracle)
+   Compiling postcard v1.2.0
+   Compiling cobaltite-runtime v0.1.0 (/home/ubuntu/src/crates/cobaltite-runtime)
+   Compiling cobaltite-mcs v0.1.0 (/home/ubuntu/src/crates/cobaltite-mcs)
+   Compiling cobaltite-console v0.1.0 (/home/ubuntu/src/crates/cobaltite-console)
+   Compiling cobaltite-description v0.1.0 (/home/ubuntu/src/crates/cobaltite-description)
+   Compiling cobaltite-native v0.1.0 (/home/ubuntu/src/crates/cobaltite-native)
+test statements_of_pro_cobol has been running for over 60 seconds
+    Finished `dev` profile [optimized] target(s) in 1m 01s
+test statements_of_pro_cobol ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 95 filtered out; finished in 244.96s
+
+listener of cobaltite-oracle-3399577: 0 refusals during the run
+most cobaltite-oracle-3399577: processes 102 of	400
+most cobaltite-oracle-3399577: sessions 131 of        622
+listener of cobaltite-oracle-ja16sjis: 0 refusals during the run
+most cobaltite-oracle-ja16sjis: processes 98 of        200
+most cobaltite-oracle-ja16sjis: sessions 125 of        322
+##mq
+   Compiling cobaltite-description v0.1.0 (/home/ubuntu/src/crates/cobaltite-description)
+   Compiling cobaltite-java v0.1.0 (/home/ubuntu/src/crates/cobaltite-java)
+   Compiling cobaltite-interp v0.1.0 (/home/ubuntu/src/crates/cobaltite-interp)
+   Compiling cobaltite-native v0.1.0 (/home/ubuntu/src/crates/cobaltite-native)
+   Compiling cobaltite-llvm v0.1.0 (/home/ubuntu/src/crates/cobaltite-llvm)
+   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `test` profile [optimized] target(s) in 41.68s
+  Executable tests/mq_mode.rs (/home/ubuntu/t/debug/build/cobaltite-cli/b4c97c4f84c5da45/out/mq_mode-b4c97c4f84c5da45)
+  Executable tests/mq_queue_manager.rs (/home/ubuntu/t/debug/build/cobaltite-cli/768ce83245e02f84/out/mq_queue_manager-768ce83245e02f84)
+    Finished `test` profile [optimized] target(s) in 0.12s
+     Running tests/mq_mode.rs (/home/ubuntu/t/debug/build/cobaltite-cli/b4c97c4f84c5da45/out/mq_mode-b4c97c4f84c5da45)
+
+running 1 test
+test arguments_are_looked_for_only_while_some_bytes_are_not_known_q101830_ ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 18 filtered out; finished in 0.15s
+
+     Running tests/mq_queue_manager.rs (/home/ubuntu/t/debug/build/cobaltite-cli/768ce83245e02f84/out/mq_queue_manager-768ce83245e02f84)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 8 filtered out; finished in 0.00s
+
+##end
+pool-run: sccache: Compile requests 207 Cache hits 99 Cache misses 19 Non-cacheable calls 84 
+pool-run: took i-0642e5c8a49b7d09c (2 other runs there)
+## rerun of run 18 without the three names of removed lines, and tests of rows not in the list
+2c7f9f1ce T1125: one list of the checks of an operation for run, compiled programs and Java
+##run 18
+    Finished `test` profile [optimized] target(s) in 0.19s
+     Running tests/three_ways.rs (/home/ubuntu/t/debug/build/cobaltite-cli/e45b2300d6536730/out/three_ways-e45b2300d6536730)
+
+running 2 tests
+test three_ways_worker ... ignored, a process of three_ways
+    Finished `dev` profile [optimized] target(s) in 0.16s
+three_ways: 159 of 58199 programs of the tests, in 30 s
+three_ways: 40 generated: 8 sources of 20 of them, 40 run alone
+three_ways: 199 programs: 40 refused by run too, 154 compiled, 150 in Java, 46 differ, in 44 s
+three_ways: 5 not compared: a version whose storage rules are not known
+three_ways: 40 tests followed only in part, as they have too many steps
+three_ways: 1242 tests in which no program is found
+three_ways: apps/cobaltite-cli/tests/three_ways.rs::three_ways_worker: nothing to compare in apps/cobaltite-cli/tests/three_ways.rs::three_ways_worker
+three_ways: apps/cobaltite-cli/tests/three_ways.rs::results_of_run: nothing to compare in apps/cobaltite-cli/tests/three_ways.rs::results_of_run
+three_ways: apps/cobaltite-cli/tests/three_ways.rs::marks_change_nothing: nothing to compare in apps/cobaltite-cli/tests/three_ways.rs::marks_change_nothing
+three_ways: apps/cobaltite-cli/tests/three_ways.rs::a_turn_asks_for_the_new_place_hrlhlhdpf60ru032_hrlhlhpdfa02_hrlhlhpdfc03: nothing to compare in apps/cobaltite-cli/tests/three_ways.rs::a_turn_asks_for_the_new_place_hrlhlhdpf60ru032_hrlhlhpdfa02_hrlhlhpdfc03
+three_ways: apps/cobaltite-cli/tests/three_ways.rs::differences_of_the_probe_have_whole_names: nothing to compare in apps/cobaltite-cli/tests/three_ways.rs::differences_of_the_probe_have_whole_names
+three_ways: apps/cobaltite-cli/tests/three_ways.rs::ids_of_coverage_are_those_of_the_graph: nothing to compare in apps/cobaltite-cli/tests/three_ways.rs::ids_of_coverage_are_those_of_the_graph
+three_ways: apps/cobaltite-cli/tests/three_ways.rs::differences_need_a_line: nothing to compare in apps/cobaltite-cli/tests/three_ways.rs::differences_need_a_line
+three_ways: apps/cobaltite-cli/tests/three_ways.rs::a_worker_has_one_processor: nothing to compare in apps/cobaltite-cli/tests/three_ways.rs::a_worker_has_one_processor
+three_ways: apps/cobaltite-cli/tests/three_ways.rs::ids_of_the_graphs_of_the_case_tables: nothing to compare in apps/cobaltite-cli/tests/three_ways.rs::ids_of_the_graphs_of_the_case_tables
+three_ways: 199 of 69826 programs, not a whole run (COBALTITE_THREE_WAYS)
+three_ways: the programs of each kind are in /home/ubuntu/t/tmp/three-ways-summary.txt
+test three_ways ... ok
+
+test result: ok. 1 passed; 0 failed; 1 ignored; 0 measured; 34 filtered out; finished in 44.91s
+
+##rows
+   Compiling cobaltite-java v0.1.0 (/home/ubuntu/src/crates/cobaltite-java)
+    Finished `test` profile [optimized] target(s) in 2.39s
+  Executable tests/refused_when_run.rs (/home/ubuntu/t/debug/build/cobaltite-java/0e49f51eaf720f40/out/refused_when_run-0e49f51eaf720f40)
+    Finished `test` profile [optimized] target(s) in 0.12s
+     Running tests/refused_when_run.rs (/home/ubuntu/t/debug/build/cobaltite-java/0e49f51eaf720f40/out/refused_when_run-0e49f51eaf720f40)
+
+running 20 tests
+test returning_national_digits_which_were_not_set ... ok
+test first_program_which_is_called_has_no_main_hrlhlhpdf620s001 ... ok
+test returning_which_does_not_fit_in_a_call_not_executed_hrlhlhpdf804 ... ok
+test exit_program_giving_a_parameter_in_the_first_program_hrlhlhpdf907 ... ok
+test first_program_with_parameters_beside_callbacks_hrlhlhpdf620s001_clentr09 ... ok
+test first_program_whose_parameter_nothing_checks_hrlhlhpdf620s001_hrlhlhpdf60l ... ok
+test use_for_debugging_which_is_wrong ... ok
+test subscript_which_the_statement_sets_before_a_parameter_hrlhlhpdf620s001 ... ok
+test first_program_whose_parameter_a_read_or_a_contained_program_uses_hrlhlhpdf620s001 ... ok
+test part_of_linkage_item_shorter_than_the_parameter_hrlhlhclanu045f005_hrlhlhdpf602 ... ok
+test first_program_which_does_not_use_its_parameters_hrlhlhpdf620s001 ... ok
+test occurrences_before_a_part_behind_the_argument_hrlhlhpdf40f_hrlhlhexam04 ... ok
+test returning_an_item_which_was_not_set ... ok
+test if_with_nothing_to_do_evaluates_its_condition_hrlhlhpdf90a ... ok
+test address_of_a_parameter_the_first_program_was_not_given_hrlhlhpdf620s001_hrlhlhpdf60l ... ok
+test linage_without_a_valid_number_hrlhlhpdf40e ... ok
+test by_value_not_described_as_the_parameter_hrlhlhpdf804 ... ok
+test first_of_two_errors_of_a_call_hrlhlhpdf804 ... ok
+test first_program_without_its_parameters_hrlhlhpdf620s001 ... ok
+test first_of_two_errors_with_a_parameter_hrlhlhpdf620s001 ... ok
+
+test result: ok. 20 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 28.98s
+
+   Compiling cobaltite-interp v0.1.0 (/home/ubuntu/src/crates/cobaltite-interp)
+    Finished `test` profile [optimized] target(s) in 2.36s
+  Executable unittests src/lib.rs (/home/ubuntu/t/debug/build/cobaltite-interp/4a05393c75b1f229/out/cobaltite_interp-4a05393c75b1f229)
+  Executable tests/options.rs (/home/ubuntu/t/debug/build/cobaltite-interp/9674e1df20e62caf/out/options-9674e1df20e62caf)
+    Finished `test` profile [optimized] target(s) in 0.10s
+     Running unittests src/lib.rs (/home/ubuntu/t/debug/build/cobaltite-interp/4a05393c75b1f229/out/cobaltite_interp-4a05393c75b1f229)
+
+running 2 tests
+test unspecified::tests::failure_of_a_refused_point_has_its_code ... ok
+test unspecified::tests::reached_points_have_their_first_position_hrlhlhclanu944 ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/options.rs (/home/ubuntu/t/debug/build/cobaltite-interp/9674e1df20e62caf/out/options-9674e1df20e62caf)
+
+running 41 tests
+test ibm_entry_with_parameters_refused_before_the_run ... ok
+test gnucobol_assign_between_files ... ok
+test ibm_rest_of_area_passed_to_a_routine_which_is_not_executed ... ok
+test ibm_rest_of_area_moved_to_linkage ... ok
+test gnucobol_octal_literals ... ok
+test ibm_rest_of_area_kept_between_calls ... ok
+test ibm_rest_of_area_address_kept ... ok
+test ibm_rest_of_area ... ok
+test ibm_rest_of_area_global_and_returning ... ok
+test ibm_rest_of_area_kept_by_callee ... ok
+test ibm_currency_option_case_sc27_8714_03_p358_language_reference_p129 ... ok
+test ibm_rest_of_area_rewrite ... ok
+test ibm_rest_of_area_global_and_external_reads ... ok
+test programs_of_a_batch ... ok
+test gnucobol ... ok
+test ibm_digits ... ok
+test ibm_rest_of_area_released ... ok
+test name_lengths ... ok
+test ibm_records_for_the_printer ... ok
+test ibm_numbers ... ok
+test ibm_lengths_of_records_read ... ok
+test ibm_signs_in_comparisons ... ok
+test refused_options ... ok
+test gnucobol_ignores_define_in_cbl_cobc_3_2_measured ... ok
+test mf_entcobol_floats_hrlhlpdf603s005 ... ok
+test where_cards_are ... ok
+test ibm_static_calls ... ok
+test options_no_manual_settles_udi009_udi059_sc27_8714_03_p388 ... ok
+test ibm_rest_of_area_passed_by_call ... ok
+test ibm_lengths_of_keyed_records_read ... ok
+test ibm_rest_of_area_read_by_set ... ok
+test ibm_parts_of_length_0 ... ok
+test ibm_program_names ... ok
+test ibm_rest_of_area_passed_with_addresses ... ok
+test micro_focus_parts_of_length_0_hrcdrhcdir6q ... ok
+test ibm_others ... ok
+test ibm_extended_floats_sc27_8714_03_p800 ... ok
+test micro_focus ... ok
+test ibm_rest_of_area_carried_by_move ... ok
+test ibm_rest_of_area_forgetting ... ok
+test define_in_cbl_read_otherwise_refused_cobc_3_2_measured_sc27_8714_03_pp_360_361 ... ok
+
+test result: ok. 41 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.21s
+
+##end
+pool-run: sccache: Compile requests 3 Cache hits 0 Cache misses 0 Non-cacheable calls 3 

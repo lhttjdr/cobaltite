@@ -3,7 +3,7 @@ id: T1213
 title: "check, lint and analyze read debugging lines as comments even WITH DEBUGGING MODE (MF, IBM, GC)"
 short: "check/lint/流程图：WITH DEBUGGING MODE 时调试行被当注释"
 batch: 307
-state: merge-queue
+state: merged
 priority: high
 size: S
 estimate_h: 2
@@ -13,7 +13,7 @@ from_sprint: 303
 depends: []
 claims: []
 progress: 100
-updated: 2026-12-31 14:50
+updated: 2026-12-31 21:00
 branch: t1213-debugging
 worktree: koopa-rs-t1213-debugging
 commits: [6da9d5b3c, 658b13786, 36fbd7932, 907218f74, 83f15aaea, 9e041c978, f2973bd6c, 6e69b268e]
@@ -39,6 +39,8 @@ OLC-082. A valid program gets 'problem: X is not defined', and the graph lacks t
 - 2026-12-31 15:27 → 15:33 internal-designer (design, round 5: cut)
 
 ## Log
+
+- 2026-12-31 21:00 pushed with delivery 307 (main 29a360b0dc).
 
 
 - 2026-12-30 14:48: study in studies/T1213.md, 96 lines of table, 20 points; check, lint and graph read D lines as comments because only `executing` sets the source stage; valid files of two programs are refused by run too (MF, IBM); web not searched (EXEC SQL, slice 3). Hand-over: decisions D1 to D5 of the study.

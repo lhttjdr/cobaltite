@@ -3,7 +3,7 @@ id: T1203
 title: "Micro Focus: a contained program with RETURNING is refused"
 short: "Micro Focus：内含程序带 RETURNING 被拒绝"
 batch: 307
-state: merge-queue
+state: merged
 priority: high
 size: S
 estimate_h: 2.5
@@ -14,8 +14,8 @@ depends: []
 claims: [crates/cobaltite-semantics/src/{calls,uses,prototypes}.rs, crates/cobaltite-graph/src/again.rs, crates/cobaltite-ir/src/calls.rs, crates/cobaltite-java/tests/micro_focus.rs, design/calls.md, design/cases/calls.tsv]
 branch: t1203-returning
 worktree: ../koopa-rs-t1203-returning
-progress: 90
-updated: 2026-12-31 15:37
+progress: 100
+updated: 2026-12-31 21:00
 kind: code
 phases: [study, design, code, unit]
 ---
@@ -25,6 +25,8 @@ phases: [study, design, code, unit]
 Valid code refused: crates/cobaltite-ir/src/calls.rs:572; HRLHLHDPF602, HRLHLHPDF403. Found by the study of T1145. run, compiled, Java; the graph, check and lint.
 
 ## Log
+
+- 2026-12-31 21:00 pushed with delivery 307 (main 29a360b0dc).
 - 2026-12-30 15:08 task-investigator: study written: studies/T1203.md, selfcheck/T1203-points.md, T1203-matrix.tsv (119 lines, 115 programs). One condition refuses it (ir/calls.rs:571); run and compiled are shown right by a stand-in (call convention 1024), Java by reading. New: USING or RETURNING of a GLOBAL LINKAGE item of the container panics in every dialect (semantics/calls.rs:1173, 1908). Estimate 2.5 h in two slices.
 - 2026-12-30 16:13 feasibility-checker and internal-designer: study checked and passed; design written: design/calls.md 'Programs within another one', rows CALLS-1500 to 1509 (slice 1, crash) and 1520 to 1545 (slice 2, rule). The crash comes with every GLOBAL item of the container, also WORKING-STORAGE and FD. Java of slice 2 is by reading: first thing in its code.
 

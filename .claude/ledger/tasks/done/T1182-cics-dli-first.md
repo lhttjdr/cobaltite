@@ -3,7 +3,7 @@ id: T1182
 title: "CICS and DL/I: long TS queue names stop, updates of DL/I give DJ, a generic browse loses records"
 short: "CICS 长队列名停止；DL/I 更新和部分键浏览出错"
 batch: 307
-state: merge-queue
+state: merged
 priority: medium
 size: M
 estimate_h: 4.5
@@ -15,8 +15,8 @@ worktree: /home/demo/Workspaces/koopa-rs-t1182-cics-dli
 branch: t1182-cics-dli
 claims: [design/dli.md, design/cics-files-queues.md, design/cases/cics-dli.tsv, design/cases/dli.tsv, crates/cobaltite-description/src/cics/exec/store.rs, crates/cobaltite-description/src/cics/exec/commands.rs, crates/cobaltite-description/src/dli/exec.rs, crates/cobaltite-description/src/dli/exec/store.rs]
 commits: [029862be8, 17d344aff, 1dcffa7eb, 8b34dabef, 320431721, 1b25f7555]
-progress: 97
-updated: 2026-12-31 15:19
+progress: 100
+updated: 2026-12-31 21:00
 parent: T0902
 kind: code
 phases: [study, design, code, unit]
@@ -27,6 +27,8 @@ phases: [study, design, code, unit]
 Slices 1, 2 and 4 of studies/T0902.md, with pages and places there. The study is done; W3 (HERE) needs a second source first. Affected: section 5 of the study; tests of today pin wrong results (section 2 D).
 
 ## Log
+
+- 2026-12-31 21:00 pushed with delivery 307 (main 29a360b0dc).
 
 - 2026-12-30 13:35 internal-designer: design/cics-files-queues.md, design/dli.md, design/cases/cics-dli.tsv (83 rows, CICS) and design/cases/dli.tsv (54 rows, DLI-120 to 179 and 200 to 202, in the page and table of T1141, whose commit 0398a602c is merged); together 68 defect, 53 right today, 16 unsettled. All trials: selfcheck/T1182-logs/today.log; the programs: ~/.cobaltite/scratch-moved/T1182 (today.py makes them, t1.py to t8.py, folder d).
 - New against the study: any other call on the PCB ends the hold, a rejected one too (IMS13 p. 9); GNP with search arguments after P and an ISRT elsewhere panics or gives a wrong key; an address of zeros is the start of an ESDS (APG p. 595); CICS/MVS 1991 p. 81 confirms READ RRN GTEQ and GTEQ of an ESDS.
