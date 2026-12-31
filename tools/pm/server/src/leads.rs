@@ -43,7 +43,7 @@ async fn resolve(service: Data<Service>, http: HttpRequest) -> Answered {
         as_on_the_board(reader, around, &mut found)?;
         Ok(found)
     };
-    service.screen(found).await
+    service.read_around(found).await
 }
 
 async fn file(service: Data<Service>, http: HttpRequest) -> Answered {

@@ -409,7 +409,7 @@ impl Reader {
         let desk = Desk::new(self, around)?;
         let mut lines: Vec<(String, Line)> = Vec::new();
         for (issue, own) in desk.lines()? {
-            lines.extend(own.into_iter().map(|l| (issue.clone(), l)));
+            lines.extend(own.iter().map(|l| (issue.clone(), l.clone())));
         }
         lines.sort_by(|a, b| (a.1.at, &a.1.step).cmp(&(b.1.at, &b.1.step)));
         let keys: HashMap<String, String> = desk
@@ -616,9 +616,9 @@ impl Reader {
             desk.newest(template)?.task(key)?.reviewer.first().cloned()
         };
         let mut handed: HashMap<String, i64> = HashMap::new();
-        for line in desk.lines()?.into_values().flatten() {
+        for line in desk.lines()?.values().flatten() {
             if line.verb == "submit" {
-                handed.entry(line.step).or_insert(line.at);
+                handed.entry(line.step.clone()).or_insert(line.at);
             } else if let Some(from) = handed.remove(&line.step)
                 && let Some(role) = reviewer(&line.step)
             {
