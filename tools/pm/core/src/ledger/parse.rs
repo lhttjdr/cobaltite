@@ -321,6 +321,15 @@ fn time(body: &str, lines: &mut Vec<TimeLine>) {
     }
 }
 
+/// The lines under `## Time` which have a time, each with its words.
+pub(crate) fn sessions(file: &str) -> impl Iterator<Item = (TimeLine, &str)> {
+    file.lines()
+        .skip_while(|l| l.trim_end() != "## Time")
+        .skip(1)
+        .take_while(|l| !l.starts_with("## "))
+        .filter_map(|l| Some((session(l)?, l)))
+}
+
 /// `- 2026-12-31 13:11 → 13:13 task-investigator (2 min; …)`; the second date only when it is another day.
 fn session(line: &str) -> Option<TimeLine> {
     let (from, rest) = date(line.strip_prefix("- ")?)?;

@@ -431,6 +431,8 @@ impl Service {
 }
 
 /// The service itself, for what no person does.
+pub use switch::compared;
+
 pub fn server() -> Actor {
     Actor {
         user: "server".into(),

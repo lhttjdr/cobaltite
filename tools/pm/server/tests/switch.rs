@@ -93,6 +93,7 @@ impl World {
         )
         .unwrap();
         fs::write(ledger.join("scores.tsv"), "task\tC\tM\tR\tG\tU\tground\n").unwrap();
+        fs::write(ledger.join("batches.tsv"), "task\tbatch\tground\n").unwrap();
         fs::write(ledger.join("README.md"), "The rules.\n").unwrap();
         // The mark is ignored as it is in this repository.
         let ignored = include_str!("../../../../.gitignore")
@@ -343,7 +344,7 @@ fn there_and_back() {
             .display()
             .to_string();
         let exported = name.starts_with("tasks")
-            || ["gates.tsv", "returns.tsv", "scores.tsv"].contains(&name.as_str());
+            || ["gates.tsv", "returns.tsv", "scores.tsv", "batches.tsv"].contains(&name.as_str());
         assert_eq!(
             mode & 0o222 == 0,
             exported,
@@ -722,18 +723,61 @@ fn the_program_says_what_does_not_fit() {
     let table = folder.path().join("table.tsv");
     fs::write(&table, service.switch_table().unwrap()).unwrap();
     drop(service); // it holds the lock
-    let done = Command::new(env!("CARGO_BIN_EXE_pm-server"))
-        .args(["switch", "--revision", "main"])
-        .args(["--from", table.to_str().unwrap()])
-        .args(["--db", folder.path().join("pm.db").to_str().unwrap()])
-        .args([
-            "--repository",
-            folder.path().join("repository").to_str().unwrap(),
-        ])
-        .args(["--pool", folder.path().join("pool").to_str().unwrap()])
-        .args(["--spool", folder.path().join("spool").to_str().unwrap()])
-        .output()
-        .unwrap();
+    let run = |more: &[&str]| {
+        Command::new(env!("CARGO_BIN_EXE_pm-server"))
+            .args(["switch", "--revision", "main"])
+            .args(["--from", table.to_str().unwrap()])
+            .args(["--db", folder.path().join("pm.db").to_str().unwrap()])
+            .args([
+                "--repository",
+                folder.path().join("repository").to_str().unwrap(),
+            ])
+            .args(["--pool", folder.path().join("pool").to_str().unwrap()])
+            .args(["--spool", folder.path().join("spool").to_str().unwrap()])
+            .args(more)
+            .output()
+            .unwrap()
+    };
+    // First the comparison with the files: there is none, an old one, one with a difference, and what the PM says of it.
+    let now = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .unwrap()
+        .as_secs();
+    for (line, words) in [
+        (None, "there is none"),
+        (
+            Some(format!("{}\t0\t61\t9\t\n", now - 3700)),
+            "61 minutes old",
+        ),
+        (
+            Some(format!(
+                "{}\t0\t61\t9\t\n{now}\t2\t63\t9\tgate B309 itdesign\n",
+                now - 60
+            )),
+            "2 unexplained: gate B309 itdesign",
+        ),
+    ] {
+        if let Some(line) = line {
+            fs::write(folder.path().join("compare.tsv"), line).unwrap();
+        }
+        let said = String::from_utf8(run(&[]).stderr).unwrap();
+        assert!(
+            said.contains(words) && said.contains("--explained"),
+            "{said}"
+        );
+    }
+    let done = run(&["--explained", "a table of its own"]);
+    let told = String::from_utf8(done.stdout).unwrap();
+    assert!(
+        told.contains("2 unexplained: gate B309 itdesign. The PM: a table of its own"),
+        "{told}"
+    );
+    fs::write(
+        folder.path().join("compare.tsv"),
+        format!("{now}\t0\t61\t9\t\n"),
+    )
+    .unwrap();
+    let done = run(&[]);
     let said = String::from_utf8(done.stderr).unwrap();
     assert_eq!(done.status.code(), Some(1));
     let lines: Vec<_> = said
@@ -927,4 +971,303 @@ fn a_delivery_goes_on_where_the_pm_said_it_is() {
     };
     assert_eq!(states("B309"), ["done", "done", "doing", "doing", "todo"]);
     assert_eq!(states("B310"), ["review", "todo", "todo", "todo", "todo"]);
+}
+
+fn page(world: &World, id: &str) -> serde_json::Value {
+    let (service, path) = (world.service.clone(), format!("/api/issues/{id}"));
+    actix_web::rt::System::new().block_on(async move {
+        let app = actix_web::App::new().configure(pm_server::routes(service));
+        let app = actix_web::test::init_service(app).await;
+        let asked = actix_web::test::TestRequest::get().uri(&path);
+        let asked = asked.peer_addr("127.0.0.1:9".parse().unwrap());
+        let asked = asked.insert_header(("host", "127.0.0.1:8766"));
+        actix_web::test::call_and_read_body_json(&app, asked.to_request()).await
+    })
+}
+
+/// What the page of an issue says which the switch could lose: of each task its state, since when, its hours, who handed it over
+/// and how often it came back; then why the issue waits, its hours, and where it is written.
+fn told_of(world: &World, id: &str) -> Vec<String> {
+    let page = page(world, id);
+    let task = |t: &serde_json::Value| {
+        let hours = t["worked_h"].as_f64().map(|h| (h * 60.0).round());
+        format!(
+            "{} {} {hours:?} {} {}",
+            t["state"], t["since"], t["handed_over_by"]["id"], t["returned"]
+        )
+    };
+    let tasks = page["tasks"].as_array().unwrap_or_else(|| panic!("{page}"));
+    let mut found: Vec<_> = tasks.iter().map(task).collect();
+    let folder = page["worktree"].as_str().and_then(|w| w.rsplit('/').next());
+    found.push(format!(
+        "{} {} {} {folder:?}",
+        page["flag"], page["worked_h"], page["branch"]
+    ));
+    found
+}
+
+/// Writes these lines into the head and at the end of a file of an issue.
+fn write_into(world: &World, id: &str, head: &str, end: &str) {
+    let path = format!("tasks/{id}-a.md");
+    let words = world
+        .read(&path)
+        .replacen("depends:", &format!("{head}depends:"), 1);
+    fs::write(world.ledger().join(path), words + end).unwrap();
+}
+
+fn since(world: &World, local: &str) -> i64 {
+    let sql = "SELECT unixepoch(?1, 'utc')";
+    let reader = world.reader();
+    reader
+        .connection()
+        .query_row(sql, [local], |r| r.get(0))
+        .unwrap()
+}
+
+/// Nothing which the screens told from the files is lost by the switch: why an issue waits, the hours of each task, who joined and
+/// read a delivery, what was begun, and where a delivery is joined. The files stay as they are.
+#[test]
+fn the_switch_loses_nothing_of_the_files() {
+    let world = World::new();
+    with_team(&world);
+    let ledger = world.ledger();
+    write_into(
+        &world,
+        "T0001",
+        "",
+        "\n## Time\n\n- 2026-12-30 09:00 → 09:20 task-investigator (study, 20 min)\n- 2026-12-30 11:00 → 11:40 internal-designer (design)\n- 2026-12-30 11:50 → 12:00 pm\n",
+    );
+    write_into(
+        &world,
+        "T0004",
+        "wait_reason: \"等您回答：动态加载，还是静态链接？\"\n",
+        "",
+    );
+    // In work by its file, and somebody is at it still; the other one has no hours.
+    for (id, end) in [
+        (
+            "T0006",
+            "\n## Time\n\n- 2026-12-30 12:00 → (open) task-investigator\n",
+        ),
+        ("T0007", ""),
+    ] {
+        let file = ISSUE.replace("{id}", id).replace("{state}", "doing");
+        fs::write(ledger.join(format!("tasks/{id}-a.md")), file + end).unwrap();
+    }
+    let mut gates = world.read("gates.tsv");
+    for delivery in ["B309", "B310", "B311"] {
+        gates += &gate(delivery, 20, "submit", "itdesign", "integration-designer");
+        gates += &gate(delivery, 21, "pass", "itdesign", "design-reviewer");
+    }
+    fs::write(ledger.join("gates.tsv"), gates).unwrap();
+    fs::create_dir_all(ledger.join("it")).unwrap();
+    for (delivery, lines) in [
+        (
+            "B309",
+            "10:30 merge done merge-tester 1a2b3c4|10:40 docscheck done docs-writer 5d6e",
+        ),
+        (
+            "B310",
+            "10:30 merge done merge-tester 1a2b3c4|10:50 it begun merge-tester|11:30 it back merge-tester run 6.1 % slower|11:40 docscheck begun docs-writer",
+        ),
+        ("B311", "10:30 merge begun merge-tester"),
+    ] {
+        let lines: String = lines
+            .split('|')
+            .map(|l| format!("- 2026-12-30 {l}\n"))
+            .collect();
+        fs::write(
+            ledger.join(format!("it/{delivery}.md")),
+            format!("## Tasks\n\n{lines}"),
+        )
+        .unwrap();
+    }
+    // The full test of 309 runs, as the pool tells it.
+    let folder = world.folder.path().join("joined");
+    git(
+        &world.repository(),
+        &[
+            "worktree",
+            "add",
+            "-qb",
+            "batch309",
+            folder.to_str().unwrap(),
+        ],
+    );
+    let now = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .unwrap()
+        .as_secs() as i64;
+    let run = serde_json::json!({ "event": "began", "request": "1-1", "pid": 1, "kind": "delivery", "task": null, "worktree": "/w/koopa-rs-b309", "command": "pool-merge.sh", "wanted": "any", "asked": now - 100, "began": now - 90, "machine": "a", "ended": null, "exit_code": null });
+    fs::create_dir_all(world.folder.path().join("spool")).unwrap();
+    fs::write(
+        world.folder.path().join("spool/1-1-began.json"),
+        run.to_string(),
+    )
+    .unwrap();
+    world.service.follow_the_files(false).unwrap();
+    world.service.look_at_the_machines().unwrap();
+
+    let table = world.table(&[
+        ("T0001 design author  todo", "nobody", ""),
+        ("T0002 code author  review", "nobody", ""),
+        ("T0002 code reviewer  review", "nobody", ""),
+        ("T0006 study author  todo", "nobody", ""),
+        ("T0007 study author  todo", "nobody", ""),
+    ]);
+    let ids = [
+        "T0001", "T0002", "T0003", "T0004", "T0005", "T0006", "T0007", "B309", "B310", "B311",
+    ];
+    let all = |world: &World| ids.map(|id| (id, told_of(world, id)));
+    let (before, files) = (all(&world), world.state());
+    // What they are, not only that they stay.
+    let of = |id: &str| &before.iter().find(|p| p.0 == id).unwrap().1;
+    let at = |local: &str| since(&world, &format!("2026-12-30 {local}"));
+    assert_eq!(of("T0001")[0].split(' ').nth(2), Some("Some(20.0)"));
+    assert_eq!(
+        of("T0001")[1],
+        format!("\"doing\" {} Some(40.0) null 0", at("11:00"))
+    );
+    assert!(of("T0001")[4].contains(" 1.16"), "{:?}", of("T0001"));
+    assert!(of("T0004")[4].contains("等您回答：动态加载，还是静态链接？"));
+    assert_eq!(
+        of("T0006")[0],
+        format!("\"doing\" {} None null 0", at("12:00"))
+    );
+    assert_eq!(of("T0007")[0], "\"todo\" null None null 0");
+    assert_eq!(
+        of("B309")[1..],
+        [
+            format!("\"done\" {} None \"merge-tester\" 0", at("10:30")),
+            format!("\"doing\" {} None null 0", now - 90),
+            format!("\"done\" {} None \"docs-writer\" 0", at("10:40")),
+            "\"todo\" null None null 0".into(),
+            "null null \"batch309\" Some(\"joined\")".into(),
+        ]
+    );
+    assert!(
+        of("B310")[2].ends_with(" 1") && of("B310")[3].starts_with("\"doing\""),
+        "{:?}",
+        of("B310")
+    );
+
+    world.service.switch(&table, "next").unwrap();
+    assert_eq!(all(&world), before);
+    assert_eq!(
+        world.state().iter().map(|f| &f.2).collect::<Vec<_>>(),
+        files.iter().map(|f| &f.2).collect::<Vec<_>>()
+    );
+    let wake = world.service.figures().unwrap()["wake"]["lines"].to_string();
+    assert_eq!(wake.matches("等您回答").count(), 1, "{wake}");
+
+    // It goes on from there: whoever is sent to a task which was begun takes it up; the flag ends with the state.
+    world.human(&Request::SetState {
+        item: "T0004".into(),
+        to: IssueState::Doing,
+        why: None,
+        until: None,
+    });
+    assert!(page(&world, "T0004")["flag"].is_null());
+    world.service.write_the_files().unwrap();
+    let file = world.read("tasks/T0004-a.md");
+    assert!(
+        file.contains("\nstate: doing\n") && file.contains("\nwait_reason:"),
+        "{file}"
+    );
+    assert!(!file.contains("等您回答"), "{file}");
+    // And back: the files and what they had no place for.
+    world.service.switch_back().unwrap();
+    assert_eq!(told_of(&world, "T0001"), before[0].1);
+    // A second evening writes nothing twice.
+    let (again, count) = (all(&world), rows_of_people(&world));
+    let table = world.table(&[
+        ("T0001 design author ", "nobody", ""),
+        ("T0002 code author  review", "nobody", ""),
+        ("T0002 code reviewer  review", "nobody", ""),
+        ("T0006 study author  ", "nobody", ""),
+        ("T0007 study author  ", "nobody", ""),
+        ("T0004 study author  ", "nobody", ""),
+    ]);
+    world.service.switch(&table, "next").unwrap();
+    assert_eq!(all(&world), again);
+    assert_eq!(rows_of_people(&world), count);
+}
+
+fn rows_of_people(world: &World) -> Vec<i64> {
+    let reader = world.reader();
+    let count = |table: &str| {
+        let sql = format!("SELECT count(*) FROM {table}");
+        reader
+            .connection()
+            .query_row(&sql, [], |r| r.get(0))
+            .unwrap()
+    };
+    ["entry", "review", "assignment", "flag"]
+        .map(count)
+        .to_vec()
+}
+
+/// 受阻 marked on the board is `blocked` with its reason in the ledger, for the scripts which read it; taken away it is gone.
+#[test]
+fn a_mark_on_the_board_reaches_the_files() {
+    let world = World::new();
+    with_team(&world);
+    write_into(&world, "T0001", "wait_reason: \"old words\"\n", "");
+    world.service.follow_the_files(false).unwrap();
+    world.service.switch(&filled(&world), "next").unwrap();
+    let mark = |item: &str, why: &str, on: Option<&str>| {
+        let set = serde_json::json!({ "why": why, "for": on });
+        world.human(&Request::SetFlag {
+            item: item.into(),
+            set: serde_json::from_value(set).unwrap(),
+        });
+        world.service.write_the_files().unwrap();
+    };
+    let head = |id: &str| -> Vec<String> {
+        let file = world.read(&format!("tasks/{id}-a.md"));
+        let own = |l: &&str| l.starts_with("state:") || l.starts_with("wait_reason:");
+        file.lines().filter(own).map(str::to_owned).collect()
+    };
+    assert_eq!(
+        head("T0001"),
+        ["state: doing", "wait_reason: \"old words\""]
+    );
+    mark("T0001", "等 T0005 的代码", Some("T0005"));
+    assert_eq!(
+        head("T0001"),
+        ["state: blocked", "wait_reason: \"等 T0005 的代码\""]
+    );
+    mark("T0005", "缺一台 Mac", Some("human"));
+    assert_eq!(
+        head("T0005"),
+        ["state: blocked", "wait_reason: \"缺一台 Mac（等 human）\""]
+    );
+    // One at a task alone is no state of the issue.
+    mark("T0002-3", "等测试机", None);
+    assert_eq!(head("T0002"), ["state: doing"]);
+    for id in ["T0001", "T0005"] {
+        world.human(&Request::TakeFlag {
+            item: id.into(),
+            why: None,
+        });
+    }
+    world.service.write_the_files().unwrap();
+    assert_eq!(head("T0001"), ["state: doing", "wait_reason:"]);
+    assert_eq!(head("T0005"), ["state: todo", "wait_reason:"]);
+    // Said by a command, as the agents do.
+    let blocked = Request::SetState {
+        item: "T0001".into(),
+        to: IssueState::Blocked,
+        why: Some("needs a person".into()),
+        until: None,
+    };
+    world.human(&blocked);
+    world.service.write_the_files().unwrap();
+    assert_eq!(
+        head("T0001"),
+        ["state: blocked", "wait_reason: \"needs a person\""]
+    );
+    // The files rule again, and say the same.
+    world.service.switch_back().unwrap();
+    assert_eq!(page(&world, "T0001")["flag"]["reason"], "needs a person");
 }

@@ -2108,7 +2108,7 @@ The database is filled again and again while the files still rule, so that the l
 **Before it, in this order**: the new board on the live data in mirror mode; the user looks at it and **says yes**; what he can then do on it is there (slice B-3); the way back was tried once on a copy of the ledger; then the switch. The model of 3.2 is in the database before it: a database never changes from steps to tasks after the switch (11.4).
 
 1. **Mirror**. The present board and scripts stay in use beside the new one.
-2. **Compare**, every hour, by `pm-compare.timer`: the counts of 11.1; each task with its returns and the points of each open issue against `gate.py json`, `score.py` and `wake.py`. `gate.py` knows the four gates of an issue: 完成 is `pass`, 评审中 `submit`, 进行中 after a return `return`, everything else nothing. What the new model tells and the old scripts do not know (合并, 文档检查, 推送; a task begun by an agent; the worked-out state) is left out by name. `compare.py --live` takes a copy of the database of the running service, and a difference counts when two looks, 25 seconds apart, show it, since the service follows the files every 15 seconds; one look without any is good. One line of each goes into `~/.cobaltite/pm/compare.tsv`. **The last comparison before the switch is clean**: nothing unexplained, and not older than an hour. `pm-server switch` reads the last line of the file and refuses otherwise. **No open issue has a notice `file_ahead`, `file_behind` or `no_task_begun`** which the PM has not looked at: after the switch the worked-out state rules.
+2. **Compare**, every hour, by `pm-compare.timer`: the counts of 11.1; each task with its returns and the points of each open issue against `gate.py json`, `score.py` and `wake.py`. `gate.py` knows the four gates of an issue: 完成 is `pass`, 评审中 `submit`, 进行中 after a return `return`, everything else nothing. What the new model tells and the old scripts do not know (合并, 文档检查, 推送; a task begun by an agent; the worked-out state) is left out by name. `compare.py --live` takes a copy of the database of the running service, and a difference counts when two looks, 25 seconds apart, show it, since the service follows the files every 15 seconds; one look without any is good. One line of each goes into `~/.cobaltite/pm/compare.tsv`. **The last comparison before the switch is clean**: nothing unexplained, and not older than an hour. `pm-server switch` reads the last line of the file, beside its database, and refuses otherwise, unless the PM says why: `--explained "…"`. **No open issue has a notice `file_ahead`, `file_behind` or `no_task_begun`** which the PM has not looked at: after the switch the worked-out state rules.
 3. **Prepare**: changed texts of the skills, agent files, rules and the ledger README on a branch: ids `T1213-3`, the words issue and task, a delivery as an issue; not yet the options which 2a asks for (4.10); the team and the mapping.
 4. **The moment**: directly after a 推送, when the fewest are at work. The PM gives out nothing new.
 5. The server is stopped, and `pm-server switch --from <table>` does, in this order:
@@ -2116,7 +2116,16 @@ The database is filled again and again while the files still rule, so that the l
    2. takes the write permission from `tasks/` and `tasks/done/`, **folders and files**. The files alone are not enough: `sed -i` and `os.replace` change a read-only file, because they put a new one in its place; with a read-only folder they fail. The exported files of the top folder (`gates.tsv`, `returns.tsv`, `scores.tsv`, `batches.tsv`) become read-only, **the top folder itself stays writable**: with a read-only folder a `git merge` which changes a tracked file there, such as `README.md`, stops half done (`unable to unlink old README.md`);
    3. imports what changed since the last pass, until two looks in a row find nothing new; somebody who goes on writing for 10 seconds makes the switch refuse;
    4. renders the export and compares it with the files, byte for byte, and puts everything back as before if one differs (the counts and points: `compare.py`, before);
-   5. changes the mode and carries out the table, all in one transaction, writes the first export, and prints a token for each user who has a task. The 大目标 of `epics.toml` become fields. **From here a task is 进行中 only by `start`**: one which an agent made so in mirror mode keeps the state when the table names its user, and goes back to 待办 when it says `nobody`.
+   5. changes the mode and carries out the table, all in one transaction, writes the first export, and prints a token for each user who has a task. The 大目标 of `epics.toml` become fields. **What the screens told from the files becomes rows in the same transaction**, so that every page says the same before and after:
+
+      | From the files | Row |
+      | --- | --- |
+      | Why an issue is 受阻 (`wait_reason`, else the line of the PM) and since when | An open flag of `server`. It ends when the issue is taken up |
+      | The kind of work which a line under `## Time` names | The time belongs to that task (`session.task`); the sum of the issue is the same |
+      | Who merged and who read the docs of a delivery, and that its test came back (`## Tasks` in `it/B###.md`) | The hand-over or the return, by `merge-tester@B309`, with its time and commit |
+      | A task that was begun: by an agent (11.1); its issue `running`, with a time that names the first open task or one of its author still open; a full test of a delivery which the pool tells | 进行中, **also when the table says `nobody`**, with an ended assignment of the old name from then on. A dispatch gives it to somebody |
+
+      The branch and folder of a delivery (`batch309`) are asked of git as long as it has them. These changes have the verb `keep`: they are written into no old file, since they come from there. From here on a task is begun only by `start` or on the board
 6. The server is started with `--write-ledger yes` (in its unit). The PM sends each running agent its token and the path of `pm`, and merges the branch of point 3 (`t1297-texts`).
 7. The server compares the hashes of all exported files every minute. A difference is `FOREIGN` in `pm wake`, with the lines. In `tasks/` this finds a program which changed the permissions itself. In the top folder it is the only protection against a program which replaces a file: **there a change is found, not refused**.
 8. The buttons of slice B-3 work from now on, since every page asks for the mode.
@@ -2159,7 +2168,7 @@ The present board reads the ledger through scripts, so these stay until the scre
 
 | Issue | `state:` |
 | --- | --- |
-| 受阻 at the issue | `blocked`; a flag at a task alone stands in the log |
+| 受阻 at the issue | `blocked`, with `wait_reason:`: the reason, and for whom or what when that does not name it; empty when it is taken away. A flag at a task alone stands in the log |
 | 待办, 进行中 | `todo`, `doing` |
 | 完成, not pushed | `merge-queue`, whatever `done_before_push` says |
 | Pushed; or 完成 without a push | `merged` |

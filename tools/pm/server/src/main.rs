@@ -7,7 +7,8 @@
 //!   backup    writes a copy of the database beside it
 //!   restore   puts the backup `--from` in the place of the database
 //!   switch-table  writes who worked at what into the file `--to`, for the PM to fill (DESIGN.md, 11.2)
-//!   switch    takes over from the files, with the table `--from`; `--next`: the branch in which joined issues are
+//!   switch    takes over from the files, with the table `--from`; `--next`: the branch in which joined issues are;
+//!             `--explained "<words>"`: why the last comparison with the files (`compare.tsv`) is not clean
 //!   switch-back   gives the ledger back to the files
 //!
 //! `--write-ledger yes`: a server which has taken over from the files also writes them, and commits them each hour.
@@ -26,6 +27,24 @@ const PER_HOUR: u64 = 240;
 fn all_of_it(refusal: pm_api::Refusal) -> Error {
     let details: String = refusal.details.iter().map(|d| format!("\n  {d}")).collect();
     Error::other(format!("{}{details}", refusal.message))
+}
+
+/// The hourly comparison with the files (`pm-compare.timer`) has a sense only while these rule. `own`: this is the database of
+/// this machine; a trial with another one leaves the timer alone. The switch stands, whatever comes of this.
+fn compares(own: bool, verb: &str) {
+    let words = ["--user", verb, "--now", "pm-compare.timer"];
+    if !own {
+        return;
+    }
+    let done = std::process::Command::new("systemctl").args(words).output();
+    if done.is_ok_and(|d| d.status.success()) {
+        println!("pm-compare.timer: {verb}d");
+    } else {
+        println!(
+            "pm-compare.timer was not {verb}d; do it by hand: systemctl {}",
+            words.join(" ")
+        );
+    }
 }
 
 fn refused(refusal: pm_api::Refusal) -> Error {
@@ -53,6 +72,8 @@ async fn run() -> Result<()> {
         revision: "main".into(),
         pool: home.join(".cobaltite"),
     };
+    let own_database = paths.database.clone();
+    let mut explained = None;
     let mut port = 8766;
     let mut every_notice = false;
     let mut next = "next".to_owned();
@@ -75,6 +96,7 @@ async fn run() -> Result<()> {
             "--to" => to = Some(PathBuf::from(value)),
             "--from" => from = Some(PathBuf::from(value)),
             "--next" => next = value,
+            "--explained" => explained = Some(value),
             "--write-ledger" => writes = value == "yes",
             "--copy-command" => {
                 away = value
@@ -122,6 +144,8 @@ async fn run() -> Result<()> {
         );
         return Ok(());
     }
+    let database = paths.database.clone();
+    let own = database == own_database;
     let service = Service::start(paths).map_err(refused)?;
     // With a fault in a file on main the service goes on with what it has.
     match service.load(&server()) {
@@ -172,15 +196,22 @@ async fn run() -> Result<()> {
         }
         "switch" => {
             let from = from.ok_or_else(|| Error::other("which table? --from <file>"))?;
+            let now = std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .map_or(0, |d| d.as_secs() as i64);
+            let compared = pm_server::compared(&database, now, explained.as_deref());
+            println!("{}", compared.map_err(refused)?);
             let given = service
                 .switch(&std::fs::read_to_string(&from)?, &next)
                 .map_err(all_of_it)?;
             println!("the service rules the ledger now: start the server with --write-ledger yes");
             Service::told(&given).iter().for_each(|l| println!("{l}"));
+            compares(own, "disable");
             return Ok(());
         }
         "switch-back" => {
             if service.switch_back().map_err(all_of_it)? {
+                compares(own, "enable");
                 println!("the files rule again: start the server without --write-ledger");
             } else {
                 println!(

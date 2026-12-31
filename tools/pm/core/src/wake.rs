@@ -242,6 +242,10 @@ impl Reader {
 
     /// Why the issue or task was blocked: the reason of that change.
     pub(crate) fn why_blocked(&self, item: &str) -> Result<String> {
+        let flag = "SELECT reason FROM flag WHERE item = ?1 AND until IS NULL ORDER BY number DESC";
+        if let Some(flag) = self.rows(flag, &[&item])?.first() {
+            return Ok(text(flag, "reason").to_owned());
+        }
         let sql = "SELECT reason FROM change WHERE item = ?1 AND verb IN ('set_state', 'block', 'import') AND reason IS NOT NULL ORDER BY seq DESC LIMIT 1";
         Ok(self
             .rows(sql, &[&item])?
@@ -329,7 +333,7 @@ impl Reader {
     fn flag_lines(&self, lines: &mut Lines) -> Result<()> {
         let outside = crate::rows::Outside::default();
         let tx = crate::rows::Tx::look(self.connection(), &outside, 0)?;
-        let sql = "SELECT f.*, i.state AS on_state, i.kind AS on_kind FROM flag f LEFT JOIN item i ON i.id = f.on_item WHERE f.until IS NULL ORDER BY f.number";
+        let sql = "SELECT f.*, i.state AS on_state, i.kind AS on_kind, o.state AS own_state FROM flag f JOIN item o ON o.id = f.item LEFT JOIN item i ON i.id = f.on_item WHERE f.until IS NULL ORDER BY f.number";
         for flag in self.rows(sql, &[])? {
             let (item, why, on) = (
                 text(&flag, "item"),
@@ -338,6 +342,10 @@ impl Reader {
             );
             let over = crate::work::OVER.contains(&text(&flag, "on_state"))
                 || text(&flag, "on_kind") == "issue" && crate::sprint::is_through(&tx, on)?;
+            // The line of a blocked issue has the reason.
+            if on.is_empty() && text(&flag, "own_state") == "blocked" {
+                continue;
+            }
             let since = number_of(&flag, "since");
             if !on.is_empty() && over {
                 lines.add(

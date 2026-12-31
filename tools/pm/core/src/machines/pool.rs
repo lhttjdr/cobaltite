@@ -96,6 +96,20 @@ impl Machines {
         Ok(found)
     }
 
+    /// When the full tests of each delivery (`B309`) of the last two days began: runs in its own worktree, `koopa-rs-b309`.
+    pub fn begun_tests(&self, now: i64) -> Result<BTreeMap<String, Vec<i64>>> {
+        let sql = "SELECT name, began FROM test_run WHERE began > ?1 AND name GLOB 'b[0-9]*'
+            AND (kind = 'delivery' OR command LIKE '%pool-merge%' OR command LIKE '%COBALTITE_GOLDEN=full%') ORDER BY began";
+        let mut found: BTreeMap<String, Vec<i64>> = BTreeMap::new();
+        for row in self.rows(sql, &[&(now - 48 * HOUR)])? {
+            let (name, began) = (text(&row, "name"), number(&row, "began"));
+            if name[1..].bytes().all(|b| b.is_ascii_digit()) {
+                found.entry(name.to_uppercase()).or_default().extend(began);
+            }
+        }
+        Ok(found)
+    }
+
     pub fn limit_of_the_day(&self) -> f64 {
         self.limits.day
     }

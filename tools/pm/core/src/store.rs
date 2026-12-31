@@ -283,12 +283,13 @@ impl Store {
         &mut self,
         table: &str,
         in_next: &dyn Fn(&str) -> bool,
+        kept: &crate::Kept,
         keep: bool,
     ) -> Result<Vec<Given>> {
         let now = (self.clock)();
         let mut tx = Tx::begin(&mut self.connection, &self.outside, now)?;
         let roles = Roles::of(tx.connection())?;
-        let given = crate::switch::switch(&mut tx, &roles, table, in_next, &self.places.ledger)?;
+        let given = crate::switch::switch(&mut tx, &roles, table, in_next, kept)?;
         if keep {
             tx.keep()?;
         }

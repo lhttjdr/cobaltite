@@ -178,13 +178,18 @@ fn filled(tx: &Tx<'_>, table: &str) -> Result<Vec<Line>> {
     })
 }
 
+/// Ends one change of the switch.
+pub(crate) fn end(tx: &mut Tx<'_>, verb: &str, item: Option<&str>, reason: String) -> Result<()> {
+    tx.end_change(fields(json!({ "user": "server", "verb": verb, "item": item, "reason": reason, "fingerprint": "", "answer": "{}" })))
+}
+
 /// All at once: the mode, who goes on, and which issues were joined. `in_next`: is this commit in the branch `next`?
 pub(crate) fn switch(
     tx: &mut Tx<'_>,
     roles: &Roles,
     table: &str,
     in_next: &dyn Fn(&str) -> bool,
-    ledger: &std::path::Path,
+    kept: &crate::Kept,
 ) -> Result<Vec<Given>> {
     if !crate::ledger::mirrors(tx)? {
         return Err(bad("The files do not rule: there is nothing to switch."));
@@ -194,9 +199,6 @@ pub(crate) fn switch(
         user: "server".into(),
         run: None,
     };
-    let end = |tx: &mut Tx<'_>, verb: &str, item: Option<&str>, reason: String| {
-        tx.end_change(fields(json!({ "user": "server", "verb": verb, "item": item, "reason": reason, "fingerprint": "", "answer": "{}" })))
-    };
     keep_version(tx, &server, "setting", "mode", "service")?;
     end(tx, "set_mode", None, "the switch".into())?;
     for task in crate::facts::done_by_the_word(tx)? {
@@ -204,11 +206,7 @@ pub(crate) fn switch(
         let told = "the switch: the PM says that the issue waits for the merge".into();
         end(tx, "adopt", Some(&task), told)?;
     }
-    for (task, state) in crate::facts::only_told(tx, ledger)? {
-        tx.set_item(&task, json!({ "state": state }))?;
-        let told = format!("the switch: the PM says {state}");
-        end(tx, "adopt", Some(&task), told)?;
-    }
+    crate::keep::keep(tx, kept)?;
     let (mut given, mut problems) = (Vec::new(), Vec::new());
     // The past first: who may go on at a task depends on who had which duty at all of them.
     let (now, past_ones): (Vec<_>, Vec<_>) = lines.iter().partition(|l| l.now());

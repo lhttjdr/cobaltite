@@ -111,6 +111,7 @@ impl Test {
             workflow_fault: None,
             ledger: self.folder.path(),
             repository: self.folder.path(),
+            tests: Default::default(),
             now: self.now.load(Ordering::SeqCst),
         };
         what(&self.store.reader().unwrap(), &around).unwrap()

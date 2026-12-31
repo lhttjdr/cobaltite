@@ -28,14 +28,16 @@ impl Service {
         let now = SystemTime::now()
             .duration_since(UNIX_EPOCH)
             .map_or(0, |d| d.as_secs() as i64);
-        let config = self.config.clone();
+        let (config, service) = (self.config.clone(), self.clone());
         self.read(move |reader| {
+            let tests = service.machines().begun_tests(now).unwrap_or_default();
             let around = Around {
                 agents: &config.agents,
                 epics: &epics,
                 workflow_fault,
                 ledger: &config.places.ledger,
                 repository: &config.places.repository,
+                tests,
                 now,
             };
             Ok(json!(what(&reader, &around)?))

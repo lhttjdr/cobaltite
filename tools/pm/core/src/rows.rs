@@ -301,11 +301,6 @@ impl<'a> Tx<'a> {
         self.outside.seen.get(run).copied().unwrap_or(0)
     }
 
-    /// The main checkout.
-    pub fn repository(&self) -> &std::path::Path {
-        &self.outside.repository
-    }
-
     /// The commit at which `main` is now.
     pub fn tip_of_main(&self) -> Option<String> {
         let mut git = std::process::Command::new("git");

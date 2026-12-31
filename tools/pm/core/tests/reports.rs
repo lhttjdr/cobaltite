@@ -186,6 +186,7 @@ impl World {
             workflow_fault: None,
             ledger,
             repository: &self.repository,
+            tests: Default::default(),
             now: self.now,
         }
     }

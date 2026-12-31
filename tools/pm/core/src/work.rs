@@ -1964,6 +1964,11 @@ pub(crate) fn set_state(
         new.insert("finished".into(), Value::Null);
     }
     tx.set_item(id, new.into())?;
+    // A flag which the switch made of the old state ends with it.
+    if from == S::Blocked {
+        let flag = crate::change::the_flag(tx)?.id;
+        crate::change::end_flag(tx, id, &flag, why.unwrap_or_default())?;
+    }
     // The reason stands in the log too, as it does in the ledger.
     if let Some(why) = why.filter(|w| !w.trim().is_empty()) {
         entry(tx, who, id, "log", &format!("{}: {why}", to.name()))?;

@@ -29,14 +29,17 @@ impl Service {
             let own = self.own.lock().unwrap_or_else(PoisonError::into_inner);
             own.get("WORKFLOW").cloned()
         };
+        let service = self.clone();
         let (config, path, now) = (self.config.clone(), self.path.clone(), self.now());
         let read = web::block(move || {
+            let tests = service.machines().begun_tests(now).unwrap_or_default();
             let around = Around {
                 agents: &config.agents,
                 epics: &Epics::default(), // not shown here
                 workflow_fault,
                 ledger: &config.places.ledger,
                 repository: &config.places.repository,
+                tests,
                 now,
             };
             what(&Reader::open(&path)?, &around)
