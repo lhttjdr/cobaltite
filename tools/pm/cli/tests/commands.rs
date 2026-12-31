@@ -535,8 +535,10 @@ fn a_check_refuses_what_a_push_would_and_only_that() {
     world.done(&format!("-t {pm} delivery open"));
     both(points, "B001-1 itdesign is todo");
     skip("B001-1");
-    both(points, "B001-2 it is todo");
-    skip("B001-2");
+    both(points, "B001-2 merge is todo");
+    ["B001-2", "B001-3", "B001-4"]
+        .into_iter()
+        .for_each(|t| drop(skip(t)));
     both("", "docs-read");
     both("--confirm docs-read", "precheck-clean");
     // A part which was cut from an issue and is still open.

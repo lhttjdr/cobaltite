@@ -181,7 +181,7 @@ pub(crate) fn apply(
             delivery,
             commit,
             confirm,
-        } => delivery::push(tx, delivery, commit, confirm),
+        } => delivery::push(tx, delivery, commit, confirm, &who.user),
         Request::GiveUpDelivery { delivery, why } => delivery::give_up(tx, roles, delivery, why),
         Request::AddDepend { item, on, kind } => work::add_depend(tx, item, on, *kind),
         Request::RemoveDepend { item, on } => work::remove_depend(tx, item, on),

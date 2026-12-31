@@ -550,7 +550,7 @@ $ pm -t {R0001} delivery open T0004
 T0004 is not through: design is todo.
 [1]
 $ pm -t {R0001} delivery open
-No issue is through and joined into next.
+No issue is through and joined into next, and in no delivery yet.
 [1]
 $ pm human T0004 through
 $ pm -t {R0001} joined T0004 abc1234
@@ -560,7 +560,10 @@ B001 is open: T0004
 $ pm delivery show B001
 B001 · open · hard stop <day>
   B001-1   itdesign  todo · round 1
-  B001-2   it        todo · round 1
+  B001-2   merge     todo · round 1
+  B001-3   it        todo · round 1
+  B001-4   docscheck todo · round 1
+  B001-5   push      todo · round 1
   T0004  merge-queue in it     Joined
 $ pm check B001
 in work: 1
@@ -568,7 +571,9 @@ in work: 1
 in work and not through all tasks: 0
 $ pm check B001 --push
 The push would be refused: B001 cannot be pushed: B001-1 itdesign is todo.
-  B001 cannot be pushed: B001-2 it is todo.
+  B001 cannot be pushed: B001-2 merge is todo.
+  B001 cannot be pushed: B001-3 it is todo.
+  B001 cannot be pushed: B001-4 docscheck is todo.
 [1]
 $ pm list --delivery B001
 T0004      merge-queue        0 %     - h  Joined
@@ -592,14 +597,19 @@ $ pm -t {R0001} delivery add B001 T0004
 B001: with T0004
 $ pm -t {R0001} delivery push B001 --commit abc
 B001 cannot be pushed: B001-1 itdesign is todo.
-  B001 cannot be pushed: B001-2 it is todo.
+  B001 cannot be pushed: B001-2 merge is todo.
+  B001 cannot be pushed: B001-3 it is todo.
+  B001 cannot be pushed: B001-4 docscheck is todo.
 [1]
 $ pm -t {R0001} delivery give-up B001 --why "a new round"
 B001 is given up, its issues stay through
 $ pm show B001
 B001 · given up · hard stop <day>
   B001-1   itdesign  todo · round 1
-  B001-2   it        todo · round 1
+  B001-2   merge     todo · round 1
+  B001-3   it        todo · round 1
+  B001-4   docscheck todo · round 1
+  B001-5   push      todo · round 1
   T0004  merge-queue taken out Joined · the delivery was given up (a new round)
 
 # The test machines
@@ -735,7 +745,7 @@ $ pm history pm
 86 <day> pm cancel_sprint 2100-01-01 (holiday (told to the PM: no work that day)): cause: – → rows were not compared with the pages; outcome: – → back; red: – → row 6 too; + item 报告; + task; + item 回顾; + task; + assignment; state: planned → ca…
 87 <day> pm new_issue T0004: + item Joined; + issue; + item 设计; + task; + item 实装; + task; + item 测试; + task; + section a
 93 <day> pm join T0004: joined_commit: – → abc1234
-94 <day> pm open_delivery B001: + item Delivery 1; + delivery; + item 集成用例; + task; + item 集成测试; + task; + delivery_issue; T0004 delivery: – → B001
+94 <day> pm open_delivery B001: + item Delivery 1; + delivery; + item 集成用例; + task; + item 合并; + task; + item 集成测试; + task; + item 文档检查; + task; + item 推送; + task; + delivery_issue; T0004 deli…
 95 <day> pm take_out_of_delivery B001 (three_ways red): cause: – → a lock; outcome: – → taken_out; red: – → three_ways red; repeat: – → cargo test; T0004 delivery: B001 → –; T0004 joined_commit: abc1234 → –
 96 <day> pm join T0004: joined_commit: – → abc1235
 97 <day> pm add_to_delivery B001: cause: a lock → –; outcome: taken_out → –; red: three_ways red → –; repeat: cargo test → –; T0004 delivery: – → B001

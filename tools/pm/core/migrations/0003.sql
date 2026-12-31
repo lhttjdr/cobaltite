@@ -71,7 +71,7 @@ CREATE TABLE item (
 ) STRICT;
 CREATE INDEX item_parent ON item (parent, position);
 CREATE INDEX item_state ON item (kind, state);
-CREATE UNIQUE INDEX one_running ON item (kind) WHERE kind = 'sprint' AND state = 'active' OR kind = 'delivery' AND state = 'open';
+CREATE UNIQUE INDEX one_running ON item (kind) WHERE kind = 'sprint' AND state = 'active';
 
 -- State, title and texts of a sprint and of a delivery stand in item, as those of an issue do; their tasks lie below it.
 CREATE TABLE sprint (

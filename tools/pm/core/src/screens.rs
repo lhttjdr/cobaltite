@@ -1,6 +1,6 @@
 //! The answers for the screens (DESIGN.md, 7.6), from the issues and tasks which `board.rs` works out.
 
-use crate::board::{Around, DAY, Desk, Line, OF_DELIVERY, Whole, named, number, word};
+use crate::board::{Around, DAY, Desk, Line, Whole, named, number, word};
 use crate::facts::worked;
 use crate::names::owner_of;
 use crate::rows::query;
@@ -487,10 +487,7 @@ impl Reader {
         };
         let whole = found
             .ok_or_else(|| Refusal::new(Code::NotFound, format!("There is no issue {id}.")))?;
-        let lines = match desk.facts.unknown.get(id) {
-            Some(known) => known.lines.clone(),
-            None => desk.lines()?.remove(id).unwrap_or_default(),
-        };
+        let lines = desk.lines()?.remove(id).unwrap_or_default();
         let hours = |sql: &str, of: &str| -> Result<Option<f64>> {
             let row = desk.rows(sql, &[&of])?.pop().unwrap_or_default();
             Ok(row["m"].as_f64().map(|m| m / 60.0))
@@ -505,7 +502,7 @@ impl Reader {
         let mut tasks = Vec::new();
         for task in &whole.tasks {
             let step = task.id.clone();
-            let own = |l: &&Line| place_of(&whole, l) == task.id || l.to.as_ref() == Some(&step);
+            let own = |l: &&Line| l.step == step || l.to.as_ref() == Some(&step);
             let event = |l: &Line| Event {
                 at: (l.at > 0).then_some(l.at),
                 verb: l.verb.into(),
@@ -521,16 +518,12 @@ impl Reader {
                 fault: l.to.clone(),
             };
             let mut events: Vec<_> = lines.iter().filter(own).map(event).collect();
-            let mut stops = Some(HashMap::new());
+            let mut stops = HashMap::new();
             if !desk.mirror {
                 let flow = desk.flows.for_kind(&task.kind.id);
                 events.extend(crate::change::events(self.connection(), flow, &step)?);
                 events.sort_by_key(|e| e.at);
-                stops = match crate::change::stops(self.connection(), &step, around.now) {
-                    // Not in the database: nothing can be done with it.
-                    Err(r) if r.error == Code::NotFound => None,
-                    other => Some(other?),
-                };
+                stops = crate::change::stops(self.connection(), &step, around.now)?;
             }
             tasks.push(Task {
                 worked_h: match worked.get(&task.kind.id) {
@@ -692,7 +685,7 @@ impl Reader {
             .values()
             .flat_map(|t| &t.task)
             .map(|s| (s.key.as_str(), s.label.as_str()));
-        for (id, label) in of_types.chain(OF_DELIVERY) {
+        for (id, label) in of_types {
             if !kinds.iter().any(|k| k.id == id) {
                 kinds.push(named(id, label));
             }
@@ -765,25 +758,13 @@ impl Reader {
     }
 }
 
-/// The task at which a line stands. In a delivery the numbers are others than those of its steps.
-fn place_of(whole: &Whole, line: &Line) -> String {
-    if whole.kind != "delivery" {
-        return line.step.clone();
-    }
-    let number = if line.step.ends_with("-1") { 1 } else { 3 };
-    format!("{}-{number}", whole.id)
-}
-
-/// `stops`: what hinders the user at each; none at all: no transition.
+/// `stops`: what hinders the user at each.
 fn transitions(
     desk: &Desk<'_>,
     kind: &str,
     state: &str,
-    stops: Option<HashMap<String, Need>>,
+    stops: HashMap<String, Need>,
 ) -> Vec<Transition> {
-    let Some(stops) = stops else {
-        return Vec::new();
-    };
     let flow = desk.flows.for_kind(kind);
     let from_here = flow
         .transitions

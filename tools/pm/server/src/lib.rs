@@ -74,7 +74,9 @@ pub struct Paths {
 impl Service {
     pub fn start(paths: Paths) -> pm_core::Result<Service> {
         let lock = Arc::new(backup::lock(&paths.database)?);
-        if let Some(renewed) = pm_core::renew(&paths.database)? {
+        if let Some(renewed) = pm_core::renew(&paths.database, &|| {
+            load::types_are_there(&paths.repository, &paths.revision)
+        })? {
             eprintln!(
                 "pm-server: a database with issues and tasks; {} users and {} sprints were carried over, the old one is {}",
                 renewed.users,

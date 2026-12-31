@@ -910,6 +910,7 @@ dependencies = [
  "getrandom",
  "pm-api",
  "pm-core",
+ "rusqlite",
  "serde",
  "serde_json",
  "tempfile",

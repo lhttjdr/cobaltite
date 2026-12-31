@@ -409,6 +409,20 @@ fn every_request() -> Vec<(&'static str, Request)> {
             },
         ),
         (
+            "human",
+            Request::Skip {
+                task: "B002-3".into(),
+                why: "a".into(),
+            },
+        ),
+        (
+            "human",
+            Request::Skip {
+                task: "B002-4".into(),
+                why: "a".into(),
+            },
+        ),
+        (
             "pm",
             Request::PushDelivery {
                 delivery: "B002".into(),

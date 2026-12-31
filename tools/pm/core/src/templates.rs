@@ -45,6 +45,8 @@ pub struct Kind {
     /// None: the task is done when it is submitted.
     #[serde(default)]
     pub reviewer: Vec<String>,
+    /// The tasks which have to be done before it begins, when these are not all before it.
+    pub after: Option<Vec<String>>,
     /// Of the issue, in %, when this task is done.
     pub progress: i64,
     #[serde(default)]
@@ -176,6 +178,17 @@ impl Template {
                     ),
                 );
             }
+            let after = task.after.iter().flatten();
+            if let Some(unknown) = after.clone().find(|a| !keys.contains(a.as_str())) {
+                return fault(
+                    "after",
+                    unknown,
+                    format!(
+                        "after of {} names {unknown}, which is no task before it.",
+                        task.key
+                    ),
+                );
+            }
             if let Some(check) = task
                 .check
                 .iter()
@@ -259,6 +272,16 @@ impl Template {
 
     pub fn task(&self, key: &str) -> Option<&Kind> {
         self.task.iter().find(|s| s.key == key)
+    }
+
+    /// Does the later task build on the earlier one?
+    pub fn builds_on(&self, later: &str, earlier: &str) -> bool {
+        let at = |key: &str| self.task.iter().position(|t| t.key == key);
+        if at(earlier) >= at(later) {
+            return false;
+        }
+        let after = self.task(later).and_then(|t| t.after.as_ref());
+        after.is_none_or(|a| a.iter().any(|k| k == earlier || self.builds_on(k, earlier)))
     }
 }
 

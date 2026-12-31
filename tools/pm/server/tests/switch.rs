@@ -897,3 +897,34 @@ fn the_past_counts_whatever_line_it_is_in() {
         );
     }
 }
+
+/// What only the lines of the PM say of a delivery under way stands in the rows after the switch, so that it goes on there.
+#[test]
+fn a_delivery_goes_on_where_the_pm_said_it_is() {
+    let world = World::new();
+    with_team(&world);
+    let ledger = world.ledger();
+    let mut gates = world.read("gates.tsv");
+    gates += &gate("B309", 20, "submit", "itdesign", "integration-designer");
+    gates += &gate("B309", 21, "pass", "itdesign", "design-reviewer");
+    gates += &gate("B310", 22, "submit", "itdesign", "integration-designer");
+    fs::write(ledger.join("gates.tsv"), gates).unwrap();
+    fs::create_dir_all(ledger.join("it")).unwrap();
+    let lines = [
+        "10:05 itdesign back integration-designer",
+        "10:30 merge done merge-tester 1a2b3c4",
+        "10:40 docscheck begun docs-writer",
+        "10:50 it begun merge-tester",
+    ];
+    let lines = lines.map(|l| format!("- 2026-12-30 {l}\n")).concat();
+    fs::write(ledger.join("it/B309.md"), format!("## Tasks\n\n{lines}")).unwrap();
+    world.service.switch(&filled(&world), "next").unwrap();
+    let states = |id: &str| -> Vec<String> {
+        let item = world.reader().item(id, &["tasks"]).unwrap();
+        let tasks = item["tasks"].as_array().unwrap();
+        let state = |t: &serde_json::Value| t["state"].as_str().unwrap().to_owned();
+        tasks.iter().map(state).collect()
+    };
+    assert_eq!(states("B309"), ["done", "done", "doing", "doing", "todo"]);
+    assert_eq!(states("B310"), ["review", "todo", "todo", "todo", "todo"]);
+}

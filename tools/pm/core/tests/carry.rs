@@ -2,7 +2,7 @@
 
 mod support;
 
-use pm_api::Request;
+use pm_api::{Code, Refusal, Request};
 use pm_core::{Store, renew};
 use rusqlite::Connection;
 use serde_json::json;
@@ -99,7 +99,13 @@ fn is_carried(path: &Path) {
 fn what_only_the_service_has_goes_with_it() {
     let folder = tempfile::tempdir().unwrap();
     let path = old(folder.path(), "mirror");
-    let done = renew(&path).unwrap().unwrap();
+    // Nothing to fill it with: it is as it was.
+    let before = std::fs::read(&path).unwrap();
+    let refused = renew(&path, &|| Err(Refusal::new(Code::BadRequest, "no types")));
+    assert_eq!(refused.unwrap_err().message, "no types");
+    assert_eq!(std::fs::read(&path).unwrap(), before);
+    assert!(!folder.path().join("pm-steps.db").exists());
+    let done = renew(&path, &|| Ok(())).unwrap().unwrap();
     assert_eq!((done.users, done.sprints), (3, 2));
     is_carried(&path);
     assert_eq!(
@@ -107,7 +113,7 @@ fn what_only_the_service_has_goes_with_it() {
         ["T0001"],
         "the old one can be read"
     );
-    assert_eq!(renew(&path).unwrap(), None, "once");
+    assert_eq!(renew(&path, &|| Ok(())).unwrap(), None, "once");
 
     // It is filled from the files, and the goals stay.
     let mut test = Test::empty();
@@ -165,7 +171,7 @@ fn killed_on_the_way() {
         .unwrap();
     std::fs::rename(&path, &aside).unwrap();
     std::fs::write(folder.path().join("pm-new.db"), "half").unwrap();
-    renew(&path).unwrap().unwrap();
+    renew(&path, &|| Ok(())).unwrap().unwrap();
     is_carried(&path);
     assert!(!folder.path().join("pm-new.db").exists());
 }
@@ -174,12 +180,12 @@ fn killed_on_the_way() {
 fn what_is_not_renewed() {
     let folder = tempfile::tempdir().unwrap();
     assert_eq!(
-        renew(&folder.path().join("pm.db")).unwrap(),
+        renew(&folder.path().join("pm.db"), &|| Ok(())).unwrap(),
         None,
         "none is there"
     );
     let path = old(folder.path(), "service");
-    let refused = renew(&path).unwrap_err().message;
+    let refused = renew(&path, &|| Ok(())).unwrap_err().message;
     assert!(
         refused.starts_with("This database rules the ledger"),
         "{refused}"
@@ -193,12 +199,12 @@ fn what_is_not_renewed() {
     let folder = tempfile::tempdir().unwrap();
     let path = old(folder.path(), "mirror");
     std::fs::write(folder.path().join("pm-steps.db"), "another").unwrap();
-    let refused = renew(&path).unwrap_err().message;
+    let refused = renew(&path, &|| Ok(())).unwrap_err().message;
     assert!(refused.contains("is there already"), "{refused}");
     // One of now is left alone, also beside an old one.
     let folder = tempfile::tempdir().unwrap();
     let path = folder.path().join("pm.db");
     drop(Store::open(&path).unwrap());
     std::fs::write(folder.path().join("pm-steps.db"), "another").unwrap();
-    assert_eq!(renew(&path).unwrap(), None);
+    assert_eq!(renew(&path, &|| Ok(())).unwrap(), None);
 }

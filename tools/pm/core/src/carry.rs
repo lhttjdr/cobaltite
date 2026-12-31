@@ -40,8 +40,9 @@ fn beside(database: &Path, end: &str) -> PathBuf {
     database.with_file_name(format!("{stem}{end}"))
 }
 
-/// Looks at the database before it is opened. None: there is nothing to do.
-pub fn renew(database: &Path) -> Result<Option<Renewed>> {
+/// Looks at the database before it is opened. None: there is nothing to do. `ready`: can the new one be filled? Without the types
+/// it would stay empty, and the old one is not touched.
+pub fn renew(database: &Path, ready: &dyn Fn() -> Result<()>) -> Result<Option<Renewed>> {
     let aside = beside(database, "-steps.db");
     if database.exists() {
         let old = Connection::open(database).map_err(internal)?;
@@ -65,6 +66,7 @@ pub fn renew(database: &Path) -> Result<Option<Renewed>> {
                 database.display()
             )));
         }
+        ready()?;
         // All of it in the one file, so that a single rename moves it.
         old.query_row("PRAGMA wal_checkpoint(TRUNCATE)", [], |_| Ok(()))
             .map_err(internal)?;
@@ -77,6 +79,7 @@ pub fn renew(database: &Path) -> Result<Option<Renewed>> {
     if !aside.exists() {
         return Ok(None);
     }
+    ready()?;
     let new = beside(database, "-new.db");
     for end in ["", "-wal", "-shm"] {
         let _ = fs::remove_file(format!("{}{end}", new.display())); // of a start which was stopped
