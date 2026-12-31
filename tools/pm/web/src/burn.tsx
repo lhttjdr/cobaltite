@@ -56,6 +56,11 @@ function Whole({ b }: { b: Burn }) {
     const to = Math.min(ends, room);
     guides.push({ name: "按现在的完成速度，不再新增", from: [last.at, left], to: [to, left - (done * (to - last.at)) / DAY] });
   }
+  if (left > 0 && net !== 0) {
+    // With what comes and goes now: down to nothing, or up without an end.
+    const to = net < 0 ? Math.min(last.at + (left / -net) * DAY, room) : room;
+    guides.push({ name: "照现在的增减", from: [last.at, left], to: [to, left + (net * (to - last.at)) / DAY], fine: true });
+  }
   const without = b.without_estimate[who];
   return (
     <>
@@ -81,15 +86,12 @@ function Whole({ b }: { b: Burn }) {
         <SegmentedControl size="xs" value={who} onChange={(v) => setWho(v as Who)} aria-label="范围" data={[{ value: "all", label: "全部" }, { value: "high", label: "高优先级" }]} />
       </div>
       <section className="panel padded" aria-label="整体">
-        <Legend of={[{ name: "剩余", color: 1 }, { name: `${dayOf(first.at)} 起新增`, color: 2 }]} guides={guides.map((g) => g.name)} />
+        <Legend of={[{ name: "剩余", color: 1 }]} guides={guides} />
         <TimeChart
-          label={`${what}剩余和新增`}
+          label={`${what}还剩多少`}
           times={points.map((p) => p.at)}
-          to={guides[0]?.to[0]}
-          series={[
-            { name: "剩余", color: 1, values: points.map((p) => p[who][unit].left) },
-            { name: "新增", color: 2, values: points.map((p) => p[who][unit].added - first[who][unit].added) },
-          ]}
+          to={guides.length ? Math.max(...guides.map((g) => g.to[0])) : undefined}
+          series={[{ name: "剩余", color: 1, values: points.map((p) => p[who][unit].left) }]}
           guides={guides}
           show={show}
         />
@@ -135,7 +137,7 @@ function OfSprint({ s, now }: { s: Burn["sprint"]; now: number }) {
           </p>
           <div className="tools">
             <SegmentedControl size="xs" value={unit} onChange={(v) => setUnit(v as Unit)} aria-label="Sprint 的单位" data={[{ value: "hours", label: "工时" }, { value: "count", label: "事项" }]} />
-            <Legend of={[{ name: "实际剩余", color: 1 }]} guides={["理想"]} />
+            <Legend of={[{ name: "实际剩余", color: 1 }]} guides={[{ name: "理想" }]} />
           </div>
           <TimeChart label={`${name} 的燃尽图`} times={points.map((p) => p.at)} to={s.end} series={[{ name: "剩余", color: 1, values: points.map((p) => p[unit]) }]} guides={[{ name: "理想", from: [s.begin, start!], to: [s.end, 0] }]} show={show} height={260} />
           <Numbers heads={["时间", "剩余事项", "剩余工时"]} rows={[...points].reverse().map((p) => [when(p.at), p.count, amount("hours")(p.hours)])} />
@@ -148,6 +150,70 @@ function OfSprint({ s, now }: { s: Burn["sprint"]; now: number }) {
 
 const units = [{ value: "count", label: "事项" }, { value: "hours", label: "工时" }];
 const whos = [{ value: "all", label: "全部" }, { value: "high", label: "高优先级" }];
+
+/** How many new ones each finished one brings, in the last 24 hours. */
+function ratio(points: BurnPoint[], who: Who, unit: Unit) {
+  const { added, done } = change(points, 1, who, unit);
+  const show = amount(unit);
+  const one = unit === "count" ? "1 个" : "1h";
+  return `完成 ${show(done)} : 新增 ${show(added)}${done > 0 ? `，每完成 ${one}新增 ${Number((added / done).toFixed(1))}${unit === "count" ? " 个" : "h"}` : ""}`;
+}
+
+/** 总量 and 完成 from the begin of the range; what lies between them is left. */
+function BurnUp({ b }: { b: Burn }) {
+  const [unit, setUnit] = useState<Unit>("count");
+  const [who, setWho] = useState<Who>("all");
+  const [range, setRange] = useState("7");
+  const show = amount(unit);
+  const first = range === "all" ? b.points[0]! : before(b.points, Number(range));
+  const points = b.points.filter((p) => p.at >= first.at);
+  const from = first[who][unit];
+  const since = (p: BurnPoint, k: "added" | "done" | "dropped") => p[who][unit][k] - from[k];
+  const total = (p: BurnPoint) => from.left + since(p, "added") - since(p, "dropped");
+  const day = change(b.points, 1, who, unit).left;
+  const left = b.points.at(-1)![who][unit].left;
+  const without = b.without_estimate[who];
+  return (
+    <>
+      <p className="says">
+        {who === "high" ? "高优先级的剩余" : "剩余"}
+        {Math.abs(day) < (unit === "count" ? 1 : 0.5) ? "没有变化" : day > 0 ? `在变多：最近 24 小时多了 ${show(day)}` : `在变少：最近 24 小时少了 ${show(-day)}`}，现在 {show(left)}。
+      </p>
+      <p>
+        最近 24 小时，高优先级{ratio(b.points, "high", unit)}；全部{ratio(b.points, "all", unit)}。
+      </p>
+      <div className="tools">
+        <SegmentedControl size="xs" value={range} onChange={setRange} aria-label="时间" data={[{ value: "3", label: "3 天" }, { value: "7", label: "7 天" }, { value: "all", label: "全部" }]} />
+        <SegmentedControl size="xs" value={unit} onChange={(v) => setUnit(v as Unit)} aria-label="单位" data={units} />
+        <SegmentedControl size="xs" value={who} onChange={(v) => setWho(v as Who)} aria-label="范围" data={whos} />
+      </div>
+      <section className="panel padded" aria-label="燃起">
+        <Legend of={[{ name: "总量", color: 2 }, { name: "完成", color: 3 }]} />
+        <TimeChart
+          label="总量和完成"
+          times={points.map((p) => p.at)}
+          series={[
+            { name: "总量", color: 2, values: points.map(total) },
+            { name: "完成", color: 3, values: points.map((p) => since(p, "done")) },
+          ]}
+          gap="剩余"
+          show={show}
+          height={340}
+        />
+        <Numbers
+          heads={["日期", "总量", "完成", "剩余"]}
+          rows={[...new Map(points.map((p) => [dayOf(p.at), p]))].reverse().map(([d, p]) => [d, show(total(p)), show(since(p, "done")), show(p[who][unit].left)])}
+        />
+      </section>
+      <div className="muted notes">
+        <p>
+          总量是 {when(first.at)} 时剩下的 {show(from.left)}，加上之后新增的，减去不做的。完成也从那时数起。两条线靠近，就是在收敛。
+        </p>
+        {unit === "hours" && without > 0 && <p>有 {without} 个事项没有估算，不在工时里。</p>}
+      </div>
+    </>
+  );
+}
 
 /** What each day added and finished. */
 function Daily({ b }: { b: Burn }) {
@@ -267,5 +333,6 @@ export const BurnPage = () => (
     )}
   </Page>
 );
+export const BurnUpPage = () => <Page title="燃起图">{(b) => (b.points.length > 1 ? <BurnUp b={b} /> : <p>还没有数据。</p>)}</Page>;
 export const DailyPage = () => <Page title="新增与完成">{(b) => (b.points.length > 1 ? <Daily b={b} /> : <p>还没有数据。</p>)}</Page>;
 export const FlowPage = () => <Page title="累积流量图">{(b) => (b.points.length > 1 ? <Flow b={b} /> : <p>还没有数据。</p>)}</Page>;

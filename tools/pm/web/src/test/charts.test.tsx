@@ -55,14 +55,30 @@ test("the burn chart says in words how it goes and when it ends", async () => {
   // 29 in 3 days, 15 are left: a day and a half.
   expect(document.body.textContent).toMatch(/不再新增的话，01-03 做完；但每天也在新增 12，照现在的增减做不完/);
   const whole = screen.getByRole("region", { name: "整体" });
-  expect(whole.querySelectorAll(".chart .line-of")).toHaveLength(2);
-  expect(whole.querySelectorAll(".chart path.guide")).toHaveLength(1);
+  // 剩余 alone; the forecasts without anything new, and with what comes and goes now.
+  expect(whole.querySelectorAll(".chart .line-of")).toHaveLength(1);
+  expect(whole.querySelectorAll(".chart path.guide")).toHaveLength(2);
+  expect(within(whole).getByText("照现在的增减")).toBeTruthy();
   expect(rows(whole)).toContainEqual(["01-01", "15", "15", "11", "1"]);
   fireEvent.keyDown(whole.querySelector(".chart")!, { key: "ArrowLeft" });
-  expect(within(whole).getByRole("status").textContent).toMatch(/01-01 12:00.*15 剩余.*35 新增/);
+  expect(within(whole).getByRole("status").textContent).toMatch(/01-01 12:00.*15 剩余$/);
   fireEvent.click(within(screen.getByRole("radiogroup", { name: "单位" })).getByRole("radio", { name: "工时" }));
   expect(await screen.findByText(/待办在增加：最近 24 小时新增 10h，完成 6.5h，还剩 33.5h/)).toBeTruthy();
   expect(screen.getByText(/有 2 个事项没有估算/)).toBeTruthy();
+});
+
+test("the burn-up has the whole and what is done; what lies between them is left", async () => {
+  answers["/api/burn"] = burn;
+  open("/burnup");
+  expect(await screen.findByText("剩余在变多：最近 24 小时多了 3，现在 15。")).toBeTruthy();
+  expect(document.body.textContent).toMatch(/高优先级完成 0 : 新增 0；全部完成 11 : 新增 15，每完成 1 个新增 1.4 个。/);
+  const box = screen.getByRole("region", { name: "燃起" });
+  expect(box.querySelectorAll(".chart .line-of")).toHaveLength(2);
+  // 10 were there, 35 came, 1 is not done: 44, of which 29 are finished.
+  expect(rows(box)).toContainEqual(["01-01", "44", "29", "15"]);
+  expect([...box.querySelectorAll("svg .end-text")].map((t) => t.textContent)).toEqual(["总量 44", "完成 29", "剩余 15"]);
+  fireEvent.keyDown(box.querySelector(".chart")!, { key: "ArrowLeft" });
+  expect(within(box).getByRole("status").textContent).toMatch(/44 总量29 完成15 剩余/);
 });
 
 test("a sprint shows its ideal and its real line, or why there is none", async () => {

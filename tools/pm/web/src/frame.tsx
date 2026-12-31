@@ -9,6 +9,7 @@ const MENU = [
   { to: "/time", label: "时间线", icon: "M3 6h9M8 12h9M13 18h8" },
   { label: "报表", icon: "M4 20V10M10 20V4M16 20v-7M21 20H3" },
   { to: "/burn", label: "燃尽图" },
+  { to: "/burnup", label: "燃起图" },
   { to: "/daily", label: "新增与完成" },
   { to: "/flow", label: "累积流量图" },
   { to: "/returns", label: "退回分析" },

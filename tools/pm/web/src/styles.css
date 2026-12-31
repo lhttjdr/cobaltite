@@ -399,3 +399,8 @@ i.stroke { display: inline-block; width: 14px; height: 2px; background: var(--c)
   .halves { grid-template-columns: minmax(0, 1fr); }
 }
 .task-ref { display: inline-block; margin-right: 12px; white-space: nowrap; }
+.legend i.guide.fine { border-top-style: dotted; border-top-width: 2px; }
+.chart .guide.fine { stroke-dasharray: 1.5 4; stroke-width: 2; }
+.chart .gap { fill: var(--c1); opacity: 0.09; }
+.chart .brace { fill: none; stroke: var(--mute); stroke-width: 1; }
+.chart .end-text.strong { font-weight: 600; }

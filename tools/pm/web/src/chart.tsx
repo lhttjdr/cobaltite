@@ -2,8 +2,8 @@ import { type ReactNode, useLayoutEffect, useRef, useState } from "react";
 import { when } from "./ui";
 
 export type Series = { name: string; color: 1 | 2 | 3 | 4 | 5; values: (number | null)[] };
-/** A line which is no data: a limit, an ideal, where the present speed leads. */
-export type Guide = { name: string; from: [number, number]; to: [number, number] };
+/** A line which is no data: a limit, an ideal, where the present speed leads. `fine`: a second one, in dots. */
+export type Guide = { name: string; from: [number, number]; to: [number, number]; fine?: boolean };
 
 const LEFT = 48;
 const RIGHT = 92;
@@ -46,7 +46,7 @@ export function useWidth() {
   return { box, width };
 }
 
-export const Legend = ({ of, guides = [], filled }: { of: { name: string; color: number }[]; guides?: string[]; filled?: boolean }) => (
+export const Legend = ({ of, guides = [], filled }: { of: { name: string; color: number }[]; guides?: Pick<Guide, "name" | "fine">[]; filled?: boolean }) => (
   <div className="legend">
     {of.map((s) => (
       <span key={s.name}>
@@ -55,16 +55,16 @@ export const Legend = ({ of, guides = [], filled }: { of: { name: string; color:
       </span>
     ))}
     {guides.map((g) => (
-      <span key={g}>
-        <i className="guide" />
-        {g}
+      <span key={g.name}>
+        <i className={g.fine ? "guide fine" : "guide"} />
+        {g.name}
       </span>
     ))}
   </div>
 );
 
-/** Lines, or with `stacked` areas one upon the other, over the time. The pointer or the arrow keys read all values of a moment. */
-export function TimeChart({ label, times, series, guides = [], show, to, stacked, height = 300 }: { label: string; times: number[]; series: Series[]; guides?: Guide[]; show: (n: number) => string; to?: number; stacked?: boolean; height?: number }) {
+/** Lines, or with `stacked` areas one upon the other, over the time. `gap` names what lies between the first two lines at their end. The pointer or the arrow keys read all values of a moment. */
+export function TimeChart({ label, times, series, guides = [], show, to, stacked, gap, height = 300 }: { label: string; times: number[]; series: Series[]; guides?: Guide[]; show: (n: number) => string; to?: number; stacked?: boolean; gap?: string; height?: number }) {
   const { box, width } = useWidth();
   const [seen, setSeen] = useState<number | null>(null);
   const first = times[0] ?? 0;
@@ -85,6 +85,8 @@ export function TimeChart({ label, times, series, guides = [], show, to, stacked
   };
   // Names at the ends stand where they do not meet; the legend and the reading have all of them.
   const ends = series.flatMap((s, k) => (end(k) ? [{ s, ...end(k)!, mid: stacked ? y(end(k)!.top - end(k)!.value / 2) : y(end(k)!.top) }] : [])).sort((a, b) => a.mid - b.mid);
+  const [upper, lower] = gap ? [end(0), end(1)] : [];
+  const between = upper && lower ? { x: x(upper.at) + 9, top: y(upper.top), bottom: y(lower.top), value: upper.value - lower.value } : null;
   const shown = ends.filter((e, n) => ends.slice(0, n).every((o) => Math.abs(o.mid - e.mid) >= 15) && (!stacked || e.value > 0));
   const move = (by: number) => setSeen((s) => Math.min(times.length - 1, Math.max(0, (s ?? (by > 0 ? -1 : times.length)) + by)));
   return (
@@ -120,8 +122,9 @@ export function TimeChart({ label, times, series, guides = [], show, to, stacked
           </text>
         ))}
         {stacked && series.map((s, k) => <path key={s.name} className={`area c${s.color}`} d={`M${line(k).join("L")}L${line(k, true).reverse().join("L")}Z`} />)}
+        {between && <path className="gap" d={`M${line(0).join("L")}L${line(1).reverse().join("L")}Z`} />}
         {guides.map((g) => (
-          <path key={g.name} className="guide" d={`M${x(g.from[0])} ${y(g.from[1])}L${x(g.to[0])} ${y(g.to[1])}`} />
+          <path key={g.name} className={g.fine ? "guide fine" : "guide"} d={`M${x(g.from[0])} ${y(g.from[1])}L${x(g.to[0])} ${y(g.to[1])}`} />
         ))}
         {!stacked && series.map((s, k) => (line(k).length ? <path key={s.name} className={`line-of c${s.color}`} d={`M${line(k).join("L")}`} /> : null))}
         {!stacked && ends.map((e) => <circle key={e.s.name} className={`dot c${e.s.color}`} cx={x(e.at)} cy={y(e.top)} r={4} />)}
@@ -130,6 +133,14 @@ export function TimeChart({ label, times, series, guides = [], show, to, stacked
             {e.s.name} {show(e.value)}
           </text>
         ))}
+        {between && between.bottom - between.top >= 44 && (
+          <>
+            <path className="brace" d={`M${between.x - 3} ${between.top + 9}h4V${between.bottom - 9}h-4`} />
+            <text className="end-text strong" x={between.x + 7} y={(between.top + between.bottom) / 2 + 4}>
+              {gap} {show(between.value)}
+            </text>
+          </>
+        )}
         {seen != null && <path className="cross" d={`M${x(times[seen]!)} ${TOP}V${height - BOTTOM}`} />}
       </svg>
       {seen != null && (
@@ -141,6 +152,12 @@ export function TimeChart({ label, times, series, guides = [], show, to, stacked
               <b>{s.values[seen] == null ? "没有记录" : show(s.values[seen]!)}</b> {s.name}
             </span>
           ))}
+          {gap && (
+            <span>
+              <i className="stroke" />
+              <b>{show((series[0]!.values[seen] ?? 0) - (series[1]!.values[seen] ?? 0))}</b> {gap}
+            </span>
+          )}
         </div>
       )}
     </div>
