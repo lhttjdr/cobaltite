@@ -1,0 +1,22 @@
+format = 1
+
+[ims]
+[[ims.pcbs]]
+type = "db"
+name = "SHOP"
+database = "SHOPDB"
+procopt = "AP"
+
+[[ims.databases]]
+name = "SHOPDB"
+organization = "HIDAM"
+segments = [
+  { name = "CUST", length = 6, key = { name = "CUSTNO", start = 1, length = 3 } },
+  { name = "ORDER", parent = "CUST", length = 6, key = { name = "ORDNO", start = 1, length = 4 } },
+  { name = "ITEM", parent = "ORDER", length = 5 },
+  { name = "NOTE", parent = "CUST", length = 5, insert = "here" },
+]
+records = [
+  ["CUST", "001AAA"], ["ORDER", "0001AA"], ["ITEM", "item1"], ["NOTE", "note1"], ["NOTE", "note2"],
+  ["CUST", "002BBB"], ["NOTE", "note3"],
+]

@@ -2,7 +2,7 @@
 id: T1156
 title: One answer for shared storage: slices 3 to 8 of design/shared-storage.md
 short: 根源：重叠判断统一（其余步骤）
-state: blocked
+state: doing
 priority: high
 size: S
 estimate_h: 6
@@ -15,7 +15,7 @@ depends: [T1127, T1126]
 claims: []
 progress: 20
 started: 2026-12-31 05:57
-updated: 2026-12-31 13:05
+updated: 2026-12-31 18:18
 kind: code
 phases: [study, design, code, unit]
 ---

@@ -3362,8 +3362,8 @@ mod tests {
     /// OTP-124: the version of a compiled program, and why a program compiled for the one before does not start.
     #[test]
     fn old_meta_version_is_refused() {
-        assert_eq!(VERSION, 56);
-        assert_eq!(check_meta_version(55), Err("the program was compiled for version 55 of the runtime, which is 56".to_string()));
-        assert_eq!(check_meta_version(56), Ok(()));
+        assert_eq!(VERSION, 57);
+        assert_eq!(check_meta_version(56), Err("the program was compiled for version 56 of the runtime, which is 57".to_string()));
+        assert_eq!(check_meta_version(57), Ok(()));
     }
 }

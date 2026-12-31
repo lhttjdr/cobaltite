@@ -275,3 +275,6 @@
 | STR | 351 to 356 | T1178 |
 | FILES | 1360 to 1380 | T1298 |
 | FML | 148 | T1298 |
+| CALLS | 1904, 1905 | B307 join (CHAIN with own part, CHAIN to a file) |
+| CALLS | 1910 to 1929 | T1140 |
+| SHS | 191 to 220 | T1156 slice 2b (SET) |

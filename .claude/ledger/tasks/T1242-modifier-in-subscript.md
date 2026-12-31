@@ -2,6 +2,7 @@
 id: T1242
 title: "A reference modification inside a subscript is taken for the operand's own: 15 other places in semantics"
 short: "下标里的部分引用被当成字段本身的：另外 15 处"
+batch: 307
 state: merge-queue
 priority: high
 size: S

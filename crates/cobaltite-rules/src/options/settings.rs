@@ -1409,7 +1409,11 @@ impl Settings {
                 match then.take(s, by(s, &self.rules), family, Place::Outside) {
                     // Such as a value which the page does not have.
                     Err(why) => out.push(why),
-                    Ok(()) if then.does_same(self) => passed.push(format!("the directive {} in the source is taken here, but {page}{to_do}", crate::password::in_directive(&s.text))),
+                    Ok(()) if then.does_same(self) => {
+                        // INT: the name by which another program can call it (HRCDRHCDIR3R).
+                        self.executable_files = then.executable_files;
+                        passed.push(format!("the directive {} in the source is taken here, but {page}{to_do}", crate::password::in_directive(&s.text)));
+                    }
                     Ok(()) => {
                         let changes = if bare == "ARITHMETIC" { "how arithmetic expressions are evaluated" } else { "what the program does" };
                         out.push(refused(&format!("the option {}", s.text), &format!("in the source, as {page}, and it changes {changes}: give it outside the source, as with --directives")));
@@ -2192,6 +2196,8 @@ impl Settings {
             mainframe_words: BTreeSet::new(),
             shown_before_dialect: None,
             names_before_folding: None,
+            // By which name another program can call it, and not what it does (HRCDRHCDIR3R).
+            executable_files: Vec::new(),
             ..s.clone()
         };
         plain(self) == plain(other)

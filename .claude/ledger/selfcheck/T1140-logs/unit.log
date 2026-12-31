@@ -1,0 +1,28 @@
+pool-run: took i-0cf5d474bea9efec0 (2 other runs there)
+    Finished `test` profile [optimized] target(s) in 0.11s
+     Running tests/call_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/a39a9dc1ddfd1ea7/out/call_cases-a39a9dc1ddfd1ea7)
+
+running 13 tests
+test not_yet::what_is_shown_before_a_stop_is_the_beginning_of_the_output ... ok
+test selection::selection_of_cases ... ok
+test the_guide_on_move_measured ... ok
+    Blocking waiting for file lock on package cache
+test table_and_cases ... ok
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+    Finished `dev` profile [optimized] target(s) in 0.14s
+test a_program_called_does_nothing_without_an_address_for_returning_hrlhlhdpf602 ... ok
+test the_guide_on_return_code_of_another_dialect ... ok
+test mixed_dialects_cases ... ok
+test name_letters_cases ... ok
+test address_cases ... ok
+test linkage_part_cases ... ok
+test string_turn_cases ... ok
+test call_cases has been running for over 60 seconds
+test shared_storage_cases has been running for over 60 seconds
+test shared_storage_cases ... ok
+test call_cases ... ok
+
+test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 108.37s
+
+pool-run: sccache: Compile requests 0 Cache hits 0 Cache misses 0 Non-cacheable calls 0 

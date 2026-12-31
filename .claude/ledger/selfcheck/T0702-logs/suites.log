@@ -2085,3 +2085,222 @@ test guide_on_the_number_of_a_group_lrm_p141_hrlhlhdrmf01u909 ... ok
 test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 40 filtered out; finished in 6.72s
 
 pool-run: sccache: Compile requests 0 Cache hits 0 Cache misses 0 Non-cacheable calls 0 
+=== appended: raw output of the tests at 8d79726df8
+pool-run: took i-0cf5d474bea9efec0 (1 other runs there)
+8d79726df873c1d2d9f97ca0975ec56e1c81e01a
+    Finished `test` profile [optimized] target(s) in 0.11s
+     Running tests/arithmetic_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/67a87cf462c25163/out/arithmetic_cases-67a87cf462c25163)
+
+running 18 tests
+test not_yet::what_is_shown_before_a_stop_is_the_beginning_of_the_output ... ok
+test selection::selection_of_cases ... ok
+test the_table_has_the_cases ... ok
+    Finished `dev` profile [optimized] target(s) in 0.10s
+test edited_quotients_with_p_accepted_uar025_uar026 ... ok
+test eight_bytes_by_version_hrlhlhpdf40q ... ok
+test check_tells_what_run_does_hrlhlhpdfa02_hrlhlhpdf40r ... ok
+test data_inaccuracies_prwrit ... ok
+test floating_moves ... ok
+test binary_types_are_only_moved_to_numbers_hrlhlhpdfa02 ... ok
+test the_guide_on_filler_which_initialize_leaves_hrlhlhpdf90b ... ok
+test the_guide_on_floating_moves_hrlhlhpdfa02 ... ok
+test the_guide_on_unknown_parameters ... ok
+test the_guide_on_a_call_with_a_part_of_a_shorter_record ... ok
+test the_guide_on_overlapping_operands_hrlhlhdpf60ru031 ... ok
+test the_guide_on_bitwise_operators_hrlhlpdf603s002 ... ok
+test arithmetic_cases ... ok
+test the_guide_on_other_results ... ok
+test the_guide_on_numbers_hrlhlhpdfa02 has been running for over 60 seconds
+test the_guide_on_numbers_hrlhlhpdfa02 ... ok
+
+test result: ok. 18 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 85.82s
+
+     Running tests/data_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/6de4ef186afec299/out/data_cases-6de4ef186afec299)
+
+running 46 tests
+test graph_items::the_graph_is_compared_with_items ... ok
+test guide_on_suppress_of_everything_guid_ea039140 ... ok
+test not_yet::what_is_shown_before_a_stop_is_the_beginning_of_the_output ... ok
+test a_graph_without_items_is_refused ... ok
+    Finished `dev` profile [optimized] target(s) in 0.10s
+test a_program_of_sentences_alone_is_told_hrlhlhpdf601 ... ok
+test check_of_reports_beside_other_items_in_copybooks_hrlhlhrwri0q ... ok
+test a_rule_file_without_external_record_names_hrlhlhclanu005 ... ok
+test items_of_an_external_file_by_letters_hrlhlhpdf409 ... ok
+test colours_of_a_screen_group_on_a_terminal_hrlhlhpdf501_503_50b_50p ... ok
+test a_rule_file_without_json_all_suppressed_guid_ea039140 ... ok
+test rows_and_programs ... ok
+test index_of_two_external_tables_by_letters_hrlhlhclanu005 ... ok
+test guide_on_letters_of_external_names_hrlhlhclanu005 ... ok
+test the_guide_on_reports_in_copybooks_hrlhlhrwri10 ... ok
+test nothing_of_constant_for_the_address_of_a_program_hrlhlhclanu045f012 ... ok
+test constant_without_value_before_a_missing_copybook_guid_7f6b6b3b ... ok
+test a_link_to_itself_has_new_storage ... ok
+test bell_of_a_screen_group_on_a_terminal_hrlhlhpdf504 ... ok
+test one_message_of_blank_when_zero_with_sign_hrlhlhpdf404 ... ok
+test a_space_before_the_period_udt076 ... ok
+test a_double_byte_space_behind_a_picture_hrlhlhclanu904 ... ok
+test exec_sql_in_copybooks ... ok
+test a_sum_in_a_copybook_is_named_hrlhlhrwri10 ... ok
+test one_warning_for_a_name_in_a_copybook_copied_twice_hrlhlhclanu045f012 ... ok
+test no_takes_away_only_its_own_word_on_a_terminal_hrlhlhpdf509 ... ok
+test the_guide_on_clauses_of_a_screen_group_hrlhlhpdf501 ... ok
+test dialect_rm_and_the_number_of_a_group_hrlhlhdrmf01u909 ... ok
+test a_shared_item_which_moves_hrlhlhpdf40f_hrlhlhdpf60ru031 ... ok
+test a_rule_file_with_group_bytes_hrlhlhpdf40q ... ok
+test constant_in_invoke_opfwin_18_2_2_bfc1742953038379 ... ok
+test bytes_not_told_before_a_missing_parameter ... ok
+test storage_of_a_copybook_given_by_do_call_8_13_hrlhlhdpf60ru031 ... ok
+test a_rule_file_without_two_rules_hrlhlhclanu005_guid_ea039140 ... ok
+test forbidden_forms_are_told_once_guid_7f6b6b3b ... ok
+test points_of_constants_and_redefines_udt073 ... ok
+test json_cases ... ok
+test the_guide_on_first_values_in_java_hrlhlhpdf40r ... ok
+test usage_bytes_cases ... ok
+test report_copy_cases ... ok
+test a_rule_file_without_group_bytes_hrlhlhpdf40q ... ok
+test a_shared_item_in_a_copybook_after_each_call_hrlhlhdpf60ru031_hrlhlhpdf804_hrlhlhpdf902 ... ok
+test guide_on_the_number_of_a_group_lrm_p141_hrlhlhdrmf01u909 ... ok
+test program_address_cases ... ok
+test structure_cases ... ok
+test guide_on_data_descriptions ... ok
+test data_cases ... ok
+
+test result: ok. 46 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 55.06s
+
+     Running tests/file_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/2b5eb281580e002c/out/file_cases-2b5eb281580e002c)
+
+running 38 tests
+test not_yet::what_is_shown_before_a_stop_is_the_beginning_of_the_output ... ok
+test a_read_only_file_system_hrlhlpdf613u907_hrlhlhpdfa07 ... ok
+test selection::selection_of_cases ... ok
+test rows_of_checks_have_their_programs ... ok
+test the_page_of_other_results_has_the_message_of_files_1030 ... ok
+test rows_of_indexed_files_have_their_programs ... ok
+test every_row_has_its_program ... ok
+test rows_of_one_path_have_their_programs ... ok
+    Finished `dev` profile [optimized] target(s) in 0.12s
+test read_into_of_gnucobol_as_the_guide_tells ... ok
+test changed_names_of_copy_hrlhlhcomp02 ... ok
+test go_to_out_of_phrases_as_the_guide_tells_hrlhlhpdfc01_hrlhlhpdf804 ... ok
+test suppressed_keys_as_the_guide_tells_fhmisc_hrlhlhpdf209_hrlhlpdf613u903 ... ok
+test justified_items_as_the_guide_tells_hrlhlhpdfa02_hrlhlhpdfb04_hrcdrhcdir3u ... ok
+test read_into_as_the_guide_tells ... ok
+test read_into_of_one_description_as_the_guide_tells ... ok
+test record_zero_not_optional_and_refused_statements_as_the_guide_tells_emrunt_hrlhlhpdf209 ... ok
+test return_into_of_a_short_record_as_the_guide_tells_hrlhlhpdfc04_hrlhlhpdfa01 ... ok
+test file_statuses_as_the_guide_tells ... ok
+test sort_after_a_procedure_left_by_go_to_as_the_guide_tells_hrlhlhpdfc04 ... ok
+test characters_to_numbers_of_gnucobol_as_the_guide_tells ... ok
+test groups_with_something_behind_as_the_guide_tells_hrlhlhpdf40f ... ok
+test the_new_file_of_the_guide_on_indexed_files_hrlhlhpdfc0e ... ok
+test record_delimiter_as_the_guide_tells_ufi053_hrlhlhpdf209_guid_de0af376 ... ok
+test numbers_in_a_table_as_the_guide_tells_hrlhlhpdf40f ... ok
+test sort_in_a_procedure_of_sort_as_the_guide_tells_hrlhlhpdfc04 ... ok
+test subscripts_outside_as_the_guide_tells_hrcdrhcdir1i ... ok
+test older_indexed_files_of_java ... ok
+test value_of_file_id_as_the_guide_tells_hrlhlhpdf40s ... ok
+test totals_of_a_report_as_the_guide_tells_hrlhlhrwri11 ... ok
+test the_guide_on_the_end_of_a_short_record_hrlhlhpdfc0e ... ok
+test unbounded_tables_as_the_guide_tells_hrlhlhpdf40f ... ok
+test files_as_the_guide_tells ... ok
+test groups_which_a_statement_fills_as_the_guide_tells_hrlhlhpdf40f ... ok
+test initialize_of_a_variable_group_as_the_guide_tells_hrlhlhpdf90b_lrpdf9 ... ok
+test names_of_two_reports_as_the_guide_tells_hrlhlhrwri17 ... ok
+test numbers_of_occurrences_as_the_guide_tells_hrlhlhpdf40f ... ok
+test file_cases has been running for over 60 seconds
+test rm_files_as_the_guide_tells_bkcgcgrmscs003_guid_d5474b13 has been running for over 60 seconds
+test rm_files_as_the_guide_tells_bkcgcgrmscs003_guid_d5474b13 ... ok
+test file_cases ... ok
+
+test result: ok. 38 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 126.56s
+
+     Running tests/gc_tabs.rs (/home/ubuntu/t/debug/build/cobaltite-cli/fdcab031aa55f6e3/out/gc_tabs-fdcab031aa55f6e3)
+
+running 9 tests
+    Finished `dev` profile [optimized] target(s) in 0.10s
+test places_behind_a_tab_are_those_of_the_file ... ok
+test the_formatter_writes_the_spaces ... ok
+test literals_beside_exec_sql ... ok
+test literals_in_fixed_format ... ok
+test literals_in_free_format ... ok
+test the_guide_on_a_tab_in_a_literal ... ok
+test literals_of_copybooks_replace_and_continued_lines ... ok
+test other_dialects_keep_the_tab ... ok
+test literals_with_other_stops ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.95s
+
+     Running tests/usage_bytes.rs (/home/ubuntu/t/debug/build/cobaltite-cli/cc7fa4423feea850/out/usage_bytes-cc7fa4423feea850)
+
+running 24 tests
+test a_move_to_a_number_with_fewer_bytes_has_no_truncation_finding_hrlhlhpdf40q ... ok
+    Finished `dev` profile [optimized] target(s) in 0.12s
+test cobsql_and_a_number_of_bytes_in_a_copybook_wsr1742952511382 ... ok
+test a_refused_comp_x_item_of_gnucobol_names_the_usage_as_written_hrlhlhpdf40q ... ok
+test parameters_with_a_number_of_bytes_show_the_usage_as_written_hrlhlhpdf40q ... ok
+test the_graph_of_items_with_a_number_of_bytes_hrlhlhpdf40q ... ok
+test releases_without_a_number_of_bytes_hrlhlhpdf40q ... ok
+test numbers_of_bytes_which_cannot_be_hrlhlhpdf40q_yam1742953264737 ... ok
+test value_of_a_redefinition_with_a_number_of_bytes_hrlhlhpdf40k_hrlhlhpdf40r ... ok
+test a_pointer_with_a_number_of_bytes_hrlhlhpdf40q ... ok
+test a_rule_file_without_the_number_of_bytes_keeps_the_text_of_before_hrlhlhpdf40q ... ok
+test call_prototypes_convert_items_with_a_number_of_bytes_hrcdrhcdir7k ... ok
+test own_sqlcode_with_a_number_of_bytes_sc27_8845_02 ... ok
+test comp_decimal_by_the_rule_refuses_a_number_naming_the_rule_afs1742953264826 ... ok
+test comp5_and_items_with_a_number_of_bytes_a96113_04 ... ok
+test a_number_which_differs_from_the_table_is_used_everywhere_hrlhlhpdf40q ... ok
+test other_dialects_and_parenthesized_usages_keep_the_text_of_before ... ok
+test mfsync_with_a_number_of_bytes_hrcdrhcdir83 ... ok
+test a_length_for_sqladr_with_a_number_of_bytes_guid_5ebbe48c ... ok
+test guide_on_a_number_of_bytes_wsr1742952511382_guid_5ebbe48c_afs1742953264826 ... ok
+test prototypes_go_by_the_bytes_hrlhlhpdf620s004 ... ok
+test cobsql_and_items_with_a_number_of_bytes_wsr1742952511382 ... ok
+test areas_of_cobsql_with_a_number_of_bytes_wsr1742952511382 ... ok
+test a_number_behind_comp_which_is_not_binary_afs1742953264826 ... ok
+test with_and_without_the_bytes_hrlhlhpdf40q ... ok
+
+test result: ok. 24 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 55.21s
+
+    Finished `test` profile [optimized] target(s) in 0.10s
+     Running tests/two_runs.rs (/home/ubuntu/t/debug/build/cobaltite-cli/676dd59c8b95e1fd/out/two_runs-676dd59c8b95e1fd)
+
+running 3 tests
+    Finished `dev` profile [optimized] target(s) in 0.09s
+test dialects::one_store::the_program_of_the_guide_for_two_selects ... ok
+test dialects::one_store::the_program_of_the_guide_for_other_record_lengths ... ok
+test dialects::the_program_of_the_guide_for_a_file_of_another_run ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 167 filtered out; finished in 9.03s
+
+    Finished `test` profile [optimized] target(s) in 0.08s
+     Running tests/design_cases.rs (/home/ubuntu/t/debug/build/cobaltite-rules/717b02df795f241d/out/design_cases-717b02df795f241d)
+
+running 5 tests
+test faults_of_a_design_page_are_found ... ok
+test faults_of_a_case_table_are_found ... ok
+test defects_of_host_variables_have_their_programs ... ok
+test design_pages_name_what_is_there_and_no_tasks ... ok
+test case_tables_name_tests_which_are_there ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.41s
+
+     Running tests/docs_contents.rs (/home/ubuntu/t/debug/build/cobaltite-rules/15b10a21415a821e/out/docs_contents-15b10a21415a821e)
+
+running 3 tests
+test every_doc_opens_with_a_related_line ... ok
+test parts_count_through_their_index ... ok
+test every_doc_is_in_the_contents_and_every_entry_exists ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.22s
+
+     Running tests/manual_pages.rs (/home/ubuntu/t/debug/build/cobaltite-rules/80960a400e589b81/out/manual_pages-80960a400e589b81)
+
+running 3 tests
+test ids_of_pages ... ok
+test ids_of_pages_in_other_forms ... ok
+test cited_pages_are_tested ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.15s
+
+pool-run: sccache: Compile requests 0 Cache hits 0 Cache misses 0 Non-cacheable calls 0 
