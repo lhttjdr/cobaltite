@@ -15,10 +15,12 @@ def programs(src):
     out=[];stack=[];at=None
     for i,l in enumerate(src.split('\n'),1):
         s=l.strip()
+        unit=re.match(r'(program|class|method)-id\. ("?[\w-]+"?)',s)
+        if unit and unit[1]!='program' : s='program-id. '+unit[2].strip('"')+'.'
         if re.match(r'program-id\.',s):
             at={'name':s.split('.')[1].split()[0],'parent':stack[-1] if stack else None,'files':{},'writes':[],'lines':[]}
             at['id']=len(out); out.append(at); stack.append(at['id']); fd=None
-        elif s.startswith('end program'): stack.pop(); at=out[stack[-1]] if stack else None
+        elif re.match(r'end (program|class|method)',s): stack.pop(); at=out[stack[-1]] if stack else None
         elif at is None: continue
         elif s.startswith('select '):
             m=re.match(r'select (?:optional )?(\S+) assign to (.*?)\.$',s); at['files'][m[1]]={'name':m[1],'assign':m[2],'fd':'','recs':[],'odo':False,'p':at['id']}
@@ -69,3 +71,8 @@ def told(src,dialect):
         group=[g for p in ps for g in p['files'].values() if g is f or ext(f) and ext(g)==ext(f)]
         if any(h and any(g is x for x in group) for _,g,h in ws) and all(map(on_disk,group)): out.append(l)
     return out
+
+def offers(assign,fd):
+    """Whether the text names LINE ADVANCING FILE: ASSIGN has a name and no device word, and the file is not EXTERNAL."""
+    a=re.sub(r' organization.*','',assign)
+    return not re.match(r'(external |dynamic )?(disk|file|keyboard|display|printer|line advancing|reel|unit|multiple)',a) and 'external' not in fd

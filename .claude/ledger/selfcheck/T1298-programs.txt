@@ -1307,7 +1307,7 @@ stop run.
 
 === FILES-1364 seqadv organization binary sequential
 --- dialect MF told 19 21
---- args --unspecified UFI054=unguaranteed
+--- level UFI054=unguaranteed and UFI054=refuse, by [unspecified] of a project
 --- source
 $set sequential"advancing"
 identification division.
@@ -1869,7 +1869,7 @@ stop run.
 
 === FILES-1370 MF:OC-4.1 display
 --- dialect MF:OC-4.1 told none
---- args --unspecified UFI029=unguaranteed
+--- level UFI029=unguaranteed and UFI029=refuse, by [unspecified] of a project
 --- source
 
 identification division.
@@ -1926,7 +1926,7 @@ stop run.
 
 === FILES-1370 MF:SX-2.0 display
 --- dialect MF:SX-2.0 told none
---- args --unspecified UFI029=unguaranteed
+--- level UFI029=unguaranteed and UFI029=refuse, by [unspecified] of a project
 --- source
 
 identification division.
@@ -1983,7 +1983,7 @@ stop run.
 
 === FILES-1370 MF:SX-4.0-SP2 display
 --- dialect MF:SX-4.0-SP2 told none
---- args --unspecified UFI029=unguaranteed
+--- level UFI029=unguaranteed and UFI029=refuse, by [unspecified] of a project
 --- source
 
 identification division.
@@ -2040,7 +2040,7 @@ stop run.
 
 === FILES-1370 MF:SX-5.0 display
 --- dialect MF:SX-5.0 told none
---- args --unspecified UFI029=unguaranteed
+--- level UFI029=unguaranteed and UFI029=refuse, by [unspecified] of a project
 --- source
 
 identification division.
@@ -3537,8 +3537,8 @@ close f
 
 stop run.
 
-=== FILES-1376 dialect ISO85
---- dialect ISO85 told none
+=== FILES-1376 dialect ISO:1985
+--- dialect ISO:1985 told none
 --- source
 
 identification division.
@@ -4046,4 +4046,141 @@ move "CC" to r write r
 close f
 
 stop run.
+
+=== FILES-1373 assign disk from w
+--- dialect MF told 19 21
+--- source
+
+identification division.
+program-id. t.
+environment division.
+input-output section.
+file-control.
+select f assign to disk from w.
+data division.
+file section.
+fd f .
+01 r pic x(4).
+working-storage section.
+01 w pic x(20) value "o.dat".
+01 n pic 9 value 2.
+01 r-after pic x(4) value "QQ".
+
+procedure division.
+open output f
+move "AA" to r write r
+move "BB" to r write r after 1
+move "CC" to r write r
+close f
+
+stop run.
+
+=== FILES-1378 remedy: DISK FROM, all AFTER
+--- dialect MF told none
+--- source
+
+identification division.
+program-id. t.
+environment division.
+input-output section.
+file-control.
+select f assign to disk from w.
+data division.
+file section.
+fd f .
+01 r pic x(4).
+working-storage section.
+01 w pic x(20) value "o.dat".
+01 n pic 9 value 2.
+01 r-after pic x(4) value "QQ".
+
+procedure division.
+open output f
+move "AA" to r write r after advancing 1 line
+move "BB" to r write r after page
+close f
+
+stop run.
+
+=== FILES-1374 a file in a method of a class
+--- dialect MF told 31
+--- source
+identification division.
+program-id. t.
+environment division.
+class-control.
+C is class "c".
+data division.
+working-storage section.
+01 o object reference.
+procedure division.
+invoke C "new" returning o
+invoke o "m1"
+stop run.
+end program t.
+class-id. C inherits from base.
+environment division.
+class-control.
+base is class "base"
+C is class "c".
+object.
+method-id. "m1".
+environment division.
+input-output section.
+file-control.
+select g assign to "g.dat".
+data division.
+file section.
+fd g.
+01 r pic x(4).
+procedure division.
+open output g
+move "AA" to r write r 
+move "BB" to r write r after 1
+close g
+exit method.
+end method "m1".
+end object.
+end class C.
+
+=== FILES-1374 a file in a method, all with the phrase
+--- dialect MF told none
+--- source
+identification division.
+program-id. t.
+environment division.
+class-control.
+C is class "c".
+data division.
+working-storage section.
+01 o object reference.
+procedure division.
+invoke C "new" returning o
+invoke o "m1"
+stop run.
+end program t.
+class-id. C inherits from base.
+environment division.
+class-control.
+base is class "base"
+C is class "c".
+object.
+method-id. "m1".
+environment division.
+input-output section.
+file-control.
+select g assign to "g.dat".
+data division.
+file section.
+fd g.
+01 r pic x(4).
+procedure division.
+open output g
+move "AA" to r write r after 1
+move "BB" to r write r after 1
+close g
+exit method.
+end method "m1".
+end object.
+end class C.
 
