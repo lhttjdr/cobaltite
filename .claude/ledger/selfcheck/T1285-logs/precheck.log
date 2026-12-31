@@ -1,0 +1,15 @@
+pool-run: waiting, place 2: 3 machines full, 1 machine held for b309, 1 machine held for b310; before it: t1379try
+pool-run: took i-02bb2d3df670dd040: emptiest of 1: load 58 of 96, 4 runs
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 6.14s
+exit 0
+commit   ok        0 s
+text     ok        4 s
+check    ok       41 s
+clippy   ok       31 s
+rules    ok       19 s
+results  ok      229 s
+tests    ok      156 s
+
+precheck of 67a61fee4 against 13a7bfdb4: ok (480 s)
+ALL done
+pool-run: sccache: Compile requests 978 Cache hits 433 Cache misses 10 Non-cacheable calls 525 

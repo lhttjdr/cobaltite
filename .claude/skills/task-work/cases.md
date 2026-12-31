@@ -223,6 +223,7 @@ Every line comes from a review return. Go through the common part and the part o
 - a rule on a range of procedures is tried with a THRU whose last name is a section with paragraphs, and with the section alone
 - Would the output of the test be the same if the statement did nothing, or did it for a part only? Start each receiver with another value than the expected one, and show every byte and every receiver the row is about. (T1391 and T1339, 2027-01-01: both units returned for this)
 - A row which goes on and is told: does the program go on with main? Run every such row, and every row which stops, on main first and note main's result beside it; a stop which became a warning is a change to be decided, not a rest. (T1228, 2027-01-01: third return)
+- A row whose rule is set by a rule file: which versions have it by default (MF-run.toml, the releases)? Those programs are affected without any file. (T1228, 2027-01-01: fourth return)
 
 ## Files and locks
 
@@ -697,3 +698,5 @@ Every line comes from a review return. Go through the common part and the part o
 - A rule for OSVS alone: also DOSVS, for which the same icon stands (HRLHLHDDVS01); the flag `osvs` is false there. (T1390, 2027-01-01)
 - A message which names columns or areas: is it told in free format too, by the same rule of the grammar? (T1390, 2027-01-01)
 - 2027-01-01 T1338, reader: "one storage" is answered in the semantics (`first_there`) and in the lowering (areas): try each way two items share storage (REDEFINES, records of an FD, SAME RECORD AREA, SAME AREA, EXTERNAL described twice) in both.
+- A row "goes on and is told" or "stops, as before": was its program run with main's binary? Put main's result beside each row; a difference is in the guide or a fault. (T1228, 2027-01-01)
+- "Stops at the first use": also the uses at the END of a program: GOBACK RETURNING and STOP RUN GIVING of the first program, whose value goes to the system as the exit status. (T1379, 2027-01-01)

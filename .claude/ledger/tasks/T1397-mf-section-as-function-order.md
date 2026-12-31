@@ -8,7 +8,7 @@ size: S
 estimate_h: 5
 depends: [T1339]
 after: [T1350]
-owner: runtime-engineer
+owner: internal-designer
 claims: []
 kind: code
 batch: -
@@ -28,7 +28,11 @@ phases: [study, design, code, unit]
 
 - 2027-01-01 06:28 pm: D4 again: high (user 2027-01-01: release 9.0 is in use). This task is slice 1, conditions (5 h); slice 2, refusals and MOVE, is T1399; slice 3, UNTIL, SEARCH, EVALUATE, is T1400.
 
+- 2027-01-01 07:11 feasibility-checker: study PASS for slice 1, points 1 to 8 of studies/T1397.md "Feasibility" binding; selfcheck/T1397-points.md. After T1339 and T1350.
+
 ## Time
+
+- 2027-01-01 06:30 → 2027-01-01 07:11 feasibility-checker (counted in T1350)
 
 - 2027-01-01 06:11 → 06:20 runtime-engineer (study; the return of T1339 in between)
 

@@ -1,0 +1,115 @@
+DIFF x-goback-ret 7 'BEFORE\n' ['What the program does may depend on rules which are only assumed: run.byte-order']
+DIFF x-goback-giv 7 'BEFORE\n' ['What the program does may depend on rules which are only assumed: run.byte-order']
+ok   x-stop-giv 3 
+ok   x-stop-ret 3 
+ok   x-exit-giv 0 
+ok   x-rc-move 3 
+ok   x-rc-ref-first 0 
+ok   x-rc-ref-stop 0 
+ok   c-ret-item 3 
+ok   c-ret-rc 3 
+ok   c-ret-unused 3 
+ok   c-exit 3 
+ok   c-stop 3 
+ok   c-rc-ref 0 
+ok   c-rc-ref-unused 0 
+ok   c-rc-ref-giving 0 
+ok   s-sortret 3 
+ok   f-relkey-write 3 
+ok   f-relkey-read 3 
+ok   f-relkey-start 3 
+ok   f-relkey-seq 0 
+ok   f-idxkey-write 3 
+ok   f-idxkey-read 3 
+ok   f-idxkey-delete 3 
+ok   f-idxkey-start 3 
+ok   l-varying 3 
+ok   l-odo-write 3 
+ok   l-odo-record 3 
+ok   l-advancing 3 
+ok   l-linage 3 
+ok   a-assign 3 
+ok   n-call 3 
+ok   n-cancel 3 
+ok   q-insert 3 
+ok   q-open 3 
+DIFF q-prepare 0 'BEFORE\nAFTER\n' ['What the program does may depend on rules which are only assumed: run.byte-order']
+DIFF q-immediate 0 'BEFORE\nAFTER\n' ['What the program does may depend on rules which are only assumed: run.byte-order']
+ok   q-connect 3 
+ok   q-using 3 
+ok   q-indicator 0 
+ok   t-display-at 3 
+ok   t-line 3 
+ok   t-accept 3 
+ok   t-section 3 
+ok   t-column 3 
+ok   t-at 3 
+ok   t-size 3 
+ok   t-colour 3 
+ok   t-accept-line 3 
+ok   t-accept-timeout 3 
+ok   t-subscript 3 
+ok   t-accept-subscript 3 
+ok   t-section-line 3 
+ok   t-section-colour 3 
+ok   t-section-using 3 
+ok   m-json-into 3 
+ok   m-json-parse 3 
+ok   m-xml-parse 3 
+DIFF y-first 0 'BEFORE\nAFTER\n' ['What the program does may depend on rules which are only assumed: run.byte-order, run.program-names']
+DIFF y-stop 0 'BEFORE\nAFTER\n' ['What the program does may depend on rules which are only assumed: run.byte-order, run.program-names']
+ok   y-looked 3 
+DIFF y-called 0 'BEFORE\nIN MID\nBACK\nRC         0\n' ['What the program does may depend on rules which are only assumed: run.byte-order, run.program-names']
+ok   y-given-first 0 
+ok   o-table 3 
+ok   o-release 3 
+ok   o-varying 0 
+ok   p-unstring 3 
+ok   p-level88 3 
+ok   p-address 3 
+ok   p-odo 3 
+ok   p-goto 3 
+ok   p-edited 3 
+ok   p-edited-text 3 
+ok   p-justified 3 
+ok   p-corr 3 
+ok   r-upon-env 3 
+ok   r-upon-arg 3 
+ok   r-argval 3 
+ok   r-pointer 3 
+ok   r-search 3 
+ok   r-varying 3 
+ok   r-initialize 3 
+ok   r-sleep 3 
+ok   r-write-file 3 
+ok   r-toupper 3 
+ok   r-allocate 3 
+ok   r-xml 3 
+ok   r-json 3 
+ok   z-linage-page 3 
+ok   z-start-size 3 
+ok   z-report-source 3 
+ok   z-report-control 0 
+ok   z-report-control-2 3 
+ok   z-report-control-later 3 
+ok   z-report-sum 3 
+ok   z-exhibit 3 
+ok   z-search-all 3 
+ok   z-described 3 
+ok   z-q-at 3 
+ok   z-q-for 3 
+ok   z-q-absolute 3 
+ok   z-q-disconnect 3 
+ok   z-header-returning 3 
+DIFF u-goback-ret 7 'BEFORE\n' ['What the program does may depend on rules which are only assumed: run.byte-order']
+DIFF u-goback-giv 7 'BEFORE\n' ['What the program does may depend on rules which are only assumed: run.byte-order']
+ok   u-stop-giv 3 
+ok   u-given-first 0 
+ok   u-called 3 
+ok   u-called-code 3 
+ok   u-called-stop 3 
+DIFF i-rc-called 3 'BEFORE\nIN MID\n' ["m.cbl:19:12: RETURN-CODE is used, but what is in it is not known, as it comes from a NULL, which Pro*COBOL leaves as it is with UNSAFE_NULL=YES (Pro*COBOL Programmer's Guide 10.2, 5-4)"]
+ok   i-rc-first 0 
+ok   i-select 0 
+ok   x-given-first 0 
+run: 104 of 114 as expected

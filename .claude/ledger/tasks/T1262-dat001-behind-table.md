@@ -2,8 +2,7 @@
 id: T1262
 title: "check tells DAT001 falsely for a table whose bytes an item behind it shows after the count changes (ODOSLIDE, IBM)"
 short: "check：可变长表的字节改由后面项目显示时误报未使用"
-state: blocked
-wait_reason: "设计已通过，写代码要等 T1268 随 309 推送"
+state: running
 priority: high
 size: M
 estimate_h: 4.5
@@ -12,7 +11,7 @@ sprint: 306
 depends: [T1187]
 claims: []
 progress: 58
-updated: 2026-12-31 14:36
+updated: 2027-01-01 07:12
 actual_min: 52
 kind: code
 phases: [study, design, code, unit]

@@ -1,0 +1,20 @@
+pool-run: took i-020bc103dc1d38239: emptiest of 2: load 18 of 96, 4 runs
+test faults_of_a_design_page_are_found ... ok
+test faults_of_a_case_table_are_found ... ok
+test defects_of_host_variables_have_their_programs ... ok
+test design_pages_name_what_is_there_and_no_tasks ... ok
+test case_tables_name_tests_which_are_there ... ok
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 6.02s
+test matches_on_names_are_found ... ok
+test questions_are_found_in_code_alone ... ok
+test no_new_questions_for_the_dialect ... ok
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.09s
+test every_doc_opens_with_a_related_line ... ok
+test parts_count_through_their_index ... ok
+test every_doc_is_in_the_contents_and_every_entry_exists ... ok
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.24s
+test check_tells_what_the_record_clause_needs_hrlhlhnotn ... ok
+test file_cases has been running for over 60 seconds
+test file_cases ... ok
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 46 filtered out; finished in 88.76s
+pool-run: sccache: Compile requests 30 Cache hits 0 Cache misses 25 Non-cacheable calls 5 

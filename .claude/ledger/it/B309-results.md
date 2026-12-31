@@ -1,7 +1,24 @@
 # B309: results before the full test
 
 <!-- full -->
-## Full test pm-20270101-034203: state at 06:17
+## Result for the review
+
+**Tip 0a5fa4d6bd** (batch309, with main f23bb0941e, which has 308; main brought the ledger alone). It is 02df8d5eb8 with the new list of run results, a file which only `results_of_run` reads. No test is red on it. Each red on a tree before it is named below with the commit which corrected it. The full test itself was `pm_green=no`; what made it so is corrected or was run beside it.
+
+| Tree | What changed since the one above | What ran on it |
+| --- | --- | --- |
+| 4a837c29aa, tree d4d4ac57ce | | the full test, below |
+| 80143dfc48 | 9ccbcf715c: compiled programs (llvm, native), CHK cases | three_ways whole, compile, NIST compiled, call_cases, file_cases, llvm, native |
+| 1ebe5d60ae | b6f2691c66: one case row; 5bba4c42af: uses.rs; a word in a row | check of the workspace, 61 binaries with 2084 tests, two_runs alone |
+| a3c8c3daec | a line of `three_ways.rs` for CR LF | its 2 tests |
+| 02df8d5eb8 | main (ledger); 97e809d4dc: uses.rs, lib.rs of cobaltite-semantics | 46 binaries with 841 tests, 0 failed (`touched-02df8d5eb8.log`): cobaltite-semantics whole with `forms` 14 and `uses` 54, own_grammar, reads, graph, graph_cases, lint, check_for, the crates lint and graph; ids of coverage and graph (31221 of 57413 programs); precheck, see below; the cases of 309, **271 of 271 ways equal**, and the Oracle programs with the database, compiled and in Java, 12 of 12 tests (`cases-and-oracle-02df8d5eb8.log`) |
+| 0a5fa4d6bd | `three_ways/results.tsv`, made by the precheck on 02df8d5eb8 (sha256 19f38223…) | text step of the precheck |
+
+**Not run again after 9ccbcf715c** (compiled programs): PL/SQL alone, MQ, golden, NIST in Java, coverage of Java, ODBC, ArcadeDB. None of them runs compiled COBOL but MQ. ODBC and ArcadeDB ran on 5b6f5456da.
+
+**Precheck** `--no-tests --batch` against main: green to its end, exit code 0 (`precheck-02df8d5eb8.log`): commit, text, check, clippy, rules, results. Every changed result is told, those of the CHK cases too.
+
+## Full test pm-20270101-034203
 
 Tree d4d4ac57ce (4a837c29aa, with 11a1bf9f16). Ended 04:21: `pm_green=no`, for `own_grammar`, for machine 4, which got no Spot machine (its lane ran beside it on i-0c481a7f32b22decf, log `~/.cobaltite/logs/b309-lane4`), and for the 4 CHK results which no commit told.
 
@@ -25,17 +42,17 @@ Tree d4d4ac57ce (4a837c29aa, with 11a1bf9f16). Ended 04:21: `pm_green=no`, for `
 - **On the tip 1ebe5d60ae** (`touched-1ebe5d60ae.log`): check of the workspace without an error; 61 binaries, all green: cobaltite-semantics whole (`forms`, `uses`), own_grammar, reads, graph, lint, file_cases, call_cases, from_moves, into_moves, usage_bytes, descriptions, sql, mf_record_locks, the crates lint, graph, llvm, native, and the docs tests.
 - **`two_runs` (170) and `two_runs_sequences` (3), alone on a machine:** green (`speed-1ebe5d60ae.log`).
 
-### Speed: 307 (526ab1dd0a) against the tip, paths of one length, 9 rounds, alone, load 1.2 to 2.0
+### Speed: 307 (526ab1dd0a) against 1ebe5d60ae, paths of one length, 9 rounds, alone, load 1.2 to 2.0
 
 | What | 307 | 309 | Difference |
 | --- | --- | --- | --- |
-| **`check` of 45,505 lines** | 16.168 | 17.045 | **+5.4 %, over the bound of 5 %** |
+| **`check` of 45,505 lines** | 16.168 | 17.045 | +5.4 %, **before the correction**, see below |
 | Loop with moves: `run`, compiled, Java | 3.341, 3.163, 2.554 | 3.384, 3.163, 2.576 | +1.3 %, 0.0 %, +0.8 % |
 | Loop on new memory: `run`, compiled, Java | 2.629, 3.214, 2.660 | 2.242, 3.159, 2.632 | -14.7 %, -1.7 %, -1.1 % |
 
 Instructions for 100,000 rounds, compiled: 1,678.2 and 1,677.2 million; on new memory 2,326.2 and 2,325.1 million. 308 had +0.2 % for `check`, so a member of 309 brings the rest.
 
-**It is no layout: T1268 makes `check` execute 5.0 % more instructions** (callgrind, a cut of 9,000 lines of the same source, `check-instructions.log`):
+**It was no layout: T1268 made `check` execute 5.0 % more instructions** (callgrind, a cut of 9,000 lines of the same source, `check-instructions.log`):
 
 | Tree | Million instructions | Against the one before |
 | --- | --- | --- |
@@ -46,15 +63,17 @@ Instructions for 100,000 rounds, compiled: 1,678.2 and 1,677.2 million; on new m
 | with T1316 (fe42fcdb49) | 27,616 | +0.1 % |
 | with T1277, t1156-chk (0a86b7730b) | 27,616 | 0.0 % |
 | **with T1268 (1433704a5f)** | **29,001** | **+5.0 %** |
-| the tip (1ebe5d60ae) | 29,011 | 0.0 % |
+| 1ebe5d60ae | 29,011 | 0.0 % |
 
-- The tip against 308: +6.0 %; against 307: +6.7 %.
+- 1ebe5d60ae against 308: +6.0 %; against 307: +6.7 %.
 - **The function is `place` in `crates/cobaltite-semantics/src/uses.rs`**: 1,342 million, where the old `decided` took 161. That is 1,181 of the 1,384 million of the step. `access` calls it for each name.
 - By reading, it works out everything before `by_place` asks for it: the rules, words and phrase as new `String`s, the facts as a `BTreeSet`, `measures`, and the keywords of the statement. `by_place` itself takes only 85 million.
-- To be corrected in 309 by the author of T1268, with the same answers. Then `check` is measured again.
+- **Corrected by 97e809d4dc** (review passed), measured on 02df8d5eb8 (`check-instructions-02df8d5eb8.log`): **27,623 million, +0.9 % against 308 and +1.6 % against 307**. The share of T1268 is 0.02 % now.
+- **The judgement rests on these counts, as other processes do not change them: within the bound of 5 %.**
+- Rounds of nine beside it, 307, 308 and the tip in turn (`check-speed-02df8d5eb8.log`, 07:19 to 07:27): **disturbed** by a speed test of 310 on the same machine until about 07:25, so the medians (16.27, 16.32, 16.51 s) do not count. Only rounds 8 and 9 began after that: 16.15 and 16.29, 16.28 and 16.19, 16.47 and 16.43 s. That fits the counts, but two rounds prove nothing alone.
+- `check` tells the same for that source with 308 and with the tip.
 
-- **Tip now a3c8c3daec:** one line of `three_ways.rs` for checkouts with CR LF; its test is green.
-- **i-0c481a7f32b22decf free** (06:02): nothing of b309 runs there; all logs are fetched. The search for the cause of the slower `check` runs on i-0b74826e1c6f1a9c7.
+## Before the full test
 <!-- /full -->
 
 Tip cff06291ed (batch309, `/home/demo/Workspaces/koopa-rs-b309`), 2027-01-01 03:10. Logs: `it/logs/B309-it/tip/`, each named by the commit it ran on.

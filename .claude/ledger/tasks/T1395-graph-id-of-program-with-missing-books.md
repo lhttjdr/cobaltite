@@ -29,6 +29,7 @@ claims: [crates/cobaltite-parser/, crates/cobaltite-graph/]
 ## Time
 
 - 2027-01-01 07:00 → 2027-01-01 07:04 runtime-engineer (study)
+- 2027-01-01 07:04 → (open) feasibility-checker
 
 ## Result
 

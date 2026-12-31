@@ -5,9 +5,9 @@ short: "Micro Focus、IBM：递归程序中表的索引、PERFORM TIMES 的计�
 state: running
 priority: high
 size: M
-estimate_h: 4
-owner: task-investigator
-worktree:
+estimate_h: 5
+owner: internal-designer
+worktree: koopa-rs-t1350
 branch:
 parent: T1047
 depends: []
@@ -41,7 +41,11 @@ Root 3 of studies/T1047.md (assumption A10): the counter of an index is never in
 
 - 2027-01-01 06:00 pm: decisions on studies/T1350.md: D1 (a) TIMES and the result of a section belong to this task, one list for every hidden place (4 h), so that a place not in the list cannot be made; D3 (a) an index before SET starts as at the first CALL today, nothing told here (T1340 has the marks). Affected programs that never call themselves (keep.cbl) are told in the guide.
 
+- 2027-01-01 07:11 feasibility-checker: study PASS, points 1 to 8 of studies/T1350.md "Feasibility" binding; selfcheck/T1350-points.md. A2 refuted for TIMES (SaveFrame), a section which performs itself in an inner activation is wrong today too. No cost for programs which never call themselves. 5 h.
+
 ## Time
+
+- 2027-01-01 05:58 → 2027-01-01 07:11 feasibility-checker (T1350, T1351 and T1397 together; about half of it waits for the pool)
 
 - 2027-01-01 04:51 → 2027-01-01 05:57 task-investigator (study, both tasks together: 21 min of work, stopped by the usage limit about 05:05 to 05:50)
 

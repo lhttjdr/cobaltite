@@ -6,8 +6,8 @@ state: running
 priority: high
 size: L
 estimate_h: 4
-owner: task-investigator
-worktree:
+owner: internal-designer
+worktree: koopa-rs-t1350
 branch:
 parent: T1047
 depends: []
@@ -43,7 +43,11 @@ Root 1 of studies/T1047.md (assumption A4): each activation begins with GO TO as
 
 - 2027-01-01 06:00 pm: study: studies/T1350.md. D2 (a) a program called again after it came back keeps the change, as today; the contradiction of the pages goes to the evidence, searched on the web before it becomes a point; D4 (b) IBM: ALTER in a RECURSIVE program is refused, as its page does (LR 6.4 p. 345), with its test and the guide; D5 only the order for the shared files.
 
+- 2027-01-01 07:11 feasibility-checker: study PASS, points 9 to 13 of studies/T1350.md "Feasibility" binding; selfcheck/T1351-points.md. IBM's page carries the refusal (LR 6.4 PDF p. 345, p. 131).
+
 ## Time
+
+- 2027-01-01 05:58 → 2027-01-01 07:11 feasibility-checker (counted in T1350)
 
 - 2027-01-01 04:51 → 2027-01-01 05:57 task-investigator (study, both tasks together: 21 min of work, stopped by the usage limit about 05:05 to 05:50)
 
