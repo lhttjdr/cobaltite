@@ -3190,6 +3190,22 @@ Searched on the web, in English, Japanese and Chinese, for `ARITHMETIC VSC2`, th
 - Not read: docs.rocketsoftware.com, whose text shows only in a browser, and www.microfocus.com, which answers 403.
 
 
+<a id="mf-remainder-server-express"></a>
+
+## Server Express: the default of the directive REMAINDER
+
+Question: which `REMAINDER` holds in Server Express without a directive? It decides whether `DIVIDE -7 BY 2 GIVING Q REMAINDER R` with an unsigned `Q` gives -13 (`"1"`) or -1 (`"2"`).
+
+Result: `"1"`, as in Visual COBOL and Enterprise Developer. The page of the directive alone says `"2"`, against the default dialect and against `DIVIDE` in the same books.
+
+- **For `"2"`:** `REMAINDER` in cyadir of Server Express 1.0, 2.0, 2.0.11 SP1, 2.2 SP1, 4.0 SP2, 5.0 and 5.1: "Default: REMAINDER"2"". All seven also have the directive as `Initial`.
+- **For `"1"`:**
+  - `DIALECT` in the same cyadir: the default is `DIALECT"ANS85"`, and "various other Compiler directives are set by default". The lists of the dialects have `REMAINDER"1"`, that of ANS85 among them (2.0 and 4.0 SP2 read).
+  - `DIVIDE`, lrpdf8 of 2.0 and lhpdf80e of 4.0 SP2: the remainder is "the result of subtracting the product of the quotient (identifier-3) and the divisor from the dividend", and the quotient is an intermediate field only for an edited item. That is the algorithm of `"1"`.
+  - HRCDRHCDIR96 from 2.1 on: `"1"` is the default.
+- **Searched without result:** a note on the difference in cyadir, lrpdf8, lhpdf80e and prwrit; the books of Net Express 3.0 to 5.1 here have no page of the directive.
+
+
 <a id="string-subscripts"></a>
 ## When STRING and UNSTRING evaluate subscripts
 

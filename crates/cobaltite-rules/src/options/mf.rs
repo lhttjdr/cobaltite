@@ -24,10 +24,11 @@ pub(crate) fn default_form(name: &str, rules: &Rules) -> Option<&'static str> {
     directive_files::micro_focus().default_form(name, release_of_micro_focus(rules))
 }
 
-/// [MF] Where in a source a directive can be at the release of the rules (`directives/MF.toml`).
-pub(crate) fn in_source(name: &str, rules: &Rules) -> InSource {
+/// [MF] Where in a source a directive of the source can be, with the form of its arguments too: a form can have a place of
+/// its own (`LIST()`).
+pub(crate) fn in_source_of(name: &str, arguments: &[String], parenthesized: bool, rules: &Rules) -> InSource {
     let own = own_release(rules);
-    rules.layers.directives().find_map(|d| d.says_place(name, own)).unwrap_or_else(|| directive_files::micro_focus().in_source(name, release_of_micro_focus(rules)))
+    rules.layers.directives().find_map(|d| d.says_place(name, arguments, parenthesized, own)).unwrap_or_else(|| directive_files::micro_focus().place_of(name, arguments, parenthesized, release_of_micro_focus(rules)))
 }
 
 /// [MF] The release of the rules as rule files of users know it, which may add it.
@@ -44,18 +45,28 @@ pub(crate) fn page_of(name: &str, rules: &Rules) -> String {
 /// later $SET counts for what is compiled after that $SET" (HHBUCHCOMP08 of Enterprise Developer 2.3), without hyphens and `NO`. What they
 /// count for is what their pages name: a statement, a description of data or of a file, or a name, by `Program::settings_at` of
 /// cobaltite-semantics. Those for single files are in `is_for_clauses_after`.
-const COUNTS_BY_PLACE: [&str; 32] = [
+const COUNTS_BY_PLACE: [&str; 34] = [
     "DBSPACE", "SPZERO", "LEVEL78PREC", "BINLIT", "APOST", "QUOTE", "FPROUNDING", "ZEROLENGTHFALSE", "IGNOREEXEC", "EXITPROGRAM", "RESTRICTGOTO", "DECLARE",
     "BWZSTAR", "IOCONV", "QUAL", "QUALPROC", "RETRYLOCK", "OLDBLANKLINE", "OLDNEXTSENTENCE", "AREACHECK", "RDW", "DBCSSOSI", "HOSTNUMCOMPARE",
     "HOSTNUMMOVE", "PRESERVECASE", "INTDATE", "LITVALSIZE", "PROTOTYPE", "DISPLAY", "DEFAULTCALLS", "CURRENTDATE", "DEEDIT",
+    "REMAINDER", "SWITCHTYPE",
 ];
 
-/// [MF] Whether the directive, or its `NO`, is one of [`COUNTS_BY_PLACE`], or SWITCH-TYPE or REMAINDER, which are one for a whole program here, so
-/// that they have to be before its first statement (`OptionsSoFar::of_unit` of cobaltite-semantics).
+/// [MF] Whether the directive, or its `NO`, is one of [`COUNTS_BY_PLACE`].
 pub(crate) fn counts_by_place(name: &str) -> bool {
     let name = name.replace('-', "").to_uppercase();
     let name = name.strip_prefix("NO").unwrap_or(&name);
-    COUNTS_BY_PLACE.contains(&name) || matches!(name, "SWITCHTYPE" | "REMAINDER")
+    COUNTS_BY_PLACE.contains(&name)
+}
+
+/// [MF] What the page of a directive which cannot be in `$SET` says, and what to do about one there which changes nothing; `None`
+/// for a directive which can be in the source.
+pub(crate) fn not_in_source(name: &str, can_be: InSource, rules: &Rules) -> Option<(String, &'static str)> {
+    let InSource::Never(why) = can_be else { return None };
+    Some(match why {
+        Some(why) => (why.to_string(), ""),
+        None => (format!("its page does not let it be in $SET ({})", page_of(name, rules)), ": leave it out, or give it with --directives"),
+    })
 }
 
 /// [MF] Why a directive which can only be before the first line of COBOL code, "Initial", is refused after it; `None` for one
@@ -1269,7 +1280,7 @@ pub(crate) fn micro_focus(s: &Setting, given: &Rules) -> Effect {
     let name = s.name.replace('-', "");
     let is_plain = s.arguments.is_empty();
     // One which only a rule file of the user has.
-    if let Some(outcome) = given.layers.directives().find_map(|d| d.outcome(&name, &s.arguments, own_release(given))) {
+    if let Some(outcome) = given.layers.directives().find_map(|d| d.outcome(&name, &s.arguments, s.parenthesized, own_release(given))) {
         return outcome_effect(outcome, s, given);
     }
     // FLAGCD and the others which are in the books of the directives up to level 12 only (cyadir of Object
@@ -1282,7 +1293,7 @@ pub(crate) fn micro_focus(s: &Setting, given: &Rules) -> Effect {
         return Refused("which none of the 430 pages of the directives of Visual COBOL 11.0 has (HRCDRHCDIR01), nor its contents");
     }
     let release = release_of_micro_focus(given);
-    if let Some(outcome) = directive_files::micro_focus().outcome(&name, &s.arguments, release) {
+    if let Some(outcome) = directive_files::micro_focus().outcome(&name, &s.arguments, s.parenthesized, release) {
         return outcome_effect(outcome, s, given);
     }
     // SOURCEFORMAT counts when the source is read, and is no directive of the file.

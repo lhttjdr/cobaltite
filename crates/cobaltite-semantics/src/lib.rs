@@ -943,7 +943,7 @@ impl Program {
 
     /// [MF] The settings with which the statement or the description of data around this node is compiled, for the directives with
     /// "$SET: 任意" which change them within a program: APOST and QUOTE (HRCDRHCDIR19, HRCDRHCDIR5E), FP-ROUNDING (HRCDRHCDIR8R),
-    /// ZEROLENGTHFALSE (HRCDRHCDIR7G), FILETYPE and IDXFORMAT (HRCDRHCDIR37, HRCDRHCDIR3N), and the others which `counts_by_place` of
+    /// ZEROLENGTHFALSE (HRCDRHCDIR7G), FILETYPE and IDXFORMAT (HRCDRHCDIR37, HRCDRHCDIR3N), REMAINDER and SWITCH-TYPE (HRCDRHCDIR96, HRCDRHCDIR6V), and the others which `counts_by_place` of
     /// cobaltite-rules names. A directive in a later $SET counts for
     /// what is compiled after that $SET (HHBUCHCOMP08 of Enterprise Developer 2.3).
     pub fn settings_at(&self, node: &Tree) -> &Settings {

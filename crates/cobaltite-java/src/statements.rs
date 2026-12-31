@@ -999,12 +999,12 @@ impl<'a> Translator<'a> {
                     let shared = shared.as_deref();
                     reach = self.undefined_by(adds, |t| t.compute_checked(value, stores, s, failed.as_ref(), succeeded.as_ref(), shared))?;
                 }
-                Operation::Divide { dividend, divisor, quotient, remainder, checked: false, unchecked } if !quotient.rounded => {
-                    self.undefined_by(*unchecked, |t| t.unless_zero(&[dividend, divisor], |t| t.divide(dividend, divisor, &quotient.to, remainder)))?;
+                Operation::Divide { dividend, divisor, quotient, remainder, of_stored, checked: false, unchecked } if !quotient.rounded => {
+                    self.undefined_by(*unchecked, |t| t.unless_zero(&[dividend, divisor], |t| t.divide(dividend, divisor, &quotient.to, remainder, *of_stored)))?;
                 }
-                Operation::Divide { dividend, divisor, quotient, remainder, checked, unchecked } => {
+                Operation::Divide { dividend, divisor, quotient, remainder, of_stored, checked, unchecked } => {
                     let phrases = (failed.as_ref(), succeeded.as_ref());
-                    reach = self.undefined_by(if *checked { cobaltite_ir::Unchecked::CUT } else { *unchecked }, |t| t.divide_by_store((dividend, divisor), quotient, remainder, *checked, s, phrases.0, phrases.1))?;
+                    reach = self.undefined_by(if *checked { cobaltite_ir::Unchecked::CUT } else { *unchecked }, |t| t.divide_by_store((dividend, divisor), quotient, remainder, *of_stored, *checked, s, phrases.0, phrases.1))?;
                 }
                 _ => return unsupported(s),
             }
@@ -1043,11 +1043,11 @@ impl<'a> Translator<'a> {
             self.begin_operation(o, s)?;
             match o {
                 Operation::Compute { value, stores, checked: false, unchecked, .. } => self.undefined_by(*unchecked, |t| t.compute(value, stores))?,
-                Operation::Divide { dividend, divisor, quotient, remainder, checked: false, unchecked } if !quotient.rounded => {
-                    self.undefined_by(*unchecked, |t| t.divide(dividend, divisor, &quotient.to, remainder))?;
+                Operation::Divide { dividend, divisor, quotient, remainder, of_stored, checked: false, unchecked } if !quotient.rounded => {
+                    self.undefined_by(*unchecked, |t| t.divide(dividend, divisor, &quotient.to, remainder, *of_stored))?;
                 }
-                Operation::Divide { dividend, divisor, quotient, remainder, checked: false, unchecked } => {
-                    self.undefined_by(*unchecked, |t| t.divide_by_store((dividend, divisor), quotient, remainder, false, s, None, None))?;
+                Operation::Divide { dividend, divisor, quotient, remainder, of_stored, checked: false, unchecked } => {
+                    self.undefined_by(*unchecked, |t| t.divide_by_store((dividend, divisor), quotient, remainder, *of_stored, false, s, None, None))?;
                 }
                 _ => return unsupported(s),
             }
@@ -1568,6 +1568,7 @@ impl<'a> Translator<'a> {
         (a, b): (&'a Expression, &'a Expression),
         quotient: &'a Store,
         rest: &'a Place,
+        of_stored: bool,
         checked: bool,
         s: &Rc<Tree>,
         failed: Option<&Rc<Tree>>,
@@ -1611,7 +1612,7 @@ impl<'a> Translator<'a> {
         } else {
             all.clone()
         };
-        let exact = self.quotient_for_remainder(&exact, &quotient.to);
+        let exact = self.quotient_for_remainder(&exact, &quotient.to, of_stored);
         let (code, rest_limit) = self.carried_remainder(&x, &y, b, &exact, scale);
         self.method.line(format!("BigDecimal {rest_name} = {code};"));
         let max = without(x.max.saturating_mul(crate::numbers::power(y.scale + scale + rounded as u32)), x.scale);
@@ -1713,9 +1714,9 @@ impl<'a> Translator<'a> {
     }
 
     /// The quotient with which the remainder is computed: as its item has it, with its digits and
-    /// its sign or none, where `run.remainder` says so.
-    fn quotient_for_remainder(&self, exact: &str, quotient: &Place) -> String {
-        if !self.ir.rules.remainder_of_stored_quotient() {
+    /// its sign or none, where `of_stored` of [`Operation::Divide`] says so.
+    fn quotient_for_remainder(&self, exact: &str, quotient: &Place, of_stored: bool) -> String {
+        if !of_stored {
             return exact.to_string();
         }
         let (digits, signed) = cobaltite_runtime::statements::stored_quotient(&quotient.kind);
@@ -1752,10 +1753,10 @@ impl<'a> Translator<'a> {
     }
 
     /// DIVIDE with REMAINDER
-    fn divide(&mut self, a: &'a Expression, b: &'a Expression, quotient: &'a Place, rest: &'a Place) -> Result<()> {
+    fn divide(&mut self, a: &'a Expression, b: &'a Expression, quotient: &'a Place, rest: &'a Place, of_stored: bool) -> Result<()> {
         let (dividend, divisor) = (self.held(a, "dividend")?, self.held(b, "divisor")?);
         let from = self.method.lines.len();
-        self.divide_numbers((a, b), (dividend, divisor.clone()), quotient, rest)?;
+        self.divide_numbers((a, b), (dividend, divisor.clone()), quotient, rest, of_stored)?;
         if self.ir.rules.ignores_division_by_zero() && !is_not_zero(b) {
             let tests = self.dividend_and_zero(a, b, &divisor, "!=")?;
             self.method.wrap(from, &format!("if ({tests})"));
@@ -1795,6 +1796,7 @@ impl<'a> Translator<'a> {
         (dividend, divisor): (Num, Num),
         quotient: &'a Place,
         rest: &'a Place,
+        of_stored: bool,
     ) -> Result<()> {
         let own_scale = self.quotient_scale(quotient)?;
         let scale = own_scale.max(0) as u32;
@@ -1803,13 +1805,12 @@ impl<'a> Translator<'a> {
         let is_shared = quotient.item.is_some_and(|i| self.is_viewed(i)) && sources.iter().any(|s| self.can_touch(s, quotient));
         let (a, b) = (dividend, divisor);
         let negative = a.can_be_negative || b.can_be_negative;
-        let stored = self.ir.rules.remainder_of_stored_quotient();
         let keeps_sign = negative && self.keeps_sign(quotient);
         // Between the two there can be a check of the remainder's place.
         let is_late = !self.late_shares.is_empty() || self.turns.iter().any(|t| t.has_looks());
         // javac refuses a division by the literal zero (`-Xlint:divzero`), also where a test keeps control from it.
         let is_zero = b.literal.is_some_and(|n| n.is_zero());
-        if a.kind < Type::Big && b.kind < Type::Big && !is_zero && number_of(quotient).is_some_and(|q| q.scale == 0) && !stored && !keeps_sign {
+        if a.kind < Type::Big && b.kind < Type::Big && !is_zero && number_of(quotient).is_some_and(|q| q.scale == 0) && !of_stored && !keeps_sign {
             let kind = a.kind.max(b.kind);
             let code = |sign| format!("{} {sign} {}", a.at(1), b.at(2));
             let quotient_value = Num::new(code('/'), 1, kind, a.max, 0, negative);
@@ -1848,7 +1849,7 @@ impl<'a> Translator<'a> {
             exact = self.method.names.add("exactQuotient");
             self.method.line(format!("BigDecimal {exact} = {}.setScale({own_scale}, RoundingMode.DOWN);", names[0]));
         }
-        let exact = self.quotient_for_remainder(&exact, quotient);
+        let exact = self.quotient_for_remainder(&exact, quotient, of_stored);
         let (code, rest_limit) = self.carried_remainder(&a, &b, right, &exact, scale);
         self.method.line(format!("BigDecimal {} = {code};", names[1]));
         let quotient_value = Num::new(names[0].clone(), PRIMARY, Type::Big, max, scale, negative);

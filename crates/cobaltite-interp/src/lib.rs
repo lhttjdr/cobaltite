@@ -2571,11 +2571,11 @@ impl<'a> Machine<'a> {
                     self.outcome = Outcome::Failed;
                 }
             }
-            Operation::Divide { dividend, divisor, quotient, remainder, checked, unchecked } => {
+            Operation::Divide { dividend, divisor, quotient, remainder, of_stored, checked, unchecked } => {
                 self.outcome = Outcome::Succeeded;
                 match arithmetic::divided_with(self.rules()) {
-                    Some(Numbers::Forty) => return self.divide::<Forty>(dividend, divisor, quotient, remainder, *checked, *unchecked),
-                    Some(_) => return self.divide::<Exact>(dividend, divisor, quotient, remainder, *checked, *unchecked),
+                    Some(Numbers::Forty) => return self.divide::<Forty>(dividend, divisor, quotient, remainder, *of_stored, *checked, *unchecked),
+                    Some(_) => return self.divide::<Exact>(dividend, divisor, quotient, remainder, *of_stored, *checked, *unchecked),
                     None => {}
                 }
                 let mut late = std::mem::take(&mut self.late_shares);
@@ -2585,7 +2585,7 @@ impl<'a> Machine<'a> {
                 let Some((a, b)) = values else { return Ok(()) };
                 let scale = statements::quotient_scale(&quotient.to.kind);
                 let most = self.rules().most_digits().expect("is limited");
-                let stored = self.rules().remainder_of_stored_quotient().then(|| statements::stored_quotient(&quotient.to.kind));
+                let stored = of_stored.then(|| statements::stored_quotient(&quotient.to.kind));
                 let result = self.arithmetic(*checked, |_| Ok(statements::limited_division(a, b, scale, quotient.rounded, most, stored)?))?;
                 let Some((rounding, rest)) = result else { return Ok(()) };
                 self.shares_late(&mut late, 0, None)?;
@@ -2847,7 +2847,8 @@ impl<'a> Machine<'a> {
     }
 
     /// DIVIDE with REMAINDER.
-    fn divide<N: Arithmetic>(&mut self, a: &Expression, b: &Expression, quotient: &Store, rest: &Place, checked: bool, unchecked: Unchecked) -> Result1<()> {
+    #[allow(clippy::too_many_arguments)]
+    fn divide<N: Arithmetic>(&mut self, a: &Expression, b: &Expression, quotient: &Store, rest: &Place, of_stored: bool, checked: bool, unchecked: Unchecked) -> Result1<()> {
         let mut late = std::mem::take(&mut self.late_shares);
         let values = self.arithmetic(checked, |m| {
             let (a, b) = (m.value_of::<N>(a, None)?, m.value_of::<N>(b, None)?);
@@ -2856,7 +2857,7 @@ impl<'a> Machine<'a> {
         })?;
         let Some((a, b, all)) = values else { return Ok(()) };
         let scale = statements::quotient_scale(&quotient.to.kind);
-        let stored = self.rules().remainder_of_stored_quotient().then(|| statements::stored_quotient(&quotient.to.kind));
+        let stored = of_stored.then(|| statements::stored_quotient(&quotient.to.kind));
         let remainder = statements::remainder_after(&a, &b, &all, scale, stored)?;
         // GnuCOBOL sets the remainder even if the quotient is too large.
         self.shares_late(&mut late, 0, None)?;

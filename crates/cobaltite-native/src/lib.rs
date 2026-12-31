@@ -1058,7 +1058,8 @@ pub unsafe extern "C" fn cbl_succeed(ctx: *mut Ctx) {
 }
 
 /// DIVIDE with REMAINDER where intermediate results are limited, of two decimals. Puts the
-/// quotient and the remainder into `quotient` and `rest`; gives 0 after a size error.
+/// quotient and the remainder into `quotient` and `rest`; gives 0 after a size error. `of_stored`: see `Operation::Divide` of
+/// cobaltite-ir.
 #[no_mangle]
 pub unsafe extern "C" fn cbl_limited_division(
     ctx: *mut Ctx,
@@ -1070,6 +1071,7 @@ pub unsafe extern "C" fn cbl_limited_division(
     checked: bool,
     quotient: *mut u32,
     rest: *mut u32,
+    of_stored: bool,
 ) -> u32 {
     let c = &mut *ctx;
     if c.skips() {
@@ -1078,7 +1080,7 @@ pub unsafe extern "C" fn cbl_limited_division(
     let (x, y) = (*Decimal::of(c.num(a)), *Decimal::of(c.num(b)));
     let scale = statements::quotient_scale(c.kind(kind));
     let most = c.rules(program).most_digits().expect("is limited");
-    let stored = c.rules(program).remainder_of_stored_quotient().then(|| statements::stored_quotient(c.kind(kind)));
+    let stored = of_stored.then(|| statements::stored_quotient(c.kind(kind)));
     cbl_arithmetic(ctx, checked);
     let c = &mut *ctx;
     match statements::limited_division(x, y, scale, rounded, most, stored) {
@@ -1111,12 +1113,13 @@ pub unsafe extern "C" fn cbl_whole_quotient(ctx: *mut Ctx, a: u32, b: u32) -> u3
     }
 }
 
-/// The remainder after the quotient of [`cbl_whole_quotient`] is stored into an item.
+/// The remainder after the quotient of [`cbl_whole_quotient`] is stored into an item. `of_stored`: see `Operation::Divide` of
+/// cobaltite-ir.
 #[no_mangle]
-pub unsafe extern "C" fn cbl_remainder(ctx: *mut Ctx, program: u32, a: u32, b: u32, quotient: u32, kind: u32) -> u32 {
+pub unsafe extern "C" fn cbl_remainder(ctx: *mut Ctx, a: u32, b: u32, quotient: u32, kind: u32, of_stored: bool) -> u32 {
     let ctx = &mut *ctx;
     let scale = statements::quotient_scale(ctx.kind(kind));
-    let stored = ctx.rules(program).remainder_of_stored_quotient().then(|| statements::stored_quotient(ctx.kind(kind)));
+    let stored = of_stored.then(|| statements::stored_quotient(ctx.kind(kind)));
     let result = match (ctx.num(a).clone(), ctx.num(b).clone(), ctx.num(quotient).clone()) {
         (Num::Forty(x), Num::Forty(y), Num::Forty(q)) => statements::remainder_after(&x, &y, &q, scale, stored),
         (Num::Exact(x), Num::Exact(y), Num::Exact(q)) => statements::remainder_after(&x, &y, &q, scale, stored),

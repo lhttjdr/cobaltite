@@ -304,7 +304,8 @@
   | `RDW`（HRCDRHCDIR95） | 後の `FD` 記述 |
   | `KEYCHECK`（HRCDRHCDIR3Z） | 後の `SELECT` 句。ファイルを開く文の設定がその `SELECT` と違うときは拒否する。どちらが効くかを述べるページがないため |
   | `RETRYLOCK`（HRCDRHCDIR5P） | 後の `READ` 文。一つのファイルにこれがある `READ` とない `READ` があるときは拒否する：まだ対応していない |
-  | `SWITCH-TYPE`（HRCDRHCDIR6V）、`REMAINDER`（HRCDRHCDIR96） | 最初の文より前にあれば、プログラム全体。後にあれば拒否する：まだ対応していない |
+  | `REMAINDER`（HRCDRHCDIR96） | 後の `DIVIDE` 文。Server Express では最初のコード行より前だけ（cyadir） |
+  | `SWITCH-TYPE`（HRCDRHCDIR6V） | 後の文。別の値のものの前と後ろの両方でスイッチを使うプログラムは拒否する：まだ対応していない |
 
   `CASE`（HRCDRHCDIR1R）、`FLAG`（HRCDRHCDIR39）、`FLAGAS`（HRCDRHCDIR3A）、`SAA`（HRCDRHCDIR97）、`OOCTRL`（HRCDRHCDIR4U）、`P64`（HRCDRHCDIR92）もどこにでも書けますが、プログラムの中では拒否します。ここではどれもプログラム全体またはソース全体で一つの値なので、まだ対応していません。
 

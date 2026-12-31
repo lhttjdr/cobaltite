@@ -33,7 +33,7 @@ pub(crate) use gnucobol::{ASSIGN_DYNAMIC, ASSIGN_EXTERNAL, GNUCOBOL_ASSIGN_DYNAM
 #[allow(unused_imports)]
 pub(crate) use ibm::{CICS_NO_FORMS, CICS_WITHOUT_EFFECT, IBM_WITHOUT_EFFECT, NUMCHECK_BINARY, NUMCHECK_ZONED, cics_ecm, cics_translator, ibm, ibm_currency, is_ibm_currency_refused, is_picture_symbol, numcheck_ends, other, without_no, zero_lengths};
 #[allow(unused_imports)]
-pub(crate) use mf::{ALPHASTART_ABOVE_255, CHECKREFMOD_UNTOLD, MF_11_WITHOUT_BOOK_NE_3, MAINFRAME_DIALECT_BEFORE_16, MAINFRAME_WORDS, OOCTRL_MINUS_F, OOCTRL_PLUS_G, RETURN_CODE_8_BEFORE_16, SYMBSTART_ABOVE_255, binary_sizes, by_code, byte_text, checkrefmod_refused, copy_path_without_effect, counts_by_place, default_form, dialect_book, eight_byte_procedure_pointers, has_long_binaries, has_value, in_source, intlevel, intlevel_counts, is_built_in, is_mainframe_dialect, is_long_intlevel, is_mixed, is_net_express_3, late_initial, level_of_micro_focus, micro_focus, micro_focus_dialect, micro_focus_dialect_name, micro_focus_dialect_of, missing_at_level, object_controls, old_dialect_list, only_up_to_level_12, outcome_effect, page_of, p64, p64_by_platform, p64_return_code, p64_unknown_why, product_before, prototype_check, release_of_micro_focus, retries_unless_rm, rule, rules, sees_record_locks, set_by, setting_effect, value_missing_at_level, value_untold_at_level, without_hyphens};
+pub(crate) use mf::{ALPHASTART_ABOVE_255, CHECKREFMOD_UNTOLD, MF_11_WITHOUT_BOOK_NE_3, MAINFRAME_DIALECT_BEFORE_16, MAINFRAME_WORDS, OOCTRL_MINUS_F, OOCTRL_PLUS_G, RETURN_CODE_8_BEFORE_16, SYMBSTART_ABOVE_255, binary_sizes, by_code, byte_text, checkrefmod_refused, copy_path_without_effect, counts_by_place, default_form, dialect_book, eight_byte_procedure_pointers, has_long_binaries, has_value, in_source_of, intlevel, intlevel_counts, is_built_in, is_mainframe_dialect, is_long_intlevel, is_mixed, is_net_express_3, late_initial, not_in_source, level_of_micro_focus, micro_focus, micro_focus_dialect, micro_focus_dialect_name, micro_focus_dialect_of, missing_at_level, object_controls, old_dialect_list, only_up_to_level_12, outcome_effect, page_of, p64, p64_by_platform, p64_return_code, p64_unknown_why, product_before, prototype_check, release_of_micro_focus, retries_unless_rm, rule, rules, sees_record_locks, set_by, setting_effect, value_missing_at_level, value_untold_at_level, without_hyphens};
 #[allow(unused_imports)]
 pub(crate) use openesql::{ESQLVERSION_TAKEN_BACK, cursor_type, open_esql, written_delimiter, written_value};
 #[allow(unused_imports)]
@@ -1345,7 +1345,7 @@ mod tests {
         // RUNTIME-ENCODING has no UTF16 (GUID-12D27CD2), and is before the program; SOURCE-ENCODING is
         // only from outside the source (GUID-8D8BB85B).
         assert!(!refusals(Dialect::MicroFocus, Line::Set("RUNTIME-ENCODING\"UTF16\"".into()), Place::BeforeAll).is_empty());
-        assert!(refusals(Dialect::MicroFocus, Line::Set("RUNTIME-ENCODING\"UTF8\"".into()), Place::InProgram)[0].contains("which is not before the first program"));
+        assert!(refusals(Dialect::MicroFocus, Line::Set("RUNTIME-ENCODING\"UTF8\"".into()), Place::InProgram)[0].contains("which is not before the first line of COBOL code (GUID-12D27CD2"));
         assert_eq!(refusals(Dialect::MicroFocus, Line::Set("SOURCE-ENCODING\"UTF16\"".into()), Place::Outside), [""; 0]);
         assert!(refusals(Dialect::MicroFocus, Line::Set("SOURCE-ENCODING\"UTF8\"".into()), Place::BeforeAll)[0].contains("can only be given outside it"));
         // SOURCETABSTOP from 1 to 255, on the first line (HRCDRHCDIRCE).
@@ -4125,17 +4125,326 @@ mod tests {
         }
         assert_eq!(mf("NOKEYCHECK KEYCHECK", Place::BetweenPrograms), [""; 0]);
         assert_eq!(mf("KEYCHECK", Place::InProgram), [""; 0]);
-        // 139 directives of the last release: 11 have "初期", AUTOLOCK, BELL, CALL-RECOVERY, CHECKDIV, DATAMAP, DB2, DIALECT, DISPSIGN, IBMCOMP,
-        // RECMODE and REENTRANT, the others "最初の行".
-        let of = |is: fn(InSource) -> bool| -> Vec<&str> {
-            directive_files::micro_focus().names().filter(|n| is(in_source(n, &plain.rules))).collect()
+        // At the default MF (VC-12.0): 28 directives have "初期", the others "最初の行" when they have a place, and 23 cannot be
+        // in $SET (27 "初期" at VC-11.0, as SYNC came with 12.0).
+        let of = |release: &str, is: fn(InSource) -> bool| -> Vec<&str> {
+            let rules = Rules::of(Dialect::MicroFocus).with_syntax(&format!("MF:{release}"));
+            let mut all: Vec<&str> = directive_files::micro_focus().names().filter(|n| is(in_source_of(n, &[], false, &rules))).collect();
+            all.sort();
+            all
         };
-        assert_eq!(of(|p| matches!(p, InSource::Initial(_))), ["AUTOLOCK", "BELL", "CALL-RECOVERY", "CHECKDIV", "DATAMAP", "DB2", "DIALECT", "DISPSIGN", "IBMCOMP", "RECMODE", "REENTRANT"]);
-        assert_eq!(of(|p| matches!(p, InSource::FirstLine(_))).len(), 128);
-        // What a directive does which cannot be in $SET is in `apply_passing` for each: at every release only these.
+        assert_eq!(of("VC-12.0", |p| matches!(p, InSource::Initial(_))), ["AUTOLOCK", "BELL", "CALL-RECOVERY", "CALLMCS", "CHECKDIV", "COLLECTION", "COMP5-BYTE-ORDER", "COMS85", "DATAMAP", "DB2", "DIALECT", "DISPSIGN", "EBC-COL-SEQ", "FASTINIT", "GNTLITLINKSTD", "HOSTSIGNS", "IBMCOMP", "ILSMARTRESTRICT", "ILSTRINGLOAD", "JVMDECIMAL", "NATIONAL", "NLS-CURRENCY-LENGTH", "NUMPROC", "RECMODE", "REENTRANT", "RTNCODE-TYPE", "SYNC", "TRUNCALLNAME"]);
+        assert_eq!(of("VC-11.0", |p| matches!(p, InSource::Initial(_))).len(), 27);
+        assert_eq!(of("VC-12.0", |p| matches!(p, InSource::FirstLine(_))).len(), 163);
+        assert_eq!(of("VC-12.0", |p| matches!(p, InSource::Never(_))).len(), 23);
+    }
+
+    /// A directive whose page lets it be only before the first line of code, with the word and the page.
+    const FIRST: [(&str, &str, &str); 52] = [
+            ("ACU", "最初の行", "GUID-338E190E"), ("ACUOPT", "最初の行", "GUID-3597A3CB"), ("ACUSYNC", "最初の行", "GUID-363C40C7"),
+            ("ACUUNDERSCORE", "最初の行", "GUID-EBF6F038"), ("CALLMCS", "初期", "HRCDRHCDIR1O"), ("CHECKREFMOD", "最初の行", "GUID-874F9C72"),
+            ("COLLECTION", "初期", "GUID-05F16B25"), ("COMMAND-LINE-LINKAGE", "最初の行", "GUID-5C6BEF2F"), ("COMP1", "最初の行", "GUID-45C29E5B"),
+            ("COMP2", "最初の行", "GUID-01D331BD"), ("COMP5-BYTE-ORDER", "初期", "HRCDRHCDIRCD"), ("COMS85", "初期", "HRCDRHCDIR22"),
+            ("COPYSEARCH", "最初の行", "GUID-FBE3DF53"), ("DISPLAYAT", "最初の行", "GUID-3EEF8A6D"), ("DPC-IN-DATA", "最初の行", "GUID-CBAA6E54"),
+            ("EBC-COL-SEQ", "初期", "GUID-AFB39961"), ("FASTINIT", "初期", "GUID-4ADDAE29"), ("GNTLITLINKSTD", "初期", "GUID-941DC9BB"),
+            ("HOSTRW", "最初の行", "GUID-AD0BD38F"), ("HOSTSIGNS", "初期", "HRCDRHCDIR3K"), ("ILCLR", "最初の行", "GUID-31B345A6"),
+            ("ILCUTPREFIX", "最初の行", "GUID-C3288F92"), ("ILOPTIMIZEDATA", "最初の行", "GUID-E7281B1E"),
+            ("ILSMARTLINKAGE", "最初の行", "GUID-220FB407"), ("ILSMARTRESTRICT", "初期", "GUID-29164C36"),
+            ("ILSMARTSERIAL", "最初の行", "GUID-6D647352"), ("ILSTRINGLOAD", "初期", "GUID-9EC23537"),
+            ("INIT-BY-TYPE", "最初の行", "GUID-FC6FFD2F"), ("INITIAL", "最初の行", "GUID-757FB533"), ("INITPTR", "最初の行", "GUID-71314EC2"),
+            ("JAVA-CALLABLE", "最初の行", "GUID-33E808B1"), ("JAVAGENPROGS", "最初の行", "GUID-3AE8EA6C"),
+            ("JAVAGENSTRG", "最初の行", "GUID-5CF2C49C"), ("JAVAOUTPUTPATH", "最初の行", "GUID-800119FA"),
+            ("JAVAPACKAGENAME", "最初の行", "GUID-9068EB4A"), ("JVMCLASSPATH", "最初の行", "GUID-1DEEB8CC"),
+            ("JVMDECIMAL", "初期", "GUID-49876D96"), ("JVMTARGET", "最初の行", "GUID-8161C854"),
+            ("MAINFRAME-FLOATING-POINT", "最初の行", "GUID-1A961A27"), ("MANAGED-FNC-PARAM-BY", "最初の行", "GUID-3D585817"),
+            ("METHODDEFAULT", "最初の行", "GUID-DEF6AB39"), ("NATIONAL", "初期", "GUID-485FD903"),
+            ("NLS-CURRENCY-LENGTH", "初期", "GUID-6508FD4C"), ("NUMPROC", "初期", "GUID-BF6AE898"),
+            ("RMFILEERRORS", "最初の行", "GUID-E8684D0C"), ("RTNCODE-TYPE", "初期", "GUID-A34A0AD2"),
+            ("RUNTIME-ENCODING", "最初の行", "GUID-12D27CD2"), ("SIGNDISCARD", "最初の行", "GUID-FC4EC52A"),
+            ("SORTTYPE", "最初の行", "GUID-F509BF2B"), ("SYNC", "初期", "ucu1742953136427"), ("TRUNCALLNAME", "初期", "HRCDRHCDIR99"),
+            ("XMLPARSE", "最初の行", "GUID-958A71F1"),
+    ];
+
+    /// A directive whose page does not let it be in `$SET`, with the page.
+    const NEVER: [(&str, &str); 23] = [
+            ("COBIDY", "HRCDRHCDIR1X"), ("CONFIRM", "HRCDRHCDIR23"), ("COPYLBR", "HRCDRHCDIR28"), ("DATE", "HRCDRHCDIR2G"),
+            ("DOTNET", "HRCDRHCDIRCR"), ("ECHOALL", "HRCDRHCDIR2V"), ("ERRLIST", "HRCDRHCDIR2Y"), ("FCD3", "HRCDRHCDIR8P"),
+            ("FLAGSINEDIT", "HRCDRHCDIR3D"), ("IDYSRCPATH", "HRCDRHCDIRCB"), ("ILGEN", "HRCDRHCDIRBL"),
+            ("ILINCREMENTALBUILD", "GUID-26225580"), ("INT", "HRCDRHCDIR3R"), ("JVMGEN", "GUID-A042F670"),
+            ("LNKALIGN", "HRCDRHCDIR48"), ("PREPLIST", "HRCDRHCDIR55"), ("PROFILE", "HRCDRHCDIR59"), ("REFNO", "HRCDRHCDIR5K"),
+            ("TIME", "HRCDRHCDIR70"), ("VERBOSE", "HRCDRHCDIR75"), ("WB", "HRCDRHCDIR78"), ("WB2", "HRCDRHCDIR79"),
+            ("WB3", "HRCDRHCDIR7A"),
+    ];
+
+    /// The forms of a directive which are tried: those which the table names, and it alone, with NO, "1", "x" and what a function reads.
+    fn forms_of(name: &str) -> Vec<String> {
+        let table = directive_files::micro_focus();
+        let bare = name.replace('-', "");
+        let of_table = table.forms_and_defaults().into_iter().filter_map(|f| {
+            let rest = f.strip_prefix(&format!("NO{bare}")).map(|r| format!("NO{name}{r}")).or_else(|| f.strip_prefix(&bare).map(|r| format!("{name}{r}")))?;
+            (rest == name || rest == format!("NO{name}") || rest.starts_with(&format!("{name}\""))).then_some(rest)
+        });
+        let more = [name.to_string(), format!("NO{name}"), format!("{name}\"1\""), format!("{name}\"x\""), format!("{name}\"1 7\""), format!("{name}\"REFERENCE\"")];
+        of_table.chain(more).collect::<std::collections::BTreeSet<_>>().into_iter().collect()
+    }
+
+    /// The settings of a release, and those after a directive at a place, or `None` if it is refused there.
+    fn at_release(release: &str, text: &str, place: Place) -> (Settings, Option<Settings>) {
+        let plain = Settings::new(Rules::of(Dialect::MicroFocus).with_syntax(&format!("MF:{release}")));
+        let mut s = plain.clone();
+        let is_taken = s.apply(&Line::Set(text.into()), place).is_empty();
+        (plain, is_taken.then_some(s))
+    }
+
+    /// Each form which is taken before the first line of code is refused behind it, between two programs too and also where it changes
+    /// nothing, with the page of the directive and its word (HRCDRHCDIR0X, HHBUCHCOMP08 of Enterprise Developer 2.3), at each release
+    /// from which the entry holds. In no release before that it is told so (SYNC, ucu1742953136427; JVMTARGET, GUID-8161C854).
+    #[test]
+    fn micro_focus_first_line_directives_behind_the_first_line_hrcdrhcdir0x() {
+        let mut taken = std::collections::BTreeSet::new();
         for release in releases::micro_focus().versions() {
-            let never = |n: &&str| directive_files::micro_focus().in_source(n, release).never().is_some();
-            assert!(directive_files::micro_focus().names().filter(never).all(|n| matches!(n, "ARITHMETIC" | "INTLEVEL")), "{release}");
+            for (name, word, page) in FIRST {
+                let since = match name {
+                    "SYNC" => "VC-12.0",
+                    "ILSTRINGLOAD" | "JAVAGENPROGS" | "JAVAGENSTRG" | "JAVAOUTPUTPATH" | "JAVAPACKAGENAME" | "JVMCLASSPATH" | "JVMTARGET" => "VC-11.0",
+                    "NLS-CURRENCY-LENGTH" => "VC-2.3",
+                    _ => "LEVEL-1",
+                };
+                let holds = releases::micro_focus().versions().iter().position(|r| *r == since) <= releases::micro_focus().versions().iter().position(|r| r == release);
+                for text in forms_of(name) {
+                    if at_release(release, &text, Place::BeforeAll).1.is_none() {
+                        continue;
+                    }
+                    taken.insert(name);
+                    let told = format!("not supported: the option {text}, which is not before the first line of COBOL code ({page}: \"$SET: {word}\", Initial, HRCDRHCDIR0X)");
+                    for place in [Place::BetweenPrograms, Place::InProgram] {
+                        let mut s = at_release(release, "", place).0;
+                        let refused = s.apply(&Line::Set(text.clone()), place);
+                        match holds {
+                            true => assert_eq!(refused, [told.clone()], "{release} {text} {place:?}"),
+                            false => assert!(!refused.contains(&told), "{release} {text} {place:?}"),
+                        }
+                    }
+                }
+            }
+        }
+        // Of the others every form is refused in all places.
+        let none: Vec<&str> = FIRST.iter().map(|f| f.0).filter(|n| !taken.contains(n)).collect();
+        assert_eq!(none, ["ACUOPT", "JAVAGENPROGS", "JAVAGENSTRG", "JAVAOUTPUTPATH", "JAVAPACKAGENAME", "NATIONAL"]);
+    }
+
+    /// The forms which change nothing and so ran behind the first line of code: the guide has each of them, in its three languages, with the
+    /// releases (docs/using/directives.md, "Directives in the middle of a program").
+    #[test]
+    fn the_guide_names_every_late_form_which_changes_nothing_hrcdrhcdir0x() {
+        // By the last release where the form runs so.
+        let mut last = std::collections::BTreeMap::new();
+        for release in releases::micro_focus().versions() {
+            for (name, ..) in FIRST {
+                for text in forms_of(name) {
+                    let (plain, after) = at_release(release, &text, Place::BeforeAll);
+                    let is_late = matches!(in_source_of(name, &[], false, &plain.rules), InSource::Initial(_) | InSource::FirstLine(_));
+                    if is_late && after.is_some_and(|a| a.does_same(&plain)) {
+                        last.insert(text, *release);
+                    }
+                }
+            }
+        }
+        let of = |is: &dyn Fn(&str, &str) -> bool| -> std::collections::BTreeSet<String> {
+            // Every value of COLLECTION and of NLS-CURRENCY-LENGTH is one form.
+            let shown = |text: &String| {
+                if text.starts_with("COLLECTION\"") {
+                    "COLLECTION\"…\"".to_string()
+                } else if text.starts_with("NLS-CURRENCY-LENGTH\"") {
+                    "NLS-CURRENCY-LENGTH\"…\"".to_string()
+                } else {
+                    text.clone()
+                }
+            };
+            last.iter().filter(|(text, release)| is(text, release)).map(|(text, _)| shown(text)).collect()
+        };
+        let by_edition = |text: &str| ["NOILSTRINGLOAD", "NOJVMCLASSPATH", "NOJVMTARGET", "NOSYNC"].contains(&text);
+        let expected = [
+            of(&|text, release| release == "VC-12.0" && !by_edition(text)),
+            of(&|text, release| release == "VC-12.0" && by_edition(text)),
+            of(&|_, release| release == "VC-4.0"),
+            of(&|_, release| release == "VC-2.3-U2"),
+            of(&|_, release| release == "VC-2.2-U2"),
+        ];
+        assert_eq!(expected.iter().map(|e| e.len()).sum::<usize>(), of(&|_, _| true).len(), "{last:?}");
+        for page in [include_str!("../../../docs/using/directives.md"), include_str!("../../../docs/zh/using/directives.md"), include_str!("../../../docs/ja/using/directives.md")] {
+            let page = page.replace('\r', "");
+            let list = page.split("\n\n").find(|p| p.starts_with("- `NOACU`")).expect("the list of the forms");
+            let found: Vec<std::collections::BTreeSet<String>> = list.lines().map(|l| l.split('`').skip(1).step_by(2).map(String::from).collect()).collect();
+            assert_eq!(found, expected);
+        }
+    }
+
+    /// A directive whose page does not let it be in `$SET` (HRCDRHCDIR0X, the key): one which changes nothing is taken in each place of the
+    /// source, with one warning which names its page and what to do, and a form which is refused has its own words there too. From outside the source
+    /// and in `cobol.dir` there is no warning (HRCDRHCDIR01), nor for what a DIALECT sets (HRCDRHCDIR2P).
+    #[test]
+    fn micro_focus_directives_which_cannot_be_in_set_hrcdrhcdir0x() {
+        let mut taken = std::collections::BTreeSet::new();
+        for release in releases::micro_focus().versions() {
+            for (name, page) in NEVER {
+                for text in forms_of(name) {
+                    let given = |place: Place| at_release(release, "", place).0.apply_in_source(&Line::Set(text.clone()), place);
+                    let outside = given(Place::Outside);
+                    assert!(outside.1.is_empty(), "{release} {text}: {outside:?}");
+                    let warnings = match outside.0.is_empty() {
+                        true => vec![format!("the directive {text} in the source is taken here, but its page does not let it be in $SET ({page}): leave it out, or give it with --directives")],
+                        false => Vec::new(),
+                    };
+                    for place in [Place::BeforeAll, Place::BetweenPrograms, Place::InProgram] {
+                        assert_eq!(given(place), (outside.0.clone(), warnings.clone()), "{release} {text} {place:?}");
+                    }
+                    if outside.0.is_empty() {
+                        taken.insert(name);
+                        let of_cobol_dir = at_release(release, "", Place::Outside).0.apply_cobol_dir(&text, &[true]);
+                        assert_eq!(of_cobol_dir, (vec![], vec![]), "{release} {text}");
+                    }
+                }
+            }
+        }
+        assert_eq!(taken.len(), NEVER.len(), "{taken:?}");
+        for dialect in ["DIALECT\"ACU\"", "DIALECT\"RM\""] {
+            let given = Settings::new(Rules::of(Dialect::MicroFocus)).apply_in_source(&Line::Set(dialect.into()), Place::BeforeAll);
+            assert_eq!(given, (vec![], vec![]), "{dialect}");
+        }
+    }
+
+    /// JVMCLASSPATH by release (GUID-1DEEB8CC): its form with a value is refused by itself; NOJVMCLASSPATH cannot be in `$SET` up to
+    /// 10.0 (the pages of 2.3 to 2.3 Update 2 say so; ours before 11.0), where it is taken with PRT003, and stands first from 11.0
+    /// and 12.0, where it is refused behind the first line of code. Row MDR-615.
+    #[test]
+    fn jvm_classpath_by_release_guid_1deeb8cc() {
+        let run = |release: &str, text: &str, place: Place| {
+            Settings::new(Rules::of(Dialect::MicroFocus).with_syntax(&format!("MF:{release}"))).apply_in_source(&Line::Set(text.into()), place)
+        };
+        let page = "its page does not let it be in $SET (GUID-1DEEB8CC)";
+        let never = format!("the directive NOJVMCLASSPATH in the source is taken here, but {page}: leave it out, or give it with --directives");
+        let late = "not supported: the option NOJVMCLASSPATH, which is not before the first line of COBOL code (GUID-1DEEB8CC: \"$SET: 最初の行\", Initial, HRCDRHCDIR0X)";
+        let refused_form = ["not supported: the option JVMCLASSPATH\"dir\", as it is for programs compiled to .NET or JVM code, which this is not".to_string()];
+        for release in ["VC-2.1", "VC-2.2", "VC-2.3", "VC-2.3-U1", "VC-2.3-U2", "VC-3.0", "VC-4.0", "VC-5.0", "VC-6.0", "VC-7.0", "VC-8.0", "VC-9.0", "VC-10.0"] {
+            for place in [Place::Outside, Place::BeforeAll, Place::BetweenPrograms, Place::InProgram] {
+                let warnings = if place == Place::Outside { vec![] } else { vec![never.clone()] };
+                assert_eq!(run(release, "NOJVMCLASSPATH", place), (vec![], warnings), "{release} {place:?}");
+                assert_eq!(run(release, "JVMCLASSPATH\"dir\"", place).0, refused_form, "{release} {place:?}");
+            }
+        }
+        for release in ["VC-11.0", "VC-12.0"] {
+            for place in [Place::Outside, Place::BeforeAll] {
+                assert_eq!(run(release, "NOJVMCLASSPATH", place), (vec![], vec![]), "{release} {place:?}");
+            }
+            for place in [Place::BetweenPrograms, Place::InProgram] {
+                assert_eq!(run(release, "NOJVMCLASSPATH", place), (vec![late.to_string()], vec![]), "{release} {place:?}");
+            }
+            assert_eq!(run(release, "JVMCLASSPATH\"dir\"", Place::BeforeAll).0, refused_form, "{release}");
+        }
+    }
+
+    /// DOTNET, ILGEN and JVMGEN cannot be in `$SET` (HRCDRHCDIRCR, HRCDRHCDIRBL, GUID-A042F670): their NO form changes nothing and
+    /// is taken with PRT003, and their other form is refused by itself. JVMGEN at 12.0 has no page content here: ours, never by
+    /// the entry. Row MDR-616.
+    #[test]
+    fn dotnet_ilgen_jvmgen_never_hrcdrhcdircr_hrcdrhcdirbl_guid_a042f670() {
+        let run = |release: &str, text: &str, place: Place| {
+            Settings::new(Rules::of(Dialect::MicroFocus).with_syntax(&format!("MF:{release}"))).apply_in_source(&Line::Set(text.into()), place)
+        };
+        for (name, no, page) in [("DOTNET", "NODOTNET", "HRCDRHCDIRCR"), ("ILGEN", "NOILGEN", "HRCDRHCDIRBL"), ("JVMGEN", "NOJVMGEN", "GUID-A042F670")] {
+            let warning = format!("the directive {no} in the source is taken here, but its page does not let it be in $SET ({page}): leave it out, or give it with --directives");
+            let why = "as it is for programs compiled to .NET or JVM code, which this is not";
+            let refused = format!("not supported: the option {name}, {why}");
+            let refused_one = format!("not supported: the option {name}\"1\", {why}");
+            for release in ["VC-2.1", "VC-2.3", "VC-2.3-U2", "VC-11.0", "VC-12.0"] {
+                for place in [Place::Outside, Place::BeforeAll, Place::BetweenPrograms, Place::InProgram] {
+                    let warnings = if place == Place::Outside { vec![] } else { vec![warning.clone()] };
+                    assert_eq!(run(release, no, place), (vec![], warnings), "{release} {no} {place:?}");
+                    assert_eq!(run(release, name, place), (vec![refused.clone()], vec![]), "{release} {name} {place:?}");
+                    assert_eq!(run(release, &format!("{name}\"1\""), place), (vec![refused_one.clone()], vec![]), "{release} {name} {place:?}");
+                }
+            }
+        }
+    }
+
+    /// LIST and PRINT by form (HRCDRHCDIR43, HRCDRHCDIR57): plain forms may stand anywhere; LIST"filename", LIST(), PRINT"filename"
+    /// and PRINT() cannot be in `$SET`, and are taken with PRT003 in the source and without a word outside. Row MDR-618.
+    #[test]
+    fn list_and_print_forms_in_set_hrcdrhcdir43_hrcdrhcdir57() {
+        let parsed = settings("LIST() LIST PRINT() PRINT\"a\" LIST(\"a\")").unwrap();
+        assert_eq!(parsed.iter().map(|s| s.parenthesized).collect::<Vec<_>>(), [true, false, true, false, true]);
+        let run = |release: &str, text: &str, place: Place| {
+            Settings::new(Rules::of(Dialect::MicroFocus).with_syntax(&format!("MF:{release}"))).apply_in_source(&Line::Set(text.into()), place)
+        };
+        for release in ["VC-2.1", "VC-2.3", "VC-11.0", "VC-12.0"] {
+            for text in ["LIST", "NOLIST", "PRINT", "NOPRINT"] {
+                for place in [Place::Outside, Place::BeforeAll, Place::BetweenPrograms, Place::InProgram] {
+                    assert_eq!(run(release, text, place), (vec![], vec![]), "{release} {text} {place:?}");
+                }
+            }
+            for (text, page) in [
+                ("LIST\"a.lst\"", "HRCDRHCDIR43"),
+                ("LIST()", "HRCDRHCDIR43"),
+                ("LIST(a.lst)", "HRCDRHCDIR43"),
+                ("PRINT\"a.lst\"", "HRCDRHCDIR57"),
+                ("PRINT()", "HRCDRHCDIR57"),
+                ("PRINT(a.lst)", "HRCDRHCDIR57"),
+            ] {
+                let warning = format!("the directive {text} in the source is taken here, but its page does not let it be in $SET ({page}): leave it out, or give it with --directives");
+                assert_eq!(run(release, text, Place::Outside), (vec![], vec![]), "{release} {text}");
+                for place in [Place::BeforeAll, Place::BetweenPrograms, Place::InProgram] {
+                    assert_eq!(run(release, text, place), (vec![], vec![warning.clone()]), "{release} {text} {place:?}");
+                }
+            }
+        }
+    }
+
+    /// NLS-CURRENCY-LENGTH (GUID-6508FD4C): its page says "$SET: 初期" from 2.3 on; before 2.3, ours, taken as today. Its value
+    /// form changes nothing and is refused behind the first line of code, and its form without a value is refused everywhere. Row
+    /// MDR-619.
+    #[test]
+    fn nls_currency_length_initial_since_2_3_guid_6508fd4c() {
+        let run = |release: &str, text: &str, place: Place| {
+            Settings::new(Rules::of(Dialect::MicroFocus).with_syntax(&format!("MF:{release}"))).apply_in_source(&Line::Set(text.into()), place)
+        };
+        let no_value = vec!["not supported: the option NLS-CURRENCY-LENGTH".to_string()];
+        for release in ["VC-2.1", "VC-2.2", "VC-2.3", "VC-11.0", "VC-12.0"] {
+            for place in [Place::Outside, Place::BeforeAll, Place::BetweenPrograms, Place::InProgram] {
+                assert_eq!(run(release, "NLS-CURRENCY-LENGTH", place), (no_value.clone(), vec![]), "{release} {place:?}");
+            }
+        }
+        for release in ["VC-2.1", "VC-2.2"] {
+            for place in [Place::Outside, Place::BeforeAll, Place::BetweenPrograms, Place::InProgram] {
+                assert_eq!(run(release, "NLS-CURRENCY-LENGTH\"3\"", place), (vec![], vec![]), "{release} {place:?}");
+            }
+        }
+        let late = "not supported: the option NLS-CURRENCY-LENGTH\"3\", which is not before the first line of COBOL code (GUID-6508FD4C: \"$SET: 初期\", Initial, HRCDRHCDIR0X)";
+        for release in ["VC-2.3", "VC-2.3-U1", "VC-2.3-U2", "VC-11.0", "VC-12.0"] {
+            for place in [Place::Outside, Place::BeforeAll] {
+                assert_eq!(run(release, "NLS-CURRENCY-LENGTH\"3\"", place), (vec![], vec![]), "{release} {place:?}");
+            }
+            for place in [Place::BetweenPrograms, Place::InProgram] {
+                assert_eq!(run(release, "NLS-CURRENCY-LENGTH\"3\"", place), (vec![late.to_string()], vec![]), "{release} {place:?}");
+            }
+        }
+    }
+
+    /// [MF] REMAINDER can be anywhere (HRCDRHCDIR96), but in Server Express only before the first line of code (cyadir of 1.0 to 5.1, "$SET:
+    /// Initial"); level 11 stands for 2.2. The books of Net Express have no page of it.
+    #[test]
+    fn micro_focus_remainder_of_server_express_is_first_cyadir_hrcdrhcdir96() {
+        let is_first = |syntax: &str| {
+            let refused = [Place::BetweenPrograms, Place::InProgram].map(|p| Settings::new(Rules::of(Dialect::MicroFocus).with_syntax(syntax)).apply(&Line::Set("REMAINDER\"1\"".into()), p));
+            assert_eq!(refused[0], refused[1], "{syntax}");
+            assert!(refused[0].is_empty() || refused[0] == ["not supported: the option REMAINDER\"1\", which is not before the first line of COBOL code (cyadir of Server Express 1.0 to 5.1: \"$SET: Initial\")"], "{refused:?}");
+            !refused[0].is_empty()
+        };
+        for syntax in ["MF:SX-2.0", "MF:SX-2.2", "MF:SX-4.0-SP1", "MF:SX-4.0-SP2", "MF:SX-5.0", "MF:LEVEL-11"] {
+            assert!(is_first(syntax), "{syntax}");
+        }
+        for syntax in ["MF", "MF:NE-3.0", "MF:NE-5.1", "MF:LEVEL-12", "MF:LEVEL-13", "MF:VC-2.1", "MF:VC-2.3", "MF:VC-12.0"] {
+            assert!(!is_first(syntax), "{syntax}");
         }
     }
 }

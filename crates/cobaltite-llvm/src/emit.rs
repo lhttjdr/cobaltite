@@ -54,9 +54,9 @@ declare void @cbl_compute_end(ptr, i1 zeroext)
 declare i32 @cbl_outcome(ptr)
 declare zeroext i1 @cbl_area_kept(ptr)
 declare void @cbl_succeed(ptr)
-declare i32 @cbl_limited_division(ptr, i32, i32, i32, i32, i1 zeroext, i1 zeroext, ptr, ptr)
+declare i32 @cbl_limited_division(ptr, i32, i32, i32, i32, i1 zeroext, i1 zeroext, ptr, ptr, i1 zeroext)
 declare i32 @cbl_whole_quotient(ptr, i32, i32)
-declare i32 @cbl_remainder(ptr, i32, i32, i32, i32, i32)
+declare i32 @cbl_remainder(ptr, i32, i32, i32, i32, i1 zeroext)
 declare zeroext i1 @cbl_puts_remainder(ptr, i32)
 declare i64 @cbl_occurrence(ptr, i32, i64, i32)
 declare i64 @cbl_occurrence_or_outside(ptr, i32, i64, i32, ptr)
@@ -2432,7 +2432,7 @@ impl<'a> Gen<'a> {
                 self.start(&end);
                 self.line(format!("call void @cbl_compute_end(ptr %ctx, i1 {failed})"));
             }
-            Operation::Divide { dividend, divisor, quotient, remainder, checked, unchecked } => {
+            Operation::Divide { dividend, divisor, quotient, remainder, of_stored, checked, unchecked } => {
                 self.line("call void @cbl_succeed(ptr %ctx)");
                 let mut late = std::mem::take(&mut self.late_shares);
                 let kind = self.t.kind(&quotient.to.kind);
@@ -2444,7 +2444,7 @@ impl<'a> Gen<'a> {
                         let b = self.expression(divisor, ty, None);
                         let q = self.call("i32", "cbl_whole_quotient", &format!("ptr %ctx, i32 {a}, i32 {b}"));
                         let end = self.computed(*checked);
-                        let r = self.call("i32", "cbl_remainder", &format!("ptr %ctx, i32 {program}, i32 {a}, i32 {b}, i32 {q}, i32 {kind}"));
+                        let r = self.call("i32", "cbl_remainder", &format!("ptr %ctx, i32 {a}, i32 {b}, i32 {q}, i32 {kind}, i1 {of_stored}"));
                         self.shares_late(&mut late, 0);
                         self.store(&q, &quotient.to, quotient.rounded, *checked, quotient.unchecked(*unchecked));
                         let puts = self.call("i1", "cbl_puts_remainder", &format!("ptr %ctx, i32 {program}"));
@@ -2465,7 +2465,7 @@ impl<'a> Gen<'a> {
                         let ok = self.call(
                             "i32",
                             "cbl_limited_division",
-                            &format!("ptr %ctx, i32 {program}, i32 {a}, i32 {b}, i32 {kind}, i1 {}, i1 {checked}, ptr {qs}, ptr {rs}", quotient.rounded),
+                            &format!("ptr %ctx, i32 {program}, i32 {a}, i32 {b}, i32 {kind}, i1 {}, i1 {checked}, ptr {qs}, ptr {rs}, i1 {of_stored}", quotient.rounded),
                         );
                         let (go, b2) = (self.label(), self.value());
                         self.line(format!("{b2} = icmp ne i32 {ok}, 0"));

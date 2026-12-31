@@ -927,7 +927,7 @@ impl Lowerer<'_> {
     }
 
     fn is_value(&self, node: &Rc<Tree>) -> bool {
-        node.is_node_named("conditionNameCondition") && only(node).is_ok_and(|n| self.condition_name(&n).is_none() && !matches!(self.switch_condition(&n), Ok(Some(_))))
+        node.is_node_named("conditionNameCondition") && only(node).is_ok_and(|n| self.condition_name(&n).is_none() && !self.is_switch_condition(&n))
     }
 
     /// Whether an object of a WHEN is true of its subject.

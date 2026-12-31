@@ -293,7 +293,8 @@
   | `RDW`（HRCDRHCDIR95） | 其后的 `FD` 条目 |
   | `KEYCHECK`（HRCDRHCDIR3Z） | 其后的 `SELECT` 子句。打开文件的语句与其 `SELECT` 的设置不同时被拒绝，因为没有页面说明以哪一个为准 |
   | `RETRYLOCK`（HRCDRHCDIR5P） | 其后的 `READ` 语句。同一文件既有带它的又有不带它的 `READ` 时被拒绝：尚未支持 |
-  | `SWITCH-TYPE`（HRCDRHCDIR6V）、`REMAINDER`（HRCDRHCDIR96） | 整个程序，如果它在第一条语句之前；在其后则被拒绝：尚未支持 |
+  | `REMAINDER`（HRCDRHCDIR96） | 其后的 `DIVIDE` 语句。在 Server Express 中只能在第一行代码之前（cyadir） |
+  | `SWITCH-TYPE`（HRCDRHCDIR6V） | 其后的语句。改成另一个值而前后都有语句使用开关的程序被拒绝：尚未支持 |
 
   `CASE`（HRCDRHCDIR1R）、`FLAG`（HRCDRHCDIR39）、`FLAGAS`（HRCDRHCDIR3A）、`SAA`（HRCDRHCDIR97）、`OOCTRL`（HRCDRHCDIR4U）和 `P64`（HRCDRHCDIR92）也可以在任何位置，但在程序之内被拒绝：尚未支持，因为这里它们各自对整个程序或整个源文件只有一个值。
 

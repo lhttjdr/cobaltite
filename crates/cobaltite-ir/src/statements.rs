@@ -1651,6 +1651,7 @@ impl Lowerer<'_> {
                 "off" => false,
                 _ => return unsupported(s),
             };
+            self.switch_kind(target)?;
             self.add(Operation::Switch { number, on }, s);
             return Ok(());
         }
@@ -2349,10 +2350,13 @@ impl Lowerer<'_> {
             let place = "not supported: REMAINDER with FP-ROUNDING and a floating-point literal, as the manual does not tell whether the remainder is rounded";
             return error(s, crate::syntax::refused_point(cobaltite_rules::unspecified::registry().decide("UAR006", &self.program.settings.rules.unspecified), place));
         }
+        // [MF] REMAINDER counts for the statements behind its $SET (HRCDRHCDIR96, HHBUCHCOMP08).
+        let remainder_rule = self.program.settings_at(s).rules.run.remainder.unwrap_or(self.rules.remainder);
+        let of_stored = remainder_rule == cobaltite_rules::Remainder::StoredQuotient;
         // The remainder is computed with the quotient as its item has it, which can have more
         // digits than its picture in these.
         let holds_more = |n: &Number| matches!(n.repr, Repr::WholeBinary | Repr::Native { .. } | Repr::Wrapped { .. } | Repr::Integer { .. });
-        if self.rules.remainder_of_stored_quotient() && !t.rounded && matches!(&*t.place.kind, Kind::Number(n) if holds_more(n)) {
+        if of_stored && !t.rounded && matches!(&*t.place.kind, Kind::Number(n) if holds_more(n)) {
             let why = "as the remainder is computed with the quotient as its item has it, which can have more digits than its picture";
             return error(s, format!("not supported: REMAINDER with the quotient {}, {why}", t.place.name));
         }
@@ -2363,7 +2367,7 @@ impl Lowerer<'_> {
             use cobaltite_rules::Remainder;
             let is_edited = matches!(&*t.place.kind, Kind::Edited(_) | Kind::NationalEdited(_));
             let of = format!("not supported: DIVIDE with REMAINDER into {}, whose PICTURE has P,", t.place.name);
-            let decided = match self.rules.remainder {
+            let decided = match remainder_rule {
                 Remainder::SignedQuotient => {
                     let place = format!("{of} with REMAINDER\"2\", as no page tells whether the quotient of the remainder has the digits which the item has not (HRCDRHCDIR96)");
                     self.decide("UAR025", &place).map(|_| ())
@@ -2396,7 +2400,7 @@ impl Lowerer<'_> {
         let checked = self.is_checked(s);
         let quotient = Store { to: t.place, rounded: t.rounded, with: None, asks_sign_of_zero: false };
         let unchecked = self.unchecked(s, &[&dividend, &divisor]);
-        self.add(Operation::Divide { dividend, divisor, quotient, remainder: remainder.place, checked, unchecked }, s);
+        self.add(Operation::Divide { dividend, divisor, quotient, remainder: remainder.place, of_stored, checked, unchecked }, s);
         self.on_size_error(s, context)
     }
 

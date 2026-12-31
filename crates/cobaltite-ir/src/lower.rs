@@ -159,6 +159,9 @@ pub(crate) struct Lowerer<'a> {
     /// [`Self::based`] they are in, and the name of the pointer (see `pointers.rs`).
     pub(crate) dereferenced: HashMap<*const Tree, (usize, Rc<Tree>)>,
     pub uses_pointers: Cell<bool>,
+    /// [MF] The kind of switches which the statements of the program use, and the first name of one, see `Lowerer::switch_kind`.
+    #[allow(clippy::type_complexity)]
+    pub(crate) switches: std::cell::RefCell<Option<((bool, bool), Rc<Tree>)>>,
     /// See [`Program::holds_host_variables`].
     pub holds_host_variables: Cell<bool>,
     /// See [`Program::numbers_of_records`].
@@ -712,6 +715,7 @@ fn program<'a>(
         based: Vec::new(),
         dereferenced: HashMap::new(),
         uses_pointers: Cell::new(false),
+        switches: std::cell::RefCell::new(None),
         holds_host_variables: Cell::new(false),
         numbers_of_records: Default::default(),
         closing_exits: Vec::new(),
@@ -1101,6 +1105,8 @@ fn program<'a>(
         })
         .collect();
     l.keeps_numbers_of_based();
+    // Without a use of a switch it does not matter which kind the program has.
+    let (own_switches, iso_switches) = l.switches.borrow().as_ref().map_or((p.settings.own_switches, p.settings.iso_switches), |(kind, _)| *kind);
     let mut program = Program {
         called_names: l.called_names.take(),
         cut_name: matches!(unit, Unit::Program).then(|| cut_name(p)).flatten(),
@@ -1118,8 +1124,8 @@ fn program<'a>(
         is_recursive,
         calls_statically: p.settings.calls_statically(),
         exit_closes_files: p.settings.rm == Some(false),
-        own_switches: p.settings.own_switches,
-        iso_switches: p.settings.iso_switches,
+        own_switches,
+        iso_switches,
         comp_overflow_undefined: p.settings.comp_overflow_is_undefined(),
         rewrites_lines: rewrites_lines(&l.rules, &p.settings),
         command_line_linkage: p.settings.command_line_linkage,

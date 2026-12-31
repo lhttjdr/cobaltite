@@ -288,7 +288,7 @@ since."VC-3.0" = { has = true }
 | `since."<リリース>"` | そのリリースと、そこから来るすべてのリリースについて、次の `since` まで |
 | `since."level 12"` | どの製品系列でも、そのレベル以上のすべてのリリースについて |
 | `why` | ないときに拒否する理由。`[why]` の文を指します。なければ `[missing]` のそのリリースの文です |
-| `[[<名前>.form]]` | 指令の形：`value`（一つの値または一覧）、`other-than`（これら以外の値）、`plain = true`（引数なし）、`no-value = true`（引数なし、または二つ以上）、`any = true`（任意の引数）。`no = true` を付けると NO の付いた形（`no = true` だけなら値のない NO の形） |
+| `[[<名前>.form]]` | 指令の形：`value`（一つの値または一覧）、`other-than`（これら以外の値）、`plain = true`（引数なし）、`empty-parens = true`（括弧内に引数なしで、plain の形と区別します）、`no-value = true`（引数なし、または二つ以上）、`any = true`（任意の引数）。`no = true` を付けると NO の付いた形（`no = true` だけなら値のない NO の形） |
 | `nothing = true` | その形は何も変えない |
 | `refused = "text"` | その形は拒否される。理由はこの文 |
 | `outside-only = "text"` | その形はソースの外からのみ使える。文は `$SET` に書けない理由 |
@@ -299,14 +299,14 @@ since."VC-3.0" = { has = true }
 | `point` | 形の中で `has` の代わりに書きます。そのリリースにあるかどうかをどのページも述べておらず、`unspecified/*.toml` のこの点が決めます。`why` は何が分からないかを述べます |
 | `page` | 指令のページ |
 | `set` | `$SET` のどこに書けるか：`any` はどこでも、`initial` と `first-line` は最初のコード行より前だけ（ページの言葉による）、`before-program` は何かを変えるなら最初のプログラムより前だけ（書かなければこれ）、`never` は書けない |
-| `set-why` | 場所が正しくないときの理由。`[why]` の文を指します。`never` には必要です |
+| `set-why` | 場所が正しくないときの理由。`[why]` の文を指し、`page` を示す通常の文の代わりになります |
 | `default` | 何も与えないときの形。`"NOFASTINIT"` など。ファイルが述べないなら false |
 
 - 上のどれも述べる必要のない指令には項目が要りません。
-- `set`、`set-why`、`default` は `since` の中にも書けます。`since` が述べないものは前のままです。
+- `set`、`set-why`、`default` は `since` の中にも書けます。`since` が述べないものは前のままです。形にも独自の `set` と `set-why` を書けますが、`since` の中には書けません。
 - 一つの形が持つ働きは一つまでで、働きは `since` にも書けて、リリースによって変えられます。複数の形が一致するときは、働きを述べる最初の形によります。
 - 調べるのは直接与えられたものだけで、別の指令が設定するものは調べません。
-- 次のものは行番号付きのエラーです（`tests/directive_files.rs`）：未知のキー、リリース、文、使われない文、リリースの順ではない `since`、レベルをリリースとして書いた `since`（`LEVEL-12` は Net Express 5.1 だけを指します）、指令や形の重複（`[NOA]` と `[A]` のような NO の付いたものも）、`why` のない欠けた形、大文字ではない値、必要なページや文のない `set`、その指令の形ではない `default`、一つの形に複数の働き、`unsettled-why` のない、または点ではない `unsettled`、型の違う働きの値、対応するキーのない `open` や `unsettled-why`、true ではない `plain`、`no-value`、`any`。
+- 次のものは行番号付きのエラーです（`tests/directive_files.rs`）：未知のキー、リリース、文、使われない文、リリースの順ではない `since`、レベルをリリースとして書いた `since`（`LEVEL-12` は Net Express 5.1 だけを指します）、指令や形の重複（`[NOA]` と `[A]` のような NO の付いたものも）、`why` のない欠けた形、大文字ではない値、必要なページや文のない `set`、その指令の形ではない `default`、一つの形に複数の働き、`unsettled-why` のない、または点ではない `unsettled`、型の違う働きの値、対応するキーのない `open` や `unsettled-why`、true ではない `plain`、`empty-parens`、`no-value`、`any`。
 
 `tests/directive_files.rs` は形の働きと選択を読み、`src/options/dump.rs` はファイルが名指す設定とコードがすべて既知であることを確かめます。リリースによって異なるものは、二つのテストが見張ります：
 

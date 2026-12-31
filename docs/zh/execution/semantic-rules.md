@@ -288,7 +288,7 @@ since."VC-3.0" = { has = true }
 | `since."<发行版>"` | 从该发行版起，对所有来自它的发行版成立，直到下一个 `since` |
 | `since."level 12"` | 对每条产品线上该级别及以上的所有发行版成立 |
 | `why` | 没有它时为何拒绝，指向 `[why]` 中的文本；不写则用 `[missing]` 中该发行版的文本 |
-| `[[<名字>.form]]` | 指令的形式：`value`（一个值或列表）、`other-than`（这些以外的任何值）、`plain = true`（没有参数）、`no-value = true`（没有参数，或多于一个）、`any = true`（任何参数）；加 `no = true` 为带 NO 的形式（单独的 `no = true` 是无值的 NO 形式） |
+| `[[<名字>.form]]` | 指令的形式：`value`（一个值或列表）、`other-than`（这些以外的任何值）、`plain = true`（没有参数）、`empty-parens = true`（括号内没有参数，区别于 plain 形式）、`no-value = true`（没有参数，或多于一个）、`any = true`（任何参数）；加 `no = true` 为带 NO 的形式（单独的 `no = true` 是无值的 NO 形式） |
 | `nothing = true` | 该形式不起作用 |
 | `refused = "text"` | 该形式被拒绝，理由为这段文字 |
 | `outside-only = "text"` | 该形式只能从源程序外给出；文字说明为何不能写在 `$SET` 中 |
@@ -299,14 +299,14 @@ since."VC-3.0" = { has = true }
 | `point` | 用在形式中，代替 `has`：没有页面说明该发行版是否有它，由 `unspecified/*.toml` 中的这个点决定；`why` 说明不知道的是什么 |
 | `page` | 指令的页面 |
 | `set` | `$SET` 可以在哪里写它：`any`，任何位置；`initial` 或 `first-line`，只能在第一行代码之前，按其页面的用词；`before-program`，有改变时只能在第一个程序之前，不写即为此；`never`，不能写 |
-| `set-why` | 位置不对时的理由，指向 `[why]` 中的文本；`never` 必须有它 |
+| `set-why` | 位置不对时的理由，指向 `[why]` 中的文本；代替通常写出 `page` 的文本 |
 | `default` | 没有给出时成立的形式，如 `"NOFASTINIT"`；文件不说明时为 false |
 
 - 以上各项都不需要说明的指令不需要条目。
-- `set`、`set-why` 和 `default` 也可以写在 `since` 中。`since` 没有写的内容保持不变。
+- `set`、`set-why` 和 `default` 也可以写在 `since` 中。`since` 没有写的内容保持不变。形式本身也可以有自己的 `set` 和 `set-why`，但不写在 `since` 中。
 - 一个形式最多只有一种作用，作用也可以写在 `since` 中，从而随发行版而异。多个形式与指令匹配时，以第一个说明其作用的形式为准。
 - 只检查直接给出的内容，不检查由另一个指令设置的内容。
-- 以下都是错误，并给出行号（`tests/directive_files.rs`）：未知的键、发行版或文本，没有用到的文本，不按发行版顺序的 `since`，把级别当作发行版的 `since`（`LEVEL-12` 只是 Net Express 5.1），重复的指令或形式（包括带 NO 的，如 `[NOA]` 和 `[A]`），缺少 `why` 的缺失形式，不是大写的值，缺少所需页面或文本的 `set`，不是该指令形式的 `default`，一个形式有多种作用，没有 `unsettled-why` 或不是点的 `unsettled`，类型不对的作用值，没有对应键的 `open` 或 `unsettled-why`，以及不是 true 的 `plain`、`no-value` 或 `any`。
+- 以下都是错误，并给出行号（`tests/directive_files.rs`）：未知的键、发行版或文本，没有用到的文本，不按发行版顺序的 `since`，把级别当作发行版的 `since`（`LEVEL-12` 只是 Net Express 5.1），重复的指令或形式（包括带 NO 的，如 `[NOA]` 和 `[A]`），缺少 `why` 的缺失形式，不是大写的值，缺少所需页面或文本的 `set`，不是该指令形式的 `default`，一个形式有多种作用，没有 `unsettled-why` 或不是点的 `unsettled`，类型不对的作用值，没有对应键的 `open` 或 `unsettled-why`，以及不是 true 的 `plain`、`empty-parens`、`no-value` 或 `any`。
 
 `tests/directive_files.rs` 读取形式的作用和选择方式，`src/options/dump.rs` 检查该文件命名的每个设置和代码都是已知的。有两个测试监督随发行版而不同的内容：
 

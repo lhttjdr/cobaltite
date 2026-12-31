@@ -869,7 +869,8 @@ Part of [Versions and what is supported](README.md). Related: [all docs](../../R
   | `RDW` (HRCDRHCDIR95) | the `FD` entries after it |
   | `KEYCHECK` (HRCDRHCDIR3Z) | the `SELECT` clauses after it. A statement which opens the file with another setting than its `SELECT` has is refused, as no page tells which of the two counts |
   | `RETRYLOCK` (HRCDRHCDIR5P) | the `READ` statements after it. `READ` statements with and without it for one file are refused: not yet |
-  | `SWITCH-TYPE` (HRCDRHCDIR6V), `REMAINDER` (HRCDRHCDIR96) | the whole program, if it is before the first statement; behind it refused: not yet |
+  | `REMAINDER` (HRCDRHCDIR96) | the `DIVIDE` statements after it. In Server Express only before the first line of code (cyadir) |
+  | `SWITCH-TYPE` (HRCDRHCDIR6V) | the statements after it. A program whose statements use switches before and after one with another value is refused: not yet |
 
   `CASE` (HRCDRHCDIR1R), `FLAG` (HRCDRHCDIR39), `FLAGAS` (HRCDRHCDIR3A), `SAA` (HRCDRHCDIR97), `OOCTRL` (HRCDRHCDIR4U) and `P64` (HRCDRHCDIR92) can be anywhere too, but
   within a program they are refused: not yet, as each of them is one for the whole program or the whole source here.

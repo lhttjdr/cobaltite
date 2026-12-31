@@ -279,8 +279,9 @@ Visual COBOL 11.0 で構文図のある 369 の指令（同義語を含めて 37
   - いっぱいのページの後も同じです。ページは最初の文に条件を付けていません。
   - デフォルトの `TERMPAGE` は、引き続き最後のページを末尾まで空白行で埋めます（HRCDRHCDIR6Y）。`RWHARDPAGE` のフォーム フィードは次のページに備えて用紙を整えるもので、報告書の最後のページには次のページがありません。最後のページについて述べているのは `TERMPAGE` のページです。
   - `CODE IS` についての説明は当てはまりません。ここでは `CODE` 句を拒否します。
-- Initial の指令：Visual COBOL 11.0 の 135 のページが「$SET: 最初の行」（125）または「初期」（10）としています。どちらも Initial を表します。COBOL のコードの第 1 行目の前の `$SET` でだけ使えるという意味です（HRCDRHCDIR0X、コンパイラ指令の読み方）。
-  - そのような指令をプログラムの間やプログラムの中に書くと、そのページとページの文言とともに拒否します。デフォルト値、`NO` 形式、ハイフン付きの名前（`$SET TERMPAGE`、`NOALTER`、`NO-SOURCETABSTOP`）も同じです。以前は設定を変えない場合には通していました。
+- Initial の指令：ページの指令が `directives/MF.toml` にある Visual COBOL 11.0 のページのうち 135 が「$SET: 最初の行」（125）または「初期」（10）としています。Visual COBOL 11.0 と Enterprise Developer 11.0 の日本語の本でも同じです。どちらも Initial を表し、COBOL のコードの第 1 行目の前の `$SET` でだけ使えるという意味です（HRCDRHCDIR0X、コンパイラ指令の読み方）。
+  - 11.0 の本で Initial の語があるページは、Visual COBOL 11.0 の日本語の本で 183（`最初の行` 161、`初期` 21、`INITIAL` 1）、Enterprise Developer 11.0 の日本語の本で 180（158、21、`INITIAL` 1）です。`tools/mf-manuals/set-words.py` は VC-11.0 で 182 個の異なる名前（161/20/1）を返し、Visual COBOL 11.0 の日本語の本で 181、Enterprise Developer 11.0 の日本語の本で 178 です。
+  - そのような指令をプログラムの間やプログラムの中に書くと、そのページとページの文言とともに拒否します。デフォルト値、`NO` 形式、ハイフン付きの名前（`$SET TERMPAGE`、`NOALTER`、`NO-SOURCETABSTOP`）も同じです。
   - 「$SET: 任意」の指令はどこでも書けます（`KEYCHECK`、HRCDRHCDIR3Z）。
   - `DBSPACE` と `NODBSPACE` はバージョンによります。ページは 2.1 から 2.3 では「$SET: 任意」、2.3 Update 1 から 4.0 では「初期」、5.0 からは「最初の行」です（各版の HRCDRHCDIR2J）。
     - 古いマニュアルもどこにでも書けるとしています：Object COBOL 4.1（レベル 10）と Server Express 2.2 SP1（レベル 11）の cyadir は「$SET: Any」、Server Express 4.0 SP2（レベル 12）の cyadir は「$SET 任意の行」です。レベル 13 から 15 は 12 と 16 に共通するものとします。

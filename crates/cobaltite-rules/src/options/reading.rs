@@ -20,6 +20,8 @@ pub(crate) struct Setting {
     pub(crate) slashed: bool,
     /// A parameter is in apostrophes, as `OOCTRL'-W'`, which Micro Focus does not take (see [`APOSTROPHES`]).
     pub(crate) apostrophe: bool,
+    /// The arguments are in parentheses, as `LIST()`, which is told from a plain form (HRCDRHCDIR0X).
+    pub(crate) parenthesized: bool,
 }
 
 impl Setting {
@@ -253,7 +255,7 @@ pub(crate) fn settings(text: &str) -> Result<Vec<Setting>, String> {
                 i += 1;
             }
             let text: String = chars[start + usize::from(slashed)..i].iter().collect();
-            out.push(Setting { name: text.to_uppercase(), arguments: Vec::new(), text, whole: Vec::new(), spaced: false, slashed, apostrophe: false });
+            out.push(Setting { name: text.to_uppercase(), arguments: Vec::new(), text, whole: Vec::new(), spaced: false, slashed, apostrophe: false, parenthesized: false });
         } else if let (Some(to), Some(end)) = (out.last_mut(), closing(&chars, i)) {
             let inside: String = chars[i + 1..end].iter().collect();
             i = end + 1;
@@ -262,6 +264,7 @@ pub(crate) fn settings(text: &str) -> Result<Vec<Setting>, String> {
                     to.arguments.extend(parts(&inside));
                     to.whole.extend(Some(inside.trim().to_uppercase()).filter(|w| !w.is_empty()));
                     to.spaced |= inside.trim().contains(char::is_whitespace);
+                    to.parenthesized = true;
                 }
                 _ => {
                     to.arguments.push(inside.trim().to_uppercase());
