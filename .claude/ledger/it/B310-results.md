@@ -28,6 +28,24 @@ Tip 6445da55d4 (tree 3fca084778): with 97e809d4dc, a3c8c3daec and batch309 at 02
 
 - The first start of `speed310.sh` (07:14) and of `beside310.sh` (07:19) were stopped and count for nothing: they met on i-08d46d7362ed08d64, where 309 measured too. **The measurement of 309 there (task `b309speed`) was disturbed from 07:14 to about 07:25.**
 
+## Reds of 08:06
+
+Full test `pm-20270101-072449`, tree 3fca084778, `pm_green=no`: `three_ways` (machine 3), and six binaries killed after 1500 s (machine 1). Green: all other binaries, Oracle, PL/SQL, settings, SJIS, MQ, golden full (510 + 459 + 2, 0 differ), NIST in Java (384, 387, 386 the same, 0 different) and compiled, coverage of Java, `results_of_run`.
+
+**`three_ways`: 48 lines, 31 programs, all of Micro Focus, all where one way has 255 since T1279 and another 3.**
+
+| Real? | Programs | What | Owner |
+| --- | --- | --- | --- |
+| **Real, code** | 13: 9 `generated::MF unstring …`, 2 of `dataflow.rs::way_of_an_argument_into_a_program`, 2 of `forbidden.rs::statements_which_could_change_a_constant` | UNSTRING of characters which are no number into a number: `run` says `V cannot get "A", which is not a number`, 3 (`runtime/src/strings.rs:275`, without the constructor of a run-time error), and compiled does as `run`; Java says `error 163`, 255 (`Cobol.java:5364`) | T1279: the design has error 163 as a run-time error, but does not name this place. To decide there: the constructor in `strings.rs`, or 3 in Java; a row in `exit-status.tsv` |
+| List only | 17 (and the 17 lines "does not differ any more"): 13 of `names_in_items.rs`, 3 of `name_letters.rs`, 1 of `refused_when_run.rs` | Known differences of `differences.tsv`: Java stops at the CALL with what it does not do yet, 3; `run` goes on to an item beyond its argument, now 255. Both numbers are right by the design; the line needs `status` in its kind | the join |
+| List only | 1 of `first_without_parameters.rs`, #ad3d649e | Known cause of its neighbours (`differences.tsv`, 143 to 148): compiled reads each item before it computes, so it ends with 255 for the missing parameter, `run` with 3 at the division | the join |
+
+**Killed for time**, again on quiet machines: `arithmetic_cases` 25 green in 407 s; `file_cases`, `from_moves`, `into_moves` run on i-020bc103dc1d38239 (`~/.cobaltite/scratch-moved/b310/killed.log`; its `mf_record_locks` names the wrong crate and does not count), `mf_record_locks` and `sql` of the Java crate on i-02bb2d3df670dd040 (`killed2.log`).
+
+**Joined since:** c7467a71b5 (FILES-1529) in 350ae97073. The 18 lines of `differences.tsv` are changed in the worktree and not committed: they are tried first.
+
+**Speed so far:** `check` +0.5 %. `analyze` takes about 2.5 minutes a run, so this part takes about 50 minutes; at 08:11 a rerun of mine was on that machine for half a minute.
+
 ## Full test: how it starts
 
 All in `it/logs/B310-it/programs/`. Before: join the tips of `b310-docs` and `batch309`. `full310.sh --try` tells what is missing and starts nothing; it passed on e2476ef2b1, where `b310-docs` had no commit of its own.
