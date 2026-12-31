@@ -740,11 +740,11 @@ fn the_occurrence_and_the_storage_of_returning_hrlhlhdpf602_hrlhlhpdf307() {
     let shown = common::interpreted_by(&range, Dialect::MicroFocus);
     assert!(shown.starts_with("START\n") && shown.contains("FAILED"), "{shown}");
     check_groups_by("mf-returning-range", &[range.to_vec()], &[], Dialect::MicroFocus);
-    // A program in another one, which could change a GLOBAL subscript, cannot have RETURNING at all.
+    // A program in another one changes the GLOBAL subscript: the element is that of the time of the CALL (HRLHLHDPF602).
     let inner = program("RHIN", "01 W PIC X.", "01 L PIC 9(3).", "RETURNING L", "ADD 1 TO I ADD 40 TO L GOBACK.");
-    let outer = program("RHOUT", "01 I PIC 9 VALUE 2 GLOBAL.\n01 G.\n   05 T PIC 9(3) OCCURS 3.", "", "", &format!("CALL 'RHIN' RETURNING T (I) STOP RUN.\n{inner}"));
-    let errors = translated_together(&[outer], Dialect::MicroFocus).map(|_| ()).unwrap_err();
-    assert!(errors.iter().any(|e| e.contains("a program in another one cannot have RETURNING")), "{errors:?}");
+    let outer = program("RHOUT", "01 I PIC 9 VALUE 2 GLOBAL.\n01 G VALUE ALL '0'.\n   05 T PIC 9(3) OCCURS 3.", "", "", &format!("CALL 'RHIN' RETURNING T (I) DISPLAY I G STOP RUN.\n{inner}"));
+    assert_eq!(common::interpreted_by(&[outer.clone()], Dialect::MicroFocus), "3000040000\n");
+    check_groups_by("mf-returning-contained", &[vec![outer]], &[], Dialect::MicroFocus);
 }
 
 /// A recursive program passes its own parameters on in other places (HRLHLHDPF602, HRLHLHPDFX02): its one object in Java has

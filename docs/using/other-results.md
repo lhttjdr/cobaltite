@@ -101,6 +101,9 @@ Related: [semantic rules](../execution/semantic-rules.md) · [Java translation](
 | The graph | `usage` was `other`; ids of methods had the USAGE as written | `binary`, `native-binary`; `BINARY(4)` | Write the base layer again |
 | GnuCOBOL: an item of `COMP-X` whose use is refused, as `01 A PIC 9(4) COMP-X` | The message named the usage `CompX` | It names `COMP-X`, as the program writes it | Nothing |
 
+| All dialects: [a contained program whose header has an item of the program around it](#a-parameter-which-is-an-item-of-the-program-around-it) after `USING`, `RETURNING` or `GIVING` | Cobaltite ended with an internal error, or compared the argument with another item | `run`, `compile` and `java` refuse it; `check`, `lint` and the graph tell that it is not known what is done with the argument | Describe the item in the `LINKAGE SECTION` of the contained program |
+| Micro Focus: [`RETURNING` in the header of a contained program](#a-parameter-which-is-an-item-of-the-program-around-it) | Refused before the run | Runs, as in a separate program (HRLHLHDPF602) | Nothing |
+
 ## More than 30 digits on the way
 
 **With `ARITH(COMPAT)` a result on the way to that of a statement has 30 digits at most. One with more loses its first digits, and that is no size error.** The Programming Guide of Enterprise COBOL 6.5 tells how many digits each step carries, and that "the program continues running" (Appendix A, pp. 837-840). `ON SIZE ERROR` "applies only to final results, not to any intermediate results" (Language Reference 6.4, p. 297).
@@ -1349,3 +1352,49 @@ In its place `01 N PIC S9(9) COMP-5 (4).` runs and shows `+0000000007`. With `--
 
 In its place `05 VL PIC S9(4) COMP-5 (2).` runs and shows `RAN`. With `--unspecified USQ145=unguaranteed` the warning `USQ145` is given and the program runs: SQLLIB gets the bytes as they are, and a length of 1 is 256 for it. An item without a number is `USQ053`.
 
+## A parameter which is an item of the program around it
+
+**A parameter has to be described in the `LINKAGE SECTION` of the program whose header names it.** A name which finds a `GLOBAL` item of a program around it is refused before the run. IBM wants the item there (Enterprise COBOL 6.4 Language Reference, PDF p. 288), and the pages of Micro Focus do not tell what such a parameter is. GnuCOBOL takes one of the `LINKAGE SECTION` of the container, which Cobaltite does not execute yet.
+
+```cobol
+IDENTIFICATION DIVISION.
+PROGRAM-ID. SHOW.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 A PIC 9(3) VALUE 1.
+LINKAGE SECTION.
+01 R PIC 9(3) GLOBAL.
+PROCEDURE DIVISION.
+    CALL "INNER" USING A
+    DISPLAY A
+    STOP RUN.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. INNER.
+PROCEDURE DIVISION USING R.
+    MOVE 42 TO R
+    GOBACK.
+END PROGRAM INNER.
+END PROGRAM SHOW.
+```
+
+`run` ends with this message, and nothing is executed:
+
+```text
+SHOW.cbl:14:26: not supported: R, which belongs to another program: describe R in the LINKAGE SECTION of INNER
+```
+
+`check` ends with status 0 and tells
+
+```text
+SHOW.cbl:14:26: uncertain: R after USING is an item of SHOW, a program around INNER: what INNER does with its argument is not known
+```
+
+With the item in INNER the program runs in every dialect with rules for a run, and shows `042`. These lines go before the `PROCEDURE DIVISION` of INNER; the item of the container can stay:
+
+```cobol
+DATA DIVISION.
+LINKAGE SECTION.
+01 R PIC 9(3).
+```
+
+**With Micro Focus a contained program can have `RETURNING` in its header**, as a separate one (HRLHLHDPF602, HRLHLHPDF403). IBM forbids it there (Enterprise COBOL 6.4 Language Reference, p. 264), and the message says what to do: give the item back as a parameter after `USING`.

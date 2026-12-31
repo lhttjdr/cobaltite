@@ -6,7 +6,7 @@ use cobaltite_core::trees::Tree;
 use cobaltite_rules::of_dialect::CallProgram;
 use cobaltite_rules::ByValue;
 use cobaltite_runtime::{Decimal, Floating, Number, Repr};
-use cobaltite_semantics::{Definition, ItemId, Section, Target};
+use cobaltite_semantics::{Definition, ItemId, Outcome, Section, Target};
 
 use crate::length::Length;
 use crate::lower::{Lowerer, NamedProgram};
@@ -443,7 +443,7 @@ impl Lowerer<'_> {
                 giving = Some(self.giving_in_header(&all.remove(i))?);
             }
         } else if let Some(r) = all.pop_if(|n| n.is_node_named("returning")) {
-            let item = self.returned_by_header(&r, out.returning_is_first)?;
+            let item = self.returned_by_header(&r)?;
             match out.returning_is_first {
                 true if self.is_method() => return self.no_returning_first(&r, "RETURNING in the header of a method"),
                 true => first = Some(item),
@@ -535,7 +535,7 @@ impl Lowerer<'_> {
         if self.rules.by_value != ByValue::SystemArea || self.is_method() {
             return Ok(None);
         }
-        let Some(Definition::Item(i)) = self.definition(name)? else { return Ok(None) };
+        let Some(Definition::Item(i)) = self.header_definition(name)? else { return Ok(None) };
         let item = &self.program.items[i];
         match item.section {
             Section::WorkingStorage | Section::File if item.parent.is_some() || !matches!(item.level, 1 | 77) => {
@@ -576,15 +576,29 @@ impl Lowerer<'_> {
         }
     }
 
+    /// What a name in the header stands for. An item of a program around this one is no parameter here: IBM wants it "in the LINKAGE SECTION of
+    /// the called subprogram" (Enterprise COBOL 6.4 Language Reference, PDF p. 288), and "the Linkage Section" of HRLHLHDPF602 does not say
+    /// whose. GnuCOBOL takes one, which is not executed yet (CALLS-1510).
+    fn header_definition(&self, name: &Tree) -> Result<Option<Definition>> {
+        match self.outcome(name) {
+            Some(Outcome::Resolved(t)) if t.program != self.id => {
+                let item = upper(name);
+                error(name, format!("not supported: {item}, which belongs to another program: describe {item} in the LINKAGE SECTION of {}", self.program.name))
+            }
+            _ => self.definition(name),
+        }
+    }
+
     fn linkage_item(&self, name: &Tree) -> Result<ItemId> {
-        match self.definition(name)? {
+        match self.header_definition(name)? {
             Some(Definition::Item(i)) if self.program.items[i].section == Section::Linkage => Ok(i),
             _ => error(name, format!("{} is not in the LINKAGE SECTION", upper(name))),
         }
     }
 
-    /// `is_first`: with the call convention 1024 the item is a parameter, which a program in another one can have too.
-    fn returned_by_header(&self, node: &Rc<Tree>, is_first: bool) -> Result<ItemId> {
+    /// [MF] A program in another one has it as a separate one: "The RETURNING phrase may be specified in a method definition, a program
+    /// definition or a program prototype" (HRLHLHDPF602), and the item can be that "of a contained program" (HRLHLHPDF403).
+    fn returned_by_header(&self, node: &Rc<Tree>) -> Result<ItemId> {
         self.needs("run.by-value", node)?;
         let name = only(node)?;
         if !upper(node).starts_with("RETURNING ") || !name.is_node_named("dataName") {
@@ -593,8 +607,9 @@ impl Lowerer<'_> {
         if self.rules.passes_integers() {
             return error(node, "not supported: RETURNING in the header, as cobc does not give its item any storage");
         }
-        if self.program.parent.is_some() && !self.is_method() && !is_first {
-            return error(node, "a program in another one cannot have RETURNING");
+        if self.rules.by_value == ByValue::AsDescribed && self.program.parent.is_some() && !self.is_method() {
+            let text = "a program in another one cannot have RETURNING in its header (Enterprise COBOL 6.4 Language Reference, pp. 263-264, \"Nested programs\"): give";
+            return error(node, format!("{text} {} back as a parameter after USING", upper(&name)));
         }
         let item = self.linkage_item(&name)?;
         let i = &self.program.items[item];

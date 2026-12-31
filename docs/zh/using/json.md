@@ -213,6 +213,7 @@
 | `check.calls.missing` | 被使用、但没有给出或为 OMITTED 的形参 |
 | `check.calls.passing` | 需要 BY REFERENCE 却是 BY VALUE，或反过来 |
 | `check.calls.size` | 比形参短的实参 |
+| `check.calls.parameter` | 形参是另一个程序的数据项，因此不知道对实参做了什么 |
 | `check.calls.numbers` | 形式、小数位或字节序与形参不同的数值实参 |
 | `check.calls.routine` | 对编译器库例程的调用，其页面不允许 |
 | `check.calls.literal` | 编译器不接受或不这样传递的常量实参 |
