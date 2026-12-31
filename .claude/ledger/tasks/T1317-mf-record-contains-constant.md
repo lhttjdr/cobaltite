@@ -2,7 +2,7 @@
 id: T1317
 title: Micro Focus: RECORD CONTAINS with a level 78 constant gives the file variable length
 short: MF：RECORD CONTAINS 写常量名时文件格式错，数据多出头部
-state: doing
+state: blocked
 priority: high
 size: S
 estimate_h: 2
@@ -46,3 +46,4 @@ Found by FILES-1380 of T1298 (branch t1298). RECORD CONTAINS L with 78 L VALUE 4
 
 ## Notes for others
 - T1298 joined: the commit of T1317 takes FILES-1090 out of KNOWN in mf_plain_write.rs, or that test is red.
+- 2026-12-31 23:01 pm: blocked: design passed (98a56b9719); the code starts when delivery 308 is on main (same files).

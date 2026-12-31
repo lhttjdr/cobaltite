@@ -1,0 +1,194 @@
+# T1331: each program without a platform as today (MF), and with each platform: the two columns are the two readings of the rule. Expected without a platform: the common result, or a refusal where they differ
+after | MF: A~ | unix: A~ | win: A~
+before | MF: A~ | unix: A~ | win: A~
+copy | MF: A~B~ | unix: A~ | win: B~
+d78 | MF: d78.cbl:7:8: not supported: $IF __unix DEFINED, as Micro Focus defines __windows or __unix~ | unix: A~ | win: A~
+d78_iso | MF: A~B~ | unix: A~ | win: B~
+data | MF: data.cbl:11:20: X is ambiguous: it has 2 definitions~data.cbl:11:20: X is ambiguous~ | unix: uni~ | win: win  ~
+dcmp | MF: dcmp.cbl:4:8: not supported: $IF __unix = 1, as Micro Focus defines __windows or __unix by~ | unix: dcmp.cbl: error: dcmp.cbl: line 4: $IF __unix = 1: not supported: it is defined without a ~Could not parse dcmp.cbl~ | win: dcmp.cbl: error: dcmp.cbl: line 4: $IF __unix = 1: not supported: __UNIX is not defined, s~Could not parse dcmp.cbl~
+dcon | MF: dcon.cbl:5:8: not supported: $IF __unix DEFINED, as Micro Focus defines __windows or __uni~ | unix: A~ | win: A~
+dcon_iso | MF: A~B~ | unix: A~ | win: B~
+dconw | MF: dconw.cbl:5:8: not supported: $IF __windows DEFINED, as Micro Focus defines __windows or _~ | unix: B~ | win: A~
+def1 | MF: A~B~ | unix: A~ | win: A~
+def1d | MF: def1d.cbl:5:8: not supported: $IF __unix DEFINED, as Micro Focus defines __windows or __un~ | unix: A~ | win: B~
+def1v | MF: A~B~ | unix: A~ | win: A~
+def1w | MF: A~B~ | unix: B~ | win: A~
+defafter | MF: A~ | unix: A~ | win: 
+defoff | MF: A~B~ | unix: B~ | win: B~
+defout | MF: A~B~ | unix: A~ | win: B~
+defpar | MF: A~B~ | unix: A~ | win: B~
+defuse | MF: defuse.cbl: error: defuse.cbl: line 4: >>DEFINE X AS __unix: not supported: __UNIX is not ~Could not parse defuse.cbl~ | unix: A~ | win: defuse.cbl: error: defuse.cbl: line 4: >>DEFINE X AS __unix: not supported: __UNIX is not ~Could not parse defuse.cbl~
+dol_both | MF: dol_both.cbl:4:8: not supported: $IF __unix DEFINED OR __windows DEFINED, as Micro Focus d~ | unix: dol_both.cbl: error: dol_both.cbl: line 4: $IF __unix DEFINED OR __windows DEFINED: not su~Could not parse dol_both.cbl~ | win: dol_both.cbl: error: dol_both.cbl: line 4: $IF __unix DEFINED OR __windows DEFINED: not su~Could not parse dol_both.cbl~
+dol | MF: dol.cbl:4:8: not supported: $IF __unix DEFINED, as Micro Focus defines __windows or __unix~ | unix: A~ | win: B~
+dol_elif | MF: dol_elif.cbl:6:8: not supported: $ELIF __unix DEFINED, as Micro Focus defines __windows or~ | unix: B~ | win: C~
+dol_not | MF: dol_not.cbl:4:8: not supported: $IF NOT __unix DEFINED, as Micro Focus defines __windows o~ | unix: dol_not.cbl: error: dol_not.cbl: line 4: $IF NOT __unix DEFINED: not supported: it has non~Could not parse dol_not.cbl~ | win: dol_not.cbl: error: dol_not.cbl: line 4: $IF NOT __unix DEFINED: not supported: it has non~Could not parse dol_not.cbl~
+dol_or1 | MF: dol_or1.cbl:4:8: not supported: $IF __native DEFINED OR __unix DEFINED, as Micro Focus def~ | unix: dol_or1.cbl: error: dol_or1.cbl: line 4: $IF __native DEFINED OR __unix DEFINED: not suppo~Could not parse dol_or1.cbl~ | win: dol_or1.cbl: error: dol_or1.cbl: line 4: $IF __native DEFINED OR __unix DEFINED: not suppo~Could not parse dol_or1.cbl~
+dol_win | MF: dol_win.cbl:4:8: not supported: $IF __windows DEFINED, as Micro Focus defines __windows or~ | unix: B~ | win: A~
+ev_1st | MF: B~C~ | unix: B~ | win: C~
+ev_false | MF: A~B~ | unix: B~ | win: A~
+ev_late | MF: A~ | unix: A~ | win: A~
+ev_other | MF: A~ | unix: A~ | win: A~
+ev_sub | MF: A~B~ | unix: ev_sub.cbl: error: ev_sub.cbl: line 5: >>WHEN 1: not supported: it is defined without a va~Could not parse ev_sub.cbl~ | win: ev_sub.cbl: error: ev_sub.cbl: line 5: >>WHEN 1: not supported: the operand of >>EVALUATE ~Could not parse ev_sub.cbl~
+ev_true | MF: A~B~ | unix: A~ | win: B~
+ev_two | MF: A~B~C~ | unix: B~ | win: A~
+ev_when | MF: A~B~ | unix: ev_when.cbl: error: ev_when.cbl: line 5: >>WHEN __unix: not supported: it is defined witho~Could not parse ev_when.cbl~ | win: ev_when.cbl: error: ev_when.cbl: line 5: >>WHEN __unix: not supported: __UNIX is not defin~Could not parse ev_when.cbl~
+if_and0 | MF: A~B~ | unix: B~ | win: B~
+if_and | MF: A~B~ | unix: A~ | win: B~
+if_both | MF: A~B~ | unix: A~ | win: A~
+if | MF: A~B~ | unix: A~ | win: B~
+if_cmp | MF: A~B~ | unix: if_cmp.cbl: error: if_cmp.cbl: line 4: >>IF __unix = 1: not supported: it is defined witho~Could not parse if_cmp.cbl~ | win: if_cmp.cbl: error: if_cmp.cbl: line 4: >>IF __unix = 1: not supported: __UNIX is not defin~Could not parse if_cmp.cbl~
+if_dotnet | MF: B~ | unix: B~ | win: B~
+if_jvm | MF: B~ | unix: B~ | win: B~
+if_native | MF: A~ | unix: A~ | win: A~
+if_none | MF: A~B~ | unix: B~ | win: B~
+if_not | MF: A~B~ | unix: B~ | win: A~
+if_or0 | MF: A~B~ | unix: A~ | win: B~
+if_or1 | MF: A~B~ | unix: A~ | win: A~
+if_up | MF: A~B~ | unix: A~ | win: B~
+if_win | MF: A~B~ | unix: B~ | win: A~
+if_word | MF: A~ | unix: A~ | win: A~
+item | MF: 0012~ | unix: 0011~ | win: 0002~
+nested | MF: B~ | unix: B~ | win: B~
+two | MF: A~B~ | unix: A~ | win: B~
+# compiled and Java
+if [--dialect MF] compiled: A~B~ java: A~B~
+if [--rules unix.toml] compiled: A~ java: A~
+if [--rules win.toml] compiled: B~ java: B~
+item [--dialect MF] compiled: 0012~ java: 0012~
+item [--rules unix.toml] compiled: 0011~ java: 0011~
+item [--rules win.toml] compiled: 0002~ java: 0002~
+if_both [--dialect MF] compiled: A~B~ java: A~B~
+if_both [--rules unix.toml] compiled: A~ java: A~
+if_both [--rules win.toml] compiled: A~ java: A~
+ev_true [--dialect MF] compiled: A~B~ java: A~B~
+ev_true [--rules unix.toml] compiled: A~ java: A~
+ev_true [--rules win.toml] compiled: B~ java: B~
+def1 [--dialect MF] compiled: A~B~ java: A~B~
+def1 [--rules unix.toml] compiled: A~ java: A~
+def1 [--rules win.toml] compiled: A~ java: A~
+dcon [--dialect MF] compiled: dcon.cbl:5:8: not supported: $IF __unix DEFINED, as Micro Focus define java: dcon.cbl:5:8: not supported: $IF __unix DEFINED, as Micro Focus define
+dcon [--rules unix.toml] compiled: A~ java: A~
+dcon [--rules win.toml] compiled: A~ java: A~
+two [--dialect MF] compiled: A~B~ java: A~B~
+two [--rules unix.toml] compiled: A~ java: A~
+two [--rules win.toml] compiled: B~ java: B~
+copy [--dialect MF] compiled: A~B~ java: A~B~
+copy [--rules unix.toml] compiled: A~ java: A~
+copy [--rules win.toml] compiled: B~ java: B~
+# graph today
+graph dol [0]: dol.cbl warnings [] errors [] statements:       2 "DISPLAY \~
+graph if [0]: if.cbl warnings [] errors [] statements:       2 "DISPLAY \~
+graph item [0]: item.cbl warnings [] errors [] statements:       1 "ADD 10 TO X~      2 "ADD 1 TO X~      1 "DISPLAY X~
+graph dcmp [0]: dcmp.cbl warnings [] errors [] statements:       2 "DISPLAY \~
+graph oracle [0]: oracle.cbl warnings [] errors [] statements:       2 "DISPLAY \~
+ok   if refused | A~ | B~
+ok   if_win refused | B~ | A~
+ok   if_not refused | B~ | A~
+ok   if_up refused | A~ | B~
+ok   if_and refused | A~ | B~
+ok   if_or0 refused | A~ | B~
+ok   ev_true refused | A~ | B~
+ok   ev_false refused | B~ | A~
+ok   ev_two refused | B~ | A~
+ok   ev_1st refused | B~ | C~
+ok   def1w refused | B~ | A~
+ok   defout refused | A~ | B~
+ok   defafter refused | A~ | 
+ok   def1d refused | A~ | B~
+ok   dconw refused | B~ | A~
+ok   dcon_iso refused | A~ | B~
+ok   d78_iso refused | A~ | B~
+ok   dol refused | A~ | B~
+ok   dol_win refused | B~ | A~
+ok   dol_elif refused | B~ | C~
+ok   data refused | uni~ | win  ~
+ok   item refused | 0011~ | 0002~
+ok   copy refused | A~ | B~
+ok   two refused | A~ | B~
+ok   twod refused | T~A~ | T~B~
+ok   defuse refused | A~ | defuse.cbl: error: defuse.cbl: line 4: >
+ok   if_and0 same | B~ | B~
+ok   if_or1 same | A~ | A~
+ok   if_both same | A~ | A~
+ok   if_none same | B~ | B~
+ok   ev_late same | A~ | A~
+ok   ev_other same | A~ | A~
+ok   def1 same | A~ | A~
+ok   def1v same | A~ | A~
+ok   defoff same | B~ | B~
+ok   nested same | B~ | B~
+ok   d78 same | A~ | A~
+ok   dcon same | A~ | A~
+ok   if_dotnet same | B~ | B~
+ok   if_jvm same | B~ | B~
+ok   if_native same | A~ | A~
+ok   if_word same | A~ | A~
+ok   if_cmp own error | if_cmp.cbl: error: if_cmp.cbl: line 4: > | if_cmp.cbl: error: if_cmp.cbl: line 4: >
+ok   ev_sub own error | ev_sub.cbl: error: ev_sub.cbl: line 5: > | ev_sub.cbl: error: ev_sub.cbl: line 5: >
+ok   ev_when own error | ev_when.cbl: error: ev_when.cbl: line 5: | ev_when.cbl: error: ev_when.cbl: line 5:
+ok   dcmp own error | dcmp.cbl: error: dcmp.cbl: line 4: $IF _ | dcmp.cbl: error: dcmp.cbl: line 4: $IF _
+BAD  dol_both own error | dol_both.cbl: error: dol_both.cbl: line  | dol_both.cbl: error: dol_both.cbl: line 
+ok   dol_not own error | dol_not.cbl: error: dol_not.cbl: line 4: | dol_not.cbl: error: dol_not.cbl: line 4:
+BAD  dol_or1 own error | dol_or1.cbl: error: dol_or1.cbl: line 4: | dol_or1.cbl: error: dol_or1.cbl: line 4:
+ok   before refused, by design | A~ | A~
+ok   after refused, by design | A~ | A~
+ok   defpar false by the page (taken_away), MIF-058, MIF-073 | A~ | B~
+left out: set()
+dol_both | MF: dol_both.cbl:4:8: not supported: $IF __unix DEFINED OR __windows DEFINED, as Micro Focus defines __windows or __unix by the platform which compiles (HRLHLHCOMP0N, HRLHLHCOMP0K), and it is not known: set `platform = 'wind~ | unix: dol_both.cbl: error: dol_both.cbl: line 4: $IF __unix DEFINED OR __windows DEFINED: not supported: OR is not understood there~Could not parse dol_both.cbl~ | win: dol_both.cbl: error: dol_both.cbl: line 4: $IF __unix DEFINED OR __windows DEFINED: not supported: OR is not understood there~Could not parse dol_both.cbl~
+dol_or1 | MF: dol_or1.cbl:4:8: not supported: $IF __native DEFINED OR __unix DEFINED, as Micro Focus defines __windows or __unix by the platform which compiles (HRLHLHCOMP0N, HRLHLHCOMP0K), and it is not known: set `platform = 'window~ | unix: dol_or1.cbl: error: dol_or1.cbl: line 4: $IF __native DEFINED OR __unix DEFINED: not supported: OR is not understood there~Could not parse dol_or1.cbl~ | win: dol_or1.cbl: error: dol_or1.cbl: line 4: $IF __native DEFINED OR __unix DEFINED: not supported: OR is not understood there~Could not parse dol_or1.cbl~
+dol_not | MF: dol_not.cbl:4:8: not supported: $IF NOT __unix DEFINED, as Micro Focus defines __windows or __unix by the platform which compiles (HRLHLHCOMP0N, HRLHLHCOMP0K), and it is not known: set `platform = 'windows'` or `'unix'` ~ | unix: dol_not.cbl: error: dol_not.cbl: line 4: $IF NOT __unix DEFINED: not supported: it has none of the formats of $IF: constant [NOT] = literal, with < and > too, constant [NOT] DEFINED, and directive SET (HRLHLHCOMP0N)~Could not parse dol_not.cbl~ | win: dol_not.cbl: error: dol_not.cbl: line 4: $IF NOT __unix DEFINED: not supported: it has none of the formats of $IF: constant [NOT] = literal, with < and > too, constant [NOT] DEFINED, and directive SET (HRLHLHCOMP0N)~Could not parse dol_not.cbl~
+ev_sub | MF: A~B~ | unix: ev_sub.cbl: error: ev_sub.cbl: line 5: >>WHEN 1: not supported: it is defined without a value, so there is nothing to compare~Could not parse ev_sub.cbl~ | win: ev_sub.cbl: error: ev_sub.cbl: line 5: >>WHEN 1: not supported: the operand of >>EVALUATE is not known: __UNIX is not defined, so it has no value to compare (GUID-1A4F8633)~Could not parse ev_sub.cbl~
+if_cmp | MF: A~B~ | unix: if_cmp.cbl: error: if_cmp.cbl: line 4: >>IF __unix = 1: not supported: it is defined without a value, so there is nothing to compare~Could not parse if_cmp.cbl~ | win: if_cmp.cbl: error: if_cmp.cbl: line 4: >>IF __unix = 1: not supported: __UNIX is not defined, so it has no value to compare (GUID-1A4F8633)~Could not parse if_cmp.cbl~
+ok   if refused | A~ | B~
+ok   if_win refused | B~ | A~
+ok   if_not refused | B~ | A~
+ok   if_up refused | A~ | B~
+ok   if_and refused | A~ | B~
+ok   if_or0 refused | A~ | B~
+ok   ev_true refused | A~ | B~
+ok   ev_false refused | B~ | A~
+ok   ev_two refused | B~ | A~
+ok   ev_1st refused | B~ | C~
+ok   def1w refused | B~ | A~
+ok   defout refused | A~ | B~
+ok   defafter refused | A~ | 
+ok   def1d refused | A~ | B~
+ok   dconw refused | B~ | A~
+ok   dcon_iso refused | A~ | B~
+ok   d78_iso refused | A~ | B~
+ok   dol refused | A~ | B~
+ok   dol_win refused | B~ | A~
+ok   dol_elif refused | B~ | C~
+ok   data refused | uni~ | win  ~
+ok   item refused | 0011~ | 0002~
+ok   copy refused | A~ | B~
+ok   two refused | A~ | B~
+ok   twod refused | T~A~ | T~B~
+ok   defuse refused | A~ | defuse.cbl: error: defuse.cbl: line 4: >
+ok   if_and0 same | B~ | B~
+ok   if_or1 same | A~ | A~
+ok   if_both same | A~ | A~
+ok   if_none same | B~ | B~
+ok   ev_late same | A~ | A~
+ok   ev_other same | A~ | A~
+ok   def1 same | A~ | A~
+ok   def1v same | A~ | A~
+ok   defoff same | B~ | B~
+ok   nested same | B~ | B~
+ok   d78 same | A~ | A~
+ok   dcon same | A~ | A~
+ok   if_dotnet same | B~ | B~
+ok   if_jvm same | B~ | B~
+ok   if_native same | A~ | A~
+ok   if_word same | A~ | A~
+ok   if_cmp own error | if_cmp.cbl: error: if_cmp.cbl: line 4: > | if_cmp.cbl: error: if_cmp.cbl: line 4: >
+ok   ev_sub own error | ev_sub.cbl: error: ev_sub.cbl: line 5: > | ev_sub.cbl: error: ev_sub.cbl: line 5: >
+ok   ev_when own error | ev_when.cbl: error: ev_when.cbl: line 5: | ev_when.cbl: error: ev_when.cbl: line 5:
+ok   dcmp own error | dcmp.cbl: error: dcmp.cbl: line 4: $IF _ | dcmp.cbl: error: dcmp.cbl: line 4: $IF _
+ok   dol_both own error | dol_both.cbl: error: dol_both.cbl: line  | dol_both.cbl: error: dol_both.cbl: line 
+ok   dol_not own error | dol_not.cbl: error: dol_not.cbl: line 4: | dol_not.cbl: error: dol_not.cbl: line 4:
+ok   dol_or1 own error | dol_or1.cbl: error: dol_or1.cbl: line 4: | dol_or1.cbl: error: dol_or1.cbl: line 4:
+ok   before refused, by design | A~ | A~
+ok   after refused, by design | A~ | A~
+ok   defpar false by the page (taken_away), MIF-058, MIF-073 | A~ | B~
+left out: set()

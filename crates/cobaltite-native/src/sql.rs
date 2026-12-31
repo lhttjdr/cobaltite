@@ -85,7 +85,7 @@ struct Storage<'a> {
 }
 
 impl Storage<'_> {
-    /// Bytes which SQL reads: those which READ left undefined end the program (`undefined::forgotten`).
+    /// Bytes which SQL reads: those which READ left undefined end the program (`undefined::stored_into`).
     fn check_read(&self, ptr: *mut u8, len: usize, p: &Spot) -> Result<(), Wrong> {
         // SAFETY: see `cbl_sql`.
         let ctx = unsafe { &*self.ctx };
@@ -137,7 +137,7 @@ impl Memory for Storage<'_> {
         }
     }
 
-    /// What SQL reads of storage, as an input host variable, must not be undefined (`undefined::forgotten`).
+    /// What SQL reads of storage, as an input host variable, must not be undefined (`undefined::stored_into`).
     fn bytes(&self, p: &Spot) -> Result<&[u8], Wrong> {
         let (ptr, size) = self.find(p)?;
         self.check_read(ptr, size, p)?;
@@ -165,7 +165,7 @@ impl Memory for Storage<'_> {
         Ok(unsafe { bytes(ptr, length as u64) })
     }
 
-    /// What SQL puts there is not undefined any more, and only that (`undefined::forgotten`).
+    /// What SQL puts there is not undefined any more, and only that (`undefined::stored_into`).
     fn bytes_mut(&mut self, p: &Spot) -> Result<&mut [u8], Wrong> {
         let (ptr, size) = self.find(p)?;
         // SAFETY: see `find` and `cbl_sql`.

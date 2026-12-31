@@ -74,6 +74,7 @@
 | `DAT013` | `lint.data.empty-literal` | warning | MF | 文字のない英数字定数 `""` と `c""`。空白 1 文字です | メッセージ 1010（Server Express 4.0 SP2 の emsynt。COBCH1010、qbf1742953214218）と COBCH1178（son1742953227627） |
 | `DAT014` | `lint.data.part-beyond-item` | warning | MF | 開始位置と長さがリテラルで、`LINKAGE SECTION` の項目の終わりを越える部分参照（`PIC X` の `L(1:10)` など）。項目の後ろにあるバイトを使います。`SSRANGE"2"` と `"3"` ではエラーです。[SSRANGE](directives.md#ssrange) を参照 | Rocket Messages 12.0 の COBCH1111（jvq1742953222662）。HRLHLHCLANU045F005。HRCDRHCDIR6Q |
 | `FIL002` | `lint.file.close-no-rewind` | warning | MF | 行順ファイルの `CLOSE ... WITH NO REWIND`。コンパイラが受け付けるのは `DIALECT"RM"` のときだけです。この句は何もしないので、削除してください | Enterprise Developer 11.0 の HRLHLHPDF807（レコード順ファイルだけ）。sjz1742952238557（`DIALECT"RM"` がないと行順ファイルには書けない） |
+| `FIL003` | `lint.file.plain-write` | warning | MF | ディスク上のレコード順ファイルに `ADVANCING` なしで書く `WRITE`。プログラムのほかの `WRITE` は同じファイルにこの句付きで書いている。レコード領域だけが書かれ、新しい行は始まらない。プリンター、`LINAGE`、可変形式、EBCDIC のデータは除く。[ファイル](files.md#どの-write-か)を参照 | Enterprise Developer 2.1 の HRLHLHPDFC0E。COBOL for UNIX 5.0 の system-reference-2-54 |
 | `NAM002` | `lint.names.implicit-data-name` | warning | MF | データ部で定義されていないデータ名。`DIALECT"RM"` は作業場所節に項目を仮定します | sjz1742952238557。RM/COBOL Language Reference Manual 第 2 版、69、70、78、79、81、83、88、105、107、120 ページ |
 
 抑止コメント自体もルールの結果です：

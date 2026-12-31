@@ -60,9 +60,11 @@ impl Gen<'_> {
                 self.start(&used);
                 next
             });
-            let item = self.place(&a.place);
-            let text = self.text(&a.place.name);
-            self.line(format!("call void @cbl_known(ptr %ctx, ptr {}, i64 {}, i32 {text})", item.ptr, item.len));
+            // One which is not there is told by what uses it, or nothing does.
+            self.if_there(&[&a.place], |g, item| {
+                let text = g.text(&a.place.name);
+                g.line(format!("call void @cbl_known(ptr %ctx, ptr {}, i64 {}, i32 {text})", item[0].ptr, item[0].len));
+            });
             if let Some(next) = next {
                 self.line(format!("br label %{next}"));
                 self.start(&next);

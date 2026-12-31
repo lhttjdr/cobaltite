@@ -25,3 +25,5 @@ The design of T1195 put lets_retry into RecordLocks of every file; that record i
 ## Log
 - 2026-12-31 22:06 task-investigator: study written together with T1272 (time booked there): flag to the READ, one slice of 3 h; new: silent wrong wait with a GLOBAL file. studies/T1282.md
 - 2026-12-31 22:08 pm: EXTERNAL condition by the program that has the READ; GLOBAL files belong to this task.
+- 2026-12-31 23:03 feasibility-checker: passes: B1, B2, B4, B5, GLOBAL and MDR-604 proved; B3 refuted for a USE without GLOBAL: decision 3 for the PM. studies/T1282.md "Checked"
+- 2026-12-31 23:04 pm: study passed; decision 3: (a), a USE that names the file in the program describing it, GLOBAL or not, or one the reading program sees.

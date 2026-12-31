@@ -120,7 +120,7 @@ The rows OTP-107 to OTP-126 and PGA-161 name these tests in their `test` cell; a
 - `compiled_opentp1_policy_is_the_callers_utp001_utp005_utp024_utp025`: default and `--unspecified` levels on calls of UTP001, UTP005, UTP024 and UTP025 in the main program and in a subprogram of another file, with the project override of `levels_of_two_files`; compiled with the same options; warnings `reached`/`told` and refusals equal `run` (OTP-115, OTP-116).
 - `apps/cobaltite-cli/tests/program_address.rs::a_routine_is_executed_for_a_call_of_its_name_pcbl0124` updated: compiled matches `run` with S1 `[opentp1]` for SET ENTRY and ADDRESS OF PROGRAM; Java still refuses (OTP-122).
 - The existing `compiled_programs_refuse_opentp1_pcbl0124` keeps a non-S1 description refused and adds S1 parity (OTP-001, OTP-107).
-- `crates/cobaltite-native/src/lib.rs::old_meta_version_is_refused`: the check of `cbl_start` (`lib.rs:249-250`) is `pub(crate) fn check_meta_version(version: u32) -> Result<(), String>`; the test asserts `VERSION == 56`, `check_meta_version(55)` gives `the program was compiled for version 55 of the runtime, which is 56`, and `check_meta_version(56)` is `Ok` (row OTP-124 is `ok` with `compiled yes`).
+- `crates/cobaltite-native/src/lib.rs::old_meta_version_is_refused`: the check of `cbl_start` (`lib.rs:249-250`) is `pub(crate) fn check_meta_version(version: u32) -> Result<(), String>`; the test asserts the number of `VERSION`, that `check_meta_version` of the number before gives `the program was compiled for version <that> of the runtime, which is <VERSION>`, and that it is `Ok` for `VERSION` (row OTP-124 is `ok` with `compiled yes`).
 
 
 ## Data and states

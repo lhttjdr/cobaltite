@@ -1,0 +1,18 @@
+# kind	what	evidence
+reader	P1: who gives 21 for a REWRITE: rewrite_in twice, replace in KeyedFile.java twice; WRITE asks the same question in write_to and write; nothing of root Z: no sign-of-zero, texts.rs or filled.rs in the design	../../crates/cobaltite-runtime/src/keyed.rs:3049 ../../crates/cobaltite-runtime/src/keyed.rs:3062 ../../crates/cobaltite-runtime/src/keyed.rs:2719 ../../crates/cobaltite-java/src/KeyedFile.java:3576 (search: OUT_OF_ORDER, "21", conflict, isTaken)
+reader	isTaken and conflict are also asked when a file is opened (KeyedFile.java:2280, keyed.rs:2053): records of the file, not of a REWRITE; they stay as they are	../../crates/cobaltite-java/src/KeyedFile.java:2280 ../../crates/cobaltite-runtime/src/keyed.rs:2053
+reader	P8: DELETE has its own branch (delete_here, remove) and gets no question: FILES-1507	../../crates/cobaltite-runtime/src/keyed.rs:3088 selfcheck/T1334-logs/rule-against-rows.log
+valid	P2: IBM, ISO:1985 and Micro Focus with the same programs: 23 and 21 with the rule too: FILES-1506; relative files do not reach the place	selfcheck/T1334-matrix.tsv selfcheck/T1334-logs/rule-against-rows.log
+valid	P3 P4 P5: 2q 22 and 2z 21; two alternate keys, the first with duplicates; RANDOM and DYNAMIC: FILES-1500, 1501	selfcheck/T1334-logs/rule-against-rows.log
+valid	P5: ACCESS SEQUENTIAL is part of the task by the decision of the PM (2026-12-31 22:28): FILES-1502, 1503; what stays 21 where cobc changes the key is told as a defect, FILES-1504, and under Known limits	selfcheck/T1334-matrix.tsv tasks/T1334-java-random-other-seeds.md
+valid	P6: READ NEXT after the failed REWRITE gives 3q in each line, 3xq and 5zr with two keys; lastRead = null stays	selfcheck/T1334-logs/rule-against-rows.log
+valid	P7: INVALID KEY for 21 and 22, NOT INVALID KEY for neither; without FILE STATUS and phrase the run ends and names 22: FILES-1500, 1508	selfcheck/T1334-logs/rule-against-rows.log
+refusal	none: a status, nothing is refused	none
+claim	P9: the values are measured, each line in a process of its own, as cobc goes wrong after an error of its database	../../../koopa-rs-t1334/design/probes/rewrite-taken-key/cobc-3.2.txt
+claim	cobc gives 22 where another record has the changed prime key without a database error only without an alternate key or WITH DUPLICATES; with a key without duplicates it is 22 with the error: FILES-1503 rests on the first two	selfcheck/T1334-logs/rule-against-rows.log
+claim	compiled has the same as run: it uses KeyedFile of the runtime; the study ran rw1 and rw2 compiled	studies/T1334.md
+when	only has_gnucobol_statuses and a file with keys (knows_position; isGnuCobol && !isRelative); ISO:1985 extends GC but has the statuses of the standard: 23 and 21, tried	selfcheck/T1334-matrix.tsv ../../crates/cobaltite-runtime/src/keyed.rs:2869
+told	no page, row or message tells 21 for this today: search REWRITE with 21 or 22 in docs (en, zh, ja), design/cases and tests; FILES-130, 132, 134 are Micro Focus and stay true. New: a row in other-results.md in three languages, its text is written	selfcheck/T1334-logs/with-the-code.md
+control	knows_position before the question of the sequential case: FILES-1506; records.contains_key in it: FILES-1503; conflict: FILES-1502; the branch of the missing record: FILES-1500; key = that in the record now, not that which was read: 2p in FILES-1502	by reading; the base of each is the column "run today" of the matrix
+control	P10: the seeds of random.rs stay as they are; the delivery sets COBALTITE_SEED	tasks/T1334-java-random-other-seeds.md
+question	cases.md, files: position after a failed statement, two alternate keys, each ACCESS, without FILE STATUS, another dialect with the same program: FILES-1500 to 1508	selfcheck/T1334-matrix.tsv
