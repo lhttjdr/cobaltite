@@ -1,0 +1,64 @@
+232:pub(crate) fn counts(m: &Markup) -> Vec<&Expression> {
+233-    fn of<'p>(e: &'p Element<InProgram>, out: &mut Vec<&'p Expression>) {
+234-        out.extend(e.occurs.as_ref().map(|t| &t.count));
+235-        e.items.iter().flatten().for_each(|i| of(i, out));
+236-    }
+237-    let mut out = Vec::new();
+238-    match m {
+239-        Markup::Generate(g) => of(&g.from.element, &mut out),
+240-        Markup::ParseJson(p) => of(&p.into.element, &mut out),
+241-        Markup::StartXml(_) => {}
+242-    }
+243-    out
+244-}
+245-
+246-/// The items with a namespace and its prefix.
+247:pub(crate) fn names(m: &Markup) -> Vec<&Operand> {
+248-    match m {
+249-        Markup::Generate(g) => g.xml.iter().flat_map(|f| f.namespace.iter().chain(&f.prefix)).collect(),
+250-        _ => Vec::new(),
+251-    }
+252-}
+253-
+254-/// All items of a statement, without the special registers.
+255:pub(crate) fn items(m: &Markup) -> Vec<&Place> {
+256-    let mut out = Vec::new();
+257-    match m {
+258-        Markup::Generate(g) => {
+259-            out.extend(std::iter::once(&g.into).chain(&g.count).chain([&g.from.place]));
+260-            element_places(&g.from.element, &mut out);
+261-        }
+262-        Markup::ParseJson(p) => {
+263-            out.extend([&p.text, &p.into.place]);
+264-            element_places(&p.into.element, &mut out);
+265-        }
+266-        Markup::StartXml(_) => {}
+267-    }
+268-    out
+269-}
+270-
+271-/// The records whose bytes the statements of a program use, and whether they get characters.
+272-pub(crate) fn records(program: &crate::nest::Program, ir: &cobaltite_ir::Program) -> Vec<(ItemId, bool)> {
+273-    let root = |mut item: ItemId| {
+274-        while let Some(p) = program.items[item].parent {
+275-            item = p;
+276-        }
+277-        item
+278-    };
+279-    let mut out = Vec::new();
+280-    for (o, _) in ir.blocks.iter().flat_map(|b| &b.operations) {
+281-        let Operation::Markup(m) = o else { continue };
+282-        let named = names(m).into_iter().filter_map(|o| if let Operand::Item(p) = o { Some(p) } else { None });
+283-        out.extend(items(m).into_iter().chain(named).filter_map(|p| p.item).map(|i| (root(i), false)));
+284-        out.extend(changed(m).into_iter().filter_map(|p| p.item).map(|i| (root(i), true)));
+285-    }
+286-    // Those which get characters first.
+287-    out.sort_unstable_by_key(|(i, is_set)| (*i, !is_set));
+288-    out.dedup_by_key(|r| r.0);
+289-    out
+290-}
+291-
+292-impl<'a> Translator<'a> {
+293-    /// JSON GENERATE, XML GENERATE or JSON PARSE, and what follows ON EXCEPTION and NOT ON EXCEPTION.
+294-    pub(crate) fn markup(&mut self, s: &Rc<Tree>) -> Result<Reach> {
+295-        let mut is_xml = false;

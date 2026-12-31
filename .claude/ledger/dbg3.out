@@ -1,0 +1,31 @@
+pub use cobaltite_runtime::connection::Closing;
+pub use cobaltite_runtime::statements::Unchecked;
+
+/// Where control goes at the end of a block.
+#[derive(Clone, Debug)]
+pub enum End {
+    Jump(BlockId),
+    Branch { condition: Condition, yes: BlockId, no: BlockId },
+    /// A GO TO which ALTER can change: to where the last [`Operation::Alter`] for
+    /// the paragraph says. Without one, goes to `otherwise`.
+    Altered { paragraph: ProcedureId, otherwise: BlockId },
+    /// GO TO ... DEPENDING ON: to the first target for 1.
+    Switch { on: Expression, targets: Vec<BlockId>, otherwise: BlockId },
+    /// Goes to `first`, and to `then` from the end of the procedure `last`.
+    /// `again`: it can be executed within itself, as a parameterized section can perform
+    /// itself, and any procedure with `run.performs-left` which says so; so what is active is not left by it.
+    Perform { first: BlockId, last: ProcedureId, then: BlockId, again: bool },
+    /// USE FOR DEBUGGING: puts the occurrence numbers into these places, and goes to
+    /// `first`, and to `then` from the end of the section `last`. After that the
+    /// conditions about the last operation are what they were.
+    Debug { first: BlockId, last: ProcedureId, then: BlockId, subscripts: Vec<(Place, Expression)> },
+    /// The end of a section or paragraph: back to where it was performed
+    /// from, or on to what follows it.
+    Return { procedure: ProcedureId, next: BlockId },
+    /// After an operation with a file: if that failed, in a way for which the
+    /// statement has no phrase, and there is one of [`File::declaratives`] for
+    /// it, performs that, and goes to `then`. If not, goes to `otherwise`.
+    Declare { file: FileId, then: BlockId, otherwise: BlockId },
+    /// After RELEASE and RETURN: goes to `next`, or if there is 16 in
+    /// SORT-RETURN, ends the SORT and goes on after it. [MF] `implied`: after a file of USING or GIVING, if the 16 was found
+    /// at a RELEASE or RETURN which the SORT did itself.

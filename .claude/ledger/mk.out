@@ -1,0 +1,10 @@
+crates/cobaltite-ir/src/cics.rs:44:pub struct InProgram;
+crates/cobaltite-ir/src/cics.rs:46:impl Parts for InProgram {
+crates/cobaltite-ir/src/cics.rs:53:pub type Cics = Command<InProgram>;
+crates/cobaltite-ir/src/cics.rs:54:pub type CicsValue = cobaltite_runtime::cics::Value<InProgram>;
+crates/cobaltite-ir/src/checks.rs:237:    fn counts(&mut self, e: &'a Element<crate::InProgram>, is_parsed: bool) {
+crates/cobaltite-ir/src/checks.rs:241:    fn counts_in(&mut self, e: &'a Element<crate::InProgram>, is_parsed: bool, is_left_out: bool) {
+crates/cobaltite-ir/src/dli.rs:22:pub type Dli = cobaltite_runtime::dli::Command<crate::cics::InProgram>;
+crates/cobaltite-ir/src/dli.rs:23:pub type DliSegment = cobaltite_runtime::dli::Segment<crate::cics::InProgram>;
+crates/cobaltite-ir/src/dli.rs:24:pub type DliCondition = cobaltite_runtime::dli::Condition<crate::cics::InProgram>;
+crates/cobaltite-ir/src/dli.rs:25:pub type DliValue = cobaltite_runtime::dli::Value<crate::cics::InProgram>;

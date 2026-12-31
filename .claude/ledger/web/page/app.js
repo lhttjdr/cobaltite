@@ -47,10 +47,10 @@ function card(t) {
     `<div class="meta"><span>${esc(t.id)}</span>${t.batch ? `<span>第 ${esc(t.batch)} 批</span>` : ''}<span>${PRIO[t.priority] || ''}</span>${t.points != null ? `<span>${t.points} 分</span>` : ''}${t.est ? `<span>${t.est} h</span>` : ''}</div></button>`;
 }
 function kanbanCols(L, S, ui, key) {
-  const cols = [['plan', '待办', '--none'], ['doing', '进行中', '--s1'], ['blocked', '卡住', '--bad'], ['merge', '确认中', '--good']];
+  const cols = [['plan', '待办', '--none'], ['doing', '进行中', '--s1'], ['blocked', '卡住', '--bad'], ['merge', '确认中', '--good'], ['done', '✓ 已完成', '--good']];
   return '<div class="columns">' + cols.map(([k, name, color]) => {
     let C = L.filter(t => columnOf(t) === k);
-    C.sort(byPoints);
+    if (k === 'done') C.sort((a, b) => (b.end || 0) - (a.end || 0)); else C.sort(byPoints);
     const mk = key + ':' + k, max = ui.all?.[mk] ? C.length : 15;
     return `<section class="column"><h2><i class="dot" style="background:var(${color})"></i>${name} <small>${C.length}</small></h2>` +
       C.slice(0, max).map(card).join('') + (C.length > 15 ? `<button class="more" data-more="${mk}">${ui.all?.[mk] ? '收起' : `显示其余 ${C.length - 15} 个`}</button>` : '') +
@@ -59,12 +59,12 @@ function kanbanCols(L, S, ui, key) {
 }
 // The board is grouped by batch, each batch an accordion section; tasks with no batch stay at the bottom as Backlog.
 function kanban(T, S, ui) {
-  const T2 = T.filter(t => !closed(t));
+  const T2 = T.filter(t => !closed(t));  // open tasks only: sprint groups add their closed ones, Backlog shows open alone
   const cols = new Set(ui.collapsed || []), opened = new Set(ui.opened || []);
   const batches = [...new Set(T.map(t => t.sprint || t.batch || ''))].sort((a, b) => (a === '') - (b === '') || Number(b) - Number(a));
   const newest = batches.find(b => b !== '') || '';
   const group = b => {
-    const L = T2.filter(t => (t.sprint || t.batch || '') === b), key = b ? 'batch:' + b : 'backlog';
+    const L = b ? T.filter(t => (t.sprint || t.batch || '') === b) : T2.filter(t => !(t.sprint || t.batch)), key = b ? 'batch:' + b : 'backlog';
     const shut = cols.has(key) ? true : (opened.has(key) ? false : b !== newest);
     const name = b ? `Sprint ${b}（第 ${b} 批）` : 'Backlog（未分配）';
     const counts = ['doing', 'blocked', 'merge'].map(k => [k, L.filter(t => columnOf(t) === k).length]).filter(([, n]) => n > 0)
@@ -77,7 +77,7 @@ function kanban(T, S, ui) {
   const shutB = cols.has('backlog') ? true : !opened.has('backlog');
   const recent = [...S.tasks, ...(S.archive || [])].filter(t => closed(t) && t.state !== 'dropped' && t.end && S.now - t.end < 86400).sort((a, b) => b.end - a.end);
   return `<section class="layer"><h2><button class="tw" data-toggle="sprints">${shutS ? '▸' : '▾'}</button>Sprints（冲刺）<small>${sprints.length} 个批次，${sprints.reduce((a, b) => a + T2.filter(t => (t.sprint || t.batch) === b).length, 0)} 个任务</small></h2>` +
-    (shutS ? '' : (sprints.length ? sprints.map(group).join('') : '<p class="note">没有批次</p>') + (recent.length ? `<section class="batch-group"><h4>近 24 小时完成 <small>${recent.length} 个</small></h4><div class="columns"><section class="column">${recent.map(card).join('')}</section></div></section>` : '')) + '</section>' +
+    (shutS ? '' : (sprints.length ? sprints.map(group).join('') : '<p class="note">没有批次</p>')) + '</section>' +
     `<section class="layer layer-backlog"><h2><button class="tw" data-toggle="backlog">${shutB ? '▸' : '▾'}</button>Backlog（待办池）<small>${back.length} 个</small></h2>` +
     (shutB ? '' : (back.length ? kanbanCols(back, S, ui, 'backlog') : '<p class="note">没有待办任务</p>')) + '</section>';
 }
@@ -270,7 +270,7 @@ function start() {
     for (const el of $('view').querySelectorAll('.card[data-id], g[data-id]')) before.set(el.dataset.id + el.tagName, el.getBoundingClientRect());
     for (const b of $('view').querySelectorAll('.prog')) widths.set(b.closest('[data-id]').dataset.id, b.dataset.p);
     const beforeFigs = [...$('figures').querySelectorAll('.fig b')].map(b => b.textContent), same = ui.view === lastView;
-    const old = ['done', 'batches'].includes(ui.view), All = old ? [...S.tasks, ...S.archive] : S.tasks, nums = [...new Set(All.filter(t => old || !closed(t)).map(t => t.batch).filter(Boolean))].sort((a, b) => b - a), opts = '<option value="">全部</option>' + nums.map(b => `<option value="${esc(b)}">第 ${esc(b)} 批</option>`).join('');
+    const old = ['done', 'batches', 'kanban'].includes(ui.view), All = old ? [...S.tasks, ...S.archive] : S.tasks, nums = [...new Set(All.filter(t => old || !closed(t)).map(t => t.batch).filter(Boolean))].sort((a, b) => b - a), opts = '<option value="">全部</option>' + nums.map(b => `<option value="${esc(b)}">第 ${esc(b)} 批</option>`).join('');
     if ($('batch').dataset.made !== opts) { $('batch').innerHTML = opts; $('batch').dataset.made = opts; }
     const batch = nums.includes(ui.batch) ? ui.batch : ''; $('batch').value = batch;
     document.querySelectorAll('#tabs button').forEach(b => b.setAttribute('aria-selected', String(b.dataset.view === ui.view)));

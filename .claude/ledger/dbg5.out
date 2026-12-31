@@ -1,0 +1,66 @@
+
+    fn debug_for_file(&mut self, file: FileId, reads: bool, s: &Tree) -> Result<()> {
+        // Those after the files of the program itself are of programs around it.
+        let own = self.program.files.get(file);
+        let (Some(d), Some(own)) = (self.told(), own) else { return Ok(()) };
+        let (Some(&section), Some(described)) = (d.files.get(&file), &self.files[file]) else { return Ok(()) };
+        if self.is_declarative {
+            return error(s, format!("not supported: {} here, as there is USE FOR DEBUGGING for it", own.name));
+        }
+        let (name, record) = (self.spelled(&own.name_node), described.record.clone());
+        if !reads {
+            self.debug(section, &name, Vec::new(), Operand::Figurative(Figurative::Space), s);
+            return Ok(());
+        }
+        self.debug_if_succeeded(section, &name, Place { kind: Rc::new(Kind::Text), ..record }, s);
+        Ok(())
+    }
+
+    /// After a statement with a CD. cobc accepts such a section, but does nothing for
+    /// a CD, so this is what the COBOL 85 standard says.
+    pub fn debug_communication(&mut self, cd: usize, receives: bool, s: &Tree) {
+        let Some(d) = self.told() else { return };
+        let Some(&section) = d.communications.get(&cd) else { return };
+        let Communication { name, area, .. } = self.communications[cd].clone();
+        let contents = Place { kind: Rc::new(Kind::Text), ..area };
+        match receives {
+            // Not if it goes on with NO DATA.
+            true => self.debug_if_succeeded(section, &name, contents, s),
+            false => self.debug(section, &name, Vec::new(), Operand::Item(contents), s),
+        }
+    }
+
+    fn debug_if_succeeded(&mut self, section: ProcedureId, name: &str, contents: Place, s: &Tree) {
+        let (yes, next) = (self.block(), self.block());
+        self.end(End::Branch { condition: Condition::Succeeded, yes, no: next }, s, yes);
+        self.debug(section, name, Vec::new(), Operand::Item(contents), s);
+        self.end(End::Jump(next), s, next);
+    }
+
+    /// Performs a section, if the switch for debugging is on and this is not done
+    /// for such a section already.
+    fn debug(&mut self, section: ProcedureId, name: &str, subscripts: Vec<Expression>, contents: Operand, s: &Tree) {
+        let d = self.debugging.clone().expect("it has the section");
+        let (start, back, after) = (self.block(), self.block(), self.block());
+        self.end(End::Branch { condition: Condition::Debugging, yes: start, no: after }, s, start);
+        let copy = |l: &mut Self, from: Operand, to: &Place| l.add(Operation::Move { from, to: vec![to.clone()] }, s);
+        let pairs = [(&d.last_line, &d.kept[0]), (&d.cause, &d.kept[1])];
+        copy(self, Operand::Figurative(Figurative::Space), &d.item);
+        copy(self, Operand::Item(d.last_line.clone()), &d.line);
+        copy(self, Operand::Text(name.as_bytes().to_vec()), &d.name);
+        copy(self, contents, &d.contents);
+        for (now, kept) in pairs {
+            copy(self, Operand::Item(now.clone()), kept);
+        }
+        // By its manual IBM leaves them as spaces, but it has no subscripts here anyway.
+        let subscripts = d.subscripts.iter().cloned().zip(subscripts).collect();
+        self.end(End::Debug { first: self.starts[section], last: section, then: back, subscripts }, s, back);
+        for (now, kept) in pairs {
+            copy(self, Operand::Item(kept.clone()), now);
+        }
+        self.end(End::Jump(after), s, after);
+    }
+}
+
+fn not_here<T>(m: &Mention) -> Result<T> {
+    error(&m.node, format!("not supported: {} here, as there is USE FOR DEBUGGING for it", upper(&m.node)))

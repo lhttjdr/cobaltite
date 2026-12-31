@@ -1,0 +1,19 @@
+crates/cobaltite-java/src/lib.rs:314:        lowered(m, encoding.map_or(options.utf8, |e| e.utf8), encoding, options.files.get(k).map(String::as_str), options.unit_test && k == 0)
+crates/cobaltite-java/src/lib.rs:317:    translate_lowered(models, lowered, options)
+crates/cobaltite-java/src/lib.rs:325:pub fn lowered(model: &sem::Model, utf8: bool, encoding: Option<&SourceEncoding>, file: Option<&str>, has_suite: bool) -> Lowering {
+crates/cobaltite-java/src/lib.rs:340:pub fn translate_lowered(models: &[&sem::Model], lowered: Vec<Lowering>, options: Options) -> (Result<Vec<Class>, Vec<Error>>, Vec<Accepted>) {
+crates/cobaltite-java/tests/mixed_sources.rs:77:    interpreted_lowered(&cobaltite_ir::join(models.iter().zip(sources).map(lower).collect()))
+crates/cobaltite-java/tests/mf_statements.rs:93:                let ours = common::interpreted_lowered(&programs);
+apps/cobaltite-cli/src/compile.rs:31:    let all = lowered(o)?;
+crates/cobaltite-java/tests/common/mod.rs:387:pub fn interpreted_lowered(programs: &[cobaltite_ir::Program]) -> String {
+apps/cobaltite-cli/src/java.rs:112:        let lowered = cobaltite_java::lowered(&model, s.utf8, Some(&encoding_of(&s)), Some(&file.display().to_string()), has_suite);
+apps/cobaltite-cli/src/java.rs:157:    let (made, accepted) = cobaltite_java::translate_lowered(&all, lowered, options);
+apps/cobaltite-cli/src/refusals.rs:261:            let each = crate::run::each_lowered(&[file.to_path_buf()], number, false, false, &Default::default(), &mut said, |_, _| read.take().unwrap_or(Ok(None)));
+apps/cobaltite-cli/src/run.rs:336:pub fn lowered(o: &Options) -> Result<Lowered, ExitCode> {
+apps/cobaltite-cli/src/run.rs:367:    let each = each_lowered(&files, 0, coverage, has_suite, &shared_ids, sink, |file, sink| reader.read(file, sink))?;
+apps/cobaltite-cli/src/run.rs:417:pub fn each_lowered(files: &[PathBuf], before: usize, coverage: bool, has_suite: bool, shared_ids: &crate::coverage::SharedIds, sink: &mut Sink, mut read: impl FnMut(&Path, &mut Sink) -> Result<Option<Source>, ExitCode>) -> Result<Each, ExitCode> {
+apps/cobaltite-cli/src/run.rs:615:    match lowered(o) {
+apps/cobaltite-cli/src/sql.rs:44:    let (all, inputs) = cobaltite_core::inputs::recorded(|| lowered(o));
+crates/cobaltite-java/tests/mixed_sources.rs:77:    interpreted_lowered(&cobaltite_ir::join(models.iter().zip(sources).map(lower).collect()))
+crates/cobaltite-java/tests/mf_statements.rs:93:                let ours = common::interpreted_lowered(&programs);
+crates/cobaltite-java/tests/common/mod.rs:387:pub fn interpreted_lowered(programs: &[cobaltite_ir::Program]) -> String {

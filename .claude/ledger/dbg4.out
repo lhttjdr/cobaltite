@@ -1,0 +1,17 @@
+279:    pub fn debug_item(&self, name: &str) -> Option<Place> {
+280:        let d = self.debugging.as_ref().filter(|_| self.is_debugging || !self.rules.debugs_by_cause)?;
+292:        self.debugging.clone().filter(|_| !self.is_debugging)
+298:        self.add(Operation::Move { from: Operand::Text(text.into_bytes()), to: vec![place] }, s);
+665:        let copy = |l: &mut Self, from: Operand, to: &Place| l.add(Operation::Move { from, to: vec![to.clone()] }, s);
+676:        self.end(End::Debug { first: self.starts[section], last: section, then: back, subscripts }, s, back);
+691:        Operation::Move { to, .. } => to.iter().collect(),
+692:        Operation::Compute { stores, .. } => stores.iter().map(|s| &s.to).collect(),
+693:        Operation::Divide { quotient, remainder, .. } => vec![&quotient.to, remainder],
+694:        Operation::Accept { to, .. } | Operation::Fill { to, .. } | Operation::Receive { into: to, .. } => vec![to],
+695:        Operation::Point { to, .. } | Operation::Allocate { to, .. } => to.iter().collect(),
+696:        Operation::PointBy { pointer, .. } | Operation::Free { pointer } => vec![pointer],
+697:        Operation::String { into, pointer, .. } => std::iter::once(into).chain(pointer).collect(),
+698:        Operation::Unstring { into, pointer, tally, .. } => {
+702:        Operation::Tally { phrases, .. } => phrases.iter().map(|p| &p.1).collect(),
+703:        Operation::Replace { item, .. } | Operation::Convert { item, .. } => vec![item],
+704:        Operation::SortTable { table, .. } => vec![table],
