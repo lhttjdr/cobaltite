@@ -1,7 +1,7 @@
 ---
 id: T1047
-title: Micro Focus user functions, part b: recursion, LOCAL-STORAGE, Java
-short: MF 自定义函数：递归与 Java
+title: "Micro Focus user functions part b: recursion (run, compiled), LOCAL-STORAGE, ALTER per activation"
+short: "MF 自定义函数：递归（运行+编译）"
 state: doing
 priority: high
 size: M
@@ -13,6 +13,9 @@ depends: [T0966]
 claims:
   - crates/cobaltite-semantics/src/user_functions.rs
   - crates/cobaltite-ir/src/lower.rs
+  - crates/cobaltite-ir/src/undefined.rs
+  - crates/cobaltite-runtime/src/undefined.rs
+  - crates/cobaltite-native/src/undefined.rs
   - crates/cobaltite-ir/src/objects.rs
   - crates/cobaltite-ir/src/activations.rs
   - crates/cobaltite-ir/src/reach.rs
@@ -36,8 +39,8 @@ claims:
   - design/control-flow.md
   - design/cases/control-flow.tsv
   - docs/using/functions.md
-  - docs/using/zh/functions.md
-  - docs/using/ja/functions.md
+  - docs/zh/using/functions.md
+  - docs/ja/using/functions.md
   - docs/evidence/micro-focus.md
   - docs/evidence/README.md
 progress: 20
@@ -102,3 +105,4 @@ Rows, design and evidence are in commit b0567461e of branch t0997-mf-research (n
 - 2026-12-31 13:00 pm: study PM decisions: S1-S3 (run, compiled, Java) on the slice-1 base, rows needing unbuilt slices deferred; T1144 first then T1047; MUF-157 LOCAL-STORAGE marks fixed at source; ALTER per activation fixed inside T1047; MUF-170 browser search first; depth reuses T1120 (>=10000); MUF-173 graph deferred; rows 150-180 here, 181-222 T1048; worktree re-cut to 7422a14af; estimate 5 -> 15 h.
 - 2026-12-31 13:15 pm: feasibility returned study (A3 temporaries collide on recursion; A7 Java cost much larger; A4 ALTER in LLVM/native too; MUF-167 index locality; S1/S2 one slice). PM decision: T1047 = S1+S2 (run+compiled, 2 slices together) estimate 9.5 h; T1294 = S3 Java (depends T1047); MUF-170 deferred until a browser search exists; claims must be a file-path list; rows/evidence from t0997-mf-research b0567461e to be brought in; design after T1144 merges into next.
 - 2026-12-31 13:20 pm: study PM decisions on §8: MUF-157 fixed at source here; ALTER per activation here; MUF-167 index locality here; depth reuses T1120 (>=10000); rows 150-180 here, 174-180 Java cells in T1294, 181-222 T1048; MUF-170 deferred (no browser); design waits T1144 merged into next.
+- 2026-12-31 13:18 pm: study PASSED feasibility; claims fixed (docs/zh|ja paths, undefined.rs files added); title/short for S1+S2; Java is T1294; graph deferred; design starts after T1144 merges into next, base from next.
