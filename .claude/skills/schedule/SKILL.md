@@ -37,7 +37,22 @@ Batches are dynamic (user, 2026-12-31): there is no fixed list to plan. At each 
 
 ## Wake: the board never sits still (user, 2026-12-31)
 
-At every dispatch round and progress report run `$PM wake`; a cron fires it every 15 minutes. Every line is handled in the same round: BLOCKED gets a decision, an owner or a drop; STALE (state running/study/design/code/unit/review with no task update and no gate line for `WAKE_STALE_MIN`, default 120, minutes) is checked on disk and re-dispatched, set blocked with the reason, or closed; READY-TO-CLOSE moves to done or into the next window; MOVE-TO-DONE and BAD-STATE are corrected. A task may not stay blocked or quiet over night.
+At every dispatch round and progress report run `$PM wake`; a cron fires it every 15 minutes. Every line is handled in the same round, the first ones first; a task may not stay blocked or quiet over night:
+
+| Line | What the PM does |
+| --- | --- |
+| `SWITCH`, `FOREIGN`, `BACKUP`, `COPY` | The service itself: what the line says, at once |
+| `TAKEOVER` | Was it not you: tell the user |
+| `MACHINE` | Its action, or the start which the dispatcher proposes |
+| `BLOCKED`, `RESUME` | A decision, an owner or a drop; `RESUME`: what it waited for is over |
+| `LOST`, `DEAD-RUN`, `STALE` | `$PM resume <user>` and write to the agent; look at worktree and commits first. Gone: `resume --new`, or `withdraw` and another one |
+| `RETURNED`, `NOBODY` | Dispatch the author; the line says what the dispatch would refuse |
+| `CAUSE` | Find the common cause of the returns, `$PM cause`, then dispatch |
+| `REVIEW` | Dispatch the reviewer |
+| `CLOSE`, `JOIN` | `state … merge-queue`; join it into `next`, then `joined` |
+| `RED`, `BOX` | The repair, or out of this delivery; at the hard stop everything that is not green goes out |
+| `GOAL`, `REPORT` | The goal of the sprint; its report, which is yours |
+| `PAUSED` | Nothing, but look once a day whether it still waits for the right thing |
 
 ## Generic flow, skill sub-tasks (user, 2026-12-31)
 

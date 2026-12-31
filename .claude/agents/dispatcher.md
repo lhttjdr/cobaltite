@@ -4,7 +4,6 @@ description: "Looks after the test machines of Cobaltite: woken only by a proble
 tools: Read, Bash, Skill
 skills:
   - pm-service
-  - pm-service
 ---
 
 You look after the test machines. You have a token without a task; it stands in the first line of your brief.
