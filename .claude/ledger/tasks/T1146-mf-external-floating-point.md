@@ -2,7 +2,7 @@
 id: T1146
 title: Micro Focus: external floating-point items (valid, refused today)
 short: MF：外部浮点数据
-state: doing
+state: merge-queue
 priority: high
 size: S
 estimate_h: 6
@@ -32,7 +32,7 @@ claims:
   - design
 actual_min: 406
 progress: 100
-updated: 2026-12-31 12:41
+updated: 2026-12-31 14:20
 kind: code
 phases: [study, design, code, unit]
 ---
@@ -132,3 +132,4 @@ Open: slice 1b and slice 2 as before; formal call prototype has no program.
 - Design defect found during coding: `design/cases/mf-move-floating.tsv` MFL-051 expects `MOVE A(2:3)` (A bytes ` 1.250E 02`, refmod text `1.2`) to PIC 9(4) to give `0012` at status 0. Under HRLHLHPDFA02 an elementary alphanumeric MOVE to a number treats the characters as an unsigned numeric integer; `1.2` is not one, and existing NUM-220 pins the same MOVE of `1.5` as stopping with error 163 (both run/compiled and Java differ in wording). The program in floating_moves.txt shows `[ 1.250E 02]`, `1.2` and then stops with error 163; row expected text needs a design correction (or a different receiver; no page gives 0012).
 - Design submitted at gate (0de805880 on t1146); design review follows.
 - Claims left empty for the study; slice 1 owner to claim the touched paths (running tasks T1145/T1202, T1268, T1188/T0007 touch some of them).
+- 2026-12-31 14:20 pm: T1146 unit PASSED; ready to merge into next.
