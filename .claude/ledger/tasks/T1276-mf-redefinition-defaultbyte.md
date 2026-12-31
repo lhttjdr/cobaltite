@@ -2,7 +2,7 @@
 id: T1276
 title: "Micro Focus, level 01 with a longer redefinition: run has X'00' behind the first description where DEFAULTBYTE asks for spaces"
 short: "Micro Focus：较长的重定义尾部填成 X"00" 而不是空格"
-state: blocked
+state: doing
 priority: high
 size: S
 estimate_h: 2
@@ -11,7 +11,7 @@ sprint: 306
 depends: [T1257]
 claims: []
 progress: 58
-updated: 2026-12-31 14:47
+updated: 2026-12-31 18:18
 kind: code
 phases: [study, design, code, unit]
 ---
@@ -27,6 +27,7 @@ SHS-150 in design/shared-storage.md (t1257-java edba63e37). run gives X'00', com
 - 2026-12-31 13:39 → 14:01 internal-designer (22 min)
 - 2026-12-31 14:15 → 14:41 internal-designer (26 min)
 - 2026-12-31 14:41 → 14:47 internal-designer (6 min)
+- 2026-12-31 18:17 → (open) runtime-engineer
 
 ## Log
 

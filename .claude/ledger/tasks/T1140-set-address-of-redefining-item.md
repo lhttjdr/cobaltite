@@ -8,14 +8,15 @@ size: S
 estimate_h: 3.5
 owner: runtime-engineer
 worktree: /home/demo/Workspaces/koopa-rs-t1140
-branch: t1140
+branch: t1140-2
 sprint: 306
 depends: [T0886]
 claims: []
-progress: 45
+progress: 75
+commits: [705d59dc18, ee09f02f74]
 started: 2026-12-31 12:48
-actual_min: 79
-updated: 2026-12-31 14:30
+actual_min: 174
+updated: 2026-12-31 18:21
 parent: T0886
 kind: code
 phases: [study, design, code, unit]
@@ -39,6 +40,9 @@ Valid by Enterprise COBOL 6.4 LR p. 443 (any level 01 or 77 of LINKAGE) and Micr
 - 2026-12-31 14:17 internal-designer: design return 1 fixed in 6135d1e7c (t1140): (1) GC b_param_use_a shares A as both_use_a (row 1884/design table/matrix/model: only TAKE); (2) row 1897 byref_plain_d measured cobc 3.2 A abcd D 1234, source/log fixed, matrix cell added; (3) rule model rewritten (rule-model.py copied to logs; structural facts only, storage/place/byte simulation, no expected stored): 75 subcases, 0 disagreements against TSV 52 rows; (4) design/guide sentence qualified: A,B,D share Based only when A has a place; A skipped/not in records when only B has one; (5) matrix 285 cells add 1871/1887/1888/1896/1897/1900, GC byref today runs not old refusal, 1193 Java not supported yet, CICS per-dialect today, ways aligned (rows compiled/java yes only study-verified 1145/1181/1183/1186); (6) CALLS-1194 names ADRE added to both cics-call-address fixtures and .shows line E ne; (7) T1135 join stated in design and rows 1184/1898, guide MF clause removed; (8) guide remedy for subordinate is SET ADDRESS OF whole record; row 1887 USING A C; five paths; 1881 typo; 1196/1896 sources/status fixed; (9) rows 1189/1196 ok/refused with test function call_cases, How::sets wording fixed, proof line numbers updated. Docs tests design_cases 5, docs_contents 3, manual_pages 3 pass; proof whole.
 
 - 2026-12-31 14:30 internal-designer: design return 2 fixed in f172d5f76: (1) design/calls.md qualifies one Based at A (one parameter / A addressed / GC rule), separate UCA078-accepted own Based per parameter and both_b_only A in Area::Parameter; (2) row 1900 situation DISPLAY A B matches model; (3) guide en/zh/ja scopes A refusal to IBM/MF, states GC shares when A is parameter or used, qualifies moving together (one parameter / UCA078 accepted / no place); (4) row 1896 ways read and matrix read. Model 75/0, matrix 285, docs tests pass, proof whole (with cause line).
+- 2026-12-31 18:13 runtime-engineer: work moved to main: t1140-2 = 705d59dc18 (one commit on c377f0b92c, built with merge-tree; old branch t1140 kept) + ee09f02f74; `git diff --stat main t1140-2` had only the 17 files of the task.
+- 2026-12-31 18:20 runtime-engineer: precheck.sh main on ee09f02f74 ok (278 s; run results 0 changed of 54627; address_beside_parameters+compile+graph_cases 144, micro_focus 245, ir lib 25, rules 46); whole call_cases 13/13; logs selfcheck/T1140-logs/{precheck,unit}.log (code-*.log are the runs before the corrections, red ones included); proof T1140-code.tsv whole.
+- 2026-12-31 18:23 design-reviewer: RETURN of the rows changed after the pass (only these read). The expectations of CALLS-1186 to 1189 and 1896 are right: `A is used` is confirmed by cobc 3.2 (`-std=ibm -debug`: "LINKAGE item 'a' (accessed by 'b') not passed by caller"; default and mf end by a signal at the same DISPLAY); 1186-1188 agree with entries.rs:36-60, docs/using/calls.md:529 and CALLS-1158/1159; 1189 with p. 264 and the refusal of CALLS-1184. To correct: (1) control/valid, missed before: GC, USING C1, `SET Q TO ADDRESS OF B`, `IF Q NOT = NULL DISPLAY A`: cobc 3.2 (default, ibm, mf, -debug) shows `Q null`, status 0; Cobaltite (main binary of 12-30; rule on t1140-2 by reading) refuses "A, as it does not have storage of its own"; with ADDRESS OF A it runs. So `sets` in `shares_given_address_gc` is narrower than the measurement: try `addressed` there, or keep the refusal as a `defect` row with its reason; either way a row (guarded, and DISPLAY A unguarded: cobc ends there) and the control. (2) told: design/calls.md:226 names only CALLS-1184 and 1898 for the join with T1135; CALLS-1189 (case calls-1189-mf) has the same Java refusal now. (3) claim: source of CALLS-1896 is an IBM page for a GC row, and its case said "measured" with no log: cite the cobc run, add it to cobc.log; matrix lines 284-286 still say `B is used`.
 
 ## Time
 - 2026-12-31 12:48 → 13:05 task-investigator (17 min)
@@ -47,8 +51,15 @@ Valid by Enterprise COBOL 6.4 LR p. 443 (any level 01 or 77 of LINKAGE) and Micr
 - 2026-12-31 13:43 → 2026-12-31 13:58 internal-designer (15 min)
 - 2026-12-31 14:07 → 2026-12-31 14:21 internal-designer (14 min; design return 1 fixed)
 - 2026-12-31 14:24 → 2026-12-31 14:30 internal-designer (6 min; design return 2 fixed)
+- 2026-12-31 14:32 → 15:47 runtime-engineer (about 70 min; code, paused by the PM)
+- 2026-12-31 17:58 → 18:24 runtime-engineer (about 25 min; move to main, tests)
 
 ## Result
+
+Where it stands (code, 2026-12-31 18:24): committed on t1140-2 (705d59dc18, ee09f02f74), nothing uncommitted, submitted for code review. Base main c377f0b92c.
+- Affected: none which ran before stops or changes (run results 0 changed). Already refused programs get another message (item with REDEFINES outside LINKAGE); docs/using/calls.md (en, zh, ja), tested.
+- For design-reviewer, rows changed after the design pass: CALLS-1896 (`A is used`, not `B is used`: the parameter is named, as CALLS-1133 and 1152); CALLS-1186 to 1188 (compiled refuses the MF CALL with UCA067 accepted, as on main); CALLS-1189 (MF Java unlink refusal for the programs without a parameter A).
+- Open: GnuCOBOL, A no parameter but used, B only read (`SET Q TO ADDRESS OF B`, `DISPLAY A`): refused as before; no row, cobc not measured, so the condition `sets` (not `addressed`) has no control test.
 
 Loop 0 study submitted: studies/T1140.md.
 - Question: lift the refusal at pointers.rs:191-193 for an item with REDEFINES; which records move for each parameter layout (B param, A param, both, two redefining, neither) and for ALLOCATE B, BY REFERENCE ADDRESS OF B, CICS, MF RETURNING; what stays refused (A with only B set: IBM p. 264, HRLHLHPDF307); graph; GnuCOBOL measured.

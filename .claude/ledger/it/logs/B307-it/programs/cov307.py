@@ -2,6 +2,7 @@
 import json, os, re, shutil, subprocess, sys
 B, OUT = [os.path.abspath(a) for a in sys.argv[1:3]]
 J = os.environ.get('JACOCO_LIB') or os.path.expanduser('~/ref/jacoco')
+sys.argv = ['ways.py', B, B, OUT]
 import ways; sys.modules['ways'] = ways
 import cases307
 def sh(c, d, **e): p = subprocess.run(c, cwd=d, env={**os.environ, **e}, stdin=subprocess.DEVNULL, capture_output=True, timeout=240); return p.returncode, p.stdout.decode('utf8', 'replace'), p.stderr.decode('utf8', 'replace')
